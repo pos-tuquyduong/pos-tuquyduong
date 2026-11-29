@@ -33,8 +33,9 @@ chủ quán khai. Tránh lỗi gõ "1" (kg) mà máy hiểu 1 g. Số tồn và 
 - A3 Danh sách tên đơn vị quy cách: hằng số có tên MỘT chỗ — mặc định `gói · chai · túi · hộp · lon · thùng · quả · bó · cái` (đơn vị lẻ khác: thêm vào hằng số sau).
 - A4 Các đường ghi số nhận THÊM dạng `{ so, don_vi }` cho mỗi dòng (máy chủ tự đổi bằng A1, KHÔNG tin số đã đổi từ màn); dạng CŨ (số đã ở đơn vị lưu) VẪN chạy
   (máy quầy chưa tải lại — K5). Đường: POST /chinh-tay, /phieu-nhan, /phieu-phat-sinh (+ /kiem-ke nếu kế hoạch thấy rẻ — cùng khuôn).
-- A5 GIÁ NHẬP ở Nhận hàng: ô giá hiểu theo ĐƠN VỊ đang chọn của dòng (gõ "3 gói · 120.000 đ / gói") → máy chủ đổi về đồng / 1 đơn vị lưu để lưu như hôm nay; kế hoạch
-  đọc NhanHang.jsx:60 + nhapHang.js và nói rõ hôm nay `don_gia` theo đơn vị nào; KHÔNG đổi cách tính giá vốn (KHO-2b: nhận hàng không tự đổi giá nhập).
+- A5 GIÁ NHẬP ở Nhận hàng — GIỮ NHƯ HÔM NAY, theo TRỌNG LƯỢNG / THỂ TÍCH (chủ quán 29.11 12:37 đổi ý: "quy đổi theo trọng lượng cho đơn giản"): ô giá LUÔN là
+  đồng / 1 đơn vị lưu (đ / kg, đ / lít — NhanHang.jsx:73 placeholder `đ/${d.don_vi_luu}`, :60 gửi `don_gia` thô), DÙ dòng chọn gói / chai. KHÔNG đổi giá theo
+  đơn vị đang chọn, KHÔNG nhân / chia giá. Nhãn ô giá luôn ghi rõ "đ / kg" (hoặc đ / lít…) cạnh ô để khỏi nhầm. Không đổi cách tính giá vốn (KHO-2b).
 ### B. Màn
 - B1 Điều chỉnh tồn tay (ChinhTonTay.jsx): GIỮ tên / bố cục; thêm ô chọn đơn vị cạnh ô số (mặc định đơn vị hiện của nguyên liệu); dòng xem trước
   "→ máy sẽ ghi 1.500 g (nhiều hơn 500 g)" / "(ít hơn …)" / "(không đổi)"; dòng "Máy ghi …" hiện thêm đổi gần nhất ("1.000 g = 1 kg").
@@ -44,12 +45,12 @@ chủ quán khai. Tránh lỗi gõ "1" (kg) mà máy hiểu 1 g. Số tồn và 
 - B4 Gọn trên điện thoại (390 px không tràn ngang); ô chọn ≥ 44 px; không thêm nút ngoài ô chọn + khối quy cách.
 ### C. Kiểm
 - C1 `cong_cu/thu_KHODONVI1.js` (giả lập máy chủ thật + CSDL thử): ĐỎ trên gốc. Ca bắt buộc: 1,5 kg → 1.500 g (lưu kg 1.5); 750 ml → 0,75 lít; 3 gói × 500 g;
-  g → ml chặn; quy cách của nguyên liệu KHÁC → chặn; quy cách đã tắt → chặn; số âm / chữ → 400; giá 120.000 đ / gói (gói 500 g, lưu kg) → gia lưu 240.000 đ / kg;
+  g → ml chặn; quy cách của nguyên liệu KHÁC → chặn; quy cách đã tắt → chặn; số âm / chữ → 400; dòng chọn 2 gói (gói 500 g) + giá 240.000 → lưu 1 kg · 240.000 đ / kg (giá KHÔNG bị nhân / chia);
   dạng cũ (số đơn vị lưu, không don_vi) → y như hôm nay; nhân viên không sửa được quy cách (403).
 - C2 K5 phải KHÔNG bị chặn: mọi đường ghi kho hiện có không gửi don_vi · Đặt hàng (không đổi) · bán hàng trừ kho (không đụng) · kiểm kê mù tối / bàn giao sáng (KHO-GON-1).
-- C3 Đột biến: bỏ kiểm loại (g ↔ ml lọt) · tin số màn đã đổi · quy cách khác nguyên liệu lọt · giá không đổi theo đơn vị · nhân / chia nhầm 1.000. Có đối chứng.
+- C3 Đột biến: bỏ kiểm loại (g ↔ ml lọt) · tin số màn đã đổi · quy cách khác nguyên liệu lọt · giá bị đổi theo đơn vị đang chọn · nhân / chia nhầm 1.000. Có đối chứng.
 - C4 `/soat-bao-mat`, `/ra-soat`, `npm test`, `--day-du`, `node tu_chay/cong.js chay` ĐẠT. Thử tay (báo cáo): (1) Nguyên liệu Cà phê: thêm quy cách 1 gói = 500 g;
-  (2) Điều chỉnh tồn tay Cà phê: chọn "gói", gõ 3 → thấy "→ máy sẽ ghi 1.500 g", lưu, Tồn kho hiện 1.500 g; (3) Nhận hàng 2 gói giá 120.000 đ / gói → phiếu đúng.
+  (2) Điều chỉnh tồn tay Cà phê: chọn "gói", gõ 3 → thấy "→ máy sẽ ghi 1.500 g", lưu, Tồn kho hiện 1.500 g; (3) Nhận hàng 2 gói, ô giá (ghi "đ / kg") gõ 240.000 → phiếu ghi 1 kg · 240.000 đ / kg.
 
 ## Phạm vi
 - viec/KHO-DON-VI-1/**
