@@ -1,0 +1,184 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ GIAO-DIEN-4b — Kho theo mẫu (thẻ giấy, chip đỏ), vai trò tiếng Việt, hàng chip nhóm MỘT dòng vuốt ngang trên điện thoại,
+ *  bỏ emoji ở các màn hay dùng (Kho/*, Đơn, Báo cáo, Đối soát, Đơn App, Ví khách, Sổ sách, thanh bên).
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (kho.css còn #0f766e, Layout còn 'Owner', banHang.css chip wrap, 83 dòng emoji …).
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_GIAODIEN4b.js [--goc <thư mục gốc bản sao>]      (in "SỐ CA" và "n đạt · m hỏng")
+ *  Đọc file (CSS bằng bộ đọc chép từ thu_GIAODIEN4; JS bằng cách bỏ chú thích rồi dò) + dựng `tenVaiTro` thật bằng esbuild.
+ *  GIỚI HẠN (nói thẳng): bộ đọc CSS chỉ so selector NGUYÊN VĂN, media chỉ hiểu min/max-width; "emoji" = các khối ký hiệu U+1F000–1FAFF,
+ *  U+2300–23FF, U+2600–27BF, U+2B00–2BFF, U+FE0F (có cả ✓ ✕ ⚠ ⏳ ☐), kể cả viết dạng escape \uXXXX / \u{…}; mũi tên ← → ↑ ↓ KHÔNG tính.
+ *  Chú thích code không tính. Hai ô ☐ của khối IN phiếu kho (XemPhieu.jsx) được phép — tờ in không đổi. Nhìn mắt / đo bề ngang: trang_thai.md (D4).
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const path = require('path');
+
+const iG = process.argv.indexOf('--goc');
+const GOC = path.resolve(iG > 0 ? process.argv[iG + 1] : path.join(__dirname, '..'));
+const CL = (...p) => path.join(GOC, 'client', 'src', ...p);
+const DOC = (...p) => { try { return fs.readFileSync(path.join(GOC, ...p), 'utf8'); } catch { return ''; } };
+const DOCCL = (...p) => { try { return fs.readFileSync(CL(...p), 'utf8'); } catch { return ''; } };
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+
+// ── bộ đọc CSS (cùng khuôn thu_GIAODIEN4) ───────────────────────────────────
+const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+function khoiNgoac(s, a) { let sau = 1, j = a + 1; while (j < s.length && sau > 0) { if (s[j] === '{') sau++; else if (s[j] === '}') sau--; j++; } return j; }
+function phanTich(css, dk = '') {
+  const s = boChuThich(css), ra = [];
+  let i = 0;
+  while (i < s.length) {
+    const a = s.indexOf('{', i), cham = s.indexOf(';', i);
+    if (a < 0) break;
+    if (cham >= 0 && cham < a && /^\s*@/.test(s.slice(i, cham))) { i = cham + 1; continue; }
+    const dau = s.slice(i, a).trim(), j = khoiNgoac(s, a), than = s.slice(a + 1, j - 1);
+    if (/^@media\b/i.test(dau)) ra.push(...phanTich(than, dau.replace(/\s+/g, ' ').replace(/\(\s*([\w-]+)\s*:\s*/g, '($1: ').replace(/\s*\)/g, ')').toLowerCase()));
+    else if (!dau.startsWith('@')) {
+      ra.push({ dk, chon: dau.split(',').map((x) => x.trim()),
+        khai: than.split(';').map((d) => { const m = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(d); return m ? [m[1].toLowerCase(), m[2].replace(/\s*!important\s*$/i, '').trim()] : null; }).filter(Boolean) });
+    }
+    i = j;
+  }
+  return ra;
+}
+function apDung(dk, rong) {
+  if (!dk) return true;
+  const m = /^@media\s+(.*)$/.exec(dk);
+  if (!m) return false;
+  return m[1].split(/\s+and\s+/).every((c) => { const x = /^\(\s*(min|max)-width\s*:\s*(\d+(?:\.\d+)?)px\s*\)$/.exec(c.trim()); return !!x && (x[1] === 'min' ? rong >= Number(x[2]) : rong <= Number(x[2])); });
+}
+/** giá trị hiệu lực của `tt` cho selector NGUYÊN VĂN `chon` ở bề rộng `rong` (câu sau thắng; @media print coi như không áp). */
+function giaTri(luat, chon, tt, rong = 1280) {
+  let kq;
+  for (const r of luat) if (r.chon.includes(chon) && apDung(r.dk, rong)) for (const [p, v] of r.khai) if (p === tt) kq = v;
+  return kq;
+}
+const L = (v) => String(v ?? '').toLowerCase().replace(/\s+/g, ' ');
+
+// ── bộ bắt emoji trong MÃ (bỏ chú thích; giải escape \uXXXX) ──────────────────
+const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
+const boChuThichJs = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{(])\/\/.*$/gm, '$1');
+const giaiMa = (s) => s.replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+const emojiTrongMa = (src) => giaiMa(boChuThichJs(src)).split('\n').filter((d) => EMOJI.test(d)).map((d) => d.trim().slice(0, 60));
+const O_IN = '<span className="kho-o">☐</span>';   // ô ☐ của khối IN — được giữ
+
+function dung(noiDung) {   // dựng module thật bằng esbuild (thư viện lấy ở kho thật; MÃ NGUỒN đọc ở GOC)
+  const NM = fs.existsSync(path.join(GOC, 'client', 'node_modules')) ? path.join(GOC, 'client', 'node_modules') : path.join(__dirname, '..', 'client', 'node_modules');
+  const esbuild = require(path.join(NM, 'esbuild'));
+  const kq = esbuild.buildSync({ stdin: { contents: noiDung, resolveDir: path.join(GOC, 'client'), loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node',
+    jsx: 'automatic', nodePaths: [NM], loader: { '.png': 'dataurl', '.svg': 'dataurl', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent' });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports;
+}
+
+const FILE_KHO = ['CaiDatKho', 'ChinhTonTay', 'ChonNguyenLieu', 'ChuaSan', 'DatHang', 'DinhMuc', 'DsPhieu', 'KiemKe', 'NguyenLieu', 'NhanHang', 'NhapSx', 'PhaChe', 'PhatSinh',
+  'SanPham', 'TheNguyenLieu', 'TonKho', 'ToppingMon', 'ViecHomNay', 'XemPhieu', 'index'].map((t) => ['pages', 'Kho', t + '.jsx']).concat([['pages', 'Kho', 'chung.js'], ['pages', 'Kho', 'anh.js']]);
+const FILE_C = [['pages', 'Orders.jsx'], ['pages', 'Reports.jsx'], ['pages', 'DonApp.jsx'], ['components', 'DoiSoat.jsx'], ['components', 'ViKhach.jsx'], ['components', 'SoSach.jsx'], ['components', 'Layout.jsx']];
+
+async function main() {
+  const css = DOCCL('index.css'), luat = phanTich(css), G = (c, t, w) => giaTri(luat, c, t, w);
+  const kho = DOCCL('pages', 'Kho', 'kho.css'), lk = phanTich(kho), GK = (c, t, w) => giaTri(lk, c, t, w);
+  const bh = DOCCL('pages', 'BanHang', 'banHang.css'), lb = phanTich(bh), GB = (c, t, w) => giaTri(lb, c, t, w);
+
+  muc('0 · bộ bắt emoji tự thử (K3: bài không tự xanh oan)');
+  k('0a emoji màu (💰 🛒 🗑️) → BẮT', emojiTrongMa("a = '💰';\nb = '🛒 x';\nc = '🗑️';").length === 3);
+  k('0b ký hiệu ✓ ✕ ⚠ ☐ ⏳ ⛔ → BẮT (kể cả ⏳ U+23F3 viết thẳng)', emojiTrongMa('<b>✓ x</b>\n<b>✕</b>\n⚠ y\n☐\n⏳ z\n⛔').length === 6);
+  k("0c viết dạng escape '\\u23f3' và '\\u{1F4B0}' và cặp 'ud83d\\udcb0' → BẮT", emojiTrongMa("a = '\\u23f3';\nb = '\\u{1F4B0}';\nc = '\\ud83d\\udcb0';").length === 3);
+  k('0d mũi tên ← → ↑ ↓ ≈ · — và chữ tiếng Việt → KHÔNG bắt', emojiTrongMa('← Quay lại → ↑ ↓ ≈ 3 · Đã xong — ổn').length === 0);
+  k('0e emoji CHỈ trong chú thích (// , /* */ , {/* */}) → KHÔNG bắt; emoji sau một dòng chú thích → vẫn BẮT', emojiTrongMa("// 💰 x\n/* ✓ y\n ⚠ */\n{/* ⏳ */}\nb = 1; // ✓ z").length === 0 && emojiTrongMa("// ok\nx = '💰';").length === 1);
+  k('0f đường dẫn https://… không bị coi là chú thích (emoji sau nó vẫn bị bắt)', emojiTrongMa("u = 'https://a.b'; t = '💰';").length === 1);
+
+  // ═══ A · Kho ═══
+  muc('A · màn Kho theo mẫu');
+  const idx = DOCCL('pages', 'Kho', 'index.jsx');
+  k('A1a Kho/index.jsx dùng <TieuDeMan icon={Package|Warehouse} ten="…">, KHÔNG còn <h1 className="page-title"> trần', /<TieuDeMan icon=\{(Package|Warehouse)\}/.test(idx) && !/<h1 className="page-title"/.test(idx) && /import TieuDeMan from/.test(idx));
+  k('A1b icon dùng ở A1a có trong dòng import lucide-react', /import \{[^}]*\b(Package|Warehouse)\b[^}]*\} from 'lucide-react'/.test(idx));
+  k('A2a .kho-tab: nền var(--giay), viền kem var(--vien)', L(GK('.kho-tab', 'background')) === 'var(--giay)' && /var\(--vien\)/.test(L(GK('.kho-tab', 'border'))), `${GK('.kho-tab', 'background')} | ${GK('.kho-tab', 'border')}`);
+  k('A2b .kho-tab.on: nền VÀ viền đỏ chung var(--do), chữ trắng', L(GK('.kho-tab.on', 'background')) === 'var(--do)' && L(GK('.kho-tab.on', 'border-color')) === 'var(--do)' && /^(#fff|white|#ffffff)$/.test(L(GK('.kho-tab.on', 'color'))), `${GK('.kho-tab.on', 'background')} | ${GK('.kho-tab.on', 'border-color')}`);
+  k('A2c kho.css KHÔNG còn mã xanh ngọc #0f766e / #f0fdfa', !/#0f766e|#f0fdfa/i.test(boChuThich(kho)));
+  k('A2d điện thoại (390 px): hàng tab một dòng vuốt ngang — không flex-wrap: wrap, overflow-x auto', !/^wrap/.test(L(GK('.kho-tabs', 'flex-wrap', 390))) && L(GK('.kho-tabs', 'overflow-x', 390)) === 'auto', `${GK('.kho-tabs', 'flex-wrap', 390)} | ${GK('.kho-tabs', 'overflow-x', 390)}`);
+  k('A2e máy tính (1280 px, ≥ 769): hàng tab xuống dòng (flex-wrap: wrap, overflow-x visible) — giữ GIAO-DIEN-3', L(GK('.kho-tabs', 'flex-wrap', 1280)) === 'wrap' && L(GK('.kho-tabs', 'overflow-x', 1280)) === 'visible');
+  k('A2f ngay biên: 768 px còn một dòng, 769 px đã xuống dòng', !/^wrap/.test(L(GK('.kho-tabs', 'flex-wrap', 768))) && L(GK('.kho-tabs', 'flex-wrap', 769)) === 'wrap');
+  const hexKho = (boChuThich(kho).match(/#[0-9a-fA-F]{3,8}\b/g) || []);
+  k('A3a màu của Kho đặt bằng BIẾN chung — kho.css không còn mã hex nào (rải mã màu mới)', hexKho.length === 0, hexKho.slice(0, 8).join(' '));
+  k('A3b thẻ Kho (.kho-the, .kho-da-chon, .kho-o-chon, .kho-chan): nền giấy var(--giay), viền var(--vien)',
+    ['.kho-the', '.kho-da-chon', '.kho-o-chon', '.kho-chan'].every((c) => L(GK(c, 'background')) === 'var(--giay)' || L(GK(c, 'background-color')) === 'var(--giay)'),
+    ['.kho-the', '.kho-da-chon', '.kho-o-chon', '.kho-chan'].map((c) => GK(c, 'background')).join(' | '));
+  k('A3c .kho-the bo 16px, viền kem; .kho-chon (thẻ đang chọn) viền đỏ var(--do)', L(GK('.kho-the', 'border-radius')) === '16px' && /var\(--vien\)/.test(L(GK('.kho-the', 'border'))) && /var\(--do\)/.test(L(GK('.kho-chon', 'border-color'))), `${GK('.kho-the', 'border-radius')} | ${GK('.kho-chon', 'border-color')}`);
+  k('A3d nhãn tồn: dưới ngưỡng = vàng nhạt var(--vang-nhat); hết = đỏ nhạt var(--do-nhat) chữ đỏ var(--do); đủ = lục var(--luc-nhat)',
+    L(GK('.kho-nhan-ton.duoi_nguong', 'background')) === 'var(--vang-nhat)' && L(GK('.kho-nhan-ton.het', 'background')) === 'var(--do-nhat)' && L(GK('.kho-nhan-ton.het', 'color')) === 'var(--do)' && L(GK('.kho-nhan-ton.du', 'background')) === 'var(--luc-nhat)',
+    ['duoi_nguong', 'het', 'du'].map((t) => GK('.kho-nhan-ton.' + t, 'background')).join(' | '));
+  k('A3e vạch tồn: thẻ dưới tối thiểu (.kho-the.kho-vang) vạch đáy vàng var(--vang); thẻ âm (.kho-the.kho-am) vạch đáy đỏ var(--do)',
+    /var\(--vang\)/.test(L(GK('.kho-the.kho-vang', 'box-shadow'))) && /var\(--do\)/.test(L(GK('.kho-the.kho-am', 'box-shadow'))), `${GK('.kho-the.kho-vang', 'box-shadow')} | ${GK('.kho-the.kho-am', 'box-shadow')}`);
+  k('A3f tiêu đề khối (.kho-muc): Playfair var(--font-chu-dep) + đỏ đậm var(--do-dam)', L(GK('.kho-muc', 'font-family')) === 'var(--font-chu-dep)' && L(GK('.kho-muc', 'color')) === 'var(--do-dam)', `${GK('.kho-muc', 'font-family')} | ${GK('.kho-muc', 'color')}`);
+  const bien = (n) => new RegExp(`--${n}:\\s*#[0-9a-f]{6}`, 'i').test(css);
+  k('A3g các biến mới có đủ ở :root của index.css (--vang-nhat --vang-dam --do-nhat --luc --luc-nhat)', ['vang-nhat', 'vang-dam', 'do-nhat', 'luc', 'luc-nhat'].every(bien));
+  const emojiKho = [];
+  let o = 0;
+  for (const f of FILE_KHO) {
+    let src = DOCCL(...f);
+    if (f[2] === 'XemPhieu.jsx') { o = src.split(O_IN).length - 1; src = src.split(O_IN).join(''); }
+    for (const d of emojiTrongMa(src)) emojiKho.push(`${f[2]}: ${d}`);
+  }
+  k('A4a không emoji / ký hiệu ✓ ✕ ⚠ ☐ trong mã của Kho/* (trừ ô ☐ khối in)', emojiKho.length === 0, `${emojiKho.length} dòng, vd: ${emojiKho.slice(0, 3).join(' ‖ ')}`);
+  k('A4b ô ☐ của khối IN phiếu kho (XemPhieu.jsx) GIỮ NGUYÊN đúng 2 ô — tờ in không đổi', o === 2, `${o} ô`);
+
+  // ═══ B · khung chung ═══
+  muc('B · vai trò tiếng Việt, chip nhóm một hàng');
+  const lay = DOCCL('components', 'Layout.jsx');
+  const goiVT = (lay.match(/\btenVaiTro\(user\??\.role\)/g) || []).length;
+  k('B1a Layout.jsx: bảng TEN_VAI_TRO khai báo MỘT chỗ; tenVaiTro(user?.role) gọi đúng 2 chỗ; không còn chuỗi Owner / Manager / Staff', (lay.match(/const TEN_VAI_TRO\b/g) || []).length === 1 && goiVT === 2 && !/['"`](Owner|Manager|Staff)['"`]/.test(boChuThichJs(lay)), `bảng ${(lay.match(/const TEN_VAI_TRO\b/g) || []).length} · gọi ${goiVT}`);
+  let tv = null;
+  let loiDung = '';
+  try { tv = dung(`export { tenVaiTro } from ${JSON.stringify(CL('components', 'Layout.jsx'))};`).tenVaiTro; } catch (e) { loiDung = String(e.message).split('\n')[0]; }
+  if (typeof tv !== 'function') { tv = () => undefined; loiDung = loiDung || 'Layout.jsx chưa xuất tenVaiTro'; }   // luôn đủ 4 ca dù chưa dựng được → SỐ CA không đổi giữa bản chưa vá và đã vá
+  {
+    k('B1b owner → Chủ quán · manager → Quản lý · staff → Nhân viên', tv('owner') === 'Chủ quán' && tv('manager') === 'Quản lý' && tv('staff') === 'Nhân viên', [tv('owner'), tv('manager'), tv('staff')].join(' | '));
+    k('B1c vai trò lạ ("khach", "Owner" hoa) → hiện NGUYÊN mã, không rỗng, không "Nhân viên"', tv('khach') === 'khach' && tv('Owner') === 'Owner', [tv('khach'), tv('Owner')].join(' | '));
+    k('B1d tên trùng thuộc tính của đối tượng ("constructor", "toString", "__proto__") → hiện nguyên mã, không phải hàm', ['constructor', 'toString', '__proto__'].every((m) => tv(m) === m), ['constructor', 'toString', '__proto__'].map((m) => typeof tv(m)).join(' | '));
+    k('B1e chưa có vai trò (undefined / null / "") → chuỗi rỗng, không sập', tv(undefined) === '' && tv(null) === '' && tv('') === '');
+  }
+  k('B2a điện thoại (390 px): .bh-chip-hang một hàng vuốt ngang — flex-wrap nowrap, overflow-x auto, ẩn thanh cuộn', L(GB('.bh-chip-hang', 'flex-wrap', 390)) === 'nowrap' && L(GB('.bh-chip-hang', 'overflow-x', 390)) === 'auto' && L(GB('.bh-chip-hang', 'scrollbar-width', 390)) === 'none',
+    [GB('.bh-chip-hang', 'flex-wrap', 390), GB('.bh-chip-hang', 'overflow-x', 390), GB('.bh-chip-hang', 'scrollbar-width', 390)].join(' | '));
+  k('B2b chip không co / không xuống dòng chữ ở điện thoại: .bh-chip flex none + white-space nowrap', L(GB('.bh-chip', 'flex', 390)) === 'none' && L(GB('.bh-chip', 'white-space', 390)) === 'nowrap', `${GB('.bh-chip', 'flex', 390)} | ${GB('.bh-chip', 'white-space', 390)}`);
+  k('B2c máy tính (1280 px) GIỮ NHƯ NAY: .bh-chip-hang vẫn flex-wrap: wrap, không overflow-x auto', L(GB('.bh-chip-hang', 'flex-wrap', 1280)) === 'wrap' && L(GB('.bh-chip-hang', 'overflow-x', 1280)) !== 'auto');
+  k('B2d ngay biên: 768 px một hàng, 769 px xuống dòng', L(GB('.bh-chip-hang', 'flex-wrap', 768)) === 'nowrap' && L(GB('.bh-chip-hang', 'flex-wrap', 769)) === 'wrap');
+  k('B2e .bh-chip ở máy tính KHÔNG bị ép flex none (chip thu / giãn như cũ)', L(GB('.bh-chip', 'flex', 1280)) !== 'none');
+
+  // ═══ C · bỏ emoji màn hay dùng ═══
+  muc('C · các màn hay dùng hết emoji, chữ trên nút giữ nguyên');
+  const emojiC = [];
+  for (const f of FILE_C) for (const d of emojiTrongMa(DOCCL(...f))) emojiC.push(`${f[1]}: ${d}`);
+  k('C1a không emoji / ký hiệu trong mã của Orders · Reports · DonApp · DoiSoat · ViKhach · SoSach · Layout', emojiC.length === 0, `${emojiC.length} dòng, vd: ${emojiC.slice(0, 3).join(' ‖ ')}`);
+  const dungIcon = (f, t) => { const s = DOCCL(...f); return !new RegExp(`<${t}\\b`).test(s) || new RegExp(`import \\{[^}]*\\b${t}\\b[^}]*\\} from 'lucide-react'`).test(s); };
+  k('C1b file nào vẽ <Check> / <X> thì đã import từ lucide-react (không trắng màn)', FILE_C.concat(FILE_KHO.filter((f) => /\.jsx$/.test(f[2]))).every((f) => dungIcon(f, 'Check') && dungIcon(f, 'X')));
+  const CHU_NUT = [['pages/Orders.jsx', ['Xác nhận thanh toán nợ', 'Xác nhận đã thanh toán', 'Xóa lọc', 'Xóa hẳn', 'Đã TT', 'Chưa TT', 'Tất cả SP']],
+    ['pages/DonApp.jsx', ['Huỷ đơn']], ['pages/Kho/NhanHang.jsx', ['Nhận đủ tất cả', 'Mua lẻ (không có đơn)', 'Chụp hoá đơn']], ['pages/Kho/XemPhieu.jsx', ['Đúng chuẩn']],
+    ['pages/Reports.jsx', ['Gói SP', 'Đối soát', 'Sổ sách', 'Lâu chưa lấy']], ['components/ViKhach.jsx', ['Nạp tay (thử)', 'Điều chỉnh số dư', 'Lịch sử ví']]];
+  const thieu = [];
+  for (const [f, ds] of CHU_NUT) for (const c of ds) if (!DOCCL(...f.split('/')).includes(c)) thieu.push(`${f}: ${c}`);
+  k('C1c chữ trên nút / nhãn giữ nguyên (chỉ bỏ emoji đứng trước)', thieu.length === 0, thieu.join(' ‖ '));
+  const ord = DOCCL('pages', 'Orders.jsx');
+  k('C1d bộ lọc đơn giữ đủ 5 nhóm với key không đổi (all / paid / pending / partial / cancelled) — chỉ đổi cách vẽ nhãn "Đã TT"', ['all', 'paid', 'pending', 'partial', 'cancelled'].every((x) => ord.includes(`key: '${x}'`)) && /payment_status === 'paid' && o\.status !== 'cancelled'/.test(ord));
+  k('C1e Orders: getPaymentIcon trả icon (không chuỗi emoji) và vẫn có đủ 6 nhánh cash / transfer / balance / cho_thu / debt / mặc định', /getPaymentIcon/.test(ord) && ['cash', 'transfer', 'balance', 'cho_thu', 'debt'].every((x) => new RegExp(`case '${x}': return <`).test(ord)) && /default: return </.test(ord));
+  const ds = DOCCL('components', 'DoiSoat.jsx');
+  k('C1f DoiSoat: tín hiệu màu không mất khi bỏ chấm 🔴🟡🟢 — bảng KET mang cả chữ lẫn màu (`[chữ, màu]`) và chỗ vẽ dùng màu đó', /const KET = \{[^}]*\[/.test(ds) && /KET\[[^\]]+\]\[1\]/.test(ds));
+
+  // ═══ D · nối vào bộ kiểm ═══
+  muc('D · nối vào bộ kiểm');
+  const kt = DOC('kiem_tra_truoc_khi_giao.js');
+  k("D1a kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_GIAODIEN4b.js') (không bị comment)", /^\s*chayBaiThat\('cong_cu\/thu_GIAODIEN4b\.js'\)/m.test(kt));
+  k('D1b thu_GIAODIEN3 + thu_GIAODIEN4 vẫn còn trong bộ kiểm', /^\s*chayBaiThat\('cong_cu\/thu_GIAODIEN3\.js'\)/m.test(kt) && /^\s*chayBaiThat\('cong_cu\/thu_GIAODIEN4\.js'\)/m.test(kt));
+
+  console.log(`\nSỐ CA: ${dat + hong}`);
+  console.log(`${dat} đạt · ${hong} hỏng`);
+  process.exit(hong ? 1 : 0);
+}
+main().catch((e) => { console.log(`  ✗ bài thử sập — ${e.stack || e.message}`); console.log(`${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });
