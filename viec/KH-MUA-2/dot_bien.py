@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 D, G, K = 'server/utils/donApp.js', 'server/utils/giaoHang.js', 'server/routes/kh/giao.js'
 HD = 'HOP_DONG_API_KH.md'
-BAI = {'mua2': 'cong_cu/thu_KHMUA2.js', 'hd': 'cong_cu/thu_HOPDONG_KH.js'}
+BAI = {'mua2': 'cong_cu/thu_KHMUA2.js', 'hd': 'cong_cu/thu_HOPDONG_KH.js', 'giao1': 'cong_cu/thu_GIAO1.js'}
 CHEP_THU_MUC = ['server', 'client/dist', 'client/src/utils', 'cong_cu/gia_lap']   # client/src/utils: hoá đơn App dựng bằng hoaDon.js của quầy (dongHoaDon.js)
 
 # (tên, bài, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -27,7 +27,9 @@ DOT_BIEN = [
   ('VS-CHU-BAO-PHI-NULL', 'mua2', [(D, 'bp.khach_id == null || Number(bp.khach_id) !== Number(khach.id)', '(bp.khach_id != null && Number(bp.khach_id) !== Number(khach.id))', 1)], r'✗ A3b '),
   ('VS-CHU-CHI-DAT-DON', 'mua2', [(D, 'const bp = gio.giao ? await kiemBaoPhi', 'const bp = gio.giao && !b.__bg ? await kiemBaoPhi', 1),
                                   (D, 'const kq = await kiemVaBaoGia(khach, b);\n  return kq.status ? kq : { status: 200', 'const kq = await kiemVaBaoGia(khach, { ...b, __bg: 1 });\n  return kq.status ? kq : { status: 200', 1)], r'✗ A3a '),
-  ('BV-GIU-BAO-PHI', 'mua2', [(D, " || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ?', [ma, boQuaDonApp])", '', 1)], r'✗ A3h '),
+  ('BV-GIU-BAO-PHI', 'mua2', [(D, " || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ? AND NOT (phone = ? AND bam IS ?)',\n    [ma, boQua.id ?? null, khach.phone, boQua.bam ?? null])", '', 1)], r'✗ A3h '),
+  # soát vòng 1 lỗi 1: đưa ĐÚNG lỗi cũ trở lại — dòng giữ của cùng giỏ cũng tính là "đã dùng" → che lưới 10 giây
+  ('VS-GIU-CHE-LUOI', 'mua2', [(D, ' AND NOT (phone = ? AND bam IS ?)', '', 1), (D, '[ma, boQua.id ?? null, khach.phone, boQua.bam ?? null]', '[ma, boQua.id ?? null]', 1)], r'✗ A3k '),
   # ── A3: một báo phí một đơn (UNIQUE trên dòng đơn App + tách hai khoá ở catch) ──
   ('BV-UNIQUE', 'mua2', [(D, "kq.gio.giao?.ma_bao_phi ?? null])).lastInsertRowid);", 'null])).lastInsertRowid);', 1)], r'✗ A3f '),
   ('VS-TRUNG-CHUNG', 'mua2', [(D, "return thanLoi(!cungKhoa && kq.gio.giao ? 'BAO_PHI_DA_DUNG' : 'DANG_XU_LY');", "return thanLoi('DANG_XU_LY');", 1)], r'✗ A3f '),
@@ -38,8 +40,7 @@ DOT_BIEN = [
                            (D, 'phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship : 0', 'phi_giao: gio.giao ? (gio.giao.phi ?? ct.shipping_fee + ct.giam_ship) : 0', 1)], r'✗ A4b '),
   ('VS-PHI-GIAO-RONG', 'mua2', [(D, 'phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship : 0', 'phi_giao: gio.giao ? ct.shipping_fee : 0', 1)], r'✗ A4j '),
   ('BV-THAN-DON-GIAO', 'mua2', [(D, "  ...(giao ? { giao } : {}) });", '  });', 1)], r'✗ A4a '),
-  ('VS-BO-KIEM-SDT', 'mua2', [(D, "if (!ten || ten.length > GIAO_TOI_DA.TEN || !/^0\\d{8,10}$/.test(sdt)) return thanLoi('GIAO_THIEU_NGUOI_NHAN');",
-                              "if (!ten || ten.length > GIAO_TOI_DA.TEN) return thanLoi('GIAO_THIEU_NGUOI_NHAN');", 1)], r'✗ A4d '),
+  ('VS-BO-KIEM-SDT', 'mua2', [(D, "if (!giaoHang.nguoiNhanHopLe(ten, sdt) || ten.length > GIAO_TOI_DA.TEN)", "if (!ten || ten.length > GIAO_TOI_DA.TEN)", 1)], r'✗ A4d '),
   ('BV-GIAO-CHI-MON', 'mua2', [(D, "  if (giao && !dong.some((d) => !d.loai)) return sai;", '', 1)], r'✗ A4l '),
   # ── A2: báo phí ghi khách + trần lượt ──
   ('BV-KHACH-ID-GHI', 'mua2', [(G, 'bp.phi, hetHan, nguoi, now, khachId]);', 'bp.phi, hetHan, nguoi, now, null]);', 1)], r'✗ A2b '),
@@ -65,6 +66,9 @@ DOT_BIEN = [
   # ── D2: băm giỏ ──
   ('BV-BAM-GIAO', 'mua2', [(D, "...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])", '...[]', 1)], r'✗ D2c '),
   ('VS-BAM-LUON-GIAO', 'mua2', [(D, "...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])", '...[b.giao ?? null]', 1)], r'✗ D2b '),
+  # ── D3 (soát vòng 1 lỗi 3): bỏ câu giành báo phí TRONG giao dịch tạo đơn (ghiChuyenDon kiểm changes) — lớp cuối của "một báo phí một đơn".
+  # Đường App có lớp giữ trước (UNIQUE dòng đơn App) nên bài mua2 không chạm được lớp này; bài GIAO-1 D4 (quầy dùng lại báo phí) bắt.
+  ('BV-GIANH', 'giao1', [('server/utils/giaoHang.js', '  if (g.changes !== 1) return false;\n  const laApp', '  const laApp', 1)], r'✗ D4 '),
   # ── C1: hợp đồng v22 ──
   ('BV-HOPDONG-CUA-BAO-PHI', 'hd', [(HD, '    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan"] }\n', '', 1),
                                     (HD, '"tra": ["goi_y", "data"] },\n', '"tra": ["goi_y", "data"] }\n', 1)], r'✗ (mọi route dưới /api/kh|v22)'),

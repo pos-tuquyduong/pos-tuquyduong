@@ -62,7 +62,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   KHÔNG thu hộ: đơn giao chỉ trả trước bằng `qr` / `vi` / `vi_qr` (không có "trả khi nhận").
 - **Báo phí** (`ma_bao_phi`): của CHÍNH khách token, hết hạn sau 30 phút (`het_han`), dùng cho MỘT đơn. Báo phí của khách khác / của quầy / mã sai → 400
   `BAO_PHI_KHONG_HOP_LE`; quá hạn → `BAO_PHI_HET_HAN`; đã dùng (kể cả cho một đơn chưa trả rồi hết hạn) → `BAO_PHI_DA_DUNG` — cả ba: App gọi
-  `POST /giao/bao-phi` lại rồi báo giá lại. Đặt lại một đơn giao (khoá gửi mới) cần báo phí mới.
+  `POST /giao/bao-phi` lại rồi báo giá lại. Đặt lại một đơn giao (khoá gửi mới) cần báo phí mới — trừ lưới v5: gửi lại CÙNG giỏ (cùng báo phí)
+  trong 10 giây khi đơn trước còn `cho_tra` → trả đơn trước `trung: true` như mọi đơn.
 - **Trần lượt:** `dia-chi` ≤ 60 lần / phút mỗi khách và ≤ 300 / phút mỗi IP; `bao-phi` ≤ 20 lần / giờ mỗi khách và ≤ 60 / giờ mỗi IP — vượt →
   429 `QUA_NHIEU_LAN` (App chỉ gọi `dia-chi` khi khách ngừng gõ ~0,4 s, chỉ gọi `bao-phi` khi khách bấm "Tính phí").
 - **Lỗi báo phí** (cùng quầy): `AHAMOVE_CHUA_CAI` 503 · `NGOAI_GIO_GIAO` 400 · `CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 ·

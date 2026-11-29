@@ -61,6 +61,7 @@ App vẫn hiện nguyên `error` của máy chủ. Cột phải là việc App n
 ## 3. Điều App phải giữ
 
 - **Không tự tính phí, không gửi số phí.** Máy chủ bỏ qua mọi số phí App gửi và lấy phí từ báo phí của chính nó.
-- **Mỗi lần đặt lại một đơn giao cần báo phí mới.** Một báo phí chỉ dùng cho một đơn, kể cả đơn chưa trả rồi hết hạn.
+- **Mỗi lần đặt lại một đơn giao cần báo phí mới.** Một báo phí chỉ dùng cho một đơn, kể cả đơn chưa trả rồi hết hạn. Riêng bấm đúp (cùng giỏ,
+  trong 10 giây, đơn trước còn `cho_tra`) → máy chủ trả lại đơn trước với `trung: true` như mọi đơn (hợp đồng v5).
 - **Huỷ:** đơn chưa trả thì khách tự huỷ như cũ. Đơn đã trả thì chỉ quán huỷ, và quán hoàn TOÀN BỘ (món + phí giao) vào tài khoản khách.
 - App cũ chỉ gửi `tai_quan` vẫn chạy nguyên; `giao` trong `/don` là `null` với đơn nhận tại quán.
