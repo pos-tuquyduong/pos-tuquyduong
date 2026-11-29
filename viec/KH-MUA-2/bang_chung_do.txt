@@ -19,6 +19,12 @@ Trên gốc e055ac3: 7 đạt · 58 hỏng → ĐỎ (thoát 1)
 Trên HEAD (code đã vá): 68 đạt · 0 hỏng
   (Bản đầu của bài — 8632ac3, chưa có ca B1i, chưa có vế báo giá trong A3h — trên gốc: 7 đạt · 58 hỏng; bản cuối cùng số.)
 
+Vòng sửa 1 (soát vòng 1 — bài thêm A3k, D1a, D1b; bản bài 7b76984):
+  Trên gốc e055ac3: 9 đạt · 59 hỏng → ĐỎ. Hai ca đạt thêm trên gốc là D1a (chưa thu đủ không gọi xe) và D1b (hai đơn quầy cùng báo phí
+  cùng lúc → một đơn) — ca GIỮ luật cũ GIAO-1, đúng ý (xanh cả trên gốc). A3k trên gốc: ✗ … HTTP 400 · CHUA_GIAO · trung undefined.
+  Trên HEAD TRƯỚC vá vòng 1 (6ee697d + code d2fa506): ✗ A3k … — HTTP 200 · HTTP 400 · BAO_PHI_DA_DUNG · trung undefined → ĐỎ đúng lỗi soát báo.
+  Sau vá vòng 1 (HEAD 7b76984): 71 đạt · 0 hỏng.
+
 ═══ cong_cu/thu_HOPDONG_KH.js (bài CŨ sửa — hợp đồng v22 đổi theo việc chủ quán duyệt, LUAT §6.8: bài sửa thường) ═══
 Trên gốc e055ac3 (hợp đồng v21 + code gốc): 101 đạt · 3 hỏng → ĐỎ (thoát 1)
     ✗ v22: 3 cửa giao đúng token, `giao` ở /don + /don/:ma, ma_loi không còn CHUA_GIAO; … — /giao/cai-dat, /giao/dia-chi, /giao/bao-phi, /don data[].giao, …
@@ -32,6 +38,6 @@ Trên gốc e055ac3: 120 đạt · 2 hỏng → ĐỎ (thoát 1)
     ✗ D1 YEU_CAU_KHONG_HOP_LE → 400, bảng trước = sau — HTTP 400 · CHUA_GIAO
 Trên HEAD: 122 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_KHMUA2.js: 68
+SỐ CA cong_cu/thu_KHMUA2.js: 71
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 113
 SỐ CA cong_cu/thu_KHMUA1.js: 122

@@ -170,3 +170,7 @@ Không thêm dòng đối soát mới (không có loại tiền mới — phí g
 - Phiếu A2 có `so_mon?` trong thân báo phí — không hàm nào dùng (taoBaoPhi không nhận) → bỏ.
 - nhanDon ghi pos_don_app không kèm DON_CON (khác doiTienTrinh gốc): an toàn vì thẻ `moi` luôn bị đóng khi huỷ / duyệt hoàn; chưa rà mọi lối
   đổi đơn sang refunded mà không đóng thẻ (soát vòng 1 nghi ngờ).
+- Sau vòng sửa 1: thu_KHMUA2 71/0; đột biến 34 · BẮT 34 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh: mua2 71/0, hd 113/0). BV-GIANH lần đầu chạy với
+  thu_GIAO1 → SỐNG (GIAO-1 D4 dùng lại LẦN LƯỢT, phép đọc chặn sớm) → thêm ca D1b (đua cùng lúc) → BẮT. `npm test -- --day-du` chạy MỘT MÌNH:
+  PASS 141 · FAIL 0 · CẢNH BÁO 1. (Lần chạy chồng với bộ đột biến: thu_gia_lap "data/ không đổi" đỏ một lần; chạy riêng 179/0; đo bộ đột biến
+  không chạm data/pos_thu.db — giờ sửa file trước = sau. Không truy được tiến trình đã chạm file lúc 06:43 UTC → ghi CHƯA KIỂM.)
