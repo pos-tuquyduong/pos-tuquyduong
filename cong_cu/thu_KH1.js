@@ -235,7 +235,7 @@ async function main() {
     let tt = null; try { tt = jwt.verify(r.j.token, KHOA_KH); } catch { /* sai khoá */ }
     const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s]);
     k('A3 mã đúng → 200, token ký bằng KH_JWT_SECRET, loai kh + id khách', r.status === 200 && !!tt && tt.loai === 'kh' && !!kh && tt.id === kh.id, moTa(r));
-    k('A3 token hạn ĐÚNG 30 ngày', !!tt && tt.exp - tt.iat === 30 * 86400, tt ? String(tt.exp - tt.iat) : '');
+    k('A3 token hạn ĐÚNG 90 ngày (MATKHAU-1: 30 → 90)', !!tt && tt.exp - tt.iat === 90 * 86400, tt ? String(tt.exp - tt.iat) : '');
     let khongNv = false; try { jwt.verify(r.j.token, KHOA_NV); } catch { khongNv = !!r.j.token; }
     k('A3 có token và token đó KHÔNG giải được bằng khoá nhân viên', khongNv);
     const lai = await xacMinh(s, maGia(), 'K');

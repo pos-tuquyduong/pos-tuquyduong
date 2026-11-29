@@ -464,10 +464,14 @@ async function main() {
     const a = await khach(0, '1111'), bb = await khach(0, '2222');
     const idA = (await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [a])).id;
     const bamB = (await db.queryOne('SELECT pin_code FROM pos_customers WHERE phone = ?', [bb])).pin_code;
-    const e7 = await goi('PUT', '/kh/pin', { pin: '5678', pin_lai: '5678', sdt: bb, phone: bb, customer_phone: bb }, kyTokenKhach(idA));
+    // MATKHAU-1 (chủ quán 11.11): ĐỔI PIN cần PIN cũ (pin_cu) — không gửi thì 400 CAN_PIN_CU, PIN nguyên.
+    const e7a = await goi('PUT', '/kh/pin', { pin: '5678', pin_lai: '5678' }, kyTokenKhach(idA));
+    const giuA = (await db.queryOne('SELECT pin_code FROM pos_customers WHERE phone = ?', [a])).pin_code;
+    k('E7 App KH A đổi PIN KHÔNG gửi PIN cũ → 400 CAN_PIN_CU, PIN A nguyên', la(e7a, 400, 'CAN_PIN_CU') && bcrypt.compareSync('1111', giuA || ''), moTa(e7a));
+    const e7 = await goi('PUT', '/kh/pin', { pin: '5678', pin_lai: '5678', pin_cu: '1111', sdt: bb, phone: bb, customer_phone: bb }, kyTokenKhach(idA));
     const sauA = (await db.queryOne('SELECT pin_code FROM pos_customers WHERE phone = ?', [a])).pin_code;
     const sauB = (await db.queryOne('SELECT pin_code FROM pos_customers WHERE phone = ?', [bb])).pin_code;
-    k('E7 App KH A đổi PIN, gửi kèm SĐT của B → PIN A đổi (băm), PIN B nguyên', la(e7, 200) && bcrypt.compareSync('5678', sauA || '') && sauB === bamB, moTa(e7));
+    k('E7 App KH A đổi PIN (gửi PIN cũ), gửi kèm SĐT của B → PIN A đổi (băm), PIN B nguyên', la(e7, 200) && bcrypt.compareSync('5678', sauA || '') && sauB === bamB, moTa(e7));
     const e9 = await goi('PUT', '/kh/pin', { pin: '5678', pin_lai: '5678' }, null);
     const e9b = await goi('PUT', '/kh/pin', { pin: '56', pin_lai: '56' }, kyTokenKhach(idA));
     k('E9 /kh/pin không token → 401; PIN sai dạng → 400 PIN_KHONG_HOP_LE có error + code', e9.status === 401 && la(e9b, 400, 'PIN_KHONG_HOP_LE') && !!e9b.j.error, moTa(e9) + ' / ' + moTa(e9b));
