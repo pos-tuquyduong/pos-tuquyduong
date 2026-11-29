@@ -83,3 +83,84 @@ BV-LOAI-NHAN-BILL, VS-TRUNG-SDT-0, VS-72, VS-72-CHAN, VS-YEU-LAP, BV-MK-CU, BV-L
 BV-XM-KY, VS-XM-11, VS-XM-9, BV-XM-GIA-HAN, VS-HAN-30, BV-CO-MK-TOI, BV-PIN-CU, BV-PIN-CU-KIEM, VS-PIN-DANG-SAU, BV-XM-PIN, BV-QUYEN-XOA,
 BV-PHIEN-XOA, VS-XOA-KHONG-CO-MK, BV-BOMAT, BV-DONTHU, BV-SAOLUU, BV-NUT-XAC-NHAN, BV-NUT-QUYEN, VS-NUT-DA-XOA.
 Lượt đầu 40/41: BV-XM-PIN LẠC (xoá dòng `if` để lại `else if` mồ côi — bài sập cú pháp) → sửa đột biến thành `if (false)`, chạy lại: BẮT.
+
+## Soát độc lập (/ra-soat) — lần 1, HEAD 33be1341 — báo cáo nguyên văn
+```
+ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/pinKhach.js:26 — chú thích JSDoc của datPin bị bỏ lại phía trên JSDoc của kiemDangPin (dòng 27): hai khối chú thích chồng nhau,
+   datPin (dòng 34) không còn chú thích nào. Chú thích nằm sai chỗ là khẳng định sai — K1 (TU-CHAY-6). Sửa: dời dòng 26 xuống ngay trên `async function datPin`.
+2. server/routes/kh/index.js:262 — chú thích ghi "Token cũ KHÔNG thu hồi (JWT không lưu ở máy chủ; sổ phiên là KH-TACH-1)". Từ MATKHAU-1 câu này sai:
+   đặt / đổi / xoá mật khẩu làm phien_so tăng → token cũ 401 (middleware/khachAuth.js:43). Chưa sửa câu cùng nghĩa — K1/K4.
+   (Hợp đồng đã sửa đúng câu của mình bằng vế "Đổi / quầy xoá mật khẩu → mọi token cũ 401 ngay (v22)".)
+3. server/routes/kh/matKhau.js:56–61 — App gửi `pin_cu` khi khách CHƯA có PIN → kiemPin trả CHUA_CO_PIN 400 (pinKhach.js:50) → không đặt được PIN lần đầu.
+   Nếu màn App luôn có ô "PIN cũ" thì luồng hợp lệ "đặt PIN lần đầu" bị chặn oan. Không có ca thử cho trường hợp này
+   (grep CHUA_CO_PIN trong cong_cu/thu_MATKHAU1.js → 0 chỗ). Hợp đồng có ghi hành vi này. — K5.
+   Cách gọn: chỉ kiểm pin_cu khi laBam(req.khach.pin_code), chưa có PIN thì bỏ qua pin_cu; thêm một ca K5.
+4. Hồ sơ lệch code — K1: ke_hoach.md mục P7 ghi "Không đổi pinKhach.js ngoài boMat", nhưng code thêm kiemDangPin và xuất thêm laBam
+   (pinKhach.js:28, :85). trang_thai.md "Bước 4–7" chỉ ghi phần đổi P3 và cách gắn cửa, không ghi phần này. Hành vi vẫn đúng: có ca P1f và đột biến VS-PIN-DANG-SAU.
+
+NGHI NGỜ:
+- server/routes/backup.js:435+ (/restore) — khôi phục xoá rồi chèn lại cả bảng pos_customers, nên phien_so quay về giá trị lúc sao lưu.
+  Token đã bị thu hồi sau mốc sao lưu (vd quầy bấm "Xoá mật khẩu App" vì khách mất máy) có pv bằng số cũ → sống lại nếu còn hạn 90 ngày.
+  Chỉ chủ quán khôi phục, hiếm xảy ra. Mình chưa chạy thử. Đáng nêu cho /soat-bao-mat. Cách khoá gợi ý: khôi phục thì tăng phien_so của mọi khách.
+- server/routes/kh/quay.js:16 — POST /cap-ma chỉ cần `authenticate`, nên mọi nhân viên cấp được mã → xác minh → token có xm
+  → trong 10 phút đổi PIN (và mật khẩu) của khách mà không cần cái cũ. Phiếu B2 cho phép mã quầy, và trước việc này PUT /pin còn không cần PIN cũ,
+  nên đây không phải lỗi mới. Nhưng PIN là khoá trừ ví, nên để /soat-bao-mat xem có nên giới hạn ai được cấp mã không.
+- Quên CẢ mật khẩu lẫn PIN: PUT /mat-khau tăng phien_so và trả token không có xm (ca P2d) → muốn đặt lại PIN không cần PIN cũ thì phải xin mã lần nữa.
+  BAO_APPKH.md mục 3–4 không dặn App làm PIN trước rồi mới đến mật khẩu (hoặc xin mã lại). Chỉ là chỗ thiếu trong tài liệu.
+- Khoá 5 lần sai tính theo SĐT, không theo cặp SĐT + IP: người lạ biết SĐT có thể khoá lối mật khẩu của khách 15 phút một lần, và chặn luôn việc
+  "đổi mật khẩu có mật khẩu cũ". Chủ quán đã chấp nhận ở Q2 (ke_hoach.md mục 7); khách vẫn đăng nhập bằng mã được. Chỉ ghi lại.
+
+NGHIỆM THU:    14/15 mục có bằng chứng · mục thiếu: không (E4 một phần CHƯA TỚI BƯỚC)
+  A1 ca M1a–M1e, M1i + đột biến VS-TRUNG-SDT-0 / VS-72 / VS-72-CHAN / VS-YEU-LAP / BV-NFC ✓
+  A2 M2a–M2i + BV-BAM-GIA, VS-SAI-6/4, BV-IP, VS-IP-21/19, VS-KHOA-14/16, BV-XOA-DEM, VS-GIU-SAU-SO ✓
+  A3 M3a–M3j + BV-MK-CU, BV-PHIEN, BV-PHIEN-MW, BV-LAN-DAU-DUA ✓
+  A4 M4a, M4b ×3 + VS-HAN-30 ✓
+  A5 M5a, M5b + BV-CO-MK-TOI ✓
+  B1 P1a–P1f + BV-PIN-CU, BV-PIN-CU-KIEM, VS-PIN-DANG-SAU ✓
+  B2 P2a–P2d, K5f + BV-XM-PIN, BV-XM-KY, VS-XM-11/9, BV-XM-GIA-HAN ✓
+  C1 Q1a–Q1g, G1–G5 + BV-QUYEN-XOA, BV-NUT-*, BV-BOMAT ✓
+  C2 Q2a + BV-PHIEN-XOA ✓
+  D1 HOP_DONG v22 (ghi chú, bảng cửa, máy đọc, nhật ký) + M-D0, M-D1 + thu_HOPDONG_KH.js xanh trong --day-du ✓
+  D2 viec/MATKHAU-1/BAO_APPKH.md ✓ (thiếu ý đã nêu ở NGHI NGỜ)
+  E1 thu_MATKHAU1.js đỏ trên gốc (bang_chung_do.txt), có M3i/P1e (A không đổi được của B), M2b, M2d/e/f, M3g, Q1a, M1f ✓
+  E2 K5a, K5b, P1a, M4b, K5e ✓
+  E3 đủ 6 đột biến phiếu đòi (BV-BAM-GIA, VS-SAI-6, BV-MK-CU, BV-PHIEN, BV-PIN-CU, BV-QUYEN-XOA), có đối chứng ✓
+  E4 npm test / --day-du xanh (tự chạy); /ra-soat = bản này; 3 thao tác thử tay ở ke_hoach.md:108;
+     /soat-bao-mat và `node tu_chay/cong.js chay` CHƯA TỚI BƯỚC.
+
+CHƯA SOÁT ĐƯỢC:
+- Hành vi /restore với phien_so (chỉ đọc code, chưa chạy).
+- Turso thật: beginTransaction / ALTER NOT NULL DEFAULT trên libsql cloud. Bài chạy trên file libsql cục bộ.
+- Màn quầy trên điện thoại thật (window.confirm) — để chủ quán thử tay.
+- `tu_chay/cong.js chay` và /soat-bao-mat chưa chạy.
+- Không đo thời gian thật trên mạng. Bài chỉ đếm số lần so băm, nên lệch thời gian do truy vấn CSDL (có khách / không có khách) chưa đo.
+
+Chỗ có thể làm gọn hơn (mục 8):
+- server/utils/matKhauKhach.js:66–79 — datMatKhau mở giao dịch chỉ để đọc lại phien_so sau UPDATE. Gọn hơn: một câu `UPDATE … RETURNING phien_so`
+  (libsql hỗ trợ), hoặc tính pv = phienSo(kh) + 1 khi changes = 1 (câu ghi đã tăng tương đối).
+- Hằng số mật khẩu nằm hai nơi: MK_SAI_SDT / MK_SAI_IP / MK_KHOA_PHUT ở maKhach.js:32–34, còn TOI_THIEU / TOI_DA_BYTE / XAC_MINH_PHUT ở matKhauKhach.js:20–25.
+  Không trùng định nghĩa, nhưng người sau phải mở hai file — chấp nhận được vì dùng lại khuôn giuLuotNhanMa.
+- Ngoài ra không thấy phần lan man ra ngoài phiếu. Code ~290 dòng, trong ngân sách.
+
+BÀI HỌC:
+- KHOÁ: mỗi lần đổi chữ ký hàm, bài quét chú thích nên bắt JSDoc mồ côi (hai khối /** liền nhau không có code ở giữa) — lỗi 1.
+- KHOÁ: thêm trường tuỳ chọn để "đổi X cần X cũ" (pin_cu, mat_khau_cu) → bắt buộc có ca K5 "gửi trường đó khi CHƯA có X" — lỗi 3.
+- NGUYÊN TẮC (K4): thêm cơ chế thu hồi phiên bằng cột đếm → rà mọi đường ghi đè cả hàng (khôi phục sao lưu, nhập lại, dọn dữ liệu) có làm cột
+  đếm LÙI không. Cột đếm lùi = phiên cũ sống lại.
+- NGUYÊN TẮC (K1): làm khác kế hoạch ở BẤT KỲ file nào thì ghi vào mục "Đổi so với kế hoạch" của trang_thai.md, không chỉ phần lớn — lỗi 4.
+```
+
+### Xử lý soát lần 1 (vòng sửa 1)
+- Lỗi 3 (K5): ca P1g viết TRƯỚC (e606e810) → ĐỎ "HTTP 400 · CHUA_CO_PIN" (94 đạt · 1 hỏng) → vá `matKhau.js` doiPin: chỉ kiểm `pin_cu` khi
+  `laBam(req.khach.pin_code)` → 95 đạt · 0 hỏng. Đột biến mới BV-PIN-CU-CHUA-CO: BẮT (P1g). Hợp đồng + BAO_APPKH sửa theo.
+- Lỗi 1, 2 (K1): dời JSDoc datPin xuống đúng hàm; sửa chú thích /gia-han ở index.js (đặt / đổi / xoá mật khẩu làm token cũ 401).
+- Lỗi 4 (K1) — **ĐỔI SO VỚI KẾ HOẠCH (đủ mọi file):** (a) P3 đếm sai: bảng sẵn có pos_kh_lan_thu thay bảng mới (ghi ở "Bước 4–7");
+  (b) P5: 3 dòng route ở index.js thay cho `router.use` một router con (ghi ở "Bước 4–7"); (c) P7: `pinKhach.js` thêm `kiemDangPin` (MỘT vị
+  từ dạng PIN cho datPin + cửa đổi PIN App, kiểm trước khi tốn lượt PIN cũ) và xuất `laBam` (matKhauKhach + matKhau.js dùng lại) — kế hoạch ghi
+  "không đổi ngoài boMat"; (d) `maKhach.js` thêm hằng số MK_* + `giuLuotMatKhau` / `xoaDemMatKhau` (kế hoạch để hàm giữ lượt trong matKhauKhach.js);
+  (e) thêm ca G1–G5 (nút quầy, esbuild) + cờ `--may-chu` cho đột biến; (f) bước 038 có vế bỏ qua khi chưa có bảng khách.
+- Nghi ngờ "quên cả mật khẩu lẫn PIN": BAO_APPKH.md mục 4 thêm dặn đặt PIN trước. Hai nghi ngờ /restore và /cap-ma → chuyển /soat-bao-mat (bước 8b).
+- Không làm "gọn hơn" datMatKhau (RETURNING): giao dịch hiện tại đúng và có đột biến khoá; đổi lúc này thêm rủi ro không đo được trên Turso.
