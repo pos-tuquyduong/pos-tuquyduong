@@ -61,7 +61,7 @@ DOT_BIEN = [
   ('BV-PIN-CU', [(RM, '    let lanDau = true;\n', '    let lanDau = false;\n', 1)], r'✗ P1b '),
   ('BV-PIN-CU-KIEM', [(RM, '      const cu = await kiemPin(phone, b.pin_cu);\n      if (cu.loi) return traPin(res, cu);\n', '', 1)], r'✗ P1c pin_cu sai'),
   ('VS-PIN-DANG-SAU', [(RM, '      if (dang) return traPin(res, dang);\n', '', 1)], r'✗ P1f '),
-  ('BV-XM-PIN', [(RM, '    if (vuaXacMinh(req.tokenKhach)) lanDau = false;\n', '', 1)], r'✗ P2a '),
+  ('BV-XM-PIN', [(RM, '    if (vuaXacMinh(req.tokenKhach)) lanDau = false;\n', '    if (false) lanDau = false;\n', 1)], r'✗ P2a '),
   # ── quầy xoá mật khẩu ──
   ('BV-QUYEN-XOA', [(CU, "router.post('/phone/:phone/xoa-mat-khau', authenticate, checkPermission('xoa_pin_khach'), async", "router.post('/phone/:phone/xoa-mat-khau', authenticate, async", 1)], r'✗ Q1a nhân viên'),
   ('BV-PHIEN-XOA', [(MK, 'SET mat_khau_bam = NULL, phien_so = COALESCE(phien_so, 0) + 1, updated_at = ?', 'SET mat_khau_bam = NULL, updated_at = ?', 1)], r'✗ Q2a '),
