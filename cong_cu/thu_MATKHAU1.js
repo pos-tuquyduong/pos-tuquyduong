@@ -98,7 +98,7 @@ async function main() {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (o.tk) headers.Authorization = 'Bearer ' + o.tk;
     headers['X-Forwarded-For'] = o.ip || '10.0.0.1';
-    for (const v of [body?.mat_khau, body?.mat_khau_moi, body?.mat_khau_cu]) if (typeof v === 'string' && v.length >= 3) daDung.add(v);
+    for (const v of [body?.mat_khau, body?.mat_khau_moi, body?.mat_khau_cu]) if (typeof v === 'string' && v.length >= 6) daDung.add(v);   // chuỗi ngắn hơn (vd '123') trùng ngẫu nhiên số trong log
     imLang();
     try {
       const r = await fetch(goc + url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
@@ -475,6 +475,15 @@ async function main() {
     k('K5e quầy đặt PIN lần đầu cho khách (thanh-toan/pin) → 200', la(datQ, 200), moTa(datQ));
     const xoaQ = await goi('POST', '/pos/thanh-toan/pin/xoa', { phone: q.sdt, ly_do: 'Khách quên PIN' }, { tk: ql.tk });
     k('K5e quầy xoá PIN (quản lý) → 200, rồi App đặt lần đầu không cần PIN cũ', la(xoaQ, 200) && la(await datPinApp(await giaHan(q.tk), '0852'), 200), moTa(xoaQ));
+    // K5g: 10 lần sai mật khẩu trong giờ (2 đợt × 5, đợt đầu lùi 16 phút) KHÔNG ăn trần nhận mã bill (NHAN_SDT_GIO 10 / giờ, cùng bảng pos_kh_lan_thu)
+    const g = await khachCoMK();
+    const ipG = ipMoi();
+    for (let i = 0; i < 5; i++) await dn(g.sdt, 'sai-g-' + i, ipG);
+    await luiSai(g.sdt, 960);
+    for (let i = 0; i < 5; i++) await dn(g.sdt, 'sai-g2-' + i, ipG);
+    const nb = await goi('POST', '/kh/nhan-ma-bill', { ma: 'KHONGCO1' }, { tk: g.tk, ip: ipG });
+    k('K5g 10 lần sai mật khẩu trong giờ → nhận mã bill KHÔNG bị 429 (đếm riêng loai mat_khau_sai)', (await demSai(g.sdt)) === 10 && nb.status !== 429 && !!nb.j.code,
+      `đếm ${await demSai(g.sdt)} · ${moTa(nb)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
