@@ -1,7 +1,7 @@
 /* Màn Bán hàng (BH-1). Mọi lớp bắt đầu bằng bh- để không đụng lớp của các màn khác. */
 /* GIAO-DIEN-4: màu lấy từ biến chung ở index.css (đỏ · vàng · kem), không rải mã màu ở đây */
 .bh { --bh-do: var(--do); --bh-do-nhat: #fee2e2; --bh-xanh: #15803d; --bh-xam: var(--phu); --bh-vien: var(--vien);
-  display: flex; flex-direction: column; gap: 0.5rem; height: calc(100vh - 90px - env(safe-area-inset-top)); min-height: 480px; position: relative; }
+  display: flex; flex-direction: column; gap: 0.5rem; height: calc(100vh - 90px); height: calc(100vh - 90px - env(safe-area-inset-top)); min-height: 480px; position: relative; }
 .bh * { box-sizing: border-box; }
 .bh button { color: var(--chu); font-family: inherit; }
 .bh b { color: inherit; }
@@ -111,7 +111,7 @@
   .bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .bh-hang-tren::-webkit-scrollbar { display: none; }
   .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
-  .bh { height: calc(100dvh - 160px - env(safe-area-inset-top)); }   /* chừa thanh điều hướng đáy của Layout + dải thanh giờ iPhone (GIAO-DIEN-4b E1) */
+  .bh { height: calc(100dvh - 160px); height: calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }   /* chừa thanh điều hướng đáy của Layout + dải thanh giờ và thanh Home iPhone (GIAO-DIEN-4b E1) */
 }
 /* GIAO-1: khung giao hàng trong giỏ */
 .bh-giao { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.9rem 0; }

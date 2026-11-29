@@ -24,11 +24,11 @@
 .kho-chon { border-color: var(--do); box-shadow: 0 0 0 1px var(--do) inset; }
 .kho-nut-lon { width: 100%; margin-top: 1rem; padding: 0.9rem; font-size: 1.05rem; }
 .kho-muc { margin: 0.9rem 0 0.4rem; font-weight: 700; }
-.kho-mon { border-top: 1px solid var(--vien); padding-top: 0.4rem; margin-bottom: 0.5rem; }
+.kho-mon { border-top: 1px solid var(--gray-200); padding-top: 0.4rem; margin-bottom: 0.5rem; }
 /* GIAO-DIEN-4b: chỉ MÀN HÌNH đẹp hơn — .kho-muc / .kho-mon cũng nằm trong khối IN phiếu kho (XemPhieu .kho-in), tờ in giữ nguyên (phiếu Cấm đổi phần in) */
 @media screen {
   .kho-muc { font-family: var(--font-chu-dep); font-size: 1.05rem; color: var(--do-dam); }
-  .kho-mon { border-top-style: dashed; }
+  .kho-mon { border-top: 1px dashed var(--vien); }
 }
 .kho-am { color: var(--do); }
 .kho-dam { font-weight: 700; }
