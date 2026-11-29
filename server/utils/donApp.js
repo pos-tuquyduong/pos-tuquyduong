@@ -428,8 +428,8 @@ function cachTraCua(r) {
 function tomTat(r, ext) {
   const o = ext?.o;
   if (!r.loai) {   // đơn App chưa có đơn thật: chưa trả gì, chưa có hoá đơn để giảm; món lấy từ thân đơn đã lưu
-    const dong = JSON.parse(r.than).dong;
-    return { kenh: 'app', cach_nhan: JSON.parse(r.than).giao ? 'giao' : 'tai_quan', tra: [], so_mon: dong.reduce((s, d) => s + Number(d.so_luong || 0), 0), mon_dau: dong[0]?.ten ?? null, giam: 0 };
+    const than = JSON.parse(r.than), dong = than.dong;
+    return { kenh: 'app', cach_nhan: than.giao ? 'giao' : 'tai_quan', tra: [], so_mon: dong.reduce((s, d) => s + Number(d.so_luong || 0), 0), mon_dau: dong[0]?.ten ?? null, giam: 0 };
   }
   const coTien = !!o && o.total != null;
   return {

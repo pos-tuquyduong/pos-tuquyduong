@@ -144,17 +144,23 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
 }
 
 // ─── Nối đường tạo đơn (orders.js taoDon) ───
+/** Lời các lỗi báo phí / người nhận — MỘT chỗ cho quầy (docBaoPhiDon) và App (routes/kh/loi.js — KH-MUA-2). */
+const LOI_BAO_PHI = {
+  BAO_PHI_KHONG_HOP_LE: 'Chưa tính phí giao (hoặc mã báo phí sai) — bấm Tính phí',
+  BAO_PHI_DA_DUNG: 'Báo phí này đã dùng cho đơn khác — tính phí lại',
+  BAO_PHI_HET_HAN: `Báo phí đã quá ${BAO_PHI_HAN_PHUT} phút — tính phí lại`,
+  GIAO_THIEU_NGUOI_NHAN: 'Đơn giao cần tên và SĐT người nhận',
+};
+const loiBaoPhi = (code) => ({ loi: { error: LOI_BAO_PHI[code], code } });
 /** Người nhận đơn giao hợp lệ: tên khác rỗng + SĐT 0 và 8–10 số. MỘT vị từ cho quầy (docBaoPhiDon) và App (donApp.docGiao — KH-MUA-2). */
 const nguoiNhanHopLe = (ten, sdt) => !!String(ten || '').trim() && /^0\d{8,10}$/.test(String(sdt || '').trim());
 /** Đọc báo phí cho đơn giao. boQuaHan: chốt phiên (tiền khách đã về — không từ chối vì hết hạn). kiemNguoiNhan: mọi đường trừ "tính thử". */
 async function docBaoPhiDon(giao, { boQuaHan, kiemNguoiNhan }) {
   const bp = typeof giao?.ma_bao_phi === 'string' ? await queryOne('SELECT * FROM pos_giao_bao_phi WHERE ma = ?', [giao.ma_bao_phi]) : null;
-  if (!bp) return { loi: { error: 'Chưa tính phí giao (hoặc mã báo phí sai) — bấm Tính phí', code: 'BAO_PHI_KHONG_HOP_LE' } };
-  if (bp.order_id != null) return { loi: { error: 'Báo phí này đã dùng cho đơn khác — tính phí lại', code: 'BAO_PHI_DA_DUNG' } };
-  if (!boQuaHan && bp.het_han <= getNow()) return { loi: { error: 'Báo phí đã quá 30 phút — tính phí lại', code: 'BAO_PHI_HET_HAN' } };
-  if (kiemNguoiNhan && !nguoiNhanHopLe(giao.ten, giao.sdt)) {
-    return { loi: { error: 'Đơn giao cần tên và SĐT người nhận', code: 'GIAO_THIEU_NGUOI_NHAN' } };
-  }
+  if (!bp) return loiBaoPhi('BAO_PHI_KHONG_HOP_LE');
+  if (bp.order_id != null) return loiBaoPhi('BAO_PHI_DA_DUNG');
+  if (!boQuaHan && bp.het_han <= getNow()) return loiBaoPhi('BAO_PHI_HET_HAN');
+  if (kiemNguoiNhan && !nguoiNhanHopLe(giao.ten, giao.sdt)) return loiBaoPhi('GIAO_THIEU_NGUOI_NHAN');
   return bp;
 }
 /** Trong giao dịch tạo đơn: giành báo phí (một báo phí — một đơn) + ghi chuyến. false = báo phí vừa bị đơn khác dùng.
@@ -609,5 +615,5 @@ async function doiSoatGiao(q, tu, den) {
 module.exports = {
   LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, kiemHuyDonGiao, chotHuyGiao, xoaDonGiao,
   donGiaoDangChay, dongChuyenKhiHoan, laQuanLy, goiXe, dongThe, huyChuyenGiao, nhanTinBaoNen, choTinBao, gioGoiTaiXe, danhSach, nhanDon, inTem, giaoTrenHoaDon, doiSoatGiao,
-  soMonDon, nguoiNhanHopLe,
+  soMonDon, nguoiNhanHopLe, LOI_BAO_PHI,
 };
