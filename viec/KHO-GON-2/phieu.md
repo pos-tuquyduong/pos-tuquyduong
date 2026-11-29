@@ -91,6 +91,7 @@ viec/KHO-GON-2/ban_thu_the_nguyen_lieu.html)**
 
 ## Phạm vi
 - viec/KHO-GON-2/**
+- cong_cu/gia_lap/kich_ban.js   <!-- chủ quán duyệt 29.11 (Câu hỏi 1): CHỈ KB24 thêm bước nhận hàng NL thử qua POST /kho/phieu-nhan trước khi pha chế; không đổi phép kiểm nào -->
 - server/kho/**
 - server/nang_cap/034_kho_me_anh.js
 - server/nang_cap/chay.js
