@@ -14,7 +14,7 @@ Việc thường (giao diện): không chờ duyệt. Chỉ sửa trong Phạm v
 | Phần | A (chọn) | B | Lý do |
 |---|---|---|---|
 | Kho CSS | đổi màu / viền trong `kho.css` sang biến chung (~35 dòng đổi tại chỗ) | file CSS thứ hai | một file; không thêm lớp mới ngoài nhãn tồn / vạch |
-| Vạch tồn (A3) | CSS thuần: `.kho-the.kho-vang` / `.kho-am` có vạch 4 px đáy vàng → đỏ (`box-shadow inset`) — dùng đúng lớp trạng thái ĐÃ có ở `TonKho.jsx:62` | vạch % theo tồn / ngưỡng | B cần chọn "đầy = bao nhiêu" = quyết định nghiệp vụ → không tự quyết; ghi Phát hiện |
+| Vạch tồn (A3) | CSS thuần: `.kho-the.kho-vang` / `.kho-am` có vạch 4 px đáy vàng → đỏ (`box-shadow inset`) — dùng đúng lớp trạng thái ĐÃ có ở `TonKho.jsx:61` | vạch % theo tồn / ngưỡng | B cần chọn "đầy = bao nhiêu" = quyết định nghiệp vụ → không tự quyết; ghi Phát hiện |
 | Vòng tiến độ ở Việc hôm nay | không làm (phiếu chỉ nêu "vòng tiến độ" trong mẫu, nghiệm thu A3 yêu cầu thẻ / nhãn / vạch / tiêu đề) | SVG vòng | ít dòng; ghi Phát hiện |
 | Vai trò (B1) | MỘT bảng `TEN_VAI_TRO` + hàm `tenVaiTro(ma)` (`hasOwnProperty`) ở `Layout.jsx`, một chỗ gọi trong khối `NoiDungMenu` dùng chung | file `utils/` | Phạm vi chỉ có Layout.jsx; vai trò lạ → mã nguyên |
 | Chip nhóm (B2) | trong `@media (max-width: 768px)` thêm `.bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }` + `.bh-hang-tren .bh-tab { flex: none; white-space: nowrap }` + ẩn thanh cuộn WebKit | đổi JSX | CSS thuần; lớp đúng là `.bh-hang-tren` (xem Đã đọc) |
@@ -48,7 +48,7 @@ Luồng hợp lệ phải KHÔNG bị chặn (K5): máy tính ≥ 769 px thấy 
 - Bảng vai trò: `grep -rn "'Owner'" client/src` để rà chỗ tiếng Anh khác (ngoài Phạm vi → Phát hiện).
 
 ## Đột biến (viec/GIAO-DIEN-4b/dot_bien.py)
-Xem `dot_bien.py` (74 đột biến: BV-/VS- cho từng chỗ vá của A1–E; ngoài danh sách ban đầu có thêm nhóm E: viewport, safe-area 4 cạnh, menu kéo ra dùng chung khối, tờ in phiếu kho). Bảng "chỗ vá → đột biến" đầy đủ ở `trang_thai.md`.
+Xem `dot_bien.py` (82 đột biến: BV-/VS- cho từng chỗ vá của A1–E; ngoài danh sách ban đầu có thêm nhóm E: viewport, safe-area 4 cạnh, menu kéo ra dùng chung khối, tờ in phiếu kho). Bảng "chỗ vá → đột biến" đầy đủ ở `trang_thai.md`.
 
 
 ## Bổ sung E (chat, 29.11 11:35 — commit 3a731766) — kế hoạch

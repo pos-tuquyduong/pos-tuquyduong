@@ -1,7 +1,7 @@
 GIAO-DIEN-4b — bằng chứng ĐỎ trên code CHƯA VÁ (cây của commit PHIẾU 3bf5df5, giải nén bằng `git archive`; node_modules nối vào CHỈ để chạy)
 
 1) cong_cu/thu_GIAODIEN4b.js (bài mới) chạy trên bản chưa vá: node cong_cu/thu_GIAODIEN4b.js --goc <bản chưa vá>   → thoát 1
-   19 đạt · 40 hỏng (mục A–D của phiếu đầu + mục E của bổ sung 29.11 + ca thêm sau soát vòng 1). Ca ĐẠT trên bản chưa vá là ca khoá hành vi cũ
+   19 đạt · 42 hỏng (mục A–D của phiếu đầu + mục E của bổ sung 29.11 + ca thêm sau soát vòng 1). Ca ĐẠT trên bản chưa vá là ca khoá hành vi cũ
    (bộ bắt emoji tự thử 0a–0f, A2d/A2e/A2f tab Kho điện thoại + máy tính, B2c/B2e máy tính + .bh-chip-hang, C1b/C1c/C1d chữ nút + import, E1e
    không user-scalable, A4b hai ô ☐ của tờ in, A4c tờ in không đổi — K5, không phải ca phải đỏ). Dòng đỏ tiêu biểu:
   ✗ A1a Kho/index.jsx dùng <TieuDeMan icon={Package|Warehouse} ten="…">, KHÔNG còn <h1 className="page-title"> trần
@@ -19,10 +19,12 @@ GIAO-DIEN-4b — bằng chứng ĐỎ trên code CHƯA VÁ (cây của commit PH
   ✗ E1c2 iPhone xoay ngang (844 px): body padding-left / right có env(safe-area-inset-*)
   ✗ E1c3 thanh bên máy tính / iPad (fixed) lùi theo safe-area
   ✗ E1d / E1d2 màn Bán hàng, .app-layout, .login-container, .thong-bao-khung theo safe-area
+  ✗ E1f mọi khai báo dùng env() có dòng DỰ PHÒNG đứng trước (ca sau soát lần 2)
+  ✗ E1g đáy iPhone: .main-content padding-bottom, .cart-panel bottom, .bh height cộng / trừ env(safe-area-inset-bottom) (ca sau soát lần 2)
   ✗ E2a .mobile-menu hết nền trắng: dùng CHUNG var(--sidebar-bg) với thanh bên  — white
   ✗ E2e mục đang chọn trong menu kéo ra là lớp .nav-item.active của thanh bên …
   ✗ D1a kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_GIAODIEN4b.js')
-SỐ CA cong_cu/thu_GIAODIEN4b.js: 59
+SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
 
 2) cong_cu/thu_GOI1.js (bài cũ sửa vì chữ có emoji — LUAT §6.8; bản MỚI của bài chạy trên Reports.jsx CHƯA VÁ) → thoát 1
   ✗ B1g Reports.jsx: … ĐÚNG 3 nút lọc dang_dung / lau / xong …  — [{ k: 'dang_dung', l: 'Đang dùng' }, { k: 'lau', l: '⏳ Lâu chưa lấy' }, …
