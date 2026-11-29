@@ -24,6 +24,8 @@
 |---|---|
 | donApp.js kiemBaoPhi — báo phí của chính khách (A3) | BV-CHU-BAO-PHI · VS-CHU-BAO-PHI-NULL · VS-CHU-CHI-DAT-DON |
 | donApp.js kiemBaoPhi — báo phí đang bị đơn App khác giữ | BV-GIU-BAO-PHI |
+| donApp.js kiemBaoPhi — bỏ qua dòng cùng khách cùng giỏ (vòng sửa 1–2) | VS-GIU-CHE-LUOI · VS-BO-VE-BAM |
+| giaoHang.js ghiChuyenDon — câu giành báo phí trong giao dịch (lớp cuối, ca D1b) | BV-GIANH |
 | donApp.js datDon — ma_bao_phi trên dòng đơn App + tách hai khoá ở catch | BV-UNIQUE · VS-TRUNG-CHUNG · VS-TRUNG-LUON-BAO-PHI |
 | donApp.js docGiao / thanDon / baoGia — phí máy chủ, người nhận, chỉ giỏ có món | VS-PHI-THAN · VS-PHI-GIAO-RONG · BV-THAN-DON-GIAO · VS-BO-KIEM-SDT · BV-GIAO-CHI-MON |
 | giaoHang.js taoBaoPhi — ghi khach_id | BV-KHACH-ID-GHI |
@@ -36,7 +38,7 @@
 | donApp.js bamGio — khối giao chỉ giỏ giao | BV-BAM-GIAO · VS-BAM-LUON-GIAO |
 | HOP_DONG_API_KH.md v22 (C1) | BV-HOPDONG-CUA-BAO-PHI · VS-HOPDONG-CON-CHUA-GIAO |
 
-Tên đột biến (32): BV-CHU-BAO-PHI, VS-CHU-BAO-PHI-NULL, VS-CHU-CHI-DAT-DON, BV-GIU-BAO-PHI, BV-UNIQUE, VS-TRUNG-CHUNG, VS-TRUNG-LUON-BAO-PHI,
+Tên đột biến (32 lúc đầu; +VS-GIU-CHE-LUOI, BV-GIANH vòng sửa 1; +VS-BO-VE-BAM vòng sửa 2 = 35): BV-CHU-BAO-PHI, VS-CHU-BAO-PHI-NULL, VS-CHU-CHI-DAT-DON, BV-GIU-BAO-PHI, BV-UNIQUE, VS-TRUNG-CHUNG, VS-TRUNG-LUON-BAO-PHI,
 VS-PHI-THAN, VS-PHI-GIAO-RONG, BV-THAN-DON-GIAO, VS-BO-KIEM-SDT, BV-GIAO-CHI-MON, BV-KHACH-ID-GHI, BV-TRAN-BAO-PHI, VS-TRAN-LECH, VS-TRAN-IP-BO,
 VS-LO-TOA-DO-BAO-PHI, VS-LO-TOA-DO, BV-TAI-XE-SOM, BV-GIAO-KHOI-DSDON, BV-THAN-GIAO, BV-MOI, VS-MOI-QUAY, BV-APP-NHAN, BV-NHAN-DONG-BO,
 BV-DANG-LAM-DONG-BO, VS-CHU-KHONG-HOAN-301, VS-MO-KHONG-DIEM-LAY, BV-BAM-GIAO, VS-BAM-LUON-GIAO, BV-HOPDONG-CUA-BAO-PHI, VS-HOPDONG-CON-CHUA-GIAO
@@ -300,7 +302,8 @@ Mình đã tự chạy trên HEAD 250cd24d, không sửa file nào, git status s
 
 ## Vòng sửa 2 (theo soát vòng 2 — chỉ lỗi NHẸ)
 - Lỗi 1: sửa câu hồ sơ BV-GIANH (mục Vòng sửa 1). Lỗi 2: dot_bien.py bỏ chép kiem_tra_truoc_khi_giao.js thừa.
-- Lỗi 3: A4l dùng báo phí MỚI (bp5) — BV-GIAO-CHI-MON nay bắt đúng lý do (giỏ chỉ thẻ được nhận giao), không còn bắt oan vì BAO_PHI_DA_DUNG.
+- Lỗi 3: A4l dùng báo phí MỚI (bp5) — hết bắt oan vì BAO_PHI_DA_DUNG. (Soát vòng 3: vẫn bắt oan vì GOI_HANG_KHONG_BAN — câu "bắt đúng lý do"
+  ở đây SAI, ghi khi chưa chạy đột biến đọc câu trả; sửa ở vòng sửa 4.)
 - Lỗi 4: ca A3l (cùng khách, giỏ khác, báo phí bị giữ → BAO_PHI_DA_DUNG trước GIA_DA_DOI) + đột biến VS-BO-VE-BAM → BẮT.
 - Nghi ngờ "lời lỗi chép đôi": LOI_BAO_PHI ở giaoHang.js — docBaoPhiDon và routes/kh/loi.js cùng đọc; "30 phút" lấy từ BAO_PHI_HAN_PHUT.
 - Nghi ngờ "App gọi báo giá giữa hai lần gửi": BAO_APPKH.md ghi lưới 10 giây chỉ ở POST /don, App không gọi lại báo giá giữa hai lần gửi.

@@ -43,7 +43,8 @@ DOT_BIEN = [
   ('VS-PHI-GIAO-RONG', 'mua2', [(D, 'phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship : 0', 'phi_giao: gio.giao ? ct.shipping_fee : 0', 1)], r'✗ A4j '),
   ('BV-THAN-DON-GIAO', 'mua2', [(D, "  ...(giao ? { giao } : {}) });", '  });', 1)], r'✗ A4a '),
   ('VS-BO-KIEM-SDT', 'mua2', [(D, "if (!giaoHang.nguoiNhanHopLe(ten, sdt) || ten.length > GIAO_TOI_DA.TEN)", "if (!ten || ten.length > GIAO_TOI_DA.TEN)", 1)], r'✗ A4d '),
-  ('BV-GIAO-CHI-MON', 'mua2', [(D, "  if (giao && !dong.some((d) => !d.loai)) return sai;", '', 1)], r'✗ A4l '),
+  # soát vòng 3 lỗi 1: mẫu đòi ĐÚNG câu trả của nhánh nguy hiểm (200 — giỏ chỉ thẻ được nhận giao), không chỉ tên ca
+  ('BV-GIAO-CHI-MON', 'mua2', [(D, "  if (giao && !dong.some((d) => !d.loai)) return sai;", '', 1)], r'✗ A4l .*— HTTP 200'),
   # ── A2: báo phí ghi khách + trần lượt ──
   ('BV-KHACH-ID-GHI', 'mua2', [(G, 'bp.phi, hetHan, nguoi, now, khachId]);', 'bp.phi, hetHan, nguoi, now, null]);', 1)], r'✗ A2b '),
   ('BV-TRAN-BAO-PHI', 'mua2', [(K, "    if (!giuLuot('bao_phi', req, GIOI_GIAO.BAO_PHI_KHACH, GIOI_GIAO.BAO_PHI_IP, GIOI_GIAO.BAO_PHI_CUA_SO_MS)) return bao(res, 'QUA_NHIEU_LAN');\n", '', 1)], r'✗ A2i '),

@@ -377,6 +377,8 @@ async function main() {
       && Number(vo?.giam_ship) === 10000 && Number(vo?.total) === 45000 && vc2?.phi_khach === 15000, `${moTa(vd)} · ${J(vo && { s: vo.shipping_fee, g: vo.giam_ship, t: vo.total })}`);
     // Soát vòng 2 (lỗi 3): báo phí MỚI, sạch — bp4 đã bị đơn A4k dùng (đột biến sẽ đỏ oan vì BAO_PHI_DA_DUNG chứ không vì giỏ chỉ thẻ)
     const bp5 = (await baoPhi(kh)).j.ma_bao_phi;
+    // Soát vòng 3 (lỗi 1): hạng phải có gói 3 tháng ĐANG BÁN — không thì orders.js (goiBanDuoc) chặn trước, ca không bao giờ chạm nhánh nguy hiểm
+    await db.run("UPDATE pos_membership_tiers SET goi = json_array(json_object('so_thang', 3, 'gia', 1000, 'bat', json('true'))) WHERE id = ?", [hang]);
     const the = await baoGia(kh, { mon: [{ loai: 'the', hang_id: hang, so_thang: 3 }], cach_nhan: 'giao', giao: { ma_bao_phi: bp5, ...NHAN } });
     k('A4l giỏ không có món pha (chỉ thẻ) mà chọn giao → 400 YEU_CAU_KHONG_HOP_LE', la(the, 400, 'YEU_CAU_KHONG_HOP_LE'), moTa(the));
   });
