@@ -24,10 +24,17 @@ const loi = (code) => ({ loi: [LOI[code][0], code, LOI[code][1]] });
 const laBam = (v) => String(v || '').startsWith('$2');
 
 /** Đặt PIN. `lanDau`: quầy chỉ đặt khi khách CHƯA có PIN (Q6); App KH đổi được. Câu ghi tự giữ điều kiện "chưa có" (hai quầy cùng đặt). */
-async function datPin(sdt, pin, pinLai, { lanDau, viec, nguoi }) {
-  const phone = normalizePhone(sdt);
+/** Dạng PIN mới (4 số, gõ lại khớp) → null | { loi }. MỘT vị từ cho datPin và cửa đổi PIN App (kiểm TRƯỚC khi tốn lượt PIN cũ — MATKHAU-1). */
+function kiemDangPin(pin, pinLai) {
   if (!/^\d{4}$/.test(String(pin ?? ''))) return loi('PIN_KHONG_HOP_LE');
   if (String(pin) !== String(pinLai ?? '')) return loi('PIN_KHONG_KHOP');
+  return null;
+}
+
+async function datPin(sdt, pin, pinLai, { lanDau, viec, nguoi }) {
+  const phone = normalizePhone(sdt);
+  const dang = kiemDangPin(pin, pinLai);
+  if (dang) return dang;
   const bam = await bcrypt.hash(String(pin), 10);
   const r = await run(`UPDATE pos_customers SET pin_code = ?, pin_sai = 0, pin_khoa_den = NULL, updated_at = ?
     WHERE phone = ?${lanDau ? " AND COALESCE(pin_code, '') NOT LIKE '$2%'" : ''}`, [bam, getNow(), phone]);
@@ -62,14 +69,17 @@ async function xoaPin(sdt, lyDo, nguoi) {
   return {};
 }
 
-/** Bỏ `password`, `pin_code` khỏi mọi mức của câu trả (mảng, customer, children); có pin_code thì thêm `co_pin`. */
+/** Bỏ `password`, `pin_code`, `mat_khau_bam` (MATKHAU-1) khỏi mọi mức của câu trả (mảng, customer, children); có pin_code thì thêm `co_pin`,
+ *  có mat_khau_bam thì thêm `co_mat_khau`. */
+const COT_MAT = ['password', 'pin_code', 'mat_khau_bam'];
 function boMat(x) {
   if (Array.isArray(x)) return x.map(boMat);
   if (!x || typeof x !== 'object' || Object.getPrototypeOf(x) !== Object.prototype) return x;
   const ra = {};
-  for (const [kk, v] of Object.entries(x)) if (kk !== 'password' && kk !== 'pin_code') ra[kk] = boMat(v);
+  for (const [kk, v] of Object.entries(x)) if (!COT_MAT.includes(kk)) ra[kk] = boMat(v);
   if ('pin_code' in x) ra.co_pin = laBam(x.pin_code);
+  if ('mat_khau_bam' in x) ra.co_mat_khau = laBam(x.mat_khau_bam);
   return ra;
 }
 
-module.exports = { datPin, kiemPin, xoaPin, boMat, PIN_SAI_TOI_DA, PIN_KHOA_PHUT };
+module.exports = { datPin, kiemDangPin, kiemPin, xoaPin, boMat, laBam, PIN_SAI_TOI_DA, PIN_KHOA_PHUT };

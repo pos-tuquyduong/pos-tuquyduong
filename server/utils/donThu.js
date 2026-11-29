@@ -28,7 +28,7 @@ const { traLuotMa } = require('./tienDaTra');
 const CHU_XAC_NHAN = 'DON DU LIEU THU';
 const VI_KHAC_0 = 'SELECT phone FROM pos_wallets WHERE balance <> 0';
 const PHAN = 30000;                                   // ký tự / ô nhật ký — dưới trần 32767 của ô Excel (sao lưu export-all)
-const COT_BI_MAT = ['pin_code', 'password', 'ma_bam'];  // nhật ký nhân viên đọc được (GET /sync/logs) — che trong bản lưu
+const COT_BI_MAT = ['pin_code', 'password', 'ma_bam', 'mat_khau_bam'];  // nhật ký nhân viên đọc được (GET /sync/logs) — che trong bản lưu
 
 // Bảng gắn đơn qua order_id (con có khoá ngoại tới pos_orders đứng trước — khoá ngoại đang bật).
 const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_logs', 'pos_promotion_usage', 'pos_invoice_logs',
