@@ -1,6 +1,6 @@
 /**
  * KH-API-1 (A, B, D) — mã đăng nhập App KH: sinh, cấp ở quầy, App xin, xác minh. Bảng pos_kh_ma_dang_nhap (database.js).
- * Q9 — trần lượt nhận mã bill / nhận điểm từ App: bảng pos_kh_lan_thu.
+ * Q9 — trần lượt nhận mã bill / nhận điểm từ App: bảng pos_kh_lan_thu. MATKHAU-1: cùng bảng đếm lần sai mật khẩu (loai 'mat_khau_sai').
  * - Mã 6 chữ số (crypto.randomInt), lưu HMAC-SHA256 khoá KH_JWT_SECRET — lộ bảng mà không có khoá thì không dò ngược được.
  * - Giờ: `now` = getNow() một lần mỗi yêu cầu; mốc lùi / hạn tính TRONG SQL bằng strftime trên chính chuỗi đó → cùng định dạng cột.
  * - Giới hạn B chỉ đếm và chỉ chặn mã App xin (nguon 'gui'); mã quầy cấp luôn dùng được, chỉ giữ trần THU_MOI_MA (chủ quán Q7).
@@ -29,7 +29,12 @@ const GIOI_HAN = {
   GIA_HAN_KHACH_GIO: 10,    // POST /gia-han: ≤ 10 lần / khách / giờ
   GIA_HAN_CUA_SO_MS: 3600 * 1000,   // … cửa sổ đếm của GIA_HAN_KHACH_GIO: một giờ
   BO_DEM_TOI_DA: 10000,     // bộ đếm trong bộ nhớ giữ tối đa 10 000 khoá (giuLuotBoNho)
+  MK_SAI_SDT: 5,            // MATKHAU-1: ≤ 5 lần sai mật khẩu / SĐT trong MK_KHOA_PHUT phút gần nhất (đăng nhập + mật khẩu cũ khi đổi)
+  MK_SAI_IP: 20,            // … ≤ 20 lần sai / IP thật (chủ quán Q2 29.11)
+  MK_KHOA_PHUT: 15,         // … cửa sổ đếm: 15 phút
 };
+// MATKHAU-1: lần thử mật khẩu ghi vào pos_kh_lan_thu với loai này — trần nhận mã bill / nhận điểm (giuLuotNhanMa) KHÔNG đếm loai này.
+const LOAI_SAI_MAT_KHAU = 'mat_khau_sai';
 const XUNG_HO = ['anh', 'chi', 'co', 'chu', 'bac', 'em', 'ban'];
 
 const DANG_GIO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/;
@@ -129,13 +134,30 @@ async function giuLuotNhanMa(sdt, ip, loai) {
   const now = bayGio();
   const kq = await run(`INSERT INTO pos_kh_lan_thu (loai, sdt, ip, tao_luc)
     SELECT ?, ?, ?, ?
-    WHERE (SELECT COUNT(*) FROM pos_kh_lan_thu WHERE sdt = ? AND tao_luc > ${GIO}) < ?
-      AND (SELECT COUNT(*) FROM pos_kh_lan_thu WHERE ip = ? AND tao_luc > ${GIO}) < ?`,
+    WHERE (SELECT COUNT(*) FROM pos_kh_lan_thu WHERE loai <> ? AND sdt = ? AND tao_luc > ${GIO}) < ?
+      AND (SELECT COUNT(*) FROM pos_kh_lan_thu WHERE loai <> ? AND ip = ? AND tao_luc > ${GIO}) < ?`,
   [loai, sdt, ip, now,
-    sdt, now, '-1 hour', GIOI_HAN.NHAN_SDT_GIO,
-    ip, now, '-1 hour', GIOI_HAN.NHAN_IP_GIO]);
+    LOAI_SAI_MAT_KHAU, sdt, now, '-1 hour', GIOI_HAN.NHAN_SDT_GIO,
+    LOAI_SAI_MAT_KHAU, ip, now, '-1 hour', GIOI_HAN.NHAN_IP_GIO]);
   return kq.changes === 1;
 }
+
+/** MATKHAU-1 — giữ MỘT lượt so mật khẩu TRƯỚC khi so (bcrypt chậm): hai trần + chèn trong MỘT câu (khuôn giuLuotNhanMa) → gửi dồn cùng lúc
+ *  cũng chỉ so tối đa MK_SAI_SDT lượt. Đếm theo SĐT kể cả SĐT không có tài khoản (không lộ). Đúng mật khẩu → xoaDemMatKhau. → true | false. */
+async function giuLuotMatKhau(sdt, ip) {
+  const now = bayGio(), lui = `-${GIOI_HAN.MK_KHOA_PHUT} minutes`;
+  const kq = await run(`INSERT INTO pos_kh_lan_thu (loai, sdt, ip, tao_luc)
+    SELECT ?, ?, ?, ?
+    WHERE (SELECT COUNT(*) FROM pos_kh_lan_thu WHERE loai = ? AND sdt = ? AND tao_luc > ${GIO}) < ?
+      AND (SELECT COUNT(*) FROM pos_kh_lan_thu WHERE loai = ? AND ip = ? AND tao_luc > ${GIO}) < ?`,
+  [LOAI_SAI_MAT_KHAU, sdt, ip, now,
+    LOAI_SAI_MAT_KHAU, sdt, now, lui, GIOI_HAN.MK_SAI_SDT,
+    LOAI_SAI_MAT_KHAU, ip, now, lui, GIOI_HAN.MK_SAI_IP]);
+  return kq.changes === 1;
+}
+
+/** Mật khẩu đúng → xoá đếm sai của SĐT (kể cả lượt vừa giữ). */
+const xoaDemMatKhau = (sdt) => run('DELETE FROM pos_kh_lan_thu WHERE loai = ? AND sdt = ?', [LOAI_SAI_MAT_KHAU, sdt]);
 
 /**
  * A2–A4, B2 — xác minh → { khachId } | { loi }. Thứ tự:
@@ -197,4 +219,5 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi } = {}) {
   }
 }
 
-module.exports = { GIOI_HAN, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa, xacMinhMa };
+module.exports = { GIOI_HAN, chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotBoNho, giuLuotMenu, giuLuotGiaHan, capMaQuay, xinMaGui, giuLuotNhanMa,
+  giuLuotMatKhau, xoaDemMatKhau, xacMinhMa };

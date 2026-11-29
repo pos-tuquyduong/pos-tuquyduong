@@ -43,6 +43,10 @@ process.env.GUI_MA_KHACH = 'gia';
 const KHOA_PAYOS = 'ck_hopdong_' + Date.now();
 process.env.PAYOS_CLIENT_ID = 'id_hopdong'; process.env.PAYOS_API_KEY = 'api_hopdong'; process.env.PAYOS_CHECKSUM_KEY = KHOA_PAYOS;
 process.env.PAYOS_RETURN_URL = 'https://thu.hopdong.local/tra-ve';
+// v23 (KH-MUA-2): POST /giao/bao-phi cần Ahamove — máy giả trên 127.0.0.1 (khuôn thu_GIAO1.js, KHÔNG gọi Ahamove thật), khoá thử sinh lúc chạy.
+const KHOA_AHA = { api: 'aha_hopdong_' + Date.now(), token: 'aht_hopdong_' + Date.now() };
+process.env.AHAMOVE_API_KEY = KHOA_AHA.api; process.env.AHAMOVE_SDT = '0900000002';
+delete process.env.AHAMOVE_MOI_TRUONG; delete process.env.AHAMOVE_DIA_CHI_URL; delete process.env.AHAMOVE_DIA_CHI_KHOA;
 // Câu luật 4xx chủ quán duyệt 31.10 — hợp đồng phải ghi NGUYÊN câu.
 const CAU_LUAT_4XX = 'Trả lời 4xx của POST /don không giữ khoá gửi — gửi lại cùng khoa_gui được xử lý như lần đầu.';
 
@@ -67,11 +71,18 @@ const NGUON_MA = [
   ['server/routes/kh/index.js', '', null, /(?:bao\(res, |code: )'([A-Z][A-Z0-9_]+)'/g],
   ['server/middleware/khachAuth.js', '', null, /code: '([A-Z][A-Z0-9_]+)'/g],
   ['server/utils/maKhach.js', '', null, /loi: '([A-Z][A-Z0-9_]+)'/g],
-  ['server/utils/pinKhach.js', 'async function datPin', 'async function', /loi\('([A-Z][A-Z0-9_]+)'\)/g],
+  ['server/utils/pinKhach.js', 'function kiemDangPin', 'async function kiemPin', /loi\('([A-Z][A-Z0-9_]+)'\)/g],
+  // v22 (MATKHAU-1): PUT /pin đổi PIN qua kiemPin (PIN_SAI, PIN_DANG_KHOA, CHUA_CO_PIN); cửa mật khẩu ở routes/kh/matKhau.js + utils/matKhauKhach.js.
+  ['server/utils/pinKhach.js', 'async function kiemPin', 'async function', /loi\('([A-Z][A-Z0-9_]+)'\)/g],
+  ['server/routes/kh/matKhau.js', '', null, /bao\(res, '([A-Z][A-Z0-9_]+)'/g],
+  ['server/utils/matKhauKhach.js', '', null, /loi: '([A-Z][A-Z0-9_]+)'/g],
   ['server/routes/wallets.js', 'function loiGhi', 'function ', /code: '([A-Z][A-Z0-9_]+)'/g],
   // v5 (KH-MUA-1): đặt đơn — mã của donApp.js + mã taoPhien / chotPhien giữ nguyên (GIU_MA); mã khác bị đổi thành DON_KHONG_HOP_LE.
   ['server/utils/donApp.js', '', null, /thanLoi\('([A-Z][A-Z0-9_]+)'/g],
   ['server/utils/donApp.js', 'const GIU_MA', ';', /'([A-Z][A-Z0-9_]+)'/g],
+  // v23 (KH-MUA-2): cửa giao — mã của routes/kh/giao.js + mã giaoHang.js trả nguyên qua cửa (địa chỉ, gợi ý, báo phí: từ phanGiaiDiaChi tới hết taoBaoPhi).
+  ['server/routes/kh/giao.js', '', null, /(?:bao\(res, |code: )'([A-Z][A-Z0-9_]+)'/g],
+  ['server/utils/giaoHang.js', 'async function phanGiaiDiaChi', '// ─── Nối đường tạo đơn', /loi\(\d+, '([A-Z][A-Z0-9_]+)'/g],
   // v6 (CT-1a): PUT /toi nhận ngay_sinh qua datNgaySinh (routes/chuong-trinh.js) — mã lỗi dùng chung với quầy nằm ở bảng LOI_NGAY_SINH (trả nguyên cho /api/kh).
   ['server/routes/chuong-trinh.js', 'const LOI_NGAY_SINH = {', '};', /^\s+([A-Z][A-Z0-9_]+): \[/gm],
   // nhan-ma-bill / nhan-diem gọi hàm quầy: từ đầu file tới route quầy đầu tiên SAU hai hàm (GET / danh sách mã — không thuộc /api/kh).
@@ -129,6 +140,17 @@ async function main() {
   k('v17: khối máy đọc ghi đủ /goi-nap (token: false, 4 trường) + /vi (token: true, 8 trường); có mục "Ghi chú v17" + dòng nhật ký v17',
     thieuV17.length === 0 && HD.cua.find((c) => c.duong === '/goi-nap')?.token === false && HD.cua.find((c) => c.duong === '/vi')?.token === true
     && /### Ghi chú v17/.test(md) && /^- v17 ·/m.test(cat(md, '## Nhật ký')), thieuV17.map((x) => x.join(' ')).join(', '));
+  // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
+  // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
+  const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
+  const thieuV22 = [...Object.entries(cuaGiao).filter(([d, t]) => HD.cua.find((c) => c.duong === d)?.token !== t).map(([d]) => d),
+    ...[['/don', 'data[].giao'], ['/don/:ma', 'don.giao']].filter(([d, f]) => !traCua(d).includes(f)).map((x) => x.join(' ')),
+    ...(MA.has('CHUA_GIAO') ? ['ma_loi còn CHUA_GIAO'] : [])];
+  const ghiV22 = cat(md, '### Ghi chú v23', '### Ghi chú v20');
+  const thieuChuV22 = ['cho_tra', 'cho_quan_nhan', 'dang_pha', 'tim_tai_xe', 'co_tai_xe', 'dang_giao', 'da_giao', 'giao_loi', 'da_huy', 'chu_khong_hoan', 'ma_bao_phi']
+    .filter((f) => !ghiV22.includes('`' + f));
+  k('v23: 3 cửa giao đúng token, `giao` ở /don + /don/:ma, ma_loi không còn CHUA_GIAO; "Ghi chú v23" nhắc đủ trạng thái giao; nhật ký có dòng v23',
+    thieuV22.length === 0 && thieuChuV22.length === 0 && /^- v23 ·/m.test(cat(md, '## Nhật ký')), [...thieuV22, ...thieuChuV22].join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -188,6 +210,14 @@ async function main() {
   });
   const svGia = await new Promise((ok) => { const s = gia.listen(0, '127.0.0.1', () => ok(s)); });
   process.env.PAYOS_BASE_URL = `http://127.0.0.1:${svGia.address().port}`;
+  // v23: Ahamove giả — lấy token + báo phí 2 km / 25.000 (đủ cho POST /giao/bao-phi → 200)
+  const aha = express();
+  aha.use(express.json());
+  aha.post('/v3/accounts/token', (req, res) => (req.body.api_key === KHOA_AHA.api ? res.json({ token: KHOA_AHA.token }) : res.status(401).json({})));
+  aha.post('/v3/orders/estimates', (req, res) => (req.headers.authorization === 'Bearer ' + KHOA_AHA.token
+    ? res.json([{ _id: req.body.services?.[0]?._id, data: { distance: 2, total_price: 25000 } }]) : res.status(401).json({})));
+  const svAha = await new Promise((ok) => { const s = aha.listen(0, '127.0.0.1', () => ok(s)); });
+  process.env.AHAMOVE_BASE_URL = `http://127.0.0.1:${svAha.address().port}`;
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   noiLai();
@@ -209,7 +239,8 @@ async function main() {
   };
   const datCaiDat = (key, v) => db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, String(v)]);
   for (const [a, b] of [['signup_enabled', '1'], ['signup_discount_type', 'percent'], ['signup_discount_value', '10'], ['nhandiem_enabled', '1'],
-    ['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '10000'], ['flash_enabled', 'false']]) await datCaiDat(a, b);
+    ['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '10000'], ['flash_enabled', 'false'],
+    ['giao_diem_lay', JSON.stringify({ dia_chi: 'Quán mẫu, Hà Nội', lat: 21.02, lng: 105.82 })]]) await datCaiDat(a, b);   // v23: điểm lấy hàng để báo phí được
   await db.run("UPDATE pos_chuong_trinh SET dang_bat = 1 WHERE ma = 'sinh_nhat'");   // v6: GET /chuong-trinh phải có ít nhất một mục để thử đủ trường
   // v17 (KH-NAP-1): GET /goi-nap phải có ít nhất một gói đang bật để thử đủ trường
   await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by) VALUES ('Nạp mẫu', 100000, 105000, 1, 0, ?, ?, 'thu')", [getNow(), getNow()]);
@@ -222,6 +253,7 @@ async function main() {
 
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
+  const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
   let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
@@ -237,6 +269,10 @@ async function main() {
     'POST /gio/bao-gia': gioMau,
     'POST /don': datMau,
     'POST /don/:ma/huy': () => ({}),
+    'POST /giao/bao-phi': () => ({ dia_chi: 'Số 1 Phố Mẫu, Hà Nội' }),   // v23 (KH-MUA-2)
+    // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
+    'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
+    'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
   };
   const coDuong = (o, phan) => {
     if (!phan.length) return true;
@@ -271,6 +307,7 @@ async function main() {
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
     const r = await goi(c.pt, url, than, c.token ? tk : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
+    if (ten(c) === 'PUT /mat-khau' && r.j.token) tk = r.j.token;   // v22: đặt mật khẩu → mọi token cũ 401, dùng token mới cho các lượt sau
     if (ten(c) === 'POST /nhan-ma-bill') {   // v15 (VOUCHER-2 Q2): data.voucher_code = mã MỚI trong ví (không còn là mã in bill) + data.mo_ta
       k('nhan-ma-bill v15: data.voucher_code là mã MỚI (≠ mã in bill) + data.mo_ta là chuỗi', !!r.j.data?.voucher_code && r.j.data.voucher_code !== maBill
         && typeof r.j.data?.mo_ta === 'string', JSON.stringify(r.j.data || null));
@@ -305,10 +342,18 @@ async function main() {
     ['POST', '/kh/gio/bao-gia', { ...gioMau(), cach_nhan: 'giao' }], ['POST', '/kh/gio/bao-gia', { ...gioMau(), ma_giam: 'KHONGCO' }],
     ['POST', '/kh/don', { ...gioMau(), khoa_gui: 'ngan' }], ['POST', '/kh/don', { ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-gia-doi', tong_da_xem: 1 }],
     ['POST', '/kh/don', { ...gioMau(), cach_tra: 'vi', pin: '0000', khoa_gui: 'khoa-hop-dong-pin-sai', tong_da_xem: 45000 }],
-    ['POST', '/kh/don/KHONGCO/huy', {}]]) await goi(pt, url, than, tk);
+    ['POST', '/kh/don/KHONGCO/huy', {}],
+    // v23: giao (KH-MUA-2)
+    ['POST', '/kh/giao/bao-phi', { dia_chi: 'ab' }],
+    ['POST', '/kh/gio/bao-gia', { ...gioMau(), cach_nhan: 'giao', giao: { ma_bao_phi: 'khongco', ten: 'A', sdt: '0988000111' } }],
+    ['POST', '/kh/gio/bao-gia', { ...gioMau(), cach_nhan: 'giao', giao: { ma_bao_phi: 'khongco', ten: '', sdt: '1' } }],
+    // v22: mật khẩu + đổi PIN
+    ['POST', '/kh/dang-nhap/mat-khau', { sdt: SDT, mat_khau: 'khong-dung-dau' }], ['PUT', '/kh/mat-khau', { mat_khau_moi: '12' }],
+    ['PUT', '/kh/mat-khau', { mat_khau_moi: SDT }], ['PUT', '/kh/mat-khau', { mat_khau_moi: 'mat-khau-moi-hon' }],
+    ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321' }], ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321', pin_cu: '0000' }]]) await goi(pt, url, than, tk);
   const ngoai = maThay.filter((m) => !MA.has(m.split(' ')[0]));
   k(`${maThay.length} mã thấy trong câu trả lời đều thuộc ma_loi`, maThay.length >= 8 && ngoai.length === 0, ngoai.join(' | '));
-  sv.close(); svGia.close();
+  sv.close(); svGia.close(); svAha.close();
   return ket();
 }
 

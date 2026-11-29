@@ -4,6 +4,7 @@
  * Diễn biến hôm nay (Đã xem riêng từng người) và Cần chú ý. Hai ca: nhân viên chọn ca, nhớ trong ngày trên máy này (localStorage — mất thì chọn lại).
  */
 import { useCallback, useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio } from './chung';
@@ -69,7 +70,7 @@ export default function ViecHomNay({ vaiTro, moTab, doiSoMoi, moThe, lamMoi = 0 
       {!dl.viec.length && <p className="text-gray">Không có việc nào giao cho bạn.</p>}
       {dl.viec.map((v, i) => (
         <div key={v.id} className={`kho-dong kho-the ${v.xong_luc ? 'ngung' : ''}`} style={{ cursor: 'default' }}>
-          <b style={{ minWidth: '1.5rem' }}>{v.xong_luc ? '✓' : i + 1}</b>
+          <b style={{ minWidth: '1.5rem' }}>{v.xong_luc ? <Check className="ic" size="1em" /> : i + 1}</b>
           <span style={{ flex: 1 }}>{v.ten}
             <span className="kho-nho" style={{ display: 'block' }}>
               {v.gio_han && <span className={v.qua_gio ? 'kho-am kho-dam' : ''}>trước {v.gio_han}{v.qua_gio && ' · quá giờ'} · </span>}

@@ -1,7 +1,7 @@
 /* Màn Bán hàng (BH-1). Mọi lớp bắt đầu bằng bh- để không đụng lớp của các màn khác. */
 /* GIAO-DIEN-4: màu lấy từ biến chung ở index.css (đỏ · vàng · kem), không rải mã màu ở đây */
 .bh { --bh-do: var(--do); --bh-do-nhat: #fee2e2; --bh-xanh: #15803d; --bh-xam: var(--phu); --bh-vien: var(--vien);
-  display: flex; flex-direction: column; gap: 0.5rem; height: calc(100vh - 90px); min-height: 480px; position: relative; }
+  display: flex; flex-direction: column; gap: 0.5rem; height: calc(100vh - 90px); height: calc(100vh - 90px - env(safe-area-inset-top)); min-height: 480px; position: relative; }
 .bh * { box-sizing: border-box; }
 .bh button { color: var(--chu); font-family: inherit; }
 .bh b { color: inherit; }
@@ -105,7 +105,14 @@
 .bh-tra-lai b { display: block; font-size: 2.6rem; color: var(--bh-xanh); }
 .bh-cai-dat { position: absolute; right: 0; top: 100%; z-index: 30; background: #fff; border: 1px solid var(--bh-vien); border-radius: 12px; padding: 0.9rem; width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.18); display: flex; flex-direction: column; gap: 0.6rem; }
 
-@media (max-width: 768px) { .bh { height: calc(100dvh - 160px); } }   /* chừa thanh điều hướng đáy của Layout */
+/* GIAO-DIEN-4b B2: điện thoại — hàng nhóm món (.bh-hang-tren, chip .bh-tab) là MỘT hàng vuốt ngang, ẩn thanh cuộn, chip không co chữ. Máy tính giữ xuống dòng.
+   (Phiếu ghi lớp .bh-chip-hang — đó là chip ghi chú / voucher / màn kết thúc trong cửa sổ nhỏ, KHÔNG phải hàng nhóm; giữ nguyên chúng: xem Phát hiện.) */
+@media (max-width: 768px) {
+  .bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bh-hang-tren::-webkit-scrollbar { display: none; }
+  .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
+  .bh { height: calc(100dvh - 160px); height: calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }   /* chừa thanh điều hướng đáy của Layout + dải thanh giờ và thanh Home iPhone (GIAO-DIEN-4b E1) */
+}
 /* GIAO-1: khung giao hàng trong giỏ */
 .bh-giao { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.9rem 0; }
 .bh-giao input { width: 100%; min-height: 44px; border: 1.5px solid var(--bh-vien); border-radius: 8px; padding: 0 0.75rem; font-size: 1rem; }

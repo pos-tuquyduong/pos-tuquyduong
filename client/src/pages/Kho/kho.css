@@ -1,47 +1,55 @@
 /* KHO-1 — màn Quản lý kho: dạng thẻ, dùng tốt trên điện thoại */
 .kho-tabs { display: flex; gap: 0.5rem; overflow-x: auto; margin-bottom: 1rem; }
-.kho-tab { padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; white-space: nowrap; cursor: pointer; font-size: 0.9rem; }
-.kho-tab.on { background: #0f766e; border-color: #0f766e; color: #fff; }
+.kho-tab { padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--vien); background: var(--giay); white-space: nowrap; cursor: pointer; font-size: 0.9rem; }
+.kho-tab.on { background: var(--do); border-color: var(--do); color: white; box-shadow: 0 3px 10px rgba(185, 28, 28, 0.28); }
 .kho-hang { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.75rem; }
 .kho-hang .input { flex: 1; min-width: 10rem; }
 .kho-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
-.kho-the { border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.7rem 0.85rem; background: #fff; cursor: pointer; }
+.kho-the { border: 1px solid var(--vien); border-radius: 16px; padding: 0.7rem 0.85rem; background: var(--giay); box-shadow: 0 6px 14px rgba(127, 29, 29, 0.05); cursor: pointer; }
 .kho-the.ngung { opacity: 0.55; }
 .kho-the b { display: block; margin-bottom: 0.2rem; }
-.kho-nho { font-size: 0.8rem; color: #64748b; }
-.kho-thieu { color: #b45309; font-weight: 600; }
-.kho-canh { background: #fef3c7; border-radius: 10px; padding: 0.6rem 0.85rem; margin-bottom: 0.75rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-.kho-canh button { background: none; border: 0; color: #92400e; text-decoration: underline; cursor: pointer; font-weight: 600; }
+.kho-nho { font-size: 0.8rem; color: var(--phu); }
+.kho-thieu { color: var(--vang-dam); font-weight: 600; }
+.kho-canh { background: var(--vang-nhat); border-radius: 12px; padding: 0.6rem 0.85rem; margin-bottom: 0.75rem; display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
+.kho-canh button { background: none; border: 0; color: var(--vang-dam); text-decoration: underline; cursor: pointer; font-weight: 600; }
 .kho-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.6rem; }
-.kho-form label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: #475569; }
+.kho-form label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--phu); }
 .kho-dong { display: flex; gap: 0.4rem; align-items: center; margin-bottom: 0.4rem; flex-wrap: wrap; }
 .kho-dong select { flex: 2; min-width: 9rem; }
 .kho-dong .input { flex: 1; min-width: 5rem; }
-.kho-loi { color: #b91c1c; margin: 0.5rem 0; }
-.kho-ok { color: #047857; margin: 0.5rem 0; }
+.kho-loi { color: var(--do); margin: 0.5rem 0; }
+.kho-ok { color: var(--luc); margin: 0.5rem 0; }
 /* KHO-2a — pha chế, phiếu, tồn */
-.kho-huy-hieu { display: inline-block; margin-left: 0.35rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #dc2626; color: #fff; font-size: 0.75rem; font-weight: 700; }
-.kho-chon { border-color: #0f766e; box-shadow: 0 0 0 1px #0f766e inset; }
+.kho-huy-hieu { display: inline-block; margin-left: 0.35rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--do); color: white; font-size: 0.75rem; font-weight: 700; }
+.kho-chon { border-color: var(--do); box-shadow: 0 0 0 1px var(--do) inset; }
 .kho-nut-lon { width: 100%; margin-top: 1rem; padding: 0.9rem; font-size: 1.05rem; }
 .kho-muc { margin: 0.9rem 0 0.4rem; font-weight: 700; }
-.kho-mon { border-top: 1px solid #e2e8f0; padding-top: 0.4rem; margin-bottom: 0.5rem; }
-.kho-am { color: #b91c1c; }
+.kho-mon { border-top: 1px solid var(--gray-200); padding-top: 0.4rem; margin-bottom: 0.5rem; }
+/* GIAO-DIEN-4b: chỉ MÀN HÌNH đẹp hơn — .kho-muc / .kho-mon cũng nằm trong khối IN phiếu kho (XemPhieu .kho-in), tờ in giữ nguyên (phiếu Cấm đổi phần in) */
+@media screen {
+  .kho-muc { font-family: var(--font-chu-dep); font-size: 1.05rem; color: var(--do-dam); }
+  .kho-mon { border-top: 1px dashed var(--vien); }
+}
+.kho-am { color: var(--do); }
 .kho-dam { font-weight: 700; }
-.kho-vang, .kho-lech { background: #fef3c7; }
-.kho-lien-ket { background: none; border: 0; color: #0f766e; text-decoration: underline; cursor: pointer; padding: 0; }
+.kho-vang, .kho-lech { background: var(--vang-nhat); }
+/* GIAO-DIEN-4b: vạch tồn ở đáy thẻ — vàng khi dưới tối thiểu, đỏ khi âm (dùng đúng hai lớp trạng thái TonKho.jsx đã gắn) */
+.kho-the.kho-vang { box-shadow: inset 0 -4px 0 var(--vang); }
+.kho-the.kho-am { background: var(--do-nhat); box-shadow: inset 0 -4px 0 var(--do); }
+.kho-lien-ket { background: none; border: 0; color: var(--do); text-decoration: underline; cursor: pointer; padding: 0; }
 .kho-dinh-muc { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.35rem; margin: 0.4rem 0; }
 .kho-dinh-muc label { display: flex; flex-direction: column; gap: 0.15rem; }
 /* KHO-2b — bộ chọn ô chạm, khung Đã chọn, bước phát sinh (điện thoại 360–430 px: ô co về 2 cột, dòng tự xuống hàng) */
-.kho-da-chon { border: 2px solid #0f766e; border-radius: 10px; padding: 0.6rem 0.75rem; margin-bottom: 0.75rem; background: #f0fdfa; }
+.kho-da-chon { border: 2px solid var(--do); border-radius: 16px; padding: 0.6rem 0.75rem; margin-bottom: 0.75rem; background: var(--giay); }
 .kho-o-cham { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.45rem; }
-.kho-o-chon { min-height: 3.2rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; padding: 0.4rem; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 0.1rem; }
+.kho-o-chon { min-height: 3.2rem; border: 1px solid var(--vien); border-radius: 12px; background: var(--giay); padding: 0.4rem; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 0.1rem; }
 .kho-dong .input.kho-hep { flex: 0 1 6rem; min-width: 4.5rem; }
 .kho-buoc { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem; }
 .kho-buoc .btn { padding: 0.9rem 0.5rem; }
 /* KHO-GON-1 — kiểm kê / bàn giao: điện thoại 390 px mỗi dòng một thẻ, nút chốt dính đáy màn */
 .kho-kiem .kho-the.kho-dong { flex-wrap: wrap; margin-bottom: 0.5rem; }
 .kho-kiem .kho-the.kho-dong > .input:not(.kho-hep) { flex: 1 1 12rem; }
-.kho-chan { position: sticky; bottom: 0; z-index: 5; background: #fff; border-top: 1px solid #e2e8f0; padding: 0.6rem 0; margin-top: 0.75rem;
+.kho-chan { position: sticky; bottom: 0; z-index: 5; background: var(--giay); border-top: 1px solid var(--vien); padding: 0.6rem 0; margin-top: 0.75rem;
   display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; }
 .kho-chan .btn { padding: 0.8rem 1.2rem; font-size: 1.05rem; }
 /* KHO-GON-2 — Pha chế / Nhận hàng / thẻ nguyên liệu trên điện thoại (bản thử 26–27.11): nút − / + ≥ 40 px, thanh nút chính dính đáy, không tràn ngang */
@@ -52,16 +60,16 @@
 .kho-so-nhap { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; }
 .kho-nut-so { min-width: 2.5rem; min-height: 2.5rem; padding: 0; font-size: 1.2rem; line-height: 1; }
 .kho-dong .input.kho-o-so, .kho-o-so { width: 4.2rem; min-width: 3.5rem; flex: 0 0 auto; min-height: 2.5rem; text-align: center; }
-.kho-chan { position: sticky; bottom: 0; background: #fff; padding: 0.5rem 0 0.25rem; border-top: 1px solid #e2e8f0; z-index: 2; }
+.kho-chan { position: sticky; bottom: 0; background: var(--giay); padding: 0.5rem 0 0.25rem; border-top: 1px solid var(--vien); z-index: 2; }
 .kho-chan .kho-nut-lon { margin-top: 0.4rem; }
-.kho-duong-dan { font-size: 0.85rem; color: #64748b; margin: 0 0 0.5rem; }
+.kho-duong-dan { font-size: 0.85rem; color: var(--phu); margin: 0 0 0.5rem; }
 .kho-ton-to { font-size: 2rem; font-weight: 700; line-height: 1.1; }
 .kho-nhan-ton { display: inline-block; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; font-weight: 600; }
-.kho-nhan-ton.du { background: #dcfce7; color: #166534; }
-.kho-nhan-ton.duoi_nguong { background: #fef3c7; color: #92400e; }
-.kho-nhan-ton.het { background: #fee2e2; color: #991b1b; }
+.kho-nhan-ton.du { background: var(--luc-nhat); color: var(--luc); }
+.kho-nhan-ton.duoi_nguong { background: var(--vang-nhat); color: var(--vang-dam); }
+.kho-nhan-ton.het { background: var(--do-nhat); color: var(--do); }
 .kho-anh-hd { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.5rem 0; }
-.kho-anh-hd img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; cursor: zoom-in; }
+.kho-anh-hd img { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--vien); cursor: zoom-in; }
 .kho-anh-to { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .kho-anh-to img { max-width: 96vw; max-height: 92vh; }
 @media (max-width: 420px) {
