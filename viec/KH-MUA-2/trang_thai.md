@@ -140,3 +140,33 @@ BÀI HỌC:
 - KHOÁ: người gác so danh sách tên đột biến trong ke_hoach.md §5 với dot_bien.py. Tên bị bỏ thì phải có dòng lý do (như BV-HET-HAN đã có).
 - NGUYÊN TẮC (K4): thêm một cổng chặn sớm (`kiemBaoPhi`) TRƯỚC các lưới có sẵn (`trung`, `cu`) thì rà thứ tự — cổng mới có che lưới cũ không, và hợp đồng của lưới cũ còn đúng không.
 - NGUYÊN TẮC (K1): mục "Bắt buộc" của phiếu (D1) là danh sách đếm. Từng vế phải trỏ tới một ca; bỏ vế nào thì ghi lý do, không lặng lẽ bỏ.
+
+## Vòng sửa 1 (theo soát vòng 1)
+- Lỗi 1 (lưới 10 giây bị che): bài thêm A3k — ĐỎ trên HEAD trước vá (`HTTP 400 · BAO_PHI_DA_DUNG · trung undefined`), XANH sau vá. Sửa
+  `kiemBaoPhi` (donApp.js): dòng giữ báo phí của CÙNG khách CÙNG giỏ (bam) không tính "đã dùng" → lưới 10 giây / đụng khoá ở datDon quyết.
+  Đột biến đưa ĐÚNG lỗi cũ trở lại: VS-GIU-CHE-LUOI. Hợp đồng v22 + BAO_APPKH.md ghi rõ lưới v5 áp cả đơn giao.
+- Lỗi 2 (D1 thiếu vế): bài thêm D1a — đơn giao chưa thu đủ → gọi tài xế 409 CHUA_THU_DU, không tạo chuyến (luật cũ GIAO-1, xanh cả trên gốc —
+  ca giữ luật, không phải ca vá).
+- Lỗi 3 (D3 thiếu BV-GIANH): thêm BV-GIANH — chạy với bài thu_GIAO1.js (D4: quầy dùng lại báo phí). Đường App KHÔNG chạm được lớp này vì
+  lớp giữ UNIQUE ở dòng đơn App chặn trước (BV-UNIQUE / VS-TRUNG-CHUNG canh lớp đó) — ghi đúng lý do chọn bài khác.
+- Lỗi 4: một vị từ `nguoiNhanHopLe(ten, sdt)` ở giaoHang.js, docBaoPhiDon (quầy) và docGiao (App) cùng gọi. Đột biến VS-BO-KIEM-SDT đổi neo.
+- Lỗi 5 + chú thích dính dòng (donApp.js baoGia): sửa chú thích kiemBaoPhi; tách hai chú thích VOUCHER-2 / KH-MUA-2.
+- Tên đột biến thêm vòng 1: VS-GIU-CHE-LUOI, BV-GIANH (tổng 34).
+
+## Đối soát (LUAT §5)
+Phí giao đơn App đi chung `pos_giao_chuyen` + `pos_orders.shipping_fee` / `giam_ship` → `doiSoatGiao` (giaoHang.js) đã tính: phí khách trả
+(đơn completed), phí thật Ahamove, quán bù / dư, phí huỷ, đơn huỷ — không lọc kênh, nên đơn App có mặt trong mọi dòng. Quy tắc đối soát ngày:
+Σ phí khách trả của đơn giao App = Σ `shipping_fee` các đơn App completed có chuyến; chênh lệch với Ahamove ở dòng "quán bù / dư" như đơn quầy.
+Không thêm dòng đối soát mới (không có loại tiền mới — phí giao App là cùng loại tiền phí giao của quầy).
+
+## Phát hiện (ngoài Phạm vi — không sửa)
+- Màn Đơn App (client/src/pages/DonApp.jsx, ngoài Phạm vi): dsQuay không có cờ giao → nhân viên ở màn đó không biết đơn là đơn giao; bấm "Xong"
+  ở đó chỉ là pha xong (thẻ giao vẫn chờ Gọi tài xế ở màn Giao hàng). Đề xuất việc sau: dsQuay trả `giao: true` + nhãn "Giao" trên màn Đơn App.
+- Trần lượt trong bộ nhớ (maKhach.js giuLuotBoNho, không sửa — Cấm): chạm 10.000 khoá thì xoá sạch; khách gửi THẲNG tới Render (bỏ Cloudflare)
+  giả được `cf-connecting-ip` → làm đầy bộ đếm. Có từ trước (/menu); nay che thêm cửa báo phí (mỗi lượt một lần gọi Ahamove). Đề xuất: kiểm
+  Render chỉ nhận qua Cloudflare, hoặc trần báo phí theo khách ghi CSDL.
+- Quầy dùng được báo phí của App cùng SĐT khi phiên App còn chờ (kế hoạch mục 10) — rủi ro thấp, chưa chặn.
+- Màn Cài đặt quầy chưa có ô sửa câu "không hoàn" (`giao_chu_khong_hoan` — sửa qua PUT /settings đã nhận).
+- Phiếu A2 có `so_mon?` trong thân báo phí — không hàm nào dùng (taoBaoPhi không nhận) → bỏ.
+- nhanDon ghi pos_don_app không kèm DON_CON (khác doiTienTrinh gốc): an toàn vì thẻ `moi` luôn bị đóng khi huỷ / duyệt hoàn; chưa rà mọi lối
+  đổi đơn sang refunded mà không đóng thẻ (soát vòng 1 nghi ngờ).

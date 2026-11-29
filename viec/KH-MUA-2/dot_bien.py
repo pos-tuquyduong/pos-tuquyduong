@@ -81,7 +81,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_khmua2_')
   for d in CHEP_THU_MUC:
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
-  for f in list(BAI.values()) + [HD]:
+  for f in list(BAI.values()) + [HD, 'kiem_tra_truoc_khi_giao.js']:   # thu_GIAO1 T2 đọc danh sách bài của bộ kiểm
     os.makedirs(os.path.dirname(os.path.join(tmp, f)) or tmp, exist_ok=True)
     shutil.copyfile(os.path.join(GOC, f), os.path.join(tmp, f))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
