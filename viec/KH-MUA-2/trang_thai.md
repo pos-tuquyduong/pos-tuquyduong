@@ -381,3 +381,11 @@ BÀI HỌC:
 - KHOÁ: dot_bien.py nên so cả MÃ LỖI mong đợi khi chạy đột biến (vd BV-GIAO-CHI-MON phải ra `HTTP 200`), không chỉ tên ca `✗ A4l`. Đã hai vòng liền ca A4l "BẮT" vì một phép khác chặn trước (BAO_PHI_DA_DUNG, rồi GOI_HANG_KHONG_BAN).
 - NGUYÊN TẮC (K3): sửa một ca "bắt oan" thì phải CHẠY đột biến và đọc câu trả về trước khi ghi "nay bắt đúng lý do". Dữ liệu ca phải đủ mọi điều kiện cho nhánh nguy hiểm chạy tới (hạng phải có gói bán được).
 - NGUYÊN TẮC (K4): gom lời lỗi về một chỗ thì grep nguyên văn lời đó khắp server/ (orders.js:1117 sót), không chỉ grep tên hàm.
+
+## Vòng sửa 4 (LUAT §6.5 — soát vòng 3 chỉ còn lỗi NHẸ; chat soát thay, không gọi agent soát nữa)
+- Lỗi 1: A4l cho hạng một gói 3 tháng ĐANG BÁN → BV-GIAO-CHI-MON đỏ đúng nhánh nguy hiểm (`✗ A4l … — HTTP 200`); mẫu đột biến đòi `— HTTP 200`.
+- Lỗi 2: sửa câu sai ở mục Vòng sửa 2 (ghi rõ đã sai và vì sao).
+- Lỗi 3: orders.js nhánh ghiChuyenDon thua dùng `giaoHang.LOI_BAO_PHI.BAO_PHI_DA_DUNG` — grep nguyên văn "Báo phí này đã dùng" trong server/ chỉ còn ở LOI_BAO_PHI.
+  Phụ: hồ sơ số đột biến 35 + bảng thêm dòng VS-GIU-CHE-LUOI / VS-BO-VE-BAM / BV-GIANH.
+- Kết quả: thu_KHMUA2 72/0 (gốc 9/60) · đột biến 35 · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh) · `npm test -- --day-du` PASS 141 · FAIL 0 · CẢNH BÁO 1.
+SOÁT LẦN CUỐI: chat soát thay
