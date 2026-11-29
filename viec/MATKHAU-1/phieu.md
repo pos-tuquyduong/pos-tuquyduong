@@ -67,6 +67,8 @@ PIN 4 số giữ riêng để xác nhận tiền; quên PIN thì đặt lại b�
 - server/nang_cap/*_mat_khau_khach.js   (số trống kế tiếp — hiện main có 001…037; KH-MUA-2 song song dùng tên *_giao_app.js nếu cần)
 - server/routes/customers-v2.js
 - server/routes/customers.js
+- server/utils/donThu.js   (chủ quán duyệt Q5 29.11 — CHỈ thêm 'mat_khau_bam' vào COT_BI_MAT + ca M1h)
+- server/routes/backup.js   (chủ quán duyệt Q4 29.11 — CHỈ boCot ['mat_khau_bam'] cho pos_customers)
 - client/src/pages/Customers.jsx
 - client/src/components/**  (CHỈ khối chi tiết khách có nút C1)
 - client/dist/**
