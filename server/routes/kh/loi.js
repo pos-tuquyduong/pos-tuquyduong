@@ -18,7 +18,6 @@ const LOI = {
   YEU_CAU_KHONG_HOP_LE: [400, 'Yêu cầu không hợp lệ'],
   LOI_MAY_CHU: [500, 'Lỗi máy chủ, thử lại sau'],
   // KH-MUA-1 — đặt đơn App
-  CHUA_GIAO: [400, 'Chưa nhận giao hàng qua App — chọn nhận tại quán'],
   NGOAI_GIO: [400, 'Quán đang ngoài giờ mở cửa — chưa nhận đơn'],
   QUA_GIO_NHAN_DON: [400, 'Quán sắp đóng cửa — đã ngừng nhận đơn qua App'],
   HET_HANG: [400, 'Món đã hết hàng'],
@@ -36,6 +35,11 @@ const LOI = {
   GOI_NAP_KHONG_CO: [400, 'Gói nạp không có hoặc đang tắt'],
   NAP_CHI_TIEN_MAT_QR: [400, 'Nạp tiền chỉ trả tiền mặt hoặc chuyển khoản — không trừ tài khoản'],
   THE_KHONG_TRA_VI: [400, 'Thẻ hội viên chỉ trả tiền mặt (ở quầy) hoặc chuyển khoản — không trừ số dư tài khoản'],
+  // KH-MUA-2 — giao Ahamove (CHUA_GIAO bỏ từ v22). Cùng mã + lời với quầy (giaoHang.js docBaoPhiDon, orders.js)
+  BAO_PHI_KHONG_HOP_LE: [400, 'Chưa tính phí giao (hoặc mã báo phí sai) — bấm Tính phí'],
+  BAO_PHI_DA_DUNG: [400, 'Báo phí này đã dùng cho đơn khác — tính phí lại'],
+  BAO_PHI_HET_HAN: [400, 'Báo phí đã quá 30 phút — tính phí lại'],
+  GIAO_THIEU_NGUOI_NHAN: [400, 'Đơn giao cần tên và SĐT người nhận'],
 };
 
 /** { status, body } của một lỗi — `them` thêm trường (ma, thu_lai_sau_giay, bao_gia) hoặc thay `error` bằng lời cụ thể hơn. */
