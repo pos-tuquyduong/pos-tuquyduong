@@ -590,11 +590,13 @@ async function main() {
     k('B1h mỗi gói trong dòng khách có mã đơn mua (order_code) để bấm sang màn Đơn hàng', kx?.goi?.every((g) => g.order_code) === true
       && kx.goi.some((g) => g.order_code === x1.ma), JSON.stringify(kx?.goi?.map((g) => g.order_code)));
     const rp = docTrang('Reports.jsx');
-    const nutLoc = (rp.match(/\[\{ k: '[^']+', l: '[^']+' \}(?:, \{ k: '[^']+', l: '[^']+' \})*\]\.map\(f => \(/) || [''])[0];
+    // GIAO-DIEN-4b: nhãn nút lọc là chữ HOẶC <>icon + chữ</> (bỏ emoji); mảng nhãn không còn emoji / ký hiệu
+    const nutLoc = (rp.match(/\[\{ k: '[^']+', l: (?:'[^']+'|<>.*?<\/>) \}(?:, \{ k: '[^']+', l: (?:'[^']+'|<>.*?<\/>) \})*\]\.map\(f => \(/) || [''])[0];
+    const coEmoji = (s) => /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u.test(s);
     k('B1g Reports.jsx: gọi theo-khach với loc + goi + phone từ URL; ĐÚNG 3 nút lọc dang_dung / lau / xong (không "all", "near"); tìm tên + SĐT tại màn',
       /api\.get\(`\/packages\/customer-packages\/theo-khach\?\$\{qs\}`\)/.test(rp) && /qs\.set\('goi', goiLoc\)/.test(rp) && /qs\.set\('phone', sdtLoc\)/.test(rp)
         && /const sdtLoc = searchParams\.get\('phone'\)/.test(rp) && /useState\('dang_dung'\)/.test(rp)
-        && (nutLoc.match(/k: '/g) || []).length === 3 && /k: 'dang_dung'/.test(nutLoc) && /k: 'lau'/.test(nutLoc) && /k: 'xong'/.test(nutLoc)
+        && !coEmoji(nutLoc) && (nutLoc.match(/k: '/g) || []).length === 3 && /k: 'dang_dung'/.test(nutLoc) && /k: 'lau'/.test(nutLoc) && /k: 'xong'/.test(nutLoc)
         && !/k: 'all'|k: 'near'/.test(rp) && /\(p\.customer_name \|\| ''\)\.toLowerCase\(\)\.includes\(s\)/.test(rp) && /\(p\.customer_phone \|\| ''\)\.includes\(s\)/.test(rp),
       nutLoc || 'không thấy mảng nút lọc');
   }
@@ -615,8 +617,10 @@ async function main() {
     const r = await ketThuc(cu2.cp, { reason: 'thử B2b', hoan: false });
     k('B2b kết thúc gói active mà đã đủ 5/5 (chưa nắn) → 400, không thành cancelled', r.status === 400 && (await ttGoi(cu2.cp)).status !== 'cancelled', moTa(r));
     const rp = docTrang('Reports.jsx');
-    k('B2c Reports.jsx: completed hiện "Đã xong", cancelled hiện "Đã kết thúc"',
-      /const TRANG_THAI = \{ active: '[^']*Đang dùng', completed: '[^']*Đã xong', cancelled: '[^']*Đã kết thúc' \};/.test(rp));
+    const coEmoji = (s) => /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u.test(s);
+    const ttGoi = (rp.match(/const TRANG_THAI = \{[^;]*\};/) || [''])[0];   // GIAO-DIEN-4b: chữ (kèm icon lucide), không còn emoji
+    k('B2c Reports.jsx: completed hiện "Đã xong", cancelled hiện "Đã kết thúc" (không emoji)',
+      /active: [^}]*Đang dùng[^}]*completed: [^}]*Đã xong[^}]*cancelled: [^}]*Đã kết thúc/.test(ttGoi) && !coEmoji(ttGoi), ttGoi);
   }
 
   // ═════════════════════════════════════════════════════════════════════════

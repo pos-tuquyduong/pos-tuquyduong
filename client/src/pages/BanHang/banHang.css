@@ -105,6 +105,13 @@
 .bh-tra-lai b { display: block; font-size: 2.6rem; color: var(--bh-xanh); }
 .bh-cai-dat { position: absolute; right: 0; top: 100%; z-index: 30; background: #fff; border: 1px solid var(--bh-vien); border-radius: 12px; padding: 0.9rem; width: 280px; box-shadow: 0 8px 24px rgba(0,0,0,0.18); display: flex; flex-direction: column; gap: 0.6rem; }
 
+/* GIAO-DIEN-4b B2: điện thoại — hàng nhóm món (.bh-hang-tren, chip .bh-tab) là MỘT hàng vuốt ngang, ẩn thanh cuộn, chip không co chữ. Máy tính giữ xuống dòng.
+   (Phiếu ghi lớp .bh-chip-hang — đó là chip ghi chú / voucher / màn kết thúc trong cửa sổ nhỏ, KHÔNG phải hàng nhóm; giữ nguyên chúng: xem Phát hiện.) */
+@media (max-width: 768px) {
+  .bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .bh-hang-tren::-webkit-scrollbar { display: none; }
+  .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
+}
 @media (max-width: 768px) { .bh { height: calc(100dvh - 160px); } }   /* chừa thanh điều hướng đáy của Layout */
 /* GIAO-1: khung giao hàng trong giỏ */
 .bh-giao { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.9rem 0; }

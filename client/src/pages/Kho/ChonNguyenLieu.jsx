@@ -4,6 +4,7 @@
  * ds: [{ id, ten, nhom_id, ton_hien, don_vi, duoi_toi_thieu }] — cờ do máy chủ tính. tabDau: tab đầu thay cho "Sắp hết & hay mua" (Phát sinh).
  */
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { boDau, so } from './chung';
 
 export default function ChonNguyenLieu({ ds, nhom = [], hayMua = [], daChon, chon, tabDau, children }) {
@@ -31,7 +32,7 @@ export default function ChonNguyenLieu({ ds, nhom = [], hayMua = [], daChon, cho
       <div className="kho-o-cham">
         {hien.map((n) => (
           <button key={n.id} className={`kho-o-chon ${daChon.includes(n.id) ? 'kho-chon' : ''} ${n.duoi_toi_thieu ? 'kho-vang' : ''}`} onClick={() => chon(n)}>
-            <b>{daChon.includes(n.id) ? '✓ ' : ''}{n.ten}</b>
+            <b>{daChon.includes(n.id) && <><Check className="ic" size="1em" />{' '}</>}{n.ten}</b>
             {n.ton_hien != null && <span className="kho-nho">còn {so(n.ton_hien)} {n.don_vi}</span>}
           </button>
         ))}

@@ -17,7 +17,8 @@ import {
   X,
   Warehouse,
   LayoutGrid,
-  Bell
+  Bell,
+  Clock
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import logo from '../assets/logo_TQD_bieu_tuong.png';   // GIAO-DIEN-4: logo thương hiệu (cùng bản TheQr.jsx dùng)
@@ -28,6 +29,10 @@ import { useDonApp, DaiDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1:
 
 // GIAO-DIEN-4 C1: khẩu hiệu dưới logo — MỘT chỗ (để đóng gói cho quán khác chỉ sửa dòng này)
 const KHAU_HIEU = 'Đông Y Dưỡng Thể';
+
+// GIAO-DIEN-4b B1: tên vai trò hiện cho người dùng — MỘT bảng; vai trò chưa có trong bảng thì hiện nguyên mã (không rỗng, không đoán)
+const TEN_VAI_TRO = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân viên' };
+export const tenVaiTro = (ma) => (ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : ma || '');
 
 export default function Layout() {
   const { user, logout, hasPermission } = useAuth();
@@ -112,7 +117,7 @@ export default function Layout() {
             {dangDoi
               ? 'Đang gửi lại...'
               : <>
-                  ⏳ {soNo.cho > 0 && <>{soNo.cho} việc kho chờ gửi</>}
+                  <Clock className="ic" size="1em" /> {soNo.cho > 0 && <>{soNo.cho} việc kho chờ gửi</>}
                   {soNo.cho > 0 && soNo.canXem > 0 && ' · '}
                   {soNo.canXem > 0 && <>{soNo.canXem} việc cần bạn xem</>}
                   <div style={{ fontWeight: 400, marginTop: 2 }}>Bấm để gửi lại ngay</div>
@@ -139,7 +144,7 @@ export default function Layout() {
         <div className="sidebar-chan">
           <div className="sidebar-nguoi">
             {user?.display_name || user?.username}
-            <small>{user?.role === 'owner' ? 'Owner' : user?.role === 'manager' ? 'Manager' : 'Staff'}</small>
+            <small>{tenVaiTro(user?.role)}</small>
           </div>
           <button onClick={handleLogout} className="btn btn-outline sidebar-thoat">
             <LogOut size={16} />
@@ -196,7 +201,7 @@ export default function Layout() {
             <div className="mobile-menu-user">
               <div style={{ fontWeight: 600 }}>{user?.display_name || user?.username}</div>
               <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                {user?.role === 'owner' ? 'Owner' : user?.role === 'manager' ? 'Manager' : 'Staff'}
+                {tenVaiTro(user?.role)}
               </div>
             </div>
             <nav className="mobile-menu-nav">

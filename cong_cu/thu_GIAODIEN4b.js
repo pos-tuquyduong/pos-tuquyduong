@@ -72,8 +72,10 @@ function dung(noiDung) {   // dựng module thật bằng esbuild (thư viện l
   const NM = fs.existsSync(path.join(GOC, 'client', 'node_modules')) ? path.join(GOC, 'client', 'node_modules') : path.join(__dirname, '..', 'client', 'node_modules');
   const esbuild = require(path.join(NM, 'esbuild'));
   const kq = esbuild.buildSync({ stdin: { contents: noiDung, resolveDir: path.join(GOC, 'client'), loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node',
-    jsx: 'automatic', nodePaths: [NM], loader: { '.png': 'dataurl', '.svg': 'dataurl', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent' });
+    jsx: 'automatic', nodePaths: [NM], loader: { '.png': 'dataurl', '.svg': 'dataurl', '.css': 'empty' }, define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent' });
   const mo = { exports: {} };
+  const nho = { getItem: () => null, setItem() {}, removeItem() {} };   // Layout kéo theo mã chạm localStorage lúc nạp module
+  if (typeof globalThis.localStorage === 'undefined') { globalThis.localStorage = nho; globalThis.sessionStorage = nho; }
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
   return mo.exports;
 }
@@ -145,12 +147,14 @@ async function main() {
     k('B1d tên trùng thuộc tính của đối tượng ("constructor", "toString", "__proto__") → hiện nguyên mã, không phải hàm', ['constructor', 'toString', '__proto__'].every((m) => tv(m) === m), ['constructor', 'toString', '__proto__'].map((m) => typeof tv(m)).join(' | '));
     k('B1e chưa có vai trò (undefined / null / "") → chuỗi rỗng, không sập', tv(undefined) === '' && tv(null) === '' && tv('') === '');
   }
-  k('B2a điện thoại (390 px): .bh-chip-hang một hàng vuốt ngang — flex-wrap nowrap, overflow-x auto, ẩn thanh cuộn', L(GB('.bh-chip-hang', 'flex-wrap', 390)) === 'nowrap' && L(GB('.bh-chip-hang', 'overflow-x', 390)) === 'auto' && L(GB('.bh-chip-hang', 'scrollbar-width', 390)) === 'none',
-    [GB('.bh-chip-hang', 'flex-wrap', 390), GB('.bh-chip-hang', 'overflow-x', 390), GB('.bh-chip-hang', 'scrollbar-width', 390)].join(' | '));
-  k('B2b chip không co / không xuống dòng chữ ở điện thoại: .bh-chip flex none + white-space nowrap', L(GB('.bh-chip', 'flex', 390)) === 'none' && L(GB('.bh-chip', 'white-space', 390)) === 'nowrap', `${GB('.bh-chip', 'flex', 390)} | ${GB('.bh-chip', 'white-space', 390)}`);
-  k('B2c máy tính (1280 px) GIỮ NHƯ NAY: .bh-chip-hang vẫn flex-wrap: wrap, không overflow-x auto', L(GB('.bh-chip-hang', 'flex-wrap', 1280)) === 'wrap' && L(GB('.bh-chip-hang', 'overflow-x', 1280)) !== 'auto');
-  k('B2d ngay biên: 768 px một hàng, 769 px xuống dòng', L(GB('.bh-chip-hang', 'flex-wrap', 768)) === 'nowrap' && L(GB('.bh-chip-hang', 'flex-wrap', 769)) === 'wrap');
-  k('B2e .bh-chip ở máy tính KHÔNG bị ép flex none (chip thu / giãn như cũ)', L(GB('.bh-chip', 'flex', 1280)) !== 'none');
+  const HT = '.bh-hang-tren', TAB = '.bh-hang-tren .bh-tab';
+  k('B2a điện thoại (390 px): hàng nhóm món (.bh-hang-tren) MỘT hàng vuốt ngang — flex-wrap nowrap, overflow-x auto, ẩn thanh cuộn', L(GB(HT, 'flex-wrap', 390)) === 'nowrap' && L(GB(HT, 'overflow-x', 390)) === 'auto' && L(GB(HT, 'scrollbar-width', 390)) === 'none',
+    [GB(HT, 'flex-wrap', 390), GB(HT, 'overflow-x', 390), GB(HT, 'scrollbar-width', 390)].join(' | '));
+  k('B2b chip nhóm không co / không xuống dòng chữ ở điện thoại: flex none + white-space nowrap', L(GB(TAB, 'flex', 390)) === 'none' && L(GB(TAB, 'white-space', 390)) === 'nowrap', `${GB(TAB, 'flex', 390)} | ${GB(TAB, 'white-space', 390)}`);
+  k('B2c máy tính (1280 px) GIỮ NHƯ NAY: hàng nhóm vẫn flex-wrap: wrap, không overflow-x auto, chip không bị ép flex none', L(GB(HT, 'flex-wrap', 1280)) === 'wrap' && L(GB(HT, 'overflow-x', 1280)) !== 'auto' && L(GB(TAB, 'flex', 1280)) !== 'none');
+  k('B2d ngay biên: 768 px một hàng, 769 px xuống dòng', L(GB(HT, 'flex-wrap', 768)) === 'nowrap' && L(GB(HT, 'flex-wrap', 769)) === 'wrap');
+  k('B2e .bh-chip-hang (chip ghi chú ly / voucher / màn kết thúc trong cửa sổ nhỏ) KHÔNG đổi: vẫn xuống dòng ở 390 px — nowrap sẽ giấu chip ngoài mép màn', L(GB('.bh-chip-hang', 'flex-wrap', 390)) === 'wrap' && L(GB('.bh-chip-hang', 'overflow-x', 390)) !== 'auto', `${GB('.bh-chip-hang', 'flex-wrap', 390)}`);
+  k('B2f hàng nhóm món trong BanHangMoi.jsx đúng là .bh-hang-tren chứa các nút .bh-tab (lớp mà B2a canh còn được dùng)', /className="bh-hang-tren"/.test(DOCCL('pages', 'BanHang', 'BanHangMoi.jsx')) && /className=\{`bh-tab /.test(DOCCL('pages', 'BanHang', 'BanHangMoi.jsx')));
 
   // ═══ C · bỏ emoji màn hay dùng ═══
   muc('C · các màn hay dùng hết emoji, chữ trên nút giữ nguyên');
@@ -169,7 +173,7 @@ async function main() {
   k('C1d bộ lọc đơn giữ đủ 5 nhóm với key không đổi (all / paid / pending / partial / cancelled) — chỉ đổi cách vẽ nhãn "Đã TT"', ['all', 'paid', 'pending', 'partial', 'cancelled'].every((x) => ord.includes(`key: '${x}'`)) && /payment_status === 'paid' && o\.status !== 'cancelled'/.test(ord));
   k('C1e Orders: getPaymentIcon trả icon (không chuỗi emoji) và vẫn có đủ 6 nhánh cash / transfer / balance / cho_thu / debt / mặc định', /getPaymentIcon/.test(ord) && ['cash', 'transfer', 'balance', 'cho_thu', 'debt'].every((x) => new RegExp(`case '${x}': return <`).test(ord)) && /default: return </.test(ord));
   const ds = DOCCL('components', 'DoiSoat.jsx');
-  k('C1f DoiSoat: tín hiệu màu không mất khi bỏ chấm 🔴🟡🟢 — bảng KET mang cả chữ lẫn màu (`[chữ, màu]`) và chỗ vẽ dùng màu đó', /const KET = \{[^}]*\[/.test(ds) && /KET\[[^\]]+\]\[1\]/.test(ds));
+  k('C1f DoiSoat: tín hiệu màu không mất khi bỏ chấm 🔴🟡🟢 — bảng KET mang cả chữ lẫn màu (`[chữ, màu]`) và chỗ vẽ dùng màu đó', /const KET = \{[^}]*\[/.test(ds) && /KET\[[^\]]+\](?: \|\| \[\])?\)?\[1\]/.test(ds));
 
   // ═══ D · nối vào bộ kiểm ═══
   muc('D · nối vào bộ kiểm');

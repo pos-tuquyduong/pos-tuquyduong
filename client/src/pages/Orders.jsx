@@ -13,7 +13,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ordersApi, productsApi } from '../utils/api';
 import { getLogo } from '../utils/logoCache';
-import { Eye, Printer, X, Check, Banknote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown, AlertTriangle, Receipt } from 'lucide-react';
+import { Eye, Printer, X, Check, Banknote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown, AlertTriangle, Receipt, Landmark, Wallet, Clock, NotebookPen, CreditCard, ClipboardList, ShoppingCart, CalendarDays, Package } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
@@ -238,7 +238,7 @@ export default function Orders() {
 
     // Double confirm cho xóa hẳn
     const confirmed = window.confirm(
-      `⚠️ XÓA VĨNH VIỄN đơn #${deleteOrder.code}?\n\nHành động này KHÔNG THỂ hoàn tác!`
+      `XÓA VĨNH VIỄN đơn #${deleteOrder.code}?\n\nHành động này KHÔNG THỂ hoàn tác!`
     );
     if (!confirmed) return;
 
@@ -353,12 +353,12 @@ export default function Orders() {
 
   const getPaymentIcon = (method) => {
     switch(method) {
-      case 'cash': return '💵';
-      case 'transfer': return '🏦';
-      case 'balance': return '💰';
-      case 'cho_thu': return '\u23f3';   // POS-CHUATHU-v1: cho khach tra tai quay
-      case 'debt': return '📝';
-      default: return '💳';
+      case 'cash': return <Banknote className="ic" size="1em" />;
+      case 'transfer': return <Landmark className="ic" size="1em" />;
+      case 'balance': return <Wallet className="ic" size="1em" />;
+      case 'cho_thu': return <Clock className="ic" size="1em" />;   // POS-CHUATHU-v1: cho khach tra tai quay
+      case 'debt': return <NotebookPen className="ic" size="1em" />;
+      default: return <CreditCard className="ic" size="1em" />;
     }
   };
 
@@ -465,8 +465,8 @@ export default function Orders() {
       {/* Tab Switcher */}
       <div style={{ display: 'flex', borderBottom: '2px solid #e5e7eb', marginBottom: '1rem' }}>
         {[
-          { key: 'orders', label: '📋 Đơn hàng' },
-          { key: 'damages', label: '⚠️ Lịch sử sự cố' }
+          { key: 'orders', label: <><ClipboardList className="ic" size="1em" /> Đơn hàng</> },
+          { key: 'damages', label: <><AlertTriangle className="ic" size="1em" /> Lịch sử sự cố</> }
         ].map(tab => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{
             padding: '0.75rem 1.5rem', background: 'none', border: 'none',
@@ -502,7 +502,7 @@ export default function Orders() {
         <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           {[
             { key: 'all', label: 'Tất cả', count: orders.length },
-            { key: 'paid', label: '✓ Đã TT', count: orders.filter(o => o.payment_status === 'paid' && o.status !== 'cancelled').length },
+            { key: 'paid', label: <><Check className="ic" size="1em" /> Đã TT</>, count: orders.filter(o => o.payment_status === 'paid' && o.status !== 'cancelled').length },
             { key: 'pending', label: 'Chưa TT', count: orders.filter(o => o.payment_status === 'pending' && o.status !== 'cancelled').length },
             { key: 'partial', label: 'Nợ', count: orders.filter(o => o.payment_status === 'partial' && o.status !== 'cancelled').length },
             { key: 'cancelled', label: 'Đã hủy', count: orders.filter(o => o.status === 'cancelled').length }
@@ -528,19 +528,19 @@ export default function Orders() {
 
         {/* Search Box + Product Filter */}
         <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <input type="text" placeholder="🔍 Tìm mã đơn, SĐT, tên..." value={searchCode}
+          <input type="text" placeholder="Tìm mã đơn, SĐT, tên..." value={searchCode}
             onChange={(e) => setSearchCode(e.target.value)}
             style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.95rem', maxWidth: '250px' }}
           />
           <select value={filterProduct} onChange={(e) => setFilterProduct(e.target.value)}
             style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.95rem', background: 'white' }}>
-            <option value="">📦 Tất cả SP</option>
+            <option value="">Tất cả SP</option>
             {productsList.map(p => <option key={p.code || p.unique_id} value={p.code}>{p.code} - {p.name}</option>)}
           </select>
           {(searchCode || filterProduct) && (
             <button onClick={() => { setSearchCode(''); setFilterProduct(''); }}
               style={{ padding: '0.5rem 0.8rem', borderRadius: '6px', border: '1px solid #ddd', background: 'white', cursor: 'pointer' }}>
-              ✕ Xóa lọc
+              <X className="ic" size="1em" /> Xóa lọc
             </button>
           )}
         </div>
@@ -683,7 +683,7 @@ export default function Orders() {
       {activeTab === 'damages' && (
         <div className="page-content">
           <div className="card">
-            <h3 style={{ marginBottom: '1rem' }}>📋 Lịch sử xử lý sự cố</h3>
+            <h3 style={{ marginBottom: '1rem' }}><ClipboardList className="ic" size="1em" /> Lịch sử xử lý sự cố</h3>
             {loadingDamages ? <div className="loading">Đang tải...</div> 
             : damages.length === 0 ? <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>Chưa có sự cố nào</div>
             : (
@@ -745,7 +745,7 @@ export default function Orders() {
               background: '#f8fafc'
             }}>
               <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
-                📦 Đơn hàng #{selectedOrder.code}
+                <Package className="ic" size="1em" /> Đơn hàng #{selectedOrder.code}
               </h2>
               <button
                 onClick={() => setShowDetailModal(false)}
@@ -794,7 +794,7 @@ export default function Orders() {
 
               {/* Sản phẩm */}
               <div style={{ marginBottom: '1rem' }}>
-                <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}>🛒 Sản phẩm</h3>
+                <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                   <thead>
                     <tr style={{ borderBottom: '2px solid #e2e8f0' }}>
@@ -830,7 +830,7 @@ export default function Orders() {
                 borderRadius: '8px', 
                 padding: '1rem'
               }}>
-                <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem', marginTop: 0 }}>💰 Thanh toán</h3>
+                <h3 style={{ fontSize: '1rem', marginBottom: '0.75rem', marginTop: 0 }}><Wallet className="ic" size="1em" /> Thanh toán</h3>
                 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                   <span>Tạm tính:</span>
@@ -862,21 +862,21 @@ export default function Orders() {
                 <div style={{ borderTop: '1px dashed #ccc', paddingTop: '12px' }}>
                   {selectedOrder.balance_amount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span>💰 Trừ số dư:</span>
+                      <span><Wallet className="ic" size="1em" /> Trừ số dư:</span>
                       <span>{formatPrice(selectedOrder.balance_amount)}</span>
                     </div>
                   )}
                   
                   {selectedOrder.cash_amount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span>💵 Tiền mặt:</span>
+                      <span><Banknote className="ic" size="1em" /> Tiền mặt:</span>
                       <span>{formatPrice(selectedOrder.cash_amount)}</span>
                     </div>
                   )}
                   
                   {selectedOrder.transfer_amount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span>🏦 Chuyển khoản:</span>
+                      <span><Landmark className="ic" size="1em" /> Chuyển khoản:</span>
                       <span>{formatPrice(selectedOrder.transfer_amount)}</span>
                     </div>
                   )}
@@ -898,14 +898,14 @@ export default function Orders() {
                       color: '#b45309',
                       fontWeight: 'bold'
                     }}>
-                      <span>📝 Còn nợ:</span>
+                      <span><NotebookPen className="ic" size="1em" /> Còn nợ:</span>
                       <span>{formatPrice(selectedOrder.debt_amount)}</span>
                     </div>
                   )}
                   
                   {selectedOrder.due_date && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.9rem' }}>
-                      <span>📅 Hạn thanh toán:</span>
+                      <span><CalendarDays className="ic" size="1em" /> Hạn thanh toán:</span>
                       <span>{hienNgay(selectedOrder.due_date)}</span>
                     </div>
                   )}
@@ -921,7 +921,7 @@ export default function Orders() {
                   borderRadius: '8px',
                   fontSize: '0.9rem'
                 }}>
-                  <strong>📝 Ghi chú:</strong> {selectedOrder.notes}
+                  <strong><NotebookPen className="ic" size="1em" /> Ghi chú:</strong> {selectedOrder.notes}
                 </div>
               )}
             </div>
@@ -1055,7 +1055,7 @@ export default function Orders() {
               color: 'white'
             }}>
               <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-                ✓ Xác nhận thanh toán nợ
+                <Check className="ic" size="1em" /> Xác nhận thanh toán nợ
               </h2>
             </div>
 
@@ -1125,7 +1125,7 @@ export default function Orders() {
                   opacity: submitting ? 0.7 : 1
                 }}
               >
-                {submitting ? 'Đang xử lý...' : '✓ Xác nhận đã thanh toán'}
+                {submitting ? 'Đang xử lý...' : <><Check className="ic" size="1em" /> Xác nhận đã thanh toán</>}
               </button>
             </div>
           </div>
@@ -1142,14 +1142,14 @@ export default function Orders() {
           onClick={() => setShowDeleteModal(false)}>
           <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', maxHeight: '90vh', overflow: 'auto' }}>
             <div style={{ padding: '1rem', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>🗑️ Xử lý đơn hàng #{deleteOrder.code}</h3>
+              <h3 style={{ margin: 0 }}><Trash2 className="ic" size="1em" /> Xử lý đơn hàng #{deleteOrder.code}</h3>
               <button onClick={() => setShowDeleteModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
             </div>
             
             <div style={{ padding: '1rem' }}>
               {/* HUY-1: hộp này chỉ còn XOÁ HẲN (owner, K5 không đổi). Huỷ đơn có lý do + hoàn tiền: chi tiết đơn → "Huỷ đơn" (HopHuyDon). */}
               <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '2px solid #ef4444', borderRadius: '8px', background: '#fee2e2' }}>
-                <div style={{ fontWeight: '600' }}>🗑️ Xóa hẳn (không khôi phục)</div>
+                <div style={{ fontWeight: '600' }}><Trash2 className="ic" size="1em" /> Xóa hẳn (không khôi phục)</div>
                 <div style={{ fontSize: '0.8rem', color: '#666' }}>Xóa vĩnh viễn khỏi hệ thống. Muốn huỷ đơn (giữ lịch sử, hoàn tiền cho khách):
                   mở chi tiết đơn → "Huỷ đơn".</div>
               </div>
@@ -1187,7 +1187,7 @@ export default function Orders() {
                   onClick={handleConfirmDelete}
                   disabled={deleting}
                 >
-                  {deleting ? 'Đang xử lý...' : '🗑️ Xóa hẳn'}
+                  {deleting ? 'Đang xử lý...' : <><Trash2 className="ic" size="1em" /> Xóa hẳn</>}
                 </button>
               </div>
             </div>
@@ -1220,7 +1220,7 @@ export default function Orders() {
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', maxHeight: '90vh', overflow: 'auto' }}>
             <div style={{ padding: '1rem', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0 }}>⚠️ Xử lý sự cố - {damageForm.order_code}</h3>
+              <h3 style={{ margin: 0 }}><AlertTriangle className="ic" size="1em" /> Xử lý sự cố - {damageForm.order_code}</h3>
               <button onClick={() => setShowDamageModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
             </div>
             <div style={{ padding: '1rem' }}>

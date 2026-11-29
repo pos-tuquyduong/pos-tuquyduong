@@ -48,6 +48,12 @@
   --vien: #eedfcc;
   --chu: #292524;
   --phu: #7c6f66;
+  /* GIAO-DIEN-4b: màu nhãn / vạch (lấy từ mẫu GIAO-DIEN-4) — Kho và các màn khác dùng biến, không rải mã */
+  --vang-nhat: #fef3c7;
+  --vang-dam: #92400e;
+  --do-nhat: #fee2e2;
+  --luc: #3f7a45;
+  --luc-nhat: #e1eedc;
   --font-chu: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-chu-dep: 'Playfair Display', Georgia, serif;
 }
@@ -162,6 +168,8 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .page-title { display: flex; align-items: center; gap: 0.75rem; font-family: 'Playfair Display', Georgia, serif; font-size: 1.4rem; font-weight: 700; line-height: 1.15; color: var(--do-dam); }
 .page-title small { display: block; font: 500 0.8rem/1.3 var(--font-chu); color: var(--phu); }
+/* GIAO-DIEN-4b: icon lucide đứng cùng dòng chữ (thay emoji / ✓ ✕): cỡ 1em, căn theo chân chữ */
+.ic { display: inline-block; flex: none; vertical-align: -0.15em; }
 .tieu-de-o { flex: none; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: var(--do); }
 .page-content { padding: 1.5rem; }
 

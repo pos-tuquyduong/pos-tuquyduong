@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { walletsApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { hienNgayGio } from '../utils/ngayVN';
-import { X } from 'lucide-react';
+import { X, Wallet, Scale, ScrollText } from 'lucide-react';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 import HoiPin from './HoiPin';
 
@@ -93,7 +93,7 @@ export default function ViKhach({ khach, onDoi }) {
   return (
     <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #e2e8f0' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ fontWeight: 600 }}>💰 Ví: <span style={{ color: khach.balance > 0 ? '#22c55e' : '#64748b' }}>{tien(khach.balance)}</span></div>
+        <div style={{ fontWeight: 600 }}><Wallet className="ic" size="1em" /> Ví: <span style={{ color: khach.balance > 0 ? '#22c55e' : '#64748b' }}>{tien(khach.balance)}</span></div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button className="btn btn-outline" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={moLichSu}>Lịch sử ví</button>
           {hasPermission('adjust_balance') && <button className="btn btn-warning" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => mo('chinh')}>Điều chỉnh</button>}
@@ -101,12 +101,12 @@ export default function ViKhach({ khach, onDoi }) {
         </div>
       </div>
 
-      {cua === 'nap' && <KhungModal tieuDe="💰 Nạp tay (thử)" dong={() => setCua(null)}>{bieuMau(true)}</KhungModal>}
-      {cua === 'chinh' && <KhungModal tieuDe="⚖️ Điều chỉnh số dư" dong={() => setCua(null)}>{bieuMau(false)}</KhungModal>}
+      {cua === 'nap' && <KhungModal tieuDe={<><Wallet className="ic" size="1em" /> Nạp tay (thử)</>} dong={() => setCua(null)}>{bieuMau(true)}</KhungModal>}
+      {cua === 'chinh' && <KhungModal tieuDe={<><Scale className="ic" size="1em" /> Điều chỉnh số dư</>} dong={() => setCua(null)}>{bieuMau(false)}</KhungModal>}
       <HoiPin mo={hoiPin && cua === 'chinh'} tieuDe="Điều chỉnh số dư — gõ PIN chủ quán" ten="điều chỉnh số dư" chay={chinhCoPin}
         loiKhac={(err) => baoLoiTu('điều chỉnh số dư', err)} dong={() => setHoiPin(false)} />
       {cua === 'lichsu' && (
-        <KhungModal tieuDe={`📜 Lịch sử ví - ${ten}`} dong={() => setCua(null)} rong>
+        <KhungModal tieuDe={<><ScrollText className="ic" size="1em" /> Lịch sử ví - {ten}</>} dong={() => setCua(null)} rong>
           <div className="modal-body">
             {gd.dang ? <div className="loading">Đang tải...</div> : gd.ds.length === 0 ? <div className="text-gray text-center">Chưa có giao dịch nào</div> : (
               <table className="table">
