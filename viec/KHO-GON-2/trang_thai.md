@@ -124,7 +124,7 @@ BÀI HỌC: KHOÁ — đổi "tháo khi mở" sang "dựng lại" phải liệt 
 - Tên đột biến thêm: VS-the-lam-san-moi-mon, VS-dong-phieu-khong-lam-moi, BV-khong-tra-cuon
 - Soát vòng 3 CHƯA chạy: chờ chủ quán trả lời Câu hỏi 1 (sửa một kịch bản giả lập ngoài Phạm vi) — soát sau khi sửa để soát đúng bản cuối.
 
-## Câu hỏi (28.11 — máy DỪNG ở đây)
+## Câu hỏi (28.11 — ĐÃ GIẢI 29.11: chủ quán đồng ý Q1 — Phạm vi thêm cong_cu/gia_lap/kich_ban.js, commit c6e52066 / 0d76ba90; Q2 = giữ)
 1. **Cho máy sửa 1 file NGOÀI Phạm vi: `cong_cu/gia_lap/kich_ban.js` kịch bản KB24.** Kịch bản giả lập này pha chế "KB24 làm sẵn" 2 phần khi
    kho "NL thử" đang 0 (dữ liệu thử dựng bằng tồn âm). Luật Q1 bạn vừa duyệt chặn đúng việc đó (409 THIEU_NGUYEN_LIEU) → `--day-du` và cổng
    đỏ ở `cong_cu/gia_lap/chay.js` + `cong_cu/thu_gia_lap.js`. **Đề xuất:** thêm vào KB24 một dòng nhận hàng NL thử trước khi pha chế
@@ -145,12 +145,12 @@ BÀI HỌC: KHOÁ — đổi "tháo khi mở" sang "dựng lại" phải liệt 
 - Ảnh hoá đơn chỉ nằm trong Turso (không vào Excel hằng ngày — Q3); sao lưu ảnh riêng là việc sau (gộp với Phát hiện ANH-MON-1).
 - Mặc định `chanThieu = false` ở duLieu.taoPhieuXuat: chỗ gọi mới phải tự truyền; đảo mặc định cần sửa monThu.js (ngoài Phạm vi).
 
-## Cổng (node tu_chay/cong.js chay . aa9785f HEAD viec/KHO-GON-2 — HEAD 40f61d91)
+## Cổng lần 1 (28.11 — đã thay bằng "Cổng lần 2" ở cuối file; node tu_chay/cong.js chay . aa9785f HEAD viec/KHO-GON-2 — HEAD 40f61d91)
 ✗ CỔNG ĐỎ (CHẠY) — 1 lý do: bộ kiểm `--day-du` PASS 136 · FAIL 2 — cả hai là kịch bản giả lập KB24 (`cong_cu/gia_lap/chay.js`, `cong_cu/thu_gia_lap.js`):
   ✗ KB24 → HTTP: lô 2: bán 2 → 200; … : HTTP 200 / HTTP 409 · THIEU_NGUYEN_LIEU — Câu hỏi 1 (file ngoài Phạm vi).
 (Lưu ý mốc: cổng chạy với mốc aa9785f = main đã ghép vào nhánh ở e90747a; mốc 8c257f0^ theo skill nằm TRƯỚC lần ghép → kéo cả code main vào diff, 106 lý do A6 giả.)
 
-## Báo cáo 7 mục
+## Báo cáo 7 mục (bản 28.11 — đã thay bằng bản cuối ở cuối file)
 VIỆC:        KHO-GON-2 — Pha chế theo danh mục (− / +, tối đa theo kho, đun theo nồi) · Nhận hàng gọn có chụp hoá đơn · thẻ nguyên liệu · luật duyệt mới
 ĐÃ SỬA:      server/kho/tinh.js — toiDa, thieuKho, khoaThu; trienKhai / lapPhieuXuat thêm tham số dungLo (mặc định = cũ); bangPhieu nhận dòng gói
              server/kho/phaChe.js (mới) — docPhaChe (mot_phan, toi_da, mẻ, bảng kho), docTonTheoKhoa, kiemDuKho (Q1/Q2), docLamSan
@@ -197,3 +197,67 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài 
 - BỎ: lệnh bị chặn vì cú pháp (cd giữa lệnh, for, sed -i, git add -u) — đúng luật người gác, làm lại bằng lệnh đơn.
 
 HEAD ĐÃ KIỂM: 40f61d91
+
+## Sau duyệt 29.11 — KB24 (Câu hỏi 1)
+- cong_cu/gia_lap/kich_ban.js KB24: thêm MỘT bước nhận hàng NL thử (POST /kho/phieu-nhan, lượng = phần âm + 0.002, hạn đã qua 2020-01-01) trước
+  khi pha chế; phép kiểm chỉ THÊM vế `pn.status === 200`, không bỏ / nới vế nào. Lô hạn đã qua: tồn đủ để Q1 cho pha, không lô nào dùng được →
+  KB25 (đi sau) vẫn đúng thế giới "thiếu, bán khi bật ghi dòng không lô". Tồn đọc qua GET /kho/ton (không chép công thức).
+- Giả lập: 33 kịch bản · 18 bất biến · ĐẠT.
+
+## Soát độc lập lần 3 (/ra-soat, 29.11 — lần cuối, HEAD 23f2e9dc) — báo cáo nguyên văn (rút gọn định dạng)
+ĐẠT (kèm 3 lỗi NHẸ về hồ sơ / chú thích, không đụng tồn / tiền / bảo mật)
+Người soát tự chạy trên 23f2e9dc: thu_KHOGON2 94/0 · thu_KHO2a 87/0 · thu_KHO2b 79/0 · thu_ANHMON1 77/0 · thu_SAOLUU2 40/0 · thu_KHOGON1 145/0 · thu_gia_lap 179/0 ·
+gia_lap/chay.js 33 kịch bản · 18 bất biến · ĐẠT · --day-du PASS 138 · FAIL 0 · CẢNH BÁO 1 (dist KHỚP src) · cong.js chay → ✓ CỔNG CHẠY ĐẠT · 3 đột biến vòng 2 BẮT.
+LỖI TÌM ĐƯỢC:
+- viec/KHO-GON-2/trang_thai.md — hồ sơ chưa cập nhật sau duyệt Q1/Q2 và hai commit KB24 (còn ghi cổng ĐỎ, "máy DỪNG", báo cáo 7 mục trỏ commit cũ, HEAD ĐÃ KIỂM 40f61d91) — K1 / K4 — NHẸ
+- cong_cu/gia_lap/kich_ban.js:604 (KB25) — chú thích "tồn âm: pha chế lô món thử đã trừ, chưa nhập" đã cũ khi KB24 chạy trước (tồn về ~0); ý nghĩa KB25 vẫn đúng; ngoài lời duyệt (chỉ KB24) → ghi Phát hiện — K1 — NHẸ
+- cong_cu/gia_lap/kich_ban.js:591–592 — KB24 chép công thức tồn bằng SQL thay vì đọc GET /kho/ton — LUAT §2 — NHẸ
+(a) KB24 chỉ thêm bước nhận hàng; phép kiểm chỉ thêm vế pn.status; lô hạn đã qua hợp lý (Q1 tính tồn = Σ dòng; ghiKho / bán chỉ lấy lô còn hạn → KB25 giữ "thiếu").
+(b) Vòng sửa 2 đúng: theNguyenLieu lamSan chỉ cho lam_san (khớp banHang.js:63–64; ca D1j); index.jsx lanDong / key / lamMoi; moPhieu chỉ gọi SAU khi tạo phiếu → dựng lại không mất dữ liệu đang nhập; danh sách tải lại không xoá cũ; nhớ cuộn hợp lý.
+NGHI NGỜ: index.jsx:94 doiTab nhánh `if (ngan.length)` không bao giờ chạy (code chết); đóng phiếu tạo từ Pha chế → màn dựng lại "Đang tải" khi trả cuộn → cuộn kẹp lên đầu (ít hại); Q1 tính nguyên liệu cả lô hết hạn, gói chỉ lô còn hạn (chủ ý — cùng số Tồn kho) → nên ghi Phát hiện; D3a / D3d / D3e / C1 / B2 chỉ dò mã.
+NGHIỆM THU: 20/20 mục có bằng chứng; B2, C1, D3 chỉ dò mã nguồn, chưa thử máy thật.
+CHƯA SOÁT ĐƯỢC: trình duyệt / điện thoại thật; dữ liệu Turso (33 nguyên liệu tồn 0 → nhắc lúc deploy); chỉ chạy 3 đột biến vòng 2; giá vốn hai lô gói khác giá / lô gói không giá.
+BÀI HỌC: KHOÁ — sau commit cuối, trang_thai.md phải cập nhật HEAD ĐÃ KIỂM, câu hỏi đã giải, kết quả cổng. NGUYÊN TẮC — sửa một kịch bản giả lập theo luật mới → grep chú thích kịch bản ngay sau nếu nó dựa vào trạng thái kịch bản trước. NGUYÊN TẮC — đồ dựng bài thử cần số tồn thì đọc qua API, không chép SQL.
+
+## Vòng sửa 3 — lỗi nhẹ sau lần soát cuối (LUAT §6.5)
+SOÁT LẦN CUỐI: chat soát thay
+- KB24 đọc tồn qua GET /kho/ton (bỏ SQL chép) · index.jsx bỏ nhánh chết của doiTab · hồ sơ này cập nhật (câu hỏi đã giải, cổng, báo cáo, HEAD).
+- Chú thích KB25 (kich_ban.js:604) KHÔNG sửa — ngoài lời duyệt (chỉ KB24) → Phát hiện.
+- Kết quả trên ac20f6af: giả lập ĐẠT · đột biến 33 / 33 BẮT (đối chứng 94 đạt) · cổng dưới.
+
+## Phát hiện (bổ sung 29.11)
+- cong_cu/gia_lap/kich_ban.js KB25: chú thích "tồn âm: pha chế lô món thử đã trừ, chưa nhập" đã cũ (KB24 nhận hàng trước; tồn ~0) — ý nghĩa ca vẫn đúng; sửa chú thích khi chạm tới.
+- Q1 tính tồn nguyên liệu = Σ dòng (cả lô HẾT HẠN — cùng số màn Tồn kho), gói / thành phẩm chỉ lô còn hạn: nguyên liệu chỉ còn ở lô hết hạn vẫn qua Q1, phiếu xuất ghi dòng không lô. Nếu muốn chặn cả trường hợp này cần chủ quán quyết.
+- Đóng phiếu vừa tạo từ Pha chế: màn dựng lại đang tải khi trả vị trí cuộn → cuộn về đầu (ít hại).
+
+## Cổng lần 2 (29.11 — node tu_chay/cong.js chay . aa9785f HEAD viec/KHO-GON-2, HEAD ac20f6af)
+✓ CỔNG CHẠY ĐẠT
+
+## Báo cáo 7 mục (bản cuối 29.11)
+VIỆC:        KHO-GON-2 — Pha chế theo danh mục (− / +, tối đa theo kho, đun theo nồi, trừ lô gói) · Nhận hàng gọn có chụp hoá đơn · thẻ nguyên liệu · luật duyệt mới
+ĐÃ SỬA:      máy chủ: server/kho/tinh.js (toiDa, thieuKho, khoaThu; trienKhai / lapPhieuXuat tham số dungLo mặc định = cũ; bangPhieu dòng gói) · phaChe.js mới
+             (docPhaChe, docTonTheoKhoa, kiemDuKho, docLamSan) · duLieu.js (taoPhieuXuat trừ lô làm sẵn + chanThieu, ghiKho dòng gói FEFO + giá vốn, duyetPhieu
+             kiểm đủ kho, docPhieu so_noi / me_ra, me_ra / me_ghi) · duong.js (chanThieu POST /phieu-xuat, me ở PUT /san-pham, POST / GET ảnh phiếu, GET thẻ,
+             chép ảnh khi sửa PN, nv_can_duyet ở /cai-dat-viec, boGia /pha-che) · nhapHang.js (E1 cộng ngay) · anhPhieu.js, theNguyenLieu.js mới ·
+             utils/anhMon.js · routes/backup.js (Q3) · nang_cap/034_kho_me_anh.js
+             màn: client/src/pages/Kho/ PhaChe (viết lại), NhanHang, XemPhieu, TheNguyenLieu + ChinhTonTay + anh.js mới, index (điều hướng, làm mới, nhớ cuộn),
+             TonKho / NguyenLieu / ViecHomNay / DsPhieu (mở thẻ, lamMoi), CaiDatKho / DinhMuc (công tắc), SanPham (mẻ, soGon, anh.js), chung.js soGon, kho.css;
+             client/dist dựng lại · giả lập cong_cu/gia_lap/kich_ban.js KB24 (nhận hàng trước pha chế — chủ quán duyệt 29.11)
+BÀI THỬ:     cong_cu/thu_KHOGON2.js mới — gốc aa9785f ĐỎ (16 đạt · 78 hỏng), sau vá XANH 94/94; sửa thu_KHO2a (87) · thu_KHO2b (79) · thu_SAOLUU2 (40) ·
+             thu_ANHMON1 (77) — đều đỏ trên gốc, xanh sau vá (bang_chung_do.txt); đột biến 33 / 33 BẮT, đối chứng xanh; giả lập 33 kịch bản ĐẠT
+ĐÃ RÀ K4:    mọi đường ghi PX (tạo · duyệt · sửa → ghiKho; huỷ có loThanhPhamDaBiTru); mọi đường tạo PN (tạo · sửa · thẻ — một hàm); một đường đọc ảnh theo cặp;
+             11 chỗ gọi trienKhai / lapPhieuXuat — bán / đặt / phát sinh / gợi ý giữ cách cũ (Phát hiện); kiểm kê với dòng gói chờ; thẻ nguyên liệu theo đường
+             từng loại món; bộ dựng dữ liệu thử (monThu.js gọi thẳng — cờ chanThieu; KB24 — sửa theo duyệt)
+CHƯA KIỂM:   màn hình chỉ dò mã nguồn — chưa thử trình duyệt / điện thoại thật (thu nhỏ ảnh canvas, dính đáy, cỡ nút, giữ vị trí cuộn); giá vốn khi lô trà lấy từ
+             HAI lô gói khác giá / lô gói không giá — chưa có ca; dữ liệu Turso thật chưa xem (33 nguyên liệu tồn 0 → sau deploy pha chế bị chặn tới khi nhận
+             hàng / chỉnh tồn tay; phiếu nhận cũ còn chờ nếu có vẫn duyệt như cũ); bán hàng "giữ hàng" không giữ lô gói trước pha chế — chưa dựng ca
+GIT:         ac20f6af KHO-GON-2: sua nhe sau soat lan 3 — KB24 doc ton qua GET /kho/ton, bo nhanh chet doiTab (chat soat thay)
+             23f2e9dc KHO-GON-2: KB24 lo nhan het han (KB25 giu the gioi thieu)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 6 · BỎ 3 — chi tiết ở ## Bài học (28.11) + ## Bài học bổ sung (29.11)
+
+## Bài học bổ sung (29.11)
+- KHOÁ (đề xuất, ngoài Phạm vi — bộ khung đóng băng): cổng A19 / A16 nhắc thêm khi `## Câu hỏi` đã giải mà báo cáo 7 mục còn trỏ commit cũ (soát lần 3 bắt).
+- NGUYÊN TẮC (đề xuất KHUON_LOI K4): sửa một kịch bản giả lập theo luật mới → grep chú thích / giả định của kịch bản NGAY SAU nó (KB25 dựa vào tồn âm KB24 để lại).
+- NGUYÊN TẮC (đề xuất LUAT §2 cho bài thử): đồ dựng bài thử cần số tồn thì đọc qua API (GET /kho/ton), không chép SQL công thức tồn — đã làm ở KB24.
+
+HEAD ĐÃ KIỂM: ac20f6af
