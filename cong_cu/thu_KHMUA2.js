@@ -531,6 +531,10 @@ async function main() {
     const dq = await goi('POST', `/pos/kh/don-app/${aq?.id}/dang-lam`, {}, tk.staff);
     const xq = await goi('POST', `/pos/kh/don-app/${aq?.id}/xong`, {}, tk.staff);
     k('B1h (K5) đơn App nhận tại quán: Đang làm → Xong như cũ', la(tq, 200) && la(dq, 200) && la(xq, 200), `${moTa(tq)} · ${moTa(dq)} · ${moTa(xq)}`);
+    // Nhãn "App" trên thẻ: màn đã build (Express serve client/dist — quên build là lỗi ÂM THẦM, P1) vẽ nhãn theo `app` của máy chủ
+    const thuMucDist = path.join(GOC, 'client', 'dist', 'assets');
+    const js = fs.existsSync(thuMucDist) ? fs.readdirSync(thuMucDist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(thuMucDist, f), 'utf8')).join('\n') : '';
+    k('B1i client/dist có nhãn "App" của thẻ giao (lớp gh-nhan-app, vẽ khi c.app)', /\.app&&[^;]{0,120}gh-nhan-app/.test(js), js ? 'không thấy mẫu' : 'không có client/dist/assets');
   });
 
   muc('[B2] huỷ — chưa trả khách tự huỷ; đã trả chỉ quầy huỷ theo bước GIAO-1, hoàn TOÀN BỘ vào tài khoản (HUY-1)');
