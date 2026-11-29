@@ -70,3 +70,5 @@
   .kho-so-nhap { margin-left: auto; }
   .kho-nhan .kho-dong .input.kho-hep { flex: 1 1 5rem; }
 }
+/* GIAO-DIEN-3 — máy tính / máy tính bảng ngang: hàng tab xuống dòng, thấy đủ mọi tab (điện thoại ≤ 768 px giữ một hàng cuộn ngang) */
+@media (min-width: 769px) { .kho-tabs { flex-wrap: wrap; overflow-x: visible; } }
