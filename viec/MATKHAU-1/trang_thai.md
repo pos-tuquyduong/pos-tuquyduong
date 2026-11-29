@@ -22,6 +22,14 @@ Q4 `boCot ['mat_khau_bam']` ở backup.js · Q5 thêm `mat_khau_bam` vào `COT_B
 - Bộ chạy nâng cấp (`server/nang_cap/chay.js`): hai bước TRÙNG SỐ (vd `038_mat_khau_khach.js` và `038_giao_app.js` của KH-MUA-2) → bước sau đụng khoá
   `pos_nang_cap.so`, bị coi là "đã chạy" và bỏ qua IM LẶNG — cột không được thêm. Chưa có phép kiểm số trùng (ngoài Phạm vi; xem Q3).
 - `server/utils/donThu.js:31` `COT_BI_MAT` sẽ thiếu `mat_khau_bam` → băm mật khẩu lộ qua nhật ký dọn khách (GET /sync/logs). Ngoài Phạm vi → Q5.
+  (ĐÃ XỬ LÝ sau khi chủ quán duyệt Q5 — ca M1h + đột biến BV-DONTHU.)
+- (soát độc lập + soát bảo mật 29.11) `server/utils/khoiPhuc.js:69` khôi phục sao lưu xoá rồi chèn lại cả bảng `pos_customers` → `phien_so` lùi về số
+  lúc sao lưu → token App đã bị thu hồi sau mốc sao lưu (đổi / quầy xoá mật khẩu) dùng lại được tới hạn 90 ngày. Mức Thấp (chỉ chủ quán khôi phục, khi
+  sự cố). Đề xuất việc sau: sau khi khôi phục `pos_customers` tăng `phien_so` mọi dòng trong cùng giao dịch (mọi App đăng nhập lại — khớp việc mật
+  khẩu đã bị bỏ khỏi tệp sao lưu). Ngoài Phạm vi — không sửa.
+- (soát bảo mật 29.11) `server/routes/kh/quay.js` POST /cap-ma: mọi nhân viên (chỉ `authenticate`) cấp được mã đăng nhập App → token có `xm` → trong
+  10 phút đặt lại mật khẩu / PIN khách không cần cái cũ. Không mới (trước việc này PUT /pin không cần PIN cũ; phiếu B2 cho phép mã quầy), nhưng PIN là
+  khoá trừ tài khoản. Chủ quán cân nhắc việc sau: gắn quyền cho /cap-ma, hoặc token từ mã quầy không mang `xm`. quay.js thuộc mục Cấm — không sửa.
 
 ## Soát kế hoạch (agent phụ chỉ đọc)
 - Bắt: sót `donThu.js:31` (→ Q5), sót `thu_KH1.js:238`, thiếu ca D1 (PHIEN_BAN + nhật ký), D2, E1 đỏ, E4 thử tay, chữ ký `themCot` — đã bổ sung vào ke_hoach.md.
@@ -164,3 +172,55 @@ BÀI HỌC:
   (e) thêm ca G1–G5 (nút quầy, esbuild) + cờ `--may-chu` cho đột biến; (f) bước 038 có vế bỏ qua khi chưa có bảng khách.
 - Nghi ngờ "quên cả mật khẩu lẫn PIN": BAO_APPKH.md mục 4 thêm dặn đặt PIN trước. Hai nghi ngờ /restore và /cap-ma → chuyển /soat-bao-mat (bước 8b).
 - Không làm "gọn hơn" datMatKhau (RETURNING): giao dịch hiện tại đúng và có đột biến khoá; đổi lúc này thêm rủi ro không đo được trên Turso.
+
+## Soát bảo mật
+/soat-bao-mat (HEAD 735d1d47, diff ce442e75^..HEAD): bước 2 tìm được **0** lỗ hổng (mức Cao / Trung bình, tin cậy ≥ 0.8) → không có gì để lọc ở
+bước 3 → sau lọc **0**. Báo cáo nguyên văn của subagent tìm lỗ hổng:
+
+```
+Tóm tắt: mình không tìm thấy lỗ hổng mức Cao hay Trung bình đạt ngưỡng tin cậy trên 0.8. Không có mục nào cần chặn nhánh viec/MATKHAU-1 (diff ce442e75^..HEAD, phần server/). Hai nghi ngờ của phiên trước mình xét như dưới đây; (a) có thật nhưng chỉ ở mức Thấp.
+
+# Không tìm thấy lỗ hổng (mức Cao/Trung bình, tin cậy ≥ 0.8)
+
+## Những gì đã đọc và thấy đúng
+- **Token có kèm số phiên (pv)** — `server/middleware/khachAuth.js:43-55`. Mỗi lần dùng token, máy chủ so pv với `phien_so` đọc từ CSDL. `xm` (giờ vừa xác minh mã) nằm trong token do máy chủ ký nên không giả được. Gia hạn (`kh/index.js` gia-han) bỏ `xm`, giữ nguyên pv.
+- **Đăng nhập bằng mật khẩu** — `utils/matKhauKhach.js` soMatKhau/dangNhapMatKhau, `maKhach.js` giuLuotMatKhau.
+  - Mỗi lần thử được giữ lượt trước khi so mật khẩu, trần đếm và lệnh chèn nằm trong một câu SQL, kiểm `changes`. Trần: 5 lần sai mỗi SĐT, 20 lần mỗi IP, trong 15 phút.
+  - SĐT không có tài khoản cũng bị đếm, vẫn chạy một lần bcrypt (so với băm giả BAM_GIA), trả cùng mã MAT_KHAU_SAI → không dò được SĐT nào có tài khoản.
+  - Câu trả ra đi qua danh sách trắng hoSo.
+- **PUT /mat-khau** (`routes/kh/matKhau.js:270-287`):
+  - Đặt lần đầu: câu ghi tự giữ điều kiện "chưa có mật khẩu".
+  - Đổi: cần mật khẩu cũ (có đếm sai) hoặc token vừa xác minh mã trong 10 phút.
+  - Đổi xong tăng `phien_so` trong cùng câu ghi và trả token mới.
+- **PUT /pin** (`matKhau.js:290-308`):
+  - Có PIN mà không gửi pin_cu → lanDau → PIN_DA_CO → CAN_PIN_CU.
+  - pin_cu đi qua kiemPin, có đếm và khoá.
+  - Chặt hơn trước: trước việc này đổi PIN không cần PIN cũ.
+- **Quầy xoá mật khẩu** (`routes/customers.js:106`): có `authenticate` + `checkPermission('xoa_pin_khach')`, có ghi nhật ký, tăng phiên.
+- **Lộ băm `mat_khau_bam`:**
+  - Mọi câu trả của /customers đi qua boMat (`pinKhach.js:536-546`); GET /v2 dùng docKhach (chọn trường).
+  - Nhật ký xoá khách (registrations) dùng danh sách trắng COT_NHAT_KY_KHACH; bản chụp donThu che cột qua COT_BI_MAT.
+  - Sao lưu dùng boCot, áp cho cả export-all, export/:table và tu-dong (`backup.js:31-49`).
+  - Không thấy đường nào khác trả cả dòng pos_customers ra ngoài (đã grep `SELECT *` và `x.*`).
+
+## Xét hai nghi ngờ của phiên trước
+
+### (a) Khôi phục sao lưu làm sống lại token đã bị thu hồi — có thật, mức Thấp, tin cậy 5/10, không báo là lỗ hổng
+- `server/utils/khoiPhuc.js:69` xoá cả bảng rồi chèn lại các cột có trong tệp. Vì vậy `phien_so` lùi về số lúc sao lưu.
+- Hệ quả: một token từng bị thu hồi sau mốc sao lưu (khách đổi mật khẩu hoặc quầy xoá mật khẩu) dùng lại được. Mật khẩu thì bị xoá trắng, vì boCot không xuất băm.
+- Để khai thác cần đủ ba điều: kẻ xấu đang giữ token cũ, khách đã đổi mật khẩu sau mốc sao lưu, và chủ quán bấm khôi phục (cửa chỉ cho owner, dùng khi sự cố).
+- Đề xuất làm cứng (không bắt buộc): sau khi khôi phục pos_customers, tăng `phien_so` (vd `phien_so = COALESCE(phien_so,0)+1` cho mọi dòng) trong cùng giao dịch. Như vậy mọi phiên App phải đăng nhập lại, khớp với việc mật khẩu đã bị xoá.
+
+### (b) /cap-ma mở cho mọi nhân viên → mã → token có xm → đổi PIN/mật khẩu — không phải lỗ mới, không báo
+- `server/routes/kh/quay.js:16` không có trong diff; `authenticate` + mã quầy cho đăng nhập trọn tài khoản App đã có từ trước.
+- Trước việc này, PUT /pin không cần PIN cũ, nên nhân viên cầm mã đã đổi được PIN rồi. PR thu hẹp chỗ này lại: chỉ còn được đổi trong 10 phút sau khi xác minh mã.
+- Phiếu B2 cho phép đường "mã quầy → đặt lại".
+- Nếu chủ quán muốn đóng hẳn đường nhân viên chiếm tài khoản khách, đó là một việc riêng: gắn checkPermission cho /cap-ma, hoặc không gắn xm vào token có nguồn từ mã quầy.
+
+## Những gì mình chưa kiểm
+- Không chạy bài thử, không chạy thử ca khai thác nào. Mọi nhận định trên chỉ dựa vào đọc code.
+- Chỉ đọc phần server của diff. Không soát client/dist và các bài thử trong cong_cu/ (ngoài phạm vi bảo mật).
+```
+
+Số lỗi: trước lọc 0 · sau lọc 0. Hai điểm (a), (b) → `## Phát hiện` (ngoài Phạm vi: `server/utils/khoiPhuc.js`, `server/routes/kh/quay.js` — quay.js nằm trong mục Cấm của phiếu).
+SOÁT BẢO MẬT: ĐẠT
