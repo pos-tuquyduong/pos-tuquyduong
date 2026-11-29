@@ -259,8 +259,8 @@ router.put('/toi', async (req, res) => {
   }
 });
 
-// KH-API-3 (D): token CÒN HẠN → token mới (90 ngày từ MATKHAU-1; cùng pv, KHÔNG giữ xm). Token cũ KHÔNG thu hồi (JWT không lưu ở máy chủ; sổ phiên là KH-TACH-1) — tự hết
-// đúng hạn cũ. GIA_HAN_KHACH_GIO lượt / khách / giờ (bộ nhớ, KHÔNG ghi pos_kh_lan_thu — bảng đó là trần nhận mã bill / nhận điểm).
+// KH-API-3 (D): token CÒN HẠN → token mới (90 ngày từ MATKHAU-1; cùng pv, KHÔNG giữ xm). Gia hạn KHÔNG thu hồi token cũ — nó tự hết đúng hạn cũ;
+// chỉ đặt / đổi / quầy xoá mật khẩu (tăng phien_so, MATKHAU-1) mới làm mọi token cũ 401. GIA_HAN_KHACH_GIO lượt / khách / giờ (bộ nhớ, KHÔNG ghi pos_kh_lan_thu — bảng đó là trần nhận mã bill / nhận điểm).
 router.post('/gia-han', (req, res) => {
   try {
     if (!giuLuotGiaHan(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');

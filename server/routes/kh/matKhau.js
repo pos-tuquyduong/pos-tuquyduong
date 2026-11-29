@@ -6,7 +6,7 @@
 const { chuanSdt } = require('../../utils/maKhach');
 const { kyTokenKhach, phienSo } = require('../../middleware/khachAuth');
 const { luatMatKhau, coMatKhau, soMatKhau, dangNhapMatKhau, vuaXacMinh, datMatKhau } = require('../../utils/matKhauKhach');
-const { datPin, kiemDangPin, kiemPin } = require('../../utils/pinKhach');
+const { datPin, kiemDangPin, kiemPin, laBam } = require('../../utils/pinKhach');
 const { getNow } = require('../../utils/helpers');
 const { bao, loiMayChu } = require('./loi');
 
@@ -56,7 +56,7 @@ async function doiPin(req, res) {
     const b = req.body || {}, phone = req.khach.phone;
     let lanDau = true;
     if (vuaXacMinh(req.tokenKhach)) lanDau = false;
-    else if (coGui(b.pin_cu)) {
+    else if (coGui(b.pin_cu) && laBam(req.khach.pin_code)) {   // chưa có PIN thì pin_cu bị bỏ qua → đặt lần đầu (màn App luôn có ô PIN cũ)
       const dang = kiemDangPin(b.pin, b.pin_lai);   // dạng PIN mới TRƯỚC — gõ sai dạng không tốn lượt PIN cũ
       if (dang) return traPin(res, dang);
       const cu = await kiemPin(phone, b.pin_cu);

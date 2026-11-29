@@ -27,6 +27,9 @@ Chủ quán / quản lý cũng có nút "Xoá mật khẩu App" ở quầy: khá
 - Chưa có PIN → đặt như cũ (không cần gì thêm).
 - **ĐỔI PIN** (đã có PIN) → phải gửi `pin_cu`. Thiếu → `CAN_PIN_CU`; sai → `PIN_SAI`; sai 5 lần → 423 `PIN_DANG_KHOA` (15 phút, chung với lúc trả tiền).
 - **Quên PIN** → "Đăng nhập bằng mã" → trong 10 phút đặt PIN mới **không cần PIN cũ**.
+- Chưa có PIN mà App vẫn gửi `pin_cu` (màn luôn có ô PIN cũ) → máy chủ bỏ qua `pin_cu`, đặt lần đầu bình thường.
+- **Quên CẢ mật khẩu lẫn PIN:** sau "Đăng nhập bằng mã", đặt PIN mới TRƯỚC rồi mới đặt mật khẩu — đặt mật khẩu cấp token mới KHÔNG còn quyền
+  "vừa xác minh mã", nên làm ngược thì phải xin mã lần nữa mới đặt được PIN.
 - Thay đổi so với v21: App cũ gửi đổi PIN không kèm `pin_cu` sẽ nhận `CAN_PIN_CU` — cần thêm ô "PIN cũ" + lối "Quên PIN".
 
 ## 5. Giữ đăng nhập

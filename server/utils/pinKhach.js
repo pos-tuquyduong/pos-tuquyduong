@@ -23,7 +23,6 @@ const LOI = {
 const loi = (code) => ({ loi: [LOI[code][0], code, LOI[code][1]] });
 const laBam = (v) => String(v || '').startsWith('$2');
 
-/** Đặt PIN. `lanDau`: quầy chỉ đặt khi khách CHƯA có PIN (Q6); App KH đổi được. Câu ghi tự giữ điều kiện "chưa có" (hai quầy cùng đặt). */
 /** Dạng PIN mới (4 số, gõ lại khớp) → null | { loi }. MỘT vị từ cho datPin và cửa đổi PIN App (kiểm TRƯỚC khi tốn lượt PIN cũ — MATKHAU-1). */
 function kiemDangPin(pin, pinLai) {
   if (!/^\d{4}$/.test(String(pin ?? ''))) return loi('PIN_KHONG_HOP_LE');
@@ -31,6 +30,8 @@ function kiemDangPin(pin, pinLai) {
   return null;
 }
 
+/** Đặt PIN. `lanDau`: chỉ đặt khi khách CHƯA có PIN (quầy Q6; App khi không có PIN cũ / chưa vừa xác minh mã — MATKHAU-1). Câu ghi tự giữ điều
+ *  kiện "chưa có" (hai quầy cùng đặt). */
 async function datPin(sdt, pin, pinLai, { lanDau, viec, nguoi }) {
   const phone = normalizePhone(sdt);
   const dang = kiemDangPin(pin, pinLai);
