@@ -11,12 +11,13 @@ const {
   getNow 
 } = require('../utils/helpers');
 const { boMat } = require('../utils/pinKhach'); // P3
+const { xoaMatKhau } = require('../utils/matKhauKhach'); // MATKHAU-1
 const { taoKhach } = require('../utils/khachMoi'); // KHACH-APP-1 (C)
 const { loiGhi } = require('./wallets');
 
 const router = express.Router();
 
-// P3 (E): không câu trả nào của /customers lộ `password` / `pin_code` (băm vẫn là bí mật) — bọc res.json MỘT chỗ cho mọi đường,
+// P3 (E): không câu trả nào của /customers lộ `password` / `pin_code` / `mat_khau_bam` (băm vẫn là bí mật) — bọc res.json MỘT chỗ cho mọi đường,
 // kể cả đường thêm sau; thay bằng `co_pin` để quầy biết khách đã đặt PIN.
 router.use((req, res, next) => {
   const json = res.json.bind(res);
@@ -276,6 +277,21 @@ router.get('/phone/:phone', authenticate, async (req, res) => {
     res.json({ ...customer, children });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /api/pos/customers/phone/:phone/xoa-mat-khau — MATKHAU-1 (C1, C2): xoá mật khẩu App của khách (khách quên → đăng nhập bằng mã rồi đặt lại).
+ * Chỉ chủ quán / quản lý (quyền xoa_pin_khach — chủ quán Q1 29.11). Mọi phiên App cũ của khách hết hạn; nhật ký pos_nhat_ky_pin ghi ai bấm + lúc.
+ * Không có cửa "xem mật khẩu". da_xoa: false = khách chưa có mật khẩu (không ghi gì).
+ */
+router.post('/phone/:phone/xoa-mat-khau', authenticate, checkPermission('xoa_pin_khach'), async (req, res) => {
+  try {
+    const kq = await xoaMatKhau(normalizePhone(req.params.phone), req.user.username);
+    if (kq.loi) return res.status(404).json({ error: 'Không tìm thấy khách hàng', code: kq.loi });
+    res.json({ success: true, da_xoa: kq.daXoa });
+  } catch (err) {
+    loiGhi(res, err);
   }
 });
 

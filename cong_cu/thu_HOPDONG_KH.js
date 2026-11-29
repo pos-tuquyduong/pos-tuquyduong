@@ -67,7 +67,11 @@ const NGUON_MA = [
   ['server/routes/kh/index.js', '', null, /(?:bao\(res, |code: )'([A-Z][A-Z0-9_]+)'/g],
   ['server/middleware/khachAuth.js', '', null, /code: '([A-Z][A-Z0-9_]+)'/g],
   ['server/utils/maKhach.js', '', null, /loi: '([A-Z][A-Z0-9_]+)'/g],
-  ['server/utils/pinKhach.js', 'async function datPin', 'async function', /loi\('([A-Z][A-Z0-9_]+)'\)/g],
+  ['server/utils/pinKhach.js', 'function kiemDangPin', 'async function kiemPin', /loi\('([A-Z][A-Z0-9_]+)'\)/g],
+  // v22 (MATKHAU-1): PUT /pin đổi PIN qua kiemPin (PIN_SAI, PIN_DANG_KHOA, CHUA_CO_PIN); cửa mật khẩu ở routes/kh/matKhau.js + utils/matKhauKhach.js.
+  ['server/utils/pinKhach.js', 'async function kiemPin', 'async function', /loi\('([A-Z][A-Z0-9_]+)'\)/g],
+  ['server/routes/kh/matKhau.js', '', null, /bao\(res, '([A-Z][A-Z0-9_]+)'/g],
+  ['server/utils/matKhauKhach.js', '', null, /loi: '([A-Z][A-Z0-9_]+)'/g],
   ['server/routes/wallets.js', 'function loiGhi', 'function ', /code: '([A-Z][A-Z0-9_]+)'/g],
   // v5 (KH-MUA-1): đặt đơn — mã của donApp.js + mã taoPhien / chotPhien giữ nguyên (GIU_MA); mã khác bị đổi thành DON_KHONG_HOP_LE.
   ['server/utils/donApp.js', '', null, /thanLoi\('([A-Z][A-Z0-9_]+)'/g],
@@ -222,6 +226,7 @@ async function main() {
 
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
+  const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
   let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
@@ -237,6 +242,9 @@ async function main() {
     'POST /gio/bao-gia': gioMau,
     'POST /don': datMau,
     'POST /don/:ma/huy': () => ({}),
+    // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
+    'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
+    'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
   };
   const coDuong = (o, phan) => {
     if (!phan.length) return true;
@@ -271,6 +279,7 @@ async function main() {
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
     const r = await goi(c.pt, url, than, c.token ? tk : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
+    if (ten(c) === 'PUT /mat-khau' && r.j.token) tk = r.j.token;   // v22: đặt mật khẩu → mọi token cũ 401, dùng token mới cho các lượt sau
     if (ten(c) === 'POST /nhan-ma-bill') {   // v15 (VOUCHER-2 Q2): data.voucher_code = mã MỚI trong ví (không còn là mã in bill) + data.mo_ta
       k('nhan-ma-bill v15: data.voucher_code là mã MỚI (≠ mã in bill) + data.mo_ta là chuỗi', !!r.j.data?.voucher_code && r.j.data.voucher_code !== maBill
         && typeof r.j.data?.mo_ta === 'string', JSON.stringify(r.j.data || null));
@@ -305,7 +314,11 @@ async function main() {
     ['POST', '/kh/gio/bao-gia', { ...gioMau(), cach_nhan: 'giao' }], ['POST', '/kh/gio/bao-gia', { ...gioMau(), ma_giam: 'KHONGCO' }],
     ['POST', '/kh/don', { ...gioMau(), khoa_gui: 'ngan' }], ['POST', '/kh/don', { ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-gia-doi', tong_da_xem: 1 }],
     ['POST', '/kh/don', { ...gioMau(), cach_tra: 'vi', pin: '0000', khoa_gui: 'khoa-hop-dong-pin-sai', tong_da_xem: 45000 }],
-    ['POST', '/kh/don/KHONGCO/huy', {}]]) await goi(pt, url, than, tk);
+    ['POST', '/kh/don/KHONGCO/huy', {}],
+    // v22: mật khẩu + đổi PIN
+    ['POST', '/kh/dang-nhap/mat-khau', { sdt: SDT, mat_khau: 'khong-dung-dau' }], ['PUT', '/kh/mat-khau', { mat_khau_moi: '12' }],
+    ['PUT', '/kh/mat-khau', { mat_khau_moi: SDT }], ['PUT', '/kh/mat-khau', { mat_khau_moi: 'mat-khau-moi-hon' }],
+    ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321' }], ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321', pin_cu: '0000' }]]) await goi(pt, url, than, tk);
   const ngoai = maThay.filter((m) => !MA.has(m.split(' ')[0]));
   k(`${maThay.length} mã thấy trong câu trả lời đều thuộc ma_loi`, maThay.length >= 8 && ngoai.length === 0, ngoai.join(' | '));
   sv.close(); svGia.close();
