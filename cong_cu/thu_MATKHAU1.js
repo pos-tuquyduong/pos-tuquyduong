@@ -21,9 +21,13 @@ const os = require('os');
 const path = require('path');
 
 const GOC = path.join(__dirname, '..');
+// --may-chu <thư mục server>: chạy trên bản sao server/ (+ client/src cạnh nó) — đột biến viec/MATKHAU-1/dot_bien.py.
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const CLIENT_SRC = path.join(MAY_CHU, '..', 'client', 'src');
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_matkhau1_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
-const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
+const duongKN = require.resolve(path.join(MAY_CHU,'ketNoiKho.js'));
 require.cache[duongKN] = {
   id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
@@ -60,10 +64,10 @@ async function main() {
   let soLanSo = 0;
   const soGoc = bcrypt.compare;
   bcrypt.compare = (...a) => { soLanSo++; return soGoc.apply(bcrypt, a); };
-  const db = require(path.join(GOC, 'server', 'database.js'));
-  const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
+  const db = require(path.join(MAY_CHU,'database.js'));
+  const { getNow } = require(path.join(MAY_CHU,'utils', 'helpers.js'));
   await db.initDatabase();
-  const R = (f) => path.join(GOC, 'server', 'routes', f);
+  const R = (f) => path.join(MAY_CHU,'routes', f);
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json());
@@ -73,9 +77,9 @@ async function main() {
   app.use('/api/pos/backup', require(R('backup.js')));
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
-  const guiMa = require(path.join(GOC, 'server', 'utils', 'guiMaKhach.js'));
-  const pinKhach = require(path.join(GOC, 'server', 'utils', 'pinKhach.js'));
-  const donThu = require(path.join(GOC, 'server', 'utils', 'donThu.js'));
+  const guiMa = require(path.join(MAY_CHU,'utils', 'guiMaKhach.js'));
+  const pinKhach = require(path.join(MAY_CHU,'utils', 'pinKhach.js'));
+  const donThu = require(path.join(MAY_CHU,'utils', 'donThu.js'));
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   noiLai();
@@ -142,7 +146,7 @@ async function main() {
   muc('[N] bước nâng cấp chỉ THÊM cột');
   await chay('N', async () => {
     const cot = (await db.query('PRAGMA table_info(pos_customers)')).map((c) => c.name);
-    const buoc = fs.readdirSync(path.join(GOC, 'server', 'nang_cap')).filter((f) => /^\d{3}_mat_khau_khach\.js$/.test(f));
+    const buoc = fs.readdirSync(path.join(MAY_CHU,'nang_cap')).filter((f) => /^\d{3}_mat_khau_khach\.js$/.test(f));
     k('N1 pos_customers có mat_khau_bam + phien_so (qua bước nâng cấp *_mat_khau_khach.js, đã ghi pos_nang_cap)', cot.includes('mat_khau_bam') && cot.includes('phien_so')
       && buoc.length === 1 && !!(await db.queryOne('SELECT 1 AS co FROM pos_nang_cap WHERE so = ?', [Number((buoc[0] || '0').slice(0, 3))])), `${buoc.join(',')} · ${cot.slice(-4).join(',')}`);
   });
@@ -489,7 +493,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[D] mã lỗi + hợp đồng');
   await chay('D', async () => {
-    const { thanLoi } = require(path.join(GOC, 'server', 'routes', 'kh', 'loi.js'));
+    const { thanLoi } = require(path.join(MAY_CHU,'routes', 'kh', 'loi.js'));
     const MOI = ['MAT_KHAU_SAI', 'MAT_KHAU_YEU', 'MAT_KHAU_TRUNG_SDT', 'CAN_MAT_KHAU_CU', 'CAN_PIN_CU'];
     const st = MOI.map((m) => { try { return thanLoi(m).status; } catch { return null; } });
     k('M-D1 năm mã mới có trong loi.js, đều 400', st.every((x) => x === 400), MOI.map((m, i) => `${m}:${st[i]}`).join(' '));
@@ -499,6 +503,51 @@ async function main() {
     const nhatKyHd = hd.slice(hd.lastIndexOf('\n## '));
     k('M-D0 hợp đồng: PHIEN_BAN > 21, phần cuối (nhật ký) có MATKHAU-1, khối máy đọc có 2 cửa mới + 5 mã mới', pb > 21 && nhatKyHd.includes('MATKHAU-1')
       && MOI.every((m) => may.includes(`"${m}"`)) && may.includes('"/dang-nhap/mat-khau"') && may.includes('"/mat-khau"'), `PHIEN_BAN ${pb}`);
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // [G] nút quầy: gói ĐÚNG file client/src/components/XoaMatKhauApp.jsx bằng esbuild (sẵn có cho vite), React thay bằng bộ hook tối giản (một lượt
+  // vẽ), api / thongBaoKho / window.confirm thay bằng vỏ ghi lại lời gọi. Khoá: có nút; huỷ xác nhận → không gọi máy chủ; đồng ý → đúng MỘT lời gọi
+  // POST tới cửa quầy, báo xong theo da_xoa. Customers.jsx chỉ vẽ nút khi hasPermission('xoa_pin_khach') — phép tĩnh (máy chủ mới là khoá thật: Q1a).
+  muc('[G] nút "Xoá mật khẩu App" ở quầy');
+  await chay('G', async () => {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const VO = {
+      react: 'const tao = (type, props) => ({ type, props: props || {} }); module.exports = { jsx: tao, jsxs: tao, Fragment: "frag",'
+        + ' useState: (d) => [d, () => {}], useRef: (d) => ({ current: d }) };',
+      api: 'module.exports = { api: { post: async (duong, than) => { globalThis.__MK_GOI.push(["post", duong, than]); return globalThis.__MK_TRA; } } };',
+      bao: 'module.exports = { baoXong: (c) => globalThis.__MK_BAO.push(["xong", c]), baoLoiTu: (v, e) => globalThis.__MK_BAO.push(["loi", v]) };',
+    };
+    const vo = { name: 'mk1', setup(b) {
+      b.onResolve({ filter: /^react(\/jsx-runtime)?$/ }, () => ({ path: 'react', namespace: 'mk1' }));
+      b.onResolve({ filter: /utils\/api$/ }, () => ({ path: 'api', namespace: 'mk1' }));
+      b.onResolve({ filter: /thongBaoKho(\.js)?$/ }, () => ({ path: 'bao', namespace: 'mk1' }));
+      b.onLoad({ filter: /.*/, namespace: 'mk1' }, (a) => ({ loader: 'js', contents: VO[a.path] }));
+    } };
+    const goi = await esbuild.build({ entryPoints: [path.join(CLIENT_SRC, 'components', 'XoaMatKhauApp.jsx')], bundle: true, write: false, format: 'cjs',
+      platform: 'node', jsx: 'automatic', plugins: [vo], logLevel: 'silent' });
+    const m = { exports: {} };
+    new Function('module', 'exports', goi.outputFiles[0].text)(m, m.exports);
+    const nut = m.exports.default({ sdt: '0912345678' });
+    let xacNhan = false;
+    globalThis.window = { confirm: () => { xacNhan = xacNhan === false ? 'hoi' : xacNhan; return globalThis.__MK_DONG_Y; } };
+    const bam = async (dongY, tra) => {
+      globalThis.__MK_GOI = []; globalThis.__MK_BAO = []; globalThis.__MK_DONG_Y = dongY; globalThis.__MK_TRA = tra; xacNhan = false;
+      await nut.props.onClick();
+      return { goi: globalThis.__MK_GOI, bao: globalThis.__MK_BAO, hoi: xacNhan === 'hoi' };
+    };
+    const huy = await bam(false, { success: true, da_xoa: true });
+    k('G1 nút vẽ ra <button> có onClick', nut?.type === 'button' && typeof nut.props.onClick === 'function', String(nut?.type));
+    k('G2 bấm → HỎI xác nhận; bấm Huỷ → KHÔNG gọi máy chủ', huy.hoi && huy.goi.length === 0, JSON.stringify(huy));
+    const ok = await bam(true, { success: true, da_xoa: true });
+    k('G3 đồng ý → đúng MỘT POST /customers/phone/<SĐT>/xoa-mat-khau, báo "Đã xoá"', ok.hoi && ok.goi.length === 1 && ok.goi[0][1] === '/customers/phone/0912345678/xoa-mat-khau'
+      && ok.bao.length === 1 && ok.bao[0][0] === 'xong' && /Đã xoá/.test(ok.bao[0][1]), JSON.stringify(ok));
+    const chua = await bam(true, { success: true, da_xoa: false });
+    k('G4 khách chưa có mật khẩu (da_xoa false) → báo "chưa đặt", không báo "Đã xoá"', chua.bao.length === 1 && !/Đã xoá/.test(chua.bao[0][1]), JSON.stringify(chua.bao));
+    const kj = fs.readFileSync(path.join(CLIENT_SRC, 'pages', 'Customers.jsx'), 'utf8');
+    const dong = kj.split('\n').filter((l) => l.includes('<XoaMatKhauApp'));
+    k("G5 Customers.jsx vẽ nút đúng MỘT chỗ, chỉ khi hasPermission('xoa_pin_khach')", dong.length === 1 && dong[0].includes("hasPermission('xoa_pin_khach') &&"), dong.join(' | ') || 'không thấy');
+    delete globalThis.window;
   });
 
   // ═════════════════════════════════════════════════════════════════════════
