@@ -586,10 +586,11 @@ const KICH_BAN = [
     const ls = await tao('KB24 làm sẵn'), chua = await tao('KB24 chưa công thức');
     const ct = await c.goi('chu', 'PUT', `/kho/san-pham/${ls}`, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: nl?.id, luong: 0.001 }] });
     // KHO-GON-2 Q1 (chủ quán duyệt 29.11): pha chế thiếu nguyên liệu bị chặn — nhận hàng NL thử (đường thật, cộng ngay) vừa đủ 2 phần trước khi pha.
-    // NL thử đang âm (bộ dựng món thử trừ lô lớn khi kho rỗng) → nhận phần âm + 0.002; sau pha tồn về 0 (KB25 vẫn thấy "thiếu").
+    // NL thử đang âm (bộ dựng món thử trừ khi kho rỗng) → nhận phần âm + 0.002; sau pha tồn về 0. Lô nhận mang hạn ĐÃ QUA: tồn đủ (Q1 cho pha),
+    // nhưng không lô nào dùng được — KB25 vẫn đúng thế giới cũ (thiếu, bán khi bật "cho bán khi thiếu" ghi dòng không lô).
     const tonNL = Number((await c.db.queryOne(`SELECT COALESCE(SUM(d.so_luong), 0) AS t FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
       WHERE d.nguyen_lieu_id = ? AND p.trang_thai = 'da_duyet' AND p.loai <> 'DH'`, [nl?.id]))?.t ?? 0);
-    const pn = await c.goi('chu', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nl?.id, luong: Math.max(0, -tonNL) + 0.002 }] });
+    const pn = await c.goi('chu', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nl?.id, luong: Math.max(0, -tonNL) + 0.002, han_dung: '2020-01-01' }] });
     const px = await c.goi('chu', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: ls, so_phan: 2 }] });   // pha chế 2 phần → một lô 2
     const ban = (id, sl) => c.goi('chu', 'POST', '/orders', { items: [{ product_id: id, quantity: sl }], payment_method: 'cash', cash_amount: 10000 * sl });
     const a = await ban(ls, 2), het = await ban(ls, 1), cct = await ban(chua, 1);
