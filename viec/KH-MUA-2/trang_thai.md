@@ -308,3 +308,73 @@ Mình đã tự chạy trên HEAD 250cd24d, không sửa file nào, git status s
 - Gom JSON.parse(r.than) ở tomTat.
 - Kết quả: thu_KHMUA2 72/0 · đột biến 35 · BẮT 35 (đối chứng mua2 72/0, hd 113/0) · `npm test -- --day-du` một mình PASS 141 · FAIL 0 · CẢNH BÁO 1.
 - Tên đột biến thêm vòng 2: VS-BO-VE-BAM (tổng 35).
+
+## Soát độc lập — vòng 3 (/ra-soat, HEAD 3b20b214) — nguyên văn báo cáo
+ĐẠT, còn 3 lỗi NHẸ, không có lỗi NẶNG. Theo LUAT §6.5 thì làm vòng sửa 4 ngay trong phiếu, không cần hỏi chủ quán.
+
+Nói gọn: vòng sửa 2 sửa đúng 3 trong 4 lỗi của vòng 2. Lỗi còn lại (ca A4l) vẫn chưa sửa xong: đột biến vẫn đỏ vì một phép khác chặn trước, không phải vì cái nguy thật, mà hồ sơ lại ghi là đã bắt đúng lý do. Lời báo lỗi báo phí cũng chưa thật sự về một chỗ, vì orders.js còn một bản chép. Không có đường nào làm khách trả tiền hai lần.
+
+Mình tự chạy trên HEAD 3b20b214, không sửa file nào:
+- `node cong_cu/thu_KHMUA2.js` → 72 đạt · 0 hỏng.
+- `python3 viec/KH-MUA-2/dot_bien.py` (có đối chứng: mua2 72/0, hd 113/0) → 35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 141 · FAIL 0 · CẢNH BÁO 1, có dòng "✓ dist đã commit KHỚP với src hiện tại".
+- Thử vòng nạp module: nạp 14 module theo từng thứ tự khác nhau (loi, giaoHang, donApp, orders, wallets, damages, kh/index, kh/giao, kh/quay, signup-codes, giao-hang, refunds, hoaDon, giuCho), lần nào `thanLoi` cũng trả đủ 4 lời báo phí, không có lời nào `undefined`. Vòng nạp mới loi.js → giaoHang.js không gây lỗi: giaoHang.js:14–18 không nạp lại loi.js hay donApp.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KHMUA2.js:378–381 (ca A4l) — Lỗi 3 của vòng 2 CHƯA sửa xong — K3 — NHẸ.
+   - Đổi sang báo phí mới `bp5` thì đột biến hết đỏ vì `BAO_PHI_DA_DUNG`. Nhưng mình chạy BV-GIAO-CHI-MON thì nó đỏ ra `HTTP 400 · GOI_HANG_KHONG_BAN`, vẫn không phải 200.
+   - Lý do: hạng "Vàng KM2" tạo ở :355–356 chỉ có `card_price`, không có gói 3 tháng nào đang bán. Bỏ chốt chặn ở donApp.js (`if (giao && !dong.some((d) => !d.loai)) return sai;`) thì yêu cầu bị orders.js:550–553 (`goiBanDuoc`) chặn ngay sau.
+   - Vậy cái nguy "giỏ chỉ có thẻ vẫn nhận giao, có phí ship" vẫn chưa được bài thử nào cho thấy. Đột biến vẫn "BẮT" vì một phép khác chặn trước.
+   - Sửa: cho hạng đó một gói 3 tháng bán được, và kiểm rằng chạy đột biến thì ra 200. Nên cho dot_bien.py:46 so cả mã lỗi trong dòng ✗, không chỉ tên ca.
+2. viec/KH-MUA-2/trang_thai.md:303 — K1 — NHẸ.
+   - Câu "BV-GIAO-CHI-MON nay bắt đúng lý do (giỏ chỉ thẻ được nhận giao)" là sai: mình chạy thì ra `GOI_HANG_KHONG_BAN` (lỗi 1).
+   - Hồ sơ ghi là đã kiểm mà thật ra chưa kiểm câu trả về sau khi sửa.
+3. server/routes/orders.js:1117 — K4 — NHẸ.
+   - Lời `"Báo phí này đã dùng cho đơn khác — tính phí lại"` vẫn viết cứng ở nhánh `ghiChuyenDon` thua. Đây là đúng lời của `LOI_BAO_PHI.BAO_PHI_DA_DUNG` (giaoHang.js:150).
+   - Chú thích ở giaoHang.js:147 hứa "MỘT chỗ cho quầy (docBaoPhiDon) và App". Nhưng đơn App cũng đi qua nhánh này (datDon → taoDon), nên vẫn còn hai chỗ viết lời.
+   - orders.js nằm trong Phạm vi. Sửa: `error: giaoHang.LOI_BAO_PHI.BAO_PHI_DA_DUNG`.
+   - Phụ: trang_thai.md:36 vẫn ghi "Tên đột biến (32)" và bảng chưa có VS-GIU-CHE-LUOI, BV-GIANH, VS-BO-VE-BAM. Tổng thật là 35, mới chỉ ghi bổ sung ở :310.
+
+Các điểm vòng 2 đã sửa đúng:
+- Lỗi 1: trang_thai.md:150 đã có ca D1b.
+- Lỗi 2: dot_bien.py:87 hết chép file thừa.
+- Lỗi 4: ca A3l (thu_KHMUA2.js:445–448). Chạy đột biến VS-BO-VE-BAM thì đỏ ra `HTTP 409 · GIA_DA_DOI` — đúng lý do (vế `bam` bị bỏ → yêu cầu lọt tới bước so giá).
+- `LOI_BAO_PHI` (giaoHang.js:148–153) dùng `BAO_PHI_HAN_PHUT` (:22), khai báo trước khi dùng. `loiBaoPhi` trả cùng dạng `{ loi: { error, code } }` như cũ.
+- Gom `JSON.parse` ở donApp.js:431 đúng, hành vi không đổi.
+- Vòng sửa 2 không đổi hành vi đường tiền.
+
+NGHI NGỜ:
+- `nhanDon` ghi pos_don_app mà không kèm điều kiện "đơn còn hiệu lực" — chuyển từ vòng 1–2, vẫn ở Phát hiện, chưa rà hết mọi lối đổi đơn sang refunded.
+- Quầy dùng báo phí của App thì thẻ vào cột Mới, có nhãn App — đã ghi Phát hiện, rủi ro thấp.
+- Lưới 10 giây phụ thuộc App không gọi `/gio/bao-gia` giữa hai lần gửi. BAO_APPKH.md:66 đã dặn, nhưng đây là lời dặn chứ không phải khoá — chưa kiểm được phía App.
+
+Trả lời 8 mục soát:
+1. K3 — bài thử:
+   - Bài đỏ trên gốc (bang_chung_do.txt: 9 đạt · 60 hỏng). Bài kiểm hành vi qua HTTP và CSDL, không dò marker.
+   - A3l tốt. A4l vẫn yếu (lỗi 1).
+2. K4 — đường song song:
+   - Còn orders.js:1117 (lỗi 3). grep lời báo phí trong server/ không còn chỗ nào khác.
+   - Vòng nạp module: không có (đã thử 14 thứ tự).
+3. K5 — chặn nhầm: vòng 2 không thêm điều kiện chặn mới. Các luồng hợp lệ vẫn xanh: A3k, D2a–d, B1b.
+4. K1: lỗi 2, và số "32" ở trang_thai.md:36.
+5. Đường tiền:
+   - Phí lấy từ báo phí của máy chủ (VS-PHI-THAN BẮT).
+   - Một báo phí — một đơn: có khoá UNIQUE (BV-UNIQUE), có câu giành trong giao dịch (BV-GIANH), có kiemBaoPhi (donApp.js:175–180).
+   - Không thấy đường trả hai lần.
+6. P1: vòng 2 không đụng client/src; `--day-du` báo dist khớp src.
+7. Nghiệm thu: xem dòng dưới.
+8. Đơn giản: `loiBaoPhi` gọn. Chỉ còn bản chép lời ở orders.js:1117.
+
+NGHIỆM THU: 15/15 mục có bằng chứng (A1–A6, B1–B2, C1–C2, D1–D3) · mục thiếu: không có. A4 phần "giỏ chỉ thẻ không nhận giao" có ca, nhưng đột biến của nó bắt sai lý do (lỗi 1). D4 chưa tới bước.
+
+CHƯA SOÁT ĐƯỢC:
+- Turso thật: khoá UNIQUE và giao dịch khi hai yêu cầu cùng lúc (mới thử trên SQLite).
+- Ahamove thật.
+- Màn App KH có tuân lời dặn "không gọi báo giá giữa hai lần gửi" không.
+- Không chạy lại bài trên cây gốc e055ac3 — chỉ đọc bang_chung_do.txt.
+- Chưa chạy `node tu_chay/cong.js chay`, chưa chạy /soat-bao-mat.
+
+BÀI HỌC:
+- KHOÁ: dot_bien.py nên so cả MÃ LỖI mong đợi khi chạy đột biến (vd BV-GIAO-CHI-MON phải ra `HTTP 200`), không chỉ tên ca `✗ A4l`. Đã hai vòng liền ca A4l "BẮT" vì một phép khác chặn trước (BAO_PHI_DA_DUNG, rồi GOI_HANG_KHONG_BAN).
+- NGUYÊN TẮC (K3): sửa một ca "bắt oan" thì phải CHẠY đột biến và đọc câu trả về trước khi ghi "nay bắt đúng lý do". Dữ liệu ca phải đủ mọi điều kiện cho nhánh nguy hiểm chạy tới (hạng phải có gói bán được).
+- NGUYÊN TẮC (K4): gom lời lỗi về một chỗ thì grep nguyên văn lời đó khắp server/ (orders.js:1117 sót), không chỉ grep tên hàm.
