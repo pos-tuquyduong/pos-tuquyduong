@@ -136,7 +136,7 @@ async function main() {
   muc('B · vai trò tiếng Việt, chip nhóm một hàng');
   const lay = DOCCL('components', 'Layout.jsx');
   const goiVT = (lay.match(/\btenVaiTro\(user\??\.role\)/g) || []).length;
-  k('B1a Layout.jsx: bảng TEN_VAI_TRO khai báo MỘT chỗ; tenVaiTro(user?.role) gọi đúng 2 chỗ; không còn chuỗi Owner / Manager / Staff', (lay.match(/const TEN_VAI_TRO\b/g) || []).length === 1 && goiVT === 2 && !/['"`](Owner|Manager|Staff)['"`]/.test(boChuThichJs(lay)), `bảng ${(lay.match(/const TEN_VAI_TRO\b/g) || []).length} · gọi ${goiVT}`);
+  k('B1a Layout.jsx: bảng TEN_VAI_TRO khai báo MỘT chỗ; tenVaiTro(user?.role) gọi đúng 1 chỗ (khối menu dùng chung cho thanh bên và menu kéo ra); không còn chuỗi Owner / Manager / Staff', (lay.match(/const TEN_VAI_TRO\b/g) || []).length === 1 && goiVT === 1 && !/['"`](Owner|Manager|Staff)['"`]/.test(boChuThichJs(lay)), `bảng ${(lay.match(/const TEN_VAI_TRO\b/g) || []).length} · gọi ${goiVT}`);
   let tv = null;
   let loiDung = '';
   try { tv = dung(`export { tenVaiTro } from ${JSON.stringify(CL('components', 'Layout.jsx'))};`).tenVaiTro; } catch (e) { loiDung = String(e.message).split('\n')[0]; }
@@ -174,6 +174,25 @@ async function main() {
   k('C1e Orders: getPaymentIcon trả icon (không chuỗi emoji) và vẫn có đủ 6 nhánh cash / transfer / balance / cho_thu / debt / mặc định', /getPaymentIcon/.test(ord) && ['cash', 'transfer', 'balance', 'cho_thu', 'debt'].every((x) => new RegExp(`case '${x}': return <`).test(ord)) && /default: return </.test(ord));
   const ds = DOCCL('components', 'DoiSoat.jsx');
   k('C1f DoiSoat: tín hiệu màu không mất khi bỏ chấm 🔴🟡🟢 — bảng KET mang cả chữ lẫn màu (`[chữ, màu]`) và chỗ vẽ dùng màu đó', /const KET = \{[^}]*\[/.test(ds) && /KET\[[^\]]+\](?: \|\| \[\])?\)?\[1\]/.test(ds));
+
+  // ═══ E · bổ sung 29.11: dải mờ trên iPhone (safe-area) + menu kéo ra sơn mài ═══
+  muc('E · iPhone mở từ màn hình chính: nội dung dưới thanh giờ / pin; menu kéo ra cùng sơn mài với thanh bên');
+  const html = DOC('client', 'index.html'), vp = (/<meta[^>]*name="viewport"[^>]*content="([^"]*)"/.exec(html) || [])[1] || '';
+  const vpMap = Object.fromEntries(vp.split(',').map((x) => x.split('=').map((y) => y.trim())));
+  k('E1a viewport có viewport-fit=cover, vẫn có width=device-width và KHÔNG user-scalable=no (T3 của thu_GIAODIEN3)', vpMap['viewport-fit'] === 'cover' && vpMap.width === 'device-width' && !['no', '0'].includes(vpMap['user-scalable']), vp);
+  k('E1b theme-color = màu kem #FEF7ED (vùng thanh giờ cùng màu nền)', /<meta name="theme-color" content="#FEF7ED"\s*\/?>/i.test(html));
+  k('E1c điện thoại (390 px): body chừa chỗ dưới thanh giờ — padding-top có env(safe-area-inset-top); máy tính (1280 px) không chừa', /env\(safe-area-inset-top\)/.test(L(G('body', 'padding-top', 390))) && !/safe-area/.test(L(G('body', 'padding-top', 1280))), `${G('body', 'padding-top', 390)} | ${G('body', 'padding-top', 1280)}`);
+  k('E1d màn Bán hàng ở điện thoại trừ phần chừa đó khỏi chiều cao (không tràn dưới thanh nav): .bh height có env(safe-area-inset-top)', /env\(safe-area-inset-top\)/.test(L(GB('.bh', 'height', 390))) && !/safe-area/.test(L(GB('.bh', 'height', 1280))), `${GB('.bh', 'height', 390)}`);
+  k('E1e không có user-scalable=no ở bất kỳ thẻ nào của index.html (cho phóng to bằng hai ngón)', !/user-scalable\s*=\s*(no|0)/i.test(html));
+  const bg = (c, t = 'background') => L(G(c, t, 390));
+  k('E2a .mobile-menu hết nền trắng: dùng CHUNG var(--sidebar-bg) với thanh bên (một khối CSS, không chép lần hai)', /sidebar-bg/.test(L(G('.mobile-menu', 'background', 390))) && !/^(white|#fff)/.test(bg('.mobile-menu')), bg('.mobile-menu'));
+  k('E2b mây vàng chìm của menu kéo ra là cùng quy tắc với thanh bên (.mobile-menu::before nhận ĐÚNG nền + độ mờ của .sidebar::before)', !!G('.mobile-menu::before', 'background', 390) && G('.mobile-menu::before', 'background', 390) === G('.sidebar::before', 'background', 1280) && G('.mobile-menu::before', 'opacity', 390) === G('.sidebar::before', 'opacity', 1280));
+  k('E2c .mobile-menu chừa chỗ dưới thanh giờ: padding-top có env(safe-area-inset-top)', /env\(safe-area-inset-top\)/.test(L(G('.mobile-menu', 'padding-top', 390))), `${G('.mobile-menu', 'padding-top', 390)}`);
+  k('E2d nút Đăng xuất của menu kéo ra: viền vàng nhạt như thanh bên (.mobile-menu .sidebar-thoat cùng border / chữ với .sidebar .sidebar-thoat)', !!G('.mobile-menu .sidebar-thoat', 'border', 390) && G('.mobile-menu .sidebar-thoat', 'border', 390) === G('.sidebar .sidebar-thoat', 'border', 1280) && G('.mobile-menu .sidebar-thoat', 'color', 390) === G('.sidebar .sidebar-thoat', 'color', 1280));
+  k('E2e mục đang chọn trong menu kéo ra là lớp .nav-item.active của thanh bên (vạch vàng): Layout.jsx dùng `nav-item` cho CẢ HAI chỗ, không còn lớp mobile-menu-item', (lay.match(/`nav-item \$\{isActive/g) || []).length === 1 && !/mobile-menu-item|mobile-menu-header|mobile-menu-user|mobile-menu-logout/.test(lay));
+  k('E2f một khối JSX cho cả hai menu: <NoiDungMenu dùng đúng 2 chỗ (thanh bên + menu kéo ra); khẩu hiệu KHAU_HIEU vẫn vẽ đúng 1 chỗ', (lay.match(/<NoiDungMenu\b/g) || []).length === 2 && (lay.match(/\{KHAU_HIEU\}/g) || []).length === 1 && (lay.match(/<img src=\{logo\}/g) || []).length === 1);
+  k('E2g CSS cũ của menu trắng đã gỡ (không để mã chết): index.css không còn .mobile-menu-header / -user / -item / -logout / -nav', !/\.mobile-menu-(header|user|item|logout|nav)\b/.test(boChuThich(css)));
+  k('E2h nút đóng menu có (lớp mobile-menu-dong, aria-label "Đóng menu") và đặt tuyệt đối góc phải, chừa safe-area', /className="mobile-menu-dong"/.test(lay) && /aria-label="Đóng menu"/.test(lay) && L(G('.mobile-menu > .mobile-menu-dong', 'position', 390)) === 'absolute' && /safe-area-inset-top/.test(L(G('.mobile-menu > .mobile-menu-dong', 'top', 390))));
 
   // ═══ D · nối vào bộ kiểm ═══
   muc('D · nối vào bộ kiểm');

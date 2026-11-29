@@ -112,7 +112,7 @@
   .bh-hang-tren::-webkit-scrollbar { display: none; }
   .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
 }
-@media (max-width: 768px) { .bh { height: calc(100dvh - 160px); } }   /* chừa thanh điều hướng đáy của Layout */
+@media (max-width: 768px) { .bh { height: calc(100dvh - 160px - env(safe-area-inset-top)); } }   /* chừa thanh điều hướng đáy của Layout + dải thanh giờ iPhone (GIAO-DIEN-4b E1) */
 /* GIAO-1: khung giao hàng trong giỏ */
 .bh-giao { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.9rem 0; }
 .bh-giao input { width: 100%; min-height: 44px; border: 1.5px solid var(--bh-vien); border-radius: 8px; padding: 0 0.75rem; font-size: 1rem; }

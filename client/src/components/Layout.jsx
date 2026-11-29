@@ -34,6 +34,47 @@ const KHAU_HIEU = 'Đông Y Dưỡng Thể';
 const TEN_VAI_TRO = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân viên' };
 export const tenVaiTro = (ma) => (ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : ma || '');
 
+/** GIAO-DIEN-4b E2: ruột menu (logo + khẩu hiệu · các mục · người đăng nhập + Đăng xuất) — MỘT khối cho thanh bên máy tính và menu kéo ra trên điện thoại. */
+function NoiDungMenu({ navItems, user, donApp, dangXuat, chon, children }) {
+  return (
+    <>
+      <div className="sidebar-header">
+        <img src={logo} alt="Tứ Quý Đường" />
+        <b className="sidebar-ten">Tứ Quý Đường</b>
+        <small className="sidebar-khau-hieu">{KHAU_HIEU}</small>
+      </div>
+      {children}
+      <nav className="sidebar-nav">
+        {navItems.map((item) => {
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              end={item.to === '/'}
+              onClick={chon}
+            >
+              <item.icon size={20} />
+              <span>{item.ten}</span>
+              {soDo(item.to, { donApp: donApp.soMoi }) > 0 && <span className="nav-badge">{soDo(item.to, { donApp: donApp.soMoi })}</span>}
+            </NavLink>
+          );
+        })}
+      </nav>
+      <div className="sidebar-chan">
+        <div className="sidebar-nguoi">
+          {user?.display_name || user?.username}
+          <small>{tenVaiTro(user?.role)}</small>
+        </div>
+        <button onClick={dangXuat} className="btn btn-outline sidebar-thoat">
+          <LogOut size={16} />
+          Đăng xuất
+        </button>
+      </div>
+    </>
+  );
+}
+
 export default function Layout() {
   const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
@@ -95,62 +136,31 @@ export default function Layout() {
       <ThongBao />
       {/* Sidebar - Desktop */}
       <aside className="sidebar">
-        <div className="sidebar-header">
-          <img src={logo} alt="Tứ Quý Đường" />
-          <b className="sidebar-ten">Tứ Quý Đường</b>
-          <small className="sidebar-khau-hieu">{KHAU_HIEU}</small>
-        </div>
-
-        {/* POS-DODNO-v1: chi hien khi CO viec ket — khong co thi khong chiem cho */}
-        {(soNo.cho > 0 || soNo.canXem > 0) && (
-          <div
-            onClick={doiNgay}
-            title="Việc kho chưa gửi được sang bên sản xuất. Bấm để gửi lại ngay."
-            style={{
-              margin: '0.5rem 0.75rem', padding: '0.5rem 0.75rem', borderRadius: 8,
-              background: soNo.canXem > 0 ? '#fee2e2' : '#fef3c7',
-              color: soNo.canXem > 0 ? '#991b1b' : '#92400e',
-              fontSize: '0.75rem', fontWeight: 600,
-              cursor: dangDoi ? 'wait' : 'pointer', lineHeight: 1.35,
-            }}
-          >
-            {dangDoi
-              ? 'Đang gửi lại...'
-              : <>
-                  <Clock className="ic" size="1em" /> {soNo.cho > 0 && <>{soNo.cho} việc kho chờ gửi</>}
-                  {soNo.cho > 0 && soNo.canXem > 0 && ' · '}
-                  {soNo.canXem > 0 && <>{soNo.canXem} việc cần bạn xem</>}
-                  <div style={{ fontWeight: 400, marginTop: 2 }}>Bấm để gửi lại ngay</div>
-                </>}
-          </div>
-        )}
-        <nav className="sidebar-nav">
-          {navItems.map((item) => {
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-                end={item.to === '/'}
-              >
-                <item.icon size={20} />
-                <span>{item.ten}</span>
-                {soDo(item.to, { donApp: donApp.soMoi }) > 0 && <span className="nav-badge">{soDo(item.to, { donApp: donApp.soMoi })}</span>}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-chan">
-          <div className="sidebar-nguoi">
-            {user?.display_name || user?.username}
-            <small>{tenVaiTro(user?.role)}</small>
-          </div>
-          <button onClick={handleLogout} className="btn btn-outline sidebar-thoat">
-            <LogOut size={16} />
-            Đăng xuất
-          </button>
-        </div>
+        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} dangXuat={handleLogout}>
+          {/* POS-DODNO-v1: chi hien khi CO viec ket — khong co thi khong chiem cho */}
+          {(soNo.cho > 0 || soNo.canXem > 0) && (
+            <div
+              onClick={doiNgay}
+              title="Việc kho chưa gửi được sang bên sản xuất. Bấm để gửi lại ngay."
+              style={{
+                margin: '0.5rem 0.75rem', padding: '0.5rem 0.75rem', borderRadius: 8,
+                background: soNo.canXem > 0 ? '#fee2e2' : '#fef3c7',
+                color: soNo.canXem > 0 ? '#991b1b' : '#92400e',
+                fontSize: '0.75rem', fontWeight: 600,
+                cursor: dangDoi ? 'wait' : 'pointer', lineHeight: 1.35,
+              }}
+            >
+              {dangDoi
+                ? 'Đang gửi lại...'
+                : <>
+                    <Clock className="ic" size="1em" /> {soNo.cho > 0 && <>{soNo.cho} việc kho chờ gửi</>}
+                    {soNo.cho > 0 && soNo.canXem > 0 && ' · '}
+                    {soNo.canXem > 0 && <>{soNo.canXem} việc cần bạn xem</>}
+                    <div style={{ fontWeight: 400, marginTop: 2 }}>Bấm để gửi lại ngay</div>
+                  </>}
+            </div>
+          )}
+        </NoiDungMenu>
       </aside>
 
       {/* Main Content */}
@@ -185,49 +195,14 @@ export default function Layout() {
         )))}
       </nav>
 
-      {/* Mobile Menu Overlay */}
+      {/* Mobile Menu Overlay — GIAO-DIEN-4b E2: cùng khối NoiDungMenu + sơn mài với thanh bên */}
       {mobileMenuOpen && (
         <div className="mobile-menu-overlay" onClick={() => setMobileMenuOpen(false)}>
           <div className="mobile-menu" onClick={(e) => e.stopPropagation()}>
-            <div className="mobile-menu-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <img src={logo} alt="Tứ Quý Đường" style={{ width: '32px', height: '32px' }} />
-                <span>Tứ Quý Đường</span>
-              </div>
-              <button onClick={() => setMobileMenuOpen(false)}>
-                <X size={24} />
-              </button>
-            </div>
-            <div className="mobile-menu-user">
-              <div style={{ fontWeight: 600 }}>{user?.display_name || user?.username}</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                {tenVaiTro(user?.role)}
-              </div>
-            </div>
-            <nav className="mobile-menu-nav">
-              {navItems.map((item) => {
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    className={({ isActive }) => `mobile-menu-item ${isActive ? 'active' : ''}`}
-                    end={item.to === '/'}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <item.icon size={20} />
-                    <span>{item.ten}</span>
-                    {soDo(item.to, { donApp: donApp.soMoi }) > 0 && <span className="nav-badge">{soDo(item.to, { donApp: donApp.soMoi })}</span>}
-                  </NavLink>
-                );
-              })}
-            </nav>
-            <button 
-              onClick={handleLogout}
-              className="mobile-menu-logout"
-            >
-              <LogOut size={20} />
-              <span>Đăng xuất</span>
+            <button className="mobile-menu-dong" aria-label="Đóng menu" onClick={() => setMobileMenuOpen(false)}>
+              <X size={24} />
             </button>
+            <NoiDungMenu navItems={navItems} user={user} donApp={donApp} dangXuat={handleLogout} chon={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}

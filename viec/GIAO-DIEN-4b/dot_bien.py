@@ -18,7 +18,8 @@ LAY = 'client/src/components/Layout.jsx'
 BC = 'client/src/pages/BanHang/banHang.css'
 ORD, REP, DON = ('client/src/pages/' + x for x in ('Orders.jsx', 'Reports.jsx', 'DonApp.jsx'))
 DS = 'client/src/components/DoiSoat.jsx'
-CAN_CHEP = [KT]   # + cả cây client/src (copytree)
+HTML = 'client/index.html'
+CAN_CHEP = [KT, HTML]   # + cả cây client/src (copytree)
 TEN_HAM = "(ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : ma || '')"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -51,7 +52,6 @@ DOT_BIEN = [
   ('VS-kho-doi-nham-o-in-sang-icon', [(KX, '<span className="kho-o">☐</span><span style', '<span className="kho-o"><Check size="1em" /></span><span style', 1)], r'✗ A4b '),
   # ── B1: vai trò ──
   ('BV-vai-tro-lai-tieng-anh', [(LAY, '<small>{tenVaiTro(user?.role)}</small>', "<small>{user?.role === 'owner' ? 'Owner' : 'Staff'}</small>", 1)], r'✗ B1a '),
-  ('BV-vai-tro-hai-bang', [(LAY, '\n                {tenVaiTro(user?.role)}\n', "\n                {user?.role === 'owner' ? 'Chủ quán' : 'Nhân viên'}\n", 1)], r'✗ B1a '),
   ('VS-vai-tro-la-thanh-rong', [(LAY, TEN_HAM, "(TEN_VAI_TRO[ma] || '')", 1)], r'✗ B1c '),
   ('VS-vai-tro-la-thanh-nhan-vien', [(LAY, TEN_HAM, "(ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : 'Nhân viên')", 1)], r'✗ B1c '),
   ('VS-vai-tro-khong-hasOwn', [(LAY, TEN_HAM, "(ma && TEN_VAI_TRO[ma] ? TEN_VAI_TRO[ma] : ma || '')", 1)], r'✗ B1d '),
@@ -77,6 +77,23 @@ DOT_BIEN = [
   ('VS-chu-nut-bi-doi', [(ORD, ' Xóa lọc', ' Bỏ lọc', 1)], r'✗ C1c '),
   ('VS-loc-don-doi-key', [(ORD, "{ key: 'paid', label:", "{ key: 'da_tt', label:", 1)], r'✗ C1d '),
   ('VS-orders-nhanh-cho-thu-mat', [(ORD, "case 'cho_thu': return <Clock className=\"ic\" size=\"1em\" />;", "case 'cho_thu_x': return <Clock className=\"ic\" size=\"1em\" />;", 1)], r'✗ C1e '),
+  # ── E: iPhone safe-area + menu kéo ra sơn mài (bổ sung 29.11) ──
+  ('BV-viewport-het-cover', [(HTML, ', viewport-fit=cover"', '"', 1)], r'✗ E1a '),
+  ('VS-viewport-chan-phong-to', [(HTML, 'maximum-scale=5.0, viewport-fit=cover', 'maximum-scale=1.0, user-scalable=no, viewport-fit=cover', 1)], r'✗ E1[ae] '),
+  ('BV-theme-color-lai-do', [(HTML, 'content="#FEF7ED"', 'content="#B91C1C"', 1)], r'✗ E1b '),
+  ('BV-body-het-chua-thanh-gio', [(CSS, '  body { padding-top: env(safe-area-inset-top); }', '  body { padding-top: 0; }', 1)], r'✗ E1c '),
+  ('VS-chua-thanh-gio-ca-may-tinh', [(CSS, 'html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }', 'html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }\nbody { padding-top: env(safe-area-inset-top); }', 1)], r'✗ E1c '),
+  ('BV-ban-hang-quen-tru-chieu-cao', [(BC, 'height: calc(100dvh - 160px - env(safe-area-inset-top));', 'height: calc(100dvh - 160px);', 1)], r'✗ E1d '),
+  ('BV-menu-lai-nen-trang', [(CSS, '  .mobile-menu {\n    position: relative;', '  .mobile-menu {\n    background: white;\n    position: relative;', 1)], r'✗ E2a '),
+  ('BV-menu-het-chung-khoi-nen', [(CSS, '.sidebar, .mobile-menu {\n  background: var(--sidebar-bg);', '.sidebar {\n  background: var(--sidebar-bg);', 1)], r'✗ E2a '),
+  ('BV-menu-het-may-vang', [(CSS, '.sidebar::before, .mobile-menu::before {', '.sidebar::before {', 1)], r'✗ E2b '),
+  ('BV-menu-het-chua-thanh-gio', [(CSS, 'padding-top: calc(1.25rem + env(safe-area-inset-top));', 'padding-top: 1.25rem;', 1)], r'✗ E2c '),
+  ('BV-menu-nut-dang-xuat-het-vien-vang', [(CSS, '.sidebar .sidebar-thoat, .mobile-menu .sidebar-thoat {', '.sidebar .sidebar-thoat {', 1)], r'✗ E2d '),
+  ('BV-menu-lai-lop-muc-cu', [(LAY, "className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}", "className={({ isActive }) => `mobile-menu-item ${isActive ? 'active' : ''}`}", 1)], r'✗ E2e '),
+  ('VS-menu-keo-ra-chep-khoi-jsx', [(LAY, '<NoiDungMenu navItems={navItems} user={user} donApp={donApp} dangXuat={handleLogout} chon={() => setMobileMenuOpen(false)} />', '<span />', 1)], r'✗ E2f '),
+  ('VS-css-menu-trang-con-lai', [(CSS, '  .mobile-menu > .mobile-menu-dong {', '  .mobile-menu-user { padding: 1rem; }\n  .mobile-menu > .mobile-menu-dong {', 1)], r'✗ E2g '),
+  ('BV-menu-het-nut-dong', [(LAY, 'aria-label="Đóng menu" ', '', 1)], r'✗ E2h '),
+  ('VS-nut-dong-lech-thanh-gio', [(CSS, 'top: calc(0.75rem + env(safe-area-inset-top));', 'top: 0.75rem;', 1)], r'✗ E2h '),
   # ── D: nối vào bộ kiểm ──
   ('BV-bo-noi-bo-kiem', [(KT, "chayBaiThat('cong_cu/thu_GIAODIEN4b.js');", "// chayBaiThat('cong_cu/thu_GIAODIEN4b.js');", 1)], r'✗ D1a '),
 ]
