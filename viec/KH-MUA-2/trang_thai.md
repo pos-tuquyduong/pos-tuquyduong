@@ -297,3 +297,14 @@ Mình đã tự chạy trên HEAD 250cd24d, không sửa file nào, git status s
 - KHOÁ: mỗi vế của điều kiện mới thêm (ở đây là `bam IS ?`) cần một đột biến nới phép có ca canh, hoặc một dòng ghi "SỐNG có chủ ý vì lớp X chặn sau".
 - NGUYÊN TẮC (K1): sau mỗi vòng sửa, grep hồ sơ (trang_thai, dot_bien chú thích) tìm tên bài / tên ca cũ vừa thay — ở đây là thu_GIAO1 → D1b, còn sót 2 chỗ.
 - NGUYÊN TẮC (K4): mã lỗi dùng chung với quầy thì lấy lời từ MỘT chỗ — chép lời sang loi.js là đường song song.
+
+## Vòng sửa 2 (theo soát vòng 2 — chỉ lỗi NHẸ)
+- Lỗi 1: sửa câu hồ sơ BV-GIANH (mục Vòng sửa 1). Lỗi 2: dot_bien.py bỏ chép kiem_tra_truoc_khi_giao.js thừa.
+- Lỗi 3: A4l dùng báo phí MỚI (bp5) — BV-GIAO-CHI-MON nay bắt đúng lý do (giỏ chỉ thẻ được nhận giao), không còn bắt oan vì BAO_PHI_DA_DUNG.
+- Lỗi 4: ca A3l (cùng khách, giỏ khác, báo phí bị giữ → BAO_PHI_DA_DUNG trước GIA_DA_DOI) + đột biến VS-BO-VE-BAM → BẮT.
+- Nghi ngờ "lời lỗi chép đôi": LOI_BAO_PHI ở giaoHang.js — docBaoPhiDon và routes/kh/loi.js cùng đọc; "30 phút" lấy từ BAO_PHI_HAN_PHUT.
+- Nghi ngờ "App gọi báo giá giữa hai lần gửi": BAO_APPKH.md ghi lưới 10 giây chỉ ở POST /don, App không gọi lại báo giá giữa hai lần gửi.
+- Nghi ngờ "quầy dùng báo phí App → thẻ vào Mới + nhãn App": giữ (quầy không thấy mã báo phí App) — thêm vào Phát hiện.
+- Gom JSON.parse(r.than) ở tomTat.
+- Kết quả: thu_KHMUA2 72/0 · đột biến 35 · BẮT 35 (đối chứng mua2 72/0, hd 113/0) · `npm test -- --day-du` một mình PASS 141 · FAIL 0 · CẢNH BÁO 1.
+- Tên đột biến thêm vòng 2: VS-BO-VE-BAM (tổng 35).
