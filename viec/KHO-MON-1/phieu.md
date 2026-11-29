@@ -29,6 +29,10 @@
        - Nhập từ SX: NhapSx.jsx + server/kho/nhapSx.js + duong.js:174–186 (POST /kho/nhap-sx, chủ quán). Đã nhập thật 28–29.10 (KHO-1, PR #49);
          SX tách hẳn 17.11 (không còn server/utils/sxApi.js). -->
 
+**Chat bàn 43 (30.11):** nhánh đã ghép KH-MUA-2 (gồm GIAO-DIEN-4b + MATKHAU-1; PR #114 → #115 → #116 chờ gộp). TOPPING-2 CHƯA có —
+viết kế hoạch trên code hiện tại, ghi rõ chỗ đụng `server/utils/topping.js`; chat ghép TOPPING-2 trước khi máy bắt tay làm.
+Bước nâng cấp: 038 MATKHAU-1, 039 KH-MUA-2, 040 KHO-DON-VI-1 → việc này dùng **041** (chat đổi lúc gộp nếu cần).
+
 **Chờ duyệt kế hoạch:** viết `viec/KHO-MON-1/ke_hoach.md`, commit, push, rồi DỪNG ở bước 3 của `/lam-viec`.
 
 ## Mục tiêu
