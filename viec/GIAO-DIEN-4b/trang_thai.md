@@ -118,6 +118,13 @@ VIỆC:        GIAO-DIEN-4b — Làm đẹp đợt 1b: Kho theo mẫu, vai trò 
 BÀI THỬ:     cong_cu/thu_GIAODIEN4b.js (mới, 61 ca): chạy trên bản chưa vá (3bf5df5) → ĐỎ 42 ca (A1a, A2b, A2c, A3c, A4a, B1a–B1e, B2a, B2d, C1a, E1a, E1c–E1g, E2a–E2h …); sau khi vá → XANH 61/61. thu_GOI1 (sửa) bản mới đỏ 2 ca (B1g, B2c) trên gốc, 115/115 sau vá. Đột biến 82/82 BẮT (đối chứng XANH). thu_GIAODIEN3 + thu_GIAODIEN4 xanh; ban_mau_pos/chay_thu.sh 186/0; --day-du PASS 141 · FAIL 0.
 ĐÃ RÀ K4:    grep emoji / ✓ ✕ ⚠ ⏳ ☐ (U+1F000–1FAFF, 2300–23FF, 2600–27BF, 2B00–2BFF, FE0F) trong 6 file C + Layout + Kho/* → còn 7 dòng: 5 chú thích + 2 ô ☐ khối in (giữ theo A4); `grep "'Owner'|'Manager'|'Staff'" client/src` → 0; `grep "#0f766e|#f0fdfa"` kho.css → 0, hex kho.css → 0; `.mobile-menu-(header|user|item|logout|nav)` → 0; `.bh-chip-hang` (5 chỗ dùng) giữ nguyên.
 CHƯA KIỂM:   iPhone / iPad thật (dải thanh giờ không mờ, chữ giờ / pin trắng-trên-kem?, tai thỏ khi xoay ngang, đáy thanh Home, cuộn thừa); Android PWA (manifest.json còn đỏ); in thử tờ phiếu kho trên giấy (chỉ đọc CSS, ca A4c); ảnh D4 dùng API giả; màn khách `.mk` và modal fixed khi xoay ngang; push: nhánh chưa gộp commit 3a731766 nên CHƯA đẩy được.
-GIT:         xem dòng "GIT" cuối mục này (ghi sau khi chạy `git log --oneline -2`).
+GIT:         ccf8dc5f GIAO-DIEN-4b: trạng thái — soát lần 2, bài học, báo cáo 7 mục (61 ca, 82 đột biến)
+             7145ccdd GIAO-DIEN-4b: vòng sửa 2 theo soát lần 2 … (+ build dist)   [chưa push — xem phần đầu: thiếu commit 3a731766]
 BÀI HỌC:     KHOÁ 4 (A4c đọc mọi thuộc tính viền · C1b quét mọi icon · E1f dự phòng env() · E1g đáy iPhone) · NGUYÊN TẮC 3 (đề xuất: K1 phiếu sai tên lớp · K9 viewport-fit=cover đủ 4 cạnh + dự phòng · K4 CSS chung màn hình / khối in) · BỎ 3 — chi tiết ở ## Bài học.
 ```
+
+## Cổng chạy (bước 11.4)
+✓ CỔNG CHẠY ĐẠT
+(Lần chạy trước báo `✗ [A16]` vì `bang_chung_do.txt` lúc đó chưa commit số 61 — đã commit và chạy lại: ĐẠT. `node tu_chay/cong.js chay . 3bf5df5^ HEAD viec/GIAO-DIEN-4b`.)
+
+HEAD ĐÃ KIỂM: ccf8dc5f
