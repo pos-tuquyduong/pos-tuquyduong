@@ -389,3 +389,116 @@ BÀI HỌC:
   Phụ: hồ sơ số đột biến 35 + bảng thêm dòng VS-GIU-CHE-LUOI / VS-BO-VE-BAM / BV-GIANH.
 - Kết quả: thu_KHMUA2 72/0 (gốc 9/60) · đột biến 35 · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh) · `npm test -- --day-du` PASS 141 · FAIL 0 · CẢNH BÁO 1.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat (HEAD f43eac98, mốc e055ac3^..HEAD). Bước 2: 0 lỗ hổng · bước 3 (lọc): không cần · sau lọc: 0. Nguyên văn báo cáo:
+
+Không tìm thấy lỗ hổng nào (không có phát hiện HIGH hay MEDIUM nào đạt độ tin cậy từ 7 trở lên) trong `e055ac3^..HEAD` của nhánh `viec/KH-MUA-2`.
+
+Đã soát toàn bộ diff ở `server/` và `client/src/`. Mình chỉ đọc code, không sửa file, không commit.
+
+**Các điểm đã kiểm và kết luận:**
+
+1. **Phân quyền báo phí (dạng IDOR).** `server/utils/donApp.js`, hàm `kiemBaoPhi`:
+   - Báo phí có `khach_id` khác khách trong token, hoặc `khach_id` NULL (báo phí của quầy), đều bị từ chối.
+   - Hai trường hợp trả CÙNG một lỗi `BAO_PHI_KHONG_HOP_LE`, nên không dò được báo phí của người khác có tồn tại hay không.
+   - Mã báo phí là `crypto.randomBytes(16)` (`giaoHang.js` `taoBaoPhi`), không đoán được.
+   - `khachId` lấy từ `req.khach.id` (`routes/kh/giao.js` `baoPhi`), không lấy từ thân yêu cầu.
+   - Khi đặt đơn, `kiemVaBaoGia` gọi `kiemBaoPhi` trước khi tạo phiên.
+
+2. **Tiền ship do máy chủ tính.**
+   - Thân giỏ App chỉ được chép `ma_bao_phi`, `ten`, `sdt`, `ghi_chu` (`docGiao`); khoá lạ như `phi` bị bỏ qua.
+   - `orders.js:794` lấy `finalShippingFee = baoPhiGiao.phi` từ dòng `pos_giao_bao_phi` của máy chủ.
+   - Thân `/giao/bao-phi` chỉ nhận `dia_chi` và `ma_goi_y`. Loại xe lấy theo Cài đặt quán, khách không chèn được toạ độ.
+
+3. **Một báo phí chỉ cho một đơn.**
+   - Có chỉ mục UNIQUE `idx_don_app_bao_phi` (bước nâng cấp 038).
+   - Câu `UPDATE ... WHERE order_id IS NULL` có kiểm `changes` (`ghiChuyenDon`).
+   - Lúc chốt phiên, `docBaoPhiDon` vẫn kiểm `order_id`.
+
+4. **Lộ dữ liệu.**
+   - `giaoChoApp` chỉ trả danh sách trắng: trạng thái, địa chỉ, phần phí khách trả, tài xế, giờ cập nhật. Không có toạ độ, phí thật, tên hay SĐT người nhận.
+   - Hàng đọc lên đều đã giới hạn theo SĐT token: `CAU_DON` lọc `o.customer_phone = ?` và `a.phone = ?` (`donApp.js` dòng 412–416). `dsDon` và `chiTietDon` luôn truyền `phone` từ token.
+   - Câu `pos_giao_chuyen` mới trong `tomTatDonThat` chỉ đọc theo `ids` của các hàng đã giới hạn đó.
+   - `GET /giao/cai-dat` không cần token, nhưng chỉ trả cờ mở/đóng, giờ nhận, km tối đa, cờ gợi ý và câu "không hoàn". Không trả `sdt_quan` hay điểm lấy hàng.
+   - Lời lỗi trả cho khách chỉ có `{ error, code }`.
+
+5. **Xác thực route.**
+   - `/giao/dia-chi` và `/giao/bao-phi` được khai sau `router.use(xacThucKhach)` (`routes/kh/index.js`).
+   - Thay đổi ở `routes/giao-hang.js` chỉ thêm `req.user.username`; route vẫn sau `authenticate`.
+
+6. **Chèn mã (injection).**
+   - Mọi câu SQL mới đều dùng tham số `?`.
+   - Ở `doiTienTrinh`, `${cotNguoi}` và `${cotLuc}` là hằng số, không phải dữ liệu người dùng.
+   - Phía quầy chỉ thêm nhãn JSX `{c.app && ...}`, không dùng `dangerouslySetInnerHTML`.
+
+**Ngoài phạm vi soát:** mình không đọc `utils/ahamove.js` (mã gốc, không thuộc diff) và không chạy thử bất kỳ lệnh tấn công nào.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm từng mục (bằng chứng: cong_cu/thu_KHMUA2.js 72 ca ở HEAD; đột biến viec/KH-MUA-2/dot_bien.py 35/35 BẮT)
+- A1 gợi ý địa chỉ, trần khách + IP, không khoá → goi_y false: A1a–A1e.
+- A2 báo phí, người app_kh:<id> + khach_id, mã lỗi cùng quầy (QUA_KHOANG_CACH, NGOAI_GIO_GIAO, AHAMOVE_PHI_0, AHAMOVE_LOI, AHAMOVE_CHUA_CAI), trần lượt: A2a–A2j.
+- A3 báo phí gắn khách; của khách khác / quầy → BAO_PHI_KHONG_HOP_LE; hết hạn; một báo phí một đơn; đua: A3a–A3l (+ D1b câu giành trong giao dịch).
+- A4 giỏ giao, phí máy chủ, tổng = món + phí, mã / hạng không giảm phí, voucher ship, không thu hộ: A4a–A4l.
+- A5 khối giao chỉ của chính khách, bảng trạng thái, không lat / lng / phí thật: A5a–A5h.
+- A6 cài đặt giao + câu "không hoàn" sửa được: A6a–A6e.
+- B1 quầy: cột Mới, nhãn App, Nhận đơn = Đang làm (Q1 Cách 1), hai máy cùng bấm, đơn quầy không đổi: B1a–B1i.
+- B2 huỷ: chưa trả khách huỷ; đã trả chỉ quầy (quản lý), hoàn toàn bộ; chọn đồ đã pha: B2a–B2e.
+- C1 hợp đồng v22 + thu_HOPDONG_KH 113/0 (gốc 101/3); đột biến BV-HOPDONG-CUA-BAO-PHI, VS-HOPDONG-CON-CHUA-GIAO.
+- C2 viec/KH-MUA-2/BAO_APPKH.md (luồng 5 bước, bảng trạng thái, mã lỗi + lời gợi ý, câu không hoàn) — đối chiếu tay.
+- D1 ca bắt buộc: A3a (khách A dùng của B) · A4b (phí 0 / thấp từ App) · A3f + D1b (hai đơn cùng lúc) · A3d (hết hạn) · A2c (km vượt) ·
+  D1a (chưa thu đủ không gọi xe) · A5e (/don/:ma khách khác → 404) · A5b / A5d (không lộ lat / lng / phí thật).
+- D2 K5: D2a (App tại quán / App cũ) · B1b + D1a (đơn quầy giao) · D2d (nạp) · A4l (thẻ không giao) · A4j / A4k (voucher ship) · B1h (tại quán Đang làm → Xong).
+- D3 đột biến có đối chứng: BV-CHU-BAO-PHI · VS-PHI-THAN · BV-GIANH + BV-UNIQUE · VS-LO-TOA-DO / VS-LO-TOA-DO-BAO-PHI · BV-TRAN-BAO-PHI — tổng 35, BẮT 35.
+- D4 /soat-bao-mat ĐẠT (trên) · /ra-soat 3 vòng (vòng 2, 3 ĐẠT; vòng sửa 4 chat soát thay) · `npm test -- --day-du` PASS 141 · FAIL 0 ·
+  cong.js chay: dòng cuối file · thao tác tay: mục dưới.
+
+## Thử tay (chủ quán — sau khi gộp và Render triển khai)
+1. Đơn App giao (khi App KH làm xong màn) → màn Giao hàng: thẻ ở cột "Mới", nhãn tím "App"; bấm "Nhận đơn" → thẻ sang "Đang pha" và màn
+   "Đơn App" đơn đó hiện "Đang làm".
+2. Đơn App giao thứ hai: bấm "Đang làm" ở màn "Đơn App" → thẻ ở màn Giao hàng tự sang "Đang pha".
+3. Ahamove bản thử (chỉ khi bạn cho, theo LUAT_THU_AHAMOVE): bấm "Gọi tài xế" cho đơn App đó → App thấy "Đang tìm tài xế", rồi tên + biển số tài xế.
+
+## Báo cáo 7 mục
+VIỆC:        KH-MUA-2 — Khách đặt GIAO AHAMOVE trên App: gợi ý địa chỉ, báo phí, trả đúng phí, theo dõi tài xế
+ĐÃ SỬA:      server/routes/kh/giao.js (mới) — 3 cửa cai-dat / dia-chi / bao-phi, trần lượt khách + IP, danh sách trắng
+             server/routes/kh/index.js — khai 3 route (cai-dat trước xacThucKhach)
+             server/utils/donApp.js — docGio nhận giao (docGiao); kiemBaoPhi (chủ báo phí, đang bị giữ, không che lưới 10 giây); thanDon / baoGia
+               (phi_giao gốc); datDon giữ ma_bao_phi (UNIQUE) + tách đụng khoá; than lưu giao; giaoChoApp (khối giao); doiTienTrinh = nhanDon
+             server/utils/giaoHang.js — taoBaoPhi ghi khach_id; ghiChuyenDon đơn App → 'moi'; nhanDon một giao dịch (thẻ + đơn App); danhSach `app`;
+               chu_khong_hoan (Cài đặt + hằng số); nguoiNhanHopLe; LOI_BAO_PHI
+             server/routes/kh/loi.js — 4 mã giao (lời từ LOI_BAO_PHI), bỏ CHUA_GIAO · server/routes/giao-hang.js — Nhận đơn ghi người
+             server/routes/orders.js — một dòng: lời BAO_PHI_DA_DUNG từ LOI_BAO_PHI · server/nang_cap/038_giao_app.js (mới)
+             client/src/pages/GiaoHang/index.jsx + giaoHang.css — nhãn App · client/dist (build) · HOP_DONG_API_KH.md v22
+BÀI THỬ:     thu_KHMUA2.js trên gốc e055ac3 → ĐỎ 9 đạt · 60 hỏng (cửa 404 / 401, giỏ giao CHUA_GIAO); sau vá → XANH 72 · 0.
+             thu_HOPDONG_KH.js gốc 101/3 → 113/0 · thu_KHMUA1.js gốc 120/2 → 122/0 · đột biến 35 · BẮT 35 (đối chứng xanh) ·
+             npm test -- --day-du PASS 141 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    grep "cach_nhan" donApp.js → docGio, bamGio, tomTat (2 nhánh), datDon — xử lý hết; grep "kiemBaoPhi|kiemVaBaoGia" → 5 chỗ, mỗi chỗ đúng
+             boQua; grep "0\d{8,10}" server/ → 2 chỗ (nguoiNhanHopLe + giao_sdt_quan — luật khác); grep "Báo phí này đã dùng" server/ → 1 chỗ (LOI_BAO_PHI);
+             lối tạo đơn có giao (POST /orders, phiên quầy, phiên App ví / QR webhook) — cùng orders.js; huỷ / hoàn / xoá — có sẵn, có ca B2.
+CHƯA KIỂM:   Ahamove thật (báo phí có tính tiền / trần lượt không; dạng tin thật) · Turso thật (UNIQUE + giao dịch khi hai yêu cầu cùng lúc — chỉ thử SQLite) ·
+             màn App KH (chat App làm; App có tuân lời dặn không gọi báo giá giữa hai lần gửi không) · Render có chặn truy cập thẳng bỏ qua Cloudflare
+             không (trần lượt trong bộ nhớ) · mọi lối đổi đơn sang refunded mà không đóng thẻ giao · một lần thu_gia_lap đỏ "data/ không đổi" khi chạy
+             chồng với bộ đột biến (chạy riêng 179/0; đo bộ đột biến không chạm data/) — không truy được tiến trình đã chạm file · thao tác tay ở quầy.
+GIT:         git log --oneline -2 ở câu trả lời cuối phiên
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 4 — chi tiết ở ## Bài học
+
+## Bài học
+Sự cố (bước 11.1): soát vòng 1 bắt kiemBaoPhi che lưới 10 giây; soát vòng 1 bắt thiếu ca D1 + đột biến BV-GIANH; BV-GIANH SỐNG trên GIAO-1 (ca dùng
+lại lần lượt bị phép đọc chặn sớm); đột biến A4l "BẮT" oan hai vòng liền (BAO_PHI_DA_DUNG rồi GOI_HANG_KHONG_BAN); BV-HET-HAN SỐNG (kiểm trùng luật
+quầy); lời lỗi chép đôi (loi.js, orders.js); người gác chặn: B-BIMAT-CHU (chạy bài chưa commit có cụm bí mật; ghi hồ sơ có cụm đó), B-PHANTICH (nối
+lệnh chạy script), B-DICHCHU (đích ghi là biến), B-CD-VITRI, B-CHUONGTRINH (until); kho nông → npm test đỏ oan; thu_gia_lap đỏ khi chạy chồng.
+- KHOÁ (đề xuất — ngoài Phạm vi `tu_chay/`): bộ chạy đột biến chung đòi mẫu có CẢ tên ca VÀ mã / HTTP của nhánh nguy hiểm (vd `✗ A4l .*— HTTP 200`)
+  cho mọi đột biến bỏ phép chặn. Ca đỏ: dựng lại A4l bản bp4 (báo phí đã dùng) → BV-GIAO-CHI-MON phải ra LẠC thay vì BẮT. Trong Phạm vi việc này:
+  đã làm cho A4l (viec/KH-MUA-2/dot_bien.py).
+- NGUYÊN TẮC K4 (đề xuất cho KHUON_LOI.md — ngoài Phạm vi): "Thêm cổng chặn sớm TRƯỚC các lưới có sẵn của cùng hàm (lưới trùng, tra khoá) → rà thứ
+  tự: cổng mới có che lưới cũ không, hợp đồng của lưới cũ còn đúng không. Đã gây: KH-MUA-2 kiemBaoPhi trả BAO_PHI_DA_DUNG trước lưới 10 giây — App
+  bấm đúp ra lỗi thay vì đơn trước."
+- NGUYÊN TẮC K3 (đề xuất cho KHUON_LOI.md — ngoài Phạm vi; gộp với dòng K3 bổ sung 11.11 nếu chạm trần khuon_loi_toi_da): "Sửa một ca 'bắt oan' →
+  CHẠY lại đột biến và ĐỌC câu trả trước khi ghi 'bắt đúng lý do'; dữ liệu ca phải đủ mọi điều kiện cho nhánh nguy hiểm chạy tới. Đã gây: KH-MUA-2
+  A4l hai vòng (báo phí đã dùng; hạng không có gói bán)."
+- BỎ: kho nông làm npm test đỏ oan — skill bước 1.3 đã có --unshallow (lần này HEAD = FETCH_HEAD nên bước đó không chạy tới; một lần).
+- BỎ: các lần người gác chặn — luật đã ghi trong skill, làm theo hướng dẫn là qua.
+- BỎ: BV-HET-HAN SỐNG — "một quy tắc một hàm" (LUAT §2) đã có; bỏ dòng trùng là xong.
+- BỎ: thu_gia_lap đỏ khi chạy chồng — K3 đã dặn "ca tín hiệu / thời gian không chạy chung đợt nặng"; chạy riêng là xanh.
