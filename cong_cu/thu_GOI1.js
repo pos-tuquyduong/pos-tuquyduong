@@ -618,9 +618,9 @@ async function main() {
     k('B2b kết thúc gói active mà đã đủ 5/5 (chưa nắn) → 400, không thành cancelled', r.status === 400 && (await ttGoi(cu2.cp)).status !== 'cancelled', moTa(r));
     const rp = docTrang('Reports.jsx');
     const coEmoji = (s) => /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u.test(s);
-    const ttGoi = (rp.match(/const TRANG_THAI = \{[^;]*\};/) || [''])[0];   // GIAO-DIEN-4b: chữ (kèm icon lucide), không còn emoji
+    const khoiTrangThai = (rp.match(/const TRANG_THAI = \{[^;]*\};/) || [''])[0];   // GIAO-DIEN-4b: chữ (kèm icon lucide), không còn emoji
     k('B2c Reports.jsx: completed hiện "Đã xong", cancelled hiện "Đã kết thúc" (không emoji)',
-      /active: [^}]*Đang dùng[^}]*completed: [^}]*Đã xong[^}]*cancelled: [^}]*Đã kết thúc/.test(ttGoi) && !coEmoji(ttGoi), ttGoi);
+      /active: [^}]*Đang dùng[^}]*completed: [^}]*Đã xong[^}]*cancelled: [^}]*Đã kết thúc/.test(khoiTrangThai) && !coEmoji(khoiTrangThai), khoiTrangThai);
   }
 
   // ═════════════════════════════════════════════════════════════════════════
