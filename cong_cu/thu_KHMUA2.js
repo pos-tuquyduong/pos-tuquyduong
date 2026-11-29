@@ -432,10 +432,11 @@ async function main() {
       la(e1, 200) && la(e2, 400, 'BAO_PHI_DA_DUNG') && la(e3, 400, 'BAO_PHI_DA_DUNG'), `${moTa(e1)} · ${moTa(e2)} · ${moTa(e3)}`);
     // Soát vòng 1 (lỗi 1): lưới thứ hai của KH-MUA-1 (cùng giỏ, khoá gửi MỚI, đơn trước còn cho_tra, trong 10 giây → đơn trước, trung: true) phải
     // chạy cả với giỏ giao — kiemBaoPhi không được che nó (App bấm đúp sinh khoá mới).
-    const bpT = (await baoPhi(khA)).j.ma_bao_phi;
-    const t1 = await datDon(khA, gioGiao(bpT), 'qr');
+    const khT = await khach();   // khách riêng: trần 10 lần đặt / 10 phút của KH-MUA-1 (giuLuotDat) không dính các ca trên
+    const bpT = (await baoPhi(khT)).j.ma_bao_phi;
+    const t1 = await datDon(khT, gioGiao(bpT), 'qr');
     const phienT = await so('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan');
-    const t2 = await datDon(khA, gioGiao(bpT), 'qr', { tong_da_xem: GIA_MON + PHI });
+    const t2 = await datDon(khT, gioGiao(bpT), 'qr', { tong_da_xem: GIA_MON + PHI });
     k('A3k giỏ giao gửi lại với khoá MỚI trong 10 giây, đơn trước còn cho_tra → 200 đơn trước (trung: true, cùng ma_don), không phiên mới',
       la(t1, 200) && la(t2, 200) && t2.j.trung === true && t2.j.ma_don === t1.j.ma_don && await so('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan') === phienT,
       `${moTa(t1)} · ${moTa(t2)} · trung ${t2.j.trung}`);
