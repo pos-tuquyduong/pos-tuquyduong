@@ -46,8 +46,22 @@ hành vi giữ nguyên; vừa khít điện thoại / máy tính bảng / máy t
 - D5 Thử tay (báo cáo): (1) điện thoại: Kho — nút đang chọn màu đỏ, không emoji, thẻ giấy; (2) điện thoại: Bán hàng — hàng nhóm món một dòng, vuốt ngang được;
   (3) máy tính: dưới tên hiện "Chủ quán".
 
+### E. Bổ sung 29.11 11:35 (chủ quán gửi ảnh iPhone, POS mở từ màn hình chính)
+- E1 **Dải mờ trên cùng:** client/index.html có `apple-mobile-web-app-status-bar-style = black-translucent` nhưng viewport KHÔNG có `viewport-fit=cover` và
+  không chỗ nào dùng `env(safe-area-inset-top)` (grep → 0) → nội dung nằm dưới thanh giờ / pin, iPhone phủ một dải mờ lên hàng nút Giao hàng / Màn khách /
+  Màn bán hàng. Sửa: nội dung bắt đầu DƯỚI thanh giờ / pin trên mọi màn và trong menu kéo ra (cách gợi ý: thêm `viewport-fit=cover` + `padding-top:
+  env(safe-area-inset-top)` cho khung trang trên điện thoại và `.mobile-menu`; nền vùng thanh giờ = màu kem; `theme-color` đổi #FEF7ED). Không thêm
+  `user-scalable=no` (T3 của thu_GIAODIEN3). Máy tính / Android không đổi gì khác (env = 0). Ghi CHƯA KIỂM: chỉ thấy được trên iPhone thật.
+- E2 **Menu kéo ra (điện thoại, nút "Thêm")** — `.mobile-menu` (index.css ~806) đang nền TRẮNG, `mobile-menu-user` hiện vai trò tiếng Anh: làm như thanh bên
+  máy tính (sơn mài đỏ + mây vàng, logo, "Tứ Quý Đường", khẩu hiệu "Đông Y Dưỡng Thể" từ CÙNG hằng số; mục đang chọn vạch vàng; nút Đăng xuất viền vàng
+  nhạt); vai trò từ bảng B1. Dùng lại lớp / biến của `.sidebar`, không chép khối CSS thứ hai.
+- E3 Thêm vào thu_GIAODIEN4b: viewport có `viewport-fit=cover` + có quy tắc `env(safe-area-inset-top)` trong @media ≤ 768 px; `.mobile-menu` không còn nền
+  `white`; vai trò trong menu kéo ra lấy từ bảng B1 (ca ĐỎ: còn "Owner"). Thử tay thêm: (4) iPhone, POS mở từ màn hình chính: hàng nút trên cùng rõ, không mờ;
+  (5) bấm "Thêm": menu đỏ sơn mài, dưới tên hiện "Chủ quán".
+
 ## Phạm vi
 - viec/GIAO-DIEN-4b/**
+- client/index.html   <!-- bổ sung 29.11 (mục E1): CHỈ thẻ meta viewport / theme-color / status-bar -->
 - client/src/index.css
 - client/src/components/Layout.jsx
 - client/src/components/TieuDeMan.jsx
