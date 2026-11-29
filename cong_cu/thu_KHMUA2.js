@@ -430,6 +430,15 @@ async function main() {
     const e3 = await baoGia(khA, gioGiao(bpE));
     k('A3h phiên QR hết hạn chưa trả → đặt lại cùng báo phí → 400 BAO_PHI_DA_DUNG; báo giá với báo phí đó cũng BAO_PHI_DA_DUNG (báo sớm, trước khi đặt)',
       la(e1, 200) && la(e2, 400, 'BAO_PHI_DA_DUNG') && la(e3, 400, 'BAO_PHI_DA_DUNG'), `${moTa(e1)} · ${moTa(e2)} · ${moTa(e3)}`);
+    // Soát vòng 1 (lỗi 1): lưới thứ hai của KH-MUA-1 (cùng giỏ, khoá gửi MỚI, đơn trước còn cho_tra, trong 10 giây → đơn trước, trung: true) phải
+    // chạy cả với giỏ giao — kiemBaoPhi không được che nó (App bấm đúp sinh khoá mới).
+    const bpT = (await baoPhi(khA)).j.ma_bao_phi;
+    const t1 = await datDon(khA, gioGiao(bpT), 'qr');
+    const phienT = await so('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan');
+    const t2 = await datDon(khA, gioGiao(bpT), 'qr', { tong_da_xem: GIA_MON + PHI });
+    k('A3k giỏ giao gửi lại với khoá MỚI trong 10 giây, đơn trước còn cho_tra → 200 đơn trước (trung: true, cùng ma_don), không phiên mới',
+      la(t1, 200) && la(t2, 200) && t2.j.trung === true && t2.j.ma_don === t1.j.ma_don && await so('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan') === phienT,
+      `${moTa(t1)} · ${moTa(t2)} · trung ${t2.j.trung}`);
     // QR về đúng hạn → đơn + chuyến; QR về SAU hết hạn → tiền vào ví, KHÔNG đơn, KHÔNG chuyến
     const bpQ = (await baoPhi(khA)).j.ma_bao_phi;
     const q1 = await datDon(khA, gioGiao(bpQ), 'qr');
@@ -563,6 +572,18 @@ async function main() {
     const h2 = await goi('PUT', `/pos/orders/${d2.oid}/cancel`, { reason: 'Khách đổi ý giao' }, tk.manager);
     const h3 = await goi('PUT', `/pos/orders/${d2.oid}/cancel`, { reason: 'Khách đổi ý giao', do_da_pha: 'dung_lai' }, tk.manager);
     k('B2e đã nhận ở màn Đơn App rồi huỷ → phải chọn đồ đã pha (400 CHON_DO_DA_PHA); chọn rồi → 200', la(h2, 400, 'CHON_DO_DA_PHA') && la(h3, 200), `${moTa(h2)} · ${moTa(h3)}`);
+  });
+
+  muc('[D1] luật cũ — đơn giao chưa thu đủ không gọi xe được');
+  await chay('D1', async () => {
+    const bq = await goi('POST', '/pos/giao-hang/bao-phi', { dia_chi: 'Số 1 Ngõ Gần, Hà Nội' }, tk.staff);
+    const oq = await goi('POST', '/pos/orders', { items: [monQuay(1)], payment_method: 'cash', cash_amount: GIA_MON + PHI, cash_received: GIA_MON + PHI,
+      customer_name: 'Khách quầy D1', giao: { ma_bao_phi: bq.j.ma_bao_phi, ten: 'Anh D1', sdt: '0988000444' } }, tk.staff);
+    await db.run("UPDATE pos_orders SET payment_status = 'unpaid' WHERE id = ?", [oq.j.order?.id]);
+    const truoc = A.soChuyen;
+    const gx = await goi('POST', `/pos/giao-hang/${oq.j.order?.id}/goi-xe`, {}, tk.staff);
+    k('D1a đơn giao (đang pha) chưa thu đủ → gọi tài xế 409 CHUA_THU_DU, không tạo chuyến Ahamove', la(oq, 200) && la(gx, 409, 'CHUA_THU_DU') && A.soChuyen === truoc,
+      `${moTa(oq)} · ${moTa(gx)}`);
   });
 
   muc('[D2] K5 — luồng hợp lệ KHÔNG bị chặn');
