@@ -174,3 +174,125 @@ Không thêm dòng đối soát mới (không có loại tiền mới — phí g
   thu_GIAO1 → SỐNG (GIAO-1 D4 dùng lại LẦN LƯỢT, phép đọc chặn sớm) → thêm ca D1b (đua cùng lúc) → BẮT. `npm test -- --day-du` chạy MỘT MÌNH:
   PASS 141 · FAIL 0 · CẢNH BÁO 1. (Lần chạy chồng với bộ đột biến: thu_gia_lap "data/ không đổi" đỏ một lần; chạy riêng 179/0; đo bộ đột biến
   không chạm data/pos_thu.db — giờ sửa file trước = sau. Không truy được tiến trình đã chạm file lúc 06:43 UTC → ghi CHƯA KIỂM.)
+
+## Soát độc lập — vòng 2 (/ra-soat, HEAD 250cd24d) — nguyên văn báo cáo
+ĐẠT (còn 4 lỗi NHẸ, nên sửa ở vòng sau theo LUAT §6.5; không có lỗi NẶNG)
+
+Nói gọn: cả 5 lỗi của vòng 1 đã được sửa đúng. Lưới chống gửi trùng 10 giây chạy được với đơn giao. Có ca "chưa thu đủ thì không gọi xe" và có đột biến BV-GIANH. Luật người nhận chỉ còn một hàm. Chú thích đã sửa. Mình không thấy đường nào làm khách trả tiền hai lần hay hai đơn dùng chung một báo phí. Phần còn lại chỉ là hồ sơ ghi lệch và một ca thử yếu, không đụng tiền.
+
+Mình đã tự chạy trên HEAD 250cd24d, không sửa file nào, git status sạch:
+- `node cong_cu/thu_KHMUA2.js` → 71 đạt · 0 hỏng.
+- `python3 viec/KH-MUA-2/dot_bien.py` (đủ 34 đột biến, có đối chứng: mua2 71/0, hd 113/0) → BẮT 34 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node kiem_tra_truoc_khi_giao.js --day-du` (chạy một mình) → PASS 141 · FAIL 0 · CẢNH BÁO 1, có dòng "✓ dist đã commit KHỚP với src hiện tại".
+
+**Đối chiếu từng lỗi vòng 1**
+1. Lưới 10 giây (lỗi 1) — ĐÃ SỬA.
+   - `kiemBaoPhi` ở donApp.js:177–178 thêm điều kiện `NOT (phone = ? AND bam IS ?)`.
+   - datDon truyền `{ bam }` (:336); nhánh "giá đổi" truyền `{ id: appId, bam }` (:381).
+   - Ca A3k ở thu_KHMUA2.js:437–442.
+   - Đột biến VS-GIU-CHE-LUOI đưa đúng lỗi cũ trở lại → A3k BẮT (mình tự chạy).
+   - Hợp đồng v22 ghi "trừ lưới v5"; BAO_APPKH.md:64–65 cũng ghi.
+2. D1 thiếu vế "chưa thu đủ không gọi xe" — ĐÃ CÓ: ca D1a ở thu_KHMUA2.js:578–587, dựa vào giaoHang.js:264 `CHUA_THU_DU`. Ca này xanh cả trên gốc vì là ca giữ luật cũ — hồ sơ ghi đúng như vậy.
+3. D3 thiếu BV-GIANH — ĐÃ CÓ.
+   - dot_bien.py:73 bỏ phép kiểm `changes` của ghiChuyenDon; ca canh là D1b ở thu_KHMUA2.js:588–601 (hai đơn cùng lúc, cùng một báo phí).
+   - Mình tự chạy → BẮT.
+   - Đã so tên đột biến trong ke_hoach.md với `--liet-ke`: đủ 14/14 tên kế hoạch hứa.
+4. Một luật người nhận — ĐÃ GOM.
+   - `nguoiNhanHopLe` ở giaoHang.js:148, gọi ở :155 (quầy) và donApp.js:165 (App).
+   - grep `0\d{8,10}` cả thư mục server/ → 2 chỗ: :148 và :61 (`giao_sdt_quan` — SĐT của quán, luật khác, không cần gom).
+5. Chú thích — ĐÃ SỬA: donApp.js:169–173 khớp code; chú thích VOUCHER-2 và KH-MUA-2 đã tách thành hai dòng (:268–269).
+
+**LỖI TÌM ĐƯỢC** (cả 4 lỗi đều NHẸ)
+1. viec/KH-MUA-2/trang_thai.md:150 — NHẸ, khuôn K1.
+   - Mục "Vòng sửa 1" ghi "BV-GIANH — chạy với bài thu_GIAO1.js".
+   - Thật ra dot_bien.py:73 chạy bài `'mua2'` và canh bằng ca `✗ D1b`.
+   - Chính trang_thai.md:174 cũng ghi "thu_GIAO1 → SỐNG → thêm ca D1b → BẮT". Hồ sơ tự mâu thuẫn, vì sau vòng sửa chưa cập nhật lại câu này.
+2. viec/KH-MUA-2/dot_bien.py:85 — NHẸ, khuôn K1 + code chết.
+   - Dòng này vẫn chép `kiem_tra_truoc_khi_giao.js` vào bản sao, kèm chú thích "thu_GIAO1 T2 đọc danh sách bài của bộ kiểm".
+   - Nhưng `BAI` (:21) chỉ còn mua2 và hd; thu_GIAO1 không còn chạy.
+   - Sửa: bỏ file khỏi danh sách chép và bỏ chú thích (hoặc sửa chú thích cho đúng).
+3. cong_cu/thu_KHMUA2.js:378–379 (ca A4l) — NHẸ, khuôn K3.
+   - Ca A4l dùng `bp4`, mà báo phí này đã bị đơn của A4k (:373) dùng mất.
+   - Bằng chứng: khi chạy đột biến BV-GIAO-CHI-MON, câu trả về là `HTTP 400 · BAO_PHI_DA_DUNG`, không phải 200.
+   - Tức là đột biến "BẮT" chỉ vì sai mã lỗi. Ca này chưa bao giờ cho thấy cái nguy thật: giỏ chỉ có thẻ mà vẫn nhận giao, có phí ship.
+   - Sửa: dùng một báo phí mới (`(await baoPhi(kh)).j.ma_bao_phi`) cho A4l.
+4. Thứ tự kiểm khi cùng khách đổi giỏ — NHẸ, khuôn K3.
+   - Điều kiện bỏ qua mới ở donApp.js:177 chỉ được thử theo hướng "cùng giỏ được qua" (A3k).
+   - Hướng "cùng khách, giỏ KHÁC (vd đổi ghi chú), báo phí đang bị giữ → BAO_PHI_DA_DUNG ngay ở kiemBaoPhi" không có ca nào trong đường đặt đơn.
+   - Một đột biến nới phép (bỏ vế `AND bam IS ?`) sẽ SỐNG. Lý do: khoá UNIQUE (038_giao_app.js:16) vẫn chặn sau đó, nên kết quả gần như giống hệt — chỉ khác thứ tự (có thể trả GIA_DA_DOI trước BAO_PHI_DA_DUNG).
+   - Không mở lỗ tiền, nhưng điều kiện thêm vào mà không ca nào canh. Nên thêm một ca, hoặc ghi rõ trong hồ sơ là chủ ý.
+
+**NGHI NGỜ**
+- Lời báo lỗi bị chép hai chỗ (đơn giản, khuôn K4).
+  - server/routes/kh/loi.js:39–42 chép nguyên văn lời của giaoHang.js:152–155 (docBaoPhiDon); "30 phút" viết cứng ở cả hai, trong khi đã có hằng `BAO_PHI_HAN_PHUT` (giaoHang.js:22).
+  - Hai bản lời sẽ lệch nhau khi một bên đổi. Không bài nào so hai bản (A3c chỉ so kiemBaoPhi với chính nó).
+- Bấm đúp mà App gọi báo giá trước khi đặt đơn.
+  - Nếu App gọi `/gio/bao-gia` trước mỗi lần `POST /don`, báo giá không có `bam` → kiemBaoPhi trả BAO_PHI_DA_DUNG ngay ở báo giá, và lưới 10 giây không bao giờ được chạm tới.
+  - Hợp đồng không nói App có làm vậy không. Chưa kiểm được phía App.
+- `nhanDon` ghi pos_don_app mà không kèm điều kiện "đơn còn hiệu lực" (giaoHang.js:558–560) — nghi ngờ cũ của vòng 1, vẫn để ở Phát hiện, chưa rà hết các lối đổi đơn sang refunded. Mình đã grep: lối hoàn ở refunds.js:168 có đóng chuyến; lối huỷ orders.js:1763 qua chotHuyGiao; lối xoá orders.js:1898 qua xoaDonGiao.
+- Quầy dùng được báo phí của App (đã ghi Phát hiện). Khi đó ghiChuyenDon (giaoHang.js:163) coi đơn quầy là đơn App: vào cột Mới, có nhãn "App". Đây là một thay đổi nhỏ hành vi quầy trong trường hợp hiếm (Cấm ghi "không đổi hành vi quầy"). Thực tế quầy không thấy mã báo phí của App, nên rủi ro thấp.
+
+**Trả lời 8 mục soát**
+1. K3 — bài thử có giá trị:
+   - bang_chung_do.txt cho thấy bài đỏ trên gốc e055ac3: 9 đạt · 59 hỏng. A3k đỏ trên HEAD trước khi vá (`BAO_PHI_DA_DUNG · trung undefined`).
+   - Bài kiểm hành vi qua HTTP và CSDL (đếm phiên, đơn, chuyến), không dò marker; marker suông không làm bài xanh được.
+   - Các đột biến VS-GIU-CHE-LUOI và BV-GIANH đều BẮT đúng ca của nó.
+   - Còn 2 điểm yếu: lỗi 3 (A4l) và lỗi 4.
+2. K4 — đường song song:
+   - `grep kiemBaoPhi|kiemVaBaoGia` → 5 chỗ.
+     - Báo giá (donApp.js:299) cố ý không truyền gì để bỏ qua — đúng: báo giá không có `bam`, nên không được bỏ qua dòng đang giữ.
+     - Đặt đơn (:336) truyền `{ bam }`; nhánh "giá đổi" (:381) truyền `{ id, bam }`. Đủ.
+   - `grep nguoiNhanHopLe` → định nghĩa ở giaoHang.js:148, gọi ở 2 chỗ. Không còn chỗ chép.
+   - Chỗ chép còn lại: lời lỗi ở loi.js (xem Nghi ngờ).
+3. K5 — các luồng hợp lệ qua điều kiện mới:
+   - Không luồng nào bị chặn oan; mỗi luồng có ca:
+     - cùng giỏ bấm đúp trong 10 giây → trả đơn trước (A3k);
+     - cùng khoá gửi, gửi cùng lúc → DANG_XU_LY (A3g);
+     - giá đổi rồi tính lại (bỏ qua dòng của chính mình);
+     - App cũ gửi `tai_quan` (D2a);
+     - đơn quầy có giao (B1b, D1a);
+     - giỏ nạp (D2d).
+   - Chiều ngược — có lọt hai đơn cùng một báo phí không? Không. Phép bỏ qua chỉ áp cho cùng SĐT token và cùng băm giỏ. Hai lớp sau vẫn chặn:
+     - khoá UNIQUE `idx_don_app_bao_phi` (038_giao_app.js:16) + nhánh catch (donApp.js:363–365) trả BAO_PHI_DA_DUNG (ca A3f; đột biến BV-UNIQUE BẮT);
+     - câu giành báo phí trong giao dịch (giaoHang.js:161–162; ca D1b).
+4. K1: lỗi 1 và lỗi 2 ở trên. Các chú thích còn lại mình đối chiếu đều khớp: donApp.js:169–173, :336, :381; giaoHang.js:147, :159–160.
+5. Đường tiền:
+   - Phí ship chỉ lấy từ `baoPhiGiao.phi` (orders.js:794). Thân App chỉ giữ 4 khoá (donApp.js:166), App gửi số phí thì bị bỏ qua — ca A4b, đột biến VS-PHI-THAN BẮT.
+   - Lưới 10 giây trả lại ĐÚNG đơn trước (cùng giỏ, cùng báo phí — vì băm có cả khối giao, :79), không sinh phiên mới (A3k kiểm số phiên).
+   - Không thấy đường trả hai lần, hay trả tiền mà không có đơn rồi mất tiền: tiền QR về muộn → vào ví (A3j).
+6. P1: client/src có sửa và đã build; client/dist có `gh-nhan-app` (cả js lẫn css); `--day-du` báo dist khớp src.
+7. Nghiệm thu: xem dòng NGHIỆM THU bên dưới.
+8. Đơn giản:
+   - Lời lỗi chép đôi ở loi.js:39–42 → gọn hơn: đọc lời từ một chỗ (một bảng lời trong giaoHang.js, hoặc lời giữ nguyên như GIU_MA).
+   - dot_bien.py:85 chép file thừa.
+   - donApp.js:432 gọi `JSON.parse(r.than)` hai lần — gom vào một biến.
+   - Đối soát: đã ghi trong trang_thai.md mục "Đối soát": phí giao App đi chung `doiSoatGiao`, không có loại tiền mới — chấp nhận được.
+
+**NGHIỆM THU: 15/15 mục có bằng chứng (A1–A6, B1–B2, C1–C2, D1–D3) · mục thiếu: không có. D4 chưa tới bước (/soat-bao-mat, cong.js chay, thao tác tay) — không tính là thiếu.**
+- A1 — có: A1a–e (thu_KHMUA2.js:256–272), gồm trần theo khách và theo IP.
+- A2 — có: A2a–i, gồm trần lượt báo phí (A2i; đột biến BV-TRAN-BAO-PHI và VS-TRAN-LECH BẮT).
+- A3 — có: A3a–k (:382–455), gồm báo phí của khách khác / của quầy, hết hạn, đã dùng, hai đơn cùng lúc, lưới 10 giây.
+- A4 — có: A4a–l (:328–379); A4l yếu (lỗi 3).
+- A5 — có: A5a–h (:467–497); không lộ lat / lng; khách B đọc đơn của khách A → 404.
+- A6 — có: A6a–e.
+- B1 — có: B1a–i (:505–549), gồm "Cách 1" hai chiều và hai máy cùng bấm.
+- B2 — có: B2a–e.
+- C1 — có: hợp đồng v22; thu_HOPDONG_KH 113/0 (mình chạy trong đối chứng); đột biến hợp đồng BẮT 2/2.
+- C2 — có: BAO_APPKH.md, có cả lưới 10 giây (:64–65). Mục này chỉ đối chiếu tay.
+- D1 — có đủ các vế: A3a, A4b, A3f (+D1b), A3d, A2c, D1a, A5e, A5b.
+- D2 — có: D2a–d, B1b, A4j/k, A4l.
+- D3 — có: BV-CHU-BAO-PHI, VS-PHI-THAN, BV-GIANH, VS-LO-TOA-DO(-BAO-PHI), BV-TRAN-BAO-PHI. Mình tự chạy cả 34, có đối chứng.
+- D4 — chưa tới bước. Riêng `npm test --day-du` mình đã chạy: PASS 141.
+
+**CHƯA SOÁT ĐƯỢC**
+- Turso thật: khoá UNIQUE và giao dịch khi hai yêu cầu cùng lúc — mới chỉ thử trên SQLite.
+- Ahamove thật, và Render có chặn truy cập thẳng (bỏ qua Cloudflare) không — nối với lỗ trần lượt trong bộ nhớ đã ghi ở Phát hiện.
+- Màn App KH: App có gọi báo giá trước mỗi lần đặt đơn không (Nghi ngờ 2).
+- Mọi lối đổi đơn sang refunded mà không đóng thẻ giao.
+- Không chạy lại bài trên cây gốc e055ac3 — chỉ đọc bang_chung_do.txt.
+
+**BÀI HỌC**
+- KHOÁ: ca "phải BỊ CHẶN" phải dùng dữ liệu SẠCH (báo phí mới). Ca mà đột biến chỉ đỏ vì sai mã lỗi do một phép khác chặn trước (A4l → BAO_PHI_DA_DUNG) là BẮT oan. Có thể cho dot_bien so cả mã lỗi trong dòng ✗, không chỉ tên ca.
+- KHOÁ: mỗi vế của điều kiện mới thêm (ở đây là `bam IS ?`) cần một đột biến nới phép có ca canh, hoặc một dòng ghi "SỐNG có chủ ý vì lớp X chặn sau".
+- NGUYÊN TẮC (K1): sau mỗi vòng sửa, grep hồ sơ (trang_thai, dot_bien chú thích) tìm tên bài / tên ca cũ vừa thay — ở đây là thu_GIAO1 → D1b, còn sót 2 chỗ.
+- NGUYÊN TẮC (K4): mã lỗi dùng chung với quầy thì lấy lời từ MỘT chỗ — chép lời sang loi.js là đường song song.
