@@ -369,6 +369,10 @@ async function main() {
     await db.run('UPDATE pos_customers SET pin_sai = 0, pin_khoa_den = NULL WHERE phone = ?', [w.sdt]);
     const d = await datPinApp(tk, '2468', { pin_cu: '1357' });
     k('P1d pin_cu đúng → 200, PIN mới', la(d, 200) && bcrypt.compareSync('2468', (await khach(w.sdt)).pin_code || ''), moTa(d));
+    // P1g (K5, soát độc lập 29.11): màn App luôn có ô "PIN cũ" → khách CHƯA có PIN gửi kèm pin_cu (bất kỳ) vẫn ĐẶT LẦN ĐẦU được
+    const g = await dangKy();
+    const lanDauCoCu = await datPinApp(await giaHan(g.tk), '4680', { pin_cu: '0000' });
+    k('P1g (K5) chưa có PIN, App gửi kèm pin_cu → vẫn đặt lần đầu 200', la(lanDauCoCu, 200) && bcrypt.compareSync('4680', (await khach(g.sdt)).pin_code || ''), moTa(lanDauCoCu));
     const x = await dangKy(), y = await dangKy();
     await datPinApp(x.tk, '1111'); await datPinApp(y.tk, '2222');
     const bamY = (await khach(y.sdt)).pin_code;
