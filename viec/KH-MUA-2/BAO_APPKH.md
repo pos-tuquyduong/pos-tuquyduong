@@ -1,7 +1,7 @@
-# Thư POS → App KH: giao tận nơi bằng Ahamove (KH-MUA-2, hợp đồng `/api/kh` v22)
+# Thư POS → App KH: giao tận nơi bằng Ahamove (KH-MUA-2, hợp đồng `/api/kh` v23)
 
-Chủ quán chuyển thư này cho chat App KH. Nguồn duy nhất vẫn là `HOP_DONG_API_KH.md` mục "Ghi chú v22". Thư này chỉ tóm luồng màn hình
-và lời nên hiện cho khách. Số v22 có thể đổi nếu chat ghép đổi số lúc gộp (xem dòng nhật ký v22 của hợp đồng).
+Chủ quán chuyển thư này cho chat App KH. Nguồn duy nhất vẫn là `HOP_DONG_API_KH.md` mục "Ghi chú v23". Thư này chỉ tóm luồng màn hình
+và lời nên hiện cho khách. Số v23 có thể đổi nếu chat ghép đổi số lúc gộp (xem dòng nhật ký v23 của hợp đồng).
 
 ## 1. Luồng màn (5 bước)
 
@@ -56,7 +56,7 @@ App vẫn hiện nguyên `error` của máy chủ. Cột phải là việc App n
 | `GIAO_THIEU_NGUOI_NHAN` 400 | thiếu tên / SĐT người nhận sai | sửa ô người nhận |
 | `DA_TRA_GOI_QUAN` 400 | khách huỷ đơn đã trả | "Đơn đã trả tiền — muốn huỷ hãy gọi quán" |
 
-`CHUA_GIAO` không còn trả từ v22.
+`CHUA_GIAO` không còn trả từ v23.
 
 ## 3. Điều App phải giữ
 

@@ -5,6 +5,7 @@
  * "Cho bán khi thiếu nguyên liệu" (chỉ chủ quán, món pha tại chỗ); nút "Thêm món" (món mới không cần SX).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { Check, TriangleAlert, X } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ToppingMon, { DanhSachTopping } from './ToppingMon';   // TOPPING-1 (B3)
@@ -87,8 +88,8 @@ export default function SanPham({ vaiTro, moId }) {
       {loi && <div className="kho-loi">{loi}</div>}
       {soChuaGia > 0 && (
         <div className="kho-canh">
-          <span>⚠️ Thiếu thông tin:</span>
-          <button onClick={() => { setLocGia(!locGia); setTim(''); }}>{soChuaGia} món chưa có giá{locGia ? ' ✓' : ''}</button>
+          <span><TriangleAlert className="ic" size="1em" /> Thiếu thông tin:</span>
+          <button onClick={() => { setLocGia(!locGia); setTim(''); }}>{soChuaGia} món chưa có giá{locGia && <>{' '}<Check className="ic" size="1em" /></>}</button>
           <span className="kho-nho">bấm món để đặt giá</span>
         </div>
       )}
@@ -265,7 +266,7 @@ function ChiTiet({ sp, dl, nl, chuQuan, quanLy, dong }) {
               </select>
               <input className="input" type="number" step="any" value={d.so} onChange={(e) => doiDong(i, { so: e.target.value })} />
               <span className="kho-nho">{d.loai === 'nl' ? (nlTheo.get(Number(d.id))?.don_vi_hien || nlTheo.get(Number(d.id))?.don_vi_luu || '') : 'phần'}</span>
-              <button className="btn btn-sm btn-outline" onClick={() => setSua({ ...sua, dong: sua.dong.filter((_, j) => j !== i) })}>✕</button>
+              <button className="btn btn-sm btn-outline" onClick={() => setSua({ ...sua, dong: sua.dong.filter((_, j) => j !== i) })}><X className="ic" size="1em" /></button>
             </div>
           ))}
           <button className="btn btn-sm btn-outline" onClick={() => setSua({ ...sua, dong: [...sua.dong, { loai: 'nl', id: '', so: '' }] })}>+ Thêm dòng</button>
