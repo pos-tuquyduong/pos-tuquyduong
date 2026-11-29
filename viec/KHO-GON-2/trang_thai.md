@@ -261,3 +261,13 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 6 · BỎ 3 — chi tiết ở ## Bài 
 - NGUYÊN TẮC (đề xuất LUAT §2 cho bài thử): đồ dựng bài thử cần số tồn thì đọc qua API (GET /kho/ton), không chép SQL công thức tồn — đã làm ở KB24.
 
 HEAD ĐÃ KIỂM: ac20f6af
+
+## Chat ghép main (29.11, bàn 42)
+- Chủ quán đồng ý Q1 (kich_ban.js KB24 — Phạm vi 0d76ba90) và Q2 (mọi thành phần Làm sẵn trừ lô của nó) 29.11 sáng; máy làm xong, soát lần 3 ĐẠT, cổng ĐẠT ac20f6af.
+- Ghép main `47094277` (#111 GIAO-DIEN-3 · #112 GIAO-DIEN-4) → `0ab0e51a`. Xung đột: client/src/pages/Kho/kho.css (giữ khối KHO-GON-2, khối GIAO-DIEN-3 tab ≥ 769 px để
+  cuối) · client/dist (build lại từ src đã ghép). index.css / Layout / BanHang của GIAO-DIEN-4 tự gộp (việc này không sửa các file đó).
+- Kiểm trên `0ab0e51a` (máy chat): `--day-du` PASS 139 · FAIL 1 · CẢNH BÁO 1 — FAIL duy nhất thu_NDAPI1.js (môi trường máy chat: xlsx bản registry; đỏ y hệt trên main);
+  thu_KHOGON2 · thu_KHOGON1 · thu_GIAODIEN3 · thu_GIAODIEN4 · thu_gia_lap xanh. Cổng chạy: xem kết quả PR.
+
+HEAD ĐÃ KIỂM: 0ab0e51a
+
