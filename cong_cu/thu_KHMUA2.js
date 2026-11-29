@@ -427,7 +427,9 @@ async function main() {
     const e1 = await datDon(khA, gioGiao(bpE), 'qr');
     await lui('pos_phien_thanh_toan', 'het_han', 'id = ?', [(await phienCua(e1.j.ma_don))?.id], 11 * 60);
     const e2 = await datDon(khA, gioGiao(bpE), 'qr', { tong_da_xem: GIA_MON + PHI });
-    k('A3h phiên QR hết hạn chưa trả → đặt lại cùng báo phí → 400 BAO_PHI_DA_DUNG', la(e1, 200) && la(e2, 400, 'BAO_PHI_DA_DUNG'), `${moTa(e1)} · ${moTa(e2)}`);
+    const e3 = await baoGia(khA, gioGiao(bpE));
+    k('A3h phiên QR hết hạn chưa trả → đặt lại cùng báo phí → 400 BAO_PHI_DA_DUNG; báo giá với báo phí đó cũng BAO_PHI_DA_DUNG (báo sớm, trước khi đặt)',
+      la(e1, 200) && la(e2, 400, 'BAO_PHI_DA_DUNG') && la(e3, 400, 'BAO_PHI_DA_DUNG'), `${moTa(e1)} · ${moTa(e2)} · ${moTa(e3)}`);
     // QR về đúng hạn → đơn + chuyến; QR về SAU hết hạn → tiền vào ví, KHÔNG đơn, KHÔNG chuyến
     const bpQ = (await baoPhi(khA)).j.ma_bao_phi;
     const q1 = await datDon(khA, gioGiao(bpQ), 'qr');
