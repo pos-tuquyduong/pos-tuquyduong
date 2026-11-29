@@ -18,7 +18,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 D, G, K = 'server/utils/donApp.js', 'server/utils/giaoHang.js', 'server/routes/kh/giao.js'
 HD = 'HOP_DONG_API_KH.md'
 BAI = {'mua2': 'cong_cu/thu_KHMUA2.js', 'hd': 'cong_cu/thu_HOPDONG_KH.js'}
-CHEP_THU_MUC = ['server', 'client/dist', 'cong_cu/gia_lap']
+CHEP_THU_MUC = ['server', 'client/dist', 'client/src/utils', 'cong_cu/gia_lap']   # client/src/utils: hoá đơn App dựng bằng hoaDon.js của quầy (dongHoaDon.js)
 
 # (tên, bài, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
