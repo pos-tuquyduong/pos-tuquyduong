@@ -502,3 +502,10 @@ lệnh chạy script), B-DICHCHU (đích ghi là biến), B-CD-VITRI, B-CHUONGTR
 - BỎ: các lần người gác chặn — luật đã ghi trong skill, làm theo hướng dẫn là qua.
 - BỎ: BV-HET-HAN SỐNG — "một quy tắc một hàm" (LUAT §2) đã có; bỏ dòng trùng là xong.
 - BỎ: thu_gia_lap đỏ khi chạy chồng — K3 đã dặn "ca tín hiệu / thời gian không chạy chung đợt nặng"; chạy riêng là xanh.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . e055ac3^ HEAD viec/KH-MUA-2` ở HEAD e0d25209, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+(2 cảnh báo A16: thu_HOPDONG_KH gốc 104 ca ≠ head 113; thu_KHMUA2 gốc 69 ca ≠ head 72 — trên gốc vài mục dừng sớm vì cửa chưa có
+("bài chạy hết mục"), đúng trường hợp cảnh báo ghi "bỏ qua"; bằng chứng đỏ ở bang_chung_do.txt dùng dòng tổng của cùng lần chạy.)
+HEAD ĐÃ KIỂM: e0d25209
