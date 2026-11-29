@@ -59,6 +59,15 @@ function giaTri(luat, chon, tt, rong = 1280) {
   for (const r of luat) if (r.chon.includes(chon) && apDung(r.dk, rong)) for (const [p, v] of r.khai) if (p === tt) kq = v;
   return kq;
 }
+/** giá trị hiệu lực của `tt` cho `chon` khi IN (`loai` = 'in': quy tắc thường + @media print) hoặc trên MÀN HÌNH ('man': quy tắc thường + @media screen). */
+function giaTriLoai(luat, chon, tt, loai) {
+  let kq;
+  for (const r of luat) {
+    if (!r.chon.includes(chon) || !(r.dk === '' || r.dk === (loai === 'in' ? '@media print' : '@media screen'))) continue;
+    for (const [p, v] of r.khai) if (p === tt) kq = v;
+  }
+  return kq;
+}
 const L = (v) => String(v ?? '').toLowerCase().replace(/\s+/g, ' ');
 
 // ── bộ bắt emoji trong MÃ (bỏ chú thích; giải escape \uXXXX) ──────────────────
@@ -80,8 +89,7 @@ function dung(noiDung) {   // dựng module thật bằng esbuild (thư viện l
   return mo.exports;
 }
 
-const FILE_KHO = ['CaiDatKho', 'ChinhTonTay', 'ChonNguyenLieu', 'ChuaSan', 'DatHang', 'DinhMuc', 'DsPhieu', 'KiemKe', 'NguyenLieu', 'NhanHang', 'NhapSx', 'PhaChe', 'PhatSinh',
-  'SanPham', 'TheNguyenLieu', 'TonKho', 'ToppingMon', 'ViecHomNay', 'XemPhieu', 'index'].map((t) => ['pages', 'Kho', t + '.jsx']).concat([['pages', 'Kho', 'chung.js'], ['pages', 'Kho', 'anh.js']]);
+const FILE_KHO = (() => { try { return fs.readdirSync(path.join(GOC, 'client', 'src', 'pages', 'Kho')).filter((f) => /\.(jsx|js)$/.test(f)).sort().map((f) => ['pages', 'Kho', f]); } catch { return []; } })();
 const FILE_C = [['pages', 'Orders.jsx'], ['pages', 'Reports.jsx'], ['pages', 'DonApp.jsx'], ['components', 'DoiSoat.jsx'], ['components', 'ViKhach.jsx'], ['components', 'SoSach.jsx'], ['components', 'Layout.jsx']];
 
 async function main() {
@@ -119,9 +127,12 @@ async function main() {
     ['duoi_nguong', 'het', 'du'].map((t) => GK('.kho-nhan-ton.' + t, 'background')).join(' | '));
   k('A3e vạch tồn: thẻ dưới tối thiểu (.kho-the.kho-vang) vạch đáy vàng var(--vang); thẻ âm (.kho-the.kho-am) vạch đáy đỏ var(--do)',
     /var\(--vang\)/.test(L(GK('.kho-the.kho-vang', 'box-shadow'))) && /var\(--do\)/.test(L(GK('.kho-the.kho-am', 'box-shadow'))), `${GK('.kho-the.kho-vang', 'box-shadow')} | ${GK('.kho-the.kho-am', 'box-shadow')}`);
-  k('A3f tiêu đề khối (.kho-muc): Playfair var(--font-chu-dep) + đỏ đậm var(--do-dam)', L(GK('.kho-muc', 'font-family')) === 'var(--font-chu-dep)' && L(GK('.kho-muc', 'color')) === 'var(--do-dam)', `${GK('.kho-muc', 'font-family')} | ${GK('.kho-muc', 'color')}`);
+  const GM = (c, t, l) => giaTriLoai(lk, c, t, l);
+  k('A3f tiêu đề khối (.kho-muc) TRÊN MÀN HÌNH: Playfair var(--font-chu-dep) + đỏ đậm var(--do-dam)', L(GM('.kho-muc', 'font-family', 'man')) === 'var(--font-chu-dep)' && L(GM('.kho-muc', 'color', 'man')) === 'var(--do-dam)', `${GM('.kho-muc', 'font-family', 'man')} | ${GM('.kho-muc', 'color', 'man')}`);
   const bien = (n) => new RegExp(`--${n}:\\s*#[0-9a-f]{6}`, 'i').test(css);
   k('A3g các biến mới có đủ ở :root của index.css (--vang-nhat --vang-dam --do-nhat --luc --luc-nhat)', ['vang-nhat', 'vang-dam', 'do-nhat', 'luc', 'luc-nhat'].every(bien));
+  k('A4c tờ IN phiếu kho không đổi vì CSS chung: .kho-muc (tiêu đề A · B · C trong .kho-in) khi in KHÔNG có phông / cỡ / màu riêng, .kho-mon viền trên nét liền — chỉ ở màn hình mới đẹp hơn', ['font-family', 'font-size', 'color'].every((t) => GM('.kho-muc', t, 'in') === undefined) && /solid/.test(L(GM('.kho-mon', 'border-top', 'in'))),
+    ['font-family', 'font-size', 'color'].map((t) => GM('.kho-muc', t, 'in')).join(' | ') + ' | ' + GM('.kho-mon', 'border-top', 'in'));
   const emojiKho = [];
   let o = 0;
   for (const f of FILE_KHO) {
@@ -161,8 +172,12 @@ async function main() {
   const emojiC = [];
   for (const f of FILE_C) for (const d of emojiTrongMa(DOCCL(...f))) emojiC.push(`${f[1]}: ${d}`);
   k('C1a không emoji / ký hiệu trong mã của Orders · Reports · DonApp · DoiSoat · ViKhach · SoSach · Layout', emojiC.length === 0, `${emojiC.length} dòng, vd: ${emojiC.slice(0, 3).join(' ‖ ')}`);
-  const dungIcon = (f, t) => { const s = DOCCL(...f); return !new RegExp(`<${t}\\b`).test(s) || new RegExp(`import \\{[^}]*\\b${t}\\b[^}]*\\} from 'lucide-react'`).test(s); };
-  k('C1b file nào vẽ <Check> / <X> thì đã import từ lucide-react (không trắng màn)', FILE_C.concat(FILE_KHO.filter((f) => /\.jsx$/.test(f[2]))).every((f) => dungIcon(f, 'Check') && dungIcon(f, 'X')));
+  const thieuImport = [];
+  for (const f of FILE_C.concat(FILE_KHO.filter((x) => /\.jsx$/.test(x[2])))) {
+    const src = DOCCL(...f), imp = (src.match(/import \{([^}]*)\} from 'lucide-react'/) || [, ''])[1].split(',').map((x) => x.trim());
+    for (const m of src.matchAll(/<([A-Z][A-Za-z0-9]*) [^>]*className="ic"/g)) if (!imp.includes(m[1])) thieuImport.push(`${f[f.length - 1]}: ${m[1]}`);
+  }
+  k('C1b MỌI icon vẽ bằng <Xxx className="ic" …> đã import từ lucide-react (quên import = build vẫn qua nhưng TRẮNG màn lúc chạy)', thieuImport.length === 0, thieuImport.join(' ‖ '));
   const CHU_NUT = [['pages/Orders.jsx', ['Xác nhận thanh toán nợ', 'Xác nhận đã thanh toán', 'Xóa lọc', 'Xóa hẳn', 'Đã TT', 'Chưa TT', 'Tất cả SP']],
     ['pages/DonApp.jsx', ['Huỷ đơn']], ['pages/Kho/NhanHang.jsx', ['Nhận đủ tất cả', 'Mua lẻ (không có đơn)', 'Chụp hoá đơn']], ['pages/Kho/XemPhieu.jsx', ['Đúng chuẩn']],
     ['pages/Reports.jsx', ['Gói SP', 'Đối soát', 'Sổ sách', 'Lâu chưa lấy']], ['components/ViKhach.jsx', ['Nạp tay (thử)', 'Điều chỉnh số dư', 'Lịch sử ví']]];
@@ -181,8 +196,12 @@ async function main() {
   const vpMap = Object.fromEntries(vp.split(',').map((x) => x.split('=').map((y) => y.trim())));
   k('E1a viewport có viewport-fit=cover, vẫn có width=device-width và KHÔNG user-scalable=no (T3 của thu_GIAODIEN3)', vpMap['viewport-fit'] === 'cover' && vpMap.width === 'device-width' && !['no', '0'].includes(vpMap['user-scalable']), vp);
   k('E1b theme-color = màu kem #FEF7ED (vùng thanh giờ cùng màu nền)', /<meta name="theme-color" content="#FEF7ED"\s*\/?>/i.test(html));
-  k('E1c điện thoại (390 px): body chừa chỗ dưới thanh giờ — padding-top có env(safe-area-inset-top); máy tính (1280 px) không chừa', /env\(safe-area-inset-top\)/.test(L(G('body', 'padding-top', 390))) && !/safe-area/.test(L(G('body', 'padding-top', 1280))), `${G('body', 'padding-top', 390)} | ${G('body', 'padding-top', 1280)}`);
-  k('E1d màn Bán hàng ở điện thoại trừ phần chừa đó khỏi chiều cao (không tràn dưới thanh nav): .bh height có env(safe-area-inset-top)', /env\(safe-area-inset-top\)/.test(L(GB('.bh', 'height', 390))) && !/safe-area/.test(L(GB('.bh', 'height', 1280))), `${GB('.bh', 'height', 390)}`);
+  const SA = (c, t, w) => /env\(safe-area-inset-(top|left|right)/.test(L(G(c, t, w)));
+  k('E1c body chừa chỗ dưới thanh giờ ở MỌI bề rộng (390 điện thoại · 820 iPad · 1280): padding-top có env(safe-area-inset-top)', [390, 820, 1280].every((w) => /env\(safe-area-inset-top/.test(L(G('body', 'padding-top', w)))), [390, 820, 1280].map((w) => G('body', 'padding-top', w)).join(' | '));
+  k('E1c2 iPhone xoay ngang (844 px, tai thỏ trái / phải): body padding-left có env(safe-area-inset-left), padding-right có env(safe-area-inset-right)', /env\(safe-area-inset-left/.test(L(G('body', 'padding-left', 844))) && /env\(safe-area-inset-right/.test(L(G('body', 'padding-right', 844))), `${G('body', 'padding-left', 844)} | ${G('body', 'padding-right', 844)}`);
+  k('E1c3 thanh bên máy tính / iPad (fixed) lùi theo: .sidebar top + left có env(), chiều cao trừ env(safe-area-inset-top)', SA('.sidebar', 'top', 1280) && SA('.sidebar', 'left', 1280) && /env\(safe-area-inset-top/.test(L(G('.sidebar', 'height', 1280))), `${G('.sidebar', 'top', 1280)} | ${G('.sidebar', 'left', 1280)} | ${G('.sidebar', 'height', 1280)}`);
+  k('E1d màn Bán hàng trừ phần chừa đó khỏi chiều cao ở cả điện thoại lẫn máy tính: .bh height có env(safe-area-inset-top)', [390, 1280].every((w) => /env\(safe-area-inset-top/.test(L(GB('.bh', 'height', w)))), [390, 1280].map((w) => GB('.bh', 'height', w)).join(' | '));
+  k('E1d2 không cuộn thừa đúng bằng phần chừa: .app-layout và .login-container min-height trừ env(safe-area-inset-top); thông báo nổi .thong-bao-khung top cộng env(safe-area-inset-top)', /env\(safe-area-inset-top/.test(L(G('.app-layout', 'min-height', 390))) && /env\(safe-area-inset-top/.test(L(G('.login-container', 'min-height', 390))) && SA('.thong-bao-khung', 'top', 390), `${G('.app-layout', 'min-height', 390)} | ${G('.login-container', 'min-height', 390)} | ${G('.thong-bao-khung', 'top', 390)}`);
   k('E1e không có user-scalable=no ở bất kỳ thẻ nào của index.html (cho phóng to bằng hai ngón)', !/user-scalable\s*=\s*(no|0)/i.test(html));
   const bg = (c, t = 'background') => L(G(c, t, 390));
   k('E2a .mobile-menu hết nền trắng: dùng CHUNG var(--sidebar-bg) với thanh bên (một khối CSS, không chép lần hai)', /sidebar-bg/.test(L(G('.mobile-menu', 'background', 390))) && !/^(white|#fff)/.test(bg('.mobile-menu')), bg('.mobile-menu'));
