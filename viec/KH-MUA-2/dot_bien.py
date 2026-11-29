@@ -17,7 +17,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 D, G, K = 'server/utils/donApp.js', 'server/utils/giaoHang.js', 'server/routes/kh/giao.js'
 HD = 'HOP_DONG_API_KH.md'
-BAI = {'mua2': 'cong_cu/thu_KHMUA2.js', 'hd': 'cong_cu/thu_HOPDONG_KH.js', 'giao1': 'cong_cu/thu_GIAO1.js'}
+BAI = {'mua2': 'cong_cu/thu_KHMUA2.js', 'hd': 'cong_cu/thu_HOPDONG_KH.js'}
 CHEP_THU_MUC = ['server', 'client/dist', 'client/src/utils', 'cong_cu/gia_lap']   # client/src/utils: hoá đơn App dựng bằng hoaDon.js của quầy (dongHoaDon.js)
 
 # (tên, bài, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -67,8 +67,9 @@ DOT_BIEN = [
   ('BV-BAM-GIAO', 'mua2', [(D, "...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])", '...[]', 1)], r'✗ D2c '),
   ('VS-BAM-LUON-GIAO', 'mua2', [(D, "...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])", '...[b.giao ?? null]', 1)], r'✗ D2b '),
   # ── D3 (soát vòng 1 lỗi 3): bỏ câu giành báo phí TRONG giao dịch tạo đơn (ghiChuyenDon kiểm changes) — lớp cuối của "một báo phí một đơn".
-  # Đường App có lớp giữ trước (UNIQUE dòng đơn App) nên bài mua2 không chạm được lớp này; bài GIAO-1 D4 (quầy dùng lại báo phí) bắt.
-  ('BV-GIANH', 'giao1', [('server/utils/giaoHang.js', '  if (g.changes !== 1) return false;\n  const laApp', '  const laApp', 1)], r'✗ D4 '),
+  # Đường App có lớp giữ trước (UNIQUE dòng đơn App); bài GIAO-1 D4 (dùng lại LẦN LƯỢT) bị phép đọc chặn sớm → SỐNG ở GIAO-1 (đã đo).
+  # Ca canh: mua2 D1b — hai đơn quầy CÙNG LÚC cùng báo phí, rào ở câu đọc báo phí.
+  ('BV-GIANH', 'mua2', [('server/utils/giaoHang.js', '  if (g.changes !== 1) return false;\n  const laApp', '  const laApp', 1)], r'✗ D1b '),
   # ── C1: hợp đồng v22 ──
   ('BV-HOPDONG-CUA-BAO-PHI', 'hd', [(HD, '    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan"] }\n', '', 1),
                                     (HD, '"tra": ["goi_y", "data"] },\n', '"tra": ["goi_y", "data"] }\n', 1)], r'✗ (mọi route dưới /api/kh|v22)'),

@@ -585,6 +585,19 @@ async function main() {
     const gx = await goi('POST', `/pos/giao-hang/${oq.j.order?.id}/goi-xe`, {}, tk.staff);
     k('D1a đơn giao (đang pha) chưa thu đủ → gọi tài xế 409 CHUA_THU_DU, không tạo chuyến Ahamove', la(oq, 200) && la(gx, 409, 'CHUA_THU_DU') && A.soChuyen === truoc,
       `${moTa(oq)} · ${moTa(gx)}`);
+    // Soát vòng 1 (lỗi 3): câu GIÀNH báo phí trong giao dịch tạo đơn (ghiChuyenDon, order_id IS NULL + changes) là lớp cuối của "một báo phí — một
+    // đơn". Rào ở câu đọc báo phí của docBaoPhiDon: hai đơn cùng qua phép đọc (order_id còn NULL) rồi cùng vào giao dịch → chỉ một đơn được.
+    const bq2 = await goi('POST', '/pos/giao-hang/bao-phi', { dia_chi: 'Số 1 Ngõ Gần, Hà Nội' }, tk.staff);
+    const than2 = (ten) => ({ items: [monQuay(1)], payment_method: 'cash', cash_amount: GIA_MON + PHI, cash_received: GIA_MON + PHI, customer_name: ten,
+      giao: { ma_bao_phi: bq2.j.ma_bao_phi, ten, sdt: '0988000555' } });
+    const donTruoc = await so('SELECT COUNT(*) AS n FROM pos_orders');
+    rao = { mau: /SELECT \* FROM pos_giao_bao_phi WHERE ma = \?/, cho: [] };
+    const [q1, q2] = await Promise.all([goi('POST', '/pos/orders', than2('Đua 1'), tk.staff), goi('POST', '/pos/orders', than2('Đua 2'), tk.staff)]);
+    rao = null;
+    k('D1b hai đơn quầy CÙNG LÚC cùng một báo phí (cả hai qua phép đọc) → đúng 1 đơn 200, đơn kia 400 BAO_PHI_DA_DUNG; một chuyến',
+      [q1, q2].filter((x) => la(x, 200)).length === 1 && [q1, q2].filter((x) => la(x, 400, 'BAO_PHI_DA_DUNG')).length === 1
+      && await so('SELECT COUNT(*) AS n FROM pos_orders') - donTruoc === 1 && await so('SELECT COUNT(*) AS n FROM pos_giao_chuyen WHERE ma_bao_phi = ?', [bq2.j.ma_bao_phi]) === 1,
+    `${moTa(q1)} · ${moTa(q2)}`);
   });
 
   muc('[D2] K5 — luồng hợp lệ KHÔNG bị chặn');
