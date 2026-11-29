@@ -585,14 +585,19 @@ const KICH_BAN = [
     const tao = async (name) => (await c.goi('chu', 'POST', '/products', { name, category: 'juice', price: 10000, unit: 'ly' })).product?.id;
     const ls = await tao('KB24 làm sẵn'), chua = await tao('KB24 chưa công thức');
     const ct = await c.goi('chu', 'PUT', `/kho/san-pham/${ls}`, { kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: nl?.id, luong: 0.001 }] });
+    // KHO-GON-2 Q1 (chủ quán duyệt 29.11): pha chế thiếu nguyên liệu bị chặn — nhận hàng NL thử (đường thật, cộng ngay) vừa đủ 2 phần trước khi pha.
+    // NL thử đang âm (bộ dựng món thử trừ lô lớn khi kho rỗng) → nhận phần âm + 0.002; sau pha tồn về 0 (KB25 vẫn thấy "thiếu").
+    const tonNL = Number((await c.db.queryOne(`SELECT COALESCE(SUM(d.so_luong), 0) AS t FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
+      WHERE d.nguyen_lieu_id = ? AND p.trang_thai = 'da_duyet' AND p.loai <> 'DH'`, [nl?.id]))?.t ?? 0);
+    const pn = await c.goi('chu', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nl?.id, luong: Math.max(0, -tonNL) + 0.002 }] });
     const px = await c.goi('chu', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: ls, so_phan: 2 }] });   // pha chế 2 phần → một lô 2
     const ban = (id, sl) => c.goi('chu', 'POST', '/orders', { items: [{ product_id: id, quantity: sl }], payment_method: 'cash', cash_amount: 10000 * sl });
     const a = await ban(ls, 2), het = await ban(ls, 1), cct = await ban(chua, 1);
     const h = await c.goi('chu', 'PUT', `/orders/${a.order?.id}/cancel`, { reason: 'giả lập' });
     const lai = await ban(ls, 2);
     c.mong('lô 2: bán 2 → 200; bán thêm 1 → 400 HET_HANG; món chưa công thức → 400 CHUA_CO_CONG_THUC; huỷ đơn → trả kho, bán lại 2 → 200',
-      ct.status === 200 && px.status === 200 && a.status === 200 && het.status === 400 && het.code === 'HET_HANG' && cct.status === 400
-      && cct.code === 'CHUA_CO_CONG_THUC' && h.status === 200 && lai.status === 200, [ct, px, a, het, cct, h, lai].map((r) => c.ma(r)).join(' / '));
+      ct.status === 200 && pn.status === 200 && px.status === 200 && a.status === 200 && het.status === 400 && het.code === 'HET_HANG' && cct.status === 400
+      && cct.code === 'CHUA_CO_CONG_THUC' && h.status === 200 && lai.status === 200, [ct, pn, px, a, het, cct, h, lai].map((r) => c.ma(r)).join(' / '));
   } },
   { ten: 'kho POS: pha tại chỗ thiếu nguyên liệu — TẮT chặn, chủ quán BẬT "cho bán khi thiếu" thì bán, ghi âm', chay: async (c) => {
     const nl = await c.db.queryOne("SELECT id FROM kho_nguyen_lieu WHERE ten_chuan = 'nl thử'");   // tồn âm: pha chế lô món thử đã trừ, chưa nhập
