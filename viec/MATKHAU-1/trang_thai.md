@@ -301,6 +301,19 @@ CHƯA KIỂM:   Turso thật (ALTER … NOT NULL DEFAULT, giao dịch) — bài 
              băm, chưa đo lệch do câu đọc khách); màn quầy trên điện thoại thật (window.confirm) — chủ quán thử tay 3 thao tác; App KH chưa có màn mật khẩu
              (KH-MK-1) nên luồng đầu-cuối App chưa thử; khôi phục sao lưu làm phien_so lùi (Phát hiện, chưa sửa); /cap-ma mọi nhân viên (Phát hiện).
              Số bước 038 có thể trùng KH-MUA-2 — chat ghép kiểm (Q3).
-GIT:         (xem dòng git log cuối file — ghi lúc push)
+GIT:         a2745b2d MATKHAU-1: nghiem thu, thu tay, bai hoc, bao cao 7 muc; SO CA thu_MATKHAU1 95
+             4eb05a33 MATKHAU-1: soat bao mat DAT (0 lo hong) + phat hien khoiPhuc/cap-ma
 BÀI HỌC:     KHOÁ 2 (đề xuất) · NGUYÊN TẮC 2 (đề xuất) · BỎ 3 — chi tiết ở ## Bài học
 ```
+
+## Cổng
+`node tu_chay/cong.js chay . ce442e75^ HEAD viec/MATKHAU-1` tại HEAD a2745b2d, cây sạch:
+```
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 104 ca ≠ 110 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_MATKHAU1.js` chạy trên gốc in 91 ca ≠ 95 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Giải thích hai cảnh báo (không phải lỗi bằng chứng): thu_MATKHAU1 trên gốc — mục [G] sập ngay ở bước gói file (chưa có XoaMatKhauApp.jsx) nên in 1 ca
+thay vì 5 (91 = 95 − 4); thu_HOPDONG_KH trên gốc — hợp đồng gốc chưa có 2 cửa mới nên vòng gọi từng cửa ít ca hơn (104 = 110 − 6).
+
+HEAD ĐÃ KIỂM: a2745b2d
