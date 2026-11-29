@@ -59,8 +59,13 @@ Cách chạy gốc: `git archive ce442e7` ra thư mục nháp (server/ + client/
   ✗ server/routes/kh/matKhau.js: 0 mã đều trong ma_loi  — không thấy mã nào
   ✗ server/utils/matKhauKhach.js: 0 mã đều trong ma_loi  — không thấy mã nào
 
-== Số ca trên code ĐÃ VÁ (HEAD 0ba80956)
-SỐ CA cong_cu/thu_MATKHAU1.js: 94
+== Vòng sửa 1 (soát độc lập lỗi 3) — thu_MATKHAU1.js thêm ca P1g (e606e810)
+  Trên code TRƯỚC vòng sửa (code của 33be1341, bài e606e810): ✗ P1g (K5) chưa có PIN, App gửi kèm pin_cu → vẫn đặt lần đầu 200  — HTTP 400 · CHUA_CO_PIN
+    → 94 đạt · 1 hỏng. Sau vá (7874d463): 95 đạt · 0 hỏng.
+  Bản này chạy lại trên server/ + client/src GỐC (--may-chu): 21 đạt · 70 hỏng (P1g xanh trên gốc — gốc không đọc pin_cu; các ca đỏ như trên).
+
+== Số ca trên code ĐÃ VÁ (HEAD 4eb05a33)
+SỐ CA cong_cu/thu_MATKHAU1.js: 95
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_KHAPI3.js: 67
 SỐ CA cong_cu/thu_P3.js: 102

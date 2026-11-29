@@ -224,3 +224,83 @@ Tóm tắt: mình không tìm thấy lỗ hổng mức Cao hay Trung bình đạ
 
 Số lỗi: trước lọc 0 · sau lọc 0. Hai điểm (a), (b) → `## Phát hiện` (ngoài Phạm vi: `server/utils/khoiPhuc.js`, `server/routes/kh/quay.js` — quay.js nằm trong mục Cấm của phiếu).
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm cuối (sau vòng sửa 1 + soát bảo mật)
+- `python3 viec/MATKHAU-1/dot_bien.py` (HEAD 4eb05a33): đối chứng 95 đạt · 0 hỏng · **42/42 BẮT** (thêm BV-PIN-CU-CHUA-CO).
+- `npm test -- --day-du`: **PASS 141 · FAIL 0 · CẢNH BÁO 1** (cảnh báo có từ trước); mục D: dist khớp src.
+
+## Nghiệm thu — đếm từng mục
+| Mục | Bằng chứng |
+|---|---|
+| A1 luật + băm, không trả / log | thu_MATKHAU1 M1a–M1e, M1i, M1f (9 đường), M1g (log), M1h (nhật ký dọn), M1j (sao lưu); N1 (bước 038 chỉ thêm cột); đột biến VS-TRUNG-SDT-0, VS-72, VS-72-CHAN, VS-YEU-LAP, BV-NFC, BV-BOMAT, BV-DONTHU, BV-SAOLUU |
+| A2 đăng nhập mật khẩu, cùng lời sai, 5 lần / 15 phút, SĐT + IP | M2a–M2i; BV-BAM-GIA, VS-GIU-SAU-SO, VS-SAI-6/4, BV-IP, VS-IP-21/19, VS-KHOA-14/16, BV-XOA-DEM, BV-DN-PV |
+| A3 đặt / đổi / quên, phiên cũ hết | M3a–M3j; BV-MK-CU, BV-LAN-DAU-DUA (3/3), VS-SDT-THAN, BV-PHIEN, BV-PHIEN-MW, BV-XM-KY, VS-XM-11/9 |
+| A4 token 90 ngày, token cũ chạy | M4a, M4b ×3; VS-HAN-30; thu_KH1 A3, thu_KHAPI3 D1 |
+| A5 `/toi` co_mat_khau | M5a, M5b; BV-CO-MK-TOI; thu_KH1 E1 |
+| B1 đổi PIN cần PIN cũ, lần đầu như cũ | P1a–P1g; BV-PIN-CU, BV-PIN-CU-KIEM, VS-PIN-DANG-SAU, BV-PIN-CU-CHUA-CO; thu_P3 E7 |
+| B2 quên PIN — xm 10 phút | P2a–P2d, K5f; BV-XM-PIN, BV-XM-GIA-HAN, VS-XM-11/9 |
+| C1 nút quầy, quyền, nhật ký, không xem | Q1a–Q1g, G1–G5; BV-QUYEN-XOA, VS-XOA-KHONG-CO-MK, BV-NUT-XAC-NHAN, BV-NUT-QUYEN, VS-NUT-DA-XOA |
+| C2 xoá → phiên cũ hết | Q2a; BV-PHIEN-XOA |
+| D1 hợp đồng v22 | HOP_DONG_API_KH.md (Ghi chú v22, bảng cửa, máy đọc, nhật ký); M-D0, M-D1; thu_HOPDONG_KH 110/0 |
+| D2 thư App KH | viec/MATKHAU-1/BAO_APPKH.md (tài liệu — không bài thử) |
+| E1 bài thử đỏ trên gốc, đủ ca bắt buộc | bang_chung_do.txt (gốc 20/70 → 21/70 bản cuối; vá 95/0) |
+| E2 K5 | K5a, K5b, P1a, P1g, M4b, K5e, K5g |
+| E3 đột biến có đối chứng | dot_bien.py 42/42, đối chứng 95/0 |
+| E4 soát + cổng + thử tay | /ra-soat ĐẠT (mục trên), SOÁT BẢO MẬT: ĐẠT, npm test / --day-du xanh, `cong.js chay` (dưới), thử tay (dưới) |
+
+## Thử tay cho chủ quán (3 thao tác, trên quầy thật sau khi gộp)
+1. Đăng nhập quầy bằng tài khoản **quản lý** → Khách hàng → mở một khách → bấm **"Xoá mật khẩu App"** → hộp hỏi hiện ra → bấm Đồng ý → thấy báo
+   "Đã xoá mật khẩu App…" (khách chưa đặt mật khẩu thì báo "chưa đặt mật khẩu App").
+2. Đăng nhập quầy bằng tài khoản **nhân viên** → mở cùng khách đó → **không thấy** nút "Xoá mật khẩu App".
+3. (Khi App KH làm xong KH-MK-1) điện thoại khách đang đăng nhập App → quầy bấm xoá như bước 1 → App bị đăng xuất, đăng nhập bằng mã rồi đặt lại được.
+
+## Bài học
+Sự cố gom được: (1) kế hoạch thêm bảng mới → phát hiện khi viết code rằng hai bài canh "mọi bảng" (thu_KHSDT1 D14, thu_SAOLUU2 D2c) sẽ đòi sửa
+`donThu.js` / `backup.js` vượt phần chủ quán duyệt → đổi thiết kế; (2) người gác chặn 12 lần — B-BIMAT-CHU ×5 (heredoc / script có `HAN_TOKEN`,
+`KH_TOKEN_SAI`), B-PHANTICH ×2 (ghi kết quả ra file bằng lệnh), SED-I, B-CHUONGTRINH (`for`), GIT-LENH (`ls-remote`) — đều làm lại đúng cách hướng
+dẫn; (3) soát độc lập bắt 4 lỗi nhẹ (chú thích mồ côi, chú thích sai, `pin_cu` khi chưa có PIN chặn oan, hồ sơ lệch kế hoạch); (4) đột biến
+BV-XM-PIN lạc vì làm hỏng cú pháp; (5) bước 038 đỏ trên kho chưa có bảng khách (thu_KHAPI3 C4b, thu_KHO2a E6b).
+
+- **KHOÁ (đề xuất, ngoài Phạm vi chạy được):** phép kiểm "JSDoc mồ côi" (hai khối `/** … */` liền nhau không có code giữa) trong
+  `kiem_tra_truoc_khi_giao.js`. Đo hôm nay: đã có 2 file mắc (`server/utils/diemThat.js`, `server/utils/giaoHang.js` — giaoHang thuộc mục Cấm của
+  phiếu này) → thêm phép bây giờ thì bộ kiểm đỏ. Đề xuất phiếu HOC: dọn 2 chỗ đó rồi thêm phép, ca đỏ = bản sao pinKhach.js trước vòng sửa 1 (e606e810).
+- **KHOÁ (đề xuất, `KHUON_LOI.md` K5 — ngoài Phạm vi):** thêm trường tuỳ chọn "cái cũ" để đổi X (`pin_cu`, `mat_khau_cu`) → bắt buộc có ca "gửi trường đó
+  khi CHƯA có X" (MATKHAU-1 P1g: màn App luôn có ô PIN cũ → đặt PIN lần đầu bị chặn oan `CHUA_CO_PIN`).
+- **NGUYÊN TẮC (đề xuất `KHUON_LOI.md` K4 — ngoài Phạm vi):** "Thêm bảng mới → grep các bài canh MỌI bảng (thu_KHSDT1 D14 danh sách dọn, thu_SAOLUU2
+  D2c danh sách sao lưu) TRƯỚC khi chốt kế hoạch; dùng lại bảng đếm sẵn có nếu đủ" (đã gây: kế hoạch MATKHAU-1 P3 phải đổi giữa chừng).
+  Và: "Thu hồi phiên bằng cột đếm → rà mọi đường ghi đè cả hàng (khôi phục sao lưu, nhập lại) có làm cột LÙI không" (MATKHAU-1: khoiPhuc.js:69).
+  KHUON_LOI.md hiện 119 / 120 dòng (`khuon_loi_toi_da`) — thêm phải gộp, nên để chat soát gom.
+- **NGUYÊN TẮC (đề xuất K1):** làm khác kế hoạch ở BẤT KỲ file nào thì ghi vào mục "Đổi so với kế hoạch" — lỗi 4 của soát độc lập.
+- **BỎ:** người gác chặn chữ `TOKEN` / `SECRET` trong heredoc — luật đã có trong skill (dùng Edit / Write), máy vi phạm do quên, không cần luật mới.
+- **BỎ:** đột biến xoá dòng `if` làm hỏng `else if` — một lần; luật "bài sập ≠ BẮT" của dot_bien.py đã bắt đúng (LẠC).
+- **BỎ:** bước 038 thiếu vế "chưa có bảng khách" — bước 003 có sẵn khuôn, hai bài thử cũ bắt ngay ở lần chạy đầu (khoá đã làm việc).
+
+## Báo cáo (CLAUDE.md §7)
+```
+VIỆC:        MATKHAU-1 — App đăng nhập bằng mật khẩu, giữ 90 ngày, quên PIN đặt lại bằng mã, quầy xoá mật khẩu
+ĐÃ SỬA:      server/utils/matKhauKhach.js (mới) — luật, so (băm giả, NFC), đặt / đổi (tăng phien_so), xoá quầy, vuaXacMinh (xm 10 phút)
+             server/routes/kh/matKhau.js (mới) — POST /dang-nhap/mat-khau, PUT /mat-khau, PUT /pin (đổi cần pin_cu hoặc xm)
+             server/routes/kh/index.js — 3 dòng route; xac-minh ký xm; gia-han giữ pv; /toi co_mat_khau; bỏ khối PUT /pin cũ
+             server/middleware/khachAuth.js — hạn 90 ngày; token mang pv; so pv với phien_so (token cũ không pv = 0)
+             server/utils/maKhach.js — MK_SAI_SDT 5 · MK_SAI_IP 20 · MK_KHOA_PHUT 15; giuLuotMatKhau / xoaDemMatKhau (pos_kh_lan_thu loai mat_khau_sai);
+               giuLuotNhanMa không đếm loai đó
+             server/utils/pinKhach.js — kiemDangPin (dạng PIN một vị từ), boMat bỏ mat_khau_bam + co_mat_khau, xuất laBam
+             server/routes/kh/loi.js — 5 mã: MAT_KHAU_SAI, MAT_KHAU_YEU, MAT_KHAU_TRUNG_SDT, CAN_MAT_KHAU_CU, CAN_PIN_CU
+             server/routes/customers.js — POST /phone/:phone/xoa-mat-khau (checkPermission xoa_pin_khach)
+             server/nang_cap/038_mat_khau_khach.js (mới) — cột mat_khau_bam, phien_so
+             server/utils/donThu.js — COT_BI_MAT + mat_khau_bam (Q5) · server/routes/backup.js — boCot mat_khau_bam (Q4)
+             client/src/components/XoaMatKhauApp.jsx (mới) + pages/Customers.jsx (chỉ khi có quyền) + client/dist build
+             HOP_DONG_API_KH.md v22 · viec/MATKHAU-1/BAO_APPKH.md
+BÀI THỬ:     cong_cu/thu_MATKHAU1.js chạy trên gốc → ĐỎ 20 đạt · 70 hỏng (bản cuối 21 · 70); sau vá → XANH 95 · 0.
+             Bài cũ sửa (đỏ trên gốc, xanh sau vá): thu_KH1 157 · thu_KHAPI3 67 · thu_P3 102 · thu_HOPDONG_KH 110. Đột biến 42/42 BẮT, đối chứng xanh.
+             npm test -- --day-du: PASS 141 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    grep "kyTokenKhach(" server → 4 chỗ ký (index.js xac-minh qua tokenXacMinh, gia-han; matKhau.js dangNhap, doiMatKhau) — đều mang pv;
+             grep "mat_khau_bam =" server → 2 chỗ ghi (datMatKhau, xoaMatKhau) — đều tăng phien_so; grep "SELECT \* FROM pos_customers" → mọi đường trả ra
+             qua boMat / hoSo / chọn trường / COT_BI_MAT / boCot; câu đếm pos_kh_lan_thu → chỉ giuLuotNhanMa, đã lọc loai.
+CHƯA KIỂM:   Turso thật (ALTER … NOT NULL DEFAULT, giao dịch) — bài chạy trên file libsql cục bộ; thời gian trả lời thật qua mạng (bài chỉ đếm số lần so
+             băm, chưa đo lệch do câu đọc khách); màn quầy trên điện thoại thật (window.confirm) — chủ quán thử tay 3 thao tác; App KH chưa có màn mật khẩu
+             (KH-MK-1) nên luồng đầu-cuối App chưa thử; khôi phục sao lưu làm phien_so lùi (Phát hiện, chưa sửa); /cap-ma mọi nhân viên (Phát hiện).
+             Số bước 038 có thể trùng KH-MUA-2 — chat ghép kiểm (Q3).
+GIT:         (xem dòng git log cuối file — ghi lúc push)
+BÀI HỌC:     KHOÁ 2 (đề xuất) · NGUYÊN TẮC 2 (đề xuất) · BỎ 3 — chi tiết ở ## Bài học
+```
