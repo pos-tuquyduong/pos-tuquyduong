@@ -128,3 +128,11 @@ BÀI HỌC:     KHOÁ 4 (A4c đọc mọi thuộc tính viền · C1b quét mọ
 (Lần chạy trước báo `✗ [A16]` vì `bang_chung_do.txt` lúc đó chưa commit số 61 — đã commit và chạy lại: ĐẠT. `node tu_chay/cong.js chay . 3bf5df5^ HEAD viec/GIAO-DIEN-4b`.)
 
 HEAD ĐÃ KIỂM: ccf8dc5f
+
+## Chat bàn 43 (29.11)
+- Máy không đẩy được vì commit phiếu 3a731766 của chat trên nhánh từ xa → chat lùi nhánh về 3bf5df57, máy đẩy 92c81d2f, chat thêm lại phần phiếu mục E (929a4520).
+- Ghép viec/MATKHAU-1 (PR #114, b4088bc9) vào nhánh (e165f2a1): xung đột `kiem_tra_truoc_khi_giao.js` (giữ cả thu_GIAODIEN4b + thu_MATKHAU1) và `client/dist` (build lại).
+- `--day-du` máy chat ở e165f2a1: PASS 141 · FAIL 1 (thu_NDAPI1 — đỏ y hệt trên main, môi trường hộp cát) · CẢNH BÁO 1.
+- Gộp #114 TRƯỚC PR này.
+
+HEAD ĐÃ KIỂM: e165f2a1
