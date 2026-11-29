@@ -17,6 +17,9 @@
          theo đơn vị nào? kế hoạch ĐỌC và ghi rõ), DatHang.jsx:32–35, KiemKe.jsx:32–39. Máy chủ nhận số đã ở đơn vị LƯU.
        - duong.js:469 POST /chinh-tay (QUAN_LY), POST /phieu-nhan, POST /phieu-phat-sinh, POST /kiem-ke (KHO-GON-1). Bước nâng cấp: main có 001…037. -->
 
+**Chat bàn 43 (29.11):** nhánh đã ghép GIAO-DIEN-4b + MATKHAU-1 (a0a26da4 — hai PR #115, #114 chờ gộp). Bước nâng cấp: 038 đã dùng
+(MATKHAU-1), 039 dành cho KH-MUA-2 → việc này dùng **040**.
+
 **Chờ duyệt kế hoạch:** viết `viec/KHO-DON-VI-1/ke_hoach.md`, commit, push, rồi DỪNG ở bước 3 của `/lam-viec`.
 
 ## Mục tiêu
