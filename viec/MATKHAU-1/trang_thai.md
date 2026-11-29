@@ -24,3 +24,7 @@ Xem `ke_hoach.md` mục 7 (Q1–Q5) — cần chủ quán / chat trả lời khi
 
 ## Soát kế hoạch (agent phụ chỉ đọc)
 - Bắt: sót `donThu.js:31` (→ Q5), sót `thu_KH1.js:238`, thiếu ca D1 (PHIEN_BAN + nhật ký), D2, E1 đỏ, E4 thử tay, chữ ký `themCot` — đã bổ sung vào ke_hoach.md.
+
+## Bộ kiểm
+- Stop hook báo đỏ thu_BH2 G1 / thu_NDAPI1 A2: `fatal: bad revision 'cbbb809..HEAD'` — kho NÔNG (`is-shallow-repository` true), không phải lỗi code.
+  `git fetch -q --unshallow origin viec/MATKHAU-1` (chỉ tải lịch sử) → `npm test`: PASS 136 · FAIL 0 · CẢNH BÁO 1.
