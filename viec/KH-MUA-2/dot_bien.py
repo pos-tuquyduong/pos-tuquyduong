@@ -29,6 +29,8 @@ DOT_BIEN = [
                                   (D, 'const kq = await kiemVaBaoGia(khach, b);\n  return kq.status ? kq : { status: 200', 'const kq = await kiemVaBaoGia(khach, { ...b, __bg: 1 });\n  return kq.status ? kq : { status: 200', 1)], r'✗ A3a '),
   ('BV-GIU-BAO-PHI', 'mua2', [(D, " || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ? AND NOT (phone = ? AND bam IS ?)',\n    [ma, boQua.id ?? null, khach.phone, boQua.bam ?? null])", '', 1)], r'✗ A3h '),
   # soát vòng 1 lỗi 1: đưa ĐÚNG lỗi cũ trở lại — dòng giữ của cùng giỏ cũng tính là "đã dùng" → che lưới 10 giây
+  # soát vòng 2 lỗi 4: nới vế `bam` — mọi dòng của cùng khách đều được bỏ qua (giỏ khác cũng lọt tới GIA_DA_DOI)
+  ('VS-BO-VE-BAM', 'mua2', [(D, ' AND NOT (phone = ? AND bam IS ?)', ' AND NOT (phone = ?)', 1), (D, '[ma, boQua.id ?? null, khach.phone, boQua.bam ?? null]', '[ma, boQua.id ?? null, khach.phone]', 1)], r'✗ A3l '),
   ('VS-GIU-CHE-LUOI', 'mua2', [(D, ' AND NOT (phone = ? AND bam IS ?)', '', 1), (D, '[ma, boQua.id ?? null, khach.phone, boQua.bam ?? null]', '[ma, boQua.id ?? null]', 1)], r'✗ A3k '),
   # ── A3: một báo phí một đơn (UNIQUE trên dòng đơn App + tách hai khoá ở catch) ──
   ('BV-UNIQUE', 'mua2', [(D, "kq.gio.giao?.ma_bao_phi ?? null])).lastInsertRowid);", 'null])).lastInsertRowid);', 1)], r'✗ A3f '),
@@ -82,7 +84,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_khmua2_')
   for d in CHEP_THU_MUC:
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
-  for f in list(BAI.values()) + [HD, 'kiem_tra_truoc_khi_giao.js']:   # thu_GIAO1 T2 đọc danh sách bài của bộ kiểm
+  for f in list(BAI.values()) + [HD]:
     os.makedirs(os.path.dirname(os.path.join(tmp, f)) or tmp, exist_ok=True)
     shutil.copyfile(os.path.join(GOC, f), os.path.join(tmp, f))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))

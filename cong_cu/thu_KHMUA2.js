@@ -375,7 +375,9 @@ async function main() {
     const vc2 = await chuyenCuaDon(vd.j.ma_don);
     k('A4k đặt đơn voucher ship: shipping_fee 15.000 (phần khách trả), giam_ship 10.000, total 45.000, chuyến phi_khach 15.000', la(vd, 200) && Number(vo?.shipping_fee) === 15000
       && Number(vo?.giam_ship) === 10000 && Number(vo?.total) === 45000 && vc2?.phi_khach === 15000, `${moTa(vd)} · ${J(vo && { s: vo.shipping_fee, g: vo.giam_ship, t: vo.total })}`);
-    const the = await baoGia(kh, { mon: [{ loai: 'the', hang_id: hang, so_thang: 3 }], cach_nhan: 'giao', giao: { ma_bao_phi: bp4, ...NHAN } });
+    // Soát vòng 2 (lỗi 3): báo phí MỚI, sạch — bp4 đã bị đơn A4k dùng (đột biến sẽ đỏ oan vì BAO_PHI_DA_DUNG chứ không vì giỏ chỉ thẻ)
+    const bp5 = (await baoPhi(kh)).j.ma_bao_phi;
+    const the = await baoGia(kh, { mon: [{ loai: 'the', hang_id: hang, so_thang: 3 }], cach_nhan: 'giao', giao: { ma_bao_phi: bp5, ...NHAN } });
     k('A4l giỏ không có món pha (chỉ thẻ) mà chọn giao → 400 YEU_CAU_KHONG_HOP_LE', la(the, 400, 'YEU_CAU_KHONG_HOP_LE'), moTa(the));
   });
 
@@ -440,6 +442,10 @@ async function main() {
     k('A3k giỏ giao gửi lại với khoá MỚI trong 10 giây, đơn trước còn cho_tra → 200 đơn trước (trung: true, cùng ma_don), không phiên mới',
       la(t1, 200) && la(t2, 200) && t2.j.trung === true && t2.j.ma_don === t1.j.ma_don && await so('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan') === phienT,
       `${moTa(t1)} · ${moTa(t2)} · trung ${t2.j.trung}`);
+    // Soát vòng 2 (lỗi 4): vế `bam` của phép bỏ qua — cùng khách nhưng giỏ KHÁC (đổi ghi chú) mà báo phí đang bị đơn trước giữ → kiemBaoPhi báo
+    // BAO_PHI_DA_DUNG NGAY (trước GIA_DA_DOI) — không phải chỉ nhờ khoá UNIQUE ở sau.
+    const t3 = await datDon(khT, { ...gioGiao(bpT), mon: [{ ma: MA, so_luong: 1, ghi_chu: 'ít đá' }] }, 'qr', { tong_da_xem: 1 });
+    k('A3l cùng khách, giỏ KHÁC, báo phí đang bị giữ → 400 BAO_PHI_DA_DUNG ngay (không đi tiếp tới GIA_DA_DOI)', la(t3, 400, 'BAO_PHI_DA_DUNG'), moTa(t3));
     // QR về đúng hạn → đơn + chuyến; QR về SAU hết hạn → tiền vào ví, KHÔNG đơn, KHÔNG chuyến
     const bpQ = (await baoPhi(khA)).j.ma_bao_phi;
     const q1 = await datDon(khA, gioGiao(bpQ), 'qr');

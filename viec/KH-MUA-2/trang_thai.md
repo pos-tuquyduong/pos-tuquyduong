@@ -147,8 +147,9 @@ BÀI HỌC:
   Đột biến đưa ĐÚNG lỗi cũ trở lại: VS-GIU-CHE-LUOI. Hợp đồng v22 + BAO_APPKH.md ghi rõ lưới v5 áp cả đơn giao.
 - Lỗi 2 (D1 thiếu vế): bài thêm D1a — đơn giao chưa thu đủ → gọi tài xế 409 CHUA_THU_DU, không tạo chuyến (luật cũ GIAO-1, xanh cả trên gốc —
   ca giữ luật, không phải ca vá).
-- Lỗi 3 (D3 thiếu BV-GIANH): thêm BV-GIANH — chạy với bài thu_GIAO1.js (D4: quầy dùng lại báo phí). Đường App KHÔNG chạm được lớp này vì
-  lớp giữ UNIQUE ở dòng đơn App chặn trước (BV-UNIQUE / VS-TRUNG-CHUNG canh lớp đó) — ghi đúng lý do chọn bài khác.
+- Lỗi 3 (D3 thiếu BV-GIANH): thêm BV-GIANH. Lần đầu chạy với thu_GIAO1.js → SỐNG (GIAO-1 D4 dùng lại LẦN LƯỢT, phép đọc chặn sớm) → thêm ca
+  D1b trong thu_KHMUA2 (hai đơn quầy cùng báo phí CÙNG LÚC) → BV-GIANH chạy bài mua2, canh bằng ✗ D1b → BẮT. Đường App không chạm lớp này vì
+  lớp giữ UNIQUE ở dòng đơn App chặn trước (BV-UNIQUE / VS-TRUNG-CHUNG canh lớp đó).
 - Lỗi 4: một vị từ `nguoiNhanHopLe(ten, sdt)` ở giaoHang.js, docBaoPhiDon (quầy) và docGiao (App) cùng gọi. Đột biến VS-BO-KIEM-SDT đổi neo.
 - Lỗi 5 + chú thích dính dòng (donApp.js baoGia): sửa chú thích kiemBaoPhi; tách hai chú thích VOUCHER-2 / KH-MUA-2.
 - Tên đột biến thêm vòng 1: VS-GIU-CHE-LUOI, BV-GIANH (tổng 34).
