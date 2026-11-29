@@ -156,24 +156,26 @@ function docGio(b) {
 }
 
 /** KH-MUA-2: khối giao của thân App → { ma_bao_phi, ten, sdt, ghi_chu } (khoá lạ — vd `phi` — bỏ qua: phí do báo phí máy chủ) | lỗi.
- *  Người nhận: CÙNG điều kiện docBaoPhiDon của quầy (tên khác rỗng, SĐT 0 + 8–10 số) — báo sớm cả ở báo giá (quầy chỉ kiểm lúc tạo đơn). */
+ *  Người nhận: CÙNG hàm giaoHang.nguoiNhanHopLe với docBaoPhiDon của quầy — báo sớm cả ở báo giá (quầy chỉ kiểm lúc tạo đơn). */
 function docGiao(g) {
   const sai = thanLoi('YEU_CAU_KHONG_HOP_LE');
   if (!g || typeof g !== 'object' || typeof g.ma_bao_phi !== 'string' || !g.ma_bao_phi || g.ma_bao_phi.length > GIAO_TOI_DA.MA) return sai;
   if (g.ghi_chu != null && (typeof g.ghi_chu !== 'string' || g.ghi_chu.length > GIAO_TOI_DA.GHI_CHU)) return sai;
   const ten = typeof g.ten === 'string' ? g.ten.trim() : '', sdt = typeof g.sdt === 'string' ? g.sdt.trim() : '';
-  if (!ten || ten.length > GIAO_TOI_DA.TEN || !/^0\d{8,10}$/.test(sdt)) return thanLoi('GIAO_THIEU_NGUOI_NHAN');
+  if (!giaoHang.nguoiNhanHopLe(ten, sdt) || ten.length > GIAO_TOI_DA.TEN) return thanLoi('GIAO_THIEU_NGUOI_NHAN');
   return { ma_bao_phi: g.ma_bao_phi, ten, sdt, ghi_chu: (g.ghi_chu || '').trim() || null };
 }
 
 /** KH-MUA-2: báo phí dùng được cho đơn App của `khach` → dòng báo phí | lỗi. CHUNG cho báo giá và đặt đơn (báo giá quầy bỏ kiểm người nhận —
  *  kiểm chủ phải ở đây). Không có / của khách khác / của quầy (khach_id NULL) → CÙNG một lỗi (không lộ báo phí của người khác tồn tại).
- *  Đã có đơn, hoặc đang bị một dòng đơn App KHÁC giữ (boQuaDonApp = dòng của chính lần đặt này) → BAO_PHI_DA_DUNG. Quá hạn / thiếu người nhận:
- *  docBaoPhiDon của quầy (taoDon) báo — không chép luật đó vào đây. */
-async function kiemBaoPhi(khach, ma, boQuaDonApp = null) {
+ *  Đã có đơn, hoặc đang bị một dòng đơn App KHÁC giữ → BAO_PHI_DA_DUNG. Không tính: dòng của chính lần đặt này (boQua.id — giá đổi, tính lại)
+ *  và dòng CÙNG khách CÙNG giỏ (boQua.bam — soát vòng 1: để lưới 10 giây / đụng khoá ở datDon quyết, không che lưới đó). Quá hạn: docBaoPhiDon
+ *  của quầy (taoDon) báo — không chép luật đó vào đây. Người nhận: docGiao báo trước khi tới đây. */
+async function kiemBaoPhi(khach, ma, boQua = {}) {
   const bp = await queryOne('SELECT dia_chi, khach_id, order_id FROM pos_giao_bao_phi WHERE ma = ?', [ma]);
   if (!bp || bp.khach_id == null || Number(bp.khach_id) !== Number(khach.id)) return thanLoi('BAO_PHI_KHONG_HOP_LE');
-  if (bp.order_id != null || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ?', [ma, boQuaDonApp])) return thanLoi('BAO_PHI_DA_DUNG');
+  if (bp.order_id != null || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ? AND NOT (phone = ? AND bam IS ?)',
+    [ma, boQua.id ?? null, khach.phone, boQua.bam ?? null])) return thanLoi('BAO_PHI_DA_DUNG');
   return bp;
 }
 
@@ -263,7 +265,8 @@ async function baoGia(khach, gio, d) {
   let j = 0;
   const ghep = gio.dong.map((g) => (g.loai === 'the' ? { g, it: theCt } : g.loai === 'nap' ? { g, it: napCt } : { g, it: monCt[j], j: j++ }));
   return {
-    maDung, ghep, vouchersDung: ct.vouchers.map((v) => v.ma), phiKhach: ct.shipping_fee,   // KH-MUA-2: phần phí giao khách trả (sau voucher ship)   // VOUCHER-2: tạo phiên chỉ gửi voucher báo giá đã nhận (voucher hỏng đã báo ở voucher_loi)
+    maDung, ghep, vouchersDung: ct.vouchers.map((v) => v.ma),   // VOUCHER-2: tạo phiên chỉ gửi voucher báo giá đã nhận (voucher hỏng đã báo ở voucher_loi)
+    phiKhach: ct.shipping_fee,   // KH-MUA-2: phần phí giao khách trả (sau voucher ship)
     bao: {
       dong: ghep.map(({ g, it, j }) => (g.loai === 'the'
         ? { loai: 'the', hang_id: g.hang_id, so_thang: g.so_thang, ma: null, so_luong: 1, don_gia: it.unit_price, thanh_tien: it.unit_price }
@@ -279,12 +282,12 @@ async function baoGia(khach, gio, d) {
 }
 
 /** Kiểm giỏ + giờ + món rồi báo giá — dùng chung cho /gio/bao-gia và POST /don. */
-async function kiemVaBaoGia(khach, b, donAppId = null) {
+async function kiemVaBaoGia(khach, b, boQua = {}) {
   const gio = docGio(b);
   if (gio.status) return gio;
   const loiGio = gioCanPhaChe(gio) ? await kiemGio() : null;
   if (loiGio) return loiGio;
-  const bp = gio.giao ? await kiemBaoPhi(khach, gio.giao.ma_bao_phi, donAppId) : null;   // KH-MUA-2
+  const bp = gio.giao ? await kiemBaoPhi(khach, gio.giao.ma_bao_phi, boQua) : null;   // KH-MUA-2
   if (bp && bp.status) return bp;
   const d = await dungItems(gio.mon);
   if (d.status) return d;
@@ -330,7 +333,7 @@ async function datDon(khach, b) {
     const gio = docGio(b);
     return gio.status ? gio : thanLoi('YEU_CAU_KHONG_HOP_LE');
   }
-  const kq = await kiemVaBaoGia(khach, b);
+  const kq = await kiemVaBaoGia(khach, b, { bam });   // KH-MUA-2: cùng giỏ đang giữ báo phí → để lưới 10 giây dưới quyết
   if (kq.status) return kq;
   const trung = await queryOne(`SELECT a.* FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id
     WHERE a.phone = ? AND ${THAY_DUOC} AND a.bam = ? AND a.tao_luc > ? AND p.trang_thai = 'cho' AND p.het_han > ? ORDER BY a.id DESC LIMIT 1`,
@@ -375,7 +378,7 @@ async function datDon(khach, b) {
       throw new Error('KH-MUA-1: mất dòng giữ khoá gửi');
     }
     if (tp.body.phien.tong !== kq.bao.tong) {   // giá đổi đúng giữa báo giá và tạo phiên
-      const moi = await kiemVaBaoGia(khach, b, appId);   // KH-MUA-2: báo phí đang do chính dòng này giữ — không tính là "đã dùng"
+      const moi = await kiemVaBaoGia(khach, b, { id: appId, bam });   // KH-MUA-2: báo phí đang do chính dòng này giữ — không tính là "đã dùng"
       return moi.status ? moi : thanLoi('GIA_DA_DOI', { bao_gia: moi.bao });
     }
     if (tra.cach === 'tai_khoan') {
