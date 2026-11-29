@@ -1,19 +1,23 @@
 GIAO-DIEN-4b — bằng chứng ĐỎ trên code CHƯA VÁ (cây của commit PHIẾU 3bf5df5, giải nén bằng `git archive`; node_modules nối vào CHỈ để chạy)
 
 1) cong_cu/thu_GIAODIEN4b.js (bài mới) chạy trên bản chưa vá: node cong_cu/thu_GIAODIEN4b.js --goc <bản chưa vá>   → thoát 1
-   17 đạt · 25 hỏng. Dòng đỏ tiêu biểu:
+   18 đạt · 37 hỏng (25 ca mục A–D của phiếu đầu + 12 ca mục E của bổ sung 29.11). Dòng đỏ tiêu biểu:
   ✗ A1a Kho/index.jsx dùng <TieuDeMan icon={Package|Warehouse} ten="…">, KHÔNG còn <h1 className="page-title"> trần
   ✗ A2b .kho-tab.on: nền VÀ viền đỏ chung var(--do), chữ trắng  — #0f766e | #0f766e
   ✗ A2c kho.css KHÔNG còn mã xanh ngọc #0f766e / #f0fdfa
   ✗ A3c .kho-the bo 16px, viền kem; .kho-chon (thẻ đang chọn) viền đỏ var(--do)  — 10px | #0f766e
   ✗ A4a không emoji / ký hiệu ✓ ✕ ⚠ ☐ trong mã của Kho/* (trừ ô ☐ khối in)  — 17 dòng
-  ✗ B1a Layout.jsx: bảng TEN_VAI_TRO khai báo MỘT chỗ; tenVaiTro(user?.role) gọi đúng 2 chỗ; không còn chuỗi Owner / Manager / Staff
+  ✗ B1a Layout.jsx: bảng TEN_VAI_TRO khai báo MỘT chỗ; tenVaiTro(user?.role) gọi đúng 1 chỗ …; không còn chuỗi Owner / Manager / Staff
   ✗ B1b owner → Chủ quán · manager → Quản lý · staff → Nhân viên
   ✗ B2a điện thoại (390 px): hàng nhóm món (.bh-hang-tren) MỘT hàng vuốt ngang — flex-wrap nowrap, overflow-x auto, ẩn thanh cuộn
   ✗ B2d ngay biên: 768 px một hàng, 769 px xuống dòng
   ✗ C1a không emoji / ký hiệu trong mã của Orders · Reports · DonApp · DoiSoat · ViKhach · SoSach · Layout  — 65 dòng
+  ✗ E1a viewport có viewport-fit=cover …
+  ✗ E1c điện thoại (390 px): body chừa chỗ dưới thanh giờ — padding-top có env(safe-area-inset-top) …
+  ✗ E2a .mobile-menu hết nền trắng: dùng CHUNG var(--sidebar-bg) với thanh bên  — white
+  ✗ E2e mục đang chọn trong menu kéo ra là lớp .nav-item.active của thanh bên …
   ✗ D1a kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_GIAODIEN4b.js')
-SỐ CA cong_cu/thu_GIAODIEN4b.js: 42
+SỐ CA cong_cu/thu_GIAODIEN4b.js: 55
 
 2) cong_cu/thu_GOI1.js (bài cũ sửa vì chữ có emoji — LUAT §6.8; bản MỚI của bài chạy trên Reports.jsx CHƯA VÁ) → thoát 1
   ✗ B1g Reports.jsx: … ĐÚNG 3 nút lọc dang_dung / lau / xong …  — [{ k: 'dang_dung', l: 'Đang dùng' }, { k: 'lau', l: '⏳ Lâu chưa lấy' }, …
