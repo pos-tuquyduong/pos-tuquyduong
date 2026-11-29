@@ -76,14 +76,15 @@ nút ← luôn ở trên cùng; Kho chỉ hiện việc hằng ngày, việc cà
   chưa tick → dòng nhắc. Khối **Ghi chú nhanh** ở CUỐI; nút "Chép topping & ghi chú cho cả nhóm <TÊN nhóm>" (tên, không mã) — hỏi trước khi chép.
 ### D. Kho hai tầng (C1)
 - D1 Hàng chính: Việc hôm nay · Pha chế · Nhận hàng · Phát sinh · Tồn kho · Phiếu · Đặt hàng · **Thiết lập** (chỉ chủ / quản lý). Thiết lập mở hàng
-  con: Món & công thức · Nguyên liệu · Định mức · Cài đặt kho (· Nhập từ SX — xem E). Huy hiệu cũ giữ đúng chỗ.
+  con: Món & công thức · Nguyên liệu · Định mức · Cài đặt kho (Nhập từ SX bỏ — xem E). Huy hiệu cũ giữ đúng chỗ.
 - D2 Bỏ tab "Chưa sẵn sàng bán" → chip lọc "Chưa sẵn sàng bán N" trong danh sách món, đếm bằng CÙNG vị từ máy chủ đang dùng (`banHang.monChuaSan`) —
   không viết vị từ thứ hai (K4). Lối "Mở món" từ chỗ khác (moId) vẫn mở đúng món.
 - D3 Màn con Kho có ← ở TRÊN: món (sửa / thêm), xem phiếu (← Phiếu), Nguyên liệu › danh mục / nhà cung cấp (← Nguyên liệu). Dùng nút lui chung của
   GIAO-DIEN-5 nếu đã gộp (chat ghép main trước); chưa có thì dùng TieuDeMan + một nút, không chép CSS lần hai.
-### E. Nhập từ SX — CHỜ CHỦ QUÁN CHỌN (chat ghi kết quả vào đây; chưa có dòng "CHỌN:" thì KHÔNG làm E, giữ tab như cũ trong Thiết lập)
-- Phương án chat đề xuất: A = bỏ hẳn (màn NhapSx.jsx, POST /kho/nhap-sx, server/kho/nhapSx.js, bài thử chỉ của nó) vì đã nhập xong 28–29.10 và SX đã
-  tách 17.11; dữ liệu đã nhập giữ nguyên; code còn trong lịch sử git. B = giữ, chỉ nằm trong Thiết lập.
+### E. Bỏ hẳn "Nhập từ SX" — CHỌN: A (chủ quán 29.11 14:36)
+- Bỏ màn NhapSx.jsx, nút tab, POST /kho/nhap-sx (duong.js), server/kho/nhapSx.js + mọi chỗ chỉ nó dùng (multer cho đường này, THU_MUC_TAM…) và bài thử
+  chỉ của nó (bài sửa thường, LUAT §6.8, ghi SỐ CA). Dữ liệu đã nhập GIỮ NGUYÊN (không đụng bảng). Trước khi xoá: grep mọi chỗ gọi nhapSx /
+  hằng số của nó (TEN_CHINH_THUC, chuanTenHienThi…) — hàm dùng chung ở tinh.js giữ lại. Ca thử: POST /kho/nhap-sx → 404; Kho không còn nút.
 ### F. Kiểm
 - F1 `cong_cu/thu_KHOMON1.js` (giả lập máy chủ thật + CSDL thử) ĐỎ trên gốc. Ca bắt buộc: nhóm Topping xoá / đổi tên / đổi mã gọi thẳng route → 409
   NHOM_CO_DINH; thứ tự nhóm Topping đổi được; bước nâng cấp chạy 2 lần không đổi, món la_topping cũ sang đúng nhóm; mọi đường ghi món giữ "topping ⇔
@@ -134,4 +135,4 @@ có (khoá nhóm Topping ở máy chủ, quyền từng phần của đường l
 ## Cấm
 - KHÔNG sửa server/routes/kh/**, server/utils/donApp.js, server/routes/orders.js, HOP_DONG_API_KH.md (câu trả App không đổi — buộc đổi thì DỪNG hỏi).
 - KHÔNG sửa client/src/pages/BanHang/** ngoài việc đọc; quầy giữ hành vi TOPPING-1 / TOPPING-2.
-- KHÔNG đổi cách tính giá, tồn, phiếu; không tự quyết A3 (chờ duyệt kế hoạch) và E (chờ chủ quán chọn).
+- KHÔNG đổi cách tính giá, tồn, phiếu; không tự quyết A3 (chờ duyệt kế hoạch).
