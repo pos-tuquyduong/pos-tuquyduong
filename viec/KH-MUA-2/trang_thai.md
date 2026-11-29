@@ -509,3 +509,15 @@ lệnh chạy script), B-DICHCHU (đích ghi là biến), B-CD-VITRI, B-CHUONGTR
 (2 cảnh báo A16: thu_HOPDONG_KH gốc 104 ca ≠ head 113; thu_KHMUA2 gốc 69 ca ≠ head 72 — trên gốc vài mục dừng sớm vì cửa chưa có
 ("bài chạy hết mục"), đúng trường hợp cảnh báo ghi "bỏ qua"; bằng chứng đỏ ở bang_chung_do.txt dùng dòng tổng của cùng lần chạy.)
 HEAD ĐÃ KIỂM: e0d25209
+
+## Chat bàn 43 (29.11) — soát lần cuối + ghép
+- Soát thay vòng sửa 4 (23c5bc07, f43eac98): ca A4l nay cho hạng có gói 3 tháng ĐANG BÁN → chạm đúng nhánh nguy hiểm; orders.js lời BAO_PHI_DA_DUNG lấy từ
+  `giaoHang.LOI_BAO_PHI` (cùng chữ cũ, grep "Báo phí này đã dùng" chỉ còn một chỗ). ĐẠT.
+- Ghép viec/GIAO-DIEN-4b (#115, gồm MATKHAU-1 #114) → 21529572: **bước nâng cấp 038_giao_app → 039_giao_app** (038 là MATKHAU-1; hai bước cùng số thì
+  bước sau đụng khoá pos_nang_cap và bị BỎ QUA); **hợp đồng /api/kh v22 → v23** (MATKHAU-1 giữ v22; "Ghi chú v23", nhật ký v23, `phien_ban` 23,
+  thu_HOPDONG_KH + BAO_APPKH.md đổi theo); xung đột loi.js / thu_HOPDONG_KH.js / HOP_DONG giữ cả hai việc; build lại client/dist.
+- Máy chat ở 21529572: thu_HOPDONG_KH 122/0 · thu_KHMUA2 72/0 · thu_MATKHAU1 95/0 · thu_KH1 157/0 · thu_GIAODIEN4b 61/0;
+  `--day-du` PASS 142 · FAIL 1 (thu_NDAPI1 — đỏ y hệt trên main, môi trường hộp cát) · CẢNH BÁO 1.
+- Gộp #114 → #115 → PR này. Sau gộp gửi BAO_APPKH.md (v23) cho App KH.
+
+HEAD ĐÃ KIỂM: 21529572
