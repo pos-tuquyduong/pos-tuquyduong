@@ -28,7 +28,6 @@ DOT_BIEN = [
   ('VS-CHU-CHI-DAT-DON', 'mua2', [(D, 'const bp = gio.giao ? await kiemBaoPhi', 'const bp = gio.giao && !b.__bg ? await kiemBaoPhi', 1),
                                   (D, 'const kq = await kiemVaBaoGia(khach, b);\n  return kq.status ? kq : { status: 200', 'const kq = await kiemVaBaoGia(khach, { ...b, __bg: 1 });\n  return kq.status ? kq : { status: 200', 1)], r'✗ A3a '),
   ('BV-GIU-BAO-PHI', 'mua2', [(D, " || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ?', [ma, boQuaDonApp])", '', 1)], r'✗ A3h '),
-  ('BV-HET-HAN', 'mua2', [(D, "  if (bp.het_han <= getNow()) return thanLoi('BAO_PHI_HET_HAN');\n", '', 1)], r'✗ A3d '),
   # ── A3: một báo phí một đơn (UNIQUE trên dòng đơn App + tách hai khoá ở catch) ──
   ('BV-UNIQUE', 'mua2', [(D, "kq.gio.giao?.ma_bao_phi ?? null])).lastInsertRowid);", 'null])).lastInsertRowid);', 1)], r'✗ A3f '),
   ('VS-TRUNG-CHUNG', 'mua2', [(D, "return thanLoi(!cungKhoa && kq.gio.giao ? 'BAO_PHI_DA_DUNG' : 'DANG_XU_LY');", "return thanLoi('DANG_XU_LY');", 1)], r'✗ A3f '),
@@ -64,7 +63,7 @@ DOT_BIEN = [
   ('VS-CHU-KHONG-HOAN-301', 'mua2', [(G, 'v.trim().length <= CHU_KHONG_HOAN_TOI_DA,', 'v.trim().length <= CHU_KHONG_HOAN_TOI_DA + 1,', 1)], r'✗ A6e '),
   ('VS-MO-KHONG-DIEM-LAY', 'mua2', [(K, 'const mo = aha.daCai() && !!cd.diem_lay;', 'const mo = true;', 1)], r'✗ A6c '),
   # ── D2: băm giỏ ──
-  ('BV-BAM-GIAO', 'mua2', [(D, "\n  ...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])])).digest('hex');", "])).digest('hex');", 1)], r'✗ D2c '),
+  ('BV-BAM-GIAO', 'mua2', [(D, "...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])", '...[]', 1)], r'✗ D2c '),
   ('VS-BAM-LUON-GIAO', 'mua2', [(D, "...(b.cach_nhan === 'giao' ? [b.giao ?? null] : [])", '...[b.giao ?? null]', 1)], r'✗ D2b '),
   # ── C1: hợp đồng v22 ──
   ('BV-HOPDONG-CUA-BAO-PHI', 'hd', [(HD, '    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan"] }\n', '', 1),

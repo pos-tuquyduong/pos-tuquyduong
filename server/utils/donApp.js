@@ -168,12 +168,12 @@ function docGiao(g) {
 
 /** KH-MUA-2: báo phí dùng được cho đơn App của `khach` → dòng báo phí | lỗi. CHUNG cho báo giá và đặt đơn (báo giá quầy bỏ kiểm người nhận —
  *  kiểm chủ phải ở đây). Không có / của khách khác / của quầy (khach_id NULL) → CÙNG một lỗi (không lộ báo phí của người khác tồn tại).
- *  Đã có đơn, hoặc đang bị một dòng đơn App KHÁC giữ (boQuaDonApp = dòng của chính lần đặt này) → BAO_PHI_DA_DUNG; quá hạn → BAO_PHI_HET_HAN. */
+ *  Đã có đơn, hoặc đang bị một dòng đơn App KHÁC giữ (boQuaDonApp = dòng của chính lần đặt này) → BAO_PHI_DA_DUNG. Quá hạn / thiếu người nhận:
+ *  docBaoPhiDon của quầy (taoDon) báo — không chép luật đó vào đây. */
 async function kiemBaoPhi(khach, ma, boQuaDonApp = null) {
-  const bp = await queryOne('SELECT dia_chi, khach_id, order_id, het_han FROM pos_giao_bao_phi WHERE ma = ?', [ma]);
+  const bp = await queryOne('SELECT dia_chi, khach_id, order_id FROM pos_giao_bao_phi WHERE ma = ?', [ma]);
   if (!bp || bp.khach_id == null || Number(bp.khach_id) !== Number(khach.id)) return thanLoi('BAO_PHI_KHONG_HOP_LE');
   if (bp.order_id != null || await queryOne('SELECT 1 AS co FROM pos_don_app WHERE ma_bao_phi = ? AND id IS NOT ?', [ma, boQuaDonApp])) return thanLoi('BAO_PHI_DA_DUNG');
-  if (bp.het_han <= getNow()) return thanLoi('BAO_PHI_HET_HAN');
   return bp;
 }
 
