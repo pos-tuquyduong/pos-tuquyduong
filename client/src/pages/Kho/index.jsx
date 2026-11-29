@@ -91,7 +91,7 @@ export default function Kho() {
   const luiNgan = () => { if (ngan.length === 1) setLanDong((n) => n + 1); setNgan(ngan.slice(0, -1)); };
   const tenTab = tabs.find((t) => t.ma === tab)?.ten || 'Kho';
   const dinh = ngan[ngan.length - 1];
-  const doiTab = (ma) => { if (ngan.length) setLanDong((n) => n + 1); setNgan([]); setTab(ma); };
+  const doiTab = (ma) => setTab(ma);   // hàng nút tab chỉ hiện khi KHÔNG mở thẻ / phiếu
 
   return (
     <div>
