@@ -1,0 +1,67 @@
+MATKHAU-1 — bằng chứng ĐỎ trên code gốc (main d4f446a9 = HEAD ce442e7) · 29.11.2026
+Cách chạy gốc: `git archive ce442e7` ra thư mục nháp (server/ + client/src gốc; với bài cũ: cả kho gốc), chép bản MỚI của bài thử vào, chạy.
+  - thu_MATKHAU1.js:  node cong_cu/thu_MATKHAU1.js --may-chu <nháp>/goc/server
+  - 4 bài cũ sửa:     cd <nháp>/goc2 && node cong_cu/<bài>   (kho gốc + bản mới của bài)
+
+== cong_cu/thu_MATKHAU1.js (bản cuối 697d77de) trên server/ + client/src GỐC → 20 đạt · 70 hỏng
+  ✗ N1 pos_customers có mat_khau_bam + phien_so (qua bước nâng cấp *_mat_khau_khach.js, đã ghi pos_nang_cap)
+  ✗ M1a/b/d 5 ký tự → 400 MAT_KHAU_YEU  — HTTP 404 · KHONG_TIM_THAY   (… cùng dạng: rỗng, không phải chuỗi, null, 111111, aaaaaa, 73 byte)
+  ✗ M1c = SĐT / bỏ số 0 đầu / 84… / +84… → 400 MAT_KHAU_TRUNG_SDT  — HTTP 404 · KHONG_TIM_THAY
+  ✗ M1a–d 6 ký tự / 111112 / đúng 72 byte / SĐT đổi 1 số → 200  — HTTP 404 · KHONG_TIM_THAY
+  ✗ M1e cột lưu BĂM bcrypt ($2…), không phải chữ thô
+  ✗ M1i gõ cùng mật khẩu ở dạng Unicode NFD (bàn phím khác) → vẫn đăng nhập được  — HTTP 401 · KH_TOKEN_SAI
+  ✗ M2a đúng → 200, token khách (loai kh, đúng id, KHÔNG xm), khach cùng danh sách trường với xac-minh  — HTTP 401
+  ✗ M2a token đăng nhập mật khẩu dùng được (/toi 200)
+  ✗ M2b bốn nhánh sai → CÙNG 400 MAT_KHAU_SAI, cùng nguyên thân trả  — 4 × HTTP 401
+  ✗ M2c mỗi nhánh sai so băm ĐÚNG 1 lần  — 0 | 0 | 0 | 0
+  ✗ M2 SĐT sai dạng → 400 SDT_KHONG_HOP_LE
+  ✗ M2d 4 lần sai rồi đúng → 200
+  ✗ M2g sau khi đúng: thêm 4 lần sai nữa vẫn đăng nhập được
+  ✗ M2e 5 lần sai đều 400 MAT_KHAU_SAI; lần 6 (dù ĐÚNG) → 429 QUA_NHIEU_LAN, không so băm
+  ✗ M2e khoá theo SĐT: đổi IP vẫn 429
+  ✗ M2f 15 phút − 5 giây → vẫn 429 · ✗ M2f 15 phút + 5 giây → mở lại, đúng → 200
+  ✗ M2h 20 lượt sai CÙNG LÚC → chỉ 5 lượt được so  — so 0 · 20 × 401
+  ✗ M2i 20 SĐT sai trên một IP … · ✗ M2i ngay dưới trần …
+  ✗ M3a đặt LẦN ĐẦU … → 200 + token mới  — HTTP 404 · ✗ M3a đặt lần đầu cũng làm phiên cũ hết hạn  — HTTP 200
+  ✗ M3b · M3c · M3 (mới yếu) · M3d · M3g · M3h · M3e (xm) · M3e (quên) · M3f × 2 · M3i · M3j
+  ✗ M4a mọi token App cấp ra hạn ĐÚNG 90 ngày  — xac-minh: 2592000 | gia-han: 2592000 | …
+  ✗ M4b token cũ gia hạn được → token mới 90 ngày · ✗ M4b token kiểu cũ của khách ĐÃ đặt mật khẩu → 401  — HTTP 200
+  ✗ M5a co_mat_khau false trước khi đặt, true sau khi đặt  — undefined → undefined · ✗ M5b
+  ✗ P1b có PIN, không pin_cu, token không xm → 400 CAN_PIN_CU, PIN nguyên  — HTTP 200
+  ✗ P1c pin_cu sai → 400 PIN_SAI  — HTTP 200 · ✗ P1c sai 5 lần → 423 PIN_DANG_KHOA  — HTTP 200
+  ✗ P2b xác minh cách đây 10 phút + 5 giây → 400 CAN_PIN_CU  — HTTP 200
+  ✗ P2c token gia hạn từ token xác minh KHÔNG giữ quyền đổi PIN … — HTTP 200 · ✗ P2d
+  ✗ Q1a nhân viên (staff) → 403  — HTTP 404 · ✗ Q1a không đăng nhập → 401  — HTTP 404
+  ✗ Q1b · Q1c · Q1d · Q1e (cửa quầy chưa có — 404)
+  ✗ M1f 9 đường (App + quầy) không trả mat_khau_bam / băm · ✗ Q1f hồ sơ quầy có co_mat_khau = true
+  ✗ M1h nhật ký dọn dữ liệu thử … KHÔNG chứa băm mật khẩu
+  ✗ K5g 10 lần sai mật khẩu trong giờ → nhận mã bill KHÔNG bị 429  — đếm 0 · HTTP 401
+  ✗ M-D1 năm mã mới có trong loi.js, đều 400  — MAT_KHAU_SAI:null …
+  ✗ G: bài chạy hết mục  — Build failed with 1 error (chưa có XoaMatKhauApp.jsx)
+  ✗ M1g … không dòng nào chứa mật khẩu đã gửi (73) hay băm (0)
+  20 đạt · 70 hỏng
+  (Ghi chú: M-D0 "hợp đồng" xanh trong lượt này vì bài đọc HOP_DONG_API_KH.md của kho đang chạy (đã sửa), không theo --may-chu.
+   Lượt đầu 29.11 trên kho gốc thật (bài f4508aab, trước khi sửa hợp đồng): M-D0 ĐỎ — "PHIEN_BAN 21"; 19 đạt · 69 hỏng.)
+
+== cong_cu/thu_KH1.js (bản mới) trên kho GỐC → 155 đạt · 2 hỏng
+  ✗ A3 token hạn ĐÚNG 90 ngày (MATKHAU-1: 30 → 90)  — 2592000
+  ✗ E1 GET /toi → 200, đúng 10 trường co_mat_khau · dia_chi · … · xung_ho  — HTTP 200 · dia_chi,hang,ngay_sinh,ngay_tao,qr,sdt,so_du_vi,ten,xung_ho
+
+== cong_cu/thu_KHAPI3.js (bản mới) trên kho GỐC → 65 đạt · 2 hỏng
+  ✗ D1 → 200, token mới ký khoá khách, cùng id, hạn 90 ngày  — HTTP 200
+  ✗ D1 het_han cách giờ VN hiện tại 90 ngày (± 60 giây)  — 5184000
+
+== cong_cu/thu_P3.js (bản mới) trên kho GỐC → 101 đạt · 1 hỏng
+  ✗ E7 App KH A đổi PIN KHÔNG gửi PIN cũ → 400 CAN_PIN_CU, PIN A nguyên  — HTTP 200
+
+== cong_cu/thu_HOPDONG_KH.js (bản mới) trên kho GỐC → 101 đạt · 3 hỏng
+  ✗ server/utils/pinKhach.js (function kiemDangPin…): 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
+  ✗ server/routes/kh/matKhau.js: 0 mã đều trong ma_loi  — không thấy mã nào
+  ✗ server/utils/matKhauKhach.js: 0 mã đều trong ma_loi  — không thấy mã nào
+
+== Số ca trên code ĐÃ VÁ (HEAD 0ba80956)
+SỐ CA cong_cu/thu_MATKHAU1.js: 94
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI3.js: 67
+SỐ CA cong_cu/thu_P3.js: 102
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 110
