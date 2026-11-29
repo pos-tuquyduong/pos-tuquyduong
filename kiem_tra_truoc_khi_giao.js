@@ -839,6 +839,8 @@ chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều v
 chayBaiThat('cong_cu/thu_DANGNHAP2.js');   // DANG-NHAP-2: đăng nhập POS giới hạn 5 lần sai / 15 phút theo cặp (tên + IP), 20 lần theo IP, câu báo chung
 chayBaiThat('cong_cu/thu_GIAODIEN2.js');   // GIAO-DIEN-2: Quản lý 6 nhóm + tìm nhanh, nút mở thẳng đúng màn, gỡ chữ / trang SX, Khách hàng gọn, Hạng thành viên, chữ Thực thu
 chayBaiThat('cong_cu/thu_GIAODIEN3.js');   // GIAO-DIEN-3: màn vừa khít mọi thiết bị — .main-content min-width 0, iPhone không tự phóng chữ, hàng tab Kho xuống dòng ở máy tính
+chayBaiThat('cong_cu/thu_GIAODIEN4b.js');   // GIAO-DIEN-4b: Kho theo mẫu (chip đỏ, thẻ giấy, biến màu), vai trò tiếng Việt một bảng, hàng nhóm món một dòng vuốt ngang ở điện thoại, hết emoji ở màn hay dùng
+chayBaiThat('cong_cu/thu_MATKHAU1.js');   // MATKHAU-1: App đăng nhập mật khẩu (băm, cùng lời sai, 5 / SĐT · 20 / IP), phiên hết khi đổi / quầy xoá, đổi PIN cần PIN cũ hoặc vừa xác minh mã, token 90 ngày
 chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem sơn mài + bill giấy, icon thay emoji, khẩu hiệu thanh bên, hình ly vẽ khi chưa ảnh, khối in giữ nguyên
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.

@@ -3,6 +3,7 @@
 // Công tắc "Máy ở quán" lưu riêng máy này (mặc định tắt) — chỉ máy bật mới kêu chuông. Tiếng / âm lượng ở Cài đặt › Giờ hoạt động.
 // KH-THE-1: đơn có thẻ hạng hiện nhãn (máy chủ đã cấp hạng lúc thu, quầy không pha dòng thẻ); đơn chỉ có thẻ tới đây đã "Xong".
 import { useState, useEffect } from 'react';
+import { BellRing, Ban, Wallet, X } from 'lucide-react';
 import { api } from '../utils/api';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { mayOQuan, datMayOQuan, keuChuong, AM_LUONG_MAC_DINH } from '../components/DonAppNoi';
@@ -54,7 +55,7 @@ export default function DonApp() {
   return (
     <div className="page">
       <div className="card">
-        <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🔔 Đơn App</div>
+        <div className="card-title" style={{ margin: '0 0 0.5rem' }}><BellRing className="ic" size="1em" /> Đơn App</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 12 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
             <input type="checkbox" checked={may} onChange={(e) => doiMay(e.target.checked)} />
@@ -71,7 +72,7 @@ export default function DonApp() {
             const het = /(?:HET_HANG|THIEU_NGUYEN_LIEU|CHUA_CO_CONG_THUC): ([^)]+)\)/.exec(d.ly_do || '');
             return (
               <div key={d.id} style={{ border: `1px solid ${het ? '#dc2626' : '#f59e0b'}`, background: het ? '#fee2e2' : '#fef3c7', borderRadius: 6, padding: '8px 10px', margin: '8px 0' }}>
-                <strong>{het ? '⛔' : '💰'} {d.so_hd || d.ma}</strong> · {d.ten_khach}
+                <strong>{het ? <Ban className="ic" size="1em" /> : <Wallet className="ic" size="1em" />} {d.so_hd || d.ma}</strong> · {d.ten_khach}
                 {het ? ` · hết ${het[1]} — đã hoàn ${tien(d.so_tien)} vào ví khách` : ` · ${tien(d.so_tien)} vào ví khách`}
                 <span style={{ color: '#9ca3af', fontSize: 12 }}> · {(d.gio || '').slice(11, 16)}</span>
                 <div style={{ fontSize: 13, marginTop: 2 }}>{String(d.ly_do || '').replace(/\b(0\d{2})\d{4}(\d{3})\b/g, '$1****$2')}</div>
@@ -102,7 +103,7 @@ export default function DonApp() {
                 <button className="btn btn-primary" disabled={dangBam === d.id} onClick={() => bam(d, 'xong')}>Xong</button>
               )}
               {huyDuoc(d) && (
-                <button className="btn btn-outline" style={{ color: '#b91c1c', marginLeft: 8 }} onClick={() => setHuy(d)}>✕ Huỷ đơn</button>
+                <button className="btn btn-outline" style={{ color: '#b91c1c', marginLeft: 8 }} onClick={() => setHuy(d)}><X className="ic" size="1em" /> Huỷ đơn</button>
               )}
               {d.nguoi_lam && <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>
                 Làm: {d.nguoi_lam} {(d.luc_lam || '').slice(11, 16)}{d.nguoi_xong ? ` · Xong: ${d.nguoi_xong} ${(d.luc_xong || '').slice(11, 16)}` : ''}

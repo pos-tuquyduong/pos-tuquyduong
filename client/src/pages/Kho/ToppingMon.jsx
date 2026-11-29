@@ -4,6 +4,7 @@
  * của sản phẩm topping (ô "Giá bán" ở Thông tin bán); ô "Bán riêng" trống = chỉ thêm vào ly.
  */
 import { useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { productsApi } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import AnhMon from '../BanHang/AnhMon';   // ANH-MON-1: ảnh topping (tải ở Thông tin bán của chính món topping)
@@ -79,12 +80,12 @@ export default function ToppingMon({ sp }) {
           <div className="kho-nho" style={{ margin: '0.5rem 0 0.25rem' }}>Topping được thêm vào món này</div>
           <div className="kho-hang" style={{ flexWrap: 'wrap' }}>
             {dsTp.map((t) => <button key={t.id} className={`btn btn-sm ${f.topping.includes(t.id) ? 'btn-primary' : 'btn-outline'}`} onClick={() => lat(t.id)}>
-              {f.topping.includes(t.id) ? '✓ ' : ''}{t.name}</button>)}
+              {f.topping.includes(t.id) && <><Check className="ic" size="1em" />{' '}</>}{t.name}</button>)}
             {!dsTp.length && <span className="kho-nho">Chưa có topping — tạo món, đặt kiểu "Làm sẵn" + công thức, rồi tick "Đây là topping".</span>}
           </div>
           <div className="kho-nho" style={{ margin: '0.75rem 0 0.25rem' }}>Ghi chú nhanh (nút ở khung chọn món)</div>
           <div className="kho-hang" style={{ flexWrap: 'wrap' }}>
-            {f.ghi_chu_nhanh.map((x) => <button key={x} className="btn btn-sm btn-outline" onClick={() => setF({ ...f, ghi_chu_nhanh: f.ghi_chu_nhanh.filter((y) => y !== x) })}>{x} ✕</button>)}
+            {f.ghi_chu_nhanh.map((x) => <button key={x} className="btn btn-sm btn-outline" onClick={() => setF({ ...f, ghi_chu_nhanh: f.ghi_chu_nhanh.filter((y) => y !== x) })}>{x} <X className="ic" size="1em" /></button>)}
             {!f.ghi_chu_nhanh.length && <span className="kho-nho">Chưa có — nếu cũng không có topping, chạm món là vào giỏ</span>}
           </div>
           <div className="kho-hang"><input className="input" maxLength={30} placeholder="Thêm ghi chú nhanh, vd Ít đá" value={moi} onChange={(e) => setMoi(e.target.value)}

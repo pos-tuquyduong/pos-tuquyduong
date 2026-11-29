@@ -303,11 +303,12 @@ async function main() {
     const d = await dangKy();
     const r = await goi('POST', '/kh/gia-han', undefined, { tk: d.tk });
     let tt = null; try { tt = jwt.verify(r.j.token, KHOA_KH); } catch { /* không có / sai */ }
-    k('D1 → 200, token mới ký khoá khách, cùng id, hạn 30 ngày', la(r, 200) && !!tt && tt.loai === 'kh' && tt.id === jwt.decode(d.tk).id && tt.exp - tt.iat === 30 * 86400, moTa(r));
+    // MATKHAU-1 (chủ quán 11.11): hạn đăng nhập 30 → 90 ngày.
+    k('D1 → 200, token mới ký khoá khách, cùng id, hạn 90 ngày', la(r, 200) && !!tt && tt.loai === 'kh' && tt.id === jwt.decode(d.tk).id && tt.exp - tt.iat === 90 * 86400, moTa(r));
     const mong = tt ? new Date(tt.exp * 1000 + 7 * 3600 * 1000).toISOString().slice(0, 19) : '';
     k('D1 het_han = exp đổi sang giờ VN (TZ=UTC), dạng YYYY-MM-DDTHH:mm:ss không hậu tố', !!tt && r.j.het_han === mong, `${r.j.het_han} ≠ ${mong}`);
-    const lech = tt && (await db.queryOne('SELECT ABS(julianday(?) - julianday(?, ?)) * 86400 AS g', [r.j.het_han, getNow(), '+30 days'])).g;
-    k('D1 het_han cách giờ VN hiện tại 30 ngày (± 60 giây)', lech !== null && lech !== undefined && Number(lech) <= 60, String(lech));
+    const lech = tt && (await db.queryOne('SELECT ABS(julianday(?) - julianday(?, ?)) * 86400 AS g', [r.j.het_han, getNow(), '+90 days'])).g;
+    k('D1 het_han cách giờ VN hiện tại 90 ngày (± 60 giây)', lech !== null && lech !== undefined && Number(lech) <= 60, String(lech));
     const moi = await goi('GET', '/kh/toi', undefined, { tk: r.j.token });
     const cu = await goi('GET', '/kh/toi', undefined, { tk: d.tk });
     k('D1 token mới gọi /toi được', la(moi, 200), moTa(moi));

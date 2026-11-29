@@ -2,6 +2,7 @@
  * KHO-1 — Nhập danh mục từ bản sao lưu SX (chỉ chủ quán): chọn file .db → XEM TRƯỚC → Nhập. Nhập lại không nhân đôi, không ghi đè.
  */
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 
@@ -34,7 +35,7 @@ export default function NhapSx() {
       </div>
       {kh && (
         <div>
-          {daGhi && <div className="kho-ok">✓ Đã nhập xong.</div>}
+          {daGhi && <div className="kho-ok"><Check className="ic" size="1em" /> Đã nhập xong.</div>}
           <ul>
             <li>{kh.nguyen_lieu_them} nguyên liệu {daGhi ? 'đã' : 'sẽ'} thêm · {kh.nhom_nguyen_lieu_them} nhóm nguyên liệu</li>
             <li>{kh.nhom_san_pham_them} nhóm sản phẩm · {kh.mon_tao} món tạo mới (chưa có giá) · {kh.cong_thuc_ghi} công thức</li>
