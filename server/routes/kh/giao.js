@@ -58,4 +58,4 @@ async function baoPhi(req, res) {
   }
 }
 
-module.exports = { caiDat, diaChi, baoPhi, GIOI_GIAO };
+module.exports = { caiDat, diaChi, baoPhi };
