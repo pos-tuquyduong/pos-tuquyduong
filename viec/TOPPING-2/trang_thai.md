@@ -140,3 +140,14 @@ BỎ:
 Ghi chú model: toàn phiên chạy một model (Sonnet 5.5), không có thông báo đổi model giữa phiên.
 
 HEAD ĐÃ KIỂM: 2b0f1f51
+
+## Chat bàn 43 (30.11) — soát lần cuối + ghép main
+- Soát thay vòng sửa cuối (388172e3, 2b0f1f51 — chỉ bài thử giao diện): bộ hook giả ghi deps / URL / chữ báo; ca GET thất bại; min / max / placeholder. ĐẠT.
+  Máy chủ đọc lại: `chuanToiDaPhan` MỘT vị từ cho PUT /settings và đường đọc; `docToiDaPhan` một lần mỗi menu / mỗi lần gọi dongTopping; luôn số nguyên. ĐẠT.
+- Ghép main 7aabcfbb (#114 #115 #116) → f281693b: hợp đồng **v22 → v24** (v22 MATKHAU-1, v23 KH-MUA-2), nhật ký dòng v24; T60 + đột biến
+  `BV-hop-dong-khong-tang-ban` theo v24 (chạy lại: đối chứng 98 xanh, BẮT); build lại client/dist.
+- Máy chat ở f281693b: thu_TOPPING2 98/0 · thu_TOPPING1 104/0 · thu_HOPDONG_KH 122/0; `--day-du` PASS 143 · FAIL 1 (thu_NDAPI1 — đỏ y hệt trên main,
+  môi trường hộp cát) · CẢNH BÁO 1.
+- Đề xuất của máy (KHUON_LOI 2 mục, neo TOPPING-1/dot_bien.py, donApp.js lời ngắn TOPPING_SO_PHAN) → chat ghi việc sau.
+
+HEAD ĐÃ KIỂM: f281693b
