@@ -498,6 +498,7 @@ chayBaiThat('cong_cu/thu_UUDAI1.js');   // UUDAI-1: mã giảm & giá hạng, ti
 chayBaiThat('cong_cu/thu_BHCKTAY1.js');   // BH-CKTAY-1: màn Bán hàng cũ bỏ ô giảm tay
 chayBaiThat('cong_cu/thu_KHACHCK1.js');   // KHACH-CK-1: bỏ chiết khấu riêng từng khách (máy chủ, cửa ghi, nâng cấp 004, màn hình)
 chayBaiThat('cong_cu/thu_KHMUA1.js');   // KH-MUA-1: App KH đặt đơn nhận tại quán (báo giá, tạo đơn qua phiên thanh toán, chống trùng, tiến trình, quầy)
+chayBaiThat('cong_cu/thu_KHMUA2.js');   // KH-MUA-2: App KH đặt giao Ahamove (gợi ý địa chỉ, báo phí gắn khách, phí máy chủ, một báo phí một đơn, khối giao, quầy Nhận đơn = Đang làm)
 chayBaiThat('cong_cu/thu_HD1.js');   // HD-1: hoá đơn bố cục mới + QR + chữ tuỳ chỉnh (dòng riêng: thu_P3 neo mảng bài, đòi P3 đứng cuối)
 chayBaiThat('cong_cu/thu_HDKH1.js');   // HD-KH-1: App KH xem hoá đơn đúng mẫu quầy + cach_tra / giu_vi / con_lai của đơn App
 chayBaiThat('cong_cu/thu_SAOLUU2.js');   // SAOLUU-2: khôi phục sao lưu tất cả hoặc không + phép chốt mọi bảng (database.js + nang_cap/) đều sao lưu

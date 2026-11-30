@@ -127,7 +127,7 @@ export default function GiaoHang() {
     const canh = c.tim_lau || c.trang_thai === 'chuyen_huy' || c.trang_thai === 'giao_loi' || (c.loi && c.trang_thai !== 'tim_xe');
     return (
       <div key={c.order_id} className={`gh-the${toiGio ? ' gh-toi-gio' : ''}${c.nhac ? ' gh-nhac' : ''}${canh ? ' gh-do' : ''}`} onClick={() => setMoThe(c.order_id)}>
-        <div className="gh-the-dau"><b>{c.code}</b><span>{c.km} km</span></div>
+        <div className="gh-the-dau"><b>{c.code}{c.app && <span className="gh-nhan-app">App</span>}</b><span>{c.km} km</span></div>
         <div>{c.ten} · {c.so_mon} món</div>
         {c.goi_luc_goi_y && <div className="gh-phu">Gọi tài xế lúc {gio(c.goi_luc_goi_y)}</div>}
         {c.tai_xe?.ten && <div className="gh-phu">🛵 {c.tai_xe.ten}{c.tai_xe.bien_so ? ` · ${c.tai_xe.bien_so}` : ''}</div>}
