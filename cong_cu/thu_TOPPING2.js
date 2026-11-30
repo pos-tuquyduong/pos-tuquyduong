@@ -371,14 +371,15 @@ async function main() {
     // ── Chạy component THẬT (không chỉ vẽ tĩnh): bộ chạy hook tối giản (useState / useEffect), lấy onClick / onChange từ cây trả về rồi gọi. ──
     // K3 (vòng 2 soát): đột biến phải đặt ở dòng DÙNG hàm (api.put / setSo(docSo…)), không chỉ ở dòng định nghĩa thanLuu / docSo.
     {
-      const KHOA_MC = require(path.join(MAY_CHU, 'utils', 'topping.js')).KHOA_TOI_DA_PHAN;
+      const TPc = require(path.join(MAY_CHU, 'utils', 'topping.js'));
+      const KHOA_MC = TPc.KHOA_TOI_DA_PHAN;
       const H = { slots: [], i: 0, fx: [], daChay: false };
       globalThis.__TP2_R = {
         Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }), jsxs: (type, props) => ({ type, props: props || {} }),
         useState(d) { const i = H.i++; if (!(i in H.slots)) H.slots[i] = { v: typeof d === 'function' ? d() : d }; const s = H.slots[i]; return [s.v, (x) => { s.v = typeof x === 'function' ? x(s.v) : x; }]; },
-        useEffect(fn) { if (!H.daChay) H.fx.push(fn); },
+        useEffect(fn, deps) { if (!H.daChay) { H.fx.push(fn); H.deps = deps; } },
       };
-      const NH = globalThis.__TP2_NHAT = { put: [], get: 0, hoi: [], xong: 0, loi: 0, caiDat: { [KHOA_MC]: '  6 ' }, putLoi: false };
+      const NH = globalThis.__TP2_NHAT = { put: [], get: 0, getUrls: [], getLoi: false, msg: [], hoi: [], xong: 0, loi: 0, caiDat: { [KHOA_MC]: '  6 ' }, putLoi: false };
       let chayDuoc = null;
       try {
         const kq = await esbuild.build({
@@ -389,8 +390,8 @@ async function main() {
             b.onResolve({ filter: /(AuthContext|utils\/api|thongBaoKho)(\.js)?$/ }, (a) => ({ path: a.path.includes('AuthContext') ? 'auth' : a.path.includes('api') ? 'api' : 'bao', namespace: 'c' }));
             b.onLoad({ filter: /.*/, namespace: 'c' }, (a) => ({ loader: 'js', contents: a.path === 'react' ? 'module.exports = globalThis.__TP2_R;'
               : a.path === 'auth' ? 'module.exports = { useAuth: () => ({ hasPermission: (p) => { globalThis.__TP2_NHAT.hoi.push(p); return true; } }) };'
-                : a.path === 'api' ? 'const N = () => globalThis.__TP2_NHAT; module.exports = { api: { get: async () => { N().get++; return { data: N().caiDat }; }, put: async (u, b2) => { if (N().putLoi) throw new Error("hong"); N().put.push([u, b2]); return {}; } } };'
-                  : 'module.exports = { baoXong: () => { globalThis.__TP2_NHAT.xong++; }, baoLoiTu: () => { globalThis.__TP2_NHAT.loi++; } };' })); } }],
+                : a.path === 'api' ? 'const N = () => globalThis.__TP2_NHAT; module.exports = { api: { get: async (u) => { N().get++; N().getUrls.push(u); if (N().getLoi) throw new Error("hong"); return { data: N().caiDat }; }, put: async (u, b2) => { if (N().putLoi) throw new Error("hong"); N().put.push([u, b2]); return {}; } } };'
+                  : 'module.exports = { baoXong: (m) => { globalThis.__TP2_NHAT.xong++; globalThis.__TP2_NHAT.msg.push(String(m)); }, baoLoiTu: () => { globalThis.__TP2_NHAT.loi++; } };' })); } }],
         });
         const mo2 = { exports: {} };
         new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo2, mo2.exports, require);
@@ -406,7 +407,9 @@ async function main() {
         let cay = ve();
         const oSo = () => tim(cay, (n) => n.type === 'input')[0];
         const nutLuu = () => tim(cay, (n) => n.type === 'button')[0];
-        k('T56 mở màn: gọi GET /settings đúng một lần và điền ô bằng khoá máy chủ ("  6 " → "6")', NH.get === 1 && oSo()?.props.value === '6', `get=${NH.get} · ${JSON.stringify(oSo()?.props.value)}`);
+        k('T56 mở màn: gọi GET đúng đường /settings MỘT lần (effect chỉ chạy một lần — deps []) và điền ô bằng khoá máy chủ ("  6 " → "6")',
+          NH.get === 1 && JSON.stringify(NH.getUrls) === '["/settings"]' && JSON.stringify(H.deps) === '[]' && oSo()?.props.value === '6',
+          `get=${NH.get} · ${JSON.stringify(NH.getUrls)} · deps=${JSON.stringify(H.deps)} · ${JSON.stringify(oSo()?.props.value)}`);
         k('T56b ô hỏi quyền "manage_settings" (không quyền khác)', NH.hoi.length > 0 && NH.hoi.every((p) => p === 'manage_settings'), JSON.stringify(NH.hoi));
         oSo().props.onChange({ target: { value: ' 8 ' } });
         cay = ve();
@@ -421,6 +424,19 @@ async function main() {
         NH.putLoi = true;
         await nutLuu().props.onClick();
         k('T56f máy chủ từ chối → ô báo LỖI (không nuốt im lặng), không báo "đã lưu"', NH.loi === 1 && NH.xong === 2, `loi=${NH.loi} xong=${NH.xong}`);
+        const O = oSo().props;
+        k('T56g ô số: min = 1, max = trần máy chủ, placeholder = mặc định máy chủ', Number(O.min) === 1 && Number(O.max) === TPc.TOPPING_PHAN_TRAN && String(O.placeholder) === String(TPc.TOPPING_PHAN_MAC_DINH),
+          JSON.stringify([O.min, O.max, O.placeholder]));
+        k('T56h chữ báo sau khi lưu: "Đã lưu: tối đa 8 phần…" rồi (để trống) "Đã về mặc định: tối đa 10 phần…"', /^Đã lưu: tối đa 8 phần/.test(NH.msg[0] || '') && /^Đã về mặc định: tối đa 10 phần/.test(NH.msg[1] || ''), JSON.stringify(NH.msg));
+        // Tải số đã lưu THẤT BẠI: màn mới (hook sạch), GET ném lỗi → phải báo lỗi, không nuốt im lặng
+        Object.assign(H, { slots: [], i: 0, fx: [], daChay: false });
+        NH.getLoi = true;
+        const loiTruoc = NH.loi;
+        ve();
+        for (const fn of H.fx) fn();
+        H.daChay = true;
+        await new Promise((ok) => setTimeout(ok, 20));
+        k('T56i tải số đã lưu THẤT BẠI → báo lỗi (không nuốt im lặng)', NH.loi === loiTruoc + 1, `loi ${loiTruoc} → ${NH.loi}`);
       }
     }
     const st = docTep('client', 'src', 'pages', 'Settings.jsx');

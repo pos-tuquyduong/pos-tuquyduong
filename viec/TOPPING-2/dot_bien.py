@@ -49,6 +49,15 @@ DOT_BIEN = [
   ('VS-o-sai-quyen', [(TT, "hasPermission('manage_settings')", "hasPermission('manage_products')", 1)], r'✗ T56b'),
   ('VS-o-onchange-rong', [(TT, 'onChange={(e) => setSo(e.target.value)}', 'onChange={() => {}}', 1)], r'✗ T56c'),
   ('VS-o-docso-bo-trim', [(TT, "(caiDat || {}).topping_toi_da_phan ?? '').trim()", "(caiDat || {}).topping_toi_da_phan ?? '')", 1)], r'✗ T56 '),
+  # ── vòng sửa cuối (soát lần 3): từng THAM SỐ của dòng dùng — deps, URL, đường lỗi tải, chữ báo, thuộc tính ô ──
+  ('BV-o-effect-bo-deps', [(TT, '  }, []);', '  });', 1)], r'✗ T56 '),
+  ('VS-o-effect-deps-so', [(TT, '  }, []);', '  }, [so]);', 1)], r'✗ T56 '),
+  ('VS-o-get-sai-duong', [(TT, "api.get('/settings')", "api.get('/setting')", 1)], r'✗ T56 '),
+  ('VS-o-nuot-loi-tai', [(TT, ".catch((e) => baoLoiTu('tải số phần topping tối đa', e))", '.catch(() => {})', 1)], r'✗ T56i'),
+  ('VS-o-thong-bao-dao', [(TT, 'baoXong(so.trim() ?', 'baoXong(!so.trim() ?', 1)], r'✗ T56h'),
+  ('VS-o-max-sai', [(TT, 'max={TOPPING_PHAN_TRAN}', 'max="10"', 1)], r'✗ T56g'),
+  ('VS-o-min-0', [(TT, 'min="1"', 'min="0"', 1)], r'✗ T56g'),
+  ('VS-o-placeholder-sai', [(TT, 'placeholder={String(TOPPING_PHAN_MAC_DINH)}', 'placeholder="3"', 1)], r'✗ T56g'),
   ('VS-o-mac-dinh-lech-may-chu', [(TT, 'const TOPPING_PHAN_MAC_DINH = 10;', 'const TOPPING_PHAN_MAC_DINH = 5;', 1)], r'✗ T54'),
   # ── C1: hợp đồng ──
   ('BV-hop-dong-khong-tang-ban', [(HD, 'PHIEN_BAN: 22\n', 'PHIEN_BAN: 21\n', 1)], r'✗ T60 '),
