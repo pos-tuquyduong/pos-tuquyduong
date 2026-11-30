@@ -17,7 +17,9 @@ với `--may-chu <bản gốc>/server`.
    ✗ T53 Settings.jsx nhập và vẽ <ToppingToiDa />
    ✗ T60 PHIEN_BAN ≥ 22 và nhật ký có dòng v22 nhắc TOPPING-2  — 21
    TỔNG: 16 đạt · 68 hỏng · 84 ca   (mục B sập sớm trên gốc vì chưa có ToppingToiDa.jsx nên in ít ca hơn)
-   Sau vá (HEAD 2de7cc2): TỔNG: 85 đạt · 0 hỏng · 85 ca.   Đột biến (viec/TOPPING-2/dot_bien.py): đối chứng 85 đạt · 0 hỏng; 17/17 BẮT.
+   Vòng sửa 1 (soát độc lập: thêm T52c–T52f đường lưu / đọc khoá của ô Cài đặt, siết T53 theo đúng tab Giá bán), bản bài HIỆN TẠI chạy LẠI trên cây gốc bfc57f3:
+   ✗ T52 dựng được CaiDat/ToppingToiDa.jsx … (gốc chưa có file) · ✗ T53 … ĐÚNG trong tab Giá bán — TỔNG: 16 đạt · 68 hỏng · 84 ca
+   Sau vá (HEAD vòng sửa 1): TỔNG: 89 đạt · 0 hỏng · 89 ca.   Đột biến (viec/TOPPING-2/dot_bien.py): đối chứng 89 đạt · 0 hỏng; 20/20 BẮT.
 
 2) cong_cu/thu_TOPPING1.js (bài cũ sửa vì hành vi đã được chủ quán duyệt đổi, LUAT §6.8) trên cây gốc:
    ✗ T48b quản lý XEM được: menu quầy … topping_toi_da_phan = 10 (mặc định TOPPING-2)
@@ -28,5 +30,5 @@ với `--may-chu <bản gốc>/server`.
    (T15b và T33b đổi 4 → 11 phần: vẫn XANH trên gốc vì 11 > 3 cũng bị chặn; hai ca đó giữ vai "ngay trên mức 10", ca cặp "ngay dưới" là T15f / T33d — đỏ trên gốc.)
    Sau vá: TỔNG: 104 đạt · 0 hỏng · 104 ca.
 
-SỐ CA cong_cu/thu_TOPPING2.js: 85
+SỐ CA cong_cu/thu_TOPPING2.js: 89
 SỐ CA cong_cu/thu_TOPPING1.js: 104
