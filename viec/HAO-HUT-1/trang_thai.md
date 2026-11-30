@@ -25,9 +25,11 @@
 - 4 câu trả lời + 2 chỗ ĐỔI (tiền theo GIÁ LÚC KIỂM; cả ba cấp % ở CaiDatKho.jsx, không đụng NguyenLieu.jsx) — ghi đầu `ke_hoach.md`.
 
 ## Bước 4–6 — bài thử đỏ trước, sửa, kiểm
-- `cong_cu/thu_HAOHUT1.js` viết trước, commit (có `JWT_SECRET` — luật người gác) rồi chạy trên code chưa vá: **19 đạt · 60 hỏng** (bằng chứng ở
-  `bang_chung_do.txt`, cây gốc e2101b58 như cổng A11). Lần chạy đầu sập nền (tên chuẩn "nl bd" trùng giữa "NL Bd" và "NL BD") → đổi tên ca thành "Bo".
-- Sau vá: **79 đạt · 0 hỏng** · `npm test -- --day-du`: **PASS 146 · FAIL 0 · CẢNH BÁO 1** (cảnh báo có từ trước: `packages.js:196` GET có lệnh ghi).
+- `cong_cu/thu_HAOHUT1.js` viết trước, commit (có `JWT_SECRET` — luật người gác) rồi chạy trên code chưa vá: lần đầu 19 đạt · 60 hỏng; bản HIỆN
+  TẠI (sau vòng sửa 2, 90 ca) trên cây gốc e2101b58: **21 đạt · 69 hỏng** (bằng chứng `bang_chung_do.txt`, như cổng A11). Lần chạy đầu sập nền (tên
+  chuẩn "nl bd" trùng giữa "NL Bd" và "NL BD") → đổi tên ca thành "Bo".
+- Sau vá (HEAD hiện tại): **90 đạt · 0 hỏng** · `npm test -- --day-du`: **PASS 146 · FAIL 0 · CẢNH BÁO 1** (cảnh báo có từ trước: `packages.js:196`
+  GET có lệnh ghi).
 - Siết H21c trước khi ghi bằng chứng (chỉ một ô khoá là đạt → MỌI ô % phải khoá) — để đột biến VS-O-NL-MO bị bắt.
 - Ca H12f (dòng gói `xuat` mang san_pham_id) KHÔNG viết riêng: câu đã dùng lọc `d.nguyen_lieu_id = …` nên dòng gói không thể chạm nguyên liệu —
   không có đột biến hợp lý nào cho nó (ghi CHƯA KIỂM).
@@ -39,20 +41,24 @@
 |---|---|---|
 | tinh.haoHutQuaNguong | VS-KHONG-DUNG-BO-QUA · VS-CHI-THIEU · VS-BO-SAI-SO · VS-NHO-HON-KHONG-SAI-SO · BV-TINH | H6 · H4 · H5 · H1 · H1 |
 | kiemKe — % trên đã dùng | VS-TREN-TON | H1 |
-| haoHut.daDungKy | VS-CONG-PHAT-SINH · VS-BO-CHO-DUYET · VS-KHONG-KY · VS-KHONG-TRU-HUY | H12a · H13c · H14 · H12g |
-| haoHut.bangPhanTram / docPhanTram | VS-NHOM-TRUOC · VS-KHONG-KIEM-100 | H8 · H19c |
-| duongHaoHut | VS-QUAN-LY-DOI | H19b |
+| haoHut.daDungKy (loại dòng) | VS-CONG-PHAT-SINH · VS-CONG-DAT-HANG · VS-BO-CHO-DUYET | H12a · H12d · H13c |
+| haoHut.daDungKy (cửa sổ kỳ — cả hai cận) | VS-KHONG-KY · VS-KY-CAN-TREN | H14 · H14b |
+| haoHut.daDungKy (trừ phiếu huỷ / sửa) | VS-KHONG-TRU-HUY · VS-HUY-KHONG-CAN-DUOI · VS-KHONG-KEP-0 | H12g · H12h · H12i |
+| haoHut.bangPhanTram / docPhanTram / hopLe | VS-NHOM-TRUOC · VS-KHONG-KIEM-100 · VS-HOPLE-THO | H8 · H19c · H27 |
+| haoHut.luuPhanTram / duongHaoHut | VS-QUAN-LY-DOI · VS-MAC-DINH-KHONG-XOA · BV-ROLLBACK | H19b · H19g · H19h |
 | 042_hao_hut | VS-DE-DA-CAI | H11b |
-| kiemKe.luuKiem | BV-KIEM-KE · VS-AP-THANH-PHAM · VS-AP-BAN-GIAO · VS-BO-CHU-TRONG-MUC | B1 · K3 · K2b · H24 |
-| haoHut.docBang | VS-GIA-HIEN-TAI · VS-TIEN-KHONG-TRON · VS-TIEN-TUNG-LAN | H26 · H18b · H18b |
+| kiemKe.luuKiem + haoHut.danhGia | BV-KIEM-KE · VS-AP-THANH-PHAM · VS-AP-BAN-GIAO · VS-AP-BAN-GIAO-AN · VS-BO-CHU-TRONG-MUC · VS-TRONG-MUC-0 | B1 · K3 · K2b · K2c · H24 · K1b |
+| haoHut.docBang (tiền) | VS-GIA-HIEN-TAI · VS-TIEN-KHONG-TRON · VS-TIEN-TUNG-LAN · VS-THIEU-DA-DUNG-0 | H26 · H18b · H18b · H26c |
+| haoHut.khoangNgay / docBang (cận ngày, trần) | VS-BANG-CAN-TREN · VS-BANG-CAN-DUOI · VS-366-HUT · VS-366-NOI | H18h · H18h · H20b · H20b |
 | CaiDatKho.jsx / index.jsx | VS-O-NL-MO · BV-TAB | H21c · H21e |
 
-Kết quả: ĐỐI CHỨNG XANH 79 đạt · 0 hỏng · **23 đột biến · BẮT 23 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+Kết quả (HEAD hiện tại): ĐỐI CHỨNG XANH 90 đạt · 0 hỏng · **37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 Hai mục D3 tương đương (≤ → <, bỏ vế không dùng mà lệch) thay bằng VS-BO-SAI-SO, VS-NHO-HON-KHONG-SAI-SO, VS-KHONG-DUNG-BO-QUA (chủ quán duyệt 30.11).
 
 ## Ngân sách
-Code thêm ~365 dòng (phiếu ~300, kế hoạch ~330): haoHut.js 170 (ước 110 — thêm giá lúc kiểm + cờ giá hiện tại theo quyết định 30.11, chú thích
-đầu file), CaiDatKho +53, HaoHut.jsx 57, duongHaoHut 34, 042 20, kiemKe +15, tinh +12, index +3, duong +1. Bài thử 397 dòng (ước ~350).
+Code thêm 364 dòng, bớt 8 (`git diff --numstat e2101b58 HEAD`; phiếu ~300, kế hoạch ~330): haoHut.js 171 (ước 110 — thêm giá lúc kiểm + cờ giá hiện
+tại theo quyết định 30.11, đọc phòng thủ, chú thích đầu file), CaiDatKho +55 −4, HaoHut.jsx 57, duongHaoHut 34, 042 19, kiemKe +12 −3, tinh +11 −1,
+index +3, duong +1. Bài thử 453 dòng (ước ~350 — thêm ca qua 2 vòng soát).
 
 ## Câu hỏi
 (đã trả lời 30.11 — không còn câu mở)
@@ -177,7 +183,34 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1) — sau vòng sửa, sửa luôn bảng / số trong các mục cũ của trang_thai.md, không chỉ thêm mục mới bên dưới.
 ```
 
+## Vòng sửa 2
+Áp bài học vòng 1 cho MỌI cửa sổ / lời hứa trong file (K4 cho chính bài học), không chỉ chỗ người soát nêu:
+- Cận trên kỳ: ca **H14b** (BG2 bán lúc màn R5 đang mở → đã dùng của R5 = 0 — ca đã dựng từ vòng 1 nay KIỂM kết quả) · VS-KY-CAN-TREN.
+- Cận khoảng ngày của bảng: ca **H18h** (đến = 01.12 gồm chốt 01.12; từ = 01.12 bỏ chốt 20.11) · VS-BANG-CAN-TREN · VS-BANG-CAN-DUOI.
+- Trần 366 ngày: ca **H20b** (đúng 366 → 200, 367 → 400) · VS-366-HUT · VS-366-NOI.
+- `mac_dinh: null` = về 3: ca **H19g** · VS-MAC-DINH-KHONG-XOA. Ghi nửa chừng: ca **H19h** (mặc định + nhóm hợp lệ + một nguyên liệu 404 → không đổi gì) ·
+  BV-ROLLBACK.
+- `trong_muc` cần |lệch| > 0: ca **K1b** (kiểm đúng hết → chi tiết KHÔNG có "hao hụt trong mức", không dòng nào trong_muc) · VS-TRONG-MUC-0.
+- Chốt cũ thiếu da_dung: ca **H26c** (đã dùng / % = null, hao hụt + tiền vẫn tính) · VS-THIEU-DA-DUNG-0. (Đột biến của người soát `if (false)` cho vế này
+  là TƯƠNG ĐƯƠNG: `Number(undefined)` = NaN → JSON `null` → cùng phản hồi.)
+- Đọc phòng thủ: ca **H27** (khoá mặc định "abc" → 3; nhóm 150 → bỏ qua, theo mặc định) · VS-HOPLE-THO.
+- Kẹp 0: ca **H12i** (chủ quán sửa GIẢM phiếu xuất X2 kỳ trước 800 → 600) · VS-KHONG-KEP-0.
+- Đơn đặt hàng (dòng 'dat') không cộng: thêm vào ca **H12d** · VS-CONG-DAT-HANG (đột biến R-LOAI-DH của người soát SỐNG trên bài vòng 1 — vế
+  `p.loai <> 'DH'` đã bỏ ở vòng sửa 1 nên khoá bằng ca).
+- Bỏ vế `p.huy_luc <= mocLuc` + tham số mocLuc (TƯƠNG ĐƯƠNG — kiemKe.gocCua đã 409 phiếu huỷ sau lúc màn mở; chú thích daDungKy ghi rõ).
+- CaiDatKho: tải lại sau khi lưu KHÔNG xoá ô đang sửa của phần kia; "Lưu ngưỡng" chỉ xoá ô ngưỡng, "Lưu hao hụt" chỉ xoá ô % (UI — không có bài thử
+  hành vi, ghi CHƯA KIỂM; thử tay).
+- Sửa lại MỌI số cũ trong trang_thai.md (bước 4–6, bảng đột biến, ngân sách) theo HEAD.
+- Chạy lại bộ đột biến riêng của người soát vòng 2 (`…/scratchpad/db_rieng.py`) trên code mới: 13 BẮT · R-HUY-CAN-TREN HỎNG (vế đã bỏ) · R-THIEU-DA-DUNG
+  SỐNG (tương đương — trên) · R-LOAI-DH SỐNG → đã thêm ca H12d + VS-CONG-DAT-HANG.
+- Sau vòng sửa: bài **90 đạt · 0 hỏng**; gốc **21 đạt · 69 hỏng**; **37 đột biến · BẮT 37**; `npm test -- --day-du` **PASS 146 · FAIL 0 · CẢNH BÁO 1**.
+
 ## Phát hiện
+- (cần chủ quán quyết) Chỉnh tồn tay GIỮA ngày đặt lại tồn, nhưng kỳ "đã dùng" vẫn tính từ lần KIỂM KÊ TỐI trước (đúng chữ phiếu A3) → lệch tối chỉ tính
+  từ lúc chỉnh mà mức cho phép tính cả ngày → nới mức, có thể giấu thiếu hụt. Đề xuất việc sau: kỳ bắt đầu lại từ lần chỉnh tay của chính nguyên liệu đó.
+- Bảng Hao hụt: một nguyên liệu có MỘT lần chốt chưa có giá → cả dòng "chưa có giá", phần đã có giá cũng không vào tổng (bảo thủ — không đoán giá).
+- Bước 042 chỉ đặt 5% cho nhóm tên ĐÚNG "rau củ quả" (sau gộp khoảng trắng + hạ chữ); tên khác ("Rau củ", "Rau, củ, quả") giữ trống = 3%. Máy không đọc
+  được dữ liệu thật trên Turso — thử tay (1) sẽ thấy ngay; sai thì chủ quán gõ 5 ở Cài đặt kho.
 - (cần chủ quán quyết) Quản lý GIÁN TIẾP đổi được mức hao hụt: PUT /kho/nguyen-lieu/:id (duong.js:67, QUAN_LY) đổi `nhom_id` → chuyển nguyên liệu sang
   nhóm % cao. Cùng loại với quyền tắt "Kiểm hằng ngày" của quản lý (/nguong) đã có. Đề xuất: việc sau — đổi nhóm chỉ chủ quán, hoặc ghi Diễn biến khi
   quản lý đổi nhóm nguyên liệu. Không sửa ở đây (PUT /nguyen-lieu ghi đè cả dòng; Cấm đổi quyền ngoài phiếu).
