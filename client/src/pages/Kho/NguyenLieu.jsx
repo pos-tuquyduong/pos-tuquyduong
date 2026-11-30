@@ -164,7 +164,8 @@ function QuyCach({ nl, ds, ten, tai }) {
   };
   const tenMoi = moi.don_vi || ten[0] || '';
   return (
-    <div style={{ marginTop: '0.75rem' }}>
+    // khối nằm trong <form> sửa nguyên liệu: Enter ở ô quy cách KHÔNG gửi form nguyên liệu
+    <div style={{ marginTop: '0.75rem' }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
       <h4 className="kho-muc">Quy cách đóng gói</h4>
       {ds.map((q) => (
         <div key={q.id} className="kho-dong">

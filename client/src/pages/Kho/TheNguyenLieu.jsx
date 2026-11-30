@@ -27,7 +27,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe }) {
   const taiLai = () => Promise.all([api.get(`/kho/nguyen-lieu/${id}/the`), api.get('/kho/ton')])
     .then(([t, k]) => { setThe(t); setTon(k); }).catch((e) => setLoi(e.message));
   useEffect(() => { setThe(null); taiLai(); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setF({ so: '', gia: '', han: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' }); setMaGui(maGuiMoi()); }, [man]);
+  useEffect(() => { setF({ so: '', gia: '', han: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' }); setMaGui(maGuiMoi()); }, [man, id]);   // KHO-DON-VI-1: đổi nguyên liệu → bỏ đơn vị đã chọn
 
   if (!the || !ton) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const n = the.nguyen_lieu;

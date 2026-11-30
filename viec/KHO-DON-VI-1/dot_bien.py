@@ -16,9 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_KHODONVI1.js'
-T, Q, R = 'server/kho/tinh.js', 'server/kho/quyCach.js', 'server/kho/duong.js'
+T, Q, R, RQ = 'server/kho/tinh.js', 'server/kho/quyCach.js', 'server/kho/duong.js', 'server/kho/duongQuyCach.js'
 NH, PS, KK = 'server/kho/nhapHang.js', 'server/kho/phatSinh.js', 'server/kho/kiemKe.js'
-CH, CDV = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/ChonDonVi.jsx'
+CH, CDV, CSS = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/ChonDonVi.jsx', 'client/src/pages/Kho/kho.css'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -29,25 +29,25 @@ DOT_BIEN = [
   ('VS-bo-don-vi-hien', [(T, "  if (d === chuanDonVi(nl.don_vi_hien)) return Number(nl.he_so_doi) || 1;\n", "", 1)], r'✗ T2b '),
   ('VS-chon-lap-bi-danh', [(T, "if (!donVi || ra.some((x) => chuanDonVi(x.don_vi) === chuanDonVi(donVi))) return;", "if (!donVi || ra.some((x) => x.don_vi === donVi)) return;", 1)], r'✗ T1j '),
   # ── A4: đường ghi — máy chủ đổi, không tin số màn ──
-  ('VS-tin-so-man', [(Q, "  if (donVi == null || donVi === '') return { so: d?.[cotCu] };", "  if (donVi == null || donVi === '' || d?.[cotCu] != null) return { so: d?.[cotCu] };", 1)], r'✗ T(12|7a|8b) '),
-  ('BV-dang-cu', [(Q, "  if (donVi == null || donVi === '') return { so: d?.[cotCu] };", "  if (donVi == null || donVi === '') return loi(400, 'DON_VI_KHONG_DOI_DUOC', 'x');", 1)], r'✗ T10 '),
-  ('VS-quy-cach-khac-nl', [(Q, "(await dsBat(tx, [Number(nl.id)])).get(Number(nl.id)) || []", "[...(await dsBat(tx, [1, 2, 3, 4, 5])).values()].flat()", 1)], r'✗ T9a '),
+  ('VS-tin-so-man', [(Q, "    if (!coDonVi(d)) return { so: d?.[cotCu] };", "    if (!coDonVi(d) || d?.[cotCu] != null) return { so: d?.[cotCu] };", 1)], r'✗ T(12|7a|8b) '),
+  ('BV-dang-cu', [(Q, "    if (!coDonVi(d)) return { so: d?.[cotCu] };", "    if (!coDonVi(d)) return loi(400, 'DON_VI_KHONG_DOI_DUOC', 'x');", 1)], r'✗ T10 '),
+  ('VS-quy-cach-khac-nl', [(Q, "d.don_vi, qc.get(id) || []);", "d.don_vi, [...qc.values()].flat());", 1)], r'✗ T9a '),
   ('VS-quy-cach-tat', [(Q, "WHERE dang_dung = 1 AND nguyen_lieu_id IN", "WHERE nguyen_lieu_id IN", 1)], r'✗ T9c '),
-  ('VS-o-trong-thanh-0', [(Q, "  if (d.so == null || String(d.so).trim() === '') return { so: '' };", "", 1)], r'✗ T14a '),
-  ('VS-thanh-pham-lot', [(Q, "      : loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Thành phẩm / món gõ theo phần — không chọn đơn vị');", "      : { so: d.so };", 1)], r'✗ T9e '),
-  ('BV-doi-nhan', [(NH, "const s = await quyCach.soLuu(tx, d?.nguyen_lieu_id, d, 'luong');", "const s = { so: d?.luong };", 1)], r'✗ T(12|8a) '),
+  ('VS-o-trong-thanh-0', [(Q, "    if (d.so == null || String(d.so).trim() === '') return { so: '' };", "", 1)], r'✗ T14a '),
+  ('VS-thanh-pham-lot', [(Q, ": loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Thành phẩm / món gõ theo phần — không chọn đơn vị');", ": { so: d.so };", 1)], r'✗ T9e '),
+  ('BV-doi-nhan', [(NH, "    const s = doiSo(d);", "    const s = { so: d?.luong };", 1)], r'✗ T(12|8a) '),
   ('VS-gia-theo-don-vi', [(NH, "Number(d.don_gia), han: tinh.chuanHan", "Number(d.don_gia) * (Number(d?.so) ? Number(s.so) / Number(d.so) : 1), han: tinh.chuanHan", 1)], r'✗ T12 '),
-  ('BV-doi-phat-sinh', [(PS, "const s = await quyCach.soLuu(tx, nlId, m, 'luong');", "const s = { so: m?.luong };", 1)], r'✗ T8b '),
-  ('VS-lo-khong-theo-nl', [(PS, "const nlId = lo ? (await tx.queryOne('SELECT nguyen_lieu_id FROM kho_lo WHERE id = ?', [lo]))?.nguyen_lieu_id : m?.nguyen_lieu_id;",
-    "const nlId = m?.nguyen_lieu_id;", 1)], r'✗ T8c '),
-  ('BV-doi-chinh-tay', [(KK, "const s = await quyCach.soLuu(tx, m.nguyen_lieu_id, than, 'thuc');", "const s = { so: than.thuc };", 1)], r'✗ T7a '),
-  ('BV-doi-kiem-ke', [(KK, "const s = await quyCach.soLuu(tx, m.nguyen_lieu_id, d, 'thuc');", "const s = { so: d.thuc };", 1)], r'✗ T8e '),
+  ('BV-doi-phat-sinh', [(PS, "    const s = doiSo(m);", "    const s = { so: m?.luong };", 1)], r'✗ T8b '),
+  ('VS-lo-khong-theo-nl', [(PS, "(m) => (Number(m?.lo_id) ? nlCuaLo.get(Number(m.lo_id)) : m?.nguyen_lieu_id)", "(m) => m?.nguyen_lieu_id", 1)], r'✗ T8c '),
+  ('BV-doi-chinh-tay', [(KK, "const s = (await quyCach.boDoi(tx, [than], () => m.nguyen_lieu_id, 'thuc'))(than);", "const s = { so: than.thuc };", 1)], r'✗ T7a '),
+  ('BV-doi-kiem-ke', [(KK, "    const s = doiSo(d);\n", "    const s = { so: d.thuc };\n", 1)], r'✗ T8e '),
   # ── A2 / B3: quy cách ──
-  ('BV-quyen-them-quy-cach', [(R, "router.post('/quy-cach', QUAN_LY,", "router.post('/quy-cach', NHAN_VIEN,", 1)], r'✗ T4b '),
-  ('BV-quyen-sua-quy-cach', [(R, "router.put('/quy-cach/:id', QUAN_LY,", "router.put('/quy-cach/:id', NHAN_VIEN,", 1)], r'✗ T4b '),
+  ('BV-quyen-them-quy-cach', [(RQ, "router.post('/quy-cach', QUAN_LY,", "router.post('/quy-cach',", 1)], r'✗ T4b '),
+  ('BV-quyen-sua-quy-cach', [(RQ, "router.put('/quy-cach/:id', QUAN_LY,", "router.put('/quy-cach/:id',", 1)], r'✗ T4b '),
+  ('VS-chep-cong-thuc', [(Q, "return { so: tinh.doiVeLuu(nl, so, donVi, quyCach) };", "return { so: Number(so) * tinh.heSoVeLuu(nl, donVi, quyCach) };", 1)], r'✗ T(1k|9a) '),
   ('VS-ten-trung-don-vi', [(Q, " || [nl.don_vi_luu, nl.don_vi_hien].some((x) => tinh.chuanDonVi(x) === ten)", "", 1)], r'✗ T5b '),
   ('VS-quy-cach-so-0', [(Q, "  if (!(so > 0) || !Number.isFinite(so)) return loi(400, 'SO_SAI', 'Số của quy cách phải lớn hơn 0');\n", "", 1)], r'✗ T5c '),
-  ('BV-xoa-mo-coi', [(R, "      await quyCach.donMoCoi(csdl, Number(req.params.id));   // KHO-DON-VI-1: không để quy cách mồ côi\n", "", 1)], r'✗ T4f '),
+  ('BV-xoa-mo-coi', [(R, "(await quyCach.donMoCoi(tx, id), true)", "true", 1)], r'✗ T4f '),
   ('BV-gan-don-vi-ton', [(R, "  await quyCach.ganDonVi(csdl, r.nguyen_lieu, (n) => n.id);   // KHO-DON-VI-1\n", "", 1)], r'✗ T4e '),
   ('BV-gan-don-vi-phat-sinh', [(R, ".then(kemDonVi('muc'))", "", 1)], r'✗ T14d '),
   ('BV-gan-don-vi-kiem-ke', [(R, ".then(kemDonVi('dong'))", "", 1)], r'✗ T8d '),
@@ -55,6 +55,8 @@ DOT_BIEN = [
   ('VS-man-gui-so-da-doi', [(CH, "? { so: x, don_vi: dv } :", "? { luong: luuTheo(n.don_vi_chon, x, dv) } :", 1)], r'✗ T13d '),
   ('VS-xem-truoc-dao', [(CH, "moi > cu ? 'nhiều' : 'ít'", "moi < cu ? 'nhiều' : 'ít'", 1)], r'✗ T13b '),
   ('VS-doi-gan-lay-goi', [(CH, "find((y) => !y.goi && y.don_vi !== dvHien)", "find((y) => y.don_vi !== dvHien)", 1)], r'✗ T13c '),
+  ('VS-chon-qua-rong', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 30rem; max-width: 40rem; min-height: 2.75rem;", 1)], r'✗ T13l '),
+  ('VS-chon-thap', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 3.5rem; max-width: 6rem; min-height: 1.5rem; height: 1.5rem;", 1)], r'✗ T13[il] '),
   ('BV-chon-don-vi-null', [(CDV, "  if (!ds || !ds.length) return null;\n  return (", "  if (!ds || !ds.length) return null;\n  return null && (", 1)], r'✗ T13[jk] '),
 ]
 

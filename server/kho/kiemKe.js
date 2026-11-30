@@ -163,10 +163,11 @@ async function luuKiem(tx, { cheDo, moc, mocLuc, dongVao, ghiChuChung, nguoi, lu
   if (!Array.isArray(dongVao)) return loi(400, 'DONG_SAI', 'Danh sách dòng kiểm sai');
   const duoc = new Map((await dsDuocKiem(tx)).map((m) => [khoaCua(m), m]));
   const vao = new Map();
+  const doiSo = await quyCach.boDoi(tx, dongVao, (d) => Number(d?.nguyen_lieu_id) || null, 'thuc');   // KHO-DON-VI-1: ô trống kèm don_vi vẫn là ô trống
   for (const d of dongVao) {
     const m = { nguyen_lieu_id: Number(d?.nguyen_lieu_id) || null, san_pham_id: Number(d?.nguyen_lieu_id) ? null : Number(d?.san_pham_id) || null };
     if (!duoc.has(khoaCua(m)) || vao.has(khoaCua(m))) return loi(400, 'KHO_DONG_LA', 'Có dòng không thuộc danh sách kiểm (hoặc gửi trùng) — tải lại');
-    const s = await quyCach.soLuu(tx, m.nguyen_lieu_id, d, 'thuc');   // KHO-DON-VI-1: ô trống kèm don_vi vẫn là ô trống
+    const s = doiSo(d);
     if (s.loi) return s;
     vao.set(khoaCua(m), { thuc: docSo(s.so), ghi_chu: String(d.ghi_chu ?? '').trim() || null });
   }
@@ -222,7 +223,7 @@ async function chinhTay(tx, { than, nguoi, luc, maGui, lyDo }) {
     const co = await tx.queryOne("SELECT id FROM kho_phieu WHERE ma_gui = ? AND loai = 'KK'", [maGui]);
     if (co) return { phieu_id: Number(co.id), da_co: true };
   }
-  const s = await quyCach.soLuu(tx, m.nguyen_lieu_id, than, 'thuc');   // KHO-DON-VI-1
+  const s = (await quyCach.boDoi(tx, [than], () => m.nguyen_lieu_id, 'thuc'))(than);   // KHO-DON-VI-1
   if (s.loi) return s;
   const thuc = docSo(s.so);
   if (thuc === undefined || !Number.isFinite(thuc) || thuc < 0) return loi(400, 'KHO_SO_AM', 'Số đang có thật phải là số ≥ 0');

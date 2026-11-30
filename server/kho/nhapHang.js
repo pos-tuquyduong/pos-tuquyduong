@@ -44,8 +44,9 @@ async function taoDatHang(tx, { mon, nguyenLieu, nccId, ghiChu, nguoi, vaiTro, m
 async function taoPhieuNhan(tx, { donId, dong, nccId, ghiChu, nguoi, maGui, luc, thayCho = null, lyDo = null, ep = false }) {
   if (!Array.isArray(dong) || !dong.length) return dongSai();
   const ds = [];
+  const doiSo = await quyCach.boDoi(tx, dong, (d) => d?.nguyen_lieu_id, 'luong');
   for (const d of dong) {   // KHO-DON-VI-1: { so, don_vi } → máy chủ đổi ra đơn vị lưu; giá (don_gia) LUÔN đồng / 1 đơn vị lưu — không đổi theo đơn vị chọn
-    const s = await quyCach.soLuu(tx, d?.nguyen_lieu_id, d, 'luong');
+    const s = doiSo(d);
     if (s.loi) return s;
     ds.push({ nguyen_lieu_id: Number(d?.nguyen_lieu_id), luong: Number(s.so),
       don_gia: d?.don_gia === '' || d?.don_gia == null ? null : Number(d.don_gia), han: tinh.chuanHan(d?.han_dung) });

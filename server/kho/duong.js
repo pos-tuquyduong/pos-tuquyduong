@@ -74,24 +74,13 @@ router.put('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
 
 router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
   try {
-    if ((await duLieu.xoaNguyenLieu(csdl, Number(req.params.id))).changes) {
-      await quyCach.donMoCoi(csdl, Number(req.params.id));   // KHO-DON-VI-1: không để quy cách mồ côi
-      return res.json({ success: true });
-    }
+    const id = Number(req.params.id);   // KHO-DON-VI-1: xoá + dọn quy cách trong MỘT giao dịch
+    if (await trongGiaoDich(async (tx) => ((await duLieu.xoaNguyenLieu(tx, id)).changes ? (await quyCach.donMoCoi(tx, id), true) : false))) return res.json({ success: true });
     res.status(409).json({ error: 'Nguyên liệu đang nằm trong công thức hoặc phiếu kho — dùng "Ngừng dùng" thay vì xoá', code: 'NGUYEN_LIEU_DANG_DUNG' });
   } catch (e) { loiGhi(res, e); }
 });
 
-// ── KHO-DON-VI-1: quy cách đóng gói — cùng quyền sửa nguyên liệu (chủ quán / quản lý); nhân viên 403 ──
-const traQuyCach = (lam) => async (req, res) => {
-  try {
-    const r = await lam(req);
-    if (r.loi) return res.status(r.loi[0]).json(r.loi[1]);
-    res.json({ success: true, ...r });
-  } catch (e) { loiGhiKho(res, e); }
-};
-router.post('/quy-cach', QUAN_LY, traQuyCach((req) => quyCach.them(csdl, req.body || {}, req.user.username, getNow())));
-router.put('/quy-cach/:id', QUAN_LY, traQuyCach((req) => quyCach.sua(csdl, Number(req.params.id), req.body || {}, getNow())));
+router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
 
 // ── Nhóm nguyên liệu, nhà cung cấp, nhóm công thức (KHO-2a: % lệch cho phép): cùng một khuôn thêm / sửa ──
 const ME_GHI_TOI_DA = 60;   // KHO-GON-2: ghi chú mẻ (vd "+ 5 L nước")

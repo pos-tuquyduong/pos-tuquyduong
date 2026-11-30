@@ -62,3 +62,68 @@ VS-quy-cach-khac-nl · VS-quy-cach-tat · VS-o-trong-thanh-0 · VS-thanh-pham-lo
 VS-lo-khong-theo-nl · BV-doi-chinh-tay · BV-doi-kiem-ke · BV-quyen-them-quy-cach · BV-quyen-sua-quy-cach · VS-ten-trung-don-vi · VS-quy-cach-so-0 ·
 BV-xoa-mo-coi · BV-gan-don-vi-ton · BV-gan-don-vi-phat-sinh · BV-gan-don-vi-kiem-ke · VS-man-gui-so-da-doi · VS-xem-truoc-dao · VS-doi-gan-lay-goi ·
 BV-chon-don-vi-null
+
+## Soát độc lập — vòng 1 (/ra-soat, agent độc lập, 30.11) — báo cáo chép nguyên
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. server/kho/duong.js — gốc 484 dòng, nay 504 dòng, vượt giới hạn ~500 dòng (LUAT §3). Kế hoạch đã tránh
+    sửa duLieu.js vì lý do này nhưng lại đẩy duong.js qua ngưỡng. Thêm ở các dòng 56–57, 77–94, 304–308, 427, 480.
+    Gọn hơn: chuyển traQuyCach + 2 route /quy-cach + kemDonVi sang một router con trong quyCach.js. — K6
+ 2. server/kho/tinh.js doiVeLuu không được gọi ở đường thật nào (grep: chỉ có bài thử gọi). Đường thật tự nhân
+    heSoVeLuu × so ở quyCach.js:48–50 (soLuu) và :64–66 (soQuyCach), tức chép lại công thức (LUAT §3 "một quy tắc
+    một hàm", "không code chết"). Chú thích server/nang_cap/040_quy_cach.js:3 ghi "Máy chủ đổi … bằng tinh.doiVeLuu"
+    là SAI. T1 kiểm doiVeLuu chứ không kiểm hàm đường thật dùng (T7–T12 phủ qua route nên chưa xanh oan).
+    Sửa: soLuu/soQuyCach gọi doiVeLuu (bắt DON_VI_KHONG_DOI_DUOC), hoặc bỏ doiVeLuu và sửa chú thích. — K1 (chú thích) + K4 (chép công thức)
+ 3. cong_cu/thu_KHODONVI1.js:372 T13i — tên ca nói "không tràn 390 px", nhưng máy chỉ dò chuỗi CSS (min-height,
+    flex 0 1 auto, max-width). Kế hoạch (mục "Sửa sau soát" 3, T13c) hứa đo bằng Playwright scrollWidth <= clientWidth,
+    không chạy được thì ghi CHƯA KIỂM + thử tay. trang_thai.md không có dòng CHƯA KIỂM nào. — K3 (tên ca ≠ phép kiểm)
+ 4. server/kho/duong.js:77–78 — kế hoạch ghi "xoá quy cách trong CÙNG giao dịch", code chạy hai lệnh rời trên csdl.
+    Nếu donMoCoi lỗi thì nguyên liệu đã xoá mà màn báo 500. Không mất dữ liệu (kho_nguyen_lieu AUTOINCREMENT,
+    001_kho.js:25, id không dùng lại; còn có NOT EXISTS ở quyCach.js:99), nhưng lệch kế hoạch và báo lỗi oan.
+    Gọn hơn: đưa cả hai vào trongGiaoDich. — K4 nhẹ
+ 5. server/kho/phatSinh.js:92 — dòng lô nào cũng chạy thêm SELECT kho_lo, kể cả dạng cũ không có don_vi.
+    Chỉ cần khi có don_vi. — đơn giản, không sai số
+
+NGHI NGỜ:
+ - Tốc độ trên Turso: soLuu (quyCach.js:43,48) chạy 2 truy vấn cho MỖI dòng trong giao dịch. Màn mới luôn gửi
+   don_vi, kể cả khi để đơn vị mặc định. Kiểm kê/bàn giao gửi mọi dòng nguyên liệu, nên có thể thêm ~2×N lượt đi về
+   khi đang giữ giao dịch. Bài học "socket hang up" Render→Turso đã có. Chưa đo. Gọn hơn: đọc nguyên liệu + quy cách
+   MỘT lần theo danh sách id (dsBat đã nhận mảng) rồi đổi trong bộ nhớ.
+ - Bấm lại cùng ma_gui ở phiếu nhận / phát sinh: soLuu chạy TRƯỚC khi chèn phiếu (chống trùng dựa vào lỗi UNIQUE
+   ở duong.js:247). Nếu quy cách bị tắt giữa hai lần bấm thì lần sau nhận 400 thay vì phiếu đã tạo, và nhân viên có
+   thể gõ lại theo đơn vị khác thành nhận hai lần. Hiếm.
+ - quyCach.sua (:83–95) không ghi người sửa, không có diễn biến. Quản lý đổi "1 gói = 5.000 g" rồi đổi lại thì không
+   còn dấu vết. Phiếu đã ghi không bị ảnh hưởng vì phiếu lưu số theo đơn vị lưu.
+ - Đổi don_vi_luu của nguyên liệu sau khi đã có quy cách thì so_luu cũ hiểu sai đơn vị. Lỗ này có sẵn từ trước
+   (lô cũ cũng vậy), quy cách chỉ thừa hưởng.
+ - NguyenLieu.jsx: khối QuyCach nằm trong <form> sửa nguyên liệu. Gõ Enter ở ô "Số" sẽ gửi form nguyên liệu chứ
+   không thêm quy cách.
+ - TheNguyenLieu.jsx: f.dv chỉ reset theo [man], không theo [id]. Nếu đổi nguyên liệu mà không đổi màn, ô chọn có
+   thể giữ đơn vị cũ không có trong danh sách. Nút sẽ bị tắt hoặc máy chủ trả 400, không ghi sai số.
+
+NGHIỆM THU:    12/13 mục có bằng chứng · thiếu: B4
+ A1 T1a–T1j, T2, T2b (doiVeLuu có nhưng đường thật không gọi — lỗi 2) · A2 T3a–c, T4a–f, T5a · A3 T6
+ A4 T7a/b, T8a–e, T9a–e, T10, T11a/b; đột biến BV-doi-* và BV-dang-cu · A5 T12 + VS-gia-theo-don-vi + T13f; nhapHang.js:50–51 don_gia thô
+ B1 T13b, T13e, T13k · B2 T13f, T13g, T14d · B3 T13h (chỉ dò chuỗi), T9c, T4e · B4 THIẾU: T13i chỉ dò CSS, không đo 390 px, không có dòng CHƯA KIỂM
+ C1 --cay-goc đỏ 57/58 · C2 T14a–d, T8d/e · C3 29 đột biến (mình chạy 4/4 BẮT) · C4 npm test / --day-du xanh. Soát bảo mật / ra-soát / cổng chay / thử tay: chưa tới bước
+
+CHƯA SOÁT ĐƯỢC: chưa tự chạy 25/29 đột biến còn lại, chưa chạy `node tu_chay/cong.js chay`; chưa đo giao diện 390 px trên trình duyệt
+ thật; chưa đo độ trễ Turso thật; chưa đọc tên đơn vị đang dùng trên dữ liệu production.
+
+BÀI HỌC:
+ KHOÁ: thêm phép kiểm "hàm A1 trong phiếu phải được đường thật gọi" (grep doiVeLuu ngoài tinh.js và ngoài bài thử ≥ 1).
+ KHOÁ: tên ca có "390 px / không tràn" thì phải có phép đo scrollWidth, không thì ghi CHƯA KIỂM.
+ NGUYÊN TẮC: tách file khi kế hoạch biết trước một file khác sẽ vượt 500 dòng, đừng chỉ né file đang 499 dòng.
+ NGUYÊN TẮC: đổi đơn vị ở đường ghi nhiều dòng thì đọc dữ liệu theo lô (một truy vấn), không mỗi dòng một truy vấn trong giao dịch Turso.
+```
+(Phần "các mục khác đã soát" của người soát: K4 11 đường — 5 đường máy chủ đều gọi soLuu, duyệt phiếu đọc số đã lưu, Đặt hàng / pha chế / nhập SX
+không đổi đúng phiếu, 5 màn gửi dongSo, veLuu còn ở XemPhieu.jsx:96 + DatHang.jsx:32,35 có chủ ý; K5 không thấy chặn oan; tiền: don_gia không
+nhân / chia, máy chủ không tin số màn; bảo mật: /quy-cach QUAN_LY, don_vi_chon không chứa giá, kiểm kê mù giữ; P1 dist khớp src.)
+
+## Vòng sửa 1 — kế hoạch
+Sửa đủ 5 lỗi + 3 nghi ngờ rẻ: (1) tách 2 đường /quy-cach sang `server/kho/duongQuyCach.js` → duong.js < 500; (2) soLuu / soQuyCach gọi
+`tinh.doiVeLuu`, sửa chú thích 040; (3) T13i đo thật bằng Playwright ở 390 px (màn Chỉnh tồn tay vẽ thật + kho.css / index.css) — màn có API
+(Nhận hàng, Kiểm kê, Nguyên liệu) ghi CHƯA KIỂM + thử tay; (4) xoá nguyên liệu + dọn quy cách trong MỘT giao dịch; (5) phát sinh chỉ đọc lô khi
+dòng có don_vi. Nghi ngờ Turso: đọc nguyên liệu + quy cách MỘT lần cho cả phiếu (`quyCach.boDoi`), 0 truy vấn khi không dòng nào có don_vi.
+Nghi ngờ Enter trong form và f.dv theo id: sửa (rẻ). Nghi ngờ ma_gui / dấu vết sửa quy cách / đổi don_vi_luu: ghi Phát hiện.
