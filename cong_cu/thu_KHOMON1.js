@@ -453,7 +453,7 @@ async function main() {
       && (spx.match(/\/kho\/mon/g) || []).length >= 1 && !/\/products\/price|productsApi\.update|\/kho\/san-pham\/\$\{[^}]*\}`, \{ kieu/.test(spx));
     // 7 ô của khối công thức: 2 chip cách làm (một chỗ kieuNut) · ô số · nút ✕ · hạn · mẻ ra · ghi chú mẻ · cho bán khi thiếu
     const soKhoa = (kho('KhoiCongThuc.jsx').match(/disabled=\{!chuQuan\}/g) || []).length;
-    k('C2b màn khoá ĐỦ 7 ô công thức với người không phải chủ quán + dòng "chỉ chủ quán sửa"', /chỉ chủ quán sửa/.test(kho('KhoiCongThuc.jsx')) && soKhoa === 7, `${soKhoa} ô`);
+    k('C2k màn khoá ĐỦ 7 ô công thức với người không phải chủ quán + dòng "chỉ chủ quán sửa"', /chỉ chủ quán sửa/.test(kho('KhoiCongThuc.jsx')) && soKhoa === 7, `${soKhoa} ô`);
     k('C3a "Bán theo" chip từ don_vi_ban + "+ Khác" (≤ 12 ký tự); món mới mặc định ly, vào Topping đang ly → phần', /Bán theo/.test(spx) && /don_vi_ban/.test(spx)
       && /\+ Khác/.test(spx) && /maxLength=\{12\}/.test(spx) && /'phần'/.test(spx));
     k('C4a không còn ô "Thứ tự" ở màn sửa; danh sách có "Sắp thứ tự" + /thu-tu-mon', !/>Thứ tự</.test(spx) && /Sắp thứ tự/.test(kho('DanhSachMon.jsx')) && /thu-tu-mon/.test(kho('DanhSachMon.jsx')));

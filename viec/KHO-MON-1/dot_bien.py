@@ -63,7 +63,7 @@ DOT_BIEN = [
   ('VS-CHIP-VI-TU-RIENG', [(DS, "(loc !== 'san' || chuaSan.ids.has(p.id))", "(loc !== 'san' || p.kieu === 'chua_dinh_luong')", 1)], r'✗ D2a '),
   ('BV-HOI-DOI-TAB', [(IDX, 'ma !== tab && coChuaLuu()', 'false', 1)], r'✗ D1d '),
   ('BV-BEFOREUNLOAD', [(SP, "    window.addEventListener('beforeunload', chan);\n", '', 1)], r'✗ C1c '),
-  ('VS-O-SO-KHONG-KHOA', [(CT, 'disabled={!chuQuan} value={d.so}', 'value={d.so}', 1)], r'✗ C2b '),
+  ('VS-O-SO-KHONG-KHOA', [(CT, 'disabled={!chuQuan} value={d.so}', 'value={d.so}', 1)], r'✗ C2k '),
 ]
 
 
