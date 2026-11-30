@@ -139,3 +139,20 @@ BÀI HỌC:
 ```
 
 ## Vòng sửa 1 (sau soát lần 1)
+| Lỗi soát | Xử lý | Ca · đột biến |
+|---|---|---|
+| 1 chặn nhầm topping / món đã ẩn | Màn chỉ gửi phần ĐÃ ĐỔI (`khac`) — đổi giá không gửi danh sách; chip topping đã ẩn mà đang tick vẫn hiện ("· đã ẩn") để bỏ tick. Máy chủ GIỮ luật TOPPING-1 (gửi danh sách có topping ẩn → 400, T05e) — lần đầu mình nới ở máy chủ thì TOPPING-1 T05e đỏ → trả lại (K8). Phía "món được thêm": máy chủ giữ món ĐÃ có topping dù món đang ẩn, tick MỚI chỉ món đang bán | B5k · B5k2 · B5l · B5m · B5n · C2m — BV-CHIP-TOPPING-AN · VS-GUI-CA-TOPPING · VS-GUI-CA-DON-VI · BV-GIU-AN-MON · VS-GIU-AN-CA-MOI |
+| 2 thanh Lưu còn sau khi lưu | Lưu xong `setF(oCua(...))` theo số máy chủ | C2l — BV-DAT-LAI-O |
+| 3 món mới hỏi oan | ThanhLuu nhận đúng `coDoi` | C2l |
+| 4 đột biến bắt vì KHO_BAN | VS-GO-NGOAI-GD thay bằng VS-GHI-NUA-CHUNG (nuốt lỗi phần sau → commit nửa chừng) | B3c |
+| 5 thiếu đột biến F3 | VS-GHI-ROI-403 (kiểm quyền dời vào giao dịch sau khi ghi tên). VS-TICK-DOC-NGOAI KHÔNG làm: hai giao dịch ghi trên libsql nối tiếp nhau nên đọc ngoài giao dịch không cho kết quả lỗi TẤT ĐỊNH (K3) — B5f ghi CHƯA KIỂM bằng đột biến | C2a |
+| 6 moId · B4 | moId bỏ cùng ChuaSan.jsx (chỗ gọi duy nhất) — Phát hiện; B4: ca B4a (/api/kh/menu) | B4a |
+| 7 chú thích boId | sửa | — |
+| 8 Tồn kho tab rỗng | máy chủ chỉ trả nhóm CÓ thành phẩm | A3i — BV-TON-TAB-RONG |
+| Nghi ngờ: giá không ghi | `ghiGia` kiểm `changes` → 409 KHONG_GHI_DUOC_GIA, huỷ cả lần lưu | C2n — BV-GIA-KHONG-KIEM |
+| Nghi ngờ: đơn vị cũ dài / chủ quán ghi lại công thức | chỉ gửi khi đổi | C2m |
+| Nghi ngờ: form sửa nguyên liệu chưa có ← | thêm ThanhLui | D3c — BV-LUI-NGUYEN-LIEU |
+
+Sau vòng 1: thu_KHOMON1 118 đạt · 0 hỏng; npm test -- --day-du PASS 145 · FAIL 0 · CẢNH BÁO 1; đột biến đối chứng xanh 118 · 39 đột biến · BẮT 39.
+Đột biến thêm ở vòng 1: VS-GHI-NUA-CHUNG · VS-GHI-ROI-403 · BV-GIU-AN-MON · VS-GIU-AN-CA-MOI · BV-GIA-KHONG-KIEM · BV-TON-TAB-RONG · BV-DAT-LAI-O · VS-GUI-CA-TOPPING ·
+BV-CHIP-TOPPING-AN · VS-GUI-CA-DON-VI · BV-LUI-NGUYEN-LIEU (bỏ VS-GO-NGOAI-GD).

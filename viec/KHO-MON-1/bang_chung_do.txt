@@ -25,6 +25,11 @@ Gốc: d6a04214 (đã ghép TOPPING-2). Cây gốc chép ra nháp bằng `git ar
   ✗ B5j · ✗ A2a · ✗ A2b · ✗ A1c · ✗ A3h · ✗ D3a · ✗ D3b
 TỔNG: 7 đạt · 92 hỏng · 99 ca   (trên gốc thiếu bước 041 nên phần NC chỉ chạy NC0)
 
+Vòng sửa 1 (sau soát lần 1) — thêm ca B5k, B5k2, B5l, B5m, B5n, B4a, C2l, C2m, C2n, D3c, A3i.
+  Trên HEAD TRƯỚC vá vòng 1 (a4702210, bài mới vừa thêm): ✗ B5k (400 TOPPING_KHONG_HOP_LE — màn gửi lại danh sách) · ✗ B5l (400 — món ẩn) · ✗ C2l · ✗ C2m · ✗ D3c · ✗ A3i
+    (+ ✗ B4a do bài thiếu công thức cho topping — lỗi của bài, sửa ở b7c8b47c) → TỔNG: 109 đạt · 7 hỏng · 116 ca
+  Bản CUỐI trên GỐC d6a04214: TỔNG: 7 đạt · 103 hỏng · 110 ca (mọi ca mới đỏ, ví dụ ✗ B5k — HTTP 403 · DUONG_LA; ✗ C2n — HTTP 403 · DUONG_LA; ✗ D3c; ✗ A3i — [])
+
 === Bài cũ sửa thường (LUAT §6.8 — hành vi chủ quán duyệt đổi). Bản GỐC mỗi bài chạy trên code MỚI đều ĐỎ (npm test sau khi vá, trước khi sửa bài):
     thu_BAO1a (D2 NhapSx.jsx, D4 SanPham.jsx) · thu_KHO1 (A1, A4, E8, E9, G0, F1…F20, G1…G5, K1…) · thu_KHO2a (A0, A0c, A0d, E7, F3, F3c, F7b, I1, J1, K2)
     · thu_KHO2b (G1) · thu_KHO3a (A5) · thu_KHOGON1 (E2a, E2b). Bản MỚI chạy trên GỐC (cây nháp):
@@ -37,7 +42,7 @@ TỔNG: 7 đạt · 92 hỏng · 99 ca   (trên gốc thiếu bước 041 nên p
     (bản mới lúc đầu chỉ bỏ một dòng danh sách trắng nên XANH trên gốc → thêm ca D2z đỏ trên gốc, LUAT §6.9)
 
 === Số ca trên code ĐÃ VÁ (HEAD) ===
-SỐ CA cong_cu/thu_KHOMON1.js: 107
+SỐ CA cong_cu/thu_KHOMON1.js: 118
 SỐ CA cong_cu/thu_KHO1.js: 80
 SỐ CA cong_cu/thu_KHO2a.js: 86
 SỐ CA cong_cu/thu_KHO2b.js: 79
