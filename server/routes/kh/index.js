@@ -24,9 +24,10 @@ const { dangGiu } = require('../wallets');
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
 const { readFlashState } = require('../../utils/flashState');
 const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
-const { TOPPING_TOI_DA_PHAN } = require('../../utils/topping');   // TOPPING-1
+const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
+const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
@@ -158,10 +159,10 @@ router.get('/gio-hoat-dong', async (req, res) => {
 router.get('/menu', tuyChonKhach, async (req, res) => {
   try {
     if (!req.khach && !giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const [mon, dsHang, the] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone)]);
+    const [mon, dsHang, the, toiDaPhan] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne)]);
     // Hạng đã tắt mà khách còn thẻ: quầy vẫn giảm (orders.js không lọc is_active) → giá hạng đó cũng hiện cho chính khách này.
     if (the && !dsHang.some((h) => h.id === the.h.id)) dsHang.push(the.h);
-    res.json({ success: true, data: menuKhach(mon, dsHang), topping_toi_da_phan: TOPPING_TOI_DA_PHAN });
+    res.json({ success: true, data: menuKhach(mon, dsHang), topping_toi_da_phan: toiDaPhan });
   } catch (err) {
     loiMayChu(res, err, 'kh menu');
   }
@@ -206,8 +207,15 @@ router.get('/quang-cao', async (req, res) => {
   }
 });
 
+// KH-MUA-2: cài đặt giao (không token, chung trần lượt / IP với /menu)
+router.get('/giao/cai-dat', giao.caiDat);
+
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
+
+// KH-MUA-2: gợi ý địa chỉ + báo phí giao (token khách; trần lượt theo khách + IP)
+router.get('/giao/dia-chi', giao.diaChi);
+router.post('/giao/bao-phi', giao.baoPhi);
 
 // P15-QR: `qr` CHỈ ở đây (không vào hoSo — xác minh / PUT /toi không trả). Mã chưa có tiền tố (cũ QR-<SĐT> hoặc NULL) → đổi sang mã mới
 // lần đầu khách xem — cùng vị từ startsWith(QR_TIEN_TO) với /customers/qr/:code. Câu ghi so-đổi theo đúng giá trị vừa đọc: hai lượt cùng lúc

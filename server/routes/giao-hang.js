@@ -24,7 +24,7 @@ router.get('/dia-chi', authenticate, boc(async (req, res) => tra(res, await gh.g
 router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body))));
 router.post('/bao-phi', authenticate, boc(async (req, res) => tra(res, await gh.taoBaoPhi(req.body, req.user.username))));
 router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1') })));   // doc_lai=1: nút Tải lại
-router.post('/:id/nhan', authenticate, boc(async (req, res) => tra(res, await gh.nhanDon(Number(req.params.id)))));
+router.post('/:id/nhan', authenticate, boc(async (req, res) => tra(res, await gh.nhanDon(Number(req.params.id), req.user.username))));   // KH-MUA-2: người nhận = người "Đang làm" của đơn App
 router.post('/:id/goi-xe', authenticate, boc(async (req, res) => tra(res, await gh.goiXe(Number(req.params.id), req.body?.loai_xe ?? null, req.body?.tu ?? null))));
 router.post('/:id/huy-chuyen', authenticate, boc(async (req, res) => tra(res, await gh.huyChuyenGiao(Number(req.params.id), req.body?.ly_do, req.user))));
 router.post('/:id/dong-the', authenticate, boc(async (req, res) => tra(res, await gh.dongThe(Number(req.params.id), req.body?.ly_do, req.user))));

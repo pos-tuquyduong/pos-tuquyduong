@@ -1114,7 +1114,7 @@ async function taoDonGoc(req, res, phien = null) {
       // VOUCHER-2: chuyến ghi phí KHÁCH TRẢ (sau voucher ship) — chênh lệch đối soát tự gồm phần quán bù.
       if (baoPhiGiao && !(await giaoHang.ghiChuyenDon(tx, { orderId, giao, bp: { ...baoPhiGiao, phi: phiKhachTra }, now }))) {   // GIAO-1: một báo phí — một đơn
         await tx.rollback();
-        return res.status(400).json({ error: "Báo phí này đã dùng cho đơn khác — tính phí lại", code: "BAO_PHI_DA_DUNG" });
+        return res.status(400).json({ error: giaoHang.LOI_BAO_PHI.BAO_PHI_DA_DUNG, code: "BAO_PHI_DA_DUNG" });   // KH-MUA-2: lời một chỗ (giaoHang.js)
       }
 
       // 2. Thêm chi tiết đơn hàng

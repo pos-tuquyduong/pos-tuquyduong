@@ -278,7 +278,8 @@ async function main() {
     const b4 = await baoGia(kh, gio([{ ma: ma(0), so_luong: 1 }]));
     k('A3 không gửi mã → ma_giam_loi null', la(b4, 200) && b4.j.ma_giam_loi === null, JSON.stringify(b4.j.ma_giam_loi));
     const b5 = await baoGia(kh, gio(undefined, { cach_nhan: 'giao' }));
-    k('A5 cach_nhan "giao" → 400 CHUA_GIAO', la(b5, 400, 'CHUA_GIAO'), moTa(b5));
+    // KH-MUA-2 (chủ quán duyệt 29.11): giỏ giao nay nhận — thiếu khối `giao` → 400 YEU_CAU_KHONG_HOP_LE (CHUA_GIAO bỏ từ hợp đồng v23)
+    k('A5 cach_nhan "giao" không kèm khối giao → 400 YEU_CAU_KHONG_HOP_LE', la(b5, 400, 'YEU_CAU_KHONG_HOP_LE'), moTa(b5));
     const b6 = [await baoGia(kh, gio(undefined, { cach_nhan: 'bay' })), await baoGia(kh, { mon: [{ ma: ma(0), so_luong: 1 }] }),
       await baoGia(kh, gio([{ ma: ma(0), so_luong: 0 }])), await baoGia(kh, gio([]))];
     k('A5 cach_nhan lạ / thiếu, SL 0, giỏ rỗng → 400 YEU_CAU_KHONG_HOP_LE', b6.every((r) => la(r, 400, 'YEU_CAU_KHONG_HOP_LE')), b6.map(moTa).join(' / '));
@@ -412,7 +413,7 @@ async function main() {
     await ca('tong_da_xem lẻ', 400, 'YEU_CAU_KHONG_HOP_LE', () => don({ tong_da_xem: 50000.5 }));
     await ca('tong_da_xem chuỗi', 400, 'YEU_CAU_KHONG_HOP_LE', () => don({ tong_da_xem: '50000' }));
     await ca('cach_tra lạ', 400, 'YEU_CAU_KHONG_HOP_LE', () => don({ cach_tra: 'tien_mat' }));
-    await ca('giao', 400, 'CHUA_GIAO', () => don({ cach_nhan: 'giao' }));
+    await ca('giao thiếu khối giao', 400, 'YEU_CAU_KHONG_HOP_LE', () => don({ cach_nhan: 'giao' }));   // KH-MUA-2: CHUA_GIAO bỏ (v23)
     await datLich(hhmm(120), hhmm(180));
     await ca('ngoài giờ', 400, 'NGOAI_GIO', () => don());
     await datLich(hhmm(-120), hhmm(20), 30);
