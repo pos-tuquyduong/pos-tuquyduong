@@ -51,8 +51,8 @@ DOT_BIEN = [
     (MON, "if (coCongThuc && vaiTro !== 'owner') return loi(403,", "if (false) return loi(403,", 1),
     (MON, "  if (p.gia !== undefined && idVao != null\n", "  if (p.ct && p.vaiTro !== 'owner') return { id, loi: [403, { error: 'x', code: 'CHI_CHU_QUAN' }] };\n  if (p.gia !== undefined && idVao != null\n", 1)], r'✗ C2a '),
   ('VS-QUYEN-CHI-CONG-THUC', [(MON, 'const coCongThuc = PHAN_CONG_THUC.some((c) => c in b);', "const coCongThuc = 'cong_thuc' in b;", 1)], r'✗ C2b '),
-  ('VS-CHEP-GIA', [(MON, "await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia);",
-    "await tx.run(\"UPDATE pos_products SET price = ? WHERE id = ? AND sx_product_type = 'pos'\", [p.gia, id]);", 1)], r'✗ C2h '),
+  ('VS-CHEP-GIA', [(MON, "!(await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia)).changes) {",
+    "!(await tx.run(\"UPDATE pos_products SET price = ? WHERE id = ? AND sx_product_type = 'pos'\", [p.gia, id])) && false) {", 1)], r'✗ C2h '),
   ('VS-GIA-LE', [(MON, 'if (!Number.isInteger(b.price) || b.price < 0) return LOI_GIA;', 'if (!(Number(b.price) >= 0)) return LOI_GIA;', 1)], r'✗ C2f '),
   # ── C3: đơn vị "Bán theo" ──
   ('VS-DON-VI-13', [(MON, '[...s].length <= DON_VI_DAI_TOI_DA ?', '[...s].length <= DON_VI_DAI_TOI_DA + 1 ?', 1)], r'✗ C3c '),
