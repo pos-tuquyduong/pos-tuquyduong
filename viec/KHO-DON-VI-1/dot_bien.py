@@ -26,7 +26,7 @@ DOT_BIEN = [
   ('VS-bo-kiem-loai', [(T, "if (a && b) return a[0] === b[0] ? a[1] / b[1] : null;", "if (a && b) return a[1] / b[1];", 1)], r'✗ T1f '),
   ('VS-nhan-chia-1000', [(T, "g: ['khoi', 0.001]", "g: ['khoi', 1000]", 1)], r'✗ T1e '),
   ('VS-dao-ti-so', [(T, "a[0] === b[0] ? a[1] / b[1] : null", "a[0] === b[0] ? b[1] / a[1] : null", 1)], r'✗ T1e '),
-  ('VS-bo-don-vi-hien', [(T, "  if (d === chuanDonVi(nl.don_vi_hien)) return Number(nl.he_so_doi) || 1;\n", "", 1)], r'✗ T2 '),
+  ('VS-bo-don-vi-hien', [(T, "  if (d === chuanDonVi(nl.don_vi_hien)) return Number(nl.he_so_doi) || 1;\n", "", 1)], r'✗ T2b '),
   ('VS-chon-lap-bi-danh', [(T, "if (!donVi || ra.some((x) => chuanDonVi(x.don_vi) === chuanDonVi(donVi))) return;", "if (!donVi || ra.some((x) => x.don_vi === donVi)) return;", 1)], r'✗ T1j '),
   # ── A4: đường ghi — máy chủ đổi, không tin số màn ──
   ('VS-tin-so-man', [(Q, "  if (donVi == null || donVi === '') return { so: d?.[cotCu] };", "  if (donVi == null || donVi === '' || d?.[cotCu] != null) return { so: d?.[cotCu] };", 1)], r'✗ T(12|7a|8b) '),
