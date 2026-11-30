@@ -21,6 +21,7 @@ const { kiemCaiDat } = require('../utils/gioHoatDong');
 const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
+const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const TIENG_CHUONG = ['ding', 'chuong', 'bip'];   // KH-MUA-1: cùng danh sách client/src/components/DonAppNoi.jsx
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
@@ -173,6 +174,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // VOUCHER-2: số voucher tối đa mỗi đơn — số nguyên 1–10 (máy chủ chặn VUOT_SO_VOUCHER theo số này).
     if ('voucher_toi_da' in settings && !(/^\d{1,2}$/.test(String(settings.voucher_toi_da).trim()) && Number(settings.voucher_toi_da) >= 1 && Number(settings.voucher_toi_da) <= 10)) {
       return res.status(400).json({ success: false, error: 'Số voucher tối đa mỗi đơn phải là số nguyên từ 1 đến 10', code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+    // TOPPING-2: số phần tối đa mỗi topping / ly — rỗng (= về mặc định) hoặc số nguyên 1…trần; cùng vị từ với đường đọc (chuanToiDaPhan).
+    if (KHOA_TOI_DA_PHAN in settings && String(settings[KHOA_TOI_DA_PHAN]).trim() !== '' && chuanToiDaPhan(settings[KHOA_TOI_DA_PHAN]) === null) {
+      return res.status(400).json({ success: false, error: `Số phần tối đa mỗi topping phải là số nguyên từ 1 đến ${TOPPING_PHAN_TRAN} (để trống = mặc định)`, code: 'CAI_DAT_KHONG_HOP_LE' });
     }
     // VOUCHER-2 (Q2): mẫu voucher cho ưu đãi khách mới — id mẫu (số nguyên dương) hoặc rỗng (chưa chọn → nhận mã báo UU_DAI_CHUA_CO_MAU).
     if ('signup_mau_voucher_id' in settings && !/^(\d{1,9})?$/.test(String(settings.signup_mau_voucher_id ?? '').trim())) {

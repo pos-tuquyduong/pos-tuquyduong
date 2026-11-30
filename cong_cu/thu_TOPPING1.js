@@ -206,9 +206,9 @@ async function main() {
     k('T48 quản lý không quyền manage_settings → 403, không đổi', t7.status === 403 && !(await mot('SELECT topping_cho_mon FROM pos_products WHERE id = ?', [TRA2.id]))?.topping_cho_mon, moTa(t7));
     const ds = await goi('ql', 'GET', '/pos/products');
     const tra = Array.isArray(ds.j) ? ds.j.find((p) => p.id === TRA.id) : null, nep = Array.isArray(ds.j) ? ds.j.find((p) => p.id === NEP.id) : null;
-    k('T48b quản lý XEM được: menu quầy có topping[], ghi_chu_nhanh[], la_topping, gia_ban_rieng, topping_toi_da_phan = 3',
+    k('T48b quản lý XEM được: menu quầy có topping[], ghi_chu_nhanh[], la_topping, gia_ban_rieng, topping_toi_da_phan = 10 (mặc định TOPPING-2)',
       JSON.stringify(tra?.topping) === JSON.stringify([NEP.id, THACH.id, LN.id]) && tra?.ghi_chu_nhanh?.length === 3 && nep?.la_topping === true
-      && nep?.gia_ban_rieng === 15000 && tra?.topping_toi_da_phan === 3, JSON.stringify(tra && { t: tra.topping, g: tra.ghi_chu_nhanh, m: tra.topping_toi_da_phan }));
+      && nep?.gia_ban_rieng === 15000 && tra?.topping_toi_da_phan === 10, JSON.stringify(tra && { t: tra.topping, g: tra.ghi_chu_nhanh, m: tra.topping_toi_da_phan }));
     const c6 = await goi('chu', 'POST', `/pos/products/${TRA.id}/chep-nhom`, {});
     const tra2 = await mot('SELECT topping_cho_mon, ghi_chu_nhanh FROM pos_products WHERE id = ?', [TRA2.id]);
     const cam = await mot('SELECT topping_cho_mon FROM pos_products WHERE id = ?', [CAM.id]);
@@ -272,11 +272,11 @@ async function main() {
     await sai('T14b topping gắn vào topping → TOPPING_KHONG_CHO_MON', [mon(NEP, 1, [[THACH, 1]])], 'TOPPING_KHONG_CHO_MON');
     await sai('T14c "topping" là món thường đặt vào ly → TOPPING_KHONG_CHO_MON', [mon(TRA, 1, [[CAM, 1]])], 'TOPPING_KHONG_CHO_MON');
     await sai('T15 so_phan 0 → TOPPING_SO_PHAN', [mon(TRA, 1, [[NEP, 0]])], 'TOPPING_SO_PHAN');
-    await sai('T15b so_phan 4 (ngay trên trần 3) → TOPPING_SO_PHAN', [mon(TRA, 1, [[NEP, 4]])], 'TOPPING_SO_PHAN');
+    await sai('T15b so_phan 11 (ngay trên mức mặc định 10 — TOPPING-2 bỏ trần 3 cũ) → TOPPING_SO_PHAN', [mon(TRA, 1, [[NEP, 11]])], 'TOPPING_SO_PHAN');
     await sai('T15c so_phan 1,5 → TOPPING_SO_PHAN', [mon(TRA, 1, [[NEP, 1.5]])], 'TOPPING_SO_PHAN');
     await sai('T15d so_phan chuỗi "2" → TOPPING_SO_PHAN', [{ ...mon(TRA, 1), topping: [{ product_id: NEP.id, so_phan: '2' }] }], 'TOPPING_SO_PHAN');
     await sai('T15e cùng topping hai lần trong một ly → TOPPING_SO_PHAN', [mon(TRA, 1, [[NEP, 1], [NEP, 2]])], 'TOPPING_SO_PHAN');
-    k('T15f so_phan 3 (đúng trần) → qua', la(await tinhThu([mon(TRA, 1, [[NEP, 3]])]), 200));
+    k('T15f so_phan 10 (đúng mức mặc định) → qua', la(await tinhThu([mon(TRA, 1, [[NEP, 10]])]), 200));
     const xs = await tinhThu([{ ...mon(TRA, 1), topping: 'NEP' }]);
     k('T15g topping không phải mảng → 400', xs.status === 400, moTa(xs));
     await sai('T16 topping đứng một mình mà không có giá bán riêng → TOPPING_KHONG_BAN_RIENG', [mon(THACH, 1)], 'TOPPING_KHONG_BAN_RIENG');
@@ -507,7 +507,7 @@ async function main() {
     k('T30b topping còn 1 phần (Long nhãn) → con_hang: true (nhánh false: T30d)', tLN?.con_hang === true, JSON.stringify(tLN));
     k('T30c topping không bán riêng không hiện như món; bán riêng hiện nhom "topping" giá bán riêng', !ds.some((x) => x.ma === maCua(THACH))
       && ds.find((x) => x.ma === maCua(NEP))?.nhom === 'topping' && ds.find((x) => x.ma === maCua(NEP))?.gia === 15000, JSON.stringify(ds.find((x) => x.ma === maCua(NEP))));
-    k('T50 menu có topping_toi_da_phan = 3', menu.j.topping_toi_da_phan === 3, String(menu.j.topping_toi_da_phan));
+    k('T50 menu có topping_toi_da_phan = 10 (mặc định TOPPING-2)', menu.j.topping_toi_da_phan === 10, String(menu.j.topping_toi_da_phan));
     const kh = await khach();
     const than = { mon: [{ ma: maCua(TRA), so_luong: 2, topping: [{ ma: maCua(NEP), so_phan: 2 }] }, { ma: maCua(CAM), so_luong: 1 }], cach_nhan: 'tai_quan' };
     const bg = await goi(null, 'POST', '/kh/gio/bao-gia', than, kh.tk);
@@ -518,8 +518,10 @@ async function main() {
       && dTra?.topping?.[0]?.so_phan === 2 && dCam?.thanh_tien === 20000 && bg.j.dong.length === 2, JSON.stringify(bg.j.dong));
     const sai = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(CAM), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 1 }] }], cach_nhan: 'tai_quan' }, kh.tk);
     k('T33 App gửi topping ngoài danh sách món → 400 TOPPING_KHONG_CHO_MON', la(sai, 400, 'TOPPING_KHONG_CHO_MON'), moTa(sai));
-    const qua = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 4 }] }], cach_nhan: 'tai_quan' }, kh.tk);
-    k('T33b App so_phan 4 → 400 TOPPING_SO_PHAN', la(qua, 400, 'TOPPING_SO_PHAN'), moTa(qua));
+    const qua = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 11 }] }], cach_nhan: 'tai_quan' }, kh.tk);
+    k('T33b App so_phan 11 (trên mức mặc định 10) → 400 TOPPING_SO_PHAN', la(qua, 400, 'TOPPING_SO_PHAN'), moTa(qua));
+    const dungMuc = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 10 }] }], cach_nhan: 'tai_quan' }, kh.tk);
+    k('T33d App so_phan 10 (đúng mức mặc định TOPPING-2) → 200, 45.000 + 10.000×10 = 145.000đ', la(dungMuc, 200) && dungMuc.j.tong === 145000, `${moTa(dungMuc)} · ${dungMuc.j.tong}`);
     const rieng = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(THACH), so_luong: 1 }], cach_nhan: 'tai_quan' }, kh.tk);
     k('T49 App đặt riêng topping không bán riêng → 400 MON_KHONG_BAN (chặn sớm ở dungItems)', la(rieng, 400, 'MON_KHONG_BAN'), moTa(rieng));
     const la33 = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 1, don_gia: 1 }] }], cach_nhan: 'tai_quan' }, kh.tk);

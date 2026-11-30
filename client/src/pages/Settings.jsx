@@ -20,6 +20,7 @@ import HangThe from './CaiDat/HangThe';   // HANG-1: thẻ Hạng thành viên (
 import GoiNap from './CaiDat/GoiNap';   // NAP-1: thẻ Gói nạp tiền (quyền quản lý sản phẩm)
 import TichDiem from './CaiDat/TichDiem';   // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng
 import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao lưu tự động lên Google Drive (chỉ chủ quán)
+import ToppingToiDa from './CaiDat/ToppingToiDa';   // TOPPING-2: số phần tối đa mỗi topping / ly
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
@@ -1072,6 +1073,7 @@ export default function Settings() {
             <>
               <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>Giá sửa ở Kho › Sản phẩm; ở đây chỉnh nhóm đặc biệt và món tặng khách mới.</p>
               <NhomMon duocSua={hasPermission('manage_settings')} />
+              <ToppingToiDa />
               {/* POS-MOTNUTLUU-v1: MOT nut luu ca gia lan tick voucher.
                   Truoc day hai nut rieng cho cung mot bang, kem mot dong giai
                   thich — go gia xong bam nham nut la mat phan vua go. */}

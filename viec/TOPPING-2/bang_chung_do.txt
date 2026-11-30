@@ -1,0 +1,40 @@
+TOPPING-2 — bằng chứng ĐỎ trên code gốc (30.11.2026)
+
+Cây gốc = commit bfc57f3 (PHIEU: TOPPING-2), chép bằng `git archive bfc57f3 server client/src HOP_DONG_API_KH.md` vào thư mục nháp rồi chạy bài hiện tại
+với `--may-chu <bản gốc>/server`.
+
+1) cong_cu/thu_TOPPING2.js (bài mới) trên cây gốc:
+   node cong_cu/thu_TOPPING2.js --may-chu <gốc>/server
+   ... (trích)
+   ✗ T01 chưa cài → mặc định 10: 10 phần → ĐẠT  — HTTP 400 · TOPPING_SO_PHAN · Nếp cẩm TP2: mỗi topping từ 1 tới 3 phần một ly
+   ✗ T02 cài 4: 4 phần → ĐẠT  — HTTP 400 · TOPPING_SO_PHAN … từ 1 tới 3 phần
+   ✗ T03 cài 1: 2 phần → 400 TOPPING_SO_PHAN, lời lỗi "từ 1 tới 1 phần"  — HTTP 200
+   ✗ T10 menu quầy (chưa cài) = 10, số nguyên  — 3
+   ✗ T20 PUT 0 → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+   ✗ T30 quầy 1 ly + 5 phần nếp (chưa cài) = 95.000đ  — HTTP 400 · TOPPING_SO_PHAN
+   ✗ T40 App báo giá 2 ly + 5 phần nếp (chưa cài) = 190.000đ  — HTTP 400 · TOPPING_SO_PHAN
+   ✗ T51 khung chọn món: máy chủ CŨ không trả trường → mặc định "tối đa 10"
+   ✗ T53 Settings.jsx nhập và vẽ <ToppingToiDa />
+   ✗ T60 PHIEN_BAN ≥ 22 và nhật ký có dòng v22 nhắc TOPPING-2  — 21
+   TỔNG: 16 đạt · 68 hỏng · 84 ca   (mục B sập sớm trên gốc vì chưa có ToppingToiDa.jsx nên in ít ca hơn)
+   Vòng sửa 1 (soát độc lập: thêm T52c–T52f đường lưu / đọc khoá của ô Cài đặt, siết T53 theo đúng tab Giá bán), bản bài HIỆN TẠI chạy LẠI trên cây gốc bfc57f3:
+   ✗ T52 dựng được CaiDat/ToppingToiDa.jsx … (gốc chưa có file) · ✗ T53 … ĐÚNG trong tab Giá bán — TỔNG: 16 đạt · 68 hỏng · 84 ca
+   Sau vá (HEAD vòng sửa 1): TỔNG: 89 đạt · 0 hỏng · 89 ca.   Đột biến: đối chứng 89 đạt · 0 hỏng; 20/20 BẮT.
+   Vòng sửa 2 (soát vòng 2: thêm T56–T56f CHẠY component thật — hook tối giản, bấm nút Lưu, đọc thân api.put), bản bài HIỆN TẠI chạy LẠI trên cây gốc bfc57f3:
+   ✗ T52 dựng được CaiDat/ToppingToiDa.jsx … · ✗ T56 dựng được ToppingToiDa.jsx để CHẠY (gốc chưa có file) — TỔNG: 16 đạt · 69 hỏng · 85 ca
+   Sau vá (HEAD vòng sửa 2): TỔNG: 95 đạt · 0 hỏng · 95 ca.   Đột biến: đối chứng 95 đạt · 0 hỏng; 27/27 BẮT.
+   Vòng sửa cuối (soát lần 3: bộ hook giả ghi lại deps của useEffect, URL của api.get, chữ của baoXong; thêm T56g min/max/placeholder, T56h chữ báo, T56i tải THẤT BẠI), bản bài HIỆN TẠI chạy LẠI trên cây gốc bfc57f3:
+   ✗ T52 dựng được CaiDat/ToppingToiDa.jsx … · ✗ T56 dựng được ToppingToiDa.jsx để CHẠY (gốc chưa có file) — TỔNG: 16 đạt · 69 hỏng · 85 ca
+   Sau vá (HEAD vòng sửa cuối): TỔNG: 98 đạt · 0 hỏng · 98 ca.   Đột biến (viec/TOPPING-2/dot_bien.py): đối chứng 98 đạt · 0 hỏng; 35/35 BẮT.
+
+2) cong_cu/thu_TOPPING1.js (bài cũ sửa vì hành vi đã được chủ quán duyệt đổi, LUAT §6.8) trên cây gốc:
+   ✗ T48b quản lý XEM được: menu quầy … topping_toi_da_phan = 10 (mặc định TOPPING-2)
+   ✗ T15f so_phan 10 (đúng mức mặc định) → qua
+   ✗ T50 menu có topping_toi_da_phan = 10 (mặc định TOPPING-2)  — 3
+   ✗ T33d App so_phan 10 (đúng mức mặc định TOPPING-2) → 200, 145.000đ  — HTTP 400
+   TỔNG: 100 đạt · 4 hỏng · 104 ca
+   (T15b và T33b đổi 4 → 11 phần: vẫn XANH trên gốc vì 11 > 3 cũng bị chặn; hai ca đó giữ vai "ngay trên mức 10", ca cặp "ngay dưới" là T15f / T33d — đỏ trên gốc.)
+   Sau vá: TỔNG: 104 đạt · 0 hỏng · 104 ca.
+
+SỐ CA cong_cu/thu_TOPPING2.js: 98
+SỐ CA cong_cu/thu_TOPPING1.js: 104
