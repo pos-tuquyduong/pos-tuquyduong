@@ -77,6 +77,9 @@ async function main() {
     && dv(CP, 1, 'chai', GOI)?.nem === 'DON_VI_KHONG_DOI_DUOC', js([dv(CP, 1, 'gói'), dv(CP, 1, 'chai', GOI)]));
   k('T2 đơn vị lạ của nguyên liệu (quả) đổi như veLuu; kg trên nguyên liệu "quả" → ném', dv(TRUNG, 4, 'quả') === 4 && dv(TRUNG, 1, 'kg')?.nem === 'DON_VI_KHONG_DOI_DUOC',
     js([dv(TRUNG, 4, 'quả'), dv(TRUNG, 1, 'kg')]));
+  const CHANH = { don_vi_luu: 'kg', don_vi_hien: 'quả', he_so_doi: 0.08 };   // 1 quả ≈ 80 g — đơn vị hiện NGOÀI bảng, khác đơn vị lưu
+  k('T2b đơn vị hiện ngoài bảng khác đơn vị lưu (Chanh: 5 quả × 0.08) → 0.4 kg — đúng he_so_doi như veLuu', gan(dv(CHANH, 5, 'quả'), 0.4) && dv(CHANH, 5, 'quả') === 5 * 0.08,
+    js(dv(CHANH, 5, 'quả')));
   const ra = (nl, so, d, qc = []) => thu(() => t.doiRaDonVi(nl, so, d, qc));
   k('T1h doiRaDonVi: 1 kg = 1.000 g · 1,5 kg = 3 gói · 0,75 lít = 750 ml', ra(CP, 1, 'g') === 1000 && ra(CP, 1.5, 'gói', GOI) === 3 && gan(ra(SIRO, 0.75, 'ml'), 750),
     js([ra(CP, 1, 'g'), ra(CP, 1.5, 'gói', GOI), ra(SIRO, 0.75, 'ml')]));
@@ -342,8 +345,9 @@ async function main() {
   k('T13b xem trước B1: "(nhiều hơn 500 g)" · "(ít hơn 500 g)" · "(không đổi)"', g2(() => hh2.soSanh(1500, 1000, 'g')) === '(nhiều hơn 500 g)'
     && g2(() => hh2.soSanh(500, 1000, 'g')) === '(ít hơn 500 g)' && g2(() => hh2.soSanh(1000, 1000, 'g')) === '(không đổi)',
   js([g2(() => hh2.soSanh(1500, 1000, 'g')), g2(() => hh2.soSanh(500, 1000, 'g')), g2(() => hh2.soSanh(1000, 1000, 'g')), hh2.loi]));
-  k('T13c "Máy ghi 1.000 g = 1 kg": doiGan lấy đơn vị cơ bản khác (không lấy gói); không có anh em → rỗng', g2(() => hh2.doiGan(DS, 1, 'g')) === ' = 1 kg'
-    && g2(() => hh2.doiGan(DS, 1.5, 'kg')) === ' = 1.500 g' && g2(() => hh2.doiGan([{ don_vi: 'quả', so_luu: 1 }], 4, 'quả')) === '',
+  k('T13c "Máy ghi 1.000 g = 1 kg": doiGan lấy đơn vị cơ bản khác (KHÔNG lấy gói — chỉ có gói thì rỗng); không có anh em → rỗng', g2(() => hh2.doiGan(DS, 1, 'g')) === ' = 1 kg'
+    && g2(() => hh2.doiGan(DS, 1.5, 'kg')) === ' = 1.500 g' && g2(() => hh2.doiGan([{ don_vi: 'quả', so_luu: 1 }], 4, 'quả')) === ''
+    && g2(() => hh2.doiGan([{ don_vi: 'kg', so_luu: 1 }, { don_vi: 'gói', so_luu: 0.5, goi: true }], 2, 'kg')) === '',
   js([g2(() => hh2.doiGan(DS, 1, 'g')), g2(() => hh2.doiGan(DS, 1.5, 'kg'))]));
   k('T13d luuTheo / dongSo: 3 gói → 1.5; nguyên liệu có ô chọn gửi { so, don_vi }; không có (máy chủ cũ / thành phẩm) gửi số cũ veLuu',
     g2(() => hh2.luuTheo(DS, '3', 'gói')) === 1.5 && js(g2(() => hh2.dongSo({ don_vi_chon: DS, he_so_doi: 0.001 }, '3', 'gói', 'thuc'))) === '{"so":"3","don_vi":"gói"}'
