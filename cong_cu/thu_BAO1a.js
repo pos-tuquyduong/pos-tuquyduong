@@ -54,7 +54,6 @@ const MAN_DA_RA = {
   'pages/Kho/DinhMuc.jsx': 2,
   'pages/Kho/NguyenLieu.jsx': 6,
   'pages/Kho/NhanHang.jsx': 2,
-  'pages/Kho/NhapSx.jsx': 2,
   'pages/Kho/PhaChe.jsx': 2,
   'pages/Kho/PhatSinh.jsx': 2,
   'pages/Kho/SanPham.jsx': 2,
