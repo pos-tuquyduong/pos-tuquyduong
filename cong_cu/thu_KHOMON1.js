@@ -283,6 +283,47 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
+  muc('[K5] Lưu khi dữ liệu cũ có topping / món ĐÃ ẨN — soát lần 1');
+  await chay('K5', async () => {
+    const T3 = Number((await mot("SELECT id FROM pos_products WHERE name = 'Pudding KM1'"))?.id);
+    await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [T2]);
+    const r = await goi('ql', 'PUT', `/pos/kho/mon/${TRA}`, { price: 41500, topping_cho_mon: [T2] });
+    k('B5k món có topping ĐÃ ẨN trong danh sách: quản lý đổi giá (thân gửi lại danh sách cũ) → 200, giá đổi, danh sách giữ', la(r, 200)
+      && Number((await sp(TRA)).price) === 41500 && js(await dsTp(TRA)) === js([T2]), moTa(r));
+    const moi = await goi('ql', 'PUT', `/pos/kho/mon/${CAM}`, { topping_cho_mon: [T2] });
+    k('B5n THÊM mới topping đã ẩn vào món → 400 TOPPING_KHONG_HOP_LE (luật TOPPING-1 giữ)', la(moi, 400, 'TOPPING_KHONG_HOP_LE') && js(await dsTp(CAM)) === '[]', moTa(moi));
+    await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id = ?', [T2]);
+    await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id IN (?, ?)', [TRA2, CAM]);
+    const t3 = await goi('ql', 'PUT', `/pos/kho/mon/${T3}`, { price: 6500, mon_duoc_them: [TRA2] });
+    k('B5l topping có món ĐÃ ẨN đang dùng: lưu (thân gửi lại danh sách gồm món ẩn) → 200, món ẩn GIỮ topping', la(t3, 200)
+      && Number((await sp(T3)).price) === 6500 && (await dsTp(TRA2)).includes(T3), moTa(t3));
+    const t3b = await goi('ql', 'PUT', `/pos/kho/mon/${T3}`, { mon_duoc_them: [TRA2, CAM] });
+    k('B5m tick MỚI một món đang ẩn từ phía topping → 400, không đổi', t3b.status === 400 && !(await dsTp(CAM)).includes(T3), moTa(t3b));
+    await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id IN (?, ?)', [TRA2, CAM]);
+    // B4: câu trả App (/api/kh/menu) — món thường mang đúng topping[]; topping không bán riêng không hiện như món; bán riêng: nhom 'topping', nhom_ten 'Topping'
+    await congThuc(T3, 'lam_san');
+    await goi('chu', 'PUT', `/pos/kho/mon/${T3}`, { gia_ban_rieng: 9000 });
+    const menu = await goi(null, 'GET', '/kh/menu');
+    const ds = menu.j.data || [];
+    const tenTra = (await sp(TRA)).name;
+    const traApp = ds.find((m) => m.ten === tenTra) || {};
+    const t3App = ds.find((m) => m.ten === 'Pudding KM1') || {};
+    k('B4a App menu: món thường có topping[] gồm Thạch (T2); Thạch (không bán riêng) không hiện như món; Pudding bán riêng: nhom "topping", nhom_ten "Topping", giá 9.000',
+      menu.status === 200 && (traApp.topping || []).some((t) => t.ten === 'Thạch KM1') && !ds.some((m) => m.ten === 'Thạch KM1')
+      && t3App.nhom === 'topping' && t3App.nhom_ten === 'Topping' && t3App.gia === 9000, js([traApp.topping, t3App]).slice(0, 300));
+  });
+  await chay('C2-man', async () => {
+    const spx = kho('SanPham.jsx');
+    k('C2l lưu xong đặt lại ô theo số máy chủ (setF(oCua(...))) → thanh Lưu tắt; thanh Lưu theo ĐÚNG coDoi (món mới không ghi "có thay đổi" khi chưa gõ)',
+      /setF\(oCua\(/.test(spx) && /<ThanhLuu id="kho-mon" coDoi=\{coDoi\}/.test(spx));
+    k('C2m màn chỉ gửi phần ĐÃ ĐỔI (đơn vị, tên, công thức…) — dữ liệu cũ (tên trùng, đơn vị dài) không chặn các lần lưu khác', /const khac = /.test(spx)
+      && /if \(khac\('unit'\)\)/.test(spx) && /if \(khac\('name'\)\)/.test(spx) && /PHAN_CONG_THUC\.some\(khac\)/.test(spx));
+    k('D3c màn sửa / thêm nguyên liệu có ThanhLui ở trên', (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 2);
+    const ton = await goi('ql', 'GET', '/pos/kho/ton');
+    k('A3i Tồn kho chỉ vẽ tab nhóm CÓ thành phẩm (như Pha chế) — không tab rỗng (vd nhóm Cà phê KM1 chưa có món làm sẵn)', (ton.j.nhom_cong_thuc || []).length > 0
+      && (ton.j.nhom_cong_thuc || []).every((n) => (ton.j.thanh_pham || []).some((m) => m.nhom_id === n.id)), js(ton.j.nhom_cong_thuc));
+  });
+
   muc('[C3] Đơn vị "Bán theo" — danh sách chung trong Cài đặt');
   await chay('C3', async () => {
     const ds = await goi('ql', 'GET', '/pos/kho/san-pham');
