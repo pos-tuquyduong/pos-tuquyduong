@@ -1,0 +1,46 @@
+BẰNG CHỨNG ĐỎ — KHO-MON-1
+Gốc: d6a04214 (đã ghép TOPPING-2). Cây gốc chép ra nháp bằng `git archive d6a04214 server client/src client/dist client/package.json kiem_tra_truoc_khi_giao.js`
+(+ node_modules nối symlink); bài thử là BẢN CUỐI (đã commit) chạy trên cây gốc đó.
+
+=== cong_cu/thu_KHOMON1.js (bài mới) — trên GỐC: node cong_cu/thu_KHOMON1.js --may-chu <nháp>/goc/server → thoát 1 ===
+Đạt trên gốc (7 — ca K5 / ca chỉ có nghĩa sau khi vá): B1f, B1h, B1i, B2b, B2f, C6c, A3g. Mọi ca còn lại ĐỎ, ví dụ:
+  ✗ B1a bước nâng cấp tạo sẵn nhóm mã "topping" tên "Topping", hai công tắc bật  — null
+  ✗ B1b xoá nhóm Topping → 409 NHOM_CO_DINH (kể cả chủ quán)  — HTTP 404 · NHOM_KHONG_CO
+  ✗ B2a POST /products vào nhóm topping → la_topping = 1  — null
+  ✗ B2d PUT kiểu cũ { la_topping: 1 } (TOPPING-1) → món sang nhóm topping, cờ 1  — HTTP 200 tea
+  ✗ B3a lần 1 (chưa xác nhận) → 409 CAN_XAC_NHAN, so_mon 4, đủ 4 tên; KHÔNG ghi gì  — HTTP 403 · DUONG_LA
+  ✗ B5f HAI người cùng bấm (T2 → TRA, TRA2 và T3 → TRA2 song song): TRA2 có CẢ T2 lẫn T3  — HTTP 403 · DUONG_LA
+  ✗ C2a quản lý gửi công thức (kèm tên + giá) → 403 CHI_CHU_QUAN; tên, giá, công thức GIỮ NGUYÊN  — HTTP 403 · DUONG_LA
+  ✗ C2b quản lý gửi riêng han_ngay → 403 CHI_CHU_QUAN, tên giữ  — HTTP 403 · DUONG_LA
+  ✗ C3c 12 ký tự → 200 · 13 ký tự → 400 DON_VI_KHONG_HOP_LE · rỗng → 400  — HTTP 403 · DUONG_LA ×3
+  ✗ C4a đảo hai món → 200, quầy đọc ra B trước A  — HTTP 404
+  ✗ C6a POST trien-khai với công thức CHƯA lưu  — DUONG_LA
+  ✗ A3d món ở nhóm Nước ép 10 %: lệch 10,5 % → cảnh báo; 9,5 % → không  — [false,false]
+  ✗ NC0 có bước server/nang_cap/041_nhom_topping.js
+  ✗ E1 POST /kho/nhap-sx → như mọi đường lạ của /kho (403 DUONG_LA — đường đã bỏ)  — HTTP 400 · FILE_SX_HONG
+  ✗ D2a chip "Chưa sẵn sàng bán" lấy /kho/mon-chua-san …
+  ✗ C1c rời / tải lại trang khi có thay đổi → beforeunload (Q4), gắn khi coDoi
+  ✗ C2k màn khoá ĐỦ 7 ô công thức với người không phải chủ quán + dòng "chỉ chủ quán sửa"  — 0 ô
+  ✗ D1a hàng chính … — [] · ✗ D1b … — [] · ✗ D1c · ✗ D1d · ✗ C1a · ✗ C1b · ✗ C1d · ✗ C2a(màn) · ✗ C3a · ✗ C4a(màn) · ✗ C5a · ✗ C5b · ✗ C6e · ✗ C7a
+  ✗ B5j · ✗ A2a · ✗ A2b · ✗ A1c · ✗ A3h · ✗ D3a · ✗ D3b
+TỔNG: 7 đạt · 92 hỏng · 99 ca   (trên gốc thiếu bước 041 nên phần NC chỉ chạy NC0)
+
+=== Bài cũ sửa thường (LUAT §6.8 — hành vi chủ quán duyệt đổi). Bản GỐC mỗi bài chạy trên code MỚI đều ĐỎ (npm test sau khi vá, trước khi sửa bài):
+    thu_BAO1a (D2 NhapSx.jsx, D4 SanPham.jsx) · thu_KHO1 (A1, A4, E8, E9, G0, F1…F20, G1…G5, K1…) · thu_KHO2a (A0, A0c, A0d, E7, F3, F3c, F7b, I1, J1, K2)
+    · thu_KHO2b (G1) · thu_KHO3a (A5) · thu_KHOGON1 (E2a, E2b). Bản MỚI chạy trên GỐC (cây nháp):
+  thu_KHO1.js    → 78 đạt · 2 hỏng  — ✗ A1 server/kho/mon.js có · ✗ A1b KHO-MON-1 E: Nhập từ SX bỏ — server/kho/nhapSx.js không còn
+  thu_KHO2a.js   → 79 đạt · 7 hỏng  — ✗ A0 manager đặt "% lệch cho phép" của nhóm món → 200 — HTTP 400 · YEU_CAU_KHONG_HOP_LE · ✗ A0c · ✗ A0d · ✗ F3 · ✗ F3c · ✗ F7b · ✗ K2
+  thu_KHO2b.js   → 78 đạt · 1 hỏng  — ✗ G1 tab: Pha chế · Nhận hàng · Phát sinh lên trước, Đặt hàng cuối hàng chính, rồi hàng Thiết lập
+  thu_KHO3a.js   → 144 đạt · 2 hỏng — ✗ A5 (dist) màn Món & công thức lưu qua /kho/mon … (✗ B6 chỉ do cây nháp không chép cong_cu/gia_lap)
+  thu_KHOGON1.js → 143 đạt · 2 hỏng — ✗ E2a tab đầu "Việc hôm nay" … · ✗ E2b tab "Cài đặt kho" chỉ chủ / quản lý (trong hàng Thiết lập…)
+  thu_BAO1a.js   → 97 đạt · 1 hỏng  — ✗ D2z pages/Kho/NhapSx.jsx đã bỏ (Nhập từ SX) — không còn trong client/src
+    (bản mới lúc đầu chỉ bỏ một dòng danh sách trắng nên XANH trên gốc → thêm ca D2z đỏ trên gốc, LUAT §6.9)
+
+=== Số ca trên code ĐÃ VÁ (HEAD) ===
+SỐ CA cong_cu/thu_KHOMON1.js: 107
+SỐ CA cong_cu/thu_KHO1.js: 80
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_BAO1a.js: 98
