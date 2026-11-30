@@ -9,10 +9,11 @@ import AnhMon from './AnhMon';   // ANH-MON-1
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const NGUONG_CON = 5;
+const TOPPING_PHAN_MAC_DINH = 10;   // TOPPING-2: máy chủ cũ chưa trả `topping_toi_da_phan` — khớp server/utils/topping.js
 
 export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHang, noi, onLuu, onXoa, onDong }) {
   const nhanMon = sp.ghi_chu_nhanh || [];
-  const toiDa = Number(sp.topping_toi_da_phan) || 1;
+  const toiDa = Number(sp.topping_toi_da_phan) || TOPPING_PHAN_MAC_DINH;
   const [nhan, setNhan] = useState(() => (dong?.note || '').split(',').map((s) => s.trim()).filter((s) => s && nhanMon.includes(s)));
   const [tuGo, setTuGo] = useState(() => (dong?.note || '').split(',').map((s) => s.trim()).filter((s) => s && !nhanMon.includes(s)).join(', '));
   const [soLy, setSoLy] = useState(dong?.quantity || 1);
