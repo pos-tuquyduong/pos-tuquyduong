@@ -22,7 +22,10 @@ với `--may-chu <bản gốc>/server`.
    Sau vá (HEAD vòng sửa 1): TỔNG: 89 đạt · 0 hỏng · 89 ca.   Đột biến: đối chứng 89 đạt · 0 hỏng; 20/20 BẮT.
    Vòng sửa 2 (soát vòng 2: thêm T56–T56f CHẠY component thật — hook tối giản, bấm nút Lưu, đọc thân api.put), bản bài HIỆN TẠI chạy LẠI trên cây gốc bfc57f3:
    ✗ T52 dựng được CaiDat/ToppingToiDa.jsx … · ✗ T56 dựng được ToppingToiDa.jsx để CHẠY (gốc chưa có file) — TỔNG: 16 đạt · 69 hỏng · 85 ca
-   Sau vá (HEAD vòng sửa 2): TỔNG: 95 đạt · 0 hỏng · 95 ca.   Đột biến (viec/TOPPING-2/dot_bien.py): đối chứng 95 đạt · 0 hỏng; 27/27 BẮT.
+   Sau vá (HEAD vòng sửa 2): TỔNG: 95 đạt · 0 hỏng · 95 ca.   Đột biến: đối chứng 95 đạt · 0 hỏng; 27/27 BẮT.
+   Vòng sửa cuối (soát lần 3: bộ hook giả ghi lại deps của useEffect, URL của api.get, chữ của baoXong; thêm T56g min/max/placeholder, T56h chữ báo, T56i tải THẤT BẠI), bản bài HIỆN TẠI chạy LẠI trên cây gốc bfc57f3:
+   ✗ T52 dựng được CaiDat/ToppingToiDa.jsx … · ✗ T56 dựng được ToppingToiDa.jsx để CHẠY (gốc chưa có file) — TỔNG: 16 đạt · 69 hỏng · 85 ca
+   Sau vá (HEAD vòng sửa cuối): TỔNG: 98 đạt · 0 hỏng · 98 ca.   Đột biến (viec/TOPPING-2/dot_bien.py): đối chứng 98 đạt · 0 hỏng; 35/35 BẮT.
 
 2) cong_cu/thu_TOPPING1.js (bài cũ sửa vì hành vi đã được chủ quán duyệt đổi, LUAT §6.8) trên cây gốc:
    ✗ T48b quản lý XEM được: menu quầy … topping_toi_da_phan = 10 (mặc định TOPPING-2)
@@ -33,5 +36,5 @@ với `--may-chu <bản gốc>/server`.
    (T15b và T33b đổi 4 → 11 phần: vẫn XANH trên gốc vì 11 > 3 cũng bị chặn; hai ca đó giữ vai "ngay trên mức 10", ca cặp "ngay dưới" là T15f / T33d — đỏ trên gốc.)
    Sau vá: TỔNG: 104 đạt · 0 hỏng · 104 ca.
 
-SỐ CA cong_cu/thu_TOPPING2.js: 95
+SỐ CA cong_cu/thu_TOPPING2.js: 98
 SỐ CA cong_cu/thu_TOPPING1.js: 104
