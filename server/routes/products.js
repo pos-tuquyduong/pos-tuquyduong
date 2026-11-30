@@ -14,7 +14,7 @@ const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
-const { TOPPING_TOI_DA_PHAN, docDs, laTopping, docGhiChuNhanh } = require('../utils/topping');   // TOPPING-1
+const { docToiDaPhan, docDs, laTopping, docGhiChuNhanh } = require('../utils/topping');   // TOPPING-1
 
 const router = express.Router();
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX, mọi chỗ khoá theo (sx_product_type, sx_product_id) chạy nguyên
@@ -51,6 +51,7 @@ async function layMenuQuay(category, cho) {
   const anhMon = await docAnhMon({ query });   // ANH-MON-1: đường dẫn ảnh (null nếu chưa có / kho ảnh hỏng)
   // TOPPING-1: topping của món = id trong topping_cho_mon CÒN là topping đang bán (bỏ cờ / ngừng bán → tự rơi khỏi danh sách).
   const dsTopping = new Set((await query('SELECT id FROM pos_products WHERE is_active = 1 AND la_topping = 1')).map((r) => Number(r.id)));
+  const toiDaPhan = await docToiDaPhan(queryOne);   // TOPPING-2: theo Cài đặt (đọc MỘT lần cho cả menu)
   return ds.filter((p) => !cho || Number(cho === 'app' ? p.nhom_hien_app : p.nhom_hien_quay) === 1).map((p) => {
     const k = kho.get(p.id) || { stock_quantity: null, khong_quan_kho: false, chua_cong_thuc: true };
     return {
@@ -75,7 +76,7 @@ async function layMenuQuay(category, cho) {
       is_active: 1,
       la_topping: laTopping(p), gia_ban_rieng: p.gia_ban_rieng ?? null, ghi_chu_nhanh: laTopping(p) ? [] : docDs(p.ghi_chu_nhanh),   // topping không ghi chú (cùng App)
       topping: laTopping(p) ? [] : docDs(p.topping_cho_mon).map(Number).filter((id) => dsTopping.has(id)), topping_cho_mon: undefined,
-      topping_toi_da_phan: TOPPING_TOI_DA_PHAN,
+      topping_toi_da_phan: toiDaPhan,
     };
   });
 }

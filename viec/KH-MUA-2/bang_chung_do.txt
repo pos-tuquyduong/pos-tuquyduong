@@ -40,6 +40,7 @@ Trên gốc e055ac3 (hợp đồng v21 + code gốc): 101 đạt · 3 hỏng →
     ✗ server/routes/kh/giao.js: 0 mã đều trong ma_loi — không thấy mã nào
     ✗ server/utils/giaoHang.js (async function phanGiaiDiaCh…): 9 mã đều trong ma_loi — DIA_CHI_PHAI_CHON_GOI_Y, GOI_Y_KHONG_CO, …
 Trên HEAD: 113 đạt · 0 hỏng
+Chat bàn 43 (30.11) sau ghép MATKHAU-1 (hợp đồng KH-MUA-2 đổi v22 → v23, bài có thêm ca mật khẩu): 122 đạt · 0 hỏng
 
 ═══ cong_cu/thu_KHMUA1.js (bài CŨ sửa — hành vi "giỏ giao → CHUA_GIAO" chủ quán duyệt đổi, LUAT §6.8: bài sửa thường) ═══
 Trên gốc e055ac3: 120 đạt · 2 hỏng → ĐỎ (thoát 1)
@@ -48,5 +49,5 @@ Trên gốc e055ac3: 120 đạt · 2 hỏng → ĐỎ (thoát 1)
 Trên HEAD: 122 đạt · 0 hỏng
 
 SỐ CA cong_cu/thu_KHMUA2.js: 72
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 113
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 122
 SỐ CA cong_cu/thu_KHMUA1.js: 122
