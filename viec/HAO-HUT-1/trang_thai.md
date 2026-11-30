@@ -17,6 +17,9 @@
   (`duLieu.js:304-308`); hai đột biến D3 tương đương → thay ba đột biến giết được; thêm ca H12c, H12g, H18 (đơn vị hiện, quản lý 200, 7/30 ngày),
   H23, H24, H25; tồn đầu ≠ 800.
 - Lệnh bị người gác chặn: `[SED-I]` (lệnh python sửa kế hoạch kèm `sed -i` ở cuối — cả lệnh không chạy) → viết lại file bằng Write.
+- Stop hook báo `npm test` đỏ ở thu_BH2.js (G1) và thu_NDAPI1.js (A2): `fatal: bad revision 'cbbb809..HEAD'` — kho NÔNG (phiên mở từ bản chụp),
+  không phải do code (việc này chưa đổi file nào ngoài `viec/HAO-HUT-1/`). `git fetch -q --unshallow origin viec/HAO-HUT-1` → `npm test`:
+  `ĐẾM: PASS 141 · FAIL 0 · CẢNH BÁO 1`.
 
 ## Câu hỏi
 Xem `ke_hoach.md` mục 9 (4 câu, mỗi câu có đề xuất của máy — bạn chỉ cần xác nhận hoặc sửa).
