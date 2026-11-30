@@ -44,75 +44,6 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 const nap = (ten) => { try { return require(path.join(MAY_CHU, ten)); } catch (e) { return { loiNap: e.message }; } };
 const gan = (a, b) => Math.abs(a - b) < 1e-9;
 
-// File SX mẫu — đúng cấu trúc phiếu; dữ liệu đủ ca gộp / giá / thiếu đơn vị / công thức trỏ tên gộp / món chưa có ở POS.
-async function dungFileSx(duong, them = []) {
-  const { createClient } = require(path.join(GOC, 'node_modules', '@libsql', 'client'));
-  const c = createClient({ url: 'file:' + duong });
-  const cau = [
-    `CREATE TABLE ingredients (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, unit TEXT DEFAULT 'kg', display_unit TEXT DEFAULT 'kg',
-      price REAL DEFAULT 0, stock REAL DEFAULT 0, min_stock REAL DEFAULT 0, track_inventory INTEGER DEFAULT 0, category TEXT DEFAULT 'juice',
-      shelf_life_days INTEGER DEFAULT 0, created_at TEXT DEFAULT CURRENT_TIMESTAMP)`,
-    `CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, code TEXT NOT NULL, days_use INTEGER DEFAULT 4, description TEXT,
-      is_active INTEGER DEFAULT 1, updated_at TEXT)`,
-    'CREATE TABLE recipe_ingredients (id INTEGER PRIMARY KEY AUTOINCREMENT, recipe_id INTEGER NOT NULL, ingredient_id INTEGER NOT NULL, amount REAL NOT NULL)',
-    `CREATE TABLE tea_products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, code TEXT NOT NULL, description TEXT, default_interval INTEGER DEFAULT 30,
-      unit TEXT DEFAULT 'gói', created_at TEXT, packages_per_cycle INTEGER DEFAULT 30, is_active INTEGER DEFAULT 1, updated_at TEXT)`,
-    'CREATE TABLE tea_ingredients (id INTEGER PRIMARY KEY AUTOINCREMENT, tea_product_id INTEGER NOT NULL, ingredient_id INTEGER NOT NULL, amount REAL NOT NULL)',
-    `CREATE TABLE product_types (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, icon TEXT DEFAULT '',
-      code_prefix TEXT NOT NULL, fp_type TEXT NOT NULL, sales_mode TEXT NOT NULL DEFAULT 'make_to_stock', has_recipe INTEGER NOT NULL DEFAULT 1,
-      is_system INTEGER NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1, sort_order INTEGER DEFAULT 0, quan_kho INTEGER NOT NULL DEFAULT 1)`,
-    `CREATE TABLE sx_products (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, type_id INTEGER NOT NULL,
-      unit TEXT, is_active INTEGER NOT NULL DEFAULT 1, legacy_table TEXT, legacy_id INTEGER)`,
-    `CREATE TABLE sx_product_ingredients (id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER NOT NULL, ingredient_id INTEGER NOT NULL,
-      amount REAL NOT NULL, unit_internal TEXT, note TEXT)`,
-    'CREATE TABLE app_config (key TEXT PRIMARY KEY, value TEXT)',
-    "INSERT INTO app_config VALUES ('USE_UNIFIED_PRODUCTS', 'true')",
-    'CREATE VIEW v_recipes AS SELECT * FROM recipes',
-    'CREATE VIEW v_tea_products AS SELECT * FROM tea_products',
-    'CREATE VIEW v_recipe_ingredients AS SELECT recipe_id, ingredient_id, amount FROM recipe_ingredients',
-    'CREATE VIEW v_tea_ingredients AS SELECT tea_product_id, ingredient_id, amount FROM tea_ingredients',
-    'CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, phone TEXT)',
-    "INSERT INTO customers VALUES (1, 'Khách SX', '0900000001')",
-  ];
-  const nl = [ // id, tên SX (đúng như SX, kể cả dấu cách thừa), category, giá, đơn vị, hạn, tối thiểu, tồn
-    [1, 'Cam', 'juice', 0, 'kg', 0, 0, 12], [3, 'Dền Đỏ', 'juice', 0, 'kg', 0, 0, 0], [5, 'Gừng', 'juice', 40000, 'kg', 0, 0, 3],
-    [15, 'Củ dền', 'juice', 65000, 'kg', 0, 0, 0], [24, 'Đỗ đen rang', 'tea', 50000, 'kg', 0, 0, 0], [25, 'Mè đen rang', 'tea', 15, 'kg', 0, 0, 0],
-    [26, 'Kỷ tử', 'tea', 0, 'kg', 0, 0, 0], [27, 'Táo đỏ khô', 'tea', 0, 'kg', 0, 0, 0], [28, 'Táo tươi', 'juice', 30000, 'kg', 0, 0, 0],
-    [33, 'Gừng tươi', 'juice', 45000, 'kg', 0, 0, 0], [34, 'Táo đỏ', 'tea', 0, 'kg', 0, 0, 0], [35, 'Trần bì khô', 'tea', 0, 'kg', 0, 0, 0],
-    [39, 'Trần bì', 'tea', 0, 'kg', 0, 0, 0], [43, 'Cẩu tích', 'tea', 0, 'kg', 0, 0, 0], [47, 'Mẹ Thuốc', 'tea', 120000, 'kg', 0, 0, 0],
-    [48, 'Mẹ Thuốc ', 'tea', 0, 'kg', 0, 0, 0], [49, 'Cẩu Tích', 'tea', 0, 'kg', 0, 0, 0], [50, 'Kỳ Tử ', 'tea', 90000, 'kg', 0, 0, 0],
-    [51, 'Táo Đỏ', 'tea', 0, 'kg', 0, 0, 0], [53, 'Trần Bì ', 'tea', 0, 'kg', 0, 0, 0], [60, 'lá  DỨA', 'juice', 0, '', 3, 0.5, 7],
-  ];
-  for (const [id, ten, nhom, gia, dv, han, tt, ton] of nl) {
-    cau.push({ sql: 'INSERT INTO ingredients (id, name, category, price, unit, shelf_life_days, min_stock, stock) VALUES (?,?,?,?,?,?,?,?)',
-      args: [id, ten, nhom, gia, dv, han, tt, ton] });
-  }
-  cau.push("INSERT INTO recipes (id, name, code, is_active) VALUES (1, 'Hồng Tân Sinh', 'CT1', 1), (13, 'Test production owner', 'CT13', 0)");
-  for (const [ma, sl] of [[1, 0.07], [3, 0.1], [15, 0.03], [5, 0.002], [28, 0.09], [999, 0.01]]) {
-    cau.push({ sql: 'INSERT INTO recipe_ingredients (recipe_id, ingredient_id, amount) VALUES (1, ?, ?)', args: [ma, sl] });
-  }
-  cau.push("INSERT INTO recipe_ingredients (recipe_id, ingredient_id, amount) VALUES (13, 1, 0.5)");
-  cau.push("INSERT INTO tea_products (id, name, code, is_active) VALUES (1, 'Dưỡng Nhan Lộ', 'DNL', 1), (2, 'Ngọc Thanh Lộ', 'CT2', 1)");
-  for (const [ma, sl] of [[47, 0.0035], [34, 0.004200000000000001], [53, 0.0005]]) {
-    cau.push({ sql: 'INSERT INTO tea_ingredients (tea_product_id, ingredient_id, amount) VALUES (1, ?, ?)', args: [ma, sl] });
-  }
-  cau.push("INSERT INTO tea_ingredients (tea_product_id, ingredient_id, amount) VALUES (2, 47, 0.001)");
-  // tea 3 trùng MÃ với tea 1 trong CÙNG lô nhập (POS chưa có mã DNL) → phải bỏ qua, không nhét công thức vào món kia
-  cau.push("INSERT INTO tea_products (id, name, code, is_active) VALUES (3, 'An Mi Lộ', 'DNL', 1)");
-  cau.push("INSERT INTO tea_ingredients (tea_product_id, ingredient_id, amount) VALUES (3, 28, 0.001)");
-  cau.push(`INSERT INTO product_types (id, code, name, code_prefix, fp_type, is_system, is_active, quan_kho) VALUES
-    (1, 'juice', 'Nước ép', 'CT', 'juice', 1, 1, 1), (2, 'tea', 'Trà thảo mộc', 'TEA', 'tea', 1, 1, 1),
-    (3, 'caphe', 'CÀ PHÊ', 'CF', 'caphe', 0, 1, 0), (4, 'cu', 'Nhóm cũ', 'CU', 'cu', 0, 0, 1)`);
-  cau.push(`INSERT INTO sx_products (id, code, name, type_id, is_active, legacy_table, legacy_id) VALUES
-    (20, 'CF01', 'Cà Phê Đen', 3, 1, NULL, NULL), (21, 'CF02', 'Bạc xỉu', 3, 1, 'caphe', 5), (22, 'CU1', 'Món nhóm cũ', 4, 1, 'cu', 1)`);
-  cau.push("INSERT INTO sx_product_ingredients (product_id, ingredient_id, amount) VALUES (21, 28, 0.01), (22, 28, 0.02)");
-  for (const c2 of them) cau.push(c2);
-  for (const c2 of cau) await c.execute(c2);
-  c.close();
-}
-
-const bamFile = (duong) => crypto.createHash('sha1').update(fs.readFileSync(duong)).digest('hex');
-
 async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -138,9 +69,6 @@ async function main() {
   for (const r of ['don-mo-rong', 'orders', 'backup', 'products']) {
     app.use('/api/pos/' + (r === 'don-mo-rong' ? 'orders' : r), require(path.join(MAY_CHU, 'routes', r + '.js')));
   }
-  // Thư mục tạm nhận file của RIÊNG lần chạy này (đặt trước khi nạp duong.js — multer đọc lúc nạp): chạy song song (đột biến) không lẫn file.
-  const nhapSx = nap('kho/nhapSx.js');
-  if (!nhapSx.loiNap) nhapSx.THU_MUC_TAM = path.join(THU_MUC, 'tam_nhap_sx');
   const kho = nap('kho/duong.js');
   if (typeof kho === 'function') app.use('/api/pos/kho', kho);
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
@@ -174,26 +102,18 @@ async function main() {
   };
   const goi = (method, url, body) => goiAi('chu', method, url, body);
   const moTa = (r) => `HTTP ${r.status}${r.code ? ' · ' + r.code : ''}${r.error ? ' · ' + r.error : ''}`;
-  const tepForm = (duong, ghi, ten = 'file') => {
-    const f = new FormData();
-    f.append(ten, new Blob([fs.readFileSync(duong)]), 'sx.db');
-    f.append('ghi', ghi ? '1' : '0');
-    return f;
-  };
-  const nhap = (ai, duong, ghi) => goiAi(ai, 'POST', '/kho/nhap-sx', tepForm(duong, ghi));
   const dem = async (bang) => ((await coBang(bang)) ? so(`SELECT COUNT(*) FROM ${bang}`) : NaN);
 
   console.log('\nTHỬ KHO-1 — kho trong POS phần 1');
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[A] cấu trúc theo mục nghiệp vụ');
-  for (const f of ['duong.js', 'tinh.js', 'duLieu.js', 'nhapSx.js']) k(`A1 server/kho/${f} có`, fs.existsSync(path.join(MAY_CHU, 'kho', f)));
+  for (const f of ['duong.js', 'tinh.js', 'duLieu.js', 'mon.js']) k(`A1 server/kho/${f} có`, fs.existsSync(path.join(MAY_CHU, 'kho', f)));
+  k('A1b KHO-MON-1 E: Nhập từ SX bỏ — server/kho/nhapSx.js không còn', !fs.existsSync(path.join(MAY_CHU, 'kho', 'nhapSx.js')));
   const index = doc(path.join(MAY_CHU, 'index.js'));
   k('A2 index.js mount /api/pos/kho đúng MỘT lần', (index.match(/app\.use\(\s*['"]\/api\/pos\/kho['"]/g) || []).length === 1);
   const tinhSrc = doc(path.join(MAY_CHU, 'kho', 'tinh.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   k('A3 tinh.js THUẦN: không require, không Date / getNow', tinhSrc.length > 0 && !/require\(|\bDate\b|getNow/.test(tinhSrc));
-  const bang = nhapSx.BANG_TEN_CHINH_THUC || {};
-  k('A4 nhapSx.js có hằng BANG_TEN_CHINH_THUC: 41 tên SX → 37 khoá sau chuẩn hoá', Object.keys(bang).length === 37, `${Object.keys(bang).length} khoá`);
   k('A5 trang Kho có ở client/src/pages/Kho/ + route /kho trong App.jsx + đúng một mục /kho trong Layout.jsx',
     fs.existsSync(path.join(GOC, 'client', 'src', 'pages', 'Kho', 'index.jsx'))
     && /path="kho"/.test(doc(path.join(GOC, 'client', 'src', 'App.jsx')))
@@ -228,16 +148,6 @@ async function main() {
   const ch = thu(() => [fn('chuanHoaTen')('  Trần   Bì '), fn('chuanHoaTen')('Táo tươi'), fn('chuanTenHienThi')('lá  DỨA')]);
   k('E7 chuanHoaTen gộp khoảng trắng + thường, GIỮ dấu; chuanTenHienThi viết hoa chữ đầu',
     !ch.loi && ch.kq[0] === 'trần bì' && ch.kq[1] === 'táo tươi' && ch.kq[2] === 'Lá dứa', JSON.stringify(ch.kq || ch.loi?.message));
-  const tt = (ten) => bang[thu(() => fn('chuanHoaTen')(ten)).kq]?.[0];
-  k('E8 bảng tên chính thức: Gừng tươi→Gừng, Kỳ Tử →Kỷ tử, Táo Đỏ / Táo đỏ khô→Táo đỏ, Trần Bì →Trần bì, Dền Đỏ→Củ dền, Mẹ Thuốc →Mẹ thuốc',
-    tt('Gừng tươi') === 'Gừng' && tt('Kỳ Tử ') === 'Kỷ tử' && tt('Táo Đỏ') === 'Táo đỏ' && tt('Táo đỏ khô') === 'Táo đỏ'
-    && tt('Trần Bì ') === 'Trần bì' && tt('Trần bì khô') === 'Trần bì' && tt('Dền Đỏ') === 'Củ dền' && tt('Mẹ Thuốc ') === 'Mẹ thuốc');
-  k('E9 "Táo tươi" KHÔNG gộp vào Táo đỏ', tt('Táo tươi') === 'Táo tươi');
-  const tenPOS = new Set(Object.values(bang).map((x) => x[0]));
-  const nhomPOS = new Set(Object.values(bang).map((x) => x[1]));
-  k('G0 bảng ra đúng 32 tên POS, 2 nhóm (Rau củ quả · Dược liệu)', tenPOS.size === 32 && nhomPOS.size === 2
-    && nhomPOS.has('Rau củ quả') && nhomPOS.has('Dược liệu'), `${tenPOS.size} tên · ${[...nhomPOS].join(', ')}`);
-
   // ═════════════════════════════════════════════════════════════════════════
   muc('[B] nâng cấp dữ liệu đánh số');
   const cauTruc = async () => JSON.stringify(await q("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name"));
@@ -334,119 +244,37 @@ async function main() {
   await ghiDb("UPDATE pos_products SET price = 25000 WHERE code IN ('CT1', 'CT2')");
   const { layMenuQuay } = require(path.join(MAY_CHU, 'routes', 'products.js'));
   // KHO-3a: "bán được" nay tuỳ kho (công thức / lô) — nhập SX thêm công thức nên đổi được; bất biến của nhập là danh sách + giá (null ≠ 0).
-  const tomTatMenu = (ds) => JSON.stringify(ds.map((p) => [p.unique_id, p.price]).sort());
-  const gonKho = ({ sellable, stock_quantity, chua_cong_thuc, khong_quan_kho, ...m }) => m;   // bỏ các trường theo kho (KHO-3a)
-  const menuSx = async () => { sxBat = true; imLang(); try { return tomTatMenu(await layMenuQuay()); } finally { noiLai(); sxBat = false; } };
-  const menuSxTruoc = await menuSx();   // TRƯỚC menu dự phòng: đo SX ghi ton_gan_nhat, menu dự phòng đọc lại số đó
-  imLang(); const menuTruoc = JSON.stringify(await layMenuQuay()); noiLai();
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[F/G] nhập danh mục từ SX');
-  const fileSx = path.join(THU_MUC, 'sx.db');
-  await dungFileSx(fileSx);
-  const bamSx = bamFile(fileSx);
-  const nlTruoc = await dem('kho_nguyen_lieu');
-  const nhomTruoc = await goiAi('manager', 'POST', '/kho/nhom', { ten: 'Dược liệu' });   // chủ quán tự tạo nhóm trùng tên TRƯỚC khi nhập
-  const xem = await nhap('chu', fileSx, false);
-  const kh = xem.ke_hoach || {};
-  k('F1 xem trước 200: 12 nguyên liệu thêm, 3 nhóm sản phẩm, 2 món tạo mới (Cà Phê Đen không khoá nối → không tạo), 3 món có công thức',
-    xem.status === 200 && kh.nguyen_lieu_them === 12 && kh.nhom_san_pham_them === 3 && kh.mon_tao === 2 && kh.cong_thuc_ghi === 3,
-    moTa(xem) + ' ' + JSON.stringify(kh).slice(0, 300));
-  const loaiCB = new Set((kh.canh_bao || []).map((c) => c.loai));
-  const CB = ['THIEU_GIA', 'GIA_BAT_THUONG', 'THIEU_DON_VI', 'TEN_MOI', 'THIEU_NGUYEN_LIEU', 'GOP_CONG_THUC', 'TRUNG_MA', 'MON_CHUA_GIA', 'MON_CHUA_NOI'];
-  k('F2 đủ 9 loại cảnh báo (thiếu giá, giá bất thường, thiếu đơn vị, tên mới, công thức trỏ NL không có, hai tên gộp một công thức, trùng mã, món tạo chưa có giá, món chưa nối SX)',
-    CB.every((c) => loaiCB.has(c)) && !loaiCB.has('MON_TAO_AN'), 'thiếu ' + CB.filter((c) => !loaiCB.has(c)).join(', '));
-  const loiMon = (kh.canh_bao || []).filter((c) => c.loai === 'MON_CHUA_GIA').map((c) => c.loi);
-  k('F2b lời xem trước: "Món Dưỡng Nhan Lộ đã tạo, chưa có giá — đặt giá là bán được"; Cà Phê Đen KHÔNG có lời "đã tạo"',
-    loiMon.includes('Món Dưỡng Nhan Lộ đã tạo, chưa có giá — đặt giá là bán được') && !loiMon.some((l) => l.includes('Cà Phê Đen')), loiMon.join(' | '));
-  const loiNoi = (kh.canh_bao || []).filter((c) => c.loai === 'MON_CHUA_NOI').map((c) => c.loi);
-  k('F2c món không khoá nối SX: "Món Cà Phê Đen chưa nối được với SX — thêm mới trong POS sau" (đúng một lời)',
-    JSON.stringify(loiNoi) === JSON.stringify(['Món Cà Phê Đen chưa nối được với SX — thêm mới trong POS sau']), loiNoi.join(' | '));
-  const gop = (kh.gop || []).find((g) => g.giu === 'Táo đỏ');
-  k('F3 bản xem trước nêu tên gộp: Táo đỏ ← Táo đỏ khô, Táo Đỏ', gop && gop.cu.length === 3, JSON.stringify(gop));
-  k('F4 xem trước KHÔNG ghi gì', (await dem('kho_nguyen_lieu')) === nlTruoc && (await so('SELECT COUNT(*) FROM pos_products')) === 8);
-  const ghi = await nhap('chu', fileSx, true);
-  const nl = await q('SELECT * FROM kho_nguyen_lieu ORDER BY ten');
-  const tenNL = nl.map((r) => r.ten);
-  k('G1 nhập → đúng 12 nguyên liệu (gộp đúng bảng tên chính thức)', ghi.status === 200 && JSON.stringify(tenNL) === JSON.stringify(
-    ['Cam', 'Cẩu tích', 'Củ dền', 'Gừng', 'Kỷ tử', 'Lá dứa', 'Mè đen rang', 'Mẹ thuốc', 'Táo tươi', 'Táo đỏ', 'Trần bì', 'Đỗ đen rang'].sort()),
-    moTa(ghi) + ' ' + tenNL.join(', '));
-  const nlTen = (ten) => nl.find((r) => r.ten === ten) || {};
-  k('G2 dòng gộp: Gừng giá lớn nhất 45.000, sx_id nhỏ nhất 5; Kỷ tử giá 90.000 đơn vị hiện g',
-    Number(nlTen('Gừng').gia_nhap) === 45000 && Number(nlTen('Gừng').sx_id) === 5 && Number(nlTen('Kỷ tử').gia_nhap) === 90000 && nlTen('Kỷ tử').don_vi_hien === 'g');
-  k('F5 giá 0 và giá < 1.000 → TRỐNG (NULL); đơn vị lưu kg; Rau củ quả hiện kg', nlTen('Cam').gia_nhap === null && nlTen('Mè đen rang').gia_nhap === null
-    && nl.every((r) => r.don_vi_luu === 'kg') && nlTen('Cam').don_vi_hien === 'kg');
-  k('F6 hạn / tối thiểu: 0 → NULL, có số thì giữ (Lá dứa 3 ngày, 0.5)', nlTen('Cam').han_ngay === null && nlTen('Cam').ton_toi_thieu === null
-    && Number(nlTen('Lá dứa').han_ngay) === 3 && gan(Number(nlTen('Lá dứa').ton_toi_thieu), 0.5));
-  const nhomNL = await q('SELECT n.ten, COUNT(l.id) AS so FROM kho_nhom_nguyen_lieu n LEFT JOIN kho_nguyen_lieu l ON l.nhom_id = n.id GROUP BY n.id ORDER BY n.ten');
-  k('F7 nhóm nguyên liệu: Dược liệu 7 · Rau củ quả 5 (Lá dứa tên mới juice → Rau củ quả)', JSON.stringify(nhomNL.map((r) => [r.ten, Number(r.so)]))
-    === JSON.stringify([['Dược liệu', 7], ['Rau củ quả', 5]]), JSON.stringify(nhomNL));
-  k('F21 nhóm "Dược liệu" chủ quán tạo trước: nhập dùng lại nhóm đó (không mất nhóm của nguyên liệu)', nhomTruoc.status === 200
-    && (await so("SELECT COUNT(*) FROM kho_nguyen_lieu WHERE nhom_id IS NULL")) === 0);
-  const nhomCT = (await coBang('kho_nhom_cong_thuc')) ? (await q('SELECT ten FROM kho_nhom_cong_thuc ORDER BY ten')).map((r) => r.ten) : [];
-  k('F8 nhóm sản phẩm giữ tên SX ("CÀ PHÊ" → "Cà phê"), không lấy nhóm đã tắt', JSON.stringify(nhomCT) === JSON.stringify(['Cà phê', 'Nước ép', 'Trà thảo mộc']), nhomCT.join(', '));
-  const moi = await q("SELECT code, name, category, price, is_active, sx_product_type, sx_product_id FROM pos_products WHERE code IN ('DNL', 'CF01', 'CF02', 'CU1', 'CT13') ORDER BY code");
-  k('F9 món SX chưa có ở POS → tạo is_active = 1 giá NULL (chưa có giá), giữ khoá nối (DNL tea/1, CF02 caphe/5); KHÔNG tạo CF01 (không khoá nối); bỏ món tắt / nhóm tắt',
-    JSON.stringify(moi.map((r) => [r.code, r.category, r.price, Number(r.is_active), r.sx_product_type, r.sx_product_id === null ? null : Number(r.sx_product_id)]))
-    === JSON.stringify([['CF02', 'caphe', null, 1, 'caphe', 5], ['DNL', 'tea', null, 1, 'tea', 1]]), JSON.stringify(moi));
-  k('F10 trùng mã khác món (tea 2 mã CT2) → bỏ qua, CT2 cũ giữ nguyên tên', (await mot("SELECT name FROM pos_products WHERE code = 'CT2'"))?.name === 'Lục Tân Khí');
-  const ctMon = async (code) => db.query(`SELECT l.ten, c.luong FROM kho_cong_thuc c JOIN kho_nguyen_lieu l ON l.id = c.nguyen_lieu_id
-    JOIN pos_products p ON p.id = c.san_pham_id WHERE p.code = ? ORDER BY l.ten`, [code]).catch(() => []);
-  const ct1Mon = await ctMon('CT1');
-  k('G3 Hồng Tân Sinh: Củ dền 0.13 (Dền Đỏ + Củ dền cộng), bỏ dòng trỏ NL không có',
-    JSON.stringify(ct1Mon.map((r) => [r.ten, Number(Number(r.luong).toFixed(6))])) === JSON.stringify([['Cam', 0.07], ['Củ dền', 0.13], ['Gừng', 0.002], ['Táo tươi', 0.09]]),
-    JSON.stringify(ct1Mon));
-  const dnl = await ctMon('DNL');
-  k('G4 Dưỡng Nhan Lộ: số kg sai số máy lưu làm tròn 6 chữ số (Táo đỏ 0.0042)', dnl.some((r) => r.ten === 'Táo đỏ' && Number(r.luong) === 0.0042) && dnl.length === 3, JSON.stringify(dnl));
-  k('G5 Bạc xỉu (nhóm khác): công thức lấy sx_product_ingredients theo sx_products.id (21), không theo legacy_id', JSON.stringify((await ctMon('CF02')).map((r) => r.ten)) === '["Táo tươi"]');
-  const kieu = (await coBang('kho_san_pham')) ? await q('SELECT p.code, s.kieu FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id ORDER BY p.code') : [];
-  k('F11 kiểu: món có công thức SX → lam_san; Cà Phê Đen không tạo nên không có dòng kiểu', JSON.stringify(kieu.map((r) => [r.code, r.kieu]))
-    === JSON.stringify([['CF02', 'lam_san'], ['CT1', 'lam_san'], ['DNL', 'lam_san']]), JSON.stringify(kieu));
-  const cot = (await coBang('kho_nguyen_lieu')) ? (await q('PRAGMA table_info(kho_nguyen_lieu)')).map((c) => c.name) : [];
-  k('F12 không lấy tồn / khách: kho_nguyen_lieu không có cột stock, không có bảng customers ở POS', !cot.includes('stock') && !(await coBang('customers')));
-  k('F13 file SX KHÔNG bị sửa (băm trước = sau)', bamFile(fileSx) === bamSx);
-  const tamDir = nhapSx.THU_MUC_TAM;
-  k('F14 file tạm đã xoá (thư mục tạm nhập SX rỗng)', !!tamDir && (!fs.existsSync(tamDir) || fs.readdirSync(tamDir).length === 0), String(tamDir));
-  const bamKho = async () => { const h = crypto.createHash('sha1'); for (const b of BANG_KHO.concat(['pos_products'])) if (await coBang(b)) h.update(JSON.stringify(await q(`SELECT * FROM ${b} ORDER BY rowid`))); return h.digest('hex'); };
-  const sau1 = await bamKho();
-  const lan2 = await nhap('chu', fileSx, true);
-  k('F15 nhập lại cùng file → 200, KHÔNG thêm / đổi một dòng', lan2.status === 200 && (await bamKho()) === sau1 && lan2.ke_hoach?.nguyen_lieu_them === 0, moTa(lan2));
-  await ghiDb("UPDATE kho_nguyen_lieu SET gia_nhap = 50000 WHERE ten = 'Gừng'");
-  await ghiDb("UPDATE kho_nhom_nguyen_lieu SET ten = 'Thuốc bắc' WHERE ten = 'Dược liệu'");
-  await ghiDb("DELETE FROM kho_cong_thuc WHERE san_pham_id = (SELECT id FROM pos_products WHERE code = 'CT1') AND nguyen_lieu_id = (SELECT id FROM kho_nguyen_lieu WHERE ten = 'Cam')");
-  const fileSx2 = path.join(THU_MUC, 'sx2.db');
-  await dungFileSx(fileSx2, ["INSERT INTO ingredients (id, name, category, price) VALUES (61, 'Hạt sen', 'tea', 200000)"]);
-  const lan3 = await nhap('chu', fileSx2, true);
-  k('F16 bản mới hơn: chỉ +1 nguyên liệu (Hạt sen vào nhóm đã đổi tên), giá Gừng chủ quán sửa giữ 50.000, không sinh lại nhóm "Dược liệu", công thức đã sửa giữ',
-    lan3.status === 200 && (await dem('kho_nguyen_lieu')) === 13 && Number((await mot("SELECT gia_nhap FROM kho_nguyen_lieu WHERE ten = 'Gừng'"))?.gia_nhap) === 50000
-    && (await so("SELECT COUNT(*) FROM kho_nhom_nguyen_lieu WHERE ten = 'Dược liệu'")) === 0
-    && (await mot("SELECT n.ten FROM kho_nguyen_lieu l JOIN kho_nhom_nguyen_lieu n ON n.id = l.nhom_id WHERE l.ten = 'Hạt sen'"))?.ten === 'Thuốc bắc'
-    && (await ctMon('CT1')).length === 3, moTa(lan3));
-  const lon = path.join(THU_MUC, 'lon.db');
-  fs.writeFileSync(lon, Buffer.alloc((nhapSx.GIOI_HAN_FILE_SX || 20 * 1024 * 1024) + 1));
-  const rLon = await nhap('chu', lon, false);
-  k('F17 file quá giới hạn → 413 FILE_QUA_LON', rLon.status === 413 && rLon.code === 'FILE_QUA_LON', moTa(rLon));
-  const hongF = path.join(THU_MUC, 'hong.db'); fs.writeFileSync(hongF, 'không phải sqlite');
-  const rHong = await nhap('chu', hongF, false);
-  k('F18 file không phải bản sao lưu SX → 400 FILE_SX_HONG', rHong.status === 400 && rHong.code === 'FILE_SX_HONG', moTa(rHong));
-  k('F19 manager / staff nhập SX → 403', (await nhap('manager', fileSx, false)).status === 403 && (await nhap('staff', fileSx, false)).status === 403);
-  // Hai người bấm Nhập cùng lúc trên kho chưa có gì của SX.
-  for (const b of ['kho_cong_thuc', 'kho_san_pham', 'kho_nguyen_lieu', 'kho_nhom_nguyen_lieu', 'kho_nhom_cong_thuc']) if (await coBang(b)) await ghiDb(`DELETE FROM ${b}`);
-  const hai = await Promise.all([nhap('chu', fileSx, true), nhap('chu', fileSx, true)]);
-  k('F20 hai lần Nhập cùng lúc → không nhân đôi (12 nguyên liệu, 8 dòng công thức)', hai.every((r) => r.status === 200 || r.code === 'KHO_BAN')
-    && (await dem('kho_nguyen_lieu')) === 12 && (await dem('kho_cong_thuc')) === 8, hai.map(moTa).join(' | '));
-  imLang(); const menuSau = await layMenuQuay(); noiLai();
-  const cuTruoc = JSON.parse(menuTruoc);
-  const idCu = new Set(cuTruoc.map((m) => m.unique_id));
-  const monMoi = menuSau.filter((m) => !idCu.has(m.unique_id));
-  k('K1 menu: mọi món CŨ y hệt trước khi nhập (trừ trường theo kho — KHO-3a); thêm đúng 2 món tạo mới, cả 2 "Chưa có giá" (sellable false, giá null); không có caphe_null',
-    JSON.stringify(menuSau.filter((m) => idCu.has(m.unique_id)).map(gonKho)) === JSON.stringify(cuTruoc.map(gonKho)) && monMoi.length === 2
-    && JSON.stringify(monMoi.map((m) => [m.unique_id, m.sellable, m.price]).sort()) === JSON.stringify([['caphe_5', false, null], ['tea_1', false, null]]),
-    JSON.stringify(monMoi.map((m) => [m.unique_id, m.sellable, m.price])));
-  const menuSxSau = await menuSx();
-  const cuSx = JSON.stringify(JSON.parse(menuSxSau).filter(([id]) => idCu.has(id)));
-  k('K1b menu khi SX "nối" (KHO-3a: menu không còn đọc SX): mọi món cũ giữ nguyên + giá (null vẫn null) như trước khi nhập',
-    cuSx === menuSxTruoc && menuSxTruoc.length > 2, `${menuSxTruoc} → ${cuSx}`);
+  muc('[F/G] dữ liệu nền — KHO-MON-1 E: Nhập từ SX bỏ; dựng bằng SQL ĐÚNG trạng thái một lần nhập (12 nguyên liệu, 3 nhóm công thức, 2 món, 8 dòng)');
+  const nhomNL = {};
+  for (const ten of ['Dược liệu', 'Rau củ quả']) nhomNL[ten] = Number((await ghiDb('INSERT INTO kho_nhom_nguyen_lieu (ten, thu_tu) VALUES (?, 0)', [ten]))?.lastInsertRowid);
+  // [tên, nhóm, giá nhập, hạn ngày, tối thiểu, sx_id] — Rau củ quả hiện kg, Dược liệu hiện g (như nhập cũ); giá 0 / < 1.000 → NULL
+  for (const [ten, nhom, gia, han, toiThieu, sxId] of [['Cam', 'Rau củ quả', null, null, null, 1], ['Củ dền', 'Rau củ quả', 20000, null, null, 2],
+    ['Gừng', 'Rau củ quả', 45000, null, null, 5], ['Lá dứa', 'Rau củ quả', 15000, 3, 0.5, 7], ['Táo tươi', 'Rau củ quả', 40000, null, null, 8],
+    ['Cẩu tích', 'Dược liệu', 120000, null, null, 9], ['Kỷ tử', 'Dược liệu', 90000, null, null, 10], ['Mè đen rang', 'Dược liệu', null, null, null, 11],
+    ['Mẹ thuốc', 'Dược liệu', 100000, null, null, 12], ['Táo đỏ', 'Dược liệu', 80000, null, null, 13], ['Trần bì', 'Dược liệu', 150000, null, null, 14],
+    ['Đỗ đen rang', 'Dược liệu', 60000, null, null, 15]]) {
+    const g = nhom === 'Dược liệu';
+    await ghiDb(`INSERT INTO kho_nguyen_lieu (ten, ten_chuan, nhom_id, don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, han_ngay, ton_toi_thieu, sx_id, tao_luc)
+      VALUES (?, ?, ?, 'kg', ?, ?, ?, ?, ?, ?, '2026-10-28T00:00:00')`, [ten, ten.toLowerCase(), nhomNL[nhom], g ? 'g' : 'kg', g ? 0.001 : 1, gia, han, toiThieu, sxId]);
+  }
+  const nhomCTId = {};
+  for (const ten of ['Cà phê', 'Nước ép', 'Trà thảo mộc']) nhomCTId[ten] = Number((await ghiDb('INSERT INTO kho_nhom_cong_thuc (ten, thu_tu) VALUES (?, 0)', [ten]))?.lastInsertRowid);
+  for (const [code, ten, cat, dv, loai, maSx] of [['DNL', 'Dưỡng Nhan Lộ', 'tea', 'gói', 'tea', 1], ['CF02', 'Bạc xỉu', 'caphe', 'túi', 'caphe', 5]]) {
+    await ghiDb(`INSERT INTO pos_products (code, name, category, price, unit, is_active, sx_product_type, sx_product_id, created_at, updated_at)
+      VALUES (?, ?, ?, NULL, ?, 1, ?, ?, '2026-10-28T00:00:00', '2026-10-28T00:00:00')`, [code, ten, cat, dv, loai, maSx]);
+  }
+  const ctNen = { CT1: ['Nước ép', [['Cam', 0.07], ['Củ dền', 0.13], ['Gừng', 0.002], ['Táo tươi', 0.09]]],
+    DNL: ['Trà thảo mộc', [['Táo đỏ', 0.0042], ['Kỷ tử', 0.005], ['Trần bì', 0.003]]], CF02: ['Cà phê', [['Táo tươi', 0.01]]] };
+  for (const [code, [nhom, dong]] of Object.entries(ctNen)) {
+    const spId = Number((await mot('SELECT id FROM pos_products WHERE code = ?', [code]))?.id);
+    await ghiDb("INSERT INTO kho_san_pham (pos_product_id, kieu, nhom_id, sua_luc) VALUES (?, 'lam_san', ?, '2026-10-28T00:00:00')", [spId, nhomCTId[nhom]]);
+    for (const [ten, luong] of dong) {
+      await ghiDb('INSERT INTO kho_cong_thuc (san_pham_id, nguyen_lieu_id, luong) VALUES (?, (SELECT id FROM kho_nguyen_lieu WHERE ten = ?), ?)', [spId, ten, luong]);
+    }
+  }
+  k('F0 dữ liệu nền: 12 nguyên liệu, 8 dòng công thức, 3 món có kiểu', (await dem('kho_nguyen_lieu')) === 12 && (await dem('kho_cong_thuc')) === 8 && (await dem('kho_san_pham')) === 3);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[I/E/H] đường /api/pos/kho — quyền, công thức, thiếu thông tin');
