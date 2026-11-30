@@ -5,7 +5,8 @@
 import { useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, maGuiMoi, veLuu } from './chung';
+import { so, maGuiMoi, luuCua, dongSo, dvMacDinh, soSanh, doiGan } from './chung';
+import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 
 /** Q11: số máy chủ DÙNG để tính lệch — có phiếu chờ thì lấy ton_kiem (đơn vị lưu → hiện), không thì tồn đang hiện. */
 const mayGhi = (ton, t) => {
@@ -16,14 +17,18 @@ const mayGhi = (ton, t) => {
 
 export default function ChinhTonTay({ ton, thu: t, xong, thoi }) {
   const [soThat, setSoThat] = useState('');
+  const [dv, setDv] = useState(dvMacDinh(t.don_vi_chon));   // KHO-DON-VI-1: mặc định đơn vị hiện
   const [lyDo, setLyDo] = useState('');
   const [maGui] = useState(maGuiMoi);
   const [dang, setDang] = useState(false);
   const m = mayGhi(ton, t);
+  const he = t.he_so_doi || 1;
+  const dvHien = t.don_vi_hien || t.don_vi_luu || 'phần';
+  const moi = soThat === '' ? null : luuCua(t, soThat, dv) / he;   // chỉ để xem trước — máy chủ tự đổi lại
   const luu = async () => {
     setDang(true);
     try {
-      const kq = await api.post('/kho/chinh-tay', { nguyen_lieu_id: t.id, san_pham_id: t.san_pham_id, thuc: veLuu(soThat, t.he_so_doi), ly_do: lyDo, moc: ton.moc,
+      const kq = await api.post('/kho/chinh-tay', { nguyen_lieu_id: t.id, san_pham_id: t.san_pham_id, ...dongSo(t, soThat, dv, 'thuc'), ly_do: lyDo, moc: ton.moc,
         moc_luc: ton.moc_luc, ma_gui: maGui });
       baoXong(kq.khong_doi ? `Không có gì thay đổi — ${t.ten} đã đúng số đó (có thể lần bấm trước đã lưu)` : `Đã chỉnh tồn ${t.ten}`);
       await xong();
@@ -32,11 +37,13 @@ export default function ChinhTonTay({ ton, thu: t, xong, thoi }) {
   return (
     <div className="card kho-hang" style={{ padding: '0.75rem' }}>
       <b>Chỉnh tồn tay · {t.ten}</b>
-      <span className="kho-nho">Máy ghi {so(m.so)} {t.don_vi_hien || t.don_vi_luu || 'phần'}
+      <span className="kho-nho">Máy ghi {so(m.so)} {dvHien}{doiGan(t.don_vi_chon, m.so * he, dvHien)}
         {m.cho ? ` — đã tính phiếu chờ duyệt ${m.cho > 0 ? '+' : '−'}${so(Math.abs(m.cho))}` : ''}. Gõ số đang có thật.</span>
       <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label="Số đang có thật" value={soThat} onChange={(e) => setSoThat(e.target.value)} />
+      <ChonDonVi ds={t.don_vi_chon} value={dv} onChange={setDv} ten={t.ten} />
+      {moi != null && Number.isFinite(moi) && <span className="kho-nho">→ máy sẽ ghi {so(moi)} {dvHien} {soSanh(moi, m.so, dvHien)}</span>}
       <input className="input" placeholder="Lý do (bắt buộc)" value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
-      <button className="btn btn-primary" disabled={dang || soThat === '' || !(Number(soThat) >= 0) || !lyDo.trim()} onClick={luu}>Lưu</button>
+      <button className="btn btn-primary" disabled={dang || soThat === '' || !(Number(soThat) >= 0) || !Number.isFinite(moi) || !lyDo.trim()} onClick={luu}>Lưu</button>
       <button className="btn btn-outline" onClick={thoi}>Thôi</button>
     </div>
   );
