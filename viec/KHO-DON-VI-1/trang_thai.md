@@ -305,3 +305,82 @@ Mình không tìm thấy lỗ hổng nào đạt mức tin cậy ≥ 8. Mình đ
 Kết luận: **Không có lỗ hổng.**
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng
+`node tu_chay/cong.js chay . 4758701^ HEAD viec/KHO-DON-VI-1` ở HEAD 7e8d8858, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+
+## Nghiệm thu — đếm đủ (16 mục)
+- A1 hàm thuần doiVeLuu / doiRaDonVi, bảng hằng số một chỗ, khác loại → DON_VI_KHONG_DOI_DUOC, số như veLuu: T1a–T1k, T2, T2b · đột biến VS-bo-kiem-loai,
+  VS-nhan-chia-1000, VS-dao-ti-so, VS-bo-don-vi-hien, VS-chep-cong-thuc
+- A2 bảng kho_quy_cach (040, chỉ THÊM), nhiều quy cách, sửa / thêm / tắt chủ quán / quản lý: T3a–c, T4a–h, T5a–c · BV-quyen-*, VS-quy-cach-so-0, BV-xoa-mo-coi
+- A3 danh sách tên một chỗ (tinh.TEN_QUY_CACH, 9 tên): T6, T4h · VS-ten-trung-don-vi, VS-ten-them-con-trung
+- A4 { so, don_vi } ở nhận · phát sinh · chỉnh tay · kiểm kê (+ sửa phiếu), không tin số màn, dạng cũ vẫn chạy: T7a/b, T8a–e, T9a–f, T10, T11a/b, T15 ·
+  VS-tin-so-man, BV-dang-cu, BV-doi-*, VS-quy-cach-khac-nl, VS-quy-cach-tat, VS-lo-khong-theo-nl, VS-thanh-pham-lot, VS-o-trong-thanh-0
+- A5 giá nhập giữ đ / đơn vị lưu, không nhân / chia: T12, T8a (giá 80.000 giữ), T13f (nhãn "đ / {don_vi_luu}", giá thô) · VS-gia-theo-don-vi
+- B1 Chỉnh tồn tay giữ tên, ô chọn, "→ máy sẽ ghi … (nhiều / ít hơn / không đổi)", "Máy ghi 1.000 g = 1 kg": T13b, T13c, T13e, T13k (vẽ thật) ·
+  VS-xem-truoc-dao, VS-doi-gan-lay-goi
+- B2 Nhận hàng · Phát sinh · Kiểm kê (+ thẻ nguyên liệu) có ô chọn, gửi { so, don_vi }: T13f, T13g, T14d, T8d · VS-man-gui-so-da-doi, BV-gan-don-vi-*
+- B3 Kho › Nguyên liệu khối "Quy cách đóng gói"; ô chọn chỉ quy cách đang bật của đúng nguyên liệu: T13h, T4d, T4e, T4g, T4h, T9c · BV-quy-cach-cho-nv
+- B4 390 px không tràn, ô chọn ≥ 44 px, không thêm nút ngoài ô chọn + khối quy cách: ĐO390 (Chromium, Chỉnh tồn tay vẽ thật) + T13i, T13j ·
+  VS-chon-qua-rong, VS-chon-thap, BV-chon-don-vi-null. Năm màn gọi API: CHƯA KIỂM bằng máy → thử tay.
+- C1 bài thử máy chủ thật + CSDL thử, ĐỎ trên gốc: `dot_bien.py --cay-goc 4758701` → 1 đạt · 61 hỏng (chỉ T14b — K5); đủ ca bắt buộc (T1a/T1c/T1d,
+  T9a, T9c, T9d, T12, T10, T4b)
+- C2 K5 không chặn: T10 (dạng cũ 4 đường), T14b (Đặt hàng), T14c (bán trừ kho), T8e (kiểm kê mù), T14a (bàn giao ô trống), T7b (về 0), T2 / T2b (đơn vị lạ)
+- C3 đột biến có đối chứng: 34 đột biến · BẮT 34 · đối chứng 62 / 62
+- C4 /soat-bao-mat: SOÁT BẢO MẬT: ĐẠT · /ra-soat: 3 vòng + vòng sửa 4 (SOÁT LẦN CUỐI: chat soát thay) · `npm test -- --day-du` PASS 143 · FAIL 0 ·
+  CẢNH BÁO 1 · cổng chay ✓ ĐẠT · thử tay: 3 thao tác ở báo cáo (chủ quán làm)
+
+## Bài học
+1. **NGUYÊN TẮC (K3, mới — đề xuất cho KHUON_LOI.md, ngoài Phạm vi):** số ca ở dòng tổng phải như nhau ở MỌI máy. Đã gây: T13l đo 390 px bằng playwright
+   chỉ có ở máy mây (cài toàn cục), cổng PR chỉ `npm ci` → bài 61 ca ở máy này, 60 ở cổng → A16 đỏ (soát vòng 2–3). Dấu hiệu: `require` một gói không
+   có trong package.json; phép kiểm cần trình duyệt / công cụ ngoài kho. Chặn: phép đo cần công cụ ngoài kho in DÒNG RIÊNG (✓ / ✗ / ~ CHƯA KIỂM), không
+   nằm trong "x đạt · y hỏng"; đo hỏng thì vẫn thoát 1.
+2. **KHOÁ (đề xuất, ngoài việc này):** bộ kiểm `kiem_tra_truoc_khi_giao.js` thêm phép: mọi `require('<gói>')` trong `cong_cu/thu_*.js` phải có trong
+   package.json / client/package.json / module có sẵn của node, TRỪ khi nằm trong `try` (ca đỏ: bản sao thu_KHODONVI1 bỏ try quanh require('playwright')).
+   Không tự làm: bộ kiểm dùng chung mọi việc, chat soát duyệt.
+3. **NGUYÊN TẮC (K4 — nhắc lại BAN-HANG-1, ví dụ mới):** "dòng có don_vi" và "tên quy cách hợp lệ" từng có hai vị từ (phatSinh `m?.don_vi` vs
+   `coDonVi`; màn `trim + toLowerCase` vs `tinh.chuanDonVi`). Chặn: máy chủ gửi sẵn danh sách đã lọc (ten_quy_cach_them), một hàm cho cả lọc và chặn.
+4. **NGUYÊN TẮC (K4, ví dụ mới cho mục "dời code → grep neo"):** đổi lời báo / dòng code làm 2 neo đột biến lạc (HỎNG) và một biến trùng tên (`doi` đã có
+   trong luuKiem) làm duong.js không nạp → mọi ca 404. Chặn: sau mỗi vòng sửa chạy `dot_bien.py` đủ bộ + `node -e require(...)` file vừa sửa trước bài thử.
+5. **NGUYÊN TẮC (K3, ví dụ):** đột biến css "quá rộng" SỐNG vì css chung đè min-width — đột biến phải được đo là CÓ tác dụng (đo thật: min-width tính ra 160px)
+   trước khi kết luận bài thử yếu hay mạnh.
+6. **BỎ:** đồng hồ giả đứng yên làm T8e đỏ (huỷ phiếu và mở màn cùng một giây) — lỗi riêng của bài thử, sửa bằng cách cho đồng hồ chạy; một lần.
+7. **BỎ:** người gác chặn chạy bài thử chưa commit (có tên biến khoá ký của máy chủ thử), lệnh nối nhiều script, `cd` giữa lệnh, `env` / `node -r` —
+   đều đúng luật đã ghi trong skill; làm theo, không lách.
+Đếm: KHOÁ 1 (đề xuất) · NGUYÊN TẮC 4 (đề xuất — KHUON_LOI.md ngoài Phạm vi) · BỎ 2.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHO-DON-VI-1 — Chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói / chai…) + quy cách đóng gói từng nguyên liệu
+ĐÃ SỬA:      server/kho/tinh.js — DON_VI_CO_BAN, TEN_QUY_CACH, tenQuyCachThemDuoc, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon
+             server/kho/quyCach.js (mới) — boDoi (đổi { so, don_vi } cho cả phiếu, 2 truy vấn), ganDonVi, choManNguyenLieu, them / sua, donMoCoi
+             server/kho/duongQuyCach.js (mới) — POST / PUT /quy-cach (QUAN_LY)
+             server/kho/duong.js — mount /quy-cach, GET /nguyen-lieu kèm quy cách (chỉ chủ / quản lý), don_vi_chon ở /ton · /goi-y-nhap ·
+               /phat-sinh/goi-y · /kiem-ke, xoá nguyên liệu + quy cách một giao dịch (gốc 484 → 495 dòng)
+             server/kho/nhapHang.js · phatSinh.js · kiemKe.js — gọi quyCach.boDoi (nhận, phát sinh + lô, chỉnh tay, kiểm kê / bàn giao; sửa phiếu qua cùng hàm)
+             server/nang_cap/040_quy_cach.js (mới) — bảng kho_quy_cach (chỉ THÊM) · server/routes/backup.js — sao lưu kho_quy_cach
+             client/src/pages/Kho/ChonDonVi.jsx (mới), chung.js (dvMacDinh, luuTheo, luuCua, dongSo, soSanh, doiGan), kho.css, ChinhTonTay, NhanHang,
+               PhatSinh, KiemKe, TheNguyenLieu, NguyenLieu (khối Quy cách đóng gói) · client/dist build lại
+             kiem_tra_truoc_khi_giao.js — +1 dòng chạy bài thu_KHODONVI1
+BÀI THỬ:     cong_cu/thu_KHODONVI1.js chạy trên gốc 4758701 → ĐỎ 1 đạt · 61 hỏng (T1a doiVeLuu chưa có, T4a 403 DUONG_LA, T12 lô 77 kg — tin số màn, T7a tồn 999…);
+             sau vá → XANH 62 đạt · 0 hỏng + ✓ ĐO390. SỐ CA 62. Đột biến 34 · BẮT 34 (đối chứng 62/62).
+ĐÃ RÀ K4:    grep "veLuu(" client/src/pages/Kho → 5 chỗ gửi số chuyển sang dongSo (ChinhTonTay, NhanHang, PhatSinh, KiemKe, TheNguyenLieu); còn XemPhieu.jsx:96
+             + DatHang.jsx:32,35 giữ dạng cũ có chủ ý (máy chủ vẫn nhận). grep đường ghi số kho trong server/kho → 4 hàm (taoPhieuNhan, taoPhatSinh, chinhTay,
+             luuKiem) gọi boDoi; /phieu/:id/sua qua cùng TAO; duyệt phiếu cũ (ghiKhoNhan / ghiKhoPhatSinh) đọc số đã lưu — không cần đổi; Đặt hàng / pha chế /
+             nhập SX / bán trừ kho không đụng (phiếu).
+CHƯA KIỂM:   - Đo 390 px ở 5 màn gọi API (Nhận hàng, Phát sinh, Kiểm kê, Nguyên liệu, thẻ nguyên liệu) — chỉ đo được Chỉnh tồn tay vẽ thật → thử tay.
+             - ĐO390 chạy được vì máy mây có playwright cài toàn cục; ở cổng PR / máy không có, dòng ĐO390 in "~ CHƯA KIỂM" (số ca vẫn 62). Chưa chạy thật
+               được bài ở môi trường bỏ NODE_PATH (người gác chặn env / node -r) — chỉ đọc mã nhánh bỏ qua.
+             - Khối quy cách trả lại số cũ khi máy chủ từ chối (onBlur) — cần trình duyệt + máy chủ → thử tay.
+             - Tên đơn vị đang dùng trên dữ liệu thật (Turso): "lít" / "l" / "L"… — bảng nhận g, kg, ml, lít, l, lit; tên lạ chỉ còn đơn vị hiện / lưu / quy cách.
+             - Độ trễ Turso thật của boDoi (2 truy vấn / phiếu) — chưa đo.
+             - CẢNH BÁO 1 của bộ kiểm có từ trước việc này — chưa xem.
+             Thử tay (chủ quán, điện thoại): (1) Kho › Nguyên liệu › Cà phê › Sửa: thêm quy cách 1 gói = 500 g; (2) Tồn kho › Chỉnh tồn tay Cà phê: chọn
+             "gói", gõ 3 → thấy "→ máy sẽ ghi 1.500 g", lưu → Tồn kho 1.500 g; (3) Nhận hàng Cà phê: 2 gói, ô giá (ghi "đ / kg") gõ 240.000 → phiếu
+             1 kg · 240.000 đ / kg.
+GIT:         7e8d8858 KHO-DON-VI-1: soat bao mat — khong co lo hong, SOAT BAO MAT: DAT
+             4f632ce7 KHO-DON-VI-1: ghi ket qua vong sua 4, SO CA 62, 34 dot bien
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học của trang_thai.md (bước 11 /lam-viec)
+```
+HEAD ĐÃ KIỂM: 7e8d8858
