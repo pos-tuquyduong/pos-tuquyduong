@@ -520,6 +520,8 @@ async function main() {
     k('T33 App gửi topping ngoài danh sách món → 400 TOPPING_KHONG_CHO_MON', la(sai, 400, 'TOPPING_KHONG_CHO_MON'), moTa(sai));
     const qua = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 11 }] }], cach_nhan: 'tai_quan' }, kh.tk);
     k('T33b App so_phan 11 (trên mức mặc định 10) → 400 TOPPING_SO_PHAN', la(qua, 400, 'TOPPING_SO_PHAN'), moTa(qua));
+    const dungMuc = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 10 }] }], cach_nhan: 'tai_quan' }, kh.tk);
+    k('T33d App so_phan 10 (đúng mức mặc định TOPPING-2) → 200, 45.000 + 10.000×10 = 145.000đ', la(dungMuc, 200) && dungMuc.j.tong === 145000, `${moTa(dungMuc)} · ${dungMuc.j.tong}`);
     const rieng = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(THACH), so_luong: 1 }], cach_nhan: 'tai_quan' }, kh.tk);
     k('T49 App đặt riêng topping không bán riêng → 400 MON_KHONG_BAN (chặn sớm ở dungItems)', la(rieng, 400, 'MON_KHONG_BAN'), moTa(rieng));
     const la33 = await goi(null, 'POST', '/kh/gio/bao-gia', { mon: [{ ma: maCua(TRA), so_luong: 1, topping: [{ ma: maCua(NEP), so_phan: 1, don_gia: 1 }] }], cach_nhan: 'tai_quan' }, kh.tk);
