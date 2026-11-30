@@ -98,7 +98,7 @@ async function main() {
     don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, kiem_hang_ngay, dang_dung, tao_luc) VALUES (?, ?, ?, ?, 'g', ?, ?, 1, 1, '2026-11-01T00:00:00')`,
   [ten, ten.toLowerCase(), nhom, kg ? 'kg' : 'g', kg ? 0.001 : 1, gia]))?.lastInsertRowid);
   const NL = {};
-  for (const ten of ['A', 'Ad', 'B', 'Bd', 'U', 'PSx', 'CT', 'BG', 'NH', 'HUY', 'X1', 'X2', 'BD', 'N', 'N2']) NL[ten] = await themNL('NL ' + ten);
+  for (const ten of ['A', 'Ad', 'B', 'Bd', 'U', 'PSx', 'CT', 'BG', 'NH', 'HUY', 'X1', 'X2', 'Bo', 'N', 'N2']) NL[ten] = await themNL('NL ' + ten);
   NL.Akg = await themNL('NL Akg', { kg: true });
   NL.Bkg = await themNL('NL Bkg', { kg: true });
   NL.Gn = await themNL('NL Gn', { nhom: nhomNam });
@@ -178,16 +178,16 @@ async function main() {
   muc('[R1] Kiểm kê tối D0 — mọi dòng lệch đều TRONG mức → không báo chủ quán');
   k('H15a chưa từng kiểm kê → mốc trước = 0 (từ lúc có tồn)', typeof haoHut.mocTruoc === 'function' && (await haoHut.mocTruoc(db)).moc === 0, haoHut.loiNap || '');
   datGio('2026-11-20T10:00:00');
-  for (const t of ['A', 'Ad', 'Akg', 'Gn', 'BD', 'Ckg', 'Sua']) await ban(t, 100);   // 100 ly × 8 g = 800 g (kg: 0,8)
+  for (const t of ['A', 'Ad', 'Akg', 'Gn', 'Bo', 'Ckg', 'Sua']) await ban(t, 100);   // 100 ly × 8 g = 800 g (kg: 0,8)
   const px1 = await goi('ql', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: MON.X1, so_phan: 100 }], ma_gui: 'px1' });
   const px2 = await goi('nv', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: MON.X2, so_phan: 100 }], ma_gui: 'px2' });
   const tt = async (id) => (await mot('SELECT trang_thai FROM kho_phieu WHERE id = ?', [id]))?.trang_thai;
   const idPX1 = Number(px1.phieu?.id ?? px1.id), idPX2 = Number(px2.phieu?.id ?? px2.id);
   k('Nền R1: phiếu xuất X1 đã duyệt (quản lý) · X2 CHỜ duyệt (nhân viên)', (await tt(idPX1)) === 'da_duyet' && (await tt(idPX2)) === 'cho_duyet', `${moTa(px1)} | ${moTa(px2)}`);
-  await trongGiaoDich((tx) => banHang.huyPhieuBan(tx, soDon - 2, { doDaPha: 'bo_di', nguoi: 'chu', luc: getNow(), lyDo: 'khách đổi ý' }));   // đơn BD
+  await trongGiaoDich((tx) => banHang.huyPhieuBan(tx, soDon - 2, { doDaPha: 'bo_di', nguoi: 'chu', luc: getNow(), lyDo: 'khách đổi ý' }));   // đơn Bo
   datGio('2026-11-20T21:00:00');
   // 800 × 3% = 24 (tay) · Gn nhóm 5%: 800 × 5% = 40 · kg: 0,8 × 3% = 0,024
-  const r1 = await kiemKe('ql', { A: -24, Ad: 24, Akg: -24, Gn: -40, X1: -24, X2: -24, BD: -24, Ckg: -24, Sua: 10 });
+  const r1 = await kiemKe('ql', { A: -24, Ad: 24, Akg: -24, Gn: -40, X1: -24, X2: -24, Bo: -24, Ckg: -24, Sua: 10 });
   const c1 = await chotCuoi();
   const db1 = await dbCuoi();
   k('R1 lưu được', r1.kq.status === 200 && !!c1.id, moTa(r1.kq));
@@ -198,7 +198,7 @@ async function main() {
   k('H7a nhóm 5% đè mặc định 3%: thiếu 40 / 800 → trong mức', c1.dong('Gn').vuot === false && Number(c1.dong('Gn').phan_tram) === 5, JSON.stringify(c1.dong('Gn')));
   k('H13b phiếu xuất ĐÃ DUYỆT cộng vào đã dùng (X1 800)', gan(c1.dong('X1').da_dung, 800) && c1.dong('X1').vuot === false, JSON.stringify(c1.dong('X1')));
   k('H13c phiếu xuất CHỜ DUYỆT cộng vào đã dùng (X2 800)', gan(c1.dong('X2').da_dung, 800) && c1.dong('X2').vuot === false, JSON.stringify(c1.dong('X2')));
-  k('H13d "đồ đã pha bỏ đi" cộng vào đã dùng (BD 800)', gan(c1.dong('BD').da_dung, 800) && c1.dong('BD').vuot === false, JSON.stringify(c1.dong('BD')));
+  k('H13d "đồ đã pha bỏ đi" cộng vào đã dùng (Bo 800)', gan(c1.dong('Bo').da_dung, 800) && c1.dong('Bo').vuot === false, JSON.stringify(c1.dong('Bo')));
   k('B1 chỉ trong mức → diễn biến KHÔNG chú ý', db1 && Number(db1.chu_y) === 0, JSON.stringify(db1));
   k('H24 chi tiết ghi "hao hụt trong mức" + "NL A 24 / 24 g cho phép" + "NL Ad dư 24 / 24 g"', /hao hụt trong mức/.test(db1?.chi_tiet || '')
     && /NL A 24 \/ 24 g cho phép/.test(db1?.chi_tiet || '') && /NL Ad dư 24 \/ 24 g/.test(db1?.chi_tiet || ''), db1?.chi_tiet);
