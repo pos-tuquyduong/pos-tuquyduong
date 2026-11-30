@@ -16,14 +16,11 @@ import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
 import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
-import { soGon } from './chung';   // KHO-GON-2 D5
+import { oCua, laNhomTopping, DON_VI_MON_MOI } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
-// Nhóm Topping = nhóm cố định — máy chủ đánh dấu co_dinh trong nhom_mon (utils/topping.js MA_NHOM_CO_DINH), màn không chép mã nhóm
-const laNhomTopping = (dl, ma) => !!dl.nhom_mon.find((n) => n.ma === ma)?.co_dinh;
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
 const PHAN_CONG_THUC = ['kieu', 'dong', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu'];
-const DON_VI_MON_MOI = 'ly';
 const DON_VI_TOPPING = 'phần';
 
 /** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (manage_settings). */
@@ -81,26 +78,6 @@ export default function SanPham({ vaiTro }) {
     return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} dong={() => setChon(null)} moMon={setChon} />;
   }
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
-}
-
-/** Dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
-function oCua(sp, dl) {
-  const laTp = laNhomTopping(dl, sp?.category);
-  // Dữ liệu cũ: id trong danh sách mà món đó KHÔNG CÒN là topping → rơi ngay lúc nạp (cùng vị từ quầy / máy chủ: la_topping) — người dùng không có chip
-  // để bỏ tick id đó (soát lần 2). Topping còn là topping nhưng đã ẩn thì giữ — hiện chip "· đã ẩn" để bỏ tick.
-  const dsLaTopping = new Set(dl.san_pham.filter((p) => p.la_topping).map((p) => p.id));
-  const tpHopLe = laTp ? [] : (sp?.topping_cho_mon || []).filter((id) => dsLaTopping.has(id));
-  return {
-    name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
-    is_active: sp ? Number(sp.is_active) === 1 : true,
-    kieu: sp?.kieu ?? 'chua_dinh_luong', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
-    me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
-    dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
-    co_tp: tpHopLe.length > 0, topping: tpHopLe,
-    ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
-    ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
-    mon_duoc_them: sp ? dl.san_pham.filter((p) => !p.la_topping && (p.topping_cho_mon || []).includes(sp.id)).map((p) => p.id) : [],
-  };
 }
 
 function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
@@ -162,6 +139,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
       const moi = await tai();
       if (!sp) moMon(r.id);
       else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));   // ô = số máy chủ giữ → thanh Lưu tắt
+      else { chup(f); baoLoiTu('tải lại món sau khi lưu', new Error('Đã lưu — chưa tải lại được số mới, bấm ← rồi mở lại món')); }   // soát lần 3
     } catch (e) {
       if (e.code === 'CAN_XAC_NHAN') {
         setHoi({ tieuDe: 'Vẫn chuyển nhóm?', loi: `${e.message}${e.ten?.length ? `: ${e.ten.join(', ')}` : ''}.`, dongY: 'Vẫn chuyển', onDongY: () => luu(true) });
