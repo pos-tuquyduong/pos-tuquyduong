@@ -3,6 +3,8 @@
  */
 const { loiGhi } = require('../wallets');
 const { GIOI_HAN } = require('../../utils/maKhach');
+const { LOI_BAO_PHI } = require('../../utils/giaoHang');   // KH-MUA-2: lời lỗi báo phí — MỘT chỗ với quầy
+const { MAT_KHAU } = require('../../utils/matKhauKhach');
 
 const LOI = {
   SDT_KHONG_HOP_LE: [400, 'Số điện thoại không hợp lệ'],
@@ -17,8 +19,13 @@ const LOI = {
   KHONG_TIM_THAY: [404, 'Không có chức năng này'],
   YEU_CAU_KHONG_HOP_LE: [400, 'Yêu cầu không hợp lệ'],
   LOI_MAY_CHU: [500, 'Lỗi máy chủ, thử lại sau'],
+  // MATKHAU-1 — mật khẩu App + đổi PIN. MAT_KHAU_SAI là MỘT lời cho mọi trường hợp (không lộ SĐT có tài khoản / có mật khẩu hay không).
+  MAT_KHAU_SAI: [400, 'Số điện thoại hoặc mật khẩu không đúng'],
+  MAT_KHAU_YEU: [400, `Mật khẩu từ ${MAT_KHAU.TOI_THIEU} ký tự (tối đa ${MAT_KHAU.TOI_DA_BYTE} byte), không phải một ký tự lặp lại`],
+  MAT_KHAU_TRUNG_SDT: [400, 'Mật khẩu không được trùng số điện thoại'],
+  CAN_MAT_KHAU_CU: [400, `Nhập mật khẩu cũ — quên mật khẩu thì đăng nhập bằng mã rồi đặt lại trong ${MAT_KHAU.XAC_MINH_PHUT} phút`],
+  CAN_PIN_CU: [400, `Nhập PIN cũ — quên PIN thì đăng nhập bằng mã rồi đặt PIN mới trong ${MAT_KHAU.XAC_MINH_PHUT} phút`],
   // KH-MUA-1 — đặt đơn App
-  CHUA_GIAO: [400, 'Chưa nhận giao hàng qua App — chọn nhận tại quán'],
   NGOAI_GIO: [400, 'Quán đang ngoài giờ mở cửa — chưa nhận đơn'],
   QUA_GIO_NHAN_DON: [400, 'Quán sắp đóng cửa — đã ngừng nhận đơn qua App'],
   HET_HANG: [400, 'Món đã hết hàng'],
@@ -36,6 +43,11 @@ const LOI = {
   GOI_NAP_KHONG_CO: [400, 'Gói nạp không có hoặc đang tắt'],
   NAP_CHI_TIEN_MAT_QR: [400, 'Nạp tiền chỉ trả tiền mặt hoặc chuyển khoản — không trừ tài khoản'],
   THE_KHONG_TRA_VI: [400, 'Thẻ hội viên chỉ trả tiền mặt (ở quầy) hoặc chuyển khoản — không trừ số dư tài khoản'],
+  // KH-MUA-2 — giao Ahamove (CHUA_GIAO bỏ từ v22). Cùng mã + lời với quầy (giaoHang.js LOI_BAO_PHI — docBaoPhiDon)
+  BAO_PHI_KHONG_HOP_LE: [400, LOI_BAO_PHI.BAO_PHI_KHONG_HOP_LE],
+  BAO_PHI_DA_DUNG: [400, LOI_BAO_PHI.BAO_PHI_DA_DUNG],
+  BAO_PHI_HET_HAN: [400, LOI_BAO_PHI.BAO_PHI_HET_HAN],
+  GIAO_THIEU_NGUOI_NHAN: [400, LOI_BAO_PHI.GIAO_THIEU_NGUOI_NHAN],
 };
 
 /** { status, body } của một lỗi — `them` thêm trường (ma, thu_lai_sau_giay, bao_gia) hoặc thay `error` bằng lời cụ thể hơn. */

@@ -13,6 +13,8 @@
  * Nhận hàng, Phát sinh, Đặt hàng) dựng lại mới (số mới, mã lần bấm mới), Danh sách phiếu / Tồn kho / Nguyên liệu / Việc hôm nay tải lại số mà GIỮ bộ lọc.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Package } from 'lucide-react';
+import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4b
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import PhaChe from './PhaChe';
@@ -96,7 +98,7 @@ export default function Kho() {
   return (
     <div>
       <header className="page-header">
-        <h1 className="page-title">📦 Quản lý kho</h1>
+        <TieuDeMan icon={Package} ten="Quản lý kho" />
       </header>
       <div className="page-content">
         {!phieuMo && !ngan.length && (

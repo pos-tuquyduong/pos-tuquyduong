@@ -14,6 +14,7 @@ import { locKhach, BO_LOC } from './QuanLy/locKhach';
 import { useAuth } from '../contexts/AuthContext';
 import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ quán + PIN) + nhật ký hạng
 import MaDangNhapApp from '../components/MaDangNhapApp';
+import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
 import MaAppSoMoi from '../components/MaAppSoMoi';
@@ -544,6 +545,7 @@ export default function Customers() {
               </div>
             )}
           {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
+          {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />
           {kh.relationship && kh.parent_name && (
             <div style={{ marginTop: '8px', padding: '8px', background: '#f3e8ff', borderRadius: '6px', fontSize: '0.85rem' }}>

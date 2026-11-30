@@ -6,6 +6,7 @@
  * bắt buộc, tối đa 3) — thu nhỏ ở máy (anh.js), gửi SAU khi lưu phiếu; ảnh lỗi thì phiếu vẫn còn, gắn lại ở chi tiết phiếu.
  */
 import { useEffect, useState } from 'react';
+import { Camera, Check, FileText, ShoppingCart } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, gio, maGuiMoi, veLuu, raHien, boDau } from './chung';
@@ -106,7 +107,7 @@ export default function NhanHang({ moPhieu }) {
   if (!cheDo) {
     return (
       <div className="kho-nhan">
-        <div className="kho-buoc"><button className="btn btn-outline" onClick={() => batDau('le')}>🛒 Mua lẻ (không có đơn)</button></div>
+        <div className="kho-buoc"><button className="btn btn-outline" onClick={() => batDau('le')}><ShoppingCart className="ic" size="1em" /> Mua lẻ (không có đơn)</button></div>
         <h4 className="kho-muc">Nhận theo đơn ({gy.don_mo.length})</h4>
         {!gy.don_mo.length && <p className="kho-nho">Không có đơn đặt hàng nào đang chờ nhận.</p>}
         <div className="kho-luoi">
@@ -125,7 +126,7 @@ export default function NhanHang({ moPhieu }) {
       <div className="kho-hang"><button className="btn btn-outline" onClick={() => setCheDo(null)}>← Quay lại</button><b>{don ? `Nhận theo đơn ${don.so_phieu}` : 'Mua lẻ'}</b></div>
       {don && (
         <>
-          <button className="btn btn-primary" onClick={() => setDong(dong.map((d) => (d.dat != null ? { ...d, tick: true, nhan: String(d.dat) } : d)))}>✓ Nhận đủ tất cả</button>
+          <button className="btn btn-primary" onClick={() => setDong(dong.map((d) => (d.dat != null ? { ...d, tick: true, nhan: String(d.dat) } : d)))}><Check className="ic" size="1em" /> Nhận đủ tất cả</button>
           {dongDon}
           <button className="kho-lien-ket" style={{ margin: '0.5rem 0' }} onClick={() => setThemNgoai(!themNgoai)}>{themNgoai ? 'Xong thêm' : '+ Thêm dòng ngoài đơn'}</button>
         </>
@@ -135,10 +136,10 @@ export default function NhanHang({ moPhieu }) {
       <input className="input" placeholder="Số hoá đơn / ghi chú" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} style={{ width: '100%', marginTop: '0.75rem' }} />
       <div className="kho-anh-hd">
         {anh.map((a, i) => (
-          <span key={i} className="kho-nho">📄 ≈ {kb(a.khoi.size)} (gốc {mb(a.goc)}) <button className="kho-lien-ket" onClick={() => setAnh(anh.filter((_, j) => j !== i))}>Bỏ</button></span>
+          <span key={i} className="kho-nho"><FileText className="ic" size="1em" /> ≈ {kb(a.khoi.size)} (gốc {mb(a.goc)}) <button className="kho-lien-ket" onClick={() => setAnh(anh.filter((_, j) => j !== i))}>Bỏ</button></span>
         ))}
         {anh.length < SO_ANH_HOA_DON && (
-          <label className="btn btn-outline">📷 Chụp hoá đơn{anh.length ? ` (${anh.length}/${SO_ANH_HOA_DON})` : ''}
+          <label className="btn btn-outline"><Camera className="ic" size="1em" /> Chụp hoá đơn{anh.length ? ` (${anh.length}/${SO_ANH_HOA_DON})` : ''}
             <input type="file" accept="image/*" capture="environment" onChange={chupAnh} style={{ display: 'none' }} /></label>
         )}
       </div>

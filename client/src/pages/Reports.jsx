@@ -7,7 +7,7 @@ import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, hienNgay } from '../utils/ngayVN';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
-import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3 } from 'lucide-react';
+import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Package, ClipboardCheck, CreditCard, Wallet, Trophy, Ticket, Users, ShoppingBag, Clock, RefreshCw, Check, Ban, X } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 
 export default function Reports() {
@@ -122,7 +122,7 @@ export default function Reports() {
     const s = pkgSearch.toLowerCase();
     return pkgData.filter(p => (p.customer_phone || '').includes(s) || (p.customer_name || '').toLowerCase().includes(s));
   }, [pkgData, pkgSearch]);
-  const TRANG_THAI = { active: '🔄 Đang dùng', completed: '✅ Đã xong', cancelled: '⛔ Đã kết thúc' };
+  const TRANG_THAI = { active: <><RefreshCw className="ic" size="1em" /> Đang dùng</>, completed: <><Check className="ic" size="1em" /> Đã xong</>, cancelled: <><Ban className="ic" size="1em" /> Đã kết thúc</> };
 
   const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';
   const fmtDate = (d) => hienNgay(d, { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -149,19 +149,19 @@ export default function Reports() {
             onClick={() => setActiveTab('packages')}
             style={{ background: activeTab === 'packages' ? '#7c3aed' : undefined, borderColor: activeTab === 'packages' ? '#7c3aed' : undefined }}
           >
-            📦 Gói SP
+            <Package className="ic" size="1em" /> Gói SP
           </button>
           <button
             className={`btn ${activeTab === 'doisoat' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('doisoat')}
           >
-            🧾 Đối soát
+            <ClipboardCheck className="ic" size="1em" /> Đối soát
           </button>
           <button
             className={`btn ${activeTab === 'sosach' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('sosach')}
           >
-            💳 Sổ sách
+            <CreditCard className="ic" size="1em" /> Sổ sách
           </button>
         </div>
       </header>
@@ -243,12 +243,12 @@ export default function Reports() {
 
                 <div className="grid grid-2 gap-2">
                   <div className="card">
-                    <div className="card-title">💰 Số dư</div>
+                    <div className="card-title"><Wallet className="ic" size="1em" /> Số dư</div>
                     <div>Tổng nạp: <strong className="text-success">{formatPrice(report?.balance_stats?.total_topup)}</strong></div>
                     <div>Tổng hoàn: <strong className="text-warning">{formatPrice(report?.balance_stats?.total_refund)}</strong></div>
                   </div>
                   <div className="card">
-                    <div className="card-title">🏆 Sản phẩm bán chạy</div>
+                    <div className="card-title"><Trophy className="ic" size="1em" /> Sản phẩm bán chạy</div>
                     {report?.top_products?.slice(0, 5).map(p => (
                       <div key={p.product_code} className="flex flex-between" style={{ padding: '0.25rem 0' }}>
                         <span>{p.product_name}</span>
@@ -313,7 +313,7 @@ export default function Reports() {
                 <div className="grid grid-2 gap-2">
                   {/* Thống kê theo mã CK */}
                   <div className="card">
-                    <div className="card-title">🎫 Thống kê theo mã chiết khấu</div>
+                    <div className="card-title"><Ticket className="ic" size="1em" /> Thống kê theo mã chiết khấu</div>
                     {discountReport?.by_code?.length > 0 ? (
                       <div className="table-responsive">
                         <table className="table table-sm">
@@ -354,7 +354,7 @@ export default function Reports() {
 
                   {/* Thống kê theo ngày */}
                   <div className="card">
-                    <div className="card-title">📅 Thống kê theo ngày</div>
+                    <div className="card-title"><Calendar className="ic" size="1em" /> Thống kê theo ngày</div>
                     {discountReport?.by_date?.length > 0 ? (
                       <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
                         <table className="table table-sm">
@@ -395,22 +395,22 @@ export default function Reports() {
           loading ? <div className="loading">Đang tải...</div> : (
             <>
               <div className="grid grid-4 mb-2">
-                <div className="stat-card"><div className="stat-label">👥 Khách</div><div className="stat-value" style={{ color: '#7c3aed' }}>{pkgStats.kh}</div></div>
-                <div className="stat-card"><div className="stat-label">📦 Gói</div><div className="stat-value" style={{ color: '#3b82f6' }}>{pkgStats.goi}</div></div>
-                <div className="stat-card"><div className="stat-label">🛍 Còn lại</div><div className="stat-value text-success">{pkgStats.con} túi</div></div>
-                <div className="stat-card"><div className="stat-label">⏳ Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? '#f59e0b' : '#6b7280' }}>{pkgStats.lau}</div></div>
+                <div className="stat-card"><div className="stat-label"><Users className="ic" size="1em" /> Khách</div><div className="stat-value" style={{ color: '#7c3aed' }}>{pkgStats.kh}</div></div>
+                <div className="stat-card"><div className="stat-label"><Package className="ic" size="1em" /> Gói</div><div className="stat-value" style={{ color: '#3b82f6' }}>{pkgStats.goi}</div></div>
+                <div className="stat-card"><div className="stat-label"><ShoppingBag className="ic" size="1em" /> Còn lại</div><div className="stat-value text-success">{pkgStats.con} túi</div></div>
+                <div className="stat-card"><div className="stat-label"><Clock className="ic" size="1em" /> Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? '#f59e0b' : '#6b7280' }}>{pkgStats.lau}</div></div>
               </div>
 
               <div className="card mb-1" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                <input value={pkgSearch} onChange={e => setPkgSearch(e.target.value)} placeholder="🔍 Tìm tên, SĐT..." className="input" style={{ flex: '1 1 180px', maxWidth: 240 }} />
-                {[{ k: 'dang_dung', l: 'Đang dùng' }, { k: 'lau', l: '⏳ Lâu chưa lấy' }, { k: 'xong', l: '✅ Đã xong / đã kết thúc' }].map(f => (
+                <input value={pkgSearch} onChange={e => setPkgSearch(e.target.value)} placeholder="Tìm tên, SĐT..." className="input" style={{ flex: '1 1 180px', maxWidth: 240 }} />
+                {[{ k: 'dang_dung', l: 'Đang dùng' }, { k: 'lau', l: <><Clock className="ic" size="1em" /> Lâu chưa lấy</> }, { k: 'xong', l: <><Check className="ic" size="1em" /> Đã xong / đã kết thúc</> }].map(f => (
                   <button key={f.k} onClick={() => setPkgFilter(f.k)} className={`btn ${pkgFilter === f.k ? 'btn-primary' : 'btn-outline'}`}
                     style={pkgFilter === f.k ? { background: '#7c3aed', borderColor: '#7c3aed' } : {}}>{f.l}</button>
                 ))}
                 {goiLoc && <button onClick={() => setSearchParams({ tab: 'packages' })} className="btn btn-outline">
-                  Gói: {pkgData[0]?.goi[0]?.pkg_name || '#' + goiLoc} ✕</button>}
+                  Gói: {pkgData[0]?.goi[0]?.pkg_name || '#' + goiLoc} <X className="ic" size="1em" /></button>}
                 {sdtLoc && <button onClick={() => setSearchParams({ tab: 'packages' })} className="btn btn-outline">
-                  Khách: {pkgData[0]?.customer_name || sdtLoc} ✕</button>}
+                  Khách: {pkgData[0]?.customer_name || sdtLoc} <X className="ic" size="1em" /></button>}
               </div>
 
               {pkgList.length === 0 ? <div className="card" style={{ textAlign: 'center', color: '#999' }}>Không có khách nào</div> : (
@@ -430,7 +430,7 @@ export default function Reports() {
                               <td style={{ whiteSpace: 'nowrap' }}>{kh.so_goi} gói{kh.so_dang_dung !== kh.so_goi && <span style={{ fontSize: '0.75rem', color: '#6b7280' }}> · {kh.so_dang_dung} đang dùng</span>}</td>
                               <td style={{ color: '#7c3aed', fontWeight: 700, whiteSpace: 'nowrap' }}>{kh.con_lai} túi</td>
                               <td>{kh.moc_lay ? fmtDate(kh.moc_lay) : '—'}
-                                {kh.lau && <span style={{ color: '#b45309', fontWeight: 600, marginLeft: 6 }}>⏳ {Math.floor(kh.ngay_chua_lay / 30)} tháng chưa lấy</span>}</td>
+                                {kh.lau && <span style={{ color: '#b45309', fontWeight: 600, marginLeft: 6 }}><Clock className="ic" size="1em" /> {Math.floor(kh.ngay_chua_lay / 30)} tháng chưa lấy</span>}</td>
                             </tr>
                             {mo && <tr><td colSpan={4} style={{ background: '#fafafa', padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
                               {kh.goi.map(pkg => {
@@ -442,7 +442,7 @@ export default function Reports() {
                                   <div key={pkg.id} style={{ borderBottom: '1px solid #eee', padding: '0.35rem 0' }}>
                                     <div onClick={() => { setPkgDetailOpen(p => ({ ...p, [pkg.id]: !dO })); if (!dO) loadDeliveries(pkg.id); }}
                                       style={{ display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer', flexWrap: 'wrap' }}>
-                                      <strong>📦 {pkg.pkg_name}</strong>
+                                      <strong><Package className="ic" size="1em" /> {pkg.pkg_name}</strong>
                                       <span>mua <Link to={`/orders?code=${encodeURIComponent(pkg.order_code || '')}&ngay=${ngay(pkg.created_at)}`} onClick={e => e.stopPropagation()}>{fmtDate(pkg.created_at)}</Link></span>
                                       <span>{formatPrice(pkg.pkg_price)}</span>
                                       <span style={{ color: vuot ? '#dc2626' : '#7c3aed', fontWeight: 700, whiteSpace: 'nowrap' }}>{pkg.delivered_qty}/{pkg.total_qty} · {pct}%</span>

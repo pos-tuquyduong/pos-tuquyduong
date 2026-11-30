@@ -458,7 +458,7 @@ async function main() {
   await chay('C1', async () => {
     const hd = docTep('HOP_DONG_API_KH.md');
     const pb = Number((hd.match(/^PHIEN_BAN:\s*(\d+)/m) || [])[1]);
-    k('T60 PHIEN_BAN ≥ 22 và nhật ký có dòng v22 nhắc TOPPING-2', pb >= 22 && /^- v22 · .*TOPPING-2/m.test(hd), String(pb));
+    k('T60 PHIEN_BAN ≥ 24 và nhật ký có dòng v24 nhắc TOPPING-2 (chat bàn 43: ghép sau MATKHAU-1 v22 + KH-MUA-2 v23)', pb >= 24 && /^- v24 · .*TOPPING-2/m.test(hd), String(pb));
     k('T60b dòng topping_toi_da_phan không còn "(hôm nay 3)", ghi "theo Cài đặt" + mặc định 10 + trần 20 + luôn số nguyên',
       !/topping_toi_da_phan`[^\n]*hôm nay 3/.test(hd) && /topping_toi_da_phan`[^\n]*theo Cài đặt[^\n]*10[^\n]*20[^\n]*số nguyên/.test(hd));
   });

@@ -60,7 +60,7 @@ DOT_BIEN = [
   ('VS-o-placeholder-sai', [(TT, 'placeholder={String(TOPPING_PHAN_MAC_DINH)}', 'placeholder="3"', 1)], r'✗ T56g'),
   ('VS-o-mac-dinh-lech-may-chu', [(TT, 'const TOPPING_PHAN_MAC_DINH = 10;', 'const TOPPING_PHAN_MAC_DINH = 5;', 1)], r'✗ T54'),
   # ── C1: hợp đồng ──
-  ('BV-hop-dong-khong-tang-ban', [(HD, 'PHIEN_BAN: 22\n', 'PHIEN_BAN: 21\n', 1)], r'✗ T60 '),
+  ('BV-hop-dong-khong-tang-ban', [(HD, 'PHIEN_BAN: 24\n', 'PHIEN_BAN: 23\n', 1)], r'✗ T60 '),
   ('VS-hop-dong-con-hom-nay-3', [(HD, '(theo Cài đặt POS, chưa đặt = 10, trần 20;', '(hôm nay 3;', 1)], r'✗ T60b'),
 ]
 
