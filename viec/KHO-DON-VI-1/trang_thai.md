@@ -11,3 +11,5 @@
 
 ## Bước 3 — kế hoạch
 - Đã viết `ke_hoach.md`. Phiếu dặn "Chờ duyệt kế hoạch" → DỪNG ở bước 3, chờ chủ quán duyệt.
+- Stop hook báo bộ kiểm đỏ (thu_BH2 G1 `bad revision cbbb809`, thu_NDAPI1 A2): kho nông thiếu lịch sử, không phải lỗi code. Đã `git fetch -q --unshallow
+  origin viec/KHO-DON-VI-1` (chỉ tải lịch sử) → `npm test`: PASS 138 · FAIL 0 · CẢNH BÁO 1.
