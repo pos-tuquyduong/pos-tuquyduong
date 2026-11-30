@@ -41,6 +41,14 @@ DOT_BIEN = [
   ('VS-o-ghi-nham-khoa', [(TT, 'topping_toi_da_phan: String(so).trim()', 'topping_toi_da: String(so).trim()', 1)], r'✗ T52[cd]'),
   ('VS-o-doc-nham-khoa', [(TT, "(caiDat || {}).topping_toi_da_phan ?? ''", "(caiDat || {}).topping_toi_da ?? ''", 1)], r'✗ T52e'),
   ('VS-o-gan-nham-tab', [(SJ, '              <ToppingToiDa />\n', '', 1), (SJ, '              <MauVoucher />\n', '              <MauVoucher />\n              <ToppingToiDa />\n', 1)], r'✗ T53'),
+  # ── vòng sửa 2: đột biến đặt ở dòng component DÙNG hàm / chạm người dùng ──
+  ('VS-o-luu-nham-khoa-o-cho-goi', [(TT, "await api.put('/settings', thanLuu(so));", "await api.put('/settings', { settings: { topping_toi_da: so.trim() } });", 1)], r'✗ T56d'),
+  ('VS-o-doc-nham-khoa-o-cho-goi', [(TT, 'setSo(docSo(r.data))', "setSo(String((r.data || {}).topping_toi_da ?? '').trim())", 1)], r'✗ T56 '),
+  ('BV-o-bo-doc-cai-dat', [(TT, "api.get('/settings').then(", "Promise.resolve({ data: {} }).then(", 1)], r'✗ T56 '),
+  ('VS-o-nuot-loi-luu', [(TT, "catch (e) { baoLoiTu('lưu số phần topping tối đa', e); }", 'catch (e) { }', 1)], r'✗ T56f'),
+  ('VS-o-sai-quyen', [(TT, "hasPermission('manage_settings')", "hasPermission('manage_products')", 1)], r'✗ T56b'),
+  ('VS-o-onchange-rong', [(TT, 'onChange={(e) => setSo(e.target.value)}', 'onChange={() => {}}', 1)], r'✗ T56c'),
+  ('VS-o-docso-bo-trim', [(TT, "(caiDat || {}).topping_toi_da_phan ?? '').trim()", "(caiDat || {}).topping_toi_da_phan ?? '')", 1)], r'✗ T56 '),
   ('VS-o-mac-dinh-lech-may-chu', [(TT, 'const TOPPING_PHAN_MAC_DINH = 10;', 'const TOPPING_PHAN_MAC_DINH = 5;', 1)], r'✗ T54'),
   # ── C1: hợp đồng ──
   ('BV-hop-dong-khong-tang-ban', [(HD, 'PHIEN_BAN: 22\n', 'PHIEN_BAN: 21\n', 1)], r'✗ T60 '),

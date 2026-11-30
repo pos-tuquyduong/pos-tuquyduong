@@ -368,6 +368,61 @@ async function main() {
       const xoa = await goi('chu', 'PUT', '/pos/settings', veO.mo.thanLuu(''));
       k('T52f ô để trống rồi Lưu → 200, về mặc định (menu = 10)', la(xoa, 200) && (await soTrenMenu()).quay === 10, moTa(xoa));
     }
+    // ── Chạy component THẬT (không chỉ vẽ tĩnh): bộ chạy hook tối giản (useState / useEffect), lấy onClick / onChange từ cây trả về rồi gọi. ──
+    // K3 (vòng 2 soát): đột biến phải đặt ở dòng DÙNG hàm (api.put / setSo(docSo…)), không chỉ ở dòng định nghĩa thanLuu / docSo.
+    {
+      const KHOA_MC = require(path.join(MAY_CHU, 'utils', 'topping.js')).KHOA_TOI_DA_PHAN;
+      const H = { slots: [], i: 0, fx: [], daChay: false };
+      globalThis.__TP2_R = {
+        Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }), jsxs: (type, props) => ({ type, props: props || {} }),
+        useState(d) { const i = H.i++; if (!(i in H.slots)) H.slots[i] = { v: typeof d === 'function' ? d() : d }; const s = H.slots[i]; return [s.v, (x) => { s.v = typeof x === 'function' ? x(s.v) : x; }]; },
+        useEffect(fn) { if (!H.daChay) H.fx.push(fn); },
+      };
+      const NH = globalThis.__TP2_NHAT = { put: [], get: 0, hoi: [], xong: 0, loi: 0, caiDat: { [KHOA_MC]: '  6 ' }, putLoi: false };
+      let chayDuoc = null;
+      try {
+        const kq = await esbuild.build({
+          stdin: { contents: `import C from ${JSON.stringify(path.join(KHACH_SRC, 'pages', 'CaiDat', 'ToppingToiDa.jsx'))}; export const C2 = C;`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+          bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
+          plugins: [{ name: 'chay', setup(b) {
+            b.onResolve({ filter: /^react(\/jsx-runtime|\/jsx-dev-runtime)?$/ }, () => ({ path: 'react', namespace: 'c' }));
+            b.onResolve({ filter: /(AuthContext|utils\/api|thongBaoKho)(\.js)?$/ }, (a) => ({ path: a.path.includes('AuthContext') ? 'auth' : a.path.includes('api') ? 'api' : 'bao', namespace: 'c' }));
+            b.onLoad({ filter: /.*/, namespace: 'c' }, (a) => ({ loader: 'js', contents: a.path === 'react' ? 'module.exports = globalThis.__TP2_R;'
+              : a.path === 'auth' ? 'module.exports = { useAuth: () => ({ hasPermission: (p) => { globalThis.__TP2_NHAT.hoi.push(p); return true; } }) };'
+                : a.path === 'api' ? 'const N = () => globalThis.__TP2_NHAT; module.exports = { api: { get: async () => { N().get++; return { data: N().caiDat }; }, put: async (u, b2) => { if (N().putLoi) throw new Error("hong"); N().put.push([u, b2]); return {}; } } };'
+                  : 'module.exports = { baoXong: () => { globalThis.__TP2_NHAT.xong++; }, baoLoiTu: () => { globalThis.__TP2_NHAT.loi++; } };' })); } }],
+        });
+        const mo2 = { exports: {} };
+        new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo2, mo2.exports, require);
+        chayDuoc = mo2.exports.C2;
+      } catch (e) { k('T56 dựng được ToppingToiDa.jsx để CHẠY (không chỉ vẽ tĩnh)', false, e.message); }
+      if (chayDuoc) {
+        const ve = () => { H.i = 0; return chayDuoc(); };
+        const tim = (n, f, ra = []) => { if (!n || typeof n !== 'object') return ra; if (Array.isArray(n)) { n.forEach((x) => tim(x, f, ra)); return ra; } if (f(n)) ra.push(n); tim(n.props?.children, f, ra); return ra; };
+        ve();
+        for (const fn of H.fx) fn();   // useEffect chạy sau lần vẽ đầu
+        H.daChay = true;
+        await new Promise((ok) => setTimeout(ok, 20));
+        let cay = ve();
+        const oSo = () => tim(cay, (n) => n.type === 'input')[0];
+        const nutLuu = () => tim(cay, (n) => n.type === 'button')[0];
+        k('T56 mở màn: gọi GET /settings đúng một lần và điền ô bằng khoá máy chủ ("  6 " → "6")', NH.get === 1 && oSo()?.props.value === '6', `get=${NH.get} · ${JSON.stringify(oSo()?.props.value)}`);
+        k('T56b ô hỏi quyền "manage_settings" (không quyền khác)', NH.hoi.length > 0 && NH.hoi.every((p) => p === 'manage_settings'), JSON.stringify(NH.hoi));
+        oSo().props.onChange({ target: { value: ' 8 ' } });
+        cay = ve();
+        k('T56c gõ vào ô → ô nhận giá trị (onChange chạy thật)', oSo()?.props.value === ' 8 ', JSON.stringify(oSo()?.props.value));
+        await nutLuu().props.onClick();
+        k('T56d bấm Lưu → đúng MỘT lần PUT /settings, thân = { settings: { <khoá máy chủ>: "8" } }, rồi báo xong',
+          NH.put.length === 1 && NH.put[0][0] === '/settings' && JSON.stringify(NH.put[0][1]) === JSON.stringify({ settings: { [KHOA_MC]: '8' } }) && NH.xong === 1 && NH.loi === 0, JSON.stringify(NH.put));
+        oSo().props.onChange({ target: { value: '' } });
+        cay = ve();
+        await nutLuu().props.onClick();
+        k('T56e để trống rồi Lưu → thân gửi khoá máy chủ = "" (về mặc định)', NH.put.length === 2 && JSON.stringify(NH.put[1][1]) === JSON.stringify({ settings: { [KHOA_MC]: '' } }), JSON.stringify(NH.put[1]));
+        NH.putLoi = true;
+        await nutLuu().props.onClick();
+        k('T56f máy chủ từ chối → ô báo LỖI (không nuốt im lặng), không báo "đã lưu"', NH.loi === 1 && NH.xong === 2, `loi=${NH.loi} xong=${NH.xong}`);
+      }
+    }
     const st = docTep('client', 'src', 'pages', 'Settings.jsx');
     const tabGia = st.slice(st.indexOf("tab === 'products' ? ("), st.indexOf("tab === 'packages' ? ("));   // thân tab Giá bán (cùng chỗ NhomMon)
     k('T53 Settings.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> ĐÚNG trong tab Giá bán (cạnh NhomMon)', /import ToppingToiDa from '\.\/CaiDat\/ToppingToiDa'/.test(st)
