@@ -499,7 +499,8 @@ async function docTon(csdl, bayGio) {
       return { ...m, san_pham_id: Number(m.san_pham_id), ton: cua.reduce((t, l) => t + l.con, 0), lo: cua };
     }),
     nhom_nguyen_lieu: await csdl.query('SELECT id, ten FROM kho_nhom_nguyen_lieu ORDER BY thu_tu, ten'),
-    nhom_cong_thuc: await csdl.query('SELECT id, ten FROM pos_nhom_mon ORDER BY thu_tu, id'),   // tên khoá giữ (TonKho.jsx) — nay là nhóm món
+    // tên khoá giữ (TonKho.jsx) — nay là nhóm món, chỉ nhóm CÓ thành phẩm (như Pha chế lọc nhomCo — không vẽ tab rỗng)
+    nhom_cong_thuc: (await csdl.query('SELECT id, ten FROM pos_nhom_mon ORDER BY thu_tu, id')).filter((g) => sp.some((m) => Number(m.nhom_id) === Number(g.id))),
   };
 }
 

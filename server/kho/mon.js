@@ -86,7 +86,7 @@ function kiemMon(b) {
   return { doi, dsTp, boTopping };
 }
 
-/** Món (khác `boId`) đang có topping `id` trong danh sách — đọc trong giao dịch. */
+/** Món đang có topping `id` trong danh sách — đọc trong giao dịch. */
 async function monDungTopping(tx, id) {
   return (await tx.query("SELECT id, name, topping_cho_mon FROM pos_products WHERE topping_cho_mon IS NOT NULL AND topping_cho_mon <> '[]'"))
     .filter((p) => docDs(p.topping_cho_mon).map(Number).includes(id));
@@ -103,6 +103,7 @@ async function ghiMon(tx, id, { doi: doiVao, dsTp, boTopping }, xacNhanGo = fals
   if (doi.category !== undefined && doi.category !== cu.category && !(await coNhom(tx, doi.category))) return huy(LOI_NHOM);
   const laTp = laToppingTheoNhom(doi.category ?? cu.category);
   const truocTp = laToppingTheoNhom(cu.category) === 1 || Number(cu.la_topping) === 1;
+  const dsCu = docDs(cu.topping_cho_mon).map(Number);
   if (boTopping && laTp) return huy(loi(400, 'CAN_CHON_NHOM', 'Món đang ở nhóm Topping — chọn nhóm mới để đưa ra'));
   doi.la_topping = laTp;
   if (truocTp && !laTp) {   // B3: topping RA khỏi nhóm — gỡ khỏi các món đang thêm nó, sau khi người dùng xác nhận
@@ -114,7 +115,6 @@ async function ghiMon(tx, id, { doi: doiVao, dsTp, boTopping }, xacNhanGo = fals
       await tx.run('UPDATE pos_products SET topping_cho_mon = ?, updated_at = ? WHERE id = ?', [JSON.stringify(docDs(p.topping_cho_mon).map(Number).filter((x) => x !== id)), getNow(), p.id]);
     }
   }
-  const dsCu = docDs(cu.topping_cho_mon).map(Number);
   if (laTp && !truocTp && dsCu.length) {   // B3: món thường có danh sách topping riêng VÀO nhóm Topping — topping không có topping
     if (!xacNhanGo) {
       const ten = (await tx.query(`SELECT name FROM pos_products WHERE id IN (${dsCu.map(() => '?').join(', ')})`, dsCu)).map((r) => r.name);
@@ -122,9 +122,11 @@ async function ghiMon(tx, id, { doi: doiVao, dsTp, boTopping }, xacNhanGo = fals
     }
     doi.topping_cho_mon = '[]';
   }
-  // TOPPING-1: mọi id trong danh sách gửi lên phải là topping đang bán, không trỏ chính nó; topping không có topping.
-  if (dsTp && dsTp.length && (laTp || dsTp.includes(id)
-    || Number((await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND la_topping = 1 AND id IN (${dsTp.map(() => '?').join(', ')})`, dsTp)).n) !== dsTp.length)) {
+  // TOPPING-1: topping không có topping, không trỏ chính nó; id MỚI tick phải là topping đang bán. Id đã có sẵn trong danh sách mà nay topping đã ẩn được GIỮ
+  // (dữ liệu cũ — màn gửi lại cả danh sách mỗi lần Lưu; quầy / App tự bỏ topping ẩn khi đọc — soát KHO-MON-1 lần 1, K5).
+  const themMoi = (dsTp || []).filter((x) => !dsCu.includes(x));
+  if (dsTp && dsTp.length && (laTp || dsTp.includes(id) || (themMoi.length
+    && Number((await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND la_topping = 1 AND id IN (${themMoi.map(() => '?').join(', ')})`, themMoi)).n) !== themMoi.length))) {
     return huy(LOI_TOPPING);
   }
   await tx.run(`UPDATE pos_products SET ${Object.keys(doi).map((c) => c + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`, [...Object.values(doi), getNow(), id]);
@@ -253,10 +255,11 @@ async function ghiMonDuocThem(tx, id, ds) {
   const t = await tx.queryOne('SELECT category FROM pos_products WHERE id = ?', [id]);
   if (!t || !laToppingTheoNhom(t.category)) return huy(loi(400, 'YEU_CAU_KHONG_HOP_LE', '"Món được thêm topping này" chỉ dành cho món ở nhóm Topping'));
   const muon = new Set(ds);
-  if (ds.length && Number((await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND COALESCE(la_topping, 0) = 0 AND id IN (${ds.map(() => '?').join(', ')})`, ds)).n) !== ds.length) {
-    return huy(LOI_TOPPING);
-  }
-  for (const p of await tx.query('SELECT id, topping_cho_mon FROM pos_products WHERE COALESCE(la_topping, 0) = 0')) {
+  const mon = await tx.query('SELECT id, is_active, topping_cho_mon FROM pos_products WHERE COALESCE(la_topping, 0) = 0');
+  const theoId = new Map(mon.map((p) => [Number(p.id), p]));
+  // Mỗi id phải là món thường; món ĐÃ có topping này được giữ dù đang ẩn (dữ liệu cũ — K5); tick MỚI chỉ cho món đang bán.
+  if (ds.some((x) => { const p = theoId.get(x); return !p || (!docDs(p.topping_cho_mon).map(Number).includes(id) && Number(p.is_active) !== 1); })) return huy(LOI_TOPPING);
+  for (const p of mon) {
     const cu = docDs(p.topping_cho_mon).map(Number);
     const co = cu.includes(id);
     if (co === muon.has(Number(p.id))) continue;
@@ -281,7 +284,10 @@ async function ghiLuuMon(tx, idVao, p) {
   } else if (!(await tx.queryOne('SELECT 1 AS co FROM pos_products WHERE id = ?', [id]))) {
     return huy(loi(404, 'KHONG_THAY', 'Không thấy món'));
   }
-  if (p.gia !== undefined && idVao != null) await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia);
+  if (p.gia !== undefined && idVao != null
+    && !(await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia)).changes) {
+    return huy(loi(409, 'KHONG_GHI_DUOC_GIA', 'Món này chưa có khoá giá — không ghi được giá, báo người làm kỹ thuật'));   // khoá SX NULL (soát lần 1)
+  }
   if (p.donVi) await themDonViBan(tx, p.donVi);
   if (p.ct) {
     const r = await ghiCongThuc(tx, id, p.ct);
