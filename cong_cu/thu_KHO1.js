@@ -243,7 +243,6 @@ async function main() {
   k('D1 pos_products KHÔNG thêm cột', (await q('PRAGMA table_info(pos_products)')).map((c) => c.name).join(',') === COT_SP);
   await ghiDb("UPDATE pos_products SET price = 25000 WHERE code IN ('CT1', 'CT2')");
   const { layMenuQuay } = require(path.join(MAY_CHU, 'routes', 'products.js'));
-  // KHO-3a: "bán được" nay tuỳ kho (công thức / lô) — nhập SX thêm công thức nên đổi được; bất biến của nhập là danh sách + giá (null ≠ 0).
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[F/G] dữ liệu nền — KHO-MON-1 E: Nhập từ SX bỏ; dựng bằng SQL ĐÚNG trạng thái một lần nhập (12 nguyên liệu, 3 nhóm công thức, 2 món, 8 dòng)');
