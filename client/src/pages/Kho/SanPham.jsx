@@ -53,7 +53,7 @@ function AnhMonSua({ sp, onDoi }) {
         {anh ? <img src={anh} alt="" width={72} height={72} style={{ objectFit: 'cover' }} /> : <span className="kho-nho">Chưa có</span>}
       </span>
       <label className="btn btn-outline">{dang ? 'Đang tải…' : anh ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}
-        <input type="file" accept="image/*" disabled={dang} onChange={chon} style={{ display: 'none' }} /></label>
+        <input type="file" disabled={dang} accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
       <span className="kho-nho">{co ? `Ảnh ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về ${CO_ANH}×${CO_ANH}`}</span>
     </div>
