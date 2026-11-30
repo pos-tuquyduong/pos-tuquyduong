@@ -128,7 +128,7 @@ def chay(ten, thay, mau):
       return ten, 'LẠC', 'bài sập: ' + (hong[-1] if hong else ra.strip().splitlines()[-1][:160] if ra.strip() else '')
     if r.returncode == 0:
       return ten, 'SỐNG', 'bài xanh trọn'
-    khop = [l for l in hong if re.search(mau, l)]
+    khop = [l for l in hong if re.search(mau, l) and 'KHO_BAN' not in l]   # bắt vì khoá kho ≠ bắt đúng câu kết luận (soát lần 1)
     return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
   except subprocess.TimeoutExpired:
     return ten, 'LẠC', 'quá hạn 600 s'
