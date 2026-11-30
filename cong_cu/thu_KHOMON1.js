@@ -292,9 +292,13 @@ async function main() {
   await chay('K5', async () => {
     const T3 = Number((await mot("SELECT id FROM pos_products WHERE name = 'Pudding KM1'"))?.id);
     await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [T2]);
-    const r = await goi('ql', 'PUT', `/pos/kho/mon/${TRA}`, { price: 41500, topping_cho_mon: [T2] });
-    k('B5k món có topping ĐÃ ẨN trong danh sách: quản lý đổi giá (thân gửi lại danh sách cũ) → 200, giá đổi, danh sách giữ', la(r, 200)
+    // Màn Món chỉ gửi danh sách topping khi nó ĐỔI (C2m) — đổi giá không gửi danh sách; luật TOPPING-1 (T05d / T05e) giữ ở máy chủ
+    const r = await goi('ql', 'PUT', `/pos/kho/mon/${TRA}`, { price: 41500 });
+    k('B5k món có topping ĐÃ ẨN trong danh sách: quản lý đổi giá → 200, giá đổi, danh sách giữ (không chặn oan)', la(r, 200)
       && Number((await sp(TRA)).price) === 41500 && js(await dsTp(TRA)) === js([T2]), moTa(r));
+    const r2 = await goi('ql', 'PUT', `/pos/kho/mon/${TRA}`, { topping_cho_mon: [T2] });
+    k('B5k2 GỬI danh sách còn topping đã ẩn → 400 TOPPING_KHONG_HOP_LE (luật TOPPING-1 T05e — màn hiện chip "đã ẩn" để bỏ tick)', la(r2, 400, 'TOPPING_KHONG_HOP_LE')
+      && /' · đã ẩn'/.test(kho('ToppingMon.jsx')) && /p\.is_active \|\| goc\.topping\.includes\(p\.id\)/.test(kho('SanPham.jsx')), moTa(r2));
     const moi = await goi('ql', 'PUT', `/pos/kho/mon/${CAM}`, { topping_cho_mon: [T2] });
     k('B5n THÊM mới topping đã ẩn vào món → 400 TOPPING_KHONG_HOP_LE (luật TOPPING-1 giữ)', la(moi, 400, 'TOPPING_KHONG_HOP_LE') && js(await dsTp(CAM)) === '[]', moTa(moi));
     await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id = ?', [T2]);
@@ -323,7 +327,8 @@ async function main() {
     k('C2l lưu xong đặt lại ô theo số máy chủ (setF(oCua(...))) → thanh Lưu tắt; thanh Lưu theo ĐÚNG coDoi (món mới không ghi "có thay đổi" khi chưa gõ)',
       /setF\(oCua\(/.test(spx) && /<ThanhLuu id="kho-mon" coDoi=\{coDoi\}/.test(spx));
     k('C2m màn chỉ gửi phần ĐÃ ĐỔI (đơn vị, tên, công thức…) — dữ liệu cũ (tên trùng, đơn vị dài) không chặn các lần lưu khác', /const khac = /.test(spx)
-      && /if \(khac\('unit'\)\)/.test(spx) && /if \(khac\('name'\)\)/.test(spx) && /PHAN_CONG_THUC\.some\(khac\)/.test(spx));
+      && /if \(khac\('unit'\)\)/.test(spx) && /if \(khac\('name'\)\)/.test(spx) && /PHAN_CONG_THUC\.some\(khac\)/.test(spx)
+      && /if \(khac\('co_tp'\) \|\| khac\('topping'\)\) b\.topping_cho_mon/.test(spx) && /if \(khac\('mon_duoc_them'\)\) b\.mon_duoc_them/.test(spx));
     k('D3c màn sửa / thêm nguyên liệu có ThanhLui ở trên', (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 2);
     const ton = await goi('ql', 'GET', '/pos/kho/ton');
     k('A3i Tồn kho chỉ vẽ tab nhóm CÓ thành phẩm (như Pha chế) — không tab rỗng (vd nhóm Cà phê KM1 chưa có món làm sẵn)', (ton.j.nhom_cong_thuc || []).length > 0

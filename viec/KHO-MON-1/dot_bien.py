@@ -38,7 +38,6 @@ DOT_BIEN = [
   ('VS-TICK-CHO-TOPPING', [(MON, "const mon = await tx.query('SELECT id, is_active, topping_cho_mon FROM pos_products WHERE COALESCE(la_topping, 0) = 0');",
     "const mon = await tx.query('SELECT id, is_active, topping_cho_mon FROM pos_products');", 1)], r'✗ B5e '),
   # ── vòng sửa 1: dữ liệu cũ đã ẩn không chặn lần lưu (K5) ──
-  ('BV-GIU-AN-TOPPING', [(MON, "const themMoi = (dsTp || []).filter((x) => !dsCu.includes(x));", "const themMoi = dsTp || [];", 1)], r'✗ B5k '),
   ('BV-GIU-AN-MON', [(MON, "return !p || (!docDs(p.topping_cho_mon).map(Number).includes(id) && Number(p.is_active) !== 1);", "return !p || Number(p.is_active) !== 1;", 1)], r'✗ B5l '),
   ('VS-GIU-AN-CA-MOI', [(MON, "return !p || (!docDs(p.topping_cho_mon).map(Number).includes(id) && Number(p.is_active) !== 1);", "return !p;", 1)], r'✗ B5m '),
   ('BV-GIA-KHONG-KIEM', [(MON, "    && !(await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia)).changes) {",
@@ -76,6 +75,8 @@ DOT_BIEN = [
   ('VS-CHIP-VI-TU-RIENG', [(DS, "(loc !== 'san' || chuaSan.ids.has(p.id))", "(loc !== 'san' || p.kieu === 'chua_dinh_luong')", 1)], r'✗ D2a '),
   ('BV-HOI-DOI-TAB', [(IDX, 'ma !== tab && coChuaLuu()', 'false', 1)], r'✗ D1d '),
   ('BV-DAT-LAI-O', [(SP, "      else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));", "", 1)], r'✗ C2l '),
+  ('VS-GUI-CA-TOPPING', [(SP, "if (khac('co_tp') || khac('topping')) b.topping_cho_mon", "b.topping_cho_mon", 1)], r'✗ C2m '),
+  ('BV-CHIP-TOPPING-AN', [(SP, "(p.is_active || goc.topping.includes(p.id))", "p.is_active", 1)], r'✗ B5k2 '),
   ('VS-GUI-CA-DON-VI', [(SP, "    if (khac('unit')) b.unit = f.unit;", "    b.unit = f.unit;", 1)], r'✗ C2m '),
   ('BV-LUI-NGUYEN-LIEU', [(NL, "        <ThanhLui ten=\"Nguyên liệu\" duong={`Kho › Thiết lập › Nguyên liệu › ${sua.id ? sua.ten : 'Thêm mới'}`} onLui={() => { setSua(null); setLoi(''); }} />\n", "", 1)], r'✗ D3c '),
   ('BV-BEFOREUNLOAD', [(SP, "    window.addEventListener('beforeunload', chan);\n", '', 1)], r'✗ C1c '),
