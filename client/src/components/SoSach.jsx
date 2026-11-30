@@ -2,6 +2,7 @@
 //   1. Tiền thật vào quán (khớp két / sao kê) — trong đó tiền nạp.   2. Bán hàng − Thưởng nạp đã dùng = doanh thu thật (nạp không là doanh thu).
 //   3. Quán đang giữ hộ khách tới cuối kỳ — tách tiền nạp / thưởng nạp.
 import { useEffect, useState } from 'react';
+import { Banknote, Receipt, Landmark } from 'lucide-react';
 import { reportsApi } from '../utils/api';
 import { ngayVN } from '../utils/ngayVN';
 
@@ -34,19 +35,19 @@ export default function SoSach() {
       {kq && (
         <div style={{ display: 'grid', gap: '0.75rem', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
           <div className="card">
-            <div className="card-title">💵 Tiền thật đã vào quán</div>
+            <div className="card-title"><Banknote className="ic" size="1em" /> Tiền thật đã vào quán</div>
             <Dong ten="Tiền mặt (két)" so={vnd(kq.tien_vao.tien_mat)} />
             <Dong ten="Chuyển khoản (sao kê)" so={vnd(kq.tien_vao.chuyen_khoan)} />
             <Dong ten="Trong đó tiền nạp" so={vnd(kq.tien_vao.trong_do_nap)} phu />
           </div>
           <div className="card">
-            <div className="card-title">🧾 Bán được bao nhiêu</div>
+            <div className="card-title"><Receipt className="ic" size="1em" /> Bán được bao nhiêu</div>
             <Dong ten="Tổng bán (không gồm nạp)" so={vnd(kq.ban_hang.tong_ban)} />
             <Dong ten="Thưởng nạp đã dùng" so={'−' + vnd(kq.ban_hang.thuong_nap_da_dung)} />
             <Dong ten="Doanh thu thật" so={vnd(kq.ban_hang.doanh_thu_that)} dam />
           </div>
           <div className="card">
-            <div className="card-title">🏦 Quán đang giữ hộ khách (cuối {kq.den})</div>
+            <div className="card-title"><Landmark className="ic" size="1em" /> Quán đang giữ hộ khách (cuối {kq.den})</div>
             <Dong ten="Tiền nạp" so={vnd(kq.giu_ho.tien_nap)} />
             <Dong ten="Thưởng nạp" so={vnd(kq.giu_ho.thuong_nap)} />
             <Dong ten="Tổng số dư khách" so={vnd(kq.giu_ho.tong)} dam />
