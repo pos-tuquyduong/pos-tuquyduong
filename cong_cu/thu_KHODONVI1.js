@@ -408,14 +408,15 @@ async function main() {
     && /Máy ghi <!-- -->1\.000<!-- --> <!-- -->g<!-- --> = 1 kg|Máy ghi 1\.000 g = 1 kg/.test(hc) && /<option value="g" selected="">/.test(hc), hc.slice(0, 300));
 
   // T13l (B4): ĐO THẬT ở khung 390 px — Chỉnh tồn tay vẽ thật (tên dài) + index.css + kho.css trong Chromium (Playwright có sẵn ở máy)
-  let pw = null; try { pw = require('playwright'); } catch { /* không có trình duyệt */ }
-  if (!pw) k('T13l Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px', false, 'không nạp được playwright');
+  // playwright KHÔNG nằm trong package.json (cổng PR chỉ có `npm ci`) → thiếu playwright / Chromium thì CHƯA KIỂM (không đếm ca, không đỏ oan) + thử tay
+  let pw = null; try { pw = require('playwright'); } catch { /* máy không có playwright */ }
+  let tr = null; try { tr = pw && await pw.chromium.launch(); } catch { /* có gói mà thiếu trình duyệt */ }
+  if (!tr) console.log('  ~ CHƯA KIỂM T13l (máy không có playwright / Chromium) — đo 390 px bằng tay trên điện thoại');
   else {
     const css = ['index.css', path.join('pages', 'Kho', 'kho.css')].map((x) => doc(path.join(CLIENT, x))).join('\n').replace(/@import[^;]+;/g, '');
     const hm = veThu('ChinhTonTay.jsx', { ton: { moc: 0, moc_luc: '2026-11-30T08:00:00', ton_kiem: [] }, xong: () => {}, thoi: () => {},
       thu: { id: 1, ten: 'Cà phê rang xay nguyên chất loại đặc biệt', don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001, ton: 12.5, ton_hien: 12500, don_vi_chon: DS } });
     let ket = null;
-    const tr = await pw.chromium.launch();
     try {
       const pg = await tr.newPage({ viewport: { width: 390, height: 800 } });
       await pg.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${hm}</body></html>`);
