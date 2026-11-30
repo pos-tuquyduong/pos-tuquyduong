@@ -1,0 +1,32 @@
+TOPPING-2 — bằng chứng ĐỎ trên code gốc (30.11.2026)
+
+Cây gốc = commit bfc57f3 (PHIEU: TOPPING-2), chép bằng `git archive bfc57f3 server client/src HOP_DONG_API_KH.md` vào thư mục nháp rồi chạy bài hiện tại
+với `--may-chu <bản gốc>/server`.
+
+1) cong_cu/thu_TOPPING2.js (bài mới) trên cây gốc:
+   node cong_cu/thu_TOPPING2.js --may-chu <gốc>/server
+   ... (trích)
+   ✗ T01 chưa cài → mặc định 10: 10 phần → ĐẠT  — HTTP 400 · TOPPING_SO_PHAN · Nếp cẩm TP2: mỗi topping từ 1 tới 3 phần một ly
+   ✗ T02 cài 4: 4 phần → ĐẠT  — HTTP 400 · TOPPING_SO_PHAN … từ 1 tới 3 phần
+   ✗ T03 cài 1: 2 phần → 400 TOPPING_SO_PHAN, lời lỗi "từ 1 tới 1 phần"  — HTTP 200
+   ✗ T10 menu quầy (chưa cài) = 10, số nguyên  — 3
+   ✗ T20 PUT 0 → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+   ✗ T30 quầy 1 ly + 5 phần nếp (chưa cài) = 95.000đ  — HTTP 400 · TOPPING_SO_PHAN
+   ✗ T40 App báo giá 2 ly + 5 phần nếp (chưa cài) = 190.000đ  — HTTP 400 · TOPPING_SO_PHAN
+   ✗ T51 khung chọn món: máy chủ CŨ không trả trường → mặc định "tối đa 10"
+   ✗ T53 Settings.jsx nhập và vẽ <ToppingToiDa />
+   ✗ T60 PHIEN_BAN ≥ 22 và nhật ký có dòng v22 nhắc TOPPING-2  — 21
+   TỔNG: 16 đạt · 68 hỏng · 84 ca   (mục B sập sớm trên gốc vì chưa có ToppingToiDa.jsx nên in ít ca hơn)
+   Sau vá (HEAD 2de7cc2): TỔNG: 85 đạt · 0 hỏng · 85 ca.   Đột biến (viec/TOPPING-2/dot_bien.py): đối chứng 85 đạt · 0 hỏng; 17/17 BẮT.
+
+2) cong_cu/thu_TOPPING1.js (bài cũ sửa vì hành vi đã được chủ quán duyệt đổi, LUAT §6.8) trên cây gốc:
+   ✗ T48b quản lý XEM được: menu quầy … topping_toi_da_phan = 10 (mặc định TOPPING-2)
+   ✗ T15f so_phan 10 (đúng mức mặc định) → qua
+   ✗ T50 menu có topping_toi_da_phan = 10 (mặc định TOPPING-2)  — 3
+   ✗ T33d App so_phan 10 (đúng mức mặc định TOPPING-2) → 200, 145.000đ  — HTTP 400
+   TỔNG: 100 đạt · 4 hỏng · 104 ca
+   (T15b và T33b đổi 4 → 11 phần: vẫn XANH trên gốc vì 11 > 3 cũng bị chặn; hai ca đó giữ vai "ngay trên mức 10", ca cặp "ngay dưới" là T15f / T33d — đỏ trên gốc.)
+   Sau vá: TỔNG: 104 đạt · 0 hỏng · 104 ca.
+
+SỐ CA cong_cu/thu_TOPPING2.js: 85
+SỐ CA cong_cu/thu_TOPPING1.js: 104
