@@ -44,6 +44,8 @@
 .kho-o-cham { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.45rem; }
 .kho-o-chon { min-height: 3.2rem; border: 1px solid var(--vien); border-radius: 12px; background: var(--giay); padding: 0.4rem; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 0.1rem; }
 .kho-dong .input.kho-hep { flex: 0 1 6rem; min-width: 4.5rem; }
+/* KHO-DON-VI-1: ô chọn đơn vị cạnh ô số — ≥ 44 px để bấm, co lại ở màn hẹp (390 px không tràn ngang) */
+.kho-dong .input.kho-chon-dv, .kho-chon-dv { flex: 0 1 auto; min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem; }
 .kho-buoc { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.5rem; }
 .kho-buoc .btn { padding: 0.9rem 0.5rem; }
 /* KHO-GON-1 — kiểm kê / bàn giao: điện thoại 390 px mỗi dòng một thẻ, nút chốt dính đáy màn */

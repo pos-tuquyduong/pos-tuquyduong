@@ -8,7 +8,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, tien, gio, maGuiMoi, veLuu, SU_CO, TEN_SU_CO, TRANG_THAI } from './chung';
+import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDinh, luuCua } from './chung';
+import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import ChinhTonTay from './ChinhTonTay';
 
 const NHAN = { du: 'Đủ', duoi_nguong: 'Dưới ngưỡng', het: 'Hết' };
@@ -20,17 +21,21 @@ export default function TheNguyenLieu({ id, man, moMan, veThe }) {
   const [ton, setTon] = useState(null);
   const [loi, setLoi] = useState('');
   const [dang, setDang] = useState(false);
-  const [f, setF] = useState({ so: '', gia: '', han: '', ghi_chu: '', su_co: 'hong', lo_id: '' });
+  const [f, setF] = useState({ so: '', gia: '', han: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' });
   const [maGui, setMaGui] = useState(maGuiMoi);
 
   const taiLai = () => Promise.all([api.get(`/kho/nguyen-lieu/${id}/the`), api.get('/kho/ton')])
     .then(([t, k]) => { setThe(t); setTon(k); }).catch((e) => setLoi(e.message));
   useEffect(() => { setThe(null); taiLai(); }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setF({ so: '', gia: '', han: '', ghi_chu: '', su_co: 'hong', lo_id: '' }); setMaGui(maGuiMoi()); }, [man]);
+  useEffect(() => { setF({ so: '', gia: '', han: '', ghi_chu: '', su_co: 'hong', lo_id: '', dv: '' }); setMaGui(maGuiMoi()); }, [man, id]);   // KHO-DON-VI-1: đổi nguyên liệu → bỏ đơn vị đã chọn
 
   if (!the || !ton) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const n = the.nguyen_lieu;
   const thuTon = ton.nguyen_lieu.find((x) => x.id === id);
+  // KHO-DON-VI-1: ô chọn đơn vị lấy don_vi_chon của /kho/ton (thẻ dùng he_so_doi của nó); không có → gửi số cũ
+  const nDv = { he_so_doi: n.he_so_doi, don_vi_chon: thuTon?.don_vi_chon };
+  const dv = f.dv || dvMacDinh(nDv.don_vi_chon);
+  const oDv = <ChonDonVi ds={nDv.don_vi_chon} value={dv} onChange={(v) => setF({ ...f, dv: v })} ten={n.ten} />;
   const xong = async (tin) => { baoXong(tin); veThe(); await taiLai(); };
   const gui = async (viec, lam, tin) => {
     if (dang) return;
@@ -38,10 +43,10 @@ export default function TheNguyenLieu({ id, man, moMan, veThe }) {
     try { await lam(); await xong(tin); } catch (e) { baoLoiTu(viec, e); } finally { setDang(false); }
   };
   const nhan = () => gui('nhận hàng', () => api.post('/kho/phieu-nhan', { ma_gui: maGui, ghi_chu: f.ghi_chu,
-    dong: [{ nguyen_lieu_id: id, luong: veLuu(f.so, n.he_so_doi), don_gia: f.gia === '' ? null : Number(f.gia), han_dung: f.han || null }] }), `Đã nhận ${n.ten} — kho đã cộng`);
+    dong: [{ nguyen_lieu_id: id, ...dongSo(nDv, f.so, dv, 'luong'), don_gia: f.gia === '' ? null : Number(f.gia), han_dung: f.han || null }] }), `Đã nhận ${n.ten} — kho đã cộng`);
   const xuat = () => gui('ghi xuất / hao hụt', () => api.post('/kho/phieu-phat-sinh', { ma_gui: maGui, su_co: f.su_co, ghi_chu: f.ghi_chu || null,
-    muc: [f.su_co === 'het_han' && f.lo_id ? { lo_id: Number(f.lo_id), luong: veLuu(f.so, n.he_so_doi) } : { nguyen_lieu_id: id, luong: veLuu(f.so, n.he_so_doi) }] }), `Đã ghi xuất ${n.ten}`);
-  const soOk = f.so !== '' && Number(f.so) > 0;
+    muc: [{ ...(f.su_co === 'het_han' && f.lo_id ? { lo_id: Number(f.lo_id) } : { nguyen_lieu_id: id }), ...dongSo(nDv, f.so, dv, 'luong') }] }), `Đã ghi xuất ${n.ten}`);
+  const soOk = f.so !== '' && Number(f.so) > 0 && luuCua(nDv, f.so, dv) > 0;
 
   if (man === 'nhan') {
     return (
@@ -50,8 +55,9 @@ export default function TheNguyenLieu({ id, man, moMan, veThe }) {
         <div className="kho-nho">Ai nhận cũng cộng kho NGAY — người nhận chịu trách nhiệm; chủ / quản lý thấy ở Diễn biến.</div>
         <div className="kho-dong" style={{ marginTop: '0.5rem' }}>
           <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" placeholder={n.don_vi} aria-label="Số nhận" value={f.so} onChange={(e) => setF({ ...f, so: e.target.value })} />
-          <span>{n.don_vi}</span>
+          {nDv.don_vi_chon?.length ? oDv : <span>{n.don_vi}</span>}
           <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" placeholder={`đ/${n.don_vi_luu}`} title={`Giá nhập: đồng cho 1 ${n.don_vi_luu}`} value={f.gia} onChange={(e) => setF({ ...f, gia: e.target.value })} />
+          <span className="kho-nho">đ / {n.don_vi_luu}</span>
           <input className="input kho-hep" type="date" title="Hạn dùng (trống = tự tính)" value={f.han} onChange={(e) => setF({ ...f, han: e.target.value })} />
         </div>
         <input className="input" placeholder="Số hoá đơn / ghi chú" value={f.ghi_chu} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} style={{ width: '100%' }} />
@@ -72,7 +78,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe }) {
         )}
         <div className="kho-dong">
           <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" placeholder={n.don_vi} aria-label="Số xuất" value={f.so} onChange={(e) => setF({ ...f, so: e.target.value })} />
-          <span>{n.don_vi}</span>
+          {nDv.don_vi_chon?.length ? oDv : <span>{n.don_vi}</span>}
           <input className="input" placeholder={f.su_co === 'khac' ? 'Ghi rõ chuyện gì (bắt buộc)' : 'Ghi chú'} value={f.ghi_chu} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} />
         </div>
         <div className="kho-chan">
