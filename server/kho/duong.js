@@ -78,7 +78,7 @@ router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
 });
 
 // ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn thêm / sửa ──
-const soKhongAm = (x) => (x !== '' && x != null && Number(x) >= 0 && Number.isFinite(Number(x)) ? Number(x) : null);
+const { soKhongAm } = tinh;
 for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_tu']], ['nha-cung-cap', 'kho_nha_cung_cap', ['ten', 'sdt', 'ghi_chu', 'dang_dung']]]) {
   const giaTri = (b) => cot.map((c) => (c === 'ten' ? String(b.ten ?? '').trim() : b[c] ?? (c === 'dang_dung' ? 1 : c === 'thu_tu' ? 0 : null)));
   router.post(`/${duong}`, QUAN_LY, async (req, res) => {

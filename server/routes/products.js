@@ -277,7 +277,7 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
 // KHO-MON-1: nhóm CỐ ĐỊNH (MA_NHOM_CO_DINH = Topping) chặt hơn: không xoá / đổi tên / đổi mã / tắt công tắc → 409 NHOM_CO_DINH; chỉ đổi thứ tự + % lệch.
 const MA_NHOM_GOC = ['juice', 'tea'];
 const loiCoDinh = (res) => loiNhom(res, 409, 'NHOM_CO_DINH', 'Nhóm Topping là nhóm cố định — chỉ đổi được thứ tự và % lệch');
-const soKhongAm = (x) => (x !== '' && x != null && Number(x) >= 0 && Number.isFinite(Number(x)) ? Number(x) : null);
+const { soKhongAm } = require('../kho/tinh');   // một hàm với tồn tối thiểu của Kho
 const tenNhom = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].length <= 40 ? v.trim().replace(/\s+/g, ' ') : null);
 const loiNhom = (res, status, code, error) => res.status(status).json({ error, code });
 const nhomTheoMa = (csdl, ma) => csdl.queryOne('SELECT * FROM pos_nhom_mon WHERE ma = ?', [ma]);
