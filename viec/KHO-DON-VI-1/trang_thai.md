@@ -274,3 +274,34 @@ Chỉ đúng 3 lỗi lần soát nêu + 2 nghi ngờ của chính lỗi đó:
   Trả số cũ khi máy chủ từ chối (onBlur NguyenLieu.jsx): CHƯA KIỂM bằng máy (cần trình duyệt + máy chủ thật) → thử tay.
 - Bài thử 62 đạt · 0 hỏng + ✓ ĐO390; gốc 1 đạt · 61 hỏng (chỉ T14b — K5); 34 đột biến BẮT 34; `npm test -- --day-du` PASS 143 · FAIL 0 · CẢNH BÁO 1.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat (30.11, subagent độc lập chỉ đọc, trên 4758701^..4f632ce7). Lỗ hổng trước lọc: 0 · sau lọc: 0 (không có gì để lọc — bỏ bước 3).
+Báo cáo chép nguyên văn:
+
+### Soát bảo mật KHO-DON-VI-1 (4758701^..HEAD): Không tìm thấy lỗ hổng
+
+Mình không tìm thấy lỗ hổng nào đạt mức tin cậy ≥ 8. Mình đã đọc diff thật của `server/kho/{duong.js, duongQuyCach.js, quyCach.js, tinh.js, nhapHang.js, phatSinh.js, kiemKe.js}`, `server/nang_cap/040_quy_cach.js` và `server/routes/backup.js`.
+
+### Kiểm phân quyền
+- **Mount đúng thứ tự.** `router.use(require('./duongQuyCach')(loiGhiKho))` nằm ở `server/kho/duong.js:85`. Dòng này đứng SAU `router.use(authenticate, …)` (`duong.js:42`) và TRƯỚC đường "đường lạ → 403" (`duong.js:493`). Hai đường `POST /quy-cach` và `PUT /quy-cach/:id` đều có `QUAN_LY = checkRole('owner','manager')` (`duongQuyCach.js:23-24`), nên nhân viên nhận 403.
+- **`GET /nguyen-lieu` (`duong.js:56-59`).** Danh sách quy cách và tên quy cách còn thêm được chỉ gộp vào câu trả lời khi `!anGia(req)`, tức chỉ chủ quán / quản lý thấy. Nhân viên vẫn nhận bản đã bỏ giá như trước.
+- **`don_vi_chon` gắn vào `/goi-y-nhap`, `/phat-sinh/goi-y`, `/ton`, `/kiem-ke`.** Trường này chỉ có tên đơn vị và `so_luu` (hệ số đổi). Không có giá vốn. Trên các đường có giá, `tinh.boGia` vẫn chạy sau bước gắn.
+- **Đường ghi (nhận, phát sinh, chỉnh tay, kiểm kê).** Vẫn giữ cổng cũ. Ví dụ: `chinhTay` vẫn kiểm `duocChinhTay` (`duong.js:481`). Phản hồi kiểm kê của nhân viên vẫn bị cắt như trước. Bước đổi đơn vị không làm lộ thêm số.
+
+### Kiểm nhập liệu và tiêm SQL
+- **Câu SQL đều có tham số.** Mọi câu SQL mới dùng tham số `?`. Riêng `IN (${dauHoi(ids)})` chỉ sinh dấu `?`, và id đã qua `Number()` cùng lọc `> 0`.
+- **Không có tên bảng / cột động** lấy từ dữ liệu người dùng.
+- **Không có `eval`, lệnh hệ thống hay đường dẫn file mới.**
+- **Đổi đơn vị chỉ ở máy chủ.** Hệ số do máy chủ tra từ `kho_nguyen_lieu` và `kho_quy_cach` (`quyCach.boDoi`). Máy chủ không tin hệ số hay lượng đã đổi do màn hình gửi. Kết quả đổi vẫn đi qua phép kiểm cũ: `luong > 0` và `Number.isFinite` ở nhận hàng / phát sinh, `thuc ≥ 0` ở chỉnh tay. Bảng có `CHECK (so_luu > 0)` và quy cách không lồng quy cách.
+- **Phát sinh theo lô (`phatSinh.js`).** Nguyên liệu để đổi đơn vị lấy từ CSDL (`kho_lo.nguyen_lieu_id`), không lấy từ thân yêu cầu. Lô thành phẩm cho id rỗng nên bị chặn bằng `DON_VI_KHONG_DOI_DUOC`.
+- **Giá nhập (`don_gia`).** Vẫn tính theo đồng / đơn vị lưu và không nhân với hệ số. Đây là giá vốn nội bộ do quản lý / nhân viên nhập, không phải tiền khách trả.
+
+### Phần khác
+- **Thông báo lỗi.** Có chèn `nl.ten` và `don_vi`, nhưng không có bí mật, token hay lỗi nội bộ. Màn hình là React và không dùng `dangerouslySetInnerHTML`, nên không có XSS.
+- **`backup.js` thêm bảng `kho_quy_cach`.** Bảng này không chứa dữ liệu nhạy cảm, và vẫn dùng cơ chế sao lưu / quyền có sẵn.
+- **Ngoài phạm vi soát.** Bài thử và hồ sơ (`cong_cu/thu_KHODONVI1.js`, `viec/KHO-DON-VI-1/*`) bị loại trừ theo luật soát.
+
+Kết luận: **Không có lỗ hổng.**
+
+SOÁT BẢO MẬT: ĐẠT
