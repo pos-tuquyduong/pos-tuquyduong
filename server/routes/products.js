@@ -14,10 +14,10 @@ const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
-const { docToiDaPhan, docDs, laTopping, docGhiChuNhanh } = require('../utils/topping');   // TOPPING-1
+const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
+const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 
 const router = express.Router();
-const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX, mọi chỗ khoá theo (sx_product_type, sx_product_id) chạy nguyên
 
 /**
  * GET /api/pos/products
@@ -81,95 +81,30 @@ async function layMenuQuay(category, cho) {
   });
 }
 
-// ── KHO-3a A4: quản lý món trong POS (tên, nhóm, đơn vị, thứ tự, ẩn / hiện). Giá: PUT /price. Kiểu, công thức: Kho › Sản phẩm (chủ quán). ──
-const tenMon = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].length <= 100 ? v.trim().replace(/\s+/g, ' ') : null);
-const chuNgan = (v, macDinh) => (typeof v === 'string' && v.trim() && v.trim().length <= 30 ? v.trim() : macDinh);
-const loiMon = (res, code, error) => res.status(400).json({ error, code });
-/** MỘT vị từ "trùng tên món đang bán" cho tạo và sửa (boId: món đang sửa). */
-const tenTrung = async (csdl, ten, boId = 0) => !!(await csdl.queryOne('SELECT 1 AS co FROM pos_products WHERE is_active = 1 AND name = ? AND id <> ?', [ten, boId]));
+// ── KHO-3a A4: quản lý món trong POS (tên, nhóm, đơn vị, thứ tự, ẩn / hiện). Giá: PUT /price. Kiểu, công thức: Kho › Món & công thức (chủ quán). ──
+// KHO-MON-1: thân kiểm + ghi nằm ở kho/mon.js (kiemMon / ghiMon / taoMon) — đường gộp /kho/mon dùng CÙNG hàm; la_topping máy chủ tự đặt theo nhóm.
+const traLoi = (res, l) => res.status(l[0]).json(l[1]);
 
 /** POST /api/pos/products — món MỚI, không cần khoá SX: khoá (LOAI_MON_POS, id), mã POS<id>, cùng giao dịch. */
 router.post('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
-  const b = req.body || {};
-  const ten = tenMon(b.name);
-  if (!ten) return loiMon(res, 'TEN_KHONG_HOP_LE', 'Tên món từ 1 tới 100 ký tự');
-  const gia = b.price == null || b.price === '' ? 0 : Number(b.price);
-  if (!Number.isInteger(gia) || gia < 0) return loiMon(res, 'GIA_KHONG_HOP_LE', 'Giá là số nguyên đồng ≥ 0');
   try {
-    const kq = await trongGiaoDich(async (tx) => {
-      if (await tenTrung(tx, ten)) return { huy: true, trung: true };
-      if (!(await coNhom(tx, chuNgan(b.category, 'juice')))) return { huy: true, nhomSai: true };
-      const luc = getNow();
-      const ins = await tx.run(`INSERT INTO pos_products (code, name, category, price, unit, is_active, sort_order, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [`MOI-${luc}-${Math.random().toString(36).slice(2, 8)}`, ten, chuNgan(b.category, 'juice'), gia,
-        chuNgan(b.unit, 'ly'), b.is_active === 0 || b.is_active === '0' ? 0 : 1, Number.isInteger(Number(b.sort_order)) ? Number(b.sort_order) : 0, luc, luc]);
-      const id = Number(ins.lastInsertRowid);
-      await tx.run('UPDATE pos_products SET code = ?, sx_product_type = ?, sx_product_id = ? WHERE id = ?', [`POS${id}`, LOAI_MON_POS, id, id]);
-      return { id };
-    });
-    if (kq.nhomSai) return loiMon(res, 'NHOM_KHONG_CO', 'Nhóm không có trong danh sách');
-    if (kq.trung) return loiMon(res, 'TEN_TRUNG', 'Đã có món đang bán cùng tên');
+    const kq = await trongGiaoDich((tx) => mon.taoMon(tx, req.body || {}));
+    if (kq.loi) return traLoi(res, kq.loi);
     res.json({ success: true, product: await queryOne('SELECT * FROM pos_products WHERE id = ?', [kq.id]) });
   } catch (err) { loiGhi(res, err); }
 });
 
-/** PUT /api/pos/products/:id — sửa tên, nhóm, đơn vị, thứ tự, đang bán (ẩn / hiện). Không có đường xoá cứng (món đã có đơn giữ lịch sử). */
+/** PUT /api/pos/products/:id — sửa tên, nhóm, đơn vị, thứ tự, đang bán, topping, ghi chú. Không có đường xoá cứng (món đã có đơn giữ lịch sử).
+ *  Đổi nhóm làm topping RA / VÀO nhóm Topping khi đang dùng → 409 CAN_XAC_NHAN; gửi lại kèm xac_nhan_go: true (kho/mon.js ghiMon). */
 router.put('/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {
   const b = req.body || {};
-  const doi = {};
-  if ('name' in b) { if (!tenMon(b.name)) return loiMon(res, 'TEN_KHONG_HOP_LE', 'Tên món từ 1 tới 100 ký tự'); doi.name = tenMon(b.name); }
-  if ('category' in b) doi.category = chuNgan(b.category, null);
-  if ('unit' in b) doi.unit = chuNgan(b.unit, null);
-  if ('sort_order' in b) doi.sort_order = Number.isInteger(Number(b.sort_order)) ? Number(b.sort_order) : null;
-  if ('is_active' in b) doi.is_active = [0, 1].includes(Number(b.is_active)) ? Number(b.is_active) : null;
-  if (Object.values(doi).some((v) => v == null)) return loiMon(res, 'YEU_CAU_KHONG_HOP_LE', 'Thông tin món không hợp lệ');
-  // TOPPING-1 (B1–B3): cờ topping, giá bán riêng (trống = không bán riêng), ghi chú nhanh, danh sách topping của món — cùng quyền sửa món.
-  if ('la_topping' in b) {
-    if (![0, 1, true, false].includes(b.la_topping)) return loiMon(res, 'YEU_CAU_KHONG_HOP_LE', 'Cờ topping chỉ nhận 0 / 1');
-    doi.la_topping = Number(b.la_topping);
-  }
-  if ('gia_ban_rieng' in b) {
-    if (b.gia_ban_rieng !== null && b.gia_ban_rieng !== '' && !(Number.isInteger(b.gia_ban_rieng) && b.gia_ban_rieng > 0)) {
-      return loiMon(res, 'GIA_KHONG_HOP_LE', 'Giá bán riêng là số nguyên đồng > 0, để trống = không bán riêng');
-    }
-    doi.gia_ban_rieng = b.gia_ban_rieng === '' ? null : b.gia_ban_rieng;
-  }
-  if ('ghi_chu_nhanh' in b) {
-    const g = docGhiChuNhanh(b.ghi_chu_nhanh);
-    if (!g) return loiMon(res, 'GHI_CHU_KHONG_HOP_LE', 'Ghi chú nhanh: tối đa 12 nút, mỗi nút 1–30 ký tự, không trùng');
-    doi.ghi_chu_nhanh = JSON.stringify(g);
-  }
-  const dsTp = 'topping_cho_mon' in b ? b.topping_cho_mon : undefined;
-  if (dsTp !== undefined && !(Array.isArray(dsTp) && dsTp.length <= 30 && dsTp.every((x) => Number.isInteger(x) && x > 0) && new Set(dsTp).size === dsTp.length)) {
-    return loiMon(res, 'TOPPING_KHONG_HOP_LE', 'Danh sách topping không hợp lệ');
-  }
-  if (dsTp !== undefined) doi.topping_cho_mon = JSON.stringify(dsTp);
-  if (!Object.keys(doi).length) return loiMon(res, 'YEU_CAU_KHONG_HOP_LE', 'Thông tin món không hợp lệ');
+  const k = mon.kiemMon(b);
+  if (k.loi) return traLoi(res, k.loi);
+  if (!Object.keys(k.doi).length && !k.boTopping) return res.status(400).json({ error: 'Thông tin món không hợp lệ', code: 'YEU_CAU_KHONG_HOP_LE' });
   try {
-    // Vị từ tenTrung dùng ở tạo món (POST) và sửa ở đây: đổi tên, HOẶC hiện lại món đang ẩn (soát vòng 2). Món đang bán chỉ đổi thứ tự / nhóm thì
-    // không xét (dữ liệu cũ có thể đã trùng — K5). Đọc + kiểm + ghi CÙNG giao dịch như POST. Các đường cũ /price, /batch/prices, /thong-tin và
-    // kho/nhapSx.js CHƯA qua vị từ này (Phát hiện KHO-3a).
     const id = Number(req.params.id);
-    const kq = await trongGiaoDich(async (tx) => {
-      const cu = await tx.queryOne('SELECT name, is_active, category, la_topping, topping_cho_mon FROM pos_products WHERE id = ?', [id]);
-      if (!cu) return { huy: true, khongThay: true };
-      const hienLai = doi.is_active === 1 && Number(cu.is_active) !== 1;
-      if ((doi.name || hienLai) && await tenTrung(tx, doi.name || cu.name, id)) return { huy: true, trung: true };
-      if (doi.category !== undefined && doi.category !== cu.category && !(await coNhom(tx, doi.category))) return { huy: true, nhomSai: true };
-      // TOPPING-1: topping không có topping; mọi id trong danh sách phải là topping đang bán (không trỏ chính nó).
-      // Soát vòng 1 (K5): chỉ kiểm khi thân GỬI danh sách, hoặc đổi món thành topping — danh sách cũ có topping đã ẩn không chặn các lần sửa khác.
-      const tpMoi = dsTp !== undefined ? dsTp : doi.la_topping === 1 ? docDs(cu.topping_cho_mon) : [];
-      if (tpMoi.length && ((doi.la_topping ?? Number(cu.la_topping)) === 1 || tpMoi.includes(id)
-        || Number((await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND la_topping = 1 AND id IN (${tpMoi.map(() => '?').join(', ')})`, tpMoi)).n) !== tpMoi.length)) {
-        return { huy: true, saiTopping: true };
-      }
-      await tx.run(`UPDATE pos_products SET ${Object.keys(doi).map((c) => c + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`, [...Object.values(doi), getNow(), id]);
-      return {};
-    });
-    if (kq.khongThay) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });
-    if (kq.nhomSai) return loiMon(res, 'NHOM_KHONG_CO', 'Nhóm không có trong danh sách');
-    if (kq.trung) return loiMon(res, 'TEN_TRUNG', 'Đã có món đang bán cùng tên');
-    if (kq.saiTopping) return loiMon(res, 'TOPPING_KHONG_HOP_LE', 'Chỉ tick được topping đang bán cho món thường (topping không có topping)');
+    const kq = await trongGiaoDich((tx) => mon.ghiMon(tx, id, k, b.xac_nhan_go === true));
+    if (kq.loi) return traLoi(res, kq.loi);
     res.json({ success: true, product: monDaLuu(await queryOne('SELECT * FROM pos_products WHERE id = ?', [id])) });
   } catch (err) { loiGhi(res, err); }
 });
@@ -212,11 +147,7 @@ router.put('/price', authenticate, checkPermission('manage_settings'), async (re
     );
 
     if (existing) {
-      // Update
-      await run(
-        'UPDATE pos_products SET price = ?, updated_at = ? WHERE sx_product_type = ? AND sx_product_id = ?',
-        [price, getNow(), sx_product_type, sx_product_id]
-      );
+      await mon.ghiGia({ run }, { sx_product_type, sx_product_id }, price);   // KHO-MON-1: hàm giá dùng chung với đường gộp /kho/mon
     } else {
       // Insert mới
       await run(
@@ -343,11 +274,12 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
 
 // ── NHOM-MON-1: nhóm món (pos_nhom_mon) — MỘT danh sách cho quầy, App KH, Kho. Mã nhóm = pos_products.category, KHÔNG đổi được; chỉ tên, thứ tự, hai công tắc. ──
 // Nhóm gốc: đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
+// KHO-MON-1: nhóm CỐ ĐỊNH (MA_NHOM_CO_DINH = Topping) chặt hơn: không xoá / đổi tên / đổi mã / tắt công tắc → 409 NHOM_CO_DINH; chỉ đổi thứ tự + % lệch.
 const MA_NHOM_GOC = ['juice', 'tea'];
+const loiCoDinh = (res) => loiNhom(res, 409, 'NHOM_CO_DINH', 'Nhóm Topping là nhóm cố định — chỉ đổi được thứ tự và % lệch');
+const soKhongAm = (x) => (x !== '' && x != null && Number(x) >= 0 && Number.isFinite(Number(x)) ? Number(x) : null);
 const tenNhom = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].length <= 40 ? v.trim().replace(/\s+/g, ' ') : null);
 const loiNhom = (res, status, code, error) => res.status(status).json({ error, code });
-/** Nhóm có thật? (dùng chung cho POST / PUT món — đọc trong CÙNG giao dịch với câu ghi món). */
-const coNhom = async (csdl, ma) => !!(await csdl.queryOne('SELECT 1 AS co FROM pos_nhom_mon WHERE ma = ?', [ma]));
 const nhomTheoMa = (csdl, ma) => csdl.queryOne('SELECT * FROM pos_nhom_mon WHERE ma = ?', [ma]);
 const tenNhomTrung = async (csdl, ten, boMa = '') => !!(await csdl.queryOne('SELECT 1 AS co FROM pos_nhom_mon WHERE ten = ? AND ma <> ?', [ten, boMa]));
 
@@ -398,13 +330,37 @@ router.put('/nhom-thu-tu', authenticate, checkPermission('manage_settings'), asy
   } catch (err) { loiGhi(res, err); }
 });
 
-// Sửa tên / công tắc. Mã KHÔNG đổi (body có `ma` cũng bỏ qua).
+// KHO-MON-1 C4: sắp thứ tự MÓN trong một nhóm — gửi ĐỦ mọi món của nhóm (cả món ẩn); thiếu / thừa / trùng → 400. Ghi sort_order 1..n (quầy / App
+// xếp theo sort_order trước — layMenuQuay). Cùng khuôn /nhom-thu-tu.
+router.put('/nhom/:ma/thu-tu-mon', authenticate, checkPermission('manage_settings'), async (req, res) => {
+  const id = (req.body || {}).id;
+  if (!Array.isArray(id) || id.some((x) => !Number.isInteger(x))) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Danh sách món không hợp lệ');
+  try {
+    const kq = await trongGiaoDich(async (tx) => {
+      const co = (await tx.query('SELECT id FROM pos_products WHERE category = ?', [req.params.ma])).map((r) => Number(r.id));
+      if (new Set(id).size !== id.length || id.length !== co.length || !id.every((x) => co.includes(x))) return { huy: true, sai: true };
+      for (let i = 0; i < id.length; i++) await tx.run('UPDATE pos_products SET sort_order = ?, updated_at = ? WHERE id = ?', [i + 1, getNow(), id[i]]);
+      return {};
+    });
+    if (kq.sai) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Danh sách món phải đủ mọi món của nhóm, không trùng');
+    res.json({ success: true });
+  } catch (err) { loiGhi(res, err); }
+});
+
+// Sửa tên / công tắc / % lệch (KHO-MON-1 A3: % lệch cho phép của thành phẩm theo nhóm món; trống = không cảnh báo). Mã KHÔNG đổi (body có `ma`
+// cũng bỏ qua — riêng nhóm cố định thì gửi mã khác là 409).
 router.put('/nhom/:ma', authenticate, checkPermission('manage_settings'), async (req, res) => {
   const b = req.body || {};
+  if (MA_NHOM_CO_DINH.includes(req.params.ma) && (['ten', 'hien_quay', 'hien_app'].some((c) => c in b) || ('ma' in b && b.ma !== req.params.ma))) return loiCoDinh(res);
   const doi = {};
   if ('ten' in b) { if (!tenNhom(b.ten)) return loiNhom(res, 400, 'TEN_KHONG_HOP_LE', 'Tên nhóm từ 1 tới 40 ký tự'); doi.ten = tenNhom(b.ten); }
   for (const c of ['hien_quay', 'hien_app']) if (c in b) doi[c] = [0, 1, '0', '1'].includes(b[c]) ? Number(b[c]) : null;
-  if (!Object.keys(doi).length || Object.values(doi).some((v) => v == null)) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Thông tin nhóm không hợp lệ');
+  if (Object.values(doi).some((v) => v == null)) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Thông tin nhóm không hợp lệ');
+  if ('lech_cho_phep' in b) {
+    doi.lech_cho_phep = b.lech_cho_phep === null || b.lech_cho_phep === '' ? null : soKhongAm(b.lech_cho_phep);
+    if (doi.lech_cho_phep === null && b.lech_cho_phep !== null && b.lech_cho_phep !== '') return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', '% lệch là số ≥ 0, để trống = không cảnh báo');
+  }
+  if (!Object.keys(doi).length) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Thông tin nhóm không hợp lệ');
   try {
     const kq = await trongGiaoDich(async (tx) => {
       if (!(await nhomTheoMa(tx, req.params.ma))) return { huy: true, khongCo: true };
@@ -423,6 +379,7 @@ router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), asy
   try {
     const ma = req.params.ma;
     if (!(await nhomTheoMa({ queryOne }, ma))) return loiNhom(res, 404, 'NHOM_KHONG_CO', 'Không thấy nhóm này');
+    if (MA_NHOM_CO_DINH.includes(ma)) return loiCoDinh(res);
     if (MA_NHOM_GOC.includes(ma)) return loiNhom(res, 409, 'NHOM_GOC', 'Nhóm gốc không xoá được — chỉ đổi tên hoặc tắt hiện');
     const r = await run('DELETE FROM pos_nhom_mon WHERE ma = ? AND NOT EXISTS (SELECT 1 FROM pos_products WHERE category = ?)', [ma, ma]);
     if (!r.changes) return loiNhom(res, 409, 'NHOM_CON_MON', 'Nhóm còn món — chuyển món sang nhóm khác trước');

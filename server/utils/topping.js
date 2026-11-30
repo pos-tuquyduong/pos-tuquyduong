@@ -20,6 +20,11 @@ function docDs(v) {
 }
 
 const laTopping = (p) => Number(p?.la_topping) === 1;
+// KHO-MON-1 B1–B2: topping = món thuộc nhóm cố định MA_NHOM_TOPPING (một nguồn sự thật). Cột la_topping giữ để mọi chỗ đọc chạy nguyên, nhưng máy
+// chủ TỰ đặt nó theo nhóm ở mọi câu ghi category (laToppingTheoNhom). Nhóm cố định: không xoá / đổi tên / đổi mã / tắt công tắc (chủ quán 29.11 + Q2).
+const MA_NHOM_TOPPING = 'topping';
+const MA_NHOM_CO_DINH = [MA_NHOM_TOPPING];
+const laToppingTheoNhom = (category) => (category === MA_NHOM_TOPPING ? 1 : 0);
 
 /** Giá trị Cài đặt → số nguyên 1…TRAN, hoặc null nếu không phải. MỘT vị từ cho cửa PUT /settings VÀ cho đường đọc (không lệch nhau). */
 function chuanToiDaPhan(v) {
@@ -104,4 +109,4 @@ function gomTopping(items) {
   return ra;
 }
 
-module.exports = { TOPPING_PHAN_MAC_DINH, TOPPING_PHAN_TRAN, KHOA_TOI_DA_PHAN, chuanToiDaPhan, docToiDaPhan, GHI_CHU_DAI_TOI_DA, docDs, laTopping, dongTopping, giaBanRieng, docGhiChuNhanh, gomTopping };
+module.exports = { MA_NHOM_TOPPING, MA_NHOM_CO_DINH, laToppingTheoNhom, TOPPING_PHAN_MAC_DINH, TOPPING_PHAN_TRAN, KHOA_TOI_DA_PHAN, chuanToiDaPhan, docToiDaPhan, GHI_CHU_DAI_TOI_DA, docDs, laTopping, dongTopping, giaBanRieng, docGhiChuNhanh, gomTopping };
