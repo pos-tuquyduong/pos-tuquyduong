@@ -472,4 +472,13 @@ Thử tay cho chủ quán (điện thoại): (1) Kho › Thiết lập › Món 
 · CẢNH BÁO A16: `cong_cu/thu_KHOMON1.js` chạy trên gốc in 113 ca ≠ 121 ca ở head — bài dừng sớm trên gốc thì bỏ qua (đúng: gốc thiếu bước 041 nên mục NC chỉ chạy NC0)
 ✓ CỔNG CHẠY ĐẠT
 
-HEAD ĐÃ KIỂM: 8cc35d36
+## Chat bàn 43 soát lần cuối + ghép main (30.11 tối)
+- Ghép main 0acad71f (#118 KHO-DON-VI-1) → 1649f6e2. Xung đột 3 file giải tay: duong.js (giữ bản KHO-MON-1 bỏ /nhom-cong-thuc, soKhongAm từ tinh + gắn
+  lại `router.use(require('./duongQuyCach')(loiGhiKho))` của KHO-DON-VI-1), tinh.js (soKhongAm + khối đơn vị KHO-DON-VI-1, export cả hai), NguyenLieu.jsx
+  (import ThanhLui + soGon). client/dist build lại. Bước nâng cấp: 040 quy cách (main) · 041 nhóm Topping (việc này) — không trùng.
+- HOP_DONG_API_KH.md: chat ghi dòng "Bổ sung 30.11.2026 · KHO-MON-1" dưới v24 (Q3, KHÔNG tăng PHIEN_BAN); phiếu thêm file này vào Phạm vi (chỉ chat sửa).
+  Báo App KH: claude/TRA_LOI_POS_30112026d.md (Project).
+- `npm test` / `--day-du` trên 1649f6e2: 145 đạt · 1 hỏng = thu_NDAPI1 (lỗi riêng hộp cát — phiên bản express; hỏng y hệt trên main) · dist KHỚP src.
+- `node tu_chay/cong.js tinh . origin/main HEAD viec/KHO-MON-1` trước khi sửa phiếu: A6 HOP_DONG_API_KH.md (đã thêm Phạm vi) + A19 (dòng dưới).
+
+HEAD ĐÃ KIỂM: 1649f6e2
