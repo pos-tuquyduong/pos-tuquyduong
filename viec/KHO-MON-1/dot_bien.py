@@ -17,6 +17,7 @@ BAI = 'cong_cu/thu_KHOMON1.js'
 P, MON, DL, NC, DG = 'server/routes/products.js', 'server/kho/mon.js', 'server/kho/duLieu.js', 'server/nang_cap/041_nhom_topping.js', 'server/kho/duong.js'
 DS, IDX, SP, CT = 'client/src/pages/Kho/DanhSachMon.jsx', 'client/src/pages/Kho/index.jsx', 'client/src/pages/Kho/SanPham.jsx', 'client/src/pages/Kho/KhoiCongThuc.jsx'
 NL = 'client/src/pages/Kho/NguyenLieu.jsx'
+CH = 'client/src/pages/Kho/chung.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -80,7 +81,10 @@ DOT_BIEN = [
   ('VS-GUI-CA-DON-VI', [(SP, "    if (khac('unit')) b.unit = f.unit;", "    b.unit = f.unit;", 1)], r'✗ C2m '),
   ('BV-LUI-NGUYEN-LIEU', [(NL, "        <ThanhLui ten=\"Nguyên liệu\" duong={`Kho › Thiết lập › Nguyên liệu › ${sua.id ? sua.ten : 'Thêm mới'}`} onLui={() => { setSua(null); setLoi(''); }} />\n", "", 1)], r'✗ D3c '),
   # ── vòng sửa 2 ──
-  ('BV-LOC-TOPPING-HONG', [(SP, "(sp?.topping_cho_mon || []).filter((id) => dsLaTopping.has(id))", "(sp?.topping_cho_mon || [])", 1)], r'✗ C2o '),
+  ('BV-LOC-TOPPING-HONG', [(CH, "(sp?.topping_cho_mon || []).filter((id) => dsLaTopping.has(id))", "(sp?.topping_cho_mon || [])", 1)], r'✗ C2o '),
+  # ── vòng sửa 3 ──
+  ('VS-LOC-THEO-DANG-BAN', [(CH, "dl.san_pham.filter((p) => p.la_topping).map((p) => p.id)", "dl.san_pham.filter((p) => p.la_topping && p.is_active).map((p) => p.id)", 1)], r'✗ C2o '),
+  ('BV-TAI-LOI-IM', [(SP, "      else { chup(f); baoLoiTu('tải lại món sau khi lưu', new Error('Đã lưu — chưa tải lại được số mới, bấm ← rồi mở lại món')); }   // soát lần 3\n", "", 1)], r'✗ C2p '),
   ('VS-SO-KHONG-AM-CHEP', [(P, "const { soKhongAm } = require('../kho/tinh');", "const soKhongAm = (x) => (Number(x) >= 0 ? Number(x) : null);", 1)], r'✗ L1 '),
   ('BV-BEFOREUNLOAD', [(SP, "    window.addEventListener('beforeunload', chan);\n", '', 1)], r'✗ C1c '),
   ('VS-O-SO-KHONG-KHOA', [(CT, 'disabled={!chuQuan} value={d.so}', 'value={d.so}', 1)], r'✗ C2k '),
