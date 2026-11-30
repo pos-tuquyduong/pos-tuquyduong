@@ -445,13 +445,15 @@ async function main() {
     k('C1a thanh trên: ThanhLui "Món & công thức" + đường dẫn "Kho › Thiết lập › Món & công thức ›"', /<ThanhLui\b/.test(spx) && /Món & công thức/.test(spx) && /Kho › Thiết lập › Món & công thức ›/.test(spx));
     k('C1b chưa lưu mà bấm ← → hộp hỏi "Chưa lưu thay đổi" trong màn; không window.confirm / alert ở các file Kho mới', /Chưa lưu thay đổi/.test(spx) && /<HopHoi\b/.test(spx)
       && !['SanPham.jsx', 'DanhSachMon.jsx', 'KhoiCongThuc.jsx', 'ToppingMon.jsx', 'ThanhLui.jsx', 'index.jsx'].some((f) => /window\.(confirm|alert)\(/.test(kho(f))));
-    k('C1c rời / tải lại trang khi có thay đổi → beforeunload (Q4)', /beforeunload/.test(spx));
+    k('C1c rời / tải lại trang khi có thay đổi → beforeunload (Q4), gắn khi coDoi', /window\.addEventListener\('beforeunload', chan\)/.test(spx) && /if \(!coDoi\) return undefined;/.test(spx));
     const tl = kho('ThanhLui.jsx');
     k('C1d ThanhLui: nút ← + chữ ẩn ở màn hẹp (kho-lui-chu) + dòng đường dẫn kho-duong-dan', /←/.test(tl) && /kho-lui-chu/.test(tl) && /kho-duong-dan/.test(tl)
       && /\.kho-lui-chu[^}]*display: none/.test(kho('kho.css')));
     k('C2a thanh Lưu chung (ThanhLuu: "Có thay đổi chưa lưu" · Bỏ · Lưu) chỉ hiện khi có thay đổi; MỘT lời gọi /kho/mon', /<ThanhLuu\b/.test(spx) && /useThayDoi/.test(spx)
       && (spx.match(/\/kho\/mon/g) || []).length >= 1 && !/\/products\/price|productsApi\.update|\/kho\/san-pham\/\$\{[^}]*\}`, \{ kieu/.test(spx));
-    k('C2b màn khoá ô công thức với người không phải chủ quán + dòng "chỉ chủ quán sửa"', /chỉ chủ quán sửa/.test(kho('KhoiCongThuc.jsx')) && /disabled=\{!chuQuan\}/.test(kho('KhoiCongThuc.jsx')));
+    // 7 ô của khối công thức: 2 chip cách làm (một chỗ kieuNut) · ô số · nút ✕ · hạn · mẻ ra · ghi chú mẻ · cho bán khi thiếu
+    const soKhoa = (kho('KhoiCongThuc.jsx').match(/disabled=\{!chuQuan\}/g) || []).length;
+    k('C2b màn khoá ĐỦ 7 ô công thức với người không phải chủ quán + dòng "chỉ chủ quán sửa"', /chỉ chủ quán sửa/.test(kho('KhoiCongThuc.jsx')) && soKhoa === 7, `${soKhoa} ô`);
     k('C3a "Bán theo" chip từ don_vi_ban + "+ Khác" (≤ 12 ký tự); món mới mặc định ly, vào Topping đang ly → phần', /Bán theo/.test(spx) && /don_vi_ban/.test(spx)
       && /\+ Khác/.test(spx) && /maxLength=\{12\}/.test(spx) && /'phần'/.test(spx));
     k('C4a không còn ô "Thứ tự" ở màn sửa; danh sách có "Sắp thứ tự" + /thu-tu-mon', !/>Thứ tự</.test(spx) && /Sắp thứ tự/.test(kho('DanhSachMon.jsx')) && /thu-tu-mon/.test(kho('DanhSachMon.jsx')));
