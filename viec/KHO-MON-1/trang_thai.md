@@ -246,3 +246,16 @@ BÀI HỌC:
 ```
 
 ## Vòng sửa 2 (sau soát lần 2)
+| Lỗi soát lần 2 | Xử lý | Ca · đột biến |
+|---|---|---|
+| 1 id không còn là topping kẹt trong danh sách | Màn rơi id đó ngay lúc nạp (`dsLaTopping` — cùng vị từ `la_topping` của máy chủ / quầy); topping đã ẩn vẫn giữ + chip "· đã ẩn" | C2o — BV-LOC-TOPPING-HONG |
+| 2 bằng chứng B5k cũ | ghi lại ở bang_chung_do.txt: B5k mới là ca K5 (xanh cả trước lẫn sau vá); lỗi khoá bằng C2m + B5k2 | — |
+| 3 số / tên cũ trong hồ sơ | cập nhật (bảng chỗ vá: VS-GHI-NUA-CHUNG thay VS-GO-NGOAI-GD; số cuối ở dưới) | — |
+| 4 Phát hiện moId | đã ghi ở `## Phát hiện` | — |
+| 5 soKhongAm hai bản | một hàm ở `server/kho/tinh.js` (trong Phạm vi; `server/utils/` ngoài Phạm vi), duong.js + products.js dùng chung | L1 — VS-SO-KHONG-AM-CHEP |
+| Nghi ngờ: tick món vào topping đang ẩn | GIỮ: phía topping, người sửa đang ở chính màn của topping đó (thấy nó đã ẩn); món mang topping ẩn có chip "· đã ẩn" để bỏ tick — ghi lại, không đổi luật | — |
+| Nghi ngờ: khôi phục sao lưu trước 041 | `ghiMon` coi `la_topping = 1` HOẶC nhóm topping là "đang là topping" (truocTp) — không ca riêng; CHƯA KIỂM | — |
+
+Bằng chứng vòng 2: bản bài mới trên HEAD trước vá (7fcab022, cây chép ra nháp) → 118 đạt · 2 hỏng (✗ C2o · ✗ L1 — [1,0,1]); sau vá 120 đạt · 0 hỏng.
+Sau vòng 2: thu_KHOMON1 120 đạt · 0 hỏng; trên GỐC d6a04214: 7 đạt · 105 hỏng · 112 ca; npm test -- --day-du PASS 145 · FAIL 0 · CẢNH BÁO 1;
+đột biến đối chứng xanh 120 · 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.
