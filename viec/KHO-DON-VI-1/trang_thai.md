@@ -25,7 +25,7 @@
 - Người gác chặn: [B-BIMAT-CHU] chạy bài thử chưa commit (bài có biến khoá ký JWT của máy chủ thử) và ghi file có chữ đó bằng bash → commit bài trước rồi chạy,
   ghi file bằng Edit (đúng luật skill); [B-PHANTICH] lệnh nối python + node / ls có `$'…'` → tách lệnh; [B-CD-VITRI] `cd client` giữa lệnh → cd đứng đầu.
 
-## Chỗ vá → đột biến (viec/KHO-DON-VI-1/dot_bien.py — 29 đột biến, BẮT 29 · SỐNG 0, đối chứng xanh 58 / 58)
+## Chỗ vá → đột biến (viec/KHO-DON-VI-1/dot_bien.py — 32 đột biến, BẮT 32 · SỐNG 0, đối chứng xanh 61 / 61 — số sau vòng sửa 2)
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
 | tinh.heSoVeLuu — so loại khối / thể tích | VS-bo-kiem-loai (T1f) |
@@ -199,3 +199,17 @@ Lỗi 1: T13l chỉ chạy khi nạp được playwright VÀ mở được Chrom
 lời báo lô / nguyên liệu không có → "Nguyên liệu / lô không có"; danh sách tên quy cách bỏ tên trùng đơn vị nguyên liệu; ô sửa số dùng key theo
 so_luu để vẽ lại khi bị từ chối. Đơn giản: gộp đọc nguyên liệu + quy cách (docNLQC), dùng duLieu.dauHoi, router tạo trong factory, quy_cach chỉ gửi
 chủ quán / quản lý, duong /ton dùng kemDonVi.
+
+## Vòng sửa 2 — kết quả
+- Lỗi 1: T13l chỉ đo khi nạp được playwright VÀ mở được Chromium (launch nằm trong try); thiếu → in "~ CHƯA KIỂM T13l", không đếm ca. Máy này có
+  playwright toàn cục → 61 đạt · 0 hỏng. Giả cổng PR (bỏ NODE_PATH / chặn require playwright): người gác chặn `env` [B-CHUONGTRINH], script đọc
+  môi trường [B-BIMAT-CHU] và `node -r` [B-PHANTICH] → CHƯA KIỂM chạy thật; đọc lại mã: require ném → pw null → tr null → nhánh CHƯA KIỂM.
+  Ở máy không có playwright: bài 60 ca, VS-chon-qua-rong sẽ SỐNG (chỉ T13l bắt) — B4 ở máy đó dựa vào thử tay.
+- Lỗi 2: tiêu đề bảng đột biến sửa số (32 · 61).
+- Lỗi 3: `quyCach.coDonVi` export, phatSinh.js dùng chung (một vị từ).
+- Nghi ngờ / đơn giản: docTatCa không ném (soHien → null); lời báo dòng không đổi được nói rõ cả "nguyên liệu / lô không có"; đọc nguyên liệu +
+  quy cách gộp `docNLQC` (ganDonVi + boDoi dùng chung); `duLieu.dauHoi` thay bản tự viết; router /quy-cach tạo trong factory; GET /nguyen-lieu
+  chỉ gửi quy_cach / ten_quy_cach cho chủ quán / quản lý; /ton dùng kemDonVi; khối quy cách bỏ tên trùng đơn vị nguyên liệu và trả số đang lưu
+  khi máy chủ từ chối.
+- Neo đột biến lạc sau khi đổi lời báo + dòng /ton (HỎNG 2) → sửa neo → BẮT 32 / 32.
+- Bài thử 61 đạt · 0 hỏng; gốc 1 đạt · 60 hỏng (chỉ T14b xanh — K5); `npm test -- --day-du` PASS 143 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn).
