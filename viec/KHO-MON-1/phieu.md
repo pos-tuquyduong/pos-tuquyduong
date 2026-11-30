@@ -121,6 +121,7 @@ nút ← luôn ở trên cùng; Kho chỉ hiện việc hằng ngày, việc cà
 - cong_cu/thu_KHOMON1.js
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- HOP_DONG_API_KH.md
 
 ## Ngân sách
 ~600 dòng code (chủ yếu SanPham.jsx viết lại + một đường lưu gộp) + ~450 dòng thử. **Phương án đơn giản nhất đã xét:** dùng lại route nhóm NHOM-MON-1,
@@ -137,6 +138,7 @@ không
 có (khoá nhóm Topping ở máy chủ, quyền từng phần của đường lưu gộp)
 
 ## Cấm
-- KHÔNG sửa server/routes/kh/**, server/utils/donApp.js, server/routes/orders.js, HOP_DONG_API_KH.md (câu trả App không đổi — buộc đổi thì DỪNG hỏi).
+- KHÔNG sửa server/routes/kh/**, server/utils/donApp.js, server/routes/orders.js (câu trả App không đổi — buộc đổi thì DỪNG hỏi). Hợp đồng /api/kh: máy không sửa (chat ghi
+  dòng bổ sung Q3 lúc ghép — xem Phạm vi).
 - KHÔNG sửa client/src/pages/BanHang/** ngoài việc đọc; quầy giữ hành vi TOPPING-1 / TOPPING-2.
 - KHÔNG đổi cách tính giá, tồn, phiếu; không tự quyết A3 (chờ duyệt kế hoạch).
