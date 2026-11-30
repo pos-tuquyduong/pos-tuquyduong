@@ -193,8 +193,9 @@ async function main() {
     await goi('chu', 'PUT', `/pos/products/${CAM}`, { topping_cho_mon: [T1, T2] });
     const truoc = js([await dsTp(TRA), await dsTp(TRA2), await dsTp(CAM)]);
     const l1 = await goi('chu', 'PUT', `/pos/kho/mon/${T1}`, { category: 'tea' });
-    k('B3a lần 1 (chưa xác nhận) → 409 CAN_XAC_NHAN, so_mon 3, đủ 3 tên; KHÔNG ghi gì', la(l1, 409, 'CAN_XAC_NHAN') && l1.j.so_mon === 3
-      && ['Trà Sen KM1', 'Trà Gừng KM1', 'Nước Cam KM1'].every((t) => (l1.j.ten || []).includes(t))
+    // 4 món: TRA (cài tay), TRA2 + Bánh KM1 (chép nhóm tea ở B2j), CAM (cài ngay trên)
+    k('B3a lần 1 (chưa xác nhận) → 409 CAN_XAC_NHAN, so_mon 4, đủ 4 tên; KHÔNG ghi gì', la(l1, 409, 'CAN_XAC_NHAN') && l1.j.so_mon === 4
+      && ['Trà Sen KM1', 'Trà Gừng KM1', 'Nước Cam KM1', 'Bánh KM1'].every((t) => (l1.j.ten || []).includes(t))
       && (await sp(T1))?.category === 'topping' && js([await dsTp(TRA), await dsTp(TRA2), await dsTp(CAM)]) === truoc, moTa(l1) + ' ' + js(l1.j));
     const l1b = await goi('chu', 'PUT', `/pos/products/${T1}`, { category: 'tea' });
     k('B3b đường cũ PUT /products/:id cũng hỏi (cùng hàm) → 409 CAN_XAC_NHAN', la(l1b, 409, 'CAN_XAC_NHAN'), moTa(l1b));
@@ -415,13 +416,15 @@ async function main() {
   muc('[D2/E] Chưa sẵn sàng bán + bỏ Nhập từ SX');
   await chay('DE', async () => {
     const r = await goi('chu', 'POST', '/pos/kho/nhap-sx', {});
-    k('E1 POST /kho/nhap-sx → 404 (đường đã bỏ)', r.status === 404, moTa(r));
+    const la2 = await goi('chu', 'POST', '/pos/kho/duong-khong-co-km1', {});
+    k('E1 POST /kho/nhap-sx → như mọi đường lạ của /kho (403 DUONG_LA — đường đã bỏ)', la(r, 403, 'DUONG_LA') && la(la2, 403, 'DUONG_LA'), moTa(r));
     k('E2 server/kho/nhapSx.js và client NhapSx.jsx không còn', !coTep('server', 'kho', 'nhapSx.js') && !coTep('client', 'src', 'pages', 'Kho', 'NhapSx.jsx'));
     const duong = docTep('server', 'kho', 'duong.js');
     k('E3 duong.js không còn nhapSx / multer / nhom-cong-thuc', !/nhapSx|multer|nhom-cong-thuc/.test(duong));
     const ds = kho('DanhSachMon.jsx');
-    k('D2a chip "Chưa sẵn sàng bán" lấy /kho/mon-chua-san (số + danh sách máy chủ), không tự xét kiểu / công thức', /\/kho\/mon-chua-san/.test(ds)
-      && /Chưa sẵn sàng bán/.test(ds) && !/chua_dinh_luong|cong_thuc\.length/.test(ds));
+    k('D2a chip "Chưa sẵn sàng bán" lấy /kho/mon-chua-san (số + danh sách máy chủ); lọc = thuộc danh sách đó, màn không tự so kiểu / công thức',
+      /\/kho\/mon-chua-san/.test(ds) && /Chưa sẵn sàng bán \$\{chuaSan\.so\}/.test(ds) && /loc !== 'san' \|\| chuaSan\.ids\.has\(p\.id\)/.test(ds)
+      && !/kieu\s*[!=]==|chua_dinh_luong/.test(ds));
     k('D2b ChuaSan.jsx bỏ (tab gộp vào chip)', !coTep('client', 'src', 'pages', 'Kho', 'ChuaSan.jsx'));
   });
 
