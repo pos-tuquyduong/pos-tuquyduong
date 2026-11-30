@@ -37,6 +37,7 @@ require.cache[duongKN] = {
 process.env.JWT_SECRET = 'thu_khodonvi1_' + DateGoc.now();
 
 let dat = 0, hong = 0;
+let doHong = false;   // ĐO390: phép đo cần trình duyệt — KHÔNG nằm trong dòng tổng (số ca phải như nhau ở mọi máy), hỏng thì bài vẫn thoát 1
 const k = (ten, dung, them = '') => {
   if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
 };
@@ -172,6 +173,14 @@ async function main() {
     && gan((await mot('SELECT so_luu FROM kho_quy_cach WHERE id = ?', [qcCP.id]))?.so_luu, 0.5), `${moTa(chuSua)} ${js(sau1)}`);
   const dsNL = await goi('ql', 'GET', '/kho/nguyen-lieu');
   const qcTrongDs = (dsNL.quy_cach || []).find((x) => Number(x.id) === Number(qcCP.id));
+  const dsNV = await goi('nv', 'GET', '/kho/nguyen-lieu');
+  k('T4g nhân viên GET /nguyen-lieu KHÔNG nhận quy_cach / ten_quy_cach_them (chỉ người sửa được); quản lý nhận', dsNV.status === 200 && !('quy_cach' in dsNV)
+    && !('ten_quy_cach_them' in dsNV) && Array.isArray(dsNL.quy_cach) && !!dsNL.ten_quy_cach_them, Object.keys(dsNV).join());
+  const them = dsNL.ten_quy_cach_them || {};
+  const lai = await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'Gói', so: 1, so_don_vi: 'kg' });
+  k('T4h tên còn thêm được (máy chủ lọc MỘT hàm): Cà phê bỏ "gói" (đã có), còn "chai"; Trứng bỏ "quả" (trùng đơn vị); thêm lại "Gói" → 409 TEN_TRUNG',
+    Array.isArray(them[nCP]) && !them[nCP].includes('gói') && them[nCP].includes('chai') && Array.isArray(them[nTrung]) && !them[nTrung].includes('quả')
+    && them[nTrung].includes('gói') && lai.status === 409 && lai.code === 'TEN_TRUNG', js([them[nCP], them[nTrung]]) + ' ' + moTa(lai));
   k('T4d GET /nguyen-lieu kèm quy_cach (gói Cà phê, so_hien 500 theo đơn vị hiện g)', !!qcTrongDs && qcTrongDs.don_vi === 'gói' && Number(qcTrongDs.nguyen_lieu_id) === nCP
     && gan(qcTrongDs.so_hien, 500), js(dsNL.quy_cach));
   // T5: hai quản lý cùng bấm thêm "chai" Siro — một được, một 409 (UNIQUE)
@@ -411,7 +420,7 @@ async function main() {
   // playwright KHÔNG nằm trong package.json (cổng PR chỉ có `npm ci`) → thiếu playwright / Chromium thì CHƯA KIỂM (không đếm ca, không đỏ oan) + thử tay
   let pw = null; try { pw = require('playwright'); } catch { /* máy không có playwright */ }
   let tr = null; try { tr = pw && await pw.chromium.launch(); } catch { /* có gói mà thiếu trình duyệt */ }
-  if (!tr) console.log('  ~ CHƯA KIỂM T13l (máy không có playwright / Chromium) — đo 390 px bằng tay trên điện thoại');
+  if (!tr) console.log('  ~ CHƯA KIỂM ĐO390 (máy không có playwright / Chromium) — đo 390 px bằng tay trên điện thoại');
   else {
     const css = ['index.css', path.join('pages', 'Kho', 'kho.css')].map((x) => doc(path.join(CLIENT, x))).join('\n').replace(/@import[^;]+;/g, '');
     const hm = veThu('ChinhTonTay.jsx', { ton: { moc: 0, moc_luc: '2026-11-30T08:00:00', ton_kiem: [] }, xong: () => {}, thoi: () => {},
@@ -424,8 +433,11 @@ async function main() {
       ket = await pg.evaluate(() => ({ tran: Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ...[...document.body.querySelectorAll('*')].map((e) => Math.ceil(e.getBoundingClientRect().right - window.innerWidth))),
         cao: document.querySelector('.kho-chon-dv')?.getBoundingClientRect().height ?? 0 }));
-    } finally { await tr.close(); }
-    k('T13l Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px', !!ket && ket.tran <= 0 && ket.cao >= 44, js(ket));
+    } catch { /* trình duyệt hỏng giữa chừng — CHƯA KIỂM, không sập bài */ } finally { await tr.close().catch(() => {}); }
+    const ten390 = 'ĐO390 Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px';
+    if (!ket) console.log(`  ~ CHƯA KIỂM ${ten390} (trình duyệt hỏng giữa chừng)`);
+    else if (ket.tran <= 0 && ket.cao >= 44) console.log(`  ✓ ${ten390}`);
+    else { doHong = true; console.log(`  ✗ ${ten390}  — ${js(ket)}`); }
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -439,7 +451,8 @@ async function main() {
   datGio(null);
   console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
   try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
-  process.exit(hong ? 1 : 0);
+  if (doHong) console.log('  ✗ ĐO390 hỏng (dòng riêng, ngoài dòng tổng) → bài thoát 1\n');
+  process.exit(hong || doHong ? 1 : 0);
 }
 
 main().catch((e) => {

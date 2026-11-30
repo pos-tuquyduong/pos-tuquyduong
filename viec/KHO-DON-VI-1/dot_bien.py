@@ -45,7 +45,9 @@ DOT_BIEN = [
   ('BV-quyen-them-quy-cach', [(RQ, "router.post('/quy-cach', QUAN_LY,", "router.post('/quy-cach',", 1)], r'✗ T4b '),
   ('BV-quyen-sua-quy-cach', [(RQ, "router.put('/quy-cach/:id', QUAN_LY,", "router.put('/quy-cach/:id',", 1)], r'✗ T4b '),
   ('VS-chep-cong-thuc', [(Q, "return { so: tinh.doiVeLuu(nl, so, donVi, quyCach) };", "return { so: Number(so) * tinh.heSoVeLuu(nl, donVi, quyCach) };", 1)], r'✗ T(1k|9a) '),
-  ('VS-ten-trung-don-vi', [(Q, " || [nl.don_vi_luu, nl.don_vi_hien].some((x) => tinh.chuanDonVi(x) === ten)", "", 1)], r'✗ T5b '),
+  ('VS-ten-trung-don-vi', [(T, "![nl.don_vi_luu, nl.don_vi_hien, ...daCo].some(", "![...daCo].some(", 1)], r'✗ T(5b|4h) '),
+  ('VS-ten-them-con-trung', [(T, "![nl.don_vi_luu, nl.don_vi_hien, ...daCo].some(", "![nl.don_vi_luu, nl.don_vi_hien].some(", 1)], r'✗ T4h '),
+  ('BV-quy-cach-cho-nv', [(R, "  return anGia(req) ? r : { ...r, ...(await quyCach.choManNguyenLieu(csdl, r.nguyen_lieu)) };", "  return { ...r, ...(await quyCach.choManNguyenLieu(csdl, r.nguyen_lieu)) };", 1)], r'✗ T4g '),
   ('VS-quy-cach-so-0', [(Q, "  if (!(so > 0) || !Number.isFinite(so)) return loi(400, 'SO_SAI', 'Số của quy cách phải lớn hơn 0');\n", "", 1)], r'✗ T5c '),
   ('BV-xoa-mo-coi', [(R, "(await quyCach.donMoCoi(tx, id), true)", "true", 1)], r'✗ T4f '),
   ('BV-gan-don-vi-ton', [(R, "  await kemDonVi('nguyen_lieu', (n) => n.id)(r);   // KHO-DON-VI-1\n", "", 1)], r'✗ T4e '),
@@ -55,8 +57,8 @@ DOT_BIEN = [
   ('VS-man-gui-so-da-doi', [(CH, "? { so: x, don_vi: dv } :", "? { luong: luuTheo(n.don_vi_chon, x, dv) } :", 1)], r'✗ T13d '),
   ('VS-xem-truoc-dao', [(CH, "moi > cu ? 'nhiều' : 'ít'", "moi < cu ? 'nhiều' : 'ít'", 1)], r'✗ T13b '),
   ('VS-doi-gan-lay-goi', [(CH, "find((y) => !y.goi && y.don_vi !== dvHien)", "find((y) => y.don_vi !== dvHien)", 1)], r'✗ T13c '),
-  ('VS-chon-qua-rong', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 30rem !important; max-width: 40rem !important; min-height: 2.75rem;", 1)], r'✗ T13l '),
-  ('VS-chon-thap', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 3.5rem; max-width: 6rem; min-height: 1.5rem; height: 1.5rem;", 1)], r'✗ T13[il] '),
+  ('VS-chon-qua-rong', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 30rem !important; max-width: 40rem !important; min-height: 2.75rem;", 1)], r'✗ ĐO390 '),
+  ('VS-chon-thap', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 3.5rem; max-width: 6rem; min-height: 1.5rem; height: 1.5rem;", 1)], r'✗ (T13i|ĐO390) '),
   ('BV-chon-don-vi-null', [(CDV, "  if (!ds || !ds.length) return null;\n  return (", "  if (!ds || !ds.length) return null;\n  return null && (", 1)], r'✗ T13[jk] '),
 ]
 
