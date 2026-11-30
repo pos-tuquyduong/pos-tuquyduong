@@ -1,4 +1,16 @@
-# HAO-HUT-1 — kế hoạch (chờ chủ quán duyệt)
+# HAO-HUT-1 — kế hoạch (ĐÃ DUYỆT 30.11, chat bàn 43)
+
+## Chủ quán duyệt 30.11 — đè lên chỗ tương ứng bên dưới
+1. Chỉ chủ quán đổi % (cả ba cấp); quản lý chỉ xem. (như đề xuất)
+2. **ĐỔI:** tiền theo **GIÁ LÚC KIỂM** — khi chốt kiểm kê tối ghi `gia` (đ / đơn vị lưu, cùng nguồn `kho_nguyen_lieu.gia_nhap` mà ghiKK đọc) vào ảnh
+   từng dòng nguyên liệu; bảng dùng giá trong ảnh. Chốt cũ chưa có giá → `gia_nhap` hiện tại + chữ mờ "giá hiện tại" ở dòng đó. Ca H26: đổi gia_nhap
+   sau khi chốt → tiền kỳ cũ KHÔNG đổi. Đột biến `VS-GIA-HIEN-TAI` (bảng đọc gia_nhap thay vì giá trong ảnh).
+   Tiền mỗi nguyên liệu = `Math.round(Σ(−lech × gia))` qua các lần chốt; dòng có lần chốt dùng giá hiện tại → cờ `gia_hien_tai`.
+3. "Đồ đã pha bỏ đi" tính là đã dùng. (như đề xuất)
+4. Thay hai đột biến tương đương bằng `VS-BO-SAI-SO`, `VS-NHO-HON-KHONG-SAI-SO`, `VS-KHONG-DUNG-BO-QUA`. (như đề xuất)
+5. **ĐỔI chỗ màn C1:** KHÔNG đụng `NguyenLieu.jsx`. Cả ba cấp ở `CaiDatKho.jsx`: ô mặc định + danh sách nhóm (ô %) + ô % ở mỗi dòng nguyên liệu (cạnh
+   ô ngưỡng đã có), chữ mờ "đang áp x% theo nhóm / mặc định". Lưu qua PUT /kho/hao-hut (nút "Lưu hao hụt", chỉ chủ quán; quản lý thấy ô khoá).
+   Ca H21 dò CaiDatKho.jsx.
 
 **Nói ngắn:** tối kiểm kê, máy vẫn chỉnh tồn về đúng số đếm như hôm nay. Chỉ đổi phần BÁO: nguyên liệu lệch trong mức cho phép (mặc định 3% lượng
 đã dùng từ lần kiểm trước, Rau củ quả 5%) thì máy ghi "hao hụt trong mức", không báo bạn; lệch quá mức (thiếu hoặc dư) hoặc không dùng mà vẫn lệch
