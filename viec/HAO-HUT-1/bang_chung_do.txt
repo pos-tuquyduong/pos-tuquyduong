@@ -4,7 +4,8 @@ Gốc = e2101b58 (commit PHIEU: HAO-HUT-1 — nhánh đã ghép KHO-DON-VI-1 + m
 Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
   python3 viec/HAO-HUT-1/dot_bien.py --cay-goc e2101b58
 
-== cong_cu/thu_HAOHUT1.js (bài MỚI) — trên gốc: thoát 1 · 19 đạt · 60 hỏng
+== cong_cu/thu_HAOHUT1.js (bài MỚI) — trên gốc: thoát 1 · 20 đạt · 61 hỏng (bản sau vòng sửa 1, 81 ca; trước vòng sửa: 19 đạt · 60 hỏng)
+   ✗ H12h phiếu huỷ TRƯỚC lần chốt trước KHÔNG bị trừ lại (vòng sửa 1 thêm)  — ảnh không có vuot / da_dung
    ✗ H19c chủ quán gửi 101 / -1 / "abc" / true / nhóm 100.5 / nguyên liệu -0.1 → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 403 · DUONG_LA (gốc chưa có đường)
    ✗ H19d · H19e · H10 · H8/H9 "đang áp"  — HTTP 403 · DUONG_LA
    ✗ H15a mốc trước = 0  — Cannot find module server/kho/haoHut.js
@@ -21,11 +22,12 @@ Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI c�
    ✗ H11a cột hao_hut_cho_phep · H25 · H11b bước 042  — không có cột / Cannot find module 042_hao_hut.js
    ✗ H21a · H21b · H21c · H21e · H21f màn  — chưa có ô / tab / HaoHut.jsx
    ✗ D4 bộ kiểm chạy bài này · A2 tinh.haoHutQuaNguong + HAO_HUT_MAC_DINH  — chưa có
-   XANH TRÊN GỐC (19 — ca "phải KHÔNG đổi" / nền, đúng ý): Nền ×3 · H19a · H19b · H19f (403 — gốc cũng chặn vì chưa có đường) · R1 lưu được ·
-     H16a · H16b (tồn = số đếm — giữ nguyên) · H23 · H22 (bấm lại / hai người cùng chốt — khoá cũ) · K2a · K2b (bàn giao như cũ) · H17 (đếm mù) ·
+   XANH TRÊN GỐC (20 — ca "phải KHÔNG đổi" / nền, đúng ý): Nền ×3 · H19a · H19b · H19f (403 — gốc cũng chặn vì chưa có đường) · R1 lưu được ·
+     H16a · H16b (tồn = số đếm — giữ nguyên) · H23 · H22 (bấm lại / hai người cùng chốt — khoá cũ) · K2a · K2b · K2c (bàn giao như cũ) · H17 (đếm mù) ·
      B1 có dòng vượt → chú ý · K3 · K1 · H11c (chạy lại không đổi — gốc không có bước nên không đổi) · H21d (NguyenLieu.jsx không có ô hao hụt).
 
-== Sau khi vá (HEAD): node cong_cu/thu_HAOHUT1.js → 79 đạt · 0 hỏng
-SỐ CA cong_cu/thu_HAOHUT1.js: 79
+== Sau khi vá (HEAD): node cong_cu/thu_HAOHUT1.js → 81 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HAOHUT1.js: 81
 
-== Đột biến: python3 viec/HAO-HUT-1/dot_bien.py → ĐỐI CHỨNG XANH 79 đạt · 0 hỏng · TỔNG: 23 đột biến · BẮT 23 · SỐNG 0 · HỎNG 0 · LẠC 0
+== Đột biến: python3 viec/HAO-HUT-1/dot_bien.py → ĐỐI CHỨNG XANH 81 đạt · 0 hỏng · TỔNG: 25 đột biến · BẮT 25 · SỐNG 0 · HỎNG 0 · LẠC 0
+   (vòng sửa 1 thêm VS-HUY-KHONG-CAN-DUOI → H12h, VS-AP-BAN-GIAO-AN → K2c — hai đột biến soát vòng 1 dựng, SỐNG trên bài cũ)

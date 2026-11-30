@@ -110,7 +110,29 @@ BÀI HỌC:
   đường ghi giá trị.
 ```
 
+## Vòng sửa 1
+- Lỗi 1 (cận dưới cửa sổ trừ phiếu huỷ): thêm ca **H12h** (NL HC: bán 200 g rồi huỷ TRƯỚC lần chốt R1; R2 bán 800, thiếu 24 → phải trong mức, đã dùng
+  800) + đột biến **VS-HUY-KHONG-CAN-DUOI** (`truoc.luc` → `'0000'`, đúng đột biến người soát dựng) → BẮT ✗ H12h.
+- Lỗi 2 (bàn giao chỉ bắt nhờ dò trường): thêm ca **K2c** (BG2 bán 800 g lúc màn kiểm kê R5 đang mở → thuộc kỳ sau; sáng D5 bàn giao CHỈ BG2 lệch 1 g
+  → vẫn chú ý) + đột biến **VS-AP-BAN-GIAO-AN** (chấm ngưỡng mọi chế độ, chỉ chép trường khi kiểm kê — đúng đột biến người soát dựng) → BẮT ✗ K2c.
+  Thành phẩm (K3): nếu áp ngưỡng nhầm, "đã dùng" tra theo id NGUYÊN LIỆU nên thành phẩm luôn = 0 → "không dùng mà lệch" → vẫn báo — hành vi tương đương
+  (trừ khi id thành phẩm trùng id nguyên liệu có bán); K3 giữ phép dò trường (ảnh thành phẩm như cũ — B3). Ghi CHƯA KIỂM.
+- Gọn: 042 bỏ `CREATE TABLE IF NOT EXISTS _sao_luu_042…` (no-op — themCot đã sao lưu; chú thích ghi rõ); haoHut.danhGia bỏ `?? HAO_HUT_MAC_DINH` (chết);
+  haoHut.daDungKy bỏ `p.loai <> 'DH'` (thừa); CaiDatKho: GET /hao-hut/cai-dat lỗi → ẩn phần hao hụt, phần còn lại của màn vẫn mở.
+- Nghi ngờ của người soát → Phát hiện (dưới) / CHƯA KIỂM; không sửa (ngoài Phạm vi hoặc cần chủ quán quyết).
+- Sau vòng sửa: bài **81 đạt · 0 hỏng**; gốc **20 đạt · 61 hỏng**; **25 đột biến · BẮT 25**; `npm test -- --day-du` **PASS 146 · FAIL 0 · CẢNH BÁO 1**.
+
 ## Phát hiện
+- (cần chủ quán quyết) Quản lý GIÁN TIẾP đổi được mức hao hụt: PUT /kho/nguyen-lieu/:id (duong.js:67, QUAN_LY) đổi `nhom_id` → chuyển nguyên liệu sang
+  nhóm % cao. Cùng loại với quyền tắt "Kiểm hằng ngày" của quản lý (/nguong) đã có. Đề xuất: việc sau — đổi nhóm chỉ chủ quán, hoặc ghi Diễn biến khi
+  quản lý đổi nhóm nguyên liệu. Không sửa ở đây (PUT /nguyen-lieu ghi đè cả dòng; Cấm đổi quyền ngoài phiếu).
+- (cần chủ quán quyết) Bảng Hao hụt quy ra tiền nhưng chưa có quy tắc đối soát / chưa vào màn Đối soát (LUAT §5). Bảng là BÁO CÁO (không ghi tiền);
+  đề xuất: đưa tổng tiền hao hụt tuần / tháng vào màn Đối soát ở việc sau.
+- Đêm kiểm kê ĐẦU TIÊN sau khi triển khai: chốt cũ chưa có mốc → mốc theo giờ chốt (haoHut.mocTruoc) → ly bán lúc màn tối trước đang mở tính về kỳ trước
+  → "đã dùng" đêm đầu hơi hụt, có thể báo thừa (an toàn). Từ đêm thứ hai đúng mốc.
+- Tiền tính trên `lech` đã làm tròn 3 chữ số theo đơn vị LƯU (kiemKe ghi ảnh `gon(d.lech)` — có từ KHO-GON-1): nguyên liệu lưu kg sai tối đa 0,5 g mỗi
+  lần chốt (hàng 2 triệu đ/kg ≈ 1.000 đ / lần).
+- PUT /settings chung cho chủ quán ghi khoá `kho_hao_hut_mac_dinh` không kiểm 0–100 (routes/settings.js) — giá trị lạ bị bỏ qua, áp 3 (đọc phòng thủ).
 - (ngoài phạm vi, không sửa) Hai lần kiểm kê tối cùng mốc mà lần đầu KHÔNG lệch dòng nào → không có phiếu KK → `kiemMoc` (`server/kho/kiemKe.js:71`)
   không chặn lần hai; có hai bản chốt cùng tối. Có từ KHO-GON-1, không đổi tiền. Với việc này: lần chốt thứ hai có "đã dùng" ≈ 0 → dòng lệch
   nào cũng bị báo (an toàn — báo thừa, không giấu).
