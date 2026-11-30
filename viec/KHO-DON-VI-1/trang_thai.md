@@ -147,3 +147,55 @@ Nghi ngờ Enter trong form và f.dv theo id: sửa (rẻ). Nghi ngờ ma_gui / 
   phép đổi chạy trước). Hiếm; muốn chặn hẳn thì tra ma_gui trước khi đổi — để việc sau.
 - (nghi ngờ soát vòng 1) Sửa / tắt quy cách không ghi người sửa, không vào Diễn biến. Phiếu đã ghi không đổi (lưu số đơn vị lưu). Nếu chủ quán muốn dấu vết → việc sau.
 - (có sẵn) Đổi don_vi_luu của nguyên liệu khi đã có lô / quy cách thì số cũ hiểu sai đơn vị — lỗ có từ trước, quy cách chỉ thừa hưởng.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent độc lập, 30.11) — báo cáo chép nguyên
+```
+KHÔNG ĐẠT
+Tóm lại: năm lỗi vòng 1 đều đã sửa đúng. Đường tiền giữ đúng. 32/32 đột biến bị bắt. Nhưng bản sửa lỗi 3 (đo 390 px) sinh ra một lỗi mới làm bộ
+kiểm ĐỎ trên mọi máy không có sẵn playwright cài toàn cục — trong đó có cổng PR trên GitHub. Ngoài ra trang_thai.md còn một tiêu đề ghi số cũ, và
+phatSinh.js dùng hai vị từ "có don_vi" khác nhau.
+
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_KHODONVI1.js:411–418 (T13l) — bài gọi require('playwright') và pw.chromium.launch(). Nhưng playwright KHÔNG có trong package.json lẫn
+    client/package.json (grep rỗng). Ở máy này nó chạy được chỉ vì nạp từ thư mục cài toàn cục /opt/node-tools/node_modules/playwright
+    (NODE_PATH=/usr/local/lib/node_modules_global). Mình đã đo: chạy lại bài với NODE_PATH bị xoá → "thoát 1 · ✗ T13l … không nạp được playwright
+    · 60 đạt · 1 hỏng". Hệ quả: job cong-chay của .github/workflows/cong.yml chỉ chạy npm ci trên ubuntu-24.04, nên npm test và bước A11 "xanh trên
+    PR" sẽ ĐỎ. Hook pre-commit trên Replit hay máy chủ quán cũng đỏ. Nếu máy có gói playwright mà thiếu trình duyệt Chromium thì launch() ném lỗi
+    ngoài try (:418) → "Bài thử sập", thoát 2. Kế hoạch đã hứa "không chạy được thì ghi CHƯA KIỂM + thử tay". Code lại biến chuyện thiếu công cụ
+    thành ca đỏ cứng. Đây cũng là dùng thư viện mà không khai báo, trong khi phiếu ghi "Thư viện mới: không". Cách gọn: thiếu playwright hoặc thiếu
+    Chromium thì in dòng CHƯA KIỂM và không đếm ca. — K6/K7 + K3 — NHẸ (không đụng tiền / bảo mật), nhưng CHẶN cổng C4.
+ 2. viec/KHO-DON-VI-1/trang_thai.md, tiêu đề "## Chỗ vá → đột biến (… 29 đột biến, BẮT 29 · SỐNG 0, đối chứng xanh 58 / 58)" — số của bản trước
+    vòng sửa (thật: 61 đạt · 32 đột biến · BẮT 32). Mục "Vòng sửa 1 — kết quả" chưa nói T13l chỉ xanh ở máy có playwright toàn cục. — K1 — NHẸ
+ 3. server/kho/phatSinh.js:91 — việc đọc lô dùng vị từ m?.don_vi (truthy), còn quyCach.js:16 coDonVi dùng != null && !== ''. Hai cách hiểu lệch
+    (don_vi = 0 / false trên dòng lô → 400 với lời sai). Không ghi sai số. Cách gọn: export coDonVi và dùng chung. — K4 (một vị từ) — NHẸ
+
+NGHI NGỜ:
+ - quyCach.js:68–72 docTatCa gọi tinh.doiRaDonVi không bắt lỗi — nguyên liệu có quy cách mà don_vi_hien và don_vi_luu đều rỗng → GET /nguyen-lieu 500.
+ - Lời báo "Thành phẩm / món gõ theo phần" (quyCach.js:61) cũng hiện cho dòng nhận có nguyen_lieu_id hỏng / lô không tồn tại. Chỉ là lời sai, vẫn 400.
+ - NguyenLieu.jsx khối QuyCach: ô sửa số dùng defaultValue + onBlur — máy chủ từ chối thì ô vẫn hiện số sai; danh sách tên vẫn có tên trùng đơn vị
+   của nguyên liệu (Trứng "quả").
+ - Đồng ý để việc sau: ma_gui sau khi tắt quy cách; dấu vết người sửa quy cách.
+Đơn giản: quyCach.js ganDonVi / boDoi chép cặp đọc nguyên liệu + dsBat → gộp; quyCach.js:12 tự viết dauHoi (duLieu.dauHoi có sẵn); duong.js:416 gọi
+ ganDonVi trực tiếp trong khi có kemDonVi; duongQuyCach.js:11 router cấp module (gọi factory hai lần gắn đường hai lần); duong.js:56–57 gửi quy_cach
+ cho cả nhân viên.
+
+NGHIỆM THU:    12/13 mục có bằng chứng đủ · mục thiếu / chưa đủ: B4 (T13l chỉ đo Chỉnh tồn tay và chỉ chạy ở máy có playwright; 5 màn gọi API CHƯA KIỂM)
+ A1 T1a–k, T2, T2b · A2 T3a–c, T4a–f, T5a · A3 T6 · A4 T7a/b, T8a–e, T9a–f, T10, T11a/b · A5 T12 + VS-gia-theo-don-vi, nhãn đ / {don_vi_luu}
+ B1 T13b, T13e, T13k · B2 T13f, T13g, T14d · B3 T13h, T4e, T9c · C1 gốc 1 đạt · 60 hỏng · C2 T14a–d, T10 · C3 32/32 · C4 xanh máy này, dự đoán đỏ ở cổng
+
+CHƯA SOÁT ĐƯỢC: cổng thật trên runner GitHub (mới giả lập bỏ NODE_PATH); cong.js chay; 390 px ở 5 màn gọi API; độ trễ Turso; tên đơn vị production;
+ soát bảo mật riêng.
+
+BÀI HỌC:
+ - KHOÁ: bộ kiểm thêm phép "mọi require('<gói>') trong cong_cu/thu_*.js phải có trong package.json, client/package.json hoặc là module có sẵn của node".
+ - NGUYÊN TẮC: phép đo cần công cụ ngoài kho thì thiếu công cụ phải in CHƯA KIỂM, không đếm là ca đỏ; trước khi báo xanh, chạy lại bài khi đã bỏ
+   NODE_PATH toàn cục.
+ - NGUYÊN TẮC (K4 / BAN-HANG-1): "dòng có don_vi" phải là MỘT hàm dùng chung ở mọi chỗ, kể cả chỗ chọn dữ liệu để đọc trước.
+```
+
+## Vòng sửa 2 — kế hoạch
+Lỗi 1: T13l chỉ chạy khi nạp được playwright VÀ mở được Chromium; thiếu → in "CHƯA KIỂM T13l" (không đếm ca); chạy lại bài với NODE_PATH bỏ trống
+(giả cổng PR) phải xanh. Lỗi 2: sửa tiêu đề số. Lỗi 3: export `coDonVi`, phatSinh dùng chung. Nghi ngờ rẻ: docTatCa không ném (so_hien null);
+lời báo lô / nguyên liệu không có → "Nguyên liệu / lô không có"; danh sách tên quy cách bỏ tên trùng đơn vị nguyên liệu; ô sửa số dùng key theo
+so_luu để vẽ lại khi bị từ chối. Đơn giản: gộp đọc nguyên liệu + quy cách (docNLQC), dùng duLieu.dauHoi, router tạo trong factory, quy_cach chỉ gửi
+chủ quán / quản lý, duong /ton dùng kemDonVi.

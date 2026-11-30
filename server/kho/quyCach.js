@@ -7,11 +7,12 @@
  * - them / sua: chủ quán / quản lý (quyền kiểm ở duongQuyCach.js). Số gõ theo đơn vị của nguyên liệu → lưu so_luu (đơn vị lưu).
  */
 const tinh = require('./tinh');
+const { dauHoi } = require('./duLieu');
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
-const dauHoi = (ds) => ds.map(() => '?').join(', ');
 const COT_NL = 'id, ten, don_vi_luu, don_vi_hien, he_so_doi';
 const docNL = (csdl, id) => csdl.queryOne(`SELECT ${COT_NL} FROM kho_nguyen_lieu WHERE id = ?`, [id]);
+/** MỘT vị từ "dòng gõ theo đơn vị" — dùng chung ở mọi chỗ (cả chỗ chọn lô để đọc trước — phatSinh.js). */
 const coDonVi = (d) => d?.don_vi != null && d.don_vi !== '';
 const laSo = (x) => ['number', 'string'].includes(typeof x) && String(x).trim() !== '';
 
@@ -26,13 +27,17 @@ async function dsBat(csdl, ids) {
   return ra;
 }
 
+/** Nguyên liệu (Map id → dòng) + quy cách đang bật (Map id → [...]) của các id — 2 truy vấn, 0 khi danh sách rỗng. */
+async function docNLQC(csdl, cacId) {
+  const ids = [...new Set(cacId.filter((x) => Number(x) > 0).map(Number))];
+  const nl = new Map(ids.length ? (await csdl.query(`SELECT ${COT_NL} FROM kho_nguyen_lieu WHERE id IN (${dauHoi(ids)})`, ids)).map((n) => [Number(n.id), n]) : []);
+  return { nl, qc: await dsBat(csdl, [...nl.keys()]) };
+}
+
 /** Gắn don_vi_chon vào từng mục có id nguyên liệu (layId(mục) → id | null). Mục không có nguyên liệu (thành phẩm, món) giữ nguyên. Trả lại ds. */
 async function ganDonVi(csdl, ds, layId = (x) => x.nguyen_lieu_id) {
-  const ids = [...new Set((ds || []).map(layId).filter((x) => Number(x) > 0).map(Number))];
-  if (!ids.length) return ds;
-  const nl = new Map((await csdl.query(`SELECT ${COT_NL} FROM kho_nguyen_lieu WHERE id IN (${dauHoi(ids)})`, ids)).map((n) => [Number(n.id), n]));
-  const qc = await dsBat(csdl, ids);
-  for (const x of ds) {
+  const { nl, qc } = await docNLQC(csdl, (ds || []).map(layId));
+  for (const x of ds || []) {
     const id = Number(layId(x));
     if (nl.has(id)) x.don_vi_chon = tinh.donViChon(nl.get(id), qc.get(id) || []);
   }
@@ -52,15 +57,14 @@ function doi(nl, so, donVi, quyCach) {
  * Trả hàm (dòng) → { so } | { loi }. Không dòng nào có don_vi → 0 truy vấn.
  */
 async function boDoi(tx, ds, layId, cotCu) {
-  const ids = [...new Set((ds || []).filter(coDonVi).map(layId).filter((x) => Number(x) > 0).map(Number))];
-  const nl = new Map(ids.length ? (await tx.query(`SELECT ${COT_NL} FROM kho_nguyen_lieu WHERE id IN (${dauHoi(ids)})`, ids)).map((n) => [Number(n.id), n]) : []);
-  const qc = await dsBat(tx, [...nl.keys()]);
+  const { nl, qc } = await docNLQC(tx, (ds || []).filter(coDonVi).map(layId));
   return (d) => {
     if (!coDonVi(d)) return { so: d?.[cotCu] };
     if (d.so == null || String(d.so).trim() === '') return { so: '' };   // ô trống — hàm gọi hiểu như dạng cũ (bàn giao: = đúng chốt)
     const id = Number(layId(d));
     if (!nl.has(id)) {
-      return id > 0 ? loi(400, 'KHONG_THAY', 'Nguyên liệu không có') : loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Thành phẩm / món gõ theo phần — không chọn đơn vị');
+      return id > 0 ? loi(400, 'KHONG_THAY', 'Nguyên liệu không có')
+        : loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Dòng này không chọn đơn vị được (thành phẩm / món gõ theo phần, hoặc nguyên liệu / lô không có)');
     }
     return doi(nl.get(id), laSo(d.so) ? d.so : NaN, d.don_vi, qc.get(id) || []);
   };
@@ -70,7 +74,11 @@ async function boDoi(tx, ds, layId, cotCu) {
 async function docTatCa(csdl) {
   return (await csdl.query(`SELECT q.id, q.nguyen_lieu_id, q.don_vi, q.so_luu, q.dang_dung, l.don_vi_luu, l.don_vi_hien, l.he_so_doi FROM kho_quy_cach q
     JOIN kho_nguyen_lieu l ON l.id = q.nguyen_lieu_id ORDER BY q.nguyen_lieu_id, q.id`)).map(({ don_vi_luu, don_vi_hien, he_so_doi, ...q }) => ({ ...q,
-    so_hien: tinh.doiRaDonVi({ don_vi_luu, don_vi_hien, he_so_doi }, q.so_luu, don_vi_hien || don_vi_luu) }));
+    so_hien: soHien({ don_vi_luu, don_vi_hien, he_so_doi }, q.so_luu) }));
+}
+/** so_luu → số theo đơn vị hiện; nguyên liệu thiếu đơn vị → null (không làm hỏng cả danh sách). */
+function soHien(nl, soLuu) {
+  try { return tinh.doiRaDonVi(nl, soLuu, nl.don_vi_hien || nl.don_vi_luu); } catch { return null; }
 }
 
 /** "1 <quy cách> = so <so_don_vi>" → so_luu. so_don_vi trống = đơn vị hiện. Quy cách KHÔNG lồng quy cách (chủ quán 30.11: thùng gõ theo gam). */
@@ -113,4 +121,4 @@ async function sua(csdl, id, b, luc) {
 const donMoCoi = (tx, nguyenLieuId) => tx.run('DELETE FROM kho_quy_cach WHERE nguyen_lieu_id = ? AND NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE id = ?)',
   [nguyenLieuId, nguyenLieuId]);
 
-module.exports = { boDoi, ganDonVi, docTatCa, them, sua, donMoCoi };
+module.exports = { coDonVi, boDoi, ganDonVi, docTatCa, them, sua, donMoCoi };

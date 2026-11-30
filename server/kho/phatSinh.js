@@ -88,7 +88,7 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, maGui, luc, t
   const ds = [];
   const vao = Array.isArray(muc) ? muc : [];
   // KHO-DON-VI-1: đổi { so, don_vi } TRƯỚC phép kiểm lượng và so số còn của lô; lô → nguyên liệu của lô (lô thành phẩm → chặn). Chỉ đọc lô của dòng có don_vi.
-  const loCo = [...new Set(vao.filter((m) => m?.don_vi && Number(m?.lo_id)).map((m) => Number(m.lo_id)))];
+  const loCo = [...new Set(vao.filter((m) => quyCach.coDonVi(m) && Number(m?.lo_id)).map((m) => Number(m.lo_id)))];
   const nlCuaLo = new Map(loCo.length ? (await tx.query(`SELECT id, nguyen_lieu_id FROM kho_lo WHERE id IN (${duLieu.dauHoi(loCo)})`, loCo))
     .map((l) => [Number(l.id), l.nguyen_lieu_id]) : []);
   const doiSo = await quyCach.boDoi(tx, vao, (m) => (Number(m?.lo_id) ? nlCuaLo.get(Number(m.lo_id)) : m?.nguyen_lieu_id), 'luong');

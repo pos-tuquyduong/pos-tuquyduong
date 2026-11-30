@@ -162,7 +162,9 @@ function QuyCach({ nl, ds, ten, tai }) {
     setDang(true);
     try { await lam(); baoXong(tin); await tai(); return true; } catch (e) { baoLoiTu('lưu quy cách', e); return false; } finally { setDang(false); }
   };
-  const tenMoi = moi.don_vi || ten[0] || '';
+  const trungDv = [nl.don_vi_luu, nl.don_vi_hien].map((x) => String(x || '').trim().toLowerCase());
+  const tenChon = ten.filter((t) => !trungDv.includes(t));   // tên trùng đơn vị của nguyên liệu (Trứng "quả") máy chủ sẽ từ chối — không đưa ra chọn
+  const tenMoi = moi.don_vi || tenChon[0] || '';
   return (
     // khối nằm trong <form> sửa nguyên liệu: Enter ở ô quy cách KHÔNG gửi form nguyên liệu
     <div style={{ marginTop: '0.75rem' }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
@@ -170,8 +172,12 @@ function QuyCach({ nl, ds, ten, tai }) {
       {ds.map((q) => (
         <div key={q.id} className="kho-dong">
           <span>1 {q.don_vi} =</span>
-          <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label={`1 ${q.don_vi} bằng bao nhiêu ${dvHien}`} defaultValue={soGon(q.so_hien)}
-            onBlur={(e) => e.target.value !== '' && Math.abs(Number(e.target.value) - q.so_hien) > 1e-9 && ghi(() => api.put(`/kho/quy-cach/${q.id}`, { so: e.target.value, so_don_vi: dvHien }), `Đã sửa quy cách ${q.don_vi}`)} />
+          <input key={`${q.id}-${q.so_luu}`} className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label={`1 ${q.don_vi} bằng bao nhiêu ${dvHien}`} defaultValue={soGon(q.so_hien)}
+            onBlur={async (e) => {   // máy chủ từ chối / ô trống → trả lại số đang lưu (không để ô hiện số sai)
+              const o = e.target;
+              if (Math.abs(Number(o.value) - q.so_hien) <= 1e-9) return;
+              if (o.value === '' || !(await ghi(() => api.put(`/kho/quy-cach/${q.id}`, { so: o.value, so_don_vi: dvHien }), `Đã sửa quy cách ${q.don_vi}`))) o.value = soGon(q.so_hien);
+            }} />
           <span style={{ flex: 1 }}>{dvHien}{!q.dang_dung && <span className="kho-nho"> · đã tắt</span>}</span>
           <button type="button" className="btn btn-sm btn-outline" disabled={dang} onClick={() => ghi(() => api.put(`/kho/quy-cach/${q.id}`, { dang_dung: q.dang_dung ? 0 : 1 }),
             `${q.dang_dung ? 'Đã tắt' : 'Đã bật'} quy cách ${q.don_vi}`)}>{q.dang_dung ? 'Tắt' : 'Bật'}</button>
@@ -180,7 +186,7 @@ function QuyCach({ nl, ds, ten, tai }) {
       <div className="kho-dong">
         <span>1</span>
         <select className="input kho-chon-dv" aria-label="Tên quy cách" value={tenMoi} onChange={(e) => setMoi({ ...moi, don_vi: e.target.value })}>
-          {ten.map((t) => <option key={t} value={t}>{t}</option>)}
+          {tenChon.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
         <span>=</span>
         <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label={`Số ${dvHien}`} value={moi.so} onChange={(e) => setMoi({ ...moi, so: e.target.value })} />

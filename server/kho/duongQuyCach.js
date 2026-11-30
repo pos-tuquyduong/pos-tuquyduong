@@ -8,11 +8,11 @@ const { checkRole } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const quyCach = require('./quyCach');
 
-const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
 
 /** lam(req) → { loi } hoặc dữ liệu; trùng tên (UNIQUE nguyên liệu + đơn vị) → 409 TEN_TRUNG (loiGhiKho của duong.js truyền vào). */
 module.exports = (loiGhiKho) => {
+  const router = express.Router();
   const tra = (lam) => async (req, res) => {
     try {
       const r = await lam(req);

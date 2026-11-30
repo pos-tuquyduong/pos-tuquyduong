@@ -53,8 +53,8 @@ const doc = (lay) => async (req, res) => {
 
 // ── Nguyên liệu ──
 // Giá nhập (giá vốn) chỉ cho chủ quán / quản lý — danh sách CHO PHÉP, cùng khuôn checkRole (vai trò lạ cũng không thấy).
-router.get('/nguyen-lieu', doc(async (req) => ({ ...(await duLieu.docNguyenLieu(csdl, !['owner', 'manager'].includes(req.user.role))),
-  quy_cach: await quyCach.docTatCa(csdl), ten_quy_cach: tinh.TEN_QUY_CACH })));   // KHO-DON-VI-1: quy cách (cả cái đã tắt) + tên chọn được
+router.get('/nguyen-lieu', doc(async (req) => ({ ...(await duLieu.docNguyenLieu(csdl, anGia(req))),   // KHO-DON-VI-1: quy cách (cả cái đã tắt) + tên — chỉ người sửa được
+  ...(!anGia(req) && { quy_cach: await quyCach.docTatCa(csdl), ten_quy_cach: tinh.TEN_QUY_CACH }) })));
 
 router.post('/nguyen-lieu', QUAN_LY, async (req, res) => {
   const cot = duLieu.cotNguyenLieu(req.body || {});
@@ -413,7 +413,7 @@ router.get('/mon-chua-san', QUAN_LY, doc(() => banHang.monChuaSan(csdl, getNow()
 router.get('/ton', NHAN_VIEN, doc(async (req) => {
   const luc = getNow();
   const r = await duLieu.docTon(csdl, luc);
-  await quyCach.ganDonVi(csdl, r.nguyen_lieu, (n) => n.id);   // KHO-DON-VI-1
+  await kemDonVi('nguyen_lieu', (n) => n.id)(r);   // KHO-DON-VI-1
   const duoc = await duocChinhTay(csdl, req);
   // Q11: người chỉnh tay thấy ĐÚNG số máy chủ dùng (gồm phiếu chờ — Q4) cho thứ đang có phiếu chờ; nhân viên không nhận
   return { ...(anGia(req) ? tinh.boGia(r) : r), duoc_chinh_tay: duoc, ...(duoc && { ton_kiem: await kiemKe.tonKiemCoCho(csdl) }), moc: await kiemKe.docMoc(csdl), moc_luc: luc };
