@@ -27,13 +27,32 @@ Màn nào không nằm trong menu chính thì luôn có nút ← ở TRÊN cùng
   max-width hợp lý); nút đứng tận mép xa ô nó thuộc về; ô tick lệch dòng với chữ; vùng chạm < 44 px ở điện thoại; thanh dính bị che (overflow cha).
   Sửa bằng CSS / bố cục chung (biến, lớp dùng lại), KHÔNG đổi luồng, chữ, logic.
 - B3 Màn của việc khác đang chạy / sắp chạy (Kho/** → KHO-MON-1; Customers.jsx → MATKHAU-1; GiaoHang/** → KH-MUA-2): CHỈ chụp + ghi bảng, KHÔNG sửa
-  (trừ gắn NutLui cho GiaoHang nếu KH-MUA-2 đã gộp lúc chat ghép main; chưa gộp → ghi Phát hiện). Màn Bán hàng: theo `ban_mau_pos/DAC_TA.md`, không thiết
+  (KH-MUA-2 đã gộp 30.11 → ĐƯỢC gắn NutLui cho GiaoHang). Màn Bán hàng: theo `ban_mau_pos/DAC_TA.md`, không thiết
   kế lại — chỉ sửa lỗi hiển thị đúng bảng B2.
 ### C. Kiểm
 - C1 thu_GIAODIEN5 ĐỎ trên d4f446a9 (đột biến từng màn bỏ NutLui + đối chứng). thu_GIAODIEN3 / 4 / 4b xanh; `bash ban_mau_pos/chay_thu.sh` 186 / 0.
 - C2 `cd client && npm run build`; `npm test`; `--day-du`; `node tu_chay/cong.js chay` ĐẠT.
 - C3 Thử tay (báo cáo): (1) điện thoại: Quản lý › Mã giảm giá → thấy ← ở trên, bấm về Quản lý; (2) Bán hàng › Giao hàng → ← về Bán hàng; (3) mở 2 màn
   trong bảng ra_soat.md đã sửa, so ảnh trước / sau.
+
+### D. Bố trí điện thoại mới — chủ quán chốt 30.11.2026 14:37 ("đồng ý thiết kế mới" = 1A 2A 3A)
+Bản thử chủ quán duyệt: `viec/GIAO-DIEN-5/ban_thu_bo_tri.html` (= https://claude.ai/artifact/8SLZBjCqGTuP78HA2RZkM9). CHỈ đổi bố trí ĐIỆN THOẠI
+(dưới mốc thanh dưới hiện có); máy tính / máy tính bảng ngang GIỮ thanh bên trái như cũ (`MAY_TINH`).
+- D1 (1A) Thanh dưới: thứ tự **Hôm nay · Đơn · Bán hàng · Khách · Thêm** — "Bán hàng" ở GIỮA, nút tròn đỏ viền vàng nổi lên (≈ 58 px, nhô ~26 px trên
+  thanh), chữ "Bán hàng" dưới nút; các mục khác như cũ. Nhân viên không có quyền Hôm nay: **Đơn · Bán hàng · Khách · Thêm** (Bán hàng vẫn là nút tròn).
+  Đổi ở `QuanLy/menu.js` `DIEN_THOAI` (một chỗ) + kiểu nút ở Layout / CSS. Bài cũ `thu_BH2.js` F2 / F3 khoá thứ tự cũ → bài SỬA thường (LUAT §6.8, chủ quán
+  đã duyệt đổi): ĐỎ trên gốc, ghi SỐ CA.
+- D2 (2A) Màn Bán hàng, hàng trên cùng (`BanHangMoi.jsx` ~dòng 488–492): bỏ 3 nút chữ to lệch phải → MỘT hàng: tên quán "Tứ Quý Đường" (chữ có chân, đỏ) bên
+  trái + 3 nút biểu tượng nhỏ (≈ 58 × 46 px, biểu tượng trên, chữ 10 px dưới, `flex: none`, không xuống dòng): **Giao** (số đơn đang giao nếu có sẵn số —
+  không có thì không hiện số, KHÔNG gọi thêm máy chủ) · **Màn khách** (giữ nguyên MaGhepManKhach, chỉ đổi kiểu nút) · **Kiểu màn** (mở đúng khung cài đặt
+  kiểu màn như nút cũ). Không tràn ở 360 / 390 px. Máy tính: giữ như cũ hoặc cùng kiểu — chọn cái gọn hơn, ghi lý do.
+- D3 Ô tìm khách (`ThanhKhach.jsx`): chữ gợi ý "Tìm khách: SĐT hoặc tên"; nút quét thẻ ở điện thoại chỉ còn biểu tượng máy ảnh (`aria-label="Quét thẻ"`,
+  ≥ 44 px), máy tính giữ "Quét thẻ". Hành vi giữ nguyên (trống = khách lẻ, không tạo khách — luật 6).
+- D4 (3A) Menu "Thêm" (ngăn kéo từ MÉP PHẢI, giữ nền sơn mài đỏ, tên quán + "Đông Y Dưỡng Thể", người dùng + Đăng xuất): CHỈ các mục KHÔNG có ở thanh dưới,
+  theo quyền: **Đơn App (số đỏ → nền vàng) · Kho · Giao hàng · Màn khách · Quản lý**. "Màn khách" trong menu: về Bán hàng và mở khung mã ghép như bấm nút
+  Màn khách; nếu làm vậy phải sửa luồng phức tạp → bỏ mục này khỏi menu, ghi Phát hiện. Ngăn kéo rộng ≈ 78 % màn. Thanh bên máy tính KHÔNG đổi.
+- D5 Thử: thu_GIAODIEN5 thêm ca D1–D4 (thứ tự thanh dưới đủ quyền / nhân viên, nút giữa có lớp nút tròn, hàng trên BanHang có 3 nút + không tràn 360 px,
+  menu Thêm điện thoại không chứa Bán hàng / Hôm nay / Đơn / Khách, thanh bên máy tính vẫn đủ 7 mục). Chụp 360 · 390 px trước / sau vào ra_soat.md.
 
 ## Phạm vi
 - viec/GIAO-DIEN-5/**
@@ -48,6 +67,7 @@ Màn nào không nằm trong menu chính thì luôn có nút ← ở TRÊN cùng
 - client/src/pages/CaiDat/**
 - client/src/pages/QuanLy/**
 - client/src/pages/Orders.jsx
+- client/src/components/Layout.jsx
 - client/src/pages/Reports.jsx
 - client/src/pages/DonApp.jsx
 - client/src/pages/ManKhach/**
@@ -61,7 +81,7 @@ Màn nào không nằm trong menu chính thì luôn có nút ← ở TRÊN cùng
 - kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
-~200 dòng code (NutLui + CSS sửa lỗi) + ~150 dòng thử + ảnh chụp. Lỗi tìm ra vượt ngân sách → sửa lỗi ở màn hay dùng trước (Bán hàng, Đơn, Khách,
+~200 dòng code (NutLui + CSS sửa lỗi) + ~120 dòng mục D + ~150 dòng thử + ảnh chụp. Lỗi tìm ra vượt ngân sách → sửa lỗi ở màn hay dùng trước (Bán hàng, Đơn, Khách,
 Hôm nay), phần còn lại ghi Phát hiện cho đợt sau.
 
 ## Đổi cấu trúc DB
