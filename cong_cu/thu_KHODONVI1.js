@@ -275,6 +275,7 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T8d · C2] kiểm kê tối (đếm mù) · bàn giao sáng — cùng khuôn { so, don_vi }');
+  datGio('2026-11-30T21:00:00');   // huỷ phiếu (sửa) lúc 08:00 — màn kiểm mở SAU đó (gocCua so huy_luc >= mốc)
   await ghiDb('UPDATE kho_nguyen_lieu SET kiem_hang_ngay = 1 WHERE id IN (?, ?)', [nCP, nCam]);
   const kk = await goi('nv', 'GET', '/kho/kiem-ke?che_do=kiemke');
   const dongKK = kk.dong || [];
