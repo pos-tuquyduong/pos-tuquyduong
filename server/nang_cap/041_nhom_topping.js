@@ -28,7 +28,8 @@ module.exports.chay = async (tx, { themCot }) => {
   const max = await tx.queryOne('SELECT COALESCE(MAX(thu_tu), 0) AS m FROM pos_nhom_mon');
   await tx.run('INSERT OR IGNORE INTO pos_nhom_mon (ma, ten, thu_tu, tao_luc) VALUES (?, ?, ?, ?)', [MA_NHOM_TOPPING, TEN_NHOM_TOPPING, Number(max.m) + 1, getNow()]);
 
-  if (await coBang('pos_products')) {
+  if (!(await coBang('pos_products'))) return;   // kho mới / kho thử không có bảng món: chỉ cột + nhóm cố định
+  {
     const can = await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE (COALESCE(la_topping, 0) = 1 AND COALESCE(category, '') <> ?)
       OR (category = ? AND COALESCE(la_topping, 0) <> 1)`, [MA_NHOM_TOPPING, MA_NHOM_TOPPING]);
     if (Number(can.n) > 0) {
