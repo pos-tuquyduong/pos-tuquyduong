@@ -25,7 +25,7 @@
 - Người gác chặn: [B-BIMAT-CHU] chạy bài thử chưa commit (bài có biến khoá ký JWT của máy chủ thử) và ghi file có chữ đó bằng bash → commit bài trước rồi chạy,
   ghi file bằng Edit (đúng luật skill); [B-PHANTICH] lệnh nối python + node / ls có `$'…'` → tách lệnh; [B-CD-VITRI] `cd client` giữa lệnh → cd đứng đầu.
 
-## Chỗ vá → đột biến (viec/KHO-DON-VI-1/dot_bien.py — 32 đột biến, BẮT 32 · SỐNG 0, đối chứng xanh 61 / 61 — số sau vòng sửa 2)
+## Chỗ vá → đột biến (viec/KHO-DON-VI-1/dot_bien.py — 34 đột biến, BẮT 34 · SỐNG 0, đối chứng xanh 62 / 62 — số sau vòng sửa 4)
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
 | tinh.heSoVeLuu — so loại khối / thể tích | VS-bo-kiem-loai (T1f) |
@@ -46,7 +46,9 @@
 | kiemKe.luuKiem — gọi soLuu | BV-doi-kiem-ke (T8e) |
 | duong POST /quy-cach — QUAN_LY | BV-quyen-them-quy-cach (T4b) |
 | duong PUT /quy-cach/:id — QUAN_LY | BV-quyen-sua-quy-cach (T4b) |
-| quyCach.them — tên không trùng đơn vị của nguyên liệu | VS-ten-trung-don-vi (T5b) |
+| tinh.tenQuyCachThemDuoc — tên không trùng đơn vị của nguyên liệu (dùng ở quyCach.them + danh sách màn) | VS-ten-trung-don-vi (T5b / T4h) |
+| tinh.tenQuyCachThemDuoc — bỏ tên nguyên liệu đã có (vòng sửa 4) | VS-ten-them-con-trung (T4h) |
+| duong GET /nguyen-lieu — quy cách chỉ cho chủ quán / quản lý (vòng sửa 2, khoá ở vòng 4) | BV-quy-cach-cho-nv (T4g) |
 | quyCach.soQuyCach — số > 0 | VS-quy-cach-so-0 (T5c) |
 | quyCach.doi — gọi tinh.doiVeLuu (một quy tắc — một hàm, vòng sửa 1) | VS-chep-cong-thuc (T1k) |
 | duong DELETE /nguyen-lieu — dọn quy cách | BV-xoa-mo-coi (T4f) |
@@ -57,14 +59,14 @@
 | chung.soSanh — nhiều / ít hơn | VS-xem-truoc-dao (T13b) |
 | chung.doiGan — không lấy quy cách | VS-doi-gan-lay-goi (T13c) |
 | ChonDonVi.jsx — nhánh vẽ | BV-chon-don-vi-null (T13j) |
-| kho.css .kho-chon-dv — không tràn 390 px (vòng sửa 1) | VS-chon-qua-rong (T13l) |
+| kho.css .kho-chon-dv — không tràn 390 px (vòng sửa 1) | VS-chon-qua-rong (ĐO390 — dòng riêng) |
 | kho.css .kho-chon-dv — cao ≥ 44 px | VS-chon-thap (T13i) |
 
 Tên đột biến: VS-bo-kiem-loai · VS-nhan-chia-1000 · VS-dao-ti-so · VS-bo-don-vi-hien · VS-chon-lap-bi-danh · VS-tin-so-man · BV-dang-cu ·
 VS-quy-cach-khac-nl · VS-quy-cach-tat · VS-o-trong-thanh-0 · VS-thanh-pham-lot · BV-doi-nhan · VS-gia-theo-don-vi · BV-doi-phat-sinh ·
 VS-lo-khong-theo-nl · BV-doi-chinh-tay · BV-doi-kiem-ke · BV-quyen-them-quy-cach · BV-quyen-sua-quy-cach · VS-ten-trung-don-vi · VS-quy-cach-so-0 ·
 BV-xoa-mo-coi · BV-gan-don-vi-ton · BV-gan-don-vi-phat-sinh · BV-gan-don-vi-kiem-ke · VS-man-gui-so-da-doi · VS-xem-truoc-dao · VS-doi-gan-lay-goi ·
-BV-chon-don-vi-null · VS-chep-cong-thuc · VS-chon-qua-rong · VS-chon-thap
+BV-chon-don-vi-null · VS-chep-cong-thuc · VS-chon-qua-rong · VS-chon-thap · VS-ten-them-con-trung · BV-quy-cach-cho-nv
 
 ## Soát độc lập — vòng 1 (/ra-soat, agent độc lập, 30.11) — báo cáo chép nguyên
 ```
@@ -262,3 +264,13 @@ Chỉ đúng 3 lỗi lần soát nêu + 2 nghi ngờ của chính lỗi đó:
    đã tắt); `quyCach.them` dùng chính hàm đó để chặn (đã có → 409 TEN_TRUNG, sai tên → 400 DON_VI_SAI); GET /nguyen-lieu gửi sẵn danh sách theo
    từng nguyên liệu; màn bỏ trungDv. Ca T4h + đột biến VS-ten-them-con-trung. Trả số cũ khi bị từ chối (onBlur): cần thao tác trên trình duyệt có
    máy chủ — CHƯA KIỂM bằng máy, ghi thử tay.
+
+## Vòng sửa 4 — kết quả
+- Lỗi 1: ĐO390 in dòng riêng (✓ / ✗ / ~ CHƯA KIỂM), KHÔNG nằm trong dòng tổng; đo hỏng → bài thoát 1; trình duyệt hỏng giữa chừng → CHƯA KIỂM (không
+  sập). SỐ CA 62 ở mọi máy (cong.js soCa đọc dòng tổng). VS-chon-qua-rong neo `✗ ĐO390` → BẮT (máy này có Chromium).
+- Lỗi 2: T4g (nhân viên GET /nguyen-lieu không có quy_cach / ten_quy_cach_them) + BV-quy-cach-cho-nv → BẮT.
+- Lỗi 3: `tinh.tenQuyCachThemDuoc(nl, daCo)` — MỘT hàm (chuanDonVi) cho danh sách màn (GET /nguyen-lieu → ten_quy_cach_them theo nguyên liệu) và phép chặn
+  `quyCach.them` (đã có → 409 TEN_TRUNG, sai → 400 DON_VI_SAI); màn bỏ trungDv, hết tên thì ẩn dòng Thêm. T4h + VS-ten-them-con-trung → BẮT.
+  Trả số cũ khi máy chủ từ chối (onBlur NguyenLieu.jsx): CHƯA KIỂM bằng máy (cần trình duyệt + máy chủ thật) → thử tay.
+- Bài thử 62 đạt · 0 hỏng + ✓ ĐO390; gốc 1 đạt · 61 hỏng (chỉ T14b — K5); 34 đột biến BẮT 34; `npm test -- --day-du` PASS 143 · FAIL 0 · CẢNH BÁO 1.
+SOÁT LẦN CUỐI: chat soát thay
