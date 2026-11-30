@@ -302,6 +302,7 @@ async function main() {
     await ghiDb('UPDATE pos_products SET is_active = 1 WHERE id IN (?, ?)', [TRA2, CAM]);
     // B4: câu trả App (/api/kh/menu) — món thường mang đúng topping[]; topping không bán riêng không hiện như món; bán riêng: nhom 'topping', nhom_ten 'Topping'
     await congThuc(T3, 'lam_san');
+    await congThuc(T2, 'lam_san');   // topping có công thức mới "bán được" — App chỉ đưa topping bán được vào topping[]
     await goi('chu', 'PUT', `/pos/kho/mon/${T3}`, { gia_ban_rieng: 9000 });
     const menu = await goi(null, 'GET', '/kh/menu');
     const ds = menu.j.data || [];
