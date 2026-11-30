@@ -31,7 +31,7 @@ DOT_BIEN = [
   # ── A4: đường ghi — máy chủ đổi, không tin số màn ──
   ('VS-tin-so-man', [(Q, "    if (!coDonVi(d)) return { so: d?.[cotCu] };", "    if (!coDonVi(d) || d?.[cotCu] != null) return { so: d?.[cotCu] };", 1)], r'✗ T(12|7a|8b) '),
   ('BV-dang-cu', [(Q, "    if (!coDonVi(d)) return { so: d?.[cotCu] };", "    if (!coDonVi(d)) return loi(400, 'DON_VI_KHONG_DOI_DUOC', 'x');", 1)], r'✗ T10 '),
-  ('VS-quy-cach-khac-nl', [(Q, "d.don_vi, qc.get(id) || []);", "d.don_vi, [...qc.values()].flat());", 1)], r'✗ T9a '),
+  ('VS-quy-cach-khac-nl', [(Q, "d.don_vi, qc.get(id) || []);", "d.don_vi, [...qc.values()].flat());", 1)], r'✗ T9f '),
   ('VS-quy-cach-tat', [(Q, "WHERE dang_dung = 1 AND nguyen_lieu_id IN", "WHERE nguyen_lieu_id IN", 1)], r'✗ T9c '),
   ('VS-o-trong-thanh-0', [(Q, "    if (d.so == null || String(d.so).trim() === '') return { so: '' };", "", 1)], r'✗ T14a '),
   ('VS-thanh-pham-lot', [(Q, ": loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Thành phẩm / món gõ theo phần — không chọn đơn vị');", ": { so: d.so };", 1)], r'✗ T9e '),

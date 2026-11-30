@@ -240,6 +240,9 @@ async function main() {
   ];
   k('T9a g → ml · quy cách của nguyên liệu KHÁC (gói Cà phê cho Cam) · quy cách không có → 400 DON_VI_KHONG_DOI_DUOC, không tạo phiếu',
     bi.every((r) => r.status === 400 && r.code === 'DON_VI_KHONG_DOI_DUOC') && (await demPhieu('PN')) === truoc, bi.map(moTa).join(' / '));
+  const nhieu = await goi('nv', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nCP, so: 1, don_vi: 'gói' }, { nguyen_lieu_id: nCam, so: 1, don_vi: 'gói' }] });
+  k('T9f MỘT phiếu nhiều dòng: dòng Cà phê theo gói hợp lệ nhưng dòng Cam mượn "gói" của Cà phê → 400 DON_VI_KHONG_DOI_DUOC, không tạo phiếu',
+    nhieu.status === 400 && nhieu.code === 'DON_VI_KHONG_DOI_DUOC' && (await demPhieu('PN')) === truoc, moTa(nhieu));
   const qcChai = await mot("SELECT id FROM kho_quy_cach WHERE nguyen_lieu_id = ? AND don_vi = 'chai'", [nSiro]);
   const tat = await goi('ql', 'PUT', `/kho/quy-cach/${qcChai?.id}`, { dang_dung: 0 });
   const sauTat = await goi('nv', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nSiro, so: 1, don_vi: 'chai' }] });
@@ -416,7 +419,9 @@ async function main() {
     try {
       const pg = await tr.newPage({ viewport: { width: 390, height: 800 } });
       await pg.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${hm}</body></html>`);
-      ket = await pg.evaluate(() => ({ tran: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      // tràn = trang cuộn ngang HOẶC phần tử nào đó lòi ra ngoài mép phải 390 px (bị khung cha cắt thì người dùng cũng không thấy hết)
+      ket = await pg.evaluate(() => ({ tran: Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ...[...document.body.querySelectorAll('*')].map((e) => Math.ceil(e.getBoundingClientRect().right - window.innerWidth))),
         cao: document.querySelector('.kho-chon-dv')?.getBoundingClientRect().height ?? 0 }));
     } finally { await tr.close(); }
     k('T13l Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px', !!ket && ket.tran <= 0 && ket.cao >= 44, js(ket));
