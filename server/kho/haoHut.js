@@ -62,7 +62,7 @@ async function daDungKy(csdl, truoc, moc, mocLuc) {
   const dung = new Map();
   const cong = (ds, dau) => ds.forEach((r) => dung.set(Number(r.id), (dung.get(Number(r.id)) || 0) + dau * Number(r.n)));
   const cau = (dk) => `SELECT d.nguyen_lieu_id AS id, -SUM(d.so_luong) AS n FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
-    WHERE d.nguyen_lieu_id IS NOT NULL AND d.loai IN ${LOAI_DUNG} AND p.loai <> 'DH' AND ${dk} GROUP BY d.nguyen_lieu_id`;
+    WHERE d.nguyen_lieu_id IS NOT NULL AND d.loai IN ${LOAI_DUNG} AND ${dk} GROUP BY d.nguyen_lieu_id`;   // đơn đặt hàng (DH) chỉ có dòng 'dat'
   cong(await csdl.query(cau("p.trang_thai IN ('da_duyet', 'cho_duyet') AND p.id > ? AND p.id <= ?"), [truoc.moc, moc]), 1);
   if (truoc.luc) cong(await csdl.query(cau("p.trang_thai = 'huy' AND p.id <= ? AND p.huy_luc > ? AND p.huy_luc <= ?"), [truoc.moc, truoc.luc, mocLuc]), -1);
   for (const [id, n] of dung) dung.set(id, Math.max(0, n));
@@ -78,7 +78,7 @@ async function choKiemKe(csdl, moc, mocLuc) {
 /** Dòng NGUYÊN LIỆU của kiểm kê tối → trường thêm vào ảnh chốt. */
 function danhGia(hh, id, lech) {
   const daDung = hh.daDung.get(id) || 0;
-  const phanTram = hh.phanTram.get(id)?.phan_tram ?? tinh.HAO_HUT_MAC_DINH;
+  const phanTram = hh.phanTram.get(id).phan_tram;   // bangPhanTram phủ MỌI nguyên liệu (cùng giao dịch)
   const vuot = tinh.haoHutQuaNguong({ daDung, lech, phanTram });
   return { moc: hh.moc, da_dung: gon(daDung), phan_tram: phanTram, vuot, trong_muc: !vuot && Math.abs(lech) > tinh.SAI_SO, gia: hh.gia.get(id) ?? null };
 }

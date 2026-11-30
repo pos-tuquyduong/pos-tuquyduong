@@ -29,7 +29,8 @@ export default function CaiDatKho({ vaiTro }) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState('');
 
-  const tai = () => Promise.all([api.get('/kho/cai-dat-viec'), api.get('/kho/viec-mau'), api.get('/kho/nguyen-lieu'), api.get('/kho/hao-hut/cai-dat')])
+  const tai = () => Promise.all([api.get('/kho/cai-dat-viec'), api.get('/kho/viec-mau'), api.get('/kho/nguyen-lieu'),
+    api.get('/kho/hao-hut/cai-dat').catch(() => null)])   // HAO-HUT-1: đường này lỗi → ẩn phần hao hụt, phần còn lại của màn vẫn mở
     .then(([c, m, n, h]) => { setCd(c); setMau(m.mau); setNl(n.nguyen_lieu.filter((x) => x.dang_dung)); setNguong({}); setHh(h); setPt(PT_TRONG); })
     .catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
@@ -53,7 +54,7 @@ export default function CaiDatKho({ vaiTro }) {
     for (const [id, v] of Object.entries(pt.nl)) than.nguyen_lieu.push({ id: Number(id), phan_tram: soPT(v) });
     ghi(() => api.put('/kho/hao-hut', than), 'lưu hao hụt cho phép', 'Đã lưu hao hụt cho phép');
   };
-  const nutLuuPT = chuQuan && <button className="btn btn-primary" disabled={dang || (pt.mac_dinh === undefined && !Object.keys(pt.nhom).length
+  const nutLuuPT = chuQuan && hh && <button className="btn btn-primary" disabled={dang || (pt.mac_dinh === undefined && !Object.keys(pt.nhom).length
     && !Object.keys(pt.nl).length)} onClick={luuPT}>Lưu hao hụt</button>;
 
   return (
@@ -70,6 +71,7 @@ export default function CaiDatKho({ vaiTro }) {
         Nhân viên xuất kho không cần duyệt (pha chế, phát sinh trừ ngay — chủ / quản lý xem ở Diễn biến)</label>
       {!chuQuan && <p className="kho-nho">Chỉ chủ quán đổi số ca, quyền chỉnh tồn tay và công tắc xuất kho.</p>}
 
+      {hh && (<>
       <h4 className="kho-muc">Hao hụt cho phép khi kiểm kê tối</h4>
       <p className="kho-nho">% của lượng đã dùng từ lần kiểm kê trước. Lệch trong mức → máy ghi hao hụt, không báo; vượt mức (thiếu hoặc dư) → báo ở Diễn biến.
         Ô trống = theo cấp trên: nguyên liệu → nhóm → mặc định. Ô từng nguyên liệu nằm ở bảng ngưỡng bên dưới.{!chuQuan && ' Chỉ chủ quán đổi.'}</p>
@@ -88,6 +90,7 @@ export default function CaiDatKho({ vaiTro }) {
         </div>
       ))}
       {nutLuuPT}
+      </>)}
 
       <h4 className="kho-muc">Việc cố định hằng ngày</h4>
       {mau.map((m, i) => (
@@ -122,9 +125,11 @@ export default function CaiDatKho({ vaiTro }) {
           <span className="kho-nho">{n.don_vi_luu}</span>
           <label className="kho-nho"><input type="checkbox" checked={oNguong(n).kiem_hang_ngay === 1}
             onChange={(e) => setNguong({ ...nguong, [n.id]: { ...oNguong(n), kiem_hang_ngay: e.target.checked ? 1 : 0 } })} /> Kiểm hằng ngày</label>
+          {hh && (<>
           <input className="input kho-hep" inputMode="decimal" aria-label={`Hao hụt ${n.ten}`} disabled={!chuQuan || dang} placeholder={String(apNL(n.id).dang_ap ?? '')}
             value={oPT('nl', n.id, apNL(n.id).rieng)} onChange={doiPT('nl', n.id)} />
           <span className="kho-nho">% hao hụt{apNL(n.id).rieng == null && apNL(n.id).theo && ` · đang áp ${apNL(n.id).dang_ap}% ${THEO[apNL(n.id).theo]}`}</span>
+          </>)}
         </div>
       ))}
       <div className="kho-hang">
