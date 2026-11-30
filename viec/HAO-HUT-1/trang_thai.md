@@ -265,6 +265,32 @@ Chỉ đúng các lỗi lần soát 3 nêu + ca thử + đột biến. KHÔNG đ
 
 SOÁT LẦN CUỐI: chat soát thay
 
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b — phiếu ghi "có"), một agent độc lập chỉ đọc, diff e2101b58..HEAD (lý do mốc như /ra-soat), lời nhắc tiếng Anh nguyên văn +
+"Tiền lệ của kho này". Số lỗ hổng trước lọc: **0** · sau lọc: **0** (không có lỗ hổng → không cần bước 3 lọc báo nhầm). Báo cáo chép nguyên văn:
+```
+Không có lỗ hổng.
+
+Mình đã đọc phần thay đổi của việc này (`git diff e2101b58 HEAD`), các mục chính:
+- Phân quyền, server/kho/duongHaoHut.js: route mount ở server/kho/duong.js:86, sau router.use(authenticate, …) ở duong.js:42. PUT /hao-hut dùng
+  checkRole('owner') — chỉ chủ quán đổi được. GET /hao-hut và GET /hao-hut/cai-dat dùng checkRole('owner','manager') — nhân viên 403, không thấy giá nhập
+  hay số tiền hao hụt.
+- Đường vòng qua lối khác: không tìm thấy lối nào khác để quản lý hay nhân viên đổi %. Khoá kho_hao_hut_mac_dinh bắt đầu bằng kho_; PUT /settings chung
+  chặn mọi khoá kho_* với người không phải chủ quán (server/routes/settings.js:133). PUT /nhom/:id và PUT /nguyen-lieu/:id chỉ ghi danh sách cột cố định
+  (duong.js:90-91, duLieu.js:33), không có hao_hut_cho_phep → quản lý không sửa được % qua đó.
+- Đếm mù: POST /kiem-ke vẫn chỉ trả { chot_id, da_chot } cho nhân viên khi kiểm kê tối (duong.js:479). Các trường mới trong ảnh chốt (da_dung, phan_tram,
+  vuot, gia) không lọt ra phản hồi cho nhân viên. Diễn biến (/dien-bien) vẫn chỉ chủ quán / quản lý (duong.js:486).
+- Chèn SQL: mọi giá trị qua tham số ?; ${bang} trong luuPhanTram và LOAI_DUNG là hằng trong code; id ép số nguyên dương; phan_tram kiểm 0–100 bằng regex
+  rồi Number; ngày kiểm mẫu YYYY-MM-DD và đi qua tham số.
+- Phía quầy (client/src): không dangerouslySetInnerHTML, không fetch trần, không innerHTML.
+- Tiền: bảng Hao hụt chỉ đọc; số tiền máy chủ tự tính từ ảnh chốt và giá trong CSDL; máy khách không gửi số tiền nào lên.
+Mình không chạy thử để khai thác, chỉ đọc code.
+```
+Lưu ý (phiên chính): quyền quản lý đổi `nhom_id` của nguyên liệu (gián tiếp đổi mức %) đã ghi ở Phát hiện — người soát bảo mật xét PUT /nguyen-lieu chỉ
+theo cột hao_hut_cho_phep; đây là câu hỏi quyền nghiệp vụ cho chủ quán, không phải lỗ mã mới của việc này.
+
+SOÁT BẢO MẬT: ĐẠT
+
 ## Phát hiện
 - (cần chủ quán quyết) Chỉnh tồn tay GIỮA ngày đặt lại tồn, nhưng kỳ "đã dùng" vẫn tính từ lần KIỂM KÊ TỐI trước (đúng chữ phiếu A3) → lệch tối chỉ tính
   từ lúc chỉnh mà mức cho phép tính cả ngày → nới mức, có thể giấu thiếu hụt. Đề xuất việc sau: kỳ bắt đầu lại từ lần chỉnh tay của chính nguyên liệu đó.
