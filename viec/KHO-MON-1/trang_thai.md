@@ -466,3 +466,10 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 5 — chi tiết ở ## Bài 
 ```
 Thử tay cho chủ quán (điện thoại): (1) Kho › Thiết lập › Món & công thức › "+ Nhóm mới" Cà phê → mở Cà Phê Đen, chọn nhóm Cà phê, Bán theo "ly", Lưu → quầy thấy ở tab Cà phê;
 (2) mở Trân châu đen (nhóm Topping), tick 2 món trà ở "Món được thêm topping này", Lưu → mở món trà thấy trân châu đã tick; (3) sửa một dòng công thức rồi bấm ← → máy hỏi trước khi bỏ.
+
+## Cổng
+`node tu_chay/cong.js chay . d6a04214 HEAD viec/KHO-MON-1` (mốc = lần chat ghép cuối d6a04214; mốc PHIEU đầu 29432173 kéo theo file của 3 việc chat ghép vào — A6 ×70, xem Bài học):
+· CẢNH BÁO A16: `cong_cu/thu_KHOMON1.js` chạy trên gốc in 113 ca ≠ 121 ca ở head — bài dừng sớm trên gốc thì bỏ qua (đúng: gốc thiếu bước 041 nên mục NC chỉ chạy NC0)
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 8cc35d36
