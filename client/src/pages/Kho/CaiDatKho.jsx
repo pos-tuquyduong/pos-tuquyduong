@@ -31,7 +31,7 @@ export default function CaiDatKho({ vaiTro }) {
 
   const tai = () => Promise.all([api.get('/kho/cai-dat-viec'), api.get('/kho/viec-mau'), api.get('/kho/nguyen-lieu'),
     api.get('/kho/hao-hut/cai-dat').catch(() => null)])   // HAO-HUT-1: đường này lỗi → ẩn phần hao hụt, phần còn lại của màn vẫn mở
-    .then(([c, m, n, h]) => { setCd(c); setMau(m.mau); setNl(n.nguyen_lieu.filter((x) => x.dang_dung)); setNguong({}); setHh(h); setPt(PT_TRONG); })
+    .then(([c, m, n, h]) => { setCd(c); setMau(m.mau); setNl(n.nguyen_lieu.filter((x) => x.dang_dung)); setHh(h); })   // ô đang sửa chỉ xoá khi lưu ĐÚNG phần đó (hai nút cạnh nhau)
     .catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
   const ghi = async (lam, viec, xong) => {
@@ -52,7 +52,7 @@ export default function CaiDatKho({ vaiTro }) {
     if (pt.mac_dinh !== undefined) than.mac_dinh = soPT(pt.mac_dinh);
     for (const [id, v] of Object.entries(pt.nhom)) than.nhom.push({ id: Number(id), phan_tram: soPT(v) });
     for (const [id, v] of Object.entries(pt.nl)) than.nguyen_lieu.push({ id: Number(id), phan_tram: soPT(v) });
-    ghi(() => api.put('/kho/hao-hut', than), 'lưu hao hụt cho phép', 'Đã lưu hao hụt cho phép');
+    ghi(() => api.put('/kho/hao-hut', than), 'lưu hao hụt cho phép', 'Đã lưu hao hụt cho phép').then((xong) => xong && setPt(PT_TRONG));
   };
   const nutLuuPT = chuQuan && hh && <button className="btn btn-primary" disabled={dang || (pt.mac_dinh === undefined && !Object.keys(pt.nhom).length
     && !Object.keys(pt.nl).length)} onClick={luuPT}>Lưu hao hụt</button>;
@@ -134,7 +134,8 @@ export default function CaiDatKho({ vaiTro }) {
       ))}
       <div className="kho-hang">
         <button className="btn btn-primary" disabled={dang || !Object.keys(nguong).length}
-          onClick={() => ghi(() => api.put('/kho/nguong', { nguyen_lieu: Object.entries(nguong).map(([id, x]) => ({ id: Number(id), ...x })) }), 'lưu ngưỡng', 'Đã lưu ngưỡng')}>Lưu ngưỡng</button>
+          onClick={() => ghi(() => api.put('/kho/nguong', { nguyen_lieu: Object.entries(nguong).map(([id, x]) => ({ id: Number(id), ...x })) }), 'lưu ngưỡng', 'Đã lưu ngưỡng')
+            .then((xong) => xong && setNguong({}))}>Lưu ngưỡng</button>
         {nutLuuPT}
       </div>
     </div>

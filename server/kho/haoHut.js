@@ -57,22 +57,23 @@ async function mocTruoc(csdl) {
   return { moc: Number((await csdl.queryOne('SELECT COALESCE(MAX(id), 0) AS n FROM kho_phieu WHERE tao_luc <= ?', [c.luc])).n), luc: c.luc };
 }
 
-/** Map nguyên liệu id → lượng đã dùng trong kỳ (truoc.moc, moc]; phiếu kỳ trước huỷ trong kỳ (tới mocLuc) → trừ; không âm. */
-async function daDungKy(csdl, truoc, moc, mocLuc) {
+/** Map nguyên liệu id → lượng đã dùng trong kỳ (truoc.moc, moc]; phiếu kỳ trước huỷ SAU lần chốt trước → trừ; không âm.
+ *  Không cần cận trên giờ huỷ: phiếu huỷ sau lúc màn mở đã bị kiemKe.gocCua trả 409 KHO_TON_DOI. */
+async function daDungKy(csdl, truoc, moc) {
   const dung = new Map();
   const cong = (ds, dau) => ds.forEach((r) => dung.set(Number(r.id), (dung.get(Number(r.id)) || 0) + dau * Number(r.n)));
   const cau = (dk) => `SELECT d.nguyen_lieu_id AS id, -SUM(d.so_luong) AS n FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id
     WHERE d.nguyen_lieu_id IS NOT NULL AND d.loai IN ${LOAI_DUNG} AND ${dk} GROUP BY d.nguyen_lieu_id`;   // đơn đặt hàng (DH) chỉ có dòng 'dat'
   cong(await csdl.query(cau("p.trang_thai IN ('da_duyet', 'cho_duyet') AND p.id > ? AND p.id <= ?"), [truoc.moc, moc]), 1);
-  if (truoc.luc) cong(await csdl.query(cau("p.trang_thai = 'huy' AND p.id <= ? AND p.huy_luc > ? AND p.huy_luc <= ?"), [truoc.moc, truoc.luc, mocLuc]), -1);
+  if (truoc.luc) cong(await csdl.query(cau("p.trang_thai = 'huy' AND p.id <= ? AND p.huy_luc > ?"), [truoc.moc, truoc.luc]), -1);
   for (const [id, n] of dung) dung.set(id, Math.max(0, n));
   return dung;
 }
 
-/** Một lần đọc cho lần chốt kiểm kê tối (moc / mocLuc = mốc màn đã kiểm ở kiemKe.kiemMoc). */
-async function choKiemKe(csdl, moc, mocLuc) {
+/** Một lần đọc cho lần chốt kiểm kê tối (moc = mốc màn đã kiểm ở kiemKe.kiemMoc). */
+async function choKiemKe(csdl, moc) {
   const gia = new Map((await csdl.query('SELECT id, gia_nhap FROM kho_nguyen_lieu')).map((r) => [Number(r.id), r.gia_nhap == null ? null : Number(r.gia_nhap)]));
-  return { moc, phanTram: await bangPhanTram(csdl), daDung: await daDungKy(csdl, await mocTruoc(csdl), moc, mocLuc), gia };
+  return { moc, phanTram: await bangPhanTram(csdl), daDung: await daDungKy(csdl, await mocTruoc(csdl), moc), gia };
 }
 
 /** Dòng NGUYÊN LIỆU của kiểm kê tối → trường thêm vào ảnh chốt. */

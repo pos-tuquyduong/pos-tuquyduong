@@ -200,7 +200,7 @@ async function luuKiem(tx, { cheDo, moc, mocLuc, dongVao, ghiChuChung, nguoi, lu
     }
   }
   // HAO-HUT-1: CHỈ kiểm kê tối, CHỈ nguyên liệu — chấm lệch theo % lượng đã dùng (tồn / phiếu KK không đổi; thành phẩm + bàn giao báo như cũ)
-  const hh = cheDo === 'kiemke' ? await haoHut.choKiemKe(tx, mc.moc, mocLuc) : null;
+  const hh = cheDo === 'kiemke' ? await haoHut.choKiemKe(tx, mc.moc) : null;
   for (const d of ds) if (hh && d.m.nguyen_lieu_id) d.hh = haoHut.danhGia(hh, maCua(d.m), d.lech);
   const doi = ds.filter((d) => Math.abs(d.dc) > tinh.SAI_SO);
   let phieuId = null;
