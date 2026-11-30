@@ -53,8 +53,10 @@ const doc = (lay) => async (req, res) => {
 
 // ── Nguyên liệu ──
 // Giá nhập (giá vốn) chỉ cho chủ quán / quản lý — danh sách CHO PHÉP, cùng khuôn checkRole (vai trò lạ cũng không thấy).
-router.get('/nguyen-lieu', doc(async (req) => ({ ...(await duLieu.docNguyenLieu(csdl, anGia(req))),   // KHO-DON-VI-1: quy cách (cả cái đã tắt) + tên — chỉ người sửa được
-  ...(!anGia(req) && { quy_cach: await quyCach.docTatCa(csdl), ten_quy_cach: tinh.TEN_QUY_CACH }) })));
+router.get('/nguyen-lieu', doc(async (req) => {   // KHO-DON-VI-1: quy cách (cả cái đã tắt) + tên còn thêm được — chỉ người sửa được
+  const r = await duLieu.docNguyenLieu(csdl, anGia(req));
+  return anGia(req) ? r : { ...r, ...(await quyCach.choManNguyenLieu(csdl, r.nguyen_lieu)) };
+}));
 
 router.post('/nguyen-lieu', QUAN_LY, async (req, res) => {
   const cot = duLieu.cotNguyenLieu(req.body || {});

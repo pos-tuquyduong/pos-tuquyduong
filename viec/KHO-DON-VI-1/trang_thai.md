@@ -213,3 +213,52 @@ chủ quán / quản lý, duong /ton dùng kemDonVi.
   khi máy chủ từ chối.
 - Neo đột biến lạc sau khi đổi lời báo + dòng /ton (HỎNG 2) → sửa neo → BẮT 32 / 32.
 - Bài thử 61 đạt · 0 hỏng; gốc 1 đạt · 60 hỏng (chỉ T14b xanh — K5); `npm test -- --day-du` PASS 143 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn).
+
+## Soát độc lập — vòng 3 (/ra-soat, agent độc lập, 30.11 — vòng cuối) — báo cáo chép nguyên (rút gọn phần "đã soát" thành căn cứ)
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ, không có lỗi NẶNG. Theo LUAT §6.5, việc tiếp theo là vòng sửa 4 làm ngay trong phiếu.)
+Tóm lại: ba lỗi vòng 2 đều đã sửa đúng. Đường tiền vẫn giữ đúng. Đột biến 32/32 BẮT. Còn một lỗi mới sinh ra từ bản sửa lỗi 1 của vòng 2:
+số ca của bài thử thay đổi theo máy. Hậu quả là trên cổng PR GitHub, phép A16 sẽ ĐỎ.
+
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_KHODONVI1.js:413–415 (T13l) + bang_chung_do.txt "SỐ CA cong_cu/thu_KHODONVI1.js: 61" — K3 (số ca phải tất định) + K4 — NHẸ, CHẶN C4.
+    Máy thiếu playwright → T13l không đếm → bài in "60 đạt · 0 hỏng"; tu_chay/cong.js:91–97 (soCa) + :346 so với SỐ CA 61 → [A16] đỏ trên runner
+    GitHub (cong.yml:52–87 chỉ npm ci; playwright không trong package.json). Cách gọn: T13l KHÔNG nằm trong dòng tổng ở mọi máy — in dòng riêng
+    ("ĐO 390: đạt / hỏng / CHƯA KIỂM"), đột biến neo vào dòng đó, bài thoát ≠ 0 khi đo hỏng.
+ 2. server/kho/duong.js:56–57 — "GET /nguyen-lieu chỉ gửi quy_cach / ten_quy_cach cho chủ quán / quản lý" không có ca thử, không đột biến, không có
+    dòng trong bảng "chỗ vá → đột biến". — K3 — NHẸ
+ 3. client/src/pages/Kho/NguyenLieu.jsx (khối QuyCach): lọc tenChon + trả số cũ khi bị từ chối chưa có ca khoá nhánh vẽ; tenChon không bỏ tên quy
+    cách nguyên liệu ĐÃ có (cả cái đã tắt) → Thêm ra 409 khó hiểu; trungDv chuẩn hoá trim + toLowerCase khác tinh.chuanDonVi (hai vị từ). — K3 / K4 — NHẸ
+
+NGHI NGỜ:
+ - quyCach.js:65–66 dòng có don_vi trỏ nguyên liệu không có → 400 KHONG_THAY; chinhTay dạng cũ cùng tình huống 404 KHONG_THAY. Rất hiếm.
+ - T13l: launch được mà newPage / setContent ném → "Bài thử sập", thoát 2, không vào nhánh CHƯA KIỂM. Hiếm.
+ - Đồng ý để việc sau: ma_gui sau khi tắt quy cách; dấu vết người sửa quy cách; đổi don_vi_luu khi đã có quy cách.
+Căn cứ đã soát: bài 61 đạt (2 lần); --cay-goc 1 đạt · 60 hỏng chỉ T14b; dot_bien 32 BẮT 32 có đối chứng; 4 đường ghi gọi boDoi (nhapHang.js:46–53,
+ phatSinh.js:88–101, kiemKe.js:166–172, :226–228), sửa phiếu qua TAO; dạng cũ quyCach.js:62; don_gia thô nhapHang.js:51; /quy-cach QUAN_LY
+ duongQuyCach.js:23–24; kiểm kê mù T8d/e; dist khớp src (a5afb9d3); duong.js 493 dòng.
+
+NGHIỆM THU:    12/13 mục có bằng chứng · mục thiếu: C4 (cổng chạy trên PR GitHub sẽ ĐỎ A16, lỗi 1)
+ A1 T1a–k, T2, T2b · A2 T3a–c, T4a–f, T5a–c · A3 T6 · A4 T7a/b, T8a–e, T9a–f, T10, T11a/b · A5 T12 + VS-gia-theo-don-vi · B1 T13b, c, e, k
+ B2 T13f, g, T14d · B3 T13h, T4e, T9c · B4 T13l (Chỉnh tồn tay, máy có playwright) + 5 màn API CHƯA KIỂM + thử tay (được phép) · C1 gốc 1/60
+ C2 T14a–d, T10 · C3 32/32 · C4 npm test / --day-du xanh máy này; soát bảo mật, cổng chay, thử tay chưa tới bước.
+
+CHƯA SOÁT ĐƯỢC: cong.js chay + runner GitHub thật (lỗi 1 suy từ cong.js:91–97, :337–346 + require.resolve); bài khi bỏ NODE_PATH (người gác chặn);
+ 390 px ở 5 màn API; độ trễ Turso; tên đơn vị production; soát bảo mật riêng.
+
+BÀI HỌC:
+ - KHOÁ: dòng tổng của bài thử phải ra cùng số ca ở mọi máy; ca phụ thuộc công cụ ngoài kho in dòng riêng. Có thể thêm phép ở bộ kiểm: chạy bài
+   khi NODE_PATH rỗng phải ra đúng SỐ CA ghi trong bằng chứng.
+ - NGUYÊN TẮC: mỗi vòng sửa thêm chỗ vá (kể cả "đơn giản / nghi ngờ rẻ") → một dòng trong bảng "chỗ vá → đột biến", hoặc ghi rõ lý do không cần.
+ - NGUYÊN TẮC (K4): chuẩn hoá tên đơn vị ở màn phải dùng cùng quy tắc với tinh.chuanDonVi, nếu không thì để máy chủ gửi sẵn danh sách đã lọc.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ: không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi)
+Chỉ đúng 3 lỗi lần soát nêu + 2 nghi ngờ của chính lỗi đó:
+1. T13l ra KHỎI dòng tổng ở mọi máy: in dòng riêng `✓ / ✗ ĐO390 …` hoặc `~ CHƯA KIỂM ĐO390`; đo hỏng → bài thoát 1. Lỗi trình duyệt giữa chừng
+   (newPage / setContent) → CHƯA KIỂM, không sập. SỐ CA = 60 ở mọi máy; đột biến VS-chon-qua-rong neo `✗ ĐO390`.
+2. Ca T4g: nhân viên GET /nguyen-lieu không nhận quy_cach / tên; quản lý nhận. Đột biến BV-quy-cach-cho-nv.
+3. Tên quy cách chọn được = MỘT hàm máy chủ `tinh.tenQuyCachThemDuoc(nl, daCo)` (bỏ tên trùng đơn vị theo chuanDonVi + tên nguyên liệu đã có, cả cái
+   đã tắt); `quyCach.them` dùng chính hàm đó để chặn (đã có → 409 TEN_TRUNG, sai tên → 400 DON_VI_SAI); GET /nguyen-lieu gửi sẵn danh sách theo
+   từng nguyên liệu; màn bỏ trungDv. Ca T4h + đột biến VS-ten-them-con-trung. Trả số cũ khi bị từ chối (onBlur): cần thao tác trên trình duyệt có
+   máy chủ — CHƯA KIỂM bằng máy, ghi thử tay.

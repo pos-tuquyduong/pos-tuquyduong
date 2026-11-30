@@ -241,6 +241,9 @@ const DON_VI_CO_BAN = { g: ['khoi', 0.001], kg: ['khoi', 1], ml: ['the_tich', 0.
 const BI_DANH_DON_VI = { l: 'lít', lit: 'lít', 'lit.': 'lít' };
 /** A3: tên quy cách đóng gói chọn được (đơn vị lẻ khác: thêm vào đây). */
 const TEN_QUY_CACH = ['gói', 'chai', 'túi', 'hộp', 'lon', 'thùng', 'quả', 'bó', 'cái'];
+/** Tên quy cách còn thêm được cho nl: trong TEN_QUY_CACH, không trùng đơn vị lưu / hiện, chưa có (daCo = tên đã có, cả cái đã tắt). MỘT vị từ
+ *  cho cả danh sách màn chọn lẫn phép chặn của máy chủ. */
+const tenQuyCachThemDuoc = (nl, daCo = []) => TEN_QUY_CACH.filter((t) => ![nl.don_vi_luu, nl.don_vi_hien, ...daCo].some((x) => chuanDonVi(x) === t));
 const chuanDonVi = (d) => { const s = String(d ?? '').normalize('NFC').trim().toLocaleLowerCase('vi'); return BI_DANH_DON_VI[s] || s; };
 
 /** Số đơn vị LƯU của 1 `donVi` cho nguyên liệu nl ({ don_vi_luu, don_vi_hien, he_so_doi }); quyCach = [{ don_vi, so_luu }] đang bật của ĐÚNG nl.
@@ -287,4 +290,4 @@ module.exports = { KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chu
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
-  TEN_QUY_CACH, chuanDonVi, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon };
+  TEN_QUY_CACH, tenQuyCachThemDuoc, chuanDonVi, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon };

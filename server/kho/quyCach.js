@@ -81,6 +81,13 @@ function soHien(nl, soLuu) {
   try { return tinh.doiRaDonVi(nl, soLuu, nl.don_vi_hien || nl.don_vi_luu); } catch { return null; }
 }
 
+/** Màn Nguyên liệu (chủ quán / quản lý): mọi quy cách + tên còn thêm được theo từng nguyên liệu (máy chủ lọc — màn không chuẩn hoá tên). */
+async function choManNguyenLieu(csdl, dsNL) {
+  const quy_cach = await docTatCa(csdl);
+  return { quy_cach, ten_quy_cach_them: Object.fromEntries(dsNL.map((n) => [n.id,
+    tinh.tenQuyCachThemDuoc(n, quy_cach.filter((q) => Number(q.nguyen_lieu_id) === Number(n.id)).map((q) => q.don_vi))])) };
+}
+
 /** "1 <quy cách> = so <so_don_vi>" → so_luu. so_don_vi trống = đơn vị hiện. Quy cách KHÔNG lồng quy cách (chủ quán 30.11: thùng gõ theo gam). */
 function soQuyCach(nl, b) {
   const so = laSo(b?.so) ? Number(b.so) : NaN;
@@ -92,7 +99,9 @@ async function them(csdl, b, nguoi, luc) {
   const nl = Number(b?.nguyen_lieu_id) > 0 ? await docNL(csdl, Number(b.nguyen_lieu_id)) : null;
   if (!nl) return loi(404, 'KHONG_THAY', 'Không thấy nguyên liệu');
   const ten = tinh.chuanDonVi(b.don_vi);
-  if (!tinh.TEN_QUY_CACH.includes(ten) || [nl.don_vi_luu, nl.don_vi_hien].some((x) => tinh.chuanDonVi(x) === ten)) {
+  const daCo = (await csdl.query('SELECT don_vi FROM kho_quy_cach WHERE nguyen_lieu_id = ?', [nl.id])).map((q) => q.don_vi);
+  if (!tinh.tenQuyCachThemDuoc(nl, daCo).includes(ten)) {   // cùng hàm với danh sách màn chọn
+    if (daCo.some((x) => tinh.chuanDonVi(x) === ten)) return loi(409, 'TEN_TRUNG', `Nguyên liệu đã có quy cách "${ten}" — sửa / bật lại dòng đó`);
     return loi(400, 'DON_VI_SAI', `Tên quy cách chọn trong: ${tinh.TEN_QUY_CACH.join(', ')} (không trùng đơn vị của nguyên liệu)`);
   }
   const s = soQuyCach(nl, b);
@@ -121,4 +130,4 @@ async function sua(csdl, id, b, luc) {
 const donMoCoi = (tx, nguyenLieuId) => tx.run('DELETE FROM kho_quy_cach WHERE nguyen_lieu_id = ? AND NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE id = ?)',
   [nguyenLieuId, nguyenLieuId]);
 
-module.exports = { coDonVi, boDoi, ganDonVi, docTatCa, them, sua, donMoCoi };
+module.exports = { coDonVi, boDoi, ganDonVi, choManNguyenLieu, them, sua, donMoCoi };

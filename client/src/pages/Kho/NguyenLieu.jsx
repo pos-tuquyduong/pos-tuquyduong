@@ -91,7 +91,7 @@ export default function NguyenLieu({ vaiTro, moThe, lamMoi = 0 }) {
           {o('ghi_chu', 'Ghi chú')}
         </div>
         {suaDuoc && sua.id && <QuyCach nl={dl.nguyen_lieu.find((n) => n.id === sua.id) || sua} ds={(dl.quy_cach || []).filter((q) => q.nguyen_lieu_id === sua.id)}
-          ten={dl.ten_quy_cach || []} tai={tai} />}
+          ten={(dl.ten_quy_cach_them || {})[sua.id] || []} tai={tai} />}
         {loi && <div className="kho-loi">{loi}</div>}
         <div className="kho-hang" style={{ marginTop: '1rem' }}>
           <button className="btn btn-primary" type="submit" disabled={dang}>{dang ? 'Đang lưu…' : 'Lưu'}</button>
@@ -162,9 +162,8 @@ function QuyCach({ nl, ds, ten, tai }) {
     setDang(true);
     try { await lam(); baoXong(tin); await tai(); return true; } catch (e) { baoLoiTu('lưu quy cách', e); return false; } finally { setDang(false); }
   };
-  const trungDv = [nl.don_vi_luu, nl.don_vi_hien].map((x) => String(x || '').trim().toLowerCase());
-  const tenChon = ten.filter((t) => !trungDv.includes(t));   // tên trùng đơn vị của nguyên liệu (Trứng "quả") máy chủ sẽ từ chối — không đưa ra chọn
-  const tenMoi = moi.don_vi || tenChon[0] || '';
+  const tenChon = ten;   // máy chủ đã lọc: bỏ tên trùng đơn vị nguyên liệu (Trứng "quả") và tên đã có (cả cái đã tắt — bật lại dòng đó)
+  const tenMoi = tenChon.includes(moi.don_vi) ? moi.don_vi : tenChon[0] || '';
   return (
     // khối nằm trong <form> sửa nguyên liệu: Enter ở ô quy cách KHÔNG gửi form nguyên liệu
     <div style={{ marginTop: '0.75rem' }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
@@ -183,7 +182,7 @@ function QuyCach({ nl, ds, ten, tai }) {
             `${q.dang_dung ? 'Đã tắt' : 'Đã bật'} quy cách ${q.don_vi}`)}>{q.dang_dung ? 'Tắt' : 'Bật'}</button>
         </div>
       ))}
-      <div className="kho-dong">
+      {tenChon.length > 0 && <div className="kho-dong">
         <span>1</span>
         <select className="input kho-chon-dv" aria-label="Tên quy cách" value={tenMoi} onChange={(e) => setMoi({ ...moi, don_vi: e.target.value })}>
           {tenChon.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -194,7 +193,7 @@ function QuyCach({ nl, ds, ten, tai }) {
         <button type="button" className="btn btn-outline" disabled={dang || !(Number(moi.so) > 0)} onClick={async () => {
           if (await ghi(() => api.post('/kho/quy-cach', { nguyen_lieu_id: nl.id, don_vi: tenMoi, so: moi.so, so_don_vi: dvHien }), `Đã thêm quy cách ${tenMoi}`)) setMoi({ ...moi, so: '' });
         }}>Thêm</button>
-      </div>
+      </div>}
     </div>
   );
 }
