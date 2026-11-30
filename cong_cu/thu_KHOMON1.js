@@ -329,9 +329,17 @@ async function main() {
     k('C2m màn chỉ gửi phần ĐÃ ĐỔI (đơn vị, tên, công thức…) — dữ liệu cũ (tên trùng, đơn vị dài) không chặn các lần lưu khác', /const khac = /.test(spx)
       && /if \(khac\('unit'\)\)/.test(spx) && /if \(khac\('name'\)\)/.test(spx) && /PHAN_CONG_THUC\.some\(khac\)/.test(spx)
       && /if \(khac\('co_tp'\) \|\| khac\('topping'\)\) b\.topping_cho_mon/.test(spx) && /if \(khac\('mon_duoc_them'\)\) b\.mon_duoc_them/.test(spx));
-    k('C2o màn rơi id KHÔNG CÒN là topping ngay lúc nạp (cùng vị từ la_topping), giữ topping đã ẩn (chip "đã ẩn") — soát lần 2',
-      /const dsLaTopping = new Set\(dl\.san_pham\.filter\(\(p\) => p\.la_topping\)/.test(spx) && /\.filter\(\(id\) => dsLaTopping\.has\(id\)\)/.test(spx)
-      && /co_tp: tpHopLe\.length > 0, topping: tpHopLe/.test(spx));
+    // Soát lần 3: gọi THẬT hàm oCua (chung.js, JS thuần) thay vì dò chuỗi — id không còn là topping rơi lúc nạp, topping đã ẩn giữ, món ở nhóm Topping rỗng
+    let oCua = null;
+    try { oCua = (await import(require('url').pathToFileURL(path.join(GOC_BAN, 'client', 'src', 'pages', 'Kho', 'chung.js')).href)).oCua; } catch { /* chưa có */ }
+    const dlGia = { nhom_mon: [{ ma: 'tea', co_dinh: false }, { ma: 'topping', co_dinh: true }],
+      san_pham: [{ id: 1, la_topping: 1, is_active: 1 }, { id: 2, la_topping: 0, is_active: 1 }, { id: 3, la_topping: 1, is_active: 0 }, { id: 9, la_topping: 0, is_active: 1, topping_cho_mon: [] }] };
+    const chay1 = (sp0) => { try { return oCua(sp0, dlGia); } catch { return {}; } };
+    const oThuong = typeof oCua === 'function' ? chay1({ id: 9, category: 'tea', topping_cho_mon: [1, 2, 3, 9, 77] }) : {};
+    const oTp = typeof oCua === 'function' ? chay1({ id: 1, category: 'topping', topping_cho_mon: [3] }) : {};
+    k('C2o oCua (chạy thật): danh sách [1, 2 (không còn topping), 3 (topping ẩn), 9 (chính nó), 77 (không có)] → [1, 3], co_tp; món nhóm Topping → [] — soát lần 2/3',
+      js(oThuong.topping) === '[1,3]' && oThuong.co_tp === true && js(oTp.topping) === '[]' && oTp.co_tp === false, js([oThuong.topping, oTp.topping]));
+    k('C2p lưu xong mà tải lại lỗi → vẫn tắt thanh Lưu (chup) và BÁO lỗi tải lại — soát lần 3', /else \{ chup\(f\); baoLoiTu\('tải lại món sau khi lưu'/.test(spx));
     const dinhNghia = ['kho/duong.js', 'kho/tinh.js', 'routes/products.js'].map((f) => (docTep('server', ...f.split('/')).match(/const soKhongAm = \(/g) || []).length);
     k('L1 soKhongAm MỘT định nghĩa (kho/tinh.js) — duong.js + products.js dùng chung (LUAT §2)', js(dinhNghia) === '[0,1,0]', js(dinhNghia));
     k('D3c màn sửa / thêm nguyên liệu có ThanhLui ở trên', (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 2);
