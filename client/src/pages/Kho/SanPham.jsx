@@ -86,13 +86,17 @@ export default function SanPham({ vaiTro }) {
 /** Dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
 function oCua(sp, dl) {
   const laTp = laNhomTopping(dl, sp?.category);
+  // Dữ liệu cũ: id trong danh sách mà món đó KHÔNG CÒN là topping → rơi ngay lúc nạp (cùng vị từ quầy / máy chủ: la_topping) — người dùng không có chip
+  // để bỏ tick id đó (soát lần 2). Topping còn là topping nhưng đã ẩn thì giữ — hiện chip "· đã ẩn" để bỏ tick.
+  const dsLaTopping = new Set(dl.san_pham.filter((p) => p.la_topping).map((p) => p.id));
+  const tpHopLe = laTp ? [] : (sp?.topping_cho_mon || []).filter((id) => dsLaTopping.has(id));
   return {
     name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
     is_active: sp ? Number(sp.is_active) === 1 : true,
     kieu: sp?.kieu ?? 'chua_dinh_luong', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
-    co_tp: !laTp && (sp?.topping_cho_mon || []).length > 0, topping: laTp ? [] : (sp?.topping_cho_mon || []),
+    co_tp: tpHopLe.length > 0, topping: tpHopLe,
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
     ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
     mon_duoc_them: sp ? dl.san_pham.filter((p) => !p.la_topping && (p.topping_cho_mon || []).includes(sp.id)).map((p) => p.id) : [],
