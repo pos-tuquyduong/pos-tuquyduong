@@ -16,6 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_KHOMON1.js'
 P, MON, DL, NC, DG = 'server/routes/products.js', 'server/kho/mon.js', 'server/kho/duLieu.js', 'server/nang_cap/041_nhom_topping.js', 'server/kho/duong.js'
 DS, IDX, SP, CT = 'client/src/pages/Kho/DanhSachMon.jsx', 'client/src/pages/Kho/index.jsx', 'client/src/pages/Kho/SanPham.jsx', 'client/src/pages/Kho/KhoiCongThuc.jsx'
+NL = 'client/src/pages/Kho/NguyenLieu.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -29,14 +30,26 @@ DOT_BIEN = [
   ('BV-LA-TOPPING-CU', [(MON, 'if (Number(b.la_topping) === 1) doi.category = MA_NHOM_TOPPING; else boTopping = true;', 'doi.la_topping = Number(b.la_topping);', 1)], r'✗ B2d '),
   # ── B3: chuyển topping đang dùng — hỏi, gỡ cùng giao dịch ──
   ('BV-HOI-CHUYEN', [(MON, 'if (dung.length && !xacNhanGo) {', 'if (false) {', 1)], r'✗ B3a '),
-  ('VS-GO-NGOAI-GD', [(MON, "await tx.run('UPDATE pos_products SET topping_cho_mon = ?, updated_at = ? WHERE id = ?', [JSON.stringify(docDs(p.topping_cho_mon)",
-    "await require('../database').run('UPDATE pos_products SET topping_cho_mon = ?, updated_at = ? WHERE id = ?', [JSON.stringify(docDs(p.topping_cho_mon)", 1)], r'✗ B3c '),
+  # Soát lần 1: đột biến cũ "gỡ ngoài giao dịch" bắt vì KHO_BAN (khoá kho), không vì câu kết luận → thay bằng nuốt lỗi phần sau (gỡ đã chạy thì COMMIT)
+  ('VS-GHI-NUA-CHUNG', [(MON, "    const r = await ghiCongThuc(tx, id, p.ct);\n    if (r.loi) return r;", "    const r = await ghiCongThuc(tx, id, p.ct);\n    if (r.loi) return { id, loi: r.loi };", 1)], r'✗ B3c '),
   ('BV-HOI-VAO-TOPPING', [(MON, '    if (!xacNhanGo) {\n      const ten = (await tx.query', '    if (false) {\n      const ten = (await tx.query', 1)], r'✗ B3e '),
   # ── B5: tick ngược từ topping ──
   ('BV-TICK-KHONG-GO', [(MON, 'const moi = co ? cu.filter((x) => x !== id) : [...cu, id];', 'const moi = co ? cu : [...cu, id];', 1)], r'✗ B5b '),
-  ('VS-TICK-CHO-TOPPING', [(MON, 'WHERE is_active = 1 AND COALESCE(la_topping, 0) = 0 AND id IN', 'WHERE is_active = 1 AND id IN', 1)], r'✗ B5e '),
+  ('VS-TICK-CHO-TOPPING', [(MON, "const mon = await tx.query('SELECT id, is_active, topping_cho_mon FROM pos_products WHERE COALESCE(la_topping, 0) = 0');",
+    "const mon = await tx.query('SELECT id, is_active, topping_cho_mon FROM pos_products');", 1)], r'✗ B5e '),
+  # ── vòng sửa 1: dữ liệu cũ đã ẩn không chặn lần lưu (K5) ──
+  ('BV-GIU-AN-TOPPING', [(MON, "const themMoi = (dsTp || []).filter((x) => !dsCu.includes(x));", "const themMoi = dsTp || [];", 1)], r'✗ B5k '),
+  ('BV-GIU-AN-MON', [(MON, "return !p || (!docDs(p.topping_cho_mon).map(Number).includes(id) && Number(p.is_active) !== 1);", "return !p || Number(p.is_active) !== 1;", 1)], r'✗ B5l '),
+  ('VS-GIU-AN-CA-MOI', [(MON, "return !p || (!docDs(p.topping_cho_mon).map(Number).includes(id) && Number(p.is_active) !== 1);", "return !p;", 1)], r'✗ B5m '),
+  ('BV-GIA-KHONG-KIEM', [(MON, "    && !(await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia)).changes) {",
+    "    && !(await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia))) {", 1)], r'✗ C2n '),
+  ('BV-TON-TAB-RONG', [(DL, ".filter((g) => sp.some((m) => Number(m.nhom_id) === Number(g.id))),", ",", 1)], r'✗ A3i '),
   # ── C2: lưu một lần — quyền từng phần trước khi ghi, giá qua hàm giá ──
   ('BV-BO-QUYEN-CONG-THUC', [(MON, "if (coCongThuc && vaiTro !== 'owner') return loi(403,", "if (false && coCongThuc && vaiTro !== 'owner') return loi(403,", 1)], r'✗ C2a '),
+  # F3: "lưu một lần ghi phần có quyền rồi mới 403" — kiểm quyền dời vào trong giao dịch, sau khi đã ghi thông tin bán, và không huỷ
+  ('VS-GHI-ROI-403', [(MON, 'const p = { xacNhanGo: b.xac_nhan_go === true };', 'const p = { xacNhanGo: b.xac_nhan_go === true, vaiTro };', 1),
+    (MON, "if (coCongThuc && vaiTro !== 'owner') return loi(403,", "if (false) return loi(403,", 1),
+    (MON, "  if (p.gia !== undefined && idVao != null\n", "  if (p.ct && p.vaiTro !== 'owner') return { id, loi: [403, { error: 'x', code: 'CHI_CHU_QUAN' }] };\n  if (p.gia !== undefined && idVao != null\n", 1)], r'✗ C2a '),
   ('VS-QUYEN-CHI-CONG-THUC', [(MON, 'const coCongThuc = PHAN_CONG_THUC.some((c) => c in b);', "const coCongThuc = 'cong_thuc' in b;", 1)], r'✗ C2b '),
   ('VS-CHEP-GIA', [(MON, "await ghiGia(tx, await tx.queryOne('SELECT sx_product_type, sx_product_id FROM pos_products WHERE id = ?', [id]), p.gia);",
     "await tx.run(\"UPDATE pos_products SET price = ? WHERE id = ? AND sx_product_type = 'pos'\", [p.gia, id]);", 1)], r'✗ C2h '),
@@ -62,6 +75,9 @@ DOT_BIEN = [
   # ── màn ──
   ('VS-CHIP-VI-TU-RIENG', [(DS, "(loc !== 'san' || chuaSan.ids.has(p.id))", "(loc !== 'san' || p.kieu === 'chua_dinh_luong')", 1)], r'✗ D2a '),
   ('BV-HOI-DOI-TAB', [(IDX, 'ma !== tab && coChuaLuu()', 'false', 1)], r'✗ D1d '),
+  ('BV-DAT-LAI-O', [(SP, "      else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));", "", 1)], r'✗ C2l '),
+  ('VS-GUI-CA-DON-VI', [(SP, "    if (khac('unit')) b.unit = f.unit;", "    b.unit = f.unit;", 1)], r'✗ C2m '),
+  ('BV-LUI-NGUYEN-LIEU', [(NL, "        <ThanhLui ten=\"Nguyên liệu\" duong={`Kho › Thiết lập › Nguyên liệu › ${sua.id ? sua.ten : 'Thêm mới'}`} onLui={() => { setSua(null); setLoi(''); }} />\n", "", 1)], r'✗ D3c '),
   ('BV-BEFOREUNLOAD', [(SP, "    window.addEventListener('beforeunload', chan);\n", '', 1)], r'✗ C1c '),
   ('VS-O-SO-KHONG-KHOA', [(CT, 'disabled={!chuQuan} value={d.so}', 'value={d.so}', 1)], r'✗ C2k '),
 ]

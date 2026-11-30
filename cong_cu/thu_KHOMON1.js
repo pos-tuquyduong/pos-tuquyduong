@@ -278,6 +278,11 @@ async function main() {
     k('C2h giá qua khoá (sx_product_type, sx_product_id) của hàm giá — món SX cũ đổi đúng 13.000', la(gSx, 200) && Number((await sp(SX.id)).price) === 13000, moTa(gSx));
     const mon = await goi('chu', 'POST', '/pos/kho/mon', { name: 'Cà Phê Đen KM1', category: 'tea', price: 20000, unit: 'ly', kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: nlTra, luong: 0.02 }] });
     k('C2i chủ quán thêm món mới kèm công thức ở MỘT lần lưu → 200, có kho_san_pham', la(mon, 200) && (await mot('SELECT kieu FROM kho_san_pham WHERE pos_product_id = ?', [mon.j.id]))?.kieu === 'pha_tai_cho', moTa(mon));
+    const khongKhoa = Number((await ghiDb("INSERT INTO pos_products (code, name, category, price, is_active) VALUES ('KM1-NULL', 'Món thiếu khoá KM1', 'tea', 5000, 1)")).lastInsertRowid);
+    const kk = await goi('chu', 'PUT', `/pos/kho/mon/${khongKhoa}`, { name: 'Món thiếu khoá KM1 mới', price: 7000 });
+    k('C2n món thiếu khoá giá (sx_product_type NULL): đổi giá → 409 KHONG_GHI_DUOC_GIA, KHÔNG báo xong, tên không đổi (cùng giao dịch)', la(kk, 409, 'KHONG_GHI_DUOC_GIA')
+      && Number((await sp(khongKhoa)).price) === 5000 && (await sp(khongKhoa)).name === 'Món thiếu khoá KM1', moTa(kk));
+    await ghiDb('UPDATE pos_products SET is_active = 0 WHERE id = ?', [khongKhoa]);
     const monQl = await goi('ql', 'POST', '/pos/kho/mon', { name: 'Món QL KM1', category: 'tea', price: 20000, kieu: 'pha_tai_cho', cong_thuc: [] });
     k('C2j quản lý thêm món kèm phần công thức → 403, không tạo món', la(monQl, 403, 'CHI_CHU_QUAN') && !(await mot("SELECT id FROM pos_products WHERE name = 'Món QL KM1'")), moTa(monQl));
   });

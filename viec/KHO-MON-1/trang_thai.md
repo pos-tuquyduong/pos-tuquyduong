@@ -81,3 +81,61 @@ BV-041-KHONG-DOI-NHOM · BV-041-KHONG-DOI-TEN-CU · VS-CHIP-VI-TU-RIENG · BV-HO
 - `kho_nhom_cong_thuc` + cột `kho_san_pham.nhom_id` không còn chỗ dùng ở màn (giữ dữ liệu cũ theo phiếu); dọn ở việc sau nếu chủ quán đồng ý.
 - Thanh Lưu dùng chung `ThanhLuu` nên nút ghi "Bỏ" (phiếu C2 ghi "Bỏ thay đổi") — dùng lại thành phần có sẵn thay vì vẽ thanh thứ hai.
 - `/kho` trả 403 `DUONG_LA` cho mọi đường lạ (không phải 404) — `POST /kho/nhap-sx` nay ra 403 như vậy; phiếu E ghi "→ 404".
+
+## Soát độc lập — lần 1 (/ra-soat, agent general-purpose, trên HEAD fb09f7ea, so d6a04214) — chép nguyên văn
+
+```
+KHÔNG ĐẠT
+
+Nói ngắn: phần máy chủ (khoá nhóm Topping, topping đi theo nhóm, lưu một lần có kiểm quyền từng phần, bước 041) chắc chắn, và các bài thử đều xanh. Nhưng màn sửa món mới có một lỗi chặn nhầm: tắt "Đang bán" một topping (vd hết trân châu) là mọi món có tick topping đó không lưu được nữa, kể cả khi quản lý chỉ đổi giá. Màn cũng không có cách bỏ tick, vì chip của topping đã ẩn không hiện. Lỗi này phải sửa trước khi gộp. Ngoài ra còn thiếu một đột biến mà phiếu F3 đòi, và F4 (soát, cổng, Chrome) chưa chạy.
+
+Đã chạy: `node cong_cu/thu_KHOMON1.js` → 107 đạt · 0 hỏng. `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 145 · FAIL 0 · CẢNH BÁO 1, có dòng "dist đã commit KHỚP với src hiện tại" (P1 đạt). Thử lại 2 đột biến: `dot_bien.py VS-GO-NGOAI-GD VS-QUYEN-CHI-CONG-THUC` → 2 BẮT, đối chứng xanh.
+
+LỖI TÌM ĐƯỢC:
+1. Chặn nhầm khi lưu món có topping đã ẩn — K5 (thêm K4), NẶNG.
+   - Chỗ sai: `client/src/pages/Kho/SanPham.jsx:92` lấy `topping` thẳng từ `sp.topping_cho_mon` (danh sách thô của `docSanPham`, `server/kho/duLieu.js:59–64`, không lọc). `SanPham.jsx:128` lần Lưu nào cũng gửi `topping_cho_mon`. `server/kho/mon.js:126–128` đòi mọi id phải là topping đang bán, nếu không thì 400 `TOPPING_KHONG_HOP_LE`.
+   - Hậu quả: topping T bị tắt "Đang bán" thì mọi món có T không lưu được (đổi giá, đổi tên…). Chip T không hiện (`SanPham.jsx:200` lọc `is_active`) nên không bỏ tick được; lối thoát duy nhất là tắt hẳn "Cho thêm topping", mất cả danh sách.
+   - Vì sao là lỗi mới: màn cũ lấy `topping` từ menu đã lọc (`products.js:78`, bản d6a04214 `ToppingMon.jsx` dùng `productsApi.list()`). Chú thích "danh sách cũ có topping đã ẩn không chặn các lần sửa khác" (TOPPING-1 soát vòng 1) bị xoá trong diff `products.js` mà không có ca thay.
+   - Chiều ngược cùng khuôn: `SanPham.jsx:95` tính `mon_duoc_them` gồm cả món ĐÃ ẨN, còn `mon.js:256` đòi `is_active = 1` → lưu topping (kể cả chỉ đổi giá thêm) ra 400 khi có một món ẩn đang dùng nó.
+   - Nếu chỉ lọc ở màn thì `mon.js:259` duyệt mọi món thường kể cả món ẩn → âm thầm gỡ topping khỏi món ẩn. Phải sửa cả hai phía: máy chủ bỏ qua id ẩn đã có sẵn / không đụng món ẩn.
+   - Bài thử không có ca nào cho luồng này (K3).
+2. Thanh Lưu vẫn hiện sau khi đã lưu thành công — nhẹ.
+   - Chỗ sai: `SanPham.jsx:143` sau Lưu chỉ gọi `tai()`; `goc` được chụp lại (`:100,107`) nhưng `f` không được đặt lại theo dữ liệu máy chủ. `useThayDoi` so `JSON.stringify`.
+   - Các trường hợp vẫn còn "Có thay đổi chưa lưu" sau khi lưu xong: tắt "Cho thêm topping" khi còn chip đã tick (`f.topping` ≠ `[]`); tick `mon_duoc_them` khác thứ tự danh sách; dòng công thức để trống (bị `dongGui` bỏ); đổi cách làm khi ô hạn / mẻ còn số; tắt bán riêng khi ô giá riêng còn số.
+   - Hệ quả: hỏi oan khi lui / đổi tab, nút "Chép cho cả nhóm" bị khoá (`ToppingMon.jsx:78`). Trái C2 "CHỈ hiện khi có thay đổi".
+3. Món mới hỏi oan khi đổi tab — nhẹ (K4). `SanPham.jsx:202` truyền `coDoi || !sp` vào ThanhLuu, nên `thayDoiKho` ghi "có thay đổi" ngay khi mở "+ Thêm món". Đổi tab Kho là hỏi oan, trong khi nút ← (`:121`) không hỏi — hai vị từ lệch nhau.
+4. Đột biến bắt đúng nhưng vì lý do khác — K3. `viec/KHO-MON-1/dot_bien.py` VS-GO-NGOAI-GD báo BẮT vì `HTTP 409 · KHO_BAN` (kho bị khoá khi ghi ngoài giao dịch), không phải vì phần gỡ còn lại sau rollback. Ca B3c (`thu_KHOMON1.js:203`) đỏ vì status ≠ 400, chưa chứng minh câu kết luận "gỡ nằm cùng giao dịch".
+5. Thiếu đột biến phiếu F3 đòi — K3/K1. Thiếu "lưu một lần ghi phần có quyền rồi mới 403"; kế hoạch có hứa VS-GHI-ROI-403 (`ke_hoach.md:150`). Thiếu cả VS-TICK-DOC-NGOAI (`ke_hoach.md:152`). `trang_thai.md` không ghi lý do bỏ.
+6. Kế hoạch hứa ca mà không có — K1.
+   - D2 "moId vẫn mở đúng món": `moId` bị bỏ hẳn (`Kho/index.jsx` diff, `SanPham.jsx:63`); kế hoạch `:85` hứa có ca tĩnh, nhưng không có ca nào, cũng không ghi Phát hiện. Thực tế không còn chỗ gọi nào nên chưa hỏng gì.
+   - B4: kế hoạch `:115` hứa so ảnh chụp `/api/kh/menu` trước / sau 041, nhưng `thu_KHOMON1.js` không có ca B4.
+7. Chú thích sai — K1, nhẹ. `server/kho/mon.js:89` ghi "Món (khác `boId`)" nhưng hàm không có tham số `boId`.
+8. Tồn kho hiện tab rỗng — K4, nhẹ. Tồn kho › Thành phẩm vẽ tab cho MỌI nhóm món, kể cả nhóm không có món làm sẵn như Topping (`duLieu.js:502` + `TonKho.jsx:46–49`). Pha chế thì lọc nhóm rỗng (`PhaChe.jsx:66` `nhomCo`); hai màn lệch nhau.
+
+NGHI NGỜ:
+- Giá không đổi mà vẫn báo xong. `mon.js:153, 284` `ghiGia` không kiểm `changes`. Món nào có `sx_product_type` NULL (`database.js:160` cho phép) thì Lưu trả 200 mà giá không đổi; đường `/price` cũ thì trả 400. Chưa đọc dữ liệu thật để biết có món như vậy không.
+- Đơn vị cũ bị chặn hoặc bị đổi. Màn gửi `unit` mỗi lần Lưu (`SanPham.jsx:126`), mà `donViBan` (`mon.js:40–43`) siết ≤ 12 ký tự và đổi sang chữ thường. Món cũ có đơn vị 13–30 ký tự sẽ không lưu được cho tới khi đổi đơn vị; đơn vị viết hoa bị đổi thành chữ thường.
+- Chủ quán lưu là ghi lại cả công thức. Lần Lưu nào của chủ quán cũng gửi lại toàn bộ công thức (`SanPham.jsx:129–133`): xoá rồi chèn lại `kho_cong_thuc`, đặt `han_ngay = null` khi không làm sẵn, `cho_ban_thieu = 0` khi làm sẵn — kể cả khi chỉ đổi tên. Chưa thấy chỗ nào phụ thuộc id dòng công thức, nhưng đây là ghi dư.
+- Màn sửa nguyên liệu chưa có ← ở trên. `NguyenLieu.jsx:97` "Sửa / Thêm nguyên liệu" vẫn chỉ có nút "Huỷ" ở cuối. Tên phiếu ghi "← ở mọi màn con", còn D3 chỉ liệt kê màn danh mục.
+
+NGHIỆM THU: 18/23 mục có bằng chứng · mục thiếu: B4, C2, D2, F3, F4
+- Có bằng chứng: A1, A2, A3, B1, B2, B3, B5 (có lỗi 1), C1, C3, C4, C5, C6, C7 (chỉ dò nguồn), D1, D3, E (403 thay 404 đã ghi Phát hiện), F1, F2
+- Thiếu: B4 (không có ca riêng) · C2 (thanh Lưu "CHỈ khi có thay đổi" không có ca và đang sai — lỗi 2, 3) · D2 (moId) · F3 (đột biến "ghi rồi mới 403") · F4 (/ra-soat, /soat-bao-mat, cong.js chay, Chrome, thử tay chưa làm)
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy bài dựng lại lỗi 1 trên máy chủ thật (người gác B-BIMAT-CHU chặn file nháp chưa commit). Kết luận lỗi 1 dựa trên đọc code (`SanPham.jsx:92,95,128` + `mon.js:126–128,256,259`) và đối chiếu bản d6a04214.
+- Chưa chạy đủ 29 đột biến (chỉ chạy 2), chưa chạy `node tu_chay/cong.js chay`.
+- Không có Chrome / điện thoại để xem màn 390 / 820 / 1.280 px.
+- Chưa đọc dữ liệu Turso thật: món có khoá SX NULL, đơn vị > 12 ký tự, topping đang ẩn mà còn nằm trong danh sách của món.
+- Chưa đọc `CHECKLIST_CODE.md` mục G.
+
+BÀI HỌC:
+- KHOÁ: ca thử "màn gửi thân đầy đủ khi lưu món có topping đã ẩn / topping có món đã ẩn → 200, và món ẩn giữ nguyên danh sách". Ca phải đỏ trên HEAD hiện tại.
+- KHOÁ: `dot_bien.py` coi là LẠC khi dòng ✗ chứa `KHO_BAN` hoặc mã lỗi hạ tầng — bắt vì khoá kho không phải bắt đúng câu kết luận.
+- NGUYÊN TẮC: đổi từ "lưu từng khối" sang "gửi hết mỗi lần Lưu" thì mọi phép kiểm của mọi trường thành cổng chặn mọi lần lưu. Phải liệt kê K5 cho TỪNG trường luôn gửi theo dữ liệu cũ (id đã ẩn, đơn vị dài, tên trùng) trước khi viết màn.
+- NGUYÊN TẮC: hai nơi đọc cùng một danh sách (menu đã lọc và `docSanPham` thô) là đường song song K4 — màn mới phải dùng đúng vị từ lọc của màn cũ.
+- NGUYÊN TẮC: lưu xong phải đặt lại ô theo số máy chủ trả (`setF(oCua(...))`), không chỉ chụp lại `goc`.
+- BỎ: hằng `MA_TOPPING` chép ở màn (`SanPham.jsx:22`) — dùng cờ `co_dinh` máy chủ đã trả. Hàm `soKhongAm` chép hai nơi (`products.js:281`, `duong.js:81`) — đưa về một hàm dùng chung trong `server/utils/`.
+```
+
+## Vòng sửa 1 (sau soát lần 1)
