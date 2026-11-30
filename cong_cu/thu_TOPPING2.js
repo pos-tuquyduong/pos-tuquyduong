@@ -211,7 +211,7 @@ async function main() {
     await ranhGioi('T05b khoá có khoảng trắng "  7 " → đọc là 7', 7);
     await datKhoa(null);
     const mang = await tinhThu([mon(TRA, 1, [[NEP, 3], [NEP, 3]])]);
-    k('T06 vẫn chặn cùng topping hai lần trong một ly (mã lỗi / chặn khác GIỮ NGUYÊN)', la(mang, 400, 'TOPPING_SO_PHAN'), moTa(mang));
+    k('T06 vẫn chặn hai dòng topping trong một ly khi món chỉ cho một topping (chặn khác GIỮ NGUYÊN: 400 YEU_CAU_KHONG_HOP_LE)', la(mang, 400, 'YEU_CAU_KHONG_HOP_LE'), moTa(mang));
     const khong = await thuPhan(0);
     k('T06b vẫn chặn 0 phần', la(khong, 400, 'TOPPING_SO_PHAN'), moTa(khong));
     const le = await tinhThu([mon(TRA, 1, [[NEP, 1.5]])]);
@@ -319,8 +319,8 @@ async function main() {
   muc('[B1, B2] Giao diện — dựng thành phần thật rồi vẽ (không chỉ dò chuỗi)');
   await chay('B', async () => {
     const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
-    const dung = (tep) => {
-      const kq = esbuild.buildSync({
+    const dung = async (tep) => {
+      const kq = await esbuild.build({
         stdin: { contents: `import C from ${JSON.stringify(path.join(KHACH_SRC, 'pages', ...tep))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
           resolveDir: path.join(GOC, 'client'), loader: 'js' },
         bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
@@ -337,7 +337,7 @@ async function main() {
       return mo.exports.ve;
     };
     let veKhung = null;
-    try { veKhung = dung(['BanHang', 'KhungChonMon.jsx']); } catch (e) { k('T50 dựng được KhungChonMon.jsx để vẽ thử', false, e.message); }
+    try { veKhung = await dung(['BanHang', 'KhungChonMon.jsx']); } catch (e) { k('T50 dựng được KhungChonMon.jsx để vẽ thử', false, e.message); }
     if (veKhung) {
       const vẽ = (sp0) => veKhung({ sp: { id: 1, name: 'Trà', topping: [7], ghi_chu_nhanh: [], ...sp0 }, dsTopping: [{ id: 7, name: 'Nếp', price: 5000, sellable: true, stock_quantity: 99 }],
         gio: [], giaHang: (x) => x.price || 0, onLuu() {}, onXoa() {}, onDong() {} });
@@ -346,7 +346,7 @@ async function main() {
       k('T51 khung chọn món: máy chủ CŨ không trả trường → mặc định "tối đa 10" (không còn tối đa 1)', /tối đa 10\b/.test(vẽ({})));
     }
     let veO = null;
-    try { veO = dung(['CaiDat', 'ToppingToiDa.jsx']); } catch (e) { k('T52 dựng được CaiDat/ToppingToiDa.jsx để vẽ thử', false, e.message); }
+    try { veO = await dung(['CaiDat', 'ToppingToiDa.jsx']); } catch (e) { k('T52 dựng được CaiDat/ToppingToiDa.jsx để vẽ thử', false, e.message); }
     if (veO) {
       globalThis.__TP2_QUYEN = true;
       const sua = veO({});
