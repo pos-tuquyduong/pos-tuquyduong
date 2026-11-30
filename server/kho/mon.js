@@ -122,11 +122,10 @@ async function ghiMon(tx, id, { doi: doiVao, dsTp, boTopping }, xacNhanGo = fals
     }
     doi.topping_cho_mon = '[]';
   }
-  // TOPPING-1: topping không có topping, không trỏ chính nó; id MỚI tick phải là topping đang bán. Id đã có sẵn trong danh sách mà nay topping đã ẩn được GIỮ
-  // (dữ liệu cũ — màn gửi lại cả danh sách mỗi lần Lưu; quầy / App tự bỏ topping ẩn khi đọc — soát KHO-MON-1 lần 1, K5).
-  const themMoi = (dsTp || []).filter((x) => !dsCu.includes(x));
-  if (dsTp && dsTp.length && (laTp || dsTp.includes(id) || (themMoi.length
-    && Number((await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND la_topping = 1 AND id IN (${themMoi.map(() => '?').join(', ')})`, themMoi)).n) !== themMoi.length))) {
+  // TOPPING-1: mọi id trong danh sách GỬI LÊN phải là topping đang bán, không trỏ chính nó; topping không có topping. Danh sách cũ có topping đã ẩn
+  // không chặn các lần sửa KHÁC (chỉ kiểm khi thân gửi danh sách — thu_TOPPING1 T05d / T05e); màn Món chỉ gửi danh sách khi nó đổi (soát KHO-MON-1 lần 1).
+  if (dsTp && dsTp.length && (laTp || dsTp.includes(id)
+    || Number((await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_products WHERE is_active = 1 AND la_topping = 1 AND id IN (${dsTp.map(() => '?').join(', ')})`, dsTp)).n) !== dsTp.length)) {
     return huy(LOI_TOPPING);
   }
   await tx.run(`UPDATE pos_products SET ${Object.keys(doi).map((c) => c + ' = ?').join(', ')}, updated_at = ? WHERE id = ?`, [...Object.values(doi), getNow(), id]);
