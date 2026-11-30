@@ -14,6 +14,7 @@
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const viec = require('./viec');
+const quyCach = require('./quyCach');   // KHO-DON-VI-1
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const LO_FEFO = 'han_dung IS NULL, han_dung, id';
@@ -165,7 +166,9 @@ async function luuKiem(tx, { cheDo, moc, mocLuc, dongVao, ghiChuChung, nguoi, lu
   for (const d of dongVao) {
     const m = { nguyen_lieu_id: Number(d?.nguyen_lieu_id) || null, san_pham_id: Number(d?.nguyen_lieu_id) ? null : Number(d?.san_pham_id) || null };
     if (!duoc.has(khoaCua(m)) || vao.has(khoaCua(m))) return loi(400, 'KHO_DONG_LA', 'Có dòng không thuộc danh sách kiểm (hoặc gửi trùng) — tải lại');
-    vao.set(khoaCua(m), { thuc: docSo(d.thuc), ghi_chu: String(d.ghi_chu ?? '').trim() || null });
+    const s = await quyCach.soLuu(tx, m.nguyen_lieu_id, d, 'thuc');   // KHO-DON-VI-1: ô trống kèm don_vi vẫn là ô trống
+    if (s.loi) return s;
+    vao.set(khoaCua(m), { thuc: docSo(s.so), ghi_chu: String(d.ghi_chu ?? '').trim() || null });
   }
   const mc = await kiemMoc(tx, moc, mocLuc, luc);
   if (mc.loi) return mc;
@@ -219,7 +222,9 @@ async function chinhTay(tx, { than, nguoi, luc, maGui, lyDo }) {
     const co = await tx.queryOne("SELECT id FROM kho_phieu WHERE ma_gui = ? AND loai = 'KK'", [maGui]);
     if (co) return { phieu_id: Number(co.id), da_co: true };
   }
-  const thuc = docSo(than.thuc);
+  const s = await quyCach.soLuu(tx, m.nguyen_lieu_id, than, 'thuc');   // KHO-DON-VI-1
+  if (s.loi) return s;
+  const thuc = docSo(s.so);
   if (thuc === undefined || !Number.isFinite(thuc) || thuc < 0) return loi(400, 'KHO_SO_AM', 'Số đang có thật phải là số ≥ 0');
   const co = m.nguyen_lieu_id ? await tx.queryOne('SELECT ten FROM kho_nguyen_lieu WHERE id = ?', [m.nguyen_lieu_id])
     : m.san_pham_id ? await tx.queryOne("SELECT p.name AS ten FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id WHERE s.pos_product_id = ? AND s.kieu = 'lam_san'", [m.san_pham_id]) : null;

@@ -8,6 +8,7 @@
  */
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const quyCach = require('./quyCach');   // KHO-DON-VI-1
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const khongDuTon = () => loi(409, 'KHONG_DU_TON', 'Thành phẩm không còn đủ trong kho — tải lại');
@@ -84,9 +85,16 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, maGui, luc, t
   if (!tinh.SU_CO.includes(suCo)) return loi(400, 'SU_CO_SAI', 'Chọn chuyện gì xảy ra');
   if (suCo === 'khac' && !ghiChu) return loi(400, 'THIEU_GHI_CHU', 'Chuyện "khác" cần ghi rõ là chuyện gì');
   // Có lô thì lô quyết định món (màn sửa gửi kèm id nguyên liệu / món của lô) — bỏ hai khoá kia.
-  const ds = Array.isArray(muc) ? muc.map((m) => { const lo = Number(m?.lo_id) || null;
-    return { lo_id: lo, nguyen_lieu_id: lo ? null : Number(m?.nguyen_lieu_id) || null, san_pham_id: lo ? null : Number(m?.san_pham_id) || null, luong: Number(m?.luong),
-      cho_mon_id: ep ? Number(m?.cho_mon_id) || null : null }; }) : [];   // cho_mon_id chỉ nhận khi chủ quán sửa (giữ "ly gì" của phiếu cũ)
+  const ds = [];
+  for (const m of Array.isArray(muc) ? muc : []) {
+    const lo = Number(m?.lo_id) || null;
+    // KHO-DON-VI-1: đổi { so, don_vi } TRƯỚC phép kiểm lượng và so số còn của lô; lô → nguyên liệu của lô (lô thành phẩm → chặn)
+    const nlId = lo ? (await tx.queryOne('SELECT nguyen_lieu_id FROM kho_lo WHERE id = ?', [lo]))?.nguyen_lieu_id : m?.nguyen_lieu_id;
+    const s = await quyCach.soLuu(tx, nlId, m, 'luong');
+    if (s.loi) return s;
+    ds.push({ lo_id: lo, nguyen_lieu_id: lo ? null : Number(m?.nguyen_lieu_id) || null, san_pham_id: lo ? null : Number(m?.san_pham_id) || null, luong: Number(s.so),
+      cho_mon_id: ep ? Number(m?.cho_mon_id) || null : null });   // cho_mon_id chỉ nhận khi chủ quán sửa (giữ "ly gì" của phiếu cũ)
+  }
   if (!ds.length || ds.some((m) => [m.lo_id, m.nguyen_lieu_id, m.san_pham_id].filter((x) => x > 0).length !== 1 || !(m.luong > 0) || !Number.isFinite(m.luong))) {
     return loi(400, 'DONG_SAI', 'Chọn món và số lượng lớn hơn 0');
   }
