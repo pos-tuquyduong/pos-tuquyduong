@@ -57,6 +57,59 @@ Code thêm ~365 dòng (phiếu ~300, kế hoạch ~330): haoHut.js 170 (ước 1
 ## Câu hỏi
 (đã trả lời 30.11 — không còn câu mở)
 
+## Soát độc lập — vòng 1 (agent /ra-soat, diff e2101b58..HEAD — 2f0d748 là PHIEU đầu nhưng nằm trước các lần ghép việc khác)
+Báo cáo chép nguyên văn:
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+- server/kho/haoHut.js:72 (vế `p.huy_luc > ?` với `truoc.luc`) — KHÔNG có ca nào khoá cận dưới của cửa sổ "trừ phiếu kỳ trước bị huỷ / sửa".
+  Đột biến tự dựng (bản sao nháp, kho không đổi): `truoc.luc` → `'0000'` → `node cong_cu/thu_HAOHUT1.js --may-chu <bản sao>/server` ra 79 đạt · 0 hỏng
+  — SỐNG. Gỡ vế đó thì mọi phiếu huỷ TRƯỚC lần chốt trước sẽ bị trừ lại mỗi tối → "đã dùng" hụt → báo oan / "không dùng mà lệch" sai. H12g chỉ thử
+  huỷ TRONG kỳ; thiếu ca "phiếu huỷ trước lần chốt trước → tối sau KHÔNG bị trừ". — K3
+- cong_cu/thu_HAOHUT1.js ca K2b (bàn giao lệch −200 g) — không đủ điều kiện kích hoạt lỗi "áp ngưỡng cho bàn giao": BG đã dùng 800 g, cho phép
+  24 g, lệch 200 g đằng nào cũng vượt → vẫn báo. K2b chỉ bắt đột biến nhờ dò TRƯỜNG trong ảnh. Đột biến tự dựng: tính hh cho MỌI chế độ (kiemKe.js:203)
+  nhưng chỉ chép trường vào ảnh khi kiemke (:213) → 79/79 xanh, SỐNG. Kế hoạch mục 6 hứa "lệch 1 g vẫn báo" cho bàn giao nhưng bài thử không có ca
+  đó. (Thành phẩm K3 cũng chỉ bắt nhờ có / không trường trong ảnh.) — K3
+NGHI NGỜ:
+- Quản lý GIÁN TIẾP nâng % được: PUT /kho/nguyen-lieu/:id (duong.js:67, QUAN_LY) ghi nhom_id (duLieu.js:29) → chuyển nguyên liệu sang nhóm % cao (vd Rau
+  củ quả 5%) = mức cho phép rộng hơn. Hở đúng lý do chủ quán chốt "chỉ chủ quán đổi %". Cùng loại quyền tắt "Kiểm hằng ngày" của quản lý (/nguong,
+  duong.js:459) đã có. Cần chủ quán quyết; không phải lỗi mã của việc này.
+- haoHut.js:72 khe nhỏ: phiếu id ≤ mốc trước, huỷ giữa lúc mở màn lần trước và lúc chốt lần trước, của nguyên liệu KHÔNG có trong danh sách kiểm lúc
+  đó → đã tính vào kỳ trước nhưng không bao giờ trừ. Rất hiếm, nghiêng an toàn (báo thừa).
+- Lần kiểm đầu sau triển khai (chốt cũ chưa có mốc, haoHut.js:57): mốc theo giờ chốt → ly bán lúc màn trước đang mở tính về kỳ trước → đêm đầu "đã dùng"
+  hụt, có thể báo thừa. Hướng an toàn; nên ghi Phát hiện.
+- Chưa từng kiểm kê → mốc 0: "đã dùng" = toàn bộ bán từ trước → lệch tích luỹ lớn có thể lọt im. Đúng chữ phiếu ("từ lúc có tồn").
+- Tiền tính trên lệch đã làm tròn 3 chữ số đơn vị lưu (kiemKe.js:213 gon(d.lech)) → nguyên liệu lưu kg sai tối đa 0,5 g / lần chốt (hàng 2 triệu đ/kg
+  ≈ 1.000 đ / lần).
+- PUT /settings chung (routes/settings.js:131) chỉ chủ quán ghi kho_*, nhưng không kiểm 0–100 cho kho_hao_hut_mac_dinh → giá trị sai bị bỏ qua im lặng,
+  áp 3 (haoHut.js:26 hopLe). Không phải lỗ bảo mật.
+- H12f (dòng gói mang san_pham_id) không viết — máy đã ghi CHƯA KIỂM; SQL lọc d.nguyen_lieu_id IS NOT NULL (haoHut.js:69) → đột biến tương đương; chấp nhận.
+NGHIỆM THU: 11/12 mục có bằng chứng · mục thiếu: D4 (chưa tới bước: /soat-bao-mat, /ra-soat, node tu_chay/cong.js chay, thử tay 3 thao tác)
+  A1 có (H10, H19a–f, H8/H9, H9 4%, H11a/b/c, H25) · A2 có (H1–H6, H5/H5b kg, tinh.js:131) · A3 có nhưng cận dưới cửa sổ huỷ chưa khoá (lỗi 1) ·
+  B1 có · B2 có (H17, duong.js:479) · B3 có nhưng yếu (lỗi 2) · C1 có (H21a/b/c/d; 390 px chưa thử) · C2 có (H18a–g, H26, H26b, H20, H21e/f) ·
+  D1 có (--cay-goc e2101b58: 19 đạt · 60 hỏng) · D2 có (thu_KHOGON1 145/0, thu_KHOGON2 94/0, thu_KHODONVI1 62/0) · D3 có (23 đột biến; chạy lại
+  VS-AP-BAN-GIAO, VS-KHONG-TRU-HUY: BẮT; 2 đột biến tự dựng SỐNG) · D4 chưa tới bước (--day-du: PASS 146 · FAIL 0 · CẢNH BÁO 1).
+  Đã xác nhận: K4 mọi loại dòng sổ đúng chỗ (huỷ đơn banHang.js:131; bỏ đi :127; từ chối duLieu.js:279 → huy; sửa duLieu.js:304; giamPhieuCho
+  kiemKe.js:135 chỉ thành phẩm; ghiKho duLieu.js:192 tách lô tổng không đổi; bấm lại cùng mã kiemKe.js:161 trả ảnh đã lưu; mọi chỗ đọc anh bỏ qua khoá
+  lạ). Tiền / bảo mật: không tin màn gửi (haoHut.js:77, 84); GET /hao-hut* QUAN_LY (quản lý vốn thấy giá, duong.js:206); PUT /hao-hut CHU_QUAN, trong
+  giao dịch, rollback khi huy (wallets.js:143). P1: dist build cùng 12c7709e, --day-du xanh. K1: chú thích khớp code.
+ĐƠN GIẢN / ĐỐI SOÁT:
+- 042_hao_hut.js:17 CREATE TABLE IF NOT EXISTS _sao_luu_042_… luôn no-op (themCot đã tạo cùng tên khi bảng có dòng; bảng trống thì không có nhóm rau
+  → đã return). Bỏ dòng, để chú thích.
+- haoHut.js:85 fallback `?? tinh.HAO_HUT_MAC_DINH` không bao giờ chạy (bangPhanTram phủ mọi nguyên liệu) lại bỏ qua mặc định đã cài — code chết.
+- haoHut.js:68 `p.loai <> 'DH'` thừa (DH chỉ có dòng 'dat', LOAI_DUNG đã loại).
+- CaiDatKho.jsx:32 Promise.all gộp GET /hao-hut/cai-dat → đường đó lỗi thì cả màn Cài đặt kho không mở. Nhẹ.
+- Bảng Hao hụt quy ra tiền nhưng KHÔNG kèm quy tắc đối soát / không vào màn Đối soát (LUAT §5). Phiếu không đòi — ghi rõ để chủ quán quyết.
+CHƯA SOÁT ĐƯỢC: giao diện 390 px + 3 thao tác thử tay; tên nhóm "Rau củ quả" thật trên Turso; node tu_chay/cong.js chay, /soat-bao-mat; không chạy lại
+  đủ 23 đột biến (chỉ 2).
+BÀI HỌC:
+- KHOÁ — mỗi vế của một cửa sổ thời gian / mốc (cận dưới, cận trên) phải có ca đặt sự kiện NGAY NGOÀI vế đó + đột biến gỡ vế (ở đây: huỷ trước lần
+  chốt trước).
+- KHOÁ — ca "phải KHÔNG áp X" (bàn giao, thành phẩm) phải dùng độ lệch nằm TRONG ngưỡng X; nếu không chỉ phép dò trường bắt được, tách trường là lọt.
+- NGUYÊN TẮC (K4 quyền) — chủ quán khoá quyền đổi tham số theo cấp (nguyên liệu → nhóm) thì rà cả đường đổi QUAN HỆ cấp (đổi nhom_id), không chỉ
+  đường ghi giá trị.
+```
+
 ## Phát hiện
 - (ngoài phạm vi, không sửa) Hai lần kiểm kê tối cùng mốc mà lần đầu KHÔNG lệch dòng nào → không có phiếu KK → `kiemMoc` (`server/kho/kiemKe.js:71`)
   không chặn lần hai; có hai bản chốt cùng tối. Có từ KHO-GON-1, không đổi tiền. Với việc này: lần chốt thứ hai có "đã dùng" ≈ 0 → dòng lệch

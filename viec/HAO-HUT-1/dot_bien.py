@@ -37,6 +37,8 @@ DOT_BIEN = [
   ('VS-BO-CHO-DUYET', [(H, "p.trang_thai IN ('da_duyet', 'cho_duyet') AND p.id > ?", "p.trang_thai = 'da_duyet' AND p.id > ?", 1)], r'✗ H13c '),
   ('VS-KHONG-KY', [(H, "AND p.id > ? AND p.id <= ?\"), [truoc.moc, moc]", "AND p.id > ? * 0 AND p.id <= ?\"), [truoc.moc, moc]", 1)], r'✗ H14 '),
   ('VS-KHONG-TRU-HUY', [(H, "if (truoc.luc) cong(", "if (false) cong(", 1)], r'✗ H12g '),
+  # vòng sửa 1 (soát vòng 1 dựng — SỐNG trên bài cũ): bỏ cận dưới cửa sổ trừ phiếu huỷ
+  ('VS-HUY-KHONG-CAN-DUOI', [(H, "[truoc.moc, truoc.luc, mocLuc]", "[truoc.moc, '0000', mocLuc]", 1)], r'✗ H12h '),
   # ── A1: thứ tự áp nguyên liệu → nhóm → mặc định; trần 0–100 ──
   ('VS-NHOM-TRUOC', [(H, "rieng != null ? { rieng, phan_tram: rieng, theo: 'nguyen_lieu' }\n      : nhom != null ? { rieng, phan_tram: nhom, theo: 'nhom' }",
     "nhom != null ? { rieng, phan_tram: nhom, theo: 'nhom' }\n      : rieng != null ? { rieng, phan_tram: rieng, theo: 'nguyen_lieu' }", 1)], r'✗ H8 '),
@@ -48,6 +50,9 @@ DOT_BIEN = [
   ('BV-KIEM-KE', [(KK, "chuY: bao.length > 0", "chuY: lech.length > 0", 1)], r'✗ B1 '),
   ('VS-AP-THANH-PHAM', [(KK, "if (hh && d.m.nguyen_lieu_id) d.hh", "if (hh) d.hh", 1)], r'✗ K3 '),
   ('VS-AP-BAN-GIAO', [(KK, "const hh = cheDo === 'kiemke' ? await", "const hh = true ? await", 1)], r'✗ K2b '),
+  # vòng sửa 1 (soát vòng 1 dựng — SỐNG trên bài cũ): chấm ngưỡng cho MỌI chế độ nhưng chỉ chép trường vào ảnh khi kiểm kê → phép dò trường không thấy
+  ('VS-AP-BAN-GIAO-AN', [(KK, "const hh = cheDo === 'kiemke' ? await", "const hh = true ? await", 1),
+    (KK, "ghi_chu: d.ghi_chu, ...d.hh }", "ghi_chu: d.ghi_chu, ...(cheDo === 'kiemke' ? d.hh : {}) }", 1)], r'✗ K2c '),
   ('VS-BO-CHU-TRONG-MUC', [(KK, "+ (trongMuc.length ? ` · hao hụt trong mức:", "+ (false ? ` · hao hụt trong mức:", 1)], r'✗ H24 '),
   # ── C2: bảng Hao hụt — tiền theo giá LÚC KIỂM, làm tròn một lần ──
   ('VS-GIA-HIEN-TAI', [(H, "const gia = 'gia' in a ? a.gia : n.gia_nhap;", "const gia = n.gia_nhap;", 1)], r'✗ H26 '),

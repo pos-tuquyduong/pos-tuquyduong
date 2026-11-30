@@ -98,7 +98,7 @@ async function main() {
     don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, kiem_hang_ngay, dang_dung, tao_luc) VALUES (?, ?, ?, ?, 'g', ?, ?, 1, 1, '2026-11-01T00:00:00')`,
   [ten, ten.toLowerCase(), nhom, kg ? 'kg' : 'g', kg ? 0.001 : 1, gia]))?.lastInsertRowid);
   const NL = {};
-  for (const ten of ['A', 'Ad', 'B', 'Bd', 'U', 'PSx', 'CT', 'BG', 'NH', 'HUY', 'X1', 'X2', 'Bo', 'N', 'N2']) NL[ten] = await themNL('NL ' + ten);
+  for (const ten of ['A', 'Ad', 'B', 'Bd', 'U', 'PSx', 'CT', 'BG', 'NH', 'HUY', 'X1', 'X2', 'Bo', 'N', 'N2', 'HC', 'BG2']) NL[ten] = await themNL('NL ' + ten);
   NL.Akg = await themNL('NL Akg', { kg: true });
   NL.Bkg = await themNL('NL Bkg', { kg: true });
   NL.Gn = await themNL('NL Gn', { nhom: nhomNam });
@@ -128,7 +128,7 @@ async function main() {
     WHERE d.${d.nguyen_lieu_id ? 'nguyen_lieu_id' : 'san_pham_id'} = ? AND ((p.trang_thai = 'da_duyet' AND p.loai <> 'DH'${d.nguyen_lieu_id ? '' : ' AND d.lo_id IS NOT NULL'})
     OR (p.trang_thai = 'cho_duyet' AND p.loai <> 'DH'))`, [d.nguyen_lieu_id || d.san_pham_id]))?.n);
   /** Gửi kiểm kê tối: mọi dòng = tồn để kiểm, trừ `sua` (khoá NL → lệch theo g; khoá 'sp:<id>' → lệch theo phần). */
-  const kiemKe = async (ai, sua = {}, ma = 'kk' + ++soMa) => {
+  const kiemKe = async (ai, sua = {}, ma = 'kk' + ++soMa, giua = null) => {   // giua: việc chen GIỮA lúc mở màn và lúc chốt (vd bán)
     const r = await goi(ai, 'GET', '/kho/kiem-ke?che_do=kiemke');
     const dong = [];
     for (const d of r.dong || []) {
@@ -136,6 +136,7 @@ async function main() {
       const them = d.nguyen_lieu_id ? (sua[ten] || 0) * donVi(d.nguyen_lieu_id) : sua['sp:' + d.san_pham_id] || 0;
       dong.push({ ...(d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id } : { san_pham_id: d.san_pham_id }), thuc: (await tonKiem(d)) + them });
     }
+    if (giua) await giua();
     const than = { che_do: 'kiemke', moc: r.moc, moc_luc: r.moc_luc, dong, ma_gui: ma };
     return { kq: await goi(ai, 'POST', '/kho/kiem-ke', than), than };
   };
@@ -178,6 +179,8 @@ async function main() {
   muc('[R1] Kiểm kê tối D0 — mọi dòng lệch đều TRONG mức → không báo chủ quán');
   k('H15a chưa từng kiểm kê → mốc trước = 0 (từ lúc có tồn)', typeof haoHut.mocTruoc === 'function' && (await haoHut.mocTruoc(db)).moc === 0, haoHut.loiNap || '');
   datGio('2026-11-20T10:00:00');
+  await ban('HC', 25);   // 200 g rồi huỷ đơn — TRƯỚC lần chốt R1 (cận dưới cửa sổ trừ phiếu huỷ, H12h)
+  await trongGiaoDich((tx) => banHang.huyPhieuBan(tx, soDon, { nguoi: 'chu', luc: getNow(), lyDo: 'khách huỷ' }));
   for (const t of ['A', 'Ad', 'Akg', 'Gn', 'Bo', 'Ckg', 'Sua']) await ban(t, 100);   // 100 ly × 8 g = 800 g (kg: 0,8)
   const px1 = await goi('ql', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: MON.X1, so_phan: 100 }], ma_gui: 'px1' });
   const px2 = await goi('nv', 'POST', '/kho/phieu-xuat', { mon: [{ san_pham_id: MON.X2, so_phan: 100 }], ma_gui: 'px2' });
@@ -236,7 +239,7 @@ async function main() {
   k('K2b bàn giao có ghi chú → lưu, chú ý như cũ; ảnh bàn giao KHÔNG có trường hao hụt (B3)', bgOk.status === 200 && Number(dbBG?.chu_y) === 1
     && !JSON.parse(cBG?.anh || '[{"vuot":1}]').some((a) => SO_HH.some((x) => x in a)), `${moTa(bgOk)} · ${cBG?.anh?.slice(0, 160)}`);
   datGio('2026-12-01T10:00:00');
-  for (const t of ['B', 'Bd', 'Bkg', 'Gn2', 'Z', 'PSx', 'CT', 'NH', 'HUY', 'Ckg']) await ban(t, 100);
+  for (const t of ['B', 'Bd', 'Bkg', 'Gn2', 'Z', 'PSx', 'CT', 'NH', 'HUY', 'Ckg', 'HC']) await ban(t, 100);
   await ban('A', 12.5); await ban('Ad', 12.5);   // 12,5 × 8 = 100 g — kỳ D1 chỉ 100 g
   await ban('HUY', 25);   // 200 g rồi huỷ đơn (trả kho)
   await trongGiaoDich((tx) => banHang.huyPhieuBan(tx, soDon, { nguoi: 'chu', luc: getNow(), lyDo: 'khách huỷ' }));
@@ -249,7 +252,7 @@ async function main() {
   datGio('2026-12-01T21:00:00');
   // 25 > 24 → vượt · Gn2 41 > 40 · A: kỳ D1 100 g → 3 g cho phép, thiếu 4 → vượt; Ad thiếu 3 → trong · X1: 200 × 3% = 6, thiếu 7 → vượt
   // NH: 800 g (nhận 200 KHÔNG cộng) → 24 cho phép, thiếu 20 → trong
-  const r2 = await kiemKe('nv', { B: -25, Bd: 25, Bkg: -25, Gn2: -41, Z: -1, U: -1, A: -4, Ad: -3, PSx: -25, CT: -25, BG: -25, NH: -20, HUY: -25, X1: -7, Ckg: -13 });
+  const r2 = await kiemKe('nv', { B: -25, Bd: 25, Bkg: -25, Gn2: -41, Z: -1, U: -1, A: -4, Ad: -3, PSx: -25, CT: -25, BG: -25, NH: -20, HUY: -25, X1: -7, Ckg: -13, HC: -24 });
   const c2 = await chotCuoi();
   const db2 = await dbCuoi();
   const vuot = (t) => c2.dong(t).vuot === true;
@@ -269,6 +272,9 @@ async function main() {
   k('H12d nhận hàng (+200) KHÔNG cộng: đã dùng 800, thiếu 20 → trong', c2.dong('NH').vuot === false && gan(c2.dong('NH').da_dung, 800), JSON.stringify(c2.dong('NH')));
   k('H12e đơn bán đã huỷ (200) KHÔNG cộng', vuot('HUY') && gan(c2.dong('HUY').da_dung, 800), JSON.stringify(c2.dong('HUY')));
   k('H12g sửa phiếu xuất kỳ trước: chỉ phần chênh (1000 − 800 = 200), thiếu 7 > 6 → vượt', vuot('X1') && gan(c2.dong('X1').da_dung, 200), JSON.stringify(c2.dong('X1')));
+  // HC: 200 g bán rồi huỷ TRƯỚC lần chốt R1 → kỳ R2 KHÔNG trừ lại: đã dùng 800, thiếu 24 → trong (trừ nhầm: 600 → 18 → vượt)
+  k('H12h phiếu huỷ TRƯỚC lần chốt trước KHÔNG bị trừ lại ở kỳ sau (cận dưới cửa sổ): đã dùng 800, thiếu 24 → trong', c2.dong('HC').vuot === false
+    && gan(c2.dong('HC').da_dung, 800), JSON.stringify(c2.dong('HC')));
   k('H13a bán thẳng cộng (B 800)', gan(c2.dong('B').da_dung, 800));
   k('B1 có dòng vượt → diễn biến CHÚ Ý', db2 && Number(db2.chu_y) === 1, JSON.stringify(db2));
   k('H2b chi tiết nêu % thực / % cho phép: "NL B … (thiếu 3,1% đã dùng / cho phép 3%)"', /NL B [^;]*\(thiếu 3,1% đã dùng \/ cho phép 3%\)/.test(db2?.chi_tiet || ''), db2?.chi_tiet);
@@ -296,7 +302,7 @@ async function main() {
   k('K3 thành phẩm lệch 1 phần (mọi nguyên liệu đúng) → vẫn CHÚ Ý; ảnh thành phẩm không có trường hao hụt', Number(db4?.chu_y) === 1
     && !SO_HH.some((x) => x in spX1), `${JSON.stringify(db4)} · ${JSON.stringify(spX1)}`);
   datGio('2026-12-04T21:00:00');
-  const r5 = await kiemKe('nv', {});
+  const r5 = await kiemKe('nv', {}, undefined, () => ban('BG2', 100));   // BG2 bán 800 g LÚC màn kiểm đang mở → thuộc kỳ sau, chốt đã gồm nó
   const db5 = await dbCuoi();
   k('K1 kiểm kê đúng hết → không chú ý', r5.kq.status === 200 && Number(db5?.chu_y) === 0, JSON.stringify(db5));
 
@@ -339,6 +345,18 @@ async function main() {
     && bSai.status === 400 && bDai.status === 400, [bNV, bNgay, bSai, bDai].map(moTa).join(' | '));
 
   // ═════════════════════════════════════════════════════════════════════════
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[B3] Bàn giao sáng lệch NHỎ (nằm trong mức nếu áp ngưỡng) — vẫn báo như cũ');
+  datGio('2026-12-05T08:00:00');
+  const bg5 = await goi('nv', 'GET', '/kho/kiem-ke?che_do=bangiao');
+  const bg5Dong = (bg5.dong || []).map((d) => ({ ...(d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id } : { san_pham_id: d.san_pham_id }),
+    thuc: d.may - (d.nguyen_lieu_id === NL.BG2 ? 1 : 0), ghi_chu: d.nguyen_lieu_id === NL.BG2 ? 'rớt 1 g' : '' }));
+  const bg5Kq = await goi('nv', 'POST', '/kho/kiem-ke', { che_do: 'bangiao', moc: bg5.moc, moc_luc: bg5.moc_luc, dong: bg5Dong, ma_gui: 'bg5' });
+  const db5bg = await mot("SELECT chi_tiet, chu_y FROM kho_dien_bien WHERE loai = 'nhan_ca' ORDER BY id DESC LIMIT 1");
+  // BG2: đã dùng từ mốc kiểm kê trước = 800 g → nếu (sai) áp ngưỡng 3% thì lệch 1 g "trong mức" → không báo
+  k('K2c bàn giao: CHỈ BG2 lệch 1 g (đã dùng 800 g trong kỳ) → vẫn CHÚ Ý, chi tiết nêu NL BG2', bg5Kq.status === 200 && Number(db5bg?.chu_y) === 1
+    && /NL BG2/.test(db5bg?.chi_tiet || ''), `${moTa(bg5Kq)} · ${JSON.stringify(db5bg)}`);
+
   muc('[A1] Bước nâng cấp 042 — đặt 5% cho nhóm "Rau củ quả" nếu đang trống; chạy lại không đổi gì');
   const b042 = nap('nang_cap/042_hao_hut.js');
   const themCot = async (bang2, dinhNghia) => {
