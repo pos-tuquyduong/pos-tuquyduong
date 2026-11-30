@@ -384,3 +384,13 @@ GIT:         7e8d8858 KHO-DON-VI-1: soat bao mat — khong co lo hong, SOAT BAO 
 BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học của trang_thai.md (bước 11 /lam-viec)
 ```
 HEAD ĐÃ KIỂM: 7e8d8858
+
+## Chat bàn 43 (30.11) — soát lần cuối + ghép main
+- Soát thay vòng sửa 4 (034d7477, 69f5f25f): `tinh.tenQuyCachThemDuoc` MỘT vị từ cho danh sách màn chọn (GET /nguyen-lieu → `ten_quy_cach_them`
+  theo từng nguyên liệu) VÀ phép chặn POST /quy-cach (409 TEN_TRUNG khi tên đã có, kể cả đã tắt); màn ẩn dòng "Thêm" khi hết tên; nhân viên không nhận
+  quy cách (anGia). T13l đo 390 px thành dòng riêng ĐO390 (số ca tất định). ĐẠT.
+- Ghép main 10fa29c5 (#116 KH-MUA-2, #117 TOPPING-2) → 5b38173a: chỉ xung đột client/dist (build lại). Bước nâng cấp 040 nối đúng sau 038, 039.
+- Máy chat ở 5b38173a: thu_KHODONVI1 62/0; `--day-du` PASS 144 · FAIL 1 (thu_NDAPI1 — đỏ y hệt trên main, môi trường hộp cát) · CẢNH BÁO 1 (có từ trước).
+- Đề xuất của máy (phép kiểm "bài thử không require gói ngoài package.json", 4 nguyên tắc KHUON_LOI) + 3 Phát hiện → chat ghi việc sau.
+
+HEAD ĐÃ KIỂM: 5b38173a
