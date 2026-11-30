@@ -381,7 +381,13 @@ async function main() {
     new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
     return mo.exports.ve;
   };
-  const veThu = (tep, p) => { try { return dung(tep)(p); } catch (e) { return 'LỖI ' + e.message.slice(0, 120); } };
+  // màn dùng localStorage (utils/api.js) + window.crypto (maGuiMoi) lúc nạp / vẽ — giả tạm trong lúc vẽ, gỡ ngay sau
+  const veThu = (tep, p) => {
+    const cu = { localStorage: global.localStorage, window: global.window };
+    global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    global.window = { crypto: require('crypto').webcrypto, localStorage: global.localStorage, location: { href: '' }, addEventListener: () => {} };
+    try { return dung(tep)(p); } catch (e) { return 'LỖI ' + e.message.slice(0, 120); } finally { Object.assign(global, cu); }
+  };
   const h1 = veThu('ChonDonVi.jsx', { ds: DS, value: 'gói', onChange: () => {} });
   const h0 = veThu('ChonDonVi.jsx', { ds: [], value: '', onChange: () => {} });
   k('T13j ChonDonVi vẽ thật: 3 lựa chọn g / kg / gói, đang chọn gói; danh sách rỗng → không vẽ gì', (h1.match(/<option/g) || []).length === 3 && /<select[^>]*kho-chon-dv/.test(h1)
