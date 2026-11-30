@@ -147,7 +147,7 @@ async function main() {
   k('T3b bước 040_quy_cach.js: CREATE TABLE IF NOT EXISTS, không DROP / DELETE / UPDATE', js(buoc) === '["040_quy_cach.js"]' && /CREATE TABLE IF NOT EXISTS kho_quy_cach/.test(nguonBuoc)
     && !/\b(DROP|DELETE|UPDATE)\b/i.test(nguonBuoc), js(buoc));
   const chk = await db.run("INSERT INTO kho_quy_cach (nguyen_lieu_id, don_vi, so_luu, tao_luc) VALUES (?, 'túi', 0, '2026-11-30T08:00:00')", [nCP]).then(() => 'lọt', (e) => 'chặn ' + e.message.slice(0, 40));
-  k('T3c CHECK so_luu > 0 ở CSDL (0 bị chặn)', /^chặn/.test(chk), chk);
+  k('T3c CHECK so_luu > 0 ở CSDL (0 bị chặn — bảng phải có, lỗi "no such table" không tính)', !!bang && /^chặn/.test(chk) && !/no such table/.test(chk), chk);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T4–T5 · A2 · B3] thêm / sửa / tắt quy cách — chủ quán / quản lý; nhân viên 403');
