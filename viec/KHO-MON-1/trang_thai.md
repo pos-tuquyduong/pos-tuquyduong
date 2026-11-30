@@ -85,6 +85,8 @@ BV-041-KHONG-DOI-NHOM · BV-041-KHONG-DOI-TEN-CU · VS-CHIP-VI-TU-RIENG · BV-HO
   việc sau đổi máy chủ nhận "thêm / bỏ" thay vì cả danh sách.
 - "Chép topping & ghi chú cho cả nhóm" (products.js chep-nhom) chép nguyên danh sách thô, kể cả id không còn là topping — quầy / App không bán nhầm (đọc la_topping = 1)
   nhưng dữ liệu hỏng lan; việc sau có thể lọc khi chép hoặc dọn một lần.
+- Quyền sửa "% lệch cho phép": trước là vai owner / manager (/kho/nhom-cong-thuc), nay là quyền `manage_settings` (PUT /products/nhom/:ma) — vai nào chủ quán cấp
+  manage_settings cũng sửa được ngưỡng cảnh báo (soát bảo mật, 3/10, không phải lỗ hổng).
 - Món mới khi không còn nhóm thường nào ngoài Topping: ô nhóm trống → máy chủ đặt juice (nhóm gốc, không xoá được).
 - `/kho` trả 403 `DUONG_LA` cho mọi đường lạ (không phải 404) — `POST /kho/nhap-sx` nay ra 403 như vậy; phiếu E ghi "→ 404".
 
@@ -347,3 +349,120 @@ Bằng chứng vòng 3: bài mới trên HEAD trước vá (b3af871e, cây chép
 Sau vòng 3: thu_KHOMON1 121 đạt · 0 hỏng; trên GỐC: 7 đạt · 106 hỏng · 113 ca; thu_KHOGON2 95 đạt · 0 hỏng; npm test -- --day-du PASS 145 · FAIL 0 · CẢNH BÁO 1;
 đột biến đối chứng xanh 121 · 43 đột biến · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0. Đột biến thêm vòng 2–3: BV-LOC-TOPPING-HONG · VS-SO-KHONG-AM-CHEP · VS-LOC-THEO-DANG-BAN · BV-TAI-LOI-IM.
 SOÁT LẦN CUỐI: lần 3 ĐẠT (còn 2 lỗi nhẹ → đã sửa ở vòng 3, không gọi agent soát thêm — LUAT §6.5).
+
+## Soát bảo mật
+/soat-bao-mat — subagent general-purpose độc lập, chỉ đọc, diff `d6a04214..HEAD` (bỏ client/dist/assets), lời nhắc tiếng Anh + "Tiền lệ của kho này" nguyên văn.
+Số lỗ hổng trước lọc: 0 · sau lọc: 0 (không có lỗ hổng nên không chạy bước 3 lọc báo nhầm). Báo cáo chép nguyên văn:
+
+```
+Kết quả soát bảo mật nhánh viec/KHO-MON-1 (thay đổi `git diff d6a04214 HEAD`, bỏ qua client/dist/assets): **Không tìm thấy lỗ hổng** đạt ngưỡng tin cậy (≥ 8/10, mức HIGH/MEDIUM).
+
+Mình chỉ đọc code, không sửa file, không commit. Các điểm đã kiểm:
+
+1. **Quyền của đường lưu món mới `POST /kho/mon` và `PUT /kho/mon/:id`** (server/kho/duong.js:146-176)
+   - Cả router có `authenticate` (duong.js:41). Sau đó qua cổng `checkPermission('manage_settings')`, giống POST/PUT `/products` và PUT `/products/price` cũ. Không có đường nào cho làm nhiều hơn trước.
+   - Phần công thức (`kieu`, `cong_thuc`, `han_ngay`, `cho_ban_thieu`, `me_ra`, `me_ghi`) bị chặn 403 nếu không phải `owner`. Lệnh chặn nằm trong `kiemLuuMon` (mon.js:217-218) và chạy trước khi mở giao dịch.
+   - `nhom_id` bị bỏ khỏi thân yêu cầu (mon.js:239), nên người không phải chủ quán không sửa được nhóm công thức qua đường này.
+   - `role` lấy từ `req.user` (JWT), không lấy từ thân yêu cầu.
+
+2. **Giá** (mon.js:153-155, 220-224, 286-289)
+   - Giá ghi qua cùng hàm `ghiGia` mà PUT `/products/price` đang dùng, cùng quyền `manage_settings`. Kiểm số nguyên ≥ 0.
+   - Đây là việc quản trị đặt giá danh mục, không phải máy khách tự khai giá đơn hàng. Máy chủ vẫn tự tra giá khi bán.
+
+3. **Chèn SQL**
+   - Các câu `UPDATE ... SET ${Object.keys(doi)...}` (mon.js:131) chỉ dùng tên cột cố định do `kiemMon` đặt, không lấy khoá từ thân yêu cầu.
+   - `IN (?, ...)` đều dùng tham số. `req.params.ma` ở `/products/nhom/:ma/thu-tu-mon` cũng đi qua tham số.
+   - Bước 041 chỉ ghép tên bảng cố định.
+
+4. **Khoá nhóm Topping** (products.js:359, 377): chỉ thêm điều kiện chặn (409 NHOM_CO_DINH), không mở thêm quyền. PUT `/nhom/:ma/thu-tu-mon` dùng cùng cổng `manage_settings`.
+
+5. **`POST /kho/san-pham/:id/trien-khai`** (duong.js:80-85): chỉ đọc và tính, cổng `QUAN_LY` giống GET cũ, dòng công thức được kiểm bằng `docDong`. Không ghi gì, không lộ thêm dữ liệu.
+
+6. **Bỏ Nhập từ SX (multer)**: đây là gỡ bớt chỗ nhận file từ ngoài vào, tức là bớt bề mặt tấn công, không thêm lỗ.
+
+7. **Màn quầy `client/src/pages/Kho/*`**: không có `dangerouslySetInnerHTML`, `innerHTML` hay `eval`. Thay đổi ở `api.js` chỉ chép thêm trường `ten` của lỗi.
+
+8. **Dữ liệu trả ra**: GET `/kho/san-pham` (QUAN_LY) trả thêm `la_topping`, `gia_ban_rieng`, `topping_cho_mon`, `ghi_chu_nhanh`, `don_vi_ban`. Không có giá vốn, khoá, token hay dữ liệu khách.
+
+Một ghi chú, không phải lỗ hổng (điểm 3/10):
+- Trước đây sửa "% lệch cho phép" cần vai `owner`/`manager` (qua `/kho/nhom-cong-thuc`). Nay sửa ở PUT `/products/nhom/:ma` với quyền `manage_settings`, nên vai nào được chủ quán cấp `manage_settings` cũng sửa được ngưỡng cảnh báo lệch.
+- Con số này chỉ là ngưỡng hiện cảnh báo, không đụng tiền hay dữ liệu khách, và quyền do chủ quán cấp. Mình không xếp nó vào lỗ hổng.
+
+CHƯA KIỂM: mình không chạy máy chủ hay thử tấn công thật, chỉ đọc code. Cũng không rà các đường ghi `category` cũ (`/price`, `/batch/prices`, `/thong-tin`) vì việc này không đổi chúng.
+```
+Ghi chú quyền % lệch (điểm 3/10) chép sang Phát hiện.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Nghiệm thu — đếm từng mục
+| Mục | Bằng chứng |
+|---|---|
+| A1 một loại nhóm, danh sách theo pos_nhom_mon | thu_KHOMON1 A1a · A1b · A1c |
+| A2 + Nhóm mới / ✎ / ↑↓ / + Tạo nhóm mới… (route NHOM-MON-1) | A2a · A2b |
+| A3 % lệch theo nhóm món (Q1a) + Pha chế / Tồn kho theo nhóm món (Q1b) | A3a–A3i · NC4 · NC5 · thu_KHO2a A0–A0d · F3 · F3c · F7b |
+| B1 nhóm Topping cố định khoá ở máy chủ (cả công tắc — Q2) | B1a–B1i |
+| B2 topping ⇔ nhóm ở mọi đường ghi + nâng cấp | B2a–B2k · NC1–NC8 |
+| B3 chuyển ra / vào — hỏi, cùng giao dịch | B3a–B3h |
+| B4 quầy / App không đổi hành vi (Q3: giá trị nhom_ten / nhom_thu_tu của topping bán riêng đổi theo — chủ quán duyệt) | B4a · thu_TOPPING1 · thu_TOPPING2 · thu_HOPDONG_KH (npm test) |
+| B5 màn topping: giá thêm, bán riêng, món được thêm | B5a–B5n · B5j |
+| C1 ← + đường dẫn, hỏi khi bỏ thay đổi (Q4: menu trái chưa) | C1a–C1d · D1d |
+| C2 một nút Lưu, một đường, quyền từng phần, giá qua hàm giá | C2a–C2p · B3c |
+| C3 Bán theo + "+ Khác" | C3a–C3c · C3a(màn) |
+| C4 bỏ ô Thứ tự, Sắp thứ tự | C4a–C4c · C4a(màn) |
+| C5 công thức: tiêu đề, chip cách làm, gõ tên, mẻ, cho bán thiếu | C5a · C5b · C2k |
+| C6 tự tính, kg / lít, triển khai máy chủ | C6a–C6e |
+| C7 khối topping món thường + ghi chú cuối + chép theo TÊN nhóm | C7a |
+| D1 Kho hai tầng (Q5) | D1a–D1d · thu_KHO2b G1 · thu_KHOGON1 E2a · E2b · thu_KHO2a K2 |
+| D2 chip Chưa sẵn sàng bán = /kho/mon-chua-san | D2a · D2b (moId bỏ cùng ChuaSan — Phát hiện) |
+| D3 ← ở trên các màn con | D3a · D3b · D3c |
+| E bỏ Nhập từ SX | E1–E3 · thu_KHO1 A1b · thu_BAO1a D2z |
+| F1 thu_KHOMON1 đỏ trên gốc | bang_chung_do.txt (gốc: 7 đạt · 106 hỏng · 113 ca; HEAD 121 · 0) |
+| F2 K5 không bị chặn | npm test -- --day-du PASS 145 · FAIL 0 (TOPPING-1/2, HOPDONG_KH, KHO-GON-1/2, NHOM-MON-1, ANH-MON-1) |
+| F3 đột biến có đối chứng | dot_bien.py: đối chứng 121 · 43 đột biến · BẮT 43 |
+| F4 soát / cổng / Chrome / thử tay | /ra-soat 3 lần (lần 3 ĐẠT) · /soat-bao-mat ĐẠT · cổng chay (dưới) · Chrome: CHƯA KIỂM · thử tay: chủ quán |
+
+## Bài học
+| Sự cố | Ngăn | Lý do / việc |
+|---|---|---|
+| Đột biến "gỡ ngoài giao dịch" BẮT vì 409 KHO_BAN, không vì câu kết luận (soát lần 1) | KHOÁ — làm luôn | `dot_bien.py`: dòng ✗ chứa KHO_BAN không tính là BẮT (835ce59e); đột biến đổi sang VS-GHI-NUA-CHUNG |
+| Màn đổi từ "lưu từng khối" sang "gửi cả thân" → phép kiểm của mọi trường thành cổng chặn mọi lần lưu (topping ẩn, đơn vị dài, tên trùng) | NGUYÊN TẮC (đề xuất, KHUON_LOI.md ngoài Phạm vi) | K5 bổ sung: "Gộp nhiều nút Lưu thành một → màn chỉ gửi phần ĐÃ ĐỔI, và liệt kê K5 cho từng trường theo dữ liệu cũ trước khi viết màn" — ví dụ KHO-MON-1 soát lần 1 |
+| Ô chọn chỉ vẽ chip cho id hợp lệ → id còn lại trong state không gỡ được (soát lần 2) | NGUYÊN TẮC (đề xuất) | K4: "giá trị của ô chọn phải lọc lúc nạp bằng CÙNG vị từ máy chủ, hoặc vẽ đủ mọi id" — ví dụ id không còn là topping |
+| Hàm thuần trong JSX quyết định dữ liệu gửi máy chủ chỉ bị dò chuỗi (soát lần 3) | KHOÁ — làm luôn | oCua dời sang chung.js, bài gọi thật (C2o). Đề xuất kiem_tra: ngoài Phạm vi việc này — ghi để chat xét |
+| Nới luật máy chủ để sửa lỗi màn → thu_TOPPING1 T05e đỏ | BỎ (đã có K8) | trả lại luật cũ, sửa ở màn |
+| Sửa ca sau khi ghi bằng chứng đỏ (B5k) mà không ghi lại | BỎ (cổng A16 đã canh) | đã ghi lại |
+| Commit bài thử cuốn theo file `git rm` từ trước (51d49419) | NGUYÊN TẮC (đề xuất) | K7: "`git rm` là đã stage — commit tiếp theo cuốn theo; xoá file thì commit ngay trong bước đó" |
+| Bước 041 đọc pos_products khi kho chưa có bảng (thu_KHAPI3 C4b bắt) | BỎ | lỗi một lần, bộ kiểm đã bắt |
+| Cổng `tinh` với mốc PHIEU đầu tiên kéo file của các việc chat ghép vào (A6 ×70) | KHOÁ (đề xuất, tu_chay/ ngoài Phạm vi) | skill bước 4 / ra-soat: khi nhánh có commit "Ghep … vao viec/<MÃ>" thì mốc = lần ghép cuối; việc này dùng d6a04214 |
+| Người gác chặn lệnh ghép (B-PHANTICH ×6, B-BIMAT-CHU ×3, B-CHUONGTRINH, B-CD-VITRI, GIT-LENH) | BỎ | làm theo hướng dẫn, tách lệnh / commit trước |
+| Vượt ngân sách (~1.000 dòng code thay ~600) | BỎ | đã nêu ở kế hoạch, chủ quán duyệt Q1b |
+Dọn: không đề xuất xoá lời dặn nào lần này.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHO-MON-1 — Món & công thức gọn: một loại nhóm, Topping là nhóm cố định, một màn sửa món một nút Lưu, Kho hai tầng, nút ← ở mọi màn con
+ĐÃ SỬA:      server/kho/mon.js (mới) — luật ghi món MỘT chỗ: kiemMon / ghiMon (la_topping theo nhóm, 409 CAN_XAC_NHAN khi chuyển ra / vào nhóm Topping, gỡ cùng
+             giao dịch), taoMon, ghiGia (kiểm changes), kiemCongThuc / ghiCongThuc, đơn vị "Bán theo", kiemLuuMon (403 CHI_CHU_QUAN trước giao dịch) / ghiLuuMon
+             server/kho/duong.js — POST / PUT /kho/mon, POST /san-pham/:id/trien-khai, PUT /san-pham/:id gọi mon.js; bỏ /nhap-sx + multer + /nhom-cong-thuc
+             server/routes/products.js — POST / PUT /products gọi mon.js; /price qua ghiGia; nhóm cố định 409 NHOM_CO_DINH (xoá, tên, mã, công tắc); % lệch;
+             PUT /nhom/:ma/thu-tu-mon
+             server/kho/duLieu.js, phaChe.js — % lệch, Pha chế, Tồn kho, Định mức theo nhóm món; luuSanPham giữ nhom_id khi không gửi
+             server/utils/topping.js — MA_NHOM_TOPPING, MA_NHOM_CO_DINH, laToppingTheoNhom · server/kho/tinh.js — soKhongAm một hàm
+             server/nang_cap/041_nhom_topping.js — cột lech_cho_phep, nhóm Topping, topping cũ sang nhóm, "Topping (cũ)", chép % lệch (số nhỏ nhất)
+             xoá server/kho/nhapSx.js, Kho/NhapSx.jsx, Kho/ChuaSan.jsx
+             client/src/pages/Kho/ — index.jsx hai tầng + hỏi khi đổi tab; DanhSachMon.jsx, KhoiCongThuc.jsx, ThanhLui.jsx, HopHoi.jsx (mới); SanPham.jsx viết lại
+             (một nút Lưu, chỉ gửi phần đổi); ToppingMon.jsx viết lại; chung.js (hienLuong, oCua); DinhMuc, XemPhieu, NguyenLieu (← ở trên); kho.css · api.js err.ten · dist build
+BÀI THỬ:     cong_cu/thu_KHOMON1.js — gốc d6a04214 → ĐỎ 7 đạt · 106 hỏng · 113 ca; HEAD → XANH 121 · 0. Bài cũ sửa thường (đỏ trên gốc, xanh HEAD): thu_KHO1 80,
+             thu_KHO2a 86, thu_KHO2b 79, thu_KHO3a 146, thu_KHOGON1 145, thu_KHOGON2 95, thu_BAO1a 98. Đột biến: đối chứng 121 · 43 · BẮT 43.
+             npm test -- --day-du PASS 145 · FAIL 0 · CẢNH BÁO 1
+ĐÃ RÀ K4:    grep "category" / "la_topping" / "topping_cho_mon" trong server → mọi câu ghi category đi qua mon.js (đặt la_topping) hoặc chèn juice / tea (cờ 0)
+             hoặc 041; grep "kho_nhom_cong_thuc" / "nhom_id" → mọi chỗ đọc chuyển sang pos_nhom_mon (duLieu ×4, phaChe ×1), chỉ còn ghi kho cũ;
+             grep "nhapSx" → 0; "soKhongAm" → 1 định nghĩa; nút "Quay lại" / "Xong" cuối màn Kho → 0
+CHƯA KIỂM:   Chrome 390 / 820 / 1.280 px + scrollWidth (chưa dựng máy chủ + đăng nhập thật trong phiên này) · thử tay trên điện thoại (chủ quán) · bấm menu trái
+             khi chưa lưu chưa hỏi (Q4) · hai người cùng sửa danh sách tick: người lưu sau ghi đè · khôi phục sao lưu từ trước 041 · dữ liệu Turso thật
+             (món id topping hỏng, món thiếu khoá giá, đơn vị > 12 ký tự) · B5f "hai người cùng bấm" chỉ có ca, không có đột biến tất định ·
+             POST /kho/nhap-sx trả 403 DUONG_LA (như mọi đường lạ của /kho), phiếu ghi 404
+GIT:         (xem dòng git log ở câu trả lời cuối phiên; nhánh viec/KHO-MON-1 đã push)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 5 — chi tiết ở ## Bài học
+```
+Thử tay cho chủ quán (điện thoại): (1) Kho › Thiết lập › Món & công thức › "+ Nhóm mới" Cà phê → mở Cà Phê Đen, chọn nhóm Cà phê, Bán theo "ly", Lưu → quầy thấy ở tab Cà phê;
+(2) mở Trân châu đen (nhóm Topping), tick 2 món trà ở "Món được thêm topping này", Lưu → mở món trà thấy trân châu đã tick; (3) sửa một dòng công thức rồi bấm ← → máy hỏi trước khi bỏ.
