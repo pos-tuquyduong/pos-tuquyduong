@@ -21,7 +21,7 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
   const lat = (khoa, id) => doi({ [khoa]: f[khoa].includes(id) ? f[khoa].filter((x) => x !== id) : [...f[khoa], id] });
   const chip = (khoa, p, tat = false) => (
     <button key={p.id} type="button" className="kho-chip" aria-pressed={f[khoa].includes(p.id)} disabled={tat} onClick={() => lat(khoa, p.id)}>
-      <AnhMon anh={p.anh} ten={p.name} nhom={p.category} kich={20} />{' '}{f[khoa].includes(p.id) && <><Check className="ic" size="1em" />{' '}</>}{p.name}
+      <AnhMon anh={p.anh} ten={p.name} nhom={p.category} kich={20} />{' '}{f[khoa].includes(p.id) && <><Check className="ic" size="1em" />{' '}</>}{p.name}{!p.is_active && ' · đã ẩn'}
     </button>
   );
 
