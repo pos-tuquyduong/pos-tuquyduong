@@ -55,7 +55,7 @@ DOT_BIEN = [
   ('VS-man-gui-so-da-doi', [(CH, "? { so: x, don_vi: dv } :", "? { luong: luuTheo(n.don_vi_chon, x, dv) } :", 1)], r'✗ T13d '),
   ('VS-xem-truoc-dao', [(CH, "moi > cu ? 'nhiều' : 'ít'", "moi < cu ? 'nhiều' : 'ít'", 1)], r'✗ T13b '),
   ('VS-doi-gan-lay-goi', [(CH, "find((y) => !y.goi && y.don_vi !== dvHien)", "find((y) => y.don_vi !== dvHien)", 1)], r'✗ T13c '),
-  ('VS-chon-qua-rong', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 30rem; max-width: 40rem; min-height: 2.75rem;", 1)], r'✗ T13l '),
+  ('VS-chon-qua-rong', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 30rem !important; max-width: 40rem !important; min-height: 2.75rem;", 1)], r'✗ T13l '),
   ('VS-chon-thap', [(CSS, "min-width: 3.5rem; max-width: 6rem; min-height: 2.75rem;", "min-width: 3.5rem; max-width: 6rem; min-height: 1.5rem; height: 1.5rem;", 1)], r'✗ T13[il] '),
   ('BV-chon-don-vi-null', [(CDV, "  if (!ds || !ds.length) return null;\n  return (", "  if (!ds || !ds.length) return null;\n  return null && (", 1)], r'✗ T13[jk] '),
 ]
