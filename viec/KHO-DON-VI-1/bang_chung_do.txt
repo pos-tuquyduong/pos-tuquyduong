@@ -1,0 +1,27 @@
+KHO-DON-VI-1 — bằng chứng ĐỎ trên code gốc (30.11.2026)
+
+Gốc = 4758701 (commit PHIEU: KHO-DON-VI-1 — nhánh đã ghép GIAO-DIEN-4b + MATKHAU-1; chưa đổi code của việc này).
+Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
+  python3 viec/KHO-DON-VI-1/dot_bien.py --cay-goc 4758701
+
+== cong_cu/thu_KHODONVI1.js (bài MỚI) — trên gốc: thoát 1 · 1 đạt · 57 hỏng
+   ✗ T1a 1,5 kg → lưu 1.5 (kg là đơn vị lưu)  — {"nem":"t.doiVeLuu is not a function"}
+   ✗ T1d 3 gói × 500 g → 1.5 kg  — {"nem":"t.doiVeLuu is not a function"}
+   ✗ T3a có bảng kho_quy_cach (…)  — không có bảng
+   ✗ T4a quản lý thêm "1 gói = 500 g" Cà phê → 200 …  — HTTP 403 · DUONG_LA
+   ✗ T12 nhận 2 gói (gói 500 g) + giá 240.000 → lô 1 kg · giá vốn 240.000 đ / kg …  — HTTP 200 [{"so_luong":77,"gia_von":240000},…]  (gốc tin số màn gửi)
+   ✗ T7a chỉnh tồn tay Cà phê: 3 gói → tồn 1.5 kg (bỏ qua thuc 999 màn gửi kèm)  — HTTP 200 · tồn 999
+   ✗ T9a g → ml · quy cách của nguyên liệu KHÁC · quy cách không có → 400 DON_VI_KHONG_DOI_DUOC  — HTTP 400 · DONG_SAI
+   ✗ T8d GET kiểm kê (nhân viên): dòng Cà phê có don_vi_chon …  — không có don_vi_chon
+   ✗ T13b–T13k màn: chưa có soSanh / doiGan / dongSo / ChonDonVi / khối Quy cách đóng gói
+   ✗ S1 BACKUP_TABLES có kho_quy_cach · ✗ S2 bộ kiểm chạy bài này
+   … (57 ca đỏ)
+   Xanh trên gốc (đúng ý — ca "phải KHÔNG bị chặn", K5): T14b Đặt hàng dạng cũ 1 kg → dòng đặt 1 (đường Đặt hàng phiếu giữ nguyên, không đổi code).
+   Lần chạy gốc đầu tiên (commit 3bb1b1ef, 55 ca): 2 đạt · 53 hỏng — T3c xanh OAN trên gốc ("không có bảng" bị đếm là "bị chặn") → sửa T3c đòi có bảng
+   (commit 395285de) trước khi vá; T14b xanh đúng ý.
+
+Số ca trên code ĐÃ VÁ (python3 viec/KHO-DON-VI-1/dot_bien.py --so-ca 4758701):
+SỐ CA cong_cu/thu_KHODONVI1.js: 58
+
+Đột biến (python3 viec/KHO-DON-VI-1/dot_bien.py): ĐỐI CHỨNG XANH · 58 đạt · 0 hỏng — TỔNG: 29 đột biến · BẮT 29 · SỐNG 0 · HỎNG 0 · LẠC 0.
+Vòng đầu 27/29: VS-bo-don-vi-hien và VS-doi-gan-lay-goi SỐNG → thêm T2b (Chanh: đơn vị hiện ngoài bảng) và một vế T13c (chỉ có gói → rỗng), rồi BẮT.
