@@ -329,6 +329,11 @@ async function main() {
     k('C2m màn chỉ gửi phần ĐÃ ĐỔI (đơn vị, tên, công thức…) — dữ liệu cũ (tên trùng, đơn vị dài) không chặn các lần lưu khác', /const khac = /.test(spx)
       && /if \(khac\('unit'\)\)/.test(spx) && /if \(khac\('name'\)\)/.test(spx) && /PHAN_CONG_THUC\.some\(khac\)/.test(spx)
       && /if \(khac\('co_tp'\) \|\| khac\('topping'\)\) b\.topping_cho_mon/.test(spx) && /if \(khac\('mon_duoc_them'\)\) b\.mon_duoc_them/.test(spx));
+    k('C2o màn rơi id KHÔNG CÒN là topping ngay lúc nạp (cùng vị từ la_topping), giữ topping đã ẩn (chip "đã ẩn") — soát lần 2',
+      /const dsLaTopping = new Set\(dl\.san_pham\.filter\(\(p\) => p\.la_topping\)/.test(spx) && /\.filter\(\(id\) => dsLaTopping\.has\(id\)\)/.test(spx)
+      && /co_tp: tpHopLe\.length > 0, topping: tpHopLe/.test(spx));
+    const dinhNghia = ['kho/duong.js', 'kho/tinh.js', 'routes/products.js'].map((f) => (docTep('server', ...f.split('/')).match(/const soKhongAm = \(/g) || []).length);
+    k('L1 soKhongAm MỘT định nghĩa (kho/tinh.js) — duong.js + products.js dùng chung (LUAT §2)', js(dinhNghia) === '[0,1,0]', js(dinhNghia));
     k('D3c màn sửa / thêm nguyên liệu có ThanhLui ở trên', (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 2);
     const ton = await goi('ql', 'GET', '/pos/kho/ton');
     k('A3i Tồn kho chỉ vẽ tab nhóm CÓ thành phẩm (như Pha chế) — không tab rỗng (vd nhóm Cà phê KM1 chưa có món làm sẵn)', (ton.j.nhom_cong_thuc || []).length > 0
