@@ -7,6 +7,7 @@
  * phiếu nhận: ảnh hoá đơn (đọc qua api.get → data:, ai xem được phiếu thì xem được ảnh), "＋ Ảnh hoá đơn" cho người nhận / chủ / quản lý (≤ 3).
  */
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, veLuu } from './chung';
@@ -200,11 +201,11 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
             <div key={m.san_pham_id} className={`kho-dong ${k?.lech ? 'kho-lech' : ''}`}>
               <span style={{ flex: 1 }}>{m.ten} (chuẩn {so(m.so_phan)})</span>
               {kho && <span>Thực ra: ________</span>}
-              {!kho && k?.trang_thai === 'da_dien' && <span>✓ {so(k.so_thuc ?? m.so_phan)}{k.ghi_chu && ` · ${k.ghi_chu}`}{k.nguoi && ` · ${k.nguoi} ${gio(k.luc)}`}{k.lech && ' · lệch quá ngưỡng'}</span>}
+              {!kho && k?.trang_thai === 'da_dien' && <span><Check className="ic" size="1em" /> {so(k.so_thuc ?? m.so_phan)}{k.ghi_chu && ` · ${k.ghi_chu}`}{k.nguoi && ` · ${k.nguoi} ${gio(k.luc)}`}{k.lech && ' · lệch quá ngưỡng'}</span>}
               {!kho && k?.trang_thai === 'tu_chot' && <span className="kho-nho">tự chốt (đúng chuẩn)</span>}
               {!kho && k?.trang_thai === 'cho_dien' && !n && (
                 <span className="kho-hang" style={{ margin: 0 }}>
-                  <button className="btn btn-sm btn-primary" disabled={dangGhi} onClick={() => ketQua(m, {})}>✓ Đúng chuẩn</button>
+                  <button className="btn btn-sm btn-primary" disabled={dangGhi} onClick={() => ketQua(m, {})}><Check className="ic" size="1em" /> Đúng chuẩn</button>
                   <button className="btn btn-sm btn-outline" onClick={() => setNhap({ ...nhap, [m.san_pham_id]: { so_thuc: String(m.so_phan), ghi_chu: '' } })}>Khác</button>
                 </span>
               )}

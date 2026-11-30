@@ -4,6 +4,7 @@
  * KHO-GON-2 D1/D3: chạm một nguyên liệu → thẻ nguyên liệu (moThe); chủ / quản lý sửa bằng nút "Sửa" trên thẻ của danh sách.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { Check, TriangleAlert } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { boDau, tien } from './chung';
@@ -110,9 +111,9 @@ export default function NguyenLieu({ vaiTro, moThe, lamMoi = 0 }) {
       {loi && <div className="kho-loi">{loi}</div>}
       {suaDuoc && Object.values(demThieu).some(Boolean) && (
         <div className="kho-canh">
-          <span>⚠️ Thiếu thông tin:</span>
+          <span><TriangleAlert className="ic" size="1em" /> Thiếu thông tin:</span>
           {Object.entries(THIEU).map(([ma, [nhan]]) => demThieu[ma] > 0 && (
-            <button key={ma} onClick={() => { setThieu(thieu === ma ? null : ma); setTab('tat_ca'); setTim(''); }}>{demThieu[ma]} thiếu {nhan}{thieu === ma ? ' ✓' : ''}</button>
+            <button key={ma} onClick={() => { setThieu(thieu === ma ? null : ma); setTab('tat_ca'); setTim(''); }}>{demThieu[ma]} thiếu {nhan}{thieu === ma && <>{' '}<Check className="ic" size="1em" /></>}</button>
           ))}
         </div>
       )}
