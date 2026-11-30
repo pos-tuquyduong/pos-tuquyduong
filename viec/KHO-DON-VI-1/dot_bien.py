@@ -142,6 +142,9 @@ def chay_cay_goc(sha, bai):
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
     for l in dong[:8]: print('   ' + l[:200])
     if len(dong) > 8: print(f'   … (+{len(dong) - 8} dòng)')
+    tong = [l.strip() for l in ra.splitlines() if 'đạt ·' in l]
+    print('   TỔNG: ' + (tong[-1] if tong else 'không có dòng tổng'))
+    print('   XANH TRÊN GỐC: ' + ' · '.join(l.strip()[2:].split(' ')[0] for l in ra.splitlines() if l.strip().startswith('✓')))
   except subprocess.TimeoutExpired:
     print(f'== CÂY GỐC {sha} · {bai}: QUÁ GIỜ 300 s')
   finally:
