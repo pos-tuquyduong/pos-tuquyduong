@@ -368,6 +368,29 @@ async function main() {
   k('T13i ChonDonVi.jsx: <select> lớp kho-chon-dv, không có danh sách → không vẽ; css cao ≥ 44 px, co được (không tràn 390 px)', /<select className="input kho-chon-dv"/.test(cdv)
     && /if \(!ds \|\| !ds\.length\) return null/.test(cdv) && px >= 44 && /\.kho-chon-dv\s*\{[^}]*flex:\s*0 1 auto/.test(css) && /\.kho-chon-dv\s*\{[^}]*max-width/.test(css), `cao ${px}`);
 
+  // T13j: khoá NHÁNH VẼ (K3) — dựng ChonDonVi.jsx / ChinhTonTay.jsx thật bằng esbuild rồi vẽ HTML (khuôn thu_ANHMON1.js), không chỉ dò chuỗi
+  const dung = (tep) => {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const kq = esbuild.buildSync({
+      stdin: { contents: `import C from ${JSON.stringify(path.join(kd, tep))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
+        resolveDir: path.join(GOC, 'client'), loader: 'js' },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+      define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
+    });
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    return mo.exports.ve;
+  };
+  const veThu = (tep, p) => { try { return dung(tep)(p); } catch (e) { return 'LỖI ' + e.message.slice(0, 120); } };
+  const h1 = veThu('ChonDonVi.jsx', { ds: DS, value: 'gói', onChange: () => {} });
+  const h0 = veThu('ChonDonVi.jsx', { ds: [], value: '', onChange: () => {} });
+  k('T13j ChonDonVi vẽ thật: 3 lựa chọn g / kg / gói, đang chọn gói; danh sách rỗng → không vẽ gì', (h1.match(/<option/g) || []).length === 3 && /<select[^>]*kho-chon-dv/.test(h1)
+    && /<option value="gói" selected="">gói<\/option>/.test(h1) && h0 === '', h1.slice(0, 200) + ' | ' + h0.slice(0, 60));
+  const hc = veThu('ChinhTonTay.jsx', { ton: { moc: 0, moc_luc: '2026-11-30T08:00:00', ton_kiem: [] }, xong: () => {}, thoi: () => {},
+    thu: { id: 1, ten: 'Cà phê', don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001, ton: 1, ton_hien: 1000, don_vi_chon: DS } });
+  k('T13k ChinhTonTay vẽ thật: "Chỉnh tồn tay · Cà phê" · "Máy ghi 1.000 g = 1 kg" · ô chọn mặc định g (đơn vị hiện)', /Chỉnh tồn tay · <!-- -->Cà phê|Chỉnh tồn tay · Cà phê/.test(hc)
+    && /Máy ghi <!-- -->1\.000<!-- --> <!-- -->g<!-- --> = 1 kg|Máy ghi 1\.000 g = 1 kg/.test(hc) && /<option value="g" selected="">/.test(hc), hc.slice(0, 300));
+
   // ═════════════════════════════════════════════════════════════════════════
   muc('[S] sao lưu · bộ kiểm');
   const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
