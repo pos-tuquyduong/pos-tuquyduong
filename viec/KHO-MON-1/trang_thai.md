@@ -81,6 +81,11 @@ BV-041-KHONG-DOI-NHOM · BV-041-KHONG-DOI-TEN-CU · VS-CHIP-VI-TU-RIENG · BV-HO
 - `kho_nhom_cong_thuc` + cột `kho_san_pham.nhom_id` không còn chỗ dùng ở màn (giữ dữ liệu cũ theo phiếu); dọn ở việc sau nếu chủ quán đồng ý.
 - Thanh Lưu dùng chung `ThanhLuu` nên nút ghi "Bỏ" (phiếu C2 ghi "Bỏ thay đổi") — dùng lại thành phần có sẵn thay vì vẽ thanh thứ hai.
 - `moId` (mở thẳng một món ở Món & công thức) bỏ cùng `ChuaSan.jsx` — đó là chỗ gọi DUY NHẤT (`Kho/index.jsx` d6a04214); chip "Chưa sẵn sàng bán" trong danh sách thay thế.
+- Màn gửi cả danh sách tick (phía món: topping_cho_mon; phía topping: mon_duoc_them) → hai người sửa cùng lúc thì người lưu sau ghi đè (soát lần 3). Nếu cần,
+  việc sau đổi máy chủ nhận "thêm / bỏ" thay vì cả danh sách.
+- "Chép topping & ghi chú cho cả nhóm" (products.js chep-nhom) chép nguyên danh sách thô, kể cả id không còn là topping — quầy / App không bán nhầm (đọc la_topping = 1)
+  nhưng dữ liệu hỏng lan; việc sau có thể lọc khi chép hoặc dọn một lần.
+- Món mới khi không còn nhóm thường nào ngoài Topping: ô nhóm trống → máy chủ đặt juice (nhóm gốc, không xoá được).
 - `/kho` trả 403 `DUONG_LA` cho mọi đường lạ (không phải 404) — `POST /kho/nhap-sx` nay ra 403 như vậy; phiếu E ghi "→ 404".
 
 ## Soát độc lập — lần 1 (/ra-soat, agent general-purpose, trên HEAD fb09f7ea, so d6a04214) — chép nguyên văn
@@ -259,3 +264,86 @@ BÀI HỌC:
 Bằng chứng vòng 2: bản bài mới trên HEAD trước vá (7fcab022, cây chép ra nháp) → 118 đạt · 2 hỏng (✗ C2o · ✗ L1 — [1,0,1]); sau vá 120 đạt · 0 hỏng.
 Sau vòng 2: thu_KHOMON1 120 đạt · 0 hỏng; trên GỐC d6a04214: 7 đạt · 105 hỏng · 112 ca; npm test -- --day-du PASS 145 · FAIL 0 · CẢNH BÁO 1;
 đột biến đối chứng xanh 120 · 41 đột biến · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+## Soát độc lập — lần 3 (/ra-soat, agent general-purpose, trên HEAD 9b48ee16, so d6a04214) — chép nguyên văn
+
+```
+ĐẠT. Còn 2 lỗi NHẸ, không lỗi nào đụng tiền, điểm, ví, lộ thông tin, ngoài Phạm vi hay file Cấm. Nếu sửa thì sửa ở vòng 4 theo LUAT §6.5.
+
+Nói ngắn: vòng sửa 2 đã sửa đúng cả 5 lỗi của lần soát 2. Phần máy chủ vững, mọi bài thử, đột biến và bộ kiểm `--day-du` đều xanh khi mình chạy lại trong lượt này. Còn lại chỉ là hai chỗ nhẹ: một ca thử mới vẫn chỉ dò chữ trong mã nguồn, và một nghi ngờ của lần 2 chưa được trả lời. Không còn gì chặn việc gộp.
+
+Đã chạy trong lượt này (HEAD 9b48ee16):
+- `node cong_cu/thu_KHOMON1.js` → 120 đạt · 0 hỏng · 120 ca.
+- `python3 viec/KHO-MON-1/dot_bien.py` (cả 41 đột biến) → đối chứng xanh 120 · BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 145 · FAIL 0 · CẢNH BÁO 1. Phép so dist với src nằm trong bộ này, FAIL 0 nên P1 đạt. Mình chỉ xem phần cuối kết quả, không thấy riêng dòng "KHỚP".
+- Chạy riêng các bài K5 và bài cũ, tất cả xanh: thu_TOPPING1 104/0 · thu_TOPPING2 98/0 · thu_HOPDONG_KH 122/0 · thu_NHOMMON1 50/0 · thu_KHOGON1 145/0 · thu_KHOGON2 94/0 · thu_ANHMON1 77/0 · thu_KHO1 80/0 · thu_KHO2a 86/0 · thu_KHO3a 146/0 · thu_BAO1a 98/0
+- `git diff d6a04214 HEAD` không đụng `server/routes/kh/**`, `utils/donApp.js`, `routes/orders.js`, `HOP_DONG_API_KH.md`, `client/src/pages/BanHang/**`.
+
+KIỂM LẠI 5 LỖI LẦN 2:
+1. Id không còn là topping kẹt trong danh sách — ĐÃ SỬA. `SanPham.jsx:91–92` bỏ id đó ngay lúc nạp, cùng điều kiện `la_topping` mà máy chủ dùng (`mon.js:128`). Topping đã ẩn vẫn giữ và hiện chip "· đã ẩn" (`SanPham.jsx:220`, `ToppingMon.jsx:24`). Danh sách lấy từ `docSanPham` có đủ mọi món kể cả món ẩn (`duLieu.js:55–64`), nên id trỏ chính nó hoặc trỏ món đã xoá cũng bị bỏ.
+2. Bằng chứng B5k cũ — ĐÃ GHI LẠI ở `bang_chung_do.txt`.
+3. Số và tên cũ trong hồ sơ — ĐÃ SỬA. `trang_thai.md:24` ghi rõ bảng là của lượt đầu; số cuối 120 ca / 41 đột biến khớp với lần mình chạy.
+4. moId — ĐÃ GHI ở Phát hiện (`trang_thai.md:83`). Đúng như hồ sơ: ở d6a04214 chỉ có `ChuaSan.jsx:32` và `index.jsx:134–135` dùng nó; HEAD không còn chỗ nào.
+5. `soKhongAm` hai bản — ĐÃ SỬA. Giờ chỉ còn một định nghĩa ở `tinh.js:239`; `duong.js:81` và `products.js:280` dùng chung. Ca L1 và đột biến VS-SO-KHONG-AM-CHEP bắt được.
+
+LỖI TÌM ĐƯỢC:
+1. `cong_cu/thu_KHOMON1.js:332–334` (ca C2o) — K3 — NHẸ. Ca khoá lỗi 1 của lần 2 chỉ dò đúng chuỗi mã trong `SanPham.jsx`, không chạy thật hàm `oCua`.
+   - Đây đúng là điều lần 2 đã nêu ở NGHI NGỜ, và bổ sung 11.11 của KHUON_LOI đòi khoá nhánh vẽ chứ không chỉ dò chuỗi.
+   - Một cách viết khác mà đúng sẽ làm ca đỏ oan; một lỗi viết đúng chuỗi đó thì ca không bắt được.
+   - Cách sửa đơn giản: dời `oCua` sang `chung.js` (file thuần JS) rồi gọi thật với dữ liệu có id hỏng, như ca C6 đang làm với `hienLuong`.
+2. `client/src/pages/Kho/SanPham.jsx:162–164` — nghi ngờ của lần 2 chưa xử lý, cũng chưa ghi lý do — K1/K4 — NHẸ.
+   - Nếu `tai()` lỗi thì nó trả `undefined` (`:75`), nên không đặt lại ô. Thanh Lưu vẫn hiện "Có thay đổi chưa lưu" dù đã lưu thật.
+   - `setLoi` chỉ hiện khi `!dl` (`:78`), nên người dùng không thấy báo lỗi tải lại.
+   - Bảng vòng sửa 2 (`trang_thai.md:249–257`) không có dòng nào cho nghi ngờ này.
+
+NGHI NGỜ:
+- Ghi đè khi hai người sửa cùng lúc (K4, nhẹ). Màn gửi cả danh sách: `mon_duoc_them` lấy theo ảnh chụp lúc nạp (`SanPham.jsx:102,143`), `topping_cho_mon` cũng vậy (`:145`). Ví dụ: A mở Trân châu, B tick trân châu cho món X từ màn món X, rồi A lưu sau khi đổi tick khác → X mất trân châu (`mon.js:261–267`). B5f chỉ phủ trường hợp hai topping khác nhau trên cùng một món. Thuộc thiết kế gửi cả danh sách; nên ghi lại thành Phát hiện.
+- Id hỏng chỉ bị bỏ ở màn, trong CSDL vẫn còn. "Chép cho cả nhóm" (`products.js:122`) chép nguyên danh sách thô, gồm cả id hỏng, sang các món cùng nhóm. Quầy không bị gì vì menu lọc theo `la_topping = 1` (`products.js:53`), nhưng dữ liệu hỏng lan rộng thêm.
+- Món mới khi không còn nhóm nào ngoài Topping: `f.category = ''` (`SanPham.jsx:94`) → `taoMon` tự lấy `'juice'` (`mon.js:141` `chuNgan(..., 'juice')`), không báo thiếu nhóm. Hiếm gặp.
+
+K5 — các luồng hợp lệ đã đọc code:
+- 409 NHOM_CO_DINH chỉ chặn `ten / hien_* / ma khác` (`products.js:355`). DinhMuc chỉ gửi `lech_cho_phep` (`DinhMuc.jsx:36`), nên đi qua. Bút chì ẩn với nhóm cố định (`DanhSachMon.jsx:93`).
+- 409 CAN_XAC_NHAN chỉ khi topping RA khỏi nhóm mà đang được dùng, hoặc món có danh sách topping VÀO nhóm Topping (`mon.js:109–124`). Màn hỏi lại rồi gửi kèm `xac_nhan_go` (`SanPham.jsx:166–167`).
+- 403 CHI_CHU_QUAN: màn chỉ gửi phần công thức khi là chủ quán và phần đó có đổi (`SanPham.jsx:148`).
+- 409 KHONG_GHI_DUOC_GIA chỉ khi có gửi giá (`mon.js:286`). 400 DON_VI chỉ khi đổi đơn vị (`SanPham.jsx:138`). CAN_CHON_NHOM chỉ với thân kiểu cũ `la_topping: 0` không kèm `category` (`mon.js:68,107`).
+- thu-tu-mon: màn gửi đủ món của nhóm, kể cả món ẩn (`DanhSachMon.jsx:52`).
+- mon_duoc_them với món ẩn: món đã có topping được giữ, tick mới chỉ cho món đang bán (`mon.js:260`, ca B5l/B5m).
+- TOPPING-1 T05e giữ nguyên ở máy chủ (`mon.js:127–129`), thu_TOPPING1 xanh.
+- Dữ liệu cũ có id hỏng: bỏ lúc nạp (`SanPham.jsx:92`).
+
+Đường tiền: máy chủ không tin giá client gửi. Giá món do quản lý cài, qua cổng `manage_settings` (`duong.js:146`), chỉ nhận số nguyên ≥ 0 (`mon.js:222`), ghi qua `ghiGia` có kiểm `changes` (`mon.js:154,286–288`). `orders.js` không nằm trong diff; quầy vẫn tự tra giá trong CSDL. Giá thêm topping và giá bán riêng nằm trong CSDL, không lấy từ client.
+
+K4 — các chỗ ghi song song đã rà: Mọi câu ghi `pos_products` (grep `UPDATE|INSERT INTO pos_products` trong `server/`): category chỉ đổi ở `mon.js:131` (có đặt `la_topping`) và bước 041. `/price`, `/batch/prices`, `/thong-tin` chỉ chèn món mới vào juice / tea, nên `la_topping` mặc định 0 là đúng. `chep-nhom` không đổi category. Chỗ đọc nhóm công thức đã chuyển hết sang `pos_nhom_mon`: `duLieu.js:127–130, 320–322, 486–487, 503`, `phaChe.js:62`.
+
+NGHIỆM THU: 22/23 · mục thiếu: F4 (chưa tới lượt, không tính là lỗi).
+- Có bằng chứng: A1, A2, A3, B1, B2, B3, B4 (B4a + thu_HOPDONG_KH), B5, C1, C2, C3, C4, C5, C6, C7, D1, D2, D3, E, F1, F2, F3.
+- E trả 403 DUONG_LA thay vì 404 như phiếu ghi; đã ghi Phát hiện.
+- F4 còn: /soat-bao-mat, `node tu_chay/cong.js chay`, Chrome 390 / 820 / 1.280 px, thử tay trên điện thoại.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy `node tu_chay/cong.js chay`, chưa chạy /soat-bao-mat.
+- Không có Chrome / điện thoại để xem bề rộng màn và scrollWidth.
+- Chưa đọc dữ liệu Turso thật: có món nào mang id topping hỏng không, có món nào thiếu khoá giá không.
+- Chưa đọc mục G của CHECKLIST_CODE.md.
+- Trường hợp khôi phục sao lưu từ trước bước 041 (`la_topping = 1` mà category khác `topping`) vẫn CHƯA KIỂM, như hồ sơ đã ghi.
+
+BÀI HỌC:
+- KHOÁ: hàm thuần nằm trong file JSX mà quyết định dữ liệu gửi máy chủ (`oCua`, `than`) thì đưa sang file JS thuần và gọi thật trong bài thử. Dò chuỗi chỉ dùng cho chữ hiện ra màn.
+- NGUYÊN TẮC: mỗi nghi ngờ của lần soát trước phải có một dòng trong bảng vòng sửa (sửa / giữ + lý do), không được im lặng bỏ qua.
+- NGUYÊN TẮC: màn gửi cả danh sách tick (cả hai phía món ↔ topping) là ghi đè theo người lưu sau. Phải ghi Phát hiện, hoặc máy chủ nhận "thêm / bỏ" thay vì cả danh sách.
+```
+
+## Vòng sửa 3 (sau soát lần 3 — ĐẠT, còn 2 lỗi nhẹ; vẫn trong giới hạn 3 vòng sửa)
+| Lỗi / nghi ngờ lần 3 | Xử lý | Ca · đột biến |
+|---|---|---|
+| 1 C2o chỉ dò chuỗi | `oCua` + `laNhomTopping` + `DON_VI_MON_MOI` dời sang `Kho/chung.js` (JS thuần); bài thử `import()` và GỌI THẬT với danh sách [topping, món thường, topping ẩn, chính nó, id không có] | C2o — BV-LOC-TOPPING-HONG · VS-LOC-THEO-DANG-BAN |
+| 2 tải lại lỗi sau Lưu | không có số mới thì `chup(f)` (ô = số vừa lưu) + báo lỗi tải lại | C2p — BV-TAI-LOI-IM |
+| bài cũ thu_KHOGON2 D5 (dò `soGon(d.luong_hien)` trong SanPham.jsx) | đọc SanPham + chung.js; thêm D5c đỏ trên gốc (LUAT §6.9) | D5c |
+| Nghi ngờ: ghi đè khi hai người sửa danh sách tick | GIỮ thiết kế (bản thử đã chốt "tick ở đây hay ở từng món đều như nhau") — ghi Phát hiện | — |
+| Nghi ngờ: chép nhóm chép id hỏng | GIỮ (quầy / App đọc theo la_topping = 1 nên không bán nhầm) — ghi Phát hiện | — |
+| Nghi ngờ: món mới khi không còn nhóm thường | GIỮ (hiếm; máy chủ đặt juice — nhóm gốc không xoá được nên luôn có) — ghi Phát hiện | — |
+
+Bằng chứng vòng 3: bài mới trên HEAD trước vá (b3af871e, cây chép ra nháp) → 119 đạt · 2 hỏng (✗ C2o — [null, …] · ✗ C2p); thu_KHOGON2 bản mới trên GỐC d6a04214 → 94 đạt · 1 hỏng (✗ D5c).
+Sau vòng 3: thu_KHOMON1 121 đạt · 0 hỏng; trên GỐC: 7 đạt · 106 hỏng · 113 ca; thu_KHOGON2 95 đạt · 0 hỏng; npm test -- --day-du PASS 145 · FAIL 0 · CẢNH BÁO 1;
+đột biến đối chứng xanh 121 · 43 đột biến · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0. Đột biến thêm vòng 2–3: BV-LOC-TOPPING-HONG · VS-SO-KHONG-AM-CHEP · VS-LOC-THEO-DANG-BAN · BV-TAI-LOI-IM.
+SOÁT LẦN CUỐI: lần 3 ĐẠT (còn 2 lỗi nhẹ → đã sửa ở vòng 3, không gọi agent soát thêm — LUAT §6.5).
