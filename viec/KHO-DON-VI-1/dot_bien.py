@@ -34,7 +34,7 @@ DOT_BIEN = [
   ('VS-quy-cach-khac-nl', [(Q, "d.don_vi, qc.get(id) || []);", "d.don_vi, [...qc.values()].flat());", 1)], r'✗ T9f '),
   ('VS-quy-cach-tat', [(Q, "WHERE dang_dung = 1 AND nguyen_lieu_id IN", "WHERE nguyen_lieu_id IN", 1)], r'✗ T9c '),
   ('VS-o-trong-thanh-0', [(Q, "    if (d.so == null || String(d.so).trim() === '') return { so: '' };", "", 1)], r'✗ T14a '),
-  ('VS-thanh-pham-lot', [(Q, ": loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Thành phẩm / món gõ theo phần — không chọn đơn vị');", ": { so: d.so };", 1)], r'✗ T9e '),
+  ('VS-thanh-pham-lot', [(Q, ": loi(400, 'DON_VI_KHONG_DOI_DUOC', 'Dòng này không chọn đơn vị được (thành phẩm / món gõ theo phần, hoặc nguyên liệu / lô không có)');", ": { so: d.so };", 1)], r'✗ T9e '),
   ('BV-doi-nhan', [(NH, "    const s = doiSo(d);", "    const s = { so: d?.luong };", 1)], r'✗ T(12|8a) '),
   ('VS-gia-theo-don-vi', [(NH, "Number(d.don_gia), han: tinh.chuanHan", "Number(d.don_gia) * (Number(d?.so) ? Number(s.so) / Number(d.so) : 1), han: tinh.chuanHan", 1)], r'✗ T12 '),
   ('BV-doi-phat-sinh', [(PS, "    const s = doiSo(m);", "    const s = { so: m?.luong };", 1)], r'✗ T8b '),
@@ -48,7 +48,7 @@ DOT_BIEN = [
   ('VS-ten-trung-don-vi', [(Q, " || [nl.don_vi_luu, nl.don_vi_hien].some((x) => tinh.chuanDonVi(x) === ten)", "", 1)], r'✗ T5b '),
   ('VS-quy-cach-so-0', [(Q, "  if (!(so > 0) || !Number.isFinite(so)) return loi(400, 'SO_SAI', 'Số của quy cách phải lớn hơn 0');\n", "", 1)], r'✗ T5c '),
   ('BV-xoa-mo-coi', [(R, "(await quyCach.donMoCoi(tx, id), true)", "true", 1)], r'✗ T4f '),
-  ('BV-gan-don-vi-ton', [(R, "  await quyCach.ganDonVi(csdl, r.nguyen_lieu, (n) => n.id);   // KHO-DON-VI-1\n", "", 1)], r'✗ T4e '),
+  ('BV-gan-don-vi-ton', [(R, "  await kemDonVi('nguyen_lieu', (n) => n.id)(r);   // KHO-DON-VI-1\n", "", 1)], r'✗ T4e '),
   ('BV-gan-don-vi-phat-sinh', [(R, ".then(kemDonVi('muc'))", "", 1)], r'✗ T14d '),
   ('BV-gan-don-vi-kiem-ke', [(R, ".then(kemDonVi('dong'))", "", 1)], r'✗ T8d '),
   # ── B1–B4: màn ──
