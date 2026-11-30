@@ -87,6 +87,9 @@ async function main() {
   const ch = thu(() => t.donViChon(CP, GOI));
   k('T1i donViChon Cà phê: g (hiện, đầu) · kg · gói (đánh dấu goi) — mỗi đơn vị kèm số đơn vị lưu', Array.isArray(ch) && ch.map((x) => x.don_vi).join() === 'g,kg,gói'
     && ch[0].so_luu === 0.001 && ch[1].so_luu === 1 && ch[2].so_luu === 0.5 && ch[2].goi === true && !ch[0].goi, js(ch));
+  const qcSrc = doc(path.join(MAY_CHU, 'kho', 'quyCach.js'));
+  k('T1k đường ghi thật đổi bằng ĐÚNG hàm A1: quyCach.js gọi tinh.doiVeLuu, không tự nhân hệ số (một quy tắc — một hàm)', /tinh\.doiVeLuu\(/.test(qcSrc)
+    && !/heSoVeLuu/.test(qcSrc));
   const chS = thu(() => t.donViChon({ don_vi_luu: 'l', don_vi_hien: 'ml', he_so_doi: 0.001 }, []));
   k('T1j donViChon không lặp tên cùng nghĩa (lưu "l" → không thêm "lít")', Array.isArray(chS) && chS.map((x) => x.don_vi).join() === 'ml,l', js(chS));
 
@@ -369,7 +372,7 @@ async function main() {
   const cdv = f('ChonDonVi.jsx'), css = f('kho.css');
   const cao = (css.match(/\.kho-chon-dv\s*\{[^}]*min-height:\s*([\d.]+)(rem|px)/) || []);
   const px = cao[2] === 'rem' ? Number(cao[1]) * 16 : Number(cao[1]);
-  k('T13i ChonDonVi.jsx: <select> lớp kho-chon-dv, không có danh sách → không vẽ; css cao ≥ 44 px, co được (không tràn 390 px)', /<select className="input kho-chon-dv"/.test(cdv)
+  k('T13i ChonDonVi.jsx: <select> lớp kho-chon-dv, không có danh sách → không vẽ; css cao ≥ 44 px, co được (flex 0 1 auto, có max-width)', /<select className="input kho-chon-dv"/.test(cdv)
     && /if \(!ds \|\| !ds\.length\) return null/.test(cdv) && px >= 44 && /\.kho-chon-dv\s*\{[^}]*flex:\s*0 1 auto/.test(css) && /\.kho-chon-dv\s*\{[^}]*max-width/.test(css), `cao ${px}`);
 
   // T13j: khoá NHÁNH VẼ (K3) — dựng ChonDonVi.jsx / ChinhTonTay.jsx thật bằng esbuild rồi vẽ HTML (khuôn thu_ANHMON1.js), không chỉ dò chuỗi
@@ -400,6 +403,24 @@ async function main() {
     thu: { id: 1, ten: 'Cà phê', don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001, ton: 1, ton_hien: 1000, don_vi_chon: DS } });
   k('T13k ChinhTonTay vẽ thật: "Chỉnh tồn tay · Cà phê" · "Máy ghi 1.000 g = 1 kg" · ô chọn mặc định g (đơn vị hiện)', /Chỉnh tồn tay · <!-- -->Cà phê|Chỉnh tồn tay · Cà phê/.test(hc)
     && /Máy ghi <!-- -->1\.000<!-- --> <!-- -->g<!-- --> = 1 kg|Máy ghi 1\.000 g = 1 kg/.test(hc) && /<option value="g" selected="">/.test(hc), hc.slice(0, 300));
+
+  // T13l (B4): ĐO THẬT ở khung 390 px — Chỉnh tồn tay vẽ thật (tên dài) + index.css + kho.css trong Chromium (Playwright có sẵn ở máy)
+  let pw = null; try { pw = require('playwright'); } catch { /* không có trình duyệt */ }
+  if (!pw) k('T13l Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px', false, 'không nạp được playwright');
+  else {
+    const css = ['index.css', path.join('pages', 'Kho', 'kho.css')].map((x) => doc(path.join(CLIENT, x))).join('\n').replace(/@import[^;]+;/g, '');
+    const hm = veThu('ChinhTonTay.jsx', { ton: { moc: 0, moc_luc: '2026-11-30T08:00:00', ton_kiem: [] }, xong: () => {}, thoi: () => {},
+      thu: { id: 1, ten: 'Cà phê rang xay nguyên chất loại đặc biệt', don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001, ton: 12.5, ton_hien: 12500, don_vi_chon: DS } });
+    let ket = null;
+    const tr = await pw.chromium.launch();
+    try {
+      const pg = await tr.newPage({ viewport: { width: 390, height: 800 } });
+      await pg.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style></head><body>${hm}</body></html>`);
+      ket = await pg.evaluate(() => ({ tran: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        cao: document.querySelector('.kho-chon-dv')?.getBoundingClientRect().height ?? 0 }));
+    } finally { await tr.close(); }
+    k('T13l Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px', !!ket && ket.tran <= 0 && ket.cao >= 44, js(ket));
+  }
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[S] sao lưu · bộ kiểm');
