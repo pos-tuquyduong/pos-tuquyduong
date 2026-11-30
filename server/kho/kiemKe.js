@@ -10,11 +10,14 @@
  *   So giờ bằng `>=` (cùng giây với lúc đọc thì thà 409 thừa). Kết quả pha chế (ghiKetQua chèn dòng vào PX CŨ) cũng làm gốc đổi — chấp nhận.
  * Kiểm kê tối (đếm mù — Q5): dòng lệch KHÔNG bắt ghi chú (lỗi nêu tên dòng lệch = cho nhân viên dò số máy); lệch chưa giải thích → dòng cam cho
  *   chủ / quản lý. Phản hồi cho nhân viên chỉ "đã chốt" (duong.js). Bàn giao sáng (đã thấy số) vẫn bắt ghi chú dòng lệch.
+ * HAO-HUT-1: kiểm kê tối, dòng NGUYÊN LIỆU lệch trong mức hao hụt cho phép (% lượng đã dùng — haoHut.js) → ghi "hao hụt trong mức", KHÔNG dòng cam;
+ *   tồn vẫn chỉnh về số đếm. Thành phẩm và bàn giao báo như cũ.
  */
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const viec = require('./viec');
 const quyCach = require('./quyCach');   // KHO-DON-VI-1
+const haoHut = require('./haoHut');   // HAO-HUT-1
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const LO_FEFO = 'han_dung IS NULL, han_dung, id';
@@ -196,6 +199,9 @@ async function luuKiem(tx, { cheDo, moc, mocLuc, dongVao, ghiChuChung, nguoi, lu
       return loi(400, 'KHO_THIEU_GHI_CHU', `Dòng lệch phải ghi chú: ${d.ten}`);
     }
   }
+  // HAO-HUT-1: CHỈ kiểm kê tối, CHỈ nguyên liệu — chấm lệch theo % lượng đã dùng (tồn / phiếu KK không đổi; thành phẩm + bàn giao báo như cũ)
+  const hh = cheDo === 'kiemke' ? await haoHut.choKiemKe(tx, mc.moc, mocLuc) : null;
+  for (const d of ds) if (hh && d.m.nguyen_lieu_id) d.hh = haoHut.danhGia(hh, maCua(d.m), d.lech);
   const doi = ds.filter((d) => Math.abs(d.dc) > tinh.SAI_SO);
   let phieuId = null;
   if (doi.length) {
@@ -204,14 +210,17 @@ async function luuKiem(tx, { cheDo, moc, mocLuc, dongVao, ghiChuChung, nguoi, lu
     if (r.loi) return r;
     phieuId = r.id;
   }
-  const anh = ds.map((d) => ({ [cotCua(d.m)]: maCua(d.m), ten: d.ten, chot: gon(d.hien + d.dc), thuc: gon(d.thuc), goc: gon(d.goc), lech: gon(d.lech), ghi_chu: d.ghi_chu }));
+  const anh = ds.map((d) => ({ [cotCua(d.m)]: maCua(d.m), ten: d.ten, chot: gon(d.hien + d.dc), thuc: gon(d.thuc), goc: gon(d.goc), lech: gon(d.lech), ghi_chu: d.ghi_chu, ...d.hh }));
   const kq = await tx.run('INSERT INTO kho_chot (che_do, ngay, luc, nguoi, phieu_id, ghi_chu_chung, anh, ma_gui) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [cheDo, luc.slice(0, 10), luc, nguoi, phieuId, String(ghiChuChung ?? '').trim() || null, JSON.stringify(anh), maGui]);
   const lech = anh.filter((a) => Math.abs(a.lech) > tinh.SAI_SO);
+  const bao = ds.filter((d) => Math.abs(d.lech) > tinh.SAI_SO && !d.hh?.trong_muc);   // HAO-HUT-1: hao hụt trong mức không báo
+  const trongMuc = ds.filter((d) => d.hh?.trong_muc);
   await viec.tuXong(tx, { loai: cheDo, nguoi, luc });
   const moTa = cheDo === 'bangiao' ? (lech.length ? `Lệch so với chốt: ${lech.map((a) => `${a.ten} chốt ${gon(a.thuc - a.lech)} → thực ${a.thuc}${a.ghi_chu ? ` (${a.ghi_chu})` : ''}`).join('; ')}` : 'Nhận ca — đúng hết')
-    : `${anh.length} thứ · ${lech.length} lệch${lech.length ? ': ' + ds.filter((d) => Math.abs(d.lech) > tinh.SAI_SO).map((d) => moTaDong({ ...d, chot: d.hien + d.dc })).join('; ') : ''}`;
-  await viec.ghiDienBien(tx, { luc, loai: cheDo === 'bangiao' ? 'nhan_ca' : 'kiem_ke', nguoi, chuY: lech.length > 0, phieuId,
+    : `${anh.length} thứ · ${bao.length} lệch${bao.length ? ': ' + bao.map((d) => moTaDong({ ...d, chot: d.hien + d.dc }) + (d.hh ? haoHut.lyDoVuot(d) : '')).join('; ') : ''}`
+      + (trongMuc.length ? ` · hao hụt trong mức: ${trongMuc.map(haoHut.chuTrongMuc).join('; ')}` : '');
+  await viec.ghiDienBien(tx, { luc, loai: cheDo === 'bangiao' ? 'nhan_ca' : 'kiem_ke', nguoi, chuY: bao.length > 0, phieuId,
     chiTiet: moTa + (String(ghiChuChung ?? '').trim() ? ` · dặn: ${String(ghiChuChung).trim()}` : '') });
   return { chot_id: Number(kq.lastInsertRowid), phieu_id: phieuId, lech, anh };
 }
