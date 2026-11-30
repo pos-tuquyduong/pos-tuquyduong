@@ -104,6 +104,8 @@ async function main() {
   NL.Gn = await themNL('NL Gn', { nhom: nhomNam });
   NL.Gn2 = await themNL('NL Gn2', { nhom: nhomNam });
   NL.Z = await themNL('NL Z', { nhom: nhomNam });
+  const nhomKhong = Number((await ghiDb("INSERT INTO kho_nhom_nguyen_lieu (ten, thu_tu) VALUES ('Nhóm không', 5)"))?.lastInsertRowid);
+  NL.G0 = await themNL('NL G0', { nhom: nhomKhong });   // vòng sửa 4: nhóm 0%
   NL.Ckg = await themNL('NL Ckg', { kg: true, gia: 123440 });   // H18: 123.440 đ / kg
   NL.Sua = await themNL('NL Sua', { gia: 12.3457 });   // H18: 12,3457 đ / g
   const laKg = (id) => [NL.Akg, NL.Bkg, NL.Ckg].includes(id);
@@ -155,7 +157,8 @@ async function main() {
   k('H19a nhân viên đổi % → 403', putNV.status === 403, moTa(putNV));
   k('H19b quản lý đổi % → 403 (chủ quán 30.11: quản lý chỉ xem)', putQL.status === 403, moTa(putQL));
   for (const [ten, than] of [['101', { mac_dinh: 101 }], ['-1', { mac_dinh: -1 }], ['"abc"', { mac_dinh: 'abc' }], ['true', { mac_dinh: true }],
-    ['nhóm 100.5', { nhom: [{ id: nhomNam, phan_tram: 100.5 }] }], ['nguyên liệu -0.1', { nguyen_lieu: [{ id: NL.Z, phan_tram: -0.1 }] }]]) {
+    ['nhóm 100.5', { nhom: [{ id: nhomNam, phan_tram: 100.5 }] }], ['nguyên liệu -0.1', { nguyen_lieu: [{ id: NL.Z, phan_tram: -0.1 }] }],
+    ['nhóm không phải mảng', { nhom: 'abc' }], ['nguyên liệu id 0', { nguyen_lieu: [{ id: 0, phan_tram: 3 }] }]]) {
     const r = await goi('chu', 'PUT', '/kho/hao-hut', than);
     k(`H19c chủ quán gửi ${ten} → 400 CAI_DAT_KHONG_HOP_LE`, r.status === 400 && r.code === 'CAI_DAT_KHONG_HOP_LE', moTa(r));
   }
@@ -178,6 +181,14 @@ async function main() {
     && Number((cd.nhom || []).find((n) => Number(n.id) === nhomNam)?.phan_tram) === 5, JSON.stringify([ap('Z'), ap('Gn')]));
   const cdNV = await goi('nv', 'GET', '/kho/hao-hut/cai-dat');
   k('H19f nhân viên đọc cài đặt % → 403', cdNV.status === 403, moTa(cdNV));
+  // vòng sửa 4: 0 = "không cho phép hao hụt" ở CẢ cấp nhóm và cấp mặc định (không bị coi là trống → 3)
+  const cai0 = await goi('chu', 'PUT', '/kho/hao-hut', { mac_dinh: 0, nhom: [{ id: nhomKhong, phan_tram: 0 }] });
+  const cd0 = await goi('ql', 'GET', '/kho/hao-hut/cai-dat');
+  const ap0 = (ten) => (cd0.nguyen_lieu || []).find((n) => Number(n.id) === NL[ten]) || {};
+  k('H19i 0% là giá trị thật: mặc định 0 → đang áp 0 (A theo mặc định) · nhóm 0 → G0 đang áp 0 theo nhóm', cai0.status === 200 && cd0.mac_dinh === 0
+    && Number(cd0.mac_dinh_ap) === 0 && ap0('A').dang_ap === 0 && ap0('A').theo === 'mac_dinh' && ap0('G0').dang_ap === 0 && ap0('G0').theo === 'nhom',
+  `${moTa(cai0)} · ${cd0.mac_dinh}/${cd0.mac_dinh_ap} · ${JSON.stringify([ap0('A'), ap0('G0')])}`);
+  await goi('chu', 'PUT', '/kho/hao-hut', { mac_dinh: null });   // về chưa cài (các kỳ sau dùng 3)
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[R1] Kiểm kê tối D0 — mọi dòng lệch đều TRONG mức → không báo chủ quán');
@@ -209,6 +220,8 @@ async function main() {
   k('B1 chỉ trong mức → diễn biến KHÔNG chú ý', db1 && Number(db1.chu_y) === 0, JSON.stringify(db1));
   k('H24 chi tiết ghi "hao hụt trong mức" + "NL A 24 / 24 g cho phép" + "NL Ad dư 24 / 24 g"', /hao hụt trong mức/.test(db1?.chi_tiet || '')
     && /NL A 24 \/ 24 g cho phép/.test(db1?.chi_tiet || '') && /NL Ad dư 24 \/ 24 g/.test(db1?.chi_tiet || ''), db1?.chi_tiet);
+  // vòng sửa 4: nguyên liệu LƯU kg, hiện g (như dữ liệu thật — nhapSx) → chữ đổi ra đơn vị hiện: 0,024 kg = 24 g
+  k('H24b đơn vị hiện: "NL Akg 24 / 24 g cho phép" (không phải 0.024 / 0.024 g)', /NL Akg 24 \/ 24 g cho phép/.test(db1?.chi_tiet || ''), db1?.chi_tiet);
   k('H16a tồn sau kiểm = số đếm (A: 2000 − 800 − 24 = 1176, trong mức vẫn chỉnh)', gan(await tonNL(NL.A), 1176), String(await tonNL(NL.A)));
   k('H18a ảnh ghi giá LÚC KIỂM (Ckg 123.440 đ/kg · A chưa có giá → null)', Number(c1.dong('Ckg').gia) === 123440 && 'gia' in c1.dong('A') && c1.dong('A').gia === null,
     JSON.stringify([c1.dong('Ckg').gia, c1.dong('A').gia]));
@@ -354,11 +367,20 @@ async function main() {
   // chốt cũ không có giá: 0,024 × 123.440 + 0,013 × 200.000 = 2.962,56 + 2.600 = 5.562,56 → 5.563
   k('H26b chốt CŨ chưa có giá trong ảnh → giá nhập hiện tại + cờ gia_hien_tai', dongB('Ckg', bCu).tien === 5563 && dongB('Ckg', bCu).gia_hien_tai === true,
     JSON.stringify(dongB('Ckg', bCu)));
+  // vòng sửa 4: BG2 KHÔNG lệch lần nào (chưa có giá) — cờ giá chỉ xét dòng có lệch, kể cả ở chốt cũ không ghi giá
+  k('H18i nguyên liệu không lệch, chưa có giá → KHÔNG "chưa có giá", không cờ giá hiện tại, tiền 0', !!dongB('BG2').nguyen_lieu_id && dongB('BG2').chua_co_gia === false
+    && dongB('BG2').gia_hien_tai === false && dongB('BG2').tien === 0 && dongB('BG2', bCu).gia_hien_tai === false && dongB('BG2', bCu).chua_co_gia === false,
+  JSON.stringify([dongB('BG2'), dongB('BG2', bCu)]));
   await ghiDb('UPDATE kho_chot SET anh = ? WHERE id = ?', [JSON.stringify(JSON.parse(c2Goc || '[]').map(({ da_dung, moc, vuot, trong_muc, phan_tram, ...a }) => a)), c2.id]);
   const bCu2 = await bang('ql', 'tu=2026-11-20&den=2026-12-04');
   k('H26c chốt CŨ (trước HAO-HUT-1) chưa có da_dung → đã dùng / % = "—" (null), hao hụt + tiền vẫn tính (37 g · 4.567)', dongB('Ckg', bCu2).da_dung === null
     && dongB('Ckg', bCu2).phan_tram === null && gan(dongB('Ckg', bCu2).hao_hut, 37) && dongB('Ckg', bCu2).tien === 4567, JSON.stringify(dongB('Ckg', bCu2)));
   await ghiDb('UPDATE kho_chot SET anh = ? WHERE id = ?', [c2Goc, c2.id]);
+  // vòng sửa 4: B chốt R2 lúc CHƯA có giá (ảnh gia: null) — chủ quán nhập giá SAU → vẫn "chưa có giá", không lấy giá muộn (không đoán)
+  await ghiDb('UPDATE kho_nguyen_lieu SET gia_nhap = 1000 WHERE id = ?', [NL.B]);
+  const bGiaMuon = await bang('ql', 'tu=2026-11-20&den=2026-12-04');
+  k('H26d chốt lúc chưa có giá, giá nhập SAU → vẫn "chưa có giá" (tien null), không cờ giá hiện tại', dongB('B', bGiaMuon).tien === null
+    && dongB('B', bGiaMuon).chua_co_gia === true && dongB('B', bGiaMuon).gia_hien_tai === false, JSON.stringify(dongB('B', bGiaMuon)));
   // cận khoảng ngày: Ckg lệch ở 20.11 (24 g) và 01.12 (13 g)
   const bDen = await bang('ql', 'tu=2026-11-20&den=2026-12-01');
   const bTu = await bang('ql', 'tu=2026-12-01&den=2026-12-04');
@@ -373,6 +395,10 @@ async function main() {
   const b366 = await bang('ql', 'tu=2025-12-04&den=2026-12-04');   // 04.12.2025 → 04.12.2026 = 366 ngày tính cả hai đầu
   const b367 = await bang('ql', 'tu=2025-12-03&den=2026-12-04');   // 367 ngày
   k('H20b trần 366 ngày: đúng 366 → 200 · 367 → 400', b366.status === 200 && b367.status === 400, `${moTa(b366)} | ${moTa(b367)}`);
+  const bAoTu = await bang('ql', 'tu=2026-02-30&den=2026-12-04');
+  const bAoDen = await bang('ql', 'tu=2026-11-20&den=2026-11-31');
+  k('H20c ngày ảo (30.02 / 31.11) → 400 NGAY_SAI', bAoTu.status === 400 && bAoTu.code === 'NGAY_SAI' && bAoDen.status === 400 && bAoDen.code === 'NGAY_SAI',
+    `${moTa(bAoTu)} | ${moTa(bAoDen)}`);
 
   // ═════════════════════════════════════════════════════════════════════════
   // ═════════════════════════════════════════════════════════════════════════

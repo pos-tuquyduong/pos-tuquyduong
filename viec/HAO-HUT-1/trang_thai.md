@@ -205,6 +205,52 @@ BÀI HỌC:
   SỐNG (tương đương — trên) · R-LOAI-DH SỐNG → đã thêm ca H12d + VS-CONG-DAT-HANG.
 - Sau vòng sửa: bài **90 đạt · 0 hỏng**; gốc **21 đạt · 69 hỏng**; **37 đột biến · BẮT 37**; `npm test -- --day-du` **PASS 146 · FAIL 0 · CẢNH BÁO 1**.
 
+## Soát độc lập — vòng 3 (lần cuối; agent mới, diff e2101b58..HEAD)
+Báo cáo chép nguyên văn:
+```
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ, làm vòng sửa 4 theo LUAT §6.5
+LỖI TÌM ĐƯỢC: (đột biến tự dựng trên bản sao tạm qua ban_sao / chay của dot_bien.py — …/scratchpad/db3.py; kho không đổi, git status sạch)
+- server/kho/haoHut.js:157 (`'gia' in a ? a.gia : n.gia_nhap`) — R37 `a.gia ?? n.gia_nhap` SỐNG (90/90 xanh). Thiếu ca: lúc chốt nguyên liệu CHƯA có
+  giá (ảnh gia: null), SAU ĐÓ chủ quán mới nhập giá → mã hiện báo "chưa có giá" (đúng), nhưng đột biến lọt sẽ dùng giá hiện tại tính tiền mà KHÔNG cờ
+  "giá hiện tại" — trái C2 ("không đoán") và quyết định 30.11. H18a chỉ kiểm ảnh ghi null; H26 chỉ kiểm đổi giá đã có. — K3 — NHẸ (không ghi tiền/ví/
+  điểm, mã đúng, chỉ thiếu 1 ca + 1 đột biến trên số tiền của bảng báo cáo; nếu chủ quán coi số tiền báo cáo là "đụng tiền" thì nâng NẶNG).
+- server/kho/haoHut.js:46 (`nhom != null`) — R30 `nhom ?` SỐNG: A1 hứa "0 = không cho phép hao hụt" cho CẢ ba cấp, bài chỉ có 0% cho nguyên liệu (H8);
+  mất vế → nhóm 0% âm thầm thành 3%, giấu lệch. — K3 — NHẸ
+- server/kho/haoHut.js:34 (`cai ?? tinh.HAO_HUT_MAC_DINH`) — R32 `cai ||` SỐNG: không ca mặc định đã cài = 0. — K3 — NHẸ
+- server/kho/haoHut.js:92 (chuTrongMuc chia he_so_doi) — R11 bỏ `/ he` SỐNG: H24 chỉ dò NL A (g, hệ số 1); dữ liệu thật lưu kg (nhapSx.js:23, hiện g
+  0,001) → Diễn biến ghi "Trần bì 0.024 / 0.024 g cho phép". — K3 — NHẸ (chữ hiển thị)
+- server/kho/haoHut.js:156 (`|lệch| ≤ SAI_SO → continue`) — R6 xoá dòng SỐNG: không ca khoá cờ chua_co_gia / gia_hien_tai của nguyên liệu KHÔNG lệch;
+  mất dòng → nguyên liệu không lệch mà chưa giá hiện "chưa có giá", đếm vào so_chua_gia. — K3 — NHẸ
+- server/kho/haoHut.js:137 (chặn ngày ảo 2026-02-30) — R14 xoá vế SỐNG; lời hứa "sai → 400 NGAY_SAI" không ca. — K3 — NHẸ
+- server/kho/haoHut.js:105 (`nhom` không phải mảng → 400) và :110 (`id > 0`) — R33, R17 SỐNG: hai nhánh 400 CAI_DAT_KHONG_HOP_LE không ca (id 0 ra 404
+  thay vì 400; `nhom: "abc"` ra 200). — K3 — NHẸ
+- viec/HAO-HUT-1/trang_thai.md:59 "Code thêm 364 dòng" — `git diff --numstat e2101b58 HEAD -- server client/src` ra 363, số từng file liệt kê cộng lại
+  cũng 363. — K1 — NHẸ
+NGHI NGỜ:
+- R42 (`tong_tien` cộng Number(d.tien) thay `?? 0`) SỐNG nhưng TƯƠNG ĐƯƠNG (Number(null) = 0).
+- HaoHut.jsx: đổi khoảng ngày mà máy chủ trả 400 → màn giữ bảng cũ (ghi khoảng cũ) dưới dòng lỗi; dòng dư hiện % âm "dư 5 g (-2%)". Giao diện.
+- Phát hiện cũ vẫn mở, cần chủ quán quyết (quản lý đổi nhom_id; chỉnh tay giữa ngày; hai kiểm kê cùng mốc; chưa vào Đối soát) — đọc lại vẫn đúng.
+NGHIỆM THU: 11/12 mục có bằng chứng · mục thiếu: D4 (chưa tới bước)
+  A1 có (lỗ R30, R32) · A2 có (VS-… BẮT hết) · A3 có (R1, R2, R3, R29, R35, R38, R39 tự dựng: BẮT) · B1 có (kiemKe.js:203–206, :218–223) · B2 có
+  (duong.js:479, H17) · B3 có (K2b, K2c, K3; kiemKe.js:203) · C1 có (390 px chưa kiểm) · C2 có (lỗ R37, R6, R14) · D1 có (21 đạt · 69 hỏng) · D2 có
+  (--day-du PASS 146) · D3 có (37/37 BẮT; tự dựng 33: BẮT 25 · SỐNG 8 — 7 thật, 1 tương đương R42) · D4 chưa tới bước.
+  Đã soát ổn: K4 mọi INSERT kho_phieu_dong (banHang.js:111; duLieu.js:178, :206, :233; phatSinh.js:114, :146; kiemKe.js:104; nhapHang.js:37, :67;
+  duLieu.js:176, :331), huỷ (banHang.js:131; duLieu.js:279, :298), đơn trừ / trả kho (orders.js:1139, :1765, :1921); mọi chỗ đọc anh; mọi đường ghi %
+  (PUT /hao-hut, 042, PUT /settings chỉ chủ quán + hopLe; COT_NL, PUT /nhom không có cột; nhapSx.js:174 INSERT OR IGNORE). Tiền / bảo mật: PUT chỉ chủ
+  quán, giao dịch + rollback; GET chủ / quản lý (R20, R21 BẮT); giá từ CSDL; nhân viên không đọc được anh; file Cấm không đổi. K1 khớp (90 ca, 21/69,
+  37/37). P1: dist build cùng 7ce669bd, --day-du KHỚP.
+CHƯA SOÁT ĐƯỢC: 390 px (dòng nguyên liệu Cài đặt kho thêm ô % + chữ mờ, có thể tràn); 3 thao tác thử tay; tên nhóm thật trên Turso; /soat-bao-mat,
+  node tu_chay/cong.js chay; khôi phục sao lưu cũ thiếu cột (chỉ đọc code).
+BÀI HỌC:
+- KHOÁ — giá trị biên 0 của tham số NULL-able phải có ca ở MỌI cấp phiếu hứa; đột biến chuẩn `!= null` / `??` → truthy / `||`.
+- KHOÁ — lời hứa "chưa có X → không đoán" phải có ca X null LÚC GHI rồi sau đó X có giá trị.
+- NGUYÊN TẮC (K3) — chữ hiển thị có quy đổi đơn vị phải thử trên đơn vị của DỮ LIỆU THẬT (lưu kg, hiện g).
+- NGUYÊN TẮC (K4 cho bài học) — khi áp "mỗi lời hứa một ca", grep MỌI `return null` / `loi(400` / nhánh cờ trong file đã vá.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ: không ghi tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+Chỉ đúng các lỗi lần soát 3 nêu + ca thử + đột biến (mục dưới cập nhật khi xong).
+
 ## Phát hiện
 - (cần chủ quán quyết) Chỉnh tồn tay GIỮA ngày đặt lại tồn, nhưng kỳ "đã dùng" vẫn tính từ lần KIỂM KÊ TỐI trước (đúng chữ phiếu A3) → lệch tối chỉ tính
   từ lúc chỉnh mà mức cho phép tính cả ngày → nới mức, có thể giấu thiếu hụt. Đề xuất việc sau: kỳ bắt đầu lại từ lần chỉnh tay của chính nguyên liệu đó.

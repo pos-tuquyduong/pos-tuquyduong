@@ -51,6 +51,16 @@ DOT_BIEN = [
   ('VS-BANG-CAN-DUOI', [(H, "AND ngay >= ? AND ngay <= ?", "AND ngay > ? AND ngay <= ?", 1)], r'✗ H18h '),
   ('VS-366-HUT', [(H, "addDaysToDateString(tu, SO_NGAY_TOI_DA) > den", "addDaysToDateString(tu, SO_NGAY_TOI_DA) >= den", 1)], r'✗ H20b '),
   ('VS-366-NOI', [(H, "const SO_NGAY_TOI_DA = 366;", "const SO_NGAY_TOI_DA = 367;", 1)], r'✗ H20b '),
+  # vòng sửa 4 (soát vòng 3 dựng — SỐNG trên bài vòng 2): biên 0, đơn vị hiện, giá muộn, cờ giá dòng không lệch, ngày ảo, thân sai
+  ('VS-GIA-NULL-MUON', [(H, "const gia = 'gia' in a ? a.gia : n.gia_nhap;", "const gia = a.gia ?? n.gia_nhap;", 1)], r'✗ H26d '),
+  ('VS-NHOM-0-TRUTHY', [(H, ": nhom != null ? { rieng, phan_tram: nhom", ": nhom ? { rieng, phan_tram: nhom", 1)], r'✗ H19i '),
+  ('VS-MAC-DINH-0-OR', [(H, "cai ?? tinh.HAO_HUT_MAC_DINH", "cai || tinh.HAO_HUT_MAC_DINH", 1)], r'✗ H19i '),
+  ('VS-TRONG-MUC-KHONG-DOI-DV', [(H, "${gon(Math.abs(d.lech) / he)} / ${gon((d.hh.da_dung * d.hh.phan_tram) / 100 / he)}",
+    "${gon(Math.abs(d.lech))} / ${gon((d.hh.da_dung * d.hh.phan_tram) / 100)}", 1)], r'✗ H24b '),
+  ('VS-CO-GIA-KHI-KHONG-LECH', [(H, "      if (Math.abs(lech) <= tinh.SAI_SO) continue;\n", "", 1)], r'✗ H18i '),
+  ('VS-NGAY-AO', [(H, " || addDaysToDateString(tu, 0) !== tu || addDaysToDateString(den, 0) !== den", "", 1)], r'✗ H20c '),
+  ('VS-NHOM-KHONG-MANG', [(H, "Array.isArray(b[khoa]) ? b[khoa] : null", "Array.isArray(b[khoa]) ? b[khoa] : []", 1)], r'✗ H19c '),
+  ('VS-ID-0', [(H, "&& Number(x.id) > 0)", "&& Number(x.id) >= 0)", 1)], r'✗ H19c '),
   ('VS-THIEU-DA-DUNG-0', [(H, "if (a.da_dung == null) x.thieuDaDung = true; else x.daDung += Number(a.da_dung);", "x.daDung += Number(a.da_dung) || 0;", 1)], r'✗ H26c '),
   # ── A1: thứ tự áp nguyên liệu → nhóm → mặc định; trần 0–100 ──
   ('VS-NHOM-TRUOC', [(H, "rieng != null ? { rieng, phan_tram: rieng, theo: 'nguyen_lieu' }\n      : nhom != null ? { rieng, phan_tram: nhom, theo: 'nhom' }",
