@@ -249,6 +249,7 @@ async function main() {
   await trongGiaoDich((tx) => banHang.huyPhieuBan(tx, soDon, { nguoi: 'chu', luc: getNow(), lyDo: 'khách huỷ' }));
   const ps = await goi('ql', 'POST', '/kho/phieu-phat-sinh', { su_co: 'hong', muc: [{ nguyen_lieu_id: NL.PSx, luong: 200 }], ma_gui: 'ps1' });
   const nh = await goi('ql', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: NL.NH, luong: 200 }], ma_gui: 'pn2' });
+  const dh = await goi('chu', 'POST', '/kho/phieu-dat', { mon: [], nguyen_lieu: [{ nguyen_lieu_id: NL.NH, luong: 200 }], ma_gui: 'dh2' });   // đơn đặt (dòng 'dat' +200)
   const g0 = await goi('chu', 'GET', '/kho/kiem-ke?che_do=kiemke');
   const ct = await goi('chu', 'POST', '/kho/chinh-tay', { nguyen_lieu_id: NL.CT, thuc: (await tonNL(NL.CT)) - 200, ly_do: 'đổ', moc: g0.moc, moc_luc: g0.moc_luc, ma_gui: 'ct1' });
   const sua = await goi('chu', 'POST', `/kho/phieu/${idPX1}/sua`, { ly_do: 'pha thêm', mon: [{ san_pham_id: MON.X1, so_phan: 125 }] });   // 1000 g − 800 g cũ = 200
@@ -273,7 +274,8 @@ async function main() {
   k('H12a phát sinh (hỏng 200) KHÔNG cộng: đã dùng 800, thiếu 25 → vượt', vuot('PSx') && gan(c2.dong('PSx').da_dung, 800), JSON.stringify(c2.dong('PSx')));
   k('H12b chỉnh tay (−200) KHÔNG cộng', vuot('CT') && gan(c2.dong('CT').da_dung, 800), JSON.stringify(c2.dong('CT')));
   k('H12c bàn giao sáng (−200) KHÔNG cộng', vuot('BG') && gan(c2.dong('BG').da_dung, 800), JSON.stringify(c2.dong('BG')));
-  k('H12d nhận hàng (+200) KHÔNG cộng: đã dùng 800, thiếu 20 → trong', c2.dong('NH').vuot === false && gan(c2.dong('NH').da_dung, 800), JSON.stringify(c2.dong('NH')));
+  k('H12d nhận hàng (+200) + đơn đặt hàng (+200) KHÔNG cộng: đã dùng 800, thiếu 20 → trong', dh.status === 200 && c2.dong('NH').vuot === false
+    && gan(c2.dong('NH').da_dung, 800), `${moTa(dh)} · ${JSON.stringify(c2.dong('NH'))}`);
   k('H12e đơn bán đã huỷ (200) KHÔNG cộng', vuot('HUY') && gan(c2.dong('HUY').da_dung, 800), JSON.stringify(c2.dong('HUY')));
   k('H12g sửa phiếu xuất kỳ trước: chỉ phần chênh (1000 − 800 = 200), thiếu 7 > 6 → vượt', vuot('X1') && gan(c2.dong('X1').da_dung, 200), JSON.stringify(c2.dong('X1')));
   // HC: 200 g bán rồi huỷ TRƯỚC lần chốt R1 → kỳ R2 KHÔNG trừ lại: đã dùng 800, thiếu 24 → trong (trừ nhầm: 600 → 18 → vượt)

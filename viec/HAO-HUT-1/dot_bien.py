@@ -41,6 +41,7 @@ DOT_BIEN = [
   ('VS-HUY-KHONG-CAN-DUOI', [(H, "[truoc.moc, truoc.luc]", "[truoc.moc, '0000']", 1)], r'✗ H12h '),
   # vòng sửa 2 (soát vòng 2 dựng — SỐNG trên bài cũ): mọi cận / lời hứa còn lại
   ('VS-KY-CAN-TREN', [(H, "AND p.id > ? AND p.id <= ?\"), [truoc.moc, moc]", "AND p.id > ? AND p.id <= ? + 1000000\"), [truoc.moc, moc]", 1)], r'✗ H14b '),
+  ('VS-CONG-DAT-HANG', [(H, "const LOAI_DUNG = \"('ban', 'xuat')\";", "const LOAI_DUNG = \"('ban', 'xuat', 'dat')\";", 1)], r'✗ H12d '),
   ('VS-KHONG-KEP-0', [(H, "dung.set(id, Math.max(0, n))", "dung.set(id, n)", 1)], r'✗ H12i '),
   ('VS-TRONG-MUC-0', [(H, "trong_muc: !vuot && Math.abs(lech) > tinh.SAI_SO", "trong_muc: !vuot", 1)], r'✗ K1b '),
   ('VS-MAC-DINH-KHONG-XOA', [(H, "if (md == null) await tx.run('DELETE FROM pos_settings WHERE key = ?', [KHOA_MAC_DINH]);", "if (md == null) {}", 1)], r'✗ H19g '),
