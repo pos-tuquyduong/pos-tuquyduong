@@ -11,21 +11,23 @@
  */
 const express = require('express');
 const { query, queryOne, run } = require('../../database');
-const { canCauHinhKhach, xacThucKhach, tuyChonKhach, kyTokenKhach, hanTokenKhach } = require('../../middleware/khachAuth');
+const { canCauHinhKhach, xacThucKhach, tuyChonKhach, kyTokenKhach, phienSo, hanTokenKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, chuanTen, chuanXungHo, chuanDiaChi, giuLuotMenu, giuLuotGiaHan, xinMaGui, giuLuotNhanMa, xacMinhMa } = require('../../utils/maKhach');
 const { layDiemKhach, layVoucherKhach, layMaKhachMoi } = require('../../utils/diemKhach');
 const { getNow, sinhQrKhongTrung, QR_TIEN_TO } = require('../../utils/helpers');
 const { nhanMaUuDai, nhanDiemMaBill } = require('../signup-codes');
 const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
-const { datPin } = require('../../utils/pinKhach');
+const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
+const { coMatKhau } = require('../../utils/matKhauKhach');
 const { dangGiu } = require('../wallets');
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
 const { readFlashState } = require('../../utils/flashState');
 const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
-const { TOPPING_TOI_DA_PHAN } = require('../../utils/topping');   // TOPPING-1
+const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
+const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
@@ -99,11 +101,14 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
     const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi });
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
-    res.json({ success: true, token: kyTokenKhach(kh.id), khach: hoSo(kh) });
+    res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
   } catch (err) {
     loiMayChu(res, err, 'kh xac-minh');
   }
 });
+
+// MATKHAU-1: SĐT + mật khẩu → như xac-minh (token KHÔNG mang xm). Mọi nhánh sai → MAT_KHAU_SAI; sai 5 lần / SĐT, 20 / IP trong 15 phút → 429.
+router.post('/dang-nhap/mat-khau', matKhau.dangNhap(hoSo));
 
 // ── Đọc chung, không cần token (KH-API-2) — đứng TRƯỚC xacThucKhach ────────
 router.get('/hang', async (req, res) => {
@@ -154,10 +159,10 @@ router.get('/gio-hoat-dong', async (req, res) => {
 router.get('/menu', tuyChonKhach, async (req, res) => {
   try {
     if (!req.khach && !giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const [mon, dsHang, the] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone)]);
+    const [mon, dsHang, the, toiDaPhan] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne)]);
     // Hạng đã tắt mà khách còn thẻ: quầy vẫn giảm (orders.js không lọc is_active) → giá hạng đó cũng hiện cho chính khách này.
     if (the && !dsHang.some((h) => h.id === the.h.id)) dsHang.push(the.h);
-    res.json({ success: true, data: menuKhach(mon, dsHang), topping_toi_da_phan: TOPPING_TOI_DA_PHAN });
+    res.json({ success: true, data: menuKhach(mon, dsHang), topping_toi_da_phan: toiDaPhan });
   } catch (err) {
     loiMayChu(res, err, 'kh menu');
   }
@@ -202,8 +207,15 @@ router.get('/quang-cao', async (req, res) => {
   }
 });
 
+// KH-MUA-2: cài đặt giao (không token, chung trần lượt / IP với /menu)
+router.get('/giao/cai-dat', giao.caiDat);
+
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
+
+// KH-MUA-2: gợi ý địa chỉ + báo phí giao (token khách; trần lượt theo khách + IP)
+router.get('/giao/dia-chi', giao.diaChi);
+router.post('/giao/bao-phi', giao.baoPhi);
 
 // P15-QR: `qr` CHỈ ở đây (không vào hoSo — xác minh / PUT /toi không trả). Mã chưa có tiền tố (cũ QR-<SĐT> hoặc NULL) → đổi sang mã mới
 // lần đầu khách xem — cùng vị từ startsWith(QR_TIEN_TO) với /customers/qr/:code. Câu ghi so-đổi theo đúng giá trị vừa đọc: hai lượt cùng lúc
@@ -220,7 +232,7 @@ router.get('/toi', async (req, res) => {
     }
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
-    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone) } });
+    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach) } });
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }
@@ -255,12 +267,12 @@ router.put('/toi', async (req, res) => {
   }
 });
 
-// KH-API-3 (D): token CÒN HẠN → token mới 30 ngày. Token cũ KHÔNG thu hồi (JWT không lưu ở máy chủ; sổ phiên là KH-TACH-1) — tự hết
-// đúng hạn cũ. GIA_HAN_KHACH_GIO lượt / khách / giờ (bộ nhớ, KHÔNG ghi pos_kh_lan_thu — bảng đó là trần nhận mã bill / nhận điểm).
+// KH-API-3 (D): token CÒN HẠN → token mới (90 ngày từ MATKHAU-1; cùng pv, KHÔNG giữ xm). Gia hạn KHÔNG thu hồi token cũ — nó tự hết đúng hạn cũ;
+// chỉ đặt / đổi / quầy xoá mật khẩu (tăng phien_so, MATKHAU-1) mới làm mọi token cũ 401. GIA_HAN_KHACH_GIO lượt / khách / giờ (bộ nhớ, KHÔNG ghi pos_kh_lan_thu — bảng đó là trần nhận mã bill / nhận điểm).
 router.post('/gia-han', (req, res) => {
   try {
     if (!giuLuotGiaHan(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');
-    const token = kyTokenKhach(req.khach.id);
+    const token = kyTokenKhach(req.khach.id, { pv: phienSo(req.khach) });
     res.json({ success: true, token, het_han: hanTokenKhach(token) });
   } catch (err) {
     loiMayChu(res, err, 'kh gia-han');
@@ -355,17 +367,11 @@ const nhanQuaToken = (ham, loai) => async (req, res) => {
 router.post('/nhan-ma-bill', nhanQuaToken(nhanMaUuDai, 'nhan_ma_bill'));
 router.post('/nhan-diem', nhanQuaToken(nhanDiemMaBill, 'nhan_diem'));
 
-// P3 (Q6): khách đặt / đổi PIN của CHÍNH mình — SĐT từ token, mọi sdt / phone trong thân bị bỏ qua. Cùng datPin với quầy.
-router.put('/pin', async (req, res) => {
-  try {
-    const b = req.body || {};
-    const kq = await datPin(req.khach.phone, b.pin, b.pin_lai, { lanDau: false, viec: 'dat_app', nguoi: 'app_kh' });
-    if (kq.loi) return res.status(kq.loi[0]).json({ error: kq.loi[2], code: kq.loi[1] });
-    res.json({ success: true });
-  } catch (err) {
-    loiMayChu(res, err, 'kh pin');
-  }
-});
+// P3 (Q6): khách đặt / đổi PIN của CHÍNH mình — SĐT từ token. MATKHAU-1: ĐỔI cần pin_cu hoặc vừa xác minh mã (routes/kh/matKhau.js).
+router.put('/pin', matKhau.doiPin);
+
+// MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
+router.put('/mat-khau', matKhau.doiMatKhau);
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));

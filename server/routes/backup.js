@@ -56,7 +56,7 @@ const demDong = (ten) => (ten === 'pos_settings'
 
 // Các bảng cần backup (thứ tự quan trọng cho restore - parent trước child)
 const BACKUP_TABLES = [
-  { name: 'pos_customers', label: 'Khách hàng', key: 'phone' },
+  { name: 'pos_customers', label: 'Khách hàng', key: 'phone', boCot: ['mat_khau_bam'] },   // MATKHAU-1 (chủ quán Q4 29.11): KHÔNG xuất băm mật khẩu App — khôi phục thì khách đặt lại bằng mã
   { name: 'pos_kh_ma_dang_nhap', label: 'Mã đăng nhập App KH', key: 'id' },
   { name: 'pos_kh_lan_thu', label: 'Lần thử App KH', key: 'id' },
   { name: 'pos_products', label: 'Sản phẩm', key: 'id' },
@@ -137,6 +137,7 @@ const BACKUP_TABLES = [
   { name: 'kho_nhom_nguyen_lieu', label: 'Kho - Nhóm nguyên liệu', key: 'id' },
   { name: 'kho_nha_cung_cap', label: 'Kho - Nhà cung cấp', key: 'id' },
   { name: 'kho_nguyen_lieu', label: 'Kho - Nguyên liệu', key: 'id' },
+  { name: 'kho_quy_cach', label: 'Kho - Quy cách đóng gói', key: 'id' },   // KHO-DON-VI-1
   { name: 'kho_nhom_cong_thuc', label: 'Kho - Nhóm công thức', key: 'id' },
   { name: 'kho_san_pham', label: 'Kho - Sản phẩm', key: 'pos_product_id' },
   { name: 'kho_cong_thuc', label: 'Kho - Công thức', key: 'id' },

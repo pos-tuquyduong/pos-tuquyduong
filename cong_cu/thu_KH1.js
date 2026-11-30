@@ -235,7 +235,7 @@ async function main() {
     let tt = null; try { tt = jwt.verify(r.j.token, KHOA_KH); } catch { /* sai khoá */ }
     const kh = await db.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [s]);
     k('A3 mã đúng → 200, token ký bằng KH_JWT_SECRET, loai kh + id khách', r.status === 200 && !!tt && tt.loai === 'kh' && !!kh && tt.id === kh.id, moTa(r));
-    k('A3 token hạn ĐÚNG 30 ngày', !!tt && tt.exp - tt.iat === 30 * 86400, tt ? String(tt.exp - tt.iat) : '');
+    k('A3 token hạn ĐÚNG 90 ngày (MATKHAU-1: 30 → 90)', !!tt && tt.exp - tt.iat === 90 * 86400, tt ? String(tt.exp - tt.iat) : '');
     let khongNv = false; try { jwt.verify(r.j.token, KHOA_NV); } catch { khongNv = !!r.j.token; }
     k('A3 có token và token đó KHÔNG giải được bằng khoá nhân viên', khongNv);
     const lai = await xacMinh(s, maGia(), 'K');
@@ -438,7 +438,7 @@ async function main() {
   await chay('E1', async () => {
     const r = await goi('GET', '/kh/toi', undefined, { tk: A.tk });
     const khoa = Object.keys(r.j.khach || {}).sort();
-    k('E1 GET /toi → 200, đúng 9 trường dia_chi · hang · ngay_sinh · ngay_tao · qr · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3)', la(r, 200) && bang(khoa, ['dia_chi', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'sdt', 'so_du_vi', 'ten', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
+    k('E1 GET /toi → 200, đúng 10 trường co_mat_khau · dia_chi · hang · ngay_sinh · ngay_tao · qr · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1)', la(r, 200) && bang(khoa, ['co_mat_khau', 'dia_chi', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'sdt', 'so_du_vi', 'ten', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
     const rB = await goi('GET', '/kh/toi', undefined, { tk: B.tk });
     const lech = await goi('GET', `/kh/toi?sdt=${B.sdt}&phone=${B.sdt}`, undefined, { tk: A.tk });
     const qA = (r.j.khach || {}).qr, qB = (rB.j.khach || {}).qr;

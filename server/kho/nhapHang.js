@@ -8,6 +8,7 @@
 const { addDaysToDateString } = require('../utils/helpers');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const quyCach = require('./quyCach');   // KHO-DON-VI-1
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const soDuong = (x) => Number.isFinite(Number(x)) && Number(x) > 0;
@@ -42,8 +43,14 @@ async function taoDatHang(tx, { mon, nguyenLieu, nccId, ghiChu, nguoi, vaiTro, m
 /** Phiếu nhận: theo đơn (don_id = đơn đã duyệt còn mở) hoặc mua lẻ. Hạn trống + nguyên liệu có hạn → giờ nhận + hạn nguyên liệu. */
 async function taoPhieuNhan(tx, { donId, dong, nccId, ghiChu, nguoi, maGui, luc, thayCho = null, lyDo = null, ep = false }) {
   if (!Array.isArray(dong) || !dong.length) return dongSai();
-  const ds = dong.map((d) => ({ nguyen_lieu_id: Number(d?.nguyen_lieu_id), luong: Number(d?.luong),
-    don_gia: d?.don_gia === '' || d?.don_gia == null ? null : Number(d.don_gia), han: tinh.chuanHan(d?.han_dung) }));
+  const ds = [];
+  const doiSo = await quyCach.boDoi(tx, dong, (d) => d?.nguyen_lieu_id, 'luong');
+  for (const d of dong) {   // KHO-DON-VI-1: { so, don_vi } → máy chủ đổi ra đơn vị lưu; giá (don_gia) LUÔN đồng / 1 đơn vị lưu — không đổi theo đơn vị chọn
+    const s = doiSo(d);
+    if (s.loi) return s;
+    ds.push({ nguyen_lieu_id: Number(d?.nguyen_lieu_id), luong: Number(s.so),
+      don_gia: d?.don_gia === '' || d?.don_gia == null ? null : Number(d.don_gia), han: tinh.chuanHan(d?.han_dung) });
+  }
   if (ds.some((d) => !(d.nguyen_lieu_id > 0) || !soDuong(d.luong) || (d.don_gia !== null && !(Number.isInteger(d.don_gia) && d.don_gia >= 0)) || d.han === undefined)) {
     return loi(400, 'DONG_SAI', 'Dòng sai: chọn nguyên liệu, lượng lớn hơn 0, giá là số đồng ≥ 0, hạn dạng ngày');
   }

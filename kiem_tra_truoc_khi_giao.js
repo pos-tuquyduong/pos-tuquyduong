@@ -498,6 +498,7 @@ chayBaiThat('cong_cu/thu_UUDAI1.js');   // UUDAI-1: mã giảm & giá hạng, ti
 chayBaiThat('cong_cu/thu_BHCKTAY1.js');   // BH-CKTAY-1: màn Bán hàng cũ bỏ ô giảm tay
 chayBaiThat('cong_cu/thu_KHACHCK1.js');   // KHACH-CK-1: bỏ chiết khấu riêng từng khách (máy chủ, cửa ghi, nâng cấp 004, màn hình)
 chayBaiThat('cong_cu/thu_KHMUA1.js');   // KH-MUA-1: App KH đặt đơn nhận tại quán (báo giá, tạo đơn qua phiên thanh toán, chống trùng, tiến trình, quầy)
+chayBaiThat('cong_cu/thu_KHMUA2.js');   // KH-MUA-2: App KH đặt giao Ahamove (gợi ý địa chỉ, báo phí gắn khách, phí máy chủ, một báo phí một đơn, khối giao, quầy Nhận đơn = Đang làm)
 chayBaiThat('cong_cu/thu_HD1.js');   // HD-1: hoá đơn bố cục mới + QR + chữ tuỳ chỉnh (dòng riêng: thu_P3 neo mảng bài, đòi P3 đứng cuối)
 chayBaiThat('cong_cu/thu_HDKH1.js');   // HD-KH-1: App KH xem hoá đơn đúng mẫu quầy + cach_tra / giu_vi / con_lai của đơn App
 chayBaiThat('cong_cu/thu_SAOLUU2.js');   // SAOLUU-2: khôi phục sao lưu tất cả hoặc không + phép chốt mọi bảng (database.js + nang_cap/) đều sao lưu
@@ -826,6 +827,7 @@ chayBaiThat('cong_cu/thu_KHOGON1.js');   // KHO-GON-1: việc hôm nay, kiểm k
 chayBaiThat('cong_cu/thu_KHOGON2.js');   // KHO-GON-2: pha chế theo kho (tối đa, chặn thiếu, món nồi, trừ lô gói), ảnh hoá đơn phiếu nhận, thẻ nguyên liệu, nhận cộng ngay
 chayBaiThat('cong_cu/thu_NHOMMON1.js');   // NHOM-MON-1: nhóm món dùng chung (chat bàn 41 gắn khi ghép — máy NHOM-MON-1 chưa gắn)
 chayBaiThat('cong_cu/thu_TOPPING1.js');   // TOPPING-1: topping theo món, bán riêng, tiền / kho / sự cố / hoá đơn / tem / App KH
+chayBaiThat('cong_cu/thu_TOPPING2.js');   // TOPPING-2: số phần tối đa mỗi topping theo Cài đặt (mặc định 10, trần 20), PUT, menu quầy + App, đơn
 chayBaiThat('cong_cu/thu_KHSP1.js');   // KH-SP-1: thông tin ngắn của món (bước 005, cửa ghi, /api/kh/menu)
 chayBaiThat('cong_cu/thu_ANHMON1.js');   // ANH-MON-1: ảnh nhỏ cho món (bước 037, tải / xoá / đọc ảnh, menu có anh, ô ảnh quầy, hợp đồng v21)
 chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới, hoá đơn khách chỉ còn khổ nhiệt
@@ -839,7 +841,10 @@ chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều v
 chayBaiThat('cong_cu/thu_DANGNHAP2.js');   // DANG-NHAP-2: đăng nhập POS giới hạn 5 lần sai / 15 phút theo cặp (tên + IP), 20 lần theo IP, câu báo chung
 chayBaiThat('cong_cu/thu_GIAODIEN2.js');   // GIAO-DIEN-2: Quản lý 6 nhóm + tìm nhanh, nút mở thẳng đúng màn, gỡ chữ / trang SX, Khách hàng gọn, Hạng thành viên, chữ Thực thu
 chayBaiThat('cong_cu/thu_GIAODIEN3.js');   // GIAO-DIEN-3: màn vừa khít mọi thiết bị — .main-content min-width 0, iPhone không tự phóng chữ, hàng tab Kho xuống dòng ở máy tính
+chayBaiThat('cong_cu/thu_GIAODIEN4b.js');   // GIAO-DIEN-4b: Kho theo mẫu (chip đỏ, thẻ giấy, biến màu), vai trò tiếng Việt một bảng, hàng nhóm món một dòng vuốt ngang ở điện thoại, hết emoji ở màn hay dùng
+chayBaiThat('cong_cu/thu_MATKHAU1.js');   // MATKHAU-1: App đăng nhập mật khẩu (băm, cùng lời sai, 5 / SĐT · 20 / IP), phiên hết khi đổi / quầy xoá, đổi PIN cần PIN cũ hoặc vừa xác minh mã, token 90 ngày
 chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem sơn mài + bill giấy, icon thay emoji, khẩu hiệu thanh bên, hình ly vẽ khi chưa ảnh, khối in giữ nguyên
+chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói…) + quy cách đóng gói — máy chủ tự đổi, giá giữ đ / đơn vị lưu
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

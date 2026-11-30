@@ -6,13 +6,17 @@
  * bắt buộc, tối đa 3) — thu nhỏ ở máy (anh.js), gửi SAU khi lưu phiếu; ảnh lỗi thì phiếu vẫn còn, gắn lại ở chi tiết phiếu.
  */
 import { useEffect, useState } from 'react';
+import { Camera, Check, FileText, ShoppingCart } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
-import { so, gio, maGuiMoi, veLuu, raHien, boDau } from './chung';
+import { so, gio, maGuiMoi, raHien, boDau, luuCua, dongSo, dvMacDinh } from './chung';
+import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb, mb } from './anh';
 
 const dongMoi = (n, datHien = null) => ({ nguyen_lieu_id: n.id, ten: n.ten, don_vi: n.don_vi, don_vi_luu: n.don_vi_luu, he_so_doi: n.he_so_doi, dat: datHien,
-  tick: datHien == null, nhan: datHien == null ? '' : String(datHien), gia: '', han: '' });
+  tick: datHien == null, nhan: datHien == null ? '' : String(datHien), gia: '', han: '', don_vi_chon: n.don_vi_chon, dv: dvMacDinh(n.don_vi_chon) });
+/** KHO-DON-VI-1: số nhận theo đơn vị HIỆN (để so với số đặt) — chỉ để hiện, máy chủ tự đổi lại. */
+const nhanHien = (d) => luuCua(d, d.nhan, d.dv) / (d.he_so_doi || 1);
 
 export default function NhanHang({ moPhieu }) {
   const [gy, setGy] = useState(null);
@@ -41,7 +45,7 @@ export default function NhanHang({ moPhieu }) {
   const coLe = (id) => dong.some((d) => d.nguyen_lieu_id === id && d.dat == null);
   const chon = (n) => (coLe(n.id) ? setDong(dong.filter((d) => !(d.nguyen_lieu_id === n.id && d.dat == null))) : setDong([...dong, dongMoi(n)]));
   const gui = dong.filter((d) => d.tick);
-  const hopLe = gui.length && gui.every((d) => Number(d.nhan) > 0);
+  const hopLe = gui.length && gui.every((d) => Number(d.nhan) > 0 && nhanHien(d) > 0);
   const chupAnh = async (e) => {
     const tep = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -57,7 +61,7 @@ export default function NhanHang({ moPhieu }) {
     let r;
     try {
       r = await api.post('/kho/phieu-nhan', { don_id: don?.id ?? null, ghi_chu: ghiChu, ma_gui: maGui, nha_cung_cap_id: don?.nha_cung_cap_id ?? null,
-        dong: gui.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, luong: veLuu(d.nhan, d.he_so_doi), don_gia: d.gia === '' ? null : Number(d.gia), han_dung: d.han || null })) });
+        dong: gui.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, ...dongSo(d, d.nhan, d.dv, 'luong'), don_gia: d.gia === '' ? null : Number(d.gia), han_dung: d.han || null })) });
       baoXong('Đã nhận hàng — kho đã cộng');
     } catch (e) { baoLoiTu('ghi phiếu nhận hàng', e); setDangGui(false); return; }
     for (const a of anh) {   // phiếu đã lưu — ảnh lỗi không làm mất phiếu; gắn lại ở chi tiết phiếu
@@ -70,7 +74,10 @@ export default function NhanHang({ moPhieu }) {
     <>
       <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" placeholder={d.don_vi} value={d.nhan}
         onChange={(e) => doi(i, { nhan: e.target.value, tick: true })} />
+      <ChonDonVi ds={d.don_vi_chon} value={d.dv} onChange={(v) => doi(i, { dv: v })} ten={d.ten} />
+      {/* A5: giá LUÔN đồng / 1 đơn vị lưu (đ / kg, đ / lít) dù dòng chọn gói / chai — gửi thô, không nhân / chia */}
       <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" placeholder={`đ/${d.don_vi_luu}`} title={`Giá nhập: đồng cho 1 ${d.don_vi_luu}`} value={d.gia} onChange={(e) => doi(i, { gia: e.target.value })} />
+      <span className="kho-nho">đ / {d.don_vi_luu}</span>
       <input className="input kho-hep" type="date" title="Hạn dùng (trống = tự tính)" value={d.han} onChange={(e) => doi(i, { han: e.target.value })} />
     </>
   );
@@ -96,7 +103,7 @@ export default function NhanHang({ moPhieu }) {
     </div>
   );
   const dongDon = dong.map((d, i) => (d.dat == null ? null : (
-    <div key={`${d.nguyen_lieu_id}-${i}`} className={`kho-dong ${d.tick && Math.abs(Number(d.nhan) - d.dat) > 1e-9 ? 'kho-vang' : ''}`} style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.35rem' }}>
+    <div key={`${d.nguyen_lieu_id}-${i}`} className={`kho-dong ${d.tick && Math.abs(nhanHien(d) - d.dat) > 1e-9 ? 'kho-vang' : ''}`} style={{ borderTop: '1px solid #e2e8f0', paddingTop: '0.35rem' }}>
       <input type="checkbox" className="kho-o-tick" checked={d.tick} onChange={() => doi(i, { tick: !d.tick })} />
       <b style={{ flex: '1 1 8rem' }}>{d.ten}<span className="kho-nho"> · đặt {so(d.dat)} {d.don_vi}</span></b>
       {oNhap(d, i)}
@@ -106,7 +113,7 @@ export default function NhanHang({ moPhieu }) {
   if (!cheDo) {
     return (
       <div className="kho-nhan">
-        <div className="kho-buoc"><button className="btn btn-outline" onClick={() => batDau('le')}>🛒 Mua lẻ (không có đơn)</button></div>
+        <div className="kho-buoc"><button className="btn btn-outline" onClick={() => batDau('le')}><ShoppingCart className="ic" size="1em" /> Mua lẻ (không có đơn)</button></div>
         <h4 className="kho-muc">Nhận theo đơn ({gy.don_mo.length})</h4>
         {!gy.don_mo.length && <p className="kho-nho">Không có đơn đặt hàng nào đang chờ nhận.</p>}
         <div className="kho-luoi">
@@ -125,7 +132,7 @@ export default function NhanHang({ moPhieu }) {
       <div className="kho-hang"><button className="btn btn-outline" onClick={() => setCheDo(null)}>← Quay lại</button><b>{don ? `Nhận theo đơn ${don.so_phieu}` : 'Mua lẻ'}</b></div>
       {don && (
         <>
-          <button className="btn btn-primary" onClick={() => setDong(dong.map((d) => (d.dat != null ? { ...d, tick: true, nhan: String(d.dat) } : d)))}>✓ Nhận đủ tất cả</button>
+          <button className="btn btn-primary" onClick={() => setDong(dong.map((d) => (d.dat != null ? { ...d, tick: true, nhan: String(d.dat), dv: dvMacDinh(d.don_vi_chon) } : d)))}><Check className="ic" size="1em" /> Nhận đủ tất cả</button>
           {dongDon}
           <button className="kho-lien-ket" style={{ margin: '0.5rem 0' }} onClick={() => setThemNgoai(!themNgoai)}>{themNgoai ? 'Xong thêm' : '+ Thêm dòng ngoài đơn'}</button>
         </>
@@ -135,10 +142,10 @@ export default function NhanHang({ moPhieu }) {
       <input className="input" placeholder="Số hoá đơn / ghi chú" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} style={{ width: '100%', marginTop: '0.75rem' }} />
       <div className="kho-anh-hd">
         {anh.map((a, i) => (
-          <span key={i} className="kho-nho">📄 ≈ {kb(a.khoi.size)} (gốc {mb(a.goc)}) <button className="kho-lien-ket" onClick={() => setAnh(anh.filter((_, j) => j !== i))}>Bỏ</button></span>
+          <span key={i} className="kho-nho"><FileText className="ic" size="1em" /> ≈ {kb(a.khoi.size)} (gốc {mb(a.goc)}) <button className="kho-lien-ket" onClick={() => setAnh(anh.filter((_, j) => j !== i))}>Bỏ</button></span>
         ))}
         {anh.length < SO_ANH_HOA_DON && (
-          <label className="btn btn-outline">📷 Chụp hoá đơn{anh.length ? ` (${anh.length}/${SO_ANH_HOA_DON})` : ''}
+          <label className="btn btn-outline"><Camera className="ic" size="1em" /> Chụp hoá đơn{anh.length ? ` (${anh.length}/${SO_ANH_HOA_DON})` : ''}
             <input type="file" accept="image/*" capture="environment" onChange={chupAnh} style={{ display: 'none' }} /></label>
         )}
       </div>

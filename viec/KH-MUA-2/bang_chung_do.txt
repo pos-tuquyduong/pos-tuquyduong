@@ -1,0 +1,53 @@
+KH-MUA-2 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá (29.11.2026)
+
+Code gốc = e055ac3 (commit PHIEU: KH-MUA-2 = main d4f446a9 + phiếu). Cây gốc dựng bằng `git archive e055ac3` vào thư mục tạm (nháp), chép
+bài thử bản HEAD vào <gốc>/cong_cu, node_modules nối symlink; chạy `node <gốc>/cong_cu/<bài>` với cwd = <gốc>.
+
+═══ cong_cu/thu_KHMUA2.js (bài MỚI) ═══
+Trên gốc e055ac3: 7 đạt · 58 hỏng → ĐỎ (thoát 1)
+  Ca đạt trên gốc (đều là ca "không token → 401", "khách khác → 404", "nhân viên thường → 403", K5 tại quán / băm cũ / nạp — đúng ý):
+    A1c, A2h, A5e, B2c, D2a, D2b, D2d
+  Mẫu dòng đỏ trên gốc:
+    ✗ A6a … — HTTP 401 · KH_TOKEN_SAI                        (chưa có GET /giao/cai-dat)
+    ✗ A1a … — HTTP 404 · KHONG_TIM_THAY                      (chưa có /giao/dia-chi)
+    ✗ A2a … — HTTP 404 · KHONG_TIM_THAY                      (chưa có /giao/bao-phi)
+    ✗ A4a báo giá giao … — HTTP 400 · CHUA_GIAO              (giỏ giao bị chặn)
+    ✗ A3a khách B dùng báo phí của khách A … — HTTP 400 · CHUA_GIAO
+    ✗ A5a /don/:ma … — HTTP 404 · KHONG_THAY_DON
+    ✗ B1b (K5) đơn quầy có giao → dang_pha … · app undefined
+    ✗ D2c băm giỏ giao khác băm cùng giỏ đổi mã báo phí
+Trên HEAD (code đã vá): 68 đạt · 0 hỏng
+  (Bản đầu của bài — 8632ac3, chưa có ca B1i, chưa có vế báo giá trong A3h — trên gốc: 7 đạt · 58 hỏng; bản cuối cùng số.)
+
+Vòng sửa 1 (soát vòng 1 — bài thêm A3k, D1a, D1b; bản bài 7b76984):
+  Trên gốc e055ac3: 9 đạt · 59 hỏng → ĐỎ. Hai ca đạt thêm trên gốc là D1a (chưa thu đủ không gọi xe) và D1b (hai đơn quầy cùng báo phí
+  cùng lúc → một đơn) — ca GIỮ luật cũ GIAO-1, đúng ý (xanh cả trên gốc). A3k trên gốc: ✗ … HTTP 400 · CHUA_GIAO · trung undefined.
+  Trên HEAD TRƯỚC vá vòng 1 (6ee697d + code d2fa506): ✗ A3k … — HTTP 200 · HTTP 400 · BAO_PHI_DA_DUNG · trung undefined → ĐỎ đúng lỗi soát báo.
+  Sau vá vòng 1 (HEAD 7b76984): 71 đạt · 0 hỏng.
+
+Vòng sửa 2 (soát vòng 2 — A4l dùng báo phí sạch, thêm A3l; bản bài 1f85493):
+  Trên gốc e055ac3: 9 đạt · 60 hỏng → ĐỎ (A3l: ✗ … HTTP 400 · CHUA_GIAO; A4l: ✗ … HTTP 400 · CHUA_GIAO).
+  A3l là ca CANH vế `bam` đã có từ vòng sửa 1 (xanh trên HEAD trước vòng 2) — đột biến VS-BO-VE-BAM đưa vế đó ra → ✗ A3l (BẮT).
+  Sau vá vòng 2 (HEAD e263783): 72 đạt · 0 hỏng.
+
+Vòng sửa 4 (soát vòng 3 — A4l: hạng có gói 3 tháng bán được; bản bài 23c5bc0):
+  Trên gốc e055ac3: 9 đạt · 60 hỏng → ĐỎ. Trên HEAD 23c5bc0: 72 đạt · 0 hỏng.
+  Đột biến BV-GIAO-CHI-MON nay đỏ ĐÚNG nhánh nguy hiểm: ✗ A4l … — HTTP 200 (giỏ chỉ thẻ được nhận giao).
+
+═══ cong_cu/thu_HOPDONG_KH.js (bài CŨ sửa — hợp đồng v22 đổi theo việc chủ quán duyệt, LUAT §6.8: bài sửa thường) ═══
+Trên gốc e055ac3 (hợp đồng v21 + code gốc): 101 đạt · 3 hỏng → ĐỎ (thoát 1)
+    ✗ v22: 3 cửa giao đúng token, `giao` ở /don + /don/:ma, ma_loi không còn CHUA_GIAO; … — /giao/cai-dat, /giao/dia-chi, /giao/bao-phi, /don data[].giao, …
+    ✗ server/routes/kh/giao.js: 0 mã đều trong ma_loi — không thấy mã nào
+    ✗ server/utils/giaoHang.js (async function phanGiaiDiaCh…): 9 mã đều trong ma_loi — DIA_CHI_PHAI_CHON_GOI_Y, GOI_Y_KHONG_CO, …
+Trên HEAD: 113 đạt · 0 hỏng
+Chat bàn 43 (30.11) sau ghép MATKHAU-1 (hợp đồng KH-MUA-2 đổi v22 → v23, bài có thêm ca mật khẩu): 122 đạt · 0 hỏng
+
+═══ cong_cu/thu_KHMUA1.js (bài CŨ sửa — hành vi "giỏ giao → CHUA_GIAO" chủ quán duyệt đổi, LUAT §6.8: bài sửa thường) ═══
+Trên gốc e055ac3: 120 đạt · 2 hỏng → ĐỎ (thoát 1)
+    ✗ A5 cach_nhan "giao" không kèm khối giao → 400 YEU_CAU_KHONG_HOP_LE — HTTP 400 · CHUA_GIAO
+    ✗ D1 YEU_CAU_KHONG_HOP_LE → 400, bảng trước = sau — HTTP 400 · CHUA_GIAO
+Trên HEAD: 122 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_KHMUA2.js: 72
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 122
+SỐ CA cong_cu/thu_KHMUA1.js: 122

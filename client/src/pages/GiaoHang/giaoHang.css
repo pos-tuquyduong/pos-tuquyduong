@@ -16,6 +16,7 @@
 .gh-the.gh-do { border-color: var(--gh-do); background: #fef2f2; }
 .gh-the-dau { display: flex; justify-content: space-between; align-items: center; }
 .gh-phu { font-size: 0.8rem; color: #64748b; }
+.gh-nhan-app { margin-left: 0.4rem; padding: 0 0.4rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: #fff; background: #7c3aed; }   /* KH-MUA-2: đơn App */
 .gh-loi { font-size: 0.85rem; color: var(--gh-do); }
 .gh-loi-to { background: #fef2f2; border-radius: 8px; padding: 0.5rem 0.7rem; }
 .gh-nut { border: 0; border-radius: 8px; min-height: 44px; padding: 0.5rem 0.8rem; font-weight: 700; color: #fff; background: #0f172a; }

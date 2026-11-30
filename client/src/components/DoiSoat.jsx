@@ -4,6 +4,7 @@
 // CK-NOIDUNG-1 (chủ quán Q1a 05.11): dòng CK "tiền về muộn" của phiên QUẦY có nút "Xác nhận tay → tạo đơn" (quyền xac_nhan_ck_tay + lý do) —
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
 import { useState, useEffect } from 'react';
+import { ClipboardList } from 'lucide-react';
 import { api, thanhToanApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
@@ -11,11 +12,12 @@ import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
 const NHOM = [
-  ['do', '🔴 LỆCH — cần xử lý', '#dc2626'],
-  ['can_xem', '🟡 CẦN XEM — so với trạng thái hiện tại nên có thể oan', '#d97706'],
-  ['cu', '🟡 LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', '#a16207'],
+  ['do', 'LỆCH — cần xử lý', '#dc2626'],
+  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', '#d97706'],
+  ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', '#a16207'],
 ];
-const KET = { chua_dem: '🟡 chưa đếm két', chua_co_moc: '🟡 chưa có số để lại của ngày trước để so', khop: '🟢 khớp', lech: '🔴 LỆCH' };
+// GIAO-DIEN-4b: mỗi trạng thái két = [chữ, màu] — bỏ chấm 🟡🟢🔴 mà không mất tín hiệu màu
+const KET = { chua_dem: ['chưa đếm két', '#d97706'], chua_co_moc: ['chưa có số để lại của ngày trước để so', '#d97706'], khop: ['khớp', '#16a34a'], lech: ['LỆCH', '#dc2626'] };
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
 
@@ -110,7 +112,7 @@ export default function DoiSoat() {
         <>
           <div className="card mb-1" style={{ borderLeft: `6px solid ${kq.ket_qua === 'XANH' ? '#16a34a' : '#dc2626'}` }}>
             <b style={{ fontSize: '1.2rem', color: kq.ket_qua === 'XANH' ? '#16a34a' : '#dc2626' }}>
-              {kq.ket_qua === 'XANH' ? '🟢 XANH — sổ sách khớp' : `🔴 ĐỎ — ${kq.so_luong.do} chỗ lệch`}
+              {kq.ket_qua === 'XANH' ? 'XANH — sổ sách khớp' : `ĐỎ — ${kq.so_luong.do} chỗ lệch`}
             </b>
             <div style={{ fontSize: '0.85rem', color: '#555' }}>
               Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu}.
@@ -162,7 +164,7 @@ export default function DoiSoat() {
 
           {kieu === 'ngay' && kq.ket && (
             <div className="card mb-1">
-              <b>Két ngày {kq.tu}: {KET[kq.ket.trang_thai]}</b>
+              <b>Két ngày {kq.tu}: <span style={{ color: (KET[kq.ket.trang_thai] || [])[1] }}>{(KET[kq.ket.trang_thai] || [])[0]}</span></b>
               {theoSo(t?.tien_mat, 'Tiền mặt')}
               {kq.ket.so_theo_so !== null && (
                 <div>Sổ két = để lại {kq.ket.moc.ky} ({dong(kq.ket.moc.de_lai)}) + tiền mặt vào/ra đến hết ngày = <b>{dong(kq.ket.so_theo_so)}</b>
@@ -187,7 +189,7 @@ export default function DoiSoat() {
           {kieu === 'tuan' && (
             <div className="card mb-1">
               {theoSo(t?.chuyen_khoan, 'Chuyển khoản')}
-              <div style={{ fontSize: '0.85rem' }}>So với sao kê ngân hàng của tuần này (người so, khoảng 5 phút). {kq.sao_ke?.da_so === 1 ? '' : '🟡 Chưa so sao kê.'}</div>
+              <div style={{ fontSize: '0.85rem' }}>So với sao kê ngân hàng của tuần này (người so, khoảng 5 phút). {kq.sao_ke?.da_so === 1 ? '' : 'Chưa so sao kê.'}</div>
               {duocGhi && (
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '0.5rem' }}>
                   <label><input type="checkbox" checked={saoKe.da_so} onChange={(e) => setSaoKe({ ...saoKe, da_so: e.target.checked })} /> Đã so sao kê</label>
@@ -205,7 +207,7 @@ export default function DoiSoat() {
               {theoSo(t.chuyen_khoan, 'Chuyển khoản')}
               <div>Ví: nạp {dong(t.vi.nap)} · khách dùng mua hàng {dong(t.vi.chi)}</div>
               <div>Điểm: cộng {(t.diem.cong || 0).toLocaleString('vi-VN')} · trừ {(t.diem.tru || 0).toLocaleString('vi-VN')}</div>
-              <div style={{ marginTop: '0.5rem' }}>📋 {kq.nhac_kho}</div>
+              <div style={{ marginTop: '0.5rem' }}><ClipboardList className="ic" size="1em" /> {kq.nhac_kho}</div>
             </div>
           )}
 
