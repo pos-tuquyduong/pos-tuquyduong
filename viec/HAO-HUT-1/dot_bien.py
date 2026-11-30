@@ -38,7 +38,19 @@ DOT_BIEN = [
   ('VS-KHONG-KY', [(H, "AND p.id > ? AND p.id <= ?\"), [truoc.moc, moc]", "AND p.id > ? * 0 AND p.id <= ?\"), [truoc.moc, moc]", 1)], r'✗ H14 '),
   ('VS-KHONG-TRU-HUY', [(H, "if (truoc.luc) cong(", "if (false) cong(", 1)], r'✗ H12g '),
   # vòng sửa 1 (soát vòng 1 dựng — SỐNG trên bài cũ): bỏ cận dưới cửa sổ trừ phiếu huỷ
-  ('VS-HUY-KHONG-CAN-DUOI', [(H, "[truoc.moc, truoc.luc, mocLuc]", "[truoc.moc, '0000', mocLuc]", 1)], r'✗ H12h '),
+  ('VS-HUY-KHONG-CAN-DUOI', [(H, "[truoc.moc, truoc.luc]", "[truoc.moc, '0000']", 1)], r'✗ H12h '),
+  # vòng sửa 2 (soát vòng 2 dựng — SỐNG trên bài cũ): mọi cận / lời hứa còn lại
+  ('VS-KY-CAN-TREN', [(H, "AND p.id > ? AND p.id <= ?\"), [truoc.moc, moc]", "AND p.id > ? AND p.id <= ? + 1000000\"), [truoc.moc, moc]", 1)], r'✗ H14b '),
+  ('VS-KHONG-KEP-0', [(H, "dung.set(id, Math.max(0, n))", "dung.set(id, n)", 1)], r'✗ H12i '),
+  ('VS-TRONG-MUC-0', [(H, "trong_muc: !vuot && Math.abs(lech) > tinh.SAI_SO", "trong_muc: !vuot", 1)], r'✗ K1b '),
+  ('VS-MAC-DINH-KHONG-XOA', [(H, "if (md == null) await tx.run('DELETE FROM pos_settings WHERE key = ?', [KHOA_MAC_DINH]);", "if (md == null) {}", 1)], r'✗ H19g '),
+  ('BV-ROLLBACK', [(DH, "return r.loi ? { ...r, huy: true } : r;", "return r;", 1)], r'✗ H19h '),
+  ('VS-HOPLE-THO', [(H, "const hopLe = (x) => (x == null ? null : docPhanTram(x) ?? null);", "const hopLe = (x) => (x == null ? null : Number(x));", 1)], r'✗ H27 '),
+  ('VS-BANG-CAN-TREN', [(H, "AND ngay >= ? AND ngay <= ?", "AND ngay >= ? AND ngay < ?", 1)], r'✗ H18h '),
+  ('VS-BANG-CAN-DUOI', [(H, "AND ngay >= ? AND ngay <= ?", "AND ngay > ? AND ngay <= ?", 1)], r'✗ H18h '),
+  ('VS-366-HUT', [(H, "addDaysToDateString(tu, SO_NGAY_TOI_DA) > den", "addDaysToDateString(tu, SO_NGAY_TOI_DA) >= den", 1)], r'✗ H20b '),
+  ('VS-366-NOI', [(H, "const SO_NGAY_TOI_DA = 366;", "const SO_NGAY_TOI_DA = 367;", 1)], r'✗ H20b '),
+  ('VS-THIEU-DA-DUNG-0', [(H, "if (a.da_dung == null) x.thieuDaDung = true; else x.daDung += Number(a.da_dung);", "x.daDung += Number(a.da_dung) || 0;", 1)], r'✗ H26c '),
   # ── A1: thứ tự áp nguyên liệu → nhóm → mặc định; trần 0–100 ──
   ('VS-NHOM-TRUOC', [(H, "rieng != null ? { rieng, phan_tram: rieng, theo: 'nguyen_lieu' }\n      : nhom != null ? { rieng, phan_tram: nhom, theo: 'nhom' }",
     "nhom != null ? { rieng, phan_tram: nhom, theo: 'nhom' }\n      : rieng != null ? { rieng, phan_tram: rieng, theo: 'nguyen_lieu' }", 1)], r'✗ H8 '),

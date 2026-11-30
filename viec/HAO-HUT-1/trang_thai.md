@@ -122,6 +122,61 @@ BÀI HỌC:
 - Nghi ngờ của người soát → Phát hiện (dưới) / CHƯA KIỂM; không sửa (ngoài Phạm vi hoặc cần chủ quán quyết).
 - Sau vòng sửa: bài **81 đạt · 0 hỏng**; gốc **20 đạt · 61 hỏng**; **25 đột biến · BẮT 25**; `npm test -- --day-du` **PASS 146 · FAIL 0 · CẢNH BÁO 1**.
 
+## Soát độc lập — vòng 2 (agent mới, diff e2101b58..HEAD)
+Báo cáo chép nguyên văn:
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+- server/kho/haoHut.js:66 (vế `p.id <= ?` với `moc` — CẬN TRÊN kỳ "đã dùng") — đột biến R-KY-CAN-TREN (`p.id <= ? + 1000000`) SỐNG, 81/81 xanh. Gỡ vế
+  này thì phiếu bán lúc màn kiểm đang mở bị cộng hai lần (kỳ này và kỳ sau) → mức cho phép phồng → giấu thiếu hụt. Bài đã dựng đúng tình huống
+  (R5: BG2 bán 800 g trong `giua`, ghi chú "thuộc kỳ sau") nhưng không kiểm da_dung của BG2 ở R5, cũng không có lần kiểm kê sau để thấy. — K3
+- server/kho/haoHut.js:144 (`ngay <= ?` — cận trên khoảng ngày của bảng) — R-BANG-CAN-TREN (`<=` → `<`) SỐNG: R4 (03.12) và R5 (04.12) không có dòng
+  nguyên liệu nào lệch nên "7 ngày tới hôm nay" bỏ mất ngày hôm nay mà không ca nào đỏ. — K3
+- server/kho/haoHut.js:113 (`mac_dinh: null` → DELETE khoá = về 3%) — R-MAC-DINH-XOA (`if (md == null) {}`) SỐNG. H19d chỉ thử null cho nguyên liệu;
+  ô mặc định ở CaiDatKho gửi null khi chủ quán xoá ô — luồng này không có ca. — K3 (A1)
+- server/kho/duongHaoHut.js:30 (`huy: true` → rollback khi 404) — R-KHONG-HUY-TX SỐNG. H19e chỉ gửi MỘT id lạ; thân {nhom:[hợp lệ],
+  nguyen_lieu:[{id:999999}]} mất rollback sẽ ghi nửa chừng (haoHut.js:102 hứa "kiểm HẾT rồi mới ghi"). — K3
+- server/kho/haoHut.js:83 (`trong_muc: !vuot && Math.abs(lech) > SAI_SO`) — R-TRONG-MUC-0 (bỏ vế |lech|) SỐNG: mất vế này mọi dòng KHÔNG lệch hiện trong
+  "hao hụt trong mức: X 0 / 24 g" ở Diễn biến. K1 chỉ kiểm chu_y, không kiểm chi tiết vắng chữ đó. — K3
+- server/kho/haoHut.js:153 (chốt CŨ chưa có da_dung → "—") — R-THIEU-DA-DUNG SỐNG. Mọi chốt kiểm kê trên production trước HAO-HUT-1 rơi vào nhánh này
+  (LUAT §6.6), nhưng H26b chỉ xoá `gia`, không xoá `da_dung`. — K3/K5 (dữ liệu cũ)
+- server/kho/haoHut.js:30 (`hopLe` — đọc % phòng thủ, "lạ = theo cấp trên") — R-HOPLE-THO (`Number(x)`) SỐNG. Khoá kho_hao_hut_mac_dinh ghi được qua
+  PUT /settings chung (routes/settings.js:133, chỉ chủ quán, không kiểm 0–100); "abc" mà không có hopLe → NaN → `> NaN` luôn false → KHÔNG BAO GIỜ báo.
+  Lời hứa ở haoHut.js:4 không có ca. — K3
+- server/kho/haoHut.js:137 (trần 366 ngày) — R-366 SỐNG: chỉ ca 2025-01-01 (xa trần), không ca ngay trên / ngay dưới 366. — K3 (ngưỡng)
+- server/kho/haoHut.js:68 (kẹp `Math.max(0, n)`) — R-KHONG-KEP-0 SỐNG: không ca sửa phiếu kỳ trước GIẢM lượng (huỷ 800, phiếu mới 600 → −200). — K3
+- viec/HAO-HUT-1/trang_thai.md mục "Chỗ vá → đột biến" — số và bảng còn của trước vòng sửa ("79 đạt · 23 đột biến", thiếu VS-HUY-KHONG-CAN-DUOI,
+  VS-AP-BAN-GIAO-AN); mục Ngân sách "042 20" trong khi file thật 19 dòng. — K1 (cập nhật lại MỌI số sau vòng sửa)
+NGHI NGỜ:
+- haoHut.js:67 vế `p.huy_luc <= ?` (mocLuc): R-HUY-CAN-TREN SỐNG nhưng TƯƠNG ĐƯƠNG — kiemKe.js:80-82 gocCua đã 409 mọi phiếu huỷ sau mocLuc chạm
+  nguyên liệu trong danh sách kiểm. Hoặc bỏ vế (và tham số mocLuc), hoặc ghi rõ tương đương.
+- Chỉnh tay giữa ngày (kiemKe.js:229-259) đặt lại tồn nhưng kỳ "đã dùng" vẫn từ lần KIỂM KÊ TỐI trước (haoHut.js:52) → lệch tối chỉ tính từ lúc chỉnh, mức
+  cho phép tính cả ngày → nới mức → có thể GIẤU thiếu hụt. Đúng chữ phiếu A3; chiều nguy hiểm (báo thiếu), cần chủ quán quyết. (Ngược lại nguyên liệu
+  vừa bật "Kiểm hằng ngày" báo thừa — an toàn.)
+- Kế hoạch §8 hứa "khôi phục bản sao lưu cũ thiếu 2 cột — mỗi luồng một ca ở mục 6" nhưng thu_HAOHUT1.js không có ca khôi phục. Đọc code: backup.js chỉ
+  khôi phục kho_* khi kho trống và chèn theo cột của tệp → cột thiếu = NULL = theo cấp trên. Đúng về lý, lời hứa không có ca.
+- Không ca nào khoá việc quản lý sửa tên nhóm giữ nguyên %. Đọc code thì không mất: duong.js:91-93 PUT /nhom chỉ SET ten, thu_tu; duLieu.js:36 COT_NL
+  không có cột hao hụt.
+- Bảng (haoHut.js:158): một nguyên liệu có MỘT lần chốt chưa giá → cả dòng "chưa có giá", phần đã có giá cũng không vào tổng. Bảo thủ; nên ghi Phát hiện.
+- CaiDatKho.jsx:39 `ghi` gọi `tai()`, mà tai giờ đặt lại cả `pt` lẫn `nguong` → sửa % và ngưỡng cùng dòng rồi bấm "Lưu ngưỡng" → phần % chưa lưu mất
+  im lặng (hai nút cạnh nhau, :136-139). Nhẹ, giao diện.
+- Phát hiện cũ (quản lý đổi nhom_id để nới %) vẫn mở — cần chủ quán quyết.
+NGHIỆM THU: 11/12 mục có bằng chứng · mục thiếu: D4 (chưa tới bước)
+  A1 có (lỗ: mac_dinh null không ca) · A2 có · A3 có (lỗ: cận trên kỳ SỐNG) · B1 có · B2 có · B3 có (K2b, K2c, K3) · C1 có (390 px chưa tới bước) ·
+  C2 có (lỗ: cận trên ngày, chốt cũ không da_dung) · D1 có (20 đạt / 61 hỏng) · D2 có (--day-du PASS 146) · D3 có (25/25 BẮT, có đối chứng) ·
+  D4 chưa tới bước.
+CHƯA SOÁT ĐƯỢC: tên nhóm thật trên Turso (042 chỉ khớp đúng "rau củ quả" sau gonTen + hạ chữ — "Rau củ", "Rau, củ, quả" KHÔNG được 5%); giao diện
+  390 px + ba thao tác thử tay; node tu_chay/cong.js chay; /soat-bao-mat; khôi phục tệp sao lưu cũ (chỉ đọc code).
+BÀI HỌC:
+- KHOÁ — cửa sổ (mốc id, khoảng ngày, trần N ngày) phải có ca cho CẢ HAI cận, mỗi cận một ca đặt sự kiện ngay ngoài cận + đột biến gỡ cận. Vòng 1 đã ra
+  bài học này nhưng vòng sửa chỉ vá đúng cận người soát nêu; hai cận trên cùng khuôn vẫn sống → K4 áp cho chính bài học: sửa một cận thì grep mọi cửa sổ.
+- KHOÁ — ca đã DỰNG tình huống (BG2 bán lúc màn mở, "thuộc kỳ sau") phải KIỂM kết quả của tình huống đó. Dựng mà không kiểm là ca chết.
+- KHOÁ — mỗi lời hứa trong chú thích ("lạ = theo cấp trên", "kiểm HẾT rồi mới ghi", "chốt cũ → —", "null = về mặc định") cần một ca + một đột biến;
+  không có thì đổi chú thích thành CHƯA KIỂM.
+- NGUYÊN TẮC (K3) — ca "phải KHÔNG X" cho chữ hiển thị (Diễn biến) phải kiểm cả VẮNG MẶT chữ ở dòng không lệch, không chỉ cờ chu_y.
+- NGUYÊN TẮC (K1) — sau vòng sửa, sửa luôn bảng / số trong các mục cũ của trang_thai.md, không chỉ thêm mục mới bên dưới.
+```
+
 ## Phát hiện
 - (cần chủ quán quyết) Quản lý GIÁN TIẾP đổi được mức hao hụt: PUT /kho/nguyen-lieu/:id (duong.js:67, QUAN_LY) đổi `nhom_id` → chuyển nguyên liệu sang
   nhóm % cao. Cùng loại với quyền tắt "Kiểm hằng ngày" của quản lý (/nguong) đã có. Đề xuất: việc sau — đổi nhóm chỉ chủ quán, hoặc ghi Diễn biến khi
