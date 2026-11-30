@@ -19,6 +19,9 @@
        - server/kho/viec.js:11–25 khoá Cài đặt kho `kho_so_ca`, `kho_ql_chinh_tay` + docCaiDat / luuCaiDat; duong.js:434–436 GET / PUT /cai-dat-viec (chủ quán ghi).
        - Kiểm kê có cả THÀNH PHẨM (kiemKe.js:165 `san_pham_id`) — phiếu này CHỈ áp ngưỡng cho NGUYÊN LIỆU; thành phẩm giữ như hôm nay. -->
 
+**Chat bàn 43 (30.11):** nhánh đã ghép KHO-DON-VI-1 (#118 — đơn vị / quy cách khi kiểm kê; chưa gộp main) + main 10fa29c5. KHO-MON-1 (đang chạy, sửa
+Kho / công thức) gộp sau — chat ghép trước khi máy làm. Bước nâng cấp: 038–040 đã dùng, 041 dành KHO-MON-1 → việc này dùng **042**.
+
 **Chờ duyệt kế hoạch:** viết `viec/HAO-HUT-1/ke_hoach.md`, commit, push, rồi DỪNG ở bước 3 của `/lam-viec`.
 
 ## Mục tiêu
