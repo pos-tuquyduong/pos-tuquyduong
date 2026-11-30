@@ -8,18 +8,22 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 const TOPPING_PHAN_MAC_DINH = 10;   // khớp server/utils/topping.js (bài thử TOPPING-2 so hai bên)
 const TOPPING_PHAN_TRAN = 20;
 
+// Thân gửi lên máy chủ và cách đọc lại — hàm thuần để bài thử so TÊN KHOÁ với máy chủ (gõ nhầm khoá = bấm Lưu thấy "đã lưu" mà không đổi gì).
+export const thanLuu = (so) => ({ settings: { topping_toi_da_phan: String(so).trim() } });
+export const docSo = (caiDat) => String((caiDat || {}).topping_toi_da_phan ?? '').trim();
+
 export default function ToppingToiDa() {
   const { hasPermission } = useAuth();
   const duocSua = hasPermission('manage_settings');
   const [so, setSo] = useState('');
 
   useEffect(() => {
-    api.get('/settings').then((r) => setSo(String((r.data || {}).topping_toi_da_phan ?? '').trim())).catch((e) => baoLoiTu('tải số phần topping tối đa', e));
+    api.get('/settings').then((r) => setSo(docSo(r.data))).catch((e) => baoLoiTu('tải số phần topping tối đa', e));
   }, []);
 
   const luu = async () => {
     try {
-      await api.put('/settings', { settings: { topping_toi_da_phan: so.trim() } });
+      await api.put('/settings', thanLuu(so));
       baoXong(so.trim() ? `Đã lưu: tối đa ${so.trim()} phần mỗi topping` : `Đã về mặc định: tối đa ${TOPPING_PHAN_MAC_DINH} phần mỗi topping`);
     } catch (e) { baoLoiTu('lưu số phần topping tối đa', e); }
   };

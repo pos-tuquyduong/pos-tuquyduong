@@ -38,6 +38,9 @@ DOT_BIEN = [
   ('BV-quay-mac-dinh-1', [(KC, 'Number(sp.topping_toi_da_phan) || TOPPING_PHAN_MAC_DINH;', 'Number(sp.topping_toi_da_phan) || 1;', 1)], r'✗ T51'),
   ('BV-o-cai-dat-khong-khoa', [(TT, ' disabled={!duocSua} />', ' />', 1)], r'✗ T52b'),
   ('BV-o-khong-gan-vao-cai-dat', [(SJ, '              <ToppingToiDa />\n', '', 1)], r'✗ T53'),
+  ('VS-o-ghi-nham-khoa', [(TT, 'topping_toi_da_phan: String(so).trim()', 'topping_toi_da: String(so).trim()', 1)], r'✗ T52[cd]'),
+  ('VS-o-doc-nham-khoa', [(TT, "(caiDat || {}).topping_toi_da_phan ?? ''", "(caiDat || {}).topping_toi_da ?? ''", 1)], r'✗ T52e'),
+  ('VS-o-gan-nham-tab', [(SJ, '              <ToppingToiDa />\n', '', 1), (SJ, '              <MauVoucher />\n', '              <MauVoucher />\n              <ToppingToiDa />\n', 1)], r'✗ T53'),
   ('VS-o-mac-dinh-lech-may-chu', [(TT, 'const TOPPING_PHAN_MAC_DINH = 10;', 'const TOPPING_PHAN_MAC_DINH = 5;', 1)], r'✗ T54'),
   # ── C1: hợp đồng ──
   ('BV-hop-dong-khong-tang-ban', [(HD, 'PHIEN_BAN: 22\n', 'PHIEN_BAN: 21\n', 1)], r'✗ T60 '),

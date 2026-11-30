@@ -321,7 +321,7 @@ async function main() {
     const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
     const dung = async (tep) => {
       const kq = await esbuild.build({
-        stdin: { contents: `import C from ${JSON.stringify(path.join(KHACH_SRC, 'pages', ...tep))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
+        stdin: { contents: `import C, * as M from ${JSON.stringify(path.join(KHACH_SRC, 'pages', ...tep))}; export const mo = M; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
           resolveDir: path.join(GOC, 'client'), loader: 'js' },
         bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
         plugins: [{ name: 'vo', setup(b) {   // vỏ cho phần ngoài màn: quyền (đổi được qua globalThis.__TP2_QUYEN), api, thông báo
@@ -334,7 +334,7 @@ async function main() {
       });
       const mo = { exports: {} };
       new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
-      return mo.exports.ve;
+      return Object.assign(mo.exports.ve, { mo: mo.exports.mo });
     };
     let veKhung = null;
     try { veKhung = await dung(['BanHang', 'KhungChonMon.jsx']); } catch (e) { k('T50 dựng được KhungChonMon.jsx để vẽ thử', false, e.message); }
@@ -356,8 +356,22 @@ async function main() {
       const xem = veO({});
       k('T52b ô Cài đặt (nhân viên): chỉ xem — ô số bị khoá, không nút Lưu', /<input[^>]*disabled/.test(xem) && !/>Lưu</.test(xem), xem.slice(0, 240));
     }
+    if (veO) {   // đường LƯU / ĐỌC khoá: thân ô gửi đi phải là đúng khoá máy chủ nhận, và đọc lại đúng khoá đó (K3: HTML tĩnh không chạy được nút Lưu)
+      const TPm = require(path.join(MAY_CHU, 'utils', 'topping.js'));
+      const than = veO.mo.thanLuu(' 4 ');
+      k('T52c ô Cài đặt: thân lưu = { settings: { <khoá máy chủ>: "4" } } (đã cắt khoảng trắng)', JSON.stringify(than) === JSON.stringify({ settings: { [TPm.KHOA_TOI_DA_PHAN]: '4' } }), JSON.stringify(than));
+      const put = await goi('chu', 'PUT', '/pos/settings', veO.mo.thanLuu('6'));
+      const sau = await soTrenMenu();
+      k('T52d thân lưu của ô, gửi thẳng PUT /settings thật → 200 và menu quầy + App = 6', la(put, 200) && sau.quay === 6 && sau.app === 6, `${moTa(put)} · ${JSON.stringify(sau)}`);
+      const doc = await goi('chu', 'GET', '/pos/settings');
+      k('T52e ô đọc lại đúng khoá từ GET /settings → "6"', veO.mo.docSo(doc.j.data) === '6' && veO.mo.docSo({}) === '', String(veO.mo.docSo(doc.j.data)));
+      const xoa = await goi('chu', 'PUT', '/pos/settings', veO.mo.thanLuu(''));
+      k('T52f ô để trống rồi Lưu → 200, về mặc định (menu = 10)', la(xoa, 200) && (await soTrenMenu()).quay === 10, moTa(xoa));
+    }
     const st = docTep('client', 'src', 'pages', 'Settings.jsx');
-    k('T53 Settings.jsx nhập và vẽ <ToppingToiDa /> (tab Giá bán)', /import ToppingToiDa from '\.\/CaiDat\/ToppingToiDa'/.test(st) && /<ToppingToiDa\s*\/>/.test(st));
+    const tabGia = st.slice(st.indexOf("tab === 'products' ? ("), st.indexOf("tab === 'packages' ? ("));   // thân tab Giá bán (cùng chỗ NhomMon)
+    k('T53 Settings.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> ĐÚNG trong tab Giá bán (cạnh NhomMon)', /import ToppingToiDa from '\.\/CaiDat\/ToppingToiDa'/.test(st)
+      && tabGia.length > 100 && /<ToppingToiDa\s*\/>/.test(tabGia) && (st.match(/<ToppingToiDa\b/g) || []).length === 1);
     // Hằng số client khớp máy chủ (một nguồn sự thật — lệch là App và quầy cãi nhau)
     const TP = require(path.join(MAY_CHU, 'utils', 'topping.js'));
     const so2 = (tep, ten) => Number((docTep('client', 'src', 'pages', ...tep).match(new RegExp(`const ${ten}\\s*=\\s*(\\d+)`)) || [])[1]);
