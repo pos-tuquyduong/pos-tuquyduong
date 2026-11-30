@@ -375,7 +375,7 @@ async function main() {
       stdin: { contents: `import C from ${JSON.stringify(path.join(kd, tep))}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
         resolveDir: path.join(GOC, 'client'), loader: 'js' },
       bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
-      define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
+      define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent',   // utils/api.js đọc import.meta.env lúc nạp
     });
     const mo = { exports: {} };
     new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
