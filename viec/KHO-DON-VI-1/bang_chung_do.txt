@@ -4,7 +4,7 @@ Gốc = 4758701 (commit PHIEU: KHO-DON-VI-1 — nhánh đã ghép GIAO-DIEN-4b +
 Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
   python3 viec/KHO-DON-VI-1/dot_bien.py --cay-goc 4758701
 
-== cong_cu/thu_KHODONVI1.js (bài MỚI) — trên gốc: thoát 1 · 1 đạt · 57 hỏng
+== cong_cu/thu_KHODONVI1.js (bài MỚI) — trên gốc: thoát 1 · 1 đạt · 60 hỏng (bản sau vòng sửa 1, 61 ca; bản trước vòng sửa: 1 đạt · 57 hỏng)
    ✗ T1a 1,5 kg → lưu 1.5 (kg là đơn vị lưu)  — {"nem":"t.doiVeLuu is not a function"}
    ✗ T1d 3 gói × 500 g → 1.5 kg  — {"nem":"t.doiVeLuu is not a function"}
    ✗ T3a có bảng kho_quy_cach (…)  — không có bảng
@@ -15,13 +15,17 @@ Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI c�
    ✗ T8d GET kiểm kê (nhân viên): dòng Cà phê có don_vi_chon …  — không có don_vi_chon
    ✗ T13b–T13k màn: chưa có soSanh / doiGan / dongSo / ChonDonVi / khối Quy cách đóng gói
    ✗ S1 BACKUP_TABLES có kho_quy_cach · ✗ S2 bộ kiểm chạy bài này
-   … (57 ca đỏ)
+   ✗ T1k quyCach.js gọi tinh.doiVeLuu · ✗ T9f phiếu nhiều dòng mượn quy cách · ✗ T13l đo 390 px (vòng sửa 1 thêm)
+   … (60 ca đỏ)
    Xanh trên gốc (đúng ý — ca "phải KHÔNG bị chặn", K5): T14b Đặt hàng dạng cũ 1 kg → dòng đặt 1 (đường Đặt hàng phiếu giữ nguyên, không đổi code).
    Lần chạy gốc đầu tiên (commit 3bb1b1ef, 55 ca): 2 đạt · 53 hỏng — T3c xanh OAN trên gốc ("không có bảng" bị đếm là "bị chặn") → sửa T3c đòi có bảng
    (commit 395285de) trước khi vá; T14b xanh đúng ý.
 
 Số ca trên code ĐÃ VÁ (python3 viec/KHO-DON-VI-1/dot_bien.py --so-ca 4758701):
-SỐ CA cong_cu/thu_KHODONVI1.js: 58
+SỐ CA cong_cu/thu_KHODONVI1.js: 61
 
-Đột biến (python3 viec/KHO-DON-VI-1/dot_bien.py): ĐỐI CHỨNG XANH · 58 đạt · 0 hỏng — TỔNG: 29 đột biến · BẮT 29 · SỐNG 0 · HỎNG 0 · LẠC 0.
+Đột biến (python3 viec/KHO-DON-VI-1/dot_bien.py) sau vòng sửa 1: ĐỐI CHỨNG XANH · 61 đạt · 0 hỏng — TỔNG: 32 đột biến · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0.
+Vòng sửa 1: VS-quy-cach-khac-nl SỐNG sau khi đổi sang boDoi (mỗi phiếu chỉ đọc quy cách của dòng có don_vi) → thêm T9f (một phiếu hai dòng) → BẮT;
+VS-chon-qua-rong SỐNG vì css chung đè min-width (đo thật: min-width tính ra 160px) → đột biến dùng !important + T13l đo mép phải từng phần tử → BẮT.
+Trước vòng sửa: ĐỐI CHỨNG XANH · 58 đạt · 0 hỏng — 29 đột biến · BẮT 29.
 Vòng đầu 27/29: VS-bo-don-vi-hien và VS-doi-gan-lay-goi SỐNG → thêm T2b (Chanh: đơn vị hiện ngoài bảng) và một vế T13c (chỉ có gói → rỗng), rồi BẮT.

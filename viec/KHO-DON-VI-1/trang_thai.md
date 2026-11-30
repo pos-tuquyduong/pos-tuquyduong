@@ -48,6 +48,7 @@
 | duong PUT /quy-cach/:id — QUAN_LY | BV-quyen-sua-quy-cach (T4b) |
 | quyCach.them — tên không trùng đơn vị của nguyên liệu | VS-ten-trung-don-vi (T5b) |
 | quyCach.soQuyCach — số > 0 | VS-quy-cach-so-0 (T5c) |
+| quyCach.doi — gọi tinh.doiVeLuu (một quy tắc — một hàm, vòng sửa 1) | VS-chep-cong-thuc (T1k) |
 | duong DELETE /nguyen-lieu — dọn quy cách | BV-xoa-mo-coi (T4f) |
 | duong /ton — ganDonVi | BV-gan-don-vi-ton (T4e) |
 | duong /phat-sinh/goi-y — kemDonVi | BV-gan-don-vi-phat-sinh (T14d) |
@@ -56,12 +57,14 @@
 | chung.soSanh — nhiều / ít hơn | VS-xem-truoc-dao (T13b) |
 | chung.doiGan — không lấy quy cách | VS-doi-gan-lay-goi (T13c) |
 | ChonDonVi.jsx — nhánh vẽ | BV-chon-don-vi-null (T13j) |
+| kho.css .kho-chon-dv — không tràn 390 px (vòng sửa 1) | VS-chon-qua-rong (T13l) |
+| kho.css .kho-chon-dv — cao ≥ 44 px | VS-chon-thap (T13i) |
 
 Tên đột biến: VS-bo-kiem-loai · VS-nhan-chia-1000 · VS-dao-ti-so · VS-bo-don-vi-hien · VS-chon-lap-bi-danh · VS-tin-so-man · BV-dang-cu ·
 VS-quy-cach-khac-nl · VS-quy-cach-tat · VS-o-trong-thanh-0 · VS-thanh-pham-lot · BV-doi-nhan · VS-gia-theo-don-vi · BV-doi-phat-sinh ·
 VS-lo-khong-theo-nl · BV-doi-chinh-tay · BV-doi-kiem-ke · BV-quyen-them-quy-cach · BV-quyen-sua-quy-cach · VS-ten-trung-don-vi · VS-quy-cach-so-0 ·
 BV-xoa-mo-coi · BV-gan-don-vi-ton · BV-gan-don-vi-phat-sinh · BV-gan-don-vi-kiem-ke · VS-man-gui-so-da-doi · VS-xem-truoc-dao · VS-doi-gan-lay-goi ·
-BV-chon-don-vi-null
+BV-chon-don-vi-null · VS-chep-cong-thuc · VS-chon-qua-rong · VS-chon-thap
 
 ## Soát độc lập — vòng 1 (/ra-soat, agent độc lập, 30.11) — báo cáo chép nguyên
 ```
@@ -127,3 +130,20 @@ Sửa đủ 5 lỗi + 3 nghi ngờ rẻ: (1) tách 2 đường /quy-cach sang `s
 (Nhận hàng, Kiểm kê, Nguyên liệu) ghi CHƯA KIỂM + thử tay; (4) xoá nguyên liệu + dọn quy cách trong MỘT giao dịch; (5) phát sinh chỉ đọc lô khi
 dòng có don_vi. Nghi ngờ Turso: đọc nguyên liệu + quy cách MỘT lần cho cả phiếu (`quyCach.boDoi`), 0 truy vấn khi không dòng nào có don_vi.
 Nghi ngờ Enter trong form và f.dv theo id: sửa (rẻ). Nghi ngờ ma_gui / dấu vết sửa quy cách / đổi don_vi_luu: ghi Phát hiện.
+
+## Vòng sửa 1 — kết quả
+- Lỗi 1: `/quy-cach` sang `server/kho/duongQuyCach.js`; `duong.js` 493 dòng (gốc 484).
+- Lỗi 2: `quyCach.doi` gọi `tinh.doiVeLuu` (bắt DON_VI_KHONG_DOI_DUOC) — đường thật không còn tự nhân hệ số; T1k + VS-chep-cong-thuc; chú thích 040 sửa.
+- Lỗi 3: T13i đổi tên (chỉ dò css); T13l ĐO THẬT bằng Chromium ở 390 px trên ChinhTonTay vẽ thật (tràn = mép phải mọi phần tử, cao ô chọn ≥ 44).
+  Màn có gọi API (Nhận hàng, Phát sinh, Kiểm kê, Nguyên liệu, thẻ) KHÔNG đo được ở bài thử → CHƯA KIỂM, ghi thử tay.
+- Lỗi 4: xoá nguyên liệu + `donMoCoi` trong MỘT `trongGiaoDich` (duong.js DELETE /nguyen-lieu/:id).
+- Lỗi 5 + nghi ngờ Turso: `quyCach.boDoi` đọc nguyên liệu + quy cách của mọi dòng có don_vi bằng 2 truy vấn / phiếu; 0 truy vấn khi không dòng nào có
+  don_vi; phát sinh chỉ đọc kho_lo của dòng lô có don_vi (một truy vấn IN).
+- Nghi ngờ Enter (NguyenLieu.jsx: khối quy cách chặn Enter) và f.dv theo id (TheNguyenLieu.jsx deps [man, id]): đã sửa.
+- Bài thử 61 đạt · 0 hỏng; gốc 1 đạt · 60 hỏng; 32 đột biến BẮT 32; `npm test -- --day-du` PASS 143 · FAIL 0 · CẢNH BÁO 1.
+
+## Phát hiện
+- (nghi ngờ soát vòng 1) Bấm lại cùng ma_gui sau khi quy cách vừa bị tắt → lần sau 400 thay vì trả phiếu cũ (chống trùng dựa vào UNIQUE lúc chèn,
+  phép đổi chạy trước). Hiếm; muốn chặn hẳn thì tra ma_gui trước khi đổi — để việc sau.
+- (nghi ngờ soát vòng 1) Sửa / tắt quy cách không ghi người sửa, không vào Diễn biến. Phiếu đã ghi không đổi (lưu số đơn vị lưu). Nếu chủ quán muốn dấu vết → việc sau.
+- (có sẵn) Đổi don_vi_luu của nguyên liệu khi đã có lô / quy cách thì số cũ hiểu sai đơn vị — lỗ có từ trước, quy cách chỉ thừa hưởng.
