@@ -78,6 +78,7 @@ export default function NguyenLieu({ vaiTro, moThe, lamMoi = 0 }) {
   if (sua) {
     return (
       <form onSubmit={luu} className="card" style={{ padding: '1rem' }}>
+        <ThanhLui ten="Nguyên liệu" duong={`Kho › Thiết lập › Nguyên liệu › ${sua.id ? sua.ten : 'Thêm mới'}`} onLui={() => { setSua(null); setLoi(''); }} />
         <h3 className="card-title">{sua.id ? 'Sửa nguyên liệu' : 'Thêm nguyên liệu'}</h3>
         <div className="kho-form">
           {o('ten', 'Tên')}

@@ -19,7 +19,10 @@ import HopHoi from './HopHoi';
 import { soGon } from './chung';   // KHO-GON-2 D5
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
-const MA_TOPPING = 'topping';   // mã nhóm cố định — máy chủ (utils/topping.js MA_NHOM_TOPPING) đánh dấu co_dinh trong nhom_mon
+// Nhóm Topping = nhóm cố định — máy chủ đánh dấu co_dinh trong nhom_mon (utils/topping.js MA_NHOM_CO_DINH), màn không chép mã nhóm
+const laNhomTopping = (dl, ma) => !!dl.nhom_mon.find((n) => n.ma === ma)?.co_dinh;
+// Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
+const PHAN_CONG_THUC = ['kieu', 'dong', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu'];
 const DON_VI_MON_MOI = 'ly';
 const DON_VI_TOPPING = 'phần';
 
@@ -82,7 +85,7 @@ export default function SanPham({ vaiTro }) {
 
 /** Dữ liệu món → giá trị các ô của màn sửa (cũng là ảnh chụp để so "có thay đổi"). */
 function oCua(sp, dl) {
-  const laTp = sp?.category === MA_TOPPING;
+  const laTp = laNhomTopping(dl, sp?.category);
   return {
     name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
     is_active: sp ? Number(sp.is_active) === 1 : true,
@@ -113,20 +116,32 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
   }, [coDoi]);
 
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
-  const laTp = f.category === MA_TOPPING;
+  const laTp = laNhomTopping(dl, f.category);
   const doi = (gt) => setF((x) => ({ ...x, ...gt }));
-  const doiNhom = (ma) => doi({ category: ma, ...(ma === MA_TOPPING && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
+  const doiNhom = (ma) => doi({ category: ma, ...(laNhomTopping(dl, ma) && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
   const lui = () => (coDoi
     ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Bạn đã sửa món này mà chưa bấm Lưu. Quay lại thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, quay lại', onDongY: dong })
     : dong());
 
+  // Soát lần 1 (K5): chỉ gửi phần ĐÃ ĐỔI — dữ liệu cũ (tên trùng, đơn vị dài, danh sách có topping / món đã ẩn) không chặn các lần lưu khác.
+  const khac = (c) => !sp || JSON.stringify(f[c]) !== JSON.stringify(goc[c]);
   const than = () => {
-    const b = { name: f.name, category: f.category, unit: f.unit, is_active: f.is_active ? 1 : 0, ...(f.price !== '' && { price: Number(f.price) }) };
-    if (laTp) Object.assign(b, { gia_ban_rieng: f.ban_rieng ? Number(f.gia_ban_rieng) : null, mon_duoc_them: f.mon_duoc_them });
-    else Object.assign(b, { topping_cho_mon: f.co_tp ? f.topping : [], ghi_chu_nhanh: f.ghi_chu_nhanh });
-    if (chuQuan) {
+    const b = {};
+    if (khac('name')) b.name = f.name;
+    if (khac('category')) b.category = f.category;
+    if (khac('unit')) b.unit = f.unit;
+    if (khac('is_active')) b.is_active = f.is_active ? 1 : 0;
+    if (khac('price') && f.price !== '') b.price = Number(f.price);
+    if (laTp) {
+      if (khac('ban_rieng') || khac('gia_ban_rieng')) b.gia_ban_rieng = f.ban_rieng ? Number(f.gia_ban_rieng) : null;
+      if (khac('mon_duoc_them')) b.mon_duoc_them = f.mon_duoc_them;
+    } else {
+      if (khac('co_tp') || khac('topping')) b.topping_cho_mon = f.co_tp ? f.topping : [];
+      if (khac('ghi_chu_nhanh')) b.ghi_chu_nhanh = f.ghi_chu_nhanh;
+    }
+    if (chuQuan && PHAN_CONG_THUC.some(khac)) {
       Object.assign(b, { kieu: f.kieu, cong_thuc: dongGui(f.dong, nlTheo), han_ngay: f.kieu === 'lam_san' && f.han_ngay !== '' ? Number(f.han_ngay) : null,
         cho_ban_thieu: f.kieu === 'pha_tai_cho' && f.cho_ban_thieu ? 1 : 0 });
       if (f.kieu === 'lam_san') Object.assign(b, { me_ra: f.me_ra === '' ? null : Number(f.me_ra), me_ghi: f.me_ghi });
@@ -140,8 +155,9 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
       const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };
       const r = sp ? await api.put(`/kho/mon/${sp.id}`, b) : await api.post('/kho/mon', b);
       baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name}`);
-      await tai();
+      const moi = await tai();
       if (!sp) moMon(r.id);
+      else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));   // ô = số máy chủ giữ → thanh Lưu tắt
     } catch (e) {
       if (e.code === 'CAN_XAC_NHAN') {
         setHoi({ tieuDe: 'Vẫn chuyển nhóm?', loi: `${e.message}${e.ten?.length ? `: ${e.ten.join(', ')}` : ''}.`, dongY: 'Vẫn chuyển', onDongY: () => luu(true) });
@@ -197,9 +213,9 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
       </div>
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} spId={sp?.id} banTheo={f.unit} />
       <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
-        dsTopping={dl.san_pham.filter((p) => p.la_topping && p.is_active && p.id !== sp?.id)}
+        dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
-      <ThanhLuu id="kho-mon" coDoi={coDoi || !sp} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
+      <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );
