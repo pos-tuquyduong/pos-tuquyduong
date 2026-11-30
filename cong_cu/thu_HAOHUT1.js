@@ -368,7 +368,9 @@ async function main() {
     && /\/kho\/hao-hut\/cai-dat/.test(cdk) && /api\.put\('\/kho\/hao-hut'/.test(cdk));
   k('H21b Cài đặt kho: ô % theo nhóm + theo nguyên liệu, chữ mờ "đang áp … theo nhóm / mặc định"', /nhom:\s*\[/.test(cdk) && /nguyen_lieu:\s*\[/.test(cdk)
     && /đang áp/.test(cdk) && /theo nhóm/.test(cdk) && /theo mặc định/.test(cdk));
-  k('H21c ô % khoá với người không phải chủ quán', /disabled=\{!chuQuan[^}]*\}[^>]*aria-label=\{`Hao hụt/.test(cdk) || /aria-label=\{`Hao hụt[^>]*disabled=\{!chuQuan/.test(cdk));
+  const oHH = cdk.match(/aria-label=\{`Hao hụt[^>]*/g) || [];
+  k('H21c MỌI ô % (mặc định · nhóm · nguyên liệu) khoá với người không phải chủ quán', oHH.length === 3 && oHH.every((o) => /disabled=\{!chuQuan/.test(o)),
+    `${oHH.length} ô`);
   k('H21d form / khối nhóm của NguyenLieu.jsx KHÔNG có ô hao hụt (chờ KHO-THE-1)', !/hao_hut|Hao hụt/.test(doc(path.join(kd, 'NguyenLieu.jsx'))));
   const idx = doc(path.join(kd, 'index.jsx'));
   const hh = doc(path.join(kd, 'HaoHut.jsx'));
