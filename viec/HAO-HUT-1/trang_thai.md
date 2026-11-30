@@ -310,3 +310,103 @@ SOÁT BẢO MẬT: ĐẠT
 - (ngoài phạm vi, không sửa) Hai lần kiểm kê tối cùng mốc mà lần đầu KHÔNG lệch dòng nào → không có phiếu KK → `kiemMoc` (`server/kho/kiemKe.js:71`)
   không chặn lần hai; có hai bản chốt cùng tối. Có từ KHO-GON-1, không đổi tiền. Với việc này: lần chốt thứ hai có "đã dùng" ≈ 0 → dòng lệch
   nào cũng bị báo (an toàn — báo thừa, không giấu).
+
+## Cổng (bước 11.4)
+- `node tu_chay/cong.js chay . 2f0d748^ HEAD viec/HAO-HUT-1` (mốc = commit `PHIEU: HAO-HUT-1` ĐẦU TIÊN, đúng lệnh skill) → **✗ CỔNG ĐỎ (CHẠY) — 12 lý do**,
+  NGUYÊN dòng:
+  ```
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GIAODIEN4b.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_GOI1.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_HOPDONG_KH.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KH1.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHAPI3.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHMUA1.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHMUA2.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_KHODONVI1.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_MATKHAU1.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_P3.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_TOPPING1.js: <N>"
+  ✗ [A16] viec/HAO-HUT-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_TOPPING2.js: <N>"
+  ```
+  Cả 12 dòng là bài thử của VIỆC KHÁC (GIAO-DIEN-4b, MATKHAU-1, KH-MUA-1/2, TOPPING-1/2, KHO-DON-VI-1…) — chúng vào nhánh qua các lần chat GHÉP main /
+  KHO-DON-VI-1 SAU commit PHIEU đầu tiên 2f0d748 (phiếu được viết lại ở e2101b58 sau lần ghép cuối). Không phải bài của việc này; máy KHÔNG ghi SỐ CA
+  giả cho bài của việc khác.
+- `node tu_chay/cong.js chay . e2101b58 HEAD viec/HAO-HUT-1` (mốc = commit PHIEU sau lần ghép cuối = đúng phần việc này) → **✓ CỔNG CHẠY ĐẠT**
+  (ở HEAD 1e98c906, cây sạch).
+- Đề xuất cho chủ quán / chat: khi PR mở vào main, cổng tự lấy `merge-base` với main → bài của việc khác đã vào main sẽ không còn trong diff; nếu
+  KHO-DON-VI-1 (#118) chưa gộp main thì PR này còn kéo theo thu_KHODONVI1.js — nên gộp #118 trước.
+
+## Bài học
+Sự cố của việc này: 3 vòng soát đều KHÔNG ĐẠT vì bài thử hở (không lỗi mã nào ở đường tiền / quyền); 14 lần người gác chặn (6 của phiên chính:
+SED-I, B-PHANTICH ×2, B-DICHCHU, GIT-ADD; còn lại của agent soát); bài thử sập nền 1 lần (tên chuẩn trùng); ngân sách vượt (363 / ~300 dòng code,
+479 / ~350 dòng thử); cổng đỏ vì mốc PHIEU đầu nằm trước các lần ghép.
+- **KHOÁ** (đề xuất — ngoài Phạm vi: `tu_chay/skill_lam_viec.md`, `tu_chay/lenh_ra_soat.md`, `tu_chay/lenh_soat_bao_mat.md`, `tu_chay/cong.js`) — mốc
+  "commit PHIEU ĐẦU TIÊN" sai khi chat GHÉP việc khác vào nhánh rồi viết lại phiếu: /ra-soat đưa người soát 126 file của việc khác, cổng đỏ 12 dòng A16
+  của bài việc khác. Đề xuất: mốc = commit `PHIEU:` CUỐI CÙNG đứng sau commit "Ghep …" cuối (hoặc cổng loại file có ở cả hai phía của commit ghép);
+  ca đỏ: nhánh giả có PHIEU → Ghep (thêm thu_X.js của việc khác) → PHIEU → commit việc → cổng phải không đòi SỐ CA thu_X.js.
+- **NGUYÊN TẮC** (đề xuất thêm vào K3 `KHUON_LOI.md` — ngoài Phạm vi; KHUON_LOI đang dài, gộp vào mục K3 sẵn có, không mở mục mới) — "Mỗi CẬN của
+  mọi cửa sổ (mốc id, khoảng ngày, trần N ngày, giờ huỷ) và mỗi BIÊN 0 của tham số NULL-able ở MỌI cấp phiếu hứa → một ca đặt sự kiện ngay ngoài
+  cận + đột biến gỡ cận. Ca đã DỰNG tình huống phải KIỂM kết quả của nó. Chữ hiển thị có quy đổi đơn vị thử trên đơn vị của dữ liệu thật. Áp một bài
+  học của người soát thì grep MỌI cửa sổ / `return null` / `loi(400` / nhánh cờ trong file đã vá, không chỉ chỗ được nêu." Đã gây: HAO-HUT-1 vòng 1
+  (cận dưới huỷ), vòng 2 (2 cận trên + 7 lời hứa), vòng 3 (biên 0 nhóm / mặc định, giá muộn, đơn vị kg) — mỗi vòng chỉ vá đúng chỗ được nêu.
+- **NGUYÊN TẮC** (đề xuất thêm vào K4 — ngoài Phạm vi) — "Khoá quyền đổi một tham số theo CẤP (nguyên liệu → nhóm) thì rà cả đường đổi QUAN HỆ cấp
+  (đổi nhom_id), không chỉ đường ghi giá trị." Đã gây: HAO-HUT-1 — quản lý không đổi được % nhưng chuyển được nguyên liệu sang nhóm % cao (Phát hiện).
+- **BỎ** — người gác chặn SED-I / B-PHANTICH / B-DICHCHU / GIT-ADD: luật đã có và đã chặn đúng; làm lại đúng dạng, không mất gì.
+- **BỎ** — bài thử sập nền vì "NL Bd" / "NL BD" trùng tên chuẩn: lỗi dựng dữ liệu một lần, sửa ngay.
+- **BỎ** — "cập nhật lại MỌI số sau vòng sửa" (người soát vòng 2 nêu): đã có ở `KHUON_LOI.md` (bổ sung 11.11, K1); máy vi phạm một lần, không thêm luật.
+- Dọn: không đề xuất xoá lời dặn nào (chưa có phép kiểm làm thay cho các NGUYÊN TẮC trên).
+
+## Báo cáo 7 mục
+```
+VIỆC:        HAO-HUT-1 — Hao hụt cho phép khi kiểm kê cuối ngày: trong ngưỡng máy tự ghi, vượt ngưỡng mới báo; bảng hao hụt quy ra tiền
+ĐÃ SỬA:      server/kho/tinh.js — HAO_HUT_MAC_DINH = 3 + hàm thuần haoHutQuaNguong (thiếu / dư cùng luật, không dùng mà lệch luôn báo)
+             server/kho/haoHut.js (mới) — % 3 cấp (nguyên liệu → nhóm → mặc định, đọc phòng thủ), "đã dùng" theo kỳ (ban + xuat, đã duyệt + chờ duyệt,
+               (mốc kiểm kê tối trước, mốc này], trừ phiếu kỳ trước huỷ / sửa sau lần chốt trước, kẹp 0), ảnh chốt thêm moc / da_dung / phan_tram /
+               vuot / trong_muc / gia (giá LÚC KIỂM), lưu % (chỉ chủ quán, kiểm hết rồi ghi), bảng Hao hụt (tiền làm tròn một lần mỗi nguyên liệu)
+             server/kho/duongHaoHut.js (mới) + server/kho/duong.js (1 dòng mount) — GET /kho/hao-hut, GET /kho/hao-hut/cai-dat (chủ / quản lý), PUT
+               /kho/hao-hut (chủ quán, giao dịch + rollback)
+             server/kho/kiemKe.js — luuKiem: chỉ kiểm kê tối + nguyên liệu chấm ngưỡng; chuY chỉ khi vượt / thành phẩm lệch; chi tiết "hao hụt trong mức"
+               và "(thiếu x% đã dùng / cho phép y%)"; phiếu KK, tồn, đếm mù, bàn giao, thành phẩm KHÔNG đổi
+             server/nang_cap/042_hao_hut.js (mới) — 2 cột hao_hut_cho_phep (chỉ THÊM), nhóm "rau củ quả" trống → 5
+             client/src/pages/Kho/CaiDatKho.jsx — ô % mặc định, % từng nhóm, ô % cạnh ngưỡng từng nguyên liệu, chữ mờ "đang áp", chỉ chủ quán sửa
+             client/src/pages/Kho/HaoHut.jsx (mới) + index.jsx — tab "Hao hụt" (chủ / quản lý): 7 / 30 ngày / khoảng ngày
+             client/dist/** — build lại; kiem_tra_truoc_khi_giao.js — chạy thu_HAOHUT1.js
+BÀI THỬ:     cong_cu/thu_HAOHUT1.js (97 ca) chạy trên cây gốc e2101b58 → ĐỎ 21 đạt · 76 hỏng (H1, H3, H5, H7–H11, H12a–i, H13–H15, H18–H21, H24, H26,
+             H27 …); sau khi vá → XANH 97 đạt · 0 hỏng. Đột biến viec/HAO-HUT-1/dot_bien.py: đối chứng xanh, 45 / 45 BẮT. npm test -- --day-du:
+             PASS 146 · FAIL 0 · CẢNH BÁO 1 (cũ: packages.js:196). Cổng (mốc e2101b58): ✓ CỔNG CHẠY ĐẠT. SOÁT BẢO MẬT: ĐẠT (0 lỗ hổng).
+ĐÃ RÀ K4:    grep "INSERT INTO kho_phieu_dong" server/kho → 8 loại dòng (ban, xuat, phat_sinh, kiem_ke, nhap, dat, thanh_pham, ket_qua), mỗi loại một ca
+             cộng / không cộng (H12a–i, H13a–d); grep "INSERT INTO kho_chot" → 2 chỗ (kiemKe :208 đổi, :248 chỉnh tay giữ); chỗ đọc kho_chot.anh → 5 chỗ,
+             đều bỏ qua khoá lạ; grep "chuY\|ghiDienBien" kiemKe.js → 3 chỗ (:143 giữ, :214 đổi, :245 giữ); đường ghi % → PUT /hao-hut, 042, PUT
+             /settings (chỉ chủ quán, đọc phòng thủ H27); huỷ / sửa / từ chối phiếu → trừ phiếu huỷ (H12g, H12h, H12i).
+CHƯA KIỂM:   - Giao diện 390 px (dòng nguyên liệu ở Cài đặt kho thêm ô % + chữ mờ — có thể chật) và hành vi màn (lưu ngưỡng không xoá ô % chưa lưu,
+               HaoHut.jsx giữ bảng cũ khi máy chủ trả 400, dòng dư hiện % âm) — chỉ dò mã nguồn, chưa có bài thử hành vi.
+             - Tên nhóm thật trên Turso: bước 042 chỉ khớp đúng "rau củ quả" — không đọc được dữ liệu thật.
+             - Khôi phục bản sao lưu cũ thiếu 2 cột: chỉ đọc code (backup.js chèn theo cột của tệp → NULL = theo cấp trên), không chạy.
+             - K3 thành phẩm: "đã dùng" tra theo id nguyên liệu nên áp ngưỡng nhầm cho thành phẩm là tương đương (trừ khi id trùng) — K3 chỉ khoá bằng
+               "ảnh thành phẩm như cũ".
+             - Ca H12f (dòng gói `xuat` mang san_pham_id) không viết — câu lọc d.nguyen_lieu_id nên tương đương.
+             - Đêm kiểm kê ĐẦU TIÊN sau triển khai dùng mốc theo giờ (chốt cũ chưa có mốc) — có thể báo thừa một đêm.
+             - Thử tay trên điện thoại (bạn làm): (1) Kho › Cài đặt kho: thấy "Hao hụt cho phép mặc định" trống = 3%, nhóm Rau củ quả 5%;
+               (2) bán vài ly cà phê, tối Kiểm kê gõ thiếu 1–2 g → Diễn biến không có dòng cam; gõ thiếu nhiều → có dòng cam kèm %;
+               (3) Kho › Hao hụt › 7 ngày → dòng cà phê có tiền.
+GIT:         1e98c906 HAO-HUT-1: soat bao mat — 0 lo hong, SOAT BAO MAT: DAT
+             efa8e3c3 HAO-HUT-1: vong sua 4 — bang chung do (97 ca, goc 21/76), 45 dot bien BAT, SOAT LAN CUOI: chat soat thay
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài học
+```
+Nghiệm thu (đếm đủ 12 mục):
+- A1 — H10, H19a–i, H8, H9, H11a–c, H25, H27 (cài % 3 cấp, chỉ chủ quán, 0–100, 400 CAI_DAT_KHONG_HOP_LE, null = cấp trên, 0 là giá trị thật, bước 042).
+- A2 — H1–H6, H5/H5b (kg), hằng số A2; tinh.haoHutQuaNguong.
+- A3 — H12a–i, H13a–d, H14, H14b, H15a–c (đã dùng: loại dòng, chờ duyệt, kỳ hai cận, huỷ / sửa, mốc chốt cũ).
+- B1 — B1 ×2, H16a/b, H24, H24b, H2b, H6b, H23, K1b.
+- B2 — H17 (nhân viên chỉ nhận { chot_id, da_chot }, không bắt ghi chú).
+- B3 — K2a, K2b, K2c, K3.
+- C1 — H21a–d (CaiDatKho đủ ba cấp, ô khoá khi không phải chủ quán, NguyenLieu.jsx không đổi — quyết định 30.11); 390 px: thử tay.
+- C2 — H18a–i, H20, H20b, H20c, H26, H26b–d, H21e/f.
+- D1 — bang_chung_do.txt (gốc 21 đạt · 76 hỏng) · SỐ CA 97.
+- D2 — K1, K2a–c, K3; npm test chạy thu_KHOGON1 / KHOGON2 / KHODONVI1 xanh.
+- D3 — dot_bien.py 45 / 45 BẮT (8 đột biến phiếu: VS-TREN-TON, VS-KHONG-DUNG-BO-QUA (thay), VS-CHI-THIEU, VS-BO-SAI-SO + VS-NHO-HON-KHONG-SAI-SO
+  (thay), VS-CONG-PHAT-SINH, VS-NHOM-TRUOC, VS-AP-THANH-PHAM, VS-AP-BAN-GIAO).
+- D4 — /soat-bao-mat ĐẠT · /ra-soat 3 vòng + vòng sửa 4 (chat soát thay) · npm test --day-du xanh · cổng mốc e2101b58 ĐẠT (mốc 2f0d748: 12 ✗ A16 của
+  bài việc khác — ghi trên) · thử tay 3 thao tác: chủ quán làm.
+
+HEAD ĐÃ KIỂM: 1e98c906
