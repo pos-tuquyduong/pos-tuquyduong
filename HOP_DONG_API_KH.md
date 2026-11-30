@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 21
-NGAY: 2026-11-27
+PHIEN_BAN: 22
+NGAY: 2026-11-30
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 (utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -51,7 +51,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 ### Ghi chú v20 — topping + ghi chú nhanh theo từng món (TOPPING-1, chủ quán 22.10 · 24.10 · 17.11 · 26.11)
 - **`GET /menu`:** mỗi món thêm `ghi_chu_nhanh[]` (chữ, theo thứ tự quán cài — nút chọn nhanh; khách vẫn gõ tự do ở `ghi_chu`) và `topping[] { ma, ten,
   gia, gia_hang[] { hang_id, gia }, con_hang }` = ĐÚNG danh sách quán cài cho món đó (rỗng = món không có topping). `gia` = giá thêm MỘT phần vào ly;
-  `con_hang: false` → hiện mờ, không chọn được. Cấp ngoài: `topping_toi_da_phan` (hôm nay 3) — mỗi topping tối đa bấy nhiêu phần một ly.
+  `con_hang: false` → hiện mờ, không chọn được. Cấp ngoài: `topping_toi_da_phan` (theo Cài đặt POS, chưa đặt = 10, trần 20; luôn là số nguyên, không bao giờ `null`) — mỗi topping tối đa bấy nhiêu phần một ly.
   Topping CÓ giá bán riêng còn hiện như một món: `nhom: "topping"`, `gia` = giá bán riêng, `topping: []`, `ghi_chu_nhanh: []`; đặt như món thường.
   Topping không bán riêng KHÔNG hiện như món.
 - **`POST /gio/bao-gia`, `POST /don`:** dòng món nhận thêm `topping?: [{ ma, so_phan }]` (`ma` = `topping[].ma` của món đó; `so_phan` nguyên 1…
@@ -59,7 +59,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   dòng món có topping thêm `topping[] { ma, ten, so_phan, don_gia, thanh_tien }` theo thứ tự gửi; `thanh_tien` của dòng món GIỮ nghĩa cũ (chỉ ly);
   `tam_tinh` = Σ dòng + Σ topping. Giảm hạng, mã, voucher (tiền và %), Giờ vàng áp topping đúng như món ở quầy (Giờ vàng chỉ khi chính topping nằm trong
   danh sách); voucher theo nhóm giảm cả topping của ly thuộc nhóm. Lỗi mới: `TOPPING_KHONG_CHO_MON` (topping không thuộc món), `TOPPING_SO_PHAN`
-  (số phần sai / lặp), `TOPPING_KHONG_BAN_RIENG` (đặt riêng topping không bán riêng — thường đã chặn ở `MON_KHONG_BAN` vì không có trên `/menu`).
+  (số phần ngoài 1…`topping_toi_da_phan` đang áp — lời lỗi ghi đúng số đó — hoặc lặp), `TOPPING_KHONG_BAN_RIENG` (đặt riêng topping không bán riêng — thường đã chặn ở `MON_KHONG_BAN` vì không có trên `/menu`).
   Topping hết / không đủ cho cả giỏ (cùng topping ở nhiều ly cộng lại) → `HET_HANG` kèm `ma` của topping.
 - **Xem đơn** (`GET /don/:ma`): dòng món có topping thêm `topping[] { ma, ten, so_phan, don_gia, thanh_tien }` (đơn đã trả: `don_gia` đã giảm như dòng);
   `so_mon` chỉ đếm ly (không đếm topping).
@@ -373,7 +373,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 21,
+  "phien_ban": 22,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -501,3 +501,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   `acc8892`; NHOM-MON-1 gộp trước thì lấy số kế tiếp lúc gộp.)
 - v21 · 27.11.2026 · ANH-MON-1 (chat bàn 41 ghép sau NHOM-MON-1 v19 + TOPPING-1 v20 → v21): `GET /menu` — `anh` đổi nghĩa từ "luôn `null`" thành đường dẫn ảnh món (tương đối, đọc công khai, nhớ lâu theo phiên bản) hoặc `null` khi
   chưa có ảnh. Không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v18–v20 đọc `anh` null / chuỗi đều chạy (chuỗi: bỏ qua cũng được).
+- v22 · 30.11.2026 · TOPPING-2 (chat bàn 42): `topping_toi_da_phan` (cấp ngoài `GET /menu`) đổi GIÁ TRỊ từ cố định 3 thành theo Cài đặt POS — chưa đặt = 10, chủ quán đặt được 1…20; vẫn là số nguyên, không bao giờ `null`. `so_phan` được nhận tới số này; vượt → 400 `TOPPING_SO_PHAN` như cũ (lời lỗi ghi số đang áp). Không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v18–v21 đọc số này sẵn nên chạy nguyên (App KH không phải đổi code; đọc lại số mỗi lần tải menu, đừng chép cứng 3).

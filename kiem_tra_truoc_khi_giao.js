@@ -826,6 +826,7 @@ chayBaiThat('cong_cu/thu_KHOGON1.js');   // KHO-GON-1: việc hôm nay, kiểm k
 chayBaiThat('cong_cu/thu_KHOGON2.js');   // KHO-GON-2: pha chế theo kho (tối đa, chặn thiếu, món nồi, trừ lô gói), ảnh hoá đơn phiếu nhận, thẻ nguyên liệu, nhận cộng ngay
 chayBaiThat('cong_cu/thu_NHOMMON1.js');   // NHOM-MON-1: nhóm món dùng chung (chat bàn 41 gắn khi ghép — máy NHOM-MON-1 chưa gắn)
 chayBaiThat('cong_cu/thu_TOPPING1.js');   // TOPPING-1: topping theo món, bán riêng, tiền / kho / sự cố / hoá đơn / tem / App KH
+chayBaiThat('cong_cu/thu_TOPPING2.js');   // TOPPING-2: số phần tối đa mỗi topping theo Cài đặt (mặc định 10, trần 20), PUT, menu quầy + App, đơn
 chayBaiThat('cong_cu/thu_KHSP1.js');   // KH-SP-1: thông tin ngắn của món (bước 005, cửa ghi, /api/kh/menu)
 chayBaiThat('cong_cu/thu_ANHMON1.js');   // ANH-MON-1: ảnh nhỏ cho món (bước 037, tải / xoá / đọc ảnh, menu có anh, ô ảnh quầy, hợp đồng v21)
 chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới, hoá đơn khách chỉ còn khổ nhiệt
