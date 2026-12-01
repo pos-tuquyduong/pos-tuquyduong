@@ -226,13 +226,15 @@ async function xoaTaiKhoan(kh) {
   }
 }
 
-/** Q5: đã có khách tự xoá mà file khôi phục mang trang dữ liệu khách (ngoài Khách hàng) trong khi trang Khách hàng THIẾU — hoặc có nhưng không có dòng
- *  của một khách đã xoá (`idsKhach` = id các dòng trang đó) → không biết SĐT cũ để ẩn danh lại. → các bảng mang dữ liệu khách bị chặn | null. */
+/** Q5: đã có khách tự xoá mà file khôi phục mang trang dữ liệu khách (ngoài Khách hàng) trong khi trang Khách hàng THIẾU — hoặc có nhưng thiếu dòng
+ *  của một khách đã xoá mà LÚC CHỤP đã tồn tại (id ≤ id lớn nhất của trang; `idsKhach` = id các dòng) → không biết SĐT cũ để ẩn danh lại.
+ *  Khách tạo SAU ngày chụp (id lớn hơn) không chặn — file không có dòng khách / đăng ký của họ. → các bảng mang dữ liệu khách bị chặn | null. */
 async function thieuTrangKhach(bangKhoiPhuc, idsKhach = new Set()) {
   const bangKhach = bangKhoiPhuc.filter((b) => b !== 'pos_customers' && BANG_CO_KHACH.has(b));
   if (!bangKhach.length) return null;
   const daXoa = (await query('SELECT khach_id FROM pos_xoa_tai_khoan')).map((r) => Number(r.khach_id));
-  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || daXoa.some((id) => !idsKhach.has(id)));
+  const lonNhat = Math.max(0, ...idsKhach);
+  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || daXoa.some((id) => id <= lonNhat && !idsKhach.has(id)));
   return thieu ? bangKhach : null;
 }
 
