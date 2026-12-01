@@ -5,7 +5,8 @@
  *   GET  /giao/dia-chi   (token khách)  — gợi ý địa chỉ Ahamove; chưa có khoá gợi ý → goi_y: false, data: [] (App cho gõ chữ)
  *   POST /giao/bao-phi   (token khách)  — báo phí gắn khách token (khach_id); thân chỉ nhận dia_chi / ma_goi_y (xe theo Cài đặt quán)
  * Trần lượt trong bộ nhớ (giuLuotBoNho của maKhach.js — chống quá tải / gọi Ahamove dồn, không phải khoá tiền): giữ lượt TRƯỚC khi gọi Ahamove,
- * theo khách VÀ theo IP thật (req.ip = ipKhach — DANG-NHAP-2). Câu trả là danh sách TRẮNG: không toạ độ, không loại xe, không lời Ahamove.
+ * theo khách VÀ theo IP thật (req.ip = ipKhach — DANG-NHAP-2). Câu trả là danh sách TRẮNG: không loại xe, không lời Ahamove; toạ độ chỉ `toa_do`
+ * của báo phí (GIAO-TOA-DO-1 — điểm Ahamove tính km và gọi xe, đã kiểm khung VN, có thể null).
  */
 const { giuLuotBoNho, giuLuotMenu } = require('../../utils/maKhach');
 const { getNow } = require('../../utils/helpers');
@@ -52,7 +53,7 @@ async function baoPhi(req, res) {
     const kq = await gh.taoBaoPhi({ dia_chi: b.dia_chi, ma_goi_y: b.ma_goi_y }, `app_kh:${req.khach.id}`, { khachId: req.khach.id });
     if (kq.loi) return traLoi(res, kq);
     res.json({ success: true, ma_bao_phi: kq.ma_bao_phi, phi: kq.phi, km: kq.km, het_han: kq.het_han, dia_chi: kq.dia_chi,
-      dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan });
+      dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan, toa_do: kq.toa_do });
   } catch (err) {
     loiMayChu(res, err, 'kh giao bao-phi');
   }

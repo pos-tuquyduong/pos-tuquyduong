@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 25
-NGAY: 2026-11-30
+PHIEN_BAN: 26
+NGAY: 2026-12-01
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -47,12 +47,19 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /don/:ma/huy` | có | — (`ma` = mã đơn App) | `ma_don, tien_trinh` |
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
 | `GET /giao/dia-chi` | có | `?q=<chữ khách gõ>` (≥ 2 ký tự mới có gợi ý) | `goi_y` (true = có gợi ý Ahamove), `data[] { ma, dia_chi }` — xem "Ghi chú v23" |
-| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan` — xem "Ghi chú v23" |
+| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do` — xem "Ghi chú v23", "Ghi chú v26" |
 | `POST /nhan-ma-bill` | có | `{ ma }` | kết quả nhận ưu đãi khách mới |
 | `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
 
+### Ghi chú v26 — toạ độ ghim của báo phí giao (GIAO-TOA-DO-1, thư App 01.12 câu 2)
+- `POST /giao/bao-phi` trả thêm `toa_do`: `{ lat, lng }` (số, độ thập phân) = ĐÚNG điểm Ahamove dùng tính `km` và cho tài xế tới khi gọi xe
+  (cách gợi ý: toạ độ của gợi ý khách chọn; cách chữ: toạ độ Ahamove trả về khi báo phí). Dùng để App hiện "Xem chỗ ghim" (bản đồ) trước khi khách
+  bấm "Đúng địa chỉ này" — ghim lệch / bị đẩy ra xa thì khách thấy bằng mắt.
+- `toa_do` có thể `null` (Ahamove không trả toạ độ, thiếu một nửa, hoặc nằm ngoài khung Việt Nam) → App ẨN "Xem chỗ ghim", luồng còn lại như v25.
+- App KHÔNG lưu `toa_do` và KHÔNG gửi lại cho POS — đơn dùng `ma_bao_phi`, máy chủ giữ toạ độ của báo phí đó. `km`, `phi`, `can_xac_nhan`, hạn báo phí
+  không đổi.
 ### Ghi chú v25 — `co_pin` ở `GET /toi` + ảnh món 1000 × 1000 (ANH-MON-2, chủ quán 29.11 · 30.11)
 - `GET /toi` thêm `khach.co_pin` (true / false): khách ĐÃ đặt PIN hay chưa — App dùng để bắt đặt PIN sau lần nạp đầu. Quán / App không xem được PIN (POS chỉ giữ băm; câu trả
   KHÔNG chứa `pin_code`). Đặt PIN → `true`; quầy xoá PIN → `false`. PIN lưu kiểu cũ (không băm) tính là chưa đặt → `false`. Chỉ `GET /toi` có trường này;
@@ -431,7 +438,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 25,
+  "phien_ban": 26,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -459,7 +466,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "POST", "duong": "/don/:ma/huy", "token": true, "tra": ["ma_don", "tien_trinh"] },
     { "pt": "GET", "duong": "/giao/cai-dat", "token": false, "tra": ["mo", "dang_nhan", "gio_nhan", "km_toi_da", "goi_y", "chu_khong_hoan"] },
     { "pt": "GET", "duong": "/giao/dia-chi", "token": true, "tra": ["goi_y", "data"] },
-    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan"] },
+    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan", "toa_do"] },
     { "pt": "PUT", "duong": "/mat-khau", "token": true, "tra": ["token"] },
     { "pt": "POST", "duong": "/dang-nhap/mat-khau", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh"] }
   ],
@@ -579,3 +586,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   Bổ sung 30.11.2026 · KHO-MON-1 (KHÔNG tăng PHIEN_BAN — không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới): topping bán riêng trong `GET /menu` (món có `nhom: "topping"`) nay nằm thật trong nhóm Topping của POS, nên `nhom_ten` = "Topping" và `nhom_thu_tu` = số thứ tự nhóm Topping (thường là nhóm cuối) thay cho tên / thứ tự nhóm cũ của món. Món thường và mảng `topping[]` không đổi. App xếp theo `nhom` / `nhom_thu_tu` như cũ là đúng.
 - v25 · 30.11.2026 · ANH-MON-2 (chat bàn 43 ghép sau TOPPING-2 v24 → v25): `GET /toi` thêm `khach.co_pin` (true / false — khách đã đặt PIN chưa; không trả PIN / băm); ảnh món quầy thu tối đa 1000 × 1000, máy chủ nhận ≤ 200 KB
   (trước 400 × 400 / 120 KB) — ảnh 400 cũ vẫn hợp lệ. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. App v23 chạy nguyên. Xem "Ghi chú v25".
+- v26 · 01.12.2026 · GIAO-TOA-DO-1: `POST /giao/bao-phi` thêm `toa_do` (`{ lat, lng }` hoặc `null`) = điểm Ahamove dùng tính km và gọi xe — App hiện "Xem chỗ ghim" khi khác `null`, không lưu. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v23–v25 chạy nguyên. Xem "Ghi chú v26". (Máy ghi v25 theo main 7e14544; ANH-MON-2 gộp trước (#122) → chat bàn 44 đổi thành v26 lúc ghép.)
