@@ -64,6 +64,7 @@ function giaiZip(buf) {
   }
   return ra;
 }
+const boTrang = (s) => String(s).replace(/\s+/g, '');   // PEM của node-forge xuống dòng bằng \r\n, openssl bằng \n
 const kichPng = (b) => (b && b.length > 24 && b.toString('latin1', 1, 4) === 'PNG' ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null);
 
 // ── Chứng chỉ GIẢ ───────────────────────────────────────────────────────────────────────────────────────────
@@ -231,13 +232,13 @@ async function main() {
   const kyOk = zip['manifest.json'] && zip.signature && openssl.status === 0 ? xacThuc(zip['manifest.json'], zip.signature) : { status: 1, stderr: 'không có manifest / signature / openssl' };
   k('A2/A6 signature (PKCS#7 tách rời) kiểm ĐƯỢC với manifest.json', kyOk.status === 0, (kyOk.stderr || '').trim().slice(0, 120));
   const nguoiKy = fs.existsSync(path.join(thuMucKy, 'nguoiky.pem')) ? fs.readFileSync(path.join(thuMucKy, 'nguoiky.pem'), 'utf8').trim() : '';
-  k('A2 người ký là chứng chỉ Pass Type ID (giả) của bài', nguoiKy === gia.signerPem.trim(), nguoiKy.slice(0, 40));
+  k('A2 người ký là chứng chỉ Pass Type ID (giả) của bài', boTrang(nguoiKy) === boTrang(gia.signerPem), nguoiKy.slice(0, 40));
   if (zip['manifest.json'] && zip.signature && openssl.status === 0) {
     const hong1 = Buffer.from(zip['manifest.json']); hong1[hong1.length - 3] ^= 1;
     k('A2 ĐỐI CHỨNG: đổi MỘT byte manifest → chữ ký KHÔNG còn kiểm được', xacThuc(hong1, zip.signature).status !== 0);
   } else k('A2 ĐỐI CHỨNG: đổi MỘT byte manifest → chữ ký KHÔNG còn kiểm được', false, 'chưa có tệp để thử');
   const dsCert = zip.signature && openssl.status === 0 ? spawnSync('openssl', ['pkcs7', '-inform', 'DER', '-in', ghi('sig2', zip.signature), '-print_certs'], { encoding: 'utf8' }).stdout || '' : '';
-  k('A2 chữ ký kèm cả chứng chỉ trung gian WWDR (giả)', dsCert.includes(gia.wwdrPem.trim().split('\n')[1]) && dsCert.includes(gia.signerPem.trim().split('\n')[1]));
+  k('A2 chữ ký kèm cả chứng chỉ trung gian WWDR (giả)', boTrang(dsCert).includes(boTrang(gia.wwdrPem)) && boTrang(dsCert).includes(boTrang(gia.signerPem)));
 
   // ── D. Khách nào nhận thẻ của khách đó ───────────────────────────────────────────────────────────────────
   muc('[D] khách A chỉ nhận thẻ của A (lấy khách từ token, không từ tham số)');
@@ -329,8 +330,8 @@ async function main() {
   k('A3 mọi biến chứng chỉ chỉ được đọc ở MỘT file (server/utils/theVi.js)', doTep.length === 1 && path.basename(doTep[0]) === 'theVi.js', doTep.map((f) => path.relative(MAY_CHU, f)).join(', ') || 'không file nào');
   const caiDat = path.join(GOC, 'client', 'src', 'pages', 'CaiDat', 'AppKhachHang.jsx'), apiJs = path.join(GOC, 'client', 'src', 'utils', 'api.js');
   const uiTep = fs.existsSync(caiDat) ? doc(caiDat) : '';
-  k('A3/A4 giao diện: thẻ "App khách hàng" có mục "Thẻ Ví Apple" (đã cài / chưa cài) + công tắc `the_vi_bat`', /Thẻ Ví Apple/.test(uiTep) && /đã cài/.test(uiTep) && /chưa cài/.test(uiTep) && /the_vi_bat/.test(uiTep));
-  k('A3 giao diện gọi cửa trạng thái qua utils/api.js (không fetch trần)', /the-vi\/trang-thai/.test(doc(apiJs)) && !/\bfetch\(/.test(uiTep));
+  k('A3/A4 giao diện: thẻ "App khách hàng" có mục "Thẻ Ví Apple" (đã cài / chưa cài) + nút bật / tắt', /Thẻ Ví Apple/.test(uiTep) && /đã cài/.test(uiTep) && /chưa cài/.test(uiTep) && /theViApi\.bat/.test(uiTep));
+  k('A3 giao diện gọi cửa trạng thái qua utils/api.js (không fetch trần)', /the-vi\/trang-thai/.test(doc(apiJs)) && /the_vi_bat/.test(doc(apiJs)) && !/\bfetch\(/.test(uiTep));
   const hd = doc(GOC, 'HOP_DONG_API_KH.md');
   const bang = hd.slice(hd.indexOf('## Các cửa'), hd.indexOf('## Mã lỗi'));
   k('A5 hợp đồng: `GET /the-vi` đã lên bảng cửa, ghi tệp .pkpass + 503 THE_VI_CHUA_CAI', /`GET \/the-vi`/.test(bang) && /pkpass/.test(bang) && /THE_VI_CHUA_CAI/.test(hd.slice(hd.indexOf('## Mã lỗi'))));

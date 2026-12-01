@@ -1,0 +1,3 @@
+WALLET-1 — ảnh của thẻ Ví Apple. Cả 4 tệp thu nhỏ (LANCZOS) từ client/public/icons/icon-512x512.png (logo quán có sẵn):
+  icon.png 29x29 · icon@2x.png 58x58 · logo.png 50x50 · logo@2x.png 100x100.
+Không phải bí mật. Đổi logo quán thì dựng lại 4 tệp này (kích thước giữ nguyên — bài thử cong_cu/thu_WALLET1.js kiểm).
