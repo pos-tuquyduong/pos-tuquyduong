@@ -74,7 +74,8 @@ export default function NhanHang({ moPhieu, quanLy = false }) {
     <>
       <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" placeholder={d.don_vi} value={d.nhan}
         onChange={(e) => doi(i, { nhan: e.target.value, tick: true })} />
-      <ChonDonVi ds={d.don_vi_chon} value={d.dv} onChange={(v) => doi(i, { dv: v })} ten={d.ten} themDuoc={quanLy} nguyenLieuId={d.nguyen_lieu_id} />
+      <ChonDonVi ds={d.don_vi_chon} value={d.dv} onChange={(v) => doi(i, { dv: v })} ten={d.ten} themDuoc={quanLy} nguyenLieuId={d.nguyen_lieu_id}
+        onThem={(x) => doi(i, { don_vi_chon: [...d.don_vi_chon, x], dv: x.don_vi })} />
       {/* A5: giá LUÔN đồng / 1 đơn vị lưu (đ / kg, đ / lít) dù dòng chọn gói / chai — gửi thô, không nhân / chia */}
       <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" placeholder={`đ/${d.don_vi_luu}`} title={`Giá nhập: đồng cho 1 ${d.don_vi_luu}`} value={d.gia} onChange={(e) => doi(i, { gia: e.target.value })} />
       <span className="kho-nho">đ / {d.don_vi_luu}</span>

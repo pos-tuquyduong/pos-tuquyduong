@@ -71,7 +71,7 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
             <div key={k} className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}{m.ton_hien != null && <span className="kho-nho"> · còn {so(m.ton_hien)}</span>}</span>
               <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" value={chon[k]} onChange={(e) => setChon({ ...chon, [k]: e.target.value })} />
               {m.don_vi_chon?.length ? <ChonDonVi ds={m.don_vi_chon} value={dvCua(k)} onChange={(v) => setDvc({ ...dvc, [k]: v })} ten={m.ten}
-                themDuoc={quanLy} nguyenLieuId={m.nguyen_lieu_id} /> : m.don_vi}</div>
+                themDuoc={quanLy} nguyenLieuId={m.nguyen_lieu_id} onThem={(x) => { setDs(ds.map((y) => (y.id === k ? { ...y, don_vi_chon: [...y.don_vi_chon, x] } : y))); setDvc({ ...dvc, [k]: x.don_vi }); }} /> : m.don_vi}</div>
           ); })}
           <button className="btn btn-primary kho-nut-lon" disabled={!daChon.every((k) => luongLuu(k) > 0)} onClick={() => setBuoc(4)}>Xem phiếu</button>
         </>

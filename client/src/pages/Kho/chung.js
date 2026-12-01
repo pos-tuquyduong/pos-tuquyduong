@@ -93,3 +93,8 @@ export const docSapXep = (khoa, macDinh) => {
   try { const v = localStorage.getItem(khoa); return v && SAP_XEP_NL[v] ? v : macDinh; } catch { return macDinh; }
 };
 export const ghiSapXep = (khoa, v) => { try { localStorage.setItem(khoa, v); } catch { /* không nhớ được — bỏ qua */ } };
+
+/** KHO-THE-1 C1 (vòng soát 3): cho "+ Tạo nguyên liệu mới" khi KHÔNG có nguyên liệu nào trùng tên KHỚP ĐÚNG (không dấu, không hoa, gộp khoảng trắng) — có
+ *  "Sữa đặc" vẫn tạo được "Sữa". So chuỗi con là việc của danh sách gợi ý, không phải của phép cho tạo. */
+const khoaTen = (x) => boDau(String(x || '')).trim().replace(/\s+/g, ' ');
+export const choTaoNL = (ten, ds) => !!khoaTen(ten) && !(ds || []).some((n) => khoaTen(n.ten) === khoaTen(ten));

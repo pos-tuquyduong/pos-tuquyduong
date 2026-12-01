@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { boDau, hienLuong } from './chung';
+import { boDau, hienLuong, choTaoNL } from './chung';
 
 const CHO_TINH_MS = 400;   // ngừng gõ bấy lâu mới hỏi máy chủ
 const SO_GOI_Y = 8;
@@ -97,7 +97,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
                   <span>{x.ten}</span><span className="kho-nho">{x.dv}</span></button></li>
               ))}
               {!goiY.length && !tim.trim() && <li className="kho-nho" style={{ padding: '0.5rem' }}>Gõ tên để tìm.</li>}
-              {!goiY.length && tim.trim() && (tao == null
+              {choTaoNL(tim, nl) && (tao == null
                 ? <li><button type="button" onClick={() => setTao(CHIP_TAO[0])}><span>+ Tạo nguyên liệu mới "{tim.trim()}"</span></button></li>
                 : <li className="kho-tao-nl">
                   <span className="kho-nho">Đơn vị của "{tim.trim()}":</span>

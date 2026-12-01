@@ -17,7 +17,7 @@ export const nhapHopLe = (f, ds) => Number(f.so) > 0 && ds.some((d) => d.don_vi 
   && (f.han === '' || (Number.isInteger(Number(f.han)) && Number(f.han) >= 1));
 const ddmm = (ngay) => `${ngay.slice(8, 10)}.${ngay.slice(5, 7)}`;
 
-export default function KhoiNhapLo({ f, doi, ds, donViLuu, homNay, nccDs, themDuoc, nguyenLieuId, onThemNcc }) {
+export default function KhoiNhapLo({ f, doi, ds, donViLuu, homNay, nccDs, themDuoc, nguyenLieuId, onThemNcc, onThemDv }) {
   const d = ds.find((x) => x.don_vi === f.dv);
   const hien = ds[0];
   const luu = d && Number(f.so) > 0 ? Number(f.so) * d.so_luu : null;
@@ -25,7 +25,8 @@ export default function KhoiNhapLo({ f, doi, ds, donViLuu, homNay, nccDs, themDu
     <div className="kho-khoi-nhap">
       <div className="kho-dong">
         <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label="Số nhập" placeholder="Số" value={f.so} onChange={(e) => doi({ so: e.target.value })} />
-        <ChonDonVi ds={ds} value={f.dv} onChange={(v) => doi({ dv: v, gia: giaKhiDoiDonVi(f.gia, ds, f.dv, v) })} themDuoc={themDuoc} nguyenLieuId={nguyenLieuId} />
+        <ChonDonVi ds={ds} value={f.dv} onChange={(v) => doi({ dv: v, gia: giaKhiDoiDonVi(f.gia, ds, f.dv, v) })} themDuoc={themDuoc} nguyenLieuId={nguyenLieuId}
+          onThem={onThemDv && ((x) => { onThemDv(x); doi({ dv: x.don_vi, gia: giaKhiDoiDonVi(f.gia, [...ds, x], f.dv, x.don_vi) }); })} />
       </div>
       <div className="kho-dong">
         <label className="kho-nho">Giá <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" aria-label={`Giá đồng mỗi ${f.dv}`}
