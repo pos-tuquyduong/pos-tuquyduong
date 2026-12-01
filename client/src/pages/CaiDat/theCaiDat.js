@@ -9,4 +9,4 @@ export const QUYEN_THE = {
 };
 
 // Không dùng Object.hasOwn (Safari < 15.4 ném lỗi — luật R8 của GIAODIEN-4); 'constructor' / '__proto__' không phải thẻ.
-export const laTheCaiDat = (the) => !!the && Object.prototype.hasOwnProperty.call(QUYEN_THE, the);
+export const laTheCaiDat = (the) => Object.prototype.hasOwnProperty.call(QUYEN_THE, the);

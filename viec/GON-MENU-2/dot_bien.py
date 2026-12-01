@@ -40,7 +40,7 @@ DOT_BIEN = [
   ('BV-TOPPING-KHONG-VE', [(DS, "<ToppingToiDa />", "", 1)], r'✗ (A2c|A2i) '),
   ('VS-TOPPING-NHAN-NHOM-THUONG', [(DS, "coDinh: !!n.co_dinh", "coDinh: false", 1)], r'✗ A2d '),
   ('VS-XEM-TRUOC-MOI-NGUOI', [(DS, "quanLy && api.get('/products/nhom/xem-truoc')", "api.get('/products/nhom/xem-truoc')", 1)], r'✗ A2h '),
-  ('VS-XEM-TRUOC-DOI-CHU', [(DS, "Khách thấy trên App:", "Khách thấy:", 1)], r'✗ A2h '),
+  ('VS-XEM-TRUOC-DOI-CHU', [(DS, "<p className=\"kho-nho\">Khách thấy trên App:", "<p className=\"kho-nho\">Khách thấy:", 1)], r'✗ A2h '),
   ('VS-XEM-TRUOC-THIEU-SO-MON', [(DS, " (${xem.filter((x) => x.nhom === n.nhom).length})`", "`", 1)], r'✗ A2h '),
   ('BV-GIU-VIEC-NHOM-CU', [(DS, "<Pencil size={14} />", "<Check size={14} />", 1)], r'✗ A1c '),
   # ── A3: tab Giá bán ──
@@ -62,8 +62,8 @@ DOT_BIEN = [
   ('VS-ROUTE-REPORTS-MAT', [(AP, "        <Route path=\"reports\" element={<Reports />} />\n", "", 1)], r'✗ B2g '),
   ('VS-ROUTE-REFUNDS-MAT', [(AP, "        <Route path=\"refunds\" element={<Refunds />} />\n", "", 1)], r'✗ B2g '),
   # ── B3: /settings trần ──
-  ('VS-THE-IN-OBJECT', [(TC, "!!the && Object.prototype.hasOwnProperty.call(QUYEN_THE, the)", "!!the && the in QUYEN_THE", 1)], r'✗ B3b '),
-  ('VS-THE-KHONG-RONG', [(TC, "!!the && Object.prototype.hasOwnProperty.call(QUYEN_THE, the)", "Object.prototype.hasOwnProperty.call(QUYEN_THE, the)", 1)], r'✗ (B3b|D2a) |✗ B3b'),
+  ('VS-THE-IN-OBJECT', [(TC, "Object.prototype.hasOwnProperty.call(QUYEN_THE, the)", "the in QUYEN_THE", 1)], r'✗ B3b '),
+  ('VS-THE-LUON-DUNG', [(TC, "(the) => Object.prototype.hasOwnProperty.call(QUYEN_THE, the)", "(the) => !!the", 1)], r'✗ B3b '),
   ('VS-THE-HASOWN-MOI', [(TC, "Object.prototype.hasOwnProperty.call(QUYEN_THE, the)", "Object.hasOwn(QUYEN_THE, the)", 1)], r'✗ B3i '),
   ('VS-THE-QUYEN-SAI', [(TC, "appKh: 'chi_chu_quan', pin: 'chi_chu_quan',", "appKh: 'manage_settings', pin: 'chi_chu_quan',", 1)], r'✗ B3d '),
   ('VS-THE-PACKAGES-MAT', [(TC, "packages: 'manage_users', ", "", 1)], r'✗ B3c '),
