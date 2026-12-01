@@ -135,13 +135,13 @@ async function phanClient() {
   k('B1j thẻ signup của Settings còn nguyên danh sách tick + nút "Lưu nhóm sản phẩm" (dùng products / signupGroupMembers của Settings) — K5',
     /Lưu nhóm sản phẩm/.test(st) && /products\.map\(p =>/.test(st) && /signupGroupMembers\.has\(uid\)/.test(st));
   k('B1i quyền giữ nguyên: bảng Nhóm món sửa được chỉ khi manage_settings (duocSua)', /<NhomMon duocSua=\{hasPermission\('manage_settings'\)\}/.test(nhomGia));
-  k('B2a Cài đặt kho vẽ <InPhieu /> nguyên vẹn, đòi manage_settings', /import InPhieu from '\.\.\/CaiDat\/InPhieu'/.test(cd) && /hasPermission\('manage_settings'\) && <InPhieu \/>/.test(cd), '');
+  k('B2a Cài đặt kho vẽ <InPhieu /> nguyên vẹn, đòi manage_settings', /import InPhieu from '\.\.\/CaiDat\/InPhieu'/.test(cd) && /hasPermission\('manage_settings'\) && \(<>\s*<h4[^>]*>In phiếu kho<\/h4>\s*<InPhieu \/>/.test(cd), '');
   k('B2b "In phiếu kho" là phần CUỐI của Cài đặt kho (sau bảng ngưỡng)', cd.lastIndexOf('<InPhieu') > cd.lastIndexOf('Lưu ngưỡng') && cd.lastIndexOf('<InPhieu') > 0);
   k('B2c Settings.jsx hết thẻ inPhieu: không import InPhieu, không tab === \'inPhieu\', không khoá inPhieu trong TAB_PERMISSION / NHOM_THE', !/InPhieu|'inPhieu'|inPhieu:/.test(st), js(st.match(/InPhieu|'inPhieu'|inPhieu:/g)));
   k('B3c App.jsx: route settings tự chuyển thẻ cũ bằng duongMoiCuaThe (Navigate replace), thẻ khác vẫn mở Settings',
     /import \{[^}]*\bduongMoiCuaThe\b[^}]*\} from '\.\/pages\/QuanLy\/menu'/.test(app) && /duongMoiCuaThe\(/.test(app) && /<Navigate to=\{[^}]*\} replace \/>[\s\S]{0,80}<Settings \/>/.test(app) && /path="settings" element=\{<CaiDat\b/.test(app));
   k('B3d Kho chọn tab đầu theo ?muc= (useSearchParams, get(\'muc\')), chỉ nhận mã tab CÓ THẬT; tab Thiết lập chỉ khi chủ / quản lý',
-    /useSearchParams/.test(idx) && /const hopLe = \(ma\) => TAB_CHINH\.some\([^)]*\) \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx)
+    /useSearchParams/.test(idx) && /const hopLe = \(ma\) => TAB_CHINH\.some\(\(t\) => t\.ma === ma\) \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx)
     && /useState\(\(\) => \(hopLe\(timKiem\.get\('muc'\)\) \? timKiem\.get\('muc'\) : 'viec'\)\)/.test(idx));
   const conLoiCu = tatCa.filter(([, s]) => /the=products|the=inPhieu/.test(s)).map(([p]) => p);
   k('B3e grep client/src: không còn chuỗi trỏ tới /settings?the=products hay ?the=inPhieu', conLoiCu.length === 0, js(conLoiCu));
