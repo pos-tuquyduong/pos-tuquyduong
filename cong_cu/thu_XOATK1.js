@@ -179,6 +179,12 @@ async function main() {
       VALUES (?, ?, 'GXT', 'Gói Xoá Thử', 1, 100000, 100000)`, [donGoi, -pkg]);
     await db.run(`INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, notes, created_at)
       VALUES (?, ?, ?, 10, 3, 'active', ?, ?)`, [A.sdt, pkg, donGoi, 'mua cho ' + A.sdt, t]);
+    // gói đã lấy HẾT mà còn 'active' (dữ liệu cũ) — không phải "gói còn dùng": không hiện ở xem trước, không bị kết thúc
+    await db.run(`INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status, created_at)
+      VALUES (?, ?, ?, 5, 5, 'active', ?)`, [A.sdt, pkg, donGoi, t]);
+    // đơn của người KHÁC mà A chỉ là ví mẹ: tên trên đơn là của người đó — phải GIỮ (chỉ SĐT ví mẹ đổi)
+    await db.run(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, total, payment_method, cash_amount, status, payment_status, created_by,
+      created_at, parent_phone) VALUES ('XTK-ME1', '0900111222', 'Bé Hai Riêng', 10000, 10000, 'cash', 10000, 'completed', 'paid', 'thu', ?, ?)`, [t, A.sdt]);
     // đơn giao đã xong + đơn App đã xong + phiên đã thu
     donA = Number((await db.run(`INSERT INTO pos_orders (code, customer_phone, customer_name, subtotal, total, payment_method, cash_amount, status, payment_status,
       created_by, created_at, shipping_fee) VALUES ('XTK-D1', ?, ?, 45000, 45000, 'cash', 45000, 'completed', 'paid', 'thu', ?, 15000)`, [A.sdt, TEN_A, t])).lastInsertRowid);
@@ -323,7 +329,12 @@ async function main() {
   muc('[A3] công tắc — chỉ chủ quán; tắt → hai cửa 404');
   await chay('A3', async () => {
     const F = await khachMK('Khách Công Tắc', 'matkhau-cua-F1');
-    const p1 = await goi('PUT', '/pos/settings', { settings: { kh_cho_xoa_tai_khoan: '0' } }, { tk: ql.tk });
+    // quản lý ĐƯỢC tick quyền sửa cài đặt (cửa chung cho qua) — 403 phải đến từ khoá riêng của công tắc, không từ thiếu quyền
+    await db.run("DELETE FROM pos_permissions WHERE role = 'manager' AND permission = 'manage_settings'");
+    await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
+    const p0 = await goi('PUT', '/pos/settings', { settings: { voucher_toi_da: '3' } }, { tk: ql.tk });
+    k('X7a0 (K5) quản lý có quyền cài đặt vẫn sửa được khoá thường (200)', p0.status === 200, moTa(p0));
+    const p1 =await goi('PUT', '/pos/settings', { settings: { kh_cho_xoa_tai_khoan: '0' } }, { tk: ql.tk });
     const p2 = await goi('PUT', '/pos/settings', { settings: { kh_cho_xoa_tai_khoan: '0' } }, { tk: nv.tk });
     k('X7a quản lý / nhân viên đổi công tắc (PUT /api/pos/settings) → 403', p1.status === 403 && p2.status === 403, `${moTa(p1)} · ${moTa(p2)}`);
     const p3 = await goi('PUT', '/pos/settings', { settings: { kh_cho_xoa_tai_khoan: '2' } }, { tk: chu.tk });
@@ -428,6 +439,11 @@ async function main() {
     const ch = await db.queryOne('SELECT * FROM pos_giao_chuyen WHERE order_id = ?', [donA]);
     k('X11d chuyến giao: người nhận / SĐT / địa chỉ / toạ độ / ghi chú trống; phí, km, trạng thái GIỮ', ch.ten_nhan === '' && ch.sdt_nhan === '' && ch.dia_chi === ''
       && ch.lat == null && ch.ghi_chu == null && ch.phi_khach === 15000 && Number(ch.km) === 3.2 && ch.trang_thai === 'xong', JSON.stringify(ch).slice(0, 200));
+    const me = await db.queryOne("SELECT customer_phone, customer_name, parent_phone FROM pos_orders WHERE code = 'XTK-ME1'");
+    k('X11f đơn người khác mà A là ví mẹ: tên + SĐT người mua GIỮ, chỉ ví mẹ đổi sang K', me.customer_name === 'Bé Hai Riêng' && me.customer_phone === '0900111222'
+      && me.parent_phone === 'XOA-' + A.id, JSON.stringify(me));
+    const het = await db.queryOne('SELECT status, notes FROM pos_customer_packages WHERE total_qty = 5');
+    k("X13g gói đã lấy hết (5/5, còn 'active' — dữ liệu cũ) KHÔNG bị kết thúc", het.status === 'active' && !het.notes, JSON.stringify(het));
     const ma = await db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_ma_dang_nhap WHERE sdt = ?', [A.sdt]);
     k('X11e mã đăng nhập + lượt thử của SĐT cũ đã xoá', Number(ma.n) === 0);
     // B2 / K5 — tổng tiền / điểm / ngày giờ / mã đơn trước = sau (không tính dòng mới)
@@ -545,7 +561,14 @@ async function main() {
       return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
     };
     const gui = (buf) => { const f = new FormData(); f.append('file', new Blob([buf]), 'cu.xlsx'); return goi('POST', '/pos/backup/restore', f, { tk: chu.tk }); };
-    const khachCu = anhTruoc.map(({ mat_khau_bam, ...x }) => x);   // eslint-disable-line no-unused-vars -- sao lưu không xuất băm mật khẩu
+    // sao lưu không xuất băm mật khẩu; file CŨ HƠN token đang giữ: dòng A mang số phiên 0 (trước khi đặt mật khẩu) — token cũ có pv 1
+    const khachCu = anhTruoc.map(({ mat_khau_bam, ...x }) => (x.id === A.id ? { ...x, phien_so: 0 } : x));   // eslint-disable-line no-unused-vars
+    k('X16 tiền đề: token cũ của A mang pv ≥ 1 (file cũ mang 0)', Number(jwt.decode(tkCuA)?.pv) >= 1, JSON.stringify(jwt.decode(tkCuA)));
+    // X17b — trang nhật ký xoá không khôi phục bằng file (mất nhật ký = SĐT cũ không bao giờ được ẩn danh lại)
+    const nkTruoc = JSON.stringify(await db.query('SELECT * FROM pos_xoa_tai_khoan ORDER BY id'));
+    const r17b = await gui(tep([['Khách tự xoá tài khoản', [{ id: 999, khach_id: 999, luc: getNow(), so_du_bo: 0 }]]]));
+    k('X17b file mang trang "Khách tự xoá tài khoản" → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, nhật ký nguyên', la(r17b, 400, 'KHOI_PHUC_TRANG_TIEN_BI_CHAN')
+      && nkTruoc === JSON.stringify(await db.query('SELECT * FROM pos_xoa_tai_khoan ORDER BY id')), moTa(r17b));
     // X17 — file thiếu trang Khách hàng mà có trang mang dữ liệu khách → 400, không ghi gì
     const kt = await bamCSDL();
     const r17 = await gui(tep([['Đăng ký mới', dkTruoc]]));
