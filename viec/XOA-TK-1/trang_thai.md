@@ -324,3 +324,40 @@ BÀI HỌC:
 - `thu_XOATK1.js` HEAD 101/101; gốc 9da1a55 vẫn 19 đạt · 61 hỏng.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+Bước 2 (một agent độc lập, chỉ đọc, lời nhắc security-review nguyên văn + "Tiền lệ của kho này") — số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 3 không cần chạy).
+Báo cáo chép NGUYÊN VĂN:
+```
+# Soát bảo mật XOA-TK-1 (diff `9da1a55..HEAD`, không tính client/dist)
+
+**Không tìm thấy lỗ hổng nào đạt ngưỡng.**
+
+## Đã kiểm gì (file + dòng đọc trong lượt này)
+- Xác thực hai cửa mới: cả GET /toi/truoc-khi-xoa và POST /toi/xoa-tai-khoan nằm sau router.use(xacThucKhach) (server/routes/kh/index.js:216; hai route mới
+  từ khoảng dòng 380). Khách lấy từ req.khach (hàng pos_customers theo id trong token — server/middleware/khachAuth.js); thân chỉ đọc xac_nhan, mat_khau, ma →
+  khách A không xoá / xem trước được của khách B.
+- Xác thực lại trước khi xoá (index.js:402): có mật khẩu → soMatKhau (server/utils/matKhauKhach.js:41-48, giữ lượt SĐT + IP trước bcrypt); chưa có → xacMinhMa
+  (server/utils/maKhach.js:173-220: so hằng thời gian timingSafeEqual, trần lượt mỗi mã, trần sai mỗi giờ theo SĐT, chiếm dung_luc IS NULL — dùng một lần) →
+  trộm token mà không có mật khẩu / OTP thì không xoá được tài khoản.
+- Phiên sau khi xoá: câu xoá đổi pos_customers + tăng phien_so trong cùng câu, kèm điều kiện chặn (server/utils/xoaTaiKhoan.js:208-216) → token cũ 401 (khachAuth.js
+  so pv với phien_so). Khôi phục file cũ đặt phien_so lớn hơn số lúc xoá (chayLaiAnDanh, xoaTaiKhoan.js:254-260) → token cũ không sống lại. Khoá XOA-<id> không
+  đăng nhập được (đăng nhập chuẩn hoá + kiểm dạng SĐT).
+- SQL injection: tên bảng / cột trong câu dựng động (cauAnh, cauChu, xoaTrang, PRAGMA table_info) chỉ từ hằng trong code hoặc sqlite_master; mọi giá trị qua `?`.
+- Công tắc (server/routes/settings.js): chỉ chủ quán (role !== 'owner' → 403), chỉ '0' / '1'; PUT / là cửa ghi cài đặt chung duy nhất (grep router.put/post).
+- GET /api/pos/v2/customers/da-xoa (server/routes/customers-v2.js): authenticate + chỉ chủ quán; chỉ trả id và số đã bỏ, không SĐT / tên.
+- CORS: capacitor://localhost chỉ thêm vào /api/nd (server/nd/duong.js). /api/kh dùng Bearer, không cookie → không mở đường CSRF.
+- Khôi phục sao lưu (server/routes/backup.js, server/utils/khoiPhuc.js): pos_xoa_tai_khoan trong BANG_KHONG_KHOI_PHUC; ẩn danh lại cùng giao dịch khôi phục;
+  anDanh bỏ qua SĐT không hợp lệ (xoaTaiKhoan.js:147). File sửa tay chỉ định SĐT tuỳ ý — nhưng chỉ nhân viên đã đăng nhập (owner) khôi phục được, người đó vốn ghi đè
+  được cả bảng khách; PR không cấp thêm quyền.
+- Đăng ký lại SĐT cũ để nhận lại ưu đãi khách mới (claimed_phone… đổi sang XOA-<id>): chủ quán đã chấp nhận (phiếu B6, quyết định 16.11) → không tính là lỗi.
+- Màn quầy (Customers.jsx, Settings.jsx, DoiSoat.jsx): không dangerouslySetInnerHTML.
+
+## Không báo lại
+Mục đã ghi trong viec/XOA-TK-1/trang_thai.md: bản chép _sao_luu_; đường theo id trong customers.js; lỗ khôi phục Q10; vị từ DON_CON; tên con trong ghi chú sổ ví mẹ.
+
+## Chưa kiểm
+- Không chạy bài thử (chỉ đọc code theo yêu cầu).
+- Chưa đi hết mọi cột SĐT mà các bước themCot thêm vào bảng ngoài BANG_AN_DANH / CHU_TU_DO — chỉ liên quan dữ liệu riêng tư còn sót, không phải lỗ truy cập.
+```
+SOÁT BẢO MẬT: ĐẠT
