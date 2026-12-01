@@ -222,16 +222,17 @@ router.post('/giao/bao-phi', giao.baoPhi);
 // P15-QR: `qr` CHỈ ở đây (không vào hoSo — xác minh / PUT /toi không trả). Mã chưa có tiền tố (cũ QR-<SĐT> hoặc NULL) → đổi sang mã mới
 // lần đầu khách xem — cùng vị từ startsWith(QR_TIEN_TO) với /customers/qr/:code. Câu ghi so-đổi theo đúng giá trị vừa đọc: hai lượt cùng lúc
 // thì lượt sau changes = 0, đọc lại ra mã của lượt trước.
+// WALLET-1: tách thành hàm để /toi VÀ /the-vi dùng CHUNG một cách đọc / sinh mã (không viết hàm thứ hai); hành vi /toi không đổi.
 async function layQrKhach(khachId) {
-    const docQr = async () => (await queryOne('SELECT qr_code FROM pos_customers WHERE id = ?', [khachId])).qr_code;
-    let qr = await docQr();
-    if (!String(qr || '').startsWith(QR_TIEN_TO)) {
-      // GET-ghi: đổi mã QR cũ / NULL MỘT lần khi khách xem QR (P15-QR phần B) — lần sau đã có tiền tố, không ghi nữa.
-      await run('UPDATE pos_customers SET qr_code = ?, updated_at = ? WHERE id = ? AND qr_code IS ?',
-        [await sinhQrKhongTrung(queryOne), getNow(), khachId, qr]);
-      qr = await docQr();
-    }
-    return qr;
+  const docQr = async () => (await queryOne('SELECT qr_code FROM pos_customers WHERE id = ?', [khachId])).qr_code;
+  let qr = await docQr();
+  if (!String(qr || '').startsWith(QR_TIEN_TO)) {
+    // GET-ghi: đổi mã QR cũ / NULL MỘT lần khi khách xem QR (P15-QR phần B) — lần sau đã có tiền tố, không ghi nữa.
+    await run('UPDATE pos_customers SET qr_code = ?, updated_at = ? WHERE id = ? AND qr_code IS ?',
+      [await sinhQrKhongTrung(queryOne), getNow(), khachId, qr]);
+    qr = await docQr();
+  }
+  return qr;
 }
 router.get('/toi', async (req, res) => {
   try {
