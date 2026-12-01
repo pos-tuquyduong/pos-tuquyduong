@@ -463,10 +463,14 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     // GIO-VN-1: file ghi từ GIO-VN-1 (themTrangMeta) mang backup_date giờ VN `YYYY-MM-DDTHH:mm:ss`; file cũ (toISOString đuôi Z, hoặc xuất một
     // bảng trước đây không có _Metadata) → đổi giờ cũ như bước 012.
     const ngaySao = wb.Sheets._Metadata ? String(docTrang(wb.Sheets._Metadata)[0]?.backup_date ?? '') : '';
-    // XOA-TK-1 (chủ quán Q5): có khách đã xoá mà file mang trang dữ liệu khách THIẾU trang Khách hàng → không biết SĐT cũ để ẩn danh lại → chặn TRƯỚC khi ghi.
-    if (await thieuTrangKhach(keHoach.filter((m) => m.status === 'se_khoi_phuc').map((m) => m.table))) {
-      return res.status(400).json({ code: 'KHOI_PHUC_THIEU_KHACH',
-        error: 'File có dữ liệu khách nhưng thiếu trang "Khách hàng" — quán có khách đã tự xoá tài khoản nên cần trang Khách hàng để ẩn danh lại. Thêm trang đó hoặc bỏ các trang khách rồi khôi phục lại' });
+    // XOA-TK-1 (chủ quán Q5): có khách đã xoá mà file mang trang dữ liệu khách nhưng trang Khách hàng thiếu (hoặc thiếu dòng khách đã xoá) → không biết SĐT
+    // cũ để ẩn danh lại → chặn TRƯỚC khi ghi, nêu đúng tên các trang.
+    const lam = keHoach.filter((m) => m.status === 'se_khoi_phuc');
+    const chan = await thieuTrangKhach(lam.map((m) => m.table), new Set((lam.find((m) => m.table === 'pos_customers')?.dong || []).map((d) => Number(d.id))));
+    if (chan) {
+      const trang = lam.filter((m) => chan.includes(m.table)).map((m) => `"${m.sheet}"`).join(', ');
+      return res.status(400).json({ code: 'KHOI_PHUC_THIEU_KHACH', bang: chan,
+        error: `Trang ${trang} có dữ liệu khách, nhưng trang "Khách hàng" của file thiếu (hoặc thiếu khách đã tự xoá tài khoản) — máy không ẩn danh lại được. Bỏ các trang đó khỏi file rồi khôi phục lại` });
     }
     try {
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục

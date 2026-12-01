@@ -231,9 +231,11 @@ async function main() {
     await db.run("INSERT INTO pos_sync_logs (type, details, status, created_by, created_at) VALUES ('thu', ?, 'success', 'thu', ?)", [JSON.stringify({ phone: A.sdt }), t]);
     await db.run("INSERT INTO pos_ngay_sinh_sua (phone, cu, moi, ly_do, boi, luc) VALUES (?, NULL, ?, 'nhập', 'thu', ?)", [A.sdt, NGAY_SINH_A, t]);
     await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, ly_do, nguoi, luc) VALUES (?, 'dat', ?, 'thu', ?)", [A.sdt, 'khách ' + A.sdt, t]);
-    // bản chép của bước nâng cấp (production có _sao_luu_<NNN>_pos_customers…) — dựng y khuôn themCot
-    await db.run('CREATE TABLE IF NOT EXISTS _sao_luu_004_pos_customers AS SELECT * FROM pos_customers');
-    await db.run('CREATE TABLE IF NOT EXISTS _sao_luu_099_pos_orders AS SELECT * FROM pos_orders');
+    // bản chép của bước nâng cấp (themCot chép bảng có dòng sang _sao_luu_<NNN>_<bảng> — production có 004 khách, 030 giao chuyến, 039 báo phí…):
+    // chép MỌI bảng đang có (không chọn tay — soát vòng 1 lỗi 1), y khuôn themCot
+    for (const { name } of await db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite%'")) {
+      await db.run(`CREATE TABLE IF NOT EXISTS "_sao_luu_098_${name}" AS SELECT * FROM "${name}"`);
+    }
   };
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -394,6 +396,14 @@ async function main() {
     const kq = await xoaTK.xoaTaiKhoan(await khachId(G.id));
     k('X8d hàm xoá (bỏ qua bước đọc trước) gặp phiên vừa mở → { loi: CON_DON_DANG_LAM }, không ghi gì', kq?.loi === 'CON_DON_DANG_LAM' && kt === await bamCSDL(), JSON.stringify(kq));
     await db.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE phone = ? AND trang_thai = 'cho'", [G.sdt]);
+    // K5: phiên App đã thu mà KHÔNG có đơn thật (quầy không thấy, không bấm Xong được — donApp.js dsQuay JOIN đơn) → không chặn mãi
+    const ph3 = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, giu_vi_me, con_lai, cach, trang_thai, het_han, nguoi_tao, tao_luc)
+      VALUES ('{}', 1000, ?, 0, 0, 0, 'qr', 'da_thu', ?, 'app_kh', ?)`, [G.sdt, await luc(-60), t])).lastInsertRowid);
+    await db.run(`INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, xong, tien_trinh_quay, tao_luc) VALUES ('APPG2', ?, 'kg2', 'bg2', '{"dong":[]}', ?, 0, '', ?)`,
+      [G.sdt, ph3, t]);
+    const x8b2 = await truoc(G);
+    k('X8b2 (K5) phiên App đã thu nhưng KHÔNG có đơn thật (quầy không thấy) → không chặn (chan null, don_dang_lam 0)', x8b2.j.chan === null && x8b2.j.don_dang_lam === 0,
+      JSON.stringify({ c: x8b2.j.chan, d: x8b2.j.don_dang_lam }));
     // K5: đơn App đã xong + chuyến đã xong + hoàn đã duyệt + phiên đã huỷ / hết hạn → xoá ĐƯỢC
     const ok = await xoa(G, { xac_nhan: 'XOA', mat_khau: G.mk });
     k('X8e (K5) mọi việc đã xong → xoá được 200', la(ok, 200) && ok.j.da_xoa === true, moTa(ok));
@@ -573,6 +583,20 @@ async function main() {
     const kt = await bamCSDL();
     const r17 = await gui(tep([['Đăng ký mới', dkTruoc]]));
     k('X17 file có "Đăng ký mới" mà thiếu "Khách hàng" → 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17, 400, 'KHOI_PHUC_THIEU_KHACH') && kt === await bamCSDL(), moTa(r17));
+    // X17c — trang Khách hàng CÓ nhưng thiếu dòng khách đã xoá, mà file mang "Đăng ký mới" có SĐT cũ → không biết SĐT để ẩn danh lại → 400, không ghi gì
+    const khongA = khachCu.filter((x) => x.id !== A.id);
+    const kt2 = await bamCSDL();
+    const r17c = await gui(tep([['Khách hàng', khongA], ['Đăng ký mới', dkTruoc]]));
+    k('X17c trang Khách hàng THIẾU dòng khách đã xoá + trang "Đăng ký mới" → 400 KHOI_PHUC_THIEU_KHACH nêu tên trang, không ghi gì', la(r17c, 400, 'KHOI_PHUC_THIEU_KHACH')
+      && /Đăng ký mới/.test(r17c.j.error || '') && kt2 === await bamCSDL(), moTa(r17c));
+    // X17e — dòng A trong file có SĐT RỖNG (file chỉnh tay): chỉ dòng A đổi theo id; dòng khác có ví mẹ '' không bị gắn vào khoá ẩn danh
+    const r17e = await gui(tep([['Khách hàng', khachCu.map((x) => (x.id === A.id ? { ...x, phone: '' } : x.id === KHAC.id ? { ...x, parent_phone: '' } : x))]]));
+    const kh17e = await khachId(KHAC.id), a17e = await khachId(A.id);
+    k("X17e dòng khôi phục SĐT rỗng: A thành XOA-<id>; khách khác có parent_phone '' GIỮ '' (không khớp nhầm mọi dòng trống)", r17e.status === 200
+      && a17e?.phone === 'XOA-' + A.id && kh17e?.parent_phone === '', `${moTa(r17e)} · ${a17e?.phone} · ${JSON.stringify(kh17e?.parent_phone)}`);
+    // X17d (K5) — trang Khách hàng thiếu dòng khách đã xoá nhưng KHÔNG có trang khách nào khác → khôi phục được
+    const r17d = await gui(tep([['Khách hàng', khongA]]));
+    k('X17d (K5) chỉ trang Khách hàng (thiếu khách đã xoá, không trang khách khác) → 200', r17d.status === 200, moTa(r17d));
     // lượt đăng nhập SAI bằng SĐT cũ SAU khi xoá (X19b) là dấu vết mới của người gõ, không phải dữ liệu tài khoản — đếm riêng, phải không đổi
     const lanThu = async () => Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [A.sdt])).n);
     const lt = await lanThu();
