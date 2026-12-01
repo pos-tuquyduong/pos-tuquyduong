@@ -236,8 +236,9 @@ async function thieuTrangKhach(bangKhoiPhuc, idsKhach = new Set()) {
   const daXoa = (await query('SELECT khach_id FROM pos_xoa_tai_khoan')).map((r) => Number(r.khach_id));
   // thiếu dòng chỉ xét khách đã xoá mà dòng XOA-<id> CÒN trong bảng (quầy xoá hẳn dòng đó thì file sau này thiếu là đúng — không chặn mãi)
   const conDong = new Set((await query('SELECT x.khach_id FROM pos_xoa_tai_khoan x JOIN pos_customers c ON c.id = x.khach_id')).map((r) => Number(r.khach_id)));
-  const lonNhat = [...idsKhach].reduce((m, x) => (x > m ? x : m), 0);   // không dàn Set thành đối số (trang rất dài); id hỏng (NaN) tự bị bỏ qua
-  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || [...conDong].some((id) => id <= lonNhat && !idsKhach.has(id)));
+  const lonNhat = [...idsKhach].reduce((m, x) => (x > m ? x : m), 0);   // không dàn Set thành đối số (trang rất dài)
+  const idHong = [...idsKhach].some((x) => !(Number.isInteger(x) && x > 0));   // id không đọc được (thiếu cột id → NaN, chữ, 0): KHÔNG BIẾT → phải chặn
+  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || idHong || [...conDong].some((id) => id <= lonNhat && !idsKhach.has(id)));
   return thieu ? bangKhach : null;
 }
 

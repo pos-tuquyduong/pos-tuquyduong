@@ -622,6 +622,11 @@ async function main() {
     const r17h = await gui(tep([['Khách hàng', [...khongA.filter((x) => x.id !== KHAC.id), { ...dongKhongId, id: 'x' }]], ['Đăng ký mới', dkTruoc]]));
     k('X17h trang Khách hàng có dòng id HỎNG (chữ — Number ra NaN) + thiếu A + Đăng ký → vẫn 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17h, 400, 'KHOI_PHUC_THIEU_KHACH') && kt3 === await bamCSDL(),
       moTa(r17h));
+    // X17i — trang Khách hàng BỎ HẲN cột id (chỉnh tay): không chặn thì khôi phục THÀNH CÔNG (id tự tăng mới) và SĐT thật quay lại → phải 400, không ghi gì
+    const kt4 = await bamCSDL();
+    const r17i = await gui(tep([['Khách hàng', khachCu.map(({ id: _b, ...x }) => x)], ['Đăng ký mới', dkTruoc]]));   // eslint-disable-line no-unused-vars
+    k('X17i trang Khách hàng KHÔNG có cột id + Đăng ký mới → 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17i, 400, 'KHOI_PHUC_THIEU_KHACH') && kt4 === await bamCSDL(),
+      moTa(r17i));
     // X17g (K5) — dòng XOA-<id> của một khách đã xoá bị quầy xoá HẲN khỏi bảng → file sau này thiếu dòng đó là đúng → KHÔNG chặn mãi
     const dau = (await db.queryOne('SELECT khach_id FROM pos_xoa_tai_khoan WHERE khach_id <> ? ORDER BY id LIMIT 1', [A.id])).khach_id;
     await db.run('DELETE FROM pos_customers WHERE id = ?', [dau]);

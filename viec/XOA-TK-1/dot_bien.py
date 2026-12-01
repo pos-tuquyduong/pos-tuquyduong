@@ -79,7 +79,7 @@ DOT_BIEN = [
   ('BV-THIEU-DONG', [(XT, '[...conDong].some((id) => id <= lonNhat && !idsKhach.has(id))', 'false', 1)], r'✗ X17c '),
   ('VS-THIEU-DONG-MOI', [(XT, '[...conDong].some((id) => id <= lonNhat && !idsKhach.has(id))', '[...conDong].some((id) => !idsKhach.has(id))', 1)], r'✗ X16a '),
   ('VS-CON-DONG', [(XT, '[...conDong].some((id) => id <= lonNhat', 'daXoa.some((id) => id <= lonNhat', 1)], r'✗ X17g '),
-  ('VS-MAX-NAN', [(XT, '[...idsKhach].reduce((m, x) => (x > m ? x : m), 0)', 'Math.max(0, ...idsKhach)', 1)], r'✗ X17h '),
+  ('BV-ID-HONG', [(XT, " || idHong || ", ' || ', 1)], r'✗ X17i '),
   ('BV-SAO-LUU-MA', [(XT, '`UPDATE ${ten} SET sdt = ? WHERE sdt = ?`', '`SELECT ?, ? FROM ${ten} LIMIT 0`', 1)], r'✗ X11b '),
   ('VS-DIEM-BO-TU-CHEP', [(XT, "Number((await tx.queryOne(BALANCE_SQL, [k, now])).points)", "Number((await tx.queryOne('SELECT COALESCE(SUM(points), 0) AS points FROM pos_point_transactions WHERE customer_phone = ?', [k])).points)", 1)], r'✗ X15 '),
   ('VS-APP-LEFT-JOIN', [(XT, "JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id",
