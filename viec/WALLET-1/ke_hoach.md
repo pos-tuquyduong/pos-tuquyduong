@@ -2,7 +2,7 @@
 
 Trạng thái (01.12 tối): **ĐÃ LÀM xong bước 4–6** — chủ quán đã trả 3 câu (phiếu). Chọn **phương án A** cả hai phần (`passkit-generator`; công tắc `the_vi_bat` + cửa nhân viên `trang-thai` + `AppKhachHang.jsx`). Thực tế: ~145 dòng code (theVi.js 62, index.js +38/−10 gồm tách `layQrKhach`, quay.js +10, loi.js +1, api.js +6, AppKhachHang.jsx +29/−2) + ~360 dòng thử — dưới ngân sách (~250 / ~300 thử; bài thử dài hơn vì ca K5 + chứng chỉ giả). Hợp đồng: chỉ thêm dòng v27 (câu 3 chủ quán trả: làm đúng tên chốt trong mục "Đã hẹn"). Chi tiết ở `trang_thai.md`.
 
-## Đã đọc (file:dòng, lượt này)
+## Đã đọc (file:dòng, BẢN CHỤP lúc HEAD 63e0f7e, 01.12 sáng — SAU ĐÓ chat đã ghép main (hợp đồng có #125, PHIEN_BAN còn 26 → làm v27) và thêm passkit-generator vào package.json; các dòng "KHÔNG có" dưới đây là của lúc đó, đã cũ)
 - `server/routes/kh/index.js:218-236` — `GET /toi`: `qr` đọc / tự sinh bằng `sinhQrKhongTrung` + `QR_TIEN_TO` (`server/utils/helpers.js:57-65`); câu ghi có điều kiện `AND qr_code IS ?`.
 - `server/routes/kh/index.js:200` — `router.use(xacThucKhach)` đứng trước mọi cửa cần token; route mới đặt SAU dòng này, TRƯỚC `router.use` 404 cuối file.
 - `server/routes/kh/loi.js:10-47` — bảng `LOI`; mã mới `THE_VI_CHUA_CAI` (503) thêm ở đây. `QUA_NHIEU_LAN` (429), `KHONG_TIM_THAY` (404) có sẵn.

@@ -2,8 +2,8 @@ WALLET-1 — bằng chứng ĐỎ trên code gốc (commit a5d2aa2 = đầu phi�
 Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 WALLET1
        (bài HIỆN TẠI cong_cu/thu_WALLET1.js chạy trên server/ + client/src/ + HOP_DONG_API_KH.md của a5d2aa2, bản chép thật trong thư mục tạm)
 
-=== cong_cu/thu_WALLET1.js trên GỐC: thoát 1 — 8 đạt · 59 hỏng ===
-Câu kết luận của các ca đỏ (rút gọn; đủ 59 dòng khi chạy lệnh trên):
+=== cong_cu/thu_WALLET1.js trên GỐC: thoát 1 — 8 đạt · 64 hỏng (sau vòng sửa 1; trước đó 8 đạt · 59 hỏng) ===
+Câu kết luận của các ca đỏ (rút gọn; đủ 64 dòng khi chạy lệnh trên):
   ✗ A3 công tắc bật, thiếu PASS_CHUNG_CHI_P12 → 503 THE_VI_CHUA_CAI  — HTTP 404 · KHONG_TIM_THAY   (×5 biến + RỖNG + mật khẩu SAI + .p12 hỏng)
   ✗ A1 200 + Content-Type application/vnd.apple.pkpass  — HTTP 404 · KHONG_TIM_THAY · application/json
   ✗ A2 là zip có đủ 7 tệp (pass.json, manifest.json, signature, icon.png, icon@2x.png, logo.png, logo@2x.png)  — có:
@@ -22,10 +22,10 @@ Câu kết luận của các ca đỏ (rút gọn; đủ 59 dòng khi chạy l�
   ✗ A3/A4 giao diện: thẻ "App khách hàng" có mục "Thẻ Ví Apple" (đã cài / chưa cài) + nút bật / tắt
   ✗ A5 hợp đồng: `GET /the-vi` đã lên bảng cửa, ghi tệp .pkpass + 503 THE_VI_CHUA_CAI
   ✗ A5 hợp đồng: "Đã hẹn" không còn dòng WALLET-1
-  8 đạt · 59 hỏng
+  8 đạt · 64 hỏng
 8 ca xanh trên gốc: 2 ca token (không token / token sai → 401), 3 ca công tắc tắt → 404, `/toi` trả khach.qr, máy có openssl, chủ quán PUT /settings → 200 —
 đều là ca CANH / điều kiện sẵn (gốc trả đúng vì chưa có cửa hoặc đã có đường Cài đặt). Hai nhóm quan trọng có đột biến riêng phá đúng chỗ vá và bài ĐỎ
-(dot_bien.py: 25/25 BẮT): BV-WALLET-TOKEN (ca token) và BV-WALLET-CONG-TAT (ca công tắc) — nên các ca này không xanh suông.
+(dot_bien.py: 30/30 BẮT): BV-WALLET-TOKEN (ca token) và BV-WALLET-CONG-TAT (ca công tắc) — nên các ca này không xanh suông.
 
 === cong_cu/thu_HOPDONG_KH.js (bài sửa thường: thêm nhánh cửa trả tệp `tep`) ===
 Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 HOPDONG --hop-dong-moi
@@ -37,5 +37,12 @@ Luật 6.9 (bài cũ có phải "Bài thử cũ sửa" không): python3 viec/WAL
   => bản cũ ĐỎ trên code mới ⇒ KHÔNG phải mục `## Bài thử cũ sửa`; là bài sửa thường (đỏ trên gốc ở trên).
 
 === Số ca trên code ĐÃ VÁ (dòng tổng của bài) ===
-SỐ CA thu_WALLET1.js: 67
+SỐ CA thu_WALLET1.js: 72
 SỐ CA thu_HOPDONG_KH.js: 127
+
+=== Vòng sửa 1 (soát độc lập 01.12) — lỗi 1: WWDR rác → 500 thay vì 503 ===
+Bài (đã thêm ca) chạy trên code CHƯA vá lỗi này (commit cbe18918): 70 đạt · 2 hỏng, đúng hai ca:
+  ✗ A3 PASS_WWDR_PEM rác (có chữ nhưng không mở được thành chứng chỉ) → 503 THE_VI_CHUA_CAI, không 500  — HTTP 500 · LOI_MAY_CHU
+  ✗ A3 trạng thái: PASS_WWDR_PEM rác → da_cai false (cùng vị từ với cổng 503)  — {"success":true,"da_cai":true,"bat":false}
+Sau vá (0a8c3916): 72 đạt · 0 hỏng. Lỗi 2 (.p12 kèm chứng chỉ trung gian) và 3 (Cache-Control) code vốn đúng — khoá bằng ca mới + đột biến
+VS-WALLET-CHON-CHUNG-CHI-DAU / BV-WALLET-CACHE (đều BẮT; trước khi thêm ca cả hai SỐNG theo người soát).
