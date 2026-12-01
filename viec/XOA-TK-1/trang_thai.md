@@ -361,3 +361,80 @@ Mục đã ghi trong viec/XOA-TK-1/trang_thai.md: bản chép _sao_luu_; đườ
 - Chưa đi hết mọi cột SĐT mà các bước themCot thêm vào bảng ngoài BANG_AN_DANH / CHU_TU_DO — chỉ liên quan dữ liệu riêng tư còn sót, không phải lỗ truy cập.
 ```
 SOÁT BẢO MẬT: ĐẠT
+
+## Bước 11.4 — cổng
+- Lần 1 (HEAD e92808d1): ĐỎ — `✗ [A11] bài thử cong_cu/thu_HOPDONG_KH.js XANH trên code gốc` + 6 × `✗ [A16] … thiếu dòng "SỐ CA cong_cu/thu_{BAO1a,KHO2b,KHODONVI1,
+  KHOGON2,KHOMON1,KHOTHE1}.js"`. A11: cổng chạy bài MỚI trên cây gốc 5b6a434^ (hợp đồng v26) → bản GỐC của bài chạy trên code mới đỏ (LUAT §6.9) → bài sửa thường →
+  thêm ca "v27" đỏ trên gốc (124 đạt · 1 hỏng). A16: sáu bài của KHO-THE-1 đi vào qua commit ghép main d6d7521 nằm trong khoảng mốc → đo lại số ca trên HEAD (khớp
+  viec/KHO-THE-1/bang_chung_do.txt), ghi dòng SỐ CA kèm nguồn.
+- `npm test -- --day-du` sau đó: PASS 152 · FAIL 0 · CẢNH BÁO 1 (một lần đỏ `thu_gia_lap.js` "data/ không đổi" khi agent soát bảo mật chạy SONG SONG — chạy riêng
+  179 đạt · 0 hỏng, chạy lại cả bộ khi không có gì chạy cùng: xanh; khuôn K3 "ca thời gian không chạy chung đợt nặng").
+- Lần 2 (HEAD d981e5bf, cây sạch): `✓ CỔNG CHẠY ĐẠT` (hai dòng CẢNH BÁO A16: thu_HOPDONG_KH 125 ≠ 131, thu_XOATK1 80 ≠ 101 — bài sập / dừng sớm trên gốc, cổng
+  ghi "bỏ qua").
+
+## Nghiệm thu — đếm đủ (mỗi mục một dòng)
+- A1 xem trước đúng số, đúng hàm: X1a–X1h (cong_cu/thu_XOATK1.js) · hợp đồng `GET /toi/truoc-khi-xoa` 9 trường (thu_HOPDONG_KH).
+- A2 XOA + xác thực lại + giới hạn lượt: X2, X2b, X3a–X3d (mật khẩu, SĐT + IP), X4a–X4d (mã), X5a–X5c.
+- A3 công tắc chỉ chủ quán, tắt → 404: X6a–X6c, X7a0, X7a–X7c.
+- A4 hợp đồng v27 + BAO_APPKH: HOP_DONG_API_KH.md "Ghi chú v27", thu_HOPDONG_KH 131/131 (đỏ trên gốc: 3 hỏng / ca v27), viec/XOA-TK-1/BAO_APPKH.md.
+- B1 chặn trong cùng giao dịch: X8a, X8a2, X8b, X8b2 (K5), X8c, X27, X8d (trong câu ghi), X8e (K5), X9, X10, X10b.
+- B2 ẩn danh mọi bảng: X11a–X11f (quét TOÀN CSDL kể cả `_sao_luu_098_*` của MỌI bảng), X12 (tiền / điểm / giờ / mã đơn không đổi).
+- B3 tiền / điểm / voucher / gói / thẻ: X13a–X13g, X28, X28b.
+- B4 Đối soát: X14a–X14g (ngày, tháng, Thực thu, giữ hộ, ĐỎ / CẦN XEM không thêm, ngày cũ không đổi).
+- B5 nhật ký + khôi phục: X15, X25a–b, X16a–e, X17, X17b–X17j. (Lỗ cố ý Q10 — chờ chủ quán.)
+- B6 đăng ký lại = khách mới: X18a–c.
+- C1 CORS: X22a–c, X23 (server/index.js thật, tiến trình con).
+- D1 bài đỏ trên gốc: bang_chung_do.txt (thu_XOATK1 19 đạt · 61 hỏng; thu_HOPDONG_KH 3 hỏng / 1 hỏng trên gốc cổng); X19, X19b, X20, X21, X24, X26 có ở bài.
+- D2 K5: X24, X24b, X24c, X8b2, X8e, X17d, X17g, X18c, X22c, X7a0; `npm test --day-du` PASS 152 (gồm TIEN-KHOA / DOI-SOAT / KH-* / MATKHAU-1 / KH-MUA-2 / GIAO-TOA-DO-1).
+- D3 đột biến: viec/XOA-TK-1/dot_bien.py **52/52** bị bắt (lượt đủ cuối, đối chứng 101/101).
+- D4 soát + cổng: /ra-soat (5 lần, vòng sửa 4 chat soát thay), /soat-bao-mat ĐẠT, `npm test --day-du` xanh, cổng ĐẠT. Thử tay: CHƯA (máy không có điện thoại / App
+  iPhone) — 3 thao tác cho chủ quán ở báo cáo dưới.
+
+## Bài học
+1. **K3 · bài thử chọn tay bảng `_sao_luu_` → xanh oan** (soát lần 2 lỗi 1). KHOÁ (trong Phạm vi, đã làm): thu_XOATK1.js chép MỌI bảng sang `_sao_luu_098_*` rồi quét;
+   đột biến BV-SAO-LUU-RIENG, BV-SAO-LUU-MA. Đề xuất KHUON_LOI (ngoài Phạm vi): K3 thêm "bài quét toàn CSDL gieo bản chép cho MỌI bảng, không chọn tay".
+2. **K4 · phép chặn khôi phục sửa nửa vời qua 4 vòng** (id ≤ lớn nhất → K5 chặn oan; NaN; thiếu cột id; return sớm). NGUYÊN TẮC đề xuất (KHUON_LOI K4, ngoài Phạm
+   vi): "phép chặn dựa vào dữ liệu không đọc được → KHÔNG BIẾT thì CHẶN; ca thử phải đi qua MỌI `return` sớm phía trước phép chặn; ca chặn phải là ca mà nếu KHÔNG chặn
+   thì thao tác THÀNH CÔNG" (soát lần 4 + 5).
+3. **K1 · khẳng định "không xuất" / "mọi đường" không grep** (BALANCE_SQL; "mọi đường quầy normalizePhone"). NGUYÊN TẮC đề xuất K1: "trước khi ghi 'X không xuất
+   / file Cấm → Phát hiện', grep `module.exports`; câu 'mọi đường X' phải kể cả đường theo id".
+4. **K3 · 5 + 2 đột biến SỐNG là lỗ bài thử** (tên con, gói lấy hết, quyền quản lý, file cũ số phiên, trang nhật ký; thứ tự ca khôi phục, ô trống ≠ NaN). BỎ — luật
+   "đột biến có đối chứng" đã bắt đúng việc; không cần luật mới.
+5. **Neo đột biến lạc sau khi gom câu** (3 HỎNG). BỎ — đã có K4 TU-CHAY-5, dot_bien.py báo HỎNG đúng.
+6. **Người gác B-BIMAT-CHU 7 lần** (chạy bài thử có cụm khoá chưa commit; heredoc chứa tên mã lỗi `KH_TOKEN_…`). BỎ — luật skill đã nói "commit trước / dùng
+   Edit"; máy làm theo.
+7. **3 bài cũ đỏ do bước 044 giả định có `pos_settings`** + phép S1 khoá dạng vẽ Settings.jsx. BỎ — khoá có sẵn đã bắt, sửa mã mình không sửa bài.
+8. **`npm test` đỏ oan khi chạy song song agent** (thu_gia_lap "data/ không đổi"). BỎ — đã có K3 "ca thời gian không chạy chung đợt nặng".
+
+## Báo cáo 7 mục
+```
+VIỆC:        XOA-TK-1 — Khách tự xoá tài khoản trên App (Apple 5.1.1): xem trước → xác nhận lại → ẩn danh hoá mọi bảng; Đối soát dòng riêng
+ĐÃ SỬA:      server/utils/xoaTaiKhoan.js (mới) — ẩn danh MỘT giao dịch (bảng ánh xạ + chữ tự do + câu riêng + bản _sao_luu_), chặn B1 trong câu ghi, bỏ ví / điểm /
+               voucher / gói / thẻ bằng dòng sổ, nhật ký, chặn + chạy lại ẩn danh khi khôi phục
+             server/nang_cap/044_xoa_tai_khoan.js (mới) — bảng pos_xoa_tai_khoan (không SĐT / tên, có phien_so) + công tắc '1'
+             server/routes/kh/index.js — GET /toi/truoc-khi-xoa, POST /toi/xoa-tai-khoan · kh/loi.js — XAC_NHAN_SAI, CON_DON_DANG_LAM, TK_GIA_DINH
+             server/routes/wallets.js — LOAI_TINH_VAO_VI + 'xoa_tai_khoan' (Q1) · packages.js — DK_GOI_CON_DUNG + ketThucGoi · membership.js — ghiDongThe (Q9)
+             server/routes/settings.js — công tắc chỉ chủ quán, '0'/'1' (Q4) · backup.js + utils/khoiPhuc.js — chặn KHOI_PHUC_THIEU_KHACH, sauKhi (Q5), nhật ký
+               không khôi phục · customers-v2.js — GET /da-xoa (chủ quán) · utils/doiSoat.js — tien.xoa_tk, điểm bỏ 'expire' · nd/duong.js — capacitor://localhost
+             cong_cu/gia_lap/bat_bien.js — danh sách ví + I8 'expire' của XOA- · kiem_tra_truoc_khi_giao.js — 5 → 6 loại ví (Q1)
+             client: Settings.jsx (công tắc), Customers.jsx (Khách đã xoá), DoiSoat.jsx (dòng mới), api.js; dist build lại · HOP_DONG_API_KH.md v27 (tạm)
+BÀI THỬ:     cong_cu/thu_XOATK1.js chạy trên bản chưa vá (9da1a55) → ĐỎ 19 đạt · 61 hỏng (404 hai cửa, chưa bảng nhật ký, chưa ẩn danh, CORS); sau vá → XANH
+             101/101. thu_HOPDONG_KH.js: gốc ĐỎ (3 hỏng; gốc cổng 1 hỏng ca v27) → 131/131. Đột biến 52/52 BẮT. npm test --day-du PASS 152 · FAIL 0. Cổng ĐẠT.
+ĐÃ RÀ K4:    lược đồ thật (86 bảng, mọi cột SĐT / tên / địa chỉ) → 17 bảng ánh xạ + 18 bảng chữ tự do + 6 câu riêng + mọi `_sao_luu_*`; bài quét toàn CSDL = 0 chỗ còn
+             SĐT / tên / địa chỉ / ngày sinh / email / QR cũ. Ngoài Phạm vi → Phát hiện: customers.js theo id, tên con trong ghi chú sổ mẹ, DON_CON không xuất.
+CHƯA KIỂM:   - Q10 (chờ chủ quán): đăng ký chờ duyệt / mã đăng nhập App có TRƯỚC khi tạo khách nằm trong file sao lưu cũ → không ẩn danh lại được.
+             - Turso thật: thời gian giao dịch xoá (~45 câu) và hành vi khoá ghi (bài chạy libsql file); khôi phục nhiều khách đã xoá có thể chậm.
+             - Tên khách trong chữ tự do của NGƯỜI KHÁC (ghi chú sổ ví mẹ "KH: <tên>"); SĐT viết khác dạng trong ghi chú tay ("0901 234 567", "+84…"); sync_logs
+               don_thu_chup cắt SĐT ngang hai ô.
+             - Dữ liệu ở SX và kho App KH (phiên, máy nhận thông báo — THONG-BAO-1 nối lúc gộp).
+             - Giao diện quầy (công tắc, danh sách Khách đã xoá, dòng Đối soát) không có bài thử vẽ — chỉ build + thử tay.
+             - Thói quen quầy: đơn App GIAO chỉ "xong" khi bấm Xong (câu hỏi kèm).
+             - Thử tay chủ quán: chưa làm. 1) Cài đặt › App khách hàng: thấy ô "Cho khách tự xoá tài khoản" đang tick. 2) Tạo khách thử trên App, nạp 10.000, xoá tài
+               khoản trên App (gõ XOA + mật khẩu / mã) → Báo cáo › Đối soát hôm nay có "Số dư khách bỏ khi xoá tài khoản: 10.000đ"; Khách hàng › "Khách đã tự xoá
+               tài khoản" có dòng mới. 3) Đăng ký lại cùng SĐT trên App → số dư 0, không thấy đơn cũ.
+GIT:         d981e5bf XOA-TK-1: bang chung — do HOPDONG v27 tren goc cong, SO CA cac bai KHO-THE-1 ghep main
+             08b5d43b XOA-TK-1: thu_HOPDONG_KH — ca v27 (do tren goc: hop dong v26 chua co hai cua)
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 5 — chi tiết ở ## Bài học
+```
+
+HEAD ĐÃ KIỂM: d981e5bf
