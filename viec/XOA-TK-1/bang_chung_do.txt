@@ -5,7 +5,11 @@ Cách chạy bản gốc: `git archive 9da1a55 server client/src` ra thư mục 
 Bài thử hợp đồng (không có --may-chu): bản nháp = 9da1a55 (server, cong_cu, client/src) + chép đè HOP_DONG_API_KH.md và cong_cu/thu_HOPDONG_KH.js MỚI, chạy
   node <nháp>/cong_cu/thu_HOPDONG_KH.js
 
-════════ cong_cu/thu_XOATK1.js trên GỐC 9da1a55 → ĐỎ (18 đạt · 62 hỏng · tổng 80 ca; 4 mục sập giữa chừng vì chưa có bảng / file) ════════
+════════ cong_cu/thu_XOATK1.js (bản cuối, 8fd334b4) trên GỐC 9da1a55 → ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca (4 mục sập giữa chừng vì chưa có bảng / file) ════════
+  Chạy lại sau khi thêm 5 ca cho đột biến sống (X7a0, X11f, X13g, X16 tiền đề, X17b): thêm dòng đỏ
+  ✗ X11f đơn người khác mà A là ví mẹ: tên + SĐT người mua GIỮ, chỉ ví mẹ đổi sang K  — {"customer_phone":"0900111222","customer_name":"Bé Hai Riêng","parent_phone":"0952000001"}
+  (X13g, X7a0 xanh trên gốc vì gốc không kết thúc gói / không có khoá công tắc — chúng là ca K5 "phải KHÔNG bị chặn"; X16, X17b nằm trong mục B5 sập trên gốc.)
+  Lần chạy đầu (bản c0680b84 / a3212af0): 18 đạt · 62 hỏng · tổng 80 ca — các dòng dưới:
   ✗ N1 có bảng pos_xoa_tai_khoan (bước *_xoa_tai_khoan.js đã ghi pos_nang_cap), KHÔNG cột SĐT / tên  —  ·
   ✗ N2 công tắc kh_cho_xoa_tai_khoan = '1' sau nâng cấp  — null
   ✗ X1a 200, đủ 8 trường hợp đồng (so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the, goi_tra_truoc_con, don_dang_lam, chan)  — HTTP 404 · KHONG_TIM_THAY {"error":"Không có chức năng này","code":"KHONG_TIM_THAY"}
@@ -77,8 +81,8 @@ XOA-TK-1: 18 đạt · 62 hỏng · tổng 80 ca
   127 đạt · 3 hỏng
 
 ════════ Trên code ĐÃ VÁ (nhánh viec/XOA-TK-1) → XANH ════════
-cong_cu/thu_XOATK1.js: 86 đạt · 0 hỏng · tổng 86 ca
+cong_cu/thu_XOATK1.js: 91 đạt · 0 hỏng · tổng 91 ca
 cong_cu/thu_HOPDONG_KH.js: 130 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_XOATK1.js: 86
+SỐ CA cong_cu/thu_XOATK1.js: 91
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 130
