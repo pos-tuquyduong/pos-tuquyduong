@@ -1,0 +1,55 @@
+KHO-THE-1 — BẰNG CHỨNG ĐỎ TRÊN CODE GỐC (K3 · cổng A11 / A12 / A16)
+
+Lệnh: python3 viec/KHO-THE-1/dot_bien.py --cay-goc 9b8f1d1a^   (cả cây commit gốc — git archive — + bài thử HIỆN TẠI, như cổng A11)
+Mốc = 9b8f1d1a (commit "PHIEU: KHO-THE-1" đầu tiên). Chạy 01.12.2026 trên HEAD 5193db7f.
+
+== Bài MỚI
+cong_cu/thu_KHOTHE1.js — gốc: thoát 1 · 17 đạt · 73 hỏng. Lần đầu (trước khi sửa code, cây đang làm 3e6dcb4d): 17 đạt · 70 hỏng. Dòng đỏ đầu:
+   ✗ T1a quản lý thêm "Đào giao" kèm đang có 500 g → 200, có id nguyên liệu + id phiếu nhận  — HTTP 200
+   ✗ T1c phiếu nhận PN đã duyệt, nhà cung cấp của phiếu, MỘT dòng 0,5 kg · 120.000 đ/kg · hạn 08.12 …  — {"pnA1":null,"dA1":[]}
+   ✗ T1f (1A) giá nhập + hạn dùng (ngày) của nguyên liệu = theo lô vừa nhận: 120.000 đ/kg · 7 ngày  — {"gia":null,"han":null}
+   ✗ T1g bấm Lưu hai lần (cùng ma_gui) → trả ĐÚNG nguyên liệu + phiếu đã có; 1 nguyên liệu, 1 phiếu  — HTTP 409 · TEN_TRUNG
+   ✗ T3 phiếu nhận lỗi (giá âm) → 400 và KHÔNG có nguyên liệu nào được tạo (một giao dịch)  — HTTP 200
+   … (+66 dòng)
+   (lần chạy trước khi vá còn có: ✗ T5 PUT chỉ gửi tên → … GIỮ NGUYÊN — gốc ghi đè cả dòng; ✗ T8a … don_gia 1; ✗ T9a ba lần nhận → Lô số 3, 2, 1 — [];
+    ✗ T11b tên ngoài 9 tên cũ (ly) — 400 DON_VI_SAI; ✗ T13a "Cô Lan" rồi "co  LAN" → cùng id; ✗ T15a … DUONG_LA; ✗ T20a … DUONG_LA)
+   XANH TRÊN GỐC (đối chứng luồng cũ / quyền sẵn có): T2 · T4b · T5b · T6d · T8d · T11a · T11c · T11d · T12b · T12d · T13c · T15e · T20c2 · T20g · K5a · K5b · K5c
+
+== Bài CŨ sửa vì hành vi CHỦ QUÁN ĐÃ DUYỆT đổi (LUAT §6.8 — bài sửa thường; bản GỐC của từng bài chạy trên code MỚI đều ĐỎ, LUAT §6.9 — lần npm test đầu sau vá)
+cong_cu/thu_BAO1a.js — gốc: thoát 1 · 98 đạt · 3 hỏng
+   ✗ D2 pages/Kho/TheNguyenLieu.jsx: gọi ≥ 9 lần  — chỉ 2 lời gọi
+   ✗ D4 pages/Kho/TheNguyenLieu.jsx: cờ dang khoá ≥ 6 nút (disabled={…dang…})  — chỉ 2 chỗ
+   (bản gốc trên code mới: ✗ D2 pages/Kho/NguyenLieu.jsx: gọi ≥ 6 lần — chỉ 2 lời gọi | ✗ D4 NguyenLieu.jsx …)
+cong_cu/thu_KHO2b.js — gốc: thoát 1 · 77 đạt · 2 hỏng
+   ✗ K4 giá nhập của nguyên liệu = giá lô nhận MỚI NHẤT (Cam 31.000 — KHO-THE-1 1A)
+   (bản gốc trên code mới: ✗ K4 giá nhập của nguyên liệu KHÔNG đổi khi nhận (chủ quán chốt 31.10) | ✗ D4 nội bộ 480 đ/ly …)
+cong_cu/thu_KHODONVI1.js — gốc: thoát 1 · 57 đạt · 5 hỏng
+   ✗ T5b tên ngoài 9 tên cũ (Trứng "vỉ" — KHO-THE-1 B1) → 200; … → 400 DON_VI_SAI  — HTTP 400 · DON_VI_SAI
+   ✗ T13h Nguyên liệu: khối "Quy cách đóng gói" (QuyCach.jsx) … chỉ trong chế độ sửa của thẻ (suaDuoc)
+   ✗ T13i ChonDonVi.jsx: chip lớp kho-chip-dv … css chip cao ≥ 44 px  — cao NaN
+   ✗ T13j ChonDonVi vẽ thật: 3 chip g / kg / gói, đang chọn gói (aria-pressed) …  — <select class="input kho-chon-dv" …
+   ✗ T13k ChinhTonTay vẽ thật: … chip mặc định g (đơn vị hiện)
+   ✗ ĐO390 Chỉnh tồn tay ở khung 390 px: không tràn ngang, chip đơn vị cao ≥ 44 px  — {"tran":0,"cao":0}
+   (bản gốc trên code mới: ✗ T5b tên ngoài A3 (ly) … → 400 — HTTP 200 | ✗ T13i <select> … | ✗ T13j | ✗ T13k | ✗ ĐO390)
+cong_cu/thu_KHOGON2.js — gốc: thoát 1 · 93 đạt · 2 hỏng
+   ✗ D2a thẻ: ba nút "+ Nhập" · "− Xuất / hao hụt" · "Chỉnh tồn", … thêm / sửa / xoá qua /kho/nguyen-lieu  — ["/kho/phieu-nhan","/kho/phieu-phat-sinh"]
+   (bản gốc trên code mới: ✗ D2a thẻ: ba nút "＋ Nhận hàng" …)
+cong_cu/thu_KHOMON1.js — gốc: thoát 1 · 7 đạt · 106 hỏng (gốc trước KHO-MON-1); D3c đỏ trên gốc.
+   (bản gốc trên code mới: ✗ D3c màn sửa / thêm nguyên liệu có ThanhLui ở trên)
+
+== Bài đổi do GHÉP main (#119 KHO-MON-1, #120 HAO-HUT-1 — không do việc này sửa; nằm trong diff mốc^..HEAD) — gốc đều ĐỎ:
+cong_cu/thu_HAOHUT1.js — gốc: thoát 1 · 21 đạt · 76 hỏng · cong_cu/thu_KHO1.js — gốc: thoát 1 · 78 đạt · 2 hỏng
+cong_cu/thu_KHO2a.js — gốc: thoát 1 · 79 đạt · 7 hỏng · cong_cu/thu_KHO3a.js — gốc: thoát 1 · 145 đạt · 1 hỏng · cong_cu/thu_KHOGON1.js — gốc: thoát 1 · 143 đạt · 2 hỏng
+
+== SỐ CA trên code ĐÃ VÁ (python3 viec/KHO-THE-1/dot_bien.py --so-ca 9b8f1d1a^, HEAD 5193db7f — mọi bài thoát 0)
+SỐ CA cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_HAOHUT1.js: 97
+SỐ CA cong_cu/thu_KHO1.js: 80
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 90
