@@ -39,6 +39,13 @@ Mỗi việc MỘT chỗ. Các màn bên trong GIỮ NGUYÊN chữ, nút, quyề
     danh sách màn đang có (không thêm đường mới nếu danh sách đã có món ẩn); máy chủ vẫn là chỗ chặn cuối (409 NHOM_CON_MON, NHOM_GOC).
   - Ca thử: nhóm rỗng xoá được ở Kho → biến mất ở quầy / Kho; nhóm còn món ẩn → nút tắt, máy chủ 409; nhóm Topping không có nút; đột biến vẽ nút cho Topping
     / bỏ điều kiện "rỗng".
+- B6 (chủ quán 01.12: "muốn sắp xếp được các nhóm hàng trong màn bán hàng để các nhóm bán chạy lên trước"). Xếp tay ĐÃ CÓ (Kho › Thiết lập › Món & công
+  thức › "Sắp thứ tự" → ↑ ↓ từng nhóm, PUT /products/nhom-thu-tu; quầy xếp tab theo nhom_thu_tu — BanHangMoi.jsx). Thêm: trong chế độ "Sắp thứ tự" một nút
+  **"Xếp theo bán chạy (30 ngày)"** → máy chủ đếm số phần đã bán 30 ngày (giờ VN qua getNow; đơn KHÔNG huỷ / hoàn hết; theo nhóm HIỆN TẠI của món) → xếp
+  nhóm nhiều trước, nhóm 0 phần giữ thứ tự cũ ở sau, nhóm Topping cố định luôn CUỐI → lưu bằng CÙNG đường PUT /products/nhom-thu-tu (một giao dịch như
+  hôm nay). Hiện số phần cạnh tên nhóm khi đang sắp. Bấm một lần, không tự đổi về sau; vẫn ↑ ↓ tay được. Đường đếm mới (đọc) đặt trong
+  server/routes/products.js, quyền như PUT nhom-thu-tu (manage_settings), một câu SQL gom theo nhóm. Ca thử: số đếm đúng (đơn huỷ không tính, món đổi
+  nhóm tính theo nhóm mới), thứ tự sau khi bấm, Topping cuối, quầy thấy tab theo thứ tự mới; nhân viên gọi đường đếm → 403.
 ### C. Kiểm
 - C1 Bài mới `cong_cu/thu_GONMENU1.js`: A3 đúng 5 khối / đúng nút theo quyền chủ quán và nhân viên; A4 bốn từ khoá ra đúng lối; B1 Kho › Thiết lập có
   "Nhóm & giá bán" và thành phần dùng chung chỉ có MỘT định nghĩa (grep); B2 Cài đặt kho có InPhieu; B3 hai lối cũ chuyển đúng; B4 thứ tự tab.
@@ -54,6 +61,10 @@ Mỗi việc MỘT chỗ. Các màn bên trong GIỮ NGUYÊN chữ, nút, quyề
 - client/src/pages/QuanLy/**
 - client/src/pages/Kho/index.jsx
 - client/src/pages/Kho/CaiDatKho.jsx
+- client/src/pages/Kho/DanhSachMon.jsx
+- client/src/pages/Kho/chung.js
+- server/routes/products.js
+- cong_cu/thu_*.js
 - client/src/pages/Settings.jsx
 - client/src/pages/CaiDat/**
 - client/src/components/**
