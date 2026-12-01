@@ -62,6 +62,16 @@ Bản thử chủ quán duyệt: `viec/GIAO-DIEN-5/ban_thu_bo_tri.html` (= https
   (biến CSS chiều cao thanh dưới dùng chung), không chồng hai lớp. Ca thử: giả lập 390 / 360 px đo `vùng món.bottom` vs `thanh dưới.top`; đột biến trả lại
   phép chừa hai lần phải BẮT. Rà cùng khuôn (K4) các màn có cuộn riêng trên điện thoại: Đơn, Khách, Kho, Hôm nay.
 
+### E. Mọi màn theo kiểu giao diện mới — không chỉ sửa chỗ vỡ (chủ quán 01.12 16:49 + 17:20 "đồng ý cả 6")
+<!-- Chủ quán thử tay GON-MENU-1: "phần nhóm vẫn là kiểu font và giao diện cũ". Chạy SAU GON-MENU-2 (chat ghép main có GON-MENU-2 vào nhánh trước khi chạy). -->
+- E1 Màn mở từ Quản lý (mọi thẻ `/settings?the=…`: Hạng thành viên, Điểm & quà, Gói nạp, Giờ vàng, Chương trình, Quảng cáo, Tài khoản nhân viên, Ai được làm gì, Giờ mở cửa,
+  Giao hàng, Màn khách, PIN, Sao lưu, App khách hàng) + Mã giảm giá, Hoàn tiền, Mẫu hoá đơn, Đơn thu, Báo cáo / Hôm nay, Đơn App, Đơn hàng, Kho › Giá bán
+  (CaiDat/NhomGiaBan.jsx): theo ĐÚNG kiểu của màn Kho / mẫu GIAO-DIEN-4 (`viec/GIAO-DIEN-4/mau_giao_dien.html`) — chữ (họ chữ, cỡ, đậm nhạt), khung thẻ, tiêu đề mục,
+  bảng, nút chính / phụ / biểu tượng, ô nhập, ô tick, màu (biến CSS chung; GIỮ đỏ / vàng / kem).
+- E2 Cách làm: lớp CSS DÙNG CHUNG (đưa kiểu đang có của Kho thành lớp chung trong index.css nếu cần) thay cho `style={{…}}` màu / cỡ cứng và emoji trên nút (🗑 → biểu tượng
+  lucide đang dùng). KHÔNG đổi chữ, luồng, quyền, logic.
+- E3 Thử: thu_GIAODIEN5 thêm ca E — các màn E1 không còn mã màu hex cứng trong `style={{` (trừ danh sách ngoại lệ có lý do), không emoji trong nút, dùng lớp chung; ảnh chụp
+  trước / sau 390 · 1.280 px trong ra_soat.md. Màn quá ngân sách → làm màn hay dùng trước (Hôm nay, Đơn hàng, Đơn App, Giá bán, Giờ mở cửa, Giao hàng), còn lại ghi Phát hiện.
 ## Phạm vi
 - viec/GIAO-DIEN-5/**
 - client/src/components/NutLui.jsx
@@ -89,7 +99,7 @@ Bản thử chủ quán duyệt: `viec/GIAO-DIEN-5/ban_thu_bo_tri.html` (= https
 - kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
-~200 dòng code (NutLui + CSS sửa lỗi) + ~120 dòng mục D + ~150 dòng thử + ảnh chụp. Lỗi tìm ra vượt ngân sách → sửa lỗi ở màn hay dùng trước (Bán hàng, Đơn, Khách,
+~200 dòng code (NutLui + CSS sửa lỗi) + ~120 dòng mục D + ~300 dòng mục E (phần lớn là thay style cứng bằng lớp chung) + ~200 dòng thử + ảnh chụp. Lỗi tìm ra vượt ngân sách → sửa lỗi ở màn hay dùng trước (Bán hàng, Đơn, Khách,
 Hôm nay), phần còn lại ghi Phát hiện cho đợt sau.
 
 ## Đổi cấu trúc DB
