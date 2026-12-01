@@ -307,7 +307,7 @@ async function main() {
   // ════════ C2 — trạng thái món = đúng vị từ quầy ════════
   muc('C2 · dòng trạng thái món');
   const taoMon = async (ten, them) => Number((await ghiDb(`INSERT INTO pos_products (code, name, category, price, is_active) VALUES (?, ?, 'drink', ?, ?)`,
-    [ten, ten, them.gia ?? 20000, them.tat ? 0 : 1]))?.lastInsertRowid);
+    [ten, ten, 'gia' in them ? them.gia : 20000, them.tat ? 0 : 1]))?.lastInsertRowid);
   const mA = await taoMon('Món A', {});
   await goi('chu', 'PUT', `/kho/san-pham/${mA}`, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: dao, luong: 0.01 }] });
   const tt = (id, ai = 'ql') => goi(ai, 'GET', `/kho/mon/${id}/trang-thai`);
