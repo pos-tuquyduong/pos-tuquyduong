@@ -226,20 +226,27 @@ async function xoaTaiKhoan(kh) {
   }
 }
 
-/** Q5: đã có khách tự xoá mà file khôi phục mang trang dữ liệu khách (ngoài Khách hàng) trong khi trang Khách hàng THIẾU — hoặc có nhưng thiếu dòng
- *  của một khách đã xoá mà LÚC CHỤP đã tồn tại (id ≤ id lớn nhất của trang; `idsKhach` = id các dòng) → không biết SĐT cũ để ẩn danh lại.
- *  Khách tạo SAU ngày chụp (id lớn hơn) không chặn: file không có dòng khách của họ. CÒN LỖ (CHƯA KIỂM, chờ chủ quán — trang_thai ## Câu hỏi): đăng ký chờ
- *  duyệt / mã đăng nhập App có TRƯỚC khi tạo khách có thể nằm trong file → SĐT đó không được ẩn danh lại. → các bảng mang dữ liệu khách bị chặn | null. */
+/** Q5 — chặn khôi phục khi máy KHÔNG BIẾT SĐT cũ của khách đã tự xoá để ẩn danh lại (đã có khách tự xoá). `idsKhach` = id các dòng trang Khách hàng.
+ *  (1) trang Khách hàng có dòng id không đọc được (thiếu cột id → NaN, chữ, ô trống → 0): dòng chèn với id MỚI, chayLaiAnDanh không nhận ra → chặn, kể cả
+ *      khi file CHỈ có trang Khách hàng (xét TRƯỚC mọi return sớm);
+ *  (2) file mang trang dữ liệu khách khác (đăng ký, mã đăng nhập, khuyến mãi…) mà trang Khách hàng THIẾU, hoặc thiếu dòng của một khách đã xoá mà LÚC CHỤP đã
+ *      tồn tại (id ≤ id lớn nhất của trang) và dòng XOA-<id> còn trong bảng. Khách tạo SAU ngày chụp (id lớn hơn) không chặn: file không có dòng khách của họ.
+ *  CÒN LỖ (CHƯA KIỂM, chờ chủ quán — trang_thai ## Câu hỏi Q10): đăng ký chờ duyệt / mã đăng nhập App có TRƯỚC khi tạo khách có thể nằm trong file.
+ *  → { bang: các bảng bị chặn, ly_do: 'id_hong' | 'thieu_khach' } | null. */
 async function thieuTrangKhach(bangKhoiPhuc, idsKhach = new Set()) {
+  const coTrangKhach = bangKhoiPhuc.includes('pos_customers');
   const bangKhach = bangKhoiPhuc.filter((b) => b !== 'pos_customers' && BANG_CO_KHACH.has(b));
-  if (!bangKhach.length) return null;
+  if (!coTrangKhach && !bangKhach.length) return null;
   const daXoa = (await query('SELECT khach_id FROM pos_xoa_tai_khoan')).map((r) => Number(r.khach_id));
+  if (!daXoa.length) return null;
+  const idHong = coTrangKhach && [...idsKhach].some((x) => !(Number.isInteger(x) && x > 0));
+  if (idHong) return { bang: ['pos_customers', ...bangKhach], ly_do: 'id_hong' };
+  if (!bangKhach.length) return null;
   // thiếu dòng chỉ xét khách đã xoá mà dòng XOA-<id> CÒN trong bảng (quầy xoá hẳn dòng đó thì file sau này thiếu là đúng — không chặn mãi)
   const conDong = new Set((await query('SELECT x.khach_id FROM pos_xoa_tai_khoan x JOIN pos_customers c ON c.id = x.khach_id')).map((r) => Number(r.khach_id)));
   const lonNhat = [...idsKhach].reduce((m, x) => (x > m ? x : m), 0);   // không dàn Set thành đối số (trang rất dài)
-  const idHong = [...idsKhach].some((x) => !(Number.isInteger(x) && x > 0));   // id không đọc được (thiếu cột id → NaN, chữ, 0): KHÔNG BIẾT → phải chặn
-  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || idHong || [...conDong].some((id) => id <= lonNhat && !idsKhach.has(id)));
-  return thieu ? bangKhach : null;
+  const thieu = !coTrangKhach || [...conDong].some((id) => id <= lonNhat && !idsKhach.has(id));
+  return thieu ? { bang: bangKhach, ly_do: 'thieu_khach' } : null;
 }
 
 /** B5b — sau khi khôi phục file (CÙNG giao dịch, khoiPhuc.thucHien): khách trong nhật ký xoá mà dòng vừa khôi phục còn SĐT thật → ẩn danh lại

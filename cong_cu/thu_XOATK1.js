@@ -616,7 +616,7 @@ async function main() {
     const kh17f = await khachId(KHAC.id);
     k("X17f dòng khôi phục SĐT ' ' (dấu cách): A thành XOA-<id>; khách khác có parent_phone ' ' GIỮ ' '", r17f.status === 200
       && (await khachId(A.id))?.phone === 'XOA-' + A.id && kh17f?.parent_phone === ' ', `${moTa(r17f)} · ${JSON.stringify(kh17f?.parent_phone)}`);
-    // X17h — một dòng Khách hàng có ô id HỎNG (chỉnh tay, chữ) không được làm tắt phép chặn (NaN); ô trống đọc ra null → 0, vô hại — file vẫn thiếu A + có Đăng ký → 400
+    // X17h — một dòng Khách hàng có ô id HỎNG (chỉnh tay, chữ) không được làm tắt phép chặn (NaN); ô trống đọc ra null → 0 → cũng là id hỏng → chặn — file vẫn thiếu A + có Đăng ký → 400
     const kt3 = await bamCSDL();
     const { id: _boId, ...dongKhongId } = khachCu.find((x) => x.id === KHAC.id);   // eslint-disable-line no-unused-vars
     const r17h = await gui(tep([['Khách hàng', [...khongA.filter((x) => x.id !== KHAC.id), { ...dongKhongId, id: 'x' }]], ['Đăng ký mới', dkTruoc]]));
@@ -627,6 +627,11 @@ async function main() {
     const r17i = await gui(tep([['Khách hàng', khachCu.map(({ id: _b, ...x }) => x)], ['Đăng ký mới', dkTruoc]]));   // eslint-disable-line no-unused-vars
     k('X17i trang Khách hàng KHÔNG có cột id + Đăng ký mới → 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17i, 400, 'KHOI_PHUC_THIEU_KHACH') && kt4 === await bamCSDL(),
       moTa(r17i));
+    // X17j — file CHỈ có trang Khách hàng, bỏ cột id: không chặn thì dòng SĐT thật của A sống lại dưới id MỚI (chayLaiAnDanh tra id cũ không thấy) → phải 400
+    const kt5 = await bamCSDL();
+    const r17j = await gui(tep([['Khách hàng', khachCu.map(({ id: _b, ...x }) => x)]]));   // eslint-disable-line no-unused-vars
+    k('X17j CHỈ trang Khách hàng, KHÔNG có cột id → 400 KHOI_PHUC_THIEU_KHACH (lời báo nói cột id), không ghi gì', la(r17j, 400, 'KHOI_PHUC_THIEU_KHACH')
+      && /mã khách/.test(r17j.j.error || '') && kt5 === await bamCSDL(), `${moTa(r17j)} · ${(r17j.j.error || '').slice(0, 60)}`);
     // X17g (K5) — dòng XOA-<id> của một khách đã xoá bị quầy xoá HẲN khỏi bảng → file sau này thiếu dòng đó là đúng → KHÔNG chặn mãi
     const dau = (await db.queryOne('SELECT khach_id FROM pos_xoa_tai_khoan WHERE khach_id <> ? ORDER BY id LIMIT 1', [A.id])).khach_id;
     await db.run('DELETE FROM pos_customers WHERE id = ?', [dau]);

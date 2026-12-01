@@ -468,9 +468,11 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     const lam = keHoach.filter((m) => m.status === 'se_khoi_phuc');
     const chan = await thieuTrangKhach(lam.map((m) => m.table), new Set((lam.find((m) => m.table === 'pos_customers')?.dong || []).map((d) => Number(d.id))));
     if (chan) {
-      const trang = lam.filter((m) => chan.includes(m.table)).map((m) => `"${m.sheet}"`).join(', ');
-      return res.status(400).json({ code: 'KHOI_PHUC_THIEU_KHACH', bang: chan,
-        error: `Trang ${trang} có dữ liệu khách, nhưng trang "Khách hàng" của file thiếu (hoặc thiếu khách đã tự xoá tài khoản) — máy không ẩn danh lại được. Bỏ các trang đó khỏi file rồi khôi phục lại` });
+      const trang = lam.filter((m) => chan.bang.includes(m.table)).map((m) => `"${m.sheet}"`).join(', ');
+      return res.status(400).json({ code: 'KHOI_PHUC_THIEU_KHACH', bang: chan.bang,
+        error: chan.ly_do === 'id_hong'
+          ? 'Trang "Khách hàng" có dòng không đọc được mã khách (cột id trống / sai / thiếu) — quán có khách đã tự xoá tài khoản nên máy cần đúng mã để ẩn danh lại. Dùng file sao lưu máy xuất (không sửa cột id) rồi khôi phục lại'
+          : `Trang ${trang} có dữ liệu khách, nhưng trang "Khách hàng" của file thiếu (hoặc thiếu khách đã tự xoá tài khoản) — máy không ẩn danh lại được. Bỏ các trang đó khỏi file rồi khôi phục lại` });
     }
     try {
       // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
