@@ -1,0 +1,41 @@
+GON-MENU-1 — bằng chứng ĐỎ trên code gốc (01.12.2026)
+
+Gốc = 34fad97 (nhánh đã ghép main + HAO-HUT-1; chưa đổi code của việc này).
+Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
+  python3 viec/GON-MENU-1/dot_bien.py --cay-goc 34fad97
+
+== cong_cu/thu_GONMENU1.js (bài MỚI) — trên gốc: thoát 1 · 9 đạt · 45 hỏng (bản đầu; bản hiện tại 72 ca)
+   ✗ A3a · A1a · A3b · A3c · A2 · A3e · A3f · A3g  — gốc còn khối "Món & giá" (6 khối), còn "Danh sách khách" / "In phiếu kho" trong lưới
+   ✗ A4 · B3 hàm  — thiếu hàm duongMoiCuaThe
+   ✗ B4 · B1a–B1i · B2a–B2c · B3c–B3e  — gốc chưa có tab "Nhóm & giá bán", chưa có NhomGiaBan.jsx, Settings còn thẻ products / inPhieu
+   ✗ B5 hàm · B6 hàm  — thiếu soMonNhom / xepBanChay
+   ✗ B5c–B5g · B6g · B6h  — màn chưa có chữ "nhóm cố định", nút Xoá nhóm, nút Xếp theo bán chạy
+   ✗ B6i–B6p  — HTTP 404 (chưa có /products/nhom/ban-chay) · B5h GET /nhom chưa trả co_dinh
+   ✗ KM1–KM3  — chưa có nhomKhachMoi.js
+   XANH TRÊN GỐC (9 — ca "phải KHÔNG đổi" / nền, đúng ý): A3d (4 / 3 / 2 nút) · A1b (Gói nạp tiền đúng đường + quyền) · B1j (thẻ signup còn danh sách tick) ·
+     B6n (đường chưa có nên thứ tự không đổi) · B5i · B5j · B5k · B5l · B5m (máy chủ đã chặn xoá nhóm còn món / Topping, nhóm rỗng xoá được — K5)
+
+== Bài CŨ sửa vì hành vi đã được chủ quán duyệt đổi (LUẬT §6.8 — bản MỚI của bài đỏ trên code gốc, xanh trên code mới; KHÔNG ghi vào "Bài thử cũ sửa")
+   thu_BH2.js        gốc: 97 đạt · 2 hỏng (F6 · F7 — lưới Quản lý)
+   thu_GIAODIEN1.js  gốc: 66 đạt · 2 hỏng (D1 · D5)
+   thu_GIAODIEN2.js  gốc: 108 đạt · 5 hỏng (A1b · A1c · A1d · A2h · B2)
+   thu_GIAODIEN4.js  gốc: 112 đạt · 2 hỏng (E1a · E1b)
+   thu_KHO2b.js      gốc: 78 đạt · 1 hỏng (G1 — thứ tự tab)
+   thu_KHOGON1.js    gốc: 144 đạt · 1 hỏng (E2a — thứ tự tab)
+   thu_KHOMON1.js    gốc: 119 đạt · 2 hỏng (D1a · D1b)
+   thu_KHOIN1.js     gốc: 68 đạt · 1 hỏng (B2 — In phiếu kho ở Cài đặt kho)
+   thu_TOPPING2.js   gốc: 97 đạt · 1 hỏng (T53 — ToppingToiDa vẽ ở NhomGiaBan.jsx)
+
+== Đối chứng: bản chưa đột biến của thu_GONMENU1.js trên code ĐÃ VÁ: 72 đạt · 0 hỏng
+== Đột biến (viec/GON-MENU-1/dot_bien.py): 52 đột biến — BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0 (xem trang_thai.md bảng "chỗ vá → đột biến")
+
+SỐ CA cong_cu/thu_GONMENU1.js: 72
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN2.js: 113
+SỐ CA cong_cu/thu_GIAODIEN4.js: 112
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOIN1.js: 69
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_TOPPING2.js: 98
