@@ -433,6 +433,34 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     `GET /vi` loại `qua_chao_mung` / `qua_het_han` thêm cùng QUA-1.)
   - (TOPPING-1 đã xong ở v20: ghi chú nhanh theo TỪNG món nằm trong `/menu` `ghi_chu_nhanh[]` — BỎ cửa `GET /ghi-chu-nhanh`; `ghi_chu` của dòng giỏ có từ v5.)
 - Đánh giá Google: `loi-moi-danh-gia`, `su-kien`, cờ trên `/don` (tên cuối do POS chốt).
+- **ĐÃ HẸN — App iPhone (KH-IOS), chủ quán chốt 01.12.2026 17:20 ("1a 2a 3a", thư `TRA_LOI_POS_01122026c.md`). Tên dưới đây là tên CHỐT: máy POS làm ĐÚNG
+  tên này; App KH / App iPhone làm trước theo mục này (POS giả). Ba việc làm trên nhánh riêng, gộp sớm nhất tối CN 06.12; mỗi việc gộp thì chuyển lên bảng cửa,
+  lấy PHIEN_BAN KẾ TIẾP (sau v26), ghi nhật ký. Mã lỗi dùng lại mã có sẵn trong `loi.js` khi cùng tình huống. Mỗi việc có công tắc tắt trong Cài đặt POS:
+  đang tắt → cửa trả 404 `KHONG_TIM_THAY` (App ẩn nút).**
+  - **XOA-TK-1 — khách tự xoá tài khoản** (Apple 5.1.1). Công tắc mặc định BẬT.
+    - `GET /toi/truoc-khi-xoa` (token) → `{ so_du_vi, qua_chao_mung: { so_tien, het_han } | null, diem, voucher_chua_dung, the: { hang_ten, het_han | null } | null,
+      goi_tra_truoc_con: [{ ten, con_lai }], don_dang_lam, chan: null | "CON_DON_DANG_LAM" | "TK_GIA_DINH" }` — mọi thứ sẽ MẤT (số tiền nguyên đồng; `so_du_vi`
+      đã gồm quà chào mừng như `/toi`; `don_dang_lam` = số đơn / phiên thanh toán chưa xong; `chan` khác null → App báo lý do, không cho bấm xoá).
+    - `POST /toi/xoa-tai-khoan` (token) `{ xac_nhan: "XOA", mat_khau? , ma? }` → `{ da_xoa: true }`. Khách CÓ mật khẩu → bắt buộc `mat_khau`; KHÔNG có → `ma`
+      (mã 6 số xin qua `POST /dang-nhap/xin-ma` với SĐT của chính khách). Xoá xong mọi token của khách hết hạn (lần gọi sau 401) → App xoá dữ liệu trên máy về màn đầu.
+      Lỗi: `XAC_NHAN_SAI` 400 (thiếu / sai "XOA") · `MAT_KHAU_SAI` · `MA_SAI` · `MA_HET_HAN` · `QUA_NHIEU_LAN` 429 (giới hạn như đăng nhập) · `CON_DON_DANG_LAM` 409 ·
+      `TK_GIA_DINH` 409 (đang là chủ ví gia đình hoặc đang dùng ví người khác — gỡ ở quầy trước).
+    - Nghĩa: ẩn danh hoá, KHÔNG xoá sổ — số dư ví (gồm thưởng nạp, quà chào mừng), điểm, voucher chưa dùng, gói trả trước còn lại, thẻ hạng còn hạn: MẤT, không hoàn
+      (chủ quán 29.11 6a); đơn / sổ giữ ẩn danh cho đối soát. SĐT đó đăng ký lại = KHÁCH MỚI (ngoại lệ quyết định 01.11). Bản sao lưu cũ còn dữ liệu tối đa 12 tháng.
+  - **THONG-BAO-1 — thông báo "Đơn đã sẵn sàng"** (App iPhone: APNs; App web: Web Push).
+    - `GET /thiet-bi/khoa-web` (token) → `{ khoa_cong_khai: "<VAPID public key base64url>" | null }` (null = quán chưa cài Web Push → App ẩn).
+    - `POST /thiet-bi` (token) `{ loai: "apns" | "webpush", token?: "<hex APNs>" (khi apns), subscription?: { endpoint, keys: { p256dh, auth } } (khi webpush),
+      ten_may?: "<≤ 40 ký tự>", cho_phep: { don_san_sang: bool } }` → `{ id }`. Gửi lại cùng `token` / `endpoint` = CẬP NHẬT (cùng `id`, không tạo trùng); máy đó
+      đang thuộc khách khác (đổi tài khoản trên cùng máy) → chuyển sang khách đang đăng nhập. Tối đa 10 máy / khách — thêm máy thứ 11 thì máy cũ nhất bị gỡ (không lỗi).
+      Lỗi: `YEU_CAU_KHONG_HOP_LE` 400.
+    - `DELETE /thiet-bi/:id` (token) → `{ da_xoa: true }` — App gọi khi Đăng xuất; id không phải của khách → 404 `KHONG_TIM_THAY`. POS tự gỡ máy khi APNs / Web Push
+      báo token hết hạn.
+    - Khi gửi: đơn App NHẬN TẠI QUÁN mà quầy bấm "Xong" → MỘT tin / đơn tới mọi máy của đúng khách đó (đơn quầy, đơn giao: không gửi). Nội dung: tiêu đề + một dòng
+      do POS soạn (chủ quán sửa ở Cài đặt POS). APNs: `aps.alert { title, body }` + `loai: "don_san_sang"`, `ma_don`. Web Push (JSON): `{ tieu_de, noi_dung,
+      loai: "don_san_sang", ma_don }`. App chạm tin → mở Theo dõi đơn `ma_don`. Gửi chạy nền, lỗi gửi không ảnh hưởng nút "Xong".
+  - **WALLET-1 — thẻ hội viên trong Ví Apple.**
+    - `GET /the-vi` (token) → tệp `.pkpass` (`Content-Type: application/vnd.apple.pkpass`), đã ký, CHỈ tên khách + mã QR = đúng `khach.qr` của `GET /toi` (quầy quét như
+      hôm nay). Không ghi điểm / hạng / số dư. Quán chưa cài chứng chỉ → 503 `THE_VI_CHUA_CAI` (App ẩn nút). Mã mới: `THE_VI_CHUA_CAI`.
 
 ## Phần máy đọc
 <!-- HOP_DONG_MAY_DOC -->
