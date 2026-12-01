@@ -173,3 +173,133 @@ BÀI HỌC: KHOÁ — mọi biến của một nhóm cấu hình theo "có mà s
   (khách bị xoá chỉ qua registrations.js / XOA-TK-1 — chat nối lúc gộp). PH13 PUT /settings cho cả manager ghi tb_* (settings.js ngoài Phạm vi; thẻ
   giao diện nằm trong thẻ chỉ chủ quán). PH14 cặp VAPID đúng độ dài nhưng không cùng cặp → Web Push báo 401/403, ghi `webpush:403` ở tb_da_gui (thấy
   được qua nhật ký, màn Cài đặt vẫn "đã cài") — kiểm cặp khoá cần ký thử, để sau.
+
+## Soát độc lập — vòng 3 (agent /ra-soat, HEAD 7f3e9bd, trích nguyên các mục chính)
+```
+KHÔNG ĐẠT — nhưng chỉ còn lỗi NHẸ, toàn ở giấy tờ: không lỗi nào đụng tiền, điểm, ví, bảo mật hay ra ngoài Phạm vi. Theo LUAT_XAY_APP §6.5 việc này đủ
+điều kiện làm vòng sửa 4 / chat soát thay. Vòng sửa 2 sửa đúng cả ba lỗi của vòng 2 (khoaThongBao.js:14 __proto__: null, :44 biến thiếu / sai / hoa thường
+→ chưa cài, :36 P-256; T33 thêm ca, T34; dot_bien tách vế; BAO_APPKH; quay.js). Tự chạy thu_THONGBAO1 trên HEAD: 138 đạt · 0 hỏng.
+LỖI TÌM ĐƯỢC:
+- viec/THONG-BAO-1/bang_chung_do.txt:36 — vẫn ghi "đối chứng xanh 132 đạt · 51/51 bị bắt"; nay 138 ca, 56 đột biến; 56/56 không có trong hồ sơ. — K1 — NHẸ
+- trang_thai.md:69, :71-75 — bảng + danh sách "Tên đột biến (51)" còn BV-KIEM-VAPID (đã bỏ), thiếu 6 đột biến mới. — K1 / K4 — NHẸ
+- trang_thai.md — A9 chưa ghi sau vòng sửa 2 (npm test / --day-du / cong.js; CHƯA KIỂM của máy; 1–3 thao tác thử tay). — K6 / CLAUDE.md §7 — NHẸ
+NGHI NGỜ: gõ ĐÚNG chữ nhưng chọn SAI môi trường ("sandbox" cho TestFlight) vẫn làm Apple trả BadDeviceToken → tự gỡ mọi máy iPhone ngay lần "Xong" đầu
+  (nên ghi Phát hiện: chưa gỡ khi BadDeviceToken rơi ĐỒNG LOẠT mọi máy) · thiếu APNS_MOI_TRUONG cảnh báo ghi "sai dạng" chứ không "thiếu" (câu chữ) ·
+  .p8 dán thành một dòng / thụt đầu dòng → "chưa cài" (có cảnh báo; hướng dẫn chưa nói cách dán) · "MAILTO:" viết hoa bị coi là sai (web-push nhận).
+NGHIỆM THU: 8/9 · thiếu A9.
+BÀI HỌC: KHOÁ — cổng A11/A16 so số đột biến trong bang_chung_do.txt với số mục của dot_bien.py và số ca đối chứng với dòng SỐ CA. NGUYÊN TẮC — vòng sửa
+  đổi / bỏ một đột biến thì grep tên cũ trong trang_thai.md + bang_chung_do.txt. NGUYÊN TẮC — cơ chế tự xoá theo mã lỗi bên ngoài: kiểm dạng chỉ chặn "gõ
+  sai"; "gõ đúng nhưng chọn sai" vẫn xoá hàng loạt — cần ngưỡng "lỗi đồng loạt thì không xoá".
+```
+
+## Vòng sửa 4 — chat soát thay (LUAT_XAY_APP §6.5: hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ, không tiền / bảo mật / ngoài Phạm vi)
+- Chỉ sửa đúng ba lỗi lần soát nêu — đều là hồ sơ, không đổi code → không cần ca thử / đột biến mới:
+  bang_chung_do.txt ghi 56/56 + đối chứng 138/0 (commit ff236b9); bảng + danh sách 56 tên đột biến ở trang_thai.md (ff236b9); A9 ghi đủ dưới đây.
+- Cổng A16 đòi SỐ CA của 6 bài thử do commit ghép main cf79c39 đổi (thu_BAO1a, thu_KHO2b, thu_KHODONVI1, thu_KHOGON2, thu_KHOMON1, thu_KHOTHE1 — máy
+  không đụng, `git diff da56a39 HEAD` rỗng) → chạy trên HEAD, ghi SỐ CA kèm chú thích nguồn (dcbd170).
+- Nghi ngờ vòng 3 → Phát hiện: PH15 gõ đúng chữ nhưng chọn SAI môi trường APNs → Apple trả BadDeviceToken cho mọi máy → POS tự gỡ hết máy iPhone (App mở
+  lại tự đăng ký lại; không tiền). Đề xuất việc sau: không gỡ khi BadDeviceToken rơi đồng loạt mọi máy của một lượt gửi. Đã ghi rõ trong BAO_APPKH.md
+  (TestFlight + App Store = production). PH16 câu cảnh báo khi THIẾU APNS_MOI_TRUONG ghi "sai dạng" (câu chữ). PH17 .p8 dán thành một dòng / thụt đầu dòng
+  → "chưa cài" (an toàn, có cảnh báo tên biến) — hướng dẫn cài nên dặn "dán nguyên tệp, giữ xuống dòng". PH18 "MAILTO:" viết hoa → "chưa cài" (web-push
+  nhận) — chặn oan rất nhỏ, thấy được trên màn hình.
+- `npm test -- --day-du` lượt đầu ở HEAD 7f3e9bd: PASS 151 · FAIL 1 — `thu_gia_lap` "data/ không đổi (pos_thu.db …)" do chạy CHỒNG với agent soát vòng 3
+  (agent chạy bài thử cùng lúc); chạy lại một mình ở HEAD ff236b9: PASS 152 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước — PH11). Một lượt khác
+  lúc máy chạy đột biến: thu_VOUCHER2 A4 đỏ (ca giao diện); chạy riêng 146 đạt · 0 hỏng — đỏ do máy bận, không phải mã việc này (K3 "ca thời gian không
+  chạy chung đợt nặng").
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật — lần 2 (sau vòng sửa 2; agent độc lập chỉ đọc, `git diff 05ebe5b HEAD -- server client/src` + đọc lại `da56a39..HEAD -- server`)
+Số điểm nghi trước lọc: 6 · sau lọc (≥ 8): 0. Nguyên văn sau lọc:
+
+> | # | Chỗ | Nghi gì | Điểm |
+> |---|---|---|---|
+> | 1 | `khoaThongBao.js`: `e.APNS_MOI_TRUONG in MAY_CHU_APNS` | Nguyên mẫu lọt qua `in` | 1 (đã có `__proto__: null`, và biến môi trường là tin cậy) |
+> | 2 | `thietBi.js` `ghiMay`: ON CONFLICT chuyển chủ | Chiếm máy của khách khác | 2 (phải biết token bí mật; ảnh hưởng chỉ là tin báo) |
+> | 3 | `thongBao.js` `guiApns`: `':path': '/3/device/' + may.dia_chi` | Chèn đường dẫn | 1 (đã kiểm hex lúc đăng ký) |
+> | 4 | `thongBao.js` `guiWeb`: fetch tới endpoint khách gửi | SSRF | 2 (danh sách trắng, https, không cổng, không đi theo chuyển hướng) |
+> | 5 | `quay.js` `GET /thong-bao` | Lộ khoá | 1 (chỉ trả cờ đúng/sai) |
+> | 6 | `backup.js` thêm bảng `tb_*` | Lộ token qua bản sao lưu | 1 (`boCot` bỏ đủ 3 cột, bảng không khôi phục) |
+>
+> **Không có lỗ hổng nào đạt ngưỡng tin cậy ≥ 8.**
+> CHƯA KIỂM: chưa mở middleware/khachAuth.js (nhánh không đổi file đó); không chạy bài thử (chỉ đọc).
+
+SOÁT BẢO MẬT: ĐẠT
+
+## A9 — kiểm cuối (HEAD dcbd170)
+- `node cong_cu/thu_THONGBAO1.js`: 138 đạt · 0 hỏng · trên server/ gốc da56a39: 7 đạt · 93 hỏng (bang_chung_do.txt).
+- `node cong_cu/thu_HOPDONG_KH.js`: 135 đạt · 0 hỏng · bản mới trên kho gốc: 124 · 2 hỏng.
+- `python3 viec/THONG-BAO-1/dot_bien.py`: đối chứng 138/0 · 56/56 đột biến bị bắt.
+- `npm test -- --day-du` (HEAD ff236b9 — sau đó chỉ đổi viec/): PASS 152 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước).
+- `node tu_chay/cong.js chay . 095cfb3^ HEAD viec/THONG-BAO-1` (HEAD dcbd170, cây sạch): ✓ CỔNG CHẠY ĐẠT
+  (lượt đầu ở ff236b9: ✗ [A16] ×6 — thiếu SỐ CA của 6 bài thử do commit ghép main đổi → ghi ở dcbd170).
+- `/ra-soat` 3 vòng (KHÔNG ĐẠT · KHÔNG ĐẠT · KHÔNG ĐẠT chỉ lỗi nhẹ) → vòng sửa 4, SOÁT LẦN CUỐI: chat soát thay. `/soat-bao-mat` 2 lần: ĐẠT · ĐẠT.
+- Chủ quán thử tay trên điện thoại (sau khi cài khoá trên Render):
+  1. Quản lý › Cài đặt quán › App khách hàng → khối "🔔 Gửi thông báo cho khách" hiện "App iPhone (APNs): đã cài · App web (Web Push): đã cài".
+  2. Tick "Gửi thông báo cho khách" → Lưu → thấy báo "Đã lưu — gửi thông báo cho khách: BẬT".
+  3. Dùng App đặt một đơn nhận tại quán (cho phép thông báo) → quầy bấm "Đang làm" rồi "Xong" → điện thoại hiện "Đơn đã sẵn sàng", chạm vào mở đúng đơn.
+
+## Nghiệm thu — đếm từng mục
+- A1 cửa đúng hợp đồng, gộp trùng, chuyển chủ, 10 máy, 404 máy người khác, kiểm đầu vào, SSRF → T1–T11 (+ T4 máy vừa đăng ký không bị gỡ), thu_HOPDONG_KH 135/0.
+- A2 bảng ở nhờ (044, chỉ THÊM), bí mật không trả ra / không vào Excel, không khôi phục → T12, T13, T30; XOA-TK-1 → PH5.
+- A3 một tin, nền, sau khi trả lời quầy, lỗi không ném, giới hạn tốc độ, tự gỡ 410 / BadDeviceToken / 404, nhật ký không bí mật → T14–T20, T28, T29, T32.
+- A4 nội dung (mặc định có tên, sửa ở Cài đặt, dạng APNs / Web Push aes128gcm qua web-push) → T21, T22, T23.
+- A5 khoá một module, thiếu / sai dạng → bỏ loại đó + cảnh báo một lần, trạng thái "đã cài / chưa cài" → T24, T25, T26, T31, T33, T34; giao diện: thử tay 1.
+- A6 công tắc mặc định TẮT → 404, không gửi → T27.
+- A7 hợp đồng v27 + thu_HOPDONG_KH xanh + BAO_APPKH.md → thu_HOPDONG_KH (v27 đỏ trên gốc, xanh HEAD), viec/THONG-BAO-1/BAO_APPKH.md.
+- A8 bài đỏ trên gốc, APNs / Web Push giả, mọi ca + đột biến đối chứng → bang_chung_do.txt (7 · 93), dot_bien.py 56/56.
+- A9 soát + kiểm → mục "A9 — kiểm cuối" ở trên. CHƯA KIỂM: gửi thật tới Apple / Google.
+9/9 mục có bằng chứng.
+
+## Bài học (bước 11)
+Sự cố của việc này: (1) soát vòng 1 bắt `redirect: 'manual'` không có ca / đột biến; (2) khoá cài sai dạng bị nuốt thành "lỗi mạng" trong khi màn hình báo
+"đã cài"; (3) vòng 2 bắt APNS_MOI_TRUONG sai → im lặng dùng sandbox → Apple trả BadDeviceToken → tự gỡ mọi máy; câu "TestFlight = sandbox" sai trong
+thư; (4) vòng 3 bắt số đột biến / danh sách tên cũ trong hồ sơ; (5) đột biến "chờ gửi" quá hạn 400 s (lần 1: 45/47); (6) người gác chặn 18 lệnh
+(B-PHANTICH 6, B-BIMAT-CHU 5 — tên đột biến chứa "TOKEN", B-CD-VITRI 4, B-CHUONGTRINH 2 `time` / `until`, B-DICHCHU 1); (7) kho nông làm 2 bài cũ đỏ
+(thu_BH2, thu_NDAPI1) tới khi `--unshallow`; (8) bài cũ đỏ thất thường khi chạy chồng (thu_gia_lap, thu_VOUCHER2); (9) cổng A16 đòi SỐ CA của bài do
+commit ghép main đổi.
+- **KHOÁ** (đề xuất — ngoài Phạm vi, `tu_chay/cong.js`): A16 so số đột biến ghi trong bang_chung_do.txt (`n/n bị bắt`) với số dòng `('VS-|BV-` của
+  dot_bien.py, và số ca đối chứng với dòng SỐ CA — lệch thì đỏ. Ca đỏ: hồ sơ 51/51 khi dot_bien.py có 56 (đúng lỗi vòng 3). Lý do KHOÁ: lệch số đã lặp
+  (K1 bổ sung 11.11 là lời dặn, vẫn tái phạm).
+- **KHOÁ** (đề xuất — ngoài Phạm vi, `tu_chay/cong.js`): A16 chỉ đòi SỐ CA cho bài thử mà commit KHÔNG-ghép trên nhánh đổi so với cha thứ nhất của commit
+  ghép (hoặc trừ các file chỉ đến qua commit "Ghep main"). Ca đỏ: nhánh này (6 bài KHO-THE-1… do cf79c39 mang vào). Lý do: chat ghép main giữa việc sẽ
+  còn lặp; ghi SỐ CA bài của việc khác là giấy tờ vô ích.
+- **NGUYÊN TẮC** (đề xuất cho KHUON_LOI.md — ngoài Phạm vi): K4 — "có biến ≠ biến dùng được": nhóm cấu hình dịch vụ ngoài (khoá, môi trường, liên hệ)
+  thì MỌI biến theo "thiếu HOẶC sai dạng → chưa cài", màn trạng thái đọc CÙNG hàm với đường gửi; có ca KHÔNG đặt biến ghi đè máy chủ thử để chạy nhánh
+  chọn máy chủ thật. Đã gây: THONG-BAO-1 vòng 1 + 2 (VAPID_LIEN_HE thiếu mailto, APNS_MOI_TRUONG gõ sai → tự gỡ máy). Có thể gộp vào K4 hiện có
+  (dòng "cổng bắt buộc có X kiểm cùng biểu thức với chỗ dùng X") để không vượt `khuon_loi_toi_da`.
+- **NGUYÊN TẮC** (đề xuất cho KHUON_LOI.md K5 — ngoài Phạm vi): cơ chế TỰ XOÁ dữ liệu theo mã lỗi bên ngoài phải liệt kê mọi nguyên nhân sinh mã đó
+  (máy hỏng thật VÀ cấu hình sai môi trường); nguyên nhân do cấu hình chặn ở bước kiểm khoá, còn "gõ đúng nhưng chọn sai" cần ngưỡng đồng loạt (PH15).
+- **NGUYÊN TẮC** (đề xuất cho KHUON_LOI.md K1 — ngoài Phạm vi): lời dặn chủ quán về dịch vụ ngoài (Apple, Google…) cũng là khẳng định — kèm nguồn.
+  Đã gây: "TestFlight dùng sandbox" trong BAO_APPKH.md (sai; TestFlight = production).
+- **BỎ**: người gác chặn tên đột biến chứa "TOKEN" — một lần, đổi tên là xong. Đột biến quá hạn 400 s — một lần, đã sửa T28 dừng sớm. Kho nông — hook
+  mở phiên đã có cách xử lý (bước 1.3), lần này do bài cũ cần commit rất cũ; một lần. Bài đỏ thất thường khi chạy chồng — K3 đã có lời dặn "ca thời gian
+  không chạy chung đợt nặng"; lỗi của máy (chạy chồng), không cần luật mới.
+- Dọn: không có lời dặn nào trong KHUON_LOI.md / CLAUDE.md được phép kiểm mới của việc này làm thay.
+
+## Báo cáo (CLAUDE.md §7)
+```
+VIỆC:        THONG-BAO-1 — Thông báo "Đơn đã sẵn sàng" về điện thoại khách (APNs · Web Push)
+ĐÃ SỬA:      server/nang_cap/044_thong_bao.js (mới) — bảng tb_thiet_bi + tb_da_gui (ở nhờ, chỉ THÊM)
+             server/utils/khoaThongBao.js (mới) — MỘT chỗ đọc khoá APNs / VAPID; thiếu hoặc sai dạng → chưa cài; JWT ES256
+             server/utils/thongBao.js (mới) — donXong: lọc đơn giao / công tắc / khoá chống trùng; hàng đợi nền; gửi APNs (http2) + Web Push (web-push, redirect manual); tự gỡ máy hỏng
+             server/routes/kh/thietBi.js (mới) — 3 cửa: kiểm đầu vào, danh sách trắng dịch vụ đẩy, gộp trùng / chuyển chủ / 10 máy, khách từ token
+             server/routes/kh/index.js — khai 3 route sau xacThucKhach · server/routes/kh/quay.js — móc donXong SAU res.json của "Xong" + GET /thong-bao
+             server/routes/backup.js — tb_thiet_bi bỏ cột bí mật; hai bảng không khôi phục
+             client/src/pages/CaiDat/ThongBaoKhach.jsx (mới) + AppKhachHang.jsx + utils/api.js — công tắc, câu tin, "đã cài / chưa cài"; client/dist build lại
+             HOP_DONG_API_KH.md v27 · cong_cu/thu_HOPDONG_KH.js (gọi 3 cửa, phép v27) · cong_cu/thu_THONGBAO1.js (mới)
+BÀI THỬ:     thu_THONGBAO1 trên bản chưa vá → ĐỎ 7 đạt · 93 hỏng (T1… cửa 404, bảng không có, T15 0 tin, T26 404, T33/T34…); sau vá → XANH 138/0.
+             thu_HOPDONG_KH bản mới trên gốc → ĐỎ ở v27 + nguồn mã thietBi.js; sau vá 135/0. Đột biến 56/56 bị bắt (đối chứng 138/0).
+ĐÃ RÀ K4:    grep "tien_trinh_quay = 'xong'|doiTienTrinh" server/ → 3 chỗ (donApp tự xong 2 — đúng không gửi; doiTienTrinh 1 — chỗ móc, gọi duy nhất từ quay.js)
+             grep "APNS_|VAPID_" server/ → 1 file (khoaThongBao.js; T31 canh) · đường xoá máy → 4 trong việc (DELETE, tự gỡ, quá 10, chuyển chủ) + 1 ngoài
+             Phạm vi (registrations.js xoá khách, XOA-TK-1 → PH4/PH5) · đường xuất sao lưu → 3 (export-all, export/:table, tu-dong) cùng docBang có boCot.
+CHƯA KIỂM:   Gửi THẬT tới Apple APNs / Google·Mozilla·Apple·Microsoft Web Push (chưa có khoá — chỉ thử với máy chủ giả trên 127.0.0.1). Giao diện thẻ
+             Cài đặt trên điện thoại (chỉ build + đọc mã; 3 thao tác thử tay ở trên). Khoá thật dán trên Render (định dạng .p8 nhiều dòng — đã thử LF / CRLF / "\n"
+             bằng khoá sinh, không bằng khoá Apple thật). Node trên Render có chạy import() gói ESM web-push (chạy được trên Node 22 ở đây; Render chưa đo).
+             Nhánh `!d.khach_id` (khách đã bị xoá) không có ca (PH12). Gõ đúng chữ nhưng chọn sai môi trường APNs → tự gỡ máy (PH15, chưa chặn).
+GIT:         dcbd170e THONG-BAO-1: SO CA cho 6 bai thu do commit ghep main doi (cong A16)
+             ff236b96 THONG-BAO-1 vong sua 4 (chat soat thay): cap nhat so dot bien 56/56, danh sach ten dot bien
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 4 — chi tiết ở ## Bài học
+```
+
+HEAD ĐÃ KIỂM: dcbd170e
