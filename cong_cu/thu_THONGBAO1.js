@@ -54,17 +54,18 @@ datEnv(APNS, true); datEnv(VAPID, true);
 const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
 let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => {
-  if (dung) { dat++; console.log(`  ${C.xanh}✓${C.het} ${ten}`); } else { hong++; console.log(`  ${C.do}✗ ${ten}${them ? '  — ' + them : ''}${C.het}`); }
+  if (dung) { dat++; logGoc(`  ${C.xanh}✓${C.het} ${ten}`); } else { hong++; logGoc(`  ${C.do}✗ ${ten}${them ? '  — ' + them : ''}${C.het}`); }
 };
-const muc = (t) => console.log(`\n${C.dam}${t}${C.het}`);
 const nhatKy = [];
 const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const muc = (t) => logGoc(`\n${C.dam}${t}${C.het}`);
 const chuoi = (x) => (typeof x === 'string' ? x : x instanceof Error ? x.stack || x.message : (() => { try { return JSON.stringify(x); } catch { return String(x); } })());
 const gom = (...a) => { nhatKy.push(a.map(chuoi).join(' ')); };
+// Log máy chủ bị GOM suốt lượt chạy (cả việc gửi nền sau khi đã trả lời quầy) — dòng của bài in bằng logGoc.
 const imLang = () => { console.log = gom; console.error = gom; console.warn = gom; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 // Ca bọc: lỗi ném ra (bảng chưa có, hàm chưa có…) → ✗ đúng ca đó, không sập bài.
-const ca = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(ten + ' (ném lỗi)', false, String(e && e.message).slice(0, 160)); } };
+const ca = async (ten, fn) => { try { await fn(); } catch (e) { k(ten + ' (ném lỗi)', false, String(e && e.message).slice(0, 160)); } };
 const ngu = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const cho = async (dk, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await dk()) return true; await ngu(20); } return !!(await dk()); };
 
@@ -126,7 +127,7 @@ async function main() {
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   let thongBao = null;
   try { thongBao = require(path.join(MAY_CHU, 'utils', 'thongBao.js')); } catch { thongBao = null; }
-  noiLai();
+ 
 
   const tkVai = async (role) => {
     if (role !== 'owner') await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", ['tb1_' + role, role, role]);
@@ -145,7 +146,7 @@ async function main() {
       const tho = Buffer.from(await r.arrayBuffer());
       let j = {}; try { j = JSON.parse(tho.toString('utf8')); } catch { /* không phải JSON */ }
       return { status: r.status, j, tho, ms: Date.now() - t0 };
-    } finally { noiLai(); }
+    } finally { /* log vẫn gom */ }
   };
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
   const caiDat = (key, v) => (v === null ? db.run('DELETE FROM pos_settings WHERE key = ?', [key])
@@ -227,7 +228,7 @@ async function main() {
     const cotTin = (await db.query('PRAGMA table_info(tb_da_gui)')).map((c) => c.name);
     k('T12 tb_da_gui không có cột token / nội dung', !cotTin.some((c) => /token|dia_chi|noi_dung|p256dh|auth/.test(c)), cotTin.join(','));
     const chay = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
-    imLang(); const lai = await chay.chayNangCap({ beginTransaction: db.beginTransaction, query: db.query }); noiLai();
+    imLang(); const lai = await chay.chayNangCap({ beginTransaction: db.beginTransaction, query: db.query });
     k('T12 chạy bộ nâng cấp lần hai → không hỏng', lai.hong === null, String(lai.hong));
   });
 
@@ -432,7 +433,7 @@ async function main() {
     k('T15 hai máy cùng bấm "Xong" + bấm lại → một 200, còn lại 409; vẫn MỘT tin APNs', [x1, x2, x3].filter((r) => r.status === 200).length === 1 && n === 1, `${x1.status}/${x2.status}/${x3.status} · ${n} tin`);
     const d2 = await donApp(A);
     await db.run("UPDATE pos_don_app SET tien_trinh_quay = 'xong' WHERE id = ?", [d2.id]);
-    imLang(); await Promise.all([thongBao.donXong(d2.id), thongBao.donXong(d2.id), thongBao.donXong(d2.id)]); noiLai();
+    imLang(); await Promise.all([thongBao.donXong(d2.id), thongBao.donXong(d2.id), thongBao.donXong(d2.id)]);
     await xongGui(d2.ma); await ngu(300);
     const n2 = apnsNhan.filter((m) => { try { return JSON.parse(m.than).ma_don === d2.ma; } catch { return false; } }).length;
     k('T15 gọi donXong ba lần song song cho cùng đơn → vẫn MỘT tin (khoá chống trùng)', n2 === 1, `${n2} tin`);
@@ -577,7 +578,7 @@ async function main() {
     imLang();
     let nem = false;
     try { for (const d of them) await thongBao.donXong(d.id); } catch { nem = true; }
-    noiLai();
+   
     const bo = await db.query("SELECT ma_don FROM tb_da_gui WHERE loi = 'hang_doi_day'");
     k('T28 hàng đợi đầy (200 đơn chờ) → đúng MỘT đơn bị bỏ, ghi lỗi hang_doi_day, không ném', !nem && bo.length === 1 && bo[0].ma_don === them[200].ma, `${bo.length} · ${nem}`);
     k('T28 log một dòng "hàng đợi đầy"', nhatKy.slice(canhTruoc).filter((l) => /hàng đợi đầy/.test(l)).length === 1);
@@ -612,7 +613,7 @@ async function main() {
     imLang();
     const kp = await fetch(goc + '/pos/backup/restore', { method: 'POST', headers: { Authorization: 'Bearer ' + tkChu }, body: fd });
     const kpj = await kp.json().catch(() => ({}));
-    noiLai();
+   
     k('T30 khôi phục file có trang máy nhận thông báo → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, bảng không đổi', kp.status === 400 && kpj.code === 'KHOI_PHUC_TRANG_TIEN_BI_CHAN'
       && (await db.query('SELECT id FROM tb_thiet_bi')).length === truoc, `${kp.status} · ${kpj.code}`);
   });
