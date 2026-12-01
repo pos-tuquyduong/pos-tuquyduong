@@ -130,3 +130,16 @@ BÀI HỌC:     KHOÁ 1 (đề xuất, ngoài Phạm vi: A16 so bằng chứng �
   (kèm `· CẢNH BÁO A16: thu_TOPPING2.js chạy trên gốc in 85 ca ≠ 98 ca ở head`). Mình KHÔNG ghi SỐ CA cho hai bài này vào bằng chứng của ANH-MON-2 (bằng chứng của chúng nằm ở `viec/TOPPING-2/`); xem Câu hỏi 1 — chat quyết cách tính mốc cho nhánh đã ghép main.
 
 HEAD ĐÃ KIỂM: 4e455009
+
+## Chat bàn 44 soát lần cuối (01.12.2026)
+- Nhánh DỰNG LẠI từ main db8a0cca (đã có #119 KHO-MON-1, #120 HAO-HUT-1, #121 SO-QUYET-DINH-1; commit gộp ghi nhầm "7e14544c"): commit ghép aa93b01 của chat bàn 43 sửa phiếu ngoài commit "PHIEU:" → cổng A7 đỏ,
+  không gỡ được khỏi lịch sử. Bản cũ giữ ở 6bb65b92 (máy, HEAD ĐÃ KIỂM 4e455009). Nay: `PHIEU: ANH-MON-2` (phiếu y bản đã duyệt) + một commit gộp toàn bộ
+  thay đổi của máy (diff 10fa29c5..6bb65b92, trừ dist) + giải xung đột: HOP_DONG_API_KH.md giữ dòng "Bổ sung 30.11 · KHO-MON-1" dưới v24 rồi v25;
+  SanPham.jsx lấy bản KHO-MON-1, sửa chú thích đầu file "≤ 120 KB" → 200 KB / 1000 × 1000 (bài B8 thu_ANHMON2 khoá); build lại client/dist.
+- Chat chạy trên head: thu_ANHMON2 26/0 · thu_ANHMON1 80/0 · thu_HOPDONG_KH 124/0 · thu_KH1 157/0 · thu_KHOGON2 95/0 (main thêm 1 ca → SỐ CA 94 → 95) ·
+  thu_KHOMON1 121/0 · thu_TOPPING2 98/0 · thu_HAOHUT1 97/0. `--day-du`: PASS 147 · FAIL 1 (thu_NDAPI1 — hỏng y hệt trên main trong hộp cát chat, express
+  môi trường; cổng PR chạy xanh). `cong.js tinh . origin/main HEAD viec/ANH-MON-2` ĐẠT sau dòng dưới. `cong.js chay` → dựa vào check `cong-chay` của PR.
+- Câu hỏi máy (A6 / A7 do commit ghép của chat): đã xử lý bằng việc dựng lại nhánh như trên. Phát hiện máy: kiem_tra_truoc_khi_giao.js:833 chú thích "(hợp đồng v24)"
+  — để lại (file luật, chỉ chú thích); ảnh món 200 KB / quầy hiện 44 px → theo dõi tốc độ mở quầy qua 4G khi thử tay.
+
+HEAD ĐÃ KIỂM: cfae693b
