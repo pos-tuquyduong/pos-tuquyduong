@@ -192,3 +192,18 @@ BÀI HỌC:
 - KHOÁ: mỗi dòng trong bảng "Vòng sửa" khẳng định một hành vi phải trỏ tới một ca + một đột biến bắt được ("hạn mặc định theo lucLo" không có ca, đột biến SỐNG).
 - NGUYÊN TẮC (K5): "không tìm thấy thì cho tạo" phải so KHỚP ĐÚNG tên, không so chuỗi con của danh sách gợi ý.
 - NGUYÊN TẮC (K7): thành phần dùng chung không được sửa thẳng mảng nhận qua props; báo lên màn cha hoặc tải lại.
+
+## Vòng sửa 4 (01.12 — LUAT §6.5: soát vòng 3 chỉ còn lỗi NHẸ → phiên chính sửa đúng các lỗi lần soát nêu, không gọi agent soát nữa)
+| Lỗi soát vòng 3 | Sửa | Ca | Đột biến |
+|---|---|---|---|
+| 1 hạn mặc định theo giờ nhận thật chưa có ca | (code vòng 2 đã đúng) thêm ca khoá | T9m (sửa D+4 bỏ trống hạn → hạn lô 12.12) | VS-HAN-THEO-SUA (trước SỐNG, nay BẮT) |
+| 2 dòng "+ Tạo nguyên liệu mới" chỉ khi không có gợi ý | `chung.choTaoNL` — so KHỚP ĐÚNG tên không dấu | T14e | BV-TAO-KHOP-DUNG |
+| 3 bấm lại chip đang chọn xoá giá | `doiChip` bỏ qua khi `c === f.chip` | T21d | BV-CHIP-LAI |
+| 4 ChonDonVi `ds.push` sửa mảng của màn cha | báo `onThem(x)`; Nhận hàng · Phát sinh · Chỉnh tồn · thẻ (nhập + xuất) tự nối vào bản của mình | T22 | VS-DS-PUSH |
+Tổng 40 / 40 BẮT (đối chứng 104 · 0). `npm test -- --day-du` PASS 148 · FAIL 0, dist khớp src. Chrome chụp lại 12 ảnh (390 / 820 / 1.280): tràn ngang 0 px cả 12.
+Nghi ngờ vòng 3 ghi Phát hiện (không sửa — không phải lỗi lần soát nêu):
+- sửa phiếu nhận THÊM nguyên liệu mới → lô mang ngày nhận cũ nhưng số lô lớn nhất → 1A lấy giá lô đó làm "mới nhất" (giá vẫn là giá thật của một lô; hiếm).
+- 1A + lô giá 0 đồng (khuyến mãi) đặt giá nhập = 0 tới lần nhận sau — đúng chữ 1A, chủ quán xem có muốn bỏ qua lô 0 đồng không.
+- sửa phiếu nhận ở XemPhieu chỉ gửi lượng → lô sửa mất "2 gói" ở lịch sử lô (giá vẫn đúng).
+- trungKhac đọc ngoài giao dịch rồi mới ghi — hai người đổi tên cùng lúc có thể lọt (rất hiếm; không tiền).
+SOÁT LẦN CUỐI: chat soát thay
