@@ -221,6 +221,10 @@ async function main() {
     const x1 = await goiXe(c1), t1 = await docThe(c1.id);
     k('X1 tạo chuyến Ahamove 500 → 502 chữ bận + ly_do ban; thẻ ghi chữ bận, về trạng thái cũ, chưa có mã chuyến', x1.status === 502 && x1.j.error === BAN && x1.j.ly_do === 'ban'
       && t1.loi === BAN && t1.trang_thai === c1.trang_thai && !t1.ma_ahamove && Number(t1.loi_mang) === 0, J([x1.status, x1.j, t1.loi, t1.trang_thai, t1.ma_ahamove]));
+    A.tao = { st: 429 };
+    const x1b = await goiXe(c1), t1b = await docThe(c1.id);
+    k('X1b tạo chuyến Ahamove 429 → chữ bận (trả + thẻ), ly_do ban', x1b.status === 502 && x1b.j.error === BAN && x1b.j.ly_do === 'ban' && t1b.loi === BAN,
+      J([x1b.status, x1b.j, t1b.loi]));
     A.tao = { st: 400, than: THAN_LOI('INVALID_PARAMS') };
     const x2 = await goiXe(c1), t2 = await docThe(c1.id);
     k('X2 tạo chuyến Ahamove 400 → "Ahamove từ chối gọi xe — thử lại" (trả + thẻ), ly_do tu_choi', x2.status === 502 && x2.j.error === TU_CHOI_XE && x2.j.ly_do === 'tu_choi'
