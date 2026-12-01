@@ -80,7 +80,9 @@ function dungChungChiGia(forge) {
   const cKy = cap(ky.pk, 'Pass Type ID GIA (bai thu)'); cKy.setIssuer(cCa.subject.attributes); cKy.sign(ca.sk, forge.md.sha256.create());
   const matKhau = 'mat-khau-gia-' + crypto.randomBytes(6).toString('hex');
   const der = forge.asn1.toDer(forge.pkcs12.toPkcs12Asn1(ky.sk, [cKy], matKhau, { algorithm: '3des' })).getBytes();
-  return { p12: forge.util.encode64(der), matKhau, wwdrPem: forge.pki.certificateToPem(cCa), signerPem: forge.pki.certificateToPem(cKy) };
+  // .p12 xuất từ Keychain có thể kèm cả chứng chỉ trung gian (đứng TRƯỚC người ký) — K5
+  const derKem = forge.asn1.toDer(forge.pkcs12.toPkcs12Asn1(ky.sk, [cCa, cKy], matKhau, { algorithm: '3des' })).getBytes();
+  return { p12: forge.util.encode64(der), p12KemTrungGian: forge.util.encode64(derKem), matKhau, wwdrPem: forge.pki.certificateToPem(cCa), signerPem: forge.pki.certificateToPem(cKy) };
 }
 
 const BIEN = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', 'PASS_TYPE_ID', 'PASS_TEAM_ID', 'PASS_WWDR_PEM'];
@@ -121,7 +123,7 @@ async function main() {
       const r = await fetch(goc + url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
       const raw = Buffer.from(await r.arrayBuffer());
       let j = {}; try { j = JSON.parse(raw.toString('utf8')); } catch { /* tệp, không phải JSON */ }
-      return { status: r.status, j, raw, kieu: r.headers.get('content-type') || '', ten: r.headers.get('content-disposition') || '' };
+      return { status: r.status, j, raw, kieu: r.headers.get('content-type') || '', ten: r.headers.get('content-disposition') || '', cache: r.headers.get('cache-control') || '' };
     } finally { noiLai(); }
   };
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
@@ -187,6 +189,7 @@ async function main() {
   const logOk = nhat.join('\n'); nhat = null;
   k('A1 200 + Content-Type application/vnd.apple.pkpass', r.status === 200 && r.kieu.startsWith('application/vnd.apple.pkpass'), `${moTa(r)} · ${r.kieu}`);
   k('A1 Content-Disposition: attachment; filename="tuquyduong.pkpass"', /^attachment;\s*filename="tuquyduong\.pkpass"$/.test(r.ten), r.ten);
+  k('A1 Cache-Control: no-store (thẻ có mã QR thành viên — không để proxy / trình duyệt giữ)', r.status === 200 && /\bno-store\b/.test(r.cache), r.cache);
   k('A3 ca thành công (200) KHÔNG in mật khẩu / .p12 / khoá riêng ra log', r.status === 200 && !logOk.includes(gia.matKhau) && !logOk.includes(gia.p12.slice(0, 40)) && !/PRIVATE KEY/.test(logOk), logOk.slice(0, 120));
   const zip = giaiZip(r.raw) || {};
   const TEN_TEP = ['pass.json', 'manifest.json', 'signature', 'icon.png', 'icon@2x.png', 'logo.png', 'logo@2x.png'];
@@ -207,6 +210,9 @@ async function main() {
   const lieu = JSON.stringify(pass);
   const truongTen = [...(pass.storeCard?.primaryFields || []), ...(pass.storeCard?.secondaryFields || []), ...(pass.storeCard?.auxiliaryFields || []), ...(pass.storeCard?.headerFields || [])];
   k('A1 tên khách có trên thẻ (một trường của storeCard)', truongTen.some((f) => f.value === A.ten), JSON.stringify(truongTen));
+  const sc = pass.storeCard || {};
+  k('A1/A6 storeCard CHỈ có một trường chữ: primaryFields = [tên khách], các nhóm khác rỗng (không nhãn nào khác như "tích lũy" lọt vào)',
+    coThe && sc.primaryFields?.length === 1 && sc.primaryFields[0].value === A.ten && ['secondaryFields', 'auxiliaryFields', 'headerFields', 'backFields'].every((g) => !(sc[g] || []).length), JSON.stringify(sc));
   k('A1 màu theo bộ màu quán: backgroundColor / foregroundColor / labelColor dạng rgb(r, g, b)',
     ['backgroundColor', 'foregroundColor', 'labelColor'].every((t) => /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/.test(pass[t] || '')), `${pass.backgroundColor} ${pass.foregroundColor} ${pass.labelColor}`);
   const coThe = !!pass.serialNumber && !!pass.storeCard;   // ca "KHÔNG có X" chỉ có nghĩa khi thẻ có thật (K3: thẻ rỗng thì mọi ca KHÔNG-X xanh suông)
@@ -239,6 +245,16 @@ async function main() {
   } else k('A2 ĐỐI CHỨNG: đổi MỘT byte manifest → chữ ký KHÔNG còn kiểm được', false, 'chưa có tệp để thử');
   const dsCert = zip.signature && openssl.status === 0 ? spawnSync('openssl', ['pkcs7', '-inform', 'DER', '-in', ghi('sig2', zip.signature), '-print_certs'], { encoding: 'utf8' }).stdout || '' : '';
   k('A2 chữ ký kèm cả chứng chỉ trung gian WWDR (giả)', boTrang(dsCert).includes(boTrang(gia.wwdrPem)) && boTrang(dsCert).includes(boTrang(gia.signerPem)));
+  datBien({ PASS_CHUNG_CHI_P12: gia.p12KemTrungGian });
+  r = await goi('GET', TV, A.tk);
+  const kemZip = giaiZip(r.raw) || {};
+  const kemKy = kemZip['manifest.json'] && kemZip.signature && openssl.status === 0 ? xacThuc(kemZip['manifest.json'], kemZip.signature) : { status: 1 };
+  const kemNguoi = fs.existsSync(path.join(thuMucKy, 'nguoiky.pem')) ? fs.readFileSync(path.join(thuMucKy, 'nguoiky.pem'), 'utf8') : '';
+  k('K5 .p12 kèm cả chứng chỉ trung gian (đứng trước): vẫn 200, ký bằng ĐÚNG chứng chỉ cùng khoá riêng (không lấy nhầm chứng chỉ đầu)', r.status === 200 && kemKy.status === 0 && boTrang(kemNguoi) === boTrang(gia.signerPem), `${moTa(r)} ${(kemKy.stderr || '').trim().slice(0, 80)}`);
+  datBien({ PASS_WWDR_PEM: 'khong-phai-chung-chi-pem' });
+  r = await goi('GET', TV, A.tk);
+  k('A3 PASS_WWDR_PEM rác (có chữ nhưng không mở được thành chứng chỉ) → 503 THE_VI_CHUA_CAI, không 500', r.status === 503 && r.j.code === 'THE_VI_CHUA_CAI', moTa(r));
+  datBien();
 
   // ── D. Khách nào nhận thẻ của khách đó ───────────────────────────────────────────────────────────────────
   muc('[D] khách A chỉ nhận thẻ của A (lấy khách từ token, không từ tham số)');
@@ -299,20 +315,22 @@ async function main() {
   datBien({ PASS_WWDR_PEM: null });
   r = await goi('GET', TT, tkChu);
   k('A3 trạng thái: thiếu một biến → da_cai false', r.status === 200 && r.j.da_cai === false, JSON.stringify(r.j));
+  datBien({ PASS_WWDR_PEM: 'khong-phai-chung-chi-pem' });
+  r = await goi('GET', TT, tkChu);
+  k('A3 trạng thái: PASS_WWDR_PEM rác → da_cai false (cùng vị từ với cổng 503)', r.status === 200 && r.j.da_cai === false, JSON.stringify(r.j));
   datBien({ PASS_MAT_KHAU: 'sai-mat-khau' });
   r = await goi('GET', TT, tkChu);
   k('A3 trạng thái: mật khẩu .p12 sai → da_cai false (không báo "đã cài" khi chứng chỉ không dùng được)', r.status === 200 && r.j.da_cai === false, JSON.stringify(r.j));
   datBien();   // chứng chỉ ĐÚNG: có thật mới có thể lộ (ca trước chạy lúc mật khẩu sai → chứng chỉ rỗng, đột biến "lộ chứng chỉ" SỐNG)
   nhat = [];
   r = await goi('GET', TT, tkChu);
-  const toanBo =JSON.stringify(r.j) + nhat.join('\n'); nhat = null;
+  const toanBo = JSON.stringify(r.j) + nhat.join('\n'); nhat = null;
   k('A3 trạng thái KHÔNG trả / in chứng chỉ, mật khẩu, mã đội', r.status === 200 && !toanBo.includes(gia.matKhau) && !toanBo.includes(gia.p12.slice(0, 40)) && !toanBo.includes('ABCDE12345') && !/PRIVATE KEY/.test(toanBo));
   datBien();
   r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '1' } });
   k('A4 chủ quán bật công tắc qua PUT /api/pos/settings có sẵn (khoá the_vi_bat)', r.status === 200, moTa(r));
   r = await goi('GET', TT, tkChu);
   k('A4 trạng thái sau khi bật: bat true', r.j.bat === true && r.j.da_cai === true, JSON.stringify(r.j));
-  r = await goi('GET', TV, G.tk);
   const khachMoiBat = await khachMoi('Khách Sau Bật');
   r = await goi('GET', TV, khachMoiBat.tk);
   const batOk = r.status === 200;
