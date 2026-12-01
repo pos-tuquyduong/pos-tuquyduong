@@ -75,7 +75,7 @@ const NHOM_QUAN_LY = [
 
 // GON-MENU-1: hai thẻ của Settings đã dời về Kho › Thiết lập — dấu trang cũ `/settings?the=<mã>` tự chuyển (App.jsx). Lối mới ở MỘT chỗ này.
 const THE_DA_DOI = { products: '/kho?muc=nhomgia', inPhieu: '/kho?muc=caidat' };
-export const duongMoiCuaThe = (the) => (Object.hasOwn(THE_DA_DOI, the) ? THE_DA_DOI[the] : null);
+export const duongMoiCuaThe = (the) => (Object.prototype.hasOwnProperty.call(THE_DA_DOI, the) ? THE_DA_DOI[the] : null);
 
 // GON-MENU-1: lối KHÔNG vẽ thành nút (việc đã chuyển về Kho / Khách hàng) nhưng ô tìm vẫn chỉ đúng chỗ mới. Cùng khuôn nút: `quyen`, `tuKhoa`.
 const LOI_TAT = [

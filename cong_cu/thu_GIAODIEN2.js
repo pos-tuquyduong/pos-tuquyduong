@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *  THỬ GIAO-DIEN-2 — Quản lý 6 nhóm + tìm nhanh · mỗi nút mở thẳng đúng màn · gỡ chữ / trang SX · Khách hàng gọn · Hạng thành viên · chữ Thực thu
+ *  THỬ GIAO-DIEN-2 — Quản lý 6 → 5 nhóm (GON-MENU-1) + tìm nhanh · mỗi nút mở thẳng đúng màn · gỡ chữ / trang SX · Khách hàng gọn · Hạng thành viên · chữ Thực thu
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (menu.js còn lưới 7 ô BH-2, chưa có timMuc / locKhach / PinChuQuan.jsx, còn chữ SX). Xanh ngay = vô giá trị (K3).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_GIAODIEN2.js [--goc <thư mục gốc bản sao>]      (in "n đạt · m hỏng")
@@ -80,13 +80,13 @@ async function main() {
   const M = await nap('pages', 'QuanLy', 'menu.js');
   const L = await nap('pages', 'QuanLy', 'locKhach.js');
 
-  // ═══ A · Quản lý: 6 nhóm + tìm nhanh ═══════════════════════════════════
-  muc('A1 · 6 nhóm đúng tên / thứ tự / nút; ẩn theo quyền');
+  // ═══ A · Quản lý: 5 nhóm + tìm nhanh ═══════════════════════════════════
+  muc('A1 · 5 nhóm đúng tên / thứ tự / nút; ẩn theo quyền');
   k('A0 nạp được QuanLy/menu.js', !M.loiNap, M.loiNap || '');
   const luoi = (q) => f(M, 'luoiQuanLy')(q);
   let day = [];
   try { day = luoi(tatCa); } catch (e) { k('A1a luoiQuanLy(chủ quán) chạy được', false, e.message); }
-  k('A1b đúng 6 nhóm, đúng tên và thứ tự M1', bang(day.map((g) => g.ten), NHOM_TEN), JSON.stringify(day.map((g) => g.ten)));
+  k('A1b đúng 5 nhóm (GON-MENU-1), đúng tên và thứ tự M1', bang(day.map((g) => g.ten), NHOM_TEN), JSON.stringify(day.map((g) => g.ten)));
   k('A1c đúng số nút, đúng tên + thứ tự từng nhóm (bảng B1 + 2 nút phiếu thêm)', bang(day.map((g) => (g.nut || []).map((n) => n.ten)),
     NHOM_TEN.map((t) => BANG.filter((b) => b[0] === t).map((b) => b[1]))));
   const nutPhang = day.flatMap((g) => g.nut || []);
@@ -114,7 +114,7 @@ async function main() {
   k('A2e "vi" và "so du" → có Danh sách khách', ten('vi').includes('Danh sách khách') && ten('so du').includes('Danh sách khách'));
   k('A2f "nhan vien" → Tài khoản nhân viên', ten('nhan vien').includes('Tài khoản nhân viên'));
   k('A2g có dấu + hoa thường như nhau: "PIN", "Giờ Mở Cửa", "HẠNG VÀNG"', bang(ten('PIN'), ten('pin')) && bang(ten('Giờ Mở Cửa'), ten('gio mo cua')) && bang(ten('HẠNG VÀNG'), ten('hang vang')));
-  k('A2h rỗng / chỉ khoảng trắng → đủ 6 nhóm', bang(tim('', tatCa).map((g) => g.ten), NHOM_TEN) && bang(tim('   ', tatCa).map((g) => g.ten), NHOM_TEN));
+  k('A2h rỗng / chỉ khoảng trắng → đủ 5 nhóm', bang(tim('', tatCa).map((g) => g.ten), NHOM_TEN) && bang(tim('   ', tatCa).map((g) => g.ten), NHOM_TEN));
   k('A2i không khớp → danh sách rỗng', bang(tim('zzzqqq', tatCa), []));
   k('A2j kết quả lọc giữ cả quyền: quản lý gõ "pin" → không thấy gì', bang(ten('pin', QUAN_LY), []) && bang(ten('gio', QUAN_LY).sort(), ['Giờ mở cửa', 'Giờ vàng'].sort()), ten('gio', QUAN_LY).join('|'));
   k('A2k kết quả giữ dạng nhóm (có `ten` nhóm + `nut`) — lưới chỉ còn nút khớp', (() => { const r = tim('pin'); return Array.isArray(r) && r.length === 1 && r[0].ten === 'Cài đặt quán' && r[0].nut.length === 1; })());
@@ -130,7 +130,7 @@ async function main() {
   k('A3c index.css: lưới Quản lý 3 cột ở máy tính', /\.ql-luoi\s*\{[^}]*repeat\(3/.test(css));
   k('A3d index.css: trong @media (max-width: 768px) lưới đổi thành danh sách 1 cột, dòng cao ≥ 52px', /\.ql-luoi\s*\{[^}]*grid-template-columns:\s*1fr\s*;/.test(m768) && /\.ql-nut[^{]*\{[^}]*min-height:\s*(5[2-9]|[6-9]\d)px/.test(m768));
   k('A4a ô "Dọn dữ liệu thử" còn, chỉ owner, trỏ /don-thu', /Dọn dữ liệu thử/.test(ql_jsx) && /role === 'owner'/.test(ql_jsx) && /\/don-thu/.test(ql_jsx));
-  k('A4b ô đó NẰM NGOÀI 6 nhóm (menu.js không có)', !/Dọn dữ liệu thử|don-thu/.test(SX('pages', 'QuanLy', 'menu.js')));
+  k('A4b ô đó NẰM NGOÀI các nhóm (menu.js không có)', !/Dọn dữ liệu thử|don-thu/.test(SX('pages', 'QuanLy', 'menu.js')));
 
   // ═══ B · mở thẳng đúng màn ══════════════════════════════════════════════
   muc('B1 · mỗi `to` là route có thật, mỗi ?the= là thẻ có thật + đúng quyền');

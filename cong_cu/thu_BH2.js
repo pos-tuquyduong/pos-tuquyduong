@@ -188,7 +188,7 @@ async function main() {
     return d['Bán hàng'] === '/' && d['Đơn hàng'] === '/orders' && d['Khách hàng'] === '/customers' && d.Kho === '/kho' && d['Quản lý'] === '/quan-ly' && d['Hôm nay'] === '/hom-nay';
   });
   const luoi = (q) => (M.luoiQuanLy ? M.luoiQuanLy(q) : []);
-  const lien = (q) => luoi(q).map((o) => `${o.ten}:${o.nut.map((l) => l.to).join('+')}`);   // GIAO-DIEN-2: lưới 6 nhóm (mẫu chủ quán duyệt 17.11), nút = `nut`
+  const lien = (q) => luoi(q).map((o) => `${o.ten}:${o.nut.map((l) => l.to).join('+')}`);   // GIAO-DIEN-2: lưới nhóm (mẫu chủ quán duyệt 17.11; GON-MENU-1: còn 5), nút = `nut`
   // `tatCa` của bài này chỉ có 4 quyền (view_reports, manage_users, approve_refund, view_customer_balance) → nút đòi quyền khác (manage_settings…) ẩn, nhóm hết nút ẩn.
   thu('F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền', () => bang(lien(tatCa), [
     'Khuyến mãi:/discount-codes', 'Tiền & báo cáo:/reports?tab=doisoat+/refunds+/reports',

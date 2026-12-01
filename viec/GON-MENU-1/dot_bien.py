@@ -40,8 +40,10 @@ DOT_BIEN = [
   ('VS-TIM-MON-MAT', [(MN, "  { ten: 'Món & công thức', to: '/kho',", "  { ten: 'Món & công thức', to: '/customers',", 1)], r'✗ A4d '),
   ('VS-LOI-TAT-KHACH-MAT', [(MN, "  { ten: 'Danh sách khách', to: '/customers', tuKhoa: ['khach hang', 'vi', 'so du', 'diem', 'sinh nhat', 'nap tien'] },\n];", "];", 1)], r'✗ A4 gõ "danh sách khách"'),
   # ── B3: lối cũ ──
-  ('BV-DONG-THE-CU', [(MN, "export const duongMoiCuaThe = (the) => (Object.hasOwn(THE_DA_DOI, the) ? THE_DA_DOI[the] : null);", "export const duongMoiCuaThe = () => null;", 1)], r'✗ B3a '),
-  ('VS-CHUYEN-NHAM-THE-KHAC', [(MN, "(Object.hasOwn(THE_DA_DOI, the) ? THE_DA_DOI[the] : null)", "(THE_DA_DOI[the] ?? null)", 1)], r'✗ B3b '),
+  ('BV-DONG-THE-CU', [(MN, "export const duongMoiCuaThe = (the) => (Object.prototype.hasOwnProperty.call(THE_DA_DOI, the) ? THE_DA_DOI[the] : null);", "export const duongMoiCuaThe = () => null;", 1)], r'✗ B3a '),
+  ('VS-CHUYEN-NHAM-THE-KHAC', [(MN, "(Object.prototype.hasOwnProperty.call(THE_DA_DOI, the) ? THE_DA_DOI[the] : null)", "(THE_DA_DOI[the] ?? null)", 1)], r'✗ B3b '),
+  # vòng sửa 2 (soát lần 2 dựng — SỐNG trên bài vòng 1): API trình duyệt mới làm sập /settings trên máy cũ
+  ('VS-HASOWN-MOI', [(MN, "Object.prototype.hasOwnProperty.call(THE_DA_DOI, the)", "Object.hasOwn(THE_DA_DOI, the)", 1)], r'✗ B3f '),
   ('BV-KHONG-CHUYEN-ROUTE', [(AP, "return moi ? <Navigate to={moi} replace /> : <Settings />;", "return <Settings />;", 1)], r'✗ B3c '),
   ('VS-KHO-BO-MUC', [(IX, "useState(() => (hopLe(timKiem.get('muc')) ? timKiem.get('muc') : 'viec'))", "useState('viec')", 1)], r'✗ B3d '),
   ('VS-KHO-MUC-KHONG-QUYEN', [(IX, "TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t))", "TAB_THIET_LAP.some((t) => t.ma === ma)", 1)], r'✗ B3d '),
