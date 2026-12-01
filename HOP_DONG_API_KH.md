@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 24
-NGAY: 2026-11-30
+PHIEN_BAN: 25
+NGAY: 2026-12-01
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -47,7 +47,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /don/:ma/huy` | có | — (`ma` = mã đơn App) | `ma_don, tien_trinh` |
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
 | `GET /giao/dia-chi` | có | `?q=<chữ khách gõ>` (≥ 2 ký tự mới có gợi ý) | `goi_y` (true = có gợi ý Ahamove), `data[] { ma, dia_chi }` — xem "Ghi chú v23" |
-| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan` — xem "Ghi chú v23" |
+| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do` — xem "Ghi chú v23", "Ghi chú v25" |
 | `POST /nhan-ma-bill` | có | `{ ma }` | kết quả nhận ưu đãi khách mới |
 | `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
@@ -67,6 +67,14 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   Token của `gia-han` / `dang-nhap/mat-khau` / `PUT /mat-khau` KHÔNG mang quyền "vừa xác minh mã".
 - **Quầy xoá mật khẩu** (khách quên, chủ quán / quản lý bấm): mọi token cũ → 401; `co_mat_khau` → `false`; khách đăng nhập bằng mã rồi đặt lại.
 - `GET /toi` thêm `co_mat_khau` (true / false) — App dùng để hiện "Đặt mật khẩu" hay "Đổi mật khẩu". Quán không xem được mật khẩu (POS chỉ giữ băm).
+
+### Ghi chú v25 — toạ độ ghim của báo phí giao (GIAO-TOA-DO-1, thư App 01.12 câu 2)
+- `POST /giao/bao-phi` trả thêm `toa_do`: `{ lat, lng }` (số, độ thập phân) = ĐÚNG điểm Ahamove dùng tính `km` và cho tài xế tới khi gọi xe
+  (cách gợi ý: toạ độ của gợi ý khách chọn; cách chữ: toạ độ Ahamove trả về khi báo phí). Dùng để App hiện "Xem chỗ ghim" (bản đồ) trước khi khách
+  bấm "Đúng địa chỉ này" — ghim lệch / bị đẩy ra xa thì khách thấy bằng mắt.
+- `toa_do` có thể `null` (Ahamove không trả toạ độ, thiếu một nửa, hoặc nằm ngoài khung Việt Nam) → App ẨN "Xem chỗ ghim", luồng còn lại như v23.
+- App KHÔNG lưu `toa_do` và KHÔNG gửi lại cho POS — đơn dùng `ma_bao_phi`, máy chủ giữ toạ độ của báo phí đó. `km`, `phi`, `can_xac_nhan`, hạn báo phí
+  không đổi.
 
 ### Ghi chú v23 — giao tận nơi bằng Ahamove (KH-MUA-2, chủ quán 27.10 · 02.11 · 04–06.11 · 29.11)
 - **Luồng:** `GET /giao/cai-dat` (`mo` false → ẩn "Giao tận nơi"; `dang_nhan` false → "ngoài giờ nhận giao `gio_nhan`") → khách gõ địa chỉ:
@@ -424,7 +432,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 24,
+  "phien_ban": 25,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -452,7 +460,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "POST", "duong": "/don/:ma/huy", "token": true, "tra": ["ma_don", "tien_trinh"] },
     { "pt": "GET", "duong": "/giao/cai-dat", "token": false, "tra": ["mo", "dang_nhan", "gio_nhan", "km_toi_da", "goi_y", "chu_khong_hoan"] },
     { "pt": "GET", "duong": "/giao/dia-chi", "token": true, "tra": ["goi_y", "data"] },
-    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan"] },
+    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan", "toa_do"] },
     { "pt": "PUT", "duong": "/mat-khau", "token": true, "tra": ["token"] },
     { "pt": "POST", "duong": "/dang-nhap/mat-khau", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh"] }
   ],
@@ -570,3 +578,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   (giỏ giao trước đây bị chặn — nay nhận). Không xoá / đổi tên trường cũ — App v21 gửi `tai_quan` chạy nguyên. (chat bàn 43 ghép sau MATKHAU-1 v23 → v23.)
 - v24 · 30.11.2026 · TOPPING-2 (chat bàn 43 ghép sau MATKHAU-1 v22 + KH-MUA-2 v23 → v24): `topping_toi_da_phan` (cấp ngoài `GET /menu`) đổi GIÁ TRỊ từ cố định 3 thành theo Cài đặt POS — chưa đặt = 10, chủ quán đặt được 1…20; vẫn là số nguyên, không bao giờ `null`. `so_phan` được nhận tới số này; vượt → 400 `TOPPING_SO_PHAN` như cũ (lời lỗi ghi số đang áp). Không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v18–v21 đọc số này sẵn nên chạy nguyên (App KH không phải đổi code; đọc lại số mỗi lần tải menu, đừng chép cứng 3).
   Bổ sung 30.11.2026 · KHO-MON-1 (KHÔNG tăng PHIEN_BAN — không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới): topping bán riêng trong `GET /menu` (món có `nhom: "topping"`) nay nằm thật trong nhóm Topping của POS, nên `nhom_ten` = "Topping" và `nhom_thu_tu` = số thứ tự nhóm Topping (thường là nhóm cuối) thay cho tên / thứ tự nhóm cũ của món. Món thường và mảng `topping[]` không đổi. App xếp theo `nhom` / `nhom_thu_tu` như cũ là đúng.
+- v25 · 01.12.2026 · GIAO-TOA-DO-1: `POST /giao/bao-phi` thêm `toa_do` (`{ lat, lng }` hoặc `null`) = điểm Ahamove dùng tính km và gọi xe — App hiện "Xem chỗ ghim" khi khác `null`, không lưu. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v23–v24 chạy nguyên. Xem "Ghi chú v25". (Số v25 lấy theo main 7e14544; ANH-MON-2 gộp trước thì lấy số kế tiếp lúc gộp.)
