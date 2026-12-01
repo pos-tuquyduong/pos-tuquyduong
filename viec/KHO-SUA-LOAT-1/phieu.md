@@ -140,3 +140,10 @@ có (phân quyền mới + khoá chỉ chủ quán lưu phân quyền, chặn nh
 - KHÔNG sửa server/routes/kh/**, server/utils/donApp.js, server/routes/orders.js, HOP_DONG_API_KH.md, client/src/pages/BanHang/**.
 - KHÔNG đổi tồn, giá vốn lô, cách tính hao hụt / kiểm kê / giá vốn; KHÔNG đổi luật duyệt xuất 27.11 (chỉ CHUYỂN chỗ cài sang pos_permissions); KHÔNG xoá cột / khoá cũ.
 - KHÔNG làm tải / nhận file Excel. KHÔNG đụng nhóm nguyên liệu (chỉ nhà cung cấp).
+
+## Bổ sung — chủ quán đồng ý 01.12.2026 19:10 (Phát hiện của KHO-THE-1, chat bàn 44 chép)
+- B-THE-1 (tiền vốn): nhận hàng / nhập lô có giá 0 đ (hàng tặng, hàng thử) KHÔNG kéo giá nhập của nguyên liệu về 0 — giữ giá nhập cũ (KHO-THE-1 1A: giá nhập theo lô mới
+  nhất CÓ GIÁ > 0). Ca thử: lô 0 đ sau lô 120.000 đ/kg → giá nhập vẫn 120.000; lô đầu tiên 0 đ → giá nhập 0 (không có gì để giữ). Đột biến: bỏ điều kiện > 0.
+- B-THE-2: ảnh nguyên liệu (`ANH_NGUYEN_LIEU`, client/src/pages/Kho/anh.js) dùng cùng vòng hạ chất lượng như ảnh món (`tran` + `ha`), trần = giới hạn máy chủ
+  của ảnh nguyên liệu — Safari ra JPEG vượt trần thì tự hạ, không báo lỗi oan. Ca thử: khối giả > trần ở lần đầu → hạ tới khi ≤ trần.
+- Huỷ phiếu nhận hàng: GIỮ giá nhập như hiện tại (không đổi — chủ quán đồng ý đề xuất máy KHO-THE-1).
