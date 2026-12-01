@@ -35,7 +35,7 @@ DOT_BIEN = [
   # ── A1 ──
   ('BV-MA-GUI-A1', [(G, "  if (cu) return cu;\n", "", 1)], r'✗ T1g '),
   ('BV-GIA-NHAP-LO-MOI', [(NH, "  await loNguyenLieu.capNhatGiaHan(tx, ds.map((d) => Number(d.nguyen_lieu_id)));\n", "", 1)], r'✗ T1f '),
-  ('VS-HAN-BO-NGAY', [(NH, "duLieu.hanLo(luc, d.hanNgay ?? han.get(d.nguyen_lieu_id)?.han_ngay)", "duLieu.hanLo(luc, han.get(d.nguyen_lieu_id)?.han_ngay)", 1)], r'✗ T1c '),
+  ('VS-HAN-BO-NGAY', [(NH, "duLieu.hanLo(lucLo, d.hanNgay ?? han.get(d.nguyen_lieu_id)?.han_ngay)", "duLieu.hanLo(lucLo, han.get(d.nguyen_lieu_id)?.han_ngay)", 1)], r'✗ T1c '),
   # ── A3 / A6 ──
   ('VS-PUT-GHI-DE', [(G, "'ton_toi_thieu', 'han_ngay']) if (k in b) c[k] = soHoacNull(b[k]);", "'ton_toi_thieu', 'han_ngay']) c[k] = soHoacNull(b[k]);", 1)], r'✗ T5 '),
   ('BV-DON-VI-DA-DUNG', [(G, "if (doiDonVi && await daDung(tx, id)) {", "if (false) {", 1)], r'✗ T6b '),
@@ -47,7 +47,7 @@ DOT_BIEN = [
   ('BV-SO-LO-PHIEU', [(D, "  if (p.dong) await loNguyenLieu.ganSoLo(csdl, p.dong);", "", 1)], r'✗ T9g '),
   ('BV-HUY-GIA', [(D, "  if (!r.loi) await capNhatGiaPhieu(tx, Number(req.params.id));", "", 1)], r'✗ T9i '),
   # ── B ──
-  ('VS-NCC-CO-DAU', [(G, "const khoa = tinh.tenKhongDau(ten);", "const khoa = tinh.chuanHoaTen(ten);", 1), (G, ".find((x) => tinh.tenKhongDau(x.ten) === khoa)", ".find((x) => tinh.chuanHoaTen(x.ten) === khoa)", 1)], r'✗ T13a '),
+  ('VS-NCC-CO-DAU', [(G, "const khoa = tinh.tenKhongDau(ten);\n  const r = (await", "const khoa = tinh.chuanHoaTen(ten);\n  const r = (await", 1), (G, ".find((x) => tinh.tenKhongDau(x.ten) === khoa)", ".find((x) => tinh.chuanHoaTen(x.ten) === khoa)", 1)], r'✗ T13a '),
   ('VS-GOI-Y-CHUNG', [(Q, "SELECT DISTINCT don_vi FROM kho_quy_cach ORDER BY don_vi", "SELECT DISTINCT don_vi FROM kho_quy_cach WHERE 0", 1)], r'✗ T12a '),
   # ── D ──
   ('BV-LO-TOM', [(D, "Object.assign(n, { lo: lo.get(Number(n.id)) || [], anh:", "Object.assign(n, { anh:", 1)], r'✗ T18a '),
