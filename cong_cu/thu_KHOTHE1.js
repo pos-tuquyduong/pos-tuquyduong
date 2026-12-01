@@ -78,6 +78,7 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_the', 'manager'], ['nv', 'nv_the', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");   // quản lý sửa món như quầy thật
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body, raw = null) => {
     imLang();
@@ -222,6 +223,7 @@ async function main() {
   const huy = await goi('chu', 'POST', `/kho/phieu/${R[0]}/huy`, { ly_do: 'nhận nhầm' });
   const t9c = await theCua('chu', loThu);
   k('T9c huỷ hẳn phiếu lô 1 → còn Lô số 3, 2 (lô 3 KHÔNG thành 2)', huy.status === 200 && js(soLoDs(t9c)) === '[3,2]', js(soLoDs(t9c)));
+  datGio('2026-12-05T09:00:00');   // chỉnh tay SAU lần huỷ (đồng hồ giả đứng yên → cùng giây là "tồn vừa đổi")
   const ton = await goi('chu', 'GET', '/kho/ton');
   const ct = await goi('chu', 'POST', '/kho/chinh-tay', { nguyen_lieu_id: loThu, thuc: 1, moc: ton.moc, moc_luc: ton.moc_luc, ly_do: 'đếm thừa', ma_gui: 'ct1' });
   const t9e = await theCua('chu', loThu);
