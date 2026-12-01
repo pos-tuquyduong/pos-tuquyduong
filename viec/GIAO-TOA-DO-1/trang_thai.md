@@ -176,3 +176,9 @@ CHƯA KIỂM:   Ahamove THẬT có trả lat/lng trong trả lời báo phí (es
              gốc trong nháp (không chạy trên checkout gốc thật — client/dist không có ở bản chép). Không thử tay trên điện thoại (không đổi màn).
 GIT:         xem `git log --oneline -2` ở câu trả lời cuối.
 BÀI HỌC:     KHOÁ 2 (1 đã làm: T12/T12b + đột biến; 1 đề xuất: unshallow) · NGUYÊN TẮC 3 (đề xuất KHUON_LOI.md K3) · BỎ 2 — chi tiết ở ## Bài học
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . 169b686^ HEAD viec/GIAO-TOA-DO-1` ở HEAD 50463c02, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 50463c02
