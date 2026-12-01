@@ -91,4 +91,11 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 1 · BỎ 4 — chi tiết bên dưới
 - Kho mây nông làm hai bài đỏ oan — `/lam-viec` bước 1.3 đã dặn `--unshallow`; BỎ.
 - Người gác chặn lệnh: dạng `cmd && cmd` sau lệnh node, `sed -i`, `git add <thư mục>`, chạy file có cụm bí mật trước khi commit — đều có hướng dẫn trong lý do chặn, làm theo; BỎ.
 - Số ca / tên đột biến ở hồ sơ lệch sau vòng sửa — cổng A16 · A17 đã bắt (đỏ), không cần khoá mới; BỎ.
+## Cổng
+`node tu_chay/cong.js chay . 55aaed0^ HEAD viec/GON-MENU-2` (HEAD ac884f67, cây sạch): `✓ CỔNG CHẠY ĐẠT`. Ba CẢNH BÁO A16 (không đỏ): thu_BH2 99 ca trên gốc / 100 ở head, thu_GIAODIEN4 112 / 110, thu_GONMENU2 60 / 63 — bài đổi số ca vì ca hỏng trên gốc ném lỗi sớm hoặc ca bị gộp; bằng chứng đỏ đã xem lại bằng tay ở `bang_chung_do.txt`.
+Trước đó: `npm test -- --day-du` PASS 151 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có sẵn); `dot_bien.py` 69/69 BẮT; Chrome 390 / 820 / 1280 px xanh.
+GIT: `git log --oneline -2` → `ac884f67 GON-MENU-2: cập nhật hồ sơ sau vòng sửa 2 …` · `86635691 GON-MENU-2: vòng sửa 2 — tải dòng Khách thấy trên App hỏng thì không vẽ số cũ …`; đã `git push -u origin viec/GON-MENU-2`, `git log origin/viec/GON-MENU-2..HEAD` rỗng (lúc ghi). Không merge, không PR.
+
 **Dọn:** không đề xuất xoá lời dặn nào (K1 bổ sung 11.11 "cập nhật mọi con số sau mỗi vòng sửa" vẫn đúng và cổng A16 / A17 chỉ canh số ca / tên đột biến, chưa canh số trong báo cáo).
+
+HEAD ĐÃ KIỂM: ac884f67
