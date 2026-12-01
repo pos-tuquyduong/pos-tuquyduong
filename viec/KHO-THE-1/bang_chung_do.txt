@@ -52,10 +52,16 @@ SỐ CA cong_cu/thu_KHODONVI1.js: 62
 SỐ CA cong_cu/thu_KHOGON1.js: 145
 SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_KHOMON1.js: 121
-SỐ CA cong_cu/thu_KHOTHE1.js: 95
+SỐ CA cong_cu/thu_KHOTHE1.js: 100
 
 == VÒNG SỬA 1 (soát độc lập) — bài thu_KHOTHE1.js đổi sau khi ghi (A16): chạy lại
 Gốc (python3 viec/KHO-THE-1/dot_bien.py --cay-goc 9b8f1d1a^ --bai cong_cu/thu_KHOTHE1.js, HEAD 53e7662c): thoát 1 · TỔNG: 18 đạt · 77 hỏng
    XANH TRÊN GỐC: T2 · T4b · T5b · T6d · T8d · T11a · T11c · T11d · T12b · T12d · T13e · T13c · T15e · T20c2 · T20g · K5a · K5b · K5c
    Ca mới đỏ trên code TRƯỚC vòng sửa (HEAD 9b98c89e): ✗ T9j … 7000 → 7000 · ✗ T13d … HTTP 200 · ✗ T16d … (thiếu han_ngay / me_ra) · ✗ T21 … [] → 91 đạt · 4 hỏng
 Code đã vá: 95 đạt · 0 hỏng → SỐ CA cong_cu/thu_KHOTHE1.js: 95 (dòng ở trên đã đổi 90 → 95). Đột biến: 32 / 32 BẮT (đối chứng 95 đạt · 0 hỏng).
+
+== VÒNG SỬA 2 (soát độc lập vòng 2) — bài thu_KHOTHE1.js đổi sau khi ghi (A16): chạy lại
+Gốc (python3 viec/KHO-THE-1/dot_bien.py --cay-goc 9b8f1d1a^ --bai cong_cu/thu_KHOTHE1.js, HEAD 1acc9097): thoát 1 · TỔNG: 19 đạt · 81 hỏng
+   XANH TRÊN GỐC: T2 · T4b · T5b · T6d · T8d · T11a · T11c · T11d · T12b · T12d · T13e · T13f · T13c · T15e · T20c2 · T20g · K5a · K5b · K5c
+   Ca mới đỏ trên code TRƯỚC vòng sửa 2 (HEAD 2e71ea3b): ✗ T9k (tao_luc 05.12) · ✗ T9l (han_ngay 3) · ✗ T13f (409 TEN_TRUNG) · ✗ T21b ({}) · ✗ T21c → 95 đạt · 5 hỏng
+Code đã vá: 100 đạt · 0 hỏng → SỐ CA cong_cu/thu_KHOTHE1.js: 100 (dòng SỐ CA ở trên đã đổi 95 → 100). Đột biến: 36 / 36 BẮT (đối chứng 100 đạt · 0 hỏng).

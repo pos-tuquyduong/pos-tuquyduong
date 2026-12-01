@@ -147,3 +147,19 @@ BÀI HỌC:
 - KHOÁ: ca "hai nhà cung cấp trùng không dấu có sẵn → PUT SĐT dòng thứ hai → 200".
 - NGUYÊN TẮC (K4): sửa một chỗ "giá + đơn vị" thì grep MỌI chỗ đổi đơn vị trong cả thư mục màn; đường sửa phiếu (huỷ + tạo mới) phải giữ giờ làm thật của phiếu cũ cho MỌI loại phiếu.
 - NGUYÊN TẮC (K7): thêm hàm mới thì đặt SAU khối chú thích + hàm cũ, không chèn vào giữa.
+
+## Vòng sửa 2 (01.12) — theo báo cáo soát vòng 2
+| Lỗi soát | Sửa | Ca đỏ trước | Đột biến |
+|---|---|---|---|
+| 1 sửa phiếu nhận lệch ngày nhập / hạn | `taoPhieuNhan({ lucLo })` — sửa phiếu nhận truyền giờ nhận thật (MIN tao_luc lô của phiếu cũ); hạn mặc định + lô + 1A theo giờ đó | T9k (lô 2 giữ 04.12) · T9l (sửa D+4 giữ hạn → han_ngay 7, điền sẵn 7, nhập 05.12) | BV-LUC-LO · VS-LUC-LO-KHO |
+| 2 đổi chip "Thêm nguyên liệu" giữ giá | `chung.nhapKhiDoiChip` — ô giá trống khi đổi chip | T21b | BV-DOI-CHIP-GIA |
+| 3 dữ liệu cũ trùng không dấu không sửa được SĐT | `ghiNguyenLieu.trungKhac` — giữ khoá tên của chính dòng thì qua | T13f | BV-TRUNG-CU |
+| 4 JSDoc C3 lạc chỗ | `giaKhiDoiDonVi` dời xuống SAU `kieuSauDoiNhom` | (chú thích) | — |
+| nghi ngờ T21 dò suông | T21 kiểm ĐÚNG thứ tự đối số `giaKhiDoiDonVi(f.gia, ds, f.dv, v)` | T21 | BV-GIA-DOI-DV |
+| nghi ngờ taoNL ghi đè | `doi` nhận hàm cập nhật; taoNL thêm dòng bằng `doi((x) => …)` | T21c | — |
+| K1 loNguyenLieu chú thích nơi gọi | thêm huỷ / sửa (capNhatGiaPhieu) | — | — |
+Neo đột biến đổi theo code: VS-HAN-BO-NGAY (lucLo), VS-NCC-CO-DAU (khoa trong timTrung). Tổng 36 / 36 BẮT. `npm test -- --day-du` PASS 148 · FAIL 0.
+Không sửa (ghi Phát hiện): huỷ phiếu nhận DUY NHẤT có giá → giá nhập giữ số của lô đã huỷ (chờ chủ quán: trống hay giữ — luật §6.6: giữ = an toàn hơn cho giá vốn,
+không về trống); ảnh JPEG dự phòng (máy không ra WebP) có thể > 23 KB → máy chủ trả 413 rõ lý do, chưa đo trên Safari; quản lý thêm món mới tạo "chưa định lượng"
+(phần công thức chỉ chủ quán — luật 26.10, dòng trạng thái báo đỏ sau khi Lưu); ca khôi phục sao lưu kế hoạch 12.10 hứa đã thay bằng phép tĩnh T20h (bảng ở
+BACKUP_TABLES, không ở danh sách không xuất Excel, base64 vừa ô) + Phát hiện khôi phục cũ — đường khôi phục chung của backup.js đã có bài thu_SAOLUU2.
