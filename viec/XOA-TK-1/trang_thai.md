@@ -162,3 +162,47 @@ giao dịch"; trên Turso thật hành vi khoá có thể khác → ghi CHƯA KI
 - `thu_XOATK1.js` HEAD: 96 đạt · 0 hỏng; gốc 9da1a55 vẫn 19 đạt · 61 hỏng (`bang_chung_do.txt`, SỐ CA 96).
 - Đột biến lần đủ: ĐỐI CHỨNG xanh 96/96 · 43/46 BẮT + 3 HỎNG (BV-GIAO-NHAN, BV-MA-DANG-NHAP, BV-THIEU-KHACH — neo cũ lạc sau khi gom câu riêng thành `xoaTrang`,
   khuôn K4 TU-CHAY-5) → sửa neo, chạy riêng 3 cái: 3/3 BẮT ⇒ **46/46**.
+
+### Soát độc lập lần 3 (sau vòng sửa 1) — chép NGUYÊN báo cáo
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. server/utils/xoaTaiKhoan.js:229-238 (chú thích :231, logic :236-237) + :246-248 — lỗi 2 mới sửa một phần. Phép chặn mới chỉ chặn khi id ≤ id lớn nhất của
+   trang Khách hàng; khách id lớn hơn bỏ qua với lý do "file không có dòng khách / đăng ký của họ". Lý do đó SAI: đăng ký chờ duyệt có trước khi tạo khách
+   (pos_registrations thêm ở registrations.js:126, khách tạo về sau); mã đăng nhập App có trước khách (maKhach.js:209 gọi taoKhach SAU khi đã có dòng mã trong
+   pos_kh_ma_dang_nhap); cả ba trang Đăng ký mới, Mã đăng nhập App KH, Lần thử App KH đều khôi phục được (backup.js:61-62, :68). File chụp lúc SĐT mới chỉ là
+   đăng ký chờ duyệt / mới xin mã: trang Khách hàng thay cả bảng nên không có dòng khách đó → kh null → chayLaiAnDanh bỏ qua (:248) → SĐT, tên thật còn trong
+   pos_registrations / pos_kh_ma_dang_nhap / pos_kh_lan_thu, không bị chặn, không ca thử. X16a chỉ dùng dkTruoc. Vòng sửa 1 (trang_thai.md:141) báo lỗi 2 đã
+   xử lý, không ghi CHƯA KIỂM / Câu hỏi. Giằng co với K5 của X16a → cần chủ quán chọn: chặn (X16a bị chặn), hay chấp nhận + Phát hiện. — K1 + K4 + K3 — NHẸ.
+2. viec/XOA-TK-1/trang_thai.md:154 — "diemKhach.js BALANCE_SQL không xuất" SAI: server/utils/diemKhach.js:85 có xuất BALANCE_SQL (cả ở gốc 9da1a55),
+   loyalty.js:25, :94 đang dùng → phần điểm của lỗi 6 KHÔNG ngoài Phạm vi; xoaTaiKhoan.js:183-184 nên gọi tx.queryOne(BALANCE_SQL, [k, now]). Voucher cũng
+   sửa được trong xoaTaiKhoan.js: voucherCode.js:130 xuất xetVoucherConDung. Riêng DON_CON đúng là không xuất (donApp.js:579-580, file Cấm). — K1 + "một quy
+   tắc một hàm" — NHẸ.
+3. viec/XOA-TK-1/dot_bien.py:76 — BV-SAO-LUU-RIENG chỉ đưa lỗi cũ trở lại cho xoaTrang; nhánh bản chép mã đăng nhập / lượt thử (xoaTaiKhoan.js:167-169,
+   `UPDATE ${ten} SET sdt = ?`) không có đột biến. Luật K3 TACH-GL. — K3 — NHẸ.
+4. server/utils/xoaTaiKhoan.js:146 — `if (!p) return` chỉ chặn '' và null; phone ' ', '0', chuỗi ngắn vẫn lọt (khuôn SO-LUONG-1) → cauChu REPLACE(' ' / '0'
+   → XOA-<id>) trên mọi ô ghi chú của bảng vừa khôi phục, cauAnh khớp nhầm. Chặn theo dạng SĐT hợp lệ + ca thử. — K4 — NHẸ.
+5. server/routes/backup.js:469 + xoaTaiKhoan.js:236 — dòng Khách hàng có ô id trống → Number(null) = NaN → Math.max(0, …) = NaN → `id <= NaN` luôn sai: phép
+   chặn tắt im lặng cả file. Lọc Number.isInteger trước khi lấy lớn nhất. — K7 — NHẸ.
+NGHI NGỜ:
+- Chặn oan (K5): quầy xoá đăng ký 'pending' của khách đã tự xoá (registrations.js:213-227; CAU_XOA_KHACH_TRANG xoá hẳn dòng pos_customers 'XOA-<id>' khi không còn
+  dấu vết) → mọi file sao lưu chụp sau đó thiếu dòng id ≤ lớn nhất → thieuTrangKhach chặn MÃI mọi khôi phục có trang khách, dù file không chứa SĐT thật nào.
+- Đơn App có giao: nhanDon chỉ đưa tien_trinh_quay lên 'dang_lam' (giaoHang.js:576); lên 'xong' chỉ khi quầy bấm Xong (DonApp.jsx:102-103), không tự xong khi giao
+  xong → quán không bấm Xong cho đơn giao thì khách bị CON_DON_DANG_LAM mãi. Vị từ khớp dsQuay nên quầy vẫn thấy đơn; cần hỏi thói quen ở quầy.
+- Math.max(0, ...idsKhach) (xoaTaiKhoan.js:236) dàn cả Set thành đối số — trang Khách hàng ~>100 nghìn dòng có thể RangeError → 500.
+- Lỗi 7 (tên con trong ghi chú sổ ví mẹ) "ngoài Phạm vi" vì chỗ GHI ở orders.js (Cấm); nhưng thay tên lúc xoá làm được trong xoaTaiKhoan.js — là quyết định thiết
+  kế (rủi ro REPLACE tên trùng), không phải ngoài Phạm vi.
+- `IN (...)` của xoaTrang (xoaTaiKhoan.js:158): id TEXT ở pos_man_khach_quay gắn tham số đúng kiểu; rỗng đã chặn bằng `ids.length ?`; rất dài chạm giới hạn biến
+  SQLite / Turso (32766), khó xảy ra với một khách.
+- Bản chép `_sao_luu_` chỉ xoá trắng id còn ở bảng thật; dòng đã xoá khỏi bảng thật mà còn trong bản chép thì không.
+Đã soát, không thấy lỗi: lỗi 3 cũ ('' / null, X17e), lỗi 5 cũ (vị từ đơn App trùng dsQuay: donApp.js:546-547 vs xoaTaiKhoan.js:73-74), lỗi 8 cũ (trang_thai.md:42-44)
+  sửa đúng; lỗi 4 cũ (customers.js ngoài Phạm vi) đúng; đột biến BV-THIEU-DONG / VS-THIEU-DONG-MOI / BV-SDT-RONG / VS-APP-LEFT-JOIN đưa đúng lỗi cũ trở lại; vòng
+  sửa không chạm boGiaTri; khôi phục chỉ owner (backup.js:442), pos_xoa_tai_khoan trong BANG_KHONG_KHOI_PHUC; vòng sửa không đụng client/src.
+NGHIỆM THU: 14/15 · thiếu D4 (cổng, /soat-bao-mat, thử tay — việc bước sau). Riêng B5 còn lỗ ở lỗi 1, B2 còn lỗ ở lỗi 7 cũ (Phát hiện).
+CHƯA SOÁT ĐƯỢC: không chạy bài thử / đột biến / --day-du (số lấy từ bang_chung_do.txt); không so băm dist; production có bản _sao_luu_ nào; App KH / SX.
+BÀI HỌC:
+- KHOÁ: phép chặn khôi phục dựa vào "id > lớn nhất = chưa có dữ liệu" phải có ca gieo dữ liệu CÓ TRƯỚC khi tạo khách (đăng ký chờ duyệt, mã đăng nhập).
+- KHOÁ: mỗi nhánh vá theo lỗi người soát báo có một đột biến riêng, kể cả nhánh phụ (mã đăng nhập bản chép).
+- NGUYÊN TẮC: trước khi ghi "X không xuất / file Cấm → Phát hiện", grep `module.exports` của file đó trong lượt này (K1).
+- NGUYÊN TẮC: chặn SĐT rỗng theo dạng SĐT hợp lệ, không chỉ chuỗi rỗng (K4 SO-LUONG-1).
+```

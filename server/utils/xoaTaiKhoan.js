@@ -12,7 +12,8 @@
  * SĐT mới cùng số đăng ký lại = khách MỚI: pos_customers.phone UNIQUE không vướng (bản cũ đã là K).
  */
 const { query, queryOne, beginTransaction } = require('../database');
-const { getNow } = require('./helpers');
+const { getNow, isValidPhone } = require('./helpers');
+const { BALANCE_SQL } = require('./diemKhach');   // MỘT vị từ "điểm còn hạn" với /diem
 const { ghiVi } = require('../routes/wallets');
 const { hanCacHang } = require('./membershipStatus');
 const { DK_GOI_CON_DUNG, ketThucGoi } = require('../routes/packages');
@@ -143,7 +144,7 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
     await tx.run(`UPDATE pos_customers SET phone = ?, name = ?, ${COT_XOA_KHACH.map((c) => `${c} = NULL`).join(', ')}, pin_sai = 0,
       phien_so = MAX(COALESCE(phien_so, 0) + 1, ?), updated_at = ? WHERE id = ?`, [k, t, phienSo, now, id]);
   }
-  if (!p) return;   // SĐT rỗng (file cũ chỉnh tay): chỉ đổi dòng khách theo id — câu theo SĐT sẽ khớp nhầm MỌI dòng trống
+  if (!isValidPhone(String(p ?? ''))) return;   // SĐT rỗng / ' ' / '0' (file cũ chỉnh tay): chỉ đổi dòng khách theo id — câu theo SĐT sẽ khớp nhầm hàng loạt
   const bangChep = chiBang ? [] : (await tx.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '\\_sao\\_luu\\_%' ESCAPE '\\'"))
     .map((r) => [r.name, r.name.replace(/^_sao_luu_\d+_/, '')]);
   const dich = (bang) => [...(co(bang) ? [bang] : []), ...bangChep.filter(([, goc]) => goc === bang).map(([ten]) => ten)];
@@ -179,9 +180,8 @@ async function boGiaTri(tx, id, now) {
     await ghiVi(tx, { phone: k, ten: tenAnDanh(id), loai: 'xoa_tai_khoan', soTien: -ra.so_du_bo, cachTra: null, ghiChu: LY_DO, nguoi: NGUOI, luc: now });
   }
   // Điểm: mỗi nhóm hạn còn sống một dòng −Σ nhóm, CÙNG hạn → tổng bằng 0 ở mọi thời điểm sau (nhóm âm → dòng dương).
-  const conHan = '(expires_at IS NULL OR expires_at > ?)';
-  ra.diem_bo = Math.max(0, Number((await tx.queryOne(`SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions
-    WHERE customer_phone = ? AND ${conHan}`, [k, now])).n));
+  const conHan = '(expires_at IS NULL OR expires_at > ?)';   // cùng vế của BALANCE_SQL (câu nhóm theo hạn không dùng lại được câu tổng)
+  ra.diem_bo = Math.max(0, Number((await tx.queryOne(BALANCE_SQL, [k, now])).points));
   await tx.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
     SELECT ?, 'expire', -SUM(points), NULL, expires_at, ?, ?, ? FROM pos_point_transactions WHERE customer_phone = ? AND ${conHan}
     GROUP BY expires_at HAVING SUM(points) <> 0`, [k, LY_DO, NGUOI, now, k, now]);
@@ -228,13 +228,16 @@ async function xoaTaiKhoan(kh) {
 
 /** Q5: đã có khách tự xoá mà file khôi phục mang trang dữ liệu khách (ngoài Khách hàng) trong khi trang Khách hàng THIẾU — hoặc có nhưng thiếu dòng
  *  của một khách đã xoá mà LÚC CHỤP đã tồn tại (id ≤ id lớn nhất của trang; `idsKhach` = id các dòng) → không biết SĐT cũ để ẩn danh lại.
- *  Khách tạo SAU ngày chụp (id lớn hơn) không chặn — file không có dòng khách / đăng ký của họ. → các bảng mang dữ liệu khách bị chặn | null. */
+ *  Khách tạo SAU ngày chụp (id lớn hơn) không chặn: file không có dòng khách của họ. CÒN LỖ (CHƯA KIỂM, chờ chủ quán — trang_thai ## Câu hỏi): đăng ký chờ
+ *  duyệt / mã đăng nhập App có TRƯỚC khi tạo khách có thể nằm trong file → SĐT đó không được ẩn danh lại. → các bảng mang dữ liệu khách bị chặn | null. */
 async function thieuTrangKhach(bangKhoiPhuc, idsKhach = new Set()) {
   const bangKhach = bangKhoiPhuc.filter((b) => b !== 'pos_customers' && BANG_CO_KHACH.has(b));
   if (!bangKhach.length) return null;
   const daXoa = (await query('SELECT khach_id FROM pos_xoa_tai_khoan')).map((r) => Number(r.khach_id));
-  const lonNhat = Math.max(0, ...idsKhach);
-  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || daXoa.some((id) => id <= lonNhat && !idsKhach.has(id)));
+  // thiếu dòng chỉ xét khách đã xoá mà dòng XOA-<id> CÒN trong bảng (quầy xoá hẳn dòng đó thì file sau này thiếu là đúng — không chặn mãi)
+  const conDong = new Set((await query('SELECT x.khach_id FROM pos_xoa_tai_khoan x JOIN pos_customers c ON c.id = x.khach_id')).map((r) => Number(r.khach_id)));
+  const lonNhat = [...idsKhach].reduce((m, x) => (x > m ? x : m), 0);   // không dàn Set thành đối số (trang rất dài); id hỏng (NaN) tự bị bỏ qua
+  const thieu = daXoa.length && (!bangKhoiPhuc.includes('pos_customers') || [...conDong].some((id) => id <= lonNhat && !idsKhach.has(id)));
   return thieu ? bangKhach : null;
 }
 

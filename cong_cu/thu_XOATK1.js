@@ -594,6 +594,22 @@ async function main() {
     const kh17e = await khachId(KHAC.id), a17e = await khachId(A.id);
     k("X17e dòng khôi phục SĐT rỗng: A thành XOA-<id>; khách khác có parent_phone '' GIỮ '' (không khớp nhầm mọi dòng trống)", r17e.status === 200
       && a17e?.phone === 'XOA-' + A.id && kh17e?.parent_phone === '', `${moTa(r17e)} · ${a17e?.phone} · ${JSON.stringify(kh17e?.parent_phone)}`);
+    // X17f — SĐT chỉ là dấu cách (không phải SĐT hợp lệ): cùng luật như rỗng
+    const r17f = await gui(tep([['Khách hàng', khachCu.map((x) => (x.id === A.id ? { ...x, phone: ' ' } : x.id === KHAC.id ? { ...x, parent_phone: ' ' } : x))]]));
+    const kh17f = await khachId(KHAC.id);
+    k("X17f dòng khôi phục SĐT ' ' (dấu cách): A thành XOA-<id>; khách khác có parent_phone ' ' GIỮ ' '", r17f.status === 200
+      && (await khachId(A.id))?.phone === 'XOA-' + A.id && kh17f?.parent_phone === ' ', `${moTa(r17f)} · ${JSON.stringify(kh17f?.parent_phone)}`);
+    // X17h — một dòng Khách hàng có ô id TRỐNG (chỉnh tay) không được làm tắt phép chặn (NaN) — file vẫn thiếu A + có Đăng ký → 400
+    const kt3 = await bamCSDL();
+    const { id: _boId, ...dongKhongId } = khachCu.find((x) => x.id === KHAC.id);   // eslint-disable-line no-unused-vars
+    const r17h = await gui(tep([['Khách hàng', [...khongA.filter((x) => x.id !== KHAC.id), { ...dongKhongId, id: null }]], ['Đăng ký mới', dkTruoc]]));
+    k('X17h trang Khách hàng có dòng id TRỐNG + thiếu A + Đăng ký → vẫn 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17h, 400, 'KHOI_PHUC_THIEU_KHACH') && kt3 === await bamCSDL(),
+      moTa(r17h));
+    // X17g (K5) — dòng XOA-<id> của một khách đã xoá bị quầy xoá HẲN khỏi bảng → file sau này thiếu dòng đó là đúng → KHÔNG chặn mãi
+    const dau = (await db.queryOne('SELECT khach_id FROM pos_xoa_tai_khoan WHERE khach_id <> ? ORDER BY id LIMIT 1', [A.id])).khach_id;
+    await db.run('DELETE FROM pos_customers WHERE id = ?', [dau]);
+    const r17g = await gui(tep([['Khách hàng', khachCu.filter((x) => x.id !== dau)], ['Đăng ký mới', dkTruoc]]));
+    k('X17g (K5) dòng khách đã xoá không còn trong bảng → file thiếu dòng đó + Đăng ký → 200 (không chặn mãi)', r17g.status === 200, moTa(r17g));
     // X17d (K5) — trang Khách hàng thiếu dòng khách đã xoá nhưng KHÔNG có trang khách nào khác → khôi phục được
     const r17d = await gui(tep([['Khách hàng', khongA]]));
     k('X17d (K5) chỉ trang Khách hàng (thiếu khách đã xoá, không trang khách khác) → 200', r17d.status === 200, moTa(r17d));
