@@ -66,3 +66,54 @@ Q1–Q4 của `ke_hoach.md`: chủ quán đã trả lời 01.12 19:10 (phiếu m
 | chặn SSRF endpoint | BV-CHAN-NOI-BO · VS-HAU-TO-HOST · VS-HAU-TO-KHONG-CHAM · VS-HTTP · BV-CONG |
 | kiểm đầu vào token / khoá / tên máy / cho_phep | VS-MA-MAY-63 · VS-MA-MAY-201 · BV-MA-MAY-THUONG · BV-P256DH-04 · VS-AUTH-15 · VS-TEN-MAY-41 · BV-CHO-PHEP-KIEU |
 | không lộ bí mật (log, sao lưu, khôi phục) | VS-LOG-MAY · BV-BO-COT · BV-KHONG-KHOI-PHUC |
+| (vòng sửa 1) khoá có mà sai dạng = chưa cài · không theo chuyển hướng khi gửi Web Push | BV-KIEM-P8 · BV-KIEM-VAPID · VS-LIEN-HE · BV-REDIRECT |
+
+Tên đột biến (51): BV-CHONG-TRUNG, VS-GUI-TRUOC-TRA, VS-GUI-TRONG-GD, VS-HET-GIO-60, BV-LOC-GIAO, BV-LOC-KHACH-GUI, BV-CHO-PHEP, BV-CONG-TAC-GUI,
+BV-CONG-TAC-CUA, BV-GO-410, BV-GO-BAD, BV-GO-WEB, VS-GO-500, BV-HANG-DOI, VS-HANG-DOI-201, VS-HANG-DOI-199, BV-TOC-DO, VS-TOC-DO-40, BV-MA-MOI-CHO,
+BV-CAT-TIEU-DE, VS-LOAI-TIN, BV-JWT-KID, BV-CANH-MOT-LAN, VS-DOC-KHOA-NGOAI, BV-KIEM-P8, BV-KIEM-VAPID, VS-LIEN-HE, BV-REDIRECT, BV-QUYEN-TRANG-THAI,
+BV-KHACH-DELETE, VS-KHACH-THAN, BV-CHUYEN-CHU, VS-TOI-DA-11, VS-TOI-DA-9, VS-GO-MAY-MOI, BV-GIU-MAY-VUA-DK, BV-CHAN-NOI-BO, VS-HAU-TO-HOST,
+VS-HAU-TO-KHONG-CHAM, VS-HTTP, BV-CONG, VS-MA-MAY-63, VS-MA-MAY-201, BV-MA-MAY-THUONG, BV-P256DH-04, VS-AUTH-15, VS-TEN-MAY-41, BV-CHO-PHEP-KIEU,
+VS-LOG-MAY, BV-BO-COT, BV-KHONG-KHOI-PHUC.
+
+## Bước 6 — kiểm
+- `npm test -- --day-du` (HEAD ba50db6, trước vòng sửa 1): ĐẾM PASS 152 · FAIL 0 · CẢNH BÁO 1. Hai bài cũ (thu_BH2 G1, thu_NDAPI1 A2) đỏ lúc đầu
+  vì kho NÔNG (thiếu commit cbbb809 …) — đã `git fetch --unshallow origin viec/THONG-BAO-1` (chỉ tải lịch sử), sau đó xanh.
+- Đột biến lần 1: 45/47 (2 quá hạn 400 s — đột biến "chờ gửi" làm T28 xếp 202 × 5 s) → sửa T28 dừng sớm khi xếp chậm; lần 2: 47/47 bị bắt.
+
+## Soát độc lập — vòng 1 (agent /ra-soat, nguyên văn)
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+- viec/THONG-BAO-1/trang_thai.md:49 — ghi "chi tiết + số ca ở `bang_chung_do.txt`", nhưng tệp viec/THONG-BAO-1/bang_chung_do.txt KHÔNG có (ls và git ls-files đều không thấy). LUAT §6.1 bắt buộc có tệp này, đủ dòng SỐ CA. — K1 (khẳng định không có căn cứ) + K6
+- trang_thai.md — mục A9 trống: không có kết quả npm test, --day-du, `node tu_chay/cong.js chay`, /ra-soat, /soat-bao-mat, cũng không có dòng "CHƯA KIỂM" (gửi thật tới Apple / Google); grep các từ đó trong trang_thai.md chỉ ra dòng 55 (tiêu đề bảng đột biến). — K6 / mẫu báo cáo mục 7
+- server/utils/thongBao.js:89 — `redirect: 'manual'` là lá chắn SSRF thứ hai (dịch vụ đẩy trả 3xx thì không đi theo), nhưng không có ca nào trong cong_cu/thu_THONGBAO1.js (máy chủ Web Push giả ở dòng 96–106 không bao giờ trả 3xx) và không có đột biến nào trong dot_bien.py:24–80. Gỡ `redirect: 'manual'` thì bài vẫn xanh. — K3 (lá chắn không có phép canh)
+- server/utils/thongBao.js:111–112 — mọi lỗi ném ra từ guiWeb / guiApns bị gom thành 'mang' hoặc 'het_gio', bỏ mất e.message. Ví dụ VAPID_LIEN_HE thiếu "mailto:" (web-push validateSubject ném lỗi: node_modules/web-push/src/vapid-helper.js:66–87), khoá .p8 hỏng (jwtApns ném lỗi trong khi tạo Promise, khoaThongBao.js:44), khoá VAPID sai độ dài. Khi đó MỌI tin ghi "webpush:mang" mãi mãi, trong khi màn Cài đặt vẫn hiện "đã cài" (quay.js:53 chỉ xét có hay không có biến). Lỗi cấu hình bị nuốt im lặng nên chủ quán không biết sửa ở đâu. — K4 (bổ sung 12–14.11: lỗi nuốt im lặng) / K7. Cách gọn: kiểm subject và độ dài khoá ngay trong khoaWeb() / khoaApns() (sai thì trả null + warn một lần với TÊN biến), hoặc log e.message (thông điệp không chứa khoá).
+
+NGHI NGỜ:
+- thietBi.js:120–122 + A6: công tắc tắt thì cả DELETE cũng trả 404. Khách đăng xuất lúc công tắc đang tắt thì máy không gỡ được; khi bật lại, tin đơn của khách cũ vẫn tới máy đó (có thể người khác đang dùng). Phiếu chốt như vậy nên đây không phải lỗi; ghi làm Phát hiện để chat cân nhắc cho DELETE đi qua dù công tắc tắt.
+- thongBao.js:126 — lọc đơn giao bằng `EXISTS pos_giao_chuyen`, không xét trạng thái chuyến. Chuyến giao bị huỷ, khách tự đến lấy → không có tin. Hướng an toàn (thiếu tin chứ không gửi nhầm); chưa có ca thử, chưa hỏi chủ quán.
+- thongBao.js:63–80 — mỗi máy, mỗi tin mở một kết nối http2 / TLS mới tới APNs rồi đóng ngay. Tài liệu Apple yêu cầu giữ kết nối và coi việc mở / đóng liên tục là tấn công từ chối dịch vụ. Với lưu lượng một quán thì gần như chắc vô hại, nhưng nên ghi lại.
+- Nhánh `!d.khach_id` (thongBao.js:129: đơn App mà khách không còn trong pos_customers) không có ca thử và không có đột biến.
+- ke_hoach.md T13 hứa phủ cả ba đường xuất, kể cả `GET /tu-dong`, nhưng bài chỉ gọi export-all và export/:table (thu_THONGBAO1.js:553, 564). Rủi ro thấp: /tu-dong dùng chung dungTepSaoLuu với export-all (backup.js:311–334).
+- T17 (thu_THONGBAO1.js:445) chỉ thử id lạ 999999, không dựng một đơn quầy thật. Không sao về mặt cấu trúc: cửa "Xong" chỉ nhận id pos_don_app.
+- --day-du: PASS 152 · FAIL 0 · CẢNH BÁO 1. Mình chỉ lưu 15 dòng cuối nên không đọc được nội dung cảnh báo đó.
+
+NGHIỆM THU:    8/9 mục có bằng chứng · mục thiếu: A9
+
+CHƯA SOÁT ĐƯỢC: gửi thật tới APNs / Web Push (chưa có khoá) · kết quả dot_bien.py lần 2 · `node tu_chay/cong.js chay` · nội dung CẢNH BÁO 1 của --day-du · giao diện ThongBaoKhach.jsx trên điện thoại · cách Node fetch xử lý redirect:'manual' khi gặp 3xx thật.
+
+BÀI HỌC:
+- KHOÁ: mỗi lá chắn SSRF (danh sách trắng lúc đăng ký VÀ không đi theo chuyển hướng lúc gửi) phải có ca thử + đột biến riêng.
+- KHOÁ: cổng A11/A12 nên kiểm tệp bang_chung_do.txt có mặt khi trang_thai.md nhắc tới nó.
+- NGUYÊN TẮC: lỗi cấu hình khoá (định dạng sai) phải lộ ra ở màn trạng thái "đã cài", không được gom chung thành lỗi mạng. "Có biến" ≠ "biến dùng được".
+```
+
+## Vòng sửa 1 (theo soát vòng 1)
+- bang_chung_do.txt: đã viết (bản đầu chưa commit lúc soát chạy) — nay có, đủ dòng SỐ CA.
+- `redirect: 'manual'`: ca T32 (Web Push giả trả 302 → không đi theo, máy còn, ghi lỗi `webpush:302`) + đột biến BV-REDIRECT.
+- Khoá có mà sai dạng: `khoaThongBao.js` kiểm .p8 đọc được (EC), VAPID công khai 65 byte / bí mật 32 byte, liên hệ `mailto:` / `https://` — sai → null
+  ("chưa cài" ở màn Cài đặt, không gửi, cảnh báo một lần nêu TÊN biến). Ca T33 + đột biến BV-KIEM-P8, BV-KIEM-VAPID, VS-LIEN-HE.
+- Nghi ngờ → Phát hiện (không sửa, phiếu đã chốt / ngoài mục tiêu): PH7 DELETE cũng 404 khi công tắc tắt (phiếu A6 chốt "cả ba cửa"); PH8 đơn có
+  thẻ giao bị huỷ chuyến rồi khách tự lấy → không có tin (hướng an toàn); PH9 mỗi tin APNs một kết nối http2 mới (Apple khuyên giữ kết nối — lưu
+  lượng một quán thì vô hại; tối ưu khi cần); PH10 T13 không gọi `/tu-dong` (cùng hàm dungTepSaoLuu với export-all — thu_SAOLUUDEM1 A1b canh).
