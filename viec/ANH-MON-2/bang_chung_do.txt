@@ -1,0 +1,62 @@
+ANH-MON-2 — bằng chứng ĐỎ (30.11.2026). Gốc = cây `4c29777^` (ngay trước phiếu: server/ + client/src/ + HOP_DONG_API_KH.md v23) + bài thử HIỆN TẠI.
+Lệnh: python3 viec/ANH-MON-2/dot_bien.py --goc 4c29777^ [--bai <bài>]     (HOPDONG_KH: git archive 4c29777^ ra thư mục nháp + chép bài hiện tại + nối node_modules, chạy ở đó)
+
+═ cong_cu/thu_ANHMON2.js (bài MỚI) trên cây 4c29777^:
+  ✗ A1 CO_ANH = 1000 (ảnh món)  — 400
+  ✗ A2 coDich: 3000×2000 → 1000 · 2000×3000 → 1000 · 1001×1500 → 1000  — chưa có hàm coDich
+  ✗ A3 coDich KHÔNG phóng: 640×480 → 480 · 999×2000 → 999 (ngay dưới 1000) · 1000×1000 → 1000 (đúng ngưỡng)  — chưa có hàm coDich
+  ✗ A4 ảnh 3000×2000 → canvas 1000×1000, cắt vuông giữa …  — 400×400 · [500,0,2000,2000,0,0,400,400]
+  ✗ A5 ảnh 640×480 → canvas 480×480 (KHÔNG phóng lên 1000) …  — 400×400 · [80,0,480,480,0,0,400,400]
+  ✗ B1 hằng số: chất lượng đầu 0,7; mức hạ đúng [0,6 · 0,5 · 0,4]; trần máy khách = 200 KB = trần máy chủ  — {"q":0.7}
+  ✗ B3 0,7 → 250 KB · 0,6 → 210 KB · 0,5 → 190 KB: dừng ở 0,5, KHÔNG gọi mức 0,4  — [["image/webp",0.7]]
+  ✗ B5 ranh giới: 200 KB + 1 ở 0,7 → hạ; đúng 200 KB ở 0,6 → nhận, dừng  — [["image/webp",0.7]]
+  ✗ B6 cả 4 mức đều > trần → báo lỗi (nêu "200 KB"), thử đủ 4 mức  — null · 1 lần
+  ✗ B7 máy không ra WebP (trả PNG) → JPEG, vẫn hạ chất lượng được  — image/jpeg 256000
+  ✗ B8 màn Sản phẩm vẫn thu nhỏ qua thuNhoAnh(tep, ANH_MON) và KHÔNG còn số cứng 400 / 120 KB
+  ✗ B: bài chạy hết mục  — A.ANH_MON.ha is not iterable
+  ✗ S1 GIOI_HAN_ANH = 200 × 1024; trần ảnh hoá đơn phiếu vẫn 400 × 1024  — 122880 · 409600
+  ✗ E1 khách chưa đặt PIN → 200, khach.co_pin === false  — HTTP 200 · undefined
+  ✗ E2 đặt PIN qua PUT /pin → /toi co_pin === true  — PUT 200 · undefined
+  ✗ E3 B (chưa PIN) trong lúc A đã có PIN → co_pin false
+  ✗ E4 B gửi sdt / phone / id của A trong tham số → vẫn là PIN của B (false)
+  ✗ E5 quầy xoá PIN của A → A co_pin false; B (vừa đặt PIN) co_pin true  — xoá 200 · A undefined · B undefined
+  ✗ E6 câu trả KHÔNG chứa pin_code / băm …; khoá khach chỉ thêm đúng co_pin
+  ✗ E7 K5 dữ liệu cũ: pin_code thô "1234" (không băm) → co_pin false
+  ✗ E8 K5: pin_code rỗng → co_pin false; các trường cũ vẫn đủ
+  5 đạt · 21 hỏng
+THOÁT 1 (trên cây 4c29777^)
+  (5 ca đạt trên gốc là ca "phải KHÔNG bị chặn" / đối chứng K5: A6 hoá đơn không đổi · B2 / B4 bản đầu đã vừa trần · E9 không token 401 · E10 hồ sơ chung không có co_pin.)
+
+═ cong_cu/thu_ANHMON1.js (bài CŨ sửa — chủ quán đã duyệt đổi ranh giới / cỡ / lời báo, LUẬT §6.8: bài sửa thường, KHÔNG ghi vào "Bài thử cũ sửa") trên cây 4c29777^:
+  ✗ C1 đúng 200 KB → 200  — HTTP 413 · ANH_QUA_LON
+  ✗ C2b lời báo 413 ghi đúng trần mới "tối đa 200 KB" (không còn "120") — ANH-MON-2 B1  — Ảnh quá lớn (tối đa 120 KB) — chọn ảnh khác
+  ✗ C2c lời báo 413 lấy số từ GIOI_HAN_ANH (không viết số cứng 120 / 200 trong dòng báo)  — if (e.type === 'entity.too.large') return res.status(413).json({ error: 'Ảnh quá lớn (tối đa 120 KB) — chọn ảnh khác', code: 'ANH_QUA_LON' }
+  ✗ C3 bị 413 thì ảnh cũ GIỮ NGUYÊN (không xoá, không ghi dở)
+  ✗ C4b 121 KB → 200 (ranh cũ 120 KB không còn chặn)  — HTTP 413 · ANH_QUA_LON
+  ✗ H1 anh.js: hằng số có tên 1000 × 1000 (ANH-MON-2; trước 400) và chất lượng 0,7 MỘT chỗ; SanPham dùng ANH_MON
+  74 đạt · 6 hỏng
+THOÁT 1 (trên cây 4c29777^)
+
+═ cong_cu/thu_HOPDONG_KH.js (bài CŨ thêm ca v25 — bản cũ KHÔNG có ca nào kiểm co_pin / v25) trên bản sao `git archive 4c29777^`:
+  ✗ v25: /toi ghi khach.co_pin (khối máy đọc + dòng bảng chữ) và KHÔNG ghi pin_code / băm; nhật ký có dòng v25; PHIEN_BAN ≥ 24  — false · false · v23
+  ✗ v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"  — 0 · 758
+  122 đạt · 2 hỏng
+THOÁT 1 (trên cây 4c29777^)
+
+═ cong_cu/thu_KH1.js (bài CŨ sửa — E1 khoá ĐÚNG danh sách trường /toi, thêm co_pin, vẫn so BẰNG; LUẬT §6.7, chat bàn 43 đã đưa vào Phạm vi) trên bản sao `git archive 4c29777^` + bài HIỆN TẠI:
+  ✗ E1 GET /toi → 200, đúng 11 trường co_mat_khau · co_pin · dia_chi · hang · ngay_sinh · ngay_tao · qr · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1)  — HTTP 200 · co_mat_khau,dia_chi,hang,ngay_sinh,ngay_tao,qr,sdt,so_du_vi,ten,xung_ho
+  156 đạt · 1 hỏng
+THOÁT 1 (trên cây 4c29777^)
+
+═ cong_cu/thu_KHOGON2.js (bài CŨ sửa — B2b khoá CO_ANH; LUẬT §6.8, chat bàn 43 đã đưa vào Phạm vi) trên cây 4c29777^ (dot_bien.py --goc):
+  ✗ B2b thu nhỏ MỘT chỗ (anh.js): hoá đơn cạnh dài 1280, JPEG 0,6; ảnh món tối đa 1000 vuông 0,7
+  93 đạt · 1 hỏng
+THOÁT 1 (trên cây 4c29777^)
+
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+SỐ CA cong_cu/thu_ANHMON1.js: 80
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 124
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+
+(chat bàn 44, 01.12: dựng lại nhánh từ main 7e14544c — gồm KHO-MON-1 #119 + HAO-HUT-1 #120; thu_KHOGON2 trên head nay 95 ca (main thêm 1 ca), cập nhật SỐ CA — A16.)

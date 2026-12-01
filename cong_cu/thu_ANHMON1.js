@@ -9,7 +9,7 @@
  *  (--may-chu: bản sao đột biến của viec/ANH-MON-1/dot_bien.py; giao diện đọc <may-chu>/../client/src)
  *
  *  Khuôn thu_KHSP1.js: database.js thật + libsql thật trên file kho TẠM; chỉ thay ketNoiKho (P8). Quyền: chủ (owner) tải được;
- *  nhân viên bị gỡ manage_settings → 403. So HTTP status + `code` (E12), không dò lời báo. Ranh giới 120 KB thử cả hai phía (K3).
+ *  nhân viên bị gỡ manage_settings → 403. So HTTP status + `code` (E12), không dò lời báo. Ranh giới 200 KB (ANH-MON-2; trước 120 KB) thử cả hai phía (K3).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 process.env.TZ = 'UTC';
@@ -45,7 +45,7 @@ const imLang = () => { console.log = () => {}; console.error = () => {}; console
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 
 const KB = 1024;
-const GIOI_HAN = 120 * KB;   // phiếu A2 — số cứng ở ĐÂY là cố ý: bài thử khoá đúng con số chủ quán chốt, không đọc lại từ code
+const GIOI_HAN = 200 * KB;   // ANH-MON-2 B1 (trước: 120 KB, ANH-MON-1 A2) — số cứng ở ĐÂY là cố ý: bài thử khoá đúng con số chủ quán chốt, không đọc lại từ code
 const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping'].sort();   // chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping) — LUAT §6.7
 
 // Ảnh giả: ĐÚNG byte đầu của từng kiểu, thân ngẫu nhiên (mỗi lần khác nhau trừ khi truyền hạt).
@@ -165,15 +165,20 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[C] Giới hạn 120 KB — thử cả hai phía ranh giới');
+  muc('[C] Giới hạn 200 KB (ANH-MON-2 B1) — thử cả hai phía ranh giới');
   await chay('C', async () => {
     const vua = await tai(m2, jpeg(GIOI_HAN, 'vua'));
-    k('C1 đúng 120 KB → 200', la(vua, 200), moTa(vua));
+    k('C1 đúng 200 KB → 200', la(vua, 200), moTa(vua));
     const qua = await tai(m2, jpeg(GIOI_HAN + 1, 'qua'));
-    k('C2 120 KB + 1 byte → 413 ANH_QUA_LON', la(qua, 413, 'ANH_QUA_LON'), moTa(qua));
+    k('C2 200 KB + 1 byte → 413 ANH_QUA_LON', la(qua, 413, 'ANH_QUA_LON'), moTa(qua));
+    k('C2b lời báo 413 ghi đúng trần mới "tối đa 200 KB" (không còn "120") — ANH-MON-2 B1', /tối đa 200 KB\)/.test(String(qua.j.error)) && !/120/.test(String(qua.j.error)), String(qua.j.error));
+    const dongBao = (fs.readFileSync(path.join(MAY_CHU, 'routes', 'products.js'), 'utf8').split('\n').find((d) => /entity\.too\.large/.test(d)) || '');
+    k('C2c lời báo 413 lấy số từ GIOI_HAN_ANH (không viết số cứng 120 / 200 trong dòng báo)', /ANH_QUA_LON/.test(dongBao) && /GIOI_HAN_ANH/.test(dongBao) && !/\b(120|200)\b/.test(dongBao), dongBao.trim().slice(0, 140));
     k('C3 bị 413 thì ảnh cũ GIỮ NGUYÊN (không xoá, không ghi dở)', (await soHang(m2)) === 1 && (await goi('GET', vua.j.anh || '/x')).status === 200);
-    const to = await tai(m2, jpeg(121 * KB, 'to'));
-    k('C4 121 KB → 413 ANH_QUA_LON (ca phiếu)', la(to, 413, 'ANH_QUA_LON'), moTa(to));
+    const to = await tai(m2, jpeg(201 * KB, 'to'));
+    k('C4 201 KB → 413 ANH_QUA_LON (ca phiếu)', la(to, 413, 'ANH_QUA_LON'), moTa(to));
+    const giua = await tai(m2, jpeg(121 * KB, 'giua'));   // K5: ảnh 121–200 KB trước đây bị chặn, nay là luồng hợp lệ; ảnh 400 cũ (≤ 120 KB) cũng vẫn nhận (A1 80 KB, C1 trên)
+    k('C4b 121 KB → 200 (ranh cũ 120 KB không còn chặn)', la(giua, 200), moTa(giua));
     const khung = await tai(m2, jpeg(3 * 1024 * KB, 'khung'));
     k('C5 3 MB → 413 ANH_QUA_LON (không đọc hết thân vào RAM)', la(khung, 413, 'ANH_QUA_LON'), moTa(khung));
     await xoa(m2);
@@ -281,7 +286,7 @@ async function main() {
     const bh = docCl('pages/BanHang/BanHangMoi.jsx');
     const am = docCl('pages/BanHang/AnhMon.jsx');
     const anhKho = docCl('pages/Kho/anh.js');   // KHO-GON-2: thu nhỏ gom MỘT chỗ (anh.js) — SanPham nhập từ đó
-    k('H1 anh.js: hằng số có tên 400 × 400 và chất lượng 0,7 MỘT chỗ; SanPham dùng ANH_MON', /CO_ANH\s*=\s*400\b/.test(anhKho) && /CHAT_LUONG_ANH\s*=\s*0\.7\b/.test(anhKho)
+    k('H1 anh.js: hằng số có tên 1000 × 1000 (ANH-MON-2; trước 400) và chất lượng 0,7 MỘT chỗ; SanPham dùng ANH_MON', /CO_ANH\s*=\s*1000\b/.test(anhKho) && /CHAT_LUONG_ANH\s*=\s*0\.7\b/.test(anhKho)
       && /thuNhoAnh\(tep, ANH_MON\)/.test(sp));
     k('H2 anh.js cắt vuông giữa, WebP rồi JPEG; SanPham.jsx có nút Xoá ảnh', /toBlob/.test(anhKho) && /image\/webp/.test(anhKho) && /image\/jpeg/.test(anhKho) && /vuong: true/.test(anhKho) && />Xoá ảnh<\/button>/.test(sp) && /api\.delete\(`\/products\/\$\{sp\.id\}\/anh`\)/.test(sp));
     k('H3 SanPham.jsx: tải qua api.request (không fetch trần)', /\/anh/.test(sp) && !/\bfetch\s*\(/.test(sp));

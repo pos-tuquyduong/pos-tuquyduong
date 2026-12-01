@@ -53,7 +53,7 @@ npm test                                  # bộ kiểm tự động (SX là: np
 node kiem_tra_truoc_khi_giao.js --day-du  # thêm: so băm dist với src
 python3 dong_tien_do.py                   # xem sổ việc
 (cd client && npm run build)              # BẮT BUỘC sau mọi sửa client/src/
-bash ban_mau_pos/chay_thu.sh              # 119 phép của bản mẫu giao diện
+bash ban_mau_pos/chay_thu.sh              # 186 phép của bản mẫu giao diện
 ```
 
 ## 4. Quy trình một việc — theo đúng thứ tự
@@ -139,7 +139,7 @@ khách (P7, P13–P18). Đọc `ban_mau_pos/DAC_TA.md` trước khi đụng các
 
 - **Chép HÀNH VI, không chép mã.** Dữ liệu trong bản mẫu là giả, không gọi API.
 - **Đổi thiết kế thì sửa bản mẫu trước**, chạy `bash ban_mau_pos/chay_thu.sh`
-  (phải 119 đạt · 0 hỏng, số phép không được giảm), rồi mới sửa mã thật. Sửa
+  (phải 186 đạt · 0 hỏng, số phép không được giảm), rồi mới sửa mã thật. Sửa
   bản mẫu phải hỏi chủ quán — đó là bản vẽ đã chốt, không phải nháp.
 - **Sáu luật thiết kế — không thương lượng:**
   1. Bấm In mới ghi đơn. Quay lại từ màn xem trước = chưa có gì được ghi.

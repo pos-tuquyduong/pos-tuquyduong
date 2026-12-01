@@ -396,7 +396,7 @@ const soMon = (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('
 const docThanAnh = express.raw({ type: () => true, limit: GIOI_HAN_ANH });
 const nhanAnh = (req, res, next) => docThanAnh(req, res, (e) => {
   if (!e) return next();
-  if (e.type === 'entity.too.large') return res.status(413).json({ error: 'Ảnh quá lớn (tối đa 120 KB) — chọn ảnh khác', code: 'ANH_QUA_LON' });
+  if (e.type === 'entity.too.large') return res.status(413).json({ error: `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH / 1024} KB) — chọn ảnh khác`, code: 'ANH_QUA_LON' });
   res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
 });
 
