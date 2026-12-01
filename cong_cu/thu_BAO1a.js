@@ -52,7 +52,8 @@ const MAN_DA_RA = {
   'components/Layout.jsx': 2,
   'pages/Kho/DatHang.jsx': 2,
   'pages/Kho/DinhMuc.jsx': 2,
-  'pages/Kho/NguyenLieu.jsx': 6,
+  'pages/Kho/NguyenLieu.jsx': 2,   // KHO-THE-1: thêm / sửa / xoá chuyển vào thẻ — còn Nhóm & nhà cung cấp
+  'pages/Kho/TheNguyenLieu.jsx': 9,   // KHO-THE-1: thêm · sửa tại chỗ · ngừng dùng · xoá · nhập lô · xuất (mỗi nút một cặp xong / lỗi)
   'pages/Kho/NhanHang.jsx': 2,
   'pages/Kho/PhaChe.jsx': 2,
   'pages/Kho/PhatSinh.jsx': 2,
@@ -64,7 +65,8 @@ const KHOA_NUT = {   // file → [cờ, số chỗ disabled={…cờ…} tối t
   'pages/DiscountCodes.jsx': ['dangXuLy', 2],
   'pages/Reports.jsx': ['dangKetThuc', 1],
   'pages/Kho/DinhMuc.jsx': ['dang', 4],
-  'pages/Kho/NguyenLieu.jsx': ['dang', 2],
+  'pages/Kho/NguyenLieu.jsx': ['dangGhi', 1],   // KHO-THE-1: còn nút Thêm của Nhóm & nhà cung cấp
+  'pages/Kho/TheNguyenLieu.jsx': ['dang', 6],   // KHO-THE-1: Lưu (thêm) · Lưu / Ngừng dùng / Xoá hẳn (sửa) · Ghi xuất · Lưu lô mới
   'pages/Kho/SanPham.jsx': ['dang', 1],
   'pages/Orders.jsx': ['deleting', 2],
   'pages/Customers.jsx': ['submitting', 2],

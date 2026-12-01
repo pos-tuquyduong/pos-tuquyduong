@@ -20,6 +20,7 @@ module.exports = (loiGhiKho) => {
       res.json({ success: true, ...r });
     } catch (e) { loiGhiKho(res, e); }
   };
+  router.get('/quy-cach/goi-y', QUAN_LY, tra(async () => ({ ten: await quyCach.goiYTen(csdl) })));   // KHO-THE-1 B2: tên gợi ý chung
   router.post('/quy-cach', QUAN_LY, tra((req) => quyCach.them(csdl, req.body || {}, req.user.username, getNow())));
   router.put('/quy-cach/:id', QUAN_LY, tra((req) => quyCach.sua(csdl, Number(req.params.id), req.body || {}, getNow())));
   return router;
