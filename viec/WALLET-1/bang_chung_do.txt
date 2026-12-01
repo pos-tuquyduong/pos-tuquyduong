@@ -36,9 +36,21 @@ Luật 6.9 (bài cũ có phải "Bài thử cũ sửa" không): python3 viec/WAL
   ✗ GET /the-vi → 200, đủ 0 trường  — HTTP 404 · KHONG_TIM_THAY
   => bản cũ ĐỎ trên code mới ⇒ KHÔNG phải mục `## Bài thử cũ sửa`; là bài sửa thường (đỏ trên gốc ở trên).
 
+=== Cổng A11 (chạy `cong.js chay`): thu_HOPDONG_KH.js xanh trên gốc theo cách cổng đo (code gốc + hợp đồng gốc) ===
+Bản trước chỉ thêm nhánh cửa trả tệp (chỉ chạy khi hợp đồng có khoá `tep`) nên xanh trên hợp đồng gốc → luật 6.9: thêm một ca ĐỎ trên gốc. Ca mới (commit fb139b6f):
+  ✗ v27: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v27" + dòng nhật ký v27; "Đã hẹn" hết WALLET-1  — null
+Lệnh: python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 HOPDONG   (hợp đồng GỐC) →  thoát 1 — 124 đạt · 1 hỏng. Trên code đã vá: 128 đạt · 0 hỏng.
+
 === Số ca trên code ĐÃ VÁ (dòng tổng của bài) ===
-SỐ CA thu_WALLET1.js: 72
-SỐ CA thu_HOPDONG_KH.js: 127
+SỐ CA cong_cu/thu_WALLET1.js: 72
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 128
+# 6 dòng dưới là bài thử ĐẾN TỪ BẢN GHÉP main 76b0aea của chat (nằm trong khoảng <mốc>^..HEAD); việc này KHÔNG sửa chúng — ghi số ca hiện tại (chạy từng bài) chỉ để cổng A16 đếm được:
+SỐ CA cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
 
 === Vòng sửa 1 (soát độc lập 01.12) — lỗi 1: WWDR rác → 500 thay vì 503 ===
 Bài (đã thêm ca) chạy trên code CHƯA vá lỗi này (commit cbe18918): 70 đạt · 2 hỏng, đúng hai ca:
