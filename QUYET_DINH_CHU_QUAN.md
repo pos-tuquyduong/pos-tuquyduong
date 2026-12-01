@@ -183,6 +183,7 @@
 - 04–06.11 · Giao hàng ở quầy (GIAO-1): ô địa chỉ dùng gợi ý địa chỉ của Ahamove (cần khoá riêng — chưa có thì gửi chữ, nhân viên xác nhận);
   khoảng cách giao tối đa đặt trong Cài đặt; quầy bấm tay Nhận đơn / Gọi tài xế (máy gợi ý giờ gọi); màn Giao hàng 4 cột màu, bấm thẻ ra chi
   tiết; huỷ theo từng bước. Khoá Ahamove hiện là khoá thử — xin khoá thật trước khi giao thật.
+  (đổi 30.11: Ahamove không có API gợi ý → "cách 2" chữ có cấu trúc + xác nhận là VĨNH VIỄN — xem đợt 17.11–01.12)
 - 06.11 · GIAO-1: món đã làm của đơn giao bị huỷ — "Bỏ đi" KHÔNG cộng lại kho (đồ hỏng); "Dùng cho đơn khác" mới hoàn kho trên sổ.
 - 06.11 · Tingee CHẠY THẬT: đơn thử 2.000đ máy tự báo "đã thu", nội dung chuyển khoản `TQDNOV06 HD…` đúng (TINGEE-1).
 - 06.11 · Khách sinh 29/02: năm không nhuận tính sinh nhật là 28/02 — POS (CT-1b, ưu đãi sinh nhật ở quầy) và App (KH-CT-1) dùng CÙNG luật.
@@ -229,7 +230,8 @@
 - 09.11 · Giao diện Cài đặt / Khách hàng / Quản lý tinh gọn theo mẫu chủ quán duyệt TẠM (artifact "Tinh gọn Cài đặt & Khách hàng"); góp ý thêm
   và chốt mẫu lần 2 trước khi làm (GIAO-DIEN-2).
 - 09.11 · Máy in bill tự cắt rời từng liên (2 liên → 2 tờ rời, không in dài rồi xé).
-- 09.11 · Khai trương phải ĐẦY ĐỦ mọi việc, không cắt bớt — sớm nhất T5 26.11 nếu không thêm việc.
+- 09.11 · Khai trương phải ĐẦY ĐỦ mọi việc, không cắt bớt — sớm nhất T5 26.11 nếu không thêm việc. (đổi 29.11: khai trương T7 05.12, App KH
+  cùng ngày; DOI-DIEM-1 → QUET-2 → GIOI-THIEU-1 → QUA-TANG-1 không chặn khai trương)
 
 ## Đợt quyết định 10.11.2026 (chat bàn 35)
 - 10.11 · Mã giảm / voucher KHÔNG áp lên thẻ hạng, nạp tiền, gói trả trước, thẻ quà; đơn có thêm món thường thì mã chỉ tính trên món thường
@@ -320,7 +322,78 @@
   Merge vẫn do chủ quán bấm; không bao giờ dùng "bypass rules". Sổ trên main vẫn đi bằng script chủ quán chạy (main chỉ nhận PR).
 - 16.11 · Thử Ahamove ở một chat riêng (Opus) điều khiển Chrome qua Claude in Chrome, theo `claude/LUAT_THU_AHAMOVE.md` (Project): chỉ bản thử
   (khoá `sk_test_`, POS hiện "bản thử"), không nhập khoá / mật khẩu / OTP, không bấm Go-live, chỉ khách thử, bước có tiền hỏi chủ quán từng lần,
-  không sửa code. Lỗi tìm được → chat POS mở phiếu. Bản thật chỉ mở sau khi chạy đạt tab Kiểm thử của Ahamove.
+  không sửa code. Lỗi tìm được → chat POS mở phiếu. Bản thật chỉ mở sau khi chạy đạt tab Kiểm thử của Ahamove. (đổi 16.11 sau: bỏ chạy tab Kiểm thử — không phải điều kiện có khoá thật)
+
+## Đợt quyết định 17.11–01.12.2026 (chat bàn 39–43, ghi ở bàn 44 — SO-QUYET-DINH-1)
+Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán duyệt nằm trong `viec/<MÃ>/` của từng việc.
+
+### Kho — bán, pha chế, nhận / xuất, kiểm kê
+- 17.11 · Tách hẳn SX: POS chủ động hoàn toàn bằng kho của POS; từ SX chỉ lấy DANH SÁCH (nguyên liệu, món, công thức), không lấy tồn.
+- 17.11 · Không đủ hàng thì KHÔNG bán (thay 26.10 "ghi âm"): món làm sẵn phải có thành phẩm mới bán; món chưa có công thức không bán; món pha
+  tại chỗ có công tắc theo từng món cho / không cho bán khi thiếu nguyên liệu. Bán online cũng vậy; lỡ bán thì POS cảnh báo, hoàn vào ví khách,
+  App báo khách. Topping cũng làm sẵn, quản lý trong kho POS (thay "qua kho SX" 22.10).
+- 18.11 · Sửa phiếu pha chế khi lô đã bán: có lý do + chủ quán duyệt (hoặc chủ quán cấp quyền cho quản lý), ghi nhật ký. Cà Phê Đen tạm 16 g / ly.
+  Chấp nhận KHO-3a làm số câu CSDL mỗi lần thu tăng ~65 %.
+- 26.11 · Kho gọn (KHO-GON-1/2): "Việc hôm nay" ở đầu Kho — việc cố định có thứ tự + giờ hạn + Sửa, việc phát sinh; quán 1 ca (bật 2 ca sau);
+  chủ / quản lý thấy "Diễn biến hôm nay" + chấm đếm tin mới; bàn giao ghi chú từng dòng + ghi chú chung; ảnh hoá đơn nhận hàng tự thu nhỏ.
+- 26.11 · **Kiểm kê: TỐI ĐẾM MÙ, SÁNG THẤY SỐ** (thay 26.10 "đếm mù + quản lý duyệt"): tối không hiện số máy; sáng nhận bàn giao thấy số tối qua
+  chốt để so; lệch có hiệu lực ngay + cảnh báo cam cho chủ quán. Số ca / cho quản lý chỉnh tay: chỉ chủ quán đổi.
+- 27.11 · **Nhận hàng: AI nhận cũng cộng kho NGAY** (người nhận chịu trách nhiệm, có nhật ký / Diễn biến) — thay "phiếu nhận cần người KHÁC duyệt".
+  **Xuất:** chủ / quản lý ngay; nhân viên chờ duyệt, TRỪ KHI bật công tắc "Nhân viên xuất kho không cần duyệt" (mặc định tắt, chỉ chủ quán đổi).
+  Thẻ nguyên liệu: thấy tồn + Nhập / Xuất tại chỗ, nút quay lại về đúng chỗ đang làm.
+- 28.11 · KHO-GON-1 Q13–Q14: khoá kết quả pha chế MỘT luật theo MÓN + giờ cho mọi lần chốt (kiểm kê, bàn giao, chỉnh tay); chỉnh tay luôn để dấu
+  vết theo món, kể cả gõ đúng số máy.
+- 28.11 · KHO-GON-2: thiếu nguyên liệu → CHẶN phiếu pha chế (màn + máy chủ, lúc tạo / duyệt; chủ quán sửa phiếu cũ không chặn) — thay KHO-2a
+  "ghi âm". Pha món Làm sẵn trừ lô. Gói trà định lượng = thành phẩm làm sẵn: làm gói xuất thảo dược ra lô gói; pha từ gói chỉ trừ gói.
+- 29.11 · Giữ tên "Điều chỉnh tồn tay" (ghi rõ để làm gì). Gõ số kho chọn được đơn vị (g / kg, ml / lít, gói / chai theo quy cách đóng gói); thùng gõ
+  theo gam; kiểm kê tối / bàn giao sáng có ô chọn đơn vị. **Giá nhập theo trọng lượng** (đ / kg, đ / lít) dù nhận theo gói (KHO-DON-VI-1).
+- 29–30.11 · Hao hụt (HAO-HUT-1): công thức ghi đúng lượng thật (không cộng hao hụt); ngưỡng 3 % chung, nhóm Rau củ quả 5 %, % ba cấp (chung /
+  nhóm / từng nguyên liệu) đặt ở Cài đặt kho, CHỈ chủ quán đổi; % tính trên LƯỢNG ĐÃ DÙNG, trong ngưỡng không báo; đồ pha bỏ đi tính là đã dùng;
+  bảng hao hụt ra tiền theo GIÁ LÚC KIỂM (ghi vào ảnh chốt); chỉnh tay giữa ngày giữ như cũ. Hao hụt vào màn Đối soát: SAU khai trương.
+- 29.11 · Bỏ hẳn "Nhập từ SX" (dữ liệu đã nhập giữ nguyên).
+- 30.11 · Thẻ nguyên liệu gọn (KHO-THE-1, bản thử RLVpSajf667opThhaJ1J4g): một thẻ = tên · nhóm · đơn vị · nhà cung cấp · ảnh · đang có + Nhập
+  (giá / hạn / NCC theo từng lô, điền sẵn theo lô trước) · lịch sử lô có SỐ LÔ ngay trong thẻ; đơn vị và nhà cung cấp gõ một lần thành lựa chọn sẵn
+  (gói / hộp hỏi một lần "1 gói = ? g"); bỏ 3 ô đơn vị, tồn tối thiểu (về Cài đặt kho), ghi chú khỏi thẻ; GIỮ luật 17.11 chưa công thức không bán
+  (dòng đỏ / xanh ở màn món); tạo nguyên liệu ngay trong công thức (chỉ chủ quán); Tồn kho hiện lô / hạn + nút; nút sắp xếp; ảnh mỗi nguyên liệu.
+- 01.12 · Màn "Thêm món" có ô ảnh ngay tại đó (không phải lưu xong mới thêm ảnh).
+
+### Món, nhóm, topping
+- 26.11 · TOPPING-1: **bán topping riêng = CÓ**; **mã giảm / voucher % áp cả topping**; Flash chỉ giảm topping khi topping có trong Flash; voucher
+  theo nhóm gồm topping của ly, "giảm 1 món" chỉ tính ly; đền theo ly gồm topping.
+- 29.11 · Món & công thức (bản thử 6KFgiDcinVBsxxyu9KaPa1, KHO-MON-1): Kho hai tầng (việc hằng ngày + "Thiết lập"); chỉ MỘT loại nhóm (= nhóm màn
+  Bán hàng); một màn sửa món một nút Lưu, thanh Lưu chỉ hiện khi có sửa; "Bán theo" mặc định ly · chai · gói · phần + "Khác" tuỳ chỉnh; bỏ ô Thứ
+  tự (dùng ↑ ↓); "Tính nguyên liệu pha: N <đơn vị>" đi liền số gam; ghi chú nhanh xuống cuối.
+- 29.11 · **Topping chỉ là nhóm Topping** (bỏ ô Loại): nhóm Topping cố định, không xoá / đổi tên (khoá ở máy chủ); máy hỏi trước khi chuyển topping
+  đang dùng ra nhóm khác; topping có "Bán riêng như một món" + tick "Món được thêm topping này".
+- 29.11 · Số phần mỗi topping trong một ly: mặc định tối đa 10, chỉnh 1–20 ở Cài đặt (chặn gõ nhầm); trường `topping_toi_da_phan` luôn là số.
+- 30.11 · KHO-MON-1 Q1a–Q6: "% lệch cho phép" theo nhóm món · tab Pha chế / Tồn kho xếp theo nhóm món · khoá công tắc nhóm Topping · topping bán
+  riêng nằm dưới nhóm Topping · hỏi khi rời màn chưa lưu · nhân viên không có tab Nguyên liệu · nhóm cũ đổi thành "Topping (cũ)".
+- 27.11 · Ảnh món chỉ ở Turso, KHÔNG vào sao lưu Excel; 28.11 ảnh hoá đơn nhận hàng cũng không vào Excel.
+
+### Giao diện
+- 28.11 · Mọi màn luôn vừa khít điện thoại / máy tính bảng / máy tính. GIỮ màu đỏ / vàng / kem; hướng "sơn mài + bill giấy"; khẩu hiệu Tứ Quý
+  Đường = "Đông Y Dưỡng Thể". Làm đẹp chia đợt: đợt 1 phần nhìn (trước khai trương) · đợt 2 bố cục từng màn (sau khai trương, sửa bản mẫu trước).
+- 29.11 · Nút ← ở trên cùng mọi màn con; rà chụp mọi trang ở 3 cỡ màn, sửa một lượt.
+- 30.11 · Điện thoại: "Bán hàng" ở giữa thanh dưới, menu "Thêm" bên phải (bản thử 8SLZBjCqGTuP78HA2RZkM9, GIAO-DIEN-5 mục D).
+- 30.11 · Quản lý chỉ còn người · tiền · khuyến mãi · cài đặt quán; thứ thuộc kho (món, nhóm & giá bán, nguyên liệu, định mức, cài đặt kho, in
+  phiếu kho) về Kho › Thiết lập (bản thử Nagp8AgsDguP5LEKRo4eX3, GON-MENU-1).
+- Bản thử cho chủ quán luôn là MỘT trang HTML bấm được (không dùng phần thiết kế); câu hỏi đặt ngay dưới hình liên quan.
+
+### Tài khoản App, đặt đơn, giao hàng
+- 29.11 · MATKHAU-1 Q1–Q5 theo `viec/MATKHAU-1/trang_thai.md` (Q4 sao lưu bỏ cột băm mật khẩu; Q5 che băm trong nhật ký dọn).
+- 29.11 · KH-MUA-2: "Nhận đơn" = "Đang làm" (Cách 1); giữ câu "không hoàn" cho giao thất bại do khách.
+- 30.11 · Ahamove KHÔNG có API gợi ý địa chỉ → địa chỉ giao làm "cách 2" VĨNH VIỄN (thay 04–06.11): ô có cấu trúc (số nhà + ngõ / ngách + đường ·
+  phường · quận Hà Nội), số nhà và ngõ PHẢI nằm trong địa chỉ gửi Ahamove (tòa / tầng / lời dặn vào ghi chú), khách / nhân viên xác nhận chữ
+  Ahamove hiểu + km + phí rồi mới thanh toán (`TRA_LOI_POS_30112026c.md`). Sau khai trương: máy chủ tự nối ", Hà Nội" khi thiếu; dọn mã chờ khoá gợi ý.
+- 16.11 · Thử Ahamove chỉ để xem quán thao tác thật có mượt; các bài trong tab Kiểm thử của Ahamove KHÔNG phải điều kiện có khoá thật — bỏ chạy.
+- 18–26.11 · GIAO-4: Ahamove báo phí 0đ (kể cả `total_price` 0 mà `total_fee` > 0) → chặn, quầy báo phí lại.
+
+### Thứ tự việc, hạ tầng
+- 29.11 · Khai trương T7 05.12.2026, App KH ra mắt cùng ngày. Đổi quà (DOI-DIEM-1) KHÔNG chặn khai trương — "cứ làm theo thứ tự công việc để hoàn
+  thành app nhanh nhất": DOI-DIEM-1 → QUET-2 → GIOI-THIEU-1 → QUA-TANG-1 khi có làn rảnh.
+- 19.11 · POS chạy kho Turso `pos-tqd` (Virginia), bỏ kho Tokyo. Nâng Render Starter + Turso Developer trước chạy thử. Đổi biến môi trường Render
+  chỉ có hiệu lực sau một lần TRIỂN KHAI ("Save and deploy"). UptimeRobot + SUC-KHOE-1 để CUỐI danh sách (nhắc khi xong hết việc khác).
+- 01.12 · Làn Sonnet: GON-MENU-1 trước GIAO-DIEN-5 (gọn đúng chỗ chủ quán dùng hằng ngày), rồi BAO-MAT-POS-1.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
@@ -328,6 +401,8 @@
 - 26.10 · Công thức ghi cho 1 đơn vị; món pha tại chỗ trừ thẳng nguyên liệu, món làm sẵn trừ thành phẩm (lô, hạn); hết hàng làm sẵn vẫn
   bán, ghi âm, báo đỏ. Nhân viên xuất kho luôn cần duyệt (công tắc Cài đặt); phiếu nhận cần người KHÁC duyệt; kiểm kê đếm mù, quản lý
   duyệt chênh lệch có lý do; số tồn chỉ đổi qua phiếu; sửa / huỷ phiếu chỉ chủ quán, có lý do, phiếu cũ giữ.
+  (đổi 17.11–27.11: không đủ hàng thì KHÔNG bán; nhận hàng ai nhận cũng cộng ngay; nhân viên xuất cần duyệt trừ khi bật công tắc; kiểm kê
+  "tối đếm mù, sáng thấy số", lệch có hiệu lực ngay — xem đợt 17.11–01.12)
 - 28.10 · 32 nguyên liệu chính thức sau gộp trùng tên SX (Táo đỏ ≠ Táo tươi; Củ dền = Dền đỏ). Nhóm nguyên liệu: Rau củ quả · Dược liệu
   (theo loại, không theo món dùng).
 - 28.10 · Món SX chưa có giá ở POS: tạo với tên + nhóm, giá trống — đặt giá là bán được. Món không nối được với SX: thêm mới
@@ -342,6 +417,7 @@
 - 31.10 · KHO-2b (duyệt kế hoạch): hoãn chụp ảnh hoá đơn nhập tới việc lưu ảnh sau khai trương — tạm ghi số hoá đơn vào ghi chú · hạn mức
   dùng nội bộ theo NGƯỜI theo NGÀY, tính bằng giá vốn, mặc định 50.000đ (Cài đặt, chỉ chủ quán đổi), món chưa có giá coi như vượt · chủ quán
   sửa phiếu nhận đã duyệt → phiếu mới tự duyệt (như phiếu xuất) · nhận hàng KHÔNG tự đổi giá nhập (sửa tay ở màn Nguyên liệu).
+  (đổi 26–28.11: ảnh hoá đơn nhận hàng đã làm ở KHO-GON-2, tự thu nhỏ, không vào Excel — xem đợt 17.11–01.12)
 - 31.10 · Khôi phục sao lưu phải an toàn trước khai trương: không mất cột / dòng, hỏng thì không đổi gì; bảng mới nào cũng phải nằm trong
   sao lưu (SAOLUU-2 — KHO-2b phát hiện lỗi mất dữ liệu khi khôi phục vào máy trống).
 - 31.10 · Chỉ khôi phục sao lưu khi quán đã ĐÓNG CỬA (lúc khôi phục, dữ liệu bị khoá ghi). Trang trống trong file sao lưu → bỏ qua, KHÔNG xoá
