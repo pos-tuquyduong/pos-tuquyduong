@@ -39,14 +39,16 @@ Xem `ke_hoach.md` mục 6 (Q1–Q6) và mục 10 (Q7–Q9) — cần chủ quán
 ### Bước 4–5 — bài thử trước, rồi sửa (01.12)
 - Bài thử `cong_cu/thu_XOATK1.js` (máy chủ thật + kho tạm, quét TOÀN CSDL). Người gác (B-BIMAT-CHU) bắt commit bài thử trước khi chạy (file có cụm khoá thử) →
   commit `c0680b84`, sửa gieo khoá ngoại + chụp "file cũ" ngay trước khi xoá → `a3212af0`.
-- Bản GỐC 9da1a55 (git archive ra nháp): `thu_XOATK1.js` 18 đạt · 62 hỏng; `thu_HOPDONG_KH.js` (bản mới + hợp đồng v27) 127 đạt · 3 hỏng → `bang_chung_do.txt`.
-- Trên code vá: 86/86 và 130/130.
+- Bản GỐC 9da1a55 (git archive ra nháp): `thu_XOATK1.js` lần đầu 18 đạt · 62 hỏng (bản c0680b84) — số MỚI NHẤT ở mục "Vòng sửa 1" dưới;
+  `thu_HOPDONG_KH.js` (bản mới + hợp đồng v27) 127 đạt · 3 hỏng → `bang_chung_do.txt`.
+- Trên code vá lúc đó: 86/86 và 130/130 (số mới nhất: mục "Vòng sửa 1").
 
 ### Lệch so với kế hoạch (đã xét, không cần hỏi)
 - Bước nâng cấp số **044** (043 đã thuộc KHO-THE-1 khi ghép main 159e8aed).
 - Q4 duyệt → KHÔNG cần cửa riêng ở `routes/kh/quay.js`: công tắc ghi qua `PUT /api/pos/settings` có sẵn, `settings.js` chặn quản lý / nhân viên (403) + chỉ nhận '0' / '1'.
-- Kế hoạch mục 10 định cho `customers-v2.js` / `POST /wallets/topup` từ chối `XOA-…`: KHÔNG cần — mọi đường quầy chuẩn hoá SĐT bằng `normalizePhone`
-  (`helpers.js:153` bỏ dấu `-`), nên `XOA-5` thành `XOA5`, không bao giờ trúng khoá ẩn danh `XOA-5`. Ca X26 khoá điều này (nạp tay vào "XOA-<id>" → ví K vẫn 0).
+- Kế hoạch mục 10 định cho `customers-v2.js` / `POST /wallets/topup` từ chối `XOA-…`: không cần cho đường THEO SĐT — các đường đó
+  chuẩn hoá bằng `normalizePhone` (`helpers.js:153` bỏ dấu `-`), nên `XOA-5` thành `XOA5`, không trúng khoá ẩn danh. Ca X26 khoá điều này (nạp tay → ví K vẫn 0).
+  SAI một phần (soát lần 2, lỗi 4): đường THEO ID ở `routes/customers.js` (PUT /:id, POST /:id/children) vẫn đụng dòng `XOA-<id>` — file ngoài Phạm vi → Phát hiện.
 - Thêm cột `phien_so` vào nhật ký xoá (không phải dữ liệu cá nhân): khôi phục file cũ mang số phiên NHỎ hơn → token cũ có thể khớp lại; chạy lại ẩn danh đặt
   `phien_so ≥ số lúc xoá + 1` (ca X16c, đột biến VS-PHIEN-KHOI-PHUC).
 - `voucher_chua_dung` là số đếm; `goi_tra_truoc_con[] { ten, con_lai }` (không `gia_tri` — theo hợp đồng chốt); giá trị gói còn lại chỉ vào nhật ký + Đối soát.
@@ -63,6 +65,61 @@ Xem `ke_hoach.md` mục 6 (Q1–Q6) và mục 10 (Q7–Q9) — cần chủ quán
 - Đột biến lần 2 (đủ): **ĐỐI CHỨNG xanh 91/91 · ĐỘT BIẾN XOA-TK-1: 41/41 bị bắt**.
 - Soát độc lập lần 1: agent dừng giữa chừng vì hết hạn mức (báo cáo KHÔNG về); người gác không cho gửi tiếp → khởi chạy lại agent mới.
 
+### Soát độc lập lần 2 (/ra-soat, agent mới) — chép NGUYÊN báo cáo
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. server/utils/xoaTaiKhoan.js:144-168 (và :64) — bản chép `_sao_luu_` CHỈ được ẩn danh cho bảng trong BANG_AN_DANH / CHU_TU_DO; các câu riêng (giao chuyến,
+   báo phí, mã đăng nhập, lượt thử) chỉ chạy trên bảng thật. Bước 030 (030_giao_tra_hang.js:11 themCot('pos_giao_chuyen'…)) và 039 (039_giao_app.js:8
+   themCot('pos_giao_bao_phi'…)) đều qua themCot → nang_cap/chay.js:27 chép cả bảng sang `_sao_luu_030_pos_giao_chuyen` / `_sao_luu_039_pos_giao_bao_phi`
+   khi bảng có dòng → production có thể còn ten_nhan / sdt_nhan / dia_chi / khach_id của khách đã xoá. Bài thử X11b chỉ gieo `_sao_luu_004_pos_customers`
+   + `_sao_luu_099_pos_orders` (thu_XOATK1.js:236-237) nên xanh oan. Chú thích đầu file (xoaTaiKhoan.js:5) "bản chép … cũng được ẩn danh" sai một phần (K1).
+   — K4 + K3 — NHẸ (dữ liệu riêng tư còn trong CSDL; không lộ qua cửa nào: _sao_luu_ không có trong BACKUP_TABLES).
+2. server/utils/xoaTaiKhoan.js:239-241 — sau khôi phục, chayLaiAnDanh BỎ QUA khách đã xoá nếu trang Khách hàng trong file KHÔNG có dòng id đó (kh null)
+   (file chụp lúc SĐT mới là đăng ký chờ duyệt / trước khi tạo khách) → SĐT / tên cũ trong pos_registrations / pos_promotions / pos_kh_ma_dang_nhap /
+   pos_kh_lan_thu vừa khôi phục ở lại nguyên. thieuTrangKhach (xoaTaiKhoan.js:229-231) chỉ chặn khi thiếu HẲN trang, không khi trang thiếu dòng. Không ca thử
+   nào phủ. — K4 — NHẸ (riêng tư, ca hiếm).
+3. server/utils/xoaTaiKhoan.js:241 + :127-128 — không kiểm `p` rỗng: dòng khôi phục có phone '' → cauChu khớp mọi dòng (LIKE '%%'), cauAnh đổi mọi dòng
+   cột SĐT = '', chuyến giao `sdt_nhan = ''` bị xoá trắng. Cần `if (!p) continue`. — K7 — NHẸ (dữ liệu file cũ, khả năng thấp).
+4. server/routes/customers.js:537 (POST /:id/children) và :384 (PUT /:id) — quầy vẫn đụng dòng `XOA-<id>` theo id: tạo "người nhận" cho khách đã xoá → con
+   parent_phone = 'XOA-5' (lấy nguyên parent.phone, không qua normalizePhone); PUT /:id ghi lại tên / ghi chú lên dòng đã ẩn danh. Duyệt đăng ký con có
+   parent_phone đã đổi thành K cũng nối vào K. (Tiền không chảy được — orders.js:730-734 chuẩn hoá parent thành 'XOA5'.) Câu trang_thai.md:48-49 "mọi đường quầy
+   chuẩn hoá SĐT bằng normalizePhone" vì thế SAI — đường theo id không qua hàm đó. — K4 / K1 — NHẸ.
+5. server/utils/xoaTaiKhoan.js:70-72 — vế "đơn App đang làm" dùng LEFT JOIN pos_orders + COALESCE, khác màn quầy (donApp.js:546-547 dsQuay) và nút Xong
+   (donApp.js:573-575) dùng INNER JOIN + DON_CON (donApp.js:55) → phiên 'da_thu' không có order_id sẽ chặn xoá MÃI mà quầy không thấy đơn để bấm Xong. Dùng lại
+   DON_CON + JOIN như dsQuay. — K4 (hai vị từ lệch nhau) — NHẸ.
+6. server/utils/xoaTaiKhoan.js:181-186 — chép lại vị từ "điểm còn hạn" `(expires_at IS NULL OR expires_at > ?)` của BALANCE_SQL (diemKhach.js:10-14) thay vì
+   xuất ra dùng chung; tương tự voucher huỷ theo status='available' (dòng 187) trong khi xem trước đếm theo xetVoucherConDung (kh/index.js:385) → so_voucher
+   nhật ký có thể khác số App đã báo khách. — "một quy tắc một hàm" — NHẸ.
+7. orders.js:1055, orders.js:1679, packages.js:277 — tên khách con ghi vào ghi chú sổ ví của ví MẸ ("Trừ cho KH: <tên>", "(KH: <tên>)"); CHU_TU_DO chỉ
+   thay SĐT, không thay tên → khách từng là con (đã gỡ khỏi ví gia đình) tự xoá thì tên còn. Bài thử không gieo tên vào cột chữ tự do. — K4 — NHẸ (riêng tư).
+8. viec/XOA-TK-1/trang_thai.md:42-43 — số cũ "18 đạt · 62 hỏng", "86/86" chưa cập nhật; bằng chứng hiện là 19 · 61 và 91/91 (bang_chung_do.txt:8, :84). — K1 — NHẸ.
+NGHI NGỜ:
+- Đột biến VS-NGOAI-GIAO-DICH (dot_bien.py:48-49) có lẽ bị bắt vì kho đang khoá ghi (bài sập), không phải vì bài thử phát hiện ghi lẻ — không chứng minh "một giao dịch".
+- Trang khôi phục chỉ có Khuyến mãi (pos_promotions) hoặc chỉ pos_kh_lan_thu bị chặn mãi bằng KHOI_PHUC_THIEU_KHACH sau lần xoá đầu tiên (backup.js:466-470,
+  BANG_CO_KHACH) — K5 chặn hơi rộng; lời báo "bỏ các trang khách" — chủ quán có thể không nghĩ Khuyến mãi là trang khách.
+- `than` của phiên thanh toán: chỉ 4 đường JSON bị thay + REPLACE theo SĐT; chưa đọc hết hình thân đơn (giuCho.js:120 thanDon) để biết còn trường tên / ghi chú cá nhân.
+- Ghi chú tay có SĐT viết khác dạng ("0901 234 567", "+84…") không bị REPLACE.
+- Đường mã (kh/index.js:402) dùng mã xong TRƯỚC khi vào giao dịch; giao dịch sau trả CON_DON_DANG_LAM (đua) → khách mất mã, xin lại. Ảnh hưởng nhỏ.
+- `goi_tra_truoc_con[].ten` có thể null khi gói đã bị xoá (LEFT JOIN, xoaTaiKhoan.js:92-93).
+Đã soát, không thấy lỗi: khách A không xoá được B (khách từ token kh/index.js:395-404, X20); số tham số khớp `?` câu xoá (xoaTaiKhoan.js:207-210: 3+2+2+6) và
+  câu đọc lại (:212); cột NOT NULL đặt '' (pos_ngay_sinh_sua.moi, pos_giao_*); json_replace có json_valid chắn; token không sống lại (phien_so tăng, khôi phục
+  đặt ≥ số lúc xoá + 1); hai lần bấm: chặn trong câu ghi, X21; 'xoa_tai_khoan' không lọt Thực thu / két / total_spent (doiSoat.js:136, :194; donThu.js:87
+  chỉ lọc type='topup'), I18 không tính loại mới; công tắc chỉ chủ quán settings.js:137-140; khôi phục chỉ owner backup.js:442; dist khớp src (index.html trỏ
+  assets/index-Bh2dTmDR.js + index-DdTbX90m.css, cả hai trong git).
+NGHIỆM THU: 14/15 mục có bằng chứng. Đủ: A1 (X1a-h), A2 (X2-X5), A3 (X6, X7), A4 (hợp đồng v27, thu_HOPDONG 130/130, BAO_APPKH.md), B1 (X8a-c, X8d, X9, X10,
+  X10b, X27), B2 (X11a-f — lỗ ở lỗi 1, 7), B3 (X13a-g), B4 (X14a-g), B5 (X15, X25, X16-X17b), B6 (X18a-c), C1 (X22a-c, X23), D1 (bang_chung_do.txt), D2 (X24,
+  X18c, npm test), D3 (41/41). Thiếu: D4 — chưa có kết quả `node tu_chay/cong.js chay`, /soat-bao-mat, các bước thử tay.
+CHƯA SOÁT ĐƯỢC: production có thật `_sao_luu_030_pos_giao_chuyen` / `_sao_luu_039_pos_giao_bao_phi` không (máy không đọc Turso); dữ liệu khách ở SX và kho App KH
+  (phiên, máy nhận thông báo — THONG-BAO-1); không chạy bài thử / đột biến — số dựa vào bang_chung_do.txt; hình đầy đủ `than` phiên và nội dung thật cột chữ tự do.
+BÀI HỌC:
+- KHOÁ: bài thử quét toàn CSDL phải gieo bản `_sao_luu_<NNN>_<bảng>` cho MỌI bảng themCot / bước dữ liệu từng chép mà có cột cá nhân — danh sách bằng grep
+  `themCot('` trong nang_cap, không chọn tay.
+- KHOÁ: hàm ẩn danh từ chối khoá SĐT rỗng (`if (!p) return`), có đột biến bỏ dòng này.
+- NGUYÊN TẮC: câu "mọi đường X đi qua hàm Y" phải kể cả đường theo id (route `/:id`, duyệt đăng ký), không chỉ đường theo SĐT (K4).
+- NGUYÊN TẮC: vị từ "đang làm" / "điểm còn hạn" dùng lại hằng / hàm có sẵn (DON_CON, BALANCE_SQL), không viết lại câu SQL.
+```
+
 ### Bảng chỗ vá → đột biến (cổng A17 / A18)
 | Chỗ vá | Đột biến |
 |---|---|
@@ -76,3 +133,27 @@ Xem `ke_hoach.md` mục 6 (Q1–Q6) và mục 10 (Q7–Q9) — cần chủ quán
 | backup.js / khoiPhuc.js / chayLaiAnDanh | BV-KHOI-PHUC · BV-THIEU-KHACH · VS-PHIEN-KHOI-PHUC · BV-NHAT-KY-KHONG-KHOI-PHUC |
 | nd/duong.js CORS | VS-CORS-MO · BV-CORS-IPHONE |
 | customers-v2.js /da-xoa chỉ chủ quán | BV-DA-XOA-CHU |
+
+### Vòng sửa 1 (theo soát lần 2)
+| Lỗi soát | Xử lý | Ca thử | Đột biến |
+|---|---|---|---|
+| 1 bản _sao_luu_ của câu riêng | `xoaTrang`: chọn id trên bảng thật, xoá trắng đúng id ở bảng thật + mọi bản chép; mã đăng nhập / lượt thử: bản chép đổi SĐT. Bài thử nay chép MỌI bảng sang `_sao_luu_098_*` (không chọn tay) | X11b | BV-SAO-LUU-RIENG |
+| 2 trang Khách hàng thiếu dòng | `thieuTrangKhach(bang, idsKhach)`: chặn khi khách đã xoá có id ≤ id lớn nhất của trang mà trang thiếu dòng; lời báo nêu tên trang. Lần sửa đầu chặn MỌI id thiếu → X16a đỏ (khách tạo sau ngày chụp cũng bị chặn — K5) → siết theo id | X17c · X17d · X16e/X16a | BV-THIEU-DONG · VS-THIEU-DONG-MOI |
+| 3 SĐT rỗng | `if (!p) return` sau câu đổi dòng khách theo id | X17e | BV-SDT-RONG |
+| 5 vị từ đơn App lệch màn quầy | JOIN pos_orders + `o.status NOT IN ('cancelled','refunded')` như dsQuay | X8b2 | VS-APP-LEFT-JOIN |
+| 4, 6, 7 | ngoài Phạm vi / file Cấm → Phát hiện (dưới) | — | — |
+| 8 số cũ trong trang_thai | sửa câu, trỏ về mục này | — | — |
+
+Nghi ngờ của soát: VS-NGOAI-GIAO-DICH bị bắt bằng 409 KHO_BAN — đúng là ghi ngoài giao dịch đụng khoá ghi của giao dịch đang mở (libsql file), đó chính là dấu hiệu "không cùng
+giao dịch"; trên Turso thật hành vi khoá có thể khác → ghi CHƯA KIỂM. Trang Khuyến mãi bị chặn khi thiếu khách: lời báo nay nêu đúng tên trang. Mã App dùng trước giao dịch
+(đua với đơn mới) → khách xin mã lại — chấp nhận, ghi CHƯA KIỂM. `goi_tra_truoc_con[].ten` null khi gói bị xoá khỏi danh mục — giữ (dữ liệu thật), App hiện "Gói".
+
+## Phát hiện (ngoài Phạm vi — không sửa)
+- `server/routes/customers.js` PUT /:id và POST /:id/children (theo id) vẫn sửa / gắn con vào dòng `XOA-<id>`; duyệt đăng ký con có parent_phone = K cũng nối vào K.
+  Tiền không chảy (orders.js chuẩn hoá parent → `XOA5`). Đề xuất việc sau: các đường theo id từ chối dòng có phone `XOA-%` (400 `KHACH_DA_XOA`).
+- `server/utils/diemKhach.js` BALANCE_SQL không xuất → xoaTaiKhoan.js chép vị từ "điểm còn hạn"; `server/utils/donApp.js` DON_CON không xuất (file Cấm) → chép dạng JOIN.
+  Đề xuất: xuất hai hằng, xoaTaiKhoan.js gọi lại.
+- Voucher huỷ theo `status = 'available'`; xem trước đếm theo xetVoucherConDung → `so_voucher` nhật ký có thể lệch số App báo (mã tắt / hết hạn vẫn 'available').
+- Tên khách con trong ghi chú sổ ví của ví MẸ ("Trừ cho KH: <tên>" — orders.js:1055, :1679, packages.js:277) không bị thay (chỉ thay SĐT) — chỉ còn khi khách
+  từng là con rồi được gỡ khỏi gia đình. Đề xuất: ghi chú sổ mẹ ghi id khách thay vì tên.
+- Danh sách khách ở quầy (docKhach) hiện dòng "Khách đã xoá #id" (bấm vào: phone `XOA-…` bị normalizePhone thành `XOA5` → không mở được chi tiết).
