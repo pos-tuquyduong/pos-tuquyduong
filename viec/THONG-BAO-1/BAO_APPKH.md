@@ -21,6 +21,7 @@ Chi tiết + luật kiểm đầu vào: `HOP_DONG_API_KH.md` mục "Ghi chú v27
 7. Không mã lỗi mới. Số phiên bản 27 là TẠM — XOA-TK-1 / WALLET-1 chạy song song; chat POS đánh lại số khi gộp, nội dung không đổi.
 
 ## Chủ quán cần làm trước khi bật (trên Render › Environment)
-`APNS_KHOA_P8` (dán nguyên nội dung tệp .p8), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_MOI_TRUONG` (`sandbox` khi thử TestFlight / Xcode,
-`production` khi lên App Store) · `VAPID_KHOA_CONG_KHAI`, `VAPID_KHOA_BI_MAT` (một cặp tạo bằng `npx web-push generate-vapid-keys`), `VAPID_LIEN_HE`
+`APNS_KHOA_P8` (dán nguyên nội dung tệp .p8), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_MOI_TRUONG` — gõ đúng chữ thường
+`production` cho TestFlight và App Store (bản khách cài); `sandbox` CHỈ khi App iPhone chạy thẳng từ Xcode (bản dựng của người làm App). Sai / thiếu / gõ
+khác hai chữ đó → POS coi như "chưa cài" APNs, không gửi (nếu gửi nhầm môi trường, Apple báo máy hỏng và POS sẽ gỡ máy của khách) · `VAPID_KHOA_CONG_KHAI`, `VAPID_KHOA_BI_MAT` (một cặp tạo bằng `npx web-push generate-vapid-keys`), `VAPID_LIEN_HE`
 (`mailto:<email quán>`). Rồi Quản lý › Cài đặt quán › App khách hàng: thấy "đã cài" → tick "Gửi thông báo cho khách" → Lưu.

@@ -10,7 +10,8 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
-const MAY_CHU_APNS = { sandbox: 'https://api.sandbox.push.apple.com', production: 'https://api.push.apple.com' };
+// sandbox: bản chạy thẳng từ Xcode · production: TestFlight + App Store
+const MAY_CHU_APNS = { __proto__: null, sandbox: 'https://api.sandbox.push.apple.com', production: 'https://api.push.apple.com' };
 const JWT_APNS_GIU_MS = 50 * 60 * 1000;   // Apple: token sống ≤ 60 phút, không ký lại dưới 20 phút — giữ 50 phút
 
 const daCanh = new Set();
@@ -31,16 +32,18 @@ function saiDang(loai, ten) {
   return !!ten;
 }
 const b64Dai = (s, n) => /^[A-Za-z0-9_-]+$/.test(s) && Buffer.from(s, 'base64url').length === n;
-const khoaP8Dung = (pem) => { try { return crypto.createPrivateKey(pem).asymmetricKeyType === 'ec'; } catch { return false; } };
+// .p8 của Apple = khoá EC P-256 (ES256 chỉ ký được bằng đường cong này)
+const khoaP8Dung = (pem) => { try { return crypto.createPrivateKey(pem).asymmetricKeyDetails?.namedCurve === 'prime256v1'; } catch { return false; } };
 
 /** { khoa, keyId, teamId, bundleId, mayChu } | null */
 function khoaApns() {
   const e = process.env;
   if (thieu('APNs', ['APNS_KHOA_P8', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_BUNDLE_ID'])) return null;
   const pem = e.APNS_KHOA_P8.replace(/\\n/g, '\n');
-  if (saiDang('APNs', !khoaP8Dung(pem) && 'APNS_KHOA_P8')) return null;
+  // Môi trường sai = Apple trả BadDeviceToken cho MỌI máy → tự gỡ hết máy (thongBao.js canGo): bắt buộc đúng một trong hai, sai = chưa cài
+  if (saiDang('APNs', (!khoaP8Dung(pem) && 'APNS_KHOA_P8') || (!(e.APNS_MOI_TRUONG in MAY_CHU_APNS) && 'APNS_MOI_TRUONG'))) return null;
   return { khoa: pem, keyId: e.APNS_KEY_ID, teamId: e.APNS_TEAM_ID, bundleId: e.APNS_BUNDLE_ID,
-    mayChu: e.APNS_MAY_CHU || MAY_CHU_APNS[e.APNS_MOI_TRUONG === 'production' ? 'production' : 'sandbox'] };
+    mayChu: e.APNS_MAY_CHU || MAY_CHU_APNS[e.APNS_MOI_TRUONG] };
 }
 
 /** { congKhai, biMat, lienHe } | null */

@@ -7,14 +7,13 @@
  *   GET /thong-bao (manage_settings) — khoá APNs / Web Push đã cài chưa + câu mặc định, cho thẻ Cài đặt › App khách hàng (không trả giá trị khoá).
  */
 const express = require('express');
-const { authenticate } = require('../../middleware/auth');
+const { authenticate, checkPermission } = require('../../middleware/auth');
 const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
 const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
 const thongBao = require('../../utils/thongBao');
 const { khoaApns, khoaWeb } = require('../../utils/khoaThongBao');
-const { checkPermission } = require('../../middleware/auth');
 
 const router = express.Router();
 

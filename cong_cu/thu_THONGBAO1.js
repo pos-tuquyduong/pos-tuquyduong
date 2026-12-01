@@ -555,10 +555,15 @@ async function main() {
   });
   await ca('T33', async () => {
     const trangThai = async () => (await goi('GET', '/pos/kh/thong-bao', undefined, tkChu)).j;
-    for (const [ten, bien, gt, loai] of [['APNS_KHOA_P8 không phải khoá', 'APNS_KHOA_P8', 'khong-phai-khoa-p8', 'apns'],
+    for (const [ten, bien, gt, loai, canhMoi = true] of [   // canhMoi false: cùng biến sai dạng đã cảnh báo ở ca trước (cảnh báo MỘT lần)
+     ['APNS_KHOA_P8 không phải khoá', 'APNS_KHOA_P8', 'khong-phai-khoa-p8', 'apns'],
       ['VAPID_LIEN_HE thiếu mailto:', 'VAPID_LIEN_HE', 'thu@quan-thu.vn', 'web'], ['VAPID_KHOA_BI_MAT sai độ dài', 'VAPID_KHOA_BI_MAT', VAPID.VAPID_KHOA_CONG_KHAI, 'web'],
-      ['VAPID_KHOA_CONG_KHAI sai độ dài', 'VAPID_KHOA_CONG_KHAI', VAPID.VAPID_KHOA_BI_MAT, 'web']]) {
-      const cu = process.env[bien]; process.env[bien] = gt;
+      ['VAPID_KHOA_CONG_KHAI sai độ dài', 'VAPID_KHOA_CONG_KHAI', VAPID.VAPID_KHOA_BI_MAT, 'web'],
+      ['APNS_MOI_TRUONG thiếu', 'APNS_MOI_TRUONG', undefined, 'apns'], ['APNS_MOI_TRUONG "prod"', 'APNS_MOI_TRUONG', 'prod', 'apns'],
+      ['APNS_MOI_TRUONG "Production"', 'APNS_MOI_TRUONG', 'Production', 'apns', false], ['APNS_MOI_TRUONG "toString"', 'APNS_MOI_TRUONG', 'toString', 'apns', false],
+      ['APNS_KHOA_P8 khoá EC P-384', 'APNS_KHOA_P8', crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).privateKey.export({ type: 'pkcs8', format: 'pem' }), 'apns']]) {
+      const cu = process.env[bien];
+      if (gt === undefined) delete process.env[bien]; else process.env[bien] = gt;
       const truocCanh = nhatKy.length;
       const t = await trangThai();
       const kw = await goi('GET', '/kh/thiet-bi/khoa-web', undefined, A.tk);
@@ -567,11 +572,20 @@ async function main() {
       await xong(d); await xongGui(d.ma);
       const sau = loai === 'apns' ? apnsNhan.length : webNhan.length;
       k(`T33 ${ten} → màn Cài đặt "chưa cài", không gửi loại đó, cảnh báo nêu TÊN biến`, t[loai] === false && sau === truoc
-        && (loai === 'apns' || kw.j.khoa_cong_khai === null) && nhatKy.slice(truocCanh).some((l) => l.includes(bien)), `${JSON.stringify(t)} · ${sau - truoc}`);
+        && (loai === 'apns' || kw.j.khoa_cong_khai === null) && (!canhMoi || nhatKy.slice(truocCanh).some((l) => l.includes(bien))), `${JSON.stringify(t)} · ${sau - truoc}`);
       process.env[bien] = cu;
     }
     const t = await trangThai();
     k('T33 khoá đúng dạng → "đã cài" cả hai', t.apns === true && t.web === true, JSON.stringify(t));
+  });
+  await ca('T34', async () => {   // nhánh chọn máy chủ Apple THẬT (bài đặt APNS_MAY_CHU ở mọi ca khác) — chỉ đọc cấu hình, không gửi
+    const kt = require(path.join(MAY_CHU, 'utils', 'khoaThongBao.js'));
+    const giu = process.env.APNS_MAY_CHU, mt = process.env.APNS_MOI_TRUONG;
+    delete process.env.APNS_MAY_CHU;
+    process.env.APNS_MOI_TRUONG = 'production'; const p = kt.khoaApns()?.mayChu;
+    process.env.APNS_MOI_TRUONG = 'sandbox'; const sb = kt.khoaApns()?.mayChu;
+    process.env.APNS_MAY_CHU = giu; process.env.APNS_MOI_TRUONG = mt;
+    k('T34 APNS_MOI_TRUONG production → api.push.apple.com · sandbox → api.sandbox.push.apple.com', p === 'https://api.push.apple.com' && sb === 'https://api.sandbox.push.apple.com', `${p} · ${sb}`);
   });
   await ca('T31', async () => {
     const tep = [];
