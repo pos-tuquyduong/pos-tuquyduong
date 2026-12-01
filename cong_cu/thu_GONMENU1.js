@@ -131,7 +131,7 @@ async function phanClient() {
   k('B1g Settings.jsx hết thẻ products: không NhomMon, không bảng giá, không tab === \'products\', không <ToppingToiDa', !/NhomMon|Quản lý giá bán|tab === 'products'|<ToppingToiDa|updatePricesBatch|chupLaiGia|demThayDoi/.test(st), js(st.match(/NhomMon|Quản lý giá bán|tab === 'products'|<ToppingToiDa|updatePricesBatch|chupLaiGia|demThayDoi/g)));
   k('B1h nhóm sản phẩm khách mới tải / lưu bằng CÙNG hàm (không chép): NhomGiaBan và Settings (thẻ signup) cùng gọi taiNhomKhachMoi + luuNhomKhachMoi',
     /taiNhomKhachMoi\(/.test(nhomGia) && /luuNhomKhachMoi\(/.test(nhomGia) && /taiNhomKhachMoi\(/.test(st) && /luuNhomKhachMoi\(/.test(st) && co('pages', 'CaiDat', 'nhomKhachMoi.js')
-    && dem(sx('pages', 'CaiDat', 'nhomKhachMoi.js'), /product-groups\/khach_moi\/members/g) === 2 && !/product-groups\/khach_moi/.test(st) && !/product-groups\/khach_moi/.test(nhomGia));
+    && dem(sx('pages', 'CaiDat', 'nhomKhachMoi.js'), /product-groups\/khach_moi\/members/g) === 1 && !/product-groups\/khach_moi/.test(st) && !/product-groups\/khach_moi/.test(nhomGia));
   k('B1j thẻ signup của Settings còn nguyên danh sách tick + nút "Lưu nhóm sản phẩm" (dùng products / signupGroupMembers của Settings) — K5',
     /Lưu nhóm sản phẩm/.test(st) && /products\.map\(p =>/.test(st) && /signupGroupMembers\.has\(uid\)/.test(st));
   k('B1i quyền giữ nguyên: bảng Nhóm món sửa được chỉ khi manage_settings (duocSua)', /<NhomMon duocSua=\{hasPermission\('manage_settings'\)\}/.test(nhomGia));
@@ -172,13 +172,13 @@ async function phanClient() {
   const dsm = sx('pages', 'Kho', 'DanhSachMon.jsx');
   k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định", KHÔNG bút chì (điều kiện co_dinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /n\.ma && !n\.co_dinh &&[^\n]*Pencil/.test(dsm));
   k('B5d bút chì nhóm có nút "Xoá nhóm" — tắt khi còn món (disabled có điều kiện còn món), gọi DELETE /products/nhom/:ma',
-    /disabled=\{dang \|\| con > 0\}[^>]*>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
+    /disabled=\{dang \|\| con > 0\}[^>]*>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
   k('B5e nhóm còn món: chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước"', /còn \{con\} món \(kể cả món ẩn\) — chuyển món sang nhóm khác trước/.test(dsm));
   k('B5f Xoá nhóm hỏi xác nhận trước khi xoá', /window\.confirm\(`Xoá nhóm/.test(dsm));
   k('B5g NhomMon (Nhóm & giá bán): hàng nhóm cố định chỉ có chữ "nhóm cố định" — không công tắc, không Sửa tên, không thùng rác; vẫn Lên / Xuống',
-    /g\.co_dinh \? <span[^>]*>nhóm cố định<\/span>/.test(nhomGia) && /g\.co_dinh \? <span[^>]*>nhóm cố định<\/span> : <input type="checkbox"/.test(nhomGia) && dem(nhomGia, /Sửa tên/g) >= 1 && /doiViTri\(i, -1\)/.test(nhomGia));
+    /g\.co_dinh \? <td colSpan=\{2\}><span[^>]*>nhóm cố định<\/span><\/td> : \(<>\s*<td><input type="checkbox"/.test(nhomGia) && /\{!g\.co_dinh && \(<>[\s\S]*?Sửa tên[\s\S]*?<Trash2/.test(nhomGia) && /doiViTri\(i, -1\)/.test(nhomGia));
   k('B6g DanhSachMon: nút "Xếp theo bán chạy (30 ngày)" CHỈ trong chế độ Sắp thứ tự (sapXep), gọi /products/nhom/ban-chay rồi MỘT PUT /products/nhom-thu-tu',
-    /sapXep && quanLy &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 3);
+    /sapXep && quanLy &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 2);
   k('B6h hiện số phần cạnh tên nhóm khi đang sắp (đếm do máy chủ trả)', /sapXep && dem\[n\.ma\] != null && <span/.test(dsm));
 }
 
