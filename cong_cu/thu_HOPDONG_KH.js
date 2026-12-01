@@ -158,6 +158,13 @@ async function main() {
   k('v25: /toi ghi khach.co_pin (khối máy đọc + dòng bảng chữ) và KHÔNG ghi pin_code / băm; nhật ký có dòng v25; PHIEN_BAN ≥ 25',
     traCua('/toi').includes('khach.co_pin') && dongToi.includes('co_pin') && !traCua('/toi').some((d) => /pin_code|pin_sai|pin_khoa/.test(d)) && /^- v25 ·/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 25,
     `${traCua('/toi').includes('khach.co_pin')} · ${dongToi.includes('co_pin')} · v${HD.phien_ban}`);
+  // v27 (XOA-TK-1): hai cửa xoá tài khoản đúng tên chốt + 3 mã lỗi + "Ghi chú v27" + nhật ký; mục "Đã hẹn" không còn khối XOA-TK-1 chi tiết
+  const ghiV27 = cat(md, '### Ghi chú v27', '### Ghi chú v26');
+  const cuaV27 = ['GET /toi/truoc-khi-xoa', 'POST /toi/xoa-tai-khoan'].filter((c) => !HD.cua.some((x) => `${x.pt} ${x.duong}` === c && x.token === true));
+  k('v27: cửa GET /toi/truoc-khi-xoa + POST /toi/xoa-tai-khoan (token) có trong khối máy đọc; ma_loi có XAC_NHAN_SAI / CON_DON_DANG_LAM / TK_GIA_DINH; "Ghi chú v27" nhắc'
+    + ' xac_nhan, mat_khau, ma, chan; nhật ký có dòng v27; PHIEN_BAN ≥ 27',
+  !cuaV27.length && ['XAC_NHAN_SAI', 'CON_DON_DANG_LAM', 'TK_GIA_DINH'].every((m) => MA.has(m)) && ['`xac_nhan`', '`mat_khau`', '`ma`', '`chan`'].every((f) => ghiV27.includes(f))
+    && /^- v27 ·/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 27, `thiếu cửa: ${cuaV27.join(', ') || '—'} · v${HD.phien_ban}`);
   k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
     ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
     `${ghiV25.length} · ${ghiV21.length}`);
