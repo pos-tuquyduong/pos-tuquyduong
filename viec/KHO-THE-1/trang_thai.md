@@ -91,3 +91,26 @@ BÀI HỌC:
 - KHOÁ: ca 1A cho đường sửa phiếu nhận bỏ một nguyên liệu → giá nhập lùi về lô còn lại.
 - NGUYÊN TẮC (K4): ô giá điền sẵn theo đơn vị X thì đổi đơn vị phải đổi giá theo hoặc xoá ô — giá và đơn vị là MỘT cặp.
 - NGUYÊN TẮC (K7): chèn chú thích bằng script vào cuối dòng có sẵn là nguy hiểm — thêm chú thích trên dòng riêng.
+
+## Vòng sửa 1 (01.12) — theo báo cáo soát vòng 1
+| Lỗi soát | Sửa | Ca đỏ trước | Đột biến |
+|---|---|---|---|
+| 1 chung.js:45 chú thích nuốt han_ngay / me_ra | chú thích lên dòng riêng | T16d (khoá ĐỦ 17 trường oCua, so BẰNG) | VS-CHU-THICH-NUOT |
+| 2 duong.js chú thích HAO-HUT-1 lạc dòng | trả về dòng duongHaoHut | (chú thích, không hành vi) | — |
+| 3 sửa phiếu nhận bỏ nguyên liệu → giá không lùi | `capNhatGiaPhieu` chung cho huỷ + sửa (duong.js) | T9j | BV-SUA-GIA (+ BV-HUY-GIA đổi neo) |
+| 4 đổi đơn vị sau khi điền sẵn giá | `chung.giaKhiDoiDonVi` — giá đổi theo đơn vị (KhoiNhapLo) | T21 | BV-GIA-DOI-DV |
+| nghi ngờ: đổi tên NCC / nhóm trùng không dấu | PUT cũng kiểm timTrung (dòng KHÁC → 409) | T13d (+ T13e K5: giữ tên mình → 200) | BV-DOI-TEN-TRUNG |
+| nghi ngờ: hai vị từ "đã có dữ liệu" | theNguyenLieu dùng ghiNguyenLieu.daDung | (dò chung) | — |
+Trong lúc sửa mình lặp lại ĐÚNG khuôn lỗi 1 ở theNguyenLieu.js (chú thích nuốt `anh:`) — bài thử bắt ngay (router không nạp, 73 hỏng); đã quét mọi dòng thêm
+trong diff tìm `//` theo sau là mã: 0 chỗ còn lại.
+Chưa sửa (ghi Phát hiện): CHUA_GIA ở mon.trangThaiBan là lý do giải thích (đỏ / xanh vẫn từ sellable); khôi phục sao lưu cũ không có trang ảnh → ảnh cũ ở lại
+(cùng khuôn kho_quy_cach, đường khôi phục chung của backup.js); loCon tính số lô trên mọi lô mỗi lần /ton (chưa đo).
+Tên đột biến thêm: VS-CHU-THICH-NUOT · BV-SUA-GIA · BV-GIA-DOI-DV · BV-DOI-TEN-TRUNG. Tổng 32 / 32 BẮT. `npm test -- --day-du` PASS 148 · FAIL 0.
+
+## Phát hiện
+- Khôi phục sao lưu cũ (trước bước 043) không có trang kho_anh_nguyen_lieu → ảnh đang có giữ theo nguyen_lieu_id, có thể gắn nhầm nguyên liệu khác cùng id sau
+  khôi phục. Cùng khuôn kho_quy_cach (KHO-DON-VI-1). Đề xuất việc sau: khôi phục kho khi máy trống thì xoá cả bảng con không có trong file.
+- loNguyenLieu.loCon tính số lô trên MỌI lô mỗi lần GET /kho/ton — đo khi lịch sử dài (vài nghìn lô); nếu chậm, giới hạn soLo theo nguyên liệu có lô còn.
+- mon.trangThaiBan: lý do "chưa có giá" viết lại vế giá của products.js:63 (chỉ để giải thích; màu đỏ / xanh lấy từ sellable). Nếu products.js đổi luật giá thì
+  lý do có thể lệch — gom vế giá thành hàm chung khi chạm products.js.
+- 1A: giá nhập tự đổi theo lô mới nhất CHƯA có quy tắc / màn đối soát (LUAT §5) — gom vào việc KHO-SUA-LOAT-1 hoặc màn Đối soát.
