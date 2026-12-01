@@ -25,9 +25,9 @@ DOT_BIEN = [
   ('VS-SOT-BANG-DIEM', [(XT, "  { bang: 'pos_point_transactions', sdt: ['customer_phone'] },\n", '', 1)], r'✗ X11b '),
   ('VS-SOT-SAO-LUU', [(XT, 'const bangChep = chiBang ? [] :', 'const bangChep = true ? [] :', 1)], r'✗ X11b '),
   ('VS-SOT-CHU-TU-DO', [(XT, "pos_payos_su_kien: ['du_lieu'], ", '', 1)], r'✗ X11b '),
-  ('BV-GIAO-NHAN', [(XT, "  if (co('pos_giao_chuyen')) {", "  if (false) {", 1)], r'✗ X11[bd] '),
+  ('BV-GIAO-NHAN', [(XT, "await xoaTrang('pos_giao_chuyen',", "await (async () => {})('pos_giao_chuyen',", 1)], r'✗ X11[bd] '),
   ('VS-TEN-CON', [(XT, 'const khiCua = (gia) => `CASE WHEN ${chu} = ? THEN ${gia} ELSE`;', 'const khiCua = (gia) => `CASE WHEN ? IS NOT NULL THEN ${gia} ELSE`;', 1)], r'✗ X11f '),
-  ('BV-MA-DANG-NHAP', [(XT, "await tx.run('DELETE FROM pos_kh_ma_dang_nhap WHERE sdt = ?', [p]);", 'void p;', 1)], r'✗ X11[be] '),
+  ('BV-MA-DANG-NHAP', [(XT, '`DELETE FROM ${ten} WHERE sdt = ?`', '`SELECT 1 FROM ${ten} WHERE sdt = ?`', 1)], r'✗ X11[be] '),
   # ── B1: chặn — từng vế ──
   ('BV-CHAN-PHIEN', [(XT, "(SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE trang_thai = 'cho' AND het_han > ? AND (phone = ? OR phone_me = ?))",
                       '(SELECT 0 WHERE ? IS NOT NULL AND ? IS NOT NULL AND ? IS NOT NULL)', 1)], r'✗ X8a '),
@@ -69,7 +69,7 @@ DOT_BIEN = [
   ('VS-DIEM-DOI-SOAT', [(DS, "FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at)", 'FROM pos_point_transactions WHERE DATE(created_at)', 1)], r'✗ X14d '),
   # ── B5: khôi phục ──
   ('BV-KHOI-PHUC', [(BK, ', sauKhi: chayLaiAnDanh });', ' });', 1)], r'✗ X16a '),
-  ('BV-THIEU-KHACH', [(BK, 'if (await thieuTrangKhach(', 'if (false && await thieuTrangKhach(', 1)], r'✗ X17 '),
+  ('BV-THIEU-KHACH', [(BK, '    if (chan) {\n', '    if (false) {\n', 1)], r'✗ X17 '),
   ('VS-PHIEN-KHOI-PHUC', [(XT, 'phienSo: Number(phienSo) + 1 });', 'phienSo: 0 });', 1)], r'✗ X16c '),
   ('BV-NHAT-KY-KHONG-KHOI-PHUC', [(BK, "  'pos_xoa_tai_khoan',   // XOA-TK-1", '  // XOA-TK-1', 1)], r'✗ X17b '),
   # ── vòng sửa 1 (soát lần 2: lỗi 1, 2, 3, 5) ──
