@@ -81,7 +81,8 @@ async function chay() {
     /const batQuay = [^\n]*\{ hien_quay: bat \? 1 : 0 \}/.test(dsm) && /const batApp = [^\n]*\{ hien_app: bat \? 1 : 0 \}/.test(dsm) && !/const batQuay = [^\n]*hien_app/.test(dsm) && !/const batApp = [^\n]*hien_quay/.test(dsm)
     && /checked=\{!!nhomSua\.hien_quay\}[^\n]*batQuay\(e\.target\.checked\)[^\n]*> Hiện ở quầy/.test(dsm) && /checked=\{!!nhomSua\.hien_app\}[^\n]*batApp\(e\.target\.checked\)[^\n]*> Hiện trên App/.test(dsm));
   k('A2k dòng "Khách thấy trên App" tải lại mỗi khi dl đổi (phụ thuộc [dl, quanLy]) và KHÔNG vẽ lúc chưa tải xong (xem khởi tạo null, vẽ khi quanLy && xem) — không hiện "chưa có món nào" khi chưa biết (CLAUDE.md §5.8)',
-    /const \[xem, setXem\] = useState\(null\)/.test(dsm) && /\}, \[dl, quanLy\]\);/.test(dsm) && /\{quanLy && xem && <p className="kho-nho">Khách thấy trên App:/.test(dsm), js(dsm.match(/const \[xem[^\n]*/)));
+    /const \[xem, setXem\] = useState\(null\)/.test(dsm) && /\}, \[dl, quanLy\]\);/.test(dsm) && /\{quanLy && xem && <p className="kho-nho">Khách thấy trên App:/.test(dsm)
+    && /\.catch\(\(e\) => \{ setXem\(null\); baoLoiTu\('tải nhóm khách thấy trên App', e\); \}\)/.test(dsm), js(dsm.match(/const \[xem[^\n]*/)));
 
   muc('[A3] Tab "Giá bán" — đổi tên, câu đầu trang mới; bảng giá + tick voucher + MỘT nút lưu còn nguyên (K5)');
   k('A3a Kho › Thiết lập: tab mã nhomgia tên "Giá bán", quyền manage_settings; không còn chữ "Nhóm & giá bán" ở BẤT KỲ file client nào',

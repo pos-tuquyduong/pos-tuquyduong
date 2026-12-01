@@ -29,7 +29,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   }, [dl]);
   const [xem, setXem] = useState(null);   // GON-MENU-2: đúng danh sách khách thấy trên App (CÙNG hàm menuApp ở máy chủ), tải lại mỗi khi dl đổi (bật / tắt hiện App, đổi tên, thứ tự); null = chưa tải xong → không vẽ dòng (không bịa "chưa có món nào")
   useEffect(() => {
-    quanLy && api.get('/products/nhom/xem-truoc').then((r) => setXem(r.data || [])).catch((e) => baoLoiTu('tải nhóm khách thấy trên App', e));
+    quanLy && api.get('/products/nhom/xem-truoc').then((r) => setXem(r.data || [])).catch((e) => { setXem(null); baoLoiTu('tải nhóm khách thấy trên App', e); });   // tải hỏng → không vẽ dòng (không để số cũ nói sai)
   }, [dl, quanLy]);
   const nhomTrenApp = [...new Map((xem || []).map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
   const [tim, setTim] = useState('');
