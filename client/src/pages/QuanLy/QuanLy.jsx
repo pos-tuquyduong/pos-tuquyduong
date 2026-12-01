@@ -1,5 +1,5 @@
 /**
- * Trang Quản lý (GIAO-DIEN-2, chủ quán duyệt mẫu 17.11): 6 nhóm, mỗi nút mở THẲNG đúng màn + ô "Tìm nhanh một mục cài đặt".
+ * Trang Quản lý (GIAO-DIEN-2, chủ quán duyệt mẫu 17.11; GON-MENU-1: còn 5 nhóm), mỗi nút mở THẲNG đúng màn + ô "Tìm nhanh một mục cài đặt".
  * MỘT nguồn dữ liệu (menu.js) cho cả máy tính (lưới 3 cột) lẫn điện thoại (danh sách, CSS @media 768 ở index.css).
  * Chỉ dẫn tới trang — quyền mỗi nút giữ đúng quyền trước đây (nút cần quyền mà người dùng không có thì ẩn; máy chủ vẫn là bên kiểm quyền thật).
  */
@@ -32,7 +32,8 @@ export default function QuanLy() {
       </header>
       <div className="page-content">
         {chuoi.trim() === '' && <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '0.5rem' }}>Gõ: PIN, giờ mở cửa, hạng Vàng, máy in…</div>}
-        {nhom.length === 0 && <div className="text-gray" style={{ padding: '1rem 0' }}>Không có mục nào khớp "{chuoi}".</div>}
+        {nhom.length === 0 && <div className="text-gray" style={{ padding: '1rem 0' }}>{chuoi.trim() === ''
+          ? 'Tài khoản này chưa có mục nào ở đây. Khách hàng, Đơn hàng và Kho mở ở menu chính.' : `Không có mục nào khớp "${chuoi}".`}</div>}
         <div className="ql-luoi">
           {nhom.map((g) => {
             const Icon = ICON_NHOM[g.icon] || LayoutGrid;
@@ -49,7 +50,7 @@ export default function QuanLy() {
           })}
         </div>
         <div style={{ fontSize: '0.8rem', color: '#64748b', margin: '1rem 0' }}>Mỗi nút mở thẳng đúng màn. Một món chỉ sửa ở MỘT chỗ.</div>
-        {user?.role === 'owner' && (   // KH-SDT-1: ngoài 6 nhóm (menu.js); chỉ chủ quán
+        {user?.role === 'owner' && (   // KH-SDT-1: ngoài các nhóm (menu.js); chỉ chủ quán
           <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', maxWidth: 360 }}>
             <b>Dọn dữ liệu thử</b>
             <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Chạy một lần trước khai trương</span>

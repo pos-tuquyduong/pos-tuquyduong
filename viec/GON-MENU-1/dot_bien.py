@@ -89,6 +89,10 @@ DOT_BIEN = [
   ('VS-KHACH-MOI-CHEP-O-SETTINGS', [(ST, "const loadSignupGroup = async () => setSignupGroupMembers(await taiNhomKhachMoi());", "const loadSignupGroup = async () => { await pkgApi('GET', '/api/pos/product-groups/khach_moi/members'); setSignupGroupMembers(await taiNhomKhachMoi()); };", 1)], r'✗ B1h '),
   ('VS-KHACH-MOI-TACH-KHOA', [(os.path.join('client', 'src', 'pages', 'CaiDat', 'nhomKhachMoi.js'), "key.slice(0, cuoi)", "key.split('_')[0]", 1)], r'✗ KM1 '),
   ('VS-KHACH-MOI-CONG-DON', [(os.path.join('client', 'src', 'pages', 'CaiDat', 'nhomKhachMoi.js'), "const moi = new Set(tap);", "const moi = tap;", 1)], r'✗ KM3 '),
+  # vòng sửa 1 (soát độc lập dựng — SỐNG trên bài vòng 0): gỡ import dùng chung của Settings · màn Quản lý trống · số phần hiện trước khi lưu
+  ('VS-SETTINGS-MAT-IMPORT-API', [(ST, "import { productsApi, usersApi, api } from '../utils/api';", "import { productsApi, usersApi } from '../utils/api';", 1)], r'✗ B7a '),
+  ('VS-QUAN-LY-TRONG-CAU-CU', [(QL, "? 'Tài khoản này chưa có mục nào ở đây. Khách hàng, Đơn hàng và Kho mở ở menu chính.' : ", "? 'Không có mục khớp' : ", 1)], r'✗ B7b '),
+  ('VS-SO-PHAN-TRUOC-LUU', [(DS, "    await datThuTuNhom(xepBanChay(nhom, d));\n    setDem(d);", "    setDem(d);\n    await datThuTuNhom(xepBanChay(nhom, d));", 1)], r'✗ B6t '),
 ]
 
 

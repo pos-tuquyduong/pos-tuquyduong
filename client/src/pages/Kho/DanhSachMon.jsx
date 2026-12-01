@@ -55,8 +55,8 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   const xepBan = () => lam(async () => {
     const r = await api.get('/products/nhom/ban-chay');
     const d = Object.fromEntries(r.data.map((x) => [x.ma, x.so_phan]));
-    setDem(d);
     await datThuTuNhom(xepBanChay(nhom, d));
+    setDem(d);   // chỉ hiện số phần khi thứ tự đã đổi thật
   }, 'Đã xếp nhóm theo bán chạy 30 ngày — vẫn đổi tay được bằng ↑ ↓', 'xếp nhóm theo bán chạy');
   const con = nhap?.ma ? soMonNhom(dl, nhap.ma) : 0;   // B5: số món (kể cả ẩn) của nhóm đang sửa
   const xoaNhom = () => lam(() => api.delete(`/products/nhom/${nhap.ma}`), 'Đã xoá nhóm', 'xoá nhóm');   // bước 2 sau khi bấm "Xoá nhóm" (hỏi lại ngay trong màn, không window.confirm)

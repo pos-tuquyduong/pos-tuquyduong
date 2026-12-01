@@ -181,7 +181,7 @@ async function phanClient() {
   k('B6g DanhSachMon: nút "Xếp theo bán chạy (30 ngày)" CHỈ trong chế độ Sắp thứ tự (sapXep), gọi /products/nhom/ban-chay rồi MỘT PUT /products/nhom-thu-tu',
     /sapXep && quanLy &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 2);
   k('B6h hiện số phần cạnh tên nhóm khi đang sắp (đếm do máy chủ trả)', /sapXep && dem\[n\.ma\] != null && <span/.test(dsm));
-  k('B6i số phần chỉ hiện SAU khi lưu thứ tự thành công (lưu lỗi thì không hiện số của một thứ tự chưa đổi)', /await datThuTuNhom\(xepBanChay\(nhom, d\)\);\s*setDem\(d\);/.test(dsm));
+  k('B6t số phần chỉ hiện SAU khi lưu thứ tự thành công (lưu lỗi thì không hiện số của một thứ tự chưa đổi)', /await datThuTuNhom\(xepBanChay\(nhom, d\)\);\s*setDem\(d\);/.test(dsm));
 
   muc('[B] K4 — gỡ khối khỏi file lớn không để lại định danh thiếu (vite build VẪN xanh, lỗi chỉ lộ lúc chạy: ReferenceError ở thẻ Hạng thành viên)');
   try {
@@ -194,7 +194,7 @@ async function phanClient() {
     k('B7a ESLint no-undef trên 10 file client việc này chạm: 0 định danh thiếu (Settings.jsx còn dùng api ở thẻ Hạng thành viên)', kq.length === ds.length && thieu.length === 0, thieu.join(' | ') || `${kq.length} file`);
   } catch (e2) { k('B7a ESLint chạy được trên các file client', false, String(e2.message).slice(0, 160)); }
   const ql = sx('pages', 'QuanLy', 'QuanLy.jsx');
-  k('B7b lưới trống mà chưa gõ gì (người không quyền nào bấm Quản lý) → câu rõ "chưa có mục nào", KHÔNG hiện Không có mục nào khớp ""', /chuoi\.trim\(\) === '' \? [^\n]*chưa có mục nào/.test(ql) && /Không có mục nào khớp/.test(ql));
+  k('B7b lưới trống mà chưa gõ gì (người không quyền nào bấm Quản lý) → câu rõ "chưa có mục nào", KHÔNG hiện Không có mục nào khớp ""', /chuoi\.trim\(\) === ''\s*\? '[^']*chưa có mục nào/.test(ql) && /Không có mục nào khớp/.test(ql));
 }
 
 async function phanMayChu() {

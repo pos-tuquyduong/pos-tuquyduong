@@ -1,5 +1,5 @@
 /**
- * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 6 nhóm trang Quản lý (GIAO-DIEN-2). HÀM THUẦN: không React, không mạng.
+ * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 5 nhóm trang Quản lý (GIAO-DIEN-2; GON-MENU-1 bỏ khối Món & giá). HÀM THUẦN: không React, không mạng.
  * Chỉ dời đường dẫn: mọi đường cũ vẫn mở được (App.jsx), quyền giữ đúng như từng mục cũ. Bài thử: cong_cu/thu_BH2.js.
  * `coQuyen(tên)` = hasPermission của AuthContext. Icon do Layout.jsx gắn theo đường dẫn.
  */
@@ -38,7 +38,7 @@ const LOI_THEM = {
 };
 export const loiThem = (man, coQuyen) => (LOI_THEM[man] || []).filter((l) => hien(coQuyen, l.quyen));
 
-// GIAO-DIEN-2: 6 nhóm của trang Quản lý (M1), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
+// GIAO-DIEN-2: 5 nhóm của trang Quản lý (M1; GON-MENU-1: món · nhóm · giá · in phiếu kho đã về Kho), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
 // GIAO-DIEN-4 E1: mỗi nhóm có `icon` (TÊN icon lucide — QuanLy.jsx ánh xạ, menu.js vẫn thuần) và `mau` (vang · lam · do · luc = lớp .ql-mau-* ở index.css).
 // `?the=` = mã thẻ trong Settings.jsx (NHOM_THE). Thẻ `packages` (gói tạm ngưng) cố ý không có nút; `signup`, `rewards` mở từ màn Điểm & quà.
 const NHOM_QUAN_LY = [
