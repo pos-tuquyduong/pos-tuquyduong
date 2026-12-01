@@ -11,7 +11,8 @@ const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const KHOA_SO_CA = 'kho_so_ca';
 const KHOA_QL_CHINH_TAY = 'kho_ql_chinh_tay';
 const TEN_LOAI_DB = { xong_viec: 'Xong việc', mo_lai: 'Mở lại việc', them_viec: 'Thêm việc phát sinh', pha_che: 'Pha chế', nhan_hang: 'Nhận hàng',
-  phat_sinh: 'Phát sinh', giam_phieu_cho: 'Kiểm kê giảm phiếu pha chế chờ', kiem_ke: 'Chốt kiểm kê', nhan_ca: 'Nhận ca', chinh_tay: 'Chỉnh tồn tay', tu_choi_sau_chot: 'Phiếu chờ bị từ chối sau lần chốt', sua_phieu: 'Sửa phiếu' };
+  phat_sinh: 'Phát sinh', giam_phieu_cho: 'Kiểm kê giảm phiếu pha chế chờ', kiem_ke: 'Chốt kiểm kê', nhan_ca: 'Nhận ca', chinh_tay: 'Chỉnh tồn tay', tu_choi_sau_chot: 'Phiếu chờ bị từ chối sau lần chốt', sua_phieu: 'Sửa phiếu',
+  doi_nhom: 'Đổi nhóm nguyên liệu' };   // KHO-THE-1 A6
 
 /** Cài đặt đọc phòng thủ (khoá kho_* chủ quán ghi được qua PUT /settings không kiểm giá trị): chỉ '2' là hai ca, chỉ '1' là quản lý được chỉnh tay. */
 async function docCaiDat(csdl) {
