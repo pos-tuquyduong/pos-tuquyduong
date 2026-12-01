@@ -28,6 +28,26 @@ import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKha
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
 
+// XOA-TK-1 (A3): công tắc "Cho khách tự xoá tài khoản trên App" — thẻ App khách hàng (chỉ chủ quán; máy chủ cũng chỉ cho chủ quán đổi khoá này).
+// Thiếu khoá = BẬT (bước 044 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
+function CongTacXoaTK() {
+  const [bat, setBat] = useState(null);
+  useEffect(() => {
+    api.get('/settings').then((r) => setBat((r.data || {}).kh_cho_xoa_tai_khoan !== '0')).catch((e) => baoLoiTu('tải công tắc xoá tài khoản', e));
+  }, []);
+  const doi = async () => {
+    try { await api.put('/settings', { settings: { kh_cho_xoa_tai_khoan: bat ? '0' : '1' } }); setBat(!bat); baoXong(bat ? 'Đã tắt — App ẩn nút xoá tài khoản' : 'Đã bật'); }
+    catch (e) { baoLoiTu('đổi công tắc xoá tài khoản', e); }
+  };
+  if (bat === null) return null;
+  return (
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: '1rem' }}>
+      <input type="checkbox" checked={bat} onChange={doi} />
+      <span><b>Cho khách tự xoá tài khoản trên App</b> — số dư, điểm, voucher, gói, thẻ của khách MẤT, không hoàn; sổ sách giữ ẩn danh (Apple bắt buộc có nút này).</span>
+    </label>
+  );
+}
+
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
   // khác hẳn permissions của CHÍNH người đang đăng nhập lấy từ AuthContext).
@@ -934,6 +954,7 @@ export default function Settings() {
         )}
 
         <div className="card">
+          {!loading && tab === 'appKh' && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
           {loading ? <div className="loading">Đang tải...</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
