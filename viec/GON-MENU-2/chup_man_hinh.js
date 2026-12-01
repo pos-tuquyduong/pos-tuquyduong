@@ -96,9 +96,9 @@ const choMayChu = async () => {
     const doc = async () => (await api('/products/nhom')).data.find((g) => g.ma === maNhom);
     const o = trang.getByLabel('Hiện trên App');
     k('(2) bút chì nhóm thường: có hai ô "Hiện ở quầy" / "Hiện trên App", đang tick', (await trang.getByLabel('Hiện ở quầy').isChecked()) && (await o.isChecked()));
-    await o.uncheck(); await trang.waitForTimeout(800);
+    await o.click(); await trang.waitForTimeout(1000);   // ô chỉ đổi SAU khi máy chủ xác nhận (chọn có chủ đích: không tick lạc quan) → click rồi chờ, không dùng uncheck()
     k('(2) tắt "Hiện trên App" → máy chủ ghi hien_app = 0, bút chì VẪN mở, ô bỏ tick', Number((await doc()).hien_app) === 0 && (await trang.getByLabel('Hiện trên App').count()) === 1 && !(await trang.getByLabel('Hiện trên App').isChecked()));
-    await trang.getByLabel('Hiện trên App').check(); await trang.waitForTimeout(800);
+    await trang.getByLabel('Hiện trên App').click(); await trang.waitForTimeout(1000);
     k('(2) bật lại → hien_app = 1, ô có tick; hien_quay không đổi (= 1)', Number((await doc()).hien_app) === 1 && Number((await doc()).hien_quay) === 1 && (await trang.getByLabel('Hiện trên App').isChecked()));
     await trang.getByRole('button', { name: 'Huỷ' }).click();
     await trang.locator('[aria-label="' + tenNhom.find((t) => /Topping/i.test(t)) + '"]').click();
