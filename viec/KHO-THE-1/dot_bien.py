@@ -45,7 +45,7 @@ DOT_BIEN = [
   ('VS-SO-LO-KHONG-KE-THUA', [(L, "      const loCha = theoPhieu.get(`${l.nguyen_lieu_id}:${cha}`)?.[k];\n      if (loCha == null) break;\n      id = loCha;", "      break;", 1)], r'✗ T9b '),
   ('VS-SO-LO-BO-HUY', [(L, "WHERE l.nguyen_lieu_id IS NOT NULL${loc(nlIds)} ORDER BY l.id", "WHERE l.nguyen_lieu_id IS NOT NULL AND COALESCE(p.trang_thai, '') <> 'huy'${loc(nlIds)} ORDER BY l.id", 1)], r'✗ T9[bc] '),
   ('BV-SO-LO-PHIEU', [(D, "  if (p.dong) await loNguyenLieu.ganSoLo(csdl, p.dong);", "", 1)], r'✗ T9g '),
-  ('BV-HUY-GIA', [(D, "  if (!r.loi) {   // KHO-THE-1 1A: huỷ phiếu nhận", "  if (false) {   // KHO-THE-1 1A: huỷ phiếu nhận", 1)], r'✗ T9i '),
+  ('BV-HUY-GIA', [(D, "  if (!r.loi) await capNhatGiaPhieu(tx, Number(req.params.id));", "", 1)], r'✗ T9i '),
   # ── B ──
   ('VS-NCC-CO-DAU', [(G, "const khoa = tinh.tenKhongDau(ten);", "const khoa = tinh.chuanHoaTen(ten);", 1), (G, ".find((x) => tinh.tenKhongDau(x.ten) === khoa)", ".find((x) => tinh.chuanHoaTen(x.ten) === khoa)", 1)], r'✗ T13a '),
   ('VS-GOI-Y-CHUNG', [(Q, "SELECT DISTINCT don_vi FROM kho_quy_cach ORDER BY don_vi", "SELECT DISTINCT don_vi FROM kho_quy_cach WHERE 0", 1)], r'✗ T12a '),
