@@ -128,9 +128,30 @@ def chay_goc(sha, bai, hop_dong_moi):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+def chay_bai_cu(sha, bai):
+  """Bản CŨ của bài (ở commit `sha`) trên code MỚI (HEAD) — luật 6.9: xanh = bài cũ sửa (mục `## Bài thử cũ sửa`), đỏ = bài sửa thường."""
+  import io, tarfile
+  tmp = tempfile.mkdtemp(prefix='dotbien_wallet1_cu_')
+  try:
+    tar = subprocess.run(['git', 'archive', 'HEAD', 'server', 'client/src', 'cong_cu', 'HOP_DONG_API_KH.md'], cwd=GOC, capture_output=True, check=True).stdout
+    tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
+    cu = subprocess.run(['git', 'show', f'{sha}:cong_cu/{BAI[bai]}'], cwd=GOC, capture_output=True, check=True).stdout
+    open(os.path.join(tmp, 'cong_cu', BAI[bai]), 'wb').write(cu)
+    os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+    r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', BAI[bai])], cwd=tmp, capture_output=True, text=True, timeout=300)
+    ra = ((r.stdout or '') + (r.stderr or '')).strip()
+    print('\n'.join(re.sub(r'\x1b\[\d+m', '', l) for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l.lower()))
+    print(f'BÀI CŨ {sha} · {BAI[bai]} trên code HEAD: thoát {r.returncode}')
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == '__main__':
   if '--help' in sys.argv or '-h' in sys.argv:
     print(__doc__); sys.exit(0)
+  if '--bai-cu' in sys.argv:   # python3 viec/WALLET-1/dot_bien.py --bai-cu <sha> HOPDONG
+    i = sys.argv.index('--bai-cu')
+    chay_bai_cu(sys.argv[i + 1], sys.argv[i + 2]); sys.exit(0)
   if '--goc' in sys.argv:   # python3 viec/WALLET-1/dot_bien.py --goc <sha> [WALLET1|HOPDONG] [--hop-dong-moi]
     i = sys.argv.index('--goc')
     chay_goc(sys.argv[i + 1], sys.argv[i + 2] if len(sys.argv) > i + 2 and not sys.argv[i + 2].startswith('--') else 'WALLET1', '--hop-dong-moi' in sys.argv); sys.exit(0)
