@@ -64,5 +64,5 @@ Q1–Q4 của `ke_hoach.md`: chủ quán đã trả lời 01.12 19:10 (phiếu m
 | khoá một module, JWT, cảnh báo một lần, quyền cửa trạng thái | BV-JWT-KID · BV-CANH-MOT-LAN · VS-DOC-KHOA-NGOAI · BV-QUYEN-TRANG-THAI |
 | cửa khách: khách từ token, chuyển chủ, 10 máy | BV-KHACH-DELETE · VS-KHACH-THAN · BV-CHUYEN-CHU · VS-TOI-DA-11 · VS-TOI-DA-9 · VS-GO-MAY-MOI · BV-GIU-MAY-VUA-DK |
 | chặn SSRF endpoint | BV-CHAN-NOI-BO · VS-HAU-TO-HOST · VS-HAU-TO-KHONG-CHAM · VS-HTTP · BV-CONG |
-| kiểm đầu vào token / khoá / tên máy / cho_phep | VS-TOKEN-63 · VS-TOKEN-201 · BV-TOKEN-THUONG · BV-P256DH-04 · VS-AUTH-15 · VS-TEN-MAY-41 · BV-CHO-PHEP-KIEU |
-| không lộ bí mật (log, sao lưu, khôi phục) | VS-LOG-TOKEN · BV-BO-COT · BV-KHONG-KHOI-PHUC |
+| kiểm đầu vào token / khoá / tên máy / cho_phep | VS-MA-MAY-63 · VS-MA-MAY-201 · BV-MA-MAY-THUONG · BV-P256DH-04 · VS-AUTH-15 · VS-TEN-MAY-41 · BV-CHO-PHEP-KIEU |
+| không lộ bí mật (log, sao lưu, khôi phục) | VS-LOG-MAY · BV-BO-COT · BV-KHONG-KHOI-PHUC |
