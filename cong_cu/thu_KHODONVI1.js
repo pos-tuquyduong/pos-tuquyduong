@@ -189,11 +189,12 @@ async function main() {
   const st = hai.map((r) => r.status).sort();
   k('T5a hai người cùng thêm "chai" Siro → một 200, một 409 TEN_TRUNG, CSDL một dòng', js(st) === '[200,409]' && hai.some((r) => r.code === 'TEN_TRUNG')
     && (await so("SELECT COUNT(*) FROM kho_quy_cach WHERE nguyen_lieu_id = ? AND don_vi = 'chai'", [nSiro])) === 1, hai.map(moTa).join(' / '));
-  const sai = [await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'ly', so: 1, so_don_vi: 'g' }),
-    await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'kg', so: 1, so_don_vi: 'kg' }),
+  // KHO-THE-1 B1 (LUAT §6.8 — chủ quán 30.11 "đơn vị thêm một lần thành lựa chọn sẵn"): tên NGOÀI 9 tên cũ được nhận (ly cho Siro); cơ bản / trùng → 400
+  const lySiro = await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nSiro, don_vi: 'ly', so: 250, so_don_vi: 'ml' });
+  const sai = [await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'kg', so: 1, so_don_vi: 'kg' }),
     await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nTrung, don_vi: 'quả', so: 1, so_don_vi: 'quả' })];
-  k('T5b tên ngoài A3 (ly) · tên trùng đơn vị cơ bản (kg) · trùng đơn vị của nguyên liệu (Trứng "quả") → 400 DON_VI_SAI', sai.every((r) => r.status === 400 && r.code === 'DON_VI_SAI'),
-    sai.map(moTa).join(' / '));
+  k('T5b tên ngoài 9 tên cũ (ly — KHO-THE-1 B1) → 200; tên trùng đơn vị cơ bản (kg) · trùng đơn vị của nguyên liệu (Trứng "quả") → 400 DON_VI_SAI',
+    lySiro.status === 200 && sai.every((r) => r.status === 400 && r.code === 'DON_VI_SAI'), [lySiro, ...sai].map(moTa).join(' / '));
   const saiSo = [await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'túi', so: 0, so_don_vi: 'g' }),
     await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'túi', so: 'abc', so_don_vi: 'g' }),
     await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'túi', so: 1, so_don_vi: 'ml' }),
@@ -378,14 +379,17 @@ async function main() {
   const ps = f('PhatSinh.jsx'), kke = f('KiemKe.jsx'), tnl = f('TheNguyenLieu.jsx');
   k('T13g PhatSinh · KiemKe · thẻ nguyên liệu: ô chọn + gửi dongSo (không còn luong / thuc: veLuu thẳng)', [ps, kke, tnl].every((s) => /<ChonDonVi /.test(s) && /dongSo\(/.test(s))
     && !/luong: veLuu\(/.test(ps + tnl) && !/thuc: o\(d\)\.so === '' \? '' : veLuu/.test(kke));
-  const nlj = f('NguyenLieu.jsx');
-  k('T13h Nguyên liệu: khối "Quy cách đóng gói" gọi /kho/quy-cach (thêm + sửa / tắt), chỉ khi sửa được (suaDuoc)', /Quy cách đóng gói/.test(nlj)
-    && /api\.post\('\/kho\/quy-cach'/.test(nlj) && /api\.put\(`\/kho\/quy-cach\/\$\{/.test(nlj) && /suaDuoc && sua\.id && <QuyCach/.test(nlj));
+  // KHO-THE-1 (LUAT §6.8): khối quy cách tách ra QuyCach.jsx, nằm trong chế độ sửa của THẺ (chỉ chủ / quản lý mở được — nút bút chì theo suaDuoc)
+  const qcj = f('QuyCach.jsx'), tnl2 = f('TheNguyenLieu.jsx');
+  k('T13h Nguyên liệu: khối "Quy cách đóng gói" (QuyCach.jsx) gọi /kho/quy-cach (thêm + sửa / tắt), chỉ trong chế độ sửa của thẻ (suaDuoc)', /Quy cách đóng gói/.test(qcj)
+    && /api\.post\('\/kho\/quy-cach'/.test(qcj) && /api\.put\(`\/kho\/quy-cach\/\$\{/.test(qcj) && /<QuyCach /.test(tnl2) && /\{sua && <SuaDauThe\b/.test(tnl2)
+    && /\{suaDuoc && <button[^>]*aria-label="Sửa nguyên liệu"/.test(tnl2));
   const cdv = f('ChonDonVi.jsx'), css = f('kho.css');
-  const cao = (css.match(/\.kho-chon-dv\s*\{[^}]*min-height:\s*([\d.]+)(rem|px)/) || []);
+  // KHO-THE-1 B1 (LUAT §6.8 — bản thử chủ quán chốt 30.11): ô chọn đơn vị thành CHIP (lớp kho-chip-dv, cao ≥ 44 px), hàng chip tự xuống dòng
+  const cao = (css.match(/\.kho-chip-dv\s*\{[^}]*min-height:\s*([\d.]+)(rem|px)/) || []);
   const px = cao[2] === 'rem' ? Number(cao[1]) * 16 : Number(cao[1]);
-  k('T13i ChonDonVi.jsx: <select> lớp kho-chon-dv, không có danh sách → không vẽ; css cao ≥ 44 px, co được (flex 0 1 auto, có max-width)', /<select className="input kho-chon-dv"/.test(cdv)
-    && /if \(!ds \|\| !ds\.length\) return null/.test(cdv) && px >= 44 && /\.kho-chon-dv\s*\{[^}]*flex:\s*0 1 auto/.test(css) && /\.kho-chon-dv\s*\{[^}]*max-width/.test(css), `cao ${px}`);
+  k('T13i ChonDonVi.jsx: chip lớp kho-chip-dv trong hàng kho-chip-hang (xuống dòng), không có danh sách → không vẽ; css chip cao ≥ 44 px', /className="kho-chip kho-chip-dv"/.test(cdv)
+    && /className="kho-chip-hang"/.test(cdv) && /if \(!ds \|\| !ds\.length\) return null/.test(cdv) && px >= 44 && /\.kho-chip-hang\s*\{[^}]*flex-wrap:\s*wrap/.test(css), `cao ${px}`);
 
   // T13j: khoá NHÁNH VẼ (K3) — dựng ChonDonVi.jsx / ChinhTonTay.jsx thật bằng esbuild rồi vẽ HTML (khuôn thu_ANHMON1.js), không chỉ dò chuỗi
   const dung = (tep) => {
@@ -409,12 +413,13 @@ async function main() {
   };
   const h1 = veThu('ChonDonVi.jsx', { ds: DS, value: 'gói', onChange: () => {} });
   const h0 = veThu('ChonDonVi.jsx', { ds: [], value: '', onChange: () => {} });
-  k('T13j ChonDonVi vẽ thật: 3 lựa chọn g / kg / gói, đang chọn gói; danh sách rỗng → không vẽ gì', (h1.match(/<option/g) || []).length === 3 && /<select[^>]*kho-chon-dv/.test(h1)
-    && /<option value="gói" selected="">gói<\/option>/.test(h1) && h0 === '', h1.slice(0, 200) + ' | ' + h0.slice(0, 60));
+  k('T13j ChonDonVi vẽ thật: 3 chip g / kg / gói, đang chọn gói (aria-pressed); không "+ Thêm" khi không truyền themDuoc; danh sách rỗng → không vẽ gì',
+    (h1.match(/kho-chip-dv"/g) || []).length === 3 && /aria-pressed="true">gói/.test(h1) && (h1.match(/aria-pressed="true"/g) || []).length === 1 && !/\+ Thêm/.test(h1)
+    && h0 === '', h1.slice(0, 200) + ' | ' + h0.slice(0, 60));
   const hc = veThu('ChinhTonTay.jsx', { ton: { moc: 0, moc_luc: '2026-11-30T08:00:00', ton_kiem: [] }, xong: () => {}, thoi: () => {},
     thu: { id: 1, ten: 'Cà phê', don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001, ton: 1, ton_hien: 1000, don_vi_chon: DS } });
-  k('T13k ChinhTonTay vẽ thật: "Chỉnh tồn tay · Cà phê" · "Máy ghi 1.000 g = 1 kg" · ô chọn mặc định g (đơn vị hiện)', /Chỉnh tồn tay · <!-- -->Cà phê|Chỉnh tồn tay · Cà phê/.test(hc)
-    && /Máy ghi <!-- -->1\.000<!-- --> <!-- -->g<!-- --> = 1 kg|Máy ghi 1\.000 g = 1 kg/.test(hc) && /<option value="g" selected="">/.test(hc), hc.slice(0, 300));
+  k('T13k ChinhTonTay vẽ thật: "Chỉnh tồn tay · Cà phê" · "Máy ghi 1.000 g = 1 kg" · chip mặc định g (đơn vị hiện)', /Chỉnh tồn tay · <!-- -->Cà phê|Chỉnh tồn tay · Cà phê/.test(hc)
+    && /Máy ghi <!-- -->1\.000<!-- --> <!-- -->g<!-- --> = 1 kg|Máy ghi 1\.000 g = 1 kg/.test(hc) && /aria-pressed="true">g</.test(hc), hc.slice(0, 300));
 
   // T13l (B4): ĐO THẬT ở khung 390 px — Chỉnh tồn tay vẽ thật (tên dài) + index.css + kho.css trong Chromium (Playwright có sẵn ở máy)
   // playwright KHÔNG nằm trong package.json (cổng PR chỉ có `npm ci`) → thiếu playwright / Chromium thì CHƯA KIỂM (không đếm ca, không đỏ oan) + thử tay
@@ -432,9 +437,9 @@ async function main() {
       // tràn = trang cuộn ngang HOẶC phần tử nào đó lòi ra ngoài mép phải 390 px (bị khung cha cắt thì người dùng cũng không thấy hết)
       ket = await pg.evaluate(() => ({ tran: Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ...[...document.body.querySelectorAll('*')].map((e) => Math.ceil(e.getBoundingClientRect().right - window.innerWidth))),
-        cao: document.querySelector('.kho-chon-dv')?.getBoundingClientRect().height ?? 0 }));
+        cao: document.querySelector('.kho-chip-dv')?.getBoundingClientRect().height ?? 0 }));
     } catch { /* trình duyệt hỏng giữa chừng — CHƯA KIỂM, không sập bài */ } finally { await tr.close().catch(() => {}); }
-    const ten390 = 'ĐO390 Chỉnh tồn tay ở khung 390 px: không tràn ngang, ô chọn cao ≥ 44 px';
+    const ten390 = 'ĐO390 Chỉnh tồn tay ở khung 390 px: không tràn ngang, chip đơn vị cao ≥ 44 px';
     if (!ket) console.log(`  ~ CHƯA KIỂM ${ten390} (trình duyệt hỏng giữa chừng)`);
     else if (ket.tran <= 0 && ket.cao >= 44) console.log(`  ✓ ${ten390}`);
     else { doHong = true; console.log(`  ✗ ${ten390}  — ${js(ket)}`); }

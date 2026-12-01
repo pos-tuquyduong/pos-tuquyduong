@@ -342,7 +342,9 @@ async function main() {
     k('C2p lưu xong mà tải lại lỗi → vẫn tắt thanh Lưu (chup) và BÁO lỗi tải lại — soát lần 3', /else \{ chup\(f\); baoLoiTu\('tải lại món sau khi lưu'/.test(spx));
     const dinhNghia = ['kho/duong.js', 'kho/tinh.js', 'routes/products.js'].map((f) => (docTep('server', ...f.split('/')).match(/const soKhongAm = \(/g) || []).length);
     k('L1 soKhongAm MỘT định nghĩa (kho/tinh.js) — duong.js + products.js dùng chung (LUAT §2)', js(dinhNghia) === '[0,1,0]', js(dinhNghia));
-    k('D3c màn sửa / thêm nguyên liệu có ThanhLui ở trên', (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 2);
+    // KHO-THE-1 (LUAT §6.8): form thêm / sửa bỏ — "+ Thêm" mở THẺ (thanh lui của thẻ do index.jsx vẽ); NguyenLieu.jsx còn ThanhLui ở Nhóm & nhà cung cấp
+    k('D3c thêm / sửa nguyên liệu: "+ Thêm" mở thẻ (moThe(\'moi\')) có ThanhLui ở trên (index.jsx); Nhóm & nhà cung cấp có ThanhLui', /moThe\('moi'/.test(kho('NguyenLieu.jsx'))
+      && (kho('NguyenLieu.jsx').match(/<ThanhLui\b/g) || []).length >= 1 && /<ThanhLui\b[^\n]*\/>\s*<TheNguyenLieu\b/.test(kho('index.jsx')));
     const ton = await goi('ql', 'GET', '/pos/kho/ton');
     k('A3i Tồn kho chỉ vẽ tab nhóm CÓ thành phẩm (như Pha chế) — không tab rỗng (vd nhóm Cà phê KM1 chưa có món làm sẵn)', (ton.j.nhom_cong_thuc || []).length > 0
       && (ton.j.nhom_cong_thuc || []).every((n) => (ton.j.thanh_pham || []).some((m) => m.nhom_id === n.id)), js(ton.j.nhom_cong_thuc));
