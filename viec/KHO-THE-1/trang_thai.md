@@ -163,3 +163,32 @@ Không sửa (ghi Phát hiện): huỷ phiếu nhận DUY NHẤT có giá → gi
 không về trống); ảnh JPEG dự phòng (máy không ra WebP) có thể > 23 KB → máy chủ trả 413 rõ lý do, chưa đo trên Safari; quản lý thêm món mới tạo "chưa định lượng"
 (phần công thức chỉ chủ quán — luật 26.10, dòng trạng thái báo đỏ sau khi Lưu); ca khôi phục sao lưu kế hoạch 12.10 hứa đã thay bằng phép tĩnh T20h (bảng ở
 BACKUP_TABLES, không ở danh sách không xuất Excel, base64 vừa ô) + Phát hiện khôi phục cũ — đường khôi phục chung của backup.js đã có bài thu_SAOLUU2.
+
+## Soát độc lập — vòng 3 (/ra-soat, 01.12) — chép nguyên văn
+ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không ngoài Phạm vi → theo LUAT §6.5 phiên chính tự làm vòng sửa 4)
+
+Nói ngắn: bảy chỗ sửa của vòng 2 đều đúng. Mình chạy lại 7 đột biến (BV-LUC-LO, VS-LUC-LO-KHO, BV-TRUNG-CU, BV-DOI-CHIP-GIA, BV-GIA-DOI-DV, VS-NCC-CO-DAU, VS-CHU-THICH-NUOT): bắt cả 7, bản đối chứng xanh 100 đạt · 0 hỏng. `node kiem_tra_truoc_khi_giao.js --day-du` ra PASS 148 · FAIL 0 (1 cảnh báo cũ ở packages.js:196, không thuộc việc này), dist khớp src, cây sạch, nhánh đã push. Mình tự dựng thêm 5 đột biến trong thư mục nháp: 1 con SỐNG. Bản vá vòng 2 tuyên bố "hạn mặc định theo giờ nhận thật" nhưng chưa có ca thử nào khoá điều đó.
+
+LỖI TÌM ĐƯỢC:
+1. server/kho/nhapHang.js:76 (`duLieu.hanLo(lucLo, …)`). Bảng "Vòng sửa 2" ghi "hạn mặc định + lô + 1A theo giờ đó", nhưng chưa ca nào khoá vế hạn mặc định. Đổi `hanLo(lucLo` thành `hanLo(luc` → thu_KHOTHE1 vẫn 100 đạt · 0 hỏng (SỐNG). T9l gửi lại `han_dung` cũ nên nhánh "hạn trống → giờ nhận + hạn nguyên liệu" không chạy. Cần ca: sửa phiếu nhận 4 ngày sau, bỏ trống hạn → hạn lô = ngày nhận thật + han_ngay. — K3 / K1 — NHẸ.
+2. client/src/pages/Kho/KhoiCongThuc.jsx:100 (`!goiY.length && tim.trim() && …`). Dòng "+ Tạo nguyên liệu mới" chỉ hiện khi KHÔNG có gợi ý nào; gợi ý so chuỗi con (dòng 48) → đã có "Sữa đặc" / "Đường phèn" thì không tạo được "Sữa" / "Đường" trong công thức. Phiếu C1 hứa "không tìm thấy → tạo". Nên hiện dòng tạo khi không có tên trùng KHỚP ĐÚNG (không dấu). — K5 — NHẸ.
+3. client/src/pages/Kho/TheNguyenLieu.jsx:41 + :63. Bấm lại chip đơn vị ĐANG chọn ở "Thêm nguyên liệu" vẫn gọi `doiChip` → ô giá xoá trắng, đơn vị khối "Đang có sẵn" quay về mặc định (kg → g). Nên bỏ qua khi `c === f.chip`. — K5 — NHẸ.
+4. client/src/pages/Kho/ChonDonVi.jsx:31 — `ds.push(…)` sửa thẳng mảng nhận từ màn cha (props). Nên báo lên màn cha hoặc tải lại. — K7 — NHẸ.
+
+NGHI NGỜ:
+- duong.js:338 lucLo = MIN(tao_luc) của lô phiếu cũ: sửa phiếu nhận mà THÊM nguyên liệu mới → lô đó mang ngày cũ nhưng số lô lớn nhất; 1A lấy giá của nó làm "mới nhất". Hiếm; giá vẫn là giá thật của một lô.
+- 1A + giá 0: lô khuyến mãi 0 đồng đặt gia_nhap = 0 tới lần nhận sau. Đúng chữ 1A; nên ghi Phát hiện.
+- XemPhieu.jsx:99: sửa phiếu nhận chỉ gửi `luong` → lịch sử lô của lô sửa mất "2 gói"; điền sẵn về đơn vị hiện (giá vẫn đúng).
+- T21b / T21c phần nối dây vẫn dò chuỗi.
+- trungKhac (ghiNguyenLieu.js:109) đọc ngoài giao dịch rồi mới UPDATE: hai người đổi tên cùng lúc có thể lọt. Rất hiếm.
+
+TRẢ LỜI 8 MỤC (tóm): K3 — ca vòng 2 đỏ trước vòng sửa; đột biến tự dựng: trungKhac dùng chuanHoaTen → T13d bắt; bỏ khoá tên chính dòng → T13d bắt; bỏ capNhatGiaPhieu ở sửa → T9j bắt; hanLo(luc) → SỐNG (lỗi 1). K4 — 3 chỗ tạo lô (nhapHang, duLieu:228, kiemKe:113); sửa phiếu xuất giữ lucLam, sửa phiếu nhận giữ lucLo; 2 chỗ đổi đơn vị đã xử lý; trùng không dấu POST timTrung, PUT trungKhac; chú thích nuốt code 0. K5 — T13e, T13f, K5a–d qua; còn lỗi 2, 3. K1 — lỗi 1. Đường tiền — máy chủ không tin giá màn đã đổi; 1A ở mọi đường (nhận, duyệt cũ, huỷ, sửa); nhân viên không nhận giá. P1 — dist khớp src. Đơn giản — nhapKhiDoiChip chấp nhận; timTrung + trungKhac gộp được (không bắt buộc).
+
+NGHIỆM THU: 20/21 mục có bằng chứng — A1–A6, B1–B4, C1–C4, D1–D2, E1, F1, F2, F3. Thiếu: F4 — chờ bước sau (/soat-bao-mat, cổng, 3 thao tác thử tay).
+
+CHƯA SOÁT ĐƯỢC: không chạy đủ 36 đột biến; không chạy cổng; không chụp lại Chrome; không thử điện thoại; chưa đọc lại các bài cũ đã sửa, chup_f4.js, kho.css; chưa đo JPEG dự phòng Safari; chưa soát bảo mật sâu.
+
+BÀI HỌC:
+- KHOÁ: mỗi dòng trong bảng "Vòng sửa" khẳng định một hành vi phải trỏ tới một ca + một đột biến bắt được ("hạn mặc định theo lucLo" không có ca, đột biến SỐNG).
+- NGUYÊN TẮC (K5): "không tìm thấy thì cho tạo" phải so KHỚP ĐÚNG tên, không so chuỗi con của danh sách gợi ý.
+- NGUYÊN TẮC (K7): thành phần dùng chung không được sửa thẳng mảng nhận qua props; báo lên màn cha hoặc tải lại.

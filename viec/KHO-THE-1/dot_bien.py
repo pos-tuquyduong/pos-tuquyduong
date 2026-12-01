@@ -21,6 +21,7 @@ BAI = 'cong_cu/thu_KHOTHE1.js'
 T, Q, NH, G = 'server/kho/tinh.js', 'server/kho/quyCach.js', 'server/kho/nhapHang.js', 'server/kho/ghiNguyenLieu.js'
 D, L, A, DT, M = 'server/kho/duong.js', 'server/kho/loNguyenLieu.js', 'server/kho/anhNguyenLieu.js', 'server/kho/duongThe.js', 'server/kho/mon.js'
 CH = 'client/src/pages/Kho/chung.js'
+TN, CDV = 'client/src/pages/Kho/TheNguyenLieu.jsx', 'client/src/pages/Kho/ChonDonVi.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -70,6 +71,11 @@ DOT_BIEN = [
   ('VS-LUC-LO-KHO', [(NH, "  await ghiKhoNhan(tx, id, lucLo);", "  await ghiKhoNhan(tx, id, luc);", 1)], r'✗ T9[kl] '),
   ('BV-TRUNG-CU', [(G, "  if (ds.some((x) => Number(x.id) === id && tinh.tenKhongDau(x.ten) === khoa)) return false;\n", "", 1)], r'✗ T13f '),
   ('BV-DOI-CHIP-GIA', [(CH, "export const nhapKhiDoiChip = (n, dv) => ({ ...n, dv, gia: '' });", "export const nhapKhiDoiChip = (n, dv) => ({ ...n, dv });", 1)], r'✗ T21b '),
+  # ── vòng sửa 4 (soát vòng 3 — chỉ lỗi NHẸ, LUAT §6.5) ──
+  ('VS-HAN-THEO-SUA', [(NH, "duLieu.hanLo(lucLo, d.hanNgay ?? han.get(d.nguyen_lieu_id)?.han_ngay)", "duLieu.hanLo(luc, d.hanNgay ?? han.get(d.nguyen_lieu_id)?.han_ngay)", 1)], r'✗ T9m '),
+  ('BV-TAO-KHOP-DUNG', [(CH, "!(ds || []).some((n) => khoaTen(n.ten) === khoaTen(ten));", "!(ds || []).some((n) => khoaTen(n.ten).includes(khoaTen(ten)));", 1)], r'✗ T14e '),
+  ('BV-CHIP-LAI', [(TN, "    if (c === f.chip) return;   // bấm lại chip đang chọn: không xoá giá, không đổi đơn vị khối nhập\n", "", 1)], r'✗ T21d '),
+  ('VS-DS-PUSH', [(CDV, "      onThem({ don_vi: moi.ten,", "      ds.push({ don_vi: moi.ten,", 1)], r'✗ T22 '),
   ('BV-XOA-ANH-NL', [(D, "? (await quyCach.donMoCoi(tx, id), await anhNguyenLieu.donMoCoi(tx, id), true)", "? (await quyCach.donMoCoi(tx, id), true)", 1)], r'✗ T20g '),
 ]
 
