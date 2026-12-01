@@ -4,26 +4,33 @@
  *  - Dòng: tên · ô số (đơn vị hiện) · đơn vị · ✕. "+ Thêm nguyên liệu — gõ tên": nguyên liệu đang dùng + món làm sẵn (thành phần).
  *  - Tính nguyên liệu pha: [−] N [+] → máy chủ triển khai công thức ĐANG SỬA (POST …/trien-khai, cùng tinh.trienKhai) sau khi ngừng gõ — không tính ở màn.
  *  - Không phải chủ quán: mọi ô khoá (máy chủ cũng chặn — 403 CHI_CHU_QUAN).
+ *  - KHO-THE-1 C1: gõ tên không thấy → "+ Tạo nguyên liệu mới '<tên>'" (chỉ chủ quán) → chip g · ml · cái → POST /kho/nguyen-lieu (đường thêm của thẻ) →
+ *    taiNL (CHỈ danh sách nguyên liệu — phần món đang sửa không bị đặt lại) → thêm dòng công thức. Dòng được LƯU cùng món (máy chủ chỉ cho chủ quán).
+ *    C3: khối làm sẵn (hạn, mẻ) + "cho bán khi thiếu" hiện khi `chiTiet` (màn món gập "Thêm chi tiết ▸").
  */
 import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { api } from '../../utils/api';
-import { boDau, hienLuong } from './chung';
+import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
+import { boDau, hienLuong, choTaoNL } from './chung';
 
 const CHO_TINH_MS = 400;   // ngừng gõ bấy lâu mới hỏi máy chủ
 const SO_GOI_Y = 8;
+const CHIP_TAO = ['g', 'ml', 'cái'];
 
 /** Dòng đang sửa → dòng gửi máy chủ (lượng theo đơn vị LƯU). Dùng cho cả Lưu và Tính. */
 export const dongGui = (dong, nlTheo) => dong.filter((d) => d.id && Number(d.so) > 0).map((d) => (d.loai === 'nl'
   ? { nguyen_lieu_id: Number(d.id), luong: Number(d.so) * (nlTheo.get(Number(d.id))?.he_so_doi || 1) }
   : { thanh_phan_id: Number(d.id), luong: Number(d.so) }));
 
-export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo }) {
+export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo, chiTiet = true, taiNL }) {
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const monTheo = useMemo(() => new Map(dsMon.map((p) => [p.id, p])), [dsMon]);
   const [tim, setTim] = useState(null);   // null = đóng ô gõ tên
   const [soPhan, setSoPhan] = useState(1);
   const [tinh, setTinh] = useState({ ds: [], loi: '' });
+  const [tao, setTao] = useState(null);   // C1: null | đơn vị đang chọn cho nguyên liệu mới
+  const [dangTao, setDangTao] = useState(false);
   const gui = useMemo(() => dongGui(f.dong, nlTheo), [f.dong, nlTheo]);
 
   useEffect(() => {
@@ -40,15 +47,29 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
     ...dsMon.filter((p) => p.kieu === 'lam_san' && p.id !== spId).map((p) => ({ loai: 'sp', id: p.id, ten: p.name, dv: `${p.unit || 'phần'} (làm sẵn)` })),
   ].filter((x) => !f.dong.some((d) => d.loai === x.loai && Number(d.id) === x.id) && boDau(x.ten).includes(boDau(tim.trim()))).slice(0, SO_GOI_Y);
   const doiDong = (i, gt) => doi({ dong: f.dong.map((d, j) => (j === i ? { ...d, ...gt } : d)) });
+  const taoNL = async () => {
+    if (dangTao) return;
+    setDangTao(true);
+    const ten = tim.trim();
+    try {
+      const r = await api.post('/kho/nguyen-lieu', { ten, don_vi: tao });
+      await taiNL();
+      doi((x) => ({ dong: [...x.dong, { loai: 'nl', id: Number(r.id), so: '' }] }));   // hàm cập nhật: không ghi đè ô vừa sửa trong lúc chờ
+      baoXong(`Đã tạo nguyên liệu ${ten}`);
+      setTim(null); setTao(null);
+    } catch (e) {
+      baoLoiTu('tạo nguyên liệu', e.code === 'TEN_TRUNG' ? new Error(`Đã có nguyên liệu "${ten}" (có thể đang ngừng dùng) — bật lại ở Thiết lập › Nguyên liệu`) : e);
+    } finally { setDangTao(false); }
+  };
   const kieuNut = (ma, ten) => (
     <button type="button" className="kho-chip" aria-pressed={f.kieu === ma} disabled={!chuQuan} onClick={() => doi({ kieu: ma })}>{ten}</button>
   );
 
   return (
-    <div className="card kho-cong-thuc" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
+    <div className="card kho-cong-thuc" id="kho-o-cong-thuc" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
       <h3 className="card-title">Công thức cho 1 {banTheo || 'phần'}</h3>
       {!chuQuan && <p className="kho-nho">Công thức, cách làm, hạn dùng: chỉ chủ quán sửa.</p>}
-      <div className="kho-chip-hang" role="group" aria-label="Cách làm">
+      <div className="kho-chip-hang" role="group" aria-label="Cách làm" id="kho-o-cach-lam">
         {kieuNut('pha_tai_cho', 'Pha khi có đơn')}
         {kieuNut('lam_san', 'Làm sẵn theo lô')}
         {f.kieu === 'chua_dinh_luong' && <span className="kho-thieu">Chưa chọn cách làm — quầy chưa bán được</span>}
@@ -69,18 +90,25 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
         ? <button type="button" className="btn btn-sm btn-outline" onClick={() => setTim('')}>+ Thêm nguyên liệu — gõ tên</button>
         : (
           <div>
-            <input className="input" autoFocus placeholder="Gõ tên nguyên liệu hoặc món làm sẵn" value={tim} onChange={(e) => setTim(e.target.value)} style={{ width: '100%' }} />
+            <input className="input" autoFocus placeholder="Gõ tên nguyên liệu hoặc món làm sẵn" value={tim} onChange={(e) => { setTim(e.target.value); setTao(null); }} style={{ width: '100%' }} />
             <ul className="kho-goi-y">
               {goiY.map((x) => (
                 <li key={`${x.loai}:${x.id}`}><button type="button" onClick={() => { doi({ dong: [...f.dong, { loai: x.loai, id: x.id, so: '' }] }); setTim(null); }}>
                   <span>{x.ten}</span><span className="kho-nho">{x.dv}</span></button></li>
               ))}
-              {!goiY.length && <li className="kho-nho" style={{ padding: '0.5rem' }}>Không có — thêm nguyên liệu ở Thiết lập › Nguyên liệu.</li>}
+              {!goiY.length && !tim.trim() && <li className="kho-nho" style={{ padding: '0.5rem' }}>Gõ tên để tìm.</li>}
+              {choTaoNL(tim, nl) && (tao == null
+                ? <li><button type="button" onClick={() => setTao(CHIP_TAO[0])}><span>+ Tạo nguyên liệu mới "{tim.trim()}"</span></button></li>
+                : <li className="kho-tao-nl">
+                  <span className="kho-nho">Đơn vị của "{tim.trim()}":</span>
+                  <span className="kho-chip-hang">{CHIP_TAO.map((c) => <button key={c} type="button" className="kho-chip" aria-pressed={tao === c} onClick={() => setTao(c)}>{c}</button>)}</span>
+                  <button type="button" className="btn btn-sm btn-primary" disabled={dangTao} onClick={taoNL}>{dangTao ? 'Đang tạo…' : 'Tạo và thêm vào công thức'}</button>
+                </li>)}
             </ul>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => setTim(null)}>Đóng</button>
+            <button type="button" className="btn btn-sm btn-outline" onClick={() => { setTim(null); setTao(null); }}>Đóng</button>
           </div>
         ))}
-      {f.kieu === 'lam_san' && (
+      {chiTiet && f.kieu === 'lam_san' && (
         <div className="kho-form" style={{ marginTop: '0.75rem' }}>
           <label>Hạn dùng thành phẩm (ngày)
             <input className="input" type="number" min="1" step="1" disabled={!chuQuan} value={f.han_ngay} onChange={(e) => doi({ han_ngay: e.target.value })} /></label>
@@ -90,7 +118,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
             <input className="input" maxLength={60} disabled={!chuQuan} value={f.me_ghi} onChange={(e) => doi({ me_ghi: e.target.value })} /></label>
         </div>
       )}
-      {f.kieu === 'pha_tai_cho' && (
+      {chiTiet && f.kieu === 'pha_tai_cho' && (
         <label className="kho-cong-tac">
           <input type="checkbox" disabled={!chuQuan} checked={f.cho_ban_thieu} onChange={(e) => doi({ cho_ban_thieu: e.target.checked })} />
           <span><b>Vẫn cho bán khi thiếu nguyên liệu</b><small>Vẫn bán, ghi âm kho, báo đỏ ở Tồn kho</small></span>

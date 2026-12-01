@@ -299,5 +299,28 @@ async function ghiLuuMon(tx, idVao, p) {
   return { id };
 }
 
-module.exports = { LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
+/**
+ * KHO-THE-1 C2 (chủ quán 5A): món có đang bán ở quầy không — đỏ / xanh lấy THẲNG từ dòng của món trong menu quầy (products.js menuQuay: có trong menu
+ * && sellable — KHÔNG viết vị từ thứ hai); lý do tách theo đúng banHang.chuaSan. Hết hàng (stock_quantity = 0 máy chủ trả) là dòng VÀNG riêng.
+ * Trả null khi không có món.
+ */
+const LY_DO_BAN = { TAT_BAN: 'đang tắt bán', NHOM_AN: 'nhóm của món đang ẩn ở quầy', CHUA_GIA: 'chưa có giá', CHUA_CACH_LAM: 'chưa chọn cách làm',
+  CONG_THUC_RONG: 'công thức chưa có nguyên liệu' };
+async function trangThaiBan(csdl, spId) {
+  const p = await csdl.queryOne(`SELECT p.id, p.price, p.is_active, s.kieu FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id
+    WHERE p.id = ?`, [spId]);
+  if (!p) return null;
+  const dong = (await require('../routes/products').menuQuay()).find((x) => Number(x.id) === spId);   // nạp muộn: products.js nạp kho/banHang
+  const ma = [];
+  if (Number(p.is_active) !== 1) ma.push('TAT_BAN');
+  else if (!dong) ma.push('NHOM_AN');
+  if (!(typeof p.price === 'number' && p.price > 0)) ma.push('CHUA_GIA');
+  if (!p.kieu || p.kieu === 'chua_dinh_luong') ma.push('CHUA_CACH_LAM');
+  else if (require('./banHang').chuaSan({ id: spId, kieu: p.kieu }, await duLieu.docBangCongThuc(csdl))) ma.push('CONG_THUC_RONG');
+  const het = !!dong && dong.stock_quantity === 0 && !dong.khong_quan_kho;
+  return { ban_duoc: !!dong && dong.sellable === true, ly_do: ma.map((m) => ({ ma: m, chu: LY_DO_BAN[m] })), het_hang: het,
+    ma_het: het ? (p.kieu === 'lam_san' ? 'HET_THANH_PHAM' : 'THIEU_NGUYEN_LIEU') : null };
+}
+
+module.exports = { trangThaiBan, LOAI_MON_POS, DON_VI_BAN_MAC_DINH, KHOA_DON_VI_BAN, PHAN_CONG_THUC, ME_GHI_TOI_DA, tenMon, chuNgan, coNhom, kiemMon, ghiMon, taoMon,
   ghiGia, docDong, kiemCongThuc, ghiCongThuc, kiemVong, donViBan, docDonViBan, kiemLuuMon, ghiLuuMon };
