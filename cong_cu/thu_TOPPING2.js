@@ -439,10 +439,12 @@ async function main() {
         k('T56i tải số đã lưu THẤT BẠI → báo lỗi (không nuốt im lặng)', NH.loi === loiTruoc + 1, `loi ${loiTruoc} → ${NH.loi}`);
       }
     }
+    // GON-MENU-1 (chủ quán 30.11): tab Giá bán dời về Kho › Thiết lập › Nhóm & giá bán (CaiDat/NhomGiaBan.jsx) — ToppingToiDa đi theo, vẫn cạnh NhomMon, vẫn MỘT chỗ vẽ trong cả client
     const st = docTep('client', 'src', 'pages', 'Settings.jsx');
-    const tabGia = st.slice(st.indexOf("tab === 'products' ? ("), st.indexOf("tab === 'packages' ? ("));   // thân tab Giá bán (cùng chỗ NhomMon)
-    k('T53 Settings.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> ĐÚNG trong tab Giá bán (cạnh NhomMon)', /import ToppingToiDa from '\.\/CaiDat\/ToppingToiDa'/.test(st)
-      && tabGia.length > 100 && /<ToppingToiDa\s*\/>/.test(tabGia) && (st.match(/<ToppingToiDa\b/g) || []).length === 1);
+    const ng = docTep('client', 'src', 'pages', 'CaiDat', 'NhomGiaBan.jsx');
+    const thanNhomGia = ng.slice(ng.indexOf('<NhomMon'), ng.indexOf('Quản lý giá bán', ng.indexOf('<NhomMon')));   // từ bảng Nhóm món tới bảng giá
+    k('T53 NhomGiaBan.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> ngay SAU <NhomMon /> (Settings không còn)', /import ToppingToiDa from '\.\/ToppingToiDa'/.test(ng)
+      && thanNhomGia.length > 20 && /<ToppingToiDa\s*\/>/.test(thanNhomGia) && (ng.match(/<ToppingToiDa\b/g) || []).length === 1 && !/ToppingToiDa/.test(st));
     // Hằng số client khớp máy chủ (một nguồn sự thật — lệch là App và quầy cãi nhau)
     const TP = require(path.join(MAY_CHU, 'utils', 'topping.js'));
     const so2 = (tep, ten) => Number((docTep('client', 'src', 'pages', ...tep).match(new RegExp(`const ${ten}\\s*=\\s*(\\d+)`)) || [])[1]);

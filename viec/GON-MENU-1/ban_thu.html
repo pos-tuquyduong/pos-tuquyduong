@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sắp xếp Quản lý và Kho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bản so sánh cho chủ quán — lời thường, mỗi câu hỏi ngay dưới hình liên quan.
+   IDEA: hai tờ sơ đồ đặt cạnh nhau như "trước / sau" của một tờ menu dán quầy.
+   PICTURE: khung Quản lý và khung Kho thật gọn, mỗi nút có nhãn "chuyển", "bỏ", "mới" để thấy ngay cái gì đi đâu.
+   COLOUR and TYPE: đỏ sơn mài #9b1c1c, vàng #c9a24a, kem #f7efe2 như POS; Be Vietnam Pro, tiêu đề Noto Serif.
+   LAYOUT: một cột; mỗi phần = hai khung Hiện tại | Đề xuất (điện thoại thì xếp dọc) + câu hỏi ngay dưới. */
+:root{color-scheme:light dark;--bg:light-dark(#f4ece0,#1d1512);--ink:light-dark(#2a1d17,#f3e9dc);--mo:light-dark(#76665b,#bfae9f);--the:light-dark(#fffaf2,#2a201b);--vien:light-dark(#e3d3bc,#4a3a31);--do:#9b1c1c;--vang:#c9a24a;--luc:light-dark(#2f7a4a,#7fd09c);--xam:light-dark(#9a8b80,#8a7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font:700 clamp(28px,4vw,40px)/1.1 "Noto Serif",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 24px/1.2 "Noto Serif",Georgia,serif;margin:28px 0 4px;color:var(--do)}
+h3{font-size:17px;margin:0 0 10px;text-align:center}
+.mo{color:var(--mo)}
+.chu{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:8px}
+.chu span{display:inline-flex;align-items:center;gap:6px}
+.hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:14px;align-items:start}
+.khung{background:var(--the);border:1px solid var(--vien);border-radius:18px;padding:16px}
+.khoi{border:1px solid var(--vien);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.khoi b{display:block;font-size:15px;margin-bottom:6px}
+.nut{display:flex;flex-wrap:wrap;gap:6px}
+.n{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--vien);background:light-dark(#fff,#1f1814);border-radius:10px;padding:6px 10px;font-size:14px;white-space:nowrap}
+.n i{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.t-di{border-color:#d99a2b}.t-di i{background:#f6dfae;color:#6b4300}
+.t-bo{opacity:.55;text-decoration:line-through;border-style:dashed}.t-bo i{background:#e8e0d8;color:#5a4a40;text-decoration:none}
+.t-moi{border-color:var(--luc)}.t-moi i{background:light-dark(#d6efdf,#21402c);color:var(--luc)}
+.dong{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.dong .n{flex:none}
+@media(min-width:601px){.dong{flex-wrap:wrap;overflow:visible}}
+.tab{cursor:pointer;font:inherit;font-size:14px;color:inherit}
+.tab.chon{background:var(--do);color:#fff;border-color:var(--do)}
+.con{margin-top:8px;padding:8px;border-radius:12px;background:light-dark(#f6ecdc,#30251f);display:none}
+.con.mo-ra{display:block}
+.ghi{font-size:13px;color:var(--mo);margin:8px 2px 0}
+.hoi{background:var(--the);border:1px solid var(--vien);border-radius:16px;padding:14px 16px;margin-top:14px}
+.hoi p{margin:0 0 8px;font-weight:600}
+.lc{display:flex;flex-direction:column;gap:8px}
+.lc button{text-align:left;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1.5px solid var(--vien);border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer}
+.lc button.chon{border-color:var(--do);background:light-dark(#fbe9e4,#3a1d1a)}
+.lc button small{display:block;color:var(--mo);font-size:13px}
+.tom{position:sticky;bottom:0;background:var(--do);color:#fff;padding:12px max(5vw,16px);font-weight:600;text-align:center}
+.tom code{background:#fff2;border-radius:6px;padding:1px 6px}
+ul.gon{margin:6px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Sắp xếp lại Quản lý và Kho</h1>
+  <p class="mo">Nguyên tắc: <b>món, nhóm, giá, công thức, nguyên liệu ở KHO</b>; <b>người, tiền, khuyến mãi, cài đặt quán ở QUẢN LÝ</b>. Mỗi việc chỉ còn MỘT chỗ làm.
+  Mọi màn giữ nguyên, chỉ đổi chỗ đặt. Bấm chọn đáp án dưới mỗi hình.</p>
+  <div class="chu"><span><span class="n t-di"><i>chuyển</i></span> đi chỗ khác</span><span><span class="n t-bo"><i>bỏ</i></span> trùng chỗ khác</span><span><span class="n t-moi"><i>mới</i></span> vừa chuyển tới</span></div>
+
+  <h2>1 · Quản lý</h2>
+  <div class="hai">
+    <div class="khung"><h3>Hiện tại · 6 khối, 23 nút</h3><div id="qlCu"></div></div>
+    <div class="khung"><h3>Đề xuất · 5 khối, 19 nút</h3><div id="qlMoi"></div></div>
+  </div>
+  <div class="hoi"><p>Câu 1 · Quản lý chỉ còn người, tiền, khuyến mãi, cài đặt quán</p>
+    <div class="lc" data-q="q1">
+      <button data-v="a">A · Đồng ý như hình <small>Đề xuất. Bỏ khối "Món & giá"; "Gói nạp tiền" về Khách &amp; thẻ; "In phiếu kho" về Kho; bỏ "Danh sách khách" (đã có ở menu chính Khách hàng)</small></button>
+      <button data-v="b">B · Như A nhưng GIỮ "Danh sách khách" trong Quản lý <small>Có hai đường vào danh sách khách</small></button>
+    </div>
+  </div>
+
+  <h2>2 · Kho</h2>
+  <div class="hai">
+    <div class="khung"><h3>Hiện tại · 13 tab một hàng</h3><div class="dong" id="khoCu"></div>
+      <p class="ghi">Việc hằng ngày và việc cài đặt lẫn nhau; nhóm món sửa ở Quản lý; in phiếu kho cài ở Quản lý.</p></div>
+    <div class="khung"><h3>Đề xuất · 7 tab hằng ngày + Thiết lập</h3><div class="dong" id="khoMoi"></div>
+      <div class="con" id="khoCon"><div class="dong" id="khoConDong"></div></div>
+      <p class="ghi">Bấm <b>Thiết lập</b> để xem hàng con (chỉ chủ quán và quản lý thấy). Kiểm kê tối và bàn giao sáng vẫn mở từ "Việc hôm nay".</p></div>
+  </div>
+  <div class="hoi"><p>Câu 2 · Thứ tự tab hằng ngày của Kho</p>
+    <div class="lc" data-q="q2">
+      <button data-v="a">A · Theo việc làm nhiều nhất <small>Đề xuất: Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu (phiếu là lịch sử, để cuối)</small></button>
+      <button data-v="b">B · Giữ thứ tự cũ <small>Việc hôm nay · Pha chế · Nhận hàng · Phát sinh · Tồn kho · Phiếu · Đặt hàng</small></button>
+    </div>
+  </div>
+  <div class="hoi"><p>Câu 3 · Nhóm món và bảng giá đặt ở đâu trong Thiết lập</p>
+    <div class="lc" data-q="q3">
+      <button data-v="a">A · Mục riêng "Nhóm &amp; giá bán" <small>Đề xuất cho trước khai trương: chỉ dời nguyên màn đang có sang Kho, nhanh, ít rủi ro</small></button>
+      <button data-v="b">B · Gộp vào "Món &amp; công thức" <small>Gọn nhất (4 mục), nhưng phải làm lại màn — để SAU khai trương</small></button>
+    </div>
+  </div>
+
+  <div class="hoi"><p>Giữ nguyên (không đổi)</p>
+    <ul class="gon">
+      <li>Mọi màn bên trong giữ nguyên chữ, nút và quyền. Chỉ đổi đường vào.</li>
+      <li>Nhân viên thấy Kho hằng ngày như cũ, không thấy Thiết lập (như việc KHO-MON-1 bạn đã duyệt).</li>
+      <li>Làm SAU khi KHO-MON-1 vào POS, máy <b>Sonnet</b> (việc GON-MENU-1), dự kiến khoảng nửa ngày.</li>
+    </ul>
+  </div>
+</div>
+<div class="tom" id="tom"></div>
+
+<script>
+{
+const QL_CU=[
+ ['Món & giá',[['Món, giá & công thức','bo','→ đã ở Kho'],['Giá bán & nhóm món','di','→ Kho'],['Gói nạp tiền','di','→ Khách & thẻ']]],
+ ['Khách & thẻ',[['Danh sách khách','bo','trùng menu chính'],['Hạng thành viên'],['Điểm & quà']]],
+ ['Khuyến mãi',[['Mã giảm giá'],['Giờ vàng'],['Chương trình'],['Quảng cáo trên App']]],
+ ['Tiền & báo cáo',[['Đối soát tiền'],['Hoàn tiền'],['Báo cáo doanh thu']]],
+ ['Nhân viên',[['Tài khoản nhân viên'],['Ai được làm gì']]],
+ ['Cài đặt quán',[['Giờ mở cửa'],['Giao hàng'],['In bill & tem'],['In phiếu kho','di','→ Kho'],['Màn khách'],['PIN chủ quán'],['Sao lưu'],['App khách hàng']]]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nut=([t,k,g])=>`<span class="n${k?' t-'+k:''}">${esc(t)}${g?`<i>${esc(g)}</i>`:''}</span>`;
+const khoi=(ds)=>ds.map(([t,n])=>`<div class="khoi"><b>${esc(t)}</b><div class="nut">${n.map(nut).join('')}</div></div>`).join('');
+document.getElementById('qlCu').innerHTML=khoi(QL_CU);
+
+const C={q1:'a',q2:'a',q3:'a'}; let moCon=true;
+function ve(){
+ const kh=[['Hạng thành viên'],['Điểm & quà'],['Gói nạp tiền','moi','từ Món & giá']];
+ if(C.q1==='b') kh.unshift(['Danh sách khách']);
+ document.getElementById('qlMoi').innerHTML=khoi([
+  ['Khách & thẻ',kh],
+  ['Khuyến mãi',[['Mã giảm giá'],['Giờ vàng'],['Chương trình'],['Quảng cáo trên App']]],
+  ['Tiền & báo cáo',[['Đối soát tiền'],['Hoàn tiền'],['Báo cáo doanh thu']]],
+  ['Nhân viên',[['Tài khoản nhân viên'],['Ai được làm gì']]],
+  ['Cài đặt quán',[['Giờ mở cửa'],['Giao hàng'],['In bill & tem'],['Màn khách'],['PIN chủ quán'],['Sao lưu'],['App khách hàng']]]
+ ]);
+ const cu=[['Việc hôm nay'],['Pha chế'],['Nhận hàng'],['Phát sinh'],['Tồn kho'],['Phiếu'],['Nguyên liệu','di','→ Thiết lập'],['Chưa sẵn sàng bán','bo','thành nút lọc'],['Sản phẩm & công thức','di','→ Thiết lập'],['Định mức','di','→ Thiết lập'],['Đặt hàng'],['Cài đặt kho','di','→ Thiết lập'],['Nhập từ SX','bo','đã bỏ']];
+ document.getElementById('khoCu').innerHTML=cu.map(nut).join('');
+ const hn=C.q2==='a'?['Việc hôm nay','Pha chế','Tồn kho','Nhận hàng','Phát sinh','Đặt hàng','Phiếu']:['Việc hôm nay','Pha chế','Nhận hàng','Phát sinh','Tồn kho','Phiếu','Đặt hàng'];
+ document.getElementById('khoMoi').innerHTML=hn.map((t,i)=>`<button class="n tab${i===0?' chon':''}">${esc(t)}</button>`).join('')+`<button class="n tab${moCon?' chon':''}" id="nutTL">Thiết lập ▾</button>`;
+ const con=C.q3==='a'
+  ? [['Món & công thức'],['Nhóm & giá bán','moi','từ Quản lý'],['Nguyên liệu'],['Định mức'],['Cài đặt kho + In phiếu kho','moi','in phiếu từ Quản lý']]
+  : [['Món & công thức + nhóm + giá','moi','gộp, làm sau'],['Nguyên liệu'],['Định mức'],['Cài đặt kho + In phiếu kho','moi','in phiếu từ Quản lý']];
+ document.getElementById('khoConDong').innerHTML=con.map(nut).join('');
+ document.getElementById('khoCon').classList.toggle('mo-ra',moCon);
+ document.getElementById('nutTL').addEventListener('click',()=>{moCon=!moCon;ve()});
+ document.querySelectorAll('.lc').forEach(l=>l.querySelectorAll('button').forEach(b=>b.classList.toggle('chon',C[l.dataset.q]===b.dataset.v)));
+ document.getElementById('tom').innerHTML=`Trả lời mình trong chat, ví dụ: <code>1${C.q1.toUpperCase()} 2${C.q2.toUpperCase()} 3${C.q3.toUpperCase()}</code> (đang chọn trên trang)`;
+}
+document.querySelectorAll('.lc').forEach(l=>l.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;C[l.dataset.q]=b.dataset.v;ve()}));
+ve();
+}
+</script>
+</body>
+</html>

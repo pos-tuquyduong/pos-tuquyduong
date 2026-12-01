@@ -1,5 +1,5 @@
 /**
- * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 6 nhóm trang Quản lý (GIAO-DIEN-2). HÀM THUẦN: không React, không mạng.
+ * QuanLy/menu.js — menu POS (BH-2, chủ quán duyệt 27.10) và 5 nhóm trang Quản lý (GIAO-DIEN-2; GON-MENU-1 bỏ khối Món & giá). HÀM THUẦN: không React, không mạng.
  * Chỉ dời đường dẫn: mọi đường cũ vẫn mở được (App.jsx), quyền giữ đúng như từng mục cũ. Bài thử: cong_cu/thu_BH2.js.
  * `coQuyen(tên)` = hasPermission của AuthContext. Icon do Layout.jsx gắn theo đường dẫn.
  */
@@ -38,19 +38,14 @@ const LOI_THEM = {
 };
 export const loiThem = (man, coQuyen) => (LOI_THEM[man] || []).filter((l) => hien(coQuyen, l.quyen));
 
-// GIAO-DIEN-2: 6 nhóm của trang Quản lý (M1), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
+// GIAO-DIEN-2: 5 nhóm của trang Quản lý (M1; GON-MENU-1: món · nhóm · giá · in phiếu kho đã về Kho), mỗi nút mở THẲNG đúng màn. `quyen` = ĐÚNG quyền thẻ / màn trước đây; `tuKhoa` cho ô tìm nhanh.
 // GIAO-DIEN-4 E1: mỗi nhóm có `icon` (TÊN icon lucide — QuanLy.jsx ánh xạ, menu.js vẫn thuần) và `mau` (vang · lam · do · luc = lớp .ql-mau-* ở index.css).
 // `?the=` = mã thẻ trong Settings.jsx (NHOM_THE). Thẻ `packages` (gói tạm ngưng) cố ý không có nút; `signup`, `rewards` mở từ màn Điểm & quà.
 const NHOM_QUAN_LY = [
-  { ten: 'Món & giá', icon: 'Coffee', mau: 'vang', nut: [
-    { ten: 'Món, giá & công thức', to: '/kho', tuKhoa: ['san pham', 'cong thuc', 'mon', 'gia', 'nguyen lieu', 'ton kho'] },
-    { ten: 'Giá bán & nhóm món', to: '/settings?the=products', quyen: 'manage_settings', tuKhoa: ['nhom dac biet', 'mon tang khach moi', 'gia ban'] },
-    { ten: 'Gói nạp tiền', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap'] },
-  ] },
   { ten: 'Khách & thẻ', icon: 'Users', mau: 'lam', nut: [
-    { ten: 'Danh sách khách', to: '/customers', tuKhoa: ['khach hang', 'vi', 'so du', 'diem', 'sinh nhat', 'nap tien'] },
     { ten: 'Hạng thành viên', to: '/settings?the=tiers', quyen: 'manage_promotions', tuKhoa: ['hang vang', 'kim cuong', 'the thanh vien', 'goi hang'] },
     { ten: 'Điểm & quà', to: '/settings?the=loyalty', quyen: 'manage_settings', tuKhoa: ['tich diem', 'doi qua', 'kho qua', 'khach moi'] },
+    { ten: 'Gói nạp tiền', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap'] },
   ] },
   { ten: 'Khuyến mãi', icon: 'Megaphone', mau: 'do', nut: [
     { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_users', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
@@ -71,12 +66,23 @@ const NHOM_QUAN_LY = [
     { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua', 'chuong don app'] },
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_users', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
-    { ten: 'In phiếu kho', to: '/settings?the=inPhieu', quyen: 'manage_settings', tuKhoa: ['may in', 'kho giay', 'phieu kho'] },
     { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
     { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
     { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: 'chi_chu_quan', tuKhoa: ['app', 'noi dung app'] },
   ] },
+];
+
+// GON-MENU-1: hai thẻ của Settings đã dời về Kho › Thiết lập — dấu trang cũ `/settings?the=<mã>` tự chuyển (App.jsx). Lối mới ở MỘT chỗ này.
+const THE_DA_DOI = { products: '/kho?muc=nhomgia', inPhieu: '/kho?muc=caidat' };
+export const duongMoiCuaThe = (the) => (Object.prototype.hasOwnProperty.call(THE_DA_DOI, the) ? THE_DA_DOI[the] : null);
+
+// GON-MENU-1: lối KHÔNG vẽ thành nút (việc đã chuyển về Kho / Khách hàng) nhưng ô tìm vẫn chỉ đúng chỗ mới. Cùng khuôn nút: `quyen`, `tuKhoa`.
+const LOI_TAT = [
+  { ten: 'Món & công thức', to: '/kho', tuKhoa: ['san pham', 'cong thuc', 'mon', 'gia', 'nguyen lieu', 'ton kho'] },
+  { ten: 'Nhóm & giá bán', to: THE_DA_DOI.products, quyen: 'manage_settings', tuKhoa: ['nhom mon', 'nhom dac biet', 'mon tang khach moi', 'gia ban', 'so phan toi da'] },
+  { ten: 'In phiếu kho', to: THE_DA_DOI.inPhieu, quyen: 'manage_settings', tuKhoa: ['may in', 'kho giay', 'phieu kho'] },
+  { ten: 'Danh sách khách', to: '/customers', tuKhoa: ['khach hang', 'vi', 'so du', 'diem', 'sinh nhat', 'nap tien'] },
 ];
 
 /** Lưới trang Quản lý: nút cần quyền mà người dùng không có bị ẩn; nhóm hết nút thì ẩn cả nhóm. */
@@ -92,7 +98,9 @@ export function timMuc(chuoi, coQuyen) {
   const q = boDau(chuoi);
   const luoi = luoiQuanLy(coQuyen);
   if (!q) return luoi;
-  return luoi.map((g) => ({ ...g, nut: g.nut.filter((n) => boDau([n.ten, ...n.tuKhoa].join(' ')).includes(q)) })).filter((g) => g.nut.length > 0);
+  const khop = (n) => hien(coQuyen, n.quyen) && boDau([n.ten, ...n.tuKhoa].join(' ')).includes(q);
+  const tatSang = LOI_TAT.filter(khop);
+  return [...luoi.map((g) => ({ ...g, nut: g.nut.filter(khop) })), { ten: 'Ở Kho và Khách hàng', icon: 'LayoutGrid', mau: 'lam', nut: tatSang }].filter((g) => g.nut.length > 0);
 }
 
 /** Enter trong ô tìm: còn ĐÚNG một nút thì trả nút đó, ngược lại null. */

@@ -32,6 +32,9 @@ const phaChe = require('./phaChe');   // KHO-GON-2
 const anhPhieu = require('./anhPhieu');   // KHO-GON-2
 const theNguyenLieu = require('./theNguyenLieu');   // KHO-GON-2
 const quyCach = require('./quyCach');   // KHO-DON-VI-1
+const ghiNguyenLieu = require('./ghiNguyenLieu');   // KHO-THE-1
+const loNguyenLieu = require('./loNguyenLieu');   // KHO-THE-1
+const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -58,49 +61,50 @@ router.get('/nguyen-lieu', doc(async (req) => {   // KHO-DON-VI-1: quy cách (c�
   return anGia(req) ? r : { ...r, ...(await quyCach.choManNguyenLieu(csdl, r.nguyen_lieu)) };
 }));
 
-router.post('/nguyen-lieu', QUAN_LY, async (req, res) => {
-  const cot = duLieu.cotNguyenLieu(req.body || {});
-  if (!cot) return res.status(400).json({ error: 'Chưa nhập tên nguyên liệu', code: 'THIEU_TEN' });
-  try { res.json({ success: true, id: (await duLieu.themNguyenLieu(csdl, cot, getNow())).lastInsertRowid }); } catch (e) { loiGhiKho(res, e); }
-});
-
-router.put('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
-  const cot = duLieu.cotNguyenLieu(req.body || {});
-  if (!cot) return res.status(400).json({ error: 'Chưa nhập tên nguyên liệu', code: 'THIEU_TEN' });
+/** Ghi một giao dịch: lam(tx, luc) trả { loi } (rollback) hoặc dữ liệu trả về; trùng tên → 409 TEN_TRUNG. */
+const ghiKho = (lam) => async (req, res) => {
   try {
-    const kq = await duLieu.suaNguyenLieu(csdl, Number(req.params.id), cot, getNow());
-    if (!kq.changes) return res.status(404).json({ error: 'Không thấy nguyên liệu', code: 'KHONG_THAY' });
-    res.json({ success: true });
+    const kq = await trongGiaoDich(async (tx) => { const r = await lam(req, tx, getNow()); return r.loi ? { ...r, huy: true } : r; });
+    if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
+    res.json({ success: true, ...kq });
   } catch (e) { loiGhiKho(res, e); }
-});
+};
+// KHO-THE-1 A1: thêm nguyên liệu + "đang có sẵn" (phiếu nhận) MỘT giao dịch; A3: sửa CHỈ trường có gửi + A6 đổi nhóm ghi Diễn biến (ghiNguyenLieu.js).
+router.post('/nguyen-lieu', QUAN_LY, ghiKho((req, tx, luc) => ghiNguyenLieu.tao(tx, req.body || {}, { nguoi: req.user.username, luc })));
+router.put('/nguyen-lieu/:id', QUAN_LY, ghiKho((req, tx, luc) => ghiNguyenLieu.sua(tx, Number(req.params.id), req.body || {},
+  { nguoi: req.user.username, vaiTro: req.user.role, luc })));
 
 router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
   try {
     const id = Number(req.params.id);   // KHO-DON-VI-1: xoá + dọn quy cách trong MỘT giao dịch
-    if (await trongGiaoDich(async (tx) => ((await duLieu.xoaNguyenLieu(tx, id)).changes ? (await quyCach.donMoCoi(tx, id), true) : false))) return res.json({ success: true });
+    if (await trongGiaoDich(async (tx) => ((await duLieu.xoaNguyenLieu(tx, id)).changes
+      ? (await quyCach.donMoCoi(tx, id), await anhNguyenLieu.donMoCoi(tx, id), true) : false))) return res.json({ success: true });   // KHO-THE-1: dọn cả ảnh
     res.status(409).json({ error: 'Nguyên liệu đang nằm trong công thức hoặc phiếu kho — dùng "Ngừng dùng" thay vì xoá', code: 'NGUYEN_LIEU_DANG_DUNG' });
   } catch (e) { loiGhi(res, e); }
 });
 
 router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
 router.use(require('./duongHaoHut')(loiGhiKho));   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
+router.use(require('./duongThe')(loiGhi));   // KHO-THE-1: ảnh nguyên liệu, trạng thái món
 
 // ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn thêm / sửa ──
 const { soKhongAm } = tinh;
 for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_tu']], ['nha-cung-cap', 'kho_nha_cung_cap', ['ten', 'sdt', 'ghi_chu', 'dang_dung']]]) {
   const giaTri = (b) => cot.map((c) => (c === 'ten' ? String(b.ten ?? '').trim() : b[c] ?? (c === 'dang_dung' ? 1 : c === 'thu_tu' ? 0 : null)));
-  router.post(`/${duong}`, QUAN_LY, async (req, res) => {
-    const v = giaTri(req.body || {});
-    if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
-    try {
-      const kq = await csdl.run(`INSERT INTO ${bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`, v);
-      res.json({ success: true, id: kq.lastInsertRowid });
-    } catch (e) { loiGhiKho(res, e); }
-  });
+  // KHO-THE-1 B3 / B4: tên trùng KHÔNG DẤU, không hoa → trả dòng có sẵn (da_co), không thêm dòng thứ hai
+  router.post(`/${duong}`, QUAN_LY, (req, res, next) => (giaTri(req.body || {})[0] ? next() : res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' })),
+    ghiKho(async (req, tx) => {
+      const v = giaTri(req.body || {});
+      const co = await ghiNguyenLieu.timTrung(tx, bang, v[0]);
+      if (co) return { id: co, da_co: true };
+      return { id: Number((await tx.run(`INSERT INTO ${bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`, v)).lastInsertRowid) };
+    }));
   router.put(`/${duong}/:id`, QUAN_LY, async (req, res) => {
     const v = giaTri(req.body || {});
     if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
     try {
+      // KHO-THE-1 B3/B4 (vòng soát 1–2): đổi tên không được trùng không dấu với dòng KHÁC; giữ tên (dữ liệu cũ đã trùng) thì vẫn sửa được SĐT
+      if (await ghiNguyenLieu.trungKhac(csdl, bang, v[0], Number(req.params.id))) return tenTrung(res);
       const kq = await csdl.run(`UPDATE ${bang} SET ${cot.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...v, Number(req.params.id)]);
       if (!kq.changes) return res.status(404).json({ error: 'Không thấy', code: 'KHONG_THAY' });
       res.json({ success: true });
@@ -183,6 +187,7 @@ const soPhanSai = (res) => res.status(400).json(LOI_SO_PHAN);
 async function traPhieu(req, res, id, them = {}) {
   const p = await duLieu.docPhieu(csdl, id, getNow().slice(0, 10));
   if (!p) return res.status(404).json({ error: 'Không thấy phiếu', code: 'KHONG_THAY' });
+  if (p.dong) await loNguyenLieu.ganSoLo(csdl, p.dong);   // KHO-THE-1 A5: "Lô số" trên phiếu xem / in
   traVe(req, res, { ...p, anh: await anhPhieu.dsAnh(csdl, id), ...them });   // KHO-GON-2 B4: danh sách ảnh (không byte)
 }
 
@@ -299,8 +304,12 @@ router.post('/phieu/:id/ket-qua', NHAN_VIEN, (req, res, next) => {
   return r.loi ? r : { id, lech: r.lech };
 }));
 
+/** KHO-THE-1 1A: phiếu nhận vừa huỷ (huỷ / sửa) → giá nhập + hạn của MỌI nguyên liệu trên phiếu đó theo lô nhận mới nhất còn lại (cùng giao dịch). */
+const capNhatGiaPhieu = async (tx, phieuId) => loNguyenLieu.capNhatGiaHan(tx,
+  (await tx.query("SELECT nguyen_lieu_id FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'nhap'", [phieuId])).map((d) => Number(d.nguyen_lieu_id)));
 router.post('/phieu/:id/huy', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
   const r = await duLieu.huyPhieu(tx, Number(req.params.id), lyDoCua(req), req.user.username, luc);
+  if (!r.loi) await capNhatGiaPhieu(tx, Number(req.params.id));   // KHO-THE-1 1A: huỷ phiếu nhận → giá nhập / hạn theo lô nhận mới nhất CÒN lại
   if (!r.loi) await viec.canhBaoSauChot(tx, Number(req.params.id), req.user.username, luc);   // KHO-GON-1 Q4: huỷ phiếu còn chờ = từ chối
   return r.loi ? r : { id: Number(req.params.id) };
 }));
@@ -325,10 +334,13 @@ router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
   const huy = await duLieu.huyPhieu(tx, id, lyDoCua(req), req.user.username, luc);
   if (huy.loi) return huy;
   await viec.canhBaoSauChot(tx, id, req.user.username, luc);   // KHO-GON-1 Q4: sửa = huỷ phiếu cũ
+  // KHO-THE-1 (vòng soát 2): phiếu nhận sửa giữ giờ NHẬN THẬT của lô cũ (ngày nhập, hạn mặc định, 1A hạn theo ngày) — như suaPhieu giữ giờ làm phiếu xuất
+  const lucLo = cu.loai === 'PN' ? (await tx.queryOne('SELECT MIN(tao_luc) AS t FROM kho_lo WHERE phieu_id = ?', [id]))?.t || luc : luc;
   const moi = await TAO[cu.loai](tx, { ...THAN[cu.loai]({ nha_cung_cap_id: cu.nha_cung_cap_id, ghi_chu: cu.ghi_chu, su_co: cu.su_co, ...req.body }), donId: cu.don_id == null ? null : Number(cu.don_id), ...nguoiCua(req, luc), maGui: null,
-    thayCho: id, lyDo: lyDoCua(req), ep: true });
+    thayCho: id, lyDo: lyDoCua(req), ep: true, lucLo });
   if (!moi.loi) await viec.ghiSuaPhieu(tx, id, moi.id, req.user.username, lyDoCua(req), luc);
   if (!moi.loi && cu.loai === 'PN') await anhPhieu.chepAnh(tx, id, moi.id);   // KHO-GON-2 B4: ảnh hoá đơn theo phiếu mới
+  if (!moi.loi && cu.loai === 'PN') await capNhatGiaPhieu(tx, id);   // KHO-THE-1 1A (vòng soát 1): nguyên liệu bị bỏ khỏi phiếu sửa → giá theo lô còn lại
   return moi;
 }));
 
@@ -379,6 +391,8 @@ router.get('/ton', NHAN_VIEN, doc(async (req) => {
   const luc = getNow();
   const r = await duLieu.docTon(csdl, luc);
   await kemDonVi('nguyen_lieu', (n) => n.id)(r);   // KHO-DON-VI-1
+  const [lo, anh] = [await loNguyenLieu.loCon(csdl, r.nguyen_lieu, luc, duLieu.hanLo), await anhNguyenLieu.phienBan(csdl)];   // KHO-THE-1 D1 + E1
+  for (const n of r.nguyen_lieu) Object.assign(n, { lo: lo.get(Number(n.id)) || [], anh: anh.get(Number(n.id)) ?? null });
   const duoc = await duocChinhTay(csdl, req);
   // Q11: người chỉnh tay thấy ĐÚNG số máy chủ dùng (gồm phiếu chờ — Q4) cho thứ đang có phiếu chờ; nhân viên không nhận
   return { ...(anGia(req) ? tinh.boGia(r) : r), duoc_chinh_tay: duoc, ...(duoc && { ton_kiem: await kiemKe.tonKiemCoCho(csdl) }), moc: await kiemKe.docMoc(csdl), moc_luc: luc };

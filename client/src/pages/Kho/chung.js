@@ -42,7 +42,8 @@ export function oCua(sp, dl) {
   return {
     name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
     is_active: sp ? Number(sp.is_active) === 1 : true,
-    kieu: sp?.kieu ?? 'chua_dinh_luong', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
+    // KHO-THE-1 C3: món mới mặc định Pha khi có đơn
+    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
@@ -52,3 +53,62 @@ export function oCua(sp, dl) {
   };
 }
 
+/** KHO-THE-1 C3: chuyển món CHƯA định lượng vào nhóm Topping → Pha khi có đơn; món đã có cách làm / nhóm thường giữ nguyên. */
+export const kieuSauDoiNhom = (dl, ma, kieu) => (laNhomTopping(dl, ma) && kieu === 'chua_dinh_luong' ? 'pha_tai_cho' : kieu);
+
+/** KHO-THE-1 A4 (vòng soát 1): giá và đơn vị là MỘT cặp — đổi chip đơn vị ở khối nhập thì giá đổi theo (60.000 đ/gói → 120.000 đ/kg khi gói = 500 g),
+ *  để số trong ô luôn đúng nghĩa với đơn vị đang chọn. Chỉ để màn hiện — máy chủ vẫn tự quy đổi khi ghi. Ô trống / đơn vị lạ → giữ nguyên. */
+export const giaKhiDoiDonVi = (gia, ds, cu, moi) => {
+  const a = (ds || []).find((d) => d.don_vi === cu), b = (ds || []).find((d) => d.don_vi === moi);
+  return gia === '' || gia == null || !a || !b || !(Number(gia) >= 0) ? gia : String(Math.round((Number(gia) * b.so_luu) / a.so_luu));
+};
+/** KHO-THE-1 A1 (vòng soát 2): đổi CHIP đơn vị định lượng khi thêm nguyên liệu (g → ml / cái) — giá đang gõ không còn nghĩa với đơn vị mới → ô giá TRỐNG. */
+export const nhapKhiDoiChip = (n, dv) => ({ ...n, dv, gia: '' });
+
+/** KHO-THE-1 C4: thêm món kèm ảnh — POST /kho/mon ĐÚNG một lần rồi tải ảnh qua đường ảnh có sẵn. Ảnh lỗi → món vẫn đã tạo: trả { id, loiAnh },
+ *  KHÔNG gửi lại POST (không tạo món hai lần). khoi = Blob ảnh đã thu nhỏ (null = không ảnh). */
+export async function luuMonKemAnh(api, than, khoi) {
+  const r = await api.post('/kho/mon', than);
+  if (!khoi) return { id: r.id };
+  try {
+    await api.request(`/products/${r.id}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi });
+    return { id: r.id };
+  } catch (loiAnh) { return { id: r.id, loiAnh }; }
+}
+
+/** KHO-THE-1 D2: sắp xếp nguyên liệu MỘT chỗ cho Tồn kho và Thiết lập › Nguyên liệu. Dòng cần `ten`, `ton`, `nhom_ten`, `lo` [{ han_dung, tao_luc }] (lô còn). */
+const hanGan = (n) => (n.lo || []).map((l) => l.han_dung).filter(Boolean).sort()[0] || '9';
+const nhapMoi = (n) => (n.lo || []).map((l) => l.tao_luc || '').sort().pop() || '';
+const theoTen = (a, b) => String(a.ten).localeCompare(String(b.ten), 'vi');
+export const SAP_XEP_NL = {
+  ten: theoTen,
+  ton: (a, b) => Number(a.ton) - Number(b.ton),
+  han: (a, b) => hanGan(a).localeCompare(hanGan(b)) || theoTen(a, b),
+  nhap: (a, b) => nhapMoi(b).localeCompare(nhapMoi(a)) || theoTen(a, b),
+  nhom: (a, b) => String(a.nhom_ten || '').localeCompare(String(b.nhom_ten || ''), 'vi') || theoTen(a, b),
+};
+export const TEN_SAP_XEP_NL = { ten: 'Theo tên', ton: 'Tồn ít trước', han: 'Hạn gần trước', nhap: 'Nhập gần nhất', nhom: 'Theo nhóm' };
+/** Nhớ lựa chọn sắp xếp theo MÁY (localStorage bọc try/catch — trình duyệt chặn / riêng tư thì dùng mặc định, không vỡ). */
+export const docSapXep = (khoa, macDinh) => {
+  try { const v = localStorage.getItem(khoa); return v && SAP_XEP_NL[v] ? v : macDinh; } catch { return macDinh; }
+};
+export const ghiSapXep = (khoa, v) => { try { localStorage.setItem(khoa, v); } catch { /* không nhớ được — bỏ qua */ } };
+
+/** KHO-THE-1 C1 (vòng soát 3): cho "+ Tạo nguyên liệu mới" khi KHÔNG có nguyên liệu nào trùng tên KHỚP ĐÚNG (không dấu, không hoa, gộp khoảng trắng) — có
+ *  "Sữa đặc" vẫn tạo được "Sữa". So chuỗi con là việc của danh sách gợi ý, không phải của phép cho tạo. */
+const khoaTen = (x) => boDau(String(x || '')).trim().replace(/\s+/g, ' ');
+export const choTaoNL = (ten, ds) => !!khoaTen(ten) && !(ds || []).some((n) => khoaTen(n.ten) === khoaTen(ten));
+
+// ── GON-MENU-1 B5 · B6 — nhóm món (DanhSachMon.jsx), hàm thuần, bài thử thu_GONMENU1 gọi thật ──
+/** Số món của một nhóm, KỂ CẢ món ẩn (dl.san_pham là mọi món) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món nào"). */
+export const soMonNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma).length;
+/**
+ * B6 — thứ tự mã nhóm sau "Xếp theo bán chạy (30 ngày)": nhóm có bán xếp số phần nhiều trước (hoà → giữ thứ tự cũ); nhóm 0 phần giữ thứ tự cũ ở sau;
+ * nhóm cố định (Topping) luôn cuối. `nhom` = [{ ma, co_dinh }] theo thứ tự hiện tại; `dem` = { mã: số phần } do máy chủ đếm (thiếu = 0).
+ */
+export function xepBanChay(nhom, dem) {
+  const so = (g) => Number(dem[g.ma]) || 0;
+  const thuong = nhom.filter((g) => !g.co_dinh);
+  const ban = thuong.filter((g) => so(g) > 0).sort((a, b) => so(b) - so(a));   // sort ổn định: hoà giữ thứ tự cũ
+  return [...ban, ...thuong.filter((g) => so(g) <= 0), ...nhom.filter((g) => g.co_dinh)].map((g) => g.ma);
+}

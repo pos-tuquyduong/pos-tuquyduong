@@ -514,6 +514,7 @@ chayBaiThat('cong_cu/thu_GIAO1.js');   // GIAO-1: giao Ahamove ở quầy — ph
 chayBaiThat('cong_cu/thu_GIAO2.js');   // GIAO-2: tin báo Ahamove trả lời ngay, xử lý sau; đọc lại dự phòng cập nhật được thẻ; nút Tải lại hỏi Ahamove ngay
 chayBaiThat('cong_cu/thu_GIAO3.js');   // GIAO-3: lý do giao thất bại + hàng trả về quán, phí Ahamove không về 0, Đối soát có hạn chờ, Thực thu do máy chủ tính, hộp lý do
 chayBaiThat('cong_cu/thu_GIAO4.js');   // GIAO-4: Ahamove báo phí 0đ / âm → chặn ở Tính phí (502 AHAMOVE_PHI_0), không lưu báo phí; gọi xe không đổi
+chayBaiThat('cong_cu/thu_GIAOTOADO1.js');   // GIAO-TOA-DO-1: báo phí trả toa_do = cặp toạ độ đã lưu (khung VN, null nếu thiếu), quầy + App, log [GIAO] toa_do co|khong
 chayBaiThat('cong_cu/thu_DOISOATNHANH.js');   // DOISOAT-NHANH: Đối soát log từng bước, hạn mỗi câu + cả lượt (không treo), dừng khi khách bỏ, [CHAM] đang chờ k câu
 chayBaiThat('cong_cu/thu_NAP1.js');   // NAP-1: gói nạp ở quầy, ví hai ngăn (tiền nạp / thưởng nạp), điểm khi tiêu ví, sổ sách tiền nạp
 chayBaiThat('cong_cu/thu_DIEMMON1.js');   // DIEM-MON-1: tích điểm theo món / gói / hạng — chỉ cộng phần dòng bật, trừ theo dòng (CÁCH 2), I8
@@ -628,6 +629,30 @@ function quetDongCung(docFile, tenFile) { // → ['file:dòng']
   } else if (ds.length < NGUONG_DONG_CUNG) {
     pass(`chú thích trỏ số dòng cứng = ${ds.length}`, `đã dọn bớt ${NGUONG_DONG_CUNG - ds.length} chỗ → HẠ NGUONG_DONG_CUNG xuống ${ds.length} trong file này`);
   } else pass(`chú thích trỏ số dòng cứng = ${ds.length}`, 'đúng ngưỡng, chưa dọn thêm');
+}
+
+// KHO-THE-1 (soát vòng 1–2, K7): chú thích dán vào CUỐI dòng có sẵn đã NUỐT mã hai lần — `kieu: …,   // C3: … han_ngay: sp?.han_ngay …` làm mất
+// han_ngay / me_ra của món làm sẵn (âm thầm xoá hạn + mẻ khi lưu). Dấu hiệu: phần chú thích cuối dòng chứa `khoá: ` VÀ dạng mã JS (?. ?? await String( Number( =>).
+// Chỉ quét server/ và client/src/ (chuỗi trong bài thử hay chứa mẫu này). Ca đỏ: chính hai dòng lỗi thật — phép tự kiểm phải bắt cả hai.
+function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
+  const VUNG = /^(server\/.+\.js|client\/src\/.+\.jsx?)$/;
+  const nuot = (d) => {
+    const j = d.indexOf('//');
+    if (j < 0 || /^\s*(\/\/|\*|\/\*)/.test(d) || /https?:$/.test(d.slice(0, j))) return false;
+    const c = d.slice(j);
+    return /\b[a-z_]{2,}: /.test(c) && /\?\.|\?\?|\bawait |\bString\(|\bNumber\(|=> /.test(c);
+  };
+  const ra = [];
+  for (const f of tenFile.filter((x) => VUNG.test(x))) String(docFile(f)).split('\n').forEach((d, i) => { if (nuot(d)) ra.push(`${f}:${i + 1}`); });
+  return ra;
+}
+{
+  const LOI_THAT = { 'client/src/a.js': "    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho',   // KHO-THE-1 C3: món mới mặc định Pha khi có đơn han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay),",
+    'server/b.js': "    don_vi_chon: dv.don_vi_chon || [], co_du_lieu: await daDung(csdl, id),   // CÙNG vị từ máy chủ chặn đổi đơn vị anh: (await anhNguyenLieu.phienBan(csdl)).get(id) ?? null }," };
+  const tu = quetChuThichNuotMa((f) => LOI_THAT[f] || '', Object.keys(LOI_THAT));
+  const ds = quetChuThichNuotMa(doc, [...liet('server', ['.js']), ...liet('client/src', ['.js', '.jsx'])]);
+  chac('chú thích cuối dòng KHÔNG nuốt mã (phép tự kiểm bắt cả 2 lỗi thật KHO-THE-1)', tu.length === 2 && ds.length === 0,
+    tu.length !== 2 ? `phép dò hỏng: chỉ bắt ${tu.length}/2 ca đỏ` : `chú thích cuối dòng chứa mã ở: ${ds.join(', ')} — đưa chú thích lên dòng riêng`);
 }
 
 // E10 — POS-P21-v1: đối soát ví (/:phone/reconcile, /reconcile-all) chỉ cộng các loại dòng làm đổi số dư ví.
@@ -831,6 +856,7 @@ chayBaiThat('cong_cu/thu_TOPPING2.js');   // TOPPING-2: số phần tối đa m�
 chayBaiThat('cong_cu/thu_KHOMON1.js');   // KHO-MON-1: nhóm Topping cố định khoá ở máy chủ, topping ⇔ nhóm, lưu món một lần (quyền từng phần), % lệch theo nhóm món, bỏ Nhập từ SX, Kho hai tầng
 chayBaiThat('cong_cu/thu_KHSP1.js');   // KH-SP-1: thông tin ngắn của món (bước 005, cửa ghi, /api/kh/menu)
 chayBaiThat('cong_cu/thu_ANHMON1.js');   // ANH-MON-1: ảnh nhỏ cho món (bước 037, tải / xoá / đọc ảnh, menu có anh, ô ảnh quầy, hợp đồng v21)
+chayBaiThat('cong_cu/thu_ANHMON2.js');   // ANH-MON-2: ảnh món 1000 × 1000 ≤ 200 KB (không phóng, tự hạ chất lượng) + co_pin ở GET /api/kh/toi (hợp đồng v24)
 chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới, hoá đơn khách chỉ còn khổ nhiệt
 chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho (80mm / A5 / A4, số bản), ô khổ hoá đơn mặc định ghi đúng khoá
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
@@ -846,7 +872,9 @@ chayBaiThat('cong_cu/thu_GIAODIEN4b.js');   // GIAO-DIEN-4b: Kho theo mẫu (chi
 chayBaiThat('cong_cu/thu_MATKHAU1.js');   // MATKHAU-1: App đăng nhập mật khẩu (băm, cùng lời sai, 5 / SĐT · 20 / IP), phiên hết khi đổi / quầy xoá, đổi PIN cần PIN cũ hoặc vừa xác minh mã, token 90 ngày
 chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem sơn mài + bill giấy, icon thay emoji, khẩu hiệu thanh bên, hình ly vẽ khi chưa ảnh, khối in giữ nguyên
 chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói…) + quy cách đóng gói — máy chủ tự đổi, giá giữ đ / đơn vị lưu
+chayBaiThat('cong_cu/thu_GONMENU1.js');   // GON-MENU-1: Quản lý còn 5 khối; Nhóm & giá bán + In phiếu kho về Kho › Thiết lập; lối cũ chuyển; xoá nhóm rỗng / Topping cố định; xếp nhóm theo bán chạy 30 ngày
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
+chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;
