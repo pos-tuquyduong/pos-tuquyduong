@@ -54,7 +54,6 @@ const MAN_DA_RA = {
   'pages/Kho/DinhMuc.jsx': 2,
   'pages/Kho/NguyenLieu.jsx': 6,
   'pages/Kho/NhanHang.jsx': 2,
-  'pages/Kho/NhapSx.jsx': 2,
   'pages/Kho/PhaChe.jsx': 2,
   'pages/Kho/PhatSinh.jsx': 2,
   'pages/Kho/SanPham.jsx': 2,
@@ -182,6 +181,9 @@ function duyet(thuMuc, ra = []) {
     k(`D2 ${f}: gọi ≥ ${toiThieu} lần`, goi >= toiThieu, `chỉ ${goi} lời gọi`);
     k(`D2 ${f}: nối ThongBao, không alert(`, /from ['"](\.\.\/)+components\/thongBaoKho\.js['"]|from ['"]\.\/thongBaoKho\.js['"]/.test(s) && !/(^|[^.\w])alert\(/m.test(s));
   }
+
+  // KHO-MON-1 E (chủ quán 29.11): màn Nhập từ SX bỏ hẳn — dòng của nó rời danh sách rà; file không được quay lại
+  k('D2z pages/Kho/NhapSx.jsx đã bỏ (Nhập từ SX) — không còn trong client/src', !fs.existsSync(path.join(SRC, 'pages', 'Kho', 'NhapSx.jsx')));
 
   muc('D · nút đang xử lý mờ + không bấm hai lần');
   k('D3 CSS: .btn:disabled mờ đi', /\.btn:disabled[^{]*\{[^}]*opacity:\s*0?\.\d+/.test(css));

@@ -5,6 +5,7 @@
  * KHO-2b — duyệt / từ chối / huỷ chung cho mọi loại phiếu; đơn đặt hàng DH KHÔNG vào tồn; đọc phiếu DH / PN / PS. Tạo phiếu: nhapHang.js, phatSinh.js.
  */
 const { addDaysToDateString } = require('../utils/helpers');
+const { docDs, MA_NHOM_CO_DINH } = require('../utils/topping');   // KHO-MON-1
 const { gonTen, chuanHoaTen, doiDonVi, laTrungKhoa, SAP_HET_HAN_NGAY, thuCuaNgay, chonDinhMuc, canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong,
   trangThaiKetQua, trangThaiHan, bangPhieu, hanMuc, tongTien, trongHanMuc, conLaiDon, HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SAI_SO } = require('./tinh');
 
@@ -55,20 +56,25 @@ async function docBangCongThuc(csdl) {
 async function docSanPham(csdl) {
   const dong = await csdl.query(`SELECT c.*, l.ten AS nguyen_lieu_ten, l.don_vi_luu, l.don_vi_hien, l.he_so_doi, p.name AS thanh_phan_ten
     FROM kho_cong_thuc c LEFT JOIN kho_nguyen_lieu l ON l.id = c.nguyen_lieu_id LEFT JOIN pos_products p ON p.id = c.thanh_phan_id ORDER BY c.id`);
-  const sp = await csdl.query(`SELECT p.id, p.code, p.name, p.category, p.price, p.is_active, COALESCE(s.kieu, 'chua_dinh_luong') AS kieu, s.nhom_id, s.han_ngay,
-    COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id
+  const sp = await csdl.query(`SELECT p.id, p.code, p.name, p.category, p.price, p.is_active, COALESCE(s.kieu, 'chua_dinh_luong') AS kieu, s.han_ngay,
+    COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
+    COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh
     FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id ORDER BY p.sort_order, p.name`);
   return {
-    san_pham: sp.map((p) => ({ ...p, cong_thuc: dong.filter((d) => d.san_pham_id === p.id)
-      .map((d) => ({ ...d, luong_hien: d.nguyen_lieu_id ? doiDonVi(d.luong, d.he_so_doi) : d.luong })) })),
-    nhom: await csdl.query('SELECT * FROM kho_nhom_cong_thuc ORDER BY thu_tu, ten'),
+    san_pham: sp.map((p) => ({ ...p, topping_cho_mon: docDs(p.topping_cho_mon).map(Number), ghi_chu_nhanh: docDs(p.ghi_chu_nhanh),
+      cong_thuc: dong.filter((d) => d.san_pham_id === p.id).map((d) => ({ ...d, luong_hien: d.nguyen_lieu_id ? doiDonVi(d.luong, d.he_so_doi) : d.luong })) })),
+    // KHO-MON-1 A1: MỘT loại nhóm = nhóm món (tab quầy / App); nhóm cố định (Topping) đánh dấu co_dinh để màn ẩn bút sửa.
+    nhom_mon: (await csdl.query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'))
+      .map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })),
   };
 }
 
-/** Thay kiểu + nhóm + toàn bộ dòng công thức của một món (gọi trong giao dịch, sau khi đã kiểm vòng). hanNgay undefined = giữ hạn đang có. */
+/** Thay kiểu + nhóm + toàn bộ dòng công thức của một món (gọi trong giao dịch, sau khi đã kiểm vòng). hanNgay / nhomId undefined = giữ như đang có
+ *  (KHO-MON-1: màn món không còn nhóm công thức — đường gộp không gửi nhom_id). */
 async function luuSanPham(tx, spId, kieu, nhomId, dong, luc, hanNgay, choBanThieu, me) {   // KHO-GON-2: me = { me_ra?, me_ghi? } — khoá không gửi = giữ
   await tx.run(`INSERT INTO kho_san_pham (pos_product_id, kieu, nhom_id, sua_luc) VALUES (?, ?, ?, ?)
-    ON CONFLICT(pos_product_id) DO UPDATE SET kieu = excluded.kieu, nhom_id = excluded.nhom_id, sua_luc = excluded.sua_luc`, [spId, kieu, nhomId, luc]);
+    ON CONFLICT(pos_product_id) DO UPDATE SET kieu = excluded.kieu, sua_luc = excluded.sua_luc`, [spId, kieu, nhomId ?? null, luc]);
+  if (nhomId !== undefined) await tx.run('UPDATE kho_san_pham SET nhom_id = ? WHERE pos_product_id = ?', [nhomId, spId]);
   if (hanNgay !== undefined) await tx.run('UPDATE kho_san_pham SET han_ngay = ? WHERE pos_product_id = ?', [hanNgay, spId]);
   if (choBanThieu !== undefined) await tx.run('UPDATE kho_san_pham SET cho_ban_thieu = ? WHERE pos_product_id = ?', [choBanThieu, spId]);   // KHO-3a B8
   for (const cot of ['me_ra', 'me_ghi']) if (me && me[cot] !== undefined) await tx.run(`UPDATE kho_san_pham SET ${cot} = ? WHERE pos_product_id = ?`, [me[cot], spId]);
@@ -117,16 +123,19 @@ const conLaiTheoLo = (csdl, dieuKien, args = [], sapXep = 'id') => csdl.query(`S
 /** Tồn nguyên liệu = Σ mọi dòng của phiếu đã duyệt (kể cả phần thiếu không lô). */
 const COT_TON_NL = `(SELECT COALESCE(SUM(d.so_luong), 0) FROM kho_phieu_dong d JOIN kho_phieu p ON p.id = d.phieu_id WHERE d.nguyen_lieu_id = l.id AND ${DA_DUYET})`;
 
-const docMonLamSan = (csdl) => csdl.query(`SELECT p.id AS san_pham_id, p.name AS ten, s.nhom_id, s.han_ngay, s.me_ra, s.me_ghi,
+// KHO-MON-1 Q1b: Pha chế / Tồn kho / Định mức chia theo NHÓM MÓN — nhom_id = pos_nhom_mon.id (số, như trước → màn lọc chạy nguyên).
+const NHOM_MON = 'SELECT id, ma, ten, thu_tu, lech_cho_phep FROM pos_nhom_mon ORDER BY thu_tu, id';
+const docMonLamSan = (csdl) => csdl.query(`SELECT p.id AS san_pham_id, p.name AS ten, g.id AS nhom_id, s.han_ngay, s.me_ra, s.me_ghi,
   EXISTS (SELECT 1 FROM kho_cong_thuc c WHERE c.san_pham_id = p.id) AS co_ct
-  FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id WHERE s.kieu = 'lam_san' AND p.is_active = 1 ORDER BY p.sort_order, p.name`);
+  FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id LEFT JOIN pos_nhom_mon g ON g.ma = p.category
+  WHERE s.kieu = 'lam_san' AND p.is_active = 1 ORDER BY p.sort_order, p.name`);
 
 async function docDinhMuc(csdl) {
   const dm = await csdl.query('SELECT san_pham_id, thu, so_luong FROM kho_dinh_muc ORDER BY thu IS NOT NULL, thu');
   return {
     mon: (await docMonLamSan(csdl)).map(({ co_ct, ...m }) => ({ ...m, san_pham_id: Number(m.san_pham_id),
       dinh_muc: dm.filter((d) => Number(d.san_pham_id) === Number(m.san_pham_id)).map((d) => ({ thu: d.thu, so_luong: d.so_luong })) })),
-    nhom: await csdl.query('SELECT id, ten, thu_tu, lech_cho_phep FROM kho_nhom_cong_thuc ORDER BY thu_tu, ten'),
+    nhom: await csdl.query(NHOM_MON),
     nv_can_duyet: await nvCanDuyet(csdl),
     han_muc_dat_hang: await docHanMuc(csdl, KHOA_HAN_MUC_DAT_HANG),
     han_muc_noi_bo: await docHanMuc(csdl, KHOA_HAN_MUC_NOI_BO),
@@ -308,8 +317,9 @@ async function suaPhieu(tx, id, mon, nguoi, lyDo, luc) {
   return taoPhieuXuat(tx, { mon, nguoi, tuDuyet: true, thayCho: id, lyDo, luc, lucLam: cu.duyet_luc || luc });
 }
 
-const lechCuaMon = async (csdl, spId) => (await csdl.queryOne(`SELECT n.lech_cho_phep FROM kho_san_pham s
-  LEFT JOIN kho_nhom_cong_thuc n ON n.id = s.nhom_id WHERE s.pos_product_id = ?`, [spId]))?.lech_cho_phep ?? null;
+// KHO-MON-1 Q1a: % lệch theo NHÓM MÓN của món (bước 041 chép số cũ của nhóm công thức sang).
+const lechCuaMon = async (csdl, spId) => (await csdl.queryOne(`SELECT g.lech_cho_phep FROM pos_products p
+  LEFT JOIN pos_nhom_mon g ON g.ma = p.category WHERE p.id = ?`, [spId]))?.lech_cho_phep ?? null;
 
 /** Kết quả một món: dòng ket_qua = số thực − chuẩn, cùng lô. Một kết quả mỗi lô do CHỈ MỤC DUY NHẤT (ux_kho_ket_qua_lo) giữ. */
 async function ghiKetQua(tx, { phieuId, spId, soThuc, ghiChu, nguoi, luc }) {
@@ -473,8 +483,8 @@ async function dsPhieu(csdl, loc, homNay) {
 async function docTon(csdl, bayGio) {
   const nl = await csdl.query(`SELECT l.id, l.ten, l.nhom_id, n.ten AS nhom_ten, l.don_vi_luu, l.don_vi_hien, l.he_so_doi, l.gia_nhap, l.ton_toi_thieu,
     l.dang_dung, ${COT_TON_NL} AS ton FROM kho_nguyen_lieu l LEFT JOIN kho_nhom_nguyen_lieu n ON n.id = l.nhom_id ORDER BY l.ten`);
-  const sp = await csdl.query(`SELECT p.id AS san_pham_id, p.name AS ten, s.nhom_id, n.ten AS nhom_ten FROM kho_san_pham s
-    JOIN pos_products p ON p.id = s.pos_product_id LEFT JOIN kho_nhom_cong_thuc n ON n.id = s.nhom_id
+  const sp = await csdl.query(`SELECT p.id AS san_pham_id, p.name AS ten, g.id AS nhom_id, g.ten AS nhom_ten FROM kho_san_pham s
+    JOIN pos_products p ON p.id = s.pos_product_id LEFT JOIN pos_nhom_mon g ON g.ma = p.category
     WHERE s.kieu = 'lam_san' OR EXISTS (SELECT 1 FROM kho_lo l WHERE l.san_pham_id = p.id) ORDER BY p.name`);
   const lo = await conLaiTheoLo(csdl, 'l.san_pham_id IS NOT NULL', [], 'han_dung IS NULL, han_dung, id');
   const mocSapHet = hanLo(bayGio, SAP_HET_HAN_NGAY);
@@ -489,7 +499,8 @@ async function docTon(csdl, bayGio) {
       return { ...m, san_pham_id: Number(m.san_pham_id), ton: cua.reduce((t, l) => t + l.con, 0), lo: cua };
     }),
     nhom_nguyen_lieu: await csdl.query('SELECT id, ten FROM kho_nhom_nguyen_lieu ORDER BY thu_tu, ten'),
-    nhom_cong_thuc: await csdl.query('SELECT id, ten FROM kho_nhom_cong_thuc ORDER BY thu_tu, ten'),
+    // tên khoá giữ (TonKho.jsx) — nay là nhóm món, chỉ nhóm CÓ thành phẩm (như Pha chế lọc nhomCo — không vẽ tab rỗng)
+    nhom_cong_thuc: (await csdl.query('SELECT id, ten FROM pos_nhom_mon ORDER BY thu_tu, id')).filter((g) => sp.some((m) => Number(m.nhom_id) === Number(g.id))),
   };
 }
 

@@ -813,8 +813,9 @@ async function main() {
     k('A7 nhân viên không xem (QUAN_LY)', nvDs.status === 403, moTa(nvDs));
     const dist = fs.existsSync(path.join(GOC, 'client', 'dist', 'assets')) ? fs.readdirSync(path.join(GOC, 'client', 'dist', 'assets')).filter((f) => f.endsWith('.js'))
       .map((f) => fs.readFileSync(path.join(GOC, 'client', 'dist', 'assets', f), 'utf8')).join('\n') : '';
-    k('A5 (dist) màn Sản phẩm gọi route giá có sẵn PUT /products/price + POST /products; không còn "đặt giá ở Cài đặt › Sản phẩm"; có màn món chưa sẵn sàng',
-      !/đặt giá ở Cài đặt › Sản phẩm/.test(dist) && /["'`]\/products\/price["'`]/.test(dist) && /Thêm món/.test(dist) && /mon-chua-san/.test(dist));
+    // KHO-MON-1 C2: màn lưu MỘT lần qua /kho/mon (máy chủ ghi giá bằng CÙNG hàm của PUT /products/price — thu_KHOMON1 C2h)
+    k('A5 (dist) màn Món & công thức lưu qua /kho/mon (giá đi hàm giá ở máy chủ); không còn "đặt giá ở Cài đặt › Sản phẩm"; có lọc món chưa sẵn sàng',
+      !/đặt giá ở Cài đặt › Sản phẩm/.test(dist) && /["'`]\/kho\/mon["'`/]/.test(dist) && /Thêm món/.test(dist) && /mon-chua-san/.test(dist));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

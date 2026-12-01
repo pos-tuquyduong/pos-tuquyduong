@@ -13,6 +13,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, veLuu } from './chung';
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
+import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
 
 const LAM_MOI_MS = 15000;
 // KHO-IN-1: khổ giấy theo tên khổ của KHO_PHIEU_KHO (utils/inPhieu.js); khổ mặc định của từng loại do Cài đặt in phiếu quyết định.
@@ -150,7 +151,8 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
   }, 'lưu kết quả', 'Đã lưu kết quả');
 
   const mac = docInPhieuKho(caiDat, dl?.phieu.loai);
-  if (!dl) return <div>{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}<button className="btn btn-outline" onClick={dong}>Quay lại</button></div>;
+  const lui = <ThanhLui ten="Phiếu" onLui={dong} />;   // KHO-MON-1 D3: nút lui ở TRÊN
+  if (!dl) return <div>{lui}{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}</div>;
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const chuQuan = vaiTro === 'owner';
@@ -226,6 +228,7 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
 
   return (
     <div>
+      <div className="kho-khong-in">{lui}</div>
       <div className={`kho-in ${kho ? `kho-in-${kho}` : ''}`}>
         {Array.from({ length: kho ? mac.ban : 1 }, (_, i) => <div key={i} className="kho-ban">{noiDung}</div>)}
       </div>
@@ -267,7 +270,6 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
             <button className="btn btn-outline" disabled={dangGhi} onClick={huy}>Huỷ phiếu</button>
           </>
         )}
-        <button className="btn btn-outline" onClick={dong}>Quay lại</button>
       </div>
     </div>
   );
