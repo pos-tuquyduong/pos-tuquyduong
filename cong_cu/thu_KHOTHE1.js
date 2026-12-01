@@ -256,6 +256,12 @@ async function main() {
   const tHs = await theCua('ql', hs);
   k('T9l sửa phiếu nhận 4 ngày sau (giữ hạn cũ) → hạn dùng nguyên liệu vẫn 7 ngày, điền sẵn 7, lô vẫn "nhập 05.12"', suaHs.status === 200 && Number((await nl(hs))?.han_ngay) === 7
     && tHs.lo_truoc?.han_ngay === 7 && String(tHs.lich_su_lo?.[0]?.tao_luc).startsWith('2026-12-05'), `${moTa(suaHs)} han_ngay ${(await nl(hs))?.han_ngay} ${js(tHs.lo_truoc)} ${tHs.lich_su_lo?.[0]?.tao_luc}`);
+  // vòng soát 3 (lỗi 1): sửa lần nữa, BỎ TRỐNG hạn → hạn lô = giờ nhận THẬT (05.12 10:00) + 7 ngày = 12.12, không phải ngày sửa (09.12) + 7 = 16.12
+  const pHs2 = Number((await mot('SELECT id FROM kho_phieu WHERE thay_cho_id = ? ORDER BY id DESC LIMIT 1', [pHs.phieu?.id]))?.id);
+  const suaHs2 = await goi('chu', 'POST', `/kho/phieu/${pHs2}/sua`, { ly_do: 'bỏ hạn', dong: [{ nguyen_lieu_id: hs, luong: 0.11, don_gia: 1000 }] });
+  const tHs2 = await theCua('ql', hs);
+  k('T9m sửa phiếu nhận 4 ngày sau, bỏ trống hạn → hạn lô = ngày nhận thật + 7 (12.12), không phải ngày sửa + 7', suaHs2.status === 200
+    && String(tHs2.lich_su_lo?.[0]?.han_dung).startsWith('2026-12-12'), `${moTa(suaHs2)} ${tHs2.lich_su_lo?.[0]?.han_dung}`);
   datGio('2026-12-06T08:00:00');
   const het = Number((await goi('ql', 'POST', '/kho/nguyen-lieu', { ten: 'Hết lô', don_vi: 'g', nhap: { so: 100, don_vi: 'g', ma_gui: 'het' } })).id);
   datGio('2026-12-07T10:00:00');
@@ -335,6 +341,12 @@ async function main() {
   k('T14c màn: dòng "+ Tạo nguyên liệu mới" gọi đường A1 (POST /kho/nguyen-lieu), chỉ trong khối của chủ quán, tải lại CHỈ danh sách nguyên liệu (taiNL) — không đặt lại món đang sửa',
     /Tạo nguyên liệu mới/.test(kct) && /api\.post\('\/kho\/nguyen-lieu'/.test(kct) && /taiNL\(/.test(kct) && /\{chuQuan && \(tim == null/.test(kct)
     && /taiNL=\{/.test(doc(path.join(KD, 'SanPham.jsx'))));
+  // vòng soát 3 (lỗi 2): dòng "+ Tạo nguyên liệu mới" hiện khi KHÔNG có tên KHỚP ĐÚNG (không dấu) — có "Sữa đặc" vẫn tạo được "Sữa"
+  let ct3 = []; let chungC = {};
+  try { chungC = await import(require('url').pathToFileURL(path.join(KD, 'chung.js')).href); ct3 = [chungC.choTaoNL('Sữa', [{ ten: 'Sữa đặc' }]), chungC.choTaoNL('sua  DAC ', [{ ten: 'Sữa đặc' }]),
+    chungC.choTaoNL('  ', []), chungC.choTaoNL('Đường', [{ ten: 'Đường phèn' }, { ten: 'Đá' }])]; } catch { /* chưa có */ }
+  k('T14e cho tạo khi không có tên KHỚP ĐÚNG: "Sữa" (có "Sữa đặc") → được; "sua  DAC " → không (trùng không dấu); rỗng → không; KhoiCongThuc dùng hàm này',
+    js(ct3) === js([true, false, false, true]) && /choTaoNL\(tim, nl\)/.test(kct), js(ct3));
   const dsTrung = await goi('chu', 'POST', '/kho/nguyen-lieu', { ten: 'đường phè', don_vi: 'g' });
   k('T14d tên đã có (khác hoa) → 409 TEN_TRUNG (màn báo, không thêm dòng)', dsTrung.status === 409 && dsTrung.code === 'TEN_TRUNG' && /đang ngừng dùng|đã có/.test(kct), moTa(dsTrung));
 
@@ -449,6 +461,13 @@ async function main() {
   let nc = {}; try { nc = chung.nhapKhiDoiChip({ so: '1', dv: 'kg', gia: '120000', han: '7', ncc: 3 }, 'ml'); } catch { /* chưa có */ }
   k('T21b "Thêm nguyên liệu" đổi chip g → ml: đơn vị khối "Đang có sẵn" thành ml, ô giá TRỐNG, số / hạn / nhà cung cấp giữ; TheMoi dùng hàm này',
     js(nc) === js({ so: '1', dv: 'ml', gia: '', han: '7', ncc: 3 }) && /nhapKhiDoiChip\(n, /.test(doc(path.join(KD, 'TheNguyenLieu.jsx'))), js(nc));
+  // vòng soát 3 (lỗi 3, 4): bấm lại chip ĐANG chọn không xoá giá; ChonDonVi không sửa thẳng mảng của màn cha — báo onThem, màn cha tự thêm
+  const tnlNay = doc(path.join(KD, 'TheNguyenLieu.jsx'));
+  k('T21d "Thêm nguyên liệu": bấm lại chip đang chọn → bỏ qua (không xoá giá, không đổi đơn vị khối nhập)', /const doiChip = \(c\) => \{\s*if \(c === f\.chip\) return;/.test(tnlNay));
+  const cdv3 = doc(path.join(KD, 'ChonDonVi.jsx'));
+  k('T22 ChonDonVi không sửa mảng ds nhận qua props (không ds.push), báo onThem; Nhận hàng · Phát sinh · Chỉnh tồn · thẻ (nhập + xuất) đều nhận onThem',
+    !/ds\.push\(/.test(cdv3) && /onThem\(/.test(cdv3) && ['NhanHang.jsx', 'PhatSinh.jsx', 'ChinhTonTay.jsx', 'KhoiNhapLo.jsx'].every((f) => /onThem=\{/.test(doc(path.join(KD, f))))
+    && /onThemDv=\{/.test(tnlNay) && /<ChonDonVi [^\n]*onThem=\{/.test(tnlNay));
   k('T21c tạo nguyên liệu trong công thức thêm dòng bằng hàm cập nhật (không ghi đè ô vừa sửa trong lúc chờ máy chủ)',
     /doi\(\(x\) => \(\{ dong: \[\.\.\.x\.dong,/.test(kct) && /typeof gt === 'function' \? gt\(x\) : gt/.test(spx));
   k('T19c Thiết lập › Nguyên liệu dùng CÙNG SAP_XEP_NL + nhớ sắp xếp; Tồn kho cũng vậy', /SAP_XEP_NL/.test(doc(path.join(KD, 'NguyenLieu.jsx'))) && /SAP_XEP_NL/.test(tk)
