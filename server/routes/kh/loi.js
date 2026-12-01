@@ -48,6 +48,10 @@ const LOI = {
   BAO_PHI_DA_DUNG: [400, LOI_BAO_PHI.BAO_PHI_DA_DUNG],
   BAO_PHI_HET_HAN: [400, LOI_BAO_PHI.BAO_PHI_HET_HAN],
   GIAO_THIEU_NGUOI_NHAN: [400, LOI_BAO_PHI.GIAO_THIEU_NGUOI_NHAN],
+  // XOA-TK-1 — khách tự xoá tài khoản (hợp đồng "Đã hẹn" bản chốt)
+  XAC_NHAN_SAI: [400, 'Gõ đúng chữ XOA để xác nhận xoá tài khoản'],
+  CON_DON_DANG_LAM: [409, 'Bạn còn đơn hoặc yêu cầu đang xử lý — đợi xong rồi xoá tài khoản'],
+  TK_GIA_DINH: [409, 'Tài khoản đang dùng chung ví gia đình — nhờ quán gỡ ở quầy trước khi xoá'],
 };
 
 /** { status, body } của một lỗi — `them` thêm trường (ma, thu_lai_sau_giay, bao_gia) hoặc thay `error` bằng lời cụ thể hơn. */

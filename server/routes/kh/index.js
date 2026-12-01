@@ -19,7 +19,7 @@ const { nhanMaUuDai, nhanDiemMaBill } = require('../signup-codes');
 const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
-const { coMatKhau } = require('../../utils/matKhauKhach');
+const { coMatKhau, soMatKhau } = require('../../utils/matKhauKhach');
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
 const { dangGiu } = require('../wallets');
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
@@ -33,6 +33,7 @@ const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
+const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xoá tài khoản (ẩn danh hoá)
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -373,6 +374,41 @@ router.put('/pin', matKhau.doiPin);
 
 // MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
 router.put('/mat-khau', matKhau.doiMatKhau);
+
+// XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
+// (soDuVi, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
+router.get('/toi/truoc-khi-xoa', async (req, res) => {
+  try {
+    if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
+    const phone = req.khach.phone;
+    const [soDu, diem, vouchers, the, tt] = await Promise.all([soDuVi(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone),
+      xoaTK.tinhTrang(req.khach)]);
+    res.json({ success: true, so_du_vi: soDu, qua_chao_mung: null, diem: diem.points, voucher_chua_dung: vouchers.length,   // qua_chao_mung: QUA-1 chưa làm
+      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan });
+  } catch (err) {
+    loiMayChu(res, err, 'kh truoc-khi-xoa');
+  }
+});
+
+// Thứ tự: công tắc → XOA → chặn (đọc trước, không tốn mã / lượt) → xác thực lại theo ĐÚNG đường đăng nhập (có mật khẩu: soMatKhau — giữ lượt SĐT + IP
+// trước bcrypt; không: xacMinhMa — mã xin qua /dang-nhap/xin-ma) → xoá trong MỘT giao dịch (chặn viết lại trong câu ghi). Khách = token, không đọc thân.
+router.post('/toi/xoa-tai-khoan', async (req, res) => {
+  try {
+    if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
+    const b = req.body || {}, kh = req.khach;
+    if (b.xac_nhan !== 'XOA') return bao(res, 'XAC_NHAN_SAI');
+    const tt = await xoaTK.tinhTrang(kh);
+    if (tt.chan) return bao(res, tt.chan);
+    const xt = coMatKhau(kh) ? await soMatKhau(kh.phone, kh.mat_khau_bam, b.mat_khau, req.ip || '') : await xacMinhMa(kh.phone, String(b.ma ?? ''));
+    if (xt.loi) return bao(res, xt.loi);
+    const kq = await xoaTK.xoaTaiKhoan(kh);
+    if (kq.loi === 'DA_XOA') return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ — đăng nhập lại', code: 'KH_TOKEN_SAI' });   // lần bấm thứ hai
+    if (kq.loi) return bao(res, kq.loi);
+    res.json({ success: true, da_xoa: true });
+  } catch (err) {
+    loiMayChu(res, err, 'kh xoa-tai-khoan');
+  }
+});
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
