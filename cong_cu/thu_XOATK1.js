@@ -583,6 +583,23 @@ async function main() {
     const kt = await bamCSDL();
     const r17 = await gui(tep([['Đăng ký mới', dkTruoc]]));
     k('X17 file có "Đăng ký mới" mà thiếu "Khách hàng" → 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17, 400, 'KHOI_PHUC_THIEU_KHACH') && kt === await bamCSDL(), moTa(r17));
+    // lượt đăng nhập SAI bằng SĐT cũ SAU khi xoá (X19b) là dấu vết mới của người gõ, không phải dữ liệu tài khoản — đếm riêng, phải không đổi
+    const lanThu = async () => Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [A.sdt])).n);
+    const lt = await lanThu();
+    const lonNhat = Math.max(...khachCu.map((x) => Number(x.id)));
+    const sau = await db.query('SELECT x.khach_id FROM pos_xoa_tai_khoan x JOIN pos_customers c ON c.id = x.khach_id WHERE x.khach_id > ?', [lonNhat]);
+    k('X16e tiền đề (K5): có khách tạo SAU ngày chụp file rồi tự xoá (id > id lớn nhất của file), dòng XOA-<id> CÒN trong bảng — X16a phải KHÔNG bị chặn vì họ',
+      sau.length >= 1, JSON.stringify(sau));
+    const r16 = await gui(tep([['Khách hàng', khachCu], ['Đăng ký mới', dkTruoc]]));
+    const con = await quet([A.sdt, TEN_A, 'Xoáthử', NGAY_SINH_A, EMAIL_A, qrA].filter(Boolean), ['pos_kh_lan_thu']);
+    k('X16a khôi phục file cũ (Khách hàng + Đăng ký) → 200, quét toàn CSDL KHÔNG còn SĐT / tên / địa chỉ cũ của A', r16.status === 200 && con.length === 0 && await lanThu() === lt,
+      `${moTa(r16)} · ${con.slice(0, 6).join(' | ')}`);
+    const kA = await khachId(A.id);
+    k('X16b dòng A khôi phục thành XOA-<id>, tên ẩn danh', kA?.phone === 'XOA-' + A.id && kA.name === `Khách đã xoá #${A.id}`, JSON.stringify(kA).slice(0, 120));
+    const t2 = await goi('GET', '/kh/toi', undefined, { tk: tkCuA });
+    k('X16c token cũ của A vẫn 401 sau khôi phục (số phiên không lùi)', la(t2, 401, 'KH_TOKEN_SAI'), moTa(t2));
+    const kh = await khachId(KHAC.id);
+    k('X16d khách khác khôi phục nguyên (SĐT, tên)', kh?.phone === KHAC.sdt && kh.name === 'Khách Khác Không Đụng');
     // X17c — trang Khách hàng CÓ nhưng thiếu dòng khách đã xoá, mà file mang "Đăng ký mới" có SĐT cũ → không biết SĐT để ẩn danh lại → 400, không ghi gì
     const khongA = khachCu.filter((x) => x.id !== A.id);
     const kt2 = await bamCSDL();
@@ -599,11 +616,11 @@ async function main() {
     const kh17f = await khachId(KHAC.id);
     k("X17f dòng khôi phục SĐT ' ' (dấu cách): A thành XOA-<id>; khách khác có parent_phone ' ' GIỮ ' '", r17f.status === 200
       && (await khachId(A.id))?.phone === 'XOA-' + A.id && kh17f?.parent_phone === ' ', `${moTa(r17f)} · ${JSON.stringify(kh17f?.parent_phone)}`);
-    // X17h — một dòng Khách hàng có ô id TRỐNG (chỉnh tay) không được làm tắt phép chặn (NaN) — file vẫn thiếu A + có Đăng ký → 400
+    // X17h — một dòng Khách hàng có ô id HỎNG (chỉnh tay, chữ) không được làm tắt phép chặn (NaN); ô trống đọc ra null → 0, vô hại — file vẫn thiếu A + có Đăng ký → 400
     const kt3 = await bamCSDL();
     const { id: _boId, ...dongKhongId } = khachCu.find((x) => x.id === KHAC.id);   // eslint-disable-line no-unused-vars
-    const r17h = await gui(tep([['Khách hàng', [...khongA.filter((x) => x.id !== KHAC.id), { ...dongKhongId, id: null }]], ['Đăng ký mới', dkTruoc]]));
-    k('X17h trang Khách hàng có dòng id TRỐNG + thiếu A + Đăng ký → vẫn 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17h, 400, 'KHOI_PHUC_THIEU_KHACH') && kt3 === await bamCSDL(),
+    const r17h = await gui(tep([['Khách hàng', [...khongA.filter((x) => x.id !== KHAC.id), { ...dongKhongId, id: 'x' }]], ['Đăng ký mới', dkTruoc]]));
+    k('X17h trang Khách hàng có dòng id HỎNG (chữ — Number ra NaN) + thiếu A + Đăng ký → vẫn 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17h, 400, 'KHOI_PHUC_THIEU_KHACH') && kt3 === await bamCSDL(),
       moTa(r17h));
     // X17g (K5) — dòng XOA-<id> của một khách đã xoá bị quầy xoá HẲN khỏi bảng → file sau này thiếu dòng đó là đúng → KHÔNG chặn mãi
     const dau = (await db.queryOne('SELECT khach_id FROM pos_xoa_tai_khoan WHERE khach_id <> ? ORDER BY id LIMIT 1', [A.id])).khach_id;
@@ -613,22 +630,6 @@ async function main() {
     // X17d (K5) — trang Khách hàng thiếu dòng khách đã xoá nhưng KHÔNG có trang khách nào khác → khôi phục được
     const r17d = await gui(tep([['Khách hàng', khongA]]));
     k('X17d (K5) chỉ trang Khách hàng (thiếu khách đã xoá, không trang khách khác) → 200', r17d.status === 200, moTa(r17d));
-    // lượt đăng nhập SAI bằng SĐT cũ SAU khi xoá (X19b) là dấu vết mới của người gõ, không phải dữ liệu tài khoản — đếm riêng, phải không đổi
-    const lanThu = async () => Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [A.sdt])).n);
-    const lt = await lanThu();
-    const lonNhat = Math.max(...khachCu.map((x) => Number(x.id)));
-    const sau = (await db.query('SELECT khach_id FROM pos_xoa_tai_khoan')).filter((r) => r.khach_id > lonNhat);
-    k('X16e tiền đề (K5): có khách tạo SAU ngày chụp file rồi tự xoá (id > id lớn nhất của file) — X16a phải KHÔNG bị chặn vì họ', sau.length >= 1, JSON.stringify(sau));
-    const r16 = await gui(tep([['Khách hàng', khachCu], ['Đăng ký mới', dkTruoc]]));
-    const con = await quet([A.sdt, TEN_A, 'Xoáthử', NGAY_SINH_A, EMAIL_A, qrA].filter(Boolean), ['pos_kh_lan_thu']);
-    k('X16a khôi phục file cũ (Khách hàng + Đăng ký) → 200, quét toàn CSDL KHÔNG còn SĐT / tên / địa chỉ cũ của A', r16.status === 200 && con.length === 0 && await lanThu() === lt,
-      `${moTa(r16)} · ${con.slice(0, 6).join(' | ')}`);
-    const kA = await khachId(A.id);
-    k('X16b dòng A khôi phục thành XOA-<id>, tên ẩn danh', kA?.phone === 'XOA-' + A.id && kA.name === `Khách đã xoá #${A.id}`, JSON.stringify(kA).slice(0, 120));
-    const t2 = await goi('GET', '/kh/toi', undefined, { tk: tkCuA });
-    k('X16c token cũ của A vẫn 401 sau khôi phục (số phiên không lùi)', la(t2, 401, 'KH_TOKEN_SAI'), moTa(t2));
-    const kh = await khachId(KHAC.id);
-    k('X16d khách khác khôi phục nguyên (SĐT, tên)', kh?.phone === KHAC.sdt && kh.name === 'Khách Khác Không Đụng');
   });
 
   // ═════════════════════════════════════════════════════════════════════════
