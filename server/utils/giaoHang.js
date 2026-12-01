@@ -120,7 +120,7 @@ async function datDiemLay(b) {
 const phiHopLe = (phi) => Number.isInteger(phi) && phi > 0;
 /** GIAO-TOA-DO-1: toạ độ cho khách / quầy XEM chỗ ghim = đúng cặp vừa lưu; thiếu một nửa, không phải số, ngoài khung Việt Nam → null (App ẩn "Xem chỗ ghim"). */
 const KHUNG_VN = { lat: [8, 24], lng: [102, 110] };
-const trongKhung = (x, [a, b]) => Number.isFinite(x) && x >= a && x <= b;
+const trongKhung = (x, [a, b]) => x >= a && x <= b;   // lat / lng đã qua so() của ahamove.js: số hữu hạn hoặc null (null >= a là false)
 const toaDoXem = (lat, lng) => (trongKhung(lat, KHUNG_VN.lat) && trongKhung(lng, KHUNG_VN.lng) ? { lat, lng } : null);
 
 /** "Tính phí": giờ nhận đơn → địa chỉ → Ahamove báo phí → quá km thì chặn → lưu báo phí (đơn dùng mã này).
@@ -139,13 +139,13 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
       console.warn(`[GIAO] phi_0 total_price=${bp.phi_tho.total_price} total_fee=${bp.phi_tho.total_fee}`);
       return loi(502, 'AHAMOVE_PHI_0', 'Ahamove báo phí 0đ — bấm Tính phí lại (nếu lặp lại, gọi Ahamove kiểm tra)');
     }
+    const lat = d.lat ?? bp.lat, lng = d.lng ?? bp.lng;   // điểm gọi xe dùng (ghiChuyenDon chép sang pos_giao_chuyen) — MỘT biến cho lưu và trả
+    const toaDo = toaDoXem(lat, lng);
+    console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'}`);   // cả khi quá km (ghim bị đẩy ra xa) — chỉ có / không, không in toạ độ / địa chỉ
     if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH', `Quá xa: ${bp.km} km (quán giao tối đa ${cd.km_toi_da} km)`);
     const ma = crypto.randomBytes(16).toString('hex'), hetHan = lechGiay(now, BAO_PHI_HAN_PHUT * 60);
-    const lat = d.lat ?? bp.lat, lng = d.lng ?? bp.lng;   // điểm gọi xe dùng (ghiChuyenDon chép sang pos_giao_chuyen) — MỘT biến cho lưu và trả
     await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [ma, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId]);
-    const toaDo = toaDoXem(lat, lng);
-    console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'}`);   // chỉ có / không — không in toạ độ, không in địa chỉ
     return { ma_bao_phi: ma, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe,
       toa_do: toaDo };
   } catch (e) { return loiAhamove(e); }
