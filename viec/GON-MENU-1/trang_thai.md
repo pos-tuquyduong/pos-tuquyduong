@@ -105,7 +105,8 @@ CHƯA KIỂM:   • Màn React chỉ kiểm bằng regex trên nguồn + ảnh c
              • Bảng "Nhóm món" ở 390 px có tràn ngang không (Phát hiện 7). • Thẻ Hạng thành viên chạy thật sau sửa lỗi `api` (chỉ ESLint + đọc code, chưa mở trình duyệt vào thẻ đó).
              • Máy quầy / tablet cũ (đã bỏ Object.hasOwn nhưng chưa thử trên máy cũ thật). • Đếm bán chạy với dữ liệu thật của quán (mới thử bằng dữ liệu giả lập: huỷ, hoàn hết, món ẩn, đổi nhóm, biên ngày −29 / −30).
              • Vai trò khác owner / manager (Phát hiện 3). • thu_gia_lap.js đỏ MỘT lần khi chạy chồng việc khác (data/ đổi giờ sửa), chạy lại một mình xanh — không lặp lại.
-GIT:         git log --oneline -2 (xem cuối file) — nhánh viec/GON-MENU-1 đã push; không merge, không PR.
+GIT:         715adeb8 GON-MENU-1: bao cao 7 muc, phat hien, bai hoc, ra_soat.md
+             f3d3d2dc GON-MENU-1: cap nhat so lieu (77 ca, 56 dot bien) trong bang chung va trang thai   (nhánh viec/GON-MENU-1 đã push; không merge, không PR)
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 1 — chi tiết ở ## Bài học dưới
 ```
 
