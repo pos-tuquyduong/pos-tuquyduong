@@ -218,6 +218,9 @@ BÀI HỌC:
 | 5 id trống → NaN | lấy lớn nhất bằng `reduce` (NaN tự bỏ qua, không dàn Set — cũng gỡ nghi ngờ RangeError) | X17h | VS-MAX-NAN |
 | Nghi ngờ K5: dòng XOA-<id> bị quầy xoá hẳn → chặn mãi | chỉ xét khách đã xoá mà dòng còn trong bảng | X17g | VS-CON-DONG |
 - `thu_XOATK1.js` HEAD 99/99; gốc 9da1a55 vẫn 19 đạt · 61 hỏng (ca mới trong mục B5 sập trên gốc).
+- Đột biến lượt đủ sau vòng 2: 49/51 — 2 SỐNG là lỗ BÀI THỬ: VS-THIEU-DONG-MOI (các lần khôi phục X17d/X17g chạy TRƯỚC X16 đã xoá dòng khách tạo sau ngày
+  chụp → vế "id > lớn nhất" không được thử) và VS-MAX-NAN (ô id TRỐNG đọc ra null → Number = 0, không NaN; NaN chỉ khi id là chữ). Dời cụm X17c–X17g ra sau X16,
+  X16e đòi dòng XOA-<id> còn trong bảng, X17h dùng id 'x' → chạy lại: ĐỐI CHỨNG 99/99 · **51/51 bị bắt** (một lượt đủ).
 
 ## Câu hỏi
 - **Q10 (dữ liệu khách, khôi phục sao lưu — máy không tự chọn):** khôi phục một file sao lưu chụp ĐÚNG lúc một SĐT mới chỉ có "đăng ký chờ duyệt" hoặc vừa xin mã
