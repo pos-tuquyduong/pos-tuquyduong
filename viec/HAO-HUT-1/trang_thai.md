@@ -409,4 +409,14 @@ Nghiệm thu (đếm đủ 12 mục):
 - D4 — /soat-bao-mat ĐẠT · /ra-soat 3 vòng + vòng sửa 4 (chat soát thay) · npm test --day-du xanh · cổng mốc e2101b58 ĐẠT (mốc 2f0d748: 12 ✗ A16 của
   bài việc khác — ghi trên) · thử tay 3 thao tác: chủ quán làm.
 
-HEAD ĐÃ KIỂM: 1e98c906
+## Chat bàn 43 soát lần cuối + ghép main (01.12 sáng)
+- Đọc diff e2101b58..15afc60b (kiemKe.js chỉ đổi phần báo, haoHut.js, duongHaoHut.js, 042). Đồng ý; Q2 giá lúc kiểm + C1 % ở Cài đặt kho đúng chữ duyệt.
+- Ghép main ace9f2cd (#119 KHO-MON-1) → 6b395858. Xung đột Kho/index.jsx: KHO-MON-1 đổi tab thành hai tầng (TAB_CHINH / TAB_THIET_LAP, hàng Thiết lập chỉ chủ /
+  quản lý) → tab "Hao hụt" vào TAB_THIET_LAP (sau Định mức), màn vẽ `tab === 'haohut' && quanLy && <HaoHut />`. Sửa theo: H21e (regex chỗ mới), đột biến BV-TAB
+  (gỡ `quanLy &&` — BẮT, có đối chứng 97/0), thu_KHOMON1 D1b danh sách trắng tab Thiết lập thêm "Hao hụt" (LUAT §6.7; SỐ CA 121 ghi bang_chung_do).
+  client/dist build lại. Bước nâng cấp 041 (KHO-MON-1) · 042 (việc này) không trùng.
+- Chạy riêng trên 6b395858: thu_HAOHUT1 97/0 · thu_KHOMON1 121/0 · thu_KHOGON1 145/0 · thu_KHOGON2 95/0 · thu_KHODONVI1 62/0.
+  `--day-du`: 146 đạt · 1 hỏng = thu_NDAPI1 (lỗi riêng hộp cát — express; hỏng y hệt trên main) · dist KHỚP src.
+- Phát hiện của máy (quản lý đổi nhóm để nới %, chỉnh tay giữa ngày, Đối soát, tên nhóm 042): chat đưa chủ quán quyết — không chặn gộp.
+
+HEAD ĐÃ KIỂM: 6b395858
