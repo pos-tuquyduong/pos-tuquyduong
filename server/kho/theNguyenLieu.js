@@ -8,6 +8,7 @@ const phaChe = require('./phaChe');
 const quyCach = require('./quyCach');   // KHO-THE-1
 const loNguyenLieu = require('./loNguyenLieu');   // KHO-THE-1
 const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
+const { daDung } = require('./ghiNguyenLieu');   // KHO-THE-1: MỘT vị từ "đã có dữ liệu" (chỉ ĐỌC)
 
 const SO_DONG_LICH_SU = 30;
 
@@ -38,9 +39,8 @@ async function docThe(csdl, id, luc) {
     WHERE d.nguyen_lieu_id = ? AND p.loai <> 'DH' GROUP BY p.id ORDER BY p.id DESC LIMIT ?`, [id, SO_DONG_LICH_SU]);
   const hien = (x) => tinh.doiDonVi(Number(x), n.he_so_doi || 1);
   // KHO-THE-1: đầu thẻ sửa tại chỗ (nhóm, nhà cung cấp, đơn vị — khoá khi đã có dữ liệu), ảnh, ô đơn vị, lịch sử lô + điền sẵn theo lô trước
-  const goc = await csdl.queryOne(`SELECT l.nhom_id, l.nha_cung_cap_id, c.ten AS nha_cung_cap_ten, l.don_vi_hien, EXISTS (SELECT 1 FROM kho_lo WHERE nguyen_lieu_id = l.id)
-    OR EXISTS (SELECT 1 FROM kho_phieu_dong WHERE nguyen_lieu_id = l.id) OR EXISTS (SELECT 1 FROM kho_cong_thuc WHERE nguyen_lieu_id = l.id) AS co_du_lieu
-    FROM kho_nguyen_lieu l LEFT JOIN kho_nha_cung_cap c ON c.id = l.nha_cung_cap_id WHERE l.id = ?`, [id]);
+  const goc = await csdl.queryOne(`SELECT l.nhom_id, l.nha_cung_cap_id, c.ten AS nha_cung_cap_ten, l.don_vi_hien FROM kho_nguyen_lieu l
+    LEFT JOIN kho_nha_cung_cap c ON c.id = l.nha_cung_cap_id WHERE l.id = ?`, [id]);
   const [dv] = await quyCach.ganDonVi(csdl, [{ nguyen_lieu_id: id }]);
   const lo2 = await loNguyenLieu.lichSuLo(csdl, { id, he_so_doi: n.he_so_doi || 1, don_vi_luu: n.don_vi_luu, don_vi_hien: goc.don_vi_hien },
     (dv.don_vi_chon || []).filter((d) => d.goi));
@@ -48,7 +48,8 @@ async function docThe(csdl, id, luc) {
     nguyen_lieu: { id, ten: n.ten, nhom_id: goc.nhom_id == null ? null : Number(goc.nhom_id), nhom_ten: n.nhom_ten, nha_cung_cap_id: goc.nha_cung_cap_id == null ? null
       : Number(goc.nha_cung_cap_id), nha_cung_cap_ten: goc.nha_cung_cap_ten, don_vi: n.don_vi_hien || n.don_vi_luu, don_vi_luu: n.don_vi_luu, he_so_doi: n.he_so_doi || 1,
     ton: n.ton, ton_hien: n.ton_hien, ton_toi_thieu: n.ton_toi_thieu, gia_nhap: n.gia_nhap, dang_dung: n.dang_dung, nhan: nhanTon(n.ton, n.ton_toi_thieu),
-    don_vi_chon: dv.don_vi_chon || [], co_du_lieu: !!Number(goc.co_du_lieu), anh: (await anhNguyenLieu.phienBan(csdl)).get(id) ?? null },
+    // co_du_lieu: CÙNG vị từ máy chủ chặn đổi đơn vị (ghiNguyenLieu.daDung)
+    don_vi_chon: dv.don_vi_chon || [], co_du_lieu: await daDung(csdl, id), anh: (await anhNguyenLieu.phienBan(csdl)).get(id) ?? null },
     ...lo2,
     hom_nay: String(luc).slice(0, 10),
     cho_duyet: choDuyet.map((p) => ({ ...p, phieu_id: Number(p.phieu_id), luong: Math.abs(Number(p.luong)), luong_hien: hien(Math.abs(Number(p.luong))), tang: Number(p.luong) > 0 })),

@@ -105,4 +105,4 @@ async function timTrung(tx, bang, ten) {
   return r ? Number(r.id) : null;
 }
 
-module.exports = { tao, sua, timTrung };
+module.exports = { tao, sua, timTrung, daDung };

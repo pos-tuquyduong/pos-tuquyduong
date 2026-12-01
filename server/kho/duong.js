@@ -84,8 +84,8 @@ router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
 });
 
 router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
-router.use(require('./duongHaoHut')(loiGhiKho));
-router.use(require('./duongThe')(loiGhi));   // KHO-THE-1: ảnh nguyên liệu, trạng thái món   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
+router.use(require('./duongHaoHut')(loiGhiKho));   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
+router.use(require('./duongThe')(loiGhi));   // KHO-THE-1: ảnh nguyên liệu, trạng thái món
 
 // ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn thêm / sửa ──
 const { soKhongAm } = tinh;
@@ -103,6 +103,8 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
     const v = giaTri(req.body || {});
     if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
     try {
+      const trung = await ghiNguyenLieu.timTrung(csdl, bang, v[0]);   // KHO-THE-1 B3/B4 (vòng soát 1): đổi tên cũng không trùng không dấu với dòng KHÁC
+      if (trung && trung !== Number(req.params.id)) return tenTrung(res);
       const kq = await csdl.run(`UPDATE ${bang} SET ${cot.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...v, Number(req.params.id)]);
       if (!kq.changes) return res.status(404).json({ error: 'Không thấy', code: 'KHONG_THAY' });
       res.json({ success: true });
@@ -302,12 +304,12 @@ router.post('/phieu/:id/ket-qua', NHAN_VIEN, (req, res, next) => {
   return r.loi ? r : { id, lech: r.lech };
 }));
 
+/** KHO-THE-1 1A: phiếu nhận vừa huỷ (huỷ / sửa) → giá nhập + hạn của MỌI nguyên liệu trên phiếu đó theo lô nhận mới nhất còn lại (cùng giao dịch). */
+const capNhatGiaPhieu = async (tx, phieuId) => loNguyenLieu.capNhatGiaHan(tx,
+  (await tx.query("SELECT nguyen_lieu_id FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'nhap'", [phieuId])).map((d) => Number(d.nguyen_lieu_id)));
 router.post('/phieu/:id/huy', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
   const r = await duLieu.huyPhieu(tx, Number(req.params.id), lyDoCua(req), req.user.username, luc);
-  if (!r.loi) {   // KHO-THE-1 1A: huỷ phiếu nhận → giá nhập / hạn theo lô nhận mới nhất CÒN lại
-    await loNguyenLieu.capNhatGiaHan(tx, (await tx.query("SELECT nguyen_lieu_id FROM kho_phieu_dong WHERE phieu_id = ? AND loai = 'nhap'", [Number(req.params.id)]))
-      .map((d) => Number(d.nguyen_lieu_id)));
-  }
+  if (!r.loi) await capNhatGiaPhieu(tx, Number(req.params.id));   // KHO-THE-1 1A: huỷ phiếu nhận → giá nhập / hạn theo lô nhận mới nhất CÒN lại
   if (!r.loi) await viec.canhBaoSauChot(tx, Number(req.params.id), req.user.username, luc);   // KHO-GON-1 Q4: huỷ phiếu còn chờ = từ chối
   return r.loi ? r : { id: Number(req.params.id) };
 }));
@@ -336,6 +338,7 @@ router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
     thayCho: id, lyDo: lyDoCua(req), ep: true });
   if (!moi.loi) await viec.ghiSuaPhieu(tx, id, moi.id, req.user.username, lyDoCua(req), luc);
   if (!moi.loi && cu.loai === 'PN') await anhPhieu.chepAnh(tx, id, moi.id);   // KHO-GON-2 B4: ảnh hoá đơn theo phiếu mới
+  if (!moi.loi && cu.loai === 'PN') await capNhatGiaPhieu(tx, id);   // KHO-THE-1 1A (vòng soát 1): nguyên liệu bị bỏ khỏi phiếu sửa → giá theo lô còn lại
   return moi;
 }));
 
