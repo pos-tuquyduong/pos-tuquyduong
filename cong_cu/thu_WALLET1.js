@@ -70,7 +70,8 @@ const kichPng = (b) => (b && b.length > 24 && b.toString('latin1', 1, 4) === 'PN
 function dungChungChiGia(forge) {
   const khoa = () => { const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     return { sk: forge.pki.privateKeyFromPem(privateKey.export({ type: 'pkcs1', format: 'pem' })), pk: forge.pki.publicKeyFromPem(publicKey.export({ type: 'spki', format: 'pem' })) }; };
-  const cap = (pk, ten) => { const c = forge.pki.createCertificate(); c.publicKey = pk; c.serialNumber = '01'; const t = new Date();
+  let so = 0;   // số sê-ri KHÁC nhau: openssl chọn người ký theo (nơi cấp, sê-ri) — trùng thì chọn nhầm chứng chỉ WWDR
+  const cap = (pk, ten) => { const c = forge.pki.createCertificate(); c.publicKey = pk; c.serialNumber = '0' + (++so); const t = new Date();
     c.validity.notBefore = new Date(t.getTime() - 86400e3); c.validity.notAfter = new Date(t.getTime() + 86400e3 * 365);
     c.setSubject([{ name: 'commonName', value: ten }]); return c; };
   const ca = khoa(), ky = khoa();
