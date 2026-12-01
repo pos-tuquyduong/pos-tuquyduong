@@ -86,9 +86,11 @@ XOA-TK-1: 18 đạt · 62 hỏng · tổng 80 ca
 
 ════════ Vòng sửa 3 (bài d87cfbd9) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca ════════
 
+════════ Vòng sửa 4 (bài faa882cc) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca ════════
+
 ════════ Trên code ĐÃ VÁ (nhánh viec/XOA-TK-1) → XANH ════════
-cong_cu/thu_XOATK1.js: 100 đạt · 0 hỏng · tổng 100 ca (vòng sửa 1 thêm X8b2, X16e, X17c, X17d, X17e; vòng 2 thêm X17f, X17g, X17h; vòng 3 thêm X17i — bài d87cfbd9)
+cong_cu/thu_XOATK1.js: 101 đạt · 0 hỏng · tổng 101 ca (vòng sửa 1 thêm X8b2, X16e, X17c, X17d, X17e; vòng 2 thêm X17f, X17g, X17h; vòng 3 X17i; vòng 4 X17j — bài faa882cc)
 cong_cu/thu_HOPDONG_KH.js: 130 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_XOATK1.js: 100
+SỐ CA cong_cu/thu_XOATK1.js: 101
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 130

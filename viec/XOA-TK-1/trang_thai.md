@@ -271,5 +271,56 @@ BÀI HỌC:
 ### Vòng sửa 3 (theo soát lần 4 — vòng cuối được phép, LUAT §6.5)
 - `thieuTrangKhach`: trang Khách hàng có id không phải số nguyên dương (thiếu cột id → NaN, chữ, ô trống → 0) = KHÔNG BIẾT → chặn (`idHong`). Ca X17i (bỏ hẳn cột id
   + Đăng ký mới → 400, không ghi gì — không chặn thì khôi phục THÀNH CÔNG). Đột biến BV-ID-HONG (thay VS-MAX-NAN: `reduce` không còn là chỗ chặn).
-- `thu_XOATK1.js` HEAD 100/100.
+- `thu_XOATK1.js` HEAD 100/100; gốc 9da1a55 vẫn 19 đạt · 61 hỏng. Đột biến sau vòng 3 (lượt đủ): ĐỐI CHỨNG 100/100 · **51/51 bị bắt**.
 - Nghi ngờ "X17g xoá bằng db.run, không qua đường quầy": cố ý — ca canh phép chặn khôi phục, không canh đường xoá đăng ký của quầy (registrations.js ngoài Phạm vi).
+
+### Soát độc lập lần 5 (sau vòng sửa 3) — chép NGUYÊN báo cáo
+```
+KHÔNG ĐẠT (1 lỗi NHẸ mới, cùng khuôn với lỗi vòng 3 vừa sửa; không có lỗi NẶNG)
+LỖI TÌM ĐƯỢC:
+- server/utils/xoaTaiKhoan.js:234-235 so với :240-241 — `idHong` chỉ có tác dụng SAU dòng `if (!bangKhach.length) return null` (bangKhach bỏ riêng pos_customers ra).
+  Vì vậy file CHỈ có trang "Khách hàng" mà thiếu hẳn cột id (hoặc ô id trống ở dòng của khách đã xoá) thì không bị chặn. Đường đi: khoiPhuc.js:47-53 lấy cột = cột
+  trang ∩ cột bảng → chèn không có id → id tự tăng MỚI (database.js:86 AUTOINCREMENT, bảng đã xoá hết trước khi chèn). Sau đó chayLaiAnDanh (xoaTaiKhoan.js:250-252)
+  tra theo khach_id cũ, không thấy dòng (kh null) nên bỏ qua. Kết quả: SĐT, tên, địa chỉ, ngày sinh thật của khách đã tự xoá quay lại trong pos_customers. Đúng lỗ
+  soát lần 4 đã báo, chỉ khác đi qua nhánh "chỉ một trang Khách hàng". X17i (thu_XOATK1.js:625-629) luôn kèm trang "Đăng ký mới" nên không phủ nhánh này. X17d
+  (:636-637) chỉ thử "thiếu dòng A", không thử "có dòng A nhưng không có id". Hướng sửa: xét idHong (có khách đã xoá + pos_customers nằm trong file) TRƯỚC khi return
+  sớm; ca "chỉ trang Khách hàng, bỏ cột id → 400, không ghi gì"; đột biến dời idHong ra sau return phải bị bắt. — K4 + K3 — NHẸ (cùng thang soát lần 4).
+- cong_cu/thu_XOATK1.js:619 — chú thích X17h "ô trống đọc ra null → 0, vô hại" sau vòng 3 thì sai: ô trống → 0 → idHong → CHẶN (xoaTaiKhoan.js:240 tự ghi "0" là
+  hỏng). — K1 (chú thích là khẳng định, TU-CHAY-6) — NHẸ.
+- server/utils/xoaTaiKhoan.js:229-232 (chú thích đầu hàm thieuTrangKhach) chưa nêu vế idHong; backup.js:474 báo "trang Khách hàng thiếu (hoặc thiếu khách đã tự xoá)"
+  cho cả ca thiếu cột id → chủ quán được bảo "bỏ các trang đó" trong khi lỗi thật là cột id. — K1 / lời báo lệch hành vi — NHẸ.
+- viec/XOA-TK-1/trang_thai.md:270-276 (mục Vòng sửa 3) chưa ghi kết quả đột biến sau vòng 3 (51/51 + đối chứng 100/100); số đột biến cuối trong hồ sơ vẫn của vòng 2
+  (:223); báo cáo 7 mục chưa cập nhật số sau vòng 3. — K1 (cập nhật MỌI số sau mỗi vòng) — NHẸ.
+NGHI NGỜ:
+- xoaTaiKhoan.js:241 — idHong theo daXoa.length, không theo conDong: quầy đã xoá hẳn mọi dòng XOA-<id> mà file chỉnh tay có ô id trống vẫn bị chặn. Ít gặp, an toàn
+  ("không biết thì chặn"). Không coi là lỗi.
+- K5 của idHong: file máy xuất LUÔN có cột id số nguyên dương — readTablePaged SELECT * (backup.js:34-44), chỉ bỏ cột mat_khau_bam (backup.js:60); export-all lẫn
+  export/:table đều qua docBang (:275, :387); pos_customers.id INTEGER PRIMARY KEY AUTOINCREMENT (database.js:86); XLSX ghi số, đọc lại ra số; dòng trống bị
+  sheet_to_json bỏ qua (khoiPhuc.js:14) → không luồng hợp lệ nào bị chặn oan; chỉ file sửa tay (ô id trống / chữ / thiếu cột) bị chặn, đúng chủ ý.
+NGHIỆM THU: 14/15 · thiếu D4 (cổng, /soat-bao-mat, thử tay — bước sau). Đủ A1–A4, B1–B6, C1, D1–D3. Riêng B5(b) còn lỗ ở lỗi 1 + Q10 (chờ chủ quán).
+Đã soát, không thấy lỗi mới: đường tiền — boGiaTri (xoaTaiKhoan.js:174-198) không đổi ở vòng 3; ghiVi / LOAI_TINH_VAO_VI (wallets.js:252-253), Đối soát xoa_tk
+  (doiSoat.js:170-179), điểm `type <> 'expire'` như cũ. Bảo mật — /da-xoa chỉ chủ quán (customers-v2.js:52-55), đặt trước /:phone (:173); isAdmin = role owner
+  (AuthContext.jsx:75); công tắc chỉ chủ quán, chỉ 0/1 (settings.js:137-152); xác thực lại: soMatKhau giữ lượt trước bcrypt (matKhauKhach.js:41-48), xacMinhMa đếm lượt
+  (maKhach.js:173-201); req.ip ghi đè IP thật ở cửa vào (index.js:59), cùng cách đăng nhập (kh/matKhau.js:25); khách từ token, không đọc thân (kh/index.js:395-406).
+  SQL: tên bảng chỉ từ hằng / sqlite_master / PRAGMA; tham số khớp `?` (:211, :213). Vòng 3 chỉ đổi 2 dòng code + 1 ca + 1 đột biến; BV-ID-HONG (dot_bien.py:82) gỡ
+  đúng vế idHong; X17i là ca nếu không chặn thì khôi phục thành công. P1: client/src chỉ đổi ở 54e4719f, commit đó có build dist. Mọi file đổi trong Phạm vi; không
+  đụng donApp.js / orders.js / BanHang.
+CHƯA SOÁT ĐƯỢC: không chạy bài thử / đột biến / --day-du / so băm dist (số lấy từ hồ sơ); lỗi 1 kết luận bằng đọc code, CHƯA chạy ca để thấy đỏ; production có file sao
+  lưu sửa tay / bản _sao_luu_ nào; SX, App KH, Turso thật.
+BÀI HỌC:
+- KHOÁ: phép chặn thêm vào hàm có `return` sớm → ca thử phải đi qua NHÁNH return sớm đó (file chỉ có đúng trang bị loại khỏi danh sách xét); đột biến "dời phép chặn
+  ra sau return" phải bị bắt.
+- NGUYÊN TẮC: phép chặn gắn theo ĐỐI TƯỢNG mà nó bảo vệ (dòng khách đã xoá trong trang Khách hàng), không theo điều kiện có sẵn của hàm ("có trang khách khác"). Sửa xong
+  một vị từ thì đọc lại mọi `return` phía trước nó (K4).
+```
+
+### Vòng sửa 4 — chat soát thay (LUAT §6.5: hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ → máy làm vòng 4, không gọi agent soát nữa)
+| Lỗi soát lần 5 | Xử lý | Ca | Đột biến |
+|---|---|---|---|
+| 1 idHong sau return sớm | `thieuTrangKhach` xét idHong NGAY sau khi biết có khách đã xoá, TRƯỚC `if (!bangKhach.length) return null`; trả `{ bang, ly_do }` | X17j (chỉ trang Khách hàng, bỏ cột id → 400, không ghi gì) · X17i | BV-ID-HONG · VS-ID-HONG-SAU-RETURN |
+| 2 chú thích X17h | sửa: ô trống → 0 → cũng là id hỏng → chặn | — | — |
+| 3 chú thích hàm + lời báo | chú thích nêu đủ hai vế; lời báo riêng cho cột id ("Trang Khách hàng có dòng không đọc được mã khách…") | X17j (dò chữ "mã khách") | — |
+| 4 số đột biến sau vòng 3 | đã ghi ở mục Vòng sửa 3 (51/51, đối chứng 100/100) | — | — |
+- `thu_XOATK1.js` HEAD 101/101; gốc 9da1a55 vẫn 19 đạt · 61 hỏng.
+
+SOÁT LẦN CUỐI: chat soát thay
