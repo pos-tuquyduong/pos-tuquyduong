@@ -33,5 +33,15 @@ Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_
 SỐ CA cong_cu/thu_THONGBAO1.js: 138
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 135
 
+== Sáu bài KHÔNG do việc này đổi — đổi bởi các commit của main (KHO-THE-1, KHO-DON-VI-1, KHO-GON-2, KHO-MON-1, BAO-1a, KHO-2b) đi vào nhánh qua commit
+   ghép main cf79c39 (chat bàn 44 ghép, nằm SAU mốc PHIEU 095cfb3). `git diff da56a39 HEAD` cho sáu bài = rỗng. Cổng A16 đếm theo khoảng mốc → HEAD nên đòi
+   SỐ CA; số dưới đây chạy trên HEAD ff236b9 (máy không có bằng chứng đỏ của chúng — bằng chứng nằm ở viec/ của từng việc gốc):
+SỐ CA cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
 == Đột biến (python3 viec/THONG-BAO-1/dot_bien.py, bản 56 đột biến sau vòng sửa 2): đối chứng xanh 138 đạt · 0 hỏng · 56/56 bị bắt
    (lần trước: 47/47 bản đầu; 51/51 sau vòng sửa 1 — 50 + BV-CANH-MOT-LAN chạy lại sau sửa neo)
