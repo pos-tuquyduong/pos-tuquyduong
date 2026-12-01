@@ -54,6 +54,14 @@ Bản thử chủ quán duyệt: `viec/GIAO-DIEN-5/ban_thu_bo_tri.html` (= https
 - D5 Thử: thu_GIAODIEN5 thêm ca D1–D4 (thứ tự thanh dưới đủ quyền / nhân viên, nút giữa có lớp nút tròn, hàng trên BanHang có 3 nút + không tràn 360 px,
   menu Thêm điện thoại không chứa Bán hàng / Hôm nay / Đơn / Khách, thanh bên máy tính vẫn đủ 7 mục). Chụp 360 · 390 px trước / sau vào ra_soat.md.
 
+- D6 LỖI (chủ quán 01.12 07:51, iPhone, ảnh `viec/GIAO-DIEN-5/loi_dai_trong_01_12.jpg`): màn Bán hàng điện thoại có **một dải trống cứng** giữa hàng món cuối và
+  thanh dưới — lưới món bị cắt sớm, dải nền đứng yên che phần màn. Chat nghi (CHƯA đo): banHang.css `@media (max-width: 768px) .bh { height: calc(100dvh -
+  160px …) }` (GIAO-DIEN-4b E1) CỘNG index.css `.main-content { padding-bottom: calc(80px + env(safe-area-inset-bottom)) }` = chừa chỗ thanh dưới HAI lần.
+  Máy ĐO bằng Chrome trước khi sửa (390 × 844, giỏ trống và giỏ có món, có / không khung giao): đáy vùng cuộn món phải SÁT mép trên thanh dưới (≤ 4 px,
+  tính cả nút tròn nhô lên của D1 — món cuối không bị nút tròn che: chừa đúng phần nhô), cuộn tới được món cuối, không dải trống. Sửa MỘT chỗ chừa chỗ
+  (biến CSS chiều cao thanh dưới dùng chung), không chồng hai lớp. Ca thử: giả lập 390 / 360 px đo `vùng món.bottom` vs `thanh dưới.top`; đột biến trả lại
+  phép chừa hai lần phải BẮT. Rà cùng khuôn (K4) các màn có cuộn riêng trên điện thoại: Đơn, Khách, Kho, Hôm nay.
+
 ## Phạm vi
 - viec/GIAO-DIEN-5/**
 - client/src/components/NutLui.jsx
