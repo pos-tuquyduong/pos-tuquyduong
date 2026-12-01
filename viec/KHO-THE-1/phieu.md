@@ -73,6 +73,10 @@ làm gì, không phải tự quy đổi đơn vị. Món / topping khai công th
   phẩm. Bấm lý do → cuộn tới đúng ô cần sửa. Luật 17.11 GIỮ (2A).
 - C3 Món mới (và món vào nhóm Topping) mặc định **Pha khi có đơn**. Các khối ít dùng (bán theo, làm sẵn theo lô, hạn, cho bán khi thiếu, bán riêng, món được
   thêm, ghi chú nhanh) gập dưới "Thêm chi tiết ▸" — KẾ HOẠCH đối chiếu màn KHO-MON-1 vừa gộp, chỉ gập, không đổi hành vi.
+- C4 (chủ quán 01.12: "phần thêm món nên có thêm ảnh luôn ở đây") Ô ảnh món (KhoiAnh trong SanPham.jsx — hôm nay chỉ hiện khi món ĐÃ có id) hiện CẢ khi
+  "+ Thêm món", ở khối trên cùng cạnh Tên / Nhóm / Giá: chọn / chụp ảnh trước khi lưu (thu nhỏ ngay ở máy như hôm nay, giữ trong màn) → bấm Lưu = tạo món
+  (POST /kho/mon) rồi tải ảnh qua đường ảnh có sẵn (PUT /products/:id/anh). Ảnh lỗi → món vẫn tạo, màn mở món vừa tạo, báo "chưa lưu được ảnh — chọn lại";
+  không tạo món hai lần. Đổi / xoá ảnh của món đang có giữ như cũ. Ca thử: thêm món kèm ảnh → món có ảnh; ảnh hỏng → món có, không ảnh, không trùng món.
 ### D. Danh sách: sắp xếp, lô, ảnh
 - D1 Tồn kho (nguyên liệu) mỗi thẻ thêm dòng nhỏ: "N lô · cũ nhất nhập dd.mm · hạn dd.mm" (+ "sắp hết hạn" / "quá hạn" theo cờ máy chủ đã có) và nút + Nhập /
   − Xuất ngay trên dòng (mở thẻ ở đúng khối đó; nhân viên chỉ thấy nút quyền cho phép — máy chủ vẫn chặn). Ảnh nhỏ cạnh tên nếu có.
