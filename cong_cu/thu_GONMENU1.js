@@ -174,7 +174,8 @@ async function phanClient() {
   k('B5d bút chì nhóm có nút "Xoá nhóm" — tắt khi còn món (disabled có điều kiện còn món), gọi DELETE /products/nhom/:ma',
     /disabled=\{dang \|\| con > 0\}[^>]*>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
   k('B5e nhóm còn món: chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước"', /còn \{con\} món \(kể cả món ẩn\) — chuyển món sang nhóm khác trước/.test(dsm));
-  k('B5f Xoá nhóm hỏi xác nhận trước khi xoá', /window\.confirm\(`Xoá nhóm/.test(dsm));
+  k('B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)',
+    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
   k('B5g NhomMon (Nhóm & giá bán): hàng nhóm cố định chỉ có chữ "nhóm cố định" — không công tắc, không Sửa tên, không thùng rác; vẫn Lên / Xuống',
     /g\.co_dinh \? <td colSpan=\{2\}><span[^>]*>nhóm cố định<\/span><\/td> : \(<>\s*<td><input type="checkbox"/.test(nhomGia) && /\{!g\.co_dinh && \(<>[\s\S]*?Sửa tên[\s\S]*?<Trash2/.test(nhomGia) && /doiViTri\(i, -1\)/.test(nhomGia));
   k('B6g DanhSachMon: nút "Xếp theo bán chạy (30 ngày)" CHỈ trong chế độ Sắp thứ tự (sapXep), gọi /products/nhom/ban-chay rồi MỘT PUT /products/nhom-thu-tu',

@@ -63,7 +63,7 @@ DOT_BIEN = [
   ('VS-CO-DINH-CHU-MAT', [(DS, "{n.co_dinh && <span className=\"kho-nho\">nhóm cố định</span>}", "", 1)], r'✗ B5c '),
   ('VS-NHOM-MON-CO-CONG-TAC', [(NG, "{g.co_dinh ? <td colSpan={2}>", "{false ? <td colSpan={2}>", 1)], r'✗ B5g '),
   ('VS-NHOM-MON-CO-THUNG-RAC', [(NG, "{!g.co_dinh && (<>", "{true && (<>", 1)], r'✗ B5g '),
-  ('VS-XOA-KHONG-HOI', [(DS, "if (window.confirm(`Xoá nhóm", "if (true || window.confirm(`Xoá nhóm", 1)], r'✗ B5f '),
+  ('VS-XOA-KHONG-HOI', [(DS, "onClick={() => setNhap({ ...nhap, xoa: true })}>Xoá nhóm<", "onClick={xoaNhom}>Xoá nhóm<", 1)], r'✗ B5f '),
   # ── B6 máy chủ ──
   ('BV-DUONG-BAN-CHAY', [(PR, "router.get('/nhom/ban-chay',", "router.get('/nhom/ban-chay-x',", 1)], r'✗ B6i '),
   ('VS-DEM-TINH-DON-HUY', [(PR, "o.status NOT IN ('cancelled', 'refunded') AND", "o.status NOT IN ('refunded') AND", 1)], r'✗ B6j '),

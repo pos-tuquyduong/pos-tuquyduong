@@ -80,7 +80,7 @@ export const duongMoiCuaThe = (the) => (Object.hasOwn(THE_DA_DOI, the) ? THE_DA_
 // GON-MENU-1: lối KHÔNG vẽ thành nút (việc đã chuyển về Kho / Khách hàng) nhưng ô tìm vẫn chỉ đúng chỗ mới. Cùng khuôn nút: `quyen`, `tuKhoa`.
 const LOI_TAT = [
   { ten: 'Món & công thức', to: '/kho', tuKhoa: ['san pham', 'cong thuc', 'mon', 'gia', 'nguyen lieu', 'ton kho'] },
-  { ten: 'Nhóm & giá bán', to: THE_DA_DOI.products, quyen: 'manage_settings', tuKhoa: ['nhom mon', 'nhom dac biet', 'mon tang khach moi', 'gia ban', 'topping toi da'] },
+  { ten: 'Nhóm & giá bán', to: THE_DA_DOI.products, quyen: 'manage_settings', tuKhoa: ['nhom mon', 'nhom dac biet', 'mon tang khach moi', 'gia ban', 'so phan toi da'] },
   { ten: 'In phiếu kho', to: THE_DA_DOI.inPhieu, quyen: 'manage_settings', tuKhoa: ['may in', 'kho giay', 'phieu kho'] },
   { ten: 'Danh sách khách', to: '/customers', tuKhoa: ['khach hang', 'vi', 'so du', 'diem', 'sinh nhat', 'nap tien'] },
 ];

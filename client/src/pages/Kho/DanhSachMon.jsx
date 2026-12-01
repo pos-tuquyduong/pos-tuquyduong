@@ -59,9 +59,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
     await datThuTuNhom(xepBanChay(nhom, d));
   }, 'Đã xếp nhóm theo bán chạy 30 ngày — vẫn đổi tay được bằng ↑ ↓', 'xếp nhóm theo bán chạy');
   const con = nhap?.ma ? soMonNhom(dl, nhap.ma) : 0;   // B5: số món (kể cả ẩn) của nhóm đang sửa
-  const xoaNhom = () => {
-    if (window.confirm(`Xoá nhóm "${nhom.find((g) => g.ma === nhap.ma)?.ten || ''}"? Chỉ xoá được nhóm không còn món.`)) return lam(() => api.delete(`/products/nhom/${nhap.ma}`), 'Đã xoá nhóm', 'xoá nhóm');
-  };
+  const xoaNhom = () => lam(() => api.delete(`/products/nhom/${nhap.ma}`), 'Đã xoá nhóm', 'xoá nhóm');   // bước 2 sau khi bấm "Xoá nhóm" (hỏi lại ngay trong màn, không window.confirm)
   const doiMon = (n, i, d) => {   // gửi ĐỦ mọi món của nhóm (cả món ẩn) theo thứ tự mới — máy chủ kiểm đủ
     const id = dl.san_pham.filter((p) => p.category === n.ma).map((p) => p.id);
     const a = id.indexOf(n.mon[i].id), b = id.indexOf(n.mon[i + d].id);
@@ -97,7 +95,12 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             onChange={(e) => setNhap({ ...nhap, ten: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && nhap.ten.trim()) luuNhom(); }} />
           <button className="btn btn-primary" disabled={dang || !nhap.ten.trim()} onClick={luuNhom}>{dang ? 'Đang lưu…' : 'Lưu nhóm'}</button>
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Huỷ</button>
-          {nhap.ma && <button className="btn btn-outline" disabled={dang || con > 0} onClick={xoaNhom}>Xoá nhóm</button>}
+          {nhap.ma && !nhap.xoa && <button className="btn btn-outline" disabled={dang || con > 0} onClick={() => setNhap({ ...nhap, xoa: true })}>Xoá nhóm</button>}
+          {nhap.ma && nhap.xoa && <>
+            <span className="kho-nho">Xoá hẳn nhóm này?</span>
+            <button className="btn btn-primary" disabled={dang || con > 0} onClick={xoaNhom}>Xoá hẳn</button>
+            <button className="btn btn-outline" onClick={() => setNhap({ ...nhap, xoa: false })}>Thôi</button>
+          </>}
           {con > 0 && <span className="kho-nho">còn {con} món (kể cả món ẩn) — chuyển món sang nhóm khác trước</span>}
         </div>
       )}
