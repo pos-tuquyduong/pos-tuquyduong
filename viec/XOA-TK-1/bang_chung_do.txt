@@ -90,7 +90,22 @@ XOA-TK-1: 18 đạt · 62 hỏng · tổng 80 ca
 
 ════════ Trên code ĐÃ VÁ (nhánh viec/XOA-TK-1) → XANH ════════
 cong_cu/thu_XOATK1.js: 101 đạt · 0 hỏng · tổng 101 ca (vòng sửa 1 thêm X8b2, X16e, X17c, X17d, X17e; vòng 2 thêm X17f, X17g, X17h; vòng 3 X17i; vòng 4 X17j — bài faa882cc)
-cong_cu/thu_HOPDONG_KH.js: 130 đạt · 0 hỏng
+cong_cu/thu_HOPDONG_KH.js: 131 đạt · 0 hỏng (bài 08b5d43b, thêm ca v27)
 
 SỐ CA cong_cu/thu_XOATK1.js: 101
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 130
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 131
+
+════════ Cổng (bước 11.4) lần 1 ĐỎ A11 + A16 → bổ sung ════════
+A11 — cổng chạy bài MỚI trên cây GỐC 5b6a434^ (hợp đồng v26 của gốc) → bài hợp đồng không hỏi tới hai cửa mới → xanh. LUAT §6.9: bản GỐC của bài chạy trên code mới
+ĐỎ (gọi POST /toi/xoa-tai-khoan không thân → 400 XAC_NHAN_SAI) → bài sửa thường → thêm ca "v27" (khuôn ca v23 / v25 có sẵn). Bản nháp = git archive 5b6a434^
+(server, cong_cu, client/src, HOP_DONG_API_KH.md) + chép đè cong_cu/thu_HOPDONG_KH.js MỚI:
+  ✗ v27: cửa GET /toi/truoc-khi-xoa + POST /toi/xoa-tai-khoan (token) có trong khối máy đọc; ma_loi có XAC_NHAN_SAI / CON_DON_DANG_LAM / TK_GIA_DINH; "Ghi chú v27" nhắc xac_nhan, mat_khau, ma, chan; nhật ký có dòng v27; PHIEN_BAN ≥ 27  — thiếu cửa: GET /toi/truoc-khi-xoa, POST /toi/xoa-tai-khoan · v26
+  124 đạt · 1 hỏng
+A16 — sáu bài dưới thuộc KHO-THE-1, vào nhánh qua commit GHÉP main d6d7521 (chat bàn 44) nằm trong khoảng mốc 5b6a434^..HEAD; bằng chứng đỏ của chúng ở
+viec/KHO-THE-1/bang_chung_do.txt. Số ca đo lại trên HEAD nhánh này (khớp số KHO-THE-1 ghi):
+SỐ CA cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
