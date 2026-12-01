@@ -151,8 +151,9 @@ giao dịch"; trên Turso thật hành vi khoá có thể khác → ghi CHƯA KI
 ## Phát hiện (ngoài Phạm vi — không sửa)
 - `server/routes/customers.js` PUT /:id và POST /:id/children (theo id) vẫn sửa / gắn con vào dòng `XOA-<id>`; duyệt đăng ký con có parent_phone = K cũng nối vào K.
   Tiền không chảy (orders.js chuẩn hoá parent → `XOA5`). Đề xuất việc sau: các đường theo id từ chối dòng có phone `XOA-%` (400 `KHACH_DA_XOA`).
-- `server/utils/diemKhach.js` BALANCE_SQL không xuất → xoaTaiKhoan.js chép vị từ "điểm còn hạn"; `server/utils/donApp.js` DON_CON không xuất (file Cấm) → chép dạng JOIN.
-  Đề xuất: xuất hai hằng, xoaTaiKhoan.js gọi lại.
+- ~~`diemKhach.js` BALANCE_SQL không xuất~~ — SAI (soát lần 3 lỗi 2: diemKhach.js:85 CÓ xuất). Vòng sửa 2: `diem_bo` đọc bằng BALANCE_SQL. Câu nhóm theo hạn
+  (INSERT … GROUP BY expires_at) vẫn chép vế "còn hạn" (không dùng lại được câu tổng). `donApp.js` DON_CON đúng là không xuất (donApp.js:579-580, file Cấm) →
+  chép dạng JOIN của dsQuay. Đề xuất việc sau: xuất DON_CON.
 - Voucher huỷ theo `status = 'available'`; xem trước đếm theo xetVoucherConDung → `so_voucher` nhật ký có thể lệch số App báo (mã tắt / hết hạn vẫn 'available').
 - Tên khách con trong ghi chú sổ ví của ví MẸ ("Trừ cho KH: <tên>" — orders.js:1055, :1679, packages.js:277) không bị thay (chỉ thay SĐT) — chỉ còn khi khách
   từng là con rồi được gỡ khỏi gia đình. Đề xuất: ghi chú sổ mẹ ghi id khách thay vì tên.
@@ -206,3 +207,23 @@ BÀI HỌC:
 - NGUYÊN TẮC: trước khi ghi "X không xuất / file Cấm → Phát hiện", grep `module.exports` của file đó trong lượt này (K1).
 - NGUYÊN TẮC: chặn SĐT rỗng theo dạng SĐT hợp lệ, không chỉ chuỗi rỗng (K4 SO-LUONG-1).
 ```
+
+### Vòng sửa 2 (theo soát lần 3)
+| Lỗi soát lần 3 | Xử lý | Ca thử | Đột biến |
+|---|---|---|---|
+| 1 đăng ký chờ duyệt / mã đăng nhập có TRƯỚC khi tạo khách | KHÔNG tự chọn — chú thích code sửa cho đúng (còn lỗ), ghi CHƯA KIỂM + `## Câu hỏi` Q10 | — | — |
+| 2 BALANCE_SQL có xuất | `diem_bo` = BALANCE_SQL; câu Phát hiện sửa. Voucher: giữ "huỷ MỌI 'available'" (không để mã nào sống); nhật ký đếm số đã huỷ — có thể khác số App báo (Phát hiện) | X15 | VS-DIEM-BO-TU-CHEP |
+| 3 nhánh bản chép mã đăng nhập không có đột biến | thêm | X11b | BV-SAO-LUU-MA |
+| 4 chặn theo dạng SĐT hợp lệ | `isValidPhone` thay cho `!p` | X17e · X17f (' ') | BV-SDT-RONG · VS-SDT-KHONG-RONG |
+| 5 id trống → NaN | lấy lớn nhất bằng `reduce` (NaN tự bỏ qua, không dàn Set — cũng gỡ nghi ngờ RangeError) | X17h | VS-MAX-NAN |
+| Nghi ngờ K5: dòng XOA-<id> bị quầy xoá hẳn → chặn mãi | chỉ xét khách đã xoá mà dòng còn trong bảng | X17g | VS-CON-DONG |
+- `thu_XOATK1.js` HEAD 99/99; gốc 9da1a55 vẫn 19 đạt · 61 hỏng (ca mới trong mục B5 sập trên gốc).
+
+## Câu hỏi
+- **Q10 (dữ liệu khách, khôi phục sao lưu — máy không tự chọn):** khôi phục một file sao lưu chụp ĐÚNG lúc một SĐT mới chỉ có "đăng ký chờ duyệt" hoặc vừa xin mã
+  đăng nhập App (chưa thành khách) — mà sau đó người đó đăng ký, rồi tự xoá tài khoản — thì SĐT / tên trong trang "Đăng ký mới", "Mã đăng nhập App KH", "Lần thử
+  App KH" của file đó sẽ quay lại, máy không nhận ra để ẩn danh lại (nhật ký xoá không lưu SĐT). Hai cách: **(a) đề xuất: chấp nhận + ghi Phát hiện** — ca rất hiếm
+  (file phải chụp đúng vài phút giữa xin mã và đăng ký; mã / lượt thử là dữ liệu sống vài phút, thường không cần khôi phục); **(b) chặn**: có khách đã tự xoá thì
+  mọi lần khôi phục có ba trang đó đều bị chặn (chủ quán phải bỏ ba trang đó khỏi file) — an toàn hơn nhưng khôi phục phiền hơn. Bạn chỉ cần trả lời "a" hoặc "b".
+- Nghi ngờ của soát lần 3 về thói quen quầy (không phải lỗi code): đơn App GIAO tận nơi chỉ thành "xong" khi quầy bấm Xong trên màn Đơn App — quán không bấm thì khách
+  có đơn giao cũ bị "Bạn còn đơn đang xử lý" mãi, không xoá được tài khoản. Quầy có luôn bấm Xong cho đơn giao không? (Nếu không: việc sau cho giao xong tự "xong".)
