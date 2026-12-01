@@ -529,7 +529,7 @@ async function main() {
     await xong(d); await xongGui(d.ma); await xong(d2); await xongGui(d2.ma);
     k('T25 thiếu khoá APNs → tin Web vẫn đi, APNs không gửi', webNhan.some((m) => m.duong === webA.duong && (() => { try { return giaiMa(webA, m.than).ma_don === d2.ma; } catch { return false; } })())
       && !apnsNhan.some((m) => m.than.includes(d.ma) || m.than.includes(d2.ma)));
-    const canh = nhatKy.slice(canhTruoc).filter((l) => /APNs/.test(l) && /chưa cài/.test(l));
+    const canh = nhatKy.slice(canhTruoc).filter((l) => l.includes('APNS_KHOA_P8'));   // tên biến thiếu — không dò lời (E12)
     k('T25 cảnh báo "chưa cài APNs" đúng MỘT lần cho hai đơn, không in giá trị khoá', canh.length === 1, String(canh.length));
     const r = await goi('GET', '/pos/kh/thong-bao', undefined, tkChu);
     k('T25 trạng thái → apns false, web true', r.j.apns === false && r.j.web === true, JSON.stringify(r.j));
@@ -577,12 +577,14 @@ async function main() {
     await cho(async () => apnsToi(tTreo).length === 1, 3000);
     const canhTruoc = nhatKy.length;
     imLang();
-    let nem = false;
-    try { for (const d of them) await thongBao.donXong(d.id); } catch { nem = true; }
+    let nem = false, cham = false;
+    const tXep = Date.now();   // xếp phải NHANH (không chờ gửi) — chậm quá 4 s thì dừng, khỏi chờ 201 × hết giờ
+    try { for (const d of them) { await thongBao.donXong(d.id); if (Date.now() - tXep > 4000) { cham = true; break; } } } catch { nem = true; }
    
     const bo = await db.query("SELECT ma_don FROM tb_da_gui WHERE loi = 'hang_doi_day'");
-    k('T28 hàng đợi đầy (200 đơn chờ) → đúng MỘT đơn bị bỏ, ghi lỗi hang_doi_day, không ném', !nem && bo.length === 1 && bo[0].ma_don === them[200].ma, `${bo.length} · ${nem}`);
-    k('T28 log một dòng "hàng đợi đầy"', nhatKy.slice(canhTruoc).filter((l) => /hàng đợi đầy/.test(l)).length === 1);
+    k('T28 hàng đợi đầy (200 đơn chờ) → đúng MỘT đơn bị bỏ, ghi lỗi hang_doi_day, không ném, xếp không chờ gửi', !nem && !cham && bo.length === 1 && bo[0].ma_don === them[200].ma,
+      `${bo.length} · ném ${nem} · chậm ${cham}`);
+    k('T28 log ĐÚNG một dòng nhắc mã đơn bị bỏ', nhatKy.slice(canhTruoc).filter((l) => l.includes(them[200].ma)).length === 1);
     const x = await xong(await donApp(A));
     k('T28 hàng đợi đầy → "Xong" vẫn 200 < 1 s', x.status === 200 && x.ms < 1000, `${moTa(x)} · ${x.ms} ms`);
     await db.run('DELETE FROM tb_thiet_bi WHERE khach_id = ?', [KT.id]);   // phần còn lại của hàng chạy nhanh (không còn máy)
@@ -625,7 +627,7 @@ async function main() {
       KHOA_P8.split('\n')[1], VAPID.VAPID_KHOA_BI_MAT, 'Trà sen thử'].filter(Boolean);
     const lo = nhatKy.filter((l) => cam.some((v) => l.includes(v)));
     k(`T20 ${nhatKy.length} dòng log máy chủ: không dòng nào chứa token / endpoint / khoá / tên món`, nhatKy.length > 0 && lo.length === 0, lo[0]?.slice(0, 120));
-    k('T20 có dòng log kết quả gửi theo ma_don (để tra soát)', nhatKy.some((l) => /thông báo/i.test(l) && /APP[0-9A-F]{8}/.test(l)));
+    k('T20 có dòng log kết quả gửi theo ma_don (để tra soát)', nhatKy.some((l) => /APP[0-9A-F]{8}/.test(l)));
   });
 
   sv.close(); apns.close(); webSv.close();
