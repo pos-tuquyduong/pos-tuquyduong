@@ -10,7 +10,7 @@
 
 ## 1. Máy chủ (giaoHang.js)
 - A (chọn): hằng `KHUNG_VN` + hàm `toaDoXem(lat, lng)`; trong taoBaoPhi tính `lat`, `lng` MỘT lần, dùng cho INSERT và cho `toa_do`; log
-  `[GIAO] toa_do co|khong` sau khi lưu. ~8 dòng, 1 file.
+  `[GIAO] toa_do co|khong` (vòng sửa 1: ngay sau khi Ahamove trả phí hợp lệ, TRƯỚC chặn quá km — xem trang_thai.md). ~8 dòng, 1 file.
 - B: đọc lại dòng pos_giao_bao_phi sau INSERT rồi tính `toa_do` — thêm một câu đọc CSDL, không cần (cùng biến đã là "đúng cặp đã lưu"). Loại.
 - Rủi ro: đổi biến của INSERT → bài thử so lat / lng đã lưu và km / phí / can_xac_nhan với gốc.
 
@@ -29,7 +29,7 @@
 | T9 km / phi / can_xac_nhan / het_han / dia_chi / dia_chi_ahamove / loai_xe: có toạ độ và không toạ độ cho cùng giá trị; khoá trả lời = khoá cũ + toa_do | A1, A5 |
 | T10 App `POST /api/kh/giao/bao-phi` → `toa_do` = dòng đã lưu (có) và `null` (không) | A2, A5 |
 | T11 log đúng MỘT dòng `[GIAO] toa_do co` / `khong` mỗi báo phí, không số toạ độ, không địa chỉ | A4 |
-| T12 quá km → 400 như cũ, không log toa_do | A1 (không đổi chặn quá km) |
+| T12 quá km → 400 như cũ, không `toa_do` trong trả lời; log một dòng `khong` (T12) / `co` khi Ahamove có toạ độ (T12b) — vòng sửa 1–2 | A1 (không đổi chặn quá km), A4 |
 | T13 hợp đồng: `tra` của /giao/bao-phi có `toa_do`, bảng cửa nhắc `toa_do`, có "Ghi chú v25" nhắc `toa_do` | A2 |
 | H1 hai báo phí cùng lúc, toạ độ khác nhau → mỗi cái đúng toạ độ của dòng mình | A1 |
 | `thu_HOPDONG_KH.js` xanh | A2, A5 |

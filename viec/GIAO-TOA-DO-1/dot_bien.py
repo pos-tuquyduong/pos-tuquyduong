@@ -36,6 +36,8 @@ DOT_BIEN = [
   # vòng sửa 1 (soát: log chỉ chạy khi báo phí lưu được) — đưa ĐÚNG lỗi cũ trở lại: dời dòng log xuống sau chặn quá km
   ('VS-log-sau-qua-km', 'gtd', [(GH, LOG + "   // cả khi quá km (ghim bị đẩy ra xa) — chỉ có / không, không in toạ độ / địa chỉ\n", '', 1),
     (GH, "    const ma = crypto.randomBytes(16)", LOG + "\n    const ma = crypto.randomBytes(16)", 1)], r'✗ T12 quá km'),
+  # vòng sửa 2 (soát vòng 2: đột biến tự dựng SỐNG) — quá km thì luôn log 'khong'
+  ('VS-qua-km-log-khong', 'gtd', [(GH, LOG, "    console.log(`[GIAO] toa_do ${toaDo && bp.km <= cd.km_toi_da ? 'co' : 'khong'}`);", 1)], r'✗ T12b quá km'),
   ('VS-log-lo-toa-do', 'gtd', [(GH, LOG, "    console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'} ${lat},${lng}`);", 1)], r'✗ T11 log'),
 ]
 
