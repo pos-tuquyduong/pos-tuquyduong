@@ -127,3 +127,52 @@ BÀI HỌC:
 - ke_hoach.md mục 1 + dòng T12: sửa câu cũ trái nghĩa ("log sau khi lưu", "T12 không log"). trang_thai.md: số cũ (10/10, 2 · 35) ghi rõ là số lần đầu.
 - Nghi ngờ nhánh AHAMOVE_PHI_0 (giaoHang.js, trả về trước log): KHÔNG đổi — A4 "mỗi lần báo phí"; phí 0 là báo phí hỏng, đã có log riêng `[GIAO] phi_0`
   (GIAO-4). Ghi Phát hiện để chat / chủ quán chọn nếu cần.
+
+## Kiểm sau vòng sửa 2
+- `node cong_cu/thu_GIAOTOADO1.js` 38 · 0; `dot_bien.py` 12/12 BẮT (đối chứng XANH 38); `--day-du` (tiền cảnh, a01a56a9): PASS 148 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có sẵn).
+- Không gọi soát vòng 3: vòng 1 và vòng 2 đều ĐẠT (chỉ lỗi nhẹ, không tiền / bảo mật); vòng sửa 2 chỉ thêm một ca + một đột biến + sửa hồ sơ đúng điểm soát nêu.
+- Soát bảo mật (bước 8b): phiếu ghi `không` → bỏ qua.
+
+## Nghiệm thu — đếm từng mục
+- A1 taoBaoPhi trả `toa_do` = đúng cặp đã lưu, null khi thiếu / không số / ngoài khung; không đổi km, phí, can_xac_nhan, hạn, mã: giaoHang.js (KHUNG_VN, toaDoXem, taoBaoPhi);
+  ca T1, T2, T2b, T3–T7 (gồm sát khung hai phía), T8, T9, T12, T12b, H1; đột biến VS-tra-bp-lat, VS-luu-bp-lat, BV-khung, VS-khung-*, VS-chi-kiem-lat.
+- A2 `/api/kh/giao/bao-phi` trả `toa_do` + hợp đồng (bảng cửa, Ghi chú v25, nhật ký v25, PHIEN_BAN 25, JSON phien_ban 25 + `tra`): kh/giao.js; ca T10 ×3, T13;
+  thu_HOPDONG_KH.js 122 · 0 (bài khoá có mặt, không khoá danh sách → không phải sửa); đột biến BV-kh-truong.
+- A3 quầy nhận `toa_do` (routes/giao-hang.js `...kq`, không đổi màn quầy): ca T1, T9; đột biến BV-quay-truong.
+- A4 log `[GIAO] toa_do co|khong` không toạ độ / địa chỉ: ca T11 (mọi ca), T12, T12b; đột biến BV-log, VS-log-lo-toa-do, VS-log-sau-qua-km, VS-qua-km-log-khong.
+- A5 bài đỏ trên gốc + 3 đột biến phiếu đòi + thu_HOPDONG_KH xanh: bang_chung_do.txt (gốc 1 · 37 → vá 38 · 0); VS-tra-bp-lat · BV-khung · BV-kh-truong BẮT.
+- A6 npm test / --day-du / cổng / BAO_APPKH.md / CHƯA KIỂM Ahamove thật: npm test PASS 144 · FAIL 0 (b0fb8ab1); --day-du 148 · 0 (a01a56a9); cổng — dòng dưới;
+  BAO_APPKH.md có; CHƯA KIỂM ghi ở BAO_APPKH.md và báo cáo.
+
+## Bài học
+1. Soát vòng 1: vế `Number.isFinite` không ca / không đột biến khoá (tầng `so()` đã chuẩn hoá) → **NGUYÊN TẮC** (K3, đã có ý ở bổ sung 11.11 "đột biến cho TỪNG vế
+   kiểm" — đề xuất nối thêm: "vế mà tầng trên đã chuẩn hoá thì bỏ, đừng giữ vế không thử được"). Ngoài Phạm vi (KHUON_LOI.md) → đề xuất, máy không sửa.
+2. Soát vòng 1–2: log chẩn đoán đặt sau nhánh chặn (quá km) bỏ sót đúng ca cần chẩn đoán; rồi ca mới chỉ phủ MỘT giá trị (khong) trên đường mới → **KHOÁ** (đã làm
+   trong Phạm vi): T12 + T12b + đột biến VS-log-sau-qua-km, VS-qua-km-log-khong. **NGUYÊN TẮC** đề xuất cho KHUON_LOI.md K3: "đổi nhánh có giá trị (co / khong)
+   sang đường mới → một ca cho MỖI giá trị trên đường đó + đột biến 'đường mới luôn một giá trị'".
+3. Soát vòng 2: hồ sơ (ke_hoach, trang_thai) còn câu cũ trái nghĩa và số cũ sau vòng sửa → **BỎ** — K4 / K1 bổ sung 11.11 đã ghi đúng điều này; lỗi của máy là không
+   làm theo, không cần luật mới.
+4. Bộ kiểm đỏ `thu_BH2` / `thu_NDAPI1` vì kho NÔNG (`bad revision cbbb809..HEAD`) → **KHOÁ đề xuất** (ngoài Phạm vi — `tu_chay/`): hook mở phiên hoặc bước 1.3 của
+   /lam-viec chạy `git fetch -q --unshallow` khi `--is-shallow-repository` = true, kể cả khi HEAD = FETCH_HEAD (hôm nay bước 1.3 chỉ unshallow khi lệch hai phía).
+5. `--day-du` chạy NỀN đỏ `thu_gia_lap` "data/ không đổi" — trùng lúc Stop hook chạy bộ kiểm chồng lên → **NGUYÊN TẮC** đề xuất (K3 "lỗi thất thường"): không chạy bộ
+   kiểm ở nền rồi kết thúc lượt (Stop hook chạy chồng); chạy `--day-du` ở tiền cảnh. Ngoài Phạm vi → đề xuất.
+6. Người gác chặn 8 loại lệnh (B-BIMAT-CHU ×3, B-CD-VITRI ×3, B-PHANTICH ×5, GIT-LENH, GIT-TUYCHON ×2, SED-I, B-DICHCHU, G5-NGOAIPV — gồm cả của agent phụ) → **BỎ**:
+   luật người gác đúng, máy làm lại theo hướng dẫn; riêng việc dựng bản gốc để lấy bằng chứng đỏ (worktree / `git -C` bị chặn) đã có cách: chép server/ vào nháp
+   + `git show <gốc>:<file>`.
+- Dọn (11.3): không có lời dặn nào trong KHUON_LOI.md / CLAUDE.md được phép kiểm mới làm thay trong việc này.
+
+## Báo cáo 7 mục
+VIỆC:        GIAO-TOA-DO-1 — báo phí giao trả thêm toạ độ ghim `toa_do` để App KH cho khách "Xem chỗ ghim" trước khi đặt
+ĐÃ SỬA:      server/utils/giaoHang.js — KHUNG_VN + toaDoXem (khung VN lat 8–24, lng 102–110); taoBaoPhi tính lat/lng MỘT lần cho INSERT và `toa_do`, log
+             `[GIAO] toa_do co|khong` trước chặn quá km; trả `toa_do` (quầy nhận qua `...kq` routes/giao-hang.js — không sửa file đó).
+             server/routes/kh/giao.js — danh sách trắng thêm `toa_do`, sửa chú thích đầu file. HOP_DONG_API_KH.md — v25 (bảng cửa, Ghi chú v25, JSON, nhật ký).
+             kiem_tra_truoc_khi_giao.js — chạy thu_GIAOTOADO1.js. cong_cu/thu_GIAOTOADO1.js mới. cong_cu/thu_KHMUA2.js A2a — danh sách trắng thêm `toa_do` (LUAT §6.7).
+BÀI THỬ:     thu_GIAOTOADO1.js trên gốc → ĐỎ 1 · 37 (T1…T13, T12b, H1); sau vá → XANH 38 · 0. thu_KHMUA2.js gốc ĐỎ ở A2a → vá 72 · 0. Đột biến 12/12 BẮT.
+             npm test PASS 144 · FAIL 0; --day-du PASS 148 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 có sẵn).
+ĐÃ RÀ K4:    grep "taoBaoPhi" server → 3 chỗ (định nghĩa, routes/giao-hang.js spread, routes/kh/giao.js danh sách trắng) — đã xử lý hết; `danhSach` trả lat/lng thô
+             pos_giao_chuyen (có từ GIAO-1) → Phát hiện, không sửa.
+CHƯA KIỂM:   Ahamove THẬT có trả lat/lng trong trả lời báo phí (estimate, cách chữ) không — tài liệu không hứa; hộp cát chỉ có Ahamove giả. Xem log `[GIAO] toa_do`
+             trên Render sau khi gộp. path[1] có đúng là điểm Ahamove dùng tính km không — chưa đối chiếu Ahamove thật. Bằng chứng đỏ dựng từ bản chép server/ + 3 file
+             gốc trong nháp (không chạy trên checkout gốc thật — client/dist không có ở bản chép). Không thử tay trên điện thoại (không đổi màn).
+GIT:         xem `git log --oneline -2` ở câu trả lời cuối.
+BÀI HỌC:     KHOÁ 2 (1 đã làm: T12/T12b + đột biến; 1 đề xuất: unshallow) · NGUYÊN TẮC 3 (đề xuất KHUON_LOI.md K3) · BỎ 2 — chi tiết ở ## Bài học
