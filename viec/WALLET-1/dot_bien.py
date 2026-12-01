@@ -105,9 +105,35 @@ def doi_chung():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
+BAI = {'WALLET1': 'thu_WALLET1.js', 'HOPDONG': 'thu_HOPDONG_KH.js'}
+
+
+def chay_goc(sha, bai, hop_dong_moi):
+  """Bài HIỆN TẠI trên cây của commit `sha` (git archive, bản chép thật) — bằng chứng ĐỎ trên gốc. hop_dong_moi: dùng HOP_DONG_API_KH.md hiện tại
+  (bài hợp đồng thử hợp đồng MỚI với code gốc)."""
+  import io, tarfile
+  tmp = tempfile.mkdtemp(prefix='dotbien_wallet1_goc_')
+  try:
+    tar = subprocess.run(['git', 'archive', sha, 'server', 'client/src', 'cong_cu/gia_lap', 'HOP_DONG_API_KH.md'], cwd=GOC, capture_output=True, check=True).stdout
+    tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
+    shutil.copy(os.path.join(GOC, 'cong_cu', BAI[bai]), os.path.join(tmp, 'cong_cu', BAI[bai]))
+    if hop_dong_moi:
+      shutil.copy(os.path.join(GOC, 'HOP_DONG_API_KH.md'), os.path.join(tmp, 'HOP_DONG_API_KH.md'))
+    os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+    r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', BAI[bai])], cwd=tmp, capture_output=True, text=True, timeout=300)
+    ra = ((r.stdout or '') + (r.stderr or '')).strip()
+    print('\n'.join(re.sub(r'\x1b\[\d+m', '', l) for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l.lower()))
+    print(f'GỐC {sha} · {BAI[bai]}: thoát {r.returncode}')
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == '__main__':
   if '--help' in sys.argv or '-h' in sys.argv:
     print(__doc__); sys.exit(0)
+  if '--goc' in sys.argv:   # python3 viec/WALLET-1/dot_bien.py --goc <sha> [WALLET1|HOPDONG] [--hop-dong-moi]
+    i = sys.argv.index('--goc')
+    chay_goc(sys.argv[i + 1], sys.argv[i + 2] if len(sys.argv) > i + 2 and not sys.argv[i + 2].startswith('--') else 'WALLET1', '--hop-dong-moi' in sys.argv); sys.exit(0)
   if '--liet-ke' in sys.argv:
     for t, *_ in DOT_BIEN: print(t)
     sys.exit(0)

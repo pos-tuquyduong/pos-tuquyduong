@@ -302,9 +302,10 @@ async function main() {
   datBien({ PASS_MAT_KHAU: 'sai-mat-khau' });
   r = await goi('GET', TT, tkChu);
   k('A3 trạng thái: mật khẩu .p12 sai → da_cai false (không báo "đã cài" khi chứng chỉ không dùng được)', r.status === 200 && r.j.da_cai === false, JSON.stringify(r.j));
+  datBien();   // chứng chỉ ĐÚNG: có thật mới có thể lộ (ca trước chạy lúc mật khẩu sai → chứng chỉ rỗng, đột biến "lộ chứng chỉ" SỐNG)
   nhat = [];
   r = await goi('GET', TT, tkChu);
-  const toanBo = JSON.stringify(r.j) + nhat.join('\n'); nhat = null;
+  const toanBo =JSON.stringify(r.j) + nhat.join('\n'); nhat = null;
   k('A3 trạng thái KHÔNG trả / in chứng chỉ, mật khẩu, mã đội', r.status === 200 && !toanBo.includes(gia.matKhau) && !toanBo.includes(gia.p12.slice(0, 40)) && !toanBo.includes('ABCDE12345') && !/PRIVATE KEY/.test(toanBo));
   datBien();
   r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '1' } });
