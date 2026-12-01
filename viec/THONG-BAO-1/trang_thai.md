@@ -12,8 +12,24 @@
 - Phiếu ghi "Chờ duyệt kế hoạch" → viết `ke_hoach.md`, commit, push, DỪNG.
 - Kế hoạch: `viec/THONG-BAO-1/ke_hoach.md` (có mục Câu hỏi cho chủ quán / chat).
 
+## Bước 1 (lượt 2, `tiep`) — đối chiếu bản chụp (01.12.2026)
+- Nhánh viec/THONG-BAO-1 · cây sạch · HEAD da56a39 · FETCH_HEAD da56a39 → bằng nhau, không kéo.
+- `git log --oneline -3`:
+  - da56a39 PHIEU: THONG-BAO-1 — chu quan duyet ke hoach + ngoai le LUAT 2 (01.12 19:10), theo hop dong chot, them Pham vi ThongBaoKhach.jsx + AppKhachHang.jsx — chat ban 44
+  - f22530e THONG-BAO-1: chat them web-push ^4.0.0 (MPL-2.0; node >= 16) vao package.json + package-lock.json — phieu cho phep, nguoi gac chan may cai — chat ban 44
+  - cf79c39 Ghep main 159e8aed (#125 hop dong Da hen iPhone, #126 KHO-THE-1) vao viec/THONG-BAO-1 khi may dang dung — chat ban 44
+- Hook mở phiên đã chạy `npm ci` → node_modules/web-push 4.0.0 có mặt.
+
 ## Câu hỏi
-Xem `ke_hoach.md` mục "Câu hỏi cần trả lời trước khi làm" (Q1–Q4).
+Q1–Q4 của `ke_hoach.md`: chủ quán đã trả lời 01.12 19:10 (phiếu mục "Chủ quán duyệt kế hoạch"). Không còn câu hỏi mở.
+
+## Đổi so với kế hoạch (theo trả lời chủ quán + code mới ghép)
+- Bước nâng cấp: `043` đã bị KHO-THE-1 dùng (`043_the_nguyen_lieu.js`) → bước mới là `044_thong_bao.js`.
+- Tên theo hợp đồng chốt: `loai` 'apns' | 'webpush'; `token`; `subscription { endpoint, keys { p256dh, auth } }`; `ten_may` ≤ 40; `cho_phep { don_san_sang }`;
+  POST → `{ id }`; DELETE → `{ da_xoa: true }`; `khoa-web` → `{ khoa_cong_khai }`; loại tin `don_san_sang`.
+- Giao diện: `CaiDat/ThongBaoKhach.jsx` gắn vào `CaiDat/AppKhachHang.jsx` (thẻ chỉ chủ quán) — Settings.jsx KHÔNG đổi.
+- Route khai thẳng ở `kh/index.js` (bài thử hợp đồng quét file đó), xử lý ở `kh/thietBi.js`.
+- `web-push` là gói ESM → nạp bằng `import()` lúc gửi (chạy được cả Node không hỗ trợ require ESM).
 
 ## Phát hiện
 - PH1: Hợp đồng "Đã hẹn" bản chốt của THONG-BAO-1 (phiếu ghi PR #125) KHÔNG có trong nhánh này — `HOP_DONG_API_KH.md` mục "Đã hẹn"
