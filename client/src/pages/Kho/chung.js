@@ -52,3 +52,17 @@ export function oCua(sp, dl) {
   };
 }
 
+
+// ── GON-MENU-1 B5 · B6 — nhóm món (DanhSachMon.jsx), hàm thuần, bài thử thu_GONMENU1 gọi thật ──
+/** Số món của một nhóm, KỂ CẢ món ẩn (dl.san_pham là mọi món) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món nào"). */
+export const soMonNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma).length;
+/**
+ * B6 — thứ tự mã nhóm sau "Xếp theo bán chạy (30 ngày)": nhóm có bán xếp số phần nhiều trước (hoà → giữ thứ tự cũ); nhóm 0 phần giữ thứ tự cũ ở sau;
+ * nhóm cố định (Topping) luôn cuối. `nhom` = [{ ma, co_dinh }] theo thứ tự hiện tại; `dem` = { mã: số phần } do máy chủ đếm (thiếu = 0).
+ */
+export function xepBanChay(nhom, dem) {
+  const so = (g) => Number(dem[g.ma]) || 0;
+  const thuong = nhom.filter((g) => !g.co_dinh);
+  const ban = thuong.filter((g) => so(g) > 0).sort((a, b) => so(b) - so(a));   // sort ổn định: hoà giữ thứ tự cũ
+  return [...ban, ...thuong.filter((g) => so(g) <= 0), ...nhom.filter((g) => g.co_dinh)].map((g) => g.ma);
+}

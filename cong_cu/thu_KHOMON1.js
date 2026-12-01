@@ -500,8 +500,8 @@ async function main() {
     const tabs = (idx.match(/const TAB_CHINH = \[([\s\S]*?)\];/) || [])[1] || '';
     const con = (idx.match(/const TAB_THIET_LAP = \[([\s\S]*?)\];/) || [])[1] || '';
     const ten = (s) => [...s.matchAll(/ten: '([^']+)'/g)].map((m) => m[1]);
-    k('D1a hàng chính: Việc hôm nay · Pha chế · Nhận hàng · Phát sinh · Tồn kho · Phiếu · Đặt hàng', js(ten(tabs)) === js(['Việc hôm nay', 'Pha chế', 'Nhận hàng', 'Phát sinh', 'Tồn kho', 'Phiếu', 'Đặt hàng']), js(ten(tabs)));
-    k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Nguyên liệu · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Nguyên liệu', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
+    k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A): Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Việc hôm nay', 'Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
+    k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Nhóm & giá bán (GON-MENU-1) · Nguyên liệu · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Nhóm & giá bán', 'Nguyên liệu', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
       && /quanLy && [^\n]*Thiết lập/.test(idx), js(ten(con)));
     k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu / Việc giữ', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
       && /choDuyet\.length > 0/.test(idx) && /soMoi > 0/.test(idx));

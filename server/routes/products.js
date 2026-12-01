@@ -8,7 +8,7 @@
 const express = require('express');
 const { query, queryOne, run } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
-const { getNow } = require('../utils/helpers');
+const { getNow, addDaysToDateString } = require('../utils/helpers');
 const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
 const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
@@ -286,7 +286,24 @@ const tenNhomTrung = async (csdl, ten, boMa = '') => !!(await csdl.queryOne('SEL
 // Danh sách đúng thứ tự — mọi người đăng nhập đọc được (quầy vẽ tab, Kho vẽ ô chọn).
 router.get('/nhom', authenticate, async (req, res) => {
   try {
-    res.json({ success: true, data: await query('SELECT ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id') });
+    const ds = await query('SELECT ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id');
+    res.json({ success: true, data: ds.map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })) });   // GON-MENU-1 B5: màn không chép mã nhóm cố định
+  } catch (err) { loiGhi(res, err); }
+});
+
+// GON-MENU-1 B6: số PHẦN đã bán 30 ngày gần nhất (hôm nay + 29 ngày trước, giờ VN) của từng nhóm — theo nhóm HIỆN TẠI của món, mọi món kể cả món ẩn;
+// đơn huỷ / hoàn hết không tính. Chỉ ĐỌC; màn tự xếp rồi lưu bằng PUT /nhom-thu-tu. Cùng quyền với PUT /nhom-thu-tu.
+const SO_NGAY_BAN_CHAY = 30;
+router.get('/nhom/ban-chay', authenticate, checkPermission('manage_settings'), async (req, res) => {
+  try {
+    const tuNgay = addDaysToDateString(getNow().slice(0, 10), 1 - SO_NGAY_BAN_CHAY);
+    const ds = await query(`SELECT g.ma, COALESCE(SUM(oi.quantity), 0) AS so_phan
+      FROM pos_nhom_mon g
+      LEFT JOIN pos_products p ON p.category = g.ma
+      LEFT JOIN pos_order_items oi ON oi.product_id = p.id AND oi.order_id IN
+        (SELECT o.id FROM pos_orders o WHERE o.status NOT IN ('cancelled', 'refunded') AND DATE(o.created_at) >= ?)
+      GROUP BY g.ma ORDER BY g.thu_tu, g.id`, [tuNgay]);
+    res.json({ success: true, tu_ngay: tuNgay, data: ds.map((g) => ({ ma: g.ma, so_phan: Number(g.so_phan) })) });
   } catch (err) { loiGhi(res, err); }
 });
 
