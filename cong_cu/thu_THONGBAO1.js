@@ -559,9 +559,9 @@ async function main() {
      ['APNS_KHOA_P8 không phải khoá', 'APNS_KHOA_P8', 'khong-phai-khoa-p8', 'apns'],
       ['VAPID_LIEN_HE thiếu mailto:', 'VAPID_LIEN_HE', 'thu@quan-thu.vn', 'web'], ['VAPID_KHOA_BI_MAT sai độ dài', 'VAPID_KHOA_BI_MAT', VAPID.VAPID_KHOA_CONG_KHAI, 'web'],
       ['VAPID_KHOA_CONG_KHAI sai độ dài', 'VAPID_KHOA_CONG_KHAI', VAPID.VAPID_KHOA_BI_MAT, 'web'],
-      ['APNS_MOI_TRUONG thiếu', 'APNS_MOI_TRUONG', undefined, 'apns'], ['APNS_MOI_TRUONG "prod"', 'APNS_MOI_TRUONG', 'prod', 'apns'],
+      ['APNS_MOI_TRUONG thiếu', 'APNS_MOI_TRUONG', undefined, 'apns'], ['APNS_MOI_TRUONG "prod"', 'APNS_MOI_TRUONG', 'prod', 'apns', false],
       ['APNS_MOI_TRUONG "Production"', 'APNS_MOI_TRUONG', 'Production', 'apns', false], ['APNS_MOI_TRUONG "toString"', 'APNS_MOI_TRUONG', 'toString', 'apns', false],
-      ['APNS_KHOA_P8 khoá EC P-384', 'APNS_KHOA_P8', crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).privateKey.export({ type: 'pkcs8', format: 'pem' }), 'apns']]) {
+      ['APNS_KHOA_P8 khoá EC P-384', 'APNS_KHOA_P8', crypto.generateKeyPairSync('ec', { namedCurve: 'secp384r1' }).privateKey.export({ type: 'pkcs8', format: 'pem' }), 'apns', false]]) {
       const cu = process.env[bien];
       if (gt === undefined) delete process.env[bien]; else process.env[bien] = gt;
       const truocCanh = nhatKy.length;
