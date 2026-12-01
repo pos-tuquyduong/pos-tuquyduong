@@ -235,7 +235,62 @@ function laTrungKhoa(loi) {
   return /SQLITE_CONSTRAINT_(UNIQUE|PRIMARYKEY)/.test(String(loi && loi.code)) || /UNIQUE constraint|PRIMARY KEY/i.test(String(loi && loi.message));
 }
 
-module.exports = { KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chuanHoaTen, chuanTenHienThi, doiDonVi, trienKhai, laTrungKhoa, thuCuaNgay, chonDinhMuc,
+/** Số ≥ 0 hữu hạn → số; trống / sai → null. MỘT hàm cho tồn tối thiểu (duong.js) và % lệch nhóm món (products.js) — soát KHO-MON-1 lần 2. */
+const soKhongAm = (x) => (x !== '' && x != null && Number(x) >= 0 && Number.isFinite(Number(x)) ? Number(x) : null);
+
+// ── KHO-DON-VI-1: đơn vị khi gõ số kho. Bảng hệ số MỘT chỗ (máy chủ) — màn nhận danh sách don_vi_chon, không chép bảng. ──
+/** Đơn vị cơ bản: tên chuẩn → [loại, số đơn vị gốc của loại (kg / lít)]. Bí danh gõ khác → tên chuẩn. */
+const DON_VI_CO_BAN = { g: ['khoi', 0.001], kg: ['khoi', 1], ml: ['the_tich', 0.001], 'lít': ['the_tich', 1] };
+const BI_DANH_DON_VI = { l: 'lít', lit: 'lít', 'lit.': 'lít' };
+/** A3: tên quy cách đóng gói chọn được (đơn vị lẻ khác: thêm vào đây). */
+const TEN_QUY_CACH = ['gói', 'chai', 'túi', 'hộp', 'lon', 'thùng', 'quả', 'bó', 'cái'];
+/** Tên quy cách còn thêm được cho nl: trong TEN_QUY_CACH, không trùng đơn vị lưu / hiện, chưa có (daCo = tên đã có, cả cái đã tắt). MỘT vị từ
+ *  cho cả danh sách màn chọn lẫn phép chặn của máy chủ. */
+const tenQuyCachThemDuoc = (nl, daCo = []) => TEN_QUY_CACH.filter((t) => ![nl.don_vi_luu, nl.don_vi_hien, ...daCo].some((x) => chuanDonVi(x) === t));
+const chuanDonVi = (d) => { const s = String(d ?? '').normalize('NFC').trim().toLocaleLowerCase('vi'); return BI_DANH_DON_VI[s] || s; };
+
+/** Số đơn vị LƯU của 1 `donVi` cho nguyên liệu nl ({ don_vi_luu, don_vi_hien, he_so_doi }); quyCach = [{ don_vi, so_luu }] đang bật của ĐÚNG nl.
+ *  Thứ tự: đơn vị lưu → 1 · đơn vị hiện → he_so_doi (y như veLuu hôm nay) · cùng loại trong bảng → tỉ số · quy cách → so_luu · khác → null. */
+function heSoVeLuu(nl, donVi, quyCach = []) {
+  const d = chuanDonVi(donVi);
+  if (!d) return null;
+  if (d === chuanDonVi(nl.don_vi_luu)) return 1;
+  if (d === chuanDonVi(nl.don_vi_hien)) return Number(nl.he_so_doi) || 1;
+  const a = DON_VI_CO_BAN[d], b = DON_VI_CO_BAN[chuanDonVi(nl.don_vi_luu)];
+  if (a && b) return a[0] === b[0] ? a[1] / b[1] : null;
+  const q = quyCach.find((x) => chuanDonVi(x.don_vi) === d);
+  return q && Number(q.so_luu) > 0 ? Number(q.so_luu) : null;
+}
+const loiDonVi = (donVi) => Object.assign(new Error(`Không đổi được đơn vị "${donVi}" cho nguyên liệu này`), { code: 'DON_VI_KHONG_DOI_DUOC' });
+/** A1: số gõ theo donVi → số đơn vị LƯU (cùng phép nhân với veLuu). Không đổi được → ném DON_VI_KHONG_DOI_DUOC. */
+function doiVeLuu(nl, so, donVi, quyCach = []) {
+  const he = heSoVeLuu(nl, donVi, quyCach);
+  if (he == null) throw loiDonVi(donVi);
+  return Number(so) * he;
+}
+/** Chiều ngược: số đơn vị lưu → số theo donVi (để hiện "1 gói = 500 g"). */
+function doiRaDonVi(nl, soLuu, donVi, quyCach = []) {
+  const he = heSoVeLuu(nl, donVi, quyCach);
+  if (he == null) throw loiDonVi(donVi);
+  return Number(soLuu) / he;
+}
+/** Đơn vị chọn được: hiện (đầu — mặc định ô chọn) · lưu · cùng loại · quy cách (goi: true). [{ don_vi, so_luu, goi? }], không lặp tên cùng nghĩa. */
+function donViChon(nl, quyCach = []) {
+  const ra = [];
+  const them = (donVi, goi) => {
+    if (!donVi || ra.some((x) => chuanDonVi(x.don_vi) === chuanDonVi(donVi))) return;
+    const he = heSoVeLuu(nl, donVi, quyCach);
+    if (he != null) ra.push(goi ? { don_vi: donVi, so_luu: he, goi: true } : { don_vi: donVi, so_luu: he });
+  };
+  them(nl.don_vi_hien); them(nl.don_vi_luu);
+  const loai = DON_VI_CO_BAN[chuanDonVi(nl.don_vi_luu)]?.[0];
+  for (const [ten, [l]] of Object.entries(DON_VI_CO_BAN)) if (l === loai) them(ten);
+  for (const q of quyCach) them(q.don_vi, true);
+  return ra;
+}
+
+module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chuanHoaTen, chuanTenHienThi, doiDonVi, trienKhai, laTrungKhoa, thuCuaNgay, chonDinhMuc,
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
-  GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho };
+  GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
+  TEN_QUY_CACH, tenQuyCachThemDuoc, chuanDonVi, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon };

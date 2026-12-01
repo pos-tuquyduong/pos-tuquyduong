@@ -8,7 +8,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, gio, maGuiMoi, veLuu, raHien } from './chung';
+import { so, gio, maGuiMoi, raHien, luuCua, dongSo, dvMacDinh } from './chung';
+import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 
 const khoa = (d) => (d.nguyen_lieu_id ? 'nl' + d.nguyen_lieu_id : 'sp' + d.san_pham_id);
 
@@ -26,17 +27,17 @@ export default function KiemKe({ cheDo, xong }) {
   useEffect(() => { tai(); }, [cheDo]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
 
-  const o = (d) => nhap[khoa(d)] || { so: '', ghi: '' };
+  const o = (d) => nhap[khoa(d)] || { so: '', ghi: '', dv: dvMacDinh(d.don_vi_chon) };
   const datO = (d, x) => setNhap({ ...nhap, [khoa(d)]: { ...o(d), ...x } });
   // bàn giao: lệch so với chốt, hoặc (ô trống = đúng chốt) máy khác chốt → phải ghi chú (máy chủ cũng chặn)
-  const lechCua = (d) => { if (laKiemKe) return 0; const t = o(d).so === '' ? d.chot : veLuu(o(d).so, d.he_so_doi); return Math.abs(t - d.chot) > 1e-9 ? t - d.chot : t - d.may; };
+  const lechCua = (d) => { if (laKiemKe) return 0; const t = o(d).so === '' ? d.chot : luuCua(d, o(d).so, o(d).dv); return Math.abs(t - d.chot) > 1e-9 ? t - d.chot : t - d.may; };
   const thieu = dl.dong.filter((d) => o(d).so === '' && (laKiemKe || Math.abs(d.may - d.chot) > 1e-9)).length;   // bàn giao: máy ≠ chốt thì phải gõ số
   const lech = dl.dong.filter((d) => Math.abs(lechCua(d)) > 1e-9);
   const luu = async () => {
     setDang(true);
     try {
       const r = await api.post('/kho/kiem-ke', { che_do: cheDo, moc: dl.moc, moc_luc: dl.moc_luc, ghi_chu_chung: chung, ma_gui: maGui,
-        dong: dl.dong.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, san_pham_id: d.san_pham_id, thuc: o(d).so === '' ? '' : veLuu(o(d).so, d.he_so_doi), ghi_chu: o(d).ghi })) });
+        dong: dl.dong.map((d) => ({ nguyen_lieu_id: d.nguyen_lieu_id, san_pham_id: d.san_pham_id, ...(o(d).so === '' ? { thuc: '' } : dongSo(d, o(d).so, o(d).dv, 'thuc')), ghi_chu: o(d).ghi })) });
       baoXong(laKiemKe ? 'Đã chốt kiểm kê' : 'Đã nhận ca');
       if (!laKiemKe) return xong();
       setDaChot(r);
@@ -54,7 +55,7 @@ export default function KiemKe({ cheDo, xong }) {
           <div className="kho-ban">
             <h3 className="card-title">Bảng chốt cuối ngày · {gio(dl.moc_luc)}</h3>
             {dl.dong.map((d) => (
-              <div key={khoa(d)} className="kho-dong"><span style={{ flex: 1 }}>{d.ten}</span><b>{o(d).so} {d.don_vi}</b>
+              <div key={khoa(d)} className="kho-dong"><span style={{ flex: 1 }}>{d.ten}</span><b>{o(d).so} {o(d).dv || d.don_vi}</b>
                 {o(d).ghi && <span className="kho-nho"> · {o(d).ghi}</span>}</div>
             ))}
             {chung && <div className="kho-nho">Dặn ca sau: {chung}</div>}
@@ -86,7 +87,7 @@ export default function KiemKe({ cheDo, xong }) {
                 {Math.abs(c) > 1e-9 && ` · lệch ${c > 0 ? '+' : ''}${so(raHien(c, d.he_so_doi))}`}</span>}</span>
             <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label={`Thực tế ${d.ten}`}
               placeholder={laKiemKe ? 'Đếm' : String(so(raHien(d.chot, d.he_so_doi)))} value={o(d).so} onChange={(e) => datO(d, { so: e.target.value })} />
-            <span className="kho-nho">{d.don_vi}</span>
+            {d.don_vi_chon?.length ? <ChonDonVi ds={d.don_vi_chon} value={o(d).dv} onChange={(v) => datO(d, { dv: v })} ten={d.ten} /> : <span className="kho-nho">{d.don_vi}</span>}
             <input className="input" aria-label={`Ghi chú ${d.ten}`} placeholder={Math.abs(c) > 1e-9 ? 'Vì sao lệch? (bắt buộc)' : 'Ghi chú (nếu có)'} value={o(d).ghi}
               onChange={(e) => datO(d, { ghi: e.target.value })} />
           </div>

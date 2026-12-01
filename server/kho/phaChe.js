@@ -59,7 +59,7 @@ async function docPhaChe(csdl, ngay, moc) {
   });
   const kho = await docTonTheoKhoa(csdl, [...new Set(mon.flatMap((m) => m.mot_phan.map((d) => d.khoa)))], moc);
   const ton = new Map([...kho].map(([k, v]) => [k, v.ton]));
-  return { ngay, thu, nhom: await csdl.query('SELECT id, ten FROM kho_nhom_cong_thuc ORDER BY thu_tu, ten'), kho: [...kho.values()],
+  return { ngay, thu, nhom: await csdl.query('SELECT id, ten FROM pos_nhom_mon ORDER BY thu_tu, id'), kho: [...kho.values()],
     mon: mon.map((m) => ({ ...m, toi_da: m.co_cong_thuc ? toiDa(m.mot_phan, ton) : 0 })) };
 }
 
