@@ -245,6 +245,9 @@ function laTrungKhoa(loi) {
   return /SQLITE_CONSTRAINT_(UNIQUE|PRIMARYKEY)/.test(String(loi && loi.code)) || /UNIQUE constraint|PRIMARY KEY/i.test(String(loi && loi.message));
 }
 
+/** Số ≥ 0 hữu hạn → số; trống / sai → null. MỘT hàm cho tồn tối thiểu (duong.js) và % lệch nhóm món (products.js) — soát KHO-MON-1 lần 2. */
+const soKhongAm = (x) => (x !== '' && x != null && Number(x) >= 0 && Number.isFinite(Number(x)) ? Number(x) : null);
+
 // ── KHO-DON-VI-1: đơn vị khi gõ số kho. Bảng hệ số MỘT chỗ (máy chủ) — màn nhận danh sách don_vi_chon, không chép bảng. ──
 /** Đơn vị cơ bản: tên chuẩn → [loại, số đơn vị gốc của loại (kg / lít)]. Bí danh gõ khác → tên chuẩn. */
 const DON_VI_CO_BAN = { g: ['khoi', 0.001], kg: ['khoi', 1], ml: ['the_tich', 0.001], 'lít': ['the_tich', 1] };
@@ -296,7 +299,7 @@ function donViChon(nl, quyCach = []) {
   return ra;
 }
 
-module.exports = { KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chuanHoaTen, chuanTenHienThi, doiDonVi, trienKhai, laTrungKhoa, thuCuaNgay, chonDinhMuc,
+module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, gonTen, chuanHoaTen, chuanTenHienThi, doiDonVi, trienKhai, laTrungKhoa, thuCuaNgay, chonDinhMuc,
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,

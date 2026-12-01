@@ -456,7 +456,7 @@ async function main() {
   k('H21d form / khối nhóm của NguyenLieu.jsx KHÔNG có ô hao hụt (chờ KHO-THE-1)', !/hao_hut|Hao hụt/.test(doc(path.join(kd, 'NguyenLieu.jsx'))));
   const idx = doc(path.join(kd, 'index.jsx'));
   const hh = doc(path.join(kd, 'HaoHut.jsx'));
-  k('H21e tab "Hao hụt" chỉ chủ / quản lý', /\{ ma: 'haohut', ten: 'Hao hụt', hien: quanLy \}/.test(idx) && /<HaoHut\b/.test(idx));
+  k('H21e tab "Hao hụt" chỉ chủ / quản lý (Thiết lập — KHO-MON-1 hai tầng)', /const TAB_THIET_LAP = \[[^\]]*\{ ma: 'haohut', ten: 'Hao hụt' \}/.test(idx) && /tab === 'haohut' && quanLy && <HaoHut\b/.test(idx));
   k('H21f HaoHut.jsx: nút 7 ngày / 30 ngày / khoảng ngày, gọi /kho/hao-hut, dòng tổng, "chưa có giá", "giá hiện tại", "dư"', /so_ngay=7/.test(hh.replace(/\$\{[^}]*\}/g, '7'))
     && /7 ngày/.test(hh) && /30 ngày/.test(hh) && /Khoảng ngày/.test(hh) && /\/kho\/hao-hut\?/.test(hh) && /tong_tien/.test(hh) && /chưa có giá/.test(hh)
     && /giá hiện tại/.test(hh) && /dư/.test(hh));

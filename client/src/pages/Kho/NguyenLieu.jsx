@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, TriangleAlert } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
+import ThanhLui from './ThanhLui';   // KHO-MON-1 D3: nút lui ở trên
 import { boDau, tien, soGon } from './chung';
 const THIEU = { gia: ['giá', (n) => n.gia_nhap === null || n.gia_nhap === 0], han: ['hạn dùng', (n) => n.han_ngay == null], toi_thieu: ['tồn tối thiểu', (n) => n.ton_toi_thieu == null] };
 // MỘT vị từ cho cả số trên nút lẫn danh sách khi bấm (nguyên liệu ngừng dùng không tính). Nhân viên không nhận gia_nhap (undefined) → không đếm.
@@ -77,6 +78,7 @@ export default function NguyenLieu({ vaiTro, moThe, lamMoi = 0 }) {
   if (sua) {
     return (
       <form onSubmit={luu} className="card" style={{ padding: '1rem' }}>
+        <ThanhLui ten="Nguyên liệu" duong={`Kho › Thiết lập › Nguyên liệu › ${sua.id ? sua.ten : 'Thêm mới'}`} onLui={() => { setSua(null); setLoi(''); }} />
         <h3 className="card-title">{sua.id ? 'Sửa nguyên liệu' : 'Thêm nguyên liệu'}</h3>
         <div className="kho-form">
           {o('ten', 'Tên')}
@@ -225,9 +227,9 @@ function DanhMuc({ dl, tai, dong }) {
   );
   return (
     <div>
+      <ThanhLui ten="Nguyên liệu" duong="Kho › Thiết lập › Nguyên liệu › Nhóm & nhà cung cấp" onLui={dong} />
       {khoi('nhom', 'Nhóm nguyên liệu', dl.nhom)}
       {khoi('nha-cung-cap', 'Nhà cung cấp', dl.nha_cung_cap)}
-      <button className="btn btn-primary" onClick={dong}>Xong</button>
     </div>
   );
 }

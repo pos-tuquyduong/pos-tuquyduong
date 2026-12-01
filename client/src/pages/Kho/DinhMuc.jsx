@@ -1,5 +1,5 @@
 /**
- * KHO-2a — Định mức (chủ / quản lý): mỗi món làm sẵn "mọi ngày" + 7 ô theo thứ (trống = theo mọi ngày); "% lệch cho phép" theo nhóm món;
+ * KHO-2a — Định mức (chủ / quản lý): mỗi món làm sẵn "mọi ngày" + 7 ô theo thứ (trống = theo mọi ngày); "% lệch cho phép" theo nhóm món (KHO-MON-1: nhóm món = tab quầy, không còn nhóm công thức);
  * công tắc "Nhân viên xuất kho không cần duyệt" (chỉ chủ quán — máy chủ kiểm; KHO-GON-2: cùng công tắc ở Cài đặt kho, bật = khoá kho_px_nv_can_duyet '0'). KHO-2b: cạnh đó hai hạn mức (đồng) đặt hàng / dùng nội bộ — chỉ chủ quán.
  */
 import { useEffect, useState } from 'react';
@@ -32,7 +32,8 @@ export default function DinhMuc({ vaiTro }) {
   };
   const luuMon = (m) => lam(() => api.put('/kho/dinh-muc', { san_pham_id: m.san_pham_id,
     dinh_muc: O.filter((t) => (nhap[m.san_pham_id]?.[t] ?? '') !== '').map((t) => ({ thu: t === '' ? null : t, so_luong: Number(nhap[m.san_pham_id][t]) })) }), `Đã lưu ${m.ten}`);
-  const luuLech = (n) => lam(() => api.put(`/kho/nhom-cong-thuc/${n.id}`, { ten: n.ten, thu_tu: n.thu_tu, lech_cho_phep: lech[n.id] === '' ? null : Number(lech[n.id]) }), `Đã lưu ${n.ten}`);
+  // KHO-MON-1 Q1a: % lệch theo NHÓM MÓN (pos_nhom_mon) — cùng route sửa nhóm của NHOM-MON-1, chỉ gửi trường này
+  const luuLech = (n) => lam(() => api.put(`/products/nhom/${n.ma}`, { lech_cho_phep: lech[n.id] === '' ? null : Number(lech[n.id]) }), `Đã lưu ${n.ten}`);
   const luuHanMuc = (khoa) => lam(() => api.put('/settings', { settings: { [khoa]: String(hanMuc[khoa]).trim() } }), 'Đã lưu hạn mức');
   const doiCongTac = () => lam(() => api.put('/settings', { settings: { kho_px_nv_can_duyet: dl.nv_can_duyet ? '0' : '1' } }), 'Đã đổi công tắc');   // KHO-GON-2: cùng công tắc ở Cài đặt kho
 

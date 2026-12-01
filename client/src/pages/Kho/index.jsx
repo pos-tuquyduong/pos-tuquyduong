@@ -4,7 +4,8 @@
  * và khung Chờ duyệt) · Định mức. Mở một phiếu → XemPhieu thay cho nội dung tab.
  * KHO-2b: việc hay dùng lên trước (Nhận hàng, Phát sinh), ít dùng sau (Đặt hàng). Huy hiệu gồm cả DH / PN / PS — quản lý không đếm đơn vượt hạn
  * mức (can_chu_quan: chỉ chủ quán duyệt được).
- * KHO-3a A7: tab "Chưa sẵn sàng bán" (chủ / quản lý) có số đếm; "Mở món" mở thẳng món ở Sản phẩm & công thức.
+ * KHO-MON-1 D1: HAI TẦNG — hàng chính là việc hằng ngày (TAB_CHINH); "Thiết lập" (chủ / quản lý) mở hàng con TAB_THIET_LAP. tab đếm món chưa bán được thành chip
+ * trong danh sách món; tab nhập danh mục từ hệ SX bỏ (chủ quán 29.11). Đổi tab khi màn đang có thay đổi chưa lưu (thayDoiKho) → hộp hỏi trong màn.
  * KHO-GON-1: tab ĐẦU "Việc hôm nay" (mọi vai trò; chủ / quản lý: huy hiệu số diễn biến chưa xem — CÙNG vòng hỏi 30 s); "Làm" mở Pha chế hoặc
  * màn Kiểm kê / Nhận bàn giao (kk / bg — không có nút tab riêng); tab "Cài đặt kho" (chủ / quản lý).
  * KHO-GON-2 D3: thẻ nguyên liệu mở từ Tồn kho / Nguyên liệu / dải dưới ngưỡng của Việc hôm nay — ngăn xếp màn `ngan` (thẻ › Nhận hàng …), nút "← màn
@@ -15,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Package } from 'lucide-react';
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4b
+import { coChuaLuu } from '../../components/thayDoiKho.js';   // KHO-MON-1: hỏi trước khi bỏ thay đổi chưa lưu
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import PhaChe from './PhaChe';
@@ -24,47 +26,47 @@ import XemPhieu from './XemPhieu';
 import DinhMuc from './DinhMuc';
 import NguyenLieu from './NguyenLieu';
 import SanPham from './SanPham';
-import NhapSx from './NhapSx';
 import NhanHang from './NhanHang';
 import PhatSinh from './PhatSinh';
 import DatHang from './DatHang';
-import ChuaSan from './ChuaSan';
 import ViecHomNay from './ViecHomNay';
 import KiemKe from './KiemKe';
 import CaiDatKho from './CaiDatKho';
 import HaoHut from './HaoHut';   // HAO-HUT-1
 import TheNguyenLieu from './TheNguyenLieu';   // KHO-GON-2
+import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import HopHoi from './HopHoi';
 import './kho.css';
 import './inPhieuKho.css';
 
 const HOI_CHO_DUYET_MS = 30000;
+const TAB_CHINH = [
+  { ma: 'viec', ten: 'Việc hôm nay' },
+  { ma: 'pc', ten: 'Pha chế' },
+  { ma: 'nh', ten: 'Nhận hàng' },
+  { ma: 'ps', ten: 'Phát sinh' },
+  { ma: 'ton', ten: 'Tồn kho' },
+  { ma: 'phieu', ten: 'Phiếu' },
+  { ma: 'dh', ten: 'Đặt hàng' },
+];
+const TAB_THIET_LAP = [
+  { ma: 'sp', ten: 'Món & công thức' },
+  { ma: 'nl', ten: 'Nguyên liệu' },
+  { ma: 'dm', ten: 'Định mức' },
+  { ma: 'haohut', ten: 'Hao hụt' },   // HAO-HUT-1 (chủ / quản lý — chỉ hiện trong Thiết lập)
+  { ma: 'caidat', ten: 'Cài đặt kho' },
+];
+const laThietLap = (ma) => TAB_THIET_LAP.some((t) => t.ma === ma);
 
 export default function Kho() {
   const { user } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
-  const tabs = [
-    { ma: 'viec', ten: 'Việc hôm nay', hien: true },
-    { ma: 'pc', ten: 'Pha chế', hien: true },
-    { ma: 'nh', ten: 'Nhận hàng', hien: true },
-    { ma: 'ps', ten: 'Phát sinh', hien: true },
-    { ma: 'ton', ten: 'Tồn kho', hien: true },
-    { ma: 'phieu', ten: 'Phiếu', hien: true },
-    { ma: 'nl', ten: 'Nguyên liệu', hien: true },
-    { ma: 'cs', ten: 'Chưa sẵn sàng bán', hien: quanLy },
-    { ma: 'sp', ten: 'Sản phẩm & công thức', hien: quanLy },
-    { ma: 'dm', ten: 'Định mức', hien: quanLy },
-    { ma: 'dh', ten: 'Đặt hàng', hien: true },
-    { ma: 'haohut', ten: 'Hao hụt', hien: quanLy },   // HAO-HUT-1
-    { ma: 'caidat', ten: 'Cài đặt kho', hien: quanLy },
-    { ma: 'sx', ten: 'Nhập từ SX', hien: vaiTro === 'owner' },
-  ].filter((t) => t.hien);
   const [tab, setTab] = useState('viec');
+  const [hoi, setHoi] = useState(null);   // KHO-MON-1: hộp hỏi khi đổi tab lúc còn thay đổi chưa lưu
   const [soMoi, setSoMoi] = useState(0);   // KHO-GON-1: diễn biến chưa xem của người đang đăng nhập
   const [phieuMo, setPhieuMo] = useState(null);
   const [choDuyet, setChoDuyet] = useState([]);
-  const [soChuaSan, setSoChuaSan] = useState(0);
-  const [monMo, setMonMo] = useState(null);   // KHO-3a: id món mở từ tab Chưa sẵn sàng bán
   const [ngan, setNgan] = useState([]);   // KHO-GON-2 D3: [{ man: 'the', id, ten }, { man: 'nhan' | 'xuat' | 'chinh', ten }?]
   const [lanDong, setLanDong] = useState(0);   // tăng khi đóng phiếu / thẻ → màn ghi phiếu dựng lại, danh sách tải lại (giữ bộ lọc)
   const cuon = useRef(0);   // vị trí cuộn cửa sổ lúc mở phiếu / thẻ từ danh sách
@@ -74,9 +76,6 @@ export default function Kho() {
     api.get('/kho/phieu?trang_thai=cho_duyet').then((r) => setChoDuyet(r.phieu.filter((p) => vaiTro === 'owner' || !p.can_chu_quan))).catch(() => {});
     api.get('/kho/dien-bien/so').then((r) => setSoMoi(r.chua_xem)).catch(() => {});   // huy hiệu: lỗi thì giữ số cũ, lần hỏi sau thử lại
   }, [quanLy, vaiTro]);
-  useEffect(() => {
-    if (quanLy) api.get('/kho/mon-chua-san').then((r) => setSoChuaSan(r.so)).catch(() => {});
-  }, [quanLy]);
   useEffect(() => {
     taiChoDuyet();
     const t = setInterval(taiChoDuyet, HOI_CHO_DUYET_MS);
@@ -93,9 +92,17 @@ export default function Kho() {
   const moPhieuTuDs = (id) => { nhoCuon(); setPhieuMo(id); };
   const moThe = (id, ten) => { nhoCuon(); setNgan([{ man: 'the', id, ten }]); };
   const luiNgan = () => { if (ngan.length === 1) setLanDong((n) => n + 1); setNgan(ngan.slice(0, -1)); };
-  const tenTab = tabs.find((t) => t.ma === tab)?.ten || 'Kho';
+  const tenTab = [...TAB_CHINH, ...TAB_THIET_LAP].find((t) => t.ma === tab)?.ten || 'Kho';
   const dinh = ngan[ngan.length - 1];
-  const doiTab = (ma) => setTab(ma);   // hàng nút tab chỉ hiện khi KHÔNG mở thẻ / phiếu
+  const doiTab = (ma) => (ma !== tab && coChuaLuu()   // hàng nút tab chỉ hiện khi KHÔNG mở thẻ / phiếu
+    ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Màn này còn thay đổi chưa lưu. Chuyển sang mục khác thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, chuyển', onDongY: () => setTab(ma) })
+    : setTab(ma));
+  const nutTab = (t) => (
+    <button key={t.ma} className={`kho-tab ${tab === t.ma ? 'on' : ''}`} onClick={() => doiTab(t.ma)}>
+      {t.ten}{t.ma === 'phieu' && choDuyet.length > 0 && <span className="kho-huy-hieu">{choDuyet.length}</span>}
+      {t.ma === 'viec' && soMoi > 0 && <span className="kho-huy-hieu">{soMoi}</span>}
+    </button>
+  );
 
   return (
     <div>
@@ -104,42 +111,38 @@ export default function Kho() {
       </header>
       <div className="page-content">
         {!phieuMo && !ngan.length && (
-          <div className="kho-tabs">
-            {tabs.map((t) => (
-              <button key={t.ma} className={`kho-tab ${tab === t.ma ? 'on' : ''}`} onClick={() => doiTab(t.ma)}>
-                {t.ten}{t.ma === 'phieu' && choDuyet.length > 0 && <span className="kho-huy-hieu">{choDuyet.length}</span>}
-                {t.ma === 'cs' && soChuaSan > 0 && <span className="kho-huy-hieu">{soChuaSan}</span>}
-                {t.ma === 'viec' && soMoi > 0 && <span className="kho-huy-hieu">{soMoi}</span>}
-              </button>
-            ))}
-          </div>
+          <>
+            <div className="kho-tabs">
+              {TAB_CHINH.map(nutTab)}
+              {quanLy && <button className={`kho-tab thiet-lap ${laThietLap(tab) ? 'on' : ''}`} onClick={() => doiTab(laThietLap(tab) ? tab : 'sp')}>Thiết lập</button>}
+            </div>
+            {quanLy && laThietLap(tab) && <div className="kho-tabs kho-tabs-con">{TAB_THIET_LAP.map(nutTab)}</div>}
+          </>
         )}
         {phieuMo && <XemPhieu id={phieuMo} vaiTro={vaiTro} tenDangNhap={user?.username} moPhieu={setPhieuMo} dong={dongPhieu} />}
         {!phieuMo && dinh && (
           <div>
-            <button className="btn btn-outline" onClick={luiNgan}>← {ngan.length > 1 ? ngan[ngan.length - 2].ten : tenTab}</button>
-            <div className="kho-duong-dan">{[tenTab, ...ngan.map((n) => n.ten)].join(' › ')}</div>
+            <ThanhLui ten={ngan.length > 1 ? ngan[ngan.length - 2].ten : tenTab} duong={[tenTab, ...ngan.map((n) => n.ten)].join(' › ')} onLui={luiNgan} />
             <TheNguyenLieu id={ngan[0].id} man={dinh.man === 'the' ? null : dinh.man} moMan={(man, ten) => setNgan([ngan[0], { man, ten }])} veThe={() => setNgan([ngan[0]])} />
           </div>
         )}
         <div style={{ display: ngan.length || phieuMo ? 'none' : undefined }}>
         {tab === 'viec' && <ViecHomNay vaiTro={vaiTro} moTab={setTab} doiSoMoi={setSoMoi} moThe={moThe} lamMoi={lanDong} />}
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
-        {tab === 'caidat' && <CaiDatKho vaiTro={vaiTro} />}
-        {tab === 'haohut' && <HaoHut />}
+        {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
+        {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'nh' && <NhanHang key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'ps' && <PhatSinh key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'dh' && <DatHang key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'ton' && <TonKho moThe={moThe} lamMoi={lanDong} />}
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
-        {tab === 'nl' && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
-        {tab === 'cs' && <ChuaSan doiSo={setSoChuaSan} moSanPham={(id) => { setMonMo(id); setTab('sp'); }} />}
-        {tab === 'sp' && <SanPham vaiTro={vaiTro} moId={monMo} />}
-        {tab === 'dm' && <DinhMuc vaiTro={vaiTro} />}
-        {tab === 'sx' && <NhapSx />}
+        {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
+        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
+        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
         </div>
       </div>
+      <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );
 }

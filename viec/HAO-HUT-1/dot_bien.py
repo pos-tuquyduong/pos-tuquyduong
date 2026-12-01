@@ -83,7 +83,7 @@ DOT_BIEN = [
   ('VS-TIEN-TUNG-LAN', [(H, "x.tien += -lech * Number(gia);", "x.tien += Math.round(-lech * Number(gia));", 1)], r'✗ H18b '),
   # ── C1 · C2: màn ──
   ('VS-O-NL-MO', [(CD, "aria-label={`Hao hụt ${n.ten}`} disabled={!chuQuan || dang}", "aria-label={`Hao hụt ${n.ten}`} disabled={dang}", 1)], r'✗ H21c '),
-  ('BV-TAB', [(IX, "    { ma: 'haohut', ten: 'Hao hụt', hien: quanLy },   // HAO-HUT-1\n", "", 1)], r'✗ H21e '),
+  ('BV-TAB', [(IX, "{tab === 'haohut' && quanLy && <HaoHut />}", "{tab === 'haohut' && <HaoHut />}", 1)], r'✗ H21e '),
 ]
 
 

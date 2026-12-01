@@ -30,6 +30,8 @@ Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI c�
 
 == Sau khi vá (HEAD): node cong_cu/thu_HAOHUT1.js → 97 đạt · 0 hỏng
 SỐ CA cong_cu/thu_HAOHUT1.js: 97
+# Chat bàn 43 ghép main ace9f2cd (#119 KHO-MON-1): tab Hao hụt vào hàng Thiết lập → D1b của thu_KHOMON1 (danh sách trắng tab) thêm "Hao hụt" (LUAT §6.7)
+SỐ CA cong_cu/thu_KHOMON1.js: 121
 
 == Đột biến: python3 viec/HAO-HUT-1/dot_bien.py → ĐỐI CHỨNG XANH 97 đạt · 0 hỏng · TỔNG: 45 đột biến · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0
    (vòng sửa 4 thêm 8: VS-GIA-NULL-MUON · VS-NHOM-0-TRUTHY · VS-MAC-DINH-0-OR · VS-TRONG-MUC-KHONG-DOI-DV · VS-CO-GIA-KHI-KHONG-LECH · VS-NGAY-AO ·

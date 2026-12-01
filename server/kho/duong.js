@@ -1,5 +1,7 @@
 /**
- * KHO-1 — đường /api/pos/kho: nhận yêu cầu, kiểm quyền (ở MÁY CHỦ), gọi hàm của tinh.js / duLieu.js / nhapSx.js.
+ * KHO-1 — đường /api/pos/kho: nhận yêu cầu, kiểm quyền (ở MÁY CHỦ), gọi hàm của tinh.js / duLieu.js / mon.js.
+ * KHO-MON-1: bỏ Nhập từ SX (chủ quán chọn A 29.11 — dữ liệu đã nhập giữ nguyên) và nhóm công thức (% lệch theo nhóm món, products.js);
+ * lưu món MỘT lần ở POST / PUT /mon (mon.js — quyền từng phần, một giao dịch).
  * Quyền (phiếu I): chủ quán mọi thứ · quản lý thêm / sửa nguyên liệu, nhóm, nhà cung cấp, xem công thức · nhân viên chỉ xem nguyên liệu.
  * KHO-2a: chủ — mọi thứ · quản lý — định mức, tạo + duyệt phiếu, xem giá · nhân viên — Pha chế, tạo phiếu, tồn KHÔNG giá. Đường lạ → 403.
  * KHO-2b: đặt hàng (DH) · nhận hàng (PN) · phát sinh (PS) — mọi vai trò tạo; duyệt / từ chối quản lý (người KHÁC người tạo), đơn vượt hạn mức chỉ chủ quán;
@@ -12,16 +14,14 @@
  * (gắn: người nhận / chủ / quản lý; xem: ai xem được phiếu — anhPhieu.js) · thẻ nguyên liệu (mọi vai trò, chỉ đọc — theNguyenLieu.js).
  * Ghi: trongGiaoDich + loiGhi dùng chung (kho bận → 409 KHO_BAN).
  */
-const fs = require('fs');
 const express = require('express');
-const multer = require('multer');
 const csdl = require('../database');
-const { authenticate, checkRole } = require('../middleware/auth');
+const { authenticate, checkRole, checkPermission } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
-const nhapSx = require('./nhapSx');
+const mon = require('./mon');   // KHO-MON-1
 const nhapHang = require('./nhapHang');
 const phatSinh = require('./phatSinh');
 const banHang = require('./banHang');   // KHO-3a
@@ -85,13 +85,10 @@ router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
 router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
 router.use(require('./duongHaoHut')(loiGhiKho));   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
 
-// ── Nhóm nguyên liệu, nhà cung cấp, nhóm công thức (KHO-2a: % lệch cho phép): cùng một khuôn thêm / sửa ──
-const ME_GHI_TOI_DA = 60;   // KHO-GON-2: ghi chú mẻ (vd "+ 5 L nước")
-const soKhongAm = (x) => (x !== '' && x != null && Number(x) >= 0 && Number.isFinite(Number(x)) ? Number(x) : null);
-for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_tu']], ['nha-cung-cap', 'kho_nha_cung_cap', ['ten', 'sdt', 'ghi_chu', 'dang_dung']],
-  ['nhom-cong-thuc', 'kho_nhom_cong_thuc', ['ten', 'thu_tu', 'lech_cho_phep']]]) {
-  const giaTri = (b) => cot.map((c) => (c === 'ten' ? String(b.ten ?? '').trim() : c === 'lech_cho_phep' ? soKhongAm(b[c])
-    : b[c] ?? (c === 'dang_dung' ? 1 : c === 'thu_tu' ? 0 : null)));
+// ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn thêm / sửa ──
+const { soKhongAm } = tinh;
+for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_tu']], ['nha-cung-cap', 'kho_nha_cung_cap', ['ten', 'sdt', 'ghi_chu', 'dang_dung']]]) {
+  const giaTri = (b) => cot.map((c) => (c === 'ten' ? String(b.ten ?? '').trim() : b[c] ?? (c === 'dang_dung' ? 1 : c === 'thu_tu' ? 0 : null)));
   router.post(`/${duong}`, QUAN_LY, async (req, res) => {
     const v = giaTri(req.body || {});
     if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
@@ -114,93 +111,58 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
 // ── Sản phẩm & công thức ──
 // ANH-MON-1: kèm đường dẫn ảnh từng món (màn Sản phẩm hiện / tải / xoá ảnh)
 router.get('/san-pham', QUAN_LY, doc(async () => {
-  const [kq, anh] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl)]);
-  return { ...kq, san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
+  const [kq, anh, donVi] = await Promise.all([duLieu.docSanPham(csdl), docAnhMon(csdl), mon.docDonViBan(csdl)]);
+  return { ...kq, don_vi_ban: donVi, san_pham: kq.san_pham.map((p) => ({ ...p, anh: anh.get(p.id) ?? null })) };
 }));
 
-router.get('/san-pham/:id/trien-khai', QUAN_LY, async (req, res) => {
-  const soPhan = Number(req.query.so_phan);
+/** Triển khai công thức ra nguyên liệu cho N phần (tinh.trienKhai). `dong` = công thức ĐANG SỬA (chưa lưu) — KHO-MON-1 C6; không có = công thức đã lưu. */
+async function traTrienKhai(res, spId, soPhan, dong) {
   if (!(soPhan > 0)) return res.status(400).json({ error: 'Số phần phải lớn hơn 0', code: 'SO_PHAN_SAI' });
   try {
-    const kq = tinh.trienKhai({ goc: Number(req.params.id), bang: await duLieu.docBangCongThuc(csdl) }, soPhan);
+    let bang = await duLieu.docBangCongThuc(csdl);
+    if (dong) {
+      const vong = await mon.kiemVong(csdl, spId, dong);
+      if (vong) return res.status(vong.loi[0]).json(vong.loi[1]);
+      bang = { ...bang, [spId]: dong.map((d) => (d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id, luong: d.luong } : { thanh_phan_id: d.thanh_phan_id, luong: d.luong })) };
+    }
+    const kq = tinh.trienKhai({ goc: spId, bang }, soPhan);
     const nl = new Map((await csdl.query('SELECT id, ten, don_vi_luu, don_vi_hien, he_so_doi FROM kho_nguyen_lieu')).map((r) => [Number(r.id), r]));
     res.json({ nguyen_lieu: kq.map((d) => { const n = nl.get(d.nguyen_lieu_id) || {}; return { ...n, ...d, luong_hien: tinh.doiDonVi(d.luong, n.he_so_doi || 1) }; }) });
   } catch (e) { console.error('Lỗi triển khai công thức:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
+}
+router.get('/san-pham/:id/trien-khai', QUAN_LY, (req, res) => traTrienKhai(res, Number(req.params.id), Number(req.query.so_phan)));
+router.post('/san-pham/:id/trien-khai', QUAN_LY, (req, res) => {
+  const ct = req.body?.cong_thuc;
+  const dong = ct === undefined ? null : mon.docDong(ct);
+  if (ct !== undefined && !dong) return res.status(400).json({ error: 'Dòng công thức sai', code: 'DONG_CONG_THUC_SAI' });
+  return traTrienKhai(res, Number(req.params.id), Number(req.body?.so_phan), dong);
 });
 
+/** PUT /san-pham/:id — công thức kho của món (chỉ chủ quán). Luật ở mon.js (kiemCongThuc / ghiCongThuc) — đường gộp /mon dùng CÙNG hàm. */
 router.put('/san-pham/:id', CHU_QUAN, async (req, res) => {
-  const spId = Number(req.params.id);
-  const { kieu, nhom_id: nhomId = null, cong_thuc: dongVao = [] } = req.body || {};
-  if (!tinh.KIEU_SAN_PHAM.includes(kieu)) return res.status(400).json({ error: 'Kiểu sản phẩm không hợp lệ', code: 'KIEU_SAI' });
-  // KHO-2a: không gửi han_ngay = giữ hạn đang có (màn công thức cũ không gửi trường này); null / '' = bỏ hạn; còn lại phải là số NGUYÊN ngày > 0
-  // (addDaysToDateString cắt phần lẻ — 0.5 ngày thành lô hết hạn ngay lúc vào kho)
-  const hanVao = req.body.han_ngay;
-  const hanNgay = 'han_ngay' in req.body ? tinh.soNgayNguyen(hanVao) : undefined;
-  if (hanNgay === null && hanVao !== null && hanVao !== '') {
-    return res.status(400).json({ error: `Hạn dùng phải là số ngày nguyên từ 1 tới ${tinh.HAN_NGAY_TOI_DA}`, code: 'HAN_SAI' });
-  }
-  // KHO-3a B8: "Cho bán khi thiếu nguyên liệu" — chỉ chủ quán (đường này CHU_QUAN); không gửi = giữ; chỉ 0 / 1.
-  const choBanThieu = 'cho_ban_thieu' in req.body ? [0, 1].indexOf(Number(req.body.cho_ban_thieu)) : undefined;
-  if (choBanThieu === -1) return res.status(400).json({ error: 'Cho bán khi thiếu nguyên liệu chỉ nhận 0 hoặc 1', code: 'CHO_BAN_THIEU_SAI' });
-  // KHO-GON-2 A4: "Mỗi mẻ ra" (số > 0; trống = không theo mẻ) + "Ghi chú mẻ" (≤ ME_GHI_TOI_DA ký tự) — không gửi = giữ (màn cũ không gửi)
-  const me = {};
-  if ('me_ra' in req.body) me.me_ra = req.body.me_ra === null || req.body.me_ra === '' ? null : Number(req.body.me_ra);
-  if ('me_ghi' in req.body) me.me_ghi = String(req.body.me_ghi ?? '').trim() || null;
-  if ((me.me_ra !== undefined && me.me_ra !== null && !(Number.isFinite(me.me_ra) && me.me_ra > 0)) || (me.me_ghi && me.me_ghi.length > ME_GHI_TOI_DA)) {
-    return res.status(400).json({ error: `Mỗi mẻ ra phải là số lớn hơn 0 (hoặc để trống); ghi chú mẻ tối đa ${ME_GHI_TOI_DA} ký tự`, code: 'ME_SAI' });
-  }
-  const dong = Array.isArray(dongVao) ? dongVao.map((d) => ({ nguyen_lieu_id: Number(d.nguyen_lieu_id) || null,
-    thanh_phan_id: Number(d.thanh_phan_id) || null, luong: Number(d.luong) })) : null;
-  if (!dong || dong.some((d) => !(d.luong > 0) || !Number.isFinite(d.luong) || !d.nguyen_lieu_id === !d.thanh_phan_id)) {
-    return res.status(400).json({ error: 'Dòng công thức sai: mỗi dòng một nguyên liệu HOẶC một sản phẩm, lượng > 0', code: 'DONG_CONG_THUC_SAI' });
-  }
+  const k = mon.kiemCongThuc(req.body || {});
+  if (k.loi) return res.status(k.loi[0]).json(k.loi[1]);
   try {
-    const kq = await trongGiaoDich(async (tx) => {
-      if (await duLieu.demThieu(tx, 'pos_products', [spId, ...dong.filter((d) => d.thanh_phan_id).map((d) => d.thanh_phan_id)])
-        || await duLieu.demThieu(tx, 'kho_nguyen_lieu', dong.filter((d) => d.nguyen_lieu_id).map((d) => d.nguyen_lieu_id))
-        || (nhomId != null && await duLieu.demThieu(tx, 'kho_nhom_cong_thuc', [Number(nhomId)]))) {
-        return { huy: true, loi: [400, { error: 'Món, nguyên liệu hoặc nhóm không có', code: 'KHONG_THAY' }] };
-      }
-      const bang = await duLieu.docBangCongThuc(tx);
-      bang[spId] = dong.map((d) => (d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id, luong: d.luong } : { thanh_phan_id: d.thanh_phan_id, luong: d.luong }));
-      try {
-        tinh.trienKhai({ goc: spId, bang }, 1);
-      } catch (e) {
-        if (e.code !== 'CONG_THUC_VONG_LAP') throw e;
-        const chuoi = (await duLieu.tenSanPham(tx, e.chuoi)).join(' → ');
-        return { huy: true, loi: [400, { error: `Công thức vòng lặp: ${chuoi}`, code: 'CONG_THUC_VONG_LAP' }] };
-      }
-      await duLieu.luuSanPham(tx, spId, kieu, nhomId, dong, getNow(), hanNgay, choBanThieu, me);
-      return {};
-    });
+    const kq = await trongGiaoDich((tx) => mon.ghiCongThuc(tx, Number(req.params.id), k.ct));
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true });
   } catch (e) { loiGhi(res, e); }
 });
 
-// ── Nhập từ SX (chỉ chủ quán): ghi = '0' xem trước, '1' ghi. File tạm luôn xoá. ──
-const nhanFile = multer({ dest: nhapSx.THU_MUC_TAM, limits: { fileSize: nhapSx.GIOI_HAN_FILE_SX } }).single('file');
-router.post('/nhap-sx', CHU_QUAN, (req, res) => nhanFile(req, res, async (loiNhan) => {
+// ── KHO-MON-1 C2: lưu món MỘT lần — tên, nhóm, giá (hàm giá), bán theo, đang bán, topping, ghi chú, công thức, hạn, mẻ, cho bán khi thiếu.
+// Cổng manage_settings như sửa món; phần công thức chỉ chủ quán (403 CHI_CHU_QUAN TRƯỚC khi mở giao dịch — không ghi phần nào). Ảnh giữ đường riêng.
+const QUYEN_MON = checkPermission('manage_settings');
+const luuMon = (taoMoi) => async (req, res) => {
+  const p = mon.kiemLuuMon(req.body || {}, req.user.role, taoMoi);
+  if (p.loi) return res.status(p.loi[0]).json(p.loi[1]);
   try {
-    if (loiNhan && loiNhan.code === 'LIMIT_FILE_SIZE') {
-      return res.status(413).json({ error: `File quá lớn (tối đa ${nhapSx.GIOI_HAN_FILE_SX / 1024 / 1024} MB)`, code: 'FILE_QUA_LON' });
-    }
-    if (loiNhan || !req.file) return res.status(400).json({ error: 'Chưa nhận được file sao lưu SX', code: 'FILE_SX_HONG' });
-    const sx = await nhapSx.docFileSx(req.file.path);
-    if (req.body.ghi !== '1') return res.json({ ke_hoach: nhapSx.lapKeHoach(sx, await nhapSx.docHienCo(csdl)), da_ghi: false });
-    const keHoach = await trongGiaoDich(async (tx) => {
-      const kh = nhapSx.lapKeHoach(sx, await nhapSx.docHienCo(tx));
-      await nhapSx.ghiKeHoach(tx, kh, getNow());
-      return kh;
-    });
-    res.json({ ke_hoach: keHoach, da_ghi: true });
-  } catch (e) {
-    if (e.code === 'FILE_SX_HONG') return res.status(400).json({ error: e.message, code: e.code });
-    loiGhi(res, e);
-  } finally {
-    if (req.file) for (const duoi of ['', '-journal', '-wal', '-shm']) fs.rmSync(req.file.path + duoi, { force: true });
-  }
-}));
+    const kq = await trongGiaoDich((tx) => mon.ghiLuuMon(tx, taoMoi ? null : Number(req.params.id), p));
+    if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
+    res.json({ success: true, id: kq.id });
+  } catch (e) { loiGhiKho(res, e); }
+};
+router.post('/mon', QUYEN_MON, luuMon(true));
+router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, luuMon(false));
 
 // ═════════════════════════════ KHO-2a — pha chế · phiếu xuất · tồn ═════════════════════════════
 const anGia = (req) => !VAI_QUAN_LY.includes(req.user.role);
