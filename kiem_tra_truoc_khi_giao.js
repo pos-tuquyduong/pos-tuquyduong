@@ -664,8 +664,8 @@ function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
   const src = boGhiChu(doc('server/routes/wallets.js'));
   const m = src.match(/const LOAI_TINH_VAO_VI\s*=\s*\[([^\]]*)\]/);
   const ds = m ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort().join(',') : '';
-  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 5 loại đã duyệt, không có debt_payment',
-    ds === 'adjust,compensation,purchase,refund,topup',
+  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 6 loại đã duyệt, không có debt_payment',   // XOA-TK-1 (chủ quán Q1 01.12): + xoa_tai_khoan
+    ds === 'adjust,compensation,purchase,refund,topup,xoa_tai_khoan',
     'danh sách đang là: ' + (ds || '(không có)'));
   const a = src.indexOf('async function reconcileWallet');
   const than = a < 0 ? '' : src.slice(a, src.indexOf('\n}', a));
