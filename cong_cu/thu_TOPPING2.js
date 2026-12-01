@@ -442,7 +442,7 @@ async function main() {
     // GON-MENU-1 (chủ quán 30.11): tab Giá bán dời về Kho › Thiết lập › Nhóm & giá bán (CaiDat/NhomGiaBan.jsx) — ToppingToiDa đi theo, vẫn cạnh NhomMon, vẫn MỘT chỗ vẽ trong cả client
     const st = docTep('client', 'src', 'pages', 'Settings.jsx');
     const ng = docTep('client', 'src', 'pages', 'CaiDat', 'NhomGiaBan.jsx');
-    const thanNhomGia = ng.slice(ng.indexOf('<NhomMon'), ng.indexOf('Quản lý giá bán'));   // từ bảng Nhóm món tới bảng giá
+    const thanNhomGia = ng.slice(ng.indexOf('<NhomMon'), ng.indexOf('Quản lý giá bán', ng.indexOf('<NhomMon')));   // từ bảng Nhóm món tới bảng giá
     k('T53 NhomGiaBan.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> ngay SAU <NhomMon /> (Settings không còn)', /import ToppingToiDa from '\.\/ToppingToiDa'/.test(ng)
       && thanNhomGia.length > 20 && /<ToppingToiDa\s*\/>/.test(thanNhomGia) && (ng.match(/<ToppingToiDa\b/g) || []).length === 1 && !/ToppingToiDa/.test(st));
     // Hằng số client khớp máy chủ (một nguồn sự thật — lệch là App và quầy cãi nhau)
