@@ -207,3 +207,26 @@ Nghi ngờ vòng 3 ghi Phát hiện (không sửa — không phải lỗi lần 
 - sửa phiếu nhận ở XemPhieu chỉ gửi lượng → lô sửa mất "2 gói" ở lịch sử lô (giá vẫn đúng).
 - trungKhac đọc ngoài giao dịch rồi mới ghi — hai người đổi tên cùng lúc có thể lọt (rất hiếm; không tiền).
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat (01.12, HEAD sau vòng sửa 4): bước 2 — một subagent độc lập (lời nhắc /security-review + "Tiền lệ của kho này"). Số lỗ hổng trước lọc: 0 ·
+sau lọc: 0 (bước 3 lọc báo nhầm không cần chạy). Báo cáo nguyên văn:
+
+Không tìm thấy lỗ hổng.
+
+Phạm vi đã đọc: `git diff 6603a11a HEAD -- server/` (cả file mới anhNguyenLieu.js, duongThe.js, ghiNguyenLieu.js, loNguyenLieu.js, 043_the_nguyen_lieu.js và
+file sửa), thêm `server/kho/duong.js` dòng 36–58 và 375–392, `server/kho/tinh.js` dòng 73 và 183–187, `server/kho/duLieu.js` dòng 26–38.
+- Xác thực và thứ tự gắn đường: duongThe gắn ở duong.js:88, sau `router.use(authenticate, …)` (duong.js:45), trước "đường lạ → 403" (duong.js:470). Gắn / xoá
+  ảnh `checkRole('owner','manager')`, vai trò kiểm TRƯỚC khi đọc thân; xem ảnh mọi vai trò. `/mon/:id/trang-thai` `checkPermission('manage_settings')`. Mọi `:id` qua `/^\d+$/`.
+- Tải ảnh: `express.raw` giới hạn 23 KB; kiểu theo byte đầu (`loaiAnh`); lưu base64 trong CSDL, trả JSON — không chạm hệ thống file. Màn Kho không dùng
+  `dangerouslySetInnerHTML`.
+- SQL: `timTrung` / `trungKhac` chỉ chèn tên bảng từ danh sách cố định; `sua` chỉ ghi cột do `cotSua` tạo từ danh sách khoá cố định; mọi giá trị khác qua `?`.
+- Lộ giá vốn cho nhân viên: thẻ (duong.js:383) qua `tinh.boGia`; `KHOA_GIA` (tinh.js:73) có `gia_von`, `don_gia` → `lich_su_lo[].gia_von`, `lo_truoc.don_gia` bị
+  gỡ; `lo` mới trong `/ton` không có trường giá.
+- Giá tính ở máy chủ: giá theo đơn vị đổi qua `tinh.giaVeLuu`, bỏ qua `don_gia` màn gửi; thêm nguyên liệu kèm phiếu nhận dùng chung `taoPhieuNhan` + `sauTaoPhieu`
+  một giao dịch, chỉ chủ / quản lý.
+- Sao lưu: `kho_anh_nguyen_lieu` trong BACKUP_TABLES; không bí mật, không thông tin khách.
+Cân nhắc nhưng không đủ mức báo (tin cậy < 5/10): (1) `ghiNguyenLieu.daTao` tra `ma_gui` trên mọi phiếu — chủ / quản lý gửi trùng `ma_gui` của phiếu khác thì nhận lại
+id phiếu / nguyên liệu đó (lộ id nội bộ cho người vốn có quyền xem); (2) 1A — người nhận hàng ảnh hưởng giá nhập (chủ quán đã duyệt; không phải giá bán).
+
+SOÁT BẢO MẬT: ĐẠT
