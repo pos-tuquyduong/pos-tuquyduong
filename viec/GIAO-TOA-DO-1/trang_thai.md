@@ -25,8 +25,10 @@
 | giaoHang.js trả `toa_do` cho quầy | BV-quay-truong | T1 quầy |
 | routes/kh/giao.js danh sách trắng `toa_do` | BV-kh-truong | T10 App |
 | giaoHang.js log `[GIAO] toa_do co|khong` | BV-log · VS-log-lo-toa-do | T11 log |
+| giaoHang.js log đứng TRƯỚC chặn quá km (vòng sửa 1) | VS-log-sau-qua-km | T12 quá km |
 
-Tên đột biến: VS-tra-bp-lat, VS-luu-bp-lat, BV-khung, VS-khung-mot-phia, VS-khung-mo-can, VS-chi-kiem-lat, BV-kh-truong, BV-quay-truong, BV-log, VS-log-lo-toa-do.
+Tên đột biến: VS-tra-bp-lat, VS-luu-bp-lat, BV-khung, VS-khung-mot-phia, VS-khung-mo-can, VS-chi-kiem-lat, BV-kh-truong, BV-quay-truong, BV-log, VS-log-sau-qua-km, VS-log-lo-toa-do.
+(Vòng sửa 1: 11/11 BẮT, đối chứng XANH 37 đạt.)
 
 ## Bước 6 — kiểm
 - Lần 1 `npm test` (Stop hook) ĐỎ 3 bài: thu_KHMUA2 A2a (khoá ĐÚNG danh sách trường báo phí App — LUAT §6.7: thêm `toa_do`, vẫn so bằng; ĐỎ trên gốc,
@@ -42,3 +44,35 @@ Tên đột biến: VS-tra-bp-lat, VS-luu-bp-lat, BV-khung, VS-khung-mot-phia, V
   trả lời báo phí, ngoài mục tiêu việc này; để nguyên.
 - Ahamove giả của bài thử: lat chữ số ("10.5") được `so()` (ahamove.js:53) đổi thành số trước khi lưu → `toa_do` có (khớp dòng đã lưu). Phiếu ghi "chuỗi →
   null" — bài khoá: chuỗi KHÔNG phải số ("abc", "", "NaN") → null; chuỗi số thì đã thành số ở tầng Ahamove (không sửa ahamove.js — Cấm).
+
+## Soát độc lập — /ra-soat vòng 1 (agent general-purpose, mốc 169b686, HEAD 7e72290 trước vòng sửa) — chép nguyên
+ĐẠT (còn vài điểm nhẹ, không đụng tiền)
+
+LỖI TÌM ĐƯỢC:
+- server/utils/giaoHang.js:123 — vế `Number.isFinite(x) &&` trong `trongKhung` không có ca thử và không có đột biến nào khoá nó (toạ độ đã qua `so()` ahamove.js:53 / tomDiaChi :124 → số hữu hạn hoặc null; `null >= 8` false). T3 / T4 / T5 xanh cả khi bỏ vế này — chúng khoá `so()` cũ. Đột biến "bỏ Number.isFinite" sẽ SỐNG. Khuôn K3, nhẹ. Cách gọn: bỏ vế isFinite, hoặc thêm ca gọi thẳng `toaDoXem('21', 105)` kèm đột biến.
+- HOP_DONG_API_KH.md:71 — mục "Ghi chú v25" nằm giữa v22 (:56) và v23 (:79), lệch thứ tự phiên bản. Nhẹ, tài liệu.
+- cong_cu/thu_KHMUA2.js:280–282 — ngoài Phạm vi nhưng LUAT §6.7 cho phép, vẫn so bằng. Dòng này còn thêm `&& r.j.toa_do === null`, quá phần "đúng dòng danh sách" §6.7 cho. Vô hại, có SỐ CA 72. Khuôn K6, nhẹ.
+
+NGHI NGỜ:
+- giaoHang.js:142 → :148 — log `[GIAO] toa_do co|khong` chỉ chạy khi báo phí thành công; ca quá km (QUA_KHOANG_CACH :142) trả về trước khi log — đúng ca "ghim bị đẩy ra 13 km" phiếu nhắc. T12 (thu_GIAOTOADO1.js:183) khoá luôn "không log". A4 "mỗi lần báo phí" đọc theo nghĩa "báo phí đã lưu" cũng được; lựa chọn thiết kế chưa ghi trong phiếu.
+- Bằng chứng ĐỎ trên gốc: người soát không tự dựng lại được bản gốc (người gác chặn nối node_modules trong nháp) — dựa vào bang_chung_do.txt; các đột biến BV- đỏ đúng ca, khớp.
+
+Soát theo từng mục: 1 K3 — HTTP thật + đọc lại dòng pos_giao_bao_phi so bằng; ngưỡng có ca hai phía; dot_bien.py đối chứng XANH 37/37, 10/10 BẮT; lỗ duy nhất vế isFinite. 2 K4 — `grep taoBaoPhi server` 3 chỗ (giaoHang.js:128, routes/giao-hang.js:25 qua `...kq` :15, routes/kh/giao.js:53–56) — đủ; lat/lng tính một lần (:144) dùng cho INSERT (:146) và trả (:147); danhSach ở Phát hiện. 3 K5 — không phép chặn mới; mọi luồng (chữ có / không toạ độ, gợi ý, quầy, App, quá km) đi như cũ (T1, T2, T8, T10, T12); KhungGiao.jsx:45 chỉ chép trường nó dùng; thu_HOPDONG_KH 122 đạt. 4 K1 — chú thích giaoHang.js:144 đúng (:177–178), kh/giao.js:8 đã sửa, ke_hoach trích đúng. 5 Tiền — không trường tiền mới; T9 khoá km / phí / can_xac_nhan / loai_xe / het_han; không sửa ahamove.js. 6 P1 — không đụng client/src. 8 Đơn giản — mã gọn (3 + 4 dòng); bài thử 225 dòng > ngân sách ~150 nhưng chủ yếu bảng ca; vế isFinite là phần thừa duy nhất.
+
+NGHIỆM THU: 6/6 mục có bằng chứng · mục thiếu: không (A1 giaoHang.js:122–124, 144–150, T1 T7 T8 T9 H1; A2 kh/giao.js:56, HOP_DONG :3 :50 :71–77 :435 :463 :581, T10 T13, thu_HOPDONG_KH 122; A3 routes/giao-hang.js:15,25, T1 T9; A4 giaoHang.js:148, T11, VS-log-lo-toa-do; A5 bang_chung_do.txt + VS-tra-bp-lat, BV-khung, BV-kh-truong BẮT; A6 npm test 144/0, --day-du 148/0, BAO_APPKH.md — cổng ở 11.4)
+
+CHƯA SOÁT ĐƯỢC: không tự chạy bài trên bản gốc 169b686; không chạy npm test / --day-du / cong.js; Ahamove thật có trả lat/lng ở estimate không.
+
+BÀI HỌC:
+- KHOÁ: mỗi vế của một điều kiện chặn / lọc mới phải có một đột biến gỡ riêng vế đó; vế mà tầng trên đã chuẩn hoá (so()) thì bỏ vế, hoặc thử thẳng hàm thuần.
+- NGUYÊN TẮC (K3): ca thử đầu vào hỏng phải ghi rõ tầng nào chặn; tầng cũ đã chặn thì tên ca không được ngầm nói phần vá mới chặn.
+- NGUYÊN TẮC (K5/A4): log chẩn đoán "mỗi lần X" phải nói rõ có tính nhánh bị chặn sau khi bên ngoài đã trả lời hay không — thường là ca cần chẩn đoán nhất.
+
+## Vòng sửa 1 (theo /ra-soat vòng 1 — chỉ các điểm soát nêu)
+- giaoHang.js `trongKhung`: bỏ vế `Number.isFinite` (thừa — lat / lng đã qua `so()` ahamove.js:53; null >= 8 là false); chú thích nói rõ lý do.
+- giaoHang.js: tính `toaDo` + log `[GIAO] toa_do co|khong` TRƯỚC chặn quá km → ca "ghim bị đẩy ra xa" (Ahamove đã trả lời, bị chặn quá km) vẫn có
+  một dòng log; trả lời lỗi không đổi (không `toa_do`). Bài T12 đổi theo; đột biến VS-log-sau-qua-km đưa ĐÚNG lỗi cũ trở lại → BẮT.
+- thu_GIAOTOADO1.js: ghi chú T3–T6 đi qua `so()` (tầng cũ), không ngầm nói phần vá chặn.
+- HOP_DONG_API_KH.md: "Ghi chú v25" dời lên trước "Ghi chú v22".
+- thu_KHMUA2.js A2a: bỏ điều kiện thêm `r.j.toa_do === null` — chỉ sửa đúng dòng danh sách (LUAT §6.7).
+- Bằng chứng đỏ trên gốc chạy lại cho cả hai bài đổi (bang_chung_do.txt mục "Vòng sửa 1"); số ca không đổi (37, 72).

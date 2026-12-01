@@ -17,7 +17,7 @@ BAI = {'gtd': 'cong_cu/thu_GIAOTOADO1.js'}
 CHEP = ['HOP_DONG_API_KH.md']
 
 TRA = "      toa_do: toaDo };"
-KHUNG = "const trongKhung = (x, [a, b]) => Number.isFinite(x) && x >= a && x <= b;"
+KHUNG = "const trongKhung = (x, [a, b]) => x >= a && x <= b;"
 XEM = "const toaDoXem = (lat, lng) => (trongKhung(lat, KHUNG_VN.lat) && trongKhung(lng, KHUNG_VN.lng) ? { lat, lng } : null);"
 LOG = "    console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'}`);"
 LUU = "      [ma, d.dia_chi, lat, lng, bp.km,"
@@ -32,7 +32,10 @@ DOT_BIEN = [
   ('VS-chi-kiem-lat', 'gtd', [(GH, XEM, XEM.replace(" && trongKhung(lng, KHUNG_VN.lng)", ''), 1)], r'✗ T7 lng 101\.99'),
   ('BV-kh-truong', 'gtd', [(KH, ", toa_do: kq.toa_do });", " });", 1)], r'✗ T10 App'),
   ('BV-quay-truong', 'gtd', [(GH, ",\n" + TRA, " };", 1)], r'✗ T1 quầy'),
-  ('BV-log', 'gtd', [(GH, LOG + "   // chỉ có / không — không in toạ độ, không in địa chỉ\n", '', 1)], r'✗ T11 log'),
+  ('BV-log', 'gtd', [(GH, LOG + "   // cả khi quá km (ghim bị đẩy ra xa) — chỉ có / không, không in toạ độ / địa chỉ\n", '', 1)], r'✗ T11 log'),
+  # vòng sửa 1 (soát: log chỉ chạy khi báo phí lưu được) — đưa ĐÚNG lỗi cũ trở lại: dời dòng log xuống sau chặn quá km
+  ('VS-log-sau-qua-km', 'gtd', [(GH, LOG + "   // cả khi quá km (ghim bị đẩy ra xa) — chỉ có / không, không in toạ độ / địa chỉ\n", '', 1),
+    (GH, "    const ma = crypto.randomBytes(16)", LOG + "\n    const ma = crypto.randomBytes(16)", 1)], r'✗ T12 quá km'),
   ('VS-log-lo-toa-do', 'gtd', [(GH, LOG, "    console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'} ${lat},${lng}`);", 1)], r'✗ T11 log'),
 ]
 

@@ -54,3 +54,13 @@ SỐ CA cong_cu/thu_GIAOTOADO1.js: 37
   70 đạt · 2 hỏng
 ## Sau vá — node cong_cu/thu_KHMUA2.js → 72 đạt · 0 hỏng
 SỐ CA cong_cu/thu_KHMUA2.js: 72
+
+## Vòng sửa 1 (sau /ra-soat) — chạy lại CẢ HAI bài đã đổi trên gốc (bản chép nháp như trên; bài ở b58e37e9 / a2ea3bad)
+### node cong_cu/thu_GIAOTOADO1.js trên gốc — thoát 1 · GIAO-TOA-DO-1: 1 đạt · 36 hỏng
+# Các dòng ✗ như lần đầu (T1, T2, T2b, T3–T7, T11, T9 khoá, H1, T10 ×3, T8, T13), thêm T12 nay đỏ trên gốc:
+  ✗ T12 quá km (50 > 10) → 400 QUA_KHOANG_CACH, không toa_do trong trả lời, log đúng một dòng "[GIAO] toa_do khong"  — [400,{"error":"Quá xa: 50 km (quán giao tối đa 10 km)","code":"QUA_KHOANG_CACH"},[]]
+# Trên code đã vá (vòng sửa 1): GIAO-TOA-DO-1: 37 đạt · 0 hỏng (số ca không đổi: 37)
+### node cong_cu/thu_KHMUA2.js trên gốc — thoát 1 · 70 đạt · 2 hỏng
+  ✗ A2a 200: phi = phí Ahamove báo (25.000), km 3, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do (GIAO-TOA-DO-1) — đúng 8 trường + success, KHÔNG lat / lng / loai_xe  — HTTP 200 {"success":true,"ma_bao...
+  ✗ B1i client/dist có nhãn "App" của thẻ giao (lớp gh-nhan-app, vẽ khi c.app)  — không có client/dist/assets   (chỉ vì bản chép nháp không có client/dist)
+# Trên code đã vá: 72 đạt · 0 hỏng (số ca không đổi: 72)
