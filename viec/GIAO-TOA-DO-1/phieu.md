@@ -36,6 +36,7 @@ bằng mắt thay vì sau khi đã gọi xe.
 - HOP_DONG_API_KH.md
 - cong_cu/thu_GIAOTOADO1.js
 - cong_cu/thu_HOPDONG_KH.js
+- cong_cu/thu_KHMUA2.js   <!-- chat bàn 44: bài cũ khoá danh sách trường báo phí — máy thêm `toa_do` đúng dòng (LUAT §6.7) -->
 - kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
