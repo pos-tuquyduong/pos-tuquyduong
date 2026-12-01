@@ -18,7 +18,7 @@ export default function QuyCach({ nl, ds, ten, tai }) {
   const tenChon = ten;   // máy chủ đã lọc: bỏ tên trùng đơn vị nguyên liệu (Trứng "quả") và tên đã có (cả cái đã tắt — bật lại dòng đó)
   const tenMoi = tenChon.includes(moi.don_vi) ? moi.don_vi : tenChon[0] || '';
   return (
-    // khối nằm trong <form> sửa nguyên liệu: Enter ở ô quy cách KHÔNG gửi form nguyên liệu
+    // Enter ở ô quy cách KHÔNG gửi form bao ngoài (nếu khối nằm trong form)
     <div style={{ marginTop: '0.75rem' }} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}>
       <h4 className="kho-muc">Quy cách đóng gói</h4>
       {ds.map((q) => (

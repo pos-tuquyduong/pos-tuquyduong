@@ -42,7 +42,8 @@ export function oCua(sp, dl) {
   return {
     name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
     is_active: sp ? Number(sp.is_active) === 1 : true,
-    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho',   // KHO-THE-1 C3: món mới mặc định Pha khi có đơn han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
+    // KHO-THE-1 C3: món mới mặc định Pha khi có đơn
+    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
@@ -53,6 +54,12 @@ export function oCua(sp, dl) {
 }
 
 /** KHO-THE-1 C3: chuyển món CHƯA định lượng vào nhóm Topping → Pha khi có đơn; món đã có cách làm / nhóm thường giữ nguyên. */
+/** KHO-THE-1 A4 (vòng soát 1): giá và đơn vị là MỘT cặp — đổi chip đơn vị ở khối nhập thì giá đổi theo (60.000 đ/gói → 120.000 đ/kg khi gói = 500 g),
+ *  để số trong ô luôn đúng nghĩa với đơn vị đang chọn. Chỉ để màn hiện — máy chủ vẫn tự quy đổi khi ghi. Ô trống / đơn vị lạ → giữ nguyên. */
+export const giaKhiDoiDonVi = (gia, ds, cu, moi) => {
+  const a = (ds || []).find((d) => d.don_vi === cu), b = (ds || []).find((d) => d.don_vi === moi);
+  return gia === '' || gia == null || !a || !b || !(Number(gia) >= 0) ? gia : String(Math.round((Number(gia) * b.so_luu) / a.so_luu));
+};
 export const kieuSauDoiNhom = (dl, ma, kieu) => (laNhomTopping(dl, ma) && kieu === 'chua_dinh_luong' ? 'pha_tai_cho' : kieu);
 
 /** KHO-THE-1 C4: thêm món kèm ảnh — POST /kho/mon ĐÚNG một lần rồi tải ảnh qua đường ảnh có sẵn. Ảnh lỗi → món vẫn đã tạo: trả { id, loiAnh },

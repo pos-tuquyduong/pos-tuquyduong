@@ -5,7 +5,7 @@
  */
 import ChonDonVi from './ChonDonVi';
 import ChonCo from './ChonCo';
-import { so, tien } from './chung';
+import { so, tien, giaKhiDoiDonVi } from './chung';
 import { congNgay } from '../../utils/ngayVN';   // giờ VN: chỉ ngayVN.js đụng Date
 
 /** Thẻ đang có: điền sẵn theo lô trước (máy chủ gửi lo_truoc); đơn vị lô trước không còn → đơn vị hiện. */
@@ -25,7 +25,7 @@ export default function KhoiNhapLo({ f, doi, ds, donViLuu, homNay, nccDs, themDu
     <div className="kho-khoi-nhap">
       <div className="kho-dong">
         <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label="Số nhập" placeholder="Số" value={f.so} onChange={(e) => doi({ so: e.target.value })} />
-        <ChonDonVi ds={ds} value={f.dv} onChange={(v) => doi({ dv: v })} themDuoc={themDuoc} nguyenLieuId={nguyenLieuId} />
+        <ChonDonVi ds={ds} value={f.dv} onChange={(v) => doi({ dv: v, gia: giaKhiDoiDonVi(f.gia, ds, f.dv, v) })} themDuoc={themDuoc} nguyenLieuId={nguyenLieuId} />
       </div>
       <div className="kho-dong">
         <label className="kho-nho">Giá <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" aria-label={`Giá đồng mỗi ${f.dv}`}
