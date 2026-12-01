@@ -4,7 +4,7 @@
  *    (ThanhLuu ghi vào thayDoiKho — Kho/index.jsx hỏi khi đổi tab); đóng / tải lại trình duyệt → hộp beforeunload của trình duyệt (Q4).
  *  - Thanh Lưu dính đáy CHỈ khi có thay đổi (ThanhLuu + useThayDoi dùng chung). Lưu = MỘT yêu cầu POST / PUT /kho/mon (máy chủ kiểm quyền từng phần,
  *    một giao dịch). Topping đang dùng ra khỏi nhóm / món có topping vào nhóm Topping → máy chủ 409 CAN_XAC_NHAN → hỏi rồi gửi lại kèm xac_nhan_go.
- *  - Ảnh giữ đường riêng (ANH-MON-1: thu nhỏ ở máy, máy chủ kiểm + lưu ≤ 120 KB).
+ *  - Ảnh giữ đường riêng (ANH-MON-1 → ANH-MON-2: thu nhỏ ở máy, tối đa 1000 × 1000, tự hạ chất lượng; máy chủ kiểm + lưu ≤ 200 KB).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
@@ -55,7 +55,7 @@ function AnhMonSua({ sp, onDoi }) {
       <label className="btn btn-outline">{dang ? 'Đang tải…' : anh ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}
         <input type="file" disabled={dang} accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
-      <span className="kho-nho">{co ? `Ảnh ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về ${CO_ANH}×${CO_ANH}`}</span>
+      <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );
 }
