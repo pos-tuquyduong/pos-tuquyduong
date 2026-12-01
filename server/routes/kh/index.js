@@ -20,6 +20,7 @@ const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
 const { coMatKhau } = require('../../utils/matKhauKhach');
+const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
 const { dangGiu } = require('../wallets');
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
 const { readFlashState } = require('../../utils/flashState');
@@ -232,7 +233,7 @@ router.get('/toi', async (req, res) => {
     }
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
-    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach) } });
+    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach), co_pin: laBam(req.khach.pin_code) } });
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }
