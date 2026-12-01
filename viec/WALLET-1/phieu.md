@@ -44,6 +44,8 @@ Khách hội viên bấm "Thêm vào Ví Apple" trong App iPhone → thẻ Tứ 
 - cong_cu/thu_WALLET1.js
 - cong_cu/thu_HOPDONG_KH.js
 - kiem_tra_truoc_khi_giao.js
+- client/src/pages/CaiDat/AppKhachHang.jsx
+- client/src/utils/api.js
 
 ## Ngân sách
 ~250 dòng code + ~300 dòng thử. **Phương án đơn giản nhất đã xét:** thẻ tĩnh (không cập nhật đẩy, không webServiceURL), chỉ tên + QR, một thư viện ký.
@@ -61,3 +63,11 @@ có (chứng chỉ bí mật, khách chỉ nhận thẻ của mình, không lộ
 - KHÔNG ghi chứng chỉ / mật khẩu vào code / kho / log; KHÔNG dùng chứng chỉ thật trong bài thử.
 - KHÔNG đổi `/toi`, cách sinh qr_code, đăng nhập; KHÔNG sửa client/src/pages/BanHang/**.
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán trả lời câu hỏi — 01.12.2026 19:10 ("đồng ý hết", chat bàn 44 chép)
+- Câu 1 (thư viện): chat đã thêm `passkit-generator ^3.7.0` (MIT) vào package.json + package-lock.json (commit 387fc747). Máy KHÔNG cài thư viện nào khác. Máy chưa có
+  node_modules của nó → chạy `npm ci` (cài đúng lockfile); người gác chặn thì ghi CHƯA KIỂM + câu hỏi, không lách.
+- Câu 2: thêm Phạm vi `client/src/pages/CaiDat/AppKhachHang.jsx` + `client/src/utils/api.js` (dưới) — đồng ý.
+- Câu 3: đã ghép main 159e8aed (có #125) — mục "Đã hẹn — WALLET-1" trong `HOP_DONG_API_KH.md` là TÊN CHỐT, làm ĐÚNG (`GET /the-vi`, `.pkpass`, 503 `THE_VI_CHUA_CAI`,
+  chỉ tên + mã QR = `khach.qr`, công tắc tắt → 404 `KHONG_TIM_THAY`). Xong: chuyển lên bảng cửa, PHIEN_BAN 27 tạm — chat đánh lại số lúc gộp. Thư cho App iPhone
+  ghi ở `viec/WALLET-1/BAO_APPKH.md` — đồng ý.
