@@ -140,6 +140,12 @@ async function main() {
   k('v17: khối máy đọc ghi đủ /goi-nap (token: false, 4 trường) + /vi (token: true, 8 trường); có mục "Ghi chú v17" + dòng nhật ký v17',
     thieuV17.length === 0 && HD.cua.find((c) => c.duong === '/goi-nap')?.token === false && HD.cua.find((c) => c.duong === '/vi')?.token === true
     && /### Ghi chú v17/.test(md) && /^- v17 ·/m.test(cat(md, '## Nhật ký')), thieuV17.map((x) => x.join(' ')).join(', '));
+  // v27 (WALLET-1): cửa trả TỆP — khối máy đọc ghi `GET /the-vi` (token: true, tep = kiểu .pkpass, tra rỗng), mã THE_VI_CHUA_CAI trong ma_loi,
+  // có mục "Ghi chú v27" + dòng nhật ký v27, và WALLET-1 không còn ở "Đã hẹn". ĐỎ trên hợp đồng gốc (v26 chưa có cửa này).
+  const cuaTheVi = HD.cua.find((c) => c.pt === 'GET' && c.duong === '/the-vi');
+  k('v27: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v27" + dòng nhật ký v27; "Đã hẹn" hết WALLET-1',
+    cuaTheVi?.token === true && cuaTheVi?.tep === 'application/vnd.apple.pkpass' && (cuaTheVi?.tra || []).length === 0 && HD.ma_loi.includes('THE_VI_CHUA_CAI')
+    && /### Ghi chú v27/.test(md) && /^- v27 ·/m.test(cat(md, '## Nhật ký')) && !/WALLET-1 — thẻ hội viên/.test(cat(md, '## Đã hẹn', '## Phần máy đọc')), JSON.stringify(cuaTheVi || null));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
