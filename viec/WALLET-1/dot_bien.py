@@ -47,6 +47,12 @@ DOT_BIEN = [
   ('BV-WALLET-KIEU-TEP', [(I, "res.set({ 'Content-Type': 'application/vnd.apple.pkpass', ", "res.set({ ", 1)], r'✗ A1 200 \+ Content-Type'),
   ('BV-WALLET-MA-LOI', [(L, "  THE_VI_CHUA_CAI: [503, 'Quán chưa cài thẻ Ví Apple — thử lại sau'],   // WALLET-1\n", "", 1)], r'✗ A3 loi.js có THE_VI_CHUA_CAI'),
   ('VS-WALLET-ENV-HAI-CHO', [(I, "const theVi = require('../../utils/theVi');", "const theVi = require('../../utils/theVi');\nconst matKhauPass = process.env.PASS_MAT_KHAU;", 1)], r'✗ A3 mọi biến chứng chỉ chỉ'),
+  # ── vòng sửa 1 (soát độc lập): đưa ĐÚNG lỗi cũ trở lại ──
+  ('VS-WALLET-WWDR-KHONG-KIEM', [(T, "forge.pki.certificateFromPem(wwdr);", "", 1)], r'✗ A3 (PASS_WWDR_PEM rác|trạng thái: PASS_WWDR_PEM rác)'),
+  ('VS-WALLET-CHON-CHUNG-CHI-DAU', [(T, ".find((c) => c && c.publicKey.n && c.publicKey.n.equals(khoa.n))", ".find((c) => c)", 1)], r'✗ K5 \.p12 kèm cả chứng chỉ trung gian'),
+  ('BV-WALLET-CACHE', [(I, ", 'Cache-Control': 'no-store'", "", 1)], r'✗ A1 Cache-Control'),
+  ('BV-WALLET-TEN-TEP', [(I, "'Content-Disposition': 'attachment; filename=\"tuquyduong.pkpass\"', ", "", 1)], r'✗ A1 Content-Disposition'),
+  ('VS-WALLET-TRUONG-LA', [(T, "  pass.setBarcodes(", "  pass.secondaryFields.push({ key: 'tl', label: 'TÍCH LŨY', value: 5 });\n  pass.setBarcodes(", 1)], r'✗ A1/A6 storeCard CHỈ có'),
   # ── cửa nhân viên: trạng thái (A3) ──
   ('BV-WALLET-QUAY-DANG-NHAP', [(Q, "router.get('/the-vi/trang-thai', authenticate, async", "router.get('/the-vi/trang-thai', async", 1)], r'✗ A3 trạng thái: không token'),
   ('VS-WALLET-TRANG-THAI-LO-CHUNG-CHI', [(Q, "da_cai: theVi.daCai(),", "da_cai: theVi.daCai(), chung_chi: theVi.docChungChi(),", 1)], r'✗ A3 trạng thái KHÔNG trả'),

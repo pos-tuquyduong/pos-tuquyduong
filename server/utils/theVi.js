@@ -35,6 +35,7 @@ function docChungChi() {
     // .p12 xuất từ Keychain có thể kèm cả chứng chỉ trung gian — lấy đúng chứng chỉ cùng khoá riêng
     const cert = khoa && lay(forge.pki.oids.certBag).map((b) => b.cert).find((c) => c && c.publicKey.n && c.publicKey.n.equals(khoa.n));
     if (!khoa || !cert) return null;
+    forge.pki.certificateFromPem(wwdr);   // WWDR rác (có chữ mà không mở được) = chưa cài: MỘT vị từ cho "đã cài" và "dùng được" (cổng 503, Cài đặt, dựng thẻ)
     return { typeId, teamId, wwdr, signerCert: forge.pki.certificateToPem(cert), signerKey: forge.pki.privateKeyToPem(khoa) };
   } catch {
     return null;
@@ -59,4 +60,4 @@ function dungThe({ id, ten, qr }, cc) {
   return pass.getAsBuffer();
 }
 
-module.exports = { KHOA_BAT, GIOI_HAN, docChungChi, daCai, theViBat, giuLuotTheVi, dungThe };
+module.exports = { docChungChi, daCai, theViBat, giuLuotTheVi, dungThe };
