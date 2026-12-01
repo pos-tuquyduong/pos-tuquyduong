@@ -713,9 +713,11 @@ async function main() {
     k("M1 kiem_tra_truoc_khi_giao.js chạy bài này (chayBaiThat('cong_cu/thu_NDAPI1.js'))", /chayBaiThat\('cong_cu\/thu_NDAPI1\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
     const st = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'Settings.jsx'));
     const ak = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'AppKhachHang.jsx'));
-    k('S1 Settings.jsx: hai lưới Phân quyền hiện tiêu đề nhóm (p.nhom); thẻ "📱 App khách hàng" chỉ chủ quán, mã ở CaiDat/AppKhachHang.jsx',
-      (st.match(/tieuDeNhom\(/g) || []).length >= 3 && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /isAdmin && \(\s*<button[\s\S]{0,200}?doiThe\('appKh'\)/.test(st)
-      && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
+    // GON-MENU-2: nút thẻ của trang Cài đặt cũ đã gỡ — thẻ appKh chỉ chủ quán: quyền chi_chu_quan ở bảng thẻ (CaiDat/theCaiDat.js) + nút "App khách hàng" của Quản lý (menu.js) cùng quyền
+    const quyenThe = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'theCaiDat.js')), menuQl = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'QuanLy', 'menu.js'));
+    k('S1 Settings.jsx: hai lưới Phân quyền hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" chỉ chủ quán (bảng thẻ + nút Quản lý), mã ở CaiDat/AppKhachHang.jsx',
+      (st.match(/tieuDeNhom\(/g) || []).length >= 3 && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /appKh: 'chi_chu_quan'/.test(quyenThe)
+      && /\{ ten: 'App khách hàng', to: '\/settings\?the=appKh', quyen: 'chi_chu_quan'/.test(menuQl) && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
     k('S2 AppKhachHang.jsx: tạo / thu hồi qua ndKhoaApi + HoiPin; api.js có ndKhoaApi trỏ /nd-khoa-sao-luu', /ndKhoaApi\.tao\(/.test(ak) && /ndKhoaApi\.thuHoi\(/.test(ak)
       && /<HoiPin /.test(ak) && /export const ndKhoaApi = \{[\s\S]{0,300}'\/nd-khoa-sao-luu'/.test(apiJs));
   }

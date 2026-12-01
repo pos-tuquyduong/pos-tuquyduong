@@ -812,7 +812,7 @@ async function main() {
   k('E2a tab đầu "Việc hôm nay" (viec), thứ hai Pha chế (pc); Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu theo sau (GON-MENU-1 B4)', /TAB_CHINH = \[\s*\{ ma: 'viec'[^}]*\},\s*\{ ma: 'pc'/.test(idx)
     && ['pc', 'ton', 'nh', 'ps', 'dh', 'phieu'].map((m) => idx.indexOf(`ma: '${m}'`)).every((v, i, a) => v > 0 && (i === 0 || v > a[i - 1])));
   k('E2b tab "Cài đặt kho" chỉ chủ / quản lý (trong hàng Thiết lập, chỉ vẽ khi quanLy)', /TAB_THIET_LAP = \[[^\]]*\{ ma: 'caidat', ten: 'Cài đặt kho' \}/.test(idx)
-    && /quanLy && laThietLap\(tab\) && [^\n]*TAB_THIET_LAP/.test(idx) && /tab === 'caidat' && quanLy &&/.test(idx));
+    && /quanLy && laThietLap\(tab\)\s*\?\s*<div[^>]*>[\s\S]*?TAB_THIET_LAP/.test(idx) && /tab === 'caidat' && quanLy &&/.test(idx));   // GON-MENU-2: hàng Thiết lập đổi chỗ hàng chính (một hàng một lúc)
   k('B5f MỘT vòng hỏi 30 s (một setInterval) và vòng đó hỏi số chưa xem', (idx.match(/setInterval/g) || []).length === 1 && /\/kho\/dien-bien\/so/.test(idx));
   k('E2c màn mới có: ViecHomNay · KiemKe · CaiDatKho', ['ViecHomNay', 'KiemKe', 'CaiDatKho'].every((f) => fs.existsSync(path.join(kd, f + '.jsx'))));
   const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
