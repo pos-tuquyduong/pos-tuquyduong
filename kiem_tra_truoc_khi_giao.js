@@ -828,6 +828,7 @@ chayBaiThat('cong_cu/thu_KHOGON2.js');   // KHO-GON-2: pha chế theo kho (tối
 chayBaiThat('cong_cu/thu_NHOMMON1.js');   // NHOM-MON-1: nhóm món dùng chung (chat bàn 41 gắn khi ghép — máy NHOM-MON-1 chưa gắn)
 chayBaiThat('cong_cu/thu_TOPPING1.js');   // TOPPING-1: topping theo món, bán riêng, tiền / kho / sự cố / hoá đơn / tem / App KH
 chayBaiThat('cong_cu/thu_TOPPING2.js');   // TOPPING-2: số phần tối đa mỗi topping theo Cài đặt (mặc định 10, trần 20), PUT, menu quầy + App, đơn
+chayBaiThat('cong_cu/thu_KHOMON1.js');   // KHO-MON-1: nhóm Topping cố định khoá ở máy chủ, topping ⇔ nhóm, lưu món một lần (quyền từng phần), % lệch theo nhóm món, bỏ Nhập từ SX, Kho hai tầng
 chayBaiThat('cong_cu/thu_KHSP1.js');   // KH-SP-1: thông tin ngắn của món (bước 005, cửa ghi, /api/kh/menu)
 chayBaiThat('cong_cu/thu_ANHMON1.js');   // ANH-MON-1: ảnh nhỏ cho món (bước 037, tải / xoá / đọc ảnh, menu có anh, ô ảnh quầy, hợp đồng v21)
 chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới, hoá đơn khách chỉ còn khổ nhiệt
@@ -845,6 +846,7 @@ chayBaiThat('cong_cu/thu_GIAODIEN4b.js');   // GIAO-DIEN-4b: Kho theo mẫu (chi
 chayBaiThat('cong_cu/thu_MATKHAU1.js');   // MATKHAU-1: App đăng nhập mật khẩu (băm, cùng lời sai, 5 / SĐT · 20 / IP), phiên hết khi đổi / quầy xoá, đổi PIN cần PIN cũ hoặc vừa xác minh mã, token 90 ngày
 chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem sơn mài + bill giấy, icon thay emoji, khẩu hiệu thanh bên, hình ly vẽ khi chưa ảnh, khối in giữ nguyên
 chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói…) + quy cách đóng gói — máy chủ tự đổi, giá giữ đ / đơn vị lưu
+chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

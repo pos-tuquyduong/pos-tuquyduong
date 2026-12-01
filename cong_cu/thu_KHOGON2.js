@@ -458,7 +458,8 @@ async function main() {
     soGon(0.0042 * 1000) === '4.2' && soGon(4.199999999999999) === '4.2' && giuSo && soGon(null) === '' && soGon(0.0004) === '0.0004',
     js([soGon(0.0042 * 1000), soGon(1 / 30), soGon(0.0004)]));
   k('D5 MỘT hàm làm tròn gọn (soGon) ở chung.js; ô sửa công thức + ô sửa phiếu dùng nó, SanPham bỏ bản so() chép', /export const soGon = /.test(chung)
-    && /soGon\(d\.luong_hien\)/.test(sp) && /soGon\(d\.luong_hien\)/.test(xp) && !/^const so = /m.test(sp));
+    && /soGon\(d\.luong_hien\)/.test(sp + chung) && /soGon\(d\.luong_hien\)/.test(xp)   /* KHO-MON-1: ô màn món dời sang chung.js (oCua) */ && !/^const so = /m.test(sp));
+  k('D5c KHO-MON-1: ô công thức của màn món tạo ở oCua (chung.js) bằng soGon — không chép lại cách làm tròn', /export function oCua\(sp, dl\) \{[\s\S]*soGon\(d\.luong_hien\)/.test(chung));
   const cd = doc(path.join(kd, 'CaiDatKho.jsx'));
   const dmx = doc(path.join(kd, 'DinhMuc.jsx'));
   k('E2d công tắc ở Cài đặt kho, nhãn "Nhân viên xuất kho không cần duyệt" (chỉ chủ quán); Định mức cùng nhãn, không còn nhãn ngược "cần duyệt"',

@@ -1,101 +1,87 @@
 /**
- * TOPPING-1 (B3) — topping + ghi chú nhanh CÀI THEO TỪNG MÓN, ở Kho › Sản phẩm & công thức (cùng chỗ sửa món — một món sửa ở MỘT chỗ).
- * Máy chủ kiểm quyền (manage_settings, như sửa món) và kiểm dữ liệu (PUT /products/:id, POST /products/:id/chep-nhom). Giá thêm vào ly = giá bán
- * của sản phẩm topping (ô "Giá bán" ở Thông tin bán); ô "Bán riêng" trống = chỉ thêm vào ly.
+ * KHO-MON-1 C7 · B5 — khối topping của màn sửa món (chỉ vẽ; dữ liệu đi theo nút Lưu chung của SanPham.jsx — máy chủ kiểm ở kho/mon.js).
+ *  - Món thường: công tắc "Cho thêm topping" (tắt = chip mờ, lưu danh sách rỗng) → tick topping; "Ghi chú nhanh" ở cuối; nút chép cho cả nhóm (hỏi trước,
+ *    chép dữ liệu ĐÃ LƯU — đang có thay đổi thì lưu trước).
+ *  - Món ở nhóm Topping: giá thêm vào ly (ô giá ở Thông tin bán), công tắc "Bán riêng như một món", "Món được thêm topping này" (tick = topping_cho_mon của
+ *    từng món đó — cùng dữ liệu với công tắc ở từng món). Topping không có ghi chú nhanh.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { productsApi } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import AnhMon from '../BanHang/AnhMon';   // ANH-MON-1: ảnh topping (tải ở Thông tin bán của chính món topping)
+import AnhMon from '../BanHang/AnhMon';
+import HopHoi from './HopHoi';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
-/** Bảng topping (tên, giá thêm, giá bán riêng, còn) — đầu màn Sản phẩm. */
-export function DanhSachTopping() {
-  const [ds, setDs] = useState([]);
-  useEffect(() => { productsApi.list().then((d) => setDs(Array.isArray(d) ? d : [])).catch((e) => baoLoiTu('tải danh sách topping', e)); }, []);
-  const tp = ds.filter((p) => p.la_topping);
-  if (!tp.length) return null;
-  return (
-    <div className="card" style={{ padding: '1rem', marginBottom: '1rem' }}>
-      <h3 className="card-title">Topping</h3>
-      {tp.map((t) => (
-        <div key={t.id} className="kho-dong">
-          <AnhMon anh={t.anh} ten={t.name} kich={32} />
-          <span style={{ flex: 1 }}>{t.name}</span>
-          <span className="kho-nho">thêm {vnd(t.price)} · {t.gia_ban_rieng ? `bán riêng ${vnd(t.gia_ban_rieng)}` : 'không bán riêng'}</span>
-          <b>{t.chua_cong_thuc ? 'chưa công thức' : t.stock_quantity == null ? '—' : t.stock_quantity > 0 ? `còn ${t.stock_quantity}` : 'Hết'}</b>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export default function ToppingMon({ sp }) {
-  const [ds, setDs] = useState(null);
-  const [f, setF] = useState(null);
+export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong, tenNhom, coDoi }) {
   const [moi, setMoi] = useState('');
+  const [hoi, setHoi] = useState(null);
   const [dang, setDang] = useState(false);
-  const tai = () => productsApi.list().then((d) => {
-    const ra = Array.isArray(d) ? d : [];
-    const m = ra.find((p) => p.id === sp.id);
-    setDs(ra);
-    setF(m ? { la_topping: !!m.la_topping, gia_ban_rieng: m.gia_ban_rieng ?? '', topping: m.topping || [], ghi_chu_nhanh: m.ghi_chu_nhanh || [] } : null);
-  }).catch((e) => baoLoiTu('tải topping', e));
-  useEffect(() => { tai(); }, [sp.id]);
-  if (!ds || !f) return null;
+  const lat = (khoa, id) => doi({ [khoa]: f[khoa].includes(id) ? f[khoa].filter((x) => x !== id) : [...f[khoa], id] });
+  const chip = (khoa, p, tat = false) => (
+    <button key={p.id} type="button" className="kho-chip" aria-pressed={f[khoa].includes(p.id)} disabled={tat} onClick={() => lat(khoa, p.id)}>
+      <AnhMon anh={p.anh} ten={p.name} nhom={p.category} kich={20} />{' '}{f[khoa].includes(p.id) && <><Check className="ic" size="1em" />{' '}</>}{p.name}{!p.is_active && ' · đã ẩn'}
+    </button>
+  );
 
-  const dsTp = ds.filter((p) => p.la_topping && p.id !== sp.id);
-  const luu = async () => {
-    if (dang) return;
-    setDang(true);
-    try {
-      await productsApi.update(sp.id, f.la_topping
-        ? { la_topping: 1, gia_ban_rieng: f.gia_ban_rieng === '' ? null : Number(f.gia_ban_rieng), topping_cho_mon: [] }
-        : { la_topping: 0, topping_cho_mon: f.topping, ghi_chu_nhanh: f.ghi_chu_nhanh });
-      baoXong(`Đã lưu topping & ghi chú của ${sp.name}`);
-      tai();
-    } catch (e) { baoLoiTu('lưu topping', e); } finally { setDang(false); }
-  };
+  if (laTp) {
+    return (
+      <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
+        <h3 className="card-title">Topping</h3>
+        <div className="kho-nho">Thêm vào ly: khách chọn trong khung chọn món, cộng {f.price === '' ? '(chưa có giá)' : vnd(f.price)} mỗi phần. Kho trừ theo công thức.</div>
+        <label className="kho-cong-tac">
+          <input type="checkbox" checked={f.ban_rieng} onChange={(e) => doi({ ban_rieng: e.target.checked })} />
+          <span><b>Bán riêng như một món</b><small>Hiện ở tab Topping của màn Bán hàng và App, giá riêng</small></span>
+        </label>
+        {f.ban_rieng && (
+          <div className="kho-form"><label>Giá bán riêng (đồng / phần)
+            <input className="input" type="number" min="1000" step="1000" inputMode="numeric" value={f.gia_ban_rieng} onChange={(e) => doi({ gia_ban_rieng: e.target.value })} /></label></div>
+        )}
+        <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Món được thêm topping này (tick ở đây hay ở từng món đều như nhau)</div>
+        <div className="kho-chip-hang">
+          {dsMonThuong.map((p) => chip('mon_duoc_them', p))}
+          {!dsMonThuong.length && <span className="kho-nho">Chưa có món đang bán.</span>}
+        </div>
+      </div>
+    );
+  }
+
+  const themGc = () => { const x = moi.trim(); if (x && !f.ghi_chu_nhanh.includes(x)) doi({ ghi_chu_nhanh: [...f.ghi_chu_nhanh, x] }); setMoi(''); };
   const chep = async () => {
-    if (dang) return;
     setDang(true);
-    try { const r = await productsApi.chepNhom(sp.id); baoXong(`Đã chép cho ${r.so_mon} món cùng nhóm "${sp.category}"`); } catch (e) { baoLoiTu('chép cho cả nhóm', e); } finally { setDang(false); }
+    try { const r = await productsApi.chepNhom(spId); baoXong(`Đã chép cho ${r.so_mon} món cùng nhóm ${tenNhom}`); } catch (e) { baoLoiTu('chép cho cả nhóm', e); } finally { setDang(false); }
   };
-  const lat = (id) => setF({ ...f, topping: f.topping.includes(id) ? f.topping.filter((x) => x !== id) : [...f.topping, id] });
-  const themGc = () => { const x = moi.trim(); if (x && !f.ghi_chu_nhanh.includes(x)) setF({ ...f, ghi_chu_nhanh: [...f.ghi_chu_nhanh, x] }); setMoi(''); };
   return (
     <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
-      <h3 className="card-title">Topping &amp; ghi chú nhanh</h3>
-      <label className="kho-hang"><input type="checkbox" checked={f.la_topping} onChange={(e) => setF({ ...f, la_topping: e.target.checked })} />
-        Đây là topping (thêm vào ly; giá thêm = giá bán ở trên)</label>
-      {f.la_topping ? (
-        <div className="kho-form">
-          <label>Bán riêng (giá một phần, để trống = không bán riêng)
-            <input className="input" type="number" min="0" step="1000" value={f.gia_ban_rieng} onChange={(e) => setF({ ...f, gia_ban_rieng: e.target.value })} /></label>
-        </div>
-      ) : (
-        <>
-          <div className="kho-nho" style={{ margin: '0.5rem 0 0.25rem' }}>Topping được thêm vào món này</div>
-          <div className="kho-hang" style={{ flexWrap: 'wrap' }}>
-            {dsTp.map((t) => <button key={t.id} className={`btn btn-sm ${f.topping.includes(t.id) ? 'btn-primary' : 'btn-outline'}`} onClick={() => lat(t.id)}>
-              {f.topping.includes(t.id) && <><Check className="ic" size="1em" />{' '}</>}{t.name}</button>)}
-            {!dsTp.length && <span className="kho-nho">Chưa có topping — tạo món, đặt kiểu "Làm sẵn" + công thức, rồi tick "Đây là topping".</span>}
-          </div>
-          <div className="kho-nho" style={{ margin: '0.75rem 0 0.25rem' }}>Ghi chú nhanh (nút ở khung chọn món)</div>
-          <div className="kho-hang" style={{ flexWrap: 'wrap' }}>
-            {f.ghi_chu_nhanh.map((x) => <button key={x} className="btn btn-sm btn-outline" onClick={() => setF({ ...f, ghi_chu_nhanh: f.ghi_chu_nhanh.filter((y) => y !== x) })}>{x} <X className="ic" size="1em" /></button>)}
-            {!f.ghi_chu_nhanh.length && <span className="kho-nho">Chưa có — nếu cũng không có topping, chạm món là vào giỏ</span>}
-          </div>
-          <div className="kho-hang"><input className="input" maxLength={30} placeholder="Thêm ghi chú nhanh, vd Ít đá" value={moi} onChange={(e) => setMoi(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') themGc(); }} /><button className="btn btn-outline" onClick={themGc}>Thêm</button></div>
-        </>
-      )}
-      <div className="kho-hang" style={{ marginTop: '0.75rem' }}>
-        <button className="btn btn-primary" disabled={dang} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu topping & ghi chú'}</button>
-        {!f.la_topping && <button className="btn btn-outline" disabled={dang} onClick={chep}>Chép cho cả nhóm "{sp.category}"</button>}
+      <h3 className="card-title">Topping</h3>
+      <label className="kho-cong-tac">
+        <input type="checkbox" checked={f.co_tp} onChange={(e) => doi({ co_tp: e.target.checked })} />
+        <span><b>Cho thêm topping</b><small>{f.co_tp ? 'Tick những topping khách được chọn cho món này' : 'Bật để chọn topping cho món này'}</small></span>
+      </label>
+      <div className="kho-chip-hang">
+        {dsTopping.map((p) => chip('topping', p, !f.co_tp))}
+        {!dsTopping.length && <span className="kho-nho">Chưa có topping — tạo món ở nhóm Topping.</span>}
       </div>
+      {f.co_tp && !f.topping.length && <div className="kho-nho kho-thieu" style={{ marginTop: '0.5rem' }}>Chưa tick topping nào — khách sẽ chưa thấy topping.</div>}
+      <h3 className="card-title" style={{ marginTop: '1rem' }}>Ghi chú nhanh</h3>
+      <div className="kho-chip-hang">
+        {f.ghi_chu_nhanh.map((x) => <button key={x} type="button" className="kho-chip" onClick={() => doi({ ghi_chu_nhanh: f.ghi_chu_nhanh.filter((y) => y !== x) })}>{x} <X className="ic" size="1em" /></button>)}
+        {!f.ghi_chu_nhanh.length && <span className="kho-nho">Chưa có — nút chọn nhanh ở khung chọn món (vd Ít đá)</span>}
+      </div>
+      <div className="kho-hang" style={{ marginTop: '0.4rem' }}>
+        <input className="input" maxLength={30} placeholder="Thêm ghi chú nhanh, vd Ít đá" value={moi} onChange={(e) => setMoi(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') themGc(); }} />
+        <button type="button" className="btn btn-outline" onClick={themGc}>Thêm</button>
+      </div>
+      {spId && tenNhom && (
+        <div style={{ marginTop: '0.75rem' }}>
+          <button type="button" className="btn btn-outline" disabled={dang || coDoi}
+            onClick={() => setHoi({ tieuDe: `Chép cho cả nhóm ${tenNhom}?`, loi: `Mọi món đang bán ở nhóm ${tenNhom} sẽ có topping và ghi chú nhanh y như món này.`, dongY: 'Chép', onDongY: chep })}>
+            Chép topping & ghi chú cho cả nhóm {tenNhom}</button>
+          {coDoi && <div className="kho-nho">Lưu thay đổi trước rồi mới chép.</div>}
+        </div>
+      )}
+      <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );
 }
