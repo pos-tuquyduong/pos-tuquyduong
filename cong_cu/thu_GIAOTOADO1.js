@@ -146,6 +146,7 @@ async function main() {
 
   // ── T3–T7: hỏng / thiếu / ngoài khung → null; sát khung trong → có ──
   const CA = [
+    // T3–T6: chuỗi không phải số bị so() của ahamove.js (tầng CŨ) đổi thành null trước khi tới toaDoXem — khoá hành vi cả đường, không khoá riêng phần vá.
     ['T3 lat rỗng', 'Số 3 Lat Rỗng, HCM', null],
     ['T4 lat chữ "abc"', 'Số 4 Lat Chữ, HCM', null],
     ['T5 lat "NaN"', 'Số 5 Lat NaN, HCM', null],
@@ -177,11 +178,11 @@ async function main() {
     && t1.j.dia_chi === 'Số 1 Ngõ Có Toạ Độ, HCM' && t1.j.dia_chi_ahamove === 'Ahamove hiểu số 1' && t2.j.dia_chi_ahamove === 'Ahamove hiểu số 2'
     && Number(d1?.km) === 3 && Number(d1?.phi) === 21000 && Number(d2?.phi) === 21000 && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(t1.j.het_han || ''), J([t1.j, t2.j]));
 
-  // ── T12: quá km → 400 như cũ, không dòng log toa_do ──
+  // ── T12: quá km → 400 như cũ, không toa_do; VẪN log một dòng toa_do (ca ghim bị đẩy ra xa — cần chẩn đoán nhất) ──
   l0 = nhatKy.length;
   const t12 = await quay({ dia_chi: XA });
-  k('T12 quá km (50 > 10) → 400 QUA_KHOANG_CACH, không toa_do, không log toa_do', t12.status === 400 && t12.j.code === 'QUA_KHOANG_CACH' && !coTruong(t12.j)
-    && logToaDo(l0).length === 0, J([t12.status, t12.j, logToaDo(l0)]));
+  k('T12 quá km (50 > 10) → 400 QUA_KHOANG_CACH, không toa_do trong trả lời, log đúng một dòng "[GIAO] toa_do khong"', t12.status === 400
+    && t12.j.code === 'QUA_KHOANG_CACH' && !coTruong(t12.j) && J(logToaDo(l0)) === J(['[GIAO] toa_do khong']), J([t12.status, t12.j, logToaDo(l0)]));
 
   // ── H1: hai báo phí cùng lúc → mỗi cái đúng toạ độ của dòng mình ──
   const [ha, hb] = await Promise.all([quay({ dia_chi: 'Số 14 Song Song A' }), quay({ dia_chi: 'Số 15 Song Song B' })]);
