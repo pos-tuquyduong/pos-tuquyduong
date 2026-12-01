@@ -57,7 +57,7 @@ DOT_BIEN = [
   ('VS-SIGNUP-MAT-DS', [(ST, "{products.map(p => {", "{[].map(p => {", 1)], r'✗ B1j '),
   # ── B5 ──
   ('VS-CO-DINH-THIEU', [(PR, "co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })) });", "co_dinh: false })) });", 1)], r'✗ B5h '),
-  ('VS-DEM-BO-MON-AN', [(CH, "dl.san_pham.filter((p) => p.category === ma).length", "dl.san_pham.filter((p) => p.category === ma && Number(p.is_active) === 1).length", 1)], r'✗ B5a '),
+  ('VS-SO-MON-NHOM-BO-AN', [(CH, "dl.san_pham.filter((p) => p.category === ma).length", "dl.san_pham.filter((p) => p.category === ma && Number(p.is_active) === 1).length", 1)], r'✗ B5a '),
   ('VS-XOA-BO-DIEU-KIEN-RONG', [(DS, "disabled={dang || con > 0} onClick={() => setNhap({ ...nhap, xoa: true })}", "disabled={dang} onClick={() => setNhap({ ...nhap, xoa: true })}", 1)], r'✗ B5d '),
   ('VS-XOA-TRUNG-DEM-AN', [(DS, "const con = nhap?.ma ? soMonNhom(dl, nhap.ma) : 0;", "const con = nhap?.ma ? dl.san_pham.filter((p) => p.category === nhap.ma && p.is_active).length : 0;", 1)], r'✗ B5d '),
   ('VS-CO-DINH-CHU-MAT', [(DS, "{n.co_dinh && <span className=\"kho-nho\">nhóm cố định</span>}", "", 1)], r'✗ B5c '),
@@ -71,7 +71,7 @@ DOT_BIEN = [
   ('VS-DEM-BO-TRANG-THAI', [(PR, "WHERE o.status NOT IN ('cancelled', 'refunded') AND DATE(o.created_at) >= ?", "WHERE DATE(o.created_at) >= ?", 1)], r'✗ B6j '),
   ('VS-NGAY-30-CHAN', [(PR, "addDaysToDateString(getNow().slice(0, 10), 1 - SO_NGAY_BAN_CHAY)", "addDaysToDateString(getNow().slice(0, 10), 0 - SO_NGAY_BAN_CHAY)", 1)], r'✗ B6k '),
   ('VS-NGAY-28-CHAN', [(PR, "addDaysToDateString(getNow().slice(0, 10), 1 - SO_NGAY_BAN_CHAY)", "addDaysToDateString(getNow().slice(0, 10), 2 - SO_NGAY_BAN_CHAY)", 1)], r'✗ B6k '),
-  ('VS-DEM-BO-MON-AN', [(PR, "LEFT JOIN pos_products p ON p.category = g.ma\n", "LEFT JOIN pos_products p ON p.category = g.ma AND p.is_active = 1\n", 1)], r'✗ B6j '),
+  ('VS-BAN-CHAY-BO-MON-AN', [(PR, "LEFT JOIN pos_products p ON p.category = g.ma\n", "LEFT JOIN pos_products p ON p.category = g.ma AND p.is_active = 1\n", 1)], r'✗ B6j '),
   ('VS-DEM-BO-NHOM-0', [(PR, "      LEFT JOIN pos_products p ON p.category = g.ma", "      JOIN pos_products p ON p.category = g.ma", 1)], r'✗ B6i '),
   ('VS-DEM-KHONG-QUYEN', [(PR, "router.get('/nhom/ban-chay', authenticate, checkPermission('manage_settings'),", "router.get('/nhom/ban-chay', authenticate,", 1)], r'✗ B6o '),
   ('VS-DEM-GHI-THU-TU', [(PR, "res.json({ success: true, tu_ngay: tuNgay,", "await run('UPDATE pos_nhom_mon SET thu_tu = -thu_tu'); res.json({ success: true, tu_ngay: tuNgay,", 1)], r'✗ B6n '),
