@@ -4,7 +4,7 @@
  *    (ThanhLuu ghi vào thayDoiKho — Kho/index.jsx hỏi khi đổi tab); đóng / tải lại trình duyệt → hộp beforeunload của trình duyệt (Q4).
  *  - Thanh Lưu dính đáy CHỈ khi có thay đổi (ThanhLuu + useThayDoi dùng chung). Lưu = MỘT yêu cầu POST / PUT /kho/mon (máy chủ kiểm quyền từng phần,
  *    một giao dịch). Topping đang dùng ra khỏi nhóm / món có topping vào nhóm Topping → máy chủ 409 CAN_XAC_NHAN → hỏi rồi gửi lại kèm xac_nhan_go.
- *  - Ảnh giữ đường riêng (ANH-MON-1: thu nhỏ ở máy, máy chủ kiểm + lưu ≤ 120 KB).
+ *  - Ảnh giữ đường riêng (ANH-MON-1 → ANH-MON-2: thu nhỏ ở máy, tối đa 1000 × 1000, tự hạ chất lượng; máy chủ kiểm + lưu ≤ 200 KB).
  *  - KHO-THE-1: C2 dòng xanh "Đang bán ở quầy" / đỏ "Chưa bán được: …" (máy chủ /kho/mon/:id/trang-thai — đúng vị từ quầy, theo dữ liệu ĐÃ LƯU; chủ quán 5A:
  *    hết hàng là dòng vàng riêng), bấm lý do → cuộn tới ô. C3 khối ít dùng gập dưới "Thêm chi tiết ▸" (chỉ gập — thân gửi đi không đổi; có giá trị → mở sẵn).
  *    C4 ô ảnh hiện cả khi "+ Thêm món": giữ ảnh, Lưu = tạo món MỘT lần rồi tải ảnh (luuMonKemAnh — ảnh lỗi không tạo món hai lần).
@@ -106,7 +106,7 @@ function AnhMonSua({ sp, onDoi }) {
       <label className="btn btn-outline">{dang ? 'Đang tải…' : anh ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}
         <input type="file" disabled={dang} accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
-      <span className="kho-nho">{co ? `Ảnh ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về ${CO_ANH}×${CO_ANH}`}</span>
+      <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );
 }

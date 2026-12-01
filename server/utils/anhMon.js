@@ -4,7 +4,7 @@
  */
 const { loaiAnh } = require('../nd/tinh');
 
-const GIOI_HAN_ANH = 120 * 1024;                    // byte — quá → 413 ANH_QUA_LON (bộ đọc thân chặn, một chỗ)
+const GIOI_HAN_ANH = 200 * 1024;                    // ANH-MON-2 (trước 120 KB; quầy thu về 1000 × 1000) — byte — quá → 413 ANH_QUA_LON (bộ đọc thân chặn, một chỗ)
 const GIOI_HAN_ANH_PHIEU = 400 * 1024;              // KHO-GON-2 B3: ảnh hoá đơn phiếu nhận (đã thu nhỏ ở máy: cạnh dài 1280, JPEG 0,6)
 const GIOI_HAN_ANH_NGUYEN_LIEU = 23 * 1024;         // KHO-THE-1 E1 (chủ quán 2A): ảnh nhận diện nguyên liệu — base64 vừa MỘT ô Excel (32.767 ký tự) → nằm trong sao lưu
 const SO_ANH_PHIEU_TOI_DA = 3;                      // KHO-GON-2 B3: tối đa ảnh / phiếu nhận

@@ -526,9 +526,9 @@ async function main() {
   muc('[G] màn hình (phép tĩnh — dùng thật là thử tay)');
   const kd = path.join(GOC, 'client', 'src', 'pages', 'Kho');
   const idx = doc(path.join(kd, 'index.jsx'));
-  // KHO-MON-1 D1 (chủ quán 29.11 C1): hàng chính việc hằng ngày, Đặt hàng cuối hàng chính; Thiết lập (Món & công thức · Nguyên liệu · Định mức) sau
-  const thuTu = ['pc', 'nh', 'ps', 'ton', 'phieu', 'dh', 'sp', 'nl', 'dm'].map((m) => idx.indexOf(`ma: '${m}'`));
-  k('G1 tab: Pha chế · Nhận hàng · Phát sinh lên trước, Đặt hàng cuối hàng chính, rồi hàng Thiết lập', thuTu.every((v, i) => v > 0 && (i === 0 || v > thuTu[i - 1])), JSON.stringify(thuTu));
+  // KHO-MON-1 D1 → GON-MENU-1 B4: hàng chính việc hằng ngày; Thiết lập sau
+  const thuTu = ['pc', 'ton', 'nh', 'ps', 'dh', 'phieu', 'sp', 'nhomgia', 'nl', 'dm'].map((m) => idx.indexOf(`ma: '${m}'`));
+  k('G1 tab (GON-MENU-1 B4, chủ quán 2A): Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu, rồi hàng Thiết lập (Món · Nhóm & giá bán · Nguyên liệu · Định mức)', thuTu.every((v, i) => v > 0 && (i === 0 || v > thuTu[i - 1])), JSON.stringify(thuTu));
   k('G2 MỘT vòng hỏi chờ duyệt (một setInterval trong index.jsx), quản lý bỏ đơn cần chủ quán', (idx.match(/setInterval/g) || []).length === 1 && /can_chu_quan/.test(idx));
   const chon = doc(path.join(kd, 'ChonNguyenLieu.jsx'));
   k('C3 bộ chọn: khung "Đã chọn", tab "Sắp hết & hay mua", tab nhóm, ô lọc tên', /Đã chọn/.test(chon) && /Sắp hết & hay mua/.test(chon) && /boDau/.test(chon) && /nhom/.test(chon));

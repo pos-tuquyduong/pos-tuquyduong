@@ -260,14 +260,14 @@ async function main() {
   k('D5d màn Bán hàng KHÔNG thêm lời gọi máy chủ mới: BanHangMoi.jsx không có `fetch(` và không import thêm API ngoài danh sách cũ', !/\bfetch\s*\(/.test(bhm) && /import \{ api, customersV2Api, goiNapApi, ordersApi, productsApi, thanhToanApi \} from '\.\.\/\.\.\/utils\/api'/.test(bhm));
 
   // ═══ E · Quản lý ═══
-  muc('E1 · 6 thẻ nhóm có ô icon màu');
+  muc('E1 · 5 thẻ nhóm có ô icon màu');
   let MN = null;
   try { MN = dung(`export * from ${J(['pages', 'QuanLy', 'menu.js'])};`); } catch (e) { k('E1a nạp được menu.js', false, String(e.message).split('\n')[0]); }
-  const MAU_NHOM = { 'Món & giá': 'vang', 'Cài đặt quán': 'vang', 'Khách & thẻ': 'lam', 'Nhân viên': 'lam', 'Khuyến mãi': 'do', 'Tiền & báo cáo': 'luc' };
+  const MAU_NHOM = { 'Cài đặt quán': 'vang', 'Khách & thẻ': 'lam', 'Nhân viên': 'lam', 'Khuyến mãi': 'do', 'Tiền & báo cáo': 'luc' };
   const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx');
   if (MN) {
     const nhom = MN.luoiQuanLy(() => true);
-    k('E1a luoiQuanLy(chủ quán) vẫn đủ 6 nhóm', nhom.length === 6, nhom.map((g) => g.ten).join(' · '));
+    k('E1a luoiQuanLy(chủ quán) còn đủ 5 nhóm (GON-MENU-1: bỏ khối "Món & giá")', nhom.length === 5, nhom.map((g) => g.ten).join(' · '));
     for (const g of nhom) {
       k(`E1b nhóm "${g.ten}": mau = ${MAU_NHOM[g.ten]} + có tên icon`, g.mau === MAU_NHOM[g.ten] && typeof g.icon === 'string' && /^[A-Z][A-Za-z0-9]+$/.test(g.icon), `mau=${g.mau} icon=${g.icon}`);
       k(`E1c nhóm "${g.ten}": QuanLy.jsx nhập + ánh xạ icon ${g.icon} từ lucide-react`, typeof g.icon === 'string' && (ql.match(new RegExp(`\\b${g.icon}\\b`, 'g')) || []).length >= 2 && /from 'lucide-react'/.test(ql));
