@@ -285,3 +285,14 @@ F3 dot_bien.py 40 / 40 BẮT · F4 /soat-bao-mat ĐẠT, /ra-soat 3 vòng + vòn
 - BỎ — người gác chặn lệnh chạy file có cụm bí mật chưa commit (B-BIMAT-CHU ×4): đã có luật trong skill (commit trước / Edit) — làm đúng luật là đủ.
 - BỎ — cây nông lúc mở phiên (npm test đỏ "bad revision"): đã có bước 1.3 unshallow — một lần.
 HEAD ĐÃ KIỂM: 8448c125
+
+## Chat bàn 44 soát lần cuối (01.12.2026)
+- Duyệt chủ quán 1A–5A + mục 12 + ngân sách ~730 (chat soát kế hoạch 11:50). Máy xong: soát 3 vòng + vòng sửa 4, soát bảo mật ĐẠT, đột biến 40/40, cổng chạy ĐẠT.
+- Ghép main 00ce1438 (#121 sổ, #122 ANH-MON-2, #123 GIAO-TOA-DO-1, #124 GON-MENU-1): xung đột anh.js (giữ ANH_NGUYEN_LIEU + ANH_MON của ANH-MON-2 có tran/ha),
+  chung.js (giữ cả hàm KHO-THE-1 lẫn hàm GON-MENU-1), SanPham.jsx (chú thích đầu file — lấy dòng ảnh của ANH-MON-2), dist build lại.
+- Chạy trên head: KHOTHE1 104/0 · KHOMON1 121/0 · KHOGON2 95/0 · KHODONVI1 62/0 · KHO2b 79/0 · BAO1a 101/0 · GONMENU1 77/0 · ANHMON1 80/0 · ANHMON2 26/0 ·
+  GIAOTOADO1 38/0 (SỐ CA không đổi). `--day-du` PASS 151 · FAIL 1 (thu_NDAPI1 — môi trường hộp cát chat, y trên main). Cổng tĩnh ĐẠT sau dòng dưới.
+- Phát hiện chat: ANH_NGUYEN_LIEU chưa dùng vòng hạ chất lượng của ANH-MON-2 (tran 23 KB) — Safari JPEG có thể vượt 23 KB (máy đã ghi CHƯA KIỂM) → đưa vào
+  KHO-SUA-LOAT-1 hoặc việc sau. Máy hỏi: huỷ phiếu nhận giữ giá (chat đồng ý giữ) · lô 0đ không kéo giá nhập về 0 → KHO-SUA-LOAT-1.
+
+HEAD ĐÃ KIỂM: 55152893
