@@ -50,7 +50,8 @@ nhưng mọi lần sửa, dù ai sửa, đều có lý do và để lại dấu 
   `sua_nguyen_lieu` trong TEN_LOAI_DB: "<người> sửa N nguyên liệu — <lý do>"; `chuY` khi người sửa KHÔNG phải chủ quán). Đổi NHÓM giữ nội dung KHO-THE-1 A6
   (% hao hụt cũ → mới) trong cùng dòng — KHÔNG ghi hai dòng cho một lần đổi nhóm.
 - A5 Mọi đường đang ghi các trường ở A2 đi qua hàm A1: PUT /kho/nguyen-lieu/:id (sửa một), đường sửa loạt mới, sửa tại chỗ trên thẻ (KHO-THE-1 A3), đổi nhóm
-  (KHO-THE-1 A6), PUT /kho/nguong (ngưỡng — thêm lý do + nhật ký, giữ màn Cài đặt kho). Kế hoạch `grep` liệt kê ĐỦ (K4) — mọi UPDATE kho_nguyen_lieu ngoài hàm
+  (KHO-THE-1 A6). **Ngưỡng "báo sắp hết" CHỈ còn ở bảng sửa loạt (chủ quán 01.12 17:20, "mỗi thứ một chỗ"): BỎ danh sách ngưỡng khỏi Cài đặt kho
+  (CaiDatKho.jsx) và bỏ / dồn đường PUT /kho/nguong vào hàm A1 — không còn đường ghi ton_toi_thieu thứ hai.** Kế hoạch `grep` liệt kê ĐỦ (K4) — mọi UPDATE kho_nguyen_lieu ngoài hàm
   A1 phải được giải thích (vd KHO-THE-1 tự đặt gia_nhap theo lô mới nhất khi nhập — giữ nguyên, ghi rõ trong kế hoạch, KHÔNG cần lý do vì là việc nhập hàng).
 ### B. Quyền — gom về "Ai được làm gì" (P1, P2)
 - B1 Ba quyền mới nhóm **"Kho"** trong danh sách users.js (nhãn tiếng Việt, `nhom: 'Kho'`):
@@ -82,6 +83,8 @@ nhưng mọi lần sửa, dù ai sửa, đều có lý do và để lại dấu 
 ### E. Nhà cung cấp (N1)
 - E1 Màn riêng **Kho › Thiết lập › Nhà cung cấp** (chuyển khối "Nhà cung cấp" khỏi NguyenLieu.jsx): Tên · SĐT · Ghi chú · số nguyên liệu hay mua · số lô đã nhập ·
   Đang dùng / Ngừng dùng. "＋ Thêm" (tên bắt buộc, SĐT tuỳ chọn) KHÔNG hỏi lý do; "＋ Thêm" ở chỗ chọn nhà cung cấp (KHO-THE-1 B3) giữ nguyên.
+- E0 Tab "Nhà cung cấp" đặt trong Kho › Thiết lập, sau "Nguyên liệu" (GON-MENU-2 đã sắp hàng Thiết lập: Món & công thức · Giá bán · Nguyên liệu · Định mức · Hao hụt · Cài
+  đặt kho) — chèn đúng một chỗ, không lối tắt từ Quản lý.
 - E2 Sửa tên / SĐT / ghi chú / Ngừng dùng → lý do + nhật ký qua cùng cơ chế A1 / A4 (đối tượng nha_cung_cap) + cùng quyền `kho_sua_nguyen_lieu`. Xoá chỉ khi chưa
   nguyên liệu, lô, phiếu nào dùng (+ lý do); đã dùng → chỉ Ngừng dùng (lịch sử lô / phiếu vẫn hiện tên lúc đó). Đường chung duong.js:90 tách cho nha-cung-cap;
   **nhóm nguyên liệu giữ như cũ** (ngoài phạm vi — ghi Phát hiện nếu thấy cần).
@@ -89,7 +92,7 @@ nhưng mọi lần sửa, dù ai sửa, đều có lý do và để lại dấu 
 - F1 `cong_cu/thu_KHOSUALOAT1.js` (giả lập máy chủ thật + CSDL thử) ĐỎ trên gốc. Ca bắt buộc: sửa một / sửa loạt 3 nguyên liệu → đúng cột, đúng nhật ký (mỗi
   trường một dòng, cùng mã lượt), một dòng Diễn biến; thiếu lý do → 400, không ghi gì; `cu` lệch (người khác vừa sửa) → 409, không ghi gì; dòng thứ 3 lỗi (tên
   trùng) → cả lượt không ghi; trường cấm (don_vi_luu, ton…) → 400; không đổi gì → 200 không nhật ký; quản lý chưa có quyền → 403, có quyền → 200 + Diễn biến
-  chú ý; nhân viên có dòng allowed = 1 vẫn 403; chủ quán → không chú ý; PUT /kho/nguong không lý do → 400, có → nhật ký; đổi nhóm → MỘT dòng Diễn biến có %
+  chú ý; nhân viên có dòng allowed = 1 vẫn 403; chủ quán → không chú ý; Cài đặt kho không còn danh sách ngưỡng + không còn đường ghi ngưỡng ngoài hàm A1 (đường cũ /kho/nguong → 404 hoặc gọi A1 có lý do — kế hoạch chọn); đổi nhóm → MỘT dòng Diễn biến có %
   hao hụt; nhà cung cấp: thêm không lý do OK, sửa thiếu lý do 400, xoá khi đã có lô → 409; nâng cấp chép quyền đúng 4 tổ hợp (ql 1/0 × nv cần duyệt 0/1) và chạy
   lại không đổi; sau nâng cấp chỉnh tồn tay / xuất của nhân viên theo pos_permissions (đổi khoá cũ trong pos_settings KHÔNG còn tác dụng); PUT
   /users/permissions bởi quản lý có manage_permissions → 403, chủ quán → 200; nhân viên xem nhật ký không thấy giá; bảng nhật ký có trong sao lưu.
