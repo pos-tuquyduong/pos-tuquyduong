@@ -72,6 +72,14 @@ DOT_BIEN = [
   ('BV-THIEU-KHACH', [(BK, 'if (await thieuTrangKhach(', 'if (false && await thieuTrangKhach(', 1)], r'✗ X17 '),
   ('VS-PHIEN-KHOI-PHUC', [(XT, 'phienSo: Number(phienSo) + 1 });', 'phienSo: 0 });', 1)], r'✗ X16c '),
   ('BV-NHAT-KY-KHONG-KHOI-PHUC', [(BK, "  'pos_xoa_tai_khoan',   // XOA-TK-1", '  // XOA-TK-1', 1)], r'✗ X17b '),
+  # ── vòng sửa 1 (soát lần 2: lỗi 1, 2, 3, 5) ──
+  ('BV-SAO-LUU-RIENG', [(XT, 'for (const ten of ids.length ? dich(bang) : []) {', 'for (const ten of ids.length ? dich(bang).slice(0, 1) : []) {', 1)], r'✗ X11b '),
+  ('BV-SDT-RONG', [(XT, '  if (!p) return;   // SĐT rỗng', '  // SĐT rỗng', 1)], r'✗ X17e '),
+  ('BV-THIEU-DONG', [(XT, 'daXoa.some((id) => id <= lonNhat && !idsKhach.has(id))', 'false', 1)], r'✗ X17c '),
+  ('VS-THIEU-DONG-MOI', [(XT, 'daXoa.some((id) => id <= lonNhat && !idsKhach.has(id))', 'daXoa.some((id) => !idsKhach.has(id))', 1)], r'✗ X16a '),
+  ('VS-APP-LEFT-JOIN', [(XT, "JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id",
+                         'JOIN pos_phien_thanh_toan p ON p.id = a.phien_id LEFT JOIN pos_orders o ON o.id = p.order_id', 1),
+                        (XT, "AND o.status NOT IN ('cancelled', 'refunded') AND a.tien_trinh_quay <> 'xong')", "AND COALESCE(o.status, '') NOT IN ('cancelled', 'refunded') AND a.tien_trinh_quay <> 'xong')", 1)], r'✗ X8b2 '),
   # ── C1: CORS ──
   ('VS-CORS-MO', [(ND, 'router.use(cors({ origin: TEN_MIEN_APP,', 'router.use(cors({ origin: true,', 1)], r'✗ X22b '),
   ('BV-CORS-IPHONE', [(ND, "'https://app-kh.pages.dev', NGUON_APP_IPHONE];", "'https://app-kh.pages.dev'];", 1)], r'✗ X22a '),

@@ -600,6 +600,9 @@ async function main() {
     // lượt đăng nhập SAI bằng SĐT cũ SAU khi xoá (X19b) là dấu vết mới của người gõ, không phải dữ liệu tài khoản — đếm riêng, phải không đổi
     const lanThu = async () => Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [A.sdt])).n);
     const lt = await lanThu();
+    const lonNhat = Math.max(...khachCu.map((x) => Number(x.id)));
+    const sau = (await db.query('SELECT khach_id FROM pos_xoa_tai_khoan')).filter((r) => r.khach_id > lonNhat);
+    k('X16e tiền đề (K5): có khách tạo SAU ngày chụp file rồi tự xoá (id > id lớn nhất của file) — X16a phải KHÔNG bị chặn vì họ', sau.length >= 1, JSON.stringify(sau));
     const r16 = await gui(tep([['Khách hàng', khachCu], ['Đăng ký mới', dkTruoc]]));
     const con = await quet([A.sdt, TEN_A, 'Xoáthử', NGAY_SINH_A, EMAIL_A, qrA].filter(Boolean), ['pos_kh_lan_thu']);
     k('X16a khôi phục file cũ (Khách hàng + Đăng ký) → 200, quét toàn CSDL KHÔNG còn SĐT / tên / địa chỉ cũ của A', r16.status === 200 && con.length === 0 && await lanThu() === lt,
