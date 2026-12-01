@@ -64,7 +64,12 @@ DOT_BIEN = [
     "    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho',   // KHO-THE-1 C3: món mới mặc định Pha khi có đơn han_ngay:", 1)], r'✗ T16d '),
   ('BV-SUA-GIA', [(D, "  if (!moi.loi && cu.loai === 'PN') await capNhatGiaPhieu(tx, id);", "", 1)], r'✗ T9j '),
   ('BV-GIA-DOI-DV', [(CH, ": String(Math.round((Number(gia) * b.so_luu) / a.so_luu));", ": gia;", 1)], r'✗ T21 '),
-  ('BV-DOI-TEN-TRUNG', [(D, "      if (trung && trung !== Number(req.params.id)) return tenTrung(res);", "", 1)], r'✗ T13d '),
+  ('BV-DOI-TEN-TRUNG', [(D, "      if (await ghiNguyenLieu.trungKhac(csdl, bang, v[0], Number(req.params.id))) return tenTrung(res);", "", 1)], r'✗ T13d '),
+  # ── vòng sửa 2 ──
+  ('BV-LUC-LO', [(D, "thayCho: id, lyDo: lyDoCua(req), ep: true, lucLo });", "thayCho: id, lyDo: lyDoCua(req), ep: true });", 1)], r'✗ T9[kl] '),
+  ('VS-LUC-LO-KHO', [(NH, "  await ghiKhoNhan(tx, id, lucLo);", "  await ghiKhoNhan(tx, id, luc);", 1)], r'✗ T9[kl] '),
+  ('BV-TRUNG-CU', [(G, "  if (ds.some((x) => Number(x.id) === id && tinh.tenKhongDau(x.ten) === khoa)) return false;\n", "", 1)], r'✗ T13f '),
+  ('BV-DOI-CHIP-GIA', [(CH, "export const nhapKhiDoiChip = (n, dv) => ({ ...n, dv, gia: '' });", "export const nhapKhiDoiChip = (n, dv) => ({ ...n, dv });", 1)], r'✗ T21b '),
   ('BV-XOA-ANH-NL', [(D, "? (await quyCach.donMoCoi(tx, id), await anhNguyenLieu.donMoCoi(tx, id), true)", "? (await quyCach.donMoCoi(tx, id), true)", 1)], r'✗ T20g '),
 ]
 

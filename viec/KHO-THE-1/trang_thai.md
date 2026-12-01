@@ -114,3 +114,36 @@ Tên đột biến thêm: VS-CHU-THICH-NUOT · BV-SUA-GIA · BV-GIA-DOI-DV · BV
 - mon.trangThaiBan: lý do "chưa có giá" viết lại vế giá của products.js:63 (chỉ để giải thích; màu đỏ / xanh lấy từ sellable). Nếu products.js đổi luật giá thì
   lý do có thể lệch — gom vế giá thành hàm chung khi chạm products.js.
 - 1A: giá nhập tự đổi theo lô mới nhất CHƯA có quy tắc / màn đối soát (LUAT §5) — gom vào việc KHO-SUA-LOAT-1 hoặc màn Đối soát.
+
+## Soát độc lập — vòng 2 (/ra-soat, 01.12) — chép nguyên văn
+KHÔNG ĐẠT
+
+Nói ngắn: bốn lỗi vòng 1 đã được sửa đúng. Mình chạy lại thấy 4 đột biến mới đều bị bắt, đối chứng xanh 95 đạt · 0 hỏng. `--day-du` ra PASS 148 · FAIL 0, `dist` khớp `src`. Soát lại toàn bộ thì ra 4 lỗi mới, trong đó 1 lỗi đúng khuôn của lỗi 4 vòng 1 (giá và đơn vị phải đi một cặp) còn sót ở chỗ đổi chip của "Thêm nguyên liệu". Lỗi đáng sửa trước nhất là sửa phiếu nhận làm lệch hạn dùng và ngày nhập của lô.
+
+LỖI TÌM ĐƯỢC:
+1. server/kho/loNguyenLieu.js:61 và :87 + nhapHang.js:85 + duong.js:337 + XemPhieu.jsx:99 — NHẸ (hạn / ngày, không tiền; lệch dữ liệu thẻ). Sửa phiếu nhận tạo lô mới với `tao_luc` = giờ SỬA; màn sửa gửi lại `han_dung` cũ → 1A tính `han_ngay` = han_dung − tao_luc tụt (nhận 01.12 hạn 7 ngày, sửa 05.12 → 3), `lo_truoc.han_ngay` điền sẵn 3; "Lô số 2 · nhập dd.mm", "cũ nhất nhập" và sắp xếp "Nhập gần nhất" hiện ngày sửa. Khuôn: K4 — đường sửa phiếu xuất giữ giờ làm thật (`duLieu.suaPhieu` dùng `lucLam: cu.duyet_luc`, duLieu.js:313-317), đường sửa phiếu nhận thì không. K3 — T9b chỉ kiểm số lô và lượng. Căn cứ: đọc code (người gác chặn file nháp chạy ca thật).
+2. client/src/pages/Kho/TheNguyenLieu.jsx:41 (`doiChip` của "Thêm nguyên liệu") — NẶNG theo thang (giá vốn ghi vào lô, rồi 1A chép sang `gia_nhap`). Dễ xảy ra thấp, dòng xem trước có hiện số sai. Đổi chip đơn vị (g → ml / cái) đặt lại đơn vị của khối "Đang có sẵn" nhưng GIỮ NGUYÊN ô giá (120.000 đ/kg → 120.000 đ/ml → 120.000.000 đ/lít). K4 — đúng khuôn lỗi 4 vòng 1, mới sửa ở KhoiNhapLo, chưa sửa ở chip của TheMoi. Chưa có ca thử.
+3. server/kho/duong.js:106-107 + ghiNguyenLieu.js:102-106 — NHẸ. Đã có sẵn hai dòng trùng không dấu từ trước (UNIQUE chỉ so đúng chữ) → PUT dòng thứ hai giữ nguyên tên vẫn 409 TEN_TRUNG (`timTrung` dùng `.find`, trả id dòng kia) → không sửa được SĐT, không ngừng dùng được. Cùng lỗi ở nhóm. K5 (dữ liệu cũ). Cách gọn: chỉ chặn khi tên không dấu MỚI khác tên không dấu hiện tại của chính dòng đó, hoặc tìm mọi dòng khớp có id khác.
+4. client/src/pages/Kho/chung.js:56 — NHẸ. JSDoc "C3: chuyển món CHƯA định lượng vào nhóm Topping…" thuộc `kieuSauDoiNhom` nhưng `giaKhiDoiDonVi` chèn vào giữa nên nằm lạc. K7 / K1.
+
+NGHI NGỜ:
+- Huỷ phiếu nhận DUY NHẤT có giá (loNguyenLieu.js:59-62 chỉ ghi khi còn lô có giá): `gia_nhap` giữ giá của lô đã huỷ; A2 đã bỏ ô sửa giá nhập nên giá gõ nhầm kẹt tới lần nhận sau, kéo sai giá vốn pha chế và tiền hao hụt. Cần chủ quán chọn: trả về trống hay giữ số.
+- T21 khoá nối dây KhoiNhapLo chỉ bằng dò chuỗi `/giaKhiDoiDonVi\(/`: đảo đối số vẫn xanh (K3). T16c dò suông (nay T16d bù phần trường của oCua).
+- Ảnh (anh.js:35-36, AnhNguyenLieu.jsx:45-48): máy không xuất được WebP (Safari) → JPEG 320 px 0,6 có thể vượt 23 KB → 413; màn không tự hạ chất lượng, không kiểm cỡ trước khi gửi. Chưa đo.
+- KhoiCongThuc.jsx:56 (taoNL): dùng `f.dong` chụp trước hai lần `await` — sửa ô số dòng khác trong lúc chờ sẽ bị ghi đè.
+- Quản lý thêm món mới: màn hiện chip "Pha khi có đơn" (oCua) nhưng `than()` không gửi phần công thức vì không phải chủ (SanPham.jsx:182) → máy chủ tạo món "chưa định lượng", dòng trạng thái chỉ báo sau khi Lưu.
+- Kế hoạch mục 12.10 hứa ca "khôi phục sao lưu đưa bảng ảnh về": không có ca (T20h chỉ dò BACKUP_TABLES); trang_thai không nói đã bỏ ca đã hứa (K1).
+- Hiệu năng (chưa đo): loCon gọi soLo trên mọi lô mỗi GET /ton; AnhNho tải ảnh JSON base64 từng nguyên liệu, chỉ nhớ trong bộ nhớ trang; URL.createObjectURL không thu hồi.
+
+TRẢ LỜI 8 MỤC (tóm): K3 — ca vòng sửa đỏ trước vòng sửa, 4/4 đột biến mới BẮT, đối chứng 95/0; điểm yếu T21 / T16c dò chuỗi, T9b không kiểm hạn / ngày nhập. K4 — cập nhật giá theo lô đủ 3 đường ghi + huỷ + sửa; "giá + đơn vị" 2 chỗ đổi đơn vị, TheNguyenLieu:41 chưa (lỗi 2); trùng không dấu lệch dữ liệu cũ (lỗi 3); chú thích dán giữa dòng 0 chỗ, lạc dòng 1 chỗ (chung.js:56). K5 — PUT nhóm / ncc giữ tên, đổi hoa thường qua; dữ liệu cũ trùng không dấu BỊ CHẶN (lỗi 3); DON_VI_DA_DUNG, han_ngay sai, tên quy cách tự do, thêm thân cũ, duyệt phiếu cũ đều qua. K1 — chung.js:56; loNguyenLieu.js:53-54 kể nơi gọi chưa đủ (thiếu huỷ / sửa qua capNhatGiaPhieu); kế hoạch 12.10. Đường tiền — máy chủ không tin số màn đã đổi (quyCach giaVeLuu); 1A đủ đường; lệch hạn / ngày sau sửa (lỗi 1) và huỷ lô có giá duy nhất (nghi ngờ); nhân viên gỡ khoá giá theo KHOA_GIA. P1 — dist khớp src. Đơn giản — theNguyenLieu.js:42-43 đọc kho_nguyen_lieu lần hai; loCon xếp số lô toàn kho; ảnh JSON base64 có thể theo khuôn ảnh món (chủ quán quyết).
+
+NGHIỆM THU: 20/21 mục có bằng chứng (A1–A6, B1–B4, C1–C4, D1–D2, E1, F1–F3 — T1–T21, K5a–d; 32 đột biến). Mục thiếu: F4 — chờ bước sau (/soat-bao-mat, cổng, 3 thao tác thử tay). Có bằng chứng nhưng hành vi chưa đúng: A5 (lỗi 1), A1 (lỗi 2), E1 (thiếu ca khôi phục kế hoạch 12.10 hứa).
+
+CHƯA SOÁT ĐƯỢC: không chạy ca thật cho lỗi 1 và 3 (người gác chặn file nháp có chữ khoá ký giả); chỉ chạy 4/32 đột biến; không chạy cổng; không chụp lại Chrome; không thử điện thoại; không đo JPEG dự phòng trên Safari; chưa soát bảo mật sâu (đã đọc: quyền kiểm trước khi đọc byte ảnh, kiểm byte đầu, giới hạn 23 KB, nhân viên chỉ xem).
+
+BÀI HỌC:
+- KHOÁ: ca "sửa phiếu nhận ngày D+4 giữ hạn cũ → han_ngay nguyên liệu, lo_truoc.han_ngay và ngày nhập của lô KHÔNG đổi", kèm đột biến bỏ giờ nhận thật.
+- KHOÁ: ca đổi đơn vị (cả chip của "Thêm nguyên liệu") thì giá đổi theo hoặc ô giá trống — không dò chuỗi.
+- KHOÁ: ca "hai nhà cung cấp trùng không dấu có sẵn → PUT SĐT dòng thứ hai → 200".
+- NGUYÊN TẮC (K4): sửa một chỗ "giá + đơn vị" thì grep MỌI chỗ đổi đơn vị trong cả thư mục màn; đường sửa phiếu (huỷ + tạo mới) phải giữ giờ làm thật của phiếu cũ cho MỌI loại phiếu.
+- NGUYÊN TẮC (K7): thêm hàm mới thì đặt SAU khối chú thích + hàm cũ, không chèn vào giữa.
