@@ -185,8 +185,8 @@ async function main() {
   k('L5b `code` đúng 40 ký tự → in nguyên mã', l.length === 1 && l[0] === `[GIAO] ahamove_loi status=400 ma=${MA_40}`, J(l));
   l = await motLog({});
   k('L6 thân JSON không có `code` → ma=-', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-', J(l));
-  l = await motLog({ code: 12345 });
-  k('L6b `code` là số → ma=-', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-', J(l));
+  l = await motLog({ code: true });
+  k('L6b `code` không phải chữ (true) → ma=-', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-', J(l));
 
   // ── KH: /api/kh/giao/bao-phi — chữ mới, thân đúng { error, code } (KHÔNG ly_do) ──
   A.baoPhi = { st: 503 };

@@ -54,7 +54,7 @@ DOT_BIEN = [
   ('VS-bo-ve-chu-cai', [(AH, MA_RE, "/^[A-Za-z0-9_]{1,40}$/", 1)], r'✗ L3b `code` là SĐT'),
   # vòng sửa 4 (soát vòng 3: đột biến tự dựng SỐNG) — gỡ trần 40 ký tự / gỡ kiểm kiểu chữ của mã lỗi
   ('VS-bo-tran-40', [(AH, MA_RE, "/^(?=.*[A-Za-z])[A-Za-z0-9_]+$/", 1)], r'✗ L5 `code` 41 ký tự'),
-  ('VS-bo-typeof', [(AH, "  return typeof c === 'string' && " + MA_RE, "  return " + MA_RE, 1)], r'✗ L6 thân JSON không có'),
+  ('VS-bo-typeof', [(AH, "  return typeof c === 'string' && " + MA_RE, "  return " + MA_RE, 1)], r'✗ L6b `code` không phải chữ'),
   ('BV-man', [(KG, MAN, "              Ahamove hiểu: <b>{cho.dia_chi_ahamove || cho.dia_chi}</b> · {cho.km} km · {vnd(cho.phi)}", 1)], r'✗ M1 KhungGiao'),
 ]
 
