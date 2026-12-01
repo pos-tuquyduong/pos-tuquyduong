@@ -1,6 +1,6 @@
 # GON-MENU-1 — Gọn Quản lý / Kho: món · nhóm · giá về KHO › Thiết lập; Quản lý chỉ còn người · tiền · khuyến mãi · cài đặt quán
 
-<!-- Phiếu do chat POS soạn 30.11.2026 17:05 (bàn 43, main 10fa29c5). Máy: Claude Code · SONNET. Việc thường (giao diện / điều hướng) → chạy thẳng tới hết.
+<!-- Phiếu do chat POS soạn 30.11.2026 17:05 (bàn 43, main 10fa29c5; chat đã ghép main ace9f2cd có KHO-MON-1 + thêm B5 ngày 01.12). Máy: Claude Code · SONNET. Việc thường (giao diện / điều hướng) → chạy thẳng tới hết.
      CHẠY SAU KHI KHO-MON-1 GỘP: KHO-MON-1 dựng Kho hai tầng ("Thiết lập" + hàng con) — chat ghép main có KHO-MON-1 vào nhánh này TRƯỚC khi máy chạy.
      Chủ quán chốt 30.11 17:00 "theo đề xuất" = 1A 2A 3A trên bản so sánh `viec/GON-MENU-1/ban_thu.html`
      (= https://claude.ai/artifact/Nagp8AgsDguP5LEKRo4eX3). Nguyên tắc chủ quán: "Quản lý chỉ thiên về quản lý và cài đặt; cái gì đang ở kho thì chuyển hết về kho".
@@ -31,6 +31,14 @@ Mỗi việc MỘT chỗ. Các màn bên trong GIỮ NGUYÊN chữ, nút, quyề
 - B3 Lối cũ không gãy: `/settings?the=products` và `/settings?the=inPhieu` (dấu trang, lối từ màn khác) → tự chuyển sang đúng mục Kho mới.
   grep mọi chỗ trỏ tới hai lối cũ (client/src) và đổi về lối mới (K4).
 - B4 Kiểm 2A đã có (KHO-MON-1): hàng chính Kho = Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu · Thiết lập. Thiếu → làm.
+- B5 (chủ quán 01.12: "có nhóm Topping (cũ) tôi muốn xoá mà không được"; máy KHO-MON-1 ghi Phát hiện): trong "Nhóm & giá bán" và nút bút chì của nhóm ở
+  Kho › Thiết lập › Món & công thức:
+  - nhóm **Topping cố định** (MA_NHOM_CO_DINH, máy chủ 409 NHOM_CO_DINH) KHÔNG vẽ nút xoá / đổi tên / tắt công tắc — chỉ chữ mờ "nhóm cố định";
+  - nhóm KHÔNG còn món nào (kể cả món ẩn — đúng điều kiện câu xoá DELETE /products/nhom/:ma) có nút **"Xoá nhóm"** ngay ở bút chì nhóm trong Món & công
+    thức (vd "Topping (cũ)" do bước 041 tạo); còn món → nút tắt, chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước". Đếm món lấy từ cùng
+    danh sách màn đang có (không thêm đường mới nếu danh sách đã có món ẩn); máy chủ vẫn là chỗ chặn cuối (409 NHOM_CON_MON, NHOM_GOC).
+  - Ca thử: nhóm rỗng xoá được ở Kho → biến mất ở quầy / Kho; nhóm còn món ẩn → nút tắt, máy chủ 409; nhóm Topping không có nút; đột biến vẽ nút cho Topping
+    / bỏ điều kiện "rỗng".
 ### C. Kiểm
 - C1 Bài mới `cong_cu/thu_GONMENU1.js`: A3 đúng 5 khối / đúng nút theo quyền chủ quán và nhân viên; A4 bốn từ khoá ra đúng lối; B1 Kho › Thiết lập có
   "Nhóm & giá bán" và thành phần dùng chung chỉ có MỘT định nghĩa (grep); B2 Cài đặt kho có InPhieu; B3 hai lối cũ chuyển đúng; B4 thứ tự tab.
