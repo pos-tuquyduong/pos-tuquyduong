@@ -235,7 +235,8 @@ async function main() {
   k('B7 hạn: trống + nguyên liệu có hạn 3 ngày → 2026-11-10T09:00:00; ngày gõ tay → cuối ngày đó; nguyên liệu không hạn → lô không hạn',
     loCua(n1).han_dung === '2026-11-10T09:00:00' && loCua(n4).han_dung === '2026-11-20T23:59:59' && loCua(n3).han_dung === null, JSON.stringify(loPN1.map((l) => l.han_dung)));
   k('B6 dòng ngoài đơn (Đường) cộng kho, KHÔNG vào phần còn lại của đơn', !(don1?.con_lai || []).some((x) => x.nguyen_lieu_id === n3));
-  k('K4 giá nhập của nguyên liệu KHÔNG đổi khi nhận (chủ quán chốt 31.10)', Number((await mot('SELECT gia_nhap FROM kho_nguyen_lieu WHERE id = ?', [n1]))?.gia_nhap) === 30000);
+  // KHO-THE-1 1A (chủ quán 01.12 đổi quyết định 31.10 — LUAT §6.8): nhận có giá → giá nhập của nguyên liệu = giá lô nhận mới nhất (Cam 30.000 → 31.000)
+  k('K4 giá nhập của nguyên liệu = giá lô nhận MỚI NHẤT (Cam 31.000 — KHO-THE-1 1A)', Number((await mot('SELECT gia_nhap FROM kho_nguyen_lieu WHERE id = ?', [n1]))?.gia_nhap) === 31000);
   const pn2 = await taoPN('nv', { don_id: dh1, dong: [{ nguyen_lieu_id: n4, luong: 0.4 }, { nguyen_lieu_id: n2, luong: 0.02 }] }, 'g-pn2');
   const dongSau = (await goi('ql', 'GET', '/kho/goi-y-nhap')).don_mo || [];
   const pn3 = await taoPN('nv', { don_id: dh1, dong: [{ nguyen_lieu_id: n1, luong: 1 }] }, 'g-pn3');
@@ -345,13 +346,13 @@ async function main() {
   await caiDat('chu', 'kho_px_nv_can_duyet', '0');
   const d8 = [await caiDat('ql', 'kho_han_muc_noi_bo', '960'), await caiDat('chu', 'kho_han_muc_noi_bo', '-1'), await caiDat('chu', 'kho_han_muc_noi_bo', 'x')];
   k('D8 hạn mức nội bộ: quản lý đổi → 403; âm / chữ → 400', d8[0].status === 403 && d8[1].status === 400 && d8[2].status === 400, d8.map(moTa).join(' | '));
-  await caiDat('chu', 'kho_han_muc_noi_bo', '960');
+  await caiDat('chu', 'kho_han_muc_noi_bo', '1000');   // KHO-THE-1 1A: giá nhập theo lô mới nhất — Cam 31.000 × 0,01 = 310 + Kỷ tử 95.000 × 0,002 = 190 → 500 đ/ly; 2 ly = 1.000
   const nb = (ai, g, sl = 1) => taoPS(ai, { su_co: 'noi_bo', muc: [{ san_pham_id: s3, luong: sl }] }, g);
   const d4a = await nb('nv', 'g-d4a');
   const d4b = await nb('nv', 'g-d4b');
   const d4c = await nb('nv', 'g-d4c');
   const d4d = await nb('nv2', 'g-d4d');
-  k('D4 nội bộ 480 đ/ly, hạn mức 960/người/ngày (công tắc tắt): ly 1, 2 (= hạn mức) tự duyệt; ly 3 → chờ duyệt; người khác không cộng dồn',
+  k('D4 nội bộ 500 đ/ly, hạn mức 1.000/người/ngày (công tắc tắt): ly 1, 2 (= hạn mức) tự duyệt; ly 3 → chờ duyệt; người khác không cộng dồn',
     d4a.phieu?.trang_thai === 'da_duyet' && d4b.phieu?.trang_thai === 'da_duyet' && d4c.phieu?.trang_thai === 'cho_duyet' && d4d.phieu?.trang_thai === 'da_duyet',
     [d4a, d4b, d4c, d4d].map((r) => r.phieu?.trang_thai || moTa(r)).join(' | '));
   const dong4 = (await dongCua(d4a.phieu?.id)).map((d) => [Number(d.nguyen_lieu_id), Number(d.so_luong), Number(d.cho_mon_id)]);

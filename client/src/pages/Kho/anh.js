@@ -13,6 +13,9 @@ export const GIOI_HAN_ANH_MON = 200 * 1024;     // byte — cùng số máy ch�
 export const CANH_HOA_DON = 1280;        // ảnh hoá đơn: cạnh dài tối đa (px)
 export const CHAT_LUONG_HOA_DON = 0.6;   // ảnh hoá đơn: chất lượng JPEG
 export const SO_ANH_HOA_DON = 3;         // cùng số máy chủ chặn (server/utils/anhMon.js SO_ANH_PHIEU_TOI_DA)
+export const CANH_NGUYEN_LIEU = 320;     // KHO-THE-1 E1 (chủ quán 2A): ảnh nhận diện nguyên liệu — máy chủ chặn > 23 KB (vừa ô Excel của sao lưu)
+export const CHAT_LUONG_NGUYEN_LIEU = 0.6;
+export const ANH_NGUYEN_LIEU = { canh: CANH_NGUYEN_LIEU, vuong: true, chatLuong: CHAT_LUONG_NGUYEN_LIEU, webp: true };
 export const ANH_MON = { canh: CO_ANH, vuong: true, chatLuong: CHAT_LUONG_ANH, webp: true, tran: GIOI_HAN_ANH_MON, ha: CHAT_LUONG_HA };
 export const ANH_HOA_DON = { canh: CANH_HOA_DON, vuong: false, chatLuong: CHAT_LUONG_HOA_DON, webp: false };
 export const kb = (byte) => `${Math.max(1, Math.round(byte / 1024))} KB`;
@@ -53,3 +56,6 @@ export async function thuNhoAnh(tep, { canh, vuong, chatLuong, webp, tran, ha = 
 
 /** Gửi MỘT ảnh hoá đơn (đã thu nhỏ) vào phiếu nhận. Trả { anh: { id, kieu, co } }. */
 export const guiAnhPhieu = (phieuId, khoi) => api.request(`/kho/phieu/${phieuId}/anh`, { method: 'POST', headers: { 'Content-Type': khoi.type }, body: khoi });
+
+/** KHO-THE-1 E1: gửi / thay ảnh nguyên liệu (đã thu nhỏ). Trả { anh: phiên bản, co }. */
+export const guiAnhNguyenLieu = (id, khoi) => api.request(`/kho/nguyen-lieu/${id}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi });

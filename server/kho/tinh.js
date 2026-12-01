@@ -254,9 +254,15 @@ const DON_VI_CO_BAN = { g: ['khoi', 0.001], kg: ['khoi', 1], ml: ['the_tich', 0.
 const BI_DANH_DON_VI = { l: 'lít', lit: 'lít', 'lit.': 'lít' };
 /** A3: tên quy cách đóng gói chọn được (đơn vị lẻ khác: thêm vào đây). */
 const TEN_QUY_CACH = ['gói', 'chai', 'túi', 'hộp', 'lon', 'thùng', 'quả', 'bó', 'cái'];
-/** Tên quy cách còn thêm được cho nl: trong TEN_QUY_CACH, không trùng đơn vị lưu / hiện, chưa có (daCo = tên đã có, cả cái đã tắt). MỘT vị từ
- *  cho cả danh sách màn chọn lẫn phép chặn của máy chủ. */
-const tenQuyCachThemDuoc = (nl, daCo = []) => TEN_QUY_CACH.filter((t) => ![nl.don_vi_luu, nl.don_vi_hien, ...daCo].some((x) => chuanDonVi(x) === t));
+const TEN_DON_VI_TOI_DA = 12;   // KHO-THE-1 B1: tên đơn vị gõ thêm ≤ 12 ký tự
+/** KHO-THE-1 B1/B2: tên quy cách hợp lệ cho nl — 1…TEN_DON_VI_TOI_DA ký tự (sau chuanDonVi), không phải đơn vị cơ bản (g · kg · ml · lít — máy tự đổi),
+ *  không trùng đơn vị lưu / hiện của nl, chưa có (daCo = tên đã có, cả cái đã tắt). MỘT vị từ cho phép chặn của máy chủ và danh sách màn chọn. */
+const tenQuyCachHopLe = (nl, ten, daCo = []) => {
+  const t = chuanDonVi(ten);
+  return [...t].length >= 1 && [...t].length <= TEN_DON_VI_TOI_DA && !DON_VI_CO_BAN[t] && ![nl.don_vi_luu, nl.don_vi_hien, ...daCo].some((x) => chuanDonVi(x) === t);
+};
+/** Tên quy cách còn thêm được cho nl trong danh sách gợi ý (mặc định 9 tên A3; màn nhận 9 tên ∪ tên đã thêm ở mọi nguyên liệu — quyCach.goiYTen). */
+const tenQuyCachThemDuoc = (nl, daCo = [], goiY = TEN_QUY_CACH) => goiY.filter((t) => tenQuyCachHopLe(nl, t, daCo));
 const chuanDonVi = (d) => { const s = String(d ?? '').normalize('NFC').trim().toLocaleLowerCase('vi'); return BI_DANH_DON_VI[s] || s; };
 
 /** Số đơn vị LƯU của 1 `donVi` cho nguyên liệu nl ({ don_vi_luu, don_vi_hien, he_so_doi }); quyCach = [{ don_vi, so_luu }] đang bật của ĐÚNG nl.
@@ -278,6 +284,24 @@ function doiVeLuu(nl, so, donVi, quyCach = []) {
   if (he == null) throw loiDonVi(donVi);
   return Number(so) * he;
 }
+/** KHO-THE-1 A4: giá gõ theo donVi (đ / gói) → đồng / 1 đơn vị LƯU (đ / kg), làm tròn LAM_TRON_GIA. Không đổi được → ném DON_VI_KHONG_DOI_DUOC. */
+const LAM_TRON_GIA = 1;   // đồng
+function giaVeLuu(nl, gia, donVi, quyCach = []) {
+  const he = heSoVeLuu(nl, donVi, quyCach);
+  if (he == null) throw loiDonVi(donVi);
+  return Math.round(Number(gia) / he / LAM_TRON_GIA) * LAM_TRON_GIA;
+}
+/** KHO-THE-1 A2: chip đơn vị định lượng khi thêm nguyên liệu → 3 cột (máy tự đặt): g / kg → lưu kg, hiện g, 0,001 · ml / lít → lưu lít, hiện ml, 0,001 ·
+ *  tên khác (cái, gói…) → lưu = hiện = tên, 1. Tên rỗng / quá TEN_DON_VI_TOI_DA → null. */
+const DON_VI_CHIP = { khoi: { don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001 }, the_tich: { don_vi_luu: 'lít', don_vi_hien: 'ml', he_so_doi: 0.001 } };
+function donViTuChip(ten) {
+  const t = chuanDonVi(ten);
+  if (!t || [...t].length > TEN_DON_VI_TOI_DA) return null;
+  return DON_VI_CO_BAN[t] ? { ...DON_VI_CHIP[DON_VI_CO_BAN[t][0]] } : { don_vi_luu: t, don_vi_hien: t, he_so_doi: 1 };
+}
+/** KHO-THE-1 B3/B4: khoá so tên nhà cung cấp / nhóm — không dấu, không hoa, gộp khoảng trắng ("Cô  Lan" = "co lan"). */
+const tenKhongDau = (ten) => gonTen(ten).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
 /** Chiều ngược: số đơn vị lưu → số theo donVi (để hiện "1 gói = 500 g"). */
 function doiRaDonVi(nl, soLuu, donVi, quyCach = []) {
   const he = heSoVeLuu(nl, donVi, quyCach);
@@ -303,4 +327,4 @@ module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, 
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
-  TEN_QUY_CACH, tenQuyCachThemDuoc, chuanDonVi, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };
+  TEN_QUY_CACH, TEN_DON_VI_TOI_DA, tenQuyCachHopLe, tenQuyCachThemDuoc, chuanDonVi, LAM_TRON_GIA, giaVeLuu, donViTuChip, tenKhongDau, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };
