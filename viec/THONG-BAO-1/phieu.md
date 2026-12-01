@@ -60,6 +60,8 @@ Khách đặt đơn trên App rồi đến quán lấy: quầy bấm "Xong" là 
 - cong_cu/thu_THONGBAO1.js
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- client/src/pages/CaiDat/ThongBaoKhach.jsx
+- client/src/pages/CaiDat/AppKhachHang.jsx
 
 ## Ngân sách
 ~450 dòng code + ~450 dòng thử. **Phương án đơn giản nhất đã xét:** móc MỘT chỗ (sau doiTienTrinh 'xong' trả true); hàng đợi trong bộ nhớ (máy chủ khởi động lại thì tin chưa gửi
@@ -78,3 +80,17 @@ có (khoá bí mật, SSRF endpoint, khách chỉ thấy máy của mình, khôn
 - KHÔNG đổi hành vi / thời gian trả lời của nút "Xong", Đang làm, giao hàng, thanh toán; KHÔNG sửa client/src/pages/BanHang/**, server/routes/orders.js.
 - KHÔNG gọi APNs / Web Push thật trong bài thử; KHÔNG ghi khoá vào code / kho / log.
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán duyệt kế hoạch — 01.12.2026 19:10 ("đồng ý hết", chat bàn 44 chép)
+- NGOẠI LỆ LUAT §2 ĐƯỢC DUYỆT: bảng máy nhận thông báo nằm nhờ CSDL POS (theo khuôn /api/nd), chuyển đi được khi App có máy chủ.
+- Câu 1: đã ghép main 159e8aed (có #125) — mục "Đã hẹn — THONG-BAO-1" trong `HOP_DONG_API_KH.md` là TÊN CHỐT, làm ĐÚNG: `loai: "apns" | "webpush"`
+  (không phải "web"), `token` (apns), `subscription: { endpoint, keys: { p256dh, auth } }` (webpush), `ten_may?` ≤ 40, `cho_phep: { don_san_sang: bool }`; trả `{ id }`;
+  gửi lại cùng token / endpoint = cập nhật cùng id, đổi khách thì chuyển chủ; tối đa 10 máy / khách (máy cũ nhất bị gỡ, không lỗi); `GET /thiet-bi/khoa-web` →
+  `{ khoa_cong_khai | null }`; `DELETE /thiet-bi/:id`; nội dung tin APNs `aps.alert { title, body }` + `loai: "don_san_sang"`, `ma_don`; Web Push JSON
+  `{ tieu_de, noi_dung, loai, ma_don }`. Công tắc tắt → 404 `KHONG_TIM_THAY`. Xong: chuyển lên bảng cửa, PHIEN_BAN 27 tạm — chat đánh lại số lúc gộp.
+- Câu 2: thêm file mới `client/src/pages/CaiDat/ThongBaoKhach.jsx` (Phạm vi dưới), Settings.jsx / AppKhachHang chỉ gắn nó vào — không viết thêm vào Settings.jsx.
+- Câu 3: danh sách trắng 4 dịch vụ đẩy (Google, Mozilla, Apple, Microsoft) — đồng ý.
+- Câu 4: `{ma}` = số hoá đơn khách thấy trên bill; chưa có thì mã đơn App — đồng ý.
+- Thư viện: chat đã thêm `web-push ^4.0.0` vào package.json + package-lock.json (commit f22530eb). Máy KHÔNG cài thư viện nào khác. Máy chưa có thư mục
+  node_modules của web-push → chạy `npm ci` (cài đúng lockfile); người gác chặn thì ghi CHƯA KIỂM + câu hỏi, không lách.
+- Nối với XOA-TK-1 và quầy xoá khách (`server/routes/registrations.js`): chat nối lúc gộp — máy không làm.
