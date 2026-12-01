@@ -32,6 +32,7 @@ import DatHang from './DatHang';
 import ViecHomNay from './ViecHomNay';
 import KiemKe from './KiemKe';
 import CaiDatKho from './CaiDatKho';
+import HaoHut from './HaoHut';   // HAO-HUT-1
 import TheNguyenLieu from './TheNguyenLieu';   // KHO-GON-2
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
 import HopHoi from './HopHoi';
@@ -52,6 +53,7 @@ const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
   { ma: 'nl', ten: 'Nguyên liệu' },
   { ma: 'dm', ten: 'Định mức' },
+  { ma: 'haohut', ten: 'Hao hụt' },   // HAO-HUT-1 (chủ / quản lý — chỉ hiện trong Thiết lập)
   { ma: 'caidat', ten: 'Cài đặt kho' },
 ];
 const laThietLap = (ma) => TAB_THIET_LAP.some((t) => t.ma === ma);
@@ -128,6 +130,7 @@ export default function Kho() {
         {tab === 'viec' && <ViecHomNay vaiTro={vaiTro} moTab={setTab} doiSoMoi={setSoMoi} moThe={moThe} lamMoi={lanDong} />}
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
+        {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'nh' && <NhanHang key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'ps' && <PhatSinh key={lanDong} moPhieu={moPhieuTuDs} />}

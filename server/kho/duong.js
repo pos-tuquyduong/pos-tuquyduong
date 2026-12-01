@@ -83,6 +83,7 @@ router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
 });
 
 router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
+router.use(require('./duongHaoHut')(loiGhiKho));   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
 
 // ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn thêm / sửa ──
 const { soKhongAm } = tinh;

@@ -124,6 +124,16 @@ function soPhieuKe(loai, ngay, soCuoi) {
 
 const lechQuaNguong = (chuan, thuc, lechChoPhep) => lechChoPhep != null && chuan > 0 && (Math.abs(thuc - chuan) / chuan) * 100 > Number(lechChoPhep) + SAI_SO;
 
+// ── HAO-HUT-1: hao hụt cho phép khi kiểm kê tối (chủ quán 29.11) ──
+const HAO_HUT_MAC_DINH = 3;   // % mặc định khi chủ quán chưa cài khoá kho_hao_hut_mac_dinh
+
+/** Lệch kiểm kê tối của MỘT nguyên liệu có VƯỢT mức cho phép? Mức = phanTram % của lượng ĐÃ DÙNG trong kỳ (không phải % tồn); thiếu và dư cùng luật. */
+function haoHutQuaNguong({ daDung, lech, phanTram }) {
+  if (Math.abs(lech) <= SAI_SO) return false;
+  if (daDung <= SAI_SO) return true;   // kỳ không dùng mà vẫn lệch: luôn báo
+  return Math.abs(lech) > (daDung * phanTram) / 100 + SAI_SO;
+}
+
 /** Kết quả pha chế: đủ kết quả (hoặc phiếu sửa của chủ quán — số đã chốt) → da_dien; qua ngày làm (giờ VN) → tu_chot; còn lại cho_dien. */
 function trangThaiKetQua(ngayLam, homNay, duKetQua, laPhieuSua) {
   if (duKetQua || laPhieuSua) return 'da_dien';
@@ -293,4 +303,4 @@ module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, 
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
-  TEN_QUY_CACH, tenQuyCachThemDuoc, chuanDonVi, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon };
+  TEN_QUY_CACH, tenQuyCachThemDuoc, chuanDonVi, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };
