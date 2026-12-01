@@ -136,3 +136,39 @@ Lần 1 (HEAD 05ebe5b, agent độc lập chỉ đọc; tự lọc báo nhầm t
 > CHƯA KIỂM: chỉ đọc code, không chạy thử · không soát bên trong thư viện web-push · không đọc server/middleware/khachAuth.js (có từ trước, diff không đổi).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập — vòng 2 (agent /ra-soat, HEAD 0b9ef1a, trích nguyên các mục chính)
+```
+KHÔNG ĐẠT
+Tóm tắt: vòng sửa 1 đã đóng đủ bốn điểm (a)–(d) của vòng 1, và các con số tự chạy lại đều khớp. Còn 3 lỗi nhẹ (không đụng tiền, điểm, ví hay bảo mật)
+quanh một chỗ: biến môi trường APNs `APNS_MOI_TRUONG`. Mục A9 vẫn chưa ghi đủ trong trang_thai.
+Đã tự chạy: thu_THONGBAO1.js HEAD 132/0 · trên gốc 7/87 (khớp bang_chung_do.txt) · thu_HOPDONG_KH.js 135/0 · build client ra đúng index-CvNkOHO_.js.
+LỖI TÌM ĐƯỢC:
+- server/utils/khoaThongBao.js:43 — APNS_MOI_TRUONG thiếu / gõ sai / thừa khoảng trắng → im lặng dùng sandbox; màn Cài đặt vẫn "đã cài"; token production
+  gửi sang sandbox bị Apple trả 400 BadDeviceToken → thongBao.js canGo tự XOÁ mọi máy iPhone của khách ngay lần "Xong" đầu. Khuôn (d) của vòng 1 chưa phủ
+  biến này. Kho có khuôn đúng: tingee.js:15,21; ahamove.js:12. — K4 · NHẸ.
+- viec/THONG-BAO-1/BAO_APPKH.md:24 — dặn `sandbox` "khi thử TestFlight / Xcode": sai, TestFlight dùng APNs PRODUCTION. — K1 · NHẸ.
+- cong_cu/thu_THONGBAO1.js:47,:121 — bài luôn đặt APNS_MAY_CHU nên nhánh chọn máy chủ theo APNS_MOI_TRUONG không bao giờ chạy; không ca nào cho
+  APNS_MOI_TRUONG thiếu / sai. — K3 · NHẸ.
+NGHI NGỜ: .p8 chỉ kiểm 'ec' không kiểm P-256 (P-384 qua được rồi jwt.sign ném) · thongBao.js:112 bỏ e.message (cặp VAPID không cùng cặp vẫn lọt) ·
+  BV-KIEM-VAPID gỡ cả ba vế, chỉ vế liên hệ có đột biến riêng · nhánh `!d.khach_id` chưa ca / chưa Phát hiện · settings.js cho manager ghi tb_* trong khi
+  thẻ "chỉ chủ quán" · quay.js require middleware/auth hai lần.
+NGHIỆM THU: 8/9 · thiếu A9 (npm test / --day-du / cong.js sau vòng sửa; CHƯA KIỂM của máy; 3 thao tác thử tay).
+BÀI HỌC: KHOÁ — mọi biến của một nhóm cấu hình theo "có mà sai → chưa cài", kể cả *_MOI_TRUONG; bài phải có ca KHÔNG đặt biến ghi đè máy chủ.
+  NGUYÊN TẮC — lời dặn chủ quán về dịch vụ ngoài cũng là khẳng định (K1). NGUYÊN TẮC — cơ chế TỰ XOÁ theo mã lỗi bên ngoài: liệt kê mọi nguyên nhân
+  sinh mã đó; nguyên nhân do cấu hình phải chặn ở bước kiểm khoá.
+```
+
+## Vòng sửa 2 (theo soát vòng 2)
+- `APNS_MOI_TRUONG` BẮT BUỘC đúng `sandbox` | `production` (bảng không prototype — "toString" không lọt); thiếu / sai / chữ hoa → "chưa cài", không gửi,
+  không chạm tới chỗ tự gỡ máy. Bỏ mặc định sandbox. `.p8` phải là EC P-256 (`namedCurve === 'prime256v1'`).
+- Ca T33 thêm: MOI_TRUONG thiếu / "prod" / "Production" / "toString", khoá P-384. Ca T34 (không đặt APNS_MAY_CHU): production → api.push.apple.com,
+  sandbox → api.sandbox.push.apple.com.
+- Đột biến mới / tách vế: BV-KIEM-P8 (neo mới), VS-P8-EC, BV-MOI-TRUONG, VS-MOI-TRUONG-PROTO, VS-MOI-TRUONG-NGUOC, BV-KIEM-VAPID-CK, BV-KIEM-VAPID-BM
+  (thay BV-KIEM-VAPID gỡ cả ba vế).
+- BAO_APPKH.md: `production` cho TestFlight + App Store; `sandbox` chỉ bản chạy thẳng từ Xcode.
+- quay.js: gộp hai dòng require middleware/auth.
+- Nghi ngờ còn lại → Phát hiện: PH12 nhánh `!d.khach_id` (đơn App mà khách đã bị xoá) → không gửi, không ghi tb_da_gui — hướng an toàn, chưa có ca
+  (khách bị xoá chỉ qua registrations.js / XOA-TK-1 — chat nối lúc gộp). PH13 PUT /settings cho cả manager ghi tb_* (settings.js ngoài Phạm vi; thẻ
+  giao diện nằm trong thẻ chỉ chủ quán). PH14 cặp VAPID đúng độ dài nhưng không cùng cặp → Web Push báo 401/403, ghi `webpush:403` ở tb_da_gui (thấy
+  được qua nhật ký, màn Cài đặt vẫn "đã cài") — kiểm cặp khoá cần ký thử, để sau.

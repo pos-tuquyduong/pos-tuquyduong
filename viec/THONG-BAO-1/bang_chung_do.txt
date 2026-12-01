@@ -3,7 +3,7 @@ Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_
   - thu_THONGBAO1.js (bản cuối):  node cong_cu/thu_THONGBAO1.js --may-chu <nháp>/goc/server
   - thu_HOPDONG_KH.js (bản mới):  chép bản mới vào <nháp>/goc/cong_cu, cd <nháp>/goc && node cong_cu/thu_HOPDONG_KH.js   (kho gốc + bản mới của bài)
 
-== cong_cu/thu_THONGBAO1.js (bản cuối 05ebe5b, sau vòng sửa 1) trên server/ GỐC → 7 đạt · 87 hỏng
+== cong_cu/thu_THONGBAO1.js (bản cuối 6933fda, sau vòng sửa 2) trên server/ GỐC → 7 đạt · 93 hỏng
   ✗ T12 có bảng tb_thiet_bi + tb_da_gui · ✗ T12 bước nâng cấp *_thong_bao đã ghi pos_nang_cap — null · ✗ T12 tb_thiet_bi đủ cột …
   ✗ T1 đăng ký APNs → 200 { id }  — HTTP 404 · KHONG_TIM_THAY   (T2–T6 ném lỗi: no such table: tb_thiet_bi)
   ✗ T7 loai lạ / loai "web" / thiếu token / 63 / 201 / không hex / số / thân rỗng → 400  — HTTP 404 · KHONG_TIM_THAY · ✗ T7 64 và 200 ký tự → 200 — HTTP 404
@@ -20,15 +20,17 @@ Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_
   ✗ T20 có dòng log kết quả gửi theo ma_don
   ✗ T32 (ném lỗi: no such table tb_thiet_bi) — dịch vụ đẩy trả 302 không đi theo
   ✗ T33 APNS_KHOA_P8 không phải khoá / VAPID_LIEN_HE thiếu mailto: / VAPID bí mật, công khai sai độ dài → "chưa cài" — {} · 0 (×4) · ✗ T33 khoá đúng dạng → "đã cài" — {}
-  7 đạt · 87 hỏng
-  (Lần trước, bản 2121944 chưa có T32/T33: 7 đạt · 81 hỏng.)
+  ✗ T33 APNS_MOI_TRUONG thiếu / "prod" / "Production" / "toString" / APNS_KHOA_P8 khoá EC P-384 → "chưa cài" — {} · 0 (×5)
+  ✗ T34 (ném lỗi: không có utils/khoaThongBao.js) — chọn máy chủ Apple theo APNS_MOI_TRUONG
+  7 đạt · 93 hỏng
+  (Lần trước: bản 2121944 chưa có T32/T33: 7 · 81; bản 05ebe5b chưa có ca MOI_TRUONG / T34: 7 · 87.)
 
 == cong_cu/thu_HOPDONG_KH.js (bản mới 17ddc2e) trên kho GỐC → 124 đạt · 2 hỏng
   ✗ v27: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v27" đủ ý …; nhật ký v27; "Đã hẹn" hết đặc tả /thiet-bi
   ✗ server/routes/kh/thietBi.js: 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
 
 == Trên code ĐÃ VÁ (HEAD):
-SỐ CA cong_cu/thu_THONGBAO1.js: 132
+SỐ CA cong_cu/thu_THONGBAO1.js: 138
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 135
 
 == Đột biến (python3 viec/THONG-BAO-1/dot_bien.py, đối chứng xanh 132 đạt · 0 hỏng): 51/51 bị bắt (50/51 lượt đủ + BV-CANH-MOT-LAN chạy lại sau sửa neo)
