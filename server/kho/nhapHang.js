@@ -42,7 +42,9 @@ async function taoDatHang(tx, { mon, nguyenLieu, nccId, ghiChu, nguoi, vaiTro, m
 }
 
 /** Phiếu nhận: theo đơn (don_id = đơn đã duyệt còn mở) hoặc mua lẻ. Hạn trống + nguyên liệu có hạn → giờ nhận + hạn nguyên liệu. */
-async function taoPhieuNhan(tx, { donId, dong, nccId, ghiChu, nguoi, maGui, luc, thayCho = null, lyDo = null, ep = false }) {
+/** lucLo (KHO-THE-1, vòng soát 2): giờ NHẬN THẬT của lô — sửa phiếu nhận truyền giờ nhận của phiếu cũ (như sửa phiếu xuất giữ giờ làm), lô mới giữ ngày nhập và
+ *  hạn mặc định đúng; không truyền = luc. */
+async function taoPhieuNhan(tx, { donId, dong, nccId, ghiChu, nguoi, maGui, luc, lucLo = luc, thayCho = null, lyDo = null, ep = false }) {
   if (!Array.isArray(dong) || !dong.length) return dongSai();
   const ds = [];
   const doiSo = await quyCach.boDoi(tx, dong, (d) => d?.nguyen_lieu_id, 'luong');
@@ -71,10 +73,10 @@ async function taoPhieuNhan(tx, { donId, dong, nccId, ghiChu, nguoi, maGui, luc,
   const id = await duLieu.themPhieu(tx, { loai: 'PN', tuDuyet: true, nguoi, luc, nccId, ghiChu, donId, thayCho, lyDo, maGui });   // E1: người nhận chịu trách nhiệm
   for (const d of ds) {
     await tx.run(`INSERT INTO kho_phieu_dong (phieu_id, nguyen_lieu_id, so_luong, don_gia, han_dung, loai, nguoi, luc, so_go, don_vi_go)
-      VALUES (?, ?, ?, ?, ?, 'nhap', ?, ?, ?, ?)`, [id, d.nguyen_lieu_id, d.luong, d.don_gia, d.han ?? duLieu.hanLo(luc, d.hanNgay ?? han.get(d.nguyen_lieu_id)?.han_ngay),
+      VALUES (?, ?, ?, ?, ?, 'nhap', ?, ?, ?, ?)`, [id, d.nguyen_lieu_id, d.luong, d.don_gia, d.han ?? duLieu.hanLo(lucLo, d.hanNgay ?? han.get(d.nguyen_lieu_id)?.han_ngay),
       nguoi, luc, d.soGo, d.donViGo]);
   }
-  await ghiKhoNhan(tx, id, luc);
+  await ghiKhoNhan(tx, id, lucLo);
   return { id };
 }
 

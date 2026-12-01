@@ -103,8 +103,8 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
     const v = giaTri(req.body || {});
     if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
     try {
-      const trung = await ghiNguyenLieu.timTrung(csdl, bang, v[0]);   // KHO-THE-1 B3/B4 (vòng soát 1): đổi tên cũng không trùng không dấu với dòng KHÁC
-      if (trung && trung !== Number(req.params.id)) return tenTrung(res);
+      // KHO-THE-1 B3/B4 (vòng soát 1–2): đổi tên không được trùng không dấu với dòng KHÁC; giữ tên (dữ liệu cũ đã trùng) thì vẫn sửa được SĐT
+      if (await ghiNguyenLieu.trungKhac(csdl, bang, v[0], Number(req.params.id))) return tenTrung(res);
       const kq = await csdl.run(`UPDATE ${bang} SET ${cot.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...v, Number(req.params.id)]);
       if (!kq.changes) return res.status(404).json({ error: 'Không thấy', code: 'KHONG_THAY' });
       res.json({ success: true });
@@ -334,8 +334,10 @@ router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
   const huy = await duLieu.huyPhieu(tx, id, lyDoCua(req), req.user.username, luc);
   if (huy.loi) return huy;
   await viec.canhBaoSauChot(tx, id, req.user.username, luc);   // KHO-GON-1 Q4: sửa = huỷ phiếu cũ
+  // KHO-THE-1 (vòng soát 2): phiếu nhận sửa giữ giờ NHẬN THẬT của lô cũ (ngày nhập, hạn mặc định, 1A hạn theo ngày) — như suaPhieu giữ giờ làm phiếu xuất
+  const lucLo = cu.loai === 'PN' ? (await tx.queryOne('SELECT MIN(tao_luc) AS t FROM kho_lo WHERE phieu_id = ?', [id]))?.t || luc : luc;
   const moi = await TAO[cu.loai](tx, { ...THAN[cu.loai]({ nha_cung_cap_id: cu.nha_cung_cap_id, ghi_chu: cu.ghi_chu, su_co: cu.su_co, ...req.body }), donId: cu.don_id == null ? null : Number(cu.don_id), ...nguoiCua(req, luc), maGui: null,
-    thayCho: id, lyDo: lyDoCua(req), ep: true });
+    thayCho: id, lyDo: lyDoCua(req), ep: true, lucLo });
   if (!moi.loi) await viec.ghiSuaPhieu(tx, id, moi.id, req.user.username, lyDoCua(req), luc);
   if (!moi.loi && cu.loai === 'PN') await anhPhieu.chepAnh(tx, id, moi.id);   // KHO-GON-2 B4: ảnh hoá đơn theo phiếu mới
   if (!moi.loi && cu.loai === 'PN') await capNhatGiaPhieu(tx, id);   // KHO-THE-1 1A (vòng soát 1): nguyên liệu bị bỏ khỏi phiếu sửa → giá theo lô còn lại

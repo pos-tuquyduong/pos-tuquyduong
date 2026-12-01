@@ -51,7 +51,8 @@ const loNhan = (csdl, nlId) => csdl.query(`SELECT l.id, l.gia_von, l.han_dung, l
 const moiNhat = (ds, so, co) => ds.filter(co).sort((a, b) => so.get(Number(b.id)) - so.get(Number(a.id)) || b.id - a.id)[0];
 
 /** 1A (chủ quán 01.12): giá nhập + hạn dùng (ngày) của nguyên liệu = theo lô nhận MỚI NHẤT có giá / có hạn (đổi quyết định 31.10). Gọi sau mỗi lần
- *  ghi lô nhận (nhapHang.ghiKhoNhan — nhận, sửa phiếu nhận, duyệt phiếu nhận cũ), cùng giao dịch. Không có lô có giá → giữ số đang có. */
+ *  ghi lô nhận (nhapHang.ghiKhoNhan — nhận, sửa phiếu nhận, duyệt phiếu nhận cũ) và sau huỷ / sửa phiếu nhận cho nguyên liệu của phiếu cũ (duong.js
+ *  capNhatGiaPhieu), cùng giao dịch. Không còn lô có giá → giữ số đang có (Phát hiện: chờ chủ quán chọn trống hay giữ). */
 async function capNhatGiaHan(tx, nlIds) {
   for (const id of [...new Set(nlIds)]) {
     const ds = await loNhan(tx, id);

@@ -105,4 +105,12 @@ async function timTrung(tx, bang, ten) {
   return r ? Number(r.id) : null;
 }
 
-module.exports = { tao, sua, timTrung, daDung };
+/** PUT đổi tên: tên mới trùng KHÔNG DẤU với dòng KHÁC, trừ khi tên mới cùng khoá với tên đang có của chính dòng (dữ liệu cũ đã trùng — K5). */
+async function trungKhac(tx, bang, ten, id) {
+  const khoa = tinh.tenKhongDau(ten);
+  const ds = await tx.query(`SELECT id, ten FROM ${bang}`);
+  if (ds.some((x) => Number(x.id) === id && tinh.tenKhongDau(x.ten) === khoa)) return false;
+  return ds.some((x) => Number(x.id) !== id && tinh.tenKhongDau(x.ten) === khoa);
+}
+
+module.exports = { tao, sua, timTrung, trungKhac, daDung };
