@@ -273,10 +273,11 @@ async function main() {
     k('T4 máy dùng cũ nhất bị gỡ, máy MỚI còn', !con.includes(ids[0]) && con.includes(r11.j.id) && ids.slice(1).every((x) => con.includes(x)));
     // Máy chuyển từ khách khác sang (id NHỎ nhất, luc_dung mới) — phần tử mới không được là cái bị loại
     await db.run("UPDATE tb_thiet_bi SET luc_dung = '2020-01-01T00:00:00' WHERE id = ?", [rD.j.id]);
-    await db.run("UPDATE tb_thiet_bi SET luc_dung = strftime('%Y-%m-%dT%H:%M:%S', ?, '-1 minutes') WHERE khach_id = ?", [getNow(), C1.id]);
+    // 10 máy kia ghi luc_dung SAU giờ máy chủ (đồng hồ lệch / cùng giây) → máy vừa đăng ký vẫn không được là cái bị gỡ
+    await db.run("UPDATE tb_thiet_bi SET luc_dung = strftime('%Y-%m-%dT%H:%M:%S', ?, '+1 minutes') WHERE khach_id = ?", [getNow(), C1.id]);
     const rChuyen = await dkApns(C1.tk, tokCu);
     const con2 = (await mayCua(C1.id)).map((m) => m.id);
-    k('T4 máy chuyển sang (id cũ, vừa dùng) KHÔNG bị gỡ; vẫn 10 máy', rChuyen.status === 200 && con2.length === 10 && con2.includes(rD.j.id), `${moTa(rChuyen)} · ${con2.length} · ${con2.includes(rD.j.id)}`);
+    k('T4 máy vừa đăng ký (chuyển sang, id nhỏ nhất) KHÔNG bị gỡ; vẫn 10 máy', rChuyen.status === 200 && con2.length === 10 && con2.includes(rD.j.id), `${moTa(rChuyen)} · ${con2.length} · ${con2.includes(rD.j.id)}`);
     await db.run('DELETE FROM tb_thiet_bi');
   });
   await ca('T5-T6', async () => {
