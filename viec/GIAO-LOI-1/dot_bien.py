@@ -46,6 +46,10 @@ DOT_BIEN = [
   ('BV-ly-do-quay', [(RT, TRA, "res.status(kq.loi.status).json(kq.loi.body)", 1)], r'✗ B1 HTTP 500'),
   ('VS-goi-xe-chu-dia-chi', [(GH, XE_TRA, "    return loiAhamove(e);", 1)], r'✗ X2 tạo chuyến Ahamove 400'),
   ('VS-the-chu-cu', [(GH, XE_THE, "'Ahamove từ chối gọi xe — thử lại', c.id, khoa]);", 1)], r'✗ X1 tạo chuyến Ahamove 500'),
+  # vòng sửa 1 (soát: luồng "phải KHÔNG đổi" chưa có đột biến) — đưa đúng phương án phiếu A1 nguyên văn / gỡ từng vế cũ
+  ('VS-mat-mang-thanh-ban', [(AH, "    throw loi('AHAMOVE_MAT_MANG', r?.status || 0);", "    throw loi('AHAMOVE_BAN', r?.status || 0);", 1)], r'✗ X3 \(KHÔNG đổi\)'),
+  ('VS-bo-lay-lai-token', [(AH, "      if (e.status !== 401 || lan > 0) throw e;", "      throw e;", 1)], r'✗ K2 token hết hạn'),
+  ('VS-huy-4xx-ban', [(GH, "    return e.code === 'AHAMOVE_TU_CHOI' ? loi(409,", "    return e.code === 'AHAMOVE_BAN' ? loi(409,", 1)], r'✗ U1 \(KHÔNG đổi\)'),
   ('BV-man', [(KG, MAN, "              Ahamove hiểu: <b>{cho.dia_chi_ahamove || cho.dia_chi}</b> · {cho.km} km · {vnd(cho.phi)}", 1)], r'✗ M1 KhungGiao'),
 ]
 
