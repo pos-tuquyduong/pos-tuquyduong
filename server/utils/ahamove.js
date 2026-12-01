@@ -5,7 +5,7 @@
  * AHAMOVE_BASE_URL chỉ để bài thử trỏ về Ahamove giả (khuôn PAYOS_BASE_URL).
  * Dạng tin đọc theo tài liệu tóm tắt (viec/GIAO-1/ke_hoach.md mục 2) — đọc RỘNG tay (vài tên trường) vì CHƯA đối chiếu tin Ahamove thật.
  * Lỗi ném { code, status }: AHAMOVE_CHUA_CAI · AHAMOVE_BAN (GIAO-LOI-1: Ahamove trả 5xx / 429 / 408 — bận, thử lại sau) · AHAMOVE_TU_CHOI (Ahamove
- * trả lời rõ là không — 4xx khác; cả HTTP 200 mà thiếu token / thiếu km, phí) · AHAMOVE_MAT_MANG (hết giờ / đứt mạng: không biết Ahamove đã làm chưa — goiXe của giaoHang.js dựa vào mã này).
+ * trả lời rõ là không — 4xx khác; cả HTTP 200 mà thiếu token / thiếu km, phí) · AHAMOVE_MAT_MANG (hết giờ / đứt mạng, cả HTTP 2xx mà thân hỏng / tạo chuyến 200 không mã: không biết Ahamove đã làm chưa — goiXe của giaoHang.js dựa vào mã này).
  */
 const GOC = { thu: 'https://partner-apistg.ahamove.com', that: 'https://partner-api.ahamove.com' };
 const HAN_GOI_MS = 10000;   // mặc định mỗi lần gọi (cả lấy token); đọc lại trong GET danh sách truyền `han` riêng (giaoHang.js HAN_DOC_LAI_MS)

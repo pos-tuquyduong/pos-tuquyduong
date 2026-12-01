@@ -176,6 +176,17 @@ async function main() {
   await tinhPhi();
   l = logLoi(l0);
   k('L4 thân không phải JSON → ma=-', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=503 ma=-', J(l));
+  // vòng sửa 4 (soát vòng 3): mỗi vế của bộ lọc mã một ca — trần 40 ký tự (ngay trên / đúng trần), `code` không phải chữ / thiếu
+  const motLog = async (than) => { A.baoPhi = { st: 400, than }; const t = nhatKy.length; await tinhPhi(); return logLoi(t); };
+  const MA_40 = 'E' + 'X'.repeat(39);
+  l = await motLog({ code: MA_40 + 'X' });
+  k('L5 `code` 41 ký tự → ma=- (quá trần)', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-', J(l));
+  l = await motLog({ code: MA_40 });
+  k('L5b `code` đúng 40 ký tự → in nguyên mã', l.length === 1 && l[0] === `[GIAO] ahamove_loi status=400 ma=${MA_40}`, J(l));
+  l = await motLog({});
+  k('L6 thân JSON không có `code` → ma=-', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-', J(l));
+  l = await motLog({ code: 12345 });
+  k('L6b `code` là số → ma=-', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-', J(l));
 
   // ── KH: /api/kh/giao/bao-phi — chữ mới, thân đúng { error, code } (KHÔNG ly_do) ──
   A.baoPhi = { st: 503 };
@@ -254,7 +265,7 @@ async function main() {
 
   // ── M: màn KhungGiao (nguồn + dist) ──
   const nguon = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'KhungGiao.jsx'), 'utf8');
-  k('M1 KhungGiao.jsx không còn "Ahamove hiểu", có "Cách quán {cho.km} km · {vnd(cho.phi)}"', !nguon.includes('Ahamove hiểu') && nguon.includes('Cách quán <b>{cho.km} km</b> · {vnd(cho.phi)}'));
+  k('M1 KhungGiao.jsx không còn "Ahamove hiểu", có "Cách quán <b>{cho.km} km</b> · {vnd(cho.phi)}"', !nguon.includes('Ahamove hiểu') && nguon.includes('Cách quán <b>{cho.km} km</b> · {vnd(cho.phi)}'));
   k('M2 dòng xác nhận không còn hiện chữ địa chỉ lặp (dia_chi_ahamove)', !nguon.includes('dia_chi_ahamove'));
   const thuMucDist = path.join(GOC, 'client', 'dist', 'assets');
   const js = fs.readdirSync(thuMucDist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(thuMucDist, f), 'utf8')).join('\n');

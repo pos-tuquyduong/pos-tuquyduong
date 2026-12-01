@@ -45,5 +45,5 @@ Mọi chỗ gọi `loiAhamove` (6) + lời ghi thẻ goiXe :377 + nhánh `AHAMOV
 `goiDiaChi` (gợi ý) cũng qua `goiTho` → cùng phân loại, cùng log.
 
 ## 5. Đột biến (`dot_bien.py`)
-VS-5XX-TU-CHOI (xếp 5xx vào TU_CHOI) · VS-LOG-THAN (in thân vào log) · VS-DOI-CHU (đổi chữ chủ quán) · VS-NGUONG-499 (`>= 499`) · VS-LY-DO-KH (ly_do vào body → lộ /api/kh)
-· VS-MAT-MANG-TU-CHOI (mất mạng → chữ từ chối) · BV-PHAN-LOAI (gỡ laBan) · BV-MAN (trả dòng "Ahamove hiểu").
+Danh sách đầy đủ và tên đúng: `python3 viec/GIAO-LOI-1/dot_bien.py --liet-ke` (bảng chỗ vá → đột biến ở trang_thai.md). Ba đột biến phiếu A4 đòi:
+VS-5xx-tu-choi (xếp 5xx vào TU_CHOI) · VS-log-than (in thân vào log) · VS-doi-chu (đổi chữ chủ quán).

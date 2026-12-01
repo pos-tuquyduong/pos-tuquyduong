@@ -52,6 +52,9 @@ DOT_BIEN = [
   ('VS-huy-4xx-ban', [(GH, "    return e.code === 'AHAMOVE_TU_CHOI' ? loi(409,", "    return e.code === 'AHAMOVE_BAN' ? loi(409,", 1)], r'✗ U1 \(KHÔNG đổi\)'),
   # vòng sửa 2 (soát vòng 2: đột biến tự dựng SỐNG) — gỡ vế "phải có chữ cái" của mã lỗi → SĐT lên log
   ('VS-bo-ve-chu-cai', [(AH, MA_RE, "/^[A-Za-z0-9_]{1,40}$/", 1)], r'✗ L3b `code` là SĐT'),
+  # vòng sửa 4 (soát vòng 3: đột biến tự dựng SỐNG) — gỡ trần 40 ký tự / gỡ kiểm kiểu chữ của mã lỗi
+  ('VS-bo-tran-40', [(AH, MA_RE, "/^(?=.*[A-Za-z])[A-Za-z0-9_]+$/", 1)], r'✗ L5 `code` 41 ký tự'),
+  ('VS-bo-typeof', [(AH, "  return typeof c === 'string' && " + MA_RE, "  return " + MA_RE, 1)], r'✗ L6 thân JSON không có'),
   ('BV-man', [(KG, MAN, "              Ahamove hiểu: <b>{cho.dia_chi_ahamove || cho.dia_chi}</b> · {cho.km} km · {vnd(cho.phi)}", 1)], r'✗ M1 KhungGiao'),
 ]
 
