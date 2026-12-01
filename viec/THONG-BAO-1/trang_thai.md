@@ -117,3 +117,22 @@ BÀI HỌC:
 - Nghi ngờ → Phát hiện (không sửa, phiếu đã chốt / ngoài mục tiêu): PH7 DELETE cũng 404 khi công tắc tắt (phiếu A6 chốt "cả ba cửa"); PH8 đơn có
   thẻ giao bị huỷ chuyến rồi khách tự lấy → không có tin (hướng an toàn); PH9 mỗi tin APNs một kết nối http2 mới (Apple khuyên giữ kết nối — lưu
   lượng một quán thì vô hại; tối ưu khi cần); PH10 T13 không gọi `/tu-dong` (cùng hàm dungTepSaoLuu với export-all — thu_SAOLUUDEM1 A1b canh).
+- Cảnh báo duy nhất của `--day-du`: `! route GET có lệnh ghi (1) — packages.js:196` — có từ trước, không thuộc việc này (PH11).
+
+## Soát bảo mật
+Lần 1 (HEAD 05ebe5b, agent độc lập chỉ đọc; tự lọc báo nhầm theo FALSE POSITIVE FILTERING — gộp bước 2 + 3 vào một agent vì bước 2 chỉ ra 3 điểm,
+đều ≤ 3 điểm). Số lỗi trước lọc: 3 · sau lọc (≥ 8): 0. Nguyên văn sau lọc:
+
+> ### (a) Các điểm nghi trước khi lọc, kèm điểm tin cậy
+> | # | Điểm nghi | Chỗ | Điểm | Lý do loại |
+> |---|---|---|---|---|
+> | 1 | Khách B giành máy nhận thông báo của khách A (ON CONFLICT … khach_id = excluded.khach_id) | `server/routes/kh/thietBi.js:57-60` | 3 | Phải biết token APNs / endpoint của máy nạn nhân — địa chỉ bí mật, không cửa nào trả ra, sao lưu bỏ cột; hậu quả chỉ là A ngừng nhận tin; "chuyển chủ" là chủ ý (hợp đồng chốt). |
+> | 2 | SSRF qua endpoint Web Push | `thietBi.js:22-28`, `thongBao.js` guiWeb | 2 | Chỉ https, không user/mật khẩu/cổng, danh sách trắng chính xác (+ đuôi `.notify.windows.com` có dấu chấm), `redirect: 'manual'`. |
+> | 3 | Chèn đường dẫn APNs qua token | `thongBao.js` guiApns | 1 | Token ép `^[0-9a-fA-F]{64,200}$`. |
+>
+> ### (b) Báo cáo sau khi lọc
+> **Không có lỗ hổng nào đạt ngưỡng tin cậy ≥ 8.**
+>
+> CHƯA KIỂM: chỉ đọc code, không chạy thử · không soát bên trong thư viện web-push · không đọc server/middleware/khachAuth.js (có từ trước, diff không đổi).
+
+SOÁT BẢO MẬT: ĐẠT
