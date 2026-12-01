@@ -8,6 +8,7 @@ import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
+import ThongBaoKhach from './ThongBaoKhach';   // THONG-BAO-1: công tắc + câu tin "Đơn đã sẵn sàng"
 
 export default function AppKhachHang() {
   const [ds, setDs] = useState([]);
@@ -59,6 +60,7 @@ export default function AppKhachHang() {
         <button className="btn btn-primary" disabled={!ten.trim()} onClick={tao}><Plus size={16} /> Tạo khoá</button>
       </div>
       <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => baoLoiTu(hoiPin.ten, e)} dong={() => setHoiPin(null)} />
+      <ThongBaoKhach />
     </div>
   );
 }

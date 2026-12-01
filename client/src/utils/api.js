@@ -563,4 +563,8 @@ export const quangCaoApi = {
   luu: (body) => api.put('/quang-cao', body)
 };
 
+// THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).
+// Công tắc + câu chữ lưu qua PUT /settings (tb_bat, tb_tieu_de, tb_noi_dung).
+export const thongBaoKhachApi = { trangThai: () => api.get('/kh/thong-bao') };
+
 export default api;
