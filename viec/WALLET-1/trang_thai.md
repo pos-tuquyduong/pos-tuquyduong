@@ -28,7 +28,7 @@ Không còn. Ba câu của phiên trước (thư viện · mở Phạm vi AppKha
 - **`viec/WALLET-1/BAO_APPKH.md`:** thư báo App iPhone (chủ quán chuyển — không tạo `BAO_APPKH.md` ở gốc, đúng câu 3).
 - **`kiem_tra_truoc_khi_giao.js`:** THÊM một dòng `chayBaiThat('cong_cu/thu_WALLET1.js')` (không bớt / nới phép nào — K8).
 
-## Bảng "chỗ vá → đột biến" (`viec/WALLET-1/dot_bien.py`, chạy: 25/25 BẮT · đối chứng XANH 67 đạt · 0 hỏng)
+## Bảng "chỗ vá → đột biến" (`viec/WALLET-1/dot_bien.py`, chạy: 30/30 BẮT · đối chứng XANH 72 đạt · 0 hỏng — sau vòng sửa 1)
 | Chỗ vá | Đột biến (VS = vá sai · BV = bỏ vá) | Ca bắt |
 |---|---|---|
 | manifest băm sau khi ảnh đã cố định | `VS-WALLET-ANH-SAU-BAM` (đổi một byte ảnh sau khi băm) | A2/A6 manifest băm |
@@ -44,6 +44,7 @@ Không còn. Ba câu của phiên trước (thư viện · mở Phạm vi AppKha
 | kiểu tệp | `BV-WALLET-KIEU-TEP` | A1 Content-Type |
 | mã lỗi dùng chung | `BV-WALLET-MA-LOI` | A3 loi.js |
 | chứng chỉ đọc ở MỘT module | `VS-WALLET-ENV-HAI-CHO` | A3 mọi biến chỉ ở một file |
+| vòng sửa 1 (đưa ĐÚNG lỗi người soát trở lại) | `VS-WALLET-WWDR-KHONG-KIEM` · `VS-WALLET-CHON-CHUNG-CHI-DAU` · `BV-WALLET-CACHE` · `BV-WALLET-TEN-TEP` · `VS-WALLET-TRUONG-LA` | A3 WWDR rác · K5 .p12 kèm trung gian · A1 Cache-Control · A1 Content-Disposition · A1/A6 storeCard chỉ 1 trường |
 | cửa nhân viên | `BV-WALLET-QUAY-DANG-NHAP` · `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` · `VS-WALLET-DA-CAI-CHI-BIEN` | A3 trạng thái (3 ca) |
 
 Lần chạy đầu `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` SỐNG → lỗi ở BÀI THỬ (ca "không lộ chứng chỉ" chạy lúc mật khẩu đang sai nên không có gì để lộ, K3) → sửa bài chạy với chứng chỉ ĐÚNG, chạy lại: 25/25.
@@ -54,3 +55,34 @@ Lần chạy đầu `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` SỐNG → lỗi ở BÀ
   Nếu `cong.js chay` / Render CI không có `openssl` thì ca "máy có openssl" đỏ ngay (không xanh oan).
 - Chưa kiểm: Render dùng Node nào (`engines` ghi `>=18`; passkit-generator `>=14.21`) — chạy cục bộ Node 22.23.
 - Hook pre-commit / mở phiên chạy lệnh nặng (`npm ci`) — không ảnh hưởng.
+- **A6 của cổng tĩnh (`cong.js tinh`)** liệt kê ~50 file ngoài Phạm vi (`server/kho/**`, `viec/KHO-THE-1/**`, …): do bản ghép main `76b0aea` của chat nằm trong khoảng `<mốc>^..HEAD`, KHÔNG phải file việc này sửa
+  (`git diff --name-only a5d2aa2 HEAD` chỉ có file trong Phạm vi). Chat xử lý khi gộp.
+- `the_vi_bat` ghi qua `PUT /api/pos/settings` (settings.js — ngoài Phạm vi): giá trị lạ như `'true'` không bị từ chối, chỉ làm công tắc im lặng TẮT (chỉ `'1'` bật); giao diện luôn ghi `'1'`/`'0'` nên không gặp. Quản lý (manager) cũng bật / tắt được, không chỉ chủ quán.
+- `docChungChi()` (mở `.p12` bằng forge thuần JS, ~15 ms) chạy TRƯỚC hạn mức lượt: khách đăng nhập spam vẫn tốn CPU dù bị 429 — rủi ro thấp (chỉ khi công tắc bật), chưa đo nên không tối ưu; nếu cần thì ghi nhớ theo chuỗi biến môi trường.
+- `node-forge` là thư viện con của passkit-generator (không khai trong package.json — phiếu cấm thư viện thứ hai). `npm ci` theo lock luôn có; nếu passkit đổi dependency thì phải khai riêng.
+- Tách `layQrKhach` ra khỏi `/toi` chạm vùng "KHÔNG đổi /toi" của phiếu Cấm: thân hàm giữ nguyên chữ, chỉ `req.khach.id` → tham số; mọi bài thử cũ của /toi vẫn xanh (npm test). Là cách duy nhất để A1 "dùng cùng hàm sinh qr, không viết hàm thứ hai".
+
+## Soát độc lập (`/ra-soat`)
+### Vòng 1 (01.12) — báo cáo (tóm nguyên nội dung các mục)
+KHÔNG ĐẠT (nhẹ — không có lỗi tiền, điểm, ví, lộ thông tin hay lọt khỏi Phạm vi; còn 1 lỗi hành vi nhỏ + 2 lỗ bài thử + A7 còn dang dở).
+Lỗi: (1) theVi.js:26-30 + kh/index.js:250-258 — K4/K5: `docChungChi()` chỉ kiểm PASS_WWDR_PEM có chuỗi, không kiểm mở được → WWDR rác ra 500 `LOI_MAY_CHU` thay vì 503 `THE_VI_CHUA_CAI`, Cài đặt vẫn "đã cài", lượt lỗi tốn hạn mức.
+(2) thu_WALLET1.js:82 (+theVi.js:36) — K5/K3: không ca nào cho `.p12` kèm chứng chỉ trung gian; đột biến `.find((c) => c)` SỐNG. (3) index.js:257 — K3/K4: `Cache-Control: no-store` hợp đồng ghi mà không ca / đột biến bắt (xoá đi: SỐNG).
+(4) trang_thai.md thiếu `## Bài học`. (5) ke_hoach.md — K1: dòng "Đã đọc" cũ sau khi ghép main. (6) nhẹ: theVi.js:62 xuất `KHOA_BAT`, `GIOI_HAN` không ai dùng; thu_WALLET1.js:315 dòng bỏ kết quả (code chết), :308 lệch khoảng trắng.
+Nghi ngờ: node-forge không khai trong package.json · docChungChi chạy trước hạn mức · ca "không điểm" chỉ dò từ khoá · tách layQrKhach vs Cấm "không đổi /toi" · `the_vi_bat` giá trị lạ · manager cũng bật được.
+Nghiệm thu 6/7 (A7 đang làm). Người soát tự thêm 7 đột biến: 5 BẮT, 2 SỐNG (= lỗi 2 và 3).
+**Xử lý vòng sửa 1:** (1) vá `forge.pki.certificateFromPem(wwdr)` trong `docChungChi` + 2 ca (503 và `da_cai` false) — bài ĐỎ trước vá (70 đạt · 2 hỏng, `bang_chung_do.txt`), xanh sau; (2) ca `.p12` kèm trung gian + `VS-WALLET-CHON-CHUNG-CHI-DAU`; (3) ca Cache-Control + `BV-WALLET-CACHE` (+ `BV-WALLET-TEN-TEP`); (4) mục Bài học bên dưới; (5) ke_hoach.md gắn nhãn "bản chụp lúc HEAD 63e0f7e"; (6) bỏ export thừa + dòng chết; thêm ca "storeCard chỉ 1 trường" + `VS-WALLET-TRUONG-LA`.
+
+## Soát bảo mật (`/soat-bao-mat`) — lần 1, sau vòng sửa 1 (HEAD c513efe4)
+Lỗi trước lọc: 0 · sau lọc: 0 (không có lỗ hổng nên không cần bước lọc). Báo cáo của người soát (tóm nguyên nội dung):
+> Không có lỗ hổng. Đã đọc `git diff a5d2aa2 HEAD`. (a) khách chỉ lấy thẻ của mình: `/the-vi` đứng sau `router.use(xacThucKhach)` (index.js:216), `id` / `ten` / `layQrKhach` đều từ `req.khach`, không nhận tham số chọn khách. (b) pass.json không lọt SĐT, điểm, hạng, số dư, `webServiceURL`. (c) 5 biến PASS_* chỉ đọc trong theVi.js; `docChungChi` nuốt lỗi thư viện không in lý do; cửa trạng thái nhân viên chỉ trả `{da_cai, bat}`; `loiMayChu` chỉ log `err.message`; lời `THE_VI_CHUA_CAI` tĩnh. (d) SHA-1 chỉ trong manifest theo chuẩn Apple, không lỗi do code này. (e) thứ tự cổng công tắc → chứng chỉ → hạn mức → QR đúng phiếu; `the_vi_bat` ghi qua PUT /settings (authenticate + manage_settings, owner / manager), giá trị lạ = tắt. (f) tên khách qua JSON.stringify của thư viện, không chèn mã. (g) `/the-vi/trang-thai` có `authenticate`; chỉ hai cờ. Chưa kiểm: chưa chạy thu_WALLET1.js, chưa đọc mã nguồn passkit-generator.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+- **KHOÁ 1** (làm xong): MỘT vị từ cho "đã cài" và "dùng được" — `docChungChi()` thử dựng MỌI mảnh (`.p12` + WWDR); cổng 503, `daCai()` (Cài đặt) và dựng thẻ cùng gọi nó. Ca đỏ trước vá (bang_chung_do.txt, vòng sửa 1); đột biến `VS-WALLET-WWDR-KHONG-KIEM`.
+- **KHOÁ 2** (làm xong): mọi tiêu đề hợp đồng hứa (`Cache-Control: no-store`, `Content-Disposition`) cần 1 ca + 1 đột biến xoá nó — `BV-WALLET-CACHE`, `BV-WALLET-TEN-TEP`. Ca "không có X" của thẻ khẳng định ĐÚNG TẬP trường (`VS-WALLET-TRUONG-LA`), không dò từ khoá.
+- **KHOÁ 3** (làm xong): ca "không lộ chứng chỉ" phải chạy lúc chứng chỉ ĐÚNG (lần đầu chạy lúc mật khẩu sai → chứng chỉ rỗng → đột biến `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` SỐNG); luồng K5 người soát nêu tên (".p12 Keychain kèm chứng chỉ trung gian") có ca thật với dữ liệu nhiều chứng chỉ.
+- **NGUYÊN TẮC 1** (đề xuất cho `KHUON_LOI.md`, ngoài Phạm vi — K3): "code xử lý được" không phải bằng chứng cho luồng K5: dựng đúng dữ liệu của luồng đó trong bài (chứng chỉ giả có 2 bag, không chỉ 1) — đột biến "lấy phần tử đầu" phải ĐỎ. Chứng chỉ giả của bài: sê-ri phải KHÁC nhau (openssl chọn người ký theo nơi cấp + sê-ri; trùng sê-ri làm chữ ký "không kiểm được" oan — K2).
+- **NGUYÊN TẮC 2** (đề xuất, K1): hồ sơ kế hoạch ghi "đã đọc file:dòng" phải gắn mốc commit; sau khi ghép main / đổi nhánh thì gắn nhãn "bản chụp" hoặc cập nhật.
+- **BỎ**: hai bài `thu_BH2` / `thu_NDAPI1` đỏ oan lúc mở phiên vì kho nông — lỗi môi trường, `git fetch --unshallow` sửa; người gác chặn lệnh `openssl` trực tiếp và lệnh ghép / heredoc có cụm bí mật — chỉ vướng thao tác.
+- Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` cần xoá (đã có phép máy làm thay thì chưa gặp).
