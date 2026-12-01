@@ -233,6 +233,11 @@ async function main() {
   k('T9f hai người nhận cùng lúc → Lô số 5 và 6, không trùng', c1.status === 200 && c2.status === 200 && js(soLoDs(t9f).slice(0, 2).sort()) === '[5,6]', js(soLoDs(t9f)));
   const pR3 = await goi('ql', 'GET', `/kho/phieu/${R[2]}`);
   k('T9g phiếu nhận (xem / in) mang số lô của dòng: phiếu lô 3 → so_lo 3', pR3.dong?.[0]?.so_lo === 3, js(pR3.dong));
+  const giaTruoc = Number((await nl(loThu))?.gia_nhap);
+  datGio('2026-12-05T10:00:00');
+  const huy3 = await goi('chu', 'POST', `/kho/phieu/${R[2]}/huy`, { ly_do: 'nhận nhầm' });
+  k('T9i (1A) huỷ phiếu nhận lô MỚI NHẤT có giá (lô 3 · 3.000) → giá nhập lùi về lô còn lại mới nhất có giá (lô 2 sửa · 2.500)', giaTruoc === 3000 && huy3.status === 200
+    && Number((await nl(loThu))?.gia_nhap) === 2500, `${giaTruoc} → ${(await nl(loThu))?.gia_nhap} ${moTa(huy3)}`);
   datGio('2026-12-06T08:00:00');
   const het = Number((await goi('ql', 'POST', '/kho/nguyen-lieu', { ten: 'Hết lô', don_vi: 'g', nhap: { so: 100, don_vi: 'g', ma_gui: 'het' } })).id);
   datGio('2026-12-07T10:00:00');
@@ -274,6 +279,8 @@ async function main() {
   const nlDs = await goi('ql', 'GET', '/kho/nguyen-lieu');
   k('T12c màn Nguyên liệu: tên còn thêm được của Trân châu có "hộp" và "ly" (cùng vị từ máy chủ)', ['hộp', 'ly'].every((t) => (nlDs.ten_quy_cach_them?.[tran] || []).includes(t)),
     js(nlDs.ten_quy_cach_them?.[tran]));
+  k('T12d tên ĐÃ có ở nguyên liệu đó (Lô thử: hộp, ly) KHÔNG còn trong danh sách thêm được', Array.isArray(nlDs.ten_quy_cach_them?.[loThu])
+    && !['hộp', 'ly'].some((t) => nlDs.ten_quy_cach_them[loThu].includes(t)) && nlDs.ten_quy_cach_them[loThu].includes('gói'), js(nlDs.ten_quy_cach_them?.[loThu]));
 
   // ════════ B3 / B4 — nhà cung cấp, nhóm: trùng tên không dấu → dùng cái có sẵn ════════
   muc('B3 / B4 · nhà cung cấp và nhóm');
@@ -383,8 +390,8 @@ async function main() {
   k('T18c Tồn kho: dòng "N lô · cũ nhất nhập · hạn", nút + Nhập (mở thẻ ở khối nhập) và − Xuất trên dòng, ảnh nhỏ', /lô · cũ nhất nhập/.test(tk) && /moThe\(n\.id, n\.ten, 'nhap'\)/.test(tk)
     && /moThe\(n\.id, n\.ten, 'xuat'\)/.test(tk) && /AnhNho/.test(tk));
   const dsSx = [{ id: 1, ten: 'B', ton: 5, nhom_ten: 'Y', lo: [{ han_dung: '2026-12-20T00:00:00', tao_luc: '2026-12-01T00:00:00' }] },
-    { id: 2, ten: 'A', ton: 1, nhom_ten: 'Z', lo: [] }, { id: 3, ten: 'C', ton: 3, nhom_ten: 'X', lo: [{ han_dung: '2026-12-10T00:00:00', tao_luc: '2026-12-05T00:00:00' },
-      { han_dung: null, tao_luc: '2026-11-01T00:00:00' }] }];
+    { id: 2, ten: 'A', ton: 1, nhom_ten: 'Z', lo: [] }, { id: 3, ten: 'C', ton: 3, nhom_ten: 'X', lo: [{ han_dung: null, tao_luc: '2026-11-01T00:00:00' },
+      { han_dung: '2026-12-10T00:00:00', tao_luc: '2026-12-05T00:00:00' }] }];   // lô ĐẦU không hạn — hạn gần nhất nằm ở lô sau
   const xep = (kh) => { try { return [...dsSx].sort(chung.SAP_XEP_NL[kh]).map((x) => x.id); } catch { return null; } };
   k('T19a SAP_XEP_NL: tên [2,1,3] · tồn ít [2,3,1] · hạn gần (không lô cuối) [3,1,2] · nhập gần nhất [3,1,2] · nhóm [3,1,2]', js(xep('ten')) === '[2,1,3]'
     && js(xep('ton')) === '[2,3,1]' && js(xep('han')) === '[3,1,2]' && js(xep('nhap')) === '[3,1,2]' && js(xep('nhom')) === '[3,1,2]',
@@ -416,6 +423,8 @@ async function main() {
   k('T20b tệp chữ đổi đuôi → 400 ANH_KHONG_HOP_LE; quá trần → 413 ANH_QUA_LON', pTxt.status === 400 && pTxt.code === 'ANH_KHONG_HOP_LE' && pTo.status === 413 && pTo.code === 'ANH_QUA_LON',
     `${moTa(pTxt)} ${moTa(pTo)}`);
   const pNv = await goi('nv', 'PUT', duongAnh, PNG2, 'image/png');
+  const pNvTo = await goi('nv', 'PUT', duongAnh, Buffer.concat([PNG, Buffer.alloc((tran23 || 30000) + 10)]), 'image/png');
+  k('T20c2 nhân viên gửi ảnh QUÁ CỠ → vẫn 403 (quyền kiểm TRƯỚC khi đọc byte, không 413)', pNvTo.status === 403, moTa(pNvTo));
   const pKhong = await goi('ql', 'PUT', '/kho/nguyen-lieu/999999/anh', PNG, 'image/png');
   k('T20c nhân viên gửi ảnh → 403 (ảnh cũ giữ); nguyên liệu không có → 404', pNv.status === 403 && pKhong.status === 404
     && (await goi('ql', 'GET', duongAnh)).du_lieu === PNG.toString('base64'), `${moTa(pNv)} ${moTa(pKhong)}`);
