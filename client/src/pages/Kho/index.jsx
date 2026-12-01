@@ -4,7 +4,7 @@
  * và khung Chờ duyệt) · Định mức. Mở một phiếu → XemPhieu thay cho nội dung tab.
  * KHO-2b: việc hay dùng lên trước (Nhận hàng, Phát sinh), ít dùng sau (Đặt hàng). Huy hiệu gồm cả DH / PN / PS — quản lý không đếm đơn vượt hạn
  * mức (can_chu_quan: chỉ chủ quán duyệt được).
- * KHO-MON-1 D1: HAI TẦNG — hàng chính là việc hằng ngày (TAB_CHINH); "Thiết lập" (chủ / quản lý) mở hàng con TAB_THIET_LAP. tab đếm món chưa bán được thành chip
+ * KHO-MON-1 D1: HAI TẦNG — hàng chính là việc hằng ngày (TAB_CHINH); nút bánh răng "Thiết lập" (chủ / quản lý) ĐỔI SANG hàng TAB_THIET_LAP (GON-MENU-2: mỗi lúc chỉ một hàng; "← Việc hằng ngày" quay ra). tab đếm món chưa bán được thành chip
  * trong danh sách món; tab nhập danh mục từ hệ SX bỏ (chủ quán 29.11). Đổi tab khi màn đang có thay đổi chưa lưu (thayDoiKho) → hộp hỏi trong màn.
  * KHO-GON-1: tab ĐẦU "Việc hôm nay" (mọi vai trò; chủ / quản lý: huy hiệu số diễn biến chưa xem — CÙNG vòng hỏi 30 s); "Làm" mở Pha chế hoặc
  * màn Kiểm kê / Nhận bàn giao (kk / bg — không có nút tab riêng); tab "Cài đặt kho" (chủ / quản lý).
@@ -14,7 +14,7 @@
  * Nhận hàng, Phát sinh, Đặt hàng) dựng lại mới (số mới, mã lần bấm mới), Danh sách phiếu / Tồn kho / Nguyên liệu / Việc hôm nay tải lại số mà GIỮ bộ lọc.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Package } from 'lucide-react';
+import { Package, Settings } from 'lucide-react';   // GON-MENU-2: bánh răng = icon lucide (luật GIAO-DIEN-4b: không emoji / ký hiệu trong mã Kho)
 import { useSearchParams } from 'react-router-dom';
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4b
 import { coChuaLuu } from '../../components/thayDoiKho.js';   // KHO-MON-1: hỏi trước khi bỏ thay đổi chưa lưu
@@ -53,7 +53,7 @@ const TAB_CHINH = [
 ];
 const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
-  { ma: 'nhomgia', ten: 'Nhóm & giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món
+  { ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
   { ma: 'nl', ten: 'Nguyên liệu' },
   { ma: 'dm', ten: 'Định mức' },
   { ma: 'haohut', ten: 'Hao hụt' },   // HAO-HUT-1 (chủ / quản lý — chỉ hiện trong Thiết lập)
@@ -65,7 +65,7 @@ export default function Kho() {
   const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
-  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Nhóm & giá bán: manage_settings như thẻ cũ)
+  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: manage_settings như thẻ cũ)
   // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Việc hôm nay
   const [timKiem] = useSearchParams();
   const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
@@ -118,13 +118,15 @@ export default function Kho() {
       </header>
       <div className="page-content">
         {!phieuMo && !ngan.length && (
-          <>
-            <div className="kho-tabs">
-              {TAB_CHINH.map(nutTab)}
-              {quanLy && <button className={`kho-tab thiet-lap ${laThietLap(tab) ? 'on' : ''}`} onClick={() => doiTab(laThietLap(tab) ? tab : 'sp')}>Thiết lập</button>}
-            </div>
-            {quanLy && laThietLap(tab) && <div className="kho-tabs kho-tabs-con">{TAB_THIET_LAP.filter(duoc).map(nutTab)}</div>}
-          </>
+          quanLy && laThietLap(tab)
+            ? <div className="kho-tabs">
+                <button className="kho-tab" onClick={() => doiTab('viec')}>← Việc hằng ngày</button>
+                {TAB_THIET_LAP.filter(duoc).map(nutTab)}
+              </div>
+            : <div className="kho-tabs">
+                {TAB_CHINH.map(nutTab)}
+                {quanLy && <button className="kho-tab" onClick={() => doiTab('sp')}><Settings className="ic" size="1em" /> Thiết lập</button>}
+              </div>
         )}
         {phieuMo && <XemPhieu id={phieuMo} vaiTro={vaiTro} tenDangNhap={user?.username} moPhieu={setPhieuMo} dong={dongPhieu} />}
         {!phieuMo && dinh && (
