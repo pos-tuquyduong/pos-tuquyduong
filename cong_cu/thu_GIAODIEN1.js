@@ -122,9 +122,9 @@ async function phanThuan() {
     && M.dungMenu(quyen()).mayTinh.some((m) => m.to === '/customers') && M.timMuc('danh sách khách', quyen()).flatMap((g) => g.nut).some((n) => n.to === '/customers'));
   thu('D3 chỉ approve_refund: /refunds (không /reports)', () => { const t = tuNut(quyen('approve_refund')); return t.includes('/refunds') && !t.some((x) => x.startsWith('/reports')); });
   thu('D4 chỉ view_reports: /reports (không /refunds)', () => { const t = tuNut(quyen('view_reports')); return t.includes('/reports') && !t.includes('/refunds'); });
-  thu('D5 mọi đích còn trong lưới có lối: /discount-codes, /invoice-settings, /reports, /settings (qua ?the=); đủ 5 nhóm (GON-MENU-1; /kho và /customers ở menu chính)', () => {
+  thu('D5 mọi đích còn trong lưới có lối: /discount-codes, /invoice-settings, /reports, /settings (qua ?the=); đủ 4 nhóm theo bộ quyền của bài (GON-MENU-1; /kho và /customers ở menu chính)', () => {
     const t = tuNut(tatCa);
-    return ['/discount-codes', '/invoice-settings', '/reports'].every((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 5;
+    return ['/discount-codes', '/invoice-settings', '/reports'].every((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 4;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
   });
 
   // ═══ C · Số dư gộp vào Khách hàng ═══════════════════════════════════════
