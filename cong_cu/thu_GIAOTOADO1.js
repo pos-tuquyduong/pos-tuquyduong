@@ -66,7 +66,8 @@ const DEN = {
   'Số 16 App Có, HCM': { lat: 10.66, lng: 106.66 },
   'Số 1 Ngõ Gợi Ý, Hà Nội': { address: 'Ahamove hiểu gợi ý', lat: 10.01, lng: 106.01 },   // Ahamove trả KHÁC toạ độ gợi ý
 };
-const XA = 'Số 99 Đường Rất Xa';
+const XA = 'Số 99 Đường Rất Xa', XA_CO = 'Số 98 Xa Có Toạ Độ';   // quá km: không / CÓ toạ độ (ghim bị đẩy ra xa — Ahamove vẫn trả điểm)
+DEN[XA_CO] = { lat: 10.9, lng: 106.8 };
 const GOI_Y = { G1: { label: 'Số 1 Ngõ Gợi Ý, Hà Nội', lat: 21.01, lng: 105.81 } };
 function dungAhamoveGia(express) {
   const g = express();
@@ -75,7 +76,7 @@ function dungAhamoveGia(express) {
   g.post('/v3/orders/estimates', (req, res) => {
     const gui = req.body.path?.[1] || {};
     const den = DEN[gui.address];
-    const data = { distance: gui.address === XA ? 50 : 3, total_price: 21000, ...(den ? { path: [{ address: 'quán' }, den] } : {}) };
+    const data = { distance: [XA, XA_CO].includes(gui.address) ? 50 : 3, total_price: 21000, ...(den ? { path: [{ address: 'quán' }, den] } : {}) };
     res.json([{ _id: req.body.services?.[0]?._id, data }]);
   });
   const f = (ma, d) => ({ properties: { ref_id: ma, label: d.label }, geometry: { coordinates: [d.lng, d.lat] } });
@@ -183,6 +184,10 @@ async function main() {
   const t12 = await quay({ dia_chi: XA });
   k('T12 quá km (50 > 10) → 400 QUA_KHOANG_CACH, không toa_do trong trả lời, log đúng một dòng "[GIAO] toa_do khong"', t12.status === 400
     && t12.j.code === 'QUA_KHOANG_CACH' && !coTruong(t12.j) && J(logToaDo(l0)) === J(['[GIAO] toa_do khong']), J([t12.status, t12.j, logToaDo(l0)]));
+  l0 = nhatKy.length;
+  const t12b = await quay({ dia_chi: XA_CO });
+  k('T12b quá km, Ahamove CÓ trả toạ độ (10.9, 106.8) → 400 QUA_KHOANG_CACH, không toa_do trong trả lời, log đúng một dòng "[GIAO] toa_do co"', t12b.status === 400
+    && t12b.j.code === 'QUA_KHOANG_CACH' && !coTruong(t12b.j) && J(logToaDo(l0)) === J(['[GIAO] toa_do co']), J([t12b.status, t12b.j, logToaDo(l0)]));
 
   // ── H1: hai báo phí cùng lúc → mỗi cái đúng toạ độ của dòng mình ──
   const [ha, hb] = await Promise.all([quay({ dia_chi: 'Số 14 Song Song A' }), quay({ dia_chi: 'Số 15 Song Song B' })]);
