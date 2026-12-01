@@ -15,7 +15,9 @@ const mayGhi = (ton, t) => {
   return k ? { so: k.ton / he, cho: k.cho / he } : { so: t.ton_hien ?? t.ton, cho: 0 };
 };
 
-export default function ChinhTonTay({ ton, thu: t, xong, thoi }) {
+export default function ChinhTonTay({ ton, thu, xong, thoi }) {
+  const [dsDv, setDsDv] = useState(thu.don_vi_chon);   // KHO-THE-1: đơn vị vừa "+ Thêm" nối vào bản riêng của khối (không sửa mảng của màn cha)
+  const t = { ...thu, don_vi_chon: dsDv };
   const [soThat, setSoThat] = useState('');
   const [dv, setDv] = useState(dvMacDinh(t.don_vi_chon));   // KHO-DON-VI-1: mặc định đơn vị hiện
   const [lyDo, setLyDo] = useState('');
@@ -40,7 +42,7 @@ export default function ChinhTonTay({ ton, thu: t, xong, thoi }) {
       <span className="kho-nho">Máy ghi {so(m.so)} {dvHien}{doiGan(t.don_vi_chon, m.so * he, dvHien)}
         {m.cho ? ` — đã tính phiếu chờ duyệt ${m.cho > 0 ? '+' : '−'}${so(Math.abs(m.cho))}` : ''}. Gõ số đang có thật.</span>
       <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label="Số đang có thật" value={soThat} onChange={(e) => setSoThat(e.target.value)} />
-      <ChonDonVi ds={t.don_vi_chon} value={dv} onChange={setDv} ten={t.ten} />
+      <ChonDonVi ds={t.don_vi_chon} value={dv} onChange={setDv} ten={t.ten} themDuoc={!!t.id} nguyenLieuId={t.id} onThem={(x) => { setDsDv([...dsDv, x]); setDv(x.don_vi); }} />   {/* KHO-THE-1 B1: chỉ chủ / quản lý tới được khối này (duoc_chinh_tay) */}
       {moi != null && Number.isFinite(moi) && <span className="kho-nho">→ máy sẽ ghi {so(moi)} {dvHien} {soSanh(moi, m.so, dvHien)}</span>}
       <input className="input" placeholder="Lý do (bắt buộc)" value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
       <button className="btn btn-primary" disabled={dang || soThat === '' || !(Number(soThat) >= 0) || !Number.isFinite(moi) || !lyDo.trim()} onClick={luu}>Lưu</button>
