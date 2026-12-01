@@ -53,6 +53,14 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
 
+### Ghi chú v25 — toạ độ ghim của báo phí giao (GIAO-TOA-DO-1, thư App 01.12 câu 2)
+- `POST /giao/bao-phi` trả thêm `toa_do`: `{ lat, lng }` (số, độ thập phân) = ĐÚNG điểm Ahamove dùng tính `km` và cho tài xế tới khi gọi xe
+  (cách gợi ý: toạ độ của gợi ý khách chọn; cách chữ: toạ độ Ahamove trả về khi báo phí). Dùng để App hiện "Xem chỗ ghim" (bản đồ) trước khi khách
+  bấm "Đúng địa chỉ này" — ghim lệch / bị đẩy ra xa thì khách thấy bằng mắt.
+- `toa_do` có thể `null` (Ahamove không trả toạ độ, thiếu một nửa, hoặc nằm ngoài khung Việt Nam) → App ẨN "Xem chỗ ghim", luồng còn lại như v23.
+- App KHÔNG lưu `toa_do` và KHÔNG gửi lại cho POS — đơn dùng `ma_bao_phi`, máy chủ giữ toạ độ của báo phí đó. `km`, `phi`, `can_xac_nhan`, hạn báo phí
+  không đổi.
+
 ### Ghi chú v22 — đăng nhập bằng mật khẩu, giữ đăng nhập 90 ngày, quên PIN (MATKHAU-1, chủ quán 11.11 · 29.11)
 - **Màn đăng nhập MỘT kiểu cho mọi SĐT:** ô SĐT + ô mật khẩu + nút "Đăng nhập bằng mã". POS KHÔNG cho biết SĐT có tài khoản / có mật khẩu hay không:
   SĐT chưa là khách, khách chưa đặt mật khẩu, sai mật khẩu, để trống → CÙNG 400 `MAT_KHAU_SAI` (cùng lời). SĐT sai dạng → `SDT_KHONG_HOP_LE`.
@@ -67,14 +75,6 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   Token của `gia-han` / `dang-nhap/mat-khau` / `PUT /mat-khau` KHÔNG mang quyền "vừa xác minh mã".
 - **Quầy xoá mật khẩu** (khách quên, chủ quán / quản lý bấm): mọi token cũ → 401; `co_mat_khau` → `false`; khách đăng nhập bằng mã rồi đặt lại.
 - `GET /toi` thêm `co_mat_khau` (true / false) — App dùng để hiện "Đặt mật khẩu" hay "Đổi mật khẩu". Quán không xem được mật khẩu (POS chỉ giữ băm).
-
-### Ghi chú v25 — toạ độ ghim của báo phí giao (GIAO-TOA-DO-1, thư App 01.12 câu 2)
-- `POST /giao/bao-phi` trả thêm `toa_do`: `{ lat, lng }` (số, độ thập phân) = ĐÚNG điểm Ahamove dùng tính `km` và cho tài xế tới khi gọi xe
-  (cách gợi ý: toạ độ của gợi ý khách chọn; cách chữ: toạ độ Ahamove trả về khi báo phí). Dùng để App hiện "Xem chỗ ghim" (bản đồ) trước khi khách
-  bấm "Đúng địa chỉ này" — ghim lệch / bị đẩy ra xa thì khách thấy bằng mắt.
-- `toa_do` có thể `null` (Ahamove không trả toạ độ, thiếu một nửa, hoặc nằm ngoài khung Việt Nam) → App ẨN "Xem chỗ ghim", luồng còn lại như v23.
-- App KHÔNG lưu `toa_do` và KHÔNG gửi lại cho POS — đơn dùng `ma_bao_phi`, máy chủ giữ toạ độ của báo phí đó. `km`, `phi`, `can_xac_nhan`, hạn báo phí
-  không đổi.
 
 ### Ghi chú v23 — giao tận nơi bằng Ahamove (KH-MUA-2, chủ quán 27.10 · 02.11 · 04–06.11 · 29.11)
 - **Luồng:** `GET /giao/cai-dat` (`mo` false → ẩn "Giao tận nơi"; `dang_nhan` false → "ngoài giờ nhận giao `gio_nhan`") → khách gõ địa chỉ:
