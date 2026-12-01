@@ -83,6 +83,12 @@ ký lại là một khách hoàn toàn mới (không thừa hưởng ví / đi�
 - cong_cu/thu_XOATK1.js
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/gia_lap/bat_bien.js
+- client/src/components/DoiSoat.jsx
+- server/routes/settings.js
+- server/utils/khoiPhuc.js
+- server/routes/packages.js
+- server/routes/membership.js
 
 ## Ngân sách
 ~600 dòng code + ~600 dòng thử. **Phương án đơn giản nhất đã xét:** đổi khoá SĐT tại chỗ (không chép sang bảng "khách đã xoá"); dùng lại hàm ghi sổ ví / điểm / kết thúc
@@ -101,3 +107,16 @@ có (xác thực lại, giới hạn lượt, chỉ xoá đúng khách của tok
 - KHÔNG xoá dòng sổ (ví, điểm, đơn, gói) — chỉ đổi trường nhận diện; KHÔNG đổi số tiền / điểm / ngày giờ; KHÔNG sửa bản sao lưu cũ trên Drive.
 - KHÔNG đổi luồng đăng nhập / đặt đơn / thanh toán; KHÔNG sửa client/src/pages/BanHang/**, server/utils/donApp.js (chỉ đọc để chặn), server/routes/orders.js.
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán duyệt kế hoạch — 01.12.2026 19:10 ("đồng ý hết", chat bàn 44 chép)
+- Đã ghép main 159e8aed (có #125): mục "Đã hẹn — XOA-TK-1" trong `HOP_DONG_API_KH.md` là TÊN CHỐT — làm ĐÚNG hợp đồng, lệch kế hoạch thì theo hợp đồng (Q6):
+  thiếu / sai `xac_nhan` → 400 `XAC_NHAN_SAI` (không phải `YEU_CAU_KHONG_HOP_LE`); `the: { hang_ten, het_han | null } | null`; `goi_tra_truoc_con: [{ ten, con_lai }]`
+  (không thêm `gia_tri`). Khi xong: chuyển phần XOA-TK-1 lên bảng cửa, ghi PHIEN_BAN 27 tạm — chat đánh lại số lúc gộp.
+- Q1 đồng ý: phép kiểm "đúng 5 loại dòng ví" → đúng 6 (thêm `xoa_tai_khoan`), vẫn so BẰNG.
+- Q2, Q3, Q5, Q9 đồng ý: thêm Phạm vi (dưới); Q5 mã mới `KHOI_PHUC_THIEU_KHACH`; Q9 tách hàm chung "gói còn dùng" / "thu hồi thẻ", hai route gọi lại hàm (hành vi không đổi
+  — bài thử cũ của gói / thẻ phải xanh nguyên).
+- Q4 đồng ý: khoá công tắc xoá tài khoản chỉ chủ quán sửa được, kể cả qua `PUT /api/pos/settings`.
+- Q7 đồng ý (tiền): còn yêu cầu hoàn đang chờ → CHẶN xoá, tính vào `don_dang_lam`, `chan: "CON_DON_DANG_LAM"` (409 `CON_DON_DANG_LAM`) — KHÔNG thêm mã mới. Khoản về sau
+  lần xoá (huỷ đơn cũ, đền, QR muộn) vẫn ghi sổ như thường; dòng Đối soát "Số dư khách bỏ" chỉ tính dòng `xoa_tai_khoan`; quán xử lý tay nếu khách liên hệ.
+- Q8 đồng ý: `pos_payos_su_kien` chỉ thay SĐT, giữ phần còn lại (chứng từ ngân hàng).
+- Nối với THONG-BAO-1 (xoá tài khoản → gỡ máy nhận thông báo của khách): máy KHÔNG làm ở nhánh này; chat nối lúc gộp việc gộp sau.
