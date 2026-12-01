@@ -1,7 +1,7 @@
 # KHO-THE-1 — Mỗi nguyên liệu một thẻ: thêm / sửa / nhập / lô / lịch sử ở MỘT chỗ; đơn vị và nhà cung cấp "thêm một lần thành lựa chọn sẵn"; ảnh nguyên liệu; món tạo nguyên liệu ngay trong công thức
 
 <!-- Phiếu do chat POS soạn 30.11.2026 (bàn 43, main 0acad71f — đã có KHO-DON-VI-1 #118). Máy: Claude Code · OPUS. Đổi cách lưu đơn vị / nhà cung cấp,
-     thêm bảng ảnh, đụng màn món → "Chờ duyệt kế hoạch". LÀM SAU KHO-MON-1 (cùng client/src/pages/Kho/**, SanPham.jsx viết lại; phần C dựa trên màn
+     thêm bảng ảnh, đụng màn món → "Chờ duyệt kế hoạch". (01.12: KHO-MON-1 #119 + HAO-HUT-1 #120 ĐÃ GỘP, chat đã ghép main 7e14544c vào nhánh) LÀM SAU KHO-MON-1 (cùng client/src/pages/Kho/**, SanPham.jsx viết lại; phần C dựa trên màn
      KHO-MON-1) và nên SAU HAO-HUT-1 nếu HAO-HUT-1 gộp trước (cùng server/kho/**). Chat ghép main mới vào nhánh TRƯỚC khi chủ quán chạy `/lam-viec`.
      Bước nâng cấp: 041 KHO-MON-1, 042 HAO-HUT-1 → việc này dùng **043** (chat đổi lúc gộp nếu cần).
 
@@ -55,6 +55,9 @@ làm gì, không phải tự quy đổi đơn vị. Món / topping khai công th
   lô hết vẫn hiện (mờ, "dùng hết dd.mm" nếu tính được rẻ). **Số lô** = thứ tự lô của RIÊNG nguyên liệu đó (1, 2, 3…), không đổi khi lô khác hết / sửa;
   kế hoạch chọn lưu cột hay tính từ thứ tự id (phải ổn định khi sửa phiếu nhận — KHO luật sửa phiếu 31.10 / 18.11). Số lô hiện cả ở phiếu nhận in ra.
   Lịch sử xuất / nhập (đã có) giữ dưới lịch sử lô.
+- A6 (HAO-HUT-1 đã gộp #120 — Phát hiện của máy, chủ quán 01.12 đồng ý đề xuất chat): đổi NHÓM của một nguyên liệu (thẻ, A3) → ghi một dòng Diễn biến
+  (viec.ghiDienBien, chuY khi người đổi KHÔNG phải chủ quán) "Đổi nhóm <tên>: <nhóm cũ> → <nhóm mới> (hao hụt cho phép x% → y%)" — vì % hao hụt theo nhóm,
+  quản lý đổi nhóm là nới mức gián tiếp. Ca thử: quản lý đổi nhóm → có dòng chú ý; chủ quán đổi → có dòng, không chú ý.
 ### B. Đơn vị và nhà cung cấp: thêm một lần thành lựa chọn sẵn
 - B1 Ô đơn vị khi nhập (thẻ, Nhận hàng, Phát sinh, Chỉnh tồn — dùng ChonDonVi chung): chip đơn vị cùng loại tự đổi (g ↔ kg, ml ↔ lít — tinh.doiVeLuu sẵn có) +
   quy cách đã có của nguyên liệu + **"+ Thêm"**. Gõ tên mới (≤ 12 ký tự, không trùng) → nếu không phải g / kg / ml / lít thì hỏi MỘT lần "1 <tên> = [số] <đơn vị>"
