@@ -86,3 +86,42 @@ SOÁT BẢO MẬT: ĐẠT
 - **NGUYÊN TẮC 2** (đề xuất, K1): hồ sơ kế hoạch ghi "đã đọc file:dòng" phải gắn mốc commit; sau khi ghép main / đổi nhánh thì gắn nhãn "bản chụp" hoặc cập nhật.
 - **BỎ**: hai bài `thu_BH2` / `thu_NDAPI1` đỏ oan lúc mở phiên vì kho nông — lỗi môi trường, `git fetch --unshallow` sửa; người gác chặn lệnh `openssl` trực tiếp và lệnh ghép / heredoc có cụm bí mật — chỉ vướng thao tác.
 - Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` cần xoá (đã có phép máy làm thay thì chưa gặp).
+- **KHOÁ 4** (vòng 2 + cổng, làm xong): một bài cũ chỉ THÊM nhánh chạy khi hợp đồng có khoá mới (`tep`) thì XANH trên hợp đồng gốc (cổng A11 bắt) — phải thêm một ca ĐỎ trên hợp đồng gốc (ca v27 trong `thu_HOPDONG_KH.js`, `bang_chung_do.txt`). Dòng `SỐ CA` trong `bang_chung_do.txt` phải ghi ĐƯỜNG DẪN đầy đủ (`cong_cu/thu_X.js`), không chỉ tên bài.
+
+### Vòng 2 (01.12) — báo cáo (tóm nguyên nội dung)
+ĐẠT — còn lỗi nhẹ, không có lỗi nặng (không đụng tiền, điểm, ví, lộ thông tin hay ngoài Phạm vi). Người soát tự chạy: thu_WALLET1 72 đạt · thu_HOPDONG_KH 127 đạt · dot_bien 30/30 BẮT. Cả 6 sửa vòng 1 đúng và được khoá; không có lỗi mới do vòng sửa.
+Lỗi nhẹ: (1) theVi.js:25-43 — "dùng được" chưa kiểm WWDR có thật là nơi cấp chứng chỉ ký, hạn dùng, và `PASS_TYPE_ID` / `PASS_TEAM_ID` khớp chứng chỉ (dán nhầm WWDR đời cũ → vẫn "đã cài" + 200 mà iPhone từ chối; phiếu A3 chỉ đòi "có biến") — **chưa vá, ghi CHƯA KIỂM** (ngoài nghiệm thu, cần chứng chỉ thật để thử); (2) không có ca cho "khoá riêng không khớp chứng chỉ" / ".p12 không có khoá riêng" (hành vi an toàn: `null` → 503); (3) thiếu đột biến cho `.replace(/\\n/g…)` → **đã thêm** `BV-WALLET-WWDR-MOT-DONG` (BẮT); (4) thiếu dòng bằng chứng A7 (`npm test`, `--day-du`) và CHƯA KIỂM trong trang_thai.md → **đã ghi bên dưới**; (5) ghi "62 dòng" cũ (thực 63) → đừng ghi số dòng vào hồ sơ trạng thái; (6) nit bài thử: tham số `qrDau` không dùng, `kyTu` lặp ý — để nguyên (không đổi hành vi).
+Nghiệm thu 6/7 + A7 (xem dưới). Chạy tiếp theo cổng A11 bắt thêm một chỗ — xem KHOÁ 4.
+
+## Bằng chứng nghiệm thu (đếm từng mục, HEAD b0a52ced)
+- A1 — `cong_cu/thu_WALLET1.js` mục [B] (Content-Type / Disposition / Cache-Control / storeCard / QR = `/toi` / serialNumber / màu / ảnh 29·58·50·100), [D], [E]; ảnh nguồn `server/assets/the_vi/NGUON.txt`.
+- A2 — [C] manifest SHA-1 từng tệp, chữ ký PKCS#7 kiểm bằng `openssl smime -verify`, đối chứng đổi 1 byte, WWDR kèm; thư viện `passkit-generator` (mục "Đã làm").
+- A3 — [A] 5 biến thiếu / rỗng / mật khẩu sai / .p12 hỏng / WWDR rác → 503 `THE_VI_CHUA_CAI`; [H] chứng chỉ đọc ở MỘT module (quét cả `server/`); [G] trạng thái "đã cài / chưa cài"; không in log; UI `AppKhachHang.jsx`.
+- A4 — [A] công tắc mặc định TẮT → 404; [F] 10 lượt / khách / giờ (ca 10 và ca 11); [G] bật / tắt qua `PUT /api/pos/settings`.
+- A5 — `HOP_DONG_API_KH.md` v27 (bảng cửa, "Ghi chú v27", nhật ký, khối máy đọc `tep`, bỏ khỏi "Đã hẹn"); `thu_HOPDONG_KH.js` 128 đạt (đỏ trên hợp đồng gốc); `BAO_APPKH.md`.
+- A6 — `thu_WALLET1.js` ĐỎ trên gốc (8 đạt · 64 hỏng, `bang_chung_do.txt`); chứng chỉ giả tự sinh; 4 đột biến phiếu yêu cầu (`VS-WALLET-ANH-SAU-BAM`, `VS-WALLET-QR-TU-SDT`, `BV-WALLET-CONG-TAT`, `BV-WALLET-TOKEN`) đều BẮT; tổng 31 đột biến.
+- A7 — `npm test` PASS 149 · FAIL 0 · CẢNH BÁO 1; `node kiem_tra_truoc_khi_giao.js --day-du` PASS 153 · FAIL 0 · CẢNH BÁO 1 (cả hai ở HEAD sau vòng sửa 1; cảnh báo 1 có sẵn từ trước); `/soat-bao-mat` ĐẠT; `/ra-soat` vòng 1 KHÔNG ĐẠT (nhẹ) → sửa → vòng 2 ĐẠT; `cong.js chay`: xem dưới.
+- **CHƯA KIỂM (nói thẳng):** thêm thẻ THẬT vào Ví iPhone — chưa có chứng chỉ Apple Pass Type ID; chỉ thử cấu trúc, băm, chữ ký bằng chứng chỉ GIẢ. Không biết Apple có chấp nhận thẻ không (hạn / WWDR G4 thật / SHA-1 vs SHA-256 trong chữ ký, `PASS_TYPE_ID` + `PASS_TEAM_ID` khớp chứng chỉ). Giao diện Cài đặt chưa xem bằng mắt trên điện thoại (chỉ build + dò chuỗi). Render có `openssl` hay không (bài thử cần). Bản Node trên Render.
+
+## Cổng chạy
+`node tu_chay/cong.js chay . 63e0f7e^ HEAD viec/WALLET-1` (HEAD b0a52ced, cây sạch):
+✓ CỔNG CHẠY ĐẠT
+(kèm cảnh báo không phải lỗi: `· CẢNH BÁO A16: cong_cu/thu_HOPDONG_KH.js chạy trên gốc in 125 ca ≠ 128 ca ở head` — gốc thiếu 3 ca mới nên ít ca hơn, đã ghi trong bang_chung_do.txt: 124 đạt · 1 hỏng trên hợp đồng gốc.)
+Cổng TĨNH (`cong.js tinh`) còn liệt kê ~50 `✗ [A6]` do bản ghép main — xem Phát hiện.
+
+## Báo cáo 7 mục
+```
+VIỆC:        WALLET-1 — Thẻ hội viên trong Ví Apple (GET /api/kh/the-vi → .pkpass: tên khách + mã QR thành viên)
+ĐÃ SỬA:      server/utils/theVi.js (mới) · server/routes/kh/index.js (cửa /the-vi, hàm layQrKhach dùng chung với /toi) · server/routes/kh/loi.js (THE_VI_CHUA_CAI 503)
+             · server/routes/kh/quay.js (GET /api/pos/kh/the-vi/trang-thai) · server/assets/the_vi/* (4 ảnh) · client/src/pages/CaiDat/AppKhachHang.jsx + utils/api.js
+             · client/dist (build lại) · HOP_DONG_API_KH.md (v27) · cong_cu/thu_HOPDONG_KH.js · cong_cu/thu_WALLET1.js (mới) · kiem_tra_truoc_khi_giao.js (+1 dòng chayBaiThat)
+BÀI THỬ:     thu_WALLET1.js trên gốc a5d2aa2 → ĐỎ 8 đạt · 64 hỏng (không có cửa, không có cấu trúc thẻ); sau khi vá → XANH 72 đạt · 0 hỏng; thu_HOPDONG_KH.js đỏ trên hợp đồng gốc → 128 đạt;
+             dot_bien.py 31/31 BẮT (có đối chứng xanh); npm test 149 · --day-du 153 xanh; cong.js chay ĐẠT
+ĐÃ RÀ K4:    grep "sinhQrKhongTrung|layQrKhach" trong server/ → /toi và /the-vi cùng qua layQrKhach, các chỗ khác (022_chep_dang_ky_qr, khachMoi, helpers) không đụng;
+             grep "PASS_CHUNG_CHI_P12|PASS_MAT_KHAU|PASS_WWDR_PEM" → chỉ theVi.js (bài thử quét cả server/); cửa trả tệp dưới /api/kh → 1 chỗ; the_vi_bat chỉ ghi qua PUT /settings
+CHƯA KIỂM:   thẻ THẬT trong Ví iPhone (chưa có chứng chỉ Apple; chỉ chữ ký chứng chỉ giả); WWDR đời cũ / sai mã đội / hạn chứng chỉ không bị phát hiện trước khi iPhone từ chối;
+             giao diện Cài đặt chưa xem trên điện thoại; Render có openssl và Node nào; cổng tĩnh còn ~50 ✗ [A6] do bản ghép main của chat (ngoài việc này)
+GIT:         git log --oneline -2 → xem GIT ở cuối câu trả lời / dòng HEAD ĐÃ KIỂM
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học phía trên
+```
+HEAD ĐÃ KIỂM: b0a52ced
