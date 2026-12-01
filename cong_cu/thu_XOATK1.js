@@ -219,8 +219,9 @@ async function main() {
       VALUES (?, 'XTK-D1', ?, ?, 'M1', 1, 'vo', ?, 'none', ?)`, [donA, A.sdt, TEN_A, 'khách ' + A.sdt, t]);
     await db.run(`INSERT INTO pos_refund_requests (order_id, customer_phone, order_total, refund_amount, status, requested_at, reason)
       VALUES (?, ?, 45000, 0, 'rejected', ?, ?)`, [donA, A.sdt, t, 'gọi ' + A.sdt]);
-    await db.run('INSERT INTO pos_promotion_usage (promotion_id, order_id, customer_phone, discount_amount, created_at) VALUES (1, ?, ?, 0, ?)', [donA, A.sdt, t]);
-    await db.run("INSERT INTO pos_promotions (code, name, type, applicable_customers, is_active) VALUES ('KMX', 'KM thử', 'percent', ?, 1)", [JSON.stringify([A.sdt])]);
+    const km = Number((await db.run("INSERT INTO pos_promotions (code, name, type, applicable_customers, is_active) VALUES ('KMX', 'KM thử', 'percent', ?, 1)",
+      [JSON.stringify([A.sdt])])).lastInsertRowid);
+    await db.run('INSERT INTO pos_promotion_usage (promotion_id, order_id, customer_phone, discount_amount, created_at) VALUES (?, ?, ?, 0, ?)', [km, donA, A.sdt, t]);
     await db.run("INSERT INTO pos_sync_logs (type, details, status, created_by, created_at) VALUES ('thu', ?, 'success', 'thu', ?)", [JSON.stringify({ phone: A.sdt }), t]);
     await db.run("INSERT INTO pos_ngay_sinh_sua (phone, cu, moi, ly_do, boi, luc) VALUES (?, NULL, ?, 'nhập', 'thu', ?)", [A.sdt, NGAY_SINH_A, t]);
     await db.run("INSERT INTO pos_nhat_ky_pin (phone, viec, ly_do, nguoi, luc) VALUES (?, 'dat', ?, 'thu', ?)", [A.sdt, 'khách ' + A.sdt, t]);
@@ -242,8 +243,7 @@ async function main() {
   });
 
   await chay('gieo', gieoA);
-  const anhTruoc = await db.query('SELECT * FROM pos_customers');   // ảnh pos_customers TRƯỚC khi xoá — file sao lưu cũ của B5
-  const dkTruoc = await db.query('SELECT * FROM pos_registrations');
+  let anhTruoc = [], dkTruoc = [];   // ảnh pos_customers / pos_registrations NGAY TRƯỚC khi xoá A — "file sao lưu cũ" của B5
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[A1] GET /toi/truoc-khi-xoa — số lấy bằng đúng hàm của /toi, /diem, /voucher');
@@ -410,6 +410,8 @@ async function main() {
     hdTruoc = (await goi('GET', `/pos/orders/${donA}`, undefined, { tk: chu.tk })).j;
     const khacTruoc = JSON.stringify([await khachId(KHAC.id), await db.queryOne('SELECT * FROM pos_wallets WHERE phone = ?', [KHAC.sdt])]);
     tkCuA = A.tk;
+    anhTruoc = await db.query('SELECT * FROM pos_customers');
+    dkTruoc = await db.query('SELECT * FROM pos_registrations');
     // X20: thân gửi SĐT / id của khách khác — bị bỏ qua, chỉ xoá đúng khách của token
     const r = await xoa(A, { xac_nhan: 'XOA', mat_khau: A.mk, sdt: KHAC.sdt, phone: KHAC.sdt, id: KHAC.id, khach_id: KHAC.id });
     k('X5c khách A có mật khẩu + mật khẩu đúng → 200 { da_xoa: true }', la(r, 200) && r.j.da_xoa === true, moTa(r));
@@ -469,7 +471,7 @@ async function main() {
     const dsT = (await goi('GET', `/pos/reports/doi-soat?kieu=thang&ngay=${homNay}`, undefined, { tk: chu.tk })).j;
     const ss = (await goi('GET', `/pos/reports/so-sach?tu=${homNay}`, undefined, { tk: chu.tk })).j;
     const x = ds.tien?.xoa_tk;
-    k('X14a ngày: tien.xoa_tk.so_du_bo = 60.000 + 25.000? — đúng Σ dòng xoa_tai_khoan của ngày (A 60.000 + D 0 + G 0)', x?.so_du_bo === 60000, JSON.stringify(x));
+    k('X14a ngày: tien.xoa_tk.so_du_bo = 60.000 = Σ dòng xoa_tai_khoan của ngày (A 60.000; D, G số dư 0 → không dòng)', x?.so_du_bo === 60000, JSON.stringify(x));
     k('X14b ngày: so_khach 3 (D, G, A), diem_bo 25, so_goi 1, gia_tri_goi 70.000', x?.so_khach === 3 && x.diem_bo === 25 && x.so_goi === 1 && x.gia_tri_goi === 70000, JSON.stringify(x));
     k('X14c tháng: cùng dòng (60.000, 3 khách)', dsT.tien?.xoa_tk?.so_du_bo === 60000 && dsT.tien.xoa_tk.so_khach === 3, JSON.stringify(dsT.tien?.xoa_tk));
     k('X14d tiền mặt / chuyển khoản / ví nạp / điểm cộng-trừ của Đối soát trước = sau', JSON.stringify([ds.tien?.tien_mat, ds.tien?.chuyen_khoan, ds.tien?.vi, ds.tien?.diem])
@@ -548,9 +550,12 @@ async function main() {
     const kt = await bamCSDL();
     const r17 = await gui(tep([['Đăng ký mới', dkTruoc]]));
     k('X17 file có "Đăng ký mới" mà thiếu "Khách hàng" → 400 KHOI_PHUC_THIEU_KHACH, không ghi gì', la(r17, 400, 'KHOI_PHUC_THIEU_KHACH') && kt === await bamCSDL(), moTa(r17));
+    // lượt đăng nhập SAI bằng SĐT cũ SAU khi xoá (X19b) là dấu vết mới của người gõ, không phải dữ liệu tài khoản — đếm riêng, phải không đổi
+    const lanThu = async () => Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_kh_lan_thu WHERE sdt = ?', [A.sdt])).n);
+    const lt = await lanThu();
     const r16 = await gui(tep([['Khách hàng', khachCu], ['Đăng ký mới', dkTruoc]]));
-    const con = await quet([A.sdt, TEN_A, 'Xoáthử', NGAY_SINH_A, EMAIL_A, qrA].filter(Boolean));
-    k('X16a khôi phục file cũ (Khách hàng + Đăng ký) → 200, quét toàn CSDL KHÔNG còn SĐT / tên / địa chỉ cũ của A', r16.status === 200 && con.length === 0,
+    const con = await quet([A.sdt, TEN_A, 'Xoáthử', NGAY_SINH_A, EMAIL_A, qrA].filter(Boolean), ['pos_kh_lan_thu']);
+    k('X16a khôi phục file cũ (Khách hàng + Đăng ký) → 200, quét toàn CSDL KHÔNG còn SĐT / tên / địa chỉ cũ của A', r16.status === 200 && con.length === 0 && await lanThu() === lt,
       `${moTa(r16)} · ${con.slice(0, 6).join(' | ')}`);
     const kA = await khachId(A.id);
     k('X16b dòng A khôi phục thành XOA-<id>, tên ẩn danh', kA?.phone === 'XOA-' + A.id && kA.name === `Khách đã xoá #${A.id}`, JSON.stringify(kA).slice(0, 120));
