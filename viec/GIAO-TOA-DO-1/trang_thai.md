@@ -76,3 +76,6 @@ BÀI HỌC:
 - HOP_DONG_API_KH.md: "Ghi chú v25" dời lên trước "Ghi chú v22".
 - thu_KHMUA2.js A2a: bỏ điều kiện thêm `r.j.toa_do === null` — chỉ sửa đúng dòng danh sách (LUAT §6.7).
 - Bằng chứng đỏ trên gốc chạy lại cho cả hai bài đổi (bang_chung_do.txt mục "Vòng sửa 1"); số ca không đổi (37, 72).
+- Kiểm sau vòng sửa 1 (HEAD 8459c35f): `--day-du` chạy NỀN lần đầu đỏ 1 bài `thu_gia_lap.js` "data/ không đổi" (pos_thu.db đổi lúc 04:57:59 UTC) —
+  truy nguyên (K2): chạy riêng thu_gia_lap 179 đạt · 0 hỏng; thu_GIAOTOADO1 chạy riêng không đổi giờ sửa pos_thu.db; trùng lúc Stop hook chạy bộ kiểm
+  chồng lên lượt nền. Chạy lại `--day-du` ở tiền cảnh, một mình: PASS 148 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có sẵn).
