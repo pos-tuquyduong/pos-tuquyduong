@@ -80,9 +80,11 @@ XOA-TK-1: 18 đạt · 62 hỏng · tổng 80 ca
   ✗ POST /toi/xoa-tai-khoan → 200, đủ 1 trường  — HTTP 404 · KHONG_TIM_THAY · thiếu da_xoa
   127 đạt · 3 hỏng
 
+════════ Vòng sửa 1 (bài a992dbb4) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca (ca mới nằm trong hai mục B1, B5 sập trên gốc) ════════
+
 ════════ Trên code ĐÃ VÁ (nhánh viec/XOA-TK-1) → XANH ════════
-cong_cu/thu_XOATK1.js: 91 đạt · 0 hỏng · tổng 91 ca
+cong_cu/thu_XOATK1.js: 96 đạt · 0 hỏng · tổng 96 ca (vòng sửa 1 thêm X8b2, X16e, X17c, X17d, X17e)
 cong_cu/thu_HOPDONG_KH.js: 130 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_XOATK1.js: 91
+SỐ CA cong_cu/thu_XOATK1.js: 96
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 130

@@ -157,3 +157,8 @@ giao dịch"; trên Turso thật hành vi khoá có thể khác → ghi CHƯA KI
 - Tên khách con trong ghi chú sổ ví của ví MẸ ("Trừ cho KH: <tên>" — orders.js:1055, :1679, packages.js:277) không bị thay (chỉ thay SĐT) — chỉ còn khi khách
   từng là con rồi được gỡ khỏi gia đình. Đề xuất: ghi chú sổ mẹ ghi id khách thay vì tên.
 - Danh sách khách ở quầy (docKhach) hiện dòng "Khách đã xoá #id" (bấm vào: phone `XOA-…` bị normalizePhone thành `XOA5` → không mở được chi tiết).
+
+### Vòng sửa 1 — kiểm
+- `thu_XOATK1.js` HEAD: 96 đạt · 0 hỏng; gốc 9da1a55 vẫn 19 đạt · 61 hỏng (`bang_chung_do.txt`, SỐ CA 96).
+- Đột biến lần đủ: ĐỐI CHỨNG xanh 96/96 · 43/46 BẮT + 3 HỎNG (BV-GIAO-NHAN, BV-MA-DANG-NHAP, BV-THIEU-KHACH — neo cũ lạc sau khi gom câu riêng thành `xoaTrang`,
+  khuôn K4 TU-CHAY-5) → sửa neo, chạy riêng 3 cái: 3/3 BẮT ⇒ **46/46**.
