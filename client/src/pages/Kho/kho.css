@@ -121,6 +121,7 @@
 .kho-trang-thai.do { background: var(--do-nhat); color: var(--do-dam); border-color: var(--do); }
 .kho-trang-thai.vang { background: var(--vang-nhat); color: var(--vang-dam); border-color: var(--vang); }
 .kho-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
-.kho-chi-tiet { width: 100%; text-align: left; margin-bottom: 0.75rem; white-space: normal; }
+.kho-chi-tiet { display: block; width: 100%; text-align: left; margin-bottom: 0.75rem; white-space: normal; }
+.kho-chi-tiet .kho-nho { display: block; margin-top: 0.15rem; }
 .kho-tao-nl { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.5rem; }
 .kho-chip-dv { min-height: 44px; }   /* ô chạm đơn vị ≥ 44 px (luật KHO-DON-VI-1) */
