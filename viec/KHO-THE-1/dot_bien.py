@@ -59,6 +59,12 @@ DOT_BIEN = [
   ('VS-ANH-DOC-TRUOC-QUYEN', [(DT, "router.put('/nguyen-lieu/:id/anh', QUAN_LY, soId,", "router.put('/nguyen-lieu/:id/anh', docThanAnh, QUAN_LY, soId,", 1)], r'✗ T20c2 '),
   ('BV-ANH-QUYEN', [(DT, "router.put('/nguyen-lieu/:id/anh', QUAN_LY, soId,", "router.put('/nguyen-lieu/:id/anh', NHAN_VIEN, soId,", 1)], r'✗ T20c '),
   ('BV-ANH-NV', [(DT, "router.get('/nguyen-lieu/:id/anh', NHAN_VIEN, soId,", "router.get('/nguyen-lieu/:id/anh', QUAN_LY, soId,", 1)], r'✗ T20a '),
+  # ── vòng sửa 1 (soát độc lập): đưa ĐÚNG lỗi cũ trở lại ──
+  ('VS-CHU-THICH-NUOT', [(CH, "    // KHO-THE-1 C3: món mới mặc định Pha khi có đơn\n    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay:",
+    "    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho',   // KHO-THE-1 C3: món mới mặc định Pha khi có đơn han_ngay:", 1)], r'✗ T16d '),
+  ('BV-SUA-GIA', [(D, "  if (!moi.loi && cu.loai === 'PN') await capNhatGiaPhieu(tx, id);", "", 1)], r'✗ T9j '),
+  ('BV-GIA-DOI-DV', [(CH, ": String(Math.round((Number(gia) * b.so_luu) / a.so_luu));", ": gia;", 1)], r'✗ T21 '),
+  ('BV-DOI-TEN-TRUNG', [(D, "      if (trung && trung !== Number(req.params.id)) return tenTrung(res);", "", 1)], r'✗ T13d '),
   ('BV-XOA-ANH-NL', [(D, "? (await quyCach.donMoCoi(tx, id), await anhNguyenLieu.donMoCoi(tx, id), true)", "? (await quyCach.donMoCoi(tx, id), true)", 1)], r'✗ T20g '),
 ]
 

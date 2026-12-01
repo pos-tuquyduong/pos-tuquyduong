@@ -55,3 +55,39 @@ VS-SO-LO-BO-HUY · BV-SO-LO-PHIEU · BV-HUY-GIA · VS-NCC-CO-DAU · VS-GOI-Y-CHU
 VS-ANH-DOC-TRUOC-QUYEN · BV-ANH-QUYEN · BV-ANH-NV · BV-XOA-ANH-NL
 Kết quả: TỔNG 28 đột biến · BẮT 28 · SỐNG 0 · HỎNG 0 · LẠC 0 (ĐỐI CHỨNG XANH · 90 đạt · 0 hỏng).
 Đổi tên so với kế hoạch: VS-HAN-THEO-MAY → VS-HAN-BO-NGAY (đồng hồ giả một mốc — lệch múi giờ chỉ lộ gần nửa đêm, không dựng được đỏ tất định).
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, 01.12) — chép nguyên văn
+KHÔNG ĐẠT
+
+Nói ngắn: phần máy chủ (tạo nguyên liệu kèm lô trong một giao dịch, giá quy về đ/kg, số lô, ảnh, quyền) làm chắc và bài thử 90/90 có giá trị thật. Nhưng có MỘT lỗi nặng ở màn món đã nằm sẵn trong bản build (client/dist): sửa công thức của một món "làm sẵn" sẽ âm thầm XOÁ "hạn dùng thành phẩm" và "mỗi mẻ ra". Bài thử không bắt được lỗi này. Cần sửa rồi mới gộp.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/Kho/chung.js:45 — NẶNG. Chú thích `// KHO-THE-1 C3: …` dán vào giữa dòng nên nuốt mất hai trường `han_ngay` và `me_ra` của oCua. Đã chạy oCua thật: món lam_san có han_ngay 3, me_ra 10 → `'han_ngay' in o` = false, cả hai undefined. Hậu quả:
+   - SanPham.jsx:183 gửi `Number(undefined)` = NaN, JSON đổi thành null.
+   - Máy chủ hiểu null là "bỏ hạn" / "bỏ mẻ" (mon.js:171-176) → chủ quán sửa bất kỳ ô nào trong phần công thức của món làm sẵn (dòng công thức, me_ghi, cách làm…) là hạn thành phẩm và mẻ ra bị xoá.
+   - Ô hạn / mẻ ở màn mở ra trống, dù món đã có số.
+   - Lỗi đã vào bundle: đã soát `client/dist/assets/index-BPnZ4yvM.js`, chuỗi "pha_tai_cho",me_ghi:… liền nhau, không còn han_ngay.
+   Khuôn: K7 (dán chú thích đè code), K3 (thu_KHOTHE1 T16a và thu_KHOMON1 C2o chạy oCua thật nhưng chỉ kiểm kieu / topping, không khoá đủ danh sách trường), K4 (cùng lỗi ở mục dưới).
+2. server/kho/duong.js:108-109 — cùng khuôn dán chú thích: chú thích "HAO-HUT-1: /hao-hut …" rời khỏi dòng duongHaoHut, nay treo đuôi dòng duongThe. Không hỏng hành vi; là chú thích sai chỗ. K1 / K7.
+3. server/kho/duong.js:332-337 (POST /phieu/:id/sua, phiếu nhận) — K4 với 1A. Đường huỷ (duong.js:306-310) có gọi capNhatGiaHan cho nguyên liệu của phiếu cũ, đường sửa thì không. Đường sửa chỉ cập nhật nguyên liệu nằm trong phiếu MỚI (qua ghiKhoNhan). Phiếu sửa bỏ hẳn một dòng nguyên liệu X → gia_nhap / han_ngay của X vẫn theo lô của phiếu đã huỷ, trái 1A "theo lô mới nhất còn lại". Không có ca thử cho trường hợp này.
+4. client/src/pages/Kho/KhoiNhapLo.jsx:13-14 và :31 — đường tiền (giá vốn). Giá điền sẵn là giá theo đơn vị của lô trước (vd 60.000 đ/gói). Đổi chip đơn vị (gói → kg) thì ô giá giữ nguyên số mà máy chủ hiểu là đ/kg → lô ghi 60.000 đ/kg thay vì 120.000; 1A còn chép giá sai đó vào gia_nhap. Dòng xem trước có hiện con số này, nhưng không chặn, không đổi giá theo đơn vị, không xoá ô giá. Khuôn K5 / K4 (phép giá theo đơn vị chưa tính luồng đổi đơn vị sau khi đã điền sẵn).
+
+NGHI NGỜ:
+- mon.js:510 (trangThaiBan) chép lại vế giá `typeof p.price === 'number' && p.price > 0` của products.js:63 để ra lý do CHUA_GIA. ban_duoc vẫn lấy từ sellable nên màu xanh / đỏ đúng; nhưng lý do là vị từ thứ hai, có thể lệch nếu products.js đổi. Đột biến VS-TRANG-THAI-RIENG chỉ canh ban_duoc.
+- Cùng một luật "nguyên liệu đã có dữ liệu" viết hai câu SQL EXISTS ba vế: ghiNguyenLieu.js:52-53 (daDung, máy chủ chặn) và theNguyenLieu.js:41-43 (co_du_lieu, màn khoá). Trái luật "một vị từ" (K4, BAN-HANG-1).
+- ghiNguyenLieu.timTrung (ghiNguyenLieu.js:103-107) chỉ chặn trùng không dấu ở POST. PUT đổi tên nhóm / nhà cung cấp (duong.js, vòng lặp nhóm / ncc) vẫn so đúng chữ → vẫn tạo được "Cô Lan" và "co lan" qua đường sửa tên (K4, đường song song).
+- Khôi phục sao lưu cũ (chưa có trang kho_anh_nguyen_lieu) chỉ xoá / chèn bảng có trong file (backup.js:228). Ảnh cũ ở lại theo nguyen_lieu_id và có thể gắn nhầm nguyên liệu khác cùng id. Cùng khuôn kho_quy_cach trước đây. T20h chỉ dò BACKUP_TABLES; kế hoạch mục 12.10 hứa ca "khôi phục đưa bảng ảnh về" nhưng không có ca đó.
+- loNguyenLieu.loCon gọi soLo(csdl) trên MỌI lô của mọi nguyên liệu (cả lô đã hết) ở mỗi lần GET /kho/ton. Ngày càng chậm theo lịch sử; chưa đo.
+
+NGHIỆM THU: 19/20 mục có bằng chứng (A1–A6, B1–B4, C1–C4, D1, D2, E1, F1–F3 trong thu_KHOTHE1.js T1–T20, K5a–d và bảng 28/28 đột biến). Đã tự chạy lại BV-HUY-GIA: BẮT, đối chứng xanh.
+- Mục thiếu: F4. trang_thai.md không ghi kết quả /soat-bao-mat, `node tu_chay/cong.js chay`, cũng không có 3 thao tác thử tay. Chỉ có ảnh chụp Chrome 12 ảnh, tràn ngang 0.
+- C3 / C4 có ca nhưng lỗi 1 nằm đúng trong hàm C3 sửa → C3 trên thực tế KHÔNG ĐẠT ("chỉ gập, không đổi thân gửi đi" bị vi phạm).
+
+CHƯA SOÁT ĐƯỢC: không chạy `node tu_chay/cong.js chay`; không chụp Chrome lại; chưa thử tay điện thoại; chưa đọc hết TonKho.jsx, AnhNguyenLieu.jsx, QuyCach.jsx, kho.css, các bài cũ đã sửa, chup_f4.js; chưa soát bảo mật sâu đường ảnh (express.raw sau bộ đọc JSON chung).
+
+BÀI HỌC:
+- KHOÁ: ca chạy thật oCua với món lam_san có han_ngay / me_ra, so danh sách khoá BẰNG với bản gốc, kèm ca "sửa một dòng công thức món làm sẵn → han_ngay / me_ra gửi đi giữ nguyên".
+- KHOÁ (người gác / bộ kiểm): dò dòng mã mà chú thích `//` nằm GIỮA dòng rồi theo sau là mã có dạng `khoa: giá trị,` — dấu hiệu chú thích nuốt code. Lần này dính 2 chỗ (chung.js:45, duong.js:109).
+- KHOÁ: ca 1A cho đường sửa phiếu nhận bỏ một nguyên liệu → giá nhập lùi về lô còn lại.
+- NGUYÊN TẮC (K4): ô giá điền sẵn theo đơn vị X thì đổi đơn vị phải đổi giá theo hoặc xoá ô — giá và đơn vị là MỘT cặp.
+- NGUYÊN TẮC (K7): chèn chú thích bằng script vào cuối dòng có sẵn là nguy hiểm — thêm chú thích trên dòng riêng.
