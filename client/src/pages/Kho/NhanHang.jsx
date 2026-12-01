@@ -18,7 +18,7 @@ const dongMoi = (n, datHien = null) => ({ nguyen_lieu_id: n.id, ten: n.ten, don_
 /** KHO-DON-VI-1: số nhận theo đơn vị HIỆN (để so với số đặt) — chỉ để hiện, máy chủ tự đổi lại. */
 const nhanHien = (d) => luuCua(d, d.nhan, d.dv) / (d.he_so_doi || 1);
 
-export default function NhanHang({ moPhieu }) {
+export default function NhanHang({ moPhieu, quanLy = false }) {
   const [gy, setGy] = useState(null);
   const [cheDo, setCheDo] = useState(null);   // null | 'don' | 'le'
   const [don, setDon] = useState(null);
@@ -74,7 +74,8 @@ export default function NhanHang({ moPhieu }) {
     <>
       <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" placeholder={d.don_vi} value={d.nhan}
         onChange={(e) => doi(i, { nhan: e.target.value, tick: true })} />
-      <ChonDonVi ds={d.don_vi_chon} value={d.dv} onChange={(v) => doi(i, { dv: v })} ten={d.ten} />
+      <ChonDonVi ds={d.don_vi_chon} value={d.dv} onChange={(v) => doi(i, { dv: v })} ten={d.ten} themDuoc={quanLy} nguyenLieuId={d.nguyen_lieu_id}
+        onThem={(x) => doi(i, { don_vi_chon: [...d.don_vi_chon, x], dv: x.don_vi })} />
       {/* A5: giá LUÔN đồng / 1 đơn vị lưu (đ / kg, đ / lít) dù dòng chọn gói / chai — gửi thô, không nhân / chia */}
       <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" placeholder={`đ/${d.don_vi_luu}`} title={`Giá nhập: đồng cho 1 ${d.don_vi_luu}`} value={d.gia} onChange={(e) => doi(i, { gia: e.target.value })} />
       <span className="kho-nho">đ / {d.don_vi_luu}</span>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập món và nguyên liệu cho gọn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lời thường cho chủ quán; mỗi câu hỏi nằm ngay dưới hình.
+   IDEA: "trước / sau" như hai tờ phiếu dán cạnh nhau: bên trái đông ô, bên phải chỉ còn vài ô.
+   PICTURE: màn điện thoại giả, ô cần gõ thì viền đỏ, phần ẩn thì là một dòng "Thêm chi tiết ▸".
+   COLOUR and TYPE: đỏ sơn mài #9b1c1c, vàng #c9a24a, kem như POS; Be Vietnam Pro, tiêu đề Noto Serif.
+   LAYOUT: một cột; mỗi phần = Hiện tại | Đề xuất (điện thoại xếp dọc) + câu hỏi. */
+:root{color-scheme:light dark;--bg:light-dark(#f4ece0,#1d1512);--ink:light-dark(#2a1d17,#f3e9dc);--mo:light-dark(#76665b,#bfae9f);--the:light-dark(#fffaf2,#2a201b);--vien:light-dark(#e3d3bc,#4a3a31);--do:#9b1c1c;--vang:#c9a24a;--luc:light-dark(#2f7a4a,#7fd09c);--o:light-dark(#fff,#1f1814)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px) 90px;max-width:1180px;margin:auto}
+h1{font:700 clamp(28px,4vw,40px)/1.1 "Noto Serif",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 24px/1.2 "Noto Serif",Georgia,serif;margin:34px 0 4px;color:var(--do)}
+h3{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h3 small{font-weight:500;color:var(--mo)}
+.mo{color:var(--mo)}
+.hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;margin-top:14px;align-items:start}
+.khung{background:var(--the);border:1px solid var(--vien);border-radius:18px;padding:16px}
+.dt{max-width:380px;margin:auto;border:1px solid var(--vien);border-radius:22px;padding:14px;background:var(--o)}
+.dt .tde{font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.f{margin-bottom:9px}
+.f label{display:block;font-size:13px;color:var(--mo);margin-bottom:3px}
+.i{border:1.5px solid var(--vien);border-radius:10px;padding:8px 10px;font-size:15px;min-height:40px;display:flex;align-items:center;gap:6px;background:var(--the)}
+.i.can{border-color:var(--do)}
+.i .x{color:var(--mo)}
+.hang{display:flex;gap:8px}.hang>*{flex:1}
+.chip{display:flex;gap:6px;flex-wrap:wrap}
+.chip span{border:1.5px solid var(--vien);border-radius:999px;padding:5px 12px;font-size:14px}
+.chip span.on{background:var(--do);border-color:var(--do);color:#fff}
+.an{border:1px dashed var(--vien);border-radius:10px;padding:8px 10px;font-size:14px;color:var(--mo);margin:6px 0 10px}
+.nutl{background:var(--do);color:#fff;border-radius:12px;padding:10px;text-align:center;font-weight:600;margin-top:6px}
+.trang{border-radius:12px;padding:8px 10px;font-size:14px;font-weight:600;margin-bottom:10px}
+.trang.xanh{background:light-dark(#dcf1e3,#1f3a29);color:var(--luc)}
+.trang.do{background:light-dark(#fbe3df,#43201c);color:light-dark(#9b1c1c,#ffb4a8)}
+.dongct{display:grid;grid-template-columns:1fr 64px 30px 18px;gap:6px;align-items:center;border-bottom:1px solid var(--vien);padding:7px 0;font-size:15px}
+.dongct .so{border:1.5px solid var(--vien);border-radius:8px;padding:4px 6px;text-align:right}
+.goi{border:1.5px solid var(--do);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.goi div{padding:5px 0}
+.goi .moi{color:var(--luc);font-weight:600;border-top:1px dashed var(--vien);margin-top:4px;padding-top:7px}
+.dem{font-size:13px;color:var(--mo);margin-top:10px}
+.dem b{color:var(--do)}
+.buoc{margin:0;padding-left:20px;font-size:15px}.buoc li{margin-bottom:6px}
+.buoc .xa{color:var(--mo)}
+.ton{border-bottom:1px solid var(--vien);padding:9px 0;font-size:15px}
+.ton .tr{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.ton .lo{font-size:13px;color:var(--mo)}
+.ton .canh{color:light-dark(#9b1c1c,#ffb4a8)}
+.mini{display:flex;gap:6px;margin-top:5px}.mini span{border:1.5px solid var(--vien);border-radius:8px;padding:2px 10px;font-size:13px}
+.hoi{background:var(--the);border:1px solid var(--vien);border-radius:16px;padding:14px 16px;margin-top:14px}
+.hoi p{margin:0 0 8px;font-weight:600}
+.lc{display:flex;flex-direction:column;gap:8px}
+.lc button{text-align:left;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1.5px solid var(--vien);border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer}
+.lc button.chon{border-color:var(--do);background:light-dark(#fbe9e4,#3a1d1a)}
+.lc button small{display:block;color:var(--mo);font-size:13px}
+.tom{position:fixed;left:0;right:0;bottom:0;background:var(--do);color:#fff;padding:12px max(5vw,16px);font-weight:600;text-align:center}
+.tom code{background:#fff2;border-radius:6px;padding:1px 6px}
+.ghi{font-size:13px;color:var(--mo);margin:10px 2px 0}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Nhập món và nguyên liệu cho gọn</h1>
+  <p class="mo">Nguyên tắc: <b>mỗi màn chỉ hỏi cái bắt buộc</b>, phần còn lại gập vào một dòng "Thêm chi tiết ▸". <b>Không bắt rời màn</b> để làm việc khác.
+  Máy tự lo đổi g ↔ kg, ml ↔ lít. Ô viền đỏ = ô phải gõ.</p>
+
+  <h2>1 · Nguyên liệu: một thẻ</h2>
+  <div class="hai">
+    <div class="khung"><h3>Hiện tại <small>10 ô · số lượng nhập ở màn khác</small></h3>
+      <div class="dt"><div class="tde">Thêm nguyên liệu</div>
+        <div class="f"><label>Tên</label><div class="i can">Đào giao</div></div>
+        <div class="hang"><div class="f"><label>Nhóm</label><div class="i">Topping ▾</div></div><div class="f"><label>Nhà cung cấp</label><div class="i x">—</div></div></div>
+        <div class="hang"><div class="f"><label>Giá nhập</label><div class="i x">—</div></div><div class="f"><label>Hạn dùng (ngày)</label><div class="i x">—</div></div></div>
+        <div class="f"><label>Tồn tối thiểu (kg)</label><div class="i x">—</div></div>
+        <div class="hang"><div class="f"><label>Đơn vị lưu</label><div class="i">kg</div></div><div class="f"><label>Đơn vị hiện</label><div class="i">g</div></div></div>
+        <div class="f"><label>1 đơn vị hiện = ? đơn vị lưu</label><div class="i">0,001</div></div>
+        <div class="f"><label>Ghi chú</label><div class="i x">—</div></div>
+        <div class="nutl">Lưu</div>
+      </div>
+      <p class="ghi">Lưu xong vẫn chưa có hàng: phải sang <b>Nhận hàng</b> gõ số lượng. Ba ô đơn vị là chỗ dễ gõ nhầm nhất.</p>
+    </div>
+    <div class="khung"><h3>Đề xuất <small>một thẻ, đủ các thứ bạn liệt kê</small></h3>
+      <div class="dt"><div class="tde">← Đào giao</div>
+        <div class="hang"><div class="f"><label>Nhóm</label><div class="i">Topping ▾</div></div><div class="f"><label>Đơn vị định lượng</label><div class="chip"><span class="on">g</span><span>ml</span><span>cái</span></div></div></div>
+        <div class="f"><label>Nhà cung cấp hay mua</label><div class="chip"><span class="on">Chợ Long Biên</span><span>Cô Lan</span><span>+ Thêm</span></div></div>
+        <div class="trang xanh" style="display:flex;justify-content:space-between;align-items:center">Đang có 500 g <span class="mini" style="margin:0"><span style="background:var(--do);color:#fff;border-color:var(--do)">+ Nhập</span><span>− Xuất</span></span></div>
+        <div class="goi" style="margin:0 0 10px"><b>Nhập thêm</b>
+          <div class="hang" style="margin-top:6px"><div class="i can">2</div><div class="i can">60.000 <span class="x">đ/gói</span></div></div>
+          <div class="chip" style="margin-top:6px"><span>g</span><span>kg</span><span class="on">gói (500 g)</span><span>+ Thêm</span></div>
+          <div class="lo" style="font-size:13px;color:var(--mo);margin-top:4px">→ máy ghi 1.000 g · 120.000 đ/kg</div>
+          <div class="hang" style="margin-top:6px"><div class="i">Hạn 7 ngày <span class="x">→ 07.12</span></div><div class="i">Chợ Long Biên ▾</div></div>
+          <div class="an" style="margin:8px 0 0">Bấm "+ Thêm" gõ <b>hộp</b> → máy hỏi một lần: "1 hộp = [ ] g". Lần sau "hộp" thành lựa chọn sẵn.</div>
+          <div class="nutl" style="margin-top:8px">Lưu lô mới</div></div>
+        <div class="f"><label>Lịch sử lô</label></div>
+        <div class="ton"><div class="tr"><span>Lô số 2 · nhập 30.11</span><span>còn 500 / 1.000 g</span></div><div class="lo">2 gói · 120.000 đ/kg · hạn 07.12 · Chợ Long Biên · Linh nhập</div></div>
+        <div class="ton"><div class="tr"><span>Lô số 1 · nhập 22.11</span><span>hết</span></div><div class="lo">500 g · 115.000 đ/kg · hạn 29.11 · Cô Lan · dùng hết 28.11</div></div>
+      </div>
+      <p class="ghi"><b>Thêm nguyên liệu mới</b> dùng đúng thẻ này: gõ tên, chọn nhóm và đơn vị, rồi "Nhập" lần đầu = số đang có sẵn.
+      Giá, hạn, nhà cung cấp gõ theo <b>từng lô</b> (mỗi lần mua mỗi khác); lần sau máy điền sẵn theo lô trước. Mỗi lô có <b>số lô</b> tự đánh (1, 2, 3…) và nằm luôn trong thẻ.
+      <b>Đơn vị và nhà cung cấp</b>: cái nào thêm một lần sẽ thành lựa chọn sẵn cho lần sau. g ↔ kg, ml ↔ lít máy tự đổi; đơn vị như gói, hộp thì máy hỏi một lần "1 gói = ? g" rồi nhớ.
+      Nhận nhiều thứ cùng lúc vẫn dùng màn Nhận hàng; hai cách cùng ra một lô, cùng phiếu, cùng nhật ký.</p>
+    </div>
+  </div>
+  <div class="hoi"><p>Câu 1 · Ô bạn không liệt kê: "tồn tối thiểu" (mức để máy báo sắp hết)</p>
+    <div class="lc" data-q="q1">
+      <button data-v="a">A · Bỏ khỏi thẻ <small>Đề xuất. Báo sắp hết dùng một mức chung trong Cài đặt kho (chỉnh từng nhóm được). Ô ghi chú cũng bỏ</small></button>
+      <button data-v="b">B · Giữ ô này, gập dưới "Thêm chi tiết ▸" cuối thẻ <small>Ít khi dùng thì không thấy, cần thì mở</small></button>
+    </div>
+  </div>
+
+  <h2>2 · Món và topping (công thức)</h2>
+  <div class="hai">
+    <div class="khung"><h3>Hiện tại <small>4 màn, phải đi vòng</small></h3>
+      <ol class="buoc">
+        <li>Kho › Nguyên liệu › + Thêm (10 ô) › Lưu</li>
+        <li>Quay về Sản phẩm &amp; công thức › mở món</li>
+        <li>Chọn <b>Pha tại chỗ / Làm sẵn</b></li>
+        <li>Sửa công thức › + Thêm dòng › chọn nguyên liệu › gõ số › Lưu công thức</li>
+        <li class="xa">Quên bước 4 → topping <b>biến mất ở quầy</b> mà màn không báo gì</li>
+        <li class="xa">Nhóm sửa ở Quản lý, nhóm công thức ở Kho: hai thứ khác nhau</li>
+      </ol>
+    </div>
+    <div class="khung"><h3>Đề xuất <small>1 màn, 1 nút Lưu</small></h3>
+      <div class="dt"><div class="tde">← Đào giao</div>
+        <div class="trang do">Chưa bán được ở quầy: công thức chưa có nguyên liệu</div>
+        <div class="hang"><div class="f"><label>Nhóm</label><div class="i">Topping ▾</div></div><div class="f"><label>Giá thêm vào ly</label><div class="i can">10.000 đ</div></div></div>
+        <div class="f"><label>Công thức cho 1 phần</label></div>
+        <div class="dongct"><span>Đào giao</span><span class="so">30</span><span>g</span><span>✕</span></div>
+        <div class="goi">
+          <div>🔍 <b>đường phè</b><span class="x">|</span></div>
+          <div class="moi">+ Tạo nguyên liệu mới "đường phè" (g)</div>
+        </div>
+        <div class="an">Thêm chi tiết ▸ <span style="font-size:12px">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu · bán riêng · món được thêm · ghi chú nhanh</span></div>
+        <div class="nutl">Lưu</div>
+      </div>
+      <p class="ghi">Gõ tên nguyên liệu ngay trong công thức; chưa có thì <b>tạo luôn một chạm</b>, không rời màn. Món mới mặc định <b>Pha khi có đơn</b>.
+      Dòng đỏ trên cùng chuyển xanh <b>"Đang bán ở quầy"</b> ngay khi đủ giá + 1 dòng công thức. Nhóm: chỉ còn một loại (đúng tab ở quầy).</p>
+    </div>
+  </div>
+  <div class="hoi"><p>Câu 2 · Món / topping chưa có công thức thì sao?</p>
+    <div class="lc" data-q="q2">
+      <button data-v="a">A · Giữ luật cũ: chưa công thức = chưa bán, nhưng màn báo đỏ rõ lý do <small>Đề xuất. Đúng quyết định 17.11; kho không lệch</small></button>
+      <button data-v="b">B · Vẫn cho bán, chỉ chưa trừ kho; Kho đánh dấu vàng "chưa trừ kho" <small>Dễ lúc đầu, nhưng đổi luật 17.11 và tồn kho sẽ sai cho tới khi bổ sung</small></button>
+    </div>
+  </div>
+
+  <h2>3 · Xem còn bao nhiêu, lô nào</h2>
+  <div class="hai">
+    <div class="khung"><h3>Hiện tại <small>phải bấm vào từng thẻ</small></h3>
+      <div class="dt"><div class="tde">Tồn kho</div>
+        <div class="ton"><div class="tr"><span>Đào giao</span><span>500 g</span></div></div>
+        <div class="ton"><div class="tr"><span>Cà phê</span><span>1.000 g</span></div></div>
+        <div class="ton"><div class="tr"><span>Trân châu đen</span><span>2.000 g</span></div></div>
+      </div>
+      <p class="ghi">Muốn biết lô nào, nhập ngày nào: bấm từng thẻ › "Lô đang có".</p>
+    </div>
+    <div class="khung"><h3>Đề xuất <small>nhìn danh sách là biết</small></h3>
+      <div class="dt"><div class="tde">Tồn kho</div>
+        <div class="ton"><div class="tr"><span>Đào giao</span><span>500 g</span></div><div class="lo">1 lô · nhập 30.11 · hạn 07.12</div><div class="mini"><span>+ Nhập</span><span>− Xuất</span></div></div>
+        <div class="ton"><div class="tr"><span>Cà phê</span><span>1.000 g</span></div><div class="lo">2 lô · cũ nhất nhập 25.11 · <span class="canh">hạn 02.12 (sắp hết hạn)</span></div><div class="mini"><span>+ Nhập</span><span>− Xuất</span></div></div>
+        <div class="ton"><div class="tr"><span>Trân châu đen</span><span class="canh">120 g · sắp hết</span></div><div class="lo">1 lô · nhập 28.11 · hạn 05.12</div><div class="mini"><span>+ Nhập</span><span>− Xuất</span></div></div>
+      </div>
+      <p class="ghi">Mỗi dòng thêm một dòng nhỏ: số lô, lô cũ nhất nhập ngày nào, hạn. Bấm vào vẫn mở đủ lịch sử như hôm nay.</p>
+    </div>
+  </div>
+  <div class="hoi"><p>Câu 3 · Danh sách Tồn kho hiện luôn lô và hạn</p>
+    <div class="lc" data-q="q3">
+      <button data-v="a">A · Đồng ý như hình <small>Đề xuất. Nút + Nhập / − Xuất ngay trên dòng (nhân viên chỉ thấy nút được phép)</small></button>
+      <button data-v="b">B · Chỉ thêm dòng lô và hạn, không thêm nút <small>Danh sách gọn hơn; nhập / xuất vẫn bấm vào thẻ</small></button>
+    </div>
+  </div>
+</div>
+<div class="tom" id="tom"></div>
+<script>
+const C={q1:'a',q2:'a',q3:'a'};
+function ve(){
+ document.querySelectorAll('.lc').forEach(l=>l.querySelectorAll('button').forEach(b=>b.classList.toggle('chon',C[l.dataset.q]===b.dataset.v)));
+ document.getElementById('tom').innerHTML=`Trả lời mình trong chat, ví dụ: <code>1${C.q1.toUpperCase()} 2${C.q2.toUpperCase()} 3${C.q3.toUpperCase()}</code>`;
+}
+document.querySelectorAll('.lc').forEach(l=>l.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;C[l.dataset.q]=b.dataset.v;ve()}));
+ve();
+</script>
+</body>
+</html>

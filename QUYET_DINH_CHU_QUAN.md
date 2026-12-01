@@ -395,6 +395,23 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   chỉ có hiệu lực sau một lần TRIỂN KHAI ("Save and deploy"). UptimeRobot + SUC-KHOE-1 để CUỐI danh sách (nhắc khi xong hết việc khác).
 - 01.12 · Làn Sonnet: GON-MENU-1 trước GIAO-DIEN-5 (gọn đúng chỗ chủ quán dùng hằng ngày), rồi BAO-MAT-POS-1.
 
+## Đợt quyết định 01.12.2026 chiều (chat bàn 44 — SO-QUYET-DINH-2)
+- Kho · KHO-THE-1 1A (đổi 31.10): nhận hàng có giá → giá nhập + hạn dùng của nguyên liệu tự theo lô mới nhất; ảnh nguyên liệu 320 px ≤ 23 KB (nằm trong sao lưu);
+  quản lý không tạo nguyên liệu trong công thức; chỉ chủ / quản lý thêm đơn vị · nhà cung cấp · nhóm khi nhập; món hết hàng có dòng vàng riêng.
+- Kho · KHO-SUA-LOAT-1 (bản thử 7KniQwymzMznWXs1ZmTwsK): sửa nguyên liệu từng cái hoặc cả loạt (bảng trong POS); AI sửa cũng có lý do + nhật ký (một lý do / lượt;
+  nhật ký hiện trong thẻ); không sửa "Đang có" trong bảng (tồn chỉ đổi qua phiếu / kiểm kê / chỉnh tồn tay); sửa giá = "giá hiện hành", lô giữ giá lúc mua; không cột
+  đơn vị; nhà cung cấp có màn riêng, sửa cũng lý do + nhật ký; quyền kho (sửa nguyên liệu & NCC, chỉnh tồn tay, xuất không cần duyệt) gom về "Ai được làm gì";
+  CHỈ chủ quán lưu "Ai được làm gì". Ngưỡng "báo sắp hết" chỉ ở bảng sửa loạt (bỏ khỏi Cài đặt kho).
+- Gọn chỗ (mỗi thứ một chỗ — GON-MENU-2): nhóm món CHỈ quản lý ở Kho › Món & công thức (công tắc hiện quầy / App + số phần topping vào nút sửa nhóm); tab "Nhóm &
+  giá bán" → "Giá bán"; bỏ lối tắt "Ở Kho và Khách hàng" khi tìm trong Quản lý; Báo cáo / Đối soát chỉ ở "Hôm nay"; Hoàn tiền chỉ ở Đơn hàng; `/settings` không thẻ →
+  Quản lý; Quản lý còn 4 khối (Khách & thẻ · Khuyến mãi · Nhân viên · Cài đặt quán). Kho: nút ⚙ Thiết lập rõ, ở Thiết lập ẩn hàng việc hằng ngày + "← Việc hằng
+  ngày". Mọi màn theo kiểu giao diện mới (không chỉ sửa chỗ vỡ).
+- Giao hàng: địa chỉ App = chữ "<số nhà, ngõ, đường>, <Phường MỚI>, Hà Nội" + nút GPS "Lấy địa chỉ giao hàng bằng vị trí của tôi" (Plus Code đầy đủ ở CUỐI `dia_chi`);
+  KHÔNG bản đồ kéo ghim, ô gợi ý, "báo phí 2 phường", "quán gọi xác nhận". Ahamove: mã giảm phí ship tự gắn vào đơn giao khi tiền món khách thật trả ≥ X (GIAO-MA-1,
+  SAU khai trương, cài trong Cài đặt › Giao hàng).
+- App iPhone (KH-IOS) 1a 2a 3a: XOA-TK-1 (Opus, chờ duyệt kế hoạch) · THONG-BAO-1 (Opus) · WALLET-1 (Sonnet) — nhánh riêng, gộp sớm nhất tối CN 06.12; nộp Apple
+  07.12 với XOA-TK-1. Hợp đồng ở mục "Đã hẹn" của HOP_DONG_API_KH.md. Nguồn `capacitor://localhost` thêm vào CORS `/api/nd` (cùng PR XOA-TK-1).
+
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
   nhóm, món, công thức) — không lấy tồn, khách, gói. Tồn POS bắt đầu từ kiểm kê đầu kỳ. App SX tắt khi POS tự trừ kho (KHO-3).

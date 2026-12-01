@@ -163,4 +163,4 @@ async function monChuaSan(csdl, bayGio) {
   return { mon, so: mon.length };
 }
 
-module.exports = { SU_CO_BAN, timMon, kiemDuHang, truKhoDon, huyPhieuBan, tonMenu, monChuaSan };
+module.exports = { SU_CO_BAN, chuaSan, timMon, kiemDuHang, truKhoDon, huyPhieuBan, tonMenu, monChuaSan };

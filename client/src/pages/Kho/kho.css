@@ -104,3 +104,22 @@
 }
 /* GIAO-DIEN-3 — máy tính / máy tính bảng ngang: hàng tab xuống dòng, thấy đủ mọi tab (điện thoại ≤ 768 px giữ một hàng cuộn ngang) */
 @media (min-width: 769px) { .kho-tabs { flex-wrap: wrap; overflow-x: visible; } }
+
+/* KHO-THE-1 — thẻ nguyên liệu: ảnh, khối nhập, lịch sử lô, dòng trạng thái món */
+.kho-anh-nl { object-fit: cover; border-radius: 8px; flex: none; }
+.kho-o-anh { width: 64px; height: 64px; border-radius: 12px; background: var(--vien); overflow: hidden; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.kho-o-anh img { object-fit: cover; }
+.kho-khoi-nhap { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0; min-width: 0; }
+.kho-khoi-the { padding: 0.75rem; margin: 0.5rem 0; }
+.kho-muc-nho { margin: 0.6rem 0 0.3rem; }
+.kho-lo { border-bottom: 1px solid var(--vien); padding: 0.4rem 0; }
+.kho-lo.het { opacity: 0.55; }
+.kho-trang-thai { border-radius: 10px; padding: 0.55rem 0.8rem; margin-bottom: 0.6rem; font-weight: 600; border: 1px solid var(--vien); }
+.kho-trang-thai.xanh { background: var(--luc-nhat); color: var(--luc); border-color: var(--luc); }
+.kho-trang-thai.do { background: var(--do-nhat); color: var(--do-dam); border-color: var(--do); }
+.kho-trang-thai.vang { background: var(--vang-nhat); color: var(--vang-dam); border-color: var(--vang); }
+.kho-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.kho-chi-tiet { display: block; width: 100%; text-align: left; margin-bottom: 0.75rem; white-space: normal; }
+.kho-chi-tiet .kho-nho { display: block; margin-top: 0.15rem; }
+.kho-tao-nl { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.5rem; }
+.kho-chip-dv { min-height: 44px; }   /* ô chạm đơn vị ≥ 44 px (luật KHO-DON-VI-1) */
