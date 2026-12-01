@@ -41,3 +41,12 @@ SỐ CA cong_cu/thu_KHOGON1.js: 145
 SỐ CA cong_cu/thu_KHOIN1.js: 69
 SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_TOPPING2.js: 98
+
+== Bài do việc KHÁC sửa, đã ghép từ main vào nhánh này sau mốc phiếu (cổng A16 đòi dòng SỐ CA cho mọi bài đổi trong khoảng mốc phiếu^ … HEAD). Việc này KHÔNG sửa các bài đó — số ca thật hiện tại:
+SỐ CA cong_cu/thu_BAO1a.js: 98
+SỐ CA cong_cu/thu_HAOHUT1.js: 97
+SỐ CA cong_cu/thu_KHO1.js: 80
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
