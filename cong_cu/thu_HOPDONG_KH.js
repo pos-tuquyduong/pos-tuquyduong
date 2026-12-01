@@ -283,6 +283,14 @@ async function main() {
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
+    'POST /toi/xoa-tai-khoan': () => ({ xac_nhan: 'XOA', mat_khau: MAT_KHAU_MAU }),   // v27 (XOA-TK-1): xoá khách RIÊNG (khachXoa) — khách mẫu còn cho [I3]
+  };
+  // v27: khách bỏ đi cho cửa xoá — đăng ký bằng mã App (gửi giả), đặt cùng mật khẩu mẫu → token mới
+  const SDT_XOA = '0936123457';
+  const khachXoa = async () => {
+    await goi('POST', '/kh/dang-nhap/xin-ma', { sdt: SDT_XOA });
+    const t = (await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: SDT_XOA, ma: guiMa.layMaGiaCuoi()?.ma, ten: 'Khách xoá mẫu', xung_ho: 'anh' })).j.token;
+    return (await goi('PUT', '/kh/mat-khau', { mat_khau_moi: MAT_KHAU_MAU }, t)).j.token;
   };
   const coDuong = (o, phan) => {
     if (!phan.length) return true;
@@ -315,7 +323,8 @@ async function main() {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
     const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x'));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
-    const r = await goi(c.pt, url, than, c.token ? tk : null);
+    const tkCua = ten(c) === 'POST /toi/xoa-tai-khoan' ? await khachXoa() : tk;   // v27: cửa xoá dùng khách RIÊNG
+    const r = await goi(c.pt, url, than, c.token ? tkCua : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
     if (ten(c) === 'PUT /mat-khau' && r.j.token) tk = r.j.token;   // v22: đặt mật khẩu → mọi token cũ 401, dùng token mới cho các lượt sau
     if (ten(c) === 'POST /nhan-ma-bill') {   // v15 (VOUCHER-2 Q2): data.voucher_code = mã MỚI trong ví (không còn là mã in bill) + data.mo_ta
