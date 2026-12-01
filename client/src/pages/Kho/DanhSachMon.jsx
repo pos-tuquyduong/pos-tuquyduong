@@ -27,11 +27,11 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   useEffect(() => {
     api.get('/kho/mon-chua-san').then((r) => setChuaSan({ ids: new Set(r.mon.map((m) => m.san_pham_id)), so: r.so })).catch((e) => baoLoiTu('tải món chưa sẵn sàng', e));
   }, [dl]);
-  const [xem, setXem] = useState([]);   // GON-MENU-2: đúng danh sách khách thấy trên App (CÙNG hàm menuApp ở máy chủ), tải lại mỗi khi dl đổi (bật / tắt hiện App, đổi tên, thứ tự)
+  const [xem, setXem] = useState(null);   // GON-MENU-2: đúng danh sách khách thấy trên App (CÙNG hàm menuApp ở máy chủ), tải lại mỗi khi dl đổi (bật / tắt hiện App, đổi tên, thứ tự); null = chưa tải xong → không vẽ dòng (không bịa "chưa có món nào")
   useEffect(() => {
     quanLy && api.get('/products/nhom/xem-truoc').then((r) => setXem(r.data || [])).catch((e) => baoLoiTu('tải nhóm khách thấy trên App', e));
   }, [dl, quanLy]);
-  const nhomTrenApp = [...new Map(xem.map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
+  const nhomTrenApp = [...new Map((xem || []).map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState(null);   // null | 'gia' | 'san'
   const [sapXep, setSapXep] = useState(false);
@@ -97,7 +97,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
           {soGia > 0 && chip('gia', `${soGia} món chưa có giá`)}
         </div>
       )}
-      {quanLy && <p className="kho-nho">Khách thấy trên App: {nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length})`).join(' · ') : 'chưa có món nào'}</p>}
+      {quanLy && xem && <p className="kho-nho">Khách thấy trên App: {nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length})`).join(' · ') : 'chưa có món nào'}</p>}
       <div className="kho-hang">
         <input className="input" placeholder="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
         {quanLy && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}

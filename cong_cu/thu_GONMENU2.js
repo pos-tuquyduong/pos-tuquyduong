@@ -77,9 +77,17 @@ async function chay() {
   k('A2h dòng "Khách thấy trên App: …" CHỈ chủ / quản lý: gọi /products/nhom/xem-truoc có điều kiện quanLy, vẽ ở ĐẦU danh sách (trước ô "Tìm món"), mỗi nhóm kèm số món trong ngoặc',
     /quanLy && api\.get\('\/products\/nhom\/xem-truoc'\)/.test(dsm) && dsm.includes('Khách thấy trên App:') && dsm.indexOf('Khách thấy trên App:') < dsm.indexOf('placeholder="Tìm món"') && /\(\$\{[^}]*\}\)/.test(dsm));
 
+  k('A2j công tắc ghi ĐÚNG giá trị và đúng nhãn: tick → 1, bỏ tick → 0 (hien_quay: bat ? 1 : 0, hien_app: bat ? 1 : 0); ô "Hiện ở quầy" đọc nhomSua.hien_quay + gọi batQuay; ô "Hiện trên App" đọc nhomSua.hien_app + gọi batApp; mỗi hàm chỉ ghi cột của mình',
+    /const batQuay = [^\n]*\{ hien_quay: bat \? 1 : 0 \}/.test(dsm) && /const batApp = [^\n]*\{ hien_app: bat \? 1 : 0 \}/.test(dsm) && !/const batQuay = [^\n]*hien_app/.test(dsm) && !/const batApp = [^\n]*hien_quay/.test(dsm)
+    && /checked=\{!!nhomSua\.hien_quay\}[^\n]*batQuay\(e\.target\.checked\)[^\n]*> Hiện ở quầy/.test(dsm) && /checked=\{!!nhomSua\.hien_app\}[^\n]*batApp\(e\.target\.checked\)[^\n]*> Hiện trên App/.test(dsm));
+  k('A2k dòng "Khách thấy trên App" tải lại mỗi khi dl đổi (phụ thuộc [dl, quanLy]) và KHÔNG vẽ lúc chưa tải xong (xem khởi tạo null, vẽ khi quanLy && xem) — không hiện "chưa có món nào" khi chưa biết (CLAUDE.md §5.8)',
+    /const \[xem, setXem\] = useState\(null\)/.test(dsm) && /\}, \[dl, quanLy\]\);/.test(dsm) && /\{quanLy && xem && <p className="kho-nho">Khách thấy trên App:/.test(dsm), js(dsm.match(/const \[xem[^\n]*/)));
+
   muc('[A3] Tab "Giá bán" — đổi tên, câu đầu trang mới; bảng giá + tick voucher + MỘT nút lưu còn nguyên (K5)');
   k('A3a Kho › Thiết lập: tab mã nhomgia tên "Giá bán", quyền manage_settings; không còn chữ "Nhóm & giá bán" ở BẤT KỲ file client nào',
     /ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings'/.test(idx) && dinhNghia(/Nhóm & giá bán/).length === 0, js(dinhNghia(/Nhóm & giá bán/)));
+  const tho = cayFile(SRC).filter((p) => /Nhóm & giá bán/.test(fs.readFileSync(p, 'utf8'))).map((p) => path.relative(SRC, p));
+  k('A3a2 kể cả CHÚ THÍCH: không file nào của client/src còn chữ "Nhóm & giá bán" (chú thích sai tên tab là hồ sơ sai — K1)', tho.length === 0, js(tho));
   k('A3b câu đầu trang NGUYÊN VĂN: "Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới." — câu cũ đã bỏ',
     ng.includes('Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.') && !/Giá sửa ở Kho › Sản phẩm/.test(ng));
   k('A3c NhomGiaBan giữ: bảng "Quản lý giá bán", tick "Voucher KH mới" + "SP đặc biệt", updatePricesBatch, luuNhomKhachMoi, MỘT nút lưu chung (đúng 1 onClick={luuTatCaThayDoi}), thanh ThanhLuu',
