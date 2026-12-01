@@ -226,3 +226,14 @@ GIT (git log --oneline -2 lúc kiểm):
 7260869f GIAO-LOI-1: vong sua 4 — ca L6b code true khoa ve kiem kieu chu
 
 HEAD ĐÃ KIỂM: 64a7d07e
+
+## Chat bàn 44 soát lần cuối (02.12.2026 07:10)
+- Đọc diff code: ahamove.js `laBan` (5xx / 429 / 408 → AHAMOVE_BAN) + `maLoiAha` (chỉ in mã ngắn, không in thân); giaoHang.js `CHU_AHAMOVE` một chỗ, `ly_do`
+  CHỈ ở cửa quầy (routes/giao-hang.js); KhungGiao "Cách quán X km · phí". Giữ AHAMOVE_MAT_MANG cho hết giờ / đứt mạng (goiXe cần để kiểm chuyến trước khi gọi lại) — chat đồng ý.
+- Ghép main 159e8aed (#125, #126 KHO-THE-1): xung đột chỉ ở client/dist → build lại. Trên head: GIAOLOI1 35/0 · GIAOTOADO1 38/0 · GIAO1 137/0 · GIAO2 30/0 · GIAO3 47/0 ·
+  GIAO4 24/0 · KHMUA2 72/0 · KHOTHE1 104/0. `--day-du` PASS 152 · FAIL 1 (thu_NDAPI1 — môi trường hộp cát chat, y trên main).
+- Phát hiện chat (cho phiếu sau, KHÔNG thuộc việc này — có từ trước): tạo chuyến mà Ahamove trả 502 / 504 vẫn coi là "chưa tạo" (như TU_CHOI cũ) — cổng trung gian
+  có thể đã chuyển yêu cầu → nguy cơ gọi trùng xe; nên xử như MAT_MANG (kiểm theo mã theo dõi trước khi gọi lại). Cùng phiếu: mã AHAMOVE_KHOA_SAI (401 / 403).
+- Sổ quyết định 30.11 ("nhân viên xác nhận chữ Ahamove hiểu + km + phí") → chat sửa phần quầy ở lần ghi sổ kế tiếp (chủ quán đã đồng ý phiếu 01.12).
+
+HEAD ĐÃ KIỂM: 4690e1a9
