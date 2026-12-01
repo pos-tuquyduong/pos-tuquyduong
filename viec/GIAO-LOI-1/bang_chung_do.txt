@@ -1,5 +1,5 @@
 # GIAO-LOI-1 — bằng chứng đỏ trên code CHƯA vá
-# Gốc: `git archive 433c413` (commit PHIEU: GIAO-LOI-1) giải ra thư mục nháp, chép node_modules + cong_cu/thu_GIAOLOI1.js của a503398 vào,
+# Gốc: `git archive 433c413` (commit PHIEU: GIAO-LOI-1) giải ra thư mục nháp, chép node_modules + cong_cu/thu_GIAOLOI1.js của ec59c3a8 (vòng sửa 2) vào,
 # chạy `node cong_cu/thu_GIAOLOI1.js` trong thư mục đó. 01.12.2026, máy mây. (Lần đầu chạy thẳng trong kho trước khi vá, bài ở 9eac75f
 # chưa có ca X1b — 7 đạt · 22 hỏng, cùng các ca đỏ.) Dòng dài cắt bớt phần cuối.
 
@@ -15,7 +15,8 @@
   ✗ B9 đứt kết nối → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do mat_mang, không lưu báo phí  — [502,{"error":"Không kết nối được Ahamove — thử lại","code":"AHAMOVE_LOI"}]
   ✗ L1 HTTP 500 thân code SERVICE_BUSY → log đúng MỘT dòng "[GIAO] ahamove_loi status=500 ma=SERVICE_BUSY"  — []
   ✓ L2 cả nhật ký lượt đó không có địa chỉ / SĐT / thân lỗi / khoá
-  ✗ L3 mã trong thân là câu có dấu cách / là SĐT → ma=- (không in)  — []
+  ✗ L3 `code` là câu có dấu cách (chứa địa chỉ) → ma=- (không in)  — []
+  ✗ L3b `code` là SĐT (chỉ chữ số) → ma=- (không in)  — []
   ✗ L4 thân không phải JSON → ma=-  — []
   ✗ KH1 App KH, Ahamove 503 → 502 { error: chữ bận, code: AHAMOVE_LOI } — đúng HAI trường  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
   ✗ KH2 App KH, Ahamove 400 → chữ "không nhận địa chỉ", đúng HAI trường  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
@@ -35,7 +36,7 @@
   ✗ M3 dist đã build: có "Cách quán", không còn "Ahamove hiểu:"
   ✗ T1 Ahamove không trả lời (hết giờ) → 502 chữ bận, ly_do mat_mang  — [502,{"error":"Không kết nối được Ahamove — thử lại","code":"AHAMOVE_LOI"}]
 
-GIAO-LOI-1: 7 đạt · 23 hỏng
+GIAO-LOI-1: 7 đạt · 24 hỏng
 
-## Trên code đã vá (9359c638): GIAO-LOI-1: 30 đạt · 0 hỏng
-SỐ CA cong_cu/thu_GIAOLOI1.js: 30
+## Trên code đã vá (vòng sửa 2, ec59c3a8 trở đi): GIAO-LOI-1: 31 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIAOLOI1.js: 31

@@ -9,12 +9,12 @@
 - Kho mở ở dạng nông → `npm test` đỏ 2 phép chỉ vì thiếu lịch sử (thu_BH2 `bad revision cbbb809`, thu_NDAPI1 so với gốc) → `git fetch -q --unshallow
   origin viec/GIAO-LOI-1` (chỉ tải lịch sử) → xanh. Không đổi mã nào vì hai phép đó.
 
-## Chỗ vá → đột biến (`viec/GIAO-LOI-1/dot_bien.py`, 18 đột biến)
+## Chỗ vá → đột biến (`viec/GIAO-LOI-1/dot_bien.py`, 19 đột biến)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | ahamove.js `laBan` — 5xx / 429 / 408 → AHAMOVE_BAN | VS-5xx-tu-choi · VS-nguong-499 · VS-thieu-429 · VS-thieu-408 · BV-phan-loai | B1 · B6 · B4 · B5 · B1 |
 | ahamove.js log `[GIAO] ahamove_loi` | BV-log · VS-log-than | L1 · L2 |
-| ahamove.js `maLoiAha` — chỉ một từ có chữ cái | VS-ma-tho | L3 |
+| ahamove.js `maLoiAha` — chỉ một từ có chữ cái | VS-ma-tho · VS-bo-ve-chu-cai | L3 · L3b |
 | giaoHang.js `CHU_AHAMOVE.BAN` chữ chủ quán | VS-doi-chu | B1 |
 | giaoHang.js `LY_DO_AHAMOVE` — mất mạng cũng chữ bận | VS-mat-mang-tu-choi | B9 |
 | giaoHang.js `ly_do` CẠNH body (không lộ /api/kh) | VS-ly-do-vao-body | KH1 |
@@ -28,9 +28,9 @@
 
 Tên đột biến: VS-5xx-tu-choi, VS-nguong-499, VS-thieu-429, VS-thieu-408, BV-phan-loai, BV-log, VS-log-than, VS-ma-tho, VS-doi-chu,
 VS-mat-mang-tu-choi, VS-ly-do-vao-body, BV-ly-do-quay, VS-goi-xe-chu-dia-chi, VS-the-chu-cu, BV-man, VS-mat-mang-thanh-ban, VS-bo-lay-lai-token,
-VS-huy-4xx-ban.
+VS-huy-4xx-ban, VS-bo-ve-chu-cai.
 
-Kết quả sau vòng sửa 1: `ĐỐI CHỨNG (bản chưa đột biến): XANH · 30 đạt · 0 hỏng` · `TỔNG 18 đột biến · BẮT 18 · SỐNG 0 · HỎNG 0 · LẠC 0`.
+Kết quả sau vòng sửa 2: `ĐỐI CHỨNG (bản chưa đột biến): XANH · 31 đạt · 0 hỏng` · `TỔNG 19 đột biến · BẮT 19 · SỐNG 0 · HỎNG 0 · LẠC 0`.
 
 ## Thử tay (chủ quán, trên điện thoại / máy quầy — sau khi gộp và Render chạy bản mới)
 1. Bán hàng › Giao hàng · Ahamove › gõ địa chỉ › Tính phí → thấy dòng "Cách quán X km · <phí>" (không còn "Ahamove hiểu"), nút "Đúng địa chỉ" / "Sửa lại" như cũ.
@@ -39,11 +39,17 @@ Kết quả sau vòng sửa 1: `ĐỐI CHỨNG (bản chưa đột biến): XANH
 
 
 ## Kiểm
-- `node cong_cu/thu_GIAOLOI1.js` trên gốc 433c413: 7 đạt · 23 hỏng (bang_chung_do.txt); trên 9359c638: 30 đạt · 0 hỏng.
-- `npm test`: PASS 147 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn: packages.js:196 GET có lệnh ghi — không phải việc này).
-- `npm test -- --day-du`: PASS 151 · FAIL 0 · CẢNH BÁO 1; "dist đã commit KHỚP với src hiện tại".
+- `node cong_cu/thu_GIAOLOI1.js` (bản vòng sửa 2) trên gốc 433c413: 7 đạt · 24 hỏng (bang_chung_do.txt); trên HEAD sau vòng sửa 2: 31 đạt · 0 hỏng.
+- `npm test -- --day-du` (HEAD sau vòng sửa 2): xem mục Vòng sửa 2 (lần trước: PASS 151 · FAIL 0 · CẢNH BÁO 1 — cảnh báo có sẵn packages.js:196).
 
 ## Phát hiện
+- LỆCH SỔ QUYẾT ĐỊNH: `QUYET_DINH_CHU_QUAN.md` (30.11, mục "Ahamove KHÔNG có API gợi ý địa chỉ") ghi "khách / nhân viên xác nhận chữ Ahamove hiểu +
+  km + phí rồi mới thanh toán". Phiếu GIAO-LOI-1 A3 (01.12, ghi "chủ quán đã đồng ý") bỏ chữ Ahamove hiểu ở QUẦY, chỉ còn "Cách quán X km · phí".
+  Máy làm theo phiếu (mới hơn, chủ quán đồng ý rõ); App KH vẫn nhận `dia_chi_ahamove` như cũ. Chat ghi sổ: sửa câu 30.11 cho quầy.
+- `ly_do` (phiếu A2) hiện CHƯA màn quầy nào đọc (grep `ly_do` cho lỗi giao trong client/src = 0) — trường để dành; màn sau cần phân biệt bận / từ chối thì đọc.
+- giaoHang.js goiXe: khi đọc chuyến cũ ở Ahamove hỏng (kể cả 5xx) vẫn trả chữ riêng "Không đọc được chuyến cũ ở Ahamove — thử lại" — ngoài
+  `loiAhamove`, phiếu A2 không nêu; chữ trung tính, để nguyên.
+- Log `[GIAO] ahamove_loi` chạy cả ở đường đọc lại định kỳ và lúc token 401 được lấy lại → khi Ahamove 5xx kéo dài log có nhiều dòng; không sai hành vi.
 - PHIẾU A1 ghi "hết giờ / đứt mạng → mã AHAMOVE_BAN". Máy GIỮ mã `AHAMOVE_MAT_MANG` cho hết giờ / đứt mạng vì goiXe (giaoHang.js, nhánh
   `e.code === 'AHAMOVE_MAT_MANG'`) dựa vào mã này để ghi `loi_mang = 1` → lần bấm sau kiểm chuyến theo mã theo dõi trước khi gọi mới (Cấm đổi cách gọi xe).
   Người dùng vẫn thấy ĐÚNG chữ bận (A4 — ca B9, T1); `ly_do` = `mat_mang` (một trong ba giá trị phiếu liệt kê).
@@ -95,3 +101,39 @@ K5 các luồng hợp lệ giữ nguyên, lệch phiếu A1 giữ MAT_MANG là �
 - trang_thai.md: thêm mục "Thử tay".
 - Không sửa: log 401 khi lấy lại token (một dòng `status=401 ma=-` là thông tin đúng, hiếm); `ly_do` giữ vì phiếu A2 đòi (chưa màn nào đọc — ghi Phát hiện);
   A1 tài liệu Ahamove — mạng chặn, ghi CHƯA KIỂM (xem Phát hiện).
+
+## Soát độc lập — vòng 2 (agent /ra-soat, chép phần kết luận nguyên văn)
+```
+KHÔNG ĐẠT
+Nói ngắn: phần code đúng. Mình chạy lại thì đủ cả: bài thử đỏ trên gốc, 18/18 đột biến bị bắt, `--day-du` xanh, dist khớp src. Còn hai chỗ bài thử chưa khoá (mình dựng đột biến, cả hai đều SỐNG), trong đó có một chỗ là phép chặn SĐT lọt vào log. Hồ sơ cũng chưa ghi một chỗ lệch với sổ quyết định. Việc này không đụng tiền, điểm, ví, và code không lộ thông tin, nên làm luôn vòng sửa 2 được.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_GIAOLOI1.js:164,168 + server/utils/ahamove.js:24 — Ca L3 tên là "mã trong thân là câu có dấu cách / là SĐT", nhưng SĐT lại đặt vào trường `title` … vế "đòi có chữ cái" `(?=.*[A-Za-z])` không có ca nào phủ. Đột biến gỡ vế đó SỐNG … Khuôn K3. Cách sửa: thêm ca `{ code: SDT_LO }` → `ma=-`, kèm đột biến gỡ vế đó.
+- server/utils/ahamove.js:23 `m?.code ?? m?.error_code` — không ca nào phủ `error_code`. Đột biến SOAT-bo-error_code SỐNG. Khuôn K3. Gọn hơn là bỏ hẳn, chỉ đọc `code`.
+- QUYET_DINH_CHU_QUAN.md:385–387 (30.11) ghi "khách / nhân viên xác nhận chữ Ahamove hiểu + km + phí rồi mới thanh toán". Phiếu A3 bỏ dòng chữ đó ở quầy … thiếu dòng Phát hiện để chat sửa sổ. Khuôn K6 / K1.
+- viec/GIAO-LOI-1/trang_thai.md:96 ghi "`ly_do` giữ … (chưa màn nào đọc — ghi Phát hiện)", nhưng mục Phát hiện không có dòng nào về `ly_do`. Khuôn K1 / K4.
+- viec/GIAO-LOI-1/trang_thai.md:42–44 — số trong mục Kiểm vẫn ghi "trên 9359c638", chưa ghi lại cho HEAD 1dc48e43. Nhẹ.
+
+NGHI NGỜ:
+- server/utils/giaoHang.js:310–315 — khi `docChuyen` hỏng (gồm cả 5xx) vẫn trả chữ riêng "Không đọc được chuyến cũ ở Ahamove — thử lại" … nên ghi Phát hiện.
+- ahamove.js:42 — log `[GIAO] ahamove_loi` cũng chạy ở các đường đọc lại định kỳ … chỉ làm log ồn.
+- cong_cu/thu_GIAOLOI1.js:252–256 — M1–M3 chỉ dò chuỗi … phiếu A4 chỉ đòi chuỗi, nên mình chấp nhận.
+- Huỷ chuyến khi Ahamove 5xx đổi từ 409 sang 502 … grep client/src "AHAMOVE_KHONG_HUY" ra 0 chỗ, nên màn không gãy.
+
+NGHIỆM THU: 3/5 mục đủ bằng chứng · mục thiếu: A1 (một phần — vế "không in SĐT" chưa khoá; phần tài liệu: cách xử lý CHƯA KIỂM chấp nhận được), A5 (một phần — cong.js chay chưa chạy, để sau soát)
+
+CHƯA SOÁT ĐƯỢC: tài liệu / mã lỗi thật Ahamove; màn quầy trên điện thoại; tu_chay/cong.js chay; Ahamove thật trả 502/504 lúc tạo chuyến đã tạo chưa.
+
+BÀI HỌC:
+- KHOÁ: phép lọc chặn lộ thông tin có nhiều vế thì mỗi vế một ca + một đột biến riêng, và dữ liệu nguy hiểm phải đặt đúng TRƯỜNG mà code đọc.
+- NGUYÊN TẮC (K6): ke_hoach §0 ghi một dòng "đã đọc QUYET_DINH_CHU_QUAN.md" kèm grep từ khoá của màn hoặc chữ sắp đổi. Lệch thì ghi Phát hiện.
+- NGUYÊN TẮC (K3 / đơn giản): trường đọc "phòng hờ" khi chưa có tài liệu (`error_code`) thì hoặc có ca, hoặc bỏ.
+- NGUYÊN TẮC (K1): viết "ghi Phát hiện" trong mục Vòng sửa thì grep lại mục Phát hiện xem dòng đó đã có thật chưa.
+```
+
+## Vòng sửa 2
+- ahamove.js `maLoiAha`: bỏ `error_code` (chỉ đọc `code`).
+- thu_GIAOLOI1.js: L3 đặt chữ có địa chỉ vào `code`; thêm L3b `{ code: SĐT }` → `ma=-` (31 ca). Chạy lại trên gốc 433c413: 7 đạt · 24 hỏng (L3, L3b đỏ); HEAD: 31 đạt · 0 hỏng.
+- dot_bien.py: thêm VS-bo-ve-chu-cai (bắt ở L3b); sửa mẫu VS-ma-tho theo tên ca mới → 19/19 BẮT, đối chứng 31 · 0.
+- Phát hiện: thêm lệch sổ quyết định 30.11, `ly_do` chưa ai đọc, chữ "Không đọc được chuyến cũ", log ồn.
+- `npm test -- --day-du`: PASS 151 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn packages.js:196); "dist đã commit KHỚP với src hiện tại".

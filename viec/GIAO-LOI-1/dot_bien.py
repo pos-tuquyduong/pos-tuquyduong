@@ -39,7 +39,7 @@ DOT_BIEN = [
   ('BV-phan-loai', [(AH, NEM, "    throw loi('AHAMOVE_TU_CHOI', r.status);", 1)], r'✗ B1 HTTP 500'),
   ('BV-log', [(AH, LOG + "\n", '', 1)], r'✗ L1 HTTP 500'),
   ('VS-log-than', [(AH, LOG, LOG.replace("|| '-'}`", "|| '-'} ${tho}`"), 1)], r'✗ L2 cả nhật ký'),
-  ('VS-ma-tho', [(AH, MA_RE, "/^[\\s\\S]{1,200}$/", 1)], r'✗ L3 mã trong thân'),
+  ('VS-ma-tho', [(AH, MA_RE, "/^[\\s\\S]{1,200}$/", 1)], r'✗ L3 `code` là câu có dấu cách'),
   ('VS-doi-chu', [(GH, CHU_BAN, CHU_BAN.replace('đợi 1 phút', 'đợi một lát'), 1)], r'✗ B1 HTTP 500'),
   ('VS-mat-mang-tu-choi', [(GH, LY_DO, "const LY_DO_AHAMOVE = { AHAMOVE_BAN: 'ban' };", 1)], r'✗ B9 đứt kết nối'),
   ('VS-ly-do-vao-body', [(GH, GAN_LY_DO, "  kq.loi.body.ly_do = LY_DO_AHAMOVE[e.code] || 'tu_choi';", 1)], r'✗ KH1 App KH'),
