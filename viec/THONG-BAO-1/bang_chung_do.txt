@@ -33,4 +33,5 @@ Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_
 SỐ CA cong_cu/thu_THONGBAO1.js: 138
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 135
 
-== Đột biến (python3 viec/THONG-BAO-1/dot_bien.py, đối chứng xanh 132 đạt · 0 hỏng): 51/51 bị bắt (50/51 lượt đủ + BV-CANH-MOT-LAN chạy lại sau sửa neo)
+== Đột biến (python3 viec/THONG-BAO-1/dot_bien.py, bản 56 đột biến sau vòng sửa 2): đối chứng xanh 138 đạt · 0 hỏng · 56/56 bị bắt
+   (lần trước: 47/47 bản đầu; 51/51 sau vòng sửa 1 — 50 + BV-CANH-MOT-LAN chạy lại sau sửa neo)
