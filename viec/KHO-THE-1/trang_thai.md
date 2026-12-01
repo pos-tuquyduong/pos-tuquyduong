@@ -230,3 +230,58 @@ Cân nhắc nhưng không đủ mức báo (tin cậy < 5/10): (1) `ghiNguyenLie
 id phiếu / nguyên liệu đó (lộ id nội bộ cho người vốn có quyền xem); (2) 1A — người nhận hàng ảnh hưởng giá nhập (chủ quán đã duyệt; không phải giá bán).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng
+`node tu_chay/cong.js chay . 9b8f1d1a^ HEAD viec/KHO-THE-1` (HEAD 8448c125, cây sạch): ✓ CỔNG CHẠY ĐẠT
+· CẢNH BÁO A16: `cong_cu/thu_KHOMON1.js` chạy trên gốc in 113 ca ≠ 121 ca ở head — cây gốc 9b8f1d1a^ có trước KHO-MON-1 (ghép main) nên bài dừng sớm trên gốc; không phải bài việc này đổi số ca.
+
+## Thử tay (chủ quán, điện thoại)
+1. Kho › Thiết lập › Nguyên liệu › + Thêm: tên "Đào giao", chip g, đang có 500 g · giá 120.000 đ/kg · hạn 7 ngày → Lưu → Tồn kho thấy 500 g, "1 lô · cũ nhất nhập hôm nay".
+2. Mở thẻ Đào giao → bút chì không cần; bấm "+ Nhập" → chip "+ Thêm" gõ "gói" → "1 gói = 500 g" → nhập 2 gói, giá 60.000 (đ/gói) → dòng "→ máy ghi 1.000 g · 120.000 đ/kg" →
+   Lưu lô mới → Lịch sử lô có "Lô số 2 · 2 gói"; lần nhập sau "gói" là chip sẵn, giá điền sẵn 60.000.
+3. Thiết lập › Món & công thức › Đào giao (nhóm Topping) → "+ Thêm nguyên liệu — gõ tên" gõ "đường phè" → "+ Tạo nguyên liệu mới" → chip g → Tạo và thêm → gõ 10 g →
+   Lưu → dòng đỏ "Chưa bán được" thành xanh "Đang bán ở quầy"; quầy thấy topping.
+
+## Báo cáo
+VIỆC:        KHO-THE-1 — Mỗi nguyên liệu một thẻ: thêm / sửa / nhập / lô / lịch sử ở MỘT chỗ; đơn vị và nhà cung cấp "thêm một lần"; ảnh nguyên liệu; món tạo nguyên liệu ngay trong công thức
+ĐÃ SỬA:      máy chủ — server/kho/ghiNguyenLieu.js (mới: tao A1 một giao dịch + ma_gui, sua chỉ ô gửi + A6 Diễn biến, timTrung / trungKhac, daDung) ·
+             server/kho/loNguyenLieu.js (mới: soLo tính lúc đọc theo lô gốc, capNhatGiaHan 1A, lichSuLo + lo_truoc, loCon cho /ton, ganSoLo) ·
+             server/kho/anhNguyenLieu.js + duongThe.js (mới: ảnh 23 KB, quyền trước byte, trạng thái món) · server/nang_cap/043_the_nguyen_lieu.js (so_go, don_vi_go, bảng ảnh) ·
+             nhapHang.taoPhieuNhan (don_vi_gia → tinh.giaVeLuu, han_ngay, lucLo, so_go) · quyCach (boDoi.gia, goiYTen, tên đơn vị tự do) · tinh (donViTuChip, giaVeLuu,
+             tenQuyCachHopLe, tenKhongDau) · mon.trangThaiBan (menuQuay sellable) · duong.js (POST / PUT nguyên liệu, nhóm / ncc trùng không dấu, /ton lô + ảnh, phiếu
+             in số lô, capNhatGiaPhieu khi huỷ / sửa, sửa phiếu nhận giữ giờ nhận) · backup.js (bảng ảnh) · anhMon (GIOI_HAN_ANH_NGUYEN_LIEU) · haoHut / viec / banHang (xuất hàm).
+             màn — client/src/pages/Kho: TheNguyenLieu (thêm mới, sửa tại chỗ, nhập trong thẻ, lịch sử lô), KhoiNhapLo, ChonDonVi (chip + "+ Thêm"), ChonCo, AnhNguyenLieu,
+             QuyCach (tách), NguyenLieu (bỏ form 10 ô), TonKho (lô, nút, sắp xếp, ảnh), SanPham (trạng thái, Thêm chi tiết, ảnh khi thêm), KhoiCongThuc (tạo nguyên liệu),
+             chung (SAP_XEP_NL, nhớ sắp xếp, luuMonKemAnh, kieuSauDoiNhom, giaKhiDoiDonVi, nhapKhiDoiChip, choTaoNL), index, NhanHang / PhatSinh / ChinhTonTay (onThem),
+             XemPhieu (Lô số), kho.css; client/dist build. Bộ kiểm: phép "chú thích cuối dòng không nuốt mã".
+BÀI THỬ:     cong_cu/thu_KHOTHE1.js mới — chạy trên gốc 9b8f1d1a^ → ĐỎ 19 đạt · 85 hỏng (✗ T1a … T22); sau khi vá → XANH 104 đạt · 0 hỏng. Bài cũ sửa theo hành vi
+             duyệt (BAO1a, KHO2b, KHODONVI1, KHOGON2, KHOMON1) — đỏ trên gốc, xanh sau vá (bang_chung_do.txt). Đột biến 40 / 40 BẮT, đối chứng xanh.
+             Bộ kiểm: phép mới ĐỎ trên cây nháp chứa dòng lỗi thật (chung.js:45 của c288d13d) → xanh trên HEAD; `npm test -- --day-du` PASS 149 · FAIL 0.
+ĐÃ RÀ K4:    grep "INSERT INTO kho_lo" server → 3 chỗ (nhapHang ghiKhoNhan, kiemKe kiểm kê thừa, duLieu thành phẩm) — số lô tính lúc đọc phủ cả 3; grep
+             "capNhatGiaHan|capNhatGiaPhieu" → nhận, duyệt phiếu cũ (ghiKhoNhan), huỷ, sửa — đủ; grep "gia_nhap|han_ngay" server → 8 chỗ đọc, công thức không đổi;
+             grep "<ChonDonVi" client/src/pages/Kho → 6 chỗ (thẻ nhập + xuất, NhanHang, PhatSinh, ChinhTonTay, KiemKe — KiemKe không "+ Thêm"); "đổi đơn vị + giá" 2 chỗ
+             (KhoiNhapLo, chip TheMoi) đã xử lý; trùng không dấu POST + PUT nhóm / ncc; dòng mới có `//` theo sau là mã → 0 (bộ kiểm canh từ nay).
+CHƯA KIỂM:   thử tay trên điện thoại (3 thao tác ở trên); máy in thật (dòng "Lô số" mới chỉ xem trên màn); ảnh JPEG dự phòng trên Safari (máy không ra WebP) có thể
+             > 23 KB → máy chủ trả 413 rõ lý do, chưa đo; tốc độ /kho/ton khi lịch sử dài (loCon tính số lô mọi lô — chưa đo); khôi phục sao lưu CŨ (trước 043) để lại
+             ảnh theo id (Phát hiện); 1A với lô giá 0 đồng; Turso thật (bài chạy libsql tệp tạm) — số lô tính trong JS không phụ thuộc hàm SQL riêng.
+GIT:         8448c125 KHO-THE-1: bo kiem — chu thich cuoi dong khong nuot ma (KHOA bai hoc soat vong 1-2); ket qua soat bao mat
+             8a88ad62 KHO-THE-1: vong sua 4 — bang chung + trang thai
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+
+## Nghiệm thu — đếm đủ
+A1 T1a–T1g, T2, T3, T3b, T4, T4b · A2 T5, T5b, K5a, K5b · A3 T6a–T6d, T7, T7b · A4 T8a–T8f, T21, T21b · A5 T9a–T9m, T18a · A6 T10a, T10b ·
+B1 T11a–T11d, T22, KHODONVI1 T5b/T13i–k · B2 T12a–T12d · B3 T13a, T13d–T13f · B4 T13b, T13c · C1 T14a–T14e, T21c · C2 T15a–T15f · C3 T16a–T16d ·
+C4 T17a–T17d · D1 T18a–T18c · D2 T19a–T19c · E1 T20a–T20i · F1 bang_chung_do.txt (đỏ 19 · 85 → xanh 104 · 0) · F2 K5a–K5d + npm test --day-du 149 / 0 ·
+F3 dot_bien.py 40 / 40 BẮT · F4 /soat-bao-mat ĐẠT, /ra-soat 3 vòng + vòng sửa 4, cổng ĐẠT, Chrome 12 ảnh (390 / 820 / 1.280) tràn 0 px, thử tay = CHƯA KIỂM (ở trên).
+21 / 21 mục có bằng chứng (thử tay điện thoại của F4 là việc của chủ quán).
+
+## Bài học
+- KHOÁ — chú thích dán cuối dòng nuốt mã (2 lần trong việc này: chung.js oCua mất han_ngay / me_ra; theNguyenLieu mất `anh:`): ĐÃ làm — phép trong
+  kiem_tra_truoc_khi_giao.js, ca đỏ = 2 dòng lỗi thật, đỏ trên cây có lỗi, xanh trên HEAD.
+- NGUYÊN TẮC (K4, đề xuất KHUON_LOI.md — ngoài Phạm vi): "giá và đơn vị là MỘT cặp" — sửa một chỗ đổi đơn vị thì grep MỌI chỗ đổi đơn vị (chip, ô chọn, "+ Thêm")
+  trong cả thư mục màn. Đã gây: lỗi 4 vòng 1 (KhoiNhapLo) rồi lỗi 2 vòng 2 (chip TheMoi) cùng khuôn.
+- NGUYÊN TẮC (K4, đề xuất): đường "sửa = huỷ + tạo mới" phải giữ giờ làm / giờ nhận THẬT của phiếu cũ cho MỌI loại phiếu (phiếu xuất có lucLam, phiếu nhận thiếu tới vòng 2).
+- NGUYÊN TẮC (K3, đề xuất): mỗi dòng khẳng định hành vi trong bảng vòng sửa phải trỏ tới một ca + một đột biến BẮT (vòng 3: "hạn mặc định theo lucLo" không ca → đột biến SỐNG).
+- BỎ — người gác chặn lệnh chạy file có cụm bí mật chưa commit (B-BIMAT-CHU ×4): đã có luật trong skill (commit trước / Edit) — làm đúng luật là đủ.
+- BỎ — cây nông lúc mở phiên (npm test đỏ "bad revision"): đã có bước 1.3 unshallow — một lần.
+HEAD ĐÃ KIỂM: 8448c125
