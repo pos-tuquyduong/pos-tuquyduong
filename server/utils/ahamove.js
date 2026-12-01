@@ -17,10 +17,10 @@ const coGoiY = () => !!(process.env.AHAMOVE_DIA_CHI_URL && process.env.AHAMOVE_D
 const loi = (code, status = 0) => Object.assign(new Error(`Ahamove ${code} (HTTP ${status})`), { code, status });
 /** GIAO-LOI-1: HTTP Ahamove trả mà nghĩa là "bận — thử lại sau" — MỘT chỗ phân loại. Mã lỗi trong thân CHƯA đối chiếu tài liệu (viec/GIAO-LOI-1). */
 const laBan = (status) => status >= 500 || status === 429 || status === 408;
-/** Mã lỗi Ahamove trong thân (`code` / `error_code`) — chỉ nhận MỘT từ có chữ cái, ≤ 40 ký tự; còn lại null. Không bao giờ in thân (có địa chỉ / SĐT). */
+/** Mã lỗi Ahamove trong thân (`code`) — chỉ nhận MỘT từ có chữ cái, ≤ 40 ký tự; còn lại null. Không bao giờ in thân (có địa chỉ / SĐT). */
 const maLoiAha = (tho) => {
   let m; try { m = JSON.parse(tho); } catch { return null; }
-  const c = m?.code ?? m?.error_code;
+  const c = m?.code;
   return typeof c === 'string' && /^(?=.*[A-Za-z])[A-Za-z0-9_]{1,40}$/.test(c) ? c : null;
 };
 

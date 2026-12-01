@@ -165,7 +165,12 @@ async function main() {
   l0 = nhatKy.length;
   await tinhPhi();
   l = logLoi(l0);
-  k('L3 mã trong thân là câu có dấu cách / là SĐT → ma=- (không in)', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-' && sach(nhatKy.slice(l0)), J(nhatKy.slice(l0)));
+  k('L3 `code` là câu có dấu cách (chứa địa chỉ) → ma=- (không in)', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-' && sach(nhatKy.slice(l0)), J(nhatKy.slice(l0)));
+  A.baoPhi = { st: 400, than: { code: SDT_LO } };   // vòng soát 2: SĐT đặt ĐÚNG trường code đọc — khoá vế "phải có chữ cái"
+  l0 = nhatKy.length;
+  await tinhPhi();
+  l = logLoi(l0);
+  k('L3b `code` là SĐT (chỉ chữ số) → ma=- (không in)', l.length === 1 && l[0] === '[GIAO] ahamove_loi status=400 ma=-' && sach(nhatKy.slice(l0)), J(nhatKy.slice(l0)));
   A.baoPhi = { st: 503, than: 'không phải JSON' };
   l0 = nhatKy.length;
   await tinhPhi();

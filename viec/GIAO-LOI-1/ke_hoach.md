@@ -26,7 +26,7 @@ hết giờ lúc tạo chuyến sẽ bị coi là "chưa tạo", bấm lại →
 | Màn | sửa 1 dòng KhungGiao.jsx + chú thích đầu file, build dist | — |
 Tổng ~20 dòng code (< ngân sách 60).
 
-Mã lỗi Ahamove trong thân (A1): đọc `code` (hoặc `error_code`; `title` là chữ tự do — không đọc) chỉ khi là một từ `[A-Za-z0-9_]` ≤ 40 ký tự có chữ cái → log `[GIAO] ahamove_loi status=<n> ma=<mã|->`.
+Mã lỗi Ahamove trong thân (A1): đọc `code` (chỉ trường này; `title` là chữ tự do — không đọc) chỉ khi là một từ `[A-Za-z0-9_]` ≤ 40 ký tự có chữ cái → log `[GIAO] ahamove_loi status=<n> ma=<mã|->`.
 Không in thân, địa chỉ, SĐT, khoá. Tài liệu developers.ahamove.com KHÔNG tải được từ máy (mạng chặn) → chưa xếp mã thân nào vào BAN (CHƯA KIỂM).
 
 ## 3. Ca thử `cong_cu/thu_GIAOLOI1.js` ↔ Nghiệm thu

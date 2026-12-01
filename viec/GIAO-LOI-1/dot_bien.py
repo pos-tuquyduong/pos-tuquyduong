@@ -50,6 +50,8 @@ DOT_BIEN = [
   ('VS-mat-mang-thanh-ban', [(AH, "    throw loi('AHAMOVE_MAT_MANG', r?.status || 0);", "    throw loi('AHAMOVE_BAN', r?.status || 0);", 1)], r'✗ X3 \(KHÔNG đổi\)'),
   ('VS-bo-lay-lai-token', [(AH, "      if (e.status !== 401 || lan > 0) throw e;", "      throw e;", 1)], r'✗ K2 token hết hạn'),
   ('VS-huy-4xx-ban', [(GH, "    return e.code === 'AHAMOVE_TU_CHOI' ? loi(409,", "    return e.code === 'AHAMOVE_BAN' ? loi(409,", 1)], r'✗ U1 \(KHÔNG đổi\)'),
+  # vòng sửa 2 (soát vòng 2: đột biến tự dựng SỐNG) — gỡ vế "phải có chữ cái" của mã lỗi → SĐT lên log
+  ('VS-bo-ve-chu-cai', [(AH, MA_RE, "/^[A-Za-z0-9_]{1,40}$/", 1)], r'✗ L3b `code` là SĐT'),
   ('BV-man', [(KG, MAN, "              Ahamove hiểu: <b>{cho.dia_chi_ahamove || cho.dia_chi}</b> · {cho.km} km · {vnd(cho.phi)}", 1)], r'✗ M1 KhungGiao'),
 ]
 
