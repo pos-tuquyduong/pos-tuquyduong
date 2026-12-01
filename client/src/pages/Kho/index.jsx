@@ -33,7 +33,7 @@ import ViecHomNay from './ViecHomNay';
 import KiemKe from './KiemKe';
 import CaiDatKho from './CaiDatKho';
 import HaoHut from './HaoHut';   // HAO-HUT-1
-import TheNguyenLieu from './TheNguyenLieu';   // KHO-GON-2
+import TheNguyenLieu, { TEN_MAN } from './TheNguyenLieu';   // KHO-GON-2
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
 import HopHoi from './HopHoi';
 import './kho.css';
@@ -90,7 +90,11 @@ export default function Kho() {
   }, [dangMo]);
   const dongPhieu = () => { setPhieuMo(null); taiChoDuyet(); setLanDong((n) => n + 1); };
   const moPhieuTuDs = (id) => { nhoCuon(); setPhieuMo(id); };
-  const moThe = (id, ten) => { nhoCuon(); setNgan([{ man: 'the', id, ten }]); };
+  // KHO-THE-1: khoi 'nhap' → thẻ mở sẵn khối nhập; 'xuat' → thẻ + màn xuất (nút trên dòng Tồn kho); id 'moi' → thẻ ở chế độ thêm mới
+  const moThe = (id, ten, khoi = null) => {
+    nhoCuon();
+    setNgan(khoi === 'xuat' ? [{ man: 'the', id, ten }, { man: 'xuat', ten: TEN_MAN.xuat }] : [{ man: 'the', id, ten, khoi }]);
+  };
   const luiNgan = () => { if (ngan.length === 1) setLanDong((n) => n + 1); setNgan(ngan.slice(0, -1)); };
   const tenTab = [...TAB_CHINH, ...TAB_THIET_LAP].find((t) => t.ma === tab)?.ten || 'Kho';
   const dinh = ngan[ngan.length - 1];
@@ -123,7 +127,8 @@ export default function Kho() {
         {!phieuMo && dinh && (
           <div>
             <ThanhLui ten={ngan.length > 1 ? ngan[ngan.length - 2].ten : tenTab} duong={[tenTab, ...ngan.map((n) => n.ten)].join(' › ')} onLui={luiNgan} />
-            <TheNguyenLieu id={ngan[0].id} man={dinh.man === 'the' ? null : dinh.man} moMan={(man, ten) => setNgan([ngan[0], { man, ten }])} veThe={() => setNgan([ngan[0]])} />
+            <TheNguyenLieu id={ngan[0].id} man={dinh.man === 'the' ? null : dinh.man} moMan={(man, ten) => setNgan([ngan[0], { man, ten }])} veThe={() => setNgan([ngan[0]])}
+              vaiTro={vaiTro} khoi={ngan[0].khoi} onTao={(id, ten) => setNgan([{ man: 'the', id, ten }])} dong={() => { setLanDong((x) => x + 1); setNgan([]); }} />
           </div>
         )}
         <div style={{ display: ngan.length || phieuMo ? 'none' : undefined }}>
@@ -132,8 +137,8 @@ export default function Kho() {
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} />}
-        {tab === 'nh' && <NhanHang key={lanDong} moPhieu={moPhieuTuDs} />}
-        {tab === 'ps' && <PhatSinh key={lanDong} moPhieu={moPhieuTuDs} />}
+        {tab === 'nh' && <NhanHang key={lanDong} moPhieu={moPhieuTuDs} quanLy={quanLy} />}
+        {tab === 'ps' && <PhatSinh key={lanDong} moPhieu={moPhieuTuDs} quanLy={quanLy} />}
         {tab === 'dh' && <DatHang key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'ton' && <TonKho moThe={moThe} lamMoi={lanDong} />}
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}

@@ -5,6 +5,9 @@
  *  - Thanh Lưu dính đáy CHỈ khi có thay đổi (ThanhLuu + useThayDoi dùng chung). Lưu = MỘT yêu cầu POST / PUT /kho/mon (máy chủ kiểm quyền từng phần,
  *    một giao dịch). Topping đang dùng ra khỏi nhóm / món có topping vào nhóm Topping → máy chủ 409 CAN_XAC_NHAN → hỏi rồi gửi lại kèm xac_nhan_go.
  *  - Ảnh giữ đường riêng (ANH-MON-1: thu nhỏ ở máy, máy chủ kiểm + lưu ≤ 120 KB).
+ *  - KHO-THE-1: C2 dòng xanh "Đang bán ở quầy" / đỏ "Chưa bán được: …" (máy chủ /kho/mon/:id/trang-thai — đúng vị từ quầy, theo dữ liệu ĐÃ LƯU; chủ quán 5A:
+ *    hết hàng là dòng vàng riêng), bấm lý do → cuộn tới ô. C3 khối ít dùng gập dưới "Thêm chi tiết ▸" (chỉ gập — thân gửi đi không đổi; có giá trị → mở sẵn).
+ *    C4 ô ảnh hiện cả khi "+ Thêm món": giữ ảnh, Lưu = tạo món MỘT lần rồi tải ảnh (luuMonKemAnh — ảnh lỗi không tạo món hai lần).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
@@ -16,12 +19,60 @@ import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
 import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
-import { oCua, laNhomTopping, DON_VI_MON_MOI } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import { oCua, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
 const PHAN_CONG_THUC = ['kieu', 'dong', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu'];
 const DON_VI_TOPPING = 'phần';
+/** C2: mã lý do (máy chủ) → id ô để cuộn tới. */
+const O_LY_DO = { CHUA_GIA: 'kho-o-gia', CHUA_CACH_LAM: 'kho-o-cach-lam', CONG_THUC_RONG: 'kho-o-cong-thuc', TAT_BAN: 'kho-o-dang-ban', NHOM_AN: 'kho-o-nhom' };
+const cuonToi = (ma) => document.getElementById(O_LY_DO[ma])?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+/** C2 — dòng trạng thái của món ĐÃ LƯU (cái quầy đang thấy). `dl` đổi (sau Lưu) → hỏi lại. */
+function DongTrangThai({ spId, dl, coDoi }) {
+  const [tt, setTt] = useState(null);
+  useEffect(() => {
+    if (!spId) return undefined;
+    let con = true;
+    api.get(`/kho/mon/${spId}/trang-thai`).then((r) => con && setTt(r)).catch(() => con && setTt(null));
+    return () => { con = false; };
+  }, [spId, dl]);
+  if (!spId) return <div className="kho-trang-thai">Món mới — bấm Lưu xong máy kiểm "bán được chưa".</div>;
+  if (!tt) return null;
+  return (
+    <>
+      <div className={`kho-trang-thai ${tt.ban_duoc ? 'xanh' : 'do'}`}>
+        {tt.ban_duoc ? 'Đang bán ở quầy' : <>Chưa bán được: {tt.ly_do.map((l, i) => <span key={l.ma}>{i > 0 && ' · '}
+          <button type="button" className="kho-link" onClick={() => cuonToi(l.ma)}>{l.chu}</button></span>)}</>}
+        {coDoi && <span className="kho-nho"> (bấm Lưu để kiểm lại)</span>}
+      </div>
+      {tt.het_hang && <div className="kho-trang-thai vang">{tt.ma_het === 'HET_THANH_PHAM' ? 'Đang hết thành phẩm — quầy báo hết hàng' : 'Đang thiếu nguyên liệu — quầy báo hết hàng'}</div>}
+    </>
+  );
+}
+
+/** C4 — ô ảnh khi THÊM món: chọn / chụp → thu nhỏ ngay, giữ trong màn; gửi sau khi tạo món. */
+function AnhMonMoi({ onGiu }) {
+  const [xem, setXem] = useState(null);
+  const chon = async (e) => {
+    const tep = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!tep) return;
+    try {
+      const khoi = await thuNhoAnh(tep, ANH_MON);
+      if (!khoi) throw new Error('Máy này không thu nhỏ được ảnh — thử ảnh khác');
+      setXem(URL.createObjectURL(khoi)); onGiu(khoi);
+    } catch (err) { baoLoiTu('chọn ảnh', err); }
+  };
+  return (
+    <div className="kho-hang" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
+      <span className="kho-o-anh">{xem ? <img src={xem} alt="" width={64} height={64} /> : <span className="kho-nho">Chưa có</span>}</span>
+      <label className="btn btn-outline">{xem ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}<input type="file" accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
+      {xem && <button type="button" className="btn btn-outline" onClick={() => { setXem(null); onGiu(null); }}>Bỏ ảnh</button>}
+    </div>
+  );
+}
 
 /** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (manage_settings). */
 function AnhMonSua({ sp, onDoi }) {
@@ -70,17 +121,18 @@ export default function SanPham({ vaiTro }) {
 
   const tai = () => Promise.all([api.get('/kho/san-pham'), api.get('/kho/nguyen-lieu')])
     .then(([sp, n]) => { setDl(sp); setNl(n.nguyen_lieu); return sp; }).catch((e) => setLoi(e.message));
+  const taiNL = () => api.get('/kho/nguyen-lieu').then((n) => setNl(n.nguyen_lieu));   // KHO-THE-1 C1: CHỈ danh sách nguyên liệu — món đang sửa giữ nguyên
   useEffect(() => { tai(); }, []);
 
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p className="text-gray">Đang tải…</p>;
   const sp = chon === 'moi' ? null : dl.san_pham.find((p) => p.id === chon);
   if (chon != null && (chon === 'moi' || sp)) {
-    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} dong={() => setChon(null)} moMon={setChon} />;
+    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} />;
   }
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
 }
 
-function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
+function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
   const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
   const [f, setF] = useState(goc);
   const [coDoi, chup] = useThayDoi(f);
@@ -88,6 +140,8 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
   const [hoi, setHoi] = useState(null);
   const [donViKhac, setDonViKhac] = useState(null);   // null | chuỗi đang gõ "+ Khác"
   const [nhomMoi, setNhomMoi] = useState(null);   // null | tên nhóm đang gõ "+ Tạo nhóm mới…"
+  const [anhMoi, setAnhMoi] = useState(null);   // C4: ảnh giữ khi thêm món
+  const [moChiTiet, setMoChiTiet] = useState(false);   // C3
   useEffect(() => { chup(goc); }, [goc]);
   useEffect(() => {   // Q4: đóng / tải lại trang khi chưa lưu → trình duyệt hỏi (không vẽ được hộp riêng)
     if (!coDoi) return undefined;
@@ -99,7 +153,10 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const laTp = laNhomTopping(dl, f.category);
   const doi = (gt) => setF((x) => ({ ...x, ...gt }));
-  const doiNhom = (ma) => doi({ category: ma, ...(laNhomTopping(dl, ma) && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
+  const doiNhom = (ma) => doi({ category: ma, kieu: kieuSauDoiNhom(dl, ma, f.kieu), ...(laNhomTopping(dl, ma) && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
+  // C3: khối ít dùng gập; đang có giá trị khác mặc định → mở sẵn (không giấu thứ đang bật)
+  const chiTiet = moChiTiet || f.kieu === 'lam_san' || f.cho_ban_thieu || f.ban_rieng || f.mon_duoc_them.length > 0 || f.ghi_chu_nhanh.length > 0 || f.co_tp
+    || (f.unit !== DON_VI_MON_MOI && f.unit !== DON_VI_TOPPING);
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
   const lui = () => (coDoi
@@ -134,8 +191,9 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
     setDang(true);
     try {
       const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };
-      const r = sp ? await api.put(`/kho/mon/${sp.id}`, b) : await api.post('/kho/mon', b);
+      const r = sp ? await api.put(`/kho/mon/${sp.id}`, b) : await luuMonKemAnh(api, b, anhMoi);
       baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name}`);
+      if (r.loiAnh) baoLoiTu('lưu ảnh', new Error('Món đã thêm nhưng chưa lưu được ảnh — chọn lại ảnh trong món'));
       const moi = await tai();
       if (!sp) moMon(r.id);
       else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));   // ô = số máy chủ giữ → thanh Lưu tắt
@@ -155,13 +213,14 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
   return (
     <div>
       <ThanhLui ten="Món & công thức" duong={`Kho › Thiết lập › Món & công thức › ${f.name || 'Món mới'}`} onLui={lui} />
+      <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} />
       <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
         <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
-        {sp && <AnhMonSua sp={sp} onDoi={tai} />}
+        {sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />}
         <div className="kho-form">
           <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
           <label>Nhóm (tab ở màn Bán hàng và App)
-            <select className="input" value={f.category} onChange={(e) => (e.target.value === '__moi' ? setNhomMoi('') : doiNhom(e.target.value))}>
+            <select className="input" id="kho-o-nhom" value={f.category} onChange={(e) => (e.target.value === '__moi' ? setNhomMoi('') : doiNhom(e.target.value))}>
               {!f.category && <option value="">— chọn nhóm —</option>}
               {dl.nhom_mon.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
               {f.category && !dl.nhom_mon.some((n) => n.ma === f.category) && <option value={f.category}>{f.category}</option>}
@@ -175,8 +234,9 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
             </div>
           )}
           <label>{laTp ? 'Giá thêm vào ly (đồng / phần)' : 'Giá bán (đồng)'}
-            <input className="input" type="number" min="0" step="1000" inputMode="numeric" value={f.price} onChange={(e) => doi({ price: e.target.value })} /></label>
+            <input className="input" id="kho-o-gia" type="number" min="0" step="1000" inputMode="numeric" value={f.price} onChange={(e) => doi({ price: e.target.value })} /></label>
         </div>
+        {chiTiet && <>
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Bán theo (mặc định {laTp ? DON_VI_TOPPING : DON_VI_MON_MOI})</div>
         <div className="kho-chip-hang" role="group" aria-label="Bán theo">
           {donVi.map((d) => <button key={d} type="button" className="kho-chip" aria-pressed={f.unit === d} onClick={() => doi({ unit: d })}>{d}</button>)}
@@ -188,15 +248,18 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
               <button type="button" className="btn btn-sm btn-outline" onClick={themDonVi}>Thêm</button>
             </>}
         </div>
-        <label className="kho-cong-tac">
+        </>}
+        <label className="kho-cong-tac" id="kho-o-dang-ban">
           <input type="checkbox" checked={f.is_active} onChange={(e) => doi({ is_active: e.target.checked })} />
           <span><b>Đang bán</b><small>Tắt = ẩn khỏi quầy và App</small></span>
         </label>
       </div>
-      <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} spId={sp?.id} banTheo={f.unit} />
-      <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
+      <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
+      {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
+        Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu · bán riêng · món được thêm · ghi chú nhanh</span></button>}
+      {chiTiet && <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
-        dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
+        dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />}
       <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>

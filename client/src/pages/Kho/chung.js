@@ -42,7 +42,7 @@ export function oCua(sp, dl) {
   return {
     name: sp?.name ?? '', category: sp?.category ?? (dl.nhom_mon.find((n) => !n.co_dinh)?.ma || ''), price: sp?.price == null ? '' : String(sp.price), unit: sp?.unit || DON_VI_MON_MOI,
     is_active: sp ? Number(sp.is_active) === 1 : true,
-    kieu: sp?.kieu ?? 'chua_dinh_luong', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
+    kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho',   // KHO-THE-1 C3: món mới mặc định Pha khi có đơn han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
@@ -52,3 +52,34 @@ export function oCua(sp, dl) {
   };
 }
 
+/** KHO-THE-1 C3: chuyển món CHƯA định lượng vào nhóm Topping → Pha khi có đơn; món đã có cách làm / nhóm thường giữ nguyên. */
+export const kieuSauDoiNhom = (dl, ma, kieu) => (laNhomTopping(dl, ma) && kieu === 'chua_dinh_luong' ? 'pha_tai_cho' : kieu);
+
+/** KHO-THE-1 C4: thêm món kèm ảnh — POST /kho/mon ĐÚNG một lần rồi tải ảnh qua đường ảnh có sẵn. Ảnh lỗi → món vẫn đã tạo: trả { id, loiAnh },
+ *  KHÔNG gửi lại POST (không tạo món hai lần). khoi = Blob ảnh đã thu nhỏ (null = không ảnh). */
+export async function luuMonKemAnh(api, than, khoi) {
+  const r = await api.post('/kho/mon', than);
+  if (!khoi) return { id: r.id };
+  try {
+    await api.request(`/products/${r.id}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi });
+    return { id: r.id };
+  } catch (loiAnh) { return { id: r.id, loiAnh }; }
+}
+
+/** KHO-THE-1 D2: sắp xếp nguyên liệu MỘT chỗ cho Tồn kho và Thiết lập › Nguyên liệu. Dòng cần `ten`, `ton`, `nhom_ten`, `lo` [{ han_dung, tao_luc }] (lô còn). */
+const hanGan = (n) => (n.lo || []).map((l) => l.han_dung).filter(Boolean).sort()[0] || '9';
+const nhapMoi = (n) => (n.lo || []).map((l) => l.tao_luc || '').sort().pop() || '';
+const theoTen = (a, b) => String(a.ten).localeCompare(String(b.ten), 'vi');
+export const SAP_XEP_NL = {
+  ten: theoTen,
+  ton: (a, b) => Number(a.ton) - Number(b.ton),
+  han: (a, b) => hanGan(a).localeCompare(hanGan(b)) || theoTen(a, b),
+  nhap: (a, b) => nhapMoi(b).localeCompare(nhapMoi(a)) || theoTen(a, b),
+  nhom: (a, b) => String(a.nhom_ten || '').localeCompare(String(b.nhom_ten || ''), 'vi') || theoTen(a, b),
+};
+export const TEN_SAP_XEP_NL = { ten: 'Theo tên', ton: 'Tồn ít trước', han: 'Hạn gần trước', nhap: 'Nhập gần nhất', nhom: 'Theo nhóm' };
+/** Nhớ lựa chọn sắp xếp theo MÁY (localStorage bọc try/catch — trình duyệt chặn / riêng tư thì dùng mặc định, không vỡ). */
+export const docSapXep = (khoa, macDinh) => {
+  try { const v = localStorage.getItem(khoa); return v && SAP_XEP_NL[v] ? v : macDinh; } catch { return macDinh; }
+};
+export const ghiSapXep = (khoa, v) => { try { localStorage.setItem(khoa, v); } catch { /* không nhớ được — bỏ qua */ } };
