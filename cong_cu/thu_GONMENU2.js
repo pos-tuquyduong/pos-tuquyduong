@@ -50,7 +50,7 @@ async function chay() {
 
   muc('[A1] Nhóm món — NhomGiaBan hết bảng nhóm; DanhSachMon còn đủ việc cũ (K5)');
   k('A1a NhomGiaBan: không còn bảng Nhóm món (function NhomMon / <NhomMon), không "Xem trước", không gọi /products/nhom, không công tắc hien_quay / hien_app',
-    !/function NhomMon\b|<NhomMon\b|Xem trước|\/products\/nhom|hien_quay|hien_app/.test(ng), js(ng.match(/function NhomMon\b|<NhomMon\b|Xem trước|\/products\/nhom|hien_quay|hien_app/g)));
+    !/function NhomMon\b|<NhomMon\b|<ToppingToiDa\b|Xem trước|\/products\/nhom|hien_quay|hien_app/.test(ng), js(ng.match(/function NhomMon\b|<NhomMon\b|<ToppingToiDa\b|Xem trước|\/products\/nhom|hien_quay|hien_app/g)));
   k('A1b không có NhomMon ở BẤT KỲ file client nào (không bản thứ hai ở chỗ khác)', dinhNghia(/function NhomMon\b/).length === 0, js(dinhNghia(/function NhomMon\b/)));
   k('A1c DanhSachMon giữ đủ việc cũ: + Nhóm mới · bút chì đổi tên · ↑ ↓ thứ tự nhóm · xoá nhóm rỗng · xếp theo bán chạy',
     /\+ Nhóm mới/.test(dsm) && /<Pencil\b/.test(dsm) && /aria-label="Nhóm lên"/.test(dsm) && /aria-label="Nhóm xuống"/.test(dsm) && />Xoá nhóm</.test(dsm) && /Xếp theo bán chạy \(30 ngày\)/.test(dsm)
@@ -68,6 +68,7 @@ async function chay() {
     /<ToppingToiDa \/>/.test(khoiTopping) && !/Lưu nhóm|Xoá nhóm|Hiện ở quầy|Hiện trên App|placeholder/.test(khoiTopping) && /import ToppingToiDa from '\.\.\/CaiDat\/ToppingToiDa'/.test(dsm), js(khoiTopping.slice(0, 80)));
   k('A2d bút chì vẽ cho MỌI nhóm có mã (kể cả Topping): không còn điều kiện !n.co_dinh trước Pencil; đưa coDinh vào ô nhập',
     /quanLy && n\.ma && <button[^\n]*<Pencil\b/.test(dsm) && /coDinh: !!n\.co_dinh/.test(dsm) && !/!n\.co_dinh &&[^\n]*Pencil/.test(dsm));
+  k('A2i <ToppingToiDa /> chỉ được VẼ ở MỘT file của client: Kho/DanhSachMon.jsx (không còn ở Giá bán, Cài đặt…)', js(dinhNghia(/<ToppingToiDa\b/)) === js([path.join('pages', 'Kho', 'DanhSachMon.jsx')]), js(dinhNghia(/<ToppingToiDa\b/)));
   k('A2e nhóm Topping vẫn hiện chữ "nhóm cố định" (không có ô đổi tên / công tắc ở khối thường)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));
   k('A2f bật / tắt xong KHÔNG đóng bút chì (lam có đối số giuMo, chỉ setNhap(null) khi !giuMo); hai công tắc đều truyền giuMo',
     /const lam = async \(viec, loiBao, viecLoi, giuMo\)/.test(dsm) && /if \(!giuMo\) setNhap\(null\)/.test(dsm) && /hien_quay: [^\n]*\), [^\n]*, true\)/.test(dsm) && /hien_app: [^\n]*\), [^\n]*, true\)/.test(dsm),
@@ -126,7 +127,9 @@ async function chay() {
       the.QUYEN_THE?.pin === 'chi_chu_quan' && the.QUYEN_THE?.appKh === 'chi_chu_quan' && the.QUYEN_THE?.users === 'manage_users' && the.QUYEN_THE?.goiNap === 'manage_products');
   });
   k('B3e App.jsx: route settings — thẻ đã dời → Kho, thẻ hợp lệ → <Settings />, còn lại → <Navigate to="/quan-ly" replace />',
-    /laTheCaiDat\(/.test(app) && /duongMoiCuaThe\(/.test(app) && /<Navigate to="\/quan-ly" replace \/>/.test(app) && /<Settings \/>/.test(app) && /path="settings" element=\{<CaiDat\b/.test(app));
+    /if \(moi\) return <Navigate to=\{moi\} replace \/>;\s*return laTheCaiDat\(the\) \? <Settings \/> : <Navigate to="\/quan-ly" replace \/>;/.test(app) && /const moi = duongMoiCuaThe\(the\)/.test(app) && /path="settings" element=\{<CaiDat\b/.test(app));
+  const hasOwnMoi = tatCa.filter(([, s]) => /Object\.hasOwn\b/.test(s)).map(([p]) => p);
+  k('B3i client/src không dùng Object.hasOwn (Safari < 15.4 / Chrome < 93 ném TypeError — laTheCaiDat bọc MỌI trang /settings; luật R8 của GIAODIEN-4)', hasOwnMoi.length === 0, js(hasOwnMoi));
   k('B3f Settings.jsx hết trang Cài đặt cũ: không NHOM_THE / theRieng / hàng nhóm (nhomHienDuoc, chonNhom) / <CongQr; không còn bảng quyền chép riêng',
     !/NHOM_THE|theRieng|nhomHienDuoc|chonNhom|theTrongNhom|CongQr|const TAB_PERMISSION = \{/.test(st) && /from '\.\/CaiDat\/theCaiDat'/.test(st), js(st.match(/NHOM_THE|theRieng|nhomHienDuoc|chonNhom|theTrongNhom|CongQr|const TAB_PERMISSION = \{/g)));
   k('B3g Settings.jsx giữ thẻ riêng: nút "← Quản lý" + tiêu đề theo thẻ (TEN_THE) — K5', /<Link to="\/quan-ly">← Quản lý<\/Link>/.test(st) && /TEN_THE\[tab\]/.test(st));
