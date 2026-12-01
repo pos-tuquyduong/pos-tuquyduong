@@ -189,12 +189,12 @@ async function main() {
   const st = hai.map((r) => r.status).sort();
   k('T5a hai người cùng thêm "chai" Siro → một 200, một 409 TEN_TRUNG, CSDL một dòng', js(st) === '[200,409]' && hai.some((r) => r.code === 'TEN_TRUNG')
     && (await so("SELECT COUNT(*) FROM kho_quy_cach WHERE nguyen_lieu_id = ? AND don_vi = 'chai'", [nSiro])) === 1, hai.map(moTa).join(' / '));
-  // KHO-THE-1 B1 (LUAT §6.8 — chủ quán 30.11 "đơn vị thêm một lần thành lựa chọn sẵn"): tên NGOÀI 9 tên cũ được nhận (ly cho Siro); cơ bản / trùng → 400
-  const lySiro = await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nSiro, don_vi: 'ly', so: 250, so_don_vi: 'ml' });
+  // KHO-THE-1 B1 (LUAT §6.8 — chủ quán 30.11 "đơn vị thêm một lần thành lựa chọn sẵn"): tên NGOÀI 9 tên cũ được nhận (vỉ cho Trứng); cơ bản / trùng → 400
+  const viTrung = await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nTrung, don_vi: 'vỉ', so: 10, so_don_vi: 'quả' });
   const sai = [await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'kg', so: 1, so_don_vi: 'kg' }),
     await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nTrung, don_vi: 'quả', so: 1, so_don_vi: 'quả' })];
-  k('T5b tên ngoài 9 tên cũ (ly — KHO-THE-1 B1) → 200; tên trùng đơn vị cơ bản (kg) · trùng đơn vị của nguyên liệu (Trứng "quả") → 400 DON_VI_SAI',
-    lySiro.status === 200 && sai.every((r) => r.status === 400 && r.code === 'DON_VI_SAI'), [lySiro, ...sai].map(moTa).join(' / '));
+  k('T5b tên ngoài 9 tên cũ (Trứng "vỉ" — KHO-THE-1 B1) → 200; tên trùng đơn vị cơ bản (kg) · trùng đơn vị của nguyên liệu (Trứng "quả") → 400 DON_VI_SAI',
+    viTrung.status === 200 && sai.every((r) => r.status === 400 && r.code === 'DON_VI_SAI'), [viTrung, ...sai].map(moTa).join(' / '));
   const saiSo = [await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'túi', so: 0, so_don_vi: 'g' }),
     await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'túi', so: 'abc', so_don_vi: 'g' }),
     await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nCP, don_vi: 'túi', so: 1, so_don_vi: 'ml' }),
