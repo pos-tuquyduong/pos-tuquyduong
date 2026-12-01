@@ -51,3 +51,28 @@ Xem `ke_hoach.md` mục 6 (Q1–Q6) và mục 10 (Q7–Q9) — cần chủ quán
   `phien_so ≥ số lúc xoá + 1` (ca X16c, đột biến VS-PHIEN-KHOI-PHUC).
 - `voucher_chua_dung` là số đếm; `goi_tra_truoc_con[] { ten, con_lai }` (không `gia_tri` — theo hợp đồng chốt); giá trị gói còn lại chỉ vào nhật ký + Đối soát.
 - Hợp đồng: bài `thu_HOPDONG_KH.js` gọi cửa xoá bằng một khách RIÊNG (khách mẫu còn dùng cho mục [I3] dò mã lỗi) — 3 dòng thêm.
+
+### Bước 6 — kiểm (01.12)
+- `npm test` lần 1: ĐỎ 3 bài cũ — thu_KHAPI3 C4b / thu_KHO2a E6b (bước 044 giả định có `pos_settings`; kho thử dựng dở không có) và thu_NDAPI1 S1
+  (phép khoá dạng `tab === 'appKh' ? ( <AppKhachHang />`). Sửa MÃ của mình, không đụng bài cũ: 044 chỉ chèn khoá khi bảng có; công tắc vẽ ở dòng riêng
+  `{!loading && tab === 'appKh' && <CongTacXoaTK />}`. Ba bài xanh lại (67 · 89 · 86 đạt).
+- `(cd client && npm run build)` sau mọi sửa client/src; `npm test -- --day-du`: **PASS 152 · FAIL 0 · CẢNH BÁO 1** (cảnh báo có sẵn từ trước).
+- Đột biến lần 1: 36/41 — 5 SỐNG là 5 lỗ của BÀI THỬ (K3): VS-TEN-CON (chưa có đơn mà A chỉ là ví mẹ), VS-GOI-DK (chưa có gói lấy hết còn 'active'),
+  BV-CHI-CHU-QUAN (quản lý trong bài thiếu quyền manage_settings nên 403 vì lý do khác), VS-PHIEN-KHOI-PHUC (file cũ chụp sau khi đặt mật khẩu),
+  BV-NHAT-KY-KHONG-KHOI-PHUC (chưa ca khôi phục trang nhật ký). Thêm ca X11f, X13g, X7a0, X16 (tiền đề pv), X17b → 91 ca; chạy lại gốc (19 đạt · 61 hỏng).
+- Đột biến lần 2 (đủ): **ĐỐI CHỨNG xanh 91/91 · ĐỘT BIẾN XOA-TK-1: 41/41 bị bắt**.
+- Soát độc lập lần 1: agent dừng giữa chừng vì hết hạn mức (báo cáo KHÔNG về); người gác không cho gửi tiếp → khởi chạy lại agent mới.
+
+### Bảng chỗ vá → đột biến (cổng A17 / A18)
+| Chỗ vá | Đột biến |
+|---|---|
+| xoaTaiKhoan.js BANG_AN_DANH / bản _sao_luu_ / CHU_TU_DO / giao / mã đăng nhập / tên chỉ của chủ dòng | VS-SOT-BANG-DIEM · VS-SOT-SAO-LUU · VS-SOT-CHU-TU-DO · BV-GIAO-NHAN · BV-MA-DANG-NHAP · VS-TEN-CON |
+| xoaTaiKhoan.js chặn B1 (từng vế + trong câu ghi) | BV-CHAN-PHIEN · BV-CHAN-APP · BV-CHAN-GIAO · BV-CHAN-HOAN · BV-CHAN-ME · BV-CHAN-CON · VS-CHAN-NGOAI-CAU |
+| xoaTaiKhoan.js bỏ giá trị (ví / điểm / voucher / gói / thẻ / nhật ký / giao dịch) | VS-VI-UPDATE-THANG · VS-DIEM-MOT-DONG · BV-VOUCHER · BV-GOI · BV-THE · BV-NHAT-KY · VS-NGOAI-GIAO-DICH |
+| wallets.js LOAI_TINH_VAO_VI · bat_bien.js I8 · packages.js DK_GOI_CON_DUNG | BV-LOAI-VI · BV-I8-EXPIRE · VS-GOI-DK |
+| xoaTaiKhoan.js phien_so · kh/index.js xác thực lại / XOA / khách từ token / công tắc | BV-THU-HOI-TOKEN · BV-DEM-LUOT · VS-MA-THAY-MK · VS-XAC-NHAN · VS-TOKEN-TU-THAN · BV-CONG-TAC |
+| settings.js chỉ chủ quán + '0'/'1' | BV-CHI-CHU-QUAN · BV-CONG-TAC-01 |
+| doiSoat.js | VS-THUC-THU · BV-DONG-DOI-SOAT · VS-DIEM-DOI-SOAT |
+| backup.js / khoiPhuc.js / chayLaiAnDanh | BV-KHOI-PHUC · BV-THIEU-KHACH · VS-PHIEN-KHOI-PHUC · BV-NHAT-KY-KHONG-KHOI-PHUC |
+| nd/duong.js CORS | VS-CORS-MO · BV-CORS-IPHONE |
+| customers-v2.js /da-xoa chỉ chủ quán | BV-DA-XOA-CHU |
