@@ -215,11 +215,11 @@ BÀI HỌC:
 | 2 BALANCE_SQL có xuất | `diem_bo` = BALANCE_SQL; câu Phát hiện sửa. Voucher: giữ "huỷ MỌI 'available'" (không để mã nào sống); nhật ký đếm số đã huỷ — có thể khác số App báo (Phát hiện) | X15 | VS-DIEM-BO-TU-CHEP |
 | 3 nhánh bản chép mã đăng nhập không có đột biến | thêm | X11b | BV-SAO-LUU-MA |
 | 4 chặn theo dạng SĐT hợp lệ | `isValidPhone` thay cho `!p` | X17e · X17f (' ') | BV-SDT-RONG · VS-SDT-KHONG-RONG |
-| 5 id trống → NaN | lấy lớn nhất bằng `reduce` (NaN tự bỏ qua, không dàn Set — cũng gỡ nghi ngờ RangeError) | X17h | VS-MAX-NAN |
+| 5 id không đọc được → NaN (tiền đề "ô trống → NaN" của soát SAI: ô trống → null → 0) | lấy lớn nhất bằng `reduce` (không dàn Set — gỡ nghi ngờ RangeError); CHƯA đủ — sửa tiếp ở vòng 3 | X17h | (VS-MAX-NAN — bỏ ở vòng 3) |
 | Nghi ngờ K5: dòng XOA-<id> bị quầy xoá hẳn → chặn mãi | chỉ xét khách đã xoá mà dòng còn trong bảng | X17g | VS-CON-DONG |
 - `thu_XOATK1.js` HEAD 99/99; gốc 9da1a55 vẫn 19 đạt · 61 hỏng (ca mới trong mục B5 sập trên gốc).
 - Đột biến lượt đủ sau vòng 2: 49/51 — 2 SỐNG là lỗ BÀI THỬ: VS-THIEU-DONG-MOI (các lần khôi phục X17d/X17g chạy TRƯỚC X16 đã xoá dòng khách tạo sau ngày
-  chụp → vế "id > lớn nhất" không được thử) và VS-MAX-NAN (ô id TRỐNG đọc ra null → Number = 0, không NaN; NaN chỉ khi id là chữ). Dời cụm X17c–X17g ra sau X16,
+  chụp → vế "id > lớn nhất" không được thử) và VS-MAX-NAN (ô id TRỐNG đọc ra null → Number = 0, không NaN; NaN khi id là chữ HOẶC thiếu hẳn cột id — soát lần 4). Dời cụm X17c–X17g ra sau X16,
   X16e đòi dòng XOA-<id> còn trong bảng, X17h dùng id 'x' → chạy lại: ĐỐI CHỨNG 99/99 · **51/51 bị bắt** (một lượt đủ).
 
 ## Câu hỏi
@@ -230,3 +230,46 @@ BÀI HỌC:
   mọi lần khôi phục có ba trang đó đều bị chặn (chủ quán phải bỏ ba trang đó khỏi file) — an toàn hơn nhưng khôi phục phiền hơn. Bạn chỉ cần trả lời "a" hoặc "b".
 - Nghi ngờ của soát lần 3 về thói quen quầy (không phải lỗi code): đơn App GIAO tận nơi chỉ thành "xong" khi quầy bấm Xong trên màn Đơn App — quán không bấm thì khách
   có đơn giao cũ bị "Bạn còn đơn đang xử lý" mãi, không xoá được tài khoản. Quầy có luôn bấm Xong cho đơn giao không? (Nếu không: việc sau cho giao xong tự "xong".)
+
+### Soát độc lập lần 4 (sau vòng sửa 2) — chép NGUYÊN báo cáo
+```
+KHÔNG ĐẠT (còn 1 lỗi NHẸ, không có lỗi NẶNG)
+LỖI TÌM ĐƯỢC:
+- server/utils/xoaTaiKhoan.js:239-240 + server/routes/backup.js:469 — lỗi 5 của soát lần 3 mới sửa một phần. Trang "Khách hàng" KHÔNG có cột `id` → mọi
+  Number(d.id) = Number(undefined) = NaN → reduce bỏ qua NaN → lonNhat = 0 → vế `id <= lonNhat` luôn sai: phép chặn tắt im lặng. lapKeHoach vẫn nhận trang (cột =
+  cột trang ∩ cột bảng, khoiPhuc.js:48-50); dòng chèn với id tự tăng MỚI (database.js:86 AUTOINCREMENT) → dòng SĐT thật của khách đã xoá sống lại dưới id mới;
+  trang "Đăng ký mới" khôi phục cũng mang SĐT + tên thật; chayLaiAnDanh tra theo khach_id cũ, không thấy (kh null, xoaTaiKhoan.js:250-251) → bỏ qua. X17h chỉ thử
+  id = 'x' — nhánh đó dù không chặn cũng hỏng khi chèn (INTEGER PRIMARY KEY gặp 'x' → datatype mismatch → 400 KHOI_PHUC_DONG_HONG) → bài canh một đường vốn không
+  bao giờ khôi phục thành công; đường NaN khôi phục THÀNH CÔNG thật (thiếu cột id) không có ca thử. Câu trang_thai.md:222 "NaN chỉ khi id là chữ" sai (thiếu hẳn
+  cột id cũng NaN); hàng :218 vẫn ghi tiền đề sai "id trống → NaN" (ô trống → null → Number(null) = 0). Đề xuất: đã có khách tự xoá mà trang Khách hàng có dòng id
+  không phải số nguyên dương (kể cả thiếu cột id) → coi như thiếu, chặn KHOI_PHUC_THIEU_KHACH; ca "trang Khách hàng bỏ cột id + Đăng ký mới → 400" + đột biến.
+  — K3 + K4 + K1 — NHẸ (riêng tư; chỉ chủ quán khôi phục được, file phải sửa tay; tiền không sống lại — ví / điểm / đơn vẫn gắn XOA-<id>, pos_wallets trong
+  BANG_KHONG_KHOI_PHUC; token cũ không sống lại — khachAuth tra theo id cũ).
+NGHI NGỜ:
+- xoaTaiKhoan.js:240 vế `!bangKhoiPhuc.includes('pos_customers')` vẫn theo daXoa.length, không theo conDong — dù quầy xoá hẳn mọi dòng XOA-<id>, file có trang
+  khách mà thiếu trang Khách hàng vẫn bị chặn mãi. Thiết kế Q5, lời báo nêu tên trang → không coi là lỗi; ghi lại vì X17g chỉ gỡ "chặn mãi" ở vế thiếu dòng.
+- X17f, X17g, X17h chưa từng chạy riêng trên gốc 9da1a55 (mục B5 sập trên gốc); bằng chứng đỏ là đột biến (VS-SDT-KHONG-RONG, VS-CON-DONG, VS-MAX-NAN) — cùng khuôn
+  các vòng trước, không coi là lỗi.
+- X17g xoá dòng bằng db.run trực tiếp (thu_XOATK1.js:627), không qua đường quầy thật (registrations.js:224 CAU_XOA_KHACH_TRANG) — chưa chứng minh đường quầy thật xoá
+  được dòng XOA-<id>.
+ĐÃ SOÁT, KHÔNG THẤY LỖI: isValidPhone trong anDanh (xoaTaiKhoan.js:147) không chặn nhầm (K5) — khách App luôn SĐT chuẩn 0 + 9–10 số (maKhach.js:50-53, kh/matKhau.js:23,
+  khachMoi.js:19); không đường nào đổi pos_customers.phone (grep SET phone chỉ ra xoaTaiKhoan; PUT /:id không có phone customers.js:403-413). BALANCE_SQL xuất ở
+  diemKhach.js:85, dùng đúng [k, now], đọc cột points (xoaTaiKhoan.js:184); câu nhóm theo hạn còn chép vế "còn hạn" (:183) — đã Phát hiện. BV-SAO-LUU-MA đưa đúng lỗi
+  cũ trở lại. conDong (xoaTaiKhoan.js:238) JOIN đúng; reduce hết RangeError. Số tham số khớp `?` (:211 3+2+6, :213 [id, p, id]). Tên bảng ghép SQL chỉ từ hằng /
+  sqlite_master. Vòng 2 không đụng client/src (dist khớp, 54e4719f). Mọi file đổi trong Phạm vi (phieu.md:67-92); không đụng donApp.js, orders.js, BanHang. Đường tiền
+  vòng 2 chỉ đổi cách đọc diem_bo. bang_chung_do.txt SỐ CA 99 / 130 khớp trang_thai.
+NGHIỆM THU: 14/15 — đủ A1–A4, B1–B6, C1, D1–D3; thiếu D4 (/soat-bao-mat, cổng chạy, thử tay — bước sau). B5 còn lỗ ở lỗi trên + Q10 (chờ chủ quán).
+CHƯA SOÁT ĐƯỢC: không chạy bài thử / đột biến / --day-du / so băm dist (số lấy từ hồ sơ); production có file sao lưu sửa tay / bản _sao_luu_ nào; SX, App KH;
+  khoá ghi trên Turso thật.
+BÀI HỌC:
+- KHOÁ: phép chặn dựa vào id trong file phải có ca "thiếu hẳn cột id" — ca id chữ không đủ (dòng đó vốn hỏng khi chèn). Ca chặn phải là ca mà nếu KHÔNG chặn thì
+  khôi phục THÀNH CÔNG.
+- NGUYÊN TẮC: sửa lỗi người soát báo theo đúng chữ ("lọc Number.isInteger") vẫn phải hỏi: giá trị bị lọc là "an toàn bỏ qua" hay "không biết → phải chặn"? Với dữ
+  liệu dùng để chặn, không biết thì phải chặn (K4 · K3).
+```
+
+### Vòng sửa 3 (theo soát lần 4 — vòng cuối được phép, LUAT §6.5)
+- `thieuTrangKhach`: trang Khách hàng có id không phải số nguyên dương (thiếu cột id → NaN, chữ, ô trống → 0) = KHÔNG BIẾT → chặn (`idHong`). Ca X17i (bỏ hẳn cột id
+  + Đăng ký mới → 400, không ghi gì — không chặn thì khôi phục THÀNH CÔNG). Đột biến BV-ID-HONG (thay VS-MAX-NAN: `reduce` không còn là chỗ chặn).
+- `thu_XOATK1.js` HEAD 100/100.
+- Nghi ngờ "X17g xoá bằng db.run, không qua đường quầy": cố ý — ca canh phép chặn khôi phục, không canh đường xoá đăng ký của quầy (registrations.js ngoài Phạm vi).
