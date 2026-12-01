@@ -50,6 +50,7 @@ DOT_BIEN = [
   # ── vòng sửa 1 (soát độc lập): đưa ĐÚNG lỗi cũ trở lại ──
   ('VS-WALLET-WWDR-KHONG-KIEM', [(T, "forge.pki.certificateFromPem(wwdr);", "", 1)], r'✗ A3 (PASS_WWDR_PEM rác|trạng thái: PASS_WWDR_PEM rác)'),
   ('VS-WALLET-CHON-CHUNG-CHI-DAU', [(T, ".find((c) => c && c.publicKey.n && c.publicKey.n.equals(khoa.n))", ".find((c) => c)", 1)], r'✗ K5 \.p12 kèm cả chứng chỉ trung gian'),
+  ('BV-WALLET-WWDR-MOT-DONG', [(T, r"(e.PASS_WWDR_PEM || '').replace(/\\n/g, '\n').trim()", r"(e.PASS_WWDR_PEM || '').trim()", 1)], r'✗ A3 PASS_WWDR_PEM dán trên MỘT dòng'),
   ('BV-WALLET-CACHE', [(I, ", 'Cache-Control': 'no-store'", "", 1)], r'✗ A1 Cache-Control'),
   ('BV-WALLET-TEN-TEP', [(I, "'Content-Disposition': 'attachment; filename=\"tuquyduong.pkpass\"', ", "", 1)], r'✗ A1 Content-Disposition'),
   ('VS-WALLET-TRUONG-LA', [(T, "  pass.setBarcodes(", "  pass.secondaryFields.push({ key: 'tl', label: 'TÍCH LŨY', value: 5 });\n  pass.setBarcodes(", 1)], r'✗ A1/A6 storeCard CHỈ có'),
