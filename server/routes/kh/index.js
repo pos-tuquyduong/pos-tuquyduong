@@ -33,6 +33,7 @@ const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
+const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -373,6 +374,11 @@ router.put('/pin', matKhau.doiPin);
 
 // MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
 router.put('/mat-khau', matKhau.doiMatKhau);
+
+// THONG-BAO-1: máy nhận tin "Đơn đã sẵn sàng" (công tắc tắt → 404 KHONG_TIM_THAY). Khách từ token.
+router.get('/thiet-bi/khoa-web', thietBi.khoaWeb);
+router.post('/thiet-bi', thietBi.dangKy);
+router.delete('/thiet-bi/:id', thietBi.go);
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
