@@ -171,8 +171,8 @@ async function main() {
   r = await goi('GET', TV, A.tk);
   k('A3 .p12 hỏng → 503 THE_VI_CHUA_CAI', r.status === 503 && r.j.code === 'THE_VI_CHUA_CAI', moTa(r));
   const logLoi = nhat.join('\n'); nhat = null;
-  k('A3 ca lỗi chứng chỉ KHÔNG in mật khẩu / .p12 / khoá riêng ra log',
-    !logLoi.includes(matKhauSai) && !logLoi.includes(gia.matKhau) && !logLoi.includes(gia.p12.slice(0, 40)) && !/PRIVATE KEY/.test(logLoi), logLoi.slice(0, 120));
+  k('A3 ca lỗi chứng chỉ (503) KHÔNG in mật khẩu / .p12 / khoá riêng ra log',
+    r.status === 503 && !logLoi.includes(matKhauSai) && !logLoi.includes(gia.matKhau) && !logLoi.includes(gia.p12.slice(0, 40)) && !/PRIVATE KEY/.test(logLoi), logLoi.slice(0, 120));
   datBien({ PASS_WWDR_PEM: gia.wwdrPem.replace(/\n/g, '\\n') });
   r = await goi('GET', TV, A.tk);
   k('A3 PASS_WWDR_PEM dán trên MỘT dòng (xuống dòng viết "\\n", cách dán biến ở Render) vẫn dùng được → 200', r.status === 200, moTa(r));
@@ -185,7 +185,7 @@ async function main() {
   const logOk = nhat.join('\n'); nhat = null;
   k('A1 200 + Content-Type application/vnd.apple.pkpass', r.status === 200 && r.kieu.startsWith('application/vnd.apple.pkpass'), `${moTa(r)} · ${r.kieu}`);
   k('A1 Content-Disposition: attachment; filename="tuquyduong.pkpass"', /^attachment;\s*filename="tuquyduong\.pkpass"$/.test(r.ten), r.ten);
-  k('A3 ca thành công KHÔNG in mật khẩu / .p12 / khoá riêng ra log', !logOk.includes(gia.matKhau) && !logOk.includes(gia.p12.slice(0, 40)) && !/PRIVATE KEY/.test(logOk), logOk.slice(0, 120));
+  k('A3 ca thành công (200) KHÔNG in mật khẩu / .p12 / khoá riêng ra log', r.status === 200 && !logOk.includes(gia.matKhau) && !logOk.includes(gia.p12.slice(0, 40)) && !/PRIVATE KEY/.test(logOk), logOk.slice(0, 120));
   const zip = giaiZip(r.raw) || {};
   const TEN_TEP = ['pass.json', 'manifest.json', 'signature', 'icon.png', 'icon@2x.png', 'logo.png', 'logo@2x.png'];
   k(`A2 là zip có đủ ${TEN_TEP.length} tệp (${TEN_TEP.join(', ')})`, TEN_TEP.every((t) => zip[t] && zip[t].length > 0), 'có: ' + Object.keys(zip).join(', '));
@@ -207,11 +207,12 @@ async function main() {
   k('A1 tên khách có trên thẻ (một trường của storeCard)', truongTen.some((f) => f.value === A.ten), JSON.stringify(truongTen));
   k('A1 màu theo bộ màu quán: backgroundColor / foregroundColor / labelColor dạng rgb(r, g, b)',
     ['backgroundColor', 'foregroundColor', 'labelColor'].every((t) => /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/.test(pass[t] || '')), `${pass.backgroundColor} ${pass.foregroundColor} ${pass.labelColor}`);
-  k('A1/A6 pass.json KHÔNG chứa SĐT (cả dạng 0… lẫn 84…)', !lieu.includes(A.sdt) && !lieu.includes(A.sdt.slice(1)), '');
-  k('A1/A6 không có điểm / hạng / số dư trong pass.json (khoá hay giá trị)', !/diem|điểm|point|hang|hạng|tier|balance|so_du|số dư|ví|vi_/i.test(lieu), (lieu.match(/diem|điểm|point|hang|hạng|tier|balance|so_du|số dư|ví/i) || [''])[0]);
-  k('A1 thẻ TĨNH: không webServiceURL / authenticationToken', !('webServiceURL' in pass) && !('authenticationToken' in pass));
+  const coThe = !!pass.serialNumber && !!pass.storeCard;   // ca "KHÔNG có X" chỉ có nghĩa khi thẻ có thật (K3: thẻ rỗng thì mọi ca KHÔNG-X xanh suông)
+  k('A1/A6 pass.json KHÔNG chứa SĐT (cả dạng 0… lẫn 84…)', coThe && !lieu.includes(A.sdt) && !lieu.includes(A.sdt.slice(1)), '');
+  k('A1/A6 không có điểm / hạng / số dư trong pass.json (khoá hay giá trị)', coThe && !/diem|điểm|point|hang|hạng|tier|balance|so_du|số dư|ví|vi_/i.test(lieu), (lieu.match(/diem|điểm|point|hang|hạng|tier|balance|so_du|số dư|ví/i) || [''])[0]);
+  k('A1 thẻ TĨNH: không webServiceURL / authenticationToken', coThe && !('webServiceURL' in pass) && !('authenticationToken' in pass));
   const kyTu = (zip['pass.json'] || Buffer.alloc(0)).toString('utf8');
-  k('A1/A6 trong CẢ gói không tệp chữ nào chứa SĐT', Object.entries(zip).filter(([t]) => /\.(json|strings)$/.test(t)).every(([, b]) => !b.toString('utf8').includes(A.sdt)) && !kyTu.includes(A.sdt));
+  k('A1/A6 trong CẢ gói không tệp chữ nào chứa SĐT', coThe && Object.entries(zip).filter(([t]) => /\.(json|strings)$/.test(t)).every(([, b]) => !b.toString('utf8').includes(A.sdt)) && !kyTu.includes(A.sdt));
 
   // ── C. Manifest + chữ ký ─────────────────────────────────────────────────────────────────────────────────
   muc('[C] manifest SHA-1 + chữ ký PKCS#7 (chứng chỉ giả)');
@@ -263,8 +264,8 @@ async function main() {
   const ky2 = await khachMoi('Khách Mã Cũ', null); await db.run('UPDATE pos_customers SET qr_code = ? WHERE id = ?', ['QR-' + ky2.sdt, ky2.id]);
   const sau2 = await duyet('khách mã cũ QR-<SĐT> (đổi MỘT lần như /toi)', ky2, 'QR-' + ky2.sdt);
   k('K5 mã mới của khách mã cũ KHÔNG chứa SĐT', !sau2.includes(ky2.sdt) && sau2 !== sau1);
-  const lan1 = await qrDb(M); await goi('GET', TV, M.tk); const lan2 = await qrDb(M); await goi('GET', TV, M.tk);
-  k('K5 khách đã có mã TQD-…: tải thẻ nhiều lần KHÔNG đổi mã', lan1 === lan2 && lan2 === await qrDb(M) && /^TQD-/.test(lan1), `${lan1} ${lan2}`);
+  const lan1 = await qrDb(M); const t1 = await goi('GET', TV, M.tk); const lan2 = await qrDb(M); const t2 = await goi('GET', TV, M.tk);
+  k('K5 khách đã có mã TQD-…: tải thẻ nhiều lần (200) KHÔNG đổi mã', t1.status === 200 && t2.status === 200 && lan1 === lan2 && lan2 === await qrDb(M) && /^TQD-/.test(lan1), `${lan1} ${lan2}`);
 
   // ── F. Giới hạn lượt ─────────────────────────────────────────────────────────────────────────────────────
   muc('[F] giới hạn lượt tải: 10 lần / khách / giờ');
@@ -302,17 +303,20 @@ async function main() {
   nhat = [];
   r = await goi('GET', TT, tkChu);
   const toanBo = JSON.stringify(r.j) + nhat.join('\n'); nhat = null;
-  k('A3 trạng thái KHÔNG trả / in chứng chỉ, mật khẩu, mã đội', !toanBo.includes(gia.matKhau) && !toanBo.includes(gia.p12.slice(0, 40)) && !toanBo.includes('ABCDE12345') && !/PRIVATE KEY/.test(toanBo));
+  k('A3 trạng thái KHÔNG trả / in chứng chỉ, mật khẩu, mã đội', r.status === 200 && !toanBo.includes(gia.matKhau) && !toanBo.includes(gia.p12.slice(0, 40)) && !toanBo.includes('ABCDE12345') && !/PRIVATE KEY/.test(toanBo));
   datBien();
   r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '1' } });
   k('A4 chủ quán bật công tắc qua PUT /api/pos/settings có sẵn (khoá the_vi_bat)', r.status === 200, moTa(r));
   r = await goi('GET', TT, tkChu);
   k('A4 trạng thái sau khi bật: bat true', r.j.bat === true && r.j.da_cai === true, JSON.stringify(r.j));
   r = await goi('GET', TV, G.tk);
-  k('A4 công tắc bật qua Cài đặt → khách tải được thẻ (200)', r.status === 200 || r.status === 429, moTa(r));
+  const khachMoiBat = await khachMoi('Khách Sau Bật');
+  r = await goi('GET', TV, khachMoiBat.tk);
+  const batOk = r.status === 200;
+  k('A4 công tắc bật qua Cài đặt → khách tải được thẻ (200)', batOk, moTa(r));
   await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '0' } });
-  const lai = await goi('GET', TV, await (async () => (await khachMoi('Khách Sau Tắt')).tk)());
-  k('A4 tắt lại → 404 KHONG_TIM_THAY', lai.status === 404 && lai.j.code === 'KHONG_TIM_THAY', moTa(lai));
+  const lai = await goi('GET', TV, khachMoiBat.tk);
+  k('A4 tắt lại (sau khi đã 200) → 404 KHONG_TIM_THAY', batOk && lai.status === 404 && lai.j.code === 'KHONG_TIM_THAY', moTa(lai));
 
   // ── H. Mã lỗi, nguồn đọc chứng chỉ, giao diện, hợp đồng ──────────────────────────────────────────────────
   muc('[H] mã lỗi chung · chứng chỉ đọc ở MỘT module · giao diện · hợp đồng');
