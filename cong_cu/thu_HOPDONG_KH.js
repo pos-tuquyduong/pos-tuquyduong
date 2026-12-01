@@ -322,6 +322,13 @@ async function main() {
       k('nhan-ma-bill v15: data.voucher_code là mã MỚI (≠ mã in bill) + data.mo_ta là chuỗi', !!r.j.data?.voucher_code && r.j.data.voucher_code !== maBill
         && typeof r.j.data?.mo_ta === 'string', JSON.stringify(r.j.data || null));
     }
+    if (c.tep) {   // WALLET-1 (v27): cửa trả TỆP, không JSON — công tắc mặc định TẮT nên ở đây là 404 KHONG_TIM_THAY; tệp thật + chữ ký thử ở cong_cu/thu_WALLET1.js
+      k(`${ten(c)} cửa trả tệp: khối máy đọc ghi \`tep\` là kiểu nội dung (chuỗi) + \`tra\` rỗng`, typeof c.tep === 'string' && /^[a-z]+\/[a-z.+-]+$/.test(c.tep) && (c.tra || []).length === 0);
+      k(`${ten(c)} công tắc mặc định TẮT → 404 KHONG_TIM_THAY`, r.status === 404 && r.j.code === 'KHONG_TIM_THAY', `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`);
+      const ktTep = await goi(c.pt, url, than);
+      k(`${ten(c)} không token → 401 KH_TOKEN_SAI`, ktTep.status === 401 && ktTep.j.code === 'KH_TOKEN_SAI', `HTTP ${ktTep.status}`);
+      continue;
+    }
     const thieu = (c.tra || []).filter((d) => !coDuong(r.j, d.split('.')));
     k(`${ten(c)} → 200, đủ ${(c.tra || []).length} trường`, r.status === 200 && r.j.success === true && thieu.length === 0,
       `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}${thieu.length ? ' · thiếu ' + thieu.join(', ') : ''}`);

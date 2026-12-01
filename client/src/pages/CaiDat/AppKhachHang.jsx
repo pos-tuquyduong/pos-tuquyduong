@@ -3,7 +3,7 @@
 // Ai được sửa nội dung App: tick ở thẻ Phân quyền, nhóm "App khách hàng — nội dung".
 import { useEffect, useState } from 'react';
 import { Plus, Copy, Ban } from 'lucide-react';
-import { ndKhoaApi } from '../../utils/api';
+import { ndKhoaApi, theViApi } from '../../utils/api';
 import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -21,6 +21,17 @@ export default function AppKhachHang() {
   };
   useEffect(() => { tai(); }, []);
 
+  // WALLET-1: Thẻ Ví Apple — chứng chỉ do chủ quán cài ở Render (biến môi trường); ở đây chỉ xem "đã cài / chưa cài" và bật / tắt.
+  const [theVi, setTheVi] = useState(null);   // { da_cai, bat } | null = chưa tải
+  const [theViLoi, setTheViLoi] = useState('');
+  const taiTheVi = async () => {
+    try { const r = await theViApi.trangThai(); setTheVi({ da_cai: !!r.da_cai, bat: !!r.bat }); setTheViLoi(''); } catch (e) { setTheViLoi(lyDoLoi(e)); baoLoiTu('tải trạng thái thẻ Ví Apple', e); }
+  };
+  useEffect(() => { taiTheVi(); }, []);
+  const doiTheVi = async () => {
+    try { await theViApi.bat(!theVi.bat); baoXong(theVi.bat ? 'Đã tắt thẻ Ví Apple' : 'Đã bật thẻ Ví Apple'); await taiTheVi(); } catch (e) { baoLoiTu('đổi công tắc thẻ Ví Apple', e); }
+  };
+
   const tao = () => setHoiPin({ tieuDe: 'Tạo khoá sao lưu — gõ PIN chủ quán', ten: 'tạo khoá sao lưu',
     viec: async (pin) => { const r = await ndKhoaApi.tao(ten.trim(), pin); setKhoaMoi(r.khoa); baoXong(`Đã tạo khoá "${ten.trim()}" — chép ngay, khoá chỉ hiện một lần`); await tai(); } });
   const thuHoi = (k) => setHoiPin({ tieuDe: `Thu hồi khoá "${k.ten}" — gõ PIN chủ quán`, ten: 'thu hồi khoá sao lưu',
@@ -31,7 +42,21 @@ export default function AppKhachHang() {
 
   return (
     <div>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>📱 App khách hàng — khoá sao lưu nội dung</div>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}>📱 App khách hàng — thẻ hội viên trong Ví Apple</div>
+      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.5rem' }}>
+        Khách iPhone bấm "Thêm vào Ví Apple" trong App → thẻ chỉ có tên + mã QR thành viên (không điểm, không số dư, không SĐT). Cần chủ quán cài chứng chỉ Apple ở Render trước.
+      </p>
+      <LoiO loi={theViLoi && `Chưa tải được trạng thái thẻ Ví Apple: ${theViLoi}`} />
+      {theVi && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '1rem' }}>
+          <div style={{ flex: 1 }}>
+            <b>Thẻ Ví Apple: {theVi.da_cai ? 'đã cài' : 'chưa cài'}</b>
+            <div style={{ fontSize: 13, color: '#6b7280' }}>Công tắc: {theVi.bat ? 'đang BẬT' : 'đang TẮT'}{!theVi.da_cai && ' — chưa cài chứng chỉ thì khách bấm sẽ báo quán chưa cài'}</div>
+          </div>
+          <button className="btn btn-outline" onClick={doiTheVi}>{theVi.bat ? 'Tắt' : 'Bật'}</button>
+        </div>
+      )}
+      <div className="card-title" style={{ margin: '1rem 0 0.5rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>📱 App khách hàng — khoá sao lưu nội dung</div>
       <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
         Khoá này cho tác vụ tự động của App mỗi đêm tải một bản sao nội dung App (chữ, ảnh, phiên bản) cất sang chỗ thứ hai. Khoá CHỈ tải được bản sao —
         không sửa, không xem gì khác. Ai được sửa nội dung App: thẻ Phân quyền, nhóm "App khách hàng — nội dung".
