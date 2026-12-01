@@ -127,3 +127,12 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 1 — chi tiết ở ## Bài 
 ✓ CỔNG CHẠY ĐẠT (`node tu_chay/cong.js chay . 4833cb3^ HEAD viec/GON-MENU-1`, chạy ở HEAD f3d3d2dc; chỉ còn cảnh báo A16 "bài dừng sớm trên gốc" của BH2 / GIAODIEN4 / GONMENU1 / KHOMON1 — số ca khác nhau vì trên gốc bài dừng
 sớm hoặc bài sửa đã thêm / bớt ca; bằng chứng đỏ đã có đủ ở bang_chung_do.txt).
 HEAD ĐÃ KIỂM: f3d3d2dc
+
+## Chat bàn 44 soát lần cuối (01.12.2026)
+- Ghép main fb52abd9 (#121 sổ quyết định, #122 ANH-MON-2, #123 GIAO-TOA-DO-1): chỉ xung đột client/dist → build lại.
+- Chạy trên head: thu_GONMENU1 77/0 · BH2 100/0 · GIAODIEN1 68/0 · GIAODIEN2 113/0 · GIAODIEN4 112/0 · KHO2b 79/0 · KHOGON1 145/0 · KHOIN1 69/0 · KHOMON1 121/0 ·
+  TOPPING2 98/0 · ANHMON1 80/0 · ANHMON2 26/0 · GIAOTOADO1 38/0 (SỐ CA không đổi). `--day-du` PASS 149 · FAIL 1 (thu_NDAPI1 — môi trường hộp cát chat, y trên main).
+  Cổng tĩnh với mốc origin/main ĐẠT.
+- Mâu thuẫn phiếu (Cấm server/** vs B5/B6 + Phạm vi products.js): máy theo Phạm vi — chat đồng ý (phiếu chat soạn sót). 3 câu Phát hiện chuyển chủ quán.
+
+HEAD ĐÃ KIỂM: 974b29d7
