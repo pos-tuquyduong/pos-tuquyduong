@@ -48,8 +48,8 @@ async function main() {
   for (const ten of ['Trân châu đen loại hạt to nấu sẵn', 'Cà phê']) {
     await goi('POST', '/kho/nguyen-lieu', { ten, don_vi: 'g', nhap: { so: 1000, don_vi: 'g', gia: 80000, don_vi_gia: 'kg', han_ngay: 1, ma_gui: 'c-' + ten } });
   }
-  const mon = await goi('POST', '/kho/mon', { name: 'Đào giao', category: 'topping', price: 10000, kieu: 'pha_tai_cho' });
-  log(`dữ liệu: nguyên liệu ${dao.status} · món ${mon.status}`);
+  const mon = await goi('POST', '/kho/mon', { name: 'Đào giao', category: 'topping', unit: 'phần', price: 10000, kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: dao.id, luong: 0.03 }] });
+  log(`dữ liệu: nguyên liệu ${dao.status} · món ${mon.status} ${mon.error || ''}`);
 
   const { chromium } = require('playwright');
   const tr = await chromium.launch();
