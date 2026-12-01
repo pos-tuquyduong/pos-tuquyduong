@@ -142,10 +142,7 @@ export default function CaiDatKho({ vaiTro }) {
         {nutLuuPT}
       </div>
 
-      {hasPermission('manage_settings') && (<>
-      <h4 className="kho-muc">In phiếu kho</h4>
-      <InPhieu />   {/* GON-MENU-1: dời từ Cài đặt › In phiếu kho, nguyên vẹn */}
-      </>)}
+      {hasPermission('manage_settings') && <InPhieu />}   {/* GON-MENU-1: dời từ Cài đặt › In phiếu kho, nguyên vẹn (khối tự có tiêu đề "In phiếu kho") */}
     </div>
   );
 }

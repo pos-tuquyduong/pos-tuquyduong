@@ -199,7 +199,7 @@ async function main() {
   k('B2 không cho Lưu khi chưa tải được cài đặt (hàm luu thoát sớm khi tải lỗi / chưa có dữ liệu)', /const luu = async \(\) => \{\s*if \(taiLoi \|\| !\w+\) return;/.test(cd));
   // GON-MENU-1 (chủ quán 30.11): khối dời từ Cài đặt về Kho › Thiết lập › Cài đặt kho (quyền manage_settings), Settings không còn tab inPhieu
   const ckho = boChuThich(doc('client/src/pages/Kho/CaiDatKho.jsx'));
-  k('B2 CaiDatKho.jsx import và vẽ khối, quyền manage_settings; Settings.jsx hết tab inPhieu', /from '\.\.\/CaiDat\/InPhieu'/.test(ckho) && /hasPermission\('manage_settings'\) && \(<>[\s\S]*?<InPhieu \/>/.test(ckho) && !/InPhieu|inPhieu/.test(st));
+  k('B2 CaiDatKho.jsx import và vẽ khối, quyền manage_settings; Settings.jsx hết tab inPhieu', /from '\.\.\/CaiDat\/InPhieu'/.test(ckho) && /hasPermission\('manage_settings'\) && <InPhieu \/>/.test(ckho) && !/InPhieu|inPhieu/.test(st));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C] Ô "Khổ mặc định" của hoá đơn (InvoiceSettings.jsx) ghi đúng khoá lệnh in đọc');
