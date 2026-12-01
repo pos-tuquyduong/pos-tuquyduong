@@ -26,7 +26,7 @@ DOT_BIEN = [
   ('VS-SOT-SAO-LUU', [(XT, 'const bangChep = chiBang ? [] :', 'const bangChep = true ? [] :', 1)], r'✗ X11b '),
   ('VS-SOT-CHU-TU-DO', [(XT, "pos_payos_su_kien: ['du_lieu'], ", '', 1)], r'✗ X11b '),
   ('BV-GIAO-NHAN', [(XT, "  if (co('pos_giao_chuyen')) {", "  if (false) {", 1)], r'✗ X11[bd] '),
-  ('VS-TEN-CON', [(XT, 'const khiCua = (gia) => `CASE WHEN ${chu} = ? THEN ${gia} ELSE`;', 'const khiCua = (gia) => `CASE WHEN ? IS NOT NULL THEN ${gia} ELSE`;', 1)], r'✗ X1[06]'),
+  ('VS-TEN-CON', [(XT, 'const khiCua = (gia) => `CASE WHEN ${chu} = ? THEN ${gia} ELSE`;', 'const khiCua = (gia) => `CASE WHEN ? IS NOT NULL THEN ${gia} ELSE`;', 1)], r'✗ X11f '),
   ('BV-MA-DANG-NHAP', [(XT, "await tx.run('DELETE FROM pos_kh_ma_dang_nhap WHERE sdt = ?', [p]);", 'void p;', 1)], r'✗ X11[be] '),
   # ── B1: chặn — từng vế ──
   ('BV-CHAN-PHIEN', [(XT, "(SELECT COUNT(*) FROM pos_phien_thanh_toan WHERE trang_thai = 'cho' AND het_han > ? AND (phone = ? OR phone_me = ?))",
@@ -71,7 +71,7 @@ DOT_BIEN = [
   ('BV-KHOI-PHUC', [(BK, ', sauKhi: chayLaiAnDanh });', ' });', 1)], r'✗ X16a '),
   ('BV-THIEU-KHACH', [(BK, 'if (await thieuTrangKhach(', 'if (false && await thieuTrangKhach(', 1)], r'✗ X17 '),
   ('VS-PHIEN-KHOI-PHUC', [(XT, 'phienSo: Number(phienSo) + 1 });', 'phienSo: 0 });', 1)], r'✗ X16c '),
-  ('BV-NHAT-KY-KHONG-KHOI-PHUC', [(BK, "  'pos_xoa_tai_khoan',   // XOA-TK-1", '  // XOA-TK-1', 1)], r'✗ X25a |✗ X16|✗ X17 '),
+  ('BV-NHAT-KY-KHONG-KHOI-PHUC', [(BK, "  'pos_xoa_tai_khoan',   // XOA-TK-1", '  // XOA-TK-1', 1)], r'✗ X17b '),
   # ── C1: CORS ──
   ('VS-CORS-MO', [(ND, 'router.use(cors({ origin: TEN_MIEN_APP,', 'router.use(cors({ origin: true,', 1)], r'✗ X22b '),
   ('BV-CORS-IPHONE', [(ND, "'https://app-kh.pages.dev', NGUON_APP_IPHONE];", "'https://app-kh.pages.dev'];", 1)], r'✗ X22a '),
