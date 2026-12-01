@@ -23,6 +23,7 @@ const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
+const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
 const TIENG_CHUONG = ['ding', 'chuong', 'bip'];   // KH-MUA-1: cùng danh sách client/src/components/DonAppNoi.jsx
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -133,6 +134,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if (Object.keys(settings).some((key) => key.startsWith('kho_')) && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt kho', code: 'CHI_CHU_QUAN' });
     }
+    // XOA-TK-1 (chủ quán Q4 01.12): công tắc "Cho khách tự xoá tài khoản trên App" chỉ chủ quán đổi.
+    if (KHOA_XOA_TK in settings && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi công tắc xoá tài khoản', code: 'CHI_CHU_QUAN' });
+    }
 
     // HD-1: mục bắt buộc của hoá đơn (tên quán, số bill, tổng, thanh toán) không ẩn được; số tờ chỉ 1 hoặc 2 — từ chối TRƯỚC khi ghi gì
     const anBatBuoc = KHONG_AN_DUOC.filter((k) => ['true', '1'].includes(String(settings['invoice_an_' + k])));
@@ -143,7 +148,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       return res.status(400).json({ success: false, error: 'Số tờ hoá đơn chỉ là 1 hoặc 2', code: 'SO_TO_KHONG_HOP_LE' });
     }
     // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy.
-    const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet')
+    const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_XOA_TK)
       && !['0', '1'].includes(String(value)));
     if (khoaSai) {
       return res.status(400).json({ success: false, error: `Cài đặt ${khoaSai[0]} chỉ nhận 0 hoặc 1`, code: 'CAI_DAT_KHONG_HOP_LE' });

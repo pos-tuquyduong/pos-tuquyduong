@@ -12,6 +12,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { query } = require('../database');
 const { getNow, getToday } = require('../utils/helpers');
 const { docTrang, lapKeHoach, thucHien } = require('../utils/khoiPhuc');
+const { thieuTrangKhach, chayLaiAnDanh } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: ẩn danh lại khách đã xoá sau khôi phục
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
@@ -68,6 +69,7 @@ const BACKUP_TABLES = [
   { name: 'pos_refund_requests', label: 'Yêu cầu hoàn tiền', key: 'id' },
   { name: 'pos_promotions', label: 'Khuyến mãi', key: 'id' },
   { name: 'pos_settings', label: 'Cài đặt', key: 'key' },
+  { name: 'pos_xoa_tai_khoan', label: 'Khách tự xoá tài khoản', key: 'id' },   // XOA-TK-1 (bước 044): nhật ký xoá — sao lưu được, KHÔNG khôi phục
   // Thêm 09.08.2026 — 4 bảng của tính năng "Ưu đãi khách mới" (Bước 1-4), trước đây
   // chưa có trong backup nên toàn bộ dữ liệu SĐT đã claim KHÔNG được sao lưu.
   { name: 'pos_signup_codes', label: 'Mã ưu đãi khách mới', key: 'id' },
@@ -186,6 +188,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
+  'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
   'pos_goi_nap'];   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
@@ -460,8 +463,14 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     // GIO-VN-1: file ghi từ GIO-VN-1 (themTrangMeta) mang backup_date giờ VN `YYYY-MM-DDTHH:mm:ss`; file cũ (toISOString đuôi Z, hoặc xuất một
     // bảng trước đây không có _Metadata) → đổi giờ cũ như bước 012.
     const ngaySao = wb.Sheets._Metadata ? String(docTrang(wb.Sheets._Metadata)[0]?.backup_date ?? '') : '';
+    // XOA-TK-1 (chủ quán Q5): có khách đã xoá mà file mang trang dữ liệu khách THIẾU trang Khách hàng → không biết SĐT cũ để ẩn danh lại → chặn TRƯỚC khi ghi.
+    if (await thieuTrangKhach(keHoach.filter((m) => m.status === 'se_khoi_phuc').map((m) => m.table))) {
+      return res.status(400).json({ code: 'KHOI_PHUC_THIEU_KHACH',
+        error: 'File có dữ liệu khách nhưng thiếu trang "Khách hàng" — quán có khách đã tự xoá tài khoản nên cần trang Khách hàng để ẩn danh lại. Thêm trang đó hoặc bỏ các trang khách rồi khôi phục lại' });
+    }
     try {
-      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao) });
+      // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
+      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: chayLaiAnDanh });
     } catch (err) {
       if (!err.loiDong) return loiGhi(res, err);
       const { bang, trang, dong, ly_do } = err.loiDong;

@@ -148,12 +148,12 @@ async function tienTheoSo(tu, den, cach) {
 }
 
 async function tongHop(tu, den) {
-  const [tm, ck, nap, chi, diem, huy, vc] = await Promise.all([
+  const [tm, ck, nap, chi, diem, huy, vc, xoa] = await Promise.all([
     tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(COALESCE(balance_amount, 0) + COALESCE(parent_balance_amount, 0)), 0) AS n FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru
-      FROM pos_point_transactions WHERE DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
+      FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
     chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
         WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
@@ -167,10 +167,16 @@ async function tongHop(tu, den) {
         LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
         WHERE o.status = 'completed' AND COALESCE(d.giam_ship, 0) = 0 AND DATE(o.created_at) BETWEEN ? AND ?) AS vc,
       (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship`, [tu, den, tu, den]),
+    // XOA-TK-1 (B4): "Số dư khách bỏ khi xoá tài khoản" = Σ dòng sổ ví 'xoa_tai_khoan' của kỳ (theo SỔ) — KHÔNG vào két / Thực thu / CẦN XEM; số khách,
+    // điểm, gói, giá trị gói còn lại từ nhật ký xoá (pos_xoa_tai_khoan, bước 044).
+    chiDoc(`SELECT (SELECT COALESCE(-SUM(amount), 0) FROM pos_balance_transactions WHERE type = 'xoa_tai_khoan' AND DATE(created_at) BETWEEN ? AND ?) AS so_du,
+      COUNT(*) AS so_khach, COALESCE(SUM(diem_bo), 0) AS diem, COALESCE(SUM(so_goi), 0) AS so_goi, COALESCE(SUM(gia_tri_goi), 0) AS gia_tri_goi
+      FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?`, [tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
-    giao: await doiSoatGiao(chiDoc, tu, den) };
+    giao: await doiSoatGiao(chiDoc, tu, den),
+    xoa_tk: { so_du_bo: so(xoa[0].so_du), so_khach: so(xoa[0].so_khach), diem_bo: so(xoa[0].diem), so_goi: so(xoa[0].so_goi), gia_tri_goi: so(xoa[0].gia_tri_goi) } };
 }
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───

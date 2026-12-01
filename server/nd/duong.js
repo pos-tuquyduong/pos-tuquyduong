@@ -12,7 +12,8 @@ const T = require('./tinh');
 const D = require('./duLieu');
 const { dangNhap, canQuyen, guiLoi } = require('./xacThuc');
 
-const TEN_MIEN_APP = ['https://tuquyduong.com', 'https://app-kh.pages.dev'];
+const NGUON_APP_IPHONE = 'capacitor://localhost';   // XOA-TK-1 (C1): App iPhone (Capacitor) gọi từ nguồn này
+const TEN_MIEN_APP = ['https://tuquyduong.com', 'https://app-kh.pages.dev', NGUON_APP_IPHONE];
 const router = express.Router();
 router.use(cors({ origin: TEN_MIEN_APP, methods: ['GET', 'POST', 'PUT', 'DELETE'], allowedHeaders: ['Content-Type', 'Authorization'], maxAge: 7200 }));
 router.use((req, res, next) => { console.log(`${getNow()} | ${req.method} /api/nd${req.path}`); next(); });   // không ghi thân, không vé
