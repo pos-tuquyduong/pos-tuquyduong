@@ -4,7 +4,7 @@ Gốc = 34fad97 (nhánh đã ghép main + HAO-HUT-1; chưa đổi code của vi�
 Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
   python3 viec/GON-MENU-1/dot_bien.py --cay-goc 34fad97
 
-== cong_cu/thu_GONMENU1.js (bài MỚI) — trên gốc: thoát 1 · 9 đạt · 48 hỏng (bản hiện tại, chạy lại bằng `--cay-goc 34fad97 --bai cong_cu/thu_GONMENU1.js`; trên code đã vá 76 ca — gốc ít ca hơn vì phần KM / B7 không chạy tới)
+== cong_cu/thu_GONMENU1.js (bài MỚI) — trên gốc: thoát 1 · 10 đạt · 48 hỏng (bản hiện tại, chạy lại bằng `--cay-goc 34fad97 --bai cong_cu/thu_GONMENU1.js`; trên code đã vá 77 ca — gốc ít ca hơn vì phần KM / B7 không chạy tới)
    ✗ B7a (vòng sửa 1) ESLint no-undef: gốc không có NhomGiaBan.jsx / nhomKhachMoi.js → lỗi nạp; trên bản vá vòng 0 (trước khi sửa) bắt đúng `Settings.jsx:571 / :579 'api' is not defined`
    ✗ B7b (vòng sửa 1) màn Quản lý trống · B6t (vòng sửa 1) số phần chỉ hiện sau khi lưu — đỏ trên bản vá vòng 0 (đã chạy: 73 đạt · 3 hỏng), xanh sau vá vòng 1
    ✗ A3a · A1a · A3b · A3c · A2 · A3e · A3f · A3g  — gốc còn khối "Món & giá" (6 khối), còn "Danh sách khách" / "In phiếu kho" trong lưới
@@ -14,7 +14,7 @@ Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI c�
    ✗ B5c–B5g · B6g · B6h  — màn chưa có chữ "nhóm cố định", nút Xoá nhóm, nút Xếp theo bán chạy
    ✗ B6i–B6p  — HTTP 404 (chưa có /products/nhom/ban-chay) · B5h GET /nhom chưa trả co_dinh
    ✗ KM1–KM3  — chưa có nhomKhachMoi.js
-   XANH TRÊN GỐC (9 — ca "phải KHÔNG đổi" / nền, đúng ý): A3d (4 / 3 / 2 nút) · A1b (Gói nạp tiền đúng đường + quyền) · B1j (thẻ signup còn danh sách tick) ·
+   XANH TRÊN GỐC (10 — ca "phải KHÔNG đổi" / nền, đúng ý; B3f = gốc chưa có Object.hasOwn, đỏ trên bản vá vòng 1 — soát lần 2 dựng): A3d (4 / 3 / 2 nút) · A1b (Gói nạp tiền đúng đường + quyền) · B1j (thẻ signup còn danh sách tick) ·
      B6n (đường chưa có nên thứ tự không đổi) · B5i · B5j · B5k · B5l · B5m (máy chủ đã chặn xoá nhóm còn món / Topping, nhóm rỗng xoá được — K5)
 
 == Bài CŨ sửa vì hành vi đã được chủ quán duyệt đổi (LUẬT §6.8 — bản MỚI của bài đỏ trên code gốc, xanh trên code mới; KHÔNG ghi vào "Bài thử cũ sửa")
@@ -28,10 +28,10 @@ Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI c�
    thu_KHOIN1.js     gốc: 68 đạt · 1 hỏng (B2 — In phiếu kho ở Cài đặt kho)
    thu_TOPPING2.js   gốc: 97 đạt · 1 hỏng (T53 — ToppingToiDa vẽ ở NhomGiaBan.jsx)
 
-== Đối chứng: bản chưa đột biến của thu_GONMENU1.js trên code ĐÃ VÁ: 76 đạt · 0 hỏng
-== Đột biến (viec/GON-MENU-1/dot_bien.py): 55 đột biến — BẮT 55 · SỐNG 0 · HỎNG 0 · LẠC 0 (xem trang_thai.md bảng "chỗ vá → đột biến")
+== Đối chứng: bản chưa đột biến của thu_GONMENU1.js trên code ĐÃ VÁ: 77 đạt · 0 hỏng
+== Đột biến (viec/GON-MENU-1/dot_bien.py): 56 đột biến — BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0 (xem trang_thai.md bảng "chỗ vá → đột biến")
 
-SỐ CA cong_cu/thu_GONMENU1.js: 76
+SỐ CA cong_cu/thu_GONMENU1.js: 77
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN2.js: 113

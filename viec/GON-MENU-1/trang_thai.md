@@ -32,12 +32,12 @@
 - `client/src/pages/CaiDat/NhomGiaBan.jsx` giữ NGUYÊN câu "Giá sửa ở Kho › Sản phẩm; ở đây chỉnh nhóm đặc biệt…" (luật không đổi chữ) — khi sang Kho câu này tự trỏ vào chính nó. Xem Phát hiện.
 
 ## Bước 4 — bài thử đỏ trước
-- `cong_cu/thu_GONMENU1.js` viết trước, commit rồi chạy trên code chưa vá: **9 đạt · 45 hỏng** (cây gốc `34fad97`, như cổng A11 — `bang_chung_do.txt`);
-  bản hiện tại **72 ca, 72 đạt**. 9 ca xanh trên gốc là ca "phải KHÔNG đổi" (K5) — ghi từng ca trong `bang_chung_do.txt`.
+- `cong_cu/thu_GONMENU1.js` viết trước, commit rồi chạy trên code chưa vá: **9 đạt · 45 hỏng** lần đầu; bản HIỆN TẠI trên cây gốc `34fad97` (như cổng A11 — `bang_chung_do.txt`): **10 đạt · 48 hỏng**;
+  trên code đã vá **77 ca, 77 đạt**. 10 ca xanh trên gốc là ca "phải KHÔNG đổi" / nền (K5) — ghi từng ca trong `bang_chung_do.txt`.
 - Bài cũ phải đổi vì hành vi chủ quán đã duyệt (LUẬT §6.8 — bản MỚI đỏ trên gốc, xanh trên code mới; KHÔNG vào `## Bài thử cũ sửa`): BH2 (F6 F7), GIAODIEN1 (D1–D5), GIAODIEN2 (BANG, A1b–d, A2h, B2),
   GIAODIEN4 (E1a–b), KHO2b (G1), KHOGON1 (E2a), KHOMON1 (D1a D1b), KHOIN1 (B2), TOPPING2 (T53). Số ca ở `bang_chung_do.txt` (dòng `SỐ CA`).
 
-## Bảng "chỗ vá → đột biến" (`python3 viec/GON-MENU-1/dot_bien.py` — 52 đột biến, đối chứng XANH 72 · 0, BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0)
+## Bảng "chỗ vá → đột biến" (`python3 viec/GON-MENU-1/dot_bien.py` — 56 đột biến, đối chứng XANH 77 · 0, BẮT 56 · SỐNG 0 · HỎNG 0 · LẠC 0; bảng dưới là bản vòng 0, bốn đột biến vòng sửa 1–2 ở ngay dưới bảng)
 | Chỗ vá | Đột biến |
 |---|---|
 | A1/A3 bỏ khối "Món & giá", Gói nạp tiền cuối "Khách & thẻ" — `menu.js` NHOM_QUAN_LY | BV-TRA-KHOI-MON-GIA · VS-GOI-NAP-DAU-KHOI |
