@@ -1,0 +1,56 @@
+# GIAO-TOA-DO-1 — bằng chứng đỏ trên code CHƯA vá
+# Gốc: server/utils/giaoHang.js, server/routes/kh/giao.js, HOP_DONG_API_KH.md lấy bằng `git show 169b686:<file>` vào bản chép server/ trong nháp;
+# bài thử cong_cu/thu_GIAOTOADO1.js ở e1b15b1. Chạy 01.12.2026 trên máy mây (lần đầu chạy thẳng trong kho trước khi vá — cùng kết quả 2 đạt · 35 hỏng).
+# (Dòng dài cắt ở ~200 ký tự.)
+
+## node cong_cu/thu_GIAOTOADO1.js — thoát 1
+  ✗ T1 quầy: Ahamove trả path[1] (10.77, 106.7) → 200, toa_do = { lat: 10.77, lng: 106.7 }  — [200,{"success":true,"ma_bao_phi":"8eaaabb9ab0d1b1ab65862190f8ecdf5","phi":21000,"km":3,...}]
+  ✗ T1 toa_do = đúng cột lat / lng của dòng pos_giao_bao_phi vừa lưu (so bằng)  — [10.77,106.7,null]
+  ✗ T11 log đúng MỘT dòng "[GIAO] toa_do co" (không số toạ độ, không địa chỉ)  — []
+  ✗ T2 Ahamove không trả toạ độ → 200, có trường toa_do = null; dòng lưu lat / lng null  — [200,{"success":true,...}]
+  ✗ T11 log đúng MỘT dòng "[GIAO] toa_do khong"  — []
+  ✗ T2b Ahamove không trả path → toa_do null  — [200,{"success":true,...}]
+  ✗ T3 lat rỗng → 200, toa_do = null  — [200,null,null,106.7]
+  ✗ T11 T3 lat rỗng → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T4 lat chữ "abc" → 200, toa_do = null  — [200,null,null,106.7]
+  ✗ T11 T4 lat chữ "abc" → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T5 lat "NaN" → 200, toa_do = null  — [200,null,null,106.7]
+  ✗ T11 T5 lat "NaN" → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T6 thiếu lng → 200, toa_do = null  — [200,null,10.77,null]
+  ✗ T11 T6 thiếu lng → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T7 lat 7.99 (dưới khung) → 200, toa_do = null  — [200,null,7.99,106.7]
+  ✗ T11 T7 lat 7.99 (dưới khung) → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T7 lat 24.01 (trên khung) → 200, toa_do = null  — [200,null,24.01,106.7]
+  ✗ T11 T7 lat 24.01 (trên khung) → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T7 lng 101.99 (dưới khung) → 200, toa_do = null  — [200,null,10.77,101.99]
+  ✗ T11 T7 lng 101.99 (dưới khung) → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T7 lng 110.01 (trên khung) → 200, toa_do = null  — [200,null,10.77,110.01]
+  ✗ T11 T7 lng 110.01 (trên khung) → log đúng một dòng "[GIAO] toa_do khong"  — []
+  ✗ T7 sát khung dưới (8, 102) → 200, toa_do = {"lat":8,"lng":102} = dòng đã lưu  — [200,null,8,102]
+  ✗ T11 T7 sát khung dưới (8, 102) → log đúng một dòng "[GIAO] toa_do co"  — []
+  ✗ T7 sát khung trên (24, 110) → 200, toa_do = {"lat":24,"lng":110} = dòng đã lưu  — [200,null,24,110]
+  ✗ T11 T7 sát khung trên (24, 110) → log đúng một dòng "[GIAO] toa_do co"  — []
+  ✗ T7 chữ số "10.5" / "106.5" (Ahamove đọc thành số, lưu số) → 200, toa_do = {"lat":10.5,"lng":106.5} = dòng đã lưu  — [200,null,10.5,106.5]
+  ✗ T11 T7 chữ số "10.5" / "106.5" (Ahamove đọc thành số, lưu số) → log đúng một dòng "[GIAO] toa_do co"  — []
+  ✗ T9 quầy: khoá trả lời = 9 khoá cũ + toa_do (có và không toạ độ)  — ["can_xac_nhan,dia_chi,dia_chi_ahamove,het_han,km,loai_xe,ma_bao_phi,phi,success",...]
+  ✓ T9 có / không toạ độ: km 3, phi 21000, can_xac_nhan true, loai_xe HAN-BIKE, dia_chi = chữ gửi, dia_chi_ahamove như Ahamove
+  ✓ T12 quá km (50 > 10) → 400 QUA_KHOANG_CACH, không toa_do, không log toa_do
+  ✗ H1 hai máy cùng bấm → A (10.11, 106.11), B (20.22, 105.22), mỗi cái = dòng của mình  — [null,null,10.11,20.22]
+  ✗ T10 App /api/kh/giao/bao-phi có toạ độ → 200, toa_do = { lat: 10.66, lng: 106.66 } = dòng đã lưu (khach_id của khách)  — [200,{"success":true,...}]
+  ✗ T10 App không toạ độ → 200, có trường toa_do = null  — [200,{"success":true,...}]
+  ✗ T10 App: khoá trả lời = 8 khoá cũ của danh sách trắng + toa_do (không lat / lng / loai_xe rời)  — can_xac_nhan,dia_chi,dia_chi_ahamove,het_han,km,ma_bao_phi,phi,success
+  ✗ T8 gợi ý (21.01, 105.81), Ahamove trả (10.01, 106.01) → toa_do = { lat: 21.01, lng: 105.81 } = dòng đã lưu, can_xac_nhan false  — [200,{"success":true,...}]
+  ✗ T13 hợp đồng: khối máy đọc `tra` của /giao/bao-phi có "toa_do"; bảng cửa nhắc `toa_do`; một mục "Ghi chú v…" giải thích `toa_do` (có thể null)  — [...]
+
+GIAO-TOA-DO-1: 2 đạt · 35 hỏng
+
+## Sau vá (code của nhánh) — node cong_cu/thu_GIAOTOADO1.js → GIAO-TOA-DO-1: 37 đạt · 0 hỏng (thoát 0)
+SỐ CA cong_cu/thu_GIAOTOADO1.js: 37
+
+## node cong_cu/thu_KHMUA2.js (bài cũ khoá ĐÚNG danh sách trường báo phí App — LUAT §6.7: thêm `toa_do`, vẫn so BẰNG) — trên gốc: thoát 1
+# Gốc như trên (server/ + HOP_DONG của 169b686 trong nháp), bài ở b0fb8ab1. B1i đỏ chỉ vì bản chép nháp không có client/dist (không phải gốc thật).
+  ✗ A2a 200: phi = phí Ahamove báo (25.000), km 3, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do (null — Ahamove giả không trả toạ độ; GIAO-TOA-DO-1) — đúng 8 trường + success, KHÔNG lat / lng / loai_xe  — HTTP 200 {"su...
+  ✗ B1i client/dist có nhãn "App" của thẻ giao (lớp gh-nhan-app, vẽ khi c.app)  — không có client/dist/assets
+  70 đạt · 2 hỏng
+## Sau vá — node cong_cu/thu_KHMUA2.js → 72 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHMUA2.js: 72
