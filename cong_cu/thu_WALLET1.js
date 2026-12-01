@@ -212,7 +212,7 @@ async function main() {
   k('A1 tên khách có trên thẻ (một trường của storeCard)', truongTen.some((f) => f.value === A.ten), JSON.stringify(truongTen));
   const sc = pass.storeCard || {};
   k('A1/A6 storeCard CHỈ có một trường chữ: primaryFields = [tên khách], các nhóm khác rỗng (không nhãn nào khác như "tích lũy" lọt vào)',
-    coThe && sc.primaryFields?.length === 1 && sc.primaryFields[0].value === A.ten && ['secondaryFields', 'auxiliaryFields', 'headerFields', 'backFields'].every((g) => !(sc[g] || []).length), JSON.stringify(sc));
+    !!pass.serialNumber && sc.primaryFields?.length === 1 && sc.primaryFields[0].value === A.ten && ['secondaryFields', 'auxiliaryFields', 'headerFields', 'backFields'].every((g) => !(sc[g] || []).length), JSON.stringify(sc));
   k('A1 màu theo bộ màu quán: backgroundColor / foregroundColor / labelColor dạng rgb(r, g, b)',
     ['backgroundColor', 'foregroundColor', 'labelColor'].every((t) => /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/.test(pass[t] || '')), `${pass.backgroundColor} ${pass.foregroundColor} ${pass.labelColor}`);
   const coThe = !!pass.serialNumber && !!pass.storeCard;   // ca "KHÔNG có X" chỉ có nghĩa khi thẻ có thật (K3: thẻ rỗng thì mọi ca KHÔNG-X xanh suông)
