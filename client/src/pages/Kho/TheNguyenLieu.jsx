@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDinh, luuCua } from './chung';
+import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDinh, luuCua, nhapKhiDoiChip } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import ChonCo from './ChonCo';
 import ChinhTonTay from './ChinhTonTay';
@@ -38,7 +38,7 @@ function TheMoi({ dl, taiDl, goiY, onTao }) {
   const [maGui] = useState(maGuiMoi);
   const ds = dsTuChip(f.chip);
   const coNhap = n.so !== '';
-  const doiChip = (c) => { setF({ ...f, chip: c }); setN({ ...n, dv: dsTuChip(c)[0].don_vi }); };
+  const doiChip = (c) => { setF({ ...f, chip: c }); setN(nhapKhiDoiChip(n, dsTuChip(c)[0].don_vi)); };   // giá theo đơn vị cũ không còn nghĩa → ô giá trống
   const luu = async () => {
     if (dang) return;
     setDang(true);

@@ -152,7 +152,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
 
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const laTp = laNhomTopping(dl, f.category);
-  const doi = (gt) => setF((x) => ({ ...x, ...gt }));
+  const doi = (gt) => setF((x) => ({ ...x, ...(typeof gt === 'function' ? gt(x) : gt) }));   // gt: phần đổi, hoặc hàm (bản hiện tại) → phần đổi
   const doiNhom = (ma) => doi({ category: ma, kieu: kieuSauDoiNhom(dl, ma, f.kieu), ...(laNhomTopping(dl, ma) && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
   // C3: khối ít dùng gập; đang có giá trị khác mặc định → mở sẵn (không giấu thứ đang bật)
   const chiTiet = moChiTiet || f.kieu === 'lam_san' || f.cho_ban_thieu || f.ban_rieng || f.mon_duoc_them.length > 0 || f.ghi_chu_nhanh.length > 0 || f.co_tp

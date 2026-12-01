@@ -54,7 +54,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
     try {
       const r = await api.post('/kho/nguyen-lieu', { ten, don_vi: tao });
       await taiNL();
-      doi({ dong: [...f.dong, { loai: 'nl', id: Number(r.id), so: '' }] });
+      doi((x) => ({ dong: [...x.dong, { loai: 'nl', id: Number(r.id), so: '' }] }));   // hàm cập nhật: không ghi đè ô vừa sửa trong lúc chờ
       baoXong(`Đã tạo nguyên liệu ${ten}`);
       setTim(null); setTao(null);
     } catch (e) {
