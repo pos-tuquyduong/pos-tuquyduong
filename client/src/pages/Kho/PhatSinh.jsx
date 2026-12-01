@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
-import { so, gio, maGuiMoi, veLuu, raHien, SU_CO } from './chung';
+import { so, gio, maGuiMoi, raHien, SU_CO, luuCua, dongSo, dvMacDinh } from './chung';
+import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 
 const khoaCua = (m) => (m.lo_id ? `lo${m.lo_id}` : m.nguyen_lieu_id ? `nl${m.nguyen_lieu_id}` : `sp${m.san_pham_id}`);
 
@@ -16,6 +17,7 @@ export default function PhatSinh({ moPhieu }) {
   const [ds, setDs] = useState([]);
   const [nhom, setNhom] = useState([]);
   const [chon, setChon] = useState({});   // khoá → lượng theo đơn vị hiện (chuỗi)
+  const [dvc, setDvc] = useState({});   // KHO-DON-VI-1: khoá → đơn vị đang chọn (trống = mặc định của mục)
   const [ghiChu, setGhiChu] = useState('');
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
@@ -27,13 +29,15 @@ export default function PhatSinh({ moPhieu }) {
       const r = await api.get(`/kho/phat-sinh/goi-y?su_co=${ma}`);
       setDs(r.muc.map((m) => ({ ...m, id: khoaCua(m), ton_hien: m.con == null ? null : raHien(m.con, m.he_so_doi) })));
       setNhom(r.nhom || []);
-      setSuCo(ma); setChon({}); setMaGui(maGuiMoi()); setBuoc(2);
+      setSuCo(ma); setChon({}); setDvc({}); setMaGui(maGuiMoi()); setBuoc(2);
     } catch (e) { setLoi(e.message); }
   };
   const theoKhoa = new Map(ds.map((m) => [m.id, m]));
   const daChon = Object.keys(chon).filter((k) => theoKhoa.has(k));
+  const dvCua = (k) => dvc[k] || dvMacDinh(theoKhoa.get(k).don_vi_chon);
+  const luongLuu = (k) => luuCua(theoKhoa.get(k), chon[k], dvCua(k));   // chỉ để kiểm / xem trước — máy chủ tự đổi lại
   const muc = daChon.map((k) => { const m = theoKhoa.get(k); return { lo_id: m.lo_id, nguyen_lieu_id: m.lo_id ? null : m.nguyen_lieu_id, san_pham_id: m.lo_id ? null : m.san_pham_id,
-    luong: veLuu(chon[k], m.he_so_doi) }; });
+    ...dongSo(m, chon[k], dvCua(k), 'luong') }; });
   const gui = async () => {
     setDangGui(true);
     try { const r = await api.post('/kho/phieu-phat-sinh', { su_co: suCo, ghi_chu: ghiChu, muc, ma_gui: maGui }); baoXong('Đã ghi phiếu phát sinh'); moPhieu(r.phieu.id); } catch (e) { baoLoiTu('ghi phiếu phát sinh', e); setDangGui(false); }
@@ -66,16 +70,16 @@ export default function PhatSinh({ moPhieu }) {
           {daChon.map((k) => { const m = theoKhoa.get(k); return (
             <div key={k} className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}{m.ton_hien != null && <span className="kho-nho"> · còn {so(m.ton_hien)}</span>}</span>
               <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" value={chon[k]} onChange={(e) => setChon({ ...chon, [k]: e.target.value })} />
-              {m.don_vi}</div>
+              {m.don_vi_chon?.length ? <ChonDonVi ds={m.don_vi_chon} value={dvCua(k)} onChange={(v) => setDvc({ ...dvc, [k]: v })} ten={m.ten} /> : m.don_vi}</div>
           ); })}
-          <button className="btn btn-primary kho-nut-lon" disabled={!muc.every((x) => x.luong > 0)} onClick={() => setBuoc(4)}>Xem phiếu</button>
+          <button className="btn btn-primary kho-nut-lon" disabled={!daChon.every((k) => luongLuu(k) > 0)} onClick={() => setBuoc(4)}>Xem phiếu</button>
         </>
       )}
       {buoc === 4 && (
         <>
           <h4 className="kho-muc">4 · Xem phiếu trước khi gửi — {SU_CO[suCo]}</h4>
           {daChon.map((k) => { const m = theoKhoa.get(k); return (
-            <div key={k} className="kho-mon"><div className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}</span><b>{so(chon[k])} {m.don_vi}</b></div>
+            <div key={k} className="kho-mon"><div className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}</span><b>{so(chon[k])} {dvCua(k) || m.don_vi}{dvCua(k) && dvCua(k) !== m.don_vi ? ` = ${so(raHien(luongLuu(k), m.he_so_doi))} ${m.don_vi}` : ''}</b></div>
               {(m.mot_phan || []).map((n) => <div key={n.nguyen_lieu_id} className="kho-nho">· {n.ten}: {so(raHien(n.luong * Number(chon[k]), n.he_so_doi))} {n.don_vi}</div>)}
             </div>
           ); })}

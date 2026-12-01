@@ -64,9 +64,7 @@ async function main() {
     outStockFIFO: async () => { demSX.tru++; return { ok: true }; }, inStockReturn: async () => ({ ok: true }), callSxApi: async () => ({ ok: true }) };
   const app = express();
   app.use(express.json());
-  for (const r of ['don-mo-rong', 'orders', 'settings']) app.use('/api/pos/' + (r === 'don-mo-rong' ? 'orders' : r), require(path.join(MAY_CHU, 'routes', r + '.js')));
-  const nhapSx = nap('kho/nhapSx.js');
-  if (!nhapSx.loiNap) nhapSx.THU_MUC_TAM = path.join(THU_MUC, 'tam_nhap_sx');
+  for (const r of ['don-mo-rong', 'orders', 'settings', 'products']) app.use('/api/pos/' + (r === 'don-mo-rong' ? 'orders' : r), require(path.join(MAY_CHU, 'routes', r + '.js')));
   const kho = nap('kho/duong.js');
   if (typeof kho === 'function') app.use('/api/pos/kho', kho);
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
@@ -114,17 +112,21 @@ async function main() {
   const s4 = await themSP('K2A4', 'Cà phê pha');
   const s5 = await themSP('K2A5', 'Món trống');
   const s6 = await themSP('K2A6', 'Sữa hạt');
-  const nhomA = await goi('ql', 'POST', '/kho/nhom-cong-thuc', { ten: 'Nước ép', lech_cho_phep: 10 });
-  const nhomB = await goi('ql', 'POST', '/kho/nhom-cong-thuc', { ten: 'Trà', lech_cho_phep: 30 });
-  k('A0 manager tạo nhóm công thức có "% lệch cho phép" → 200, lưu đúng', nhomA.status === 200 && nhomB.status === 200
-    && Number((await mot('SELECT lech_cho_phep FROM kho_nhom_cong_thuc WHERE id = ?', [nhomA.id || 0]))?.lech_cho_phep) === 10, moTa(nhomA));
-  k('A0b staff tạo nhóm công thức → 403', (await goi('nv', 'POST', '/kho/nhom-cong-thuc', { ten: 'X' })).status === 403);
-  const nhomC = await goi('ql', 'POST', '/kho/nhom-cong-thuc', { ten: 'Sữa hạt', lech_cho_phep: 0 });
-  k('A0c lệch cho phép 0 % lưu là 0 (cảnh báo mọi lệch), không thành "không cảnh báo"', nhomC.status === 200
-    && (await mot('SELECT lech_cho_phep FROM kho_nhom_cong_thuc WHERE id = ?', [nhomC.id || 0]))?.lech_cho_phep === 0, moTa(nhomC));
-  const nhomAm = await goi('ql', 'POST', '/kho/nhom-cong-thuc', { ten: 'Thử âm', lech_cho_phep: -5 });
-  k('A0d lệch cho phép âm → không lưu số âm (null = không cảnh báo)', nhomAm.status === 200
-    && (await mot('SELECT lech_cho_phep FROM kho_nhom_cong_thuc WHERE id = ?', [nhomAm.id || 0]))?.lech_cho_phep === null, moTa(nhomAm));
+  // KHO-MON-1 Q1a: % lệch cho phép theo NHÓM MÓN (pos_nhom_mon, sửa qua PUT /products/nhom/:ma) — không còn nhóm công thức (/kho/nhom-cong-thuc bỏ)
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
+  for (const [ma, ten] of [['nm_a', 'Nước ép A'], ['nm_b', 'Trà B'], ['nm_c', 'Sữa hạt C'], ['nm_am', 'Thử âm']]) {
+    await ghiDb("INSERT INTO pos_nhom_mon (ma, ten, thu_tu, tao_luc) VALUES (?, ?, 90, '2026-11-01T00:00:00')", [ma, ten]);
+  }
+  for (const [sp, ma] of [[s1, 'nm_a'], [s2, 'nm_b'], [s6, 'nm_c']]) await ghiDb('UPDATE pos_products SET category = ? WHERE id = ?', [ma, sp]);
+  const lechNhom = async (ma) => (await mot('SELECT lech_cho_phep FROM pos_nhom_mon WHERE ma = ?', [ma]))?.lech_cho_phep;
+  const nhomA = await goi('ql', 'PUT', '/products/nhom/nm_a', { lech_cho_phep: 10 });
+  const nhomB = await goi('ql', 'PUT', '/products/nhom/nm_b', { lech_cho_phep: 30 });
+  k('A0 manager đặt "% lệch cho phép" của nhóm món → 200, lưu đúng', nhomA.status === 200 && nhomB.status === 200 && Number(await lechNhom('nm_a')) === 10, moTa(nhomA));
+  k('A0b staff đặt % lệch nhóm món → 403', (await goi('nv', 'PUT', '/products/nhom/nm_am', { lech_cho_phep: 5 })).status === 403);
+  const nhomC = await goi('ql', 'PUT', '/products/nhom/nm_c', { lech_cho_phep: 0 });
+  k('A0c lệch cho phép 0 % lưu là 0 (cảnh báo mọi lệch), không thành "không cảnh báo"', nhomC.status === 200 && (await lechNhom('nm_c')) === 0, moTa(nhomC));
+  const nhomAm = await goi('ql', 'PUT', '/products/nhom/nm_am', { lech_cho_phep: -5 });
+  k('A0d lệch cho phép âm → 400, không lưu (trống = không cảnh báo)', nhomAm.status === 400 && (await lechNhom('nm_am')) === null, moTa(nhomAm));
   const luuSP = (id, than) => goi('chu', 'PUT', `/kho/san-pham/${id}`, than);
   const kqSP = [
     await luuSP(s3, { kieu: 'pha_tai_cho', nhom_id: null, han_ngay: 5, cong_thuc: [{ nguyen_lieu_id: n3, luong: 0.1 }] }),
@@ -401,42 +403,10 @@ async function main() {
     && (await so('SELECT COUNT(*) FROM kho_phieu_dong')) === e8dong && (await so('SELECT COUNT(*) FROM kho_phieu_dong WHERE phieu_id = ? AND lo_id IS NOT NULL', [e8p.phieu?.id || 0])) === 0
     && e8b.status >= 500 && (await demPX()) === e8px, `${moTa(e8a)} | ${moTa(e8b)}`);
 
-  // E7 — nhập SX điền hạn dùng
-  const fileSx = path.join(THU_MUC, 'sx.db');
-  const cs = createClient({ url: 'file:' + fileSx });
-  for (const c of [
-    "CREATE TABLE ingredients (id INTEGER PRIMARY KEY, name TEXT, unit TEXT, price REAL, category TEXT, shelf_life_days INTEGER, min_stock REAL, stock REAL)",
-    "CREATE TABLE recipes (id INTEGER PRIMARY KEY, name TEXT, code TEXT, days_use INTEGER, is_active INTEGER DEFAULT 1)",
-    'CREATE TABLE recipe_ingredients (id INTEGER PRIMARY KEY, recipe_id INTEGER, ingredient_id INTEGER, amount REAL)',
-    'CREATE TABLE tea_products (id INTEGER PRIMARY KEY, name TEXT, code TEXT, is_active INTEGER DEFAULT 1)',
-    'CREATE TABLE tea_ingredients (id INTEGER PRIMARY KEY, tea_product_id INTEGER, ingredient_id INTEGER, amount REAL)',
-    'CREATE TABLE product_types (id INTEGER PRIMARY KEY, code TEXT, name TEXT, is_active INTEGER DEFAULT 1, sort_order INTEGER DEFAULT 0)',
-    'CREATE TABLE sx_products (id INTEGER PRIMARY KEY, code TEXT, name TEXT, type_id INTEGER, is_active INTEGER DEFAULT 1, legacy_id INTEGER, days_use INTEGER)',
-    'CREATE TABLE sx_product_ingredients (id INTEGER PRIMARY KEY, product_id INTEGER, ingredient_id INTEGER, amount REAL)',
-    'CREATE VIEW v_recipes AS SELECT * FROM recipes', 'CREATE VIEW v_tea_products AS SELECT * FROM tea_products',
-    'CREATE VIEW v_recipe_ingredients AS SELECT recipe_id, ingredient_id, amount FROM recipe_ingredients',
-    'CREATE VIEW v_tea_ingredients AS SELECT tea_product_id, ingredient_id, amount FROM tea_ingredients',
-    "INSERT INTO ingredients VALUES (1, 'Cam', 'kg', 30000, 'juice', 0, 0, 0)",
-    "INSERT INTO recipes VALUES (1, 'Hồng Tân Sinh', 'CT1', 3, 1), (2, 'Lục Tân Khí', 'CT2', 5, 1), (3, 'Cam Tân Dưỡng', 'CT3', 2.5, 1)",
-    'INSERT INTO recipe_ingredients (recipe_id, ingredient_id, amount) VALUES (1, 1, 0.1), (2, 1, 0.2), (3, 1, 0.3)',
-    "INSERT INTO product_types VALUES (1, 'juice', 'Nước ép', 1, 0), (2, 'tea', 'Trà', 1, 1), (3, 'caphe', 'Cà phê', 1, 2)",
-    "INSERT INTO sx_products VALUES (21, 'CF02', 'Bạc xỉu', 3, 1, 5, 2), (22, 'CF03', 'Sữa đậu', 3, 1, 6, 1.5)",
-    'INSERT INTO sx_product_ingredients (product_id, ingredient_id, amount) VALUES (21, 1, 0.01), (22, 1, 0.02)',
-  ]) await cs.execute(c);
-  cs.close();
+  // E7 (nhập SX điền hạn dùng) bỏ cùng Nhập từ SX — KHO-MON-1 E (chủ quán 29.11). CT1 có sẵn hạn 7 + công thức (cho [J]).
   const ct1 = await mot("SELECT id FROM pos_products WHERE code = 'CT1'");
   await ghiDb("INSERT INTO kho_san_pham (pos_product_id, kieu, han_ngay) VALUES (?, 'lam_san', 7)", [ct1?.id || 0]);
-  const f = new FormData();
-  f.append('file', new Blob([fs.readFileSync(fileSx)]), 'sx.db');
-  f.append('ghi', '1');
-  imLang();
-  const nhapR = await fetch(goc + '/kho/nhap-sx', { method: 'POST', headers: { Authorization: 'Bearer ' + the.chu }, body: f }).then((r) => r.status).catch(() => 0);
-  noiLai();
-  const hanCode = async (code) => (await mot('SELECT s.han_ngay FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id WHERE p.code = ?', [code]))?.han_ngay;
-  k('E7 nhập SX điền hạn từ days_use: CT2 (v_recipes) = 5, CF02 (sx_products) = 2; CT1 đã có 7 → KHÔNG đè; days_use lẻ (CF03 sx_products 1.5, CT3 v_recipes 2.5) → để trống', nhapR === 200
-    && Number(await hanCode('CT2')) === 5 && Number(await hanCode('CF02')) === 2 && Number(await hanCode('CT1')) === 7 && (await hanCode('CF03')) === null
-    && (await hanCode('CT3')) === null,   // recipe id 3 nối vào CT3 (juice/3 có sẵn ở POS); === null: có dòng kho, hạn trống (không dòng → undefined)
-    `${nhapR} · ${await hanCode('CT2')} · ${await hanCode('CF02')} · ${await hanCode('CT1')}`);
+  await ghiDb('INSERT INTO kho_cong_thuc (san_pham_id, nguyen_lieu_id, luong) VALUES (?, ?, 0.1)', [ct1?.id || 0, n1]);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[F] kết quả');
@@ -587,8 +557,8 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[I] quyền');
   const DUONG = [ // [phương thức, đường, thân, vai trò được]
-    ['GET', '/kho/pha-che', null, 'oms'], ['GET', '/kho/dinh-muc', null, 'om'], ['PUT', '/kho/dinh-muc', {}, 'om'], ['POST', '/kho/nhom-cong-thuc', {}, 'om'],
-    ['PUT', '/kho/nhom-cong-thuc/999999', {}, 'om'], ['PUT', '/kho/san-pham/999999', {}, 'o'], ['POST', '/kho/phieu-xuat', {}, 'oms'], ['GET', '/kho/phieu', null, 'oms'],
+    ['GET', '/kho/pha-che', null, 'oms'], ['GET', '/kho/dinh-muc', null, 'om'], ['PUT', '/kho/dinh-muc', {}, 'om'], 
+    ['PUT', '/kho/san-pham/999999', {}, 'o'], ['POST', '/kho/phieu-xuat', {}, 'oms'], ['GET', '/kho/phieu', null, 'oms'],
     ['GET', '/kho/phieu/999999', null, 'oms'], ['POST', '/kho/phieu/999999/in', null, 'oms'], ['POST', '/kho/phieu/999999/duyet', null, 'om'],
     ['POST', '/kho/phieu/999999/tu-choi', { ly_do: 'x' }, 'om'], ['POST', '/kho/phieu/999999/ket-qua', { san_pham_id: 1 }, 'oms'],
     ['POST', '/kho/phieu/999999/sua', { mon: [{ san_pham_id: s2, so_phan: 1 }], ly_do: 'x' }, 'o'], ['POST', '/kho/phieu/999999/huy', { ly_do: 'x' }, 'o'], ['GET', '/kho/ton', null, 'oms'],
@@ -629,7 +599,7 @@ async function main() {
   const idx = doc(path.join(kd, 'index.jsx'));
   // KHO-GON-1 (chủ quán duyệt 26.11, E2): tab đầu thành "Việc hôm nay", Pha chế ngay sau
   k('K2 màn Kho: PhaChe · TonKho · DsPhieu · XemPhieu · DinhMuc có; tab đầu Việc hôm nay, thứ hai Pha chế', ['PhaChe', 'TonKho', 'DsPhieu', 'XemPhieu', 'DinhMuc']
-    .every((f) => fs.existsSync(path.join(kd, f + '.jsx'))) && /tabs = \[\s*\{ ma: 'viec'[^}]*\},\s*\{ ma: 'pc'/.test(idx));
+    .every((f) => fs.existsSync(path.join(kd, f + '.jsx'))) && /TAB_CHINH = \[\s*\{ ma: 'viec'[^}]*\},\s*\{ ma: 'pc'/.test(idx));   // KHO-MON-1 D1
   const tinhSrc = doc(path.join(MAY_CHU, 'kho', 'tinh.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   k('K3 tinh.js vẫn THUẦN (không require, không Date / getNow)', tinhSrc.length > 0 && !/require\(|\bDate\b|getNow/.test(tinhSrc));
 

@@ -1,23 +1,27 @@
 /**
- * KHO-1 — Sản phẩm & công thức: danh sách theo nhóm; bấm món → công thức cho 1 đơn vị + "Tính cho N phần" (máy chủ triển khai,
- * cùng hàm tinh.trienKhai). Chỉ chủ quán sửa kiểu + công thức + hạn dùng (KHO-2a) (máy chủ kiểm). Lượng lưu theo đơn vị LƯU, hiện theo đơn vị hiện.
- * KHO-3a A5: MỘT chỗ sửa món — tên, nhóm, giá (route giá có sẵn), đơn vị, thứ tự, đang bán (quản lý / chủ quán — máy chủ kiểm manage_settings);
- * "Cho bán khi thiếu nguyên liệu" (chỉ chủ quán, món pha tại chỗ); nút "Thêm món" (món mới không cần SX).
+ * KHO-1 → KHO-MON-1 — Món & công thức (Kho › Thiết lập). Danh sách theo nhóm món ở DanhSachMon.jsx; bấm món → MỘT màn sửa:
+ *  - Thanh trên: "← Món & công thức" + "Kho › Thiết lập › Món & công thức › <tên>"; đang có thay đổi mà lui / đổi tab Kho → hộp hỏi trong màn
+ *    (ThanhLuu ghi vào thayDoiKho — Kho/index.jsx hỏi khi đổi tab); đóng / tải lại trình duyệt → hộp beforeunload của trình duyệt (Q4).
+ *  - Thanh Lưu dính đáy CHỈ khi có thay đổi (ThanhLuu + useThayDoi dùng chung). Lưu = MỘT yêu cầu POST / PUT /kho/mon (máy chủ kiểm quyền từng phần,
+ *    một giao dịch). Topping đang dùng ra khỏi nhóm / món có topping vào nhóm Topping → máy chủ 409 CAN_XAC_NHAN → hỏi rồi gửi lại kèm xac_nhan_go.
+ *  - Ảnh giữ đường riêng (ANH-MON-1: thu nhỏ ở máy, máy chủ kiểm + lưu ≤ 120 KB).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { Check, TriangleAlert, X } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
-import ToppingMon, { DanhSachTopping } from './ToppingMon';   // TOPPING-1 (B3)
-import { so, soGon } from './chung';   // KHO-GON-2 D5
+import ThanhLuu from '../../components/ThanhLuu';
+import useThayDoi from '../../components/useThayDoi';
+import DanhSachMon from './DanhSachMon';
+import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
+import ToppingMon from './ToppingMon';
+import ThanhLui from './ThanhLui';
+import HopHoi from './HopHoi';
+import { oCua, laNhomTopping, DON_VI_MON_MOI } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
-const KIEU = { pha_tai_cho: 'Pha tại chỗ', lam_san: 'Làm sẵn (theo lô)', chua_dinh_luong: 'Chưa định lượng' };
-const hien = (d) => `${so(d.luong_hien)} ${d.don_vi_hien || d.don_vi_luu || ''}`;   // luong_hien do máy chủ đổi (tinh.doiDonVi)
-// Giá NULL = chưa có giá (món nhập từ SX); giá 0 thật (hàng tặng) là hợp lệ. MỘT vị từ cho cả số đếm lẫn lọc.
-const chuaCoGia = (p) => !!p.is_active && p.price === null;
-
-// ── ANH-MON-1: ảnh món. Thu nhỏ NGAY Ở MÁY (anh.js — cắt vuông giữa, WebP / JPEG); máy chủ chỉ kiểm + lưu (≤ 120 KB). ──
+// Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
+const PHAN_CONG_THUC = ['kieu', 'dong', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu'];
+const DON_VI_TOPPING = 'phần';
 
 /** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (manage_settings). */
 function AnhMonSua({ sp, onDoi }) {
@@ -45,240 +49,156 @@ function AnhMonSua({ sp, onDoi }) {
   };
   return (
     <div className="kho-hang" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
-      <span style={{ width: 72, height: 72, borderRadius: 12, background: '#f1f5f9', overflow: 'hidden', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={{ width: 72, height: 72, borderRadius: 12, background: 'var(--vien)', overflow: 'hidden', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
         {anh ? <img src={anh} alt="" width={72} height={72} style={{ objectFit: 'cover' }} /> : <span className="kho-nho">Chưa có</span>}
       </span>
       <label className="btn btn-outline">{dang ? 'Đang tải…' : anh ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}
-        <input type="file" accept="image/*" disabled={dang} onChange={chon} style={{ display: 'none' }} /></label>
+        <input type="file" disabled={dang} accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
       <span className="kho-nho">{co ? `Ảnh ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );
 }
 
-export default function SanPham({ vaiTro, moId }) {
+export default function SanPham({ vaiTro }) {
   const chuQuan = vaiTro === 'owner';
   const quanLy = chuQuan || vaiTro === 'manager';
-  const [themMoi, setThemMoi] = useState(false);
-  const [dl, setDl] = useState({ san_pham: [], nhom: [] });
+  const [dl, setDl] = useState(null);
   const [nl, setNl] = useState([]);
   const [loi, setLoi] = useState('');
-  const [tim, setTim] = useState('');
-  const [chon, setChon] = useState(null);
-  const [locGia, setLocGia] = useState(false);
+  const [chon, setChon] = useState(null);   // id món | 'moi'
 
   const tai = () => Promise.all([api.get('/kho/san-pham'), api.get('/kho/nguyen-lieu')])
     .then(([sp, n]) => { setDl(sp); setNl(n.nguyen_lieu); return sp; }).catch((e) => setLoi(e.message));
-  useEffect(() => { tai().then((sp) => { const m = moId && sp?.san_pham.find((p) => p.id === moId); if (m) setChon(m); }); }, [moId]);
+  useEffect(() => { tai(); }, []);
 
-  const theoNhom = useMemo(() => {
-    const t = tim.trim().toLowerCase();
-    const nhom = [...dl.nhom, { id: null, ten: 'Chưa xếp nhóm' }];
-    return nhom.map((n) => ({ ...n, mon: dl.san_pham.filter((p) => (p.nhom_id ?? null) === n.id && (!t || p.name.toLowerCase().includes(t))
-      && (!locGia || chuaCoGia(p))) })).filter((n) => n.mon.length);
-  }, [dl, tim, locGia]);
-
-  const soChuaGia = dl.san_pham.filter(chuaCoGia).length;
-  if (chon) {
-    return <ChiTiet sp={chon} dl={dl} nl={nl} chuQuan={chuQuan} quanLy={quanLy} dong={(doi) => { setChon(null); if (doi) tai(); }} />;
+  if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p className="text-gray">Đang tải…</p>;
+  const sp = chon === 'moi' ? null : dl.san_pham.find((p) => p.id === chon);
+  if (chon != null && (chon === 'moi' || sp)) {
+    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} dong={() => setChon(null)} moMon={setChon} />;
   }
-  if (themMoi) return <ThongTinMon sp={null} dong={(doi) => { setThemMoi(false); if (doi) tai(); }} />;
-  return (
-    <div>
-      {loi && <div className="kho-loi">{loi}</div>}
-      {soChuaGia > 0 && (
-        <div className="kho-canh">
-          <span><TriangleAlert className="ic" size="1em" /> Thiếu thông tin:</span>
-          <button onClick={() => { setLocGia(!locGia); setTim(''); }}>{soChuaGia} món chưa có giá{locGia && <>{' '}<Check className="ic" size="1em" /></>}</button>
-          <span className="kho-nho">bấm món để đặt giá</span>
-        </div>
-      )}
-      <div className="kho-hang"><input className="input" placeholder="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
-        {quanLy && <button className="btn btn-primary" onClick={() => setThemMoi(true)}>+ Thêm món</button>}</div>
-      {quanLy && <DanhSachTopping />}
-      {theoNhom.map((n) => (
-        <div key={n.id ?? 'chua'} style={{ marginBottom: '1rem' }}>
-          <h3 className="card-title">{n.ten}</h3>
-          <div className="kho-luoi">
-            {n.mon.map((p) => (
-              <div key={p.id} className={`kho-the ${p.is_active ? '' : 'ngung'}`} onClick={() => setChon(p)}>
-                <b>{p.name}{!p.is_active && ' · ẩn'}</b>{chuaCoGia(p) && <span className="kho-thieu"> · chưa có giá</span>}
-                <div className="kho-nho">{KIEU[p.kieu]} · {p.cong_thuc.length ? `${p.cong_thuc.length} thành phần` : <span className="kho-thieu">chưa có công thức</span>}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
 }
 
-// ── KHO-3a A4 / A5: thông tin bán của món (tạo mới khi sp = null) ──
-function ThongTinMon({ sp, dong, onDoiAnh }) {
-  const [f, setF] = useState({ name: sp?.name ?? '', category: sp?.category ?? 'juice', price: sp?.price ?? '', unit: sp?.unit ?? 'ly',
-    sort_order: sp?.sort_order ?? 0, is_active: sp ? Number(sp.is_active) : 1 });
+function SuaMon({ sp, dl, nl, chuQuan, tai, dong, moMon }) {
+  const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
+  const [f, setF] = useState(goc);
+  const [coDoi, chup] = useThayDoi(f);
   const [dang, setDang] = useState(false);
-  const [dsNhom, setDsNhom] = useState([]);   // NHOM-MON-1: nhóm chọn từ danh sách chung (Cài đặt › Nhóm món), không gõ tay
-  useEffect(() => { api.get('/products/nhom').then((r) => setDsNhom(r.data || [])).catch((e) => baoLoiTu('tải nhóm món', e)); }, []);
-  const doi = (gt) => setF({ ...f, ...gt });
-  const luu = async () => {
-    if (dang) return;
-    setDang(true);
-    try {
-      const than = { name: f.name, category: f.category, unit: f.unit, sort_order: Number(f.sort_order) || 0, is_active: Number(f.is_active) };
-      if (!sp) {
-        await api.post('/products', { ...than, price: f.price === '' ? 0 : Number(f.price) });
-      } else {
-        await api.put(`/products/${sp.id}`, than);
-        if (f.price !== '' && Number(f.price) !== sp.price) {
-          await api.put('/products/price', { sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, price: Number(f.price) });
-        }
-      }
-      baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name} — nhớ đặt kiểu và công thức`);
-      dong(true);
-    } catch (e) { baoLoiTu(sp ? 'lưu món' : 'thêm món', e); } finally { setDang(false); }
-  };
-  return (
-    <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
-      <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
-      {sp && <AnhMonSua sp={sp} onDoi={onDoiAnh} />}
-      <div className="kho-form">
-        <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
-        <label>Nhóm (tab ở màn Bán hàng)<select className="input" value={f.category} onChange={(e) => doi({ category: e.target.value })}>
-          {(dsNhom.some((g) => g.ma === f.category) ? dsNhom : [...dsNhom, { ma: f.category, ten: f.category }]).map((g) => <option key={g.ma} value={g.ma}>{g.ten}</option>)}
-        </select></label>
-        <label>Giá bán (đồng)<input className="input" type="number" min="0" step="1000" value={f.price ?? ''} onChange={(e) => doi({ price: e.target.value })} /></label>
-        <label>Đơn vị<input className="input" value={f.unit} onChange={(e) => doi({ unit: e.target.value })} /></label>
-        <label>Thứ tự<input className="input" type="number" step="1" value={f.sort_order} onChange={(e) => doi({ sort_order: e.target.value })} /></label>
-        <label className="kho-hang"><input type="checkbox" checked={!!f.is_active} onChange={(e) => doi({ is_active: e.target.checked ? 1 : 0 })} /> Đang bán (bỏ chọn = ẩn khỏi quầy và App)</label>
-      </div>
-      <div className="kho-hang" style={{ marginTop: '0.75rem' }}>
-        <button className="btn btn-primary" disabled={dang} onClick={luu}>{dang ? 'Đang lưu…' : sp ? 'Lưu thông tin' : 'Thêm món'}</button>
-        {!sp && <button className="btn btn-outline" onClick={() => dong(false)}>Huỷ</button>}
-      </div>
-    </div>
-  );
-}
+  const [hoi, setHoi] = useState(null);
+  const [donViKhac, setDonViKhac] = useState(null);   // null | chuỗi đang gõ "+ Khác"
+  const [nhomMoi, setNhomMoi] = useState(null);   // null | tên nhóm đang gõ "+ Tạo nhóm mới…"
+  useEffect(() => { chup(goc); }, [goc]);
+  useEffect(() => {   // Q4: đóng / tải lại trang khi chưa lưu → trình duyệt hỏi (không vẽ được hộp riêng)
+    if (!coDoi) return undefined;
+    const chan = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', chan);
+    return () => window.removeEventListener('beforeunload', chan);
+  }, [coDoi]);
 
-function ChiTiet({ sp, dl, nl, chuQuan, quanLy, dong }) {
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
-  const [soPhan, setSoPhan] = useState(1);
-  const [ket, setKet] = useState(null);
-  const [loi, setLoi] = useState('');
-  const [dang, setDang] = useState(false);   // BAO-1a D: đang lưu công thức → khóa nút
-  const [daDoiAnh, setDaDoiAnh] = useState(false);   // ANH-MON-1: đổi / xoá ảnh → quay lại thì nạp lại danh sách
-  const [sua, setSua] = useState(null);   // { kieu, nhom_id, dong: [{ loai: 'nl' | 'sp', id, so (đơn vị hiện / phần) }] }
+  const laTp = laNhomTopping(dl, f.category);
+  const doi = (gt) => setF((x) => ({ ...x, ...gt }));
+  const doiNhom = (ma) => doi({ category: ma, ...(laNhomTopping(dl, ma) && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
+  const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
+  const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
+  const lui = () => (coDoi
+    ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: 'Bạn đã sửa món này mà chưa bấm Lưu. Quay lại thì các thay đổi sẽ mất.', dongY: 'Bỏ thay đổi, quay lại', onDongY: dong })
+    : dong());
 
-  const tinh = async () => {
-    setLoi('');
-    try { setKet((await api.get(`/kho/san-pham/${sp.id}/trien-khai?so_phan=${soPhan}`)).nguyen_lieu); } catch (e) { setLoi(e.message); }
+  // Soát lần 1 (K5): chỉ gửi phần ĐÃ ĐỔI — dữ liệu cũ (tên trùng, đơn vị dài, danh sách có topping / món đã ẩn) không chặn các lần lưu khác.
+  const khac = (c) => !sp || JSON.stringify(f[c]) !== JSON.stringify(goc[c]);
+  const than = () => {
+    const b = {};
+    if (khac('name')) b.name = f.name;
+    if (khac('category')) b.category = f.category;
+    if (khac('unit')) b.unit = f.unit;
+    if (khac('is_active')) b.is_active = f.is_active ? 1 : 0;
+    if (khac('price') && f.price !== '') b.price = Number(f.price);
+    if (laTp) {
+      if (khac('ban_rieng') || khac('gia_ban_rieng')) b.gia_ban_rieng = f.ban_rieng ? Number(f.gia_ban_rieng) : null;
+      if (khac('mon_duoc_them')) b.mon_duoc_them = f.mon_duoc_them;
+    } else {
+      if (khac('co_tp') || khac('topping')) b.topping_cho_mon = f.co_tp ? f.topping : [];
+      if (khac('ghi_chu_nhanh')) b.ghi_chu_nhanh = f.ghi_chu_nhanh;
+    }
+    if (chuQuan && PHAN_CONG_THUC.some(khac)) {
+      Object.assign(b, { kieu: f.kieu, cong_thuc: dongGui(f.dong, nlTheo), han_ngay: f.kieu === 'lam_san' && f.han_ngay !== '' ? Number(f.han_ngay) : null,
+        cho_ban_thieu: f.kieu === 'pha_tai_cho' && f.cho_ban_thieu ? 1 : 0 });
+      if (f.kieu === 'lam_san') Object.assign(b, { me_ra: f.me_ra === '' ? null : Number(f.me_ra), me_ghi: f.me_ghi });
+    }
+    return b;
   };
-  const batSua = () => setSua({ kieu: sp.kieu, nhom_id: sp.nhom_id ?? '', han_ngay: sp.han_ngay ?? '', cho_ban_thieu: Number(sp.cho_ban_thieu) === 1,
-    me_ra: sp.me_ra ?? '', me_ghi: sp.me_ghi ?? '',
-    dong: sp.cong_thuc.map((d) => (d.nguyen_lieu_id
-    ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) }
-    : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })) });
-  const doiDong = (i, gt) => setSua({ ...sua, dong: sua.dong.map((d, j) => (j === i ? { ...d, ...gt } : d)) });
-  const luu = async () => {
-    setLoi('');
-    const congThuc = sua.dong.filter((d) => d.id).map((d) => (d.loai === 'nl'
-      ? { nguyen_lieu_id: Number(d.id), luong: Number(d.so) * (nlTheo.get(Number(d.id))?.he_so_doi || 1) }
-      : { thanh_phan_id: Number(d.id), luong: Number(d.so) }));
+  const luu = async (xacNhan = false) => {
     if (dang) return;
     setDang(true);
     try {
-      await api.put(`/kho/san-pham/${sp.id}`, { kieu: sua.kieu, nhom_id: sua.nhom_id ? Number(sua.nhom_id) : null, han_ngay: sua.han_ngay === '' ? null : Number(sua.han_ngay),
-        cong_thuc: congThuc, cho_ban_thieu: sua.kieu === 'pha_tai_cho' && sua.cho_ban_thieu ? 1 : 0,
-        ...(sua.kieu === 'lam_san' && { me_ra: sua.me_ra === '' ? null : Number(sua.me_ra), me_ghi: sua.me_ghi }) });   // KHO-GON-2 A4
-      baoXong(`Đã lưu công thức ${sp.name}`);
-      dong(true);
-    } catch (e) { baoLoiTu('lưu công thức', e); } finally { setDang(false); }
+      const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };
+      const r = sp ? await api.put(`/kho/mon/${sp.id}`, b) : await api.post('/kho/mon', b);
+      baoXong(sp ? `Đã lưu ${f.name}` : `Đã thêm món ${f.name}`);
+      const moi = await tai();
+      if (!sp) moMon(r.id);
+      else if (moi) setF(oCua(moi.san_pham.find((p) => p.id === sp.id), moi));   // ô = số máy chủ giữ → thanh Lưu tắt
+      else { chup(f); baoLoiTu('tải lại món sau khi lưu', new Error('Đã lưu — chưa tải lại được số mới, bấm ← rồi mở lại món')); }   // soát lần 3
+    } catch (e) {
+      if (e.code === 'CAN_XAC_NHAN') {
+        setHoi({ tieuDe: 'Vẫn chuyển nhóm?', loi: `${e.message}${e.ten?.length ? `: ${e.ten.join(', ')}` : ''}.`, dongY: 'Vẫn chuyển', onDongY: () => luu(true) });
+      } else baoLoiTu(sp ? 'lưu món' : 'thêm món', e);
+    } finally { setDang(false); }
   };
+  const taoNhom = async () => {
+    try { const r = await api.post('/products/nhom', { ten: nhomMoi }); setNhomMoi(null); await tai(); doiNhom(r.nhom.ma); baoXong(`Đã tạo nhóm ${r.nhom.ten}`); }
+    catch (e) { baoLoiTu('tạo nhóm', e); }
+  };
+  const themDonVi = () => { const x = donViKhac.trim().toLowerCase(); if (x) doi({ unit: x }); setDonViKhac(null); };
 
   return (
     <div>
-    {quanLy && <ThongTinMon sp={sp} dong={(doi) => { if (doi) dong(true); }} onDoiAnh={() => setDaDoiAnh(true)} />}
-    {quanLy && <ToppingMon sp={sp} />}
-    <div className="card" style={{ padding: '1rem' }}>
-      <h3 className="card-title">{sp.name}</h3>
-      <div className="kho-nho" style={{ marginBottom: '0.75rem' }}>{KIEU[sp.kieu]} · công thức cho 1 {sp.category === 'tea' ? 'gói' : 'phần'}
-        {sp.kieu === 'lam_san' && ` · hạn dùng ${sp.han_ngay ? sp.han_ngay + ' ngày' : 'chưa đặt'}`}
-        {sp.kieu === 'lam_san' && sp.me_ra && ` · đun theo nồi: mỗi mẻ ra ${so(sp.me_ra)}${sp.me_ghi ? ` (${sp.me_ghi})` : ''}`}
-        {sp.kieu === 'pha_tai_cho' && Number(sp.cho_ban_thieu) === 1 && <span className="kho-thieu"> · cho bán khi thiếu nguyên liệu (ghi âm)</span>}</div>
-      {!sua && (
-        <>
-          {sp.cong_thuc.map((d) => (
-            <div key={d.id} className="kho-dong">
-              <span style={{ flex: 1 }}>{d.nguyen_lieu_ten || d.thanh_phan_ten}</span>
-              <b>{d.nguyen_lieu_id ? hien(d) : `${so(d.luong)} phần`}</b>
+      <ThanhLui ten="Món & công thức" duong={`Kho › Thiết lập › Món & công thức › ${f.name || 'Món mới'}`} onLui={lui} />
+      <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
+        <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
+        {sp && <AnhMonSua sp={sp} onDoi={tai} />}
+        <div className="kho-form">
+          <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
+          <label>Nhóm (tab ở màn Bán hàng và App)
+            <select className="input" value={f.category} onChange={(e) => (e.target.value === '__moi' ? setNhomMoi('') : doiNhom(e.target.value))}>
+              {!f.category && <option value="">— chọn nhóm —</option>}
+              {dl.nhom_mon.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
+              {f.category && !dl.nhom_mon.some((n) => n.ma === f.category) && <option value={f.category}>{f.category}</option>}
+              <option value="__moi">+ Tạo nhóm mới…</option>
+            </select></label>
+          {nhomMoi != null && (
+            <div className="kho-hang">
+              <input className="input" autoFocus maxLength={40} placeholder="Tên nhóm mới" value={nhomMoi} onChange={(e) => setNhomMoi(e.target.value)} />
+              <button type="button" className="btn btn-primary" disabled={!nhomMoi.trim()} onClick={taoNhom}>Tạo</button>
+              <button type="button" className="btn btn-outline" onClick={() => setNhomMoi(null)}>Huỷ</button>
             </div>
-          ))}
-          {!sp.cong_thuc.length && <p className="text-gray">Chưa có công thức.</p>}
-          <div className="kho-hang" style={{ marginTop: '0.75rem' }}>
-            <span>Tính cho</span>
-            <input className="input" type="number" min="1" style={{ flex: 0, minWidth: '5rem' }} value={soPhan} onChange={(e) => setSoPhan(e.target.value)} />
-            <span>phần</span>
-            <button className="btn btn-outline" onClick={tinh}>Tính</button>
-          </div>
-          {ket && ket.map((r) => (
-            <div key={r.nguyen_lieu_id} className="kho-dong"><span style={{ flex: 1 }}>{r.ten}</span><b>{hien(r)}</b></div>
-          ))}
-        </>
-      )}
-      {sua && (
-        <>
-          <div className="kho-form" style={{ marginBottom: '0.75rem' }}>
-            <label>Kiểu
-              <select className="input" value={sua.kieu} onChange={(e) => setSua({ ...sua, kieu: e.target.value })}>
-                {Object.entries(KIEU).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
-              </select>
-            </label>
-            <label>Nhóm
-              <select className="input" value={sua.nhom_id} onChange={(e) => setSua({ ...sua, nhom_id: e.target.value })}>
-                <option value="">—</option>
-                {dl.nhom.map((n) => <option key={n.id} value={n.id}>{n.ten}</option>)}
-              </select>
-            </label>
-            <label>Hạn dùng thành phẩm (ngày)
-              <input className="input" type="number" min="1" step="1" value={sua.han_ngay} onChange={(e) => setSua({ ...sua, han_ngay: e.target.value })} />
-            </label>
-            {sua.kieu === 'lam_san' && (
-              <>
-                <label>Mỗi mẻ ra (số đơn vị — trống = không đun theo nồi)
-                  <input className="input" type="number" min="0" step="any" inputMode="decimal" value={sua.me_ra} onChange={(e) => setSua({ ...sua, me_ra: e.target.value })} />
-                </label>
-                <label>Ghi chú mẻ (vd "+ 5 L nước")
-                  <input className="input" maxLength={60} value={sua.me_ghi} onChange={(e) => setSua({ ...sua, me_ghi: e.target.value })} />
-                </label>
-              </>
-            )}
-            {sua.kieu === 'pha_tai_cho' && (
-              <label className="kho-hang"><input type="checkbox" checked={sua.cho_ban_thieu} onChange={(e) => setSua({ ...sua, cho_ban_thieu: e.target.checked })} />
-                Cho bán khi thiếu nguyên liệu (vẫn bán, ghi âm, báo đỏ ở Tồn kho)</label>
-            )}
-          </div>
-          {sua.dong.map((d, i) => (
-            <div key={i} className="kho-dong">
-              <select className="input" value={`${d.loai}:${d.id || ''}`} onChange={(e) => { const [loai, id] = e.target.value.split(':'); doiDong(i, { loai, id: Number(id) || '' }); }}>
-                <option value="nl:">— chọn —</option>
-                <optgroup label="Nguyên liệu">{nl.filter((n) => n.dang_dung || n.id === d.id).map((n) => <option key={n.id} value={`nl:${n.id}`}>{n.ten}</option>)}</optgroup>
-                <optgroup label="Sản phẩm khác">{dl.san_pham.filter((p) => p.id !== sp.id).map((p) => <option key={p.id} value={`sp:${p.id}`}>{p.name}</option>)}</optgroup>
-              </select>
-              <input className="input" type="number" step="any" value={d.so} onChange={(e) => doiDong(i, { so: e.target.value })} />
-              <span className="kho-nho">{d.loai === 'nl' ? (nlTheo.get(Number(d.id))?.don_vi_hien || nlTheo.get(Number(d.id))?.don_vi_luu || '') : 'phần'}</span>
-              <button className="btn btn-sm btn-outline" onClick={() => setSua({ ...sua, dong: sua.dong.filter((_, j) => j !== i) })}><X className="ic" size="1em" /></button>
-            </div>
-          ))}
-          <button className="btn btn-sm btn-outline" onClick={() => setSua({ ...sua, dong: [...sua.dong, { loai: 'nl', id: '', so: '' }] })}>+ Thêm dòng</button>
-        </>
-      )}
-      {loi && <div className="kho-loi">{loi}</div>}
-      <div className="kho-hang" style={{ marginTop: '1rem' }}>
-        {sua && <button className="btn btn-primary" disabled={dang} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu công thức'}</button>}
-        {!sua && chuQuan && <button className="btn btn-primary" onClick={batSua}>Sửa công thức</button>}
-        <button className="btn btn-outline" onClick={() => (sua ? setSua(null) : dong(daDoiAnh))}>{sua ? 'Huỷ' : 'Quay lại'}</button>
+          )}
+          <label>{laTp ? 'Giá thêm vào ly (đồng / phần)' : 'Giá bán (đồng)'}
+            <input className="input" type="number" min="0" step="1000" inputMode="numeric" value={f.price} onChange={(e) => doi({ price: e.target.value })} /></label>
+        </div>
+        <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Bán theo (mặc định {laTp ? DON_VI_TOPPING : DON_VI_MON_MOI})</div>
+        <div className="kho-chip-hang" role="group" aria-label="Bán theo">
+          {donVi.map((d) => <button key={d} type="button" className="kho-chip" aria-pressed={f.unit === d} onClick={() => doi({ unit: d })}>{d}</button>)}
+          {donViKhac == null
+            ? <button type="button" className="kho-chip" onClick={() => setDonViKhac('')}>+ Khác</button>
+            : <>
+              <input className="input" autoFocus maxLength={12} style={{ maxWidth: '8rem' }} placeholder="vd hũ" value={donViKhac} onChange={(e) => setDonViKhac(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') themDonVi(); }} />
+              <button type="button" className="btn btn-sm btn-outline" onClick={themDonVi}>Thêm</button>
+            </>}
+        </div>
+        <label className="kho-cong-tac">
+          <input type="checkbox" checked={f.is_active} onChange={(e) => doi({ is_active: e.target.checked })} />
+          <span><b>Đang bán</b><small>Tắt = ẩn khỏi quầy và App</small></span>
+        </label>
       </div>
-    </div>
+      <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} spId={sp?.id} banTheo={f.unit} />
+      <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
+        dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
+        dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
+      <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
+      <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );
 }

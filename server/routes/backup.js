@@ -137,6 +137,7 @@ const BACKUP_TABLES = [
   { name: 'kho_nhom_nguyen_lieu', label: 'Kho - Nhóm nguyên liệu', key: 'id' },
   { name: 'kho_nha_cung_cap', label: 'Kho - Nhà cung cấp', key: 'id' },
   { name: 'kho_nguyen_lieu', label: 'Kho - Nguyên liệu', key: 'id' },
+  { name: 'kho_quy_cach', label: 'Kho - Quy cách đóng gói', key: 'id' },   // KHO-DON-VI-1
   { name: 'kho_nhom_cong_thuc', label: 'Kho - Nhóm công thức', key: 'id' },
   { name: 'kho_san_pham', label: 'Kho - Sản phẩm', key: 'pos_product_id' },
   { name: 'kho_cong_thuc', label: 'Kho - Công thức', key: 'id' },
