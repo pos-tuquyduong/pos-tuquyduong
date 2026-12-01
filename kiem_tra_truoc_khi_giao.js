@@ -847,6 +847,7 @@ chayBaiThat('cong_cu/thu_MATKHAU1.js');   // MATKHAU-1: App đăng nhập mật 
 chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem sơn mài + bill giấy, icon thay emoji, khẩu hiệu thanh bên, hình ly vẽ khi chưa ảnh, khối in giữ nguyên
 chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói…) + quy cách đóng gói — máy chủ tự đổi, giá giữ đ / đơn vị lưu
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
+chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;
