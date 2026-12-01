@@ -50,7 +50,7 @@ DOT_BIEN = [
   ('VS-LOAI-TIN', [(TB, "const LOAI_TIN = 'don_san_sang';", "const LOAI_TIN = 'don_xong';", 1)], r'✗ T21 '),
   # ── khoá ──
   ('BV-JWT-KID', [(KT, "{ algorithm: 'ES256', keyid: c.keyId }", "{ algorithm: 'ES256' }", 1)], r'✗ T24 JWT APNs'),
-  ('BV-CANH-MOT-LAN', [(KT, 'if (ds.length && !daCanh.has(loai + ds.join())) {', 'if (ds.length) {', 1)], r'✗ T25 cảnh báo'),
+  ('BV-CANH-MOT-LAN', [(KT, '  if (daCanh.has(loai + vi)) return;\n', '', 1)], r'✗ T25 cảnh báo'),
   ('VS-DOC-KHOA-NGOAI', [(TB, "const khoa = require('./khoaThongBao');\n", "const khoa = require('./khoaThongBao');\nconst topicApns = process.env.APNS_BUNDLE_ID;\n", 1)], r'✗ T31 '),
   ('BV-KIEM-P8', [(KT, "  if (saiDang('APNs', !khoaP8Dung(pem) && 'APNS_KHOA_P8')) return null;\n", '', 1)], r'✗ T33 APNS_KHOA_P8'),
   ('BV-KIEM-VAPID', [(KT, "  if (saiDang('Web Push', (", "  if (false && saiDang('Web Push', (", 1)], r'✗ T33 VAPID_'),
