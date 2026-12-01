@@ -182,3 +182,13 @@ BÀI HỌC:     KHOÁ 2 (1 đã làm: T12/T12b + đột biến; 1 đề xuất: 
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 50463c02
+
+## Chat bàn 44 soát lần cuối (01.12.2026)
+- Đọc diff: giaoHang.js tính lat/lng MỘT lần cho INSERT + toa_do (khung VN có tên), log trước chặn km; routes/kh/giao.js thêm toa_do vào danh sách trắng; quầy nhận qua ...kq.
+- A6: cong_cu/thu_KHMUA2.js (bài khoá danh sách, LUAT §6.7) → chat thêm vào Phạm vi bằng commit `PHIEU: GIAO-TOA-DO-1`.
+- Ghép main 42fe28e4 (#121, #122 ANH-MON-2 v25): hợp đồng việc này đổi **v25 → v26** (Ghi chú v26 trên v25, bảng cửa trỏ "Ghi chú v26", nhật ký v26 sau v25,
+  PHIEN_BAN 26, JSON 26). Chạy trên head: thu_GIAOTOADO1 38/0 · thu_KHMUA2 72/0 · thu_HOPDONG_KH 124/0 · thu_ANHMON2 26/0 · thu_ANHMON1 80/0 · thu_KH1 157/0
+  (SỐ CA không đổi). `--day-du`: PASS 148 · FAIL 1 (thu_NDAPI1 — lỗi môi trường hộp cát chat, y trên main; PR chạy xanh).
+- Phát hiện máy giữ nguyên (việc sau): báo phí 0đ chưa có dòng log toa_do; danhSach màn Giao hàng trả lat/lng thô.
+
+HEAD ĐÃ KIỂM: 7d0e45d3
