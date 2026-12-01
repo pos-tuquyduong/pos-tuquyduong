@@ -93,6 +93,8 @@ async function chay() {
   k('A3c NhomGiaBan giữ: bảng "Quản lý giá bán", tick "Voucher KH mới" + "SP đặc biệt", updatePricesBatch, luuNhomKhachMoi, MỘT nút lưu chung (đúng 1 onClick={luuTatCaThayDoi}), thanh ThanhLuu',
     /Quản lý giá bán/.test(ng) && /Voucher KH mới/.test(ng) && /SP đặc biệt/.test(ng) && /updatePricesBatch/.test(ng) && /luuNhomKhachMoi\(/.test(ng) && /<ThanhLuu\b/.test(ng)
     && (ng.match(/onClick=\{luuTatCaThayDoi\}/g) || []).length === 1);
+  k('A3e bảng giá 7 cột nằm trong khung cuộn ngang (overflowX auto) — màn hẹp (390 / 820 px) không tràn trang (Chrome đo: scrollWidth 886 / 914 trước khi bọc)',
+    /<div style=\{\{ overflowX: 'auto' \}\}>\s*<table className="table">[\s\S]*<\/table>\s*<\/div>/.test(ng));
   thu('A3d', () => k('A3d dấu trang cũ /settings?the=products → /kho?muc=nhomgia, inPhieu → /kho?muc=caidat vẫn đúng (mã tab nhomgia GIỮ)',
     f(menu, 'duongMoiCuaThe')('products') === '/kho?muc=nhomgia' && f(menu, 'duongMoiCuaThe')('inPhieu') === '/kho?muc=caidat'));
 

@@ -43,6 +43,7 @@ DOT_BIEN = [
     (DS, "onChange={(e) => batApp(e.target.checked)} /> Hiện trên App", "onChange={(e) => batQuay(e.target.checked)} /> Hiện trên App", 1)], r'✗ A2j '),
   ('VS-XEM-TRUOC-KHONG-TAI-LAI', [(DS, "}, [dl, quanLy]);", "}, [quanLy]);", 1)], r'✗ A2k '),
   ('VS-XEM-TRUOC-HIEN-LUC-CHUA-TAI', [(DS, "const [xem, setXem] = useState(null);", "const [xem, setXem] = useState([]);", 1)], r'✗ A2k '),
+  ('VS-BANG-GIA-TRAN-NGANG', [(NG, "<div style={{ overflowX: 'auto' }}>", "<div>", 1)], r'✗ A3e '),
   ('VS-BUT-CHI-BO-TOPPING', [(DS, "{quanLy && n.ma && <button className=\"btn btn-sm btn-outline kho-sap-nut\" aria-label={`Sửa nhóm", "{quanLy && n.ma && !n.co_dinh && <button className=\"btn btn-sm btn-outline kho-sap-nut\" aria-label={`Sửa nhóm", 1)], r'✗ A2d '),
   ('VS-TOPPING-CO-O-DOI-TEN', [(DS, "<ToppingToiDa />", "<ToppingToiDa /><input placeholder=\"Tên nhóm\" />", 1)], r'✗ A2c '),
   ('BV-TOPPING-KHONG-VE', [(DS, "<ToppingToiDa />", "", 1)], r'✗ (A2c|A2i) '),

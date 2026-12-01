@@ -90,6 +90,7 @@ export default function NhomGiaBan() {
         </button>
       </div>
       <ThanhLuu id="gia-ban" coDoi={soDoi > 0} dangLuu={saving} onLuu={luuTatCaThayDoi} onBo={tai} />
+      <div style={{ overflowX: 'auto' }}>
       <table className="table">
         <thead>
           <tr>
@@ -161,6 +162,7 @@ export default function NhomGiaBan() {
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
