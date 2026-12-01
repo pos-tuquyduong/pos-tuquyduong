@@ -118,6 +118,10 @@ async function datDiemLay(b) {
 /** GIAO-4: phí báo cho KHÁCH chỉ nhận số nguyên > 0 — Ahamove báo 0 / âm (lỗi bên Ahamove) không thành "miễn phí giao" (chủ quán 19.11).
  *  Chỉ đường "Tính phí" — đường gọi xe giữ quy tắc riêng (phí 0 = chưa biết, GIAO-3 C). */
 const phiHopLe = (phi) => Number.isInteger(phi) && phi > 0;
+/** GIAO-TOA-DO-1: toạ độ cho khách / quầy XEM chỗ ghim = đúng cặp vừa lưu; thiếu một nửa, không phải số, ngoài khung Việt Nam → null (App ẩn "Xem chỗ ghim"). */
+const KHUNG_VN = { lat: [8, 24], lng: [102, 110] };
+const trongKhung = (x, [a, b]) => Number.isFinite(x) && x >= a && x <= b;
+const toaDoXem = (lat, lng) => (trongKhung(lat, KHUNG_VN.lat) && trongKhung(lng, KHUNG_VN.lng) ? { lat, lng } : null);
 
 /** "Tính phí": giờ nhận đơn → địa chỉ → Ahamove báo phí → quá km thì chặn → lưu báo phí (đơn dùng mã này).
  *  KH-MUA-2: khachId = khách App tạo báo phí (routes/kh/giao.js) — quầy không truyền (NULL); App chỉ dùng được báo phí có đúng khach_id của mình. */
@@ -137,9 +141,13 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
     }
     if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH', `Quá xa: ${bp.km} km (quán giao tối đa ${cd.km_toi_da} km)`);
     const ma = crypto.randomBytes(16).toString('hex'), hetHan = lechGiay(now, BAO_PHI_HAN_PHUT * 60);
+    const lat = d.lat ?? bp.lat, lng = d.lng ?? bp.lng;   // điểm gọi xe dùng (ghiChuyenDon chép sang pos_giao_chuyen) — MỘT biến cho lưu và trả
     await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [ma, d.dia_chi, d.lat ?? bp.lat, d.lng ?? bp.lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId]);
-    return { ma_bao_phi: ma, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe };
+      [ma, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId]);
+    const toaDo = toaDoXem(lat, lng);
+    console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'}`);   // chỉ có / không — không in toạ độ, không in địa chỉ
+    return { ma_bao_phi: ma, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe,
+      toa_do: toaDo };
   } catch (e) { return loiAhamove(e); }
 }
 
