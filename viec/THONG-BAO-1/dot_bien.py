@@ -52,6 +52,10 @@ DOT_BIEN = [
   ('BV-JWT-KID', [(KT, "{ algorithm: 'ES256', keyid: c.keyId }", "{ algorithm: 'ES256' }", 1)], r'✗ T24 JWT APNs'),
   ('BV-CANH-MOT-LAN', [(KT, 'if (ds.length && !daCanh.has(loai + ds.join())) {', 'if (ds.length) {', 1)], r'✗ T25 cảnh báo'),
   ('VS-DOC-KHOA-NGOAI', [(TB, "const khoa = require('./khoaThongBao');\n", "const khoa = require('./khoaThongBao');\nconst topicApns = process.env.APNS_BUNDLE_ID;\n", 1)], r'✗ T31 '),
+  ('BV-KIEM-P8', [(KT, "  if (saiDang('APNs', !khoaP8Dung(pem) && 'APNS_KHOA_P8')) return null;\n", '', 1)], r'✗ T33 APNS_KHOA_P8'),
+  ('BV-KIEM-VAPID', [(KT, "  if (saiDang('Web Push', (", "  if (false && saiDang('Web Push', (", 1)], r'✗ T33 VAPID_'),
+  ('VS-LIEN-HE', [(KT, r"!/^(mailto:|https:\/\/)\S+$/.test(", r"!/^\S+$/.test(", 1)], r'✗ T33 VAPID_LIEN_HE'),
+  ('BV-REDIRECT', [(TB, "redirect: 'manual', ", '', 1)], r'✗ T32 '),
   ('BV-QUYEN-TRANG-THAI', [(QU, "router.get('/thong-bao', authenticate, checkPermission('manage_settings'), ", "router.get('/thong-bao', authenticate, ", 1)], r'✗ T26 nhân viên'),
   # ── cửa đăng ký / gỡ ──
   ('BV-KHACH-DELETE', [(TBI, "WHERE id = ? AND khach_id = ?', [id, req.khach.id])", "WHERE id = ? AND ? > 0', [id, req.khach.id])", 1)], r'✗ T5 '),

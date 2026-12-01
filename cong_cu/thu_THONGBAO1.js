@@ -100,6 +100,7 @@ const webSv = http.createServer((req, res) => {
     webNhan.push({ duong: req.url, headers: req.headers, than: Buffer.concat(ph), t: Date.now() });
     const kieu = webKieu.get(req.url);
     if (kieu === 'treo') return;
+    if (kieu === 'chuyen') { res.writeHead(302, { Location: '/bi-chuyen' + req.url }); return res.end(); }   // dịch vụ đẩy "chuyển hướng" về chỗ khác
     res.statusCode = typeof kieu === 'number' ? kieu : 201; res.end();
   });
 });
@@ -542,6 +543,35 @@ async function main() {
     await xong(d3); await xongGui(d3.ma);
     k('T25 thiếu VAPID → APNs vẫn đi, Web không gửi', webNhan.length === truocWeb && apnsNhan.some((m) => m.token === tokA3 && m.than.includes(d3.ma)));
     datEnv(VAPID, true);
+  });
+  await ca('T32', async () => {
+    const K = await khachMoi('Khách dịch vụ chuyển hướng');
+    const w = await themWebThang(K.id); webKieu.set(w.duong, 'chuyen');
+    const d = await donApp(K);
+    await xong(d); await xongGui(d.ma); await ngu(300);
+    const g = await daGui(d.ma);
+    k('T32 dịch vụ đẩy trả 302 → KHÔNG đi theo chuyển hướng (chặn SSRF lúc gửi), máy còn, ghi lỗi 302', webToi('/bi-chuyen' + w.duong).length === 0
+      && webToi(w.duong).length === 1 && (await mayCua(K.id)).length === 1 && /webpush:302/.test(g?.loi || ''), `${webToi('/bi-chuyen' + w.duong).length} · ${JSON.stringify(g)}`);
+  });
+  await ca('T33', async () => {
+    const trangThai = async () => (await goi('GET', '/pos/kh/thong-bao', undefined, tkChu)).j;
+    for (const [ten, bien, gt, loai] of [['APNS_KHOA_P8 không phải khoá', 'APNS_KHOA_P8', 'khong-phai-khoa-p8', 'apns'],
+      ['VAPID_LIEN_HE thiếu mailto:', 'VAPID_LIEN_HE', 'thu@quan-thu.vn', 'web'], ['VAPID_KHOA_BI_MAT sai độ dài', 'VAPID_KHOA_BI_MAT', VAPID.VAPID_KHOA_CONG_KHAI, 'web'],
+      ['VAPID_KHOA_CONG_KHAI sai độ dài', 'VAPID_KHOA_CONG_KHAI', VAPID.VAPID_KHOA_BI_MAT, 'web']]) {
+      const cu = process.env[bien]; process.env[bien] = gt;
+      const truocCanh = nhatKy.length;
+      const t = await trangThai();
+      const kw = await goi('GET', '/kh/thiet-bi/khoa-web', undefined, A.tk);
+      const truoc = loai === 'apns' ? apnsNhan.length : webNhan.length;
+      const d = await donApp(A);
+      await xong(d); await xongGui(d.ma);
+      const sau = loai === 'apns' ? apnsNhan.length : webNhan.length;
+      k(`T33 ${ten} → màn Cài đặt "chưa cài", không gửi loại đó, cảnh báo nêu TÊN biến`, t[loai] === false && sau === truoc
+        && (loai === 'apns' || kw.j.khoa_cong_khai === null) && nhatKy.slice(truocCanh).some((l) => l.includes(bien)), `${JSON.stringify(t)} · ${sau - truoc}`);
+      process.env[bien] = cu;
+    }
+    const t = await trangThai();
+    k('T33 khoá đúng dạng → "đã cài" cả hai', t.apns === true && t.web === true, JSON.stringify(t));
   });
   await ca('T31', async () => {
     const tep = [];
