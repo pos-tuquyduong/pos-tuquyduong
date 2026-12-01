@@ -181,6 +181,20 @@ async function phanClient() {
   k('B6g DanhSachMon: nút "Xếp theo bán chạy (30 ngày)" CHỈ trong chế độ Sắp thứ tự (sapXep), gọi /products/nhom/ban-chay rồi MỘT PUT /products/nhom-thu-tu',
     /sapXep && quanLy &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 2);
   k('B6h hiện số phần cạnh tên nhóm khi đang sắp (đếm do máy chủ trả)', /sapXep && dem\[n\.ma\] != null && <span/.test(dsm));
+  k('B6i số phần chỉ hiện SAU khi lưu thứ tự thành công (lưu lỗi thì không hiện số của một thứ tự chưa đổi)', /await datThuTuNhom\(xepBanChay\(nhom, d\)\);\s*setDem\(d\);/.test(dsm));
+
+  muc('[B] K4 — gỡ khối khỏi file lớn không để lại định danh thiếu (vite build VẪN xanh, lỗi chỉ lộ lúc chạy: ReferenceError ở thẻ Hạng thành viên)');
+  try {
+    const { ESLint } = require(path.join(GOC, 'client', 'node_modules', 'eslint'));
+    const e = new ESLint({ cwd: path.join(GOC_BAN, 'client'), overrideConfigFile: path.join(GOC, 'client', 'eslint.config.js') });
+    const ds = ['pages/Settings.jsx', 'pages/CaiDat/NhomGiaBan.jsx', 'pages/CaiDat/nhomKhachMoi.js', 'pages/Kho/index.jsx', 'pages/Kho/CaiDatKho.jsx', 'pages/Kho/DanhSachMon.jsx',
+      'pages/Kho/chung.js', 'pages/QuanLy/QuanLy.jsx', 'pages/QuanLy/menu.js', 'App.jsx'].map((x) => path.join(GOC_BAN, 'client', 'src', x));
+    const kq = await e.lintFiles(ds);
+    const thieu = kq.flatMap((r) => r.messages.filter((m) => m.ruleId === 'no-undef' || (m.fatal && /Parsing/.test(m.message))).map((m) => `${path.basename(r.filePath)}:${m.line} ${m.message}`));
+    k('B7a ESLint no-undef trên 10 file client việc này chạm: 0 định danh thiếu (Settings.jsx còn dùng api ở thẻ Hạng thành viên)', kq.length === ds.length && thieu.length === 0, thieu.join(' | ') || `${kq.length} file`);
+  } catch (e2) { k('B7a ESLint chạy được trên các file client', false, String(e2.message).slice(0, 160)); }
+  const ql = sx('pages', 'QuanLy', 'QuanLy.jsx');
+  k('B7b lưới trống mà chưa gõ gì (người không quyền nào bấm Quản lý) → câu rõ "chưa có mục nào", KHÔNG hiện Không có mục nào khớp ""', /chuoi\.trim\(\) === '' \? [^\n]*chưa có mục nào/.test(ql) && /Không có mục nào khớp/.test(ql));
 }
 
 async function phanMayChu() {
@@ -276,6 +290,11 @@ async function phanMayChu() {
     const khong0 = ds.map((g) => g.ma).filter((m) => !(d[m] > 0) && m !== 'topping');
     k('B6q nối cả đường: đếm → xepBanChay → PUT nhom-thu-tu (cùng đường cũ) lưu được 200 và thứ tự đọc lại = thứ tự đã xếp', la(luu, 200) && js(sau) === js(moi), moTa(luu));
     k('B6r sau khi bấm: gY (6) · gX (5) · gZ (4) đứng đầu; nhóm 0 phần giữ thứ tự cũ; Topping cuối', js(sau.slice(0, 3)) === js([gY, gX, gZ]) && sau[sau.length - 1] === 'topping' && js(sau.slice(3, -1)) === js(khong0), js(sau));
+    // quầy dựng tab từ GET /products: nhóm xếp theo nhom_thu_tu của từng món (BanHangMoi.jsx) — phải ra ĐÚNG thứ tự vừa lưu
+    const menu = await goi('chu', 'GET', '/products');
+    const mon = Array.isArray(menu.j) ? menu.j : (menu.j.data || menu.j.products || []);
+    const tab = [...new Map(mon.map((p) => [p.category, p.nhom_thu_tu])).entries()].sort((a, b) => a[1] - b[1]).map(([m]) => m);
+    k('B6s quầy (GET /products → tab theo nhom_thu_tu) thấy các nhóm có món đúng thứ tự mới: gY · gX · gZ đầu, Topping cuối', tab.length >= 4 && js(tab.slice(0, 3)) === js([gY, gX, gZ]) && tab[tab.length - 1] === 'topping' && js(tab) === js(sau.filter((m) => tab.includes(m))), js(tab) + ' · HTTP ' + menu.status);
   });
 
   muc('[C] B5 — co_dinh trong GET /products/nhom; xoá nhóm: rỗng xoá được, còn món (kể cả ẩn) → 409, Topping → 409');
