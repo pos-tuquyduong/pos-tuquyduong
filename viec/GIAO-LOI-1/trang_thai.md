@@ -216,3 +216,13 @@ CHƯA KIỂM:   (1) tài liệu mã lỗi Ahamove (developers.ahamove.com bị m
 GIT:         xem mục Cổng ở cuối file (git log --oneline -2 ghi sau commit cuối)
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 1 — chi tiết ở ## Bài học
 ```
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . 433c413^ HEAD viec/GIAO-LOI-1` ở HEAD 64a7d07e, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+
+GIT (git log --oneline -2 lúc kiểm):
+64a7d07e GIAO-LOI-1: vong sua 4 — bang chung, bai hoc, bao cao 7 muc
+7260869f GIAO-LOI-1: vong sua 4 — ca L6b code true khoa ve kiem kieu chu
+
+HEAD ĐÃ KIỂM: 64a7d07e
