@@ -14,5 +14,7 @@
 - Stop hook báo `npm test` đỏ (thu_BH2 G1 "bad revision cbbb809", thu_NDAPI1 A2): do kho NÔNG (phiên mở thiếu lịch sử). Đã `git fetch --unshallow`
   (chỉ tải lịch sử, không đổi file) → `npm test` PASS 143 · FAIL 0.
 
-## Câu hỏi
-Năm câu ở `ke_hoach.md` mục 9 (+ mục 12.7, 12.11). Chờ chủ quán duyệt kế hoạch.
+- 01.12 (tiep): chủ quán DUYỆT 1A 2A 3A 4A 5A + mục 12 + ngân sách ~730 (ghi đầu ke_hoach.md). Đồng bộ: HEAD 54362560 = FETCH_HEAD 54362560.
+  - 54362560 KHO-THE-1: ke hoach (cho duyet) + trang thai
+  - 6603a11a PHIEU: KHO-THE-1 — them A6 (doi nhom nguyen lieu ghi Dien bien, sau HAO-HUT-1) — chat ban 43
+  - 383f1d89 Ghep main (#120 HAO-HUT-1) vao viec/KHO-THE-1 truoc khi may chay — chat ban 43

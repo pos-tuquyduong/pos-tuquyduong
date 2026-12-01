@@ -1,4 +1,8 @@
-# KHO-THE-1 — kế hoạch (CHỜ CHỦ QUÁN DUYỆT)
+# KHO-THE-1 — kế hoạch (ĐÃ DUYỆT 01.12)
+
+## Chủ quán duyệt 01.12 — đè lên chỗ tương ứng bên dưới
+1A nhận hàng có giá → giá nhập + hạn dùng (ngày) của nguyên liệu theo lô mới nhất (đổi quyết định 31.10; sửa tay về sau qua việc KHO-SUA-LOAT-1) ·
+2A ảnh 320 px, trần 23 KB, nằm trong sao lưu · 3A · 4A · 5A (dòng vàng riêng khi hết hàng). Đồng ý mục 12 và ngân sách ~730 dòng, GIỮ ảnh nhỏ ở Tồn kho.
 
 **Nói ngắn:** "+ Thêm nguyên liệu" mở đúng thẻ nguyên liệu: gõ tên, chạm chip đơn vị (g · ml · cái …), chọn nhóm / nơi mua, có ảnh, và (nếu muốn) gõ luôn
 "đang có sẵn" — một lần Lưu tạo cả nguyên liệu lẫn lô số 1. Trong thẻ, "+ Nhập" mở ngay tại chỗ, điền sẵn theo lô trước, giá gõ theo gói / chai rồi máy
