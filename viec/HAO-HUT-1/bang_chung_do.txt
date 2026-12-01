@@ -1,0 +1,41 @@
+HAO-HUT-1 — bằng chứng ĐỎ trên code gốc (30.11.2026)
+
+Gốc = e2101b58 (commit PHIEU: HAO-HUT-1 — nhánh đã ghép KHO-DON-VI-1 + main 10fa29c5; chưa đổi code của việc này).
+Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
+  python3 viec/HAO-HUT-1/dot_bien.py --cay-goc e2101b58
+
+== cong_cu/thu_HAOHUT1.js (bài MỚI) — trên gốc: thoát 1 · 21 đạt · 76 hỏng (bản sau vòng sửa 4, 97 ca; sau vòng sửa 2: 21 · 69; sau vòng sửa 1: 20 · 61; lúc đầu: 19 · 60)
+   ✗ H19i · H24b · H18i · H26d · H20c (vòng sửa 4 thêm; H19c thêm 2 thân sai)  — gốc chưa có đường / trường hao hụt
+   ✗ H14b · H12i · H19g · H19h · H18h · H20b · H26c · H27 (vòng sửa 2 thêm)  — gốc chưa có đường / trường hao hụt
+   ✗ H12h phiếu huỷ TRƯỚC lần chốt trước KHÔNG bị trừ lại (vòng sửa 1 thêm)  — ảnh không có vuot / da_dung
+   ✗ H19c chủ quán gửi 101 / -1 / "abc" / true / nhóm 100.5 / nguyên liệu -0.1 → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 403 · DUONG_LA (gốc chưa có đường)
+   ✗ H19d · H19e · H10 · H8/H9 "đang áp"  — HTTP 403 · DUONG_LA
+   ✗ H15a mốc trước = 0  — Cannot find module server/kho/haoHut.js
+   ✗ H1 thiếu 24 g / đã dùng 800 g, 3% → trong mức  — ảnh không có vuot / trong_muc / da_dung
+   ✗ H3 · H5 · H7a · H13b · H13c · H13d (trong mức)  — ảnh không có trường hao hụt
+   ✗ B1 chỉ trong mức → diễn biến KHÔNG chú ý  — {"chi_tiet":"24 thứ · 9 lệch: NL A 1200→1176 (chưa giải thích); …","chu_y":1}  (gốc báo mọi lệch)
+   ✗ H24 chi tiết "hao hụt trong mức"  — không có
+   ✗ H18a ảnh ghi giá lúc kiểm  — [null,null]
+   ✗ H15b · H15c mốc trước theo ảnh / theo giờ  — không có haoHut.mocTruoc
+   ✗ H2 · H4 · H5b · H7b · H8 · H6 · H14 · H12a · H12b · H12c · H12d · H12e · H12g · H13a (vượt / không cộng / kỳ)  — ảnh không có vuot / da_dung
+   ✗ H2b · H6b chi tiết nêu % thực / % cho phép  — không có
+   ✗ H9 mặc định 4%  — HTTP 403 · DUONG_LA
+   ✗ H18a–g · H26 · H26b · H20 bảng Hao hụt  — HTTP 403 · DUONG_LA
+   ✗ H11a cột hao_hut_cho_phep · H25 · H11b bước 042  — không có cột / Cannot find module 042_hao_hut.js
+   ✗ H21a · H21b · H21c · H21e · H21f màn  — chưa có ô / tab / HaoHut.jsx
+   ✗ D4 bộ kiểm chạy bài này · A2 tinh.haoHutQuaNguong + HAO_HUT_MAC_DINH  — chưa có
+   XANH TRÊN GỐC (21 — ca "phải KHÔNG đổi" / nền, đúng ý): Nền ×3 · H19a · H19b · H19f (403 — gốc cũng chặn vì chưa có đường) · R1 lưu được ·
+     H16a · H16b (tồn = số đếm — giữ nguyên) · H23 · H22 (bấm lại / hai người cùng chốt — khoá cũ) · K2a · K2b · K2c (bàn giao như cũ) · H17 (đếm mù) ·
+     B1 có dòng vượt → chú ý · K3 · K1 · K1b (gốc không có chữ "hao hụt trong mức") · H11c (chạy lại không đổi — gốc không có bước nên không đổi) · H21d (NguyenLieu.jsx không có ô hao hụt).
+
+== Sau khi vá (HEAD): node cong_cu/thu_HAOHUT1.js → 97 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HAOHUT1.js: 97
+# Chat bàn 43 ghép main ace9f2cd (#119 KHO-MON-1): tab Hao hụt vào hàng Thiết lập → D1b của thu_KHOMON1 (danh sách trắng tab) thêm "Hao hụt" (LUAT §6.7)
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+
+== Đột biến: python3 viec/HAO-HUT-1/dot_bien.py → ĐỐI CHỨNG XANH 97 đạt · 0 hỏng · TỔNG: 45 đột biến · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0
+   (vòng sửa 4 thêm 8: VS-GIA-NULL-MUON · VS-NHOM-0-TRUTHY · VS-MAC-DINH-0-OR · VS-TRONG-MUC-KHONG-DOI-DV · VS-CO-GIA-KHI-KHONG-LECH · VS-NGAY-AO ·
+    VS-NHOM-KHONG-MANG · VS-ID-0)
+   (vòng sửa 2 thêm 12: VS-KY-CAN-TREN · VS-CONG-DAT-HANG · VS-KHONG-KEP-0 · VS-TRONG-MUC-0 · VS-MAC-DINH-KHONG-XOA · BV-ROLLBACK · VS-HOPLE-THO ·
+    VS-BANG-CAN-TREN · VS-BANG-CAN-DUOI · VS-366-HUT · VS-366-NOI · VS-THIEU-DA-DUNG-0)
+   (vòng sửa 1 thêm VS-HUY-KHONG-CAN-DUOI → H12h, VS-AP-BAN-GIAO-AN → K2c — hai đột biến soát vòng 1 dựng, SỐNG trên bài cũ)
