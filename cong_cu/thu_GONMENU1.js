@@ -143,6 +143,8 @@ async function phanClient() {
   k('B3d Kho chọn tab đầu theo ?muc= (useSearchParams, get(\'muc\')), chỉ nhận mã tab CÓ THẬT; tab Thiết lập chỉ khi chủ / quản lý',
     /useSearchParams/.test(idx) && /const hopLe = \(ma\) => TAB_CHINH\.some\(\(t\) => t\.ma === ma\) \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx)
     && /useState\(\(\) => \(hopLe\(timKiem\.get\('muc'\)\) \? timKiem\.get\('muc'\) : 'viec'\)\)/.test(idx));
+  const hasOwnMoi = tatCa.filter(([, s]) => /Object\.hasOwn\b/.test(s)).map(([p]) => p);
+  k('B3f client/src không dùng Object.hasOwn (Safari < 15.4 / Chrome < 93 ném TypeError — duongMoiCuaThe bọc MỌI trang /settings; luật R8 của GIAODIEN-4)', hasOwnMoi.length === 0, js(hasOwnMoi));
   const conLoiCu = tatCa.filter(([, s]) => /the=products|the=inPhieu/.test(s)).map(([p]) => p);
   k('B3e grep client/src: không còn chuỗi trỏ tới /settings?the=products hay ?the=inPhieu', conLoiCu.length === 0, js(conLoiCu));
 
