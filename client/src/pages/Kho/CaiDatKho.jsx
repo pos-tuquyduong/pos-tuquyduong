@@ -9,6 +9,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
+import { useAuth } from '../../contexts/AuthContext';
+import InPhieu from '../CaiDat/InPhieu';
 
 const GIAO = { nv: 'Nhân viên', sang: 'Ca sáng / đầu ngày', toi: 'Ca tối / cuối ngày', ql: 'Quản lý', tat_ca: 'Mọi người' };
 const LOAI = { bangiao: 'Nhận bàn giao', phache: 'Pha chế', kiemke: 'Kiểm kê' };
@@ -19,6 +21,7 @@ const soPT = (v) => (String(v).trim() === '' ? null : String(v).trim().replace('
 
 export default function CaiDatKho({ vaiTro }) {
   const chuQuan = vaiTro === 'owner';
+  const { hasPermission } = useAuth();
   const [cd, setCd] = useState(null);
   const [mau, setMau] = useState([]);
   const [nl, setNl] = useState([]);
@@ -138,6 +141,11 @@ export default function CaiDatKho({ vaiTro }) {
             .then((xong) => xong && setNguong({}))}>Lưu ngưỡng</button>
         {nutLuuPT}
       </div>
+
+      {hasPermission('manage_settings') && (<>
+      <h4 className="kho-muc">In phiếu kho</h4>
+      <InPhieu />   {/* GON-MENU-1: dời từ Cài đặt › In phiếu kho, nguyên vẹn */}
+      </>)}
     </div>
   );
 }

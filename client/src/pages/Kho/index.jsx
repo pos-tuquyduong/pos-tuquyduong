@@ -15,6 +15,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Package } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4b
 import { coChuaLuu } from '../../components/thayDoiKho.js';   // KHO-MON-1: hỏi trước khi bỏ thay đổi chưa lưu
 import { useAuth } from '../../contexts/AuthContext';
@@ -36,6 +37,7 @@ import HaoHut from './HaoHut';   // HAO-HUT-1
 import TheNguyenLieu from './TheNguyenLieu';   // KHO-GON-2
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
 import HopHoi from './HopHoi';
+import NhomGiaBan from '../CaiDat/NhomGiaBan';   // GON-MENU-1: thành phần dùng chung — Settings không còn bản nào
 import './kho.css';
 import './inPhieuKho.css';
 
@@ -43,14 +45,15 @@ const HOI_CHO_DUYET_MS = 30000;
 const TAB_CHINH = [
   { ma: 'viec', ten: 'Việc hôm nay' },
   { ma: 'pc', ten: 'Pha chế' },
+  { ma: 'ton', ten: 'Tồn kho' },
   { ma: 'nh', ten: 'Nhận hàng' },
   { ma: 'ps', ten: 'Phát sinh' },
-  { ma: 'ton', ten: 'Tồn kho' },
-  { ma: 'phieu', ten: 'Phiếu' },
   { ma: 'dh', ten: 'Đặt hàng' },
+  { ma: 'phieu', ten: 'Phiếu' },
 ];
 const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
+  { ma: 'nhomgia', ten: 'Nhóm & giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món
   { ma: 'nl', ten: 'Nguyên liệu' },
   { ma: 'dm', ten: 'Định mức' },
   { ma: 'haohut', ten: 'Hao hụt' },   // HAO-HUT-1 (chủ / quản lý — chỉ hiện trong Thiết lập)
@@ -59,10 +62,14 @@ const TAB_THIET_LAP = [
 const laThietLap = (ma) => TAB_THIET_LAP.some((t) => t.ma === ma);
 
 export default function Kho() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
-  const [tab, setTab] = useState('viec');
+  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Nhóm & giá bán: manage_settings như thẻ cũ)
+  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Việc hôm nay
+  const [timKiem] = useSearchParams();
+  const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
+  const [tab, setTab] = useState(() => (hopLe(timKiem.get('muc')) ? timKiem.get('muc') : 'viec'));
   const [hoi, setHoi] = useState(null);   // KHO-MON-1: hộp hỏi khi đổi tab lúc còn thay đổi chưa lưu
   const [soMoi, setSoMoi] = useState(0);   // KHO-GON-1: diễn biến chưa xem của người đang đăng nhập
   const [phieuMo, setPhieuMo] = useState(null);
@@ -116,7 +123,7 @@ export default function Kho() {
               {TAB_CHINH.map(nutTab)}
               {quanLy && <button className={`kho-tab thiet-lap ${laThietLap(tab) ? 'on' : ''}`} onClick={() => doiTab(laThietLap(tab) ? tab : 'sp')}>Thiết lập</button>}
             </div>
-            {quanLy && laThietLap(tab) && <div className="kho-tabs kho-tabs-con">{TAB_THIET_LAP.map(nutTab)}</div>}
+            {quanLy && laThietLap(tab) && <div className="kho-tabs kho-tabs-con">{TAB_THIET_LAP.filter(duoc).map(nutTab)}</div>}
           </>
         )}
         {phieuMo && <XemPhieu id={phieuMo} vaiTro={vaiTro} tenDangNhap={user?.username} moPhieu={setPhieuMo} dong={dongPhieu} />}
@@ -139,6 +146,7 @@ export default function Kho() {
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
         {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
         {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
+        {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
         {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
         </div>
       </div>

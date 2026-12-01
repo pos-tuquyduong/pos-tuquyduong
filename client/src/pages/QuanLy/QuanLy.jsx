@@ -5,13 +5,13 @@
  */
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Coffee, Users, Megaphone, Wallet, UserCog, Store, LayoutGrid, ChevronRight } from 'lucide-react';
+import { Users, Megaphone, Wallet, UserCog, Store, LayoutGrid, ChevronRight } from 'lucide-react';
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4
 import { useAuth } from '../../contexts/AuthContext';
 import { timMuc, nutDuyNhat } from './menu';
 
 // GIAO-DIEN-4 E1: tên icon (menu.js, mỗi nhóm một tên) → icon lucide. Tên lạ → LayoutGrid, không vỡ màn.
-const ICON_NHOM = { Coffee, Users, Megaphone, Wallet, UserCog, Store };
+const ICON_NHOM = { Users, Megaphone, Wallet, UserCog, Store };
 
 export default function QuanLy() {
   const { hasPermission, user } = useAuth();

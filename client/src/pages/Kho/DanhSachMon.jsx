@@ -1,6 +1,8 @@
 /**
  * KHO-MON-1 A1 · A2 · C4 · D2 — danh sách món theo NHÓM MÓN (= tab quầy / App, pos_nhom_mon, đúng thứ tự); "Chưa xếp nhóm" cuối.
  * Ngay trong danh sách: "+ Nhóm mới", bút chì đổi tên, ↑ ↓ thứ tự nhóm (route NHOM-MON-1), "Sắp thứ tự" món trong nhóm (/thu-tu-mon).
+ * GON-MENU-1 B5: nhóm Topping cố định chỉ có chữ "nhóm cố định"; nhóm KHÔNG còn món nào (kể cả món ẩn) có nút "Xoá nhóm" ở bút chì. B6: trong "Sắp thứ tự" có
+ * nút "Xếp theo bán chạy (30 ngày)" — máy chủ đếm số phần, màn xếp (xepBanChay) rồi lưu bằng CÙNG đường PUT /products/nhom-thu-tu.
  * Chip "Chưa sẵn sàng bán N" = đúng danh sách + số máy chủ trả (/kho/mon-chua-san — cùng vị từ quầy chặn bán), không xét lại ở màn.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -8,7 +10,7 @@ import { Check, Pencil, TriangleAlert } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import AnhMon from '../BanHang/AnhMon';
-import { boDau } from './chung';
+import { boDau, soMonNhom, xepBanChay } from './chung';
 
 const KIEU = { pha_tai_cho: 'Pha khi có đơn', lam_san: 'Làm sẵn' };   // không có trong bảng = chưa định lượng
 // Giá NULL = chưa có giá; giá 0 thật (hàng tặng) hợp lệ. MỘT vị từ cho cả số đếm lẫn lọc.
@@ -22,6 +24,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState(null);   // null | 'gia' | 'san'
   const [sapXep, setSapXep] = useState(false);
+  const [dem, setDem] = useState({});   // B6: { mã nhóm: số phần 30 ngày } sau khi bấm Xếp theo bán chạy — chỉ hiện khi đang sắp
   const [nhap, setNhap] = useState(null);   // { ma: null (nhóm mới) | mã nhóm, ten }
   const [dang, setDang] = useState(false);
   const nhom = dl.nhom_mon;
@@ -43,10 +46,21 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   const luuNhom = () => (nhap.ma
     ? lam(() => api.put(`/products/nhom/${nhap.ma}`, { ten: nhap.ten }), 'Đã đổi tên nhóm', 'đổi tên nhóm')
     : lam(() => api.post('/products/nhom', { ten: nhap.ten }), `Đã thêm nhóm ${nhap.ten}`, 'thêm nhóm'));
+  const datThuTuNhom = (ma) => api.put('/products/nhom-thu-tu', { ma });   // MỘT đường lưu thứ tự nhóm (một giao dịch ở máy chủ) cho ↑ ↓ và cho xếp theo bán chạy
   const doiNhom = (i, d) => {
     const ma = nhom.map((n) => n.ma);
     [ma[i], ma[i + d]] = [ma[i + d], ma[i]];
-    return lam(() => api.put('/products/nhom-thu-tu', { ma }), 'Đã đổi thứ tự nhóm', 'đổi thứ tự nhóm');
+    return lam(() => datThuTuNhom(ma), 'Đã đổi thứ tự nhóm', 'đổi thứ tự nhóm');
+  };
+  const xepBan = () => lam(async () => {
+    const r = await api.get('/products/nhom/ban-chay');
+    const d = Object.fromEntries(r.data.map((x) => [x.ma, x.so_phan]));
+    setDem(d);
+    await datThuTuNhom(xepBanChay(nhom, d));
+  }, 'Đã xếp nhóm theo bán chạy 30 ngày — vẫn đổi tay được bằng ↑ ↓', 'xếp nhóm theo bán chạy');
+  const con = nhap?.ma ? soMonNhom(dl, nhap.ma) : 0;   // B5: số món (kể cả ẩn) của nhóm đang sửa
+  const xoaNhom = () => {
+    if (window.confirm(`Xoá nhóm "${nhom.find((g) => g.ma === nhap.ma)?.ten || ''}"? Chỉ xoá được nhóm không còn món.`)) return lam(() => api.delete(`/products/nhom/${nhap.ma}`), 'Đã xoá nhóm', 'xoá nhóm');
   };
   const doiMon = (n, i, d) => {   // gửi ĐỦ mọi món của nhóm (cả món ẩn) theo thứ tự mới — máy chủ kiểm đủ
     const id = dl.san_pham.filter((p) => p.category === n.ma).map((p) => p.id);
@@ -74,7 +88,8 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
         <input className="input" placeholder="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
         {quanLy && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}
         {quanLy && <button className="btn btn-outline" onClick={() => setNhap({ ma: null, ten: '' })}>+ Nhóm mới</button>}
-        {quanLy && <button className="kho-chip" aria-pressed={sapXep} onClick={() => setSapXep(!sapXep)}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
+        {quanLy && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
+        {sapXep && quanLy && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
       </div>
       {nhap && (
         <div className="kho-hang" style={{ marginTop: '0.5rem' }}>
@@ -82,6 +97,8 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             onChange={(e) => setNhap({ ...nhap, ten: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && nhap.ten.trim()) luuNhom(); }} />
           <button className="btn btn-primary" disabled={dang || !nhap.ten.trim()} onClick={luuNhom}>{dang ? 'Đang lưu…' : 'Lưu nhóm'}</button>
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Huỷ</button>
+          {nhap.ma && <button className="btn btn-outline" disabled={dang || con > 0} onClick={xoaNhom}>Xoá nhóm</button>}
+          {con > 0 && <span className="kho-nho">còn {con} món (kể cả món ẩn) — chuyển món sang nhóm khác trước</span>}
         </div>
       )}
       {theoNhom.map((n) => {
@@ -90,7 +107,9 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
           <div key={n.ma ?? 'chua'}>
             <div className="kho-nhom-dau">
               <h3 className="card-title">{n.ten}</h3>
+              {n.co_dinh && <span className="kho-nho">nhóm cố định</span>}
               {quanLy && n.ma && !n.co_dinh && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Đổi tên nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten })}><Pencil size={14} /></button>}
+              {sapXep && dem[n.ma] != null && <span className="kho-nho">{dem[n.ma]} phần</span>}
               {quanLy && sapXep && n.ma && <>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm lên" disabled={dang || i <= 0} onClick={() => doiNhom(i, -1)}>↑</button>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm xuống" disabled={dang || i >= nhom.length - 1} onClick={() => doiNhom(i, 1)}>↓</button>

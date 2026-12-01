@@ -197,6 +197,7 @@ async function phanMayChu() {
   app.use(express.json());
   app.use('/api/pos/products', require(path.join(MAY_CHU, 'routes', 'products.js')));
   app.use('/api/pos/kho', require(path.join(MAY_CHU, 'kho', 'duong.js')));
+  app.use('/api/pos/product-groups', require(path.join(MAY_CHU, 'routes', 'product-groups.js')));
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api/pos`;
   noiLai();
@@ -297,6 +298,29 @@ async function phanMayChu() {
     k('B5l nhóm Topping → 409 NHOM_CO_DINH (kể cả chủ quán), vẫn còn nguyên', la(tp, 409, 'NHOM_CO_DINH') && !!(await mot("SELECT 1 AS c FROM pos_nhom_mon WHERE ma = 'topping'")), moTa(tp));
     const nv = await goi('nv', 'DELETE', `/products/nhom/${gW}`);
     k('B5m nhân viên xoá nhóm → 403', la(nv, 403), moTa(nv));
+  });
+
+  muc('[C] Nhóm sản phẩm khách mới — hàm dùng chung (CaiDat/nhomKhachMoi.js) chạy THẬT với api trỏ vào máy chủ thử');
+  await chay('KM', async () => {
+    // api của client dùng import.meta.env (không chạy được trong node) → chép module sang thư mục tạm, thay dòng import bằng api gọi thẳng máy chủ thử.
+    const nguon = doc('pages', 'CaiDat', 'nhomKhachMoi.js');
+    const stub = `const api = { get: async (u) => (await fetch(${JSON.stringify(goc)} + u, { headers: { Authorization: 'Bearer ${the.chu}' } })).json(),
+      put: async (u, b) => (await fetch(${JSON.stringify(goc)} + u, { method: 'PUT', headers: { Authorization: 'Bearer ${the.chu}', 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json() };`;
+    const dich = path.join(THU_MUC, 'nhomKhachMoi.mjs');
+    fs.writeFileSync(dich, nguon.replace(/import \{ api \} from '[^']*';/, stub));
+    const m = await import(pathToFileURL(dich).href);
+    const truoc = await f(m, 'taiNhomKhachMoi')();
+    const dsKhoa = ['tea_101', 'juice_7', 'loai_co_gach_9'];
+    const so = await f(m, 'luuNhomKhachMoi')(new Set(dsKhoa));
+    const doc2 = await f(m, 'taiNhomKhachMoi')();
+    const that = await goi('chu', 'GET', '/product-groups/khach_moi/members');
+    k('KM1 lưu 3 món → trả 3; tải lại ra ĐÚNG tập đó; máy chủ có đủ 3 dòng (type có dấu "_" tách đúng id ở cuối)',
+      so === 3 && js([...doc2].sort()) === js([...dsKhoa].sort()) && (that.j.data?.members || []).length === 3
+      && (that.j.data?.members || []).some((x) => x.sx_product_type === 'loai_co_gach' && x.sx_product_id === 9), js([so, [...doc2], that.j]));
+    k('KM2 lưu tập rỗng → xoá hết (máy chủ thay thế toàn bộ), tải lại rỗng', await f(m, 'luuNhomKhachMoi')(new Set()) === 0 && (await f(m, 'taiNhomKhachMoi')()).size === 0 && truoc instanceof Set);
+    const t = new Set(['a_1']);
+    const doi = f(m, 'doiThanhVien');
+    k('KM3 doiThanhVien tick / bỏ tick, KHÔNG sửa tập cũ', doi(t, 'b_2').has('b_2') && !t.has('b_2') && !doi(t, 'a_1').has('a_1') && t.has('a_1'));
   });
   await new Promise((ok) => sv.close(ok));
 }

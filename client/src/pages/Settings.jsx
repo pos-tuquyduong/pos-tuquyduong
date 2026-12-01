@@ -1,16 +1,14 @@
 // Settings.jsx - HOÀN CHỈNH với Quản lý Nhân viên + Backup + HÓA ĐƠN (Phase A)
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, api } from '../utils/api';
+import { productsApi, usersApi } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
-import ThanhLuu from '../components/ThanhLuu';
-import { Save, Plus, Users, Package, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat } from 'lucide-react';
+import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import GioHoatDong from './CaiDat/GioHoatDong';
-import InPhieu from './CaiDat/InPhieu';   // KHO-IN-1: khổ + số bản in phiếu kho
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
 import CaiDatGiaoHang from './CaiDat/GiaoHang';   // GIAO-1
@@ -20,12 +18,11 @@ import HangThe from './CaiDat/HangThe';   // HANG-1: thẻ Hạng thành viên (
 import GoiNap from './CaiDat/GoiNap';   // NAP-1: thẻ Gói nạp tiền (quyền quản lý sản phẩm)
 import TichDiem from './CaiDat/TichDiem';   // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng
 import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao lưu tự động lên Google Drive (chỉ chủ quán)
-import ToppingToiDa from './CaiDat/ToppingToiDa';   // TOPPING-2: số phần tối đa mỗi topping / ly
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import CaiDatChuong from '../components/CaiDatChuong';
-import { FormThongTinMon } from '../components/ThongTinMon';
+import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Nhóm & giá bán
 
 
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
@@ -37,31 +34,30 @@ export default function Settings() {
   const { hasPermission, isAdmin } = useAuth();
 
   // Đúng thứ tự các nút tab hiện trên màn hình — dùng để tự chọn tab đầu tiên người dùng
-  // THẬT SỰ có quyền, tránh trường hợp mặc định 'products' bị ẩn nút nhưng nội dung tab đó
+  // THẬT SỰ có quyền, tránh trường hợp tab mặc định bị ẩn nút nhưng nội dung tab đó
   // (không ai bấm được) vẫn là tab đang chọn ngầm, không tab nào sáng lên.
   const TAB_PERMISSION = {
-    products: 'manage_settings', packages: 'manage_users', goiNap: 'manage_products', users: 'manage_users',
+    packages: 'manage_users', goiNap: 'manage_products', users: 'manage_users',
     permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_settings',
     rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings',
-    tiers: 'manage_promotions', gioHoatDong: 'manage_settings', inPhieu: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
+    tiers: 'manage_promotions', gioHoatDong: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
     appKh: 'chi_chu_quan', pin: 'chi_chu_quan',
   };
   // GIAO-DIEN-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= → vẫn là trang Cài đặt đủ hàng nhóm / thẻ.
   const TEN_THE = {
-    products: 'Giá bán & nhóm món', packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
+    packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
     backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa',
-    inPhieu: 'In phiếu kho', manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán',
+    manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán',
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
   const theHopLe = (t) => !!t && !!TAB_PERMISSION[t] && hasPermission(TAB_PERMISSION[t]);
   const theRieng = !!theUrl;
-  const firstVisibleTab = Object.keys(TAB_PERMISSION).find(t => hasPermission(TAB_PERMISSION[t])) || 'products';
+  const firstVisibleTab = Object.keys(TAB_PERMISSION).find(t => hasPermission(TAB_PERMISSION[t])) || 'users';
 
   const [tab, setTab] = useState(theHopLe(theUrl) ? theUrl : firstVisibleTab);
   useEffect(() => { if (theHopLe(theUrl) && theUrl !== tab) setTab(theUrl); }, [theUrl]);
   const [products, setProducts] = useState([]);
-  const [monMoThongTin, setMonMoThongTin] = useState(null); // KH-SP-1: món đang mở ô "Thông tin món" (unique id)
   const [users, setUsers] = useState([]);
   const [permissions, setPermissions] = useState({});
   const [allPerms, setAllPerms] = useState([]);
@@ -140,25 +136,10 @@ export default function Settings() {
 
   useEffect(() => { loadData(); }, [tab]);
 
-  // POS-MOTNUTLUU-v1: chup khi tai xong HAN (loading ve false), khong chup
-  // giua chung. Chi phu thuoc [tab, loading] nen KHONG chay lai khi nguoi
-  // dung go gia — neu phu thuoc products thi ban chup bi ghi de va so thay
-  // doi luon bang 0.
-  useEffect(() => {
-    if (tab === 'products' && !loading) {
-      chupLaiGia(products, signupGroupMembers);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, loading]);
-
   const loadData = async () => {
     setLoading(true);
     try {
-      if (tab === 'products') {
-        const data = await productsApi.list({ active: '' });
-        setProducts(data);
-        await loadSignupGroup();
-      } else if (tab === 'packages') {
+      if (tab === 'packages') {
         await loadPackages();
       } else if (tab === 'users') {
         const data = await usersApi.list();
@@ -217,25 +198,8 @@ export default function Settings() {
   };
 
   // Bước 1 — nhóm sản phẩm "khach_moi": load thành viên hiện có, đổ vào Set để tick sẵn checkbox
-  const loadSignupGroup = async () => {
-    const data = await pkgApi('GET', '/api/pos/product-groups/khach_moi/members');
-    if (data.success) {
-      const keys = data.data.members.map(m => `${m.sx_product_type}_${m.sx_product_id}`);
-      setSignupGroupMembers(new Set(keys));
-    }
-  };
-
-  const toggleSignupGroupMember = (uniqueId) => {
-    setSignupGroupMembers(prev => {
-      const next = new Set(prev);
-      if (next.has(uniqueId)) next.delete(uniqueId); else next.add(uniqueId);
-      return next;
-    });
-  };
-
-  // ═══ POS-MOTNUTLUU-v1 ════════════════════════════════════════════════
-  // Ban chup luc vua tai xong, de biet dong nao da bi sua.
-  const [banChupGia, setBanChupGia] = useState(null);
+  const loadSignupGroup = async () => setSignupGroupMembers(await taiNhomKhachMoi());
+  const toggleSignupGroupMember = (uniqueId) => setSignupGroupMembers((prev) => doiThanhVien(prev, uniqueId));
 
   // ═══ POS-BOCUC-v1: gom 9 the thanh 3 nhom ════════════════════════════
   // CHI la lop hien thi. `tab` giu nguyen y nghia, moi nut van goi setTab
@@ -244,7 +208,7 @@ export default function Settings() {
   // thi mo dung the dau tien HO XEM DUOC.
   const NHOM_THE = [
     { ma: 'ban', ten: 'Bán hàng', the: [
-      ['products', 'manage_settings'], ['packages', 'manage_users'], ['goiNap', 'manage_products'], ['gioHoatDong', 'manage_settings'], ['inPhieu', 'manage_settings'], ['manKhach', 'manage_settings'], ['giaoHang', 'manage_settings'],
+      ['packages', 'manage_users'], ['goiNap', 'manage_products'], ['gioHoatDong', 'manage_settings'], ['manKhach', 'manage_settings'], ['giaoHang', 'manage_settings'],
     ]},
     { ma: 'khach', ten: 'Khách hàng', the: [
       ['loyalty', 'manage_settings'], ['signup', 'manage_settings'],
@@ -280,15 +244,9 @@ export default function Settings() {
   // Doi the LA tai lai du lieu tu may chu (useEffect [tab]) — phan gia vua
   // go ma chua luu se bi ghi de va MAT, khong canh bao gi. Truoc day chi mat
   // khi bam the khac; hang nhom moi them mot duong nua de mat.
-  // BAO-1b: the nao co thanh "Co thay doi chua luu" (ThanhLuu) tu ghi vao thayDoiKho -> coChuaLuu() hoi lai o day; the Gia ban co phep dem rieng.
+  // BAO-1b: the nao co thanh "Co thay doi chua luu" (ThanhLuu) tu ghi vao thayDoiKho -> coChuaLuu() hoi lai o day.
   const doiThe = (t) => {
-    if (t !== tab && tab === 'products') {
-      const n = demThayDoi();
-      if (n > 0 && !window.confirm(
-        `Còn ${n} thay đổi chưa lưu ở bảng giá. Rời đi sẽ mất. Vẫn rời?`
-      )) return false;
-    }
-    if (t !== tab && tab !== 'products' && coChuaLuu() && !window.confirm('Còn thay đổi chưa lưu ở thẻ này. Rời đi sẽ mất. Vẫn rời?')) return false;
+    if (t !== tab && coChuaLuu() && !window.confirm('Còn thay đổi chưa lưu ở thẻ này. Rời đi sẽ mất. Vẫn rời?')) return false;
     setTab(t);
     return true;
   };
@@ -308,64 +266,11 @@ export default function Settings() {
   };
   // ═══ het POS-BOCUC-v1 ════════════════════════════════════════════════
 
-  // Chup lai: goi sau khi tai danh sach va sau khi luu xong.
-  const chupLaiGia = (ds, nhom) => {
-    setBanChupGia({
-      gia: JSON.stringify((ds || []).map(p => [
-        `${p.sx_product_type}_${p.sx_product_id}`, p.price ?? null, !!p.is_special_group,
-      ])),
-      nhom: JSON.stringify(Array.from(nhom || []).sort()),
-    });
-  };
-
-  // Dem so dong da sua. Tick voucher khong gan voi dong nao cu the nen dem
-  // rieng: co doi tap hop hay khong (0 hoac 1).
-  const demThayDoi = () => {
-    if (!banChupGia) return 0;
-    let n = 0;
-    try {
-      const cu = new Map(JSON.parse(banChupGia.gia).map(x => [x[0], x]));
-      for (const p of products) {
-        const k = `${p.sx_product_type}_${p.sx_product_id}`;
-        const c = cu.get(k);
-        if (!c) { n++; continue; }
-        if ((p.price ?? null) !== c[1] || !!p.is_special_group !== c[2]) n++;
-      }
-      if (JSON.stringify(Array.from(signupGroupMembers).sort()) !== banChupGia.nhom) n++;
-    } catch { return 0; }
-    return n;
-  };
-
-  // MOT nut luu CA HAI. Khong viet lai hai ham cu — goi lan luot, hai duong
-  // may chu giu nguyen ven.
-  const luuTatCaThayDoi = async () => {
-    // CHI chup lai khi CA HAI thanh cong. Luu hong ma van chup thi nut ve 0
-    // va nguoi dung tuong da luu xong — mat phan vua go ma khong biet.
-    const okGia = await savePrices();
-    const okNhom = await saveSignupGroup();
-    if (okGia && okNhom) {
-      chupLaiGia(products, signupGroupMembers);
-    } else {
-      baoLoi('Chưa lưu được hết', 'Số thay đổi vẫn còn, bấm Lưu lại để thử.');
-    }
-  };
-  // ═══ het POS-MOTNUTLUU-v1 ════════════════════════════════════════════
-
   const saveSignupGroup = async () => {
     setSavingSignupGroup(true);
     try {
-      const members = Array.from(signupGroupMembers).map(key => {
-        // key có dạng "${sx_product_type}_${sx_product_id}" — product_type có thể chứa dấu "_",
-        // nên tách bằng cách lấy đúng sx_product_id ở cuối (phần số) thay vì split('_') ngây thơ.
-        const lastUnderscore = key.lastIndexOf('_');
-        return {
-          sx_product_type: key.slice(0, lastUnderscore),
-          sx_product_id: parseInt(key.slice(lastUnderscore + 1), 10),
-        };
-      });
-      const data = await pkgApi('PUT', '/api/pos/product-groups/khach_moi/members', { members });
-      if (data.success) baoXong(`Đã lưu nhóm sản phẩm khách mới (${data.data.count} món)`); else baoLoiTu('lưu nhóm sản phẩm', data);
-      return !!data.success;   // POS-MOTNUTLUU-v1: may chu tra success=false cung la HONG
+      baoXong(`Đã lưu nhóm sản phẩm khách mới (${await luuNhomKhachMoi(signupGroupMembers)} món)`);
+      return true;
     } catch (err) {
       baoLoiTu('lưu nhóm sản phẩm', err);
       return false;
@@ -430,35 +335,6 @@ export default function Settings() {
 
   // Products functions
   const getUniqueId = (p) => `${p.sx_product_type}_${p.sx_product_id}`;
-
-  const updatePrice = (uniqueId, price) => {
-    setProducts(products.map(p => 
-      getUniqueId(p) === uniqueId ? { ...p, price: parseInt(price) || 0 } : p
-    ));
-  };
-
-  const updateSpecialGroup = (uniqueId, checked) => {
-    setProducts(products.map(p =>
-      getUniqueId(p) === uniqueId ? { ...p, is_special_group: checked } : p
-    ));
-  };
-
-  const savePrices = async () => {
-    setSaving(true);
-    try {
-      await productsApi.updatePricesBatch(products.map(p => ({ 
-        sx_product_type: p.sx_product_type,
-        sx_product_id: p.sx_product_id,
-        code: p.code,
-        name: p.name,
-        price: p.price,
-        is_special_group: !!p.is_special_group
-      })));
-      baoXong('Đã lưu giá thành công');
-      return true;   // POS-MOTNUTLUU-v1: bao cho nut gop biet da luu duoc
-    } catch (err) { baoLoiTu('lưu giá bán', err); return false; }
-    finally { setSaving(false); }
-  };
 
   // Danh sách SĐT đã claim ưu đãi khách mới — xem trực tiếp trong app, phục vụ đối soát/marketing
   const [claimedSignupCodes, setClaimedSignupCodes] = useState([]);
@@ -965,11 +841,6 @@ export default function Settings() {
         </div>
 
         <div className="flex gap-1 mb-2" style={{ flexWrap: 'wrap' }}>
-          {theTrongNhom.includes('products') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'products' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('products')}>
-            <Package size={16} /> Giá bán
-          </button>
-          )}
           {theTrongNhom.includes('packages') && hasPermission('manage_users') && (
           <button className={`btn ${tab === 'packages' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('packages')}
             style={{ background: tab === 'packages' ? '#7c3aed' : undefined, borderColor: tab === 'packages' ? '#7c3aed' : undefined }}>
@@ -984,11 +855,6 @@ export default function Settings() {
           {theTrongNhom.includes('gioHoatDong') && hasPermission('manage_settings') && (
           <button className={`btn ${tab === 'gioHoatDong' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('gioHoatDong')}>
             🕘 Giờ hoạt động
-          </button>
-          )}
-          {theTrongNhom.includes('inPhieu') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'inPhieu' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('inPhieu')}>
-            🖨 In phiếu kho
           </button>
           )}
           {theTrongNhom.includes('manKhach') && hasPermission('manage_settings') && (
@@ -1068,142 +934,7 @@ export default function Settings() {
         )}
 
         <div className="card">
-          {loading ? <div className="loading">Đang tải...</div> : tab === 'products' ? (
-            /* TAB GIÁ BÁN */
-            <>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>Giá sửa ở Kho › Sản phẩm; ở đây chỉnh nhóm đặc biệt và món tặng khách mới.</p>
-              <NhomMon duocSua={hasPermission('manage_settings')} />
-              <ToppingToiDa />
-              {/* POS-MOTNUTLUU-v1: MOT nut luu ca gia lan tick voucher.
-                  Truoc day hai nut rieng cho cung mot bang, kem mot dong giai
-                  thich — go gia xong bam nham nut la mat phan vua go. */}
-              <div className="flex flex-between mb-2">
-                <div className="card-title" style={{ margin: 0 }}>Quản lý giá bán</div>
-                {(() => {
-                  const soDoi = demThayDoi();
-                  const dangLuu = saving || savingSignupGroup;
-                  return (
-                    <button
-                      className={`btn ${soDoi > 0 ? 'btn-primary' : 'btn-outline'}`}
-                      onClick={luuTatCaThayDoi}
-                      disabled={dangLuu || soDoi === 0}
-                      title={soDoi > 0
-                        ? `${soDoi} dòng đã sửa — lưu cả giá và tick voucher trong một lần`
-                        : 'Chưa sửa gì'}
-                    >
-                      <Save size={16} />{' '}
-                      {dangLuu ? 'Đang lưu...' : soDoi > 0 ? `Lưu thay đổi (${soDoi})` : 'Chưa có thay đổi'}
-                    </button>
-                  );
-                })()}
-              </div>
-              <ThanhLuu id="gia-ban" coDoi={demThayDoi() > 0} dangLuu={saving || savingSignupGroup} onLuu={luuTatCaThayDoi} onBo={loadData} />
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Mã</th>
-                    <th>Tên SP</th>
-                    <th>Loại</th>
-                    <th>Giá bán (VND)</th>
-                    {/* POS-BOCUC-v1: 2 cot o vuong -> 1 cot nhan bam duoc */}
-                    <th>
-                      Áp dụng cho
-                      <div style={{ fontWeight: 400, fontSize: '0.75rem', color: '#9ca3af' }}>
-                        bấm để bật hoặc tắt
-                      </div>
-                    </th>
-                    <th>Trạng thái</th>
-                    <th>Thông tin món</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products.map(p => (
-                    <Fragment key={getUniqueId(p)}>
-                    <tr>
-                      <td>
-                        <span style={{ marginRight: '0.25rem' }}>{p.icon || (p.category === 'tea' ? '🍵' : '🥤')}</span>
-                        <strong style={{ color: p.color || '#333' }}>{p.code}</strong>
-                      </td>
-                      <td>{p.name}</td>
-                      <td>
-                        <span style={{ 
-                          padding: '0.25rem 0.5rem', 
-                          borderRadius: '4px',
-                          background: p.category === 'tea' ? '#fffbeb' : '#f0fdf4',
-                          color: p.category === 'tea' ? '#f59e0b' : '#22c55e',
-                          fontSize: '0.85rem'
-                        }}>
-                          {p.nhom_ten || p.category}
-                        </span>
-                      </td>
-                      <td>
-                        <input 
-                          type="number" 
-                          className="input" 
-                          style={{ width: '120px' }} 
-                          value={p.price || ''} 
-                          placeholder="0"
-                          onChange={e => updatePrice(getUniqueId(p), e.target.value)} 
-                        />
-                      </td>
-                      {/* POS-BOCUC-v1: nhan bam duoc thay cho 2 o vuong.
-                          Dam = dang bat · mo vien dut = dang tat. Goi DUNG hai
-                          ham cu, khong viet lai gi. */}
-                      <td>
-                        {(() => {
-                          const kieu = (bat) => ({
-                            fontSize: '0.75rem', padding: '3px 10px', borderRadius: 12,
-                            marginRight: 6, cursor: 'pointer',
-                            background: bat ? '#fef3c7' : 'transparent',
-                            color: bat ? '#92400e' : '#9ca3af',
-                            border: bat ? 'none' : '1px dashed #d1d5db',
-                          });
-                          const dacBiet = !!p.is_special_group;
-                          const coVoucher = signupGroupMembers.has(getUniqueId(p));
-                          return (
-                            <>
-                              <button
-                                style={kieu(coVoucher)}
-                                onClick={() => toggleSignupGroupMember(getUniqueId(p))}
-                                title="Món này được phép áp voucher khách-mới (giảm 50% 1 món)"
-                              >
-                                Voucher KH mới
-                              </button>
-                              <button
-                                style={kieu(dacBiet)}
-                                onClick={() => updateSpecialGroup(getUniqueId(p), !dacBiet)}
-                                title="SP thuộc nhóm đặc biệt (vd cà phê) — nhận % giảm hạng riêng, khác % giảm thường"
-                              >
-                                SP đặc biệt
-                              </button>
-                            </>
-                          );
-                        })()}
-                      </td>
-                      <td>
-                        {p.is_active ? 
-                          <span className="badge badge-success">Đang bán</span> : 
-                          <span className="badge badge-gray">Tạm dừng</span>
-                        }
-                      </td>
-                      <td>
-                        <button className={`btn ${monMoThongTin === getUniqueId(p) ? 'btn-primary' : 'btn-outline'}`}
-                          onClick={() => setMonMoThongTin(monMoThongTin === getUniqueId(p) ? null : getUniqueId(p))}>
-                          {(p.nhu_cau?.length || p.the_chat?.length || p.mo_ta || p.cong_dung || p.thanh_phan) ? 'Sửa' : 'Nhập'}
-                        </button>
-                      </td>
-                    </tr>
-                    {monMoThongTin === getUniqueId(p) && (
-                      <tr><td colSpan={7} style={{ background: '#f9fafb' }}>
-                        <FormThongTinMon mon={p} onXong={(tt) => setProducts(ps => ps.map(x => getUniqueId(x) === getUniqueId(p) ? { ...x, ...tt } : x))} />
-                      </td></tr>
-                    )}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          ) : tab === 'packages' ? (
+          {loading ? <div className="loading">Đang tải...</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
               <div className="flex flex-between mb-2">
@@ -2106,8 +1837,6 @@ export default function Settings() {
             </>
           ) : tab === 'gioHoatDong' ? (
             <><GioHoatDong /><CaiDatChuong /></>   /* KH-MUA-1: chuông đơn App cùng thẻ giờ hoạt động */
-          ) : tab === 'inPhieu' ? (
-            <InPhieu />
           ) : tab === 'manKhach' ? (
             <CaiDatManKhach />
           ) : tab === 'chuongTrinh' ? (
@@ -2393,70 +2122,5 @@ export default function Settings() {
         }
       `}</style>
     </>
-  );
-}
-
-// NHOM-MON-1: Cài đặt › Giá bán & nhóm món — MỘT danh sách nhóm cho quầy, App KH, Kho. Mã nhóm không đổi; chỉ tên, thứ tự, hai công tắc. Máy chủ chặn (409) xoá nhóm còn món / nhóm gốc.
-function NhomMon({ duocSua }) {
-  const [ds, setDs] = useState(null);
-  const [tenMoi, setTenMoi] = useState('');
-  const [suaMa, setSuaMa] = useState(null);
-  const [tenSua, setTenSua] = useState('');
-  const [xem, setXem] = useState([]);
-  const [dang, setDang] = useState(false);
-  const tai = async () => {
-    try {
-      const [n, x] = await Promise.all([api.get('/products/nhom'), api.get('/products/nhom/xem-truoc')]);
-      setDs(n.data || []); setXem(x.data || []);
-    } catch (e) { baoLoiTu('tải nhóm món', e); }
-  };
-  useEffect(() => { tai(); }, []);
-  const lam = async (viec, fn) => {
-    if (dang) return;
-    setDang(true);
-    try { await fn(); await tai(); } catch (e) { baoLoiTu(viec, e); } finally { setDang(false); }
-  };
-  const doiViTri = (i, d) => { const m = ds.map((g) => g.ma); [m[i], m[i + d]] = [m[i + d], m[i]]; return lam('đổi thứ tự', () => api.put('/products/nhom-thu-tu', { ma: m })); };
-  const nhomTrenApp = [...new Map(xem.map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
-  if (!ds) return null;
-  return (
-    <div className="card" style={{ marginBottom: '1rem', background: '#fafafa' }}>
-      <div className="card-title">Nhóm món</div>
-      <p style={{ fontSize: '0.85rem', color: '#666', margin: '0 0 0.5rem' }}>Tên và thứ tự ở đây đổi cho cả quầy, App khách hàng và Kho. Mã nhóm giữ nguyên nên ghi chú nhanh, voucher, đơn cũ không đổi.</p>
-      <table className="table">
-        <thead><tr><th>Nhóm</th><th>Hiện ở quầy</th><th>Hiện trên App</th>{duocSua && <th></th>}</tr></thead>
-        <tbody>
-          {ds.map((g, i) => (
-            <tr key={g.ma}>
-              <td>{suaMa === g.ma
-                ? <input className="input" value={tenSua} maxLength={40} onChange={(e) => setTenSua(e.target.value)} />
-                : <strong>{g.ten}</strong>}</td>
-              <td><input type="checkbox" checked={!!g.hien_quay} disabled={!duocSua || dang} onChange={(e) => lam('đổi hiện ở quầy', () => api.put(`/products/nhom/${g.ma}`, { hien_quay: e.target.checked ? 1 : 0 }))} /></td>
-              <td><input type="checkbox" checked={!!g.hien_app} disabled={!duocSua || dang} onChange={(e) => lam('đổi hiện trên App', () => api.put(`/products/nhom/${g.ma}`, { hien_app: e.target.checked ? 1 : 0 }))} /></td>
-              {duocSua && (
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="btn btn-outline" disabled={dang || i === 0} onClick={() => doiViTri(i, -1)}>Lên</button>{' '}
-                  <button className="btn btn-outline" disabled={dang || i === ds.length - 1} onClick={() => doiViTri(i, 1)}>Xuống</button>{' '}
-                  {suaMa === g.ma
-                    ? <button className="btn btn-primary" disabled={dang} onClick={() => lam('sửa tên nhóm', async () => { await api.put(`/products/nhom/${g.ma}`, { ten: tenSua }); setSuaMa(null); })}>Lưu tên</button>
-                    : <button className="btn btn-outline" disabled={dang} onClick={() => { setSuaMa(g.ma); setTenSua(g.ten); }}>Sửa tên</button>}{' '}
-                  <button className="btn btn-outline" disabled={dang} onClick={() => { if (window.confirm(`Xoá nhóm "${g.ten}"? Chỉ xoá được nhóm không còn món.`)) lam('xoá nhóm', () => api.delete(`/products/nhom/${g.ma}`)); }}><Trash2 size={14} /></button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {duocSua && (
-        <div className="flex gap-1 mt-1">
-          <input className="input" placeholder="Tên nhóm mới" value={tenMoi} maxLength={40} onChange={(e) => setTenMoi(e.target.value)} />
-          <button className="btn btn-primary" disabled={dang || !tenMoi.trim()} onClick={() => lam('thêm nhóm', async () => { await api.post('/products/nhom', { ten: tenMoi }); setTenMoi(''); })}><Plus size={16} /> Thêm nhóm</button>
-        </div>
-      )}
-      <div style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
-        <strong>Xem trước: khách thấy trên App</strong>
-        <div>{nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length} món)`).join(' · ') : 'Chưa có món nào hiện trên App'}</div>
-      </div>
-    </div>
   );
 }
