@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 24
+PHIEN_BAN: 25
 NGAY: 2026-11-30
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -33,7 +33,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /chuong-trinh` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, mo_ta, loai, dang_bat }` — chương trình đặc biệt đang bật và trong thời gian chạy; xem "Ghi chú v9" |
 | `GET /quang-cao` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `bay_gio, data[] { id, chu_dai, tieu_de, phu, chu_nut, dich, ma_mon, tu_gio, den_gio, uu_tien }` — dải quảng cáo + banner Trang chủ hôm nay; xem "Ghi chú v16" |
 | `GET /goi-nap` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, tra, vao }` — gói nạp đang bật, thứ tự quầy; xem "Ghi chú v17" |
-| `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, qr, hang, so_du_vi, co_mat_khau }` (`co_mat_khau` v22) — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
+| `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, qr, hang, so_du_vi, co_mat_khau, co_pin }` (`co_mat_khau` v22; `co_pin` v25 — xem "Ghi chú v25") — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
 | `PUT /toi` | có | `{ ten?, xung_ho?, dia_chi?, ngay_sinh? }` — ít nhất một khoá; xem "Hồ sơ" và "Ghi chú v9" | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh }` |
 | `POST /gia-han` | có | — | `token`, `het_han` — xem "Tự gia hạn" |
 | `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh }` — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19 |
@@ -52,6 +52,13 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
+
+### Ghi chú v25 — `co_pin` ở `GET /toi` + ảnh món 1000 × 1000 (ANH-MON-2, chủ quán 29.11 · 30.11)
+- `GET /toi` thêm `khach.co_pin` (true / false): khách ĐÃ đặt PIN hay chưa — App dùng để bắt đặt PIN sau lần nạp đầu. Quán / App không xem được PIN (POS chỉ giữ băm; câu trả
+  KHÔNG chứa `pin_code`). Đặt PIN → `true`; quầy xoá PIN → `false`. PIN lưu kiểu cũ (không băm) tính là chưa đặt → `false`. Chỉ `GET /toi` có trường này;
+  `xac-minh` / `PUT /toi` không đổi. App cũ bỏ qua trường lạ được.
+- Ảnh món (`anh` trong `/menu`): quầy thu về tối đa **1000 × 1000** (trước 400 × 400) và máy chủ nhận tới **200 KB** (trước 120 KB). Không đổi `anh` (vẫn đường dẫn tương đối hoặc `null`),
+  không đổi đường dẫn có phiên bản, cache, kiểu ảnh nhận. Ảnh tải trước đó (400 × 400) vẫn dùng được; quầy không tự tải lại ảnh cũ. Xem "Ghi chú v21".
 
 ### Ghi chú v22 — đăng nhập bằng mật khẩu, giữ đăng nhập 90 ngày, quên PIN (MATKHAU-1, chủ quán 11.11 · 29.11)
 - **Màn đăng nhập MỘT kiểu cho mọi SĐT:** ô SĐT + ô mật khẩu + nút "Đăng nhập bằng mã". POS KHÔNG cho biết SĐT có tài khoản / có mật khẩu hay không:
@@ -285,7 +292,7 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
 
 ### Ghi chú v21 — ảnh món (`anh` trong `/menu`, ANH-MON-1)
 - `anh` = đường dẫn TƯƠNG ĐỐI của ảnh món, dạng `/api/pos/products/anh/<id món>/<phiên bản>` (App ghép với địa chỉ máy chủ POS đang dùng cho `/api/kh`), hoặc `null`
-  khi món chưa có ảnh. Đọc KHÔNG cần token. Ảnh vuông (quầy thu về 400 × 400 trước khi tải lên; máy chủ chỉ kiểm kiểu thật JPEG / PNG / WebP và ≤ 120 KB). Đường dẫn mang phiên bản nội dung: đổi ảnh → đường dẫn mới; ảnh
+  khi món chưa có ảnh. Đọc KHÔNG cần token. Ảnh vuông (từ v25 quầy thu về tối đa 1000 × 1000 — ảnh gốc nhỏ hơn thì giữ cỡ gốc, không phóng; ảnh quầy đã tải trước đó vẫn là 400 × 400 và vẫn hợp lệ; máy chủ chỉ kiểm kiểu thật JPEG / PNG / WebP và ≤ 200 KB — trước v25 là 120 KB). Đường dẫn mang phiên bản nội dung: đổi ảnh → đường dẫn mới; ảnh
   trả `Cache-Control: public, max-age=31536000, immutable` — App nhớ lâu được, KHÔNG tự ghép đường dẫn, luôn lấy từ `/menu`. Đường dẫn cũ sau khi đổi / xoá ảnh → 404
   (`ANH_KHONG_CO`); ảnh lỗi → App hiện chữ viết tắt như khi `null`. Không cửa mới dưới `/api/kh`, không trường mới, không mã lỗi mới của `/api/kh`.
 
@@ -424,7 +431,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 24,
+  "phien_ban": 25,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -434,7 +441,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "GET", "duong": "/gio-hoat-dong", "token": false, "tra": ["bay_gio", "dang_mo", "nhan_don", "hom_nay", "mo_lai_luc", "thong_bao", "lich_tuan[].thu", "lich_tuan[].mo", "lich_tuan[].dong", "lich_tuan[].nghi", "ngay_nghi"] },
     { "pt": "GET", "duong": "/chuong-trinh", "token": false, "tra": ["data[].ma", "data[].ten", "data[].mo_ta", "data[].loai", "data[].dang_bat"] },
     { "pt": "GET", "duong": "/quang-cao", "token": false, "tra": ["bay_gio", "data[].id", "data[].chu_dai", "data[].tieu_de", "data[].phu", "data[].chu_nut", "data[].dich", "data[].ma_mon", "data[].tu_gio", "data[].den_gio", "data[].uu_tien"] },
-    { "pt": "GET", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.qr", "khach.hang.id", "khach.hang.ten", "khach.hang.phan_tram", "khach.hang.phan_tram_nhom_dac_biet", "khach.hang.het_han", "khach.so_du_vi", "khach.co_mat_khau"] },
+    { "pt": "GET", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.qr", "khach.hang.id", "khach.hang.ten", "khach.hang.phan_tram", "khach.hang.phan_tram_nhom_dac_biet", "khach.hang.het_han", "khach.so_du_vi", "khach.co_mat_khau", "khach.co_pin"] },
     { "pt": "PUT", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh"] },
     { "pt": "POST", "duong": "/gia-han", "token": true, "tra": ["token", "het_han"] },
     { "pt": "GET", "duong": "/menu", "token": "tuy_chon", "tra": ["data[].ma", "data[].ten", "data[].nhom", "data[].nhom_ten", "data[].nhom_thu_tu", "data[].gia", "data[].con_hang", "data[].ton_cu", "data[].ton_luc", "data[].gia_hang[].hang_id", "data[].gia_hang[].gia", "data[].nhu_cau", "data[].the_chat", "data[].mo_ta", "data[].cong_dung", "data[].thanh_phan", "data[].anh", "data[].ghi_chu_nhanh", "data[].topping"] },
@@ -570,3 +577,5 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   (giỏ giao trước đây bị chặn — nay nhận). Không xoá / đổi tên trường cũ — App v21 gửi `tai_quan` chạy nguyên. (chat bàn 43 ghép sau MATKHAU-1 v23 → v23.)
 - v24 · 30.11.2026 · TOPPING-2 (chat bàn 43 ghép sau MATKHAU-1 v22 + KH-MUA-2 v23 → v24): `topping_toi_da_phan` (cấp ngoài `GET /menu`) đổi GIÁ TRỊ từ cố định 3 thành theo Cài đặt POS — chưa đặt = 10, chủ quán đặt được 1…20; vẫn là số nguyên, không bao giờ `null`. `so_phan` được nhận tới số này; vượt → 400 `TOPPING_SO_PHAN` như cũ (lời lỗi ghi số đang áp). Không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v18–v21 đọc số này sẵn nên chạy nguyên (App KH không phải đổi code; đọc lại số mỗi lần tải menu, đừng chép cứng 3).
   Bổ sung 30.11.2026 · KHO-MON-1 (KHÔNG tăng PHIEN_BAN — không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới): topping bán riêng trong `GET /menu` (món có `nhom: "topping"`) nay nằm thật trong nhóm Topping của POS, nên `nhom_ten` = "Topping" và `nhom_thu_tu` = số thứ tự nhóm Topping (thường là nhóm cuối) thay cho tên / thứ tự nhóm cũ của món. Món thường và mảng `topping[]` không đổi. App xếp theo `nhom` / `nhom_thu_tu` như cũ là đúng.
+- v25 · 30.11.2026 · ANH-MON-2 (chat bàn 43 ghép sau TOPPING-2 v24 → v25): `GET /toi` thêm `khach.co_pin` (true / false — khách đã đặt PIN chưa; không trả PIN / băm); ảnh món quầy thu tối đa 1000 × 1000, máy chủ nhận ≤ 200 KB
+  (trước 400 × 400 / 120 KB) — ảnh 400 cũ vẫn hợp lệ. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. App v23 chạy nguyên. Xem "Ghi chú v25".

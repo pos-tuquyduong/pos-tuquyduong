@@ -423,8 +423,8 @@ async function main() {
   k('B2a nút "Chụp hoá đơn" accept image/* capture environment; hiện "≈ … (gốc …)"', /Chụp hoá đơn/.test(nh) && /accept="image\/\*"/.test(nh) && /capture="environment"/.test(nh) && /gốc /.test(nh));
   k('E1c lời nút không còn "chờ người khác duyệt"', !/chờ người khác duyệt/.test(nh) && nh.length > 0);
   const anh = doc(path.join(kd, 'anh.js'));
-  k('B2b thu nhỏ MỘT chỗ (anh.js): hoá đơn cạnh dài 1280, JPEG 0,6; ảnh món 400 vuông 0,7', /CANH_HOA_DON = 1280\b/.test(anh) && /CHAT_LUONG_HOA_DON = 0\.6\b/.test(anh)
-    && /CO_ANH = 400\b/.test(anh) && /CHAT_LUONG_ANH = 0\.7\b/.test(anh) && /image\/jpeg/.test(anh) && /export async function thuNhoAnh/.test(anh));
+  k('B2b thu nhỏ MỘT chỗ (anh.js): hoá đơn cạnh dài 1280, JPEG 0,6; ảnh món tối đa 1000 vuông 0,7', /CANH_HOA_DON = 1280\b/.test(anh) && /CHAT_LUONG_HOA_DON = 0\.6\b/.test(anh)
+    && /CO_ANH = 1000\b/.test(anh) && /CHAT_LUONG_ANH = 0\.7\b/.test(anh) && /image\/jpeg/.test(anh) && /export async function thuNhoAnh/.test(anh));
   k('B2c SanPham.jsx + NhanHang.jsx dùng chung thuNhoAnh (không chép hàm)', /import \{[^}]*thuNhoAnh[^}]*\} from '\.\/anh'/.test(doc(path.join(kd, 'SanPham.jsx'))) && /from '\.\/anh'/.test(nh)
     && !/function thuNhoAnh/.test(doc(path.join(kd, 'SanPham.jsx'))));
   const tnl = doc(path.join(kd, 'TheNguyenLieu.jsx'));
