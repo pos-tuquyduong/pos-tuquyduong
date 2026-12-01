@@ -4,7 +4,8 @@ Gốc = 55aaed0 (commit PHIEU: GON-MENU-2; chưa đổi code của việc này).
 Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
   python3 viec/GON-MENU-2/dot_bien.py --cay-goc 55aaed0
 
-== cong_cu/thu_GONMENU2.js (bài MỚI) — trên gốc: thoát 1 · 16 đạt · 40 hỏng (trên code đã vá: 59 ca, 0 hỏng)
+== cong_cu/thu_GONMENU2.js (bài MỚI) — trên gốc: thoát 1 · 16 đạt · 44 hỏng (bản hiện tại, chạy lại bằng `--cay-goc 55aaed0 --bai cong_cu/thu_GONMENU2.js`; trên code đã vá: 63 ca, 0 hỏng —
+   vòng sửa 1–2 (soát độc lập) thêm A2j · A2k · A3a2 · A3e: đỏ trên gốc cả bốn; các đột biến tương ứng SỐNG trên bài vòng 0, BẮT trên bài vòng 1–2)
    ✗ A1a · A1b · A2i  — NhomGiaBan còn <NhomMon> + <ToppingToiDa>, còn gọi /products/nhom (bảng Nhóm món ở hai nơi)
    ✗ A2a · A2c · A2d · A2e · A2f · A2g · A2h  — DanhSachMon chưa có công tắc hien_quay / hien_app, bút chì chưa mở cho nhóm Topping, chưa có dòng "Khách thấy trên App"
    ✗ A3a · A3b  — tab còn tên "Nhóm & giá bán", câu đầu trang còn bản cũ
@@ -35,7 +36,7 @@ SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN2.js: 107
 SỐ CA cong_cu/thu_GIAODIEN4.js: 110
 SỐ CA cong_cu/thu_GONMENU1.js: 79
-SỐ CA cong_cu/thu_GONMENU2.js: 59
+SỐ CA cong_cu/thu_GONMENU2.js: 63
 SỐ CA cong_cu/thu_KHOGON1.js: 145
 SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_NDAPI1.js: 89
