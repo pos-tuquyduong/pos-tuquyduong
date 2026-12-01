@@ -238,6 +238,13 @@ async function main() {
   const huy3 = await goi('chu', 'POST', `/kho/phieu/${R[2]}/huy`, { ly_do: 'nhận nhầm' });
   k('T9i (1A) huỷ phiếu nhận lô MỚI NHẤT có giá (lô 3 · 3.000) → giá nhập lùi về lô còn lại mới nhất có giá (lô 2 sửa · 2.500)', giaTruoc === 3000 && huy3.status === 200
     && Number((await nl(loThu))?.gia_nhap) === 2500, `${giaTruoc} → ${(await nl(loThu))?.gia_nhap} ${moTa(huy3)}`);
+  // vòng soát 1 (lỗi 3): SỬA phiếu nhận bỏ hẳn một nguyên liệu → giá nhập của nó lùi về lô nhận còn lại mới nhất (1A — như đường huỷ)
+  const sx = Number((await goi('ql', 'POST', '/kho/nguyen-lieu', { ten: 'Sửa X', don_vi: 'g', nhap: { so: 100, don_vi: 'g', gia: 5000, don_vi_gia: 'kg', ma_gui: 'sx1' } })).id);
+  const pXY = await nhan('ql', [{ nguyen_lieu_id: sx, luong: 0.1, don_gia: 7000 }, { nguyen_lieu_id: tran, luong: 0.1, don_gia: 90000 }]);
+  const giaX = Number((await nl(sx))?.gia_nhap);
+  const suaXY = await goi('chu', 'POST', `/kho/phieu/${pXY.phieu?.id}/sua`, { ly_do: 'không mua X', dong: [{ nguyen_lieu_id: tran, luong: 0.1, don_gia: 90000 }] });
+  k('T9j (1A) sửa phiếu nhận bỏ dòng X → giá nhập X lùi 7.000 → 5.000 (lô còn lại mới nhất)', giaX === 7000 && suaXY.status === 200 && Number((await nl(sx))?.gia_nhap) === 5000,
+    `${giaX} → ${(await nl(sx))?.gia_nhap} ${moTa(suaXY)}`);
   datGio('2026-12-06T08:00:00');
   const het = Number((await goi('ql', 'POST', '/kho/nguyen-lieu', { ten: 'Hết lô', don_vi: 'g', nhap: { so: 100, don_vi: 'g', ma_gui: 'het' } })).id);
   datGio('2026-12-07T10:00:00');
@@ -291,6 +298,11 @@ async function main() {
   const g1 = await goi('ql', 'POST', '/kho/nhom', { ten: 'Rau củ' });
   const g2 = await goi('ql', 'POST', '/kho/nhom', { ten: 'rau cu' });
   k('T13b nhóm "Rau củ" rồi "rau cu" → cùng id, 1 dòng', g1.status === 200 && Number(g2.id) === Number(g1.id), `${moTa(g1)} ${js(g2)}`);
+  const doiTrung = await goi('ql', 'PUT', `/kho/nha-cung-cap/${ncc2}`, { ten: 'co lan' });
+  k('T13d đổi tên nhà cung cấp thành tên trùng KHÔNG DẤU với dòng khác ("Cô Hoa" → "co lan") → 409 TEN_TRUNG, tên giữ', doiTrung.status === 409 && doiTrung.code === 'TEN_TRUNG'
+    && (await mot('SELECT ten FROM kho_nha_cung_cap WHERE id = ?', [ncc2]))?.ten === 'Cô Hoa', moTa(doiTrung));
+  const doiGiu = await goi('ql', 'PUT', `/kho/nha-cung-cap/${ncc2}`, { ten: 'Cô Hoa', sdt: '0909' });
+  k('T13e (K5) sửa SĐT, giữ đúng tên của chính nó → 200', doiGiu.status === 200, moTa(doiGiu));
   const g3 = await goi('ql', 'POST', '/kho/nhom', { ten: 'Rau thơm' });
   k('T13c tên khác hẳn → tạo mới', g3.status === 200 && Number(g3.id) !== Number(g1.id) && !g3.da_co, js(g3));
 
@@ -355,6 +367,12 @@ async function main() {
   const dlGia = { nhom_mon: [{ ma: 'tea', ten: 'Trà', co_dinh: 0 }, { ma: 'topping', ten: 'Topping', co_dinh: 1 }], san_pham: [] };
   let o0 = {}; try { o0 = chung.oCua(null, dlGia); } catch { /* sập */ }
   k('T16a món mới mặc định Pha khi có đơn (oCua chạy thật)', o0.kieu === 'pha_tai_cho', js(o0.kieu));
+  // vòng soát 1 (lỗi 1): chú thích dán giữa dòng nuốt han_ngay / me_ra của oCua → sửa công thức món làm sẵn xoá hạn + mẻ. Khoá ĐỦ danh sách trường (so BẰNG)
+  let oLs = {}; try { oLs = chung.oCua({ id: 5, name: 'Chè', category: 'tea', kieu: 'lam_san', han_ngay: 3, me_ra: 10, me_ghi: '+ 5 L nước', cong_thuc: [] }, dlGia); } catch { /* sập */ }
+  const KHOA_O = ['name', 'category', 'price', 'unit', 'is_active', 'kieu', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu', 'dong', 'co_tp', 'topping', 'ghi_chu_nhanh',
+    'ban_rieng', 'gia_ban_rieng', 'mon_duoc_them'];
+  k('T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 17 trường (không thiếu, không thừa)', oLs.han_ngay === '3' && oLs.me_ra === '10'
+    && oLs.me_ghi === '+ 5 L nước' && js(Object.keys(oLs).sort()) === js([...KHOA_O].sort()), js(oLs));
   let kieuTp = null, kieuGiu = null, kieuTra = null;
   try { kieuTp = chung.kieuSauDoiNhom(dlGia, 'topping', 'chua_dinh_luong'); kieuGiu = chung.kieuSauDoiNhom(dlGia, 'topping', 'lam_san'); kieuTra = chung.kieuSauDoiNhom(dlGia, 'tea', 'chua_dinh_luong'); } catch { /* chưa có */ }
   k('T16b món chưa định lượng chuyển vào nhóm Topping → Pha khi có đơn; món đã có cách làm giữ; nhóm thường không đổi', kieuTp === 'pha_tai_cho' && kieuGiu === 'lam_san'
@@ -406,6 +424,12 @@ async function main() {
   global.localStorage = lsGoc;
   k('T19b nhớ sắp xếp theo máy: localStorage chặn → mặc định, không vỡ; có giá trị hợp lệ → dùng; giá trị lạ → mặc định', nho === 'ten' && nho2 === 'han' && nho3 === 'ten',
     js([nho, nho2, nho3]));
+  const DSG = [{ don_vi: 'g', so_luu: 0.001 }, { don_vi: 'kg', so_luu: 1 }, { don_vi: 'gói', so_luu: 0.5, goi: true }];
+  let gd = []; try { gd = [chung.giaKhiDoiDonVi('60000', DSG, 'gói', 'kg'), chung.giaKhiDoiDonVi('60000', DSG, 'gói', 'g'), chung.giaKhiDoiDonVi('', DSG, 'gói', 'kg'),
+    chung.giaKhiDoiDonVi('120000', DSG, 'kg', 'gói')]; } catch { /* chưa có */ }
+  // vòng soát 1 (lỗi 4): giá điền sẵn theo gói, đổi chip sang kg → giá phải đổi theo (60.000 đ/gói = 120.000 đ/kg), không giữ nguyên số
+  k('T21 đổi đơn vị ở khối nhập → giá đổi theo: 60.000 đ/gói → 120.000 đ/kg · 120 đ/g; ô trống giữ trống; 120.000 đ/kg → 60.000 đ/gói; KhoiNhapLo dùng hàm này',
+    js(gd) === js(['120000', '120', '', '60000']) && /giaKhiDoiDonVi\(/.test(doc(path.join(KD, 'KhoiNhapLo.jsx'))), js(gd));
   k('T19c Thiết lập › Nguyên liệu dùng CÙNG SAP_XEP_NL + nhớ sắp xếp; Tồn kho cũng vậy', /SAP_XEP_NL/.test(doc(path.join(KD, 'NguyenLieu.jsx'))) && /SAP_XEP_NL/.test(tk)
     && /docSapXep\(/.test(tk) && /docSapXep\(/.test(doc(path.join(KD, 'NguyenLieu.jsx'))));
 
