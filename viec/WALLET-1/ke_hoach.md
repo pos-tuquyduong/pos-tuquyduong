@@ -1,6 +1,6 @@
 # WALLET-1 — kế hoạch (đọc code ngày 01.12, HEAD 63e0f7e)
 
-Trạng thái: **CHƯA làm được bước 4 trở đi** — chờ chủ quán trả lời `## Câu hỏi` trong `trang_thai.md` (cài thư viện + mở Phạm vi).
+Trạng thái (01.12 tối): **ĐÃ LÀM xong bước 4–6** — chủ quán đã trả 3 câu (phiếu). Chọn **phương án A** cả hai phần (`passkit-generator`; công tắc `the_vi_bat` + cửa nhân viên `trang-thai` + `AppKhachHang.jsx`). Thực tế: ~145 dòng code (theVi.js 62, index.js +38/−10 gồm tách `layQrKhach`, quay.js +10, loi.js +1, api.js +6, AppKhachHang.jsx +29/−2) + ~360 dòng thử — dưới ngân sách (~250 / ~300 thử; bài thử dài hơn vì ca K5 + chứng chỉ giả). Hợp đồng: chỉ thêm dòng v27 (câu 3 chủ quán trả: làm đúng tên chốt trong mục "Đã hẹn"). Chi tiết ở `trang_thai.md`.
 
 ## Đã đọc (file:dòng, lượt này)
 - `server/routes/kh/index.js:218-236` — `GET /toi`: `qr` đọc / tự sinh bằng `sinhQrKhongTrung` + `QR_TIEN_TO` (`server/utils/helpers.js:57-65`); câu ghi có điều kiện `AND qr_code IS ?`.

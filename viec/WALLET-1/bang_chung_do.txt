@@ -1,0 +1,41 @@
+WALLET-1 — bằng chứng ĐỎ trên code gốc (commit a5d2aa2 = đầu phiên làm, chưa có cửa /the-vi, chưa có server/utils/theVi.js)
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 WALLET1
+       (bài HIỆN TẠI cong_cu/thu_WALLET1.js chạy trên server/ + client/src/ + HOP_DONG_API_KH.md của a5d2aa2, bản chép thật trong thư mục tạm)
+
+=== cong_cu/thu_WALLET1.js trên GỐC: thoát 1 — 8 đạt · 59 hỏng ===
+Câu kết luận của các ca đỏ (rút gọn; đủ 59 dòng khi chạy lệnh trên):
+  ✗ A3 công tắc bật, thiếu PASS_CHUNG_CHI_P12 → 503 THE_VI_CHUA_CAI  — HTTP 404 · KHONG_TIM_THAY   (×5 biến + RỖNG + mật khẩu SAI + .p12 hỏng)
+  ✗ A1 200 + Content-Type application/vnd.apple.pkpass  — HTTP 404 · KHONG_TIM_THAY · application/json
+  ✗ A2 là zip có đủ 7 tệp (pass.json, manifest.json, signature, icon.png, icon@2x.png, logo.png, logo@2x.png)  — có:
+  ✗ A1/A6 message QR = ĐÚNG khach.qr của /toi  — undefined ≠ TQD-MJLCPRQ2QYDD
+  ✗ A1/A6 serialNumber = id khách (không SĐT)  — undefined
+  ✗ A2/A6 manifest băm SHA-1 ĐÚNG từng tệp (0 tệp)
+  ✗ A2/A6 signature (PKCS#7 tách rời) kiểm ĐƯỢC với manifest.json  — không có manifest / signature / openssl
+  ✗ A6 khách B: serialNumber = id B, QR = qr B, khác của A  — undefined undefined
+  ✗ A6 khách A gọi kèm ?id=B&sdt=B → VẪN thẻ của A (không đọc khách từ tham số)  — undefined
+  ✗ K5 khách qr NULL / khách mã cũ QR-<SĐT>: 200, message = mã MỚI dạng TQD-… = cột qr_code = /toi  — HTTP 404 · KHONG_TIM_THAY
+  ✗ A4 10 lượt đầu trong hạn → đều 200  — 404,404,404,404,404,404,404,404,404,404
+  ✗ A4 lượt thứ 11 → 429 QUA_NHIEU_LAN (ngay TRÊN ngưỡng)  — HTTP 404 · KHONG_TIM_THAY
+  ✗ A3 trạng thái: không token nhân viên → 401  — HTTP 404          (cửa nhân viên GET /api/pos/kh/the-vi/trang-thai chưa có)
+  ✗ A3 loi.js có THE_VI_CHUA_CAI = [503, …]
+  ✗ A3 mọi biến chứng chỉ chỉ được đọc ở MỘT file (server/utils/theVi.js)  — không file nào
+  ✗ A3/A4 giao diện: thẻ "App khách hàng" có mục "Thẻ Ví Apple" (đã cài / chưa cài) + nút bật / tắt
+  ✗ A5 hợp đồng: `GET /the-vi` đã lên bảng cửa, ghi tệp .pkpass + 503 THE_VI_CHUA_CAI
+  ✗ A5 hợp đồng: "Đã hẹn" không còn dòng WALLET-1
+  8 đạt · 59 hỏng
+8 ca xanh trên gốc: 2 ca token (không token / token sai → 401), 3 ca công tắc tắt → 404, `/toi` trả khach.qr, máy có openssl, chủ quán PUT /settings → 200 —
+đều là ca CANH / điều kiện sẵn (gốc trả đúng vì chưa có cửa hoặc đã có đường Cài đặt). Hai nhóm quan trọng có đột biến riêng phá đúng chỗ vá và bài ĐỎ
+(dot_bien.py: 25/25 BẮT): BV-WALLET-TOKEN (ca token) và BV-WALLET-CONG-TAT (ca công tắc) — nên các ca này không xanh suông.
+
+=== cong_cu/thu_HOPDONG_KH.js (bài sửa thường: thêm nhánh cửa trả tệp `tep`) ===
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 HOPDONG --hop-dong-moi
+       (bài + HOP_DONG_API_KH.md MỚI trên code gốc a5d2aa2)  →  thoát 1 — 126 đạt · 1 hỏng
+  ✗ mọi cửa hợp đồng có route (29)  — GET /the-vi
+Luật 6.9 (bài cũ có phải "Bài thử cũ sửa" không): python3 viec/WALLET-1/dot_bien.py --bai-cu a5d2aa2 HOPDONG
+       (bản CŨ của bài ở a5d2aa2 chạy trên code MỚI)  →  thoát 1 — 126 đạt · 1 hỏng
+  ✗ GET /the-vi → 200, đủ 0 trường  — HTTP 404 · KHONG_TIM_THAY
+  => bản cũ ĐỎ trên code mới ⇒ KHÔNG phải mục `## Bài thử cũ sửa`; là bài sửa thường (đỏ trên gốc ở trên).
+
+=== Số ca trên code ĐÃ VÁ (dòng tổng của bài) ===
+SỐ CA thu_WALLET1.js: 67
+SỐ CA thu_HOPDONG_KH.js: 127
