@@ -484,7 +484,8 @@ async function main() {
     k('G23 K5: "gio mo cua" vẫn ra "Giờ mở cửa"', tim('gio mo cua').includes('Giờ mở cửa'));
 
     const api = docCl('utils/api.js');
-    k('G24 api.js có layByte lấy byte QUA goiFetch (không fetch trần — bánh cóc NGUONG_FETCH canh phần còn lại)', /layByte[\s\S]{0,500}goiFetch\(/.test(api));
+    const iBy = api.indexOf('async layByte('), thanBy = iBy >= 0 ? api.slice(iBy, api.indexOf('\n  }\n', iBy)) : '';   // chỉ THÂN hàm layByte (không lẫn download bên cạnh)
+    k('G24 api.js có layByte, thân hàm lấy byte QUA goiFetch và không có fetch trần (bánh cóc NGUONG_FETCH canh phần còn lại)', thanBy.length > 40 && /\bgoiFetch\(/.test(thanBy) && !/(^|[^\w.])fetch\(/.test(thanBy));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
