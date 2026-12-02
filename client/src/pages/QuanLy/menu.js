@@ -58,7 +58,8 @@ const NHOM_QUAN_LY = [
     { ten: 'Ai được làm gì', to: '/settings?the=permissions', quyen: 'manage_permissions', tuKhoa: ['phan quyen', 'quyen han'] },
   ] },
   { ten: 'Cài đặt quán', icon: 'Store', mau: 'vang', nut: [
-    { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua', 'chuong don app'] },
+    { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua'] },
+    { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
     { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_users', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
     { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
