@@ -85,10 +85,12 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
           const c = e.getBoundingClientRect();
           if (c.width > 0 && c.right > r + 1 && getComputedStyle(e).position !== 'fixed') tren.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : ''}`);
         });
-        const nho = [...document.querySelectorAll('main button, main a, main input, main select')].filter((e) => { const c = e.getBoundingClientRect(); return c.width > 0 && c.height > 0 && (c.height < 44 || c.width < 44); }).length;
-        return { sw: document.documentElement.scrollWidth, tran: [...new Set(tren)].slice(0, 4), nho, lop: location.pathname + location.search };
+        const nhoDs = [...document.querySelectorAll('main button, main a, main input:not([type=checkbox]):not([type=radio]), main select')].filter((e) => { const c = e.getBoundingClientRect(); return c.width > 0 && c.height > 0 && (c.height < 44 || c.width < 44); });
+        const dem = {};
+        nhoDs.forEach((e) => { const t = `${e.tagName.toLowerCase()}${typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : ''}`; dem[t] = (dem[t] || 0) + 1; });
+        return { sw: document.documentElement.scrollWidth, tran: [...new Set(tren)].slice(0, 4), nho: nhoDs.length, nhoLop: dem, lop: location.pathname + location.search };
       }, rong);
-      KQ.man.push({ tep, duong, ten, rong, sw: do_.sw, tran: do_.tran, nho: do_.nho, den: do_.lop, loi: loiTrang.slice() });
+      KQ.man.push({ tep, duong, ten, rong, sw: do_.sw, tran: do_.tran, nho: do_.nho, nhoLop: do_.nhoLop, den: do_.lop, loi: loiTrang.slice() });
       k(`${duong} → ${TIEN_TO}_${tep}_${ten}.png · scrollWidth ${do_.sw} / ${rong}${do_.sw > rong ? ' TRÀN: ' + do_.tran.join(',') : ''}${do_.nho && rong < 800 ? ` · chạm<44px: ${do_.nho}` : ''}${loiTrang.length ? ' · LỖI JS: ' + loiTrang[0] : ''}`, do_.sw <= rong && loiTrang.length === 0);
     }
     await ctx.close();
