@@ -206,6 +206,16 @@ async function main() {
       k(`A9 K5 luồng hợp lệ: ${ten} → 200 và loai = ${loai}`, la(x, 200) && x.j.tieng && x.j.tieng.loai === loai, moTa(x) + ' ' + (x.j.tieng && x.j.tieng.loai));
     }
     await xoaHet();
+    const NHAN_HOP_LE = ['M4A ', 'M4B ', 'M4P ', 'f4a ', 'mp41', 'mp42', 'isom', 'iso2', 'iso3', 'iso4', 'iso5', 'iso6', 'dash', '3gp1', '3gp2', '3gp4', '3gp5', '3gp6', '3g2a', '3g2b', '3g2c'];
+    let veDu = 0;
+    for (const [i, nhan] of NHAN_HOP_LE.entries()) {
+      if (i % 10 === 0) await xoaHet();
+      const x = await tai(ftyp(nhan, 2000, 'nh' + nhan), { ten: 'nhan ' + nhan.trim() });
+      if (la(x, 200) && x.j.tieng && x.j.tieng.loai === 'audio/mp4') veDu++;
+      else k(`A9b K5 luồng hợp lệ: tệp mp4 / m4a / 3gp nhãn "${nhan}" → 200 audio/mp4`, false, moTa(x));
+    }
+    k(`A9b K5 mọi nhãn ftyp hợp lệ (${NHAN_HOP_LE.length} nhãn: m4a · mp4 · iso2–iso6 · 3gp · 3g2) đều qua`, veDu === NHAN_HOP_LE.length, `${veDu}/${NHAN_HOP_LE.length}`);
+    await xoaHet();
     for (const [ten, buf] of [['ảnh PNG đổi đuôi .mp3', png(3000)], ['ảnh JPEG', jpeg(3000)], ['ảnh WebP (RIFF…WEBP, không phải WAVE)', webpAnh(3000)], ['chữ thường', chu(3000)], ['tệp rỗng', Buffer.alloc(0)], ['4 byte', Buffer.from([0xff, 0xfb, 0x90, 0x64])],
       ['ảnh HEIC (ftyp heic — cùng họ ISO-BMFF với m4a)', ftyp('heic', 3000)], ['ảnh AVIF (ftyp avif)', ftyp('avif', 3000)],
       ['khung MPEG bitrate cấm (FF FB F0 64) — chỉ sai bitrate', vao(Buffer.from([0xff, 0xfb, 0xf0, 0x64]), 3000, 'mb')], ['khung MPEG tần số cấm (FF FB 9C 64)', vao(Buffer.from([0xff, 0xfb, 0x9c, 0x64]), 3000, 'mt')],
@@ -369,6 +379,11 @@ async function main() {
     const bDa = await viecDa('don_app'), bCk = await viecDa('ck_ve');
     k('E16 cờ bật hỏng ("x"): "Đơn App mới" vẫn BẬT như mã cũ (!== "0"), "Tiền CK về" TẮT (mặc định) — không đổi hành vi hôm nay', !!bDa && bDa.bat === true && !!bCk && bCk.bat === false, JSON.stringify([bDa && bDa.bat, bCk && bCk.bat]));
     await db.run("DELETE FROM pos_settings WHERE key LIKE 'don_app_chuong_%' OR key LIKE 'am_thanh_%'");
+    // GET / gặp lỗi kho (giả lập: bảng mất) → 500 LOI_MAY_CHU, câu nói đúng nghĩa ĐƯỜNG ĐỌC (không phải "xem lại đã ghi chưa" của đường ghi), không treo
+    await db.run('ALTER TABLE pos_am_thanh RENAME TO pos_am_thanh_hong');
+    let hong;
+    try { imLang(); hong = await goi('GET', '/api/pos/am-thanh', { tk: tkChu }); } finally { noiLai(); await db.run('ALTER TABLE pos_am_thanh_hong RENAME TO pos_am_thanh'); }
+    k('E17 GET / lỗi kho → 500 + code LOI_MAY_CHU + lời không nhắc "đã ghi chưa" (đường đọc), không treo', la(hong, 500, 'LOI_MAY_CHU') && !!hong.j.error && !/ghi/.test(hong.j.error), moTa(hong) + ' ' + (hong.j.error || ''));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -443,6 +458,15 @@ async function main() {
     globalThis.__gia.api.get = async () => { throw new Error('khong doc duoc cau hinh'); };
     try { await M.keuViec('ck_ve'); } catch { nem = true; }
     k('F14 không đọc được cấu hình (mạng) → im lặng + KHÔNG ném lỗi (đài báo hỏng không được làm hỏng màn)', !nem && am.dao === 0, JSON.stringify(am));
+    am = dungAm(); let taoLucDoc = null;
+    globalThis.__gia.api.get = async () => { taoLucDoc = { tao: am.tao || 0, resume: am.resume || 0 }; return cauHinh([viecCk({ bat: false })]); };
+    await M.keuViec('ck_ve', { thu: true });
+    k('F17 iOS: nút thử qua keuViec tạo + resume AudioContext TRƯỚC khi chờ máy chủ trả cấu hình (không chỉ keuChuong trực tiếp), và vẫn kêu đúng 1 lần', !!taoLucDoc && taoLucDoc.tao === 1 && taoLucDoc.resume === 1 && am.dao === 1 && am.tao === 1, JSON.stringify({ taoLucDoc, ...am }));
+    am = dungAm();
+    globalThis.__gia.api.get = async () => cauHinh([viecCk({})]);
+    await M.keuViec('ck_ve');
+    k('F18 việc tự kêu (không phải nút thử) vẫn chỉ tạo đúng 1 AudioContext', am.tao === 1 && am.dao === 1, JSON.stringify(am));
+    globalThis.__gia.api.get = async () => { throw new Error('khong doc duoc cau hinh'); };
     let nemThu = false;
     try { await M.keuViec('ck_ve', { thu: true }); } catch { nemThu = true; }
     k('F15 nút thử: không đọc được cấu hình → NÉM lỗi để màn Đơn App báo (giữ hành vi "thử chuông" cũ, BAO-1a)', nemThu);
@@ -477,7 +501,21 @@ async function main() {
       let khongNem = false;
       try { khongNem = typeof catTen === 'function' && encodeURIComponent(catTen('a' + '😀'.repeat(45), TEN_TOI_DA)).length > 0; } catch { khongNem = false; }
       k('G25 tên tệp cắt theo KÝ TỰ (cùng cách máy chủ đếm), không cắt giữa cặp emoji: 41 emoji → 40; encodeURIComponent không ném', khongNem === true && catTen('😀'.repeat(41), TEN_TOI_DA) === '😀'.repeat(TEN_TOI_DA) && catTen('abc', TEN_TOI_DA) === 'abc');
-      k('G26 tải lại danh sách KHÔNG ghi đè chỗ đang sửa chưa Lưu (nhap giữ n[v.ma]); xoá tiếng đưa nháp trỏ tiếng đó về ding', /n\[v\.ma\] \?\?/.test(nguon) && /const xoa = [\s\S]*?setNhap\([\s\S]*?'ding'/.test(nguon));
+      const tron = A.tronNhap;
+      const V = (bat, tieng, am) => ({ bat, tieng, am_luong: am });
+      const goc1 = { don_app: V(true, 'ding', 70), ck_ve: V(false, 'ding', 70) };   // bản máy chủ lần tải TRƯỚC
+      const moi = [{ ma: 'don_app', bat: true, tieng: 'bip', am_luong: 70 }, { ma: 'ck_ve', bat: false, tieng: 'ding', am_luong: 70 }];   // máy chủ lần tải SAU (người khác đổi don_app → bip)
+      if (typeof tron === 'function') {
+        const r1 = tron({ don_app: V(true, 'ding', 70), ck_ve: V(true, 'chuong', 40) }, moi, goc1);   // don_app chưa chạm; ck_ve ĐANG sửa
+        k('G26a tronNhap: việc CHƯA chạm lấy giá trị máy chủ mới (không giữ bản chép cũ — Lưu sẽ ghi đè thay đổi của người khác)', JSON.stringify(r1.don_app) === JSON.stringify(V(true, 'bip', 70)), JSON.stringify(r1.don_app));
+        k('G26b tronNhap: việc ĐANG sửa dở (khác bản chụp lần trước) được GIỮ nguyên', JSON.stringify(r1.ck_ve) === JSON.stringify(V(true, 'chuong', 40)), JSON.stringify(r1.ck_ve));
+        const r2 = tron({}, moi, null);
+        k('G26c tronNhap: lần nạp đầu (chưa có nháp, chưa có bản chụp) → lấy hết từ máy chủ', JSON.stringify(r2) === JSON.stringify({ don_app: V(true, 'bip', 70), ck_ve: V(false, 'ding', 70) }), JSON.stringify(r2));
+        const r3 = tron({ don_app: V(true, 'ding', 70) }, moi, goc1);
+        k('G26d tronNhap: việc mới xuất hiện ở máy chủ mà nháp chưa có → lấy từ máy chủ', JSON.stringify(r3.ck_ve) === JSON.stringify(V(false, 'ding', 70)), JSON.stringify(r3));
+      } else k('G26a–d tronNhap có xuất', false);
+      k('G26e xoá tiếng: nháp trỏ tiếng vừa xoá được đưa về ding (xoá trong hàm xoa)', /const xoa = [\s\S]*?setNhap\([\s\S]*?'ding'/.test(nguon));
+      k('G26f nút ▶ nghe thử tiếng tải lên dùng AM_LUONG_MAC_DINH, không viết cứng 70', !/nghe\(`tai:\$\{t\.id\}`, 70\)/.test(nguon) && /AM_LUONG_MAC_DINH/.test(nguon));
       k('G27 BAO-1b như thẻ chuông cũ: chữ đỏ <LoiO> dưới nút Lưu; lỗi tải có nút "Thử lại"', /<LoiO\b/.test(nguon) && /Thử lại/.test(nguon));
       k('G28 chữ trên màn không nói "dưới 6 giây" (mã nhận đến đúng 6 giây, lời lỗi nói 5 giây): ghi "tối đa"', !/dưới \{du\.gioi_han\.thoi_luong_ms/.test(nguon) && /tối đa \{du\.gioi_han\.thoi_luong_ms/.test(nguon));
     }
