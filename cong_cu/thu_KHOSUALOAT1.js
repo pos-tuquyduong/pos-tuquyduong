@@ -537,6 +537,16 @@ async function main() {
     + '9.800 +5% → 10.000 · 9.500 +5% → 10.000 (9.975 bậc 100) · 300 +5% → giữ 300', !lechSo.length, lechSo.join(' · '));
   k('S23b hằng số làm tròn có tên: LAM_TRON_GIA 1.000 · LAM_TRON_GIA_NHO 100 · MOC_LAM_TRON 10.000; làm tròn ra 0 → giữ (0 +5% → 0, 9 −50% → 9)',
     chung.LAM_TRON_GIA === 1000 && chung.LAM_TRON_GIA_NHO === 100 && chung.MOC_LAM_TRON === 10000 && ap1(0, 5) === 0 && ap1(9, -50) === 9, `${chung.LAM_TRON_GIA} ${chung.LAM_TRON_GIA_NHO} ${chung.MOC_LAM_TRON}`);
+  // V4 (vòng soát 3): "đã đổi?" của cùng trường ở MỌI màn = MỘT hàm (chung.daDoiChu, so chữ THÔ người dùng gõ) — dữ liệu cũ có khoảng trắng thừa, không chạm thì
+  // không gửi; gõ lại đúng chữ cũ cũng không gửi. Tồn kho vẽ ngưỡng theo đơn vị HIỆN như mọi chỗ khác (thẻ, bảng, nhật ký).
+  const dd = typeof chung.daDoiChu === 'function' ? chung.daDoiChu : () => null;
+  const ddCa = [[['Bột thử ', 'Bột thử '], false], [['Bột thử', 'Bột thử '], true], [['', null], false], [[' 0901', '0901'], true], [['0901 ', '0901 '], false]];
+  const ddLech = ddCa.filter(([[go, tho], m]) => dd(go, tho) !== m).map(([[go, tho], m]) => `"${go}" / "${tho}" → ${dd(go, tho)} (đúng ${m})`);
+  k('V4a daDoiChu(chữ gõ, chữ đang có): so chữ THÔ — "Bột thử " gõ lại y hệt → false; bỏ khoảng trắng cuối → true; "" / null → false', !ddLech.length, ddLech.join(' · '));
+  const goiDD = ['TheNguyenLieu.jsx', 'NhaCungCap.jsx', 'SuaLoat.jsx'].filter((f) => !/daDoiChu\(/.test(doc(path.join(KD, f))));
+  k('V4b thẻ · màn NCC · bảng sửa loạt đều dùng daDoiChu cho "đã đổi?" (một vị từ)', !goiDD.length, goiDD.join(', '));
+  k('V4c Tồn kho: "dưới tối thiểu" theo đơn vị HIỆN (chia he_so_doi, kèm chữ đơn vị) như thẻ', /dưới tối thiểu \$\{so\(n\.ton_toi_thieu \/ \(n\.he_so_doi \|\| 1\)\)\} \$\{n\.don_vi_hien \|\| n\.don_vi_luu\}/
+    .test(doc(path.join(KD, 'TonKho.jsx'))));
   const sl = doc(path.join(KD, 'SuaLoat.jsx'));
   const css = doc(path.join(KD, 'kho.css'));
   k('S23c SuaLoat.jsx: MỘT yêu cầu PUT /kho/nguyen-lieu, hộp lý do dùng chung, hỏi khi rời (datChuaLuu + beforeunload), apPhanTram; kho.css cột Tên sticky + ô gõ 16px',

@@ -179,6 +179,47 @@ BÀI HỌC:
   dòng trước (backup.js, thu_BAO1a.js) → Bài học.
 - Kiểm lại: bài mới 72 · 0 (gốc 10 · 62); đột biến 34 · BẮT 34; chup_f4 7/7 ✓, tràn ngang 0 px; `npm test -- --day-du` PASS 153 · FAIL 0 · CẢNH BÁO 1.
 
+## Soát độc lập — vòng 3 (agent /ra-soat, mốc 0a475012, HEAD d9ba0e86) — chép nguyên văn
+```
+ĐẠT
+
+Tóm tắt: cả 6 lỗi vòng 2 đã sửa đúng. Chạy lại: bài mới 72 · 0; gốc 0a475012 10 · 62; đột biến 34 · BẮT 34 (đối chứng thu_KHO2a 86·0, thu_KHOSUALOAT1 72·0);
+--day-du PASS 153 · FAIL 0 · CẢNH BÁO 1; chup_f4 7/7 ✓, tràn ngang 0 px. Còn 4 lỗi NHẸ — theo LUAT §6.5 đi vòng sửa 4.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/Kho/TonKho.jsx:73 — `dưới tối thiểu ${so(n.ton_toi_thieu)}` hiện ngưỡng theo đơn vị LƯU và không ghi chữ đơn vị; ngay cạnh là tồn theo đơn vị HIỆN.
+   Mọi chỗ khác của trường (ô bảng, hộp xem lại, nhật ký, thẻ) đã dùng đơn vị HIỆN. Chủ quán gõ ngưỡng 500 g ở bảng, Tồn kho hiện "300 g · dưới tối thiểu 0,5".
+   Lỗi có sẵn ở gốc (0a475012 TonKho.jsx:73 giống hệt) nhưng cùng khuôn lỗi 1 vòng 2. Khuôn K4. NHẸ. Sửa: so(n.ton_toi_thieu / (n.he_so_doi || 1)) kèm đơn vị hiện.
+2. client/src/pages/Kho/NhaCungCap.jsx:4 — chú thích "Xoá chỉ khi chưa nguyên liệu / lô nào dùng" lệch vị từ thật NCC_CHUA_DUNG (chặn khi có BẤT KỲ kho_phieu nào,
+   kể cả đặt hàng / đã huỷ). Khuôn K1 / K4. NHẸ.
+3. client/src/pages/Kho/SuaLoat.jsx:52–54 — "đã đổi?" của ô Tên so `x.ten.trim()` với tên THÔ; thẻ và màn NCC đã sang so chữ THÔ ở vòng 2, bảng thì chưa. Tên cũ có
+   khoảng trắng đầu / cuối, chạm ô rồi gõ trả về đúng chữ cũ → vẫn tính là đổi, máy chủ ghi tên gọn + dòng nhật ký không định ghi. Khuôn K4. NHẸ, ít gặp.
+4. Phía THẺ của lỗi 2 vòng 2 chưa có phép tự động (trang_thai tự ghi CHƯA KIỂM). Đột biến đưa lại `f.ten.trim() !== n.ten` sẽ SỐNG. Thêm kịch bản thẻ (tên cũ có
+   khoảng trắng thừa, chỉ đổi nhóm, hộp xem lại đúng 1 dòng) + đột biến. Khuôn K3. NHẸ.
+
+(Kiểm lỗi vòng 2: 1–6 đã sửa đúng, còn TonKho (lỗi 1) và SuaLoat / thẻ (lỗi 3–4). Soát lại toàn bộ: K3 ✓ trừ lỗi 4; K4 5 chỗ ghi ngoài hàm A1 đều có lý do,
+ mọi đường quyền qua quyenKho.co; K5 không thấy luồng hợp lệ bị chặn oan; K1 chỉ lỗi 2; đường tiền ✓; P1 ✓; đơn giản: không chỗ nào đáng sửa — quyền giả
+ "chỉ chủ quán" chấp nhận; thu_KHOGON2.js:306 dựng mã HTTP giả, gọn hơn gọi ghiDb rồi kiểm dòng quyền.)
+
+NGHI NGỜ:
+- Lý do là chữ tự do: lượt trộn giá với trường khác — nhân viên vẫn thấy lý do của lượt dù dòng giá ẩn; lý do ghi "giá lên 200k" thì nhân viên đọc được. Theo chữ D2 vẫn đạt.
+- CaiDatKho.jsx: quản lý không có manage_permissions bấm `/settings?the=permissions` thì im lặng sang thẻ khác. Không sai luật.
+- Một lượt gửi qua API đổi cả don_vi lẫn ton_toi_thieu: nhật ký ngưỡng dùng he_so_doi CŨ. Màn không gửi kiểu này.
+- Tiêu đề nhóm "📱 Kho" dùng chung biểu tượng 📱 của tieuDeNhom (có sẵn). Chỉ là hình thức.
+
+NGHIỆM THU: 24/25 mục có bằng chứng · chưa đủ: F4 (/soat-bao-mat và cong.js chay — chưa tới bước). Phía thẻ của lỗi 2 vòng 2 thiếu phép (lỗi 4).
+
+CHƯA SOÁT ĐƯỢC: /soat-bao-mat, cong.js chay; thử tay điện thoại; xem 3/16 ảnh; đa luồng Turso thật; mục G CHECKLIST từng dòng; đối chiếu ban_thu.html;
+bài cũ của việc khác chỉ qua --day-du.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K4): sửa đơn vị HIỆN của một trường thì grep MỌI chỗ VẼ trường đó (`grep ton_toi_thieu client/src`), không chỉ chỗ nhập và nhật ký.
+- KHOÁ (K4 / K3): vị từ "đã đổi?" của cùng một trường ở nhiều màn phải là MỘT hàm dùng chung (vd `daDoiChu(go, tho)` trong chung.js), mỗi màn một ca / kịch bản
+  "dữ liệu bẩn, không chạm thì không gửi".
+- NGUYÊN TẮC (K1): đổi vị từ ở máy chủ thì grep chú thích ở MÀN dùng cờ đó.
+```
+(Ghi chú phiên chính: phần kiểm lỗi vòng 2 / soát lại toàn bộ / nghiệm thu rút gọn các dòng ✓; lỗi, nghi ngờ, bài học giữ nguyên ý.)
+
 ## Câu hỏi
 (chưa có)
 
