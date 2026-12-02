@@ -21,12 +21,20 @@ export const datMayOQuan = (bat) => ghiMay(KHOA_MAY, bat ? '1' : '0');
 // [tần số Hz, bắt đầu sau (giây), dài (giây)] — tiếng tạo bằng Web Audio, không tệp, không thư viện.
 const NOT = { ding: [[880, 0, 0.6]], chuong: [[660, 0, 0.35], [880, 0.35, 0.6]], bip: [[1000, 0, 0.15], [1000, 0.25, 0.15], [1000, 0.5, 0.15]] };
 
-function phatCoSan(tieng, muc) {
+/** Tạo AudioContext + resume() (Chrome tạo ở trạng thái treo khi chưa có thao tác người dùng). Nút bấm gọi hàm này NGAY trong cú bấm, trước mọi `await` (iPad / iPhone Safari). */
+function taoAm() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  const ac = new AC();
+  if (ac.resume) ac.resume();
+  return ac;
+}
+const dongAm = (ac) => { try { if (ac) ac.close(); } catch { /* đã đóng */ } };
+
+function phatCoSan(tieng, muc, acSan) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ac = new AC();
-    if (ac.resume) ac.resume();   // Chrome tạo AudioContext ở trạng thái treo khi chưa có thao tác người dùng
+    const ac = acSan || taoAm();
+    if (!ac) return;
     for (const [tan, sau, dai] of NOT[tieng] || NOT.ding) {
       const o = ac.createOscillator();
       const g = ac.createGain();
@@ -49,12 +57,10 @@ function taiByte(duong) {
   if (!boNho.has(duong)) boNho.set(duong, api.layByte(duong).catch((e) => { boNho.delete(duong); throw e; }));
   return boNho.get(duong);
 }
-async function phatTaiLen(duong, muc) {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  const ac = new AC();   // tạo + resume() NGAY trong cú bấm, TRƯỚC khi chờ mạng: iPad / iPhone Safari coi phần sau `await` là hết cú bấm → tiếng câm
+async function phatTaiLen(duong, muc, acSan) {
+  const ac = acSan || taoAm();   // tạo + resume() NGAY trong cú bấm, TRƯỚC khi chờ mạng: iPad / iPhone Safari coi phần sau `await` là hết cú bấm → tiếng câm
+  if (!ac) return;
   try {
-    if (ac.resume) ac.resume();
     const byte = await taiByte(duong);
     const dem = await new Promise((ok, loi) => { const p = ac.decodeAudioData(byte.slice(0), ok, loi); if (p && p.then) p.then(ok, loi); });   // Safari cũ chỉ có dạng gọi lại
     const nguon = ac.createBufferSource();
@@ -65,24 +71,26 @@ async function phatTaiLen(duong, muc) {
     g.connect(ac.destination);
     nguon.start();
     setTimeout(() => ac.close(), ((dem && dem.duration) || 6) * 1000 + 1000);
-  } catch (e) { ac.close(); throw e; }
+  } catch (e) { dongAm(ac); throw e; }
 }
 
 /** MỘT hàm cho cả tiếng có sẵn (ding · chuong · bip) lẫn tiếng tải lên (`duong`). Tiếng tải lên lỗi tải / giải mã / phát → kêu Ding (không im lặng). */
-export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH, duong) {
+export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH, duong, acSan) {   // acSan: AudioContext nút bấm đã tạo sẵn trong cú bấm (keuViec)
   const muc = Math.max(0, Math.min(100, Number(amLuong) || 0)) / 100;
-  if (!muc) return undefined;
-  if (!duong) { phatCoSan(tieng, muc); return undefined; }
-  return phatTaiLen(duong, muc).catch((e) => { console.warn('Tiếng tải lên không phát được — kêu Ding:', e && e.message); phatCoSan('ding', muc); });
+  if (!muc) { dongAm(acSan); return undefined; }
+  if (!duong) { phatCoSan(tieng, muc, acSan); return undefined; }
+  return phatTaiLen(duong, muc, acSan).catch((e) => { console.warn('Tiếng tải lên không phát được — kêu Ding:', e && e.message); phatCoSan('ding', muc); });
 }
 
 /** Kêu tiếng đã gán cho một VIỆC (máy chủ trả bật / tắt, tiếng, âm lượng, đường dẫn). `thu`: nút thử — kêu cả khi việc đang tắt, và không đọc được cấu hình thì NÉM lỗi để màn báo. Không phải nút thử → im lặng (đài báo hỏng không được làm hỏng màn). */
 export async function keuViec(ma, { thu = false } = {}) {
+  const ac = thu ? taoAm() : null;   // nút thử: tạo NGAY trong cú bấm, trước khi chờ máy chủ trả cấu hình (iOS)
   try {
     const v = ((await api.get('/am-thanh')).data?.viec || []).find((x) => x.ma === ma);
-    if (!v || (!v.bat && !thu)) return;
-    await keuChuong(v.tieng, v.am_luong, v.duong || undefined);
+    if (!v || (!v.bat && !thu)) { dongAm(ac); return; }
+    await keuChuong(v.tieng, v.am_luong, v.duong || undefined, ac || undefined);
   } catch (e) {
+    dongAm(ac);
     if (thu) throw e;
     console.warn('Không kêu được tiếng báo:', e && e.message);
   }

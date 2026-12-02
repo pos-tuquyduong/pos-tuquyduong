@@ -13,7 +13,8 @@ const CACHE_AM_THANH = 'public, max-age=31536000, immutable';   // đường d�
 const AM_LUONG_MAC_DINH = 70;
 
 // Hộp ftyp là của MỌI tệp ISO-BMFF (cả ảnh HEIC / AVIF, video) — chỉ nhận nhãn của tiếng / mp4 thường; nhãn ảnh (heic, avif, mif1…) bị từ chối.
-const NHAN_MP4_AM_THANH = ['M4A ', 'M4B ', 'M4P ', 'f4a ', 'mp41', 'mp42', 'isom', 'iso2', 'dash', '3gp4', '3gp5', '3gp6'];
+const NHAN_MP4_AM_THANH = ['M4A ', 'M4B ', 'M4P ', 'f4a ', 'mp41', 'mp42', 'isom', 'iso2', 'iso3', 'iso4', 'iso5', 'iso6', 'dash',
+  '3gp1', '3gp2', '3gp4', '3gp5', '3gp6', '3g2a', '3g2b', '3g2c'];   // iso3–iso6: mp4 phân mảnh / máy ghi âm Android; 3gp / 3g2: ghi âm điện thoại
 const TIENG_CO_SAN = [['ding', 'Ding'], ['chuong', 'Chuông hai tiếng'], ['bip', 'Bíp ba lần']];
 const KHOANG_TAI_LEN = /^tai:[1-9]\d{0,8}$/;        // giá trị khoá *_tieng khi gán tiếng tải lên: tai:<id>
 

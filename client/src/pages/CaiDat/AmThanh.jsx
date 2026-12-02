@@ -5,7 +5,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Save, Play, Trash2, Upload } from 'lucide-react';
 import { api } from '../../utils/api';
-import { keuChuong } from '../../components/DonAppNoi';
+import { keuChuong, AM_LUONG_MAC_DINH } from '../../components/DonAppNoi';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 
@@ -34,6 +34,17 @@ async function docThoiLuong(byte) {
 /** Cắt tên theo KÝ TỰ (máy chủ đếm `[...ten]`) — `.slice` thô cắt giữa cặp emoji làm encodeURIComponent ném URIError. */
 export const catTen = (ten, toiDa) => [...ten].slice(0, toiDa).join('');
 
+/** Trộn nháp với danh sách máy chủ vừa tải: việc ĐANG sửa dở (nháp khác bản chụp lần tải TRƯỚC) giữ nguyên; việc chưa chạm lấy giá trị máy chủ MỚI
+ *  (nháp chưa chạm chỉ là bản chép cũ — giữ nó rồi bấm Lưu sẽ ghi đè thay đổi của người khác). gocCu = { ma: {bat, tieng, am_luong} } của lần tải trước. */
+export function tronNhap(nhapCu, viecMoi, gocCu) {
+  const bang = (x) => x && `${x.bat}|${x.tieng}|${x.am_luong}`;
+  return Object.fromEntries(viecMoi.map((v) => {
+    const moi = { bat: v.bat, tieng: v.tieng, am_luong: v.am_luong };
+    const nhap = nhapCu[v.ma];
+    return [v.ma, nhap && gocCu && bang(nhap) !== bang(gocCu[v.ma]) ? nhap : moi];
+  }));
+}
+
 const giay = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} giây`;
 const dungLuong = (b) => `${Math.max(1, Math.round(b / 1024))} KB`;
 
@@ -44,13 +55,16 @@ export default function AmThanh() {
   const [dang, setDang] = useState('');        // 'tai' | 'luu' | ''
   const [loi, setLoi] = useState('');          // chữ đỏ dưới nút Lưu (BAO-1b, như thẻ chuông cũ)
   const oTep = useRef(null);
+  const goc = useRef(null);                // bản chụp việc của lần tải trước (để biết nháp nào đang sửa dở)
 
   const tai = async () => {
     try {
       const d = (await api.get('/am-thanh')).data;
       setDu(d); setTaiLoi(false);
-      // tải lại sau khi tải lên / xoá / lưu KHÔNG ghi đè chỗ đang sửa chưa Lưu: việc nào đã có nháp thì giữ nháp
-      setNhap((n) => Object.fromEntries(d.viec.map((v) => [v.ma, n[v.ma] ?? { bat: v.bat, tieng: v.tieng, am_luong: v.am_luong }])));
+      // tải lại sau khi tải lên / xoá / lưu KHÔNG ghi đè chỗ đang sửa chưa Lưu (tronNhap)
+      const cu = goc.current;
+      setNhap((n) => tronNhap(n, d.viec, cu));
+      goc.current = Object.fromEntries(d.viec.map((v) => [v.ma, { bat: v.bat, tieng: v.tieng, am_luong: v.am_luong }]));
     } catch (e) { setTaiLoi(true); baoLoiTu('tải danh sách tiếng báo', e); }
   };
   useEffect(() => { tai(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ nạp một lần khi mở màn
@@ -125,7 +139,7 @@ export default function AmThanh() {
         <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap' }}>
           <b style={{ flex: '1 1 140px' }}>{t.ten}</b>
           <span style={{ color: '#6b7280', fontSize: 13 }}>{giay(t.thoi_luong_ms)} · {dungLuong(t.kich_thuoc)}</span>
-          <button className="btn btn-outline" onClick={() => nghe(`tai:${t.id}`, 70)} title="Nghe thử"><Play size={14} /> Nghe thử</button>
+          <button className="btn btn-outline" onClick={() => nghe(`tai:${t.id}`, AM_LUONG_MAC_DINH)} title="Nghe thử"><Play size={14} /> Nghe thử</button>
           <button className="btn btn-outline" onClick={() => xoa(t)} title="Xoá"><Trash2 size={14} /> Xoá</button>
         </div>
       ))}
