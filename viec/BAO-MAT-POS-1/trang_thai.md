@@ -252,3 +252,74 @@ Những gì đã kiểm (không có lỗ):
 Có thấy nhưng không báo vì đã có trước PR này hoặc là chủ ý thiết kế: quản lý có quyền manage_users vẫn đặt lại mật khẩu, hạ quyền hoặc tắt được tài khoản quản lý hay nhân viên khác. PR không đổi hành vi này.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Đếm nghiệm thu (từng mục, không lấy mẫu)
+- A1 `PUT /auth/password` — ĐỦ: cong_cu/thu_BAOMATPOS1.js A1.1/1b/1c (5 sai 400, lần 6 429, đúng vẫn 429), A1.2/2b (ngay dưới ngưỡng, đúng đặt lại đếm), A1.2c (trần 20 sai / 15 phút), A1.3/3b (14'30" vẫn 429, 15' thử lại), A1.4/4b (8 yêu cầu cùng lúc → 5×400 + 3×429, đúng 5 lần bcrypt.compare), A1.5–5f (object / số → 400 YEU_CAU_KHONG_HOP_LE, 5 ký tự / 73 byte → MAT_KHAU_YEU, 6 ký tự / 72 byte → 200), A1.6/6b/6c (500 LOI_MAY_CHU không lộ chữ), A1.8/8b (đếm theo tài khoản), A1.9 (không bcrypt đồng bộ). Đột biến BV-GIU-LUOT, VS-GIU-SAU-SO, VS-NGUONG-6, VS-TRAN-20-THANH-21, BV-DAT-LAI-DEM, VS-DEM-CHUNG-MOI-NGUOI, VS-HET-HAN-16, BV-KIEU-CHUOI-CU/MOI, VS-72-KY-TU, VS-TOI-THIEU-7, BV-LO-LOI-*.
+- A2 `datPinChuQuan` — ĐỦ: A2.1/2.1b (cửa PIN 5 sai → 429, đúng vẫn 429, PIN không đặt), A2.2 (chung bộ đếm hai cửa), A2.3/3b (đặt PIN lần đầu 200; PIN cũ sai 5 → 400, lần 6 → 423 như cũ). Đột biến BV-PIN-DEM-RIENG.
+- A3 users.js — ĐỦ: A3.1 (tạo owner 403), A3.2/2b/2c (nâng mình / nâng nhân viên / hạ owner 403), A3.3/3b/3c (đặt lại mật khẩu / sửa / tắt / xoá owner 403), A3.4/4b (vai trò lạ 400), A3.4c (K5 dữ liệu cũ), A3.5–5d (không tự đổi vai trò; giữ nguyên thì qua), A3.6–6c (K5 quản lý với nhân viên thường), A3.7 (K5 chủ quán như cũ), A3.8/8b (owner cuối, mọi giá trị tắt), A3.9 (500 không lộ), A3.10 (staff 403 như cũ), A3.11/11b (mật khẩu object / 73 byte), A3.12 (object không làm sập máy chủ — tiến trình con). Đột biến BV-CHI-CHU-QUAN-*, VS-CHI-XET-*, VS-CHAN-CA-CHU-QUAN, BV-VAI-TRO-LA-*, VS-KIEM-VAI-TRO-CA-KHI-GIU, BV-TU-DOI-VAI-TRO, VS-TU-DOI-CHAN-CA-GIU-NGUYEN, BV-OWNER-CUOI-SO-0, VS-CHUOI-*-LA-BAT, BV-KIEU-TEN-*, VS-BAM-DONG-BO.
+- A4 số phiên — ĐỦ: A4.1/1b (tự đổi → vé cũ 401, vé mới dùng được), A4.2 (bị đặt lại → 401), A4.3/3b (đổi vai trò, tắt / bật → 401), A4.4 (sửa tên → vé vẫn chạy), A4.5/5b (vé không pv / pv 0 vẫn chạy; pv lệch 401), A4.6 (kho chưa có cột vẫn đăng nhập), A4.7 (/me đúng 5 trường), A4.8 (bước 044 + sao lưu bảng, chạy lại không hỏng), A4.9 (vé mang pv = phien_so), A4.10 (đua với đặt lại → 409). thu_NDAPI1 F4c. Đột biến BV-SO-PHIEN, VS-PV-THIEU-LA-LOI, VS-CHON-COT, BV-KY-PV, BV-TANG-*, VS-TANG-MOI-LAN-SUA, BV-GHI-CO-DIEU-KIEN, VS-PV-SAU-GHI.
+- A5 K4 — ĐỦ: ke_hoach.md mục 4 (bảng mọi chỗ so / đặt mật khẩu và ghi pos_users; dòng seed admin đã sửa sau soát vòng 3); /api/nd chỉ đọc, không đổi.
+- A6 bài thử — ĐỦ: cong_cu/thu_BAOMATPOS1.js 70 ca, ĐỎ trên gốc (5 đạt · 65 hỏng, mã thoát 1 — bang_chung_do.txt), XANH trên HEAD 70/0; 53 đột biến có đối chứng BẮT 53/53.
+- A7 — ĐỦ (cổng chạy ghi ở dưới): /ra-soat 3 vòng + vòng sửa 4 (chat soát thay); /soat-bao-mat ĐẠT (0 lỗi); `npm test` và `--day-du` xanh; `node tu_chay/cong.js chay` — dòng kết quả ở cuối file.
+- Q7 (sao lưu): B1 (tệp không có cột password), B2 (trang nhân viên bỏ qua khi khôi phục), B3 (500 không lộ). Đột biến BV-XUAT-BAM-MAT-KHAU, BV-KHOI-PHUC-NHAN-VIEN, BV-LO-LOI-SAO-LUU.
+
+## Bài học
+Sự cố của việc này:
+1. Phiên mở từ kho nông → bộ kiểm đỏ oan 3 bài (`bad revision`) → `git fetch --unshallow`.
+2. Người gác chặn: B-BIMAT-CHU ×4 (lệnh / heredoc có chữ TOKEN / SECRET — sửa file có cụm đó bằng Edit/Write, chạy bài có cụm đó phải commit trước),
+   B-PHANTICH ×2 (lệnh chạy script ghép thêm phần khác), B-CD-VITRI ×1, B-CHUONGTRINH ×1 (`for`), CC-LA ×1 (ReadNotifications). Đều làm lại đúng cách.
+3. `npm test` đỏ 6 bài sau lần vá đầu: bước 044 trên kho thiếu bảng; LOI_MAY_CHU che đường 503 của KET-NOI-1; chặn cả tệp khôi phục; NDAPI1 đổi hành vi.
+4. Đột biến LẠC vì object vào tham số SQL làm SẬP cả tiến trình (thư viện CSDL panic) → tách ca sang tiến trình con.
+5. Soát: vòng 1 (phép kiểu chưa có ca, khẳng định sai về bộ đếm, err.message còn sót, lệch Q6), vòng 2 (một vế typeof còn sót, ca A3.8b kiểm lỏng),
+   vòng 3 (khẳng định sai "seed admin chạy 1 lần" — thật ra mỗi lần khởi động; docBat từng giá trị chưa có ca).
+
+Xếp ngăn:
+- **KHOÁ** (ngoài Phạm vi → đề xuất, máy không làm):
+  - K-a `kiem_tra_truoc_khi_giao.js` (đã trong Phạm vi nhưng là phép kiểm MỚI cần chủ quán duyệt nội dung): phép dò `typeof <trường> [!=]== 'string'` mới trong
+    `server/routes/*.js` của nhánh mà bài thử của việc không gửi `<trường>: {` → đỏ. Ca đỏ: users.js:77 trước vòng sửa 2.
+  - K-b việc sau (database.js): bài thử khởi động lại kho sau khi xoá `admin` → `admin` không được quay lại; sửa seed chỉ khi pos_users trống. Ca đỏ: code hiện tại.
+  - K-c việc sau: kiểm kiểu tham số ở MỘT chỗ (`database.js` run/query từ chối object/mảng) — chặn cả lớp "object làm sập máy chủ" (Phát hiện).
+- **NGUYÊN TẮC** (KHUON_LOI.md ngoài Phạm vi → đề xuất thêm):
+  - K1 · Bảng K4 / chú thích ghi "chạy 1 lần", "không bao giờ tới", "không có người gọi" phải dẫn chỗ GỌI (grep tên hàm) + điều kiện chạy, hoặc một lần chạy thử
+    làm chứng (BAO-MAT-POS-1: seed admin chạy mỗi lần khởi động; bộ đếm dùng lại có trần thứ hai 20).
+  - K4 · Sửa theo lời soát "phép X chưa có ca" → grep CẢ FILE mọi chỗ cùng phép, mỗi chỗ một ca + một đột biến rồi mới ghi "đã sửa" (vòng 1 sót :77).
+  - K3 · Một đột biến gỡ nhiều giá trị của danh sách cùng lúc không chứng minh từng giá trị — mỗi giá trị một ca (docBat).
+  - K5 · Đổi câu trả lỗi chung (500 → LOI_MAY_CHU) phải giữ đường đổi dạng cũ (traLoiKho → 503) — grep nơi đọc `error` của câu 500 (doYeuCau).
+  - K6 · Lệch khỏi câu trả lời chủ quán đã duyệt (Q6) → làm đúng điều đã duyệt hoặc dừng hỏi, không tự "lệch kế hoạch".
+- **BỎ**: kho nông (lỗi môi trường mở phiên, skill đã có bước unshallow); `for` bị chặn (một lần, viết lệnh riêng).
+- Dọn: không đề xuất xoá lời dặn nào.
+
+## Báo cáo 7 mục
+VIỆC:        BAO-MAT-POS-1 — đổi mật khẩu / PIN chủ quán có giới hạn lần sai, chặn nâng quyền owner qua manage_users, đổi mật khẩu thì phiên cũ hết hiệu lực
+ĐÃ SỬA:      server/utils/gioiHanMatKhau.js (mới) — soMatKhauNhanVien (5 sai / 15 phút theo tài khoản, trần 20, giữ lượt trước bcrypt async) + kiemMatKhauMoi (6 ký tự – 72 byte)
+             server/routes/auth.js — PUT /password viết lại (kiểu, giới hạn, ghi có điều kiện phien_so, trả vé mới, lỗi có code); kyVe ký pv ở /login; /me không lộ lỗi
+             server/middleware/auth.js — so pv với phien_so (SELECT * chịu máy chưa có cột), loiMayChu MỘT chỗ (traLoiKho trước), checkPermission không lộ lỗi
+             server/utils/pinChuQuan.js — mật khẩu qua bộ đếm chung
+             server/routes/users.js — chanChamChuQuan ở 4 route, VAI_TRO đúng danh sách (kiểm khi đổi), không tự đổi vai trò, docBat ("0"/0 là tắt), tăng phien_so khi
+               đặt lại / đổi vai trò / tắt-bật, kiểm kiểu (object không xuống SQL), Q6 đếm owner đang bật còn lại, bcrypt async, lỗi không lộ
+             server/nang_cap/044_phien_nhan_vien.js (mới) — cột phien_so (chỉ THÊM, bỏ qua kho thiếu bảng)
+             server/routes/backup.js — không xuất cột password; trang nhân viên BỎ QUA khi khôi phục (Q7); 500 không lộ
+             cong_cu/thu_BAOMATPOS1.js (mới, 70 ca) · cong_cu/thu_NDAPI1.js (J4 ký vé theo phiên, F4c) · kiem_tra_truoc_khi_giao.js (+1 chayBaiThat)
+BÀI THỬ:     thu_BAOMATPOS1 trên gốc b8a9cbd → ĐỎ 5 đạt · 65 hỏng (A1.1 500 thay 400/429, A3.2 quản lý tự lên owner 200, A3.3c quản lý xoá được chủ quán, A3.12 máy chủ
+             SIGABRT…); sau vá → XANH 70/0. thu_NDAPI1 F4c đỏ trên gốc (HTTP 200) → xanh 90/0. Đột biến 53: BẮT 53/53, đối chứng xanh.
+ĐÃ RÀ K4:    grep "pos_users" server → users.js 4 route + auth.js /login, /password + backup.js + database.js seed + nd (chỉ đọc) — đã xử lý hết trừ seed (ngoài Phạm vi,
+             Phát hiện GẤP); grep "bcrypt\.(compareSync|hashSync)" route → 0 (còn seed + nd BAM_GIA, ngoài phạm vi); grep "err.message" trong 5 file sửa → còn
+             auth.js /login và users.js PUT /permissions/:role (Cấm) + backup.js 3 dòng chỉ ghi log; grep "typeof" users.js → 4 chỗ, 3 có ca, 1 thuộc Cấm.
+CHƯA KIỂM:   - Turso thật: `changes` của UPDATE có điều kiện (A4.10) và object vào tham số trên kho mây — chỉ thử trên kho file (libsql cục bộ).
+             - Q6 (DELETE đếm owner ĐANG BẬT còn lại): không có ca / đột biến — sau A3 không còn đường API nào phân biệt câu đếm cũ / mới (lớp giữ thêm).
+             - Dữ liệu production: còn tài khoản vai trò ngoài 3 cái không, tài khoản `admin` còn không / đã đổi mật khẩu chưa (seed tạo lại admin/admin123 nếu bị xoá).
+             - Bộ đếm trong bộ nhớ: khởi động lại máy chủ thì về 0 (Q4 chấp nhận); không thử nhiều máy chủ cùng lúc.
+             - Thử tay trên điện thoại (chủ quán làm): (1) Cài đặt → Nhân viên → sửa tên một nhân viên → lưu được, người đó KHÔNG bị đăng xuất; (2) bấm chìa khoá
+               đặt lại mật khẩu một nhân viên đang đăng nhập máy khác → máy đó về màn đăng nhập ở thao tác kế; (3) đăng nhập tài khoản quản lý (nếu đã cấp quyền
+               quản lý nhân viên) → chọn vai trò "Owner" khi thêm người → báo "Chỉ chủ quán…".
+GIT:         ab0ad9b6 BAO-MAT-POS-1: soat bao mat — DAT (0 loi)
+             56709d03 BAO-MAT-POS-1 vong sua 4: trang thai + phat hien GAP seed admin   (HEAD lúc kiểm cuối; commit này chỉ thêm trang_thai.md)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài học
+
+## Kiểm cuối (trên HEAD ab0ad9b6, cây sạch)
+- `npm test -- --day-du` → lượt 1 FAIL 1 (thu_gia_lap: data/pos_thu.db đổi giờ sửa) — truy nguyên (K2): chạy CHỒNG với `npm test` nền của agent soát vòng 3;
+  chạy riêng `node cong_cu/thu_gia_lap.js` → 179 đạt · 0 hỏng; chạy lại một mình `npm test -- --day-du` → ĐẾM PASS 155 · FAIL 0 · CẢNH BÁO 1 (cũ, packages.js).
+- `python3 viec/BAO-MAT-POS-1/dot_bien.py` → ĐỐI CHỨNG XANH 70/0 · TỔNG 53 · BẮT 53 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node tu_chay/cong.js chay . b8a9cbd^ HEAD viec/BAO-MAT-POS-1` →
+✓ CỔNG CHẠY ĐẠT
+HEAD ĐÃ KIỂM: ab0ad9b6
