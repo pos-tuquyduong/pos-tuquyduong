@@ -1,0 +1,108 @@
+BAO-MAT-POS-1 — bằng chứng bài thử ĐỎ trên code gốc (mốc b8a9cbd = commit PHIEU: BAO-MAT-POS-1)
+
+Lệnh: python3 viec/BAO-MAT-POS-1/dot_bien.py --goc [thu_X.js]
+  (chép server/ + cong_cu/ + bộ kiểm ra thư mục tạm, đưa 5 file server bị sửa về bản b8a9cbd, xoá 2 file mới, chạy bài HIỆN TẠI trong đó)
+
+═══ 1. cong_cu/thu_BAOMATPOS1.js (bài MỚI) trên gốc — 02.12.2026, bản bài ở commit 0d11c5ab ═══
+  ✗ A1.1 sai mật khẩu cũ lần 1–5 → 400 MAT_KHAU_SAI  — ["500 ","500 ","500 ","500 ","500 "]
+  ✗ A1.1b lần sai thứ 6 → 429 QUA_NHIEU_LAN  — "500 "
+  ✗ A1.1c lần 7 gõ ĐÚNG vẫn 429, mật khẩu KHÔNG đổi  — "500 "
+  ✓ A1.1d đăng nhập bằng mật khẩu cũ vẫn được (bộ đếm đổi mật khẩu tách khỏi /login)
+  ✗ A1.2 ngay dưới ngưỡng: sai 4 lần rồi gõ đúng → 200  — [["500 ","500 ","500 ","500 "],"500 "]
+  ✗ A1.2b gõ đúng đặt lại bộ đếm: lại được sai đủ 5 lần (400), lần 6 mới 429
+  ✗ A1.3 còn 30 giây (ngay dưới 15 phút) → vẫn 429  — "500 "
+  ✗ A1.3b đủ 15 phút → thử lại được: gõ đúng → 200  — "500 "
+  ✗ A1.4 8 yêu cầu sai gửi CÙNG LÚC → đúng 5 cái 400, 3 cái 429  — 8 × "500 "
+  ✗ A1.4b chỉ đúng 5 lần bcrypt.compare thật sự chạy (giữ lượt TRƯỚC khi so)  — 0
+  ✗ A1.5 mật khẩu cũ là object / số → 400 YEU_CAU_KHONG_HOP_LE (không 500)  — ["500 ","500 "]
+  ✗ A1.5b mật khẩu mới 5 ký tự → 400 MAT_KHAU_YEU  — "400 " (không có code)
+  ✗ A1.5c mật khẩu mới là object {length: 9} → 400 YEU_CAU_KHONG_HOP_LE  — "500 "
+  ✗ A1.5d mật khẩu mới 73 byte → 400 MAT_KHAU_YEU  — ["500 ","500 "]
+  ✗ A1.5e 72 byte → 200  — "500 "
+  ✗ A1.5f mật khẩu mới đúng 6 ký tự → 200  — "500 "
+  ✗ A1.6 lỗi CSDL → 500 LOI_MAY_CHU, thân KHÔNG chứa chữ lỗi nội bộ  — [500,"{\"error\":\"compareSync bị cấm trong route (A1.9)\"}"]
+  ✗ A1.6b lỗi CSDL lúc xác thực vé (middleware) → 500 LOI_MAY_CHU, không lộ  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos1\"}"]
+  ✗ A1.8 đếm theo TÀI KHOẢN: a8 (cùng IP) vẫn 200  — "500 "
+  ✗ A1.8b a7 lần 6 (đúng) vẫn 429  — "500 "
+  ✗ A2.1 cửa PIN: sai mật khẩu 5 lần → 400, lần 6 → 429  — 6 × "500 "
+  ✗ A2.1b lần 7 gõ ĐÚNG vẫn 429, PIN KHÔNG được đặt  — "500 "
+  ✗ A2.2 CHUNG bộ đếm → 429 ở cả hai cửa  — ["500 ","500 "]
+  ✗ A2.3 K5 đặt PIN lần đầu → 200  — "500 "
+  ✗ A2.3b PIN cũ sai 5 lần → 400, lần 6 → 423  — "500 …"
+  ✗ A3.1 quản lý tạo người role owner → 403 CHI_CHU_QUAN  — "500 "
+  ✗ A3.2 quản lý nâng chính mình lên owner → 403  — "200 "
+  ✗ A3.2b quản lý nâng nhân viên lên owner → 403  — "200 "
+  ✗ A3.2c quản lý hạ owner phụ → 403  — "200 "
+  ✗ A3.3 quản lý đặt lại mật khẩu chủ quán → 403  — "500 "
+  ✗ A3.3b quản lý sửa tên / tắt owner → 403  — ["200 ","200 "]
+  ✗ A3.3c quản lý xoá owner (kể cả khi còn owner đã tắt) → 403  — ["200 ","200 "]   ← trên gốc quản lý XOÁ ĐƯỢC chủ quán admin
+  (từ đây trên gốc tài khoản admin đã bị quản lý xoá → các ca dùng vé admin 401 USER_NOT_FOUND)
+  ✗ A3.4 / A3.4b / A3.5 / A3.5b / A3.7 / A3.9 / A3.11 / A3.11b  — "401 USER_NOT_FOUND"
+  ✗ A3.5c quản lý tự đổi manager → staff → 403  — "200 "
+  ✗ A3.5d / A3.6 / A3.6b / A3.6c  — "403 PERMISSION_DENIED" (quản lý đã tự hạ mình thành staff ở A3.5c)
+  ✓ A3.10 nhân viên không có manage_users → 403 PERMISSION_DENIED như cũ
+  ✗ A4.1 tự đổi mật khẩu → vé cũ 401  — ["500 ","200 "]
+  ✗ A4.1b vé MỚI dùng được  — "0 "
+  ✗ A4.9 pv = phien_so  — [null,null,null]
+  ✗ A4.2 / A4.3 / A4.3b / A4.4  — 401 USER_NOT_FOUND (admin đã bị xoá) / vé cũ 200
+  ✓ A4.5 vé kiểu cũ không pv / pv 0 → 200
+  ✗ A4.5b vé mang pv khác phien_so → 401  — "200 "
+  ✓ A4.7 /auth/me trả ĐÚNG 5 trường
+  ✗ A4.10 đặt lại xen giữa → 409 THU_LAI  — ["500 ","200 ","401 "]
+  ✗ A3.8 / A3.8b  — 401 USER_NOT_FOUND
+  ✗ B1 / B2  — 401 (admin đã bị xoá)
+  ✗ A4.8 bước 044 đã chạy  — [null,null,{"hong":null}]
+  ✗ A4.6 kho chưa có cột  — [false, …]
+  ✗ A1.9 không route nào dùng bcrypt đồng bộ  — ["server/routes/auth.js","server/routes/users.js","server/utils/pinChuQuan.js"]
+  ✓ I1 bộ kiểm chạy bài này
+5 đạt · 60 hỏng
+MÃ THOÁT trên code gốc b8a9cbd: 1
+
+Trên code ĐÃ VÁ (HEAD a99a106d): node cong_cu/thu_BAOMATPOS1.js → 65 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 65
+
+CHẠY LẠI sau khi đổi bài (commit 023fdec6 — bỏ vai trò object khỏi A3.4: thiếu phép kiểm thì CSDL sập cả tiến trình):
+  trên gốc (dot_bien.py --goc):  ✗ A3.4 tạo với vai trò lạ (admin / OWNER / rỗng) → 400 …  — ["401 USER_NOT_FOUND" ×3] · 5 đạt · 60 hỏng · MÃ THOÁT 1
+  trên code đã vá (HEAD 023fdec6): 65 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 65 (không đổi)
+
+═══ 2. cong_cu/thu_NDAPI1.js (bài CŨ sửa — hành vi chủ quán duyệt đổi: Q2 tắt / bật thì vé quầy cũ hết) ═══
+Bài GỐC (b8a9cbd) chạy trên code MỚI: ĐỎ ở J4 (vé quản lý ký kiểu cũ sau khi F4 khoá / mở → 401 INVALID_TOKEN thay vì 403) — npm test lượt đầu:
+  ✗ J4 không PIN / PIN sai → 400 không tạo; quản lý → 403; vé nd ở cửa POS → 401  — … | HTTP 401 · INVALID_TOKEN · Phiên đăng nhập đã hết …
+→ bài sửa thường (LUAT §6.8–6.9): J4 ký vé quản lý theo phien_so hiện tại + THÊM ca F4c đỏ trên gốc.
+Bản MỚI trên code GỐC (dot_bien.py --goc thu_NDAPI1.js):
+  ✗ F4c BAO-MAT-POS-1: vé QUẦY ký trước khi khoá → mở lại vẫn 401 INVALID_TOKEN  — HTTP 200
+  (các dòng đỏ khác trong lần chạy này — A2, F2b, F3a, F4, F5, E2, K5a, L1–L4, S1, S2 — do bản sao tạm KHÔNG có client/, server/index.js đối chiếu
+   lịch sử git và tài liệu hợp đồng; không liên quan việc này: trên kho thật cùng bài 90 đạt · 0 hỏng)
+76 đạt · 14 hỏng
+MÃ THOÁT trên code gốc b8a9cbd: 1
+
+Trên code ĐÃ VÁ (HEAD a99a106d): node cong_cu/thu_NDAPI1.js → 90 đạt · 0 hỏng
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+═══ 3. VÒNG SỬA 1 (sau /ra-soat vòng 1) — bài thu_BAOMATPOS1.js thêm A1.2c, A1.6c, A3.4c, A3.12, B3 (commit 462594fa) ═══
+Trên gốc (dot_bien.py --goc):
+  ✗ A1.2c 4 vòng (4 sai + 1 đúng) → 200 cả 4; vòng 5: 4 sai vẫn 400, lần gõ ĐÚNG thứ 25 → 429  — [["500 "×4],["500 "×4],"500 "]
+  ✗ A1.6c lỗi CSDL ở /auth/me và ở kiểm quyền (checkPermission) → 500 LOI_MAY_CHU, không lộ  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos1\"}",500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos1\"}"]
+  ✗ A3.4c K5 dữ liệu cũ: vai trò ngoài danh sách sửa tên → 200  — "401 USER_NOT_FOUND" (admin đã bị quản lý xoá trên gốc)
+  ✗ A3.12 object ở username / role / display_name → 400, máy chủ KHÔNG sập (tiến trình con)  — [null,"SIGABRT",null,"… thread '<unnamed>' panicked at src/lib.rs:397:9: not yet …"]
+       ← trên gốc tiến trình máy chủ SẬP THẬT khi nhận object
+  ✗ B3 lỗi CSDL khi xuất sao lưu → 500 LOI_MAY_CHU  — [401,…USER_NOT_FOUND]
+5 đạt · 65 hỏng
+MÃ THOÁT trên code gốc b8a9cbd: 1
+Trên code ĐÃ VÁ (HEAD 462594fa): node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
+
+═══ 4. VÒNG SỬA 2 (sau /ra-soat vòng 2) — A3.12 thêm POST display_name object, A3.8b kiểm đúng mã (commit 56d98d98 trở về trước) ═══
+Trên gốc (dot_bien.py --goc):
+  ✗ A3.12 … máy chủ KHÔNG sập (tiến trình con)  — [null,"SIGABRT",null,"… thread '<unnamed>' panicked …"]
+  ✗ A3.8b owner đang bật cuối tự hạ mình → 403 KHONG_TU_DOI_VAI_TRO, vẫn owner  — "401 USER_NOT_FOUND"
+5 đạt · 65 hỏng
+MÃ THOÁT trên code gốc b8a9cbd: 1
+Trên code ĐÃ VÁ: node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
+
+═══ 5. VÒNG SỬA 4 (sau /ra-soat vòng 3) — A3.8 thử từng giá trị tắt 0 / "0" / false / "false" / "" (commit c97954f0 trở về trước) ═══
+Trên gốc: ✗ A3.8 … → 400 cả năm, vẫn bật  — ["401 USER_NOT_FOUND" ×5] · 5 đạt · 65 hỏng · MÃ THOÁT 1
+Trên code ĐÃ VÁ: 70 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
