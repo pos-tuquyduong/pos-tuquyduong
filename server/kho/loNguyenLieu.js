@@ -57,7 +57,8 @@ async function capNhatGiaHan(tx, nlIds) {
   for (const id of [...new Set(nlIds)]) {
     const ds = await loNhan(tx, id);
     const so = await soLo(tx, [id]);
-    const gia = moiNhat(ds, so, (l) => l.gia_von != null);
+    // B-THE-1 (chủ quán 01.12): lô 0 đ (hàng tặng / thử) không kéo giá về 0 — lô mới nhất CÓ GIÁ > 0; chỉ có lô 0 đ → 0 (không có gì để giữ)
+    const gia = moiNhat(ds, so, (l) => Number(l.gia_von) > 0) || moiNhat(ds, so, (l) => l.gia_von != null);
     const han = moiNhat(ds, so, (l) => l.han_dung != null);
     const ngay = han ? tinh.soNgayNguyen(soNgay(han.han_dung, han.tao_luc)) : null;
     if (gia) await tx.run('UPDATE kho_nguyen_lieu SET gia_nhap = ? WHERE id = ?', [Number(gia.gia_von), id]);
