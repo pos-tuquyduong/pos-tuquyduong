@@ -125,4 +125,5 @@ HEAD ĐÃ KIỂM: 3a75ee3b
 - Ba chỗ máy tự chọn — chat đồng ý: "← Đơn hàng" ở Hoàn tiền (đúng GON-MENU-2: Hoàn tiền mở từ Đơn hàng); nút ← chỉ lùi khi màn trước đúng là đích của nhãn;
   mốc cổng 6fa86af (mốc nhánh sau lần chat ghép).
 
+- Cổng chạy PR #131 (02.12 12:48) đỏ A16: `bang_chung_do.txt` ghi `SỐ CA cong_cu/thu_GIAODIEN2.js: 107`, head in 109 — số ca tăng sau lần ghép main 9988f8fd (bài quét theo danh sách màn, không phải lỗi). Chạy lại 7 bài có dòng SỐ CA trên head: chỉ GIAODIEN2 lệch → chép lại 109. Không đổi code.
 HEAD ĐÃ KIỂM: 9988f8fd

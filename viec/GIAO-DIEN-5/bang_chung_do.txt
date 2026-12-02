@@ -33,7 +33,7 @@ Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI c�
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
-SỐ CA cong_cu/thu_GIAODIEN2.js: 107
+SỐ CA cong_cu/thu_GIAODIEN2.js: 109
 SỐ CA cong_cu/thu_GOI1.js: 115
 SỐ CA cong_cu/thu_GONMENU2.js: 63
 SỐ CA cong_cu/thu_HANG1.js: 145
