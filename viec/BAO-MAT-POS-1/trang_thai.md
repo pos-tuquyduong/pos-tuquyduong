@@ -323,3 +323,18 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài 
 - `node tu_chay/cong.js chay . b8a9cbd^ HEAD viec/BAO-MAT-POS-1` →
 ✓ CỔNG CHẠY ĐẠT
 HEAD ĐÃ KIỂM: ab0ad9b6
+
+## Chat bàn 45 soát lần cuối (02.12.2026 17:30)
+- Ghép main 9d63f722 (#130 AM-THANH-1, #131 GIAO-DIEN-5): tự ghép êm (backup.js, kiem_tra_truoc_khi_giao.js, thu_NDAPI1.js chạm khác dòng). Build lại dist → khớp main.
+- **Lỗi khi ghép (đã sửa):** main có `044_am_thanh.js`, nhánh có `044_phien_nhan_vien.js`. `server/nang_cap/chay.js` lấy SỐ bước làm khoá `pos_nang_cap`
+  (INSERT so, trùng khoá = "đã chạy" → bỏ qua) → bước của nhánh bị BỎ QUA IM LẶNG, cột `phien_so` không bao giờ được thêm (Turso thật đã ghi 44 = am_thanh).
+  Bằng chứng: thu_BAOMATPOS1 trên bản ghép chưa sửa ĐỎ 47 đạt · 23 hỏng (A4.8: bước 44 = `044_am_thanh`). Sửa: đổi thành `045_phien_nhan_vien.js`
+  (phiếu cho `*_phien_nhan_vien.js`), A4.8 / A4.6 đọc bước 45 + `_sao_luu_045_pos_users`, dot_bien.py FILE_MOI. Sau sửa XANH 70/0.
+- Trên head: thu_BAOMATPOS1 70/0 · thu_NDAPI1 82/8 — 8 ca đỏ y hệt trên main sạch (81/8, môi trường máy cát: ảnh 500 KB) → tổng 90 = SỐ CA cũ, không đổi.
+  `--day-du` PASS 156 · FAIL 1 (thu_NDAPI1 — như trên); dist KHỚP src. Đột biến chạy lại đủ: 53 · BẮT 53 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh).
+  Máy cát cài `xlsx` 0.18.5 từ npm thay 0.20.3 (cdn.sheetjs.com bị chặn) — chỉ để chạy thử, lockfile không đổi; cổng GitHub chạy bản thật.
+- CHƯA KIỂM "Turso thật — changes của UPDATE có điều kiện": đã đọc `database.js` 1644–1654 / 1726–1728 — `changes = rowsAffected` của libsql; main đã dùng
+  khuôn này ở 61 chỗ đang chạy thật (cùng khuôn `pinChuQuan.js` giu.changes). Rủi ro thấp; vẫn cần chủ quán thử tay 3 thao tác của báo cáo.
+- Phát hiện (đề xuất KHOÁ, việc riêng): chưa phép nào chặn hai bước nâng cấp TRÙNG SỐ — lỗi này chỉ lộ nhờ ca A4.8 tình cờ đọc `so = 44`.
+  Tối CN 06.12 gộp XOA-TK-1 / THONG-BAO-1 / WALLET-1 cũng thêm bước → đề xuất thêm phép "số bước trong server/nang_cap/ không trùng" vào bộ kiểm.
+HEAD ĐÃ KIỂM: 44cfb86b
