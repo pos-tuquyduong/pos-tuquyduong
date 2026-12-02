@@ -275,7 +275,7 @@ chỗ (backup.js, thu_BAO1a.js: dòng mới chen giữa code và chú thích cu�
 mình (K8: GIAODIEN4b ký hiệu ✎, BAO1a cặp báo); 1 neo đột biến chết sau khi đổi code (VS-CU-GHI-DE — dot_bien báo HỎNG, sửa neo); người gác chặn 26 lệnh
 (.tu_chay_nhat_ky.jsonl: B-PHANTICH 10 — nối lệnh chạy script với lệnh khác; B-CHUONGTRINH 4 — `for`; B-BIMAT-CHU 4 — chạy bài có chữ SECRET chưa commit;
 B-CD-VITRI 3; SED-I, GIT-LENH, GIT-ADD, GIT-TUYCHON, B-DICHCHU mỗi luật 1); máy mây khởi động lại 1 lần + hết lượt dùng 1 lần (làm tiếp không mất gì);
-ngân sách: code ~850 dòng thêm (phiếu ~700) vì vòng sửa + màn NCC; mốc cổng theo skill (PHIEU đầu tiên) nằm trước đợt chat ghép main.
+ngân sách: code +781 / −203 dòng (server + client/src, git diff --shortstat 0a475012 HEAD; phiếu ~700), thử +679 / −53 (phiếu ~500) — vượt do 4 vòng sửa + màn NCC + 9 bài cũ sửa; mốc cổng theo skill (PHIEU đầu tiên) nằm trước đợt chat ghép main.
 
 **KHOÁ** (đã làm trong Phạm vi, có ca đỏ trên gốc + đột biến):
 - So "cu" chống ghi đè chuẩn hoá CẢ HAI phía (canBang) — ca V1a + VS-CU-THO.
