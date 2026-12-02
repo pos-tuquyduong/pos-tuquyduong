@@ -388,8 +388,9 @@ async function main() {
   k('S21b nhân viên "—" cho sửa nguyên liệu + chỉnh tay; quản lý "luôn" cho xuất không duyệt (khai ở danh sách quyền)', js(tim('kho_sua_nguyen_lieu').khong_cho) === '["staff"]'
     && js(tim('kho_chinh_tay').khong_cho) === '["staff"]' && js(tim('kho_xuat_khong_duyet').luon) === '["manager"]', js(ap.filter((p) => p.nhom === 'Kho')));
   const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
-  k('S21c Settings.jsx: dòng "Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán", vẽ "—" (khong_cho) và "luôn" (luon), nút Lưu chỉ chủ quán',
-    /Sửa công thức món · % hao hụt · sửa \/ huỷ phiếu — chỉ chủ quán/.test(st) && /khong_cho/.test(st) && /luon/.test(st) && /Chỉ chủ quán lưu được/.test(st));
+  k('S21c dòng chữ (không ô tick) "Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán" trong nhóm Kho; Settings.jsx vẽ chi_chu, "—" (khong_cho), "luôn" (luon),'
+    + ' nút Lưu chỉ chủ quán', tim('kho_chi_chu_quan').label === 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán' && tim('kho_chi_chu_quan').chi_chu === true
+    && tim('kho_chi_chu_quan').nhom === 'Kho' && /p\.chi_chu/.test(st) && /khong_cho/.test(st) && /p\.luon/.test(st) && /Chỉ chủ quán lưu được/.test(st), js(tim('kho_chi_chu_quan')));
   const truocPut = await docBa();
   const pq = await goi('ql', 'PUT', '/users/permissions/manager', { permissions: { kho_sua_nguyen_lieu: true } });
   k('S22a quản lý CÓ manage_permissions lưu "Ai được làm gì" → 403 CHI_CHU_QUAN, không đổi gì', pq.status === 403 && pq.code === 'CHI_CHU_QUAN' && (await docBa()) === truocPut, moTa(pq));
