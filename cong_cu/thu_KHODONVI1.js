@@ -338,7 +338,8 @@ async function main() {
 
   // T4f: xoá nguyên liệu → quy cách của nó đi theo
   const qcBo = await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nBo, don_vi: 'hộp', so: 200, so_don_vi: 'g' });
-  const xoa = await goi('ql', 'DELETE', `/kho/nguyen-lieu/${nBo}`);
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'kho_sua_nguyen_lieu', 1)");   // KHO-SUA-LOAT-1: xoá cần quyền + lý do
+  const xoa = await goi('ql', 'DELETE', `/kho/nguyen-lieu/${nBo}`, { ly_do: 'thử' });
   k('T4f xoá nguyên liệu chưa dùng → quy cách của nó cũng xoá (không mồ côi)', qcBo.status === 200 && xoa.status === 200
     && (await so('SELECT COUNT(*) FROM kho_quy_cach WHERE nguyen_lieu_id = ?', [nBo])) === 0, `${moTa(qcBo)} / ${moTa(xoa)}`);
 
