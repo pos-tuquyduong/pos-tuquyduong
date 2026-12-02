@@ -10,7 +10,7 @@ import { mayOQuan, datMayOQuan, keuChuong, AM_LUONG_MAC_DINH } from '../componen
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1: huỷ đơn App qua cùng route huỷ của quầy (oid)
 import { useAuth } from '../contexts/AuthContext';
 
-const NHAN = { da_tra: ['Mới', 'var(--do)'], dang_lam: ['Đang làm', 'var(--vang)'], xong: ['Xong', 'var(--luc)'], da_huy: ['Đã huỷ', 'var(--phu)'] };
+const NHAN = { da_tra: ['Mới', 'var(--do)'], dang_lam: ['Đang làm', 'var(--vang-dam)'], xong: ['Xong', 'var(--luc)'], da_huy: ['Đã huỷ', 'var(--phu)'] };
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
 const cachTra = (d) => (d.tra_vi && d.tra_qr ? `Ví ${tien(d.tra_vi)} + QR ${tien(d.tra_qr)}` : d.tra_vi ? 'Ví' : 'QR');
 

@@ -13,11 +13,11 @@ const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ —
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
 const NHOM = [
   ['do', 'LỆCH — cần xử lý', 'var(--do)'],
-  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', 'var(--vang)'],
+  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', 'var(--vang-dam)'],
   ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', 'var(--vang-dam)'],
 ];
 // GIAO-DIEN-4b: mỗi trạng thái két = [chữ, màu] — bỏ chấm 🟡🟢🔴 mà không mất tín hiệu màu
-const KET = { chua_dem: ['chưa đếm két', 'var(--vang)'], chua_co_moc: ['chưa có số để lại của ngày trước để so', 'var(--vang)'], khop: ['khớp', 'var(--luc)'], lech: ['LỆCH', 'var(--do)'] };
+const KET = { chua_dem: ['chưa đếm két', 'var(--vang-dam)'], chua_co_moc: ['chưa có số để lại của ngày trước để so', 'var(--vang-dam)'], khop: ['khớp', 'var(--luc)'], lech: ['LỆCH', 'var(--do)'] };
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
 

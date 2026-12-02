@@ -103,13 +103,14 @@ async function main() {
   k('A1b quyetDinhLui: đường trước ĐÚNG là đích (có thể kèm "/" cuối) → -1 (về trang trước, giữ cuộn / bộ lọc)', qd('/quan-ly', '/quan-ly') === -1 && qd('/quan-ly/', '/quan-ly') === -1 && qd('/', '/') === -1, loiNL);
   k('A1c quyetDinhLui: đường trước KHÔNG phải đích (thẻ khác của Cài đặt, màn khác, mở thẳng bằng URL, tải lại trang) → đi thẳng tới đích cố định', qd('/settings', '/quan-ly') === '/quan-ly' && qd('/orders', '/quan-ly') === '/quan-ly' && qd(null, '/quan-ly') === '/quan-ly' && qd(undefined, '/') === '/' && qd('', '/orders') === '/orders', loiNL);
   k('A1d quyetDinhLui: tiền tố KHÔNG phải đích ("/quan-ly-abc", "/quan-ly/xxx" vs đích "/quan-ly"; "/" vs mọi đích) — K3 chuỗi nằm giữa', qd('/quan-ly-abc', '/quan-ly') === '/quan-ly' && qd('/quan-ly/xxx', '/quan-ly') === '/quan-ly' && qd('/', '/quan-ly') === '/quan-ly' && qd('/quan-ly', '/') === '/', loiNL);
+  k('A1k đường trước CÓ ?query (Đơn hàng lọc theo mã › Hoàn tiền › ←) vẫn là đích → lùi (-1) giữ bộ lọc; "/orders-x?a=1" vẫn KHÔNG phải đích /orders (K3 chuỗi nằm giữa); đích /settings không bị khớp bởi "/settings?the=tiers" khi đích là /quan-ly', qd('/orders?code=1&ngay=2026-12-01', '/orders') === -1 && qd('/orders-x?a=1', '/orders') === '/orders' && qd('/settings?the=tiers', '/quan-ly') === '/quan-ly' && qd('/quan-ly?x=1', '/quan-ly') === -1, loiNL);
   k('A1e nút cao ≥ 44 px và rộng ≥ 44 px (.nut-lui)', px(G('.nut-lui', 'min-height')) >= 44 && px(G('.nut-lui', 'min-width')) >= 44, `${G('.nut-lui', 'min-height')} | ${G('.nut-lui', 'min-width')}`);
   k('A1f nút KHÔNG co và KHÔNG xuống dòng (flex none, white-space nowrap) — chữ "← Quản lý" không bị bóp ở điện thoại', L(G('.nut-lui', 'flex')) === 'none' && L(G('.nut-lui', 'white-space')) === 'nowrap', `${G('.nut-lui', 'flex')} | ${G('.nut-lui', 'white-space')}`);
   k('A1g điện thoại (≤ 768 px) CHỈ còn mũi tên: .nut-lui-chu display none; máy tính (≥ 769) vẫn hiện chữ', L(G('.nut-lui-chu', 'display', 390)) === 'none' && L(G('.nut-lui-chu', 'display', 769)) !== 'none' && L(G('.nut-lui-chu', 'display', 1280)) !== 'none', `${G('.nut-lui-chu', 'display', 390)} | ${G('.nut-lui-chu', 'display', 1280)}`);
   k('A1h Layout ghi "đường trước" đúng 1 lần (hook useGhiDuongTruoc) — NutLui đọc nó khi bấm', dem(lay, /\buseGhiDuongTruoc\(\)/g) === 1 && /export function useGhiDuongTruoc\b/.test(nl));
   const nlJs = boChuThichJs(nl);
   k('A1i hook ghi "đường trước" theo CẢ pathname + search (đổi thẻ ?the= bằng Link cùng đường dẫn vẫn là đổi màn): useLocation lấy search, deps [pathname, search], ghi pathname + search', /const \{ pathname, search \} = useLocation\(\)/.test(nlJs) && /\[pathname, search\]/.test(nlJs) && /hienTai\.current = pathname \+ search/.test(nlJs));
-  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs));
+  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
   const MAN_A = [
     ['A2a Mã giảm giá', ['pages', 'DiscountCodes.jsx'], '/quan-ly'],
     ['A2b Hoàn tiền (mở từ Đơn hàng — GON-MENU-2 bỏ lối ở Quản lý)', ['pages', 'Refunds.jsx'], '/orders'],
@@ -120,7 +121,8 @@ async function main() {
   ];
   for (const [ten, f, den] of MAN_A) {
     const src = DOCCL(...f);
-    k(`${ten}: có <NutLui den="${den}" …> và import NutLui`, new RegExp(`<NutLui\\b[^>]*\\bden="${den.replace('/', '\\/')}"`).test(boChuThichJs(src)) && /import NutLui\b/.test(src));
+    const nhan = { '/quan-ly': 'Quản lý', '/orders': 'Đơn hàng', '/': 'Bán hàng' }[den];
+    k(`${ten}: có <NutLui den="${den}" ten="${nhan}"> (đích VÀ nhãn đúng nơi tới) và import NutLui`, new RegExp(`<NutLui\\b[^>]*\\bden="${den.replace('/', '\\/')}"[^>]*\\bten="${nhan}"`).test(boChuThichJs(src)) && /import NutLui\b/.test(src));
   }
   k('A2j nút ← nằm TRONG khối tiêu đề (<div className="tieu-de-hang"><NutLui …>) của cả 6 màn — không đặt ra ngoài header / ẩn', MAN_A.every(([, f]) => /<div className="tieu-de-hang"><NutLui\b/.test(boChuThichJs(DOCCL(...f)))));
   const settings = DOCCL('pages', 'Settings.jsx');
@@ -217,11 +219,13 @@ async function main() {
   k('E1c MỌI biến var(--…) dùng trong các màn E1 có khai báo ở index.css (biến thiếu = màu / viền mất im lặng, build vẫn qua)', bienDung.size >= 8 && thieuBien.length === 0, thieuBien.join(' '));
   k('E1d bộ biến chung có đủ ở :root: --do --do-dam --do-nhat --vang --vang-dam --vang-nhat --luc --luc-nhat --lam --lam-nhat --phu --chu --vien --kem --giay --trang', ['--do', '--do-dam', '--do-nhat', '--vang', '--vang-dam', '--vang-nhat', '--luc', '--luc-nhat', '--lam', '--lam-nhat', '--phu', '--chu', '--vien', '--kem', '--giay', '--trang'].every((b) => new RegExp(`${b}:\\s*#[0-9a-f]{6}`, 'i').test(css)));
   const thieuImport = [];
+  const LUCIDE = (() => { try { const NM = fs.existsSync(path.join(GOC, 'client', 'node_modules')) ? path.join(GOC, 'client', 'node_modules') : path.join(__dirname, '..', 'client', 'node_modules'); return new Set(Object.keys(require(path.join(NM, 'lucide-react')))); } catch { return new Set(); } })();
   for (const f of [...FILE_E, ['pages', 'InvoiceSettings.jsx'], ['pages', 'GiaoHang', 'index.jsx']]) {
     const src = DOCCL(...f), imp = [...src.matchAll(/import \{([^}]*)\} from ['"]lucide-react['"]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()));
     for (const m of src.matchAll(/<([A-Z][A-Za-z0-9]*)\s[^>]*className="ic"/g)) if (!imp.includes(m[1])) thieuImport.push(`${f[f.length - 1]}: ${m[1]}`);
+    for (const m of boChuThichJs(src).matchAll(/<([A-Z][A-Za-z0-9]*)[\s/>]/g)) if (LUCIDE.has(m[1]) && !imp.includes(m[1]) && !new RegExp(`import[^;]*\\b${m[1]}\\b[^;]*from\\s+['"](?!lucide-react)|(?:const|let|function)\\s+${m[1]}\\b|\\bicon:\\s*${m[1]}\\b`).test(src)) thieuImport.push(`${f[f.length - 1]}: ${m[1]}`);   // mọi thẻ JSX trùng tên icon lucide (ArrowUp, Lock…) cũng phải được import
   }
-  k('E2a MỌI icon vẽ bằng <Xxx className="ic" …> trong các màn E đã import từ lucide-react (quên import = TRẮNG màn lúc chạy)', thieuImport.length === 0, thieuImport.join(' ‖ '));
+  k('E2a MỌI icon lucide vẽ trong JSX của các màn E (<Xxx className="ic" …> và cả <ArrowUp size=…>, <Lock …>) đã import từ lucide-react (quên import = ReferenceError / TRẮNG khối đó lúc chạy, build vẫn qua)', LUCIDE.size > 100 && thieuImport.length === 0, thieuImport.join(' ‖ '));
   k('E2b ngoại lệ có lý do (không đổi): Mẫu hoá đơn (InvoiceSettings.jsx — trình soạn, 62 mã màu của tờ in thật) và tem in Giao hàng (GiaoHang/index.jsx dòng IN LẠI — chữ đen trên giấy) giữ hex', dem(DOCCL('pages', 'InvoiceSettings.jsx'), /#[0-9a-fA-F]{3,8}\b/g) > 0 && /border:1px solid #000/.test(DOCCL('pages', 'GiaoHang', 'index.jsx')));
   k('E2c CHỮ không đổi: nhãn nút / tiêu đề đã bỏ emoji vẫn còn nguyên chữ (đối chiếu danh sách)', [['pages/Settings.jsx', ['Điểm thưởng', 'Kho quà', 'Quà khách mới', 'Template gói sản phẩm', 'Sao lưu & Khôi phục (Excel)', 'Tải tất cả (.xlsx)', 'Xác nhận ghi đè', 'Flash sale', 'Mã giảm & giá hạng', 'Làm mới']], ['pages/CaiDat/GioHoatDong.jsx', ['Giờ hoạt động']], ['pages/CaiDat/HangThe.jsx', ['Hạng thành viên']], ['pages/CaiDat/GoiNap.jsx', ['Gói nạp tiền']], ['pages/CaiDat/PinChuQuan.jsx', ['PIN chủ quán']], ['pages/CaiDat/ManKhach.jsx', ['Màn khách']], ['pages/CaiDat/GiaoHang.jsx', ['Giao hàng Ahamove']], ['pages/DonThu.jsx', ['Tải danh sách (CSV)', '3. Tải sao lưu toàn bộ']]].every(([f, ds]) => ds.every((c) => DOCCL(...f.split('/')).includes(c))));
 
@@ -235,6 +239,9 @@ async function main() {
   const mauChu = [];
   for (const f of FILE_E) for (const m of boChuThichJs(DOCCL(...f)).matchAll(/(?<![A-Za-z])color:\s*[^,}]*var\(--vang\)/g)) mauChu.push(`${f[f.length - 1]}: ${m[0].slice(0, 60)}`);
   k('E1e MÀU CHỮ không dùng var(--vang) (vàng nhạt #f59e0b trên nền kem chỉ 2,1 : 1 — khó đọc): chữ dùng var(--vang-dam); --vang chỉ cho nền / viền / icon', mauChu.length === 0, `${mauChu.length}, vd: ${mauChu.slice(0, 3).join(' ‖ ')}`);
+  const vangLech = [];
+  for (const f of FILE_E) for (const d of boChuThichJs(DOCCL(...f)).split('\n')) if (/var\(--vang\)/.test(d) && !/(background|border\w*|boxShadow|stroke|fill)\s*:|<[A-Z]\w* [^>]*color="var\(--vang\)"/.test(d)) vangLech.push(`${f[f.length - 1]}: ${d.trim().slice(0, 70)}`);
+  k('E1e2 --vang chỉ xuất hiện ở NỀN / viền / icon (background · border · boxShadow · color="" của icon) — màu chữ đi qua mảng / biến (NHAN · NHOM · KET) cũng không được là --vang', vangLech.length === 0, `${vangLech.length}: ${vangLech.slice(0, 3).join(' ‖ ')}`);
   const mui = [];
   for (const f of FILE_E) for (const d of boChuThichJs(DOCCL(...f)).split('\n')) if (/[▲▼]/.test(d)) mui.push(`${f[f.length - 1]}: ${d.trim().slice(0, 50)}`);
   k('E1f nút Lên / Xuống không còn ký tự ▲ ▼ (đổi sang icon ArrowUp / ArrowDown lucide, aria-label giữ nguyên)', mui.length === 0, mui.slice(0, 3).join(' ‖ '));

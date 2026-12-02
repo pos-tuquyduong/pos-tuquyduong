@@ -8,9 +8,9 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 
-let duongTruoc = null;   // đường dẫn (không kèm ?…) của màn đứng ngay trước màn hiện tại — Layout ghi, NutLui đọc lúc bấm
+let duongTruoc = null;   // đường dẫn + ?query của màn đứng ngay trước màn hiện tại — Layout ghi, NutLui đọc lúc bấm
 
-const boGachCuoi = (d) => { const s = String(d ?? ''); return s.length > 1 ? s.replace(/\/+$/, '') : s; };
+const boGachCuoi = (d) => { const s = String(d ?? '').split('?')[0]; return s.length > 1 ? s.replace(/\/+$/, '') : s; };   // bỏ ?query: Đơn hàng lọc theo mã › Hoàn tiền › ← vẫn lùi về đúng đơn đã lọc
 
 /** -1 = lùi một bước; chuỗi = đi tới đường dẫn đó. Hàm thuần (bài thử dựng thật). */
 export const quyetDinhLui = (truoc, den) => (truoc && boGachCuoi(truoc) === boGachCuoi(den) ? -1 : den);
