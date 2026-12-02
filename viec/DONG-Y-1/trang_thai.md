@@ -163,3 +163,16 @@ BÀI HỌC:
 - Stop hook (02.12, trong lúc agent vòng 3 chạy --day-du song song): `thu_VOUCHER2` A4 đỏ một lần. Việc này không đụng voucher / client
   (`git diff --name-only 4ae83794^ HEAD -- client` rỗng). Chạy riêng 2/2 lần: 146 · 0. Xếp: đỏ thất thường khi máy bận (K3 "ca thời gian không chạy chung đợt nặng"),
   lần 3 trong `npm test` cuối của vòng 4.
+
+## Vòng sửa 4 (LUAT §6.5 — soát vòng 3 chỉ còn lỗi NHẸ, máy sửa luôn, không gọi agent soát nữa)
+- Lỗi 1 (K3 rào T4c): rào giữ MỌI câu đọc `FROM pos_kh_dong_y` qua `db.queryOne` lẫn `db.query` (06bc5233); đột biến mới VS-DOC-ROI-GHI-2 (câu đọc
+  `ORDER BY … LIMIT 1`) — bản rào cũ để SỐNG (agent soát vòng 3 dựng), bản rào mới BẮT.
+- Lỗi 2 (A16): `bang_chung_do.txt` khối thu_DONGY1 thay bằng NGUYÊN đầu ra lần chạy gốc 02.12 20:36 (bản bài 06bc5233): 4 đạt · 35 hỏng.
+- Lỗi 3 (K4 hồ sơ): `ke_hoach.md` — cờ `--may-chu`, bỏ ca T1c (gộp vào vế 2 của T1b), `let laMoi = false`, T5a không phủ mat-khau trực tiếp, BV-TOI bắt ở
+  T2a / T2b, sắp bảng ca theo thứ tự, bảng đột biến 19 tên. Grep thêm: `T1c`, `--goc`, `laMoi = !khach` → 0 chỗ còn lại ngoài phần chép báo cáo soát.
+- Lỗi 4 (K1 số): số dòng code (16 / 28 / +9 / +17 / +2 = 72, `git diff --numstat`); số `--day-du` ghi lại dưới.
+- Lỗi 5 (LUAT §3): chú thích 048 nêu tên hàm `thucHien`, bỏ số dòng cứng (4c5791e2).
+- Kết quả sau vòng 4: `node cong_cu/thu_DONGY1.js` 39 đạt · 0 hỏng (gốc 4 · 35) · `python3 viec/DONG-Y-1/dot_bien.py` ĐỐI CHỨNG xanh 39 · 0, ĐỘT BIẾN 19/19 bị bắt ·
+  `npm test -- --day-du` PASS 157 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn trước việc này; `thu_VOUCHER2` xanh lần 3/3 khi chạy riêng đợt).
+
+SOÁT LẦN CUỐI: chat soát thay
