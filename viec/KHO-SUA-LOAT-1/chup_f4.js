@@ -4,7 +4,8 @@
  * (server/index.js) trên kho TẠM (khuôn viec/KHO-THE-1/chup_f4.js — ketNoiKho trỏ file tạm, khoá ký phiên giả), dữ liệu dựng qua API thật.
  * Chụp ở 390 / 820 / 1.280 px: bảng sửa loạt (đang sửa) · hộp xem lại · thẻ có "Nhật ký sửa" · màn Nhà cung cấp · "Ai được làm gì" nhóm Kho; đo tràn
  * ngang (scrollWidth − clientWidth). Ở 390 px kiểm thêm: Lưu mờ khi chưa có lý do / bấm chip thì bật · người khác vừa sửa → 409, dòng tô đỏ, ô đang sửa
- * CÒN · bấm thoát bảng khi còn ô chưa lưu → hộp hỏi · "Bỏ hết" trả ô + tick về như lúc mở. Sai một kiểm hành vi → thoát 1. Không đụng data/, Turso. Chạy ở GỐC kho:
+ * CÒN · bấm thoát bảng khi còn ô chưa lưu → hộp hỏi · "Bỏ hết" trả ô + tick về như lúc mở · dữ liệu cũ có khoảng trắng thừa không chạm thì không gửi (thẻ, màn NCC)
+ * · Tồn kho hiện ngưỡng theo đơn vị hiện. Sai một kiểm hành vi → thoát 1. Không đụng data/, Turso. Chạy ở GỐC kho:
  *     node viec/KHO-SUA-LOAT-1/chup_f4.js <thư mục ra ảnh>
  */
 const fs = require('fs');
@@ -54,6 +55,10 @@ async function main() {
   await goi('PUT', `/kho/nguyen-lieu/${nl['Táo đỏ']}`, { thay_doi: { nhom_id: { cu: nhom.id, moi: nhom2.id } }, ly_do: 'Xếp lại nhóm' });
   await goi('PUT', `/kho/nha-cung-cap/${cho.id}`, { thay_doi: { sdt: { cu: null, moi: '0987654321' } }, ly_do: 'Đổi số' });
   await goi('POST', '/kho/nha-cung-cap', { ten: 'Số cũ thừa dấu cách', sdt: '0901 ' });   // dữ liệu cũ: SĐT ghi thô có dấu cách cuối
+  // vòng soát 3: nguyên liệu tên cũ có khoảng trắng thừa (dữ liệu cũ — ghi thẳng CSDL, API gọn tên) + ngưỡng Táo đỏ 2 kg để Tồn kho hiện "dưới tối thiểu"
+  const gung = (await goi('POST', '/kho/nguyen-lieu', { ten: 'Gừng', don_vi: 'g', nhom_id: nhom2.id })).id;
+  await require(path.join(GOC, 'server', 'database.js')).run("UPDATE kho_nguyen_lieu SET ten = 'Gừng  ' WHERE id = ?", [gung]);
+  await goi('PUT', `/kho/nguyen-lieu/${nl['Táo đỏ']}`, { thay_doi: { ton_toi_thieu: { cu: null, moi: 2 } }, ly_do: 'Đặt ngưỡng' });
   log(`dữ liệu: sửa giá ${s1.status}`);
 
   const { chromium } = require('playwright');
@@ -122,6 +127,21 @@ async function main() {
     }
     await pg.goto(`${MC}/kho`);
     await pg.getByRole('button', { name: 'Tồn kho', exact: true }).click();
+    if (rong === 390) {   // vòng soát 3: Tồn kho vẽ ngưỡng theo đơn vị HIỆN (Táo đỏ ngưỡng 2 kg → "2.000 g")
+      await pg.waitForTimeout(600);
+      const nguongTon = await pg.getByText(/dưới tối thiểu 2\.000 g/).count();
+      hv.push([`Tồn kho: Táo đỏ ngưỡng 2 kg hiện "dưới tối thiểu 2.000 g": ${nguongTon} (đúng ≥ 1)`, nguongTon >= 1]);
+      // vòng soát 3: thẻ — tên cũ "Gừng  " không chạm, chỉ đổi nhóm → hộp xem lại CHỈ một dòng Nhóm
+      await pg.getByText('Gừng', { exact: true }).first().click();
+      await pg.getByRole('button', { name: 'Sửa nguyên liệu' }).click();
+      await pg.getByRole('group', { name: 'Nhóm' }).getByRole('button', { name: 'Dược liệu', exact: true }).click();
+      await pg.getByRole('button', { name: 'Lưu', exact: true }).first().click();
+      const dongThe = await pg.getByRole('dialog').locator('li').allTextContents();
+      hv.push([`thẻ tên cũ "Gừng  ", chỉ đổi nhóm → hộp xem lại ${dongThe.length} dòng: ${dongThe.join(' | ')} (đúng 1 dòng Nhóm)`, dongThe.length === 1 && /Nhóm/.test(dongThe[0])]);
+      await pg.getByRole('button', { name: 'Quay lại' }).click();
+      await pg.goto(`${MC}/kho`);
+      await pg.getByRole('button', { name: 'Tồn kho', exact: true }).click();
+    }
     await pg.getByText('Táo đỏ', { exact: true }).first().click();
     await pg.getByText('Nhật ký sửa').scrollIntoViewIfNeeded();
     await chup('the_nhat_ky');

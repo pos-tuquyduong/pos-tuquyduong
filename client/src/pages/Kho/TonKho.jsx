@@ -70,7 +70,7 @@ export default function TonKho({ moThe, lamMoi = 0 }) {
         {loai === 'nl' && ds.map((n) => (
           <div key={n.id} className={`kho-the ${n.am ? 'kho-am' : n.duoi_toi_thieu ? 'kho-vang' : ''} ${n.dang_dung ? '' : 'ngung'}`} onClick={() => moThe && moThe(n.id, n.ten)}>
             <div className="kho-hang" style={{ alignItems: 'center', flexWrap: 'nowrap', margin: 0 }}><AnhNho id={n.id} anh={n.anh} /><b>{n.ten}</b></div>
-            <div>{so(n.ton_hien)} {n.don_vi_hien || n.don_vi_luu}{n.am && ' · âm'}{!n.am && n.duoi_toi_thieu && ` · dưới tối thiểu ${so(n.ton_toi_thieu)}`}</div>
+            <div>{so(n.ton_hien)} {n.don_vi_hien || n.don_vi_luu}{n.am && ' · âm'}{!n.am && n.duoi_toi_thieu && ` · dưới tối thiểu ${so(n.ton_toi_thieu / (n.he_so_doi || 1))} ${n.don_vi_hien || n.don_vi_luu}`}</div>
             {dongLo(n.lo || [])}
             <div className="kho-nho">{n.nhom_ten || 'Chưa xếp nhóm'}{'gia_nhap' in n && ` · ${tien(n.gia_nhap)}/${n.don_vi_luu}`}</div>
             {moThe && <div className="kho-hang" style={{ margin: '0.3rem 0 0' }}>

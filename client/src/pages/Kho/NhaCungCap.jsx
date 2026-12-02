@@ -1,13 +1,15 @@
 /**
  * KHO-SUA-LOAT-1 E0–E2 — Kho › Thiết lập › Nhà cung cấp (dời khối "Nhà cung cấp" khỏi màn Nguyên liệu). Mỗi nhà cung cấp: Tên · SĐT · Ghi chú · số nguyên
  * liệu hay mua · số lô đã nhập · Đang dùng / Ngừng dùng. "＋ Thêm" (tên bắt buộc, SĐT tuỳ chọn) KHÔNG hỏi lý do. Sửa / ngừng dùng / xoá qua hộp lý do
- * (HopLyDo) → ghiNguyenLieu.sua / .xoa ở máy chủ (cùng quyền kho_sua_nguyen_lieu, nhật ký đối tượng nha_cung_cap). Xoá chỉ khi chưa nguyên liệu / lô nào dùng.
+ * (HopLyDo) → ghiNguyenLieu.sua / .xoa ở máy chủ (cùng quyền kho_sua_nguyen_lieu, nhật ký đối tượng nha_cung_cap). Xoá chỉ khi chưa nguyên liệu nào hay mua và
+ * chưa phiếu nào (nhận / đặt / đã huỷ) — nút "Xoá hẳn" hiện theo cờ xoa_duoc máy chủ tính bằng CÙNG câu chặn (ghiNguyenLieu.NCC_CHUA_DUNG).
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import HopLyDo from './HopLyDo';
 import NhatKySua from './NhatKySua';
+import { daDoiChu } from './chung';
 
 const O = [['ten', 'Tên'], ['sdt', 'SĐT'], ['ghi_chu', 'Ghi chú']];
 const chu = (x) => (x == null || x === '' ? '(trống)' : x);
@@ -46,7 +48,7 @@ export default function NhaCungCap() {
     for (const [k, nhan] of O) {
       const cu = c[k] || null, m = String(sua[k] ?? '').trim() || null;
       // "đã đổi?" so chữ THÔ người dùng gõ — SĐT cũ "0901 " không bị gửi khi không chạm
-      if (String(sua[k] ?? '') !== String(c[k] ?? '')) { t[k] = { cu, moi: m }; d.push({ ten: c.ten, nhan, cu: chu(cu), moi: chu(m) }); }
+      if (daDoiChu(sua[k], c[k])) { t[k] = { cu, moi: m }; d.push({ ten: c.ten, nhan, cu: chu(cu), moi: chu(m) }); }
     }
     return d.length ? gui(c, t, d, `Đã lưu ${c.ten}`) : setSua(null);
   };

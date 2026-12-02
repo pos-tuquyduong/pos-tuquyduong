@@ -115,6 +115,10 @@ export function xepBanChay(nhom, dem) {
 
 /** KHO-SUA-LOAT-1 C2 (chủ quán chốt 02.12): "Áp ±x %" cho giá các dòng đã tick — làm tròn theo BẬC: giá mới < MOC_LAM_TRON → tới LAM_TRON_GIA_NHO,
  *  từ MOC_LAM_TRON trở lên → tới LAM_TRON_GIA. Làm tròn xong ra 0 hoặc bằng giá cũ → GIỮ giá cũ (ô không tô vàng). Chỉ đổi ô trên màn — máy chủ kiểm lại khi lưu. */
+/** KHO-SUA-LOAT-1 (vòng soát 2–3): "ô này đã đổi?" của MỌI màn sửa (thẻ, bảng sửa loạt, Nhà cung cấp) — so chữ THÔ người dùng gõ với chữ đang có; dữ liệu cũ có
+ *  khoảng trắng thừa mà không chạm (hoặc gõ lại y hệt) thì KHÔNG gửi, không sinh nhật ký. Máy chủ vẫn tự chuẩn hoá giá trị gửi lên. */
+export const daDoiChu = (go, tho) => String(go ?? '') !== String(tho ?? '');
+
 export const LAM_TRON_GIA = 1000;
 export const LAM_TRON_GIA_NHO = 100;
 export const MOC_LAM_TRON = 10000;

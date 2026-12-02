@@ -19,6 +19,7 @@ BAI = 'cong_cu/thu_KHOSUALOAT1.js'
 G, D, Q, N44 = 'server/kho/ghiNguyenLieu.js', 'server/kho/duong.js', 'server/kho/quyenKho.js', 'server/nang_cap/044_sua_nguyen_lieu.js'
 PS, L, U, BK = 'server/kho/phatSinh.js', 'server/kho/loNguyenLieu.js', 'server/routes/users.js', 'server/routes/backup.js'
 CH, ANH = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/anh.js'
+TN, TK = 'client/src/pages/Kho/TheNguyenLieu.jsx', 'client/src/pages/Kho/TonKho.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗[, bài khác])
 DOT_BIEN = [
@@ -68,6 +69,10 @@ DOT_BIEN = [
   # ── vòng sửa 2 (soát độc lập vòng 2) ──
   ('BV-NGUONG-DON-VI-HIEN', [(G, "${soChu(Number((v / (Number(r.he_so_doi) || 1)).toPrecision(12)))} ${r.don_vi_hien || r.don_vi_luu}", "${soChu(v)} ${r.don_vi_luu}", 1)], r'✗ V2a '),
   ('VS-XOA-DUOC-DEM', [(G, "(${NCC_CHUA_DUNG('c.id')}) AS xoa_duoc", "((SELECT COUNT(*) FROM kho_nguyen_lieu l WHERE l.nha_cung_cap_id = c.id) = 0 AND (SELECT COUNT(*) FROM kho_lo o JOIN kho_phieu p ON p.id = o.phieu_id WHERE p.nha_cung_cap_id = c.id AND p.trang_thai <> 'huy') = 0) AS xoa_duoc", 1)], r'✗ V2c '),
+  # ── vòng sửa 4 (soát vòng 3, LUAT §6.5) ──
+  ('VS-DA-DOI-GON', [(CH, "export const daDoiChu = (go, tho) => String(go ?? '') !== String(tho ?? '');", "export const daDoiChu = (go, tho) => String(go ?? '').trim() !== String(tho ?? '');", 1)], r'✗ V4a '),
+  ('BV-DA-DOI-THE', [(TN, "if (daDoiChu(f.ten, n.ten)) them('ten',", "if (f.ten.trim() !== n.ten) them('ten',", 1)], r'✗ V4b '),
+  ('BV-TON-NGUONG-HIEN', [(TK, "dưới tối thiểu ${so(n.ton_toi_thieu / (n.he_so_doi || 1))} ${n.don_vi_hien || n.don_vi_luu}", "dưới tối thiểu ${so(n.ton_toi_thieu)}", 1)], r'✗ V4c '),
   ('VS-MA-CHINH-TAY', [(D, "code: 'KHONG_CO_QUYEN' }] };\n  return kiemKe.chinhTay(", "code: 'CHI_CHU_QUAN' }] };\n  return kiemKe.chinhTay(", 1)], r'✗ S20a '),
 ]
 

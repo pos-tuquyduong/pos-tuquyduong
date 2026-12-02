@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDinh, luuCua, nhapKhiDoiChip } from './chung';
+import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDinh, luuCua, nhapKhiDoiChip, daDoiChu } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import ChonCo from './ChonCo';
 import ChinhTonTay from './ChinhTonTay';
@@ -109,7 +109,7 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
   const luu = () => {
     const t = {}, d = [];
     const them = (k, nhan, cu, moi, chu) => { t[k] = { cu, moi }; d.push({ ten: n.ten, nhan, cu: chu(cu), moi: chu(moi) }); };
-    if (f.ten !== n.ten) them('ten', 'Tên', n.ten, f.ten.trim(), (x) => x);   // "đã đổi?" = người dùng có sửa ô (so chữ THÔ) — tên cũ có khoảng trắng thừa không bị gửi kèm
+    if (daDoiChu(f.ten, n.ten)) them('ten', 'Tên', n.ten, f.ten.trim(), (x) => x);   // "đã đổi?" so chữ THÔ (chung.daDoiChu) — tên cũ có khoảng trắng thừa không bị gửi kèm
     if ((f.nhom ?? null) !== (n.nhom_id ?? null)) them('nhom_id', 'Nhóm', n.nhom_id ?? null, f.nhom ?? null, tenNhom);
     if ((f.ncc ?? null) !== (n.nha_cung_cap_id ?? null)) them('nha_cung_cap_id', 'Nhà cung cấp', n.nha_cung_cap_id ?? null, f.ncc ?? null, tenNcc);
     if (f.chip && f.chip !== n.don_vi) them('don_vi', 'Đơn vị', n.don_vi, f.chip, (x) => x);

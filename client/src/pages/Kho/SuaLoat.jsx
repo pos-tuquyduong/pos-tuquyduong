@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { datChuaLuu } from '../../components/thayDoiKho.js';
-import { so, soGon, apPhanTram } from './chung';
+import { so, soGon, apPhanTram, daDoiChu } from './chung';
 import HopLyDo from './HopLyDo';
 import HopHoi from './HopHoi';
 
@@ -51,7 +51,7 @@ export default function SuaLoat({ dl, ds, ton, thoat, taiLai }) {
       const c = COT.find((y) => y.k === k);
       const moi = k === 'ten' ? x.ten.trim() : guiCua(n, c, x[k]);
       const cu = thoCua(n, k);
-      if (k === 'ten' ? !moi || moi === cu : (moi == null ? cu == null : cu != null && Math.abs(moi - cu) < 1e-9)) return [];
+      if (k === 'ten' ? !moi || !daDoiChu(x.ten, cu) : (moi == null ? cu == null : cu != null && Math.abs(moi - cu) < 1e-9)) return [];
       return [{ n, k, cu, moi }];
     });
   });
