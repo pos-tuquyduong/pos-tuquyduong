@@ -118,7 +118,7 @@ async function main() {
   const dangNhap = (ten, mk) => goi('POST', '/api/pos/auth/login', null, { username: ten, password: mk });
   const me = (v) => goi('GET', '/api/pos/auth/me', v);
   const datPin = (uid, matKhau, pin, pinCu) => goi('POST', '/api/pos/membership/pin-chu-quan', ve(uid), { mat_khau: matKhau, pin, pin_lai: pin, pin_cu: pinCu });
-  const nd = (uid) => mot('SELECT * FROM pos_users WHERE id = ?', [uid]);
+  const nd = async (uid) => (await mot('SELECT * FROM pos_users WHERE id = ?', [uid])) || {};   // không còn dòng → {} (bài không sập trên gốc)
   const tt = (r) => `${r.status} ${r.j.code || ''}`;
   const la = (r, s, c) => r.status === s && r.j.code === c;
   const VE = { admin: ve(id.admin), ql: ve(id.ql), nv: ve(id.nv) };
@@ -252,7 +252,7 @@ async function main() {
     ca('A3.3b quản lý sửa tên / tắt owner → 403 CHI_CHU_QUAN, không đổi', la(b, 403, 'CHI_CHU_QUAN') && la(c, 403, 'CHI_CHU_QUAN') && u.display_name === 'Thử chu2' && u.is_active === 1, [tt(b), tt(c)]);
     const d = await xoa(id.chu2, VE.ql);
     const e = await xoa(id.admin, VE.ql);
-    ca('A3.3c quản lý xoá owner (kể cả khi còn owner đã tắt) → 403 CHI_CHU_QUAN, còn nguyên', la(d, 403, 'CHI_CHU_QUAN') && la(e, 403, 'CHI_CHU_QUAN') && !!(await nd(id.chu2)) && !!(await nd(id.admin)), [tt(d), tt(e)]);
+    ca('A3.3c quản lý xoá owner (kể cả khi còn owner đã tắt) → 403 CHI_CHU_QUAN, còn nguyên', la(d, 403, 'CHI_CHU_QUAN') && la(e, 403, 'CHI_CHU_QUAN') && !!(await nd(id.chu2)).id && !!(await nd(id.admin)).id, [tt(d), tt(e)]);
   }
   {
     const kq = [];
