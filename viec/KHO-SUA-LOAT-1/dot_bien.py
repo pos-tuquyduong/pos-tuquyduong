@@ -24,7 +24,7 @@ CH, ANH = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/anh.js'
 DOT_BIEN = [
   # ── F3 (phiếu) ──
   ('VS-LY-DO', [(G, "if (!lyDo) return loi(400, 'THIEU_LY_DO',", "if (false) return loi(400, 'THIEU_LY_DO',", 1)], r'✗ S9a '),
-  ('VS-CU-GHI-DE', [(G, "if (cu === SAI || !giong(cu, dangCo)) return loi(409,", "if (false) return loi(409,", 1)], r'✗ S(3|5) '),
+  ('VS-CU-GHI-DE', [(G, "if (!giong(canBang(t, o.cu), canBang(t, dangCo))) return loi(409,", "if (false) return loi(409,", 1)], r'✗ S(3|5) '),
   ('VS-NGOAI-GD', [(G, "  await tx.run(`UPDATE ${D.bang} SET", "  await require('../database').run(`UPDATE ${D.bang} SET", 1)], r'✗ S(1a|2a|4|4b) '),
   ('VS-DE-12-COT', [(G, "const cot = Object.assign({}, ...doi.map(", "const cot = Object.assign(D.suaLuc ? { ghi_chu: null, han_ngay: null, ton_toi_thieu: null } : {}, ...doi.map(", 1)], r'✗ S1b '),
   ('BV-NV-VAI', [(Q, "const KHONG_BAO_GIO = { staff: [SUA_NGUYEN_LIEU, CHINH_TAY] };", "const KHONG_BAO_GIO = {};", 1)], r'✗ S18 '),
