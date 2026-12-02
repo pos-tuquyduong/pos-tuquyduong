@@ -53,3 +53,47 @@ trigger. Không còn câu hỏi mở.
 
 Tên đột biến: BV-GHI-DANG-KY, VS-NGOAI-GIAO-DICH, BV-KIEM-KIEU, VS-KIEM-SAU-LUOT, VS-NGUON-DANG-KY, VS-NHAN-CHUOI, BV-CHAN-NHO-HON, VS-CHONG-GHI-DOI,
 VS-DOC-ROI-GHI, VS-UPDATE-BANG, VS-DELETE-BANG, VS-KHACH-TU-THAN, BV-TOI, VS-HOSO-CO-TRUONG, BV-SAO-LUU-KHOI-PHUC, BV-SAO-LUU-XUAT.
+
+## Soát độc lập — vòng 1 (agent /ra-soat, 02.12.2026) — báo cáo chép nguyên
+```
+KHÔNG ĐẠT (một lỗi K3 nhẹ, không đụng tiền / bảo mật — xử lý được bằng vòng sửa theo LUAT §6.5)
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_DONGY1.js:217-224 (T2g) + viec/DONG-Y-1/dot_bien.py dòng VS-NGOAI-GIAO-DICH — K3 (bài báo xanh oan).
+  - T2g cho commit ném lỗi rồi kiểm "không có dòng". Một bản vá ghi ngoài giao dịch nhưng đặt SAU `tx.commit()` sẽ lọt qua mọi ca. Tôi chép server/ ra
+    thư mục nháp, sửa maKhach.js để `await tx.commit();` đứng trước rồi mới tới `ghiDongY(require('../database'), …)`, chạy
+    `node cong_cu/thu_DONGY1.js --may-chu <nháp>/server` → 35 đạt · 0 hỏng (SỐNG).
+  - Đột biến VS-NGOAI-GIAO-DICH (ghi bằng module database TRƯỚC commit) bị bắt vì một lý do khác: `HTTP 409 · KHO_BAN` — kho thử bị khoá vì giao dịch
+    đang giữ quyền ghi, không phải vì "còn sót dòng sau khi commit hỏng". Mục D3 "ghi ngoài giao dịch tạo khách" chỉ bắt được nhờ kho thử khoá ghi.
+  - Cách sửa gọn: thêm một ca cho câu `INSERT INTO pos_kh_dong_y` trong giao dịch ném lỗi một lần, rồi kiểm 500, KHÔNG có khách, mã chưa `dung_luc`.
+    Thêm đột biến dạng "ghi sau commit" vào dot_bien.py.
+- viec/DONG-Y-1/ke_hoach.md bảng ca T3d ghi "qua `POST /api/pos/customers-v2` thật", phiếu D1 ghi "(customers-v2)". Bài thật cong_cu/thu_DONGY1.js:263 gọi
+  `POST /api/pos/customers` (customers.js:330; customers-v2 gắn ở /api/pos/v2/customers, server/index.js:112). Hai đường cùng gọi `taoKhach`, phủ tương
+  đương, nhưng hồ sơ lệch code — K1 nhẹ.
+- HOP_DONG_API_KH.md, Ghi chú v27, gạch con thứ hai: "Khách cũ: đúng → ghi `dang_nhap`" chưa nêu luật Q1 (chỉ ghi khi LỚN HƠN) — K1/K4 nhẹ.
+- viec/DONG-Y-1/trang_thai.md "Bước 4–6", dòng "Code:" ghi 048 "17 dòng", dongY.js "31"; `wc -l` cho 16 và 29 — K1 nhẹ.
+
+NGHI NGỜ:
+- server/nang_cap/048_dong_y_chinh_sach.js:3 viện lý do "khoá ngoại sẽ chặn khôi phục Excel". `grep foreign_keys server` → 0 chỗ bật PRAGMA. Lý do này
+  chưa có căn cứ; quyết định không dùng khoá ngoại vẫn đúng nhờ lý do (ii) (xoá tài khoản giữ dòng).
+- POST /toi/dong-y không giới hạn số lần gọi, POS không biết bản hiện hành — khách tự gửi 9999 thì /toi báo đã đồng ý mọi bản sau. Chủ ý của phiếu (App
+  giữ số bản), mỗi khách chỉ ghi cho chính mình, tối đa 9999 dòng / khách. Báo để chủ quán biết.
+- Số 9999 ở hai chỗ: CHECK trong 048:12 và PHIEN_BAN_TOI_DA ở dongY.js:9 — bước nâng cấp không đọc được hằng số nên chấp nhận được.
+
+8 mục: (1) K3 bang_chung_do 4 · 31 trên gốc; 4 ca xanh trên gốc là ca "phải KHÔNG X"; kiểm hành vi, không marker; lỗ "cùng giao dịch" (LỖI 1).
+(2) K4 xacMinhMa 1 nơi gọi; hoSo 4 chỗ, chỉ /toi đổi (T5a); pos_kh_dong_y đúng 3 file; khoiPhuc.js:69 chặn bằng BANG_KHONG_KHOI_PHUC; donThu.js:308,
+registrations.js:36 để dòng mồ côi (chủ ý); không chỗ nào chưa xử lý. (3) K5 không chặn oan: T2b, T2f, T2c, T7, T3b, T3d, MATKHAU1, SAOLUU2; `t.trung`
+→ dang_nhap đúng lôgic, không ca riêng. (5) không đụng tiền. (6) không sửa client/src. (8) gọn; rườm nhỏ: maKhach.js:212 `let laMoi = !khach` → `false`;
+PHIEN_BAN_TOI_DA export không ai dùng.
+
+NGHIỆM THU: 10/10 mục có bằng chứng (D4 tính phần đã tới bước) · mục thiếu: không. Nhưng D3 "ghi ngoài giao dịch" bắt sai lý do — LỖI 1.
+
+CHƯA SOÁT ĐƯỢC: hành vi trên Turso thật (INSERT…SELECT song song qua mạng, khoá ghi, khoá ngoại); không chạy --day-du và cong.js chay; không đọc được
+ba thư claude/…; không soát App KH.
+
+BÀI HỌC:
+- KHOÁ: ca "cùng giao dịch" phải làm hỏng CHÍNH câu ghi bên trong giao dịch, không chỉ commit. Đột biến "ghi ngoài giao dịch" phải có dạng "ghi SAU
+  commit". Đột biến BẮT phải khớp lý do, không chỉ khớp tên ca (mẫu `✗ T2[gh] ` khớp nhưng lý do là 409 KHO_BAN).
+- NGUYÊN TẮC (K3): "ghi trong cùng giao dịch" có hai cách vi phạm — trước commit bằng kết nối khác (kho thử tự khoá → BẮT oan lý do) và sau commit (SỐNG).
+- NGUYÊN TẮC (K1): đổi đường gọi trong bài thử thì sửa luôn ke_hoach / trang_thai cùng commit.
+```
