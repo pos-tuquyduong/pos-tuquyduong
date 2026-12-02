@@ -37,12 +37,10 @@ async function authenticate(req, res, next) {
     
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    // Lấy thông tin user từ database - THÊM await
-    const users = await query(
-      'SELECT id, username, display_name, role, is_active FROM pos_users WHERE id = ?',
-      [decoded.userId]
-    );
-    const user = users[0];
+    // Đọc lại người dùng MỖI lần (khoá / đổi vai trò là có hiệu lực ngay). SELECT * rồi chọn trường: máy chưa chạy bước 044 (chưa có cột
+    // phien_so) vẫn đăng nhập được; req.user chỉ mang 5 trường (không password / phien_so — /auth/me trả nguyên req.user).
+    const dong = (await query('SELECT * FROM pos_users WHERE id = ?', [decoded.userId]))[0];
+    const user = dong && { id: dong.id, username: dong.username, display_name: dong.display_name, role: dong.role, is_active: dong.is_active };
 
     if (!user) {
       return res.status(401).json({ 
@@ -55,6 +53,15 @@ async function authenticate(req, res, next) {
       return res.status(401).json({ 
         error: 'Tài khoản đã bị vô hiệu hóa',
         code: 'USER_INACTIVE'
+      });
+    }
+
+    // BAO-MAT-POS-1: vé mang pv = phien_so lúc ký; đổi / đặt lại mật khẩu, đổi vai trò, tắt / bật tăng phien_so → vé cũ 401.
+    // Vé ký trước việc này không có pv = 0 = mặc định của cột → vẫn chạy. INVALID_TOKEN nằm trong danh sách "phiên chết" của quầy (utils/api.js).
+    if ((Number(decoded.pv) || 0) !== (Number(dong.phien_so) || 0)) {
+      return res.status(401).json({
+        error: 'Phiên đăng nhập đã hết — vui lòng đăng nhập lại',
+        code: 'INVALID_TOKEN'
       });
     }
 
@@ -74,7 +81,8 @@ async function authenticate(req, res, next) {
         code: 'INVALID_TOKEN'
       });
     }
-    return res.status(500).json({ error: err.message });
+    console.error('Lỗi xác thực:', err);
+    return res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
   }
 }
 
