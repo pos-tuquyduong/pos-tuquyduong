@@ -75,21 +75,21 @@ async function main() {
     };
     return tx;
   };
-  // T4c: RÀO tất định — đang bật thì mọi câu đọc MAX(phien_ban) chờ tới khi đủ `can` câu cùng chờ (hoặc 3 s) rồi mới chạy. Code đúng (điều kiện
-  // nằm trong câu INSERT) không đọc trước khi ghi nên không bị ảnh hưởng; code "đọc rồi mới ghi" thì cả 10 lượt đều thấy số cũ → 10 dòng (K3:
-  // kho thử cục bộ chạy yêu cầu nối nhau, không có rào thì khe đua không bao giờ lộ — đột biến VS-DOC-ROI-GHI SỐNG). Bọc trước khi route nạp hàm.
+  // T4c: RÀO tất định — đang bật thì MỌI câu đọc chạm sổ (`FROM pos_kh_dong_y`, qua queryOne lẫn query — không bám câu SQL của bản vá) chờ tới khi
+  // đủ `can` câu cùng chờ (hoặc 3 s) rồi mới chạy. Code đúng (điều kiện nằm trong câu INSERT, đi qua run) không đọc trước khi ghi; code "đọc rồi mới
+  // ghi" thì cả 10 lượt đều thấy số cũ → 10 dòng. Kho thử cục bộ chạy yêu cầu nối nhau — không rào thì khe đua không lộ (K3). Bọc trước khi route nạp hàm.
   const rao = { bat: false, can: 10, cho: [] };
-  const qoGoc = db.queryOne;
-  db.queryOne = async (sql, a) => {
-    if (rao.bat && /MAX\(phien_ban\)/.test(sql)) {
-      await new Promise((ok) => {
-        rao.cho.push(ok);
-        if (rao.cho.length >= rao.can) { rao.cho.forEach((f) => f()); rao.cho = []; }
-        setTimeout(ok, 3000);
-      });
-    }
-    return qoGoc(sql, a);
+  const choRao = async (sql) => {
+    if (!rao.bat || !/\bFROM\s+pos_kh_dong_y\b/i.test(sql)) return;
+    await new Promise((ok) => {
+      rao.cho.push(ok);
+      if (rao.cho.length >= rao.can) { rao.cho.forEach((f) => f()); rao.cho = []; }
+      setTimeout(ok, 3000);
+    });
   };
+  const qoGoc = db.queryOne, qGoc = db.query;
+  db.queryOne = async (sql, a) => { await choRao(sql); return qoGoc(sql, a); };
+  db.query = async (sql, a) => { await choRao(sql); return qGoc(sql, a); };
   const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
   await db.initDatabase();
   const R = (f) => path.join(MAY_CHU, 'routes', f);
