@@ -104,3 +104,19 @@ BÀI HỌC:
 - NGUYÊN TẮC: vá lỗi lộ err.message trong một file → grep cả file; không sửa thì ghi Phát hiện.
 - NGUYÊN TẮC: lệch khỏi câu trả lời chủ quán đã duyệt (Q6) thì dừng hỏi lại, không chỉ ghi "lệch kế hoạch".
 - BỎ: không có.
+
+## Vòng sửa 1 (theo soát vòng 1)
+| Lỗi soát nêu | Sửa | Ca + đột biến |
+|---|---|---|
+| users.js typeof username / display_name không ca, không đột biến | tiến trình CON gửi object (bài cha không sập) | A3.12 · BV-KIEU-TEN-DANG-NHAP, BV-KIEU-TEN-HIEN-THI (trên gốc: con SIGABRT) |
+| vế owner-đi-qua của chanChamChuQuan không đột biến | — | A3.7 · VS-CHAN-CA-CHU-QUAN |
+| ke_hoach 9.1 khẳng định sai về bộ đếm | sửa ke_hoach + chú thích gioiHanMatKhau.js: trần 20 lần sai / 15 phút dù xen lần đúng | A1.2c · VS-TRAN-20-THANH-21 |
+| checkPermission + /me + backup.js (3 chỗ) lộ err.message | MỘT hàm `loiMayChu` ở middleware/auth.js (traLoiKho trước → 503 khi mất kho), mọi chỗ gọi nó | A1.6c, B3 · BV-LO-LOI-KIEM-QUYEN, BV-LO-LOI-ME, BV-LO-LOI-SAO-LUU, VS-LOI-CHUNG-LO-CHU |
+| Q6 tự đổi quyết định đã duyệt | làm ĐÚNG đề xuất đã duyệt: DELETE owner cần còn ≥ 1 owner ĐANG BẬT khác (`is_active = 1 AND id != ?`) — không chặn oan xoá owner đã tắt | KHÔNG có ca / đột biến: sau A3 người xoá owner luôn là một owner đang bật khác → không có đường API nào phân biệt câu đếm cũ / mới (lớp giữ thêm). Ghi CHƯA KIỂM. |
+| NGHI NGỜ: tài khoản cũ vai trò ngoài danh sách không sửa được tên | kiểm danh sách CHỈ khi vai trò đổi | A3.4c · VS-KIEM-VAI-TRO-CA-KHI-GIU |
+- Còn `err.message` ở `/auth/login` (auth.js:100) và `PUT /users/permissions/:role` (users.js:253) — đúng mục Cấm, không đụng. (Sửa câu cũ: `/me` KHÔNG thuộc Cấm — nay đã vá.)
+- Phát hiện thêm: nhân viên / quản lý được cấp `manage_users` vẫn tạo được tài khoản `manager` (users.js POST) — phiếu chỉ khoá owner; đề xuất việc sau
+  (ví dụ: chỉ owner tạo / nâng manager). Gom `bao` (auth.js, users.js, membership.js) — để việc sau, ngoài mục tiêu.
+- Bài thử: 70 đạt · 0 hỏng (HEAD 462594fa); trên gốc 5 đạt · 65 hỏng. Đột biến: ĐỐI CHỨNG XANH 70/0 · TỔNG 50 · BẮT 50 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- Tên đột biến mới vòng 1: VS-TRAN-20-THANH-21, BV-LO-LOI-KIEM-QUYEN, BV-LO-LOI-ME, VS-LOI-CHUNG-LO-CHU, BV-LO-LOI-SAO-LUU, VS-KIEM-VAI-TRO-CA-KHI-GIU,
+  BV-KIEU-TEN-DANG-NHAP, BV-KIEU-TEN-HIEN-THI, VS-CHAN-CA-CHU-QUAN.
