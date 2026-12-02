@@ -79,3 +79,16 @@ MÃ THOÁT trên code gốc b8a9cbd: 1
 
 Trên code ĐÃ VÁ (HEAD a99a106d): node cong_cu/thu_NDAPI1.js → 90 đạt · 0 hỏng
 SỐ CA thu_NDAPI1.js: 90
+
+═══ 3. VÒNG SỬA 1 (sau /ra-soat vòng 1) — bài thu_BAOMATPOS1.js thêm A1.2c, A1.6c, A3.4c, A3.12, B3 (commit 462594fa) ═══
+Trên gốc (dot_bien.py --goc):
+  ✗ A1.2c 4 vòng (4 sai + 1 đúng) → 200 cả 4; vòng 5: 4 sai vẫn 400, lần gõ ĐÚNG thứ 25 → 429  — [["500 "×4],["500 "×4],"500 "]
+  ✗ A1.6c lỗi CSDL ở /auth/me và ở kiểm quyền (checkPermission) → 500 LOI_MAY_CHU, không lộ  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos1\"}",500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos1\"}"]
+  ✗ A3.4c K5 dữ liệu cũ: vai trò ngoài danh sách sửa tên → 200  — "401 USER_NOT_FOUND" (admin đã bị quản lý xoá trên gốc)
+  ✗ A3.12 object ở username / role / display_name → 400, máy chủ KHÔNG sập (tiến trình con)  — [null,"SIGABRT",null,"… thread '<unnamed>' panicked at src/lib.rs:397:9: not yet …"]
+       ← trên gốc tiến trình máy chủ SẬP THẬT khi nhận object
+  ✗ B3 lỗi CSDL khi xuất sao lưu → 500 LOI_MAY_CHU  — [401,…USER_NOT_FOUND]
+5 đạt · 65 hỏng
+MÃ THOÁT trên code gốc b8a9cbd: 1
+Trên code ĐÃ VÁ (HEAD 462594fa): node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
+SỐ CA thu_BAOMATPOS1.js: 70
