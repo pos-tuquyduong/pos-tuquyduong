@@ -79,12 +79,16 @@ biết khách đã đồng ý tới bản nào. Không đụng tiền, không đ
 | T2c | B1, D1 | SĐT mới, mã đúng, `"1"`, 0, 10000, 1.5, -1, null, {}, [], true → mỗi giá trị: 400 `YEU_CAU_KHONG_HOP_LE`, KHÔNG có khách, `so_lan_thu` của mã KHÔNG tăng, mã chưa `dung_luc`; rồi gửi lại cùng mã với số đúng → 200 (mã còn dùng được) |
 | T2d | B1 | SĐT mới + số đúng nhưng thiếu tên → `CAN_TEN`, 0 dòng (không ghi khi chưa tạo khách) |
 | T2e | B1 | SĐT mới, mã SAI + số sai kiểu → `MA_SAI` (không phải 400 mới — không lộ thứ tự kiểm cho người không có mã) |
-| T2g | B1 (cùng giao dịch) | bọc `beginTransaction` trong bài thử cho `commit` ném MỘT lần → xac-minh 500, KHÔNG có khách VÀ KHÔNG có dòng đồng ý (ghi ngoài giao dịch thì dòng còn sót) |
+| T2g | B1 (cùng giao dịch) | bọc `beginTransaction` trong bài thử cho `commit` ném MỘT lần → xac-minh 500, KHÔNG có khách VÀ KHÔNG có dòng đồng ý (bản "ghi SAU commit" KHÔNG bị ca này bắt — T2i làm; sửa sau soát vòng 1–2) |
+| T2i | B1 (cùng giao dịch — thêm sau soát vòng 1) | câu `INSERT INTO pos_kh_dong_y` TRONG giao dịch ném một lần → 500, KHÔNG có khách, mã chưa dùng, 0 dòng — bản ghi sau commit / ngoài `tx` tạo được khách → ĐỎ |
 | T2h | B1 (cùng giao dịch, khách cũ) | như T2g với khách cũ gửi số: commit ném → mã chưa `dung_luc`, 0 dòng `dang_nhap` |
 | T2f | B1 | ngưỡng: 1 và 9999 qua (2 khách mới, mỗi khách 1 dòng); 0 / 10000 chặn (đã trong T2c) |
 | T3a | B1 | khách cũ (đã có) + mã đúng + `5` → 200, thêm 1 dòng `dang_nhap` 5 |
 | T3b | B1, D2 | khách cũ gửi sai kiểu (`"x"`, null) → vẫn 200 + token, 0 dòng mới |
 | T3c | B1 | trường lạ khác trong thân (`abc: 1`) → bỏ qua như hôm nay |
+| T3e | B1 (thêm sau soát vòng 1) | khách tạo qua customers-v2 (`PUT /api/pos/v2/customers/:phone/address` cho SĐT mới — chacCoKhach) → `/toi` `null`, 0 dòng |
+| T3f | B1 (thêm sau soát vòng 2) | quầy tạo CÙNG SĐT ngay lúc App mở giao dịch (taoKhach trả trùng) → 200, dòng `dang_nhap` (không phải `dang_ky`) |
+| T4f | B2 (A/B đọc — thêm sau soát vòng 2) | A gọi `/toi?khach_id=<B>&id=<B>&sdt=<B>&phone=<B>` → số của A |
 | T3d | B1 | khách quầy tạo hộ (qua `POST /api/pos/customers` thật — màn tạo khách quầy; customers-v2 không có cửa tạo, chỉ gọi cùng `taoKhach` khi sửa địa chỉ / chiết khấu; sửa sau soát vòng 1) → `/toi` `null`; lần đầu đăng nhập App gửi số → dòng `dang_nhap` (không phải `dang_ky`) |
 | T4a | B3 | `/toi/dong-y` lớn hơn → ghi `cua_dong_y`, trả số mới; bằng → không thêm dòng, trả số cũ; nhỏ hơn → không ghi, trả số cũ |
 | T4b | B3 | sai kiểu (`"2"`, 0, 10000, 1.5, null, thiếu) → 400 `YEU_CAU_KHONG_HOP_LE`, 0 dòng |
@@ -103,7 +107,12 @@ biết khách đã đồng ý tới bản nào. Không đụng tiền, không đ
 | Tên | Đưa lỗi gì vào | Ca bắt |
 |---|---|---|
 | BV-GHI-DANG-KY | xoá lời gọi `ghiDongY` trong `xacMinhMa` | T2a, T3a |
-| VS-NGOAI-GIAO-DICH | gọi `ghiDongY` bằng module database (ngoài `tx`) ngay trước commit | T2g |
+| VS-GHI-SAU-COMMIT | ghi bằng module database SAU `tx.commit()` (thay VS-NGOAI-GIAO-DICH — bản đó chỉ bị bắt vì kho thử khoá ghi 409, soát vòng 1) | T2i |
+| BV-KIEM-KIEU | bỏ `dy` khỏi kiểm cùng chỗ XUNG_HO_SAI | T2c |
+| VS-TRUNG-LA-MOI | `laMoi = true` khi taoKhach trả trùng (soát vòng 2) | T3f |
+| VS-DOC-ROI-GHI | đọc MAX rồi mới INSERT (hai câu, có khe đua) | T4c (rào tất định) |
+| VS-TOI-ID-TU-QUERY | `/toi` đọc `req.query.khach_id` (soát vòng 2) | T4f |
+| VS-HOSO-CO-TRUONG | thêm `dong_y_phien_ban` vào `hoSo` | T5a |
 | VS-NHAN-CHUOI | `chuanPhienBan` dùng `Number(v)` | T2c, T4b |
 | BV-CHAN-NHO-HON | bỏ `WHERE ? > COALESCE(...)` | T4a, T4c |
 | VS-CHONG-GHI-DOI | đổi `>` thành `>=` | T4a (bằng), T4c |
@@ -112,8 +121,10 @@ biết khách đã đồng ý tới bản nào. Không đụng tiền, không đ
 | VS-UPDATE-BANG | thêm `UPDATE pos_kh_dong_y SET luc = ?` vào `dongY.js` | T1b |
 | VS-DELETE-BANG | thêm `DELETE FROM pos_kh_dong_y` vào `dongY.js` | T1b |
 | BV-TOI | bỏ `dong_y_phien_ban` khỏi `/toi` | T2a, T5a |
-| BV-SAO-LUU | bỏ tên khỏi `BANG_KHONG_KHOI_PHUC` | T6a |
+| BV-SAO-LUU-KHOI-PHUC | bỏ tên khỏi `BANG_KHONG_KHOI_PHUC` | T6a |
+| BV-SAO-LUU-XUAT | bỏ dòng khỏi `BACKUP_TABLES` | T6a |
 | VS-NGUON-DANG-KY | luôn ghi `'dang_ky'` | T3a, T3d |
+Tổng 18 đột biến (bảng trên — ghi lại sau soát vòng 2; 12 dòng ban đầu của kế hoạch đã duyệt nay là 18).
 Mỗi đột biến chạy được từng tên, có đối chứng, bài sập ≠ BẮT (khuôn `viec/*/dot_bien.py` các việc trước).
 
 ## 4b. Kiểm cuối (D4)
@@ -121,7 +132,7 @@ Mỗi đột biến chạy được từng tên, có đối chứng, bài sập 
 → ghi vào `trang_thai.md`, dòng cuối `HEAD ĐÃ KIỂM: <SHA>`.
 
 ## 5. Đường song song (K4)
-- Ba đường tạo / nhận khách App: xac-minh (sửa), mat-khau (không nhận trường — đúng phiếu), quầy customers-v2 (không ghi — chủ quán ý 1; ca T3d).
+- Ba đường tạo / nhận khách App: xac-minh (sửa), mat-khau (không nhận trường — đúng phiếu), quầy tạo khách (không ghi — chủ quán ý 1): `POST /api/pos/customers` ca T3d, customers-v2 ca T3e; quầy tạo cùng SĐT lúc App đăng ký ca T3f.
 - Mọi chỗ trả `khach` cho App: `hoSo` (3 cửa — KHÔNG đổi) và `/toi` (đổi) — T5a canh cả hai chiều.
 - Mọi đường ghi bảng: chỉ `ghiDongY` (T1b/T1c quét). Khôi phục Excel = đường xoá chung (`khoiPhuc.js:61`) → chặn bằng `BANG_KHONG_KHOI_PHUC` (T6a).
 - Xoá / khôi phục khách (`donThu.js:42–58` dọn khách thử, `registrations.js:36` xoá khách trắng, khôi phục Excel `pos_customers`): dòng đồng ý ở lại MỒ CÔI theo

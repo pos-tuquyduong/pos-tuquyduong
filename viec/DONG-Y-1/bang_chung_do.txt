@@ -2,9 +2,12 @@ DONG-Y-1 — bằng chứng ĐỎ trên code gốc (HEAD 6b59a859 = main 9d63f72
 Cách chạy gốc: `git archive 6b59a859` ra thư mục nháp `cay_goc/` (cả kho gốc, nối node_modules + client/node_modules), chép bản MỚI của 4 bài thử vào, chạy
 `cd <nháp>/cay_goc && node cong_cu/<bài>`. Bản mới chạy trên code ĐÃ VÁ ở gốc kho: cả 4 bài xanh.
 thu_DONGY1.js chạy lại trên gốc sau khi thêm rào T4c (21dc3be7, A16): vẫn 4 đạt · 31 hỏng; trên code vá 35 đạt · 0 hỏng.
-Soát vòng 1 thêm T2i + T3e (bản cuối b3ea46c1, A16): trên gốc 4 đạt · 33 hỏng; trên code vá 37 đạt · 0 hỏng.
+Soát vòng 1 thêm T2i + T3e (b3ea46c1, A16): trên gốc 4 đạt · 33 hỏng; trên code vá 37 đạt · 0 hỏng.
+Soát vòng 2 thêm T3f + T4f, đổi tên T2g (bản cuối a1b8eb6b, A16): trên gốc 4 đạt · 35 hỏng; trên code vá 39 đạt · 0 hỏng.
 
-== cong_cu/thu_DONGY1.js (bài MỚI, bản cuối b3ea46c1) trên kho GỐC → 4 đạt · 33 hỏng
+== cong_cu/thu_DONGY1.js (bài MỚI, bản cuối a1b8eb6b) trên kho GỐC → 4 đạt · 35 hỏng
+  ✗ T3f quầy tạo CÙNG SĐT lúc App đang đăng ký (taoKhach trả trùng) → 200, đăng nhập vào khách quầy, dòng { 3, dang_nhap } (không phải dang_ky)  — HTTP 200 · Quầy Tạo Cùng Lúc · chưa có bảng
+  ✗ T4f khách A đọc /toi kèm khach_id / id / sdt / phone của B trên query → dong_y_phien_ban của A (4), không phải của B (7)  — HTTP 200 · undefined
   ✗ T2i câu ghi sổ TRONG giao dịch hỏng → 500, KHÔNG có khách, mã chưa dùng, sổ không thêm dòng (…)  — HTTP 200 · lần ghi sổ trong giao dịch 0 · khách true
   ✗ T3e khách tạo qua customers-v2 (quầy sửa địa chỉ SĐT mới) → /toi dong_y_phien_ban null, sổ 0 dòng  — HTTP 200 · HTTP 200
   (31 dòng ✗ dưới đây giữ từ lần chạy 21dc3be7 — cùng ca, cùng kết quả)
@@ -20,7 +23,7 @@ Soát vòng 1 thêm T2i + T3e (bản cuối b3ea46c1, A16): trên gốc 4 đạt
   ✗ T2c gửi lại CÙNG mã với số đúng → 200, 1 dòng dang_ky 2 (luồng hợp lệ không bị chặn)  — HTTP 400 · MA_HET_HAN · chưa có bảng
   ✗ T2d SĐT mới + số đúng nhưng thiếu tên → CAN_TEN, chưa có khách, sổ không thêm dòng  — HTTP 400 · CAN_TEN · dòng -1 → -1
   ✗ T2f ngưỡng: 1 và 9999 qua (mỗi khách 1 dòng đúng số)  — HTTP 200 chưa có bảng · HTTP 200 chưa có bảng
-  ✗ T2g giao dịch tạo khách hỏng lúc commit → 500, KHÔNG có khách VÀ sổ KHÔNG thêm dòng (ghi trong CÙNG giao dịch)  — HTTP 500 · LOI_MAY_CHU · commit hỏng 1 · dòng -1 → -1
+  ✗ T2g giao dịch tạo khách hỏng lúc commit → 500, KHÔNG có khách VÀ sổ KHÔNG thêm dòng (tên cũ — nay: bản "ghi SAU commit" do T2i bắt)  — HTTP 500 · LOI_MAY_CHU · commit hỏng 1 · dòng -1 → -1
   ✗ T3a khách cũ + mã đúng + 5 → 200, thêm 1 dòng { 5, dang_nhap }  — HTTP 200 · chưa có bảng
   ✗ T3a đăng nhập lại gửi CÙNG số / số NHỎ hơn → 200, không thêm dòng (Q1: chỉ ghi khi lớn hơn)  — HTTP 200 HTTP 200 · chưa có bảng
   ✗ T3a đăng nhập gửi số LỚN hơn (6) → thêm dòng { 6, dang_nhap }  — chưa có bảng
@@ -52,7 +55,7 @@ Soát vòng 1 thêm T2i + T3e (bản cuối b3ea46c1, A16): trên gốc 4 đạt
 
 Cả ba bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8 / §6.9), KHÔNG thuộc "## Bài thử cũ sửa".
 
-SỐ CA cong_cu/thu_DONGY1.js: 37
+SỐ CA cong_cu/thu_DONGY1.js: 39
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 128
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
