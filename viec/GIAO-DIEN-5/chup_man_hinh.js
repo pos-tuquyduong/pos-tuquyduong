@@ -100,6 +100,16 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
     const ctx = await trinhDuyet.newContext({ viewport: { width: rong, height: cao } });
     await ctx.addInitScript((t) => { try { localStorage.setItem('pos_token', t); } catch { /* bỏ */ } }, the);
     const trang = await ctx.newPage();
+    // kho thử chỉ có món "chưa có công thức" (mờ, không bấm được) → chỉ ở TRÌNH DUYỆT này đổi danh sách món thành bán được (giá 25.000, không quản kho) để đo giỏ có món / khung giao
+    await trang.route(/\/api\/pos\/products(\?.*)?$/, async (route) => {
+      const r = await route.fetch();
+      const j = await r.json();
+      const sua = (a) => a.map((p) => ({ ...p, chua_cong_thuc: 0, khong_quan_kho: 1, price: p.price > 0 ? p.price : 25000 }));
+      if (Array.isArray(j)) await route.fulfill({ response: r, json: sua(j) });
+      else if (Array.isArray(j.data)) await route.fulfill({ response: r, json: { ...j, data: sua(j.data) } });
+      else if (Array.isArray(j.products)) await route.fulfill({ response: r, json: { ...j, products: sua(j.products) } });
+      else await route.fulfill({ response: r, json: j });
+    });
     const do6 = (nhan) => trang.evaluate(() => {
       const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
       const nav = r('.bottom-nav'), bh = r('.bh'), luoi = r('.bh-luoi'), tron = r('.bottom-nav-giua .tron');
