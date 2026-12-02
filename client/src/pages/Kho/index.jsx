@@ -26,6 +26,7 @@ import DsPhieu from './DsPhieu';
 import XemPhieu from './XemPhieu';
 import DinhMuc from './DinhMuc';
 import NguyenLieu from './NguyenLieu';
+import NhaCungCap from './NhaCungCap';   // KHO-SUA-LOAT-1 E0
 import SanPham from './SanPham';
 import NhanHang from './NhanHang';
 import PhatSinh from './PhatSinh';
@@ -55,6 +56,7 @@ const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
   { ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
   { ma: 'nl', ten: 'Nguyên liệu' },
+  { ma: 'ncc', ten: 'Nhà cung cấp' },   // KHO-SUA-LOAT-1 E0: ngay sau Nguyên liệu
   { ma: 'dm', ten: 'Định mức' },
   { ma: 'haohut', ten: 'Hao hụt' },   // HAO-HUT-1 (chủ / quản lý — chỉ hiện trong Thiết lập)
   { ma: 'caidat', ten: 'Cài đặt kho' },
@@ -152,6 +154,7 @@ export default function Kho() {
         {tab === 'ton' && <TonKho moThe={moThe} lamMoi={lanDong} />}
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
         {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
+        {tab === 'ncc' && quanLy && <NhaCungCap />}
         {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
         {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}

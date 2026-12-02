@@ -34,8 +34,6 @@ function cotNguyenLieu(d) {
 const COT_NL = 'ten, ten_chuan, nhom_id, nha_cung_cap_id, don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, ton_toi_thieu, han_ngay, ghi_chu, dang_dung';
 
 const themNguyenLieu = (csdl, cot, luc) => csdl.run(`INSERT INTO kho_nguyen_lieu (${COT_NL}, tao_luc) VALUES (${COT_NL.replace(/\w+/g, '?')}, ?)`, [...cot, luc]);
-const suaNguyenLieu = (csdl, id, cot, luc) => csdl.run(`UPDATE kho_nguyen_lieu SET ${COT_NL.split(', ').map((c) => c + ' = ?').join(', ')}, sua_luc = ? WHERE id = ?`,
-  [...cot, luc, id]);
 
 /** Xoá cứng CHỈ khi không nằm trong công thức, lô hay dòng phiếu — một câu, changes = 0 là đang dùng (hoặc không có). */
 const xoaNguyenLieu = (csdl, id) => csdl.run(`DELETE FROM kho_nguyen_lieu WHERE id = ?
@@ -98,7 +96,6 @@ const tenSanPham = async (csdl, ids) => {
 };
 
 // ═════════════════════════════ KHO-2a ═════════════════════════════
-const KHOA_CONG_TAC = 'kho_px_nv_can_duyet';
 const DA_DUYET = "p.trang_thai = 'da_duyet' AND p.loai <> 'DH'";   // KHO-2b: đơn đặt hàng không đổi tồn
 const KHOA_HAN_MUC_DAT_HANG = 'kho_han_muc_dat_hang';
 const KHOA_HAN_MUC_NOI_BO = 'kho_han_muc_noi_bo';
@@ -107,9 +104,6 @@ const dauHoi = (ds) => ds.map(() => '?').join(', ');
 
 /** Hạn lô = giờ làm + N ngày theo lịch (giữ giờ). N không phải số ngày nguyên hợp lệ (soNgayNguyen) → lô không hạn. */
 const hanLo = (luc, ngay) => (soNgayNguyen(ngay) ? addDaysToDateString(luc, soNgayNguyen(ngay)) + String(luc).slice(10) : null);
-
-/** Công tắc "Nhân viên xuất kho cần duyệt": CHỈ '0' là tắt — không có dòng / giá trị lạ (khôi phục sao lưu không qua kiểm) = cần duyệt. */
-const nvCanDuyet = async (csdl) => String((await csdl.queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_CONG_TAC]))?.value) !== '0';
 
 /** KHO-2b: hạn mức (đồng) đặt hàng / dùng nội bộ — luật thiếu dòng / giá trị lạ ở tinh.hanMuc. */
 const docHanMuc = async (csdl, khoa) => hanMuc((await csdl.queryOne('SELECT value FROM pos_settings WHERE key = ?', [khoa]))?.value,
@@ -136,7 +130,6 @@ async function docDinhMuc(csdl) {
     mon: (await docMonLamSan(csdl)).map(({ co_ct, ...m }) => ({ ...m, san_pham_id: Number(m.san_pham_id),
       dinh_muc: dm.filter((d) => Number(d.san_pham_id) === Number(m.san_pham_id)).map((d) => ({ thu: d.thu, so_luong: d.so_luong })) })),
     nhom: await csdl.query(NHOM_MON),
-    nv_can_duyet: await nvCanDuyet(csdl),
     han_muc_dat_hang: await docHanMuc(csdl, KHOA_HAN_MUC_DAT_HANG),
     han_muc_noi_bo: await docHanMuc(csdl, KHOA_HAN_MUC_NOI_BO),
   };
@@ -504,7 +497,7 @@ async function docTon(csdl, bayGio) {
   };
 }
 
-module.exports = { docNguyenLieu, cotNguyenLieu, themNguyenLieu, suaNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
-  demThieu, tenSanPham, hanLo, nvCanDuyet, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
+module.exports = { docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
+  demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
   suaPhieu, ghiKetQua, docPhieu, dsPhieu, docTon, chotCham, COT_TON_NL, docMonLamSan,
   KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon };

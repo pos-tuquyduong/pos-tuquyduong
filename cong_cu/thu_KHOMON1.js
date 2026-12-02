@@ -503,7 +503,7 @@ async function main() {
     const con = (idx.match(/const TAB_THIET_LAP = \[([\s\S]*?)\];/) || [])[1] || '';
     const ten = (s) => [...s.matchAll(/ten: '([^']+)'/g)].map((m) => m[1]);
     k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A): Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Việc hôm nay', 'Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
-    k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Giá bán (GON-MENU-1; GON-MENU-2 đổi tên) · Nguyên liệu · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Giá bán', 'Nguyên liệu', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
+    k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Giá bán (GON-MENU-1; GON-MENU-2 đổi tên) · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Giá bán', 'Nguyên liệu', 'Nhà cung cấp', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
       && /quanLy && [^\n]*> Thiết lập<\/button>/.test(idx), js(ten(con)));
     k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu / Việc giữ', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
       && /choDuyet\.length > 0/.test(idx) && /soMoi > 0/.test(idx));

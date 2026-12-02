@@ -325,13 +325,18 @@ async function main() {
     && d7a.code === 'THIEU_LY_DO' && d7b.status === 200 && d7b.phieu?.trang_thai === 'huy' && d7b.phieu?.ly_do === 'Không đủ người'
     && d7b.phieu?.nguoi_huy === 'ql_a' && d7b.phieu?.nguoi_duyet === null && (await demLo()) === lo7b, `${moTa(d7a)} | ${JSON.stringify(d7b.phieu || moTa(d7b))}`);
   const caiDat = (ai, v) => goi(ai, 'PUT', '/settings', { settings: { kho_px_nv_can_duyet: v } });
+  // KHO-SUA-LOAT-1 B2 (chủ quán duyệt 02.12): "nhân viên xuất không cần duyệt" là quyền kho_xuat_khong_duyet ở "Ai được làm gì" (pos_permissions);
+  // khoá cũ kho_px_nv_can_duyet còn trong CSDL nhưng KHÔNG được đọc nữa.
+  const quyenNv = (v) => ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'kho_xuat_khong_duyet', ?)", [v]);
   const d8a = await caiDat('chu', '0');
+  await quyenNv(1);
   const d8p = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-d8a');
-  await ghiDb("UPDATE pos_settings SET value = 'x' WHERE key = 'kho_px_nv_can_duyet'");
+  await quyenNv(0);
   const d8x = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-d8x');
+  await ghiDb("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'kho_xuat_khong_duyet'");
   await ghiDb("DELETE FROM pos_settings WHERE key = 'kho_px_nv_can_duyet'");
   const d8n = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-d8n');
-  k('D8 công tắc = "0" → staff tự duyệt; giá trị lạ "x" / không có dòng → vẫn cần duyệt', d8a.status === 200 && d8p.phieu?.trang_thai === 'da_duyet'
+  k('D8 quyền kho_xuat_khong_duyet = 1 → staff tự duyệt; quyền 0 (dù khoá cũ "0") / không có dòng quyền → vẫn cần duyệt', d8a.status === 200 && d8p.phieu?.trang_thai === 'da_duyet'
     && d8x.phieu?.trang_thai === 'cho_duyet' && d8n.phieu?.trang_thai === 'cho_duyet', [d8a, d8p, d8x, d8n].map((r) => r.phieu?.trang_thai || moTa(r)).join(' | '));
   // Quản lý được chủ quán cấp quyền cài đặt (Cài đặt › Phân quyền) — D10 chỉ thử MỘT phép: khoá kho_* chỉ chủ quán.
   await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
@@ -479,9 +484,9 @@ async function main() {
     && hanLoTP(s2).some(([h, c]) => h === null && c === null), JSON.stringify([hanLoTP(s3), hanLoTP(s1)]));
   const coGia = (o) => JSON.stringify(o).match(/"(gia_nhap|gia_von|don_gia)"/g) || [];
   const g3p = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-g3');
-  await caiDat('chu', '0');
+  await quyenNv(1);   // KHO-SUA-LOAT-1 B2: nhân viên tự duyệt theo quyền kho_xuat_khong_duyet
   const g3t = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-g3t');
-  await caiDat('chu', '1');
+  await quyenNv(0);
   const nvPhan = [await goi('nv', 'GET', '/kho/ton'), await goi('nv', 'GET', '/kho/pha-che'), await goi('nv', 'GET', '/kho/phieu'), await goi('nv', 'GET', `/kho/phieu/${c1id}`),
     g3p, g3t, await kq('nv', g3t.phieu?.id, { san_pham_id: s2 }), await goi('nv', 'POST', `/kho/phieu/${c1id}/in`)];
   k('G3 nhân viên: /ton, /pha-che, /phieu, /phieu/:id, POST /phieu-xuat, /ket-qua, /in → KHÔNG có gia_nhap / gia_von / don_gia',

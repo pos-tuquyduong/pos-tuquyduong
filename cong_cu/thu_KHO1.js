@@ -295,20 +295,27 @@ async function main() {
   const trung = await goiAi('manager', 'POST', '/kho/nguyen-lieu', { ...moiNL, ten: '  lá   CHANH ' });
   k('I4 thêm trùng tên (khác hoa / khoảng trắng) → 409 TEN_TRUNG', trung.status === 409 && trung.code === 'TEN_TRUNG', moTa(trung));
   const idCam = nlDs('Cam').id;
-  const suaTrung = await goiAi('manager', 'PUT', `/kho/nguyen-lieu/${idCam}`, { ...nlDs('Cam'), ten: 'Lá Chanh' });
+  // KHO-SUA-LOAT-1 (chủ quán duyệt 02.12): sửa / xoá nguyên liệu cần quyền kho_sua_nguyen_lieu (quản lý mặc định TẮT — chủ quán tick ở "Ai được làm gì") + lý do;
+  // thân sửa = { thay_doi: { <trường>: { cu, moi } }, ly_do }. Quản lý chưa được cấp → 403 (I5z), cấp rồi chạy các ca như cũ.
+  const qlChuaCap = await goiAi('manager', 'PUT', `/kho/nguyen-lieu/${idCam}`, { thay_doi: { gia_nhap: { cu: null, moi: 1 } }, ly_do: 'thử' });
+  k('I5z quản lý CHƯA được chủ quán cấp quyền sửa nguyên liệu → 403, giá không đổi', qlChuaCap.status === 403
+    && (await mot('SELECT gia_nhap FROM kho_nguyen_lieu WHERE id = ?', [idCam]))?.gia_nhap == null, moTa(qlChuaCap));
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'kho_sua_nguyen_lieu', 1)");
+  const suaTrung = await goiAi('manager', 'PUT', `/kho/nguyen-lieu/${idCam}`, { thay_doi: { ten: { cu: 'Cam', moi: 'Lá Chanh' } }, ly_do: 'thử' });
   k('I5 SỬA thành tên trùng nguyên liệu khác → 409 TEN_TRUNG', suaTrung.status === 409 && suaTrung.code === 'TEN_TRUNG', moTa(suaTrung));
-  const sua = await goiAi('manager', 'PUT', `/kho/nguyen-lieu/${idCam}`, { ...nlDs('Cam'), gia_nhap: 30000, dang_dung: 0 });
+  const sua = await goiAi('manager', 'PUT', `/kho/nguyen-lieu/${idCam}`, { thay_doi: { gia_nhap: { cu: null, moi: 30000 }, dang_dung: { cu: 1, moi: 0 } }, ly_do: 'thử' });
   k('I6 manager sửa giá + ngừng dùng → 200, ghi đúng', sua.status === 200 && Number((await mot('SELECT gia_nhap FROM kho_nguyen_lieu WHERE id = ?', [idCam]))?.gia_nhap) === 30000
     && Number((await mot('SELECT dang_dung FROM kho_nguyen_lieu WHERE id = ?', [idCam]))?.dang_dung) === 0, moTa(sua));
-  k('I7 staff sửa nguyên liệu → 403', (await goiAi('staff', 'PUT', `/kho/nguyen-lieu/${idCam}`, { ...nlDs('Cam') })).status === 403);
-  const xoaDung = await goiAi('manager', 'DELETE', `/kho/nguyen-lieu/${idCam}`);
+  k('I7 staff sửa nguyên liệu → 403', (await goiAi('staff', 'PUT', `/kho/nguyen-lieu/${idCam}`, { thay_doi: { gia_nhap: { cu: 30000, moi: 1 } }, ly_do: 'thử' })).status === 403);
+  const xoaDung = await goiAi('manager', 'DELETE', `/kho/nguyen-lieu/${idCam}`, { ly_do: 'thử' });
   k('I8 xoá nguyên liệu NẰM trong công thức → 409 NGUYEN_LIEU_DANG_DUNG', xoaDung.status === 409 && xoaDung.code === 'NGUYEN_LIEU_DANG_DUNG', moTa(xoaDung));
-  k('I9 xoá nguyên liệu không ai dùng → 200, mất dòng', (await goiAi('manager', 'DELETE', `/kho/nguyen-lieu/${qlThem.id}`)).status === 200
+  k('I9 xoá nguyên liệu không ai dùng → 200, mất dòng', (await goiAi('manager', 'DELETE', `/kho/nguyen-lieu/${qlThem.id}`, { ly_do: 'thử' })).status === 200
     && (await so('SELECT COUNT(*) FROM kho_nguyen_lieu WHERE id = ?', [qlThem.id || 0])) === 0);
   for (const [duong, than] of [['/kho/nhom', { ten: 'Gia vị' }], ['/kho/nha-cung-cap', { ten: 'Chợ Long Biên', sdt: '0900' }]]) {
     k(`I10 staff POST ${duong} → 403`, (await goiAi('staff', 'POST', duong, than)).status === 403);
     const r = await goiAi('manager', 'POST', duong, than);
-    k(`I11 manager POST ${duong} → 200; sửa PUT → 200`, r.status === 200 && (await goiAi('manager', 'PUT', `${duong}/${r.id}`, { ...than, ten: than.ten + ' 2' })).status === 200, moTa(r));
+    const suaPut = duong === '/kho/nhom' ? { ...than, ten: than.ten + ' 2' } : { thay_doi: { ten: { cu: than.ten, moi: than.ten + ' 2' } }, ly_do: 'thử' };   // NCC: KHO-SUA-LOAT-1 E2
+    k(`I11 manager POST ${duong} → 200; sửa PUT → 200`, r.status === 200 && (await goiAi('manager', 'PUT', `${duong}/${r.id}`, suaPut)).status === 200, moTa(r));
   }
   k('I12 staff xem sản phẩm & công thức → 403', (await goiAi('staff', 'GET', '/kho/san-pham')).status === 403);
   const sp = await goiAi('manager', 'GET', '/kho/san-pham');

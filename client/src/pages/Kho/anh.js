@@ -15,7 +15,9 @@ export const CHAT_LUONG_HOA_DON = 0.6;   // ảnh hoá đơn: chất lượng JP
 export const SO_ANH_HOA_DON = 3;         // cùng số máy chủ chặn (server/utils/anhMon.js SO_ANH_PHIEU_TOI_DA)
 export const CANH_NGUYEN_LIEU = 320;     // KHO-THE-1 E1 (chủ quán 2A): ảnh nhận diện nguyên liệu — máy chủ chặn > 23 KB (vừa ô Excel của sao lưu)
 export const CHAT_LUONG_NGUYEN_LIEU = 0.6;
-export const ANH_NGUYEN_LIEU = { canh: CANH_NGUYEN_LIEU, vuong: true, chatLuong: CHAT_LUONG_NGUYEN_LIEU, webp: true };
+export const GIOI_HAN_ANH_NGUYEN_LIEU = 23 * 1024;   // byte — cùng số máy chủ (server/utils/anhMon.js); B-THE-2: Safari ra JPEG vượt trần → tự hạ, không báo lỗi oan
+export const ANH_NGUYEN_LIEU = { canh: CANH_NGUYEN_LIEU, vuong: true, chatLuong: CHAT_LUONG_NGUYEN_LIEU, webp: true, tran: GIOI_HAN_ANH_NGUYEN_LIEU,
+  ha: CHAT_LUONG_HA.filter((q) => q < CHAT_LUONG_NGUYEN_LIEU) };
 export const ANH_MON = { canh: CO_ANH, vuong: true, chatLuong: CHAT_LUONG_ANH, webp: true, tran: GIOI_HAN_ANH_MON, ha: CHAT_LUONG_HA };
 export const ANH_HOA_DON = { canh: CANH_HOA_DON, vuong: false, chatLuong: CHAT_LUONG_HOA_DON, webp: false };
 export const kb = (byte) => `${Math.max(1, Math.round(byte / 1024))} KB`;

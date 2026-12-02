@@ -123,3 +123,21 @@
 .kho-chi-tiet .kho-nho { display: block; margin-top: 0.15rem; }
 .kho-tao-nl { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; padding: 0.5rem; }
 .kho-chip-dv { min-height: 44px; }   /* ô chạm đơn vị ≥ 44 px (luật KHO-DON-VI-1) */
+
+/* KHO-SUA-LOAT-1 C1 / C5: bảng sửa hàng loạt — khung cuộn ngang (trang không rộng ra), cột Tên đứng yên, ô gõ 16px (điện thoại không tự phóng to) */
+.kho-bang-sua-khung { overflow-x: auto; max-width: 100%; border: 1px solid var(--vien); border-radius: 12px; background: var(--giay); }
+.kho-bang-sua { border-collapse: separate; border-spacing: 0; min-width: 62rem; width: 100%; }
+.kho-bang-sua th, .kho-bang-sua td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--vien); text-align: left; white-space: nowrap; vertical-align: middle; }
+.kho-bang-sua th { font-size: 0.8rem; color: var(--phu); font-weight: 600; }
+.kho-bang-sua .kho-cot-ten { position: sticky; left: 0; z-index: 1; background: var(--giay); }
+.kho-bang-sua .input { min-width: 6.5rem; min-height: 2.5rem; }
+.kho-bang-sua .kho-cot-ten .input { min-width: 10rem; }
+.kho-bang-sua .input.doi { background: var(--vang-nhat); border-color: var(--vang); }
+.kho-bang-sua tr.loi td { background: var(--do-nhat); }
+.kho-o-go { font-size: 16px; }
+.kho-o-dv { display: flex; gap: 0.25rem; align-items: center; }
+.kho-o-tick input { width: 1.2rem; height: 1.2rem; }
+.kho-mo { color: var(--phu); }
+.kho-cu { text-decoration: line-through; color: var(--phu); }
+.kho-hop.kho-hop-ly-do { max-width: 32rem; max-height: 90vh; overflow-y: auto; }
+.kho-ds-doi { max-height: 40vh; overflow-y: auto; padding-left: 1.1rem; margin: 0.25rem 0 0.75rem; }

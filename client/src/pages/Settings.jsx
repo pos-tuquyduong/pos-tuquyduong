@@ -519,6 +519,20 @@ export default function Settings() {
   };
   // Permissions functions
   // ND-API-1: quyền có `nhom` (users.js) → tiêu đề nhóm trước quyền đầu của nhóm, chiếm trọn hàng lưới
+  // KHO-SUA-LOAT-1 B1 / B3: quyền có `chi_chu` = dòng chữ (không ô tick); `khong_cho` chứa vai trò → "—" (máy chủ luôn chặn); `luon` chứa vai trò → "luôn"
+  // (máy chủ luôn cho) — cùng luật server/kho/quyenKho.js, danh sách ở users.js. Chỉ chủ quán tick / lưu (B4 — máy chủ khoá PUT).
+  function oQuyen(p, vai, nen) {
+    if (p.chi_chu) return <div key={`${vai}-${p.key}`} style={{ gridColumn: '1 / -1', fontSize: '0.85rem', color: 'var(--phu)' }}>{p.label}</div>;
+    const co = (p.khong_cho || []).includes(vai) ? '—' : (p.luon || []).includes(vai) ? 'luôn' : null;
+    return (
+      <label key={`${vai}-${p.key}`} className="flex flex-center gap-1" style={{ padding: '0.5rem 0.75rem', cursor: co || !isAdmin ? 'default' : 'pointer',
+        background: !co && permissions[vai]?.[p.key] ? nen : 'var(--trang)', border: '1px solid var(--vien)', borderRadius: '6px', fontSize: '0.9rem' }}>
+        {co ? <b style={{ minWidth: '16px', textAlign: 'center', flexShrink: 0 }}>{co}</b> : <input type="checkbox" checked={permissions[vai]?.[p.key] || false} disabled={!isAdmin}
+          onChange={() => togglePermission(vai, p.key)} style={{ width: '16px', height: '16px' }} />}
+        <span style={{ flex: 1 }}>{p.label}</span>
+      </label>
+    );
+  }
   function tieuDeNhom(p, i, vai) {
     if (!p.nhom || p.nhom === allPerms[i - 1]?.nhom) return null;
     return <div key={`${vai}-nhom-${p.nhom}`} style={{ gridColumn: '1 / -1', fontWeight: 600, marginTop: '0.5rem' }}>{p.nhom}</div>;
@@ -965,9 +979,9 @@ export default function Settings() {
             <>
               <div className="flex flex-between mb-2">
                 <div className="card-title" style={{ margin: 0 }}>Phân quyền theo vai trò</div>
-                <button className="btn btn-primary" onClick={savePermissions} disabled={saving}>
+                {isAdmin ? <button className="btn btn-primary" onClick={savePermissions} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
-                </button>
+                </button> : <span style={{ color: 'var(--phu)', fontSize: '0.9rem' }}>Chỉ chủ quán lưu được</span>}
               </div>
               <p style={{ color: 'var(--phu)', marginBottom: '1rem', fontSize: '0.9rem' }}>
                 Owner luôn có tất cả quyền. Cấu hình quyền cho Manager và Staff.
@@ -992,24 +1006,7 @@ export default function Settings() {
                   Phân quyền cho Manager
                 </div>
                 <div className="grid grid-2 gap-1">
-                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'manager'), (
-                    <label key={`manager-${p.key}`} className="flex flex-center gap-1" style={{ 
-                      padding: '0.5rem 0.75rem', 
-                      cursor: 'pointer',
-                      background: permissions.manager?.[p.key] ? 'var(--vang-nhat)' : 'var(--trang)',
-                      border: '1px solid var(--vien)',
-                      borderRadius: '6px',
-                      fontSize: '0.9rem'
-                    }}>
-                      <input 
-                        type="checkbox" 
-                        checked={permissions.manager?.[p.key] || false} 
-                        onChange={() => togglePermission('manager', p.key)}
-                        style={{ width: '16px', height: '16px' }}
-                      />
-                      <span style={{ flex: 1 }}>{p.label}</span>
-                    </label>
-                  )])}
+                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'manager'), oQuyen(p, 'manager', 'var(--vang-nhat)')])}
                 </div>
               </div>
 
@@ -1031,24 +1028,7 @@ export default function Settings() {
                   Phân quyền cho Staff
                 </div>
                 <div className="grid grid-2 gap-1">
-                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'staff'), (
-                    <label key={`staff-${p.key}`} className="flex flex-center gap-1" style={{ 
-                      padding: '0.5rem 0.75rem', 
-                      cursor: 'pointer',
-                      background: permissions.staff?.[p.key] ? 'var(--luc-nhat)' : 'var(--trang)',
-                      border: '1px solid var(--vien)',
-                      borderRadius: '6px',
-                      fontSize: '0.9rem'
-                    }}>
-                      <input 
-                        type="checkbox" 
-                        checked={permissions.staff?.[p.key] || false} 
-                        onChange={() => togglePermission('staff', p.key)}
-                        style={{ width: '16px', height: '16px' }}
-                      />
-                      <span style={{ flex: 1 }}>{p.label}</span>
-                    </label>
-                  )])}
+                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'staff'), oQuyen(p, 'staff', 'var(--luc-nhat)')])}
                 </div>
               </div>
             </>

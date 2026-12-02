@@ -149,7 +149,7 @@ async function chay() {
 
   muc('[C] Kho hai tầng — MỘT hàng tại một lúc: ⚙ Thiết lập ⇄ ← Việc hằng ngày');
   const tab = (ten) => [...(((idx.match(new RegExp('const ' + ten + ' = \\[([\\s\\S]*?)\\];')) || [])[1]) || '').matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
-  k('C2a thứ tự hàng Thiết lập: Món & công thức · Giá bán · Nguyên liệu · Định mức · Hao hụt · Cài đặt kho (không thêm Nhà cung cấp)', js(tab('TAB_THIET_LAP')) === js(['sp', 'nhomgia', 'nl', 'dm', 'haohut', 'caidat']), js(tab('TAB_THIET_LAP')));
+  k('C2a thứ tự hàng Thiết lập: Món & công thức · Giá bán · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt · Cài đặt kho', js(tab('TAB_THIET_LAP')) === js(['sp', 'nhomgia', 'nl', 'ncc', 'dm', 'haohut', 'caidat']), js(tab('TAB_THIET_LAP')));
   k('C0 hàng chính giữ nguyên 7 tab', js(tab('TAB_CHINH')) === js(['viec', 'pc', 'ton', 'nh', 'ps', 'dh', 'phieu']), js(tab('TAB_CHINH')));
   const m = idx.match(/quanLy && laThietLap\(tab\)\s*\?\s*(<div[\s\S]*?<\/div>)\s*:\s*(<div[\s\S]*?<\/div>)/);
   const thietLap = m ? m[1] : '', chinh = m ? m[2] : '';

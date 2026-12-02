@@ -3,11 +3,15 @@
  * KHO-GON-2 D1/D3: chạm một nguyên liệu → thẻ nguyên liệu (moThe).
  * KHO-THE-1: thêm / sửa / ngừng dùng / xoá / quy cách / ảnh đều ở THẺ (A1 "+ Thêm" mở thẻ ở chế độ mới — bỏ form 10 ô); sắp xếp dùng chung với Tồn kho
  * (SAP_XEP_NL — cần tồn + lô nên tải thêm /kho/ton), nhớ theo máy.
+ * KHO-SUA-LOAT-1: nút "✎ Sửa hàng loạt" (chỉ người máy chủ cho sửa — duoc_sua) → bảng SuaLoat thay lưới thẻ, bộ lọc nhóm + ô tìm dùng tiếp; khối
+ * "Nhà cung cấp" dời sang tab riêng Kho › Thiết lập › Nhà cung cấp (NhaCungCap.jsx) — ở đây chỉ còn Nhóm nguyên liệu.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3: nút lui ở trên
+import SuaLoat from './SuaLoat';   // KHO-SUA-LOAT-1
 import { AnhNho } from './AnhNguyenLieu';
 import { boDau, so, SAP_XEP_NL, TEN_SAP_XEP_NL, docSapXep, ghiSapXep } from './chung';
 
@@ -21,6 +25,7 @@ export default function NguyenLieu({ moThe, lamMoi = 0 }) {
   const [sapXep, setSapXep] = useState(() => docSapXep(KHOA_SAP_XEP, 'ten'));
   const [tab, setTab] = useState('tat_ca');
   const [danhMuc, setDanhMuc] = useState(false);
+  const [suaLoat, setSuaLoat] = useState(false);
 
   const tai = () => Promise.all([api.get('/kho/nguyen-lieu'), api.get('/kho/ton')])
     .then(([n, t]) => { setDl(n); setTon(new Map(t.nguyen_lieu.map((x) => [x.id, x]))); }).catch((e) => setLoi(e.message));
@@ -44,15 +49,17 @@ export default function NguyenLieu({ moThe, lamMoi = 0 }) {
         <select className="input" style={{ flex: 0, minWidth: '9rem' }} aria-label="Sắp xếp" value={sapXep} onChange={(e) => doiSapXep(e.target.value)}>
           {Object.entries(TEN_SAP_XEP_NL).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
         </select>
-        <button className="btn btn-primary" onClick={() => moThe('moi', 'Thêm nguyên liệu')}>+ Thêm</button>
-        <button className="btn btn-outline" onClick={() => setDanhMuc(true)}>Nhóm & nhà cung cấp</button>
+        {!suaLoat && <button className="btn btn-primary" onClick={() => moThe('moi', 'Thêm nguyên liệu')}>+ Thêm</button>}
+        {!suaLoat && dl.duoc_sua && <button className="btn btn-outline" onClick={() => setSuaLoat(true)}><Pencil className="ic" size="1em" /> Sửa hàng loạt</button>}
+        {!suaLoat && <button className="btn btn-outline" onClick={() => setDanhMuc(true)}>Nhóm nguyên liệu</button>}
       </div>
       <div className="kho-tabs">
         {[{ id: 'tat_ca', ten: 'Tất cả' }, ...dl.nhom].map((n) => (
           <button key={n.id} className={`kho-tab ${tab === n.id ? 'on' : ''}`} onClick={() => setTab(n.id)}>{n.ten}</button>
         ))}
       </div>
-      <div className="kho-luoi">
+      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={ton} thoat={() => setSuaLoat(false)} taiLai={tai} />}
+      {!suaLoat && <div className="kho-luoi">
         {ds.map((n) => (
           <div key={n.id} className={`kho-the ${n.dang_dung ? '' : 'ngung'}`} onClick={() => moThe(n.id, n.ten)}>
             <div className="kho-hang" style={{ alignItems: 'center', flexWrap: 'nowrap', margin: 0 }}>
@@ -63,15 +70,15 @@ export default function NguyenLieu({ moThe, lamMoi = 0 }) {
             <div className="kho-nho">Đang có {so(n.ton_hien)} {n.don_vi_hien || n.don_vi_luu}{n.lo.length > 0 && ` · ${n.lo.length} lô`}</div>
           </div>
         ))}
-      </div>
+      </div>}
       {!ds.length && <p className="text-gray">Không có nguyên liệu nào khớp.</p>}
     </div>
   );
 }
 
-/** Nhóm nguyên liệu + nhà cung cấp: sửa tên tại chỗ, thêm mới. */
+/** Nhóm nguyên liệu: sửa tên tại chỗ, thêm mới (nhà cung cấp: tab riêng — KHO-SUA-LOAT-1 E0). */
 function DanhMuc({ dl, tai, dong }) {
-  const [moi, setMoi] = useState({ nhom: '', 'nha-cung-cap': '' });
+  const [moi, setMoi] = useState({ nhom: '' });
   const [dangGhi, setDangGhi] = useState(false);
   const ghi = async (duong, id, than) => {
     setDangGhi(true);
@@ -87,9 +94,6 @@ function DanhMuc({ dl, tai, dong }) {
       {ds.map((x) => (
         <div key={x.id} className="kho-dong">
           <input className="input" defaultValue={x.ten} onBlur={(e) => e.target.value !== x.ten && ghi(duong, x.id, { ...x, ten: e.target.value })} />
-          {duong === 'nha-cung-cap' && (
-            <input className="input" placeholder="SĐT" defaultValue={x.sdt || ''} onBlur={(e) => e.target.value !== (x.sdt || '') && ghi(duong, x.id, { ...x, sdt: e.target.value })} />
-          )}
         </div>
       ))}
       <div className="kho-dong">
@@ -100,9 +104,8 @@ function DanhMuc({ dl, tai, dong }) {
   );
   return (
     <div>
-      <ThanhLui ten="Nguyên liệu" duong="Kho › Thiết lập › Nguyên liệu › Nhóm & nhà cung cấp" onLui={dong} />
+      <ThanhLui ten="Nguyên liệu" duong="Kho › Thiết lập › Nguyên liệu › Nhóm nguyên liệu" onLui={dong} />
       {khoi('nhom', 'Nhóm nguyên liệu', dl.nhom)}
-      {khoi('nha-cung-cap', 'Nhà cung cấp', dl.nha_cung_cap)}
     </div>
   );
 }

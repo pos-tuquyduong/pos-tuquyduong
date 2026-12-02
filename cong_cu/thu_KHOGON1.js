@@ -170,17 +170,22 @@ async function main() {
   const caiSai = await goi('chu', 'PUT', '/kho/cai-dat-viec', { so_ca: 3 });
   k('A2b số ca 3 → 400 CAI_DAT_KHONG_HOP_LE', caiSai.status === 400 && caiSai.code === 'CAI_DAT_KHONG_HOP_LE', moTa(caiSai));
   const cd0 = await goi('ql', 'GET', '/kho/cai-dat-viec');
-  k('A2c mặc định 1 ca, quản lý KHÔNG chỉnh tay', cd0.so_ca === 1 && cd0.ql_chinh_tay === false, JSON.stringify(cd0));
+  // KHO-SUA-LOAT-1 B2 (chủ quán duyệt 02.12): quyền chỉnh tay dời về "Ai được làm gì" (pos_permissions kho_chinh_tay) — /cai-dat-viec chỉ còn số ca
+  k('A2c mặc định 1 ca; quản lý KHÔNG chỉnh tay (quyền kho_chinh_tay = 0, /ton duoc_chinh_tay false)', cd0.so_ca === 1 && !('ql_chinh_tay' in cd0)
+    && (await goi('ql', 'GET', '/kho/ton')).duoc_chinh_tay === false, JSON.stringify(cd0));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[K5] dữ liệu như production: chưa tick kiểm, chưa có chốt, ngưỡng NULL');
   const kkTrong = await goi('nv', 'GET', '/kho/kiem-ke?che_do=bangiao');
   k('K5-3 mở bàn giao khi chưa có chốt + chưa tick → 200, cờ chua_co_chot', kkTrong.status === 200 && kkTrong.chua_co_chot === true, moTa(kkTrong));
-  const ng = await goi('ql', 'PUT', '/kho/nguong', { nguyen_lieu: [{ id: nCam, ton_toi_thieu: null, kiem_hang_ngay: 1 }] });
+  const ng = await goi('ql', 'PUT', '/kho/nguong', { nguyen_lieu: [{ id: nCam, kiem_hang_ngay: 1 }] });   // KHO-SUA-LOAT-1 A5: ngưỡng không còn ghi ở đây
   k('C1a PUT /nguong tick "Kiểm hằng ngày" Cam 200; nhân viên 403', ng.status === 200 && (await so('SELECT kiem_hang_ngay FROM kho_nguyen_lieu WHERE id = ?', [nCam])) === 1
     && (await goi('nv', 'PUT', '/kho/nguong', { nguyen_lieu: [{ id: nGung, kiem_hang_ngay: 1 }] })).status === 403, moTa(ng));
-  await goi('ql', 'PUT', `/kho/nguyen-lieu/${nCam}`, { ten: 'Cam', don_vi_luu: 'kg', he_so_doi: 1, gia_nhap: 10000, han_ngay: 3 });
-  k('C1b màn Nguyên liệu (PUT /nguyen-lieu không gửi cờ) KHÔNG xoá cờ kiểm hằng ngày', (await so('SELECT kiem_hang_ngay FROM kho_nguyen_lieu WHERE id = ?', [nCam])) === 1);
+  const camCu = await mot('SELECT gia_nhap, han_ngay FROM kho_nguyen_lieu WHERE id = ?', [nCam]);   // KHO-SUA-LOAT-1: thân sửa { cu, moi } + lý do
+  const suaCam = await goi('chu', 'PUT', `/kho/nguyen-lieu/${nCam}`, { thay_doi: { gia_nhap: { cu: camCu?.gia_nhap ?? null, moi: 10000 },
+    han_ngay: { cu: camCu?.han_ngay ?? null, moi: 3 } }, ly_do: 'thử' });
+  k('C1b màn Nguyên liệu (PUT /nguyen-lieu không gửi cờ) KHÔNG xoá cờ kiểm hằng ngày', suaCam.status === 200
+    && (await so('SELECT kiem_hang_ngay FROM kho_nguyen_lieu WHERE id = ?', [nCam])) === 1, moTa(suaCam));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[A3 · B] ngày N1 = 01.12 — sinh việc, ai thấy gì, quá giờ');
@@ -198,7 +203,7 @@ async function main() {
   k('A2d 1 ca: nhân viên thấy mọi việc trừ việc quản lý', !tenHN.includes('Họp quản lý') && ['Mở cửa', 'Đóng cửa', 'Lau bàn'].every((t) => tenHN.includes(t)) && hn.so_ca === 1, tenHN.join(', '));
   const hnChu = await goi('chu', 'POST', '/kho/viec/hom-nay', {});
   k('A2e chủ / quản lý thấy cả việc quản lý', (hnChu.viec || []).some((v) => v.ten === 'Họp quản lý'));
-  await goi('chu', 'PUT', '/kho/cai-dat-viec', { so_ca: 2, ql_chinh_tay: 0 });
+  await goi('chu', 'PUT', '/kho/cai-dat-viec', { so_ca: 2 });
   const toi = await goi('nv', 'POST', '/kho/viec/hom-nay', { ca: 'toi' });
   const tenToi = (toi.viec || []).map((v) => v.ten);
   k('A2f 2 ca, ca tối: KHÔNG thấy việc ca sáng; thấy nv · tat_ca · toi', toi.so_ca === 2 && !tenToi.includes('Mở cửa') && ['Đóng cửa', 'Lau bàn', 'Gọi đá'].every((t) => tenToi.includes(t))
@@ -208,7 +213,7 @@ async function main() {
   const vSang = (hnChu.viec || []).find((v) => v.ten === 'Mở cửa');
   const xongNgoai = await goi('nv', 'POST', `/kho/viec/${vSang?.id}/xong`, { ca: 'toi' });
   k('A2h nhân viên ca tối bấm Xong việc ca sáng → 403 VIEC_KHONG_CUA_BAN', xongNgoai.status === 403 && xongNgoai.code === 'VIEC_KHONG_CUA_BAN', moTa(xongNgoai));
-  await goi('chu', 'PUT', '/kho/cai-dat-viec', { so_ca: 1, ql_chinh_tay: 0 });
+  await goi('chu', 'PUT', '/kho/cai-dat-viec', { so_ca: 1 });
   muc('[C3] bàn giao sáng N1 — chưa có chốt');
   const vBG = (hnChu.viec || []).find((v) => v.loai === 'bangiao');
   datGio('2026-12-01T07:00:00');
@@ -732,8 +737,8 @@ async function main() {
   k('D1d quản lý chỉnh tay khi công tắc TẮT → 403', ctQlTat.status === 403, moTa(ctQlTat));
   const ctNv = await chinh('nv', { nguyen_lieu_id: nGung, thuc: 4, ly_do: 'x', ma_gui: 'ct3' }, tonChu2);
   k('D1e nhân viên chỉnh tay → 403', ctNv.status === 403, moTa(ctNv));
-  await goi('chu', 'PUT', '/kho/cai-dat-viec', { so_ca: 1, ql_chinh_tay: 1 });
-  k('D1f bật công tắc → /ton quản lý duoc_chinh_tay true', (await goi('ql', 'GET', '/kho/ton')).duoc_chinh_tay === true);
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'kho_chinh_tay', 1)");   // KHO-SUA-LOAT-1 B2: tick ở "Ai được làm gì"
+  k('D1f bật quyền kho_chinh_tay → /ton quản lý duoc_chinh_tay true', (await goi('ql', 'GET', '/kho/ton')).duoc_chinh_tay === true);
   const ctQlBat = await chinh('ql', { nguyen_lieu_id: nGung, thuc: 4, ly_do: 'quản lý đếm', ma_gui: 'ct4' }, tonChu2);
   k('D1g quản lý chỉnh tay khi công tắc BẬT → 200', ctQlBat.status === 200 && gan(await tonNL(nGung), 4), moTa(ctQlBat));
   datGio('2026-12-02T22:02:00');
