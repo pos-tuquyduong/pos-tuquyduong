@@ -130,6 +130,7 @@ async function main() {
     const kq = [
       await goi('POST', '/api/pos/users', VE.admin, { username: { x: 1 }, password: 'abcdef' }),
       await goi('POST', '/api/pos/users', VE.admin, { username: 'obj_vt', password: 'abcdef', role: { x: 1 } }),
+      await goi('POST', '/api/pos/users', VE.admin, { username: 'obj_ht', password: 'abcdef', display_name: { x: 1 } }),   // tên hiển thị object → bỏ, lấy username
       await goi('PUT', `/api/pos/users/${id.s1}`, VE.admin, { display_name: { x: 1 } }),
       await goi('PUT', `/api/pos/users/${id.s1}`, VE.admin, { role: { x: 1 } }),
     ].map((r) => `${r.status} ${r.j.code || ''}`);
@@ -313,8 +314,8 @@ async function main() {
     const { spawnSync } = require('child_process');
     const con = spawnSync(process.execPath, [__filename, '--con-object'], { cwd: GOC, encoding: 'utf8', timeout: 120000 });
     const kqCon = JSON.parse((String(con.stdout).match(/KQ_CON (.*)/) || [])[1] || 'null');
-    ca('A3.12 object ở username / role / display_name → 400 (YEU_CAU_KHONG_HOP_LE / VAI_TRO_KHONG_HOP_LE), máy chủ KHÔNG sập (tiến trình con)',
-      con.status === 0 && JSON.stringify(kqCon) === JSON.stringify(['400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE', '400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE']),
+    ca('A3.12 object ở username / role → 400, display_name object khi TẠO → 201 (dùng username), khi SỬA → 400; máy chủ KHÔNG sập (tiến trình con)',
+      con.status === 0 && JSON.stringify(kqCon) === JSON.stringify(['400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE', '201 ', '400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE']),
       [con.status, con.signal, kqCon, String(con.stderr).slice(-200)]);
   }
   {
@@ -436,7 +437,9 @@ async function main() {
     const kq = [await p(id.admin, { is_active: 0 }, VE.admin), await p(id.admin, { is_active: '0' }, VE.admin), await p(id.admin, { is_active: false }, VE.admin)];
     ca('A3.8 tắt owner đang bật cuối cùng bằng 0 / "0" / false → 400, vẫn bật', kq.every((r) => r.status === 400) && (await nd(id.admin)).is_active === 1, kq.map(tt));
     const h = await p(id.admin, { role: 'staff' }, VE.admin);
-    ca('A3.8b hạ owner cuối → bị từ chối, vẫn owner', h.status >= 400 && (await nd(id.admin)).role === 'owner', tt(h));
+    // owner cuối không ai khác hạ được (người gọi là owner đang bật khác thì đã ≥ 2 owner) — chỉ còn tự hạ, bị luật "không tự đổi vai trò" chặn TRƯỚC
+    ca('A3.8b owner đang bật cuối tự hạ mình → 403 KHONG_TU_DOI_VAI_TRO (chặn trước luật owner cuối), vẫn owner',
+      la(h, 403, 'KHONG_TU_DOI_VAI_TRO') && (await nd(id.admin)).role === 'owner', tt(h));
   }
 
   // ═══ B — sao lưu (Q7) ═══
