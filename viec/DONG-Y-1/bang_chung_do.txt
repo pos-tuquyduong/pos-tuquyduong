@@ -1,0 +1,54 @@
+DONG-Y-1 — bằng chứng ĐỎ trên code gốc (HEAD 6b59a859 = main 9d63f722 + phiếu) · 02.12.2026
+Cách chạy gốc: `git archive 6b59a859` ra thư mục nháp `cay_goc/` (cả kho gốc, nối node_modules + client/node_modules), chép bản MỚI của 4 bài thử vào, chạy
+`cd <nháp>/cay_goc && node cong_cu/<bài>`. Bản mới chạy trên code ĐÃ VÁ ở gốc kho: cả 4 bài xanh.
+thu_DONGY1.js chạy lại trên gốc sau khi thêm rào T4c (bản cuối 21dc3be7, A16): vẫn 4 đạt · 31 hỏng; trên code vá 35 đạt · 0 hỏng.
+
+== cong_cu/thu_DONGY1.js (bài MỚI, bản cuối 21dc3be7) trên kho GỐC → 4 đạt · 31 hỏng
+  ✗ T1a bảng có ĐÚNG 5 cột id · khach_id · luc · nguon · phien_ban (không SĐT / tên) + chỉ mục theo khach_id  —  · chỉ mục khach_id: false
+  ✗ T1a CHECK: phien_ban 0 / 10000 và nguon lạ bị CSDL chặn; 1 / 9999 qua  — chan,chan,chan,chan,chan
+  ✗ T1b tên bảng CHỈ ở bước 048, backup.js, utils/dongY.js (routes/kh + maKhach.js gọi hàm chung) và dongY.js có câu INSERT
+  ✗ T2a SĐT mới + dong_y_chinh_sach 3 → 200, ĐÚNG 1 dòng { phien_ban 3, nguon dang_ky }  — HTTP 200 · chưa có bảng
+  ✗ T2a luc dạng getNow (YYYY-MM-DDTHH:mm:ss, giờ VN) lệch ≤ 5 s
+  ✗ T2a GET /toi → dong_y_phien_ban 3  — HTTP 200 · undefined
+  ✗ T2b SĐT mới KHÔNG gửi trường (App cũ) → 200, tạo khách, 0 dòng, /toi dong_y_phien_ban null (có khoá)  — HTTP 200 · chưa có bảng · undefined
+  ✗ T2c SĐT mới + mã đúng + 9 giá trị sai ("1", 0, 10000, 1.5, -1, null, {}, [], true) → mỗi lần 400 YEU_CAU_KHONG_HOP_LE  — HTTP 200 | HTTP 400 · MA_HET_HAN | …
+  ✗ T2c sau các lần sai: KHÔNG có khách, mã KHÔNG tốn lượt (so_lan_thu 0), chưa dùng  — {"so_lan_thu":1,"dung_luc":"2026-12-02T19:19:38"}
+  ✗ T2c gửi lại CÙNG mã với số đúng → 200, 1 dòng dang_ky 2 (luồng hợp lệ không bị chặn)  — HTTP 400 · MA_HET_HAN · chưa có bảng
+  ✗ T2d SĐT mới + số đúng nhưng thiếu tên → CAN_TEN, chưa có khách, sổ không thêm dòng  — HTTP 400 · CAN_TEN · dòng -1 → -1
+  ✗ T2f ngưỡng: 1 và 9999 qua (mỗi khách 1 dòng đúng số)  — HTTP 200 chưa có bảng · HTTP 200 chưa có bảng
+  ✗ T2g giao dịch tạo khách hỏng lúc commit → 500, KHÔNG có khách VÀ sổ KHÔNG thêm dòng (ghi trong CÙNG giao dịch)  — HTTP 500 · LOI_MAY_CHU · commit hỏng 1 · dòng -1 → -1
+  ✗ T3a khách cũ + mã đúng + 5 → 200, thêm 1 dòng { 5, dang_nhap }  — HTTP 200 · chưa có bảng
+  ✗ T3a đăng nhập lại gửi CÙNG số / số NHỎ hơn → 200, không thêm dòng (Q1: chỉ ghi khi lớn hơn)  — HTTP 200 HTTP 200 · chưa có bảng
+  ✗ T3a đăng nhập gửi số LỚN hơn (6) → thêm dòng { 6, dang_nhap }  — chưa có bảng
+  ✗ T3b khách cũ gửi sai kiểu ("x", null, 10000) → vẫn 200 + token, không thêm dòng  — HTTP 200 HTTP 200 HTTP 200 · chưa có bảng
+  ✗ T3c trường lạ khác (abc, dong_y) → bỏ qua như hôm nay: 200, 0 dòng  — HTTP 200 · chưa có bảng
+  ✗ T2h khách cũ: giao dịch chiếm mã hỏng lúc commit → 500, mã chưa dùng, KHÔNG thêm dòng dang_nhap  — HTTP 500 · LOI_MAY_CHU · chưa có bảng
+  ✗ T3d khách quầy tạo hộ (POST /api/pos/customers — taoKhach chung) → /toi dong_y_phien_ban null, sổ 0 dòng  — HTTP 201 · HTTP 200 · undefined
+  ✗ T3d lần đầu đăng nhập App gửi 2 → dòng { 2, dang_nhap } (không phải dang_ky)  — HTTP 200 · chưa có bảng
+  ✗ T4a lớn hơn (4 > 2) → 200 { success, dong_y_phien_ban 4 }, thêm dòng { 4, cua_dong_y }  — HTTP 404 · KHONG_TIM_THAY
+  ✗ T4a bằng (4) / nhỏ hơn (3) → 200, trả số đang lưu 4, không thêm dòng  — HTTP 404 · KHONG_TIM_THAY
+  ✗ T4a /toi → 4
+  ✗ T4b sai kiểu / ngoài khoảng / thiếu (8 thân) → 400 YEU_CAU_KHONG_HOP_LE, 0 dòng  — 8 × HTTP 404 · KHONG_TIM_THAY
+  ✗ T4b ngưỡng 1 rồi 9999 qua → 9999  — HTTP 404 · KHONG_TIM_THAY
+  ✗ T4c 10 lần gửi SONG SONG cùng số 8 → mọi lần 200 trả 8, đúng 1 dòng  — HTTP 404 · KHONG_TIM_THAY · chưa có bảng
+  ✗ T4e khách A gửi kèm khach_id / sdt của B → dòng ghi cho A; B không có dòng, /toi của B vẫn null  — HTTP 404 · KHONG_TIM_THAY
+  ✗ T6a "Sao lưu toàn bộ" có trang sổ đồng ý (bảng pos_kh_dong_y)  — HTTP 200 · undefined
+  ✗ T6a khôi phục file có trang sổ đồng ý (có dòng) → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, số dòng trong sổ không đổi  — HTTP 200 · dòng -1 → -1
+  ✗ T7 khách cũ đăng nhập mã KHÔNG gửi trường → 200 + token, không thêm dòng  — HTTP 200
+  (xanh trên gốc, đúng ý: T1b không câu UPDATE / DELETE · T2e MA_SAI · T4d 401 · T5a hoSo không có trường)
+
+== cong_cu/thu_HOPDONG_KH.js (bài SỬA thường — LUAT §6.8: thêm THAN POST /toi/dong-y + ca chữ v27) trên kho GỐC → 124 đạt · 1 hỏng
+  ✗ v27: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v27", "Đã hẹn" CHUA_DONG_Y (không ở ma_loi) + giữ dòng đồng ý, nhật ký v27  — /toi dong_y_phien_ban, xac-minh dong_y_chinh_sach, Ghi chú v27, Đã hẹn CHUA_DONG_Y, nhật ký / PHIEN_BAN v27
+
+== cong_cu/thu_KH1.js (bài SỬA — LUAT §6.7: danh sách trắng /toi thêm dong_y_phien_ban, vẫn so BẰNG) trên kho GỐC → 156 đạt · 1 hỏng
+  ✗ E1 GET /toi → 200, đúng 12 trường co_mat_khau · co_pin · dia_chi · dong_y_phien_ban · hang · ngay_sinh · ngay_tao · qr · sdt · so_du_vi · ten · xung_ho (…, DONG-Y-1)  — HTTP 200 · co_mat_khau,co_pin,dia_chi,hang,ngay_sinh,ngay_tao,qr,sdt,so_du_vi,ten,xung_ho
+
+== cong_cu/thu_ANHMON2.js (bài SỬA — LUAT §6.7: danh sách trắng /toi thêm dong_y_phien_ban, vẫn so BẰNG) trên kho GỐC → 25 đạt · 1 hỏng
+  ✗ E6 câu trả KHÔNG chứa pin_code / … ; khoá khach chỉ thêm đúng co_pin so với trước  — sdt,ten,ngay_tao,xung_ho,dia_chi,ngay_sinh,qr,hang,so_du_vi,co_mat_khau,co_pin
+
+Cả ba bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8 / §6.9), KHÔNG thuộc "## Bài thử cũ sửa".
+
+SỐ CA cong_cu/thu_DONGY1.js: 35
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 128
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_ANHMON2.js: 26
