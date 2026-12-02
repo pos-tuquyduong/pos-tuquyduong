@@ -484,9 +484,9 @@ async function main() {
     && hanLoTP(s2).some(([h, c]) => h === null && c === null), JSON.stringify([hanLoTP(s3), hanLoTP(s1)]));
   const coGia = (o) => JSON.stringify(o).match(/"(gia_nhap|gia_von|don_gia)"/g) || [];
   const g3p = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-g3');
-  await caiDat('chu', '0');
+  await quyenNv(1);   // KHO-SUA-LOAT-1 B2: nhân viên tự duyệt theo quyền kho_xuat_khong_duyet
   const g3t = await px('nv', [{ san_pham_id: s2, so_phan: 1 }], 'g-g3t');
-  await caiDat('chu', '1');
+  await quyenNv(0);
   const nvPhan = [await goi('nv', 'GET', '/kho/ton'), await goi('nv', 'GET', '/kho/pha-che'), await goi('nv', 'GET', '/kho/phieu'), await goi('nv', 'GET', `/kho/phieu/${c1id}`),
     g3p, g3t, await kq('nv', g3t.phieu?.id, { san_pham_id: s2 }), await goi('nv', 'POST', `/kho/phieu/${c1id}/in`)];
   k('G3 nhân viên: /ton, /pha-che, /phieu, /phieu/:id, POST /phieu-xuat, /ket-qua, /in → KHÔNG có gia_nhap / gia_von / don_gia',
