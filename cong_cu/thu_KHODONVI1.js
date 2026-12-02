@@ -338,6 +338,9 @@ async function main() {
 
   // T4f: xoá nguyên liệu → quy cách của nó đi theo
   const qcBo = await goi('ql', 'POST', '/kho/quy-cach', { nguyen_lieu_id: nBo, don_vi: 'hộp', so: 200, so_don_vi: 'g' });
+  const xoaChuaCap = await goi('ql', 'DELETE', `/kho/nguyen-lieu/${nBo}`, { ly_do: 'thử' });
+  k('T4f0 (KHO-SUA-LOAT-1, chủ quán duyệt 02.12) quản lý CHƯA được cấp quyền sửa nguyên liệu xoá → 403, nguyên liệu còn', xoaChuaCap.status === 403
+    && Number((await q('SELECT COUNT(*) AS n FROM kho_nguyen_lieu WHERE id = ?', [nBo]))[0]?.n) === 1, `HTTP ${xoaChuaCap.status}`);
   await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'kho_sua_nguyen_lieu', 1)");   // KHO-SUA-LOAT-1: xoá cần quyền + lý do
   const xoa = await goi('ql', 'DELETE', `/kho/nguyen-lieu/${nBo}`, { ly_do: 'thử' });
   k('T4f xoá nguyên liệu chưa dùng → quy cách của nó cũng xoá (không mồ côi)', qcBo.status === 200 && xoa.status === 200
