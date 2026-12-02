@@ -7,6 +7,12 @@ trả lời "duyệt" hoặc sửa điểm nào không đồng ý.
 
 Số dòng dưới đây đọc ở commit `0a47501` trong lượt này.
 
+## CHỦ QUÁN ĐÃ DUYỆT (02.12)
+Điểm 1, 2, 4 theo đề xuất. **Điểm 3 đổi:** làm tròn theo bậc — giá mới < 10.000 đ làm tròn tới 100 đ (`LAM_TRON_GIA_NHO = 100`), từ 10.000 đ trở lên
+tới 1.000 đ (`LAM_TRON_GIA = 1000`; mốc `MOC_LAM_TRON = 10000`), một hàm `apPhanTram`. Làm tròn xong ra 0 hoặc bằng giá cũ → giữ giá cũ, không tô vàng.
+Ca số: 1.200 +5% → 1.300 · 9.800 +5% → 10.000 (10.290) · 9.500 +5% → 10.000 (9.975, bậc 100) · 300 +5% → giữ 300 · 180.000 +5% → 189.000 · 22.000 +5% →
+23.000 · 45.000 −10% → 41.000 · 38.000 +3% → 39.000.
+
 ## Cần chủ quán xác nhận khi duyệt (đã chọn sẵn đề xuất)
 1. **Ô "Kiểm hằng ngày" và ô "% hao hụt" của từng nguyên liệu** đang nằm CHUNG danh sách ngưỡng ở Cài đặt kho (`CaiDatKho.jsx:121–142`). Phiếu bảo bỏ
    danh sách ngưỡng. **Đề xuất:** chỉ bỏ ô ngưỡng; danh sách vẫn giữ ở Cài đặt kho với tên "Kiểm hằng ngày & hao hụt từng nguyên liệu" (hai ô kia chưa
