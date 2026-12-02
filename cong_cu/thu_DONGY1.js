@@ -183,10 +183,10 @@ async function main() {
     k('T2c gửi lại CÙNG mã với số đúng → 200, 1 dòng dang_ky 2 (luồng hợp lệ không bị chặn)', la(r, 200) && ds?.length === 1 && ds[0].phien_ban === 2, `${moTa(r)} · ${tom(ds)}`);
   });
   await thu('T2d', async () => {
-    const sdt = sdtMoi();
-    const r = await xacMinh({ sdt, ma: await capMa(sdt), dong_y_chinh_sach: 4 });
-    k('T2d SĐT mới + số đúng nhưng thiếu tên → CAN_TEN, chưa có khách, sổ không thêm dòng', la(r, 400, 'CAN_TEN') && !(await khach(sdt)) && await demTat() >= 0,
-      `${moTa(r)} · tổng dòng ${await demTat()}`);
+    const sdt = sdtMoi(), ma = await capMa(sdt), truoc = await demTat();
+    const r = await xacMinh({ sdt, ma, dong_y_chinh_sach: 4 });
+    k('T2d SĐT mới + số đúng nhưng thiếu tên → CAN_TEN, chưa có khách, sổ không thêm dòng', la(r, 400, 'CAN_TEN') && !(await khach(sdt)) && truoc >= 0
+      && await demTat() === truoc, `${moTa(r)} · dòng ${truoc} → ${await demTat()}`);
   });
   await thu('T2e', async () => {
     const sdt = sdtMoi(), ma = await capMa(sdt);
