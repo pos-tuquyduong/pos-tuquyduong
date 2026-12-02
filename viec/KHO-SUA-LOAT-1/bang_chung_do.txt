@@ -3,12 +3,13 @@ KHO-SUA-LOAT-1 — BẰNG CHỨNG ĐỎ TRÊN CODE GỐC (K3 · cổng A11 / A12
 Lệnh: python3 viec/KHO-SUA-LOAT-1/dot_bien.py --cay-goc 0a475012   (cả cây commit gốc — git archive — + bài thử HIỆN TẠI, như cổng A11)
 Gốc = 0a475012 (commit "PHIEU: KHO-SUA-LOAT-1" cuối — sau khi chat ghép main KHO-THE-1, TRƯỚC dòng code đầu tiên của việc này).
 Mốc của cổng = 3ae0d1c0 (commit "PHIEU" đầu tiên, trước khi ghép main) — cây 3ae0d1c0^ còn thiếu cả KHO-THE-1, nên bằng chứng lấy trên 0a475012; cổng chạy lại trên mốc ở bước 11.4.
-Chạy 02.12.2026 trên HEAD 3eee9571.
+Chạy 02.12.2026 trên HEAD 3eee9571; chạy lại sau vòng sửa 1 (soát độc lập) trên HEAD 732957ab cho 2 bài đổi ở vòng đó (thu_KHOSUALOAT1.js, thu_BAO1a.js).
 
 == Bài MỚI
-cong_cu/thu_KHOSUALOAT1.js — gốc: thoát 1 · 10 đạt · 57 hỏng. Lần đầu (viết trước khi sửa code, b85c46c9): 10 đạt · 56 hỏng. Dòng đỏ đầu:
+cong_cu/thu_KHOSUALOAT1.js — gốc: thoát 1 · 10 đạt · 60 hỏng (sau vòng sửa 1, thêm V1a–V1d; trước vòng 1: 10 · 57). Lần đầu (viết trước khi sửa code, b85c46c9): 10 đạt · 56 hỏng. Dòng đỏ đầu:
    ✗ S17a bước nâng cấp gieo quyền: quản lý kho_sua_nguyen_lieu = 0 (mặc định TẮT)  — null
    ✗ S17b quản lý CHƯA được cấp → 403, giá không đổi  — HTTP 200
+   ✗ V1c duoc_sua (nguyên liệu · nhà cung cấp): quản lý chưa cấp [false,false] · cấp rồi [true,true] · … — {"cs0":[null,null],"cs1":[null,null],"csChu":[null,null]}
    ✗ S1a chủ quán sửa giá Táo đỏ 180.000 → 189.000 có lý do → 200, cột giá đổi  — HTTP 200
    ✗ S13 nhật ký MỘT dòng … — []
    ✗ S2a quản lý được cấp sửa 3 nguyên liệu → 200 … — HTTP 403 · DUONG_LA
@@ -28,8 +29,8 @@ cong_cu/thu_KHOMON1.js — gốc: thoát 1 · 120 đạt · 1 hỏng (✗ D1b Th
 cong_cu/thu_KHOTHE1.js — gốc: thoát 1 · 93 đạt · 11 hỏng (✗ T5 / T6a–c thân { cu, moi }; ✗ T10a / T10b đổi nhóm trong dòng sua_nguyen_lieu; ✗ T13d / T13e / T13f
    sửa NCC có lý do; … +4 dòng: T20g, K5b, K5d)
 
-== Số ca trên code ĐÃ VÁ (python3 viec/KHO-SUA-LOAT-1/dot_bien.py --so-ca 0a475012, HEAD 3eee9571 — mọi bài thoát 0)
-SỐ CA cong_cu/thu_KHOSUALOAT1.js: 67
+== Số ca trên code ĐÃ VÁ (python3 viec/KHO-SUA-LOAT-1/dot_bien.py --so-ca 0a475012, HEAD 732957ab — mọi bài thoát 0)
+SỐ CA cong_cu/thu_KHOSUALOAT1.js: 70
 SỐ CA cong_cu/thu_BAO1a.js: 108
 SỐ CA cong_cu/thu_KHO1.js: 81
 SỐ CA cong_cu/thu_KHO2a.js: 86

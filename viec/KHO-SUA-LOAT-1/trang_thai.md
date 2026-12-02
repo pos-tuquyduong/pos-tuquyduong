@@ -51,6 +51,14 @@
 | B-THE-1 lô 0 đ không kéo giá về 0 | BV-GIA-0 |
 | B-THE-2 ảnh nguyên liệu có trần | BV-ANH-TRAN |
 | C2 làm tròn theo bậc · giữ giá khi ra 0 | VS-MOT-BAC · BV-GIU-GIA-CU |
+| vòng sửa 1: so "cu" chuẩn hoá CẢ HAI phía (canBang) | VS-CU-THO (đưa đúng lỗi cũ: chỉ chuẩn hoá phía khách gửi) |
+| vòng sửa 1: hạn dùng cùng vị từ lô (soNgayNguyen) | BV-HAN-NGUYEN |
+| vòng sửa 1: cờ duoc_sua theo luật máy chủ | BV-DUOC-SUA |
+| vòng sửa 1: luật vai trò một chỗ (users.js lấy từ quyenKho) | VS-LUAT-VAI-HAI-CHO |
+| vòng sửa 1: mã lỗi chỉnh tay KHONG_CO_QUYEN | VS-MA-CHINH-TAY |
+
+Sau vòng sửa 1 (HEAD 732957ab): 32 đột biến · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0 (lần chạy đủ có VS-CU-GHI-DE HỎNG vì neo cũ — code vòng 1 đổi dòng đó; sửa neo,
+chạy lại riêng: BẮT; đối chứng xanh 70 · 0).
 
 Ghi chú K3: VS-NGOAI-GD bị bắt vì câu ghi ngoài giao dịch bị khoá chờ (409 KHO_BAN ở S1a), KHÔNG phải vì ca S4 / S4b thấy dòng 1 còn sau rollback —
 SQLite (libsql) không cho ghi ngoài khi giao dịch đang mở, nên đường "ghi nửa chừng" không dựng được trong máy thử (ghi ở CHƯA KIỂM).
@@ -107,6 +115,21 @@ BÀI HỌC:
 ```
 (Ghi chú phiên chính: phần NGHIỆM THU / mục soát khác rút gọn các dòng ✓ thành một dòng — nội dung lỗi, nghi ngờ, mục thiếu, bài học giữ nguyên chữ.)
 
+## Vòng sửa 1 (theo soát vòng 1 — mọi lỗi NHẸ, không tiền / điểm / ví / bảo mật)
+- Lỗi 1 → `ghiNguyenLieu.js` `canBang`: "cu" và giá trị đang có qua CÙNG `chuan` (hợp lệ thì chuẩn hoá, không thì giữ nguyên); so "không đổi gì" vẫn với giá trị
+  THÔ để sửa được tên có khoảng trắng thừa về tên gọn. Ca V1a (NCC SĐT "0901 ", tên "Chợ  Bình Tây", nguyên liệu "Bột  thử " → 200, gọn lại; "cũ" sai thật → 409).
+  Chú thích dòng "cùng MỘT hàm" sửa cho đúng code.
+- Lỗi 2 → `users.js` dựng khong_cho / luon từ `quyenKho.KHONG_BAO_GIO` / `LUON` (hàm theoVai). Ca V1d.
+- Lỗi 3 → hạn dùng `chuan` = `tinh.soNgayNguyen` (1…3650, cùng vị từ `duLieu.hanLo`); bảng sửa loạt ô hạn `step="1"`. Ca S7 thêm 1,5 / 0 / 3651.
+- Lỗi 4 → mã lỗi chỉnh tay `KHONG_CO_QUYEN` (cùng tình huống với sửa nguyên liệu, không trùng CHI_CHU_QUAN của B4) + ca S20a kiểm mã; chú thích thu_BAO1a.js
+  về đúng dòng TheNguyenLieu (lỗi chèn của mình — cùng lỗi ở backup.js đã gặp trước, xem Bài học).
+- Bút chì trên thẻ (lệch kế hoạch, ghi rõ): bút chì vẫn hiện cho MỌI quản lý vì trong đó còn Ảnh + Quy cách (không thuộc A2, quản lý vẫn được sửa như KHO-THE-1);
+  các ô tên / nhóm / NCC / đơn vị + Ngừng dùng / Xoá ẩn theo `duoc_sua`. Ẩn cả bút chì thì quản lý chưa cấp mất ảnh + quy cách (K5).
+- Nghi ngờ "duoc_sua chưa có ca" → V1c + BV-DUOC-SUA. chup_f4: kiểm hành vi thành phép (sai → thoát 1) + "Bỏ hết" (C2). Chạy lại: 6/6 ✓, tràn ngang 0 px mọi ảnh.
+- Không đổi (lý do): dòng "chỉ chủ quán" để trong danh sách quyền với cờ chi_chu — màn vẽ đúng chỗ cuối nhóm Kho không cần thêm logic, màn không có ô tick
+  nên không bao giờ gửi khoá đó; đổi sang trường riêng tốn thêm code ở cả hai đầu. gia_nhap số lẻ: giữ như đường cũ (đơn vị đ / đơn vị lưu) — ghi Phát hiện.
+- Kiểm lại: bài mới 70 · 0; `npm test -- --day-du` PASS 153 · FAIL 0 · CẢNH BÁO 1; đột biến 32/32 BẮT; bằng chứng đỏ + SỐ CA chạy lại (`bang_chung_do.txt`).
+
 ## Câu hỏi
 (chưa có)
 
@@ -122,4 +145,9 @@ BÀI HỌC:
 - Mốc cổng theo skill (commit "PHIEU" đầu tiên `3ae0d1c0`) nằm TRƯỚC đợt chat ghép main (9acbb80) → `cong.js tinh . 3ae0d1c0^ HEAD` báo A6 cho
   mọi file của việc khác do đợt ghép mang vào (55 lý do). Mình chạy cổng trên gốc thật `0a475012`. Đề xuất (khung tu_chay, ngoài Phạm vi): mốc = commit
   PHIEU sau lần ghép main cuối, hoặc cổng bỏ qua file đến từ commit ghép.
+- Khôi phục sao lưu (`server/utils/khoiPhuc.js`, ngoài Phạm vi) ghi thẳng kho_nguyen_lieu / kho_nha_cung_cap, không qua hàm sửa (không lý do, không nhật ký).
+  Chấp nhận được (khôi phục là việc của chủ quán, toàn bảng) — ghi lại để biết; nhật ký sửa cũng nằm trong sao lưu nên khôi phục mang theo nhật ký cũ.
+- Đối soát: sửa "giá hiện hành" làm đổi số tiền hao hụt tính sau đó và giá lô kiểm kê thừa (haoHut / kiemKe đọc gia_nhap). Mỗi lần sửa có nhật ký + Diễn biến
+  (cam khi không phải chủ quán); chưa có dòng đối soát riêng — nếu chủ quán muốn, thêm vào màn Đối soát ở việc sau.
+- gia_nhap nhận số lẻ (vd 1.5 đ/kg) như đường PUT cũ — LUAT §2 "số tiền là số nguyên đồng"; đơn vị là đ / đơn vị lưu nên chưa chắc là lỗi. Hỏi chủ quán ở việc sau.
 - Thẻ / bảng / màn NCC: lỗi lưu hiện CẢ trong hộp lý do (giữ chữ đã gõ) LẪN thông báo chung (BAO-1a) — hai chỗ cùng một lời; chấp nhận để giữ luật BAO-1a.
