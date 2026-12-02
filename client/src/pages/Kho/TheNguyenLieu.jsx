@@ -109,7 +109,7 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
   const luu = () => {
     const t = {}, d = [];
     const them = (k, nhan, cu, moi, chu) => { t[k] = { cu, moi }; d.push({ ten: n.ten, nhan, cu: chu(cu), moi: chu(moi) }); };
-    if (f.ten.trim() !== n.ten) them('ten', 'Tên', n.ten, f.ten.trim(), (x) => x);
+    if (f.ten !== n.ten) them('ten', 'Tên', n.ten, f.ten.trim(), (x) => x);   // "đã đổi?" = người dùng có sửa ô (so chữ THÔ) — tên cũ có khoảng trắng thừa không bị gửi kèm
     if ((f.nhom ?? null) !== (n.nhom_id ?? null)) them('nhom_id', 'Nhóm', n.nhom_id ?? null, f.nhom ?? null, tenNhom);
     if ((f.ncc ?? null) !== (n.nha_cung_cap_id ?? null)) them('nha_cung_cap_id', 'Nhà cung cấp', n.nha_cung_cap_id ?? null, f.ncc ?? null, tenNcc);
     if (f.chip && f.chip !== n.don_vi) them('don_vi', 'Đơn vị', n.don_vi, f.chip, (x) => x);

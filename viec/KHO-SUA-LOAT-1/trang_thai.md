@@ -185,4 +185,6 @@ BÀI HỌC:
 - Đối soát: sửa "giá hiện hành" làm đổi số tiền hao hụt tính sau đó và giá lô kiểm kê thừa (haoHut / kiemKe đọc gia_nhap). Mỗi lần sửa có nhật ký + Diễn biến
   (cam khi không phải chủ quán); chưa có dòng đối soát riêng — nếu chủ quán muốn, thêm vào màn Đối soát ở việc sau.
 - gia_nhap nhận số lẻ (vd 1.5 đ/kg) như đường PUT cũ — LUAT §2 "số tiền là số nguyên đồng"; đơn vị là đ / đơn vị lưu nên chưa chắc là lỗi. Hỏi chủ quán ở việc sau.
-- Thẻ / bảng / màn NCC: lỗi lưu hiện CẢ trong hộp lý do (giữ chữ đã gõ) LẪN thông báo chung (BAO-1a) — hai chỗ cùng một lời; chấp nhận để giữ luật BAO-1a.
+- Thẻ + màn NCC: lỗi lưu hiện CẢ trong hộp lý do (giữ chữ đã gõ — TheNguyenLieu.jsx loiHop, NhaCungCap.jsx lam) LẪN thông báo chung (BAO-1a). Bảng sửa loạt
+  khác (sửa theo soát vòng 2 — câu cũ ghi sai): lỗi ĐÓNG hộp, hiện ở thanh đỏ trên bảng + tô dòng lỗi (SuaLoat.jsx luu → setXem(false)), lý do phải gõ lại —
+  cố ý để thấy dòng tô đỏ và ô đang sửa.

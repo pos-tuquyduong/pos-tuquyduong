@@ -53,6 +53,7 @@ async function main() {
   const s1 = await goi('PUT', `/kho/nguyen-lieu/${nl['Táo đỏ']}`, { thay_doi: { gia_nhap: { cu: 180000, moi: 189000 } }, ly_do: 'Nhà cung cấp đổi giá' });
   await goi('PUT', `/kho/nguyen-lieu/${nl['Táo đỏ']}`, { thay_doi: { nhom_id: { cu: nhom.id, moi: nhom2.id } }, ly_do: 'Xếp lại nhóm' });
   await goi('PUT', `/kho/nha-cung-cap/${cho.id}`, { thay_doi: { sdt: { cu: null, moi: '0987654321' } }, ly_do: 'Đổi số' });
+  await goi('POST', '/kho/nha-cung-cap', { ten: 'Số cũ thừa dấu cách', sdt: '0901 ' });   // dữ liệu cũ: SĐT ghi thô có dấu cách cuối
   log(`dữ liệu: sửa giá ${s1.status}`);
 
   const { chromium } = require('playwright');
@@ -125,6 +126,16 @@ async function main() {
     await pg.getByText('Nhật ký sửa').scrollIntoViewIfNeeded();
     await chup('the_nhat_ky');
     await thietLap('Nhà cung cấp');
+    if (rong === 390) {   // vòng soát 2: chỉ sửa Ghi chú của NCC có SĐT cũ "0901 " → hộp xem lại CHỈ một dòng (không gửi kèm SĐT không chạm)
+      const the = pg.locator('.kho-the', { hasText: 'Số cũ thừa dấu cách' });
+      await the.getByRole('button', { name: 'Sửa', exact: true }).click();
+      await pg.getByLabel('Ghi chú', { exact: true }).fill('giao sáng');
+      await pg.getByRole('button', { name: 'Lưu', exact: true }).first().click();
+      const dongXem = await pg.getByRole('dialog').locator('li').allTextContents();
+      hv.push([`NCC SĐT cũ "0901 ", chỉ sửa ghi chú → hộp xem lại ${dongXem.length} dòng: ${dongXem.join(' | ')} (đúng 1 dòng Ghi chú)`, dongXem.length === 1 && /Ghi chú/.test(dongXem[0])]);
+      await pg.getByRole('button', { name: 'Quay lại' }).click();
+      await thietLap('Nhà cung cấp');
+    }
     await pg.getByRole('button', { name: 'Nhật ký' }).last().click();
     await chup('nha_cung_cap');
     await pg.goto(`${MC}/settings?the=permissions`);

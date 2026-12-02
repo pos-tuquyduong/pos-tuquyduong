@@ -52,7 +52,7 @@ const MAN_DA_RA = {
   'components/Layout.jsx': 2,
   'pages/Kho/DatHang.jsx': 2,
   'pages/Kho/DinhMuc.jsx': 2,
-  'pages/Kho/NguyenLieu.jsx': 2,   // KHO-THE-1: thêm / sửa / xoá chuyển vào thẻ — còn Nhóm & nhà cung cấp
+  'pages/Kho/NguyenLieu.jsx': 2,   // KHO-THE-1: thêm / sửa / xoá chuyển vào thẻ — còn Nhóm nguyên liệu (KHO-SUA-LOAT-1: nhà cung cấp sang NhaCungCap.jsx)
   'pages/Kho/TheNguyenLieu.jsx': 9,   // KHO-THE-1: thêm · sửa tại chỗ · ngừng dùng · xoá · nhập lô · xuất (mỗi nút một cặp xong / lỗi)
   'pages/Kho/NhaCungCap.jsx': 4,   // KHO-SUA-LOAT-1: thêm · sửa / ngừng / xoá (hộp lý do)
   'pages/Kho/SuaLoat.jsx': 2,   // KHO-SUA-LOAT-1: Lưu bảng sửa loạt
@@ -69,7 +69,7 @@ const KHOA_NUT = {   // file → [cờ, số chỗ disabled={…cờ…} tối t
   'pages/Kho/DinhMuc.jsx': ['dang', 3],   // KHO-SUA-LOAT-1 B2: công tắc xuất kho rời màn này (về "Ai được làm gì") — còn 3 nút Lưu
   'pages/Kho/NhaCungCap.jsx': ['dang', 4],   // KHO-SUA-LOAT-1: Thêm · Lưu · Ngừng dùng · Xoá hẳn
   'pages/Kho/HopLyDo.jsx': ['dang', 2],   // KHO-SUA-LOAT-1: Quay lại · Lưu
-  'pages/Kho/NguyenLieu.jsx': ['dangGhi', 1],   // KHO-THE-1: còn nút Thêm của Nhóm & nhà cung cấp
+  'pages/Kho/NguyenLieu.jsx': ['dangGhi', 1],   // KHO-THE-1: còn nút Thêm của Nhóm nguyên liệu
   'pages/Kho/TheNguyenLieu.jsx': ['dang', 6],   // KHO-THE-1: Lưu (thêm) · Lưu / Ngừng dùng / Xoá hẳn (sửa) · Ghi xuất · Lưu lô mới
   'pages/Kho/SanPham.jsx': ['dang', 1],
   'pages/Orders.jsx': ['deleting', 2],

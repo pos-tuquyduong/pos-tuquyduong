@@ -45,7 +45,8 @@ export default function NhaCungCap() {
     const t = {}, d = [];
     for (const [k, nhan] of O) {
       const cu = c[k] || null, m = String(sua[k] ?? '').trim() || null;
-      if (cu !== m) { t[k] = { cu, moi: m }; d.push({ ten: c.ten, nhan, cu: chu(cu), moi: chu(m) }); }
+      // "đã đổi?" so chữ THÔ người dùng gõ — SĐT cũ "0901 " không bị gửi khi không chạm
+      if (String(sua[k] ?? '') !== String(c[k] ?? '')) { t[k] = { cu, moi: m }; d.push({ ten: c.ten, nhan, cu: chu(cu), moi: chu(m) }); }
     }
     return d.length ? gui(c, t, d, `Đã lưu ${c.ten}`) : setSua(null);
   };
@@ -82,7 +83,7 @@ export default function NhaCungCap() {
               <div className="kho-hang" style={{ marginTop: '0.4rem', marginBottom: 0 }}>
                 {dl.duoc_sua && <button className="btn btn-sm btn-outline" onClick={() => setSua({ id: c.id, ten: c.ten, sdt: c.sdt || '', ghi_chu: c.ghi_chu || '' })}>Sửa</button>}
                 {dl.duoc_sua && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => doiDung(c)}>{c.dang_dung ? 'Ngừng dùng' : 'Dùng lại'}</button>}
-                {dl.duoc_sua && !Number(c.so_nguyen_lieu) && !Number(c.so_lo) && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => xoa(c)}>Xoá hẳn</button>}
+                {dl.duoc_sua && c.xoa_duoc && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => xoa(c)}>Xoá hẳn</button>}
                 <button className="btn btn-sm btn-outline" onClick={() => setMo(mo === c.id ? null : c.id)}>{mo === c.id ? 'Ẩn nhật ký' : 'Nhật ký'}</button>
               </div>
             </>

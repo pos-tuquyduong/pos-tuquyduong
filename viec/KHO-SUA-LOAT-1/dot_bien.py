@@ -47,8 +47,8 @@ DOT_BIEN = [
   ('BV-NHAT-KY', [(G, "  for (const d of nk) await ghiNhatKy(tx, d, { doiTuong, lyDo: c.lyDo, nguoi, luc, maLuot });\n", "", 1)], r'✗ S(13|2b) '),
   ('VS-CHU-Y', [(G, "chuY: vaiTro !== 'owner', chiTiet: [", "chuY: false, chiTiet: [", 1)], r'✗ S2c '),
   ('VS-DIEN-BIEN-HAI-DONG', [(G, "  return { so_dong: soDong, ma_luot: maLuot };", "  if (nhom.length) await viec.ghiDienBien(tx, { luc, loai: 'doi_nhom', nguoi, chiTiet: nhom[0] });\n  return { so_dong: soDong, ma_luot: maLuot };", 1)], r'✗ S14 '),
-  ('VS-NCC-XOA-LO', [(G, "AND NOT EXISTS (SELECT 1 FROM kho_phieu WHERE nha_cung_cap_id = ?)", "AND NOT EXISTS (SELECT 1 FROM kho_phieu WHERE 0 AND nha_cung_cap_id = ?)", 1)], r'✗ S27f2 '),
-  ('VS-NCC-XOA-NL', [(G, "AND NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE nha_cung_cap_id = ?)", "AND NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE 0 AND nha_cung_cap_id = ?)", 1)], r'✗ S27f2 '),
+  ('VS-NCC-XOA-LO', [(G, "NOT EXISTS (SELECT 1 FROM kho_phieu WHERE nha_cung_cap_id = ${cot})", "NOT EXISTS (SELECT 1 FROM kho_phieu WHERE 0 AND nha_cung_cap_id = ${cot})", 1)], r'✗ S27f2 '),
+  ('VS-NCC-XOA-NL', [(G, "NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE nha_cung_cap_id = ${cot})", "NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE 0 AND nha_cung_cap_id = ${cot})", 1)], r'✗ S27f2 '),
   ('BV-NHAT-KY-NCC-QUYEN', [(D, "router.get('/nha-cung-cap/:id/nhat-ky', QUAN_LY,", "router.get('/nha-cung-cap/:id/nhat-ky', NHAN_VIEN,", 1)], r'✗ S25b '),
   # ── B2 bước nâng cấp · sao lưu ──
   ('BV-044-CHEP-QL', [(N44, "const qlChinhTay = String(await khoa('kho_ql_chinh_tay')) === '1' ? 1 : 0;", "const qlChinhTay = 0;", 1)], r'✗ S19a '),
@@ -64,7 +64,10 @@ DOT_BIEN = [
   ('VS-CU-THO', [(G, "if (!giong(canBang(t, o.cu), canBang(t, dangCo))) return loi(409,", "if (canBang(t, o.cu) === SAI || !giong(t.chuan(o.cu), dangCo)) return loi(409,", 1)], r'✗ V1a '),
   ('BV-HAN-NGUYEN', [(G, "chuan: (x) => (x === null || x === '' ? null : tinh.soNgayNguyen(x) ?? SAI),", "chuan: soKhongAm,", 1)], r'✗ S7 '),
   ('BV-DUOC-SUA', [(D, "const duocSua = await quyenKho.co(csdl, req.user.role, quyenKho.SUA_NGUYEN_LIEU);", "const duocSua = true;", 1)], r'✗ V1c '),
-  ('VS-LUAT-VAI-HAI-CHO', [(U, "...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho')", "...(key === 'kho_xuat_khong_duyet' ? {} : { khong_cho: ['staff'] })", 1)], r'✗ V1d '),
+  ('VS-LUAT-VAI-HAI-CHO', [(U, "...theoVai(quyenKho.LUON, key, 'luon')", "...(key === 'kho_xuat_khong_duyet' ? { luon: ['manager', 'staff'] } : {})", 1)], r'✗ V1d '),
+  # ── vòng sửa 2 (soát độc lập vòng 2) ──
+  ('BV-NGUONG-DON-VI-HIEN', [(G, "${soChu(Number((v / (Number(r.he_so_doi) || 1)).toPrecision(12)))} ${r.don_vi_hien || r.don_vi_luu}", "${soChu(v)} ${r.don_vi_luu}", 1)], r'✗ V2a '),
+  ('VS-XOA-DUOC-DEM', [(G, "(${NCC_CHUA_DUNG('c.id')}) AS xoa_duoc", "((SELECT COUNT(*) FROM kho_nguyen_lieu l WHERE l.nha_cung_cap_id = c.id) = 0 AND (SELECT COUNT(*) FROM kho_lo o JOIN kho_phieu p ON p.id = o.phieu_id WHERE p.nha_cung_cap_id = c.id AND p.trang_thai <> 'huy') = 0) AS xoa_duoc", 1)], r'✗ V2c '),
   ('VS-MA-CHINH-TAY', [(D, "code: 'KHONG_CO_QUYEN' }] };\n  return kiemKe.chinhTay(", "code: 'CHI_CHU_QUAN' }] };\n  return kiemKe.chinhTay(", 1)], r'✗ S20a '),
 ]
 

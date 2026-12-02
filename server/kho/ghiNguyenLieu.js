@@ -94,7 +94,9 @@ const TRUONG_NGUYEN_LIEU = {
     doc: (r) => (r.han_ngay == null ? null : Number(r.han_ngay)), cot: (v) => ({ han_ngay: v }),
     hien: async (tx, v) => (v == null ? TRONG : `${soChu(v)} ngày`) },
   ton_toi_thieu: { nhan: 'Báo sắp hết dưới', chuan: soKhongAm, doc: (r) => (r.ton_toi_thieu == null ? null : Number(r.ton_toi_thieu)),
-    cot: (v) => ({ ton_toi_thieu: v }), hien: async (tx, v, r) => (v == null ? TRONG : `${soChu(v)} ${r.don_vi_luu}`) },
+    // nhật ký theo đơn vị HIỆN — cùng đơn vị ô nhập + hộp xem lại của bảng sửa loạt (vòng soát 2)
+    cot: (v) => ({ ton_toi_thieu: v }), hien: async (tx, v, r) => (v == null ? TRONG
+      : `${soChu(Number((v / (Number(r.he_so_doi) || 1)).toPrecision(12)))} ${r.don_vi_hien || r.don_vi_luu}`) },
   dang_dung: { nhan: 'Đang dùng', chuan: coKhong, doc: (r) => Number(r.dang_dung) ? 1 : 0, cot: (v) => ({ dang_dung: v }),
     hien: async (tx, v) => (v ? 'Đang dùng' : 'Ngừng dùng') },
   // Thẻ (chủ quán chốt 02.12 điểm 2): chip đơn vị khi CHƯA có lô / phiếu / công thức — bảng sửa loạt không có cột này
@@ -189,6 +191,9 @@ async function sua(tx, { doiTuong, thayDoi, lyDo: lyDoVao, nguoi, vaiTro, luc })
   return { so_dong: soDong, ma_luot: maLuot };
 }
 
+/** Nhà cung cấp CHƯA dùng: không nguyên liệu hay mua, không phiếu nào (nhận / đặt / đã huỷ) — MỘT vị từ cho câu xoá và cờ xoa_duoc của màn (vòng soát 2). */
+const NCC_CHUA_DUNG = (cot) => `NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE nha_cung_cap_id = ${cot})
+  AND NOT EXISTS (SELECT 1 FROM kho_phieu WHERE nha_cung_cap_id = ${cot})`;
 /** Xoá cứng đối tượng CHƯA dùng (một câu — changes = 0 là đang dùng). */
 const XOA = {
   nguyen_lieu: async (tx, id) => {
@@ -197,8 +202,7 @@ const XOA = {
     await anhNguyenLieu.donMoCoi(tx, id);   // KHO-THE-1
     return true;
   },
-  nha_cung_cap: async (tx, id) => !!(await tx.run(`DELETE FROM kho_nha_cung_cap WHERE id = ? AND NOT EXISTS (SELECT 1 FROM kho_nguyen_lieu WHERE nha_cung_cap_id = ?)
-    AND NOT EXISTS (SELECT 1 FROM kho_phieu WHERE nha_cung_cap_id = ?)`, [id, id, id])).changes,
+  nha_cung_cap: async (tx, id) => !!(await tx.run(`DELETE FROM kho_nha_cung_cap WHERE id = ? AND ${NCC_CHUA_DUNG('kho_nha_cung_cap.id')}`, [id])).changes,
 };
 const LOI_DANG_DUNG = {
   nguyen_lieu: loi(409, 'NGUYEN_LIEU_DANG_DUNG', 'Nguyên liệu đang nằm trong công thức hoặc phiếu kho — dùng "Ngừng dùng" thay vì xoá'),
@@ -232,10 +236,10 @@ async function nhatKy(csdl, doiTuong, id, { anGia, truoc }) {
   return { luot: trang, truoc: tu + SO_LUOT_NHAT_KY < luot.length ? trang[trang.length - 1].ma_luot : null };
 }
 
-/** E1: màn Nhà cung cấp — mỗi nhà cung cấp kèm số nguyên liệu hay mua + số lô đã nhập (lô biết nhà cung cấp qua phiếu nhận). */
-const dsNhaCungCap = (csdl) => csdl.query(`SELECT c.*, (SELECT COUNT(*) FROM kho_nguyen_lieu l WHERE l.nha_cung_cap_id = c.id) AS so_nguyen_lieu,
-  (SELECT COUNT(*) FROM kho_lo o JOIN kho_phieu p ON p.id = o.phieu_id WHERE p.nha_cung_cap_id = c.id AND p.trang_thai <> 'huy') AS so_lo
-  FROM kho_nha_cung_cap c ORDER BY c.dang_dung DESC, c.ten`);
+/** E1: màn Nhà cung cấp — mỗi nhà cung cấp kèm số nguyên liệu hay mua + số lô đã nhập (lô biết nhà cung cấp qua phiếu nhận) + xoa_duoc (CÙNG vị từ câu xoá). */
+const dsNhaCungCap = async (csdl) => (await csdl.query(`SELECT c.*, (SELECT COUNT(*) FROM kho_nguyen_lieu l WHERE l.nha_cung_cap_id = c.id) AS so_nguyen_lieu,
+  (SELECT COUNT(*) FROM kho_lo o JOIN kho_phieu p ON p.id = o.phieu_id WHERE p.nha_cung_cap_id = c.id AND p.trang_thai <> 'huy') AS so_lo,
+  (${NCC_CHUA_DUNG('c.id')}) AS xoa_duoc FROM kho_nha_cung_cap c ORDER BY c.dang_dung DESC, c.ten`)).map((c) => ({ ...c, xoa_duoc: !!Number(c.xoa_duoc) }));
 
 /** B3 / B4: tên trùng KHÔNG DẤU, không hoa với dòng có sẵn → id dòng đó (không thêm dòng thứ hai). */
 async function timTrung(tx, bang, ten) {
