@@ -61,6 +61,21 @@ async function main() {
     }
     return tx;
   };
+  // T4c: RÀO tất định — đang bật thì mọi câu đọc MAX(phien_ban) chờ tới khi đủ `can` câu cùng chờ (hoặc 3 s) rồi mới chạy. Code đúng (điều kiện
+  // nằm trong câu INSERT) không đọc trước khi ghi nên không bị ảnh hưởng; code "đọc rồi mới ghi" thì cả 10 lượt đều thấy số cũ → 10 dòng (K3:
+  // kho thử cục bộ chạy yêu cầu nối nhau, không có rào thì khe đua không bao giờ lộ — đột biến VS-DOC-ROI-GHI SỐNG). Bọc trước khi route nạp hàm.
+  const rao = { bat: false, can: 10, cho: [] };
+  const qoGoc = db.queryOne;
+  db.queryOne = async (sql, a) => {
+    if (rao.bat && /MAX\(phien_ban\)/.test(sql)) {
+      await new Promise((ok) => {
+        rao.cho.push(ok);
+        if (rao.cho.length >= rao.can) { rao.cho.forEach((f) => f()); rao.cho = []; }
+        setTimeout(ok, 3000);
+      });
+    }
+    return qoGoc(sql, a);
+  };
   const { getNow } = require(path.join(MAY_CHU, 'utils', 'helpers.js'));
   await db.initDatabase();
   const R = (f) => path.join(MAY_CHU, 'routes', f);
@@ -282,7 +297,8 @@ async function main() {
   });
   await thu('T4c', async () => {
     const B = await dangKy();
-    const rs = await Promise.all(Array.from({ length: 10 }, () => dongY(B.tk, { phien_ban: 8 })));
+    rao.bat = true;
+    const rs = await Promise.all(Array.from({ length: 10 }, () => dongY(B.tk, { phien_ban: 8 }))).finally(() => { rao.bat = false; });
     const ds = await dong(B.kh?.id);
     k('T4c 10 lần gửi SONG SONG cùng số 8 → mọi lần 200 trả 8, đúng 1 dòng', rs.every((r) => la(r, 200) && r.j.dong_y_phien_ban === 8) && ds?.length === 1,
       `${[...new Set(rs.map(moTa))].join(' ')} · ${tom(ds)}`);
