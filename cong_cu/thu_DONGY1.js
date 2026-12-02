@@ -68,7 +68,7 @@ async function main() {
   app.set('trust proxy', 1);
   app.use(express.json());
   app.use('/api/pos/kh', require(R('kh/quay.js')));
-  app.use('/api/pos/v2/customers', require(R('customers-v2.js')));
+  app.use('/api/pos/customers', require(R('customers.js')));
   app.use('/api/pos/backup', require(R('backup.js')));
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
@@ -100,8 +100,10 @@ async function main() {
   const xacMinh = (than) => goi('POST', '/kh/dang-nhap/xac-minh', than);
   const khach = (sdt) => db.queryOne('SELECT * FROM pos_customers WHERE phone = ?', [sdt]);
   const maCuoi = (sdt) => db.queryOne('SELECT so_lan_thu, dung_luc FROM pos_kh_ma_dang_nhap WHERE sdt = ? ORDER BY id DESC LIMIT 1', [sdt]);
-  const dong = (id) => db.query(`SELECT * FROM ${BANG} WHERE khach_id = ? ORDER BY id`, [id]).catch(() => null);   // null = chưa có bảng
-  const demTat = async () => Number((await db.queryOne(`SELECT COUNT(*) AS n FROM ${BANG}`).catch(() => ({ n: -1 }))).n);
+  // Câu đọc sổ: database.js in lỗi "no such table" trên gốc — tắt tiếng trong lúc đọc
+  const imDoc = async (f) => { imLang(); try { return await f(); } finally { noiLai(); } };
+  const dong = (id) => imDoc(() => db.query(`SELECT * FROM ${BANG} WHERE khach_id = ? ORDER BY id`, [id]).catch(() => null));   // null = chưa có bảng
+  const demTat = async () => Number((await imDoc(() => db.queryOne(`SELECT COUNT(*) AS n FROM ${BANG}`).catch(() => ({ n: -1 })))).n);
   const toi = async (tk) => goi('GET', '/kh/toi', undefined, { tk });
   const dongY = (tk, than) => goi('POST', '/kh/toi/dong-y', than, { tk });
   const MOI = { ten: 'Khách Đồng Ý', xung_ho: 'chi' };
@@ -125,9 +127,9 @@ async function main() {
     }
     k('T1a bảng có ĐÚNG 5 cột id · khach_id · luc · nguon · phien_ban (không SĐT / tên) + chỉ mục theo khach_id',
       JSON.stringify(cot) === '["id","khach_id","luc","nguon","phien_ban"]' && coCm, `${cot.join(',')} · chỉ mục khach_id: ${coCm}`);
-    const chen = (pb, ng) => db.run(`INSERT INTO ${BANG} (khach_id, phien_ban, luc, nguon) VALUES (?, ?, ?, ?)`, [999999, pb, getNow(), ng]).then(() => 'qua', () => 'chan');
+    const chen = (pb, ng) => imDoc(() => db.run(`INSERT INTO ${BANG} (khach_id, phien_ban, luc, nguon) VALUES (?, ?, ?, ?)`, [999999, pb, getNow(), ng]).then(() => 'qua', () => 'chan'));
     const kq = [await chen(0, 'dang_ky'), await chen(10000, 'dang_ky'), await chen(3, 'la'), await chen(1, 'dang_ky'), await chen(9999, 'cua_dong_y')];
-    await db.run(`DELETE FROM ${BANG} WHERE khach_id = 999999`).catch(() => {});   // dọn dòng thử của bài (không phải code máy chủ)
+    await imDoc(() => db.run(`DELETE FROM ${BANG} WHERE khach_id = 999999`).catch(() => {}));   // dọn dòng thử của bài (không phải code máy chủ)
     k('T1a CHECK: phien_ban 0 / 10000 và nguon lạ bị CSDL chặn; 1 / 9999 qua', kq.join(',') === 'chan,chan,chan,qua,qua', kq.join(','));
   });
   await thu('T1b', async () => {
@@ -243,11 +245,11 @@ async function main() {
   });
   await thu('T3d', async () => {
     const sdt = sdtMoi();
-    const q = await goi('POST', '/pos/v2/customers', { phone: sdt, name: 'Khách Quầy Tạo' }, { tk: tkChu });
+    const q = await goi('POST', '/pos/customers', { phone: sdt, name: 'Khách Quầy Tạo' }, { tk: tkChu });
     const kh = await khach(sdt);
     const tk = jwt.sign({ loai: 'kh', id: kh?.id }, process.env.KH_JWT_SECRET, { expiresIn: '1h' });
     const t = await toi(tk);
-    k('T3d khách quầy tạo hộ (customers-v2) → /toi dong_y_phien_ban null, sổ 0 dòng', (q.status === 200 || q.status === 201) && !!kh && la(t, 200)
+    k('T3d khách quầy tạo hộ (POST /api/pos/customers — taoKhach chung) → /toi dong_y_phien_ban null, sổ 0 dòng', (q.status === 200 || q.status === 201) && !!kh && la(t, 200)
       && 'dong_y_phien_ban' in (t.j.khach || {}) && t.j.khach.dong_y_phien_ban === null && (await dong(kh?.id))?.length === 0, `${moTa(q)} · ${moTa(t)} · ${JSON.stringify(t.j.khach?.dong_y_phien_ban)}`);
     const r = await dangNhap(sdt, { dong_y_chinh_sach: 2 });
     const ds = await dong(kh?.id);
