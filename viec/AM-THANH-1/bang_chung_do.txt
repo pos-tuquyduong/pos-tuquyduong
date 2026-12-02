@@ -3,7 +3,7 @@ Lệnh bài mới trên gốc:  python3 viec/AM-THANH-1/dot_bien.py --goc 829981
 
 ═ cong_cu/thu_AMTHANH1.js (bài MỚI) trên cây 8299817:
   ✗ A0–A18 (không có route /api/pos/am-thanh, không có bảng pos_am_thanh: 404 / "no such table")
-  ✗ B1–B6 · C1–C5 · D1–D4, D7–D8 · E1–E14 (không có cửa tải, không có việc ↔ tiếng, khoá cũ chưa có người đọc)
+  ✗ B1–B6 · mục C, D, E: "bài chạy hết mục" ĐỎ (không có route / bảng nên bài dừng giữa chừng — C: reading 'tieng' của undefined · D: URL undefined · E: reading 'id' của undefined)
   ✗ F0 DonAppNoi chưa có keuViec, còn xuất TIENG_CHUONG · F3 tiếng tải lên (không tải byte, kêu 3 dao động) · F6–F9 · F8
   ✗ G0 AmThanh.jsx chưa có · G11–G16 (CaiDatChuong.jsx còn, Settings chưa có nhánh amThanh, ManQr chưa kêu) · G18–G19, G21–G22, G24
   ✗ H1–H6 (backup chưa miễn pos_am_thanh, settings.js còn mảng tiếng riêng, index.js chưa gắn route)
