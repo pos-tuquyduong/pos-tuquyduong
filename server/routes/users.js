@@ -5,8 +5,8 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, queryOne, run, traLoiKho } = require('../database');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { query, queryOne, run } = require('../database');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 
@@ -15,11 +15,6 @@ const router = express.Router();
 // BAO-MAT-POS-1 — đúng 3 vai trò database.js gieo quyền + màn Nhân viên có (Settings.jsx); vai trò lạ → 400.
 const VAI_TRO = ['owner', 'manager', 'staff'];
 const bao = (res, [status, code, error]) => res.status(status).json({ error, code });
-const loiMayChu = (res, err) => {
-  if (traLoiKho(res, err)) return;   // KET-NOI-1: lỗi mạng tới kho → 503 KHO_MAT_KET_NOI
-  console.error('Lỗi quản lý nhân viên:', err);
-  res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
-};
 const KHONG_TIM_THAY = [404, 'KHONG_TIM_THAY', 'Không tìm thấy nhân viên'];
 
 /** BAO-MAT-POS-1 — tài khoản chủ quán chỉ chủ quán chạm: người gọi KHÔNG phải owner mà người bị chạm là owner, hoặc vai trò mới là owner
@@ -47,7 +42,7 @@ router.get('/', authenticate, checkPermission('manage_users'), async (req, res) 
 
     res.json(users);
   } catch (err) {
-    loiMayChu(res, err);
+    loiMayChu(res, err, 'quản lý nhân viên');
   }
 });
 
@@ -85,7 +80,7 @@ router.post('/', authenticate, checkPermission('manage_users'), async (req, res)
 
     res.status(201).json({ success: true, user });
   } catch (err) {
-    loiMayChu(res, err);
+    loiMayChu(res, err, 'quản lý nhân viên');
   }
 });
 
@@ -101,7 +96,6 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
     const vaiTroMoi = req.body?.role ?? null;
     const batMoi = docBat(req.body?.is_active);
 
-    if (vaiTroMoi !== null && !VAI_TRO.includes(vaiTroMoi)) return bao(res, [400, 'VAI_TRO_KHONG_HOP_LE', 'Vai trò không hợp lệ']);
     if (display_name !== undefined && display_name !== null && typeof display_name !== 'string') {
       return bao(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Tên hiển thị không hợp lệ']);
     }
@@ -112,6 +106,8 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
 
     const doiVaiTro = vaiTroMoi !== null && vaiTroMoi !== user.role;
     const doiBat = batMoi !== null && batMoi !== (user.is_active ? 1 : 0);
+    // chỉ kiểm danh sách khi vai trò ĐỔI: tài khoản cũ mang vai trò ngoài danh sách (dữ liệu trước việc này) vẫn sửa được tên — màn luôn gửi lại role
+    if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return bao(res, [400, 'VAI_TRO_KHONG_HOP_LE', 'Vai trò không hợp lệ']);
     if (doiVaiTro && Number(user.id) === Number(req.user.id)) {
       return bao(res, [403, 'KHONG_TU_DOI_VAI_TRO', 'Không tự đổi vai trò của chính mình — nhờ chủ quán khác đổi']);
     }
@@ -138,7 +134,7 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
 
     res.json({ success: true, user: updated });
   } catch (err) {
-    loiMayChu(res, err);
+    loiMayChu(res, err, 'quản lý nhân viên');
   }
 });
 
@@ -160,7 +156,7 @@ router.put('/:id/password', authenticate, checkPermission('manage_users'), async
 
     res.json({ success: true, message: 'Đã đặt lại mật khẩu' });
   } catch (err) {
-    loiMayChu(res, err);
+    loiMayChu(res, err, 'quản lý nhân viên');
   }
 });
 
@@ -211,7 +207,7 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
       all_permissions: allPermissions
     });
   } catch (err) {
-    loiMayChu(res, err);
+    loiMayChu(res, err, 'quản lý nhân viên');
   }
 });
 
@@ -276,11 +272,12 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
       return res.status(400).json({ error: 'Không thể xóa chính tài khoản đang đăng nhập' });
     }
 
-    // Không cho xóa chủ tài khoản (owner) cuối cùng
+    // Không cho xóa chủ tài khoản (owner) cuối cùng — BAO-MAT-POS-1 (Q6, chủ quán 02.12): đếm owner ĐANG BẬT còn lại sau khi xoá (owner đã tắt
+    // không đăng nhập được, không tính). Sau A3 người xoá owner luôn là một owner đang bật khác → phép này là lớp giữ thêm.
     if (user.role === 'owner') {
-      const ownerCountResult = await queryOne("SELECT COUNT(*) as count FROM pos_users WHERE role = 'owner'");
+      const ownerCountResult = await queryOne("SELECT COUNT(*) as count FROM pos_users WHERE role = 'owner' AND is_active = 1 AND id != ?", [id]);
       const ownerCount = ownerCountResult?.count || 0;
-      if (ownerCount <= 1) {
+      if (ownerCount < 1) {
         return res.status(400).json({ error: 'Không thể xóa chủ tài khoản (owner) cuối cùng' });
       }
     }
@@ -289,7 +286,7 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
 
     res.json({ success: true, message: 'Đã xóa nhân viên' });
   } catch (err) {
-    loiMayChu(res, err);
+    loiMayChu(res, err, 'quản lý nhân viên');
   }
 });
 
