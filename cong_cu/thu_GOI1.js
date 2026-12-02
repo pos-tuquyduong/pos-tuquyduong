@@ -394,10 +394,10 @@ async function main() {
     k('A4b2 Reports.jsx: ngày mua + lần lấy gần nhất + trạng thái của gói; lần lấy gần nhất của KHÁCH (moc_lay, GOI-2); > 100 % tô đỏ',
       /fmtDate\(pkg\.created_at\)/.test(rp) && /pkg\.last_delivery_at \? fmtDate\(pkg\.last_delivery_at\) : 'chưa lấy'/.test(rp)
         && /TRANG_THAI\[pkg\.status\]/.test(rp) && /kh\.moc_lay \? fmtDate\(kh\.moc_lay\)/.test(rp) && /const vuot = pct > 100/.test(rp)
-        && /vuot \? '#dc2626'/.test(rp));
+        && /vuot \? 'var\(--do\)'/.test(rp));   // GIAO-DIEN-5 E: màu đỏ qua biến chung (trước: '#dc2626')
     const st = docTrang('Settings.jsx');
     k('A4c Settings.jsx: "N KH" là Link tới /reports?tab=packages&goi=<mã gói>',
-      /<Link to=\{`\/reports\?tab=packages&goi=\$\{pkg\.id\}`\}[^>]*>🔒 \{pkg\.active_users\} KH<\/Link>/.test(st));
+      /<Link to=\{`\/reports\?tab=packages&goi=\$\{pkg\.id\}`\}[^>]*><Lock className="ic" size="1em" \/> \{pkg\.active_users\} KH<\/Link>/.test(st));   // GIAO-DIEN-5 E: icon khoá thay emoji 🔒
     k('A4c2 Reports.jsx: mở từ "N KH" (có goi) thì lọc "Đang dùng" (C2; GOI-2 Q2: mặc định luôn Đang dùng)',
       /useState\('dang_dung'\)/.test(rp));
     const kh = docTrang('Customers.jsx');

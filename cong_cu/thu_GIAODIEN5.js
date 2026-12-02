@@ -183,6 +183,40 @@ async function main() {
   })(), `${GB('.bh', 'height', 390)} | ${G('.main-content', 'padding-bottom', 390)}`);
   k('D6f dòng DỰ PHÒNG (trình duyệt không hiểu env()): đứng TRƯỚC dòng có env(), đọc cùng --chua-duoi', /^\s*\.bh \{ height: calc\(100dvh - var\(--chua-duoi\)\); height: calc\(100dvh - var\(--chua-duoi\) - env/m.test(boChuThich(bh)) && /padding-bottom: var\(--chua-duoi\); padding-bottom: calc\(var\(--chua-duoi\) \+ env/.test(boChuThich(css)));
 
+  muc('B2 · lỗi hiển thị sửa bằng CSS chung (ra_soat.md)');
+  const nho = (...c) => c.every((x) => px(G(x, 'min-height', 390)) >= 44);
+  k('B2a vùng chạm ≥ 44 px ở điện thoại: .btn · .input · .select · .form-input min-height ≥ 44; máy tính (≥ 769) KHÔNG ép', nho('.btn', '.input', '.select', '.form-input') && [1280].every((w) => !(px(G('.btn', 'min-height', w)) >= 44)), `${G('.btn', 'min-height', 390)} | ${G('.btn', 'min-height', 1280)}`);
+  const trần = '.main-content button:not([class])';
+  k('B2b nút / ô nhập / ô chọn TRẦN (chỉ có style nội dòng, không lớp) trong .main-content cũng ≥ 44 px ở điện thoại; ô tick (checkbox / radio) KHÔNG bị ép', px(G(trần, 'min-height', 390)) >= 44 && /:not\(\[type=checkbox\]\):not\(\[type=radio\]\)/.test(css) && px(G(trần, 'min-height', 1280)) !== 44, `${G(trần, 'min-height', 390)}`);
+  const stg = boChuThichJs(settings);
+  k('B2c bảng rộng của Cài đặt (nhân viên · gói · quà · khôi phục) cuộn ngang TRONG khung .table-responsive, không kéo cả trang (Chrome đo: /settings?the=users 625 → 390)', L(G('.table-responsive', 'overflow-x')) === 'auto' && dem(stg, /<div className="table-responsive">\s*<table className="table"/g) >= 4);
+  k('B2d Bán hàng điện thoại: .bh có lề hai bên (padding 0 10px) — tên quán và thẻ món không dính mép màn; máy tính không đổi', /^0 10px$/.test(L(GB('.bh', 'padding', 390))) && L(GB('.bh', 'padding', 1280)) === '');
+  k('B2e Mẫu hoá đơn: nút nhỏ (preset / cỡ / căn lề) ≥ 44 px ở điện thoại', /\.preset-btn, \.size-btn, \.align-btn \{ min-height: 44px; min-width: 44px; \}/.test(DOCCL('pages', 'InvoiceSettings.jsx')));
+
+  muc('E · màn mở từ Quản lý theo kiểu giao diện mới — màu bằng biến chung, không emoji');
+  const lietKeCaiDat = (() => { try { return fs.readdirSync(CL('pages', 'CaiDat')).filter((f) => /\.jsx$/.test(f)).sort().map((f) => ['pages', 'CaiDat', f]); } catch { return []; } })();
+  const FILE_E = [['pages', 'Settings.jsx'], ['pages', 'DiscountCodes.jsx'], ['pages', 'Refunds.jsx'], ['pages', 'DonThu.jsx'], ['pages', 'Reports.jsx'], ['pages', 'DonApp.jsx'], ['pages', 'Orders.jsx'],
+    ['components', 'DoiSoat.jsx'], ['components', 'SoSach.jsx'], ['components', 'ViKhach.jsx'], ['components', 'DonAppNoi.jsx'], ['pages', 'QuanLy', 'QuanLy.jsx'], ...lietKeCaiDat];
+  const hexE = [];
+  for (const f of FILE_E) for (const m of boChuThichJs(DOCCL(...f)).matchAll(/#[0-9a-fA-F]{3,8}\b/g)) hexE.push(`${f[f.length - 1]}: ${m[0]}`);
+  k('E1a các màn E1 (Cài đặt + mọi thẻ CaiDat/*, Mã giảm giá, Hoàn tiền, Đơn thu, Hôm nay / Báo cáo + Đối soát + Sổ sách + Ví khách, Đơn App, Đơn hàng, Quản lý) KHÔNG còn mã màu hex cứng trong mã — màu qua biến chung var(--…)', FILE_E.length >= 25 && hexE.length === 0, `${hexE.length} mã, vd: ${hexE.slice(0, 5).join(' ‖ ')}`);
+  const emojiE = [];
+  for (const f of [...FILE_E, ['pages', 'InvoiceSettings.jsx'], ['pages', 'GiaoHang', 'index.jsx']]) for (const d of emojiTrongMa(DOCCL(...f))) emojiE.push(`${f[f.length - 1]}: ${d}`);
+  k('E1b không emoji / ký hiệu ✓ ✕ ⚠ trong mã của các màn E1 + Mẫu hoá đơn + Giao hàng (nút, tiêu đề, nhãn — đã đổi sang icon lucide)', emojiE.length === 0, `${emojiE.length} dòng, vd: ${emojiE.slice(0, 3).join(' ‖ ')}`);
+  const bienDung = new Set(), bienCo = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  for (const f of FILE_E) for (const m of DOCCL(...f).matchAll(/var\((--[a-z0-9-]+)\)/g)) bienDung.add(m[1]);
+  const thieuBien = [...bienDung].filter((b) => !bienCo.has(b));
+  k('E1c MỌI biến var(--…) dùng trong các màn E1 có khai báo ở index.css (biến thiếu = màu / viền mất im lặng, build vẫn qua)', bienDung.size >= 8 && thieuBien.length === 0, thieuBien.join(' '));
+  k('E1d bộ biến chung có đủ ở :root: --do --do-dam --do-nhat --vang --vang-dam --vang-nhat --luc --luc-nhat --lam --lam-nhat --phu --chu --vien --kem --giay --trang', ['--do', '--do-dam', '--do-nhat', '--vang', '--vang-dam', '--vang-nhat', '--luc', '--luc-nhat', '--lam', '--lam-nhat', '--phu', '--chu', '--vien', '--kem', '--giay', '--trang'].every((b) => new RegExp(`${b}:\\s*#[0-9a-f]{6}`, 'i').test(css)));
+  const thieuImport = [];
+  for (const f of [...FILE_E, ['pages', 'InvoiceSettings.jsx'], ['pages', 'GiaoHang', 'index.jsx']]) {
+    const src = DOCCL(...f), imp = [...src.matchAll(/import \{([^}]*)\} from ['"]lucide-react['"]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().split(/\s+as\s+/).pop()));
+    for (const m of src.matchAll(/<([A-Z][A-Za-z0-9]*)\s[^>]*className="ic"/g)) if (!imp.includes(m[1])) thieuImport.push(`${f[f.length - 1]}: ${m[1]}`);
+  }
+  k('E2a MỌI icon vẽ bằng <Xxx className="ic" …> trong các màn E đã import từ lucide-react (quên import = TRẮNG màn lúc chạy)', thieuImport.length === 0, thieuImport.join(' ‖ '));
+  k('E2b ngoại lệ có lý do (không đổi): Mẫu hoá đơn (InvoiceSettings.jsx — trình soạn, 62 mã màu của tờ in thật) và tem in Giao hàng (GiaoHang/index.jsx dòng IN LẠI — chữ đen trên giấy) giữ hex', dem(DOCCL('pages', 'InvoiceSettings.jsx'), /#[0-9a-fA-F]{3,8}\b/g) > 0 && /border:1px solid #000/.test(DOCCL('pages', 'GiaoHang', 'index.jsx')));
+  k('E2c CHỮ không đổi: nhãn nút / tiêu đề đã bỏ emoji vẫn còn nguyên chữ (đối chiếu danh sách)', [['pages/Settings.jsx', ['Điểm thưởng', 'Kho quà', 'Quà khách mới', 'Template gói sản phẩm', 'Sao lưu & Khôi phục (Excel)', 'Tải tất cả (.xlsx)', 'Xác nhận ghi đè', 'Flash sale', 'Mã giảm & giá hạng', 'Làm mới']], ['pages/CaiDat/GioHoatDong.jsx', ['Giờ hoạt động']], ['pages/CaiDat/HangThe.jsx', ['Hạng thành viên']], ['pages/CaiDat/GoiNap.jsx', ['Gói nạp tiền']], ['pages/CaiDat/PinChuQuan.jsx', ['PIN chủ quán']], ['pages/CaiDat/ManKhach.jsx', ['Màn khách']], ['pages/CaiDat/GiaoHang.jsx', ['Giao hàng Ahamove']], ['pages/DonThu.jsx', ['Tải danh sách (CSV)', '3. Tải sao lưu toàn bộ']]].every(([f, ds]) => ds.every((c) => DOCCL(...f.split('/')).includes(c))));
+
   muc('D · nối vào bộ kiểm');
   const kt = DOC('kiem_tra_truoc_khi_giao.js');
   k("Da kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_GIAODIEN5.js') (không bị comment)", /^\s*chayBaiThat\('cong_cu\/thu_GIAODIEN5\.js'\)/m.test(kt));
