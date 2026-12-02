@@ -260,10 +260,12 @@ async function main() {
   }
   {
     const kq = [];
-    for (const [i, vt] of [['admin'], ['OWNER'], [''], [{ x: 1 }]].map((v, i) => [i, v[0]])) kq.push(await taoNv({ username: 'vtla' + i, password: 'abcdef', role: vt }, VE.admin));
+    // Vai trò kiểu object KHÔNG đưa vào bài: thiếu phép kiểm thì object rơi xuống câu INSERT và thư viện CSDL sập CẢ tiến trình (đột biến
+    // BV-VAI-TRO-LA-TAO lần 1) — bài sập không đếm là bắt. Ba chuỗi lạ dưới đây đủ để đột biến bỏ kiểm ĐỎ (dòng được tạo).
+    for (const [i, vt] of [['admin'], ['OWNER'], ['']].map((v, i) => [i, v[0]])) kq.push(await taoNv({ username: 'vtla' + i, password: 'abcdef', role: vt }, VE.admin));
     let khongTao = true;
-    for (let i = 0; i < 4; i++) if (await coTen('vtla' + i)) khongTao = false;
-    ca('A3.4 tạo với vai trò lạ (admin / OWNER / rỗng / object) → 400 VAI_TRO_KHONG_HOP_LE, không có dòng', kq.every((r) => la(r, 400, 'VAI_TRO_KHONG_HOP_LE')) && khongTao, kq.map(tt));
+    for (let i = 0; i < 3; i++) if (await coTen('vtla' + i)) khongTao = false;
+    ca('A3.4 tạo với vai trò lạ (admin / OWNER / rỗng) → 400 VAI_TRO_KHONG_HOP_LE, không có dòng', kq.every((r) => la(r, 400, 'VAI_TRO_KHONG_HOP_LE')) && khongTao, kq.map(tt));
     const s = await p(id.s1, { role: 'admin' }, VE.admin);
     ca('A3.4b sửa vai trò thành "admin" → 400 VAI_TRO_KHONG_HOP_LE, vẫn staff', la(s, 400, 'VAI_TRO_KHONG_HOP_LE') && (await nd(id.s1)).role === 'staff', tt(s));
   }
