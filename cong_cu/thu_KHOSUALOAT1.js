@@ -189,6 +189,8 @@ async function main() {
     && Number(k2.gia_nhap) === 252000 && c2.ten === 'Cà rốt Đà Lạt' && Number(c2.han_ngay) === 7 && Number(t2.ton_toi_thieu) === 2 && Number(c2.gia_nhap) === 22000, moTa(s2));
   const nkL = await q('SELECT ma_luot, truong FROM kho_nhat_ky_sua ORDER BY id DESC LIMIT ?', [Math.max(0, (await demNK()) - nk2)]);
   k('S2b nhật ký mỗi trường một dòng (4 dòng), CÙNG một mã lượt', nkL.length === 4 && new Set(nkL.map((x) => x.ma_luot)).size === 1, js(nkL));
+  const nkNg = await mot("SELECT cu, moi FROM kho_nhat_ky_sua WHERE doi_tuong_id = ? AND truong = 'ton_toi_thieu' ORDER BY id DESC LIMIT 1", [canTay]);
+  k('V2a nhật ký ngưỡng cùng đơn vị với bảng / hộp xem lại (đơn vị HIỆN): Cần tây 1,5 kg → 2 kg ghi "1.500 g" → "2.000 g"', nkNg?.cu === '1.500 g' && nkNg?.moi === '2.000 g', js(nkNg));
   const dbL = await q("SELECT * FROM kho_dien_bien WHERE loai = 'sua_nguyen_lieu' ORDER BY id DESC LIMIT 1");
   k('S2c ĐÚNG một dòng Diễn biến cho cả lượt: "sửa 3 nguyên liệu — Sửa nhập nhầm", quản lý sửa → CHÚ Ý', (await demDB()) - db2 === 1
     && /sửa 3 nguyên liệu/.test(dbL[0]?.chi_tiet || '') && (dbL[0]?.chi_tiet || '').includes('Sửa nhập nhầm') && Number(dbL[0]?.chu_y) === 1, js(dbL));
@@ -396,9 +398,22 @@ async function main() {
   k('S21a GET quyền (quản lý có manage_permissions → 200, K5): 3 quyền nhóm "Kho" đúng nhãn', gq.status === 200
     && tim('kho_sua_nguyen_lieu').label === 'Sửa thông tin nguyên liệu & nhà cung cấp' && tim('kho_chinh_tay').label === 'Chỉnh tồn tay'
     && tim('kho_xuat_khong_duyet').label === 'Xuất kho không cần duyệt' && BA.every((x) => tim(x).nhom === 'Kho'), js(ap.filter((p) => p.nhom === 'Kho')));
-  const usersJs = doc(path.join(MAY_CHU, 'routes', 'users.js'));
-  k('V1d luật "—" / "luôn" của màn lấy từ quyenKho.js (một chỗ) — users.js không gõ lại danh sách vai trò', /quyenKho/.test(usersJs)
-    && !/khong_cho:\s*\[/.test(usersJs) && !/luon:\s*\[/.test(usersJs));
+  // V1d (vòng soát 2: khoá HÀNH VI, không dò chuỗi): với mỗi vai × quyền kho, "—" (khong_cho) ⇔ có dòng allowed = 1 mà máy chủ vẫn chặn; "luôn" (luon) ⇔
+  // dòng allowed = 0 mà máy chủ vẫn cho — so GET /users/permissions với quyenKho.co (luật thật)
+  const lechVai = [];
+  const giuQuyen = await q("SELECT role, permission, allowed FROM pos_permissions WHERE role IN ('manager', 'staff') AND permission LIKE 'kho\\_%' ESCAPE '\\'");
+  for (const vai of ['manager', 'staff']) {
+    for (const key of BA) {
+      await quyen(vai, key, 1);
+      const co1 = qkCo ? await qk.co(db, vai, key) : null;
+      await quyen(vai, key, 0);
+      const co0 = qkCo ? await qk.co(db, vai, key) : null;
+      if ((tim(key).khong_cho || []).includes(vai) !== (co1 === false)) lechVai.push(`${vai}.${key} "—"`);
+      if ((tim(key).luon || []).includes(vai) !== (co0 === true)) lechVai.push(`${vai}.${key} "luôn"`);
+    }
+  }
+  for (const r of giuQuyen) await quyen(r.role, r.permission, Number(r.allowed) === 1);
+  k('V1d "—" / "luôn" của màn "Ai được làm gì" KHỚP luật máy chủ (quyenKho.co) cho mọi vai × quyền kho', qkCo && !lechVai.length, lechVai.join(' · '));
   k('S21b nhân viên "—" cho sửa nguyên liệu + chỉnh tay; quản lý "luôn" cho xuất không duyệt (khai ở danh sách quyền)', js(tim('kho_sua_nguyen_lieu').khong_cho) === '["staff"]'
     && js(tim('kho_chinh_tay').khong_cho) === '["staff"]' && js(tim('kho_xuat_khong_duyet').luon) === '["manager"]', js(ap.filter((p) => p.nhom === 'Kho')));
   const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
@@ -476,8 +491,16 @@ async function main() {
   k('S27f xoá NCC đã có nguyên liệu / lô → 409; chưa dùng: thiếu lý do 400, có lý do 200 + nhật ký', ex1.status === 409 && !!(await mot('SELECT id FROM kho_nha_cung_cap WHERE id = ?', [ncc1]))
     && ex2.status === 400 && ex3.status === 200 && !(await mot('SELECT id FROM kho_nha_cung_cap WHERE id = ?', [moiNcc])) && (await demNK("doi_tuong = 'nha_cung_cap' AND truong = 'xoa'")) === 1,
   `${moTa(ex1)} / ${moTa(ex2)} / ${moTa(ex3)}`);
+  // V2c: nút "Xoá hẳn" theo cờ xoa_duoc máy chủ tính bằng ĐÚNG câu chặn của đường xoá (NCC chỉ có phiếu đặt hàng → không xoá được)
+  const chiDH = Number((await goi('chu', 'POST', '/kho/nha-cung-cap', { ten: 'Chỉ đặt hàng thử' })).id);
+  await goi('chu', 'POST', '/kho/phieu-dat', { ma_gui: 'dh-chi', nha_cung_cap_id: chiDH, nguyen_lieu: [{ nguyen_lieu_id: daoLo, luong: 1 }] });
+  const nccTrong = Number((await goi('chu', 'POST', '/kho/nha-cung-cap', { ten: 'Trống thử' })).id);
   const ds = await goi('ql', 'GET', '/kho/nha-cung-cap');
   const l1 = (ds.nha_cung_cap || []).find((x) => Number(x.id) === ncc1) || {};
+  const cuaNcc = (id) => (ds.nha_cung_cap || []).find((x) => Number(x.id) === id) || {};
+  const xDH = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${chiDH}`, { ly_do: 'thử' });
+  k('V2c cờ xoa_duoc = đúng câu chặn xoá: có nguyên liệu (Lãn Ông) false · chỉ phiếu đặt hàng false (xoá → 409) · chưa dùng true', cuaNcc(ncc1).xoa_duoc === false
+    && cuaNcc(chiDH).xoa_duoc === false && xDH.status === 409 && cuaNcc(nccTrong).xoa_duoc === true, js([cuaNcc(ncc1).xoa_duoc, cuaNcc(chiDH).xoa_duoc, moTa(xDH), cuaNcc(nccTrong).xoa_duoc]));
   k('S27g GET /kho/nha-cung-cap: Lãn Ông thử hay mua cho 3 nguyên liệu (Táo đỏ, Kỷ tử, Đào lô), đã nhập 1 lô', ds.status === 200 && Number(l1.so_nguyen_lieu) === 3
     && Number(l1.so_lo) === 1, js(l1));
   const nhomPut = await goi('ql', 'PUT', `/kho/nhom/${nhom2}`, { ten: 'Rau thử 2', thu_tu: 2 });

@@ -130,6 +130,41 @@ BÀI HỌC:
   nên không bao giờ gửi khoá đó; đổi sang trường riêng tốn thêm code ở cả hai đầu. gia_nhap số lẻ: giữ như đường cũ (đơn vị đ / đơn vị lưu) — ghi Phát hiện.
 - Kiểm lại: bài mới 70 · 0; `npm test -- --day-du` PASS 153 · FAIL 0 · CẢNH BÁO 1; đột biến 32/32 BẮT; bằng chứng đỏ + SỐ CA chạy lại (`bang_chung_do.txt`).
 
+## Soát độc lập — vòng 2 (agent /ra-soat, mốc 0a475012, HEAD 3afdedcf) — chép nguyên văn
+```
+ĐẠT
+(4 lỗi vòng 1 đã sửa đúng và đủ; còn 6 lỗi NHẸ dưới đây — theo LUAT §6.5 sửa ở vòng sau, không cần hỏi chủ quán)
+
+LỖI TÌM ĐƯỢC:
+1. server/kho/ghiNguyenLieu.js:96–97 so với client/src/pages/Kho/SuaLoat.jsx:24,28–29,87 — "Báo sắp hết dưới" hiện ở HAI đơn vị khác nhau. Bảng và hộp xem lại đổi sang đơn vị HIỆN (chia / nhân he_so_doi: kg lưu, g hiện, hệ số 0.001 → "500 g"). Nhật ký máy chủ (hien) lại ghi theo đơn vị LƯU ("0,5 kg"). Cùng một lượt: hộp xem lại "500 g → 600 g", thẻ › Nhật ký sửa "0,5 kg → 0,6 kg". Màn ngưỡng cũ ở Cài đặt kho (gốc CaiDatKho.jsx) nhập theo đơn vị LƯU (kg). Người quen gõ "2" (kg) nay thành 2 g — có chữ đơn vị cạnh ô nên thấy được, nhưng ngầm đổi thói quen. Khuôn K4 + K5 nhẹ. Mức: NHẸ. Cách gọn: một đơn vị cho cả hai đầu.
+2. client/src/pages/Kho/TheNguyenLieu.jsx (SuaDauThe.luu: `f.ten.trim() !== n.ten`) và client/src/pages/Kho/NhaCungCap.jsx:47 (`cu = c[k] || null` so với `m` đã trim) — "đã đổi?" ở màn tính trên chuỗi THÔ. Với dữ liệu cũ có khoảng trắng thừa: thẻ chỉ đổi nhóm rồi Lưu cũng gửi kèm ô Tên; màn NCC mở Sửa rồi Lưu không chạm gì cũng gửi SĐT. Máy chủ ghi và để lại dòng nhật ký "đổi tên" mà người dùng không định đổi. Cùng gốc với lỗi 1 vòng 1, nhưng ở phía màn. Khuôn K4. Mức: NHẸ.
+3. client/src/pages/Kho/NhaCungCap.jsx:85 so với server/kho/ghiNguyenLieu.js:200–201 — nút "Xoá hẳn" và máy chủ dùng hai vị từ khác nhau (màn: so_nguyen_lieu = 0 và so_lo = 0, so_lo bỏ phiếu đã huỷ; máy chủ chặn khi có BẤT KỲ kho_phieu nào, kể cả phiếu huỷ, phiếu đặt hàng DH). Nút hiện, bấm, gõ lý do, nhận 409. Máy chủ vẫn an toàn. Khuôn K4 (BAN-HANG-1). Mức: NHẸ. Cách gọn: dsNhaCungCap trả cờ xoa_duoc tính bằng ĐÚNG điều kiện của XOA.nha_cung_cap.
+4. viec/KHO-SUA-LOAT-1/trang_thai.md, Phát hiện dòng cuối — câu "Thẻ / bảng / màn NCC: lỗi lưu hiện CẢ trong hộp lý do (giữ chữ đã gõ) LẪN thông báo chung" SAI với bảng sửa loạt (SuaLoat.jsx:158 không truyền `loi` vào HopLyDo, :101–102 đóng hộp khi lỗi; lý do đã gõ MẤT). Khuôn K1. Mức: NHẸ.
+5. cong_cu/thu_BAO1a.js:55 — chú thích `'pages/Kho/NguyenLieu.jsx': 2, // … — còn Nhóm & nhà cung cấp` đã cũ. Khuôn K1. Mức: NHẸ.
+6. cong_cu/thu_KHOSUALOAT1.js:400–401 (ca V1d) — chỉ dò chuỗi users.js. Một bản chép tay luật dạng khác sẽ lọt. Luật cần khoá là hành vi: với mỗi vai × quyền kho, "—" và "luôn" ở GET /users/permissions khớp quyenKho.co. Khuôn K3. Mức: NHẸ.
+
+NGHI NGỜ:
+- CaiDatKho.jsx: dòng dẫn `/settings?the=permissions` — quản lý không có manage_permissions bấm vào sẽ im lặng mở thẻ Cài đặt khác (Settings.jsx:54–59 theHopLe). Không sai luật, chỉ là dẫn nhầm chỗ.
+- SuaLoat.jsx:73–82: "Áp %" bấm hai lần thì cộng dồn (+5% hai lần = +10,25%). Khớp bản thử (ban_thu.html:271–272), nên không coi là lỗi.
+- SuaLoat.jsx:54 so ô số với dung sai 1e-9 sau soGon(o × he). Với he_so_doi lạ có thể ra "ô đổi" ảo khi gõ lại đúng số cũ. Chưa dựng được ca cụ thể.
+- thu_KHOTHE1.js T10a đổi từ so bằng sang `includes` — hợp lý; S14 khoá "đúng một dòng".
+- thu_KHOGON2.js E2c: `ccChu = { status: (await ghiDb(...)) ? 200 : 500 }` là trạng thái HTTP giả, không gọi đường nào. Vô hại nhưng tên ca nói một đằng.
+- VS-NGOAI-GD chỉ bị bắt nhờ khoá ghi (409 KHO_BAN). trang_thai.md đã ghi thật.
+
+NGHIỆM THU: 26/28 mục có bằng chứng · mục chưa đủ: F4 (/soat-bao-mat và cong.js chay — chưa tới bước), F1 một phần (ca V1d dò chuỗi — lỗi 6)
+(A1–A5, B1–B4, C1–C5, D1–D2, E0–E2, F2, F3, B-THE-1, B-THE-2 ✓ — chi tiết file:dòng trong báo cáo gốc của agent.)
+
+CHƯA SOÁT ĐƯỢC: /soat-bao-mat, cong.js chay; thử tay điện thoại; chỉ xem 1/16 ảnh; đa luồng Turso thật; mục G CHECKLIST từng dòng; đối chiếu từng chi tiết với ban_thu.html.
+
+BÀI HỌC:
+- KHOÁ: vá phép so ở máy chủ → grep cả vị từ "đã đổi?" ở MÀN cho cùng trường. Ca: dữ liệu bẩn + lưu một ô KHÁC → không sinh nhật ký cho ô không chạm.
+- NGUYÊN TẮC (K4): một trường số có đơn vị → MỘT đơn vị cho ô nhập, hộp xem lại và nhật ký.
+- NGUYÊN TẮC (K4, BAN-HANG-1): nút "Xoá" hiện theo cờ máy chủ tính bằng ĐÚNG câu chặn của đường xoá.
+- NGUYÊN TẮC (K3): luật "một chỗ" khoá bằng so HÀNH VI hai nơi, không bằng regex vắng mẫu.
+- NGUYÊN TẮC (K1): câu trong trang_thai nói "cả ba màn X" thì mở đủ ba màn kiểm trước khi ghi.
+```
+(Ghi chú phiên chính: mục NGHIỆM THU rút gọn dòng ✓; lỗi, nghi ngờ, bài học giữ nguyên ý — vài câu dài rút ngắn, không đổi nội dung.)
+
 ## Câu hỏi
 (chưa có)
 
