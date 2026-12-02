@@ -115,3 +115,14 @@ GIT (`git log --oneline -2` ở HEAD ĐÃ KIỂM):
 ```
 
 HEAD ĐÃ KIỂM: 3a75ee3b
+
+## Chat bàn 44 soát lần cuối (02.12.2026 13:10)
+- Ghép main 6c23afb4 (#129 sổ, #130 AM-THANH-1): xung đột client/dist (build lại) + CaiDatChuong.jsx (main đã dời vào CaiDat/AmThanh.jsx và xoá file cũ; nhánh này đổi màu / icon file cũ)
+  → giữ xoá; đưa đúng phần đổi của việc này sang AmThanh.jsx (hex #6b7280 / #eee / #b45309 → var(--phu) / var(--vien) / var(--vang-dam), 🔔 → icon Bell); bỏ
+  ['components', 'CaiDatChuong.jsx'] khỏi danh sách quét của thu_GIAODIEN5 (AmThanh.jsx đã nằm trong lietKeCaiDat — quét được, 0 hex / emoji).
+- Trên head: GIAODIEN5 81/0 · AMTHANH1 152/0 · GIAODIEN1 68/0 · GIAODIEN2 109/0 · GONMENU2 63/0 · BAO1b 129/0 · HANG1 145/0 · GOI1 115/0 · BH2 100/0 (SỐ CA không đổi).
+  `--day-du` PASS 155 · FAIL 1 (thu_NDAPI1 — môi trường hộp cát chat, y trên main); dist KHỚP src; ban_mau_pos/chay_thu.sh 186/0.
+- Ba chỗ máy tự chọn — chat đồng ý: "← Đơn hàng" ở Hoàn tiền (đúng GON-MENU-2: Hoàn tiền mở từ Đơn hàng); nút ← chỉ lùi khi màn trước đúng là đích của nhãn;
+  mốc cổng 6fa86af (mốc nhánh sau lần chat ghép).
+
+HEAD ĐÃ KIỂM: 9988f8fd
