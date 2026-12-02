@@ -26,4 +26,4 @@ async function ghiDongY(db, khachId, phienBan, nguon) {
   return !!kq && kq.changes === 1;
 }
 
-module.exports = { PHIEN_BAN_TOI_DA, NGUON, chuanPhienBan, docDongY, ghiDongY };
+module.exports = { NGUON, chuanPhienBan, docDongY, ghiDongY };

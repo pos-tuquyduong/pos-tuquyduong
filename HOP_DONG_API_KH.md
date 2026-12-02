@@ -59,7 +59,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - `POST /dang-nhap/xac-minh` nhận thêm `dong_y_chinh_sach` (TUỲ CHỌN, số nguyên 1–9999) = bản khách vừa tích đồng ý.
   - SĐT chưa là khách + mã đúng + giá trị sai (chuỗi `"1"`, 0, 10000, 1.5, âm, `null`, `{}`, `[]`, `true`) → 400 `YEU_CAU_KHONG_HOP_LE` — chưa tạo khách, chưa tốn
     lượt thử mã (kiểm cùng chỗ `XUNG_HO_SAI`). Đúng → ghi `dang_ky` cùng lúc tạo khách.
-  - Khách cũ: đúng → ghi `dang_nhap`; sai → bỏ qua, đăng nhập như thường. Không gửi trường → không ghi gì (App cũ chạy nguyên).
+  - Khách cũ: đúng VÀ lớn hơn số đang lưu → ghi `dang_nhap`; sai → bỏ qua, đăng nhập như thường. Không gửi trường → không ghi gì (App cũ chạy nguyên).
   - Câu trả lời của `xac-minh` / `mat-khau` / `PUT /toi` KHÔNG đổi (không có `dong_y_phien_ban`).
 - `GET /toi` thêm `khach.dong_y_phien_ban`: bản lớn nhất khách đã đồng ý, hoặc `null` (chưa đồng ý bản nào — vd khách quầy tạo hộ: App hỏi ở lần đầu mở).
 - `POST /toi/dong-y` (token) `{ phien_ban }` → `{ success: true, dong_y_phien_ban }` (số đang lưu sau khi gửi). Khách lấy từ token, thân chỉ đọc `phien_ban`.

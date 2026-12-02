@@ -209,7 +209,7 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, dongY } = {}) {
     const chiem = await tx.run(`UPDATE pos_kh_ma_dang_nhap SET dung_luc = ?
       WHERE id = ? AND dung_luc IS NULL`, [now, dong.id]);
     if (!chiem || chiem.changes !== 1) { await tx.rollback(); return { loi: 'MA_HET_HAN' }; }
-    let laMoi = !khach;
+    let laMoi = false;   // khách cũ / trùng (quầy vừa tạo cùng SĐT) → dang_nhap
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
       const t = await taoKhach({ phone: sdt, name: tenMoi, xung_ho: xhMoi, address: dcMoi, created_by: 'app_kh' }, tx);
       if (t.loi) throw new Error('không tạo được khách: ' + t.loi);
