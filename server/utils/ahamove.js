@@ -4,7 +4,8 @@
  * AHAMOVE_DIA_CHI_URL + AHAMOVE_DIA_CHI_KHOA (gợi ý địa chỉ — chủ quán đang xin Ahamove; chưa có thì ô địa chỉ dùng cách 2, giaoHang.js).
  * AHAMOVE_BASE_URL chỉ để bài thử trỏ về Ahamove giả (khuôn PAYOS_BASE_URL).
  * Dạng tin đọc theo tài liệu tóm tắt (viec/GIAO-1/ke_hoach.md mục 2) — đọc RỘNG tay (vài tên trường) vì CHƯA đối chiếu tin Ahamove thật.
- * Lỗi ném { code, status }: AHAMOVE_CHUA_CAI · AHAMOVE_TU_CHOI (Ahamove trả lời rõ là không) · AHAMOVE_MAT_MANG (không biết Ahamove đã làm chưa).
+ * Lỗi ném { code, status }: AHAMOVE_CHUA_CAI · AHAMOVE_BAN (GIAO-LOI-1: Ahamove trả 5xx / 429 / 408 — bận, thử lại sau) · AHAMOVE_TU_CHOI (Ahamove
+ * trả lời rõ là không — 4xx khác; cả HTTP 200 mà thiếu token / thiếu km, phí) · AHAMOVE_MAT_MANG (hết giờ / đứt mạng, cả HTTP 2xx mà thân hỏng / tạo chuyến 200 không mã: không biết Ahamove đã làm chưa — goiXe của giaoHang.js dựa vào mã này).
  */
 const GOC = { thu: 'https://partner-apistg.ahamove.com', that: 'https://partner-api.ahamove.com' };
 const HAN_GOI_MS = 10000;   // mặc định mỗi lần gọi (cả lấy token); đọc lại trong GET danh sách truyền `han` riêng (giaoHang.js HAN_DOC_LAI_MS)
@@ -14,10 +15,19 @@ const gocAhamove = () => process.env.AHAMOVE_BASE_URL || GOC[ban()];
 const daCai = () => !!(process.env.AHAMOVE_API_KEY && process.env.AHAMOVE_SDT);
 const coGoiY = () => !!(process.env.AHAMOVE_DIA_CHI_URL && process.env.AHAMOVE_DIA_CHI_KHOA);
 const loi = (code, status = 0) => Object.assign(new Error(`Ahamove ${code} (HTTP ${status})`), { code, status });
+/** GIAO-LOI-1: HTTP Ahamove trả mà nghĩa là "bận — thử lại sau" — MỘT chỗ phân loại. Mã lỗi trong thân CHƯA đối chiếu tài liệu (viec/GIAO-LOI-1). */
+const laBan = (status) => status >= 500 || status === 429 || status === 408;
+/** Mã lỗi Ahamove trong thân (`code`) — chỉ nhận MỘT từ có chữ cái, ≤ 40 ký tự; còn lại null. Không bao giờ in thân (có địa chỉ / SĐT). */
+const maLoiAha = (tho) => {
+  let m; try { m = JSON.parse(tho); } catch { return null; }
+  const c = m?.code;
+  return typeof c === 'string' && /^(?=.*[A-Za-z])[A-Za-z0-9_]{1,40}$/.test(c) ? c : null;
+};
 
 let token = null;
 
-/** Một lần gọi HTTP. Không đọc được câu trả (đứt mạng, hết giờ, thân hỏng) → AHAMOVE_MAT_MANG; HTTP lỗi → AHAMOVE_TU_CHOI (404 → null nếu cho). */
+/** Một lần gọi HTTP. Không đọc được câu trả (đứt mạng, hết giờ, thân hỏng) → AHAMOVE_MAT_MANG; HTTP lỗi → AHAMOVE_BAN (laBan) hoặc AHAMOVE_TU_CHOI,
+ *  kèm log [GIAO] ahamove_loi status + mã (404 → null nếu cho). */
 async function goiTho(url, { method = 'GET', than, headers = {}, khong404 = false, han = HAN_GOI_MS } = {}) {
   let r, tho;
   try {
@@ -28,7 +38,10 @@ async function goiTho(url, { method = 'GET', than, headers = {}, khong404 = fals
     throw loi('AHAMOVE_MAT_MANG', r?.status || 0);
   }
   if (r.status === 404 && khong404) return null;
-  if (!r.ok) throw loi('AHAMOVE_TU_CHOI', r.status);
+  if (!r.ok) {
+    console.warn(`[GIAO] ahamove_loi status=${r.status} ma=${maLoiAha(tho) || '-'}`);
+    throw loi(laBan(r.status) ? 'AHAMOVE_BAN' : 'AHAMOVE_TU_CHOI', r.status);
+  }
   try { return tho ? JSON.parse(tho) : {}; } catch { throw loi('AHAMOVE_MAT_MANG', r.status); }
 }
 

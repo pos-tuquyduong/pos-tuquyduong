@@ -1,0 +1,46 @@
+# GIAO-LOI-1 — bằng chứng đỏ trên code CHƯA vá
+# Gốc: `git archive 433c413` (commit PHIEU: GIAO-LOI-1) giải ra thư mục nháp, chép node_modules + cong_cu/thu_GIAOLOI1.js của 7260869f (vòng sửa 4) vào,
+# chạy `node cong_cu/thu_GIAOLOI1.js` trong thư mục đó. 01.12.2026, máy mây. (Lần đầu chạy thẳng trong kho trước khi vá, bài ở 9eac75f
+# chưa có ca X1b — 7 đạt · 22 hỏng, cùng các ca đỏ.) Dòng dài cắt bớt phần cuối.
+
+## node cong_cu/thu_GIAOLOI1.js — thoát 1 (trên gốc 433c413)
+  ✗ B1 HTTP 500 → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do ban, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ B2 HTTP 503 → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do ban, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ B3 HTTP 599 → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do ban, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ B4 HTTP 429 (quá nhiều lần) → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do ban, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...}]
+  ✗ B5 HTTP 408 (Ahamove hết giờ) → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do ban, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...}]
+  ✗ B6 HTTP 499 (ngay dưới ngưỡng 500) → 502 AHAMOVE_LOI "Ahamove không nhận địa c…", ly_do tu_choi, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...}]
+  ✗ B7 HTTP 400 → 502 AHAMOVE_LOI "Ahamove không nhận địa c…", ly_do tu_choi, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ B8 HTTP 422 → 502 AHAMOVE_LOI "Ahamove không nhận địa c…", ly_do tu_choi, không lưu báo phí  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ B9 đứt kết nối → 502 AHAMOVE_LOI "Máy chủ Ahamove đang bận…", ly_do mat_mang, không lưu báo phí  — [502,{"error":"Không kết nối được Ahamove — thử lại","code":"AHAMOVE_LOI"}]
+  ✗ L1 HTTP 500 thân code SERVICE_BUSY → log đúng MỘT dòng "[GIAO] ahamove_loi status=500 ma=SERVICE_BUSY"  — []
+  ✓ L2 cả nhật ký lượt đó không có địa chỉ / SĐT / thân lỗi / khoá
+  ✗ L3 `code` là câu có dấu cách (chứa địa chỉ) → ma=- (không in)  — []
+  ✗ L3b `code` là SĐT (chỉ chữ số) → ma=- (không in)  — []
+  ✗ L4 thân không phải JSON → ma=-  — []
+  ✗ L5 `code` 41 ký tự → ma=- (quá trần)  — []
+  ✗ L5b `code` đúng 40 ký tự → in nguyên mã  — []
+  ✗ L6 thân JSON không có `code` → ma=-  — []
+  ✗ L6b `code` không phải chữ (true) → ma=-  — []
+  ✗ KH1 App KH, Ahamove 503 → 502 { error: chữ bận, code: AHAMOVE_LOI } — đúng HAI trường  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ KH2 App KH, Ahamove 400 → chữ "không nhận địa chỉ", đúng HAI trường  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại","code":"AHAMOVE_LOI"}]
+  ✗ H1 hai máy cùng bấm, Ahamove 503 → cả hai chữ bận, 0 dòng báo phí mới  — [[502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...}],[502,...]]
+  ✓ K1 Ahamove bình thường → 200, phí 15000, km 3, lưu một báo phí
+  ✓ K2 token hết hạn (401) → lấy token mới MỘT lần, báo phí 200
+  ✓ X0 tạo được đơn giao để thử gọi xe
+  ✗ X1 tạo chuyến Ahamove 500 → 502 chữ bận + ly_do ban; thẻ ghi chữ bận, về trạng thái cũ, chưa có mã chuyến  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...},"Ahamove từ chối gọi xe — thử lại","dang_pha",null]
+  ✗ X1b tạo chuyến Ahamove 429 → chữ bận (trả + thẻ), ly_do ban  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...},"Ahamove từ chối gọi xe — thử lại"]
+  ✗ X2 tạo chuyến Ahamove 400 → "Ahamove từ chối gọi xe — thử lại" (trả + thẻ), ly_do tu_choi  — [502,{"error":"Ahamove từ chối — kiểm tra địa chỉ rồi thử lại",...},"Ahamove từ chối gọi xe — thử lại"]
+  ✓ X3 (KHÔNG đổi) đứt kết nối lúc tạo chuyến → vẫn 504 AHAMOVE_MAT_MANG "chưa rõ đã gọi xe chưa", loi_mang = 1
+  ✓ X4 Ahamove hết lỗi → gọi lại được, tim_xe, có mã chuyến
+  ✓ U1 (KHÔNG đổi) Ahamove 400 khi huỷ → 409 AHAMOVE_KHONG_HUY
+  ✗ U2 Ahamove 503 khi huỷ → 502 chữ bận (không nói "không cho huỷ")  — [409,{"error":"Ahamove không cho huỷ — có thể tài xế đã lấy hàng","code":"AHAMOVE_KHONG_HUY"}]
+  ✗ M1 KhungGiao.jsx không còn "Ahamove hiểu", có "Cách quán <b>{cho.km} km</b> · {vnd(cho.phi)}"
+  ✗ M2 dòng xác nhận không còn hiện chữ địa chỉ lặp (dia_chi_ahamove)
+  ✗ M3 dist đã build: có "Cách quán", không còn "Ahamove hiểu:"
+  ✗ T1 Ahamove không trả lời (hết giờ) → 502 chữ bận, ly_do mat_mang  — [502,{"error":"Không kết nối được Ahamove — thử lại","code":"AHAMOVE_LOI"}]
+
+GIAO-LOI-1: 7 đạt · 28 hỏng
+
+## Trên code đã vá (vòng sửa 4, 7260869f): GIAO-LOI-1: 35 đạt · 0 hỏng
+SỐ CA cong_cu/thu_GIAOLOI1.js: 35
