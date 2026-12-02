@@ -875,6 +875,7 @@ chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị kh
 chayBaiThat('cong_cu/thu_GONMENU1.js');   // GON-MENU-1: Quản lý còn 5 khối; Nhóm & giá bán + In phiếu kho về Kho › Thiết lập; lối cũ chuyển; xoá nhóm rỗng / Topping cố định; xếp nhóm theo bán chạy 30 ngày
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
 chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
+chayBaiThat('cong_cu/thu_KHOSUALOAT1.js');   // KHO-SUA-LOAT-1: một đường sửa nguyên liệu / nhà cung cấp (lý do + so giá trị cũ + một giao dịch + nhật ký), quyền kho ở "Ai được làm gì", chỉ chủ quán lưu phân quyền, lô 0 đ không kéo giá về 0, ảnh nguyên liệu tự hạ chất lượng
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

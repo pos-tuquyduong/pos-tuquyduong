@@ -135,7 +135,7 @@ async function main() {
   const daoLo = await taoNL('Đào lô', 'g', nhom2, ncc1, {});
   const coLo = await nhan([{ nguyen_lieu_id: daoLo, luong: 1, don_gia: 50000 }]);
   k('S0 dựng dữ liệu: 5 nguyên liệu + một phiếu nhận (Đào lô, Lãn Ông thử)', [taoDo, kyTu, caRot, canTay, daoLo].every((x) => x > 0) && coLo.status === 200, moTa(coLo));
-  await ghiDb('UPDATE kho_phieu SET nha_cung_cap_id = ? WHERE id = ?', [ncc1, Number(coLo.id)]);
+  await ghiDb('UPDATE kho_phieu SET nha_cung_cap_id = ? WHERE id = ?', [ncc1, Number(coLo.phieu?.id)]);   // phiếu nhận trả { phieu, dong }
   const goc0 = await nl(taoDo);
 
   // ════════ B1 — quyền: quản lý mặc định CHƯA có kho_sua_nguyen_lieu ════════
@@ -282,7 +282,7 @@ async function main() {
       const duoc = f === 'loNguyenLieu.js' ? ['gia_nhap', 'han_ngay'] : [];
       if (cot.some((c) => !duoc.includes(c)) || /\$\{/.test(m[1])) ra.push(`${f}: ${m[0].slice(0, 70)}`);
     }
-    if (/UPDATE kho_nha_cung_cap/.test(s) || /'nha-cung-cap', 'kho_nha_cung_cap'/.test(s)) ra.push(`${f}: còn đường ghi nhà cung cấp ngoài hàm sửa`);
+    if (/UPDATE kho_nha_cung_cap/.test(s)) ra.push(`${f}: còn câu ghi nhà cung cấp ngoài hàm sửa`);   // vòng lặp POST chung (thêm) giữ — S27b canh PUT cũ
     return ra;
   });
   k('S16a ngoài ghiNguyenLieu.js không còn câu ghi cột A2 của nguyên liệu (trừ giá / hạn theo lô ở loNguyenLieu.js), không còn đường ghi nhà cung cấp',
