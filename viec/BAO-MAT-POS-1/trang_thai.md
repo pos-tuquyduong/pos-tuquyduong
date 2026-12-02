@@ -71,3 +71,36 @@ Chờ chủ quán duyệt kế hoạch + trả lời Q1–Q6 ở `ke_hoach.md` m
 
 Lần chạy đầu BV-VAI-TRO-LA-TAO = LẠC (bài sập): ca vai trò kiểu object rơi xuống câu INSERT làm thư viện CSDL **sập cả tiến trình**. Bỏ ca object
 khỏi A3.4 (bài sập không đếm là bắt), chạy lại riêng BV-VAI-TRO-LA-TAO / BV-VAI-TRO-LA-SUA → BẮT 2/2.
+
+## Kiểm (bước 6)
+- `npm test` → ĐẾM PASS 151 · FAIL 0 · CẢNH BÁO 1 (lượt sau vòng sửa npm test); `npm test -- --day-du` → PASS 155 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ packages.js, không thuộc việc này). Không sửa client/src/ → không build.
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, chép nguyên văn)
+KHÔNG ĐẠT (không có lỗi nặng ở đường chặn chính. Phải sửa vì: phép kiểm kiểu ở users.js chưa có ca thử và chưa có đột biến; một khẳng định trong kế hoạch bị chạy thử bác bỏ; A7 chưa đủ bằng chứng.)
+
+LỖI TÌM ĐƯỢC:
+- server/routes/users.js:105 và :63 — typeof display_name (PUT) và typeof username (POST): chặn đúng lỗ "object vào tham số SQL làm sập tiến trình" nhưng thu_BAOMATPOS1.js không có ca gửi display_name / username dạng object, dot_bien.py không có đột biến bỏ hai dòng — xoá hai phép bài vẫn xanh. — K3
+- server/routes/users.js:28 — vế `req.user.role === 'owner'` (cho chủ quán đi qua) của chanChamChuQuan không có đột biến "chặn cả chủ quán" chứng minh A3.7 bắt được. — K3/K5
+- viec/BAO-MAT-POS-1/ke_hoach.md:191 (mục 9.1) — "khoá IP giả nv#<id> 20 lần không bao giờ tới" SAI: gioiHanDangNhap.js:41–42 cộng cả hai bộ đếm, :47–50 gõ đúng chỉ trả 1 lượt bộ đếm 20; chạy thử 4 sai + 1 đúng lặp lại → lượt 25 (đúng) vẫn 429. Hành vi thật: trần cứng 20 lần sai / 15 phút. Chặt hơn, không phải lỗ, nhưng hồ sơ sai và không có ca khoá; chú thích gioiHanMatKhau.js:3 chưa đủ. — K1 + K3
+- server/middleware/auth.js:120 — checkPermission vẫn trả { error: err.message } khi 500; cùng file vừa vá authenticate; mọi route users.js đi qua. Không sửa, không ghi Phát hiện. — K4
+- server/routes/auth.js:131 (/me) vẫn lộ err.message; trang_thai.md gộp vào "Cấm đổi /login" nhưng phiếu chỉ cấm /login. backup.js:264, :323, :404 (trong Phạm vi, có sửa) còn err.message (chỉ owner gọi) không ghi Phát hiện. — K4/K1 (nhẹ)
+- trang_thai.md "Lệch kế hoạch: Q6" — chủ quán duyệt Q6 "sửa luôn", máy đổi thành "không sửa"; lý do đúng (users.js:272 + :276) nhưng là tự đổi quyết định đã duyệt. — K6 (giao nhận)
+
+NGHI NGỜ:
+- users.js:104 — dữ liệu cũ production (K5): tài khoản có vai trò ngoài 3 cái (users.js:229 còn dấu vết 'admin') → màn Sửa (Settings.jsx:565–567 gửi lại role hiện tại) nhận 400, không đổi được cả tên. Gọn hơn: chỉ kiểm danh sách khi role THẬT SỰ đổi.
+- bang_chung_do.txt: nhiều ca đỏ trên gốc vì lý do phụ (compareSync ném → 500; admin bị xoá → 401); bằng chứng từng vế nằm ở 41 đột biến.
+- gioiHanDangNhap.js:28 TRAN_MUC 5000 dùng chung với /login — tràn thì bỏ mục cũ nhất, kể cả nv#<id>; cần hàng trăm IP thật. Rủi ro thấp.
+- Nhân viên thường được cấp manage_users vẫn tạo được tài khoản manager (users.js:66–67). Phiếu chỉ khoá owner — nên ghi Phát hiện.
+
+NGHIỆM THU: 5/7 mục đủ bằng chứng · mục thiếu: A6 (một phần — thiếu ca + đột biến cho phép kiểu users.js:63/:105 và vế owner-đi-qua), A7 (/ra-soat KHÔNG ĐẠT lần này; npm test / --day-du 155/0 chưa ghi trang_thai; /soat-bao-mat chưa có; cong.js chay chưa có).
+
+Gọn hơn được (nhẹ): `bao` có hai bản (auth.js:16, users.js:17) + khối 500 LOI_MAY_CHU chép 3 lần — nên gom; SELECT * ở middleware/auth.js:42 kéo băm mật khẩu mỗi yêu cầu chỉ để chịu được máy chưa có cột, trong khi users.js:132 / auth.js:148 vẫn cần cột (chịu lỗi một nửa); users.js:104 kiểm danh sách chỉ khi đổi.
+
+CHƯA SOÁT ĐƯỢC: chưa chạy lại dot_bien.py và cong.js chay; không xem dữ liệu pos_users production; chưa thử trên Turso thật (ghi.changes của UPDATE có điều kiện, object làm sập tiến trình); chưa thử tay màn Cài đặt → Nhân viên.
+
+BÀI HỌC:
+- KHOÁ: mỗi phép kiểm kiểu thân yêu cầu thêm để chặn lỗi đã biết phải có ca gửi object + đột biến bỏ phép; bộ kiểm có thể dò `typeof X !== 'string'` mới trong routes mà bài thử không có ca.
+- NGUYÊN TẮC: dùng lại bộ đếm có sẵn với khoá giả → chạy lại phép tính của CẢ HAI bộ đếm cho luồng "sai – đúng – sai" trước khi viết "không bao giờ tới" (K1).
+- NGUYÊN TẮC: vá lỗi lộ err.message trong một file → grep cả file; không sửa thì ghi Phát hiện.
+- NGUYÊN TẮC: lệch khỏi câu trả lời chủ quán đã duyệt (Q6) thì dừng hỏi lại, không chỉ ghi "lệch kế hoạch".
+- BỎ: không có.
