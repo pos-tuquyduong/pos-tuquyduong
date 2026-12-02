@@ -68,6 +68,8 @@ DOT_BIEN = [
   ('BV-TU-DOI-VAI-TRO', [(US, 'if (doiVaiTro && Number(user.id) === Number(req.user.id)) {', 'if (false) {', 1)], r'✗ A3\.5 '),
   ('VS-TU-DOI-CHAN-CA-GIU-NGUYEN', [(US, 'if (doiVaiTro && Number(user.id) === Number(req.user.id)) {', 'if (vaiTroMoi !== null && Number(user.id) === Number(req.user.id)) {', 1)], r'✗ A3\.5b '),
   ('BV-OWNER-CUOI-SO-0', [(US, "if (user.role === 'owner' && (doiVaiTro || batMoi === 0)) {", "if (user.role === 'owner' && (doiVaiTro || req.body.is_active === false)) {", 1)], r'✗ A3\.8 '),
+  ('VS-CHUOI-FALSE-LA-BAT', [(US, "[false, 0, '0', 'false', ''].includes(v)", "[false, 0, '0', ''].includes(v)", 1)], r'✗ A3\.8 '),
+  ('VS-CHUOI-RONG-LA-BAT', [(US, "[false, 0, '0', 'false', ''].includes(v)", "[false, 0, '0', 'false'].includes(v)", 1)], r'✗ A3\.8 '),
   ('VS-CHUOI-0-LA-BAT', [(US, "[false, 0, '0', 'false', ''].includes(v)", '[false, 0].includes(v)', 1)], r'✗ A3\.8 '),
   ('BV-LO-LOI-USERS', [(US, "loiMayChu(res, err, 'quản lý nhân viên');", "res.status(500).json({ error: err.message });", 6)], r'✗ A3\.9 '),
   ('VS-BAM-DONG-BO', [(US, 'const hashedPassword = await bcrypt.hash(password, 10);', 'const hashedPassword = bcrypt.hashSync(password, 10);', 1)], r'✗ A(1\.9|3\.6) '),
