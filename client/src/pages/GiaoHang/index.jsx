@@ -5,6 +5,7 @@
  * MỘT lần (lỗi máy in không tự in lại — nút "In tem" trong chi tiết, tờ in lại ghi "IN LẠI · LẦN n").
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bike } from 'lucide-react';
 import { giaoHangApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { keuChuong } from '../../components/DonAppNoi';
@@ -21,7 +22,7 @@ const gio = (luc) => (luc ? String(luc).slice(11, 16) : '');
 const thoat = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** GIAO-3 B1: hàng của chuyến giao lỗi đang / đã trả về quán (máy chủ đọc từ Ahamove). */
-const traHang = (c) => (c.tra_hang === 'da_ve' ? `📦 Hàng đã về quán${c.tra_hang_luc ? ' lúc ' + gio(c.tra_hang_luc) : ''}`
+const traHang = (c) => (c.tra_hang === 'da_ve' ? `Hàng đã về quán${c.tra_hang_luc ? ' lúc ' + gio(c.tra_hang_luc) : ''}`
   : c.tra_hang === 'dang_tra' ? '↩ Đang trả hàng về quán' : '');
 
 /** Nút chính của thẻ: { chu, viec } — viec null = không bấm được (chỉ báo). */
@@ -131,7 +132,7 @@ export default function GiaoHang() {
         <div className="gh-the-dau"><b>{c.code}{c.app && <span className="gh-nhan-app">App</span>}</b><span>{c.km} km</span></div>
         <div>{c.ten} · {c.so_mon} món</div>
         {c.goi_luc_goi_y && <div className="gh-phu">Gọi tài xế lúc {gio(c.goi_luc_goi_y)}</div>}
-        {c.tai_xe?.ten && <div className="gh-phu">🛵 {c.tai_xe.ten}{c.tai_xe.bien_so ? ` · ${c.tai_xe.bien_so}` : ''}</div>}
+        {c.tai_xe?.ten && <div className="gh-phu"><Bike className="ic" size="1em" /> {c.tai_xe.ten}{c.tai_xe.bien_so ? ` · ${c.tai_xe.bien_so}` : ''}</div>}
         {c.chenh > 0 && <div className="gh-phu">Quán bù {vnd(c.chenh)}</div>}
         {c.loi && <div className="gh-loi">{c.loi}</div>}
         {traHang(c) && <div className="gh-phu">{traHang(c)}</div>}

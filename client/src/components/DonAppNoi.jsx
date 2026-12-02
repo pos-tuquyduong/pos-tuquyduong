@@ -4,6 +4,7 @@
 // trong tập id đã thấy ở danh sách quầy (localStorage). Danh sách chỉ có đơn ĐÃ TRẢ, nên đơn vào tập đúng lúc trả xong — không theo id lúc tạo
 // (đơn tạo trước mà trả sau vẫn kêu — soát vòng 1). Tải lại trang không kêu lại; máy chưa có tập thì lần đầu chỉ ghi, không kêu dồn đơn cũ.
 import { useState, useEffect } from 'react';
+import { Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import { tomDonApp, hienDai, chuDai } from '../utils/donAppDai';
@@ -91,11 +92,11 @@ export function DaiDonApp({ tom }) {
   return (
     <div role="status" style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 12px', fontWeight: 700, fontSize: 13,
-      background: tom.soMoi ? '#dc2626' : '#f59e0b', color: '#fff',
+      background: tom.soMoi ? 'var(--do)' : 'var(--vang)', color: 'var(--trang)',
     }}>
-      <span>🔔 {chuDai(tom, rong)}</span>
+      <span><Bell className="ic" size="1em" /> {chuDai(tom, rong)}</span>
       <button onClick={() => navigate('/don-app')} title="Đơn khách đặt qua App, đã trả tiền"
-        style={{ border: 'none', borderRadius: 999, padding: '4px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', background: '#fff', color: '#991b1b' }}>
+        style={{ border: 'none', borderRadius: 999, padding: '4px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', background: 'var(--trang)', color: 'var(--do-dam)' }}>
         Xem
       </button>
     </div>

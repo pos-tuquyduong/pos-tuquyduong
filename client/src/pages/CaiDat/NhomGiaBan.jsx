@@ -2,7 +2,7 @@
 // (POS-MOTNUTLUU-v1; BAO-1b: thanh "Có thay đổi chưa lưu"), nhóm đặc biệt, món tặng khách mới. MỘT thành phần, không còn bản ở Settings.
 // GON-MENU-2: nhóm món (thêm / đổi tên / thứ tự / hiện quầy / hiện App) và số phần topping tối đa chỉ còn ở Kho › Món & công thức (DanhSachMon.jsx).
 import { useState, useEffect, Fragment } from 'react';
-import { Save } from 'lucide-react';
+import { Save, CupSoda } from 'lucide-react';
 import { productsApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu } from '../../components/thongBaoKho.js';
 import ThanhLuu from '../../components/ThanhLuu';
@@ -81,7 +81,7 @@ export default function NhomGiaBan() {
   const soDoi = demThayDoi();
   return (
     <div className="card">
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.</p>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.</p>
       <div className="flex flex-between mb-2">
         <div className="card-title" style={{ margin: 0 }}>Quản lý giá bán</div>
         <button className={`btn ${soDoi > 0 ? 'btn-primary' : 'btn-outline'}`} onClick={luuTatCaThayDoi} disabled={saving || soDoi === 0}
@@ -100,7 +100,7 @@ export default function NhomGiaBan() {
             <th>Giá bán (VND)</th>
             <th>
               Áp dụng cho
-              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: '#9ca3af' }}>bấm để bật hoặc tắt</div>
+              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>bấm để bật hoặc tắt</div>
             </th>
             <th>Trạng thái</th>
             <th>Thông tin món</th>
@@ -111,20 +111,20 @@ export default function NhomGiaBan() {
             const khoa = khoaMon(p);
             const kieu = (bat) => ({
               fontSize: '0.75rem', padding: '3px 10px', borderRadius: 12, marginRight: 6, cursor: 'pointer',
-              background: bat ? '#fef3c7' : 'transparent', color: bat ? '#92400e' : '#9ca3af', border: bat ? 'none' : '1px dashed #d1d5db',
+              background: bat ? 'var(--vang-nhat)' : 'transparent', color: bat ? 'var(--vang-dam)' : 'var(--phu)', border: bat ? 'none' : '1px dashed var(--vien)',
             });
             const dacBiet = !!p.is_special_group;
             return (
               <Fragment key={khoa}>
                 <tr>
                   <td>
-                    <span style={{ marginRight: '0.25rem' }}>{p.icon || (p.category === 'tea' ? '🍵' : '🥤')}</span>
-                    <strong style={{ color: p.color || '#333' }}>{p.code}</strong>
+                    <span style={{ marginRight: '0.25rem' }}>{p.icon || <CupSoda className="ic" size="1em" />}</span>
+                    <strong style={{ color: p.color || 'var(--chu)' }}>{p.code}</strong>
                   </td>
                   <td>{p.name}</td>
                   <td>
-                    <span style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', background: p.category === 'tea' ? '#fffbeb' : '#f0fdf4',
-                      color: p.category === 'tea' ? '#f59e0b' : '#22c55e', fontSize: '0.85rem' }}>
+                    <span style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', background: p.category === 'tea' ? 'var(--vang-nhat)' : 'var(--luc-nhat)',
+                      color: p.category === 'tea' ? 'var(--vang)' : 'var(--luc)', fontSize: '0.85rem' }}>
                       {p.nhom_ten || p.category}
                     </span>
                   </td>
@@ -153,7 +153,7 @@ export default function NhomGiaBan() {
                   </td>
                 </tr>
                 {monMoThongTin === khoa && (
-                  <tr><td colSpan={7} style={{ background: '#f9fafb' }}>
+                  <tr><td colSpan={7} style={{ background: 'var(--kem)' }}>
                     <FormThongTinMon mon={p} onXong={(tt) => sua(khoa, tt)} />
                   </td></tr>
                 )}

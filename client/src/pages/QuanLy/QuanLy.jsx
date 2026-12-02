@@ -33,7 +33,7 @@ export default function QuanLy() {
       </header>
       <div className="page-content">
         {hasPermission('manage_settings') && <CongQr />}
-        {chuoi.trim() === '' && <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '0.5rem' }}>Gõ: PIN, giờ mở cửa, hạng Vàng, máy in…</div>}
+        {chuoi.trim() === '' && <div style={{ fontSize: '0.8rem', color: 'var(--phu)', marginBottom: '0.5rem' }}>Gõ: PIN, giờ mở cửa, hạng Vàng, máy in…</div>}
         {nhom.length === 0 && <div className="text-gray" style={{ padding: '1rem 0' }}>{chuoi.trim() === ''
           ? 'Tài khoản này chưa có mục nào ở đây. Khách hàng, Đơn hàng và Kho mở ở menu chính.' : `Không có mục nào khớp "${chuoi}".`}</div>}
         <div className="ql-luoi">
@@ -51,11 +51,11 @@ export default function QuanLy() {
             );
           })}
         </div>
-        <div style={{ fontSize: '0.8rem', color: '#64748b', margin: '1rem 0' }}>Mỗi nút mở thẳng đúng màn. Một món chỉ sửa ở MỘT chỗ.</div>
+        <div style={{ fontSize: '0.8rem', color: 'var(--phu)', margin: '1rem 0' }}>Mỗi nút mở thẳng đúng màn. Một món chỉ sửa ở MỘT chỗ.</div>
         {user?.role === 'owner' && (   // KH-SDT-1: ngoài các nhóm (menu.js); chỉ chủ quán
           <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', maxWidth: 360 }}>
             <b>Dọn dữ liệu thử</b>
-            <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Chạy một lần trước khai trương</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Chạy một lần trước khai trương</span>
             <div><Link to="/don-thu" className="btn btn-outline">Mở</Link></div>
           </div>
         )}

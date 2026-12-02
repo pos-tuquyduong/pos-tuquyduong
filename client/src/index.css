@@ -54,6 +54,9 @@
   --do-nhat: #fee2e2;
   --luc: #3f7a45;
   --luc-nhat: #e1eedc;
+  --lam: #29406b;          /* GIAO-DIEN-5 E: màu nhấn thứ ba (thay xanh dương / tím rải trong các màn) — cùng gam .ql-mau-lam */
+  --lam-nhat: #dde4f1;
+  --trang: #ffffff;        /* chữ trên nền màu đậm */
   --font-chu: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-chu-dep: 'Playfair Display', Georgia, serif;
 }
@@ -715,6 +718,9 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
   /* Inputs */
   .input, .select { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+  /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px ở điện thoại — nút / ô nhập / ô chọn dùng lớp chung, và nút / ô nhập trần (chỉ có style nội dòng, không có lớp). Ô tick giữ cỡ riêng. */
+  .btn, .input, .select, .form-input { min-height: 44px; }
+  .main-content button:not([class]), .main-content select:not([class]), .main-content input:not([class]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]) { min-height: 44px; }
 
   /* Alert */
   .alert { font-size: 0.85rem; padding: 0.5rem 0.75rem; }
