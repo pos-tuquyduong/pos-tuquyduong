@@ -2,7 +2,7 @@
 // qua PUT /settings (máy chủ kiểm giá trị). BAO-1b: báo qua thông báo chung + chữ đỏ dưới nút Lưu (thẻ nằm cùng tab Giờ hoạt động nên KHÔNG gắn
 // thêm thanh "chưa lưu" — hai thanh cố định sẽ chồng nhau; nút Lưu riêng của thẻ vẫn ở ngay dưới ô). Máy nào kêu do công tắc "Máy ở quán" ở màn Đơn App (riêng từng máy).
 import { useState, useEffect } from 'react';
-import { Save } from 'lucide-react';
+import { Save, Bell } from 'lucide-react';
 import { api } from '../utils/api';
 import { TIENG_CHUONG, AM_LUONG_MAC_DINH, keuChuong } from './DonAppNoi';
 import { baoXong, baoLoiTu, lyDoLoi } from './thongBaoKho.js';
@@ -37,9 +37,9 @@ export default function CaiDatChuong() {
   };
 
   return (
-    <div style={{ marginTop: '1.5rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🔔 Chuông đơn App</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+    <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--vien)', paddingTop: '1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Bell className="ic" size="1em" /> Chuông đơn App</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Áp cho cả quán. Chỉ máy bật "Máy ở quán" (màn Đơn App) mới kêu — mỗi đơn mới kêu một lần.
       </p>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>

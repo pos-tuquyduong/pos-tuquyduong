@@ -191,17 +191,18 @@ async function main() {
   const stg = boChuThichJs(settings);
   k('B2c bảng rộng của Cài đặt (nhân viên · gói · quà · khôi phục) cuộn ngang TRONG khung .table-responsive, không kéo cả trang (Chrome đo: /settings?the=users 625 → 390)', L(G('.table-responsive', 'overflow-x')) === 'auto' && dem(stg, /<div className="table-responsive">\s*<table className="table"/g) >= 4);
   k('B2d Bán hàng điện thoại: .bh có lề hai bên (padding 0 10px) — tên quán và thẻ món không dính mép màn; máy tính không đổi', /^0 10px$/.test(L(GB('.bh', 'padding', 390))) && L(GB('.bh', 'padding', 1280)) === '');
+  k('B2f Giao hàng điện thoại: .gh có lề (padding 0.5rem) — nút ← và hàng tab không dính mép màn; máy tính không đổi', (() => { const lg = phanTich(DOCCL('pages', 'GiaoHang', 'giaoHang.css')); return L(giaTri(lg, '.gh', 'padding', 390)) === '0.5rem' && giaTri(lg, '.gh', 'padding', 1280) === undefined; })(), String(giaTri(phanTich(DOCCL('pages', 'GiaoHang', 'giaoHang.css')), '.gh', 'padding', 390)));
   k('B2e Mẫu hoá đơn: nút nhỏ (preset / cỡ / căn lề) ≥ 44 px ở điện thoại', /\.preset-btn, \.size-btn, \.align-btn \{ min-height: 44px; min-width: 44px; \}/.test(DOCCL('pages', 'InvoiceSettings.jsx')));
 
   muc('E · màn mở từ Quản lý theo kiểu giao diện mới — màu bằng biến chung, không emoji');
   const lietKeCaiDat = (() => { try { return fs.readdirSync(CL('pages', 'CaiDat')).filter((f) => /\.jsx$/.test(f)).sort().map((f) => ['pages', 'CaiDat', f]); } catch { return []; } })();
   const FILE_E = [['pages', 'Settings.jsx'], ['pages', 'DiscountCodes.jsx'], ['pages', 'Refunds.jsx'], ['pages', 'DonThu.jsx'], ['pages', 'Reports.jsx'], ['pages', 'DonApp.jsx'], ['pages', 'Orders.jsx'],
-    ['components', 'DoiSoat.jsx'], ['components', 'SoSach.jsx'], ['components', 'ViKhach.jsx'], ['components', 'DonAppNoi.jsx'], ['pages', 'QuanLy', 'QuanLy.jsx'], ...lietKeCaiDat];
+    ['components', 'DoiSoat.jsx'], ['components', 'SoSach.jsx'], ['components', 'ViKhach.jsx'], ['components', 'DonAppNoi.jsx'], ['components', 'CaiDatChuong.jsx'], ['pages', 'QuanLy', 'QuanLy.jsx'], ...lietKeCaiDat];
   const hexE = [];
   for (const f of FILE_E) for (const m of boChuThichJs(DOCCL(...f)).matchAll(/#[0-9a-fA-F]{3,8}\b/g)) hexE.push(`${f[f.length - 1]}: ${m[0]}`);
   k('E1a các màn E1 (Cài đặt + mọi thẻ CaiDat/*, Mã giảm giá, Hoàn tiền, Đơn thu, Hôm nay / Báo cáo + Đối soát + Sổ sách + Ví khách, Đơn App, Đơn hàng, Quản lý) KHÔNG còn mã màu hex cứng trong mã — màu qua biến chung var(--…)', FILE_E.length >= 25 && hexE.length === 0, `${hexE.length} mã, vd: ${hexE.slice(0, 5).join(' ‖ ')}`);
   const emojiE = [];
-  for (const f of [...FILE_E, ['pages', 'InvoiceSettings.jsx'], ['pages', 'GiaoHang', 'index.jsx']]) for (const d of emojiTrongMa(DOCCL(...f))) emojiE.push(`${f[f.length - 1]}: ${d}`);
+  for (const f of [...FILE_E, ['pages', 'InvoiceSettings.jsx'], ['pages', 'GiaoHang', 'index.jsx'], ['components', 'QrScanModal.jsx']]) for (const d of emojiTrongMa(DOCCL(...f))) emojiE.push(`${f[f.length - 1]}: ${d}`);
   k('E1b không emoji / ký hiệu ✓ ✕ ⚠ trong mã của các màn E1 + Mẫu hoá đơn + Giao hàng (nút, tiêu đề, nhãn — đã đổi sang icon lucide)', emojiE.length === 0, `${emojiE.length} dòng, vd: ${emojiE.slice(0, 3).join(' ‖ ')}`);
   const bienDung = new Set(), bienCo = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
   for (const f of FILE_E) for (const m of DOCCL(...f).matchAll(/var\((--[a-z0-9-]+)\)/g)) bienDung.add(m[1]);
