@@ -22,7 +22,6 @@ BK, KT = 'server/routes/backup.js', 'kiem_tra_truoc_khi_giao.js'
 BAI = 'thu_BAOMATPOS1.js'
 FILE_DOI = [AU, MW, US, PC, BK]
 FILE_MOI = [GM, 'server/nang_cap/044_phien_nhan_vien.js']
-LOI_CHUNG = "res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });"
 GIU = "  const luot = giuLuot(khoa(id), '');\n  if (luot.chan) return { loi: [429, 'QUA_NHIEU_LAN', `Gõ sai quá nhiều lần — thử lại sau ${luot.phut} phút`] };\n"
 SO_SAI = "return { loi: [400, 'MAT_KHAU_SAI', 'Mật khẩu đăng nhập không đúng'] };"
 DIEU_KIEN = "(dich?.role !== 'owner' && vaiTroMoi !== 'owner')"
@@ -35,6 +34,7 @@ DOT_BIEN = [
   ('BV-GIU-LUOT', [(GM, GIU, '', 1)], r'✗ A1\.1b '),
   ('VS-GIU-SAU-SO', [(GM, GIU, '', 1), (GM, SO_SAI, "{ const l = giuLuot(khoa(id), ''); return { loi: l.chan ? [429, 'QUA_NHIEU_LAN', 'x'] : [400, 'MAT_KHAU_SAI', 'x'] }; }", 1)], r'✗ A1\.(1c|4b?) '),
   ('VS-NGUONG-6', [(GH, 'const SAI_TOI_DA_CAP = 5;', 'const SAI_TOI_DA_CAP = 6;', 1)], r'✗ A1\.1b '),
+  ('VS-TRAN-20-THANH-21', [(GH, 'const SAI_TOI_DA_IP = 20;', 'const SAI_TOI_DA_IP = 21;', 1)], r'✗ A1\.2c '),
   ('BV-DAT-LAI-DEM', [(GM, "  dangNhapDung(khoa(id), '');\n", '', 1)], r'✗ A1\.2b '),
   ('VS-DEM-CHUNG-MOI-NGUOI', [(GM, 'const khoa = (id) => `nv#${id}`;', "const khoa = (id) => 'nv#chung';", 1)], r'✗ A1\.8 '),
   ('VS-HET-HAN-16', [(GH, 'const KHOA_PHUT = 15;', 'const KHOA_PHUT = 16;', 1)], r'✗ A1\.3b '),
@@ -42,8 +42,12 @@ DOT_BIEN = [
   ('BV-KIEU-CHUOI-MOI', [(GM, "if (typeof mk !== 'string') return", 'if (mk === undefined) return', 1)], r'✗ A1\.5c '),
   ('VS-72-KY-TU', [(GM, 'Buffer.byteLength(mk) > MAT_KHAU_TOI_DA_BYTE', 'mk.length > MAT_KHAU_TOI_DA_BYTE', 1)], r'✗ A1\.5d '),
   ('VS-TOI-THIEU-7', [(GM, 'mk.length < MAT_KHAU_TOI_THIEU', 'mk.length <= MAT_KHAU_TOI_THIEU', 1)], r'✗ A1\.5f '),
-  ('BV-LO-LOI-DOI-MK', [(AU, LOI_CHUNG, "res.status(500).json({ error: err.message, code: 'LOI_MAY_CHU' });", 1)], r'✗ A1\.6 '),
-  ('BV-LO-LOI-XAC-THUC', [(MW, "return " + LOI_CHUNG, "return res.status(500).json({ error: err.message, code: 'LOI_MAY_CHU' });", 1)], r'✗ A1\.6b '),
+  ('BV-LO-LOI-DOI-MK', [(AU, "loiMayChu(res, err, 'đổi mật khẩu');", "res.status(500).json({ error: err.message });", 1)], r'✗ A1\.6 '),
+  ('BV-LO-LOI-XAC-THUC', [(MW, "return loiMayChu(res, err, 'xác thực');", "return res.status(500).json({ error: err.message });", 1)], r'✗ A1\.6b '),
+  ('BV-LO-LOI-KIEM-QUYEN', [(MW, "return loiMayChu(res, err, 'kiểm quyền');", "return res.status(500).json({ error: err.message });", 1)], r'✗ A1\.6c '),
+  ('BV-LO-LOI-ME', [(AU, "loiMayChu(res, err, 'đọc người dùng');", "res.status(500).json({ error: err.message });", 1)], r'✗ A1\.6c '),
+  ('VS-LOI-CHUNG-LO-CHU', [(MW, "  return res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });", "  return res.status(500).json({ error: err.message, code: 'LOI_MAY_CHU' });", 1)], r'✗ A(1\.6|3\.9) '),
+  ('BV-LO-LOI-SAO-LUU', [(BK, "loiMayChu(res, err, 'sao lưu');", "res.status(500).json({ error: err.message });", 3)], r'✗ B3 '),
   ('BV-PIN-DEM-RIENG', [(PC, "  const so = await soMatKhauNhanVien(user.id, String(matKhau ?? ''));\n  if (so.loi) return so;\n",
                          "  const u = await queryOne('SELECT password FROM pos_users WHERE id = ?', [user.id]);\n"
                          "  if (!u || !(await bcrypt.compare(String(matKhau ?? ''), String(u.password || '')))) return { loi: [400, 'MAT_KHAU_SAI', 'sai'] };\n", 1)], r'✗ A2\.1 '),
@@ -55,12 +59,16 @@ DOT_BIEN = [
   ('VS-CHI-XET-DICH', [(US, DIEU_KIEN, "(dich?.role !== 'owner')", 1)], r'✗ A3\.(1|2b) '),
   ('VS-CHI-XET-VAI-TRO-MOI', [(US, DIEU_KIEN, "(vaiTroMoi !== 'owner')", 1)], r'✗ A3\.(2c|3) '),
   ('BV-VAI-TRO-LA-TAO', [(US, 'if (!VAI_TRO.includes(role)) return', 'if (false) return', 1)], r'✗ A3\.4 '),
-  ('BV-VAI-TRO-LA-SUA', [(US, 'if (vaiTroMoi !== null && !VAI_TRO.includes(vaiTroMoi)) return', 'if (false) return', 1)], r'✗ A3\.4b '),
+  ('BV-VAI-TRO-LA-SUA', [(US, 'if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return', 'if (false) return', 1)], r'✗ A3\.4b '),
+  ('VS-KIEM-VAI-TRO-CA-KHI-GIU', [(US, 'if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return', 'if (vaiTroMoi !== null && !VAI_TRO.includes(vaiTroMoi)) return', 1)], r'✗ A3\.4c '),
+  ('BV-KIEU-TEN-DANG-NHAP', [(US, "if (typeof username !== 'string' || !username.trim() ||", 'if (!username ||', 1)], r'✗ A3\.12 '),
+  ('BV-KIEU-TEN-HIEN-THI', [(US, "if (display_name !== undefined && display_name !== null && typeof display_name !== 'string') {", 'if (false) {', 1)], r'✗ A3\.12 '),
+  ('VS-CHAN-CA-CHU-QUAN', [(US, "if (req.user.role === 'owner' || (dich?.role", "if ((dich?.role", 1)], r'✗ A3\.7 '),
   ('BV-TU-DOI-VAI-TRO', [(US, 'if (doiVaiTro && Number(user.id) === Number(req.user.id)) {', 'if (false) {', 1)], r'✗ A3\.5 '),
   ('VS-TU-DOI-CHAN-CA-GIU-NGUYEN', [(US, 'if (doiVaiTro && Number(user.id) === Number(req.user.id)) {', 'if (vaiTroMoi !== null && Number(user.id) === Number(req.user.id)) {', 1)], r'✗ A3\.5b '),
   ('BV-OWNER-CUOI-SO-0', [(US, "if (user.role === 'owner' && (doiVaiTro || batMoi === 0)) {", "if (user.role === 'owner' && (doiVaiTro || req.body.is_active === false)) {", 1)], r'✗ A3\.8 '),
   ('VS-CHUOI-0-LA-BAT', [(US, "[false, 0, '0', 'false', ''].includes(v)", '[false, 0].includes(v)', 1)], r'✗ A3\.8 '),
-  ('BV-LO-LOI-USERS', [(US, LOI_CHUNG, "res.status(500).json({ error: err.message, code: 'LOI_MAY_CHU' });", 1)], r'✗ A3\.9 '),
+  ('BV-LO-LOI-USERS', [(US, "loiMayChu(res, err, 'quản lý nhân viên');", "res.status(500).json({ error: err.message });", 6)], r'✗ A3\.9 '),
   ('VS-BAM-DONG-BO', [(US, 'const hashedPassword = await bcrypt.hash(password, 10);', 'const hashedPassword = bcrypt.hashSync(password, 10);', 1)], r'✗ A(1\.9|3\.6) '),
   # ── A4: số phiên ──
   ('BV-SO-PHIEN', [(MW, SO_PV, 'if (false) {', 1)], r'✗ A4\.1 '),
