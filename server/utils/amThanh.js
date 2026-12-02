@@ -12,6 +12,13 @@ const DO_DAI_PHIEN_BAN = 12;                        // ký tự đầu của bă
 const CACHE_AM_THANH = 'public, max-age=31536000, immutable';   // đường dẫn đã mang phiên bản → nhớ lâu an toàn
 const AM_LUONG_MAC_DINH = 70;
 
+// Hai lỗi, hai câu, MỖI câu một chỗ (AM-THANH-SUA-1). Quầy dựng cùng khuôn từ `gioi_han` máy chủ trả (client/src/pages/CaiDat/AmThanh.jsx).
+const GIAY_DE_CAT = THOI_LUONG_TOI_DA_MS / 1000 - 1;   // máy nhận tới 6 giây, câu báo nói "dưới 5" để chừa biên cho người cắt tiếng
+/** 413 (tệp vượt dung lượng). Máy chủ chưa đọc hết thân nên không biết số byte của tệp (quầy biết, nói số KB của tệp). */
+const loiQuaLon = () => `Tệp nặng quá, tối đa ${GIOI_HAN_AM_THANH / 1024} KB — hãy dùng .mp3 hoặc .m4a`;
+/** 400 (tiếng vượt thời lượng). */
+const loiQuaDai = () => `Tiếng dài quá — cắt còn dưới ${GIAY_DE_CAT} giây rồi tải lại`;
+
 // Hộp ftyp là của MỌI tệp ISO-BMFF (cả ảnh HEIC / AVIF, video) — chỉ nhận nhãn của tiếng / mp4 thường; nhãn ảnh (heic, avif, mif1…) bị từ chối.
 const NHAN_MP4_AM_THANH = ['M4A ', 'M4B ', 'M4P ', 'f4a ', 'mp41', 'mp42', 'isom', 'iso2', 'iso3', 'iso4', 'iso5', 'iso6', 'dash',
   '3gp1', '3gp2', '3gp4', '3gp5', '3gp6', '3g2a', '3g2b', '3g2c'];   // iso3–iso6: mp4 phân mảnh / máy ghi âm Android; 3gp / 3g2: ghi âm điện thoại
@@ -56,5 +63,5 @@ function khoaAmThanhSai(settings) {
 
 module.exports = {
   GIOI_HAN_AM_THANH, SO_TIENG_TOI_DA, THOI_LUONG_TOI_DA_MS, TEN_TOI_DA, DO_DAI_PHIEN_BAN, CACHE_AM_THANH, AM_LUONG_MAC_DINH,
-  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh, khoaAmThanhSai,
+  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh, khoaAmThanhSai, loiQuaLon, loiQuaDai,
 };
