@@ -154,7 +154,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
 
   // ═══ C3 — ba thao tác thử tay, bằng Chrome ═══
   logGoc('\n== C3 thử tay (390 px)');
-  {
+  if (arg('--bo-c3', '') !== '1') {   // bản "trước" (cây gốc) chưa có nút ← / menu Thêm nên bỏ phần thử tay
     const ctx = await trinhDuyet.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addInitScript((t) => { try { localStorage.setItem('pos_token', t); } catch { /* bỏ */ } }, the);
     const trang = await ctx.newPage();
