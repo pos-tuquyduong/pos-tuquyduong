@@ -312,10 +312,10 @@ async function main() {
     ca('A3.4c K5 dữ liệu cũ: tài khoản vai trò ngoài danh sách sửa tên (màn gửi lại role cũ) → 200', c.status === 200 && (await nd(id.cuAdmin)).display_name === 'Tên mới', tt(c));
     const { spawnSync } = require('child_process');
     const con = spawnSync(process.execPath, [__filename, '--con-object'], { cwd: GOC, encoding: 'utf8', timeout: 120000 });
-    const kq = JSON.parse((String(con.stdout).match(/KQ_CON (.*)/) || [])[1] || 'null');
+    const kqCon = JSON.parse((String(con.stdout).match(/KQ_CON (.*)/) || [])[1] || 'null');
     ca('A3.12 object ở username / role / display_name → 400 (YEU_CAU_KHONG_HOP_LE / VAI_TRO_KHONG_HOP_LE), máy chủ KHÔNG sập (tiến trình con)',
-      con.status === 0 && JSON.stringify(kq) === JSON.stringify(['400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE', '400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE']),
-      [con.status, con.signal, kq, String(con.stderr).slice(-200)]);
+      con.status === 0 && JSON.stringify(kqCon) === JSON.stringify(['400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE', '400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE']),
+      [con.status, con.signal, kqCon, String(con.stderr).slice(-200)]);
   }
   {
     const a = await p(id.admin, { role: 'staff' }, VE.admin);
