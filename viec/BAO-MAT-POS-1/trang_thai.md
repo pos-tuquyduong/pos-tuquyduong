@@ -120,3 +120,37 @@ BÀI HỌC:
 - Bài thử: 70 đạt · 0 hỏng (HEAD 462594fa); trên gốc 5 đạt · 65 hỏng. Đột biến: ĐỐI CHỨNG XANH 70/0 · TỔNG 50 · BẮT 50 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - Tên đột biến mới vòng 1: VS-TRAN-20-THANH-21, BV-LO-LOI-KIEM-QUYEN, BV-LO-LOI-ME, VS-LOI-CHUNG-LO-CHU, BV-LO-LOI-SAO-LUU, VS-KIEM-VAI-TRO-CA-KHI-GIU,
   BV-KIEU-TEN-DANG-NHAP, BV-KIEU-TEN-HIEN-THI, VS-CHAN-CA-CHU-QUAN.
+
+## Soát độc lập — vòng 2 (/ra-soat, chép nguyên văn)
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không ra ngoài Phạm vi, không đụng file Cấm. Đường chặn chính A1–A4 đúng, các lỗi vòng 1 đã sửa đúng, chỉ còn đúng một vế cùng khuôn với lỗi vòng 1 chưa có ca thử)
+
+Đã kiểm lại 6 lỗi vòng 1: users.js:58 / :99 kiểm kiểu → ca A3.12 (tiến trình con), BV-KIEU-TEN-HIEN-THI chạy lại BẮT; vế chủ quán đi qua (users.js:23) → VS-CHAN-CA-CHU-QUAN BẮT ở A3.7;
+trần 20 lần sai: chú thích gioiHanMatKhau.js:4–5 + ke_hoach 9.1 đúng với gioiHanDangNhap.js:39–50, ca A1.2c + VS-TRAN-20-THANH-21; loiMayChu (middleware/auth.js:26–30) gọi traLoiKho trước,
+dùng ở middleware :94 :128, auth.js:131, backup.js:264/:323/:404, mọi route users.js trừ :253 (Cấm), VS-LOI-CHUNG-LO-CHU BẮT; Q6 DELETE users.js:278–281 đúng đề xuất, không đi tới được,
+đã ghi CHƯA KIỂM; kiểm vai trò chỉ khi đổi users.js:107–110, ca A3.4c. Chạy lại: thu_BAOMATPOS1 70/0; dot_bien 3 tên BẮT 3/3.
+
+LỖI TÌM ĐƯỢC:
+- server/routes/users.js:77 — POST ghi display_name chỉ khi là chữ (`(typeof display_name === 'string' && display_name) || username`) — phép chặn object rơi xuống SQL (thử thẳng @libsql/client với {x:1} → panic, thoát 134). Bài thử không có ca POST display_name object; đột biến tay `display_name || username` → 70/0 SỐNG. Bảng "Vòng sửa 1" ghi như đã phủ hết. — K3 + K4 (NHẸ). Sửa: thêm vào tiến trình con POST display_name {x:1} mong 201 + không sập, đột biến BV-KIEU-TEN-HIEN-THI-TAO.
+- cong_cu/thu_BAOMATPOS1.js:430–431 (A3.8b "hạ owner cuối → bị từ chối") — admin tự hạ mình bị chặn ở users.js:111 (KHONG_TU_DOI_VAI_TRO) trước luật owner cuối :116; ca chỉ kiểm status >= 400. Tên một đằng, kiểm một nẻo. — K3 (NHẸ). Kiểm đúng 403 KHONG_TU_DOI_VAI_TRO, đổi tên.
+- trang_thai.md bảng "Vòng sửa 1" dòng đầu — ghi đã sửa kiểm kiểu username / display_name trong khi vế POST display_name chưa có ca. — K1 (NHẸ).
+
+NGHI NGỜ:
+- users.js:116 — vế doiVaiTro của luật owner cuối không che gì nữa; chỉ còn chặn oan: owner đang bật duy nhất hạ một owner ĐÃ TẮT → 400 CHU_QUAN_CUOI. Có từ trước, K5 nhẹ — ghi Phát hiện.
+- users.js:145–155 + Q1: người có manage_users tự đặt lại mật khẩu CỦA MÌNH không cần mật khẩu cũ → ai cầm vé của họ vượt phép "phải biết mật khẩu cũ" của A1, chiếm tài khoản lâu dài, đặt PIN chủ quán nếu chưa có. Chủ quán chấp nhận Q1 cho chủ quán; ghi Phát hiện cho cả quản lý.
+- Đua (users.js:277–285 DELETE, :116–131 PUT): hai owner xoá / hạ nhau cùng lúc → cả hai qua phép đếm, còn 0 owner. Có từ trước, rất hiếm.
+- middleware/auth.js:52 SELECT * mỗi yêu cầu kéo băm mật khẩu chỉ để chịu máy chưa có cột, trong khi users.js:129/:155, auth.js:148 vẫn cần cột — chịu lỗi một nửa (vòng 1 đã nêu).
+- Bước 044: themCot chép _sao_luu_044_pos_users mang cả băm mật khẩu, nằm mãi trong CSDL (khuôn chung chay.js:27; không lộ qua sao lưu vì danh sách bảng cố định).
+- Q7 (backup.js:219–223): khôi phục vào kho TRỐNG thì chỉ còn tài khoản gieo admin / admin123 (database.js:1038–1043) — nên ghi vào hướng dẫn khôi phục.
+
+NGHIỆM THU: 5/7 mục có bằng chứng · mục thiếu: A6 một phần (vế POST display_name users.js:77 chưa ca / đột biến); A7 (/ra-soat vòng 2 KHÔNG ĐẠT; /soat-bao-mat, cong.js chay chưa chạy; npm test --day-du đang chạy).
+A1: auth.js:139–155, gioiHanMatKhau.js:18–33; ca A1.1–A1.9, A1.2c, A1.6c. A2: pinChuQuan.js:41–42; A2.1–A2.3b. A3: users.js:22–26, :58–62, :99–122, :152, :268; A3.1–A3.12.
+A4: middleware/auth.js:71–76, auth.js:19–23 + :147–151, users.js:129–131 + :155, 044; A4.1–A4.10. A5: bảng K4 ke_hoach mục 4 (số dòng đã trôi; dòng backup.js bị mục 9.6 thay).
+Đường tiền: không đụng; vé cũ không pv vẫn nhận (A4.5, A4.6); gia_lap/chay.js:249 + hơn 80 bài ký {userId} trơn chạy được. P1: không đổi client. Settings.jsx:563–567, :590, :613 đi qua đúng.
+
+CHƯA SOÁT ĐƯỢC: chưa chạy lại đủ 50 đột biến (3 tên + 1 đột biến tay SỐNG); chưa thử Turso thật (object vào tham số, ghi.changes UPDATE có điều kiện); chưa xem pos_users production; chưa có cong.js chay, npm test --day-du; chưa thử tay màn Nhân viên.
+
+BÀI HỌC:
+- KHOÁ: mỗi `typeof X === 'string'` / `!== 'string'` trong server/routes đặt để chặn object rơi xuống SQL phải có ca gửi object ở ĐÚNG route + phương thức; bộ kiểm có thể đối chiếu số chỗ typeof <trường> trong routes với số chỗ trường đó mang object trong bài thử.
+- NGUYÊN TẮC: sửa theo lời soát "phép X chưa có ca" → grep CẢ FILE mọi chỗ cùng phép, mỗi chỗ một ca + một đột biến, rồi mới ghi "đã sửa" (K4 áp vào chính vòng sửa).
+- NGUYÊN TẮC: thêm luật chặn chạy TRƯỚC một luật cũ → rà ca của luật cũ còn đi tới luật đó không, vế cũ còn che gì hay chỉ chặn oan (K3/K5).
+- BỎ: không có.
