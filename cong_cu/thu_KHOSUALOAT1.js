@@ -335,6 +335,7 @@ async function main() {
   k('S19a 4 tổ hợp (ql chỉnh tay 1/0 × nv cần duyệt 0/1) → đúng 9 dòng quyền mỗi lần (quản lý chỉnh tay = khoá cũ; nhân viên xuất không duyệt = khoá cũ "0")',
     !toHop.length, toHop.join(' | '));
   await quyen('manager', 'kho_chinh_tay', 0);
+  await caiDat('kho_ql_chinh_tay', '1');   // khoá cũ nói "1" — bước chép đè (OR REPLACE) sẽ đổi dòng 0 chủ quán vừa đặt
   const truocChayLai = await docBa();
   try { await buoc.chay(tx0, { themCot: async () => {} }); } catch { /* đỏ ở ca dưới */ }
   k('S19b chạy lại bước 044 → KHÔNG đổi (lựa chọn chủ quán đã sửa sau đó giữ nguyên)', (await docBa()) === truocChayLai && /manager\.kho_chinh_tay=0/.test(truocChayLai), truocChayLai);
@@ -345,13 +346,13 @@ async function main() {
   await caiDat('kho_ql_chinh_tay', '1');
   await quyen('manager', 'kho_chinh_tay', 0);
   const ton1 = await goi('ql', 'GET', '/kho/ton');
-  const ct1 = await goi('ql', 'POST', '/kho/chinh-tay', { ly_do: 'đếm lại', nguyen_lieu_id: daoLo, thuc: 0.9 });
+  const ct1 = await goi('ql', 'POST', '/kho/chinh-tay', { ly_do: 'đếm lại', nguyen_lieu_id: daoLo, thuc: 0.9, moc: ton1.moc, moc_luc: ton1.moc_luc });
   k('S20a khoá cũ kho_ql_chinh_tay = "1" nhưng quyền kho_chinh_tay = 0 → quản lý KHÔNG chỉnh tay (GET /ton duoc_chinh_tay false, POST 403)',
     ton1.duoc_chinh_tay === false && ct1.status === 403, `${ton1.duoc_chinh_tay} · ${moTa(ct1)}`);
   await caiDat('kho_ql_chinh_tay', '0');
   await quyen('manager', 'kho_chinh_tay', 1);
   const ton2 = await goi('ql', 'GET', '/kho/ton');
-  const ct2 = await goi('ql', 'POST', '/kho/chinh-tay', { ly_do: 'đếm lại', nguyen_lieu_id: daoLo, thuc: 0.9 });
+  const ct2 = await goi('ql', 'POST', '/kho/chinh-tay', { ly_do: 'đếm lại', nguyen_lieu_id: daoLo, thuc: 0.9, moc: ton2.moc, moc_luc: ton2.moc_luc });
   k('S20b (K5) quyền kho_chinh_tay = 1 (khoá cũ "0") → quản lý chỉnh tay được (duoc_chinh_tay true, POST không 403)', ton2.duoc_chinh_tay === true
     && ct2.status === 200, `${ton2.duoc_chinh_tay} · ${moTa(ct2)}`);
   const ct3 = await goi('chu', 'GET', '/kho/ton');
@@ -363,8 +364,8 @@ async function main() {
   await caiDat('kho_px_nv_can_duyet', '1');
   await quyen('staff', 'kho_xuat_khong_duyet', 1);
   const ps2 = await ps('ps-2');
-  k('S20d nhân viên xuất (phát sinh): khoá cũ "0" mà quyền 0 → CHỜ duyệt; quyền 1 mà khoá cũ "1" → tự duyệt (K5)', ps1.trang_thai === 'cho_duyet'
-    && ps2.trang_thai === 'da_duyet', `${moTa(ps1)} ${ps1.trang_thai} / ${moTa(ps2)} ${ps2.trang_thai}`);
+  k('S20d nhân viên xuất (phát sinh): khoá cũ "0" mà quyền 0 → CHỜ duyệt; quyền 1 mà khoá cũ "1" → tự duyệt (K5)', ps1.phieu?.trang_thai === 'cho_duyet'
+    && ps2.phieu?.trang_thai === 'da_duyet', `${moTa(ps1)} ${ps1.phieu?.trang_thai} / ${moTa(ps2)} ${ps2.phieu?.trang_thai}`);
   await quyen('staff', 'kho_xuat_khong_duyet', 0);
   const cd = await goi('chu', 'GET', '/kho/cai-dat-viec');
   const cdPut = await goi('chu', 'PUT', '/kho/cai-dat-viec', { ql_chinh_tay: 1 });
