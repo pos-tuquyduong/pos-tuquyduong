@@ -5,7 +5,7 @@
 
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, queryOne, run } = require('../database');
+const { query, queryOne, run, traLoiKho } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
@@ -16,6 +16,7 @@ const router = express.Router();
 const VAI_TRO = ['owner', 'manager', 'staff'];
 const bao = (res, [status, code, error]) => res.status(status).json({ error, code });
 const loiMayChu = (res, err) => {
+  if (traLoiKho(res, err)) return;   // KET-NOI-1: lỗi mạng tới kho → 503 KHO_MAT_KET_NOI
   console.error('Lỗi quản lý nhân viên:', err);
   res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
 };
