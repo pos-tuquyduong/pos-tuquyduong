@@ -139,7 +139,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
         const gio = await do6('trang giỏ');
         await trang.screenshot({ path: path.join(GOC_ANH, `${TIEN_TO}_d6_trang_gio_${rong}.png`) });
         k(`D6 ${rong}: trang giỏ — gap = phần nhô (26 ± 4)`, Math.abs(gio.gap - 26) <= 4, `gap ${gio.gap}`);
-        const giao = trang.getByRole('button', { name: /Giao hàng/ });
+        const giao = trang.getByRole('button', { name: /Giao hàng · Ahamove/ });
         if (await giao.count()) { await giao.first().click().catch(() => {}); await trang.waitForTimeout(400); const kg = await do6('có khung giao'); k(`D6 ${rong}: có khung giao — gap = phần nhô (26 ± 4)`, Math.abs(kg.gap - 26) <= 4, `gap ${kg.gap}`); await trang.screenshot({ path: path.join(GOC_ANH, `${TIEN_TO}_d6_khung_giao_${rong}.png`) }); }
       }
     } else logGoc('    (kho thử không có món bán được — bỏ qua ca giỏ có món; CHƯA KIỂM)');
