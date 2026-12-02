@@ -434,8 +434,9 @@ async function main() {
   muc('A3.8 — không hạ / tắt owner cuối (kể cả is_active: 0 / "0")');
   {
     for (const t of ['chu2', 'chu3', 'chu4']) await p(id[t], { is_active: false }, VE.admin);
-    const kq = [await p(id.admin, { is_active: 0 }, VE.admin), await p(id.admin, { is_active: '0' }, VE.admin), await p(id.admin, { is_active: false }, VE.admin)];
-    ca('A3.8 tắt owner đang bật cuối cùng bằng 0 / "0" / false → 400, vẫn bật', kq.every((r) => r.status === 400) && (await nd(id.admin)).is_active === 1, kq.map(tt));
+    const kq = [];
+    for (const v of [0, '0', false, 'false', '']) kq.push(await p(id.admin, { is_active: v }, VE.admin));   // mỗi giá trị "tắt" của docBat một lần
+    ca('A3.8 tắt owner đang bật cuối cùng bằng 0 / "0" / false / "false" / "" → 400 cả năm, vẫn bật', kq.every((r) => r.status === 400) && (await nd(id.admin)).is_active === 1, kq.map(tt));
     const h = await p(id.admin, { role: 'staff' }, VE.admin);
     // owner cuối không ai khác hạ được (người gọi là owner đang bật khác thì đã ≥ 2 owner) — chỉ còn tự hạ, bị luật "không tự đổi vai trò" chặn TRƯỚC
     ca('A3.8b owner đang bật cuối tự hạ mình → 403 KHONG_TU_DOI_VAI_TRO (chặn trước luật owner cuối), vẫn owner',
