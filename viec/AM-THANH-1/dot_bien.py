@@ -34,7 +34,7 @@ DOT_BIEN = [
   ('VS-ftyp-bo-nhan-mp42', [(U, "'mp41', 'mp42', ", "'mp41', ", 1)], r'✗ A9 '),
   ('VS-ftyp-bo-nhan-3gp', [(U, ", '3gp4', '3gp5', '3gp6'];", "];", 1)], r'✗ A9 '),
   ('VS-bo-nhan-aac-adts', [(U, "if ((buf[1] & 0xF6) === 0xF0) return 'audio/aac';", '', 1)], r'✗ A9 '),
-  ('VS-bo-nhan-m4a', [(U, "if (chu(4, 8) === 'ftyp') return 'audio/mp4';", '', 1)], r'✗ A9 '),
+  ('VS-bo-nhan-m4a', [(U, "if (chu(4, 8) === 'ftyp' && NHAN_MP4_AM_THANH.includes(chu(8, 12))) return 'audio/mp4';", '', 1)], r'✗ A9 '),
   ('VS-bo-nhan-ogg', [(U, "if (chu(0, 4) === 'OggS') return 'audio/ogg';", '', 1)], r'✗ A9 '),
   # ── A3: giới hạn byte / số tiếng / tên / thời lượng ──
   ('BV-gioi-han-byte-ve-1MB', [(U, 'const GIOI_HAN_AM_THANH = 100 * 1024;', 'const GIOI_HAN_AM_THANH = 1024 * 1024;', 1)], r'✗ (A7|B5) '),

@@ -208,9 +208,9 @@ async function main() {
     await xoaHet();
     for (const [ten, buf] of [['ảnh PNG đổi đuôi .mp3', png(3000)], ['ảnh JPEG', jpeg(3000)], ['ảnh WebP (RIFF…WEBP, không phải WAVE)', webpAnh(3000)], ['chữ thường', chu(3000)], ['tệp rỗng', Buffer.alloc(0)], ['4 byte', Buffer.from([0xff, 0xfb, 0x90, 0x64])],
       ['ảnh HEIC (ftyp heic — cùng họ ISO-BMFF với m4a)', ftyp('heic', 3000)], ['ảnh AVIF (ftyp avif)', ftyp('avif', 3000)],
-      ['khung MPEG bitrate cấm (FF FB FF 64)', vao(Buffer.from([0xff, 0xfb, 0xff, 0x64]), 3000, 'mb')], ['khung MPEG tần số cấm (FF FB 9C 64)', vao(Buffer.from([0xff, 0xfb, 0x9c, 0x64]), 3000, 'mt')],
+      ['khung MPEG bitrate cấm (FF FB F0 64) — chỉ sai bitrate', vao(Buffer.from([0xff, 0xfb, 0xf0, 0x64]), 3000, 'mb')], ['khung MPEG tần số cấm (FF FB 9C 64)', vao(Buffer.from([0xff, 0xfb, 0x9c, 0x64]), 3000, 'mt')],
       ['khung MPEG thiếu bit đồng bộ (FF 9B 90 64)', vao(Buffer.from([0xff, 0x9b, 0x90, 0x64]), 3000, 'ms')],
-      ['khung MPEG phiên bản cấm (FF E9 90 64)', vao(Buffer.from([0xff, 0xe9, 0x90, 0x64]), 3000, 'mv')], ['khung MPEG lớp cấm (FF E1 90 64)', vao(Buffer.from([0xff, 0xe1, 0x90, 0x64]), 3000, 'ml')]]) {
+      ['khung MPEG phiên bản cấm (FF EB 90 64) — chỉ sai phiên bản', vao(Buffer.from([0xff, 0xeb, 0x90, 0x64]), 3000, 'mv')], ['khung MPEG lớp cấm (FF E1 90 64)', vao(Buffer.from([0xff, 0xe1, 0x90, 0x64]), 3000, 'ml')]]) {
       const x = await tai(buf, { ten: 'gia-' + ten.length + '.mp3' });   // tên hợp lệ (≤ 40): ca đỏ phải đỏ vì KIỂU tệp, không vì tên quá dài
       k(`A10 ${ten} → 400 AM_THANH_KHONG_HOP_LE`, la(x, 400, 'AM_THANH_KHONG_HOP_LE') && !!x.j.error, moTa(x));
     }
