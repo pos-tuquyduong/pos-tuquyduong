@@ -61,6 +61,7 @@ const mp3Khung = (n, hat = 'k') => vao(Buffer.from([0xff, 0xfb, 0x90, 0x64]), n,
 const aacAdts = (n, hat = 'a') => vao(Buffer.from([0xff, 0xf1, 0x50, 0x80]), n, hat);
 const m4a = (n, hat = 'm4') => vao(Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftypM4A '), Buffer.from([0, 0, 0, 0])]), n, hat);
 const wav = (n, hat = 'w') => vao(Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WAVE')]), n, hat);
+const ftyp = (nhan, n, hat = 'ft') => vao(Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftyp' + nhan), Buffer.from([0, 0, 0, 0])]), n, hat);
 const ogg = (n, hat = 'o') => vao(Buffer.from('OggS\0\x02'), n, hat);
 const png = (n) => vao(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), n, 'png');
 const jpeg = (n) => vao(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16]), n, 'jpg');
@@ -91,8 +92,8 @@ async function dungModul(tep, { giaChung = true } = {}) {
 function dungAm({ giaiMaLoi = false } = {}) {
   const n = { dao: 0, nguon: 0, giaiMa: 0, gain: [] };
   class AC {
-    constructor() { this.currentTime = 0; this.destination = {}; }
-    resume() {}
+    constructor() { n.tao = (n.tao || 0) + 1; this.currentTime = 0; this.destination = {}; }
+    resume() { n.resume = (n.resume || 0) + 1; }
     close() {}
     createOscillator() { n.dao++; return { frequency: {}, connect() {}, start() {}, stop() {} }; }
     createBufferSource() { n.nguon++; return { buffer: null, connect() {}, start() { n.batDau = (n.batDau || 0) + 1; }, stop() {} }; }
@@ -197,13 +198,18 @@ async function main() {
 
     await xoaHet();
     const loaiThat = [['mp3 (ID3)', mp3Id3(3000), 'audio/mpeg'], ['mp3 (khung 0xFFFB)', mp3Khung(3000), 'audio/mpeg'], ['m4a (ftyp)', m4a(3000), 'audio/mp4'],
-      ['aac (ADTS)', aacAdts(3000), 'audio/aac'], ['wav', wav(3000, 'w3'), 'audio/wav'], ['ogg/opus', ogg(3000), 'audio/ogg']];
+      ['aac (ADTS)', aacAdts(3000), 'audio/aac'], ['wav', wav(3000, 'w3'), 'audio/wav'], ['ogg/opus', ogg(3000), 'audio/ogg'],
+      ['m4a (nhãn mp42)', ftyp('mp42', 3000), 'audio/mp4'], ['3gp (nhãn 3gp4)', ftyp('3gp4', 3000), 'audio/mp4'], ['mp3 MPEG-2 (FF F3 90 64)', vao(Buffer.from([0xff, 0xf3, 0x90, 0x64]), 3000, 'm2'), 'audio/mpeg'],
+      ['mp3 MPEG-2.5 (FF E3 90 64)', vao(Buffer.from([0xff, 0xe3, 0x90, 0x64]), 3000, 'm25'), 'audio/mpeg'], ['mp3 khung bitrate tự do (FF FB 00 64)', vao(Buffer.from([0xff, 0xfb, 0x00, 0x64]), 3000, 'mf'), 'audio/mpeg']];
     for (const [ten, buf, loai] of loaiThat) {
       const x = await tai(buf, { ten });
       k(`A9 K5 luồng hợp lệ: ${ten} → 200 và loai = ${loai}`, la(x, 200) && x.j.tieng && x.j.tieng.loai === loai, moTa(x) + ' ' + (x.j.tieng && x.j.tieng.loai));
     }
     await xoaHet();
-    for (const [ten, buf] of [['ảnh PNG đổi đuôi .mp3', png(3000)], ['ảnh JPEG', jpeg(3000)], ['ảnh WebP (RIFF…WEBP, không phải WAVE)', webpAnh(3000)], ['chữ thường', chu(3000)], ['tệp rỗng', Buffer.alloc(0)], ['4 byte', Buffer.from([0xff, 0xfb, 0x90, 0x64])]]) {
+    for (const [ten, buf] of [['ảnh PNG đổi đuôi .mp3', png(3000)], ['ảnh JPEG', jpeg(3000)], ['ảnh WebP (RIFF…WEBP, không phải WAVE)', webpAnh(3000)], ['chữ thường', chu(3000)], ['tệp rỗng', Buffer.alloc(0)], ['4 byte', Buffer.from([0xff, 0xfb, 0x90, 0x64])],
+      ['ảnh HEIC (ftyp heic — cùng họ ISO-BMFF với m4a)', ftyp('heic', 3000)], ['ảnh AVIF (ftyp avif)', ftyp('avif', 3000)],
+      ['khung MPEG bitrate cấm (FF FB FF 64)', vao(Buffer.from([0xff, 0xfb, 0xff, 0x64]), 3000, 'mb')], ['khung MPEG tần số cấm (FF FB 9C 64)', vao(Buffer.from([0xff, 0xfb, 0x9c, 0x64]), 3000, 'mt')],
+      ['khung MPEG phiên bản cấm (FF E9 90 64)', vao(Buffer.from([0xff, 0xe9, 0x90, 0x64]), 3000, 'mv')], ['khung MPEG lớp cấm (FF E1 90 64)', vao(Buffer.from([0xff, 0xe1, 0x90, 0x64]), 3000, 'ml')]]) {
       const x = await tai(buf, { ten: ten + '.mp3' });
       k(`A10 ${ten} → 400 AM_THANH_KHONG_HOP_LE`, la(x, 400, 'AM_THANH_KHONG_HOP_LE') && !!x.j.error, moTa(x));
     }
@@ -350,6 +356,18 @@ async function main() {
     const mat = ((await ds()).viec || []).find((v) => v.ma === 'ck_ve');
     k('E14 A5: khoá trỏ tiếng đã mất (tai:99999) → GET /am-thanh trả ding, duong null (không để quầy tải đường chết)', !!mat && mat.tieng === 'ding' && !mat.duong, JSON.stringify(mat));
     await db.run("UPDATE pos_settings SET value = 'ding' WHERE key = 'am_thanh_ck_ve_tieng'");
+    // giá trị HỎNG nằm sẵn trong pos_settings (sửa tay / khôi phục) → GET trả mặc định, không trả số rác
+    const datTho = (khoa, gt) => db.run("INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, '2026-12-02T00:00:00') ON CONFLICT(key) DO UPDATE SET value = excluded.value", [khoa, gt]);
+    const viecDa = async (ma) => ((await ds()).viec || []).find((v) => v.ma === ma);
+    await datTho('am_thanh_ck_ve_am_luong', '150');
+    const a150 = await viecDa('ck_ve');
+    await datTho('am_thanh_ck_ve_am_luong', 'abc');
+    const aAbc = await viecDa('ck_ve');
+    k('E15 âm lượng hỏng trong CSDL (150 · "abc") → GET trả 70 (không trả số rác cho quầy)', !!a150 && a150.am_luong === 70 && !!aAbc && aAbc.am_luong === 70, JSON.stringify([a150 && a150.am_luong, aAbc && aAbc.am_luong]));
+    await datTho('don_app_chuong_bat', 'x'); await datTho('am_thanh_ck_ve_bat', 'x');
+    const bDa = await viecDa('don_app'), bCk = await viecDa('ck_ve');
+    k('E16 cờ bật hỏng ("x"): "Đơn App mới" vẫn BẬT như mã cũ (!== "0"), "Tiền CK về" TẮT (mặc định) — không đổi hành vi hôm nay', !!bDa && bDa.bat === true && !!bCk && bCk.bat === false, JSON.stringify([bDa && bDa.bat, bCk && bCk.bat]));
+    await db.run("DELETE FROM pos_settings WHERE key LIKE 'don_app_chuong_%' OR key LIKE 'am_thanh_%'");
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -393,6 +411,10 @@ async function main() {
     await M.keuChuong('tai:10', 70, '/api/pos/am-thanh/10/dddddddddddd');
     k('F8 lần tải đầu lỗi KHÔNG bị nhớ mãi: lần sau tải lại và phát được', thuLai === 2 && (am.batDau || 0) === 1, JSON.stringify({ thuLai, ...am }));
 
+    am = dungAm(); let luc = null;
+    globalThis.__gia.api.layByte = async () => { luc = { tao: am.tao || 0, resume: am.resume || 0 }; return byte.slice(0); };
+    await M.keuChuong('tai:11', 70, '/api/pos/am-thanh/11/cccccccccccc');
+    k('F16 iPad / iPhone: AudioContext tạo + resume() NGAY trong cú bấm, TRƯỚC khi chờ mạng tải byte (sau await Safari coi là hết cú bấm → câm)', !!luc && luc.tao === 1 && luc.resume === 1 && (am.batDau || 0) === 1, JSON.stringify({ luc, ...am }));
     // keuViec
     const cauHinh = (v) => ({ data: { co_san: [], tieng: [], viec: v } });
     const viecCk = (o) => ({ ma: 'ck_ve', ten: 'Tiền chuyển khoản đã về', bat: true, tieng: 'ding', am_luong: 70, duong: null, ...o });
@@ -450,6 +472,13 @@ async function main() {
         /Việc nào kêu tiếng nào/.test(nguon) && /type="range"/.test(nguon) && /type="checkbox"/.test(nguon) && /'\/am-thanh'/.test(nguon) && !/'ck_ve'/.test(nguon));
       k('G9 màn lưu qua PUT /settings bằng khoá do máy chủ trả (khoa_bat / khoa_tieng / khoa_am_luong), không viết cứng tên khoá', /khoa_bat/.test(nguon) && /khoa_tieng/.test(nguon) && !/'don_app_chuong_/.test(nguon));
       k('G10 xoá tiếng đang gán: màn nêu tên các việc đã về Ding (đọc ve_ding)', /ve_ding/.test(nguon));
+      const catTen = A.catTen;
+      let khongNem = false;
+      try { khongNem = typeof catTen === 'function' && (encodeURIComponent(catTen('a' + '😀'.repeat(45), TEN_TOI_DA)) || true); } catch { khongNem = false; }
+      k('G25 tên tệp cắt theo KÝ TỰ (cùng cách máy chủ đếm), không cắt giữa cặp emoji: 41 emoji → 40; encodeURIComponent không ném', khongNem === true && catTen('😀'.repeat(41), TEN_TOI_DA) === '😀'.repeat(TEN_TOI_DA) && catTen('abc', TEN_TOI_DA) === 'abc');
+      k('G26 tải lại danh sách KHÔNG ghi đè chỗ đang sửa chưa Lưu (nhap giữ n[v.ma]); xoá tiếng đưa nháp trỏ tiếng đó về ding', /n\[v\.ma\] \?\?/.test(nguon) && /const xoa = [\s\S]*?setNhap\([\s\S]*?'ding'/.test(nguon));
+      k('G27 BAO-1b như thẻ chuông cũ: chữ đỏ <LoiO> dưới nút Lưu; lỗi tải có nút "Thử lại"', /<LoiO\b/.test(nguon) && /Thử lại/.test(nguon));
+      k('G28 chữ trên màn không nói "dưới 6 giây" (mã nhận đến đúng 6 giây, lời lỗi nói 5 giây): ghi "tối đa"', !/dưới \{du\.gioi_han\.thoi_luong_ms/.test(nguon) && /tối đa \{du\.gioi_han\.thoi_luong_ms/.test(nguon));
     }
     k('G11 CaiDatChuong.jsx đã chuyển vào AmThanh.jsx (file cũ xoá — mỗi thứ một chỗ, không code chết)', !fs.existsSync(path.join(CLIENT, 'components', 'CaiDatChuong.jsx')));
     const st = docCl('pages/Settings.jsx');
@@ -504,6 +533,7 @@ async function main() {
     const rt = docSv('routes/am-thanh.js');
     k('H5 route: POST / DELETE đều đi qua authenticate + checkPermission(\'manage_settings\'); GET công khai theo :id/:phienBan KHÔNG có authenticate',
       (rt.match(/checkPermission\('manage_settings'\)/g) || []).length >= 2 && /router\.get\('\/:id\/:phienBan',\s*async/.test(rt));
+    k('H7 bài này được nối vào bộ kiểm npm test (chayBaiThat) — không nối thì cổng không chạy 100+ ca', /^chayBaiThat\('cong_cu\/thu_AMTHANH1\.js'\)/m.test(doc('kiem_tra_truoc_khi_giao.js')));
     k('H6 route dùng getNow (không CURRENT_TIMESTAMP / datetime(\'now\'))', /getNow/.test(rt) && !/CURRENT_TIMESTAMP|datetime\('now'\)/.test(rt + docSv('utils/amThanh.js')));
   });
 
