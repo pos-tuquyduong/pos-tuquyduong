@@ -330,3 +330,75 @@ Dọn (11.3): lời dặn K4 "grep vị từ ở màn" có thể thay bằng KHO
 - Thẻ + màn NCC: lỗi lưu hiện CẢ trong hộp lý do (giữ chữ đã gõ — TheNguyenLieu.jsx loiHop, NhaCungCap.jsx lam) LẪN thông báo chung (BAO-1a). Bảng sửa loạt
   khác (sửa theo soát vòng 2 — câu cũ ghi sai): lỗi ĐÓNG hộp, hiện ở thanh đỏ trên bảng + tô dòng lỗi (SuaLoat.jsx luu → setXem(false)), lý do phải gõ lại —
   cố ý để thấy dòng tô đỏ và ô đang sửa.
+
+## Cổng
+`node tu_chay/cong.js chay . 0a475012 HEAD viec/KHO-SUA-LOAT-1` trên HEAD 6b5f028c (cây sạch):
+✓ CỔNG CHẠY ĐẠT
+(Lần chạy trước trên ad945410: ✗ [A16] dòng "SỐ CA cong_cu/thu_KHOSUALOAT1.js" dính ghi chú cuối dòng → tách dòng, chạy lại ĐẠT. Mốc theo skill `3ae0d1c0^`
+cho A6 hàng loạt với file của việc khác do đợt chat ghép main — xem Phát hiện.)
+
+## Nghiệm thu — đếm từng mục
+- A1 ✓ S1a/S1b/S2a–c/S3/S4/S4b/S5 · VS-CU-GHI-DE, VS-NGOAI-GD, VS-DE-12-COT, VS-CU-THO · V1a
+- A2 ✓ S6/S7/S8a/S8b · VS-TRUONG-LA-BO-QUA, BV-HAN-NGUYEN
+- A3 ✓ S9a/S9b/S10/S11/S12 · VS-LY-DO
+- A4 ✓ S13/S2b/S2c/S14/V2a/S28 · BV-NHAT-KY, VS-CHU-Y, VS-DIEN-BIEN-HAI-DONG, BV-SAO-LUU, BV-NGUONG-DON-VI-HIEN
+- A5 ✓ S15a/S15b/S16a/S16b · VS-NGUONG
+- B1 ✓ S17a/S17b/S18/"B1 quản lý xuất luôn"/V1c · BV-NV-VAI, BV-QUYEN-SUA, BV-DUOC-SUA
+- B2 ✓ S19a/S19b/S20a–f · thu_KHO2a D8, thu_KHOGON1 D1f/g, thu_KHOGON2 E2c · BV-044-CHEP-QL, VS-044-DE, VS-KHOA-CU-CHINH-TAY, VS-KHOA-CU-XUAT(-PX), VS-MA-CHINH-TAY
+- B3 ✓ S21a–c/V1d · VS-LUAT-VAI-HAI-CHO · ảnh ai_duoc_lam_gi_*
+- B4 ✓ S22a/S22b · BV-CHU-QUAN-QUYEN
+- C1 ✓ S23c/V1c · chup_f4 (bảng, lọc giữ, nút theo duoc_sua) · ảnh bang_sua_*
+- C2 ✓ S23a/S23b · VS-MOT-BAC, BV-GIU-GIA-CU · chup_f4 Áp +5% / Bỏ hết
+- C3 ✓ chup_f4 (Lưu mờ khi chưa lý do, chip bật; 409 tô dòng, giữ ô, nút tải lại) · S3 · ảnh hop_xem_lai_*, bao_409_390
+- C4 ✓ chup_f4 hộp hỏi khi thoát bảng · S23c (datChuaLuu + beforeunload)
+- C5 ✓ S23c (sticky, 16px) · chup_f4 scrollWidth 390/390, tràn ngang 0 px 16 ảnh
+- D1 ✓ S24/V4b · S8a/S14 qua PUT /:id · thu_KHOTHE1 T5/T6 · chup_f4 kịch bản thẻ (tên cũ "Gừng  ")
+- D2 ✓ S25a/S25c · VS-GIA-LO-NV · ảnh the_nhat_ky_*
+- E0 ✓ S26 · thu_KHOMON1 D1b
+- E1 ✓ S27a/S27g/V2c · ảnh nha_cung_cap_*
+- E2 ✓ S27b–f/S27f2/S25b/V1a/V2c · VS-NCC-XOA-LO/NL, BV-NHAT-KY-NCC-QUYEN, VS-XOA-DUOC-DEM · chup_f4 NCC SĐT "0901 "
+- F1 ✓ bang_chung_do.txt (gốc 10 · 65; HEAD 75 · 0)
+- F2 ✓ S10/S15b/S20b–d/S27a/S27h/S29/S31 · `--day-du` chạy mọi bài kho cũ + thu_HOPDONG_KH.js — xanh
+- F3 ✓ 37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh)
+- F4 ✓ /soat-bao-mat ĐẠT · /ra-soat 3 vòng (vòng 3 ĐẠT, vòng sửa 4) · npm test / --day-du · cổng chạy ĐẠT · Chrome 390 / 820 / 1.280 px
+- B-THE-1 ✓ S29 · BV-GIA-0
+- B-THE-2 ✓ S30 · BV-ANH-TRAN
+→ 25/25 mục có bằng chứng.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHO-SUA-LOAT-1 — Sửa nguyên liệu từng cái hoặc cả loạt (bảng kiểu Excel), nhà cung cấp; ai sửa cũng có lý do + nhật ký; quyền Kho về "Ai được làm gì"
+ĐÃ SỬA:      server/kho/ghiNguyenLieu.js — MỘT hàm sua / xoa (quyền + lý do + so "cu" chuẩn hoá hai phía + ghi chỉ cột đổi + nhật ký + 1 dòng Diễn biến / lượt), nhatKy, dsNhaCungCap (xoa_duoc)
+             server/kho/quyenKho.js (mới) — MỘT hàm đọc quyền kho (owner luôn · staff không bao giờ sửa / chỉnh tay · manager luôn xuất tự duyệt)
+             server/nang_cap/044_sua_nguyen_lieu.js (mới) — bảng kho_nhat_ky_sua + gieo 3 quyền chép từ 2 khoá pos_settings cũ (INSERT OR IGNORE)
+             server/kho/duong.js — đường sửa / xoá / nhật ký NL + NCC, /nguong chỉ còn kiem_hang_ngay, /cai-dat-viec bỏ ql_chinh_tay, chỉnh tay + phiếu xuất theo quyenKho
+             server/kho/phatSinh.js · duLieu.js · viec.js · loNguyenLieu.js (B-THE-1 lô 0 đ) · server/routes/users.js (3 quyền nhóm Kho, PUT chỉ chủ quán) · backup.js
+             client: SuaLoat.jsx · HopLyDo.jsx · NhatKySua.jsx · NhaCungCap.jsx (mới); NguyenLieu · TheNguyenLieu · CaiDatKho · DinhMuc · TonKho · index · chung (apPhanTram,
+             daDoiChu) · anh.js (B-THE-2) · kho.css · Settings.jsx · api.js; client/dist build
+BÀI THỬ:     cong_cu/thu_KHOSUALOAT1.js chạy trên bản chưa vá → ĐỎ 10 đạt · 65 hỏng (S17a, S1a, S2a, S13, V1c…); sau khi vá → XANH 75 · 0. 9 bài cũ sửa theo hành vi
+             đã duyệt — mỗi bài đỏ trên gốc 0a475012, xanh trên HEAD (bang_chung_do.txt). Đột biến 37/37 BẮT. npm test -- --day-du PASS 153 · FAIL 0 · CẢNH BÁO 1.
+             Cổng chạy ĐẠT. Chrome: 9/9 kiểm hành vi ✓, tràn ngang 0 px ở 390 / 820 / 1.280.
+ĐÃ RÀ K4:    grep "UPDATE kho_nguyen_lieu|UPDATE kho_nha_cung_cap|INSERT INTO kho_nguyen_lieu" trong server/ → ngoài hàm A1 còn 5 chỗ, đều có lý do (kiem_hang_ngay ·
+             giá / hạn khi nhập hàng · xoá qua XOA · PUT nhóm · khôi phục sao lưu); grep "kho_ql_chinh_tay|kho_px_nv_can_duyet|nv_can_duyet|ql_chinh_tay" → chỉ còn bước
+             044 (chép) + settings.js:146 (khoá ghi chết, Phát hiện); công tắc ở DinhMuc.jsx (phiếu không nêu) cũng bỏ; "đã đổi?" 3 màn → một hàm daDoiChu;
+             ngưỡng đơn vị hiện ở bảng · hộp · nhật ký · thẻ · Tồn kho.
+CHƯA KIỂM:   - Thử tay trên điện thoại / máy tính bảng (3 thao tác ở dưới) — máy chỉ chụp Chromium.
+             - Đường "ghi nửa chừng ngoài giao dịch" (VS-NGOAI-GD) bị bắt nhờ khoá ghi của SQLite (409 KHO_BAN), không phải nhờ ca thấy dữ liệu sau rollback;
+               hai người cùng bấm (S5) chạy trên libsql file, chưa trên Turso thật.
+             - Bước 044 trên dữ liệu production (Turso) chưa chạy — chỉ chạy trên kho thử với 4 tổ hợp khoá cũ.
+             - Lý do (chữ tự do) vẫn hiện cho nhân viên trong nhật ký — chỉ dòng giá bị ẩn (đúng chữ phiếu D2; ghi Phát hiện).
+             - Mục G CHECKLIST_CODE.md chưa đọc từng dòng.
+GIT:         (2 dòng git log --oneline -2 ghi ở câu trả lời cuối phiên — commit chứa chính báo cáo này)
+BÀI HỌC:     KHOÁ 5 (đã làm) + 2 đề xuất ngoài Phạm vi · NGUYÊN TẮC 4 (đề xuất KHUON_LOI.md) · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Thử tay (chủ quán, điện thoại / máy tính bảng)
+1. Kho › Thiết lập › Nguyên liệu › Sửa hàng loạt: tick 2 nguyên liệu, gõ 5 ở ô %, bấm Áp, Xem lại & lưu, chọn "Nhà cung cấp đổi giá", Lưu → mở thẻ một nguyên liệu,
+   kéo xuống thấy "Nhật ký sửa".
+2. Quản lý › Ai được làm gì: tick "Sửa thông tin nguyên liệu & nhà cung cấp" ở cột Quản lý, Lưu → đăng nhập quản lý, sửa một giá (có lý do) → Kho › Việc hôm nay ›
+   Diễn biến có dòng cam.
+3. Kho › Thiết lập › Nhà cung cấp: bấm Sửa một nhà cung cấp, đổi SĐT, Lưu, chọn lý do → thấy dòng trong Diễn biến và trong "Nhật ký" của nhà cung cấp đó.
+**Lưu ý khi lên quầy:** quản lý mặc định CHƯA được sửa nguyên liệu (chủ quán chốt) — muốn quản lý sửa thì tick ở bước 2. Lựa chọn cũ "cho quản lý chỉnh tồn tay"
+và "nhân viên xuất không cần duyệt" được chép sang "Ai được làm gì" tự động lúc khởi động (bước 044).
+
+HEAD ĐÃ KIỂM: 6b5f028c
