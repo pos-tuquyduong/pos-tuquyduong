@@ -84,7 +84,7 @@ const BACKUP_TABLES = [
   // Thứ tự dưới đây là CHA TRƯỚC CON SAU — restore chèn theo đúng thứ tự này.
 
   // Tài khoản và quyền (phải có trước, mọi thứ khác tham chiếu created_by)
-  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu nhân viên — trang không khôi phục được
+  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu nhân viên — khôi phục BỎ QUA trang này (lapKeHoachBoKhoa)
   { name: 'pos_permissions', label: 'Phân quyền', key: 'id' },
 
   // Điểm thưởng — MẤT LÀ MẤT HẾT, không dựng lại được từ đơn hàng vì
@@ -186,8 +186,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
-  'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
-  'pos_users'];   // BAO-MAT-POS-1 (Q7, chủ quán 02.12): tệp không mang băm mật khẩu — tài khoản nhân viên không dựng lại bằng tệp (file cũ cũng không ghi đè mật khẩu / vai trò)   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
+  'pos_goi_nap'];   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
 function themTrangMeta(wb, bang) {
@@ -211,10 +210,17 @@ function chanTrangTien(res, wb) {
 /**
  * SAOLUU-DEM-1 — kế hoạch khôi phục dùng CHUNG cho xem trước + khôi phục: dòng khoá sao lưu tự động trong tệp bị bỏ qua (khoá cũ không sống lại);
  * trang Cài đặt chỉ còn dòng khoá → bỏ qua cả trang (không xoá gì).
+ * BAO-MAT-POS-1 (Q7, chủ quán 02.12): trang Tài khoản nhân viên luôn BỎ QUA (tệp không mang băm mật khẩu; tệp cũ không được ghi đè mật khẩu /
+ * vai trò / làm sống lại người đã xoá) — bỏ qua chứ không chặn cả tệp, để khôi phục tệp toàn bộ vẫn chạy cho các trang khác.
  */
 async function lapKeHoachBoKhoa(wb) {
   const keHoach = await lapKeHoach(wb, BANG_KHOI_PHUC);
   for (const m of keHoach) {
+    if (m.table === 'pos_users' && m.status === 'se_khoi_phuc') {
+      Object.assign(m, { status: 'skipped', code: 'NHAN_VIEN_KHONG_KHOI_PHUC', reason: 'Tài khoản nhân viên không khôi phục bằng tệp — sửa ở Cài đặt → Nhân viên' });
+      delete m.dong;
+      continue;
+    }
     if (m.table !== 'pos_settings' || m.status !== 'se_khoi_phuc') continue;
     m.dong = m.dong.filter((d) => d.key !== khoaTuDong.KHOA_CAI_DAT);
     m.fileRows = m.dong.length;
