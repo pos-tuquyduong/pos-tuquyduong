@@ -265,7 +265,7 @@ async function main() {
     k('C4 K5: nhân viên thường ĐỌC được danh sách (quầy nào cũng cần để kêu) → 200', la(nvDoc, 200) && !!(nvDoc.j.data && nvDoc.j.data.viec), moTa(nvDoc));
     k('C5 không đăng nhập đọc danh sách → 401', la(khongDoc, 401), moTa(khongDoc));
     const l = JSON.stringify((await goi('GET', '/api/pos/am-thanh', { tk: tkChu })).j);
-    k('C6 danh sách KHÔNG chứa byte / base64 (du_lieu)', !/du_lieu/.test(l) && l.length < 6000, String(l.length));
+    k('C6 danh sách (có ≥ 1 tiếng) KHÔNG chứa byte / base64 (du_lieu)', JSON.parse(l).data.tieng.length === 1 && !/du_lieu/.test(l) && l.length < 6000, String(l.length));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -282,10 +282,10 @@ async function main() {
     k('D3 Cache-Control ≥ 1 năm + immutable', /max-age=(\d+)/.test(cc) && Number(cc.match(/max-age=(\d+)/)[1]) >= 31536000 && /immutable/.test(cc), cc);
     k('D4 nosniff', !!(g.h.get && /nosniff/i.test(g.h.get('x-content-type-options') || '')));
     const cu = await goi('GET', `/api/pos/am-thanh/${t.id}/${t.phien_ban === 'aaaaaaaaaaaa' ? 'bbbbbbbbbbbb' : 'aaaaaaaaaaaa'}`);
-    k('D5 phiên bản sai → 404', la(cu, 404), moTa(cu));
+    k('D5 phiên bản sai → 404 (còn đường đúng → 200)', la(cu, 404) && g.status === 200, moTa(cu));
     const khongSo = await goi('GET', `/api/pos/am-thanh/abc/${t.phien_ban}`);
     const hex = await goi('GET', `/api/pos/am-thanh/${t.id}/ZZZ`);
-    k('D6 id không phải số / phiên bản không phải hex → 404 (không 500)', la(khongSo, 404) && la(hex, 404), moTa(khongSo) + ' / ' + moTa(hex));
+    k('D6 id không phải số / phiên bản không phải hex → 404 (không 500; còn đường đúng → 200)', la(khongSo, 404) && la(hex, 404) && g.status === 200, moTa(khongSo) + ' / ' + moTa(hex));
     const r2 = await tai(mp3Khung(40 * KB, 'phat2'), { ten: 'Phat 2' });
     const cuVan = await goi('GET', t.duong);
     k('D7 id này + phiên bản của id kia → 404 (không đọc chéo)', la(await goi('GET', `/api/pos/am-thanh/${t.id}/${r2.j.tieng.phien_ban}`), 404) && cuVan.status === 200);
@@ -378,13 +378,14 @@ async function main() {
     await M.keuChuong('tai:7', 0, '/api/pos/am-thanh/7/abcdef012345');
     k('F5 âm lượng 0 → im hẳn (không tải, không phát)', am.dao === 0 && (am.batDau || 0) === 0 && !goiLayByte.length, JSON.stringify(am));
     am = dungAm();
-    globalThis.__gia.api.layByte = async () => { throw new Error('mat mang'); };
+    let thu6 = 0;
+    globalThis.__gia.api.layByte = async () => { thu6++; throw new Error('mat mang'); };
     await M.keuChuong('tai:8', 70, '/api/pos/am-thanh/8/ffffffffffff');
-    k('F6 A4: tải byte lỗi → KÊU DING (không im lặng, không ném lỗi ra ngoài)', am.dao === 1 && (am.batDau || 0) === 0, JSON.stringify(am));
+    k('F6 A4: tải byte lỗi → KÊU DING (không im lặng, không ném lỗi ra ngoài)', thu6 === 1 && am.dao === 1 && (am.batDau || 0) === 0, JSON.stringify({ thu6, ...am }));
     am = dungAm({ giaiMaLoi: true });
     globalThis.__gia.api.layByte = async () => byte.slice(0);
     await M.keuChuong('tai:9', 70, '/api/pos/am-thanh/9/eeeeeeeeeeee');
-    k('F7 A4: giải mã / phát lỗi (định dạng máy này không đọc được) → KÊU DING', am.dao === 1 && (am.batDau || 0) === 0, JSON.stringify(am));
+    k('F7 A4: giải mã / phát lỗi (định dạng máy này không đọc được) → KÊU DING (có thử giải mã thật)', am.giaiMa === 1 && am.dao === 1 && (am.batDau || 0) === 0, JSON.stringify(am));
     let thuLai = 0;
     am = dungAm();
     globalThis.__gia.api.layByte = async () => { thuLai++; if (thuLai === 1) throw new Error('lan 1 hong'); return byte.slice(0); };
