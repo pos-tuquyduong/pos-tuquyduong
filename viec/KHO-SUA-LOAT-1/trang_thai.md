@@ -234,6 +234,77 @@ BÀI HỌC:
 
 SOÁT LẦN CUỐI: chat soát thay
 
+## Soát bảo mật
+Bước 8b (`/soat-bao-mat`, subagent độc lập chỉ đọc, mốc 0a475012..HEAD a38ff36d). Số lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc).
+Báo cáo chép nguyên văn:
+
+## Soát bảo mật nhánh viec/KHO-SUA-LOAT-1 (mốc 0a475012..HEAD)
+
+**Kết luận: Không có lỗ hổng** đạt ngưỡng tin cậy cao (≥ 0.8) do nhánh này đưa vào.
+
+### Đã đọc và kiểm (file:dòng đọc trong lượt này)
+- `server/kho/quyenKho.js:15-19` — `co()` xét LUON (owner luôn được; manager luôn được xuất không duyệt) trước KHONG_BAO_GIO (staff không bao giờ sửa nguyên liệu / chỉnh tay), rồi mới đọc `pos_permissions`. Câu SQL dùng tham số. Vai trò rỗng trả false. Vai trò lạ không có dòng quyền thì bị chặn.
+- `server/kho/ghiNguyenLieu.js`:
+  - `cong()` kiểm quyền rồi kiểm lý do, chạy trước mọi ghi trong cả `sua` và `xoa`.
+  - Tên cột trong `UPDATE ${D.bang} SET ...` lấy từ danh sách trắng `TRUONG_*` qua `Object.hasOwn`, nên không chèn được `__proto__` hay cột tuỳ ý. `D.bang` lấy từ hằng `DOI_TUONG` trong code. Giá trị đều đi qua tham số `?`, nên không có SQL injection.
+  - Câu ghi nhật ký dùng tham số. `ma_luot` lấy từ `crypto.randomBytes`.
+  - `nhatKy` bỏ các dòng `gia_nhap` khi `anGia` (`duong.js:180`, vai trò ngoài owner / manager). Chữ nhật ký của các trường khác (tồn tối thiểu, hạn, đơn vị, nhà cung cấp) không chứa giá vốn.
+- `server/kho/duong.js`:
+  - Các route mới `PUT /nguyen-lieu`, `PUT /nguyen-lieu/:id`, `DELETE /nguyen-lieu/:id`, `PUT /nha-cung-cap/:id`, `DELETE /nha-cung-cap/:id` đều có `QUAN_LY` và kiểm quyền thêm trong hàm. `GET /nha-cung-cap/:id/nhat-ky` chỉ cho QUAN_LY. `GET /nguyen-lieu/:id/nhat-ky` cho NHAN_VIEN nhưng đã ẩn giá.
+  - Route chung `PUT /nha-cung-cap/:id` cũ chỉ còn cho `nhom` (`if (duong === 'nhom')`), nên không còn đường sửa nhà cung cấp lách lý do / quyền.
+  - `PUT /nguong` nay từ chối `ton_toi_thieu`. `PUT /cai-dat-viec` từ chối `ql_chinh_tay`.
+  - `POST /chinh-tay` kiểm `quyenKho.co(..., CHINH_TAY)`. Phiếu xuất (`duong.js` ~255) và phát sinh (`phatSinh.js:112`) tự duyệt theo `XUAT_KHONG_DUYET`. `nguoiCua` có truyền `vaiTro` (`duong.js:266`).
+- `server/routes/users.js:205-206` — `PUT /permissions/:role` nay chặn mọi vai trò không phải owner trước khi ghi, tức là siết lại chứ không nới ra. Các đường ghi `pos_permissions` khác: khôi phục sao lưu (`backup.js:438-441`) chỉ cho owner, có từ trước.
+- `server/nang_cap/044_sua_nguyen_lieu.js` — dùng `INSERT OR IGNORE`, gieo mặc định an toàn (manager và staff không sửa nguyên liệu; chép đúng lựa chọn cũ của hai khoá `pos_settings`).
+- `server/routes/backup.js` — chỉ thêm bảng `kho_nhat_ky_sua`. Xuất / khôi phục vẫn chỉ cho owner (`backup.js:308-312, 370-373, 438-441`).
+- `client/src/utils/api.js` — chỉ thêm `err.id`. Trong `client/src/pages/Kho/*` và `Settings.jsx` không có `dangerouslySetInnerHTML` / `innerHTML` (đã grep).
+
+### Đã xét nhưng loại (không phải lỗ hổng / dưới ngưỡng)
+- `ly_do` do quản lý gõ tay vẫn hiện cho nhân viên trong nhật ký. Nếu quản lý tự gõ giá vào lý do thì nhân viên thấy giá đó. Đây là nội dung người dùng tự nhập, không phải code làm lộ giá.
+- Quản lý không có `kho_sua_nguyen_lieu` vẫn đổi ảnh / quy cách / hao hụt (qua `duongThe`, `duongQuyCach`, `duongHaoHut`). Các route này có từ trước và nằm ngoài phạm vi diff. Đó là chuyện phạm vi nghiệp vụ, không phải lỗ hổng mới.
+
+### CHƯA KIỂM
+- Không chạy thử máy chủ hay đột biến; chỉ đọc code.
+- Chưa đọc từng dòng diff `client/src/pages/Kho/*.jsx` (theo tiền lệ 6/8, phía máy khách không phải ranh giới tin cậy). Chỉ grep tìm các hàm chèn HTML không an toàn.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+Sự cố của việc này (bước 11.1): 3 vòng soát độc lập bắt 14 lỗi NHẸ (vòng 1: 4 · vòng 2: 6 · vòng 3: 4), không lỗi tiền / bảo mật; 3 lần chính mình chèn chuỗi sai
+chỗ (backup.js, thu_BAO1a.js: dòng mới chen giữa code và chú thích cuối dòng; NhaCungCap.jsx: `//` nuốt nửa dòng code — build báo lỗi); 2 bài cũ bắt đúng lỗi của
+mình (K8: GIAODIEN4b ký hiệu ✎, BAO1a cặp báo); 1 neo đột biến chết sau khi đổi code (VS-CU-GHI-DE — dot_bien báo HỎNG, sửa neo); người gác chặn 26 lệnh
+(.tu_chay_nhat_ky.jsonl: B-PHANTICH 10 — nối lệnh chạy script với lệnh khác; B-CHUONGTRINH 4 — `for`; B-BIMAT-CHU 4 — chạy bài có chữ SECRET chưa commit;
+B-CD-VITRI 3; SED-I, GIT-LENH, GIT-ADD, GIT-TUYCHON, B-DICHCHU mỗi luật 1); máy mây khởi động lại 1 lần + hết lượt dùng 1 lần (làm tiếp không mất gì);
+ngân sách: code ~850 dòng thêm (phiếu ~700) vì vòng sửa + màn NCC; mốc cổng theo skill (PHIEU đầu tiên) nằm trước đợt chat ghép main.
+
+**KHOÁ** (đã làm trong Phạm vi, có ca đỏ trên gốc + đột biến):
+- So "cu" chống ghi đè chuẩn hoá CẢ HAI phía (canBang) — ca V1a + VS-CU-THO.
+- "Đã đổi?" của cùng trường ở mọi màn = MỘT hàm `chung.daDoiChu` — ca V4a/V4b + VS-DA-DOI-GON, BV-DA-DOI-THE; chup_f4 kịch bản thẻ + NCC dữ liệu bẩn.
+- Cờ màn tính bằng CÙNG vị từ máy chủ: `duoc_sua` (V1c + BV-DUOC-SUA), `xoa_duoc` = NCC_CHUA_DUNG (V2c + VS-XOA-DUOC-DEM).
+- Luật vai trò một chỗ, khoá bằng HÀNH VI (V1d so GET quyền ↔ quyenKho.co) + VS-LUAT-VAI-HAI-CHO.
+- chup_f4: kiểm hành vi trên trình duyệt là PHÉP (sai → thoát 1), không chỉ in.
+- Đề xuất KHOÁ ngoài Phạm vi (máy không tự làm): (1) `tu_chay` người gác / phép kiểm: sau mỗi `content.replace()` trên file .js/.jsx chạy `node --check` (server)
+  hoặc esbuild transform (client) — bắt lỗi `//` nuốt code ngay, không chờ build; ca đỏ: chèn `// x` giữa `{` và phần còn lại của dòng. (2) `tu_chay/cong.js`: mốc =
+  commit PHIEU SAU commit ghép main cuối (hoặc bỏ qua file đến từ commit ghép) — ca đỏ: nhánh có commit "Ghep main" sau PHIEU đầu tiên → A6 không được báo
+  file của việc khác.
+
+**NGUYÊN TẮC** (KHUON_LOI.md ngoài Phạm vi — đề xuất, chat soát duyệt):
+- K4 · "Một trường số có đơn vị → MỘT đơn vị cho ô nhập, hộp xem lại, nhật ký VÀ mọi chỗ vẽ (grep tên cột trong client/src)". Đã gây: ngưỡng hiện kg ở nhật ký,
+  g ở bảng, kg không chữ đơn vị ở Tồn kho — sót qua 2 vòng (KHO-SUA-LOAT-1 vòng 2–3).
+- K4 · "Chép một cổng có sẵn sang hàm mới ('kiểm như hôm nay') thì đối chiếu vị từ ở CHỖ DÙNG": han_ngay nhận số ≥ 0 trong khi lô dùng soNgayNguyen 1…3650 →
+  lô im lặng thành "không hạn" (KHO-SUA-LOAT-1 vòng 1).
+- K7 · "Thay chuỗi bằng content.replace: neo PHẢI là nguyên dòng (kể cả chú thích cuối dòng) — neo giữa dòng làm chèn sai chỗ / `//` nuốt code". Đã gây 3 lần
+  trong việc này (backup.js, thu_BAO1a.js, NhaCungCap.jsx). Dấu hiệu: chuỗi thay kết thúc trước dấu `//` của dòng gốc.
+- K1 · Đổi vị từ ở máy chủ thì grep chú thích ở màn dùng cờ đó (NhaCungCap.jsx:4 vòng 3) — gộp vào câu "Chú thích trong code cũng là khẳng định" của K1 sẵn có.
+
+**BỎ**:
+- Máy mây khởi động lại / hết lượt dùng giữa chừng — môi trường, đã có quy trình làm tiếp (bước 1).
+- Chặn B-CHUONGTRINH `for` / B-CD-VITRI / B-PHANTICH — luật người gác đã rõ, lỗi của mình là quen tay nối lệnh; không cần luật mới.
+- Neo đột biến chết (VS-CU-GHI-DE) — dot_bien đã tự báo HỎNG (K4 đã có dòng "neo đột biến LẠC"), khung làm đúng việc.
+
+Dọn (11.3): lời dặn K4 "grep vị từ ở màn" có thể thay bằng KHOÁ daDoiChu nếu khuôn này áp cho các màn khác — chưa đủ căn cứ đề xuất xoá. KHUON_LOI.md không đổi
+(ngoài Phạm vi) nên không vượt khuon_loi_toi_da.
+
 ## Câu hỏi
 (chưa có)
 
