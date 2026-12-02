@@ -150,3 +150,13 @@ CỔNG CHẠY (node tu_chay/cong.js chay . 8299817d42b20fdf3f2846ebefdfac8018509
 (kèm 1 CẢNH BÁO A16 không chặn: `thu_AMTHANH1.js` trên gốc in 113 ca ≠ 152 ở head — bài dừng sớm trên gốc vì chưa có route / bảng, đúng như ghi trong `bang_chung_do.txt`.)
 `✗ [A8]` không có (việc này không sửa `tu_chay/`); `SOÁT BẢO MẬT: ĐẠT` đã ghi ở mục trên.
 HEAD ĐÃ KIỂM: 0df9093c
+
+## Chat bàn 44 soát lần cuối (02.12.2026 12:20)
+- Đọc diff máy chủ: routes/am-thanh.js — bộ đọc thân thô đứng SAU xác thực + quyền, kiểm loại theo byte đầu (utils/amThanh.js), 100 KB / 12 tiếng đếm trong CÂU GHI,
+  xoá tiếng đưa việc về "ding" trong MỘT giao dịch, GET công khai chỉ trả byte (nosniff, phiên bản = băm); bước 044 chỉ THÊM. Không đụng /api/kh, tiền, đơn.
+- Ghép main d8212c2d (#129, chỉ tài liệu) — không xung đột. Trên head: AMTHANH1 152/0 · GONMENU2 63/0 · GIAOLOI1 35/0 · KHMUA1 122/0.
+  `--day-du` PASS 154 · FAIL 1 (thu_NDAPI1 — môi trường hộp cát chat, y trên main); dist KHỚP src.
+- Bước nâng cấp 044: việc này gộp TRƯỚC → giữ 044; XOA-TK-1 / THONG-BAO-1 / KHO-SUA-LOAT-1 / BAO-MAT-POS-1 đổi số lúc gộp.
+- Phát hiện máy (máy in báo lỗi, Ahamove tài xế nhận / huỷ chưa có tín hiệu ở màn) → việc sau. "Tiền chuyển khoản đã về" mặc định TẮT — chủ quán bật ở màn Âm thanh.
+
+HEAD ĐÃ KIỂM: 6919af01
