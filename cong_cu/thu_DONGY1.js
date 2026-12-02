@@ -51,7 +51,10 @@ async function main() {
   const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
   const db = require(path.join(MAY_CHU, 'database.js'));
   // T2g / T2h: commit hỏng MỘT lần theo cờ — bọc trước khi route / maKhach.js nạp hàm
+  // T2i: câu ghi sổ đồng ý BÊN TRONG giao dịch ném một lần — bản ghi ngoài giao dịch / SAU commit không đi qua tx.run nên khách vẫn được tạo → ĐỎ
+  // (soát vòng 1: chỉ làm hỏng commit thì bản "ghi sau commit" SỐNG).
   const hongCommit = { bat: false, da: 0 };
+  const hongGhiSo = { bat: false, da: 0 };
   const btGoc = db.beginTransaction;
   db.beginTransaction = async (...a) => {
     const tx = await btGoc(...a);
@@ -59,6 +62,11 @@ async function main() {
       hongCommit.bat = false;
       tx.commit = async () => { hongCommit.da++; throw new Error('commit hỏng (giả)'); };
     }
+    const runGoc = tx.run;
+    tx.run = async (sql, args) => {
+      if (hongGhiSo.bat && /INSERT INTO pos_kh_dong_y\b/.test(sql)) { hongGhiSo.bat = false; hongGhiSo.da++; throw new Error('ghi sổ hỏng (giả)'); }
+      return runGoc.call(tx, sql, args);
+    };
     return tx;
   };
   // T4c: RÀO tất định — đang bật thì mọi câu đọc MAX(phien_ban) chờ tới khi đủ `can` câu cùng chờ (hoặc 3 s) rồi mới chạy. Code đúng (điều kiện
@@ -84,6 +92,7 @@ async function main() {
   app.use(express.json());
   app.use('/api/pos/kh', require(R('kh/quay.js')));
   app.use('/api/pos/customers', require(R('customers.js')));
+  app.use('/api/pos/v2/customers', require(R('customers-v2.js')));
   app.use('/api/pos/backup', require(R('backup.js')));
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
@@ -223,6 +232,17 @@ async function main() {
       r.status === 500 && hongCommit.da === 1 && !(await khach(sdt)) && truoc >= 0 && await demTat() === truoc, `${moTa(r)} · commit hỏng ${hongCommit.da} · dòng ${truoc} → ${await demTat()}`);
   });
 
+  await thu('T2i', async () => {
+    const sdt = sdtMoi(), ma = await capMa(sdt), truoc = await demTat();
+    hongGhiSo.bat = true; hongGhiSo.da = 0;
+    const r = await xacMinh({ sdt, ma, ...MOI, dong_y_chinh_sach: 6 });
+    hongGhiSo.bat = false;
+    const m = await maCuoi(sdt);
+    k('T2i câu ghi sổ TRONG giao dịch hỏng → 500, KHÔNG có khách, mã chưa dùng, sổ không thêm dòng (ghi cùng giao dịch tạo khách, không phải sau commit)',
+      r.status === 500 && hongGhiSo.da === 1 && !(await khach(sdt)) && m?.dung_luc === null && truoc >= 0 && await demTat() === truoc,
+      `${moTa(r)} · lần ghi sổ trong giao dịch ${hongGhiSo.da} · khách ${!!(await khach(sdt))} · ${JSON.stringify(m)}`);
+  });
+
   muc('[T3] khách CŨ đăng nhập bằng mã (B1)');
   await thu('T3a', async () => {
     const B = await dangKy();
@@ -269,6 +289,17 @@ async function main() {
     const r = await dangNhap(sdt, { dong_y_chinh_sach: 2 });
     const ds = await dong(kh?.id);
     k('T3d lần đầu đăng nhập App gửi 2 → dòng { 2, dang_nhap } (không phải dang_ky)', la(r, 200) && ds?.length === 1 && ds[0].phien_ban === 2 && ds[0].nguon === 'dang_nhap', `${moTa(r)} · ${tom(ds)}`);
+  });
+
+  await thu('T3e', async () => {
+    // phiếu D1 "khách quầy tạo (customers-v2)": customers-v2 không có cửa tạo riêng — tạo khách qua chacCoKhach khi quầy sửa địa chỉ SĐT chưa là khách
+    const sdt = sdtMoi();
+    const q = await goi('PUT', `/pos/v2/customers/${sdt}/address`, { address: 'Số 2 Phố Quầy' }, { tk: tkChu });
+    const kh = await khach(sdt);
+    const tk = jwt.sign({ loai: 'kh', id: kh?.id }, process.env.KH_JWT_SECRET, { expiresIn: '1h' });
+    const t = await toi(tk);
+    k('T3e khách tạo qua customers-v2 (quầy sửa địa chỉ SĐT mới) → /toi dong_y_phien_ban null, sổ 0 dòng', q.status === 200 && !!kh && la(t, 200)
+      && 'dong_y_phien_ban' in (t.j.khach || {}) && t.j.khach.dong_y_phien_ban === null && (await dong(kh?.id))?.length === 0, `${moTa(q)} · ${moTa(t)}`);
   });
 
   muc('[T4] POST /toi/dong-y (B3)');
