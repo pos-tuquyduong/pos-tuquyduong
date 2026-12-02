@@ -8,7 +8,7 @@ const express = require('express');
 const router = express.Router();
 const XLSX = require('xlsx');
 const multer = require('multer');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { query } = require('../database');
 const { getNow, getToday } = require('../utils/helpers');
 const { docTrang, lapKeHoach, thucHien } = require('../utils/khoiPhuc');
@@ -261,7 +261,7 @@ router.get('/info', authenticate, checkPermission('export_data'), async (req, re
       message: 'Backup qua Excel - xuất/nhập từng bảng hoặc tất cả'
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'sao lưu');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -320,7 +320,7 @@ router.get('/export-all', authenticate, async (req, res) => {
     guiTepXlsx(res, await dungTepSaoLuu());
   } catch (err) {
     console.error('[export-all] LOI:', err);
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'sao lưu');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -401,7 +401,7 @@ router.get('/export/:table', authenticate, async (req, res) => {
     res.send(buffer);
   } catch (err) {
     console.error('Export table error:', err);
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'sao lưu');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 
