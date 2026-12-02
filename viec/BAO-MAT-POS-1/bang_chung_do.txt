@@ -59,12 +59,12 @@ Lệnh: python3 viec/BAO-MAT-POS-1/dot_bien.py --goc [thu_X.js]
 MÃ THOÁT trên code gốc b8a9cbd: 1
 
 Trên code ĐÃ VÁ (HEAD a99a106d): node cong_cu/thu_BAOMATPOS1.js → 65 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS1.js: 65
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 65
 
 CHẠY LẠI sau khi đổi bài (commit 023fdec6 — bỏ vai trò object khỏi A3.4: thiếu phép kiểm thì CSDL sập cả tiến trình):
   trên gốc (dot_bien.py --goc):  ✗ A3.4 tạo với vai trò lạ (admin / OWNER / rỗng) → 400 …  — ["401 USER_NOT_FOUND" ×3] · 5 đạt · 60 hỏng · MÃ THOÁT 1
   trên code đã vá (HEAD 023fdec6): 65 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS1.js: 65 (không đổi)
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 65 (không đổi)
 
 ═══ 2. cong_cu/thu_NDAPI1.js (bài CŨ sửa — hành vi chủ quán duyệt đổi: Q2 tắt / bật thì vé quầy cũ hết) ═══
 Bài GỐC (b8a9cbd) chạy trên code MỚI: ĐỎ ở J4 (vé quản lý ký kiểu cũ sau khi F4 khoá / mở → 401 INVALID_TOKEN thay vì 403) — npm test lượt đầu:
@@ -78,7 +78,7 @@ Bản MỚI trên code GỐC (dot_bien.py --goc thu_NDAPI1.js):
 MÃ THOÁT trên code gốc b8a9cbd: 1
 
 Trên code ĐÃ VÁ (HEAD a99a106d): node cong_cu/thu_NDAPI1.js → 90 đạt · 0 hỏng
-SỐ CA thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 ═══ 3. VÒNG SỬA 1 (sau /ra-soat vòng 1) — bài thu_BAOMATPOS1.js thêm A1.2c, A1.6c, A3.4c, A3.12, B3 (commit 462594fa) ═══
 Trên gốc (dot_bien.py --goc):
@@ -91,4 +91,4 @@ Trên gốc (dot_bien.py --goc):
 5 đạt · 65 hỏng
 MÃ THOÁT trên code gốc b8a9cbd: 1
 Trên code ĐÃ VÁ (HEAD 462594fa): node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS1.js: 70
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
