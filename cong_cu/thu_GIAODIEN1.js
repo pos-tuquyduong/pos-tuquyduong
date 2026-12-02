@@ -105,8 +105,8 @@ async function phanThuan() {
     bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Khách hàng', 'Kho', 'Quản lý']));
   thu('B2 "Đơn App" đường dẫn /don-app, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5)', () =>
     menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn App')?.to === '/don-app' && ten(menu(quyen()).mayTinh).includes('Đơn App'));
-  thu('B3 thanh dưới điện thoại KHÔNG đổi (Bán hàng · Hôm nay · Đơn · Khách · Thêm); "Đơn App" vào bảng Thêm nhờ danh sách máy tính', () =>
-    bang(ten(menu(tatCa).dienThoai), ['Bán hàng', 'Hôm nay', 'Đơn', 'Khách', 'Thêm']));
+  thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); "Đơn App" vào bảng Thêm (danh sách THEM_DIEN_THOAI)', () =>
+    bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']) && ten(menu(tatCa).them).includes('Đơn App'));
   thu('B4 số đỏ: soDo("/don-app", {donApp: 3}) = 3; 0 hoặc thiếu → 0 (không hiện); mục khác luôn 0', () =>
     f(M, 'soDo')('/don-app', { donApp: 3 }) === 3 && f(M, 'soDo')('/don-app', { donApp: 0 }) === 0 && f(M, 'soDo')('/don-app', {}) === 0 && f(M, 'soDo')('/orders', { donApp: 3 }) === 0 && f(M, 'soDo')('/don-app', { donApp: 1 }) === 1);
   k('B5 Layout.jsx vẽ số đỏ từ soDo (nav + bảng Thêm)', /soDo\(/.test(layout) && /nav-badge/.test(layout));

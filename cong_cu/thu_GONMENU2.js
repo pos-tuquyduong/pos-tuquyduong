@@ -143,7 +143,7 @@ async function chay() {
   k('B3i client/src không dùng Object.hasOwn (Safari < 15.4 / Chrome < 93 ném TypeError — laTheCaiDat bọc MỌI trang /settings; luật R8 của GIAODIEN-4)', hasOwnMoi.length === 0, js(hasOwnMoi));
   k('B3f Settings.jsx hết trang Cài đặt cũ: không NHOM_THE / theRieng / hàng nhóm (nhomHienDuoc, chonNhom) / <CongQr; không còn bảng quyền chép riêng',
     !/NHOM_THE|theRieng|nhomHienDuoc|chonNhom|theTrongNhom|CongQr|const TAB_PERMISSION = \{/.test(st) && /from '\.\/CaiDat\/theCaiDat'/.test(st), js(st.match(/NHOM_THE|theRieng|nhomHienDuoc|chonNhom|theTrongNhom|CongQr|const TAB_PERMISSION = \{/g)));
-  k('B3g Settings.jsx giữ thẻ riêng: nút "← Quản lý" + tiêu đề theo thẻ (TEN_THE) — K5', /<Link to="\/quan-ly">← Quản lý<\/Link>/.test(st) && /TEN_THE\[tab\]/.test(st));
+  k('B3g Settings.jsx giữ thẻ riêng: nút "← Quản lý" + tiêu đề theo thẻ (TEN_THE) — K5', /<NutLui\b[^>]*den="\/quan-ly"[^>]*ten="Quản lý"/.test(st) && /TEN_THE\[tab\]/.test(st));
   k('B3h dòng "Cổng QR" (CongQr, TINGEE-1) không mất theo trang cũ: vẽ ở đầu trang Quản lý, chỉ khi có quyền manage_settings',
     /import CongQr from '\.\.\/CaiDat\/CongQr'/.test(ql) && /hasPermission\('manage_settings'\) && <CongQr \/>/.test(ql));
 
