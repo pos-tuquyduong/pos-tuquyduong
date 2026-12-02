@@ -255,11 +255,11 @@ async function main() {
     const id = ok.j.tieng && ok.j.tieng.id;
     const nvTai = await tai(mp3Id3(2000, 'q1'), {}, tkNv);
     const nvXoa = await xoa(id, tkNv);
-    const khongTkTai = await tai(mp3Id3(2000, 'q2'), {}, undefined);
-    const khongTkXoa = await xoa(id, undefined);
+    const khongTkTai = await tai(mp3Id3(2000, 'q2'), {}, null);   // null (không phải undefined: undefined rơi về tài khoản chủ)
+    const khongTkXoa = await xoa(id, null);
     k('C1 nhân viên không manage_settings tải → 403', la(nvTai, 403), moTa(nvTai));
     k('C2 nhân viên không manage_settings xoá → 403 và tiếng còn nguyên', la(nvXoa, 403) && (await soHang()) === 1, moTa(nvXoa));
-    k('C3 không đăng nhập: tải → 401, xoá → 401', la(khongTkTai, 401) && la(khongTkXoa, 401), moTa(khongTkTai) + ' / ' + moTa(khongTkXoa));
+    k('C3 không đăng nhập: tải → 401, xoá → 401, tiếng còn nguyên', la(khongTkTai, 401) && la(khongTkXoa, 401) && (await soHang()) === 1, moTa(khongTkTai) + ' / ' + moTa(khongTkXoa));
     const nvDoc = await goi('GET', '/api/pos/am-thanh', { tk: tkNv });
     const khongDoc = await goi('GET', '/api/pos/am-thanh');
     k('C4 K5: nhân viên thường ĐỌC được danh sách (quầy nào cũng cần để kêu) → 200', la(nvDoc, 200) && !!(nvDoc.j.data && nvDoc.j.data.viec), moTa(nvDoc));

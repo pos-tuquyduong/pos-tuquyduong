@@ -1,0 +1,56 @@
+/**
+ * AM-THANH-1 — tiếng báo ở quầy: hằng số, danh sách việc, kiểm kiểu tệp theo BYTE ĐẦU, kiểm cài đặt. MỘT chỗ cho cả route lẫn settings.js.
+ * Tiếng tải lên nằm trong bảng pos_am_thanh (bước 044), phát qua GET /api/pos/am-thanh/:id/:phienBan (khuôn ảnh món, utils/anhMon.js).
+ * Việc "Đơn App mới" giữ nguyên 3 khoá cũ don_app_chuong_* (KH-MUA-1) — chủ quán đã cài thì không mất.
+ */
+
+const GIOI_HAN_AM_THANH = 100 * 1024;               // byte / tệp — quá → 413 AM_THANH_QUA_LON (bộ đọc thân chặn, một chỗ)
+const SO_TIENG_TOI_DA = 12;                         // tiếng tải lên tối đa của cả quán
+const THOI_LUONG_TOI_DA_MS = 6000;                  // máy đọc thời lượng rồi báo; máy chủ chỉ giữ số ghi nhận, không giải mã
+const TEN_TOI_DA = 40;                              // ký tự
+const DO_DAI_PHIEN_BAN = 12;                        // ký tự đầu của băm SHA-256 nội dung
+const CACHE_AM_THANH = 'public, max-age=31536000, immutable';   // đường dẫn đã mang phiên bản → nhớ lâu an toàn
+const AM_LUONG_MAC_DINH = 70;
+
+const TIENG_CO_SAN = [['ding', 'Ding'], ['chuong', 'Chuông hai tiếng'], ['bip', 'Bíp ba lần']];
+const KHOANG_TAI_LEN = /^tai:[1-9]\d{0,8}$/;        // giá trị khoá *_tieng khi gán tiếng tải lên: tai:<id>
+
+// Việc ở quầy có thể kêu. tienTo = tiền tố 3 khoá cài đặt: <tienTo>_bat · _tieng · _am_luong. Thêm việc = thêm một dòng ở đây (màn tự vẽ theo).
+const VIEC = [
+  { ma: 'don_app', ten: 'Đơn App mới', tienTo: 'don_app_chuong', batMacDinh: true },        // khoá cũ KH-MUA-1 — hôm nay đang kêu
+  { ma: 'ck_ve', ten: 'Tiền chuyển khoản đã về', tienTo: 'am_thanh_ck_ve', batMacDinh: false },   // hôm nay không kêu → mặc định tắt
+];
+const khoaCuaViec = (v) => ({ khoa_bat: `${v.tienTo}_bat`, khoa_tieng: `${v.tienTo}_tieng`, khoa_am_luong: `${v.tienTo}_am_luong` });
+
+/** Kiểu tệp theo BYTE ĐẦU (bỏ qua tên / Content-Type khách khai): mp3 · m4a · aac · wav · ogg. Không nhận ra → null. */
+function loaiAmThanh(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
+  const chu = (a, b) => buf.toString('latin1', a, b);
+  if (chu(0, 4) === 'RIFF' && chu(8, 12) === 'WAVE') return 'audio/wav';
+  if (chu(0, 4) === 'OggS') return 'audio/ogg';
+  if (chu(4, 8) === 'ftyp') return 'audio/mp4';
+  if (chu(0, 3) === 'ID3') return 'audio/mpeg';
+  if (buf[0] === 0xFF) {
+    if ((buf[1] & 0xF6) === 0xF0) return 'audio/aac';   // ADTS: 12 bit đồng bộ + lớp 00
+    if ((buf[1] & 0xE0) === 0xE0 && ((buf[1] >> 3) & 3) !== 1 && ((buf[1] >> 1) & 3) !== 0) return 'audio/mpeg';   // khung MPEG: phiên bản / lớp không bị cấm
+  }
+  return null;
+}
+
+const tiengHopLe = (v) => TIENG_CO_SAN.some(([ma]) => ma === v) || KHOANG_TAI_LEN.test(String(v));
+
+/** Cài đặt gửi lên có khoá việc nào sai → trả tên khoá đó; không sai → null (sai một khoá thì không ghi khoá nào). */
+function khoaAmThanhSai(settings) {
+  for (const v of VIEC) {
+    const { khoa_bat: bat, khoa_tieng: tieng, khoa_am_luong: amLuong } = khoaCuaViec(v);
+    if (bat in settings && !['0', '1'].includes(String(settings[bat]))) return bat;
+    if (tieng in settings && !tiengHopLe(settings[tieng])) return tieng;
+    if (amLuong in settings && !(/^\d{1,3}$/.test(String(settings[amLuong])) && Number(settings[amLuong]) <= 100)) return amLuong;
+  }
+  return null;
+}
+
+module.exports = {
+  GIOI_HAN_AM_THANH, SO_TIENG_TOI_DA, THOI_LUONG_TOI_DA_MS, TEN_TOI_DA, DO_DAI_PHIEN_BAN, CACHE_AM_THANH, AM_LUONG_MAC_DINH,
+  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh, tiengHopLe, khoaAmThanhSai,
+};
