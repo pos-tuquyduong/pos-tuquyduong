@@ -110,3 +110,10 @@ HEAD ĐÃ KIỂM: ac884f67
   chat đề xuất GIỮ (cùng màn Món & công thức, như tạo nguyên liệu trong công thức) — chờ chủ quán.
 
 HEAD ĐÃ KIỂM: 3de80913
+
+## Chat bàn 44 — ghép lại sau #127 (02.12.2026 07:45)
+- Ghép main f5cc05f9 (#127 GIAO-LOI-1): xung đột chỉ client/dist/index.html → build lại (cây code y hệt bản đã chạy thử c4241248). Trên head: GONMENU2 63/0 · GONMENU1 79/0 · GIAOLOI1 35/0 · KHOMON1 121/0 ·
+  GIAODIEN4b 61/0. `--day-du` PASS 153 · FAIL 1 (thu_NDAPI1 — môi trường hộp cát chat, y trên main); dist KHỚP src.
+- Chủ quán 02.12 07:38: GIỮ tạo nhóm nhanh từ form món (SanPham.jsx) — không đổi gì.
+
+HEAD ĐÃ KIỂM: d1228c5d
