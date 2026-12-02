@@ -437,6 +437,15 @@ async function main() {
   await quyen('manager', 'kho_sua_nguyen_lieu', 1);
   k('S27e sửa NCC theo CÙNG quyền kho_sua_nguyen_lieu: quản lý có → 200, tắt → 403', qlNcc.status === 200 && qlNcc2.status === 403, `${moTa(qlNcc)} / ${moTa(qlNcc2)}`);
   const ex1 = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${ncc1}`, { ly_do: 'Xoá thử' });
+  // mỗi điều kiện "đang dùng" một ca riêng (K3): NCC CHỈ có nguyên liệu hay mua · NCC CHỈ có phiếu nhận (lô)
+  const chiNL = Number((await goi('chu', 'POST', '/kho/nha-cung-cap', { ten: 'Chỉ nguyên liệu thử' })).id);
+  await ghiDb('UPDATE kho_nguyen_lieu SET nha_cung_cap_id = ? WHERE id = ?', [chiNL, bot]);
+  const chiLo = Number((await goi('chu', 'POST', '/kho/nha-cung-cap', { ten: 'Chỉ lô thử' })).id);
+  await goi('chu', 'POST', '/kho/phieu-nhan', { ma_gui: 'pn-chi-lo', nha_cung_cap_id: chiLo, dong: [{ nguyen_lieu_id: daoLo, luong: 0.1, don_gia: 50000 }] });
+  const exNL = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${chiNL}`, { ly_do: 'Xoá thử' });
+  const exLo = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${chiLo}`, { ly_do: 'Xoá thử' });
+  k('S27f2 xoá NCC chỉ có nguyên liệu hay mua → 409; chỉ có phiếu nhận / lô → 409 (còn dòng)', exNL.status === 409 && exLo.status === 409
+    && !!(await mot('SELECT id FROM kho_nha_cung_cap WHERE id = ?', [chiNL])) && !!(await mot('SELECT id FROM kho_nha_cung_cap WHERE id = ?', [chiLo])), `${moTa(exNL)} / ${moTa(exLo)}`);
   const moiNcc = Number((await goi('chu', 'POST', '/kho/nha-cung-cap', { ten: 'Xoá được' })).id);
   const ex2 = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${moiNcc}`);
   const ex3 = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${moiNcc}`, { ly_do: 'Thêm nhầm' });
