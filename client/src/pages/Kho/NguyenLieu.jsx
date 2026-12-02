@@ -7,6 +7,7 @@
  * "Nhà cung cấp" dời sang tab riêng Kho › Thiết lập › Nhà cung cấp (NhaCungCap.jsx) — ở đây chỉ còn Nhóm nguyên liệu.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3: nút lui ở trên
@@ -49,7 +50,7 @@ export default function NguyenLieu({ moThe, lamMoi = 0 }) {
           {Object.entries(TEN_SAP_XEP_NL).map(([ma, ten]) => <option key={ma} value={ma}>{ten}</option>)}
         </select>
         {!suaLoat && <button className="btn btn-primary" onClick={() => moThe('moi', 'Thêm nguyên liệu')}>+ Thêm</button>}
-        {!suaLoat && dl.duoc_sua && <button className="btn btn-outline" onClick={() => setSuaLoat(true)}>✎ Sửa hàng loạt</button>}
+        {!suaLoat && dl.duoc_sua && <button className="btn btn-outline" onClick={() => setSuaLoat(true)}><Pencil className="ic" size="1em" /> Sửa hàng loạt</button>}
         {!suaLoat && <button className="btn btn-outline" onClick={() => setDanhMuc(true)}>Nhóm nguyên liệu</button>}
       </div>
       <div className="kho-tabs">

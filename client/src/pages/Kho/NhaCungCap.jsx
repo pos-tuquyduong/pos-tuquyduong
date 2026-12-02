@@ -28,7 +28,7 @@ export default function NhaCungCap() {
   const lam = async (viec, tin) => {
     if (dang) return false;
     setDang(true);
-    try { await viec(); baoXong(tin); setHop(null); await tai(); return true; } catch (e) { setHop((h) => h && { ...h, loi: e.message }); return false; }
+    try { await viec(); baoXong(tin); setHop(null); await tai(); return true; } catch (e) { baoLoiTu('lưu nhà cung cấp', e); setHop((h) => h && { ...h, loi: e.message }); return false; }
     finally { setDang(false); }
   };
   const them = async () => {

@@ -92,13 +92,20 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
   const sua = !!dl.duoc_sua;
   const tenNhom = (id) => dl.nhom.find((x) => x.id === id)?.ten ?? 'Chưa xếp nhóm';
   const tenNcc = (id) => dl.nha_cung_cap.find((x) => x.id === id)?.ten ?? 'Chưa chọn';
-  const lamQua = async (lam, tin, sau) => {
+  const loiHop = (e) => setHop((h) => h && { ...h, loi: e.message });   // lỗi hiện cả trong hộp (giữ lý do đã gõ) lẫn thông báo
+  const ghiSua = async (thayDoi, lyDo, tin) => {
     if (dang) return;
     setDang(true);
-    try { await lam(); baoXong(tin); setHop(null); await sau(); } catch (e) { setHop((h) => h && { ...h, loi: e.message }); } finally { setDang(false); }
+    try { await api.put(`/kho/nguyen-lieu/${n.id}`, { thay_doi: thayDoi, ly_do: lyDo }); baoXong(tin); setHop(null); await xong(); }
+    catch (e) { baoLoiTu('lưu nguyên liệu', e); loiHop(e); } finally { setDang(false); }
   };
-  const gui = (thayDoi, dongXem, tin) => setHop({ tieuDe: `Lưu ${n.ten}`, dong: dongXem,
-    lam: (lyDo) => lamQua(() => api.put(`/kho/nguyen-lieu/${n.id}`, { thay_doi: thayDoi, ly_do: lyDo }), tin, xong) });
+  const ghiXoa = async (lyDo) => {
+    if (dang) return;
+    setDang(true);
+    try { await api.delete(`/kho/nguyen-lieu/${n.id}`, { ly_do: lyDo }); baoXong(`Đã xoá nguyên liệu ${n.ten}`); setHop(null); dong(); }
+    catch (e) { baoLoiTu('xoá nguyên liệu', e); loiHop(e); } finally { setDang(false); }
+  };
+  const gui = (thayDoi, dongXem, tin) => setHop({ tieuDe: `Lưu ${n.ten}`, dong: dongXem, lam: (lyDo) => ghiSua(thayDoi, lyDo, tin) });
   const luu = () => {
     const t = {}, d = [];
     const them = (k, nhan, cu, moi, chu) => { t[k] = { cu, moi }; d.push({ ten: n.ten, nhan, cu: chu(cu), moi: chu(moi) }); };
@@ -111,7 +118,7 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
   const doiDung = () => gui({ dang_dung: { cu: n.dang_dung ? 1 : 0, moi: n.dang_dung ? 0 : 1 } },
     [{ ten: n.ten, nhan: 'Đang dùng', cu: n.dang_dung ? 'Đang dùng' : 'Ngừng dùng', moi: n.dang_dung ? 'Ngừng dùng' : 'Đang dùng' }], n.dang_dung ? `Đã ngừng dùng ${n.ten}` : `Đã dùng lại ${n.ten}`);
   const xoa = () => setHop({ tieuDe: `Xoá hẳn ${n.ten}?`, dong: [{ ten: n.ten, nhan: 'Xoá', cu: n.ten, moi: 'Xoá hẳn' }],
-    lam: (lyDo) => lamQua(() => api.delete(`/kho/nguyen-lieu/${n.id}`, { ly_do: lyDo }), `Đã xoá nguyên liệu ${n.ten}`, dong) });
+    lam: ghiXoa });
   return (
     <div className="kho-khoi-nhap">
       {hop && <HopLyDo tieuDe={hop.tieuDe} dong={hop.dong} loi={hop.loi} dang={dang} onLuu={hop.lam} onThoi={() => setHop(null)} />}

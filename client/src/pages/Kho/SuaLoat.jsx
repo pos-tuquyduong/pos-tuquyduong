@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
-import { baoXong } from '../../components/thongBaoKho.js';
+import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { datChuaLuu } from '../../components/thayDoiKho.js';
 import { so, soGon, apPhanTram } from './chung';
 import HopLyDo from './HopLyDo';
@@ -97,6 +97,7 @@ export default function SuaLoat({ dl, ds, ton, thoat, taiLai }) {
       datChuaLuu(CHU_Y_LUU, false);
       taiLai();
     } catch (e) {
+      baoLoiTu('lưu bảng sửa', e);
       setLoiDong({ id: e.id ?? null, error: e.message, taiLai: e.code === 'DA_CO_NGUOI_SUA' });
       setXem(false);
     } finally { setDang(false); }
