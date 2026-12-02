@@ -154,3 +154,18 @@ BÀI HỌC:
 - NGUYÊN TẮC: sửa theo lời soát "phép X chưa có ca" → grep CẢ FILE mọi chỗ cùng phép, mỗi chỗ một ca + một đột biến, rồi mới ghi "đã sửa" (K4 áp vào chính vòng sửa).
 - NGUYÊN TẮC: thêm luật chặn chạy TRƯỚC một luật cũ → rà ca của luật cũ còn đi tới luật đó không, vế cũ còn che gì hay chỉ chặn oan (K3/K5).
 - BỎ: không có.
+
+## Vòng sửa 2 (theo soát vòng 2 — chỉ lỗi nhẹ)
+- users.js:77 POST display_name object: thêm vào tiến trình con A3.12 (mong 201, dùng username, không sập) + đột biến BV-KIEU-TEN-HIEN-THI-TAO → BẮT. Đã grep CẢ
+  users.js `typeof`: 4 chỗ — :58 username (A3.12), :77 display_name tạo (A3.12), :99 display_name sửa (A3.12), :227 `permissions` (PUT /permissions/:role — Cấm,
+  không đụng). Sửa câu cũ ở bảng "Vòng sửa 1" dòng đầu: lúc đó vế :77 CHƯA có ca (nay đã có).
+- A3.8b: kiểm đúng `403 KHONG_TU_DOI_VAI_TRO`, đổi tên ca (owner cuối chỉ còn tự hạ — luật không tự đổi vai trò chặn trước).
+- Bài thử 70 đạt · 0 hỏng; trên gốc 5 · 65. Chạy riêng 6 đột biến vùng sửa: BẮT 6/6.
+- Phát hiện thêm (có từ trước, không sửa — ngoài mục tiêu):
+  - users.js luật owner cuối: vế đổi vai trò còn chặn oan "owner đang bật duy nhất hạ một owner ĐÃ TẮT" → 400 CHU_QUAN_CUOI (từ code gốc).
+  - Người có manage_users (chủ quán, quản lý) tự đặt lại mật khẩu CỦA MÌNH qua `PUT /users/:id/password` không cần mật khẩu cũ (Q1 chủ quán chấp nhận cho
+    chủ quán) — ai cầm vé của họ vượt được phép "phải biết mật khẩu cũ" của A1. Đề xuất việc sau: route đặt lại chặn tự đặt cho chính mình (đi qua /auth/password).
+  - Hai owner xoá / hạ nhau cùng lúc: phép đếm owner không chung giao dịch với câu ghi → hiếm, có từ trước.
+  - Bước 044 chép `_sao_luu_044_pos_users` (khuôn themCot) mang cả băm mật khẩu, nằm trong CSDL (không đi qua sao lưu vì danh sách bảng cố định).
+  - Q7: khôi phục vào kho TRỐNG thì chỉ còn tài khoản gieo admin / admin123 (database.js seed) → cần đổi mật khẩu ngay sau khôi phục; nên ghi vào hướng dẫn khôi phục.
+  - Tên đột biến mới vòng 2: BV-KIEU-TEN-HIEN-THI-TAO.
