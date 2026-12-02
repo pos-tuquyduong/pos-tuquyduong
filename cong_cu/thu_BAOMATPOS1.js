@@ -74,7 +74,8 @@ async function main() {
   id.ql = await tao('ql', 'ql_mk', 'manager');
   id.nv = await tao('nv', 'nv_mk', 'staff');
   id.s1 = await tao('s1', 's1_mk', 'staff');
-  for (let i = 1; i <= 8; i++) id['a' + i] = await tao('a' + i, `a${i}_mk`, 'staff');
+  for (let i = 1; i <= 9; i++) id['a' + i] = await tao('a' + i, `a${i}_mk`, 'staff');
+  id.cuAdmin = await tao('cu_admin', 'cu_admin_mk', 'admin');   // dữ liệu cũ: vai trò ngoài danh sách (POST trước việc này nhận role tuỳ ý)
   for (let i = 1; i <= 7; i++) id['p' + i] = await tao('p' + i, `p${i}_mk`, 'staff');
   await db.run("UPDATE pos_permissions SET allowed = 1 WHERE role = 'manager' AND permission = 'manage_users'");
 
@@ -123,6 +124,21 @@ async function main() {
   const la = (r, s, c) => r.status === s && r.j.code === c;
   const VE = { admin: ve(id.admin), ql: ve(id.ql), nv: ve(id.nv) };
 
+  // Tiến trình CON (A3.12): gửi object vào các trường chữ của users.js. Thiếu phép kiểm thì object rơi xuống tham số SQL và thư viện CSDL làm SẬP
+  // cả tiến trình — chạy riêng để tiến trình cha (bài này) vẫn in được kết quả và dòng tổng.
+  if (process.argv.includes('--con-object')) {
+    const kq = [
+      await goi('POST', '/api/pos/users', VE.admin, { username: { x: 1 }, password: 'abcdef' }),
+      await goi('POST', '/api/pos/users', VE.admin, { username: 'obj_vt', password: 'abcdef', role: { x: 1 } }),
+      await goi('PUT', `/api/pos/users/${id.s1}`, VE.admin, { display_name: { x: 1 } }),
+      await goi('PUT', `/api/pos/users/${id.s1}`, VE.admin, { role: { x: 1 } }),
+    ].map((r) => `${r.status} ${r.j.code || ''}`);
+    console.log('KQ_CON ' + JSON.stringify(kq));
+    sv.close();
+    try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+    process.exit(0);
+  }
+
   // ═══ A1 — PUT /auth/password ═══
   muc('A1 — đổi mật khẩu: 5 lần sai / 15 phút theo TÀI KHOẢN, async, kiểm kiểu, lỗi có code');
   {
@@ -146,6 +162,23 @@ async function main() {
     for (let i = 0; i < 5; i++) kq2.push(await doiMk(id.a2, 'sai_sai', 'x_123456', d.j.token));   // vé cũ đã hết khi đổi mật khẩu → dùng vé mới
     const s6 = await doiMk(id.a2, 'sai_sai', 'x_123456', d.j.token);
     ca('A1.2b gõ đúng đặt lại bộ đếm: lại được sai đủ 5 lần (400), lần 6 mới 429', kq2.every((r) => la(r, 400, 'MAT_KHAU_SAI')) && la(s6, 429, 'QUA_NHIEU_LAN'), [kq2.map(tt), tt(s6)]);
+  }
+  {
+    // Trần thứ hai của bộ đếm dùng lại (gioiHanDangNhap "IP" = nv#<id>): gõ đúng chỉ trả 1 lượt → tối đa 20 lần sai / 15 phút dù xen lần đúng
+    let v = ve(id.a9), mk = 'a9_mk';
+    const dung = [];
+    for (let vong = 1; vong <= 4; vong++) {
+      for (let i = 0; i < 4; i++) await doiMk(id.a9, 'sai_sai', 'x_123456', v);
+      const moi = `a9_mk_${vong}`;
+      const r = await doiMk(id.a9, mk, moi, v);
+      dung.push(tt(r));
+      if (r.j.token) { v = r.j.token; mk = moi; }
+    }
+    const sai5 = [];
+    for (let i = 0; i < 4; i++) sai5.push(await doiMk(id.a9, 'sai_sai', 'x_123456', v));
+    const cuoi = await doiMk(id.a9, mk, 'a9_mk_5', v);
+    ca('A1.2c 4 vòng (4 sai + 1 đúng) → 200 cả 4; vòng 5: 4 sai vẫn 400, lần gõ ĐÚNG thứ 25 → 429 (trần 20 lần sai / 15 phút)',
+      dung.every((x) => x === '200 ') && sai5.every((r) => la(r, 400, 'MAT_KHAU_SAI')) && la(cuoi, 429, 'QUA_NHIEU_LAN'), [dung, sai5.map(tt), tt(cuoi)]);
   }
   {
     for (let i = 0; i < 6; i++) await doiMk(id.a3, 'sai_sai', 'a3_moi_mk');
@@ -190,6 +223,13 @@ async function main() {
     const m = await me(ve(id.a6));
     HONG.mau = null;
     ca('A1.6b lỗi CSDL lúc xác thực vé (middleware) → 500 LOI_MAY_CHU, không lộ chữ lỗi nội bộ', la(m, 500, 'LOI_MAY_CHU') && !m.t.includes(BI_MAT), [m.status, m.t.slice(0, 120)]);
+    HONG.mau = /SELECT permission, allowed FROM pos_permissions/;
+    const m2 = await me(ve(id.a6));
+    HONG.mau = /FROM pos_permissions WHERE role = \? AND permission = \?/;
+    const q = await goi('GET', '/api/pos/users', VE.ql);
+    HONG.mau = null;
+    ca('A1.6c lỗi CSDL ở /auth/me và ở kiểm quyền (checkPermission) → 500 LOI_MAY_CHU, không lộ',
+      la(m2, 500, 'LOI_MAY_CHU') && !m2.t.includes(BI_MAT) && la(q, 500, 'LOI_MAY_CHU') && !q.t.includes(BI_MAT), [m2.status, m2.t.slice(0, 80), q.status, q.t.slice(0, 80)]);
   }
   {
     for (let i = 0; i < 5; i++) await doiMk(id.a7, 'sai_sai', 'a7_moi_mk');
@@ -268,6 +308,14 @@ async function main() {
     ca('A3.4 tạo với vai trò lạ (admin / OWNER / rỗng) → 400 VAI_TRO_KHONG_HOP_LE, không có dòng', kq.every((r) => la(r, 400, 'VAI_TRO_KHONG_HOP_LE')) && khongTao, kq.map(tt));
     const s = await p(id.s1, { role: 'admin' }, VE.admin);
     ca('A3.4b sửa vai trò thành "admin" → 400 VAI_TRO_KHONG_HOP_LE, vẫn staff', la(s, 400, 'VAI_TRO_KHONG_HOP_LE') && (await nd(id.s1)).role === 'staff', tt(s));
+    const c = await p(id.cuAdmin, { display_name: 'Tên mới', role: 'admin' }, VE.admin);
+    ca('A3.4c K5 dữ liệu cũ: tài khoản vai trò ngoài danh sách sửa tên (màn gửi lại role cũ) → 200', c.status === 200 && (await nd(id.cuAdmin)).display_name === 'Tên mới', tt(c));
+    const { spawnSync } = require('child_process');
+    const con = spawnSync(process.execPath, [__filename, '--con-object'], { cwd: GOC, encoding: 'utf8', timeout: 120000 });
+    const kq = JSON.parse((String(con.stdout).match(/KQ_CON (.*)/) || [])[1] || 'null');
+    ca('A3.12 object ở username / role / display_name → 400 (YEU_CAU_KHONG_HOP_LE / VAI_TRO_KHONG_HOP_LE), máy chủ KHÔNG sập (tiến trình con)',
+      con.status === 0 && JSON.stringify(kq) === JSON.stringify(['400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE', '400 YEU_CAU_KHONG_HOP_LE', '400 VAI_TRO_KHONG_HOP_LE']),
+      [con.status, con.signal, kq, String(con.stderr).slice(-200)]);
   }
   {
     const a = await p(id.admin, { role: 'staff' }, VE.admin);
@@ -398,6 +446,10 @@ async function main() {
     let cot = [];
     try { const wb = XLSX.read(r.buf, { type: 'buffer' }); const s = wb.SheetNames.find((n) => n !== '_Metadata'); cot = Object.keys(XLSX.utils.sheet_to_json(wb.Sheets[s])[0] || {}); } catch { /* không phải xlsx */ }
     ca('B1 xuất bảng nhân viên: có cột username, KHÔNG có cột password', r.status === 200 && cot.includes('username') && !cot.includes('password'), [r.status, cot]);
+    HONG.mau = /FROM pos_users ORDER BY/;
+    const h = await goi('GET', '/api/pos/backup/export/pos_users', VE.admin);
+    HONG.mau = null;
+    ca('B3 lỗi CSDL khi xuất sao lưu → 500 LOI_MAY_CHU, không lộ chữ lỗi nội bộ', la(h, 500, 'LOI_MAY_CHU') && !h.t.includes(BI_MAT), [h.status, h.t.slice(0, 120)]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ id: 999, username: 'tu_file', password: 'x', display_name: 'Từ tệp', role: 'owner', is_active: 1 }]), 'Tài khoản nhân viên');
     const tep = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
