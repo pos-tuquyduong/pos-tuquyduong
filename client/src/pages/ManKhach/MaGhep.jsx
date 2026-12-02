@@ -31,13 +31,14 @@ export function useQuayManKhach() {
   return { q, lamMoi, baoPhien };
 }
 
-export default function MaGhep({ q, lamMoi }) {
+export default function MaGhep({ q, lamMoi, moKhi }) {
   const [mo, setMo] = useState(false);
   const soMay = q?.may?.length || 0;
+  useEffect(() => { if (moKhi) { setMo(true); lamMoi(); } }, [moKhi, lamMoi]);   // GIAO-DIEN-5 D4: menu "Thêm" › Màn khách mở sẵn khung mã ghép
   return (
-    <div style={{ position: 'relative' }}>
-      <button className="bh-nut-nho" onClick={() => { setMo((v) => !v); if (!mo) lamMoi(); }} aria-label="Ghép màn khách">
-        <Monitor size={16} /> Màn khách{soMay > 0 ? ` · ${soMay}` : ''}
+    <div style={{ position: 'relative', flex: 'none' }}>
+      <button className="bh-nut-bd" onClick={() => { setMo((v) => !v); if (!mo) lamMoi(); }} aria-label="Ghép màn khách">
+        <Monitor size={18} /><span>Màn khách</span>{soMay > 0 && <i className="bh-nut-bd-so">{soMay}</i>}
       </button>
       {mo && (
         <div className="bh-cai-dat">

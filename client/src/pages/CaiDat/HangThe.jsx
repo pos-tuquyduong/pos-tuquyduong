@@ -10,7 +10,7 @@
 // KH-THE-1 (F): mỗi hạng một ô "Quyền lợi" nhiều dòng — App KH hiện từng dòng (GET /api/kh/hang quyen_loi[]); máy chủ kiểm số dòng / độ dài.
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Save } from 'lucide-react';
+import { Save, Award, ArrowUp, ArrowDown } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { hangApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -113,8 +113,8 @@ export default function HangThe() {
   const tomTat = (h) => `Giảm ${Number(h.discount_percent) || 0}% · ${h.cach_co === 'ban' ? 'Mua ở quầy / trên App' : 'Chỉ chủ quán cấp'}`;
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🏅 Hạng thành viên</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Award className="ic" size="1em" /> Hạng thành viên</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Khách có hạng được giảm giá khi mua. Khách có nhiều hạng thì máy dùng hạng cao nhất. Thứ bậc càng lớn càng cao (trên cùng là cao nhất) —
         khách đang có hạng cao hơn thì không mua được hạng thấp hơn; mua thêm gói cùng hạng → hạn cộng nối. Gói chưa đặt giá thì chưa bán.
         {' '}Bấm Lưu hoặc Xoá hạng: máy sẽ hỏi PIN chủ quán.
@@ -122,23 +122,23 @@ export default function HangThe() {
       </p>
 
       {ds.map((h, i) => (h.khoa !== khoaMo ? (
-        <div key={h.khoa} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '10px 12px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div key={h.khoa} style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '10px 12px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <b style={{ flex: 1, minWidth: 120 }}>{h.name}</b>
-          <span style={{ fontSize: 13, color: '#6b7280' }}>{tomTat(h)}</span>
+          <span style={{ fontSize: 13, color: 'var(--phu)' }}>{tomTat(h)}</span>
           <button className="btn btn-outline" style={nho} onClick={() => moHangKhac(h.khoa)}>Sửa</button>
         </div>
       ) : (
-        <div key={h.khoa} style={{ border: '2px solid #5b21b6', borderRadius: 8, padding: '10px 12px', marginBottom: 10 }}>
+        <div key={h.khoa} style={{ border: '2px solid var(--lam)', borderRadius: 8, padding: '10px 12px', marginBottom: 10 }}>
           <div style={dong}>
             <input className="input" style={{ fontWeight: 700, flex: 1, minWidth: 140 }} value={h.name} aria-label="Tên hạng"
               onChange={(e) => sua(h.khoa, { name: e.target.value })} />
-            <span style={{ fontSize: 12, color: '#5b21b6' }}>· đang sửa</span>
+            <span style={{ fontSize: 12, color: 'var(--lam)' }}>· đang sửa</span>
             <div style={{ flexBasis: '100%' }}><LoiO loi={loiHang[`${h.khoa}:name`]} /></div>
-            <span style={{ fontSize: 12, background: '#ede9fe', color: '#5b21b6', padding: '2px 8px', borderRadius: 10 }}>Thứ bậc {h.sort_order}</span>
-            <button className="btn btn-outline" style={nho} aria-label="Lên bậc" onClick={() => doiBac(i, -1)} disabled={i === 0}>▲</button>
-            <button className="btn btn-outline" style={nho} aria-label="Xuống bậc" onClick={() => doiBac(i, 1)} disabled={i === ds.length - 1}>▼</button>
+            <span style={{ fontSize: 12, background: 'var(--lam-nhat)', color: 'var(--lam)', padding: '2px 8px', borderRadius: 10 }}>Thứ bậc {h.sort_order}</span>
+            <button className="btn btn-outline" style={nho} aria-label="Lên bậc" onClick={() => doiBac(i, -1)} disabled={i === 0}><ArrowUp size={14} /></button>
+            <button className="btn btn-outline" style={nho} aria-label="Xuống bậc" onClick={() => doiBac(i, 1)} disabled={i === ds.length - 1}><ArrowDown size={14} /></button>
             <button className="btn btn-outline" onClick={() => xoa(h)} onBlur={() => setXoaCho(null)}
-              style={{ ...nho, color: xoaCho === h.khoa ? '#fff' : '#dc2626', background: xoaCho === h.khoa ? '#dc2626' : undefined }}>
+              style={{ ...nho, color: xoaCho === h.khoa ? 'var(--trang)' : 'var(--do)', background: xoaCho === h.khoa ? 'var(--do)' : undefined }}>
               {xoaCho === h.khoa ? 'Bấm lần nữa để xoá' : 'Xoá'}
             </button>
           </div>
@@ -149,7 +149,7 @@ export default function HangThe() {
             <label style={{ fontSize: 13 }}>% giảm nhóm món đặc biệt{' '}
               <input type="number" className="input" style={{ width: 70 }} min="0" max="90" value={h.special_discount_percent ?? 0}
                 onChange={(e) => sua(h.khoa, { special_discount_percent: e.target.value })} /><LoiO loi={loiHang[`${h.khoa}:dacbiet`]} /></label>
-            <span style={{ fontSize: 12, color: '#6b7280' }}>món 50.500đ → {giaXem(h)}đ</span>
+            <span style={{ fontSize: 12, color: 'var(--phu)' }}>món 50.500đ → {giaXem(h)}đ</span>
           </div>
           <div style={dong} role="group" aria-label="Cách có hạng">
             {[['ban', 'Mua ở quầy / trên App'], ['chi_cap', 'Chỉ chủ quán cấp']].map(([v, ten]) => (
@@ -167,7 +167,7 @@ export default function HangThe() {
                   <input className="input" inputMode="numeric" style={{ width: 150 }} placeholder="Giá (chưa đặt)" value={g.gia} aria-label="Giá gói"
                     onChange={(e) => suaGoi(h.khoa, j, { gia: e.target.value.replace(/\D/g, '') })} />đ
                   <label style={{ fontSize: 13 }}><input type="checkbox" checked={g.bat} onChange={(e) => suaGoi(h.khoa, j, { bat: e.target.checked })} /> Đang bán</label>
-                  <button className="btn btn-outline" style={{ ...nho, color: '#dc2626' }}
+                  <button className="btn btn-outline" style={{ ...nho, color: 'var(--do)' }}
                     onClick={() => sua(h.khoa, { goi: h.goi.filter((_, x) => x !== j) })}>Xoá gói</button>
                 </div>
               ))}
@@ -176,7 +176,7 @@ export default function HangThe() {
               <LoiO loi={loiHang[`${h.khoa}:goi`]} />
             </div>
           ) : (
-            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>
+            <div style={{ fontSize: 12, color: 'var(--phu)', marginTop: 6 }}>
               Không hiện ở chỗ bán thẻ. Lúc cấp chủ quán chọn số tháng hoặc "Không thời hạn", ở trang Khách hàng (có PIN chủ quán, ghi người cấp + lúc cấp).
               Hết hạn mà khách còn hạng thấp hơn đang còn hạn → khách quay về hạng đó.
             </div>
@@ -187,9 +187,9 @@ export default function HangThe() {
         </div>
       )))}
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee', flexWrap: 'wrap', gap: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap', gap: 8 }}>
         <div><div style={{ fontWeight: 600 }}>Làm tròn giá</div>
-          <div style={{ fontSize: 12, color: '#9ca3af' }}>Giá sau giảm được làm tròn cho đẹp</div></div>
+          <div style={{ fontSize: 12, color: 'var(--phu)' }}>Giá sau giảm được làm tròn cho đẹp</div></div>
         <select className="input" style={{ width: 200 }} value={`${lamTron.round_to}_${lamTron.round_mode}`}
           onChange={(e) => { const [rt, rm] = e.target.value.split('_'); setLamTron({ round_to: parseInt(rt, 10), round_mode: rm }); }}>
           <option value="500_nearest">Gần nhất tới 500đ</option>

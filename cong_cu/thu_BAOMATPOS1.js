@@ -468,19 +468,19 @@ async function main() {
       [tt(kp), trang, soTruoc, soSau]);
   }
 
-  // ═══ A4.8 / A4.6 — bước nâng cấp 044; máy chưa chạy bước (cuối bài: xoá cột) ═══
-  muc('A4.8 / A4.6 — bước 044 và máy chưa có cột');
+  // ═══ A4.8 / A4.6 — bước nâng cấp 045; máy chưa chạy bước (cuối bài: xoá cột) ═══
+  muc('A4.8 / A4.6 — bước 045 và máy chưa có cột');
   {
-    const buoc = await mot("SELECT ten FROM pos_nang_cap WHERE so = 44");
-    const sao = await mot("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '_sao_luu_044_pos_users'");
+    const buoc = await mot("SELECT ten FROM pos_nang_cap WHERE so = 45");
+    const sao = await mot("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '_sao_luu_045_pos_users'");
     const lai = await require(path.join(MAY_CHU, 'nang_cap', 'chay.js')).chayNangCap({ beginTransaction: db.beginTransaction, query: db.query });
-    ca('A4.8 bước 044_phien_nhan_vien đã chạy, chép bảng sao lưu trước khi thêm cột; chạy lại không hỏng', buoc?.ten === '044_phien_nhan_vien' && !!sao && lai.hong === null, [buoc, sao, lai]);
+    ca('A4.8 bước 045_phien_nhan_vien đã chạy, chép bảng sao lưu trước khi thêm cột; chạy lại không hỏng', buoc?.ten === '045_phien_nhan_vien' && !!sao && lai.hong === null, [buoc, sao, lai]);
     let xoaDuoc = true;
     try { await db.run('ALTER TABLE pos_users DROP COLUMN phien_so'); } catch { xoaDuoc = false; }
     const a = await me(ve(id.admin));
     const b = await me(ve(id.admin, { pv: 0 }));
     const dn = await dangNhap('admin', 'admin123');
-    ca('A4.6 K5 kho CHƯA có cột phien_so (bước 044 chưa chạy): vé cũ / pv 0 vẫn 200, đăng nhập vẫn được',
+    ca('A4.6 K5 kho CHƯA có cột phien_so (bước 045 chưa chạy): vé cũ / pv 0 vẫn 200, đăng nhập vẫn được',
       xoaDuoc && a.status === 200 && b.status === 200 && dn.status === 200 && (await me(dn.j.token)).status === 200, [xoaDuoc, tt(a), tt(b), tt(dn)]);
   }
 

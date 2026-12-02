@@ -42,6 +42,7 @@ const BANG = [
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
   ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'manage_permissions'],
   ['Cài đặt quán', 'Giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
+  ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_users'],
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
@@ -142,7 +143,7 @@ async function main() {
     const ok = duongApp.has(duong) && (!theM || (quyenThe[theM[1]] === quyen && new RegExp(`tab === '${theM[1]}'`).test(st)));
     k(`B1 "${ten}": route ${duong} có trong App.jsx${theM ? ` · thẻ ${theM[1]} có trong Settings, quyền thẻ = ${quyen}` : ''}`, ok, theM ? `quyền thẻ=${quyenThe[theM[1]]}` : '');
   }
-  k('B1a Settings.jsx đọc ?the= (useSearchParams + get(\'the\')) và có chế độ thẻ riêng "← Quản lý"', /useSearchParams/.test(st) && /\.get\('the'\)/.test(st) && /← Quản lý/.test(st) && /to="\/quan-ly"/.test(st));
+  k('B1a Settings.jsx đọc ?the= (useSearchParams + get(\'the\')) và có chế độ thẻ riêng "← Quản lý"', /useSearchParams/.test(st) && /\.get\('the'\)/.test(st) && /<NutLui\b[^>]*den="\/quan-ly"[^>]*ten="Quản lý"/.test(st));   // GIAO-DIEN-5 A2: nút ← chung thay Link chữ nhỏ
   k('B1b GON-MENU-2: không có ?the= (hoặc thẻ lạ) → /quan-ly (App.jsx); Settings.jsx không còn hàng nhóm (NHOM_THE) của trang Cài đặt cũ', /laTheCaiDat\(the\) \? <Settings \/> : <Navigate to="\/quan-ly" replace \/>/.test(app) && !/nhomHienDuoc|NHOM_THE/.test(st));
   k('B1c thẻ packages (tạm ngưng) KHÔNG xoá: vẫn có `tab === \'packages\'` trong Settings, không nút nào trỏ tới', /tab === 'packages'/.test(st) && !BANG.some((b) => /the=packages/.test(b[2])));
   k('B1d Điểm & quà: trên màn có lối sang rewards + signup (moThe)', /moThe\(t\)/.test(st) && /\['rewards', '[^']*', 'manage_promotions'\]/.test(st) && /\['signup', '[^']*', 'manage_settings'\]/.test(st));

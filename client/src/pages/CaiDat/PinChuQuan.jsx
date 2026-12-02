@@ -2,6 +2,7 @@
 // chỉ tài khoản chủ quán, gõ lại mật khẩu đăng nhập; đã có PIN thì gõ cả PIN cũ (chủ quán 05.11 — quên PIN: nhờ chat xoá, không có nút).
 // PIN dùng khi lưu / xoá hạng và cấp / thu hồi hạng (chủ quán 04.11 — máy chủ kiểm, sai 5 lần khoá). Máy chủ không đổi.
 import { useState, useEffect } from 'react';
+import { Lock } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { hangApi } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -32,8 +33,8 @@ export default function PinChuQuan() {
   const soThoi = (khoa) => (e) => setPin((p) => ({ ...p, [khoa]: e.target.value.replace(/\D/g, '') }));
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🔐 PIN chủ quán</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.5rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Lock className="ic" size="1em" /> PIN chủ quán</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.5rem' }}>
         Dùng khi cấp / thu hồi hạng ở trang Khách hàng và khi lưu / xoá hạng ở Hạng thành viên. {coPin ? 'Đã đặt.' : 'Chưa đặt — chưa cấp hạng, chưa lưu / xoá hạng được.'}
       </p>
       {user?.role === 'owner' && (

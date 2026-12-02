@@ -112,6 +112,8 @@ function buildApiError(response, data) {
   return err;
 }
 
+const HAN_TAI_BYTE_MS = 10000;   // AM-THANH-1: tải byte tiếng báo quá hạn này thì bỏ (mạng treo)
+
 class ApiClient {
   constructor() {
     this.baseUrl = API_BASE;
@@ -251,6 +253,17 @@ class ApiClient {
       this.raiseForStatus(response, data);
     }
     return data;
+  }
+
+  /** AM-THANH-1: lấy byte một tệp (tiếng báo) theo đường dẫn tuyệt đối do máy chủ trả — công khai, không cần token. Lỗi / quá HAN_TAI_BYTE_MS → ném Error (quầy rơi về Ding, không treo). */
+  async layByte(duong) {
+    const huy = new AbortController();
+    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
+    try {
+      const response = await goiFetch(duong, { signal: huy.signal });
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+      return await response.arrayBuffer();
+    } finally { clearTimeout(hen); }
   }
 
   async download(endpoint, filename) {

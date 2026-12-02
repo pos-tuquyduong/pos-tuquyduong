@@ -6,8 +6,9 @@ import { productsApi, usersApi, api } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
-import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat } from 'lucide-react';
+import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat, Package, Lock, Ban, Check, TriangleAlert, Lightbulb, Gift, Star, Target, ClipboardList, RefreshCw, Ticket, Zap } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import GioHoatDong from './CaiDat/GioHoatDong';
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
@@ -21,7 +22,7 @@ import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
-import CaiDatChuong from '../components/CaiDatChuong';
+import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
 
@@ -36,7 +37,7 @@ export default function Settings() {
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
-    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa',
+    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán',
   };
   const [timKiem, datTimKiem] = useSearchParams();
@@ -520,7 +521,7 @@ export default function Settings() {
   // ND-API-1: quyền có `nhom` (users.js) → tiêu đề nhóm trước quyền đầu của nhóm, chiếm trọn hàng lưới
   function tieuDeNhom(p, i, vai) {
     if (!p.nhom || p.nhom === allPerms[i - 1]?.nhom) return null;
-    return <div key={`${vai}-nhom-${p.nhom}`} style={{ gridColumn: '1 / -1', fontWeight: 600, marginTop: '0.5rem' }}>📱 {p.nhom}</div>;
+    return <div key={`${vai}-nhom-${p.nhom}`} style={{ gridColumn: '1 / -1', fontWeight: 600, marginTop: '0.5rem' }}>{p.nhom}</div>;
   }
   const togglePermission = (role, perm) => {
     setPermissions({
@@ -748,12 +749,11 @@ export default function Settings() {
 
   return (
     <>
-      <header className="page-header"><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Cài đặt'} /></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Cài đặt'} /></div></header>
       <div className="page-content">
-        <div style={{ marginBottom: '0.75rem' }}><Link to="/quan-ly">← Quản lý</Link></div>
         {['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-            {[['loyalty', '🎁 Điểm thưởng', 'manage_settings'], ['rewards', '🎫 Kho quà', 'manage_promotions'], ['signup', '🆕 Quà khách mới', 'manage_settings']]
+            {[['loyalty', 'Điểm thưởng', 'manage_settings'], ['rewards', 'Kho quà', 'manage_promotions'], ['signup', 'Quà khách mới', 'manage_settings']]
               .filter(([t, , q]) => t !== tab && hasPermission(q))
               .map(([t, ten]) => <button key={t} className="btn btn-outline" onClick={() => moThe(t)}>{ten}</button>)}
           </div>
@@ -765,16 +765,17 @@ export default function Settings() {
             <>
               <div className="flex flex-between mb-2">
                 <div>
-                  <div className="card-title" style={{ margin: 0, color: '#7c3aed' }}>📦 Template gói sản phẩm</div>
-                  <div style={{ fontSize: '0.8rem', color: '#6b7280', marginTop: 2 }}>Chỉ cần tên + giá. Số lượng SP đặt linh hoạt khi bán.</div>
+                  <div className="card-title" style={{ margin: 0, color: 'var(--lam)' }}><Package className="ic" size="1em" /> Template gói sản phẩm</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--phu)', marginTop: 2 }}>Chỉ cần tên + giá. Số lượng SP đặt linh hoạt khi bán.</div>
                 </div>
-                <button className="btn btn-primary" onClick={() => openPkgModal()} style={{ background: '#7c3aed' }}>
+                <button className="btn btn-primary" onClick={() => openPkgModal()} style={{ background: 'var(--lam)' }}>
                   <Plus size={16} /> Thêm gói
                 </button>
               </div>
               {packages.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '2rem', color: '#999' }}>Chưa có gói nào.</div>
+                <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>Chưa có gói nào.</div>
               ) : (
+                <div className="table-responsive">
                 <table className="table">
                   <thead><tr><th>Mã</th><th>Tên gói</th><th>SL SP</th><th>Giá bán</th><th>TT</th><th></th></tr></thead>
                   <tbody>
@@ -782,36 +783,37 @@ export default function Settings() {
                       const locked = pkg.active_users > 0;
                       return (
                       <tr key={pkg.id} style={{ opacity: pkg.is_active ? 1 : 0.5 }}>
-                        <td><strong style={{ color: '#7c3aed' }}>📦 {pkg.code}</strong></td>
+                        <td><strong style={{ color: 'var(--lam)' }}>{pkg.code}</strong></td>
                         <td>
                           <Link style={{ color: 'inherit' }} to={`/reports?tab=packages&goi=${pkg.id}`}>{pkg.name}</Link>{/* GOI-2 (Q5.1): bấm tên → Báo cáo lọc gói */}
-                          {locked && <Link to={`/reports?tab=packages&goi=${pkg.id}`} style={{ fontSize: '0.7rem', marginLeft: '0.25rem', color: '#f59e0b' }}>🔒 {pkg.active_users} KH</Link>}
+                          {locked && <Link to={`/reports?tab=packages&goi=${pkg.id}`} style={{ fontSize: '0.7rem', marginLeft: '0.25rem', color: 'var(--vang-dam)' }}><Lock className="ic" size="1em" /> {pkg.active_users} KH</Link>}
                         </td>
-                        <td><span style={{ background: '#f3e8ff', color: '#7c3aed', padding: '0.15rem 0.4rem', borderRadius: '4px', fontWeight: 600, fontSize: '0.8rem' }}>{pkg.total_qty || '-'}</span></td>
-                        <td><strong style={{ color: '#2563eb' }}>{(pkg.price || 0).toLocaleString()}đ</strong></td>
+                        <td><span style={{ background: 'var(--lam-nhat)', color: 'var(--lam)', padding: '0.15rem 0.4rem', borderRadius: '4px', fontWeight: 600, fontSize: '0.8rem' }}>{pkg.total_qty || '-'}</span></td>
+                        <td><strong style={{ color: 'var(--lam)' }}>{(pkg.price || 0).toLocaleString()}đ</strong></td>
                         <td>
-                          <span onClick={() => togglePkg(pkg)} style={{ cursor: 'pointer', padding: '0.25rem 0.5rem', borderRadius: '4px', background: pkg.is_active ? '#dcfce7' : '#f3f4f6', color: pkg.is_active ? '#166534' : '#9ca3af', fontSize: '0.85rem' }}>
+                          <span onClick={() => togglePkg(pkg)} style={{ cursor: 'pointer', padding: '0.25rem 0.5rem', borderRadius: '4px', background: pkg.is_active ? 'var(--luc-nhat)' : 'var(--kem)', color: pkg.is_active ? 'var(--luc)' : 'var(--phu)', fontSize: '0.85rem' }}>
                             {pkg.is_active ? 'Đang bán' : 'Ngừng bán'}
                           </span>
                         </td>
                         <td>
                           <button className="btn btn-outline" style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem', marginRight: '0.25rem' }}
                             onClick={() => { if (locked) { baoLoi('Chưa sửa gói được', `${pkg.active_users} KH đang dùng gói — không sửa được. Tạo gói mới!`); return; } openPkgModal(pkg); }}>
-                            {locked ? '🔒' : <Edit2 size={14} />}
+                            {locked ? <Lock size={14} /> : <Edit2 size={14} />}
                           </button>
-                          <button className="btn btn-outline" style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem', color: '#ef4444' }} onClick={() => deletePkg(pkg)}><Trash2 size={14} /></button>
+                          <button className="btn btn-outline" style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem', color: 'var(--do)' }} onClick={() => deletePkg(pkg)}><Trash2 size={14} /></button>
                         </td>
                       </tr>
                       );
                     })}
                   </tbody>
                 </table>
+                </div>
               )}
               {showPkgModal && (
                 <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
                   <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '420px', overflow: 'hidden' }}>
-                    <div style={{ padding: '1rem 1.5rem', background: '#7c3aed', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <h3 style={{ margin: 0 }}>📦 {editingPkg ? 'Sửa gói' : 'Thêm gói mới'}</h3>
+                    <div style={{ padding: '1rem 1.5rem', background: 'var(--lam)', color: 'white', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h3 style={{ margin: 0 }}>{editingPkg ? 'Sửa gói' : 'Thêm gói mới'}</h3>
                       <button onClick={() => setShowPkgModal(false)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
                     </div>
                     <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -831,13 +833,13 @@ export default function Settings() {
                       </div>
                       {/* SP trong gói */}
                       <div>
-                        <label style={{ fontSize: '0.85rem', fontWeight: 500, display: 'block', marginBottom: '0.25rem' }}>📋 SP trong gói (chọn + nhập SL)</label>
-                        <div style={{ maxHeight: '200px', overflow: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem' }}>
+                        <label style={{ fontSize: '0.85rem', fontWeight: 500, display: 'block', marginBottom: '0.25rem' }}>SP trong gói (chọn + nhập SL)</label>
+                        <div style={{ maxHeight: '200px', overflow: 'auto', border: '1px solid var(--vien)', borderRadius: '8px', padding: '0.5rem' }}>
                           {allProducts.filter(p => p.price > 0).map(p => {
                             const key = `${p.sx_product_type}_${p.sx_product_id}`;
                             const existing = pkgForm.package_items.find(i => `${i.sx_product_type}_${i.sx_product_id}` === key);
                             return (
-                              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.25rem 0', borderBottom: '1px solid #f3f4f6' }}>
+                              <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.25rem 0', borderBottom: '1px solid var(--kem)' }}>
                                 <input type="checkbox" checked={!!existing}
                                   onChange={e => {
                                     if (e.target.checked) {
@@ -846,19 +848,19 @@ export default function Settings() {
                                       doiLoai(pkgForm.package_items.filter(i => `${i.sx_product_type}_${i.sx_product_id}` !== key));
                                     }
                                   }} />
-                                <span style={{ flex: 1, fontSize: '0.8rem' }}>{p.icon || '📦'} {p.code} — {p.name}</span>
+                                <span style={{ flex: 1, fontSize: '0.8rem' }}>{p.icon} {p.code} — {p.name}</span>
                                 {existing && (
                                   <input type="number" min="0" value={existing.qty || ''} placeholder="SL"
                                     onChange={e => doiLoai(pkgForm.package_items.map(i => `${i.sx_product_type}_${i.sx_product_id}` === key ? { ...i, qty: parseInt(e.target.value) || 0 } : i))}
-                                    style={{ width: '55px', padding: '2px 4px', borderRadius: 4, border: '1px solid #c4b5fd', fontSize: '0.8rem', textAlign: 'center' }} />
+                                    style={{ width: '55px', padding: '2px 4px', borderRadius: 4, border: '1px solid var(--lam-nhat)', fontSize: '0.8rem', textAlign: 'center' }} />
                                 )}
                               </div>
                             );
                           })}
-                          {allProducts.length === 0 && <div style={{ textAlign: 'center', color: '#999', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>}
+                          {allProducts.length === 0 && <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>}
                         </div>
                         {pkgForm.package_items.length > 0 && (
-                          <div style={{ fontSize: '0.75rem', color: '#7c3aed', marginTop: '0.25rem' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--lam)', marginTop: '0.25rem' }}>
                             {pkgForm.package_items.filter(i => i.qty > 0).length} SP · Tổng từ items: {pkgForm.package_items.reduce((s, i) => s + (i.qty || 0), 0)}
                           </div>
                         )}
@@ -867,9 +869,9 @@ export default function Settings() {
                         <input type="checkbox" checked={pkgForm.is_active} onChange={e => setPkgForm({ ...pkgForm, is_active: e.target.checked })} /> Đang bán
                       </label>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.75rem', padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', padding: '1rem 1.5rem', borderTop: '1px solid var(--vien)', background: 'var(--kem)' }}>
                       <button className="btn btn-outline" style={{ flex: 1 }} onClick={() => setShowPkgModal(false)}>Hủy</button>
-                      <button className="btn btn-primary" style={{ flex: 2, background: '#7c3aed' }} onClick={savePkg} disabled={saving}>
+                      <button className="btn btn-primary" style={{ flex: 2, background: 'var(--lam)' }} onClick={savePkg} disabled={saving}>
                         <Save size={16} /> {saving ? 'Đang lưu...' : (editingPkg ? 'Cập nhật' : 'Thêm gói')}
                       </button>
                     </div>
@@ -886,6 +888,7 @@ export default function Settings() {
                   <Plus size={16} /> Thêm nhân viên
                 </button>
               </div>
+              <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
@@ -904,7 +907,7 @@ export default function Settings() {
                       <td>{u.display_name}</td>
                       <td>
                         <span className={`badge ${u.role === 'owner' ? 'badge-warning' : u.role === 'manager' ? 'badge-info' : 'badge-info'}`}>
-                          {u.role === 'owner' ? '👑 Owner' : u.role === 'manager' ? '📋 Manager' : '👤 Staff'}
+                          {u.role === 'owner' ? 'Owner' : u.role === 'manager' ? 'Manager' : 'Staff'}
                         </span>
                       </td>
                       <td>
@@ -913,7 +916,7 @@ export default function Settings() {
                           <span className="badge badge-danger">Vô hiệu</span>
                         }
                       </td>
-                      <td style={{ fontSize: '0.85rem', color: '#666' }}>
+                      <td style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
                         {u.last_login ? hienNgayGio(u.last_login) : 'Chưa đăng nhập'}
                       </td>
                       <td>
@@ -938,12 +941,12 @@ export default function Settings() {
                             onClick={() => toggleUserActive(u)}
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner' && x.is_active).length <= 1}
                           >
-                            {u.is_active ? '🚫' : '✅'}
+                            {u.is_active ? <Ban size={14} /> : <Check size={14} />}
                           </button>
                           <button 
                             className="btn btn-sm btn-outline" 
                             title="Xóa vĩnh viễn"
-                            style={{ color: '#ef4444' }}
+                            style={{ color: 'var(--do)' }}
                             onClick={() => deleteUser(u)}
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner').length <= 1}
                           >
@@ -955,6 +958,7 @@ export default function Settings() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </>
           ) : tab === 'permissions' ? (
             /* TAB PHÂN QUYỀN */
@@ -965,7 +969,7 @@ export default function Settings() {
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button>
               </div>
-              <p style={{ color: '#666', marginBottom: '1rem', fontSize: '0.9rem' }}>
+              <p style={{ color: 'var(--phu)', marginBottom: '1rem', fontSize: '0.9rem' }}>
                 Owner luôn có tất cả quyền. Cấu hình quyền cho Manager và Staff.
               </p>
 
@@ -973,9 +977,9 @@ export default function Settings() {
               <div style={{ 
                 marginBottom: '1.5rem', 
                 padding: '1rem', 
-                background: '#fef3c7', 
+                background: 'var(--vang-nhat)', 
                 borderRadius: '12px',
-                border: '2px solid #fbbf24'
+                border: '2px solid var(--vang)'
               }}>
                 <div style={{ 
                   fontWeight: 'bold', 
@@ -983,17 +987,17 @@ export default function Settings() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  color: '#92400e'
+                  color: 'var(--vang-dam)'
                 }}>
-                  📋 Phân quyền cho Manager
+                  Phân quyền cho Manager
                 </div>
                 <div className="grid grid-2 gap-1">
                   {allPerms.map((p, i) => [tieuDeNhom(p, i, 'manager'), (
                     <label key={`manager-${p.key}`} className="flex flex-center gap-1" style={{ 
                       padding: '0.5rem 0.75rem', 
                       cursor: 'pointer',
-                      background: permissions.manager?.[p.key] ? '#fef9c3' : '#fff',
-                      border: '1px solid #e2e8f0',
+                      background: permissions.manager?.[p.key] ? 'var(--vang-nhat)' : 'var(--trang)',
+                      border: '1px solid var(--vien)',
                       borderRadius: '6px',
                       fontSize: '0.9rem'
                     }}>
@@ -1012,9 +1016,9 @@ export default function Settings() {
               {/* PHÂN QUYỀN CHO STAFF */}
               <div style={{ 
                 padding: '1rem', 
-                background: '#f0fdf4', 
+                background: 'var(--luc-nhat)', 
                 borderRadius: '12px',
-                border: '2px solid #86efac'
+                border: '2px solid var(--luc-nhat)'
               }}>
                 <div style={{ 
                   fontWeight: 'bold', 
@@ -1022,17 +1026,17 @@ export default function Settings() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  color: '#166534'
+                  color: 'var(--luc)'
                 }}>
-                  👤 Phân quyền cho Staff
+                  Phân quyền cho Staff
                 </div>
                 <div className="grid grid-2 gap-1">
                   {allPerms.map((p, i) => [tieuDeNhom(p, i, 'staff'), (
                     <label key={`staff-${p.key}`} className="flex flex-center gap-1" style={{ 
                       padding: '0.5rem 0.75rem', 
                       cursor: 'pointer',
-                      background: permissions.staff?.[p.key] ? '#dcfce7' : '#fff',
-                      border: '1px solid #e2e8f0',
+                      background: permissions.staff?.[p.key] ? 'var(--luc-nhat)' : 'var(--trang)',
+                      border: '1px solid var(--vien)',
                       borderRadius: '6px',
                       fontSize: '0.9rem'
                     }}>
@@ -1051,11 +1055,11 @@ export default function Settings() {
           ) : tab === 'backup' ? (
             /* TAB SAO LƯU */
             <>
-              <div className="card-title">📦 Sao lưu & Khôi phục (Excel)</div>
+              <div className="card-title"><Database className="ic" size="1em" /> Sao lưu & Khôi phục (Excel)</div>
 
               {backupInfo?.error && (
-                <div style={{ background: '#fef2f2', color: '#dc2626', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem', fontSize: 13.5 }}>
-                  🔒 {backupInfo.error}
+                <div style={{ background: 'var(--do-nhat)', color: 'var(--do)', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: '1rem', fontSize: 13.5 }}>
+                  <Lock className="ic" size="1em" /> {backupInfo.error}
                 </div>
               )}
 
@@ -1063,7 +1067,7 @@ export default function Settings() {
               {backupInfo && backupInfo.tables && (
                 <div style={{ marginBottom: '1.5rem' }}>
                   <div style={{ 
-                    background: '#f0fdf4', 
+                    background: 'var(--luc-nhat)', 
                     padding: '0.75rem 1rem', 
                     borderRadius: '8px', 
                     marginBottom: '1rem',
@@ -1073,14 +1077,14 @@ export default function Settings() {
                     flexWrap: 'wrap',
                     gap: '0.5rem'
                   }}>
-                    <span>🗄️ Turso Cloud • <strong>{backupInfo.totalRows}</strong> dòng dữ liệu</span>
+                    <span><Database className="ic" size="1em" /> Turso Cloud • <strong>{backupInfo.totalRows}</strong> dòng dữ liệu</span>
                     <button 
                       className="btn btn-primary"
                       onClick={downloadBackupAll}
                       disabled={exporting}
                       style={{ fontSize: '0.85rem' }}
                     >
-                      {exporting ? '⏳ Đang xuất...' : '📥 Tải tất cả (.xlsx)'}
+                      {exporting ? 'Đang xuất...' : <><Download className="ic" size="1em" /> Tải tất cả (.xlsx)</>}
                     </button>
                   </div>
 
@@ -1098,7 +1102,7 @@ export default function Settings() {
                           <tr key={t.name}>
                             <td>
                               <div style={{ fontWeight: '500' }}>{t.label}</div>
-                              <div style={{ fontSize: '0.8rem', color: '#888' }}>{t.name}</div>
+                              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{t.name}</div>
                             </td>
                             <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{t.count}</td>
                             <td style={{ textAlign: 'center' }}>
@@ -1106,14 +1110,14 @@ export default function Settings() {
                                 onClick={() => downloadBackupTable(t.name)}
                                 style={{
                                   background: 'none',
-                                  border: '1px solid #ddd',
+                                  border: '1px solid var(--vien)',
                                   borderRadius: '4px',
                                   padding: '4px 8px',
                                   cursor: 'pointer',
                                   fontSize: '0.8rem'
                                 }}
                               >
-                                📥 xlsx
+                                <Download className="ic" size="1em" /> xlsx
                               </button>
                             </td>
                           </tr>
@@ -1126,13 +1130,13 @@ export default function Settings() {
 
               {/* Khôi phục */}
               <div style={{ 
-                background: '#fef3c7', 
+                background: 'var(--vang-nhat)', 
                 padding: '1rem', 
                 borderRadius: '8px',
                 marginBottom: '1rem'
               }}>
-                <strong>⚠️ Khôi phục từ file Excel</strong>
-                <p style={{ margin: '0.5rem 0', fontSize: '0.9rem', color: '#666' }}>
+                <strong><TriangleAlert className="ic" size="1em" /> Khôi phục từ file Excel</strong>
+                <p style={{ margin: '0.5rem 0', fontSize: '0.9rem', color: 'var(--phu)' }}>
                   Upload file .xlsx đã backup trước đó. Dữ liệu hiện tại sẽ bị ghi đè.
                 </p>
                 <label className="btn btn-outline" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -1150,16 +1154,17 @@ export default function Settings() {
               {/* Hướng dẫn */}
               <div style={{ 
                 padding: '1rem', 
-                background: '#f8fafc', 
+                background: 'var(--kem)', 
                 borderRadius: '8px',
                 fontSize: '0.9rem'
               }}>
-                <strong>💡 Hướng dẫn:</strong>
+                <strong><Lightbulb className="ic" size="1em" /> Hướng dẫn:</strong>
                 <ul style={{ margin: '0.5rem 0 0 1rem', padding: 0 }}>
                   <li>Nên backup định kỳ mỗi ngày</li>
                   <li>"Tải tất cả" → 1 file Excel chứa toàn bộ data</li>
                   <li>Tải từng bảng để kiểm tra hoặc chỉnh sửa riêng</li>
                   <li>Khôi phục: upload file đã tải → xem preview → xác nhận</li>
+                  <li>Tiếng của quán không nằm trong sao lưu — mất thì tải lại</li>   {/* AM-THANH-1 */}
                 </ul>
               </div>
               {isAdmin && <KhoaSaoLuuPos />}   {/* SAOLUU-DEM-1: sao lưu tự động lên Google Drive — chỉ chủ quán */}
@@ -1167,15 +1172,15 @@ export default function Settings() {
           ) : tab === 'loyalty' ? (
             /* TAB ĐIỂM THƯỞNG (LOY-1) */
             <>
-              <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🎁 Điểm thưởng</div>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+              <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Điểm thưởng</div>
+              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
                 Các con số dưới đây lưu trong cài đặt, không nằm trong code. Chỉnh xong bấm Lưu là áp dụng ngay.
               </p>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>Bật tích điểm</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Tắt thì đơn không cộng điểm</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Tắt thì đơn không cộng điểm</div>
                 </div>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
                   <input type="checkbox"
@@ -1185,20 +1190,20 @@ export default function Settings() {
                 </label>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>Bao nhiêu tiền = 1 điểm</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Mặc định 10.000đ</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Mặc định 10.000đ</div>
                 </div>
                 <input type="number" className="input" style={{ width: 140, textAlign: 'right' }} min="1000" step="1000"
                   value={loyalty.loyalty_earn_per_amount}
                   onChange={e => setLoyalty({ ...loyalty, loyalty_earn_per_amount: e.target.value })} />
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>Hạn điểm</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Cuốn chiếu theo quý: điểm tích quý nào → hết hạn đầu quý đó năm sau</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Cuốn chiếu theo quý: điểm tích quý nào → hết hạn đầu quý đó năm sau</div>
                 </div>
                 <select className="input" style={{ width: 180 }}
                   value={loyalty.loyalty_expiry_mode}
@@ -1208,12 +1213,12 @@ export default function Settings() {
                 </select>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee', opacity: 0.55 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)', opacity: 0.55 }}>
                 <div>
                   <div style={{ fontWeight: 600 }}>Món trị liệu nhân đôi ×2</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Để sau — bật khi có app</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Để sau — bật khi có app</div>
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#6b7280', background: '#f3f4f6', padding: '4px 10px', borderRadius: 6 }}>Chưa bật</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--phu)', background: 'var(--kem)', padding: '4px 10px', borderRadius: 6 }}>Chưa bật</span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
@@ -1231,8 +1236,8 @@ export default function Settings() {
                   Đặt TRƯỚC khối voucher vì đây là chương trình chính từ 18.09.
                   Hai chương trình dùng CHUNG một mã in trên bill nhưng độc lập
                   nhau — bật tắt riêng, lưu riêng. */}
-              <div className="card-title" style={{ margin: '0 0 0.5rem' }}>⭐ Nhân điểm từ mã bill</div>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+              <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Star className="ic" size="1em" /> Nhân điểm từ mã bill</div>
+              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
                 Khách chưa cho số điện thoại thì đơn đó không được tính điểm. Mã in trên bill cho phép
                 khách tạo tài khoản sau và nhận điểm của chính đơn vừa mua, nhân theo hệ số bên dưới.
                 <br />
@@ -1251,22 +1256,22 @@ export default function Settings() {
 
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 16 }}>
                 <div style={{ minWidth: 150 }}>
-                  <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 6px' }}>Hệ số nhân</p>
+                  <p style={{ fontSize: 13, color: 'var(--phu)', margin: '0 0 6px' }}>Hệ số nhân</p>
                   <input
                     className="input" type="number" min="1" step="1"
                     value={nhanDiemCfg.nhandiem_he_so}
                     onChange={e => setNhanDiemCfg({ ...nhanDiemCfg, nhandiem_he_so: e.target.value })}
                   />
-                  <p style={{ fontSize: 12, color: '#9ca3af', margin: '4px 0 0' }}>2 = gấp đôi · 3 = gấp ba</p>
+                  <p style={{ fontSize: 12, color: 'var(--phu)', margin: '4px 0 0' }}>2 = gấp đôi · 3 = gấp ba</p>
                 </div>
                 <div style={{ minWidth: 150 }}>
-                  <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 6px' }}>Hạn của mã (giờ)</p>
+                  <p style={{ fontSize: 13, color: 'var(--phu)', margin: '0 0 6px' }}>Hạn của mã (giờ)</p>
                   <input
                     className="input" type="number" min="1" step="1"
                     value={nhanDiemCfg.nhandiem_han_gio}
                     onChange={e => setNhanDiemCfg({ ...nhanDiemCfg, nhandiem_han_gio: e.target.value })}
                   />
-                  <p style={{ fontSize: 12, color: '#9ca3af', margin: '4px 0 0' }}>24 = một ngày · 168 = một tuần</p>
+                  <p style={{ fontSize: 12, color: 'var(--phu)', margin: '4px 0 0' }}>24 = một ngày · 168 = một tuần</p>
                 </div>
               </div>
 
@@ -1277,7 +1282,7 @@ export default function Settings() {
                   onChange={e => setNhanDiemCfg({ ...nhanDiemCfg, nhandiem_chi_lan_dau: e.target.checked ? '1' : '0' })}
                 />
                 Mỗi số điện thoại chỉ nhận một lần
-                <span style={{ fontSize: 12, color: '#9ca3af' }}>— bỏ tick để chạy chương trình cho mọi lần mua</span>
+                <span style={{ fontSize: 12, color: 'var(--phu)' }}>— bỏ tick để chạy chương trình cho mọi lần mua</span>
               </label>
 
               <button className="btn btn-primary" onClick={saveNhanDiemCfg} disabled={saving}
@@ -1285,10 +1290,10 @@ export default function Settings() {
                 {saving ? 'Đang lưu...' : 'Lưu cấu hình nhân điểm'}
               </button>
 
-              <div style={{ borderTop: '1px solid #e5e7eb', marginBottom: 20 }} />
+              <div style={{ borderTop: '1px solid var(--vien)', marginBottom: 20 }} />
 
-              <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🎯 Ưu đãi khách mới</div>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+              <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Target className="ic" size="1em" /> Ưu đãi khách mới</div>
+              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
                 Chương trình CŨ: đổi mã lấy phiếu giảm giá. Dùng CHUNG mã in trên bill với chương trình
                 nhân điểm ở trên, nhưng bật tắt và lưu riêng.
                 Bỏ qua nếu SĐT đơn đó đã từng đổi ưu đãi này trước đây.
@@ -1307,7 +1312,7 @@ export default function Settings() {
               </label>
 
               <div style={{ marginBottom: 16 }}>
-                <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 6px' }}>Kiểu khuyến mãi</p>
+                <p style={{ fontSize: 13, color: 'var(--phu)', margin: '0 0 6px' }}>Kiểu khuyến mãi</p>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
@@ -1328,7 +1333,7 @@ export default function Settings() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16, maxWidth: 480 }}>
                 <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>Loại giảm</label>
+                  <label style={{ fontSize: 12, color: 'var(--phu)' }}>Loại giảm</label>
                   <select
                     className="input"
                     value={signupCfg.signup_discount_type}
@@ -1339,7 +1344,7 @@ export default function Settings() {
                   </select>
                 </div>
                 <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>
+                  <label style={{ fontSize: 12, color: 'var(--phu)' }}>
                     Giá trị giảm {signupCfg.signup_discount_type === 'percent' ? '(%)' : '(đ)'}
                   </label>
                   <input
@@ -1351,7 +1356,7 @@ export default function Settings() {
                 </div>
                 {signupCfg.signup_scope === 'order' && (
                   <div>
-                    <label style={{ fontSize: 12, color: '#6b7280' }}>Đơn tối thiểu (đ)</label>
+                    <label style={{ fontSize: 12, color: 'var(--phu)' }}>Đơn tối thiểu (đ)</label>
                     <input
                       className="input"
                       type="number"
@@ -1361,7 +1366,7 @@ export default function Settings() {
                   </div>
                 )}
                 <div>
-                  <label style={{ fontSize: 12, color: '#6b7280' }}>Hạn dùng voucher sau khi đổi (ngày)</label>
+                  <label style={{ fontSize: 12, color: 'var(--phu)' }}>Hạn dùng voucher sau khi đổi (ngày)</label>
                   <input
                     className="input"
                     type="number"
@@ -1373,10 +1378,10 @@ export default function Settings() {
 
               {signupCfg.signup_scope === 'item' && (
                 <div style={{ marginBottom: 16, maxWidth: 480 }}>
-                  <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 6px' }}>
+                  <p style={{ fontSize: 13, color: 'var(--phu)', margin: '0 0 6px' }}>
                     Nhóm sản phẩm được áp ({signupGroupMembers.size} món đã chọn) — tick trong danh sách bên dưới
                   </p>
-                  <div style={{ maxHeight: 240, overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: 8, padding: 8 }}>
+                  <div style={{ maxHeight: 240, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8, padding: 8 }}>
                     {products.map(p => {
                       const uid = getUniqueId(p);
                       return (
@@ -1386,7 +1391,7 @@ export default function Settings() {
                             checked={signupGroupMembers.has(uid)}
                             onChange={() => toggleSignupGroupMember(uid)}
                           />
-                          {p.name} <span style={{ color: '#9ca3af' }}>({(p.price || 0).toLocaleString('vi-VN')}đ)</span>
+                          {p.name} <span style={{ color: 'var(--phu)' }}>({(p.price || 0).toLocaleString('vi-VN')}đ)</span>
                         </label>
                       );
                     })}
@@ -1402,23 +1407,23 @@ export default function Settings() {
               </button>
 
               {/* Danh sách SĐT đã claim — xem trực tiếp, phục vụ đối soát/marketing sau này */}
-              <div style={{ marginTop: 24, borderTop: '1px solid #e5e7eb', paddingTop: 16 }}>
+              <div style={{ marginTop: 24, borderTop: '1px solid var(--vien)', paddingTop: 16 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <div className="card-title" style={{ margin: 0, fontSize: 15 }}>
-                    📋 SĐT đã nhận ưu đãi ({claimedSignupCodes.length})
+                    <ClipboardList className="ic" size="1em" /> SĐT đã nhận ưu đãi ({claimedSignupCodes.length})
                   </div>
                   <button className="btn btn-outline" style={{ fontSize: 12, padding: '4px 10px' }} onClick={loadClaimedSignupCodes}>
-                    🔄 Làm mới
+                    <RefreshCw className="ic" size="1em" /> Làm mới
                   </button>
                 </div>
-                <p style={{ fontSize: 12, color: '#6b7280', margin: '0 0 8px' }}>
+                <p style={{ fontSize: 12, color: 'var(--phu)', margin: '0 0 8px' }}>
                   Mỗi SĐT chỉ claim được 1 lần trong đời — dùng nút "Hoàn tác" bên dưới để dọn dữ liệu
                   test (SĐT bịa lúc thử nghiệm), tránh chiếm mất suất claim thật của khách sau này.
                 </p>
                 {claimedSignupCodes.length === 0 ? (
-                  <p style={{ fontSize: 13, color: '#9ca3af' }}>Chưa có ai claim.</p>
+                  <p style={{ fontSize: 13, color: 'var(--phu)' }}>Chưa có ai claim.</p>
                 ) : (
-                  <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+                  <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8 }}>
                     <table className="table" style={{ fontSize: 13 }}>
                       <thead>
                         <tr>
@@ -1433,11 +1438,11 @@ export default function Settings() {
                           <tr key={row.id}>
                             <td style={{ fontWeight: 600 }}>{row.claimed_phone}</td>
                             <td><code>{row.code}</code></td>
-                            <td style={{ color: '#6b7280' }}>{row.claimed_at}</td>
+                            <td style={{ color: 'var(--phu)' }}>{row.claimed_at}</td>
                             <td>
                               <button
                                 className="btn btn-outline"
-                                style={{ fontSize: 11, padding: '2px 8px', color: '#dc2626', borderColor: '#dc2626' }}
+                                style={{ fontSize: 11, padding: '2px 8px', color: 'var(--do)', borderColor: 'var(--do)' }}
                                 onClick={() => resetSignupClaim(row)}
                                 disabled={resettingSignupId === row.id}
                               >
@@ -1455,25 +1460,25 @@ export default function Settings() {
           ) : tab === 'rewards' ? (
             /* TAB KHO QUÀ (LOY-2a) */
             <>
-              <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🎫 Kho quà đổi điểm</div>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+              <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Ticket className="ic" size="1em" /> Kho quà đổi điểm</div>
+              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
                 Danh sách "bao nhiêu điểm đổi được gì". Khách sẽ đổi trên app; đây là nơi bạn quản.
               </p>
 
               {/* form thêm quà */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '0.75rem', background: '#f9fafb', borderRadius: 8, marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '0.75rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Tên quà</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Tên quà</div>
                   <input className="input" style={{ width: 170 }} placeholder="Phiếu giảm 20k"
                     value={rewardForm.name} onChange={e => setRewardForm({ ...rewardForm, name: e.target.value })} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Giá (điểm)</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Giá (điểm)</div>
                   <input type="number" className="input" style={{ width: 90, textAlign: 'right' }} min="1"
                     value={rewardForm.points_cost} onChange={e => setRewardForm({ ...rewardForm, points_cost: e.target.value })} />
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Loại giảm</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Loại giảm</div>
                   <select className="input" style={{ width: 120 }}
                     value={rewardForm.discount_type} onChange={e => setRewardForm({ ...rewardForm, discount_type: e.target.value })}>
                     <option value="fixed">Số tiền (đ)</option>
@@ -1481,19 +1486,19 @@ export default function Settings() {
                   </select>
                 </div>
                 <div>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Trị giá</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Trị giá</div>
                   <input type="number" className="input" style={{ width: 90, textAlign: 'right' }} min="1"
                     value={rewardForm.discount_value} onChange={e => setRewardForm({ ...rewardForm, discount_value: e.target.value })} />
                 </div>
                 {rewardForm.discount_type === 'percent' && (
                   <div>
-                    <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Giảm tối đa (đ)</div>
+                    <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Giảm tối đa (đ)</div>
                     <input type="number" className="input" style={{ width: 100, textAlign: 'right' }} min="0" placeholder="0 = không giới hạn"
                       value={rewardForm.max_discount} onChange={e => setRewardForm({ ...rewardForm, max_discount: e.target.value })} />
                   </div>
                 )}
                 <div>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 2 }}>Hạn (ngày)</div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Hạn (ngày)</div>
                   <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="1"
                     value={rewardForm.valid_days} onChange={e => setRewardForm({ ...rewardForm, valid_days: e.target.value })} />
                 </div>
@@ -1504,11 +1509,12 @@ export default function Settings() {
 
               {/* danh sách quà */}
               {rewards.length === 0 ? (
-                <p style={{ color: '#9ca3af', fontSize: 13 }}>Chưa có quà nào. Thêm ở trên.</p>
+                <p style={{ color: 'var(--phu)', fontSize: 13 }}>Chưa có quà nào. Thêm ở trên.</p>
               ) : (
+                <div className="table-responsive">
                 <table className="table" style={{ width: '100%', fontSize: 13 }}>
                   <thead>
-                    <tr style={{ color: '#6b7280', textAlign: 'left' }}>
+                    <tr style={{ color: 'var(--phu)', textAlign: 'left' }}>
                       <th style={{ padding: '6px 8px' }}>Tên quà</th>
                       <th style={{ padding: '6px 8px', textAlign: 'right' }}>Giá điểm</th>
                       <th style={{ padding: '6px 8px' }}>Ưu đãi</th>
@@ -1519,7 +1525,7 @@ export default function Settings() {
                   </thead>
                   <tbody>
                     {rewards.map(r => (
-                      <tr key={r.id} style={{ borderTop: '1px solid #eee', opacity: r.is_active ? 1 : 0.5 }}>
+                      <tr key={r.id} style={{ borderTop: '1px solid var(--vien)', opacity: r.is_active ? 1 : 0.5 }}>
                         <td style={{ padding: '8px' }}>{r.name}</td>
                         <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
                         <td style={{ padding: '8px' }}>
@@ -1542,30 +1548,31 @@ export default function Settings() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </>
           ) : tab === 'flash' ? (
             /* TAB FLASH SALE (F1) */
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '0 0 0.25rem' }}>
-                <div className="card-title" style={{ margin: 0 }}>⚡ Flash sale</div>
+                <div className="card-title" style={{ margin: 0 }}><Zap className="ic" size="1em" /> Flash sale</div>
                 <span style={{
                   marginLeft: 'auto', fontSize: 12, fontWeight: 600, padding: '3px 10px', borderRadius: 20,
-                  background: !flash.enabled ? '#f1f5f9' : flash.is_flash_now ? '#fee2e2' : '#f1f5f9',
-                  color: !flash.enabled ? '#64748b' : flash.is_flash_now ? '#b91c1c' : '#475569',
+                  background: !flash.enabled ? 'var(--kem)' : flash.is_flash_now ? 'var(--do-nhat)' : 'var(--kem)',
+                  color: !flash.enabled ? 'var(--phu)' : flash.is_flash_now ? 'var(--do)' : 'var(--phu)',
                 }}>
                   {!flash.enabled ? 'Đang tắt'
-                    : flash.is_flash_now ? `🔴 ĐANG FLASH (VN ${flash.server_time_vn})`
-                    : `⚪ Ngoài giờ (VN ${flash.server_time_vn})`}
+                    : flash.is_flash_now ? `ĐANG FLASH (VN ${flash.server_time_vn})`
+                    : `Ngoài giờ (VN ${flash.server_time_vn})`}
                 </span>
               </div>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
                 Giảm giá theo khung giờ cho một số món. Trạng thái tính theo giờ Việt Nam ở máy chủ. App KH đọc cấu hình này để hiện đếm ngược.
               </p>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
                 <div><div style={{ fontWeight: 600 }}>Bật flash sale</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Tắt thì không món nào được giảm</div></div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Tắt thì không món nào được giảm</div></div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <input type="checkbox" checked={flash.enabled}
                     onChange={e => setFlash({ ...flash, enabled: e.target.checked })} />
@@ -1573,21 +1580,21 @@ export default function Settings() {
                 </label>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee' }}>
-                <div><div style={{ fontWeight: 600 }}>Khung giờ <span style={{ color: '#7c3aed' }}>(giờ Việt Nam)</span></div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Chỉ giảm trong khoảng này mỗi ngày</div></div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
+                <div><div style={{ fontWeight: 600 }}>Khung giờ <span style={{ color: 'var(--lam)' }}>(giờ Việt Nam)</span></div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Chỉ giảm trong khoảng này mỗi ngày</div></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                   <input type="time" className="input" style={{ width: 110 }} value={flash.start}
                     onChange={e => setFlash({ ...flash, start: e.target.value })} />
-                  <span style={{ color: '#9ca3af' }}>→</span>
+                  <span style={{ color: 'var(--phu)' }}>→</span>
                   <input type="time" className="input" style={{ width: 110 }} value={flash.end}
                     onChange={e => setFlash({ ...flash, end: e.target.value })} />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid #eee' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
                 <div><div style={{ fontWeight: 600 }}>% giảm</div>
-                  <div style={{ fontSize: 12, color: '#9ca3af' }}>Áp cho các món được tích bên dưới</div></div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)' }}>Áp cho các món được tích bên dưới</div></div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="1" max="90"
                     value={flash.percent} onChange={e => setFlash({ ...flash, percent: e.target.value })} />
@@ -1595,33 +1602,33 @@ export default function Settings() {
                 </div>
               </div>
 
-              <div style={{ paddingTop: '0.75rem', borderTop: '1px solid #eee', marginTop: '0.5rem' }}>
+              <div style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--vien)', marginTop: '0.5rem' }}>
                 <div style={{ fontWeight: 600, marginBottom: 2 }}>
-                  Chọn món được sale <span style={{ fontWeight: 400, color: '#9ca3af', fontSize: 12 }}>· {flash.product_keys.length} món</span>
+                  Chọn món được sale <span style={{ fontWeight: 400, color: 'var(--phu)', fontSize: 12 }}>· {flash.product_keys.length} món</span>
                 </div>
-                <div style={{ fontSize: 12, color: '#9ca3af', marginBottom: 8 }}>Tích món muốn giảm. Món không tích giữ giá gốc.</div>
+                <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 8 }}>Tích món muốn giảm. Món không tích giữ giá gốc.</div>
                 {allProducts.length === 0 ? (
-                  <div style={{ color: '#9ca3af', fontSize: 13 }}>Đang tải sản phẩm...</div>
+                  <div style={{ color: 'var(--phu)', fontSize: 13 }}>Đang tải sản phẩm...</div>
                 ) : (
-                  <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid #eee', borderRadius: 8 }}>
+                  <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8 }}>
                     {allProducts.filter(p => p.price > 0).map(p => {
                       const uid = p.unique_id;
                       const checked = flash.product_keys.includes(uid);
                       const pct = parseInt(flash.percent) || 0;
                       const fp = Math.round(p.price * (1 - pct / 100));
                       return (
-                        <label key={uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderTop: '1px solid #f3f4f6', cursor: 'pointer' }}>
+                        <label key={uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderTop: '1px solid var(--kem)', cursor: 'pointer' }}>
                           <input type="checkbox" checked={checked} onChange={() => toggleFlashProduct(uid)} />
                           <span style={{ flex: 1, fontSize: 14 }}>
-                            {p.name} <span style={{ fontSize: 11, color: '#9ca3af' }}>({uid})</span>
+                            {p.name} <span style={{ fontSize: 11, color: 'var(--phu)' }}>({uid})</span>
                           </span>
                           {checked ? (
                             <span style={{ fontSize: 13 }}>
-                              <s style={{ color: '#9ca3af' }}>{p.price.toLocaleString('vi-VN')}đ</s>{' '}
-                              <b style={{ color: '#b91c1c' }}>{fp.toLocaleString('vi-VN')}đ</b>
+                              <s style={{ color: 'var(--phu)' }}>{p.price.toLocaleString('vi-VN')}đ</s>{' '}
+                              <b style={{ color: 'var(--do)' }}>{fp.toLocaleString('vi-VN')}đ</b>
                             </span>
                           ) : (
-                            <span style={{ fontSize: 13, color: '#9ca3af' }}>{p.price.toLocaleString('vi-VN')}đ</span>
+                            <span style={{ fontSize: 13, color: 'var(--phu)' }}>{p.price.toLocaleString('vi-VN')}đ</span>
                           )}
                         </label>
                       );
@@ -1642,19 +1649,19 @@ export default function Settings() {
               <HangThe />
 
               {/* UUDAI-1: mã giảm dùng chung hay không với giá hạng — theo loại mã */}
-              <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>🎫 Mã giảm & giá hạng</div>
-              <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.5rem' }}>
+              <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}><Ticket className="ic" size="1em" /> Mã giảm & giá hạng</div>
+              <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.5rem' }}>
                 Bỏ tích: khách hội viên chỉ được một trong hai — giá hạng hoặc mã, máy tự chọn cái giảm nhiều hơn.
               </p>
               {LOAI_MA_CHUNG.map(([k, ten]) => (
-                <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid #eee' }}>
+                <label key={k} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)' }}>
                   <input type="checkbox" checked={uuDaiChung[k] === '1'}
                     onChange={e => setUuDaiChung(prev => ({ ...prev, [k]: e.target.checked ? '1' : '0' }))} />
                   <span style={{ fontWeight: 600, minWidth: 120 }}>{ten}</span>
                   <span style={{ fontSize: 13 }}>Dùng chung với giá hạng</span>
                 </label>
               ))}
-              <div style={{ padding: '0.5rem 0', borderTop: '1px solid #eee', fontSize: 13, color: '#6b7280' }}>Quà đổi điểm: luôn dùng chung</div>
+              <div style={{ padding: '0.5rem 0', borderTop: '1px solid var(--vien)', fontSize: 13, color: 'var(--phu)' }}>Quà đổi điểm: luôn dùng chung</div>
               <div style={{ marginTop: '0.5rem' }}>
                 <button className="btn btn-primary" onClick={saveUuDaiChung} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
@@ -1662,7 +1669,9 @@ export default function Settings() {
               </div>
             </>
           ) : tab === 'gioHoatDong' ? (
-            <><GioHoatDong /><CaiDatChuong /></>   /* KH-MUA-1: chuông đơn App cùng thẻ giờ hoạt động */
+            <GioHoatDong />
+          ) : tab === 'amThanh' ? (
+            <AmThanh />   /* AM-THANH-1: chuông đơn App (KH-MUA-1) dời vào đây */
           ) : tab === 'manKhach' ? (
             <CaiDatManKhach />
           ) : tab === 'chuongTrinh' ? (
@@ -1732,9 +1741,9 @@ export default function Settings() {
                   value={userForm.role}
                   onChange={e => setUserForm({ ...userForm, role: e.target.value })}
                 >
-                  <option value="staff">👤 Staff</option>
-                  <option value="manager">📋 Manager</option>
-                  <option value="owner">👑 Owner</option>
+                  <option value="staff">Staff</option>
+                  <option value="manager">Manager</option>
+                  <option value="owner">Owner</option>
                 </select>
               </div>
             </div>
@@ -1759,7 +1768,7 @@ export default function Settings() {
               </button>
             </div>
             <div className="modal-body">
-              <p style={{ marginBottom: '1rem', color: '#666' }}>
+              <p style={{ marginBottom: '1rem', color: 'var(--phu)' }}>
                 Đặt lại mật khẩu cho: <strong>{editingUser?.display_name || editingUser?.username}</strong>
               </p>
               <div className="form-group">
@@ -1782,7 +1791,7 @@ export default function Settings() {
                   placeholder="Nhập lại mật khẩu"
                 />
                 {confirmPassword && newPassword !== confirmPassword && (
-                  <p style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                  <p style={{ color: 'var(--do)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
                     Mật khẩu không khớp
                   </p>
                 )}
@@ -1804,15 +1813,16 @@ export default function Settings() {
         <div className="modal-overlay" onClick={() => setShowRestoreConfirm(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '500px' }}>
             <div className="modal-header">
-              <h3 style={{ margin: 0 }}>⚠️ Xác nhận khôi phục</h3>
+              <h3 style={{ margin: 0 }}><TriangleAlert className="ic" size="1em" /> Xác nhận khôi phục</h3>
               <button className="btn-close" onClick={() => setShowRestoreConfirm(false)}>
                 <X size={20} />
               </button>
             </div>
             <div className="modal-body">
-              <p style={{ color: '#dc2626', fontWeight: '500', marginTop: 0 }}>
+              <p style={{ color: 'var(--do)', fontWeight: '500', marginTop: 0 }}>
                 Dữ liệu hiện tại sẽ bị ghi đè bởi file backup!
               </p>
+              <div className="table-responsive">
               <table className="table" style={{ fontSize: '0.85rem' }}>
                 <thead>
                   <tr>
@@ -1827,17 +1837,18 @@ export default function Settings() {
                     <tr key={p.sheet} style={{ opacity: p.recognized ? 1 : 0.5 }}>
                       <td>
                         {p.label}
-                        {!p.recognized && <span style={{ color: '#ef4444', fontSize: '0.8rem' }}> (bỏ qua)</span>}
+                        {!p.recognized && <span style={{ color: 'var(--do)', fontSize: '0.8rem' }}> (bỏ qua)</span>}
                       </td>
                       <td style={{ textAlign: 'right' }}>{p.currentRows}</td>
                       <td style={{ textAlign: 'center' }}>→</td>
-                      <td style={{ textAlign: 'right', fontWeight: 'bold', color: p.fileRows > 0 ? '#2563eb' : '#999' }}>
+                      <td style={{ textAlign: 'right', fontWeight: 'bold', color: p.fileRows > 0 ? 'var(--lam)' : 'var(--phu)' }}>
                         {p.fileRows}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-outline" onClick={() => setShowRestoreConfirm(false)} disabled={restoring}>
@@ -1845,11 +1856,11 @@ export default function Settings() {
               </button>
               <button 
                 className="btn" 
-                style={{ background: '#dc2626', color: 'white' }}
+                style={{ background: 'var(--do)', color: 'white' }}
                 onClick={confirmRestore}
                 disabled={restoring}
               >
-                {restoring ? '⏳ Đang khôi phục...' : '⚠️ Xác nhận ghi đè'}
+                {restoring ? 'Đang khôi phục...' : <><TriangleAlert className="ic" size="1em" /> Xác nhận ghi đè</>}
               </button>
             </div>
           </div>
@@ -1882,7 +1893,7 @@ export default function Settings() {
           justify-content: space-between;
           align-items: center;
           padding: 1rem 1.5rem;
-          border-bottom: 1px solid #e2e8f0;
+          border-bottom: 1px solid var(--vien);
         }
         .modal-header h3 {
           margin: 0;
@@ -1895,17 +1906,17 @@ export default function Settings() {
           justify-content: flex-end;
           gap: 0.5rem;
           padding: 1rem 1.5rem;
-          border-top: 1px solid #e2e8f0;
+          border-top: 1px solid var(--vien);
         }
         .btn-close {
           background: none;
           border: none;
           cursor: pointer;
           padding: 0.25rem;
-          color: #64748b;
+          color: var(--phu);
         }
         .btn-close:hover {
-          color: #1e293b;
+          color: var(--chu);
         }
         .form-group {
           margin-bottom: 1rem;
@@ -1914,19 +1925,19 @@ export default function Settings() {
           display: block;
           margin-bottom: 0.5rem;
           font-weight: 500;
-          color: #374151;
+          color: var(--chu);
         }
         .btn-sm {
           padding: 0.25rem 0.5rem;
           font-size: 0.85rem;
         }
         .badge-warning {
-          background: #fef3c7;
-          color: #b45309;
+          background: var(--vang-nhat);
+          color: var(--vang-dam);
         }
         .badge-info {
-          background: #dbeafe;
-          color: #1d4ed8;
+          background: var(--lam-nhat);
+          color: var(--lam);
         }
         .grid-3 {
           display: grid;

@@ -21,7 +21,7 @@ US, PC = 'server/routes/users.js', 'server/utils/pinChuQuan.js'
 BK, KT = 'server/routes/backup.js', 'kiem_tra_truoc_khi_giao.js'
 BAI = 'thu_BAOMATPOS1.js'
 FILE_DOI = [AU, MW, US, PC, BK]
-FILE_MOI = [GM, 'server/nang_cap/044_phien_nhan_vien.js']
+FILE_MOI = [GM, 'server/nang_cap/045_phien_nhan_vien.js']
 GIU = "  const luot = giuLuot(khoa(id), '');\n  if (luot.chan) return { loi: [429, 'QUA_NHIEU_LAN', `Gõ sai quá nhiều lần — thử lại sau ${luot.phut} phút`] };\n"
 SO_SAI = "return { loi: [400, 'MAT_KHAU_SAI', 'Mật khẩu đăng nhập không đúng'] };"
 DIEU_KIEN = "(dich?.role !== 'owner' && vaiTroMoi !== 'owner')"

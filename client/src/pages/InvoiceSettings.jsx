@@ -12,20 +12,10 @@
  * └─────────────────────────────────────────────────────────┘
  */
 import { useState, useEffect } from "react";
-import {
-  Save,
-  RotateCcw,
-  ChevronDown,
-  ChevronRight,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignJustify,
-  Upload,
-  Trash2,
-  Eye,
-} from "lucide-react";
+import { Save, RotateCcw, ChevronDown, ChevronRight, AlignLeft, AlignCenter, AlignRight, AlignJustify, Upload, Trash2, Eye, Settings, FileText, TriangleAlert, Printer, Pencil } from "lucide-react";
 import InvoicePreview, { HoaDonTo } from "../components/InvoicePreview";
+import NutLui from "../components/NutLui";   // GIAO-DIEN-5
+import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
@@ -427,7 +417,7 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
   const chip = (on) => ({ minHeight: 36, padding: "0 12px", borderRadius: 18, border: "1px solid " + (on ? "#1C1B1A" : "#D6D2CA"), background: on ? "#1C1B1A" : "#fff", color: on ? "#fff" : "#1C1B1A", cursor: "pointer" });
   return (
     <div className="section" style={{ padding: "0.75rem 1rem" }}>
-      <b>🧾 Chữ trên hoá đơn &amp; tem</b>
+      <b><FileText className="ic" size="1em" /> Chữ trên hoá đơn &amp; tem</b>
       <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center", padding: "0.35rem 0" }}>
         <label>Số tờ mỗi lần in{" "}
           <select value={c.soTo} onChange={(e) => setC((x) => ({ ...x, soTo: Number(e.target.value) }))}>
@@ -439,8 +429,8 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
       <label style={{ display: "block", padding: "0.35rem 0" }}>Địa chỉ đăng ký App KH (in thành QR; {"{ma}"} = mã nhận điểm của khách lẻ){" "}
         <input style={{ width: "100%" }} value={c.khUrl} placeholder="https://<địa-chỉ-app>/?ma={ma}" onChange={(e) => setC((x) => ({ ...x, khUrl: e.target.value }))} />
       </label>
-      {!c.khUrl.trim() && <div style={{ color: "#B42318", fontSize: 13 }}>⚠ Chưa có địa chỉ App KH — hoá đơn sẽ KHÔNG in QR đăng ký.</div>}
-      {coQuaDai && <div style={{ color: "#B42318", fontSize: 13, fontWeight: 700 }}>⚠ Có dòng quá {GIOI_HAN_CHU} ký tự (tem: {GIOI_HAN_TEM}) — giấy 58 mm sẽ bị cắt / xuống dòng.</div>}
+      {!c.khUrl.trim() && <div style={{ color: "#B42318", fontSize: 13 }}><TriangleAlert className="ic" size="1em" /> Chưa có địa chỉ App KH — hoá đơn sẽ KHÔNG in QR đăng ký.</div>}
+      {coQuaDai && <div style={{ color: "#B42318", fontSize: 13, fontWeight: 700 }}><TriangleAlert className="ic" size="1em" /> Có dòng quá {GIOI_HAN_CHU} ký tự (tem: {GIOI_HAN_TEM}) — giấy 58 mm sẽ bị cắt / xuống dòng.</div>}
       {NHOM_CHU.map(([ten, dong]) => (
         <details key={ten} style={{ margin: "0.4rem 0" }}>
           <summary style={{ cursor: "pointer", fontWeight: 600 }}>{ten}</summary>
@@ -489,7 +479,7 @@ function BoInCaiDat({ boIn, setBoIn, xemBill, caiDatChu }) {
   const dong = { display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", padding: "0.35rem 0" };
   return (
     <div className="section" style={{ padding: "0.75rem 1rem" }}>
-      <b>🖨 Bộ in sau thanh toán</b>
+      <b><Printer className="ic" size="1em" /> Bộ in sau thanh toán</b>
       {LOAI_IN.map((l) => (
         <div key={l} style={dong}>
           <label style={{ minWidth: "9rem" }}>
@@ -801,7 +791,7 @@ export default function InvoiceSettings() {
     <div className="invoice-settings">
       {/* Header */}
       <div className="settings-header">
-        <h1>⚙️ Cài đặt Hóa đơn</h1>
+        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Settings} ten="Cài đặt Hóa đơn" /></div>
         <div className="header-actions">
           <button
             className="btn btn-outline"
@@ -859,7 +849,7 @@ export default function InvoiceSettings() {
       <div className="settings-content">
         {/* Left: Settings */}
         <div className="settings-panel">
-          <h2>📝 Tùy chỉnh</h2>
+          <h2><Pencil className="ic" size="1em" /> Tùy chỉnh</h2>
 
           <fieldset disabled={!boInDaNap} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
             <BoInCaiDat boIn={boIn} setBoIn={setBoIn} xemBill={() => setPreviewSize(boIn.bill.kho)} caiDatChu={caiDatTuChuDangSua(caiDatTho, chuHd)} />
@@ -1350,6 +1340,7 @@ export default function InvoiceSettings() {
           .header-actions { justify-content: flex-end; }
           .preset-bar { flex-direction: column; align-items: stretch; }
           .size-selector { margin-left: 0; }
+          .preset-btn, .size-btn, .align-btn { min-height: 44px; min-width: 44px; }   /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px */
         }
       `}</style>
     </div>

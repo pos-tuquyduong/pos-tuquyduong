@@ -3,7 +3,7 @@
 // Chỉ App KH đọc (GET /api/kh/gio-hoat-dong); quầy KHÔNG bị chặn theo giờ hoạt động.
 // BAO-1b: báo qua thông báo chung; lỗi ô dưới ô; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu" (Bỏ = nạp lại số máy chủ giữ).
 import { useState, useEffect } from 'react';
-import { Save, Plus, Trash2 } from 'lucide-react';
+import { Save, Plus, Trash2, Clock } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -73,11 +73,11 @@ export default function GioHoatDong() {
   };
 
   if (dangTai) return <div className="loading">Đang tải...</div>;
-  const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid #eee', flexWrap: 'wrap' };
+  const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🕘 Giờ hoạt động</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Clock className="ic" size="1em" /> Giờ hoạt động</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         App khách xem quán đang mở hay nghỉ. <b>Quầy bán bình thường, không bị chặn.</b> Giờ đóng nhỏ hơn giờ mở = mở
         qua nửa đêm (vd 18:00 → 02:00).
       </p>
@@ -118,14 +118,14 @@ export default function GioHoatDong() {
 
       <div style={{ ...hang, fontWeight: 600, marginTop: 12 }}>Câu báo khi quán nghỉ</div>
       <textarea className="input" rows={2} style={{ width: '100%' }} maxLength={300} value={thongBao} onChange={(e) => setThongBao(e.target.value)} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#6b7280' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--phu)' }}>
         <button className="btn btn-outline" onClick={() => setThongBao((cu) => (cu.includes(CHU_GIO) ? cu : `${cu}${cu ? ' ' : ''}${CHU_GIO}`))}>Chèn giờ mở lại</button>
         <span>{CHU_GIO} tự điền giờ mở lại, vd "07:00" hoặc "07:00 05/11"</span>
       </div>
 
       <div style={{ ...hang, marginTop: 12 }}>
         <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>Ngừng nhận đơn App trước giờ đóng</div>
-          <div style={{ fontSize: 12, color: '#9ca3af' }}>0 = nhận tới đúng giờ đóng</div></div>
+          <div style={{ fontSize: 12, color: 'var(--phu)' }}>0 = nhận tới đúng giờ đóng</div></div>
         <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="0" max="600" value={ngung} onChange={(e) => setNgung(e.target.value)} />
         <span>phút</span>
       </div>

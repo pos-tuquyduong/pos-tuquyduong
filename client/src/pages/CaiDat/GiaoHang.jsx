@@ -3,7 +3,7 @@
 // thẻ này chỉ hiện "đã cài ✓ (bản thử | bản thật) / chưa cài ✗".
 // BAO-1b: báo qua thông báo chung; lỗi ô dưới ô; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu"; nút khoá khi đang lưu.
 import { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
+import { Save, Bike, Check, X } from 'lucide-react';
 import { api, giaoHangApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -63,10 +63,10 @@ export default function CaiDatGiaoHang() {
   const a = kq.ahamove;
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', maxWidth: 560 }}>
-      <h3 style={{ margin: 0 }}>🛵 Giao hàng Ahamove</h3>
-      <div>Ahamove: {a.da_cai ? <b style={{ color: '#15803d' }}>đã cài ✓ ({a.ban === 'that' ? 'bản thật' : 'bản thử'})</b> : <b style={{ color: '#b91c1c' }}>chưa cài ✗</b>}
+      <h3 style={{ margin: 0 }}><Bike className="ic" size="1em" /> Giao hàng Ahamove</h3>
+      <div>Ahamove: {a.da_cai ? <b style={{ color: 'var(--luc)' }}>đã cài <Check className="ic" size="1em" /> ({a.ban === 'that' ? 'bản thật' : 'bản thử'})</b> : <b style={{ color: 'var(--do)' }}>chưa cài <X className="ic" size="1em" /></b>}
         {' · '}Gợi ý địa chỉ: {a.goi_y ? 'có (Ahamove)' : 'chưa có khoá — nhân viên gõ địa chỉ rồi xác nhận km'}</div>
-      <div style={{ fontSize: '0.85rem', color: '#64748b' }}>Khoá Ahamove chỉ đặt ở biến môi trường của Render (AHAMOVE_API_KEY, AHAMOVE_SDT, AHAMOVE_MOI_TRUONG, AHAMOVE_KHOA_BAO, AHAMOVE_DIA_CHI_URL, AHAMOVE_DIA_CHI_KHOA).</div>
+      <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>Khoá Ahamove chỉ đặt ở biến môi trường của Render (AHAMOVE_API_KEY, AHAMOVE_SDT, AHAMOVE_MOI_TRUONG, AHAMOVE_KHOA_BAO, AHAMOVE_DIA_CHI_URL, AHAMOVE_DIA_CHI_KHOA).</div>
       {O.map(([k, ten]) => (
         <label key={k}>{ten}<input className="input" inputMode="decimal" value={o[k] ?? ''} onChange={(e) => setO({ ...o, [k]: e.target.value })} /><LoiO loi={loiO[k]} /></label>
       ))}
