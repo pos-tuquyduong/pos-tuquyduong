@@ -112,3 +112,17 @@ export function xepBanChay(nhom, dem) {
   const ban = thuong.filter((g) => so(g) > 0).sort((a, b) => so(b) - so(a));   // sort ổn định: hoà giữ thứ tự cũ
   return [...ban, ...thuong.filter((g) => so(g) <= 0), ...nhom.filter((g) => g.co_dinh)].map((g) => g.ma);
 }
+
+/** KHO-SUA-LOAT-1 C2 (chủ quán chốt 02.12): "Áp ±x %" cho giá các dòng đã tick — làm tròn theo BẬC: giá mới < MOC_LAM_TRON → tới LAM_TRON_GIA_NHO,
+ *  từ MOC_LAM_TRON trở lên → tới LAM_TRON_GIA. Làm tròn xong ra 0 hoặc bằng giá cũ → GIỮ giá cũ (ô không tô vàng). Chỉ đổi ô trên màn — máy chủ kiểm lại khi lưu. */
+export const LAM_TRON_GIA = 1000;
+export const LAM_TRON_GIA_NHO = 100;
+export const MOC_LAM_TRON = 10000;
+export function apPhanTram(gia, phanTram) {
+  const g = Number(gia);
+  if (gia == null || gia === '' || !Number.isFinite(g) || !Number.isFinite(Number(phanTram))) return gia;
+  const tho = (g * (100 + Number(phanTram))) / 100;
+  const bac = tho < MOC_LAM_TRON ? LAM_TRON_GIA_NHO : LAM_TRON_GIA;
+  const moi = Math.round(tho / bac) * bac;
+  return moi > 0 && moi !== g ? moi : g;
+}

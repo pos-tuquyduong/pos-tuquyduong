@@ -109,6 +109,7 @@ function buildApiError(response, data) {
   err.code = data && data.code;
   err.loi_o = data && data.loi_o;   // QC-APP-1: máy chủ chỉ ô nào sai ({ dong, truong }) để màn hiện dưới đúng ô
   err.ten = data && data.ten;   // KHO-MON-1: 409 CAN_XAC_NHAN kể tên các món bị ảnh hưởng (màn hỏi lại)
+  err.id = data && data.id;   // KHO-SUA-LOAT-1: lượt sửa loạt lỗi → id dòng lỗi (màn tô đúng dòng)
   return err;
 }
 

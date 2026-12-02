@@ -1,6 +1,6 @@
 /**
  * KHO-2a — Định mức (chủ / quản lý): mỗi món làm sẵn "mọi ngày" + 7 ô theo thứ (trống = theo mọi ngày); "% lệch cho phép" theo nhóm món (KHO-MON-1: nhóm món = tab quầy, không còn nhóm công thức);
- * công tắc "Nhân viên xuất kho không cần duyệt" (chỉ chủ quán — máy chủ kiểm; KHO-GON-2: cùng công tắc ở Cài đặt kho, bật = khoá kho_px_nv_can_duyet '0'). KHO-2b: cạnh đó hai hạn mức (đồng) đặt hàng / dùng nội bộ — chỉ chủ quán.
+ * (KHO-SUA-LOAT-1: công tắc "Nhân viên xuất kho không cần duyệt" dời về Quản lý › Ai được làm gì — quyền kho_xuat_khong_duyet). KHO-2b: cạnh đó hai hạn mức (đồng) đặt hàng / dùng nội bộ — chỉ chủ quán.
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
@@ -35,14 +35,10 @@ export default function DinhMuc({ vaiTro }) {
   // KHO-MON-1 Q1a: % lệch theo NHÓM MÓN (pos_nhom_mon) — cùng route sửa nhóm của NHOM-MON-1, chỉ gửi trường này
   const luuLech = (n) => lam(() => api.put(`/products/nhom/${n.ma}`, { lech_cho_phep: lech[n.id] === '' ? null : Number(lech[n.id]) }), `Đã lưu ${n.ten}`);
   const luuHanMuc = (khoa) => lam(() => api.put('/settings', { settings: { [khoa]: String(hanMuc[khoa]).trim() } }), 'Đã lưu hạn mức');
-  const doiCongTac = () => lam(() => api.put('/settings', { settings: { kho_px_nv_can_duyet: dl.nv_can_duyet ? '0' : '1' } }), 'Đã đổi công tắc');   // KHO-GON-2: cùng công tắc ở Cài đặt kho
 
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   return (
     <div>
-      {vaiTro === 'owner' && (
-        <label className="kho-hang"><input type="checkbox" checked={!dl.nv_can_duyet} disabled={dang} onChange={doiCongTac} /> Nhân viên xuất kho không cần duyệt</label>
-      )}
       {vaiTro === 'owner' && [['kho_han_muc_dat_hang', 'han_muc_dat_hang', 'Hạn mức đặt hàng quản lý tự duyệt (đ)'], ['kho_han_muc_noi_bo', 'han_muc_noi_bo', 'Hạn mức dùng nội bộ / người / ngày (đ)']]
         .map(([khoa, truong, nhan]) => (
           <div key={khoa} className="kho-dong">
