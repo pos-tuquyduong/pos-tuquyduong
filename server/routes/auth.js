@@ -5,8 +5,8 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { query, queryOne, run, traLoiKho } = require('../database');
-const { authenticate } = require('../middleware/auth');
+const { query, queryOne, run } = require('../database');
+const { authenticate, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { giuLuot, dangNhapDung } = require('../utils/gioiHanDangNhap');
 const { soMatKhauNhanVien, kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
@@ -128,7 +128,7 @@ router.get('/me', authenticate, async (req, res) => {
       }, {})
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'đọc người dùng');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ (/login giữ nguyên — Cấm)
   }
 });
 
@@ -150,9 +150,7 @@ router.put('/password', authenticate, async (req, res) => {
     if (ghi.changes !== 1) return bao(res, [409, 'THU_LAI', 'Tài khoản vừa được đổi ở nơi khác — đăng nhập lại rồi thử lại']);
     res.json({ success: true, message: 'Đã đổi mật khẩu thành công', token: kyVe(req.user, pv) });
   } catch (err) {
-    if (traLoiKho(res, err)) return;   // KET-NOI-1: lỗi mạng tới kho → 503 KHO_MAT_KET_NOI
-    console.error('Lỗi đổi mật khẩu:', err);
-    res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
+    loiMayChu(res, err, 'đổi mật khẩu');
   }
 });
 
