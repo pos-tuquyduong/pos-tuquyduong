@@ -208,3 +208,93 @@ trước lọc: 0 → không cần bước 3 (lọc báo nhầm); sau lọc: 0. 
 Ghi chú máy: phần "khách A đọc / ghi của khách B" đã có ca chạy thật (T4e ghi, T4f đọc) + đột biến VS-KHACH-TU-THAN, VS-TOI-ID-TU-QUERY (BẮT).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng
+`node tu_chay/cong.js chay . 4ae83794^ HEAD viec/DONG-Y-1` ở HEAD 3d52d7d2, cây sạch:
+```
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 125 ca ≠ 128 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Giải thích cảnh báo A16 (đã xem lại bằng chứng): bài không dừng sớm. Hợp đồng GỐC chưa có cửa `POST /toi/dong-y` → vòng [I2] "gọi TỪNG cửa" ít ca hơn
+(không gọi cửa mới), ca chữ v27 vẫn chạy. `bang_chung_do.txt` ghi gốc 124 đạt · 1 hỏng = 125, HEAD 128 — đúng số cổng đo.
+
+## Nghiệm thu — đếm từng mục
+- A1 bảng chỉ-thêm, 5 cột, chỉ mục, không SĐT / tên → T1a (cột + chỉ mục + CHECK), T1b (quét: không UPDATE / DELETE / REPLACE / DROP) · VS-UPDATE-BANG, VS-DELETE-BANG BẮT.
+- A2 một hàm đọc + một hàm ghi, ba cửa gọi chung → `server/utils/dongY.js` docDongY / ghiDongY; T1b vế 2 (tên bảng chỉ ở 048, backup.js, dongY.js).
+- B1 xac-minh `dong_y_chinh_sach` → T2a (dang_ky đúng số, giờ getNow), T2b (không trường), T2c (9 giá trị sai → 400, không tạo khách, không tốn lượt, mã dùng lại),
+  T2d, T2e, T2f (1 / 9999), T2g / T2h / T2i (cùng giao dịch, mới + cũ), T3a (dang_nhap, Q1 chỉ khi lớn hơn), T3b (khách cũ gửi sai → bỏ qua), T3c (trường lạ), T3f (trùng).
+- B2 `GET /toi` `dong_y_phien_ban` số | null, không vào hoSo → T2a, T2b, T4a, T4f (đọc chéo A/B), T5a (xac-minh / PUT /toi không có).
+- B3 `POST /toi/dong-y` → T4a (lớn hơn / bằng / nhỏ hơn), T4b (sai kiểu, ngưỡng), T4c (10 lần song song → 1 dòng, rào tất định), T4d (401), T4e (A ghi cho B).
+- B4 hợp đồng v27 + BAO_APPKH → `HOP_DONG_API_KH.md` (bảng cửa, Ghi chú v27, Đã hẹn `CHUA_DONG_Y`, JSON, nhật ký); `thu_HOPDONG_KH` ca v27 + THAN, 128 · 0; `viec/DONG-Y-1/BAO_APPKH.md`.
+- C1 sao lưu → `server/routes/backup.js` BACKUP_TABLES + BANG_KHONG_KHOI_PHUC; T6a (xuất có trang; khôi phục có trang → 400, sổ không đổi); `thu_SAOLUU2` D2c xanh (trong npm test).
+- D1 `cong_cu/thu_DONGY1.js` đỏ trên gốc (4 · 35), đủ ca phiếu kê: có trường T2a · không trường T2b · sai kiểu T2c · khách cũ sai T3b · lớn / bằng / nhỏ T4a · song song T4c ·
+  401 T4d · A/B T4e (+ đọc T4f) · khách quầy tạo T3d (POST /api/pos/customers) + T3e (customers-v2) · ngưỡng T2f, T2c, T4b.
+- D2 K5 không bị chặn → T2b, T7, T3b, T3d, T3e, T2c (mã dùng lại); `npm test --day-du` PASS 157 · FAIL 0 (gồm KH1, KHAPI2/3, KHSDT1, KHQUAY1/2, MATKHAU1, KHACHAPP1,
+  SAOLUU2, HOPDONG_KH, ANHMON2).
+- D3 đột biến VS + BV, đối chứng → `python3 viec/DONG-Y-1/dot_bien.py`: ĐỐI CHỨNG 39 · 0, 19/19 BẮT; đủ 8 loại phiếu kê (bỏ ghi đăng ký BV-GHI-DANG-KY · ngoài giao dịch
+  VS-GHI-SAU-COMMIT · chuỗi "1" VS-NHAN-CHUOI · bỏ chặn nhỏ hơn BV-CHAN-NHO-HON · chống ghi đôi VS-CHONG-GHI-DOI / VS-DOC-ROI-GHI / -2 · khách từ thân VS-KHACH-TU-THAN ·
+  kiểm sau lượt VS-KIEM-SAU-LUOT · UPDATE / DELETE VS-UPDATE-BANG / VS-DELETE-BANG).
+- D4 → `/soat-bao-mat` ĐẠT (0 lỗ); `/ra-soat` 3 vòng + vòng sửa 4 (chat soát thay); `npm test --day-du` 157 · 0; `cong.js chay` ĐẠT. Không đổi giao diện quầy → không thử tay.
+11/11 mục có bằng chứng.
+
+## Báo cáo 7 mục
+```
+VIỆC:        DONG-Y-1 — ghi lại khách đồng ý Chính sách riêng tư khi đăng ký App (NĐ 356/2025)
+ĐÃ SỬA:      server/nang_cap/048_dong_y_chinh_sach.js (mới) — bảng pos_kh_dong_y chỉ-thêm (CHECK phien_ban 1–9999, nguon 3 giá trị) + chỉ mục khach_id
+             server/utils/dongY.js (mới) — chuanPhienBan, docDongY, ghiDongY (INSERT … SELECT … WHERE ? > MAX: chỉ ghi khi lớn hơn — chủ quán Q1)
+             server/utils/maKhach.js xacMinhMa — nhận dongY; sai kiểu → YEU_CAU_KHONG_HOP_LE cùng chỗ XUNG_HO_SAI (khách mới); ghi dang_ky / dang_nhap TRONG giao dịch
+             server/routes/kh/index.js — xac-minh truyền dong_y_chinh_sach; GET /toi dong_y_phien_ban; cửa mới POST /toi/dong-y (khách từ token)
+             server/routes/backup.js — pos_kh_dong_y vào BACKUP_TABLES + BANG_KHONG_KHOI_PHUC
+             HOP_DONG_API_KH.md v27 TẠM; kiem_tra_truoc_khi_giao.js đăng ký thu_DONGY1; thu_KH1 / thu_ANHMON2 / thu_HOPDONG_KH thêm trường / cửa / ca v27
+BÀI THỬ:     chạy trên bản chưa vá → ĐỎ: thu_DONGY1 4 đạt · 35 hỏng (T1a…T7), thu_HOPDONG_KH 124 · 1 (v27), thu_KH1 156 · 1 (E1), thu_ANHMON2 25 · 1 (E6);
+             sau khi vá → XANH: 39 · 0 · 128 · 0 · 157 · 0 · 26 · 0; đột biến 19/19 BẮT; npm test --day-du PASS 157 · FAIL 0; cổng ĐẠT
+ĐÃ RÀ K4:    grep "pos_kh_dong_y" trong server/ → 3 file (048, backup.js, dongY.js) — T1b khoá; grep "xacMinhMa(" → 1 nơi gọi; grep "hoSo(" → 4 chỗ (xac-minh, mat-khau,
+             PUT /toi, matKhau.js) không đổi, chỉ /toi thêm trường — T5a / VS-HOSO-CO-TRUONG; đường tạo khách: App T2*, quầy T3d, customers-v2 T3e, trùng T3f;
+             đường xoá chung khoiPhuc.js thucHien → chặn bằng BANG_KHONG_KHOI_PHUC (T6a); donThu / registrations để dòng mồ côi (chủ ý, Phát hiện)
+CHƯA KIỂM:   - Turso thật: INSERT…SELECT song song qua mạng (kho thử cục bộ chạy yêu cầu nối nhau — T4c dùng rào tất định thay), khoá ghi, khoá ngoại.
+             - Ghi sổ bằng kết nối khác TRƯỚC commit: ở kho thử bị khoá ghi (409 KHO_BAN) nên đỏ; trên Turso chưa đo — chỉ bản "ghi sau commit" được khoá đúng lý do (T2i).
+             - Ba thư claude/TRA_LOI_POS_02122026c.md, …b.md, YEU_CAU_*_02122026.md không có trong kho — tên làm theo phiếu, chưa đối chiếu "bảng tên chốt".
+             - App KH / App iPhone (không thuộc kho này); gộp với nhánh XOA-TK-1 / THONG-BAO-1 / WALLET-1 chưa chạy thử (PHIEN_BAN 27 tạm, chat đánh lại khi gộp).
+             - T1b quét theo mẫu chữ: không bắt `UPDATE OR IGNORE pos_kh_dong_y` hay tên bảng ghép từ biến.
+             - Soát bảo mật chỉ đọc code, không thử khai thác trên máy chủ chạy thật.
+GIT:         git log --oneline -2 lúc ghi báo cáo (trước commit ghi báo cáo này):
+             3d52d7d2 DONG-Y-1: soat bao mat — 0 lo hong (truoc / sau loc), SOAT BAO MAT: DAT
+             1ca76e97 DONG-Y-1: trang thai vong sua 4 (19/19 dot bien, --day-du 157 · 0), SOAT LAN CUOI: chat soat thay
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 4 — chi tiết ở ## Bài học
+```
+
+## Bài học
+Sự cố của việc này (11.1): agent soát kế hoạch bắt lỗi phạm vi biến `t` (ReferenceError mọi khách mới); bộ kiểm đỏ vì kho nông (bad revision) → tải thêm lịch sử;
+`thu_KHO1` B7 bắt chữ câu xoá trong chú thích bước 048 (bắt đúng — K8); T4c song song không lộ khe đua (cần rào) rồi rào quá hẹp (soát vòng 3); soát vòng 1:
+T2g không bắt "ghi sau commit", đột biến bắt sai lý do (409); soát vòng 2: thiếu ca đọc chéo A/B qua query + nhánh `t.trung`; soát vòng 2–3: hồ sơ còn tên / số cũ,
+bằng chứng sửa tay; tự ghi "403" cho CHUA_DONG_Y không có căn cứ (tự bắt, gỡ); `thu_VOUCHER2` đỏ một lần khi agent chạy --day-du song song; người gác chặn:
+B-PHANTICH ×3 (nối lệnh), B-BIMAT-CHU ×2 (chạy bài có cụm bí mật chưa commit; ghi chữ cụm đó trong lệnh), B-CD-VITRI ×1, GIT-LENH ×1 (worktree).
+
+KHOÁ (đã làm trong Phạm vi):
+1. `cong_cu/thu_DONGY1.js` T2i — làm hỏng CHÍNH câu ghi sổ trong giao dịch (bọc tx.run), không chỉ commit; đỏ trên gốc, VS-GHI-SAU-COMMIT BẮT đúng lý do.
+2. `cong_cu/thu_DONGY1.js` T4c rào tất định giữ MỌI câu đọc `FROM pos_kh_dong_y` (queryOne + query); VS-DOC-ROI-GHI + VS-DOC-ROI-GHI-2 BẮT.
+3. `cong_cu/thu_DONGY1.js` T4f đọc chéo A/B qua query (`khach_id / id / sdt / phone`); VS-TOI-ID-TU-QUERY BẮT.
+Đề xuất KHOÁ ngoài Phạm vi (máy không làm — chat soát duyệt):
+- `tu_chay/` khuôn dot_bien chung (đóng băng tới khai trương → làm sau): mẫu BẮT phải khớp phần LÝ DO sau "—" của dòng ✗, không chỉ tên ca (vòng 1: `✗ T2[gh] ` khớp
+  nhưng lý do là 409 KHO_BAN). Ca đỏ: đột biến đỏ vì lý do khác → dot_bien báo LẠC.
+- `tu_chay/` bước 1.3 của /lam-viec: kho nông mà bộ kiểm cần lịch sử (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 đỏ vì `bad revision`) → luôn tải thêm lịch sử
+  khi `is-shallow-repository` = true, không chỉ khi lệch hai phía. Ca đỏ: phiên mở nông, chạy npm test → đỏ 3 bài.
+
+NGUYÊN TẮC (đề xuất thêm vào KHUON_LOI.md — ngoài Phạm vi, chat gộp; file gần trần `khuon_loi_toi_da` thì gộp vào K3 / K4 sẵn có):
+1. K3 — "ghi trong CÙNG giao dịch" có hai cách vi phạm: ghi bằng kết nối khác TRƯỚC commit (kho thử tự khoá → BẮT oan lý do) và ghi SAU commit (SỐNG). Ca phải làm hỏng
+   CHÍNH câu ghi bên trong giao dịch. Đã gây: DONG-Y-1 T2g xanh với bản ghi sau commit.
+2. K3 — ca song song trên kho thử cục bộ: yêu cầu chạy nối nhau, khe đua không tự lộ → rào tất định; rào khớp TÊN BẢNG, không khớp câu SQL của bản vá. Đã gây:
+   DONG-Y-1 T4c xanh với "đọc rồi ghi" (lần 1 không rào, lần 2 rào chỉ khớp MAX(phien_ban)).
+3. K4 — thêm trường vào câu trả có token → ca ĐỌC chéo A/B qua tham số query, ca ghi A/B không thay được. Đã gây: DONG-Y-1 vòng 2.
+4. K1 / K4 — sau mỗi vòng sửa grep hồ sơ (ke_hoach, trang_thai, bang_chung) tìm MỌI tên ca / tên đột biến / cờ / số đã đổi; bang_chung chỉ chứa đầu ra máy, đổi
+   tên ca thì chạy lại và dán nguyên. Đã gây: DONG-Y-1 vòng 2 và 3 đều bắt hồ sơ cũ (T1c, `--goc`, 35 ca, VS-NGOAI-GIAO-DICH, dòng ✗ sửa tay).
+
+BỎ:
+1. Chú thích bước 048 có chữ câu xoá → B7 bắt ngay trong npm test (đã có khoá, chỉ một lần).
+2. Tự ghi "403" cho CHUA_DONG_Y — tự bắt trước commit; K1 sẵn có đủ.
+3. `thu_VOUCHER2` đỏ một lần khi agent chạy --day-du song song — K3 sẵn có ("ca thời gian không chạy chung đợt nặng"); chạy riêng 3/3 xanh.
+4. Người gác chặn cú pháp lệnh (B-PHANTICH, B-CD-VITRI, GIT-LENH, B-BIMAT-CHU) — luật sẵn có, làm theo hướng dẫn; không lách.
+
+Dọn (11.3): không đề xuất xoá lời dặn nào — các lời dặn chạm tới (K3 thời gian, K8) chưa có phép máy làm thay đủ.
+
+HEAD ĐÃ KIỂM: 3d52d7d2
