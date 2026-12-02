@@ -7,7 +7,7 @@ Lệnh bài mới trên gốc:  python3 viec/AM-THANH-1/dot_bien.py --goc 829981
   ✗ F0 DonAppNoi chưa có keuViec, còn xuất TIENG_CHUONG · F3 tiếng tải lên (không tải byte, kêu 3 dao động) · F6–F9 · F8
   ✗ G0 AmThanh.jsx chưa có · G11–G16 (CaiDatChuong.jsx còn, Settings chưa có nhánh amThanh, ManQr chưa kêu) · G18–G19, G21–G22, G24
   ✗ H1–H6 (backup chưa miễn pos_am_thanh, settings.js còn mảng tiếng riêng, index.js chưa gắn route)
-  8 đạt · 76 hỏng
+  8 đạt · 90 hỏng   (chạy lại 02.12 sau vòng sửa 1 — bài thêm 20 ca đỏ: ISO-BMFF / từng vế khung MPEG / iOS / nháp / giá trị hỏng / nối cổng; trước đó 8 đạt · 76 hỏng)
   (8 ca đạt trên gốc là đối chứng K5 "phải KHÔNG bị chặn": F1 · F2 · F4 · F5 tiếng có sẵn y như cũ · E4 khoá chuông cũ hợp lệ vẫn PUT được · G17 · G20 · G23. Bài dừng sớm ở các mục B…G khi nạp lỗi nên số ca trên gốc < số ca trên code đã vá.)
 THOÁT 1 (trên cây 8299817)
 
@@ -42,7 +42,7 @@ cong_cu/thu_NDAPI1.js trên cây 8299817 (server/index.js thêm đúng 1 dòng g
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng  — cũ 226 khớp 226 · nd 64 · cors 70 · thêm 24 (bài mới đòi 25)
   88 đạt · 1 hỏng
 
-SỐ CA cong_cu/thu_AMTHANH1.js: 114
+SỐ CA cong_cu/thu_AMTHANH1.js: 134
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
 SỐ CA cong_cu/thu_ANHMON1.js: 80
 SỐ CA cong_cu/thu_KHOGON2.js: 95
