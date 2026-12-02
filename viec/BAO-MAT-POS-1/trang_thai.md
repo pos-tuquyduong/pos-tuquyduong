@@ -215,3 +215,40 @@ Chỉ đúng các lỗi vòng 3 nêu:
   chung giao dịch; lỗi mạng Turso cũng tốn lượt đếm (khuôn /login); chú thích client/src/utils/api.js:22 + CHECKLIST B1 "10 chỗ trả 401" nay là 11.
 - Tên đột biến mới vòng 4: VS-CHUOI-FALSE-LA-BAT, VS-CHUOI-RONG-LA-BAT.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat lần 1 (subagent general-purpose chỉ đọc, lời nhắc security-review nguyên văn + "Tiền lệ của kho này"; mốc b8a9cbd^..HEAD sau vòng sửa 4).
+Số lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
+Báo cáo (nguyên văn):
+
+No vulnerabilities found.
+
+Tóm tắt: mình đã đọc toàn bộ diff phía máy chủ của nhánh viec/BAO-MAT-POS-1, mốc b8a9cbd^..HEAD, 50 commit. Các file đã xem: server/middleware/auth.js, server/routes/auth.js, server/routes/users.js, server/routes/backup.js, server/utils/gioiHanMatKhau.js, server/utils/pinChuQuan.js, server/nang_cap/044_phien_nhan_vien.js. Mình cũng đối chiếu thêm phần code xung quanh chưa đổi: checkPermission và authenticateServiceOrUser trong middleware/auth.js, đăng nhập ở routes/auth.js dòng 20–80, utils/gioiHanDangNhap.js, đường export và restore trong backup.js. Không tìm ra lỗ nào có độ tin cậy từ 0.7 trở lên.
+
+Những gì đã kiểm (không có lỗ):
+- Hiệu lực phiên (auth.js middleware dòng ~66–76): vé mang `pv`, được so với `phien_so` đọc lại từ CSDL ở mỗi yêu cầu.
+  - Đăng nhập dùng `SELECT *` (routes/auth.js ~dòng 48), nên vé ký có `pv` đúng.
+  - Vai trò lấy từ CSDL, không lấy từ JWT. checkPermission dùng req.user.role đọc từ CSDL.
+  - authenticateServiceOrUser với luồng có X-Service-Key không đổi. Luồng không có khoá thì đi qua cùng `authenticate`.
+- Tự đổi mật khẩu (PUT /auth/password):
+  - Mật khẩu cũ được kiểm là chuỗi.
+  - Bộ đếm sai theo tài khoản dùng khoá `nv#<id>`, giữ lượt TRƯỚC khi chạy bcrypt.
+  - Câu ghi có điều kiện theo `phien_so`, kiểm `changes`. Vé mới mang `pv` mới.
+  - Không lộ hash hay chữ lỗi nội bộ.
+- Chặn nâng quyền lên owner qua manage_users (users.js, chanChamChuQuan): người không phải owner không thể làm 4 việc sau với tài khoản owner, và không thể đặt role = 'owner':
+  - tạo (POST)
+  - sửa vai trò / bật tắt (PUT /:id)
+  - đặt lại mật khẩu (PUT /:id/password)
+  - xoá (DELETE /:id)
+
+  Vai trò được kiểm theo danh sách trắng. Role kiểu object hoặc mảng thì bị trả 400 trước khi tới câu ghi. Không ai tự đổi được vai trò của mình. `docBat` đã chặn lỗ `"0"` bị hiểu là bật.
+- Sao lưu và khôi phục:
+  - Export bỏ cột `password` qua `boCot` (readTablePaged dòng 31–39), áp cho cả export-all và export/:table.
+  - Trang pos_users luôn bị BỎ QUA khi khôi phục.
+  - restore và export đều chỉ cho owner.
+- Lộ lỗi: mọi `err.message` đã chạm tới đều được thay bằng `loiMayChu`, chỉ trả `{error, code}`.
+- PIN chủ quán: phần so mật khẩu giờ đi qua bộ đếm chung. Thứ tự kiểm không làm lộ gì.
+
+Có thấy nhưng không báo vì đã có trước PR này hoặc là chủ ý thiết kế: quản lý có quyền manage_users vẫn đặt lại mật khẩu, hạ quyền hoặc tắt được tài khoản quản lý hay nhân viên khác. PR không đổi hành vi này.
+
+SOÁT BẢO MẬT: ĐẠT
