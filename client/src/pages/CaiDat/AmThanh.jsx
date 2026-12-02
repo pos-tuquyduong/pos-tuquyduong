@@ -3,7 +3,7 @@
 // (100 KB · 12 tiếng · 6 giây · tên 40) do MÁY CHỦ trả ở GET /am-thanh — màn không chép lại số nào. Khoá cài đặt cũng lấy từ đó (khoa_bat / khoa_tieng / khoa_am_luong).
 // Tiếng KHÔNG nằm trong file sao lưu Excel (xem màn Sao lưu): mất thì tải lại.
 import { useState, useEffect, useRef } from 'react';
-import { Save, Play, Trash2, Upload } from 'lucide-react';
+import { Save, Play, Trash2, Upload, Bell } from 'lucide-react';
 import { api } from '../../utils/api';
 import { keuChuong, AM_LUONG_MAC_DINH } from '../../components/DonAppNoi';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -129,16 +129,16 @@ export default function AmThanh() {
 
   return (
     <div>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🔔 Tiếng của quán</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Bell className="ic" size="1em" /> Tiếng của quán</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Tải tiếng ngắn (mp3, m4a, wav, ogg) — mỗi tiếng tối đa {du.gioi_han.thoi_luong_ms / 1000} giây và {du.gioi_han.byte / 1024} KB, được {du.gioi_han.so_tieng} tiếng.
         Tiếng không nằm trong file sao lưu: mất thì tải lại.
       </p>
-      {du.tieng.length === 0 && <div style={{ color: '#6b7280', fontSize: 13, marginBottom: 8 }}>Chưa có tiếng nào tải lên — các việc đang dùng 3 tiếng có sẵn.</div>}
+      {du.tieng.length === 0 && <div style={{ color: 'var(--phu)', fontSize: 13, marginBottom: 8 }}>Chưa có tiếng nào tải lên — các việc đang dùng 3 tiếng có sẵn.</div>}
       {du.tieng.map((t) => (
-        <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap' }}>
+        <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid var(--vien)', flexWrap: 'wrap' }}>
           <b style={{ flex: '1 1 140px' }}>{t.ten}</b>
-          <span style={{ color: '#6b7280', fontSize: 13 }}>{giay(t.thoi_luong_ms)} · {dungLuong(t.kich_thuoc)}</span>
+          <span style={{ color: 'var(--phu)', fontSize: 13 }}>{giay(t.thoi_luong_ms)} · {dungLuong(t.kich_thuoc)}</span>
           <button className="btn btn-outline" onClick={() => nghe(`tai:${t.id}`, AM_LUONG_MAC_DINH)} title="Nghe thử"><Play size={14} /> Nghe thử</button>
           <button className="btn btn-outline" onClick={() => xoa(t)} title="Xoá"><Trash2 size={14} /> Xoá</button>
         </div>
@@ -147,16 +147,16 @@ export default function AmThanh() {
       <button className="btn btn-outline" style={{ marginTop: 8 }} disabled={dang !== '' || day} onClick={() => oTep.current && oTep.current.click()}>
         <Upload size={14} /> {dang === 'tai' ? 'Đang tải…' : '+ Tải tiếng lên'}
       </button>
-      {day && <div style={{ color: '#b45309', fontSize: 13, marginTop: 4 }}>Đã đủ {du.gioi_han.so_tieng} tiếng — xoá bớt một tiếng rồi tải thêm.</div>}
+      {day && <div style={{ color: 'var(--vang-dam)', fontSize: 13, marginTop: 4 }}>Đã đủ {du.gioi_han.so_tieng} tiếng — xoá bớt một tiếng rồi tải thêm.</div>}
 
-      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>Việc nào kêu tiếng nào</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem', borderTop: '1px solid var(--vien)', paddingTop: '1rem' }}>Việc nào kêu tiếng nào</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Mỗi việc kêu một lần mỗi sự kiện. "Đơn App mới" chỉ kêu ở máy bật "Máy ở quán" (màn Đơn App).
       </p>
       {du.viec.map((v) => {
         const n = nhap[v.ma] || { bat: v.bat, tieng: v.tieng, am_luong: v.am_luong };
         return (
-          <div key={v.ma} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid #eee', flexWrap: 'wrap' }}>
+          <div key={v.ma} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--vien)', flexWrap: 'wrap' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 200px', fontWeight: 600 }}>
               <input type="checkbox" checked={n.bat} onChange={(e) => sua(v.ma, { bat: e.target.checked })} /> {v.ten}
             </label>

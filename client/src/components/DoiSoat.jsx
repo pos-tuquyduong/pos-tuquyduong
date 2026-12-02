@@ -12,12 +12,12 @@ import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
 const NHOM = [
-  ['do', 'LỆCH — cần xử lý', '#dc2626'],
-  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', '#d97706'],
-  ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', '#a16207'],
+  ['do', 'LỆCH — cần xử lý', 'var(--do)'],
+  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', 'var(--vang-dam)'],
+  ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', 'var(--vang-dam)'],
 ];
 // GIAO-DIEN-4b: mỗi trạng thái két = [chữ, màu] — bỏ chấm 🟡🟢🔴 mà không mất tín hiệu màu
-const KET = { chua_dem: ['chưa đếm két', '#d97706'], chua_co_moc: ['chưa có số để lại của ngày trước để so', '#d97706'], khop: ['khớp', '#16a34a'], lech: ['LỆCH', '#dc2626'] };
+const KET = { chua_dem: ['chưa đếm két', 'var(--vang-dam)'], chua_co_moc: ['chưa có số để lại của ngày trước để so', 'var(--vang-dam)'], khop: ['khớp', 'var(--luc)'], lech: ['LỆCH', 'var(--do)'] };
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
 
@@ -87,7 +87,7 @@ export default function DoiSoat() {
   const theoSo = (c, ten) => c && (
     <div className="card mb-1">
       <b>{ten} theo sổ: {dong(c.rong)}</b>
-      <div style={{ fontSize: '0.85rem', color: '#555' }}>
+      <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
         bán {dong(c.ban)} + thu nợ {dong(c.thu_no)} + nạp ví {dong(c.nap_vi)} − trả ra {dong(c.tra_ra)}
       </div>
     </div>
@@ -106,15 +106,15 @@ export default function DoiSoat() {
         {kq && <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>Kỳ: {kq.tu === kq.den ? kq.tu : `${kq.tu} → ${kq.den}`} (giờ Việt Nam)</div>}
       </div>
 
-      {loi && <div className="card mb-1" style={{ color: '#dc2626' }}>{loi}</div>}
+      {loi && <div className="card mb-1" style={{ color: 'var(--do)' }}>{loi}</div>}
 
       {kq && (
         <>
-          <div className="card mb-1" style={{ borderLeft: `6px solid ${kq.ket_qua === 'XANH' ? '#16a34a' : '#dc2626'}` }}>
-            <b style={{ fontSize: '1.2rem', color: kq.ket_qua === 'XANH' ? '#16a34a' : '#dc2626' }}>
+          <div className="card mb-1" style={{ borderLeft: `6px solid ${kq.ket_qua === 'XANH' ? 'var(--luc)' : 'var(--do)'}` }}>
+            <b style={{ fontSize: '1.2rem', color: kq.ket_qua === 'XANH' ? 'var(--luc)' : 'var(--do)' }}>
               {kq.ket_qua === 'XANH' ? 'XANH — sổ sách khớp' : `ĐỎ — ${kq.so_luong.do} chỗ lệch`}
             </b>
-            <div style={{ fontSize: '0.85rem', color: '#555' }}>
+            <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
               Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu}.
             </div>
           </div>

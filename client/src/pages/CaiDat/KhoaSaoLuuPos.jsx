@@ -1,7 +1,7 @@
 // SAOLUU-DEM-1 — thẻ Cài đặt › Sao lưu: "Sao lưu tự động lên Google Drive", CHỈ chủ quán. Mỗi đêm Google Apps Script lấy đúng tệp "Sao lưu toàn bộ"
 // bằng MỘT khoá chỉ đọc. Tạo / thu hồi hỏi PIN chủ quán; khoá hiện ĐÚNG MỘT lần sau khi tạo (máy chủ chỉ giữ băm) — không lưu ở đâu trong trình duyệt.
 import { useEffect, useState } from 'react';
-import { Copy, KeyRound, Ban } from 'lucide-react';
+import { Copy, KeyRound, Ban, Cloud } from 'lucide-react';
 import api from '../../utils/api';
 import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -33,22 +33,22 @@ export default function KhoaSaoLuuPos() {
   };
 
   return (
-    <div style={{ padding: '1rem', background: '#f8fafc', borderRadius: 8, marginBottom: '1rem' }}>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>☁️ Sao lưu tự động lên Google Drive</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+    <div style={{ padding: '1rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '1rem' }}>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}><Cloud className="ic" size="1em" /> Sao lưu tự động lên Google Drive</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Mỗi đêm Google tự lấy một bản "Sao lưu toàn bộ" (giống nút Tải tất cả) bằng một khoá chỉ đọc. Khoá không sửa được dữ liệu và không mở được chỗ nào khác.
       </p>
       <LoiO loi={taiLoi && `Chưa tải được trạng thái: ${taiLoi}`} />
       {tt && (
         <div style={{ marginBottom: '0.75rem' }}>
           <div><b>{tt.co_khoa ? 'Có khoá' : 'Chưa có khoá'}</b>{tt.co_khoa && ` — tạo lúc ${hienNgayGio(tt.tao_luc)}${tt.tao_boi ? ` bởi ${tt.tao_boi}` : ''}`}</div>
-          <div style={{ fontSize: 13, color: '#374151' }}>
+          <div style={{ fontSize: 13, color: 'var(--chu)' }}>
             Lần Google lấy gần nhất: {tt.lay_luc ? `${hienNgayGio(tt.lay_luc)} · ${hienCoTep(tt.lay_co)}` : 'Chưa lấy lần nào'}
           </div>
         </div>
       )}
       {khoaMoi && (
-        <div style={{ padding: '0.75rem', background: '#fef9c3', border: '1px solid #fbbf24', borderRadius: 8, marginBottom: '0.75rem' }}>
+        <div style={{ padding: '0.75rem', background: 'var(--vang-nhat)', border: '1px solid var(--vang)', borderRadius: 8, marginBottom: '0.75rem' }}>
           <b>Khoá mới — chép ngay, đóng hộp này là không xem lại được:</b>
           <div style={{ fontFamily: 'monospace', wordBreak: 'break-all', margin: '0.5rem 0' }}>{khoaMoi}</div>
           <div style={{ fontSize: 13, marginBottom: '0.5rem' }}>Dán vào Apps Script › Cài đặt dự án › Thuộc tính tập lệnh, tên KHOA_POS. Không gửi khoá qua chat / Zalo.</div>
@@ -59,7 +59,7 @@ export default function KhoaSaoLuuPos() {
         </div>
       )}
       {hoiThay && (
-        <div style={{ padding: '0.6rem', background: '#fee2e2', borderRadius: 8, marginBottom: '0.75rem' }}>
+        <div style={{ padding: '0.6rem', background: 'var(--do-nhat)', borderRadius: 8, marginBottom: '0.75rem' }}>
           Khoá cũ sẽ ngừng dùng ngay — nhớ dán khoá mới vào Apps Script, không thì đêm nay Google không lấy được bản sao lưu.
           <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>
             <button className="btn btn-primary" onClick={tao}>Vẫn tạo khoá mới</button>

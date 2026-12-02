@@ -1,0 +1,39 @@
+GIAO-DIEN-5 — bằng chứng ĐỎ trên code gốc (02.12.2026)
+
+Gốc = 6fa86af (commit ghép main vào nhánh việc; chưa đổi code của việc này).
+Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
+  python3 viec/GIAO-DIEN-5/dot_bien.py --cay-goc 6fa86af
+
+== cong_cu/thu_GIAODIEN5.js (bài MỚI) — trên gốc: thoát 1 · 19 đạt · 62 hỏng (trên code đã vá: 81 ca, 0 hỏng; vòng sửa 4 thêm E1e3 và siết E2a · D4k; vòng sửa 2 thêm A1k · E1e2 và siết A1j · A2a–f (nhãn) · E2a; vòng sửa 1 thêm A1i · A1j · A2j · D1j · D1k · D4j · D4k · D4l · B2g · B2h · E1e · E1f)
+   ✗ A1a · A1b · A1c · A1d · A1e · A1f · A1g · A1h  — chưa có components/NutLui.jsx, chưa có lớp .nut-lui, Layout chưa ghi đường trước
+   ✗ A2a · A2b · A2c · A2d · A2e · A2f · A2g  — Mã giảm giá · Hoàn tiền · Mẫu hoá đơn · Đơn thu · Cài đặt · Giao hàng chưa có ←; Settings còn Link chữ nhỏ "← Quản lý"
+   ✗ D1a · D1b · D1e · D1f · D1g · D1i  — thanh dưới còn thứ tự Bán hàng · Hôm nay · Đơn…, chưa có nút tròn / biến --nho-nut-giua / --cao-thanh-duoi
+   ✗ D2a · D2b · D2c · D3a · D3b  — hàng trên Bán hàng còn 3 nút chữ lệch phải; ô tìm khách còn chữ cũ, nút quét thẻ chưa có aria-label
+   ✗ D4a · D4b · D4c · D4d · D4e · D4f · D4g · D4h · D4i  — chưa có danh sách THEM_DIEN_THOAI; ngăn kéo rộng 280 px, còn đủ 7 mục
+   ✗ D6a · D6b · D6c · D6e · D6f  — .bh còn `calc(100dvh - 160px …)` và .main-content còn 80px (chừa chỗ thanh dưới HAI lần) — Chrome đo: dải trống 87 px
+   ✗ B2a · B2b · B2c · B2d · B2e · B2f · B2g · B2h  — vùng chạm < 44 px, bảng Cài đặt chưa bọc cuộn ngang (scrollWidth 625 / 390), .bh sát mép
+   ✗ E1a · E1b · E1c · E1d  — 450 mã màu hex trong 29 tệp, 67 dòng có emoji / ký hiệu (82 ký tự) (Settings 46 · InvoiceSettings 7 · còn lại rải ở CaiDat/*, Giao hàng, Đơn thu, Đơn App nổi), thiếu biến --lam / --lam-nhat / --trang
+   XANH TRÊN GỐC (19 — ca "phải KHÔNG đổi" / bộ đọc tự thử, đúng ý K5): 0a · 0b · 0c (bộ đọc) · A2h (màn menu chính KHÔNG có ←) · A2i (không navigate(-1) trần) · D1c (đường dẫn thanh dưới giữ nguyên) · D1d (thanh bên máy tính
+     đủ 7 mục thứ tự cũ) · D1h (thanh dưới chỉ ở điện thoại) · D2d (Giao vẫn mở /giao-hang, không gọi thêm máy chủ) · D2e (Kiểu màn vẫn mở khung cài đặt) · D3c (khách trống = khách lẻ, không tạo khách) · D6d (máy tính không đổi)
+     · E2a (mọi icon đã import) · E2b (ngoại lệ có lý do) · E2c (chữ không đổi) · D1k (thanh dưới không cắt nút tròn) · E1e · E1e2 · E1e3 (gốc chưa dùng var(--vang) làm chữ)
+
+== Chrome 390 × 844 / 360 × 740 trên cây gốc vs cây đã vá (viec/GIAO-DIEN-5/chup_man_hinh.js; ảnh trong viec/GIAO-DIEN-5/anh/truoc_* và sau_*)
+   gốc:  nav.top − .bh.bottom = 87 px (giỏ trống · giỏ có món · trang giỏ · có khung giao; cả 390 và 360) — đúng dải trống ảnh loi_dai_trong_01_12.jpg
+   đã vá: = 26 px = đúng phần nhô nút tròn (--nho-nut-giua); trang không cuộn thừa; cuộn tới món cuối vẫn thấy; /orders /customers /hom-nay /kho /don-app /quan-ly cuộn hết: khối cuối cách thanh dưới ≥ 25 px
+   gốc: 5 phép đo "cuộn hết, khối cuối cách thanh dưới ≥ 25 px" ĐỎ (/quan-ly ở 390; /orders · /hom-nay · /kho · /quan-ly ở 360 — .main-content chỉ chừa 80 px); đã vá: chừa 90 px + vùng an toàn, 12/12 đạt
+
+== Bài CŨ sửa vì hành vi đã được chủ quán duyệt đổi (LUẬT §6.8 — bản MỚI của bài đỏ trên code gốc, xanh trên code mới; KHÔNG ghi vào "Bài thử cũ sửa")
+   thu_BH2.js        gốc: 97 đạt · 2 hỏng (F2 · F3 — thứ tự thanh dưới đổi, phiếu D1)
+   thu_GIAODIEN1.js  gốc: 67 đạt · 1 hỏng (B3 — thứ tự thanh dưới + "Đơn App" nằm trong danh sách Thêm)
+   thu_GIAODIEN2.js  gốc: 106 đạt · 1 hỏng (B1a — Settings dùng NutLui thay Link chữ nhỏ)
+   thu_GONMENU2.js   gốc: 62 đạt · 1 hỏng (B3g — cùng lý do)
+   thu_HANG1.js      gốc: 144 đạt · 1 hỏng (G1 — nút lên / xuống bậc là icon ArrowUp / ArrowDown thay ▲ ▼; phiếu E2, vòng sửa 1)
+   thu_GOI1.js       gốc: 113 đạt · 2 hỏng (A4b2 · A4c — màu đỏ qua biến var(--do), icon khoá thay emoji 🔒; phiếu E)
+
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN2.js: 109
+SỐ CA cong_cu/thu_GOI1.js: 115
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_HANG1.js: 145

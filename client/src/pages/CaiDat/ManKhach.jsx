@@ -2,7 +2,7 @@
 // Lưu ba khoá man_khach_* qua PUT /settings (máy chủ kiểm bằng utils/manKhach.kiemCaiDat — sai một khoá thì không ghi khoá nào).
 // BAO-1b: báo qua thông báo chung; lỗi ô dưới ô; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu"; lưu xong nạp lại số máy chủ giữ.
 import { useEffect, useState } from 'react';
-import { Save, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Save, Plus, Trash2, ArrowUp, ArrowDown, Monitor } from 'lucide-react';
 import { api, manKhachApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -65,11 +65,11 @@ export default function CaiDatManKhach() {
     setDangLuu(false);
   };
 
-  const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid #eee', flexWrap: 'wrap' };
+  const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🖥️ Màn khách</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Monitor className="ic" size="1em" /> Màn khách</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Máy tính bảng quay về phía khách: lúc thu hiện mã QR + món + tổng; lúc rảnh chạy vòng các trang dưới đây. Ghép máy: mở trang <b>/man-khach</b> trên
         máy tính bảng, nhập mã ở nút “Màn khách” góc màn Bán hàng.
       </p>
@@ -116,10 +116,10 @@ export default function CaiDatManKhach() {
 
       <div style={{ fontWeight: 600, marginTop: '1.5rem' }}>Màn khách đã ghép</div>
       <LoiO loi={loiO.may} />
-      {may.length === 0 && <div style={{ color: '#6b7280', padding: '0.5rem 0' }}>Chưa ghép màn nào.</div>}
+      {may.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa ghép màn nào.</div>}
       {may.map((m) => (
         <div key={m.id} style={hang}>
-          <div style={{ flex: 1 }}>{m.ten} <span style={{ color: '#6b7280', fontSize: 12 }}>· ghép lúc {String(m.tao_luc).replace('T', ' ')}</span></div>
+          <div style={{ flex: 1 }}>{m.ten} <span style={{ color: 'var(--phu)', fontSize: 12 }}>· ghép lúc {String(m.tao_luc).replace('T', ' ')}</span></div>
           <button className="btn btn-outline" disabled={dangLuu} onClick={() => thuHoi(m)}>Thu hồi</button>
         </div>
       ))}

@@ -15,18 +15,26 @@ const MAY_TINH = [
   { to: '/kho', ten: 'Kho' },
   { to: '/quan-ly', ten: 'Quản lý' },
 ];
-// Điện thoại: "Thêm" (to: null) mở bảng đủ 6 mục + Đăng xuất.
+// Điện thoại (GIAO-DIEN-5 D1, chủ quán chốt 30.11): Hôm nay · Đơn · BÁN HÀNG (nút tròn ở GIỮA) · Khách · Thêm. Không có quyền Hôm nay → 4 mục, Bán hàng vẫn là nút tròn.
 const DIEN_THOAI = [
-  { to: '/', ten: 'Bán hàng' },
   { to: '/hom-nay', ten: 'Hôm nay', quyen: 'view_reports' },
   { to: '/orders', ten: 'Đơn' },
+  { to: '/', ten: 'Bán hàng' },
   { to: '/customers', ten: 'Khách' },
-  { to: null, ten: 'Thêm' },
+  { to: null, ten: 'Thêm' },   // mở ngăn kéo THEM_DIEN_THOAI
+];
+// GIAO-DIEN-5 D4: ngăn "Thêm" trên điện thoại CHỈ chứa mục KHÔNG có ở thanh dưới. `hanhDong` = bấm là LÀM việc, không đổi màn (Màn khách: về Bán hàng + mở khung mã ghép).
+const THEM_DIEN_THOAI = [
+  { to: '/don-app', ten: 'Đơn App' },
+  { to: '/kho', ten: 'Kho' },
+  { to: '/giao-hang', ten: 'Giao hàng' },
+  { to: null, hanhDong: 'man-khach', ten: 'Màn khách' },
+  { to: '/quan-ly', ten: 'Quản lý' },
 ];
 
 export function dungMenu(coQuyen) {
   const loc = (ds) => ds.filter((m) => hien(coQuyen, m.quyen));
-  return { mayTinh: loc(MAY_TINH), dienThoai: loc(DIEN_THOAI) };
+  return { mayTinh: loc(MAY_TINH), dienThoai: loc(DIEN_THOAI), them: loc(THEM_DIEN_THOAI) };
 }
 
 /** Số đỏ cạnh mục menu: chỉ "Đơn App" có, bằng số đơn mới; 0 / thiếu → 0 (không hiện). */
