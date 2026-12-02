@@ -176,3 +176,35 @@ BÀI HỌC:
   `npm test -- --day-du` PASS 157 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn trước việc này; `thu_VOUCHER2` xanh lần 3/3 khi chạy riêng đợt).
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b — phiếu `## Soát bảo mật: có`). Mốc 4ae83794^..HEAD (28 commit). Bước 2 (subagent tìm lỗ, chỉ đọc) nộp báo cáo; số lỗ hổng
+trước lọc: 0 → không cần bước 3 (lọc báo nhầm); sau lọc: 0. Báo cáo chép nguyên văn:
+
+```
+## Kết quả soát bảo mật DONG-Y-1 (nhánh viec/DONG-Y-1, mốc 4ae83794^..HEAD)
+
+**Không có lỗ hổng** đạt ngưỡng tin cậy để báo (không có mục HIGH hay MEDIUM nào).
+
+### Những gì đã kiểm (đọc trong lượt này)
+1. Khách chỉ ghi và đọc cho chính mình. POST /toi/dong-y nằm ở server/routes/kh/index.js:246, sau router.use(xacThucKhach) ở dòng 216 — cần token khách.
+   Mã khách lấy từ req.khach.id; từ thân chỉ đọc phien_ban. GET /toi (dòng 225) đọc docDongY(..., req.khach.id). Không tham số nào trỏ sang khách khác.
+2. Đường đăng ký và đăng nhập (server/utils/maKhach.js khoảng 188–220): sổ ghi cho kh.id, tra lại theo sdt trong giao dịch, chỉ sau khi mã OTP đúng (dung)
+   và mã đã bị chiếm (changes === 1). Không ghi được cho SĐT mà mình không có mã.
+3. Lộ việc SĐT đã là khách qua mã lỗi mới? YEU_CAU_KHONG_HOP_LE chỉ trả trong nhánh dung && !khach; mã sai thì tăng so_lan_thu, trả MA_SAI. Kẻ không có mã đúng
+   không phân biệt được; không mở đường đoán mã không bị đếm lượt. Cùng khuôn XUNG_HO_SAI / DIA_CHI. Người có mã đúng vốn là chủ SĐT.
+4. Kiểu dữ liệu lạ vào SQL: chuanPhienBan (server/utils/dongY.js:13) chỉ nhận số nguyên thật 1…9999; mọi câu SQL trong dongY.js dùng tham số `?`; bảng 048 có
+   CHECK cho phien_ban và nguon.
+5. Ghi đôi / gửi cùng lúc: INSERT … SELECT … WHERE ? > COALESCE((SELECT MAX…),0) là một câu ghi, điều kiện trong câu; đường đăng nhập chạy trong giao dịch đã
+   chiếm mã. Nếu lọt, tệ nhất là thêm một dòng bằng chứng của chính khách — không tiền, không vượt quyền.
+6. Sao lưu / khôi phục (server/routes/backup.js): pos_kh_dong_y vào BACKUP_TABLES và BANG_KHONG_KHOI_PHUC; bảng chỉ khach_id, số bản, giờ, nguồn.
+7. Lộ dữ liệu: câu trả chỉ thêm dong_y_phien_ban của chính khách; lỗi máy chủ qua loiMayChu sẵn có.
+8. Phần còn lại là tài liệu và bài thử — ngoài phạm vi tìm lỗ.
+
+### Chưa kiểm
+- Không chạy máy chủ, không thử khai thác thật — kết luận dựa trên đọc code.
+- Chưa đọc lại bên trong xacThucKhach (middleware có từ trước, PR không đổi), mặc định nó gắn req.khach đúng theo token.
+```
+Ghi chú máy: phần "khách A đọc / ghi của khách B" đã có ca chạy thật (T4e ghi, T4f đọc) + đột biến VS-KHACH-TU-THAN, VS-TOI-ID-TU-QUERY (BẮT).
+
+SOÁT BẢO MẬT: ĐẠT
