@@ -7,8 +7,8 @@ Lệnh bài mới trên gốc:  python3 viec/AM-THANH-1/dot_bien.py --goc 829981
   ✗ F0 DonAppNoi chưa có keuViec, còn xuất TIENG_CHUONG · F3 tiếng tải lên (không tải byte, kêu 3 dao động) · F6–F9 · F8
   ✗ G0 AmThanh.jsx chưa có · G11–G16 (CaiDatChuong.jsx còn, Settings chưa có nhánh amThanh, ManQr chưa kêu) · G18–G19, G21–G22, G24
   ✗ H1–H6 (backup chưa miễn pos_am_thanh, settings.js còn mảng tiếng riêng, index.js chưa gắn route)
-  8 đạt · 112 hỏng   (chạy lại 02.12 sau vòng sửa 2 — thêm ca: mọi nhãn ftyp hợp lệ (A9b) · iOS qua keuViec (F17–F18) · tronNhap thật (G26a–d) · GET / lỗi kho (E17); trước đó 8 đạt · 90 hỏng sau vòng sửa 1 — bài thêm 20 ca đỏ: ISO-BMFF / từng vế khung MPEG / iOS / nháp / giá trị hỏng / nối cổng; trước đó 8 đạt · 76 hỏng)
-  (8 ca đạt trên gốc là đối chứng K5 "phải KHÔNG bị chặn": F1 · F2 · F4 · F5 tiếng có sẵn y như cũ · E4 khoá chuông cũ hợp lệ vẫn PUT được · G17 · G20 · G23. Bài dừng sớm ở các mục B…G khi nạp lỗi nên số ca trên gốc < số ca trên code đã vá.)
+  4 đạt · 109 hỏng   (chạy lại 02.12 sau vòng sửa 4 — các vòng sửa 1–4 đều thêm ca đỏ trước khi sửa: ISO-BMFF / từng vế khung MPEG / iOS / nháp / giá trị hỏng / nối cổng (v1); mọi nhãn ftyp hợp lệ A9b · iOS qua keuViec F17–F18 · tronNhap thật G26a–d · GET / lỗi kho E17 (v2); một AudioContext khi rơi về Ding F6/F7 · đếm đóng F19–F21 · nháp từng trường G26g–i · nhãn ảnh họ hàng A10b · hạn giờ tải byte G29 · hằng số bằng nhau F0b (v4))
+  (4 ca đạt trên gốc là đối chứng K5 "phải KHÔNG bị chặn": E4 khoá chuông cũ hợp lệ vẫn PUT được · G17 · G20 · G23. Mục F trên gốc dừng ở ca F0b vì chưa có server/utils/amThanh.js — "bài chạy hết mục" ĐỎ; các ca K5 của mục F (F1 · F2 · F4 · F5) đã chạy trên code đã vá và nằm trong 152 ca. Mục C, D, E cũng dừng giữa chừng vì chưa có route / bảng. Số ca trên gốc < số ca trên code đã vá.)
 THOÁT 1 (trên cây 8299817)
 
 ═ Bài CŨ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (phiếu AM-THANH-1 02.12; LUAT §6.8: bài sửa thường, KHÔNG ghi vào "Bài thử cũ sửa" — mỗi bài bản mới ĐỎ trên gốc, XANH trên code mới):
@@ -42,7 +42,7 @@ cong_cu/thu_NDAPI1.js trên cây 8299817 (server/index.js thêm đúng 1 dòng g
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng  — cũ 226 khớp 226 · nd 64 · cors 70 · thêm 24 (bài mới đòi 25)
   88 đạt · 1 hỏng
 
-SỐ CA cong_cu/thu_AMTHANH1.js: 143
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
 SỐ CA cong_cu/thu_ANHMON1.js: 80
 SỐ CA cong_cu/thu_KHOGON2.js: 95
