@@ -4,7 +4,7 @@
  * (server/index.js) trên kho TẠM (khuôn viec/KHO-THE-1/chup_f4.js — ketNoiKho trỏ file tạm, khoá ký phiên giả), dữ liệu dựng qua API thật.
  * Chụp ở 390 / 820 / 1.280 px: bảng sửa loạt (đang sửa) · hộp xem lại · thẻ có "Nhật ký sửa" · màn Nhà cung cấp · "Ai được làm gì" nhóm Kho; đo tràn
  * ngang (scrollWidth − clientWidth). Ở 390 px kiểm thêm: Lưu mờ khi chưa có lý do / bấm chip thì bật · người khác vừa sửa → 409, dòng tô đỏ, ô đang sửa
- * CÒN · bấm thoát bảng khi còn ô chưa lưu → hộp hỏi. Không đụng data/, Turso. Chạy ở GỐC kho:
+ * CÒN · bấm thoát bảng khi còn ô chưa lưu → hộp hỏi · "Bỏ hết" trả ô + tick về như lúc mở. Sai một kiểm hành vi → thoát 1. Không đụng data/, Turso. Chạy ở GỐC kho:
  *     node viec/KHO-SUA-LOAT-1/chup_f4.js <thư mục ra ảnh>
  */
 const fs = require('fs');
@@ -83,7 +83,14 @@ async function main() {
     await chup('bang_sua');
     if (rong === 390) {
       const giaKy = await pg.getByLabel('Giá hiện hành Kỷ tử').inputValue();
-      hv.push(`Áp +5%: Kỷ tử 240.000 → ${giaKy} (đúng 252000) · đếm: ${await pg.getByText(/Đã sửa \d+ ô/).textContent()}`);
+      hv.push([`Áp +5%: Kỷ tử 240.000 → ${giaKy} (đúng 252000)`, giaKy === '252000']);
+      await pg.getByRole('button', { name: 'Bỏ hết' }).click();
+      const boHet = [await pg.getByLabel('Giá hiện hành Kỷ tử').inputValue(), await pg.getByText('Chưa sửa ô nào').count(), await pg.getByLabel('Chọn Kỷ tử').isChecked()];
+      hv.push([`Bỏ hết: Kỷ tử về ${boHet[0]} (đúng 240000) · "Chưa sửa ô nào" ${boHet[1]} · tick Kỷ tử ${boHet[2]} (đúng false)`, boHet[0] === '240000' && boHet[1] === 1 && !boHet[2]]);
+      await pg.getByLabel('Chọn Kỷ tử').check();
+      await pg.getByLabel('Chọn Cà rốt').check();
+      await pg.getByRole('button', { name: 'Áp', exact: true }).click();
+      await pg.getByLabel('Hạn dùng (ngày) Cần tây').fill('7');
     }
     await pg.getByRole('button', { name: 'Xem lại & lưu' }).click();
     const nutLuu = pg.getByRole('dialog').getByRole('button', { name: 'Lưu', exact: true });
@@ -92,19 +99,21 @@ async function main() {
     const moSau = await nutLuu.isDisabled();
     await chup('hop_xem_lai');
     if (rong === 390) {
-      hv.push(`Lưu mờ khi chưa có lý do: ${moTruoc} · bấm chip → mờ: ${moSau} (đúng: true · false)`);
+      hv.push([`Lưu mờ khi chưa có lý do: ${moTruoc} · bấm chip → mờ: ${moSau} (đúng: true · false)`, moTruoc === true && moSau === false]);
       // người khác vừa sửa Cà rốt → Lưu phải ra 409, dòng tô đỏ, ô đang sửa còn
       await goi('PUT', `/kho/nguyen-lieu/${nl['Cà rốt']}`, { thay_doi: { gia_nhap: { cu: 22000, moi: 25000 } }, ly_do: 'người khác' });
       await nutLuu.click();
       await pg.waitForTimeout(800);
       const doDo = await pg.locator('tr.loi').count();
       const conO = await pg.getByLabel('Hạn dùng (ngày) Cần tây').inputValue();
-      hv.push(`409 người khác vừa sửa: dòng tô đỏ ${doDo} (đúng 1) · ô Hạn Cần tây còn "${conO}" (đúng 7) · có nút tải lại: ${await pg.getByRole('button', { name: 'Tải lại để thấy số mới' }).count()}`);
+      const nutTai = await pg.getByRole('button', { name: 'Tải lại để thấy số mới' }).count();
+      hv.push([`409 người khác vừa sửa: dòng tô đỏ ${doDo} (đúng 1) · ô Hạn Cần tây còn "${conO}" (đúng 7) · có nút tải lại: ${nutTai}`, doDo === 1 && conO === '7' && nutTai === 1]);
       await chup('bao_409');
       await pg.getByRole('button', { name: 'Xong (thoát bảng)' }).click();
-      hv.push(`thoát bảng khi còn ô chưa lưu → hộp hỏi: ${await pg.getByRole('dialog', { name: 'Chưa lưu thay đổi' }).count()} (đúng 1)`);
+      const hoi = await pg.getByRole('dialog', { name: 'Chưa lưu thay đổi' }).count();
+      hv.push([`thoát bảng khi còn ô chưa lưu → hộp hỏi: ${hoi} (đúng 1)`, hoi === 1]);
       const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-      hv.push(`390 px scrollWidth ${sw[0]} / bề rộng ${sw[1]}`);
+      hv.push([`390 px scrollWidth ${sw[0]} / bề rộng ${sw[1]}`, sw[0] === sw[1]]);
       await pg.getByRole('button', { name: 'Ở lại' }).click();
     } else {
       await nutLuu.click();
@@ -123,10 +132,10 @@ async function main() {
     await pg.close();
   }
   await tr.close();
-  log(hv.join('\n'));
+  log(hv.map(([chu, dung]) => `${dung ? '✓' : '✗'} ${chu}`).join('\n'));
   log(kq.join('\n'));
   log(`ảnh: ${RA}`);
   fs.rmSync(THU, { recursive: true, force: true });
-  process.exit(kq.some((x) => !/tràn ngang 0 px$/.test(x)) ? 1 : 0);
+  process.exit(kq.some((x) => !/tràn ngang 0 px$/.test(x)) || hv.some(([, dung]) => !dung) ? 1 : 0);   // vòng soát 1: kiểm hành vi cũng là phép, không chỉ in
 }
 main().catch((e) => { console.error('LỖI', e.message); fs.rmSync(THU, { recursive: true, force: true }); process.exit(2); });

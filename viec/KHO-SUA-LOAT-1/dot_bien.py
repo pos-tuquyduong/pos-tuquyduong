@@ -60,6 +60,12 @@ DOT_BIEN = [
   # ── C2 làm tròn theo bậc (chủ quán 02.12) ──
   ('VS-MOT-BAC', [(CH, "const bac = tho < MOC_LAM_TRON ? LAM_TRON_GIA_NHO : LAM_TRON_GIA;", "const bac = LAM_TRON_GIA;", 1)], r'✗ S23a '),
   ('BV-GIU-GIA-CU', [(CH, "return moi > 0 && moi !== g ? moi : g;", "return moi;", 1)], r'✗ S23b '),
+  # ── vòng sửa 1 (soát độc lập): đưa ĐÚNG lỗi cũ trở lại ──
+  ('VS-CU-THO', [(G, "if (!giong(canBang(t, o.cu), canBang(t, dangCo))) return loi(409,", "if (canBang(t, o.cu) === SAI || !giong(t.chuan(o.cu), dangCo)) return loi(409,", 1)], r'✗ V1a '),
+  ('BV-HAN-NGUYEN', [(G, "chuan: (x) => (x === null || x === '' ? null : tinh.soNgayNguyen(x) ?? SAI),", "chuan: soKhongAm,", 1)], r'✗ S7 '),
+  ('BV-DUOC-SUA', [(D, "const duocSua = await quyenKho.co(csdl, req.user.role, quyenKho.SUA_NGUYEN_LIEU);", "const duocSua = true;", 1)], r'✗ V1c '),
+  ('VS-LUAT-VAI-HAI-CHO', [(U, "...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho')", "...(key === 'kho_xuat_khong_duyet' ? {} : { khong_cho: ['staff'] })", 1)], r'✗ V1d '),
+  ('VS-MA-CHINH-TAY', [(D, "code: 'KHONG_CO_QUYEN' }] };\n  return kiemKe.chinhTay(", "code: 'CHI_CHU_QUAN' }] };\n  return kiemKe.chinhTay(", 1)], r'✗ S20a '),
 ]
 
 
