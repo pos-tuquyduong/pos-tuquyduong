@@ -246,7 +246,7 @@ router.get('/toi', async (req, res) => {
 router.post('/toi/dong-y', async (req, res) => {
   try {
     const phienBan = chuanPhienBan((req.body || {}).phien_ban);
-    if (!phienBan) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
+    if (phienBan === null) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
     await ghiDongY({ run }, req.khach.id, phienBan, NGUON.CUA_DONG_Y);
     res.json({ success: true, dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) });
   } catch (err) {

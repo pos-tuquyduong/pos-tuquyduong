@@ -15,15 +15,14 @@ const chuanPhienBan = (v) => (Number.isInteger(v) && v >= 1 && v <= PHIEN_BAN_TO
 /** Số bản lớn nhất khách đã đồng ý → số | null. */
 async function docDongY(db, khachId) {
   const r = await db.queryOne('SELECT MAX(phien_ban) AS n FROM pos_kh_dong_y WHERE khach_id = ?', [khachId]);
-  return r && r.n !== null && r.n !== undefined ? Number(r.n) : null;
+  return r?.n == null ? null : Number(r.n);
 }
 
-/** Ghi một dòng khi phienBan LỚN HƠN số đang lưu → true (đã ghi) | false. */
+/** Ghi một dòng khi phienBan LỚN HƠN số đang lưu; bằng / nhỏ hơn → không ghi gì. */
 async function ghiDongY(db, khachId, phienBan, nguon) {
-  const kq = await db.run(`INSERT INTO pos_kh_dong_y (khach_id, phien_ban, luc, nguon)
+  await db.run(`INSERT INTO pos_kh_dong_y (khach_id, phien_ban, luc, nguon)
     SELECT ?, ?, ?, ? WHERE ? > COALESCE((SELECT MAX(phien_ban) FROM pos_kh_dong_y WHERE khach_id = ?), 0)`,
   [khachId, phienBan, getNow(), nguon, phienBan, khachId]);
-  return !!kq && kq.changes === 1;
 }
 
 module.exports = { NGUON, chuanPhienBan, docDongY, ghiDongY };
