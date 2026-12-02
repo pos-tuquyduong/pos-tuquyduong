@@ -44,6 +44,8 @@ DOT_BIEN = [
   ('VS-chonTep-bo-kiemByte-dung-cau-rieng', BM, [(AM, "      const nang = kiemByte(tep.size, du.gioi_han);   // byte trước: tệp vượt dung lượng thì không đọc vào bộ nhớ\n      if (nang) { baoLoi(nang); return; }\n",
                                                   "      if (tep.size > du.gioi_han.byte) { baoLoi('Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại'); return; }\n", 1)], r'✗ D[15] '),
   ('VS-chonTep-bo-kiemByte-ca-hai', BM, [(AM, "      const nang = kiemByte(tep.size, du.gioi_han);   // byte trước: tệp vượt dung lượng thì không đọc vào bộ nhớ\n      if (nang) { baoLoi(nang); return; }\n", '', 1)], r'✗ D5 '),
+  ('VS-chonTep-doc-tep-truoc-kiem-byte', BM, [(AM, "      const nang = kiemByte(tep.size, du.gioi_han);   // byte trước: tệp vượt dung lượng thì không đọc vào bộ nhớ\n      if (nang) { baoLoi(nang); return; }\n      const ms = await docThoiLuong(await tep.arrayBuffer());\n",
+                                             "      const bo = await tep.arrayBuffer();\n      const nang = kiemByte(tep.size, du.gioi_han);\n      if (nang) { baoLoi(nang); return; }\n      const ms = await docThoiLuong(bo);\n", 1)], r'✗ D5b '),
   ('VS-kiemTep-viet-lai-vi-tu-byte', BM, [(AM, '  const nang = kiemByte(kichThuoc, gioiHan);\n  if (nang) return nang;\n', '  if (kichThuoc > gioiHan.byte) return loiQuaLon(kichThuoc, gioiHan);\n', 1)], r'✗ D6 '),
   # ── Máy chủ: câu và chỗ dùng ──
   ('VS-may-chu-413-dung-cau-dai', BC, [(RT, "'AM_THANH_QUA_LON', loiQuaLon())", "'AM_THANH_QUA_LON', loiQuaDai())", 1)], r'✗ A7 '),

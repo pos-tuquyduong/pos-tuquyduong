@@ -27,7 +27,7 @@ Chọn A (ít dòng, không đổi hình dạng dữ liệu).
 - A2 `chonTep` không còn đường dựng câu riêng: quét cấu trúc — đúng MỘT chỗ chứa chữ "dài quá" ở quầy và ở máy chủ; thân `chonTep` không có chuỗi câu.
 - A3 K5 (phải KHÔNG bị chặn): đúng 100 KB + 6.000 ms → ''; 24.809 B + 1.990 ms → '' (luồng chủ quán sau khi đổi mp3); 1 KB/100 ms → ''.
 - A3 không đổi giới hạn: ca cũ A3/A16/G2 của `thu_AMTHANH1.js` vẫn xanh nguyên.
-- Đường song song (K4): mọi chỗ `LOI_DAI` / `LOI_QUA_DAI` (6 chỗ ở §1); dot_bien.py cũ của AM-THANH-1 neo `return LOI_DAI;` sẽ chết → Phát hiện.
+- Đường song song (K4): mọi chỗ `LOI_DAI` / `LOI_QUA_DAI` (7 chỗ ở §1); dot_bien.py cũ của AM-THANH-1 neo `return LOI_DAI;` sẽ chết → Phát hiện.
 
 ## 5. Đột biến (viec/AM-THANH-SUA-1/dot_bien.py)
 VS: nặng-quá dùng câu dài-quá · làm tròn XUỐNG · 413 dùng câu dài-quá · biên byte `>=` · biên thời lượng `>=` · chonTep dựng câu riêng. BV: bỏ số KB · bỏ kiểm byte · bỏ kiểm thời lượng.
