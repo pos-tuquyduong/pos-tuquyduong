@@ -20,6 +20,16 @@ function safeEqual(a, b) {
 }
 
 /**
+ * BAO-MAT-POS-1 — MỘT chỗ trả lỗi 500 không lộ chữ lỗi nội bộ (LUAT §4): lỗi mạng tới kho → 503 KHO_MAT_KET_NOI (KET-NOI-1), còn lại ghi log
+ * + { error, code: 'LOI_MAY_CHU' }. Dùng ở middleware này và các route nhân viên / sao lưu.
+ */
+function loiMayChu(res, err, viec = 'xử lý') {
+  if (traLoiKho(res, err)) return undefined;
+  console.error(`Lỗi ${viec}:`, err);
+  return res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
+}
+
+/**
  * Middleware xác thực JWT token (ASYNC cho Turso)
  */
 async function authenticate(req, res, next) {
@@ -81,9 +91,7 @@ async function authenticate(req, res, next) {
         code: 'INVALID_TOKEN'
       });
     }
-    if (traLoiKho(res, err)) return;   // KET-NOI-1: lỗi mạng tới kho → 503 KHO_MAT_KET_NOI
-    console.error('Lỗi xác thực:', err);
-    return res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
+    return loiMayChu(res, err, 'xác thực');
   }
 }
 
@@ -117,7 +125,7 @@ function checkPermission(permission) {
 
       next();
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      return loiMayChu(res, err, 'kiểm quyền');
     }
   };
 }
@@ -174,6 +182,7 @@ async function authenticateServiceOrUser(req, res, next) {
 }
 
 module.exports = {
+  loiMayChu,
   authenticate,
   authenticateServiceOrUser,
   checkPermission,
