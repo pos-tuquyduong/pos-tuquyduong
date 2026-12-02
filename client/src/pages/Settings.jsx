@@ -592,7 +592,7 @@ export default function Settings() {
     return (
       <label key={`${vai}-${p.key}`} className="flex flex-center gap-1" style={{ padding: '0.5rem 0.75rem', cursor: co || !isAdmin ? 'default' : 'pointer',
         background: !co && permissions[vai]?.[p.key] ? nen : '#fff', border: '1px solid #e2e8f0', borderRadius: '6px', fontSize: '0.9rem' }}>
-        {co ? <b style={{ width: '16px', textAlign: 'center' }}>{co}</b> : <input type="checkbox" checked={permissions[vai]?.[p.key] || false} disabled={!isAdmin}
+        {co ? <b style={{ minWidth: '16px', textAlign: 'center', flexShrink: 0 }}>{co}</b> : <input type="checkbox" checked={permissions[vai]?.[p.key] || false} disabled={!isAdmin}
           onChange={() => togglePermission(vai, p.key)} style={{ width: '16px', height: '16px' }} />}
         <span style={{ flex: 1 }}>{p.label}</span>
       </label>
