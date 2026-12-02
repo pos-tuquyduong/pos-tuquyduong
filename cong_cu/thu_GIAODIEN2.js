@@ -42,6 +42,7 @@ const BANG = [
   ['Nhân viên', 'Tài khoản nhân viên', '/settings?the=users', 'manage_users'],
   ['Nhân viên', 'Ai được làm gì', '/settings?the=permissions', 'manage_permissions'],
   ['Cài đặt quán', 'Giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
+  ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
   ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_users'],
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],

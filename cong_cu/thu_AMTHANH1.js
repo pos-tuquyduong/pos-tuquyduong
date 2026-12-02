@@ -420,6 +420,9 @@ async function main() {
     globalThis.__gia.api.get = async () => { throw new Error('khong doc duoc cau hinh'); };
     try { await M.keuViec('ck_ve'); } catch { nem = true; }
     k('F14 không đọc được cấu hình (mạng) → im lặng + KHÔNG ném lỗi (đài báo hỏng không được làm hỏng màn)', !nem && am.dao === 0, JSON.stringify(am));
+    let nemThu = false;
+    try { await M.keuViec('ck_ve', { thu: true }); } catch { nemThu = true; }
+    k('F15 nút thử: không đọc được cấu hình → NÉM lỗi để màn Đơn App báo (giữ hành vi "thử chuông" cũ, BAO-1a)', nemThu);
   });
 
   // ═════════════════════════════════════════════════════════════════════════

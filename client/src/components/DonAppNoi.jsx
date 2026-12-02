@@ -76,13 +76,16 @@ export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH, duong) {
   return phatTaiLen(duong, muc).catch((e) => { console.warn('Tiếng tải lên không phát được — kêu Ding:', e && e.message); phatCoSan('ding', muc); });
 }
 
-/** Kêu tiếng đã gán cho một VIỆC (máy chủ trả bật / tắt, tiếng, âm lượng, đường dẫn). `thu`: nút ▶ thử — kêu cả khi việc đang tắt. Không đọc được cấu hình → im lặng (đài báo hỏng không được làm hỏng màn). */
+/** Kêu tiếng đã gán cho một VIỆC (máy chủ trả bật / tắt, tiếng, âm lượng, đường dẫn). `thu`: nút thử — kêu cả khi việc đang tắt, và không đọc được cấu hình thì NÉM lỗi để màn báo. Không phải nút thử → im lặng (đài báo hỏng không được làm hỏng màn). */
 export async function keuViec(ma, { thu = false } = {}) {
   try {
     const v = ((await api.get('/am-thanh')).data?.viec || []).find((x) => x.ma === ma);
     if (!v || (!v.bat && !thu)) return;
     await keuChuong(v.tieng, v.am_luong, v.duong || undefined);
-  } catch (e) { console.warn('Không kêu được tiếng báo:', e && e.message); }
+  } catch (e) {
+    if (thu) throw e;
+    console.warn('Không kêu được tiếng báo:', e && e.message);
+  }
 }
 
 /** Hỏi đơn App theo nhịp + kêu chuông; trả { soMoi, soViVe, somNhatPhut } cho Layout (dải báo + số đỏ ở menu). */

@@ -45,7 +45,10 @@ export default function DonApp() {
     finally { setDangBam(null); tai(); }
   };
   const doiMay = (bat) => { datMayOQuan(bat); setMay(bat); };
-  const thuChuong = () => keuViec('don_app', { thu: true });   // AM-THANH-1: kêu đúng tiếng đã gán cho "Đơn App mới", kể cả khi đang tắt
+  const thuChuong = async () => {
+    try { await keuViec('don_app', { thu: true }); }   // AM-THANH-1: kêu đúng tiếng đã gán cho "Đơn App mới", kể cả khi đang tắt
+    catch (e) { baoLoiTu('thử chuông', e); }
+  };
 
   return (
     <div className="page">

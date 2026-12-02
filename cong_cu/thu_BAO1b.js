@@ -49,8 +49,8 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
   k('A1d Settings.jsx nối thongBaoKho và gọi ≥ 40 lần baoXong/baoLoi/baoLoiTu', /from '\.\.\/components\/thongBaoKho\.js'/.test(st) && dem(st, /\bbao(?:Xong|Loi|LoiTu)\(/g) >= 40,
     `chỉ ${dem(st, /\bbao(?:Xong|Loi|LoiTu)\(/g)} lời gọi`);
   k("A1e Settings.jsx hết chuỗi 'Lỗi: ' + (câu lỗi tự ghép)", !/'Lỗi: ' \+|`Lỗi:/.test(st));
-  const chuong = SX('components', 'CaiDatChuong.jsx');
-  k('A2 components/CaiDatChuong.jsx hết thongDiep, nối thongBaoKho', !/thongDiep/i.test(chuong) && /thongBaoKho\.js/.test(chuong) && dem(chuong, /\bbao(?:Xong|Loi|LoiTu)\(/g) >= 2);
+  const chuong = SX('pages', 'CaiDat', 'AmThanh.jsx');   // AM-THANH-1: thẻ chuông dời từ components/CaiDatChuong.jsx
+  k('A2 pages/CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx) hết thongDiep, nối thongBaoKho', !/thongDiep/i.test(chuong) && /thongBaoKho\.js/.test(chuong) && dem(chuong, /\bbao(?:Xong|Loi|LoiTu)\(/g) >= 2);
   for (const [t, [goiToiThieu]] of Object.entries(THE)) {
     const s = CD(t);
     k(`A3 CaiDat/${t}: hết thongDiep, không alert(, không 'Lỗi: ' +`, s.length > 0 && !/thongDiep/i.test(s) && !/(^|[^.\w])alert\(/m.test(s) && !/'Lỗi: ' \+|`Lỗi:/.test(s));
