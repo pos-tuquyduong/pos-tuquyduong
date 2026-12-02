@@ -169,3 +169,35 @@ BÀI HỌC:
   - Bước 044 chép `_sao_luu_044_pos_users` (khuôn themCot) mang cả băm mật khẩu, nằm trong CSDL (không đi qua sao lưu vì danh sách bảng cố định).
   - Q7: khôi phục vào kho TRỐNG thì chỉ còn tài khoản gieo admin / admin123 (database.js seed) → cần đổi mật khẩu ngay sau khôi phục; nên ghi vào hướng dẫn khôi phục.
   - Tên đột biến mới vòng 2: BV-KIEU-TEN-HIEN-THI-TAO.
+
+## Soát độc lập — vòng 3 (/ra-soat, chép nguyên văn)
+ĐẠT (code) — chỉ còn lỗi NHẸ ở hồ sơ, xem dưới. Hai lỗi soát vòng 2 đã sửa đúng. Đường chặn A1–A4 đúng với code thật. Không đụng tiền / điểm / ví, không đụng file Cấm.
+
+Bạn cần biết một chuyện gấp, tuy có từ trước chứ không do việc này gây ra: nếu quán xoá tài khoản mặc định `admin`, lần máy chủ khởi động lại sẽ tự tạo lại `admin` / `admin123` với quyền chủ quán. Mình đã chạy thử và thấy đúng như vậy. Kế hoạch của việc này lại ghi chỗ đó là "chạy 1 lần".
+
+KIỂM LẠI VÒNG 2: POST display_name object — thu_BAOMATPOS1.js:128 trong tiến trình con A3.12, mong 201; dot_bien BV-KIEU-TEN-HIEN-THI-TAO, BV-KIEU-TEN-HIEN-THI, BV-KIEU-TEN-DANG-NHAP, BV-OWNER-CUOI-SO-0: đối chứng xanh 70/0, BẮT 4/4. A3.8b kiểm `la(h, 403, 'KHONG_TU_DOI_VAI_TRO')`, tên khớp. node cong_cu/thu_BAOMATPOS1.js: 70 đạt · 0 hỏng.
+
+LỖI TÌM ĐƯỢC:
+- viec/BAO-MAT-POS-1/ke_hoach.md mục 4 (dòng `database.js:1038–1043 seed admin`) — ghi "chạy 1 lần, không có người gọi" SAI. server/database.js:38 gọi seedDefaultData() MỖI lần khởi động; :1037–1045 tạo lại admin / admin123 role owner mỗi khi không có tên admin. Chạy thử (scratchpad): xoá admin, khởi động lại → {"username":"admin","role":"owner","is_active":1}. Chủ quán xoá tài khoản mặc định (A3.7 cho làm) thì sau một lần Render ngủ dậy, ai biết admin123 vào được quyền chủ quán. Có từ trước, việc này không làm tệ hơn; nhưng A5 khẳng định sai và lỗ chưa nằm trong Phát hiện. — K1 + K4 — NHẸ với code việc này. Sửa câu ke_hoach mục 4, ghi Phát hiện bảo mật GẤP; database.js ngoài Phạm vi; đề xuất việc sau: chỉ gieo admin khi pos_users TRỐNG.
+- server/routes/users.js:29 docBat — vế 'false' và '' không có ca riêng (A3.8 chỉ thử 0 / '0' / false) → đột biến bỏ riêng 'false' hoặc '' SỐNG; VS-CHUOI-0-LA-BAT bỏ cả ba cùng lúc. Màn quầy gửi boolean (Settings.jsx:590) nên lỗ thực tế không có. — K3 — NHẸ.
+
+NGHI NGỜ:
+- users.js:145–155: người có manage_users (staff / manager được cấp) đặt lại mật khẩu của một manager rồi đăng nhập thay → nâng ngang lên manager. Cùng lớp Phát hiện "tạo được manager"; phiếu chỉ khoá owner.
+- users.js:103–131 kiểm rồi mới ghi, không chung giao dịch: chủ quán nâng S lên owner đúng lúc quản lý đang sửa S (gửi kèm role cũ) có thể hạ S lại. Rất hiếm, có từ trước.
+- gioiHanMatKhau.js:19–21: lượt giữ trước câu đọc CSDL → lỗi mạng Turso cũng tốn lượt; 5 lần lỗi mạng khoá 15 phút. Cùng khuôn /login, chấp nhận được.
+- Chú thích client/src/utils/api.js:22 "rà HẾT 10 chỗ trả 401" và CHECKLIST B1 nay thiếu chỗ thứ 11 (middleware/auth.js:71–76 INVALID_TOKEN theo pv). Mã vẫn trong danh sách phiên chết; tài liệu lệch.
+- Nhiều ca đỏ trên gốc vì lý do phụ (bang_chung_do.txt:52,99); bằng chứng từng vế ở 51 đột biến.
+
+SOÁT THEO MỤC: K3 ca chặn so đúng code, có ca trên / dưới ngưỡng (A1.2, A1.3, A1.5d–f), A1.4 đếm compare đúng 5, A3.12 phủ 5 chỗ chặn kiểu ở users.js. K4: jwt.verify chỉ ở middleware/auth.js:48; ghi pos_users: users.js:75/:125/:155/:285, auth.js:72/:148, database.js:1042 (lỗi trên); err.message còn: auth.js:100 (/login Cấm), users.js:253 (Cấm), backup.js:290/:339/:343 chỉ log. K5: Settings.jsx:565–568, :590 đi qua (A3.5b, A3.5d, A4.4); vé không pv chạy (A4.5, A4.6); vai trò ngoài danh sách sửa tên (A3.4c). Đường tiền: không đụng. P1: không đổi client. Đơn giản: bao hai bản (auth.js:16, users.js:17); vế doiVaiTro luật owner cuối (users.js:116) chỉ còn chặn oan (đã ghi Phát hiện); SELECT * middleware chịu lỗi một nửa.
+
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: A7 (/soat-bao-mat và cong.js chay chưa chạy; npm test chạy nền chưa xong trong lượt này). A1 auth.js:139–155, gioiHanMatKhau.js:18–33. A2 pinChuQuan.js:41–42. A3 users.js:22–26, :56–62, :93–131, :152, :268. A4 middleware/auth.js:52–76, auth.js:19–23 + :147–151, users.js:131/:155, 044. A5 có bảng, dòng seed sai. A6 70 ca, gốc 5/65, đột biến 51 (chạy lại 4, BẮT 4/4).
+
+CHƯA SOÁT ĐƯỢC: chưa chạy lại đủ 51 đột biến (4); npm test / --day-du chưa có kết quả trong lượt; chưa thử Turso thật; chưa xem production còn admin hay không / mật khẩu đã đổi chưa; chưa thử tay màn Nhân viên.
+
+BÀI HỌC:
+- KHOÁ: bộ kiểm dò mọi chỗ `INSERT INTO pos_users` ngoài routes/users.js gieo mật khẩu cứng; hoặc bài thử khởi động lại kho sau khi xoá admin phải không thấy admin quay lại.
+- NGUYÊN TẮC (K1): bảng K4 ghi "chạy 1 lần" / "không có người gọi" phải dẫn chỗ GỌI (grep tên hàm) và ĐIỀU KIỆN chạy, không chỉ thân hàm.
+- NGUYÊN TẮC (K3): một đột biến gỡ nhiều vế của danh sách cùng lúc không chứng minh từng vế — mỗi giá trị trong danh sách chuẩn hoá cần một ca, hoặc gỡ giá trị đó.
+- BỎ: không có.
+
+(Ghi chú phiên chính: lần chạy đủ 51 đột biến ngay trước vòng 3 — ĐỐI CHỨNG XANH 70/0 · TỔNG 51 · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0.)
