@@ -253,6 +253,13 @@ class ApiClient {
     return data;
   }
 
+  /** AM-THANH-1: lấy byte một tệp (tiếng báo) theo đường dẫn tuyệt đối do máy chủ trả — công khai, không cần token. Lỗi → ném Error có status. */
+  async layByte(duong) {
+    const response = await goiFetch(duong, {});
+    if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+    return response.arrayBuffer();
+  }
+
   async download(endpoint, filename) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();

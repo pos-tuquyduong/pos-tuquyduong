@@ -21,7 +21,7 @@ import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
-import CaiDatChuong from '../components/CaiDatChuong';
+import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
 
@@ -36,7 +36,7 @@ export default function Settings() {
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
-    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa',
+    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán',
   };
   const [timKiem, datTimKiem] = useSearchParams();
@@ -1160,6 +1160,7 @@ export default function Settings() {
                   <li>"Tải tất cả" → 1 file Excel chứa toàn bộ data</li>
                   <li>Tải từng bảng để kiểm tra hoặc chỉnh sửa riêng</li>
                   <li>Khôi phục: upload file đã tải → xem preview → xác nhận</li>
+                  <li>Tiếng của quán không nằm trong sao lưu — mất thì tải lại</li>   {/* AM-THANH-1 */}
                 </ul>
               </div>
               {isAdmin && <KhoaSaoLuuPos />}   {/* SAOLUU-DEM-1: sao lưu tự động lên Google Drive — chỉ chủ quán */}
@@ -1662,7 +1663,9 @@ export default function Settings() {
               </div>
             </>
           ) : tab === 'gioHoatDong' ? (
-            <><GioHoatDong /><CaiDatChuong /></>   /* KH-MUA-1: chuông đơn App cùng thẻ giờ hoạt động */
+            <GioHoatDong />
+          ) : tab === 'amThanh' ? (
+            <AmThanh />   /* AM-THANH-1: chuông đơn App (KH-MUA-1) dời vào đây */
           ) : tab === 'manKhach' ? (
             <CaiDatManKhach />
           ) : tab === 'chuongTrinh' ? (

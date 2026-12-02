@@ -356,8 +356,8 @@ async function main() {
   muc('[F] Quầy: keuChuong / keuViec (DonAppNoi.jsx dựng THẬT, AudioContext + api giả)');
   await chay('F', async () => {
     const M = await dungModul(path.join(CLIENT, 'components', 'DonAppNoi.jsx'));
-    k('F0 DonAppNoi vẫn xuất keuChuong · mayOQuan · datMayOQuan · TIENG_CHUONG · AM_LUONG_MAC_DINH + có keuViec',
-      ['keuChuong', 'mayOQuan', 'datMayOQuan', 'TIENG_CHUONG', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => x in M), Object.keys(M).join(','));
+    k('F0 DonAppNoi vẫn xuất keuChuong · mayOQuan · datMayOQuan · AM_LUONG_MAC_DINH, có thêm keuViec, và HẾT TIENG_CHUONG (danh sách tiếng do máy chủ trả — một chỗ)',
+      ['keuChuong', 'mayOQuan', 'datMayOQuan', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => x in M) && !('TIENG_CHUONG' in M), Object.keys(M).join(','));
     if (typeof M.keuChuong !== 'function') return;
     let goiLayByte = [];
     const byte = new ArrayBuffer(16);

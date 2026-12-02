@@ -6,7 +6,7 @@ import { useState, useEffect } from 'react';
 import { BellRing, Ban, Wallet, X } from 'lucide-react';
 import { api } from '../utils/api';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
-import { mayOQuan, datMayOQuan, keuChuong, AM_LUONG_MAC_DINH } from '../components/DonAppNoi';
+import { mayOQuan, datMayOQuan, keuViec } from '../components/DonAppNoi';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1: huỷ đơn App qua cùng route huỷ của quầy (oid)
 import { useAuth } from '../contexts/AuthContext';
 
@@ -45,12 +45,7 @@ export default function DonApp() {
     finally { setDangBam(null); tai(); }
   };
   const doiMay = (bat) => { datMayOQuan(bat); setMay(bat); };
-  const thuChuong = async () => {
-    try {
-      const s = (await api.get('/settings')).data || {};
-      keuChuong(s.don_app_chuong_tieng, s.don_app_chuong_am_luong ?? AM_LUONG_MAC_DINH);
-    } catch (e) { baoLoiTu('thử chuông', e); }
-  };
+  const thuChuong = () => keuViec('don_app', { thu: true });   // AM-THANH-1: kêu đúng tiếng đã gán cho "Đơn App mới", kể cả khi đang tắt
 
   return (
     <div className="page">

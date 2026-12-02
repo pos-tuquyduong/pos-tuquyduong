@@ -8,8 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../utils/api';
 import { tomDonApp, hienDai, chuDai } from '../utils/donAppDai';
 
-export const TIENG_CHUONG = [['ding', 'Ding'], ['chuong', 'Chuông hai tiếng'], ['bip', 'Bíp ba lần']];   // cùng danh sách server/routes/settings.js
-export const AM_LUONG_MAC_DINH = 70;
+export const AM_LUONG_MAC_DINH = 70;   // cùng giá trị server/utils/amThanh.js; danh sách tiếng + việc do máy chủ trả (GET /am-thanh) — AM-THANH-1
 const NHIP_MS = 15000;
 const KHOA_MAY = 'may_o_quan';
 const KHOA_DA_THAY = 'don_app_da_thay';   // JSON mảng id đơn đã thấy ở danh sách quầy
@@ -22,9 +21,7 @@ export const datMayOQuan = (bat) => ghiMay(KHOA_MAY, bat ? '1' : '0');
 // [tần số Hz, bắt đầu sau (giây), dài (giây)] — tiếng tạo bằng Web Audio, không tệp, không thư viện.
 const NOT = { ding: [[880, 0, 0.6]], chuong: [[660, 0, 0.35], [880, 0.35, 0.6]], bip: [[1000, 0, 0.15], [1000, 0.25, 0.15], [1000, 0.5, 0.15]] };
 
-export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH) {
-  const muc = Math.max(0, Math.min(100, Number(amLuong) || 0)) / 100;
-  if (!muc) return;
+function phatCoSan(tieng, muc) {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -46,6 +43,48 @@ export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH) {
   } catch { /* trình duyệt chặn âm thanh — im lặng, không làm vỡ màn */ }
 }
 
+// AM-THANH-1: tiếng tải lên — tải byte MỘT lần rồi giữ trong máy (đường dẫn đã mang phiên bản nên trình duyệt cũng nhớ); lỗi thì bỏ khỏi bộ nhớ để lần sau thử lại.
+const boNho = new Map();
+function taiByte(duong) {
+  if (!boNho.has(duong)) boNho.set(duong, api.layByte(duong).catch((e) => { boNho.delete(duong); throw e; }));
+  return boNho.get(duong);
+}
+async function phatTaiLen(duong, muc) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const byte = await taiByte(duong);
+  const ac = new AC();
+  try {
+    if (ac.resume) ac.resume();
+    const dem = await new Promise((ok, loi) => { const p = ac.decodeAudioData(byte.slice(0), ok, loi); if (p && p.then) p.then(ok, loi); });   // Safari cũ chỉ có dạng gọi lại
+    const nguon = ac.createBufferSource();
+    const g = ac.createGain();
+    nguon.buffer = dem;
+    g.gain.setValueAtTime(muc, ac.currentTime);
+    nguon.connect(g);
+    g.connect(ac.destination);
+    nguon.start();
+    setTimeout(() => ac.close(), ((dem && dem.duration) || 6) * 1000 + 1000);
+  } catch (e) { ac.close(); throw e; }
+}
+
+/** MỘT hàm cho cả tiếng có sẵn (ding · chuong · bip) lẫn tiếng tải lên (`duong`). Tiếng tải lên lỗi tải / giải mã / phát → kêu Ding (không im lặng). */
+export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH, duong) {
+  const muc = Math.max(0, Math.min(100, Number(amLuong) || 0)) / 100;
+  if (!muc) return undefined;
+  if (!duong) { phatCoSan(tieng, muc); return undefined; }
+  return phatTaiLen(duong, muc).catch((e) => { console.warn('Tiếng tải lên không phát được — kêu Ding:', e && e.message); phatCoSan('ding', muc); });
+}
+
+/** Kêu tiếng đã gán cho một VIỆC (máy chủ trả bật / tắt, tiếng, âm lượng, đường dẫn). `thu`: nút ▶ thử — kêu cả khi việc đang tắt. Không đọc được cấu hình → im lặng (đài báo hỏng không được làm hỏng màn). */
+export async function keuViec(ma, { thu = false } = {}) {
+  try {
+    const v = ((await api.get('/am-thanh')).data?.viec || []).find((x) => x.ma === ma);
+    if (!v || (!v.bat && !thu)) return;
+    await keuChuong(v.tieng, v.am_luong, v.duong || undefined);
+  } catch (e) { console.warn('Không kêu được tiếng báo:', e && e.message); }
+}
+
 /** Hỏi đơn App theo nhịp + kêu chuông; trả { soMoi, soViVe, somNhatPhut } cho Layout (dải báo + số đỏ ở menu). */
 export function useDonApp() {
   const [ds, setDs] = useState([]);
@@ -62,8 +101,7 @@ export function useDonApp() {
         const moi = ds.filter((d) => daThay && !daThay.has(d.id));
         ghiMay(KHOA_DA_THAY, JSON.stringify(ds.map((d) => d.id)));   // danh sách ≤ 100 đơn: chỉ cần nhớ đúng các id đang có
         if (!daThay || !mayOQuan() || !moi.some((d) => d.tien_trinh === 'da_tra' || d.tien_trinh === 'vao_vi')) return;
-        const s = (await api.get('/settings')).data || {};
-        if (s.don_app_chuong_bat !== '0') keuChuong(s.don_app_chuong_tieng, s.don_app_chuong_am_luong ?? AM_LUONG_MAC_DINH);
+        await keuViec('don_app');   // AM-THANH-1: máy chủ gộp bật / tắt + tiếng + âm lượng của việc (khoá cũ don_app_chuong_* giữ nguyên)
       } catch { /* im lặng: đài báo hỏng không được làm hỏng màn hình */ }
     };
     hoi();
