@@ -64,3 +64,12 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài 
 - BỎ: số "6 chỗ" đếm tay trong `ke_hoach.md` (lẽ ra 7) — chỉ một lần, đã sửa; kho nông làm `npm test` đỏ oan — đã ghi Phát hiện 6.
 
 HEAD ĐÃ KIỂM: e1b115c
+
+## Chat bàn 45 soát lần cuối (02.12.2026 17:45)
+- Nhánh đứng trên main 9d63f722 — không cần ghép. Đọc diff: `server/utils/amThanh.js` (loiQuaLon / loiQuaDai, một chỗ), `server/routes/am-thanh.js` (413 → loiQuaLon,
+  400 → loiQuaDai), `client/src/pages/CaiDat/AmThanh.jsx` (kiemByte trước arrayBuffer). GIOI_HAN_AM_THANH = 100 * 1024 → câu ra số chẵn "100 KB".
+  grep "dài quá|5 giây" client/src + server: không còn câu cũ nào ngoài hai hàm mới.
+- Trên head: thu_AMTHANHSUA1 29/0 · thu_AMTHANH1 152/0 (= SỐ CA) · build dist khớp bản commit · `--day-du` PASS 156 · FAIL 1 (thu_NDAPI1 — môi trường máy cát,
+  y hệt main, xem viec/BAO-MAT-POS-1/trang_thai.md "Chat bàn 45").
+- Câu hỏi của máy (5 hay 6 giây): chat đề xuất GIỮ "dưới 5 giây" (máy nhận tới 6 giây, câu chừa 1 giây biên) — chữ chủ quán đang thấy không đổi.
+HEAD ĐÃ KIỂM: 0bab64a3
