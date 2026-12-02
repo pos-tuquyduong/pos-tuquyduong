@@ -1,7 +1,9 @@
 /**
  * BAO-MAT-POS-1 — MỘT chỗ so mật khẩu của nhân viên ĐÃ đăng nhập (đổi mật khẩu PUT /auth/password, đặt PIN chủ quán) + kiểm mật khẩu mới.
- * Đếm lần sai theo TÀI KHOẢN: dùng lại bộ đếm DANG-NHAP-2 (gioiHanDangNhap.js, trong bộ nhớ, 5 lần / 15 phút, giữ lượt TRƯỚC khi so) với khoá
- * riêng `nv#<id>` — không trùng cặp (IP, tên) của /login. Hai cửa dùng CHUNG khoá này → sai ở cửa nào cũng cộng vào một bộ đếm.
+ * Đếm lần sai theo TÀI KHOẢN: dùng lại bộ đếm DANG-NHAP-2 (gioiHanDangNhap.js, trong bộ nhớ, giữ lượt TRƯỚC khi so) với khoá riêng `nv#<id>`
+ * truyền vào chỗ "IP" (không trùng cặp IP+tên của /login). Hai bộ đếm của file đó cùng chạy, cửa sổ 15 phút tính từ lần thử đầu:
+ *   · cặp: 5 lần sai liền → khoá; gõ đúng xoá đếm;  · "IP" `nv#<id>`: gõ đúng chỉ trả lại lượt vừa giữ → TRẦN 20 lần sai / 15 phút dù xen lần đúng.
+ * Hai cửa (đổi mật khẩu, đặt PIN chủ quán) dùng CHUNG khoá này → sai ở cửa nào cũng cộng vào cùng bộ đếm.
  * Lỗi trả { loi: [status, code, lời] } (khuôn pinChuQuan.js); đúng trả { phien } = phien_so lúc đọc (người gọi ghi có điều kiện theo số này).
  */
 const bcrypt = require('bcryptjs');
