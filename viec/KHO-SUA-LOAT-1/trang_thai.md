@@ -420,3 +420,5 @@ HEAD ĐÃ KIỂM: 6b5f028c
   thu_NDAPI1 (môi trường máy cát, 82/8 y hệt main).
 - Phát hiện (ngoài phạm vi, không sửa): `server/middleware/auth.js:50` và `server/utils/gioiHanMatKhau.js:21` (từ BAO-MAT-POS-1) chú thích còn ghi "bước 044" — đúng là 045.
 - Câu hỏi của máy (mốc cổng 0a475012): chat chạy cổng tĩnh với mốc origin/main sau ghép.
+- `--day-du` trên 1a5a288b (sau sửa C2a): PASS 158 · FAIL 1 (thu_NDAPI1 — môi trường máy cát).
+HEAD ĐÃ KIỂM: 1a5a288b
