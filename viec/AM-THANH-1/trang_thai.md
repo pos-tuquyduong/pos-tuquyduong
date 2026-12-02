@@ -9,7 +9,13 @@ e0a7d96 Merge pull request #128 from pos-tuquyduong/viec/GON-MENU-2
 ```
 
 ## Nhật ký
-- 02.12 ~01:15 UTC — đọc code, viết `ke_hoach.md`. Model phiên: `claude-sonnet-5-5` (chưa thấy thông báo đổi model).
+- 02.12 ~01:15 UTC — đọc code, viết `ke_hoach.md`; agent soát kế hoạch báo sót 4 bài cũ + vài ca → bổ sung `ke_hoach.md` §7.
+- ~01:25 — viết `thu_AMTHANH1.js` trước, chạy trên gốc: ĐỎ. Rồi máy chủ → quầy → build dist → sửa 9 bài cũ → `--day-du` xanh.
+- ~01:50 — `dot_bien.py` lần 1: 78/79 (1 SỐNG, siết ca H4). Bằng chứng đỏ + `SỐ CA`.
+- Giữa phiên container khởi động lại (agent soát vòng 1 dừng giữa chừng; `SendMessage` bị người gác chặn → khởi chạy lại agent mới, cùng nhiệm vụ). Không mất commit (đã push).
+- Soát vòng 1 → vòng sửa 1; soát vòng 2 → vòng sửa 2; soát vòng 3 ĐẠT (còn lỗi nhẹ) + soát bảo mật ĐẠT → vòng sửa 4 (LUAT §6.5), `SOÁT LẦN CUỐI: chat soát thay`.
+- Cuối: `--day-du` PASS 155 · FAIL 0; đột biến 114/114 BẮT; cổng `cong.js chay` ĐẠT.
+- Model phiên: `claude-sonnet-5-5`; không thấy thông báo đổi model giữa phiên.
 
 ## Câu hỏi
 (chưa có)
@@ -108,3 +114,39 @@ SOÁT BẢO MẬT: ĐẠT
 - Việc "Tiền chuyển khoản đã về" MẶC ĐỊNH TẮT (hôm nay không kêu → "chưa tải gì thì như hôm nay"): chủ quán phải bật ở Quản lý › Âm thanh.
 - Số bước nâng cấp `044` có thể trùng nhánh khác khi gộp (phiếu đã ghi: chat đổi lúc gộp). `AM_LUONG_MAC_DINH` và tên 3 tiếng có sẵn (`ding`/`chuong`/`bip`) còn có bản chép ở máy (`DonAppNoi.jsx` — tần số Web Audio cần ở máy); `AM_LUONG_MAC_DINH` đã có ca so bằng (F0b), tên tiếng thì không.
 - `tu_chay` không ép "mọi `cong_cu/thu_*.js` do một phiếu thêm phải có `chayBaiThat`": phát hiện lỗi này nhờ agent soát grep tên bài (và `thu_ANHMON2.js` hiện cũng chưa nối). Xem đề xuất KHOÁ ở Bài học.
+
+## Bài học (bước 11)
+Sự cố của việc này: bài mới quên nối cổng (agent soát bắt); iOS tạo AudioContext sau `await` (2 chỗ, bắt ở vòng 1 và 2); nháp màn hình bị ghi đè (2 vòng); nhãn `ftyp` rộng quá rồi hẹp quá (chặn oan iso6 / 3g2a); ca "xanh oan" (đột biến thay cả dòng, ca đạt vì lý do khác, AudioContext giả không đếm đóng); 3 lần người gác chặn lệnh do cú pháp (ghép `node` với `python3` / `cd` sai vị trí, ghi vào `/tmp`); container khởi động lại giữa phiên.
+- **KHOÁ 1 (đã làm, trong Phạm vi)** — ca H7 của `thu_AMTHANH1.js`: bài mới PHẢI có dòng `chayBaiThat` trong `kiem_tra_truoc_khi_giao.js` (đỏ trên bản chưa nối). Lý do: lỗi này chỉ lộ khi agent soát grep tên bài.
+- **KHOÁ 2 (đã làm)** — AudioContext giả của bài thử đếm tạo / resume / đóng (F16, F19–F21, F6–F7 đòi `tao === 1`) + 6 đột biến: khoá "tạo trong cú bấm", "dùng lại cho đường rơi về Ding", "đóng khi không phát".
+- **KHOÁ 3 (đã làm)** — ca K5 cho MỌI nhãn `ftyp` hợp lệ (A9b, 21 nhãn) và ca từ chối cho MỌI nhãn ảnh / mov / video họ hàng (A10b, 14 nhãn), mỗi vế khung MPEG một ca chỉ sai đúng vế đó.
+- **KHOÁ 4 (đề xuất, NGOÀI Phạm vi — `tu_chay/cong.js`)** — cổng A13: mọi file `cong_cu/thu_*.js` do phiếu thêm mà không có `chayBaiThat('cong_cu/<file>')` trong `kiem_tra_truoc_khi_giao.js` → ĐỎ. Ca đỏ: thêm một `thu_X.js` mới không nối → cổng báo `✗`. (Ghi chú: `thu_ANHMON2.js` hiện cũng chưa nối — hỏi chủ quán trước khi nối.)
+- **NGUYÊN TẮC 1 (đề xuất cho `KHUON_LOI.md`, K3)** — phép kiểm kiểu tệp theo byte đầu / danh sách trắng nhãn: danh sách chốt từ tệp THẬT nhiều nguồn (ffmpeg: iso6, 3g2a bị chặn oan lần đầu); mỗi vế điều kiện một ca chỉ sai đúng vế đó; mỗi họ cùng khung (ISO-BMFF: m4a / heic / avif) có ca từ chối; đột biến "nới phép" cho từng nhãn. Đã gây: VS-mp3-khung bỏ vế phiên bản vẫn SỐNG vì ca sai hai vế cùng lúc.
+- **NGUYÊN TẮC 2 (đề xuất, K4/K7)** — mọi `AudioContext` do nút bấm gọi: tạo + `resume()` đồng bộ trong cú bấm, trước mọi `await`; đường rơi-về dùng LẠI chính nó; quét MỌI chỗ gọi (`keuChuong` / `keuViec`) khi viết "đã phủ iOS". Đã gây: vòng 1 (phatTaiLen), vòng 2 (keuViec của nút thử), vòng 3 (đường rơi về Ding).
+- **NGUYÊN TẮC 3 (đề xuất, K4)** — "giữ nháp khi tải lại" phải trả lời "nháp là gì so với giá trị máy chủ": nháp chưa chạm không phải nháp (so với bản chụp lần tải trước, từng trường). Hàm trộn là hàm thuần có ca từng trường.
+- **NGUYÊN TẮC 4 (đề xuất, K3)** — sửa theo lời người soát phải có ca HÀNH VI + đột biến đưa đúng lỗi cũ trở lại; ca "regex trên nguồn" chỉ là phép tĩnh (ghi rõ). Đã gây: catch của `GET /` và G26 lần đầu không có gì giữ.
+- **BỎ 1** — container khởi động lại giữa phiên (lần này không mất việc nhờ commit + push thường xuyên; nhắc lại luật đã có).
+- **BỎ 2** — 3 lần người gác chặn lệnh (`B-PHANTICH` ghép `node` + `python3`, `B-CD-VITRI`, `G0-NGOAI` ghi `/tmp`): luật người gác đã rõ trong skill, chỉ xảy ra do thói quen lệnh dài; viết lại thành lệnh đơn.
+- **BỎ 3** — `SendMessage` bị chặn khi muốn tiếp tục agent soát: đã có cách (khởi chạy agent mới); không đáng thành luật.
+Dọn: không có lời dặn trong `KHUON_LOI.md` / `CLAUDE.md` mà phép kiểm mới đã làm thay hoàn toàn → không đề xuất xoá. `KHUON_LOI.md` không đổi (ngoài Phạm vi).
+
+## Báo cáo 7 mục (CLAUDE.md §7)
+```
+VIỆC:        AM-THANH-1 — Tiếng báo ở quầy: chủ quán tải tiếng riêng lên, gán cho từng việc, quản lý một chỗ (Quản lý › Âm thanh)
+ĐÃ SỬA:      server/utils/amThanh.js (mới) — hằng số, danh sách việc, kiểm kiểu theo byte đầu, kiểm khoá cài đặt · server/routes/am-thanh.js (mới) — GET danh sách, POST tải lên, DELETE (xoá thì việc về Ding trong 1 giao dịch), GET công khai :id/:phienBan · server/nang_cap/044_am_thanh.js (mới) — bảng pos_am_thanh · server/index.js — gắn route · server/routes/settings.js — kiểm khoá chuông dùng chung một chỗ (khoá cũ don_app_chuong_* giữ nguyên) · server/routes/backup.js — pos_am_thanh vào danh sách miễn sao lưu
+             client/src/pages/CaiDat/AmThanh.jsx (mới) · components/DonAppNoi.jsx — keuChuong một hàm + keuViec · components/CaiDatChuong.jsx (xoá, dời vào AmThanh) · pages/BanHang/ManQr.jsx — kêu "tiền CK về" một lần · pages/DonApp.jsx · pages/Settings.jsx · pages/QuanLy/menu.js · pages/CaiDat/theCaiDat.js · utils/api.js — layByte · client/dist (build)
+             kiem_tra_truoc_khi_giao.js — nối thu_AMTHANH1 · cong_cu/thu_AMTHANH1.js (mới, 152 ca) + 9 bài cũ sửa theo hành vi đã duyệt
+BÀI THỬ:     chạy trên bản chưa vá → ĐỎ (4 đạt · 109 hỏng: không có route / bảng, DonAppNoi chưa có keuViec, AmThanh.jsx chưa có…; 9 bài cũ sửa đều ĐỎ trên gốc); sau khi vá → XANH (152 ca; `--day-du` PASS 155 · FAIL 0; đột biến 114/114 BẮT; cổng `cong.js chay` ĐẠT)
+ĐÃ RÀ K4:    grep "keuChuong|TIENG_CHUONG|don_app_chuong|CaiDatChuong" toàn client/src + server + cong_cu → keuChuong 4 nơi gọi (DonAppNoi, DonApp→keuViec, AmThanh, GiaoHang một đối số — ngoài Phạm vi, vẫn đúng), TIENG_CHUONG / CaiDatChuong hết, don_app_chuong_* chỉ còn ở utils/amThanh.js (một chỗ) · grep "BANG_KHONG_XUAT_EXCEL" → backup.js + 3 bài cũ (đã sửa) · grep `catch {}` / `.catch(() => {})` trong phần mới → chỉ chỗ có lý do + console.warn
+CHƯA KIỂM:   (1) Phát / giải mã tiếng THẬT trên Chrome, Safari, iPad / iPhone, loa thật — máy mây không có (AudioContext + giải mã được GIẢ trong bài thử; cú bấm iOS chỉ suy từ luật Safari + ca thứ tự tạo-trước-await) (2) "Kêu đúng một lần" ở ManQr.jsx chỉ có quét CẤU TRÚC (G16), chưa chạy React; "kêu mỗi đơn App một lần" dựa vào mã đã có (tập id đã thấy), chưa chạy lại (3) Thử tay trên điện thoại (xem 3 thao tác bên dưới) (4) `thoi_luong_ms` do máy khai, máy chủ không giải mã — giới hạn thật là 100 KB (đúng phiếu) (5) Việc (3) máy in lỗi và (4) Ahamove nhận / huỷ KHÔNG có tín hiệu trong Phạm vi → chưa gán tiếng (ghi Phát hiện) (6) Đụng số bước nâng cấp 044 với nhánh khác chưa kiểm (không fetch được main) (7) Bài thử mới ~620 dòng, vượt ngân sách phiếu (~300) — vì 114 đột biến đòi ca cho từng vế
+GIT:         git log --oneline -2 (tại HEAD đã kiểm): 0df9093c AM-THANH-1: trang_thai — báo cáo 3 vòng soát, soát bảo mật, đột biến, định dạng đã thử, phát hiện · 7566dd9d AM-THANH-1: chép lại bằng chứng đỏ + SỐ CA 152 sau vòng sửa 4 (A16) — nhánh viec/AM-THANH-1 đã push
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học của trang_thai.md
+```
+**3 thao tác để chủ quán thử tay trên điện thoại / iPad (LUAT §6.4):** (1) Quản lý › Âm thanh › "+ Tải tiếng lên" → chọn một file mp3 hoặc m4a ngắn (dưới 6 giây) → thấy tiếng hiện trong danh sách → bấm "Nghe thử" (phải kêu). (2) Ở bảng "Việc nào kêu tiếng nào": bật "Tiền chuyển khoản đã về", chọn tiếng vừa tải, kéo âm lượng, bấm "Thử" rồi "Lưu"; sang màn Bán hàng, thu một bill bằng chuyển khoản (QR) → khi tiền về máy phải kêu đúng tiếng đó MỘT lần. (3) Xoá tiếng vừa tải → màn báo "các việc về Ding"; bảng việc phải hiện Ding.
+
+## Kết quả cổng
+CỔNG CHẠY (node tu_chay/cong.js chay . 8299817d42b20fdf3f2846ebefdfac8018509cf0^ HEAD viec/AM-THANH-1, tại 0df9093c):
+✓ CỔNG CHẠY ĐẠT
+(kèm 1 CẢNH BÁO A16 không chặn: `thu_AMTHANH1.js` trên gốc in 113 ca ≠ 152 ở head — bài dừng sớm trên gốc vì chưa có route / bảng, đúng như ghi trong `bang_chung_do.txt`.)
+`✗ [A8]` không có (việc này không sửa `tu_chay/`); `SOÁT BẢO MẬT: ĐẠT` đã ghi ở mục trên.
+HEAD ĐÃ KIỂM: 0df9093c
