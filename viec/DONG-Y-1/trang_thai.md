@@ -97,3 +97,31 @@ BÀI HỌC:
 - NGUYÊN TẮC (K3): "ghi trong cùng giao dịch" có hai cách vi phạm — trước commit bằng kết nối khác (kho thử tự khoá → BẮT oan lý do) và sau commit (SỐNG).
 - NGUYÊN TẮC (K1): đổi đường gọi trong bài thử thì sửa luôn ke_hoach / trang_thai cùng commit.
 ```
+
+## Soát độc lập — vòng 2 (agent /ra-soat) — báo cáo chép nguyên (phần kết luận)
+```
+KHÔNG ĐẠT (nhẹ). Code máy chủ đúng, không đụng tiền, không có lỗ thật. Còn 2 khe bài thử (một khe thuộc luật bảo mật §4) và hồ sơ còn sót.
+Ba lỗi vòng 1: K3 "cùng giao dịch" ĐÃ SỬA ĐÚNG (T2i thu_DONGY1.js:66-67, :235-244; VS-GHI-SAU-COMMIT dot_bien.py:27-31 bắt đúng lý do; tự dựng
+"nuốt lỗi" → T2i BẮT, "ghi trước giao dịch cho khách cũ" → T2h BẮT). Hồ sơ: T3d ke_hoach:88, v27 "đúng VÀ lớn hơn", số dòng 16/29 — đã đúng; còn sót (3, 4).
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_DONGY1.js (không có ca) — K3 / LUAT §4 "khách A đọc của khách B": sửa index.js:238 thành
+   `docDongY({ queryOne }, req.query.khach_id ?? req.khach.id)` → 37 · 0 SỐNG. T4e chỉ khoá chiều GHI; thu_KH1 E1 thử ?sdt / ?phone, không ?khach_id.
+   Sửa: T4e thêm GET /toi?khach_id=<B>&id=<B> bằng token A, phải trả số của A + đột biến VS- tương ứng.
+2. server/utils/maKhach.js:216 `laMoi = !t.trung` — K3, nhánh không ca: đột biến `laMoi = true` → SỐNG. Chỉ sai nhãn nguon khi đua. Sửa: chèn khách cùng SĐT
+   trong lúc giao dịch chạy (bọc beginTransaction như T2g); không làm được thì CHƯA KIỂM.
+3. viec/DONG-Y-1/ke_hoach.md — K4 / K1: :106 còn VS-NGOAI-GIAO-DICH … T2g; :83 T2g còn "(ghi ngoài giao dịch thì dòng còn sót)" (vòng 1 chứng minh sai);
+   bảng ca thiếu T2i, T3e; :124 "quầy customers-v2 … ca T3d" (T3d là /api/pos/customers, customers-v2 là T3e); bảng đột biến 12 tên, dot_bien.py 16.
+4. viec/DONG-Y-1/trang_thai.md:33 — K1: còn "thu_DONGY1 35", SỐ CA là 37.
+5. cong_cu/thu_DONGY1.js:231 — K3 nhẹ: tên T2g "(ghi trong CÙNG giao dịch)" nói quá — T2g một mình không phân biệt "ghi sau commit" (T2i làm).
+
+NGHI NGỜ: ghi bằng module TRƯỚC commit đỏ vì KHO_BAN ở kho cục bộ, Turso chưa đo → CHƯA KIỂM. 048:4 "libsql bật khoá ngoại": đo PRAGMA foreign_keys
+cục bộ → 1, Turso chưa đo. POST /toi/dong-y không giới hạn lượt (≤ 9999 dòng / khách, chỉ của mình) — báo chủ quán.
+NGHIỆM THU: 10/11 mục có bằng chứng · mục thiếu: không (D4 /soat-bao-mat, cong.js chay: chưa tới bước).
+CHƯA SOÁT ĐƯỢC: Turso thật; ba thư claude/…; App KH / iPhone; nhánh XOA-TK-1 chưa gộp (T1b sẽ bắt nếu thêm DELETE vào bảng).
+Đơn giản: ghiDongY trả boolean không ai dùng; index.js:249 `!phienBan` vs maKhach.js:191 `??` — một dạng; docDongY viết gọn `r?.n == null ? null : Number(r.n)`.
+BÀI HỌC:
+- KHOÁ: thêm trường vào câu trả có token → ca ĐỌC chéo A/B (khach_id / id / sdt trên query) + đột biến "lấy id từ query"; ca ghi A/B không thay được.
+- NGUYÊN TẮC (K4): sửa theo lời soát → grep tên cũ (VS-NGOAI-GIAO-DICH, T2g, "customers-v2") trong ke_hoach / trang_thai, không chỉ dòng soát trích.
+- NGUYÊN TẮC (K3): nhánh rẽ theo kết quả hàm dùng chung (`t.trung`) mà đổi nhãn ghi sổ → ca riêng hoặc ghi CHƯA KIỂM.
+```
