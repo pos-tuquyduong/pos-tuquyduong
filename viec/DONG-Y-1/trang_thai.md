@@ -298,3 +298,14 @@ BỎ:
 Dọn (11.3): không đề xuất xoá lời dặn nào — các lời dặn chạm tới (K3 thời gian, K8) chưa có phép máy làm thay đủ.
 
 HEAD ĐÃ KIỂM: 3d52d7d2
+
+## Chat bàn 45 soát lần cuối (03.12.2026 07:00)
+- Ghép main e098d91a (#132 BAO-MAT-POS-1, #133 AM-THANH-SUA-1): tự ghép êm (backup.js, kiem_tra_truoc_khi_giao.js khác dòng). Số bước: 044 / 045 main, 048 việc này —
+  không trùng (`ls server/nang_cap | cut -c1-3 | sort | uniq -d` rỗng). dist khớp main.
+- Đọc diff: dongY.js (chuanPhienBan / docDongY / ghiDongY — INSERT … SELECT … WHERE ? > MAX), maKhach.js:191–220 (kiểm `dy` cùng chỗ XUNG_HO_SAI; ghi trong giao dịch
+  bước 5; laMoi = !t.trung), kh/index.js (GET /toi dong_y_phien_ban; POST /toi/dong-y khách từ token), backup.js (BACKUP_TABLES + BANG_KHONG_KHOI_PHUC). Đúng phiếu + Q1/Q2.
+- Lưu ý cho App KH (ghi vào thư): `dong_y_chinh_sach: null` là SAI KIỂU (SĐT mới → 400) — không đồng ý thì BỎ HẲN trường (maKhach.js:191 `dongY === undefined`).
+- Trên head: SỐ CA khớp — DONGY1 39 · HOPDONG_KH 128 · KH1 157 · ANHMON2 26; thêm BAOMATPOS1 70/0 · AMTHANHSUA1 29/0. `--day-du` PASS 158 · FAIL 1 (thu_NDAPI1 —
+  môi trường máy cát, y hệt main).
+- GỘP: tối CN 06.12, SAU XOA-TK-1 → THONG-BAO-1 → WALLET-1 và sau khi chat App KH báo "App đã gộp"; đánh lại PHIEN_BAN hợp đồng (27 tạm → 30) lúc đó → soát lại.
+HEAD ĐÃ KIỂM: 69b6312a
