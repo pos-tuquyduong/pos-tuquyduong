@@ -189,6 +189,8 @@ Thử: `cong_cu/thu_BAOMATPOS1.js` ~330 dòng (khuôn `thu_DANGNHAP2.js`: router
 ## 9. Sửa kế hoạch sau soát (agent phụ chỉ đọc, 02.12) — các điểm dưới đây THẮNG mục 1–6 khi lệch
 1. **Ngắn hơn (P1):** `gioiHanMatKhau.js` KHÔNG chép Map / `don` / `tang` — gọi thẳng `giuLuot('nv#' + id, '')` / `dangNhapDung('nv#' + id, '')`
    của `gioiHanDangNhap.js:33,47` (khoá "IP" giả `nv#<id>` 20 lần không bao giờ tới trước cặp 5 lần → đúng 5 lần / tài khoản; câu số phút có sẵn).
+   **[Sửa sau soát vòng 1 — câu trước SAI (K1):** gõ đúng chỉ trả 1 lượt ở bộ đếm "IP" nên vẫn có TRẦN 20 lần sai / 15 phút dù xen lần đúng
+   (chạy thử: 4 sai + 1 đúng lặp lại → lượt 25 gõ đúng 429). Chặt hơn phiếu, không phải lỗ; khoá bằng ca A1.2c.]
    File còn ~20 dòng (so mật khẩu + `kiemMatKhauMoi`). Ca A1.8 thêm: sai 5 lần ở tài khoản A KHÔNG làm đăng nhập `/login` của A từ một IP bị chặn
    (hai bộ đếm tách khoá).
 2. **Đua khi tự đổi mật khẩu (P2/P5):** đọc `phien_so` cũ cùng lúc đọc băm; ghi `UPDATE … SET password = ?, phien_so = cũ + 1 WHERE id = ? AND phien_so = cũ`,
