@@ -81,7 +81,7 @@ DOT_BIEN = [
   ('VS-THEM-MAN-KHACH-CO-DUONG-DAN', [(MN, "{ to: null, hanhDong: 'man-khach'", "{ to: '/man-khach', hanhDong: 'man-khach'", 1)], r'✗ D4c '),
   ('VS-NGAN-KEO-DUNG-CA-BAY-MUC', [(LAY, 'navItems={themItems}', 'navItems={navItems}', 1)], r'✗ D4e '),
   ('VS-NGAN-KEO-DO-RONG-CU', [(CSS, '    width: 78vw;', '    width: 280px;', 1)], r'✗ D4f '),
-  ('VS-MAN-KHACH-KHONG-MO-KHUNG', [(LAY, "navigate('/', { state: { moManKhach: Date.now() } })", "navigate('/')", 1)], r'✗ D4g '),
+  ('VS-MAN-KHACH-KHONG-MO-KHUNG', [(LAY, "navigate('/', { replace: location.pathname === '/', state: { moManKhach: Date.now() } })", "navigate('/')", 1)], r'✗ D4g '),
   ('VS-MAN-KHACH-MO-LAI-KHI-TAI-TRANG', [(BHM, "diDen('/', { replace: true, state: null })", "void 0", 1)], r'✗ D4i '),
   ('VS-SO-DO-NEN-DO-TRONG-NGAN', [(CSS, '.mobile-menu .nav-badge { background: var(--vang);', '.mobile-menu .nav-badge { background: var(--do);', 1)], r'✗ D4h '),
   ('VS-MUC-HANH-DONG-KHONG-PHAI-NUT', [(LAY, '<button key={item.hanhDong} type="button" className="nav-item"', '<button key={item.hanhDong} type="button" className="nav-x"', 1)], r'✗ D4i '),

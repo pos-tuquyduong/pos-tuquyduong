@@ -62,7 +62,14 @@ Công cụ: `viec/GIAO-DIEN-5/chup_man_hinh.js` (Chrome thật của máy mây, 
 4. **Màn Bán hàng điện thoại sát mép trái / phải** (tên quán, thẻ món chạm mép): `.bh { padding: 0 10px }` ≤ 768 px. Ca B2d. **Giao hàng**: `.gh { padding: .5rem }` ≤ 760 px (nút ← không dính mép). Ca B2f.
 5. Các lỗi B2 còn lại (chip co mất chữ, ô nhập kéo dài hết màn máy tính, ô tick lệch dòng, thanh dính bị che): **không đo được lỗi** ở dữ liệu thử bằng `scrollWidth` / vùng chạm; đã nhìn ảnh Đơn hàng / Hôm nay / Giao hàng / Giờ mở cửa / Điểm & quà / Mã giảm giá / Bán hàng — không thấy chip bị cắt chữ; thanh dưới + nút tròn không che nội dung (đo trong D6). Ô nhập ở máy tính 1.280 px của các thẻ Cài đặt vẫn dài hết khung thẻ (không đo là lỗi, để lại).
 
+## Ảnh D5 / D6 / C3 (điện thoại)
+- Bán hàng 360 px: [trước](anh/truoc_ban_hang_360.png) · [sau](anh/sau_ban_hang_360.png); 390 px ở bảng trên.
+- D6 đo đáy vùng món (giỏ trống · giỏ có món · trang giỏ · có khung giao): [trước 390](anh/truoc_d6_gio_trong_390.png) · [sau 390](anh/sau_d6_gio_trong_390.png) · [sau, giỏ có món](anh/sau_d6_gio_co_mon_390.png) · [sau, khung giao](anh/sau_d6_khung_giao_390.png) · [sau 360](anh/sau_d6_gio_trong_360.png).
+- Thử tay C3: [Mã giảm giá có ←](anh/sau_c3_ma_giam_gia_390.png) · [Giao hàng có ←](anh/sau_c3_giao_hang_390.png) · [ngăn Thêm](anh/sau_c3_menu_them_390.png).
+
 ## Chưa kiểm / để lại
+- **Khung chọn món** (cửa sổ chọn đá / đường / topping của Bán hàng) và các cửa sổ nổi khác: CHƯA CHỤP (harness chỉ chụp trang, không mở khung).
+- Nhân viên không có quyền Hôm nay ở Chrome: chỉ dựng `dungMenu` bằng esbuild (ca D1b), chưa bấm bằng tài khoản đó.
 - Dữ liệu là kho thử gần như rỗng: bảng đầy dòng (Đơn hàng thật, Khách thật) có thể tràn mà ảnh này không thấy.
 - Chromium của máy mây, không phải iPhone / trình duyệt quầy (env(safe-area-inset-*) = 0).
 - Màn Kho/**, Customers.jsx: chỉ chụp. Màn `/man-khach` (máy tính bảng của khách, ngoài Layout) không có ← vì không phải màn con của POS.
