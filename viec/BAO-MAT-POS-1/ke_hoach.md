@@ -134,7 +134,7 @@ Thử: `cong_cu/thu_BAOMATPOS1.js` ~330 dòng (khuôn `thu_DANGNHAP2.js`: router
 | `routes/users.js:129–130` PUT /:id/password | đặt (sync), mọi người | P4 + P5 |
 | `routes/users.js:260` DELETE | xoá | P4 |
 | `routes/auth.js:62–65` | ghi last_login | không đổi |
-| `database.js:1038–1043` seed admin | đặt lúc khởi tạo kho trống | không đổi (chạy 1 lần, không có người gọi) |
+| `database.js:1038–1043` seed admin | đặt admin / admin123 role owner | không đổi (ngoài Phạm vi). **[Sửa sau soát vòng 3 — câu cũ "chạy 1 lần, không có người gọi" SAI (K1):** `initDatabase` (database.js:38) gọi `seedDefaultData` MỖI lần khởi động, tạo lại admin / admin123 khi không có tên `admin` → ghi Phát hiện GẤP.] |
 | `nd/cauNoi.js:13–14`, `nd/xacThuc.js:26` | /api/nd ĐỌC + so (đã có giới hạn) | không đổi (Cấm); phát hiện: vé nd KHÔNG hết khi đổi mật khẩu POS — ghi Phát hiện |
 | `routes/backup.js:87` + `/restore` | ghi đè `pos_users` (chỉ owner) | không đổi (P5) |
 | `middleware/auth.js:41–45` | đọc user mỗi yêu cầu | P5 |
