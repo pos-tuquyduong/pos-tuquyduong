@@ -99,3 +99,14 @@ GIT: `git log --oneline -2` → `ac884f67 GON-MENU-2: cập nhật hồ sơ sau 
 **Dọn:** không đề xuất xoá lời dặn nào (K1 bổ sung 11.11 "cập nhật mọi con số sau mỗi vòng sửa" vẫn đúng và cổng A16 / A17 chỉ canh số ca / tên đột biến, chưa canh số trong báo cáo).
 
 HEAD ĐÃ KIỂM: ac884f67
+
+## Chat bàn 44 soát lần cuối (02.12.2026 07:20)
+- Đọc diff: App.jsx (/settings trần / thẻ lạ → /quan-ly, thẻ hợp lệ qua theCaiDat.js MỘT nguồn), Kho/index.jsx (mỗi lúc một hàng, "← Việc hằng ngày"), DanhSachMon
+  (công tắc quầy / App + số phần topping trong bút chì nhóm), NhomGiaBan → tab "Giá bán", menu.js bỏ LOI_TAT + khối Tiền & báo cáo. Chỉ client — không đụng server.
+- Ghép main 159e8aed (#125, #126 KHO-THE-1): xung đột chỉ client/dist/index.html → build lại; Kho/index.jsx tự ghép đúng (KHO-THE-1 không đổi hàng tab).
+  Trên head: GONMENU2 63/0 · GONMENU1 79/0 · KHOTHE1 104/0 · KHOMON1 121/0 · GIAODIEN4b 61/0 · ANHMON2 26/0. `--day-du` PASS 152 · FAIL 1 (thu_NDAPI1 — môi trường
+  hộp cát chat, y trên main).
+- Hai chỗ máy tự chọn (bánh răng lucide thay "⚙"; dòng Cổng QR lên đầu Quản lý, chỉ manage_settings) — chat đồng ý. Câu SanPham.jsx:150 (tạo nhóm nhanh từ form món):
+  chat đề xuất GIỮ (cùng màn Món & công thức, như tạo nguyên liệu trong công thức) — chờ chủ quán.
+
+HEAD ĐÃ KIỂM: 3de80913
