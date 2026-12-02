@@ -94,7 +94,7 @@ function dungAm({ giaiMaLoi = false } = {}) {
   class AC {
     constructor() { n.tao = (n.tao || 0) + 1; this.currentTime = 0; this.destination = {}; }
     resume() { n.resume = (n.resume || 0) + 1; }
-    close() {}
+    close() { n.dong = (n.dong || 0) + 1; }
     createOscillator() { n.dao++; return { frequency: {}, connect() {}, start() {}, stop() {} }; }
     createBufferSource() { n.nguon++; return { buffer: null, connect() {}, start() { n.batDau = (n.batDau || 0) + 1; }, stop() {} }; }
     createGain() { return { gain: { setValueAtTime: (v) => n.gain.push(v), exponentialRampToValueAtTime() {}, value: 0 }, connect() {} }; }
@@ -224,6 +224,10 @@ async function main() {
       const x = await tai(buf, { ten: 'gia-' + ten.length + '.mp3' });   // tên hợp lệ (≤ 40): ca đỏ phải đỏ vì KIỂU tệp, không vì tên quá dài
       k(`A10 ${ten} → 400 AM_THANH_KHONG_HOP_LE`, la(x, 400, 'AM_THANH_KHONG_HOP_LE') && !!x.j.error, moTa(x));
     }
+    const NHAN_KHONG = ['heic', 'heix', 'hevc', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1', 'avif', 'avis', 'qt  ', 'M4V ', 'cmfc'];
+    const lot = [];
+    for (const nhan of NHAN_KHONG) { const x = await tai(ftyp(nhan, 2000, 'k' + nhan), { ten: 'k ' + nhan.trim() }); if (!la(x, 400, 'AM_THANH_KHONG_HOP_LE')) lot.push(nhan); }
+    k(`A10b nhãn ftyp của ảnh (heic · heix · mif1 · msf1 · avif · avis…) / mov / video (qt · M4V · cmfc) → từ chối (${NHAN_KHONG.length} nhãn)`, !lot.length, 'lọt: ' + lot.join(', '));
     const kieuKhai = await goi('POST', '/api/pos/am-thanh?ten=Gia&thoi_luong_ms=100', { tk: tkChu, kieu: 'audio/mpeg', than: png(3000) });
     k('A11 khai Content-Type audio/mpeg mà thân là ảnh → vẫn 400 (kiểm theo BYTE, bỏ qua lời khai)', la(kieuKhai, 400, 'AM_THANH_KHONG_HOP_LE'), moTa(kieuKhai));
     k('A12 các ca bị từ chối KHÔNG ghi gì', (await soHang()) === 0);
@@ -392,6 +396,7 @@ async function main() {
     const M = await dungModul(path.join(CLIENT, 'components', 'DonAppNoi.jsx'));
     k('F0 DonAppNoi vẫn xuất keuChuong · mayOQuan · datMayOQuan · AM_LUONG_MAC_DINH, có thêm keuViec, và HẾT TIENG_CHUONG (danh sách tiếng do máy chủ trả — một chỗ)',
       ['keuChuong', 'mayOQuan', 'datMayOQuan', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => x in M) && !('TIENG_CHUONG' in M), Object.keys(M).join(','));
+    k('F0b AM_LUONG_MAC_DINH quầy = máy chủ (một quy tắc — hai bản chép phải bằng nhau)', M.AM_LUONG_MAC_DINH === require(path.join(MAY_CHU, 'utils', 'amThanh.js')).AM_LUONG_MAC_DINH, String(M.AM_LUONG_MAC_DINH));
     if (typeof M.keuChuong !== 'function') return;
     let goiLayByte = [];
     const byte = new ArrayBuffer(16);
@@ -415,11 +420,11 @@ async function main() {
     let thu6 = 0;
     globalThis.__gia.api.layByte = async () => { thu6++; throw new Error('mat mang'); };
     await M.keuChuong('tai:8', 70, '/api/pos/am-thanh/8/ffffffffffff');
-    k('F6 A4: tải byte lỗi → KÊU DING (không im lặng, không ném lỗi ra ngoài)', thu6 === 1 && am.dao === 1 && (am.batDau || 0) === 0, JSON.stringify({ thu6, ...am }));
+    k('F6 A4: tải byte lỗi → KÊU DING (không im lặng, không ném lỗi ra ngoài)', thu6 === 1 && am.dao === 1 && (am.batDau || 0) === 0 && am.tao === 1, JSON.stringify({ thu6, ...am }));
     am = dungAm({ giaiMaLoi: true });
     globalThis.__gia.api.layByte = async () => byte.slice(0);
     await M.keuChuong('tai:9', 70, '/api/pos/am-thanh/9/eeeeeeeeeeee');
-    k('F7 A4: giải mã / phát lỗi (định dạng máy này không đọc được) → KÊU DING (có thử giải mã thật)', am.giaiMa === 1 && am.dao === 1 && (am.batDau || 0) === 0, JSON.stringify(am));
+    k('F7 A4: giải mã / phát lỗi (định dạng máy này không đọc được) → KÊU DING (có thử giải mã thật)', am.giaiMa === 1 && am.dao === 1 && (am.batDau || 0) === 0 && am.tao === 1, JSON.stringify(am));
     let thuLai = 0;
     am = dungAm();
     globalThis.__gia.api.layByte = async () => { thuLai++; if (thuLai === 1) throw new Error('lan 1 hong'); return byte.slice(0); };
@@ -467,6 +472,20 @@ async function main() {
     await M.keuViec('ck_ve');
     k('F18 việc tự kêu (không phải nút thử) vẫn chỉ tạo đúng 1 AudioContext', am.tao === 1 && am.dao === 1, JSON.stringify(am));
     globalThis.__gia.api.get = async () => { throw new Error('khong doc duoc cau hinh'); };
+    am = dungAm();
+    globalThis.__gia.api.get = async () => cauHinh([viecCk({ ma: 'viec_la' })]);
+    await M.keuViec('ck_ve', { thu: true });
+    k('F19 nút thử, máy chủ không có việc đó → AudioContext đã tạo trong cú bấm được ĐÓNG (không để rò)', am.tao === 1 && am.dong === 1 && am.dao === 0, JSON.stringify(am));
+    am = dungAm();
+    globalThis.__gia.api.get = async () => { throw new Error('khong doc duoc cau hinh'); };
+    try { await M.keuViec('ck_ve', { thu: true }); } catch { /* đúng: thử thì ném */ }
+    k('F20 nút thử, không đọc được cấu hình → AudioContext của cú bấm được ĐÓNG', am.tao === 1 && am.dong === 1, JSON.stringify(am));
+    am = dungAm(); goiLayByte = [];
+    const acBam = new globalThis.AudioContext();
+    await M.keuChuong('tai:7', 0, '/api/pos/am-thanh/7/abcdef012345', acBam);
+    k('F21 âm lượng 0 mà đã có AudioContext của cú bấm → ĐÓNG, không tải, không phát', am.dong === 1 && !goiLayByte.length && am.dao === 0 && (am.batDau || 0) === 0, JSON.stringify(am));
+    am = dungAm();
+    globalThis.__gia.api.get = async () => { throw new Error('khong doc duoc cau hinh'); };
     let nemThu = false;
     try { await M.keuViec('ck_ve', { thu: true }); } catch { nemThu = true; }
     k('F15 nút thử: không đọc được cấu hình → NÉM lỗi để màn Đơn App báo (giữ hành vi "thử chuông" cũ, BAO-1a)', nemThu);
@@ -511,6 +530,10 @@ async function main() {
         k('G26b tronNhap: việc ĐANG sửa dở (khác bản chụp lần trước) được GIỮ nguyên', JSON.stringify(r1.ck_ve) === JSON.stringify(V(true, 'chuong', 40)), JSON.stringify(r1.ck_ve));
         const r2 = tron({}, moi, null);
         k('G26c tronNhap: lần nạp đầu (chưa có nháp, chưa có bản chụp) → lấy hết từ máy chủ', JSON.stringify(r2) === JSON.stringify({ don_app: V(true, 'bip', 70), ck_ve: V(false, 'ding', 70) }), JSON.stringify(r2));
+        const nhap1 = (khac) => tron({ don_app: { ...V(true, 'ding', 70), ...khac }, ck_ve: V(false, 'ding', 70) }, moi, goc1).don_app;
+        k('G26g tronNhap: CHỈ sửa dở âm lượng (kéo thanh trượt) → giữ', JSON.stringify(nhap1({ am_luong: 30 })) === JSON.stringify(V(true, 'ding', 30)), JSON.stringify(nhap1({ am_luong: 30 })));
+        k('G26h tronNhap: CHỈ sửa dở bật / tắt → giữ', JSON.stringify(nhap1({ bat: false })) === JSON.stringify(V(false, 'ding', 70)), JSON.stringify(nhap1({ bat: false })));
+        k('G26i tronNhap: CHỈ sửa dở tiếng → giữ', JSON.stringify(nhap1({ tieng: 'chuong' })) === JSON.stringify(V(true, 'chuong', 70)), JSON.stringify(nhap1({ tieng: 'chuong' })));
         const r3 = tron({ don_app: V(true, 'ding', 70) }, moi, goc1);
         k('G26d tronNhap: việc mới xuất hiện ở máy chủ mà nháp chưa có → lấy từ máy chủ', JSON.stringify(r3.ck_ve) === JSON.stringify(V(false, 'ding', 70)), JSON.stringify(r3));
       } else k('G26a–d tronNhap có xuất', false);
@@ -554,6 +577,7 @@ async function main() {
     const api = docCl('utils/api.js');
     const iBy = api.indexOf('async layByte('), thanBy = iBy >= 0 ? api.slice(iBy, api.indexOf('\n  }\n', iBy)) : '';   // chỉ THÂN hàm layByte (không lẫn download bên cạnh)
     k('G24 api.js có layByte, thân hàm lấy byte QUA goiFetch và không có fetch trần (bánh cóc NGUONG_FETCH canh phần còn lại)', thanBy.length > 40 && /\bgoiFetch\(/.test(thanBy) && !/(^|[^\w.])fetch\(/.test(thanBy));
+    k('G29 layByte có hạn giờ (AbortController) — mạng treo thì rơi về Ding, không treo mãi trong bộ nhớ', /AbortController/.test(thanBy) && /abort\(\)/.test(thanBy) && /clearTimeout/.test(thanBy));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
