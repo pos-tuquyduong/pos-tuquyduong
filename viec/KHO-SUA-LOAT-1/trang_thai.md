@@ -58,6 +58,8 @@
 | vòng sửa 1: mã lỗi chỉnh tay KHONG_CO_QUYEN | VS-MA-CHINH-TAY |
 | vòng sửa 2: nhật ký ngưỡng theo đơn vị hiện | BV-NGUONG-DON-VI-HIEN |
 | vòng sửa 2: cờ xoa_duoc cùng vị từ câu xoá (NCC_CHUA_DUNG) | VS-XOA-DUOC-DEM (đưa đúng lỗi cũ: màn tự đếm NL + lô chưa huỷ) |
+| vòng sửa 4: "đã đổi?" MỘT hàm chung.daDoiChu (chữ THÔ) cho thẻ · bảng · NCC | VS-DA-DOI-GON · BV-DA-DOI-THE |
+| vòng sửa 4: Tồn kho ngưỡng theo đơn vị hiện | BV-TON-NGUONG-HIEN |
 
 Sau vòng sửa 1 (HEAD 732957ab): 32 đột biến · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0 (lần chạy đủ có VS-CU-GHI-DE HỎNG vì neo cũ — code vòng 1 đổi dòng đó; sửa neo,
 chạy lại riêng: BẮT; đối chứng xanh 70 · 0).
@@ -220,6 +222,18 @@ BÀI HỌC:
 ```
 (Ghi chú phiên chính: phần kiểm lỗi vòng 2 / soát lại toàn bộ / nghiệm thu rút gọn các dòng ✓; lỗi, nghi ngờ, bài học giữ nguyên ý.)
 
+## Vòng sửa 4 (theo soát vòng 3 — ĐẠT, 4 lỗi NHẸ; LUAT §6.5: sửa trong phiếu, không gọi agent soát nữa)
+- Lỗi 1 → TonKho.jsx "dưới tối thiểu" theo đơn vị HIỆN + chữ đơn vị (như thẻ). Ca V4c + BV-TON-NGUONG-HIEN; chup_f4: Táo đỏ ngưỡng 2 kg hiện "2.000 g" (✓).
+- Lỗi 2 → chú thích NhaCungCap.jsx ghi đúng vị từ xoá (không nguyên liệu, không phiếu nào — nút theo cờ xoa_duoc).
+- Lỗi 3 + 4 → `chung.daDoiChu(go, tho)`: MỘT vị từ "đã đổi?" (chữ THÔ) cho thẻ, bảng sửa loạt, màn NCC. Ca V4a (tính toán: gõ lại y hệt "Bột thử " → không đổi)
+  + V4b (ba màn đều gọi) + VS-DA-DOI-GON, BV-DA-DOI-THE; chup_f4 kịch bản THẺ: tên cũ "Gừng  ", chỉ đổi nhóm → hộp xem lại 1 dòng (✓) — hết CHƯA KIỂM phía thẻ.
+- Kiểm lại: bài mới 75 · 0 (gốc 10 · 65); đột biến 37 · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0; chup_f4 9/9 ✓, tràn ngang 0 px; `npm test -- --day-du` PASS 153 · FAIL 0 ·
+  CẢNH BÁO 1. Vấp khi chạy: chup_f4 nút "Quay lại" trùng nút lùi của thẻ → giới hạn trong hộp thoại.
+- Nghi ngờ vòng 3 không sửa (lý do): lý do là chữ tự do nhân viên đọc được (D2 chỉ ẩn dòng giá — đúng chữ phiếu; ghi Phát hiện); dòng dẫn "Ai được làm gì" với quản lý
+  không có manage_permissions (không sai luật); API gửi cùng lượt đổi đơn vị + ngưỡng (màn không gửi kiểu này); biểu tượng 📱 nhóm (có sẵn).
+
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Câu hỏi
 (chưa có)
 
@@ -240,6 +254,8 @@ BÀI HỌC:
 - Đối soát: sửa "giá hiện hành" làm đổi số tiền hao hụt tính sau đó và giá lô kiểm kê thừa (haoHut / kiemKe đọc gia_nhap). Mỗi lần sửa có nhật ký + Diễn biến
   (cam khi không phải chủ quán); chưa có dòng đối soát riêng — nếu chủ quán muốn, thêm vào màn Đối soát ở việc sau.
 - gia_nhap nhận số lẻ (vd 1.5 đ/kg) như đường PUT cũ — LUAT §2 "số tiền là số nguyên đồng"; đơn vị là đ / đơn vị lưu nên chưa chắc là lỗi. Hỏi chủ quán ở việc sau.
+- Nhật ký sửa với nhân viên: dòng giá bị ẩn (D2) nhưng LÝ DO của lượt vẫn hiện — lý do là chữ tự do, ai ghi "giá lên 200k" thì nhân viên đọc được. Đúng chữ phiếu;
+  nếu chủ quán muốn kín hơn: ẩn cả lượt có dòng giá, hoặc ẩn lý do với nhân viên — việc sau.
 - Thẻ + màn NCC: lỗi lưu hiện CẢ trong hộp lý do (giữ chữ đã gõ — TheNguyenLieu.jsx loiHop, NhaCungCap.jsx lam) LẪN thông báo chung (BAO-1a). Bảng sửa loạt
   khác (sửa theo soát vòng 2 — câu cũ ghi sai): lỗi ĐÓNG hộp, hiện ở thanh đỏ trên bảng + tô dòng lỗi (SuaLoat.jsx luu → setXem(false)), lý do phải gõ lại —
   cố ý để thấy dòng tô đỏ và ô đang sửa.
