@@ -151,6 +151,16 @@ async function main() {
     .filter((f) => !ghiV22.includes('`' + f));
   k('v23: 3 cửa giao đúng token, `giao` ở /don + /don/:ma, ma_loi không còn CHUA_GIAO; "Ghi chú v23" nhắc đủ trạng thái giao; nhật ký có dòng v23',
     thieuV22.length === 0 && thieuChuV22.length === 0 && /^- v23 ·/m.test(cat(md, '## Nhật ký')), [...thieuV22, ...thieuChuV22].join(', '));
+  // v25 (ANH-MON-2): `khach.co_pin` ở GET /toi (khối máy đọc + dòng bảng chữ + mục "Ghi chú v25"), cỡ ảnh món mới ở "Ghi chú v21", nhật ký có dòng v25
+  const ghiV25 = cat(md, '### Ghi chú v25', '### Ghi chú v22');
+  const ghiV21 = cat(md, '### Ghi chú v21', '### Ghi chú v4');
+  const dongToi = bangChu.split('\n').find((l) => l.includes('`GET /toi`')) || '';
+  k('v25: /toi ghi khach.co_pin (khối máy đọc + dòng bảng chữ) và KHÔNG ghi pin_code / băm; nhật ký có dòng v25; PHIEN_BAN ≥ 25',
+    traCua('/toi').includes('khach.co_pin') && dongToi.includes('co_pin') && !traCua('/toi').some((d) => /pin_code|pin_sai|pin_khoa/.test(d)) && /^- v25 ·/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 25,
+    `${traCua('/toi').includes('khach.co_pin')} · ${dongToi.includes('co_pin')} · v${HD.phien_ban}`);
+  k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
+    ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
+    `${ghiV25.length} · ${ghiV21.length}`);
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 

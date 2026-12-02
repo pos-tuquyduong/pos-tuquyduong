@@ -423,15 +423,17 @@ async function main() {
   k('B2a nút "Chụp hoá đơn" accept image/* capture environment; hiện "≈ … (gốc …)"', /Chụp hoá đơn/.test(nh) && /accept="image\/\*"/.test(nh) && /capture="environment"/.test(nh) && /gốc /.test(nh));
   k('E1c lời nút không còn "chờ người khác duyệt"', !/chờ người khác duyệt/.test(nh) && nh.length > 0);
   const anh = doc(path.join(kd, 'anh.js'));
-  k('B2b thu nhỏ MỘT chỗ (anh.js): hoá đơn cạnh dài 1280, JPEG 0,6; ảnh món 400 vuông 0,7', /CANH_HOA_DON = 1280\b/.test(anh) && /CHAT_LUONG_HOA_DON = 0\.6\b/.test(anh)
-    && /CO_ANH = 400\b/.test(anh) && /CHAT_LUONG_ANH = 0\.7\b/.test(anh) && /image\/jpeg/.test(anh) && /export async function thuNhoAnh/.test(anh));
+  k('B2b thu nhỏ MỘT chỗ (anh.js): hoá đơn cạnh dài 1280, JPEG 0,6; ảnh món tối đa 1000 vuông 0,7', /CANH_HOA_DON = 1280\b/.test(anh) && /CHAT_LUONG_HOA_DON = 0\.6\b/.test(anh)
+    && /CO_ANH = 1000\b/.test(anh) && /CHAT_LUONG_ANH = 0\.7\b/.test(anh) && /image\/jpeg/.test(anh) && /export async function thuNhoAnh/.test(anh));
   k('B2c SanPham.jsx + NhanHang.jsx dùng chung thuNhoAnh (không chép hàm)', /import \{[^}]*thuNhoAnh[^}]*\} from '\.\/anh'/.test(doc(path.join(kd, 'SanPham.jsx'))) && /from '\.\/anh'/.test(nh)
     && !/function thuNhoAnh/.test(doc(path.join(kd, 'SanPham.jsx'))));
   const tnl = doc(path.join(kd, 'TheNguyenLieu.jsx'));
   const postTnl = [...tnl.matchAll(/api\.(post|put|delete)\(\s*[`'"]([^`'"]+)/g)].map((m) => m[2]);
-  k('D2a thẻ: ba nút "＋ Nhận hàng" · "− Xuất / hao hụt" · "Chỉnh tồn", đi đúng đường có sẵn (không đường ghi mới)',
-    /＋ Nhận hàng/.test(tnl) && /− Xuất \/ hao hụt/.test(tnl) && /Chỉnh tồn/.test(tnl) && postTnl.length >= 2
-    && postTnl.every((d) => ['/kho/phieu-nhan', '/kho/phieu-phat-sinh'].includes(d)) && /ChinhTonTay/.test(tnl), js(postTnl));
+  // KHO-THE-1 (LUAT §6.8 — thẻ thành chỗ thêm / sửa / nhập): "＋ Nhận hàng" thành "+ Nhập" mở NGAY trong thẻ; đường ghi nhập / xuất VẪN là đường có sẵn,
+  // thêm / sửa / xoá nguyên liệu là đường /kho/nguyen-lieu sẵn có (danh sách cho phép so BẰNG từng đường)
+  k('D2a thẻ: ba nút "+ Nhập" · "− Xuất / hao hụt" · "Chỉnh tồn", nhập / xuất đi đúng đường có sẵn; thêm / sửa / xoá qua /kho/nguyen-lieu',
+    /\+ Nhập</.test(tnl) && /− Xuất \/ hao hụt/.test(tnl) && /Chỉnh tồn/.test(tnl) && postTnl.includes('/kho/phieu-nhan') && postTnl.includes('/kho/phieu-phat-sinh')
+    && postTnl.every((d) => ['/kho/phieu-nhan', '/kho/phieu-phat-sinh', '/kho/nguyen-lieu', '/kho/nguyen-lieu/${n.id}'].includes(d)) && /ChinhTonTay/.test(tnl), js(postTnl));
   const ct = doc(path.join(kd, 'ChinhTonTay.jsx'));
   k('D2b Chỉnh tồn: MỘT khối dùng chung cho Tồn kho và thẻ (/kho/chinh-tay), chỉ hiện khi duoc_chinh_tay', /\/kho\/chinh-tay/.test(ct) && /ChinhTonTay/.test(doc(path.join(kd, 'TonKho.jsx')))
     && !/\/kho\/chinh-tay/.test(doc(path.join(kd, 'TonKho.jsx'))) && /duoc_chinh_tay/.test(tnl));

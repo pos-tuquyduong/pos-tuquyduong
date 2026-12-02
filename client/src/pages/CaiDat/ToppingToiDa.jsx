@@ -1,4 +1,4 @@
-// TOPPING-2 — Cài đặt → Giá bán: số phần tối đa mỗi topping trong một ly (khoá `topping_toi_da_phan`). Để trống = mặc định.
+// TOPPING-2 — Kho › Thiết lập › Món & công thức › bút chì nhóm Topping (GON-MENU-2; trước đó ở tab Giá bán, và trước nữa ở Cài đặt → Giá bán): số phần tối đa mỗi topping trong một ly (khoá `topping_toi_da_phan`). Để trống = mặc định.
 // Quầy và App KH cùng đọc số này từ máy chủ (menu); máy chủ kiểm lại khi lưu và khi tạo đơn. Lưu cần quyền manage_settings (máy chủ chặn lần nữa).
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';

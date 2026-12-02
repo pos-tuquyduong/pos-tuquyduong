@@ -1,27 +1,41 @@
 /**
  * KHO-MON-1 A1 · A2 · C4 · D2 — danh sách món theo NHÓM MÓN (= tab quầy / App, pos_nhom_mon, đúng thứ tự); "Chưa xếp nhóm" cuối.
- * Ngay trong danh sách: "+ Nhóm mới", bút chì đổi tên, ↑ ↓ thứ tự nhóm (route NHOM-MON-1), "Sắp thứ tự" món trong nhóm (/thu-tu-mon).
+ * Ngay trong danh sách: "+ Nhóm mới", bút chì (đổi tên · Hiện ở quầy · Hiện trên App · xoá nhóm rỗng), ↑ ↓ thứ tự nhóm (route NHOM-MON-1), "Sắp thứ tự" món trong nhóm (/thu-tu-mon).
+ * GON-MENU-1 B5: nhóm KHÔNG còn món nào (kể cả món ẩn) có nút "Xoá nhóm" ở bút chì.
+ * GON-MENU-2: đây là chỗ DUY NHẤT quản lý nhóm món (bảng Nhóm món ở "Giá bán" đã bỏ). Bút chì của nhóm Topping cố định chỉ mở "Số phần tối đa mỗi topping / ly" (không đổi tên / xoá /
+ * công tắc); dòng "Khách thấy trên App: …" (chủ / quản lý) ở đầu danh sách = kết quả thật của /products/nhom/xem-truoc. B6: trong "Sắp thứ tự" có
+ * nút "Xếp theo bán chạy (30 ngày)" — máy chủ đếm số phần, màn xếp (xepBanChay) rồi lưu bằng CÙNG đường PUT /products/nhom-thu-tu.
  * Chip "Chưa sẵn sàng bán N" = đúng danh sách + số máy chủ trả (/kho/mon-chua-san — cùng vị từ quầy chặn bán), không xét lại ở màn.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, TriangleAlert } from 'lucide-react';
 import { api } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import AnhMon from '../BanHang/AnhMon';
-import { boDau } from './chung';
+import ToppingToiDa from '../CaiDat/ToppingToiDa';
+import { boDau, soMonNhom, xepBanChay } from './chung';
 
 const KIEU = { pha_tai_cho: 'Pha khi có đơn', lam_san: 'Làm sẵn' };   // không có trong bảng = chưa định lượng
 // Giá NULL = chưa có giá; giá 0 thật (hàng tặng) hợp lệ. MỘT vị từ cho cả số đếm lẫn lọc.
 const chuaCoGia = (p) => !!p.is_active && p.price === null;
 
 export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
+  const { hasPermission } = useAuth();
+  const duocSua = hasPermission('manage_settings');   // công tắc hiện quầy / App: máy chủ kiểm quyền này lần nữa
   const [chuaSan, setChuaSan] = useState({ ids: new Set(), so: 0 });
   useEffect(() => {
     api.get('/kho/mon-chua-san').then((r) => setChuaSan({ ids: new Set(r.mon.map((m) => m.san_pham_id)), so: r.so })).catch((e) => baoLoiTu('tải món chưa sẵn sàng', e));
   }, [dl]);
+  const [xem, setXem] = useState(null);   // GON-MENU-2: đúng danh sách khách thấy trên App (CÙNG hàm menuApp ở máy chủ), tải lại mỗi khi dl đổi (bật / tắt hiện App, đổi tên, thứ tự); null = chưa tải xong → không vẽ dòng (không bịa "chưa có món nào")
+  useEffect(() => {
+    quanLy && api.get('/products/nhom/xem-truoc').then((r) => setXem(r.data || [])).catch((e) => { setXem(null); baoLoiTu('tải nhóm khách thấy trên App', e); });   // tải hỏng → không vẽ dòng (không để số cũ nói sai)
+  }, [dl, quanLy]);
+  const nhomTrenApp = [...new Map((xem || []).map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState(null);   // null | 'gia' | 'san'
   const [sapXep, setSapXep] = useState(false);
+  const [dem, setDem] = useState({});   // B6: { mã nhóm: số phần 30 ngày } sau khi bấm Xếp theo bán chạy — chỉ hiện khi đang sắp
   const [nhap, setNhap] = useState(null);   // { ma: null (nhóm mới) | mã nhóm, ten }
   const [dang, setDang] = useState(false);
   const nhom = dl.nhom_mon;
@@ -35,19 +49,32 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
       .filter((n) => n.mon.length || (n.ma && !t && !loc));
   }, [dl, nhom, tim, loc, chuaSan]);
 
-  const lam = async (viec, loiBao, viecLoi) => {
+  const lam = async (viec, loiBao, viecLoi, giuMo) => {   // giuMo: bật / tắt công tắc xong KHÔNG đóng bút chì
     if (dang) return;
     setDang(true);
-    try { await viec(); baoXong(loiBao); setNhap(null); await tai(); } catch (e) { baoLoiTu(viecLoi, e); } finally { setDang(false); }
+    try { await viec(); baoXong(loiBao); if (!giuMo) setNhap(null); await tai(); } catch (e) { baoLoiTu(viecLoi, e); } finally { setDang(false); }
   };
+  const nhomSua = nhap?.ma ? nhom.find((g) => g.ma === nhap.ma) : null;
+  // GON-MENU-2: CÙNG route NHOM-MON-1 mà bảng Nhóm món cũ (NhomGiaBan) từng gọi — không route mới
+  const batQuay = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_quay: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm ở quầy' : 'Đã ẩn nhóm ở quầy', 'đổi hiện ở quầy', true);
+  const batApp = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_app: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm trên App' : 'Đã ẩn nhóm trên App', 'đổi hiện trên App', true);
   const luuNhom = () => (nhap.ma
     ? lam(() => api.put(`/products/nhom/${nhap.ma}`, { ten: nhap.ten }), 'Đã đổi tên nhóm', 'đổi tên nhóm')
     : lam(() => api.post('/products/nhom', { ten: nhap.ten }), `Đã thêm nhóm ${nhap.ten}`, 'thêm nhóm'));
+  const datThuTuNhom = (ma) => api.put('/products/nhom-thu-tu', { ma });   // MỘT đường lưu thứ tự nhóm (một giao dịch ở máy chủ) cho ↑ ↓ và cho xếp theo bán chạy
   const doiNhom = (i, d) => {
     const ma = nhom.map((n) => n.ma);
     [ma[i], ma[i + d]] = [ma[i + d], ma[i]];
-    return lam(() => api.put('/products/nhom-thu-tu', { ma }), 'Đã đổi thứ tự nhóm', 'đổi thứ tự nhóm');
+    return lam(() => datThuTuNhom(ma), 'Đã đổi thứ tự nhóm', 'đổi thứ tự nhóm');
   };
+  const xepBan = () => lam(async () => {
+    const r = await api.get('/products/nhom/ban-chay');
+    const d = Object.fromEntries(r.data.map((x) => [x.ma, x.so_phan]));
+    await datThuTuNhom(xepBanChay(nhom, d));
+    setDem(d);   // chỉ hiện số phần khi thứ tự đã đổi thật
+  }, 'Đã xếp nhóm theo bán chạy 30 ngày — vẫn đổi tay được bằng ↑ ↓', 'xếp nhóm theo bán chạy');
+  const con = nhap?.ma ? soMonNhom(dl, nhap.ma) : 0;   // B5: số món (kể cả ẩn) của nhóm đang sửa
+  const xoaNhom = () => lam(() => api.delete(`/products/nhom/${nhap.ma}`), 'Đã xoá nhóm', 'xoá nhóm');   // bước 2 sau khi bấm "Xoá nhóm" (hỏi lại ngay trong màn, không window.confirm)
   const doiMon = (n, i, d) => {   // gửi ĐỦ mọi món của nhóm (cả món ẩn) theo thứ tự mới — máy chủ kiểm đủ
     const id = dl.san_pham.filter((p) => p.category === n.ma).map((p) => p.id);
     const a = id.indexOf(n.mon[i].id), b = id.indexOf(n.mon[i + d].id);
@@ -70,18 +97,37 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
           {soGia > 0 && chip('gia', `${soGia} món chưa có giá`)}
         </div>
       )}
+      {quanLy && xem && <p className="kho-nho">Khách thấy trên App: {nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length})`).join(' · ') : 'chưa có món nào'}</p>}
       <div className="kho-hang">
         <input className="input" placeholder="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
         {quanLy && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}
         {quanLy && <button className="btn btn-outline" onClick={() => setNhap({ ma: null, ten: '' })}>+ Nhóm mới</button>}
-        {quanLy && <button className="kho-chip" aria-pressed={sapXep} onClick={() => setSapXep(!sapXep)}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
+        {quanLy && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
+        {sapXep && quanLy && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
       </div>
-      {nhap && (
+      {nhap?.coDinh && (
+        <div style={{ marginTop: '0.5rem' }}>
+          <ToppingToiDa />
+          <button className="btn btn-outline" onClick={() => setNhap(null)}>Đóng</button>
+        </div>
+      )}
+      {nhap && !nhap.coDinh && (
         <div className="kho-hang" style={{ marginTop: '0.5rem' }}>
           <input className="input" autoFocus maxLength={40} placeholder={nhap.ma ? 'Tên nhóm' : 'Tên nhóm mới — thành một tab ở quầy và App'} value={nhap.ten}
             onChange={(e) => setNhap({ ...nhap, ten: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && nhap.ten.trim()) luuNhom(); }} />
           <button className="btn btn-primary" disabled={dang || !nhap.ten.trim()} onClick={luuNhom}>{dang ? 'Đang lưu…' : 'Lưu nhóm'}</button>
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Huỷ</button>
+          {nhap.ma && !nhap.xoa && <button className="btn btn-outline" disabled={dang || con > 0} onClick={() => setNhap({ ...nhap, xoa: true })}>Xoá nhóm</button>}
+          {nhap.ma && nhap.xoa && <>
+            <span className="kho-nho">Xoá hẳn nhóm này?</span>
+            <button className="btn btn-primary" disabled={dang || con > 0} onClick={xoaNhom}>Xoá hẳn</button>
+            <button className="btn btn-outline" onClick={() => setNhap({ ...nhap, xoa: false })}>Thôi</button>
+          </>}
+          {con > 0 && <span className="kho-nho">còn {con} món (kể cả món ẩn) — chuyển món sang nhóm khác trước</span>}
+          {nhomSua && <>
+            <label className="kho-nho"><input type="checkbox" checked={!!nhomSua.hien_quay} disabled={!duocSua || dang} onChange={(e) => batQuay(e.target.checked)} /> Hiện ở quầy</label>
+            <label className="kho-nho"><input type="checkbox" checked={!!nhomSua.hien_app} disabled={!duocSua || dang} onChange={(e) => batApp(e.target.checked)} /> Hiện trên App</label>
+          </>}
         </div>
       )}
       {theoNhom.map((n) => {
@@ -90,7 +136,9 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
           <div key={n.ma ?? 'chua'}>
             <div className="kho-nhom-dau">
               <h3 className="card-title">{n.ten}</h3>
-              {quanLy && n.ma && !n.co_dinh && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Đổi tên nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten })}><Pencil size={14} /></button>}
+              {n.co_dinh && <span className="kho-nho">nhóm cố định</span>}
+              {quanLy && n.ma && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Sửa nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten, coDinh: !!n.co_dinh })}><Pencil size={14} /></button>}
+              {sapXep && dem[n.ma] != null && <span className="kho-nho">{dem[n.ma]} phần</span>}
               {quanLy && sapXep && n.ma && <>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm lên" disabled={dang || i <= 0} onClick={() => doiNhom(i, -1)}>↑</button>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm xuống" disabled={dang || i >= nhom.length - 1} onClick={() => doiNhom(i, 1)}>↓</button>
