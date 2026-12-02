@@ -92,3 +92,12 @@ Trên gốc (dot_bien.py --goc):
 MÃ THOÁT trên code gốc b8a9cbd: 1
 Trên code ĐÃ VÁ (HEAD 462594fa): node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
 SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
+
+═══ 4. VÒNG SỬA 2 (sau /ra-soat vòng 2) — A3.12 thêm POST display_name object, A3.8b kiểm đúng mã (commit 56d98d98 trở về trước) ═══
+Trên gốc (dot_bien.py --goc):
+  ✗ A3.12 … máy chủ KHÔNG sập (tiến trình con)  — [null,"SIGABRT",null,"… thread '<unnamed>' panicked …"]
+  ✗ A3.8b owner đang bật cuối tự hạ mình → 403 KHONG_TU_DOI_VAI_TRO, vẫn owner  — "401 USER_NOT_FOUND"
+5 đạt · 65 hỏng
+MÃ THOÁT trên code gốc b8a9cbd: 1
+Trên code ĐÃ VÁ: node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
