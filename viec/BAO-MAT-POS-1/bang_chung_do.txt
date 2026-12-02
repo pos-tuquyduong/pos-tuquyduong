@@ -61,6 +61,11 @@ MÃ THOÁT trên code gốc b8a9cbd: 1
 Trên code ĐÃ VÁ (HEAD a99a106d): node cong_cu/thu_BAOMATPOS1.js → 65 đạt · 0 hỏng
 SỐ CA thu_BAOMATPOS1.js: 65
 
+CHẠY LẠI sau khi đổi bài (commit 023fdec6 — bỏ vai trò object khỏi A3.4: thiếu phép kiểm thì CSDL sập cả tiến trình):
+  trên gốc (dot_bien.py --goc):  ✗ A3.4 tạo với vai trò lạ (admin / OWNER / rỗng) → 400 …  — ["401 USER_NOT_FOUND" ×3] · 5 đạt · 60 hỏng · MÃ THOÁT 1
+  trên code đã vá (HEAD 023fdec6): 65 đạt · 0 hỏng
+SỐ CA thu_BAOMATPOS1.js: 65 (không đổi)
+
 ═══ 2. cong_cu/thu_NDAPI1.js (bài CŨ sửa — hành vi chủ quán duyệt đổi: Q2 tắt / bật thì vé quầy cũ hết) ═══
 Bài GỐC (b8a9cbd) chạy trên code MỚI: ĐỎ ở J4 (vé quản lý ký kiểu cũ sau khi F4 khoá / mở → 401 INVALID_TOKEN thay vì 403) — npm test lượt đầu:
   ✗ J4 không PIN / PIN sai → 400 không tạo; quản lý → 403; vé nd ở cửa POS → 401  — … | HTTP 401 · INVALID_TOKEN · Phiên đăng nhập đã hết …
