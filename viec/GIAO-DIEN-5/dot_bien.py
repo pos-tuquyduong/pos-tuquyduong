@@ -148,6 +148,12 @@ DOT_BIEN = [
   ('VS-NUTLUI-SAI-NHAN-CAI-DAT', [(ST, NUT('/quan-ly', 'Quản lý'), NUT('/quan-ly', 'Đơn hàng'), 1)], r'✗ A2e '),
   ('VS-NUTLUI-SAI-NHAN-GIAO-HANG', [(GH, NUT('/', 'Bán hàng'), NUT('/', 'Quản lý'), 1)], r'✗ A2f '),
   ('VS-NUTLUI-MAT-ARIA-TEN-MAN', [(NL, 'aria-label={`Quay lại ${ten}`}', 'aria-label="Quay lại"', 1)], r'✗ A1j '),
+  # ── vòng sửa 4 (soát lần 3 — lỗ của bài thử): icon truyền như giá trị, `replace` đúng vị trí, chữ vàng trong index.css ──
+  ('VS-ICON-GIA-TRI-THIEU-IMPORT-LAYOUT', [(LAY, '  Clock,\n  Bike,\n  Monitor', '  Clock,\n  Monitor', 1)], r'✗ E2a '),
+  ('VS-ICON-GIA-TRI-THIEU-IMPORT-DON-THU', [(DT, "import { Eraser, Check } from 'lucide-react';", "import { Check } from 'lucide-react';", 1)], r'✗ E2a '),
+  ('VS-REPLACE-NAM-TRONG-STATE', [(LAY, "{ replace: location.pathname === '/', state: { moManKhach: Date.now() } }", "{ state: { replace: location.pathname === '/', moManKhach: Date.now() } }", 1)], r'✗ D4k '),
+  ('VS-REPLACE-LUON-DUNG', [(LAY, "replace: location.pathname === '/',", "replace: location.pathname === '/' || true,", 1)], r'✗ D4k '),
+  ('VS-CSS-CHU-VANG-NUT-LUI', [(CSS, '.nut-lui-chu { display: inline; }', '.nut-lui-chu { display: inline; color: var(--vang); }', 1)], r'✗ E1e3 '),
   # ── nối vào bộ kiểm ──
   ('BV-BO-CHAY-BAI-KHOI-BO-KIEM', [(KT, "chayBaiThat('cong_cu/thu_GIAODIEN5.js');", "// chayBaiThat('cong_cu/thu_GIAODIEN5.js');", 1)], r'✗ Da '),
 ]
