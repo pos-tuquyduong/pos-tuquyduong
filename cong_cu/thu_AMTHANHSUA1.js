@@ -101,7 +101,8 @@ async function main() {
   const iCh = nguon.indexOf('const chonTep'), iXoa = nguon.indexOf('const xoa =');
   const chon = iCh >= 0 && iXoa > iCh ? nguon.slice(iCh, iXoa) : '';
   k('D5 chonTep không tự dựng câu (không chuỗi tiếng Việt báo lỗi nào, không tên LOI_*) — kiểm byte qua hàm chung', chon.length > 0 && !/LOI_|dài quá|nặng/.test(chon) && /kiemByte\(/.test(chon), chon.length ? '' : 'không tìm thấy thân chonTep');
-  k('D6 kiemTepTruocKhiGui gọi chính kiemByte (một vị từ cho cả hai đường)', /export function kiemTepTruocKhiGui[\s\S]*?kiemByte\(/.test(nguon));
+  const iKt = nguon.indexOf('export function kiemTepTruocKhiGui'), thanKt = iKt >= 0 ? nguon.slice(iKt, nguon.indexOf('\n}\n', iKt)) : '';
+  k('D6 kiemTepTruocKhiGui gọi chính kiemByte TRONG thân nó, không tự so byte (một vị từ cho cả hai đường)', /kiemByte\(/.test(thanKt) && !/gioiHan\.byte/.test(thanKt), thanKt ? '' : 'không tìm thấy thân hàm');
 
   console.log(`\n  ${C.dam}${dat} đạt · ${hong} hỏng${C.het}\n`);
   process.exit(hong ? 1 : 0);
