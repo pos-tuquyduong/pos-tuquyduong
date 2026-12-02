@@ -31,7 +31,8 @@ cong_cu/thu_KHOTHE1.js — gốc: thoát 1 · 93 đạt · 11 hỏng (✗ T5 / T
    sửa NCC có lý do; … +4 dòng: T20g, K5b, K5d)
 
 == Số ca trên code ĐÃ VÁ (python3 viec/KHO-SUA-LOAT-1/dot_bien.py --so-ca 0a475012, HEAD 732957ab — mọi bài thoát 0)
-SỐ CA cong_cu/thu_KHOSUALOAT1.js: 75   (HEAD 7813634b, sau vòng sửa 4)
+SỐ CA cong_cu/thu_KHOSUALOAT1.js: 75
+(thu_KHOSUALOAT1.js: số ca trên HEAD 7813634b, sau vòng sửa 4)
 SỐ CA cong_cu/thu_BAO1a.js: 108
 SỐ CA cong_cu/thu_KHO1.js: 81
 SỐ CA cong_cu/thu_KHO2a.js: 86
