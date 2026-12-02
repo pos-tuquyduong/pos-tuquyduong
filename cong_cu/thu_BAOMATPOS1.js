@@ -143,8 +143,8 @@ async function main() {
     const d = await doiMk(id.a2, 'a2_mk', 'a2_moi_mk');
     ca('A1.2 ngay dưới ngưỡng: sai 4 lần rồi gõ đúng → 200', kq.every((r) => r.status === 400) && d.status === 200, [kq.map(tt), tt(d)]);
     const kq2 = [];
-    for (let i = 0; i < 5; i++) kq2.push(await doiMk(id.a2, 'sai_sai', 'x_123456'));
-    const s6 = await doiMk(id.a2, 'sai_sai', 'x_123456');
+    for (let i = 0; i < 5; i++) kq2.push(await doiMk(id.a2, 'sai_sai', 'x_123456', d.j.token));   // vé cũ đã hết khi đổi mật khẩu → dùng vé mới
+    const s6 = await doiMk(id.a2, 'sai_sai', 'x_123456', d.j.token);
     ca('A1.2b gõ đúng đặt lại bộ đếm: lại được sai đủ 5 lần (400), lần 6 mới 429', kq2.every((r) => la(r, 400, 'MAT_KHAU_SAI')) && la(s6, 429, 'QUA_NHIEU_LAN'), [kq2.map(tt), tt(s6)]);
   }
   {
@@ -178,7 +178,7 @@ async function main() {
     ca('A1.5d mật khẩu mới 73 byte (73 chữ thường / 37 chữ có dấu = 74 byte) → 400 MAT_KHAU_YEU', la(r5, 400, 'MAT_KHAU_YEU') && la(r6, 400, 'MAT_KHAU_YEU'), [tt(r5), tt(r6)]);
     const r7 = await doiMk(id.a5, 'a5_mk', 'a'.repeat(72));
     ca('A1.5e 72 byte → 200 (sau 6 yêu cầu sai dạng: kiểm dạng KHÔNG tốn lượt)', r7.status === 200, tt(r7));
-    const r8 = await doiMk(id.a5, 'a'.repeat(72), 'b23456');
+    const r8 = await doiMk(id.a5, 'a'.repeat(72), 'b23456', r7.j.token);
     ca('A1.5f mật khẩu mới đúng 6 ký tự → 200', r8.status === 200, tt(r8));
   }
   {
