@@ -7,7 +7,7 @@
 
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { query } = require('../database');
+const { query, traLoiKho } = require('../database');
 
 /**
  * So sánh chuỗi bí mật theo thời gian hằng số (chống dò timing).
@@ -81,6 +81,7 @@ async function authenticate(req, res, next) {
         code: 'INVALID_TOKEN'
       });
     }
+    if (traLoiKho(res, err)) return;   // KET-NOI-1: lỗi mạng tới kho → 503 KHO_MAT_KET_NOI
     console.error('Lỗi xác thực:', err);
     return res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
   }
