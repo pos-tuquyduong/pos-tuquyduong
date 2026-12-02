@@ -55,8 +55,14 @@ async function main() {
   // (soát vòng 1: chỉ làm hỏng commit thì bản "ghi sau commit" SỐNG).
   const hongCommit = { bat: false, da: 0 };
   const hongGhiSo = { bat: false, da: 0 };
+  // T3f: quầy tạo khách CÙNG SĐT ngay lúc App mở giao dịch (sau khi xacMinhMa đã đọc "chưa là khách") → taoKhach trả trung → phải ghi dang_nhap
+  const chenTrung = { sdt: null };
   const btGoc = db.beginTransaction;
   db.beginTransaction = async (...a) => {
+    if (chenTrung.sdt) {
+      const sdt = chenTrung.sdt; chenTrung.sdt = null;
+      await db.run('INSERT INTO pos_customers (phone, name, created_at) VALUES (?, ?, ?)', [sdt, 'Quầy Tạo Cùng Lúc', getNow()]);
+    }
     const tx = await btGoc(...a);
     if (hongCommit.bat) {
       hongCommit.bat = false;
@@ -228,7 +234,7 @@ async function main() {
     hongCommit.bat = true; hongCommit.da = 0;
     const r = await xacMinh({ sdt, ma, ...MOI, dong_y_chinh_sach: 6 });
     hongCommit.bat = false;
-    k('T2g giao dịch tạo khách hỏng lúc commit → 500, KHÔNG có khách VÀ sổ KHÔNG thêm dòng (ghi trong CÙNG giao dịch)',
+    k('T2g giao dịch tạo khách hỏng lúc commit → 500, KHÔNG có khách VÀ sổ KHÔNG thêm dòng (bản "ghi SAU commit" do T2i bắt)',
       r.status === 500 && hongCommit.da === 1 && !(await khach(sdt)) && truoc >= 0 && await demTat() === truoc, `${moTa(r)} · commit hỏng ${hongCommit.da} · dòng ${truoc} → ${await demTat()}`);
   });
 
@@ -302,6 +308,16 @@ async function main() {
       && 'dong_y_phien_ban' in (t.j.khach || {}) && t.j.khach.dong_y_phien_ban === null && (await dong(kh?.id))?.length === 0, `${moTa(q)} · ${moTa(t)}`);
   });
 
+  await thu('T3f', async () => {
+    const sdt = sdtMoi(), ma = await capMa(sdt);
+    chenTrung.sdt = sdt;
+    const r = await xacMinh({ sdt, ma, ...MOI, dong_y_chinh_sach: 3 });
+    chenTrung.sdt = null;
+    const kh = await khach(sdt), ds = await dong(kh?.id);
+    k('T3f quầy tạo CÙNG SĐT lúc App đang đăng ký (taoKhach trả trùng) → 200, đăng nhập vào khách quầy, dòng { 3, dang_nhap } (không phải dang_ky)',
+      la(r, 200) && kh?.name === 'Quầy Tạo Cùng Lúc' && ds?.length === 1 && ds[0].phien_ban === 3 && ds[0].nguon === 'dang_nhap', `${moTa(r)} · ${kh?.name} · ${tom(ds)}`);
+  });
+
   muc('[T4] POST /toi/dong-y (B3)');
   await thu('T4a', async () => {
     const B = await dangKy({ dong_y_chinh_sach: 2 });
@@ -345,6 +361,14 @@ async function main() {
     const tq = await toi(Q.tk);
     k('T4e khách A gửi kèm khach_id / sdt của B → dòng ghi cho A; B không có dòng, /toi của B vẫn null', la(r, 200) && dp?.length === 1 && dq?.length === 0
       && tq.j.khach?.dong_y_phien_ban === null, `${moTa(r)} · A ${tom(dp)} · B ${tom(dq)}`);
+  });
+  await thu('T4f', async () => {
+    // chiều ĐỌC (LUAT §4, soát vòng 2): A đã đồng ý 4, B đồng ý 7 — A gửi khach_id / id / sdt / phone của B trên query → /toi vẫn trả số của A
+    const P = await dangKy({ dong_y_chinh_sach: 4 }), Q = await dangKy({ dong_y_chinh_sach: 7 });
+    const q = new URLSearchParams({ khach_id: String(Q.kh?.id), id: String(Q.kh?.id), sdt: Q.sdt, phone: Q.sdt });
+    const t = await goi('GET', `/kh/toi?${q}`, undefined, { tk: P.tk });
+    k('T4f khách A đọc /toi kèm khach_id / id / sdt / phone của B trên query → dong_y_phien_ban của A (4), không phải của B (7)',
+      la(t, 200) && t.j.khach?.dong_y_phien_ban === 4 && t.j.khach?.sdt === P.sdt, `${moTa(t)} · ${JSON.stringify(t.j.khach?.dong_y_phien_ban)}`);
   });
 
   muc('[T5] trả ra (B2)');
