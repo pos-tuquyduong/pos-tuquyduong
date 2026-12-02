@@ -12,8 +12,8 @@ const MAT_KHAU_TOI_THIEU = 6;
 const MAT_KHAU_TOI_DA_BYTE = 72;   // bcrypt chỉ đọc 72 byte đầu — dài hơn thì phần sau bị bỏ im lặng
 const khoa = (id) => `nv#${id}`;
 
+/** `matKhau` là CHUỖI (người gọi kiểm / ép kiểu: auth.js trả 400 nếu không phải chuỗi, pinChuQuan ép String). */
 async function soMatKhauNhanVien(id, matKhau) {
-  if (typeof matKhau !== 'string') return { loi: [400, 'YEU_CAU_KHONG_HOP_LE', 'Mật khẩu phải là chữ'] };
   const luot = giuLuot(khoa(id), '');
   if (luot.chan) return { loi: [429, 'QUA_NHIEU_LAN', `Gõ sai quá nhiều lần — thử lại sau ${luot.phut} phút`] };
   const u = await queryOne('SELECT * FROM pos_users WHERE id = ?', [id]);   // SELECT *: máy chưa chạy bước 044 vẫn đọc được (phien = 0)
