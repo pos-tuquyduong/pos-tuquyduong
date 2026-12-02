@@ -57,21 +57,18 @@ function taiByte(duong) {
   if (!boNho.has(duong)) boNho.set(duong, api.layByte(duong).catch((e) => { boNho.delete(duong); throw e; }));
   return boNho.get(duong);
 }
-async function phatTaiLen(duong, muc, acSan) {
-  const ac = acSan || taoAm();   // tạo + resume() NGAY trong cú bấm, TRƯỚC khi chờ mạng: iPad / iPhone Safari coi phần sau `await` là hết cú bấm → tiếng câm
+async function phatTaiLen(duong, muc, ac) {   // ac: AudioContext đã tạo + resume() NGAY trong cú bấm, TRƯỚC khi chờ mạng (iPad / iPhone Safari coi phần sau `await` là hết cú bấm → tiếng câm)
   if (!ac) return;
-  try {
-    const byte = await taiByte(duong);
-    const dem = await new Promise((ok, loi) => { const p = ac.decodeAudioData(byte.slice(0), ok, loi); if (p && p.then) p.then(ok, loi); });   // Safari cũ chỉ có dạng gọi lại
-    const nguon = ac.createBufferSource();
-    const g = ac.createGain();
-    nguon.buffer = dem;
-    g.gain.setValueAtTime(muc, ac.currentTime);
-    nguon.connect(g);
-    g.connect(ac.destination);
-    nguon.start();
-    setTimeout(() => ac.close(), ((dem && dem.duration) || 6) * 1000 + 1000);
-  } catch (e) { dongAm(ac); throw e; }
+  const byte = await taiByte(duong);
+  const dem = await new Promise((ok, loi) => { const p = ac.decodeAudioData(byte.slice(0), ok, loi); if (p && p.then) p.then(ok, loi); });   // Safari cũ chỉ có dạng gọi lại
+  const nguon = ac.createBufferSource();
+  const g = ac.createGain();
+  nguon.buffer = dem;
+  g.gain.setValueAtTime(muc, ac.currentTime);
+  nguon.connect(g);
+  g.connect(ac.destination);
+  nguon.start();
+  setTimeout(() => dongAm(ac), ((dem && dem.duration) || 6) * 1000 + 1000);
 }
 
 /** MỘT hàm cho cả tiếng có sẵn (ding · chuong · bip) lẫn tiếng tải lên (`duong`). Tiếng tải lên lỗi tải / giải mã / phát → kêu Ding (không im lặng). */
@@ -79,7 +76,8 @@ export function keuChuong(tieng, amLuong = AM_LUONG_MAC_DINH, duong, acSan) {   
   const muc = Math.max(0, Math.min(100, Number(amLuong) || 0)) / 100;
   if (!muc) { dongAm(acSan); return undefined; }
   if (!duong) { phatCoSan(tieng, muc, acSan); return undefined; }
-  return phatTaiLen(duong, muc, acSan).catch((e) => { console.warn('Tiếng tải lên không phát được — kêu Ding:', e && e.message); phatCoSan('ding', muc); });
+  const ac = acSan || taoAm();   // MỘT AudioContext của cú bấm cho cả tiếng tải lên lẫn đường rơi về Ding (tạo mới sau `await` là hết cú bấm trên iOS)
+  return phatTaiLen(duong, muc, ac).catch((e) => { console.warn('Tiếng tải lên không phát được — kêu Ding:', e && e.message); phatCoSan('ding', muc, ac); });
 }
 
 /** Kêu tiếng đã gán cho một VIỆC (máy chủ trả bật / tắt, tiếng, âm lượng, đường dẫn). `thu`: nút thử — kêu cả khi việc đang tắt, và không đọc được cấu hình thì NÉM lỗi để màn báo. Không phải nút thử → im lặng (đài báo hỏng không được làm hỏng màn). */
