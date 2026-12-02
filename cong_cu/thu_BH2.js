@@ -191,7 +191,7 @@ async function main() {
   const lien = (q) => luoi(q).map((o) => `${o.ten}:${o.nut.map((l) => l.to).join('+')}`);   // GIAO-DIEN-2: lưới nhóm (mẫu chủ quán duyệt 17.11; GON-MENU-1: còn 5), nút = `nut`
   // `tatCa` của bài này chỉ có 4 quyền (view_reports, manage_users, approve_refund, view_customer_balance) → nút đòi quyền khác (manage_settings…) ẩn, nhóm hết nút ẩn.
   thu('F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền', () => bang(lien(tatCa), [
-    'Khuyến mãi:/discount-codes', 'Tiền & báo cáo:/reports?tab=doisoat+/refunds+/reports',
+    'Khuyến mãi:/discount-codes',   // GON-MENU-2: khối "Tiền & báo cáo" đã bỏ — Báo cáo / Đối soát mở từ "Hôm nay", Hoàn tiền từ màn Đơn hàng (loiThem)
     'Nhân viên:/settings?the=users', 'Cài đặt quán:/invoice-settings']));
   thu('F7 lưới Quản lý (không quyền): GON-MENU-1 — Món & Khách hàng đã có ở menu chính / Kho nên lưới không còn nút nào không đòi quyền → trống', () => bang(lien(quyen()), []));
   thu('F8 lối sang Hoàn tiền (approve_refund) theo quyền cũ; Số dư đã gộp vào Khách hàng nên không còn lối riêng', () => {

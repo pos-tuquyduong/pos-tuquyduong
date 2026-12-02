@@ -20,6 +20,7 @@ import Kho from './pages/Kho';
 import QuanLy from './pages/QuanLy/QuanLy';
 import ThanhLoi from './pages/QuanLy/ThanhLoi';
 import { duongMoiCuaThe } from './pages/QuanLy/menu';
+import { laTheCaiDat } from './pages/CaiDat/theCaiDat';
 import DonThu from './pages/DonThu';
 import ManKhach from './pages/ManKhach';   // MANKHACH-1
 import GiaoHang from './pages/GiaoHang';   // GIAO-1
@@ -48,11 +49,14 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-// GON-MENU-1: thẻ "Giá bán & nhóm món" và "In phiếu kho" đã dời về Kho › Thiết lập — dấu trang cũ /settings?the=<mã> tự chuyển; thẻ khác mở Cài đặt như cũ
+// GON-MENU-1: thẻ "Giá bán & nhóm món" và "In phiếu kho" đã dời về Kho › Thiết lập — dấu trang cũ /settings?the=<mã> tự chuyển.
+// GON-MENU-2: thẻ hợp lệ → Cài đặt (một thẻ); /settings trần hoặc thẻ lạ → /quan-ly (không còn trang Cài đặt đủ hàng nhóm — Quản lý là lối vào duy nhất).
 function CaiDat() {
   const [timKiem] = useSearchParams();
-  const moi = duongMoiCuaThe(timKiem.get('the'));
-  return moi ? <Navigate to={moi} replace /> : <Settings />;
+  const the = timKiem.get('the');
+  const moi = duongMoiCuaThe(the);
+  if (moi) return <Navigate to={moi} replace />;
+  return laTheCaiDat(the) ? <Settings /> : <Navigate to="/quan-ly" replace />;
 }
 
 function AppRoutes() {

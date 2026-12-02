@@ -12,7 +12,7 @@ import GioHoatDong from './CaiDat/GioHoatDong';
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
 import CaiDatGiaoHang from './CaiDat/GiaoHang';   // GIAO-1
-import CongQr from './CaiDat/CongQr';   // TINGEE-1: cổng QR đang chạy (tên + đã cài)
+import { QUYEN_THE, laTheCaiDat } from './CaiDat/theCaiDat';   // GON-MENU-2: bảng thẻ + quyền, dùng chung với App.jsx
 import QuangCao from './CaiDat/QuangCao';   // QC-APP-1: thẻ Quảng cáo trên App (dải + banner theo ngày / khung giờ)
 import HangThe from './CaiDat/HangThe';   // HANG-1: thẻ Hạng thành viên (hạng, thứ bậc, gói, PIN chủ quán)
 import GoiNap from './CaiDat/GoiNap';   // NAP-1: thẻ Gói nạp tiền (quyền quản lý sản phẩm)
@@ -22,7 +22,7 @@ import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + s�
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import CaiDatChuong from '../components/CaiDatChuong';
-import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Nhóm & giá bán
+import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
 
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
@@ -33,17 +33,7 @@ export default function Settings() {
   // khác hẳn permissions của CHÍNH người đang đăng nhập lấy từ AuthContext).
   const { hasPermission, isAdmin } = useAuth();
 
-  // Đúng thứ tự các nút tab hiện trên màn hình — dùng để tự chọn tab đầu tiên người dùng
-  // THẬT SỰ có quyền, tránh trường hợp tab mặc định bị ẩn nút nhưng nội dung tab đó
-  // (không ai bấm được) vẫn là tab đang chọn ngầm, không tab nào sáng lên.
-  const TAB_PERMISSION = {
-    packages: 'manage_users', goiNap: 'manage_products', users: 'manage_users',
-    permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_settings',
-    rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings',
-    tiers: 'manage_promotions', gioHoatDong: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
-    appKh: 'chi_chu_quan', pin: 'chi_chu_quan',
-  };
-  // GIAO-DIEN-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= → vẫn là trang Cài đặt đủ hàng nhóm / thẻ.
+  // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
     backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa',
@@ -51,9 +41,8 @@ export default function Settings() {
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
-  const theHopLe = (t) => !!t && !!TAB_PERMISSION[t] && hasPermission(TAB_PERMISSION[t]);
-  const theRieng = !!theUrl;
-  const firstVisibleTab = Object.keys(TAB_PERMISSION).find(t => hasPermission(TAB_PERMISSION[t])) || 'users';
+  const theHopLe = (t) => laTheCaiDat(t) && hasPermission(QUYEN_THE[t]);
+  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => hasPermission(QUYEN_THE[t])) || 'users';
 
   const [tab, setTab] = useState(theHopLe(theUrl) ? theUrl : firstVisibleTab);
   useEffect(() => { if (theHopLe(theUrl) && theUrl !== tab) setTab(theUrl); }, [theUrl]);
@@ -201,50 +190,8 @@ export default function Settings() {
   const loadSignupGroup = async () => setSignupGroupMembers(await taiNhomKhachMoi());
   const toggleSignupGroupMember = (uniqueId) => setSignupGroupMembers((prev) => doiThanhVien(prev, uniqueId));
 
-  // ═══ POS-BOCUC-v1: gom 9 the thanh 3 nhom ════════════════════════════
-  // CHI la lop hien thi. `tab` giu nguyen y nghia, moi nut van goi setTab
-  // nhu cu — khong doi mot dong logic nao.
-  // Kem QUYEN de: (a) an nhom ma nguoi dung khong co the nao, (b) bam nhom
-  // thi mo dung the dau tien HO XEM DUOC.
-  const NHOM_THE = [
-    { ma: 'ban', ten: 'Bán hàng', the: [
-      ['packages', 'manage_users'], ['goiNap', 'manage_products'], ['gioHoatDong', 'manage_settings'], ['manKhach', 'manage_settings'], ['giaoHang', 'manage_settings'],
-    ]},
-    { ma: 'khach', ten: 'Khách hàng', the: [
-      ['loyalty', 'manage_settings'], ['signup', 'manage_settings'],
-      ['tiers', 'manage_promotions'], ['flash', 'manage_settings'],
-      ['rewards', 'manage_promotions'], ['chuongTrinh', 'manage_promotions'], ['quangCao', 'manage_settings'],
-    ]},
-    { ma: 'hethong', ten: 'Hệ thống', the: [
-      ['users', 'manage_users'], ['permissions', 'manage_permissions'],
-      ['backup', 'export_data'], ['pin', 'chi_chu_quan'],
-      ['appKh', 'chi_chu_quan'],   // ND-API-1: không vai trò nào có quyền tên này → hasPermission chỉ đúng với chủ quán
-    ]},
-  ];
-
-  // The nao trong nhom nay nguoi dung xem duoc.
-  const theXemDuoc = (nhom) => nhom.the.filter(([, q]) => hasPermission(q)).map(([t]) => t);
-  // Nhom KHONG co the nao xem duoc thi an han — bam vao khong thay gi con
-  // kho hieu hon la khong co nhom do.
-  const nhomHienDuoc = NHOM_THE.filter(n => theXemDuoc(n).length > 0);
-
-  // Nhom nao dang chua the dang mo thi nhom do sang — khong can nho rieng.
-  const nhomDangMo = (nhomHienDuoc.find(n => n.the.some(([t]) => t === tab))
-    || nhomHienDuoc[0] || NHOM_THE[0]).ma;
-  const [nhomChon, setNhomChon] = useState(nhomDangMo);
-  // Doi the bang cach khac (vd bam tu noi khac) thi nhom tu nhay theo.
-  useEffect(() => { setNhomChon(nhomDangMo); }, [nhomDangMo]);
-
-  const nhomHienTai = nhomHienDuoc.find(n => n.ma === nhomChon) || nhomHienDuoc[0] || NHOM_THE[0];
-  const theTrongNhom = nhomHienTai.the.map(([t]) => t);
-
-  // Bam sang nhom khac thi MO LUON the dau tien cua nhom do. Neu chi doi
-  // hang the ma giu nguyen noi dung cu thi nguoi dung thay mot nhom dang
-  // sang, khong the nao duoc chon, va ben duoi van la man hinh cu.
-  // Doi the LA tai lai du lieu tu may chu (useEffect [tab]) — phan gia vua
-  // go ma chua luu se bi ghi de va MAT, khong canh bao gi. Truoc day chi mat
-  // khi bam the khac; hang nhom moi them mot duong nua de mat.
-  // BAO-1b: the nao co thanh "Co thay doi chua luu" (ThanhLuu) tu ghi vao thayDoiKho -> coChuaLuu() hoi lai o day.
+  // Đổi thẻ LÀ tải lại dữ liệu từ máy chủ (useEffect [tab]) — phần giá vừa gõ mà chưa lưu sẽ bị ghi đè và MẤT, không cảnh báo gì.
+  // BAO-1b: thẻ nào có thanh "Có thay đổi chưa lưu" (ThanhLuu) tự ghi vào thayDoiKho → coChuaLuu() hỏi lại ở đây.
   const doiThe = (t) => {
     if (t !== tab && coChuaLuu() && !window.confirm('Còn thay đổi chưa lưu ở thẻ này. Rời đi sẽ mất. Vẫn rời?')) return false;
     setTab(t);
@@ -252,19 +199,6 @@ export default function Settings() {
   };
   // GIAO-DIEN-2: đổi thẻ ngay trong màn "thẻ riêng" (liên kết Điểm & quà → Kho quà / Quà khách mới): hỏi như doiThe rồi ghi ?the= vào đường dẫn
   const moThe = (t) => { if (doiThe(t) !== false) datTimKiem({ the: t }, { replace: true }); };
-
-  const chonNhom = (n) => {
-    const ds = theXemDuoc(n);
-    // Hoi TRUOC khi doi nhom: hoi xong nguoi dung bam Huy ma nhom da nhay
-    // roi thi ho thay nhom moi sang trong khi van dang o man cu.
-    if (ds.length && !ds.includes(tab)) {
-      const truoc = tab;
-      doiThe(ds[0]);
-      if (tab === truoc) return;   // nguoi dung bam Huy -> giu nguyen ca nhom
-    }
-    setNhomChon(n.ma);
-  };
-  // ═══ het POS-BOCUC-v1 ════════════════════════════════════════════════
 
   const saveSignupGroup = async () => {
     setSavingSignupGroup(true);
@@ -814,118 +748,10 @@ export default function Settings() {
 
   return (
     <>
-      <header className="page-header"><TieuDeMan icon={IconCaiDat} ten={theRieng ? TEN_THE[tab] || 'Cài đặt' : 'Cài đặt'} /></header>
+      <header className="page-header"><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Cài đặt'} /></header>
       <div className="page-content">
-        {theRieng && <div style={{ marginBottom: '0.75rem' }}><Link to="/quan-ly">← Quản lý</Link></div>}
-        {!theRieng && <CongQr />}
-        {!theRieng && (<>
-
-        {/* POS-BOCUC-v1: hang chon NHOM. Hang the ben duoi chi hien the
-            thuoc nhom dang chon, nen moi hang chi con 2-4 the. */}
-        <div className="flex gap-2 mb-2" style={{ borderBottom: '1px solid #e5e7eb' }}>
-          {nhomHienDuoc.map(n => (
-            <button
-              key={n.ma}
-              onClick={() => chonNhom(n)}
-              style={{
-                background: 'none', border: 'none', borderRadius: 0, cursor: 'pointer',
-                padding: '0 0 8px', fontSize: '0.95rem',
-                fontWeight: nhomChon === n.ma ? 600 : 400,
-                color: nhomChon === n.ma ? '#b91c1c' : '#6b7280',
-                borderBottom: nhomChon === n.ma ? '2px solid #b91c1c' : '2px solid transparent',
-              }}
-            >
-              {n.ten}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex gap-1 mb-2" style={{ flexWrap: 'wrap' }}>
-          {theTrongNhom.includes('packages') && hasPermission('manage_users') && (
-          <button className={`btn ${tab === 'packages' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('packages')}
-            style={{ background: tab === 'packages' ? '#7c3aed' : undefined, borderColor: tab === 'packages' ? '#7c3aed' : undefined }}>
-            📦 Gói SP
-          </button>
-          )}
-          {theTrongNhom.includes('goiNap') && hasPermission('manage_products') && (
-          <button className={`btn ${tab === 'goiNap' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('goiNap')}>
-            💳 Gói nạp
-          </button>
-          )}
-          {theTrongNhom.includes('gioHoatDong') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'gioHoatDong' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('gioHoatDong')}>
-            🕘 Giờ hoạt động
-          </button>
-          )}
-          {theTrongNhom.includes('manKhach') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'manKhach' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('manKhach')}>
-            🖥️ Màn khách
-          </button>
-          )}
-          {theTrongNhom.includes('giaoHang') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'giaoHang' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('giaoHang')}>
-            🛵 Giao hàng
-          </button>
-          )}
-          {theTrongNhom.includes('users') && hasPermission('manage_users') && (
-          <button className={`btn ${tab === 'users' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('users')}>
-            <Users size={16} /> Nhân viên
-          </button>
-          )}
-          {theTrongNhom.includes('permissions') && hasPermission('manage_permissions') && (
-          <button className={`btn ${tab === 'permissions' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('permissions')}>
-            🔐 Phân quyền
-          </button>
-          )}
-          {theTrongNhom.includes('backup') && hasPermission('export_data') && (
-          <button className={`btn ${tab === 'backup' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('backup')}>
-            <Database size={16} /> Sao lưu
-          </button>
-          )}
-          {theTrongNhom.includes('appKh') && isAdmin && (
-          <button className={`btn ${tab === 'appKh' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('appKh')}>
-            📱 App khách hàng
-          </button>
-          )}
-          {theTrongNhom.includes('loyalty') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'loyalty' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('loyalty')}>
-            🎁 Điểm thưởng
-          </button>
-          )}
-          {theTrongNhom.includes('rewards') && hasPermission('manage_promotions') && (
-          <button className={`btn ${tab === 'rewards' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('rewards')}>
-            🎫 Kho quà
-          </button>
-          )}
-          {theTrongNhom.includes('signup') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'signup' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('signup')}>
-            🎯 Ưu đãi khách mới
-          </button>
-          )}
-          {theTrongNhom.includes('flash') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'flash' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('flash')}>
-            ⚡ Flash sale
-          </button>
-          )}
-          {theTrongNhom.includes('tiers') && hasPermission('manage_promotions') && (
-          <button className={`btn ${tab === 'tiers' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('tiers')}>
-            🏅 Hạng thành viên
-          </button>
-          )}
-          {theTrongNhom.includes('chuongTrinh') && hasPermission('manage_promotions') && (
-          <button className={`btn ${tab === 'chuongTrinh' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('chuongTrinh')}>
-            🎓 Chương trình
-          </button>
-          )}
-          {theTrongNhom.includes('quangCao') && hasPermission('manage_settings') && (
-          <button className={`btn ${tab === 'quangCao' ? 'btn-primary' : 'btn-outline'}`} onClick={() => doiThe('quangCao')}>
-            📣 Quảng cáo trên App
-          </button>
-          )}
-        </div>
-        </>)}
-
-        {theRieng && ['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
+        <div style={{ marginBottom: '0.75rem' }}><Link to="/quan-ly">← Quản lý</Link></div>
+        {['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>
             {[['loyalty', '🎁 Điểm thưởng', 'manage_settings'], ['rewards', '🎫 Kho quà', 'manage_promotions'], ['signup', '🆕 Quà khách mới', 'manage_settings']]
               .filter(([t, , q]) => t !== tab && hasPermission(q))
