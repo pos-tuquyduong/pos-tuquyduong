@@ -52,10 +52,10 @@ function taiByte(duong) {
 async function phatTaiLen(duong, muc) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
-  const byte = await taiByte(duong);
-  const ac = new AC();
+  const ac = new AC();   // tạo + resume() NGAY trong cú bấm, TRƯỚC khi chờ mạng: iPad / iPhone Safari coi phần sau `await` là hết cú bấm → tiếng câm
   try {
     if (ac.resume) ac.resume();
+    const byte = await taiByte(duong);
     const dem = await new Promise((ok, loi) => { const p = ac.decodeAudioData(byte.slice(0), ok, loi); if (p && p.then) p.then(ok, loi); });   // Safari cũ chỉ có dạng gọi lại
     const nguon = ac.createBufferSource();
     const g = ac.createGain();

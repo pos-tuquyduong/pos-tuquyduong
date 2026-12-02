@@ -9,7 +9,7 @@
  */
 const express = require('express');
 const crypto = require('crypto');
-const { query, queryOne, run } = require('../database');
+const { query, queryOne, run, traLoiKho } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { trongGiaoDich, loiGhi } = require('./wallets');
@@ -47,7 +47,7 @@ router.get('/', authenticate, async (req, res) => {
       const amLuong = cai.get(kh.khoa_am_luong);
       return {
         ma: v.ma, ten: v.ten, ...kh,
-        bat: cai.has(kh.khoa_bat) ? cai.get(kh.khoa_bat) === '1' : v.batMacDinh,
+        bat: cai.get(kh.khoa_bat) === '1' ? true : (cai.get(kh.khoa_bat) === '0' ? false : v.batMacDinh),   // thiếu / lạ → mặc định của việc (khoá cũ: lạ vẫn BẬT như mã cũ `!== '0'`)
         tieng: tai ? luu : (TIENG_CO_SAN.some(([ma]) => ma === luu) ? luu : 'ding'),
         am_luong: /^\d{1,3}$/.test(amLuong || '') && Number(amLuong) <= 100 ? Number(amLuong) : AM_LUONG_MAC_DINH,
         duong: tai ? tai.duong : null,
@@ -60,7 +60,11 @@ router.get('/', authenticate, async (req, res) => {
         gioi_han: { byte: GIOI_HAN_AM_THANH, thoi_luong_ms: THOI_LUONG_TOI_DA_MS, so_tieng: SO_TIENG_TOI_DA, ten: TEN_TOI_DA },
       },
     });
-  } catch (err) { loiGhi(res, err); }
+  } catch (err) {
+    if (traLoiKho(res, err)) return;   // mất kết nối tới kho → 503 như các đường đọc khác
+    console.error('GET /am-thanh:', err.message);
+    loi(res, 500, 'LOI_MAY_CHU', 'Lỗi máy chủ, thử lại sau');
+  }
 });
 
 /** POST /?ten=&thoi_luong_ms= — thân = byte tiếng. Kiểu theo byte đầu; thời lượng là số máy đã đọc (máy chủ không giải mã — giới hạn thật là 100 KB). */

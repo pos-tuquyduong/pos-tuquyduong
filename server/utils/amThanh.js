@@ -12,6 +12,8 @@ const DO_DAI_PHIEN_BAN = 12;                        // ký tự đầu của bă
 const CACHE_AM_THANH = 'public, max-age=31536000, immutable';   // đường dẫn đã mang phiên bản → nhớ lâu an toàn
 const AM_LUONG_MAC_DINH = 70;
 
+// Hộp ftyp là của MỌI tệp ISO-BMFF (cả ảnh HEIC / AVIF, video) — chỉ nhận nhãn của tiếng / mp4 thường; nhãn ảnh (heic, avif, mif1…) bị từ chối.
+const NHAN_MP4_AM_THANH = ['M4A ', 'M4B ', 'M4P ', 'f4a ', 'mp41', 'mp42', 'isom', 'iso2', 'dash', '3gp4', '3gp5', '3gp6'];
 const TIENG_CO_SAN = [['ding', 'Ding'], ['chuong', 'Chuông hai tiếng'], ['bip', 'Bíp ba lần']];
 const KHOANG_TAI_LEN = /^tai:[1-9]\d{0,8}$/;        // giá trị khoá *_tieng khi gán tiếng tải lên: tai:<id>
 
@@ -28,11 +30,12 @@ function loaiAmThanh(buf) {
   const chu = (a, b) => buf.toString('latin1', a, b);
   if (chu(0, 4) === 'RIFF' && chu(8, 12) === 'WAVE') return 'audio/wav';
   if (chu(0, 4) === 'OggS') return 'audio/ogg';
-  if (chu(4, 8) === 'ftyp') return 'audio/mp4';
+  if (chu(4, 8) === 'ftyp' && NHAN_MP4_AM_THANH.includes(chu(8, 12))) return 'audio/mp4';
   if (chu(0, 3) === 'ID3') return 'audio/mpeg';
   if (buf[0] === 0xFF) {
     if ((buf[1] & 0xF6) === 0xF0) return 'audio/aac';   // ADTS: 12 bit đồng bộ + lớp 00
-    if ((buf[1] & 0xE0) === 0xE0 && ((buf[1] >> 3) & 3) !== 1 && ((buf[1] >> 1) & 3) !== 0) return 'audio/mpeg';   // khung MPEG: phiên bản / lớp không bị cấm
+    // khung MPEG: 11 bit đồng bộ, phiên bản ≠ 01 (cấm), lớp ≠ 00 (cấm), chỉ số bitrate ≠ 1111 (cấm), tần số lấy mẫu ≠ 11 (cấm)
+    if ((buf[1] & 0xE0) === 0xE0 && ((buf[1] >> 3) & 3) !== 1 && ((buf[1] >> 1) & 3) !== 0 && (buf[2] >> 4) !== 0xF && ((buf[2] >> 2) & 3) !== 3) return 'audio/mpeg';
   }
   return null;
 }

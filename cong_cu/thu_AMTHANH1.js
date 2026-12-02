@@ -210,7 +210,7 @@ async function main() {
       ['ảnh HEIC (ftyp heic — cùng họ ISO-BMFF với m4a)', ftyp('heic', 3000)], ['ảnh AVIF (ftyp avif)', ftyp('avif', 3000)],
       ['khung MPEG bitrate cấm (FF FB FF 64)', vao(Buffer.from([0xff, 0xfb, 0xff, 0x64]), 3000, 'mb')], ['khung MPEG tần số cấm (FF FB 9C 64)', vao(Buffer.from([0xff, 0xfb, 0x9c, 0x64]), 3000, 'mt')],
       ['khung MPEG phiên bản cấm (FF E9 90 64)', vao(Buffer.from([0xff, 0xe9, 0x90, 0x64]), 3000, 'mv')], ['khung MPEG lớp cấm (FF E1 90 64)', vao(Buffer.from([0xff, 0xe1, 0x90, 0x64]), 3000, 'ml')]]) {
-      const x = await tai(buf, { ten: ten + '.mp3' });
+      const x = await tai(buf, { ten: 'gia-' + ten.length + '.mp3' });   // tên hợp lệ (≤ 40): ca đỏ phải đỏ vì KIỂU tệp, không vì tên quá dài
       k(`A10 ${ten} → 400 AM_THANH_KHONG_HOP_LE`, la(x, 400, 'AM_THANH_KHONG_HOP_LE') && !!x.j.error, moTa(x));
     }
     const kieuKhai = await goi('POST', '/api/pos/am-thanh?ten=Gia&thoi_luong_ms=100', { tk: tkChu, kieu: 'audio/mpeg', than: png(3000) });

@@ -6,7 +6,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Save, Play, Trash2, Upload } from 'lucide-react';
 import { api } from '../../utils/api';
 import { keuChuong } from '../../components/DonAppNoi';
-import { baoXong, baoLoi, baoLoiTu } from '../../components/thongBaoKho.js';
+import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
+import LoiO from '../../components/LoiO';
 
 const LOI_DAI = 'Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại';
 
@@ -30,6 +31,9 @@ async function docThoiLuong(byte) {
   } catch { return NaN; }
 }
 
+/** Cắt tên theo KÝ TỰ (máy chủ đếm `[...ten]`) — `.slice` thô cắt giữa cặp emoji làm encodeURIComponent ném URIError. */
+export const catTen = (ten, toiDa) => [...ten].slice(0, toiDa).join('');
+
 const giay = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} giây`;
 const dungLuong = (b) => `${Math.max(1, Math.round(b / 1024))} KB`;
 
@@ -38,18 +42,24 @@ export default function AmThanh() {
   const [nhap, setNhap] = useState({});        // ma việc → { bat, tieng, am_luong } đang sửa (chưa lưu)
   const [taiLoi, setTaiLoi] = useState(false);
   const [dang, setDang] = useState('');        // 'tai' | 'luu' | ''
+  const [loi, setLoi] = useState('');          // chữ đỏ dưới nút Lưu (BAO-1b, như thẻ chuông cũ)
   const oTep = useRef(null);
 
   const tai = async () => {
     try {
       const d = (await api.get('/am-thanh')).data;
       setDu(d); setTaiLoi(false);
-      setNhap(Object.fromEntries(d.viec.map((v) => [v.ma, { bat: v.bat, tieng: v.tieng, am_luong: v.am_luong }])));
+      // tải lại sau khi tải lên / xoá / lưu KHÔNG ghi đè chỗ đang sửa chưa Lưu: việc nào đã có nháp thì giữ nháp
+      setNhap((n) => Object.fromEntries(d.viec.map((v) => [v.ma, n[v.ma] ?? { bat: v.bat, tieng: v.tieng, am_luong: v.am_luong }])));
     } catch (e) { setTaiLoi(true); baoLoiTu('tải danh sách tiếng báo', e); }
   };
   useEffect(() => { tai(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- chỉ nạp một lần khi mở màn
 
-  if (!du) return <div className="card-title" style={{ margin: 0 }}>{taiLoi ? 'Chưa tải được tiếng báo — mở lại màn này' : 'Đang tải…'}</div>;
+  if (!du) {
+    return taiLoi
+      ? <div><div className="card-title" style={{ margin: '0 0 0.5rem' }}>Chưa tải được tiếng báo</div><button className="btn btn-outline" onClick={tai}>Thử lại</button></div>
+      : <div className="card-title" style={{ margin: 0 }}>Đang tải…</div>;
+  }
 
   const duongCua = (tieng) => du.tieng.find((t) => `tai:${t.id}` === tieng)?.duong;
   const nghe = (tieng, amLuong) => keuChuong(tieng, amLuong, duongCua(tieng));
@@ -64,7 +74,7 @@ export default function AmThanh() {
       const ms = await docThoiLuong(await tep.arrayBuffer());
       const sai = kiemTepTruocKhiGui(tep.size, ms, du.gioi_han);
       if (sai) { baoLoi(sai); return; }
-      const ten = tep.name.replace(/\.[^.]+$/, '').trim().slice(0, du.gioi_han.ten) || 'Tiếng mới';
+      const ten = catTen(tep.name.replace(/\.[^.]+$/, '').trim(), du.gioi_han.ten) || 'Tiếng mới';
       await api.request(`/am-thanh?ten=${encodeURIComponent(ten)}&thoi_luong_ms=${ms}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: tep });
       baoXong(`Đã tải tiếng "${ten}"`);
       await tai();
@@ -77,6 +87,7 @@ export default function AmThanh() {
     try {
       const r = await api.delete(`/am-thanh/${t.id}`);
       const ve = (r.ve_ding || []).map((v) => v.ten);
+      setNhap((n) => Object.fromEntries(Object.entries(n).map(([ma, x]) => [ma, x.tieng === `tai:${t.id}` ? { ...x, tieng: 'ding' } : x])));   // nháp đang trỏ tiếng vừa xoá → Ding (giống máy chủ)
       baoXong(ve.length ? `Đã xoá "${t.ten}". Các việc về Ding: ${ve.join(', ')}` : `Đã xoá "${t.ten}"`);
       await tai();
     } catch (err) { baoLoiTu('xoá tiếng', err); }
@@ -84,7 +95,7 @@ export default function AmThanh() {
 
   const coDoi = du.viec.some((v) => { const n = nhap[v.ma]; return n && (n.bat !== v.bat || n.tieng !== v.tieng || n.am_luong !== v.am_luong); });
   const luu = async () => {
-    setDang('luu');
+    setDang('luu'); setLoi('');
     try {
       const settings = {};
       for (const v of du.viec) {
@@ -96,7 +107,7 @@ export default function AmThanh() {
       await api.put('/settings', { settings });
       baoXong('Đã lưu tiếng báo');
       await tai();
-    } catch (err) { baoLoiTu('lưu tiếng báo', err); }
+    } catch (err) { setLoi(lyDoLoi(err)); baoLoiTu('lưu tiếng báo', err); }
     finally { setDang(''); }
   };
   const sua = (ma, phan) => setNhap((n) => ({ ...n, [ma]: { ...n[ma], ...phan } }));
@@ -106,7 +117,7 @@ export default function AmThanh() {
     <div>
       <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🔔 Tiếng của quán</div>
       <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
-        Tải tiếng ngắn (mp3, m4a, wav, ogg) — dưới {du.gioi_han.thoi_luong_ms / 1000} giây, tối đa {du.gioi_han.byte / 1024} KB, được {du.gioi_han.so_tieng} tiếng.
+        Tải tiếng ngắn (mp3, m4a, wav, ogg) — mỗi tiếng tối đa {du.gioi_han.thoi_luong_ms / 1000} giây và {du.gioi_han.byte / 1024} KB, được {du.gioi_han.so_tieng} tiếng.
         Tiếng không nằm trong file sao lưu: mất thì tải lại.
       </p>
       {du.tieng.length === 0 && <div style={{ color: '#6b7280', fontSize: 13, marginBottom: 8 }}>Chưa có tiếng nào tải lên — các việc đang dùng 3 tiếng có sẵn.</div>}
@@ -149,6 +160,7 @@ export default function AmThanh() {
       <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={luu} disabled={dang !== '' || !coDoi}>
         <Save size={16} /> {dang === 'luu' ? 'Đang lưu…' : 'Lưu'}
       </button>
+      <LoiO loi={loi} />
     </div>
   );
 }
