@@ -56,6 +56,8 @@
 | vòng sửa 1: cờ duoc_sua theo luật máy chủ | BV-DUOC-SUA |
 | vòng sửa 1: luật vai trò một chỗ (users.js lấy từ quyenKho) | VS-LUAT-VAI-HAI-CHO |
 | vòng sửa 1: mã lỗi chỉnh tay KHONG_CO_QUYEN | VS-MA-CHINH-TAY |
+| vòng sửa 2: nhật ký ngưỡng theo đơn vị hiện | BV-NGUONG-DON-VI-HIEN |
+| vòng sửa 2: cờ xoa_duoc cùng vị từ câu xoá (NCC_CHUA_DUNG) | VS-XOA-DUOC-DEM (đưa đúng lỗi cũ: màn tự đếm NL + lô chưa huỷ) |
 
 Sau vòng sửa 1 (HEAD 732957ab): 32 đột biến · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0 (lần chạy đủ có VS-CU-GHI-DE HỎNG vì neo cũ — code vòng 1 đổi dòng đó; sửa neo,
 chạy lại riêng: BẮT; đối chứng xanh 70 · 0).
@@ -164,6 +166,18 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): câu trong trang_thai nói "cả ba màn X" thì mở đủ ba màn kiểm trước khi ghi.
 ```
 (Ghi chú phiên chính: mục NGHIỆM THU rút gọn dòng ✓; lỗi, nghi ngờ, bài học giữ nguyên ý — vài câu dài rút ngắn, không đổi nội dung.)
+
+## Vòng sửa 2 (theo soát vòng 2 — ĐẠT, còn 6 lỗi NHẸ; sửa luôn vì "chất lượng trước hết")
+- Lỗi 1 → nhật ký ngưỡng ghi theo đơn vị HIỆN (cùng ô nhập + hộp xem lại). Ca V2a ("1.500 g" → "2.000 g") + BV-NGUONG-DON-VI-HIEN.
+- Lỗi 2 → thẻ + màn NCC: "đã đổi?" so chữ THÔ người dùng gõ (không gửi kèm ô không chạm có khoảng trắng thừa). chup_f4: NCC SĐT "0901 " chỉ sửa ghi chú →
+  hộp xem lại 1 dòng (✓). Phía THẺ chưa có phép tự động (CHƯA KIỂM — đọc code TheNguyenLieu.jsx `f.ten !== n.ten`).
+- Lỗi 3 → `NCC_CHUA_DUNG(cot)` MỘT vị từ cho câu xoá và cờ `xoa_duoc` của GET /kho/nha-cung-cap; nút "Xoá hẳn" hiện theo cờ. Ca V2c (NCC chỉ có phiếu đặt
+  hàng: xoa_duoc false, xoá → 409) + VS-XOA-DUOC-DEM.
+- Lỗi 4 → câu Phát hiện về hộp lý do viết lại đúng với bảng sửa loạt (lỗi đóng hộp, cố ý). Lỗi 5 → chú thích thu_BAO1a.js dòng NguyenLieu.jsx (cả 2 dòng).
+- Lỗi 6 → V1d khoá HÀNH VI: mọi vai × quyền kho, "—" / "luôn" của GET quyền khớp quyenKho.co; đột biến VS-LUAT-VAI-HAI-CHO đổi sang chép tay khác dạng (luon).
+- Lỗi chính mình gặp khi vá: chú thích `//` chèn giữa dòng nuốt phần code còn lại (NhaCungCap.jsx — build báo lỗi, sửa ngay). Cùng khuôn với 2 lần chèn sai
+  dòng trước (backup.js, thu_BAO1a.js) → Bài học.
+- Kiểm lại: bài mới 72 · 0 (gốc 10 · 62); đột biến 34 · BẮT 34; chup_f4 7/7 ✓, tràn ngang 0 px; `npm test -- --day-du` PASS 153 · FAIL 0 · CẢNH BÁO 1.
 
 ## Câu hỏi
 (chưa có)
