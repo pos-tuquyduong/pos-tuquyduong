@@ -3,7 +3,7 @@
 // Bật / Tắt, ▲▼ ưu tiên, dòng xem trước. Lưu cả danh sách một lần (PUT /api/pos/quang-cao — máy chủ kiểm lại hết, hỏi PIN chủ quán).
 // BAO-1b: báo qua thông báo chung; lỗi của ô hiện ngay dưới ô (máy chủ trả loi_o → đúng ô); sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu".
 import { useState, useEffect } from 'react';
-import { Save, Megaphone } from 'lucide-react';
+import { Save, Megaphone, ArrowUp, ArrowDown } from 'lucide-react';
 import { quangCaoApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -111,8 +111,8 @@ export default function QuangCao() {
               <input className="input" style={{ fontWeight: 700, flex: 1, minWidth: 180 }} value={d.chu_dai} aria-label="Chữ dải" placeholder="Chữ chạy trên dải (bắt buộc)"
                 onChange={(e) => sua(d.khoa, { chu_dai: e.target.value })} />
               <span style={{ fontSize: 12, color: con < 0 ? 'var(--do)' : 'var(--phu)' }}>{con < 0 ? `Quá ${-con} ký tự` : `Còn ${con} ký tự`}</span>
-              <button className="btn btn-outline" style={nho} aria-label="Lên" onClick={() => doiViTri(i, -1)} disabled={i === 0}>▲</button>
-              <button className="btn btn-outline" style={nho} aria-label="Xuống" onClick={() => doiViTri(i, 1)} disabled={i === ds.length - 1}>▼</button>
+              <button className="btn btn-outline" style={nho} aria-label="Lên" onClick={() => doiViTri(i, -1)} disabled={i === 0}><ArrowUp size={14} /></button>
+              <button className="btn btn-outline" style={nho} aria-label="Xuống" onClick={() => doiViTri(i, 1)} disabled={i === ds.length - 1}><ArrowDown size={14} /></button>
               <label style={{ fontSize: 13 }}><input type="checkbox" checked={d.bat} onChange={(e) => sua(d.khoa, { bat: e.target.checked })} /> {d.bat ? 'Bật' : 'Tắt'}</label>
               <button className="btn btn-outline" onClick={() => xoa(d)} onBlur={() => setXoaCho(null)}
                 style={{ ...nho, color: xoaCho === d.khoa ? 'var(--trang)' : 'var(--do)', background: xoaCho === d.khoa ? 'var(--do)' : undefined }}>

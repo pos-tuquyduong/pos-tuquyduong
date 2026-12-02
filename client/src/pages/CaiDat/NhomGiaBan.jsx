@@ -124,7 +124,7 @@ export default function NhomGiaBan() {
                   <td>{p.name}</td>
                   <td>
                     <span style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', background: p.category === 'tea' ? 'var(--vang-nhat)' : 'var(--luc-nhat)',
-                      color: p.category === 'tea' ? 'var(--vang)' : 'var(--luc)', fontSize: '0.85rem' }}>
+                      color: p.category === 'tea' ? 'var(--vang-dam)' : 'var(--luc)', fontSize: '0.85rem' }}>
                       {p.nhom_ten || p.category}
                     </span>
                   </td>

@@ -624,7 +624,7 @@ export default function Orders() {
                       <td style={{ textAlign: 'center' }}>
                         <span title={o.payment_method}>{getPaymentIcon(o.payment_method)}</span>
                         {o.debt_amount > 0 && (
-                          <div style={{ fontSize: '0.75rem', color: 'var(--vang)' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--vang-dam)' }}>
                             Nợ: {formatPrice(o.debt_amount)}
                           </div>
                         )}
@@ -1071,7 +1071,7 @@ export default function Orders() {
                 <div style={{ fontSize: '0.9rem', color: 'var(--phu)', marginBottom: '4px' }}>
                   Đơn hàng #{selectedOrder.code}
                 </div>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--vang)' }}>
+                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--vang-dam)' }}>
                   {formatPrice(selectedOrder.debt_amount)}
                 </div>
                 <div style={{ fontSize: '0.85rem', color: 'var(--phu)', marginTop: '4px' }}>

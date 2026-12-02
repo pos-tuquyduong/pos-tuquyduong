@@ -145,7 +145,7 @@ export default function Layout() {
   const navItems = mayTinh.map(gan);
   const bottomNavItems = dienThoai.map(gan);
   const themItems = them.map(gan);   // GIAO-DIEN-5 D4: ngăn kéo điện thoại chỉ chứa mục không có ở thanh dưới; thanh bên máy tính giữ navItems
-  const lamHanhDong = (ma) => { if (ma === 'man-khach') navigate('/', { state: { moManKhach: Date.now() } }); };   // về Bán hàng + mở khung mã ghép (BanHangMoi đọc state)
+  const lamHanhDong = (ma) => { if (ma === 'man-khach') navigate('/', { replace: location.pathname === '/', state: { moManKhach: Date.now() } }); };   // về Bán hàng + mở khung mã ghép (BanHangMoi đọc state)
 
   return (
     <div className="app-layout">

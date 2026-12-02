@@ -17,9 +17,9 @@ export const quyetDinhLui = (truoc, den) => (truoc && boGachCuoi(truoc) === boGa
 
 /** Layout gọi MỘT lần: ghi lại đường dẫn của màn trước mỗi khi đổi màn. */
 export function useGhiDuongTruoc() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();   // cả search: đổi thẻ ?the= bằng Link cùng đường dẫn vẫn là đổi màn
   const hienTai = useRef(null);
-  useEffect(() => { duongTruoc = hienTai.current; hienTai.current = pathname; }, [pathname]);
+  useEffect(() => { duongTruoc = hienTai.current; hienTai.current = pathname + search; }, [pathname, search]);
 }
 
 export default function NutLui({ den, ten }) {

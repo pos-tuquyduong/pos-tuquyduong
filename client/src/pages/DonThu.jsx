@@ -78,10 +78,10 @@ export default function DonThu() {
           <b>2. Xem danh sách — {ketQua.tong_dong} dòng, {ketQua.don.length} đơn ({tien(ketQua.tong_tien)}) · {ketQua.tong_diem_con_han} điểm còn hạn sẽ mất</b>
           <div style={{ fontSize: '0.85rem' }}>{Object.entries(ketQua.so_dong).map(([b, n]) => `${b}: ${n}`).join(' · ') || 'Không có gì để dọn'}</div>
           {ketQua.sdt.length > 0 && <div>SĐT xoá sạch: {ketQua.sdt.join(', ')}</div>}
-          {gl.vi.length > 0 && <div style={{ color: 'var(--vang)' }}>Giữ lại — ví còn tiền (xử lý tay): {gl.vi.map((v) => `${v.phone} ${tien(v.balance)}`).join(', ')}</div>}
-          {gl.sdt.length > 0 && <div style={{ color: 'var(--vang)' }}>Giữ lại cả số (không xoá sạch): {gl.sdt.map((p) => `${p} (${(gl.ly_do_sdt || {})[p] || ''})`).join('; ')}</div>}
-          {gl.don.length > 0 && <div style={{ color: 'var(--vang)' }}>Giữ lại {gl.don.length} đơn: {gl.don.map((d) => `${d.code} (${d.ly_do})`).join('; ')}</div>}
-          {(ketQua.ket_se_lech || []).length > 0 && <div style={{ color: 'var(--vang)' }}>Lưu ý: két các ngày {ketQua.ket_se_lech.join(', ')} (trước ngày X) đã đếm — dọn xong màn Đối soát ngày đó sẽ báo lệch (sổ đối soát thử không dọn). Két từ ngày X không đổi: đơn có tiền rơi vào đó được giữ lại.</div>}
+          {gl.vi.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại — ví còn tiền (xử lý tay): {gl.vi.map((v) => `${v.phone} ${tien(v.balance)}`).join(', ')}</div>}
+          {gl.sdt.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại cả số (không xoá sạch): {gl.sdt.map((p) => `${p} (${(gl.ly_do_sdt || {})[p] || ''})`).join('; ')}</div>}
+          {gl.don.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại {gl.don.length} đơn: {gl.don.map((d) => `${d.code} (${d.ly_do})`).join('; ')}</div>}
+          {(ketQua.ket_se_lech || []).length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Lưu ý: két các ngày {ketQua.ket_se_lech.join(', ')} (trước ngày X) đã đếm — dọn xong màn Đối soát ngày đó sẽ báo lệch (sổ đối soát thử không dọn). Két từ ngày X không đổi: đơn có tiền rơi vào đó được giữ lại.</div>}
           {ketQua.diem_am.length > 0 && <div style={{ color: 'var(--do)' }}>KHÔNG dọn được — các số sau sẽ bị điểm âm, thêm vào ô SĐT rồi liệt kê lại: {ketQua.diem_am.map((d) => d.phone).join(', ')}</div>}
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button className="btn btn-outline" onClick={taiDanhSach}>{daTaiDs && <><Check className="ic" size="1em" /> </>}Tải danh sách (CSV)</button>

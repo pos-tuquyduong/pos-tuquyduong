@@ -372,7 +372,7 @@ export default function Reports() {
                                 <td>{hienNgay(item.date)}</td>
                                 <td style={{ textAlign: 'right' }}>{item.order_count}</td>
                                 <td style={{ textAlign: 'right', color: 'var(--do)' }}>{formatPrice(item.total_discount)}</td>
-                                <td style={{ textAlign: 'right', color: 'var(--vang)' }}>{formatPrice(item.total_shipping)}</td>
+                                <td style={{ textAlign: 'right', color: 'var(--vang-dam)' }}>{formatPrice(item.total_shipping)}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -398,7 +398,7 @@ export default function Reports() {
                 <div className="stat-card"><div className="stat-label"><Users className="ic" size="1em" /> Khách</div><div className="stat-value" style={{ color: 'var(--lam)' }}>{pkgStats.kh}</div></div>
                 <div className="stat-card"><div className="stat-label"><Package className="ic" size="1em" /> Gói</div><div className="stat-value" style={{ color: 'var(--lam)' }}>{pkgStats.goi}</div></div>
                 <div className="stat-card"><div className="stat-label"><ShoppingBag className="ic" size="1em" /> Còn lại</div><div className="stat-value text-success">{pkgStats.con} túi</div></div>
-                <div className="stat-card"><div className="stat-label"><Clock className="ic" size="1em" /> Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? 'var(--vang)' : 'var(--phu)' }}>{pkgStats.lau}</div></div>
+                <div className="stat-card"><div className="stat-label"><Clock className="ic" size="1em" /> Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? 'var(--vang-dam)' : 'var(--phu)' }}>{pkgStats.lau}</div></div>
               </div>
 
               <div className="card mb-1" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>

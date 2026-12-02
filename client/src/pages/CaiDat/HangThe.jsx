@@ -10,7 +10,7 @@
 // KH-THE-1 (F): mỗi hạng một ô "Quyền lợi" nhiều dòng — App KH hiện từng dòng (GET /api/kh/hang quyen_loi[]); máy chủ kiểm số dòng / độ dài.
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Save, Award } from 'lucide-react';
+import { Save, Award, ArrowUp, ArrowDown } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { hangApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -135,8 +135,8 @@ export default function HangThe() {
             <span style={{ fontSize: 12, color: 'var(--lam)' }}>· đang sửa</span>
             <div style={{ flexBasis: '100%' }}><LoiO loi={loiHang[`${h.khoa}:name`]} /></div>
             <span style={{ fontSize: 12, background: 'var(--lam-nhat)', color: 'var(--lam)', padding: '2px 8px', borderRadius: 10 }}>Thứ bậc {h.sort_order}</span>
-            <button className="btn btn-outline" style={nho} aria-label="Lên bậc" onClick={() => doiBac(i, -1)} disabled={i === 0}>▲</button>
-            <button className="btn btn-outline" style={nho} aria-label="Xuống bậc" onClick={() => doiBac(i, 1)} disabled={i === ds.length - 1}>▼</button>
+            <button className="btn btn-outline" style={nho} aria-label="Lên bậc" onClick={() => doiBac(i, -1)} disabled={i === 0}><ArrowUp size={14} /></button>
+            <button className="btn btn-outline" style={nho} aria-label="Xuống bậc" onClick={() => doiBac(i, 1)} disabled={i === ds.length - 1}><ArrowDown size={14} /></button>
             <button className="btn btn-outline" onClick={() => xoa(h)} onBlur={() => setXoaCho(null)}
               style={{ ...nho, color: xoaCho === h.khoa ? 'var(--trang)' : 'var(--do)', background: xoaCho === h.khoa ? 'var(--do)' : undefined }}>
               {xoaCho === h.khoa ? 'Bấm lần nữa để xoá' : 'Xoá'}

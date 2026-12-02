@@ -107,6 +107,9 @@ async function main() {
   k('A1f nút KHÔNG co và KHÔNG xuống dòng (flex none, white-space nowrap) — chữ "← Quản lý" không bị bóp ở điện thoại', L(G('.nut-lui', 'flex')) === 'none' && L(G('.nut-lui', 'white-space')) === 'nowrap', `${G('.nut-lui', 'flex')} | ${G('.nut-lui', 'white-space')}`);
   k('A1g điện thoại (≤ 768 px) CHỈ còn mũi tên: .nut-lui-chu display none; máy tính (≥ 769) vẫn hiện chữ', L(G('.nut-lui-chu', 'display', 390)) === 'none' && L(G('.nut-lui-chu', 'display', 769)) !== 'none' && L(G('.nut-lui-chu', 'display', 1280)) !== 'none', `${G('.nut-lui-chu', 'display', 390)} | ${G('.nut-lui-chu', 'display', 1280)}`);
   k('A1h Layout ghi "đường trước" đúng 1 lần (hook useGhiDuongTruoc) — NutLui đọc nó khi bấm', dem(lay, /\buseGhiDuongTruoc\(\)/g) === 1 && /export function useGhiDuongTruoc\b/.test(nl));
+  const nlJs = boChuThichJs(nl);
+  k('A1i hook ghi "đường trước" theo CẢ pathname + search (đổi thẻ ?the= bằng Link cùng đường dẫn vẫn là đổi màn): useLocation lấy search, deps [pathname, search], ghi pathname + search', /const \{ pathname, search \} = useLocation\(\)/.test(nlJs) && /\[pathname, search\]/.test(nlJs) && /hienTai\.current = pathname \+ search/.test(nlJs));
+  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs));
   const MAN_A = [
     ['A2a Mã giảm giá', ['pages', 'DiscountCodes.jsx'], '/quan-ly'],
     ['A2b Hoàn tiền (mở từ Đơn hàng — GON-MENU-2 bỏ lối ở Quản lý)', ['pages', 'Refunds.jsx'], '/orders'],
@@ -119,6 +122,7 @@ async function main() {
     const src = DOCCL(...f);
     k(`${ten}: có <NutLui den="${den}" …> và import NutLui`, new RegExp(`<NutLui\\b[^>]*\\bden="${den.replace('/', '\\/')}"`).test(boChuThichJs(src)) && /import NutLui\b/.test(src));
   }
+  k('A2j nút ← nằm TRONG khối tiêu đề (<div className="tieu-de-hang"><NutLui …>) của cả 6 màn — không đặt ra ngoài header / ẩn', MAN_A.every(([, f]) => /<div className="tieu-de-hang"><NutLui\b/.test(boChuThichJs(DOCCL(...f)))));
   const settings = DOCCL('pages', 'Settings.jsx');
   k('A2g Settings không còn Link chữ nhỏ "← Quản lý" (đã thay bằng NutLui)', !/<Link\b[^>]*>\s*← Quản lý\s*<\/Link>/.test(boChuThichJs(settings)));
   const khongCo = [['Bán hàng', ['pages', 'BanHang', 'BanHangMoi.jsx']], ['Đơn hàng', ['pages', 'Orders.jsx']], ['Hôm nay / Báo cáo', ['pages', 'Reports.jsx']], ['Đơn App', ['pages', 'DonApp.jsx']], ['Quản lý', ['pages', 'QuanLy', 'QuanLy.jsx']]];
@@ -139,6 +143,9 @@ async function main() {
   k('D1d thanh bên máy tính KHÔNG đổi: đủ 7 mục, đúng thứ tự cũ (Bán hàng · Hôm nay · Đơn hàng · Đơn App · Khách hàng · Kho · Quản lý)', tuongTu(ten(du.mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Khách hàng', 'Kho', 'Quản lý']), ten(du.mayTinh).join(' · '));
   const gm = G('.bottom-nav-giua .tron', 'width', 390);
   k('D1e Layout gắn lớp bottom-nav-giua + .tron cho MỤC "Bán hàng" (to === \'/\') của thanh dưới — không gắn cho mục khác', /bottom-nav-giua/.test(boChuThichJs(lay)) && /className="tron"/.test(boChuThichJs(lay)) && /item\.to === '\/'/.test(boChuThichJs(lay)));
+  const layJs = boChuThichJs(lay);
+  k('D1j nút tròn CHỈ cho mục Bán hàng và có biểu tượng bên trong: `item.to === \'/\' ? <span className="tron"><item.icon size={26} />` (không đảo điều kiện, không rỗng)', /item\.to === '\/' \? <span className="tron"><item\.icon size=\{26\} \/><\/span> : <item\.icon size=\{20\} \/>/.test(layJs));
+  k('D1k thanh dưới KHÔNG overflow hidden / clip (nút tròn nhô lên khỏi thanh sẽ bị cắt)', !/^(hidden|clip|auto|scroll)$/.test(L(G('.bottom-nav', 'overflow', 390))) && !/^(hidden|clip)$/.test(L(G('.bottom-nav', 'overflow-y', 390))), `${G('.bottom-nav', 'overflow', 390)}`);
   k('D1f nút tròn 58 px, đỏ, viền VÀNG (border …var(--vang)/--dat), bo tròn 50%', px(gm) === 58 && px(G('.bottom-nav-giua .tron', 'height', 390)) === 58 && /50%/.test(L(G('.bottom-nav-giua .tron', 'border-radius', 390))) && /var\(--(vang|dat)\)/.test(L(G('.bottom-nav-giua .tron', 'border', 390))), `${gm} | ${G('.bottom-nav-giua .tron', 'border', 390)}`);
   k('D1g nút nổi lên trên thanh: đặt tuyệt đối, top âm bằng đúng phần nhô (--nho-nut-giua), phần nhô ≈ 26 px', L(G('.bottom-nav-giua .tron', 'position', 390)) === 'absolute' && /^calc\(-1 \* var\(--nho-nut-giua\)\)$/.test(L(G('.bottom-nav-giua .tron', 'top', 390))) && px(G(':root', '--nho-nut-giua', 390)) === 26, `${G('.bottom-nav-giua .tron', 'top', 390)} | ${G(':root', '--nho-nut-giua', 390)}`);
   k('D1i thanh dưới cao ĐÚNG --cao-thanh-duoi (+ vùng an toàn) — chiều cao là nguồn duy nhất của chỗ chừa; 64 px', /^calc\(var\(--cao-thanh-duoi\) \+ env\(safe-area-inset-bottom\)\)$/.test(L(G('.bottom-nav', 'height', 390))) && px(G(':root', '--cao-thanh-duoi', 390)) === 64, `${G('.bottom-nav', 'height', 390)} | ${G(':root', '--cao-thanh-duoi', 390)}`);
@@ -217,6 +224,20 @@ async function main() {
   k('E2a MỌI icon vẽ bằng <Xxx className="ic" …> trong các màn E đã import từ lucide-react (quên import = TRẮNG màn lúc chạy)', thieuImport.length === 0, thieuImport.join(' ‖ '));
   k('E2b ngoại lệ có lý do (không đổi): Mẫu hoá đơn (InvoiceSettings.jsx — trình soạn, 62 mã màu của tờ in thật) và tem in Giao hàng (GiaoHang/index.jsx dòng IN LẠI — chữ đen trên giấy) giữ hex', dem(DOCCL('pages', 'InvoiceSettings.jsx'), /#[0-9a-fA-F]{3,8}\b/g) > 0 && /border:1px solid #000/.test(DOCCL('pages', 'GiaoHang', 'index.jsx')));
   k('E2c CHỮ không đổi: nhãn nút / tiêu đề đã bỏ emoji vẫn còn nguyên chữ (đối chiếu danh sách)', [['pages/Settings.jsx', ['Điểm thưởng', 'Kho quà', 'Quà khách mới', 'Template gói sản phẩm', 'Sao lưu & Khôi phục (Excel)', 'Tải tất cả (.xlsx)', 'Xác nhận ghi đè', 'Flash sale', 'Mã giảm & giá hạng', 'Làm mới']], ['pages/CaiDat/GioHoatDong.jsx', ['Giờ hoạt động']], ['pages/CaiDat/HangThe.jsx', ['Hạng thành viên']], ['pages/CaiDat/GoiNap.jsx', ['Gói nạp tiền']], ['pages/CaiDat/PinChuQuan.jsx', ['PIN chủ quán']], ['pages/CaiDat/ManKhach.jsx', ['Màn khách']], ['pages/CaiDat/GiaoHang.jsx', ['Giao hàng Ahamove']], ['pages/DonThu.jsx', ['Tải danh sách (CSV)', '3. Tải sao lưu toàn bộ']]].every(([f, ds]) => ds.every((c) => DOCCL(...f.split('/')).includes(c))));
+
+  const mgJs = boChuThichJs(DOCCL('pages', 'ManKhach', 'MaGhep.jsx'));
+  k('D4j luồng Màn khách (ngăn Thêm → Bán hàng → khung mã ghép) nối ĐỦ cả bốn mắt: Layout gửi state { moManKhach: Date.now() } + onHanhDong={lamHanhDong} + chon?.() (đóng ngăn); BanHangMoi truyền moKhi={moManKhachLuc} và xoá state bằng effect [moManKhachLuc, diDen]; MaGhep mở khi moKhi: effect [moKhi, lamMoi] có `if (moKhi)`', /moManKhach: Date\.now\(\)/.test(layJs) && /onHanhDong=\{lamHanhDong\}/.test(layJs) && /chon\?\.\(\); onHanhDong\?\.\(item\.hanhDong\)/.test(layJs)
+    && /moKhi=\{moManKhachLuc\}/.test(bhm) && /\[moManKhachLuc, diDen\]/.test(bhm) && /if \(moKhi\) \{ setMo\(true\); lamMoi\(\); \}/.test(mgJs) && /\[moKhi, lamMoi\]/.test(mgJs));
+  k('D4l ngăn Thêm lọc theo QUYỀN bằng cùng hàm lọc với thanh dưới: dungMenu trả them: loc(THEM_DIEN_THOAI)', /them: loc\(THEM_DIEN_THOAI\)/.test(boChuThichJs(DOCCL('pages', 'QuanLy', 'menu.js'))));
+  k('D4k đang ở Bán hàng mà bấm Màn khách trong ngăn: thay mục lịch sử (replace: location.pathname === \'/\'), nút Back của trình duyệt không phải bấm hai lần', /replace: location\.pathname === '\/'/.test(layJs));
+  k('B2g .bh-nut-nho (Thêm món · Xoá hết · Thử lại · Đóng · Xác nhận tay · Không dùng…) cao ≥ 44 px ở điện thoại, máy tính giữ 40', px(GB('.bh-nut-nho', 'min-height', 390)) >= 44 && px(GB('.bh-nut-nho', 'min-height', 1280)) === 40, `${GB('.bh-nut-nho', 'min-height', 390)} | ${GB('.bh-nut-nho', 'min-height', 1280)}`);
+  k('B2h ô tick / nút chọn / thanh trượt theo màu của quán (accent-color: var(--do)), không còn xanh dương mặc định của trình duyệt', /input\[type=checkbox\][^{]*input\[type=radio\][^{]*input\[type=range\][^{]*\{[^}]*accent-color:\s*var\(--do\)/.test(boChuThich(css)));
+  const mauChu = [];
+  for (const f of FILE_E) for (const m of boChuThichJs(DOCCL(...f)).matchAll(/(?<![A-Za-z])color:\s*[^,}]*var\(--vang\)/g)) mauChu.push(`${f[f.length - 1]}: ${m[0].slice(0, 60)}`);
+  k('E1e MÀU CHỮ không dùng var(--vang) (vàng nhạt #f59e0b trên nền kem chỉ 2,1 : 1 — khó đọc): chữ dùng var(--vang-dam); --vang chỉ cho nền / viền / icon', mauChu.length === 0, `${mauChu.length}, vd: ${mauChu.slice(0, 3).join(' ‖ ')}`);
+  const mui = [];
+  for (const f of FILE_E) for (const d of boChuThichJs(DOCCL(...f)).split('\n')) if (/[▲▼]/.test(d)) mui.push(`${f[f.length - 1]}: ${d.trim().slice(0, 50)}`);
+  k('E1f nút Lên / Xuống không còn ký tự ▲ ▼ (đổi sang icon ArrowUp / ArrowDown lucide, aria-label giữ nguyên)', mui.length === 0, mui.slice(0, 3).join(' ‖ '));
 
   muc('D · nối vào bộ kiểm');
   const kt = DOC('kiem_tra_truoc_khi_giao.js');

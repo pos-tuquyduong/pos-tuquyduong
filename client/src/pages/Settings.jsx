@@ -786,7 +786,7 @@ export default function Settings() {
                         <td><strong style={{ color: 'var(--lam)' }}>{pkg.code}</strong></td>
                         <td>
                           <Link style={{ color: 'inherit' }} to={`/reports?tab=packages&goi=${pkg.id}`}>{pkg.name}</Link>{/* GOI-2 (Q5.1): bấm tên → Báo cáo lọc gói */}
-                          {locked && <Link to={`/reports?tab=packages&goi=${pkg.id}`} style={{ fontSize: '0.7rem', marginLeft: '0.25rem', color: 'var(--vang)' }}><Lock className="ic" size="1em" /> {pkg.active_users} KH</Link>}
+                          {locked && <Link to={`/reports?tab=packages&goi=${pkg.id}`} style={{ fontSize: '0.7rem', marginLeft: '0.25rem', color: 'var(--vang-dam)' }}><Lock className="ic" size="1em" /> {pkg.active_users} KH</Link>}
                         </td>
                         <td><span style={{ background: 'var(--lam-nhat)', color: 'var(--lam)', padding: '0.15rem 0.4rem', borderRadius: '4px', fontWeight: 600, fontSize: '0.8rem' }}>{pkg.total_qty || '-'}</span></td>
                         <td><strong style={{ color: 'var(--lam)' }}>{(pkg.price || 0).toLocaleString()}đ</strong></td>
