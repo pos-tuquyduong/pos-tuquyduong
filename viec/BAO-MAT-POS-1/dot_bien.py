@@ -63,6 +63,7 @@ DOT_BIEN = [
   ('VS-KIEM-VAI-TRO-CA-KHI-GIU', [(US, 'if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return', 'if (vaiTroMoi !== null && !VAI_TRO.includes(vaiTroMoi)) return', 1)], r'✗ A3\.4c '),
   ('BV-KIEU-TEN-DANG-NHAP', [(US, "if (typeof username !== 'string' || !username.trim() ||", 'if (!username ||', 1)], r'✗ A3\.12 '),
   ('BV-KIEU-TEN-HIEN-THI', [(US, "if (display_name !== undefined && display_name !== null && typeof display_name !== 'string') {", 'if (false) {', 1)], r'✗ A3\.12 '),
+  ('BV-KIEU-TEN-HIEN-THI-TAO', [(US, "(typeof display_name === 'string' && display_name) || username", 'display_name || username', 1)], r'✗ A3\.12 '),
   ('VS-CHAN-CA-CHU-QUAN', [(US, "if (req.user.role === 'owner' || (dich?.role", "if ((dich?.role", 1)], r'✗ A3\.7 '),
   ('BV-TU-DOI-VAI-TRO', [(US, 'if (doiVaiTro && Number(user.id) === Number(req.user.id)) {', 'if (false) {', 1)], r'✗ A3\.5 '),
   ('VS-TU-DOI-CHAN-CA-GIU-NGUYEN', [(US, 'if (doiVaiTro && Number(user.id) === Number(req.user.id)) {', 'if (vaiTroMoi !== null && Number(user.id) === Number(req.user.id)) {', 1)], r'✗ A3\.5b '),
