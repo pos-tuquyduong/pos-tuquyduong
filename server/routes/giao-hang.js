@@ -12,7 +12,9 @@ const aha = require('../utils/ahamove');
 
 const router = express.Router();
 const webhook = express.Router();
-const tra = (res, kq) => (kq.loi ? res.status(kq.loi.status).json(kq.loi.body) : res.json({ success: true, ...kq }));
+// GIAO-LOI-1: lỗi Ahamove kèm `ly_do` ('ban' | 'tu_choi' | 'mat_mang') CHỈ ở cửa quầy — kh/giao.js trả nguyên body
+const tra = (res, kq) => (kq.loi ? res.status(kq.loi.status).json(kq.loi.ly_do ? { ...kq.loi.body, ly_do: kq.loi.ly_do } : kq.loi.body)
+  : res.json({ success: true, ...kq }));
 const boc = (lam) => async (req, res) => { try { await lam(req, res); } catch (e) { loiGhi(res, e); } };
 const chiQuanLy = (req, res, next) => (gh.laQuanLy(req.user) ? next()
   : res.status(403).json({ error: 'Chỉ quản lý hoặc chủ quán', code: 'PERMISSION_DENIED' }));

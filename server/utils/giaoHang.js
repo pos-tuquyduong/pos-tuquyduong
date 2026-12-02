@@ -95,8 +95,21 @@ async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }) {
   if (t.length < 5 || t.length > 200) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
   return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };
 }
-const loiAhamove = (e) => (e.code === 'AHAMOVE_CHUA_CAI' ? loi(503, 'AHAMOVE_CHUA_CAI', 'Chưa cài Ahamove — báo chủ quán')
-  : loi(502, 'AHAMOVE_LOI', e.code === 'AHAMOVE_MAT_MANG' ? 'Không kết nối được Ahamove — thử lại' : 'Ahamove từ chối — kiểm tra địa chỉ rồi thử lại'));
+/** GIAO-LOI-1: lời báo lỗi Ahamove — MỘT chỗ. Bận (5xx / 429 / 408) và mất mạng (hết giờ, đứt) cùng lời chủ quán 01.12: đợi rồi bấm lại;
+ *  chỉ khi Ahamove không nhận mới bảo sửa. `ly_do` nằm CẠNH body — chỉ cửa quầy (routes/giao-hang.js) trả ra; /api/kh giữ { error, code }. */
+const CHU_AHAMOVE = {
+  BAN: 'Máy chủ Ahamove đang bận — đợi 1 phút rồi bấm lại',
+  TU_CHOI_DIA_CHI: 'Ahamove không nhận địa chỉ này — ghi rõ số nhà, phường rồi bấm lại',
+  TU_CHOI_GOI_XE: 'Ahamove từ chối gọi xe — thử lại',
+};
+const LY_DO_AHAMOVE = { AHAMOVE_BAN: 'ban', AHAMOVE_MAT_MANG: 'mat_mang' };   // còn lại: tu_choi
+const chuAhamove = (code, chuTuChoi) => (LY_DO_AHAMOVE[code] ? CHU_AHAMOVE.BAN : chuTuChoi);
+const loiAhamove = (e, chuTuChoi = CHU_AHAMOVE.TU_CHOI_DIA_CHI) => {
+  if (e.code === 'AHAMOVE_CHUA_CAI') return loi(503, 'AHAMOVE_CHUA_CAI', 'Chưa cài Ahamove — báo chủ quán');
+  const kq = loi(502, 'AHAMOVE_LOI', chuAhamove(e.code, chuTuChoi));
+  kq.loi.ly_do = LY_DO_AHAMOVE[e.code] || 'tu_choi';
+  return kq;
+};
 
 async function goiY(q) {
   if (!aha.coGoiY()) return { cach: 'xac_nhan', goi_y: [] };
@@ -374,8 +387,8 @@ async function taoChuyenMoi(c, o, cu, khoa) {
       return loi(504, 'AHAMOVE_MAT_MANG', 'Mất kết nối Ahamove — chưa rõ đã gọi xe chưa. Bấm "Gọi lại" để kiểm');
     }
     await run(`UPDATE pos_giao_chuyen SET trang_thai = ?, loi = ? WHERE ${giu}`,
-      [ve, e.code === 'AHAMOVE_CHUA_CAI' ? 'Chưa cài Ahamove' : 'Ahamove từ chối gọi xe — thử lại', c.id, khoa]);
-    return loiAhamove(e);
+      [ve, e.code === 'AHAMOVE_CHUA_CAI' ? 'Chưa cài Ahamove' : chuAhamove(e.code, CHU_AHAMOVE.TU_CHOI_GOI_XE), c.id, khoa]);
+    return loiAhamove(e, CHU_AHAMOVE.TU_CHOI_GOI_XE);
   }
 }
 
