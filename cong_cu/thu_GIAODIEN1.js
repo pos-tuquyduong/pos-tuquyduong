@@ -89,9 +89,10 @@ async function phanThuan() {
     if (fs.existsSync(path.join(SRC, p))) quet(path.join(SRC, p)); } return tat; })();
   k('A12 không file giao diện nào của đơn App / dải dùng `position: fixed`', caiDat === '', caiDat);
   k('A13 Layout.jsx gắn dải đơn App ở ĐẦU <main> (trước ErrorBoundary), không còn <DonAppNoi />', /<main className="main-content">\s*<DaiDonApp/.test(layout) && !/<DonAppNoi\s*\/>/.test(layout), 'main.content: ' + (/<main[^>]*>[\s\S]{0,120}/.exec(layout) || [''])[0].replace(/\s+/g, ' '));
-  k('A14 giữ nguyên chuông: DonAppNoi.jsx vẫn xuất keuChuong / mayOQuan / datMayOQuan / TIENG_CHUONG / AM_LUONG_MAC_DINH và hỏi /kh/don-app, cờ "Máy ở quán"',
-    ['keuChuong', 'mayOQuan', 'datMayOQuan', 'TIENG_CHUONG', 'AM_LUONG_MAC_DINH'].every((x) => new RegExp('export (const|function) ' + x).test(noi)) && /\/kh\/don-app/.test(noi) && /don_app_chuong_bat/.test(noi) && /KHOA_DA_THAY|don_app_da_thay/.test(noi));
-  k('A15 DonApp.jsx + CaiDatChuong.jsx vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/components\/DonAppNoi'/.test(SX('pages', 'DonApp.jsx')) && /from '\.\/DonAppNoi'/.test(SX('components', 'CaiDatChuong.jsx')));
+  // AM-THANH-1 (phiếu chủ quán 02.12): danh sách tiếng + khoá chuông do máy chủ trả → DonAppNoi hết TIENG_CHUONG / đọc /settings, thêm keuViec — LUAT §6.8: bài sửa thường (đỏ trên gốc: chưa có keuViec)
+  k('A14 giữ nguyên chuông: DonAppNoi.jsx vẫn xuất keuChuong / mayOQuan / datMayOQuan / AM_LUONG_MAC_DINH, thêm keuViec; hỏi /kh/don-app, cờ "Máy ở quán", kêu qua keuViec(\'don_app\')',
+    ['keuChuong', 'mayOQuan', 'datMayOQuan', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => new RegExp('export (const|function|async function) ' + x).test(noi)) && /\/kh\/don-app/.test(noi) && /keuViec\('don_app'\)/.test(noi) && /KHOA_DA_THAY|don_app_da_thay/.test(noi));
+  k('A15 DonApp.jsx + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/components\/DonAppNoi'/.test(SX('pages', 'DonApp.jsx')) && /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'CaiDat', 'AmThanh.jsx')));
   k('A16 dải có nút "Xem" mở /don-app, và trong luồng trang (không z-index nổi)', /Xem/.test(noi) && /['"]\/don-app['"]/.test(noi) && !/zIndex\s*:\s*9\d\d/.test(noi));
 
   // ═══ B · menu ══════════════════════════════════════════════════════════

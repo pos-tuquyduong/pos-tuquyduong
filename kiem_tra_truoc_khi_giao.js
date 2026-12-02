@@ -874,6 +874,7 @@ chayBaiThat('cong_cu/thu_MATKHAU1.js');   // MATKHAU-1: App đăng nhập mật 
 chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem sơn mài + bill giấy, icon thay emoji, khẩu hiệu thanh bên, hình ly vẽ khi chưa ảnh, khối in giữ nguyên
 chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói…) + quy cách đóng gói — máy chủ tự đổi, giá giữ đ / đơn vị lưu
 chayBaiThat('cong_cu/thu_GONMENU1.js');   // GON-MENU-1: Quản lý còn 5 khối; Nhóm & giá bán + In phiếu kho về Kho › Thiết lập; lối cũ chuyển; xoá nhóm rỗng / Topping cố định; xếp nhóm theo bán chạy 30 ngày
+chayBaiThat('cong_cu/thu_AMTHANH1.js');   // AM-THANH-1: tiếng báo ở quầy (tải lên ≤ 100 KB · 12 tiếng · kiểm byte đầu, gán cho việc, xoá thì về Ding, chuông cũ giữ khoá, màn Âm thanh, tiếng tiền CK về)
 chayBaiThat('cong_cu/thu_GONMENU2.js');   // GON-MENU-2: nhóm món chỉ ở Món & công thức; Quản lý 4 khối, ô tìm không trỏ sang Kho; /settings trần → /quan-ly; Kho hai tầng (Thiết lập ⇄ Việc hằng ngày)
 chayBaiThat('cong_cu/thu_GIAODIEN5.js');   // GIAO-DIEN-5: nút ← chung (NutLui) ở màn con; thanh dưới điện thoại có nút tròn Bán hàng ở giữa; hàng trên Bán hàng; menu Thêm; bỏ dải trống phía dưới Bán hàng
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)

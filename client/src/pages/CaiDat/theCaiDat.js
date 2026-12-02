@@ -4,7 +4,7 @@ export const QUYEN_THE = {
   packages: 'manage_users', goiNap: 'manage_products', users: 'manage_users',
   permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_settings',
   rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings',
-  tiers: 'manage_promotions', gioHoatDong: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
+  tiers: 'manage_promotions', gioHoatDong: 'manage_settings', amThanh: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
   appKh: 'chi_chu_quan', pin: 'chi_chu_quan',
 };
 

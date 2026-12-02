@@ -206,7 +206,7 @@ async function main() {
   muc('E · màn mở từ Quản lý theo kiểu giao diện mới — màu bằng biến chung, không emoji');
   const lietKeCaiDat = (() => { try { return fs.readdirSync(CL('pages', 'CaiDat')).filter((f) => /\.jsx$/.test(f)).sort().map((f) => ['pages', 'CaiDat', f]); } catch { return []; } })();
   const FILE_E = [['pages', 'Settings.jsx'], ['pages', 'DiscountCodes.jsx'], ['pages', 'Refunds.jsx'], ['pages', 'DonThu.jsx'], ['pages', 'Reports.jsx'], ['pages', 'DonApp.jsx'], ['pages', 'Orders.jsx'],
-    ['components', 'DoiSoat.jsx'], ['components', 'SoSach.jsx'], ['components', 'ViKhach.jsx'], ['components', 'DonAppNoi.jsx'], ['components', 'CaiDatChuong.jsx'], ['pages', 'QuanLy', 'QuanLy.jsx'], ...lietKeCaiDat];
+    ['components', 'DoiSoat.jsx'], ['components', 'SoSach.jsx'], ['components', 'ViKhach.jsx'], ['components', 'DonAppNoi.jsx'], ['pages', 'QuanLy', 'QuanLy.jsx'], ...lietKeCaiDat];
   const hexE = [];
   for (const f of FILE_E) for (const m of boChuThichJs(DOCCL(...f)).matchAll(/#[0-9a-fA-F]{3,8}\b/g)) hexE.push(`${f[f.length - 1]}: ${m[0]}`);
   k('E1a các màn E1 (Cài đặt + mọi thẻ CaiDat/*, Mã giảm giá, Hoàn tiền, Đơn thu, Hôm nay / Báo cáo + Đối soát + Sổ sách + Ví khách, Đơn App, Đơn hàng, Quản lý) KHÔNG còn mã màu hex cứng trong mã — màu qua biến chung var(--…)', FILE_E.length >= 25 && hexE.length === 0, `${hexE.length} mã, vd: ${hexE.slice(0, 5).join(' ‖ ')}`);

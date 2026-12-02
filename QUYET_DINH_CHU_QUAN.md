@@ -385,6 +385,7 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 30.11 · Ahamove KHÔNG có API gợi ý địa chỉ → địa chỉ giao làm "cách 2" VĨNH VIỄN (thay 04–06.11): ô có cấu trúc (số nhà + ngõ / ngách + đường ·
   phường · quận Hà Nội), số nhà và ngõ PHẢI nằm trong địa chỉ gửi Ahamove (tòa / tầng / lời dặn vào ghi chú), khách / nhân viên xác nhận chữ
   Ahamove hiểu + km + phí rồi mới thanh toán (`TRA_LOI_POS_30112026c.md`). Sau khai trương: máy chủ tự nối ", Hà Nội" khi thiếu; dọn mã chờ khoá gợi ý.
+  (đổi 01.12 cho QUẦY: màn xác nhận hiện "Cách quán X km · phí" thay dòng "Ahamove hiểu" — GIAO-LOI-1; App KH giữ nguyên)
 - 16.11 · Thử Ahamove chỉ để xem quán thao tác thật có mượt; các bài trong tab Kiểm thử của Ahamove KHÔNG phải điều kiện có khoá thật — bỏ chạy.
 - 18–26.11 · GIAO-4: Ahamove báo phí 0đ (kể cả `total_price` 0 mà `total_fee` > 0) → chặn, quầy báo phí lại.
 
@@ -411,6 +412,25 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   SAU khai trương, cài trong Cài đặt › Giao hàng).
 - App iPhone (KH-IOS) 1a 2a 3a: XOA-TK-1 (Opus, chờ duyệt kế hoạch) · THONG-BAO-1 (Opus) · WALLET-1 (Sonnet) — nhánh riêng, gộp sớm nhất tối CN 06.12; nộp Apple
   07.12 với XOA-TK-1. Hợp đồng ở mục "Đã hẹn" của HOP_DONG_API_KH.md. Nguồn `capacitor://localhost` thêm vào CORS `/api/nd` (cùng PR XOA-TK-1).
+
+## Đợt quyết định 01.12 tối – 02.12.2026 sáng (chat bàn 44 — SO-QUYET-DINH-3)
+- 01.12 17:32 · Lỗi Ahamove ở quầy: Ahamove bận / mất kết nối → "Máy chủ Ahamove đang bận — đợi 1 phút rồi bấm lại"; chỉ khi Ahamove không nhận địa chỉ mới bảo sửa
+  địa chỉ (GIAO-LOI-1, #127).
+- 01.12 19:10 · Duyệt kế hoạch ba việc iPhone ("đồng ý hết"): XOA-TK-1 Q1–Q9 (còn yêu cầu hoàn đang chờ → chặn xoá bằng `CON_DON_DANG_LAM`; tiền về SAU khi xoá
+  vẫn ghi sổ, quán xử lý tay nếu khách liên hệ; sự kiện ngân hàng chỉ thay SĐT; công tắc xoá tài khoản chỉ chủ quán đổi) · THONG-BAO-1: NGOẠI LỆ §2 — bảng máy nhận
+  thông báo ở nhờ CSDL POS (khuôn /api/nd), chuyển đi khi App có máy chủ; `{ma}` trong tin = số bill; chỉ nhận 4 dịch vụ đẩy · WALLET-1 thư viện passkit-generator,
+  THONG-BAO-1 thư viện web-push (chat cài vào package.json vì người gác chặn máy cài).
+- 01.12 19:10 · KHO-THE-1 Phát hiện: huỷ phiếu nhận GIỮ giá nhập; lô 0 đ KHÔNG kéo giá nhập về 0; ảnh nguyên liệu tự hạ chất lượng như ảnh món (đưa vào KHO-SUA-LOAT-1).
+- 02.12 07:38 · XOA-TK-1 Q10 = a: chấp nhận ca hiếm (khôi phục file sao lưu chụp đúng lúc SĐT mới đang đăng ký có thể đưa SĐT khách đã xoá trở lại), ghi theo dõi.
+- 02.12 07:38 · Đơn App giao tận nơi: nhân viên rà và bấm "Xong" lúc rảnh giữa ca / cuối ca → giữ luật "đơn chưa Xong chặn khách xoá tài khoản".
+- 02.12 07:38 · GIỮ tạo nhóm nhanh ngay trong form thêm món (cùng màn Món & công thức).
+- 02.12 07:54 · Ngày nghỉ lễ / Tết: dùng "Ngày nghỉ đặc biệt" ở Giờ mở cửa. CUỐI DANH SÁCH (sau khai trương): thêm "từ ngày – đến ngày" (một dòng) và "ngày giờ đặc
+  biệt" (mở muộn / đóng sớm một ngày). Điều kiện: máy chủ POS tự tính quán mở / nghỉ và trả theo dạng App đang đọc → App web và App iPhone đúng mà KHÔNG phải ra bản App mới.
+- 02.12 07:54 · Mọi việc đụng App phải tính App iPhone: thứ App iPhone nhận qua dữ liệu POS / gói tự cập nhật thì không cần bản mới; thứ cần "ruột" App (micro, tiếng
+  thông báo riêng…) đi theo bản App Store kế tiếp.
+- 02.12 08:07 · Âm thanh: làm TIẾNG QUẦY trước (AM-THANH-1 — Quản lý › Âm thanh: tải tiếng ngắn ≤ 100 KB, tối đa 12, gán cho từng việc ở quầy; chuông đơn App dời vào
+  đây). Tiếng trên App khách + khách tự ghi âm làm chuông (tệp chỉ trên iPhone khách, không tốn dung lượng quán; trình duyệt không đổi được tiếng thông báo) → bản cập nhật
+  sau, đi cùng bản App iPhone có thông báo.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
