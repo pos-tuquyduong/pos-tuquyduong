@@ -500,7 +500,7 @@ async function main() {
     const st = docSv('routes/settings.js');
     k('H3 settings.js kiểm khoá chuông qua utils/amThanh.js (hết mảng TIENG_CHUONG chép riêng)', /require\('\.\.\/utils\/amThanh'\)/.test(st) && !/const TIENG_CHUONG\s*=/.test(st));
     const idx = docSv('index.js');
-    k('H4 index.js gắn /api/pos/am-thanh', /app\.use\('\/api\/pos\/am-thanh',\s*require\('\.\/routes\/am-thanh'\)\)/.test(idx));
+    k('H4 index.js gắn /api/pos/am-thanh', /^app\.use\('\/api\/pos\/am-thanh',\s*require\('\.\/routes\/am-thanh'\)\)/m.test(idx));   // neo đầu dòng: dòng bị chú thích (//) không được tính
     const rt = docSv('routes/am-thanh.js');
     k('H5 route: POST / DELETE đều đi qua authenticate + checkPermission(\'manage_settings\'); GET công khai theo :id/:phienBan KHÔNG có authenticate',
       (rt.match(/checkPermission\('manage_settings'\)/g) || []).length >= 2 && /router\.get\('\/:id\/:phienBan',\s*async/.test(rt));
