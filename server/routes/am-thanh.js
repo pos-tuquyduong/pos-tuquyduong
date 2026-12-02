@@ -15,12 +15,11 @@ const { getNow } = require('../utils/helpers');
 const { trongGiaoDich, loiGhi } = require('./wallets');
 const {
   GIOI_HAN_AM_THANH, SO_TIENG_TOI_DA, THOI_LUONG_TOI_DA_MS, TEN_TOI_DA, DO_DAI_PHIEN_BAN, CACHE_AM_THANH, AM_LUONG_MAC_DINH,
-  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh,
+  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh, loiQuaLon, loiQuaDai,
 } = require('../utils/amThanh');
 
 const router = express.Router();
 
-const LOI_QUA_DAI = 'Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại';
 const duongTieng = (id, phienBan) => `/api/pos/am-thanh/${id}/${phienBan}`;
 const loi = (res, status, code, error) => res.status(status).json({ error, code });
 const dangApi = (r) => ({ id: r.id, ten: r.ten, loai: r.loai, kich_thuoc: r.kich_thuoc, thoi_luong_ms: r.thoi_luong_ms, phien_ban: r.phien_ban, duong: duongTieng(r.id, r.phien_ban), tao_luc: r.tao_luc });
@@ -29,7 +28,7 @@ const dangApi = (r) => ({ id: r.id, ten: r.ten, loai: r.loai, kich_thuoc: r.kich
 const docThan = express.raw({ type: () => true, limit: GIOI_HAN_AM_THANH });
 const nhanTep = (req, res, next) => docThan(req, res, (e) => {
   if (!e) return next();
-  if (e.type === 'entity.too.large') return loi(res, 413, 'AM_THANH_QUA_LON', LOI_QUA_DAI);
+  if (e.type === 'entity.too.large') return loi(res, 413, 'AM_THANH_QUA_LON', loiQuaLon());
   return loi(res, 400, 'AM_THANH_KHONG_HOP_LE', 'Không đọc được tệp tiếng');
 });
 
@@ -75,7 +74,7 @@ router.post('/', authenticate, checkPermission('manage_settings'), nhanTep, asyn
   if (!ten || [...ten].length > TEN_TOI_DA) return loi(res, 400, 'AM_THANH_TEN_KHONG_HOP_LE', `Tên tiếng phải từ 1 đến ${TEN_TOI_DA} ký tự`);
   const tho = req.query.thoi_luong_ms === undefined ? '0' : req.query.thoi_luong_ms;
   if (typeof tho !== 'string' || !/^\d{1,9}$/.test(tho)) return loi(res, 400, 'AM_THANH_KHONG_HOP_LE', 'Thời lượng tiếng không hợp lệ');
-  if (Number(tho) > THOI_LUONG_TOI_DA_MS) return loi(res, 400, 'AM_THANH_QUA_DAI', LOI_QUA_DAI);
+  if (Number(tho) > THOI_LUONG_TOI_DA_MS) return loi(res, 400, 'AM_THANH_QUA_DAI', loiQuaDai());
   try {
     const phienBan = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, DO_DAI_PHIEN_BAN);
     // Đếm NGAY trong câu ghi: hai người cùng tải khi còn một chỗ thì chỉ một câu ghi được (changes = 0 → đầy).

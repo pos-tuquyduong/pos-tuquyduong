@@ -867,6 +867,7 @@ chayBaiThat('cong_cu/thu_KHACHAPP1.js');   // KHACH-APP-1: khách MỘT nguồn 
 chayBaiThat('cong_cu/thu_QUAYUI1.js');   // QUAY-UI-1: màn Bán hàng / Lịch sử đơn theo bản mẫu đã chốt
 chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều voucher một đơn + mã chung, voucher ship, không áp lên thẻ / gói / nạp, trả voucher khi huỷ
 chayBaiThat('cong_cu/thu_DANGNHAP2.js');   // DANG-NHAP-2: đăng nhập POS giới hạn 5 lần sai / 15 phút theo cặp (tên + IP), 20 lần theo IP, câu báo chung
+chayBaiThat('cong_cu/thu_BAOMATPOS1.js');   // BAO-MAT-POS-1: đổi mật khẩu / PIN chủ quán 5 lần sai / 15 phút theo tài khoản, chỉ chủ quán chạm tài khoản chủ quán, số phiên nhân viên, sao lưu không mang băm mật khẩu
 chayBaiThat('cong_cu/thu_GIAODIEN2.js');   // GIAO-DIEN-2: Quản lý 6 nhóm + tìm nhanh, nút mở thẳng đúng màn, gỡ chữ / trang SX, Khách hàng gọn, Hạng thành viên, chữ Thực thu
 chayBaiThat('cong_cu/thu_GIAODIEN3.js');   // GIAO-DIEN-3: màn vừa khít mọi thiết bị — .main-content min-width 0, iPhone không tự phóng chữ, hàng tab Kho xuống dòng ở máy tính
 chayBaiThat('cong_cu/thu_GIAODIEN4b.js');   // GIAO-DIEN-4b: Kho theo mẫu (chip đỏ, thẻ giấy, biến màu), vai trò tiếng Việt một bảng, hàng nhóm món một dòng vuốt ngang ở điện thoại, hết emoji ở màn hay dùng
@@ -876,6 +877,7 @@ chayBaiThat('cong_cu/thu_GIAODIEN4.js');   // GIAO-DIEN-4: đỏ · vàng · kem
 chayBaiThat('cong_cu/thu_KHODONVI1.js');   // KHO-DON-VI-1: chọn đơn vị khi gõ số kho (g / kg · ml / lít · gói…) + quy cách đóng gói — máy chủ tự đổi, giá giữ đ / đơn vị lưu
 chayBaiThat('cong_cu/thu_GONMENU1.js');   // GON-MENU-1: Quản lý còn 5 khối; Nhóm & giá bán + In phiếu kho về Kho › Thiết lập; lối cũ chuyển; xoá nhóm rỗng / Topping cố định; xếp nhóm theo bán chạy 30 ngày
 chayBaiThat('cong_cu/thu_AMTHANH1.js');   // AM-THANH-1: tiếng báo ở quầy (tải lên ≤ 100 KB · 12 tiếng · kiểm byte đầu, gán cho việc, xoá thì về Ding, chuông cũ giữ khoá, màn Âm thanh, tiếng tiền CK về)
+chayBaiThat('cong_cu/thu_AMTHANHSUA1.js');   // AM-THANH-SUA-1: tải tiếng lên báo đúng lỗi — nặng quá (KB + mp3/m4a) ≠ dài quá; mỗi câu một chỗ
 chayBaiThat('cong_cu/thu_GONMENU2.js');   // GON-MENU-2: nhóm món chỉ ở Món & công thức; Quản lý 4 khối, ô tìm không trỏ sang Kho; /settings trần → /quan-ly; Kho hai tầng (Thiết lập ⇄ Việc hằng ngày)
 chayBaiThat('cong_cu/thu_GIAODIEN5.js');   // GIAO-DIEN-5: nút ← chung (NutLui) ở màn con; thanh dưới điện thoại có nút tròn Bán hàng ở giữa; hàng trên Bán hàng; menu Thêm; bỏ dải trống phía dưới Bán hàng
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)

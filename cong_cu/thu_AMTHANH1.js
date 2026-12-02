@@ -193,7 +193,7 @@ async function main() {
       && t.duong === `/api/pos/am-thanh/${t.id}/${t.phien_ban}`, JSON.stringify(t));
     k('A6 tao_luc dạng giờ VN không hậu tố YYYY-MM-DDTHH:mm:ss (getNow)', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(t.tao_luc || ''), String(t.tao_luc));
     const r2 = await tai(wav(TRAN + 1, 'w2'));
-    k('A7 100 KB + 1 byte → 413 AM_THANH_QUA_LON, lời tiếng Việt nhắc "5 giây"', la(r2, 413, 'AM_THANH_QUA_LON') && /5 giây/.test(r2.j.error || ''), moTa(r2) + ' ' + (r2.j.error || ''));
+    k('A7 100 KB + 1 byte → 413 AM_THANH_QUA_LON, lời tiếng Việt nhắc "KB" và ".mp3", KHÔNG nhắc "giây" (AM-THANH-SUA-1: lỗi nặng ≠ lỗi dài)', la(r2, 413, 'AM_THANH_QUA_LON') && /100 KB/.test(r2.j.error || '') && /\.mp3/.test(r2.j.error || '') && !/giây/.test(r2.j.error || ''), moTa(r2) + ' ' + (r2.j.error || ''));
     k('A8 bị 413 thì KHÔNG ghi dòng nào (còn đúng 1)', (await soHang()) === 1);
 
     await xoaHet();
@@ -504,7 +504,7 @@ async function main() {
       if (typeof f === 'function') {
         k('G2 đúng 100 KB + đúng 6000 ms → qua (chuỗi rỗng)', f(TRAN, MS_TOI_DA, gh) === '', String(f(TRAN, MS_TOI_DA, gh)));
         const quaByte = f(TRAN + 1, 1000, gh), quaGio = f(1000, MS_TOI_DA + 1, gh);
-        k('G3 100 KB + 1 → báo, KHÔNG gửi; câu báo nhắc "5 giây"', typeof quaByte === 'string' && /5 giây/.test(quaByte), quaByte);
+        k('G3 100 KB + 1 → báo, KHÔNG gửi; câu báo nhắc "KB" và ".mp3", KHÔNG nhắc "giây" (AM-THANH-SUA-1)', typeof quaByte === 'string' && /KB/.test(quaByte) && /\.mp3/.test(quaByte) && !/giây/.test(quaByte), quaByte);
         k('G4 6001 ms → báo, KHÔNG gửi; câu báo nhắc "5 giây"', typeof quaGio === 'string' && /5 giây/.test(quaGio), quaGio);
         k('G5 K5: tệp nhỏ 1 KB, 100 ms → qua', f(KB, 100, gh) === '');
         k('G6 không đọc được thời lượng (NaN / null) → báo, không gửi', !!f(KB, NaN, gh) && !!f(KB, null, gh));
