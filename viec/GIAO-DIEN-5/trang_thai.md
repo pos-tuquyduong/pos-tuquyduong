@@ -101,3 +101,17 @@ CHƯA KIỂM:   (1) iPhone thật / trình duyệt quầy — chỉ Chromium má
 GIT:         xem dòng cuối mục "Cổng" bên dưới
 BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 (đề xuất) · BỎ 4 — chi tiết ở mục "## Bài học (bước 11)" phía trên
 ```
+
+## Cổng (bước 11)
+Chạy ở HEAD `3a75ee3b`, cây sạch, mốc = `6fa86af` (cây sau khi ghép main — mốc `11e65b4^` kéo cả công việc của main vào diff và đỏ 31 dòng A16 oan của việc khác):
+`node tu_chay/cong.js chay . 6fa86af HEAD viec/GIAO-DIEN-5`
+· CẢNH BÁO A16: `cong_cu/thu_BH2.js` chạy trên gốc in 99 ca ≠ 100 ca ở head (bài in "97 đạt · 2 hỏng" = 99; số ca 100 — ghi ở Phát hiện (g), không nới)
+✓ CỔNG CHẠY ĐẠT
+`npm test -- --day-du`: PASS 155 · FAIL 0 · CẢNH BÁO 1 (có sẵn: packages.js:196) · `bash ban_mau_pos/chay_thu.sh`: 186 đạt · 0 hỏng.
+GIT (`git log --oneline -2` ở HEAD ĐÃ KIỂM):
+```
+3a75ee3b GIAO-DIEN-5 vong sua 4 (soat lan cuoi: chat soat thay): khoa E2a icon gia tri, D4k vi tri replace, E1e3 index.css; 81 ca, 114 dot bien
+25e5c413 GIAO-DIEN-5 vong sua 2: ho so (trang_thai, bang_chung_do, ra_soat, anh, dot_bien), Bai hoc, bao cao 7 muc
+```
+
+HEAD ĐÃ KIỂM: 3a75ee3b
