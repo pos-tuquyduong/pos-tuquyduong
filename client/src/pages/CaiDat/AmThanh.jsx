@@ -9,13 +9,19 @@ import { keuChuong, AM_LUONG_MAC_DINH } from '../../components/DonAppNoi';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 
-const LOI_DAI = 'Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại';
+// Hai lỗi, hai câu, mỗi câu một chỗ — cùng khuôn với server/utils/amThanh.js (loiQuaLon / loiQuaDai); số lấy từ `gioi_han` máy chủ trả, không số cứng.
+const loiQuaDai = (gioiHan) => `Tiếng dài quá — cắt còn dưới ${gioiHan.thoi_luong_ms / 1000 - 1} giây rồi tải lại`;   // máy nhận tới giới hạn, câu nói thấp hơn 1 giây để chừa biên
+const loiQuaLon = (kichThuoc, gioiHan) => `Tệp nặng ${Math.ceil(kichThuoc / 1024)} KB, tối đa ${gioiHan.byte / 1024} KB — tệp .wav thường nặng, hãy dùng .mp3 hoặc .m4a (ghi âm trên iPhone ra .m4a là vừa)`;
+
+/** Kiểm dung lượng: trả câu báo, hoặc '' nếu vừa. Tách riêng để chonTep kiểm ngay (chưa đọc cả tệp vào bộ nhớ) mà không dựng câu thứ hai. */
+const kiemByte = (kichThuoc, gioiHan) => (kichThuoc > gioiHan.byte ? loiQuaLon(kichThuoc, gioiHan) : '');
 
 /** Kiểm TRƯỚC khi gửi (máy chủ kiểm lại): trả câu báo, hoặc '' nếu được gửi. Thời lượng không đọc được (NaN / null) → không gửi. */
 export function kiemTepTruocKhiGui(kichThuoc, thoiLuongMs, gioiHan) {
-  if (kichThuoc > gioiHan.byte) return LOI_DAI;
+  const nang = kiemByte(kichThuoc, gioiHan);
+  if (nang) return nang;
   if (!Number.isFinite(thoiLuongMs)) return 'Máy này không đọc được tiếng đó — chọn tệp mp3, m4a, wav hoặc ogg khác';
-  if (thoiLuongMs > gioiHan.thoi_luong_ms) return LOI_DAI;
+  if (thoiLuongMs > gioiHan.thoi_luong_ms) return loiQuaDai(gioiHan);
   return '';
 }
 
@@ -84,7 +90,8 @@ export default function AmThanh() {
     if (!tep) return;
     setDang('tai');
     try {
-      if (tep.size > du.gioi_han.byte) { baoLoi(LOI_DAI); return; }
+      const nang = kiemByte(tep.size, du.gioi_han);   // byte trước: tệp vượt dung lượng thì không đọc vào bộ nhớ
+      if (nang) { baoLoi(nang); return; }
       const ms = await docThoiLuong(await tep.arrayBuffer());
       const sai = kiemTepTruocKhiGui(tep.size, ms, du.gioi_han);
       if (sai) { baoLoi(sai); return; }

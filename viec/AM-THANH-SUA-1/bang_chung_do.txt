@@ -1,0 +1,21 @@
+AM-THANH-SUA-1 — bằng chứng ĐỎ (02.12.2026). Gốc = cây `1e5a11a` (commit phiếu; server/ + client/src/ y hệt main 9d63f72) + các bài thử HIỆN TẠI chép đè lên (cây gốc dựng bằng git archive vào thư mục nháp, node_modules nối symlink).
+Lệnh:  python3 viec/AM-THANH-SUA-1/dot_bien.py --goc 1e5a11a
+
+═ cong_cu/thu_AMTHANHSUA1.js (bài MỚI) trên cây 1e5a11a:
+  ✗ A2 tệp WAV 175.632 byte của chủ quán → "Tệp nặng 172 KB, tối đa 100 KB — …"  — Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại
+  ✗ A3 · ✗ A4 · ✗ A5 (cùng câu sai: câu thời lượng cho lỗi dung lượng)
+  ✗ A6 · ✗ A7 · ✗ A8 (không có số KB làm tròn lên / số KB giới hạn)
+  ✗ A9 · ✗ A10 (thứ tự byte trước thời lượng ra câu dài-quá thay vì nặng-quá)
+  ✗ B3 (số giây viết cứng "5", không lấy từ gioi_han.thoi_luong_ms)
+  ✗ C1 (utils/amThanh.js chưa xuất loiQuaLon / loiQuaDai — bài dừng ở C1, C2–C5 chưa chạy)
+  ✗ D1 · ✗ D2 · ✗ D3 · ✗ D4 · ✗ D5 · ✗ D5b · ✗ D6 (còn LOI_DAI / LOI_QUA_DAI viết cứng; chonTep tự so byte, chưa có kiemByte)
+  7 đạt · 18 hỏng   (THOÁT 1)
+  (7 ca đạt trên gốc: A1 · B1 · B2 · B4–B7 — đối chứng K5 "phải KHÔNG bị chặn": 1.990 ms + 24.809 B qua, đúng 100 KB + 6.000 ms qua, tệp nhỏ qua, NaN giữ câu cũ, câu dài-quá giữ nguyên chữ.)
+
+═ cong_cu/thu_AMTHANH1.js trên cây 1e5a11a (bài CŨ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi — LUAT §6.8: bài sửa thường, bản mới ĐỎ trên gốc, KHÔNG ghi vào "Bài thử cũ sửa"):
+  ✗ A7 100 KB + 1 byte → 413 AM_THANH_QUA_LON, lời tiếng Việt nhắc "KB" và ".mp3", KHÔNG nhắc "giây"  — HTTP 413 · AM_THANH_QUA_LON Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại
+  ✗ G3 100 KB + 1 → báo, KHÔNG gửi; câu báo nhắc "KB" và ".mp3", KHÔNG nhắc "giây"  — Tiếng dài quá — cắt còn dưới 5 giây rồi tải lại
+  150 đạt · 2 hỏng   (THOÁT 1)
+
+SỐ CA cong_cu/thu_AMTHANHSUA1.js: 29
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
