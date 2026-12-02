@@ -101,3 +101,8 @@ Trên gốc (dot_bien.py --goc):
 MÃ THOÁT trên code gốc b8a9cbd: 1
 Trên code ĐÃ VÁ: node cong_cu/thu_BAOMATPOS1.js → 70 đạt · 0 hỏng
 SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
+
+═══ 5. VÒNG SỬA 4 (sau /ra-soat vòng 3) — A3.8 thử từng giá trị tắt 0 / "0" / false / "false" / "" (commit c97954f0 trở về trước) ═══
+Trên gốc: ✗ A3.8 … → 400 cả năm, vẫn bật  — ["401 USER_NOT_FOUND" ×5] · 5 đạt · 65 hỏng · MÃ THOÁT 1
+Trên code ĐÃ VÁ: 70 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
