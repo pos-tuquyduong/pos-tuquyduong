@@ -35,6 +35,8 @@ DOT_BIEN = [
                         (MA, "  if (giu.changes !== 1) return { loi: 'MA_HET_HAN' };\n",
                          "  if (giu.changes !== 1) return { loi: 'MA_HET_HAN' };\n  if (dung && !khach && dy && dy.loi) return dy;\n", 1)], r'✗ T2c sau các lần sai'),
   ('VS-NGUON-DANG-KY', [(MA, 'laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP', 'NGUON.DANG_KY', 1)], r'✗ T3[ad] '),
+  # quầy vừa tạo cùng SĐT (taoKhach trả trùng) mà vẫn ghi dang_ky — soát vòng 2
+  ('VS-TRUNG-LA-MOI', [(MA, '      laMoi = !t.trung;\n', '      laMoi = true;\n', 1)], r'✗ T3f '),
   # ── một hàm ghi / đọc (dongY.js) ──
   ('VS-NHAN-CHUOI', [(DY, 'Number.isInteger(v) && v >= 1 && v <= PHIEN_BAN_TOI_DA ? v :',
                       'Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= PHIEN_BAN_TOI_DA ? Number(v) :', 1)], r'✗ T(2c|4b) '),
@@ -42,14 +44,16 @@ DOT_BIEN = [
   ('VS-CHONG-GHI-DOI', [(DY, 'WHERE ? > COALESCE(', 'WHERE ? >= COALESCE(', 1)], r'✗ T(3a|4a|4c) '),
   # đọc rồi mới ghi (hai câu): tuần tự vẫn đúng — CHỈ ca song song T4c bắt được khe đua
   ('VS-DOC-ROI-GHI', [(DY, DK, 'SELECT ?, ?, ?, ? WHERE ? > 0 AND ? > -1`,', 1),
-                      (DY, '  const kq = await db.run(`INSERT INTO pos_kh_dong_y',
+                      (DY, '  await db.run(`INSERT INTO pos_kh_dong_y',
                        "  if (((await docDongY(db.queryOne ? db : require('../database'), khachId)) || 0) >= phienBan) return false;\n"
-                       '  const kq = await db.run(`INSERT INTO pos_kh_dong_y', 1)], r'✗ T4c 10 lần gửi SONG SONG cùng số 8 → mọi lần 200 trả 8, đúng 1 dòng  — HTTP 200 '),
+                       '  await db.run(`INSERT INTO pos_kh_dong_y', 1)], r'✗ T4c 10 lần gửi SONG SONG cùng số 8 → mọi lần 200 trả 8, đúng 1 dòng  — HTTP 200 '),
   ('VS-UPDATE-BANG', [(DY, XUAT, "const suaLuc = (db, id) => db.run('UPDATE pos_kh_dong_y SET luc = ? WHERE id = ?', [getNow(), id]);\n" + XUAT, 1)], r'✗ T1b không câu'),
   ('VS-DELETE-BANG', [(DY, XUAT, "const xoaDong = (db, id) => db.run('DELETE FROM pos_kh_dong_y WHERE id = ?', [id]);\n" + XUAT, 1)], r'✗ T1b không câu'),
   # ── cửa App (routes/kh/index.js) ──
   ('VS-KHACH-TU-THAN', [(IX, 'await ghiDongY({ run }, req.khach.id, phienBan, NGUON.CUA_DONG_Y);',
                          'await ghiDongY({ run }, (req.body || {}).khach_id ?? req.khach.id, phienBan, NGUON.CUA_DONG_Y);', 1)], r'✗ T4e '),
+  # /toi đọc id từ query (chiều ĐỌC A/B — soát vòng 2)
+  ('VS-TOI-ID-TU-QUERY', [(IX, 'await docDongY({ queryOne }, req.khach.id) } });', 'await docDongY({ queryOne }, req.query.khach_id ?? req.khach.id) } });', 1)], r'✗ T4f '),
   ('BV-TOI', [(IX, ',\n      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) } });', ' } });', 1)], r'✗ T2a GET /toi'),
   ('VS-HOSO-CO-TRUONG', [(IX, 'ngay_sinh: kh.ngay_sinh ?? null });', 'ngay_sinh: kh.ngay_sinh ?? null, dong_y_phien_ban: null });', 1)], r'✗ T5a '),
   # ── sao lưu (backup.js) ──
