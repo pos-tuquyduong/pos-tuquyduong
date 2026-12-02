@@ -78,3 +78,10 @@ có (khách chỉ ghi cho chính mình, không lộ việc SĐT là khách qua m
 - KHÔNG bật bắt buộc (`CHUA_DONG_Y` chỉ ghi vào "Đã hẹn"); KHÔNG đổi thứ tự kiểm / đếm lượt của xacMinhMa ngoài việc thêm một kiểm cùng chỗ XUNG_HO_SAI.
 - KHÔNG đụng tiền, đơn, ví, điểm; KHÔNG sửa client/src/**; KHÔNG sửa server/routes/orders.js, server/utils/donApp.js, server/routes/customers-v2.js.
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán duyệt kế hoạch — 02.12.2026 19:15 ("duyệt", chat bàn 45 chép)
+- Duyệt kế hoạch `ke_hoach.md` @51a73897 đúng như viết (P1–P6 phương án A, ca T1–T7, 12 đột biến).
+- Q1 đồng ý đề xuất: MỘT luật cho cả ba cửa — chỉ ghi khi số bản LỚN HƠN số đang lưu (mỗi dòng = lần đầu khách đồng ý bản đó). Câu B1 "khách cũ đúng → ghi
+  `dang_nhap`" hiểu là: ghi `dang_nhap` khi số lớn hơn số đang lưu.
+- Q2 đồng ý đề xuất: KHÔNG trigger; khoá bằng phép quét code (T1b/T1c) + `BANG_KHONG_KHOI_PHUC` (T6a).
+- Thứ tự gộp tối CN 06.12: DONG-Y-1 gộp SAU khi App KH báo "App đã gộp" và sau XOA-TK-1 → THONG-BAO-1 → WALLET-1; chat đánh lại PHIEN_BAN lúc gộp (máy ghi 27 tạm).
