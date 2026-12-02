@@ -474,7 +474,7 @@ async function main() {
       k('G10 xoá tiếng đang gán: màn nêu tên các việc đã về Ding (đọc ve_ding)', /ve_ding/.test(nguon));
       const catTen = A.catTen;
       let khongNem = false;
-      try { khongNem = typeof catTen === 'function' && (encodeURIComponent(catTen('a' + '😀'.repeat(45), TEN_TOI_DA)) || true); } catch { khongNem = false; }
+      try { khongNem = typeof catTen === 'function' && encodeURIComponent(catTen('a' + '😀'.repeat(45), TEN_TOI_DA)).length > 0; } catch { khongNem = false; }
       k('G25 tên tệp cắt theo KÝ TỰ (cùng cách máy chủ đếm), không cắt giữa cặp emoji: 41 emoji → 40; encodeURIComponent không ném', khongNem === true && catTen('😀'.repeat(41), TEN_TOI_DA) === '😀'.repeat(TEN_TOI_DA) && catTen('abc', TEN_TOI_DA) === 'abc');
       k('G26 tải lại danh sách KHÔNG ghi đè chỗ đang sửa chưa Lưu (nhap giữ n[v.ma]); xoá tiếng đưa nháp trỏ tiếng đó về ding', /n\[v\.ma\] \?\?/.test(nguon) && /const xoa = [\s\S]*?setNhap\([\s\S]*?'ding'/.test(nguon));
       k('G27 BAO-1b như thẻ chuông cũ: chữ đỏ <LoiO> dưới nút Lưu; lỗi tải có nút "Thử lại"', /<LoiO\b/.test(nguon) && /Thử lại/.test(nguon));
