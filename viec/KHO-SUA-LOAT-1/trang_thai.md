@@ -62,6 +62,51 @@ SQLite (libsql) không cho ghi ngoài khi giao dịch đang mở, nên đường
   390 px: scrollWidth 390 / 390; Áp +5% Kỷ tử 240.000 → 252.000; Lưu mờ khi chưa có lý do, bấm chip thì bật; người khác vừa sửa → 409, dòng tô đỏ,
   ô đang sửa còn + nút "Tải lại để thấy số mới"; thoát bảng khi còn ô chưa lưu → hộp hỏi. Ảnh "Ai được làm gì" lần 1 lộ chữ "luôn" đè nhãn → đã sửa, chụp lại.
 
+## Soát độc lập — vòng 1 (agent /ra-soat, mốc 0a475012, HEAD 178ed6d9 + trang_thai) — chép nguyên văn
+```
+ĐẠT / KHÔNG ĐẠT: KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. server/kho/ghiNguyenLieu.js:145–147 (và :108, :106) — so "cu" lệch hai phía. "cu" khách gửi được chuẩn hoá (t.chuan: trim, gộp khoảng trắng, NFC), còn giá trị đang có (t.doc) là chuỗi THÔ trong CSDL. Hai bên khác nhau thì trả 409 DA_CO_NGUOI_SUA mãi mãi; bấm "tải lại" cũng không hết.
+   - Đã đo: NCC có sdt '0901 ' gửi { sdt: { cu: '0901 ', moi: '0902' } } → 409. NCC tên 'Chợ  Bình Tây' (hai dấu cách) đổi thành 'Chợ Bình Tây' → 409.
+   - Ở đâu ra dữ liệu như vậy: màn NCC cũ ghi sdt thô (gốc NguyenLieu.jsx khối DanhMuc: onBlur gửi e.target.value; PUT cũ ghi `b[c] ?? null`); đường THÊM NCC hiện tại vẫn chỉ `.trim()` tên (duong.js:101, `giaTri`), không gộp khoảng trắng — gõ nhầm hai dấu cách hôm nay thì không đổi tên được nữa; khôi phục sao lưu (server/utils/khoiPhuc.js) cũng ghi giá trị thô.
+   - Chú thích :70 "cùng MỘT hàm cho cu, moi và giá trị đang có" là SAI so với code (K1).
+   - Khuôn K5 (chặn nhầm luồng hợp lệ, gồm dữ liệu cũ) + K1.
+   - Cách sửa gọn: so `t.chuan(dangCo)` với `t.chuan(o.cu)`, hoặc cho `doc` đi qua `chuan`. Thêm ca NCC có sdt / tên chứa khoảng trắng thừa, và một đột biến bỏ chuẩn hoá.
+2. server/routes/users.js:180–183 lặp lại luật của server/kho/quyenKho.js:12–13. `khong_cho: ['staff']` và `luon: ['manager']` được gõ cứng ở hai nơi. Sửa quyenKho mà quên users.js thì màn "Ai được làm gì" hiện sai ("—" / "luôn"). S21b chỉ kiểm danh sách khai báo, không kiểm hai nơi khớp nhau. Khuôn K4 / LUAT §2 "một quy tắc — một chỗ". Cách gọn: users.js dựng `khong_cho` / `luon` từ `quyenKho.KHONG_BAO_GIO` / `LUON` (đã export sẵn).
+3. server/kho/ghiNguyenLieu.js:93 — `han_ngay` nhận mọi số ≥ 0 (vd 1.5, 0, 5000). Nhưng chỗ dùng là `duLieu.hanLo` → `tinh.soNgayNguyen` (tinh.js:91: số nguyên 1…3650), nên lô nhận sau đó im lặng thành "không hạn". Bảng sửa loạt cho gõ số lẻ (SuaLoat.jsx:140, step="any"). Phiếu A2 chỉ ghi "số ≥ 0"; đường PUT cũ cũng lỏng y như vậy, nên đây là lỗi có sẵn được chép sang hàm mới. Khuôn K4: cổng kiểm KHÁC biểu thức với chỗ dùng. Nên dùng chung `soNgayNguyen` (giữ null / '' = trống).
+4. Nhỏ:
+   - cong_cu/thu_BAO1a.js:58 — chú thích của TheNguyenLieu ("KHO-THE-1: thêm · sửa tại chỗ…") bị nối nhầm vào cuối dòng SuaLoat.jsx (K1, chú thích sai chỗ).
+   - server/kho/duong.js:464 — câu báo "Chủ quán chưa cho quản lý chỉnh tồn tay" mang code CHI_CHU_QUAN. Nay đây là quyền tick được, cùng tình huống với KHONG_CO_QUYEN của ghiNguyenLieu.js:121. Mã CHI_CHU_QUAN giờ còn trùng với B4 ở users.js, mang nghĩa khác (LUAT §2 mã lỗi).
+   - TheNguyenLieu.jsx:228 — bút chì vẫn hiện cho mọi quản lý (`suaDuoc` theo vai trò). Chỉ các ô bên trong mới ẩn theo `duoc_sua`. Kế hoạch ghi "Bút chì chỉ hiện với người có quyền". Lệch kế hoạch này không ghi trong trang_thai.md (K1).
+
+NGHI NGỜ:
+- Chưa có ca nào khoá cờ `duoc_sua` (GET /kho/nguyen-lieu và GET /kho/nha-cung-cap trả false cho quản lý chưa được cấp; nút "Sửa hàng loạt" / ô của thẻ / nút màn NCC ẩn theo cờ). Đột biến "duoc_sua luôn true" sẽ SỐNG. Máy chủ vẫn chặn (S17b) — không thành lỗ bảo mật, chỉ là màn hiện nút rồi báo 403.
+- chup_f4.js chỉ thoát khác 0 khi trang tràn ngang. Các kiểm hành vi (409 tô đỏ, Lưu mờ, hộp hỏi khi thoát) chỉ IN ra cho người đọc, không phải phép tự động.
+- server/utils/khoiPhuc.js (khôi phục sao lưu) ghi thẳng kho_nguyen_lieu / kho_nha_cung_cap, không qua hàm A1. Bảng K4 của kế hoạch không liệt kê đường này. Có lẽ chấp nhận được (khôi phục là việc của chủ quán) nhưng nên ghi rõ.
+- gia_nhap nhận số lẻ (soKhongAm), trái "số tiền là số nguyên đồng" (LUAT §2). Đường PUT cũ cũng vậy, đơn vị là đ/đơn vị lưu — chưa đủ căn cứ để coi là lỗi.
+- VS-NGOAI-GD bị bắt nhờ khoá ghi (409 KHO_BAN), không phải nhờ ca thấy dữ liệu ghi nửa chừng. trang_thai.md đã ghi thật điều này.
+
+NGHIỆM THU: 22/25 mục đủ bằng chứng (3 mục chưa đủ: C1 và C2 thiếu một phần, F4 chưa tới bước) · mục thiếu: C1 (một phần), C2 (một phần)
+- A1 ✓ · A2 ✓ · A3 ✓ · A4 ✓ · A5 ✓ · B1 ✓ · B2 ✓ · B3 ✓ · B4 ✓
+- C1 một phần: S23c dò chuỗi + chup_f4. "Chỉ người có quyền thấy nút" không có ca. "Lọc nhóm + ô tìm dùng được khi đang sửa" chỉ có căn cứ đọc code (NguyenLieu.jsx: SuaLoat nhận `ds` đã lọc).
+- C2 một phần: "Áp ±%" có S23a/S23b + VS-MOT-BAC, BV-GIU-GIA-CU, chup_f4 Kỷ tử 252.000. "Bỏ hết" không có ca, cũng không có trong chup_f4.
+- C3 ✓ · C4 ✓ (đổi tab chỉ có dò chuỗi) · C5 ✓ · D1 ✓ · D2 ✓ · E0 ✓ · E1 ✓ · E2 ✓ · F1 ✓ · F2 ✓ (giá vốn pha chế theo giá mới chỉ dựa vào bài cũ xanh) · F3 ✓ 27/27
+- F4: npm test, --day-du, Chrome chụp có ✓. /soat-bao-mat và `cong.js chay` chưa tới bước.
+- B-THE-1 ✓ · B-THE-2 ✓
+(K3: kiểm hành vi HTTP thật, marker suông không làm xanh. K4: mọi chỗ ghi có giải thích trừ khoiPhuc.js. K5: luồng bị chặn đều là luồng chủ quán đã duyệt, trừ lỗi 1. Đường tiền: không đường nào đổi kho_lo.gia_von hay tồn. P1: dist khớp src.
+ Đơn giản: dòng "chỉ chủ quán" nhét vào allPermissions như quyền giả (kho_chi_chu_quan, chi_chu) — gọn hơn: trường riêng `ghi_chu_nhom`. Đối soát: nên ghi Phát hiện — giá sửa tay làm đổi số tiền hao hụt và giá lô kiểm kê thừa.)
+
+CHƯA SOÁT ĐƯỢC: chưa chạy /soat-bao-mat và `node tu_chay/cong.js chay`; không mở xem 16 ảnh F4; không thử tay trên điện thoại; không chạy chup_f4.js lại; chưa đọc mục G của CHECKLIST_CODE.md theo từng dòng; chưa kiểm đa luồng trên Turso thật.
+
+BÀI HỌC:
+- KHOÁ: mọi phép so "cu" chống ghi đè phải chuẩn hoá CẢ HAI phía bằng cùng một hàm. Ca bắt buộc: giá trị trong CSDL có khoảng trắng thừa / NFD / số dạng chữ. Đột biến: bỏ chuẩn hoá phía CSDL.
+- KHOÁ: cờ "được sửa" (`duoc_sua`) máy chủ trả cho màn phải có ca "quản lý chưa cấp → false" và đột biến "luôn true".
+- NGUYÊN TẮC (K4): luật theo vai trò (khong_cho / luon) chỉ khai ở MỘT file, nơi khác import.
+- NGUYÊN TẮC (K4 / K5): chép một cổng có sẵn sang hàm mới ("kiểm như hôm nay") thì đối chiếu với vị từ ở CHỖ DÙNG (han_ngay ↔ soNgayNguyen).
+```
+(Ghi chú phiên chính: phần NGHIỆM THU / mục soát khác rút gọn các dòng ✓ thành một dòng — nội dung lỗi, nghi ngờ, mục thiếu, bài học giữ nguyên chữ.)
+
 ## Câu hỏi
 (chưa có)
 

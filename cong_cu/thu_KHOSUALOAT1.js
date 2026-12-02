@@ -144,6 +144,16 @@ async function main() {
   k('S17a bước nâng cấp gieo quyền: quản lý kho_sua_nguyen_lieu = 0 (mặc định TẮT)', nv0 && Number(nv0.allowed) === 0, js(nv0));
   const qlChua = await suaMot('ql', taoDo, { gia_nhap: { cu: 180000, moi: 1 } }, LY_DO);
   k('S17b quản lý CHƯA được cấp → 403, giá không đổi', qlChua.status === 403 && Number((await nl(taoDo)).gia_nhap) === 180000, moTa(qlChua));
+  // vòng soát 1: cờ duoc_sua (màn ẩn / hiện nút sửa) theo ĐÚNG luật máy chủ — quản lý chưa cấp false, cấp rồi true, nhân viên false, chủ quán true
+  const coSua = async (ai) => [(await goi(ai, 'GET', '/kho/nguyen-lieu')).duoc_sua, (await goi(ai, 'GET', '/kho/nha-cung-cap')).duoc_sua];
+  const cs0 = await coSua('ql');
+  await quyen('manager', 'kho_sua_nguyen_lieu', 1);
+  const cs1 = await coSua('ql');
+  await quyen('manager', 'kho_sua_nguyen_lieu', 0);
+  const csNv = (await goi('nv', 'GET', '/kho/nguyen-lieu')).duoc_sua;
+  const csChu = await coSua('chu');
+  k('V1c duoc_sua (nguyên liệu · nhà cung cấp): quản lý chưa cấp [false,false] · cấp rồi [true,true] · nhân viên false · chủ quán [true,true]',
+    js(cs0) === '[false,false]' && js(cs1) === '[true,true]' && csNv === false && js(csChu) === '[true,true]', js({ cs0, cs1, csNv, csChu }));
 
   // ════════ A1 / A4 — sửa một (chủ quán) ════════
   muc('A1 / A4 · sửa một');
@@ -219,11 +229,12 @@ async function main() {
   const sai = [];
   for (const [ten, thay] of [['tên trống', { ten: { cu: 'Táo đỏ', moi: '   ' } }], ['nhóm không có', { nhom_id: { cu: nhom1, moi: 99999 } }],
     ['NCC ngừng dùng', { nha_cung_cap_id: { cu: ncc1, moi: nccNgung } }], ['giá âm', { gia_nhap: { cu: 189000, moi: -1 } }], ['hạn chữ', { han_ngay: { cu: 180, moi: 'abc' } }],
-    ['ngưỡng âm', { ton_toi_thieu: { cu: 0.5, moi: -2 } }], ['thiếu "cũ"', { gia_nhap: { moi: 5 } }]]) {
+    ['ngưỡng âm', { ton_toi_thieu: { cu: 0.5, moi: -2 } }], ['thiếu "cũ"', { gia_nhap: { moi: 5 } }],
+    ['hạn lẻ 1,5', { han_ngay: { cu: 180, moi: 1.5 } }], ['hạn 0', { han_ngay: { cu: 180, moi: 0 } }], ['hạn 3651', { han_ngay: { cu: 180, moi: 3651 } }]]) {
     const r = await suaMot('chu', taoDo, thay, LY_DO);
     if (r.status !== 400) sai.push(`${ten} → ${moTa(r)}`);
   }
-  k('S7 tên trống · nhóm không có · NCC ngừng dùng · giá âm · hạn chữ · ngưỡng âm · thiếu "cũ" → 400; dữ liệu giữ nguyên',
+  k('S7 tên trống · nhóm không có · NCC ngừng dùng · giá âm · hạn chữ · ngưỡng âm · thiếu "cũ" · hạn 1,5 / 0 / 3651 (V1b: cùng vị từ soNgayNguyen của lô) → 400; dữ liệu giữ nguyên',
     !sai.length && Number((await nl(taoDo)).gia_nhap) === 189000 && (await demNK()) === nk3 + 1, sai.join(' · '));
   const bot = await taoNL('Bột thử', 'g', null, null, {});
   const s8 = await suaMot('chu', bot, { don_vi: { cu: 'g', moi: 'ml' } }, 'Sửa nhập nhầm');
@@ -348,7 +359,7 @@ async function main() {
   const ton1 = await goi('ql', 'GET', '/kho/ton');
   const ct1 = await goi('ql', 'POST', '/kho/chinh-tay', { ly_do: 'đếm lại', nguyen_lieu_id: daoLo, thuc: 0.9, moc: ton1.moc, moc_luc: ton1.moc_luc });
   k('S20a khoá cũ kho_ql_chinh_tay = "1" nhưng quyền kho_chinh_tay = 0 → quản lý KHÔNG chỉnh tay (GET /ton duoc_chinh_tay false, POST 403)',
-    ton1.duoc_chinh_tay === false && ct1.status === 403, `${ton1.duoc_chinh_tay} · ${moTa(ct1)}`);
+    ton1.duoc_chinh_tay === false && ct1.status === 403 && ct1.code === 'KHONG_CO_QUYEN', `${ton1.duoc_chinh_tay} · ${moTa(ct1)}`);   // vòng soát 1: cùng mã với sửa nguyên liệu
   await caiDat('kho_ql_chinh_tay', '0');
   await quyen('manager', 'kho_chinh_tay', 1);
   const ton2 = await goi('ql', 'GET', '/kho/ton');
@@ -385,6 +396,9 @@ async function main() {
   k('S21a GET quyền (quản lý có manage_permissions → 200, K5): 3 quyền nhóm "Kho" đúng nhãn', gq.status === 200
     && tim('kho_sua_nguyen_lieu').label === 'Sửa thông tin nguyên liệu & nhà cung cấp' && tim('kho_chinh_tay').label === 'Chỉnh tồn tay'
     && tim('kho_xuat_khong_duyet').label === 'Xuất kho không cần duyệt' && BA.every((x) => tim(x).nhom === 'Kho'), js(ap.filter((p) => p.nhom === 'Kho')));
+  const usersJs = doc(path.join(MAY_CHU, 'routes', 'users.js'));
+  k('V1d luật "—" / "luôn" của màn lấy từ quyenKho.js (một chỗ) — users.js không gõ lại danh sách vai trò', /quyenKho/.test(usersJs)
+    && !/khong_cho:\s*\[/.test(usersJs) && !/luon:\s*\[/.test(usersJs));
   k('S21b nhân viên "—" cho sửa nguyên liệu + chỉnh tay; quản lý "luôn" cho xuất không duyệt (khai ở danh sách quyền)', js(tim('kho_sua_nguyen_lieu').khong_cho) === '["staff"]'
     && js(tim('kho_chinh_tay').khong_cho) === '["staff"]' && js(tim('kho_xuat_khong_duyet').luon) === '["manager"]', js(ap.filter((p) => p.nhom === 'Kho')));
   const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
@@ -444,6 +458,16 @@ async function main() {
   await goi('chu', 'POST', '/kho/phieu-nhan', { ma_gui: 'pn-chi-lo', nha_cung_cap_id: chiLo, dong: [{ nguyen_lieu_id: daoLo, luong: 0.1, don_gia: 50000 }] });
   const exNL = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${chiNL}`, { ly_do: 'Xoá thử' });
   const exLo = await goi('chu', 'DELETE', `/kho/nha-cung-cap/${chiLo}`, { ly_do: 'Xoá thử' });
+  const ban = Number((await ghiDb("INSERT INTO kho_nha_cung_cap (ten, sdt) VALUES ('Chợ  Bình Tây', '0901 ')"))?.lastInsertRowid);
+  const v1a1 = await goi('chu', 'PUT', `/kho/nha-cung-cap/${ban}`, { thay_doi: { sdt: { cu: '0901 ', moi: '0902' } }, ly_do: 'Đổi số' });
+  const v1a2 = await goi('chu', 'PUT', `/kho/nha-cung-cap/${ban}`, { thay_doi: { ten: { cu: 'Chợ  Bình Tây', moi: 'Chợ Bình Tây' } }, ly_do: 'Sửa nhập nhầm' });
+  await ghiDb("UPDATE kho_nguyen_lieu SET ten = 'Bột  thử ' WHERE id = ?", [bot]);
+  const v1a3 = await suaMot('chu', bot, { ten: { cu: 'Bột  thử ', moi: 'Bột thử' } }, 'Sửa nhập nhầm');
+  const v1a4 = await goi('chu', 'PUT', `/kho/nha-cung-cap/${ban}`, { thay_doi: { sdt: { cu: '0999', moi: '0903' } }, ly_do: 'Đổi số' });
+  k('V1a dữ liệu cũ có khoảng trắng thừa (SĐT "0901 ", tên "Chợ  Bình Tây", nguyên liệu "Bột  thử ") → sửa được 200, tên gọn lại; "cũ" sai thật (0999) vẫn 409',
+    v1a1.status === 200 && v1a2.status === 200 && (await mot('SELECT ten, sdt FROM kho_nha_cung_cap WHERE id = ?', [ban]))?.ten === 'Chợ Bình Tây'
+    && (await mot('SELECT sdt FROM kho_nha_cung_cap WHERE id = ?', [ban]))?.sdt === '0902' && v1a3.status === 200 && (await nl(bot)).ten === 'Bột thử'
+    && v1a4.status === 409 && v1a4.code === 'DA_CO_NGUOI_SUA', `${moTa(v1a1)} / ${moTa(v1a2)} / ${moTa(v1a3)} / ${moTa(v1a4)}`);
   k('S27f2 xoá NCC chỉ có nguyên liệu hay mua → 409; chỉ có phiếu nhận / lô → 409 (còn dòng)', exNL.status === 409 && exLo.status === 409
     && !!(await mot('SELECT id FROM kho_nha_cung_cap WHERE id = ?', [chiNL])) && !!(await mot('SELECT id FROM kho_nha_cung_cap WHERE id = ?', [chiLo])), `${moTa(exNL)} / ${moTa(exLo)}`);
   const moiNcc = Number((await goi('chu', 'POST', '/kho/nha-cung-cap', { ten: 'Xoá được' })).id);
