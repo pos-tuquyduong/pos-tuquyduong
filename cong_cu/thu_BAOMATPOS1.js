@@ -186,6 +186,10 @@ async function main() {
     const r = await doiMk(id.a6, 'a6_mk', 'a6_moi_mk');
     HONG.mau = null;
     ca('A1.6 lỗi CSDL → 500 LOI_MAY_CHU, thân KHÔNG chứa chữ lỗi nội bộ', la(r, 500, 'LOI_MAY_CHU') && !r.t.includes(BI_MAT), [r.status, r.t.slice(0, 120)]);
+    HONG.mau = /FROM pos_users WHERE id/;
+    const m = await me(ve(id.a6));
+    HONG.mau = null;
+    ca('A1.6b lỗi CSDL lúc xác thực vé (middleware) → 500 LOI_MAY_CHU, không lộ chữ lỗi nội bộ', la(m, 500, 'LOI_MAY_CHU') && !m.t.includes(BI_MAT), [m.status, m.t.slice(0, 120)]);
   }
   {
     for (let i = 0; i < 5; i++) await doiMk(id.a7, 'sai_sai', 'a7_moi_mk');
@@ -400,8 +404,10 @@ async function main() {
     const soTruoc = Number((await mot('SELECT COUNT(*) AS n FROM pos_users')).n);
     const kp = await goi('POST', '/api/pos/backup/restore', VE.admin, than, `multipart/form-data; boundary=${b}`);
     const soSau = Number((await mot('SELECT COUNT(*) AS n FROM pos_users')).n);
-    ca('B2 khôi phục tệp có trang "Tài khoản nhân viên" → 400 KHOI_PHUC_TRANG_TIEN_BI_CHAN, bảng nhân viên không đổi',
-      la(kp, 400, 'KHOI_PHUC_TRANG_TIEN_BI_CHAN') && soSau === soTruoc && !(await coTen('tu_file')), [tt(kp), soTruoc, soSau]);
+    const trang = (kp.j.results || []).find((m) => m.table === 'pos_users') || {};
+    ca('B2 khôi phục tệp có trang "Tài khoản nhân viên" → trang đó BỎ QUA (NHAN_VIEN_KHONG_KHOI_PHUC), bảng nhân viên không đổi, không có người từ tệp',
+      kp.status === 200 && trang.status === 'skipped' && trang.code === 'NHAN_VIEN_KHONG_KHOI_PHUC' && soSau === soTruoc && !(await coTen('tu_file')),
+      [tt(kp), trang, soTruoc, soSau]);
   }
 
   // ═══ A4.8 / A4.6 — bước nâng cấp 044; máy chưa chạy bước (cuối bài: xoá cột) ═══
