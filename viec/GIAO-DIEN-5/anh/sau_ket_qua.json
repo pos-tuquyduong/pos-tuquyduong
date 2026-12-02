@@ -2863,22 +2863,22 @@
   {
    "ten": "(1) bấm ← → về Quản lý",
    "dung": true,
-   "them": "http://127.0.0.1:39883/quan-ly"
+   "them": "http://127.0.0.1:39457/quan-ly"
   },
   {
    "ten": "(1b) mở thẳng /discount-codes (không lịch sử) rồi bấm ← → vẫn về Quản lý",
    "dung": true,
-   "them": "http://127.0.0.1:39883/quan-ly"
+   "them": "http://127.0.0.1:39457/quan-ly"
   },
   {
    "ten": "(2) Bán hàng › Giao: mở /giao-hang, có ← ở trên",
    "dung": true,
-   "them": "http://127.0.0.1:39883/giao-hang"
+   "them": "http://127.0.0.1:39457/giao-hang"
   },
   {
    "ten": "(2) bấm ← → về Bán hàng",
    "dung": true,
-   "them": "http://127.0.0.1:39883/"
+   "them": "http://127.0.0.1:39457/"
   },
   {
    "ten": "(3) ngăn Thêm: Đơn App · Kho · Giao hàng · Màn khách · Quản lý (không có Bán hàng / Hôm nay / Đơn / Khách)",
@@ -2893,7 +2893,7 @@
   {
    "ten": "(3b) bấm Màn khách trong ngăn → về Bán hàng và mở khung mã ghép",
    "dung": true,
-   "them": "http://127.0.0.1:39883/"
+   "them": "http://127.0.0.1:39457/"
   },
   {
    "ten": "(3c) tải lại trang → KHÔNG tự mở lại khung mã ghép",

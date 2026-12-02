@@ -45,7 +45,7 @@ DOT_BIEN = [
   ('VS-LUI-LUON-TRU-MOT', [(NL, LUI_GOC, '-1', 1)], r'✗ A1[cd] '),
   ('VS-LUI-LUON-DEN-DICH', [(NL, LUI_GOC, 'den', 1)], r'✗ A1b '),
   ('VS-LUI-SO-TIEN-TO', [(NL, 'boGachCuoi(truoc) === boGachCuoi(den)', 'String(truoc).startsWith(boGachCuoi(den))', 1)], r'✗ A1d '),
-  ('VS-LUI-KHONG-BO-GACH-CUOI', [(NL, "const boGachCuoi = (d) => { const s = String(d ?? ''); return s.length > 1 ? s.replace(/\\/+$/, '') : s; };", "const boGachCuoi = (d) => String(d ?? '');", 1)], r'✗ A1b '),
+  ('VS-LUI-KHONG-BO-GACH-CUOI', [(NL, "const boGachCuoi = (d) => { const s = String(d ?? '').split('?')[0]; return s.length > 1 ? s.replace(/\\/+$/, '') : s; };", "const boGachCuoi = (d) => String(d ?? '').split('?')[0];", 1)], r'✗ A1b '),
   ('VS-NUT-LUI-NHO', [(CSS, 'min-width: 44px; min-height: 44px; padding: 0 0.75rem 0 0.5rem;', 'min-width: 36px; min-height: 36px; padding: 0 0.75rem 0 0.5rem;', 1)], r'✗ A1e '),
   ('VS-NUT-LUI-CO-LAI', [(CSS, '.nut-lui { flex: none;', '.nut-lui { flex: 0 1 auto;', 1)], r'✗ A1f '),
   ('VS-NUT-LUI-CHU-HIEN-O-DIEN-THOAI', [(CSS, '  .nut-lui-chu { display: none; }', '  .nut-lui-chu { display: inline; }', 1)], r'✗ A1g '),
@@ -138,6 +138,16 @@ DOT_BIEN = [
   ('VS-TICK-XANH-MAC-DINH', [(CSS, 'input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--do); }', 'input[type=checkbox], input[type=radio], input[type=range] { accent-color: auto; }', 1)], r'✗ B2h '),
   ('VS-CHU-VANG-NHAT-QUAY-LAI', [(ORD, "color: 'var(--vang-dam)'", "color: 'var(--vang)'", 'dau')], r'✗ E1e '),
   ('VS-MUI-TEN-QUAY-LAI', [(S + 'pages/CaiDat/HangThe.jsx', '<ArrowUp size={14} />', '▲', 1)], r'✗ E1f '),
+  # ── vòng sửa 2 (soát lần 2): bỏ ?query khi so, chữ vàng qua mảng, import mũi tên, nhãn / aria của ← ──
+  ('VS-LUI-KHONG-BO-QUERY', [(NL, "String(d ?? '').split('?')[0]", "String(d ?? '')", 1)], r'✗ A1k '),
+  ('VS-LUI-CHI-DUNG-SPLIT-SAI', [(NL, "String(d ?? '').split('?')[0]", "String(d ?? '').split('/')[1]", 1)], r'✗ A1[bcdk] '),
+  ('VS-CHU-VANG-QUA-MANG-DON-APP', [(DON, "dang_lam: ['Đang làm', 'var(--vang-dam)']", "dang_lam: ['Đang làm', 'var(--vang)']", 1)], r'✗ E1e2 '),
+  ('VS-CHU-VANG-QUA-MANG-DOI-SOAT', [(DS, "chua_dem: ['chưa đếm két', 'var(--vang-dam)']", "chua_dem: ['chưa đếm két', 'var(--vang)']", 1)], r'✗ E1e2 '),
+  ('VS-MUI-TEN-THIEU-IMPORT-HANG-THE', [(S + 'pages/CaiDat/HangThe.jsx', "import { Save, Award, ArrowUp, ArrowDown } from 'lucide-react';", "import { Save, Award, ArrowDown } from 'lucide-react';", 1)], r'✗ E2a '),
+  ('VS-MUI-TEN-THIEU-IMPORT-QUANG-CAO', [(S + 'pages/CaiDat/QuangCao.jsx', "import { Save, Megaphone, ArrowUp, ArrowDown } from 'lucide-react';", "import { Save, Megaphone, ArrowUp } from 'lucide-react';", 1)], r'✗ E2a '),
+  ('VS-NUTLUI-SAI-NHAN-CAI-DAT', [(ST, NUT('/quan-ly', 'Quản lý'), NUT('/quan-ly', 'Đơn hàng'), 1)], r'✗ A2e '),
+  ('VS-NUTLUI-SAI-NHAN-GIAO-HANG', [(GH, NUT('/', 'Bán hàng'), NUT('/', 'Quản lý'), 1)], r'✗ A2f '),
+  ('VS-NUTLUI-MAT-ARIA-TEN-MAN', [(NL, 'aria-label={`Quay lại ${ten}`}', 'aria-label="Quay lại"', 1)], r'✗ A1j '),
   # ── nối vào bộ kiểm ──
   ('BV-BO-CHAY-BAI-KHOI-BO-KIEM', [(KT, "chayBaiThat('cong_cu/thu_GIAODIEN5.js');", "// chayBaiThat('cong_cu/thu_GIAODIEN5.js');", 1)], r'✗ Da '),
 ]
