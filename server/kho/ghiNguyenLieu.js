@@ -67,7 +67,7 @@ const tenNhom = async (tx, id) => (id == null ? 'Chưa xếp nhóm' : (await tx.
 const tenNcc = async (tx, id) => (id == null ? 'Chưa chọn' : (await tx.queryOne('SELECT ten FROM kho_nha_cung_cap WHERE id = ?', [id]))?.ten ?? `#${id}`);
 const phanTram = async (tx, id) => (await haoHut.bangPhanTram(tx)).get(id)?.phan_tram;
 
-// ── Chuẩn hoá giá trị (cùng MỘT hàm cho "cu", "moi" và giá trị đang có) ──
+// ── Chuẩn hoá giá trị: "moi" qua chuan; "cu" so với giá trị đang có qua CÙNG chuan ở CẢ HAI phía (canBang — dữ liệu cũ có khoảng trắng thừa không kẹt 409) ──
 const soKhongAm = (x) => (x === null || x === '' ? null : Number.isFinite(Number(x)) && typeof x !== 'boolean' && Number(x) >= 0 ? Number(x) : SAI);
 const idHoacNull = (x) => (x === null || x === '' ? null : Number.isInteger(Number(x)) && Number(x) > 0 ? Number(x) : SAI);
 const chuHoacNull = (x) => (x == null ? null : typeof x === 'string' || typeof x === 'number' ? String(x).trim() || null : SAI);
@@ -90,7 +90,8 @@ const TRUONG_NGUYEN_LIEU = {
       ? loi(400, 'NCC_KHONG_CO', 'Nhà cung cấp không có hoặc đã ngừng dùng') : null) },
   gia_nhap: { nhan: 'Giá hiện hành', chuan: soKhongAm, doc: (r) => (r.gia_nhap == null ? null : Number(r.gia_nhap)), cot: (v) => ({ gia_nhap: v }),
     hien: async (tx, v, r) => (v == null ? TRONG : `${soChu(v)} đ/${r.don_vi_luu}`) },
-  han_ngay: { nhan: 'Hạn dùng', chuan: soKhongAm, doc: (r) => (r.han_ngay == null ? null : Number(r.han_ngay)), cot: (v) => ({ han_ngay: v }),
+  han_ngay: { nhan: 'Hạn dùng', chuan: (x) => (x === null || x === '' ? null : tinh.soNgayNguyen(x) ?? SAI),   // cùng vị từ lô dùng (duLieu.hanLo) — 1…3650 ngày
+    doc: (r) => (r.han_ngay == null ? null : Number(r.han_ngay)), cot: (v) => ({ han_ngay: v }),
     hien: async (tx, v) => (v == null ? TRONG : `${soChu(v)} ngày`) },
   ton_toi_thieu: { nhan: 'Báo sắp hết dưới', chuan: soKhongAm, doc: (r) => (r.ton_toi_thieu == null ? null : Number(r.ton_toi_thieu)),
     cot: (v) => ({ ton_toi_thieu: v }), hien: async (tx, v, r) => (v == null ? TRONG : `${soChu(v)} ${r.don_vi_luu}`) },
@@ -114,6 +115,8 @@ const DOI_TUONG = {
   nha_cung_cap: { bang: 'kho_nha_cung_cap', ten: 'nhà cung cấp', truong: TRUONG_NHA_CUNG_CAP, loaiDB: 'sua_nha_cung_cap', suaLuc: false },
 };
 const giong = (a, b) => (a == null || b == null ? a == null && b == null : String(a) === String(b));
+/** Giá trị để SO "cu" với giá trị đang có: qua chuan nếu hợp lệ, không thì giữ nguyên (dữ liệu cũ lạ vẫn so được đúng chữ). */
+const canBang = (t, v) => { const c = t.chuan(v); return c === SAI ? v : c; };
 
 /** Quyền + lý do — chung cho sửa và xoá. Trả { lyDo } hoặc { loi }. */
 async function cong(tx, vaiTro, lyDoVao) {
@@ -143,8 +146,7 @@ async function suaDong(tx, D, dong, luc) {
     const o = dong[k];
     if (!o || typeof o !== 'object' || !('cu' in o) || !('moi' in o)) return loi(400, 'THAY_DOI_SAI', `${r.ten} · ${t.nhan}: thiếu giá trị cũ / mới`);
     const dangCo = t.doc(r);
-    const cu = t.chuan(o.cu);
-    if (cu === SAI || !giong(cu, dangCo)) return loi(409, 'DA_CO_NGUOI_SUA', `${r.ten} · ${t.nhan} vừa được người khác sửa — tải lại để thấy số mới`);
+    if (!giong(canBang(t, o.cu), canBang(t, dangCo))) return loi(409, 'DA_CO_NGUOI_SUA', `${r.ten} · ${t.nhan} vừa được người khác sửa — tải lại để thấy số mới`);
     const moi = t.chuan(o.moi);
     if (moi === SAI) return loi(400, 'GIA_TRI_SAI', `${r.ten} · ${t.nhan}: giá trị không hợp lệ`);
     if (giong(moi, dangCo)) continue;

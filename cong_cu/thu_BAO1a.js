@@ -53,9 +53,9 @@ const MAN_DA_RA = {
   'pages/Kho/DatHang.jsx': 2,
   'pages/Kho/DinhMuc.jsx': 2,
   'pages/Kho/NguyenLieu.jsx': 2,   // KHO-THE-1: thêm / sửa / xoá chuyển vào thẻ — còn Nhóm & nhà cung cấp
-  'pages/Kho/TheNguyenLieu.jsx': 9,
+  'pages/Kho/TheNguyenLieu.jsx': 9,   // KHO-THE-1: thêm · sửa tại chỗ · ngừng dùng · xoá · nhập lô · xuất (mỗi nút một cặp xong / lỗi)
   'pages/Kho/NhaCungCap.jsx': 4,   // KHO-SUA-LOAT-1: thêm · sửa / ngừng / xoá (hộp lý do)
-  'pages/Kho/SuaLoat.jsx': 2,   // KHO-SUA-LOAT-1: Lưu bảng sửa loạt   // KHO-THE-1: thêm · sửa tại chỗ · ngừng dùng · xoá · nhập lô · xuất (mỗi nút một cặp xong / lỗi)
+  'pages/Kho/SuaLoat.jsx': 2,   // KHO-SUA-LOAT-1: Lưu bảng sửa loạt
   'pages/Kho/NhanHang.jsx': 2,
   'pages/Kho/PhaChe.jsx': 2,
   'pages/Kho/PhatSinh.jsx': 2,

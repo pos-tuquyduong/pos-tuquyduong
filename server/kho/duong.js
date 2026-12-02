@@ -461,7 +461,7 @@ router.post('/kiem-ke', NHAN_VIEN, ghiVaTra(async (req, tx, luc) => {
   return r.loi || req.body.che_do !== 'kiemke' || VAI_QUAN_LY.includes(req.user.role) ? r : { chot_id: r.chot_id, da_chot: true };
 }));
 router.post('/chinh-tay', QUAN_LY, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiVaTra(async (req, tx, luc) => {
-  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho quản lý chỉnh tồn tay', code: 'CHI_CHU_QUAN' }] };
+  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] };
   return kiemKe.chinhTay(tx, { than: req.body, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: lyDoCua(req) });
 }));
 

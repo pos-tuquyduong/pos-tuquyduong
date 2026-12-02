@@ -7,6 +7,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
+const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
 const { getNow } = require('../utils/helpers');
 
 const router = express.Router();
@@ -177,9 +178,8 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
       { key: 'nd_xuat_nhap', label: 'Xuất / nhập toàn bộ', nhom: 'App khách hàng — nội dung' },
       // KHO-SUA-LOAT-1 B1 / B3: quyền kho (bước 044 gieo, chép lựa chọn cũ). khong_cho = vai trò máy chủ LUÔN chặn (màn hiện "—"); luon = vai trò
       // LUÔN được (màn hiện "luôn") — cùng luật kho/quyenKho.js. chi_chu: dòng chữ, không ô tick.
-      { key: 'kho_sua_nguyen_lieu', label: 'Sửa thông tin nguyên liệu & nhà cung cấp', nhom: 'Kho', khong_cho: ['staff'] },
-      { key: 'kho_chinh_tay', label: 'Chỉnh tồn tay', nhom: 'Kho', khong_cho: ['staff'] },
-      { key: 'kho_xuat_khong_duyet', label: 'Xuất kho không cần duyệt', nhom: 'Kho', luon: ['manager'] },
+      ...[['kho_sua_nguyen_lieu', 'Sửa thông tin nguyên liệu & nhà cung cấp'], ['kho_chinh_tay', 'Chỉnh tồn tay'], ['kho_xuat_khong_duyet', 'Xuất kho không cần duyệt']]
+        .map(([key, label]) => ({ key, label, nhom: 'Kho', ...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho'), ...theoVai(quyenKho.LUON, key, 'luon') })),
       { key: 'kho_chi_chu_quan', label: 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán', nhom: 'Kho', chi_chu: true }
     ];
 
@@ -191,6 +191,12 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
     res.status(500).json({ error: err.message });
   }
 });
+
+/** { [ten]: [vai trò có quyền này trong bang] } (bỏ owner — chủ quán luôn đủ quyền), rỗng thì {} — màn hiện "—" / "luôn" (Settings.jsx oQuyen). */
+function theoVai(bang, key, ten) {
+  const vai = Object.keys(bang).filter((v) => v !== 'owner' && bang[v].includes(key));
+  return vai.length ? { [ten]: vai } : {};
+}
 
 /**
  * PUT /api/pos/users/permissions/:role (ND-API-1: đường thật — /api/pos/permissions/:role rơi vào PUT /:id của nhân viên)

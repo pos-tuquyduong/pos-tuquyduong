@@ -20,7 +20,7 @@ const COT = [
   { k: 'nhom_id', nhan: 'Nhóm', loai: 'nhom' },
   { k: 'nha_cung_cap_id', nhan: 'Nhà cung cấp', loai: 'ncc' },
   { k: 'gia_nhap', nhan: 'Giá hiện hành', loai: 'so', dv: (n) => `đ/${n.don_vi_luu}` },
-  { k: 'han_ngay', nhan: 'Hạn dùng (ngày)', loai: 'so' },
+  { k: 'han_ngay', nhan: 'Hạn dùng (ngày)', loai: 'so', buoc: '1' },   // số ngày nguyên 1…3650 (máy chủ: tinh.soNgayNguyen)
   { k: 'ton_toi_thieu', nhan: 'Báo sắp hết dưới', loai: 'so', dv: (n) => n.don_vi_hien || n.don_vi_luu, he: true },
   { k: 'dang_dung', nhan: 'Đang dùng', loai: 'dung' },
 ];
@@ -137,7 +137,7 @@ export default function SuaLoat({ dl, ds, ton, thoat, taiLai }) {
                 </span></td>
                 {COT.map((c) => (
                   <td key={c.k}>
-                    {c.loai === 'so' && <span className="kho-o-dv"><input className={`input kho-o-go ${daDoi(n, c.k) ? 'doi' : ''}`} type="number" min="0" step="any"
+                    {c.loai === 'so' && <span className="kho-o-dv"><input className={`input kho-o-go ${daDoi(n, c.k) ? 'doi' : ''}`} type="number" min="0" step={c.buoc || 'any'}
                       inputMode="decimal" aria-label={`${c.nhan} ${n.ten}`} value={o(n, c)} onChange={(e) => datO(n, c.k, e.target.value)} />
                       {c.dv && <span className="kho-nho">{c.dv(n)}</span>}</span>}
                     {c.loai === 'nhom' && <select className={`input kho-o-go ${daDoi(n, c.k) ? 'doi' : ''}`} aria-label={`Nhóm ${n.ten}`} value={o(n, c)} onChange={(e) => datO(n, c.k, e.target.value)}>
