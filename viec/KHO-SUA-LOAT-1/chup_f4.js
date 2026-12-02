@@ -138,7 +138,7 @@ async function main() {
       await pg.getByRole('button', { name: 'Lưu', exact: true }).first().click();
       const dongThe = await pg.getByRole('dialog').locator('li').allTextContents();
       hv.push([`thẻ tên cũ "Gừng  ", chỉ đổi nhóm → hộp xem lại ${dongThe.length} dòng: ${dongThe.join(' | ')} (đúng 1 dòng Nhóm)`, dongThe.length === 1 && /Nhóm/.test(dongThe[0])]);
-      await pg.getByRole('button', { name: 'Quay lại' }).click();
+      await pg.getByRole('dialog').getByRole('button', { name: 'Quay lại' }).click();
       await pg.goto(`${MC}/kho`);
       await pg.getByRole('button', { name: 'Tồn kho', exact: true }).click();
     }
