@@ -210,7 +210,7 @@ async function main() {
       `xoá ${xoa.status} · A ${r2.j.khach.co_pin} · B ${rb2.j.khach.co_pin}`);
     const sach = JSON.stringify(rb2.j) + rb2.tho;
     k('E6 câu trả KHÔNG chứa pin_code / pin_sai / pin_khoa_den / chuỗi băm ($2…) / chính PIN; khoá khach chỉ thêm đúng co_pin so với trước',
-      !/pin_code|pin_sai|pin_khoa_den|\$2[aby]?\$|7391/.test(sach) && Object.keys(rb2.j.khach).sort().join(',') === 'co_mat_khau,co_pin,dia_chi,hang,ngay_sinh,ngay_tao,qr,sdt,so_du_vi,ten,xung_ho', Object.keys(rb2.j.khach).join(','));
+      !/pin_code|pin_sai|pin_khoa_den|\$2[aby]?\$|7391/.test(sach) && Object.keys(rb2.j.khach).sort().join(',') === 'co_mat_khau,co_pin,dia_chi,dong_y_phien_ban,hang,ngay_sinh,ngay_tao,qr,sdt,so_du_vi,ten,xung_ho', Object.keys(rb2.j.khach).join(','));   // DONG-Y-1 (LUAT §6.7): thêm dong_y_phien_ban
     // K5 — dữ liệu CŨ: pin_code lưu thô (không băm $2…) = CHƯA đặt (pinKhach.js laBam) → co_pin phải false, không được "true" chỉ vì cột có chữ
     await db.run("UPDATE pos_customers SET pin_code = '1234' WHERE phone = ?", [a.sdt]);
     const cu = await toi(a.tk);

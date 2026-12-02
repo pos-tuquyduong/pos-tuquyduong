@@ -161,6 +161,19 @@ async function main() {
   k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
     ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
     `${ghiV25.length} · ${ghiV21.length}`);
+  // v27 (DONG-Y-1): dong_y_phien_ban ở /toi (máy đọc + bảng chữ), dòng bảng xac-minh có dong_y_chinh_sach, "Ghi chú v27", "Đã hẹn" có CHUA_DONG_Y
+  // (CHƯA bật → KHÔNG ở ma_loi) + câu giữ dòng đồng ý khi xoá tài khoản, nhật ký có dòng v27
+  const ghiV27 = cat(md, '### Ghi chú v27', '### Ghi chú v26');
+  const daHen = cat(md, '## Đã hẹn', '## Phần máy đọc');
+  const dongXm = bangChu.split('\n').find((l) => l.includes('`POST /dang-nhap/xac-minh`')) || '';
+  const thieuV27 = [
+    ...(traCua('/toi').includes('khach.dong_y_phien_ban') && dongToi.includes('dong_y_phien_ban') ? [] : ['/toi dong_y_phien_ban']),
+    ...(dongXm.includes('dong_y_chinh_sach') ? [] : ['xac-minh dong_y_chinh_sach']),
+    ...(ghiV27.includes('`dong_y_chinh_sach`') && ghiV27.includes('`POST /toi/dong-y`') && /LỚN HƠN/.test(ghiV27) ? [] : ['Ghi chú v27']),
+    ...(daHen.includes('`CHUA_DONG_Y`') && /giữ dòng đồng ý/i.test(daHen) && !MA.has('CHUA_DONG_Y') ? [] : ['Đã hẹn CHUA_DONG_Y']),
+    ...(/^- v27 ·/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 27 ? [] : ['nhật ký / PHIEN_BAN v27'])];
+  k('v27: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v27", "Đã hẹn" CHUA_DONG_Y (không ở ma_loi) + giữ dòng đồng ý, nhật ký v27',
+    thieuV27.length === 0, thieuV27.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -273,6 +286,7 @@ async function main() {
     'POST /dang-nhap/xin-ma': () => ({ sdt: SDT }),
     'POST /dang-nhap/xac-minh': () => ({ sdt: SDT, ma: guiMa.layMaGiaCuoi()?.ma, ten: 'Khách mẫu', xung_ho: 'chi', dia_chi: 'Số 1 Phố Mẫu' }),
     'PUT /toi': () => ({ ten: 'Khách mẫu' }),
+    'POST /toi/dong-y': () => ({ phien_ban: 1 }),   // v27 (DONG-Y-1)
     'POST /nhan-ma-bill': () => ({ ma: maBill }),
     'POST /nhan-diem': () => ({ ma: maDiem }),
     'PUT /pin': () => ({ pin: '1234', pin_lai: '1234' }),
