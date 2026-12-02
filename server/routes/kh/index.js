@@ -33,6 +33,7 @@ const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
+const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -99,7 +100,7 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
     const b = req.body || {};
     const sdt = chuanSdt(b.sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
-    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi });
+    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, dongY: b.dong_y_chinh_sach });
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
     res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
@@ -233,9 +234,23 @@ router.get('/toi', async (req, res) => {
     }
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
-    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach), co_pin: laBam(req.khach.pin_code) } });
+    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach), co_pin: laBam(req.khach.pin_code),
+      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) } });   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
+  }
+});
+
+// DONG-Y-1: khách đồng ý Chính sách riêng tư bản `phien_ban` — khách lấy từ token (thân chỉ đọc phien_ban). Lớn hơn số đang lưu → ghi
+// `cua_dong_y`; bằng / nhỏ hơn → không ghi. Trả số đang lưu sau khi ghi. Sai kiểu / ngoài 1…9999 → 400 YEU_CAU_KHONG_HOP_LE.
+router.post('/toi/dong-y', async (req, res) => {
+  try {
+    const phienBan = chuanPhienBan((req.body || {}).phien_ban);
+    if (phienBan === null) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
+    await ghiDongY({ run }, req.khach.id, phienBan, NGUON.CUA_DONG_Y);
+    res.json({ success: true, dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) });
+  } catch (err) {
+    loiMayChu(res, err, 'kh dong-y');
   }
 });
 
