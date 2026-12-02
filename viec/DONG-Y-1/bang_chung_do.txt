@@ -1,9 +1,13 @@
 DONG-Y-1 — bằng chứng ĐỎ trên code gốc (HEAD 6b59a859 = main 9d63f722 + phiếu) · 02.12.2026
 Cách chạy gốc: `git archive 6b59a859` ra thư mục nháp `cay_goc/` (cả kho gốc, nối node_modules + client/node_modules), chép bản MỚI của 4 bài thử vào, chạy
 `cd <nháp>/cay_goc && node cong_cu/<bài>`. Bản mới chạy trên code ĐÃ VÁ ở gốc kho: cả 4 bài xanh.
-thu_DONGY1.js chạy lại trên gốc sau khi thêm rào T4c (bản cuối 21dc3be7, A16): vẫn 4 đạt · 31 hỏng; trên code vá 35 đạt · 0 hỏng.
+thu_DONGY1.js chạy lại trên gốc sau khi thêm rào T4c (21dc3be7, A16): vẫn 4 đạt · 31 hỏng; trên code vá 35 đạt · 0 hỏng.
+Soát vòng 1 thêm T2i + T3e (bản cuối b3ea46c1, A16): trên gốc 4 đạt · 33 hỏng; trên code vá 37 đạt · 0 hỏng.
 
-== cong_cu/thu_DONGY1.js (bài MỚI, bản cuối 21dc3be7) trên kho GỐC → 4 đạt · 31 hỏng
+== cong_cu/thu_DONGY1.js (bài MỚI, bản cuối b3ea46c1) trên kho GỐC → 4 đạt · 33 hỏng
+  ✗ T2i câu ghi sổ TRONG giao dịch hỏng → 500, KHÔNG có khách, mã chưa dùng, sổ không thêm dòng (…)  — HTTP 200 · lần ghi sổ trong giao dịch 0 · khách true
+  ✗ T3e khách tạo qua customers-v2 (quầy sửa địa chỉ SĐT mới) → /toi dong_y_phien_ban null, sổ 0 dòng  — HTTP 200 · HTTP 200
+  (31 dòng ✗ dưới đây giữ từ lần chạy 21dc3be7 — cùng ca, cùng kết quả)
   ✗ T1a bảng có ĐÚNG 5 cột id · khach_id · luc · nguon · phien_ban (không SĐT / tên) + chỉ mục theo khach_id  —  · chỉ mục khach_id: false
   ✗ T1a CHECK: phien_ban 0 / 10000 và nguon lạ bị CSDL chặn; 1 / 9999 qua  — chan,chan,chan,chan,chan
   ✗ T1b tên bảng CHỈ ở bước 048, backup.js, utils/dongY.js (routes/kh + maKhach.js gọi hàm chung) và dongY.js có câu INSERT
@@ -48,7 +52,7 @@ thu_DONGY1.js chạy lại trên gốc sau khi thêm rào T4c (bản cuối 21dc
 
 Cả ba bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8 / §6.9), KHÔNG thuộc "## Bài thử cũ sửa".
 
-SỐ CA cong_cu/thu_DONGY1.js: 35
+SỐ CA cong_cu/thu_DONGY1.js: 37
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 128
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26

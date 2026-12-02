@@ -18,13 +18,18 @@ DY, MA = 'server/utils/dongY.js', 'server/utils/maKhach.js'
 IX, BK = 'server/routes/kh/index.js', 'server/routes/backup.js'
 GHI = "    if (typeof dy === 'number') await ghiDongY(tx, kh.id, dy, laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP);\n"
 DK = "SELECT ?, ?, ?, ? WHERE ? > COALESCE((SELECT MAX(phien_ban) FROM pos_kh_dong_y WHERE khach_id = ?), 0)`,"
-XUAT = 'module.exports = { PHIEN_BAN_TOI_DA'
+XUAT = 'module.exports = { NGUON,'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── xac-minh: ghi đăng ký / đăng nhập (maKhach.js) ──
   ('BV-GHI-DANG-KY', [(MA, GHI, '', 1)], r'✗ T2a SĐT mới'),
-  ('VS-NGOAI-GIAO-DICH', [(MA, 'await ghiDongY(tx, kh.id,', "await ghiDongY(require('../database'), kh.id,", 1)], r'✗ T2[gh] '),
+  # ghi ngoài giao dịch = ghi SAU commit bằng module database (soát vòng 1: bản ghi TRƯỚC commit bằng kết nối khác chỉ bị bắt vì kho thử khoá ghi — 409
+  # KHO_BAN — sai lý do, đã bỏ). Mẫu khớp đúng câu kết luận T2i: khách VẪN được tạo.
+  ('VS-GHI-SAU-COMMIT', [(MA, GHI, '', 1),
+                         (MA, '    await tx.commit();\n    return { khachId: kh.id };\n',
+                          "    await tx.commit();\n    if (typeof dy === 'number') await ghiDongY(require('../database'), kh.id, dy, laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP);\n"
+                          '    return { khachId: kh.id };\n', 1)], r'✗ T2i .*khách true'),
   ('BV-KIEM-KIEU', [(MA, '[xhMoi, dcMoi, dy].find', '[xhMoi, dcMoi].find', 1)], r'✗ T2c SĐT mới'),
   ('VS-KIEM-SAU-LUOT', [(MA, '[xhMoi, dcMoi, dy].find', '[xhMoi, dcMoi].find', 1),
                         (MA, "  if (giu.changes !== 1) return { loi: 'MA_HET_HAN' };\n",

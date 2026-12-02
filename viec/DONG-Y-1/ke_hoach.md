@@ -85,7 +85,7 @@ biết khách đã đồng ý tới bản nào. Không đụng tiền, không đ
 | T3a | B1 | khách cũ (đã có) + mã đúng + `5` → 200, thêm 1 dòng `dang_nhap` 5 |
 | T3b | B1, D2 | khách cũ gửi sai kiểu (`"x"`, null) → vẫn 200 + token, 0 dòng mới |
 | T3c | B1 | trường lạ khác trong thân (`abc: 1`) → bỏ qua như hôm nay |
-| T3d | B1 | khách quầy tạo hộ (qua `POST /api/pos/customers-v2` thật) → `/toi` `null`; lần đầu đăng nhập App gửi số → dòng `dang_nhap` (không phải `dang_ky`) |
+| T3d | B1 | khách quầy tạo hộ (qua `POST /api/pos/customers` thật — màn tạo khách quầy; customers-v2 không có cửa tạo, chỉ gọi cùng `taoKhach` khi sửa địa chỉ / chiết khấu; sửa sau soát vòng 1) → `/toi` `null`; lần đầu đăng nhập App gửi số → dòng `dang_nhap` (không phải `dang_ky`) |
 | T4a | B3 | `/toi/dong-y` lớn hơn → ghi `cua_dong_y`, trả số mới; bằng → không thêm dòng, trả số cũ; nhỏ hơn → không ghi, trả số cũ |
 | T4b | B3 | sai kiểu (`"2"`, 0, 10000, 1.5, null, thiếu) → 400 `YEU_CAU_KHONG_HOP_LE`, 0 dòng |
 | T4c | B3 (2 người bấm) | 10 lần gửi SONG SONG cùng số → đúng 1 dòng |
