@@ -1,7 +1,7 @@
 /**
  * Bước 048 (DONG-Y-1, NĐ 356/2025): sổ khách App đồng ý Chính sách riêng tư — CHỈ THÊM dòng (ghi duy nhất qua utils/dongY.js; không câu sửa / xoá
  * nào trong server/ — cong_cu/thu_DONGY1.js T1b quét). Chỉ id khách, không SĐT / tên. KHÔNG khoá ngoại tới pos_customers: khôi phục Excel
- * `DELETE FROM pos_customers` sẽ bị chặn, và xoá tài khoản GIỮ dòng đồng ý (chủ quán 02.12). Số bước 045–047 để cho các nhánh chờ gộp.
+ * (xoá hết bảng khách rồi chèn lại) sẽ bị chặn, và xoá tài khoản GIỮ dòng đồng ý (chủ quán 02.12). Số bước 045–047 để cho các nhánh chờ gộp.
  * Sao lưu: có trong BACKUP_TABLES; khôi phục bằng file bị chặn (BANG_KHONG_KHOI_PHUC — khuôn pos_ngay_sinh_sua).
  */
 module.exports.chay = async (tx) => {
