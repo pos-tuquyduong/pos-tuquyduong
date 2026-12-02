@@ -23,7 +23,7 @@ const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
-const TIENG_CHUONG = ['ding', 'chuong', 'bip'];   // KH-MUA-1: cùng danh sách client/src/components/DonAppNoi.jsx
+const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -153,11 +153,9 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if (hanMucSai) {
       return res.status(400).json({ success: false, error: `Cài đặt ${hanMucSai[0]} phải là số đồng nguyên ≥ 0`, code: 'CAI_DAT_KHONG_HOP_LE' });
     }
-    // KH-MUA-1: chuông đơn App — bật 0/1, tiếng trong danh sách, âm lượng nguyên 0–100 (sai âm lượng thì Web Audio lỗi im lặng).
-    const chuongSai = Object.entries(settings).find(([key, value]) => (key === 'don_app_chuong_bat' && !['0', '1'].includes(String(value)))
-      || (key === 'don_app_chuong_tieng' && !TIENG_CHUONG.includes(String(value)))
-      || (key === 'don_app_chuong_am_luong' && !(/^\d{1,3}$/.test(String(value)) && Number(value) <= 100)));
-    if (chuongSai) return res.status(400).json({ success: false, error: `Cài đặt ${chuongSai[0]} không hợp lệ`, code: 'CAI_DAT_KHONG_HOP_LE' });
+    // KH-MUA-1 + AM-THANH-1: tiếng báo của từng việc — bật 0/1, tiếng có sẵn hoặc tai:<id>, âm lượng nguyên 0–100 (sai âm lượng thì Web Audio lỗi im lặng).
+    const chuongSai = khoaAmThanhSai(settings);
+    if (chuongSai) return res.status(400).json({ success: false, error: `Cài đặt ${chuongSai} không hợp lệ`, code: 'CAI_DAT_KHONG_HOP_LE' });
     // KHO-IN-1: khổ + số bản in phiếu kho — sai một khoá thì không ghi khoá nào.
     const inPhieuSai = khoaInPhieuSai(settings);
     if (inPhieuSai) return res.status(400).json({ success: false, error: `Cài đặt ${inPhieuSai} không hợp lệ`, code: 'CAI_DAT_KHONG_HOP_LE' });

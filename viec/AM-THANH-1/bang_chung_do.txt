@@ -1,0 +1,54 @@
+AM-THANH-1 — bằng chứng ĐỎ (02.12.2026). Gốc = cây `8299817` (commit phiếu; server/ + client/src/ y hệt main e0a7d96) + các bài thử HIỆN TẠI chép đè lên (cây gốc dựng bằng git archive vào thư mục nháp, node_modules nối symlink).
+Lệnh bài mới trên gốc:  python3 viec/AM-THANH-1/dot_bien.py --goc 8299817        Bài cũ: chép bài hiện tại vào cây gốc rồi `node cong_cu/thu_<X>.js`.
+
+═ cong_cu/thu_AMTHANH1.js (bài MỚI) trên cây 8299817:
+  ✗ A0–A18 (không có route /api/pos/am-thanh, không có bảng pos_am_thanh: 404 / "no such table")
+  ✗ B1–B6 · mục C, D, E: "bài chạy hết mục" ĐỎ (không có route / bảng nên bài dừng giữa chừng — C: reading 'tieng' của undefined · D: URL undefined · E: reading 'id' của undefined)
+  ✗ F0 DonAppNoi chưa có keuViec, còn xuất TIENG_CHUONG · F3 tiếng tải lên (không tải byte, kêu 3 dao động) · F6–F9 · F8
+  ✗ G0 AmThanh.jsx chưa có · G11–G16 (CaiDatChuong.jsx còn, Settings chưa có nhánh amThanh, ManQr chưa kêu) · G18–G19, G21–G22, G24
+  ✗ H1–H6 (backup chưa miễn pos_am_thanh, settings.js còn mảng tiếng riêng, index.js chưa gắn route)
+  4 đạt · 109 hỏng   (chạy lại 02.12 sau vòng sửa 4 — các vòng sửa 1–4 đều thêm ca đỏ trước khi sửa: ISO-BMFF / từng vế khung MPEG / iOS / nháp / giá trị hỏng / nối cổng (v1); mọi nhãn ftyp hợp lệ A9b · iOS qua keuViec F17–F18 · tronNhap thật G26a–d · GET / lỗi kho E17 (v2); một AudioContext khi rơi về Ding F6/F7 · đếm đóng F19–F21 · nháp từng trường G26g–i · nhãn ảnh họ hàng A10b · hạn giờ tải byte G29 · hằng số bằng nhau F0b (v4))
+  (4 ca đạt trên gốc là đối chứng K5 "phải KHÔNG bị chặn": E4 khoá chuông cũ hợp lệ vẫn PUT được · G17 · G20 · G23. Mục F trên gốc dừng ở ca F0b vì chưa có server/utils/amThanh.js — "bài chạy hết mục" ĐỎ; các ca K5 của mục F (F1 · F2 · F4 · F5) đã chạy trên code đã vá và nằm trong 152 ca. Mục C, D, E cũng dừng giữa chừng vì chưa có route / bảng. Số ca trên gốc < số ca trên code đã vá.)
+THOÁT 1 (trên cây 8299817)
+
+═ Bài CŨ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (phiếu AM-THANH-1 02.12; LUAT §6.8: bài sửa thường, KHÔNG ghi vào "Bài thử cũ sửa" — mỗi bài bản mới ĐỎ trên gốc, XANH trên code mới):
+cong_cu/thu_SAOLUU2.js trên cây 8299817 (danh sách bảng miễn sao lưu thêm pos_am_thanh):
+  ✗ D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh]  — ["pos_anh_mon","kho_anh_phieu"]
+  ✗ D2f · ✗ D2g · ✗ D2h
+  36 đạt · 4 hỏng
+cong_cu/thu_ANHMON1.js trên cây 8299817:
+  ✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES và có tên trong BANG_KHONG_XUAT_EXCEL (danh sách mới có pos_am_thanh)
+  79 đạt · 1 hỏng
+cong_cu/thu_KHOGON2.js trên cây 8299817:
+  ✗ B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL (có lý do), không trong BACKUP_TABLES
+  94 đạt · 1 hỏng
+cong_cu/thu_GIAODIEN1.js trên cây 8299817 (chuông dời vào AmThanh.jsx, DonAppNoi hết TIENG_CHUONG, thêm keuViec):
+  ✗ A14 · ✗ A15
+  66 đạt · 2 hỏng
+cong_cu/thu_BAO1b.js trên cây 8299817:
+  ✗ A2 pages/CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx) hết thongDiep, nối thongBaoKho
+  128 đạt · 1 hỏng
+cong_cu/thu_GIAODIEN2.js trên cây 8299817 (menu thêm "Âm thanh"):
+  ✗ A1c đúng số nút, đúng tên + thứ tự từng nhóm · ✗ B1 nút "Âm thanh" → /settings?the=amThanh · ✗ B1 "Âm thanh": … thẻ amThanh có trong Settings, quyền thẻ = manage_settings  — quyền thẻ=undefined
+  106 đạt · 3 hỏng
+cong_cu/thu_GONMENU1.js trên cây 8299817:
+  ✗ A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng
+  78 đạt · 1 hỏng
+cong_cu/thu_GONMENU2.js trên cây 8299817:
+  ✗ B2c số nút giữ … Cài đặt quán 8  — [3,4,2,7]
+  ✗ B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ  — [] · 14
+  61 đạt · 2 hỏng
+cong_cu/thu_NDAPI1.js trên cây 8299817 (server/index.js thêm đúng 1 dòng gắn /api/pos/am-thanh):
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng  — cũ 226 khớp 226 · nd 64 · cors 70 · thêm 24 (bài mới đòi 25)
+  88 đạt · 1 hỏng
+
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_SAOLUU2.js: 40
+SỐ CA cong_cu/thu_ANHMON1.js: 80
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_BAO1b.js: 129
+SỐ CA cong_cu/thu_GIAODIEN2.js: 109
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_NDAPI1.js: 89

@@ -2,7 +2,7 @@
 // nội dung App, không sửa / không xem gì khác). Tạo / thu hồi hỏi PIN chủ quán; khoá hiện ĐÚNG MỘT lần sau khi tạo (máy chủ chỉ giữ băm).
 // Ai được sửa nội dung App: tick ở thẻ Phân quyền, nhóm "App khách hàng — nội dung".
 import { useEffect, useState } from 'react';
-import { Plus, Copy, Ban } from 'lucide-react';
+import { Plus, Copy, Ban, Smartphone } from 'lucide-react';
 import { ndKhoaApi } from '../../utils/api';
 import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -31,25 +31,25 @@ export default function AppKhachHang() {
 
   return (
     <div>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>📱 App khách hàng — khoá sao lưu nội dung</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}><Smartphone className="ic" size="1em" /> App khách hàng — khoá sao lưu nội dung</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Khoá này cho tác vụ tự động của App mỗi đêm tải một bản sao nội dung App (chữ, ảnh, phiên bản) cất sang chỗ thứ hai. Khoá CHỈ tải được bản sao —
         không sửa, không xem gì khác. Ai được sửa nội dung App: thẻ Phân quyền, nhóm "App khách hàng — nội dung".
       </p>
       <LoiO loi={taiLoi && `Chưa tải được danh sách khoá: ${taiLoi}`} />
       {khoaMoi && (
-        <div style={{ padding: '0.75rem', background: '#fef9c3', border: '1px solid #fbbf24', borderRadius: 8, marginBottom: '0.75rem' }}>
+        <div style={{ padding: '0.75rem', background: 'var(--vang-nhat)', border: '1px solid var(--vang)', borderRadius: 8, marginBottom: '0.75rem' }}>
           <b>Khoá mới — chép ngay, rời thẻ này là không xem lại được:</b>
           <div style={{ fontFamily: 'monospace', wordBreak: 'break-all', margin: '0.5rem 0' }}>{khoaMoi}</div>
           <button className="btn btn-primary" onClick={chep}><Copy size={14} /> Chép khoá</button>
         </div>
       )}
-      {ds.length === 0 && <div style={{ color: '#6b7280', padding: '0.5rem 0' }}>Chưa có khoá sao lưu nào.</div>}
+      {ds.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa có khoá sao lưu nào.</div>}
       {ds.map((k) => (
-        <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid #eee', opacity: k.thu_hoi_luc ? 0.5 : 1 }}>
+        <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid var(--vien)', opacity: k.thu_hoi_luc ? 0.5 : 1 }}>
           <div style={{ flex: 1 }}>
             <b>{k.ten}</b>{k.thu_hoi_luc && ` · đã thu hồi ${hienNgayGio(k.thu_hoi_luc)}`}
-            <div style={{ fontSize: 13, color: '#6b7280' }}>Tạo {hienNgayGio(k.tao_luc)}{k.tao_boi ? ` bởi ${k.tao_boi}` : ''}</div>
+            <div style={{ fontSize: 13, color: 'var(--phu)' }}>Tạo {hienNgayGio(k.tao_luc)}{k.tao_boi ? ` bởi ${k.tao_boi}` : ''}</div>
           </div>
           {!k.thu_hoi_luc && <button className="btn btn-outline" onClick={() => thuHoi(k)}><Ban size={14} /> Thu hồi</button>}
         </div>

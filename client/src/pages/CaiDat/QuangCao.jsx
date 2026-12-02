@@ -3,7 +3,7 @@
 // Bật / Tắt, ▲▼ ưu tiên, dòng xem trước. Lưu cả danh sách một lần (PUT /api/pos/quang-cao — máy chủ kiểm lại hết, hỏi PIN chủ quán).
 // BAO-1b: báo qua thông báo chung; lỗi của ô hiện ngay dưới ô (máy chủ trả loi_o → đúng ô); sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu".
 import { useState, useEffect } from 'react';
-import { Save } from 'lucide-react';
+import { Save, Megaphone, ArrowUp, ArrowDown } from 'lucide-react';
 import { quangCaoApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -92,8 +92,8 @@ export default function QuangCao() {
   const tenMon = (ma) => mon.find((m) => m.ma === ma)?.ten;
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>📣 Quảng cáo trên App</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Megaphone className="ic" size="1em" /> Quảng cáo trên App</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Mỗi dòng là một câu chạy trên dải quảng cáo của App khách (và banner Trang chủ nếu điền tiêu đề). Dòng ở trên được ưu tiên hơn dòng ở dưới.
         Bấm Lưu: máy sẽ hỏi PIN chủ quán.
       </p>
@@ -106,23 +106,23 @@ export default function QuangCao() {
         const o = (t) => <LoiO loi={loiO[`${d.khoa}:${t}`]} />;
         const con = conLai(d.chu_dai);
         return (
-          <div key={d.khoa} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '10px 12px', marginBottom: 10, opacity: d.bat ? 1 : 0.6 }}>
+          <div key={d.khoa} style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '10px 12px', marginBottom: 10, opacity: d.bat ? 1 : 0.6 }}>
             <div style={dong}>
               <input className="input" style={{ fontWeight: 700, flex: 1, minWidth: 180 }} value={d.chu_dai} aria-label="Chữ dải" placeholder="Chữ chạy trên dải (bắt buộc)"
                 onChange={(e) => sua(d.khoa, { chu_dai: e.target.value })} />
-              <span style={{ fontSize: 12, color: con < 0 ? '#b91c1c' : '#6b7280' }}>{con < 0 ? `Quá ${-con} ký tự` : `Còn ${con} ký tự`}</span>
-              <button className="btn btn-outline" style={nho} aria-label="Lên" onClick={() => doiViTri(i, -1)} disabled={i === 0}>▲</button>
-              <button className="btn btn-outline" style={nho} aria-label="Xuống" onClick={() => doiViTri(i, 1)} disabled={i === ds.length - 1}>▼</button>
+              <span style={{ fontSize: 12, color: con < 0 ? 'var(--do)' : 'var(--phu)' }}>{con < 0 ? `Quá ${-con} ký tự` : `Còn ${con} ký tự`}</span>
+              <button className="btn btn-outline" style={nho} aria-label="Lên" onClick={() => doiViTri(i, -1)} disabled={i === 0}><ArrowUp size={14} /></button>
+              <button className="btn btn-outline" style={nho} aria-label="Xuống" onClick={() => doiViTri(i, 1)} disabled={i === ds.length - 1}><ArrowDown size={14} /></button>
               <label style={{ fontSize: 13 }}><input type="checkbox" checked={d.bat} onChange={(e) => sua(d.khoa, { bat: e.target.checked })} /> {d.bat ? 'Bật' : 'Tắt'}</label>
               <button className="btn btn-outline" onClick={() => xoa(d)} onBlur={() => setXoaCho(null)}
-                style={{ ...nho, color: xoaCho === d.khoa ? '#fff' : '#dc2626', background: xoaCho === d.khoa ? '#dc2626' : undefined }}>
+                style={{ ...nho, color: xoaCho === d.khoa ? 'var(--trang)' : 'var(--do)', background: xoaCho === d.khoa ? 'var(--do)' : undefined }}>
                 {xoaCho === d.khoa ? 'Bấm lần nữa để xoá' : 'Xoá'}
               </button>
             </div>
             {o('chu_dai')}
-            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>Không ghi công dụng chữa bệnh (quy định quảng cáo thực phẩm).</div>
-            <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>Xem trước dải:</div>
-            <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 280, background: '#fef3c7', color: '#92400e', fontSize: 13, padding: '3px 10px', borderRadius: 4 }}>
+            <div style={{ fontSize: 12, color: 'var(--phu)', marginTop: 4 }}>Không ghi công dụng chữa bệnh (quy định quảng cáo thực phẩm).</div>
+            <div style={{ fontSize: 12, color: 'var(--phu)', marginTop: 6 }}>Xem trước dải:</div>
+            <div style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 280, background: 'var(--vang-nhat)', color: 'var(--vang-dam)', fontSize: 13, padding: '3px 10px', borderRadius: 4 }}>
               {d.chu_dai.trim() || '(chưa gõ chữ)'}
             </div>
 
@@ -176,13 +176,13 @@ export default function QuangCao() {
             <div style={dong}>
               <label style={{ fontSize: 13 }}>Từ giờ <input type="time" className="input" value={d.tu_gio} onChange={(e) => sua(d.khoa, { tu_gio: e.target.value })} /></label>
               <label style={{ fontSize: 13 }}>đến giờ <input type="time" className="input" value={d.den_gio} onChange={(e) => sua(d.khoa, { den_gio: e.target.value })} /></label>
-              <span style={{ fontSize: 12, color: '#6b7280' }}>Để trống cả hai = cả ngày. Giờ kết thúc phải sau giờ bắt đầu.</span>
+              <span style={{ fontSize: 12, color: 'var(--phu)' }}>Để trống cả hai = cả ngày. Giờ kết thúc phải sau giờ bắt đầu.</span>
             </div>
             {o('tu_gio')}{o('den_gio')}
           </div>
         );
       })}
-      {ds.length === 0 && <div style={{ color: '#6b7280', fontSize: 13, marginBottom: 10 }}>Chưa có dòng quảng cáo nào.</div>}
+      {ds.length === 0 && <div style={{ color: 'var(--phu)', fontSize: 13, marginBottom: 10 }}>Chưa có dòng quảng cáo nào.</div>}
 
       <div style={{ display: 'flex', gap: 8, marginTop: '0.5rem', flexWrap: 'wrap' }}>
         <button className="btn btn-outline" onClick={() => setDs((x) => [...x, dongMoi()])} disabled={ds.length >= GIOI_HAN.so_dong}>+ Thêm dòng</button>

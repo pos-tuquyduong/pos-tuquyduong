@@ -8,7 +8,7 @@ import { ngayVN } from '../utils/ngayVN';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const Dong = ({ ten, so, dam, phu }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', fontWeight: dam ? 700 : 400, color: phu ? '#6b7280' : undefined }}>
+  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.35rem 0', fontWeight: dam ? 700 : 400, color: phu ? 'var(--phu)' : undefined }}>
     <span>{ten}</span><span>{so}</span>
   </div>
 );
@@ -31,7 +31,7 @@ export default function SoSach() {
         <span>Từ</span><input type="date" className="input" style={{ width: 'auto' }} value={ky.tu} onChange={(e) => setKy((k) => ({ ...k, tu: e.target.value }))} />
         <span>đến</span><input type="date" className="input" style={{ width: 'auto' }} value={ky.den} onChange={(e) => setKy((k) => ({ ...k, den: e.target.value }))} />
       </div>
-      {loi && <div className="card mb-1" style={{ color: '#b91c1c' }}>{loi}</div>}
+      {loi && <div className="card mb-1" style={{ color: 'var(--do)' }}>{loi}</div>}
       {kq && (
         <div style={{ display: 'grid', gap: '0.75rem', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
           <div className="card">

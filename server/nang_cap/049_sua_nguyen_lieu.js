@@ -1,5 +1,5 @@
 /**
- * Bước 044 (KHO-SUA-LOAT-1): sửa nguyên liệu / nhà cung cấp có lý do + nhật ký; ba quyền kho về "Ai được làm gì". Chỉ THÊM; chạy lại không đổi gì.
+ * Bước 049 (KHO-SUA-LOAT-1; viết là 044, chat bàn 45 đổi 049 khi ghép main — 044 / 045 đã có, 046–048 dành cho XOA-TK-1 / THONG-BAO-1 / DONG-Y-1): sửa nguyên liệu / nhà cung cấp có lý do + nhật ký; ba quyền kho về "Ai được làm gì". Chỉ THÊM; chạy lại không đổi gì.
  * - kho_nhat_ky_sua: mỗi trường đổi một dòng (cũ / mới là CHỮ hiển thị lúc đó), cùng ma_luot cho một lần Lưu. Nằm trong sao lưu (backup.js).
  * - pos_permissions: 3 quyền × 3 vai trò, INSERT OR IGNORE (khoá UNIQUE(role, permission)) — CHÉP đúng lựa chọn đang có ở hai khoá pos_settings cũ
  *   (kho_ql_chinh_tay = '1' → quản lý chỉnh tồn tay; kho_px_nv_can_duyet = '0' → nhân viên xuất không cần duyệt). Khoá cũ giữ nguyên, không đọc nữa

@@ -1,6 +1,6 @@
 /**
  * KHO-SUA-LOAT-1 B1 / B2 — MỘT hàm đọc quyền kho (thay hai khoá pos_settings cũ kho_ql_chinh_tay / kho_px_nv_can_duyet — giữ trong CSDL, không đọc nữa).
- * Quyền nằm ở pos_permissions (màn "Ai được làm gì"; bước 044 chép lựa chọn cũ). Luật theo VAI TRÒ đứng trước dòng quyền:
+ * Quyền nằm ở pos_permissions (màn "Ai được làm gì"; bước 049 chép lựa chọn cũ). Luật theo VAI TRÒ đứng trước dòng quyền:
  *  - chủ quán: luôn được;
  *  - nhân viên: KHÔNG BAO GIỜ sửa nguyên liệu / chỉnh tồn tay, dù có dòng allowed = 1;
  *  - quản lý: xuất kho luôn tự duyệt (luật 27.11) — kho_xuat_khong_duyet luôn đúng;

@@ -6,12 +6,21 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { query, queryOne, run } = require('../database');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { giuLuot, dangNhapDung } = require('../utils/gioiHanDangNhap');
+const { soMatKhauNhanVien, kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 
 const router = express.Router();
 const BAM_GIA = bcrypt.hashSync('khong-ai-co-mat-khau-nay', 10);   // DANG-NHAP-2: tên không tồn tại vẫn chạy một lần bcrypt
+const bao = (res, [status, code, error]) => res.status(status).json({ error, code });
+
+/** Ký vé quầy. BAO-MAT-POS-1: `pv` = phien_so lúc ký — đổi / đặt lại mật khẩu, đổi vai trò, tắt / bật tăng số này → vé cũ 401 (middleware/auth.js). */
+const kyVe = (user, pv = Number(user.phien_so) || 0) => jwt.sign(
+  { userId: user.id, role: user.role, pv },
+  process.env.JWT_SECRET,
+  { expiresIn: process.env.JWT_EXPIRES_IN || '30d' }   // BAN-HANG-1 (DANG-NHAP-1): mặc định 30 ngày, biến môi trường vẫn ưu tiên
+);
 
 /**
  * POST /api/pos/auth/login
@@ -65,11 +74,7 @@ router.post('/login', async (req, res) => {
     );
 
     // Tạo token
-    const token = jwt.sign(
-      { userId: user.id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN || '30d' }   // BAN-HANG-1 (DANG-NHAP-1): mặc định 30 ngày, biến môi trường vẫn ưu tiên
-    );
+    const token = kyVe(user);
 
     // Lấy permissions
     const permissions = await query(
@@ -123,53 +128,29 @@ router.get('/me', authenticate, async (req, res) => {
       }, {})
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'đọc người dùng');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ (/login giữ nguyên — Cấm)
   }
 });
 
 /**
- * PUT /api/pos/auth/password
- * Đổi mật khẩu
+ * PUT /api/pos/auth/password — đổi mật khẩu của chính mình. BAO-MAT-POS-1: so mật khẩu cũ qua soMatKhauNhanVien (5 lần sai / 15 phút theo tài khoản,
+ * chung bộ đếm với đặt PIN chủ quán); ghi CÓ ĐIỀU KIỆN theo phien_so vừa đọc (chủ quán đặt lại xen giữa → 409, không ký vé); trả vé MỚI.
  */
 router.put('/password', authenticate, async (req, res) => {
   try {
-    const { current_password, new_password } = req.body;
-
-    if (!current_password || !new_password) {
-      return res.status(400).json({ 
-        error: 'Vui lòng nhập đầy đủ mật khẩu cũ và mới' 
-      });
-    }
-
-    if (new_password.length < 6) {
-      return res.status(400).json({ 
-        error: 'Mật khẩu mới phải có ít nhất 6 ký tự' 
-      });
-    }
-
-    // Lấy user hiện tại
-    const user = await queryOne(
-      'SELECT password FROM pos_users WHERE id = ?',
-      [req.user.id]
-    );
-
-    // Kiểm tra mật khẩu cũ
-    if (!bcrypt.compareSync(current_password, user.password)) {
-      return res.status(400).json({ 
-        error: 'Mật khẩu cũ không đúng' 
-      });
-    }
-
-    // Cập nhật mật khẩu mới
-    const hashedPassword = bcrypt.hashSync(new_password, 10);
-    await run(
-      'UPDATE pos_users SET password = ? WHERE id = ?',
-      [hashedPassword, req.user.id]
-    );
-
-    res.json({ success: true, message: 'Đã đổi mật khẩu thành công' });
+    const { current_password: cu, new_password: moi } = req.body || {};
+    if (typeof cu !== 'string' || !cu) return bao(res, [400, 'YEU_CAU_KHONG_HOP_LE', 'Vui lòng nhập đầy đủ mật khẩu cũ và mới']);
+    const kiem = kiemMatKhauMoi(moi);
+    if (kiem.loi) return bao(res, kiem.loi);
+    const so = await soMatKhauNhanVien(req.user.id, cu);
+    if (so.loi) return bao(res, so.loi);
+    const pv = so.phien + 1;
+    const ghi = await run('UPDATE pos_users SET password = ?, phien_so = ? WHERE id = ? AND phien_so = ?',
+      [await bcrypt.hash(moi, 10), pv, req.user.id, so.phien]);
+    if (ghi.changes !== 1) return bao(res, [409, 'THU_LAI', 'Tài khoản vừa được đổi ở nơi khác — đăng nhập lại rồi thử lại']);
+    res.json({ success: true, message: 'Đã đổi mật khẩu thành công', token: kyVe(req.user, pv) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'đổi mật khẩu');
   }
 });
 

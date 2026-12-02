@@ -36,5 +36,6 @@
   .gh-cot-bao { display: block; }
   .gh-cot { display: none; }
   .gh-cot.gh-hien { display: flex; }
+  .gh { padding: 0.5rem; }   /* GIAO-DIEN-5 B2: nút ← và hàng tab không dính mép màn (màn này không có .page-content) */
 }
 .gh-o-ly-do { width: 100%; box-sizing: border-box; margin: 8px 0; font: inherit; }

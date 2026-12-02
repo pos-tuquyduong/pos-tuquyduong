@@ -54,6 +54,9 @@
   --do-nhat: #fee2e2;
   --luc: #3f7a45;
   --luc-nhat: #e1eedc;
+  --lam: #29406b;          /* GIAO-DIEN-5 E: màu nhấn thứ ba (thay xanh dương / tím rải trong các màn) — cùng gam .ql-mau-lam */
+  --lam-nhat: #dde4f1;
+  --trang: #ffffff;        /* chữ trên nền màu đậm */
   --font-chu: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-chu-dep: 'Playfair Display', Georgia, serif;
 }
@@ -80,6 +83,7 @@ body {
 a { color: #DC2626; }
 button, input, select, textarea { font-family: inherit; }
 input, select, textarea { color: var(--chu); }
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--do); }   /* GIAO-DIEN-5 B2/E: ô tick, nút chọn, thanh trượt theo màu của quán (không xanh dương mặc định) */
 input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
 .app-layout { display: flex; min-height: 100vh; min-height: calc(100vh - env(safe-area-inset-top)); }
@@ -172,6 +176,11 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 .page-title small { display: block; font: 500 0.8rem/1.3 var(--font-chu); color: var(--phu); }
 /* GIAO-DIEN-4b: icon lucide đứng cùng dòng chữ (thay emoji / ✓ ✕): cỡ 1em, căn theo chân chữ */
 .ic { display: inline-block; flex: none; vertical-align: -0.15em; }
+/* GIAO-DIEN-5 A1: nút ← chung của màn con (NutLui.jsx) — cao ≥ 44 px; điện thoại chỉ còn mũi tên */
+.tieu-de-hang { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.nut-lui { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 44px; min-height: 44px; padding: 0 0.75rem 0 0.5rem; border: 1px solid var(--vien); border-radius: 12px; background: var(--giay); color: var(--do-dam); font: 600 0.9rem var(--font-chu); white-space: nowrap; cursor: pointer; }
+.nut-lui:hover { border-color: var(--do); }
+.nut-lui-chu { display: inline; }
 .tieu-de-o { flex: none; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fee2e2; color: var(--do); }
 .page-content { padding: 1.5rem; }
 
@@ -674,7 +683,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   /* Layout */
   .sidebar { display: none; }
   /* GIAO-DIEN-4b E1: thanh điều hướng đáy cao thêm đúng env(safe-area-inset-bottom) (thanh Home iPhone) → chừa thêm cho nội dung / thanh giỏ */
-  .main-content { margin-left: 0; padding-bottom: 80px; padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .main-content { margin-left: 0; padding-bottom: var(--chua-duoi); padding-bottom: calc(var(--chua-duoi) + env(safe-area-inset-bottom)); }   /* GIAO-DIEN-5 D6: MỘT bộ biến chừa chỗ thanh dưới (xem :root bên dưới) */
 
   /* Grid: 2 cột (không 1 cột, lãng phí) */
   .grid-2, .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
@@ -684,6 +693,10 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   .page-header { flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1rem; }
   .page-header > div { flex-wrap: wrap; gap: 0.4rem; }
   .page-title { font-size: 1.1rem; width: 100%; }
+  .page-header > .tieu-de-hang { flex: 1 1 100%; flex-wrap: nowrap; }   /* GIAO-DIEN-5: nút ← + tiêu đề MỘT hàng, nút bên phải xuống dòng sau */
+  .tieu-de-hang .page-title { width: auto; min-width: 0; }
+  .nut-lui { padding: 0; }
+  .nut-lui-chu { display: none; }
 
   /* Page content */
   .page-content { padding: 0.75rem; }
@@ -706,6 +719,9 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
   /* Inputs */
   .input, .select { padding: 0.4rem 0.6rem; font-size: 0.85rem; }
+  /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px ở điện thoại — nút / ô nhập / ô chọn dùng lớp chung, và nút / ô nhập trần (chỉ có style nội dòng, không có lớp). Ô tick giữ cỡ riêng. */
+  .btn, .input, .select, .form-input { min-height: 44px; }
+  .main-content button:not([class]), .main-content select:not([class]), .main-content input:not([class]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]) { min-height: 44px; }
 
   /* Alert */
   .alert { font-size: 0.85rem; padding: 0.5rem 0.75rem; }
@@ -761,6 +777,8 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 }
 
 /* ===== BOTTOM NAVIGATION - MOBILE ===== */
+/* GIAO-DIEN-5 D1 + D6: chiều cao thanh dưới, phần nút tròn nhô lên, và phần cộng lại = chỗ chừa DUY NHẤT (main-content padding-bottom và .bh height cùng đọc --chua-duoi) */
+:root { --cao-thanh-duoi: 64px; --nho-nut-giua: 26px; --chua-duoi: calc(var(--cao-thanh-duoi) + var(--nho-nut-giua)); }
 .bottom-nav {
   display: none;
 }
@@ -774,10 +792,12 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
     right: 0;
     background: var(--giay);
     border-top: 1px solid var(--vien);
-    padding: 0.5rem 0;
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    height: calc(var(--cao-thanh-duoi) + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    padding: 0 0 env(safe-area-inset-bottom);
     z-index: 1000;
     justify-content: space-around;
+    align-items: stretch;
   }
 
   .bottom-nav-item {
@@ -785,7 +805,9 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.5rem;
+    justify-content: center;
+    flex: 1 1 0;
+    padding: 0.25rem;
     color: var(--gray-500);
     text-decoration: none;
     font-size: 0.7rem;
@@ -799,6 +821,11 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   .bottom-nav-item.active { color: var(--do); font-weight: 600; }
   .bottom-nav-item.active::after { content: ''; position: absolute; bottom: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--dat); }
   .bottom-nav-item svg { width: 22px; height: 22px; }
+  /* GIAO-DIEN-5 D1: "Bán hàng" ở GIỮA là nút tròn đỏ viền vàng nhô lên khỏi thanh (đúng --nho-nut-giua), chữ nằm dưới nút */
+  .bottom-nav-giua { justify-content: flex-end; padding-bottom: 6px; }
+  .bottom-nav-giua .tron { position: absolute; top: calc(-1 * var(--nho-nut-giua)); left: 50%; transform: translateX(-50%); width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, #c23030, var(--do-dam)); border: 3px solid var(--vang); box-shadow: 0 6px 14px -4px rgba(127, 29, 29, 0.67); }
+  .bottom-nav-giua .tron svg { width: 26px; height: 26px; }
+  .bottom-nav-giua.active::after { display: none; }
 }
 
 /* ===== MOBILE MENU OVERLAY ===== */
@@ -818,7 +845,8 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 
   /* GIAO-DIEN-4b E2: nền / mây / mục / chân lấy từ khối .sidebar, .mobile-menu ở trên; ở đây chỉ kích thước, trượt vào, chừa thanh giờ (E1) và nút đóng */
   .mobile-menu {
-    width: 280px;
+    width: 78vw;   /* GIAO-DIEN-5 D4: ≈ 78 % màn */
+    max-width: 360px;
     height: 100%;
     padding-top: calc(1.25rem + env(safe-area-inset-top));
     padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
@@ -858,6 +886,8 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
 }
 
 /* GIAO-DIEN-1 B: số đỏ cạnh mục menu "Đơn App" (số đơn App mới; không có đơn thì không vẽ) */
+button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }   /* GIAO-DIEN-5 D4: mục LÀM việc của ngăn Thêm trông như mục đường dẫn */
+.mobile-menu .nav-badge { background: var(--vang); color: var(--do-dam); }   /* số đơn mới: nền vàng (nền đỏ chìm vào sơn mài) */
 .nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
 
 /* BAO-1a D: nút đang xử lý / chưa bấm được thì mờ đi, không bấm được hai lần */

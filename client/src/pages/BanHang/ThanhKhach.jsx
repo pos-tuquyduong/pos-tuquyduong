@@ -66,8 +66,8 @@ export default function ThanhKhach({ khach, hang, onChon, onBo }) {
   return (
     <div className="bh-khach">
       <div className="bh-khach-o">
-        <input value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) { lan.current++; setDs([]); } }} placeholder="Khách quen? Gõ SĐT / tên — trống = khách lẻ" />
-        <button className="bh-nut-nho" onClick={() => setMoQuet(true)}><Camera size={16} /> Quét thẻ</button>
+        <input value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) { lan.current++; setDs([]); } }} placeholder="Tìm khách: SĐT hoặc tên" />
+        <button className="bh-nut-nho" onClick={() => setMoQuet(true)} aria-label="Quét thẻ"><Camera size={16} /> <span className="bh-an-dt">Quét thẻ</span></button>
       </div>
       {ds.length > 0 && (
         <div className="bh-goi-y">

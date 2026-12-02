@@ -42,3 +42,8 @@ SỐ CA cong_cu/thu_KHOGON1.js: 145
 SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+# Chat bàn 45 — ghép main e098d91a (#132 BAO-MAT-POS-1, #133 AM-THANH-SUA-1, #131 GIAO-DIEN-5 / GON-MENU-2 đã có từ trước): bài khoá danh sách tab Thiết lập
+# của GON-MENU-2 (C2a) sửa theo LUAT §6.7 — thêm 'ncc' sau 'nl' (phiếu GON-MENU-2 dòng 39: "Nhà cung cấp do KHO-SUA-LOAT-1 thêm sau"), vẫn so BẰNG.
+# Trên main e098d91a (bản bài mới): ĐỎ C2a ["sp","nhomgia","nl","dm","haohut","caidat"]. Trên head: XANH 63 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_GONMENU2.js: 63

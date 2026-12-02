@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_KHOSUALOAT1.js'
-G, D, Q, N44 = 'server/kho/ghiNguyenLieu.js', 'server/kho/duong.js', 'server/kho/quyenKho.js', 'server/nang_cap/044_sua_nguyen_lieu.js'
+G, D, Q, N44 = 'server/kho/ghiNguyenLieu.js', 'server/kho/duong.js', 'server/kho/quyenKho.js', 'server/nang_cap/049_sua_nguyen_lieu.js'
 PS, L, U, BK = 'server/kho/phatSinh.js', 'server/kho/loNguyenLieu.js', 'server/routes/users.js', 'server/routes/backup.js'
 CH, ANH = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/anh.js'
 TN, TK = 'client/src/pages/Kho/TheNguyenLieu.jsx', 'client/src/pages/Kho/TonKho.jsx'

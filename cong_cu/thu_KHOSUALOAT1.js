@@ -327,8 +327,8 @@ async function main() {
   k('B1 quản lý xuất luôn tự duyệt: quyenKho.co(manager, kho_xuat_khong_duyet) = true dù không có dòng', qkQl === true, js(qkQl));
 
   // ════════ B2 — bước nâng cấp chép đúng lựa chọn cũ ════════
-  muc('B2 · bước nâng cấp 044');
-  const buoc = nap('nang_cap/044_sua_nguyen_lieu.js');
+  muc('B2 · bước nâng cấp 049');
+  const buoc = nap('nang_cap/049_sua_nguyen_lieu.js');
   const tx0 = { query: (s, a) => db.query(s, a), queryOne: (s, a) => db.queryOne(s, a), run: (s, a) => db.run(s, a) };
   const BA = ['kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet'];
   const docBa = async () => (await q(`SELECT role, permission, allowed FROM pos_permissions WHERE permission IN ('kho_sua_nguyen_lieu', 'kho_chinh_tay',
@@ -351,7 +351,7 @@ async function main() {
   await caiDat('kho_ql_chinh_tay', '1');   // khoá cũ nói "1" — bước chép đè (OR REPLACE) sẽ đổi dòng 0 chủ quán vừa đặt
   const truocChayLai = await docBa();
   try { await buoc.chay(tx0, { themCot: async () => {} }); } catch { /* đỏ ở ca dưới */ }
-  k('S19b chạy lại bước 044 → KHÔNG đổi (lựa chọn chủ quán đã sửa sau đó giữ nguyên)', (await docBa()) === truocChayLai && /manager\.kho_chinh_tay=0/.test(truocChayLai), truocChayLai);
+  k('S19b chạy lại bước 049 → KHÔNG đổi (lựa chọn chủ quán đã sửa sau đó giữ nguyên)', (await docBa()) === truocChayLai && /manager\.kho_chinh_tay=0/.test(truocChayLai), truocChayLai);
   k('S28 bảng nhật ký có trong sao lưu (BACKUP_TABLES của backup.js)', /name:\s*'kho_nhat_ky_sua'/.test(doc(path.join(MAY_CHU, 'routes', 'backup.js'))));
 
   // ════════ B2 — sau nâng cấp CHỈ đọc pos_permissions ════════

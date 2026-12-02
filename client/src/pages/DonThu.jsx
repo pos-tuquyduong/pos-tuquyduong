@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
+import TieuDeMan from '../components/TieuDeMan';
+import { Eraser, Check } from 'lucide-react';
 import { CHU_XAC_NHAN, docDanhSachSdt, dungCsv, moNutDon } from './QuanLy/donThu';
 
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -55,7 +58,7 @@ export default function DonThu() {
   const gl = ketQua?.giu_lai || { vi: [], sdt: [], don: [] };
   return (
     <div>
-      <header className="page-header"><h1>Dọn dữ liệu thử</h1></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Eraser} ten="Dọn dữ liệu thử" /></div></header>
       <div className="page-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 820 }}>
         <div className="card" style={{ padding: '1rem' }}>
           Chạy <b>một lần</b> trước khai trương. Xoá đơn / điểm / voucher của giai đoạn thử. <b>Không</b> xoá: SĐT còn tiền ví, đơn có
@@ -68,21 +71,21 @@ export default function DonThu() {
             <textarea rows={3} value={oSdt} onChange={doiTieuChi(setOSdt)} style={{ width: '100%' }} /></label>
           <button className="btn btn-primary" disabled={dangChay} onClick={lietKe}>Liệt kê</button>
         </div>
-        {xong && <div className="card" style={{ padding: '1rem', color: '#16a34a' }}>
+        {xong && <div className="card" style={{ padding: '1rem', color: 'var(--luc)' }}>
           {xong.da_don > 0 ? `Đã dọn ${xong.da_don} dòng. Bản chụp các dòng đã xoá đã tải về và lưu trong nhật ký #${xong.nhat_ky_id}.` : 'Không còn gì để dọn.'}
         </div>}
         {ketQua && <div className="card" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <b>2. Xem danh sách — {ketQua.tong_dong} dòng, {ketQua.don.length} đơn ({tien(ketQua.tong_tien)}) · {ketQua.tong_diem_con_han} điểm còn hạn sẽ mất</b>
           <div style={{ fontSize: '0.85rem' }}>{Object.entries(ketQua.so_dong).map(([b, n]) => `${b}: ${n}`).join(' · ') || 'Không có gì để dọn'}</div>
           {ketQua.sdt.length > 0 && <div>SĐT xoá sạch: {ketQua.sdt.join(', ')}</div>}
-          {gl.vi.length > 0 && <div style={{ color: '#d97706' }}>Giữ lại — ví còn tiền (xử lý tay): {gl.vi.map((v) => `${v.phone} ${tien(v.balance)}`).join(', ')}</div>}
-          {gl.sdt.length > 0 && <div style={{ color: '#d97706' }}>Giữ lại cả số (không xoá sạch): {gl.sdt.map((p) => `${p} (${(gl.ly_do_sdt || {})[p] || ''})`).join('; ')}</div>}
-          {gl.don.length > 0 && <div style={{ color: '#d97706' }}>Giữ lại {gl.don.length} đơn: {gl.don.map((d) => `${d.code} (${d.ly_do})`).join('; ')}</div>}
-          {(ketQua.ket_se_lech || []).length > 0 && <div style={{ color: '#d97706' }}>Lưu ý: két các ngày {ketQua.ket_se_lech.join(', ')} (trước ngày X) đã đếm — dọn xong màn Đối soát ngày đó sẽ báo lệch (sổ đối soát thử không dọn). Két từ ngày X không đổi: đơn có tiền rơi vào đó được giữ lại.</div>}
-          {ketQua.diem_am.length > 0 && <div style={{ color: '#dc2626' }}>KHÔNG dọn được — các số sau sẽ bị điểm âm, thêm vào ô SĐT rồi liệt kê lại: {ketQua.diem_am.map((d) => d.phone).join(', ')}</div>}
+          {gl.vi.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại — ví còn tiền (xử lý tay): {gl.vi.map((v) => `${v.phone} ${tien(v.balance)}`).join(', ')}</div>}
+          {gl.sdt.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại cả số (không xoá sạch): {gl.sdt.map((p) => `${p} (${(gl.ly_do_sdt || {})[p] || ''})`).join('; ')}</div>}
+          {gl.don.length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Giữ lại {gl.don.length} đơn: {gl.don.map((d) => `${d.code} (${d.ly_do})`).join('; ')}</div>}
+          {(ketQua.ket_se_lech || []).length > 0 && <div style={{ color: 'var(--vang-dam)' }}>Lưu ý: két các ngày {ketQua.ket_se_lech.join(', ')} (trước ngày X) đã đếm — dọn xong màn Đối soát ngày đó sẽ báo lệch (sổ đối soát thử không dọn). Két từ ngày X không đổi: đơn có tiền rơi vào đó được giữ lại.</div>}
+          {ketQua.diem_am.length > 0 && <div style={{ color: 'var(--do)' }}>KHÔNG dọn được — các số sau sẽ bị điểm âm, thêm vào ô SĐT rồi liệt kê lại: {ketQua.diem_am.map((d) => d.phone).join(', ')}</div>}
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <button className="btn btn-outline" onClick={taiDanhSach}>{daTaiDs ? '✓ ' : ''}Tải danh sách (CSV)</button>
-            <button className="btn btn-outline" disabled={dangChay || !daTaiDs} onClick={taiSaoLuu}>{daTaiSaoLuu ? '✓ ' : ''}3. Tải sao lưu toàn bộ</button>
+            <button className="btn btn-outline" onClick={taiDanhSach}>{daTaiDs && <><Check className="ic" size="1em" /> </>}Tải danh sách (CSV)</button>
+            <button className="btn btn-outline" disabled={dangChay || !daTaiDs} onClick={taiSaoLuu}>{daTaiSaoLuu && <><Check className="ic" size="1em" /> </>}3. Tải sao lưu toàn bộ</button>
           </div>
           <label>4. Gõ <b>{CHU_XAC_NHAN}</b> để dọn: <input value={go} onChange={(e) => setGo(e.target.value)} disabled={!daTaiSaoLuu} /></label>
           <button className="btn btn-danger" disabled={!moNutDon({ ketQua, daTaiDs, daTaiSaoLuu, go }) || dangChay} onClick={don}>Dọn</button>

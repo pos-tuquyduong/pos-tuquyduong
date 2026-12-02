@@ -8,7 +8,7 @@ const express = require('express');
 const router = express.Router();
 const XLSX = require('xlsx');
 const multer = require('multer');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { query } = require('../database');
 const { getNow, getToday } = require('../utils/helpers');
 const { docTrang, lapKeHoach, thucHien } = require('../utils/khoiPhuc');
@@ -84,7 +84,7 @@ const BACKUP_TABLES = [
   // Thứ tự dưới đây là CHA TRƯỚC CON SAU — restore chèn theo đúng thứ tự này.
 
   // Tài khoản và quyền (phải có trước, mọi thứ khác tham chiếu created_by)
-  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id' },
+  { name: 'pos_users', label: 'Tài khoản nhân viên', key: 'id', boCot: ['password'] },   // BAO-MAT-POS-1 (Q7): KHÔNG xuất băm mật khẩu nhân viên — khôi phục BỎ QUA trang này (lapKeHoachBoKhoa)
   { name: 'pos_permissions', label: 'Phân quyền', key: 'id' },
 
   // Điểm thưởng — MẤT LÀ MẤT HẾT, không dựng lại được từ đơn hàng vì
@@ -167,7 +167,8 @@ const BACKUP_TABLES = [
 // Phép chốt "đủ bảng" (cong_cu/thu_SAOLUU2.js D2c) miễn ĐÚNG các bảng ở đây; thêm bảng vào danh sách này phải có lý do ghi cạnh và hỏi chủ quán.
 // Ảnh chỉ nằm trong CSDL (Turso) — sao lưu ảnh riêng là việc khác (Phát hiện ANH-MON-1).
 // kho_anh_phieu (KHO-GON-2, chủ quán duyệt 28.11 Q3): ảnh hoá đơn phiếu nhận ≤ 400 KB base64 — vượt ô Excel 32.767 ký tự, cùng lý do pos_anh_mon.
-const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu'];
+// pos_am_thanh (AM-THANH-1, phiếu 02.12 A5): tiếng báo ≤ 100 KB base64 — vượt ô Excel. Đã đọc backup.js: không có đường gửi tệp nhị phân, nên cùng khuôn ảnh món; mất thì tải lại.
+const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh'];
 const TRANG_ND = 'Nội dung App (JSON)';
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
@@ -211,10 +212,17 @@ function chanTrangTien(res, wb) {
 /**
  * SAOLUU-DEM-1 — kế hoạch khôi phục dùng CHUNG cho xem trước + khôi phục: dòng khoá sao lưu tự động trong tệp bị bỏ qua (khoá cũ không sống lại);
  * trang Cài đặt chỉ còn dòng khoá → bỏ qua cả trang (không xoá gì).
+ * BAO-MAT-POS-1 (Q7, chủ quán 02.12): trang Tài khoản nhân viên luôn BỎ QUA (tệp không mang băm mật khẩu; tệp cũ không được ghi đè mật khẩu /
+ * vai trò / làm sống lại người đã xoá) — bỏ qua chứ không chặn cả tệp, để khôi phục tệp toàn bộ vẫn chạy cho các trang khác.
  */
 async function lapKeHoachBoKhoa(wb) {
   const keHoach = await lapKeHoach(wb, BANG_KHOI_PHUC);
   for (const m of keHoach) {
+    if (m.table === 'pos_users' && m.status === 'se_khoi_phuc') {
+      Object.assign(m, { status: 'skipped', code: 'NHAN_VIEN_KHONG_KHOI_PHUC', reason: 'Tài khoản nhân viên không khôi phục bằng tệp — sửa ở Cài đặt → Nhân viên' });
+      delete m.dong;
+      continue;
+    }
     if (m.table !== 'pos_settings' || m.status !== 'se_khoi_phuc') continue;
     m.dong = m.dong.filter((d) => d.key !== khoaTuDong.KHOA_CAI_DAT);
     m.fileRows = m.dong.length;
@@ -255,7 +263,7 @@ router.get('/info', authenticate, checkPermission('export_data'), async (req, re
       message: 'Backup qua Excel - xuất/nhập từng bảng hoặc tất cả'
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'sao lưu');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -314,7 +322,7 @@ router.get('/export-all', authenticate, async (req, res) => {
     guiTepXlsx(res, await dungTepSaoLuu());
   } catch (err) {
     console.error('[export-all] LOI:', err);
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'sao lưu');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -395,7 +403,7 @@ router.get('/export/:table', authenticate, async (req, res) => {
     res.send(buffer);
   } catch (err) {
     console.error('Export table error:', err);
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'sao lưu');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 

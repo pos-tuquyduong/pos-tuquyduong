@@ -402,3 +402,21 @@ BÀI HỌC:     KHOÁ 5 (đã làm) + 2 đề xuất ngoài Phạm vi · NGUYÊN
 và "nhân viên xuất không cần duyệt" được chép sang "Ai được làm gì" tự động lúc khởi động (bước 044).
 
 HEAD ĐÃ KIỂM: 6b5f028c
+
+## Chat bàn 45 soát lần cuối (02.12.2026 20:00)
+- Ghép main e098d91a (#132 BAO-MAT-POS-1, #133 AM-THANH-SUA-1). Xung đột 4 file:
+  - `server/routes/users.js` — dòng require: giữ cả `loiMayChu` (BAO-MAT) và `quyenKho` (việc này). Đã đọc: PUT /permissions/:role giữ chặn CHI_CHU_QUAN (dòng 231).
+  - `client/src/pages/Settings.jsx` — giữ hàm `oQuyen` của việc này, đổi màu cứng sang biến màu như GIAO-DIEN-5 (#fef9c3 → var(--vang-nhat), #dcfce7 → var(--luc-nhat),
+    #fff → var(--trang), #e2e8f0 → var(--vien), #666 → var(--phu) ở oQuyen và dòng "Chỉ chủ quán lưu được"). Settings.jsx không còn mã hex (như main).
+  - `cong_cu/thu_KHOMON1.js` D1b — gộp: tên tab "Giá bán" (GON-MENU-2) + "Nhà cung cấp" (việc này) + mẫu `> Thiết lập</button>` của main.
+  - `client/dist` — build lại.
+- **Số bước nâng cấp:** `044_sua_nguyen_lieu` TRÙNG main `044_am_thanh` (số bước là khoá pos_nang_cap → bước sau bị BỎ QUA IM LẶNG trên Turso: bảng kho_nhat_ky_sua
+  không được tạo, 3 quyền kho không được gieo). Bài thử S19 gọi `buoc.chay` trực tiếp, KHÔNG qua chay.js → không bắt được (Phát hiện: cần phép "số bước không trùng").
+  Đổi → `049_sua_nguyen_lieu.js` (045 có trên main; 046–048 dành XOA-TK-1 / THONG-BAO-1 / DONG-Y-1). Sửa: dòng đầu file, bài thử (muc B2, nap, S19b), dot_bien.py N44,
+  chú thích quyenKho.js:3, users.js:204. Tên đột biến BV-044-* / VS-044-* giữ nguyên (tên đã ghi hồ sơ, A17). Các câu "bước 044" ở mục trên của file này là lịch sử.
+- Bài GON-MENU-2 C2a (khoá danh sách tab Thiết lập, "không thêm Nhà cung cấp") đỏ sau ghép → sửa theo LUAT §6.7 (bang_chung_do.txt, SỐ CA 63).
+- Trên head: SỐ CA khớp hết — BAO1a 108 · KHO1 81 · KHO2a 86 · KHO2b 79 · KHODONVI1 63 · KHOGON1 145 · KHOGON2 95 · KHOMON1 121 · KHOSUALOAT1 75 · KHOTHE1 104;
+  thêm BAOMATPOS1 70/0 · GIAODIEN5 81/0 · GONMENU2 63/0. Đột biến 37 · BẮT 37 (đối chứng xanh). `--day-du` (trước sửa C2a) PASS 157 · FAIL 2: GONMENU2 (đã sửa) +
+  thu_NDAPI1 (môi trường máy cát, 82/8 y hệt main).
+- Phát hiện (ngoài phạm vi, không sửa): `server/middleware/auth.js:50` và `server/utils/gioiHanMatKhau.js:21` (từ BAO-MAT-POS-1) chú thích còn ghi "bước 044" — đúng là 045.
+- Câu hỏi của máy (mốc cổng 0a475012): chat chạy cổng tĩnh với mốc origin/main sau ghép.
