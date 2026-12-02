@@ -125,3 +125,37 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4): sửa theo lời soát → grep tên cũ (VS-NGOAI-GIAO-DICH, T2g, "customers-v2") trong ke_hoach / trang_thai, không chỉ dòng soát trích.
 - NGUYÊN TẮC (K3): nhánh rẽ theo kết quả hàm dùng chung (`t.trung`) mà đổi nhãn ghi sổ → ca riêng hoặc ghi CHƯA KIỂM.
 ```
+
+## Soát độc lập — vòng 3 (agent /ra-soat) — báo cáo chép nguyên (phần kết luận)
+```
+KHÔNG ĐẠT (chỉ có lỗi NHẸ, không đụng tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không đụng file Cấm. Theo LUAT §6.5 → vòng sửa 4 rồi
+chat soát thay). Ba lỗi vòng 2 đã sửa đúng: thu_DONGY1 39 · 0 trên vá; 4 · 35 trên gốc 6b59a859; dot_bien 18/18 BẮT (VS-TRUNG-LA-MOI → T3f dang_ky,
+VS-TOI-ID-TU-QUERY → T4f trả 7, VS-GHI-SAU-COMMIT → T2i khách true).
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_DONGY1.js:81-92 (rào T4c) — K3 — NHẸ: rào chỉ giữ câu có chữ `MAX(phien_ban)` (dòng 84). Bản vá sai "đọc rồi mới ghi" với câu đọc khác
+   (`SELECT phien_ban … ORDER BY phien_ban DESC LIMIT 1`, kiểm `>=`, rồi INSERT … VALUES) trong ghiDongY → 39 · 0 SỐNG. Code máy chủ vẫn ĐÚNG; lỗ ở bài
+   thử. Sửa: rào giữ MỌI câu đọc có `FROM pos_kh_dong_y` ở cả db.queryOne và db.query; thêm VS-DOC-ROI-GHI-2 dùng câu đọc ORDER BY … LIMIT 1.
+2. viec/DONG-Y-1/bang_chung_do.txt (dòng ✗ của T2g) — K1 / A16 — NHẸ: dòng ghi "(tên cũ — nay: …)" là sửa tay, không phải đầu ra máy; tiêu đề khối
+   "31 dòng giữ từ lần chạy 21dc3be7 — cùng ca, cùng kết quả" nhưng tên ca đã đổi. Sửa: dán lại nguyên đầu ra lần chạy trên gốc.
+3. viec/DONG-Y-1/ke_hoach.md — K4 / K1 — NHẸ: :71 cờ `--goc` (thật `--may-chu`, thu_DONGY1.js:20); :76, :137 còn ca T1c (đã gộp vào T1b,
+   thu_DONGY1.js:179); :46 `let laMoi = !khach` (code `let laMoi = false`, maKhach.js:212); :98 nói T5a canh cả mat-khau (T5a chỉ xac-minh + PUT /toi;
+   mat-khau dùng chung hoSo — VS-HOSO-CO-TRUONG phủ gián tiếp); :123 BV-TOI bắt ở "T2a, T5a" (T5a không bắt BV-TOI).
+4. viec/DONG-Y-1/trang_thai.md:35 — K1 — NHẸ: dongY.js (29) / index.js (+16) — thực tế 28 / +17 sau bf0db18c, "≈ 75" lệch; :37 PASS 157 ghi trước các vòng sửa.
+5. server/nang_cap/048_dong_y_chinh_sach.js:4 — LUAT §3 "không chú thích số dòng cứng" — NHẸ: "chú thích dòng 5" → nêu tên hàm thucHien.
+
+NGHI NGỜ: T1b quét theo mẫu chữ — không bắt `UPDATE OR IGNORE pos_kh_dong_y` hay tên bảng ghép từ biến (đường xoá chung khoiPhuc.js do T6a canh).
+ke_hoach.md:139 "dòng không bao giờ trỏ sang khách khác" chỉ đúng khi file khôi phục pos_customers lấy từ chính kho này (khoiPhuc.js chèn lại id y file) —
+ghi Phát hiện. POST /toi/dong-y không giới hạn lượt (chủ ý phiếu) — báo chủ quán. 9999 ở hai chỗ — chấp nhận.
+NGHIỆM THU: 10/11 mục có bằng chứng · mục thiếu: D4 (chưa tới bước; agent không chạy xong --day-du).
+CHƯA SOÁT ĐƯỢC: --day-du (chạy chưa ra kết quả); Turso thật; ba thư claude/; App KH / iPhone; nhánh XOA-TK-1 chưa gộp.
+Đơn giản: khối mô tả T2g/T2i và ghi chú dot_bien.py dài vì kể lịch sử soát; bảng ca ke_hoach không theo thứ tự (T3f, T4f trước T3d).
+BÀI HỌC:
+- KHOÁ (K3): rào đua phải giữ MỌI câu đọc chạm tới bảng (khớp tên bảng), không khớp đúng câu SQL của bản vá; kèm đột biến "đọc rồi mới ghi" viết câu
+  SQL khác hẳn bản vá.
+- NGUYÊN TẮC (K1 / A16): bang_chung_do.txt chỉ chứa đầu ra máy in ra, không sửa tay dòng ✗. Đổi tên ca → chạy lại trên gốc, dán lại nguyên đầu ra.
+- NGUYÊN TẮC (K4): sau mỗi vòng sửa, grep hồ sơ tìm tên cờ, tên ca, số dòng code đã đổi — không chỉ chỗ người soát trích.
+```
+- Stop hook (02.12, trong lúc agent vòng 3 chạy --day-du song song): `thu_VOUCHER2` A4 đỏ một lần. Việc này không đụng voucher / client
+  (`git diff --name-only 4ae83794^ HEAD -- client` rỗng). Chạy riêng 2/2 lần: 146 · 0. Xếp: đỏ thất thường khi máy bận (K3 "ca thời gian không chạy chung đợt nặng"),
+  lần 3 trong `npm test` cuối của vòng 4.
