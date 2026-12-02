@@ -2,7 +2,7 @@
 """BAO-MAT-POS-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
     python3 viec/BAO-MAT-POS-1/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/BAO-MAT-POS-1/dot_bien.py --liet-ke
-    python3 viec/BAO-MAT-POS-1/dot_bien.py --goc         (chạy bài thử trên code GỐC — mốc PHIEU — làm bằng chứng đỏ)
+    python3 viec/BAO-MAT-POS-1/dot_bien.py --goc [thu_X.js]   (chạy bài thử — mặc định thu_BAOMATPOS1.js — trên code GỐC mốc PHIEU: bằng chứng đỏ)
 
 Khuôn viec/DANG-NHAP-2/dot_bien.py: chép server/ + cong_cu/ + bộ kiểm ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink),
 thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_BAOMATPOS1.js TRONG bản sao.
@@ -107,8 +107,8 @@ def ban_sao(thay, goc=False):
   return tmp, None
 
 
-def chay_bai(tmp):
-  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', BAI)], cwd=tmp, capture_output=True, text=True, timeout=300)
+def chay_bai(tmp, bai=BAI):
+  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', bai)], cwd=tmp, capture_output=True, text=True, timeout=300)
   return r.returncode, re.sub(r'\x1b\[[0-9;]*m', '', (r.stdout or '') + (r.stderr or ''))
 
 
@@ -150,7 +150,8 @@ if __name__ == '__main__':
   if '--goc' in sys.argv:
     tmp, _ = ban_sao([], goc=True)
     try:
-      ma, ra = chay_bai(tmp)
+      bai = next((a for a in sys.argv[1:] if a.startswith('thu_') and a.endswith('.js')), BAI)
+      ma, ra = chay_bai(tmp, bai)
       print(ra.replace(tmp, '<tạm>'))
       print(f'MÃ THOÁT trên code gốc {MOC}: {ma}')
     finally:
