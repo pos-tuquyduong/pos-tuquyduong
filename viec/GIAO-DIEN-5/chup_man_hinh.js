@@ -55,7 +55,6 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
   console.log = () => {}; console.warn = () => {};
   require(path.join(GOC, 'server', 'index.js'));
   const lenh = await choMayChu();
-  console.log = logGoc;
   if (!lenh) { console.error('Máy chủ không lên'); process.exit(2); }
   const db = require(path.join(GOC, 'server', 'database.js'));
   const chu = await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
@@ -65,10 +64,10 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
   const trinhDuyet = await chromium.launch();
   const goc = `http://127.0.0.1:${CONG}`;
   const KQ = { man: [], thuTay: [] };
-  const k = (ten, dung, them = '') => { console.log(`  ${dung ? '✓' : '✗'} ${ten}${them ? ' — ' + them : ''}`); KQ.thuTay.push({ ten, dung, them }); };
+  const k = (ten, dung, them = '') => { logGoc(`  ${dung ? '✓' : '✗'} ${ten}${them ? ' — ' + them : ''}`); KQ.thuTay.push({ ten, dung, them }); };
 
   for (const [ten, rong, cao] of CO) {
-    console.log(`\n== ${ten}px (${TIEN_TO})`);
+    logGoc(`\n== ${ten}px (${TIEN_TO})`);
     const ctx = await trinhDuyet.newContext({ viewport: { width: rong, height: cao }, deviceScaleFactor: 1 });
     await ctx.addInitScript((t) => { try { localStorage.setItem('pos_token', t); } catch { /* bỏ */ } }, the);
     const trang = await ctx.newPage();
@@ -96,7 +95,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
   }
 
   // ═══ D6 — đáy vùng món vs mép trên thanh dưới, 390 × 844 và 360 × 740 ═══
-  console.log('\n== D6 đo đáy vùng món');
+  logGoc('\n== D6 đo đáy vùng món');
   for (const [rong, cao] of [[390, 844], [360, 740]]) {
     const ctx = await trinhDuyet.newContext({ viewport: { width: rong, height: cao } });
     await ctx.addInitScript((t) => { try { localStorage.setItem('pos_token', t); } catch { /* bỏ */ } }, the);
@@ -105,7 +104,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
       const r = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
       const nav = r('.bottom-nav'), bh = r('.bh'), luoi = r('.bh-luoi'), tron = r('.bottom-nav-giua .tron');
       return { navTop: nav?.top, bhBottom: bh?.bottom, luoiBottom: luoi?.bottom, tronTop: tron?.top, doc: document.documentElement.scrollHeight - window.innerHeight };
-    }).then((o) => { const gap = o.navTop - o.bhBottom; console.log(`    ${rong}×${cao} ${nhan}: nav.top ${o.navTop} · .bh.bottom ${o.bhBottom} · vùng món.bottom ${o.luoiBottom ?? '—'} · gap(nav.top − .bh.bottom) ${gap} · nút tròn top ${o.tronTop ?? '—'} · trang cuộn thừa ${o.doc}`); return { ...o, gap }; });
+    }).then((o) => { const gap = o.navTop - o.bhBottom; logGoc(`    ${rong}×${cao} ${nhan}: nav.top ${o.navTop} · .bh.bottom ${o.bhBottom} · vùng món.bottom ${o.luoiBottom ?? '—'} · gap(nav.top − .bh.bottom) ${gap} · nút tròn top ${o.tronTop ?? '—'} · trang cuộn thừa ${o.doc}`); return { ...o, gap }; });
     await trang.goto(goc + '/', { waitUntil: 'networkidle' });
     await trang.waitForTimeout(500);
     const trong = await do6('giỏ trống');
@@ -133,7 +132,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
         const giao = trang.getByRole('button', { name: /Giao hàng/ });
         if (await giao.count()) { await giao.first().click().catch(() => {}); await trang.waitForTimeout(400); const kg = await do6('có khung giao'); k(`D6 ${rong}: có khung giao — gap = phần nhô (26 ± 4)`, Math.abs(kg.gap - 26) <= 4, `gap ${kg.gap}`); await trang.screenshot({ path: path.join(GOC_ANH, `${TIEN_TO}_d6_khung_giao_${rong}.png`) }); }
       }
-    } else console.log('    (kho thử không có món bán được — bỏ qua ca giỏ có món; CHƯA KIỂM)');
+    } else logGoc('    (kho thử không có món bán được — bỏ qua ca giỏ có món; CHƯA KIỂM)');
     // cùng khuôn: các màn có cuộn riêng — cuối trang phải cao hơn thanh dưới + phần nhô
     for (const duong of ['/orders', '/customers', '/hom-nay', '/kho', '/don-app', '/quan-ly']) {
       await trang.goto(goc + duong, { waitUntil: 'networkidle' }); await trang.waitForTimeout(300);
@@ -144,7 +143,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
   }
 
   // ═══ C3 — ba thao tác thử tay, bằng Chrome ═══
-  console.log('\n== C3 thử tay (390 px)');
+  logGoc('\n== C3 thử tay (390 px)');
   {
     const ctx = await trinhDuyet.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addInitScript((t) => { try { localStorage.setItem('pos_token', t); } catch { /* bỏ */ } }, the);
@@ -174,7 +173,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
     const rongNgan = (await trang.locator('.mobile-menu').boundingBox())?.width;
     k('(3) ngăn rộng ≈ 78 % màn (390 → ~304 px)', Math.abs(rongNgan - 0.78 * 390) <= 3, String(rongNgan));
     await trang.screenshot({ path: path.join(GOC_ANH, `${TIEN_TO}_c3_menu_them_390.png`) });
-    await trang.getByRole('button', { name: 'Màn khách' }).click(); await trang.waitForTimeout(600);
+    await trang.getByRole('button', { name: 'Màn khách', exact: true }).click(); await trang.waitForTimeout(600);
     k('(3b) bấm Màn khách trong ngăn → về Bán hàng và mở khung mã ghép', new URL(trang.url()).pathname === '/' && (await trang.getByText('Ghép màn khách').count()) === 1, trang.url());
     await trang.reload({ waitUntil: 'networkidle' });
     k('(3c) tải lại trang → KHÔNG tự mở lại khung mã ghép', (await trang.getByText('Ghép màn khách').count()) === 0);
@@ -191,7 +190,7 @@ const CO = [['360', 360, 740], ['390', 390, 844], ['820', 820, 1000], ['1280', 1
 
   fs.writeFileSync(path.join(GOC_ANH, `${TIEN_TO}_ket_qua.json`), JSON.stringify(KQ, null, 1));
   const loi = KQ.thuTay.filter((x) => !x.dung);
-  console.log(`\n${KQ.thuTay.length - loi.length} đạt · ${loi.length} chưa đạt`);
+  logGoc(`\n${KQ.thuTay.length - loi.length} đạt · ${loi.length} chưa đạt`);
   await trinhDuyet.close();
   fs.rmSync(THU_MUC, { recursive: true, force: true });
   process.exit(0);
