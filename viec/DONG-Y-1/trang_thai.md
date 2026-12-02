@@ -20,7 +20,6 @@
 Q1–Q2 ở `ke_hoach.md` mục 7 (mỗi câu có đề xuất của máy).
 
 ## Phát hiện
-- (chưa có)
 - Xoá khách (dọn khách thử `server/utils/donThu.js:42–58`, xoá khách trắng `server/routes/registrations.js:36`, khôi phục Excel `pos_customers`) để lại dòng
   `pos_kh_dong_y` mồ côi theo `khach_id` — chủ ý (chủ quán 02.12: giữ dòng đồng ý, chỉ id). id AUTOINCREMENT nên không trỏ sang khách khác.
 
