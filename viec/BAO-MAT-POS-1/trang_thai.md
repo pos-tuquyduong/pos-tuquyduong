@@ -201,3 +201,17 @@ BÀI HỌC:
 - BỎ: không có.
 
 (Ghi chú phiên chính: lần chạy đủ 51 đột biến ngay trước vòng 3 — ĐỐI CHỨNG XANH 70/0 · TỔNG 51 · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0.)
+
+## Vòng sửa 4 (LUAT §6.5 — sau 3 vòng soát chỉ còn lỗi NHẸ, không đụng tiền / điểm / ví / lộ thông tin / Phạm vi / file Cấm)
+Chỉ đúng các lỗi vòng 3 nêu:
+- ke_hoach.md mục 4: sửa câu sai về seed admin (database.js:38 gọi seedDefaultData MỖI lần khởi động).
+- users.js docBat: ca A3.8 thử TỪNG giá trị tắt (0, "0", false, "false", "") + đột biến VS-CHUOI-FALSE-LA-BAT, VS-CHUOI-RONG-LA-BAT → BẮT (chạy riêng 4 đột biến vùng: BẮT 4/4).
+- Bài thử 70 đạt · 0 hỏng; trên gốc 5 · 65 (bang_chung_do.txt mục 5).
+- **Phát hiện bảo mật GẤP (có từ trước, ngoài Phạm vi — database.js):** `initDatabase` (database.js:38) gọi `seedDefaultData` mỗi lần máy chủ khởi động;
+  :1037–1045 tạo lại `admin` / `admin123` quyền CHỦ QUÁN nếu không còn tên `admin`. Chủ quán xoá tài khoản mặc định → lần Render ngủ dậy sau, ai biết
+  `admin123` vào được quyền chủ quán. Đề xuất việc sau (nên làm sớm): chỉ gieo admin khi bảng `pos_users` TRỐNG; trong lúc chờ: GIỮ tài khoản `admin` và
+  đổi mật khẩu của nó (đừng xoá).
+- Phát hiện khác vòng 3 (ghi để biết): người có manage_users đặt lại mật khẩu của một manager rồi đăng nhập thay (nâng ngang); kiểm-rồi-ghi ở PUT /users không
+  chung giao dịch; lỗi mạng Turso cũng tốn lượt đếm (khuôn /login); chú thích client/src/utils/api.js:22 + CHECKLIST B1 "10 chỗ trả 401" nay là 11.
+- Tên đột biến mới vòng 4: VS-CHUOI-FALSE-LA-BAT, VS-CHUOI-RONG-LA-BAT.
+SOÁT LẦN CUỐI: chat soát thay
