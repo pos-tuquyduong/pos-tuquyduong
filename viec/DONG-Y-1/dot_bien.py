@@ -47,6 +47,12 @@ DOT_BIEN = [
                       (DY, '  await db.run(`INSERT INTO pos_kh_dong_y',
                        "  if (((await docDongY(db.queryOne ? db : require('../database'), khachId)) || 0) >= phienBan) return false;\n"
                        '  await db.run(`INSERT INTO pos_kh_dong_y', 1)], r'✗ T4c 10 lần gửi SONG SONG cùng số 8 → mọi lần 200 trả 8, đúng 1 dòng  — HTTP 200 '),
+  # cùng lỗi, câu đọc KHÁC (soát vòng 3: rào chỉ khớp MAX(phien_ban) thì bản này SỐNG)
+  ('VS-DOC-ROI-GHI-2', [(DY, DK, 'SELECT ?, ?, ?, ? WHERE ? > 0 AND ? > -1`,', 1),
+                        (DY, '  await db.run(`INSERT INTO pos_kh_dong_y',
+                         "  const cu = await (db.query ? db : require('../database')).query('SELECT phien_ban FROM pos_kh_dong_y WHERE khach_id = ? ORDER BY phien_ban DESC LIMIT 1', [khachId]);\n"
+                         '  if (cu.length && Number(cu[0].phien_ban) >= phienBan) return;\n'
+                         '  await db.run(`INSERT INTO pos_kh_dong_y', 1)], r'✗ T4c 10 lần gửi SONG SONG cùng số 8 → mọi lần 200 trả 8, đúng 1 dòng  — HTTP 200 '),
   ('VS-UPDATE-BANG', [(DY, XUAT, "const suaLuc = (db, id) => db.run('UPDATE pos_kh_dong_y SET luc = ? WHERE id = ?', [getNow(), id]);\n" + XUAT, 1)], r'✗ T1b không câu'),
   ('VS-DELETE-BANG', [(DY, XUAT, "const xoaDong = (db, id) => db.run('DELETE FROM pos_kh_dong_y WHERE id = ?', [id]);\n" + XUAT, 1)], r'✗ T1b không câu'),
   # ── cửa App (routes/kh/index.js) ──

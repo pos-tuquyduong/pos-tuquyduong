@@ -23,6 +23,10 @@ trigger. Không còn câu hỏi mở.
 ## Phát hiện
 - Xoá khách (dọn khách thử `server/utils/donThu.js:42–58`, xoá khách trắng `server/routes/registrations.js:36`, khôi phục Excel `pos_customers`) để lại dòng
   `pos_kh_dong_y` mồ côi theo `khach_id` — chủ ý (chủ quán 02.12: giữ dòng đồng ý, chỉ id). id AUTOINCREMENT nên không trỏ sang khách khác.
+- (soát vòng 3) Khôi phục `pos_customers` từ file của KHO KHÁC hoặc file sửa tay: `server/utils/khoiPhuc.js` thucHien chèn lại `id` y như file → dòng đồng ý
+  cũ có thể gắn sang người khác. Chỉ chủ quán khôi phục được (owner), rủi ro thấp; không sửa (ngoài mục tiêu phiếu).
+- (soát vòng 1–3) `POST /toi/dong-y` không giới hạn số lần gọi; POS không biết bản hiện hành nên khách tự gửi 9999 thì `/toi` báo đã đồng ý mọi bản sau.
+  Đúng phiếu (App KH giữ số bản; mỗi khách chỉ ghi cho chính mình, tối đa 9999 dòng). Báo chủ quán để biết.
 
 ## Soát kế hoạch (agent phụ, 4 câu)
 - Ngoài Phạm vi: không. Ngắn hơn: thiết kế đã tối thiểu. Thiếu: D4, ca chữ hợp đồng v27, T2h (khách cũ cùng giao dịch), danh sách bài KH-*. Song song: lỗi phạm vi
@@ -32,27 +36,27 @@ trigger. Không còn câu hỏi mở.
 - Kéo nhánh: 51a73897 → 6b59a859 (hook mở phiên). Bài thử viết TRƯỚC: `cong_cu/thu_DONGY1.js` (c6026c30) — trên gốc 4 đạt · 31 hỏng.
 - Bằng chứng đỏ + `SỐ CA`: `bang_chung_do.txt` (4 bài: thu_DONGY1 39 sau soát vòng 2 (35 → 37 → 39) · thu_HOPDONG_KH 128 · thu_KH1 157 · thu_ANHMON2 26 — cả 3 bài cũ sửa đều ĐỎ trên gốc →
   bài sửa thường LUAT §6.8, không cần `## Bài thử cũ sửa`).
-- Code: `server/nang_cap/048_dong_y_chinh_sach.js` (16 dòng) · `server/utils/dongY.js` (29) · `server/utils/maKhach.js` (+9) · `server/routes/kh/index.js` (+16) ·
-  `server/routes/backup.js` (+2) ≈ 75 dòng (ngân sách ~120). `HOP_DONG_API_KH.md` v27 TẠM. `kiem_tra_truoc_khi_giao.js` +1 dòng đăng ký bài.
-- `npm test -- --day-du`: PASS 157 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn trước việc này). Không đụng `client/src` → không build.
+- Code: `server/nang_cap/048_dong_y_chinh_sach.js` (16 dòng) · `server/utils/dongY.js` (28) · `server/utils/maKhach.js` (+9 −2) · `server/routes/kh/index.js` (+17 −2) ·
+  `server/routes/backup.js` (+2) = 72 dòng thêm (`git diff --numstat 4ae83794^ HEAD -- server/`, sau vòng sửa 4; ngân sách ~120). `HOP_DONG_API_KH.md` v27 TẠM. `kiem_tra_truoc_khi_giao.js` +1 dòng đăng ký bài.
+- `npm test -- --day-du`: số cuối ghi ở mục "Vòng sửa 4" dưới (lần đầu PASS 157 · FAIL 0 · CẢNH BÁO 1 — cảnh báo có sẵn trước việc này). Không đụng `client/src` → không build.
 - Bộ kiểm bắt ĐÚNG (K8): `thu_KHO1` B7 — chú thích bước 048 có chữ câu xoá viết thẳng → viết lại chú thích (952ce38e), không đụng phép kiểm.
 - K3: bản đầu T4c (10 lần gửi song song) KHÔNG lộ được khe đua — kho thử cục bộ chạy yêu cầu nối nhau, đột biến "đọc rồi mới ghi" SỐNG. Thêm RÀO tất định
   (10 câu đọc MAX cùng chờ rồi mới chạy, 21dc3be7) → đột biến BẮT 3/3 lần chạy riêng.
 
-### Chỗ vá → đột biến (`python3 viec/DONG-Y-1/dot_bien.py` — sau soát vòng 2: ĐỐI CHỨNG xanh 39 · 0; 18/18 BẮT)
+### Chỗ vá → đột biến (`python3 viec/DONG-Y-1/dot_bien.py` — sau vòng sửa 4: xem kết quả ở mục "Vòng sửa 4")
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | maKhach.js ghi `dang_ky` / `dang_nhap` trong giao dịch | BV-GHI-DANG-KY · VS-GHI-SAU-COMMIT · VS-NGUON-DANG-KY · VS-TRUNG-LA-MOI | T2a · T2i · T3a · T3f |
 | maKhach.js kiểm kiểu cùng chỗ XUNG_HO_SAI | BV-KIEM-KIEU · VS-KIEM-SAU-LUOT | T2c |
 | dongY.js `chuanPhienBan` | VS-NHAN-CHUOI | T2c |
-| dongY.js điều kiện "lớn hơn" trong câu INSERT | BV-CHAN-NHO-HON · VS-CHONG-GHI-DOI · VS-DOC-ROI-GHI | T3a · T3a · T4c |
+| dongY.js điều kiện "lớn hơn" trong câu INSERT | BV-CHAN-NHO-HON · VS-CHONG-GHI-DOI · VS-DOC-ROI-GHI · VS-DOC-ROI-GHI-2 | T3a · T3a · T4c · T4c |
 | sổ chỉ-thêm (một nơi ghi) | VS-UPDATE-BANG · VS-DELETE-BANG | T1b |
 | index.js POST /toi/dong-y khách từ token | VS-KHACH-TU-THAN | T4e |
 | index.js /toi `dong_y_phien_ban` của chính khách, hoSo không đổi | BV-TOI · VS-TOI-ID-TU-QUERY · VS-HOSO-CO-TRUONG | T2a · T4f · T5a |
 | backup.js BACKUP_TABLES + BANG_KHONG_KHOI_PHUC | BV-SAO-LUU-XUAT · BV-SAO-LUU-KHOI-PHUC | T6a |
 
-Tên đột biến (18): BV-GHI-DANG-KY, VS-GHI-SAU-COMMIT, BV-KIEM-KIEU, VS-KIEM-SAU-LUOT, VS-NGUON-DANG-KY, VS-TRUNG-LA-MOI, VS-NHAN-CHUOI, BV-CHAN-NHO-HON, VS-CHONG-GHI-DOI,
-VS-DOC-ROI-GHI, VS-UPDATE-BANG, VS-DELETE-BANG, VS-KHACH-TU-THAN, VS-TOI-ID-TU-QUERY, BV-TOI, VS-HOSO-CO-TRUONG, BV-SAO-LUU-KHOI-PHUC, BV-SAO-LUU-XUAT.
+Tên đột biến (19): BV-GHI-DANG-KY, VS-GHI-SAU-COMMIT, BV-KIEM-KIEU, VS-KIEM-SAU-LUOT, VS-NGUON-DANG-KY, VS-TRUNG-LA-MOI, VS-NHAN-CHUOI, BV-CHAN-NHO-HON, VS-CHONG-GHI-DOI,
+VS-DOC-ROI-GHI, VS-DOC-ROI-GHI-2, VS-UPDATE-BANG, VS-DELETE-BANG, VS-KHACH-TU-THAN, VS-TOI-ID-TU-QUERY, BV-TOI, VS-HOSO-CO-TRUONG, BV-SAO-LUU-KHOI-PHUC, BV-SAO-LUU-XUAT.
 
 ## Soát độc lập — vòng 1 (agent /ra-soat, 02.12.2026) — báo cáo chép nguyên
 ```
