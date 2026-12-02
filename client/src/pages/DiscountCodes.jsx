@@ -12,6 +12,7 @@ import {
   Percent, DollarSign, Calendar, Tag, Copy, CheckCircle, Ticket
 } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 
 // GIO-VN-1: hạn mã so theo NGÀY giờ VN trên cột thật valid_from / valid_to (GET /discount-codes trả SELECT * pos_discount_codes) — cùng cách
 // máy chủ (discount-codes.js: getToday() so valid_from / valid_to), không theo đồng hồ điện thoại.
@@ -264,7 +265,7 @@ export default function DiscountCodes() {
   return (
     <>
       <header className="page-header">
-        <TieuDeMan icon={Ticket} ten="Mã chiết khấu" />
+        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Ticket} ten="Mã chiết khấu" /></div>
         <button className="btn btn-primary" onClick={() => openModal()}>
           <Plus size={18} /> Tạo mã
         </button>

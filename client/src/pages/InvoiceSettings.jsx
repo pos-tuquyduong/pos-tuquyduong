@@ -24,8 +24,11 @@ import {
   Upload,
   Trash2,
   Eye,
+  Settings,
 } from "lucide-react";
 import InvoicePreview, { HoaDonTo } from "../components/InvoicePreview";
+import NutLui from "../components/NutLui";   // GIAO-DIEN-5
+import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
@@ -801,7 +804,7 @@ export default function InvoiceSettings() {
     <div className="invoice-settings">
       {/* Header */}
       <div className="settings-header">
-        <h1>⚙️ Cài đặt Hóa đơn</h1>
+        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Settings} ten="Cài đặt Hóa đơn" /></div>
         <div className="header-actions">
           <button
             className="btn btn-outline"

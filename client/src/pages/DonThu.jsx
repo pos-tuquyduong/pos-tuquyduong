@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
+import TieuDeMan from '../components/TieuDeMan';
+import { Eraser } from 'lucide-react';
 import { CHU_XAC_NHAN, docDanhSachSdt, dungCsv, moNutDon } from './QuanLy/donThu';
 
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -55,7 +58,7 @@ export default function DonThu() {
   const gl = ketQua?.giu_lai || { vi: [], sdt: [], don: [] };
   return (
     <div>
-      <header className="page-header"><h1>Dọn dữ liệu thử</h1></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Eraser} ten="Dọn dữ liệu thử" /></div></header>
       <div className="page-content" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxWidth: 820 }}>
         <div className="card" style={{ padding: '1rem' }}>
           Chạy <b>một lần</b> trước khai trương. Xoá đơn / điểm / voucher của giai đoạn thử. <b>Không</b> xoá: SĐT còn tiền ví, đơn có

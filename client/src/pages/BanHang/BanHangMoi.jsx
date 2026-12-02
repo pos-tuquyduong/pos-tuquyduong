@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Settings as IconCaiDat, ShoppingCart, ArrowLeft, Bike, LayoutGrid } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api, customersV2Api, goiNapApi, ordersApi, productsApi, thanhToanApi } from '../../utils/api';
 import { getLogo } from '../../utils/logoCache';
 import ThanhKhach from './ThanhKhach';
@@ -83,6 +83,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [cheDoGiao, setCheDoGiao] = useState(false);       // GIAO-1
   const [giao, setGiao] = useState(null);                   // { ma_bao_phi, phi, km, dia_chi, ten, sdt, ghi_chu } — đã gắn phí
   const diDen = useNavigate();
+  const viTri = useLocation();
+  const moManKhachLuc = viTri.state?.moManKhach;   // GIAO-DIEN-5 D4: menu "Thêm" › Màn khách
+  useEffect(() => { if (moManKhachLuc) diDen('/', { replace: true, state: null }); }, [moManKhachLuc, diDen]);   // dùng một lần — tải lại trang không mở lại
   const luotKhach = useRef(0);
   const luotTinh = useRef(0);
   const dangGuiRef = useRef(false);                         // chặn bấm đôi ĐỒNG BỘ (state cập nhật muộn một nhịp)
@@ -486,10 +489,11 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   return (
     <div className="bh">
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, position: 'relative' }}>
-        <button className="bh-nut-nho" onClick={() => diDen('/giao-hang')}><Bike size={16} /> Giao hàng</button>
-        <MaGhepManKhach q={manKhach.q} lamMoi={manKhach.lamMoi} />
-        <button className="bh-nut-nho" onClick={() => setMoCaiDat((v) => !v)} aria-label="Cài đặt màn bán hàng"><IconCaiDat size={16} /> Màn bán hàng</button>
+      <div className="bh-hang-quan">
+        <b className="bh-ten-quan">Tứ Quý Đường</b>
+        <button className="bh-nut-bd" onClick={() => diDen('/giao-hang')} aria-label="Giao hàng"><Bike size={18} /><span>Giao</span></button>
+        <MaGhepManKhach q={manKhach.q} lamMoi={manKhach.lamMoi} moKhi={moManKhachLuc} />
+        <button className="bh-nut-bd" onClick={() => setMoCaiDat((v) => !v)} aria-label="Cài đặt màn bán hàng"><IconCaiDat size={18} /><span>Kiểu màn</span></button>
         {moCaiDat && (
           <div className="bh-cai-dat">
             <b>Kiểu màn bán hàng (máy này)</b>

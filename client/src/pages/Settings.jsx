@@ -8,6 +8,7 @@ import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
 import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import GioHoatDong from './CaiDat/GioHoatDong';
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
@@ -748,9 +749,8 @@ export default function Settings() {
 
   return (
     <>
-      <header className="page-header"><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Cài đặt'} /></header>
+      <header className="page-header"><div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={IconCaiDat} ten={TEN_THE[tab] || 'Cài đặt'} /></div></header>
       <div className="page-content">
-        <div style={{ marginBottom: '0.75rem' }}><Link to="/quan-ly">← Quản lý</Link></div>
         {['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>
             {[['loyalty', '🎁 Điểm thưởng', 'manage_settings'], ['rewards', '🎫 Kho quà', 'manage_promotions'], ['signup', '🆕 Quà khách mới', 'manage_settings']]

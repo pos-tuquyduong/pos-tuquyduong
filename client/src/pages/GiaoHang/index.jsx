@@ -12,6 +12,7 @@ import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 import HopLyDo from './HopLyDo';
 import './giaoHang.css';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
+import NutLui from '../../components/NutLui';   // GIAO-DIEN-5
 
 const COT = [['moi', 'Mới'], ['dang_pha', 'Đang pha'], ['doi_tai_xe', 'Đợi tài xế'], ['dang_giao', 'Đang giao']];
 const HOI_MS = 15000;   // hỏi máy chủ — máy chủ so giờ (toi_gio, nhac, tim_lau), màn không dùng đồng hồ máy quầy
@@ -143,7 +144,7 @@ export default function GiaoHang() {
   const daPha = ct && ['dang_pha', 'chuyen_huy'].includes(ct.trang_thai);
   return (
     <div className="gh">
-      <div className="gh-dau"><h2>Giao hàng · Ahamove</h2><button className="gh-nut-phu" onClick={() => tai(true)}>Tải lại</button></div>
+      <div className="gh-dau"><div className="tieu-de-hang"><NutLui den="/" ten="Bán hàng" /><h2>Giao hàng · Ahamove</h2></div><button className="gh-nut-phu" onClick={() => tai(true)}>Tải lại</button></div>
       {loi && <div className="gh-loi gh-loi-to">{loi}</div>}
       <div className="gh-tab">
         {COT.map(([k, ten]) => <button key={k} className={`gh-tab-${k}${tab === k ? ' gh-chon' : ''}`} onClick={() => setTab(k)}>{ten} ({ds.filter((c) => c.cot === k).length})</button>)}
