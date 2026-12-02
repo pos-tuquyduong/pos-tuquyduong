@@ -15,7 +15,7 @@ const { getNow } = require('../utils/helpers');
 const { trongGiaoDich, loiGhi } = require('./wallets');
 const {
   GIOI_HAN_AM_THANH, SO_TIENG_TOI_DA, THOI_LUONG_TOI_DA_MS, TEN_TOI_DA, DO_DAI_PHIEN_BAN, CACHE_AM_THANH, AM_LUONG_MAC_DINH,
-  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh, tiengHopLe,
+  TIENG_CO_SAN, VIEC, khoaCuaViec, loaiAmThanh,
 } = require('../utils/amThanh');
 
 const router = express.Router();
