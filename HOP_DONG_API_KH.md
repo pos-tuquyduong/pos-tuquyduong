@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 26
-NGAY: 2026-12-01
+PHIEN_BAN: 27
+NGAY: 2026-12-03
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -29,7 +29,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /dang-nhap/mat-khau` | không | `{ sdt, mat_khau }` — xem "Ghi chú v22" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh }` (như xác minh) |
 | `GET /hang` | không | — | `data[] { id, ten, phan_tram, phan_tram_nhom_dac_biet, chi_cap, goi[] { so_thang, gia }, thu_bac, gia_the, thu_tu, quyen_loi[] }` — hạng đang bật, xếp theo `thu_bac` (v10 — xem "Ghi chú v10"; `quyen_loi` v13) |
 | `GET /gio-vang` | không | — | `dang_chay, bat_dau, ket_thuc, phan_tram, mon[]` (mã món = `ma` của `/menu`) — xem "Giờ vàng". **Không có suất** (POS không đếm suất) |
-| `GET /gio-hoat-dong` | không | — | `bay_gio, dang_mo, nhan_don, hom_nay { mo, dong } \| null, mo_lai_luc \| null, thong_bao, lich_tuan[] { thu, mo, dong, nghi }, ngay_nghi[] { ngay, ly_do }` — xem "Giờ hoạt động" |
+| `GET /gio-hoat-dong` | không | — | `bay_gio, dang_mo, nhan_don, hom_nay { mo, dong } \| null, mo_lai_luc \| null, thong_bao, lich_tuan[] { thu, mo, dong, nghi }, ngay_nghi[] { ngay, ly_do }, bao_nghi` — xem "Giờ hoạt động" |
 | `GET /chuong-trinh` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, mo_ta, loai, dang_bat }` — chương trình đặc biệt đang bật và trong thời gian chạy; xem "Ghi chú v9" |
 | `GET /quang-cao` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `bay_gio, data[] { id, chu_dai, tieu_de, phu, chu_nut, dich, ma_mon, tu_gio, den_gio, uu_tien }` — dải quảng cáo + banner Trang chủ hôm nay; xem "Ghi chú v16" |
 | `GET /goi-nap` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, tra, vao }` — gói nạp đang bật, thứ tự quầy; xem "Ghi chú v17" |
@@ -391,7 +391,10 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   đơn App (đã trừ "ngừng nhận đơn trước giờ đóng N phút"; ca sau mở đúng lúc / trước khi ca này đóng VÀ đóng muộn hơn — vd chưa cài lịch — thì tính theo giờ đóng của cả chuỗi) — KH-MUA-1 chặn theo `nhan_don`. `hom_nay` = ca đang mở, không thì ca bắt đầu
   hôm nay; `dong` là giờ đóng thật (qua nửa đêm thì là ngày hôm sau; ca sau nối liền / chồng lên thì là giờ đóng của cả chuỗi — cùng mốc `nhan_don` dùng); chưa cài lịch / nghỉ → `null`. `mo_lai_luc` chỉ có khi `dang_mo:
   false`. `thong_bao` = câu ngoài giờ đã điền giờ mở lại (không tìm được giờ mở lại → điền `(chưa có lịch)`); đang mở → `''`. `thu` 2–7 = Thứ Hai–Thứ Bảy, 8 = Chủ nhật; `mo / dong` dạng
-  `HH:mm`, `null` khi nghỉ hoặc chưa cài lịch. `ngay_nghi` chỉ gồm ngày từ hôm nay trở đi. Chưa cài gì → mở cả ngày, `thong_bao` rỗng.
+  `HH:mm`, `null` khi nghỉ hoặc chưa cài lịch. `ngay_nghi` chỉ gồm ngày từ hôm nay trở đi — kỳ nghỉ nhiều ngày ("từ – đến" của quầy, v27) được bung thành TỪNG NGÀY cùng dạng cũ `{ ngay, ly_do }`, xếp theo ngày, mỗi ngày một lần. Chưa cài gì → mở cả ngày, `thong_bao` rỗng.
+  `dang_mo` / `nhan_don` / `hom_nay` / `mo_lai_luc` đã tính cả ngày nghỉ "từ – đến" và ngày giờ đặc biệt (mở muộn / đóng sớm) của quầy — App không phải tự tính.
+  `bao_nghi` (v27) = câu báo kỳ nghỉ SẮP TỚI đã điền sẵn (vd "Quán nghỉ Tết từ 28/01 đến 03/02 — hẹn gặp lại!"): có khi kỳ nghỉ bắt đầu trong 1…N ngày tới
+  (N = Cài đặt "Báo trước", mặc định 3, 0 = tắt); kỳ nghỉ đang diễn ra / không có kỳ nào trong N ngày / câu để trống → `''` (App hiện thì hiện khi khác `''`).
   Quầy KHÔNG bị chặn theo giờ hoạt động.
 
 ## Mã lỗi
@@ -466,14 +469,14 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 26,
+  "phien_ban": 27,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
     { "pt": "POST", "duong": "/dang-nhap/xac-minh", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh"] },
     { "pt": "GET", "duong": "/hang", "token": false, "tra": ["data[].id", "data[].ten", "data[].phan_tram", "data[].phan_tram_nhom_dac_biet", "data[].chi_cap", "data[].goi[].so_thang", "data[].goi[].gia", "data[].thu_bac", "data[].gia_the", "data[].thu_tu", "data[].quyen_loi"] },
     { "pt": "GET", "duong": "/gio-vang", "token": false, "tra": ["dang_chay", "bat_dau", "ket_thuc", "phan_tram", "mon"] },
-    { "pt": "GET", "duong": "/gio-hoat-dong", "token": false, "tra": ["bay_gio", "dang_mo", "nhan_don", "hom_nay", "mo_lai_luc", "thong_bao", "lich_tuan[].thu", "lich_tuan[].mo", "lich_tuan[].dong", "lich_tuan[].nghi", "ngay_nghi"] },
+    { "pt": "GET", "duong": "/gio-hoat-dong", "token": false, "tra": ["bay_gio", "dang_mo", "nhan_don", "hom_nay", "mo_lai_luc", "thong_bao", "lich_tuan[].thu", "lich_tuan[].mo", "lich_tuan[].dong", "lich_tuan[].nghi", "ngay_nghi", "bao_nghi"] },
     { "pt": "GET", "duong": "/chuong-trinh", "token": false, "tra": ["data[].ma", "data[].ten", "data[].mo_ta", "data[].loai", "data[].dang_bat"] },
     { "pt": "GET", "duong": "/quang-cao", "token": false, "tra": ["bay_gio", "data[].id", "data[].chu_dai", "data[].tieu_de", "data[].phu", "data[].chu_nut", "data[].dich", "data[].ma_mon", "data[].tu_gio", "data[].den_gio", "data[].uu_tien"] },
     { "pt": "GET", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.qr", "khach.hang.id", "khach.hang.ten", "khach.hang.phan_tram", "khach.hang.phan_tram_nhom_dac_biet", "khach.hang.het_han", "khach.so_du_vi", "khach.co_mat_khau", "khach.co_pin"] },
@@ -615,3 +618,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v25 · 30.11.2026 · ANH-MON-2 (chat bàn 43 ghép sau TOPPING-2 v24 → v25): `GET /toi` thêm `khach.co_pin` (true / false — khách đã đặt PIN chưa; không trả PIN / băm); ảnh món quầy thu tối đa 1000 × 1000, máy chủ nhận ≤ 200 KB
   (trước 400 × 400 / 120 KB) — ảnh 400 cũ vẫn hợp lệ. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. App v23 chạy nguyên. Xem "Ghi chú v25".
 - v26 · 01.12.2026 · GIAO-TOA-DO-1: `POST /giao/bao-phi` thêm `toa_do` (`{ lat, lng }` hoặc `null`) = điểm Ahamove dùng tính km và gọi xe — App hiện "Xem chỗ ghim" khi khác `null`, không lưu. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v23–v25 chạy nguyên. Xem "Ghi chú v26". (Máy ghi v25 theo main 7e14544; ANH-MON-2 gộp trước (#122) → chat bàn 44 đổi thành v26 lúc ghép.)
+- v27 · 03.12.2026 · NGHI-LE-1: `GET /gio-hoat-dong` thêm `bao_nghi` (chuỗi: câu báo kỳ nghỉ bắt đầu trong N ngày tới, `''` khi không báo). Quầy thêm nghỉ "từ ngày – đến ngày" và ngày giờ đặc biệt (mở muộn / đóng sớm): máy chủ tính vào `dang_mo` / `nhan_don` / `hom_nay` / `mo_lai_luc`, `ngay_nghi` bung từng ngày dạng cũ `{ ngay, ly_do }`. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v18–v26 chạy nguyên (App hiện `bao_nghi` khi khác rỗng: báo App KH bằng thư).

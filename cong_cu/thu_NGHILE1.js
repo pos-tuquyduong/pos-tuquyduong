@@ -6,7 +6,7 @@ process.env.TZ = 'UTC';   // như Render: mọi giờ trả ra vẫn phải là 
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ. Chạy ở GỐC kho POS:   node cong_cu/thu_NGHILE1.js
  *
- *  [A] dangMo / traGioHoatDong thuần (server/utils/gioHoatDong.js) — lịch cố định: Hai–Sáu 07:00–22:00, Bảy 18:00–02:00, Chủ nhật nghỉ.
+ *  [A] dangMo / traGioHoatDong thuần (file gioHoatDong của server) — lịch cố định: Hai–Sáu mở 07h đóng 22h, Bảy 18h → 02h, Chủ nhật nghỉ.
  *      Lịch tháng 11.2026: 02 = Thứ Hai … 07 = Thứ Bảy, 08 = Chủ nhật.
  *  [B] kiemCaiDat — máy chủ nhận / từ chối   [C] kho tạm thật: khoá seed + PUT /settings + GET /kh/gio-hoat-dong
  *  [D] dữ liệu màn hình (client/src/pages/CaiDat/gioHoatDongDuLieu.js, dựng bằng esbuild) — nạp rồi lưu KHÔNG làm mất dòng; màn có hai khối
@@ -154,7 +154,7 @@ async function main() {
     k('A4 câu để trống → không báo', bt('2026-11-07', { gio_hd_cau_bao_nghi: '' }) === '');
     k('A4 dòng cũ { ngay } cũng báo', bt('2026-11-08', {}, [{ ngay: '2026-11-10', ly_do: 'Giỗ' }]) === 'Quán nghỉ Giỗ từ 10/11 đến 10/11 — hẹn gặp lại!');
     k('A4 nhiều kỳ: báo kỳ BẮT ĐẦU sớm nhất trong N ngày (dù xếp sau)',
-      bt('2026-11-07', {}, [{ tu: '2026-11-12', den: '2026-11-13', ly_do: 'B' }, { tu: '2026-11-09', den: '2026-11-09', ly_do: 'A' }]) === 'Quán nghỉ A từ 09/11 đến 09/11 — hẹn gặp lại!');
+      bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-13', ly_do: 'B' }, { tu: '2026-11-09', den: '2026-11-09', ly_do: 'A' }]) === 'Quán nghỉ A từ 09/11 đến 09/11 — hẹn gặp lại!');
     k('A4 qua năm: 28/12 → 03/01 chọn đúng', HD.traGioHoatDong('2026-12-26T08:00:00', cd({ gio_hd_ngay_nghi: J([{ tu: '2026-12-28', den: '2027-01-03', ly_do: 'Tết dương' }]) })).bao_nghi
       === 'Quán nghỉ Tết dương từ 28/12 đến 03/01 — hẹn gặp lại!');
     k('A4 ngày đặc biệt KHÔNG sinh câu báo nghỉ', bt('2026-11-07', {}, []) === '' && HD.traGioHoatDong('2026-11-07T08:00:00', db([{ ngay: '2026-11-09', mo: '10:00', dong: '20:00', ly_do: '' }])).bao_nghi === '');
@@ -275,8 +275,10 @@ async function main() {
     k('D4 ô báo trước: 0–30 hợp lệ; 31 · -1 · rỗng · chữ không', ['0', '3', '30'].every((v) => M.baoTruocHopLe(v)) && ['31', '-1', '', 'abc', '1.5'].every((v) => !M.baoTruocHopLe(v)));
     const man = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'CaiDat', 'GioHoatDong.jsx'), 'utf8');
     k('D5 màn: lưu đủ ba khoá mới qua PUT /settings', ['gio_hd_ngay_dac_biet', 'gio_hd_bao_truoc_ngay', 'gio_hd_cau_bao_nghi'].every((khoa) => new RegExp(`${khoa}\\s*:`).test(man)));
-    k('D5 màn: có khối "Từ ngày … Đến ngày", khối "Ngày giờ đặc biệt", ô "Báo trước"', ['Từ ngày', 'Đến ngày', 'Ngày giờ đặc biệt', 'Báo trước'].every((c) => man.includes(c)));
-    k('D5 màn: kiểm ô trước khi lưu (loiNghi / loiDacBiet / baoTruocHopLe) và báo đỏ bằng baoLoi', ['loiNghi', 'loiDacBiet', 'baoTruocHopLe'].every((h) => man.includes(h)) && /baoLoi\(/.test(man));
+    k('D5 màn: nhãn ô "Từ ngày" · "Đến ngày" (đứng ngay trước ô chọn ngày), khối "Ngày giờ đặc biệt", ô "Báo trước (ngày)"',
+      />Từ ngày\s*<input/.test(man) && />Đến ngày\s*<input/.test(man) && />Ngày giờ đặc biệt<\/div>/.test(man) && />Báo trước \(ngày\)<\/div>/.test(man));
+    k('D5 màn: GỌI loiNghi(ngayNghi) · loiDacBiet(dacBiet) · baoTruocHopLe(baoTruoc) trước khi lưu, rồi báo đỏ bằng baoLoi(…)',
+      /loiNghi\(ngayNghi\)/.test(man) && /loiDacBiet\(dacBiet\)/.test(man) && /baoTruocHopLe\(baoTruoc\)/.test(man) && /baoLoi\('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ/.test(man));
     function HD_ok(dong) { return require(path.join(GOC, 'server', 'utils', 'gioHoatDong.js')).kiemCaiDat({ gio_hd_ngay_nghi: J(dong) }) === null; }
   });
 

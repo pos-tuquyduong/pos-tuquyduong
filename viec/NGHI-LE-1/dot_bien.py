@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""NGHI-LE-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
+    python3 viec/NGHI-LE-1/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/NGHI-LE-1/dot_bien.py --liet-ke
+    python3 viec/NGHI-LE-1/dot_bien.py --goc          (chạy bài thử trên code GỐC mốc PHIEU: bằng chứng đỏ)
+
+Khuôn viec/BAO-MAT-POS-2/dot_bien.py: chép server/ + cong_cu/ + client/src/pages/CaiDat + hợp đồng ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules
+nối symlink), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_NGHILE1.js TRONG bản sao.
+BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập (không in dòng tổng) hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
+Không đụng file thật.
+"""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+MOC = 'bf1c327'   # commit PHIEU: NGHI-LE-1 — code gốc
+HD = 'server/utils/gioHoatDong.js'
+DB = 'server/database.js'
+DL = 'client/src/pages/CaiDat/gioHoatDongDuLieu.js'
+MAN = 'client/src/pages/CaiDat/GioHoatDong.jsx'
+MD = 'HOP_DONG_API_KH.md'
+BAI = 'thu_NGHILE1.js'
+FILE_DOI = [HD, DB, MAN, MD]   # --goc: đưa về mốc PHIEU
+FILE_XOA = [DL]                # --goc: file mới của việc (chưa có ở mốc PHIEU)
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+DOT_BIEN = [
+  # ── A1: nghỉ từ – đến ──
+  ('BV-NGHI-CHI-NGAY-DAU', [(HD, 'd.tu <= ngay && ngay <= d.den', 'd.tu === ngay', 1)], r'✗ A1 '),
+  ('VS-NGHI-BO-NGAY-CUOI', [(HD, 'd.tu <= ngay && ngay <= d.den', 'd.tu <= ngay && ngay < d.den', 1)], r'✗ A1 '),
+  ('VS-NGHI-BO-NGAY-DAU', [(HD, 'd.tu <= ngay && ngay <= d.den', 'd.tu < ngay && ngay <= d.den', 1)], r'✗ A1 '),
+  ('VS-NGHI-NHAN-TU-LON-DEN', [(HD, 'laNgay(den) && tu <= den && ', 'laNgay(den) && ', 1)], r'✗ (A1|B1) '),
+  ('VS-NGHI-61-NGAY', [(HD, 'soNgay(tu, den) <= NGHI_TOI_DA_NGAY', 'soNgay(tu, den) <= NGHI_TOI_DA_NGAY + 1', 1)], r'✗ B1 '),
+  ('VS-NGHI-CHAN-60-NGAY', [(HD, 'soNgay(tu, den) <= NGHI_TOI_DA_NGAY', 'soNgay(tu, den) < NGHI_TOI_DA_NGAY', 1)], r'✗ B1 '),
+  ('VS-NGHI-NHAN-PHA-HAI-DANG', [(HD, ' && !(d.ngay !== undefined && (d.tu !== undefined || d.den !== undefined))', '', 1)], r'✗ B1 '),
+  ('BV-NGHI-MAT-DONG-CU', [(HD, 'd.ngay !== undefined ? d.ngay : d.tu', 'd.tu', 1)], r'✗ A1 '),
+  # ── A2: ngày giờ đặc biệt ──
+  ('BV-BO-NGAY-DAC-BIET', [(HD, '  if (dacBiet) return { ...khungGio(ngay, dacBiet.mo, dacBiet.dong), dacBiet: true };\n', '', 1)], r'✗ A2 '),
+  ('VS-DAC-BIET-THANG-NGHI', [(HD, '  if (cd.ngayNghi.some((d) => d.tu <= ngay && ngay <= d.den)) return null;\n  const dacBiet = cd.ngayDacBiet.find((d) => d.ngay === ngay);\n  if (dacBiet) return { ...khungGio(ngay, dacBiet.mo, dacBiet.dong), dacBiet: true };\n',
+    '  const dacBiet = cd.ngayDacBiet.find((d) => d.ngay === ngay);\n  if (dacBiet) return { ...khungGio(ngay, dacBiet.mo, dacBiet.dong), dacBiet: true };\n  if (cd.ngayNghi.some((d) => d.tu <= ngay && ngay <= d.den)) return null;\n', 1)], r'✗ A2 nghỉ THẮNG'),
+  ('VS-DAC-BIET-KHONG-QUA-DEM', [(HD, '{ ...khungGio(ngay, dacBiet.mo, dacBiet.dong), dacBiet: true }', '{ mo: `${ngay}T${dacBiet.mo}:00`, dong: `${ngay}T${dacBiet.dong}:00`, dacBiet: true }', 1)], r'✗ A2 qua nửa đêm'),
+  ('VS-DAC-BIET-KHONG-HOM-NAY', [(HD, 'goc && (cd.lich || goc.dacBiet)', 'goc && cd.lich', 1)], r'✗ A2 chưa cài lịch'),
+  ('VS-DAC-BIET-NHAN-GIO-HONG', [(HD, '!loiNgayLich({ mo: d.mo, dong: d.dong })', 'GIO_HHMM.test(d.mo) && GIO_HHMM.test(d.dong)', 1)], r'✗ B2 '),
+  ('VS-DAC-BIET-TRUNG-NGAY', [(HD, ' || new Set(ds.map((d) => d.ngay)).size !== ds.length', '', 1)], r'✗ B2 '),
+  # ── A3: dạng trả cho App ──
+  ('BV-BUNG-CA-NGAY-DA-QUA', [(HD, 'd.tu > hom ? d.tu : hom', 'd.tu', 1)], r'✗ A3 '),
+  ('VS-BUNG-KHONG-SAP-XEP', [(HD, '[...theoNgay.keys()].sort()', '[...theoNgay.keys()]', 1)], r'✗ A3 '),
+  # ── A4: báo trước N ngày ──
+  ('BV-BO-BAO-NGHI', [(HD, 'bao_nghi: baoNghi(bayGio, cd),', "bao_nghi: '',", 1)], r'✗ A4 '),
+  ('VS-BAO-CA-NGAY-BAT-DAU', [(HD, 'd.tu > hom && d.tu <= han', 'd.tu >= hom && d.tu <= han', 1)], r'✗ A4 ngày kỳ nghỉ BẮT ĐẦU'),
+  ('VS-BAO-THIEU-MOT-NGAY', [(HD, 'd.tu <= han', 'd.tu < han', 1)], r'✗ A4 '),
+  ('VS-BAO-THUA-MOT-NGAY', [(HD, 'd.tu <= han', 'd.tu <= congNgay(han, 1)', 1)], r'✗ A4 '),
+  ('VS-BAO-KHONG-SAP-XEP', [(HD, ".sort((a, b) => (a.tu < b.tu ? -1 : 1))[0]", '[0]', 1)], r'✗ A4 nhiều kỳ'),
+  ('VS-BAO-MAC-DINH-0', [(HD, 'Number(m.gio_hd_bao_truoc_ngay) : BAO_TRUOC_MAC_DINH;', 'Number(m.gio_hd_bao_truoc_ngay) : 0;', 1)], r'✗ A4 '),
+  ('VS-BAO-NHAN-31', [(HD, 'Number(m.gio_hd_bao_truoc_ngay) <= BAO_TRUOC_TOI_DA ?', 'Number(m.gio_hd_bao_truoc_ngay) <= 31 ?', 1)], r'✗ A4 N hỏng'),
+  ('VS-CAU-KHONG-GON-KHOANG-TRANG', [(HD, ".replace(/ {2,}/g, ' ').trim()", '', 1)], r'✗ A4 lý do rỗng'),
+  ('VS-CAU-CHI-DIEN-LY-DO-MOT-LAN', [(HD, '.replace(/\\{ly_do\\}/g,', '.replace(/\\{ly_do\\}/,', 1)], r'✗ A4 câu sửa được'),
+  ('VS-CAU-DAO-TU-DEN', [(HD, '() => ddMM(ky.tu)', '() => ddMM(ky.den)', 1)], r'✗ A4 '),
+  # ── A4/A5: khoá cài đặt ──
+  ('VS-SEED-BAO-TRUOC-0', [(HD, 'String(BAO_TRUOC_MAC_DINH)', "'0'", 1)], r'✗ C'),
+  ('BV-DATABASE-KHONG-SEED', [(DB, "['gio_hd_ngung_truoc_phut', '0'], ...CAI_DAT_MOI_GIO_HD]) {", "['gio_hd_ngung_truoc_phut', '0']]) {", 1)], r'✗ C1 '),
+  ('VS-CAU-BAO-QUA-DAI', [(HD, "key === 'gio_hd_cau_bao_nghi' && s.length > 300", "key === 'gio_hd_cau_bao_nghi' && s.length > 301", 1)], r'✗ B3 '),
+  ('VS-BAO-TRUOC-NHAN-CHU', [(HD, "key === 'gio_hd_bao_truoc_ngay' && !(/^\\d+$/.test(s) && Number(s) <= BAO_TRUOC_TOI_DA)", "key === 'gio_hd_bao_truoc_ngay' && !(Number(s) <= BAO_TRUOC_TOI_DA)", 1)], r'✗ B3 '),
+  # ── hợp đồng ──
+  ('BV-HOPDONG-KHONG-GHI-BAO-NGHI', [(MD, '"ngay_nghi", "bao_nghi"]', '"ngay_nghi"]', 1)], r'✗ E1 '),
+  ('VS-HOPDONG-KHONG-TANG-PHIEN-BAN', [(MD, 'PHIEN_BAN: 27', 'PHIEN_BAN: 26', 1)], r'✗ E1 '),
+  # ── A5: màn hình ──
+  ('BV-UI-MAT-DONG-CU', [(DL, 'd.ngay ?? d.tu ?? ', 'd.tu ?? ', 1)], r'✗ D1 '),
+  ('VS-UI-LUU-CA-DONG-TRONG', [(DL, 'ds.filter((d) => d.tu || d.den).map(', 'ds.map(', 1)], r'✗ D1 '),
+  ('BV-UI-KHONG-BAO-TU-LON-DEN', [(DL, "    if (d.tu > d.den) return '\"Đến ngày\" phải cùng hoặc sau \"Từ ngày\"';\n", '', 1)], r'✗ D2 '),
+  ('VS-UI-DAC-BIET-MO-BANG-DONG', [(DL, 'if (d.mo === d.dong) return', 'if (d.mo === d.dong + "x") return', 1)], r'✗ D2 '),
+  ('VS-UI-DAC-BIET-TRUNG-NGAY', [(DL, 'new Set(co.map((d) => d.ngay)).size === co.length ? null :', 'true ? null :', 1)], r'✗ D2 '),
+  ('VS-UI-BAO-TRUOC-NGAT-29', [(DL, 'Number(cat(v)) <= BAO_TRUOC_TOI_DA', 'Number(cat(v)) < BAO_TRUOC_TOI_DA', 1)], r'✗ D4 '),
+  ('VS-UI-BAO-TRUOC-31', [(DL, 'const BAO_TRUOC_TOI_DA = 30;', 'const BAO_TRUOC_TOI_DA = 31;', 1)], r'✗ D4 '),
+  ('BV-MAN-KHONG-LUU-DAC-BIET', [(MAN, '        gio_hd_ngay_dac_biet: JSON.stringify(luuDacBiet(dacBiet)),\n', '', 1)], r'✗ D5 '),
+  ('BV-MAN-KHONG-LUU-BAO-TRUOC', [(MAN, '        gio_hd_bao_truoc_ngay: String(baoTruoc).trim(),\n', '', 1)], r'✗ D5 '),
+  ('BV-MAN-KHONG-LUU-CAU-BAO', [(MAN, '        gio_hd_cau_bao_nghi: cauBao,\n', '', 1)], r'✗ D5 '),
+  ('BV-MAN-KHONG-KIEM-TRUOC-KHI-LUU', [(MAN, 'const loiKy = loiNghi(ngayNghi), loiDb = loiDacBiet(dacBiet), loiBt = baoTruocHopLe(baoTruoc) ?', 'const loiKy = null, loiDb = null, loiBt = baoTruocHopLe(baoTruoc) ?', 1)], r'✗ D5 '),
+  ('BV-MAN-KHONG-BAO-DO', [(MAN, "      baoLoi('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ rồi bấm Lưu lại.');\n", '', 1)], r'✗ D5 '),
+  ('BV-MAN-BO-KHOI-DAC-BIET', [(MAN, '>Ngày giờ đặc biệt</div>', '></div>', 1)], r'✗ D5 '),
+  ('BV-MAN-BO-O-BAO-TRUOC', [(MAN, '>Báo trước (ngày)</div>', '></div>', 1)], r'✗ D5 '),
+  ('BV-MAN-BO-NHAN-DEN-NGAY', [(MAN, '>Đến ngày\n', '>\n', 1)], r'✗ D5 '),
+]
+
+
+def ban_sao(thay, goc=False):
+  """Chép server/ + cong_cu/ + client/src/pages/CaiDat + hợp đồng ra thư mục tạm, áp các thay thế (goc=True: đưa về mốc PHIEU). Trả (thư mục, lỗi|None)."""
+  tmp = tempfile.mkdtemp(prefix='dotbien_nghile1_')
+  for d in ('server', 'cong_cu'):
+    shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
+  os.makedirs(os.path.join(tmp, 'client', 'src', 'pages'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src', 'pages', 'CaiDat'), os.path.join(tmp, 'client', 'src', 'pages', 'CaiDat'))
+  shutil.copy(os.path.join(GOC, MD), os.path.join(tmp, MD))
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
+  if goc:
+    for f in FILE_DOI:
+      noi_dung = subprocess.run(['git', 'show', f'{MOC}:{f}'], cwd=GOC, capture_output=True, check=True).stdout
+      open(os.path.join(tmp, f), 'wb').write(noi_dung)
+    for f in FILE_XOA:
+      os.remove(os.path.join(tmp, f))
+  for f, cu, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(cu) != n:
+      return tmp, f'{f}: khớp {s.count(cu)} lần, cần {n} — {cu[:50]!r}'
+    open(p, 'w', encoding='utf-8').write(s.replace(cu, moi))
+  return tmp, None
+
+
+def chay_bai(tmp, bai=BAI):
+  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', bai)], cwd=tmp, capture_output=True, text=True, timeout=300)
+  return r.returncode, re.sub(r'\x1b\[[0-9;]*m', '', (r.stdout or '') + (r.stderr or ''))
+
+
+def chay(ten, thay, mau):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi:
+      return ten, 'HỎNG', loi
+    ma, ra = chay_bai(tmp)
+    hong = [l.strip() for l in ra.splitlines() if '✗' in l]
+    if not re.search(r'\d+ đạt · \d+ hỏng', ra):
+      return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
+    if ma == 0:
+      return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in hong if re.search(mau, l)]
+    return (ten, 'BẮT', khop[0][:120]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+  except subprocess.TimeoutExpired:
+    return ten, 'LẠC', 'quá hạn 300 s'
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def doi_chung():
+  tmp, _ = ban_sao([])
+  try:
+    ma, ra = chay_bai(tmp)
+    m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
+    return ma == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+  if '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__); sys.exit(0)
+  if '--liet-ke' in sys.argv:
+    for t, *_ in DOT_BIEN: print(t)
+    sys.exit(0)
+  if '--goc' in sys.argv:
+    tmp, _ = ban_sao([], goc=True)
+    try:
+      ma, ra = chay_bai(tmp)
+      print(ra.replace(tmp, '<tạm>'))
+      print(f'MÃ THOÁT trên code gốc {MOC}: {ma}')
+    finally:
+      shutil.rmtree(tmp, ignore_errors=True)
+    sys.exit(0)
+  chon = [a for a in sys.argv[1:] if not a.startswith('--')]
+  ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
+  if chon and len(ds) != len(chon):
+    sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
+  ok, dong = doi_chung()
+  print(f'ĐỐI CHỨNG {BAI} (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}')
+  if not ok:
+    sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
+  with ThreadPoolExecutor(max_workers=3) as ex:
+    kq = list(ex.map(lambda d: chay(*d), ds))
+  for ten, tt, ghi in kq: print(f'{tt:5} {ten} — {ghi}')
+  dem = {t: sum(1 for _, x, _ in kq if x == t) for t in ('BẮT', 'SỐNG', 'HỎNG', 'LẠC')}
+  print(f'TỔNG {len(kq)} đột biến · BẮT {dem["BẮT"]} · SỐNG {dem["SỐNG"]} · HỎNG {dem["HỎNG"]} · LẠC {dem["LẠC"]}')
+  sys.exit(0 if dem['BẮT'] == len(kq) else 1)
