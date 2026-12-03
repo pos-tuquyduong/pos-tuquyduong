@@ -18,7 +18,7 @@ dây mạng cùng modem), Câu 2 CÓ (node.exe tải từ nodejs.org + kiểm m�
 có "IN LẠI · LẦN n"), Câu 4 CÓ (không sửa bản mẫu, ai bán hàng cũng tạm dừng được đơn App), Câu 5 CHẤP NHẬN ~980 dòng.
 
 ## Phiên 03.12 — lệnh "P17 tiep": viết code theo kế hoạch đã duyệt
-Commit theo thứ tự: 8c710283 (máy chủ: bước 059, hàng đợi, khoá trạm, cửa /api/pos/in) · 100361a1 (thu_P17) · a152fc48 + 47538904 (trạm
+Commit theo thứ tự: 100361a1 (thu_P17 — bài thử trước) · 8c710283 (máy chủ: bước 059, hàng đợi, khoá trạm, cửa /api/pos/in) · a152fc48 + 47538904 (trạm
 tram_in/ + thu_tram) · c2a9e74d (quầy + dist) · 1caea62f (C6 siết) · 7f4477d1 (đột biến).
 
 Cách làm chính (đọc code trong lượt này):
@@ -136,7 +136,39 @@ BÀI HỌC:
 - NGUYÊN TẮC: "đánh dấu trước, làm sau" trên dữ liệu không bao giờ được mất → phải có đường hoàn lại khi bước sau không xảy ra.
 - NGUYÊN TẮC: khoá / tính năng bật lại sau khi thu hồi thì tính lại mốc bắt đầu, không nối tiếp mốc cũ.
 
+## Vòng sửa 1 (03.12) — sửa 6 lỗi + 5 nghi ngờ của soát lần 1
+Bài thử viết TRƯỚC (0a6faa2a, 14aade30) → chạy trên bản trước vòng sửa e4fffda7: thu_P17 73 đạt · 19 hỏng, thu_tram 29 · 2 (chi tiết
+`bang_chung_do.txt`, mục VÒNG SỬA 1). Sửa ở e2cc6f27, f8651905; thêm ca C13 / B17c / B19e + đột biến ở 03abd6bd. Sau sửa: thu_P17 91 · 0,
+thu_tram 31 · 0.
+1. Thanh đỏ giữ tới khi in lại xong (B2) — `hangDoiIn.js` inLaiLenh: lệnh lỗi GIỮ `loi`, ghi `xu_ly_boi` bằng câu ghi có điều kiện
+   (`xu_ly_boi IS NULL` → bấm lần hai 409); lệnh mới có `thay_cho` (cột mới ở 059 — 059 chưa lên production). `donHang` (một chỗ, chạy trước mọi
+   lần đọc hàng) chuyển lệnh lỗi cũ thành `bo` khi lệnh thay KẾT THÚC (in xong / lỗi / in tay / bỏ). Lệnh thay cũng lỗi → nó thành lỗi mới
+   chưa ai xử lý → kêu lại. tomTat thêm `so_loi_chua` + `may_chan` (máy không `san_sang` mà còn lệnh chờ của nó — A3); thanh đỏ nói tên máy +
+   lỗi + số lệnh; tiếng kêu theo `soBao` = lỗi chưa xử lý + số máy bị chặn. K4: lệnh LỖI của đơn đã xoá cũng `bo` DON_DA_XOA (trước chỉ `cho`
+   — thanh đỏ sẽ kẹt mãi) — ca B17c. Màn Trạm in: lỗi đã có người bấm hiện "đang in lại", ẩn nút.
+2. "In bằng máy này" (`TramIn/index.jsx`): mở hộp in TRƯỚC với đúng loại tờ đang chờ (`chiLoai`, prop mới của InvoicePrint) và `inLai` khi có
+   lệnh in lại; chỉ đánh dấu `in_tay` ở onPrintComplete. Đóng hộp in / tải đơn lỗi → lệnh vẫn chờ trạm. Trạm nhận in trong lúc đó → báo "xem kẻo
+   có hai bản".
+3. "LẦN n" một công thức: `soLanInLai(hd)` (utils/hoaDon.js) dùng ở dungHoaDon (bill), InvoicePrint (tem / phiếu trình duyệt) và VeTrang (tem /
+   phiếu qua trạm). `lan` ở máy chủ chỉ còn là số đếm lệnh của tờ (UNIQUE chống bấm đua), không in ra giấy.
+4. Khoá mới sau thu hồi: `bat_tu` đặt lại khi CHƯA có khoá đang dùng (`CASE WHEN ma_bam IS NULL`) — đơn App trả lúc thu hồi không in bù; THAY
+   khoá đang dùng giữ mốc cũ (đơn App trả lúc trạm tắt vẫn in — K5, ca B19e). Cài đặt tắt MỌI loại tờ → dời mốc tới bây giờ (không in bù cả loạt
+   khi bật lại; cũng hết chuyện LIMIT 20 bị đơn không sinh lệnh chiếm chỗ).
+5. VeTrang: bill = các liên × `docBoIn(st).bill.ban` (như inBill trình duyệt) — E11 (2 bản × 2 liên → 4 nhát cắt, vẽ thật trong Chromium).
+6. In lại bằng nút → nguồn `quay` (tạm dừng đơn App không giữ, như in lại từ Lịch sử đơn) — B15e.
+Nghi ngờ đã xử lý: trạm báo `/may/xong` gọi lại tối đa 4 lần khi mạng / máy chủ lỗi (0, 5xx — câu ghi có điều kiện nên an toàn) — E12;
+gửi trạm lỗi → hộp in chuyển sang in qua trình duyệt (`setTram(null)`), bấm In lần nữa là in; thu hồi khoá → tomTat vẫn đếm lệnh còn lại, thanh
+vàng chỉ đường "In bằng máy này", màn Trạm in vẫn hiện lệnh (ẩn In lại vì không còn trạm); thân lệnh gửi trạm tách thành hàm thuần
+`thanGuiTram` (utils/tramIn.js) có ca D14; chú thích 059 ghi đủ các bước trạng thái; route GET /lenh tính tóm tắt (dọn hàng) TRƯỚC khi lấy danh sách.
+Chưa làm (ghi Phát hiện): da_in + nhật ký hoá đơn chưa chung một giao dịch; số hoá đơn bằng COUNT (có từ trước P17).
+
 ## Phát hiện
+- Tem / phiếu pha chế in lại RIÊNG (không kèm bill) không ghi nhật ký in nên không tăng n: in lại tem hai lần liền đều ghi "LẦN n" cùng số. Hai
+  đường (trình duyệt, trạm) nay cùng số — không lệch, không lùi; muốn mỗi tờ một bộ đếm riêng thì cần sổ in cho tem / phiếu (việc khác).
+- `tramXong`: đổi `da_in` rồi mới ghi nhật ký hoá đơn — hai câu, không chung giao dịch. Ghi nhật ký lỗi → bill đã in mà so_lan_in thiếu một
+  (chỉ lệch số "LẦN n" lần sau). Số hoá đơn cấp bằng COUNT (`soHoaDonIn.js`) có thể trùng khi trạm và trình duyệt ghi cùng lúc — có từ trước P17.
+- Bước 059 thêm cột `thay_cho` ở vòng sửa 1. Kho nào đã chạy 059 của nhánh này TRƯỚC vòng sửa (kho thử) thì thiếu cột (CREATE TABLE IF NOT
+  EXISTS không thêm cột) → xoá bảng `pos_lenh_in` của kho thử đó cho 059 tạo lại. Production chưa chạy 059 (chưa Merge).
 - Bước nâng cấp trên nhánh này dừng ở 049 (`server/nang_cap/`: 045, 049; không có 046–048, 050–058). Phiếu cấp số 059 — `chay.js` chạy
   theo thứ tự tên, không đòi liền số, nên 059 chạy được; chỉ ghi để chat biết các số giữa có thể nằm ở nhánh khác.
 - `POST /api/pos/settings/invoice/log` (settings.js) không kiểm `order_id` có thật, trả `err.message` ra ngoài (LUAT §4 "không trả lỗi nội bộ").
