@@ -361,10 +361,10 @@ async function main() {
     for (let i = 1; i <= 499; i++) gh.ghiLoiAhamove(loiBan, 'bao_phi', null, T4 + i);
     const dung500 = gh.docCanhBao(T4 + 600);
     gh.ghiLoiAhamove(loiBan, 'goi_xe', 'd99', T4 + 500);
-    const tren = gh.docCanhBao(T4 + 600);
+    const t501 = gh.docCanhBao(T4 + 600);
     k('W11 đúng 500 lần → so_lan 500, qua_tran false; lần thứ 501 → so_lan 500, qua_tran true, khoá sai (đã bị đẩy ra) VẪN đỏ, lần mới nhất đứng đầu, ds 20 lần',
-      dung500?.so_lan === 500 && dung500.qua_tran === false && tren?.so_lan === 500 && tren.qua_tran === true && tren.khoa_sai === true
-      && tren.ds.length === 20 && tren.ds[0].nguon === 'goi_xe' && tren.so_khach === 1, J([dung500 && [dung500.so_lan, dung500.qua_tran], tren && [tren.so_lan, tren.qua_tran, tren.khoa_sai, tren.ds.length, tren.ds[0]]]));
+      dung500?.so_lan === 500 && dung500.qua_tran === false && t501?.so_lan === 500 && t501.qua_tran === true && t501.khoa_sai === true
+      && t501.ds.length === 20 && t501.ds[0].nguon === 'goi_xe' && t501.so_khach === 1, J([dung500 && [dung500.so_lan, dung500.qua_tran], t501 && [t501.so_lan, t501.qua_tran, t501.khoa_sai, t501.ds.length, t501.ds[0]]]));
   }
 
   // ── Q: thanh cảnh báo ở quầy (dựng thật) + gắn Layout + dist ──
