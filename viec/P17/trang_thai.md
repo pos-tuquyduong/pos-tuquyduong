@@ -294,6 +294,10 @@ d74d79cd. Sau sửa: thu_P17 102 · 0, thu_tram 31 · 0.
 5. tram_in.js: chú thích về đúng hằng (lỗi 5); báo xong 3 lần × 2 s, ghi rõ trường hợp xấu nhất 49 s < 120 s (nghi ngờ 1).
 Nghi ngờ khác: SO_LIEN_TOI_DA 3 → 2 cho khớp số liên vẽ được (khách + lưu). Chưa làm: quayGuiIn đua làm themMot trả null vẫn báo "Đã gửi"
 (có từ trước vòng sửa — ghi Phát hiện).
+Đột biến sau vòng sửa 2 (d3fc8048 — python3 viec/P17/dot_bien.py, chạy đủ): ĐỘT BIẾN P17: 84/84 bị bắt; đối chứng thu_P17 102 · 0,
+thu_tram 31 · 0. CHƯA KIỂM: BV-CHI-LY / BV-BAO-DA-IN / BV-HOI-XONG bắt bằng ca dò mã nguồn (C12, C12b) — hành vi hộp in với chiLy và hộp
+hỏi "Đã ra giấy đủ" chưa có ca chạy giao diện thật; phần tính (lenhDaIn, lyCuaLenh, lyBoTuChiLy) có ca hành vi D16, D17.
+node kiem_tra_truoc_khi_giao.js --day-du sau vòng sửa 2 (b7e1c798): PASS 166 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn từ trước P17); dist KHỚP src.
 
 ## Phát hiện
 - quayGuiIn: hai lượt bấm đua cùng tờ → lượt thua không thêm lệnh (UNIQUE, INSERT OR IGNORE) nhưng quầy vẫn báo "Đã gửi". Không mất lệnh (lượt
