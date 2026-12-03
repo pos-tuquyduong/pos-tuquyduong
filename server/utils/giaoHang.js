@@ -101,11 +101,13 @@ const CHU_AHAMOVE = {
   BAN: 'Máy chủ Ahamove đang bận — đợi 1 phút rồi bấm lại',
   TU_CHOI_DIA_CHI: 'Ahamove không nhận địa chỉ này — ghi rõ số nhà, phường rồi bấm lại',
   TU_CHOI_GOI_XE: 'Ahamove từ chối gọi xe — thử lại',
+  KHOA_SAI: 'Khoá Ahamove của quán đang sai hoặc hết hạn — báo chủ quán kiểm Cài đặt › Giao hàng',   // GIAO-MA-TAI-1 (chủ quán 03.12)
 };
 const LY_DO_AHAMOVE = { AHAMOVE_BAN: 'ban', AHAMOVE_MAT_MANG: 'mat_mang' };   // còn lại: tu_choi
-const chuAhamove = (code, chuTuChoi) => (LY_DO_AHAMOVE[code] ? CHU_AHAMOVE.BAN : chuTuChoi);
+const chuAhamove = (code, chuTuChoi) => (code === 'AHAMOVE_KHOA_SAI' ? CHU_AHAMOVE.KHOA_SAI : LY_DO_AHAMOVE[code] ? CHU_AHAMOVE.BAN : chuTuChoi);
 const loiAhamove = (e, chuTuChoi = CHU_AHAMOVE.TU_CHOI_DIA_CHI) => {
   if (e.code === 'AHAMOVE_CHUA_CAI') return loi(503, 'AHAMOVE_CHUA_CAI', 'Chưa cài Ahamove — báo chủ quán');
+  if (e.code === 'AHAMOVE_KHOA_SAI') return loi(502, 'AHAMOVE_KHOA_SAI', CHU_AHAMOVE.KHOA_SAI);
   const kq = loi(502, 'AHAMOVE_LOI', chuAhamove(e.code, chuTuChoi));
   kq.loi.ly_do = LY_DO_AHAMOVE[e.code] || 'tu_choi';
   return kq;
@@ -148,6 +150,7 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
     const d = await phanGiaiDiaChi(b || {});
     if (d.loi) return d;
     const bp = await aha.baoPhi({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe });
+    if (bp.km < 0) return loiAhamove({ code: 'AHAMOVE_BAN' });   // GIAO-MA-TAI-1 A2: km âm = báo phí "ma" — chỉ chặn ở đây (gọi xe không dùng km)
     if (!phiHopLe(bp.phi)) {   // TRƯỚC khi lưu báo phí: không dòng pos_giao_bao_phi nào mang phí ≤ 0
       console.warn(`[GIAO] phi_0 total_price=${bp.phi_tho.total_price} total_fee=${bp.phi_tho.total_fee}`);
       return loi(502, 'AHAMOVE_PHI_0', 'Ahamove báo phí 0đ — bấm Tính phí lại (nếu lặp lại, gọi Ahamove kiểm tra)');
@@ -161,7 +164,36 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
       [ma, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId]);
     return { ma_bao_phi: ma, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe,
       toa_do: toaDo };
-  } catch (e) { return loiAhamove(e); }
+  } catch (e) {
+    // GIAO-MA-TAI-1 A3: chỉ lỗi ném từ ahamove.js (mã AHAMOVE_*) mới mang tên Ahamove; lỗi máy chủ quán (CSDL, mã) ném tiếp → cửa trả 500 lỗi chung
+    if (!/^AHAMOVE_/.test(e?.code)) throw e;
+    return loiAhamove(e.code === 'AHAMOVE_THIEU_SO' ? { code: 'AHAMOVE_BAN' } : e);   // A2: báo phí 200 thiếu số → chữ bận
+  }
+}
+
+// ─── GIAO-MA-TAI-1 A7 (chủ quán 03.12 16:40): gộp MỌI lỗi gọi Ahamove trong CANH_BAO_PHUT phút thành MỘT cảnh báo ở quầy ───
+// Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
+// Tuổi so bằng hiệu hai số ms của cùng đồng hồ máy chủ (không so chuỗi giờ đã lưu); `luc` hiển thị theo getNow. Không giữ tên / SĐT / địa chỉ.
+const CANH_BAO_PHUT = 15;
+const CANH_BAO_TOI_DA = 50;   // giữ tối đa 50 lần lỗi mới nhất
+const LOAI_LOI_AHA = { AHAMOVE_KHOA_SAI: 'Khoá Ahamove sai', AHAMOVE_PHI_0: 'Ahamove báo phí 0đ', AHAMOVE_MAT_MANG: 'Mất kết nối Ahamove' };
+const LOAI_LY_DO = { ban: 'Ahamove bận', mat_mang: 'Mất kết nối Ahamove', tu_choi: 'Ahamove từ chối' };
+const loiGanDay = [];
+/** l = kq.loi của các hàm trên. Chỉ ghi lỗi gọi Ahamove (không ghi AHAMOVE_CHUA_CAI, AHAMOVE_KHONG_HUY). nguon: bao_phi | goi_y | diem_lay | goi_xe |
+ *  huy_chuyen; khach: 'k<id khách App>' | 'd<id chuyến>' | null (quầy Tính phí — đếm vào số lần, không vào số khách). */
+function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
+  const code = l?.body?.code;
+  const loai = code === 'AHAMOVE_LOI' ? LOAI_LY_DO[l.ly_do] || 'Ahamove lỗi' : LOAI_LOI_AHA[code];
+  if (!loai) return;
+  loiGanDay.push({ ms: bayGio, luc: getNow(), nguon, loai, khach, khoaSai: code === 'AHAMOVE_KHOA_SAI' });
+  if (loiGanDay.length > CANH_BAO_TOI_DA) loiGanDay.shift();
+}
+/** null = không lỗi nào trong CANH_BAO_PHUT phút qua (cảnh báo tự hết). ds: mới nhất trước. */
+function docCanhBao(bayGio = Date.now()) {
+  const ds = loiGanDay.filter((x) => bayGio - x.ms < CANH_BAO_PHUT * 60000);
+  if (!ds.length) return null;
+  return { so_lan: ds.length, so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size, khoa_sai: ds.some((x) => x.khoaSai),
+    loai: [...new Set(ds.map((x) => x.loai))], ds: ds.map(({ luc, nguon, loai }) => ({ luc, nguon, loai })).reverse() };
 }
 
 // ─── Nối đường tạo đơn (orders.js taoDon) ───
@@ -636,5 +668,5 @@ async function doiSoatGiao(q, tu, den) {
 module.exports = {
   LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, kiemHuyDonGiao, chotHuyGiao, xoaDonGiao,
   donGiaoDangChay, dongChuyenKhiHoan, laQuanLy, goiXe, dongThe, huyChuyenGiao, nhanTinBaoNen, choTinBao, gioGoiTaiXe, danhSach, nhanDon, inTem, giaoTrenHoaDon, doiSoatGiao,
-  soMonDon, nguoiNhanHopLe, LOI_BAO_PHI,
+  soMonDon, nguoiNhanHopLe, LOI_BAO_PHI, ghiLoiAhamove, docCanhBao,
 };
