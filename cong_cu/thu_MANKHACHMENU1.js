@@ -189,16 +189,16 @@ async function main() {
     const nd = { ...cauHinh, menu: [...mon(10, 'Nước ép', '/api/pos/products/anh/1/abc'), ...mon(3, 'Trà')] };
     const h = ve({ nd });
     const dem = (re) => (h.match(re) || []).length;
-    k('V1 trang đầu vẽ ĐÚNG 8 ô món (không phải 10, không phải danh sách chữ)', dem(/class="mk-o"/g) === 8, `${dem(/class="mk-o"/g)} ô`);
+    k('V1 trang đầu vẽ ĐÚNG 8 ô món (không phải 10, không phải danh sách chữ)', dem(/class="mk-mon"/g) === 8, `${dem(/class="mk-mon"/g)} ô`);
     k('V2 tiêu đề trang = tên nhóm "Nước ép" (không còn chữ cứng "Thực đơn" khi có tên nhóm)', /class="mk-to"[^>]*>Nước ép</.test(h) && !/>Thực đơn</.test(h), h.slice(0, 160));
     k('V3 ô có ảnh: <img> đúng đường dẫn, tải lười, vừa khung (object-fit trong CSS)', dem(/<img /g) === 1 && /<img[^>]*src="\/api\/pos\/products\/anh\/1\/abc"/.test(h) && /<img[^>]*loading="lazy"/.test(h), h.slice(0, 300));
-    k('V4 ô chưa có ảnh: KHÔNG <img>, hiện CHỮ CÁI ĐẦU của tên món (7 ô) — không ô trống', dem(/class="mk-o-chu"/g) === 7 && /class="mk-o-chu"[^>]*>N</.test(h), `${dem(/class="mk-o-chu"/g)} ô chữ`);
-    k('V5 mỗi ô có tên + giá (8 tên, 8 giá định dạng vi-VN)', dem(/class="mk-o-ten"/g) === 8 && dem(/class="mk-o-gia"/g) === 8 && /20\.000đ/.test(h), h.slice(0, 120));
+    k('V4 ô chưa có ảnh: KHÔNG <img>, hiện CHỮ CÁI ĐẦU của tên món (7 ô) — không ô trống', dem(/class="mk-mon-chu"/g) === 7 && /class="mk-mon-chu"[^>]*>N</.test(h), `${dem(/class="mk-mon-chu"/g)} ô chữ`);
+    k('V5 mỗi ô có tên + giá (8 tên, 8 giá định dạng vi-VN)', dem(/class="mk-mon-ten"/g) === 8 && dem(/class="mk-mon-gia"/g) === 8 && /20\.000đ/.test(h), h.slice(0, 120));
     k('V6 chân màn không còn mã nhóm / chữ "Hết hàng" / dòng danh sách cũ', !/nm_|juice|Hết hàng|mk-het|mk-menu/.test(h) && !/class="mk-mo"/.test(h));
     const h2 = ve({ nd: { ...nd, trang: [{ loai: 'menu', giay: 15 }], menu: mon(3, '') } });
-    k('V7 nhóm rỗng → tiêu đề dự phòng "Thực đơn", vẫn 3 ô', /class="mk-to"[^>]*>Thực đơn</.test(h2) && (h2.match(/class="mk-o"/g) || []).length === 3, h2.slice(0, 120));
+    k('V7 nhóm rỗng → tiêu đề dự phòng "Thực đơn", vẫn 3 ô', /class="mk-to"[^>]*>Thực đơn</.test(h2) && (h2.match(/class="mk-mon"/g) || []).length === 3, h2.slice(0, 120));
     const h3 = ve({ nd: { ...cauHinh, menu: [] } });
-    k('V8 không còn món nào → rơi về lời chào, không vỡ trang', /Xin chào quý khách/.test(h3) && !/mk-o"/.test(h3), h3.slice(0, 100));
+    k('V8 không còn món nào → rơi về lời chào, không vỡ trang', /Xin chào quý khách/.test(h3) && !/mk-mon"/.test(h3), h3.slice(0, 100));
     const h4 = ve({ nd: { trang: [{ loai: 'chu', giay: 10, tieu_de: 'Chào mừng', noi_dung: 'Nước ép nguyên chất' }], menu: [] } });
     k('V9 trang chữ quán cài vẽ như cũ', /Chào mừng/.test(h4) && /Nước ép nguyên chất/.test(h4));
   }
@@ -208,7 +208,7 @@ async function main() {
   const tr = doc(path.join(MK, 'TrangRanh.jsx')), css = doc(path.join(MK, 'manKhach.css')), mc = doc(path.join(MK, 'ManChay.jsx'));
   k('S1 bỏ TEN_NHOM viết cứng (không còn juice / tea trong TrangRanh.jsx)', !/TEN_NHOM|\bjuice\b|\btea\b/.test(tr), '');
   k('S2 ảnh lỗi → chữ cái đầu: ô ảnh có onError đặt cờ hỏng (không vỡ trang)', /onError\s*=\s*\{[^}]*set\w+\(true\)/.test(tr) && /loading="lazy"/.test(tr));
-  const luat = css.split('\n').filter((d) => /\.mk-o\b|\.mk-o-|\.mk-luoi/.test(d));
+  const luat = css.split('\n').filter((d) => /\.mk-mon\b|\.mk-mon-|\.mk-luoi/.test(d));
   k('S3 CSS lưới: ngang 4 cột × 2 hàng, dọc 2 × 4; ảnh object-fit: cover; khung đều (aspect / flex)', /repeat\(4/.test(css) && /repeat\(2/.test(css) && /object-fit:\s*cover/.test(css) && /orientation:\s*portrait/.test(css) && luat.length >= 6, luat.length + ' dòng');
   k('S4 CSS ô món chỉ dùng biến màu quán — không mã hex mới', luat.length >= 6 && luat.every((d) => !/#[0-9a-fA-F]{3,8}\b/.test(d)) && /var\(--kem\)/.test(css) && /var\(--do\)/.test(css), luat.filter((d) => /#[0-9a-fA-F]{3,8}\b/.test(d)).join(' | ').slice(0, 160));
   k('S5 màn đang thu (ManChay.jsx) vẫn nhận <TrangRanh nd> như cũ và không đụng ghép máy / thu', /<TrangRanh nd=\{nd\} \/>/.test(mc) && /<ManThu thu=\{tt\.thu\}/.test(mc));
