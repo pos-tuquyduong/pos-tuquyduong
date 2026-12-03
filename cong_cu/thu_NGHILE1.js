@@ -164,7 +164,20 @@ async function main() {
         === 'Quán nghỉ A từ 09/11 đến 14/11 — hẹn gặp lại!');
     k('A4 hai kỳ cách nhau đúng 1 ngày mở (13 → 15) KHÔNG gộp: báo kỳ đầu', bt('2026-11-08', {}, [{ tu: '2026-11-10', den: '2026-11-13', ly_do: 'A' }, { tu: '2026-11-15', den: '2026-11-16', ly_do: 'B' }])
       === 'Quán nghỉ A từ 10/11 đến 13/11 — hẹn gặp lại!');
-    k('A4 kỳ đang diễn ra nối liền kỳ sắp tới (đang nghỉ 08–09, kỳ 10–12 liền sau): báo cả kỳ gộp? KHÔNG — kỳ gộp đã bắt đầu từ 08 nên không báo',
+    // gộp qua ranh tháng / năm (phép cộng ngày phải theo lịch, không cộng chuỗi): 30/11→01/12 · 31/12→01/01 · năm nhuận 28/02→29/02→01/03
+    k('A4 gộp qua ranh THÁNG: 30/11 + 01/12 → "từ 30/11 đến 01/12"', bt('2026-11-27', {}, [{ ngay: '2026-11-30', ly_do: 'Lễ' }, { ngay: '2026-12-01', ly_do: 'Lễ' }]) === 'Quán nghỉ Lễ từ 30/11 đến 01/12 — hẹn gặp lại!');
+    k('A4 gộp qua ranh NĂM: 31/12 + 01/01 + 02/01 → "từ 31/12 đến 02/01"', HD.traGioHoatDong('2026-12-28T08:00:00', cd({ gio_hd_ngay_nghi: J([{ ngay: '2026-12-31', ly_do: 'Tết' }, { ngay: '2027-01-01', ly_do: 'Tết' }, { ngay: '2027-01-02', ly_do: 'Tết' }]) })).bao_nghi
+      === 'Quán nghỉ Tết từ 31/12 đến 02/01 — hẹn gặp lại!');
+    k('A4 gộp qua tháng 2 năm NHUẬN 2028: 28/02 + 29/02 + 01/03 → "từ 28/02 đến 01/03"', HD.traGioHoatDong('2028-02-25T08:00:00', cd({ gio_hd_ngay_nghi: J([{ ngay: '2028-02-28', ly_do: 'x' }, { ngay: '2028-02-29', ly_do: 'x' }, { ngay: '2028-03-01', ly_do: 'x' }]) })).bao_nghi
+      === 'Quán nghỉ x từ 28/02 đến 01/03 — hẹn gặp lại!');
+    k('A4 QUYẾT ĐỊNH: ngày nghỉ liền nhau gộp thành MỘT kỳ dù lý do khác — lý do lấy của dòng ĐẦU ("Giỗ" 10/11 liền "Tết" 11–16/11 → "Quán nghỉ Giỗ từ 10/11 đến 16/11")',
+      bt('2026-11-08', {}, [{ tu: '2026-11-11', den: '2026-11-16', ly_do: 'Tết' }, { tu: '2026-11-10', den: '2026-11-10', ly_do: 'Giỗ' }]) === 'Quán nghỉ Giỗ từ 10/11 đến 16/11 — hẹn gặp lại!');
+    k('A4 lý do có ký tự đặc biệt chèn NGUYÊN VĂN: "a$&b" và "{den}" không bị diễn giải', bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12', ly_do: 'a$&b' }]) === 'Quán nghỉ a$&b từ 10/11 đến 12/11 — hẹn gặp lại!'
+      && bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12', ly_do: '{den}' }]) === 'Quán nghỉ {den} từ 10/11 đến 12/11 — hẹn gặp lại!');
+    const dsGoc = [{ tu: '2026-11-11', den: '2026-11-12', ly_do: 'B' }, { tu: '2026-11-09', den: '2026-11-10', ly_do: 'A' }], cdGoc = cd({ gio_hd_ngay_nghi: J(dsGoc) }), truocDoi = J(cdGoc.ngayNghi);
+    HD.traGioHoatDong('2026-11-07T08:00:00', cdGoc);
+    k('A4 baoNghi KHÔNG đổi danh sách nghỉ của cài đặt (gộp trên bản sao)', J(cdGoc.ngayNghi) === truocDoi);
+    k('A4 kỳ đã bắt đầu (đang nghỉ 08–09) nối liền kỳ sau (10–12) → cả cụm đã bắt đầu từ 08 nên KHÔNG báo',
       bt('2026-11-09', {}, [{ tu: '2026-11-08', den: '2026-11-09', ly_do: 'A' }, { tu: '2026-11-10', den: '2026-11-12', ly_do: 'B' }]) === '');
     k('A4 dòng thiếu ly_do (nhập tay) → câu không in "undefined"', bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12' }]) === 'Quán nghỉ từ 10/11 đến 12/11 — hẹn gặp lại!', J(bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12' }])));
     k('A4 câu "{ly_do} nghỉ" mà lý do rỗng → "nghỉ" (không dấu cách đầu)', bt('2026-11-07', { gio_hd_cau_bao_nghi: '{ly_do} nghỉ' }, [{ tu: '2026-11-10', den: '2026-11-12', ly_do: '' }]) === 'nghỉ');
@@ -197,6 +210,12 @@ async function main() {
     k('B1 từ chối dòng thiếu ly_do (màn luôn gửi, kể cả rỗng)', typeof nghi([{ tu: '2026-11-03', den: '2026-11-04' }]) === 'string' && typeof nghi([{ ngay: '2026-11-03' }]) === 'string');
     k('B2 NHẬN lý do đúng 200 ký tự · từ chối thiếu ly_do', dbiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'x'.repeat(200) }]) === null
       && typeof dbiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00' }]) === 'string');
+    k('B2 từ chối khi không phải danh sách / có phần tử null (cả hai khoá)', typeof dbiet({ ngay: '2026-11-03' }) === 'string' && typeof dbiet([null]) === 'string' && typeof nghi([null]) === 'string');
+    const khongSap = [['{"a":1}'], ['[null]'], ['"x"'], ['{hỏng']];
+    k('B5 dữ liệu nhập tay hỏng (không phải danh sách / phần tử null) → docCaiDat KHÔNG sập, coi như chưa cài (quán không đóng oan)', khongSap.every(([x]) => {
+      const c = HD.docCaiDat({ gio_hd_lich: J(LICH), gio_hd_ngay_nghi: x, gio_hd_ngay_dac_biet: x });
+      return c.ngayNghi.length === 0 && c.ngayDacBiet.length === 0 && HD.dangMo('2026-11-03T10:00:00', c).dang_mo === true;
+    }));
     k('B1 từ chối không phải danh sách', typeof nghi({ tu: '2026-11-03' }) === 'string');
     k('B2 nhận ngày đặc biệt hợp lệ (cả qua nửa đêm)', dbiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'x' }, { ngay: '2026-11-04', mo: '18:00', dong: '01:00', ly_do: '' }]) === null);
     k('B2 nhận danh sách rỗng', dbiet([]) === null);
@@ -305,12 +324,44 @@ async function main() {
       [{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'Mở muộn' }]));
     k('D4 ô báo trước: 0–30 hợp lệ; 31 · -1 · rỗng · chữ không', ['0', '3', '30'].every((v) => M.baoTruocHopLe(v)) && ['31', '-1', '', 'abc', '1.5'].every((v) => !M.baoTruocHopLe(v)));
     const man = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'CaiDat', 'GioHoatDong.jsx'), 'utf8');
-    k('D5 màn: lưu đủ ba khoá mới qua PUT /settings', ['gio_hd_ngay_dac_biet', 'gio_hd_bao_truoc_ngay', 'gio_hd_cau_bao_nghi'].every((khoa) => new RegExp(`${khoa}\\s*:`).test(man)));
+    // ── hành vi thật của màn: gọi HÀM THUẦN màn dùng (napCaiDat / thanLuu / loiTruocKhiLuu / suaDongNghi), không dò chuỗi
+    const cu2 = J([{ ngay: '2026-11-03', ly_do: 'Giỗ' }, { ngay: '2026-11-04', ly_do: 'Giỗ' }]);
+    const nap = M.napCaiDat({ gio_hd_ngay_nghi: cu2, gio_hd_ngay_dac_biet: J([{ ngay: '2026-11-09', mo: '10:00', dong: '20:00', ly_do: 'x' }]), gio_hd_bao_truoc_ngay: '7', gio_hd_cau_bao_nghi: 'Câu' });
+    k('D5 nạp từ cài đặt production CŨ ({ ngay }) rồi lưu: không mất ngày nào, thành { tu, den } đúng; hai khoá còn lại giữ nguyên',
+      bang(nap.ngayNghi, [{ tu: '2026-11-03', den: '2026-11-03', ly_do: 'Giỗ' }, { tu: '2026-11-04', den: '2026-11-04', ly_do: 'Giỗ' }]) && nap.baoTruoc === '7' && nap.cauBao === 'Câu'
+      && bang(nap.dacBiet, [{ ngay: '2026-11-09', mo: '10:00', dong: '20:00', ly_do: 'x' }]));
+    const thanMoi = M.thanLuu(nap);
+    k('D5 thanLuu: ĐÚNG 4 khoá gio_hd_*, mọi giá trị là chuỗi, server nhận được cả bốn', bang(Object.keys(thanMoi).sort(), ['gio_hd_bao_truoc_ngay', 'gio_hd_cau_bao_nghi', 'gio_hd_ngay_dac_biet', 'gio_hd_ngay_nghi'])
+      && Object.values(thanMoi).every((v) => typeof v === 'string') && require(path.join(GOC, 'server', 'utils', 'gioHoatDong.js')).kiemCaiDat(thanMoi) === null, J(thanMoi));
+    k('D5 nạp khi kho CHƯA có bốn khoá mới (bản cài đặt cũ): hai danh sách rỗng · báo trước = "3" (mặc định) · câu báo rỗng', bang(M.napCaiDat({}), { ngayNghi: [], dacBiet: [], baoTruoc: '3', cauBao: '' }), J(M.napCaiDat({})));
+    k('D5 thanLuu giữ NGUYÊN VĂN câu báo nghỉ đã sửa (không mất khi lưu)', M.thanLuu({ ngayNghi: [], dacBiet: [], baoTruoc: '3', cauBao: 'Nghỉ {ly_do} nhé' }).gio_hd_cau_bao_nghi === 'Nghỉ {ly_do} nhé');
+    k('D5 thanLuu: bỏ dòng trống (nút "Thêm" bấm mà chưa điền) ở CẢ HAI danh sách, cắt khoảng trắng ô báo trước',
+      bang(JSON.parse(M.thanLuu({ ngayNghi: [{ tu: '', den: '', ly_do: '' }], dacBiet: [{ ngay: '', mo: '', dong: '', ly_do: '' }], baoTruoc: ' 5 ', cauBao: '' }).gio_hd_ngay_nghi), [])
+      && M.thanLuu({ ngayNghi: [], dacBiet: [{ ngay: '', mo: '', dong: '', ly_do: '' }], baoTruoc: ' 5 ', cauBao: '' }).gio_hd_ngay_dac_biet === '[]'
+      && M.thanLuu({ ngayNghi: [], dacBiet: [], baoTruoc: ' 5 ', cauBao: '' }).gio_hd_bao_truoc_ngay === '5');
+    const ok0 = { ngayNghi: [], dacBiet: [], baoTruoc: '3' };
+    k('D5 loiTruocKhiLuu: hợp lệ → null · lỗi ở từng ô → câu lỗi ĐÚNG ô, ô khác null',
+      M.loiTruocKhiLuu(ok0) === null
+      && ((l) => typeof l?.nghi === 'string' && l.dacBiet === null && l.baoTruoc === null)(M.loiTruocKhiLuu({ ...ok0, ngayNghi: [{ tu: '2026-11-05', den: '2026-11-03', ly_do: '' }] }))
+      && ((l) => l?.nghi === null && typeof l?.dacBiet === 'string' && l.baoTruoc === null)(M.loiTruocKhiLuu({ ...ok0, dacBiet: [{ ngay: '2026-11-03', mo: '10:00', dong: '10:00', ly_do: '' }] }))
+      && ((l) => l?.nghi === null && l.dacBiet === null && typeof l?.baoTruoc === 'string')(M.loiTruocKhiLuu({ ...ok0, baoTruoc: '31' })));
+    k('D5 dòng chỉ có LÝ DO (chưa chọn ngày) → báo đỏ, không âm thầm bỏ chữ (cả hai danh sách)', typeof M.loiNghi([{ tu: '', den: '', ly_do: 'Tết' }]) === 'string'
+      && typeof M.loiDacBiet([{ ngay: '', mo: '', dong: '', ly_do: 'Mở muộn' }]) === 'string');
+    k('D5 suaDongNghi: chọn Từ ngày khi Đến ngày trống → Đến ngày = Từ ngày · đổi tiếp sang ngày muộn hơn (Đến đang bằng Từ cũ) → Đến theo',
+      bang(M.suaDongNghi({ tu: '', den: '', ly_do: '' }, 'tu', '2026-11-03'), { tu: '2026-11-03', den: '2026-11-03', ly_do: '' })
+      && M.suaDongNghi({ tu: '2026-11-03', den: '2026-11-03', ly_do: '' }, 'tu', '2026-11-10').den === '2026-11-10');
+    k('D5 suaDongNghi: Đến ngày đã chọn KHÁC Từ ngày thì giữ nguyên · sửa Đến / lý do không đụng ngày kia',
+      M.suaDongNghi({ tu: '2026-11-03', den: '2026-11-07', ly_do: '' }, 'tu', '2026-11-04').den === '2026-11-07'
+      && M.suaDongNghi({ tu: '2026-11-03', den: '', ly_do: '' }, 'den', '2026-11-05').tu === '2026-11-03' && M.suaDongNghi({ tu: '2026-11-03', den: '', ly_do: '' }, 'ly_do', 'x').den === '');
     k('D5 màn: nhãn ô "Từ ngày" · "Đến ngày" (đứng ngay trước ô chọn ngày), khối "Ngày giờ đặc biệt", ô "Báo trước (ngày)"',
       />Từ ngày\s*<input/.test(man) && />Đến ngày\s*<input/.test(man) && />Ngày giờ đặc biệt<\/div>/.test(man) && />Báo trước \(ngày\)<\/div>/.test(man));
-    k('D5 màn: chọn "Từ ngày" thì "Đến ngày" tự theo khi còn trống HOẶC đang bằng "Từ ngày" cũ (đổi sang ngày muộn hơn không báo đỏ oan)', /truong === 'tu' && \(!d\.den \|\| d\.den === d\.tu\)/.test(man));
-    k('D5 màn: GỌI loiNghi(ngayNghi) · loiDacBiet(dacBiet) · baoTruocHopLe(baoTruoc) trước khi lưu, rồi báo đỏ bằng baoLoi(…)',
-      /loiNghi\(ngayNghi\)/.test(man) && /loiDacBiet\(dacBiet\)/.test(man) && /baoTruocHopLe\(baoTruoc\)/.test(man) && /baoLoi\('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ/.test(man));
+    // Phần dây nối màn ↔ hàm thuần: không có jsdom ở kho này (như thu_GIAO3) nên dò ĐÚNG dòng nối; hành vi của chúng nằm ở các ca trên.
+    k('D5 màn nối: nạp bằng napCaiDat → 4 ô state · thanh "chưa lưu" theo dõi cả 4 ô mới · lưu bằng ...thanLuu(4 ô) · kiểm bằng loiTruocKhiLuu rồi setLoiO + baoLoi · sửa kỳ nghỉ bằng suaDongNghi',
+      /napCaiDat\(s\)/.test(man) && /setNgayNghi\(moi\.ngayNghi\)/.test(man) && /setDacBiet\(moi\.dacBiet\)/.test(man) && /setBaoTruoc\(moi\.baoTruoc\)/.test(man) && /setCauBao\(moi\.cauBao\)/.test(man)
+      && /chup\(\{ coLich: !!l, lich: lichMoi, \.\.\.moi,/.test(man) && /useThayDoi\(\{ coLich, lich, ngayNghi, dacBiet, baoTruoc, cauBao,/.test(man)
+      && /\.\.\.thanLuu\(\{ ngayNghi, dacBiet, baoTruoc, cauBao \}\)/.test(man) && /loiTruocKhiLuu\(\{ ngayNghi, dacBiet, baoTruoc \}\)/.test(man) && /setLoiO\(loiMoi\)/.test(man)
+      && /baoLoi\('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ/.test(man) && /suaDongNghi\(d, truong, v\)/.test(man));
+    k('D5 màn: hiện câu lỗi dưới đúng ba chỗ (loiO.nghi · loiO.dacBiet · loiO.baoTruoc)', /<LoiO loi=\{loiO\.nghi\} \/>/.test(man) && /<LoiO loi=\{loiO\.dacBiet\} \/>/.test(man) && /<LoiO loi=\{loiO\.baoTruoc\} \/>/.test(man));
     function HD_ok(dong) { return require(path.join(GOC, 'server', 'utils', 'gioHoatDong.js')).kiemCaiDat({ gio_hd_ngay_nghi: J(dong) }) === null; }
   });
 
