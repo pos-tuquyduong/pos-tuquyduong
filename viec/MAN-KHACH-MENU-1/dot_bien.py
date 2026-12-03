@@ -49,6 +49,14 @@ DOT_BIEN = [
   ('VS-TIEU-DE-CUNG', [(T, "{cur.nhom || 'Thực đơn'}", "Thực đơn", 1)], r'✗ V2 '),
   ('VS-TIEU-DE-KHONG-DU-PHONG', [(T, "{cur.nhom || 'Thực đơn'}", "{cur.nhom}", 1)], r'✗ V7 '),
   ('BV-BANG-TEN-NHOM', [(T, "const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';", "const vnd = (n) => String(n);", 1)], r'✗ V5 '),
+  # ── vòng sửa 1 (soát độc lập): đưa ĐÚNG lỗi người soát báo trở lại ──
+  ('BV-THU-TU-SQL', [(M, "FROM pos_nhom_mon ORDER BY thu_tu, id'", "FROM pos_nhom_mon ORDER BY id'", 1)], r'✗ M8b '),
+  ('VS-KEY-CHI-SO', [(T, "cur.mon.map((m) => <OMon key={`${m.ten}|${m.anh || ''}`} m={m} />)", "cur.mon.map((m, j) => <OMon key={j} m={m} />)", 1)], r'✗ S6 '),
+  ('VS-KEY-CHI-TEN', [(T, "<OMon key={`${m.ten}|${m.anh || ''}`} m={m} />", "<OMon key={m.ten} m={m} />", 1)], r'✗ S6 '),
+  ('VS-HEX-TIEU-DE', [(CSS, ".mk-trang-menu .mk-to { color: var(--vang); }", ".mk-trang-menu .mk-to { color: #f59e0b; }", 1)], r'✗ S4 '),
+  ('BV-LOP-TRANG-MENU', [(T, "'mk-trang mk-trang-menu'", "'mk-trang'", 1)], r'✗ S7 '),
+  ('BV-MIN-HEIGHT-TEN', [(CSS, " min-height: 2.4em; box-sizing: content-box;", "", 1)], r'✗ S7 '),
+  ('VS-LINE-CLAMP-9', [(CSS, "-webkit-line-clamp: 2;", "-webkit-line-clamp: 9;", 1)], r'✗ S7 '),
   # ── CSS ──
   ('VS-LUOI-NGANG-3', [(CSS, "grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));", "grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));", 1)], r'✗ S3 '),
   ('BV-LUOI-DOC', [(CSS, "@media (orientation: portrait) { .mk-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }\n", "", 1)], r'✗ S3 '),

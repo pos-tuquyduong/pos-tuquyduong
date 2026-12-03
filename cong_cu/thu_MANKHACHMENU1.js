@@ -124,6 +124,10 @@ async function main() {
   k('M7 món chưa có giá (không bán được) không hiện', !ten.includes(p7.name));
   k('M8 thứ tự theo NHÓM như quầy (Nước ép → Trà → Trà sữa → mã lạ), trong nhóm theo sort_order',
     js(ten) === js([p1.name, p2.name, p4.name, p6.name, p8.name]), js(ten));
+  await db.run("UPDATE pos_nhom_mon SET thu_tu = 10 WHERE ma = 'juice'");   // thứ tự do chủ quán xếp (thu_tu) NGƯỢC thứ tự tạo (id): Nước ép xuống sau Trà / Trà sữa
+  const tenXep = ((await noiDung()).j.menu || []).map((m) => m.ten);
+  await db.run("UPDATE pos_nhom_mon SET thu_tu = 1 WHERE ma = 'juice'");
+  k('M8b chủ quán xếp lại thứ tự nhóm (thu_tu đảo so với id) → màn khách theo thu_tu: Trà → Trà sữa → Nước ép → mã lạ', js(tenXep) === js([p4.name, p6.name, p1.name, p2.name, p8.name]), js(tenXep));
   await db.run("UPDATE pos_nhom_mon SET ten = 'Nước ép tươi' WHERE ma = 'juice'");
   const nDoi = (await noiDung()).j.menu || [];
   k('M9 chủ quán đổi tên nhóm → màn khách theo tên MỚI ngay lượt sau', nDoi.find((m) => m.ten === p1.name)?.nhom === 'Nước ép tươi', js(nDoi.slice(0, 1)));
@@ -208,10 +212,13 @@ async function main() {
   const tr = doc(path.join(MK, 'TrangRanh.jsx')), css = doc(path.join(MK, 'manKhach.css')), mc = doc(path.join(MK, 'ManChay.jsx'));
   k('S1 bỏ TEN_NHOM viết cứng (không còn juice / tea trong TrangRanh.jsx)', !/TEN_NHOM|\bjuice\b|\btea\b/.test(tr), '');
   k('S2 ảnh lỗi → chữ cái đầu: ô ảnh có onError đặt cờ hỏng (không vỡ trang)', /onError\s*=\s*\{[^}]*set\w+\(true\)/.test(tr) && /m\.anh\s*&&\s*!hong/.test(tr) && /loading="lazy"/.test(tr));
-  const luat = css.split('\n').filter((d) => /\.mk-mon\b|\.mk-mon-|\.mk-luoi/.test(d));
+  const luat = css.split('\n').filter((d) => /\.mk-mon\b|\.mk-mon-|\.mk-luoi|\.mk-trang-menu/.test(d));
   k('S3 CSS lưới: ngang 4 cột × 2 hàng, dọc (portrait) 2 × 4; ảnh object-fit: cover; luật lưới có đủ dòng', /\.mk-luoi\s*\{[^}]*repeat\(4[^}]*repeat\(2/.test(css)
     && /@media \(orientation: portrait\)\s*\{\s*\.mk-luoi\s*\{[^}]*repeat\(2[^}]*repeat\(4/.test(css) && /\.mk-mon-anh img\s*\{[^}]*object-fit:\s*cover/.test(css) && luat.length >= 6, luat.length + ' dòng');
   k('S4 CSS ô món chỉ dùng biến màu quán — không mã hex mới', luat.length >= 6 && luat.every((d) => !/#[0-9a-fA-F]{3,8}\b/.test(d)) && /var\(--kem\)/.test(css) && /var\(--do\)/.test(css), luat.filter((d) => /#[0-9a-fA-F]{3,8}\b/.test(d)).join(' | ').slice(0, 160));
+  k('S6 ô món theo ĐỊNH DANH món (tên + ảnh), không theo số thứ tự: cờ ảnh lỗi không kẹt khi danh sách làm mới / dồn món', /<OMon key=\{`[^`]*m\.ten[^`]*m\.anh[^`]*`\}/.test(tr));
+  k('S7 khung đều: tên chiếm đúng 2 dòng (min-height 2.4em + line-clamp 2) và trang menu có lớp mk-trang-menu (tiêu đề màu vàng)',
+    /\.mk-mon-ten\s*\{[^}]*min-height:\s*2\.4em[^}]*-webkit-line-clamp:\s*2\b/.test(css) && /mk-trang mk-trang-menu/.test(tr) && /\.mk-trang-menu \.mk-to\s*\{[^}]*var\(--vang\)/.test(css));
   k('S5 màn đang thu (ManChay.jsx) vẫn nhận <TrangRanh nd> như cũ và không đụng ghép máy / thu', /<TrangRanh nd=\{nd\} \/>/.test(mc) && /<ManThu thu=\{tt\.thu\}/.test(mc));
 
   sv.close();

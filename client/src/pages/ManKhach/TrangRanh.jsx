@@ -44,7 +44,7 @@ export default function TrangRanh({ nd }) {
       {cur.loai === 'menu' && (
         <>
           <div className="mk-to">{cur.nhom || 'Thực đơn'}</div>
-          <div className="mk-luoi">{cur.mon.map((m, j) => <OMon key={j} m={m} />)}</div>
+          <div className="mk-luoi">{cur.mon.map((m) => <OMon key={`${m.ten}|${m.anh || ''}`} m={m} />)}</div>
         </>
       )}
       {cur.loai === 'flash' && (
