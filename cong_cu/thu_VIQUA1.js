@@ -176,9 +176,14 @@ async function main() {
     k('A1b bật khi trống / thiếu số ngày / số ngày 0 / số tiền âm → 400 CAI_DAT_KHONG_HOP_LE, chưa bật',
       [a, b, c, d].every((r) => r.status === 400 && r.code === 'CAI_DAT_KHONG_HOP_LE') && (await so("SELECT COUNT(*) FROM pos_settings WHERE key = 'qua_chao_mung_bat' AND value = '1'")) === 0,
       [a, b, c, d].map(moTa).join(' | '));
+    // Quản lý CÓ quyền manage_settings (qua được cổng quyền) — ca chỉ vi phạm đúng phép "chỉ chủ quán" (K3).
+    await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
+    const e0 = await caiDat({ voucher_toi_da: '3' }, THE_QL);
     const e = await caiDat({ qua_chao_mung_bat: '1', qua_chao_mung_so_tien: '30000', qua_chao_mung_so_ngay: '14' }, THE_QL);
     const e2 = await caiDat({ qua_chao_mung_so_tien: '50000' }, THE_QL);
-    k('A1c quản lý đổi bất kỳ khoá qua_chao_mung_* → 403 CHI_CHU_QUAN', [e, e2].every((r) => r.status === 403 && r.code === 'CHI_CHU_QUAN'), [e, e2].map(moTa).join(' | '));
+    k('A1c quản lý (có quyền sửa cài đặt — đối chứng voucher_toi_da 200) đổi bất kỳ khoá qua_chao_mung_* → 403 CHI_CHU_QUAN, không ghi',
+      e0.status === 200 && [e, e2].every((r) => r.status === 403 && r.code === 'CHI_CHU_QUAN')
+        && (await so("SELECT COUNT(*) FROM pos_settings WHERE key LIKE 'qua_chao_mung_%'")) === 0, [e0, e, e2].map(moTa).join(' | '));
     const f = await caiDat({ qua_chao_mung_bat: '1', qua_chao_mung_so_tien: '30000', qua_chao_mung_so_ngay: '14' });
     const g = await caiDat({ qua_chao_mung_so_tien: '' });
     k('A1d chủ quán bật 30.000 · 14 ngày → 200; đang bật mà xoá số tiền → 400 (không để "bật mà trống")',
@@ -350,8 +355,9 @@ async function main() {
     await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [doiGiay(getNow(), -1), s3]).catch(() => {});
     const h3 = await goi('PUT', `/pos/orders/${b3.order?.id}/cancel`, { ly_do_ma: 'khach_doi_y' });
     const v3 = await vi(s3), het = await dongSo(s3, 'qua_het_han'), hoan = await dongSo(s3, 'refund');
-    k('B4c huỷ sau khi quà hết hạn → dòng hoàn ghi phần quà 21.000 rồi dòng qua_het_han −30.000 (quà còn lại 9.000 + phần trả về); ví = 10.000 tiền nạp',
-      b3.status === 200 && h3.status === 200 && hoan.length === 1 && Number(hoan[0].qua) === 21000 && het.length === 1 && Number(het[0].amount) === -30000
+    const tongHet = het.reduce((t, d) => t + Number(d.amount), 0);
+    k('B4c huỷ sau khi quà hết hạn → dòng hoàn ghi phần quà 21.000; dòng qua_het_han cộng −30.000 (quà còn 9.000 lúc mở + 21.000 vừa trả về); ví = 10.000 tiền nạp',
+      b3.status === 200 && h3.status === 200 && hoan.length === 1 && Number(hoan[0].qua) === 21000 && het.length >= 1 && tongHet === -30000
         && v3.so_du === 10000 && v3.qua === 0,
       `${moTa(h3)} · ${JSON.stringify(hoan)} · ${JSON.stringify(het)} · ${viChu(v3)}`);
   });
