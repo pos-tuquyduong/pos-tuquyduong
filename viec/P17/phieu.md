@@ -81,3 +81,12 @@ Chủ quán đã DUYỆT TRƯỚC MỘT LẦN qua trang "Duyệt mẫu POS tới
 Kế hoạch máy nằm GỌN trong mục "Nghiệm thu" + "Cấm" của phiếu này → **chat POS duyệt thay** (commit `PHIEU: <MÃ> — chat duyet thay theo DUYET-MAU-0312`).
 Kế hoạch có câu hỏi MỚI (chưa có trả lời trong phiếu / sổ quyết định) hoặc muốn làm THÊM ngoài Nghiệm thu → ghi `## Câu hỏi`, chat hỏi chủ quán.
 Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi `## Phát hiện`.
+
+## Duyệt kế hoạch — 03.12.2026 17:20 (chat POS bàn 45 duyệt thay theo DUYET-MAU-0312)
+- Duyệt `ke_hoach.md` @4345c5d3 đúng như viết.
+- Câu 1 = CÓ: hai máy in cắm DÂY MẠNG vào cùng modem với máy Windows (chủ quán mua 2 máy bản USB + LAN ngày 04.12; chat dặn mua thêm dây mạng).
+- Câu 2 = CÓ: Node tải từ trang chính hãng lúc cài, có kiểm mã; dùng Edge có sẵn; không thêm thư viện.
+- Câu 3 = CÓ: tem + phiếu pha chế in lại ghi "IN LẠI · LẦN n" — đúng luật 4 bản mẫu đã chốt ("Tờ in lại luôn có dòng IN LẠI · LẦN n"), không phải đổi thiết kế.
+- Câu 4 = CÓ: không sửa bản mẫu (186 phép giữ); ai bán hàng cũng bấm được "Tạm dừng in đơn App".
+- Câu 5 = CHẤP NHẬN ~980 dòng code (ba phần: máy chủ, quầy, trạm).
+- Hai Phát hiện (thiếu bước 046–048 / 050–058 trên nhánh; cửa nhật ký in trả lỗi nội bộ) — ghi nhận; số 059 giữ; lỗi cửa nhật ký in để DON-DEP-1.
