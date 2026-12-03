@@ -66,6 +66,7 @@ async function dungMan() {
       b.onLoad({ filter: /.*/, namespace: 'rong' }, () => ({ contents: 'export const api = {};', loader: 'js' }));
     } }],
   });
+  if (!globalThis.window) globalThis.window = { crypto: require('crypto').webcrypto };   // trình duyệt luôn có window (maGuiMoi đọc window.crypto)
   const mo = { exports: {} };
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
   return mo.exports;
@@ -216,6 +217,7 @@ async function main() {
     { thay_doi: [{ id: B, gia_nhap: { cu: 240000, moi: 250000 } }] }));
   k('T11 huỷ phiếu nhận Đường phèn sau lúc mở → 409 KHO_TON_DOI id = Đường phèn; Kỷ tử (dòng hợp lệ trước nó) + giá KHÔNG ghi', huy.status === 200
     && t11.status === 409 && t11.code === 'KHO_TON_DOI' && t11.id === C && js(await truoc()) === js(t0), moTa(huy) + ' | ' + moTa(t11));
+  datGio('2026-12-04T09:00:00');   // đồng hồ đi tiếp: phiếu huỷ lúc 08:00 nằm TRƯỚC mốc mới (gocCua so huy_luc >= moc_luc — cùng giây thì 409)
   m = await docTon();
   const ctD = await goi('chu', 'POST', '/kho/chinh-tay', { nguyen_lieu_id: D, thuc: 80, ly_do: 'đếm lại', moc: m.moc, moc_luc: m.moc_luc, ma_gui: 'ctD' });
   t0 = await truoc();
