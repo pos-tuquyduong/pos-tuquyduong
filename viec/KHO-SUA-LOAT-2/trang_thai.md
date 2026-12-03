@@ -24,13 +24,14 @@
   bộ kiểm thêm bài; build `client/dist`. Bài 50 đạt · 0 hỏng.
 - Bước 6: `npm test -- --day-du` → PASS 160 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước). Chụp `chup.js` 390 / 820 / 1.280: 8/8 kiểm hành vi đạt, tràn 0 px.
 
-## Đột biến (cổng A17 / A18) — `python3 viec/KHO-SUA-LOAT-2/dot_bien.py` → 35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0 (sau vòng sửa 1)
+## Đột biến (cổng A17 / A18) — `python3 viec/KHO-SUA-LOAT-2/dot_bien.py` → 43 đột biến · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0 (sau vòng sửa 2)
 | Chỗ vá | Đột biến → ca bắt |
 |---|---|
 | `duong.js` nhánh `chinh_ton` | BV-CHINH-LOAT → T1 · VS-KHONG-GOI-SUA → T1 |
 | quyền chỉnh tay ở đường (hằng CHUA_CHO_CHINH_TAY) | BV-QUYEN → T15 |
 | lý do (một hàm ghiNguyenLieu.kiemLyDo) | BV-THIEU-LY-DO → T18 · VS-LY-DO-DAI → T18b · VS-LY-DO-CHEP → T27 |
 | lượt chỉ "Đang có" từ màn thật (thay_doi: []) | VS-SUA-KHONG-MANG → T23 |
+| thay_doi sai dạng kèm "Đang có" → 400 như đường cũ | VS-THAY-DOI-SAI-DANG → T28 |
 | một giao dịch (lỗi ô thông tin rollback tồn) | VS-BO-LOI-SUA → T3 |
 | 409 tồn đổi kèm id | BV-TON-DOI → T11 · VS-ID-409 → T11 · BV-HIEN-AM → T25 (ra sau mốc, tồn sẽ âm) |
 | gọi gocCua (không chép công thức) | VS-CHEP-CHENH → T20 |
@@ -41,13 +42,16 @@
 | màn: ô gõ theo quyền, số máy chủ dùng | BV-O-GO → V1a · VS-O-GO-KHONG-QUYEN → V1b · BV-MAY-GHI → V2 · VS-DA-DOI-CHU → V3 |
 | màn: thân MỘT yêu cầu, nút tải lại | BV-THAN-TON → V5 · BV-TAI-LAI → V6 |
 | màn: ma_gui gom một chỗ (useMemo theo sua + tonGo) | VS-MA-GUI-CHI-TON → V8b · BV-MA-GUI-CO-DINH → V8b · VS-MA-GUI-LUON-MOI → V8a |
-| chọn tất cả | VS-CHON-AN → B1c · BV-MOT-PHAN → B1a · BV-O-CHON-TAT-CA → V7 |
-| sắp theo tên | VS-ZA → C1a · BV-MUI-TEN → C1b · BV-BO-MUI-TEN → C1c · BV-TEN-THOAT → V8c |
+| chọn tất cả (hàm) | VS-CHON-AN → B1c · BV-MOT-PHAN → B1a · BV-O-CHON-TAT-CA → V7 |
+| chọn tất cả (chỗ nối ở màn, chạy SuaLoat thật) | VS-CHON-AN-MAN → V9a · VS-TC-AN-MAN → V9a · BV-ARIA-MIXED → V9b · BV-INDET → V9b |
+| đơn vị "Đang có" màn gửi | VS-DV-LUU → V10 |
+| sắp theo tên (C1c/V8c chạy NguyenLieu thật) | VS-ZA → C1a · BV-MUI-TEN → C1b · BV-BO-MUI-TEN → C1c · VS-BAM-TEN → C1c · BV-SAP-TEN → C1c · BV-TEN-THOAT → V8c |
 
 Tên đủ: BV-CHINH-LOAT, BV-QUYEN, BV-THIEU-LY-DO, VS-LY-DO-DAI, VS-BO-LOI-SUA, VS-KHONG-GOI-SUA, BV-TON-DOI, VS-ID-409, VS-CHEP-CHENH, BV-MA-GUI,
 VS-MA-GUI-PHIEU, VS-KHONG-DOI, BV-DONG-TRUNG, VS-SO-AM, BV-O-GO, VS-O-GO-KHONG-QUYEN, BV-MAY-GHI, VS-DA-DOI-CHU, BV-THAN-TON, BV-TAI-LAI, VS-CHON-AN,
 BV-MOT-PHAN, BV-O-CHON-TAT-CA, VS-ZA, BV-MUI-TEN, BV-BO-MUI-TEN, VS-LY-DO-CHEP, VS-SUA-KHONG-MANG, BV-HIEN-AM, BV-CHE-DO, VS-CHAN-NGUNG-DUNG,
-VS-MA-GUI-CHI-TON, BV-MA-GUI-CO-DINH, VS-MA-GUI-LUON-MOI, BV-TEN-THOAT.
+VS-MA-GUI-CHI-TON, BV-MA-GUI-CO-DINH, VS-MA-GUI-LUON-MOI, BV-TEN-THOAT, VS-THAY-DOI-SAI-DANG, VS-CHON-AN-MAN, VS-TC-AN-MAN, BV-ARIA-MIXED,
+BV-INDET, VS-DV-LUU, VS-BAM-TEN, BV-SAP-TEN.
 
 K5d (kiểm kê tối ngay sau lượt chỉnh loạt) là ca canh KHÔNG có đột biến: thử VS-CHOT-KIEM-KE (ghi kho_chot che_do 'kiemke') → LẠC (đỏ T7/T8b/T9, K5d vẫn xanh) → đã bỏ.
 Mình chưa dựng được bản sửa hợp lý nào của chinhTayLoat làm kiểm kê tối bị chặn (kiểm kê đọc mốc MỚI sau lượt) — ghi CHƯA KIỂM.
@@ -119,3 +123,61 @@ Kiểm: bài 58 · 0; cây gốc 8 · 50; trước sửa 55 · 3 (đỏ T27, V8b
 `chup.js` 8/8 hành vi, tràn 0 px ở 390/820/1.280.
 Chưa xử lý (NGHI NGỜ của soát, ghi lại): hai yêu cầu đồng thời cùng ma_gui trên Turso (có thể 409 TEN_TRUNG thay vì da_co) — chưa đo được ở máy; ô sắp xếp chọn
 lại đúng mục đang chọn không bỏ mũi tên (onChange không chạy) — nhẹ, để chủ quán thử tay.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose) — báo cáo chép nguyên văn
+```
+KHÔNG ĐẠT — mọi lỗi NHẸ (không lỗi nào làm sai tồn kho / tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi). Cả 5 lỗi vòng 1 đã sửa thật; còn lại là lỗ của bài
+thử ở phần NỐI giao diện (6 đột biến tự thêm SỐNG theo 3 cặp) + một chỗ máy chủ nuốt im lặng thân sai dạng.
+
+Đã tự chạy: thu 58 · 0; --cay-goc 35acbd90 8 · 50; dot_bien 35/35 BẮT (đối chứng 58 · 0); --day-du PASS 160 · FAIL 0 · CẢNH BÁO 1, dist KHỚP src;
+12 đột biến tự thêm → 3 BẮT, 9 SỐNG (3 tương đương: X-DOITON-QUYEN, X-GOC-TON, X-INDET riêng lẻ).
+
+Kiểm lại 5 lỗi vòng 1 — cả 5 đã sửa thật: (1) SuaLoat.jsx:38 useMemo(maGuiMoi, [sua, tonGo]) + V8a/V8b chạy thật, 3 đột biến BẮT ✓ (2) kiemKe.js:294 T25 + BV-HIEN-AM ✓
+(3) T23 thay_doi: [] + VS-SUA-KHONG-MANG ✓ (4) kiemKe.js:271 T26 + BV-CHE-DO ✓ (5) ghiNguyenLieu.kiemLyDo (123-129) dùng ở cong + duong.js:90; CHUA_CHO_CHINH_TAY
+(duong.js:423), grep 1 chỗ; T27 + VS-LY-DO-CHEP ✓
+
+LỖI TÌM ĐƯỢC:
+1. SuaLoat.jsx:144-145 — ô "Chọn tất cả" nối vào ds chỉ kiểm qua hàm thuần; X-CHON-AN (chonTatCa(dl.nguyen_lieu, s)) và X-TC-AN SỐNG 58 · 0. D3 nêu đích danh đột biến
+   "tick cả dòng ẩn"; VS-CHON-AN chỉ phá chung.js. Mã hiện tại đúng. — K3 / K4 — NHẸ
+2. SuaLoat.jsx:144 — trạng thái "một phần" chỉ kiểm bằng dò chuỗi (V7b). X-ARIA-MIXED, X-INDET SỐNG. D2 đòi khoá nhánh vẽ đủ 3 trạng thái. — K3 — NHẸ
+3. NguyenLieu.jsx:45-46 — bamTen và áp thứ tự không có ca chạy thật (C1c, V8c regex nguồn). X-BAMTEN, X-SAP-BO SỐNG; chỉ chup.js phủ (ngoài bộ kiểm). — K3 — NHẸ
+4. SuaLoat.jsx:108 — đơn vị chinh_ton màn dựng không được khoá trong npm test; X-DV-LUU (gửi don_vi_luu: 2000 kg thay vì 2000 g) SỐNG vì tonMan thiếu don_vi_chon.
+   Mã hiện tại đúng (tinh.js:319); đường TỒN KHO nên chốt khoá. — K3 — NHẸ
+5. duong.js:93 — nhánh chinh_ton kèm thay_doi sai dạng (object) bỏ qua im lặng: ghi tồn, trả 200; đường cũ trả 400 THAY_DOI_SAI. Màn thật không gửi dạng này.
+   Sửa: chỉ bỏ qua sua khi thay_doi thiếu hoặc mảng rỗng. — K4 — NHẸ
+6. SuaLoat.jsx:86-87 — datO / datTon còn cặp { ...; } thừa. — Đơn giản — NHẸ
+
+NGHI NGỜ: hai yêu cầu cùng ma_gui song song trên Turso → TEN_TRUNG thay vì da_co (chưa đo; đã ghi) · useMemo không phải lời hứa cache của React — bỏ cache thì
+gửi lại có mã mới → 409 KHO_DA_KIEM (phía an toàn, không ghi đôi) · ô sắp xếp chọn lại đúng mục đang chọn không bỏ mũi tên (đã ghi) · mayCua(n) gọi 4 lần/dòng (thừa,
+không sai) · chinhTayLoat chép khung chinhTay (kế hoạch duyệt cho phép; phần tính chênh gọi gocCua/kiemMoc/ghiKK/boDoi — VS-CHEP-CHENH BẮT).
+
+K5: thân cũ K5a · quản lý chỉ ô thông tin K5c · chỉ "Đang có" T23 · cả hai T1 · ngừng dùng K5e · phiếu chờ T20 · kiểm kê tối sau lượt K5d · /chinh-tay K5b · gửi lại T13/V8a
+· quản lý được tick T16 — không bị chặn oan. K1: số liệu khớp lần chạy lại. Tồn/tiền: chênh từ gocCua theo mốc, quyền ở máy chủ, một giao dịch; không trường tiền mới.
+P1: dist KHỚP. Ngân sách server + client/src: +160 / −42.
+
+NGHIỆM THU: 10/10 mục tới lượt có bằng chứng · D4, D5 đang trong tiến trình
+  A1 có · A2 có · A3 có · A4 có · A5 có · B1 có (phần nối chỉ chup.js — lỗi 1–2) · C1 có (nút đổi chiều chỉ chup.js — lỗi 3) · D1 có · D2 có (3 trạng thái vẽ thật 1)
+  · D3 có (6 đột biến tự thêm SỐNG ở phần nối) · D4 đang · D5 chờ chủ quán
+
+CHƯA SOÁT ĐƯỢC: không chạy lại chup.js · không chạy cong.js chay, /soat-bao-mat · không thử Turso thật · không thử trình duyệt thật cho "–" và mất mạng thật.
+
+BÀI HỌC:
+- KHOÁ: mỗi phép chặn phía màn phải có ca CHẠY THẬT SuaLoat.jsx / NguyenLieu.jsx qua chayMan — không dò chuỗi nguồn (chọn tất cả theo dòng hiện, "–", bấm Tên hai lần,
+  đơn vị chinh_ton).
+- KHOÁ: dữ liệu giả của bài thử màn phải có đủ trường máy chủ thật trả (don_vi_chon) — thiếu thì nhánh dự phòng che lỗi đơn vị.
+- NGUYÊN TẮC (K3): đột biến phiếu nêu đích danh phải phá ở CHỖ NỐI trên màn, không chỉ ở hàm thuần.
+- NGUYÊN TẮC (K4): thêm nhánh mới vào route cũ thì đầu vào sai dạng phải bị từ chối giống nhánh cũ, không bỏ qua im lặng.
+(Script đột biến tự thêm của người soát: <nháp>/dotbien_soat.py — ngoài kho.)
+```
+
+## Vòng sửa 2 (03.12) — theo đúng 6 lỗi soát vòng 2
+1–2. Ca V9a / V9b chạy SuaLoat.jsx THẬT (chayMan): dl có Kỷ tử ẩn, bấm "Chọn tất cả" → aria-checked true, Áp 10 % chỉ đổi 2 dòng hiện; bỏ một dòng → checked false ·
+     aria-checked "mixed" · ref đặt indeterminate true. Đột biến VS-CHON-AN-MAN, VS-TC-AN-MAN, BV-ARIA-MIXED, BV-INDET (= X-CHON-AN, X-TC-AN, X-ARIA-MIXED, X-INDET).
+3. `chayMan` tổng quát (file màn + vỏ thay file con + chạy useEffect một lần); C1c / V8c CHẠY NguyenLieu.jsx thật (SuaLoat thay vỏ rỗng để đọc props): bấm Tên Z→A → A→Z,
+   chọn ô sắp xếp → null, đang sắp khác bấm Tên → az, thoát rồi vào lại → null. Đột biến VS-BAM-TEN, BV-SAP-TEN (= X-BAMTEN, X-SAP-BO) + BV-BO-MUI-TEN, BV-TEN-THOAT.
+4. Ca V10: ton có don_vi_chon như /kho/ton trả → màn gửi { so "2000", don_vi "g" }. VS-DV-LUU (= X-DV-LUU).
+5. `duong.js`: chỉ bỏ qua `sua` khi thay_doi thiếu hoặc mảng rỗng; sai dạng → sua trả 400 THAY_DOI_SAI. Ca T28 (ĐỎ trước sửa: HTTP 200) + VS-THAY-DOI-SAI-DANG.
+6. `SuaLoat.jsx` datO / datTon về dạng biểu thức.
+Kiểm: bài 62 · 0; trước sửa 61 · 1 (đỏ T28); cây gốc 9 · 53; đột biến 43/43 BẮT; script đột biến của người soát chạy lại trên HEAD: 11/12 BẮT, còn X-DOITON-QUYEN SỐNG
+(người soát đã xếp tương đương — tonGo chỉ có khi ô hiện); `npm test -- --day-du` PASS 160 · FAIL 0 · CẢNH BÁO 1, dist khớp src; `chup.js` 8/8, tràn 0 px.
+Không làm (NGHI NGỜ, không phải lỗi): gộp mayCua(n) lặp — đổi thêm mã màn chỉ để bớt `find` trên vài chục dòng, không đáng rủi ro.
