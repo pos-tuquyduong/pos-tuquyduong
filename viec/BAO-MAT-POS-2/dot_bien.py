@@ -2,7 +2,7 @@
 """BAO-MAT-POS-2 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
     python3 viec/BAO-MAT-POS-2/dot_bien.py [tên...]      (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/BAO-MAT-POS-2/dot_bien.py --liet-ke
-    python3 viec/BAO-MAT-POS-2/dot_bien.py --goc          (chạy thu_BAOMATPOS2.js trên code GỐC mốc PHIEU: bằng chứng đỏ)
+    python3 viec/BAO-MAT-POS-2/dot_bien.py --goc [thu_X.js]   (chạy bài thử — mặc định thu_BAOMATPOS2.js — trên code GỐC mốc PHIEU: bằng chứng đỏ)
 
 Khuôn viec/BAO-MAT-POS-1/dot_bien.py: chép server/ + cong_cu/ + bộ kiểm ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink),
 thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_BAOMATPOS2.js TRONG bản sao.
@@ -107,7 +107,8 @@ if __name__ == '__main__':
   if '--goc' in sys.argv:
     tmp, _ = ban_sao([], goc=True)
     try:
-      ma, ra = chay_bai(tmp)
+      bai = next((a for a in sys.argv[1:] if a.startswith('thu_') and a.endswith('.js')), BAI)
+      ma, ra = chay_bai(tmp, bai)
       print(ra.replace(tmp, '<tạm>'))
       print(f'MÃ THOÁT trên code gốc {MOC}: {ma}')
     finally:
