@@ -66,7 +66,7 @@ Bài @be2512ca trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
 11 đạt · 11 hỏng
 MÃ THOÁT trên code gốc 9c28a58: 1
 Sau vá vòng 4 (9993309c): node cong_cu/thu_BAOMATPOS2.js → 22 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS2.js: 22
+SỐ CA cong_cu/thu_BAOMATPOS2.js: 22
 
 ─── cong_cu/thu_NDAPI1.js — bài cũ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT_XAY_APP §6.8: bỏ dòng in mật khẩu ở index.js) ───
 A2 so index.js với bản gốc ND-API-1 theo danh sách trắng "chỉ THÊM dòng" (so BẰNG số dòng thêm = 25). Sửa: thêm ĐÚNG khối 2 dòng đã bỏ vào
@@ -76,4 +76,4 @@ dot_bien.py --goc không có .git nên A2 đọc gốc ra rỗng — không dùn
   ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 27
 89 đạt · 1 hỏng
 Trên code đã vá: node cong_cu/thu_NDAPI1.js → 90 đạt · 0 hỏng
-SỐ CA thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_NDAPI1.js: 90
