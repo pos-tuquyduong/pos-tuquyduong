@@ -57,9 +57,9 @@ async function main() {
   k('C2 hai tệp cùng số → đúng một câu "trùng số 002: 002_b.js, 002_c.js"', J(r) === J(['trùng số 002: 002_b.js, 002_c.js']), J(r));
   r = kiem(['007_a.js', '007_b.js', '007_c.js', '008_d.js']);
   k('C2b ba tệp cùng số → một câu đủ 3 tên', J(r) === J(['trùng số 007: 007_a.js, 007_b.js, 007_c.js']), J(r));
-  const sai = ['44_x.js', '044-x.js', '044_X.js', '0440_x.js', 'x_044.js'];
+  const sai = ['44_x.js', '044-x.js', '044_X.js', '0440_x.js', 'x_044.js', '045_x.JS'];
   r = kiem(['001_a.js', ...sai]);
-  k('C3 tên sai mẫu (44_x, 044-x, 044_X, 0440_x, x_044) → mỗi tệp đúng một câu "tên sai mẫu NNN_ten.js: <tệp>"',
+  k('C3 tên sai mẫu (44_x, 044-x, 044_X, 0440_x, x_044, đuôi .JS hoa) → mỗi tệp đúng một câu "tên sai mẫu NNN_ten.js: <tệp>"',
     J([...r].sort()) === J(sai.map((f) => 'tên sai mẫu NNN_ten.js: ' + f).sort()), J(r));
   r = kiem(['chay.js', '044_x.txt', 'README', '044_x.js.truoc_X', 'ghichu.md']);
   k('C3c chay.js, tệp không đuôi .js → không lỗi', J(r) === '[]', J(r));
@@ -121,6 +121,11 @@ async function main() {
   k('C8b tên cũ là tiền tố tên mới (và ngược lại) → vẫn hong',
     tienTo1 === 'bước 932 đã chạy là 932_moi, tệp hiện là 932_moi_hon — đánh số lại'
     && r.hong === 'bước 933 đã chạy là 933_moi_hon, tệp hiện là 933_moi — đánh số lại' && J(await dem(932, 933)) === '[]', `${tienTo1} | ${r.hong}`);
+  // Máy kia ghi số 982 (tên khác) SAU lúc bộ chạy đọc bảng: bước 981 tự ghi dòng đó trong giao dịch của nó → 982 đụng khoá, phải đọc lại.
+  r = await chayNC(nc, dirBuoc({ '981_a.js': "module.exports.chay = async (tx) => { await tx.run(\"INSERT INTO pos_nang_cap (so, ten, luc) VALUES (982, '982_khac', 'x')\"); };",
+    '982_moi.js': buoc(982), '983_c.js': buoc(983) }));
+  k('C8c số chưa có lúc đọc bảng, máy kia vừa ghi tên khác → đọc lại, hong đúng câu, 982 + 983 không chạy',
+    r.hong === 'bước 982 đã chạy là 982_khac, tệp hiện là 982_moi — đánh số lại' && J(await dem(982, 983)) === '[]', `${r.hong} · ${J(await dem(982, 983))}`);
   await ghiSan(942, '942_b');
   r = await chayNC(nc, dirBuoc({ '941_a.js': buoc(941), '942_b.js': buoc(942), '943_c.js': buoc(943) }));
   k('C9 số đã ghi CÙNG tên → bỏ qua (không chạy lại), bước sau chạy, hong null', r.hong === null && J(await dem(941, 943)) === '[941,943]',
@@ -186,7 +191,7 @@ async function main() {
   } else {
     k('C13 bộ kiểm có đúng một khối giữa hai dấu BUOC-KHOA-1', false, `đầu ${a} · hết ${b}`);
   }
-  k('C14 bộ kiểm chạy bài này ở mọi npm test', kt.includes("chayBaiThat('cong_cu/thu_BUOCKHOA1.js');"));
+  k('C14 bộ kiểm chạy bài này ở mọi npm test (dòng đứng đầu dòng, không bị chú thích hoá)', /^chayBaiThat\('cong_cu\/thu_BUOCKHOA1\.js'\);/m.test(kt));
 
   fs.rmSync(THU_MUC, { recursive: true, force: true });
   console.log(`\nTỔNG: ${dat}/${dat + hong} ca đạt · ${dat} đạt · ${hong} hỏng`);

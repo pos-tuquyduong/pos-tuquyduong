@@ -20,7 +20,7 @@ BAI = 'thu_BUOCKHOA1.js'
 FILE_DOI = [CH, KT, 'server/middleware/auth.js', 'server/utils/gioiHanMatKhau.js']
 GOI_KIEM = "  if (loiTen.length) return { hong: loiTen.join(' · ') };\n"
 NHOM = "    theoSo.set(tep.slice(0, 3), [...(theoSo.get(tep.slice(0, 3)) || []), tep]);\n"
-SO_TEN_KHOA = "        const da = await soDaChay(query, so, ten);\n        if (da && da !== 'bo_qua') return { hong: da };\n"
+SO_TEN_KHOA = "        const da = await soDaChay(so, ten);\n        if (da && da !== 'bo_qua') return { hong: da };\n"
 SO_TEN_TRUOC = "      if (da && da !== 'bo_qua') return { hong: da };\n      if (da) continue;\n"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -29,7 +29,9 @@ DOT_BIEN = [
   ('VS-KIEM-SAU-BUOC-DAU', [(CH, GOI_KIEM, '', 1), (CH, '      await tx.commit();\n', '      await tx.commit();\n' + GOI_KIEM.replace('  if', '      if'), 1)], r'✗ C4b '),
   ('VS-SO-2-SO', [(CH, NHOM, NHOM.replace('slice(0, 3)', 'slice(0, 2)'), 1)], r'✗ C3b '),
   ('BV-SO-TEN', [(CH, SO_TEN_KHOA, '', 1)], r'✗ C8 '),
-  ('VS-INCLUDES', [(CH, 'dong.ten === ten ?', '(dong.ten.includes(ten) || ten.includes(dong.ten)) ?', 1)], r'✗ C8b '),
+  ('VS-INCLUDES', [(CH, 'cu === ten ?', '(cu.includes(ten) || ten.includes(cu)) ?', 1)], r'✗ C8b '),
+  ('VS-BO-DOC-LAI', [(CH, ": (await query('SELECT ten FROM pos_nang_cap WHERE so = ?', [Number(so)]))[0]?.ten;", ': undefined;', 1)], r'✗ C8c '),
+  ('VS-DUOI-CHI-THUONG', [(CH, r"if (!/\.js$/i.test(tep) || tep === 'chay.js') continue;", r"if (!/\.js$/.test(tep) || tep === 'chay.js') continue;", 1)], r'✗ C3 '),
   ('BV-SO-TEN-TRUOC', [(CH, SO_TEN_TRUOC, '      if (da) continue;\n', 1)], r'✗ C9b '),
   ('BV-TEN-SAI-MAU', [(CH, "    if (!MAU_BUOC.test(tep)) { loi.push(`tên sai mẫu NNN_ten.js: ${tep}`); continue; }\n", '    if (!MAU_BUOC.test(tep)) continue;\n', 1)], r'✗ C(3|5) '),
   ('BV-PHEP-BO-KIEM', [(KT, "  chac('bước nâng cấp server/nang_cap: không trùng số", "  if (0) chac('bước nâng cấp server/nang_cap: không trùng số", 1)], r'✗ C13 '),

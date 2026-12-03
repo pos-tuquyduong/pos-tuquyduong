@@ -36,7 +36,7 @@ function kiemSoBuoc(danhSachTep) {
   const loi = [];
   const theoSo = new Map();
   for (const tep of [...danhSachTep].sort()) {
-    if (!tep.endsWith('.js') || tep === 'chay.js') continue;
+    if (!/\.js$/i.test(tep) || tep === 'chay.js') continue;
     if (!MAU_BUOC.test(tep)) { loi.push(`tên sai mẫu NNN_ten.js: ${tep}`); continue; }
     theoSo.set(tep.slice(0, 3), [...(theoSo.get(tep.slice(0, 3)) || []), tep]);
   }
@@ -44,25 +44,26 @@ function kiemSoBuoc(danhSachTep) {
   return loi;
 }
 
-/** Số đã có dòng pos_nang_cap: cùng tên → 'bo_qua'; tên khác → câu lỗi (A4). Chưa có dòng (máy kia chưa ghi xong) → null. */
-async function soDaChay(query, so, ten) {
-  const dong = (await query('SELECT ten FROM pos_nang_cap WHERE so = ?', [Number(so)]))[0];
-  if (!dong) return null;
-  return dong.ten === ten ? 'bo_qua' : `bước ${so} đã chạy là ${dong.ten}, tệp hiện là ${ten} — đánh số lại`;
-}
-
 async function chayNangCap({ beginTransaction, query }, thuMuc = __dirname) {
   const dsTep = fs.readdirSync(thuMuc);
   const loiTen = kiemSoBuoc(dsTep);
   if (loiTen.length) return { hong: loiTen.join(' · ') };
   await query('CREATE TABLE IF NOT EXISTS pos_nang_cap (so INTEGER PRIMARY KEY, ten TEXT NOT NULL, luc TEXT NOT NULL)');
+  // Tên đã ghi của mọi số — đọc MỘT lần; số chưa có trong bản đọc (máy kia vừa ghi) thì đọc lại đúng số đó.
+  const daGhi = new Map((await query('SELECT so, ten FROM pos_nang_cap')).map((d) => [Number(d.so), d.ten]));
+  /** Số đã có dòng: cùng tên → 'bo_qua'; tên khác → câu lỗi (A4); chưa có → null. */
+  const soDaChay = async (so, ten) => {
+    const cu = daGhi.has(Number(so)) ? daGhi.get(Number(so)) : (await query('SELECT ten FROM pos_nang_cap WHERE so = ?', [Number(so)]))[0]?.ten;
+    if (cu === undefined) return null;
+    return cu === ten ? 'bo_qua' : `bước ${so} đã chạy là ${cu}, tệp hiện là ${ten} — đánh số lại`;
+  };
   for (const tep of dsTep.filter((f) => MAU_BUOC.test(f)).sort()) {
     const ten = tep.slice(0, -3);
     const so = tep.slice(0, 3);
     const buoc = require(path.join(thuMuc, tep));
     let duLieu;
     if (buoc.truoc) {
-      const da = await soDaChay(query, so, ten);
+      const da = await soDaChay(so, ten);
       if (da && da !== 'bo_qua') return { hong: da };
       if (da) continue;
       try { duLieu = await buoc.truoc(); } catch (e) { return { hong: `${ten}: ${e.message}` }; }
@@ -76,7 +77,7 @@ async function chayNangCap({ beginTransaction, query }, thuMuc = __dirname) {
       } catch (e) {
         if (!laTrungKhoa(e)) throw e;
         await tx.rollback();
-        const da = await soDaChay(query, so, ten);
+        const da = await soDaChay(so, ten);
         if (da && da !== 'bo_qua') return { hong: da };
         continue;   // bước đã chạy cùng tên (hoặc máy khác vừa chạy) — bỏ qua
       }
