@@ -33,7 +33,11 @@ THIEU_SO_BAN = "e.code === 'AHAMOVE_THIEU_SO' ? { code: 'AHAMOVE_BAN' } : e"
 LY_DO = "const LY_DO_AHAMOVE = { AHAMOVE_BAN: 'ban', AHAMOVE_MAT_MANG: 'mat_mang' };"
 GHI_QUAY = "  if (kq.loi && nguon) gh.ghiLoiAhamove(kq.loi, nguon, khach);\n"
 GHI_APP = "  gh.ghiLoiAhamove(kq.loi, nguon, 'k' + khachId);"
-LOC_TUOI = "loiGanDay.filter((x) => bayGio - x.ms < CANH_BAO_PHUT * 60000)"
+LOC_TUOI = "loiGanDay.filter((x) => conHan(x.ms, bayGio))"
+CON_HAN = "bayGio - ms < CANH_BAO_PHUT * 60000"
+TRAN = "  if (loiGanDay.length > CANH_BAO_TOI_DA) moc.boDi = loiGanDay.shift().ms;"
+GHI_XE = "\n  'goi_xe', 'd' + Number(req.params.id)"
+GHI_HUY = "\n  'huy_chuyen', 'd' + Number(req.params.id)"
 SO_KHACH = "so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size"
 CUA = "router.get('/canh-bao', authenticate, (req, res) => res.json({ success: true, canh_bao: gh.docCanhBao() }));"
 VE = "  if (!canhBao) return null;"
@@ -67,13 +71,25 @@ DOT_BIEN = [
   ('BV-ghi-app', [(KH, GHI_APP, ';', 1)], r'✗ W0a lỗi Ahamove ở quầy'),
   ('BV-cua-canh-bao', [(RT, CUA, '', 1)], r'✗ W0a lỗi Ahamove ở quầy'),
   ('BV-het-han', [(GH, LOC_TUOI, 'loiGanDay.filter(() => true)', 1)], r'✗ W3a mốc \+1 giờ'),
-  ('VS-nguong-le', [(GH, LOC_TUOI, LOC_TUOI.replace('x.ms < ', 'x.ms <= '), 1)], r'✗ W2 lỗi đầu'),
+  ('VS-nguong-le', [(GH, CON_HAN, CON_HAN.replace('ms < ', 'ms <= '), 1)], r'✗ W2 lỗi đầu'),
   ('VS-nguong-14', [(GH, 'const CANH_BAO_PHUT = 15;', 'const CANH_BAO_PHUT = 14;', 1)], r'✗ W2 lỗi đầu'),
   ('VS-dem-chua-cai', [(GH, 'const LOAI_LOI_AHA = { ', "const LOAI_LOI_AHA = { AHAMOVE_CHUA_CAI: 'Chưa cài Ahamove', ", 1)], r'✗ W5 báo phí thành công'),
   ('VS-khach-dem-lan', [(GH, SO_KHACH, 'so_khach: ds.filter((x) => x.khach).length', 1)], r'✗ W1 5 lỗi'),
   ('BV-ve-null', [(TL, VE, '  return null;', 1)], r'✗ W8b có cảnh báo'),
   ('VS-mau-do', [(TL, MAU, "`thanh-loi-aha ${n > 3 ? 'do' : 'vang'}`", 1)], r'✗ W8d khoá sai'),
   ('BV-layout-gan', [(LO, GAN, '', 1)], r'✗ W9 Layout.jsx'),
+  # vòng sửa 1 (soát vòng 1: X-goi-xe-khong-ghi, X-huy-khong-ghi, X-khach-*-null, X-bo-tran-50, X-bo-trang-ban-hang SỐNG) — đưa đúng lỗi cũ trở lại
+  ('BV-ghi-goi-xe', [(RT, GHI_XE, '', 1)], r'✗ W0b gọi xe khoá sai'),
+  ('BV-ghi-huy', [(RT, GHI_HUY, '', 1)], r'✗ W0b gọi xe khoá sai'),
+  ('VS-khach-quay-null', [(RT, GHI_XE, "\n  'goi_xe', null", 1)], r'✗ W0b gọi xe khoá sai'),
+  ('VS-khach-huy-null', [(RT, GHI_HUY, "\n  'huy_chuyen', null", 1)], r'✗ W0b gọi xe khoá sai'),
+  ('VS-khach-app-null', [(KH, GHI_APP, "  gh.ghiLoiAhamove(kq.loi, nguon, null);", 1)], r'✗ W0a lỗi Ahamove ở quầy'),
+  ('BV-tran', [(GH, TRAN, '', 1)], r'✗ W11 đúng 500 lần'),
+  ('VS-tran-50', [(GH, 'const CANH_BAO_TOI_DA = 500;', 'const CANH_BAO_TOI_DA = 50;', 1)], r'✗ W11 đúng 500 lần'),
+  ('VS-tran-bo-moi', [(GH, 'loiGanDay.shift().ms', 'loiGanDay.pop().ms', 1)], r'✗ W11 đúng 500 lần'),
+  ('VS-khoa-trong-mang', [(GH, 'khoa_sai: conHan(moc.khoaSai, bayGio)', "khoa_sai: ds.some((x) => x.loai === 'Khoá Ahamove sai')", 1)], r'✗ W11 đúng 500 lần'),
+  ('BV-qua-tran-ui', [(TL, "${quaTran ? '+' : ''}", '', 1)], r'✗ W8e quá trần'),
+  ('VS-layout-bo-ban-hang', [(LO, "location.pathname === '/' || ", '', 1)], r'✗ W9 Layout.jsx'),
 ]
 
 
