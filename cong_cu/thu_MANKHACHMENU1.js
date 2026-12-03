@@ -135,7 +135,7 @@ async function main() {
   const nLai = (await noiDung()).j.menu || [];
   k('K1 nhập hàng lại (lô còn hạn) → món hết hàng QUAY LẠI thực đơn ở lượt làm mới sau', nLai.some((m) => m.ten === p3.name), js(nLai.map((m) => m.ten)));
   await hetLo(p3, '2000-01-01T00:00:00');
-  await db.run('UPDATE kho_san_pham SET cho_ban_thieu = 1 WHERE pos_product_id = ?', [p8.id]);
+  await db.run("UPDATE kho_san_pham SET kieu = 'pha_tai_cho', cho_ban_thieu = 1 WHERE pos_product_id = ?", [p8.id]);   // chỉ món pha tại chỗ mới có cờ này (kho/banHang.js tonMenu)
   await hetLo(p8, '2000-01-01T00:00:00');
   const nThieu = (await noiDung()).j.menu || [];
   k('K2 món bật "cho bán thiếu" (không quản kho) dù lô hết hạn vẫn HIỆN — chỉ ẩn món THẬT SỰ hết hàng', nThieu.some((m) => m.ten === p8.name), js(nThieu.map((m) => m.ten)));
