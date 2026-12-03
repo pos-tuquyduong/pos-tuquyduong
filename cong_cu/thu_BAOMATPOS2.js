@@ -216,14 +216,14 @@ async function main() {
 
   // ═══ T2 — route thật trước đây làm SẬP máy chủ ═══
   muc('T2 — gửi object / mảng vào route thật (server/index.js): máy chủ SỐNG, trả lỗi chung, yêu cầu sau 200');
+  // T2a–c: route công khai đã kiểm kiểu từ trước (trên gốc KHÔNG sập — dò 03.12: cả /api/kh/dang-nhap/* lẫn /api/pos/auth/login) — giữ làm ca
+  // "vẫn trả lỗi chung, không sập" sau vá. T2d–e: thêm khách ở quầy (registrations.js POST — notes / requested_product đi thẳng xuống tx.run) — gốc SIGABRT.
   const ROUTE = [
     ['T2a POST /api/kh/dang-nhap/mat-khau mat_khau = {} (công khai)', 'POST', '/api/kh/dang-nhap/mat-khau', { sdt: '0901234567', mat_khau: {} }],
     ['T2b POST /api/kh/dang-nhap/xac-minh ten = {a:1} (công khai)', 'POST', '/api/kh/dang-nhap/xac-minh', { sdt: '0901234567', ma: '123456', ten: { a: 1 } }],
     ['T2c POST /api/pos/auth/login username = [] (công khai)', 'POST', '/api/pos/auth/login', { username: [], password: 'x' }],
-    ['T2d POST /api/pos/auth/login username = {a:1}', 'POST', '/api/pos/auth/login', { username: { a: 1 }, password: 'x' }],
-    ['T2e POST /api/pos/customers phone = {} (quầy)', 'POST', '/api/pos/customers', { phone: {}, name: 'Khách' }, true],
-    ['T2f POST /api/pos/v2/customers phone = [] (quầy)', 'POST', '/api/pos/v2/customers', { phone: [], name: 'Khách' }, true],
-    ['T2g POST /api/pos/discount-codes/validate code = {} (quầy)', 'POST', '/api/pos/discount-codes/validate', { code: {} }, true],
+    ['T2d POST /api/pos/registrations notes = {a:1} (thêm khách ở quầy)', 'POST', '/api/pos/registrations', { phone: '0901234567', name: 'Khách', notes: { a: 1 } }, true],
+    ['T2e POST /api/pos/registrations requested_product = [] (thêm khách ở quầy)', 'POST', '/api/pos/registrations', { phone: '0901234568', name: 'Khách', requested_product: [] }, true],
   ];
   for (const [ten, method, duong, than, canVe] of ROUTE) {
     const f = chepKho(KHO_MAU, path.join(THU_MUC, 't2_' + ROUTE.findIndex((r) => r[0] === ten) + '.db'));
