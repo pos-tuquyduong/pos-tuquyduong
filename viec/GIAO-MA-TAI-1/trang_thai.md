@@ -68,3 +68,30 @@
   huỷ / đọc chuyến cũ → khoá sai hiện "Không đọc được chuyến cũ ở Ahamove".
 - Cùng khuôn A3 (bắt MỌI lỗi bằng `loiAhamove`), KHÔNG sửa vì ngoài Nghiệm thu / đụng gọi xe (Cấm): `datDiemLay` (`giaoHang.js:122–128`, lỗi ghi
   Cài đặt hiện thành lỗi Ahamove) và `taoChuyenMoi` (`giaoHang.js:383–391` — lỗi CSDL sau khi đã tạo chuyến cũng trả thẻ về "chờ gọi" kèm chữ Ahamove).
+
+## Soát độc lập — vòng 1 (agent /ra-soat, nguyên văn)
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+- server/routes/giao-hang.js:34–37 — K3: hai cửa gọi xe / huỷ chuyến ghi lỗi vào cảnh báo nhưng không ca nào kiểm qua cửa thật (X-goi-xe-khong-ghi,
+  X-huy-khong-ghi SỐNG); K6/K7 không đọc /canh-bao; W0a chỉ phủ báo phí.
+- server/routes/giao-hang.js:35,37 + server/routes/kh/giao.js:25 — K3: "M khách" qua cửa thật không được khoá (X-khach-quay-null, X-khach-app-null SỐNG);
+  W1 gọi thẳng gh.ghiLoiAhamove, khác kế hoạch mục 8.
+- server/utils/giaoHang.js:178,189 (CANH_BAO_TOI_DA = 50 + shift) — K3 luật 11.11: không ca chạm trần (X-bo-tran-50 SỐNG); quá 50 lỗi thì thanh báo
+  "50 lần"; lần khoá sai có thể bị đẩy ra → đỏ thành vàng. Gọn: "50+" + cờ khoá sai riêng + ca.
+- cong_cu/thu_GIAOMATAI1.js:370 (W9) — K3 xanh oan / K2: /pathname === '\/'/ khớp cả Layout.jsx:162; xoá vế '/' ở Layout.jsx:129 vẫn xanh
+  (X-bo-trang-ban-hang SỐNG). Sửa: neo nguyên biểu thức coThanhAha.
+- cong_cu/thu_GIAOMATAI1.js:167 (K3) — tên "lấy token đúng 1 lần" mà kiểm 1–2; thực tế 2 vì K2b để token rỗng; nên làm ấm như K8.
+- HOP_DONG_API_KH.md nhật ký v27 — K1: ghi AHAMOVE_KHOA_SAI có ở GET /giao/dia-chi, nhưng goiY → goiDiaChi → goiTho (ahamove.js:142) không qua goi()
+  → không bao giờ ra mã đó. Bỏ "và GET /giao/dia-chi".
+- ke_hoach.md mục 8 — K1: tả VeThanhLoi({ canhBao, mo, doiMo }) + hỏi 30 s trong ThanhLoiAhamove.jsx; code thật: export default ThanhLoiAhamove({ canhBao,
+  moBanDau }) chỉ vẽ, hỏi máy chủ ở Layout.jsx:128–138; trang_thai không ghi đổi.
+NGHI NGỜ: chữ khoá sai bảo "kiểm Cài đặt › Giao hàng" nhưng khoá chỉ ở biến môi trường → Phát hiện cho chat; "· 0 khách" khi chỉ quầy Tính phí lỗi;
+  chữ trắng trên --vang tương phản thấp; A3: lỗi định dạng Ahamove (TypeError) nay thành 500 LOI_MAY_CHU — hiếm, chưa ghi hồ sơ; kh/giao.js:7–9 chú thích
+  đầu file chưa nhắc ghi cảnh báo.
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: A7 (ghi lỗi gọi xe/huỷ chuyến, M khách qua cửa thật, trần 50 không ca; W9 xanh oan; chưa có 1–3 thao tác thử tay)
+CHƯA SOÁT ĐƯỢC: chưa chạy npm test / --day-du / thu_GIAO* / cả 28 đột biến (chạy 4 + đối chứng + 7 đột biến riêng); điện thoại thật; A4 Render;
+  token dùng chung khi hai yêu cầu song song (khoaSai gán token = null có thể xoá token yêu cầu khác vừa lấy — khuôn có từ trước).
+BÀI HỌC: KHOÁ — ghi phụ gắn ở cửa trả lời phải có ca qua TỪNG cửa thật + đột biến "bỏ đối số ở cửa X"; KHOÁ — dò tĩnh JSX neo nguyên biểu thức + đột biến
+  xoá một vế; NGUYÊN TẮC — trần "tối đa N" mới (kể cả bộ nhớ) phải có ca chạm trần; NGUYÊN TẮC — nhật ký hợp đồng chỉ liệt kê cửa đã lần đường tới goi().
+```

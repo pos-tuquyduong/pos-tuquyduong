@@ -10,7 +10,8 @@ const gio = (luc) => String(luc || '').slice(11, 19);
 export default function ThanhLoiAhamove({ canhBao, moBanDau = false }) {
   const [mo, setMo] = useState(moBanDau);
   if (!canhBao) return null;
-  const { so_lan: n, so_khach: m, khoa_sai: khoaSai, loai = [], ds = [] } = canhBao;
+  const { so_lan: soLan, qua_tran: quaTran, so_khach: m, khoa_sai: khoaSai, loai = [], ds = [] } = canhBao;
+  const n = `${soLan}${quaTran ? '+' : ''}`;   // máy chủ chỉ giữ số lần có trần — quá trần thì "500+"
   return (
     <div role="alert" className={`thanh-loi-aha ${khoaSai ? 'do' : 'vang'}`} onClick={() => setMo(!mo)} title="Bấm để xem từng lần lỗi"
       style={{ padding: '6px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer', color: 'var(--trang)', background: khoaSai ? 'var(--do)' : 'var(--vang)' }}>

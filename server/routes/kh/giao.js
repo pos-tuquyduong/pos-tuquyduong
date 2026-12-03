@@ -7,6 +7,7 @@
  * Trần lượt trong bộ nhớ (giuLuotBoNho của maKhach.js — chống quá tải / gọi Ahamove dồn, không phải khoá tiền): giữ lượt TRƯỚC khi gọi Ahamove,
  * theo khách VÀ theo IP thật (req.ip = ipKhach — DANG-NHAP-2). Câu trả là danh sách TRẮNG: không loại xe, không lời Ahamove; toạ độ chỉ `toa_do`
  * của báo phí (GIAO-TOA-DO-1 — điểm Ahamove tính km và gọi xe, đã kiểm khung VN, có thể null).
+ * GIAO-MA-TAI-1 A7: lỗi Ahamove trả cho App được ghi vào cảnh báo gộp 15 phút ở quầy (traLoi → gh.ghiLoiAhamove, khách = 'k<id>').
  */
 const { giuLuotBoNho, giuLuotMenu } = require('../../utils/maKhach');
 const { getNow } = require('../../utils/helpers');

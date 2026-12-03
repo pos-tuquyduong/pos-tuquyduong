@@ -175,25 +175,30 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
 // Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
 // Tuổi so bằng hiệu hai số ms của cùng đồng hồ máy chủ (không so chuỗi giờ đã lưu); `luc` hiển thị theo getNow. Không giữ tên / SĐT / địa chỉ.
 const CANH_BAO_PHUT = 15;
-const CANH_BAO_TOI_DA = 50;   // giữ tối đa 50 lần lỗi mới nhất
+const CANH_BAO_TOI_DA = 500;    // giữ tối đa 500 lần lỗi mới nhất (bộ nhớ không phình); bỏ lần cũ còn trong 15 phút → qua_tran (quầy hiện "500+")
+const CANH_BAO_DS_TOI_DA = 20;  // danh sách lần lỗi trả cho quầy: 20 lần mới nhất
 const LOAI_LOI_AHA = { AHAMOVE_KHOA_SAI: 'Khoá Ahamove sai', AHAMOVE_PHI_0: 'Ahamove báo phí 0đ', AHAMOVE_MAT_MANG: 'Mất kết nối Ahamove' };
 const LOAI_LY_DO = { ban: 'Ahamove bận', mat_mang: 'Mất kết nối Ahamove', tu_choi: 'Ahamove từ chối' };
 const loiGanDay = [];
+const moc = { khoaSai: null, boDi: null };   // ms lần khoá sai cuối (giữ RIÊNG — không bị lỗi khác đẩy ra) · ms lần cuối bị bỏ vì chạm trần
+const conHan = (ms, bayGio) => ms != null && bayGio - ms < CANH_BAO_PHUT * 60000;
 /** l = kq.loi của các hàm trên. Chỉ ghi lỗi gọi Ahamove (không ghi AHAMOVE_CHUA_CAI, AHAMOVE_KHONG_HUY). nguon: bao_phi | goi_y | diem_lay | goi_xe |
  *  huy_chuyen; khach: 'k<id khách App>' | 'd<id chuyến>' | null (quầy Tính phí — đếm vào số lần, không vào số khách). */
 function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
   const code = l?.body?.code;
   const loai = code === 'AHAMOVE_LOI' ? LOAI_LY_DO[l.ly_do] || 'Ahamove lỗi' : LOAI_LOI_AHA[code];
   if (!loai) return;
-  loiGanDay.push({ ms: bayGio, luc: getNow(), nguon, loai, khach, khoaSai: code === 'AHAMOVE_KHOA_SAI' });
-  if (loiGanDay.length > CANH_BAO_TOI_DA) loiGanDay.shift();
+  if (code === 'AHAMOVE_KHOA_SAI') moc.khoaSai = bayGio;
+  loiGanDay.push({ ms: bayGio, luc: getNow(), nguon, loai, khach });
+  if (loiGanDay.length > CANH_BAO_TOI_DA) moc.boDi = loiGanDay.shift().ms;
 }
 /** null = không lỗi nào trong CANH_BAO_PHUT phút qua (cảnh báo tự hết). ds: mới nhất trước. */
 function docCanhBao(bayGio = Date.now()) {
-  const ds = loiGanDay.filter((x) => bayGio - x.ms < CANH_BAO_PHUT * 60000);
+  const ds = loiGanDay.filter((x) => conHan(x.ms, bayGio));
   if (!ds.length) return null;
-  return { so_lan: ds.length, so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size, khoa_sai: ds.some((x) => x.khoaSai),
-    loai: [...new Set(ds.map((x) => x.loai))], ds: ds.map(({ luc, nguon, loai }) => ({ luc, nguon, loai })).reverse() };
+  return { so_lan: ds.length, qua_tran: conHan(moc.boDi, bayGio), so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size,
+    khoa_sai: conHan(moc.khoaSai, bayGio), loai: [...new Set(ds.map((x) => x.loai))],
+    ds: ds.slice(-CANH_BAO_DS_TOI_DA).reverse().map(({ luc, nguon, loai }) => ({ luc, nguon, loai })) };
 }
 
 // ─── Nối đường tạo đơn (orders.js taoDon) ───
