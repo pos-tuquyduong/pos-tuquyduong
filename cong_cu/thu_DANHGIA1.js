@@ -174,6 +174,13 @@ async function main() {
   r = await put({ danh_gia_la: '1' });
   k('S7 khoá danh_gia_* lạ → 400 (danh sách trắng 5 khoá)', r.status === 400 && !(await kho()).danh_gia_la);
   await xoaCaiDat();
+  const SACH = [{ danh_gia_link: ' ' + LINK }, { danh_gia_link: LINK + '\n' }, { danh_gia_bat: '1 ' }, { danh_gia_sau_gio: ' 2' }, { danh_gia_cach_ngay: '90 ' }, { danh_gia_link: null }, { danh_gia_bat: null }, { danh_gia_cau_moi: ' xin chào' }, { danh_gia_link: ['a'] }];
+  const bam = [];
+  for (const cd of SACH) { const x = await put(cd); if (x.status !== 400 || Object.keys(await kho()).length) bam.push(JSON.stringify(cd).slice(0, 40)); }
+  k('S9 giá trị có khoảng trắng đầu / cuối, null, mảng → 400, không ghi khoá nào (cổng kiểm và chỗ ghi cùng một giá trị — K4)', bam.length === 0, bam.join(' | '));
+  r = await put({ danh_gia_bat: '1', danh_gia_link: LINK, danh_gia_sau_gio: 24, danh_gia_cach_ngay: '30', danh_gia_cau_moi: 'Cảm ơn bạn' });
+  k('S9b giá trị sạch (chữ, số) → 200 và ghi nguyên (K5)', r.status === 200 && (await kho()).danh_gia_sau_gio === '24' && (await kho()).danh_gia_link === LINK, `HTTP ${r.status}`);
+  await xoaCaiDat();
   r = await put({ danh_gia_link: LINK }, tkQl);
   k('S8 người quản lý (không phải chủ quán) sửa danh_gia_* → 403 CHI_CHU_QUAN, không ghi', r.status === 403 && r.j.code === 'CHI_CHU_QUAN' && !Object.keys(await kho()).length, `HTTP ${r.status} ${r.j.code}`);
   r = await put({ gio_hd_thong_bao: 'Nghỉ lễ' }, tkQl);
@@ -393,9 +400,12 @@ async function main() {
   const jsx = fs.existsSync(tepTrang) ? fs.readFileSync(tepTrang, 'utf8') : '';
   const ham = fs.existsSync(tepHam) ? await dungModul(tepHam) : {};
   k('G5 chiBatDuoc(link): rỗng / toàn khoảng trắng → false; có link → true (công tắc khoá khi link trống)', ham.chiBatDuoc?.('') === false && ham.chiBatDuoc?.('   ') === false && ham.chiBatDuoc?.(LINK) === true && ham.chiBatDuoc?.(undefined) === false);
-  k('G6 DanhGiaGoogle.jsx (QUÉT CẤU TRÚC): công tắc disabled={!chiBatDuoc(link)}; lưu qua api.put(\'/settings\'); nhật ký qua /kh/danh-gia/nhat-ky; không fetch trần',
-    /disabled=\{[^}]*!chiBatDuoc\(/.test(jsx) && /api\.put\('\/settings'/.test(jsx) && /\/kh\/danh-gia\/nhat-ky/.test(jsx) && !/\bfetch\(/.test(jsx));
+  k('G6 DanhGiaGoogle.jsx (QUÉT CẤU TRÚC): công tắc disabled={!bat && !chiBatDuoc(link)} (đang bật thì luôn tắt được); lưu qua api.put(\'/settings\'); nhật ký qua /kh/danh-gia/nhat-ky; không fetch trần',
+    /disabled=\{!bat && !chiBatDuoc\(link\)\}/.test(jsx) && /api\.put\('\/settings'/.test(jsx) && /\/kh\/danh-gia\/nhat-ky/.test(jsx) && !/\bfetch\(/.test(jsx));
   k('G7 DanhGiaGoogle.jsx gửi đúng 5 khoá danh_gia_*', KHOA_HOP_LE.every((kh) => jsx.includes(kh)) && (jsx.match(/\bdanh_gia_\w+/g) || []).every((kh) => KHOA_HOP_LE.includes(kh)));
+  k('G8 DanhGiaGoogle.jsx (QUÉT CẤU TRÚC): Lưu gửi danh_gia_bat: bat ? \'1\' : \'0\', link và câu mời đã trim, giờ / ngày dạng chuỗi đã trim',
+    /danh_gia_bat:\s*bat \? '1' : '0'/.test(jsx) && /danh_gia_link:\s*link\.trim\(\)/.test(jsx) && /danh_gia_sau_gio:\s*String\(sauGio\)\.trim\(\)/.test(jsx)
+    && /danh_gia_cach_ngay:\s*String\(cachNgay\)\.trim\(\)/.test(jsx) && /danh_gia_cau_moi:\s*cauMoi\.trim\(\)/.test(jsx));
 
   sv.close();
   return ket();
