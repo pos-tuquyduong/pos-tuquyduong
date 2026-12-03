@@ -37,3 +37,13 @@ Ca xanh trên gốc là ca K5 "phải KHÔNG bị chặn" / giữ hành vi (S1, 
 
 Sau vá (HEAD cbad9f2a): node cong_cu/thu_BAOMATPOS2.js → 19 đạt · 0 hỏng
 SỐ CA thu_BAOMATPOS2.js: 19
+
+─── cong_cu/thu_NDAPI1.js — bài cũ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT_XAY_APP §6.8: bỏ dòng in mật khẩu ở index.js) ───
+A2 so index.js với bản gốc ND-API-1 theo danh sách trắng "chỉ THÊM dòng" (so BẰNG số dòng thêm = 25). Sửa: thêm ĐÚNG khối 2 dòng đã bỏ vào
+BO_KHO3A (cùng cách KHO-3a), vẫn so BẰNG 25.
+Bản mới của bài chạy trên server/index.js GỐC (9c28a58 — đặt tạm vào cây bằng công cụ Edit rồi trả lại, cây sạch sau đó; bản chép tạm của
+dot_bien.py --goc không có .git nên A2 đọc gốc ra rỗng — không dùng làm bằng chứng):
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 27
+89 đạt · 1 hỏng
+Trên code đã vá: node cong_cu/thu_NDAPI1.js → 90 đạt · 0 hỏng
+SỐ CA thu_NDAPI1.js: 90
