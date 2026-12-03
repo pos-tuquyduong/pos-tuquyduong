@@ -122,3 +122,21 @@ Tên đột biến: BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU, VS-SO-2-SO, BV-SO-TEN, VS
 - ke_hoach.md: C11 ghi đúng phép ">=" của bài; danh sách đột biến trỏ sang bảng ở trang_thai.md (11 tên, ca bắt thật).
 - Không làm gợi ý "gọi soDaChay trước `if (buoc.truoc)` cho mọi bước": bỏ BEGIN + INSERT cho bước đã chạy là đổi đường khởi động mà phiếu ghi
   "Cùng tên → bỏ qua như hôm nay" — để chủ quán quyết ở việc sau (ghi Phát hiện).
+
+## Soát lần 3 (/ra-soat, agent độc lập) — KHÔNG ĐẠT, chỉ lỗi NHẸ trong hồ sơ — tóm tắt báo cáo
+- Code, bài thử, đột biến, bằng chứng git đúng (người soát tự chạy lại: bài 24/24; `--goc` 15/23 hỏng thoát 1; đột biến 11/11 đối chứng 24/0;
+  `git log -m` 5 đổi tên / 4 commit, first-parent 0; 41 dòng A = 40 bước + chay.js; A5 29 dòng, chỉ 2 chỗ sai đã sửa; `--day-du` 160/0/1).
+- LỖI (NHẸ, K4/K1): ke_hoach.md:9-12 còn tả `daChayTenKhac(query, so, ten)` đọc từng số (code là `soDaChay` + Map); :26 ghi "không nạp database.js"
+  (C10, C11 nạp thật); bảng ca thiếu C2b, C3c, C8c, C9c, C13b, C3 thiếu `x_044.js`/`045_x.JS`, C4/C8 ghi số 001/002 thay vì 901/902/922.
+- NGHI NGỜ (không tính lỗi): rollback hai lần nếu soDaChay ném sau rollback — vô hại (database.js rollback nuốt lỗi) · SELECT đầu bộ chạy nằm ngoài
+  try như CREATE / `SELECT 1` cũ (không mới) · câu kiểm kho thử "mọi dòng trùng tên tệp main" khắt khe hơn cần với số của nhánh đang mở (an toàn).
+- NGHIỆM THU: 8/8.
+- BÀI HỌC: NGUYÊN TẮC K4 — lần soát chỉ ra hồ sơ "lệch bài thử" thì so TOÀN BỘ bảng ca + mô tả hàm với code thật; KHOÁ (đề xuất) — sau mỗi vòng sửa
+  đổi code, grep ke_hoach.md tìm mọi tên hàm / ca đã đổi.
+
+## Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ, không tiền / điểm / ví / bảo mật / ngoài Phạm vi) — chỉ hồ sơ
+(Vòng 3 không có: lần soát 3 là lần soát cuối của 3 vòng; vòng sửa đánh số theo luật.)
+- ke_hoach.md: viết lại Phần 2 theo code thật (`soDaChay` + Map đọc một lần, đọc lại số chưa có); bảng ca viết lại đủ 24 ca đúng tên, đúng số 9xx,
+  đúng cách dựng (database.js thật, C10 hai bản database.js), C3 đủ 6 tệp.
+- Không đổi code / bài thử / đột biến → bài thử, đột biến không cần chạy lại; vẫn chạy lại `--day-du` và cổng ở bước 11.4.
+SOÁT LẦN CUỐI: chat soát thay
