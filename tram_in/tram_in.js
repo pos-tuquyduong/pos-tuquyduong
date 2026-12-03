@@ -99,12 +99,8 @@ async function chay() {
   }
 }
 
-// Trạm tắt (khay bấm tắt / khởi động lại, Ctrl+C, lỗi lạ) → tắt luôn trình duyệt ẩn, không để sót tiến trình. Bị giết thẳng thì không
-// kịp chạy: khay tắt cả cây tiến trình (taskkill /T); trình duyệt cũng tự thoát khi ống điều khiển đóng (bài thử: giết thẳng → không sót).
-process.on('exit', () => { if (trinhDuyet) trinhDuyet.dong(); });
-for (const tin of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(tin, () => process.exit(0));
-process.on('uncaughtException', (e) => { ghiTrangThai({ loi_cuoi: String(e?.message).slice(0, 200) }); process.exit(1); });
-
+// Trạm tắt kiểu nào (khay tắt / khởi động lại, giết thẳng) trình duyệt ẩn cũng tự thoát vì ống điều khiển đóng — tram_in/thu_tram.js E9, E10
+// đo; đột biến thêm lệnh tắt trình duyệt khi thoát không đổi kết quả (viec/P17 trang_thai.md). Khay vẫn tắt cả cây tiến trình (taskkill /T).
 let vao = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (d) => { vao += d; });

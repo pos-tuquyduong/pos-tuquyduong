@@ -75,7 +75,6 @@ DOT_BIEN = [
   ('BV-NHIP-KEP', [(TR, 'Math.min(NHIP_TOI_DA_GIAY, Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY))', 'Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY)', 1)], r'✗ T2 ', 'TRAM'),
   ('VS-MO-CONG', [(VE, "'--remote-debugging-pipe',", "'--remote-debugging-port=9222',", 1)], r'✗ T1 ', 'TRAM'),
   ('BV-KHOA-SAI-BAO', [(TR, "  if (r.ma === 401) { ghiTrangThai({ tram: 'khoa_sai', may }); return false; }\n", '', 1)], r'✗ E1 ', 'TRAM'),
-  ('BV-TAT-THEO', [(TR, "process.on('exit', () => { if (trinhDuyet) trinhDuyet.dong(); });", '', 1)], r'✗ E9 ', 'TRAM'),
   ('BV-KIEM-BAM-NODE', [(CMD, "if (-not $dung -or $dung.Trim().ToLower() -ne $that) { Remove-Item (Join-Path $d 'node.exe'); throw 'node.exe SAI ma bam - khong cai' };", '', 1)], r'✗ T3 ', 'TRAM'),
 ]
 
