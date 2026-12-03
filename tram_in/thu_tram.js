@@ -73,7 +73,7 @@ async function main() {
   const t1 = M.tsplTem(anh(320, 240, [[0, 0]]));
   const dau = 'SIZE 40 mm,30 mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,40,240,0,';
   k('M6 tem TSPL: SIZE 40×30 mm, BITMAP 40 byte × 240 hàng, kết thúc PRINT 1,1', t1.subarray(0, dau.length).toString('ascii') === dau
-    && t1.length === dau.length + 40 * 240 + '\r\nPRINT 1,1\r\n'.length && t1.subarray(-12).toString('ascii') === '\r\nPRINT 1,1\r\n');
+    && t1.length === dau.length + 40 * 240 + '\r\nPRINT 1,1\r\n'.length && t1.subarray(-13).toString('ascii') === '\r\nPRINT 1,1\r\n');
   k('M7 tem TSPL: bit đảo (TSPL in chấm ở bit 0) — chấm đen đầu → 0x7F, ô trắng → 0xFF', t1[dau.length] === 0x7f && t1[dau.length + 1] === 0xff, t1.subarray(dau.length, dau.length + 2).toString('hex'));
   k('M8 TSPL trạng thái: 0x04 het_giay · 0x01 / 0x40 nap_mo · 0x02 ket_giay · 0x80 loi · 0x20 (đang in) san_sang · rỗng mat_ket_noi',
     M.tsplTrangThai([0x04]) === 'het_giay' && M.tsplTrangThai([0x01]) === 'nap_mo' && M.tsplTrangThai([0x40]) === 'nap_mo' && M.tsplTrangThai([0x02]) === 'ket_giay'
