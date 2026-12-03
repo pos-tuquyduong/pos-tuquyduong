@@ -67,7 +67,7 @@ async function main() {
 
   const app = express();
   app.use(express.json());
-  for (const r of ['orders', 'wallets', 'refunds', 'reports', 'settings']) app.use('/api/pos/' + r, require(path.join(MAY_CHU, 'routes', r + '.js')));
+  for (const r of ['orders', 'wallets', 'refunds', 'reports', 'settings', 'signup-codes']) app.use('/api/pos/' + r, require(path.join(MAY_CHU, 'routes', r + '.js')));
   app.use('/api/kh', require(path.join(MAY_CHU, 'routes', 'kh', 'index.js')));
   app.use('/api/pos/thanh-toan', require(path.join(MAY_CHU, 'routes', 'thanh-toan.js')));   // G1: phiên thanh toán giữ ví (giuCho.taoPhien)
   app.use('/api/pos/v2/customers', require(path.join(MAY_CHU, 'routes', 'customers-v2.js')));   // G2: số dư quầy (docKhach)
@@ -190,6 +190,18 @@ async function main() {
     const g = await caiDat({ qua_chao_mung_so_tien: '' });
     k('A1d chủ quán bật 30.000 · 14 ngày → 200; đang bật mà xoá số tiền → 400 (không để "bật mà trống")',
       f.status === 200 && g.status === 400 && g.code === 'CAI_DAT_KHONG_HOP_LE', `${moTa(f)} · ${moTa(g)}`);
+    // Soát vòng 3 (lỗi 3): mỗi vế kiểm một ca mà CHỈ vế đó vi phạm — đang TẮT (vế "bật mà thiếu số" không kích hoạt).
+    const tat = await caiDat({ qua_chao_mung_bat: '0' });
+    const h1 = await caiDat({ qua_chao_mung_so_tien: '-5' });
+    const h2 = await caiDat({ qua_chao_mung_so_ngay: 'abc' });
+    const h3 = await caiDat({ qua_chao_mung_bat: 'true' });
+    const h4 = await caiDat({ qua_chao_mung_so_tien: '' });   // K5: đang tắt thì xoá trống được
+    const giuNguyen = (await so("SELECT COUNT(*) FROM pos_settings WHERE key = 'qua_chao_mung_so_ngay' AND value = '14'")) === 1
+      && (await so("SELECT COUNT(*) FROM pos_settings WHERE key = 'qua_chao_mung_bat' AND value = '0'")) === 1;
+    const lai = await caiDat({ qua_chao_mung_bat: '1', qua_chao_mung_so_tien: '30000', qua_chao_mung_so_ngay: '14' });
+    k('A1e đang TẮT: số tiền −5 → 400; số ngày "abc" → 400; bật "true" → 400 (chỉ "0" / "1"); xoá trống số tiền → 200; giá trị cũ giữ nguyên',
+      tat.status === 200 && [h1, h2, h3].every((r) => r.status === 400 && r.code === 'CAI_DAT_KHONG_HOP_LE') && h4.status === 200 && giuNguyen && lai.status === 200,
+      [tat, h1, h2, h3, h4, lai].map(moTa).join(' | '));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -409,9 +421,20 @@ async function main() {
     await dungVi(s2, { nap: 21000 });
     const b2 = await banVi(s2, 21000, 0);
     k('B5c (K5) đơn 21.000 trả bằng tiền nạp → 21 điểm như hôm nay', b2.status === 200 && (await diemDon(b2.order?.id)) === 21, `${await diemDon(b2.order?.id)} điểm`);
-    const src = fs.readFileSync(path.join(MAY_CHU, 'routes', 'signup-codes.js'), 'utf8');
-    const cau = (src.match(/SELECT id, code, total, status[^']*FROM pos_orders/) || [''])[0];
-    k('B5d nhận điểm bằng mã bill đọc đơn kèm qua_amount (cùng hàm điểm thật trừ phần quà)', /\bqua_amount\b/.test(cau), cau.slice(0, 120));
+    // Soát vòng 3 (lỗi 1): B5d chạy THẬT đường nhận điểm mã bill (thay ca dò chữ). Nhân điểm ×2: đơn quà 15.000 + tiền mặt 6.000 → điểm gốc 6,
+    // nhận mã cộng BÙ tới 6 × 2 = 12 (cộng 6) — tính tay; nếu phần quà bị tính điểm: gốc 21 → 42, cộng 36.
+    for (const [key, v] of [['nhandiem_enabled', 1], ['nhandiem_he_so', 2]]) await datCaiDat(key, v);
+    const s3 = sdtMoi();
+    await dungVi(s3, { qua: 15000 });
+    const b3 = await banVi(s3, 15000, 6000);
+    const ma3 = b3.order?.signup_code;
+    const n3 = ma3 ? await goi('POST', '/pos/signup-codes/nhan-diem', { code: ma3, phone: s3 }) : { status: 'không mã bill' };
+    k('B5d nhận điểm bằng mã bill (×2) trên đơn quà 15.000 + tiền mặt 6.000 → cộng bù 6, tổng điểm đơn 12 (tính tay), không 42',
+      b3.status === 200 && n3.status === 200 && n3.diem_cong === 6 && (await diemDon(b3.order?.id)) === 12,
+      `${moTa(b3)} · mã ${ma3} · ${moTa(n3)} cộng ${n3.diem_cong} · ${await diemDon(b3.order?.id)} điểm`);
+    // Soát vòng 3 (lỗi 2): bất biến I8 (điểm đúng theo tiền trả) chạy trên CHÍNH hai đơn có quà — 0 lệch.
+    const i8 = (await BAT_BIEN.I8(q, {})).filter((x) => [b.order?.code, b3.order?.code].some((c) => c && x.includes(c)));
+    k('B5e bất biến I8 trên hai đơn có quà (đã hoàn quà; đã nhận mã bill) → 0 lệch', !!b.order?.code && !!b3.order?.code && i8.length === 0, i8.join(' | '));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -498,6 +521,15 @@ async function main() {
     k('C1i đối soát toàn bộ: ví chỉ lệch ngăn quà → fixed 1, kết quả có qua_before 0 · qua_after 30.000; ví về quà 30.000',
       tatCa.status === 200 && tatCa.fixed === 1 && dongLech?.qua_before === 0 && dongLech?.qua_after === 30000 && (await vi(sLech)).qua === 30000,
       `${moTa(tatCa)} · fixed ${tatCa.fixed} · ${JSON.stringify(dongLech)}`);
+    // Soát vòng 3 (lỗi 2): phép quà của I4 BẮT được lệch — ngăn quà ≠ sổ (vẫn trong 0…số dư − thưởng, số dư khớp sổ: chỉ vi phạm đúng vế quà).
+    const sI4 = sdtMoi();
+    await dungVi(sI4, { nap: 10000, qua: 30000 });
+    await db.run('UPDATE pos_wallets SET qua = 20000 WHERE phone = ?', [sI4]);
+    const i4 = (await BAT_BIEN.I4(q, {})).filter((x) => x.includes(sI4));
+    const doiI4 = await goi('POST', `/pos/wallets/${sI4}/reconcile`, {});
+    k('C1j ví {nạp 10.000 · quà 30.000} mà ngăn quà bị sửa thành 20.000 → I4 báo ĐÚNG một dòng "quà chào mừng 20.000đ (sổ 30.000đ)"; đối soát xong hết lệch',
+      i4.length === 1 && /quà chào mừng 20\.000đ \(sổ 30\.000đ\)/.test(i4[0]) && doiI4.status === 200 && (await BAT_BIEN.I4(q, {})).every((x) => !x.includes(sI4)),
+      i4.join(' | '));
     k('C1d bất biến I4 · I5 · I6 · I11 = 0 lệch cuối bài', (await lechBB()).length === 0, (await lechBB()).join(' | '));
   });
 
@@ -552,6 +584,17 @@ async function main() {
       toiB.status === 200 && toiB.khach?.qua_chao_mung === null && toiB.khach?.so_du_vi === 0 && (lsB.data || []).some((d) => d.loai === 'qua_het_han' && d.so_tien === -30000)
         && toiA.khach?.qua_chao_mung?.so_tien === 30000,
       `${JSON.stringify(toiB.khach?.qua_chao_mung)} · ${toiB.khach?.so_du_vi} · ${JSON.stringify(lsB.data)} · A ${JSON.stringify(toiA.khach?.qua_chao_mung)}`);
+    // Soát vòng 3 (lỗi 4): mỗi chỗ chốt hết hạn một ca gọi RIÊNG nó (gọi /toi trước che chỗ /vi).
+    const sC = sdtMoi(), sD = sdtMoi();
+    const rC = await dangKy(sC), rD = await dangKy(sD);
+    await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone IN (?, ?)', [doiGiay(getNow(), -1), sC, sD]).catch(() => {});
+    const lsC = await goi('GET', '/kh/vi', null, rC.token);
+    k('D1d App mở THẲNG /vi (chưa gọi /toi) với quà đã hết hạn → /vi có dòng qua_het_han −30.000, qua_chao_mung null',
+      lsC.status === 200 && lsC.qua_chao_mung === null && (lsC.data || []).some((d) => d.loai === 'qua_het_han' && d.so_tien === -30000), `${moTa(lsC)} · ${JSON.stringify(lsC.data)}`);
+    const toiD = await goi('GET', '/kh/toi', null, rD.token);
+    const dD = await dongSo(sD, 'qua_het_han');
+    k('D1e chỉ gọi /toi với quà đã hết hạn → sổ có MỘT dòng qua_het_han −30.000 (ghi ngay lúc đọc)',
+      toiD.status === 200 && dD.length === 1 && Number(dD[0].amount) === -30000, `${moTa(toiD)} · ${JSON.stringify(dD)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
