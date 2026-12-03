@@ -1,6 +1,6 @@
 DANH-GIA-1 — bằng chứng bài thử ĐỎ trên code GỐC (mốc PHIEU 9371d6d, 03.12.2026)
 
-SỐ CA cong_cu/thu_DANHGIA1.js: 73
+SỐ CA cong_cu/thu_DANHGIA1.js: 76
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 134
 SỐ CA cong_cu/thu_GIAODIEN2.js: 111
 SỐ CA cong_cu/thu_GONMENU1.js: 79
@@ -8,15 +8,15 @@ SỐ CA cong_cu/thu_GONMENU2.js: 63
 
 1) thu_DANHGIA1.js (bài MỚI) trên code gốc — lệnh: python3 viec/DANH-GIA-1/dot_bien.py --goc
    (chép server/ + client/src/ về mốc 9371d6d, giữ cong_cu/ ở head; bài chạy trọn, không sập)
-   Kết quả: 10 đạt · 63 hỏng, MÃ THOÁT 1. Các ca ĐỎ tiêu biểu:
+   Kết quả: 11 đạt · 65 hỏng, MÃ THOÁT 1. Các ca ĐỎ tiêu biểu:
      ✗ S1 bật khi chưa có link → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào  — HTTP 200 undefined
      ✗ S2 15 link lạ … → 400, không ghi
      ✗ T1 tắt (chưa cài gì) + có đơn quá giờ: GET /danh-gia → 200, moi null  — HTTP 404 KHONG_TIM_THAY
      ✗ M2 mặc định: đơn ngay SAU 2 giờ → có lời mời  — HTTP 404
      ✗ Q1 chủ quán: nhật ký lời mời  — HTTP 404
      ✗ B1 bước 063 tạo pos_danh_gia_moi …            ✗ B4 pos_danh_gia_moi có trong BACKUP_TABLES
-     ✗ G1…G7 thẻ Cài đặt "Đánh giá Google" chỉ chủ quán
-   (10 ca đạt trên gốc: S3 S4a S4c S4e S8b T3 T5 T6 M0 C2 — các ca "luồng hợp lệ không bị chặn" (K5) và "chưa có tính năng thì không lộ gì"; đúng với code gốc.)
+     ✗ S9 khoảng trắng đầu/cuối, null, mảng (vòng sửa 1 của /ra-soat) · ✗ G1…G8 thẻ Cài đặt "Đánh giá Google" chỉ chủ quán
+   (11 ca đạt trên gốc: S3 S4a S4c S4e S8b S9b T3 T5 T6 M0 C2 — các ca "luồng hợp lệ không bị chặn" (K5) và "chưa có tính năng thì không lộ gì"; đúng với code gốc.)
 
 2) Bài CŨ phải sửa vì thêm nút "Đánh giá Google" vào menu Quản lý + 3 cửa mới ở hợp đồng /api/kh (LUAT_XAY_APP §6.8–6.9:
    chạy bản GỐC của từng bài trên code MỚI → ĐỎ → là bài sửa thường, KHÔNG phải "Bài thử cũ sửa"):
