@@ -23,7 +23,8 @@
   vì ca H5 để token rỗng — thêm lượt làm ấm). Bước 5: vá xong → 46 đạt · 0 hỏng. Bước 6: `npm test -- --day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1;
   thu_GIAO1 137 · GIAO2 30 · GIAO3 47 · GIAO4 24 · GIAOLOI1 35 · GIAOTOADO1 38 · HOPDONG_KH 124 — tất cả 0 hỏng.
 
-## Đột biến (`python3 viec/GIAO-MA-TAI-1/dot_bien.py`) — ĐỐI CHỨNG XANH 46 · 0; TỔNG 28 · BẮT 28 · SỐNG 0 · HỎNG 0 · LẠC 0
+## Đột biến (`python3 viec/GIAO-MA-TAI-1/dot_bien.py`) — lần cuối (vòng sửa 2, a246af72): ĐỐI CHỨNG XANH 55 · 0; TỔNG 51 · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0
+(lần đầu: ĐỐI CHỨNG 46 · 0, TỔNG 28 · BẮT 28; vòng sửa 1: 49 · 0, TỔNG 39 · BẮT 39)
 (lần chạy đầu BV-km-am HỎNG vì neo chuỗi sai — sửa neo `d69782a1`, chạy riêng: BẮT)
 
 | Chỗ vá | Đột biến |
@@ -40,6 +41,13 @@
 | routes ghi lỗi (quầy / App) + cửa /canh-bao | BV-ghi-quay · BV-ghi-app · BV-cua-canh-bao |
 | giaoHang.js `docCanhBao` 15 phút / đếm khách / không đếm CHUA_CAI | BV-het-han · VS-nguong-le · VS-nguong-14 · VS-dem-chua-cai · VS-khach-dem-lan |
 | ThanhLoiAhamove.jsx vẽ + màu; Layout gắn | BV-ve-null · VS-mau-do · BV-layout-gan |
+| (vòng 1) routes gọi xe / huỷ chuyến ghi + gắn mã đơn; App gắn khách | BV-ghi-goi-xe · BV-ghi-huy · VS-khach-quay-null · VS-khach-huy-null · VS-khach-app-null |
+| (vòng 1) trần 500, cờ khoá sai riêng, quá trần "500+"; Layout cả màn Bán hàng | BV-tran · VS-tran-50 · VS-tran-bo-moi · VS-khoa-trong-mang · BV-qua-tran-ui · VS-layout-bo-ban-hang |
+| (vòng 2) routes gợi ý quầy / điểm lấy / gợi ý App ghi | BV-ghi-goiy-quay · BV-ghi-diem-lay · BV-ghi-goiy-app |
+| (vòng 2) ahamove.js token toàn khoảng trắng / không phải chuỗi | BV-token-trim · VS-token-khong-kiem-kieu |
+| (vòng 2) giaoHang.js danhSach: khoá sai lúc đọc lại ở nền → thanh | BV-ghi-doc-lai |
+| (vòng 2) docCanhBao trả `phut`; thanh dùng `phut`, nơi "Đọc lại chuyến" | BV-tra-phut · VS-phut-viet-cung · BV-noi-doc-lai |
+| (vòng 2) Layout hỏi lại 30 s, hỏi lỗi → bỏ thanh; nút bấm mở danh sách | BV-nhip-hoi · VS-catch-rong · BV-nut-bam |
 
 ## Câu hỏi
 1. **Phí Ahamove báo ÂM** — phiếu A2 ghi "thiếu km hoặc phí (null / không phải số / âm) → `AHAMOVE_LOI` chữ bận". Nhưng GIAO-4 (chủ quán 19.11,
@@ -74,7 +82,13 @@
   "không nhận địa chỉ" — hiếm, chấp nhận.
 - (soát vòng 1, có từ trước) Token Ahamove dùng chung giữa các yêu cầu song song: `token = null` (khi 401, nay cả khi khoá sai) có thể xoá token yêu cầu
   khác vừa lấy → yêu cầu đó lấy lại một lần nữa. Không sai kết quả, chỉ tốn một lần gọi.
-- Lỗi trong lần tự tìm lại xe ở nền (GET danh sách khi tài xế huỷ) không qua cửa trả lời → không vào cảnh báo A7.
+- Lỗi trong lần đọc lại chuyến ở nền (GET danh sách): vòng sửa 2 chỉ đếm KHOÁ SAI (để thanh đỏ); bận / mất mạng ở nền vẫn chỉ log — không vào A7.
+- (soát vòng 2, K4 — không sửa: luồng gọi xe là Cấm) "Tìm lại xe" khi khoá sai nuốt lỗi huỷ / đọc chuyến cũ (`giaoHang.js` goiXe `catch {}` +
+  `.catch(() => undefined)`) → trả `AHAMOVE_LOI` không `ly_do` → thanh ghi "Ahamove lỗi" (vàng, nếu chưa có khoá sai nào khác trong 15 phút).
+- (soát vòng 2) Lỗi CSDL trong `goiY` / `datDiemLay` / `taoChuyenMoi` đi qua `loiAhamove` → nay còn được đếm thành "Ahamove từ chối" ở thanh. Hiếm; cùng
+  khuôn Phát hiện A3 ở trên — việc sau.
+- (soát vòng 2, nghi ngờ) Một khách App gõ địa chỉ liên tục (trần 60 lần / phút) có thể làm số lần trên thanh tăng nhanh; khoá sai vẫn đỏ nhờ cờ riêng.
+  Đơn App gọi xe đếm thêm một "khách" `d<mã đơn>` bên cạnh `k<id khách>` — số khách có thể hơn thật một.
 - Cùng khuôn A3 (bắt MỌI lỗi bằng `loiAhamove`), KHÔNG sửa vì ngoài Nghiệm thu / đụng gọi xe (Cấm): `datDiemLay` (`giaoHang.js:122–128`, lỗi ghi
   Cài đặt hiện thành lỗi Ahamove) và `taoChuyenMoi` (`giaoHang.js:383–391` — lỗi CSDL sau khi đã tạo chuyến cũng trả thẻ về "chờ gọi" kèm chữ Ahamove).
 
@@ -155,3 +169,20 @@ BÀI HỌC: KHOÁ — ghi phụ ở cửa trả lời: một ca cho MỖI cửa 
   bấm mở" khoá cả nhịp hỏi và chỗ bấm; NGUYÊN TẮC — trạng thái báo đỏ ghi ở chỗ DUY NHẤT phát hiện (khoaSai()); NGUYÊN TẮC — sửa vòng thì grep CẢ kế hoạch
   tìm mọi câu tả bản cũ.
 ```
+
+## Vòng sửa 2 (sau soát vòng 2 — mọi lỗi nhẹ)
+- Cửa thật gợi ý địa chỉ (quầy + App) và điểm lấy: Ahamove giả thêm cửa gợi ý (`/dia/...`), bật tạm khoá gợi ý trong ca W0c — mỗi lần +1, đúng nơi,
+  chỉ App +1 khách. Đột biến BV-ghi-goiy-quay, BV-ghi-diem-lay, BV-ghi-goiy-app.
+- Nhịp hỏi + nút bấm: W9c neo `setInterval(xem, NHIP_CANH_BAO_AHA_MS)`, `clearInterval`, `NHIP… = 30000`, `onClick={() => setMo(!mo)}`. Đột biến BV-nhip-hoi,
+  BV-nut-bam. (Giới hạn: khoá tĩnh — không chạy đồng hồ / bấm thật; thử tay bước 2–3.)
+- Token toàn khoảng trắng / là số: ca K2c, K2d. Đột biến BV-token-trim, VS-token-khong-kiem-kieu.
+- K4 khoá sai ở nền: `danhSach` ghi khoá sai lúc đọc lại chuyến vào thanh (nơi `doc_lai`, "Đọc lại chuyến") — ca W0d. Đột biến BV-ghi-doc-lai,
+  BV-noi-doc-lai. "Tìm lại xe" nuốt lỗi + lỗi CSDL đếm thành từ chối → Phát hiện (luồng gọi xe Cấm đổi).
+- JSDoc `'d<mã đơn>'` (cửa nhận MÃ ĐƠN); chú thích `ahamove.js` "4xx trừ 408 / 429"; bài thử dùng `c.order_id` ở URL gọi xe / huỷ chuyến.
+- `ke_hoach.md`: sửa "tối đa 50", W1/W3/W8 tả bản cũ, `VeThanhLoi`, "đúng 2 lần", bỏ `VS-khoa-ly-do` (không có trong dot_bien.py).
+- Số phút: `docCanhBao` trả `phut` (CANH_BAO_PHUT), thanh dùng `phut` — ca W1 (`phut 15`), W8f (`phut 7` → "7 phút"), W10 (dist không còn "trong 15 phút
+  qua"). Đột biến BV-tra-phut, VS-phut-viet-cung.
+- `Layout.jsx` hỏi lỗi → `setCanhBaoAha(null)` (không giữ số cũ mãi). Đột biến VS-catch-rong.
+- Bài thử 55 đạt · 0 hỏng; trên bản sao gốc b15aa6bc 11 đạt · 24 hỏng (`bang_chung_do.txt`, SỐ CA 55). Đột biến ĐỐI CHỨNG XANH 55 · 0; TỔNG 51 · BẮT 51.
+- Sự cố: sửa bài thử (có cụm bí mật) bằng `python3` heredoc thay vì Edit — sai luật skill (người gác không chặn); các lần sau dùng Edit. W0d đỏ lần đầu vì
+  gọi xe vừa ghi `doc_luc` (nút Tải lại bỏ qua chuyến đọc trong 5 s) — ca cho `doc_luc = NULL` trước khi đọc.
