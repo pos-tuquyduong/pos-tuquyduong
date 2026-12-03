@@ -41,6 +41,101 @@ Kiểm: `npm test` PASS 162 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ tr�
 Cùng khuôn cảnh báo đó: `GET /in/tom-tat` và `GET /in/lenh` cũng ghi (qua hàm phụ, phép quét không thấy — K4 TU-CHAY-6) → đã ghi
 `// GET-ghi:` + lý do ngay trên route (hàng đợi tính lười theo lượt hỏi; mọi câu ghi có điều kiện, gọi lặp không nhân đôi — B8 canh).
 
+## Đột biến (lần 1–2, 03.12)
+- Lần 1 (`python3 viec/P17/dot_bien.py`): đối chứng thu_P17 70 · 0, thu_tram 27 · 0 xanh → 44/46 bắt. SỐNG `VS-NHAN-KHONG-KIEM-CHANGES` (B8b đua
+  không tất định) → thêm C9 khoá tĩnh câu nhận có điều kiện + kiểm changes. LẠC `BV-CAT-TUNG-LIEN` (neo cắt nửa dòng → bài sập) → sửa neo.
+- Khi xem tiến trình: thấy trình duyệt mồ côi → nghi trạm tắt để sót trình duyệt. Thêm E9 (tắt trạm → trình duyệt tắt theo), E10 (giết thẳng
+  trạm → trình duyệt tự thoát) — cả hai xanh; thử "hồ sơ riêng mỗi lần mở" không dựng được ca đỏ → bỏ (154aa178).
+- Lần 2: 46/47 bắt. SỐNG `BV-TAT-THEO` (bỏ lệnh tắt trình duyệt khi thoát mà E9 vẫn xanh) = lệnh đó THỪA, trình duyệt tự thoát khi ống điều
+  khiển đóng → bỏ lệnh + bỏ đột biến (f52d17a3). Bảng cuối: xem mục đột biến sau vòng sửa.
+
+## Soát độc lập lần 1 (/ra-soat, 03.12) — báo cáo nguyên văn
+KHÔNG ĐẠT
+
+Tóm tắt: các bài thử máy đang có đều xanh: thu_P17 71/0, thu_tram 29/0, `--day-du` PASS 166 · FAIL 0 · CẢNH BÁO 1, dist khớp src. Phần lõi chạy đúng: hàng đợi, khoá trạm, thứ tự in, không tự in lại, mỗi bill in qua trạm ghi đúng một dòng nhật ký. Tìm được 6 lỗi hành vi nằm ngoài vùng bài thử phủ: 3 lỗi chạm luật 4 / luật 5 của bản mẫu và lời phiếu B2; 1 lỗi in lại đơn App cũ; 2 lỗi đường song song. Hồ sơ còn thiếu bằng chứng của bước C3.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/hangDoiIn.js:156 (inLaiLenh đổi lệnh lỗi thành `bo` ngay khi bấm) + :182-183 (tomTat chỉ đếm lệnh `loi`) + client/src/utils/tramIn.js:8-17 (thanh không đọc `tt.may`).
+   - Thanh đỏ và tiếng báo TẮT ngay lúc bấm "In lại", không đợi in lại xong. Phiếu B2 viết "tới khi in lại xong".
+   - Gặp đúng trường hợp hết giấy (bấm In lại mà chưa lắp giấy): tramNhan :122 chỉ trao lệnh cho máy `san_sang`, nên lệnh mới nằm `cho` mãi. Trạm vẫn sống nên thanh im hoàn toàn, quầy tưởng đã in.
+   - Cùng khuôn: máy chưa nhập địa chỉ (hiện `mat_ket_noi`) hoặc máy tem hết giấy trước khi in → mọi lệnh của máy đó chờ im lặng. Trạng thái máy chỉ hiện ở màn Trạm in (index.jsx:95-97). Lỗi A3 ("báo về POS") / B2 chỉ được nửa đường.
+   - Bài thử không có ca "máy het_giay → hiện ở tom-tat", dù kế hoạch §4 dòng A3 đã hứa. — K4 / K3
+2. client/src/pages/TramIn/index.jsx:53-58 + :133-134 ("In bằng máy này"):
+   - (a) Gọi inTay(order) đánh dấu MỌI lệnh `cho` của đơn thành `in_tay` TRƯỚC khi mở hộp in. Người dùng đóng hộp in, hoặc `ordersApi.get` lỗi sau khi inTay đã chạy → lệnh không in mà trạm cũng không in. Trái luật 5 bản mẫu "lệnh in không bao giờ mất".
+   - (b) Mở InvoicePrint không truyền `inLai` và không giới hạn loại tờ. Lệnh chờ là bản in lại (tem ly 2, hoặc bill đã `da_in`) thì máy quầy in lại cả bộ mà KHÔNG có dòng "IN LẠI · LẦN n". Trái luật 4. — K4 / K5
+3. server/utils/hangDoiIn.js:38-41 (đếm `lan` riêng theo từng (đơn, loại, to_so)) + client/src/pages/TramIn/VeTrang.jsx:44:
+   - In lại tem riêng một ly lần đầu qua trạm in ra "IN LẠI · LẦN 1", dù đó là tờ thứ hai của tem đó. Bài thử khoá luôn hành vi sai này (thu_P17 B14b "lan = 1").
+   - Đường trình duyệt dùng con số khác: lanInLai = max(2, số lần in BILL + 1) (InvoicePrint.jsx:184). Tem / phiếu in lại riêng qua trình duyệt nhiều lần không ghi nhật ký, nên số n đứng yên.
+   - Hai đường đếm "LẦN n" lệch nhau: trình duyệt in lại lần đầu là LẦN 2, trạm là LẦN 1; số có thể trùng hoặc lùi. Trái luật 4. — K4
+4. server/utils/khoaTramIn.js:176-178 (`bat_tu = COALESCE(cũ, mới)`) + :183 (thu hồi giữ bat_tu) + hangDoiIn.js:73-76:
+   - Thu hồi khoá rồi tạo khoá mới → mọi đơn App trả trong thời gian khoá bị thu hồi (đã phục vụ, có thể đã in tay qua trình duyệt) đều vào hàng và in lại bill + tem + phiếu pha chế. Pha chế có thể làm ly thừa.
+   - themDonApp chỉ kiểm "chưa có dòng pos_lenh_in", không kiểm pos_invoice_logs.
+   - Phụ: LIMIT 20 (:76) có thể bị 20 đơn không sinh lệnh chiếm chỗ mãi (khi mọi loại tờ bị tắt). — K5 / K4
+5. client/src/pages/TramIn/VeTrang.jsx:39-41: bill qua trạm bỏ qua cài đặt số bản bill (docBoIn `bill.ban`, 1–3). Đường trình duyệt in `ban` × số liên (InvoicePrint.jsx:358-363), nên hai đường in ra số tờ khác nhau. Trái câu "vẽ bằng ĐÚNG mẫu" ở VeTrang.jsx:7. — K4
+6. server/utils/hangDoiIn.js:159 (inLaiLenh chép `nguon: l.nguon`): đang "Tạm dừng in đơn App", nhân viên bấm "In lại" lệnh lỗi của một đơn App thì bị giữ lại. Cùng việc đó làm từ Lịch sử đơn (quayGuiIn, nguồn `quay`) lại in ngay. Hai đường cho kết quả khác nhau. — K5 (nhẹ)
+
+NGHI NGỜ:
+- hangDoiIn.js:139-145: đổi `da_in` và ghiLogHoaDon không nằm trong cùng một giao dịch. Ghi nhật ký lỗi → lệnh đã `da_in` mà không có nhật ký, so_lan_in thiếu một.
+- Số hoá đơn tính bằng COUNT (soHoaDonIn.js:205): trạm thêm một luồng ghi đồng thời với trình duyệt, có thể cấp trùng số. Lỗi đua này có từ trước P17, nay dễ xảy ra hơn.
+- tram_in.js:90: báo `/may/xong` chỉ thử MỘT lần. Mạng chập → sau 120 s lệnh thành lỗi MAT_KET_NOI dù đã in ra giấy → nhân viên in lại thành bản trùng. Gọi lại vài lần là an toàn vì câu ghi có điều kiện `dang_in`.
+- InvoicePrint.jsx:384: guiTram lỗi thì bảo nhân viên "vào Trạm in bấm In bằng máy này", nhưng lệnh chưa vào hàng nên màn Trạm in không có đơn đó. Không có đường quay về in qua trình duyệt ngay trong hộp in.
+- Tạo khoá là quầy chuyển sang trạm ngay (`bat` = có khoá), kể cả khi trạm chưa từng kết nối. Lúc chưa cài xong, mọi lần bấm In chỉ nằm chờ.
+- Thu hồi khoá: lệnh `cho` / `loi` còn lại không hiện với nhân viên thường. tomTat trả `bat:false` (hangDoiIn.js:179), màn Trạm in chỉ ghi "chưa bật" (index.jsx:83-85).
+- Phần quầy chỉ có phép tĩnh dò chuỗi (thu_P17 C4–C7). Dữ liệu guiTram gửi đi (in_lai, so_lien, danh sách tem) không có phép hành vi: ví dụ đột biến `in_lai: false` sẽ SỐNG. — K3
+
+K3: Bài thử đỏ trên gốc là thật (bang_chung_do.txt: thu_P17 1 đạt / 26 hỏng, thu_tram sập). Nhưng phần lớn đỏ vì cửa trả 404, nên giá trị thật nằm ở 47 đột biến trong dot_bien.py. Kết quả chạy đột biến và đối chứng CHƯA được ghi ở đâu: trang_thai.md không có bảng hay số "x/47 bị bắt".
+
+K4 (đã rà, số chỗ):
+- 4 nơi mở InvoicePrint: ManKetThuc, Orders.jsx:1205, TramIn index:133 (lỗi số 2), còn lại là chính file đó. GiaoHang vẫn in qua trình duyệt như kế hoạch nói, nhưng trang_thai chưa ghi.
+- 2 đường ghi nhật ký / số hoá đơn đã dồn về soHoaDonIn.js: settings.js:298 và :319, hangDoiIn.js:144.
+- 12 cửa /api/pos/in, xác thực đúng loại: 2 cửa trạm, 5 cửa nhân viên, 5 cửa chủ quán (bo-cai không cần PIN, chấp nhận được), 1 cửa công khai /tep. Cửa /tep lọc theo danh sách trắng ở in.js:70, không đi ngược thư mục được.
+- Bảo mật: khoá trạm chỉ mở /may/* (bài thử A6). /tram-in/ve không gọi máy chủ (C7). du_lieu chỉ gồm khoá invoice_/store_ (B18). Không thấy lộ giá vốn.
+
+K5: Luồng hợp lệ đã xét: chưa bật trạm, không hỏi được trạm (InvoicePrint :200-202 rơi về trình duyệt), tự mở in sau thanh toán (:419 chờ biết trạm), in lại từ Lịch sử đơn, đơn huỷ / hoàn (dungBoIn bỏ tem + phiếu khi vẽ). Không thấy luồng nào bị chặn oan, trừ lỗi số 6 và phần nghi ngờ về lúc mới tạo khoá.
+
+Đường tiền: không có trường tiền mới. Số hoá đơn không nhân đôi trong một lệnh, vì câu ghi có điều kiện và kiểm changes (hangDoiIn.js:139-141, B4c).
+
+P1: client/src và client/dist cùng commit c2a9e74d; `--day-du` báo "dist đã commit KHỚP với src hiện tại".
+
+K1:
+- trang_thai.md ghi "npm test PASS 162"; mình chạy `--day-du` ra PASS 166, khớp với dòng `--day-du` của trang_thai.
+- Chú thích ở 059_tram_in.js:228 thiếu hai bước `cho → bo` (DON_DA_XOA) và `da_in / in_tay → in lại`.
+- Chú thích VeTrang.jsx:7-8 nói "đúng mẫu" là sai với lỗi số 5.
+
+NGHIỆM THU: 7/13 mục có bằng chứng đủ · mục thiếu hoặc chưa đạt: A3, B2, B3, B4b, C1, C3
+- A1: CÓ (bài thử A0–A7b, T3, T5). Phần cài trên Windows và biểu tượng khay → chủ quán thử tay C4.
+- A2: CÓ (bài thử M1–M3, E3, E5). In ra giấy thật, dao cắt thật → CHƯA KIỂM.
+- A3: THIẾU. Có nhịp báo (T2, E6) nhưng trạng thái máy không lên thanh, không có ca tom-tat (lỗi số 1).
+- B1: CÓ (B5, B5b, B7, B8, B8b).
+- B2: CHƯA ĐẠT. Thanh đỏ tắt khi bấm In lại chứ không phải khi in lại xong (lỗi số 1).
+- B3: CHƯA ĐẠT. Có B12, B13, nhưng "In bằng máy này" có thể làm mất lệnh và in thiếu dòng IN LẠI (lỗi số 2).
+- B4: CÓ (B15–B15d).
+- B4b: CHƯA ĐẠT. LẦN n sai với tem từng ly (lỗi số 3).
+- B5: CÓ (B0, B1, B16), nhưng trạm không theo số bản bill (lỗi số 5).
+- C1: THIẾU bằng chứng nửa sau: thu_P16 và bản mẫu 186 đạt không thấy ghi kết quả chạy.
+- C2: CÓ (thu_tram 29/0).
+- C3: THIẾU: kết quả đột biến, `cong.js chay`, /soat-bao-mat.
+- C4: chỉ chủ quán thử tay được.
+
+ĐƠN GIẢN:
+- (a) Bỏ cờ `in_tay` đánh dấu trước, cho đường in trình duyệt ghi nhận lệnh khi thật sự bấm In; hoặc ít nhất truyền `inLai` và đúng loại tờ của lệnh vào InvoicePrint.
+- (b) Một bộ đếm "LẦN n" duy nhất cho mọi tờ, đặt ở máy chủ, thay cho hai công thức đang có (hangDoiIn.js:38 và InvoicePrint.jsx:184).
+- (c) Bỏ `nguon` khi in lại, hoặc luôn ghi `quay`, để hết điểm lệch của lỗi số 6.
+- (d) thanhTram chỉ cần thêm một vế: có lệnh chờ của máy không sẵn sàng thì hiện vàng.
+- (e) Cờ `--khong-hop-cat` (chỉ dùng cho bài thử) đang nằm trong chương trình trạm thật (tram_in.js:22).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy được dot_bien.py, thu_P16, bản mẫu chay_thu.sh, cong.js (ngoài phạm vi lệnh được phép).
+- Byte trạng thái thật của XP-Q80BS / Q361U, bit đảo TSPL (may_in.js:128 tự ghi "CHƯA thử").
+- Edge thật trên Windows, khay.ps1, DPAPI, bộ cài .cmd.
+- Hành vi trên Turso thật khi các lượt hỏi chạy đua.
+
+BÀI HỌC:
+- KHOÁ: mọi đường in lại (trạm, trình duyệt, "In bằng máy này") phải qua MỘT hàm tính "LẦN n", kèm bài thử so con số giữa các đường.
+- KHOÁ: thanh báo lỗi in chỉ tắt khi lệnh thay thế đã `da_in`, không tắt lúc bấm.
+- NGUYÊN TẮC: "đánh dấu trước, làm sau" trên dữ liệu không bao giờ được mất → phải có đường hoàn lại khi bước sau không xảy ra.
+- NGUYÊN TẮC: khoá / tính năng bật lại sau khi thu hồi thì tính lại mốc bắt đầu, không nối tiếp mốc cũ.
+
 ## Phát hiện
 - Bước nâng cấp trên nhánh này dừng ở 049 (`server/nang_cap/`: 045, 049; không có 046–048, 050–058). Phiếu cấp số 059 — `chay.js` chạy
   theo thứ tự tên, không đòi liền số, nên 059 chạy được; chỉ ghi để chat biết các số giữa có thể nằm ở nhánh khác.
