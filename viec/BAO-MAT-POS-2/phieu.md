@@ -27,6 +27,7 @@
 ## Phạm vi
 - viec/BAO-MAT-POS-2/**
 - server/database.js
+- server/index.js
 - cong_cu/thu_BAOMATPOS2.js
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
@@ -46,3 +47,9 @@ có
 ## Cấm
 - KHÔNG xoá / đổi tài khoản nào đang có; KHÔNG đổi biến môi trường Render; KHÔNG sửa route (lỗi lộ chữ nội bộ ở /login và PUT /permissions/:role là việc khác).
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán duyệt kế hoạch — 03.12.2026 08:10 (chat bàn 45 chép)
+- Duyệt `ke_hoach.md` @16975c5f đúng như viết: A1 phương án A (chỉ gieo khi `pos_users` RỖNG cả bảng; máy mới tinh vẫn admin / admin123, log "đổi mật khẩu
+  ngay"); A2 phương án A (một chỗ chặn trong sanitizeArgs, `THAM_SO_SQL_SAI` 400; cho qua chuỗi · số · bigint · Date · Buffer / TypedArray / ArrayBuffer).
+- THÊM vào Phạm vi `server/index.js` (chủ quán đồng ý đề xuất Phát hiện): bỏ dòng in "admin / admin123" lúc khởi động (index.js:241) — lời gợi ý mật khẩu chỉ
+  còn ở log của chính lần gieo trên kho rỗng. Một ca thử: khởi động kho đã có người dùng → log KHÔNG chứa "admin123". Một đột biến đưa dòng cũ trở lại → BẮT.
