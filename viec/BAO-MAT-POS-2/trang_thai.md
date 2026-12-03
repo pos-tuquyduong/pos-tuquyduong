@@ -111,6 +111,11 @@ BÀI HỌC:
 ## Phát hiện (thêm sau soát vòng 1)
 - README.md:56 còn ghi "Password: admin123" — ngoài Phạm vi; nên sửa thành "tài khoản đầu trên kho rỗng: admin / admin123, đổi ngay".
 - `new Date('ngày hỏng')` làm tham số → libsql ghi NULL, không báo (có từ trước, không do việc này).
+- `data/pos_thu.db` bị ghi mỗi lần chạy `kiem_tra_truoc_khi_giao.js --day-du`, ngay lúc khởi động (ngoài Phạm vi, dừng dò theo lời chủ quán).
+  Đầu ra đo được (script nháp theo dõi mtime 0,2 s một lần trong suốt một lượt `--day-du` @122a0da6):
+  `ĐỔI 2026-12-03T04:14:19.887Z · dòng cuối: (chưa có dòng)` · `ĐỔI 2026-12-03T04:14:20.289Z · dòng cuối: (chưa có dòng)` · `XONG mã 0`.
+  Hệ quả: hai lượt bộ kiểm chạy chồng nhau (vd hook dừng phiên + lượt nền) → `thu_gia_lap` A2 "data/ không đổi" đỏ oan (lần @70e705b5, đổi lúc
+  03:56:16). Chạy riêng thu_gia_lap xanh; thu_BAOMATPOS2 chạy riêng không chạm data/. Chưa tìm ra dòng nào của bộ kiểm ghi tệp.
 - THAM_SO_SQL_SAI ở đa số route ra 500 LOI_MAY_CHU (vd registrations.js qua `loiGhi`: "xem lại đã ghi chưa…" — sai nghĩa với lỗi dữ liệu). Phiếu cho
   "500 / lời chung" và Cấm sửa route; nếu muốn lời đúng nghĩa → việc sau: `loiGhi` / bộ bắt lỗi cuối nhận `code THAM_SO_SQL_SAI` → 400.
 
