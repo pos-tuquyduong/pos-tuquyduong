@@ -64,3 +64,12 @@ có (quyền chỉnh tồn, ghi một giao dịch)
 ## Cấm
 - KHÔNG đổi luật chinhTay / kiểm kê tối / bàn giao (chỉ gọi lại); KHÔNG đổi đường tiền, đơn, giá bán; KHÔNG thêm bước nâng cấp.
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chủ quán duyệt kế hoạch — 03.12.2026 08:10 (chat bàn 45 chép; chủ quán đã chốt hướng 07:22 "đồng ý")
+- Duyệt `ke_hoach.md` @48384910 đúng như viết (A2 phương án A: CÙNG `PUT /kho/nguyen-lieu` thêm `chinh_ton`, một giao dịch; `chinhTayLoat` mới, `chinhTay` cũ để
+  nguyên văn; maGui dò cả kho_phieu lẫn kho_chot; lý do kiểm trong nhánh mới).
+- Điểm 1 đồng ý: ô "Đang có" hiện ĐÚNG số máy chủ dùng (gồm phiếu chờ), kèm chữ nhỏ "gồm phiếu chờ ±x".
+- Điểm 2 đồng ý: gõ bằng số đang hiện = không sửa (không vàng, không gửi); dòng gửi mà máy tính ra không chênh → không vào phiếu KK, vẫn ghi dấu vết kho_chot (Q14).
+- Điểm 3 đồng ý: gõ theo đơn vị HIỆN, không ô chọn đơn vị trong bảng; gói / chai dùng "Chỉnh tồn tay" ở thẻ.
+- Sổ quyết định: QUYET_DINH_CHU_QUAN.md dòng 403 (01.12 "không sửa 'Đang có' trong bảng") đã được thay bằng quyết định 03.12 — chat ghi sổ ở lần ghi sổ kế tiếp
+  (máy không sửa sổ).
