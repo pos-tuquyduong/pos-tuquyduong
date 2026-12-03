@@ -99,8 +99,8 @@ async function chay() {
   }
 }
 
-// Trạm tắt (khay bấm tắt / khởi động lại, Ctrl+C, lỗi lạ) → tắt luôn trình duyệt ẩn, không để sót tiến trình. Bị giết thẳng (TerminateProcess)
-// thì không kịp chạy: khay tắt cả cây tiến trình (taskkill /T), và lần mở sau dùng hồ sơ riêng (ve.js) nên vẫn vẽ được.
+// Trạm tắt (khay bấm tắt / khởi động lại, Ctrl+C, lỗi lạ) → tắt luôn trình duyệt ẩn, không để sót tiến trình. Bị giết thẳng thì không
+// kịp chạy: khay tắt cả cây tiến trình (taskkill /T); trình duyệt cũng tự thoát khi ống điều khiển đóng (bài thử: giết thẳng → không sót).
 process.on('exit', () => { if (trinhDuyet) trinhDuyet.dong(); });
 for (const tin of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(tin, () => process.exit(0));
 process.on('uncaughtException', (e) => { ghiTrangThai({ loi_cuoi: String(e?.message).slice(0, 200) }); process.exit(1); });

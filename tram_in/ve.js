@@ -21,15 +21,9 @@ const timEdge = (chiDinh) => chiDinh || EDGE_MAC_DINH.find((p) => fs.existsSync(
 async function moTrinhDuyet(pos, thuMuc, tuy = {}) {
   const exe = timEdge(tuy.exe);
   if (!exe) throw new Error('KHONG_THAY_EDGE');
-  // Mỗi lần mở một hồ sơ riêng: trình duyệt cũ sót lại (trạm tắt ngang) đang giữ hồ sơ cũ — mở chung hồ sơ thì trình duyệt mới chuyển việc
-  // sang cái cũ rồi thoát, ống điều khiển đóng, trạm vẽ hỏng mãi. Hồ sơ cũ xoá được thì xoá (đang bị giữ thì để lần sau).
-  const goc = path.join(thuMuc, 'edge');
-  fs.mkdirSync(goc, { recursive: true });
-  for (const d of fs.readdirSync(goc)) { try { fs.rmSync(path.join(goc, d), { recursive: true, force: true }); } catch { /* đang bị giữ */ } }
-  const hoSo = path.join(goc, `${process.pid}-${Date.now()}`);
   const co = ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
     '--force-device-scale-factor=1', '--disable-background-networking', '--disable-component-update', '--disable-sync',
-    '--remote-debugging-pipe', `--user-data-dir=${hoSo}`];
+    '--remote-debugging-pipe', `--user-data-dir=${path.join(thuMuc, 'edge')}`];
   if (tuy.khongHopCat) co.push('--no-sandbox');   // chỉ bài thử (máy Linux chạy root)
   const tr = spawn(exe, [...co, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
   const vao = tr.stdio[3];
