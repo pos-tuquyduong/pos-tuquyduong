@@ -1477,12 +1477,14 @@ function getDb() {
  * Nhờ đó tránh lỗi "Unsupported type of value".
  * BAO-MAT-POS-2: object thường / mảng / hàm / symbol / TypedArray khác Uint8Array / DataView làm libsql SẬP CẢ TIẾN TRÌNH (SIGABRT, kho file — đo
  * 03.12) → ném lỗi THAM_SO_SQL_SAI ở đây; route bắt như mọi lỗi CSDL (đa số trả 500 lời chung — `status` chỉ vài chỗ đọc). Cho qua đúng các kiểu
- * đã đo ghi được: chuỗi, số, bigint, Date (libsql đổi thành số), Buffer / Uint8Array, ArrayBuffer (ảnh).
+ * đã đo ghi được: chuỗi, số, bigint, Date (libsql đổi thành số), Buffer / Uint8Array, ArrayBuffer (ảnh). Kiểm KIỂU THẬT bằng util.types (khe trong
+ * của vật), không bằng instanceof — vật giả mượn khuôn mẫu / Proxy qua được instanceof mà vẫn làm sập (soát vòng 2 đo).
  * @param {Array} params
  * @returns {Array}
  */
+const { isDate, isUint8Array, isArrayBuffer } = require('util').types;
 const thamSoHopLe = (v) => v === null || ['string', 'number', 'bigint'].includes(typeof v)
-  || v instanceof Date || v instanceof Uint8Array || v instanceof ArrayBuffer;
+  || isDate(v) || isUint8Array(v) || isArrayBuffer(v);
 function sanitizeArgs(params = []) {
   if (!Array.isArray(params)) return params;
   return params.map(v => {

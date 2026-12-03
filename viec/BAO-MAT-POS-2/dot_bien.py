@@ -34,10 +34,11 @@ DOT_BIEN = [
   ('BV-BO-CHAN-OBJECT', [(DB, NEM, '', 1)], r'✗ T1 '),
   ('VS-CHI-CHAN-MANG', [(DB, 'if (!thamSoHopLe(v)) throw', 'if (Array.isArray(v)) throw', 1)], r'✗ T1 '),
   ('VS-NEM-KHONG-CODE', [(DB, "{ code: 'THAM_SO_SQL_SAI', status: 400 }", '{}', 1)], r'✗ T1 '),
-  ('VS-CHAN-CA-BUFFER', [(DB, ' || v instanceof Uint8Array', '', 1)], r'✗ K2 '),
-  ('VS-NOI-ISVIEW', [(DB, 'v instanceof Uint8Array', 'ArrayBuffer.isView(v)', 1)], r'✗ T1b '),   # soát vòng 1: cho cả TypedArray / DataView qua → SIGABRT
-  ('VS-CHAN-CA-ARRAYBUFFER', [(DB, ' || v instanceof ArrayBuffer', '', 1)], r'✗ K2 '),
-  ('VS-CHAN-CA-DATE', [(DB, '|| v instanceof Date ', '', 1)], r'✗ K1b '),
+  ('VS-CHAN-CA-BUFFER', [(DB, ' || isUint8Array(v)', '', 1)], r'✗ K2 '),
+  ('VS-NOI-ISVIEW', [(DB, 'isUint8Array(v)', 'ArrayBuffer.isView(v)', 1)], r'✗ T1b '),   # soát vòng 1: cho cả TypedArray / DataView qua → SIGABRT
+  ('VS-INSTANCEOF', [(DB, 'isUint8Array(v)', 'v instanceof Uint8Array', 1)], r'✗ T1c '),   # soát vòng 2: vật giả khuôn mẫu / Proxy qua → SIGABRT
+  ('VS-CHAN-CA-ARRAYBUFFER', [(DB, ' || isArrayBuffer(v)', '', 1)], r'✗ K2 '),
+  ('VS-CHAN-CA-DATE', [(DB, '|| isDate(v) ', '', 1)], r'✗ K1b '),
   ('VS-CHAN-CA-BIGINT', [(DB, "['string', 'number', 'bigint']", "['string', 'number']", 1)], r'✗ K1 '),
   ('VS-CHAN-CA-NULL', [(DB, 'v === null || ', '', 1)], r'✗ K1 '),
 ]
