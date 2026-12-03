@@ -339,6 +339,7 @@ async function main() {
       && gn2 === 'diem_lay' && g3 === g2 + 1 && gk3 === gk2 + 1 && gn3 === 'goi_y', J([[g0, gk0], [g1, gk1, gn1], [g2, gk2, gn2], [g3, gk3, gn3], gq.status, dl.status, ga.status]));
     // soát vòng 2: khoá sai gặp lúc ĐỌC LẠI chuyến ở nền (màn Giao hàng tự tải) cũng vào thanh — nơi "doc_lai"
     const [r0] = await dau();
+    await db.run('UPDATE pos_giao_chuyen SET doc_luc = NULL');   // gọi xe vừa ghi doc_luc: giả như đã quá 5 s (nút Tải lại đọc ngay)
     A.luon401 = true;
     const dsGiao = await goi('GET', '/pos/giao-hang?doc_lai=1');
     binhThuong();
