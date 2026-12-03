@@ -69,6 +69,8 @@ function dungAhamoveGia(express) {
   g.post('/v3/accounts/token', (req, res) => {
     A.soToken++;
     if (A.token === 'rong') return res.json({});
+    if (A.token === 'trang') return res.json({ token: '   ' });   // soát vòng 2: token toàn khoảng trắng / không phải chuỗi
+    if (A.token === 'so') return res.json({ token: 12345 });
     if (A.token) return res.status(A.token.st).json({ code: 'INVALID_API_KEY' });
     return req.body.api_key === BI_MAT.api ? res.json({ token: BI_MAT.token + A.soToken }) : res.status(401).json({});
   });
@@ -88,11 +90,14 @@ function dungAhamoveGia(express) {
     return res.json({ order_id: id, status: 'ASSIGNING', order: { total_price: 16000 } });
   });
   g.delete('/v3/orders/:id', (req, res) => { const o = A.chuyen.get(req.params.id); if (o) o.status = 'CANCELLED'; return res.json({}); });
-  g.get('/v3/orders/tracks/:tn', (req, res) => res.status(404).json({}));
+  // gợi ý địa chỉ (cách 1) — soát vòng 2: A.diaChi = Ahamove bận ở cửa gợi ý / chi tiết
+  g.get('/dia/dplaces/web/v2/autocomplete', (req, res) => (A.diaChi ? res.status(503).json({}) : res.json([])));
+  g.get('/dia/gplaces/web/v2/detail', (req, res) => (A.diaChi ? res.status(503).json({}) : res.json([])));
+  g.get('/v3/orders/tracks/:tn',(req, res) => res.status(404).json({}));
   g.get('/v3/orders/:id', (req, res) => { const o = A.chuyen.get(req.params.id); return o ? res.json(o) : res.status(404).json({}); });
   return g;
 }
-const binhThuong = () => Object.assign(A, { token: null, tokenHong: 0, luon401: false, data: null, baoPhi: null, tao: null });
+const binhThuong = () => Object.assign(A, { token: null, tokenHong: 0, luon401: false, data: null, baoPhi: null, tao: null, diaChi: false });
 
 async function main() {
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -161,6 +166,12 @@ async function main() {
   Object.assign(A, { tokenHong: 1, token: { st: 403 } });
   const k2b = await tinhPhi();
   k('K2b lấy token bị 403 → AHAMOVE_KHOA_SAI', laKhoaSai(k2b), J([k2b.status, k2b.j]));
+  for (const [ten, kieu] of [['K2c lấy token trả 200 token toàn khoảng trắng', 'trang'], ['K2d lấy token trả 200 token là SỐ', 'so']]) {
+    binhThuong(); t0 = A.soToken;
+    Object.assign(A, { tokenHong: 1, token: kieu });
+    const r = await tinhPhi();
+    k(`${ten} → AHAMOVE_KHOA_SAI (soát vòng 2)`, laKhoaSai(r) && A.soToken === t0 + 1, J([r.status, r.j, A.soToken - t0]));
+  }
   binhThuong();
   await tinhPhi();   // làm ấm (soát vòng 1): K2b để token rỗng — K3 bắt đầu từ token TỐT để đếm đúng một lần lấy lại
   t0 = A.soToken;
@@ -247,7 +258,7 @@ async function main() {
     return id ? db.queryOne('SELECT * FROM pos_giao_chuyen WHERE order_id = ?', [id]) : null;
   };
   const docThe = (id) => db.queryOne('SELECT * FROM pos_giao_chuyen WHERE id = ?', [id]);
-  const goiXe = (c) => goi('POST', `/pos/giao-hang/${c.id}/goi-xe`, {});
+  const goiXe = (c) => goi('POST', `/pos/giao-hang/${c.order_id}/goi-xe`, {});   // cửa nhận MÃ ĐƠN (goiXe(orderId))
 
   const c1 = await taoDonGiao();
   k('X0 tạo được đơn giao để thử gọi xe', !!c1, J(c1));
@@ -265,7 +276,7 @@ async function main() {
     k('G2 gọi xe khi Ahamove báo km âm → gọi xe bình thường (tim_xe, có mã chuyến) — km âm chỉ chặn ở Tính phí', g2.status === 200 && tg2.trang_thai === 'tim_xe'
       && !!tg2.ma_ahamove, J([g2.status, g2.j, tg2.trang_thai]));
     binhThuong(); A.luon401 = true;
-    const k7 = await goi('POST', `/pos/giao-hang/${c1.id}/huy-chuyen`, { ly_do: 'khách đổi ý' });
+    const k7 = await goi('POST', `/pos/giao-hang/${c1.order_id}/huy-chuyen`, { ly_do: 'khách đổi ý' });
     k('K7 Huỷ chuyến khi khoá sai → 502 AHAMOVE_KHOA_SAI (không còn "không cho huỷ — tài xế đã lấy hàng")', laKhoaSai(k7), J([k7.status, k7.j]));
     binhThuong();
   }
@@ -303,11 +314,37 @@ async function main() {
       binhThuong();
       const ok3 = await goiXe(c3);
       A.luon401 = true;
-      const hc3 = await goi('POST', `/pos/giao-hang/${c3.id}/huy-chuyen`, { ly_do: 'khách đổi ý' });
+      const hc3 = await goi('POST', `/pos/giao-hang/${c3.order_id}/huy-chuyen`, { ly_do: 'khách đổi ý' });
       const [l4, kh4] = await dem();
       k('W0b gọi xe khoá sai (đơn mới) và Huỷ chuyến khoá sai (đơn mới) qua cửa thật → mỗi lần +1 lần, +1 khách', ok3.status === 200 && laKhoaSai(hc3)
         && l3 === l2 + 1 && kh3 === kh2 + 1 && l4 === l3 + 1 && kh4 === kh3 + 1, J([[l2, kh2], [l3, kh3], [l4, kh4], ok3.status, hc3.status]));
     } else k('W0b tạo được 2 đơn giao để thử', false);
+    // soát vòng 2: cửa gợi ý địa chỉ (quầy + App) và điểm lấy hàng — bật tạm khoá gợi ý (cách 1), Ahamove giả bận ở cửa gợi ý
+    binhThuong(); A.diaChi = true;
+    process.env.AHAMOVE_DIA_CHI_URL = process.env.AHAMOVE_BASE_URL + '/dia';
+    process.env.AHAMOVE_DIA_CHI_KHOA = 'ahd_' + ngauNhien();
+    const dau = async () => { const c = await canh(); return [c?.so_lan ?? 0, c?.so_khach ?? 0, c?.ds?.[0]?.nguon]; };
+    const [g0, gk0] = await dau();
+    const gq = await goi('GET', '/pos/giao-hang/dia-chi?q=' + encodeURIComponent('Ngõ'));
+    const [g1, gk1, gn1] = await dau();
+    const dl = await goi('POST', '/pos/giao-hang/diem-lay', { ma_goi_y: 'gy1' });
+    const [g2, gk2, gn2] = await dau();
+    const khId3 = Number((await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES ('0911000074', 'Khách Ba', ?)", [getNow()])).lastInsertRowid);
+    const ga = await goi('GET', '/kh/giao/dia-chi?q=' + encodeURIComponent('Ngõ'), undefined, kyTokenKhach(khId3));
+    const [g3, gk3, gn3] = await dau();
+    delete process.env.AHAMOVE_DIA_CHI_URL; delete process.env.AHAMOVE_DIA_CHI_KHOA;
+    binhThuong();
+    k('W0c lỗi Ahamove ở Gợi ý địa chỉ (quầy), Điểm lấy hàng, Gợi ý địa chỉ (App, khách mới) → mỗi lần +1, đúng nơi; chỉ App +1 khách',
+      gq.status === 502 && dl.status === 502 && ga.status === 502 && g1 === g0 + 1 && gk1 === gk0 && gn1 === 'goi_y' && g2 === g1 + 1 && gk2 === gk1
+      && gn2 === 'diem_lay' && g3 === g2 + 1 && gk3 === gk2 + 1 && gn3 === 'goi_y', J([[g0, gk0], [g1, gk1, gn1], [g2, gk2, gn2], [g3, gk3, gn3], gq.status, dl.status, ga.status]));
+    // soát vòng 2: khoá sai gặp lúc ĐỌC LẠI chuyến ở nền (màn Giao hàng tự tải) cũng vào thanh — nơi "doc_lai"
+    const [r0] = await dau();
+    A.luon401 = true;
+    const dsGiao = await goi('GET', '/pos/giao-hang?doc_lai=1');
+    binhThuong();
+    const cr = await canh();
+    k('W0d khoá sai lúc đọc lại chuyến ở nền → được đếm, nơi doc_lai, loại "Khoá Ahamove sai"; danh sách giao vẫn 200', dsGiao.status === 200
+      && (cr?.so_lan ?? 0) > r0 && cr.ds[0].nguon === 'doc_lai' && cr.ds[0].loai === 'Khoá Ahamove sai' && cr.khoa_sai === true, J([dsGiao.status, r0, cr?.so_lan, cr?.ds?.[0]]));
     binhThuong();
     const s0 = await soLan();
     await tinhPhi();                               // thành công
@@ -334,8 +371,8 @@ async function main() {
     gh.ghiLoiAhamove(loiBan, 'bao_phi', 'k1', T + 3000);
     gh.ghiLoiAhamove(loiBan, 'bao_phi', null, T + 4000);
     const w1 = gh.docCanhBao(T + 5000);
-    k('W1 5 lỗi trong 15 phút (khách k1 hai lần, k2, đơn d7, một lần quầy không khách) → MỘT cảnh báo so_lan 5, so_khach 3, không khoá sai',
-      w1 && w1.so_lan === 5 && w1.so_khach === 3 && w1.khoa_sai === false && Array.isArray(w1.ds) && w1.ds.length === 5
+    k('W1 5 lỗi trong 15 phút (khách k1 hai lần, k2, đơn d7, một lần quầy không khách) → MỘT cảnh báo so_lan 5, so_khach 3, không khoá sai, phut 15',
+      w1 && w1.phut === 15 && w1.so_lan === 5 && w1.so_khach === 3 && w1.khoa_sai === false && Array.isArray(w1.ds) && w1.ds.length === 5
       && J([...w1.loai].sort()) === J(['Ahamove bận', 'Ahamove từ chối']), J(w1));
     const duoi = gh.docCanhBao(T + 15 * PHUT - 1), tren = gh.docCanhBao(T + 15 * PHUT);
     k('W2 lỗi đầu + 14:59.999 vẫn tính (so_lan 5); + 15:00 đúng thì hết (so_lan 4)', duoi?.so_lan === 5 && tren?.so_lan === 4, J([duoi?.so_lan, tren?.so_lan]));
@@ -384,14 +421,17 @@ async function main() {
     ve = mo.exports.ve;
   } catch (e) { k('W8 dựng được ThanhLoiAhamove.jsx để vẽ thử', false, String(e.message).slice(0, 200)); }
   if (ve) {
-    const cb = { so_lan: 3, so_khach: 2, khoa_sai: false, loai: ['Ahamove bận', 'Ahamove từ chối'], ds: [{ luc: '2026-12-03T10:01:02', nguon: 'bao_phi', loai: 'Ahamove bận' }] };
+    const cb = { phut: 15, so_lan: 3, so_khach: 2, khoa_sai: false, loai: ['Ahamove bận', 'Ahamove từ chối'], ds: [{ luc: '2026-12-03T10:01:02', nguon: 'bao_phi', loai: 'Ahamove bận' }, { luc: '2026-12-03T10:00:09', nguon: 'doc_lai', loai: 'Khoá Ahamove sai' }] };
     const rong = ve({ canhBao: null }), co = ve({ canhBao: cb }), moDs = ve({ canhBao: cb, moBanDau: true }), doDo = ve({ canhBao: { ...cb, khoa_sai: true } });
     k('W8a không có cảnh báo → không vẽ gì', rong === '', rong);
     k('W8b có cảnh báo → đúng chữ "Ahamove lỗi 3 lần · 2 khách trong 15 phút qua — Ahamove bận · Ahamove từ chối", lớp vàng, chưa mở danh sách',
       co.includes('Ahamove lỗi 3 lần · 2 khách trong 15 phút qua — Ahamove bận · Ahamove từ chối') && /thanh-loi-aha vang/.test(co) && !co.includes('10:01:02'), co);
-    k('W8c mở → có danh sách lần lỗi (giờ 10:01:02, nơi "Tính phí")', moDs.includes('10:01:02') && moDs.includes('Tính phí'), moDs);
+    k('W8c mở → có danh sách lần lỗi (giờ 10:01:02, nơi "Tính phí"; nơi "Đọc lại chuyến")', moDs.includes('10:01:02') && moDs.includes('Tính phí')
+      && moDs.includes('Đọc lại chuyến'), moDs);
     k('W8d khoá sai → lớp đỏ', /thanh-loi-aha do/.test(doDo) && !/thanh-loi-aha vang/.test(doDo), doDo);
     const tran = ve({ canhBao: { ...cb, so_lan: 500, qua_tran: true } });
+    const bay = ve({ canhBao: { ...cb, phut: 7 } });
+    k('W8f số phút lấy từ máy chủ (phut 7 → "trong 7 phút qua", không "15") — soát vòng 2', bay.includes('2 khách trong 7 phút qua —') && !bay.includes('15 phút'), bay);
     k('W8e quá trần → "Ahamove lỗi 500+ lần"; không quá trần thì không có dấu +', tran.includes('Ahamove lỗi 500+ lần') && !co.includes('3+'), tran);
   }
   const boCT = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -401,11 +441,18 @@ async function main() {
     layout.includes("const coThanhAha = location.pathname === '/' || location.pathname === '/giao-hang';")
     && layout.includes('{coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}') && layout.includes('if (!coThanhAha) return undefined;')
     && /giaoHangApi\.canhBao\(/.test(layout) && !/\bfetch\(/.test(layout), '');
+  // soát vòng 2: khoá nhịp hỏi, lỗi hỏi → bỏ thanh (không giữ số cũ mãi), chỗ bấm mở danh sách
+  const thanh = boCT((() => { try { return fs.readFileSync(tepThanh, 'utf8'); } catch { return ''; } })());
+  k('W9c Layout hỏi lại mỗi 30 giây (setInterval + clearInterval), hỏi lỗi → setCanhBaoAha(null); thanh có onClick mở / đóng danh sách',
+    layout.includes('const NHIP_CANH_BAO_AHA_MS = 30000;') && layout.includes('const h = setInterval(xem, NHIP_CANH_BAO_AHA_MS);')
+    && layout.includes('return () => clearInterval(h);') && layout.includes('.catch(() => setCanhBaoAha(null))') && !layout.includes('.catch(() => {')
+    && thanh.includes('onClick={() => setMo(!mo)}'), '');
   const api = fs.readFileSync(path.join(CL, 'utils', 'api.js'), 'utf8');
   k('W9b api.js: giaoHangApi.canhBao gọi GET /giao-hang/canh-bao', /canhBao: \(\) => api\.get\('\/giao-hang\/canh-bao'\)/.test(api));
   const thuMucDist = path.join(GOC, 'client', 'dist', 'assets');
   const js = fs.readdirSync(thuMucDist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(thuMucDist, f), 'utf8')).join('\n');
-  k('W10 dist đã build: có "trong 15 phút qua" và "/giao-hang/canh-bao"', js.includes('trong 15 phút qua') && js.includes('/giao-hang/canh-bao'));
+  k('W10 dist đã build: có " phút qua — ", "Đọc lại chuyến", "/giao-hang/canh-bao"; KHÔNG còn "trong 15 phút qua" viết cứng', js.includes(' phút qua — ')
+    && js.includes('Đọc lại chuyến') && js.includes('/giao-hang/canh-bao') && !js.includes('trong 15 phút qua'));
 
   ra(`\n${hong ? C.do : C.xanh}${C.dam}GIAO-MA-TAI-1: ${dat} đạt · ${hong} hỏng${C.het}`);
   sv.closeAllConnections?.(); svAha.closeAllConnections?.();
