@@ -137,6 +137,8 @@
 .kho-o-go { font-size: 16px; }
 .kho-o-dv { display: flex; gap: 0.25rem; align-items: center; }
 .kho-o-tick input { width: 1.2rem; height: 1.2rem; }
+/* KHO-SUA-LOAT-2: chữ "Tên" ở tiêu đề bảng sửa là nút sắp A→Z / Z→A */
+.kho-nut-ten { background: none; border: 0; padding: 0.25rem 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; white-space: nowrap; }
 .kho-mo { color: var(--phu); }
 .kho-cu { text-decoration: line-through; color: var(--phu); }
 .kho-hop.kho-hop-ly-do { max-width: 32rem; max-height: 90vh; overflow-y: auto; }
