@@ -297,3 +297,11 @@ Dọn: không đề xuất xoá lời dặn nào lần này.
 `node tu_chay/cong.js chay . a4dcb82a^ HEAD viec/KHO-SUA-LOAT-2` ở HEAD b4ef68e3, cây sạch:
 ✓ CỔNG CHẠY ĐẠT
 HEAD ĐÃ KIỂM: b4ef68e3
+
+## Chat bàn 45 soát lần cuối (03.12.2026)
+- Ghép origin/main 9d1e38ef (sau #136 BUOC-KHOA-1, #137 MAN-KHACH-MENU-1) — dựng lại client/dist.
+- cong_cu/thu_KHOSUALOAT2.js 63 đạt · 0 hỏng (khớp SỐ CA 63)
+- Ghép main: xung đột chỉ ở client/dist (index.html + bundle) → dựng lại dist từ src đã ghép.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 162 · FAIL 1 · CẢNH BÁO 1 — FAIL duy nhất là thu_NDAPI1 (môi trường máy cát như trên).
+- Đọc lại báo cáo 7 mục, soát vòng 1–3 + vòng sửa 4 (chat soát thay), soát bảo mật 0 lỗ, cổng chạy ĐẠT của máy: khớp.
+HEAD ĐÃ KIỂM: 54ccf8fd
