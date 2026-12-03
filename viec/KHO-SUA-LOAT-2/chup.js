@@ -53,6 +53,7 @@ async function main() {
   const tr = await chromium.launch();
   const kq = [];
   const hv = [];
+  hv.push = function (...a) { log('  … ' + a.map(([c, d]) => `${d ? '✓' : '✗'} ${c}`).join(' ')); return Array.prototype.push.apply(this, a); };   // in ngay: kịch bản dừng giữa chừng vẫn thấy bước đã qua
   for (const rong of [390, 820, 1280]) {
     const pg = await tr.newPage({ viewport: { width: rong, height: 900 }, deviceScaleFactor: 1 });
     await pg.addInitScript((t) => localStorage.setItem('pos_token', t), ma);
