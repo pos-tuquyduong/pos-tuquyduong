@@ -15,6 +15,7 @@ const BALANCE_SQL = `
 
 /** Số dư điểm còn hạn + 50 dòng điểm gần nhất. */
 async function layDiemKhach(phone) {
+  await require('./doiQua').hoanTruocKhiDoc(phone);   // DOI-DIEM-1 B5: quà quá hạn chưa dùng → hoàn điểm KHI ĐỌC (nạp muộn: doiQua nạp file này)
   const now = getNow();
   const row = await queryOne(BALANCE_SQL, [phone, now]);
   const history = await query(
@@ -48,7 +49,8 @@ async function layVoucherKhach(phone, tatCa) {
   for (const v of rows) {
     const loi = await xetVoucherConDung(v, { phone });
     if (loi && !tatCa) continue;
-    const status = !loi ? 'available' : loi[0] === 'VOUCHER_DA_DUNG' ? 'used' : loi[0] === 'VOUCHER_HET_HAN' ? 'expired' : 'disabled';
+    // DOI-DIEM-1: voucher đổi điểm quá hạn đã hoàn điểm (status 'hoan_diem') là HẾT HẠN, không phải "đã dùng".
+    const status = !loi ? 'available' : v.trang_thai === 'hoan_diem' || loi[0] === 'VOUCHER_HET_HAN' ? 'expired' : loi[0] === 'VOUCHER_DA_DUNG' ? 'used' : 'disabled';
     const { trang_thai, chu, usage_limit, valid_from, valid_to, ...dong } = v;   // eslint-disable-line no-unused-vars -- cột phụ cho phép xét, trả ra y cũ
     ra.push({
       ...dong,
