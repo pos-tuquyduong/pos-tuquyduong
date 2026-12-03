@@ -172,7 +172,7 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
 }
 
 // ─── GIAO-MA-TAI-1 A7 (chủ quán 03.12 16:40): gộp MỌI lỗi gọi Ahamove trong CANH_BAO_PHUT phút thành MỘT cảnh báo ở quầy ───
-// Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
+// Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi) + khoá sai lúc đọc lại chuyến ở nền (danhSach). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
 // Tuổi so bằng hiệu hai số ms của cùng đồng hồ máy chủ (không so chuỗi giờ đã lưu); `luc` hiển thị theo getNow. Không giữ tên / SĐT / địa chỉ.
 const CANH_BAO_PHUT = 15;
 const CANH_BAO_TOI_DA = 500;    // giữ tối đa 500 lần lỗi mới nhất (bộ nhớ không phình); bỏ lần cũ còn trong 15 phút → qua_tran (quầy hiện "500+")
@@ -183,7 +183,8 @@ const loiGanDay = [];
 const moc = { khoaSai: null, boDi: null };   // ms lần khoá sai cuối (giữ RIÊNG — không bị lỗi khác đẩy ra) · ms lần cuối bị bỏ vì chạm trần
 const conHan = (ms, bayGio) => ms != null && bayGio - ms < CANH_BAO_PHUT * 60000;
 /** l = kq.loi của các hàm trên. Chỉ ghi lỗi gọi Ahamove (không ghi AHAMOVE_CHUA_CAI, AHAMOVE_KHONG_HUY). nguon: bao_phi | goi_y | diem_lay | goi_xe |
- *  huy_chuyen; khach: 'k<id khách App>' | 'd<id chuyến>' | null (quầy Tính phí — đếm vào số lần, không vào số khách). */
+ *  huy_chuyen | doc_lai; khach: 'k<id khách App>' | 'd<mã đơn>' (gọi xe / huỷ chuyến) | null (quầy Tính phí, gợi ý, điểm lấy, đọc lại — đếm vào số
+ *  lần, không vào số khách). */
 function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
   const code = l?.body?.code;
   const loai = code === 'AHAMOVE_LOI' ? LOAI_LY_DO[l.ly_do] || 'Ahamove lỗi' : LOAI_LOI_AHA[code];
@@ -196,7 +197,7 @@ function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
 function docCanhBao(bayGio = Date.now()) {
   const ds = loiGanDay.filter((x) => conHan(x.ms, bayGio));
   if (!ds.length) return null;
-  return { so_lan: ds.length, qua_tran: conHan(moc.boDi, bayGio), so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size,
+  return { phut: CANH_BAO_PHUT, so_lan: ds.length, qua_tran: conHan(moc.boDi, bayGio), so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size,
     khoa_sai: conHan(moc.khoaSai, bayGio), loai: [...new Set(ds.map((x) => x.loai))],
     ds: ds.slice(-CANH_BAO_DS_TOI_DA).reverse().map(({ luc, nguon, loai }) => ({ luc, nguon, loai })) };
 }
@@ -583,7 +584,11 @@ async function danhSach(docLaiNgay = false) {
       .catch((e) => logLoi('doc_lai', c.ma_ahamove, 'ghi kho', e));
     if (g?.changes !== 1) return false;
     const t0 = Date.now();
-    const d = await aha.docChuyen(c.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => { logLoi('doc_lai', c.ma_ahamove, 'đọc Ahamove', e); return false; });
+    const d = await aha.docChuyen(c.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => {
+      logLoi('doc_lai', c.ma_ahamove, 'đọc Ahamove', e);
+      if (e.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove(loiAhamove(e).loi, 'doc_lai');   // GIAO-MA-TAI-1 A7: khoá sai gặp ở nền cũng làm thanh đỏ
+      return false;
+    });
     if (d !== false) await capNhatTuAhamove(c, d).then((kq) => logGiao('doc_lai', c.ma_ahamove, d ? d.trang_thai : '-', kq, t0),
       (e) => logLoi('doc_lai', c.ma_ahamove, 'cập nhật thẻ', e));
     return true;
