@@ -140,3 +140,62 @@ Tên đột biến: BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU, VS-SO-2-SO, BV-SO-TEN, VS
   đúng cách dựng (database.js thật, C10 hai bản database.js), C3 đủ 6 tệp.
 - Không đổi code / bài thử / đột biến → bài thử, đột biến không cần chạy lại; vẫn chạy lại `--day-du` và cổng ở bước 11.4.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . ae1a346^ HEAD viec/BUOC-KHOA-1` ở HEAD be83e13e, cây sạch
+```
+· CẢNH BÁO A16: `cong_cu/thu_BUOCKHOA1.js` chạy trên gốc in 23 ca ≠ 24 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo A16 là đúng dự kiến: trên gốc không có khối bộ kiểm nên C13 in MỘT ca "không có khối" thay vì hai ca C13 + C13b (ghi ở bang_chung_do.txt).
+`node kiem_tra_truoc_khi_giao.js --day-du` ở be83e13e: PASS 160 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước).
+
+## Báo cáo 7 mục
+```
+VIỆC:        BUOC-KHOA-1 — Khoá trùng số bước nâng cấp dữ liệu (bộ kiểm chặn trước khi gộp + bộ chạy dừng ồn ào thay vì bỏ qua im lặng)
+ĐÃ SỬA:      server/nang_cap/chay.js:35-45 — kiemSoBuoc (trùng 3 số đầu / tên .js sai mẫu, đuôi không phân biệt hoa thường; trừ chay.js);
+             chay.js:47-50 — chayNangCap gọi kiemSoBuoc TRƯỚC mọi câu ghi, lỗi → { hong }, không chạy bước nào;
+             chay.js:51-58 — đọc pos_nang_cap MỘT lần vào Map, soDaChay: cùng tên → bỏ qua, tên khác → hong "bước NNN đã chạy là <cũ>, tệp hiện là
+             <mới> — đánh số lại", số chưa có trong Map thì đọc lại; gọi ở nhánh truoc (:65-67) và nhánh trùng khoá (:79-81); chú thích đầu tệp :4-8;
+             kiem_tra_truoc_khi_giao.js — phép "bước nâng cấp không trùng số, đúng mẫu" (khối giữa hai dấu BUOC-KHOA-1) + chayBaiThat thu_BUOCKHOA1;
+             server/middleware/auth.js:50, server/utils/gioiHanMatKhau.js:21 — chú thích "bước 044" → "bước 045" (cột phien_so).
+BÀI THỬ:     cong_cu/thu_BUOCKHOA1.js chạy trên bản chưa vá (python3 viec/BUOC-KHOA-1/dot_bien.py --goc) → ĐỎ 15/23 ở C1–C3c, C4, C4b, C5, C8, C8b,
+             C8c, C9b, C13, C14 (8 ca K5 xanh như phải thế); sau khi vá → XANH 24/24. Đột biến 11/11 BẮT, đối chứng 24/0.
+ĐÃ RÀ K4:    grep "pos_nang_cap" + "continue" trong chay.js → 2 chỗ "số đã chạy → bỏ qua" (nhánh truoc, nhánh trùng khoá), cả hai qua soDaChay;
+             chỗ đọc danh sách tệp bước: 1 (dsTep dùng chung cho kiểm và vòng lặp); grep "(bước|Bước) ?0[0-9]{2}" trong server → 29 dòng, 2 sai đã sửa.
+CHƯA KIỂM:   (1) kho thử Replit data/pos_thu.db không có ở máy mây — nếu từng chạy nhánh trước khi đổi số (21, 30, 31, 38, 44) thì đường kho Replit
+             sẽ 503 sau khi gộp; kiểm bằng `SELECT so, ten FROM pos_nang_cap ORDER BY so` trên Replit trước khi gộp. (2) Render có chỉ triển khai main
+             không — máy không đọc được; kết luận "an toàn cho quầy thật" dựa vào first-parent main 0 đổi tên. (3) dữ liệu pos_nang_cap thật trên Turso.
+             (4) nhánh soDaChay "đọc lại vẫn không có" (null) — không có ca, không đột biến. (5) đường database.js → nangCapHong → 503 khi kiemSoBuoc
+             báo lỗi: database.js không đổi, chỉ có thu_KHO1 B3/B9 phủ đường hỏng chung. (6) thời gian khởi động thật trên Turso (chưa đo).
+GIT:         be83e13e BUOC-KHOA-1: vong sua 4 (LUAT 6.5) — ke_hoach khop code that (soDaChay + Map) va du 24 ca cua bai thu
+             6cd7479d BUOC-KHOA-1: vong sua 2 ho so — bang chung A4 voi git log -m (5 doi ten tren nhanh, 0 tren main), ...
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Nghiệm thu — đếm từng mục
+- A1 kiemSoBuoc thuần, xuất ra: chay.js:35-45, `module.exports = { chayNangCap, kiemSoBuoc }`; ca C1, C2, C2b, C3, C3c, C3b.
+- A2 bộ kiểm: khối kiem_tra_truoc_khi_giao.js (dấu BUOC-KHOA-1), `--day-du` in ✓ "bước nâng cấp server/nang_cap: không trùng số…"; ca C13, C13b, C14.
+- A3 bộ chạy kiểm trước vòng lặp, không ghi pos_nang_cap: ca C4, C4b, C5; đột biến BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU.
+- A4 số đã chạy tên khác: ca C8, C8b, C8c, C9, C9b, C9c; điều kiện bật: bằng chứng git ở mục "Bằng chứng điều kiện bật A4" (first-parent 0 đổi tên); kho thử → CHƯA KIỂM (ghi rõ).
+- A5 chú thích: auth.js:50, gioiHanMatKhau.js:21; grep 29 dòng ở mục "Rà A5".
+- A6 bài thử: cong_cu/thu_BUOCKHOA1.js 24 ca, đỏ trên gốc (bang_chung_do.txt); đủ mọi ca phiếu kể (hai tệp cùng số · tên sai mẫu · không trùng · chạy lại · số đã ghi tên khác · cùng tên · song song · truoc hoãn · phép bộ kiểm giả / thật).
+- A7 đột biến: 11 tên, phủ 7 loại phiếu đòi (bỏ gọi kiemSoBuoc · kiểm sau bước đầu · so 2 số · bỏ so tên · includes · bỏ phép bộ kiểm · bỏ kiểm tên sai mẫu) + 4.
+- A8 `npm test` / `--day-du` 160/0; /ra-soat 3 lần + vòng sửa 4 chat soát thay; `cong.js chay` ✓ CỔNG CHẠY ĐẠT.
+
+## Bài học
+Sự cố của việc này: (a) bằng chứng lịch sử git ghi sai 2 lần — lệnh chạy lúc kho còn NÔNG ra "rỗng", rồi lệnh thiếu `-m` bỏ sót đổi tên trong commit ghép
+(người soát bắt lần 1, 2); (b) ke_hoach không cập nhật theo code / bài sau vòng sửa (soát lần 2, 3); (c) C11 đỏ trên gốc do bài tự so nhầm biến (sửa
+trước khi ghi bằng chứng); (d) người gác chặn 6 lệnh: GIT-KEO (fetch main), G0-NGOAI (ghi /tmp), B-DICHCHU (đích là biến), B-CHUONGTRINH (vòng for),
+B-PHANTICH ×2 (ngoặc giữa lệnh; script nối `&&`) — đều do mình viết lệnh sai luật, đã làm lại đúng; (e) máy chủ phiên khởi động lại, mất báo cáo soát lần 1.
+- **KHOÁ** — (đề xuất, ngoài Phạm vi: `tu_chay/`) cổng / bước 1.3 của /lam-viec: lệnh `git log` dùng làm BẰNG CHỨNG lịch sử phải chạy trên kho KHÔNG nông
+  — thêm vào skill_lam_viec.md: "hồ sơ dẫn `git log` → chạy `git rev-parse --is-shallow-repository` trước, `true` thì unshallow"; ca đỏ: phiếu này
+  (kho nông cho "--diff-filter=R → rỗng" trong khi thật có 5 lần đổi tên).
+- **NGUYÊN TẮC** — (đề xuất KHUON_LOI.md, ngoài Phạm vi) K1: "Bằng chứng lịch sử git: nói rõ phạm vi (mọi commit `-m` hay first-parent main), dán
+  đầu ra nguyên văn, liệt kê thứ bị loại ra và nơi nó có thể đã chạy (kho thử). Đã gây: BUOC-KHOA-1 ghi 'đổi tên → rỗng' (kho nông), rồi '2 lần'
+  (thiếu -m) — thật 5 lần."
+- **NGUYÊN TẮC** — (đề xuất KHUON_LOI.md, ngoài Phạm vi) K4: "Vòng sửa đổi code / bài thử → sửa ke_hoach cùng commit, so TOÀN BỘ bảng ca + mô tả hàm,
+  không chỉ dòng người soát nêu. Đã gây: BUOC-KHOA-1 soát 2 rồi soát 3 cùng một lỗi 'ke_hoach lệch bài'."
+- **BỎ** — C11 so nhầm biến (khongTruoc thay tepThat): lỗi gõ một lần, đã bắt ngay bằng chính lần chạy trên gốc (ca K5 phải xanh mà đỏ).
+- **BỎ** — mất báo cáo soát vì máy chủ phiên khởi động lại: sự cố hạ tầng, đã khởi chạy lại; luật /ra-soat bước 3 ("báo cáo không về") đã đủ.
+- Lệnh bị người gác chặn: đều đúng luật sẵn có (CLAUDE.md, skill) — không đề xuất mới.
+HEAD ĐÃ KIỂM: be83e13e
