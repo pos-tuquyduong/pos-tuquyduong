@@ -422,3 +422,54 @@ SOÁT BẢO MẬT: ĐẠT
   theo thứ tự tên, không đòi liền số, nên 059 chạy được; chỉ ghi để chat biết các số giữa có thể nằm ở nhánh khác.
 - `POST /api/pos/settings/invoice/log` (settings.js) không kiểm `order_id` có thật, trả `err.message` ra ngoài (LUAT §4 "không trả lỗi nội bộ").
   Có từ trước, không thuộc P17 — chỉ ghi.
+
+## Kiểm cuối (03.12, trên f4aeff21)
+- node kiem_tra_truoc_khi_giao.js --day-du: PASS 166 · FAIL 0 · CẢNH BÁO 1 (có từ trước P17); "dist đã commit KHỚP với src hiện tại".
+- node cong_cu/thu_P17.js 108 đạt · 0 hỏng · node tram_in/thu_tram.js 31 · 0 · node cong_cu/thu_P16.js 90 · 0 · bash ban_mau_pos/chay_thu.sh TỔNG 186 đạt · 0 hỏng.
+- python3 viec/P17/dot_bien.py: ĐỘT BIẾN P17: 90/90 bị bắt.
+- node tu_chay/cong.js chay . f26c54e8^ HEAD viec/P17: ✓ CỔNG CHẠY ĐẠT. Cảnh báo A16: thu_P17 trên gốc in 34 ca ≠ 108 ở head — bài dừng sớm
+  trên gốc (chưa có cửa /api/pos/in, bước 059) → đúng loại "dừng sớm trên gốc thì bỏ qua"; bằng chứng đỏ từng vòng ở bang_chung_do.txt.
+- Soát: lần 1, 2, 3 KHÔNG ĐẠT → vòng sửa 1, 2, 4 (SOÁT LẦN CUỐI: chat soát thay). SOÁT BẢO MẬT: ĐẠT.
+
+## Báo cáo 7 mục
+```
+VIỆC:        P17 — Trạm in Windows in thẳng máy bill (ESC/POS) + máy tem (TSPL) qua LAN; hàng lệnh in ở POS, "Tạm dừng in đơn App", in lại bất kỳ đơn
+ĐÃ SỬA:      server/utils/hangDoiIn.js — hàng lệnh pos_lenh_in (quayGuiIn, themDonApp, donHang, tramNhan, tramXong, inLaiLenh, inTay, tomTat, danhSach;
+             một vị từ lenhSauCungTo cho "đã có người in lại" ở 4 chỗ dùng)
+             server/utils/khoaTramIn.js + server/routes/in.js — khoá trạm (băm SHA-256, chủ quán + PIN), cửa trạm /may/nhan, /may/xong, cửa quầy
+             server/nang_cap/059_tram_in.js — bảng pos_tram_in, pos_lenh_in (cột so_lan_in); server/utils/soHoaDonIn.js demLanIn (dùng chung hoaDon.js)
+             tram_in/*.js, khay.ps1, cai_tram_in.cmd — chương trình trạm (vẽ bằng Edge ẩn qua /tram-in/ve, ESC/POS GS v 0 + cắt, TSPL BITMAP, hỏi
+             trạng thái máy, báo xong thử 3 lần)
+             client/src/pages/TramIn/{index,VeTrang}.jsx, components/ThanhTramIn.jsx, InvoicePrint.jsx (gửi trạm, chiLoai/chiLy, báo tờ đã in),
+             utils/tramIn.js (thanhTram, soBao, dangInLai, hoaDonCuaLenh, lenhDaIn, lyCuaLenh, thanGuiTram), utils/hoaDon.js soLanInLai; client/dist build lại
+BÀI THỬ:     cong_cu/thu_P17.js (108 ca) + tram_in/thu_tram.js (31 ca) — đỏ trên bản chưa vá từng vòng (bang_chung_do.txt: lần đầu; vòng sửa 1
+             73 · 19; vòng sửa 2 90 · 9; vòng sửa 4 102 · 4) → sau vá XANH 108 · 0 và 31 · 0; đột biến 90/90 bị bắt
+ĐÃ RÀ K4:    grep "lenhSauCungTo(" server/utils/hangDoiIn.js → 4 chỗ (donHang, inLaiLenh, tomTat so_loi_chua, danhSach co_lenh_sau), đã xử lý hết;
+             grep "xu_ly_boi" client/src/pages/TramIn/index.jsx → 1 chỗ (chỉ hiện tên người bấm), nút + nhãn đi qua dangInLai
+CHƯA KIỂM:   máy in thật (XP-Q80BS, Q361U), Edge / khay / bộ cài trên Windows thật, thời gian vẽ thật (ngân sách 71 s trong 120 s — chưa đo);
+             hộp in trình duyệt với chiLy và hộp hỏi "Đã ra giấy đủ" chỉ có ca dò mã nguồn (C12, C12b, C14), chưa chạy giao diện thật;
+             lượt đua trên Turso thật (B10g dựng trạng thái đua bằng tay, không chạy hai yêu cầu song song); C4 chủ quán thử tay
+GIT:         f4aeff21 P17: đột biến 90/90, soát bảo mật ĐẠT
+             8096fd0d P17: ca B10g (hai người bấm In lại đua nhau) — giữ BV-XU-LY-HAI-LAN
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 0 — chi tiết ở ## Bài học
+```
+
+## Bài học
+KHOÁ
+1. Ca B21c + đột biến BV-IN-LAI-KHI-CO-SAU / BV-CO-LENH-SAU: lệnh lỗi đã có lệnh sau cùng tờ → In lại 409, GET /lenh báo co_lenh_sau.
+2. Ca B22 (BV-LAN-IN-LAI-NUT) và B21d (BV-TEM-CA-DON): hai đột biến người soát lần 3 dựng còn sống — nay bắt.
+3. Ca B10g (BV-XU-LY-HAI-LAN): thêm điều kiện chặn mới làm điều kiện cũ thành "chỉ giữ lượt đua" → đột biến cũ SỐNG; dựng trạng thái đua tất định.
+4. Ca C14 + D18: màn Trạm in dùng MỘT hàm dangInLai cho cả nhãn lẫn nút.
+NGUYÊN TẮC
+1. (K4) Sửa ở máy chủ "khi nào coi là đã xử lý" → grep cả màn hình tìm điều kiện hiện nút / nhãn cùng nghĩa; màn đọc CÙNG vị từ máy chủ trả
+   (cờ), không tự suy từ một cột. Ba vòng soát mới lộ hết vì mỗi vòng chỉ vá chỗ người soát chỉ.
+2. (K1) Chú thích ngân sách thời gian ("tổng < N s") phải dẫn số đo hoặc giới hạn cứng của TỪNG bước; phần chưa đo ghi CHƯA KIỂM.
+BỎ: không.
+
+## Để bạn thử tay (C4) — trên máy tính quầy có trạm in
+1. Rút giấy máy bill → bán một đơn, bấm In → thanh đỏ "hết giấy". Lắp giấy → vào Trạm in bấm "In lại" → bill ra, có dòng "IN LẠI · LẦN 2"
+   (phiếu ghi "LẦN 1" — mã hiện ra "LẦN 2", xem Phát hiện).
+2. Vào Trạm in bấm "Tạm dừng in đơn App" → đơn App không in, thanh vàng đếm số đơn chờ; bấm "In tiếp đơn App" → in ra.
+3. Mở Lịch sử đơn một đơn cũ → In lại chỉ tem ly 2 → máy tem ra đúng tem ly 2, có "IN LẠI".
+
+HEAD ĐÃ KIỂM: f4aeff21
