@@ -95,7 +95,7 @@ async function main() {
   const [p1, p2, p3, p4, p5, p6, p7, p8] = sps;
   const dat1 = (p, cot) => db.run(`UPDATE pos_products SET ${Object.keys(cot).map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...Object.values(cot), p.id]);
   await dat1(p1, { category: 'juice', price: 25000, sort_order: 10 });
-  await dat1(p2, { category: 'juice', price: 30000, sort_order: 20 });
+  await dat1(p2, { category: 'juice', price: 30000, sort_order: 5 });                         // sort_order NHỎ hơn p1 nhưng tên đứng SAU (Hồng < Lục): thứ tự trong nhóm phải theo sort_order, không theo tên
   await dat1(p3, { category: 'juice', price: 20000, sort_order: 15 });                       // sẽ HẾT HÀNG
   await dat1(p4, { category: 'tea', price: 28000, sort_order: 1 });                          // sort_order nhỏ nhất nhưng nhóm Trà đứng SAU Nước ép
   await dat1(p5, { category: 'topping', la_topping: 1, gia_ban_rieng: 15000, price: 10000 }); // topping BÁN RIÊNG
@@ -123,11 +123,11 @@ async function main() {
   k('M6 BỎ món hết hàng (ẩn hẳn)', !ten.includes(p3.name), js(ten));
   k('M7 món chưa có giá (không bán được) không hiện', !ten.includes(p7.name));
   k('M8 thứ tự theo NHÓM như quầy (Nước ép → Trà → Trà sữa → mã lạ), trong nhóm theo sort_order',
-    js(ten) === js([p1.name, p2.name, p4.name, p6.name, p8.name]), js(ten));
+    js(ten) === js([p2.name, p1.name, p4.name, p6.name, p8.name]), js(ten));
   await db.run("UPDATE pos_nhom_mon SET thu_tu = 10 WHERE ma = 'juice'");   // thứ tự do chủ quán xếp (thu_tu) NGƯỢC thứ tự tạo (id): Nước ép xuống sau Trà / Trà sữa
   const tenXep = ((await noiDung()).j.menu || []).map((m) => m.ten);
   await db.run("UPDATE pos_nhom_mon SET thu_tu = 1 WHERE ma = 'juice'");
-  k('M8b chủ quán xếp lại thứ tự nhóm (thu_tu đảo so với id) → màn khách theo thu_tu: Trà → Trà sữa → Nước ép → mã lạ', js(tenXep) === js([p4.name, p6.name, p1.name, p2.name, p8.name]), js(tenXep));
+  k('M8b chủ quán xếp lại thứ tự nhóm (thu_tu đảo so với id) → màn khách theo thu_tu: Trà → Trà sữa → Nước ép → mã lạ', js(tenXep) === js([p4.name, p6.name, p2.name, p1.name, p8.name]), js(tenXep));
   await db.run("UPDATE pos_nhom_mon SET ten = 'Nước ép tươi' WHERE ma = 'juice'");
   const nDoi = (await noiDung()).j.menu || [];
   k('M9 chủ quán đổi tên nhóm → màn khách theo tên MỚI ngay lượt sau', nDoi.find((m) => m.ten === p1.name)?.nhom === 'Nước ép tươi', js(nDoi.slice(0, 1)));
@@ -161,9 +161,10 @@ async function main() {
   let cc = null, loiCc = '';
   try { cc = dungClient(path.join(MK, 'chiaTrang.js')); } catch (e) { loiCc = e.message.split('\n')[0]; }
   k('U0 dựng được chiaTrang.js (hàm thuần chia trang)', !!cc && typeof cc.dungDanhSach === 'function', loiCc);
+  if (!cc) cc = { MON_MOI_TRANG: null, dungDanhSach: () => [] };   // không dựng được → các ca U dưới ĐỎ (không bị bỏ qua): SỐ CA gốc = SỐ CA bản vá (K3, tiền lệ thu_GIAODIEN4b)
   const mon = (n, nhom, anh = null) => Array.from({ length: n }, (_, i) => ({ ten: `${nhom} số ${i + 1}`, gia: 20000 + i * 1000, nhom, anh: i === 0 ? anh : null }));
   const cauHinh = { trang: [{ loai: 'menu', giay: 15, tieu_de: '', noi_dung: '' }], flash: { dang_chay: false }, dia_chi_app: '' };
-  if (cc) {
+  {
     const nd = { ...cauHinh, menu: [...mon(10, 'Nước ép', '/api/pos/products/anh/1/abc'), ...mon(3, 'Trà')] };
     const ds = cc.dungDanhSach(nd);
     k('U1 hằng số MỖI TRANG = 8 món (một chỗ có tên)', cc.MON_MOI_TRANG === 8, String(cc.MON_MOI_TRANG));
@@ -189,7 +190,8 @@ async function main() {
     ve = tr.ve;
   } catch (e) { loiVe = e.message.split('\n')[0]; }
   k('U9 dựng được TrangRanh.jsx để vẽ thử', typeof ve === 'function', loiVe);
-  if (ve) {
+  if (typeof ve !== 'function') ve = () => '';   // như trên: các ca V ĐỎ, không biến mất
+  {
     const nd = { ...cauHinh, menu: [...mon(10, 'Nước ép', '/api/pos/products/anh/1/abc'), ...mon(3, 'Trà')] };
     const h = ve({ nd });
     const dem = (re) => (h.match(re) || []).length;
@@ -197,6 +199,8 @@ async function main() {
     k('V2 tiêu đề trang = tên nhóm "Nước ép" (không còn chữ cứng "Thực đơn" khi có tên nhóm)', /class="mk-to"[^>]*>Nước ép</.test(h) && !/>Thực đơn</.test(h), h.slice(0, 160));
     k('V3 ô có ảnh: <img> đúng đường dẫn, tải lười, vừa khung (object-fit trong CSS)', dem(/<img /g) === 1 && /<img[^>]*src="\/api\/pos\/products\/anh\/1\/abc"/.test(h) && /<img[^>]*loading="lazy"/.test(h), h.slice(0, 300));
     k('V4 ô chưa có ảnh: KHÔNG <img>, hiện CHỮ CÁI ĐẦU của tên món (7 ô) — không ô trống', dem(/class="mk-mon-chu"/g) === 7 && /class="mk-mon-chu"[^>]*>N</.test(h), `${dem(/class="mk-mon-chu"/g)} ô chữ`);
+    const h5 = ve({ nd: { ...cauHinh, menu: [{ ten: 'đào tiên', gia: 1000, nhom: 'X', anh: null }, { ten: '  mơ', gia: 2000, nhom: 'X', anh: null }, { ten: 'Ép', gia: 3000, nhom: 'X', anh: null }] } });
+    k('V4b chữ cái đầu: tên viết thường → VIẾT HOA có dấu ("đào" → Đ), bỏ khoảng trắng đầu ("  mơ" → M), tên đã hoa giữ nguyên', />Đ<\/span>/.test(h5) && />M<\/span>/.test(h5) && />É<\/span>/.test(h5), h5.slice(0, 200));
     k('V5 mỗi ô có tên + giá (8 tên, 8 giá định dạng vi-VN)', dem(/class="mk-mon-ten"/g) === 8 && dem(/class="mk-mon-gia"/g) === 8 && /20\.000đ/.test(h), h.slice(0, 120));
     k('V6 chân màn không còn mã nhóm / chữ "Hết hàng" / dòng danh sách cũ', !/nm_|juice|Hết hàng|mk-het|mk-menu/.test(h) && !/class="mk-mo"/.test(h));
     const h2 = ve({ nd: { ...nd, trang: [{ loai: 'menu', giay: 15 }], menu: mon(3, '') } });
@@ -216,7 +220,9 @@ async function main() {
   k('S3 CSS lưới: ngang 4 cột × 2 hàng, dọc (portrait) 2 × 4; ảnh object-fit: cover; luật lưới có đủ dòng', /\.mk-luoi\s*\{[^}]*repeat\(4[^}]*repeat\(2/.test(css)
     && /@media \(orientation: portrait\)\s*\{\s*\.mk-luoi\s*\{[^}]*repeat\(2[^}]*repeat\(4/.test(css) && /\.mk-mon-anh img\s*\{[^}]*object-fit:\s*cover/.test(css) && luat.length >= 6, luat.length + ' dòng');
   k('S4 CSS ô món chỉ dùng biến màu quán — không mã hex mới', luat.length >= 6 && luat.every((d) => !/#[0-9a-fA-F]{3,8}\b/.test(d)) && /var\(--kem\)/.test(css) && /var\(--do\)/.test(css), luat.filter((d) => /#[0-9a-fA-F]{3,8}\b/.test(d)).join(' | ').slice(0, 160));
-  k('S6 ô món theo ĐỊNH DANH món (tên + ảnh), không theo số thứ tự: cờ ảnh lỗi không kẹt khi danh sách làm mới / dồn món', /<OMon key=\{`[^`]*m\.ten[^`]*m\.anh[^`]*`\}/.test(tr));
+  const bieuThucKey = (tr.match(/<OMon key=\{(`[^`]*`)\}/) || [])[1] || '';
+  k('S6 ô món theo ĐỊNH DANH món (tên + ảnh), KHÔNG kèm số thứ tự: cờ ảnh lỗi không kẹt khi danh sách làm mới / dồn món',
+    /m\.ten/.test(bieuThucKey) && /m\.anh/.test(bieuThucKey) && !/\b(j|i|idx|index)\b/.test(bieuThucKey) && !/\.map\(\(m, \w+\) => <OMon/.test(tr), bieuThucKey);
   k('S7 khung đều: tên chiếm đúng 2 dòng (min-height 2.4em + line-clamp 2) và trang menu có lớp mk-trang-menu (tiêu đề màu vàng)',
     /\.mk-mon-ten\s*\{[^}]*min-height:\s*2\.4em[^}]*-webkit-line-clamp:\s*2\b/.test(css) && /mk-trang mk-trang-menu/.test(tr) && /\.mk-trang-menu \.mk-to\s*\{[^}]*var\(--vang\)/.test(css));
   k('S5 màn đang thu (ManChay.jsx) vẫn nhận <TrangRanh nd> như cũ và không đụng ghép máy / thu', /<TrangRanh nd=\{nd\} \/>/.test(mc) && /<ManThu thu=\{tt\.thu\}/.test(mc));

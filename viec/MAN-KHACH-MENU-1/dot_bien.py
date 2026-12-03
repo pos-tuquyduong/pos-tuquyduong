@@ -57,6 +57,10 @@ DOT_BIEN = [
   ('BV-LOP-TRANG-MENU', [(T, "'mk-trang mk-trang-menu'", "'mk-trang'", 1)], r'✗ S7 '),
   ('BV-MIN-HEIGHT-TEN', [(CSS, " min-height: 2.4em; box-sizing: content-box;", "", 1)], r'✗ S7 '),
   ('VS-LINE-CLAMP-9', [(CSS, "-webkit-line-clamp: 2;", "-webkit-line-clamp: 9;", 1)], r'✗ S7 '),
+  ('VS-KEY-KEM-CHI-SO', [(T, "cur.mon.map((m) => <OMon key={`${m.ten}|${m.anh || ''}`} m={m} />)", "cur.mon.map((m, j) => <OMon key={`${m.ten}|${m.anh || ''}|${j}`} m={m} />)", 1)], r'✗ S6 '),
+  ('VS-SAP-THEO-TEN', [(M, ".sort((a, b) => a.hang - b.hang);", ".sort((a, b) => a.hang - b.hang || a.ten.localeCompare(b.ten, 'vi'));", 1)], r'✗ M8 '),
+  ('VS-CHU-CAI-THO', [(T, "const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';", "const chuCaiDau = (ten) => String(ten)[0] || '';", 1)], r'✗ V4b '),
+  ('VS-CHU-CAI-KHONG-TRIM', [(T, "Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi')", "Array.from(String(ten))[0]?.toLocaleUpperCase('vi')", 1)], r'✗ V4b '),
   # ── CSS ──
   ('VS-LUOI-NGANG-3', [(CSS, "grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));", "grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr));", 1)], r'✗ S3 '),
   ('BV-LUOI-DOC', [(CSS, "@media (orientation: portrait) { .mk-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }\n", "", 1)], r'✗ S3 '),
