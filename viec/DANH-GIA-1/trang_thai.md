@@ -123,6 +123,6 @@ BÀI HỌC:     xem mục "## Bài học"
 - `node tu_chay/cong.js chay . 9371d6d^ HEAD viec/DANH-GIA-1`:
   · CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 125 ca ≠ 134 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
   ✓ CỔNG CHẠY ĐẠT
-  (Giải thích cảnh báo A16: trên code gốc bài HOPDONG_KH chạy tới ca 125 rồi dừng vì ba cửa mới chưa có — đúng ý "đỏ trên gốc"; bản head đủ 134 ca.)
+  (Cảnh báo A16 của cổng chỉ để người xem: số ca trên gốc 125 ≠ 134 ở head. Mình CHƯA kiểm vì sao (nghi bài dừng sớm trên gốc vì thiếu ba cửa mới); bản head chạy đủ 134 ca, xanh.)
 
 HEAD ĐÃ KIỂM: 2f7ea630
