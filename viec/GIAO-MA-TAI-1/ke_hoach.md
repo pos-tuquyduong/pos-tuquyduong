@@ -139,8 +139,10 @@ Báo phí bình thường (H1) · token hết hạn 401 một lần rồi lấy 
   - `khach` ("M khách"): App = `k<khach_id>`; quầy gọi xe / huỷ chuyến = `d<mã đơn>` (đơn giao = một khách); quầy Tính phí / gợi ý / điểm lấy = không gắn
     khách (đếm vào N, không vào M). Không giữ tên / SĐT / địa chỉ trong bộ nhớ.
 - **Cửa** `GET /api/pos/giao-hang/canh-bao` (JWT quầy) → `{ success, canh_bao }`. ~1 dòng.
-- **Quầy** `client/src/components/ThanhLoiAhamove.jsx` (mới, ~50 dòng): phần vẽ `VeThanhLoi({ canhBao, mo, doiMo })` (xuất riêng để bài thử dựng) + phần hỏi
-  `giaoHangApi.canhBao()` mỗi 30 s; gắn trong `Layout.jsx` ngay trên `<Outlet>`, CHỈ khi đường dẫn là `/` (Bán hàng) hoặc `/giao-hang`. Thanh vàng, đỏ khi
+- **Quầy** (ĐÃ ĐỔI lúc làm — `api.js` đọc `localStorage` khi nạp nên esbuild không dựng được trong Node): `client/src/components/ThanhLoiAhamove.jsx`
+  (mới, ~25 dòng) CHỈ VẼ — `export default ThanhLoiAhamove({ canhBao, moBanDau })`; phần hỏi `giaoHangApi.canhBao()` mỗi 30 s nằm trong `Layout.jsx`
+  (`coThanhAha` + `useEffect`), gắn ngay trên `<Outlet>`, CHỈ khi đường dẫn là `/` (Bán hàng) hoặc `/giao-hang`.
+  Vòng sửa 1: bộ nhớ trần 500 lần (không phải 50), cờ khoá sai giữ riêng (`moc.khoaSai`), quá trần → `qua_tran` (quầy hiện "500+"), danh sách trả 20 lần mới nhất. Thanh vàng, đỏ khi
   có khoá sai; chữ "Ahamove lỗi N lần · M khách trong 15 phút qua — <loại nối bằng ' · '>"; bấm → mở / đóng danh sách lần lỗi (giờ · nơi · loại). Không gửi
   gì lên máy chủ khi bấm. `api.js` thêm 1 dòng. Không đụng `BanHangMoi.jsx` / màn Giao hàng (gắn ở Layout).
 - **Ca thử A7** (trong `thu_GIAOMATAI1.js`): W1 3 lỗi (2 App khác khách + 1 quầy gọi xe) trong 15 phút → một cảnh báo `so_lan 3`, `so_khach 3`… (đếm đúng

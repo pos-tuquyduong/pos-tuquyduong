@@ -66,6 +66,15 @@
 - Cùng khuôn A1, không sửa (ngoài Nghiệm thu): khoá GỢI Ý địa chỉ sai (`ahamove.js:132` gọi thẳng `goiTho`) vẫn ra "không nhận địa chỉ"; token bị
   Ahamove trả 403 (không phải 401) không được xoá (`ahamove.js:60`) → lỗi kéo dài tới lúc khởi động lại; `goiXe` (`giaoHang.js:308–315`) nuốt lỗi
   huỷ / đọc chuyến cũ → khoá sai hiện "Không đọc được chuyến cũ ở Ahamove".
+- (soát vòng 1, cho chat hỏi chủ quán) Chữ khoá sai chủ quán chốt bảo "kiểm Cài đặt › Giao hàng", nhưng khoá Ahamove CHỈ nằm ở biến môi trường Render
+  (`ahamove.js:2`; màn Cài đặt › Giao hàng chỉ hiện trạng thái — `client/src/pages/CaiDat/GiaoHang.jsx:69` ghi rõ khoá đặt ở Render). Máy giữ đúng chữ phiếu.
+- (soát vòng 1) Thanh hiện "· 0 khách" khi chỉ quầy Tính phí lỗi (đúng chữ phiếu "M khách"); chữ trắng trên nền `--vang` cùng kiểu dải đơn App
+  (`DonAppNoi.jsx:142`) — tương phản thấp trên điện thoại, chủ quán xem khi thử tay.
+- (soát vòng 1) A3: lỗi định dạng dữ liệu Ahamove không bọc thành mã `AHAMOVE_*` (vd `TypeError` khi đọc gợi ý lạ) nay ra 500 `LOI_MAY_CHU` thay vì
+  "không nhận địa chỉ" — hiếm, chấp nhận.
+- (soát vòng 1, có từ trước) Token Ahamove dùng chung giữa các yêu cầu song song: `token = null` (khi 401, nay cả khi khoá sai) có thể xoá token yêu cầu
+  khác vừa lấy → yêu cầu đó lấy lại một lần nữa. Không sai kết quả, chỉ tốn một lần gọi.
+- Lỗi trong lần tự tìm lại xe ở nền (GET danh sách khi tài xế huỷ) không qua cửa trả lời → không vào cảnh báo A7.
 - Cùng khuôn A3 (bắt MỌI lỗi bằng `loiAhamove`), KHÔNG sửa vì ngoài Nghiệm thu / đụng gọi xe (Cấm): `datDiemLay` (`giaoHang.js:122–128`, lỗi ghi
   Cài đặt hiện thành lỗi Ahamove) và `taoChuyenMoi` (`giaoHang.js:383–391` — lỗi CSDL sau khi đã tạo chuyến cũng trả thẻ về "chờ gọi" kèm chữ Ahamove).
 
@@ -95,3 +104,22 @@ CHƯA SOÁT ĐƯỢC: chưa chạy npm test / --day-du / thu_GIAO* / cả 28 đ�
 BÀI HỌC: KHOÁ — ghi phụ gắn ở cửa trả lời phải có ca qua TỪNG cửa thật + đột biến "bỏ đối số ở cửa X"; KHOÁ — dò tĩnh JSX neo nguyên biểu thức + đột biến
   xoá một vế; NGUYÊN TẮC — trần "tối đa N" mới (kể cả bộ nhớ) phải có ca chạm trần; NGUYÊN TẮC — nhật ký hợp đồng chỉ liệt kê cửa đã lần đường tới goi().
 ```
+
+## Vòng sửa 1 (sau soát vòng 1)
+- Lỗi 1–2 (cửa thật gọi xe / huỷ chuyến / số khách): thêm ca W0b (gọi xe khoá sai + Huỷ chuyến khoá sai qua cửa thật, mỗi đơn mới +1 khách), W0a kiểm
+  thêm số khách (quầy Tính phí không gắn khách, App +1). Đột biến BV-ghi-goi-xe, BV-ghi-huy, VS-khach-quay-null, VS-khach-huy-null, VS-khach-app-null.
+- Lỗi 3 (trần 50): đổi sang trần 500 + cờ khoá sai giữ riêng + `qua_tran` (quầy "500+") + danh sách 20 lần mới nhất (`giaoHang.js` A7). Ca W11 (đúng 500 /
+  lần 501 — lần MỚI nhất đứng đầu, khoá sai bị đẩy ra vẫn đỏ), W8e ("500+"). Đột biến BV-tran, VS-tran-50, VS-tran-bo-moi, VS-khoa-trong-mang, BV-qua-tran-ui.
+- Lỗi 4 (W9 xanh oan): neo nguyên biểu thức `coThanhAha` + chỗ gắn + `if (!coThanhAha)`. Đột biến VS-layout-bo-ban-hang.
+- Lỗi 5 (K3 tên ca): làm ấm token trước K3, so BẰNG 1 lần lấy token.
+- Lỗi 6 (hợp đồng v27): bỏ "và GET /giao/dia-chi" — ghi rõ gợi ý dùng khoá riêng, không ra mã này.
+- Lỗi 7 (ke_hoach mục 8 lệch code): sửa mô tả + ghi rõ đã đổi cách làm.
+- Nghi ngờ "chú thích kh/giao.js" — thêm một dòng ở đầu file.
+- Bài thử: 49 đạt · 0 hỏng; chạy lại trên bản sao gốc b15aa6bc: 11 đạt · 21 hỏng (`bang_chung_do.txt`, SỐ CA 49). Đột biến: ĐỐI CHỨNG XANH 49 · 0;
+  TỔNG 39 · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+## Thử tay (chủ quán, trên điện thoại — giao diện A7)
+1. Mở màn Bán hàng khi Ahamove đang bình thường → KHÔNG có thanh nào mới.
+2. Khi quầy gặp lỗi Ahamove (vd Tính phí ra "Máy chủ Ahamove đang bận…"), trong ≤ 30 giây màn Bán hàng / Giao hàng hiện thanh vàng "Ahamove lỗi 1 lần · 0 khách
+   trong 15 phút qua — Ahamove bận"; bấm vào thanh → hiện giờ · nơi · loại; bấm lần nữa → đóng.
+3. 15 phút không có lỗi mới → thanh tự mất (tải lại trang hoặc chờ ≤ 30 giây).
