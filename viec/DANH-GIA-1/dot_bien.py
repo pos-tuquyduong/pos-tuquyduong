@@ -40,6 +40,7 @@ DOT_BIEN = [
   ('BV-BO-KIEM-KHOANG-TRANG', [(DG, 'if (bay) return', 'if (false) return', 1)], r'✗ S9 '),
   ('VS-KIEM-QUEN-NULL-MANG', [(DG, "!['string', 'number'].includes(typeof settings[x]) || ", '', 1)], r'✗ S9 '),
   ('VS-KIEM-CHI-TRIM-DAU', [(DG, 'String(settings[x]) !== String(settings[x]).trim()', 'String(settings[x]) !== String(settings[x]).trimEnd()', 1)], r'✗ S9 '),
+  ('VS-KIEM-BO-QUA-CONG-TAC', [(DG, 'const bay = co.find((x) =>', 'const bay = co.filter((x) => x !== KHOA.BAT).find((x) =>', 1)], r'✗ S9c '),
   ('VS-KHOA-LA-LOT', [(DG, "const la = co.find((x) => !Object.values(KHOA).includes(x));", 'const la = null;', 1)], r'✗ S7 '),
   ('BV-BO-CHI-CHU-QUAN-SETTINGS', [(ST, "&& req.user.role !== 'owner') {\n      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google'", "&& false) {\n      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google'", 1)], r'✗ S8 '),
   # ── A2: tắt thì không có gì ──

@@ -180,6 +180,8 @@ async function main() {
   k('S9 giá trị có khoảng trắng đầu / cuối, null, mảng → 400, không ghi khoá nào (cổng kiểm và chỗ ghi cùng một giá trị — K4)', bam.length === 0, bam.join(' | '));
   r = await put({ danh_gia_bat: '1', danh_gia_link: LINK, danh_gia_sau_gio: 24, danh_gia_cach_ngay: '30', danh_gia_cau_moi: 'Cảm ơn bạn' });
   k('S9b giá trị sạch (chữ, số) → 200 và ghi nguyên (K5)', r.status === 200 && (await kho()).danh_gia_sau_gio === '24' && (await kho()).danh_gia_link === LINK, `HTTP ${r.status}`);
+  r = await put({ danh_gia_bat: '1 ' });
+  k('S9c kho ĐÃ có link hợp lệ: công tắc "1 " (thừa dấu cách) → 400, không ghi (mã cũ ghi "1 " rồi tắt im lặng)', r.status === 400 && (await kho()).danh_gia_bat === '1', `HTTP ${r.status}`);
   await xoaCaiDat();
   r = await put({ danh_gia_link: LINK }, tkQl);
   k('S8 người quản lý (không phải chủ quán) sửa danh_gia_* → 403 CHI_CHU_QUAN, không ghi', r.status === 403 && r.j.code === 'CHI_CHU_QUAN' && !Object.keys(await kho()).length, `HTTP ${r.status} ${r.j.code}`);
