@@ -1,0 +1,31 @@
+MAN-KHACH-MENU-1 — bằng chứng ĐỎ trên cây gốc 58fefef (commit PHIEU), bài thử HIỆN TẠI chạy trong cây đó
+Lệnh: python3 viec/MAN-KHACH-MENU-1/dot_bien.py --cay-goc 58fefef   (chạy lại sau vòng sửa 2)
+
+== CÂY GỐC 58fefef · cong_cu/thu_MANKHACHMENU1.js: thoát 1
+   ✗ M1 mỗi món CHỈ có ten · gia · nhom · anh (không lộ tồn / giá vốn / cờ nội bộ / mã nhóm)  — {"ten":"Công thức 4","gia":28000,"nhom":"tea","het":false}
+   ✗ M2 `nhom` là TÊN từ bảng nhóm — không còn mã (juice / tea / nm_…)  — ["tea","topping","juice","juice","juice","khong_co_nhom","nm_89b7qs"]
+   ✗ M3 món thuộc mã nhóm lạ (không có dòng nhóm) → nhom rỗng, KHÔNG lộ mã
+   ✗ M4 `anh` = đường dẫn ảnh của docAnhMon cho món có ảnh; món chưa có ảnh = null
+   ✗ M5 BỎ topping — kể cả topping bán riêng
+   ✗ M6 BỎ món hết hàng (ẩn hẳn)
+   ✗ M8 thứ tự theo NHÓM như quầy
+   ✗ M9 chủ quán đổi tên nhóm → màn khách theo tên MỚI
+   … (+ các dòng ✗ còn lại: M8b, U0–U8, V1–V9, S1–S4, S6, S7 — vòng sửa 2: ca U/V không còn bị bỏ qua khi không dựng được, nên số ca gốc = số ca bản vá = 43)
+   TỔNG: 11 đạt · 32 hỏng
+
+== CÂY GỐC 58fefef · cong_cu/thu_MANKHACH1.js: thoát 1
+   ✗ C2 menu lấy từ POS: giá đúng; món tồn 0 ẨN HẲN khỏi thực đơn (MAN-KHACH-MENU-1, chủ quán 03.12); không lộ số tồn / giá vốn
+   TỔNG: 52 đạt · 1 hỏng
+
+== CÂY GỐC 58fefef · cong_cu/thu_KHO3a.js: thoát 1
+   ✗ B3b màn khách ẨN món NGAY khi phiên khác giữ chai cuối (không chờ bộ nhớ 20 s)  — false → false
+   TỔNG: KHO-3a: 145 đạt · 1 hỏng · tổng 146 ca
+
+== CÂY GỐC 58fefef · cong_cu/thu_NHOMMON1.js: thoát 1
+   ✗ Q3b tắt App, bật quầy → món VẪN trên màn khách; nhom là TÊN nhóm (MAN-KHACH-MENU-1), không phải mã
+   TỔNG: 49 đạt · 1 hỏng
+
+SỐ CA cong_cu/thu_MANKHACHMENU1.js: 43
+SỐ CA cong_cu/thu_MANKHACH1.js: 53
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_NHOMMON1.js: 50

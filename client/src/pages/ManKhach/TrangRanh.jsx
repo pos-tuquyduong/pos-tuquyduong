@@ -1,25 +1,26 @@
 /**
- * Nội dung lúc rảnh: chạy vòng các "trang" quán đã cài (thứ tự, bật / tắt, số giây do máy chủ trả trong `nd.trang`).
- * Trang không có gì để hiện thì bỏ qua (Giờ vàng không chạy, chưa có địa chỉ App, menu rỗng). Trang "ảnh" chờ KH-SP-2: chưa vẽ.
+ * Nội dung lúc rảnh: chạy vòng các "trang" quán đã cài (cách chia trang ở chiaTrang.js). Trang "Thực đơn" (MAN-KHACH-MENU-1): lưới ô món
+ * 4 × 2 (ngang) / 2 × 4 (dọc), mỗi ô ảnh · tên · giá; chưa có ảnh hoặc ảnh lỗi → khung kem + chữ cái đầu. Trang "ảnh" chờ KH-SP-2: chưa vẽ.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { qrSvg } from '../../utils/veQr';
+import { dungDanhSach } from './chiaTrang';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
-const TEN_NHOM = { juice: 'Nước ép', tea: 'Trà' };
-const MON_MOI_TRANG = 12;
+const chuCaiDau = (ten) => Array.from(String(ten).trim())[0]?.toLocaleUpperCase('vi') || '';
 
-/** Danh sách "màn" thật sự hiện được, theo thứ tự quán cài; menu dài tách nhiều màn, mỗi màn đủ số giây của trang. */
-function dungDanhSach(nd) {
-  const ra = [];
-  for (const t of nd?.trang || []) {
-    if (t.loai === 'menu') {
-      for (let i = 0; i < nd.menu.length; i += MON_MOI_TRANG) ra.push({ ...t, mon: nd.menu.slice(i, i + MON_MOI_TRANG) });
-    } else if (t.loai === 'flash' && nd.flash?.dang_chay) ra.push({ ...t, flash: nd.flash });
-    else if (t.loai === 'qr_app' && nd.dia_chi_app) ra.push({ ...t, dia_chi: nd.dia_chi_app });
-    else if (t.loai === 'chu' && (t.tieu_de || t.noi_dung)) ra.push(t);
-  }
-  return ra;
+/** Một ô món. Ảnh lỗi / mạng chậm không vỡ trang: onError → chữ cái đầu (ảnh tải lười). */
+function OMon({ m }) {
+  const [hong, setHong] = useState(false);
+  return (
+    <div className="mk-mon">
+      <div className="mk-mon-anh">
+        {m.anh && !hong ? <img src={m.anh} alt="" loading="lazy" onError={() => setHong(true)} /> : <span className="mk-mon-chu">{chuCaiDau(m.ten)}</span>}
+      </div>
+      <div className="mk-mon-ten">{m.ten}</div>
+      <div className="mk-mon-gia">{vnd(m.gia)}</div>
+    </div>
+  );
 }
 
 export default function TrangRanh({ nd }) {
@@ -39,16 +40,11 @@ export default function TrangRanh({ nd }) {
 
   if (!cur) return <div className="mk-giua"><div className="mk-to">Xin chào quý khách</div></div>;
   return (
-    <div className="mk-trang" key={i}>
+    <div className={cur.loai === 'menu' ? 'mk-trang mk-trang-menu' : 'mk-trang'} key={i}>
       {cur.loai === 'menu' && (
         <>
-          <div className="mk-to">Thực đơn</div>
-          <div className="mk-menu">
-            {cur.mon.map((m, j) => (
-              <div key={j} className="mk-dong"><span className={m.het ? 'mk-het' : ''}>{m.ten}{m.het && <span className="mk-ten-het">Hết hàng</span>}</span><span>{vnd(m.gia)}</span></div>
-            ))}
-          </div>
-          {cur.mon.some((m) => m.nhom) && <div className="mk-mo">{[...new Set(cur.mon.map((m) => TEN_NHOM[m.nhom] || m.nhom).filter(Boolean))].join(' · ')}</div>}
+          <div className="mk-to">{cur.nhom || 'Thực đơn'}</div>
+          <div className="mk-luoi">{cur.mon.map((m) => <OMon key={`${m.ten}|${m.anh || ''}`} m={m} />)}</div>
         </>
       )}
       {cur.loai === 'flash' && (

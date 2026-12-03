@@ -404,7 +404,7 @@ async function main() {
   const loGiu = await napTP(spGiu, 1);
   await chay('B3b', async () => {
     const manKhach = require(path.join(MAY_CHU, 'utils', 'manKhach.js'));
-    const hetMK = async () => (await manKhach.noiDung()).menu.find((m) => m.ten === spGiu.ten)?.het;
+    const hetMK = async () => !(await manKhach.noiDung()).menu.some((m) => m.ten === spGiu.ten);   // MAN-KHACH-MENU-1: món hết hàng ẨN HẲN khỏi thực đơn (trước: cờ het)
     const mkTruoc = await hetMK();   // đọc một lần TRƯỚC khi giữ (bộ nhớ cũ 20 s sẽ giữ bản này)
     const a = await taoPhienQuay([mon(spGiu, 1)]);
     k('B3b phiên A (tiền mặt) giữ chai cuối → 200', la(a, 200), moTa(a));
@@ -412,7 +412,7 @@ async function main() {
     k('B3b menu quầy hiện 0, App con_hang false (phần đang giữ đã trừ)', tren(mq, spGiu)?.stock_quantity === 0 && ma.find((x) => x.ma === maCua(spGiu))?.con_hang === false,
       `${tren(mq, spGiu)?.stock_quantity} / ${ma.find((x) => x.ma === maCua(spGiu))?.con_hang}`);
     const mkSau = await hetMK();
-    k('B3b màn khách thấy "hết" NGAY khi phiên khác giữ (không chờ bộ nhớ 20 s)', mkTruoc === false && mkSau === true, `${mkTruoc} → ${mkSau}`);
+    k('B3b màn khách ẨN món NGAY khi phiên khác giữ chai cuối (không chờ bộ nhớ 20 s)', mkTruoc === false && mkSau === true, `${mkTruoc} → ${mkSau}`);
     const b = await taoPhienQuay([{ product_id: spGiu.id, quantity: 1 }]);
     k('B3b phiên B (món theo product_id) → HET_HANG', la(b, 400, 'HET_HANG'), moTa(b));
     const tm = await banTM([mon(spGiu, 1)]);
