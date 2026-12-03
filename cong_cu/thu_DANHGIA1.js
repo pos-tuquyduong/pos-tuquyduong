@@ -370,7 +370,7 @@ async function main() {
   k('B2 chạy lại bước 063 → không lỗi, không đổi dòng nào', lan2 === 'ok', lan2);
   let trung = 'khong loi';
   try { await db.run('INSERT INTO pos_danh_gia_moi (khach_id, don_id, moi_luc) VALUES (?, ?, ?)', [a.id, hangA.don_id, getNow()]); } catch { trung = 'loi'; }
-  k('B3 don_id UNIQUE: một đơn chỉ một lời mời', trung === 'loi');
+  k('B3 don_id UNIQUE: một đơn chỉ một lời mời (có bảng, chèn đơn thứ hai của cùng đơn bị từ chối)', cot.length > 0 && hangA.don_id != null && trung === 'loi');
   const backup = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
   k('B4 pos_danh_gia_moi có trong BACKUP_TABLES (sao lưu)', /name:\s*'pos_danh_gia_moi'/.test(backup));
 
