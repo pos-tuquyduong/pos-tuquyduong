@@ -464,12 +464,12 @@ async function main() {
       await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách G', ?) ON CONFLICT(phone) DO NOTHING", [sdt, getNow()]);
       return goi('POST', '/pos/thanh-toan/pin', { phone: sdt, pin: PIN, pin_lai: PIN });
     };
-    const phien = (sdt) => goi('POST', '/pos/thanh-toan/phien', { don: { items: [mon()], customer_phone: sdt, customer_name: 'Khách G' },
-      cach: 'ck_tay', tru_tai_khoan: true, pin: PIN });
+    const phien = (sdt, cach = 'ck_tay') => goi('POST', '/pos/thanh-toan/phien', { don: { items: [mon()], customer_phone: sdt, customer_name: 'Khách G' },
+      cach, tru_tai_khoan: true, pin: PIN });
     const sHet = sdtMoi(), sCon = sdtMoi();
     for (const x of [sHet, sCon]) { await khachPin(x); await dungVi(x, { nap: 10000, qua: 30000 }); }
     await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [doiGiay(getNow(), -1), sHet]).catch(() => {});
-    const pHet = await phien(sHet), pCon = await phien(sCon);
+    const pHet = await phien(sHet), pCon = await phien(sCon, 'tai_khoan');   // đủ trả cả đơn → cách tai_khoan (ck_tay sẽ bị CACH_KHONG_KHOP)
     k('G1a phiên trừ tài khoản (đơn 21.000) trên ví nạp 10.000 + quà 30.000 ĐÃ HẾT HẠN (chưa ai đọc) → giữ đúng 10.000, còn 11.000 chuyển khoản',
       pHet.status === 200 && Number(pHet.phien?.giu_vi) === 10000 && Number(pHet.phien?.con_lai) === 11000, `${moTa(pHet)} · ${JSON.stringify(pHet.phien || null)}`);
     k('G1b (K5) cùng ví nhưng quà CÒN hạn → giữ đủ 21.000 (quà dùng được ở phiên)', pCon.status === 200 && Number(pCon.phien?.giu_vi) === 21000,
