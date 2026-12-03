@@ -45,5 +45,10 @@ CHẠY LẠI sau vòng sửa 2 (bài thử ở a0143860, cùng bản sao cây g�
   (W0c, W0d, W8c, W8f mới cần hàm A7 — trên gốc không chạy vì W0 / W8 đỏ)
   GIAO-MA-TAI-1: 11 đạt · 24 hỏng   (mã thoát 1)
 
-SỐ CA cong_cu/thu_GIAOMATAI1.js: 55
-(trên code đã vá ở a246af72: GIAO-MA-TAI-1: 55 đạt · 0 hỏng — vòng sửa 2 thêm K2c, K2d, W0c, W0d, W8f, W9c; W1, W8c, W10 siết lại; vòng 1: 49)
+CHẠY LẠI sau vòng sửa 4 (bài thử ở 53def9f5, cùng bản sao cây gốc b15aa6bc):
+  cùng 24 dòng ✗ như vòng sửa 2 (H6 mới XANH trên gốc — ca "không chặn oan": đứt mạng lúc lấy token giữ chữ bận; W0e–W0g cần hàm A7 — không chạy trên gốc)
+  GIAO-MA-TAI-1: 12 đạt · 24 hỏng   (mã thoát 1)
+  Trên code CHƯA vá vòng 4 (HEAD 53def9f5, chỉ có bài mới): ✗ W0f (phí huỷ ở nền), ✗ W0g (tin báo) — 57 đạt · 2 hỏng.
+
+SỐ CA cong_cu/thu_GIAOMATAI1.js: 59
+(trên code đã vá ở e4b40d04: GIAO-MA-TAI-1: 59 đạt · 0 hỏng — vòng sửa 4 thêm H6, W0e, W0f, W0g; W0a, W9c siết lại; vòng 2: 55; vòng 1: 49)
