@@ -360,7 +360,32 @@ hạn cứng của từng bước.
 Phiên chính quyết: lỗi 1 "NẶNG" theo nghĩa in trùng nhưng KHÔNG đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm → theo LUAT_XAY_APP
 §6.5 làm vòng sửa 4 ngay trong phiếu (đúng các lỗi lần soát nêu + ca thử + đột biến), không gọi agent soát nữa.
 
+## Vòng sửa 4 (03.12) — chat soát thay (LUAT_XAY_APP §6.5)
+Soát lần 3 còn 1 lỗi "NẶNG" theo nghĩa in trùng + 5 NHẸ; KHÔNG lỗi nào đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm → làm vòng sửa 4
+ngay trong phiếu, đúng các lỗi lần soát nêu + ca thử + đột biến, không gọi agent soát nữa. Bài thử trước: 4721739b (đỏ 102 · 4 — bang_chung_do.txt).
+Mã: 90e76446. Đột biến: 2f7cdd9a.
+1. Một vị từ "đã có người in lại" (lỗi 1): máy chủ `inLaiLenh` chặn (409 DA_XU_LY) lệnh lỗi đã có lệnh SAU cùng tờ — điều kiện nằm NGAY trong câu
+   ghi có điều kiện (`AND NOT lenhSauCungTo`), cùng vị từ với so_loi_chua và donHang. `danhSach` trả `co_lenh_sau`; quầy `dangInLai(l)`
+   (utils/tramIn.js) = xu_ly_boi HOẶC co_lenh_sau, dùng cho CẢ nhãn "· đang in lại" lẫn ẩn nút In lại (index.jsx). Ca B21c, C14, D18.
+2. Ca khoá nút In lại chốt so_lan_in (lỗi 2): B22. 3. Ca lệnh tem cả đơn đóng lỗi tem một ly (lỗi 3): B21d.
+4. Chú thích tram_in.js (lỗi 4): bỏ khẳng định chưa đo; ghi rõ còn 71 s cho vẽ + in, thời gian vẽ thật CHƯA ĐO (chuyển vào CHƯA KIỂM / C4).
+5. "LẦN 1" ở phiếu C4 (lỗi 5): ghi Phát hiện — không đổi công thức (soLanInLai có từ P16, luật 4 bản mẫu).
+6. danhDauDaIn dùng lại `ids` (lỗi 6); C12 khoá.
+Sau sửa: thu_P17 107 · 0, thu_tram 31 · 0.
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Phát hiện
+- Phiếu C4 bước 3 viết tờ in lại có "IN LẠI · LẦN 1"; mã ra "IN LẠI · LẦN 2" (soLanInLai = max(2, số lần in bill + 1) — client/src/utils/hoaDon.js,
+  có từ P16; bill lỗi không ghi sổ in nên số lần = 0 → 2). Khi thử tay, bạn sẽ thấy "LẦN 2" — đó là đúng mã hiện tại. Muốn đổi thì là quyết định
+  riêng (đụng bản mẫu đã chốt).
+- Hai lượt in lại CÙNG đơn gửi trạm trước khi trạm in xong lượt đầu (hoặc lúc trạm tắt) → cả hai mang cùng so_lan_in → hai tờ cùng "LẦN n"; đường
+  trình duyệt ra n rồi n + 1. Ít gặp; muốn tách số thì cần sổ in theo lệnh (việc khác).
+- In lại từ Lịch sử đơn mà gửi trạm lỗi → hộp in quay về trình duyệt, KHÔNG tạo lệnh → lệnh lỗi cũ không đóng; thanh vẫn đỏ tới khi có người
+  "In lại" / "In bằng máy này". Hướng an toàn (đỏ thừa, không mất lệnh); ghi lại để chủ quán biết.
+- Lệnh lỗi đã bấm In lại mà lệnh thay đang "đang in" → "In bằng máy này" vẫn đánh dấu lệnh lỗi, lệnh thay vẫn ra giấy → có thể hai bản; màn
+  không cảnh báo trường hợp này (so_lenh = số id gửi). Hiếm (phải bấm "In bằng máy này" đúng lúc trạm đang in lệnh thay).
+- /in-tay nhận tối đa 50 id một lần (routes/in.js): đơn hơn 50 lệnh tem lẻ chưa đánh dấu được hết một lượt — chưa có trường hợp thật.
+- Đổi chế độ 3 → 2 máy khi còn lệnh phiếu pha chế chờ: không máy nào nhận, thanh không báo (may_chan chỉ duyệt loại của chế độ hiện tại).
 - quayGuiIn: hai lượt bấm đua cùng tờ → lượt thua không thêm lệnh (UNIQUE, INSERT OR IGNORE) nhưng quầy vẫn báo "Đã gửi". Không mất lệnh (lượt
   thắng đã có lệnh cùng tờ), chỉ lời báo thừa.
 - Tem / phiếu pha chế in lại RIÊNG (không kèm bill) không ghi nhật ký in nên không tăng n: in lại tem hai lần liền đều ghi "LẦN n" cùng số. Sau

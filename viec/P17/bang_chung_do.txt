@@ -1,6 +1,6 @@
 P17 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 03.12.2026)
 
-SỐ CA cong_cu/thu_P17.js: 102
+SỐ CA cong_cu/thu_P17.js: 107
 SỐ CA tram_in/thu_tram.js: 31
 SỐ CA cong_cu/thu_AMTHANH1.js: 152
 SỐ CA cong_cu/thu_NDAPI1.js: 90
@@ -85,3 +85,14 @@ Dòng tổng: 90 đạt · 9 hỏng
   ✗ D sập (D15–D17) hoaDonCuaLenh / lenhDaIn / lyCuaLenh / lyBoTuChiLy chưa có
 Ca xanh trên bản trước nhưng thuộc vòng này: B21b (lỗi tem ly 1 KHÔNG bị lệnh tem ly 2 đóng — ca "phải KHÔNG", K5; đột biến VS-TO-KHAC-THAY).
 Sau vòng sửa 2 (d74d79cd): thu_P17 102 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng (thu_tram không đổi ca; chạy lại vì dist + tram_in.js đổi).
+
+── VÒNG SỬA 4 (sau soát độc lập lần 3 — vòng cuối; LUAT_XAY_APP §6.5: lỗi không đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi → máy tự sửa) ──
+Bài thử viết TRƯỚC, commit 4721739b; chạy trên mã CHƯA sửa (HEAD lúc đó = 4721739b, mã như b7e1c798): node cong_cu/thu_P17.js
+Dòng tổng: 102 đạt · 4 hỏng
+  ✗ B21c   lỗi 1 — lệnh lỗi đã có lệnh sau cùng tờ (in lại từ Lịch sử đơn): GET /lenh không có co_lenh_sau, POST in-lai → HTTP 200, thêm lệnh thứ 3 (in trùng)
+  ✗ C12    lỗi 6 — danhDauDaIn tính lenhDaIn hai lần
+  ✗ C14    lỗi 1 — màn Trạm in ẩn nút / hiện "đang in lại" theo riêng cột xu_ly_boi
+  ✗ D sập  (D18) dangInLai chưa có
+Ca xanh trên mã chưa sửa (khoá hành vi ĐÚNG sẵn có, đột biến người soát dựng còn SỐNG): B21d (tem cả đơn đóng lỗi tem một ly — đột biến
+BV-TEM-CA-DON = X-BO-CA-DON của người soát), B22 (nút In lại chốt so_lan_in — đột biến BV-LAN-IN-LAI-NUT = X-LAN-INLAI).
+Sau vòng sửa 4 (90e76446): thu_P17 107 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng.
