@@ -1,0 +1,27 @@
+KHO-SUA-LOAT-2 — bằng chứng ĐỎ trên code gốc (chưa vá)
+
+Lệnh lần 1: node cong_cu/thu_KHOSUALOAT2.js trên cây làm việc khi server/ + client/src/ còn là gốc 35acbd90 (bài ở d199a35b) → 6 đạt · 44 hỏng (thoát 1)
+Bài đổi sau đó (79626217: đồng hồ đi tiếp sau T11, dựng window cho vẽ tĩnh) → CHẠY LẠI trên gốc (cổng A16):
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server   (git archive 35acbd90 server client/src)
+  → 7 đạt · 43 hỏng (thoát 1) — 7 ca xanh: S0, S0b, T18, T20a, K5a, V1b, F1 (F1 đọc bộ kiểm của cây hiện tại)
+
+Đỏ đúng lý do — máy chủ gốc bỏ qua `chinh_ton` (PUT /kho/nguyen-lieu chỉ gọi ghiNguyenLieu.sua):
+  ✗ T1 chủ quán một lượt: giá Táo 180.000 → 189.000 + "Đang có" Táo · Kỷ tử → 200, giá đổi, ĐÚNG một phiếu KK mới  — HTTP 200
+  ✗ T4 kg ↔ g: Táo 3 kg, gõ 2.000 g → dòng KK −1 (kg) · tồn còn 2  — []
+  ✗ T23 lượt CHỈ có "Đang có" (không thay_doi) → 200  — HTTP 400 · THAY_DOI_SAI · Không có dòng nào để sửa
+  ✗ T2 Kỷ tử gõ −1 (kèm ô giá + dòng Táo hợp lệ) → 400 KHO_SO_AM id = Kỷ tử; giá, tồn, phiếu, Diễn biến, kho_chot KHÔNG đổi  — HTTP 200[0,0,2,0,250000,3]
+  ✗ T15 quản lý KHÔNG được chỉnh tay (có quyền sửa) gửi "Đang có" + ô giá → 403 KHONG_CO_QUYEN, không ghi gì  — HTTP 200
+  ✗ T24 ma_gui đã dùng cho một phiếu nhận → 409 MA_GUI_TRUNG (không phải TEN_TRUNG), không ghi gì  — HTTP 400 · THAY_DOI_SAI
+  ✗ T20 gõ 700 g → chênh −0,1 kg (gốc 0,8 gồm phiếu chờ — Q4), KHÔNG −0,3 (bỏ phiếu chờ)  — HTTP 400 · THAY_DOI_SAI
+Màn gốc: cột "Đang có" chỉ là chữ, không ô "Chọn tất cả", tiêu đề "Tên" là chữ, chung.js chưa có mayGhi / daDoiTon / thanLuu / trangThaiChon / chonTatCa / sapTheoTen:
+  ✗ V1a có quyền chỉnh tay → cột "Đang có" là Ô GÕ (aria-label "Đang có Táo đỏ")
+  ✗ V7 ô tick "Chọn tất cả" nằm ở tiêu đề bảng  — <thead><tr><th class="kho-cot-ten">Tên</th>…
+  ✗ B1b bấm khi một phần → tick HẾT dòng hiện, id ẩn (9) giữ nguyên
+  ✗ C1b tiêu đề "Tên" là NÚT: za → ▼ · az → ▲ · null → không mũi tên  — <th class="kho-cot-ten">Tên</th>
+  ✗ F1 bộ kiểm chạy bài này
+
+Ca XANH cả trên gốc (ca canh K5 / dựng, không tính là ca đỏ): S0, S0b, T18 (lý do trống — gốc cũng 400 THIEU_LY_DO qua sua), T20a (dựng phiếu chờ),
+K5a (PUT không chinh_ton như KHO-SUA-LOAT-1), V1b (không quyền → chữ).
+
+Trên code ĐÃ VÁ (HEAD sau commit code):  node cong_cu/thu_KHOSUALOAT2.js → 50 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 50
