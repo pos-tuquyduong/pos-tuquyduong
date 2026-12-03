@@ -229,8 +229,9 @@ async function main() {
       `${r5b && moTa(r5b)} · ${moTa(r5a)} · ${(await dongSo(sDua, 'qua_chao_mung')).length} dòng`);
     // Giả lập xoá tài khoản (XOA-TK-1: ẩn danh hoá — hồ sơ đi, sổ / ví đổi SĐT) rồi đăng ký lại.
     await db.run('DELETE FROM pos_customers WHERE phone = ?', [sDua]);
-    await db.run("UPDATE pos_wallets SET phone = 'an_' || id WHERE phone = ?", [sDua]);
-    await db.run("UPDATE pos_balance_transactions SET customer_phone = 'an_xoa' WHERE customer_phone = ?", [sDua]);
+    const an = 'an_' + (await so('SELECT id FROM pos_wallets WHERE phone = ?', [sDua]));   // ví và sổ cùng một tên ẩn danh (ví = sổ vẫn đúng)
+    await db.run('UPDATE pos_balance_transactions SET customer_phone = ? WHERE customer_phone = ?', [an, sDua]);
+    await db.run('UPDATE pos_wallets SET phone = ? WHERE phone = ?', [an, sDua]);
     const r6 = await dangKy(sDua);
     k('A2f xoá tài khoản rồi đăng ký lại cùng SĐT → hồ sơ mới nhưng KHÔNG nhận quà lần hai', r6.status === 200 && (await vi(sDua)).so_du === 0, `${moTa(r6)} · ${viChu(await vi(sDua))}`);
     const dau = await db.query('SELECT * FROM pos_qua_da_nhan').catch(() => []);
