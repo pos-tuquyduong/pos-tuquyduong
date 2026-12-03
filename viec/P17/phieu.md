@@ -11,6 +11,11 @@
 **Chờ duyệt kế hoạch:** viết `viec/P17/ke_hoach.md`, commit, push, rồi DỪNG ở bước 3 của `/lam-viec`. Kế hoạch hỏi chủ quán TÊN MẪU 2 máy in (nếu chat
 chưa ghi vào phiếu) — chủ quán đang cài driver.
 
+## Máy in (chủ quán 03.12 15:11: mua T6 04.12)
+- Bill: **Xprinter XP-Q80BS** (USB + LAN, K80, dao cắt). Tem: **Xprinter Q361U bản USB + LAN** (Q361UL, tem nhiệt 40×30). Mua ở Tân Phát.
+- Máy về T6 04 → kế hoạch KHÔNG chờ: thiết kế theo hai mẫu này (lệnh ESC/POS cho bill, TSPL cho tem — kế hoạch kiểm tài liệu Xprinter), phần in thật
+  ghi CHƯA KIỂM tới khi chủ quán gửi ảnh trang tự kiểm tra + nhãn đáy máy.
+
 ## Nghiệm thu
 ### A. Trạm in (chương trình trên Windows)
 - A1 Chương trình nhỏ chạy nền trên Windows 10/11, một bộ cài bấm đúp (tự chạy khi bật máy), biểu tượng nhỏ góc màn hình (xanh = chạy, đỏ = lỗi). Kết nối
