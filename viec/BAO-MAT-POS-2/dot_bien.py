@@ -20,7 +20,9 @@ BAI = 'thu_BAOMATPOS2.js'
 FILE_DOI = [DB, IX]
 DEM = "const soNguoiDung = await query('SELECT COUNT(*) as count FROM pos_users');"
 DIEU_KIEN = 'if (soNguoiDung[0]?.count === 0) {'
-NEM = "    if (!thamSoHopLe(v)) throw Object.assign(new Error('Dữ liệu gửi lên không hợp lệ'), { code: 'THAM_SO_SQL_SAI', status: 400 });\n"
+NEM = "    throw Object.assign(new Error('Dữ liệu gửi lên không hợp lệ'), { code: 'THAM_SO_SQL_SAI', status: 400 });\n"
+NGAY = '    if (isDate(v)) { const t = Date.prototype.getTime.call(v); return Number.isNaN(t) ? null : t; }\n'
+AB = '    if (isArrayBuffer(v)) return new Uint8Array(v);\n'
 VACH = "      console.log('══════════════════════════════════════════════════');\n      console.log('');\n    });"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -31,14 +33,17 @@ DOT_BIEN = [
   ('VS-DEM-THEO-OWNER', [(DB, DEM, "const soNguoiDung = await query(\"SELECT COUNT(*) as count FROM pos_users WHERE role = 'owner'\");", 1)], r'✗ S4 '),
   ('BV-IN-MAT-KHAU-KHOI-DONG', [(IX, VACH, VACH.replace("console.log('');\n    });", "console.log('');\n      console.log('  Default login: admin / admin123');\n    });"), 1)], r'✗ S2b '),
   # ── A2: chặn kiểu tham số SQL ──
-  ('BV-BO-CHAN-OBJECT', [(DB, NEM, '', 1)], r'✗ T1 '),
-  ('VS-CHI-CHAN-MANG', [(DB, 'if (!thamSoHopLe(v)) throw', 'if (Array.isArray(v)) throw', 1)], r'✗ T1 '),
+  ('BV-BO-CHAN-OBJECT', [(DB, NEM, '    return v;\n', 1)], r'✗ T1 '),
+  ('VS-CHI-CHAN-MANG', [(DB, NEM, '    if (Array.isArray(v)) ' + NEM.lstrip() + '    return v;\n', 1)], r'✗ T1 '),
   ('VS-NEM-KHONG-CODE', [(DB, "{ code: 'THAM_SO_SQL_SAI', status: 400 }", '{}', 1)], r'✗ T1 '),
-  ('VS-CHAN-CA-BUFFER', [(DB, ' || isUint8Array(v)', '', 1)], r'✗ K2 '),
-  ('VS-NOI-ISVIEW', [(DB, 'isUint8Array(v)', 'ArrayBuffer.isView(v)', 1)], r'✗ T1b '),   # soát vòng 1: cho cả TypedArray / DataView qua → SIGABRT
-  ('VS-INSTANCEOF', [(DB, 'isUint8Array(v)', 'v instanceof Uint8Array', 1)], r'✗ T1c '),   # soát vòng 2: vật giả khuôn mẫu / Proxy qua → SIGABRT
-  ('VS-CHAN-CA-ARRAYBUFFER', [(DB, ' || isArrayBuffer(v)', '', 1)], r'✗ K2 '),
-  ('VS-CHAN-CA-DATE', [(DB, '|| isDate(v) ', '', 1)], r'✗ K1b '),
+  ('VS-CHAN-CA-BUFFER', [(DB, ' || isUint8Array(v)) return v;', ') return v;', 1)], r'✗ K2 '),
+  ('VS-NOI-ISVIEW', [(DB, 'isUint8Array(v)) return v;', 'ArrayBuffer.isView(v)) return v;', 1)], r'✗ T1b '),   # soát vòng 1: TypedArray / DataView qua → SIGABRT
+  ('VS-INSTANCEOF', [(DB, 'isUint8Array(v)) return v;', 'v instanceof Uint8Array) return v;', 1)], r'✗ T1c '),   # soát vòng 2: vật giả khuôn mẫu / Proxy → SIGABRT
+  ('BV-BO-CHUAN-HOA-NGAY', [(DB, NGAY, '    if (isDate(v)) return v;\n', 1)], r'✗ T1d '),   # soát vòng 3: Date khuôn mẫu lạ / valueOf đè xuống libsql → SIGABRT
+  ('BV-BO-CHUAN-HOA-AB', [(DB, AB, '    if (isArrayBuffer(v)) return v;\n', 1)], r'✗ T1d '),   # soát vòng 3: ArrayBuffer khuôn mẫu null / vm → SIGABRT
+  ('VS-NGAY-HONG-NEM', [(DB, 'return Number.isNaN(t) ? null : t;', 'return t;', 1)], r'✗ K1b '),   # ngày hỏng phải NULL như cũ, không thành lỗi
+  ('VS-CHAN-CA-ARRAYBUFFER', [(DB, AB, '', 1)], r'✗ K2 '),
+  ('VS-CHAN-CA-DATE', [(DB, NGAY, '', 1)], r'✗ K1b '),
   ('VS-CHAN-CA-BIGINT', [(DB, "['string', 'number', 'bigint']", "['string', 'number']", 1)], r'✗ K1 '),
   ('VS-CHAN-CA-NULL', [(DB, 'v === null || ', '', 1)], r'✗ K1 '),
 ]
