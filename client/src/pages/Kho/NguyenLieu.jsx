@@ -63,7 +63,7 @@ export default function NguyenLieu({ moThe, lamMoi = 0 }) {
           <button key={n.id} className={`kho-tab ${tab === n.id ? 'on' : ''}`} onClick={() => setTab(n.id)}>{n.ten}</button>
         ))}
       </div>
-      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={ton} kiem={kiem} tenChieu={tenChieu} bamTen={bamTen} thoat={() => setSuaLoat(false)} taiLai={tai} />}
+      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={ton} kiem={kiem} tenChieu={tenChieu} bamTen={bamTen} thoat={() => { setSuaLoat(false); setTenChieu(null); }} taiLai={tai} />}
       {!suaLoat && <div className="kho-luoi">
         {ds.map((n) => (
           <div key={n.id} className={`kho-the ${n.dang_dung ? '' : 'ngung'}`} onClick={() => moThe(n.id, n.ten)}>

@@ -7,7 +7,7 @@
  * KHO-SUA-LOAT-2: "Đang có" là ô gõ (đơn vị HIỆN) khi máy chủ cho chỉnh tay (kiem.duoc_chinh_tay) — số đầu = số máy chủ dùng (mayGhi, gồm phiếu chờ);
  * ô đổi đi CÙNG yêu cầu PUT (chinh_ton + mốc + ma_gui — thanLuu), máy chủ ghi một giao dịch. Ô "Chọn tất cả" (dòng đang hiện) · nút "Tên" ▲▼ (bamTen).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { datChuaLuu } from '../../components/thayDoiKho.js';
@@ -35,7 +35,7 @@ const thoCua = (n, k) => (k === 'dang_dung' ? (Number(n[k]) ? 1 : 0) : n[k] == n
 export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTen, thoat, taiLai }) {
   const [sua, setSua] = useState({});   // id → { trường: chữ trong ô }
   const [tonGo, setTonGo] = useState({});   // id → chữ trong ô "Đang có"
-  const [maGui, setMaGui] = useState(maGuiMoi);   // đổi mỗi lần sửa ô: gửi lại y hệt (mất mạng) = cùng mã → máy chủ trả lần đã ghi
+  const maGui = useMemo(maGuiMoi, [sua, tonGo]);   // MỘT chỗ: ô nào đổi (gõ, Áp %, bỏ hết, lưu xong) → mã mới; gửi lại y hệt (mất mạng) = cùng mã → máy chủ trả lần đã ghi
   const [chon, setChon] = useState(() => new Set());
   const [pt, setPt] = useState('');
   const [xem, setXem] = useState(false);
@@ -83,8 +83,8 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
     return () => window.removeEventListener('beforeunload', chan);
   }, [coDoi]);
 
-  const datO = (n, k, v) => { setSua((s) => ({ ...s, [n.id]: { ...s[n.id], [k]: v } })); setMaGui(maGuiMoi()); };
-  const datTon = (n, v) => { setTonGo((s) => ({ ...s, [n.id]: v })); setMaGui(maGuiMoi()); };
+  const datO = (n, k, v) => { setSua((s) => ({ ...s, [n.id]: { ...s[n.id], [k]: v } })); };
+  const datTon = (n, v) => { setTonGo((s) => ({ ...s, [n.id]: v })); };
   const tick = (id) => setChon((s) => { const t = new Set(s); if (t.has(id)) t.delete(id); else t.add(id); return t; });
   const ap = () => setSua((s) => {
     const kq = { ...s };
@@ -110,7 +110,7 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
     try {
       const r = await api.put('/kho/nguyen-lieu', thanLuu([...theo.values()], chinhTon, lyDo, kiem, maGui));
       baoXong(`Đã lưu ${chinhTon.length ? soNL : r.so_dong ?? soNL} nguyên liệu`);
-      setSua({}); setTonGo({}); setMaGui(maGuiMoi()); setChon(new Set()); setXem(false); setLoiDong(null);
+      setSua({}); setTonGo({}); setChon(new Set()); setXem(false); setLoiDong(null);
       datChuaLuu(CHU_Y_LUU, false);
       taiLai();
     } catch (e) {

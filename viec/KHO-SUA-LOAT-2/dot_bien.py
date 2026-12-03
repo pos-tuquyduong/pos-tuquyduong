@@ -15,18 +15,19 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_KHOSUALOAT2.js'
-K, D = 'server/kho/kiemKe.js', 'server/kho/duong.js'
+K, D, G = 'server/kho/kiemKe.js', 'server/kho/duong.js', 'server/kho/ghiNguyenLieu.js'
 CH, SL, NL = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/SuaLoat.jsx', 'client/src/pages/Kho/NguyenLieu.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── A2 / A4 · đường PUT /nguyen-lieu ──
   ('BV-CHINH-LOAT', [(D, "  if (b.chinh_ton == null) return", "  if (true) return", 1)], r'✗ T1 '),
-  ('BV-QUYEN', [(D, "  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] };\n  if (!lyDoCua(req)) return",
-    "  if (!lyDoCua(req)) return", 1)], r'✗ T15 '),
-  ('BV-THIEU-LY-DO', [(D, "  if (!lyDoCua(req)) return { loi: [400, { error: 'Cần ghi lý do', code: 'THIEU_LY_DO' }] };\n", "", 1)], r'✗ T18 '),
-  ('VS-LY-DO-DAI', [(D, "if ([...lyDoCua(req)].length > ghiNguyenLieu.LY_DO_TOI_DA)", "if ([...lyDoCua(req)].length > ghiNguyenLieu.LY_DO_TOI_DA + 1)", 1)], r'✗ T18b '),
+  ('BV-QUYEN', [(D, "  if (!(await duocChinhTay(tx, req))) return CHUA_CHO_CHINH_TAY;\n  const ld", "  const ld", 1)], r'✗ T15 '),
+  ('BV-THIEU-LY-DO', [(D, "  if (ld.loi) return ld;\n", "", 1)], r'✗ T18 '),
+  ('VS-LY-DO-CHEP', [(D, "const ld = ghiNguyenLieu.kiemLyDo(b.ly_do);", "const ld = ghiNguyenLieu.kiemLyDo(String(b.ly_do ?? ''));", 1)], r'✗ T27 '),
+  ('VS-LY-DO-DAI', [(G, "if ([...lyDo].length > LY_DO_TOI_DA)", "if ([...lyDo].length > LY_DO_TOI_DA + 1)", 1)], r'✗ T18b '),
   ('VS-BO-LOI-SUA', [(D, "  return s.loi ? s : { ...s, ...t };", "  return { ...t };", 1)], r'✗ T3 '),
+  ('VS-SUA-KHONG-MANG', [(D, " || !b.thay_doi.length) return t;", ") return t;", 1)], r'✗ T23 '),
   ('VS-KHONG-GOI-SUA', [(D, "if (t.loi || t.da_co || !Array.isArray(b.thay_doi) || !b.thay_doi.length) return t;", "return t;", 1)], r'✗ T1 '),
   # ── A3 / A5 · kiemKe.chinhTayLoat ──
   ('BV-TON-DOI', [(K, "    if (g.loi) return coId(g, d.m.nguyen_lieu_id);", "    if (0) return coId(g, d.m.nguyen_lieu_id);", 1)], r'✗ T11 '),
@@ -36,6 +37,11 @@ DOT_BIEN = [
   ('VS-MA-GUI-PHIEU', [(K, " || await tx.queryOne('SELECT 1 FROM kho_phieu WHERE ma_gui = ?', [maGui])", "", 1)], r'✗ T24 '),
   ('VS-KHONG-DOI', [(K, "  const doi = ds.filter((d) => Math.abs(d.dc) > tinh.SAI_SO);\n  let phieuId = null;\n  if (doi.length) {\n    const r = await ghiKK(tx, doi.map((d) => ({ m: d.m, dc: d.dc, ghiChu: lyDo }))",
     "  const doi = ds.filter(() => true);\n  let phieuId = null;\n  if (doi.length) {\n    const r = await ghiKK(tx, doi.map((d) => ({ m: d.m, dc: d.dc, ghiChu: lyDo }))", 1)], r'✗ T(8|8b|8c|9) '),
+  ('BV-HIEN-AM', [(K, "    if (g.hien + d.dc < -tinh.SAI_SO) return coId(", "    if (0) return coId(", 1)], r'✗ T25 '),
+  ('BV-CHE-DO', [(K, "if (c && c.che_do === 'chinhtay' && c.nguoi === nguoi)", "if (c && c.nguoi === nguoi)", 1)], r'✗ T26 '),
+  ('VS-CHAN-NGUNG-DUNG', [(K, "const co = await tx.queryOne('SELECT ten FROM kho_nguyen_lieu WHERE id = ?', [id]);",
+    "const co = await tx.queryOne('SELECT ten FROM kho_nguyen_lieu WHERE id = ? AND dang_dung = 1', [id]);", 1)], r'✗ K5e '),
+  ('VS-CHOT-KIEM-KE', [(K, "VALUES ('chinhtay', ?, ?, ?, ?, ?, ?, ?)", "VALUES ('kiemke', ?, ?, ?, ?, ?, ?, ?)", 1)], r'✗ K5d '),
   ('BV-DONG-TRUNG', [(K, " || ds.some((x) => x.m.nguyen_lieu_id === id)", "", 1)], r'✗ T21 '),
   ('VS-SO-AM', [(K, "if (thuc === undefined || !Number.isFinite(thuc) || thuc < 0) return coId(loi(400, 'KHO_SO_AM'", "if (thuc === undefined || !Number.isFinite(thuc)) return coId(loi(400, 'KHO_SO_AM'", 1)], r'✗ T2 '),
   # ── A1 · màn ──
@@ -45,6 +51,9 @@ DOT_BIEN = [
   ('VS-DA-DOI-CHU', [(CH, "&& !(Math.abs(Number(go) - Number(may)) <= 1e-9);", "&& String(go) !== String(may);", 1)], r'✗ V3 '),
   ('BV-THAN-TON', [(CH, "(chinhTon.length\n  ?", "(false\n  ?", 1)], r'✗ V5 '),
   ('BV-TAI-LAI', [(SL, "const TAI_LAI = ['DA_CO_NGUOI_SUA', 'KHO_TON_DOI', 'KHO_DA_KIEM', 'KHO_MOC_SAI'];", "const TAI_LAI = ['DA_CO_NGUOI_SUA'];", 1)], r'✗ V6 '),
+  ('VS-MA-GUI-CHI-TON', [(SL, "useMemo(maGuiMoi, [sua, tonGo])", "useMemo(maGuiMoi, [tonGo])", 1)], r'✗ V8b '),
+  ('BV-MA-GUI-CO-DINH', [(SL, "useMemo(maGuiMoi, [sua, tonGo])", "useMemo(maGuiMoi, [])", 1)], r'✗ V8b '),
+  ('VS-MA-GUI-LUON-MOI', [(SL, "useMemo(maGuiMoi, [sua, tonGo])", "useMemo(maGuiMoi, [sua, tonGo, Math.random()])", 1)], r'✗ V8a '),
   # ── B1 · chọn tất cả ──
   ('VS-CHON-AN', [(CH, "for (const x of dsHien) if (het) t.delete(x.id); else t.add(x.id);", "if (het) t.clear(); else for (const x of dsHien) t.add(x.id);", 1)], r'✗ B1c '),
   ('BV-MOT-PHAN', [(CH, "return n && n === dsHien.length ? 'het' : n ? 'mot_phan' : 'khong';", "return n && n === dsHien.length ? 'het' : 'khong';", 1)], r'✗ B1a '),
@@ -52,6 +61,7 @@ DOT_BIEN = [
   # ── C1 · sắp theo tên ──
   ('VS-ZA', [(CH, "(chieu === 'za' ? -1 : 1) * theoTen(a, b)", "theoTen(a, b)", 1)], r'✗ C1a '),
   ('BV-MUI-TEN', [(SL, "{`Tên${tenChieu === 'az' ? ' ▲' : tenChieu === 'za' ? ' ▼' : ''}`}", "Tên", 1)], r'✗ C1b '),
+  ('BV-TEN-THOAT', [(NL, "setSuaLoat(false); setTenChieu(null); }}", "setSuaLoat(false); }}", 1)], r'✗ V8c '),
   ('BV-BO-MUI-TEN', [(NL, "ghiSapXep(KHOA_SAP_XEP, v); setTenChieu(null); };", "ghiSapXep(KHOA_SAP_XEP, v); };", 1)], r'✗ C1c '),
 ]
 
