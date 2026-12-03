@@ -205,11 +205,13 @@ const BAT_BIEN = {
     // redeem không có hạn (trừ vĩnh viễn) — vế này soát TỪNG DÒNG, KHÔNG so số dư với tích − đổi (đổi xong mà phần tích hết hạn
     // thì số dư âm là đúng luật hiện tại). Ca điểm hết hạn rồi đổi: CHƯA KIỂM (giả lập chạy trong một ngày, không dòng nào hết hạn).
     // DOI-DIEM-1: quà HIỆN VẬT không có voucher — quà trỏ tới là phiếu pos_doi_qua (loai hien_vat), giá = điểm ghi trên phiếu lúc đổi.
+    // Kho chưa có bảng phiếu (bước 050 bỏ qua khi chưa có kho quà; kho giả lập dựng tay) → không phiếu nào: redeem chỉ theo voucher, mọi dòng hoan_qua LỆCH.
+    const coPhieu = so((await q("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_doi_qua'"))[0]?.n) > 0;
     const doi = await q(`SELECT t.id, t.customer_phone, t.points,
         (SELECT COUNT(*) FROM pos_voucher_grants g WHERE g.point_tx_id = t.id)
-          + (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat') AS so_qua,
+          ${coPhieu ? "+ (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : ''} AS so_qua,
         COALESCE((SELECT r.points_cost FROM pos_voucher_grants g JOIN pos_reward_catalog r ON r.id = g.reward_id WHERE g.point_tx_id = t.id),
-          (SELECT d.diem FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')) AS gia
+          ${coPhieu ? "(SELECT d.diem FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : 'NULL'}) AS gia
       FROM pos_point_transactions t WHERE t.type = 'redeem'`);
     for (const r of doi) {
       // Không quà trỏ tới thì gia = null → so() = 0 → điểm ≠ 0 vẫn lệch; vế `r.gia != null &&` thừa (soát vòng 3 lỗi 2), đã bỏ.
@@ -219,9 +221,10 @@ const BAT_BIEN = {
       }
     }
     // DOI-DIEM-1 B5: dòng 'hoan_qua' (hoàn điểm quà quá hạn) hợp lệ khi ĐÚNG một phiếu pos_doi_qua trỏ tới (hoan_point_tx_id) và cộng đúng điểm phiếu.
-    const hoan = await q(`SELECT t.id, t.customer_phone, t.points, (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS so_phieu,
+    const hoan = await q(coPhieu ? `SELECT t.id, t.customer_phone, t.points, (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS so_phieu,
         (SELECT d.diem FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS diem
-      FROM pos_point_transactions t WHERE t.type = 'hoan_qua'`);
+      FROM pos_point_transactions t WHERE t.type = 'hoan_qua'`
+      : "SELECT id, customer_phone, points, 0 AS so_phieu, NULL AS diem FROM pos_point_transactions WHERE type = 'hoan_qua'");
     for (const r of hoan) {
       if (so(r.so_phieu) !== 1 || so(r.points) !== so(r.diem)) {
         lech.push(`dòng hoan_qua #${r.id} (${r.customer_phone}): +${so(r.points)} điểm, ${so(r.so_phieu)} phiếu quà trỏ tới, phiếu ${so(r.diem)} điểm`);
