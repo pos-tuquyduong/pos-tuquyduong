@@ -103,6 +103,10 @@ BÀI HỌC:
 | npm test / --day-du chưa ghi | mục "Kiểm sau vá" ở trên | — |
 | `new Date('x')` ghi NULL không báo (nghi ngờ, có từ trước) | Phát hiện | — |
 - Không làm: thụt lề thân `if (phan …)` trong thu_BAOMATPOS2.js (nit, không đổi hành vi).
+- Kiểm sau vòng sửa 1: `npm test -- --day-du` lần 1 @70e705b5 → PASS 159 · FAIL 1 (`thu_gia_lap` A2 "data/ không đổi": pos_thu.db đổi 03:56:16).
+  Truy nguyên (K2/K8): chạy riêng thu_gia_lap → xanh; chạy riêng thu_BAOMATPOS2 → data/ không đổi; script nháp theo dõi mtime suốt một lượt
+  `--day-du` → tệp đổi đúng lúc bộ kiểm KHỞI ĐỘNG (trước dòng in đầu tiên), không trong bài nào. 03:56:16 trùng lúc hook dừng phiên tự chạy
+  một bộ kiểm SONG SONG với lượt nền của mình → hai bộ kiểm chồng nhau, không phải lỗi code. Lần 2 @70e705b5: PASS 160 · FAIL 0 · CẢNH BÁO 1.
 
 ## Phát hiện (thêm sau soát vòng 1)
 - README.md:56 còn ghi "Password: admin123" — ngoài Phạm vi; nên sửa thành "tài khoản đầu trên kho rỗng: admin / admin123, đổi ngay".
