@@ -477,6 +477,39 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[A2/B2/B4] Màn quầy (đọc mã nguồn client/src)');
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[Vòng soát 2] điểm hết hạn · điểm vừa đủ · hạn quà hiện vật · App không đọc kho quà của khách khác');
+  {
+    const vc = await voucherMoi('Voucher 300 VS2', 300);
+    // điểm hết hạn: vế `expires_at > now` trong câu ghi trừ điểm
+    const kh = await khachMoi({ diem: 100 });
+    await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, expires_at, reason, created_by, created_at) VALUES (?, 'earn', 500, ?, 'thử điểm hết hạn', 'thu', ?)", [kh.sdt, homQua, getNow()]);
+    const r = await doiQuay(kh.sdt, vc);
+    const soRedeem = await so("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE customer_phone = ? AND type = 'redeem'", [kh.sdt]);
+    k('D1g điểm còn hạn 100 + điểm HẾT HẠN hôm qua 500, đổi quà 300 → 400 KHONG_DU_DIEM; không dòng redeem, không phiếu', la(r, 400, 'KHONG_DU_DIEM')
+      && soRedeem === 0 && !(await phieuCuoi(kh.sdt)).id, `${moTa(r)} · redeem ${soRedeem}`);
+    // biên: điểm VỪA BẰNG giá quà
+    const kh3 = await khachMoi({ diem: 300 });
+    const ds = await goi('GET', `/pos/loyalty/qua/${kh3.sdt}`);
+    const m = (ds.j.data || []).find((q) => q.id === vc);
+    const r3 = await doiQuay(kh3.sdt, vc);
+    k('B2k điểm VỪA BẰNG giá quà (300/300) → du_diem true; đổi 200, còn 0 điểm', la(ds, 200) && m?.du_diem === true && la(r3, 200) && await diem(kh3.sdt) === 0,
+      `${JSON.stringify(m)} · ${moTa(r3)}`);
+    // hạn quà hiện vật (cũng là mốc hoàn điểm) theo valid_days của quà
+    const hv7 = (await quaMoi({ name: 'Hộp trà 7 ngày', points_cost: 10, loai: 'hien_vat', con: 2, valid_days: 7 })).j.id;
+    const kh4 = await khachMoi({ diem: 50 });
+    const r4 = await doiQuay(kh4.sdt, hv7);
+    const p4 = await phieuCuoi(kh4.sdt);
+    const han7 = (await db.queryOne("SELECT date(?, '+7 day') AS d", [homNay])).d;
+    k('B2l hạn quà hiện vật theo valid_days của quà: 7 ngày → hết hạn ' + han7 + ' (không mặc định 30)', la(r4, 200) && String(p4.het_han || '').slice(0, 10) === han7,
+      `${moTa(r4)} · het_han ${p4.het_han}`);
+    // App: khách lấy từ token, kể cả cửa ĐỌC (LUAT §4)
+    const A = await khachMoi({ diem: 70 }), B = await khachMoi({ diem: 900 });
+    const x = await goi('GET', `/kh/qua?phone=${B.sdt}&customer_phone=${B.sdt}`, undefined, { tk: A.tk });
+    k('C1f App khách A gửi ?phone= của B vào GET /kh/qua → vẫn điểm của A (70), không phải B (900)', la(x, 200) && Number(x.j.diem) === 70,
+      `${moTa(x)} · diem ${x.j.diem}`);
+  }
+
   {
     const doc = (f) => { try { return fs.readFileSync(path.join(CLIENT_SRC, f), 'utf8'); } catch { return ''; } };
     const st = doc('pages/Settings.jsx'), dq = doc('components/DoiQua.jsx'), cu = doc('pages/Customers.jsx');
@@ -484,12 +517,14 @@ async function main() {
     k('A2b ô trị giá giảm chỉ hiện khi quà KHÔNG phải hiện vật (nhánh vẽ theo loai)', /rewardForm\.loai\s*!==\s*'hien_vat'\s*&&/.test(st));
     // gọi qua utils/api.js (gốc /api/pos) → đường trong file là '/loyalty/doi-qua'
     k('B2i hộp đổi quà: khách nhập PIN bằng ManPin, gửi /loyalty/doi-qua (utils/api.js) kèm ma_bam', /import ManPin/.test(dq) && /import \{[^}]*\bapi\b[^}]*\} from '\.\.\/utils\/api'/.test(dq)
-      && /['`]\/loyalty\/doi-qua['`]/.test(dq) && /ma_bam/.test(dq) && !/\bfetch\(/.test(dq));
+      && /api\.post\(\s*['`]\/loyalty\/doi-qua['`]\s*,\s*\{[^}]*\bpin\b[^}]*\bma_bam\b[^}]*\}/.test(dq) && !/\bfetch\(/.test(dq));
     // B4 "hiện ở hồ sơ khách": khối Quà chờ nhận vẽ NGOÀI nhánh {mo && (…)} của kho quà, và DoiQua đặt NGOÀI panel "Thêm…" (vòng soát 1)
     const viTri = (s, m) => { const i = s.search(m); return i < 0 ? Infinity : i; };
     k('B4f "Quà chờ nhận" + "Đã giao quà" gọi /qua-da-doi/…/giao, vẽ TRƯỚC nhánh kho quà; <DoiQua đứng TRƯỚC panel "them" của hồ sơ',
       /Đã giao quà/.test(dq) && /\/loyalty\/qua-da-doi\/\$\{[^}]+\}\/giao/.test(dq)
-      && viTri(dq, /Quà chờ nhận/) < viTri(dq, /\{mo && \(/) && viTri(cu, /<DoiQua\b/) < viTri(cu, /panel === 'them' &&/));
+      // vòng soát 2: neo chuỗi JSX riêng (chú thích đầu file cũng có chữ "Quà chờ nhận"); khối mở bằng ĐÚNG điều kiện choNhan, không kèm `mo`
+      && /\{choNhan\.length > 0 && \(\s*<div[^\n]*\n\s*<div[^\n]*🎁 Quà chờ nhận \(/.test(dq)
+      && viTri(dq, /🎁 Quà chờ nhận \(/) < viTri(dq, /\{mo && \(/) && viTri(cu, /<DoiQua\b/) < viTri(cu, /panel === 'them' &&/));
     k('B2j màn Khách dùng DoiQua, KHÔNG còn gọi /loyalty/redeem không PIN', /<DoiQua\b/.test(cu) && !/loyalty\/redeem/.test(cu));
   }
 

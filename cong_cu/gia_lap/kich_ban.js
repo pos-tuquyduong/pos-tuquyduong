@@ -444,7 +444,7 @@ const KICH_BAN = [
     c.mong('tạo quà 200; tích 3 điểm rồi đổi quà 3 điểm → 200, còn 0 điểm', qua.status === 200 && doi.status === 200 && doi.data?.points_left === 0,
       `${c.ma(qua)} / ${c.ma(doi)} · còn ${doi.data?.points_left}`);
     const lan2 = await c.doiQuaQuay(S, qua.id);
-    c.mong('đổi lần hai khi đã hết điểm → 400 KHONG_DU_DIEM', lan2.status === 400, c.ma(lan2));
+    c.mong('đổi lần hai khi đã hết điểm → 400 KHONG_DU_DIEM', lan2.status === 400 && lan2.code === 'KHONG_DU_DIEM', c.ma(lan2));
     const ma = doi.data?.code;
     const v = await c.goi('nv', 'POST', '/discount-codes/validate', { code: ma, order_subtotal: 25000 });
     const b = await c.goi('nv', 'POST', '/orders', { ...kh, items: [c.mon(0)], discount_code: ma, payment_method: 'cash', cash_amount: 20000 });

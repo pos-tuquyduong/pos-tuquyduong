@@ -18,6 +18,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DQ, KH, LY = 'server/utils/doiQua.js', 'server/routes/kh/index.js', 'server/routes/loyalty.js'
 RW, NC, DK = 'server/routes/rewards.js', 'server/nang_cap/050_doi_diem.js', 'server/utils/diemKhach.js'
 BB, ST = 'cong_cu/gia_lap/bat_bien.js', 'client/src/pages/Settings.jsx'
+DQC = 'client/src/components/DoiQua.jsx'
 
 KIEM_PIN = "    const kq = await kiemPin(phone, pin);\n    if (kq.loi) return { status: kq.loi[0], body: { error: kq.loi[2], code: kq.loi[1] } };\n"
 CON = """AND is_active = 1 AND con > 0", [q.id]);"""
@@ -111,6 +112,13 @@ DOT_BIEN = DOT_BIEN + [
   ('VS-Q4-hoan-khong-soat', [(BB, BB_HOAN, '      if (false) {', 1)], r'✗ Q4b '),
   # ── màn Kho quà (A2) ──
   ('BV-A2-luon-hien-tri-gia', [(ST, "{rewardForm.loai !== 'hien_vat' && (", '{true && (', 1)], r'✗ A2b '),
+  # ── vòng soát 2: đột biến người soát dựng mà bài cũ để SỐNG ──
+  ('BV-DIEM-tinh-ca-het-han', [(DQ, 'WHERE customer_phone = ? AND (expires_at IS NULL OR expires_at > ?)) >= ?`', 'WHERE customer_phone = ? AND (? IS NOT NULL)) >= ?`', 1)], r'✗ D1g '),
+  ('VS-DU-DIEM-bien', [(DQ, 'du_diem: diem >= Number(q.points_cost)', 'du_diem: diem > Number(q.points_cost)', 1)], r'✗ B2k '),
+  ('BV-HAN-hien-vat-30', [(DQ, 'addDaysToDateString(now, parseInt(q.valid_days, 10) || 30)', 'addDaysToDateString(now, 30)', 1)], r'✗ B2l '),
+  ('BV-APP-doc-qua-khach-khac', [(KH, 'doiQua.dsQua(req.khach.phone)', 'doiQua.dsQua(req.query.phone || req.khach.phone)', 1)], r'✗ C1f '),
+  ('BV-B4-cho-nhan-sau-nut', [(DQC, '{choNhan.length > 0 && (', '{mo && choNhan.length > 0 && (', 1)], r'✗ B4f '),
+  ('BV-PIN-khong-gui', [(DQC, 'reward_id: chon.qua.id, pin, ma_bam', 'reward_id: chon.qua.id, ma_bam', 1)], r'✗ B2i '),
 ]
 
 
