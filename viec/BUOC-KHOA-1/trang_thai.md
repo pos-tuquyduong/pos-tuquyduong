@@ -12,24 +12,32 @@
 
 ## Bằng chứng điều kiện bật A4 (K1) — sửa ở vòng 1 (bản đầu ghi SAI "đổi tên → RỖNG": lệnh chạy lúc kho còn NÔNG)
 `origin/main` không có trong kho cục bộ (người gác chỉ cho fetch nhánh việc); HEAD = main e098d91 + commit phiếu, lịch sử đầy đủ sau unshallow.
-1. MỌI commit: `git log --diff-filter=RD --name-status HEAD -- server/nang_cap` → 2 commit đổi tên, KHÔNG lần xoá nào:
+1. MỌI commit KỂ CẢ commit ghép (vòng sửa 2 — bản vòng 1 thiếu `-m` nên bỏ sót đổi tên trong commit ghép):
+   `git log -m --diff-filter=RD --name-status HEAD -- server/nang_cap` → 5 lần đổi tên, KHÔNG lần xoá nào (dòng R, bỏ trùng):
    ```
-   @58940277 KHO-3a: doi so buoc 031/032 (GIAO-3 da dung 030); ...
-   R083	server/nang_cap/030_ban_theo_kho.js	server/nang_cap/031_ban_theo_kho.js
-   R094	server/nang_cap/031_ten_mon_sx.js	server/nang_cap/032_ten_mon_sx.js
+   @21529572 Ghep viec/GIAO-DIEN-4b (#115, gom MATKHAU-1 #114) vao viec/KH-MUA-2 — chat ban 43: buoc nang cap 0
+   @44cfb86b Ghep main 9d63f722 (#130 AM-THANH-1, #131 GIAO-DIEN-5) vao viec/BAO-MAT-POS-1 — doi buoc nang cap
+   @58940277 KHO-3a: doi so buoc 031/032 (GIAO-3 da dung 030); monThu.js + 1 dong dungMonThu o 46 bai cu (Cau 1)
    @ada0b639 KHACH-APP-1: doi buoc 021 -> 022 (021 thuoc GIAO-1); ...
+   R080	server/nang_cap/038_giao_app.js	server/nang_cap/039_giao_app.js
+   R081	server/nang_cap/044_phien_nhan_vien.js	server/nang_cap/045_phien_nhan_vien.js
+   R083	server/nang_cap/030_ban_theo_kho.js	server/nang_cap/031_ban_theo_kho.js
    R088	server/nang_cap/021_chep_dang_ky_qr.js	server/nang_cap/022_chep_dang_ky_qr.js
+   R094	server/nang_cap/031_ten_mon_sx.js	server/nang_cap/032_ten_mon_sx.js
    ```
-   Cả hai nằm trên NHÁNH việc, trước khi gộp (cùng khuôn 044_phien_nhan_vien → 045 ở 44cfb86, nhánh BAO-MAT-POS-1).
+   Cả năm nằm trên NHÁNH việc, trước khi gộp vào main. Ngoài ra các nhánh đang mở từng dùng 044 (044_sua_nguyen_lieu / 044_xoa_tai_khoan /
+   044_thong_bao — nay dành 046–049, theo phiếu).
 2. Đường MAIN (first-parent, mỗi PR một commit gộp): `git log -m --first-parent --diff-filter=RD --name-status HEAD -- server/nang_cap | grep -c .` → `0`.
    `git log -m --first-parent --name-status HEAD -- server/nang_cap` bỏ dòng `M` → chỉ dòng `A`, mỗi tệp đúng một lần: 40 tệp bước + `chay.js`
    (từ `001_kho.js` #49 KHO-1 29.10 tới `045_phien_nhan_vien.js` #132 02.12). `ls server/nang_cap | grep -c '^[0-9]'` → `40` (không có 008, 010, 011, 015, 016).
 → Trên main, không số nào từng mang hai tên → A4 bật `hong` cho mọi số (không ngoại lệ console.error). Quầy thật (Render + Turso) chỉ an toàn
   theo kết luận này NẾU Render chỉ triển khai main — máy chưa đọc được cấu hình triển khai (CHƯA KIỂM).
 - Kho thử Replit `data/pos_thu.db`: KHÔNG có trong máy mây (`ls data/` → không có thư mục) → phép phiếu đòi (chạy bộ chạy mới trên bản sao kho thử)
-  **CHƯA KIỂM**. Rủi ro cụ thể: nếu kho thử từng chạy nhánh KHACH-APP-1 hoặc KHO-3a TRƯỚC khi đổi số, nó còn dòng 21='021_chep_dang_ky_qr' /
-  30='030_ban_theo_kho' / 31='031_ten_mon_sx' → bộ chạy mới báo hỏng "đánh số lại" → đường kho trên Replit trả 503 (quầy vẫn mở). Kiểm trước khi gộp:
-  `SELECT so, ten FROM pos_nang_cap WHERE so IN (21, 22, 30, 31, 32)` trên Replit. Ca C11 thay thế MỘT PHẦN: kho tạm dựng bằng `initDatabase()` (bộ chạy MỚI)
+  **CHƯA KIỂM**. Rủi ro cụ thể: kho thử từng chạy một nhánh TRƯỚC khi nhánh đó đổi số thì còn dòng tên cũ — 21='021_chep_dang_ky_qr',
+  30='030_ban_theo_kho', 31='031_ten_mon_sx', 38='038_giao_app', 44='044_phien_nhan_vien' / '044_sua_nguyen_lieu' / '044_xoa_tai_khoan' /
+  '044_thong_bao' — → bộ chạy mới báo hỏng "đánh số lại" → đường kho trên Replit trả 503 (quầy vẫn mở). Kiểm trước khi gộp, trên Replit:
+  `SELECT so, ten FROM pos_nang_cap ORDER BY so` rồi so từng dòng với tên tệp `server/nang_cap/<ten>.js` của main (mọi dòng phải trùng tên tệp
+  cùng số; nhất là 21, 30, 31, 38, 44). Ca C11 thay thế MỘT PHẦN: kho tạm dựng bằng `initDatabase()` (bộ chạy MỚI)
   chạy đủ 40 tệp bước thật, rồi chạy lại → không hỏng — chứng minh tên ghi = tên tệp hiện tại, KHÔNG chứng minh dữ liệu cũ của kho thử.
 
 ## Rà A5 (chú thích "bước 0NN")
@@ -88,7 +96,29 @@ Tên đột biến: BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU, VS-SO-2-SO, BV-SO-TEN, VS
 - Ngân sách: chay.js ~+33 dòng (gồm 6 dòng chú thích), bộ kiểm +9, chú thích 2 → ~44 dòng code (phiếu ~40); bài thử ~200 dòng.
 
 ## Phát hiện
+- Khởi động: mỗi bước đã chạy vẫn tốn BEGIN + INSERT hỏng + ROLLBACK (như trước việc này, ~40 lượt gọi Turso mỗi lần Render thức). Có thể bỏ bằng
+  Map đã đọc (soDaChay trước khi mở giao dịch) — đổi đường khởi động, chưa đo thời gian thật trên Turso → đề xuất việc sau, chủ quán quyết.
 - `cong_cu/thu_KHACHAPP1.js` (ca R6), `thu_KHO1.js:158`, `thu_KHODONVI1.js:152`, `thu_AMTHANH1.js` tự chép regex bước (`/^\d{3}_/`, MAU_BUOC) — quy tắc ở
   nhiều chỗ; nay đã có `kiemSoBuoc` xuất ra. Đổi bài cũ cần mục `## Bài thử cũ sửa` → không làm trong việc này, đề xuất việc sau.
 - Dòng pos_nang_cap MỒ CÔI (số cũ không còn tệp vì bước đã dời sang số mới chưa dùng) → bước dời chạy lại lần hai mà không báo. Ngoài phạm vi phiếu
   (phiếu chỉ khoá "số đã chạy với tên khác"); đề xuất việc sau: bộ chạy so `ten` đã ghi với tệp có cùng TÊN (bỏ 3 số) ở số khác.
+
+## Soát lần 2 (/ra-soat, agent độc lập) — KHÔNG ĐẠT, chỉ lỗi NHẸ trong hồ sơ — tóm tắt báo cáo
+- Code, bài thử, đột biến đúng; vòng sửa 1 không gây lỗi mới. Người soát tự chạy lại: bài 24/24, gốc 15/23 hỏng (thoát 1), đột biến 11/11 BẮT
+  (đối chứng 24/0), `--day-du` PASS 160 · FAIL 0 · CẢNH BÁO 1.
+- LỖI 1 (NHẸ, K1/K4): câu SQL kho thử bỏ sót số 044 (044_phien_nhan_vien và các nhánh 044_* đang mở).
+- LỖI 2 (NHẸ, K1): "MỌI commit" mà lệnh không có `-m` → bỏ sót đổi tên trong commit ghép (44cfb86).
+- LỖI 3 (NHẸ, K1): ke_hoach.md — C11 hứa "=" mà bài so ">="; danh sách đột biến cũ (8 tên, VS-kiem-sau-buoc-dau ghi C4 thay vì C4b) lệch dot_bien.py (11 tên).
+- NGHI NGỜ: C14 không bắt dòng nằm trong `/* */` hay `if (0) {}` (chấp nhận, C13 chạy thật khối) · nhánh `cu === undefined` CHƯA KIỂM (đã ghi) ·
+  Render chỉ triển khai main? CHƯA KIỂM (đã ghi).
+- NGHIỆM THU: 8/8 có bằng chứng (phần kho thử của A4 CHƯA KIỂM, ghi đúng luật).
+- ĐƠN GIẢN (không bắt buộc): gọi soDaChay một lần trước `if (buoc.truoc)` cho mọi bước → bỏ ~40 lần mở giao dịch + INSERT hỏng mỗi lần khởi động.
+- BÀI HỌC: NGUYÊN TẮC K4 — câu kiểm dữ liệu cũ phải liệt kê MỌI số từng mang hai tên, kể cả đổi trong commit ghép (`git log -m`); KHOÁ (đề xuất) —
+  hồ sơ ghi "MỌI commit" phải dán lệnh có `-m`; ke_hoach bị trang_thai thay thì sửa ke_hoach cùng commit.
+
+## Vòng sửa 2 (chỉ hồ sơ — không đổi code)
+- Mục bằng chứng A4: lệnh có `-m`, dán nguyên 5 lần đổi tên; mục rủi ro kho thử liệt kê 21, 30, 31, 38, 44 (+ các nhánh 044_* đang mở), câu kiểm
+  đọc CẢ bảng và so với tên tệp main.
+- ke_hoach.md: C11 ghi đúng phép ">=" của bài; danh sách đột biến trỏ sang bảng ở trang_thai.md (11 tên, ca bắt thật).
+- Không làm gợi ý "gọi soDaChay trước `if (buoc.truoc)` cho mọi bước": bỏ BEGIN + INSERT cho bước đã chạy là đổi đường khởi động mà phiếu ghi
+  "Cùng tên → bỏ qua như hôm nay" — để chủ quán quyết ở việc sau (ghi Phát hiện).

@@ -39,22 +39,15 @@
 | C9 | A4/K5 | số đã ghi CÙNG tên → bỏ qua, hong null, bước sau chạy |
 | C9b| A4/K4 | bước có `truoc` mà số đã ghi tên KHÁC → hong, `truoc` không được gọi; cùng tên → bỏ qua, `truoc` không gọi |
 | C10| K5 | hai bộ chạy song song (hai kết nối riêng) cùng thư mục bước chậm → mỗi bước đúng 1 lần, không bên nào hong |
-| C11| K5 | `database.js` thật `initDatabase()` trên kho tạm (chạy đủ thư mục THẬT `server/nang_cap`, khuôn thu_KHO1) → `layNangCapHong()` null, pos_nang_cap = số tệp bước thật, mỗi dòng đúng tên tệp; gọi `chayNangCap` lần nữa → hong null — đại diện quầy thật đang có pos_nang_cap đủ |
+| C11| K5 | `database.js` thật `initDatabase()` trên kho tạm (chạy đủ thư mục THẬT `server/nang_cap`, khuôn thu_KHO1) → `layNangCapHong()` null, số dòng pos_nang_cap ≥ số tệp bước không `truoc`, số tệp bước ≥ 40, mỗi dòng đúng tên tệp cùng số, mọi tệp không `truoc` có dòng; gọi `chayNangCap` lần nữa → hong null — đại diện quầy thật đang có pos_nang_cap đủ |
 | C12| K5 | bước có `truoc` trả `{hoan}` vẫn hoãn: không ghi, không hong, bước sau chạy |
 | C13| A2 | khối bộ kiểm cắt từ kiem_tra_truoc_khi_giao.js: GOC giả có trùng số → `chac` sai + ghi chú chứa đúng câu `trùng số 007`; GOC thật → `chac` đúng; không tìm thấy hai dấu → ca đỏ |
 | C14| A2 | bộ kiểm có dòng `chayBaiThat('cong_cu/thu_BUOCKHOA1.js')` |
 
 Ca C11 dùng kho thật đầy đủ (database.js thật trên kho tạm, khuôn thu_KHO1) thay cho data/pos_thu.db (không có ở máy mây).
 
-## Đột biến (A7) `viec/BUOC-KHOA-1/dot_bien.py` — mỗi cái phải bị ≥ 1 ca bắt, đối chứng bản gốc xanh
-- BV-goi-kiem: bỏ gọi kiemSoBuoc trong chayNangCap → C4/C5
-- VS-kiem-sau-buoc-dau: kiểm sau khi đã chạy bước đầu → C4 (bảng 001 có)
-- VS-so-2-so: nhóm theo 2 số đầu → C3b
-- BV-so-ten: bỏ so tên ở trùng khoá → C8
-- VS-includes: so tên bằng includes → C8b
-- BV-phep-bo-kiem: xoá khối bộ kiểm → C13
-- BV-ten-sai-mau: bỏ kiểm tên sai mẫu → C3/C5
-- BV-so-ten-truoc: bỏ so tên ở nhánh truoc → C9b
+## Đột biến (A7)
+Danh sách THẬT (11 tên, ca bắt) ở `trang_thai.md` mục "Chỗ vá → đột biến" và `dot_bien.py` — danh sách nháp 8 tên ở bản kế hoạch đầu đã thay (vòng sửa 2).
 
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
 khởi động lại (C7) · hai máy cùng khởi động (C10) · bước hoãn (C12) · kho đã chạy đủ 40 tệp bước thật (C11 — dựng bằng bộ chạy mới; dữ liệu cũ của kho thử Replit CHƯA KIỂM, xem trang_thai.md) · thư mục có tệp không phải .js / chay.js (C1)
