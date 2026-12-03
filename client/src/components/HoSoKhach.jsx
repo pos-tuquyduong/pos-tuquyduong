@@ -1,0 +1,76 @@
+/**
+ * HO-SO-2 — khối "Hồ sơ" trong chi tiết khách (Customers.jsx): email, giới tính, thông tin xuất hoá đơn.
+ * Xem: mọi nhân viên. Sửa: người có quyền sửa khách (manage_users — máy chủ kiểm quyền thật). Thông tin xuất hoá đơn CHỈ hiện khi chủ quán bật
+ * công tắc ở Cài đặt › App khách hàng (máy chủ tắt thì không trả, không nhận). Khách tự sửa cùng các ô này trên App — một nguồn.
+ */
+import { useEffect, useState } from 'react';
+import { api } from '../utils/api';
+import { baoXong, baoLoiTu, lyDoLoi } from './thongBaoKho.js';
+import LoiO from './LoiO';
+
+const GIOI_TINH = [['', '— chưa rõ —'], ['nu', 'Nữ'], ['nam', 'Nam'], ['khac', 'Khác'], ['khong_noi', 'Không muốn nói']];
+const O_HOA_DON = [['ten_don_vi', 'Tên đơn vị'], ['ma_so_thue', 'Mã số thuế'], ['dia_chi', 'Địa chỉ xuất hoá đơn'], ['email_nhan', 'Email nhận hoá đơn']];
+const HD_TRONG = { ten_don_vi: '', ma_so_thue: '', dia_chi: '', email_nhan: '' };
+
+export default function HoSoKhach({ sdt, coQuyenSua }) {
+  const [hs, setHs] = useState(null);   // { email, gioi_tinh, hoa_don_hien, hoa_don? } — null = đang tải / lỗi
+  const [form, setForm] = useState({ email: '', gioi_tinh: '', hd: HD_TRONG });
+  const [loi, setLoi] = useState('');
+  const [dangLuu, setDangLuu] = useState(false);
+
+  const nap = (d) => {
+    setHs(d);
+    setForm({ email: d.email || '', gioi_tinh: d.gioi_tinh || '', hd: { ...HD_TRONG, ...Object.fromEntries(Object.entries(d.hoa_don || {}).map(([k, v]) => [k, v || ''])) } });
+  };
+  useEffect(() => {
+    setHs(null); setLoi('');
+    api.get(`/v2/customers/${encodeURIComponent(sdt)}/ho-so`).then(nap).catch((e) => setLoi(`Chưa tải được hồ sơ: ${lyDoLoi(e)}`));
+  }, [sdt]);
+
+  const luu = async () => {
+    setDangLuu(true); setLoi('');
+    const coHd = Object.values(form.hd).some((v) => v.trim());
+    try {
+      nap(await api.put(`/v2/customers/${encodeURIComponent(sdt)}/ho-so`, { email: form.email, gioi_tinh: form.gioi_tinh || null,
+        ...(hs.hoa_don_hien ? { hoa_don: coHd ? form.hd : null } : {}) }));
+      baoXong('Đã lưu hồ sơ khách');
+    } catch (e) {
+      setLoi(lyDoLoi(e)); baoLoiTu('lưu hồ sơ khách', e);
+    } finally { setDangLuu(false); }
+  };
+
+  if (!hs) return <LoiO loi={loi} />;
+  const o = { marginBottom: '0.5rem' };
+  const ten = GIOI_TINH.find(([m]) => m === (hs.gioi_tinh || ''))[1];
+  return (
+    <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
+      {!coQuyenSua ? (
+        <div style={{ fontSize: '0.9rem' }}>
+          <div>✉️ Email: <b>{hs.email || '—'}</b> · Giới tính: <b>{ten}</b></div>
+          {hs.hoa_don_hien && <div style={{ marginTop: 4 }}>🧾 Xuất hoá đơn: {hs.hoa_don ? `${hs.hoa_don.ten_don_vi} · MST ${hs.hoa_don.ma_so_thue} · ${hs.hoa_don.dia_chi}` : '—'}</div>}
+        </div>
+      ) : (
+        <>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', ...o }}>
+            <input className="input" style={{ flex: '2 1 200px' }} type="email" maxLength={120} placeholder="Email" aria-label="Email" value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <select className="input" style={{ flex: '1 1 140px' }} aria-label="Giới tính" value={form.gioi_tinh} onChange={(e) => setForm({ ...form, gioi_tinh: e.target.value })}>
+              {GIOI_TINH.map(([m, t]) => <option key={m} value={m}>{t}</option>)}
+            </select>
+          </div>
+          {hs.hoa_don_hien && (
+            <div style={o}>
+              <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 4 }}>🧾 Thông tin xuất hoá đơn (để trống cả 4 ô = xoá)</div>
+              {O_HOA_DON.map(([k, t]) => (
+                <input key={k} className="input" style={{ marginBottom: 4 }} placeholder={t} aria-label={t} value={form.hd[k]}
+                  onChange={(e) => setForm({ ...form, hd: { ...form.hd, [k]: e.target.value } })} />
+              ))}
+            </div>
+          )}
+          <LoiO loi={loi} />
+          <button type="button" className="btn btn-primary" onClick={luu} disabled={dangLuu}>{dangLuu ? 'Đang lưu…' : 'Lưu hồ sơ'}</button>
+        </>
+      )}
+    </div>
+  );
+}
