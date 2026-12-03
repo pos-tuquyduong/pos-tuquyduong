@@ -20,6 +20,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 H, R, K = 'server/utils/hangDoiIn.js', 'server/routes/in.js', 'server/utils/khoaTramIn.js'
 BK, DT, AT = 'server/routes/backup.js', 'server/utils/donThu.js', 'server/utils/amThanh.js'
 TI, IP, LY, AP, PH = 'client/src/utils/tramIn.js', 'client/src/components/InvoicePrint.jsx', 'client/src/components/Layout.jsx', 'client/src/App.jsx', 'client/src/utils/inPhieu.js'
+VT, TM = 'client/src/pages/TramIn/VeTrang.jsx', 'client/src/pages/TramIn/index.jsx'
 MI, VE, TR, CMD = 'tram_in/may_in.js', 'tram_in/ve.js', 'tram_in/tram_in.js', 'tram_in/cai_tram_in.cmd'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
@@ -39,6 +40,16 @@ DOT_BIEN = [
   ('BV-LOG-HOA-DON', [(H, "if (ok && l?.loai === 'bill') {", 'if (false) {', 1)], r'✗ B4 ', 'P17'),
   ('BV-TEM-SAI', [(H, '|| k < 0 || k > soLy)', '|| k < 0)', 1)], r'✗ B1 ', 'P17'),
   ('BV-LOC-CAI-DAT', [(H, " WHERE key LIKE 'invoice", " WHERE 1 OR key LIKE 'invoice", 1)], r'✗ B18 ', 'P17'),
+  ('BV-LOI-GIU-DO', [(H, "'UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ?", "'UPDATE pos_lenh_in SET trang_thai = \\'bo\\', xu_ly_boi = ? WHERE id = ?", 1)], r'✗ B10 ', 'P17'),
+  ('BV-XU-LY-HAI-LAN', [(H, "AND trang_thai = ? AND xu_ly_boi IS NULL'", "AND trang_thai = ?'", 1)], r'✗ B10 ', 'P17'),
+  ('BV-THAY-CHO', [(H, 'thayCho: laLoi ? id : null', 'thayCho: null', 1)], r'✗ B10 ', 'P17'),
+  ('BV-DONG-LOI-CU', [(H, "WHERE trang_thai = 'loi' AND xu_ly_boi IS NOT NULL", "WHERE 0 AND trang_thai = 'loi' AND xu_ly_boi IS NOT NULL", 1)], r'✗ B10d ', 'P17'),
+  ('VS-DONG-LOI-SOM', [(H, "m.trang_thai NOT IN ('cho', 'dang_in')", "m.trang_thai NOT IN ('dang_in')", 1)], r'✗ B10c ', 'P17'),
+  ('BV-IN-LAI-NGUON-QUAY', [(H, "nguon: 'quay', nguoi, thayCho", 'nguon: l.nguon, nguoi, thayCho', 1)], r'✗ B15e ', 'P17'),
+  ('BV-MAY-CHAN', [(H, "if (n > 0 && tt !== 'san_sang')", 'if (false)', 1)], r'✗ B10c ', 'P17'),
+  ('BV-TAT-HET-LOAI', [(H, "if (!loaiIn.length) { await run('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', [getNow()]); return; }", 'if (!loaiIn.length) return;', 1)], r'✗ B16c ', 'P17'),
+  ('BV-CON-LENH-SAU-THU-HOI', [(H, 'if (!t.ma_bam) return { bat: false, ...soDem };', 'if (!t.ma_bam) return { bat: false };', 1)], r'✗ B19c ', 'P17'),
+  ('BV-DON-XOA-LOI', [(H, "WHERE trang_thai IN ('cho', 'loi')\n", "WHERE trang_thai IN ('cho')\n", 1)], r'✗ B17c ', 'P17'),
   ('BV-DON-XOA', [(H, 'AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.id = pos_lenh_in.order_id)', 'AND 0', 1)], r'✗ B17b ', 'P17'),
   ('VS-CHE-DO-LUON-3-MAY', [(H, "(cheDo === 3 ? LOAI : ['bill', 'tem'])", 'LOAI', 1)], r'✗ B1 ', 'P17'),
   # ── cửa (routes/in.js) ──
@@ -52,6 +63,8 @@ DOT_BIEN = [
   ('BV-TAM-DUNG-KIEU', [(R, "typeof req.body?.tam_dung !== 'boolean'", 'false', 1)], r'✗ B15d ', 'P17'),
   # ── khoá (utils/khoaTramIn.js) ──
   ('VS-LUU-KHOA-THO', [(K, '[bam(khoa), now, nguoi, now]', '[khoa, now, nguoi, now]', 1)], r'✗ A3 ', 'P17'),
+  ('BV-BAT-TU-SAU-THU-HOI', [(K, 'CASE WHEN pos_tram_in.ma_bam IS NULL THEN excluded.bat_tu ELSE pos_tram_in.bat_tu END', 'pos_tram_in.bat_tu', 1)], r'✗ B19d ', 'P17'),
+  ('VS-BAT-TU-LUON-MOI', [(K, 'CASE WHEN pos_tram_in.ma_bam IS NULL THEN excluded.bat_tu ELSE pos_tram_in.bat_tu END', 'excluded.bat_tu', 1)], r'✗ B19e ', 'P17'),
   ('BV-THU-HOI', [(K, 'SET ma_bam = NULL WHERE id = 1', 'SET tao_luc = tao_luc WHERE id = 1', 1)], r'✗ B19 ', 'P17'),
   # ── sao lưu, xoá đơn, tiếng báo ──
   ('BV-SAO-LUU-BO-BAM', [(BK, ", boCot: ['ma_bam'] },   // P17", ' },   // P17', 1)], r'✗ C1 ', 'P17'),
@@ -59,7 +72,19 @@ DOT_BIEN = [
   ('BV-XOA-DON-LENH-IN', [(DT, "  'pos_lenh_in',   // P17", '  // P17', 1)], r'✗ C3 ', 'P17'),
   ('BV-TIENG-IN-LOI', [(AT, "  { ma: 'in_loi', ten: 'Máy in báo lỗi', tienTo: 'am_thanh_in_loi', batMacDinh: true },", '', 1)], r'✗ C2 ', 'P17'),
   # ── quầy (client/src) ──
-  ('BV-THANH-DO', [(TI, 'if (tt.so_loi > 0) return', 'if (false) return', 1)], r'✗ D2 ', 'P17'),
+  ('BV-THANH-DO', [(TI, 'if (tt.so_loi > 0 || chan.length) {', 'if (chan.length) {', 1)], r'✗ D2 ', 'P17'),
+  ('BV-MAY-CHAN-THANH', [(TI, 'if (tt.so_loi > 0 || chan.length) {', 'if (tt.so_loi > 0) {', 1)], r'✗ D9 ', 'P17'),
+  ('BV-DANG-IN-LAI-CHU', [(TI, '(tt.so_loi_chua !== 0 ?', '(true ?', 1)], r'✗ D10 ', 'P17'),
+  ('BV-THANH-SAU-THU-HOI', [(TI, 'return con > 0 ?', 'return false ?', 1)], r'✗ D11 ', 'P17'),
+  ('VS-KEU-CA-DA-XU-LY', [(TI, '(Number(tt.so_loi_chua) || 0)', '(Number(tt.so_loi) || 0)', 1)], r'✗ D12 ', 'P17'),
+  ('BV-TEM-CHON-LY', [(TI, '.filter((k) => !lyBo.has(k))', '', 1)], r'✗ D14 ', 'P17'),
+  ('VS-GUI-IN-LAI-SAI', [(TI, 'in_lai: !!inLai };', 'in_lai: false };', 1)], r'✗ D14 ', 'P17'),
+  ('BV-LAN-MOT-CONG-THUC', [('client/src/utils/hoaDon.js', 'export const soLanInLai = (hd) => Math.max(2,', 'export const soLanInLai = (hd) => Math.max(1,', 1)], r'✗ D13 ', 'P17'),
+  ('BV-VE-LAN', [(VT, 'lan: lenh.in_lai ? soLanInLai(d.hoa_don) : null', 'lan: lenh.in_lai ? lenh.lan : null', 1)], r'✗ C10 ', 'P17'),
+  ('BV-BILL-BAN', [(VT, 'motBan.repeat(docBoIn(st).bill.ban)', 'motBan', 1)], r'✗ C13 ', 'P17'),
+  ('BV-CHI-LOAI', [(IP, 'chiLoai ? chiLoai.includes(l) : boIn[l].bat', 'boIn[l].bat', 1)], r'✗ C13 ', 'P17'),
+  ('BV-GUI-LOI-VE-TRINH-DUYET', [(IP, '      setTram(null);\n', '', 1)], r'✗ C11 ', 'P17'),
+  ('BV-IN-TAY-SAU', [(TM, '    const cho = ds.filter(', '    await inTramApi.inTay(orderId);\n    const cho = ds.filter(', 1)], r'✗ C12 ', 'P17'),
   ('VS-KEU-MOI-LAN', [(TI, 'nay > (truoc ?? 0)', 'nay > 0', 1)], r'✗ D7 ', 'P17'),
   ('BV-LAYOUT-THANH', [(LY, '        <ThanhTramIn />\n', '', 1)], r'✗ C4 ', 'P17'),
   ('BV-GUI-TRAM', [(IP, '    if (dungTram) {', '    if (false) {', 1)], r'✗ C6 ', 'P17'),
@@ -74,6 +99,7 @@ DOT_BIEN = [
   ('VS-IN-HAI-LAN', [(TR, '!(await M.gui(lenh.may, ip, dsAnh, CONG_MAY))', '!(await M.gui(lenh.may, ip, dsAnh, CONG_MAY)) || !(await M.gui(lenh.may, ip, dsAnh, CONG_MAY))', 1)], r'✗ E3 ', 'TRAM'),
   ('BV-NHIP-KEP', [(TR, 'Math.min(NHIP_TOI_DA_GIAY, Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY))', 'Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY)', 1)], r'✗ T2 ', 'TRAM'),
   ('VS-MO-CONG', [(VE, "'--remote-debugging-pipe',", "'--remote-debugging-port=9222',", 1)], r'✗ T1 ', 'TRAM'),
+  ('BV-BAO-XONG-GOI-LAI', [(TR, '    if (r.ma !== 0 && r.ma < 500) break;', '    break;', 1)], r'✗ E12 ', 'TRAM'),
   ('BV-KHOA-SAI-BAO', [(TR, "  if (r.ma === 401) { ghiTrangThai({ tram: 'khoa_sai', may }); return false; }\n", '', 1)], r'✗ E1 ', 'TRAM'),
   ('BV-KIEM-BAM-NODE', [(CMD, "if (-not $dung -or $dung.Trim().ToLower() -ne $that) { Remove-Item (Join-Path $d 'node.exe'); throw 'node.exe SAI ma bam - khong cai' };", '', 1)], r'✗ T3 ', 'TRAM'),
 ]

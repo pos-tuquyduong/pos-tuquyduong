@@ -400,6 +400,16 @@ async function main() {
     for (let i = 0; i < 8; i++) { const r = await nhan(SAN); if (!r.j.lenh) break; k(`B17 đơn đã xoá không bao giờ ra trạm (lượt ${i + 1})`, r.j.lenh.du_lieu?.order?.id !== o8 && r.j.lenh.du_lieu !== null); await xong(r.j.lenh.id, true); }
     const l8 = await lenhCua(o8);
     k('B17b lệnh của đơn đã xoá → "bo" mã DON_DA_XOA', l8.length === 1 && l8[0].trang_thai === 'bo' && l8[0].ma_loi === 'DON_DA_XOA', JSON.stringify(l8));
+    const o8b = await taoDon({ ly: 1 });
+    await guiIn({ order_id: o8b, loai: ['bill'] });
+    const n8b = await nhan(SAN);
+    await xong(n8b.j.lenh?.id, false, 'het_giay');
+    await A.q('DELETE FROM pos_order_items WHERE order_id = ?', [o8b]);
+    await A.q('DELETE FROM pos_orders WHERE id = ?', [o8b]);
+    await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    const l8b = await lenhCua(o8b);
+    k('B17c lệnh LỖI của đơn đã xoá → "bo" mã DON_DA_XOA (thanh đỏ không kẹt mãi vì đơn không còn)', n8b.j.lenh?.id === Number(l8b[0]?.id) && l8b.length === 1
+      && l8b[0].trang_thai === 'bo' && l8b[0].ma_loi === 'DON_DA_XOA', JSON.stringify(l8b));
 
     // Dữ liệu vẽ chỉ có cài đặt in
     await A.q("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('payos_api_key', 'BI_MAT_KHONG_RA_TRAM'), ('invoice_chu_in_lai', 'IN LẠI · LẦN {lan}'), ('store_name', 'TQĐ thử')");
@@ -468,6 +478,8 @@ async function main() {
     const hop = tm.split('<InvoicePrint')[1]?.split('/>')[0] || '';
     k('C12 "In bằng máy này": mở hộp in TRƯỚC, chỉ đánh dấu in_tay khi đã in (onPrintComplete); hộp in nhận inLai + chiLoai của các lệnh chờ',
       moHop !== '' && !/inTay\(/.test(moHop) && /onPrintComplete=\{[^}]*inTay/.test(hop) && /inLai=\{inMay\.inLai\}/.test(hop) && /chiLoai=\{inMay\.loai\}/.test(hop));
+    k('C13 VeTrang.jsx: bill qua trạm = các liên × số bản bill của Cài đặt in (docBoIn bill.ban); InvoicePrint chọn sẵn đúng chiLoai khi được truyền',
+      /motBan\.repeat\(docBoIn\(st\)\.bill\.ban\)/.test(ve) && /chiLoai \? chiLoai\.includes\(l\) : boIn\[l\]\.bat/.test(ip));
     k("C8 kiem_tra_truoc_khi_giao.js chạy bài này và bài trạm", /chayBaiThat\('cong_cu\/thu_P17\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js')))
       && /chayBaiThat\('tram_in\/thu_tram\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
   });
