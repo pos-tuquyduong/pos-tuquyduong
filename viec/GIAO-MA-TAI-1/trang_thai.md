@@ -71,8 +71,8 @@
   báo lỗi 404 / trang khác là KHÔNG có → báo chat để mở việc.
 - Lỗ thật hơn của trần lượt (ngoài Phạm vi): `server/utils/maKhach.js:84` — bộ đếm chạm 10.000 khoá thì `boDem.clear()` xoá SẠCH, kể cả khoá theo
   khách → ai làm đầy được bộ đếm (nhiều IP) là xoá luôn trần theo khách. Đề xuất việc sau: khi đầy chỉ xoá khoá đã hết cửa sổ, hoặc giữ khoá khách.
-- Cùng khuôn A1, không sửa (ngoài Nghiệm thu): khoá GỢI Ý địa chỉ sai (`ahamove.js:132` gọi thẳng `goiTho`) vẫn ra "không nhận địa chỉ"; token bị
-  Ahamove trả 403 (không phải 401) không được xoá (`ahamove.js:60`) → lỗi kéo dài tới lúc khởi động lại; `goiXe` (`giaoHang.js:308–315`) nuốt lỗi
+- Cùng khuôn A1, không sửa (ngoài Nghiệm thu): khoá GỢI Ý địa chỉ sai (`ahamove.js:143` gọi thẳng `goiTho` — số dòng ở HEAD vòng sửa 4) vẫn ra "không nhận địa chỉ"; token bị
+  Ahamove trả 403 (không phải 401) không được xoá (`ahamove.js:70–71`) → lỗi kéo dài tới lúc khởi động lại; `goiXe` (`giaoHang.js:345–351`) nuốt lỗi
   huỷ / đọc chuyến cũ → khoá sai hiện "Không đọc được chuyến cũ ở Ahamove".
 - (soát vòng 1, cho chat hỏi chủ quán) Chữ khoá sai chủ quán chốt bảo "kiểm Cài đặt › Giao hàng", nhưng khoá Ahamove CHỈ nằm ở biến môi trường Render
   (`ahamove.js:2`; màn Cài đặt › Giao hàng chỉ hiện trạng thái — `client/src/pages/CaiDat/GiaoHang.jsx:69` ghi rõ khoá đặt ở Render). Máy giữ đúng chữ phiếu.
@@ -82,15 +82,15 @@
   "không nhận địa chỉ" — hiếm, chấp nhận.
 - (soát vòng 1, có từ trước) Token Ahamove dùng chung giữa các yêu cầu song song: `token = null` (khi 401, nay cả khi khoá sai) có thể xoá token yêu cầu
   khác vừa lấy → yêu cầu đó lấy lại một lần nữa. Không sai kết quả, chỉ tốn một lần gọi.
-- Lỗi trong lần đọc lại chuyến ở nền (GET danh sách): vòng sửa 2 chỉ đếm KHOÁ SAI (để thanh đỏ); bận / mất mạng ở nền vẫn chỉ log — không vào A7.
+- Lỗi ở ba đường đọc nền (danh sách, phí huỷ, tin báo — `ghiKhoaSaiNen`, vòng sửa 2 + 4): chỉ đếm KHOÁ SAI (để thanh đỏ); bận / mất mạng ở nền vẫn chỉ log.
 - (soát vòng 2, K4 — không sửa: luồng gọi xe là Cấm) "Tìm lại xe" khi khoá sai nuốt lỗi huỷ / đọc chuyến cũ (`giaoHang.js` goiXe `catch {}` +
   `.catch(() => undefined)`) → trả `AHAMOVE_LOI` không `ly_do` → thanh ghi "Ahamove lỗi" (vàng, nếu chưa có khoá sai nào khác trong 15 phút).
 - (soát vòng 2) Lỗi CSDL trong `goiY` / `datDiemLay` / `taoChuyenMoi` đi qua `loiAhamove` → nay còn được đếm thành "Ahamove từ chối" ở thanh. Hiếm; cùng
   khuôn Phát hiện A3 ở trên — việc sau.
 - (soát vòng 2, nghi ngờ) Một khách App gõ địa chỉ liên tục (trần 60 lần / phút) có thể làm số lần trên thanh tăng nhanh; khoá sai vẫn đỏ nhờ cờ riêng.
   Đơn App gọi xe đếm thêm một "khách" `d<mã đơn>` bên cạnh `k<id khách>` — số khách có thể hơn thật một.
-- Cùng khuôn A3 (bắt MỌI lỗi bằng `loiAhamove`), KHÔNG sửa vì ngoài Nghiệm thu / đụng gọi xe (Cấm): `datDiemLay` (`giaoHang.js:122–128`, lỗi ghi
-  Cài đặt hiện thành lỗi Ahamove) và `taoChuyenMoi` (`giaoHang.js:383–391` — lỗi CSDL sau khi đã tạo chuyến cũng trả thẻ về "chờ gọi" kèm chữ Ahamove).
+- Cùng khuôn A3 (bắt MỌI lỗi bằng `loiAhamove`), KHÔNG sửa vì ngoài Nghiệm thu / đụng gọi xe (Cấm): `datDiemLay` (`giaoHang.js:123–131`, lỗi ghi
+  Cài đặt hiện thành lỗi Ahamove) và `taoChuyenMoi` (`giaoHang.js:423–432` — lỗi CSDL sau khi đã tạo chuyến cũng trả thẻ về "chờ gọi" kèm chữ Ahamove).
 
 ## Soát độc lập — vòng 1 (agent /ra-soat, nguyên văn)
 ```
