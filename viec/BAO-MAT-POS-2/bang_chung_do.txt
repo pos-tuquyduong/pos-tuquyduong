@@ -56,7 +56,17 @@ Bài @b40c0af7 trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
 11 đạt · 10 hỏng
 MÃ THOÁT trên code gốc 9c28a58: 1
 Sau vá vòng 2 (b40c0af7): node cong_cu/thu_BAOMATPOS2.js → 21 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS2.js: 21
+
+─── Vòng sửa 4 (soát vòng 3: Date / ArrayBuffer khuôn mẫu lạ · valueOf bị đè · tạo ở vm khác xuống libsql → SIGABRT) — bài đổi (thêm T1d), chạy lại cả hai phía ───
+Bài @cd1a89f6 trên code vòng 2 (còn cho Date / ArrayBuffer đi thẳng xuống libsql):
+  ✗ T1d Date / ArrayBuffer thật mà khuôn mẫu lạ · valueOf bị đè · tạo ở vm khác (7 kiểu) × query, run, giao dịch → … — [null,"SIGABRT",…]
+21 đạt · 1 hỏng
+Bài @be2512ca trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
+  ✗ S1b · ✗ S2 · ✗ S2b · ✗ S3 · ✗ S4 · ✗ T1 · ✗ T1b · ✗ T1c · ✗ T1d · ✗ T2d · ✗ T2e
+11 đạt · 11 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+Sau vá vòng 4 (9993309c): node cong_cu/thu_BAOMATPOS2.js → 22 đạt · 0 hỏng
+SỐ CA thu_BAOMATPOS2.js: 22
 
 ─── cong_cu/thu_NDAPI1.js — bài cũ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT_XAY_APP §6.8: bỏ dòng in mật khẩu ở index.js) ───
 A2 so index.js với bản gốc ND-API-1 theo danh sách trắng "chỉ THÊM dòng" (so BẰNG số dòng thêm = 25). Sửa: thêm ĐÚNG khối 2 dòng đã bỏ vào

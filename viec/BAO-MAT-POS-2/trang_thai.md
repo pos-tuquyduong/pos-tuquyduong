@@ -23,19 +23,21 @@ b88fead KHO-SUA-LOAT-1: chat ban 45 soat lan cuoi, HEAD DA KIEM 1a5a288b
   THAM_SO_SQL_SAI (status 400); server/index.js bỏ dòng `Default login: admin / admin123` (gốc 9c28a58 :241) + một dòng trống (gốc :242).
   (Số dòng database.js ở câu này là của vòng 0; số dòng HEAD ở bảng dưới.)
 
-## Chỗ vá → đột biến (`viec/BAO-MAT-POS-2/dot_bien.py`) — số dòng HEAD sau vòng sửa 2
+## Chỗ vá → đột biến (`viec/BAO-MAT-POS-2/dot_bien.py`) — số dòng HEAD sau vòng sửa 4
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | database.js:1039 điều kiện bảng rỗng | BV-BO-DIEU-KIEN-RONG | S2 |
 | database.js:1038 đếm cả bảng | VS-SO-USERNAME · VS-DEM-THEO-OWNER | S2 · S4 |
 | index.js (gốc :241–242) bỏ in mật khẩu | BV-IN-MAT-KHAU-KHOI-DONG | S2b |
-| database.js:1493 ném lỗi kiểu lạ | BV-BO-CHAN-OBJECT · VS-CHI-CHAN-MANG · VS-NEM-KHONG-CODE | T1 |
-| database.js:1486–1487 danh sách kiểu hợp lệ | VS-CHAN-CA-BUFFER · VS-CHAN-CA-ARRAYBUFFER · VS-CHAN-CA-DATE · VS-CHAN-CA-BIGINT · VS-CHAN-CA-NULL | K2 · K2 · K1b · K1 · K1 |
-| database.js:1487 `isUint8Array` chứ không `ArrayBuffer.isView` (vòng sửa 1) | VS-NOI-ISVIEW | T1b |
-| database.js:1485–1487 `util.types` chứ không `instanceof` (vòng sửa 2) | VS-INSTANCEOF | T1c |
+| database.js:1494 ném lỗi kiểu lạ | BV-BO-CHAN-OBJECT · VS-CHI-CHAN-MANG · VS-NEM-KHONG-CODE | T1 |
+| database.js:1491–1493 kiểu hợp lệ (chuỗi · số · bigint · null · Uint8Array; Date, ArrayBuffer chuẩn hoá) | VS-CHAN-CA-BUFFER · VS-CHAN-CA-ARRAYBUFFER · VS-CHAN-CA-DATE · VS-CHAN-CA-BIGINT · VS-CHAN-CA-NULL | K2 · K2 · K1b · K1 · K1 |
+| database.js:1491 `isUint8Array` chứ không `ArrayBuffer.isView` (vòng sửa 1) | VS-NOI-ISVIEW | T1b |
+| database.js:1472, 1491 `util.types` chứ không `instanceof` (vòng sửa 2) | VS-INSTANCEOF | T1c |
+| database.js:1492 Date → `Date.prototype.getTime.call` (vòng sửa 4) | BV-BO-CHUAN-HOA-NGAY · VS-NGAY-HONG-NEM | T1d · K1b |
+| database.js:1493 ArrayBuffer → `new Uint8Array` (vòng sửa 4) | BV-BO-CHUAN-HOA-AB | T1d |
 
-Chạy `python3 viec/BAO-MAT-POS-2/dot_bien.py` (sau vòng sửa 2, @b40c0af7): ĐỐI CHỨNG XANH 21 đạt · 0 hỏng · TỔNG 14 đột biến · BẮT 14 · SỐNG 0 · HỎNG 0 · LẠC 0.
-(Vòng 0 @cbad9f2a: 12 đột biến, BẮT 12. Vòng 1 @19e0282d: 13, BẮT 13.)
+Chạy `python3 viec/BAO-MAT-POS-2/dot_bien.py` (sau vòng sửa 4, @be2512ca): ĐỐI CHỨNG XANH 22 đạt · 0 hỏng · TỔNG 17 đột biến · BẮT 17 · SỐNG 0 · HỎNG 0 · LẠC 0.
+(Vòng 0 @cbad9f2a: 12 đột biến, BẮT 12. Vòng 1 @19e0282d: 13, BẮT 13. Vòng 2 @b40c0af7: 14, BẮT 14.)
 
 ## Phát hiện
 - ~~server/index.js:241 in `Default login: admin / admin123`~~ — chủ quán đưa vào Phạm vi 03.12, đã bỏ ở việc này.
@@ -172,6 +174,112 @@ BÀI HỌC:
   không rollback — chung mọi lỗi SQL, không do bản vá (ngoài Phạm vi; Cấm sửa route).
 - Đã chạy: thu_BAOMATPOS2 21/0 · dot_bien.py 14/14 BẮT, đối chứng 21/0 · --goc 11 đạt · 10 hỏng (T1c SIGABRT).
 - `npm test -- --day-du` @02fa5390 (một lượt, không chạy song song): ĐẾM PASS 160 · FAIL 0 · CẢNH BÁO 1.
+
+## Soát độc lập — vòng 3 (/ra-soat, agent general-purpose) — chép nguyên
+```
+KHÔNG ĐẠT. Còn một lỗi NHẸ, cùng loại với lỗi của vòng 1 và vòng 2: vẫn có kiểu dữ liệu lọt qua phép kiểm mới rồi làm libsql sập cả máy chủ (SIGABRT). Từ HTTP hôm nay không đưa được các kiểu này vào, nên không đụng tiền, không lộ thông tin. Nhưng nó trái lời hứa của A2 và trái chú thích trong code. Các phần khác mình đã chạy lại và khớp hồ sơ: bài thử 21/0, trên code gốc 11 đạt · 10 hỏng, đủ 14 đột biến đều BẮT. Theo LUAT §6.5, đây là lỗi nhẹ sau vòng soát cuối, nên chat sửa luôn ở vòng sửa 4.
+
+LỖI TÌM ĐƯỢC:
+- server/database.js:1485–1487 (`thamSoHopLe`) — NHẸ — khuôn K4 (cổng không kiểm CÙNG biểu thức với chỗ dùng X) + K1 (chú thích nói đã bịt mà chưa đo).
+  - Nguyên nhân gốc: bản vá kiểm Date / ArrayBuffer bằng khe trong (`util.types.isDate`, `isArrayBuffer`). Còn libsql thì phân loại bằng `instanceof` rồi gọi `valueOf()`, một hàm người ta tự đè lên được: node_modules/@libsql/client/lib-cjs/sqlite3.js:309–313 (`value instanceof ArrayBuffer → Buffer.from`, `value instanceof Date → value.valueOf()`, còn lại → `return value` thẳng xuống tầng native, tức phần mã máy của libsql).
+  - Hai phép kiểm khác nhau như vậy nên có vật qua cổng mà libsql vẫn nhận nguyên dạng.
+  - Đo bằng tiến trình con, mỗi kiểu một tiến trình (scratchpad /tmp/claude-0/-home-user-pos-tuquyduong/f2546d4d-6d56-5a17-9312-e0009b3acfa7/scratchpad/do_v3.js). Vị từ lấy nguyên văn từ database.js HEAD, @libsql/client 0.4.3, kho file.
+  - Qua cổng rồi SIGABRT, 7 kiểu:
+    - Date có `valueOf` bị đè trả `{}`
+    - lớp con của Date có `valueOf()` trả `[1]`
+    - `Object.setPrototypeOf(new Date(), null)`
+    - `Object.setPrototypeOf(new Date(), Object.prototype)`
+    - Date tạo trong vm context khác
+    - ArrayBuffer tạo trong vm context khác
+    - `Object.setPrototypeOf(new ArrayBuffer(2), null)`
+  - Không ca nào của bài thử phủ chỗ này: T1c chỉ có vật giả Uint8Array; K1b, K2 chỉ có Date và ArrayBuffer thật.
+  - Cách sửa đã đo (scratchpad do_v3b.js): chuẩn hoá ngay trong sanitizeArgs, để thứ xuống libsql chỉ còn chuỗi · số · bigint · null · Uint8Array.
+    - Date → `Date.prototype.getTime.call(v)`; ArrayBuffer → `new Uint8Array(v)`.
+    - Kết quả: cả 7 kiểu trên ghi đúng (real 5.0 / blob X'0708'), không sập. Date và ArrayBuffer thật vẫn ghi y như hôm nay.
+    - Uint8Array đổi khuôn mẫu sang Date.prototype / ArrayBuffer.prototype: libsql chỉ ném lỗi thường, cả trước lẫn sau khi sửa.
+  - Cần thêm: ca T1d gồm 7 kiểu trên × ba đường query / run / giao dịch, tiến trình KHÔNG sập (ghi thành số / blob, hoặc THAM_SO_SQL_SAI). Và một đột biến bỏ bước chuẩn hoá → BẮT.
+- server/database.js:1478–1481 (chú thích) — NHẸ — K1. Câu "Kiểm KIỂU THẬT bằng util.types … vật giả mượn khuôn mẫu / Proxy qua được instanceof mà vẫn làm sập" ngầm nói lỗ đã bịt. Thật ra chỉ bịt với Uint8Array; với Date / ArrayBuffer thì đo ở trên cho thấy chưa.
+
+NGHI NGỜ:
+- server/database.js:1470–1484: khối JSDoc của sanitizeArgs nay nằm trên `const { isDate… } = require('util').types`, không còn trên hàm. Thêm vào đó là `require` giữa file. Nit, không đổi hành vi.
+- ke_hoach.md bị cũ ở vài chỗ:
+  - :1 vẫn ghi "(CHỜ DUYỆT)".
+  - :39 và :73 còn `ArrayBuffer.isView`.
+  - §7 (:91) chỉ ghi vòng 1, không ghi vòng 2 đổi sang util.types.
+  - Là hồ sơ kế hoạch, không phải khẳng định về HEAD; nhẹ.
+- Lời duyệt cuối phiếu cho qua "Buffer / TypedArray / ArrayBuffer". Code nay chặn TypedArray khác Uint8Array. Đây là lệch có đo (SIGABRT) và đã ghi ở trang_thai.md:102. grep `server/` không thấy Float*/Int*/Uint16…/DataView được dùng, nên không chặn oan. Có điều chủ quán chưa xác nhận lại câu chữ.
+- THAM_SO_SQL_SAI mang `status: 400` (database.js:1493), nhưng đa số route trả 500. Đã ghi Phát hiện từ vòng 1, không tính lỗi.
+
+ĐÃ SOÁT THEO MỤC:
+1. K3:
+   - `node cong_cu/thu_BAOMATPOS2.js` trên HEAD: 21 đạt · 0 hỏng.
+   - `dot_bien.py --goc`: 11 đạt · 10 hỏng, mã 1, gồm S1b, S2, S2b, S3, S4, T1, T1b, T1c, T2d, T2e (SIGABRT). Khớp bang_chung_do.txt.
+   - Bài kiểm hành vi thật (tiến trình con, mã thoát + signal + code lỗi), không kiểm marker.
+   - T1c đỏ thật khi đưa `instanceof` trở lại: VS-INSTANCEOF BẮT "✗ T1c".
+   - Đủ 14 đột biến, chia hai lượt chạy có đối chứng (đều XANH 21/0): BẮT 14 · SỐNG 0 · HỎNG 0 · LẠC 0.
+   - Lỗ còn lại: không ca Date / ArrayBuffer giả (lỗi ở trên).
+2. K4:
+   - sanitizeArgs gọi ở database.js:1604 (query, ngoài vòng thử lại), :1656 (run, trong try), :1710 (giao dịch, trước khi mở tx).
+   - Lỗi ném ra không bị coi là lỗi mạng / kho bận: MA_MANG ở :1509, MA_BAN ở :1679, thayKetNoiNeuBan ở :1692 không thay kết nối.
+   - INSERT pos_users chỉ có ở database.js:1042 và routes/users.js:76.
+   - admin123 trong server/ chỉ còn ở database.js:1040 và :1045 (lời của lần gieo).
+   - Phép kiểm util.types, đo qua đủ danh sách được dặn (Uint8Array trên SharedArrayBuffer, Buffer cắt, Uint8Array rỗng, Uint8Array và ArrayBuffer tách, ArrayBuffer cỡ 0, ArrayBuffer đổi cỡ được, Date hỏng, lớp con, Uint8Array vm, Proxy Date / ArrayBuffer…):
+     - ghi được: Uint8Array trên SharedArrayBuffer (cả loại lớn dần được), Buffer cắt, Uint8Array rỗng, Uint8Array tách (ghi X''), ArrayBuffer cỡ 0, ArrayBuffer đổi cỡ được, lớp con của Date / ArrayBuffer / Uint8Array, Uint8Array vm, Uint8Array khuôn mẫu null
+     - Date hỏng → ghi NULL (như trước)
+     - ArrayBuffer tách → lỗi thường
+     - Proxy Date / Proxy ArrayBuffer / Uint8ClampedArray → bị chặn
+     - 7 kiểu Date / ArrayBuffer ở mục LỖI → SIGABRT
+3. K5:
+   - Kiểu thật vẫn đi qua có ca: K1, K1b, K2, K2b.
+   - Khôi phục XLSX (khoiPhuc.js:14 `sheet_to_json` không cellDates; :70 `tx.run`) chỉ đưa vào chuỗi / số / boolean / null.
+   - multer `req.file.buffer` (nd/duong.js:93) là Buffer → qua (K2b).
+   - Không thấy luồng hợp lệ nào bị chặn oan. Uint8Array vm nay đã qua.
+4. K1:
+   - Số dòng HEAD trong trang_thai.md :32–35 và :169 khớp: 1038, 1039, 1485–1487, 1493, chú thích 1480–1481.
+   - "gốc 9c28a58 :241" đúng (`git show 9c28a58:server/index.js` → dòng 241).
+   - Các số 14/14, 21/0, 11·10 đều tái hiện được.
+   - Sai: chú thích database.js:1480–1481 (lỗi ở trên) và các chỗ cũ trong ke_hoach.md.
+5. Đường tiền: `git diff --stat 9c28a58^ HEAD -- server/routes server/utils client/` rỗng. sanitizeArgs chỉ đổi số phận của kiểu vốn đã làm sập; kiểu từng ghi được vẫn ghi được, trừ Uint8Array vm (nay mới qua).
+6. P1: không sửa client/src/ nên không cần build dist.
+7. Nghiệm thu: xem dòng dưới.
+8. Đơn giản:
+   - Bản vá khoảng 10 dòng, trong ngân sách.
+   - Ba vòng lặp cùng một loại lỗi vì cổng đoán theo kiểu (danh sách cho qua), trong khi libsql phân loại bằng cách khác.
+   - Đơn giản hơn: chuẩn hoá về đúng các kiểu libsql chuyển thẳng xuống native (chuỗi · số · bigint · null · Uint8Array), không cho Date / ArrayBuffer đi tiếp vào nhánh `instanceof` của libsql.
+
+NGHIỆM THU:    6/7 mục có bằng chứng · mục thiếu: A2 (còn lỗ nhẹ Date / ArrayBuffer giả → SIGABRT)
+- A1 — S1, S1b, S2, S3, S4, S5 xanh trên HEAD; S2–S4 đỏ trên gốc.
+- A2 — T1, T1b, T1c, K1, K1b, K2, K2b. Còn lỗ 7 kiểu Date / ArrayBuffer (đo ở trên).
+- A3 — gốc 10 hỏng; T2d, T2e từ SIGABRT thành sống; ghi được chuỗi / số / null / ảnh.
+- A4 — đủ 4 đột biến phiếu yêu cầu (BV-BO-DIEU-KIEN-RONG, VS-SO-USERNAME, BV-BO-CHAN-OBJECT, VS-CHAN-CA-BUFFER) + 10 đột biến khác; 14/14 BẮT, có đối chứng.
+- A5 — `--day-du` @02fa5390 PASS 160 · FAIL 0 có ghi (HEAD 41e57915 chỉ thêm hồ sơ). /soat-bao-mat và cong.js chay chưa tới — không tính thiếu.
+- Thêm 1 (khởi động kho đã có người dùng → log không chứa admin123) — S2b xanh HEAD, đỏ gốc.
+- Thêm 2 (đột biến đưa dòng in mật khẩu trở lại) — BV-IN-MAT-KHAU-KHOI-DONG BẮT "✗ S2b".
+
+CHƯA SOÁT ĐƯỢC:
+- Turso thật (HTTP/hrana với Date / ArrayBuffer giả, có thể chỉ ném lỗi thường).
+- Dữ liệu production.
+- `npm test` / `--day-du` / `cong.js chay` (không chạy, theo dặn).
+- Không chạy lại bài thử cũ dựa vào admin / admin123 (BAOMATPOS1, DANGNHAP2, NDAPI1, P26c); vòng 1 đã chạy và xanh.
+
+BÀI HỌC:
+- KHOÁ: sanitizeArgs chỉ được trả cho libsql đúng các kiểu libsql chuyển THẲNG xuống native (chuỗi · số · bigint · null · Uint8Array). Date → `Date.prototype.getTime.call`, ArrayBuffer → `new Uint8Array`. Kèm ca Date / ArrayBuffer giả (vm, khuôn mẫu null, valueOf bị đè) và đột biến bỏ bước chuẩn hoá → BẮT.
+- NGUYÊN TẮC (K4): cổng chặn phải kiểm CÙNG biểu thức mà chỗ dùng (ở đây là thư viện) dùng để phân loại. Đọc mã của chỗ dùng (sqlite3.js:286–320) trước khi viết danh sách cho qua. Ba vòng soát (isView → instanceof → util.types) đều là một lỗi: đoán hành vi thư viện thay vì đọc.
+- NGUYÊN TẮC (K1): gặp phép kiểm kiểu, chưa đo đủ "mọi thứ nó cho qua" thì đừng viết "kiểm kiểu thật / đã bịt"; liệt kê đúng cái đã đo.
+```
+
+## Vòng sửa 4 (theo soát vòng 3 — LUAT_XAY_APP §6.5: lần soát cuối chỉ còn lỗi NHẸ, không tiền / điểm / ví / lộ thông tin)
+| Lỗi soát nêu | Sửa | Ca + đột biến |
+|---|---|---|
+| Date / ArrayBuffer khuôn mẫu lạ · valueOf bị đè · tạo ở vm khác qua cổng util.types rồi xuống nhánh `instanceof` + `valueOf()` của libsql → SIGABRT (7 kiểu) | database.js:1492–1493 chuẩn hoá ngay trong sanitizeArgs: Date → `Date.prototype.getTime.call(v)` (hỏng → null như cũ), ArrayBuffer → `new Uint8Array(v)`; xuống libsql chỉ còn chuỗi · số · bigint · null · Uint8Array | T1d (7 kiểu × query / run / giao dịch; đỏ trên code vòng 2 @cd1a89f6: SIGABRT, 21 đạt · 1 hỏng; đỏ trên gốc) · BV-BO-CHUAN-HOA-NGAY, BV-BO-CHUAN-HOA-AB BẮT ✗ T1d · VS-NGAY-HONG-NEM BẮT ✗ K1b |
+| chú thích database.js:1480–1481 nói đã bịt mà chưa đo (K1) | viết lại chú thích :1479–1482: nêu đúng hành vi libsql và đúng các kiểu được trả xuống | — |
+| (nghi ngờ, nit) JSDoc nằm trên dòng `require` | `require` dời lên :1472, JSDoc nằm sát hàm :1473–1485 | — |
+- Ghi nhận, không sửa: ke_hoach.md cũ (tiêu đề, `ArrayBuffer.isView`, §7) — sửa hồ sơ cùng lượt này. Lời duyệt "Buffer / TypedArray / ArrayBuffer": TypedArray khác
+  Uint8Array (Float64Array, Int16Array…) và DataView làm sập libsql (đo, T1b) — nay bị chặn; grep `server/` không thấy chỗ nào dùng → không chặn oan.
+- Đã chạy: thu_BAOMATPOS2 22 / 0 @9993309c · dot_bien.py 17 / 17 BẮT, đối chứng 22 / 0 @be2512ca · --goc 11 đạt · 11 hỏng, mã 1.
+- Không gọi agent soát nữa (hết 3 vòng).
+
+SOÁT LẦN CUỐI: chat soát thay
 
 ## Câu hỏi
 (chưa có)

@@ -1,4 +1,4 @@
-# BAO-MAT-POS-2 — kế hoạch (CHỜ DUYỆT)
+# BAO-MAT-POS-2 — kế hoạch (ĐÃ DUYỆT 03.12, phiếu @694cb27d)
 
 ## 0. Đã đọc trong lượt này
 - `server/database.js:38` initDatabase gọi `seedDefaultData()` MỖI lần khởi động.
@@ -36,7 +36,7 @@ rủi ro còn lại (máy mới / khôi phục vào kho trống) ghi trong CHƯA
 
 | | Phương án A (chọn) | Phương án B |
 |---|---|---|
-| Cách | Trong `sanitizeArgs.map`: giữ null/undefined/boolean như cũ; cho qua string · number · bigint · Date · Buffer/TypedArray (`ArrayBuffer.isView`) · ArrayBuffer; còn lại (object thường, mảng, hàm, symbol) → ném `Error('Dữ liệu gửi lên không hợp lệ')` có `code: 'THAM_SO_SQL_SAI'`, `status: 400` | Bọc ở từng route nhận body (kiểm `typeof`) |
+| Cách | Trong `sanitizeArgs.map`: giữ null/undefined/boolean như cũ; cho qua string · number · bigint · Date · Buffer/TypedArray (`ArrayBuffer.isView`) · ArrayBuffer [bản kế hoạch — sau 3 vòng soát: chỉ Uint8Array/Buffer qua theo `util.types`, Date → số mili-giây, ArrayBuffer → Uint8Array, xem §7]; còn lại (object thường, mảng, hàm, symbol) → ném `Error('Dữ liệu gửi lên không hợp lệ')` có `code: 'THAM_SO_SQL_SAI'`, `status: 400` | Bọc ở từng route nhận body (kiểm `typeof`) |
 | File / dòng | database.js ~8 dòng | hàng chục route — ngoài Phạm vi (Cấm sửa route) |
 | Rủi ro | Ném ở `query` trước `try` → lời hứa bị từ chối, route bắt như lỗi thường (500 + lời chung / route `err.message` chỉ lộ đúng câu của mình — không lộ nội bộ). Không có tên cột / giá trị trong lời lỗi | Sót route = sập |
 
@@ -70,7 +70,7 @@ lúc khởi động, một tiến trình).
 - `VS-SO-USERNAME` — trả về so username (`WHERE username = 'admin'`) thay vì đếm cả bảng → S2/S3 BẮT.
 - `VS-DEM-THEO-OWNER` — đếm `WHERE role = 'owner'` thay vì cả bảng → S4 BẮT.
 - `BV-BO-CHAN-OBJECT` — gỡ dòng ném → T1/T2 BẮT.
-- `VS-CHAN-CA-BUFFER` — bỏ vế `ArrayBuffer.isView` → K2 BẮT.
+- `VS-CHAN-CA-BUFFER` — bỏ vế cho Buffer qua (nay `isUint8Array`) → K2 BẮT. (Danh sách đột biến hiện hành: `dot_bien.py --liet-ke`, 17.)
 - `VS-CHAN-CA-DATE` — bỏ vế Date → K1 BẮT.
 - `VS-CHI-CHAN-MANG` — chỉ chặn mảng, cho object qua → T1 BẮT.
 Mỗi đột biến một dòng tên nguyên chuỗi, có đối chứng (bản chưa đột biến xanh).
@@ -90,6 +90,9 @@ Mỗi đột biến một dòng tên nguyên chuỗi, có đối chứng (bản 
 - Ngoài Phạm vi / Cấm: không. · Ngắn hơn: bỏ nhánh đối số đặt tên (không ai gọi) → đã bỏ khỏi kế hoạch trước khi viết (ca và đột biến cho nhánh đó không còn).
 - Soát vòng 1 (sau vá): vế `ArrayBuffer.isView` cho cả TypedArray khác Uint8Array / DataView qua — libsql SIGABRT → đổi thành `instanceof Uint8Array`,
   ca T1b + đột biến VS-NOI-ISVIEW.
+- Soát vòng 2: `instanceof` cho vật giả khuôn mẫu / Proxy Uint8Array qua → đổi sang `util.types.isUint8Array / isDate / isArrayBuffer`, ca T1c + VS-INSTANCEOF.
+- Soát vòng 3: Date / ArrayBuffer lạ (khuôn mẫu null, vm, valueOf bị đè) vẫn xuống nhánh `instanceof` + `valueOf()` của libsql → chuẩn hoá ngay trong
+  sanitizeArgs (Date → `Date.prototype.getTime.call`, ArrayBuffer → `new Uint8Array`), ca T1d + BV-BO-CHUAN-HOA-NGAY / -AB, VS-NGAY-HONG-NEM (vòng sửa 4).
 - Ca thiếu: S2 phải đi qua `initDatabase()` (seed không export) → ĐÃ GHI. T2 nhận mã ≥ 400 (route có catch riêng trả 500, bộ bắt mặc định 400) → đã ghi "≥ 400".
 - Đường song song: không sót (`db.execute` trực tiếp chỉ tham số cố định; `getDb` chỉ bài thử dùng; tạo pos_users chỉ seed + users.js:76;
   mảng / object ở routes đều `JSON.stringify` trước khi ghi — packages.js:67,112; thanh-toan.js:37,201; registrations.js:227; tiers.js:118).
