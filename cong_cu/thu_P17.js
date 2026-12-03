@@ -484,12 +484,12 @@ async function main() {
     if (n9.j.lenh) await xong(n9.j.lenh.id, true);
 
     // Thu hồi
-    await A.q('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', ['2026-01-01T00:00:00']);   // trạm bật từ lâu
     const oDang = await taoDon({ ly: 1 });
     await guiIn({ order_id: oDang, loai: ['bill'] });
     const nDang = await nhan(SAN);
     const oCon = await taoDon({ ly: 1 });
     await guiIn({ order_id: oCon, loai: ['bill'] });
+    await A.q('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', ['2026-01-01T00:00:00']);   // trạm bật từ lâu (đặt SAU lượt nhận: lượt nhận xếp đơn App theo mốc)
     const th = await A.goi('POST', IN + '/tram/khoa/thu-hoi', { ve: A.vePos, body: { pin: PIN } });
     const sauTh = await nhan(SAN);
     k('B19 thu hồi khoá (chủ quán + PIN) → trạm 401 ngay', th.status === 200 && sauTh.status === 401 && sauTh.j.code === 'KHOA_TRAM_SAI', `${moTa(th)} | ${moTa(sauTh)}`);
