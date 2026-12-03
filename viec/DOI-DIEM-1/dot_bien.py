@@ -89,7 +89,7 @@ DOT_BIEN = DOT_BIEN + [
   ('VS-HOAN-han-be-bang', [(DQ, 'AND d.het_han < ?', 'AND d.het_han <= ?', 1)], r'✗ B5a '),
   ('BV-HOAN-bo-cong-con', [(DQ, CONG_CON, '', 1)], r'✗ B5d '),
   ('BV-HOAN-bo-goi-khi-doc', [(DK, "  await require('./doiQua').hoanTruocKhiDoc(phone);", '', 1)], r'✗ B5'),
-  ('BV-HOAN-vi-hien-da-dung', [(VC, HOAN_DIEM_VC + '\n', '', 1)], r'✗ (B5c|B4g) '),
+  ('BV-HOAN-vi-hien-da-dung', [(VC, HOAN_DIEM_VC, '', 1)], r'✗ (B5c|B4g) '),
   ('BV-B4-trang-thai-voucher', [(DQ, TT_VC, "'chua_dung'", 1)], r'✗ B4g '),
   # ── giaoQua (B4) ──
   ('BV-GIAO-bo-chua-nhan', [(DQ, GIAO, 'AND hoan_luc IS NULL AND het_han >= ?`', 1)], r'✗ B4b '),
