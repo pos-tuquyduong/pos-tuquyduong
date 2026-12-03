@@ -168,6 +168,107 @@ BÀI HỌC:
 - Bộ kiểm sau vòng sửa 2 (03.12.2026, chạy trên code vá): `npm test` PASS 160 · FAIL 0 · CẢNH BÁO 1; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1;
   `thu_VIQUA1` 55 đạt · 0 hỏng; `thu_KH1` 157/0; `thu_HOPDONG_KH` 126/0; `python3 viec/VI-QUA-1/dot_bien.py` đối chứng 55/0 xanh, 41/41 BẮT.
 
+### Bước 8 — soát độc lập lần 3 (LẦN CUỐI, agent phụ, chép nguyên)
+
+KHÔNG ĐẠT
+
+Nói gọn: cả 6 lỗi của lần soát 2 đã sửa đúng. Code tiền, ví và điểm hiện chạy đúng theo những gì mình đọc và chạy. Bộ đột biến của việc bắt đủ 41/41, đối chứng xanh 55/0.
+
+Lần này mình tự dựng 17 đột biến. 10 cái còn SỐNG. Phần lớn là đột biến không đổi hành vi, nhưng có 1 lỗ bằng chứng nằm trên ĐƯỜNG ĐIỂM: ca B5d chỉ dò chữ trong mã nguồn, không thử hành vi. Theo định nghĩa "đụng điểm = NẶNG" nên mình không kết luận ĐẠT. Code hiện đúng — vá chỉ cần thêm một ca thử, không phải sửa code.
+
+**Lỗi của lần soát 2 — đã sửa đúng (có file:dòng):**
+- (1) `server/utils/maKhach.js:212` nay là `if (!t.trung) await phatQua(...)`.
+  - `khachMoi.js:31` trả `{ trung: true, khach }` khi trùng.
+  - Ca A2i dựng đúng cảnh quầy chen giữa lúc App đọc và ghi (`thu_VIQUA1.js:248-257`).
+  - Đột biến BV-PHAT-TRUNG đưa lại đúng `if (t.khach)` → BẮT A2i.
+- (2) Thêm ca C1f, C1g, C1f2 so với số tính tay. Hai đột biến cũ của mình (đổi `mocHet`) nay đã thành VS-MOC-KY-CU-KHONG-BOT và VS-MOC-BO-DEN, đều BẮT.
+- (3) Ca C1h phủ vế hạn NULL; đột biến VS-HAN-NULL BẮT.
+- (4) `wallets.js:324` trả `qua_before` / `qua_after`; `wallets.js:366` đếm `fixed` có ngăn quà; ca C1i + BV-DEM-DOI-SOAT-QUA BẮT.
+- (5) `trang_thai.md:168` đã ghi kết quả bộ kiểm.
+- (6) `doiSoat.js:201` có thêm `AND t.qua <> 0`.
+
+**LỖI TÌM ĐƯỢC:**
+1. `cong_cu/thu_VIQUA1.js:412-414` (ca B5d) — K3 (kiểm marker, không kiểm hành vi; mục E11/E12) — NẶNG theo định nghĩa (đường điểm), code hiện đúng.
+   - Ca này chỉ dò chuỗi `qua_amount` trong câu SELECT của `signup-codes.js`.
+   - Đường này đi tới được thật: đơn có SĐT vẫn được in mã bill (`orders.js:1350-1366`), và khi nhận điểm thì cộng bù theo `tienTinhDiem(don)` (`signup-codes.js:241`).
+   - Đột biến mình dựng `tienTinhDiem({ ...don, qua_amount: 0 })` SỐNG. Nghĩa là nếu sau này ai làm lối này bỏ qua phần quà, khách sẽ được cộng bù điểm trên phần trả bằng quà mà bài vẫn xanh.
+   - Code hôm nay đúng: `signup-codes.js:54` có đọc `qua_amount`, `diemThat.js:13` trừ phần quà.
+   - Cách vá: thêm ca hành vi "đơn quà 15.000 + tiền mặt 6.000, nhận điểm bằng mã bill → chỉ cộng bù theo 6.000" và đột biến trên.
+2. `cong_cu/gia_lap/bat_bien.js:89-91` (I4 ngăn quà) và `:172` (I8 trừ `qua`) — K3 — NHẸ (chỉ ảnh hưởng màn Đối soát).
+   - Hai đột biến Y-BB-I4-QUA (tắt phép quà của I4) và Y-BB-I8-QUA (bỏ `- so(r.qua)`) đều SỐNG.
+   - Lý do: bài chỉ kiểm "0 lệch" (B1d, C1d) và không chạy I8 (`lechBB` chỉ chạy I4 · I5 · I6 · I11).
+   - Hậu quả nếu sai: phép quà mới có thể không bao giờ báo, hoặc I8 báo lệch oan cho đơn trả bằng quà trên màn Đối soát thật — chưa ca nào chứng minh. Phiếu E1 đòi "bất biến thêm ngăn quà" mà không có ca nào cho thấy nó bắt được lệch.
+   - Kế hoạch còn hứa phép "`qua_het_han` có khi qua > 0" (`ke_hoach.md` mục 3) nhưng I4 không có.
+3. `server/routes/settings.js:143-144` — K3 — NHẸ.
+   - Vế "số tiền / số ngày sai dạng khi gửi kèm" và vế "bật phải là '0' hoặc '1'" không có ca riêng: đột biến Y-CD-SO-SAI và Y-CD-BAT-01 SỐNG.
+   - A1b chỉ thử khi đang bật, nên vế thứ ba che hai vế này.
+   - Hậu quả nhỏ: lưu được số tiền "-5" khi đang tắt, hoặc giá trị bật là "true". Máy chủ coi "true" là tắt (`quaChaoMung.js:22`), tức là an toàn.
+4. `server/routes/kh/index.js:79` và `:307` (chốt quà hết hạn ở `/toi` và `/vi`) — K3 — NHẸ.
+   - Bỏ từng chỗ đều SỐNG, vì D1c gọi `/toi` trước `/vi` nên chỗ kia che.
+   - Nếu App mở thẳng `/vi` mà mất lệnh chốt thì sẽ thiếu dòng "Quà chào mừng hết hạn". Số dư vẫn đúng vì `khaDungVi` tự bớt quà hết hạn.
+5. `viec/VI-QUA-1/trang_thai.md` mục Phát hiện ("C17 (App trừ quà qua POST /don) → thay bằng G1") — K1 — NHẸ.
+   - Ở `ke_hoach.md` mục 5, C17 là "thẻ / nạp vẫn 400 (loiTienThat)", không phải ca App. Phát hiện đặt nhầm số ca.
+   - Phần "không mua thẻ / nạp bằng quà" của E1 không có ca trong `thu_VIQUA1`. Nó chỉ dựa vào `loiTienThat` (`orders.js:284`, `giuCho.js:73`) và các bài cũ (`thu_KHNAP1`, `thu_KHTHE1`…) — nên ghi rõ như vậy.
+6. `server/routes/wallets.js:73` (chú thích của `khaDungVi`) — K1 — NHẸ.
+   - Chú thích ghi "MỘT hàm cho mọi lối đọc dùng được", nhưng màn quầy (`docKhach.js:19`) tính bằng mẩu SQL riêng, không trừ phần đang giữ và không khoá quà theo loại đơn.
+   - Đúng ý đồ (Phát hiện đã ghi chuyện `BanHang/tinh.js`), chỉ là câu chú thích nói quá.
+
+Đột biến SỐNG nhưng KHÔNG đổi hành vi (không phải lỗi):
+- Y-GET-VI-KHA-DUNG: GET `/wallets/:phone` chốt quà hết hạn ngay trước khi đọc nên hai cách tính bằng nhau.
+- Y-KHOA-DUONG.
+- Y-DON-CU-KHONGQUA và Y-ME-KHONGQUA: lớp kiểm trong `ghiVi` vẫn chặn với cùng mã 400.
+
+Đột biến bị BẮT: Y-THUONG-GOC, Y-THUONG-SO (B2a); Y-DIEM-HOAN-N, Y-DIEM-HOAN-R (B5b); Y-HAN-GIO (A2a); Y-HOAN-CHI-REFUND (B4a).
+
+**NGHI NGỜ:**
+- `phatQua` chạy trong cùng giao dịch đăng ký (`maKhach.js:212`). Nếu phát quà ném lỗi (ví dụ chưa cấu hình khoá khách, hoặc lỗi ghi ví) thì việc đăng ký App cũng hỏng — lỗi phần quà lan sang luồng chính (CLAUDE.md §5.3). Cách làm này giữ đúng "mỗi SĐT một lần" một cách nguyên khối, nên cần chủ quán chọn.
+- Ca Q4 (phát quà lần hai vào cùng ví) và đền bù quy ra quà theo tỷ lệ phần ví — đã ghi trong Phát hiện.
+- Hai đường D1 (App chốt trọn phiên và trừ quà) và đơn gói qua `giuCho` vẫn chưa có ca đi hết đường. Đã ghi CHƯA KIỂM.
+
+Đã kiểm, không thấy lỗi:
+- K4: `taoKhach` được gọi ở 8 chỗ; chỉ `maKhach.js:212` phát quà, và đã đúng `!t.trung`.
+- `ghiVi` được gọi ở 12 chỗ (grep). Mọi khoản trừ không phải trả đơn đều khoá quà. Điều chỉnh âm có `khongAm` (`wallets.js:249-252`). Khoản cộng lại theo đơn đi qua `phanKhiHoan`. Duyệt hoàn (`refunds.js:174-180`) đi cùng nhánh.
+- Đường tiền: máy chủ tự chia ngăn trong giao dịch, không tin số nào client gửi. `qua_amount` lấy từ kết quả `ghiVi` (`orders.js:1066`).
+
+**NGHIỆM THU:** 14/14 mục có bằng chứng; có khiếm khuyết ở B3 (thẻ/nạp chỉ dựa bài cũ), B5 (lỗi 1), E1 (lỗi 2) và E3 (cổng chưa xong).
+- A1: ca A1a–d.
+- A2: ca A2a–i.
+- B1: ca B1a–e.
+- B2: ca B2a–e.
+- B3: ca B3a/b, cộng `loiTienThat` và bài cũ.
+- B4: ca B4a–d, có số tính tay.
+- B5: ca B5a–c thử hành vi; B5d chỉ là marker (lỗi 1).
+- B6: ca B6a.
+- C1: ca C1a–i.
+- D1: ca D1a–c, G1, hợp đồng v27.
+- E1: 55 ca (bất biến chưa thử bắt lệch — lỗi 2).
+- E2: 41/41 BẮT.
+- E3: mình chạy lại:
+  - `npm test` PASS 160 · FAIL 0
+  - `--day-du` PASS 164 · FAIL 0
+  - `thu_HOPDONG_KH` 126/0
+  - `thu_ANHMON2` 26/0
+  - `thu_VIQUA1` 55/0
+  - `cong.js chay` chưa xong (xem dưới)
+- E4: các bước thử tay có trong phiếu, chờ chủ quán.
+
+P1: `client/src` chỉ đổi ở commit 1411d72b, `dist` build cùng commit; `--day-du` so băm `dist`/`src` xanh.
+
+**CHƯA SOÁT ĐƯỢC:**
+- `node tu_chay/cong.js chay <kho> 883f2375 abfbd876 viec/VI-QUA-1` mình đã khởi chạy nhưng chưa có kết quả lúc nộp báo cáo (file `/tmp/claude-0/-home-user-pos-tuquyduong/1cef5bf1-9ec8-55fa-9fdf-132de1077fec/tasks/b6j9nbh1n.output` vẫn trống). Máy cần tự chạy cổng và ghi kết quả.
+- Chưa chạy `thu_KH1`. Chưa chạy lại bài trên gốc a8a670a1.
+- Chưa mở giao diện. Chưa thử bước 061 trên Turso thật.
+- Chưa thử ca đua thật của A2i ngoài móc `mocTruocTx`.
+- Đơn gói qua `giuCho` vẫn không thử được vì gói đang tạm dừng.
+
+Kịch bản đột biến tự dựng: `/tmp/claude-0/-home-user-pos-tuquyduong/1cef5bf1-9ec8-55fa-9fdf-132de1077fec/scratchpad/db_rieng3.py` (17 đột biến; kết quả: 7 BẮT, 10 SỐNG).
+
+**BÀI HỌC:**
+- KHOÁ: thay ca marker B5d bằng ca hành vi nhận điểm mã bill trên đơn có quà, kèm đột biến "tienTinhDiem bỏ qua `qua_amount`".
+- KHOÁ: bất biến mới thêm vào `bat_bien.js` phải có ca "dữ liệu lệch → phép báo đúng câu", không chỉ ca "0 lệch". Đồng thời chạy I8 trên đơn có quà.
+- NGUYÊN TẮC (K3): điều kiện gồm nhiều vế nối bằng `||` thì mỗi vế cần một ca mà chỉ vế đó vi phạm. Một vế bao trùm (như "bật mà thiếu số") sẽ che các vế còn lại.
+- NGUYÊN TẮC (K3): hai chỗ cùng làm một việc (chốt quà ở `/toi` và ở `/vi`) thì mỗi chỗ cần một ca gọi riêng nó; gọi lần lượt cả hai làm chỗ trước che chỗ sau.
+
 ## Phát hiện
 - `client/src/pages/BanHang/tinh.js` chưa sửa (kế hoạch mục 3): giỏ có GÓI trả trước sẽ đề nghị trừ cả phần quà → máy chủ 400 SO_DU_KHONG_DU (an toàn,
   không mất tiền). Hôm nay gói tạm dừng mọi lối (GOI_TAM_DUNG) nên không xảy ra; sửa khi mở lại gói.
@@ -186,3 +287,23 @@ BÀI HỌC:
 - (soát 2, nghi ngờ) D1 "App trừ quà trước": G1 thử phần giữ ví (taoPhien), chưa có ca chốt trọn phiên App rồi xem dòng trừ quà (cùng ghiVi /
   taoDonGoc với B2) — CHƯA KIỂM đi hết đường.
 - Sổ sách chưa có dòng "quà đã phát trong kỳ" / "quà hết hạn trong kỳ" để khép vòng phát = dùng + hết hạn + còn — đề xuất việc sau (ngoài nghiệm thu C1).
+
+## Câu hỏi
+Soát lần 3 (lần cuối theo LUAT_XAY_APP §6.5) KHÔNG ĐẠT. Người soát xếp lỗi 1 là NẶNG vì nằm trên đường ĐIỂM. Theo luật, máy DỪNG ở đây,
+không tự làm vòng sửa 4. Code hôm nay tính đúng. Thứ còn thiếu là bằng chứng: chưa có bài thử nào chứng minh chuyện đó.
+Các lỗi 2–6 đều nhẹ (bài thử còn hở, chú thích ghi quá, ghi nhầm số ca); không có lỗi tiền nào trong code.
+
+1. **Cho máy làm vòng sửa 4 không?** Vòng này chỉ thêm bài thử và sửa chữ, KHÔNG đổi cách tính tiền / điểm:
+   - (a) Thay ca B5d bằng ca chạy thật: đơn 21.000 = quà 15.000 + tiền mặt 6.000; khách nhận điểm bằng mã bill → chỉ được cộng điểm của 6.000.
+     Kèm một đột biến "bỏ qua phần quà".
+   - (b) Thêm ca "dữ liệu lệch → bất biến I4 (ngăn quà) và I8 báo đúng câu", và cho bài chạy cả I8.
+   - (c) Mỗi vế kiểm cài đặt quà một ca riêng; `/vi` một ca riêng không gọi `/toi` trước.
+   - (d) Sửa chú thích `khaDungVi` và dòng Phát hiện ghi nhầm C17.
+
+   Đề xuất của máy: **CÓ** — cả bốn mục trong phiếu này, rồi chạy soát bảo mật, cổng, báo cáo 7 mục.
+2. **Phát quà lỗi thì đăng ký App có hỏng theo không?** Hôm nay phát quà nằm CHUNG giao dịch với tạo hồ sơ App (`maKhach.js`). Nếu ghi quà ném lỗi
+   (ví dụ chưa cài khoá khách) thì khách không đăng ký được.
+
+   Đề xuất của máy: **GIỮ NHƯ VẬY**. Gộp chung thì không bao giờ có cảnh "có hồ sơ mà mất quà" hay "nhận quà hai lần". Lỗi này cũng chỉ xảy ra khi máy chủ
+   cài thiếu, và khi đó thì đăng nhập App cũng đã hỏng rồi, vì dùng chung khoá đó.
+
