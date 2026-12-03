@@ -401,7 +401,9 @@ async function main() {
     const viTriVe = app.indexOf('path="/tram-in/ve"');
     k('C5 App.jsx có route /tram-in/ve NGOÀI ProtectedRoute (trạm vẽ không cần đăng nhập nhân viên)', viTriVe > 0 && viTriVe < app.indexOf('<ProtectedRoute>'));
     const ip = doc(path.join(CS, 'components', 'InvoicePrint.jsx'));
-    k('C6 InvoicePrint.jsx: bật trạm → gửi /in/lenh; vẫn giữ đường in qua trình duyệt (inQuaIframe) — Cấm bỏ', /inTramApi\.gui\(/.test(ip) && /inQuaIframe\(/.test(ip));
+    k('C6 InvoicePrint.jsx: bật trạm (tóm tắt bat + đơn có id) → bấm In gửi /in/lenh rồi DỪNG; không thì vẫn in qua trình duyệt (inQuaIframe) — Cấm bỏ',
+      /inTramApi\.gui\(/.test(ip) && /inQuaIframe\(/.test(ip) && /const dungTram = !!tram\?\.bat && !!order\?\.id;/.test(ip)
+      && /if \(dungTram\) \{\s*const ok = await guiTram\(\);[\s\S]{0,160}?return;\s*\}/.test(ip) && /useState\(epTrinhDuyet \? null : undefined\)/.test(ip));
     const ve = doc(path.join(CS, 'pages', 'TramIn', 'VeTrang.jsx'));
     k('C7 VeTrang.jsx không gọi máy chủ (không api / fetch) — trạm bơm dữ liệu vào trang', ve !== '' && !/\bfetch\(|utils\/api/.test(ve));
     k("C8 kiem_tra_truoc_khi_giao.js chạy bài này và bài trạm", /chayBaiThat\('cong_cu\/thu_P17\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js')))
