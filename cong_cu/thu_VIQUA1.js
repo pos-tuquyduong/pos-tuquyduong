@@ -69,6 +69,8 @@ async function main() {
   app.use(express.json());
   for (const r of ['orders', 'wallets', 'refunds', 'reports', 'settings']) app.use('/api/pos/' + r, require(path.join(MAY_CHU, 'routes', r + '.js')));
   app.use('/api/kh', require(path.join(MAY_CHU, 'routes', 'kh', 'index.js')));
+  app.use('/api/pos/thanh-toan', require(path.join(MAY_CHU, 'routes', 'thanh-toan.js')));   // G1: phiên thanh toán giữ ví (giuCho.taoPhien)
+  app.use('/api/pos/v2/customers', require(path.join(MAY_CHU, 'routes', 'customers-v2.js')));   // G2: số dư quầy (docKhach)
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   const vi_ = require(path.join(MAY_CHU, 'routes', 'wallets.js'));
@@ -441,7 +443,44 @@ async function main() {
     const doi = await goi('POST', `/pos/wallets/${S_MOI}/reconcile`, {});
     k('C1c đối soát một ví (số dư := tổng sổ) giữ ngăn quà = Σ phần quà của sổ', doi.status === 200 && (await vi(S_MOI)).qua === 30000 && (await vi(S_MOI)).so_du === 30000,
       `${moTa(doi)} · ${viChu(await vi(S_MOI))}`);
+    // Soát vòng 1: xem lại KỲ CŨ sau khi ví đã chốt hết hạn (dòng qua_het_han mang ngày HÔM NAY, sau `den`) → cùng một số như trước khi chốt.
+    const homQua = addDaysToDateString(hn, -1), s5 = sdtMoi();
+    await dungVi(s5, { qua: 30000 });
+    await db.run('UPDATE pos_balance_transactions SET created_at = ? WHERE customer_phone = ?', [homQua + 'T09:00:00', s5]);
+    await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [homQua + 'T12:00:00', s5]).catch(() => {});
+    const kyCu1 = await doiSoat.soSach(homQua, homQua);
+    await goi('GET', `/pos/wallets/${s5}`);   // đọc ví hôm nay → chốt hết hạn (ghi dòng qua_het_han hôm nay)
+    const kyCu2 = await doiSoat.soSach(homQua, homQua);
+    k('C1e kỳ hôm qua (quà hết hạn 12:00 hôm qua): trước và sau khi ví bị chốt hết hạn hôm nay → giữ hộ (tổng · quà) CÙNG số; dòng qua_het_han đã ghi',
+      kyCu1.giu_ho.tong === kyCu2.giu_ho.tong && kyCu1.giu_ho.qua_chao_mung === kyCu2.giu_ho.qua_chao_mung && (await dongSo(s5, 'qua_het_han')).length === 1,
+      `${JSON.stringify(kyCu1.giu_ho)} → ${JSON.stringify(kyCu2.giu_ho)}`);
     k('C1d bất biến I4 · I5 · I6 · I11 = 0 lệch cuối bài', (await lechBB()).length === 0, (await lechBB()).join(' | '));
+  });
+
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[G] Lớp ngoài: phiên thanh toán giữ ví (giuCho.taoPhien — quầy trả tài khoản, App tru_tai_khoan) và số dư màn quầy (docKhach)');
+  await thu('G', async () => {
+    const khachPin = async (sdt) => {
+      await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách G', ?) ON CONFLICT(phone) DO NOTHING", [sdt, getNow()]);
+      return goi('POST', '/pos/thanh-toan/pin', { phone: sdt, pin: PIN, pin_lai: PIN });
+    };
+    const phien = (sdt) => goi('POST', '/pos/thanh-toan/phien', { don: { items: [mon()], customer_phone: sdt, customer_name: 'Khách G' },
+      cach: 'ck_tay', tru_tai_khoan: true, pin: PIN });
+    const sHet = sdtMoi(), sCon = sdtMoi();
+    for (const x of [sHet, sCon]) { await khachPin(x); await dungVi(x, { nap: 10000, qua: 30000 }); }
+    await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [doiGiay(getNow(), -1), sHet]).catch(() => {});
+    const pHet = await phien(sHet), pCon = await phien(sCon);
+    k('G1a phiên trừ tài khoản (đơn 21.000) trên ví nạp 10.000 + quà 30.000 ĐÃ HẾT HẠN (chưa ai đọc) → giữ đúng 10.000, còn 11.000 chuyển khoản',
+      pHet.status === 200 && Number(pHet.phien?.giu_vi) === 10000 && Number(pHet.phien?.con_lai) === 11000, `${moTa(pHet)} · ${JSON.stringify(pHet.phien || null)}`);
+    k('G1b (K5) cùng ví nhưng quà CÒN hạn → giữ đủ 21.000 (quà dùng được ở phiên)', pCon.status === 200 && Number(pCon.phien?.giu_vi) === 21000,
+      `${moTa(pCon)} · ${JSON.stringify(pCon.phien || null)}`);
+    const sQ = sdtMoi(), sQ2 = sdtMoi();
+    for (const x of [sQ, sQ2]) { await khachPin(x); await dungVi(x, { nap: 10000, qua: 30000 }); }
+    await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [doiGiay(getNow(), -1), sQ]).catch(() => {});
+    const kq = await goi('GET', `/pos/v2/customers/${sQ}`), kq2 = await goi('GET', `/pos/v2/customers/${sQ2}`);
+    k('G2a màn quầy (GET /v2/customers/:sđt) ví nạp 10.000 + quà 30.000 đã hết hạn (chưa ai đọc) → số dư 10.000, không ghi gì',
+      kq.status === 200 && Number(kq.balance) === 10000 && (await dongSo(sQ, 'qua_het_han')).length === 0, `${moTa(kq)} · ${kq.balance}`);
+    k('G2b (K5) quà còn hạn → số dư màn quầy 40.000 (gồm quà)', kq2.status === 200 && Number(kq2.balance) === 40000, `${moTa(kq2)} · ${kq2.balance}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
