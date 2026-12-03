@@ -358,11 +358,11 @@ async function main() {
     const ttp = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
     k('B15b đang tạm dừng: đơn App KHÔNG được nhận (vẫn trong hàng); tóm tắt: tam_dung_app, so_app_cho = 2 ("2 đơn App chờ in"), không tự bật lại',
       p2.every((r) => !r.j.lenh) && ttp.j.tam_dung_app === true && ttp.j.so_app_cho === 2 && (await lenhCua(app3)).every((l) => l.trang_thai === 'cho'), JSON.stringify(ttp.j));
-    const billApp = (await lenhCua(appMoi)).find((l) => l.loai === 'bill');
-    const ilApp = await A.goi('POST', `${IN}/lenh/${billApp.id}/in-lai`, { ve: veNv });
+    const lenhApp = (await A.q("SELECT * FROM pos_lenh_in WHERE nguon = 'app' AND trang_thai = 'da_in' ORDER BY id LIMIT 1"))[0];
+    const ilApp = await A.goi('POST', `${IN}/lenh/${lenhApp.id}/in-lai`, { ve: veNv });
     const pApp = await nhan(SAN);
-    k('B15e đang tạm dừng: nhân viên bấm "In lại" một lệnh của đơn App → lệnh mới nguồn QUẦY, trạm nhận ngay (như in lại từ Lịch sử đơn)',
-      ilApp.status === 200 && pApp.j.lenh?.id === Number(ilApp.j.ids?.[0]) && (await lenhCua(appMoi)).find((l) => Number(l.id) === pApp.j.lenh?.id)?.nguon === 'quay', `${moTa(ilApp)} · ${JSON.stringify(pApp.j.lenh || {}).slice(0, 100)}`);
+    k('B15e đang tạm dừng: nhân viên bấm "In lại" một lệnh đã in của đơn App → lệnh mới nguồn QUẦY, trạm nhận ngay (như in lại từ Lịch sử đơn)',
+      ilApp.status === 200 && pApp.j.lenh?.id === Number(ilApp.j.ids?.[0]) && (await lenhCua(lenhApp.order_id)).find((l) => Number(l.id) === pApp.j.lenh?.id)?.nguon === 'quay', `${moTa(ilApp)} · ${JSON.stringify(pApp.j.lenh || {}).slice(0, 100)}`);
     if (pApp.j.lenh) await xong(pApp.j.lenh.id, true);
     const tt0 = await A.goi('POST', IN + '/tam-dung-app', { ve: veNv, body: { tam_dung: false } });
     const p3 = await nhan(SAN);
