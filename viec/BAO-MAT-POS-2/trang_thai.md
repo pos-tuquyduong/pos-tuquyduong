@@ -365,3 +365,11 @@ BỎ
 - Lần 2 @63bc4457, cây sạch: `node tu_chay/cong.js chay . 9c28a58^ HEAD viec/BAO-MAT-POS-2`
 ✓ CỔNG CHẠY ĐẠT
 HEAD ĐÃ KIỂM: 63bc4457
+
+## Chat bàn 45 soát lần cuối (03.12.2026)
+- Ghép origin/main 9d1e38ef (sau #136 BUOC-KHOA-1, #137 MAN-KHACH-MENU-1) — dựng lại client/dist.
+- cong_cu/thu_BAOMATPOS2.js 22 đạt · 0 hỏng (khớp SỐ CA 22)
+- cong_cu/thu_NDAPI1.js 82 đạt · 8 hỏng — 8 ca ảnh 500 KB đỏ Y HỆT trên main 9d1e38ef (máy cát thiếu gói ảnh/xlsx bản cdn — môi trường, không phải mã); cổng PR chạy đủ.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 162 · FAIL 1 · CẢNH BÁO 1 — FAIL duy nhất là thu_NDAPI1 (môi trường máy cát như trên).
+- Đọc lại báo cáo 7 mục, soát vòng 1–3 + vòng sửa 4 (chat soát thay), soát bảo mật 0 lỗ, cổng chạy ĐẠT của máy: khớp.
+HEAD ĐÃ KIỂM: 6ca72b9d
