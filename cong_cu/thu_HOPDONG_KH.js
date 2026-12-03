@@ -87,6 +87,8 @@ const NGUON_MA = [
   ['server/routes/chuong-trinh.js', 'const LOI_NGAY_SINH = {', '};', /^\s+([A-Z][A-Z0-9_]+): \[/gm],
   // nhan-ma-bill / nhan-diem gọi hàm quầy: từ đầu file tới route quầy đầu tiên SAU hai hàm (GET / danh sách mã — không thuộc /api/kh).
   ['server/routes/signup-codes.js', '', "router.get('/', authenticate", /code: '([A-Z][A-Z0-9_]+)'/g],
+  // v27 (DOI-DIEM-1): cửa quà gọi utils/doiQua.js — mã ở bảng LOI của file đó (trừ QUA_KHONG_GIAO_DUOC: cửa giao quà chỉ ở quầy; PIN_KHONG_HOP_LE có sẵn).
+  ['server/utils/doiQua.js', 'const LOI = {', '  QUA_KHONG_GIAO_DUOC', /^\s+([A-Z][A-Z0-9_]+): \[/gm],
 ];
 
 async function main() {
@@ -264,7 +266,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null;
+  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -280,6 +282,7 @@ async function main() {
     'POST /don': datMau,
     'POST /don/:ma/huy': () => ({}),
     'POST /giao/bao-phi': () => ({ dia_chi: 'Số 1 Phố Mẫu, Hà Nội' }),   // v23 (KH-MUA-2)
+    'POST /qua/:id/doi': () => ({ ma_bam: 'hop-dong-' + Date.now() }),   // v27 (DOI-DIEM-1)
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
@@ -308,12 +311,16 @@ async function main() {
     await datCaiDat('signup_mau_voucher_id', Number((await db.run(`INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay,
       chinh_chu, bat, tao_luc) VALUES ('Khách mới mẫu', 'phan_tram', 10, 0, 0, 'tat_ca', 30, 0, 1, ?)`, [getNow()])).lastInsertRowid));
     await db.run('UPDATE pos_signup_codes SET issued_at = (SELECT created_at FROM pos_customers WHERE phone = ?) WHERE code = ?', [SDT, maBill]);
+    // v27 (DOI-DIEM-1): kho quà có một voucher + một quà hiện vật, khách mẫu đủ điểm đổi voucher → GET /qua, POST /qua/:id/doi, GET /qua-da-doi đủ trường
+    idQua = Number((await db.run("INSERT INTO pos_reward_catalog (name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, loai) VALUES ('Voucher mẫu', 10, 'fixed', 5000, 0, 30, 1, 'voucher')")).lastInsertRowid);
+    idQuaHienVat = Number((await db.run("INSERT INTO pos_reward_catalog (name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, loai, con) VALUES ('Ly mẫu', 10, 'fixed', 0, 0, 30, 1, 'hien_vat', 3)")).lastInsertRowid);
+    await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'earn', 50, 'hợp đồng', 'thu', ?)", [SDT, getNow()]);
   };
 
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
   for (const c of HD.cua) {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
-    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x'));
+    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(idQua || 0));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
     const r = await goi(c.pt, url, than, c.token ? tk : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
@@ -360,7 +367,11 @@ async function main() {
     // v22: mật khẩu + đổi PIN
     ['POST', '/kh/dang-nhap/mat-khau', { sdt: SDT, mat_khau: 'khong-dung-dau' }], ['PUT', '/kh/mat-khau', { mat_khau_moi: '12' }],
     ['PUT', '/kh/mat-khau', { mat_khau_moi: SDT }], ['PUT', '/kh/mat-khau', { mat_khau_moi: 'mat-khau-moi-hon' }],
-    ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321' }], ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321', pin_cu: '0000' }]]) await goi(pt, url, than, tk);
+    ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321' }], ['PUT', '/kh/pin', { pin: '4321', pin_lai: '4321', pin_cu: '0000' }],
+    // v27: đổi quà — không có, hiện vật (đổi tại quầy), bấm đôi cùng ma_bam, không đủ điểm (voucher mẫu 10 điểm, khách còn 40 → đổi 4 lần rồi hết)
+    ['POST', '/kh/qua/999999/doi', {}], ['POST', `/kh/qua/${idQuaHienVat}/doi`, {}],
+    ['POST', `/kh/qua/${idQua}/doi`, { ma_bam: 'hop-dong-doi' }], ['POST', `/kh/qua/${idQua}/doi`, { ma_bam: 'hop-dong-doi' }],
+    ...[1, 2, 3, 4].map(() => ['POST', `/kh/qua/${idQua}/doi`, {}])]) await goi(pt, url, than, tk);
   const ngoai = maThay.filter((m) => !MA.has(m.split(' ')[0]));
   k(`${maThay.length} mã thấy trong câu trả lời đều thuộc ma_loi`, maThay.length >= 8 && ngoai.length === 0, ngoai.join(' | '));
   sv.close(); svGia.close(); svAha.close();
