@@ -72,6 +72,48 @@ async function dungMan() {
   return mo.exports;
 }
 
+/** SuaLoat.jsx THẬT chạy với bộ hook tối giản (kho không có jsdom — khuôn khungManHinh của thu_VOUCHER2.js): gõ ô, bấm nút, gọi onLuu của hộp xem lại;
+ *  api.put ghi lại thân gửi (globalThis.__SL2.put), trả theo globalThis.__SL2.tra. Trả (props) → { ve, go, bam, tick, luu }. */
+async function chayMan() {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const H = { s: [], i: 0 };
+  const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
+  const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
+  const R = { Fragment: 'frag', jsx: (type, props) => ({ type, props: props || {} }) };
+  Object.assign(R, { jsxs: R.jsx, useEffect: () => { H.i++; }, useRef: (d) => slot(() => ({ current: d })),
+    useState(d) { const s = slot(() => ({ v: typeof d === 'function' ? d() : d })); s.set = s.set || ((x) => { s.v = typeof x === 'function' ? x(s.v) : x; }); return [s.v, s.set]; },
+    useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; } });
+  globalThis.__SL2 = { R, put: [], tra: () => Promise.resolve({}) };
+  const vo = { api: 'export const api = { put: (u, b) => { globalThis.__SL2.put.push(b); return globalThis.__SL2.tra(b); } };',
+    thongBaoKho: 'export const baoXong = () => {}; export const baoLoiTu = () => {};', thayDoiKho: 'export const datChuaLuu = () => {};',
+    HopLyDo: 'export default function HopLyDo() { return null; }', HopHoi: 'export default function HopHoi() { return null; }',
+    react: 'module.exports = globalThis.__SL2.R;' };
+  const kq = await esbuild.build({
+    stdin: { contents: `export { default } from ${js(path.join(KD, 'SuaLoat.jsx'))};`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
+    plugins: [{ name: 'vo', setup(b) {
+      b.onResolve({ filter: /(utils\/api|thongBaoKho\.js|thayDoiKho\.js|\/HopLyDo|\/HopHoi|^react|^react\/jsx-runtime)$/ },
+        (a) => ({ path: Object.keys(vo).find((t) => a.path.includes(t)), namespace: 'vo' }));
+      b.onLoad({ filter: /.*/, namespace: 'vo' }, (a) => ({ contents: vo[a.path], loader: 'js' }));
+    } }],
+  });
+  if (!globalThis.window) globalThis.window = { crypto: require('crypto').webcrypto };
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  const C = mo.exports.default;
+  const duyet = (x, f, kq2 = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, kq2)); else if (x && typeof x === 'object' && x.props) { if (f(x)) kq2.push(x); duyet(x.props.children, f, kq2); } return kq2; };
+  const chu = (x) => (Array.isArray(x) ? x.map(chu).join('') : x && typeof x === 'object' ? chu(x.props?.children) : x == null || typeof x === 'boolean' ? '' : String(x));
+  return (props) => {
+    const ve = () => { H.i = 0; return C(props); };
+    const tim = (f) => duyet(ve(), f)[0]?.props;
+    return {
+      go: (nhan, v) => tim((e) => e.type === 'input' && e.props['aria-label'] === nhan)?.onChange?.({ target: { value: v } }),
+      bam: (ten) => tim((e) => e.type === 'button' && chu(e.props.children) === ten)?.onClick?.(),
+      luu: async (lyDo) => { await tim((e) => typeof e.props.onLuu === 'function')?.onLuu(lyDo); ve(); },
+    };
+  };
+}
+
 async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -171,9 +213,9 @@ async function main() {
   muc('A3 · dòng không đổi · lượt chỉ "Đang có"');
   m = await docTon();
   const [kk2, chot2, ct2] = [await demKK(), await demChot(), await demDB('chinh_tay')];
-  const t8 = await luu('chu', than(m, [{ nguyen_lieu_id: A, so: 2000, don_vi: 'g' }, { nguyen_lieu_id: D, so: 90, don_vi: 'cái' }], { ma_gui: 't8' }));
+  const t8 = await luu('chu', than(m, [{ nguyen_lieu_id: A, so: 2000, don_vi: 'g' }, { nguyen_lieu_id: D, so: 90, don_vi: 'cái' }], { thay_doi: [], ma_gui: 't8' }));   // ĐÚNG thân màn gửi (thanLuu luôn có thay_doi)
   const kk8 = await kkMoi();
-  k('T23 lượt CHỈ có "Đang có" (không thay_doi) → 200', t8.status === 200, moTa(t8));
+  k('T23 lượt CHỈ có "Đang có" — thân màn thật thay_doi: [] → 200 (T9: không có thay_doi → 200)', t8.status === 200, moTa(t8));
   k('T8 dòng gửi bằng số máy (Táo 2.000 g = 2 kg) KHÔNG vào phiếu: phiếu KK mới chỉ dòng Ống hút −10', (await demKK()) - kk2 === 1 && kk8.dong.size === 1
     && kk8.dong.get(D) === -10 && (await tonNL(D)) === 90, js([...kk8.dong]));
   const chot8 = await mot("SELECT anh FROM kho_chot WHERE che_do = 'chinhtay' ORDER BY id DESC LIMIT 1");
@@ -297,6 +339,35 @@ async function main() {
   const kk20 = await kkMoi();
   k('T20 gõ 700 g → chênh −0,1 kg (gốc 0,8 gồm phiếu chờ — Q4), KHÔNG −0,3 (bỏ phiếu chờ)', t20.status === 200 && kk20.dong.get(C) === -0.1, moTa(t20) + js([...kk20.dong]));
 
+  // ════════ Vòng sửa 1 (soát vòng 1): tồn ra sau mốc · mã gửi của kiểm kê · lý do không phải chữ · nguyên liệu ngừng dùng ════════
+  muc('Vòng sửa 1 · hien + chênh < 0 · ma_gui kiểm kê · ly_do số · ngừng dùng');
+  m = await docTon();
+  const psB = await goi('chu', 'POST', '/kho/phieu-phat-sinh', { su_co: 'hong', muc: [{ nguyen_lieu_id: B, luong: 0.8 }], ma_gui: 'psB' });   // ra 0,8 SAU lúc mở màn
+  const tonB25 = await tonNL(B);
+  t0 = await truoc();
+  const t25 = await luu('chu', than(m, [{ nguyen_lieu_id: B, so: 50, don_vi: 'g' }], { thay_doi: [], ma_gui: 't25' }));
+  // tính tay: lúc mở 0,9 kg; gõ 50 g → chênh 0,05 − 0,9 = −0,85; máy giờ còn 0,1 → 0,1 − 0,85 = −0,75 < 0 → 409 (không ghi tồn âm)
+  k('T25 phát sinh ra 0,8 kg Kỷ tử SAU lúc mở, gõ 50 g → 409 KHO_TON_DOI id = Kỷ tử; tồn 0,1 · phiếu KK · kho_chot KHÔNG đổi', psB.status === 200 && tonB25 === 0.1
+    && t25.status === 409 && t25.code === 'KHO_TON_DOI' && t25.id === B && js(await truoc()) === js(t0) && (await tonNL(B)) === 0.1, moTa(psB) + ' | ' + moTa(t25) + ' · ' + tonB25);
+  await ghiDb('UPDATE kho_nguyen_lieu SET dang_dung = 0 WHERE id = ?', [D]);
+  m = await docTon();
+  const k5e = await luu('chu', than(m, [{ nguyen_lieu_id: D, so: 70, don_vi: 'cái' }], { thay_doi: [], ma_gui: 'k5e' }));
+  k('K5e nguyên liệu NGỪNG dùng vẫn chỉnh "Đang có" được: 200, Ống hút 80 → 70', k5e.status === 200 && (await tonNL(D)) === 70, moTa(k5e));
+  const tk = (await docTon()).ton_kiem || [];
+  const dsKiem = await goi('chu', 'GET', '/kho/kiem-ke?che_do=kiemke');
+  const dongKiem = (dsKiem.dong || []).map((d) => (d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id, thuc: tk.find((x) => x.nguyen_lieu_id === d.nguyen_lieu_id)?.ton ?? 0 }
+    : { san_pham_id: d.san_pham_id, thuc: tk.find((x) => x.san_pham_id === d.san_pham_id)?.ton ?? 0 }));
+  const k5d = await goi('chu', 'POST', '/kho/kiem-ke', { che_do: 'kiemke', moc: dsKiem.moc, moc_luc: dsKiem.moc_luc, dong: dongKiem, ma_gui: 'kk-toi' });
+  k('K5d kiểm kê tối chạy NGAY SAU một lượt chỉnh loạt (cùng giờ): 200', k5d.status === 200, moTa(k5d));
+  m = await docTon();
+  t0 = await truoc();
+  const t26 = await luu('chu', than(m, [{ nguyen_lieu_id: A, so: 400, don_vi: 'g' }], { thay_doi: [], ma_gui: 'kk-toi' }));
+  k('T26 ma_gui đã dùng cho KIỂM KÊ TỐI (cùng người) → 409 MA_GUI_TRUNG, không trả "đã có", không ghi gì', t26.status === 409 && t26.code === 'MA_GUI_TRUNG' && !t26.da_co
+    && js(await truoc()) === js(t0), moTa(t26));
+  const t27 = await luu('chu', { ...than(m, [{ nguyen_lieu_id: A, so: 400, don_vi: 'g' }], { thay_doi: [], ma_gui: 't27' }), ly_do: 123 });
+  k('T27 ly_do là SỐ (123), chỉ "Đang có" → 400 THIEU_LY_DO như ô thông tin (một hàm kiểm lý do), không ghi gì', t27.status === 400 && t27.code === 'THIEU_LY_DO'
+    && js(await truoc()) === js(t0), moTa(t27));
+
   // ════════ K5a — thân KHÔNG có chinh_ton: y như KHO-SUA-LOAT-1 ════════
   muc('K5 · đường cũ');
   const giaD = await giaNL(D);
@@ -354,6 +425,25 @@ async function main() {
   k('V7 ô tick "Chọn tất cả" nằm ở tiêu đề bảng, aria-checked="false" khi chưa tick', /<input[^>]*type="checkbox"[^>]*aria-label="Chọn tất cả dòng đang hiện"[^>]*>/.test(th)
     && /aria-checked="false"/.test(th), th.slice(0, 300));
   k('V7b ô tick nhận trạng thái một phần: aria-checked "mixed" + indeterminate qua ref', /'mixed'/.test(sl) && /indeterminate/.test(sl));
+
+  // V8 — mã lần bấm (ma_gui) đổi theo MỌI thay đổi ô (cả "Áp %"), giữ nguyên khi bấm lại y hệt sau lỗi mạng
+  let put = [];
+  try {
+    const man = (await chayMan())({ dl: { nguyen_lieu: [{ ...nlMan[0], gia_nhap: 180000 }, nlMan[1]], nhom: [], nha_cung_cap: [] },
+      ds: [{ ...nlMan[0], gia_nhap: 180000 }, nlMan[1]], ton: tonMan, thoat() {}, taiLai() {}, kiem: kiem(true) });
+    globalThis.__SL2.tra = () => Promise.reject(new Error('mất mạng'));
+    man.go('Đang có Táo đỏ', '2000');
+    man.bam('Xem lại & lưu'); await man.luu('LD');   // lần 1: máy chủ có thể đã ghi, màn báo lỗi
+    man.bam('Xem lại & lưu'); await man.luu('LD');   // bấm lại y hệt
+    man.go('Chọn Táo đỏ'); man.go('Phần trăm', '10'); man.bam('Áp');
+    man.bam('Xem lại & lưu'); await man.luu('LD');   // sau "Áp 10 %"
+    put = globalThis.__SL2.put;
+  } catch (e) { put = [{ loi: e.message }]; }
+  const mg0 = put[0]?.ma_gui;
+  k('V8a bấm lại y hệt sau lỗi mạng → CÙNG ma_gui (máy chủ trả lần đã ghi, không ghi hai lần)', put.length === 3 && !!mg0 && put[1]?.ma_gui === mg0, js(put));
+  k('V8b sau "Áp 10 %" → ma_gui MỚI, thân có giá 198.000 (không bị máy chủ coi là bấm lại rồi bỏ qua giá)', !!mg0 && !!put[2]?.ma_gui && put[2].ma_gui !== mg0
+    && put[2]?.thay_doi?.[0]?.gia_nhap?.moi === 198000, js(put[2]));
+  k('V8c thoát bảng sửa → bỏ chiều sắp theo tên (vào lại không còn mũi tên cũ)', /thoat=\{\(\) => \{ setSuaLoat\(false\); setTenChieu\(null\); \}\}/.test(doc(path.join(KD, 'NguyenLieu.jsx'))));
 
   // C1 — sắp theo tên
   const sx = ham('sapTheoTen');
