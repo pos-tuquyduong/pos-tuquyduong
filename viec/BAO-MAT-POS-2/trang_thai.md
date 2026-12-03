@@ -281,5 +281,80 @@ BÀI HỌC:
 
 SOÁT LẦN CUỐI: chat soát thay
 
+## Soát bảo mật (bước 8b — /soat-bao-mat, agent general-purpose) — chép nguyên
+Lỗ trước lọc: 0 · sau lọc: 0 (không có lỗ nào → không cần bước 3 lọc báo nhầm).
+```
+Soát bảo mật nhánh viec/BAO-MAT-POS-2: KHÔNG tìm thấy lỗ bảo mật nào đủ tin cậy (không có lỗ nào đạt ngưỡng ≥ 8/10).
+
+Mình đã đọc: `git log 9c28a58^..HEAD` (27 commit), `git diff 9c28a58^ HEAD` phần mã chạy thật (server/database.js, server/index.js, kiem_tra_truoc_khi_giao.js), và các chỗ gọi sanitizeArgs: server/database.js:1604 (query), :1656 (run), :1710 (beginTransaction → chay).
+
+Từng thay đổi:
+1. seedDefaultData (server/database.js ~1037–1046): giờ chỉ gieo admin/admin123 khi pos_users rỗng. Trước đây cứ thiếu user tên 'admin' là gieo lại admin/admin123 với quyền owner. Ví dụ ai đó đổi tên hoặc xoá admin rồi máy chủ khởi động lại, thì tài khoản admin/admin123 sẽ tự quay lại. Đây là bản vá làm hệ thống an toàn hơn và không mở lỗ mới. Việc so sánh `count === 0` vẫn giống hệt bản cũ.
+2. sanitizeArgs (server/database.js:1486–1496): giờ chỉ cho qua null, chuỗi, số, bigint và Uint8Array. Date đổi thành số mili-giây (ngày hỏng → null), ArrayBuffer đổi thành Uint8Array. Kiểu nào khác thì ném lỗi THAM_SO_SQL_SAI, kèm câu báo chung "Dữ liệu gửi lên không hợp lệ", không có chi tiết nội bộ. Lỗi này ném ra trước khi câu lệnh gửi xuống kho:
+   - Ở query/run: lỗi lan lên route như mọi lỗi CSDL khác.
+   - Trong giao dịch: `chay` là hàm async nên lỗi thành promise bị từ chối, nhánh catch của route vẫn gọi rollback như cũ.
+   - Câu lệnh vẫn dùng tham số gắn sẵn (`args`), không ghép chuỗi SQL, nên không mở đường SQL injection.
+3. server/index.js: bỏ dòng in "Default login: admin / admin123" lúc khởi động. Chỉ giảm lộ thông tin.
+4. kiem_tra_truoc_khi_giao.js: chỉ thêm một dòng `chayBaiThat('cong_cu/thu_BAOMATPOS2.js')`. Đây là thêm phép kiểm, được luật cho phép.
+
+Đã cân nhắc nhưng không báo:
+- Dòng log ở database.js vẫn in "admin / admin123" khi gieo tài khoản đầu tiên. Đây là mật khẩu mặc định vốn viết sẵn trong code, chỉ in khi kho rỗng hoàn toàn. Nó không lộ bí mật thật của quán, và không phải lỗi mới do nhánh này thêm.
+- Các file trong cong_cu/ và viec/BAO-MAT-POS-2/: chỉ là bài thử và hồ sơ, nằm ngoài phạm vi soát theo luật loại trừ.
+
+CHƯA KIỂM:
+- Mình không chạy bài thử nào (chỉ đọc, theo đúng yêu cầu).
+- Mình chưa rà từng route xem có route nào đọc `err.status` để trả 400 hay không. Việc này không ảnh hưởng bảo mật: route nào trả 500 thì cũng chỉ kèm lời báo chung.
+```
+
+SOÁT BẢO MẬT: ĐẠT
+
 ## Câu hỏi
 (chưa có)
+
+## Báo cáo 7 mục (bước 10)
+```
+VIỆC:        BAO-MAT-POS-2 — bịt hai lỗ: tự tạo lại admin/admin123 khi khởi động · tham số SQL kiểu lạ làm sập máy chủ
+ĐÃ SỬA:      server/database.js:1037–1046 — đếm CẢ bảng pos_users, chỉ gieo admin/admin123 khi bảng RỖNG; log "đổi mật khẩu ngay"
+             server/database.js:1472, 1486–1496 — sanitizeArgs chỉ trả xuống libsql chuỗi · số · bigint · null · Uint8Array (util.types);
+               Date → số mili-giây (hỏng → null như cũ), ArrayBuffer → Uint8Array; kiểu khác → ném THAM_SO_SQL_SAI (status 400) trước khi tới libsql
+             server/index.js (gốc 9c28a58 :241–242) — bỏ dòng in "Default login: admin / admin123" + một dòng trống
+             cong_cu/thu_BAOMATPOS2.js (mới, 22 ca) · cong_cu/thu_NDAPI1.js (BO_KHO3A thêm khối 2 dòng index.js đã duyệt bỏ) · kiem_tra_truoc_khi_giao.js (nối bài)
+BÀI THỬ:     thu_BAOMATPOS2 trên gốc 9c28a58 → ĐỎ 11 đạt · 11 hỏng (S1b S2 S2b S3 S4 T1 T1b T1c T1d T2d T2e; T1* và T2d/e là SIGABRT); sau vá → XANH 22/0.
+             thu_NDAPI1 bản mới trên index.js gốc → ĐỎ A2 (89/1); sau vá 90/0. Đột biến: 17/17 BẮT, đối chứng 22/0 (@be2512ca).
+             npm test -- --day-du @5d80aaf8: PASS 160 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 GET ghi — có từ trước).
+ĐÃ RÀ K4:    grep "sanitizeArgs(" server/database.js → 3 chỗ gọi (:1604 query, :1656 run, :1710 giao dịch) — cả 3 đi qua chặn;
+             grep "INSERT INTO pos_users" server/ → 2 chỗ (database.js:1042 gieo, routes/users.js:76 tạo người dùng có quyền) — chỉ chỗ gieo là tự động;
+             grep "admin123" server/ → database.js:1040 (mật khẩu gieo), :1045 (log lúc gieo, chỉ khi kho rỗng); index.js hết.
+NGHIỆM THU:  A1 — S1, S1b (kho rỗng → đúng 1 tài khoản), S2, S2b, S3, S4 (đã có người dùng → không thêm), S5 (admin còn nguyên → băm không đổi). ĐẠT.
+             A2 — T1 (object/{}/[]/[1]/hàm/Symbol), T1b (TypedArray khác/DataView), T1c (vật giả/Proxy), T1d (Date/ArrayBuffer lạ) × query/run/giao dịch
+                  → không sập; K1, K1b, K2, K2b giữ chuỗi/số/null/bigint/Date/Buffer/Uint8Array/ArrayBuffer/ảnh. Bigint ngoài int64: đo → RangeError thường,
+                  không sập (scratchpad do_bigint.js). ĐẠT.
+             A3 — thu_BAOMATPOS2 đỏ trên gốc (11 hỏng); T2d/T2e route thật POST /api/pos/registrations từ SIGABRT → sống, lỗi chung, yêu cầu sau 200;
+                  T2a–c route công khai. ĐẠT.
+             A4 — BV-BO-DIEU-KIEN-RONG · VS-SO-USERNAME · BV-BO-CHAN-OBJECT · VS-CHAN-CA-BUFFER + 13 đột biến khác; 17/17 BẮT. ĐẠT.
+             A5 — npm test / --day-du 160/0 · /ra-soat 3 vòng + vòng sửa 4 (SOÁT LẦN CUỐI: chat soát thay) · /soat-bao-mat ĐẠT · cong.js chay: ghi dưới.
+             Thêm (lời duyệt 03.12) — S2b log khởi động không chứa admin123; BV-IN-MAT-KHAU-KHOI-DONG BẮT. ĐẠT.
+CHƯA KIỂM:   Turso thật (HTTP / hrana) với kiểu lạ — chỉ đo trên kho file; chặn nằm TRƯỚC libsql nên đường Turso cũng bị chặn, nhưng chưa chạy thật.
+             Dữ liệu production: chưa xem quầy thật có bao nhiêu người dùng (kho đã có người dùng → không thêm gì theo S2–S5).
+             Máy mới tinh / khôi phục vào kho TRỐNG vẫn tạo admin / admin123 (theo duyệt) — phải đổi mật khẩu ngay.
+             THAM_SO_SQL_SAI mang status 400 nhưng đa số route trả 500 lời chung (Cấm sửa route) — đã ghi Phát hiện.
+             Không thử tay (không giao diện). Vòng sửa 4 không có agent soát lại (hết 3 vòng — chat soát thay).
+GIT:         (xem câu trả lời cuối phiên — git log --oneline -2 sau commit hồ sơ)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 4 — chi tiết ở ## Bài học
+```
+
+## Bài học
+KHOÁ
+1. (đã làm, trong Phạm vi) Cổng kiểu tham số SQL phải khớp đúng cách libsql phân loại: T1d (Date / ArrayBuffer khuôn mẫu lạ · vm · valueOf đè) đỏ trên code
+   vòng 2 + BV-BO-CHUAN-HOA-NGAY / -AB BẮT. Lý do: ba vòng soát cùng một lỗi — giờ đột biến nào đưa lỗ cũ về đều bị bắt.
+2. (đề xuất, ngoài Phạm vi — kiem_tra_truoc_khi_giao.js chỉ được THÊM phép) Bộ kiểm giữ khoá chạy một lượt (file khoá trong data/): lượt thứ hai cùng lúc
+   thoát ngay với câu rõ ràng. Ca đỏ: chạy hai `npm test` song song hôm nay → thu_gia_lap đỏ oan (data/pos_thu.db bị lượt kia ghi, xem Phát hiện).
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi)
+1. K4 · Cổng chặn trước một THƯ VIỆN phải kiểm cùng cách thư viện phân loại — đọc mã chỗ dùng trước khi viết danh sách cho qua; tốt hơn: chuẩn hoá về đúng các
+   kiểu thư viện chuyển thẳng (BAO-MAT-POS-2: isView → instanceof → util.types, 3 vòng soát cùng một lỗi vì libsql valueToSql dùng instanceof + valueOf).
+2. K1 · Dòng đã XOÁ trích theo số dòng bản gốc, ghi "gốc <sha> :<n>" (BAO-MAT-POS-2 ghi "index.js:240", gốc thật :241).
+BỎ
+1. Commit bỏ dòng index.js mà chưa chạy npm test (thu_NDAPI1 A2 đỏ tới commit sau) — K6 đã dặn tự chạy npm test trước commit; lỗi của mình, không cần luật mới.
+2. Đoán libsql ghi số thành INTEGER (thật là REAL) — K1 "đoán phải đo" đã có.
+3. Chú thích bài thử trỏ số dòng cứng (sqlite3.js:309–313) — bộ kiểm đã bắt (CẢNH BÁO 2), sửa trong lượt.
+4. Người gác chặn: chạy file nhắc tên biến bí mật trước khi commit · cd ra ngoài kho · lệnh script ghép — luật đúng, mình lỡ tay; viết lại lệnh là qua.
