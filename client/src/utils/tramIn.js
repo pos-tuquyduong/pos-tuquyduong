@@ -36,6 +36,12 @@ export const soBao = (tt) => (tt?.bat ? (Number(tt.so_loi_chua) || 0) + (tt.may_
 export const canKeu = (truoc, nay) => nay > (truoc ?? 0);
 
 /**
+ * Lệnh lỗi đã có người in lại: bấm "In lại" (xu_ly_boi) HOẶC đã có lệnh sau cùng tờ (co_lenh_sau — máy chủ tính bằng lenhSauCungTo, vd in lại
+ * từ Lịch sử đơn). Màn Trạm in dùng cho CẢ nhãn "đang in lại" lẫn ẩn nút In lại — một vị từ, không in trùng.
+ */
+export const dangInLai = (l) => l?.trang_thai === 'loi' && (!!l.xu_ly_boi || !!l.co_lenh_sau);
+
+/**
  * Hoá đơn để vẽ MỘT lệnh ở trạm (pages/TramIn/VeTrang.jsx): lệnh in lại mang `so_lan_in` máy chủ chốt LÚC TẠO lệnh → mọi tờ của một lượt cùng
  * "IN LẠI · LẦN n" (trạm in bill xong — sổ in đã tăng — rồi mới nhận tem). Lệnh in lần đầu / thiếu số → hoá đơn nguyên. Không có hoá đơn → null.
  */

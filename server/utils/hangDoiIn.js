@@ -164,8 +164,9 @@ async function tramXong(id, ok, maLoi) {
 
 /**
  * "In lại" trên một lệnh (màn Trạm in) → thêm lệnh cùng tờ lần kế, nguồn QUẦY (người bấm — "Tạm dừng in đơn App" không giữ, như in lại từ
- * Lịch sử đơn). Lệnh lỗi: GIỮ loi, ghi người bấm (câu ghi có điều kiện — bấm lần hai / hai người cùng bấm → 409); donHang bỏ nó khi lệnh mới
- * kết thúc. Không thêm được lệnh mới (đua với lượt gửi khác) → trả lại cờ, nút In lại còn nguyên.
+ * Lịch sử đơn). Lệnh lỗi: GIỮ loi, ghi người bấm (câu ghi có điều kiện — bấm lần hai / hai người cùng bấm / đã có lệnh SAU cùng tờ, vd in lại
+ * từ Lịch sử đơn → 409: cùng vị từ lenhSauCungTo với so_loi_chua và cờ co_lenh_sau của màn); donHang bỏ nó khi lệnh mới kết thúc. Không thêm
+ * được lệnh mới (đua với lượt gửi khác) → trả lại cờ, nút In lại còn nguyên.
  */
 async function inLaiLenh(id, nguoi) {
   const l = await queryOne('SELECT * FROM pos_lenh_in WHERE id = ?', [id]);
@@ -173,7 +174,8 @@ async function inLaiLenh(id, nguoi) {
   if (l.trang_thai === 'bo') return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
   const laLoi = l.trang_thai === 'loi';
   if (laLoi) {
-    const r = await run('UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ? AND trang_thai = ? AND xu_ly_boi IS NULL', [nguoi, id, 'loi']);
+    const r = await run(`UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ? AND trang_thai = ? AND xu_ly_boi IS NULL
+      AND NOT ${lenhSauCungTo('pos_lenh_in')}`, [nguoi, id, 'loi']);
     if (r.changes !== 1) return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
   } else if (!['da_in', 'in_tay'].includes(l.trang_thai)) return { loi: [409, 'DANG_CHO_IN', 'Lệnh đang chờ / đang in — chưa in lại được'] };
   const moi = await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, soLanIn: await demLanIn(l.order_id) });
@@ -225,14 +227,18 @@ async function tomTat() {
   return { bat: true, tram_song: song, bao_luc: t.bao_luc, may: t.may, che_do: t.che_do, tam_dung_app: t.tam_dung_app, ...soDem, may_chan };
 }
 
-/** Danh sách cho màn Trạm in: mọi lệnh chưa xong (chờ / đang in / lỗi — GIỮ tới khi có người in lại) + 30 lệnh xong gần nhất. */
+/**
+ * Danh sách cho màn Trạm in: mọi lệnh chưa xong (chờ / đang in / lỗi — GIỮ tới khi có người in lại) + 30 lệnh xong gần nhất. co_lenh_sau = đã có
+ * lệnh SAU cùng tờ (in lại từ Lịch sử đơn / nút In lại) — màn không mời In lại nữa (client/src/utils/tramIn.js dangInLai).
+ */
 async function danhSach() {
-  const cot = 'l.id, l.order_id, l.loai, l.to_so, l.so_lien, l.lan, l.in_lai, l.nguon, l.trang_thai, l.ma_loi, l.tao_luc, l.tao_boi, l.xong_luc, l.xu_ly_boi, o.code';
+  const cot = `l.id, l.order_id, l.loai, l.to_so, l.so_lien, l.lan, l.in_lai, l.nguon, l.trang_thai, l.ma_loi, l.tao_luc, l.tao_boi, l.xong_luc, l.xu_ly_boi, o.code,
+    ${lenhSauCungTo('l')} AS co_lenh_sau`;
   const mo = await query(`SELECT ${cot} FROM pos_lenh_in l LEFT JOIN pos_orders o ON o.id = l.order_id
     WHERE l.trang_thai IN ('cho', 'dang_in', 'loi') ORDER BY l.id DESC LIMIT 200`);
   const xong = await query(`SELECT ${cot} FROM pos_lenh_in l LEFT JOIN pos_orders o ON o.id = l.order_id
     WHERE l.trang_thai NOT IN ('cho', 'dang_in', 'loi') ORDER BY l.id DESC LIMIT 30`);
-  return [...mo, ...xong].map((l) => ({ ...l, so_bill: soHdCuaMa(l.code), in_lai: so(l.in_lai) === 1 }));
+  return [...mo, ...xong].map((l) => ({ ...l, so_bill: soHdCuaMa(l.code), in_lai: so(l.in_lai) === 1, co_lenh_sau: so(l.co_lenh_sau) === 1 }));
 }
 
 module.exports = { LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,

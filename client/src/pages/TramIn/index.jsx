@@ -9,7 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
-import { lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
+import { dangInLai, lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
@@ -63,7 +63,7 @@ export default function TramIn() {
   const danhDauDaIn = () => lam(async () => {
     const ids = lenhDaIn(hoiXong.cho, hoiXong.daIn);
     if (!ids.length) { baoXong('Không có lệnh nào trùng với tờ đã in — các lệnh vẫn chờ trạm'); return; }
-    const r = await inTramApi.inTay(hoiXong.orderId, lenhDaIn(hoiXong.cho, hoiXong.daIn));
+    const r = await inTramApi.inTay(hoiXong.orderId, ids);
     if (r.so_lenh < ids.length) baoLoi('Trạm đã nhận in một phần đơn này trong lúc bạn in bằng máy này — xem kẻo có hai bản', hoiXong.code);
     else baoXong(`Đã đánh dấu ${r.so_lenh} lệnh in bằng máy này`);
   }).finally(() => { setHoiXong(null); setInMay(null); });
@@ -77,10 +77,10 @@ export default function TramIn() {
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
       <td>{l.code || `#${l.order_id}`}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
       <td>{TEN_LOAI[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
-      <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{l.trang_thai === 'loi' && l.xu_ly_boi ? ' · đang in lại' : ''}</td>
+      <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{dangInLai(l) ? ' · đang in lại' : ''}</td>
       <td style={{ fontSize: 12, color: '#64748b' }}>{(l.xong_luc || l.tao_luc || '').slice(11, 16)} {l.xu_ly_boi || l.tao_boi}</td>
       <td style={{ textAlign: 'right' }}>
-        {tt?.bat && ['loi', 'da_in', 'in_tay'].includes(l.trang_thai) && !(l.trang_thai === 'loi' && l.xu_ly_boi) && (
+        {tt?.bat && ['loi', 'da_in', 'in_tay'].includes(l.trang_thai) && !dangInLai(l) && (
           <button style={nut(l.trang_thai === 'loi' ? '#dc2626' : '#64748b')} disabled={ban}
             onClick={() => lam(() => inTramApi.inLai(l.id), `Đã gửi in lại ${TEN_LOAI[l.loai].toLowerCase()} ${l.code || ''}`)}>In lại</button>
         )}
