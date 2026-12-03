@@ -130,3 +130,31 @@ export function apPhanTram(gia, phanTram) {
   const moi = Math.round(tho / bac) * bac;
   return moi > 0 && moi !== g ? moi : g;
 }
+
+// ── KHO-SUA-LOAT-2 — cột "Đang có" sửa được · chọn tất cả · sắp theo tên (hàm thuần, bài thử thu_KHOSUALOAT2 gọi thật) ──
+/** Q11: số máy chủ DÙNG để tính chênh khi chỉnh tay (đơn vị HIỆN) — có phiếu chờ thì ton_kiem (đơn vị lưu → hiện), không thì tồn đang hiện. MỘT hàm cho
+ *  khối "Chỉnh tồn tay" và bảng sửa loạt. kiem = phản hồi GET /kho/ton (ton_kiem); t = { id | san_pham_id, he_so_doi, ton_hien | ton }. */
+export const mayGhi = (kiem, t) => {
+  const k = (kiem?.ton_kiem || []).find((x) => (t.id ? x.nguyen_lieu_id === t.id : x.san_pham_id === t.san_pham_id));
+  const he = t.he_so_doi || 1;
+  return k ? { so: k.ton / he, cho: k.cho / he } : { so: t.ton_hien ?? t.ton, cho: 0 };
+};
+/** Ô "Đang có" đã đổi? Trống / gõ đúng số máy (so SỐ, không so chữ — "800.0" = 800) → không. */
+export const daDoiTon = (go, may) => String(go ?? '').trim() !== '' && !(Math.abs(Number(go) - Number(may)) <= 1e-9);
+/** Thân MỘT lần lưu bảng sửa loạt: không có dòng "Đang có" → đúng thân KHO-SUA-LOAT-1; có → kèm chinh_ton + mốc lúc đọc tồn (C5) + mã chống bấm đôi. */
+export const thanLuu = (thayDoi, chinhTon, lyDo, kiem, maGui) => (chinhTon.length
+  ? { thay_doi: thayDoi, ly_do: lyDo, chinh_ton: chinhTon, moc: kiem.moc, moc_luc: kiem.moc_luc, ma_gui: maGui } : { thay_doi: thayDoi, ly_do: lyDo });
+/** Ô "Chọn tất cả": trạng thái theo các dòng ĐANG HIỆN (dòng bị lọc ẩn không tính). */
+export const trangThaiChon = (dsHien, chon) => {
+  const n = dsHien.filter((x) => chon.has(x.id)).length;
+  return n && n === dsHien.length ? 'het' : n ? 'mot_phan' : 'khong';
+};
+/** Bấm ô "Chọn tất cả": đang tick hết → bỏ CHỈ dòng đang hiện; còn lại → tick mọi dòng đang hiện. Dòng ẩn giữ nguyên. */
+export const chonTatCa = (dsHien, chon) => {
+  const t = new Set(chon);
+  const het = trangThaiChon(dsHien, chon) === 'het';
+  for (const x of dsHien) if (het) t.delete(x.id); else t.add(x.id);
+  return t;
+};
+/** Bấm chữ "Tên": 'az' A→Z / 'za' Z→A, so tiếng Việt như SAP_XEP_NL.ten. Trả mảng mới. */
+export const sapTheoTen = (ds, chieu) => [...ds].sort((a, b) => (chieu === 'za' ? -1 : 1) * theoTen(a, b));
