@@ -41,7 +41,7 @@ DOT_BIEN = [
   ('BV-TEM-SAI', [(H, '|| k < 0 || k > soLy)', '|| k < 0)', 1)], r'✗ B1 ', 'P17'),
   ('BV-LOC-CAI-DAT', [(H, " WHERE key LIKE 'invoice", " WHERE 1 OR key LIKE 'invoice", 1)], r'✗ B18 ', 'P17'),
   ('BV-LOI-GIU-DO', [(H, "`UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ?", "`UPDATE pos_lenh_in SET trang_thai = 'bo', xu_ly_boi = ? WHERE id = ?", 1)], r'✗ B10 ', 'P17'),
-  ('BV-XU-LY-HAI-LAN', [(H, "AND trang_thai = ? AND xu_ly_boi IS NULL\n      AND NOT", "AND trang_thai = ?\n      AND NOT", 1)], r'✗ B10 ', 'P17'),
+  ('BV-XU-LY-HAI-LAN', [(H, "AND trang_thai = ? AND xu_ly_boi IS NULL\n      AND NOT", "AND trang_thai = ?\n      AND NOT", 1)], r'✗ B10g ', 'P17'),
   ('BV-LAN-CHOT', [(H, "inLai: !!inLai, nguon: 'quay', nguoi, soLanIn });", "inLai: !!inLai, nguon: 'quay', nguoi });", 1)], r'✗ B20 ', 'P17'),
   ('BV-LAN-CHOT-TRAM', [(H, 'so_lan_in: l.so_lan_in === null || l.so_lan_in === undefined ? null : so(l.so_lan_in)', 'so_lan_in: null', 1)], r'✗ B20 ', 'P17'),
   ('BV-LICH-SU-DON', [(H, "AND l.xu_ly_boi IS NULL AND NOT ${lenhSauCungTo('l')}) AS loi_chua", 'AND l.xu_ly_boi IS NULL) AS loi_chua', 1)], r'✗ B21 ', 'P17'),

@@ -303,6 +303,20 @@ async function main() {
       && (await A.q('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [nMoi.j.lenh.id]))[0].trang_thai === 'bo', JSON.stringify(ttXong.j));
     const ilBo = await A.goi('POST', `${IN}/lenh/${idDua[0]}/in-lai`, { ve: veNv });
     k('B10f bấm "In lại" trên lệnh đã "bo" (đã in lại xong) → 409 DA_XU_LY "đã có người in lại", không thêm lệnh', ilBo.status === 409 && ilBo.j.code === 'DA_XU_LY', moTa(ilBo));
+    // Hai người bấm In lại ĐUA nhau: người đầu đã ghi tên (xu_ly_boi) mà lệnh mới chưa kịp thêm → người sau phải 409, không xoá dấu người đầu
+    const o10g = await taoDon({ ly: 1 });
+    await guiIn({ order_id: o10g, loai: ['bill'] });
+    const n10g = await nhan(SAN);
+    await xong(n10g.j.lenh.id, false, 'het_giay');
+    await A.q('UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ?', ['NV dua', n10g.j.lenh.id]);
+    const il10g = await A.goi('POST', `${IN}/lenh/${n10g.j.lenh.id}/in-lai`, { ve: veNv });
+    const ds10g = await lenhCua(o10g);
+    k('B10g lệnh lỗi đã có người ghi tên bấm In lại (lượt đua, lệnh mới chưa thêm) → người sau 409 DA_XU_LY, không thêm lệnh, giữ tên người đầu',
+      il10g.status === 409 && il10g.j.code === 'DA_XU_LY' && ds10g.length === 1 && ds10g[0].xu_ly_boi === 'NV dua', JSON.stringify([moTa(il10g), ds10g.length, ds10g[0]?.xu_ly_boi]));
+    await A.q('UPDATE pos_lenh_in SET xu_ly_boi = NULL WHERE id = ?', [n10g.j.lenh.id]);
+    await A.goi('POST', `${IN}/lenh/${n10g.j.lenh.id}/in-lai`, { ve: veNv });
+    for (let i = 0; i < 5; i++) { const r = await nhan(SAN); if (!r.j.lenh) break; await xong(r.j.lenh.id, true); }
+    await A.goi('GET', IN + '/tom-tat', { ve: veNv });
 
     // Đang in quá hạn → lỗi MAT_KET_NOI
     const o4 = await taoDon({ ly: 1 });
