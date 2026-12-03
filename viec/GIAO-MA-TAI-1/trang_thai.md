@@ -23,7 +23,8 @@
   vì ca H5 để token rỗng — thêm lượt làm ấm). Bước 5: vá xong → 46 đạt · 0 hỏng. Bước 6: `npm test -- --day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1;
   thu_GIAO1 137 · GIAO2 30 · GIAO3 47 · GIAO4 24 · GIAOLOI1 35 · GIAOTOADO1 38 · HOPDONG_KH 124 — tất cả 0 hỏng.
 
-## Đột biến (`python3 viec/GIAO-MA-TAI-1/dot_bien.py`) — lần cuối (vòng sửa 2, a246af72): ĐỐI CHỨNG XANH 55 · 0; TỔNG 51 · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0
+## Đột biến (`python3 viec/GIAO-MA-TAI-1/dot_bien.py`) — lần cuối (vòng sửa 4, 08f9cc83): ĐỐI CHỨNG XANH 59 · 0; TỔNG 58 · BẮT 58 · SỐNG 0 · HỎNG 0 · LẠC 0
+(vòng sửa 2, a246af72: ĐỐI CHỨNG 55 · 0; TỔNG 51 · BẮT 51)
 (lần đầu: ĐỐI CHỨNG 46 · 0, TỔNG 28 · BẮT 28; vòng sửa 1: 49 · 0, TỔNG 39 · BẮT 39)
 (lần chạy đầu BV-km-am HỎNG vì neo chuỗi sai — sửa neo `d69782a1`, chạy riêng: BẮT)
 
@@ -48,6 +49,9 @@
 | (vòng 2) giaoHang.js danhSach: khoá sai lúc đọc lại ở nền → thanh | BV-ghi-doc-lai |
 | (vòng 2) docCanhBao trả `phut`; thanh dùng `phut`, nơi "Đọc lại chuyến" | BV-tra-phut · VS-phut-viet-cung · BV-noi-doc-lai |
 | (vòng 2) Layout hỏi lại 30 s, hỏi lỗi → bỏ thanh; nút bấm mở danh sách | BV-nhip-hoi · VS-catch-rong · BV-nut-bam |
+| (vòng 4) Layout đọc trường `r.canh_bao`, hỏi ngay khi mở màn | VS-doc-sai-truong · BV-hoi-ngay |
+| (vòng 4) mất mạng lúc lấy token giữ chữ bận | VS-token-mat-mang-khoa |
+| (vòng 4) ghiKhoaSaiNen ở phí huỷ / tin báo; ở nền chỉ khoá sai; nơi báo phí App | BV-ghi-phi-huy · BV-ghi-tin-bao · VS-nen-dem-moi-loi · VS-noi-app-sai |
 
 ## Câu hỏi
 1. **Phí Ahamove báo ÂM** — phiếu A2 ghi "thiếu km hoặc phí (null / không phải số / âm) → `AHAMOVE_LOI` chữ bận". Nhưng GIAO-4 (chủ quán 19.11,
@@ -216,3 +220,16 @@ BÀI HỌC: KHOÁ — neo cả chỗ ĐỌC TRƯỜNG của câu trả (đột b
   NGUYÊN TẮC (K4) — trạng thái báo đỏ ghi ở chỗ DUY NHẤT phát hiện (khoaSai()); NGUYÊN TẮC (K1) — sau mỗi vòng sửa grep cả ke_hoach lẫn Phát hiện tìm câu
   tả hành vi cũ và số dòng file đang sửa.
 ```
+
+## Vòng sửa 4 (LUAT §6.5 — soát vòng 3 chỉ còn lỗi NHẸ; chat soát thay, không gọi agent soát nữa)
+- Layout đọc trường `r.canh_bao` + lần hỏi ngay `xem();`: W9c neo cả hai. Đột biến VS-doc-sai-truong, BV-hoi-ngay.
+- Mất mạng lúc lấy token: ca H6 (Ahamove giả cắt kết nối) → chữ bận, `ly_do mat_mang`, không khoá sai. Đột biến VS-token-mat-mang-khoa.
+- K4 đọc nền: hàm chung `ghiKhoaSaiNen` (giaoHang.js A7) gọi ở cả ba đường — danhSach, docLaiPhiHuy, nhanTinBao. Ca W0f (phí huỷ), W0g (tin báo) đỏ trước
+  vá (57 · 2), xanh sau. Không ghi trong `khoaSai()` của ahamove.js như người soát gợi ý: ahamove.js không biết nơi / khách, và cửa trả lời đã ghi
+  khoá sai → ghi ở `khoaSai()` sẽ đếm hai lần mỗi lỗi ở cửa (và ahamove.js phải gọi ngược giaoHang.js). Đột biến BV-ghi-phi-huy, BV-ghi-tin-bao.
+- "Ở nền chỉ khoá sai": ca W0e (Ahamove bận lúc đọc lại → không đếm). Đột biến VS-nen-dem-moi-loi.
+- Nơi báo phí App: W0a kiểm `ds[0].nguon === 'bao_phi'` cho quầy + App. Đột biến VS-noi-app-sai.
+- ke_hoach.md:37 (đọc nền) sửa theo code; số dòng trong Phát hiện theo HEAD; ke_hoach ghi rõ số dòng mục 1–3 là của gốc.
+- Nghi ngờ vòng 3 không sửa (không phải lỗi): bỏ `token = null` trong khoaSai gần tương đương; km âm + phí âm → chữ bận (hiếm).
+- Bài thử 59 đạt · 0 hỏng; gốc b15aa6bc 12 đạt · 24 hỏng (SỐ CA 59). Đột biến ĐỐI CHỨNG XANH 59 · 0; TỔNG 58 · BẮT 58.
+SOÁT LẦN CUỐI: chat soát thay
