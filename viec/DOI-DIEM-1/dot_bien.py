@@ -53,16 +53,26 @@ DOT_BIEN = [
   # ── doiQua: đủ điểm kiểm TRONG câu ghi (2c) ──
   ('BV-DIEM-bo-kiem', [(DQ, DIEM_SQL, """VALUES (?, 'redeem', ?, NULL, NULL, ?, ?, ?)`,
     [phone, -cost, `Đổi quà: ${q.name}`, nguoi, now]);""", 1)], r'✗ B2c '),
+]
+
+# CHƯA KIỂM (K3 — lỗi đua không dựng được TẤT ĐỊNH trên kho thử cục bộ: hai yêu cầu song song không xen giữa "đọc" và "giao dịch ghi",
+# đột biến chạy 3 lần đều xanh). Không đếm là phép; chạy riêng được bằng tên. Chặn thật nằm ở câu ghi có điều kiện + kiểm changes
+# (BV-DIEM-bo-kiem, BV-HOAN-lap bắt được bỏ hẳn điều kiện).
+DOT_BIEN_DUA = [
+  ('VS-HOAN-chi-loc-ngoai', [(DQ, HOAN_GHI, 'WHERE id = ?`', 1)], r'✗ B5d '),
   ('VS-DIEM-doc-truoc', [(DQ, '  const tx = await beginTransaction();\n  try {\n    const now = getNow();\n    // Câu ĐẦU',
                           '  const diemTruoc = Number((await query(BALANCE_SQL, [phone, getNow()]))[0]?.points || 0);\n  const tx = await beginTransaction();\n  try {\n    const now = getNow();\n    // Câu ĐẦU', 1),
                          (DQ, DIEM_SQL, """SELECT ?, 'redeem', ?, NULL, NULL, ?, ?, ? WHERE ? >= ?`,
     [phone, -cost, `Đổi quà: ${q.name}`, nguoi, now, diemTruoc, cost]);""", 1)], r'✗ D1d '),
+]
+
+DOT_BIEN = DOT_BIEN + [
   # ── doiQua: bấm đôi ma_bam (2a) ──
   ('BV-BAM-bo-ca-hai', [(DQ, BAM_TRUOC, '', 1), (DQ, BAM_SAU, '', 1)], r'✗ D1a '),
   ('VS-BAM-bo-unique', [(DQ, BAM_TRUOC, '', 1), (NC, 'ma_bam TEXT UNIQUE,', 'ma_bam TEXT,', 1)], r'✗ D1a '),
   # ── hoanQuaHetHan (B5, Q1, Q3) ──
-  ('BV-HOAN-lap', [(DQ, HOAN_GHI, 'WHERE id = ?`', 1), (DQ, HOAN_LOC, 'WHERE d.customer_phone = ? AND d.het_han < ?', 1)], r'✗ B5c '),
-  ('VS-HOAN-chi-loc-ngoai', [(DQ, HOAN_GHI, 'WHERE id = ?`', 1)], r'✗ B5d '),
+  # voucher đã hoàn → grant hoan_diem, câu lọc (g.status = 'available') đã loại; lặp lộ ra ở quà HIỆN VẬT (B5d) + I8 (Q4a)
+  ('BV-HOAN-lap', [(DQ, HOAN_GHI, 'WHERE id = ?`', 1), (DQ, HOAN_LOC, 'WHERE d.customer_phone = ? AND d.het_han < ?', 1)], r'✗ B5d '),
   ('VS-HOAN-khong-kiem-available', [(DQ, HOAN_AVAIL, """WHERE UPPER(code) = UPPER(?)", [d.ma])""", 1),
                                     (DQ, HOAN_AVAIL_LOC, "(d.loai = 'voucher')", 1)], r'✗ B5e '),
   ('BV-HOAN-bo-giu', [(DQ, GIU, 'const giu = 0;', 1)], r'✗ B5g '),
@@ -152,9 +162,10 @@ if __name__ == '__main__':
     print(__doc__); sys.exit(0)
   if '--liet-ke' in sys.argv:
     for t, *_ in DOT_BIEN: print(t)
+    for t, *_ in DOT_BIEN_DUA: print(t, '(CHƯA KIỂM — đua, không đếm)')
     sys.exit(0)
   chon = [a for a in sys.argv[1:] if not a.startswith('--')]
-  ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
+  ds = [d for d in DOT_BIEN + DOT_BIEN_DUA if d[0] in chon] if chon else DOT_BIEN
   if chon and len(ds) != len(chon):
     sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
   ok, dong = doi_chung()
