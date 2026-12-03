@@ -273,12 +273,37 @@ BÀI HỌC:
 - NGUYÊN TẮC (K3): "một công thức" chưa đủ khi đầu vào đọc ở những thời điểm khác nhau — phải thử ĐẦU RA của cả lượt, không chỉ hàm thuần.
 ```
 
+## Vòng sửa 2 (03.12) — sửa 3 lỗi NẶNG + 3 NHẸ của soát lần 2
+Bài thử trước: 42cf85fe (+ 0ecda211 sửa dàn ca B19 — K2, xem bang_chung_do.txt). Trên bản trước vòng sửa 2 (7e402122): thu_P17 90 · 9. Mã:
+d74d79cd. Sau sửa: thu_P17 102 · 0, thu_tram 31 · 0.
+1. "LẦN n" chốt lúc tạo lệnh (lỗi 1): bước 059 đổi cột `thay_cho` (thêm ở vòng 1) thành `so_lan_in` = số lần in bill của đơn LÚC TẠO lệnh
+   (`demLanIn`, utils/soHoaDonIn.js — một chỗ đếm, routes/hoaDon.js dùng chung). quayGuiIn chốt MỘT lần cho cả lượt; inLaiLenh chốt khi bấm.
+   Trạm nhận lệnh có `so_lan_in`; VeTrang vẽ MỌI tờ từ `hoaDonCuaLenh(lenh)` (utils/tramIn.js) → bill và tem một lượt cùng số, bằng số đường
+   trình duyệt (cả hai cùng soLanInLai trên cùng số lần in lúc bấm). Ca hành vi B20 (bill in xong, sổ in lên 2, rồi trạm mới nhận tem → hai lệnh
+   cùng so_lan_in = 1). Màn Trạm in bỏ hiện "lần ${l.lan}" (số đếm lệnh nội bộ), hiện "in lại" (lỗi 6).
+2. "In bằng máy này" (lỗi 2): mở hộp in với đúng loại + LY của lệnh chờ / lỗi (`chiLy` → `lyBoTuChiLy` bỏ sẵn ly khác); hộp in báo
+   onPrintComplete(code, kho, { loai, lyBo }) (cả hai đường); màn Trạm in HỎI "Máy này đã in xong đơn …? Đã ra giấy đủ / Chưa — để trạm in"
+   (trình duyệt không phân biệt in và huỷ) rồi mới gửi `/in-tay` với ĐÚNG id lệnh đã in (`lenhDaIn`). Máy chủ: `/in-tay` bắt buộc `lenh_ids`
+   (thiếu → 400 LENH_SAI — không bao giờ đánh dấu cả đơn), chỉ đánh dấu lệnh của đúng đơn đó, đang chờ hoặc lỗi. Lệnh vào sau lúc mở hộp in
+   không nằm trong danh sách → vẫn chờ. Đơn có lệnh LỖI cũng có nút "In bằng máy này" (lỗi 4).
+3. Lệnh lỗi đóng theo "lệnh SAU cùng tờ" (lỗi 3): một vị từ `lenhSauCungTo` (cùng đơn + loại, cùng ly hoặc lệnh cả đơn, id lớn hơn) thay cột
+   `thay_cho` — nút In lại, in lại từ Lịch sử đơn, "In bằng máy này" đi chung một luật. donHang: có lệnh sau KẾT THÚC → lệnh lỗi "bo";
+   so_loi_chua: không đếm lệnh lỗi đã có lệnh sau (thanh nói "đang in lại", không bảo bấm In lại). Ca B21 (Lịch sử đơn), B21b (tem ly KHÁC
+   không đóng lỗi — K5).
+4. Thu hồi khoá (lỗi 4): tomTat LUÔN dọn hàng (donHang), chỉ xếp đơn App khi còn khoá — lệnh "đang in" lúc thu hồi quá giờ thành lỗi (B19f).
+5. tram_in.js: chú thích về đúng hằng (lỗi 5); báo xong 3 lần × 2 s, ghi rõ trường hợp xấu nhất 49 s < 120 s (nghi ngờ 1).
+Nghi ngờ khác: SO_LIEN_TOI_DA 3 → 2 cho khớp số liên vẽ được (khách + lưu). Chưa làm: quayGuiIn đua làm themMot trả null vẫn báo "Đã gửi"
+(có từ trước vòng sửa — ghi Phát hiện).
+
 ## Phát hiện
-- Tem / phiếu pha chế in lại RIÊNG (không kèm bill) không ghi nhật ký in nên không tăng n: in lại tem hai lần liền đều ghi "LẦN n" cùng số. Hai
-  đường (trình duyệt, trạm) nay cùng số — không lệch, không lùi; muốn mỗi tờ một bộ đếm riêng thì cần sổ in cho tem / phiếu (việc khác).
+- quayGuiIn: hai lượt bấm đua cùng tờ → lượt thua không thêm lệnh (UNIQUE, INSERT OR IGNORE) nhưng quầy vẫn báo "Đã gửi". Không mất lệnh (lượt
+  thắng đã có lệnh cùng tờ), chỉ lời báo thừa.
+- Tem / phiếu pha chế in lại RIÊNG (không kèm bill) không ghi nhật ký in nên không tăng n: in lại tem hai lần liền đều ghi "LẦN n" cùng số. Sau
+  vòng sửa 2 một lượt in lại ra cùng số trên mọi tờ và ở cả hai đường (số chốt lúc bấm); muốn mỗi tờ một bộ đếm riêng thì cần sổ in cho tem /
+  phiếu (việc khác). (Câu vòng sửa 1 "hai đường nay cùng số" SAI — soát lần 2 lỗi 1: trạm đọc sổ in lúc NHẬN tem, sau khi bill đã ghi sổ.)
 - `tramXong`: đổi `da_in` rồi mới ghi nhật ký hoá đơn — hai câu, không chung giao dịch. Ghi nhật ký lỗi → bill đã in mà so_lan_in thiếu một
   (chỉ lệch số "LẦN n" lần sau). Số hoá đơn cấp bằng COUNT (`soHoaDonIn.js`) có thể trùng khi trạm và trình duyệt ghi cùng lúc — có từ trước P17.
-- Bước 059 thêm cột `thay_cho` ở vòng sửa 1. Kho nào đã chạy 059 của nhánh này TRƯỚC vòng sửa (kho thử) thì thiếu cột (CREATE TABLE IF NOT
+- Bước 059 thêm cột `thay_cho` ở vòng sửa 1, đổi thành `so_lan_in` ở vòng sửa 2. Kho nào đã chạy 059 của nhánh này TRƯỚC vòng sửa (kho thử) thì thiếu cột (CREATE TABLE IF NOT
   EXISTS không thêm cột) → xoá bảng `pos_lenh_in` của kho thử đó cho 059 tạo lại. Production chưa chạy 059 (chưa Merge).
 - Bước nâng cấp trên nhánh này dừng ở 049 (`server/nang_cap/`: 045, 049; không có 046–048, 050–058). Phiếu cấp số 059 — `chay.js` chạy
   theo thứ tự tên, không đòi liền số, nên 059 chạy được; chỉ ghi để chat biết các số giữa có thể nằm ở nhánh khác.

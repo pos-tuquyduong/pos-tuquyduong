@@ -1,6 +1,6 @@
 P17 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 03.12.2026)
 
-SỐ CA cong_cu/thu_P17.js: 92
+SỐ CA cong_cu/thu_P17.js: 102
 SỐ CA tram_in/thu_tram.js: 31
 SỐ CA cong_cu/thu_AMTHANH1.js: 152
 SỐ CA cong_cu/thu_NDAPI1.js: 90
@@ -68,3 +68,20 @@ Sau vòng sửa (f8651905 / 03abd6bd): thu_P17 91 đạt · 0 hỏng · thu_tram
 B10f thêm ở 136d721e (đột biến BV-BO-DA-XU-LY SỐNG sau khi lệnh lỗi giữ "loi" — không ca nào bấm In lại trên lệnh "bo"): ca khoá hành vi
 có sẵn, XANH trên bản trước vòng sửa (lệnh lỗi khi đó thành "bo" ngay, bấm lần hai cũng ra DA_XU_LY) — đỏ khi gỡ dòng chặn "bo" (đột biến).
 thu_P17 sau 136d721e: 92 đạt · 0 hỏng.
+
+── VÒNG SỬA 2 (sau soát độc lập lần 2 — KHÔNG ĐẠT: 3 lỗi NẶNG + 3 NHẸ) ──
+Bản TRƯỚC vòng sửa 2 = 7e402122. Bản sao: python3 cong_cu/ban_sao_goc.py 7e402122 <nháp>/truoc_v2 + git archive 7e402122 client/src.
+Bài thử viết TRƯỚC: 42cf85fe; sửa dàn ca B19 ở 0ecda211 (K2 — lượt nhận của B19f chạy SAU khi bài đặt mốc bat_tu về 2026-01-01 nên xếp cả
+đơn App cũ vào hàng, B19c đỏ vì BÀI chứ không vì mã: đưa dòng đặt mốc xuống sau lượt nhận). Mã sửa ở d74d79cd.
+
+cong_cu/thu_P17.js (0ecda211) trên bản trước vòng sửa 2: node cong_cu/thu_P17.js --goc <nháp>/truoc_v2
+Dòng tổng: 90 đạt · 9 hỏng
+  ✗ B13c, B13d   lỗi 2 — /in-tay đánh dấu CẢ ĐƠN (tem bỏ chọn bị đánh dấu theo), không đòi danh sách lệnh
+  ✗ B20          lỗi 1 — lệnh không mang số lần in chốt lúc tạo (tem nhận sau bill đọc sổ in đã tăng)
+  ✗ B21          lỗi 3 — in lại từ Lịch sử đơn: lệnh lỗi vẫn tính "chưa ai xử lý", in xong vẫn "loi"
+  ✗ B19f         lỗi 4 — thu hồi khoá rồi thì không dọn hàng: lệnh "đang in" kẹt mãi
+  ✗ C10          lỗi 1 — VeTrang đọc d.hoa_don, không qua hoaDonCuaLenh
+  ✗ C12, C12b    lỗi 2 + lỗi 6 — không hỏi "đã ra giấy", không đánh dấu theo lệnh đã in, không chiLy, màn hiện "lần ${l.lan}"
+  ✗ D sập (D15–D17) hoaDonCuaLenh / lenhDaIn / lyCuaLenh / lyBoTuChiLy chưa có
+Ca xanh trên bản trước nhưng thuộc vòng này: B21b (lỗi tem ly 1 KHÔNG bị lệnh tem ly 2 đóng — ca "phải KHÔNG", K5; đột biến VS-TO-KHAC-THAY).
+Sau vòng sửa 2 (d74d79cd): thu_P17 102 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng (thu_tram không đổi ca; chạy lại vì dist + tram_in.js đổi).
