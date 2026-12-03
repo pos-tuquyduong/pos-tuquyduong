@@ -52,7 +52,10 @@ async function kiemCaiDat(settings) {
   if (!co.length) return null;
   const la = co.find((x) => !Object.values(KHOA).includes(x));
   if (la) return `Cài đặt ${la} không có`;
-  const gui = Object.fromEntries(co.map((x) => [x, String(settings[x] ?? '').trim()]));
+  // Cổng kiểm và chỗ GHI (settings.js ghi String(value) nguyên) phải cùng một giá trị: chỉ nhận chữ / số, không thừa khoảng trắng đầu cuối (màn quầy luôn trim).
+  const bay = co.find((x) => !['string', 'number'].includes(typeof settings[x]) || String(settings[x]) !== String(settings[x]).trim());
+  if (bay) return `Cài đặt ${bay} chỉ nhận chữ hoặc số, không thừa khoảng trắng đầu / cuối`;
+  const gui = Object.fromEntries(co.map((x) => [x, String(settings[x])]));
   if (KHOA.BAT in gui && !['0', '1'].includes(gui[KHOA.BAT])) return 'Công tắc đánh giá Google chỉ nhận 0 hoặc 1';
   if (KHOA.LINK in gui && gui[KHOA.LINK] !== '' && !laLinkGoogle(gui[KHOA.LINK])) {
     return 'Link phải là link "Xin đánh giá" của Google (https://g.page/… hoặc https://search.google.com/local/writereview…)';

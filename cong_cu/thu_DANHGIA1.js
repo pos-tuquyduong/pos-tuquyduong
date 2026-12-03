@@ -174,7 +174,7 @@ async function main() {
   r = await put({ danh_gia_la: '1' });
   k('S7 khoá danh_gia_* lạ → 400 (danh sách trắng 5 khoá)', r.status === 400 && !(await kho()).danh_gia_la);
   await xoaCaiDat();
-  const SACH = [{ danh_gia_link: ' ' + LINK }, { danh_gia_link: LINK + '\n' }, { danh_gia_bat: '1 ' }, { danh_gia_sau_gio: ' 2' }, { danh_gia_cach_ngay: '90 ' }, { danh_gia_link: null }, { danh_gia_bat: null }, { danh_gia_cau_moi: ' xin chào' }, { danh_gia_link: ['a'] }];
+  const SACH = [{ danh_gia_link: ' ' + LINK }, { danh_gia_link: LINK + '\n' }, { danh_gia_bat: '1 ' }, { danh_gia_sau_gio: ' 2' }, { danh_gia_cach_ngay: '90 ' }, { danh_gia_link: null }, { danh_gia_bat: null }, { danh_gia_cau_moi: ' xin chào' }, { danh_gia_link: ['a'] }, { danh_gia_cau_moi: null }, { danh_gia_sau_gio: [24] }];
   const bam = [];
   for (const cd of SACH) { const x = await put(cd); if (x.status !== 400 || Object.keys(await kho()).length) bam.push(JSON.stringify(cd).slice(0, 40)); }
   k('S9 giá trị có khoảng trắng đầu / cuối, null, mảng → 400, không ghi khoá nào (cổng kiểm và chỗ ghi cùng một giá trị — K4)', bam.length === 0, bam.join(' | '));

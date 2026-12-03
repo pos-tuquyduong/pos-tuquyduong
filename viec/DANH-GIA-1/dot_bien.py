@@ -37,6 +37,9 @@ DOT_BIEN = [
   ('VS-GIO-KHONG-BIEN', [(DG, 'return `Số giờ phải là số nguyên từ 1 đến ${GIOI_HAN.SAU_GIO_TOI_DA}`;', 'return null;', 1)], r'✗ S5a '),
   ('VS-NGAY-BIEN-TREN', [(DG, 'Number(v) <= tran', 'Number(v) <= tran + 1', 1)], r'✗ S5[ab] '),
   ('VS-CAU-QUA-DAI', [(DG, 'gui[KHOA.CAU_MOI].length > GIOI_HAN.CAU_MOI_TOI_DA', 'gui[KHOA.CAU_MOI].length > GIOI_HAN.CAU_MOI_TOI_DA + 1', 1)], r'✗ S6 '),
+  ('BV-BO-KIEM-KHOANG-TRANG', [(DG, 'if (bay) return', 'if (false) return', 1)], r'✗ S9 '),
+  ('VS-KIEM-QUEN-NULL-MANG', [(DG, "!['string', 'number'].includes(typeof settings[x]) || ", '', 1)], r'✗ S9 '),
+  ('VS-KIEM-CHI-TRIM-DAU', [(DG, 'String(settings[x]) !== String(settings[x]).trim()', 'String(settings[x]) !== String(settings[x]).trimEnd()', 1)], r'✗ S9 '),
   ('VS-KHOA-LA-LOT', [(DG, "const la = co.find((x) => !Object.values(KHOA).includes(x));", 'const la = null;', 1)], r'✗ S7 '),
   ('BV-BO-CHI-CHU-QUAN-SETTINGS', [(ST, "&& req.user.role !== 'owner') {\n      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google'", "&& false) {\n      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google'", 1)], r'✗ S8 '),
   # ── A2: tắt thì không có gì ──
@@ -74,6 +77,11 @@ DOT_BIEN = [
   ('BV-LUOT-MOI-KHONG-CHAN-DUA', [(DG, "WHERE NOT EXISTS\n      (SELECT 1 FROM pos_danh_gia_moi WHERE khach_id = ? AND (moi_luc > ? OR mo_luc IS NOT NULL OR da_danh_gia_luc IS NOT NULL))", "WHERE ? IS NOT NULL AND ? IS NOT NULL", 1)], r'✗ M(5|5b|16|17|18c) '),
   # ── quầy (giao diện) ──
   ('BV-CONG-TAC-KHONG-KHOA', [(JSX, 'disabled={!bat && !chiBatDuoc(link)}', 'disabled={false}', 1)], r'✗ G6 '),
+  ('VS-CONG-TAC-CHI-TAT', [(JSX, 'disabled={!bat && !chiBatDuoc(link)}', 'disabled={bat && !chiBatDuoc(link)}', 1)], r'✗ G6 '),
+  ('VS-CONG-TAC-HOAN-VI', [(JSX, 'disabled={!bat && !chiBatDuoc(link)}', 'disabled={!bat || !chiBatDuoc(link)}', 1)], r'✗ G6 '),
+  ('BV-LUU-BAT-LUON-1', [(JSX, "danh_gia_bat: bat ? '1' : '0'", "danh_gia_bat: '1'", 1)], r'✗ G8 '),
+  ('VS-LUU-LINK-KHONG-TRIM', [(JSX, 'danh_gia_link: link.trim()', 'danh_gia_link: link', 1)], r'✗ G8 '),
+  ('VS-LUU-GIO-KHONG-TRIM', [(JSX, 'danh_gia_sau_gio: String(sauGio).trim()', 'danh_gia_sau_gio: String(sauGio)', 1)], r'✗ G8 '),
   ('VS-HAM-KHONG-TRIM', [(HAM, "String(link ?? '').trim() !== ''", "String(link ?? '') !== ''", 1)], r'✗ G5 '),
   ('VS-MENU-AI-CUNG-THAY', [(MENU, "to: '/settings?the=danhGia', quyen: 'chi_chu_quan'", "to: '/settings?the=danhGia', quyen: 'manage_settings'", 1)], r'✗ G2 '),
   ('VS-THE-QUYEN-QUAN-LY', [(TCD, "danhGia: 'chi_chu_quan'", "danhGia: 'manage_settings'", 1)], r'✗ G3 '),
