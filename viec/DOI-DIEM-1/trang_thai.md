@@ -71,25 +71,32 @@ dùng" — an toàn.
   chưa có kho quà) → I8 tự dò bảng (`coPhieu`), thiếu bảng thì mọi dòng `hoan_qua` LỆCH. `thu_gia_lap.js` 179/0 (trước sửa: 37 ca I8 SẬP).
 - Ô "Còn" (rewards.js `conHopLe`): `" "` từng lọt qua `Number(" ") = 0` (K4 SO-LUONG-1) → chỉ nhận số hoặc chuỗi toàn chữ số; ca A1f.
 
-## Chỗ vá → đột biến (`python3 viec/DOI-DIEM-1/dot_bien.py` — ĐỐI CHỨNG xanh 51/0; 25/25 BẮT)
+## Chỗ vá → đột biến (`python3 viec/DOI-DIEM-1/dot_bien.py` — bảng cập nhật sau vòng sửa 2: ĐỐI CHỨNG 59/0; số BẮT ở mục "Sửa sau soát vòng 2")
 | Chỗ vá | Đột biến (bài bắt) |
 |---|---|
 | doiQua PIN khách (B2) | BV-PIN-bo-kiem (B2a) · VS-PIN-chi-kiem-dang (B2a) |
 | doiQua `con > 0` trong câu ghi (2b) | BV-CON-bo-dieu-kien (B2e) · VS-CON-doc-ngoai-cau (D1c) |
 | doiQua đủ điểm trong câu INSERT (2c) | BV-DIEM-bo-kiem (B2c) · VS-DIEM-doc-truoc (CHƯA KIỂM — đua) |
-| doiQua `ma_bam` (2a) | BV-BAM-bo-ca-hai (D1a) · VS-BAM-bo-unique (D1a) |
+| doiQua `ma_bam` (2a) | BV-BAM-bo-ca-hai (D1a) · VS-BAM-bo-unique (D1a) · VS-BAM-toan-bang (D1f) |
+| doiQua trừ điểm trong MỘT giao dịch | VS-TX-commit-khi-thieu-diem (D1e) |
+| doiQua chỉ tính điểm CÒN HẠN | BV-DIEM-tinh-ca-het-han (D1g) |
+| dsQua `du_diem` biên `>=` | VS-DU-DIEM-bien (B2k) |
+| hạn quà hiện vật theo valid_days | BV-HAN-hien-vat-30 (B2l) |
 | hoanQuaHetHan đúng một lần | BV-HOAN-lap (B5d) · VS-HOAN-chi-loc-ngoai (CHƯA KIỂM — đua) |
 | hoàn chỉ voucher `available` (B5e, Q1) | VS-HOAN-khong-kiem-available (B5e) |
 | không hoàn voucher đang giữ (Q16) | BV-HOAN-bo-giu (B5g) |
 | hạn `<` hôm nay | VS-HOAN-han-be-bang (B5a) |
 | hiện vật hoàn → còn +1 (Q3) | BV-HOAN-bo-cong-con (B5d) |
-| hoàn khi đọc (diemKhach) | BV-HOAN-bo-goi-khi-doc (B5b) · BV-HOAN-vi-hien-da-dung (B5c) |
+| hoàn khi đọc (diemKhach) | BV-HOAN-bo-goi-khi-doc (B5b) |
+| voucher hoàn điểm → VOUCHER_HET_HAN (voucherCode) | BV-HOAN-vi-hien-da-dung (B5c / B4g) |
+| qua-da-doi trạng thái voucher | BV-B4-trang-thai-voucher (B4g) |
 | giaoQua | BV-GIAO-bo-chua-nhan (B4b) · BV-GIAO-bo-hoan-han (B4d) |
-| /api/kh SĐT từ token, chỉ voucher | VS-APP-sdt-tu-than (C1b) · BV-APP-cho-hien-vat (B3b) |
+| /api/kh SĐT từ token, chỉ voucher | VS-APP-sdt-tu-than (C1b) · BV-APP-cho-hien-vat (B3b) · BV-APP-doc-qua-khach-khac (C1f) |
 | /loyalty/redeem cũ (Q2) | BV-REDEEM-khong-pin (Q2a) · VS-REDEEM-cho-hien-vat (K5b) |
-| rewards ô Còn | VS-CON-number-tran (A1f) |
+| rewards ô Còn | VS-CON-number-tran (A1f) · BV-PUT-ghi-de-con (A1g) |
 | bat_bien I8 (Q4) | BV-Q4-bo-hien-vat (Q4a) · BV-Q4-hoan-loai-la (Q4a) · VS-Q4-hoan-khong-soat (Q4b) |
 | Settings ẩn trị giá khi hiện vật | BV-A2-luon-hien-tri-gia (A2b) |
+| DoiQua: Quà chờ nhận luôn hiện · gửi PIN | BV-B4-cho-nhan-sau-nut (B4f) · BV-PIN-khong-gui (B2i) |
 - CHƯA KIỂM (K3): hai đột biến đua `VS-DIEM-doc-truoc`, `VS-HOAN-chi-loc-ngoai` chạy 3/3 lần đều SỐNG — kho thử cục bộ không xen hai yêu cầu
   giữa "đọc" và "giao dịch ghi"; không đếm là phép (tách `DOT_BIEN_DUA`). Chặn thật = điều kiện trong câu ghi + kiểm `changes` (bỏ hẳn thì bị bắt).
 - `bat_bien` thiếu bảng `pos_doi_qua`: canh bằng `thu_gia_lap.js` (trước sửa 37 ca SẬP), không có đột biến riêng.
@@ -204,3 +211,128 @@ BÀI HỌC:
 - Đơn giản (`UPPER(code)` không chỉ mục, `maPhieuMoi`, nhánh `: 400` thừa, nhật ký sửa "còn"): ghi Phát hiện — không đổi hành vi, tránh nới Phạm vi vòng này.
 - Đột biến: 29/29 BẮT (ĐỐI CHỨNG 55/0) + 2 đột biến đua CHƯA KIỂM như cũ. `thu_DOIDIEM1.js` 55/55; `--day-du` PASS 164 · FAIL 0.
 - Bằng chứng đỏ chạy lại: `SỐ CA cong_cu/thu_DOIDIEM1.js: 55` (gốc 9835d23 đỏ).
+
+## Soát vòng 2 (/ra-soat, agent độc lập — chép nguyên văn)
+
+```
+KHÔNG ĐẠT
+
+Năm lỗi của vòng 1 đã được sửa thật: mình chạy lại đúng các đột biến của vòng 1 và bài thử bắt đủ cả 5. Máy chủ hiện không có lỗi tiền/điểm mới. Tuy vậy, chính bản sửa cho mục B4 ("quà chờ nhận hiện ngay ở hồ sơ") lại có phép kiểm XANH OAN: một dòng chú thích đầu file đủ làm phép xanh. Ngoài ra mình tự dựng 12 đột biến, 6 cái SỐNG (bài thử vẫn xanh); trong đó có ca đổi bằng điểm đã hết hạn và ca App đọc kho quà của khách khác. Cần thêm một vòng sửa NHẸ: chỉ thêm ca thử, chưa thấy code máy chủ sai.
+
+**Kiểm lại 5 lỗi vòng 1** — `python3 viec/DOI-DIEM-1/dot_bien.py VS-TX-commit-khi-thieu-diem BV-PUT-ghi-de-con VS-BAM-toan-bang BV-HOAN-vi-hien-da-dung BV-B4-trang-thai-voucher` → ĐỐI CHỨNG 55/0, 5/5 BẮT:
+- Lỗi 1: ca D1e có, đột biến bị bắt.
+- Lỗi 2: rewards.js:131 + :139 dùng `con=COALESCE(?, con)`; ca A1g chen đúng vào giữa câu đọc và câu ghi, có thật.
+- Lỗi 3: 050_doi_diem.js:32 + doiQua.js:129 / :166 đã gắn theo SĐT.
+- Lỗi 4: voucherCode.js:117.
+- Lỗi 5: câu chú đã sửa, nhưng sinh ra một lỗi mới (lỗi 3 dưới đây).
+
+`node cong_cu/thu_DOIDIEM1.js` trên HEAD: ĐẠT 55 · HỎNG 0. `node cong_cu/thu_HOPDONG_KH.js`: 134 đạt · 0 hỏng. Đếm `dot_bien.py --liet-ke` = 29 phép (đúng như trang_thai ghi).
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_DOIDIEM1.js:488–490 (B4f) — NHẸ (giao diện) — K3, bài xanh oan, đã đo.
+   - Phép `viTri(dq, /Quà chờ nhận/) < viTri(dq, /\{mo && \(/)` khớp ngay chú thích ở client/src/components/DoiQua.jsx:1 (`// DOI-DIEM-1 — hồ sơ khách: "Quà chờ nhận"…`). Vì vậy vế "vẽ TRƯỚC nhánh kho quà" luôn đúng, dù khối quà nằm ở đâu.
+   - Đột biến của mình: DoiQua.jsx:83 `{choNhan.length > 0 && (` → `{mo && choNhan.length > 0 && (`. Đây chính là lỗi B4 cũ: phải bấm "Đổi quà" mới thấy quà chờ nhận. Kết quả: SỐNG, bài xanh trọn.
+   - trang_thai ghi B4f "siết… đỏ trên HEAD~1". Đúng là đỏ, nhưng chỉ nhờ vế Customers.jsx; nửa kiểm trong DoiQua chỉ là marker suông.
+   - Sửa: neo vào chuỗi JSX riêng (ví dụ `🎁 Quà chờ nhận (`) hoặc bỏ chú thích trước khi dò; thêm đột biến `mo &&` vào dot_bien.py.
+2. server/utils/doiQua.js:134–136 (điều kiện đủ điểm trong câu ghi) — ĐỤNG ĐIỂM (code đúng, bài thử thiếu) — K3.
+   - Đột biến: thay `AND (expires_at IS NULL OR expires_at > ?)` bằng `AND (? IS NOT NULL)`, tức đổi được bằng cả điểm ĐÃ HẾT HẠN. Kết quả: SỐNG.
+   - Không ca nào cho khách có dòng `earn` đã hết hạn đi đổi quà. Đây là vế chặn tiền/điểm duy nhất ngoài số dư.
+   - Sửa: thêm ca "earn 500 hết hạn hôm qua + earn 100 còn hạn, đổi quà 300 → 400 KHONG_DU_DIEM".
+3. cong_cu/gia_lap/kich_ban.js:447 — NHẸ — K3 (tên ca nói một đằng, máy kiểm một nẻo). Do bản sửa lỗi 5 vòng 1 gây ra.
+   - Tên ca nay là "→ 400 KHONG_DU_DIEM" nhưng phép chỉ kiểm `lan2.status === 400`.
+   - Sửa: kiểm thêm `lan2.data?.code === 'KHONG_DU_DIEM'` (hoặc tên tương ứng của `c.goi`).
+4. server/routes/kh/index.js:304–310 (GET /api/kh/qua) — BẢO MẬT (code đúng, bài thử thiếu) — K3 / LUAT §4.
+   - Đột biến `doiQua.dsQua(req.query.phone || req.khach.phone)` SỐNG. Khi đó App đọc được điểm của khách B và còn kích hoạt hoàn điểm hộ B.
+   - C1c chỉ phủ `/qua-da-doi` (đột biến tương ứng của mình bị BẮT). C1a không gửi `?phone=`.
+   - LUAT §4 đòi ca "khách A đọc của khách B". Sửa: thêm `?phone=B` vào C1a và so `diem` với điểm của A.
+5. Đột biến SỐNG mức nhẹ (giao diện / hạn):
+   - doiQua.js:115 `du_diem >=` → `>`: SỐNG. B2g không có ca điểm vừa bằng giá quà.
+   - doiQua.js:143 `parseInt(q.valid_days,10) || 30` → `30`: SỐNG. Mọi quà hiện vật trong bài đều 30 ngày, nên hạn quà hiện vật (cũng là mốc hoàn điểm) không được khoá.
+   - DoiQua.jsx gỡ `pin` khỏi thân gửi: SỐNG. B2i chỉ dò chuỗi có mặt. Máy chủ vẫn chặn, nên chỉ hỏng giao diện.
+   - S-GIAO-bo-loai SỐNG nhưng là đột biến tương đương (phiếu voucher có `trang_thai` NULL), không tính là lỗi.
+
+NGHI NGỜ:
+- **Sửa thẳng bước 050 đã chạy ở ít nhất một kho.** `data/pos_thu.db` trên máy này có `pos_doi_qua` với `ma_bam TEXT UNIQUE` (bản cũ). nang_cap/chay.js:53–56 ghi bước đã chạy vào `pos_nang_cap`, nên bước đã sửa KHÔNG chạy lại.
+  - Kho nào đã chạy bản cũ (vd. Replit nếu chủ quán đã kéo nhánh trước 1953b9fd) vẫn giữ UNIQUE toàn bảng. Khi hai khách trùng ma_bam, khối catch ở doiQua.js:166 không thấy dòng cùng SĐT, ném lỗi lại → 500 thay vì 409.
+  - Production chưa chạy (nhánh chưa gộp; mình không đọc được origin/main do người gác chặn). Câu trong trang_thai "bước 050 chưa chạy production — sửa thẳng bước" đúng với production, nhưng nên ghi rõ: kho thử phải xoá bảng hoặc dựng lại.
+- **Tiền chuyển khoản về muộn — K1 ở phần "Sửa sau soát vòng 1".** Câu "rủi ro CÓ SẴN với mọi voucher" chưa chính xác.
+  - Trước PR: Q16 cho voucher của phiên đã hết hạn vẫn chốt được bằng xác nhận tay (`homNay` = ngày tạo phiên, voucherCode.js:106–107).
+  - Sau PR: hoanQuaHetHan bỏ qua giữ chỗ khi phiên đã quá `het_han` (voucherCode.js:92). Voucher bị đổi sang `hoan_diem` → xác nhận tay thất bại với `VOUCHER_HET_HAN`, dù khách đã chuyển tiền theo giá đã giảm.
+  - Rất hiếm (QR tạo ngày cuối hạn, tiền về sau nửa đêm, có lượt đọc điểm xen giữa). Nhưng đây là đường MỚI do PR thêm, đụng tiền. Nên ghi Phát hiện đúng như vậy cho chủ quán.
+- **Chữ báo lỗi còn sót cho voucher đã hoàn điểm.** giuCho.js:111–112 và orders.js:1228 vẫn báo "vừa được dùng ở đơn khác" cho voucher `hoan_diem`. Chỉ chạm tới trong khe đua (đã có xetVoucherConDung chặn trước), nên nhẹ. Thuộc khuôn bài học K4 vòng 1 ("grep MỌI hàm suy ra chữ").
+
+NGHIỆM THU: 13/18 mục có đủ bằng chứng · mục thiếu hoặc chỉ một phần: B4, D1, D2 (lỗi code/bài thử) · D3, D4 (chưa tới bước — không tính là lỗi code)
+- A1 có: A1a–A1g; A1g là ca chen tất định.
+- A2 có: A2a, A2b + đột biến BV-A2; phép dò chuỗi yếu.
+- B1 có: B1a/B1b, D1c/D1d/D1e + VS-TX-commit (BẮT).
+- B2 có: B2a–B2h, Q2a.
+- B3 có: B3a, B3b, K5b.
+- B4 một phần:
+  - Máy chủ đủ (B4a–B4e, B4g). Code giao diện đã đặt khối "Quà chờ nhận" ở hồ sơ: Customers.jsx:385, DoiQua.jsx:83.
+  - Nhưng phép canh B4f là marker suông (lỗi 1).
+- B5 có: B5a–B5i.
+- C1 có: C1a–C1e. Thiếu ca `?phone=` cho GET /kh/qua (lỗi 4).
+- C2 có: hợp đồng v27, Ghi chú v27 đã nêu `type: "hoan_qua"`; thu_HOPDONG_KH 134/0.
+- D1 một phần: thiếu ca điểm hết hạn (lỗi 2). Ca "token B → 403" vẫn được thay bằng C1b/C1c (đã ghi lý do).
+- D2 một phần: 29/29 BẮT, nhưng 6 đột biến của mình SỐNG, gồm 1 cái về điểm và 1 cái về bảo mật.
+- D3 chưa tới bước. Mình chạy `node kiem_tra_truoc_khi_giao.js --day-du` nền nhưng chưa xong lúc nộp.
+- D4 chưa tới bước.
+
+Theo thứ tự soát:
+1. **K3.** Bằng chứng đỏ trên gốc đủ: bang_chung_do.txt:4 (gốc 5/55), SỐ CA cho 10 bài ở dòng 114–123. Mình dựng 12 đột biến riêng: 5 BẮT, 6 SỐNG, 1 tương đương. Phần máy chủ kiểm hành vi thật qua HTTP + DB, tốt. Phần giao diện chỉ dò chuỗi.
+2. **K4.** Các nhóm chỗ cùng khuôn:
+   - Ghi `con`: 4 chỗ (rewards.js POST/PUT, doiQua.js:131 trừ, :54 cộng). Đều đã xử lý.
+   - Đọc trạng thái `hoan_diem`: voucherCode.js:117 đã sửa; giuCho.js:112 và orders.js:1228 chưa (nhẹ, xem NGHI NGỜ).
+   - Câu kiểm ma_bam: 2 chỗ (doiQua.js:129, :166). Đều đã gắn SĐT.
+   - Chú thích bat_bien.js:203/:204/:283/:285 trỏ `loyalty.js:124–219` / `:179–183`, nhưng loyalty.js nay chỉ còn 155 dòng và code đổi quà đã dời sang doiQua.js. Lỗi lệch có từ trước, nhưng PR sửa ngay cạnh mà không cập nhật.
+3. **K5.** Các luồng đi qua điều kiện mới:
+   - UNIQUE(SĐT, ma_bam): App cũ không gửi ma_bam (NULL được trùng), quầy dùng UUID, App mới mỗi lần bấm một mã, giả lập không gửi → không bị chặn oan. Riêng kho đã chạy 050 cũ thì xem NGHI NGỜ.
+   - PUT `con` COALESCE: bật/tắt giữ nguyên `con`; suaCon ghi; gửi chuỗi rỗng → 400 (đúng).
+   - DoiQua ở mọi hồ sơ có SĐT: mọi nhân viên (chỉ cần `authenticate`).
+   - Không thấy luồng hợp lệ nào bị chặn oan.
+4. **K1.** Ngoài các câu đã nêu ở NGHI NGỜ:
+   - trang_thai.md mục "Bước 4–6" và bảng đột biến vẫn ghi "51/0; 25/25". Số mới (55/0, 29/29) chỉ có ở mục "Sửa sau soát vòng 1"; bảng thiếu 4 đột biến mới. Nhẹ.
+   - Câu "B4f siết… đỏ trên HEAD~1" đúng, nhưng do vế Customers, không phải vế DoiQua (lỗi 1).
+5. **Đường tiền.** Máy chủ không tin trường điểm/tiền nào từ màn hình gửi lên:
+   - Giá điểm tự tra: doiQua.js:113/116.
+   - Kiểm đủ điểm nằm ngay trong câu INSERT và kiểm changes: :133–138.
+   - App lấy SĐT từ token: kh/index.js:305, :314, :323.
+6. **P1.** client/src và client/dist cùng commit 1953b9fd; index.html trỏ index-DgbYzfYF.js. Bundle có chuỗi mới ("Quà chờ nhận phía trên" 1 lần, "Đổi tại quầy" 1 lần). Chưa so băm vì `--day-du` chưa xong; `npx vite build` ra thư mục tạm bị người gác chặn.
+7. **Đơn giản và đối soát.**
+   - Sau bản sửa B4, mỗi lần mở hồ sơ khách chạy hoanQuaHetHan 3 lượt: layDiemKhach, dsQua, dsQuaDaDoi (GET /loyalty/qua gọi cả hai, loyalty.js:89–90). Mỗi lượt nối bảng bằng `UPPER(g.code) = UPPER(d.ma)` (doiQua.js:36, :89) nên không dùng được chỉ mục `idx_voucher_grant_code` → quét toàn bảng voucher trên Turso, mỗi lần mở hồ sơ.
+   - Cách gọn: lưu `grant_id` vào pos_doi_qua (bước 050 chưa lên production, còn thêm được) và gọi hoàn một lần mỗi yêu cầu.
+   - **Đối soát quà hiện vật vẫn chưa có quy tắc** (LUAT §5). suaCon ghi đè `con` mà không lưu ai sửa, sửa từ bao nhiêu. I8 mới phủ phần điểm.
+   - `loi()` ở doiQua.js:30 còn nhánh `: 400` không bao giờ chạy tới.
+
+CHƯA SOÁT ĐƯỢC:
+- Kết quả `node kiem_tra_truoc_khi_giao.js --day-du` (so băm dist, thu_gia_lap): chạy nền, chưa xong lúc nộp.
+- `npm test`, `node tu_chay/cong.js chay`, `/soat-bao-mat`.
+- Không chạy lại trọn 29 đột biến (chỉ 5 đột biến của vòng 1 + 12 đột biến của mình).
+- Hai đột biến đua trên Turso thật.
+- Chưa đọc được origin/main để xác nhận 050 chưa lên production.
+- Thử tay trên điện thoại.
+- File đột biến của mình: /tmp/claude-0/-home-user-pos-tuquyduong/0ba09907-42b4-5f1c-9a51-df732c368a39/scratchpad/dot_bien_soat.py
+
+BÀI HỌC:
+- **KHOÁ (bài thử giao diện).** Phép dò vị trí trong mã nguồn phải bỏ chú thích trước khi dò, hoặc neo vào chuỗi chỉ có trong JSX. Phép kiểu "A đứng trước B" kèm một đột biến dời A vào trong B.
+- **KHOÁ (điểm).** Mọi câu ghi trừ điểm có vế hạn (`expires_at > now`) phải có ca "điểm đã hết hạn không được tính" kèm đột biến bỏ vế hạn.
+- **NGUYÊN TẮC (K1/K4).** Không sửa thẳng một bước nâng cấp đã chạy ở BẤT KỲ kho nào (kho thử cũng tính). Hoặc thêm bước mới, hoặc ghi rõ kho thử phải dựng lại. pos_nang_cap sẽ không chạy lại bước đã ghi.
+- **NGUYÊN TẮC (K3).** Sửa tên ca cho đúng hành vi thì sửa luôn phép kiểm cho khớp tên (kich_ban.js:447).
+- **NGUYÊN TẮC (bảo mật).** Mỗi cửa /api/kh mới đọc dữ liệu theo khách phải có ca "gửi `?phone=` / thân SĐT của khách khác". Không chỉ cửa ghi.
+```
+
+## Sửa sau soát vòng 2 (chỉ bài thử + chú thích — người soát không thấy lỗi code máy chủ)
+- Lỗi 1 (B4f xanh oan vì chú thích đầu file) → B4f neo chuỗi JSX `🎁 Quà chờ nhận (` và đòi khối mở bằng ĐÚNG `{choNhan.length > 0 && (` (không kèm `mo`);
+  đột biến **BV-B4-cho-nhan-sau-nut** (đúng đột biến người soát: `{mo && choNhan.length > 0 && (`) → BẮT.
+- Lỗi 2 (điểm hết hạn) → ca **D1g** (earn 100 còn hạn + earn 500 hết hạn hôm qua, đổi quà 300 → 400 KHONG_DU_DIEM, không dòng redeem, không phiếu)
+  + **BV-DIEM-tinh-ca-het-han** → BẮT (HTTP 200 · redeem 1 trên đột biến).
+- Lỗi 3 (KB19 tên một đằng kiểm một nẻo) → `kich_ban.js` kiểm thêm `lan2.code === 'KHONG_DU_DIEM'`. `thu_gia_lap.js` 179/0.
+- Lỗi 4 (GET /kh/qua đọc theo `?phone=`) → ca **C1f** (A 70 điểm gửi `?phone=` của B 900 → vẫn 70) + **BV-APP-doc-qua-khach-khac** → BẮT.
+- Lỗi 5 → ca **B2k** (điểm vừa bằng giá quà: du_diem true, đổi 200, còn 0) + **VS-DU-DIEM-bien**; ca **B2l** (hiện vật valid_days 7 → hạn đúng 7 ngày)
+  + **BV-HAN-hien-vat-30**; B2i đòi `pin` NẰM TRONG thân `api.post('/loyalty/doi-qua', {…})` + **BV-PIN-khong-gui**. Cả 6 đột biến mới: 6/6 BẮT
+  (`dot_bien.py <6 tên>`: ĐỐI CHỨNG 59/0). S-GIAO-bo-loai: người soát tự xếp là đột biến tương đương — không thêm.
+- K1 (chú thích `bat_bien.js` trỏ `loyalty.js:124–219` / `:28–32` / `:179–183` / `:183` đã dời) → trỏ `utils/doiQua.js doiQua`, `BALANCE_SQL`, `utils/voucherCode.js mauTuQua`.
+- K1 (bảng đột biến còn ghi 51/0; 25/25) → bảng ở trên đã cập nhật đủ hàng mới.
+- `thu_DOIDIEM1.js` 59/59 trên HEAD; bằng chứng đỏ chạy lại: `SỐ CA cong_cu/thu_DOIDIEM1.js: 59` (gốc 9835d23 đỏ), 10 bài đỏ trên gốc · xanh trên HEAD.
+- Nghi ngờ chuyển sang Phát hiện (không đổi hành vi trong phiếu): bước 050 sửa thẳng; tiền CK về muộn (ghi lại cho đúng); chữ lỗi giuCho/orders cho voucher
+  `hoan_diem`; hoàn chạy 3 lượt mỗi lần mở hồ sơ + nối `UPPER(code)`; đối soát kho quà hiện vật.
