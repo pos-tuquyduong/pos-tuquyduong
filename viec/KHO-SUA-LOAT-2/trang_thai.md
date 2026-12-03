@@ -50,3 +50,47 @@ BV-MOT-PHAN, BV-O-CHON-TAT-CA, VS-ZA, BV-MUI-TEN, BV-BO-MUI-TEN.
 
 ## Phát hiện
 - `QUYET_DINH_CHU_QUAN.md` dòng 403 (01.12) còn ghi "không sửa 'Đang có' trong bảng" — chủ quán đổi 03.12 07:22 (phiếu này). Chat ghi sổ lần sau.
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose) — báo cáo chép nguyên văn
+KHÔNG ĐẠT. Các lỗi đều nhẹ: không lỗi nào đụng tiền, điểm, ví hay lộ thông tin, nên đủ điều kiện sửa nhanh trong phiếu này.
+
+Đã tự chạy: thu_KHOSUALOAT2 50 · 0; --cay-goc a4dcb82a 6 · 44; dot_bien 26/26 BẮT; --day-du PASS 160 · FAIL 0 · CẢNH BÁO 1, dist KHỚP src; 9 đột biến tự thêm → 6 BẮT, 3 SỐNG.
+
+```
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/Kho/SuaLoat.jsx:89 (ap) — "Áp ±%" đổi ô giá qua setSua nhưng KHÔNG tạo ma_gui mới (datO :86 và datTon :87 thì có), là đường song song bị quên.
+   Kịch bản: lưu lượt có "Đang có", máy chủ đã ghi nhưng mất mạng lúc trả lời. Màn báo lỗi, giữ ô, giữ ma_gui. Người dùng tick dòng, bấm Áp % rồi lưu lại → cùng ma_gui
+   → kiemKe.js:271 trả da_co → duong.js:93 bỏ qua thay_doi mới → màn vẫn báo "Đã lưu". Giá vừa áp MẤT ÂM THẦM.
+   Sửa: thêm setMaGui(maGuiMoi()) trong ap. — K4 (cùng lỗ với datO/datTon), K3 (không ca nào khoá).
+2. server/kho/kiemKe.js:294 — phép `g.hien + d.dc < -SAI_SO → 409 KHO_TON_DOI` KHÔNG có ca thử nào. Đột biến tự thêm X-BO-HIEN-AM (`if (0)`) → bài vẫn xanh trọn (SỐNG).
+   Ca này xảy ra được thật: bán ra sau lúc mở màn nhiều hơn số người gõ → tồn có thể bị ghi âm. A3 đòi "tồn đổi → 409" mà chỉ nhánh gocCua (T11) được khoá. — K3.
+3. Lượt CHỈ có "Đang có" từ màn thật (D5(2)) không được khoá trong `npm test`: thanLuu (chung.js) LUÔN gửi `thay_doi: []`, còn T23 gửi thân KHÔNG có thay_doi.
+   Đột biến X-SUA-KHONG-MANG (duong.js:93 bỏ `.length`) → bài xanh (SỐNG). Chỉ chup.js phủ luồng này, mà chup.js không chạy trong bộ kiểm hay cổng. — K3 / K5.
+4. server/kho/kiemKe.js:271 — vế `c.che_do === 'chinhtay'` không có ca (X-BO-CHE-DO SỐNG). Tác hại thấp vì màn sinh UUID, nhưng vẫn là một phép không được khoá. — K3.
+5. server/kho/duong.js:90–91 chép lại luật lý do của ghiNguyenLieu.js:128–130, và hai biểu thức đã lệch nhau: duong.js dùng `String(ly_do ?? '')` → chấp nhận
+   ly_do không phải chuỗi (vd số 123); ghiNguyenLieu.cong đòi `typeof === 'string'`. Gọn hơn: export một hàm kiểm lý do từ ghiNguyenLieu rồi gọi ở cả hai chỗ.
+   Cùng khuôn: câu 403 "Chủ quán chưa cho bạn chỉnh tồn tay…" chép hai nơi (duong.js:89 và :475) → đặt một hằng có tên. — K4, mức nhẹ.
+
+NGHI NGỜ:
+- Hai yêu cầu đồng thời cùng ma_gui: cả hai qua bước dò ở kiemKe.js:270 trước khi ghi → lần sau vấp UNIQUE → loiGhiKho có thể báo 409 TEN_TRUNG thay vì da_co.
+  Phụ thuộc mức cô lập của trongGiaoDich trên Turso. Chưa đo.
+- NguyenLieu.jsx: tenChieu còn giữ sau khi thoát bảng sửa; vào lại thì mũi tên hiện ngay trong khi ô sắp xếp đang chỉ mục khác. Ô chọn sắp xếp không bỏ được mũi
+  tên nếu chọn lại đúng mục đang chọn (onChange không chạy). Chỉ là giao diện.
+- kiemKe.js:283 truy vấn tên nguyên liệu TRƯỚC khi kiểm số. Không sai, chỉ lệch thứ tự so với chinhTay.
+- Hai luồng K5 kế hoạch tự liệt kê chưa có ca riêng: (4) nguyên liệu ngừng dùng chỉnh tồn được; (5) kiểm kê tối chạy ngay sau một lượt chỉnh loạt.
+- Ngân sách: diff --stat server + client/src = 148 thêm / 35 bớt (thực tăng 113). Vượt nhẹ ~120 nếu đếm dòng thêm.
+- Đường tiền / tồn kho đều ổn: chênh từ gocCua theo mốc; một giao dịch; quyền chỉnh tay ở máy chủ; chinhTay cũ không đổi một dòng.
+
+NGHIỆM THU: 10/12 mục có bằng chứng · 2 mục đang trong tiến trình (D4, D5)
+  A1 có · A2 có · A3 có, còn LỖ (lỗi 2) · A4 có · A5 có · B1 có · C1 có ("giữ ô khi đổi thứ tự" chỉ ở chup.js) · D1 có · D2 có · D3 có (3 đột biến tự thêm SỐNG)
+  · D4 đang chạy · D5 chờ chủ quán thử tay
+
+CHƯA SOÁT ĐƯỢC: không chạy lại chup.js; không chạy cong.js chay và /soat-bao-mat; không thử Turso thật (cô lập giao dịch, hai yêu cầu cùng ma_gui song song);
+  không thử trình duyệt thật cho indeterminate và lỗi mất mạng ở lỗi 1.
+
+BÀI HỌC:
+- KHOÁ: mọi chỗ đổi dữ liệu sẽ gửi đi phải đổi ma_gui — gom một chỗ, khỏi phải nhớ từng chỗ (lỗi 1).
+- NGUYÊN TẮC: ca "phải KHÔNG bị chặn" phải gửi ĐÚNG thân màn thật gửi (dùng chính thanLuu), không phải thân tự dựng gọn hơn.
+- NGUYÊN TẮC: chép một hàm có sẵn (chinhTay → chinhTayLoat) thì mỗi phép chặn được chép phải có một ca + một đột biến.
+- NGUYÊN TẮC: luật lý do / câu báo quyền dùng ở ≥ 2 route → một hàm hoặc một hằng (lỗi 5).
+```
