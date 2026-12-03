@@ -36,7 +36,17 @@ MÃ THOÁT trên code gốc 9c28a58: 1
 Ca xanh trên gốc là ca K5 "phải KHÔNG bị chặn" / giữ hành vi (S1, S5, K0–K2b, T2a–c: route công khai đã kiểm kiểu từ trước) và I1.
 
 Sau vá (HEAD cbad9f2a): node cong_cu/thu_BAOMATPOS2.js → 19 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS2.js: 19
+
+─── Vòng sửa 1 (soát vòng 1: TypedArray / DataView lọt qua ArrayBuffer.isView) — bài đổi (thêm T1b), chạy lại cả hai phía ───
+Bài @e0c85b2e trên code vá vòng 0 (cbad9f2a, còn ArrayBuffer.isView):
+  ✗ T1b Float64Array / Int16Array / DataView × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập, không dòng nào được ghi  — [null,"SIGABRT",[],null,"…not yet implemented: unsupported type…"]
+19 đạt · 1 hỏng
+Bài @e0c85b2e trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
+  ✗ S1b · ✗ S2 · ✗ S2b · ✗ S3 · ✗ S4 · ✗ T1 (SIGABRT) · ✗ T1b (SIGABRT) · ✗ T2d (SIGABRT) · ✗ T2e (SIGABRT)
+11 đạt · 9 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+Sau vá vòng 1 (19e0282d): node cong_cu/thu_BAOMATPOS2.js → 20 đạt · 0 hỏng
+SỐ CA thu_BAOMATPOS2.js: 20
 
 ─── cong_cu/thu_NDAPI1.js — bài cũ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT_XAY_APP §6.8: bỏ dòng in mật khẩu ở index.js) ───
 A2 so index.js với bản gốc ND-API-1 theo danh sách trắng "chỉ THÊM dòng" (so BẰNG số dòng thêm = 25). Sửa: thêm ĐÚNG khối 2 dòng đã bỏ vào

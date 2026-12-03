@@ -28,10 +28,12 @@ b88fead KHO-SUA-LOAT-1: chat ban 45 soat lan cuoi, HEAD DA KIEM 1a5a288b
 | database.js:1039 điều kiện bảng rỗng | BV-BO-DIEU-KIEN-RONG | S2 |
 | database.js:1038 đếm cả bảng | VS-SO-USERNAME · VS-DEM-THEO-OWNER | S2 · S4 |
 | index.js:240 bỏ in mật khẩu | BV-IN-MAT-KHAU-KHOI-DONG | S2b |
-| database.js:1490 ném lỗi kiểu lạ | BV-BO-CHAN-OBJECT · VS-CHI-CHAN-MANG · VS-NEM-KHONG-CODE | T1 |
-| database.js:1483–1484 danh sách kiểu hợp lệ | VS-CHAN-CA-BUFFER · VS-CHAN-CA-ARRAYBUFFER · VS-CHAN-CA-DATE · VS-CHAN-CA-BIGINT · VS-CHAN-CA-NULL | K2 · K2 · K1b · K1 · K1 |
+| database.js:1491 ném lỗi kiểu lạ | BV-BO-CHAN-OBJECT · VS-CHI-CHAN-MANG · VS-NEM-KHONG-CODE | T1 |
+| database.js:1484–1485 danh sách kiểu hợp lệ | VS-CHAN-CA-BUFFER · VS-CHAN-CA-ARRAYBUFFER · VS-CHAN-CA-DATE · VS-CHAN-CA-BIGINT · VS-CHAN-CA-NULL | K2 · K2 · K1b · K1 · K1 |
+| database.js:1485 chỉ `instanceof Uint8Array` (vòng sửa 1) | VS-NOI-ISVIEW | T1b |
 
-Chạy `python3 viec/BAO-MAT-POS-2/dot_bien.py`: ĐỐI CHỨNG XANH 19 đạt · 0 hỏng · TỔNG 12 đột biến · BẮT 12 · SỐNG 0 · HỎNG 0 · LẠC 0.
+Chạy `python3 viec/BAO-MAT-POS-2/dot_bien.py` (sau vòng sửa 1, @19e0282d): ĐỐI CHỨNG XANH 20 đạt · 0 hỏng · TỔNG 13 đột biến · BẮT 13 · SỐNG 0 · HỎNG 0 · LẠC 0.
+(Vòng 0 @cbad9f2a: 12 đột biến, BẮT 12.)
 
 ## Phát hiện
 - ~~server/index.js:241 in `Default login: admin / admin123`~~ — chủ quán đưa vào Phạm vi 03.12, đã bỏ ở việc này.
@@ -93,7 +95,20 @@ BÀI HỌC:
 (Phiên chính rút gọn mục "ĐÃ SOÁT THEO MỤC" về cùng nội dung; các mục kết luận, lỗi, nghi ngờ, nghiệm thu chép nguyên.)
 
 ## Vòng sửa 1 (theo soát vòng 1)
-(đang làm)
+| Lỗi soát nêu | Sửa | Ca + đột biến |
+|---|---|---|
+| database.js `ArrayBuffer.isView` cho TypedArray / DataView qua → SIGABRT | :1485 `v instanceof Uint8Array` (Buffer là lớp con); chú thích :1479–1481 chỉ liệt kê kiểu ĐÃ ĐO | T1b (đỏ trên code vòng 0: SIGABRT; đỏ trên gốc) · VS-NOI-ISVIEW BẮT |
+| `status: 400` không tới tay người dùng ở đa số route (nghi ngờ) | chú thích :1480 ghi rõ "đa số trả 500 lời chung — status chỉ vài chỗ đọc"; không sửa route (Cấm) | — |
+| ke_hoach §7 nhắc ca K3 / BV-BO-CHAN-TEN không tồn tại | sửa câu, thêm dòng soát vòng 1 | — |
+| npm test / --day-du chưa ghi | mục "Kiểm sau vá" ở trên | — |
+| `new Date('x')` ghi NULL không báo (nghi ngờ, có từ trước) | Phát hiện | — |
+- Không làm: thụt lề thân `if (phan …)` trong thu_BAOMATPOS2.js (nit, không đổi hành vi).
+
+## Phát hiện (thêm sau soát vòng 1)
+- README.md:56 còn ghi "Password: admin123" — ngoài Phạm vi; nên sửa thành "tài khoản đầu trên kho rỗng: admin / admin123, đổi ngay".
+- `new Date('ngày hỏng')` làm tham số → libsql ghi NULL, không báo (có từ trước, không do việc này).
+- THAM_SO_SQL_SAI ở đa số route ra 500 LOI_MAY_CHU (vd registrations.js qua `loiGhi`: "xem lại đã ghi chưa…" — sai nghĩa với lỗi dữ liệu). Phiếu cho
+  "500 / lời chung" và Cấm sửa route; nếu muốn lời đúng nghĩa → việc sau: `loiGhi` / bộ bắt lỗi cuối nhận `code THAM_SO_SQL_SAI` → 400.
 
 ## Câu hỏi
 (chưa có)
