@@ -523,7 +523,7 @@ async function main() {
     await datHan(pB.id, homQua);
     await docDiemQuay(A.sdt);
     const sau1 = { hA: await soHoan(A.sdt), hB: await soHoan(B.sdt), dA: await diem(A.sdt), dB: await diem(B.sdt),
-      choB: (await db.queryOne('SELECT hoan_luc FROM pos_doi_qua WHERE id = ?', [pB.id || 0]))?.hoan_luc ?? null };
+      choB: (await db.queryOne('SELECT hoan_luc FROM pos_doi_qua WHERE id = ?', [pB.id || 0]).catch(() => ({ hoan_luc: 'gốc chưa có bảng' })))?.hoan_luc ?? null };
     k('B5j A và B cùng có quà quá hạn: đọc điểm A → chỉ hoàn phiếu A (A 100), B chưa hoàn (B 60, phiếu B chưa hoan_luc)',
       sau1.hA === 1 && sau1.hB === 0 && sau1.dA === 100 && sau1.dB === 60 && sau1.choB == null, JSON.stringify(sau1));
     await docDiemQuay(B.sdt);
@@ -538,7 +538,7 @@ async function main() {
     await docDiemQuay(C.sdt);
     const gC = await goi('POST', `/pos/loyalty/qua-da-doi/${pC.id}/giao`, {});
     k('B4h giao quà đúng ngày cuối hạn → 200 da_nhan, không hoàn điểm', la(gC, 200) && await soHoan(C.sdt) === 0
-      && (await db.queryOne('SELECT trang_thai FROM pos_doi_qua WHERE id = ?', [pC.id || 0]))?.trang_thai === 'da_nhan', moTa(gC));
+      && (await db.queryOne('SELECT trang_thai FROM pos_doi_qua WHERE id = ?', [pC.id || 0]).catch(() => null))?.trang_thai === 'da_nhan', moTa(gC));
 
     // PUT /rewards sửa "Còn": số âm / dạng mũ / số âm dạng số → 400, còn giữ nguyên; "7" → 200
     const hvP = await hienVatMoi('Ly sửa còn VS3', 10, 3);
@@ -553,7 +553,7 @@ async function main() {
     // I8 (màn Đối soát) so SĐT dòng điểm với SĐT phiếu — dòng hoàn / dòng đổi hiện vật ghi sang SĐT khác phải LỆCH
     const lech = async () => { try { return await BAT_BIEN.I8((sql, a = []) => db.query(sql, a), {}); } catch (e) { return [`I8 sập: ${e.message}`]; } };
     const khac = await khachMoi();
-    const hoanA = (await db.queryOne('SELECT hoan_point_tx_id AS id FROM pos_doi_qua WHERE id = ?', [pA.id || 0]))?.id ?? 0;
+    const hoanA = (await db.queryOne('SELECT hoan_point_tx_id AS id FROM pos_doi_qua WHERE id = ?', [pA.id || 0]).catch(() => null))?.id ?? 0;
     await db.run('UPDATE pos_point_transactions SET customer_phone = ? WHERE id = ?', [khac.sdt, hoanA]);
     const l1 = await lech();
     k('Q4c dòng hoan_qua ghi sang SĐT khác SĐT phiếu → I8 báo đúng dòng đó', hoanA > 0 && l1.some((d) => d.includes(`dòng hoan_qua #${hoanA} `)),

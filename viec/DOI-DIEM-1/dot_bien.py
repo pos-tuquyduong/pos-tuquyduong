@@ -46,7 +46,7 @@ RD_VC = "chiVoucher: true,\n      nguoi: req.user.username"
 CON_HL = "const conHopLe = (x) => (typeof x === 'number' || (typeof x === 'string' && /^\\s*\\d+\\s*$/.test(x))) && Number.isSafeInteger(Number(x)) && Number(x) >= 0;"
 BB_HV = """          ${coPhieu ? "+ (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : ''} AS so_qua,"""
 BB_LA = "NOT IN ('earn', 'redeem', 'hoan_qua')"
-BB_HOAN = "      if (so(r.so_phieu) !== 1 || so(r.points) !== so(r.diem)) {"
+BB_HOAN = "      if (so(r.so_phieu) !== 1 || so(r.points) !== so(r.diem) || String(r.sdt_phieu) !== String(r.customer_phone)) {"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
