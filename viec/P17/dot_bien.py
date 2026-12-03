@@ -67,7 +67,7 @@ DOT_BIEN = [
   ('BV-TEM-LAN', [(PH, "'IN LẠI', lan), dau, chan,", "'IN LẠI', null), dau, chan,", 1)], r'✗ D8 ', 'P17'),
   ('BV-PHIEU-LAN', [(PH, 'inLai, ...(lan ? { lan } : {}) };', 'inLai };', 1)], r'✗ D8 ', 'P17'),
   # ── trạm (tram_in/) ──
-  ('BV-CAT-TUNG-LIEN', [(MI, '  phan.push(Buffer.from([0x1d, 0x56, 0x42, 0x00]));             // GS V B 0', '', 1)], r'✗ M2 ', 'TRAM'),
+  ('BV-CAT-TUNG-LIEN', [(MI, '  phan.push(Buffer.from([0x1d, 0x56, 0x42, 0x00]));             // GS V B 0', '  //', 1)], r'✗ M2 ', 'TRAM'),
   ('VS-TSPL-KHONG-DAO', [(MI, 'const TSPL_BIT_DEN = 0;', 'const TSPL_BIT_DEN = 1;', 1)], r'✗ M7 ', 'TRAM'),
   ('VS-HET-GIAY-NHAM', [(MI, "if (n4 & 0x60) return 'het_giay';", "if (n4 & 0x0c) return 'het_giay';", 1)], r'✗ M4 ', 'TRAM'),
   ('BV-HOI-SAU-IN', [(TR, "return sau === 'san_sang' ? { ok: true } : { ok: false, ma_loi: sau };", 'return { ok: true };', 1)], r'✗ E7 ', 'TRAM'),
@@ -75,6 +75,7 @@ DOT_BIEN = [
   ('BV-NHIP-KEP', [(TR, 'Math.min(NHIP_TOI_DA_GIAY, Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY))', 'Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY)', 1)], r'✗ T2 ', 'TRAM'),
   ('VS-MO-CONG', [(VE, "'--remote-debugging-pipe',", "'--remote-debugging-port=9222',", 1)], r'✗ T1 ', 'TRAM'),
   ('BV-KHOA-SAI-BAO', [(TR, "  if (r.ma === 401) { ghiTrangThai({ tram: 'khoa_sai', may }); return false; }\n", '', 1)], r'✗ E1 ', 'TRAM'),
+  ('BV-TAT-THEO', [(TR, "process.on('exit', () => { if (trinhDuyet) trinhDuyet.dong(); });", '', 1)], r'✗ E9 ', 'TRAM'),
   ('BV-KIEM-BAM-NODE', [(CMD, "if (-not $dung -or $dung.Trim().ToLower() -ne $that) { Remove-Item (Join-Path $d 'node.exe'); throw 'node.exe SAI ma bam - khong cai' };", '', 1)], r'✗ T3 ', 'TRAM'),
 ]
 
