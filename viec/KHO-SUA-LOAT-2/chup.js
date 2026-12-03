@@ -96,8 +96,8 @@ async function main() {
       await pg.getByRole('button', { name: 'Bỏ hết' }).click();
     }
     await pg.getByRole('button', { name: /^Tên/ }).click();   // ảnh có mũi tên
-    await pg.getByLabel('Đang có Táo đỏ').fill('2500');
-    await pg.getByLabel('Đang có Kỷ tử').fill('450');
+    await pg.getByLabel('Đang có Táo đỏ').fill(rong === 390 ? '2500' : String(2000 + rong / 10));   // mỗi cỡ màn một số (cỡ trước đã lưu số của nó)
+    await pg.getByLabel('Đang có Kỷ tử').fill(rong === 390 ? '450' : String(300 + rong / 10));
     await pg.getByLabel('Chọn Cà rốt').check();
     if (rong === 390) {
       const vang = await pg.getByLabel('Đang có Táo đỏ').evaluate((e) => e.classList.contains('doi'));
