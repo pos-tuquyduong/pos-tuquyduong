@@ -216,8 +216,9 @@ async function main() {
     const g = tot.kq.ghi;
     ca('K0 tiến trình con kiểu hợp lệ thoát 0', tot.con.status === 0, [tot.con.status, tot.con.signal, String(tot.con.stderr).slice(-160)]);
     ca('K1 K5 chuỗi · số · âm · 0 · thực · null · undefined→null · true→1 · false→0 · bigint ghi + đọc lại đúng',
-      g.chuoi === 'text:Trà sen' && g.so === 'integer:12500' && g.am === 'integer:-3' && g.khong === 'integer:0' && g.thuc === 'real:1.5'
-      && g.nul === 'null:null' && g.undef === 'null:null' && g.dung === 'integer:1' && g.sai === 'integer:0' && g.big === 'integer:5', g);
+      // libsql gửi số JS thành REAL (đo trên gốc 03.12) — bigint mới thành INTEGER; khoá đúng hành vi hôm nay, không đổi
+      g.chuoi === 'text:Trà sen' && g.so === 'real:12500' && g.am === 'real:-3' && g.khong === 'real:0' && g.thuc === 'real:1.5'
+      && g.nul === 'null:null' && g.undef === 'null:null' && g.dung === 'real:1' && g.sai === 'real:0' && g.big === 'integer:5', g);
     ca('K1b K5 Date ghi được (thành số mili-giây như hôm nay)', g.ngay === `real:${Date.parse('2026-12-03T08:00:00Z')}`, g.ngay);
     ca('K2 K5 Buffer · Uint8Array · ArrayBuffer ghi BLOB đúng byte; Buffer qua giao dịch + làm tham số SELECT', g.buf === 'blob:010203' && g.u8 === 'blob:0405'
       && g.ab === 'blob:0607' && g.tx_buf === '09', [g.buf, g.u8, g.ab, g.tx_buf]);
