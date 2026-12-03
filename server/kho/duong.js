@@ -82,7 +82,18 @@ const motDong = (req) => [{ ...(req.body?.thay_doi && typeof req.body.thay_doi =
 const suaQua = (doiTuong, mot) => ghiKho((req, tx, luc) => ghiNguyenLieu.sua(tx, { doiTuong, ...ai(req, luc), thayDoi: mot ? motDong(req) : req.body?.thay_doi }));
 const xoaQua = (doiTuong) => ghiKho((req, tx, luc) => ghiNguyenLieu.xoa(tx, { doiTuong, id: Number(req.params.id), ...ai(req, luc) }));
 const nhatKyQua = (doiTuong) => doc((req) => ghiNguyenLieu.nhatKy(csdl, doiTuong, Number(req.params.id), { anGia: anGia(req), truoc: req.query.truoc || null }));
-router.put('/nguyen-lieu', QUAN_LY, suaQua('nguyen_lieu', false));
+// KHO-SUA-LOAT-2: thân có `chinh_ton` (cột "Đang có") → chỉnh tồn (quyền kho_chinh_tay + lý do) rồi ô thông tin, CÙNG giao dịch; không có → y như KHO-SUA-LOAT-1.
+router.put('/nguyen-lieu', QUAN_LY, ghiKho(async (req, tx, luc) => {
+  const b = req.body || {};
+  if (b.chinh_ton == null) return ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
+  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] };
+  if (!lyDoCua(req)) return { loi: [400, { error: 'Cần ghi lý do', code: 'THIEU_LY_DO' }] };
+  if ([...lyDoCua(req)].length > ghiNguyenLieu.LY_DO_TOI_DA) return { loi: [400, { error: `Lý do tối đa ${ghiNguyenLieu.LY_DO_TOI_DA} ký tự`, code: 'LY_DO_DAI' }] };
+  const t = await kiemKe.chinhTayLoat(tx, { dong: b.chinh_ton, moc: b.moc, mocLuc: b.moc_luc, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: lyDoCua(req) });
+  if (t.loi || t.da_co || !Array.isArray(b.thay_doi) || !b.thay_doi.length) return t;
+  const s = await ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
+  return s.loi ? s : { ...s, ...t };
+}));
 router.put('/nguyen-lieu/:id', QUAN_LY, suaQua('nguyen_lieu', true));
 router.delete('/nguyen-lieu/:id', QUAN_LY, xoaQua('nguyen_lieu'));
 router.get('/nguyen-lieu/:id/nhat-ky', NHAN_VIEN, nhatKyQua('nguyen_lieu'));   // D2: nhân viên xem được thẻ — dòng giá bị bỏ (anGia)
