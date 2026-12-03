@@ -369,7 +369,9 @@ async function main() {
   if (fs.existsSync(tep063)) { try { const truoc = await soMoi(); await require(tep063).chay({ run: db.run, query: db.query, queryOne: db.queryOne }, {}); lan2 = (await soMoi()) === truoc ? 'ok' : 'đổi dữ liệu'; } catch (er) { lan2 = er.message; } }
   k('B2 chạy lại bước 063 → không lỗi, không đổi dòng nào', lan2 === 'ok', lan2);
   let trung = 'khong loi';
+  imLang();
   try { await db.run('INSERT INTO pos_danh_gia_moi (khach_id, don_id, moi_luc) VALUES (?, ?, ?)', [a.id, hangA.don_id, getNow()]); } catch { trung = 'loi'; }
+  noiLai();
   k('B3 don_id UNIQUE: một đơn chỉ một lời mời (có bảng, chèn đơn thứ hai của cùng đơn bị từ chối)', cot.length > 0 && hangA.don_id != null && trung === 'loi');
   const backup = fs.readFileSync(path.join(MAY_CHU, 'routes', 'backup.js'), 'utf8');
   k('B4 pos_danh_gia_moi có trong BACKUP_TABLES (sao lưu)', /name:\s*'pos_danh_gia_moi'/.test(backup));
@@ -390,7 +392,7 @@ async function main() {
   k('G5 chiBatDuoc(link): rỗng / toàn khoảng trắng → false; có link → true (công tắc khoá khi link trống)', ham.chiBatDuoc?.('') === false && ham.chiBatDuoc?.('   ') === false && ham.chiBatDuoc?.(LINK) === true && ham.chiBatDuoc?.(undefined) === false);
   k('G6 DanhGiaGoogle.jsx (QUÉT CẤU TRÚC): công tắc disabled={!chiBatDuoc(link)}; lưu qua api.put(\'/settings\'); nhật ký qua /kh/danh-gia/nhat-ky; không fetch trần',
     /disabled=\{[^}]*!chiBatDuoc\(/.test(jsx) && /api\.put\('\/settings'/.test(jsx) && /\/kh\/danh-gia\/nhat-ky/.test(jsx) && !/\bfetch\(/.test(jsx));
-  k('G7 DanhGiaGoogle.jsx gửi đúng 5 khoá danh_gia_*', KHOA_HOP_LE.every((kh) => jsx.includes(kh)) && (jsx.match(/danh_gia_\w+/g) || []).every((kh) => KHOA_HOP_LE.includes(kh)));
+  k('G7 DanhGiaGoogle.jsx gửi đúng 5 khoá danh_gia_*', KHOA_HOP_LE.every((kh) => jsx.includes(kh)) && (jsx.match(/\bdanh_gia_\w+/g) || []).every((kh) => KHOA_HOP_LE.includes(kh)));
 
   sv.close();
   return ket();
