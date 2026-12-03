@@ -47,7 +47,7 @@ const js = (x) => JSON.stringify(x);
 function dungClient(tep, them = '') {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
   const kq = esbuild.buildSync({
-    stdin: { contents: `export * from ${js(tep)}; export { default } from ${js(tep)}; ${them}`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    stdin: { contents: `export * from ${js(tep)}; ${them}`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
     define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
   });
