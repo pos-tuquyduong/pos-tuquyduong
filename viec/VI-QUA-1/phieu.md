@@ -60,6 +60,7 @@
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
 - kiem_tra_truoc_khi_giao.js
+- server/routes/signup-codes.js
 
 ## Ngân sách
 ~350 dòng code + ~500 dòng thử. **Đơn giản nhất:** thêm MỘT ngăn vào ví đang có (như `thuong`), chia ngăn ở MỘT chỗ trong ghiVi.
@@ -82,3 +83,9 @@ Chủ quán đã DUYỆT TRƯỚC MỘT LẦN qua trang "Duyệt mẫu POS tới
 Kế hoạch máy nằm GỌN trong mục "Nghiệm thu" + "Cấm" của phiếu này → **chat POS duyệt thay** (commit `PHIEU: <MÃ> — chat duyet thay theo DUYET-MAU-0312`).
 Kế hoạch có câu hỏi MỚI (chưa có trả lời trong phiếu / sổ quyết định) hoặc muốn làm THÊM ngoài Nghiệm thu → ghi `## Câu hỏi`, chat hỏi chủ quán.
 Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi `## Phát hiện`.
+
+## Duyệt kế hoạch — 03.12.2026 17:20 (chat POS bàn 45 duyệt thay theo DUYET-MAU-0312)
+- Duyệt `ke_hoach.md` @faf0d978 đúng như viết.
+- Q1 = CÓ: thêm server/routes/signup-codes.js vào Phạm vi, tách luật "khách mới thật" thành MỘT hàm chung cho hai bên dùng, hành vi cũ không đổi (bài cũ xanh).
+- Q2 = CÓ: nhận điểm qua mã bill không cộng điểm trên phần trả bằng quà (cùng hàm điểm thật).
+- Q4 = CHẤP NHẬN ca hiếm (đổi khoá → người đã xoá tài khoản nhận lại quà một lần), ghi theo dõi — cùng kiểu XOA-TK-1 Q10 chủ quán đã chấp nhận 02.12.
