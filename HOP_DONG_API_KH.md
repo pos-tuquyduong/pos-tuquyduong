@@ -1,7 +1,7 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 26
-NGAY: 2026-12-01
+PHIEN_BAN: 27
+NGAY: 2026-12-03
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
   nang_cap/005_thong_tin_mon.js, utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
@@ -98,7 +98,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **Trần lượt:** `dia-chi` ≤ 60 lần / phút mỗi khách và ≤ 300 / phút mỗi IP; `bao-phi` ≤ 20 lần / giờ mỗi khách và ≤ 60 / giờ mỗi IP — vượt →
   429 `QUA_NHIEU_LAN` (App chỉ gọi `dia-chi` khi khách ngừng gõ ~0,4 s, chỉ gọi `bao-phi` khi khách bấm "Tính phí").
 - **Lỗi báo phí** (cùng quầy): `AHAMOVE_CHUA_CAI` 503 · `NGOAI_GIO_GIAO` 400 · `CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 ·
-  `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 (quá `km_toi_da`) · `AHAMOVE_PHI_0` 502 (bấm Tính phí lại) · `AHAMOVE_LOI` 502.
+  `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 (quá `km_toi_da`) · `AHAMOVE_PHI_0` 502 (bấm Tính phí lại) · `AHAMOVE_LOI` 502 ·
+  `AHAMOVE_KHOA_SAI` 502 (v27 — khoá Ahamove của quán sai / hết hạn: lỗi phía quán, khách bấm lại không được; App hiện nguyên `error`).
   Đặt đơn thêm: `GIAO_THIEU_NGUOI_NHAN` 400. `CHUA_GIAO` không còn trả (từ v23).
 - **Theo dõi** — `giao` trong `/don`, `/don/:ma`: `null` (đơn nhận tại quán) hoặc `{ trang_thai, dia_chi, phi, tai_xe, cap_nhat_luc }`.
   `phi` = phí giao khách trả (sau voucher ship). `tai_xe` = `{ ten, sdt, bien_so }` từ lúc có tài xế, trước đó `null`. `cap_nhat_luc` = giờ VN bước
@@ -408,7 +409,7 @@ Mua thẻ (v13): `NHIEU_THE` 400 · `HANG_CHI_CAP` 400 · `GOI_HANG_KHONG_BAN` 4
 Nạp + chỉ tiền thật (v17): `THE_KHONG_TRA_VI` 400 · `NAP_KHONG_GOP` 400 · `NAP_CHI_TIEN_MAT_QR` 400 · `GOI_NAP_KHONG_CO` 400.
 Topping (v20): `TOPPING_KHONG_CHO_MON` 400 · `TOPPING_SO_PHAN` 400 · `TOPPING_KHONG_BAN_RIENG` 400.
 Giao (v23): `BAO_PHI_KHONG_HOP_LE` 400 · `BAO_PHI_DA_DUNG` 400 · `BAO_PHI_HET_HAN` 400 · `GIAO_THIEU_NGUOI_NHAN` 400 · `AHAMOVE_CHUA_CAI` 503 · `NGOAI_GIO_GIAO` 400 ·
-`CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502.
+`CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502 · `AHAMOVE_KHOA_SAI` 502 (v27).
 `CHUA_GIAO` (v5) không còn trả từ v23.
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
@@ -466,7 +467,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 26,
+  "phien_ban": 27,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -514,7 +515,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "THE_KHONG_TRA_VI", "NAP_KHONG_GOP", "NAP_CHI_TIEN_MAT_QR", "GOI_NAP_KHONG_CO",
     "TOPPING_KHONG_CHO_MON", "TOPPING_SO_PHAN", "TOPPING_KHONG_BAN_RIENG",
     "BAO_PHI_KHONG_HOP_LE", "BAO_PHI_DA_DUNG", "BAO_PHI_HET_HAN", "GIAO_THIEU_NGUOI_NHAN", "AHAMOVE_CHUA_CAI", "NGOAI_GIO_GIAO", "CHUA_CAI_DIEM_LAY",
-    "DIA_CHI_PHAI_CHON_GOI_Y", "GOI_Y_KHONG_CO", "DIA_CHI_TRONG", "QUA_KHOANG_CACH", "AHAMOVE_PHI_0", "AHAMOVE_LOI",
+    "DIA_CHI_PHAI_CHON_GOI_Y", "GOI_Y_KHONG_CO", "DIA_CHI_TRONG", "QUA_KHOANG_CACH", "AHAMOVE_PHI_0", "AHAMOVE_LOI", "AHAMOVE_KHOA_SAI",
     "MAT_KHAU_SAI", "MAT_KHAU_YEU", "MAT_KHAU_TRUNG_SDT", "CAN_MAT_KHAU_CU", "CAN_PIN_CU"]
 }
 ```
@@ -615,3 +616,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v25 · 30.11.2026 · ANH-MON-2 (chat bàn 43 ghép sau TOPPING-2 v24 → v25): `GET /toi` thêm `khach.co_pin` (true / false — khách đã đặt PIN chưa; không trả PIN / băm); ảnh món quầy thu tối đa 1000 × 1000, máy chủ nhận ≤ 200 KB
   (trước 400 × 400 / 120 KB) — ảnh 400 cũ vẫn hợp lệ. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. App v23 chạy nguyên. Xem "Ghi chú v25".
 - v26 · 01.12.2026 · GIAO-TOA-DO-1: `POST /giao/bao-phi` thêm `toa_do` (`{ lat, lng }` hoặc `null`) = điểm Ahamove dùng tính km và gọi xe — App hiện "Xem chỗ ghim" khi khác `null`, không lưu. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v23–v25 chạy nguyên. Xem "Ghi chú v26". (Máy ghi v25 theo main 7e14544; ANH-MON-2 gộp trước (#122) → chat bàn 44 đổi thành v26 lúc ghép.)
+- v27 · 03.12.2026 · GIAO-MA-TAI-1: mã lỗi MỚI `AHAMOVE_KHOA_SAI` 502 ở `POST /giao/bao-phi` và `GET /giao/dia-chi` — khoá / tài khoản Ahamove của QUÁN sai hoặc hết hạn (trước đây ra `AHAMOVE_LOI` "Ahamove không nhận địa chỉ này"). Thân vẫn đúng `{ error, code }`. Báo phí Ahamove trả thiếu số nay ra `AHAMOVE_LOI` với chữ "Máy chủ Ahamove đang bận…" (mã cũ, chữ khác); lỗi máy chủ quán lúc báo phí ra 500 `LOI_MAY_CHU` (mã sẵn có). Không xoá / đổi tên trường, không cửa mới — App v26 chạy nguyên (mã lạ thì hiện nguyên `error`). Quầy tự gộp lỗi Ahamove của App thành cảnh báo ở quầy — App không cần gửi gì.
