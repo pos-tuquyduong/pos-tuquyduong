@@ -8,17 +8,29 @@
   - e098d91 Merge pull request #133 from pos-tuquyduong/viec/AM-THANH-SUA-1
   - b834488 Merge pull request #132 from pos-tuquyduong/viec/BAO-MAT-POS-1
 - Kho nông → `git fetch -q --unshallow origin viec/BUOC-KHOA-1` để có đủ lịch sử cho bằng chứng A4 (không đổi file).
+- 03.12: máy chủ phiên khởi động lại giữa lúc agent soát lần 1 đang chạy — báo cáo mất, đã khởi chạy lại agent soát (không tính là một vòng).
 
-## Bằng chứng điều kiện bật A4 (K1)
-Lệnh (lịch sử đầy đủ sau unshallow; HEAD = main e098d91 + commit phiếu, `origin/main` không có trong kho cục bộ — người gác chỉ cho fetch nhánh việc):
-- `git log --diff-filter=R --name-status HEAD -- server/nang_cap` → RỖNG (không lần đổi tên nào).
-- `git log --diff-filter=D --name-status HEAD -- server/nang_cap` → RỖNG (không lần xoá nào).
-- `git log -m --first-parent --name-status HEAD -- server/nang_cap` (đường main, mỗi PR một commit gộp), bỏ dòng `M` → chỉ có dòng `A`, mỗi tệp
-  ĐÚNG MỘT lần, từ `001_kho.js` + `chay.js` (#49 KHO-1, 29.10) tới `045_phien_nhan_vien.js` (#132, 02.12): 44 tệp bước được thêm = 44 tệp bước hiện có, cùng tên.
-- `044_phien_nhan_vien.js` chỉ từng tồn tại trên NHÁNH viec/BAO-MAT-POS-1, đổi thành 045 ở commit 44cfb86 TRƯỚC khi gộp (#132) — chưa bao giờ lên main.
-→ Không số nào trên main từng mang hai tên → A4 bật `hong` cho mọi số (không cần ngoại lệ console.error).
-- Kho thử `data/pos_thu.db`: KHÔNG có trong máy mây này (`ls data/` → không có thư mục) — thay bằng: bài thử chạy bộ chạy mới trên kho tạm đã chạy đủ
-  45 bước bằng bộ chạy CŨ (giống quầy thật đang có) → không hong (ca C11 trong thu_BUOCKHOA1).
+## Bằng chứng điều kiện bật A4 (K1) — sửa ở vòng 1 (bản đầu ghi SAI "đổi tên → RỖNG": lệnh chạy lúc kho còn NÔNG)
+`origin/main` không có trong kho cục bộ (người gác chỉ cho fetch nhánh việc); HEAD = main e098d91 + commit phiếu, lịch sử đầy đủ sau unshallow.
+1. MỌI commit: `git log --diff-filter=RD --name-status HEAD -- server/nang_cap` → 2 commit đổi tên, KHÔNG lần xoá nào:
+   ```
+   @58940277 KHO-3a: doi so buoc 031/032 (GIAO-3 da dung 030); ...
+   R083	server/nang_cap/030_ban_theo_kho.js	server/nang_cap/031_ban_theo_kho.js
+   R094	server/nang_cap/031_ten_mon_sx.js	server/nang_cap/032_ten_mon_sx.js
+   @ada0b639 KHACH-APP-1: doi buoc 021 -> 022 (021 thuoc GIAO-1); ...
+   R088	server/nang_cap/021_chep_dang_ky_qr.js	server/nang_cap/022_chep_dang_ky_qr.js
+   ```
+   Cả hai nằm trên NHÁNH việc, trước khi gộp (cùng khuôn 044_phien_nhan_vien → 045 ở 44cfb86, nhánh BAO-MAT-POS-1).
+2. Đường MAIN (first-parent, mỗi PR một commit gộp): `git log -m --first-parent --diff-filter=RD --name-status HEAD -- server/nang_cap | grep -c .` → `0`.
+   `git log -m --first-parent --name-status HEAD -- server/nang_cap` bỏ dòng `M` → chỉ dòng `A`, mỗi tệp đúng một lần: 40 tệp bước + `chay.js`
+   (từ `001_kho.js` #49 KHO-1 29.10 tới `045_phien_nhan_vien.js` #132 02.12). `ls server/nang_cap | grep -c '^[0-9]'` → `40` (không có 008, 010, 011, 015, 016).
+→ Trên main, không số nào từng mang hai tên → A4 bật `hong` cho mọi số (không ngoại lệ console.error). Quầy thật (Render + Turso) chỉ an toàn
+  theo kết luận này NẾU Render chỉ triển khai main — máy chưa đọc được cấu hình triển khai (CHƯA KIỂM).
+- Kho thử Replit `data/pos_thu.db`: KHÔNG có trong máy mây (`ls data/` → không có thư mục) → phép phiếu đòi (chạy bộ chạy mới trên bản sao kho thử)
+  **CHƯA KIỂM**. Rủi ro cụ thể: nếu kho thử từng chạy nhánh KHACH-APP-1 hoặc KHO-3a TRƯỚC khi đổi số, nó còn dòng 21='021_chep_dang_ky_qr' /
+  30='030_ban_theo_kho' / 31='031_ten_mon_sx' → bộ chạy mới báo hỏng "đánh số lại" → đường kho trên Replit trả 503 (quầy vẫn mở). Kiểm trước khi gộp:
+  `SELECT so, ten FROM pos_nang_cap WHERE so IN (21, 22, 30, 31, 32)` trên Replit. Ca C11 thay thế MỘT PHẦN: kho tạm dựng bằng `initDatabase()` (bộ chạy MỚI)
+  chạy đủ 40 tệp bước thật, rồi chạy lại → không hỏng — chứng minh tên ghi = tên tệp hiện tại, KHÔNG chứng minh dữ liệu cũ của kho thử.
 
 ## Rà A5 (chú thích "bước 0NN")
 `grep -rnE "(bước|Bước) ?0[0-9]{2}" server --include=*.js` (trừ chính tệp bước) → 29 dòng; đối chiếu bảng / cột nêu trong câu với tệp bước
@@ -27,31 +39,56 @@ Lệnh (lịch sử đầy đủ sau unshallow; HEAD = main e098d91 + commit phi
 `utils/amThanh.js:3`, `routes/am-thanh.js:3` nói về pos_am_thanh = đúng 044.
 
 ## Góp ý của agent soát kế hoạch (bước 3) — đã xử lý
-- Chú thích đầu chay.js còn ghi "đụng khoá … bỏ qua bước" → đã sửa cho khớp hành vi mới (cùng commit vá).
-- Đọc `ten` sau rollback mà rỗng (máy kia chưa ghi xong) → coi là bỏ qua, KHÔNG phải "tên khác" — `soDaChay` trả null → continue; C10 khoá.
-- Không có ca đi qua database.js khi kiemSoBuoc hỏng (database.js không đổi, hong → nangCapHong → 503 đã có thu_KHO1 B3/B9) → ghi CHƯA KIỂM.
+- Chú thích đầu chay.js còn ghi "đụng khoá … bỏ qua bước" → đã sửa cho khớp hành vi mới.
+- Không có ca đi qua database.js khi kiemSoBuoc hỏng (database.js không đổi, hong → nangCapHong → 503 đã có thu_KHO1 B3/B9) → CHƯA KIỂM.
 - Ý gộp ca (C3b vào C2, C14 vào C13): giữ tách để mỗi đột biến có đúng một ca bắt (K3).
 
-## Chỗ vá → đột biến (A7) — `python3 viec/BUOC-KHOA-1/dot_bien.py`: ĐỐI CHỨNG XANH 23/0 · TỔNG 9 · BẮT 9 · SỐNG 0 · HỎNG 0 · LẠC 0
+## Chỗ vá → đột biến (A7) — `python3 viec/BUOC-KHOA-1/dot_bien.py` (commit bba83f61): ĐỐI CHỨNG XANH 24/0 · TỔNG 11 · BẮT 11 · SỐNG 0 · HỎNG 0 · LẠC 0
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | chay.js gọi kiemSoBuoc trước mọi câu ghi | BV-GOI-KIEM | C4 |
 | (như trên — thứ tự) | VS-KIEM-SAU-BUOC-DAU | C4b |
 | kiemSoBuoc nhóm theo 3 số | VS-SO-2-SO | C3b |
 | kiemSoBuoc bắt tên sai mẫu | BV-TEN-SAI-MAU | C3 |
+| kiemSoBuoc nhận đuôi .JS hoa | VS-DUOI-CHI-THUONG | C3 |
 | soDaChay ở nhánh trùng khoá | BV-SO-TEN | C8 |
 | soDaChay so tên BẰNG | VS-INCLUDES | C8b |
+| soDaChay đọc lại số chưa có trong bản đọc đầu | VS-BO-DOC-LAI | C8c |
 | soDaChay ở nhánh truoc (K4) | BV-SO-TEN-TRUOC | C9b |
 | phép bộ kiểm | BV-PHEP-BO-KIEM | C13 |
 | bộ kiểm chạy bài thử | BV-NOI-BO-KIEM | C14 |
 
-Tên đột biến: BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU, VS-SO-2-SO, BV-SO-TEN, VS-INCLUDES, BV-SO-TEN-TRUOC, BV-TEN-SAI-MAU, BV-PHEP-BO-KIEM, BV-NOI-BO-KIEM
+Tên đột biến: BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU, VS-SO-2-SO, BV-SO-TEN, VS-INCLUDES, VS-BO-DOC-LAI, VS-DUOI-CHI-THUONG, BV-SO-TEN-TRUOC, BV-TEN-SAI-MAU, BV-PHEP-BO-KIEM, BV-NOI-BO-KIEM
 
-## Kiểm (bước 6)
-- `npm test`: PASS 156 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 route GET có lệnh ghi — có từ trước, không thuộc việc này)
-- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 160 · FAIL 0 · CẢNH BÁO 1
-- Ngân sách: chay.js +30 dòng (gồm 6 dòng chú thích), bộ kiểm +9, chú thích 2 → ~41 dòng code; bài thử 190 dòng.
+## Soát lần 1 (/ra-soat, agent độc lập) — KHÔNG ĐẠT (lỗi nhẹ, hồ sơ) — tóm tắt báo cáo
+- LỖI 1: trang_thai ghi `--diff-filter=R … → RỖNG` — sai (2 commit đổi tên trên nhánh: 58940277, ada0b639); kết luận main vẫn đúng — K1.
+- LỖI 2: "44 tệp bước" — sai, là 40 — K1.
+- LỖI 3: "45 bước bằng bộ chạy CŨ (C11)" — sai: 40 bước, C11 dựng bằng bộ chạy MỚI — K1.
+- LỖI 4: phép kho thử data/pos_thu.db không làm được mà không ghi CHƯA KIỂM kèm rủi ro — K1/K5.
+- NGHI NGỜ: kho thử Replit có thể còn dòng 021/030/031 tên cũ (→ 503 kho Replit) · +40 SELECT mỗi lần khởi động (soDaChay) · nhánh null của
+  soDaChay không có ca · C14 chỉ dò chuỗi (chú thích hoá vẫn xanh) · `044_x.JS` lọt kiemSoBuoc · dòng pos_nang_cap mồ côi (ngoài phạm vi).
+- NGHIỆM THU: 7/8 — thiếu A4 (phần chứng minh trong hồ sơ).
+- ĐƠN GIẢN: đọc pos_nang_cap MỘT lần vào Map thay vì SELECT mỗi bước.
+- BÀI HỌC: KHOÁ — dòng "Bằng chứng" phải dán đầu ra lệnh nguyên văn; NGUYÊN TẮC K1 — bằng chứng "trên main" nói rõ phạm vi (first-parent hay mọi
+  commit) và liệt kê thứ bị loại; ca thay thế cho phép thử phiếu đòi phải ghi CHƯA KIỂM kèm rủi ro.
+
+## Vòng sửa 1 (commit bba83f61 + hồ sơ)
+- Hồ sơ: mục "Bằng chứng điều kiện bật A4" viết lại với đầu ra lệnh nguyên văn, đủ hai phạm vi (mọi commit / first-parent), 40 tệp; kho thử → CHƯA KIỂM + rủi ro + câu SQL.
+- chay.js: đọc `SELECT so, ten FROM pos_nang_cap` MỘT lần đầu bộ chạy vào Map; số chưa có trong Map (máy kia vừa ghi) mới đọc lại đúng số đó → bỏ ~40 câu
+  đọc mỗi lần khởi động mà A4 vẫn kiểm đúng lúc INSERT đụng khoá như phiếu viết (ca mới C8c + đột biến VS-BO-DOC-LAI).
+- kiemSoBuoc nhận đuôi `.js` không phân biệt hoa thường → `045_x.JS` thành lỗi "tên sai mẫu" (C3 + VS-DUOI-CHI-THUONG).
+- C14 so dòng đứng đầu dòng (`/^chayBaiThat\('cong_cu\/thu_BUOCKHOA1\.js'\);/m`) — chú thích hoá không qua mặt được.
+- Nhánh null của soDaChay (số không có trong Map, đọc lại vẫn không có) — trên SQLite / Turso dòng của máy kia đã commit trước khi INSERT báo trùng khoá
+  nên nhánh này nhiều khả năng không bao giờ tới → **CHƯA KIỂM** (không có ca, không đột biến).
+- Không làm: dời cả phép A4 lên trước vòng lặp (đổi hành vi phiếu ghi "khi INSERT đụng trùng khoá … bước sau không chạy" — C8 khoá bước 921 vẫn chạy).
+
+## Kiểm (bước 6) — sau vòng sửa 1
+- `node cong_cu/thu_BUOCKHOA1.js`: 24/24
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 160 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 route GET có lệnh ghi — có từ trước, không thuộc việc này)
+- Ngân sách: chay.js ~+33 dòng (gồm 6 dòng chú thích), bộ kiểm +9, chú thích 2 → ~44 dòng code (phiếu ~40); bài thử ~200 dòng.
 
 ## Phát hiện
-- `cong_cu/thu_KHACHAPP1.js` (ca R6), `thu_KHO1.js:158`, `thu_AMTHANH1.js` tự chép regex bước (`/^\d{3}_/`, MAU_BUOC) — quy tắc ở nhiều chỗ; nay đã có
-  `kiemSoBuoc` xuất ra. Đổi bài cũ cần mục `## Bài thử cũ sửa` → không làm trong việc này, đề xuất việc sau.
+- `cong_cu/thu_KHACHAPP1.js` (ca R6), `thu_KHO1.js:158`, `thu_KHODONVI1.js:152`, `thu_AMTHANH1.js` tự chép regex bước (`/^\d{3}_/`, MAU_BUOC) — quy tắc ở
+  nhiều chỗ; nay đã có `kiemSoBuoc` xuất ra. Đổi bài cũ cần mục `## Bài thử cũ sửa` → không làm trong việc này, đề xuất việc sau.
+- Dòng pos_nang_cap MỒ CÔI (số cũ không còn tệp vì bước đã dời sang số mới chưa dùng) → bước dời chạy lại lần hai mà không báo. Ngoài phạm vi phiếu
+  (phiếu chỉ khoá "số đã chạy với tên khác"); đề xuất việc sau: bộ chạy so `ten` đã ghi với tệp có cùng TÊN (bỏ 3 số) ở số khác.

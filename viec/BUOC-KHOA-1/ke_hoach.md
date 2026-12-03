@@ -57,7 +57,7 @@ Ca C11 dùng kho thật đầy đủ (database.js thật trên kho tạm, khuôn
 - BV-so-ten-truoc: bỏ so tên ở nhánh truoc → C9b
 
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
-khởi động lại (C7) · hai máy cùng khởi động (C10) · bước hoãn (C12) · quầy thật đã chạy đủ 45 bước (C11) · thư mục có tệp không phải .js / chay.js (C1)
+khởi động lại (C7) · hai máy cùng khởi động (C10) · bước hoãn (C12) · kho đã chạy đủ 40 tệp bước thật (C11 — dựng bằng bộ chạy mới; dữ liệu cũ của kho thử Replit CHƯA KIỂM, xem trang_thai.md) · thư mục có tệp không phải .js / chay.js (C1)
 · mọi bài thử cũ gọi chayNangCap với thư mục giả (KHO1 B3–B8, KHACHAPP1 B7, KHO2a, KHAPI3 C4) — chạy lại qua `npm test`.
 
 ## Ngoài phạm vi / không làm
