@@ -137,6 +137,19 @@ DOT_BIEN = [
   ('VS-UI-LY-DO-KHONG-CAT-KHI-XET-TRONG', [(DL, 'const nghiTrong = (d) => !(d.tu || d.den || cat(d.ly_do));', 'const nghiTrong = (d) => !(d.tu || d.den || d.ly_do);', 1)], r'✗ D5 dòng chỉ có lý do TOÀN KHOẢNG TRẮNG'),
   ('VS-UI-DAC-BIET-LY-DO-KHONG-CAT-KHI-XET-TRONG', [(DL, 'const dacBietTrong = (d) => !(d.ngay || d.mo || d.dong || cat(d.ly_do));', 'const dacBietTrong = (d) => !(d.ngay || d.mo || d.dong || d.ly_do);', 1)], r'✗ D5 dòng chỉ có lý do TOÀN KHOẢNG TRẮNG'),
   ('BV-MAN-KHONG-CHAN-LUU-KHI-CO-LOI', [(MAN, 'if (loiMoi) {', 'if (false) {', 1)], r'✗ D5 màn: có lỗi thì CHẶN lưu'),
+  # ── vòng sửa 4 (soát lần 4, lỗi nhẹ) — mẫu bắt neo vào tên ca ──
+  ('VS-UI-DAC-BIET-TRUNG-NGAY-TINH-CA-DONG-TRONG', [(DL, 'new Set(co.map((d) => d.ngay)).size === co.length', 'new Set(ds.map((d) => d.ngay)).size === ds.length', 1)], r'✗ D5 HAI dòng đặc biệt trống'),
+  ('VS-SO-NGAY-DO-59', [(HD, 'const SO_NGAY_DO = 400;', 'const SO_NGAY_DO = 59;', 1)], r'✗ A1 kỳ nghỉ dài ĐÚNG 60 ngày'),
+  ('VS-SO-NGAY-DO-30', [(HD, 'const SO_NGAY_DO = 400;', 'const SO_NGAY_DO = 30;', 1)], r'✗ A1 kỳ nghỉ dài ĐÚNG 60 ngày'),
+  ('VS-DONG-THAT-BO-QUA-DAC-BIET', [(HD, 'dong = goc && dongThat(goc, cd);', 'dong = goc && (goc.dacBiet ? goc.dong : dongThat(goc, cd));', 1)], r'✗ A2 đặc biệt đóng 00:00'),
+  ('VS-NGHI-PHA-NGAY-TU-CHI-MOT-VE', [(HD, '(d.tu !== undefined || d.den !== undefined)', '(d.tu !== undefined && d.den !== undefined)', 1)], r'✗ B1 từ chối dòng pha \{ ngay, tu \}'),
+  ('VS-NGHI-LY-DO-200-CHI-DONG-MOI', [(HD, "typeof d.ly_do === 'string' && d.ly_do.length <= 200 && !(d.ngay !== undefined &&", "typeof d.ly_do === 'string' && (d.ngay !== undefined || d.ly_do.length <= 200) && !(d.ngay !== undefined &&", 1)], r'✗ B1 từ chối lý do 201 ký tự ở dòng CŨ'),
+  ('VS-UI-LUU-CHI-DONG-DAU-DAC-BIET', [(DL, 'JSON.stringify(luuDacBiet(dacBiet))', 'JSON.stringify(luuDacBiet(dacBiet).slice(0, 1))', 1)], r'✗ D5 thanLuu NHIỀU dòng'),
+  ('VS-UI-LUU-CHI-DONG-DAU-NGHI', [(DL, 'JSON.stringify(luuNghi(ngayNghi))', 'JSON.stringify(luuNghi(ngayNghi).slice(0, 1))', 1)], r'✗ D5 thanLuu NHIỀU dòng'),
+  ('VS-CAU-CHI-GOP-DUNG-HAI-DAU-CACH', [(HD, ".replace(/ {2,}/g, ' ').trim()", ".replace(/  /g, ' ').trim()", 1)], r'✗ A4 câu có ba dấu cách liền'),
+  ('VS-UI-CAU-LOI-DAC-BIET-DOI-CHO-NGAY-GIO', [(DL, "return 'Mỗi ngày đặc biệt cần chọn ngày';", "return 'Mỗi ngày đặc biệt cần điền đủ giờ mở và giờ đóng';", 1)], r'✗ D2 chữ câu lỗi đúng TỪNG nhánh của loiDacBiet'),
+  ('VS-UI-CAU-LOI-DAC-BIET-DOI-CHO-TRUNG', [(DL, "'Mỗi ngày chỉ được một dòng đặc biệt'", "'Mỗi ngày đặc biệt cần chọn ngày'", 1)], r'✗ D2 chữ câu lỗi đúng TỪNG nhánh của loiDacBiet'),
+  ('VS-UI-CAU-LOI-NGHI-DOI-CHO', [(DL, "'\"Đến ngày\" phải cùng hoặc sau \"Từ ngày\"'", "'Mỗi kỳ nghỉ cần chọn đủ \"Từ ngày\" và \"Đến ngày\"'", 1)], r'✗ D2 chữ câu lỗi đúng TỪNG nhánh của loiNghi'),
 ]
 
 

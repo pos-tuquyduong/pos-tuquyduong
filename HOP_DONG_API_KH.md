@@ -394,7 +394,7 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   `HH:mm`, `null` khi nghỉ hoặc chưa cài lịch. `ngay_nghi` chỉ gồm ngày từ hôm nay trở đi — kỳ nghỉ nhiều ngày ("từ – đến" của quầy, v27) được bung thành TỪNG NGÀY cùng dạng cũ `{ ngay, ly_do }`, xếp theo ngày, mỗi ngày một lần. Chưa cài gì → mở cả ngày, `thong_bao` rỗng.
   `dang_mo` / `nhan_don` / `hom_nay` / `mo_lai_luc` đã tính cả ngày nghỉ "từ – đến" và ngày giờ đặc biệt (mở muộn / đóng sớm) của quầy — App không phải tự tính.
   `bao_nghi` (v27) = câu báo kỳ nghỉ SẮP TỚI đã điền sẵn (vd "Quán nghỉ Tết từ 28/01 đến 03/02 — hẹn gặp lại!"): có khi kỳ nghỉ bắt đầu trong 1…N ngày tới (kỳ = các ngày nghỉ liền nhau, gộp cả dòng cũ mỗi ngày một dòng)
-  (N = Cài đặt "Báo trước", mặc định 3, 0 = tắt); kỳ nghỉ đang diễn ra / không có kỳ nào trong N ngày / câu để trống → `''` (App hiện thì hiện khi khác `''`).
+  (N = Cài đặt "Báo trước", mặc định 3, 0 = tắt); kỳ nghỉ đang diễn ra / không có kỳ nào trong N ngày / câu để trống → `''` (App hiện thì hiện khi khác `''`). Đang nghỉ kỳ A mà kỳ B (cách kỳ A ít nhất một ngày mở) bắt đầu trong N ngày tới thì vẫn báo kỳ B.
   Quầy KHÔNG bị chặn theo giờ hoạt động.
 
 ## Mã lỗi
