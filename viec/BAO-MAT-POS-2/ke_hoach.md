@@ -87,7 +87,9 @@ Mỗi đột biến một dòng tên nguyên chuỗi, có đối chứng (bản 
   (tài khoản admin còn / đã đổi mật khẩu chưa); máy mới / khôi phục vào kho trống vẫn có admin123 cho tới khi đổi.
 
 ## 7. Soát kế hoạch (agent phụ chỉ đọc, 4 câu)
-- Ngoài Phạm vi / Cấm: không. · Ngắn hơn: bỏ nhánh đối số đặt tên (không ai gọi) → ĐÃ BỎ (ca K3, đột biến BV-BO-CHAN-TEN).
+- Ngoài Phạm vi / Cấm: không. · Ngắn hơn: bỏ nhánh đối số đặt tên (không ai gọi) → đã bỏ khỏi kế hoạch trước khi viết (ca và đột biến cho nhánh đó không còn).
+- Soát vòng 1 (sau vá): vế `ArrayBuffer.isView` cho cả TypedArray khác Uint8Array / DataView qua — libsql SIGABRT → đổi thành `instanceof Uint8Array`,
+  ca T1b + đột biến VS-NOI-ISVIEW.
 - Ca thiếu: S2 phải đi qua `initDatabase()` (seed không export) → ĐÃ GHI. T2 nhận mã ≥ 400 (route có catch riêng trả 500, bộ bắt mặc định 400) → đã ghi "≥ 400".
 - Đường song song: không sót (`db.execute` trực tiếp chỉ tham số cố định; `getDb` chỉ bài thử dùng; tạo pos_users chỉ seed + users.js:76;
   mảng / object ở routes đều `JSON.stringify` trước khi ghi — packages.js:67,112; thanh-toan.js:37,201; registrations.js:227; tiers.js:118).

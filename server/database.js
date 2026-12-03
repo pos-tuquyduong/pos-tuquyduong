@@ -1475,13 +1475,14 @@ function getDb() {
  * - undefined  -> null  (vd: PUT chỉ gửi 1 trường, các trường khác là undefined)
  * - true/false -> 1/0   (libsql không chấp nhận kiểu boolean)
  * Nhờ đó tránh lỗi "Unsupported type of value".
- * BAO-MAT-POS-2: object thường / mảng / hàm / symbol làm libsql SẬP CẢ TIẾN TRÌNH (SIGABRT, kho file) → ném lỗi THAM_SO_SQL_SAI ở đây, route bắt
- * như lỗi thường. Cho qua: chuỗi, số, bigint, Date (libsql đổi thành số), Buffer / TypedArray, ArrayBuffer (ảnh).
+ * BAO-MAT-POS-2: object thường / mảng / hàm / symbol / TypedArray khác Uint8Array / DataView làm libsql SẬP CẢ TIẾN TRÌNH (SIGABRT, kho file — đo
+ * 03.12) → ném lỗi THAM_SO_SQL_SAI ở đây; route bắt như mọi lỗi CSDL (đa số trả 500 lời chung — `status` chỉ vài chỗ đọc). Cho qua đúng các kiểu
+ * đã đo ghi được: chuỗi, số, bigint, Date (libsql đổi thành số), Buffer / Uint8Array, ArrayBuffer (ảnh).
  * @param {Array} params
  * @returns {Array}
  */
 const thamSoHopLe = (v) => v === null || ['string', 'number', 'bigint'].includes(typeof v)
-  || v instanceof Date || ArrayBuffer.isView(v) || v instanceof ArrayBuffer;
+  || v instanceof Date || v instanceof Uint8Array || v instanceof ArrayBuffer;
 function sanitizeArgs(params = []) {
   if (!Array.isArray(params)) return params;
   return params.map(v => {
