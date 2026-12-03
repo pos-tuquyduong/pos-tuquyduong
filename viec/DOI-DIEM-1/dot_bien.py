@@ -119,6 +119,13 @@ DOT_BIEN = DOT_BIEN + [
   ('BV-APP-doc-qua-khach-khac', [(KH, 'doiQua.dsQua(req.khach.phone)', 'doiQua.dsQua(req.query.phone || req.khach.phone)', 1)], r'✗ C1f '),
   ('BV-B4-cho-nhan-sau-nut', [(DQC, '{choNhan.length > 0 && (', '{mo && choNhan.length > 0 && (', 1)], r'✗ B4f '),
   ('BV-PIN-khong-gui', [(DQC, 'reward_id: chon.qua.id, pin, ma_bam', 'reward_id: chon.qua.id, ma_bam', 1)], r'✗ B2i '),
+  # ── vòng soát 3 ──
+  ('BV-HOAN-bo-loc-sdt', [(DQ, HOAN_LOC, 'WHERE ? IS NOT NULL AND d.hoan_luc IS NULL AND d.het_han < ?', 1)], r'✗ B5j '),
+  ('VS-GIAO-han-ngay-cuoi', [(DQ, 'AND hoan_luc IS NULL AND het_han >= ?`', 'AND hoan_luc IS NULL AND het_han > ?`', 1)], r'✗ B4h '),
+  ('BV-PUT-bo-kiem-con', [(RW, "    if (hienVat && b.con != null && !conHopLe(b.con)) return loiQua(res, 'Số quà còn phải là số nguyên ≥ 0');\n", '', 1)], r'✗ A1h '),
+  ('BV-Q4-hoan-bo-so-sdt', [(BB, ' || String(r.sdt_phieu) !== String(r.customer_phone)) {', ') {', 1)], r'✗ Q4c '),
+  ('BV-Q4-hv-bo-so-sdt', [(BB, " || (r.sdt_phieu != null && String(r.sdt_phieu) !== String(r.customer_phone))) {", ') {', 1)], r'✗ Q4d '),
+  ('BV-B4-loc-cho-nhan', [(DQC, "filter((p) => p.trang_thai === 'cho_nhan')", "filter((p) => p.loai === 'hien_vat')", 1)], r'✗ B4f '),
 ]
 
 

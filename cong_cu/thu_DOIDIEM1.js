@@ -510,6 +510,61 @@ async function main() {
       `${moTa(x)} · diem ${x.j.diem}`);
   }
 
+  // ═════════════════════════════════════════════════════════════════════════
+  muc('[Vòng soát 3] hoàn đúng chủ phiếu · giao ngày cuối hạn · PUT "Còn" sai dạng · I8 so SĐT');
+  {
+    // hoàn quà quá hạn: đọc điểm A chỉ hoàn phiếu của A; phiếu của B chờ tới lượt đọc B
+    const hvH = await hienVatMoi('Túi trà hoàn VS3', 40, 5);
+    const A = await khachMoi({ diem: 100 }), B = await khachMoi({ diem: 100 });
+    await doiQuay(A.sdt, hvH);
+    await doiQuay(B.sdt, hvH);
+    const pA = await phieuCuoi(A.sdt), pB = await phieuCuoi(B.sdt);
+    await datHan(pA.id, homQua);
+    await datHan(pB.id, homQua);
+    await docDiemQuay(A.sdt);
+    const sau1 = { hA: await soHoan(A.sdt), hB: await soHoan(B.sdt), dA: await diem(A.sdt), dB: await diem(B.sdt),
+      choB: (await db.queryOne('SELECT hoan_luc FROM pos_doi_qua WHERE id = ?', [pB.id || 0]))?.hoan_luc ?? null };
+    k('B5j A và B cùng có quà quá hạn: đọc điểm A → chỉ hoàn phiếu A (A 100), B chưa hoàn (B 60, phiếu B chưa hoan_luc)',
+      sau1.hA === 1 && sau1.hB === 0 && sau1.dA === 100 && sau1.dB === 60 && sau1.choB == null, JSON.stringify(sau1));
+    await docDiemQuay(B.sdt);
+    k('B5k tới lượt đọc B → hoàn phiếu B cho B (B 100), A vẫn đúng một dòng hoàn', await soHoan(B.sdt) === 1 && await diem(B.sdt) === 100
+      && await soHoan(A.sdt) === 1, `B hoàn ${await soHoan(B.sdt)} · điểm B ${await diem(B.sdt)} · A hoàn ${await soHoan(A.sdt)}`);
+
+    // giao quà đúng NGÀY CUỐI hạn (het_han = hôm nay): chưa quá hạn, chưa hoàn → giao được
+    const C = await khachMoi({ diem: 100 });
+    await doiQuay(C.sdt, hvH);
+    const pC = await phieuCuoi(C.sdt);
+    await datHan(pC.id, homNay);
+    await docDiemQuay(C.sdt);
+    const gC = await goi('POST', `/pos/loyalty/qua-da-doi/${pC.id}/giao`, {});
+    k('B4h giao quà đúng ngày cuối hạn → 200 da_nhan, không hoàn điểm', la(gC, 200) && await soHoan(C.sdt) === 0
+      && (await db.queryOne('SELECT trang_thai FROM pos_doi_qua WHERE id = ?', [pC.id || 0]))?.trang_thai === 'da_nhan', moTa(gC));
+
+    // PUT /rewards sửa "Còn": số âm / dạng mũ / số âm dạng số → 400, còn giữ nguyên; "7" → 200
+    const hvP = await hienVatMoi('Ly sửa còn VS3', 10, 3);
+    const p1 = await goi('PUT', `/pos/rewards/${hvP}`, { con: '-1' }, { tk: chu });
+    const p2 = await goi('PUT', `/pos/rewards/${hvP}`, { con: '1e2' }, { tk: chu });
+    const p3 = await goi('PUT', `/pos/rewards/${hvP}`, { con: -2 }, { tk: chu });
+    const conGiua = await con(hvP);
+    const p4 = await goi('PUT', `/pos/rewards/${hvP}`, { con: '7' }, { tk: chu });
+    k('A1h PUT "Còn" "-1" / "1e2" / -2 → 400, còn VẪN 3; "7" → 200, còn 7', la(p1, 400) && la(p2, 400) && la(p3, 400) && conGiua === 3
+      && la(p4, 200) && await con(hvP) === 7, `${[p1, p2, p3, p4].map(moTa).join(' / ')} · còn giữa ${conGiua}`);
+
+    // I8 (màn Đối soát) so SĐT dòng điểm với SĐT phiếu — dòng hoàn / dòng đổi hiện vật ghi sang SĐT khác phải LỆCH
+    const lech = async () => { try { return await BAT_BIEN.I8((sql, a = []) => db.query(sql, a), {}); } catch (e) { return [`I8 sập: ${e.message}`]; } };
+    const khac = await khachMoi();
+    const hoanA = (await db.queryOne('SELECT hoan_point_tx_id AS id FROM pos_doi_qua WHERE id = ?', [pA.id || 0]))?.id ?? 0;
+    await db.run('UPDATE pos_point_transactions SET customer_phone = ? WHERE id = ?', [khac.sdt, hoanA]);
+    const l1 = await lech();
+    k('Q4c dòng hoan_qua ghi sang SĐT khác SĐT phiếu → I8 báo đúng dòng đó', hoanA > 0 && l1.some((d) => d.includes(`dòng hoan_qua #${hoanA} `)),
+      `#${hoanA} · ${l1.slice(0, 3).join(' | ')}`);
+    const doiC = Number(pC.point_tx_id) || 0;
+    await db.run('UPDATE pos_point_transactions SET customer_phone = ? WHERE id = ?', [khac.sdt, doiC]);
+    const l2 = await lech();
+    k('Q4d dòng đổi quà HIỆN VẬT ghi sang SĐT khác SĐT phiếu → I8 báo đúng dòng đó', doiC > 0 && l2.some((d) => d.includes(`dòng đổi điểm #${doiC} `)),
+      `#${doiC} · ${l2.slice(0, 3).join(' | ')}`);
+  }
+
   {
     const doc = (f) => { try { return fs.readFileSync(path.join(CLIENT_SRC, f), 'utf8'); } catch { return ''; } };
     const st = doc('pages/Settings.jsx'), dq = doc('components/DoiQua.jsx'), cu = doc('pages/Customers.jsx');
@@ -523,6 +578,7 @@ async function main() {
     k('B4f "Quà chờ nhận" + "Đã giao quà" gọi /qua-da-doi/…/giao, vẽ TRƯỚC nhánh kho quà; <DoiQua đứng TRƯỚC panel "them" của hồ sơ',
       /Đã giao quà/.test(dq) && /\/loyalty\/qua-da-doi\/\$\{[^}]+\}\/giao/.test(dq)
       // vòng soát 2: neo chuỗi JSX riêng (chú thích đầu file cũng có chữ "Quà chờ nhận"); khối mở bằng ĐÚNG điều kiện choNhan, không kèm `mo`
+      && /\.filter\(\(p\) => p\.trang_thai === 'cho_nhan'\)/.test(dq)   // vòng soát 3: bộ lọc là hành vi — chỉ phiếu chưa giao, chưa hoàn
       && /\{choNhan\.length > 0 && \(\s*<div[^\n]*\n\s*<div[^\n]*🎁 Quà chờ nhận \(/.test(dq)
       && viTri(dq, /🎁 Quà chờ nhận \(/) < viTri(dq, /\{mo && \(/) && viTri(cu, /<DoiQua\b/) < viTri(cu, /panel === 'them' &&/));
     k('B2j màn Khách dùng DoiQua, KHÔNG còn gọi /loyalty/redeem không PIN', /<DoiQua\b/.test(cu) && !/loyalty\/redeem/.test(cu));

@@ -211,23 +211,29 @@ const BAT_BIEN = {
         (SELECT COUNT(*) FROM pos_voucher_grants g WHERE g.point_tx_id = t.id)
           ${coPhieu ? "+ (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : ''} AS so_qua,
         COALESCE((SELECT r.points_cost FROM pos_voucher_grants g JOIN pos_reward_catalog r ON r.id = g.reward_id WHERE g.point_tx_id = t.id),
-          ${coPhieu ? "(SELECT d.diem FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : 'NULL'}) AS gia
+          ${coPhieu ? "(SELECT d.diem FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : 'NULL'}) AS gia,
+        ${coPhieu ? "(SELECT d.customer_phone FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : 'NULL'} AS sdt_phieu
       FROM pos_point_transactions t WHERE t.type = 'redeem'`);
     for (const r of doi) {
       // Không quà trỏ tới thì gia = null → so() = 0 → điểm ≠ 0 vẫn lệch; vế `r.gia != null &&` thừa (soát vòng 3 lỗi 2), đã bỏ.
       // Vế số quà vẫn cần: dòng đổi 0 điểm không quà thì chỉ vế này bắt (ca tay riêng).
-      if (so(r.so_qua) !== 1 || so(r.points) !== -so(r.gia)) {
-        lech.push(`dòng đổi điểm #${r.id} (${r.customer_phone}): ${so(r.points)} điểm, ${so(r.so_qua)} quà trỏ tới, quà giá ${so(r.gia)} điểm`);
+      // Vế SĐT (soát vòng 3): phiếu hiện vật phải cùng SĐT với dòng điểm — vế voucher I12 đã so (sdt_tx).
+      if (so(r.so_qua) !== 1 || so(r.points) !== -so(r.gia) || (r.sdt_phieu != null && String(r.sdt_phieu) !== String(r.customer_phone))) {
+        lech.push(`dòng đổi điểm #${r.id} (${r.customer_phone}): ${so(r.points)} điểm, ${so(r.so_qua)} quà trỏ tới, quà giá ${so(r.gia)} điểm`
+          + (r.sdt_phieu != null && String(r.sdt_phieu) !== String(r.customer_phone) ? `, phiếu của ${r.sdt_phieu}` : ''));
       }
     }
-    // DOI-DIEM-1 B5: dòng 'hoan_qua' (hoàn điểm quà quá hạn) hợp lệ khi ĐÚNG một phiếu pos_doi_qua trỏ tới (hoan_point_tx_id) và cộng đúng điểm phiếu.
+    // DOI-DIEM-1 B5: dòng 'hoan_qua' (hoàn điểm quà quá hạn) hợp lệ khi ĐÚNG một phiếu pos_doi_qua trỏ tới (hoan_point_tx_id), cộng đúng điểm phiếu
+    // và cùng SĐT với phiếu (soát vòng 3).
     const hoan = await q(coPhieu ? `SELECT t.id, t.customer_phone, t.points, (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS so_phieu,
-        (SELECT d.diem FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS diem
+        (SELECT d.diem FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS diem,
+        (SELECT d.customer_phone FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS sdt_phieu
       FROM pos_point_transactions t WHERE t.type = 'hoan_qua'`
-      : "SELECT id, customer_phone, points, 0 AS so_phieu, NULL AS diem FROM pos_point_transactions WHERE type = 'hoan_qua'");
+      : "SELECT id, customer_phone, points, 0 AS so_phieu, NULL AS diem, NULL AS sdt_phieu FROM pos_point_transactions WHERE type = 'hoan_qua'");
     for (const r of hoan) {
-      if (so(r.so_phieu) !== 1 || so(r.points) !== so(r.diem)) {
-        lech.push(`dòng hoan_qua #${r.id} (${r.customer_phone}): +${so(r.points)} điểm, ${so(r.so_phieu)} phiếu quà trỏ tới, phiếu ${so(r.diem)} điểm`);
+      if (so(r.so_phieu) !== 1 || so(r.points) !== so(r.diem) || String(r.sdt_phieu) !== String(r.customer_phone)) {
+        lech.push(`dòng hoan_qua #${r.id} (${r.customer_phone}): +${so(r.points)} điểm, ${so(r.so_phieu)} phiếu quà trỏ tới, phiếu ${so(r.diem)} điểm`
+          + `, phiếu của ${r.sdt_phieu ?? 'không ai'}`);
       }
     }
     const la = await q(`SELECT type, COUNT(*) AS n FROM pos_point_transactions WHERE COALESCE(type, '') NOT IN ('earn', 'redeem', 'hoan_qua')

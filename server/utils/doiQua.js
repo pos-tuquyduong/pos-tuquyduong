@@ -31,7 +31,8 @@ const loi = (code, error = LOI[code][1]) => ({ status: LOI[code] ? LOI[code][0] 
 const homNay = () => getNow().slice(0, 10);
 const laHienVat = (q) => q.loai === 'hien_vat';
 
-/** Hoàn điểm các lượt đổi của SĐT đã QUÁ hạn (het_han < hôm nay) mà chưa dùng / chưa nhận. Mỗi lượt một giao dịch, đúng một lần. Trả số lượt hoàn. */
+/** Hoàn điểm các lượt đổi của SĐT đã QUÁ hạn (het_han < hôm nay) mà chưa dùng / chưa nhận. Mỗi lượt một giao dịch, đúng một lần. Trả số lượt hoàn.
+ * Dòng hoàn ghi SĐT của CHÍNH phiếu (d.customer_phone), không SĐT người đang đọc (soát vòng 3). */
 async function hoanQuaHetHan(phone) {
   const ds = await query(`SELECT d.* FROM pos_doi_qua d LEFT JOIN pos_voucher_grants g ON d.loai = 'voucher' AND UPPER(g.code) = UPPER(d.ma)
     WHERE d.customer_phone = ? AND d.hoan_luc IS NULL AND d.het_han < ?
@@ -47,7 +48,7 @@ async function hoanQuaHetHan(phone) {
         : { changes: 1 };
       if (doiVe.changes !== 1) { await tx.rollback(); continue; }
       const pt = await tx.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, order_id, expires_at, reason, created_by, created_at)
-        VALUES (?, 'hoan_qua', ?, NULL, NULL, ?, 'tu_dong', ?)`, [phone, Number(d.diem), `Hoàn điểm quà quá hạn: ${d.ten_qua}`, now]);
+        VALUES (?, 'hoan_qua', ?, NULL, NULL, ?, 'tu_dong', ?)`, [d.customer_phone, Number(d.diem), `Hoàn điểm quà quá hạn: ${d.ten_qua}`, now]);
       const ghi = await tx.run(`UPDATE pos_doi_qua SET hoan_luc = ?, hoan_point_tx_id = ? WHERE id = ? AND hoan_luc IS NULL
         AND (loai <> 'hien_vat' OR trang_thai = 'chua_nhan')`, [now, Number(pt.lastInsertRowid), d.id]);
       if (ghi.changes !== 1) { await tx.rollback(); continue; }
