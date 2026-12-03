@@ -25,3 +25,33 @@ Lệnh (lịch sử đầy đủ sau unshallow; HEAD = main e098d91 + commit phi
 (grep tên bảng trong tệp bước tương ứng): sai đúng 2 — `server/middleware/auth.js:50` và `server/utils/gioiHanMatKhau.js:21` ghi "bước 044" cho cột
 `phien_so` của pos_users, thật là `045_phien_nhan_vien.js:9`. Dạng "nâng cấp 0NN" / "nang_cap/0NN" (8 dòng) đều khớp. Các chỗ "bước 044" ở
 `utils/amThanh.js:3`, `routes/am-thanh.js:3` nói về pos_am_thanh = đúng 044.
+
+## Góp ý của agent soát kế hoạch (bước 3) — đã xử lý
+- Chú thích đầu chay.js còn ghi "đụng khoá … bỏ qua bước" → đã sửa cho khớp hành vi mới (cùng commit vá).
+- Đọc `ten` sau rollback mà rỗng (máy kia chưa ghi xong) → coi là bỏ qua, KHÔNG phải "tên khác" — `soDaChay` trả null → continue; C10 khoá.
+- Không có ca đi qua database.js khi kiemSoBuoc hỏng (database.js không đổi, hong → nangCapHong → 503 đã có thu_KHO1 B3/B9) → ghi CHƯA KIỂM.
+- Ý gộp ca (C3b vào C2, C14 vào C13): giữ tách để mỗi đột biến có đúng một ca bắt (K3).
+
+## Chỗ vá → đột biến (A7) — `python3 viec/BUOC-KHOA-1/dot_bien.py`: ĐỐI CHỨNG XANH 23/0 · TỔNG 9 · BẮT 9 · SỐNG 0 · HỎNG 0 · LẠC 0
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| chay.js gọi kiemSoBuoc trước mọi câu ghi | BV-GOI-KIEM | C4 |
+| (như trên — thứ tự) | VS-KIEM-SAU-BUOC-DAU | C4b |
+| kiemSoBuoc nhóm theo 3 số | VS-SO-2-SO | C3b |
+| kiemSoBuoc bắt tên sai mẫu | BV-TEN-SAI-MAU | C3 |
+| soDaChay ở nhánh trùng khoá | BV-SO-TEN | C8 |
+| soDaChay so tên BẰNG | VS-INCLUDES | C8b |
+| soDaChay ở nhánh truoc (K4) | BV-SO-TEN-TRUOC | C9b |
+| phép bộ kiểm | BV-PHEP-BO-KIEM | C13 |
+| bộ kiểm chạy bài thử | BV-NOI-BO-KIEM | C14 |
+
+Tên đột biến: BV-GOI-KIEM, VS-KIEM-SAU-BUOC-DAU, VS-SO-2-SO, BV-SO-TEN, VS-INCLUDES, BV-SO-TEN-TRUOC, BV-TEN-SAI-MAU, BV-PHEP-BO-KIEM, BV-NOI-BO-KIEM
+
+## Kiểm (bước 6)
+- `npm test`: PASS 156 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 route GET có lệnh ghi — có từ trước, không thuộc việc này)
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 160 · FAIL 0 · CẢNH BÁO 1
+- Ngân sách: chay.js +30 dòng (gồm 6 dòng chú thích), bộ kiểm +9, chú thích 2 → ~41 dòng code; bài thử 190 dòng.
+
+## Phát hiện
+- `cong_cu/thu_KHACHAPP1.js` (ca R6), `thu_KHO1.js:158`, `thu_AMTHANH1.js` tự chép regex bước (`/^\d{3}_/`, MAU_BUOC) — quy tắc ở nhiều chỗ; nay đã có
+  `kiemSoBuoc` xuất ra. Đổi bài cũ cần mục `## Bài thử cũ sửa` → không làm trong việc này, đề xuất việc sau.

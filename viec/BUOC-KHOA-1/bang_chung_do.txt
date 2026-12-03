@@ -1,0 +1,53 @@
+BUOC-KHOA-1 — bằng chứng bài thử ĐỎ trên code gốc (mốc ae1a346 = commit PHIEU: BUOC-KHOA-1)
+
+Lệnh: python3 viec/BUOC-KHOA-1/dot_bien.py --goc
+  (chép server/ + cong_cu/ + bộ kiểm ra thư mục tạm, đưa chay.js, kiem_tra_truoc_khi_giao.js, middleware/auth.js, utils/gioiHanMatKhau.js
+   về bản ae1a346, chạy bài HIỆN TẠI trong đó) — 03.12.2026, bản bài ở commit 97476d02
+
+═══ cong_cu/thu_BUOCKHOA1.js (bài MỚI) trên gốc ═══
+A1 — hàm thuần kiemSoBuoc
+  ✗ C1 thư mục đúng (kèm chay.js + tệp không .js) → không lỗi  — ["thiếu kiemSoBuoc"]
+  ✗ C2 hai tệp cùng số → đúng một câu "trùng số 002: 002_b.js, 002_c.js"  — ["thiếu kiemSoBuoc"]
+  ✗ C2b ba tệp cùng số → một câu đủ 3 tên  — ["thiếu kiemSoBuoc"]
+  ✗ C3 tên sai mẫu (44_x, 044-x, 044_X, 0440_x, x_044) → mỗi tệp đúng một câu "tên sai mẫu NNN_ten.js: <tệp>"  — ["thiếu kiemSoBuoc"]
+  ✗ C3c chay.js, tệp không đuôi .js → không lỗi  — ["thiếu kiemSoBuoc"]
+  ✗ C3b chung 2 số đầu, khác số thứ 3 → KHÔNG trùng  — ["thiếu kiemSoBuoc"]
+
+A6 / K5 — kho thật đã chạy đủ bước thật
+  ✓ C11 initDatabase trên kho mới: không hỏng, mỗi dòng pos_nang_cap đúng tên tệp, đủ mọi bước không truoc
+  ✓ C11b chạy lại bộ chạy trên thư mục thật (quầy đã có pos_nang_cap đủ) → hong null
+
+A3 — bộ chạy kiểm TRƯỚC khi chạy bước nào
+  ✗ C4 hai tệp cùng số → hong "trùng số 902: 902_b.js, 902_c.js"
+  ✗ C4b không ghi pos_nang_cap, bước số NHỎ hơn (901) cũng KHÔNG chạy  — [901,902] · [901,902]
+  ✗ C5 tệp tên sai mẫu → hong "tên sai mẫu NNN_ten.js: 04_x.js", không bước nào chạy  — null · [903]
+
+K5 — luồng hợp lệ không đổi
+  ✓ C6 không trùng → chạy đủ 911..913, ghi đúng tên
+  ✓ C7 chạy lại lần 2 → hong null, không chạy lại bước nào
+
+A4 — số đã chạy với tên khác
+  ✗ C8 số 922 đã ghi tên 922_cu, tệp 922_moi → hong đúng câu, 922 + 923 không chạy  — null · [921,923]
+  ✗ C8b tên cũ là tiền tố tên mới (và ngược lại) → vẫn hong  — null | null
+  ✓ C9 số đã ghi CÙNG tên → bỏ qua (không chạy lại), bước sau chạy, hong null
+  ✗ C9b bước có truoc, số đã ghi tên KHÁC → hong đúng câu, truoc không gọi, bước sau không chạy  — null · truoc 0 · [953]
+  ✓ C9c bước có truoc, số đã ghi CÙNG tên → bỏ qua, truoc không gọi, bước sau chạy
+
+K5 — hai máy, bước hoãn
+  ✓ C10 hai bộ chạy song song cùng thư mục → mỗi bước đúng 1 lần, không bên nào hong
+  ✓ C12 bước truoc trả { hoan } → không ghi, không hong, bước sau chạy
+
+A2 — bộ kiểm
+  ✗ C13 bộ kiểm có đúng một khối giữa hai dấu BUOC-KHOA-1  — đầu -1 · hết -1
+  ✗ C14 bộ kiểm chạy bài này ở mọi npm test
+
+TỔNG: 8/22 ca đạt · 8 đạt · 14 hỏng
+✗ CÓ 14 CA HỎNG
+MÃ THOÁT trên code gốc ae1a346: 1
+
+(Trên gốc C13 chỉ in MỘT ca "không có khối"; trên code đã vá in hai ca C13 + C13b → 23 ca.)
+
+═══ Trên code ĐÃ VÁ (node cong_cu/thu_BUOCKHOA1.js, commit 97476d02) ═══
+TỔNG: 23/23 ca đạt · 23 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_BUOCKHOA1.js: 23
