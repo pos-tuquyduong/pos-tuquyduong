@@ -6,8 +6,11 @@
  *     to_so     tem: ly thứ mấy (0 = cả đơn) · bill, pha_che: 0 — KHÔNG NULL (UNIQUE coi hai NULL là khác nhau)
  *     so_lien   bill: số liên của lệnh (một lệnh in cả các liên, trạm cắt giữa từng liên); loại khác: 1
  *     lan       1 = in lần đầu; in lại = lớn nhất của cùng tờ + 1 (UNIQUE — hai lượt bấm đua không đẻ hai lệnh cùng lần)
- *     nguon     quay | app
- *     trang_thai cho → dang_in → da_in | loi;  loi → bo (đã có lệnh in lại thay);  cho → in_tay ("In bằng máy này")
+ *     nguon     quay | app (in lại bằng nút luôn là quay)
+ *     trang_thai cho → dang_in → da_in | loi;  cho → in_tay ("In bằng máy này");  cho | loi → bo mã DON_DA_XOA (đơn đã xoá)
+ *               loi + bấm "In lại" → GIỮ loi (xu_ly_boi = người bấm) tới khi lệnh thay (thay_cho) in xong / lỗi / in tay → bo
+ *               da_in | in_tay | loi → có thể "In lại" (lệnh mới)
+ *     thay_cho  id lệnh lỗi mà lệnh này in lại thay (thanh đỏ ở quầy giữ tới khi lệnh thay xong — B2)
  * - pos_tram_in: MỘT dòng (id = 1) — băm khoá trạm, cấu hình máy, nhịp báo gần nhất, công tắc tạm dừng in đơn App.
  */
 const CAU = [
@@ -27,6 +30,7 @@ const CAU = [
     nhan_luc TEXT,
     xong_luc TEXT,
     xu_ly_boi TEXT,
+    thay_cho INTEGER,
     UNIQUE (order_id, loai, to_so, lan)
   )`,
   'CREATE INDEX IF NOT EXISTS idx_lenh_in_tt ON pos_lenh_in(trang_thai, id)',

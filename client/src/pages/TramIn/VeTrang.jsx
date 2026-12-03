@@ -5,7 +5,8 @@
  * `lenh` = đúng một lệnh POST /api/pos/in/may/nhan trả về (có du_lieu: order + hoa_don + settings + nhom).
  *
  * Trang KHÔNG gọi máy chủ: dữ liệu do trạm bơm vào. Vẽ bằng ĐÚNG các mẫu đường in qua trình duyệt dùng — bill: HoaDonTo + taiLieuBill
- * (components/InvoicePrint.jsx); tem / phiếu pha chế: dungBoIn + VungTrang + taiLieuIn (components/InPhieu.jsx). Mẫu đã duyệt không đổi.
+ * (components/InvoicePrint.jsx), số bản theo Cài đặt in; tem / phiếu pha chế: dungBoIn + VungTrang + taiLieuIn (components/InPhieu.jsx).
+ * Mẫu đã duyệt không đổi. "IN LẠI · LẦN n" = soLanInLai (utils/hoaDon.js) cho mọi tờ — cùng số với đường trình duyệt.
  */
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -14,7 +15,7 @@ import { HoaDonTo } from '../../components/InvoicePreview';
 import { VungTrang, taiLieuIn } from '../../components/InPhieu';
 import { taiLieuBill, PAPER_SIZES } from '../../components/InvoicePrint';
 import { dungBoIn, docBoIn } from '../../utils/inPhieu';
-import { danhSachTo } from '../../utils/hoaDon';
+import { danhSachTo, soLanInLai } from '../../utils/hoaDon';
 
 const CHAM = { bill: 576, phieu80: 576, phieu58: 384, temRong: 320, temCao: 240 };   // 203 dpi: giấy 80 mm in được 72 mm = 576 chấm; tem 40×30 mm
 const NGUONG_DEN = 160;            // độ sáng < ngưỡng → chấm đen
@@ -38,10 +39,11 @@ export function dungTaiLieu(lenh) {
   if (lenh.loai === 'bill') {
     const soTo = Math.min(2, Math.max(1, Number(lenh.so_lien) || 1));
     const cacTo = d.hoa_don ? danhSachTo(d.hoa_don, st, { inLai: !!lenh.in_lai, soTo }) : [];
-    const than = cacTo.map((to) => `<div class="lien">${html(<HoaDonTo to={to} size="80mm" logo={st.store_logo || ''} />)}</div>`).join('');
+    const motBan = cacTo.map((to) => `<div class="lien">${html(<HoaDonTo to={to} size="80mm" logo={st.store_logo || ''} />)}</div>`).join('');
+    const than = motBan.repeat(docBoIn(st).bill.ban);   // số bản bill × các liên — như đường trình duyệt (InvoicePrint inBill)
     return { taiLieu: taiLieuBill(`Hóa đơn ${ma}`, than, PAPER_SIZES['80mm']), chon: '.lien', rong: CHAM.bill, cao: null };
   }
-  const viec = dungBoIn(d.order, st, { nhomTheoMa: d.nhom || {}, loai: [lenh.loai], inLai: !!lenh.in_lai, lan: lenh.in_lai ? lenh.lan : null })[0];
+  const viec = dungBoIn(d.order, st, { nhomTheoMa: d.nhom || {}, loai: [lenh.loai], inLai: !!lenh.in_lai, lan: lenh.in_lai ? soLanInLai(d.hoa_don) : null })[0];
   if (!viec) return { taiLieu: taiLieuIn(ma, '', '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };   // không có món cần in → 0 tờ
   if (lenh.loai === 'tem' && lenh.to_so > 0) {
     // in lại một ly: giữ mọi bản của đúng ly đó (cùng cách lọc với components/InvoicePrint.jsx)

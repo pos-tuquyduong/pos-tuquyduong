@@ -428,6 +428,11 @@ async function main() {
     await nhan({});
     k('B19d tạo khoá mới sau thu hồi → đơn App trả TRONG LÚC thu hồi KHÔNG vào hàng (không in lại đơn đã phục vụ)', kMoi.status === 200 && (await lenhCua(appLucTat)).length === 0,
       JSON.stringify(await lenhCua(appLucTat)));
+    await A.q('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', ['2026-01-01T00:00:00']);
+    const kThay = await A.goi('POST', IN + '/tram/khoa', { ve: A.vePos, body: { pin: PIN } });
+    KHOA = String(kThay.j.khoa || '');
+    const batTu = (await A.q('SELECT bat_tu FROM pos_tram_in WHERE id = 1'))[0]?.bat_tu;
+    k('B19e THAY khoá đang dùng (cài lại trạm) → giữ mốc bat_tu cũ: đơn App trả lúc trạm tắt vẫn in khi trạm bật lại (K5)', kThay.status === 200 && batTu === '2026-01-01T00:00:00', batTu);
   });
 
   // ═══ C · tĩnh: sao lưu, tiếng báo, nối giao diện, bộ kiểm ═══
@@ -459,7 +464,7 @@ async function main() {
     k('C11 InvoicePrint.jsx: LẦN n = soLanInLai(hd); thân lệnh gửi trạm dựng bằng thanGuiTram; gửi trạm lỗi → setTram(null) (bấm In lần nữa in qua trình duyệt)',
       /const lanInLai = inLai \? soLanInLai\(hd\) : null;/.test(ip) && /inTramApi\.gui\(thanGuiTram\(/.test(ip) && /catch \(err\) \{\s*setTram\(null\);/.test(ip));
     const tm = doc(path.join(CS, 'pages', 'TramIn', 'index.jsx'));
-    const moHop = tm.split('const inBangMayNay')[1]?.split('\n  };')[0] || '';
+    const moHop = tm.split('const inBangMayNay')[1]?.split('\n  });')[0] || '';
     const hop = tm.split('<InvoicePrint')[1]?.split('/>')[0] || '';
     k('C12 "In bằng máy này": mở hộp in TRƯỚC, chỉ đánh dấu in_tay khi đã in (onPrintComplete); hộp in nhận inLai + chiLoai của các lệnh chờ',
       moHop !== '' && !/inTay\(/.test(moHop) && /onPrintComplete=\{[^}]*inTay/.test(hop) && /inLai=\{inMay\.inLai\}/.test(hop) && /chiLoai=\{inMay\.loai\}/.test(hop));

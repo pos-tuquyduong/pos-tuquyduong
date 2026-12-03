@@ -14,7 +14,9 @@ const V = require('./ve');
 const NHIP_TOI_DA_GIAY = 15;          // A3: báo trạng thái ít nhất 15 giây một lần
 const NHIP_MAC_DINH_GIAY = 5;
 const CHO_POS_MS = 15000;
-const CHO_SAU_IN_MS = 1500;           // in xong chờ chút rồi hỏi lại máy (hết giấy giữa chừng)
+const CHO_SAU_IN_MS = 1500;
+const BAO_XONG_SO_LAN = 4;            // báo kết quả một lệnh: thử tối đa chừng này lần, cách nhau BAO_XONG_CHO_MS (tổng < 120 s máy chủ chờ)
+const BAO_XONG_CHO_MS = 3000;           // in xong chờ chút rồi hỏi lại máy (hết giấy giữa chừng)
 
 const [pos, thuMuc] = [String(process.argv[2] || '').replace(/\/+$/, ''), process.argv[3]];
 const co = (ten) => process.argv.slice(4).find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3);
@@ -87,7 +89,13 @@ async function motVong() {
   const lenh = r.j.lenh;
   if (!lenh) return false;
   const kq = await inLenh(lenh);
-  await goiPos(`/may/xong/${lenh.id}`, kq);   // báo hỏng mạng: lệnh "đang in" quá giờ → máy chủ tự chuyển LỖI, không in lại
+  // Báo kết quả: mạng chập / máy chủ lỗi (0, 5xx) → gọi lại vài lần (an toàn: máy chủ chỉ ghi khi lệnh còn "đang in"). Vẫn hỏng → lệnh quá giờ
+  // thành LỖI ở máy chủ (DANG_IN_TOI_DA_GIAY), nhân viên quyết in lại — không bao giờ tự in lại.
+  for (let lan = 1; lan <= BAO_XONG_SO_LAN; lan++) {
+    const r = await goiPos(`/may/xong/${lenh.id}`, kq);
+    if (r.ma !== 0 && r.ma < 500) break;
+    if (lan < BAO_XONG_SO_LAN) await ngu(BAO_XONG_CHO_MS);
+  }
   return true;
 }
 

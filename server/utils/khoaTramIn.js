@@ -30,13 +30,17 @@ function ghiSai(ip, now = Date.now()) {
   sai.set(ip, { dem: 1, hetHan: now + CUA_SO_PHUT * 60 * 1000 });
 }
 
-/** Tạo khoá mới = thay khoá cũ. Lần tạo đầu tiên đặt `bat_tu` (đơn App trả từ lúc này mới tự vào hàng đợi). Trả chuỗi khoá — chỉ hiện một lần. */
+/**
+ * Tạo khoá mới = thay khoá cũ. Trả chuỗi khoá — chỉ hiện một lần. `bat_tu` (đơn App trả từ lúc này mới tự vào hàng đợi) đặt lại khi CHƯA có khoá
+ * đang dùng (lần đầu, hoặc sau thu hồi — đơn App trả lúc trạm thu hồi đã in qua trình duyệt, không in bù); thay khoá đang dùng → giữ mốc cũ
+ * (đơn App trả lúc trạm tắt vẫn in khi trạm bật lại).
+ */
 async function taoKhoa(nguoi) {
   const khoa = TIEN_TO + crypto.randomBytes(32).toString('base64url');
   const now = getNow();
   await run(`INSERT INTO pos_tram_in (id, ma_bam, tao_luc, tao_boi, bat_tu) VALUES (1, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET ma_bam = excluded.ma_bam, tao_luc = excluded.tao_luc, tao_boi = excluded.tao_boi,
-      bat_tu = COALESCE(pos_tram_in.bat_tu, excluded.bat_tu)`, [bam(khoa), now, nguoi, now]);
+      bat_tu = CASE WHEN pos_tram_in.ma_bam IS NULL THEN excluded.bat_tu ELSE pos_tram_in.bat_tu END`, [bam(khoa), now, nguoi, now]);
   return khoa;
 }
 

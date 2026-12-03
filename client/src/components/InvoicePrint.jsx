@@ -16,6 +16,7 @@
  * - inLai: true → in lại từ màn Đơn hàng (bill + tem + phiếu đều mang dòng "IN LẠI")
  * - nhomTheoMa: bảng mã món → nhóm nếu nơi gọi đã có; không có thì tự tải
  * - epTrinhDuyet: true → in qua trình duyệt kể cả khi trạm in đang bật (nút "In bằng máy này" ở màn Trạm in — P17 B3)
+ * - chiLoai: mảng loại tờ chọn sẵn (thay cờ bật của cài đặt) — "In bằng máy này" chỉ in đúng các tờ đang chờ
  *
  * HD-1: bill vẽ từ GET /api/pos/hoa-don/:id (một cửa dữ liệu, cùng số lúc mua và lúc in lại) — 2 tờ GIAO KHÁCH / LƯU QUẦY
  * (cài đặt `invoice_so_to`). Cửa lỗi / đơn không có id → rơi về bố cục cũ (InvoicePreview), việc in không bị chặn.
@@ -36,7 +37,8 @@ import { X, Printer } from 'lucide-react';
 import InvoicePreview, { HoaDonTo } from './InvoicePreview';
 import { VungTrang, useNhomTheoMa, taiLieuIn, inQuaIframe } from './InPhieu';
 import { LOAI_IN, NHAN_LOAI, docBoIn, dungBoIn, khoHoaDon } from '../utils/inPhieu';
-import { danhSachTo, sanSangIn } from '../utils/hoaDon';
+import { danhSachTo, sanSangIn, soLanInLai } from '../utils/hoaDon';
+import { thanGuiTram } from '../utils/tramIn';
 import { api, inTramApi } from '../utils/api';
 import { hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, lyDoLoi } from './thongBaoKho.js';   // BAO-1a
@@ -163,6 +165,7 @@ export default function InvoicePrint({
   inLai = false,
   nhomTheoMa: nhomBietSan,
   epTrinhDuyet = false,
+  chiLoai,
   onClose,
   onPrintComplete
 }) {
@@ -170,7 +173,7 @@ export default function InvoicePrint({
   const [paperSize, setPaperSize] = useState(khoHoaDon(initialPaperSize || boIn.bill.kho));
   const [printing, setPrinting] = useState(false);
   const [invoiceNumber, setInvoiceNumber] = useState(order.invoice_number || '');
-  const [chon, setChon] = useState(() => Object.fromEntries(LOAI_IN.map((l) => [l, boIn[l].bat])));
+  const [chon, setChon] = useState(() => Object.fromEntries(LOAI_IN.map((l) => [l, chiLoai ? chiLoai.includes(l) : boIn[l].bat])));
   const [xem, setXem] = useState('bill');
   const [hd, setHd] = useState(null);          // HD-1: dữ liệu hoá đơn từ máy chủ
   const [hdLoi, setHdLoi] = useState(false);
@@ -181,7 +184,7 @@ export default function InvoicePrint({
   // P17: undefined = đang hỏi trạm · null = in qua trình duyệt · object = tóm tắt trạm (bat → gửi lệnh)
   const [tram, setTram] = useState(epTrinhDuyet ? null : undefined);
   const [lyBo, setLyBo] = useState(() => new Set());   // in lại: các ly (1..n) KHÔNG in tem
-  const lanInLai = inLai ? Math.max(2, (Number(hd?.so_lan_in) || 0) + 1) : null;   // cùng công thức với dòng "IN LẠI · LẦN n" của bill (utils/hoaDon.js)
+  const lanInLai = inLai ? soLanInLai(hd) : null;   // MỘT công thức "LẦN n" cho mọi tờ, mọi đường (utils/hoaDon.js)
   const tatCa = useMemo(
     () => dungBoIn(order, settings, { nhomTheoMa, loai: LOAI_IN, inLai, lan: lanInLai }),
     [order, settings, nhomTheoMa, inLai, lanInLai],
@@ -365,14 +368,13 @@ export default function InvoicePrint({
   };
 
   // P17: trạm đang bật → một lệnh cho mỗi loại đã chọn (tem in lại: từng ly đã chọn). Trạm tự đánh số hoá đơn + ghi sổ in khi in xong bill.
+  // Gửi lỗi → lệnh KHÔNG vào hàng: hộp in chuyển sang in qua trình duyệt, bấm In lần nữa là in bằng máy này.
   const guiTram = async () => {
-    const loai = viec.map((v) => v.loai);
-    const tem = loai.includes('tem') && lyBo.size
-      ? Array.from({ length: soTemMotBan }, (_, i) => i + 1).filter((k) => !lyBo.has(k)) : undefined;
     try {
-      await inTramApi.gui({ order_id: order.id, loai, so_lien: cacTo?.length || 1, ...(tem ? { tem } : {}), in_lai: inLai });
+      await inTramApi.gui(thanGuiTram({ orderId: order.id, loai: viec.map((v) => v.loai), soLien: cacTo?.length, soLy: soTemMotBan, lyBo, inLai }));
     } catch (err) {
-      baoLoi('Chưa gửi được lệnh tới trạm in (đơn đã lưu, không bị ảnh hưởng) — vào Trạm in bấm "In bằng máy này" nếu gấp', lyDoLoi(err));
+      setTram(null);
+      baoLoi('Chưa gửi được lệnh tới trạm in (đơn đã lưu, không bị ảnh hưởng) — bấm In lần nữa để in bằng máy này', lyDoLoi(err));
       return false;
     }
     baoXong(`Đã gửi ${inLai ? 'lệnh in lại' : 'lệnh in'} ${order.code} tới trạm in`);

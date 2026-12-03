@@ -1,11 +1,12 @@
-// P17 — thanh trạm in ở MỌI màn quầy (gắn trong Layout): ĐỎ khi có lệnh in lỗi (+ tiếng "Máy in báo lỗi" ở máy bật "Máy ở quán"),
-// VÀNG khi trạm in tắt / đang tạm dừng đơn App. Chưa bật trạm → không hiện gì (quầy in qua trình duyệt như cũ).
+// P17 — thanh trạm in ở MỌI màn quầy (gắn trong Layout): ĐỎ khi có lệnh in lỗi tới khi in lại xong, hoặc máy in không sẵn sàng mà còn lệnh
+// chờ (+ tiếng "Máy in báo lỗi" ở máy bật "Máy ở quán"); VÀNG khi trạm in tắt / đang tạm dừng đơn App / khoá đã thu hồi mà còn lệnh chưa in.
+// Chưa bật trạm và không còn lệnh nào → không hiện gì (quầy in qua trình duyệt như cũ).
 // Hỏi GET /api/pos/in/tom-tat theo nhịp (khuôn DonAppNoi.jsx — Render ngủ khi không ai mở, không websocket). Chữ + màu: utils/tramIn.js.
 import { useEffect, useRef, useState } from 'react';
 import { Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { inTramApi } from '../utils/api';
-import { thanhTram, canKeu } from '../utils/tramIn';
+import { thanhTram, canKeu, soBao } from '../utils/tramIn';
 import { keuViec, mayOQuan } from './DonAppNoi';
 
 const NHIP_MS = 10000;
@@ -21,7 +22,7 @@ export default function ThanhTramIn() {
         const r = await inTramApi.tomTat();
         if (tat) return;
         setTt(r);
-        const soLoi = r.bat ? Number(r.so_loi) || 0 : 0;
+        const soLoi = soBao(r);
         if (canKeu(loiTruoc.current, soLoi) && mayOQuan()) keuViec('in_loi');
         loiTruoc.current = soLoi;
       } catch { /* im lặng: thanh báo hỏng không được làm hỏng màn hình */ }

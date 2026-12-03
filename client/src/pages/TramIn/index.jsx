@@ -1,5 +1,5 @@
 /**
- * P17 — màn Trạm in (/tram-in). Mọi người bán hàng: xem lệnh in (lỗi ở trên cùng — GIỮ tới khi có người bấm "In lại"), in lại,
+ * P17 — màn Trạm in (/tram-in). Mọi người bán hàng: xem lệnh in (lỗi ở trên cùng — GIỮ tới khi lệnh in lại in xong), in lại,
  * "In bằng máy này" khi trạm tắt, tạm dừng / in tiếp đơn App. Chủ quán: tạo / thu hồi khoá trạm (PIN), chế độ 2 / 3 máy, địa chỉ máy in,
  * tải bộ cài. Máy chủ kiểm quyền từng cửa (server/routes/in.js) — màn này chỉ ẩn nút cho gọn.
  */
@@ -26,7 +26,7 @@ export default function TramIn() {
   const [ds, setDs] = useState([]);
   const [tt, setTt] = useState(null);
   const [ban, setBan] = useState(false);
-  const [inMay, setInMay] = useState(null);   // { order, settings } → InvoicePrint qua trình duyệt
+  const [inMay, setInMay] = useState(null);   // { order, settings, loai, inLai } → InvoicePrint qua trình duyệt
 
   const tai = useCallback(async () => {
     try {
@@ -49,12 +49,13 @@ export default function TramIn() {
     tai();
   };
 
-  // B3: trạm tắt → in đơn đang chờ bằng máy này. Đánh dấu TRƯỚC (trạm sẽ không in nữa) rồi mới mở hộp in.
+  // B3: trạm tắt → in đơn đang chờ bằng máy này: mở hộp in với ĐÚNG các tờ đang chờ (lệnh in lại → có "IN LẠI · LẦN n"). Chỉ khi đã bấm In
+  // trong hộp in mới đánh dấu in_tay (onPrintComplete) — đóng hộp in / tải đơn lỗi thì lệnh vẫn chờ trạm (lệnh in không bao giờ mất).
   const inBangMayNay = (orderId) => lam(async () => {
-    const r = await inTramApi.inTay(orderId);
-    if (!r.so_lenh) { baoXong('Đơn này không còn lệnh chờ — trạm đang in hoặc đã in'); return; }
+    const cho = ds.filter((l) => l.order_id === orderId && l.trang_thai === 'cho');
     const [order, st, logo] = await Promise.all([ordersApi.get(orderId), api.get('/settings'), getLogo()]);
-    setInMay({ order, settings: { ...(st.data || {}), ...(logo ? { store_logo: logo } : {}) } });
+    setInMay({ order, settings: { ...(st.data || {}), ...(logo ? { store_logo: logo } : {}) },
+      loai: [...new Set(cho.map((l) => l.loai))], inLai: cho.some((l) => l.in_lai) });
   });
 
   const loi = ds.filter((l) => l.trang_thai === 'loi');
@@ -66,10 +67,10 @@ export default function TramIn() {
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
       <td>{l.code || `#${l.order_id}`}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
       <td>{TEN_LOAI[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.lan > 1 ? ` · lần ${l.lan}` : ''}</td>
-      <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}</td>
+      <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{l.trang_thai === 'loi' && l.xu_ly_boi ? ' · đang in lại' : ''}</td>
       <td style={{ fontSize: 12, color: '#64748b' }}>{(l.xong_luc || l.tao_luc || '').slice(11, 16)} {l.xu_ly_boi || l.tao_boi}</td>
       <td style={{ textAlign: 'right' }}>
-        {['loi', 'da_in', 'in_tay'].includes(l.trang_thai) && (
+        {tt?.bat && ['loi', 'da_in', 'in_tay'].includes(l.trang_thai) && !(l.trang_thai === 'loi' && l.xu_ly_boi) && (
           <button style={nut(l.trang_thai === 'loi' ? '#dc2626' : '#64748b')} disabled={ban}
             onClick={() => lam(() => inTramApi.inLai(l.id), `Đã gửi in lại ${TEN_LOAI[l.loai].toLowerCase()} ${l.code || ''}`)}>In lại</button>
         )}
@@ -80,7 +81,7 @@ export default function TramIn() {
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}><tbody>{dsLenh.map(dong)}</tbody></table>
   );
 
-  if (tt && !tt.bat && !chuQuan) {
+  if (tt && !tt.bat && !chuQuan && !ds.some((l) => ['cho', 'loi'].includes(l.trang_thai))) {
     return <div style={{ padding: 16 }}><div style={o}>Quán chưa bật trạm in — bấm In ở màn Bán hàng sẽ in qua trình duyệt như cũ.</div></div>;
   }
 
@@ -113,7 +114,7 @@ export default function TramIn() {
       {donCho.length > 0 && (
         <div style={o}>
           <b>Đơn đang chờ in</b>
-          {!tt?.tram_song && <div style={{ color: '#ca8a04', fontSize: 13 }}>Trạm đang tắt — bật lại sẽ tự in. Gấp thì bấm "In bằng máy này".</div>}
+          {!tt?.tram_song && <div style={{ color: '#ca8a04', fontSize: 13 }}>{tt?.bat ? 'Trạm đang tắt — bật lại sẽ tự in. Gấp thì bấm "In bằng máy này".' : 'Trạm in đã tắt hẳn (khoá đã thu hồi) — các đơn này phải bấm "In bằng máy này".'}</div>}
           {donCho.map((l) => (
             <div key={l.order_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
               <span>{l.code || `#${l.order_id}`}{l.nguon === 'app' ? ' · App' : ''}</span>
@@ -130,8 +131,13 @@ export default function TramIn() {
       {chuQuan && <CaiTram tai={tai} />}
 
       {inMay && (
-        <InvoicePrint order={inMay.order} settings={inMay.settings} epTrinhDuyet
-          onClose={() => setInMay(null)} onPrintComplete={() => setInMay(null)} />
+        <InvoicePrint order={inMay.order} settings={inMay.settings} epTrinhDuyet inLai={inMay.inLai} chiLoai={inMay.loai}
+          onClose={() => setInMay(null)}
+          onPrintComplete={() => lam(async () => {
+            const r = await inTramApi.inTay(inMay.order.id);
+            setInMay(null);
+            if (!r.so_lenh) baoLoi('Trạm đã nhận in đơn này trong lúc bạn in bằng máy này — xem kẻo có hai bản', inMay.order.code);
+          })} />
       )}
     </div>
   );

@@ -76,7 +76,7 @@ router.get('/tep/:ten', (req, res) => {
 // GET-ghi: tomTat / danhSach (utils/hangDoiIn.js) xếp đơn App đã trả vào hàng đợi và chuyển lệnh "đang in" quá giờ thành LỖI — hàng đợi
 // tính lười theo lượt hỏi (Render ngủ khi không ai dùng, không có hẹn giờ). Mọi câu ghi có điều kiện, gọi lại bao nhiêu lần cũng không nhân đôi.
 router.get('/tom-tat', authenticate, lam(async (req, res) => res.json({ success: true, ...(await H.tomTat()) })));
-router.get('/lenh', authenticate, lam(async (req, res) => res.json({ success: true, lenh: await H.danhSach(), tom_tat: await H.tomTat() })));
+router.get('/lenh', authenticate, lam(async (req, res) => { const tom_tat = await H.tomTat(); res.json({ success: true, lenh: await H.danhSach(), tom_tat }); }));
 router.post('/lenh', authenticate, lam(async (req, res) => {
   if (!(await H.docTram()).ma_bam) return res.status(409).json({ error: 'Chưa bật trạm in — in qua trình duyệt', code: 'TRAM_CHUA_BAT' });
   const id = soId(req.body?.order_id);
