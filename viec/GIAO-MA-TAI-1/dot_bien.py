@@ -90,6 +90,20 @@ DOT_BIEN = [
   ('VS-khoa-trong-mang', [(GH, 'khoa_sai: conHan(moc.khoaSai, bayGio)', "khoa_sai: ds.some((x) => x.loai === 'Khoá Ahamove sai')", 1)], r'✗ W11 đúng 500 lần'),
   ('BV-qua-tran-ui', [(TL, "${quaTran ? '+' : ''}", '', 1)], r'✗ W8e quá trần'),
   ('VS-layout-bo-ban-hang', [(LO, "location.pathname === '/' || ", '', 1)], r'✗ W9 Layout.jsx'),
+  # vòng sửa 2 (soát vòng 2: X-goiy-quay, X-diemlay, X-kh-diachi, X-poll-bo, X-click-bo, X-token-trim SỐNG; khoá sai ở nền; phút viết cứng; catch rỗng)
+  ('BV-ghi-goiy-quay', [(RT, "tra(res, await gh.goiY(req.query.q), 'goi_y')", 'tra(res, await gh.goiY(req.query.q))', 1)], r'✗ W0c lỗi Ahamove ở Gợi ý'),
+  ('BV-ghi-diem-lay', [(RT, "tra(res, await gh.datDiemLay(req.body), 'diem_lay')", 'tra(res, await gh.datDiemLay(req.body))', 1)], r'✗ W0c lỗi Ahamove ở Gợi ý'),
+  ('BV-ghi-goiy-app', [(KH, "if (kq.loi) return traLoi(res, kq, 'goi_y', req.khach.id);", 'if (kq.loi) return res.status(kq.loi.status).json(kq.loi.body);', 1)],
+   r'✗ W0c lỗi Ahamove ở Gợi ý'),
+  ('BV-token-trim', [(AH, " || !j.token.trim()", '', 1)], r'✗ K2c lấy token trả 200 token toàn khoảng trắng'),
+  ('VS-token-khong-kiem-kieu', [(AH, "typeof j?.token !== 'string' || ", '', 1)], r'✗ K2d lấy token trả 200 token là SỐ'),
+  ('BV-ghi-doc-lai', [(GH, "      if (e.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove(loiAhamove(e).loi, 'doc_lai');", '', 1)], r'✗ W0d khoá sai lúc đọc lại'),
+  ('BV-tra-phut', [(GH, 'phut: CANH_BAO_PHUT, ', '', 1)], r'✗ W1 5 lỗi'),
+  ('VS-phut-viet-cung', [(TL, 'trong ${phut} phút qua', 'trong 15 phút qua', 1)], r'✗ W8f số phút lấy từ máy chủ'),
+  ('BV-noi-doc-lai', [(TL, ", doc_lai: 'Đọc lại chuyến'", '', 1)], r'✗ W8c mở'),
+  ('BV-nhip-hoi', [(LO, 'const h = setInterval(xem, NHIP_CANH_BAO_AHA_MS);', 'const h = null;', 1)], r'✗ W9c Layout hỏi lại'),
+  ('VS-catch-rong', [(LO, '.catch(() => setCanhBaoAha(null))', '.catch(() => {})', 1)], r'✗ W9c Layout hỏi lại'),
+  ('BV-nut-bam', [(TL, 'onClick={() => setMo(!mo)} ', '', 1)], r'✗ W9c Layout hỏi lại'),
 ]
 
 
