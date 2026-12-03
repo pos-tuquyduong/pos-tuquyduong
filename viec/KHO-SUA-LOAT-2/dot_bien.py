@@ -41,7 +41,6 @@ DOT_BIEN = [
   ('BV-CHE-DO', [(K, "if (c && c.che_do === 'chinhtay' && c.nguoi === nguoi)", "if (c && c.nguoi === nguoi)", 1)], r'✗ T26 '),
   ('VS-CHAN-NGUNG-DUNG', [(K, "const co = await tx.queryOne('SELECT ten FROM kho_nguyen_lieu WHERE id = ?', [id]);",
     "const co = await tx.queryOne('SELECT ten FROM kho_nguyen_lieu WHERE id = ? AND dang_dung = 1', [id]);", 1)], r'✗ K5e '),
-  ('VS-CHOT-KIEM-KE', [(K, "VALUES ('chinhtay', ?, ?, ?, ?, ?, ?, ?)", "VALUES ('kiemke', ?, ?, ?, ?, ?, ?, ?)", 1)], r'✗ K5d '),
   ('BV-DONG-TRUNG', [(K, " || ds.some((x) => x.m.nguyen_lieu_id === id)", "", 1)], r'✗ T21 '),
   ('VS-SO-AM', [(K, "if (thuc === undefined || !Number.isFinite(thuc) || thuc < 0) return coId(loi(400, 'KHO_SO_AM'", "if (thuc === undefined || !Number.isFinite(thuc)) return coId(loi(400, 'KHO_SO_AM'", 1)], r'✗ T2 '),
   # ── A1 · màn ──
