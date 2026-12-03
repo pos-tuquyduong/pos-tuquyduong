@@ -167,7 +167,7 @@ const inGioMoLai = (gio, ngay) => gio.slice(11, 16) + (gio.slice(0, 10) === ngay
  *  "từ 28/01 đến 03/02", không phải 7 kỳ một ngày); lý do lấy của dòng đầu. Trả về xếp theo ngày bắt đầu. */
 function gopKyNghi(ds) {
   const ky = [];
-  for (const d of [...ds].sort((a, b) => (a.tu < b.tu ? -1 : 1))) {
+  for (const d of [...ds].sort((a, b) => (a.tu < b.tu ? -1 : a.tu > b.tu ? 1 : 0))) {
     const cuoi = ky[ky.length - 1];
     if (cuoi && d.tu <= congNgay(cuoi.den, 1)) { if (d.den > cuoi.den) cuoi.den = d.den; } else ky.push({ ...d });
   }

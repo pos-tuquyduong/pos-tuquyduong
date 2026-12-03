@@ -30,7 +30,7 @@ DOT_BIEN = [
   ('BV-NGHI-CHI-NGAY-DAU', [(HD, 'd.tu <= ngay && ngay <= d.den', 'd.tu === ngay', 1)], r'✗ A1 '),
   ('VS-NGHI-BO-NGAY-CUOI', [(HD, 'd.tu <= ngay && ngay <= d.den', 'd.tu <= ngay && ngay < d.den', 1)], r'✗ A1 '),
   ('VS-NGHI-BO-NGAY-DAU', [(HD, 'd.tu <= ngay && ngay <= d.den', 'd.tu < ngay && ngay <= d.den', 1)], r'✗ A1 '),
-  ('VS-NGHI-NHAN-TU-LON-DEN', [(HD, 'laNgay(den) && tu <= den && ', 'laNgay(den) && ', 1)], r'✗ (A1|B1) '),
+  ('VS-NGHI-NHAN-TU-LON-DEN', [(HD, 'laNgay(den) && tu <= den && ', 'laNgay(den) && ', 1)], r'✗ B1 từ chối tu > den'),
   ('VS-NGHI-61-NGAY', [(HD, 'soNgay(tu, den) <= NGHI_TOI_DA_NGAY', 'soNgay(tu, den) <= NGHI_TOI_DA_NGAY + 1', 1)], r'✗ B1 '),
   ('VS-NGHI-CHAN-60-NGAY', [(HD, 'soNgay(tu, den) <= NGHI_TOI_DA_NGAY', 'soNgay(tu, den) < NGHI_TOI_DA_NGAY', 1)], r'✗ B1 '),
   ('VS-NGHI-NHAN-PHA-HAI-DANG', [(HD, ' && !(d.ngay !== undefined && (d.tu !== undefined || d.den !== undefined))', '', 1)], r'✗ B1 '),
@@ -65,10 +65,10 @@ DOT_BIEN = [
   ('VS-BUNG-DONG-SAU-DE', [(HD, 'if (!theoNgay.has(ngay)) theoNgay.set(ngay, d.ly_do)', 'theoNgay.set(ngay, d.ly_do)', 1)], r'✗ A3 hai dòng chồng ngày'),
   ('BV-HOPDONG-CAU-HOM-NAY-CU', [(MD, '(trừ khi hôm nay là ngày giờ đặc biệt của quầy: có `hom_nay` dù chưa cài lịch tuần)', '', 1)], r'✗ E1 câu mô tả'),
   ('VS-UI-DAC-BIET-LY-DO-KHONG-CAT', [(DL, 'dong: d.dong, ly_do: cat(d.ly_do) }));', 'dong: d.dong, ly_do: d.ly_do }));', 1)], r'✗ D3 '),
-  ('VS-UI-NGHI-THIEU-TU-KHONG-BAO', [(DL, 'if (!d.tu || !d.den) return', 'if (!d.den) return', 1)], r'✗ D'),
+  ('VS-UI-NGHI-THIEU-TU-KHONG-BAO', [(DL, 'if (!d.tu || !d.den) return', 'if (!d.den) return', 1)], r'✗ D2 loiNghi: thiếu "Từ ngày"'),
   ('VS-UI-DAC-BIET-THIEU-NGAY-KHONG-BAO', [(DL, "    if (!d.ngay) return 'Mỗi ngày đặc biệt cần chọn ngày';\n", '', 1)], r'✗ D2 '),
   ('VS-UI-DAC-BIET-THIEU-DONG-KHONG-BAO', [(DL, 'if (!d.mo || !d.dong) return', 'if (!d.mo) return', 1)], r'✗ D2 '),
-  ('VS-UI-DOC-KHONG-LOC-PHAN-TU-RONG', [(DL, 'Array.isArray(v) ? v.filter(Boolean) : []', 'Array.isArray(v) ? v : []', 1)], r'✗ D'),
+  ('VS-UI-DOC-KHONG-LOC-PHAN-TU-RONG', [(DL, 'Array.isArray(v) ? v.filter(Boolean) : []', 'Array.isArray(v) ? v : []', 1)], r'✗ D1 dữ liệu có phần tử rỗng'),
   ('VS-UI-NGHI-61-NGAY-KHONG-BAO', [(DL, 'congNgay(d.tu, NGHI_TOI_DA_NGAY - 1)', 'congNgay(d.tu, NGHI_TOI_DA_NGAY)', 1)], r'✗ D2 '),
   ('VS-UI-NGHI-CHAN-60-NGAY', [(DL, 'congNgay(d.tu, NGHI_TOI_DA_NGAY - 1)', 'congNgay(d.tu, NGHI_TOI_DA_NGAY - 2)', 1)], r'✗ D2 '),
   ('VS-BAO-MAC-DINH-0', [(HD, 'Number(m.gio_hd_bao_truoc_ngay) : BAO_TRUOC_MAC_DINH;', 'Number(m.gio_hd_bao_truoc_ngay) : 0;', 1)], r'✗ A4 '),
@@ -96,17 +96,17 @@ DOT_BIEN = [
   ('BV-MAN-BO-O-BAO-TRUOC', [(MAN, '>Báo trước (ngày)</div>', '></div>', 1)], r'✗ D5 '),
   ('BV-MAN-BO-NHAN-DEN-NGAY', [(MAN, '>Đến ngày\n', '>\n', 1)], r'✗ D5 '),
   # ── vòng sửa 2 (soát lần 2): hàm thuần của màn + ranh tháng / năm + dữ liệu hỏng ──
-  ('VS-UI-LUU-CA-DONG-TRONG', [(DL, 'luuNghi = (ds) => ds.filter((d) => !nghiTrong(d)).map(', 'luuNghi = (ds) => ds.map(', 1)], r'✗ D'),
-  ('VS-UI-DAC-BIET-KHONG-BO-DONG-TRONG', [(DL, 'luuDacBiet = (ds) => ds.filter((d) => !dacBietTrong(d)).map(', 'luuDacBiet = (ds) => ds.map(', 1)], r'✗ D'),
-  ('VS-UI-NGHI-KIEM-CA-DONG-TRONG', [(DL, 'for (const d of ds.filter((x) => !nghiTrong(x))) {', 'for (const d of ds) {', 1)], r'✗ D'),
-  ('VS-UI-DAC-BIET-KIEM-CA-DONG-TRONG', [(DL, 'const co = ds.filter((d) => !dacBietTrong(d));', 'const co = ds;', 1)], r'✗ D'),
+  ('VS-UI-LUU-CA-DONG-TRONG', [(DL, 'luuNghi = (ds) => ds.filter((d) => !nghiTrong(d)).map(', 'luuNghi = (ds) => ds.map(', 1)], r'✗ D1 dòng chưa điền'),
+  ('VS-UI-DAC-BIET-KHONG-BO-DONG-TRONG', [(DL, 'luuDacBiet = (ds) => ds.filter((d) => !dacBietTrong(d)).map(', 'luuDacBiet = (ds) => ds.map(', 1)], r'✗ D3 đặc biệt'),
+  ('VS-UI-NGHI-KIEM-CA-DONG-TRONG', [(DL, 'for (const d of ds.filter((x) => !nghiTrong(x))) {', 'for (const d of ds) {', 1)], r'✗ D2 loiNghi / loiDacBiet bỏ qua'),
+  ('VS-UI-DAC-BIET-KIEM-CA-DONG-TRONG', [(DL, 'const co = ds.filter((d) => !dacBietTrong(d));', 'const co = ds;', 1)], r'✗ D2 loiNghi / loiDacBiet bỏ qua'),
   ('VS-UI-NGHI-BO-QUA-CHI-CO-LY-DO', [(DL, 'const nghiTrong = (d) => !(d.tu || d.den || cat(d.ly_do));', 'const nghiTrong = (d) => !(d.tu || d.den);', 1)], r'✗ D5 dòng chỉ có LÝ DO'),
   ('VS-UI-DAC-BIET-BO-QUA-CHI-CO-LY-DO', [(DL, 'const dacBietTrong = (d) => !(d.ngay || d.mo || d.dong || cat(d.ly_do));', 'const dacBietTrong = (d) => !(d.ngay || d.mo || d.dong);', 1)], r'✗ D5 dòng chỉ có LÝ DO'),
   ('BV-UI-DEN-KHONG-THEO-TU-DOI', [(DL, '(!d.den || d.den === d.tu)', '(!d.den)', 1)], r'✗ D5 suaDongNghi'),
   ('BV-UI-DEN-KHONG-TU-DIEN', [(DL, '(!d.den || d.den === d.tu)', '(false)', 1)], r'✗ D5 suaDongNghi'),
   ('VS-UI-DEN-LUON-GHI-DE', [(DL, '(!d.den || d.den === d.tu)', '(true)', 1)], r'✗ D5 suaDongNghi'),
   ('VS-UI-NAP-THO-DONG-CU', [(DL, "ngayNghi: docNghi(s.gio_hd_ngay_nghi)", "ngayNghi: docDs(s.gio_hd_ngay_nghi)", 1)], r'✗ D5 nạp'),
-  ('VS-UI-NAP-MAC-DINH-BAO-TRUOC-0', [(DL, "const BAO_TRUOC_MAC_DINH = '3';", "const BAO_TRUOC_MAC_DINH = '0';", 1)], r'✗ D'),
+  ('VS-UI-NAP-MAC-DINH-BAO-TRUOC-0', [(DL, "const BAO_TRUOC_MAC_DINH = '3';", "const BAO_TRUOC_MAC_DINH = '0';", 1)], r'✗ D5 nạp khi kho'),
   ('VS-UI-LUU-THO-NGHI', [(DL, 'JSON.stringify(luuNghi(ngayNghi))', 'JSON.stringify(ngayNghi)', 1)], r'✗ D5 '),
   ('VS-UI-LUU-THO-DAC-BIET', [(DL, 'JSON.stringify(luuDacBiet(dacBiet))', 'JSON.stringify(dacBiet)', 1)], r'✗ D5 '),
   ('VS-UI-LUU-BAO-TRUOC-KHONG-CAT', [(DL, 'gio_hd_bao_truoc_ngay: cat(baoTruoc)', 'gio_hd_bao_truoc_ngay: baoTruoc', 1)], r'✗ D5 '),
@@ -122,12 +122,21 @@ DOT_BIEN = [
   ('BV-MAN-KHONG-HIEN-LOI-BAO-TRUOC', [(MAN, '<LoiO loi={loiO.baoTruoc} />', '', 1)], r'✗ D5 màn: hiện câu lỗi'),
   ('VS-GOP-CONG-NGAY-KIEU-CHUOI', [(HD, 'd.tu <= congNgay(cuoi.den, 1)', "d.tu <= cuoi.den.slice(0, 8) + String(+cuoi.den.slice(8) + 1).padStart(2, '0')", 1)], r'✗ A4 '),
   ('VS-GOP-GHI-DE-CAI-DAT', [(HD, 'ky.push({ ...d })', 'ky.push(d)', 1)], r'✗ A4 '),
-  ('VS-DAC-BIET-NHAN-KHONG-PHAI-DANH-SACH', [(HD, '!Array.isArray(ds) || !ds.every((d) => dongDacBietDoc(d)', '!ds.every((d) => dongDacBietDoc(d)', 1)], r'✗ B'),
-  ('VS-NGHI-NHAN-KHONG-PHAI-DANH-SACH', [(HD, '!Array.isArray(ds) || !ds.every(dongNghiHopLe)', '!ds.every(dongNghiHopLe)', 1)], r'✗ B'),
-  ('VS-DOC-DS-KHONG-PHAI-MANG', [(HD, 'return Array.isArray(v) ? v : [];', 'return v;', 1)], r'✗ [AB]'),
-  ('VS-DOC-DAC-BIET-PHAN-TU-NULL', [(HD, 'const dongDacBietDoc = (d) => !!d && ', 'const dongDacBietDoc = (d) => ', 1)], r'✗ [AB]'),
+  ('VS-DAC-BIET-NHAN-KHONG-PHAI-DANH-SACH', [(HD, '!Array.isArray(ds) || !ds.every((d) => dongDacBietDoc(d)', '!ds.every((d) => dongDacBietDoc(d)', 1)], r'✗ B2 từ chối khi không phải danh sách'),
+  ('VS-NGHI-NHAN-KHONG-PHAI-DANH-SACH', [(HD, '!Array.isArray(ds) || !ds.every(dongNghiHopLe)', '!ds.every(dongNghiHopLe)', 1)], r'✗ B1 từ chối không phải danh sách'),
+  ('VS-DOC-DS-KHONG-PHAI-MANG', [(HD, 'return Array.isArray(v) ? v : [];', 'return v;', 1)], r'✗ B5 '),
+  ('VS-DOC-DAC-BIET-PHAN-TU-NULL', [(HD, 'const dongDacBietDoc = (d) => !!d && ', 'const dongDacBietDoc = (d) => ', 1)], r'✗ B[25] '),
   ('VS-CAU-LY-DO-DIEN-KIEU-CHUOI', [(HD, '() => ky.ly_do', 'ky.ly_do', 1)], r'✗ A4 '),
   ('VS-GOP-TACH-KHI-KHAC-LY-DO', [(HD, 'if (cuoi && d.tu <= congNgay(cuoi.den, 1))', 'if (cuoi && d.ly_do === cuoi.ly_do && d.tu <= congNgay(cuoi.den, 1))', 1)], r'✗ A4 '),
+  # ── vòng sửa 3 (soát lần 3) ──
+  ('VS-CAU-TU-CHI-DIEN-MOT-LAN', [(HD, '.replace(/\\{tu\\}/g,', '.replace(/\\{tu\\}/,', 1)], r'✗ A4 câu dùng \{tu\}'),
+  ('VS-CAU-DEN-CHI-DIEN-MOT-LAN', [(HD, '.replace(/\\{den\\}/g,', '.replace(/\\{den\\}/,', 1)], r'✗ A4 câu dùng \{tu\}'),
+  ('VS-GOP-SAP-XEP-HOA-DAO-THU-TU', [(HD, '(a.tu < b.tu ? -1 : a.tu > b.tu ? 1 : 0)', '(a.tu <= b.tu ? -1 : 1)', 1)], r'✗ A4 ba dòng CÙNG ngày bắt đầu'),
+  ('VS-DAC-BIET-DOC-NHAN-MO-BANG-DONG', [(HD, 'const dongDacBietDoc = (d) => !!d && laNgay(d.ngay) && !loiNgayLich({ mo: d.mo, dong: d.dong });', 'const dongDacBietDoc = (d) => !!d && laNgay(d.ngay) && GIO_HHMM.test(d.mo) && GIO_HHMM.test(d.dong);', 1)], r'✗ A2 dữ liệu đặc biệt nhập tay mo = dong'),
+  ('VS-DAC-BIET-DOC-DOI-LY-DO', [(HD, 'const dongDacBietDoc = (d) => !!d && ', "const dongDacBietDoc = (d) => !!d && typeof d.ly_do === 'string' && ", 1)], r'✗ A2 dữ liệu đặc biệt nhập tay THIẾU ly_do'),
+  ('VS-UI-LY-DO-KHONG-CAT-KHI-XET-TRONG', [(DL, 'const nghiTrong = (d) => !(d.tu || d.den || cat(d.ly_do));', 'const nghiTrong = (d) => !(d.tu || d.den || d.ly_do);', 1)], r'✗ D5 dòng chỉ có lý do TOÀN KHOẢNG TRẮNG'),
+  ('VS-UI-DAC-BIET-LY-DO-KHONG-CAT-KHI-XET-TRONG', [(DL, 'const dacBietTrong = (d) => !(d.ngay || d.mo || d.dong || cat(d.ly_do));', 'const dacBietTrong = (d) => !(d.ngay || d.mo || d.dong || d.ly_do);', 1)], r'✗ D5 dòng chỉ có lý do TOÀN KHOẢNG TRẮNG'),
+  ('BV-MAN-KHONG-CHAN-LUU-KHI-CO-LOI', [(MAN, 'if (loiMoi) {', 'if (false) {', 1)], r'✗ D5 màn: có lỗi thì CHẶN lưu'),
 ]
 
 
@@ -176,7 +185,7 @@ def chay(ten, thay, mau):
       return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
     if ma == 0:
       return ten, 'SỐNG', 'bài xanh trọn'
-    khop = [l for l in hong if re.search(mau, l)]
+    khop = [l for l in hong if re.search(mau, l) and 'không chạy được' not in l]   # bài sập ≠ BẮT (TOC-DO-1)
     return (ten, 'BẮT', khop[0][:120]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
   except subprocess.TimeoutExpired:
     return ten, 'LẠC', 'quá hạn 300 s'
