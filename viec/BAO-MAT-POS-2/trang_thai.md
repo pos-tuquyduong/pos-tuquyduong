@@ -37,5 +37,63 @@ Chạy `python3 viec/BAO-MAT-POS-2/dot_bien.py`: ĐỐI CHỨNG XANH 19 đạt �
 - ~~server/index.js:241 in `Default login: admin / admin123`~~ — chủ quán đưa vào Phạm vi 03.12, đã bỏ ở việc này.
 - Máy mới tinh / khôi phục sao lưu vào kho TRỐNG vẫn có admin / admin123 (theo duyệt) — đổi mật khẩu ngay sau khi dựng; nên ghi vào hướng dẫn khôi phục.
 
+## Kiểm sau vá (bước 6)
+- `npm test -- --day-du` @6d97a0d7: ĐẾM PASS 160 · FAIL 0 · CẢNH BÁO 1.
+- Commit cbad9f2a (bỏ dòng index.js) để thu_NDAPI1 A2 đỏ tới 619e3363 — chưa chạy npm test trước commit đó (K6, xem Bài học).
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose) — chép nguyên
+```
+KHÔNG ĐẠT. Còn một lỗi nhẹ cần một vòng sửa ngắn, và chưa có bằng chứng `--day-du`. Phần chính của việc vẫn đúng: chỉ gieo admin khi bảng `pos_users` rỗng, bỏ dòng in mật khẩu lúc khởi động, chặn kiểu lạ trong sanitizeArgs. Mình đã chạy lại bài thử và cả 12 đột biến, kết quả khớp hồ sơ.
+
+LỖI TÌM ĐƯỢC:  server/database.js:1483–1484 (chú thích :1479) — Danh sách cho qua dùng `ArrayBuffer.isView(v)`, nên mọi TypedArray và DataView đều lọt, không chỉ Buffer / Uint8Array. Mình đo thật trên @libsql/client đang cài, mỗi kiểu một tiến trình con (scratchpad kieu2.js): `Float64Array`, `Int16Array`, `DataView` → **SIGABRT, sập cả tiến trình**. Chú thích ":1479 Cho qua … Buffer / TypedArray" là khẳng định chưa đo; bảng đo trong ke_hoach.md §0 chỉ có Buffer · Uint8Array · ArrayBuffer. Hôm nay không đường HTTP nào đưa được kiểu này vào: JSON không sinh TypedArray, và grep `server/` không có Float*/Int*/DataView ngoài node_modules. Vì vậy là lỗi NHẸ, không đụng tiền hay bảo mật — nhưng A2 hứa "đối số lạ không làm sập". Sửa gọn: thay vế đó bằng `v instanceof Uint8Array` (Buffer là lớp con của Uint8Array). Thêm vào T1 một ca `new Float64Array([1])` / `new DataView(...)` phải bị từ chối, và một đột biến đưa lại `ArrayBuffer.isView` → BẮT. — K1 (chưa đo mà khẳng định) + K3 (chưa có đột biến "nới phép" cho vế này; VS-CHAN-CA-BUFFER chỉ thử chiều siết).
+
+LỖI TÌM ĐƯỢC (nhẹ, quy trình): trang_thai.md không ghi `npm test` sau vá và không có `--day-du`. Commit cbad9f2a (đổi index.js) để `thu_NDAPI1` A2 đỏ cho tới commit 619e3363 — dấu hiệu chưa chạy `npm test` trước khi commit, mà máy mây không có hook. — K6.
+- Mình tự chạy `npm test` trên HEAD: PASS 156 · FAIL 0 · CẢNH BÁO 1.
+
+NGHI NGỜ:
+- Mã lỗi `THAM_SO_SQL_SAI` không tới tay người dùng ở hầu hết các route. Lỗi mang `status: 400`, nhưng chỉ reports.js:100/:378 và kh/loi.js:75 (`loiTangKh`) đọc `err.status`.
+  - Ở route sập thật (registrations.js:147 → `loiGhi`, wallets.js:129–135) quầy nhận 500 LOI_MAY_CHU "xem lại đã ghi chưa trước khi bấm lại". Câu này sai nghĩa với lỗi dữ liệu gửi lên, và `code` mới không ra ngoài.
+  - Phiếu cho phép "500 / lời chung" nên không phải lỗi. Nhưng "THAM_SO_SQL_SAI 400" trong lời duyệt và trong tên ca T1 dễ làm người đọc tưởng client nhận 400.
+- Dưới `/api/kh`, lỗi này có thể ra 400 YEU_CAU_KHONG_HOP_LE. Chỉ xảy ra với route không tự bắt lỗi (`loiTangKh`). Hôm nay chưa route kh nào sập (T2a/T2b xanh trên gốc), nên chưa đổi hợp đồng; nhưng đây là đường mới chưa có ca.
+- Phiếu A3 ghi "lấy từ A3.12 BAO-MAT-POS-1 + một route /api/kh".
+  - Các route của A3.12 (users.js) đã được BAO-MAT-POS-1 vá kiểm kiểu, nên không còn sập. Không route kh nào sập trên gốc.
+  - Chỉ MỘT route sập thật: `POST /api/pos/registrations` (T2d, T2e). `{}` chỉ gửi vào route không sập (T2a); T1 phủ `{}` ở tầng database.js.
+  - Đã giải thích trong trang_thai.md, chấp nhận được.
+- `new Date('x')` (ngày hỏng) đi qua và libsql ghi thành NULL, không báo. Hôm nay cũng vậy, không phải do bản vá; ghi Phát hiện.
+- Chữ thừa trong ke_hoach.md §7: dòng "ĐÃ BỎ (ca K3, đột biến BV-BO-CHAN-TEN)" nhắc ca / đột biến không tồn tại.
+
+ĐÃ SOÁT THEO MỤC:
+1. K3 — bài thử có giá trị. dot_bien.py --goc chạy lại: 11 đạt · 8 hỏng, mã thoát 1 (S1b, S2, S2b, S3, S4, T1 SIGABRT, T2d, T2e) — khớp bang_chung_do.txt.
+   Bài kiểm HÀNH VI, marker suông không làm xanh được. Đối chứng xanh 19/0. Đột biến: BẮT 12 · SỐNG 0 · HỎNG 0 · LẠC 0. Bài chạy 3 lần trên HEAD đều 19/0.
+2. K4 — sanitizeArgs gọi 3 chỗ (database.js:1601, :1653, :1707), T1 thử cả ba. db.execute trực tiếp ~110 chỗ, câu cố định; hai chỗ có args (:1402–1406,
+   :1448–1452) chỉ getNow() + hằng. Không file nào khác tạo client libsql. Đối số đặt tên: không chỗ gọi. khoiPhuc.js:64 chỉ chuỗi / số / boolean / null.
+   Gieo pos_users: chỉ database.js:1042; users.js:76 có quyền; khôi phục bỏ qua trang pos_users (backup.js:87, :221); bước 045 chỉ thêm cột.
+   In mật khẩu mặc định: index.js đã bỏ; database.js:1045 lời lần gieo (đúng duyệt). Ngoài Phạm vi: README.md:56 "Password: admin123", CHECKLIST_CODE.md:395.
+3. K5 — kiểu thật đi qua đều có ca (K1, K1b, K2, K2b). Không thấy Number/String object, Map, Set, moment/dayjs làm tham số. NaN / Infinity / bigint quá lớn:
+   libsql ném lỗi thường. Seed: S1, S5. Bài cũ dựa admin/admin123 chạy lại trên HEAD: BAOMATPOS1 70/0 · DANGNHAP2 64/0 · NDAPI1 90/0 · P26c 159/0 · KETNOI1 102/0.
+4. K1 — số dòng trang_thai.md đúng. Sai: chú thích database.js:1479 "TypedArray"; ke_hoach §7.
+5. Đường tiền: không đụng.  6. P1: không sửa client/src/.
+7. Sửa bài cũ thu_NDAPI1.js A2: hợp LUAT §6.8; tái hiện độc lập: bài mới trên index.js gốc "thêm 27" ĐỎ; trên HEAD 25 XANH; bài GỐC trên HEAD "khớp 215"
+   ĐỎ → bài sửa thường, không thuộc "## Bài thử cũ sửa".
+8. Đơn giản: database.js:1490 status 400 hầu như không route nào đọc — ghi rõ "route trả 500 lời chung"; :1484 isView → instanceof Uint8Array;
+   thu_BAOMATPOS2.js:44–58, :60–85 thân if không thụt lề (nit). Độ lớn hợp ngân sách.
+
+NGHIỆM THU:    6/7 mục có bằng chứng · mục thiếu: A5
+- A1: S1–S5. A2: T1, K1/K1b/K2/K2b (còn lỗ TypedArray). A3: đỏ gốc 8 hỏng; T2d/T2e sống. A4: 12 đột biến BẮT.
+- Yêu cầu thêm 1: S2b. Yêu cầu thêm 2: BV-IN-MAT-KHAU-KHOI-DONG BẮT.
+- A5: npm test 156/0 chưa ghi; --day-du không bằng chứng; /soat-bao-mat, cong.js chay chưa tới.
+
+CHƯA SOÁT ĐƯỢC: Turso thật (HTTP/hrana với kiểu lạ). Dữ liệu production. --day-du (không chạy). cong.js chay.
+
+BÀI HỌC:
+- KHOÁ: danh sách trắng kiểu tham số phải có ca cho TỪNG lớp con mà điều kiện cho qua (TypedArray khác Uint8Array, DataView), kèm đột biến "nới phép".
+- NGUYÊN TẮC (K1): danh sách "cho qua" chỉ được gồm kiểu ĐÃ ĐO; vị từ rộng (ArrayBuffer.isView) là khẳng định chưa đo cho mọi thành viên.
+- NGUYÊN TẮC (K6): commit đổi một file mà bài cũ khoá theo danh sách trắng thì chạy npm test TRƯỚC commit đó (cbad9f2a → 619e3363).
+```
+(Phiên chính rút gọn mục "ĐÃ SOÁT THEO MỤC" về cùng nội dung; các mục kết luận, lỗi, nghi ngờ, nghiệm thu chép nguyên.)
+
+## Vòng sửa 1 (theo soát vòng 1)
+(đang làm)
+
 ## Câu hỏi
 (chưa có)

@@ -41,8 +41,10 @@ if (process.argv.includes('--con-kieu')) {
     const kq = { chan: {}, ghi: {} };
     const phan = process.argv[process.argv.indexOf('--con-kieu') + 1];   // 'la' (T1) | 'tot' (K) — hai tiến trình: T1 sập trên gốc không kéo K đỏ theo
     // T1 — mỗi kiểu lạ × ba đường (query, run, giao dịch)
-    if (phan === 'la') {
-    const LA = { obj: { a: 1 }, rong: {}, mang: [], mang1: [1], ham: () => 1, sym: Symbol('x') };
+    if (phan === 'la' || phan === 'la2') {
+    // la2 (T1b): TypedArray khác Uint8Array + DataView — libsql cũng SIGABRT (soát vòng 1 đo); chỉ Buffer / Uint8Array / ArrayBuffer được qua
+    const LA = phan === 'la' ? { obj: { a: 1 }, rong: {}, mang: [], mang1: [1], ham: () => 1, sym: Symbol('x') }
+      : { f64: new Float64Array([1]), i16: new Int16Array([1]), dv: new DataView(new ArrayBuffer(2)) };
     for (const [ten, v] of Object.entries(LA)) {
       for (const duong of ['query', 'run', 'tx']) {
         let code = 'KHONG_NEM';
@@ -212,6 +214,11 @@ async function main() {
     ca('T1 object / {} / [] / [1] / hàm / Symbol × query, run, giao dịch → lỗi code THAM_SO_SQL_SAI status 400, tiến trình KHÔNG sập, không dòng nào được ghi',
       con.status === 0 && chan.length === 18 && chan.every(([, c]) => c === 'THAM_SO_SQL_SAI 400') && Number(kq.la_khong_ghi) === 0,
       [con.status, con.signal, chan.filter(([, c]) => c !== 'THAM_SO_SQL_SAI 400').slice(0, 6), kq.la_khong_ghi, String(con.stderr).slice(-160)]);
+    const la2 = chayCon('la2');
+    const chan2 = Object.entries(la2.kq.chan);
+    ca('T1b Float64Array / Int16Array / DataView × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập, không dòng nào được ghi',
+      la2.con.status === 0 && chan2.length === 9 && chan2.every(([, c]) => c === 'THAM_SO_SQL_SAI 400') && Number(la2.kq.la_khong_ghi) === 0,
+      [la2.con.status, la2.con.signal, chan2.filter(([, c]) => c !== 'THAM_SO_SQL_SAI 400').slice(0, 6), la2.kq.la_khong_ghi, String(la2.con.stderr).slice(-160)]);
     const tot = chayCon('tot');
     const g = tot.kq.ghi;
     ca('K0 tiến trình con kiểu hợp lệ thoát 0', tot.con.status === 0, [tot.con.status, tot.con.signal, String(tot.con.stderr).slice(-160)]);
