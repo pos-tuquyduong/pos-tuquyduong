@@ -128,16 +128,14 @@ async function main() {
 
   console.log('\nTHỬ KHO-SUA-LOAT-2 — "Đang có" sửa hàng loạt (một giao dịch) · chọn tất cả · sắp theo tên');
   datGio('2026-12-04T08:00:00');
-  const taoNL = async (ten, chip, gia) => {
-    const r = await goi('chu', 'POST', '/kho/nguyen-lieu', { ten, don_vi: chip });
-    await ghiDb('UPDATE kho_nguyen_lieu SET gia_nhap = ? WHERE id = ?', [gia, Number(r.id)]);
-    return Number(r.id);
-  };
-  const A = await taoNL('Táo đỏ', 'g', 180000);
-  const B = await taoNL('Kỷ tử', 'g', 240000);
-  const C = await taoNL('Đường phèn', 'g', 40000);
-  const D = await taoNL('Ống hút', 'cái', 300);
+  const taoNL = async (ten, chip) => Number((await goi('chu', 'POST', '/kho/nguyen-lieu', { ten, don_vi: chip })).id);
+  const A = await taoNL('Táo đỏ', 'g');
+  const B = await taoNL('Kỷ tử', 'g');
+  const C = await taoNL('Đường phèn', 'g');
+  const D = await taoNL('Ống hút', 'cái');
   const pA = await nhan(A, 3), pB = await nhan(B, 0.5), pC = await nhan(C, 1), pD = await nhan(D, 100);
+  // giá đặt SAU phiếu nhận (nhận hàng có giá tự kéo giá nhập theo lô mới — KHO-THE-1 1A)
+  for (const [id, gia] of [[A, 180000], [B, 240000], [C, 40000], [D, 300]]) await ghiDb('UPDATE kho_nguyen_lieu SET gia_nhap = ? WHERE id = ?', [gia, id]);
   k('S0 dựng: 4 nguyên liệu (3 chip g = lưu kg / hiện g · 1 chip cái) + phiếu nhận Táo 3 kg · Kỷ tử 0,5 kg · Đường 1 kg · Ống hút 100',
     [A, B, C, D].every((x) => x > 0) && [pA, pB, pC, pD].every((r) => r.status === 200) && (await tonNL(A)) === 3, js([pA.status, pB.status, await tonNL(A)]));
   const nl0 = await mot('SELECT don_vi_luu, don_vi_hien, he_so_doi FROM kho_nguyen_lieu WHERE id = ?', [A]);
