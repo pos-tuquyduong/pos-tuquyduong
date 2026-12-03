@@ -29,7 +29,7 @@ DOT_BIEN = [
   ('VS-LOI-TU-IN-LAI', [(H, "[ok ? 'da_in' : 'loi',", "[ok ? 'da_in' : 'cho',", 1)], r'✗ B9 ', 'P17'),
   ('VS-IN-TAY-KHONG-DANH-DAU', [(H, "SET trang_thai = 'in_tay', xu_ly_boi = ?", "SET trang_thai = 'cho', xu_ly_boi = ?", 1)], r'✗ B13 ', 'P17'),
   ('VS-TAM-DUNG-CHAN-CA-QUAY', [(H, "AND (? = 0 OR l.nguon <> 'app')", "AND (? = 0)", 1)], r'✗ B15 ', 'P17'),
-  ('VS-NHAN-KHONG-KIEM-CHANGES', [(H, "[getNow(), l.id])).changes !== 1) continue;", "[getNow(), l.id])).changes !== 1 && false) continue;", 1)], r'✗ B8b ', 'P17'),
+  ('VS-NHAN-KHONG-KIEM-CHANGES', [(H, "[getNow(), l.id])).changes !== 1) continue;", "[getNow(), l.id])).changes !== 1 && false) continue;", 1)], r'✗ C9 ', 'P17'),
   ('VS-LAN-KHONG-TANG', [(H, 'const lan = cu + 1;', 'const lan = 1;', 1)], r'✗ B10 ', 'P17'),
   ('BV-DANG-IN-QUA-HAN', [(H, "WHERE trang_thai = 'dang_in' AND nhan_luc < ?", "WHERE 0 AND trang_thai = 'dang_in' AND nhan_luc < ?", 1)], r'✗ B11 ', 'P17'),
   ('VS-QUA-HAN-SAI-MOC', [(H, 'truGiay(DANG_IN_TOI_DA_GIAY)', 'truGiay(30)', 1)], r'✗ B11b ', 'P17'),

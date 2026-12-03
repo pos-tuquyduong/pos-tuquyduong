@@ -406,6 +406,9 @@ async function main() {
       && /if \(dungTram\) \{\s*const ok = await guiTram\(\);[\s\S]{0,160}?return;\s*\}/.test(ip) && /useState\(epTrinhDuyet \? null : undefined\)/.test(ip));
     const ve = doc(path.join(CS, 'pages', 'TramIn', 'VeTrang.jsx'));
     k('C7 VeTrang.jsx không gọi máy chủ (không api / fetch) — trạm bơm dữ liệu vào trang', ve !== '' && !/\bfetch\(|utils\/api/.test(ve));
+    const hd = doc(path.join(SV, 'utils', 'hangDoiIn.js'));
+    k("C9 nhận lệnh = câu ghi CÓ ĐIỀU KIỆN trang_thai = 'cho' + kiểm changes === 1 (B8b đua không tất định — phép tĩnh này khoá đột biến bỏ kiểm)",
+      /run\("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = \? WHERE id = \? AND trang_thai = 'cho'", \[getNow\(\), l\.id\]\)\)\.changes !== 1\) continue;/.test(hd));
     k("C8 kiem_tra_truoc_khi_giao.js chạy bài này và bài trạm", /chayBaiThat\('cong_cu\/thu_P17\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js')))
       && /chayBaiThat\('tram_in\/thu_tram\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
   });
