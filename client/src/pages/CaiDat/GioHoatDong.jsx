@@ -55,8 +55,8 @@ export default function GioHoatDong() {
   useEffect(() => { tai(); }, []);
 
   const suaNgay = (t, truong, v) => setLich((cu) => ({ ...cu, [t]: { ...cu[t], [truong]: v } }));
-  // Chọn "Từ ngày" mà "Đến ngày" còn trống → điền luôn cùng ngày (nghỉ một ngày chỉ cần một lần chọn).
-  const suaNghi = (i, truong, v) => setNgayNghi((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v, ...(truong === 'tu' && !d.den ? { den: v } : {}) } : d)));
+  // Chọn "Từ ngày" mà "Đến ngày" còn trống (hoặc đang bằng "Từ ngày" cũ) → "Đến ngày" theo luôn: nghỉ một ngày chỉ cần một lần chọn.
+  const suaNghi = (i, truong, v) => setNgayNghi((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v, ...(truong === 'tu' && (!d.den || d.den === d.tu) ? { den: v } : {}) } : d)));
   const suaDacBiet = (i, truong, v) => setDacBiet((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v } : d)));
 
   const luu = async () => {

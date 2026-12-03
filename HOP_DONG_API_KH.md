@@ -389,11 +389,11 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   `ket_thuc` `null`, `phan_tram` 0, `mon` `[]`.
 - **Giờ hoạt động:** `bay_gio` = giờ VN của máy chủ (App lấy "bây giờ" ở đây). `dang_mo` = quán đang mở THẬT theo lịch; `nhan_don` = còn nhận
   đơn App (đã trừ "ngừng nhận đơn trước giờ đóng N phút"; ca sau mở đúng lúc / trước khi ca này đóng VÀ đóng muộn hơn — vd chưa cài lịch — thì tính theo giờ đóng của cả chuỗi) — KH-MUA-1 chặn theo `nhan_don`. `hom_nay` = ca đang mở, không thì ca bắt đầu
-  hôm nay; `dong` là giờ đóng thật (qua nửa đêm thì là ngày hôm sau; ca sau nối liền / chồng lên thì là giờ đóng của cả chuỗi — cùng mốc `nhan_don` dùng); chưa cài lịch / nghỉ → `null`. `mo_lai_luc` chỉ có khi `dang_mo:
+  hôm nay; `dong` là giờ đóng thật (qua nửa đêm thì là ngày hôm sau; ca sau nối liền / chồng lên thì là giờ đóng của cả chuỗi — cùng mốc `nhan_don` dùng); chưa cài lịch / nghỉ → `null` (trừ khi hôm nay là ngày giờ đặc biệt của quầy: có `hom_nay` dù chưa cài lịch tuần). `mo_lai_luc` chỉ có khi `dang_mo:
   false`. `thong_bao` = câu ngoài giờ đã điền giờ mở lại (không tìm được giờ mở lại → điền `(chưa có lịch)`); đang mở → `''`. `thu` 2–7 = Thứ Hai–Thứ Bảy, 8 = Chủ nhật; `mo / dong` dạng
   `HH:mm`, `null` khi nghỉ hoặc chưa cài lịch. `ngay_nghi` chỉ gồm ngày từ hôm nay trở đi — kỳ nghỉ nhiều ngày ("từ – đến" của quầy, v27) được bung thành TỪNG NGÀY cùng dạng cũ `{ ngay, ly_do }`, xếp theo ngày, mỗi ngày một lần. Chưa cài gì → mở cả ngày, `thong_bao` rỗng.
   `dang_mo` / `nhan_don` / `hom_nay` / `mo_lai_luc` đã tính cả ngày nghỉ "từ – đến" và ngày giờ đặc biệt (mở muộn / đóng sớm) của quầy — App không phải tự tính.
-  `bao_nghi` (v27) = câu báo kỳ nghỉ SẮP TỚI đã điền sẵn (vd "Quán nghỉ Tết từ 28/01 đến 03/02 — hẹn gặp lại!"): có khi kỳ nghỉ bắt đầu trong 1…N ngày tới
+  `bao_nghi` (v27) = câu báo kỳ nghỉ SẮP TỚI đã điền sẵn (vd "Quán nghỉ Tết từ 28/01 đến 03/02 — hẹn gặp lại!"): có khi kỳ nghỉ bắt đầu trong 1…N ngày tới (kỳ = các ngày nghỉ liền nhau, gộp cả dòng cũ mỗi ngày một dòng)
   (N = Cài đặt "Báo trước", mặc định 3, 0 = tắt); kỳ nghỉ đang diễn ra / không có kỳ nào trong N ngày / câu để trống → `''` (App hiện thì hiện khi khác `''`).
   Quầy KHÔNG bị chặn theo giờ hoạt động.
 

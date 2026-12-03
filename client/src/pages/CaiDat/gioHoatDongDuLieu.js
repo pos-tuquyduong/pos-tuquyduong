@@ -1,6 +1,9 @@
 // NGHI-LE-1 — dữ liệu của màn "Giờ hoạt động": nạp ↔ lưu hai danh sách (kỳ nghỉ, ngày giờ đặc biệt) + kiểm ô trước khi gửi.
 // Máy chủ vẫn kiểm lại (server/utils/gioHoatDong.js kiemCaiDat) — ở đây chỉ để báo đỏ sớm, đúng chỗ, bằng lời dễ hiểu.
+import { congNgay } from '../../utils/ngayVN.js';
+
 const BAO_TRUOC_TOI_DA = 30;
+const NGHI_TOI_DA_NGAY = 60;   // cùng số với máy chủ (gioHoatDong.js NGHI_TOI_DA_NGAY) — máy chủ vẫn là người quyết
 
 const docDs = (s) => { try { const v = JSON.parse(s || '[]'); return Array.isArray(v) ? v.filter(Boolean) : []; } catch { return []; } };
 const cat = (s) => String(s || '').trim();
@@ -12,6 +15,7 @@ export const loiNghi = (ds) => {
   for (const d of ds.filter((x) => x.tu || x.den)) {
     if (!d.tu || !d.den) return 'Mỗi kỳ nghỉ cần chọn đủ "Từ ngày" và "Đến ngày"';
     if (d.tu > d.den) return '"Đến ngày" phải cùng hoặc sau "Từ ngày"';
+    if (d.den > congNgay(d.tu, NGHI_TOI_DA_NGAY - 1)) return `Một kỳ nghỉ tối đa ${NGHI_TOI_DA_NGAY} ngày — chia thành hai kỳ`;
   }
   return null;
 };

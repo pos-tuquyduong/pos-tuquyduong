@@ -51,7 +51,31 @@ DOT_BIEN = [
   ('VS-BAO-CA-NGAY-BAT-DAU', [(HD, 'd.tu > hom && d.tu <= han', 'd.tu >= hom && d.tu <= han', 1)], r'✗ A4 ngày kỳ nghỉ BẮT ĐẦU'),
   ('VS-BAO-THIEU-MOT-NGAY', [(HD, 'd.tu <= han', 'd.tu < han', 1)], r'✗ A4 '),
   ('VS-BAO-THUA-MOT-NGAY', [(HD, 'd.tu <= han', 'd.tu <= congNgay(han, 1)', 1)], r'✗ A4 '),
-  ('VS-BAO-KHONG-SAP-XEP', [(HD, ".sort((a, b) => (a.tu < b.tu ? -1 : 1))[0]", '[0]', 1)], r'✗ A4 nhiều kỳ'),
+  ('VS-BAO-KHONG-SAP-XEP', [(HD, '[...ds].sort((a, b) => (a.tu < b.tu ? -1 : 1))', '[...ds]', 1)], r'✗ A4 nhiều kỳ'),
+  # ── vòng sửa 1 (soát lần 1): gộp ngày liền kề thành MỘT kỳ, các ngưỡng / phép còn sống ──
+  ('VS-GOP-KHONG-LIEN-KE', [(HD, 'd.tu <= congNgay(cuoi.den, 1)', 'd.tu <= cuoi.den', 1)], r'✗ A4 7 dòng'),
+  ('VS-GOP-NOI-QUA-TAY', [(HD, 'd.tu <= congNgay(cuoi.den, 1)', 'd.tu <= congNgay(cuoi.den, 2)', 1)], r'✗ A4 hai kỳ cách nhau'),
+  ('VS-GOP-GIU-DEN-DAU', [(HD, 'if (d.den > cuoi.den) cuoi.den = d.den; ', '', 1)], r'✗ A4 kỳ chồng nhau'),
+  ('VS-NGHI-LY-DO-100', [(HD, "typeof d.ly_do === 'string' && d.ly_do.length <= 200 && !(d.ngay", "typeof d.ly_do === 'string' && d.ly_do.length <= 100 && !(d.ngay", 1)], r'✗ B1 NHẬN lý do'),
+  ('VS-DAC-BIET-LY-DO-100', [(HD, "typeof d.ly_do === 'string' && d.ly_do.length <= 200)) ||", "typeof d.ly_do === 'string' && d.ly_do.length <= 100)) ||", 1)], r'✗ B2 NHẬN lý do'),
+  ('VS-NGHI-NHAN-THIEU-LY-DO', [(HD, "typeof d.ly_do === 'string' && d.ly_do.length <= 200 && !(d.ngay", "(d.ly_do || '').length <= 200 && !(d.ngay", 1)], r'✗ B1 từ chối dòng thiếu ly_do'),
+  ('VS-DAC-BIET-NHAN-THIEU-LY-DO', [(HD, "typeof d.ly_do === 'string' && d.ly_do.length <= 200)) ||", "(d.ly_do || '').length <= 200)) ||", 1)], r'✗ B2 '),
+  ('VS-DOC-LY-DO-UNDEFINED', [(HD, "ly_do: typeof d.ly_do === 'string' ? d.ly_do : ''", 'ly_do: d.ly_do', 1)], r'✗ A[34] '),
+  ('VS-CAU-KHONG-TRIM', [(HD, ".replace(/ {2,}/g, ' ').trim()", ".replace(/ {2,}/g, ' ')", 1)], r'✗ A4 câu "\{ly_do\} nghỉ"'),
+  ('VS-BUNG-DONG-SAU-DE', [(HD, 'if (!theoNgay.has(ngay)) theoNgay.set(ngay, d.ly_do)', 'theoNgay.set(ngay, d.ly_do)', 1)], r'✗ A3 hai dòng chồng ngày'),
+  ('BV-HOPDONG-CAU-HOM-NAY-CU', [(MD, '(trừ khi hôm nay là ngày giờ đặc biệt của quầy: có `hom_nay` dù chưa cài lịch tuần)', '', 1)], r'✗ E1 câu mô tả'),
+  ('VS-UI-DAC-BIET-KHONG-BO-DONG-TRONG', [(DL, 'luuDacBiet = (ds) => ds.filter((d) => d.ngay || d.mo || d.dong).map(', 'luuDacBiet = (ds) => ds.map(', 1)], r'✗ D3 '),
+  ('VS-UI-DAC-BIET-LY-DO-KHONG-CAT', [(DL, 'dong: d.dong, ly_do: cat(d.ly_do) }));', 'dong: d.dong, ly_do: d.ly_do }));', 1)], r'✗ D3 '),
+  ('VS-UI-NGHI-THIEU-TU-KHONG-BAO', [(DL, 'if (!d.tu || !d.den) return', 'if (!d.den) return', 1)], r'✗ D2 '),
+  ('VS-UI-DAC-BIET-THIEU-NGAY-KHONG-BAO', [(DL, "    if (!d.ngay) return 'Mỗi ngày đặc biệt cần chọn ngày';\n", '', 1)], r'✗ D2 '),
+  ('VS-UI-DAC-BIET-THIEU-DONG-KHONG-BAO', [(DL, 'if (!d.mo || !d.dong) return', 'if (!d.mo) return', 1)], r'✗ D2 '),
+  ('VS-UI-NGHI-KIEM-CA-DONG-TRONG', [(DL, 'for (const d of ds.filter((x) => x.tu || x.den)) {', 'for (const d of ds) {', 1)], r'✗ D2 '),
+  ('VS-UI-DAC-BIET-KIEM-CA-DONG-TRONG', [(DL, 'const co = ds.filter((d) => d.ngay || d.mo || d.dong);', 'const co = ds;', 1)], r'✗ D2 '),
+  ('VS-UI-DOC-KHONG-LOC-PHAN-TU-RONG', [(DL, 'Array.isArray(v) ? v.filter(Boolean) : []', 'Array.isArray(v) ? v : []', 1)], r'✗ D'),
+  ('VS-UI-NGHI-61-NGAY-KHONG-BAO', [(DL, 'congNgay(d.tu, NGHI_TOI_DA_NGAY - 1)', 'congNgay(d.tu, NGHI_TOI_DA_NGAY)', 1)], r'✗ D2 '),
+  ('VS-UI-NGHI-CHAN-60-NGAY', [(DL, 'congNgay(d.tu, NGHI_TOI_DA_NGAY - 1)', 'congNgay(d.tu, NGHI_TOI_DA_NGAY - 2)', 1)], r'✗ D2 '),
+  ('BV-MAN-DEN-KHONG-THEO-TU-DOI', [(MAN, '(!d.den || d.den === d.tu)', '(!d.den)', 1)], r'✗ D5 '),
+  ('BV-MAN-DEN-KHONG-TU-DIEN', [(MAN, '(!d.den || d.den === d.tu)', '(false)', 1)], r'✗ D5 '),
   ('VS-BAO-MAC-DINH-0', [(HD, 'Number(m.gio_hd_bao_truoc_ngay) : BAO_TRUOC_MAC_DINH;', 'Number(m.gio_hd_bao_truoc_ngay) : 0;', 1)], r'✗ A4 '),
   ('VS-BAO-NHAN-31', [(HD, 'Number(m.gio_hd_bao_truoc_ngay) <= BAO_TRUOC_TOI_DA ?', 'Number(m.gio_hd_bao_truoc_ngay) <= 31 ?', 1)], r'✗ A4 N hỏng'),
   ('VS-CAU-KHONG-GON-KHOANG-TRANG', [(HD, ".replace(/ {2,}/g, ' ').trim()", '', 1)], r'✗ A4 lý do rỗng'),
@@ -91,6 +115,8 @@ def ban_sao(thay, goc=False):
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
   os.makedirs(os.path.join(tmp, 'client', 'src', 'pages'))
   shutil.copytree(os.path.join(GOC, 'client', 'src', 'pages', 'CaiDat'), os.path.join(tmp, 'client', 'src', 'pages', 'CaiDat'))
+  os.makedirs(os.path.join(tmp, 'client', 'src', 'utils'))
+  shutil.copy(os.path.join(GOC, 'client', 'src', 'utils', 'ngayVN.js'), os.path.join(tmp, 'client', 'src', 'utils', 'ngayVN.js'))   # gioHoatDongDuLieu.js nhập congNgay
   shutil.copy(os.path.join(GOC, MD), os.path.join(tmp, MD))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))

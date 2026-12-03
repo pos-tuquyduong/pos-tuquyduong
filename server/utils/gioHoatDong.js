@@ -94,7 +94,7 @@ function docCaiDat(m) {
   return {
     lich: lich && typeof lich === 'object' && THU.every((t) => !loiNgayLich(lich[t])) ? lich : null,
     ngayNghi: docDanhSach(m.gio_hd_ngay_nghi).map(chuanHoaNghi).filter(Boolean),
-    ngayDacBiet: docDanhSach(m.gio_hd_ngay_dac_biet).filter(dongDacBietDoc).map((d) => ({ ngay: d.ngay, mo: d.mo, dong: d.dong })),
+    ngayDacBiet: docDanhSach(m.gio_hd_ngay_dac_biet).filter(dongDacBietDoc),
     baoTruocNgay: baoTruoc,
     cauBaoNghi: typeof m.gio_hd_cau_bao_nghi === 'string' ? m.gio_hd_cau_bao_nghi : CAU_BAO_NGHI_MAC_DINH,
     thongBao: typeof m.gio_hd_thong_bao === 'string' ? m.gio_hd_thong_bao : '',
@@ -161,13 +161,24 @@ function dangMo(bayGio, cd) {
 }
 
 /** 'HH:mm' nếu mở lại cùng ngày, không thì 'HH:mm DD/MM'. */
-const inGioMoLai = (gio, ngay) => gio.slice(11, 16) + (gio.slice(0, 10) === ngay ? '' : ` ${gio.slice(8, 10)}/${gio.slice(5, 7)}`);
+const inGioMoLai = (gio, ngay) => gio.slice(11, 16) + (gio.slice(0, 10) === ngay ? '' : ` ${ddMM(gio.slice(0, 10))}`);
 
-/** Kỳ nghỉ (một dòng) BẮT ĐẦU sớm nhất trong 1…N ngày tới → câu báo đã điền; không có / N = 0 / câu rỗng → ''. Ngày bắt đầu = hôm nay: quán đã nghỉ,
- *  `thong_bao` ngoài giờ lo. Tính theo NGÀY, không theo giờ trong ngày. */
+/** Kỳ nghỉ = dãy ngày nghỉ LIỀN NHAU: gộp các dòng chồng / sát nhau (dữ liệu cũ ở quầy là mỗi ngày một dòng { ngay } — Tết 7 ngày phải báo
+ *  "từ 28/01 đến 03/02", không phải 7 kỳ một ngày); lý do lấy của dòng đầu. Trả về xếp theo ngày bắt đầu. */
+function gopKyNghi(ds) {
+  const ky = [];
+  for (const d of [...ds].sort((a, b) => (a.tu < b.tu ? -1 : 1))) {
+    const cuoi = ky[ky.length - 1];
+    if (cuoi && d.tu <= congNgay(cuoi.den, 1)) { if (d.den > cuoi.den) cuoi.den = d.den; } else ky.push({ ...d });
+  }
+  return ky;
+}
+
+/** Kỳ nghỉ BẮT ĐẦU sớm nhất trong 1…N ngày tới → câu báo đã điền; không có / N = 0 / câu rỗng → ''. Ngày bắt đầu = hôm nay (hay kỳ đã bắt đầu từ trước):
+ *  quán đã nghỉ, `thong_bao` ngoài giờ lo. Tính theo NGÀY, không theo giờ trong ngày. */
 function baoNghi(bayGio, cd) {
   const hom = bayGio.slice(0, 10), han = congNgay(hom, cd.baoTruocNgay);
-  const ky = cd.ngayNghi.filter((d) => d.tu > hom && d.tu <= han).sort((a, b) => (a.tu < b.tu ? -1 : 1))[0];
+  const ky = gopKyNghi(cd.ngayNghi).find((d) => d.tu > hom && d.tu <= han);
   if (!ky) return '';
   return cd.cauBaoNghi.replace(/\{tu\}/g, () => ddMM(ky.tu)).replace(/\{den\}/g, () => ddMM(ky.den)).replace(/\{ly_do\}/g, () => ky.ly_do).replace(/ {2,}/g, ' ').trim();
 }

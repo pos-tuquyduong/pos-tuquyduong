@@ -153,8 +153,26 @@ async function main() {
       J(bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12', ly_do: '' }])));
     k('A4 câu để trống → không báo', bt('2026-11-07', { gio_hd_cau_bao_nghi: '' }) === '');
     k('A4 dòng cũ { ngay } cũng báo', bt('2026-11-08', {}, [{ ngay: '2026-11-10', ly_do: 'Giỗ' }]) === 'Quán nghỉ Giỗ từ 10/11 đến 10/11 — hẹn gặp lại!');
-    k('A4 nhiều kỳ: báo kỳ BẮT ĐẦU sớm nhất trong N ngày (dù xếp sau)',
-      bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-13', ly_do: 'B' }, { tu: '2026-11-09', den: '2026-11-09', ly_do: 'A' }]) === 'Quán nghỉ A từ 09/11 đến 09/11 — hẹn gặp lại!');
+    k('A4 nhiều kỳ CÁCH NHAU: báo kỳ BẮT ĐẦU sớm nhất trong N ngày (dù xếp sau)',
+      bt('2026-11-07', { gio_hd_bao_truoc_ngay: '5' }, [{ tu: '2026-11-11', den: '2026-11-13', ly_do: 'B' }, { tu: '2026-11-09', den: '2026-11-09', ly_do: 'A' }])
+        === 'Quán nghỉ A từ 09/11 đến 09/11 — hẹn gặp lại!');
+    // dữ liệu cũ THẬT ở production: mỗi ngày một dòng { ngay } — Tết 10/11 → 16/11 nhập 7 dòng liền nhau phải báo MỘT kỳ
+    const bayDong = [10, 11, 12, 13, 14, 15, 16].map((n) => ({ ngay: `2026-11-${n}`, ly_do: 'Tết' }));
+    k('A4 7 dòng cũ { ngay } liền nhau = MỘT kỳ: "từ 10/11 đến 16/11" (không phải "từ 10/11 đến 10/11")', bt('2026-11-07', {}, bayDong) === 'Quán nghỉ Tết từ 10/11 đến 16/11 — hẹn gặp lại!', J(bt('2026-11-07', {}, bayDong)));
+    k('A4 kỳ chồng nhau / liền kề gộp thành một; lý do lấy của dòng ĐẦU; ngày cuối lấy xa nhất',
+      bt('2026-11-07', {}, [{ tu: '2026-11-11', den: '2026-11-12', ly_do: 'B' }, { tu: '2026-11-09', den: '2026-11-13', ly_do: 'A' }, { tu: '2026-11-14', den: '2026-11-14', ly_do: 'C' }, { tu: '2026-11-10', den: '2026-11-10', ly_do: 'D' }])
+        === 'Quán nghỉ A từ 09/11 đến 14/11 — hẹn gặp lại!');
+    k('A4 hai kỳ cách nhau đúng 1 ngày mở (13 → 15) KHÔNG gộp: báo kỳ đầu', bt('2026-11-08', {}, [{ tu: '2026-11-10', den: '2026-11-13', ly_do: 'A' }, { tu: '2026-11-15', den: '2026-11-16', ly_do: 'B' }])
+      === 'Quán nghỉ A từ 10/11 đến 13/11 — hẹn gặp lại!');
+    k('A4 kỳ đang diễn ra nối liền kỳ sắp tới (đang nghỉ 08–09, kỳ 10–12 liền sau): báo cả kỳ gộp? KHÔNG — kỳ gộp đã bắt đầu từ 08 nên không báo',
+      bt('2026-11-09', {}, [{ tu: '2026-11-08', den: '2026-11-09', ly_do: 'A' }, { tu: '2026-11-10', den: '2026-11-12', ly_do: 'B' }]) === '');
+    k('A4 dòng thiếu ly_do (nhập tay) → câu không in "undefined"', bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12' }]) === 'Quán nghỉ từ 10/11 đến 12/11 — hẹn gặp lại!', J(bt('2026-11-07', {}, [{ tu: '2026-11-10', den: '2026-11-12' }])));
+    k('A4 câu "{ly_do} nghỉ" mà lý do rỗng → "nghỉ" (không dấu cách đầu)', bt('2026-11-07', { gio_hd_cau_bao_nghi: '{ly_do} nghỉ' }, [{ tu: '2026-11-10', den: '2026-11-12', ly_do: '' }]) === 'nghỉ');
+    k('A3 hai dòng chồng ngày: ngày trùng giữ LÝ DO của dòng ĐẦU',
+      bang(HD.traGioHoatDong('2026-11-02T10:00:00', cd({ gio_hd_ngay_nghi: J([{ tu: '2026-11-03', den: '2026-11-04', ly_do: 'a' }, { tu: '2026-11-04', den: '2026-11-05', ly_do: 'b' }]) })).ngay_nghi,
+        [{ ngay: '2026-11-03', ly_do: 'a' }, { ngay: '2026-11-04', ly_do: 'a' }, { ngay: '2026-11-05', ly_do: 'b' }]));
+    k('A3 dòng nghỉ thiếu ly_do (nhập tay) → ngay_nghi ra ly_do "" (không undefined)', bang(HD.traGioHoatDong('2026-11-02T10:00:00', cd({ gio_hd_ngay_nghi: J([{ tu: '2026-11-03', den: '2026-11-03' }]) })).ngay_nghi,
+      [{ ngay: '2026-11-03', ly_do: '' }]));
     k('A4 qua năm: 28/12 → 03/01 chọn đúng', HD.traGioHoatDong('2026-12-26T08:00:00', cd({ gio_hd_ngay_nghi: J([{ tu: '2026-12-28', den: '2027-01-03', ly_do: 'Tết dương' }]) })).bao_nghi
       === 'Quán nghỉ Tết dương từ 28/12 đến 03/01 — hẹn gặp lại!');
     k('A4 ngày đặc biệt KHÔNG sinh câu báo nghỉ', bt('2026-11-07', {}, []) === '' && HD.traGioHoatDong('2026-11-07T08:00:00', db([{ ngay: '2026-11-09', mo: '10:00', dong: '20:00', ly_do: '' }])).bao_nghi === '');
@@ -175,6 +193,10 @@ async function main() {
     k('B1 từ chối thiếu den · thiếu tu', typeof nghi([{ tu: '2026-11-03', ly_do: 'x' }]) === 'string' && typeof nghi([{ den: '2026-11-03', ly_do: 'x' }]) === 'string');
     k('B1 từ chối dòng pha hai dạng { ngay, tu, den }', typeof nghi([{ ngay: '2026-11-03', tu: '2026-11-03', den: '2026-11-04', ly_do: 'x' }]) === 'string');
     k('B1 từ chối lý do > 200 ký tự (dòng mới)', typeof nghi([{ tu: '2026-11-03', den: '2026-11-04', ly_do: 'x'.repeat(201) }]) === 'string');
+    k('B1 NHẬN lý do đúng 200 ký tự (dòng mới và dòng cũ)', nghi([{ tu: '2026-11-03', den: '2026-11-04', ly_do: 'x'.repeat(200) }, { ngay: '2026-11-07', ly_do: 'x'.repeat(200) }]) === null);
+    k('B1 từ chối dòng thiếu ly_do (màn luôn gửi, kể cả rỗng)', typeof nghi([{ tu: '2026-11-03', den: '2026-11-04' }]) === 'string' && typeof nghi([{ ngay: '2026-11-03' }]) === 'string');
+    k('B2 NHẬN lý do đúng 200 ký tự · từ chối thiếu ly_do', dbiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'x'.repeat(200) }]) === null
+      && typeof dbiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00' }]) === 'string');
     k('B1 từ chối không phải danh sách', typeof nghi({ tu: '2026-11-03' }) === 'string');
     k('B2 nhận ngày đặc biệt hợp lệ (cả qua nửa đêm)', dbiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'x' }, { ngay: '2026-11-04', mo: '18:00', dong: '01:00', ly_do: '' }]) === null);
     k('B2 nhận danh sách rỗng', dbiet([]) === null);
@@ -270,6 +292,15 @@ async function main() {
       && typeof M.loiDacBiet([{ ngay: '2026-11-03', mo: '', dong: '10:00', ly_do: '' }]) === 'string'
       && typeof M.loiDacBiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: '' }, { ngay: '2026-11-03', mo: '11:00', dong: '20:00', ly_do: '' }]) === 'string'
       && M.loiDacBiet([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: '' }]) === null);
+    k('D2 loiNghi: thiếu "Từ ngày" (chỉ có đến) → câu lỗi', typeof M.loiNghi([{ tu: '', den: '2026-11-03', ly_do: '' }]) === 'string');
+    k('D2 loiNghi: tối đa 60 ngày (60 hợp lệ · 61 báo đỏ ĐÚNG ô, không đợi máy chủ)', M.loiNghi([{ tu: '2026-11-01', den: '2026-12-30', ly_do: '' }]) === null
+      && typeof M.loiNghi([{ tu: '2026-11-01', den: '2026-12-31', ly_do: '' }]) === 'string');
+    k('D2 loiNghi / loiDacBiet bỏ qua dòng hoàn toàn trống', M.loiNghi([{ tu: '', den: '', ly_do: '' }]) === null && M.loiDacBiet([{ ngay: '', mo: '', dong: '', ly_do: '' }]) === null);
+    k('D2 loiDacBiet: thiếu ngày · thiếu giờ đóng → câu lỗi', typeof M.loiDacBiet([{ ngay: '', mo: '10:00', dong: '20:00', ly_do: '' }]) === 'string'
+      && typeof M.loiDacBiet([{ ngay: '2026-11-03', mo: '10:00', dong: '', ly_do: '' }]) === 'string');
+    k('D3 đặc biệt: dòng hoàn toàn trống bị bỏ khi lưu (bấm "Thêm" rồi để trống không làm Lưu báo lỗi) · lý do cắt khoảng trắng',
+      bang(M.luuDacBiet([{ ngay: '', mo: '', dong: '', ly_do: '' }, { ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: ' Mở muộn ' }]), [{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'Mở muộn' }]));
+    k('D1 dữ liệu có phần tử rỗng / không phải đối tượng (nhập tay) → bỏ phần tử đó', bang(M.docNghi('[null, 0]'), []) && bang(M.docDacBiet('[null]'), []));
     k('D3 đặc biệt: nạp rồi lưu giữ nguyên dòng', bang(M.luuDacBiet(M.docDacBiet(J([{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'Mở muộn' }]))),
       [{ ngay: '2026-11-03', mo: '10:00', dong: '20:00', ly_do: 'Mở muộn' }]));
     k('D4 ô báo trước: 0–30 hợp lệ; 31 · -1 · rỗng · chữ không', ['0', '3', '30'].every((v) => M.baoTruocHopLe(v)) && ['31', '-1', '', 'abc', '1.5'].every((v) => !M.baoTruocHopLe(v)));
@@ -277,6 +308,7 @@ async function main() {
     k('D5 màn: lưu đủ ba khoá mới qua PUT /settings', ['gio_hd_ngay_dac_biet', 'gio_hd_bao_truoc_ngay', 'gio_hd_cau_bao_nghi'].every((khoa) => new RegExp(`${khoa}\\s*:`).test(man)));
     k('D5 màn: nhãn ô "Từ ngày" · "Đến ngày" (đứng ngay trước ô chọn ngày), khối "Ngày giờ đặc biệt", ô "Báo trước (ngày)"',
       />Từ ngày\s*<input/.test(man) && />Đến ngày\s*<input/.test(man) && />Ngày giờ đặc biệt<\/div>/.test(man) && />Báo trước \(ngày\)<\/div>/.test(man));
+    k('D5 màn: chọn "Từ ngày" thì "Đến ngày" tự theo khi còn trống HOẶC đang bằng "Từ ngày" cũ (đổi sang ngày muộn hơn không báo đỏ oan)', /truong === 'tu' && \(!d\.den \|\| d\.den === d\.tu\)/.test(man));
     k('D5 màn: GỌI loiNghi(ngayNghi) · loiDacBiet(dacBiet) · baoTruocHopLe(baoTruoc) trước khi lưu, rồi báo đỏ bằng baoLoi(…)',
       /loiNghi\(ngayNghi\)/.test(man) && /loiDacBiet\(dacBiet\)/.test(man) && /baoTruocHopLe\(baoTruoc\)/.test(man) && /baoLoi\('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ/.test(man));
     function HD_ok(dong) { return require(path.join(GOC, 'server', 'utils', 'gioHoatDong.js')).kiemCaiDat({ gio_hd_ngay_nghi: J(dong) }) === null; }
@@ -289,6 +321,7 @@ async function main() {
     const pb = Number((md.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]);
     const khoi = md.match(/\{ "pt": "GET", "duong": "\/gio-hoat-dong"[^\n]*/);
     k('E1 khối máy đọc của /gio-hoat-dong ghi trường "bao_nghi"', !!khoi && khoi[0].includes('"bao_nghi"'), khoi ? khoi[0].slice(0, 80) : 'không thấy dòng');
+    k('E1 câu mô tả hom_nay không còn nói "chưa cài lịch → null" tuyệt đối: ghi ngoại lệ ngày giờ đặc biệt', /chưa cài lịch \/ nghỉ → `null`[^.]*trừ khi hôm nay là ngày giờ đặc biệt/.test(md));
     k('E1 PHIEN_BAN ≥ 27 và nhật ký có dòng NGHI-LE-1', pb >= 27 && /^- v\d+ · .*NGHI-LE-1/m.test(md), `v${pb}`);
   });
 
