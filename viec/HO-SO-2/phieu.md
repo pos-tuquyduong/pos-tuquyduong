@@ -88,3 +88,10 @@ Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi 
   - A4' Bản hẹn /api/kh sửa theo cửa mới. App KH để TẮT tới Chính sách bản 2 (~12.12) — POS cứ gộp cửa theo lịch.
   Máy sửa `ke_hoach.md` mục trắc nghiệm theo đúng A1'–A4' (ca thử + đột biến tương ứng: thân sai, mã thể lạ, quá giới hạn IP, không lưu IP / SĐT), rồi **LÀM LUÔN,
   không dừng chờ duyệt lại** — chỉ dừng nếu gặp câu hỏi mới.
+
+## Sửa duyệt — 03.12.2026 18:10 (chủ quán chốt 17:50, thư `YEU_CAU_APPKH_GUI_POS_03122026d.md`): BỎ HẲN PHẦN TRẮC NGHIỆM
+- Chủ quán chọn KHÔNG gửi gì về quán, kể cả ẩn danh → **BỎ A1'–A4'** (cửa `POST /api/kh/trac-nghiem/phan-hoi`, bảng đếm, màn thống kê, quyền "Xem thống kê
+  trắc nghiệm") và bỏ mọi thứ trắc nghiệm ở Nghiệm thu A. Việc này CHỈ còn phần hồ sơ: `email`, `gioi_tinh`, thông tin xuất hoá đơn ẨN (bảng riêng, công tắc TẮT) —
+  đúng bản hẹn đã gửi App KH 17:40.
+- Đã viết phần trắc nghiệm thì GỠ trước khi xong (không để code chết, không để bước nâng cấp tạo bảng trắc nghiệm). Bước 062 chỉ còn phần hồ sơ / hoá đơn.
+- Sửa `ke_hoach.md` + bản hẹn trong kế hoạch cho khớp, ca thử và đột biến của phần trắc nghiệm bỏ theo. Làm tiếp không dừng chờ duyệt.
