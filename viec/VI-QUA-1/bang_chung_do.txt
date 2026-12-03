@@ -1,0 +1,77 @@
+VI-QUA-1 — bằng chứng bài thử đỏ trên gốc (chạy 03.12.2026, bài HIỆN TẠI trên code gốc)
+
+Gốc = a8a670a1 (PHIEU duyệt kế hoạch — chưa có ngăn quà, chưa có quaChaoMung.js, chưa có bước 061).
+Bản chép gốc: git archive a8a670a1 server cong_cu client/src (thư mục nháp), node_modules nối symlink.
+
+── cong_cu/thu_VIQUA1.js (bài MỚI) ──
+Lệnh gốc: node cong_cu/thu_VIQUA1.js --may-chu <bản chép a8a670a1>/server
+  ✗ M1 có pos_wallets.qua + qua_het_han, pos_balance_transactions.qua, pos_orders.qua_amount, bảng pos_qua_da_nhan
+  ✗ M2 chạy lại bộ nâng cấp → không hỏng, bước 061 một lần  — {"hong":null}
+  ✗ M3 pos_qua_da_nhan trong sao lưu và KHÔNG khôi phục bằng file (file cũ không xoá được dấu đã nhận)
+  ✓ A1a mặc định (chưa cài gì) → đăng ký App mới vẫn chạy, ví KHÔNG có quà
+  ✗ A1b bật khi trống / thiếu số ngày / số ngày 0 / số tiền âm → 400 CAI_DAT_KHONG_HOP_LE, chưa bật  — HTTP 200 | HTTP 200 | HTTP 200
+  ✗ A1c quản lý (có quyền sửa cài đặt — đối chứng voucher_toi_da 200) đổi bất kỳ khoá qua_chao_mung_* → 403 CHI_CHU_QUAN, không
+  ✗ A1d chủ quán bật 30.000 · 14 ngày → 200; đang bật mà xoá số tiền → 400 (không để "bật mà trống")  — HTTP 200 · HTTP 200
+  ✗ A2a SĐT mới đăng ký App → ví 30.000 toàn quà, hạn = lúc nhận + 14 ngày, MỘT dòng sổ qua_chao_mung  — HTTP 200 · số dư 0
+  ✓ A2b SĐT đã có đơn (chưa huỷ) trước, hồ sơ tạo mới lúc đăng ký App → KHÔNG quà
+  ✗ A2c (K5) SĐT chỉ có đơn ĐÃ HUỶ → vẫn là khách mới thật, CÓ quà 30.000  — HTTP 200 · HTTP 200 · số dư 21000 · thưởng 0
+  ✓ A2d khách đã có hồ sơ (quầy tạo) đăng nhập App lần đầu → KHÔNG quà
+  ✗ A2e hai lần đăng ký chồng nhau cùng SĐT → đúng MỘT dòng phát quà, ví 30.000  — HTTP 200 · HTTP 200 · 0 dòng
+  ✓ A2f xoá tài khoản rồi đăng ký lại cùng SĐT → hồ sơ mới nhưng KHÔNG nhận quà lần hai
+  ✗ A2g bảng dấu đã nhận có dòng cho mỗi lần phát, KHÔNG chứa SĐT trần  — 0 dòng
+  ✓ A2h chủ quán TẮT → SĐT mới đăng ký không quà (bật lại chạy tiếp)
+  ✗ B1a khả dụng ngay trước hạn (−1 giây) = 40.000 (gồm quà); đúng mốc hạn = 10.000 (quà hết)  — undefined · undefined
+  ✗ B1b đọc ví sau hạn → kha_dung 10.000; ghi MỘT dòng qua_het_han −30.000 "Quà chào mừng hết hạn" (đọc hai lần vẫn một dòng)
+  ✗ B1c trả đơn 21.000 bằng ví có quà đã hết hạn (chưa ai đọc) → 400 SO_DU_KHONG_DU (khả dụng 10.000), quà không bị dùng  — HTTP 200
+  ✗ B1e ví nạp 30.000 + quà 30.000 đã hết hạn (chưa ai đọc) trả 21.000 → 200; dòng qua_het_han −30.000 TRƯỚC, dòng trả đơn quà 0
+  ✗ B1d bất biến I4 · I5 · I6 · I11 = 0 lệch  — I4 ví 0939500008: số dư 40.000đ ≠ sổ 10.000đ
+  ✗ B2a ví {quà 3.000 · thưởng 1.000 · nạp 5.000} trả 7.000 → quà −3.000, thưởng −667, nạp −3.333 (tính tay)
+  ✗ B2b đơn ghi qua_amount = 3.000
+  ✗ B2c trả 5.000 < quà → chỉ quà giảm (quà 25.000, nạp 10.000 nguyên)  — HTTP 200 · số dư 35000 · thưởng 0 · quà NaN
+  ✗ B2d ví mẹ {quà 8.000 · nạp 10.000} trả hộ 12.000 → quà mẹ −8.000 trước, nạp −4.000; đơn qua_amount 8.000
+  ✗ B2e (K5) ví KHÔNG quà trả 4.000 → thưởng −400, nạp −3.600 y luật cũ; đơn qua_amount 0  — HTTP 200 · undefined
+  ✗ B3a ví chỉ có quà 30.000 mua gói 20.000 bằng ví → 400 SO_DU_KHONG_DU, quà nguyên  — HTTP 200
+  ✗ B3b (K5) ví nạp 25.000 + quà 30.000 mua gói 20.000 → 200, trừ NẠP, quà nguyên 30.000  — quà NaN
+  ✗ B4a cộng lại 5.000 → quà +2.143, thưởng +476; cộng nốt 2.000 → quà +857, thưởng +191 (tính tay)
+  ✗ B4b huỷ đơn trả 21.000 (quà 21.000) khi quà còn hạn → quà về đủ 30.000, ví 40.000
+  ✗ B4c huỷ sau khi quà hết hạn → dòng hoàn ghi phần quà 21.000; dòng qua_het_han cộng −30.000
+  ✗ B4d (trần) ví {quà 1.001 · thưởng 1.001} trả 2.002, cộng lại 1.001 → quà +501, thưởng +500 (kẹp, tính tay)
+  ✗ B5a đơn 21.000 = quà 15.000 + tiền mặt 6.000 → 6 điểm (như đơn 6.000), không 21  — HTTP 200 · 21 điểm
+  ✗ B5b duyệt hoàn phần ví (toàn quà 15.000) → KHÔNG trừ điểm (phần tiền mặt giữ 6 điểm); quà về 15.000
+  ✓ B5c (K5) đơn 21.000 trả bằng tiền nạp → 21 điểm như hôm nay
+  ✗ B5d nhận điểm bằng mã bill đọc đơn kèm qua_amount (cùng hàm điểm thật trừ phần quà)
+  ✗ B6a điều chỉnh −20.000 trên ví nạp 10.000 + quà 30.000 → 400 SO_DU_KHONG_DU; −10.000 → 200, quà nguyên 30.000
+  ✗ C1a phát 30.000 + đơn 21.000 (quà 15.000): mỗi kỳ ngày / tuần / tháng — quà đã dùng +15.000, doanh thu thật +6.000
+  ✗ C1b quà hết hạn CHƯA ghi dòng (chưa ai đọc ví) → giữ hộ hôm nay đã bớt 15.000 (sổ sách chỉ đọc, không ghi)
+  ✗ C1c đối soát một ví (số dư := tổng sổ) giữ ngăn quà = Σ phần quà của sổ
+  ✗ C1d bất biến I4 · I5 · I6 · I11 = 0 lệch cuối bài
+  ✗ D1a /toi → so_du_vi 30.000, qua_chao_mung { so_tien 30.000, het_han = hạn ví }  — HTTP 200 · undefined · 0
+  ✗ D1b /vi → qua_chao_mung như /toi; dòng loại qua_chao_mung "Quà chào mừng" +30.000  — HTTP 200 · undefined · []
+  ✗ D1c khách B quà hết hạn → /toi qua_chao_mung null, so_du_vi 0, /vi có dòng qua_het_han; khách A vẫn thấy quà CỦA MÌNH 30.000
+  ✗ E1a đơn 1 chốt trọn giữa lúc đơn 2 kiểm và ghi → đơn 1 200, đơn 2 400 SO_DU_KHONG_DU; quà còn 9.000, không âm
+  6 đạt · 38 hỏng
+(Sáu ca xanh trên gốc là ca "phải KHÔNG": A1a, A2b, A2d, A2f, A2h, B5c — gốc không phát quà nên tự đúng; mỗi ca có đột biến riêng làm nó ĐỎ
+ trên code mới: BV-KHACH-DA-MUA → A2b, VS-DAU-CHANGES → A2e/A2f, BV-TAT → A2h. A1a / A2d / B5c khoá luồng hợp lệ hôm nay — xem trang_thai.md.)
+Trên code đã vá (HEAD): node cong_cu/thu_VIQUA1.js → 44 đạt · 0 hỏng.
+
+SỐ CA cong_cu/thu_VIQUA1.js: 44
+
+── Bài cũ sửa thường (LUAT_XAY_APP §6.7 danh sách trắng / §6.8) — bản MỚI chạy trên gốc ĐỎ ──
+cong_cu/thu_HOPDONG_KH.js (thêm 2 ca v27, khách mẫu nhận quà thật qua xac-minh): gốc = bản chép CẢ kho a8a670a1 + bài mới
+  ✗ v27: /toi + /vi ghi qua_chao_mung (khối máy đọc + dòng bảng chữ); "Ghi chú v27" …; nhật ký v27
+  ✗ v27: khách mẫu đăng ký mới qua xac-minh (quà chào mừng bật 30.000) → ví có đúng 30.000 toàn quà  — null
+  124 đạt · 2 hỏng          HEAD: 126 đạt · 0 hỏng
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 126
+
+cong_cu/thu_KH1.js (danh sách trắng /toi thêm qua_chao_mung, vẫn so BẰNG): gốc = bản chép CẢ kho a8a670a1 + bài mới
+  ✗ E1 GET /toi → 200, đúng 12 trường … qua_chao_mung …
+  156 đạt · 1 hỏng          HEAD: 157 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KH1.js: 157
+
+cong_cu/thu_ANHMON2.js (danh sách trắng khoá khach thêm qua_chao_mung, vẫn so BẰNG): --may-chu <bản chép a8a670a1>/server
+  ✗ E6 … khoá khach chỉ thêm đúng co_pin so với trước (VI-QUA-1 thêm qua_chao_mung)
+  25 đạt · 1 hỏng           HEAD: 26 đạt · 0 hỏng
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+
+kiem_tra_truoc_khi_giao.js: phép "danh sách trắng LOAI_TINH_VAO_VI" 5 → 7 loại (so BẰNG, vẫn cấm debt_payment). Trên gốc: wallets.js gốc có 5 loại →
+phép mới ĐỎ ("danh sách đang là: adjust,compensation,purchase,refund,topup"). HEAD: npm test PASS 160 · FAIL 0.

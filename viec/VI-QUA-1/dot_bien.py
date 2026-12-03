@@ -33,7 +33,7 @@ DOT_BIEN = [
   ('BV-HOAN-QUA', [(W, "await phanKhiHoan(tx, phone, orderId, soTien, 'qua')", '0', 1)], r'✗ B4[ab] ', 'VIQUA1'),
   ('BV-HET-HAN-DAU-GHI', [(W, "  if (loai !== 'qua_het_han') await chotQuaHetHan(tx, phone, luc);", '', 1)], r'✗ B1e ', 'VIQUA1'),
   ('BV-HET-HAN-CUOI-GHI', [(W, '  if (phanQua > 0 && qua == null) await chotQuaHetHan(tx, phone, luc);', '', 1)], r'✗ B4c ', 'VIQUA1'),
-  ('BV-HET-HAN-DOC', [(W, '    await chotQuaHetHanVi(phone);   // VI-QUA-1 (B1)', '', 1)], r'✗ B1b ', 'VIQUA1'),
+  ('BV-HET-HAN-DOC', [(W, '    await chotQuaHetHanVi(phone);   // VI-QUA-1 (B1)', '    // VI-QUA-1 (B1)', 1)], r'✗ B1b ', 'VIQUA1'),
   ('BV-KHA-DUNG', [(W, 'khongQua || !quaConHan(w, luc) ? Number(w?.qua || 0) : 0', 'khongQua ? Number(w?.qua || 0) : 0', 1)], r'✗ B1a ', 'VIQUA1'),
   ('BV-DOI-SOAT-QUA', [(W, 'const quaSum = Number(row?.qua_sum || 0);', 'const quaSum = 0;', 1)], r'✗ C1c ', 'VIQUA1'),
   # ── viKhach.js ──
