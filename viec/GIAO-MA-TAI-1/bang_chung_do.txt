@@ -40,5 +40,10 @@ Ghi chú: trên gốc W0 đỏ nên các ca W0a–W5c (cần hàm mới) không 
 CHẠY LẠI sau vòng sửa 1 (bài thử ở be76a946, chạy trên bản sao cây gốc b15aa6bc — git archive vào thư mục nháp, chép bài thử mới vào):
   cùng 21 dòng ✗ như trên (K1, K5, K2, K2b, K3, K4, M1–M4, M2a, D1, D2, K6, K7, K9, W0, W8, W9, W9b, W10) — GIAO-MA-TAI-1: 11 đạt · 21 hỏng (mã thoát 1)
 
-SỐ CA cong_cu/thu_GIAOMATAI1.js: 49
-(trên code đã vá ở be76a946: GIAO-MA-TAI-1: 49 đạt · 0 hỏng — vòng sửa 1 thêm W0b, W8e, W11; W0a, W9, K3 siết lại)
+CHẠY LẠI sau vòng sửa 2 (bài thử ở a0143860, cùng bản sao cây gốc b15aa6bc):
+  thêm ✗ K2c (token toàn khoảng trắng), ✗ K2d (token là số), ✗ W9c (nhịp hỏi / catch / nút bấm); W10 đổi chữ dò — còn đủ 21 dòng ✗ cũ
+  (W0c, W0d, W8c, W8f mới cần hàm A7 — trên gốc không chạy vì W0 / W8 đỏ)
+  GIAO-MA-TAI-1: 11 đạt · 24 hỏng   (mã thoát 1)
+
+SỐ CA cong_cu/thu_GIAOMATAI1.js: 55
+(trên code đã vá ở a246af72: GIAO-MA-TAI-1: 55 đạt · 0 hỏng — vòng sửa 2 thêm K2c, K2d, W0c, W0d, W8f, W9c; W1, W8c, W10 siết lại; vòng 1: 49)
