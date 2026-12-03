@@ -215,6 +215,9 @@ async function main() {
     r = await suaQuay(B.sdt, { hoa_don: HD }, tkChu);
     k('T12 tắt: quầy PUT hoa_don → 400 HOA_DON_DANG_TAT', la(r, 400, 'HOA_DON_DANG_TAT'), moTa(r));
 
+    await choQuyen('manager', 'manage_settings', 1);   // K3: quản lý qua được cổng manage_settings — chỉ còn phép "chỉ chủ quán" chặn
+    r = await goi('PUT', '/pos/settings', { settings: { voucher_toi_da: '3' } }, tkQl);
+    k('T13 đối chứng: quản lý (manage_settings) đổi cài đặt khác → 200', la(r, 200), moTa(r));
     r = await datCongTac('1', tkQl);
     k('T13 quản lý đổi hoa_don_hien → 403 CHI_CHU_QUAN, không đổi', la(r, 403, 'CHI_CHU_QUAN') && (await congTac()) === '0', moTa(r));
     r = await datCongTac('2');
