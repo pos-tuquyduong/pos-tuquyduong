@@ -200,8 +200,11 @@ async function main() {
   const sDiem = sdtMoi();
   await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_at) VALUES (?, 'earn', 10, 'thử DS1', ?)", [sDiem, '2026-11-04T09:00:00']);
   const qua = await goi('POST', '/rewards', { name: 'Quà DS1', points_cost: 3, discount_type: 'fixed', discount_value: 5000, valid_days: 30 });
-  const doiDiem = await goi('POST', '/loyalty/redeem', { phone: sDiem, reward_id: qua.id });
-  k('B0h đổi điểm lấy quà → 200', doiDiem.status === 200, moTa(doiDiem));
+  // DOI-DIEM-1: đổi ở quầy qua cửa mới, khách nhập PIN (nhân viên gọi /redeem cũ không PIN → 400 — chủ quán Q2 03.12)
+  await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [sDiem, 'Khách DS1']);
+  await require(path.join(MAY_CHU, 'utils', 'pinKhach.js')).datPin(sDiem, '1357', '1357', { lanDau: true, viec: 'dat_quay', nguoi: 'thu' });
+  const doiDiem = await goi('POST', '/loyalty/doi-qua', { phone: sDiem, reward_id: qua.id, pin: '1357', ma_bam: 'ds1-b0h' });
+  k('B0h đổi điểm lấy quà ở quầy (khách nhập PIN) → 200', doiDiem.status === 200, moTa(doiDiem));
   const mgd = await muaGoi(sdtMoi(), goiA, { cash_amount: 300000 }, { items: [mon(0, 1, true)] });
   const diemMgd = await so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [mgd.order?.id]);
   k('B0i mua gói rồi lấy ngay → 200', mgd.success, moTa(mgd));
