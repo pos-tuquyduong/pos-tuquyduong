@@ -407,6 +407,44 @@ async function main() {
     await A.goi('POST', `${IN}/lenh/${n21t.j.lenh.id}/in-lai`, { ve: veNv });
     for (let i = 0; i < 5; i++) { const r = await nhan(SAN); if (!r.j.lenh) break; await xong(r.j.lenh.id, true); }
 
+    // Lệnh lỗi đã được in lại từ Lịch sử đơn → màn Trạm in không mời In lại (cờ co_lenh_sau) + máy chủ chặn In lại (409): MỘT vị từ lenhSauCungTo
+    const o22 = await taoDon({ ly: 1 });
+    await guiIn({ order_id: o22, loai: ['bill'] });
+    const n22 = await nhan(SAN);
+    await xong(n22.j.lenh.id, false, 'het_giay');
+    const ds22a = await A.goi('GET', IN + '/lenh', { ve: veNv });
+    await guiIn({ order_id: o22, loai: ['bill'], in_lai: true });
+    const ds22b = await A.goi('GET', IN + '/lenh', { ve: veNv });
+    const il22 = await A.goi('POST', `${IN}/lenh/${n22.j.lenh.id}/in-lai`, { ve: veNv });
+    const bill22 = (await lenhCua(o22)).filter((l) => l.loai === 'bill');
+    const dong22 = (r) => r.j.lenh?.find((l) => l.id === n22.j.lenh.id) || {};
+    k('B21c lệnh bill lỗi đã được in lại từ Lịch sử đơn (lệnh sau còn chờ) → GET /lenh báo co_lenh_sau = true (trước đó false); bấm In lại lệnh lỗi → 409 DA_XU_LY, không thêm lệnh (không in trùng)',
+      dong22(ds22a).co_lenh_sau === false && dong22(ds22b).co_lenh_sau === true && il22.status === 409 && il22.j.code === 'DA_XU_LY' && bill22.length === 2,
+      JSON.stringify([dong22(ds22a).co_lenh_sau, dong22(ds22b).co_lenh_sau, moTa(il22), bill22.length]));
+    for (let i = 0; i < 5; i++) { const r = await nhan(SAN); if (!r.j.lenh) break; await xong(r.j.lenh.id, true); }
+    // Lệnh tem CẢ ĐƠN in lại xong → đóng lỗi tem một ly (đối xứng B21b)
+    const o23 = await taoDon({ ly: 2 });
+    await guiIn({ order_id: o23, loai: ['tem'], tem: [1], in_lai: true });
+    const n23 = await nhan(SAN);
+    await xong(n23.j.lenh.id, false, 'het_giay');
+    await guiIn({ order_id: o23, loai: ['tem'], in_lai: true });
+    const r23 = await nhan(SAN);
+    await xong(r23.j.lenh?.id, true);
+    await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    const t23 = (await A.q('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [n23.j.lenh.id]))[0];
+    k('B21d lỗi tem ly 1; in lại tem CẢ ĐƠN (to_so 0) xong → lỗi tem ly 1 "bo" (lệnh cả đơn in lại mọi ly — đối xứng B21b)',
+      r23.j.lenh?.to_so === 0 && t23.trang_thai === 'bo', JSON.stringify([r23.j.lenh?.to_so, t23]));
+    // Nút "In lại" chốt số lần in LÚC BẤM (đường C4 bước 3)
+    const o24 = await taoDon({ ly: 1 });
+    await guiIn({ order_id: o24, loai: ['bill'] });
+    const n24 = await nhan(SAN);
+    await xong(n24.j.lenh.id, true);
+    const il24 = await A.goi('POST', `${IN}/lenh/${n24.j.lenh.id}/in-lai`, { ve: veNv });
+    const r24 = await nhan(SAN);
+    await xong(r24.j.lenh?.id, true);
+    k('B22 bấm "In lại" trên lệnh bill đã in (sổ in 1 lần) → lệnh mới in_lai, mang so_lan_in = 1 chốt lúc bấm → tờ "IN LẠI · LẦN 2"',
+      il24.status === 200 && r24.j.lenh?.in_lai === true && r24.j.lenh.so_lan_in === 1, JSON.stringify([moTa(il24), r24.j.lenh?.in_lai, r24.j.lenh?.so_lan_in]));
+
     // Tạm dừng đơn App
     const tdNv = await A.goi('POST', IN + '/tam-dung-app', { ve: veNv, body: { tam_dung: true } });
     const app3 = await taoDonApp();
@@ -548,8 +586,10 @@ async function main() {
     const hop = tm.split('<InvoicePrint')[1]?.split('/>')[0] || '';
     k('C12 "In bằng máy này": mở hộp in TRƯỚC với đúng loại + ly của lệnh chờ; in xong HỎI "đã ra giấy chưa" rồi mới đánh dấu đúng các lệnh đã in (lenhDaIn); màn không hiện số đếm lệnh "lần"',
       moHop !== '' && !/inTay\(/.test(moHop) && /inLai=\{inMay\.inLai\}/.test(hop) && /chiLoai=\{inMay\.loai\}/.test(hop) && /chiLy=\{inMay\.ly\}/.test(hop)
-      && /onPrintComplete=\{\(_ma, _kho, daIn\) => setHoiXong\(/.test(hop) && /inTramApi\.inTay\(hoiXong\.orderId, lenhDaIn\(hoiXong\.cho, hoiXong\.daIn\)\)/.test(tm)
+      && /onPrintComplete=\{\(_ma, _kho, daIn\) => setHoiXong\(/.test(hop) && /const ids = lenhDaIn\(hoiXong\.cho, hoiXong\.daIn\);/.test(tm) && /inTramApi\.inTay\(hoiXong\.orderId, ids\)/.test(tm)
       && /Đã ra giấy đủ/.test(tm) && !/lần \$\{l\.lan\}/.test(tm));
+    k('C14 màn Trạm in: nút "In lại" và nhãn "đang in lại" theo CÙNG vị từ dangInLai (xu_ly_boi HOẶC co_lenh_sau máy chủ trả) — không tự suy từ một cột',
+      /\{dangInLai\(l\) \? ' · đang in lại' : ''\}/.test(tm) && /&& !dangInLai\(l\) && \(/.test(tm) && !/l\.xu_ly_boi\)/.test(tm) && !/&& l\.xu_ly_boi \?/.test(tm));
     k('C12b InvoicePrint.jsx: onPrintComplete báo loại + ly ĐÃ in (cả đường trình duyệt lẫn trạm); chiLy dựng lyBo ban đầu',
       (ip.match(/onPrintComplete\(order\.code, paperSize, \{ loai: viec\.map\(\(v\) => v\.loai\), lyBo \}\)/g) || []).length === 2 && /lyBoTuChiLy\(chiLy, soTemMotBan\)/.test(ip));
     k('C13 VeTrang.jsx: bill qua trạm = các liên × số bản bill của Cài đặt in (docBoIn bill.ban); InvoicePrint chọn sẵn đúng chiLoai khi được truyền',
@@ -610,6 +650,9 @@ async function main() {
       JSON.stringify(T.lyCuaLenh([{ loai: 'tem', to_so: 3 }, { loai: 'bill', to_so: 0 }, { loai: 'tem', to_so: 1 }])) === '[1,3]'
       && T.lyCuaLenh([{ loai: 'tem', to_so: 2 }, { loai: 'tem', to_so: 0 }]) === undefined && T.lyCuaLenh([{ loai: 'bill', to_so: 0 }]) === undefined
       && JSON.stringify([...T.lyBoTuChiLy([1, 3], 4)]) === '[2,4]' && T.lyBoTuChiLy(undefined, 4).size === 0 && T.lyBoTuChiLy([2], 0).size === 0);
+    k('D18 dangInLai: lệnh lỗi đã bấm In lại HOẶC đã có lệnh sau cùng tờ (co_lenh_sau) → true; lỗi chưa ai xử lý / lệnh không lỗi → false',
+      T.dangInLai({ trang_thai: 'loi', xu_ly_boi: 'NV a' }) === true && T.dangInLai({ trang_thai: 'loi', co_lenh_sau: true }) === true
+      && T.dangInLai({ trang_thai: 'loi', xu_ly_boi: null, co_lenh_sau: false }) === false && T.dangInLai({ trang_thai: 'da_in', co_lenh_sau: true }) === false);
     const g1 = T.thanGuiTram({ orderId: 5, loai: ['bill', 'tem'], soLien: 2, soLy: 3, lyBo: new Set([2]), inLai: true });
     const g2 = T.thanGuiTram({ orderId: 6, loai: ['bill'], soLien: 0, soLy: 0, lyBo: new Set(), inLai: false });
     const g3 = T.thanGuiTram({ orderId: 7, loai: ['bill'], soLien: 1, soLy: 2, lyBo: new Set([1]), inLai: true });

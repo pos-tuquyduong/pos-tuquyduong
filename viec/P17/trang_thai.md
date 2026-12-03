@@ -299,6 +299,67 @@ thu_tram 31 · 0. CHƯA KIỂM: BV-CHI-LY / BV-BAO-DA-IN / BV-HOI-XONG bắt b�
 hỏi "Đã ra giấy đủ" chưa có ca chạy giao diện thật; phần tính (lenhDaIn, lyCuaLenh, lyBoTuChiLy) có ca hành vi D16, D17.
 node kiem_tra_truoc_khi_giao.js --day-du sau vòng sửa 2 (b7e1c798): PASS 166 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn từ trước P17); dist KHỚP src.
 
+## Soát độc lập lần 3 (/ra-soat, 03.12, sau vòng sửa 2 — vòng cuối) — báo cáo nguyên văn
+Lệnh người soát chạy trên b7e1c798: thu_P17 102 · 0 · thu_tram 31 · 0 · --day-du PASS 166 · FAIL 0 · CẢNH BÁO 1 (dist KHỚP) · thu_P16 90 · 0 ·
+ban_mau_pos/chay_thu.sh TỔNG 186 đạt · 0 hỏng · 5 đột biến tự dựng: 3 BẮT, 2 SỐNG.
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/TramIn/index.jsx:83 (+ :80, :121) và server/utils/hangDoiIn.js:170-181 — Lỗi 3 của lần soát 2 mới sửa một nửa: hai vị từ
+   lệch nhau. Máy chủ coi lệnh lỗi "đã có người in lại" khi có lệnh SAU cùng tờ (lenhSauCungTo, hangDoiIn.js:23-25, dùng ở :210 cho
+   so_loi_chua), nhưng màn Trạm in chỉ nhìn `xu_ly_boi`: nút "In lại" hiện khi `!(l.trang_thai === 'loi' && l.xu_ly_boi)`, nhãn "· đang in lại"
+   cũng theo xu_ly_boi; inLaiLenh chỉ chặn 'bo' / xu_ly_boi đã có, KHÔNG kiểm lệnh sau cùng tờ; danhSach (:229-236) không trả cho màn biết lệnh
+   lỗi đã có lệnh sau. Diễn biến: bill lỗi hết giấy → nhân viên A in lại từ Lịch sử đơn (lệnh B, chờ vì máy còn hết giấy) → thanh đỏ nói
+   "đang in lại, chưa xong" (đúng) → nhân viên C mở Trạm in, thấy lệnh lỗi có nút In lại đỏ dưới tiêu đề "sửa máy … rồi bấm In lại" (:121) →
+   bấm → lệnh C → lắp giấy → B và C cùng in → bill ra hai bản. Bài thử B21 (thu_P17.js:394) chỉ kiểm tóm tắt, không có ca "lệnh lỗi đã có lệnh
+   sau → POST /lenh/:id/in-lai → 409". Khuôn: K4 ("MỘT vị từ cho cả 'có gì để làm' và 'làm'" — BAN-HANG-1). Mức: NẶNG (in trùng; không đụng
+   tiền / bảo mật / ngoài Phạm vi). Gọn hơn: inLaiLenh trả 409 DA_XU_LY khi lệnh lỗi đã có lenhSauCungTo; danhSach trả cờ `co_lenh_sau`; màn ẩn
+   nút + hiện "đang in lại" theo cờ đó. Kèm ca B21c + đột biến.
+2. server/utils/hangDoiIn.js:179 — inLaiLenh chốt `soLanIn: await demLanIn(l.order_id)` nhưng không ca nào khoá: đột biến tự dựng X-LAN-INLAI
+   (bỏ soLanIn ở inLaiLenh) → thu_P17 XANH TRỌN (SỐNG). Đây chính là đường C4 bước 3. Khuôn K3. Mức NHẸ.
+3. server/utils/hangDoiIn.js:25 — vế `OR m.to_so = 0` (lệnh tem cả đơn đóng lỗi tem một ly) không có ca: đột biến X-BO-CA-DON → SỐNG. Thiếu ca
+   "phải đóng" đối xứng với B21b. Khuôn K3. Mức NHẸ.
+4. tram_in/tram_in.js:18-19 — chú thích khẳng định "cộng thời gian vẽ + in vẫn dưới 120 s" mà chưa đo; còn 71 s, riêng vẽ có thể vượt (mở Edge
+   chờ trang tới 20 s — ve.js:12, :70; mỗi lệnh CDP tới 30 s — ve.js:10, :52). Vượt 120 s → máy chủ chuyển LỖI dù giấy đã ra → người bấm In lại →
+   hai bản. Khuôn K1 (TU-CHAY-6). Mức NHẸ (luật 5 vẫn giữ — người quyết).
+5. Phiếu C4 bước 3 ghi tờ in lại có "IN LẠI · LẦN 1"; code ra "LẦN 2" (soLanInLai = max(2, …), client/src/utils/hoaDon.js:162; bill lỗi không
+   ghi sổ in → so_lan_in = 0 → n = 2). trang_thai.md không báo trước cho chủ quán. Không tự đổi công thức (có từ P16; luật 4 bản mẫu) — ghi
+   Phát hiện / Câu hỏi. Khuôn K1 / giao nhận. Mức NHẸ.
+6. client/src/pages/TramIn/index.jsx:64-66 — lenhDaIn tính hai lần (gán `ids` rồi gọi lại khi gửi inTay). Gọn hơn: inTay(hoiXong.orderId, ids).
+   Mức NHẸ.
+NGHI NGỜ:
+- LẦN n chốt lúc tạo lệnh chỉ "bằng số đường trình duyệt" khi hàng đợi rỗng: hai lượt in lại cùng đơn gửi trước khi trạm in xong lượt đầu (hoặc
+  lúc trạm tắt) → cả hai cùng so_lan_in → hai tờ cùng "LẦN 2"; đường trình duyệt ra 2 rồi 3. Câu Vòng sửa 2 mục 1 nói chung chung.
+- In lại từ Lịch sử đơn khi gửi trạm lỗi → quay về trình duyệt (InvoicePrint.jsx guiTram → setTram(null)): không tạo lệnh, lệnh lỗi cũ không
+  đóng; muốn tắt thanh đỏ phải in thêm bản ("In lại" / "In bằng máy này"). Sau thu hồi khoá cũng vậy.
+- Lệnh lỗi đã bấm In lại mà lệnh thay đang 'dang_in' → "In bằng máy này" vẫn đánh dấu lệnh lỗi, lệnh thay vẫn in; so_lenh bằng số id gửi nên
+  không có cảnh báo "trạm đã nhận một phần" (index.jsx:58, :67).
+- /in-tay chặn > 50 id (routes/in.js:99): đơn rất nhiều lệnh tem lẻ không đánh dấu được (chưa thấy trường hợp thật).
+- Đổi chế độ 3 → 2 máy khi còn lệnh pha_che chờ: không máy nào nhận, may_chan chỉ duyệt loaiCuaCheDo (hangDoiIn.js:219), thanh không báo. Có
+  từ vòng trước.
+Kiểm từng lỗi lần 2: Lỗi 1 ĐÃ SỬA phần máy chủ (riêng inLaiLenh không có ca — lỗi 2). Lỗi 2 ĐÃ SỬA (hộp in chỉ có ca dò chuỗi C12 / C12b —
+CHƯA KIỂM giao diện thật, hồ sơ đã ghi). Lỗi 3 MỘT PHẦN (thanh + donHang đúng; màn Trạm in + inLaiLenh chưa — lỗi 1). Lỗi 4 ĐÃ SỬA (B19f).
+Lỗi 5 ĐÃ SỬA chỗ hằng nhưng thêm khẳng định chưa đo (lỗi 4). Lỗi 6 ĐÃ SỬA.
+K3: bang_chung_do "VÒNG SỬA 2" 90 · 9 đỏ đúng ca; C10, C12, C12b chỉ dò chuỗi (hồ sơ ghi CHƯA KIỂM). Đột biến tự dựng: X-LAN-INLAI, X-BO-CA-DON
+SỐNG; X-ID-KHAC (B10d), X-DONG-NGAY (B10a), X-LOAI-KHAC (B9b) BẮT.
+K4: đường đóng lệnh lỗi — In lại có; Lịch sử đơn máy chủ có, màn Trạm in không (lỗi 1); In bằng máy này có; thu hồi có. Vị từ "đã có người
+xử lý": 3 chỗ (hangDoiIn.js:210, index.jsx:80, :83), 2 chỗ chưa theo lenhSauCungTo.
+K5: không thấy chặn oan (/in-tay danh sách hợp lệ B13, B13c; tem ly khác B21b; lệnh sau còn chờ B10a; App so_lan_in null tramIn.js:44; không
+trạm → thu_P16 90/0, bản mẫu 186/0).
+Đường tiền: không có trường tiền mới. P1: dist KHỚP src.
+NGHIỆM THU: 11/13 mục có bằng chứng · mục thiếu: C3 (cong.js chay + /soat-bao-mat chưa chạy; đột biến 84/84 chỉ trong hồ sơ, thêm 2 đột biến
+sống), C4 (chủ quán thử tay; câu "LẦN 1" của phiếu lệch code — lỗi 5). C1 CÓ nhưng trang_thai.md chưa ghi thu_P16 90/0 và bản mẫu 186/0.
+CHƯA SOÁT ĐƯỢC: không chạy lại cả bộ dot_bien.py, không chạy cong.js; lỗi 1 kết luận từ đọc code; máy in thật, Edge / khay / bộ cài Windows,
+thời gian vẽ thật; lượt đua trên Turso thật; hộp in với chiLy và hộp hỏi "Đã ra giấy đủ" trên giao diện thật.
+BÀI HỌC: KHOÁ ca "lệnh lỗi đã có lệnh sau cùng tờ → in-lai 409, GET /lenh báo co_lenh_sau" + đột biến; KHOÁ ca inLaiLenh chốt so_lan_in; KHOÁ
+ca tem cả đơn đóng lỗi tem một ly. NGUYÊN TẮC (K4): sửa ở máy chủ "khi nào coi là đã xử lý" thì grep cả màn hình tìm điều kiện hiện nút / nhãn
+cùng nghĩa — màn đọc CÙNG vị từ máy chủ trả, không tự suy từ một cột. NGUYÊN TẮC (K1): chú thích ngân sách thời gian phải dẫn số đo hoặc giới
+hạn cứng của từng bước.
+```
+Phiên chính quyết: lỗi 1 "NẶNG" theo nghĩa in trùng nhưng KHÔNG đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm → theo LUAT_XAY_APP
+§6.5 làm vòng sửa 4 ngay trong phiếu (đúng các lỗi lần soát nêu + ca thử + đột biến), không gọi agent soát nữa.
+
 ## Phát hiện
 - quayGuiIn: hai lượt bấm đua cùng tờ → lượt thua không thêm lệnh (UNIQUE, INSERT OR IGNORE) nhưng quầy vẫn báo "Đã gửi". Không mất lệnh (lượt
   thắng đã có lệnh cùng tờ), chỉ lời báo thừa.
