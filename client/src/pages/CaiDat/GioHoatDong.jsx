@@ -11,7 +11,7 @@ import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { ngungHopLe } from '../../components/kiemCaiDat.js';
-import { docNghi, luuNghi, loiNghi, docDacBiet, luuDacBiet, loiDacBiet, baoTruocHopLe, BAO_TRUOC_TOI_DA } from './gioHoatDongDuLieu.js';
+import { napCaiDat, thanLuu, loiTruocKhiLuu, suaDongNghi, BAO_TRUOC_TOI_DA } from './gioHoatDongDuLieu.js';
 
 const THU = [[2, 'Thứ Hai'], [3, 'Thứ Ba'], [4, 'Thứ Tư'], [5, 'Thứ Năm'], [6, 'Thứ Sáu'], [7, 'Thứ Bảy'], [8, 'Chủ nhật']];
 const NGAY_MAC_DINH = { mo: '07:00', dong: '22:00', nghi: false };
@@ -40,14 +40,11 @@ export default function GioHoatDong() {
       const s = (await api.get('/settings')).data || {};
       const l = s.gio_hd_lich ? docJson(s.gio_hd_lich, null) : null;
       const lichMoi = l ? Object.fromEntries(THU.map(([t]) => [t, l[t]?.nghi ? { ...NGAY_MAC_DINH, nghi: true } : { ...NGAY_MAC_DINH, ...l[t], nghi: false }])) : Object.fromEntries(THU.map(([t]) => [t, { ...NGAY_MAC_DINH }]));
-      const nghiMoi = docNghi(s.gio_hd_ngay_nghi);
-      const dbMoi = docDacBiet(s.gio_hd_ngay_dac_biet);
-      const btMoi = s.gio_hd_bao_truoc_ngay ?? '3';
-      const cauMoi = s.gio_hd_cau_bao_nghi ?? '';
+      const moi = napCaiDat(s);   // kỳ nghỉ, ngày đặc biệt, báo trước, câu báo
       const tbMoi = s.gio_hd_thong_bao || '';
       const ngungMoi = s.gio_hd_ngung_truoc_phut || '0';
-      setCoLich(!!l); setLich(lichMoi); setNgayNghi(nghiMoi); setDacBiet(dbMoi); setBaoTruoc(btMoi); setCauBao(cauMoi); setThongBao(tbMoi); setNgung(ngungMoi);
-      chup({ coLich: !!l, lich: lichMoi, ngayNghi: nghiMoi, dacBiet: dbMoi, baoTruoc: btMoi, cauBao: cauMoi, thongBao: tbMoi, ngung: ngungMoi });
+      setCoLich(!!l); setLich(lichMoi); setNgayNghi(moi.ngayNghi); setDacBiet(moi.dacBiet); setBaoTruoc(moi.baoTruoc); setCauBao(moi.cauBao); setThongBao(tbMoi); setNgung(ngungMoi);
+      chup({ coLich: !!l, lich: lichMoi, ...moi, thongBao: tbMoi, ngung: ngungMoi });
       setTaiLoi(false); setLoiO({});
     } catch (err) { setTaiLoi(true); setLoiO({ tai: lyDoLoi(err) }); baoLoiTu('tải giờ hoạt động', err); }
     finally { setDangTai(false); }
@@ -55,15 +52,14 @@ export default function GioHoatDong() {
   useEffect(() => { tai(); }, []);
 
   const suaNgay = (t, truong, v) => setLich((cu) => ({ ...cu, [t]: { ...cu[t], [truong]: v } }));
-  // Chọn "Từ ngày" mà "Đến ngày" còn trống (hoặc đang bằng "Từ ngày" cũ) → "Đến ngày" theo luôn: nghỉ một ngày chỉ cần một lần chọn.
-  const suaNghi = (i, truong, v) => setNgayNghi((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v, ...(truong === 'tu' && (!d.den || d.den === d.tu) ? { den: v } : {}) } : d)));
+  const suaNghi = (i, truong, v) => setNgayNghi((cu) => cu.map((d, j) => (j === i ? suaDongNghi(d, truong, v) : d)));
   const suaDacBiet = (i, truong, v) => setDacBiet((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v } : d)));
 
   const luu = async () => {
     if (taiLoi) return;
-    const loiKy = loiNghi(ngayNghi), loiDb = loiDacBiet(dacBiet), loiBt = baoTruocHopLe(baoTruoc) ? null : `Số ngày báo trước phải từ 0 đến ${BAO_TRUOC_TOI_DA}`;
-    if (loiKy || loiDb || loiBt) {
-      setLoiO({ nghi: loiKy, dacBiet: loiDb, baoTruoc: loiBt });
+    const loiMoi = loiTruocKhiLuu({ ngayNghi, dacBiet, baoTruoc });
+    if (loiMoi) {
+      setLoiO(loiMoi);
       baoLoi('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ rồi bấm Lưu lại.');
       return;
     }
@@ -78,10 +74,7 @@ export default function GioHoatDong() {
       const lichLuu = Object.fromEntries(THU.map(([t]) => [t, lich[t].nghi ? { nghi: true } : { mo: lich[t].mo, dong: lich[t].dong }]));
       await api.put('/settings', { settings: {
         gio_hd_lich: coLich ? JSON.stringify(lichLuu) : '',
-        gio_hd_ngay_nghi: JSON.stringify(luuNghi(ngayNghi)),
-        gio_hd_ngay_dac_biet: JSON.stringify(luuDacBiet(dacBiet)),
-        gio_hd_bao_truoc_ngay: String(baoTruoc).trim(),
-        gio_hd_cau_bao_nghi: cauBao,
+        ...thanLuu({ ngayNghi, dacBiet, baoTruoc, cauBao }),   // gio_hd_ngay_nghi · gio_hd_ngay_dac_biet · gio_hd_bao_truoc_ngay · gio_hd_cau_bao_nghi
         gio_hd_thong_bao: thongBao,
         gio_hd_ngung_truoc_phut: ng,
       } });
