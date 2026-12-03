@@ -32,9 +32,11 @@ Gốc: `29a5dc4` (PHIEU). Code đọc trong lượt này: `server/utils/ahamove.
 - Đi theo tự nhiên (không thêm dòng): `huyChuyenGiao` (`:402–403`) chỉ đổi `AHAMOVE_TU_CHOI` → `AHAMOVE_KHONG_HUY`; khoá sai nay ra `AHAMOVE_KHOA_SAI`
   thay vì 409 "không cho huỷ — tài xế đã lấy hàng" (sai nguyên nhân) — đổi hành vi đường huỷ chuyến, ghi ở Câu hỏi 2b. `goiY`, `datDiemLay`, `goiXe`
   cùng đi qua `loiAhamove` → cùng mã. Thẻ gọi xe khi khoá sai: `chuAhamove` ra chữ khoá sai (Câu hỏi 2b).
+- (Số dòng ở mục 1–3 là của gốc b15aa6bc; số dòng ở HEAD xem `trang_thai.md` Phát hiện.)
 - Sót, KHÔNG sửa (Phát hiện): khoá GỢI Ý địa chỉ sai (`ahamove.js:132` gọi thẳng `goiTho`, không qua `goi`) vẫn "không nhận địa chỉ"; token bị trả 403
   (không phải 401) không bị xoá (`:60`); `goiXe :308–315` nuốt lỗi huỷ / đọc chuyến cũ → khoá sai hiện "Không đọc được chuyến cũ".
-- Đọc chuyến nền (`danhSach`, tin báo, phí huỷ) chỉ log lỗi → giữ nguyên, có thêm dòng `[GIAO] khoa_sai`.
+- Đọc chuyến nền (`danhSach`, tin báo, phí huỷ): bận / mất mạng chỉ log như cũ; KHOÁ SAI ghi thêm vào thanh A7 (`ghiKhoaSaiNen` — vòng sửa 2 cho
+  `danhSach`, vòng sửa 4 đủ ba đường), có thêm dòng `[GIAO] khoa_sai`.
 
 ### P2 (A2) — báo phí "ma" (200 mà thiếu số)
 - **A (chọn, sau soát kế hoạch):** `ahamove.js:87` ném mã riêng `AHAMOVE_THIEU_SO` (status 200) thay `AHAMOVE_TU_CHOI`. `LY_DO_AHAMOVE` KHÔNG thêm mã
@@ -146,7 +148,7 @@ Báo phí bình thường (H1) · token hết hạn 401 một lần rồi lấy 
   Vòng sửa 1: bộ nhớ trần 500 lần (không phải 50), cờ khoá sai giữ riêng (`moc.khoaSai`), quá trần → `qua_tran` (quầy hiện "500+"), danh sách trả 20 lần mới nhất. Thanh vàng, đỏ khi
   có khoá sai; chữ "Ahamove lỗi N lần · M khách trong <phut> phút qua — <loại nối bằng ' · '>"; bấm → mở / đóng danh sách lần lỗi (giờ · nơi · loại). Không gửi
   gì lên máy chủ khi bấm. `api.js` thêm 1 dòng. Không đụng `BanHangMoi.jsx` / màn Giao hàng (gắn ở Layout).
-- **Ca thử A7** (trong `thu_GIAOMATAI1.js`): W0a–W0d qua CỬA THẬT (báo phí quầy + App, gọi xe, huỷ chuyến, gợi ý quầy + App, điểm lấy, đọc lại chuyến ở nền) ·
+- **Ca thử A7** (trong `thu_GIAOMATAI1.js`): W0a–W0d qua CỬA THẬT (báo phí quầy + App, gọi xe, huỷ chuyến, gợi ý quầy + App, điểm lấy, đọc lại chuyến ở nền); W0e–W0g (bận ở nền không đếm; phí huỷ, tin báo) ·
   W1 5 lỗi (k1 hai lần, k2, đơn d7, một lần quầy) → một cảnh báo `so_lan 5`, `so_khach 3`, `phut 15` · W2 lỗi đầu + 14:59.999 vẫn còn / + 15:00 hết ·
   W3 lỗi CUỐI + 16 phút, không lỗi mới → `canh_bao null` ·
   W4 khoá sai → `khoa_sai true`; thanh vẽ ra lớp đỏ · W5 báo phí thành công / `AHAMOVE_CHUA_CAI` / `QUA_KHOANG_CACH` KHÔNG đếm (K5) · W6 cửa
@@ -157,5 +159,5 @@ Báo phí bình thường (H1) · token hết hạn 401 một lần rồi lấy 
   bắt) · `VS-nguong-14` (14 phút — W2 dưới ngưỡng bắt) · `VS-dem-chua-cai` (đếm cả `AHAMOVE_CHUA_CAI`) · `VS-khach-dem-lan` (so_khach = số lần) · `BV-ve-null`
   (ThanhLoiAhamove luôn trả null) · `VS-mau-do` (đỏ không theo khoá sai). Vòng sửa 1 + 2: thêm 23 đột biến — danh sách đủ ở `dot_bien.py` và `trang_thai.md`.
 - **CHƯA KIỂM A7:** máy chủ khởi động lại thì mất đếm (chủ quán chấp nhận); nhiều máy chủ chạy song song thì mỗi máy đếm riêng (Render free một máy); đọc lại
-  chuyến ở nền chỉ đếm khoá sai (vòng sửa 2); "Tìm lại xe" nuốt lỗi huỷ / đọc chuyến cũ (luồng gọi xe — Cấm đổi) → thanh ghi "Ahamove lỗi" vàng; nhìn thật trên điện thoại.
+  chuyến ở nền (danh sách, phí huỷ, tin báo) chỉ đếm khoá sai (vòng sửa 2 + 4); "Tìm lại xe" nuốt lỗi huỷ / đọc chuyến cũ (luồng gọi xe — Cấm đổi) → thanh ghi "Ahamove lỗi" vàng; nhìn thật trên điện thoại.
 - Ngân sách A7 ~80 dòng (server ~30, client ~50) — phiếu nới ~60; vượt nhẹ vì phần vẽ tách riêng để thử được (K3 BAO-1a).
