@@ -51,3 +51,12 @@ cùng một component · `/api/kh` không đọc cột này (grep `cach_pha` ngo
 
 ## Ngân sách
 Ước ~170 dòng code + ~350 dòng thử (bài thử dựng màn thật nên dài hơn ~200 dự kiến — nói thẳng).
+
+## Bổ sung sau khi agent phụ soát kế hoạch
+- Phải sửa thêm `server/kho/ghiNguyenLieu.js` (trong `server/kho/**`): xuất `ghiNhatKy` + `maLuotMoi` để dùng lại; `nhatKy()` đọc `DOI_TUONG[doiTuong]` nên chưa có màn xem cho `mon` (đã ghi Phát hiện).
+- `nguoi` luồn qua `ghiLuuMon(tx, id, p, nguoi)` / `luuMon` ở duong.js (thêm ~3 dòng).
+- "chữ thường" của phiếu hiểu là văn bản thuần, KHÔNG đổi hoa/thường (không có ca chuẩn hoá). Máy chủ chỉ trim + bỏ dòng trống.
+- Pha chế chỉ liệt kê món Làm sẵn (duLieu.js docMonLamSan) → nút ở Pha chế chỉ có cho món làm sẵn; món pha tại chỗ có nút ở quầy / Đơn App. Ca thử Pha chế dùng món làm sẵn.
+- Ô nhập "Cách pha" nằm NGOÀI khối `chuQuan` của SanPham.jsx (quản lý có manage_settings lưu được), không `disabled={!chuQuan}`.
+- Thêm ca: lưu cách pha không đổi tồn / phiếu kho (Cấm "không đụng trừ kho"); lỗi mạng khi tải cách pha không làm sập màn bán (A2n).
+- A6 thử tay: viết ở báo cáo cuối (2 thao tác).
