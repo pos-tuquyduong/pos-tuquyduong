@@ -5,7 +5,8 @@
  * AHAMOVE_BASE_URL chỉ để bài thử trỏ về Ahamove giả (khuôn PAYOS_BASE_URL).
  * Dạng tin đọc theo tài liệu tóm tắt (viec/GIAO-1/ke_hoach.md mục 2) — đọc RỘNG tay (vài tên trường) vì CHƯA đối chiếu tin Ahamove thật.
  * Lỗi ném { code, status }: AHAMOVE_CHUA_CAI · AHAMOVE_BAN (GIAO-LOI-1: Ahamove trả 5xx / 429 / 408 — bận, thử lại sau) · AHAMOVE_TU_CHOI (Ahamove
- * trả lời rõ là không — 4xx khác) · AHAMOVE_KHOA_SAI (GIAO-MA-TAI-1: lấy token trả 200 không token / bị 4xx, hoặc 401 cả với token mới) ·
+ * trả lời rõ là không — 4xx khác) · AHAMOVE_KHOA_SAI (GIAO-MA-TAI-1: lấy token trả 200 không token / bị từ chối — 4xx trừ 408 / 429, hai mã đó là
+ * bận —, hoặc 401 cả với token mới) ·
  * AHAMOVE_THIEU_SO (báo phí 200 mà thiếu / không phải số km, phí — giaoHang.js taoBaoPhi đọc là "bận", gọi xe đọc là từ chối như cũ) ·
  * AHAMOVE_MAT_MANG (hết giờ / đứt mạng, cả HTTP 2xx mà thân hỏng / tạo chuyến 200 không mã: không biết Ahamove đã làm chưa — goiXe của giaoHang.js dựa vào mã này).
  */
