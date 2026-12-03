@@ -22,7 +22,8 @@ CH, SL, NL = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/SuaLoat.jsx'
 DOT_BIEN = [
   # ── A2 / A4 · đường PUT /nguyen-lieu ──
   ('BV-CHINH-LOAT', [(D, "  if (b.chinh_ton == null) return", "  if (true) return", 1)], r'✗ T1 '),
-  ('BV-QUYEN', [(D, "code: 'KHONG_CO_QUYEN' }] };\n  if (!lyDoCua(req)) return", "code: 'KHONG_CO_QUYEN' }] } && null;\n  if (!lyDoCua(req)) return", 1)], r'✗ T15 '),
+  ('BV-QUYEN', [(D, "  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] };\n  if (!lyDoCua(req)) return",
+    "  if (!lyDoCua(req)) return", 1)], r'✗ T15 '),
   ('BV-THIEU-LY-DO', [(D, "  if (!lyDoCua(req)) return { loi: [400, { error: 'Cần ghi lý do', code: 'THIEU_LY_DO' }] };\n", "", 1)], r'✗ T18 '),
   ('VS-LY-DO-DAI', [(D, "if ([...lyDoCua(req)].length > ghiNguyenLieu.LY_DO_TOI_DA)", "if ([...lyDoCua(req)].length > ghiNguyenLieu.LY_DO_TOI_DA + 1)", 1)], r'✗ T18b '),
   ('VS-BO-LOI-SUA', [(D, "  return s.loi ? s : { ...s, ...t };", "  return { ...t };", 1)], r'✗ T3 '),
