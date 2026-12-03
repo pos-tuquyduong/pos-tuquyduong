@@ -174,7 +174,9 @@ async function main() {
   const h5 = await tinhPhi();
   k('H5 lấy token gặp Ahamove 503 (bận) → chữ bận, ly_do ban — KHÔNG thành khoá sai', h5.status === 502 && h5.j.code === 'AHAMOVE_LOI' && h5.j.error === BAN
     && h5.j.ly_do === 'ban', J([h5.status, h5.j]));
-  binhThuong(); t0 = A.soToken;
+  binhThuong();
+  await tinhPhi();   // làm ấm: ca H5 để token rỗng — K8 bắt đầu từ token TỐT
+  t0 = A.soToken;
   A.tokenHong = 1;
   const k8 = await tinhPhi();
   k('K8 token hết hạn (401 MỘT lần) → lấy token mới, báo phí 200 (không chặn oan)', k8.status === 200 && k8.j.phi === 15000 && A.soToken === t0 + 1, J([k8.status, k8.j]));
