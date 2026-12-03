@@ -26,4 +26,20 @@ K5a (PUT không chinh_ton như KHO-SUA-LOAT-1), V1b (không quyền → chữ).
 Như cổng A11 (cả cây 35acbd90 + bài hiện tại): python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 6 đạt · 44 hỏng
 
 Trên code ĐÃ VÁ (HEAD sau commit code):  node cong_cu/thu_KHOSUALOAT2.js → 50 đạt · 0 hỏng
-SỐ CA cong_cu/thu_KHOSUALOAT2.js: 50
+
+══ Vòng sửa 1 (soát vòng 1 — 5 lỗi nhẹ) — bài thêm 8 ca (T25 T26 T27 K5d K5e V8a V8b V8c), T8/T23 đổi sang thân màn thật (thay_doi: []) ══
+Bài đổi ở 64fdc0d4, chạy TRƯỚC khi sửa code (server/ + client/src/ còn như eddb2493):
+  node cong_cu/thu_KHOSUALOAT2.js → 55 đạt · 3 hỏng (thoát 1) — đỏ đúng ba lỗi người soát nêu:
+  ✗ T27 ly_do là SỐ (123), chỉ "Đang có" → 400 THIEU_LY_DO như ô thông tin (một hàm kiểm lý do), không ghi gì  — HTTP 200
+  ✗ V8b sau "Áp 10 %" → ma_gui MỚI, thân có giá 198.000 (không bị máy chủ coi là bấm lại rồi bỏ qua giá)  — … "ma_gui":"418f2145-…" (cùng mã lần 1)
+  ✗ V8c thoát bảng sửa → bỏ chiều sắp theo tên (vào lại không còn mũi tên cũ)
+  (T25 / T26 / T23 / K5e / V8a xanh trên bản đó — phép đã có, chưa có ca: khoá bằng đột biến BV-HIEN-AM, BV-CHE-DO, VS-SUA-KHONG-MANG, VS-CHAN-NGUNG-DUNG, VS-MA-GUI-LUON-MOI)
+
+CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
+  python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 8 đạt · 50 hỏng (thoát 1)
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server → 9 đạt · 49 hỏng (thêm F1 xanh — đọc bộ kiểm của cây hiện tại)
+  Ca xanh trên gốc: S0, S0b, T18, T20a, K5d (ca canh: kiểm kê tối không bị chặn), T27 (gốc bỏ qua chinh_ton → ô thông tin đã đòi lý do chữ), K5a, V1b (+ F1 khi --may-chu)
+  Ca mới ĐỎ trên gốc: T23, T25, T26, K5e, V8a, V8b, V8c
+
+Trên code ĐÃ VÁ (e280e0d2):  node cong_cu/thu_KHOSUALOAT2.js → 58 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 58
