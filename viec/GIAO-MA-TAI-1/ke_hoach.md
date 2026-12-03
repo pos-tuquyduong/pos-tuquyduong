@@ -117,3 +117,40 @@ Báo phí bình thường (H1) · token hết hạn 401 một lần rồi lấy 
 · km = 0 (M6) · phí 0 → `AHAMOVE_PHI_0` như GIAO-4 (`thu_GIAO4.js`) · gọi xe / huỷ chuyến bình thường (`thu_GIAO1–3`, `thu_GIAOLOI1`).
 
 ## 7. Câu hỏi — xem `trang_thai.md` mục `## Câu hỏi`.
+
+## 8. A7 — cảnh báo gộp lỗi Ahamove 15 phút (thêm sau duyệt 03.12 17:20)
+
+Đọc trong lượt này: `client/src/components/Layout.jsx:95–200` (dải việc kho, `<DaiDonApp>` trên `<Outlet>`), `client/src/components/DonAppNoi.jsx:1–60`
+(dải đầu trang, hỏi theo nhịp — khuôn có sẵn), `client/src/utils/api.js:457–470` (`giaoHangApi`), `server/routes/giao-hang.js:15–30`, `cong_cu/thu_ANHMON1.js:297–303`
+(dựng JSX thật bằng esbuild + renderToStaticMarkup).
+
+- **Ghi ở đâu — A (chọn):** ở HAI cửa trả lời (`routes/giao-hang.js tra()` cho quầy, `routes/kh/giao.js traLoi()` cho App) gọi MỘT hàm `gh.ghiLoiAhamove(kq.loi,
+  nguon, khach)`: mọi câu trả lỗi Ahamove đi qua đúng hai chỗ này (báo phí, gợi ý, điểm lấy, gọi xe, huỷ chuyến). Đếm các mã: `AHAMOVE_LOI`, `AHAMOVE_KHOA_SAI`,
+  `AHAMOVE_PHI_0`, `AHAMOVE_MAT_MANG` (không đếm `AHAMOVE_CHUA_CAI` — là chưa cài, không phải lỗi gọi; không đếm `AHAMOVE_KHONG_HUY` — Ahamove trả lời
+  đúng nghiệp vụ). ~4 dòng ở route.
+  B: ghi trong `loiAhamove` — sót `AHAMOVE_PHI_0`, `AHAMOVE_MAT_MANG` gọi xe (`giaoHang.js:387`), "không đọc được chuyến cũ" (`:315`) vì các chỗ này không qua
+  `loiAhamove`, và không biết khách. Bỏ.
+- **Bộ nhớ** (`giaoHang.js`, ~25 dòng): mảng `{ ms, luc (getNow), nguon, loai, khach }`, tối đa 50 phần tử mới nhất; giữ phần tử có tuổi < 15 phút
+  (`CANH_BAO_PHUT = 15`, hằng có tên). `docCanhBao(bayGio)` → `null` khi rỗng, hoặc `{ so_lan, so_khach, khoa_sai, loai: [...], ds: [{ luc, nguon, loai }] }`.
+  Hai hàm nhận `bayGio` (ms, mặc định `Date.now()`) để bài thử đi tới "16 phút sau" mà không chờ. So tuổi bằng hiệu hai số ms của cùng đồng hồ máy chủ —
+  không so với chuỗi giờ đã lưu (luật giờ VN không bị đụng; `luc` hiển thị lấy `getNow()`).
+  - `loai`: khoá sai → "Khoá Ahamove sai"; `AHAMOVE_LOI` ly_do ban → "Ahamove bận"; mat_mang hoặc `AHAMOVE_MAT_MANG` → "Mất kết nối Ahamove"; tu_choi →
+    "Ahamove từ chối"; `AHAMOVE_PHI_0` → "Ahamove báo phí 0đ".
+  - `khach` ("M khách"): App = `k<khach_id>`; quầy gọi xe / huỷ chuyến = `d<mã đơn>` (đơn giao = một khách); quầy Tính phí / gợi ý / điểm lấy = không gắn
+    khách (đếm vào N, không vào M). Không giữ tên / SĐT / địa chỉ trong bộ nhớ.
+- **Cửa** `GET /api/pos/giao-hang/canh-bao` (JWT quầy) → `{ success, canh_bao }`. ~1 dòng.
+- **Quầy** `client/src/components/ThanhLoiAhamove.jsx` (mới, ~50 dòng): phần vẽ `VeThanhLoi({ canhBao, mo, doiMo })` (xuất riêng để bài thử dựng) + phần hỏi
+  `giaoHangApi.canhBao()` mỗi 30 s; gắn trong `Layout.jsx` ngay trên `<Outlet>`, CHỈ khi đường dẫn là `/` (Bán hàng) hoặc `/giao-hang`. Thanh vàng, đỏ khi
+  có khoá sai; chữ "Ahamove lỗi N lần · M khách trong 15 phút qua — <loại nối bằng ' · '>"; bấm → mở / đóng danh sách lần lỗi (giờ · nơi · loại). Không gửi
+  gì lên máy chủ khi bấm. `api.js` thêm 1 dòng. Không đụng `BanHangMoi.jsx` / màn Giao hàng (gắn ở Layout).
+- **Ca thử A7** (trong `thu_GIAOMATAI1.js`): W1 3 lỗi (2 App khác khách + 1 quầy gọi xe) trong 15 phút → một cảnh báo `so_lan 3`, `so_khach 3`… (đếm đúng
+  khách) · W2 lỗi đầu + 14 phút 59 giây vẫn còn / + 15 phút 00 giây hết (ngay dưới / trên ngưỡng) · W3 lỗi đầu + 16 phút, không lỗi mới → `canh_bao null` ·
+  W4 khoá sai → `khoa_sai true`; thanh vẽ ra lớp đỏ · W5 báo phí thành công / `AHAMOVE_CHUA_CAI` / `QUA_KHOANG_CACH` KHÔNG đếm (K5) · W6 cửa
+  `/canh-bao` cần JWT (401 không token) · W7 cảnh báo không chứa địa chỉ / SĐT / tên · W8 dựng `VeThanhLoi` thật: null → không vẽ; có → đúng chữ "Ahamove lỗi
+  3 lần · 2 khách trong 15 phút qua — …", `mo` → có danh sách · W9 tĩnh: `Layout.jsx` gắn thanh chỉ ở `/` và `/giao-hang`; không `fetch` trần.
+- **Đột biến A7:** `BV-ghi-quay` (bỏ ghi ở cửa quầy) · `BV-ghi-app` (bỏ ghi ở cửa App) · `BV-het-han` (bỏ lọc tuổi) · `VS-nguong-le` (`<=` thay `<` — W2 trên ngưỡng
+  bắt) · `VS-nguong-14` (14 phút — W2 dưới ngưỡng bắt) · `VS-dem-chua-cai` (đếm cả `AHAMOVE_CHUA_CAI`) · `VS-khach-dem-lan` (so_khach = số lần) · `BV-ve-null`
+  (VeThanhLoi luôn trả null) · `VS-mau-do` (đỏ không theo khoá sai).
+- **CHƯA KIỂM A7:** máy chủ khởi động lại thì mất đếm (chủ quán chấp nhận); nhiều máy chủ chạy song song thì mỗi máy đếm riêng (Render free một máy); lỗi
+  trong lần tự tìm lại xe ở nền (GET danh sách, tài xế huỷ) không qua cửa trả lời → không đếm; nhìn thật trên điện thoại.
+- Ngân sách A7 ~80 dòng (server ~30, client ~50) — phiếu nới ~60; vượt nhẹ vì phần vẽ tách riêng để thử được (K3 BAO-1a).
