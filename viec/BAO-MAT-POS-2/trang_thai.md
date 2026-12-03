@@ -171,6 +171,7 @@ BÀI HỌC:
 - Ghi nhận, không sửa: Uint8Array tạo trong vm context khác — nay `isUint8Array` nhận đúng (khe trong), hết chặn oan. Lỗi trong giao dịch giữa route
   không rollback — chung mọi lỗi SQL, không do bản vá (ngoài Phạm vi; Cấm sửa route).
 - Đã chạy: thu_BAOMATPOS2 21/0 · dot_bien.py 14/14 BẮT, đối chứng 21/0 · --goc 11 đạt · 10 hỏng (T1c SIGABRT).
+- `npm test -- --day-du` @02fa5390 (một lượt, không chạy song song): ĐẾM PASS 160 · FAIL 0 · CẢNH BÁO 1.
 
 ## Câu hỏi
 (chưa có)
