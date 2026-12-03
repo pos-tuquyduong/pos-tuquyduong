@@ -186,3 +186,4 @@ BÀI HỌC: KHOÁ — ghi phụ ở cửa trả lời: một ca cho MỖI cửa 
 - Bài thử 55 đạt · 0 hỏng; trên bản sao gốc b15aa6bc 11 đạt · 24 hỏng (`bang_chung_do.txt`, SỐ CA 55). Đột biến ĐỐI CHỨNG XANH 55 · 0; TỔNG 51 · BẮT 51.
 - Sự cố: sửa bài thử (có cụm bí mật) bằng `python3` heredoc thay vì Edit — sai luật skill (người gác không chặn); các lần sau dùng Edit. W0d đỏ lần đầu vì
   gọi xe vừa ghi `doc_luc` (nút Tải lại bỏ qua chuyến đọc trong 5 s) — ca cho `doc_luc = NULL` trước khi đọc.
+- `npm test -- --day-du` sau vòng sửa 2 (HEAD fc62b4b2): mã thoát 0, "✓ Qua hết" (lệnh chỉ giữ 3 dòng cuối — dòng ĐẾM không chụp được; lần trước PASS 164 · FAIL 0 · CẢNH BÁO 1).
