@@ -264,7 +264,10 @@ async function main() {
     k('Q3a tắt quầy → món biến khỏi màn khách', !a.includes(mL.name) && a.includes(mJ.name), JSON.stringify(a));
     await goi('PUT', '/pos/products/nhom/dacbiet', { hien_quay: 1, hien_app: 0 }, tkChu);
     const b = await tenMon();
-    k('Q3b tắt App, bật quầy → món VẪN trên màn khách; nhom giữ là mã', b.includes(mL.name) && ((await manKhach.noiDung()).menu.find((x) => x.ten === mL.name) || {}).nhom === 'dacbiet', JSON.stringify(b));
+    await db.run("UPDATE pos_nhom_mon SET ten = 'Đặc biệt' WHERE ma = 'dacbiet'");   // MAN-KHACH-MENU-1: màn khách trả TÊN nhóm — đặt tên khác mã để ca không xanh vì tên trùng mã
+    const nhomL = ((await manKhach.noiDung()).menu.find((x) => x.ten === mL.name) || {}).nhom;
+    await db.run("UPDATE pos_nhom_mon SET ten = 'dacbiet' WHERE ma = 'dacbiet'");
+    k('Q3b tắt App, bật quầy → món VẪN trên màn khách; nhom là TÊN nhóm (MAN-KHACH-MENU-1), không phải mã', b.includes(mL.name) && nhomL === 'Đặc biệt', JSON.stringify(b) + ' · ' + nhomL);
     await goi('PUT', '/pos/products/nhom/dacbiet', { hien_quay: 1, hien_app: 1 }, tkChu);
   });
 

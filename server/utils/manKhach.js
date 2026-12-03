@@ -109,8 +109,14 @@ async function thuHoiMay(id, nguoi) {
 // ── Menu (dùng chung layMenuQuay) — KHO-3a: bỏ bộ nhớ 20 s (chỉ có vì hỏi SX chậm); "hết" cùng một con số với quầy và App ngay lúc đó ──
 async function layMenu() {
   // TOPPING-1: topping chỉ hiện khi bán riêng (giá bán riêng) — cùng luật menu App (routes/kh/index.js menuKhach). NHOM-MON-1: theo "hiện ở quầy".
+  // MAN-KHACH-MENU-1: cột category chỉ là MÃ nhóm → đổi sang TÊN (pos_nhom_mon) và xếp theo thứ tự nhóm như quầy; mã lạ (không có dòng nhóm) → tên rỗng, xếp cuối.
+  const nhom = await query('SELECT ma, ten FROM pos_nhom_mon ORDER BY thu_tu, id');
+  const hang = new Map(nhom.map((g, i) => [g.ma, i]));
+  const tenNhom = new Map(nhom.map((g) => [g.ma, g.ten]));
   return (await menuQuay()).filter((p) => p.sellable && (!p.la_topping || p.gia_ban_rieng > 0))
-    .map((p) => ({ key: p.unique_id, ten: p.name, gia: p.la_topping ? p.gia_ban_rieng : p.price, nhom: p.category || '', het: !p.khong_quan_kho && p.stock_quantity === 0 }));
+    .map((p) => ({ key: p.unique_id, ten: p.name, gia: p.la_topping ? p.gia_ban_rieng : p.price, nhom: tenNhom.get(p.category) ?? '', anh: p.anh ?? null,
+      het: !p.khong_quan_kho && p.stock_quantity === 0, la_topping: !!p.la_topping, hang: hang.get(p.category) ?? nhom.length }))
+    .sort((a, b) => a.hang - b.hang);   // sắp ổn định: trong nhóm giữ thứ tự sort_order của menuQuay
 }
 
 // ── Bản hiển thị của phiên (dựng một lần khi quầy báo) ───────────────────────
@@ -197,7 +203,9 @@ async function noiDung() {
   const f = await readFlashState(query, getNow);
   const dangChay = !!(f.is_flash_now && f.percent > 0 && f.product_keys.length);
   const ten = new Map(menu.map((m) => [m.key, m.ten]));
-  return { success: true, trang, menu: menu.map(({ key, ...m }) => m), dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
+  // Trang Thực đơn: BỎ topping (kể cả bán riêng) và món hết hàng (ẩn hẳn, chủ quán 03.12); `menu` rộng ở trên vẫn dùng cho tên món Giờ vàng.
+  const thucDon = menu.filter((m) => !m.la_topping && !m.het).map(({ ten: t, gia, nhom, anh }) => ({ ten: t, gia, nhom, anh }));
+  return { success: true, trang, menu: thucDon, dia_chi_app: (cai.man_khach_dia_chi_app || '').trim(),
     flash: dangChay ? { dang_chay: true, phan_tram: f.percent, den: f.end, mon: f.product_keys.map((k) => ten.get(k)).filter(Boolean) } : { dang_chay: false } };
 }
 
