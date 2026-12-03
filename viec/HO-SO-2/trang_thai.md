@@ -96,10 +96,54 @@ BÀI HỌC:
   trước UPDATE — cùng kiểu) → P-7. NGHI NGỜ settings gửi kèm khoá không đổi: không luồng nào hôm nay (người soát đã grep) — giữ.
   NGHI NGỜ thu_HOSO2 không trong npm test: cổng PR (`tu_chay/cong.js`) chạy bài thử đổi của nhánh — kiểm ở bước cổng.
 
+## Soát lần 2 (/ra-soat, agent độc lập) — nguyên văn
+```
+KHÔNG ĐẠT — sửa vòng 1 gây thêm một lỗi NHẸ (không tiền, không bảo mật). Phần máy chủ, bài thử và đột biến đều ổn.
+
+LỖI TÌM ĐƯỢC:
+- client/src/pages/CaiDat/AppKhachHang.jsx:26 — sửa vòng 1 làm mọi lỗi tải đều báo lỗi + ẩn công tắc, kể cả 404 "không có dòng cài đặt". Máy chủ coi
+  không có dòng = TẮT hợp lệ (062_ho_so.js:7, hoSoKhach.js:42). Dòng hoa_don_hien chỉ bước 062 gieo (062:25-27), chạy một lần (chay.js:76-82), database.js:1114-1122
+  không gieo lại. Mất dòng khi (a) khôi phục bản sao lưu làm trước 062 (backup.js:464 xoá-chèn lại pos_settings; pos_nang_cap không khôi phục backup.js:136, 462)
+  hoặc (b) kho thử chưa có pos_settings lúc 062 chạy. Khi đó GET /settings/hoa_don_hien 404 (settings.js:94-96) → màn báo lỗi, ẩn công tắc mãi, chủ quán
+  không bật được. Trước vòng 1 catch → setHoaDon(false) xử lý đúng. Sửa: 404 → setHoaDon(false); lỗi khác mới báo lỗi + ẩn. Thêm thao tác D4. K5. NHẸ.
+
+NGHI NGỜ:
+- client/src/pages/Customers.jsx:306-327 (handleSaveDetail, có từ trước, ngoài việc): form "Sửa thông tin" cũ luôn gửi address — cột App sửa dia_chi qua PUT /toi
+  (kh/index.js:42) → đè địa chỉ khách vừa sửa trên App. Cùng khuôn HoSoKhach vòng 1. Đề nghị Phát hiện P-8. Hai nút lưu cùng màn: nút cũ đóng panel
+  (Customers.jsx:330) → email/giới tính đang gõ chưa bấm "Lưu hồ sơ" mất, không cảnh báo. Nhẹ.
+- HoSoKhach.jsx:35: đổi MỘT ô hoá đơn vẫn gửi cả 4 ô theo giá trị lúc tải — hợp đồng coi hoa_don là một khối nên chấp nhận được; rất hiếm.
+- P-7 giữ như phiên chính lý giải. thu_HOSO2 không trong npm test: chờ cong.js.
+
+1. K3: gốc cmp giống HEAD, 10 · 62; ba ca mới đỏ trên gốc; ngưỡng có ca hai phía (300/301, 200/201); tự chạy 4 đột biến mới: đối chứng 73/0 → 4/4 BẮT, neo khớp 1 lần.
+   Phần sửa giao diện không có bài thử máy, chỉ D4.
+2. K4: .catch(() => còn Customers.jsx:136, :213 (có từ trước, có lý do), :326 (đọc thân lỗi); HoSoKhach.jsx:28 báo lỗi khi tải; hai đường ghi qua docThanHoSo; form đè còn Customers.jsx:322.
+3. K5: nap() cập nhật form + goc sau lưu (:24, :39), PUT trả cùng dạng GET (customers-v2.js:168, :192); xoá trắng hoá đơn → null; bỏ giới tính → null; xoá email → null;
+   công tắc tắt → không gửi hoa_don; remount theo key (Customers.jsx:449); giới tính lạ ổn (:48). Chặn oan: chỉ AppKhachHang 404.
+4. K1: số khớp; hợp đồng khớp hoSoKhach.js:11 + loi.js; chú thích AppKhachHang.jsx:26 sai khi 404; --day-du chưa rõ chạy lại sau vòng 1.
+5. Bảo mật: khách từ token (kh/index.js:273-276, T17); tắt không trả/nhận (kh/index.js:46, customers-v2.js:168, hoSoKhach.js:69); lỗi máy chỉ code + lời chung; chỉ chủ quán đổi cả hai chiều (settings.js:138-140).
+6. P1: index.html trỏ index-CPoaQfCZ.js / index-C5OAyj42.css có trong assets; bundle có chuỗi mới; dist + src cùng commit 92982148. Sửa AppKhachHang phải build lại.
+7. Đơn giản: gọn, mọi file trong Phạm vi.
+
+NGHIỆM THU: 7/8 mục có bằng chứng · mục thiếu: D3 (chờ). D4 nên thêm thao tác công tắc khi không có dòng cài đặt.
+
+CHƯA SOÁT ĐƯỢC: 4/24 đột biến; chưa chạy npm test, --day-du, cong.js; chưa chạy giao diện trên điện thoại; chưa thử thực tế khôi phục trước 062 → 404 (suy từ code); chưa kiểm Turso.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K5): đổi catch từ "giá trị mặc định" sang "báo lỗi" thì tách 404 (trạng thái hợp lệ) khỏi lỗi mạng/máy.
+- KHOÁ: cài đặt máy chủ hiểu "thiếu dòng = mặc định" thì gieo mỗi lần khởi động (khuôn database.js:1114), không chỉ ở bước nâng cấp một lần.
+```
+
+## Sửa vòng 2 (theo soát lần 2)
+- `AppKhachHang.jsx`: lỗi 404 (chưa có dòng cài đặt) → công tắc hiện TẮT, bật được (PUT /settings tự tạo dòng); lỗi mạng / máy khác mới báo lỗi + ẩn. Build lại dist.
+- KHOÁ "gieo lúc khởi động": KHÔNG làm — màn đã coi 404 = tắt như máy chủ, thêm gieo là hai chỗ giữ một mặc định → P-9.
+- NGHI NGỜ Customers.jsx form cũ gửi address → P-8 (có từ trước, ngoài Nghiệm thu). Hai nút lưu → ghi D4 để chủ quán thử.
+- `--day-du` đã chạy lại SAU sửa vòng 1 (c679a2bd): PASS 164 · FAIL 0 · CẢNH BÁO 1.
+
 ## Thử tay cho chủ quán (D4)
 1. Cài đặt › App khách hàng → thấy ô "Hiện thông tin xuất hoá đơn" đang TẮT. (Chỉ tài khoản chủ quán đổi được.)
 2. Khách hàng → mở một khách thử → "Sửa thông tin" → thấy khối email + giới tính; nhập email, chọn giới tính, bấm "Lưu hồ sơ" → báo "Đã lưu hồ sơ khách".
 3. Bật ô ở bước 1 → mở lại khách đó → thấy thêm 4 ô xuất hoá đơn (tên đơn vị, MST 10 số, địa chỉ, email nhận). Thử xong thì TẮT lại.
+4. Lưu ý màn khách có HAI nút lưu: "Lưu hồ sơ" (email, giới tính, hoá đơn) và nút lưu cũ (tên, địa chỉ…). Nút cũ không lưu email / giới tính đang gõ.
 (Mục D4 cũ về quyền "Xem thể trạng" bỏ theo "Sửa duyệt 18:10".)
 
 ## Câu hỏi
@@ -118,3 +162,7 @@ BÀI HỌC:
   (chỉ xảy ra khi công tắc bật và quầy đã nhập hoá đơn cho khách vừa đăng ký nhầm). Việc sau: thêm DELETE theo SĐT trong cùng giao dịch.
 - P-7 PUT /toi và PUT ho-so ghi email/giới tính rồi mới ghi hoá đơn — hai lệnh, không chung giao dịch: mất kết nối giữa chừng thì phần đầu đã lưu, trả 500
   (lỗi kiểm 400 thì không ghi gì — đúng hợp đồng). Không phải tiền; cùng kiểu ngày sinh có sẵn. Nếu cần chặt: gói cả hai lệnh trong `beginTransaction`.
+- P-8 Form "Sửa thông tin" cũ của quầy (`client/src/pages/Customers.jsx` handleSaveDetail, có từ trước HO-SO-2) luôn gửi `address` → đè địa chỉ khách vừa
+  sửa trên App (PUT /toi `dia_chi`). Việc sau: chỉ gửi ô đã đổi (cách HoSoKhach.jsx làm). Cùng màn có hai nút lưu — cân nhắc gộp.
+- P-9 `hoa_don_hien` chỉ gieo ở bước 062; khôi phục bản sao lưu cũ hơn 062 làm mất dòng → máy chủ và màn Cài đặt đều coi là TẮT (đúng mặc định), bật lại
+  được. Không gieo lúc khởi động để giữ một chỗ.

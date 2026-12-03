@@ -23,7 +23,8 @@ export default function AppKhachHang() {
   };
   useEffect(() => {
     tai();
-    api.get('/settings/hoa_don_hien').then((r) => setHoaDon(r.data?.value === '1')).catch((e) => baoLoiTu('tải công tắc xuất hoá đơn', e));   // lỗi → ẩn công tắc, không vẽ "tắt" sai
+    api.get('/settings/hoa_don_hien').then((r) => setHoaDon(r.data?.value === '1')).catch((e) => (e.status === 404 ? setHoaDon(false)   // chưa có dòng cài đặt = tắt (như hoaDonBat máy chủ)
+      : baoLoiTu('tải công tắc xuất hoá đơn', e)));   // lỗi mạng / máy → ẩn công tắc, không vẽ "tắt" sai
   }, []);
   const doiHoaDon = async (bat) => {
     try { await api.put('/settings', { settings: { hoa_don_hien: bat ? '1' : '0' } }); setHoaDon(bat); baoXong(bat ? 'Đã bật thông tin xuất hoá đơn' : 'Đã tắt thông tin xuất hoá đơn'); }
