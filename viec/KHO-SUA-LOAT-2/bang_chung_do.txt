@@ -42,4 +42,19 @@ CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
   Ca mới ĐỎ trên gốc: T23, T25, T26, K5e, V8a, V8b, V8c
 
 Trên code ĐÃ VÁ (e280e0d2):  node cong_cu/thu_KHOSUALOAT2.js → 58 đạt · 0 hỏng
-SỐ CA cong_cu/thu_KHOSUALOAT2.js: 58
+
+══ Vòng sửa 2 (soát vòng 2 — 6 lỗi nhẹ) — bài thêm V9a V9b V10 T28; C1c + V8c đổi từ dò chuỗi nguồn sang CHẠY NguyenLieu.jsx thật (chayMan) ══
+Bài đổi ở e80f4763 / 99102cd1, chạy TRƯỚC khi sửa code (server/ + client/src/ còn như 766952a3):
+  node cong_cu/thu_KHOSUALOAT2.js → 61 đạt · 1 hỏng (thoát 1) — đỏ đúng lỗi 5 của soát:
+  ✗ T28 "Đang có" kèm thay_doi SAI DẠNG (object, không phải mảng) → 400 THAY_DOI_SAI như đường cũ, tồn KHÔNG ghi  — HTTP 200
+  (V9a / V9b / V10 / C1c / V8c xanh trên bản đó — mã màn đúng, bài trước chưa khoá chỗ nối: khoá bằng VS-CHON-AN-MAN, VS-TC-AN-MAN, BV-ARIA-MIXED, BV-INDET,
+   VS-DV-LUU, VS-BAM-TEN, BV-SAP-TEN, BV-TEN-THOAT, BV-BO-MUI-TEN — đúng các đột biến người soát tự thêm và thấy SỐNG, nay BẮT)
+
+CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
+  python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 9 đạt · 53 hỏng (thoát 1)
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server → 10 đạt · 52 hỏng (thêm F1 xanh)
+  Ca xanh trên gốc: S0, S0b, T18, T20a, K5d, T27, T28 (gốc bỏ qua chinh_ton → đường cũ đã 400), K5a, V1b (+ F1 khi --may-chu)
+  Ca mới ĐỎ trên gốc: V9a, V9b, V10, C1c, V8c
+
+Trên code ĐÃ VÁ (8b29775b):  node cong_cu/thu_KHOSUALOAT2.js → 62 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 62
