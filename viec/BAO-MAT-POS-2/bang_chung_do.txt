@@ -46,7 +46,17 @@ Bài @e0c85b2e trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
 11 đạt · 9 hỏng
 MÃ THOÁT trên code gốc 9c28a58: 1
 Sau vá vòng 1 (19e0282d): node cong_cu/thu_BAOMATPOS2.js → 20 đạt · 0 hỏng
-SỐ CA thu_BAOMATPOS2.js: 20
+
+─── Vòng sửa 2 (soát vòng 2: vật giả khuôn mẫu / Proxy qua được instanceof) — bài đổi (thêm T1c), chạy lại cả hai phía ───
+Bài @299896a9 trên code vòng 1 (122a0da6, còn `v instanceof Uint8Array`):
+  ✗ T1c vật giả khuôn mẫu Uint8Array / Proxy Uint8Array / mảng đổi khuôn mẫu × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập  — [null,"SIGABRT",[],null,"…not yet implemented…"]
+20 đạt · 1 hỏng
+Bài @b40c0af7 trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
+  ✗ S1b · ✗ S2 · ✗ S2b · ✗ S3 · ✗ S4 · ✗ T1 · ✗ T1b · ✗ T1c (SIGABRT) · ✗ T2d · ✗ T2e
+11 đạt · 10 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+Sau vá vòng 2 (b40c0af7): node cong_cu/thu_BAOMATPOS2.js → 21 đạt · 0 hỏng
+SỐ CA thu_BAOMATPOS2.js: 21
 
 ─── cong_cu/thu_NDAPI1.js — bài cũ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT_XAY_APP §6.8: bỏ dòng in mật khẩu ở index.js) ───
 A2 so index.js với bản gốc ND-API-1 theo danh sách trắng "chỉ THÊM dòng" (so BẰNG số dòng thêm = 25). Sửa: thêm ĐÚNG khối 2 dòng đã bỏ vào
