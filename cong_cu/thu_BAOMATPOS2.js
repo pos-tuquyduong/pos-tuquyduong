@@ -41,10 +41,12 @@ if (process.argv.includes('--con-kieu')) {
     const kq = { chan: {}, ghi: {} };
     const phan = process.argv[process.argv.indexOf('--con-kieu') + 1];   // 'la' (T1) | 'tot' (K) — hai tiến trình: T1 sập trên gốc không kéo K đỏ theo
     // T1 — mỗi kiểu lạ × ba đường (query, run, giao dịch)
-    if (phan === 'la' || phan === 'la2') {
+    if (phan === 'la' || phan === 'la2' || phan === 'la3') {
     // la2 (T1b): TypedArray khác Uint8Array + DataView — libsql cũng SIGABRT (soát vòng 1 đo); chỉ Buffer / Uint8Array / ArrayBuffer được qua
+    // la3 (T1c): vật GIẢ mượn khuôn mẫu Uint8Array / Proxy bọc Uint8Array — qua được `instanceof` mà libsql SIGABRT (soát vòng 2 đo)
     const LA = phan === 'la' ? { obj: { a: 1 }, rong: {}, mang: [], mang1: [1], ham: () => 1, sym: Symbol('x') }
-      : { f64: new Float64Array([1]), i16: new Int16Array([1]), dv: new DataView(new ArrayBuffer(2)) };
+      : phan === 'la2' ? { f64: new Float64Array([1]), i16: new Int16Array([1]), dv: new DataView(new ArrayBuffer(2)) }
+        : { gia: Object.create(Uint8Array.prototype), proxy: new Proxy(new Uint8Array([1]), {}), mangGia: Object.setPrototypeOf([1], Uint8Array.prototype) };
     for (const [ten, v] of Object.entries(LA)) {
       for (const duong of ['query', 'run', 'tx']) {
         let code = 'KHONG_NEM';
@@ -219,6 +221,11 @@ async function main() {
     ca('T1b Float64Array / Int16Array / DataView × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập, không dòng nào được ghi',
       la2.con.status === 0 && chan2.length === 9 && chan2.every(([, c]) => c === 'THAM_SO_SQL_SAI 400') && Number(la2.kq.la_khong_ghi) === 0,
       [la2.con.status, la2.con.signal, chan2.filter(([, c]) => c !== 'THAM_SO_SQL_SAI 400').slice(0, 6), la2.kq.la_khong_ghi, String(la2.con.stderr).slice(-160)]);
+    const la3 = chayCon('la3');
+    const chan3 = Object.entries(la3.kq.chan);
+    ca('T1c vật giả khuôn mẫu Uint8Array / Proxy Uint8Array / mảng đổi khuôn mẫu × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập',
+      la3.con.status === 0 && chan3.length === 9 && chan3.every(([, c]) => c === 'THAM_SO_SQL_SAI 400') && Number(la3.kq.la_khong_ghi) === 0,
+      [la3.con.status, la3.con.signal, chan3.filter(([, c]) => c !== 'THAM_SO_SQL_SAI 400').slice(0, 6), la3.kq.la_khong_ghi, String(la3.con.stderr).slice(-160)]);
     const tot = chayCon('tot');
     const g = tot.kq.ghi;
     ca('K0 tiến trình con kiểu hợp lệ thoát 0', tot.con.status === 0, [tot.con.status, tot.con.signal, String(tot.con.stderr).slice(-160)]);
