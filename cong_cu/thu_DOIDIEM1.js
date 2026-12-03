@@ -140,10 +140,10 @@ async function main() {
     const laLoai = await quaMoi({ name: 'Quà lạ', points_cost: 10, loai: 'tien_mat', con: 1 });
     // ô "Còn" để trống / chỉ dấu cách / chữ (K4 SO-LUONG-1: " " lọt qua Number(" ") = 0)
     const trang = await quaMoi({ name: 'Ly còn trắng', points_cost: 10, loai: 'hien_vat', con: '  ' });
-    const chu = await quaMoi({ name: 'Ly còn chữ', points_cost: 10, loai: 'hien_vat', con: '0x10' });
+    const conChu = await quaMoi({ name: 'Ly còn chữ', points_cost: 10, loai: 'hien_vat', con: '0x10' });
     const chuoiSo = await quaMoi({ name: 'Ly còn chuỗi số', points_cost: 10, loai: 'hien_vat', con: '4' });   // K5: màn gửi chuỗi số → qua
-    k('A1f ô "Còn" chỉ dấu cách / "0x10" → 400; chuỗi "4" (màn gửi) → 200', la(trang, 400) && la(chu, 400) && la(chuoiSo, 200),
-      `${moTa(trang)} / ${moTa(chu)} / ${moTa(chuoiSo)}`);
+    k('A1f ô "Còn" chỉ dấu cách / "0x10" → 400; chuỗi "4" (màn gửi) → 200', la(trang, 400) && la(conChu, 400) && la(chuoiSo, 200),
+      `${moTa(trang)} / ${moTa(conChu)} / ${moTa(chuoiSo)}`);
     k('A1c hiện vật thiếu / âm / lẻ "còn" → 400; loại lạ → 400 (KHÔNG thêm loại quà khác)', la(thieu, 400) && la(am, 400) && la(le, 400) && la(laLoai, 400),
       [thieu, am, le, laLoai].map(moTa).join(' / '));
     const sua = await goi('PUT', `/pos/rewards/${hv.j.id}`, { con: 5, loai: 'voucher' }, { tk: chu });
