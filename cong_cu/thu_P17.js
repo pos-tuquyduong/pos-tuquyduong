@@ -301,6 +301,8 @@ async function main() {
     const ttXong = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
     k('B10e in lại lần hai in xong → hết lỗi: so_loi = 0 (thanh đỏ tắt), lệnh lỗi trước đó "bo"', ttXong.j.so_loi === 0 && ttXong.j.so_loi_chua === 0
       && (await A.q('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [nMoi.j.lenh.id]))[0].trang_thai === 'bo', JSON.stringify(ttXong.j));
+    const ilBo = await A.goi('POST', `${IN}/lenh/${idDua[0]}/in-lai`, { ve: veNv });
+    k('B10f bấm "In lại" trên lệnh đã "bo" (đã in lại xong) → 409 DA_XU_LY "đã có người in lại", không thêm lệnh', ilBo.status === 409 && ilBo.j.code === 'DA_XU_LY', moTa(ilBo));
 
     // Đang in quá hạn → lỗi MAT_KET_NOI
     const o4 = await taoDon({ ly: 1 });

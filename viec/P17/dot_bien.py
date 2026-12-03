@@ -34,7 +34,7 @@ DOT_BIEN = [
   ('VS-LAN-KHONG-TANG', [(H, 'const lan = cu + 1;', 'const lan = 1;', 1)], r'✗ B10 ', 'P17'),
   ('BV-DANG-IN-QUA-HAN', [(H, "WHERE trang_thai = 'dang_in' AND nhan_luc < ?", "WHERE 0 AND trang_thai = 'dang_in' AND nhan_luc < ?", 1)], r'✗ B11 ', 'P17'),
   ('VS-QUA-HAN-SAI-MOC', [(H, 'truGiay(DANG_IN_TOI_DA_GIAY)', 'truGiay(30)', 1)], r'✗ B11b ', 'P17'),
-  ('BV-BO-DA-XU-LY', [(H, "  if (l.trang_thai === 'bo') return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };\n", '', 1)], r'✗ B10 ', 'P17'),
+  ('BV-BO-DA-XU-LY', [(H, "  if (l.trang_thai === 'bo') return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };\n", '', 1)], r'✗ B10f ', 'P17'),
   ('BV-DON-APP-SAU-BAT', [(H, 'AND p.luc_chot >= ?', 'AND (p.luc_chot >= ? OR 1)', 1)], r'✗ B6b ', 'P17'),
   ('BV-DON-APP-HUY', [(H, 'AND ${DON_CON} AND NOT EXISTS', 'AND NOT EXISTS', 1)], r'✗ B6b ', 'P17'),
   ('BV-LOG-HOA-DON', [(H, "if (ok && l?.loai === 'bill') {", 'if (false) {', 1)], r'✗ B4 ', 'P17'),
