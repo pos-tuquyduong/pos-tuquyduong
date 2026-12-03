@@ -371,8 +371,31 @@ Mã: 90e76446. Đột biến: 2f7cdd9a.
 4. Chú thích tram_in.js (lỗi 4): bỏ khẳng định chưa đo; ghi rõ còn 71 s cho vẽ + in, thời gian vẽ thật CHƯA ĐO (chuyển vào CHƯA KIỂM / C4).
 5. "LẦN 1" ở phiếu C4 (lỗi 5): ghi Phát hiện — không đổi công thức (soLanInLai có từ P16, luật 4 bản mẫu).
 6. danhDauDaIn dùng lại `ids` (lỗi 6); C12 khoá.
-Sau sửa: thu_P17 107 · 0, thu_tram 31 · 0.
+Sau sửa: thu_P17 107 · 0, thu_tram 31 · 0. Đột biến lần đầu 89/90: BV-XU-LY-HAI-LAN SỐNG (lần bấm thứ hai nay bị chặn thêm bởi "đã có lệnh
+sau"; điều kiện xu_ly_boi IS NULL chỉ còn giữ lượt ĐUA) → thêm ca B10g (8096fd0d): thu_P17 108 · 0; chạy lại đủ ĐỘT BIẾN P17: 90/90 bị bắt.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật (/soat-bao-mat, 03.12, đọc tới 8096fd0d)
+Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm). Báo cáo nguyên văn:
+
+> Không tìm thấy lỗ hổng (độ tin cậy cao) trong thay đổi của nhánh viec/P17 (f26c54e8^..HEAD, đọc code đến commit 8096fd0d).
+> - Khoá trạm in (khoaTramIn.js, routes/in.js xacThucTram): `tram_` + 32 byte ngẫu nhiên; máy chủ chỉ giữ SHA-256, so bằng timingSafeEqual (chưa có
+>   khoá vẫn so với băm giả). Khoá trạm chỉ mở /may/nhan và /may/xong/:id; cửa nhân viên dùng authenticate (vé quầy). Đếm lần sai theo IP thật
+>   (ipKhach, ưu tiên CF-Connecting-IP); khoá dài không đoán được. Tạo / thu hồi khoá cần owner + PIN chủ quán; khoá trả ra một lần; GET /tram không
+>   trả băm. Bản sao lưu bỏ cột ma_bam (boCot, backup.js:119); pos_tram_in và pos_lenh_in không khôi phục được từ file.
+> - Hàng đợi (hangDoiIn.js): mọi câu SQL có tham số; lenhSauCungTo chỉ ghép bí danh và chuỗi cố định. id, order_id, lenh_ids kiểm soId; loai, tem
+>   danh sách trắng; IP máy in net.isIPv4; câu ghi có điều kiện + kiểm changes; ma_loi cắt 40 ký tự, lưu bằng tham số. Không đường tiền mới:
+>   tramXong chỉ ghi nhật ký hoá đơn qua ghiLogHoaDon.
+> - GET /tep/:ten: 4 tên cố định, không đi ngược thư mục. GET /bo-cai: chỉ owner; địa chỉ POS lấy từ yêu cầu của chủ quán.
+> - Trạm (tram_in/*.js, khay.ps1, cai_tram_in.cmd): không mở cổng; Edge ẩn qua --remote-debugging-pipe; lệnh vào trang bằng JSON.stringify; khoá
+>   qua stdin (không trên dòng lệnh / biến môi trường / nhật ký), lưu DPAPI; node.exe tải về kiểm SHA-256 với SHASUMS256.txt.
+> - Trang vẽ /tram-in/ve: không đăng nhập nhưng không gọi máy chủ, không giữ token; nội dung dựng bằng React rồi lấy innerHTML (đã escape); tiêu
+>   đề chỉ chứa mã đơn máy chủ sinh. duLieuVe chỉ gửi đơn của lệnh đang nhận + cài đặt invoice_* / store_* (không có bí mật).
+> - settings.js / hoaDon.js chỉ chuyển công thức sang soHoaDonIn.js, quyền giữ nguyên. /tam-dung-app, /lenh, /in-tay mở cho mọi nhân viên đăng
+>   nhập — thiết kế đã duyệt (B4, B4b).
+> CHƯA KIỂM: chỉ đọc code, không chạy thử; không đọc trọn TramIn/index.jsx và ThanhTramIn.jsx (tiền lệ 8 — quyền kiểm ở máy chủ).
+
+SOÁT BẢO MẬT: ĐẠT
 
 ## Phát hiện
 - Phiếu C4 bước 3 viết tờ in lại có "IN LẠI · LẦN 1"; mã ra "IN LẠI · LẦN 2" (soLanInLai = max(2, số lần in bill + 1) — client/src/utils/hoaDon.js,

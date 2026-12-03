@@ -1,6 +1,6 @@
 P17 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 03.12.2026)
 
-SỐ CA cong_cu/thu_P17.js: 107
+SỐ CA cong_cu/thu_P17.js: 108
 SỐ CA tram_in/thu_tram.js: 31
 SỐ CA cong_cu/thu_AMTHANH1.js: 152
 SỐ CA cong_cu/thu_NDAPI1.js: 90
@@ -96,3 +96,7 @@ Dòng tổng: 102 đạt · 4 hỏng
 Ca xanh trên mã chưa sửa (khoá hành vi ĐÚNG sẵn có, đột biến người soát dựng còn SỐNG): B21d (tem cả đơn đóng lỗi tem một ly — đột biến
 BV-TEM-CA-DON = X-BO-CA-DON của người soát), B22 (nút In lại chốt so_lan_in — đột biến BV-LAN-IN-LAI-NUT = X-LAN-INLAI).
 Sau vòng sửa 4 (90e76446): thu_P17 107 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng.
+Đột biến chạy đủ sau vòng sửa 4: 89/90 — BV-XU-LY-HAI-LAN SỐNG (lần bấm thứ hai nay bị chặn thêm bởi "đã có lệnh sau"; điều kiện xu_ly_boi IS NULL
+chỉ còn giữ lượt ĐUA: người đầu đã ghi tên, lệnh mới chưa thêm). Thêm ca B10g (8096fd0d) dựng đúng trạng thái đó (ca khoá hành vi đúng sẵn có —
+xanh trên mã trước vòng sửa 4 vì điều kiện đã có; đột biến làm đỏ). python3 viec/P17/dot_bien.py BV-XU-LY-HAI-LAN → 1/1 BẮT ở B10g.
+Chạy lại đủ: ĐỘT BIẾN P17: 90/90 bị bắt; đối chứng thu_P17 108 · 0, thu_tram 31 · 0.
