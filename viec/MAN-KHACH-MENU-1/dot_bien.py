@@ -40,7 +40,7 @@ DOT_BIEN = [
   ('VS-CHIA-9', [(CT, "export const MON_MOI_TRANG = 8;", "export const MON_MOI_TRANG = 9;", 1)], r'✗ U1 '),
   ('VS-TRON-NHOM', [(CT, "theoNhom.set(m.nhom || '', [...(theoNhom.get(m.nhom || '') || []), m])", "theoNhom.set('', [...(theoNhom.get('') || []), m])", 1)], r'✗ U(2|4) '),
   # ── nhánh vẽ ──
-  ('VS-VE-NULL', [(T, "{cur.mon.map((m, j) => <OMon key={j} m={m} />)}", "{null}", 1)], r'✗ V1 '),
+  ('VS-VE-NULL', [(T, "{cur.mon.map((m) => <OMon key={`${m.ten}|${m.anh || ''}`} m={m} />)}", "{null}", 1)], r'✗ V1 '),
   ('BV-ANH-IMG', [(T, "m.anh && !hong ?", "false ?", 1)], r'✗ V3 '),
   ('VS-ANH-DE-LUON', [(T, "m.anh && !hong ?", "m.anh ?", 1)], r'✗ S2 '),
   ('VS-ANH-KHONG-LUOI', [(T, ' loading="lazy"', '', 1)], r'✗ V3 '),
