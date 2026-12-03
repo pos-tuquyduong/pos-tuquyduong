@@ -5,7 +5,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có email / gioi_tinh ở /api/kh, chưa có cửa ho-so ở quầy, chưa có bước 062). Xanh ngay = vô giá trị (K3).
  *
- *  Chạy ở GỐC kho POS:   node cong_cu/thu_HOSO2.js
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_HOSO2.js   [--may-chu <thư mục server>]
  *
  *  Khuôn thu_KHAPI3.js: database.js thật + libsql thật trên file kho TẠM; chỉ thay ketNoiKho (P8). TZ=UTC (Render chạy UTC).
  *  So HTTP status + `code`, không dò lời báo (E12). Mỗi ca chặn chỉ vi phạm ĐÚNG một phép (K3).
@@ -17,9 +17,12 @@ const os = require('os');
 const path = require('path');
 
 const GOC = path.join(__dirname, '..');
+// --may-chu <thư mục server> (bộ đột biến viec/HO-SO-2/dot_bien.py chạy trên bản sao); mặc định server/ của kho.
+const iMC = process.argv.indexOf('--may-chu');
+const SV = iMC > 0 ? path.resolve(process.argv[iMC + 1]) : path.join(GOC, 'server');
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_hoso2_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
-const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
+const duongKN = require.resolve(path.join(SV, 'ketNoiKho.js'));
 require.cache[duongKN] = {
   id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
@@ -46,10 +49,10 @@ async function main() {
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
   const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
-  const db = require(path.join(GOC, 'server', 'database.js'));
-  const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
+  const db = require(path.join(SV, 'database.js'));
+  const { getNow } = require(path.join(SV, 'utils', 'helpers.js'));
   await db.initDatabase();
-  const R = (f) => path.join(GOC, 'server', 'routes', f);
+  const R = (f) => path.join(SV, 'routes', f);
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json());
@@ -122,7 +125,7 @@ async function main() {
     await db.run("UPDATE pos_settings SET value = '1' WHERE key = 'hoa_don_hien'");
     let loi = '';
     try {
-      const buoc = require(path.join(GOC, 'server', 'nang_cap', '062_ho_so.js'));
+      const buoc = require(path.join(SV, 'nang_cap', '062_ho_so.js'));
       const tx = await db.beginTransaction();
       try { await buoc.chay(tx, { themCot: async () => {} }); await tx.commit(); } catch (e) { await tx.rollback(); throw e; }
     } catch (e) { loi = e.message; }
@@ -288,7 +291,7 @@ async function main() {
     k('T18 quản lý /export-all → 403 (luật đang có)', xq.status === 403, String(xq.status));
 
     // T19 dọn dữ liệu thử theo SĐT: thông tin hoá đơn của số đó đi theo
-    const donThu = require(path.join(GOC, 'server', 'utils', 'donThu.js'));
+    const donThu = require(path.join(SV, 'utils', 'donThu.js'));
     const s = sdtMoi();
     await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách Thử Dọn', ?)", [s, getNow()]);
     await db.run('INSERT INTO pos_khach_hoa_don (phone, ten_don_vi, ma_so_thue, dia_chi, sua_luc, sua_boi) VALUES (?, ?, ?, ?, ?, ?)',
