@@ -123,3 +123,35 @@ BÀI HỌC: KHOÁ — ghi phụ gắn ở cửa trả lời phải có ca qua T�
 2. Khi quầy gặp lỗi Ahamove (vd Tính phí ra "Máy chủ Ahamove đang bận…"), trong ≤ 30 giây màn Bán hàng / Giao hàng hiện thanh vàng "Ahamove lỗi 1 lần · 0 khách
    trong 15 phút qua — Ahamove bận"; bấm vào thanh → hiện giờ · nơi · loại; bấm lần nữa → đóng.
 3. 15 phút không có lỗi mới → thanh tự mất (tải lại trang hoặc chờ ≤ 30 giây).
+
+## Soát độc lập — vòng 2 (agent /ra-soat, nguyên văn rút gọn dòng)
+```
+KHÔNG ĐẠT — tất cả lỗi NHẸ (không tiền/điểm/ví/bảo mật/ngoài Phạm vi). 7 lỗi vòng 1 đã sửa thật, lỗi 7 (ke_hoach mục 8) mới một phần.
+Chạy lại: thu_GIAOMATAI1 49·0; dot_bien đủ bộ ĐỐI CHỨNG XANH 49·0, TỔNG 39 · BẮT 39; thu_HOPDONG_KH 124·0; thu_GIAOLOI1 35·0.
+Đột biến riêng (chép ra thư mục tạm): 9 cái — 7 SỐNG, 1 BẮT, 1 LẠC.
+LỖI TÌM ĐƯỢC:
+- server/routes/giao-hang.js:28 ('goi_y'), :29 ('diem_lay'), server/routes/kh/giao.js:46 (traLoi … 'goi_y') — K3: chưa ca qua cửa thật (X-goiy-quay,
+  X-diemlay, X-kh-diachi SỐNG); gốc: bài thử xoá AHAMOVE_DIA_CHI_URL (thu_GIAOMATAI1.js:37) nên đường gợi ý không gọi Ahamove. NHẸ.
+- cong_cu/thu_GIAOMATAI1.js:368 (W9) + ThanhLoiAhamove.jsx:17 — K3 luật 11.11 khoá nhánh vẽ: X-poll-bo (bỏ setInterval Layout.jsx:135) và X-click-bo
+  (bỏ onClick) SỐNG. NHẸ.
+- server/utils/ahamove.js:63 (`|| !j.token.trim()`) — K3: X-token-trim SỐNG, chưa ca token toàn khoảng trắng / không phải chuỗi. NHẸ.
+- server/utils/giaoHang.js:120-130 (goiY, datDiemLay), :345-351, :586 — K4: khoá sai lúc đọc lại chuyến ở nền (:586 chỉ log) không làm thanh đỏ; "Tìm lại
+  xe" khi khoá sai nuốt lỗi (:345 catch {}, :347 .catch(() => undefined)) → AHAMOVE_LOI không ly_do → thanh "Ahamove lỗi" vàng; lỗi CSDL ở datDiemLay /
+  taoChuyenMoi qua loiAhamove nay đếm thành "Ahamove từ chối". Gọn: ghi cờ khoá sai ngay trong khoaSai() (ahamove.js:31). NHẸ.
+- server/utils/giaoHang.js:187 (JSDoc) — K1: ghi 'd<id chuyến>' nhưng req.params.id là MÃ ĐƠN (goiXe(orderId), huyChuyenGiao(orderId) :322, :433). NHẸ.
+- server/utils/ahamove.js:8 — K1: "lấy token … bị 4xx → KHOA_SAI" nhưng 429/408 ra AHAMOVE_BAN (laBan :21; :62 chỉ đổi TU_CHOI). NHẸ.
+- viec/GIAO-MA-TAI-1/ke_hoach.md — K1 lỗi 7 một phần: :133 "tối đa 50"; :148-151 W1 "3 lỗi… so_lan 3", W3 "lỗi đầu + 16 phút", "VeThanhLoi… mo";
+  :155 BV-ve-null (VeThanhLoi…); bảng mục 3 dòng K3 "đúng 2 lần"; :106 VS-khoa-ly-do không có trong dot_bien.py. NHẸ.
+- client/src/components/ThanhLoiAhamove.jsx:18 — đồng bộ: "trong 15 phút qua" viết cứng, máy chủ giữ CANH_BAO_PHUT (giaoHang.js:177). Gọn: trả `phut`. NHẸ.
+- client/src/components/Layout.jsx:134 — .catch(() => {}) rỗng (bổ sung 12–14.11 K4): /canh-bao lỗi thì thanh giữ giá trị cũ mãi. NHẸ.
+NGHI NGỜ: khách App đếm hai lần (k<id> + d<mã đơn>); một khách App có thể làm ngập thanh quầy qua dia-chi (60/phút, mỗi 4xx một lần) — khoá sai vẫn đỏ
+  nhờ moc.khoaSai; "Ahamove từ chối" (khách gõ sai) cũng đếm — đúng chữ phiếu; ahamove.js:69 401 lần hai ở MỌI cửa đều thành khoá sai — chưa đối chiếu
+  Ahamove thật; X-km-am-sau LẠC vì mẫu của người soát; K3 còn lại sạch.
+NGHIỆM THU: 7/7 mục có bằng chứng · mục thiếu: không (A7 còn thiếu ca cửa dia-chi quầy/App, diem-lay, nhịp 30 s, nút bấm — xem LỖI).
+Đường tiền / P1 / A17 / K5 / bảo mật: ổn (dist index-Be1o4Zge.js có /giao-hang/canh-bao; 39/39 tên đột biến trong trang_thai; /canh-bao cần JWT, không lộ khách).
+CHƯA SOÁT ĐƯỢC: --day-du bị ngắt 600 s (npm test khác chạy song song); chưa chạy đủ npm test, thu_GIAO1–4, GIAOTOADO1; điện thoại / Ahamove / Render thật;
+  hai yêu cầu song song cùng xoá token.
+BÀI HỌC: KHOÁ — ghi phụ ở cửa trả lời: một ca cho MỖI cửa có đối số ghi (grep "tra(res, .*'" và "traLoi(" đối chiếu từng dòng); KHOÁ — thanh "tự hết /
+  bấm mở" khoá cả nhịp hỏi và chỗ bấm; NGUYÊN TẮC — trạng thái báo đỏ ghi ở chỗ DUY NHẤT phát hiện (khoaSai()); NGUYÊN TẮC — sửa vòng thì grep CẢ kế hoạch
+  tìm mọi câu tả bản cũ.
+```
