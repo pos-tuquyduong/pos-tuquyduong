@@ -199,3 +199,14 @@ B-PHANTICH ×2 (ngoặc giữa lệnh; script nối `&&`) — đều do mình vi
 - **BỎ** — mất báo cáo soát vì máy chủ phiên khởi động lại: sự cố hạ tầng, đã khởi chạy lại; luật /ra-soat bước 3 ("báo cáo không về") đã đủ.
 - Lệnh bị người gác chặn: đều đúng luật sẵn có (CLAUDE.md, skill) — không đề xuất mới.
 HEAD ĐÃ KIỂM: be83e13e
+
+## Chat bàn 45 soát lần cuối (03.12.2026 10:45)
+- Nhánh đứng trên main d5717a18 — không cần ghép. Đọc diff chay.js: kiemSoBuoc (thuần, sort, .js / .JS, bỏ chay.js) gọi TRƯỚC mọi câu ghi → { hong };
+  daGhi đọc một lần + soDaChay đọc lại đúng số khi máy khác vừa ghi; áp cả nhánh `truoc` lẫn nhánh trùng khoá. kiem_tra_truoc_khi_giao.js gọi CÙNG hàm trên thư
+  mục thật. Đúng phiếu A1–A5; không đổi database.js; không process.exit.
+- Trên head: thu_BUOCKHOA1 24/24 (= SỐ CA). `--day-du` PASS 159 · FAIL 1 (thu_NDAPI1 — môi trường máy cát, y hệt main). Phép mới "bước nâng cấp … không trùng số" XANH
+  trên main hiện tại (044 / 045 / 049 không trùng).
+- Hệ quả đã biết (đúng ý phiếu): nhánh XOA-TK-1 (044_xoa_tai_khoan) và THONG-BAO-1 (044_thong_bao) sẽ ĐỎ phép này khi ghép main tối CN → buộc đánh số 046 / 047.
+- CHƯA KIỂM của máy (1) kho thử Replit: chỉ ảnh hưởng chỗ XEM THỬ, không ảnh hưởng quầy thật (Render chạy main; main chưa từng đổi tên bước). Nếu Replit báo kho "đánh
+  số lại" sau khi gộp → kho thử Replit từng chạy bản nhánh cũ; xử lý lúc đó, không chặn gộp.
+HEAD ĐÃ KIỂM: 171d04d1
