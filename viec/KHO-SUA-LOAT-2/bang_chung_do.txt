@@ -57,4 +57,16 @@ CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
   Ca mới ĐỎ trên gốc: V9a, V9b, V10, C1c, V8c
 
 Trên code ĐÃ VÁ (8b29775b):  node cong_cu/thu_KHOSUALOAT2.js → 62 đạt · 0 hỏng
-SỐ CA cong_cu/thu_KHOSUALOAT2.js: 62
+
+══ Vòng sửa 4 — chat soát thay (soát vòng 3: 2 lỗi nhẹ, đều là lỗ bài thử; mã chạy thật KHÔNG đổi) — T11 đặt ba mốc giờ, thêm V11 ══
+Bài đổi ở e327725b. Mã server/ + client/src/ không đổi (vẫn như 8b29775b) → hai chỗ khoá bằng đột biến, đúng các đột biến người soát thấy SỐNG:
+  VS-GOC-GIO-LUU (= X5) → ✗ T11 · VS-KIEM-MOC (= X14) · BV-KIEM-PROP (= X15) · VS-KIEM-TON (= X16) → ✗ V11 — cả 4 BẮT; script của người soát 9/9 BẮT.
+
+CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
+  python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 9 đạt · 54 hỏng (thoát 1)
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server → 10 đạt · 53 hỏng — T11, V11 ĐỎ trên gốc:
+  ✗ T11 huỷ phiếu nhận Đường phèn sau lúc mở → 409 KHO_TON_DOI id = Đường phèn; Kỷ tử (dòng hợp lệ trước nó) + giá KHÔNG ghi
+  ✗ V11 NguyenLieu thật: kiem bảng sửa nhận = đúng 4 trường của /kho/ton (duoc_chinh_tay · ton_kiem gồm phiếu chờ · moc · moc_luc)
+
+Trên code ĐÃ VÁ (e327725b):  node cong_cu/thu_KHOSUALOAT2.js → 63 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63

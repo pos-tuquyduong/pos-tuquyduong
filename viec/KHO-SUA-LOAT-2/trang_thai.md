@@ -24,7 +24,7 @@
   bộ kiểm thêm bài; build `client/dist`. Bài 50 đạt · 0 hỏng.
 - Bước 6: `npm test -- --day-du` → PASS 160 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước). Chụp `chup.js` 390 / 820 / 1.280: 8/8 kiểm hành vi đạt, tràn 0 px.
 
-## Đột biến (cổng A17 / A18) — `python3 viec/KHO-SUA-LOAT-2/dot_bien.py` → 43 đột biến · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0 (sau vòng sửa 2)
+## Đột biến (cổng A17 / A18) — `python3 viec/KHO-SUA-LOAT-2/dot_bien.py` → 47 đột biến · BẮT 47 · SỐNG 0 · HỎNG 0 · LẠC 0 (sau vòng sửa 4)
 | Chỗ vá | Đột biến → ca bắt |
 |---|---|
 | `duong.js` nhánh `chinh_ton` | BV-CHINH-LOAT → T1 · VS-KHONG-GOI-SUA → T1 |
@@ -33,7 +33,7 @@
 | lượt chỉ "Đang có" từ màn thật (thay_doi: []) | VS-SUA-KHONG-MANG → T23 |
 | thay_doi sai dạng kèm "Đang có" → 400 như đường cũ | VS-THAY-DOI-SAI-DANG → T28 |
 | một giao dịch (lỗi ô thông tin rollback tồn) | VS-BO-LOI-SUA → T3 |
-| 409 tồn đổi kèm id | BV-TON-DOI → T11 · VS-ID-409 → T11 · BV-HIEN-AM → T25 (ra sau mốc, tồn sẽ âm) |
+| 409 tồn đổi kèm id | BV-TON-DOI → T11 · VS-ID-409 → T11 · VS-GOC-GIO-LUU → T11 (so giờ huỷ với giờ MỞ, không giờ lưu) · BV-HIEN-AM → T25 (ra sau mốc, tồn sẽ âm) |
 | gọi gocCua (không chép công thức) | VS-CHEP-CHENH → T20 |
 | ma_gui | BV-MA-GUI → T13 · VS-MA-GUI-PHIEU → T24 · BV-CHE-DO → T26 (mã của kiểm kê tối) |
 | K5: nguyên liệu ngừng dùng chỉnh được | VS-CHAN-NGUNG-DUNG → K5e |
@@ -45,13 +45,14 @@
 | chọn tất cả (hàm) | VS-CHON-AN → B1c · BV-MOT-PHAN → B1a · BV-O-CHON-TAT-CA → V7 |
 | chọn tất cả (chỗ nối ở màn, chạy SuaLoat thật) | VS-CHON-AN-MAN → V9a · VS-TC-AN-MAN → V9a · BV-ARIA-MIXED → V9b · BV-INDET → V9b |
 | đơn vị "Đang có" màn gửi | VS-DV-LUU → V10 |
+| kiem từ /kho/ton xuống bảng (NguyenLieu thật) | VS-KIEM-MOC → V11 · BV-KIEM-PROP → V11 · VS-KIEM-TON → V11 |
 | sắp theo tên (C1c/V8c chạy NguyenLieu thật) | VS-ZA → C1a · BV-MUI-TEN → C1b · BV-BO-MUI-TEN → C1c · VS-BAM-TEN → C1c · BV-SAP-TEN → C1c · BV-TEN-THOAT → V8c |
 
 Tên đủ: BV-CHINH-LOAT, BV-QUYEN, BV-THIEU-LY-DO, VS-LY-DO-DAI, VS-BO-LOI-SUA, VS-KHONG-GOI-SUA, BV-TON-DOI, VS-ID-409, VS-CHEP-CHENH, BV-MA-GUI,
 VS-MA-GUI-PHIEU, VS-KHONG-DOI, BV-DONG-TRUNG, VS-SO-AM, BV-O-GO, VS-O-GO-KHONG-QUYEN, BV-MAY-GHI, VS-DA-DOI-CHU, BV-THAN-TON, BV-TAI-LAI, VS-CHON-AN,
 BV-MOT-PHAN, BV-O-CHON-TAT-CA, VS-ZA, BV-MUI-TEN, BV-BO-MUI-TEN, VS-LY-DO-CHEP, VS-SUA-KHONG-MANG, BV-HIEN-AM, BV-CHE-DO, VS-CHAN-NGUNG-DUNG,
 VS-MA-GUI-CHI-TON, BV-MA-GUI-CO-DINH, VS-MA-GUI-LUON-MOI, BV-TEN-THOAT, VS-THAY-DOI-SAI-DANG, VS-CHON-AN-MAN, VS-TC-AN-MAN, BV-ARIA-MIXED,
-BV-INDET, VS-DV-LUU, VS-BAM-TEN, BV-SAP-TEN.
+BV-INDET, VS-DV-LUU, VS-BAM-TEN, BV-SAP-TEN, VS-GOC-GIO-LUU, VS-KIEM-MOC, BV-KIEM-PROP, VS-KIEM-TON.
 
 K5d (kiểm kê tối ngay sau lượt chỉnh loạt) là ca canh KHÔNG có đột biến: thử VS-CHOT-KIEM-KE (ghi kho_chot che_do 'kiemke') → LẠC (đỏ T7/T8b/T9, K5d vẫn xanh) → đã bỏ.
 Mình chưa dựng được bản sửa hợp lý nào của chinhTayLoat làm kiểm kê tối bị chặn (kiểm kê đọc mốc MỚI sau lượt) — ghi CHƯA KIỂM.
@@ -206,3 +207,12 @@ BÀI HỌC:
 K4/K5/K1/tồn kho/ranh giới phiếu: đọc theo code thật, không lỗi thêm. Đơn giản: kiemKe.js:283 SELECT tên từng dòng gộp được bằng IN (…); thứ tự KHO_SO_AM trước
 KHONG_THAY ngược chinhTay — không đáng sửa ở vòng cuối. Ngân sách +159 / −41.
 ```
+
+## Vòng sửa 4 (03.12) — chat soát thay (hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ — LUAT_XAY_APP §6.5)
+Chỉ đúng 2 lỗi soát vòng 3 nêu; mã chạy thật không đổi, chỉ bài thử + đột biến:
+1. T11 đặt ba mốc giờ: mở màn 08:10 < huỷ 08:20 < lưu 08:30 → phép gocCua so huy_luc với moc_luc (không với giờ lưu) được khoá. VS-GOC-GIO-LUU (= X5) BẮT.
+2. Ca V11: NguyenLieu.jsx thật, api giả trả /kho/ton đủ duoc_chinh_tay / ton_kiem (gồm phiếu chờ) / moc / moc_luc (+ một trường lạ) → props kiem SuaLoat nhận ĐÚNG
+   4 trường. VS-KIEM-MOC, BV-KIEM-PROP, VS-KIEM-TON (= X14, X15, X16) BẮT.
+Kiểm: bài 63 · 0; cây gốc 9 · 54 (T11, V11 đỏ trên gốc); đột biến 47/47 BẮT; script đột biến người soát vòng 3: 9/9 BẮT.
+Không làm (gợi ý "đơn giản" của soát, người soát ghi "không đáng sửa ở vòng cuối"): gộp SELECT tên thành IN (…); đảo thứ tự KHO_SO_AM / KHONG_THAY.
+SOÁT LẦN CUỐI: chat soát thay
