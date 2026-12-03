@@ -137,6 +137,7 @@ async function main() {
   ];
   const nhan = [];
   const xong = [];
+  const hongXong = new Set();   // id lệnh mà lần báo xong ĐẦU bị POS trả 503 (mạng chập)
   const KHOA = 'tram_dung_thu';
   const loai = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png' };
   const pos = http.createServer((req, res) => {
@@ -152,7 +153,9 @@ async function main() {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           return res.end(JSON.stringify({ success: true, cau_hinh: { che_do: 2, ip: { bill: '127.0.0.1', tem: '127.0.0.1' }, nhip_giay: 1 }, lenh: l }));
         }
-        xong.push({ id: Number(req.url.split('/').pop()), ...b });
+        const idXong = Number(req.url.split('/').pop());
+        if (hongXong.delete(idXong)) { res.writeHead(503); return res.end('{}'); }
+        xong.push({ id: idXong, ...b });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         return res.end('{"success":true}');
       }
@@ -221,6 +224,24 @@ async function main() {
     k('E8 lỗi rồi KHÔNG tự in lại: máy nhận đúng 1 lệnh mới; lượt hỏi sau báo may.bill = het_giay (thanh đỏ ở quầy)', mayE.lenh.length === truoc + 1
       && nhan[nhan.length - 1]?.may?.bill === 'het_giay', `${mayE.lenh.length - truoc} lệnh · ${JSON.stringify(nhan[nhan.length - 1])}`);
 
+    // số bản bill (Cài đặt in: bill.ban) — cùng số tờ với đường trình duyệt (bản × liên)
+    ttMay = { escpos: [0, 0, 0], tspl: 0 };
+    const truoc11 = mayE.lenh.length;
+    const duLieu2Ban = { ...duLieu, settings: { invoice_print_set: JSON.stringify({ bill: { ban: 2 } }) } };
+    hang.push({ id: 5, loai: 'bill', may: 'bill', to_so: 0, so_lien: 2, lan: 1, in_lai: false, du_lieu: duLieu2Ban });
+    await doi(() => xong.some((x) => x.id === 5), 30000);
+    const bill2 = mayE.lenh.slice(truoc11).find((b) => b[0] === 0x1b && b[1] === 0x40);
+    k('E11 Cài đặt bill 2 bản × 2 liên → máy bill nhận MỘT lệnh, 4 nhát cắt (như in qua trình duyệt)', xong.find((x) => x.id === 5)?.ok === true && bill2 && demCat(bill2) === 4,
+      bill2 ? `cắt ${demCat(bill2)}` : JSON.stringify(xong));
+
+    // báo xong gặp mạng chập (POS 503) → gọi lại; KHÔNG in lại
+    const truoc12 = mayE.lenh.length;
+    hongXong.add(6);
+    hang.push({ id: 6, loai: 'bill', may: 'bill', to_so: 0, so_lien: 1, lan: 1, in_lai: false, du_lieu: duLieu });
+    await doi(() => xong.some((x) => x.id === 6), 30000);
+    k('E12 báo xong lần đầu lỗi mạng (503) → trạm gọi lại tới khi POS nhận (ok = true); máy in nhận đúng MỘT lệnh', xong.find((x) => x.id === 6)?.ok === true
+      && !hongXong.has(6) && mayE.lenh.length === truoc12 + 1, `${JSON.stringify(xong.filter((x) => x.id === 6))} · ${mayE.lenh.length - truoc12} lệnh`);
+
     // tắt trạm (khay bấm tắt / khởi động lại) → trình duyệt ẩn tắt theo
     const coTruoc = conSot().length;
     dung.p.kill('SIGTERM');
@@ -232,12 +253,12 @@ async function main() {
     ttMay = { escpos: [0, 0, 0], tspl: 0 };
     const lan2 = chayTram(KHOA);
     hang.push({ id: 4, loai: 'bill', may: 'bill', to_so: 0, so_lien: 1, lan: 1, in_lai: false, du_lieu: duLieu });
-    await doi(() => xong.length >= 4, 30000);
+    await doi(() => xong.some((x) => x.id === 4), 30000);
     const moTruoc = conSot().length;
     lan2.p.kill('SIGKILL');
     const tuThoat = await doi(() => conSot().length === 0, 10000);
-    k('E10 trạm bị giết thẳng → trình duyệt ẩn tự thoát (không sót tiến trình giữ hồ sơ, lần bật sau vẽ được)', xong[3]?.ok === true && moTruoc > 0 && tuThoat,
-      `${JSON.stringify(xong[3])} · trước ${moTruoc} · còn ${conSot().join(',')}`);
+    k('E10 trạm bị giết thẳng → trình duyệt ẩn tự thoát (không sót tiến trình giữ hồ sơ, lần bật sau vẽ được)', xong.find((x) => x.id === 4)?.ok === true && moTruoc > 0 && tuThoat,
+      `${JSON.stringify(xong.find((x) => x.id === 4))} · trước ${moTruoc} · còn ${conSot().join(',')}`);
   } finally {
     for (const pid of conSot()) { try { process.kill(pid, 'SIGKILL'); } catch { /* đã tắt */ } }
     pos.close();

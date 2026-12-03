@@ -275,12 +275,32 @@ async function main() {
     const il2 = await A.goi('POST', `${IN}/lenh/${idDua[0]}/in-lai`, { ve: veNv });
     const sauIl = await lenhCua(loiRow.order_id);
     const moi = sauIl.find((l) => l.loai === loiRow.loai && Number(l.lan) === Number(loiRow.lan) + 1);
-    k('B10 nhân viên thường bấm "In lại" lệnh lỗi → lệnh cũ "bo" (ghi người bấm), lệnh mới lần + 1, in_lai = 1; bấm lần hai → 409 DA_XU_LY',
-      il.status === 200 && il2.status === 409 && il2.j.code === 'DA_XU_LY' && sauIl.find((l) => Number(l.id) === idDua[0]).trang_thai === 'bo'
-      && sauIl.find((l) => Number(l.id) === idDua[0]).xu_ly_boi === 'NV nv_p17' && moi && Number(moi.in_lai) === 1 && moi.trang_thai === 'cho', JSON.stringify(sauIl));
+    const cu10 = sauIl.find((l) => Number(l.id) === idDua[0]);
+    const tt10 = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    k('B10 nhân viên thường bấm "In lại" lệnh lỗi → lệnh cũ VẪN "loi" (ghi người bấm), lệnh mới lần + 1, in_lai = 1, thay_cho = lệnh cũ; bấm lần hai → 409 DA_XU_LY',
+      il.status === 200 && il2.status === 409 && il2.j.code === 'DA_XU_LY' && cu10.trang_thai === 'loi' && cu10.xu_ly_boi === 'NV nv_p17'
+      && moi && Number(moi.in_lai) === 1 && moi.trang_thai === 'cho' && Number(moi.thay_cho) === idDua[0], JSON.stringify(sauIl));
+    k('B10a thanh ĐỎ GIỮ tới khi in lại xong (B2): tóm tắt so_loi = 1, so_loi_chua = 0 (đã có người bấm In lại — không kêu thêm)',
+      tt10.j.so_loi === 1 && tt10.j.so_loi_chua === 0, JSON.stringify(tt10.j));
+    // máy bill hết giấy → lệnh in lại nằm chờ: quầy phải THẤY (A3), không im lặng
+    const hg = await nhan({ bill: 'het_giay', tem: 'san_sang' });
+    const ttHg = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    k('B10c máy bill báo hết giấy, còn lệnh bill chờ → trạm không nhận; tóm tắt may_chan = [{ may: bill, tt: het_giay, so: 1 }], so_loi vẫn 1',
+      !hg.j.lenh && ttHg.j.so_loi === 1 && JSON.stringify(ttHg.j.may_chan) === JSON.stringify([{ may: 'bill', tt: 'het_giay', so: 1 }]), JSON.stringify(ttHg.j));
     const nMoi = await nhan(SAN);
-    k('B10b trạm nhận lệnh in lại: in_lai = true, lan = 2 (tờ in "IN LẠI · LẦN n")', nMoi.j.lenh?.id === Number(moi?.id) && nMoi.j.lenh.in_lai === true && nMoi.j.lenh.lan === 2, JSON.stringify(nMoi.j.lenh || {}).slice(0, 200));
-    await xong(nMoi.j.lenh.id, true);
+    k('B10b trạm nhận lệnh in lại: in_lai = true, lan = 2 (số đếm lệnh của tờ — chữ "LẦN n" trên giấy theo số lần in bill, D13)', nMoi.j.lenh?.id === Number(moi?.id) && nMoi.j.lenh.in_lai === true && nMoi.j.lenh.lan === 2, JSON.stringify(nMoi.j.lenh || {}).slice(0, 200));
+    // in lại cũng hỏng → lệnh cũ "bo", lệnh MỚI thành lỗi chưa ai xử lý (kêu lại)
+    await xong(nMoi.j.lenh.id, false, 'ket_giay');
+    const ttHong = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    const cuHong = (await A.q('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [idDua[0]]))[0];
+    k('B10d lệnh in lại cũng lỗi → lệnh cũ "bo", còn đúng 1 lỗi (lệnh mới) và chưa ai xử lý: so_loi = 1, so_loi_chua = 1; may_chan rỗng',
+      cuHong.trang_thai === 'bo' && ttHong.j.so_loi === 1 && ttHong.j.so_loi_chua === 1 && Array.isArray(ttHong.j.may_chan) && ttHong.j.may_chan.length === 0, JSON.stringify([cuHong, ttHong.j]));
+    await A.goi('POST', `${IN}/lenh/${nMoi.j.lenh.id}/in-lai`, { ve: veNv });
+    const nMoi2 = await nhan(SAN);
+    await xong(nMoi2.j.lenh?.id, true);
+    const ttXong = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    k('B10e in lại lần hai in xong → hết lỗi: so_loi = 0 (thanh đỏ tắt), lệnh lỗi trước đó "bo"', ttXong.j.so_loi === 0 && ttXong.j.so_loi_chua === 0
+      && (await A.q('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [nMoi.j.lenh.id]))[0].trang_thai === 'bo', JSON.stringify(ttXong.j));
 
     // Đang in quá hạn → lỗi MAT_KET_NOI
     const o4 = await taoDon({ ly: 1 });
@@ -338,6 +358,12 @@ async function main() {
     const ttp = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
     k('B15b đang tạm dừng: đơn App KHÔNG được nhận (vẫn trong hàng); tóm tắt: tam_dung_app, so_app_cho = 2 ("2 đơn App chờ in"), không tự bật lại',
       p2.every((r) => !r.j.lenh) && ttp.j.tam_dung_app === true && ttp.j.so_app_cho === 2 && (await lenhCua(app3)).every((l) => l.trang_thai === 'cho'), JSON.stringify(ttp.j));
+    const billApp = (await lenhCua(appMoi)).find((l) => l.loai === 'bill');
+    const ilApp = await A.goi('POST', `${IN}/lenh/${billApp.id}/in-lai`, { ve: veNv });
+    const pApp = await nhan(SAN);
+    k('B15e đang tạm dừng: nhân viên bấm "In lại" một lệnh của đơn App → lệnh mới nguồn QUẦY, trạm nhận ngay (như in lại từ Lịch sử đơn)',
+      ilApp.status === 200 && pApp.j.lenh?.id === Number(ilApp.j.ids?.[0]) && (await lenhCua(appMoi)).find((l) => Number(l.id) === pApp.j.lenh?.id)?.nguon === 'quay', `${moTa(ilApp)} · ${JSON.stringify(pApp.j.lenh || {}).slice(0, 100)}`);
+    if (pApp.j.lenh) await xong(pApp.j.lenh.id, true);
     const tt0 = await A.goi('POST', IN + '/tam-dung-app', { ve: veNv, body: { tam_dung: false } });
     const p3 = await nhan(SAN);
     k('B15c "In tiếp" → trạm nhận đơn App lần lượt', tt0.status === 200 && (await lenhCua(app3)).some((l) => Number(l.id) === p3.j.lenh?.id), JSON.stringify(p3.j.lenh || {}).slice(0, 120));
@@ -356,6 +382,15 @@ async function main() {
       pcOk.status === 200 && (await lenhCua(o7)).map((l) => l.loai).join() === 'pha_che' && (await lenhCua(app4)).map((l) => l.loai).join() === 'bill,tem,pha_che', JSON.stringify(await lenhCua(app4)));
     const pcN = await nhan({ pc: 'san_sang' });
     k('B16b phiếu pha chế chỉ ra máy "pc" (máy bill / tem sẵn sàng không nhận được nó)', pcN.j.lenh?.loai === 'pha_che' && pcN.j.lenh.may === 'pc', JSON.stringify(pcN.j.lenh || {}).slice(0, 120));
+
+    // Cài đặt tắt mọi loại tờ → đơn App trả lúc đó không in; bật lại cũng KHÔNG in bù cả loạt đơn cũ
+    await A.q('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', [truPhut(5)]);
+    await A.q(`INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('invoice_print_set', '{"bill":{"bat":false},"tem":{"bat":false},"pha_che":{"bat":false}}')`);
+    const appTat = await taoDonApp({ lucChot: truPhut(1) });
+    await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    await A.q("DELETE FROM pos_settings WHERE key = 'invoice_print_set'");
+    await A.goi('GET', IN + '/tom-tat', { ve: veNv });
+    k('B16c cài đặt tắt mọi loại tờ lúc đơn App trả → không vào hàng; bật lại sau đó → vẫn KHÔNG in bù đơn đó', (await lenhCua(appTat)).length === 0, JSON.stringify(await lenhCua(appTat)));
 
     // Đơn bị xoá
     const o8 = await taoDon({ ly: 1 });
@@ -378,11 +413,21 @@ async function main() {
     if (n9.j.lenh) await xong(n9.j.lenh.id, true);
 
     // Thu hồi
+    await A.q('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', ['2026-01-01T00:00:00']);   // trạm bật từ lâu
+    const oCon = await taoDon({ ly: 1 });
+    await guiIn({ order_id: oCon, loai: ['bill'] });
     const th = await A.goi('POST', IN + '/tram/khoa/thu-hoi', { ve: A.vePos, body: { pin: PIN } });
     const sauTh = await nhan(SAN);
     k('B19 thu hồi khoá (chủ quán + PIN) → trạm 401 ngay', th.status === 200 && sauTh.status === 401 && sauTh.j.code === 'KHOA_TRAM_SAI', `${moTa(th)} | ${moTa(sauTh)}`);
     const ttTh = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
     k('B19b sau thu hồi: tóm tắt bat = false (quầy quay về in qua trình duyệt)', ttTh.j.bat === false, JSON.stringify(ttTh.j));
+    k('B19c sau thu hồi: lệnh còn lại KHÔNG giấu — tóm tắt vẫn có so_cho = 1 (thanh vàng chỉ đường "In bằng máy này")', ttTh.j.so_cho === 1 && ttTh.j.so_loi === 0, JSON.stringify(ttTh.j));
+    const appLucTat = await taoDonApp({ lucChot: truPhut(1) });   // trả lúc trạm đang thu hồi — quầy đã in qua trình duyệt
+    const kMoi = await A.goi('POST', IN + '/tram/khoa', { ve: A.vePos, body: { pin: PIN } });
+    KHOA = String(kMoi.j.khoa || '');
+    await nhan({});
+    k('B19d tạo khoá mới sau thu hồi → đơn App trả TRONG LÚC thu hồi KHÔNG vào hàng (không in lại đơn đã phục vụ)', kMoi.status === 200 && (await lenhCua(appLucTat)).length === 0,
+      JSON.stringify(await lenhCua(appLucTat)));
   });
 
   // ═══ C · tĩnh: sao lưu, tiếng báo, nối giao diện, bộ kiểm ═══
@@ -409,6 +454,15 @@ async function main() {
     const hd = doc(path.join(SV, 'utils', 'hangDoiIn.js'));
     k("C9 nhận lệnh = câu ghi CÓ ĐIỀU KIỆN trang_thai = 'cho' + kiểm changes === 1 (B8b đua không tất định — phép tĩnh này khoá đột biến bỏ kiểm)",
       /run\("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = \? WHERE id = \? AND trang_thai = 'cho'", \[getNow\(\), l\.id\]\)\)\.changes !== 1\) continue;/.test(hd));
+    k('C10 VeTrang.jsx: tem / phiếu pha chế in lại ghi "LẦN n" bằng soLanInLai(hoa_don) — CÙNG số với bill và với đường trình duyệt; không dùng lenh.lan',
+      /lan: lenh\.in_lai \? soLanInLai\(d\.hoa_don\) : null/.test(ve) && !/lenh\.lan\b/.test(ve));
+    k('C11 InvoicePrint.jsx: LẦN n = soLanInLai(hd); thân lệnh gửi trạm dựng bằng thanGuiTram; gửi trạm lỗi → setTram(null) (bấm In lần nữa in qua trình duyệt)',
+      /const lanInLai = inLai \? soLanInLai\(hd\) : null;/.test(ip) && /inTramApi\.gui\(thanGuiTram\(/.test(ip) && /catch \(err\) \{\s*setTram\(null\);/.test(ip));
+    const tm = doc(path.join(CS, 'pages', 'TramIn', 'index.jsx'));
+    const moHop = tm.split('const inBangMayNay')[1]?.split('\n  };')[0] || '';
+    const hop = tm.split('<InvoicePrint')[1]?.split('/>')[0] || '';
+    k('C12 "In bằng máy này": mở hộp in TRƯỚC, chỉ đánh dấu in_tay khi đã in (onPrintComplete); hộp in nhận inLai + chiLoai của các lệnh chờ',
+      moHop !== '' && !/inTay\(/.test(moHop) && /onPrintComplete=\{[^}]*inTay/.test(hop) && /inLai=\{inMay\.inLai\}/.test(hop) && /chiLoai=\{inMay\.loai\}/.test(hop));
     k("C8 kiem_tra_truoc_khi_giao.js chạy bài này và bài trạm", /chayBaiThat\('cong_cu\/thu_P17\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js')))
       && /chayBaiThat\('tram_in\/thu_tram\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
   });
@@ -435,6 +489,29 @@ async function main() {
     k('D8 tem + phiếu pha chế in lại có "IN LẠI · LẦN n" khi biết n (chủ quán duyệt Q3)', tem.every((t) => t.chuInLai === 'IN LẠI · LẦN 3') && pc.lan === 3, JSON.stringify([tem[0]?.chuInLai, pc.lan]));
     const temCu = P.dungTem(don, P.NHOM_MAU, P.docBoIn({}), true, { invoice_chu_tem_in_lai: 'IN LẠI' });
     k('D8b không truyền n → tem giữ đúng chữ cũ "IN LẠI" (mặc định là hành vi — K5)', temCu.every((t) => t.chuInLai === 'IN LẠI'), temCu[0]?.chuInLai);
+    k('D9 máy không sẵn sàng mà còn lệnh chờ (may_chan) → ĐỎ, nói tên máy + lỗi + số lệnh', tt({ may_chan: [{ may: 'tem', tt: 'het_giay', so: 3 }] })?.mau === 'do'
+      && /Máy tem/.test(tt({ may_chan: [{ may: 'tem', tt: 'het_giay', so: 3 }] }).chu) && /hết giấy/.test(tt({ may_chan: [{ may: 'tem', tt: 'het_giay', so: 3 }] }).chu)
+      && /3 lệnh/.test(tt({ may_chan: [{ may: 'tem', tt: 'het_giay', so: 3 }] }).chu), JSON.stringify(tt({ may_chan: [{ may: 'tem', tt: 'het_giay', so: 3 }] })));
+    k('D10 lỗi đã có người bấm In lại (so_loi 1, so_loi_chua 0) → VẪN ĐỎ, nói "đang in lại"; chưa ai bấm → nhắc bấm "In lại"',
+      tt({ so_loi: 1, so_loi_chua: 0 })?.mau === 'do' && /đang in lại/.test(tt({ so_loi: 1, so_loi_chua: 0 }).chu) && !/bấm "In lại"/.test(tt({ so_loi: 1, so_loi_chua: 0 }).chu)
+      && /bấm "In lại"/.test(tt({ so_loi: 1, so_loi_chua: 1 })?.chu || ''), JSON.stringify([tt({ so_loi: 1, so_loi_chua: 0 }), tt({ so_loi: 1, so_loi_chua: 1 })]));
+    k('D11 trạm đã thu hồi (bat false) mà còn lệnh chờ / lỗi → VÀNG nói số lệnh + "In bằng máy này"; không còn gì → không thanh',
+      T.thanhTram({ bat: false, so_cho: 2, so_loi: 0 })?.mau === 'vang' && /2 lệnh/.test(T.thanhTram({ bat: false, so_cho: 2, so_loi: 0 }).chu)
+      && /In bằng máy này/.test(T.thanhTram({ bat: false, so_cho: 0, so_loi: 1 })?.chu || '') && T.thanhTram({ bat: false, so_cho: 0, so_loi: 0 }) === null,
+      JSON.stringify(T.thanhTram({ bat: false, so_cho: 2, so_loi: 0 })));
+    k('D12 soBao (số đưa vào canKeu) = lỗi CHƯA ai xử lý + số máy bị chặn — bấm In lại không kêu, máy mới hỏng thì kêu',
+      T.soBao({ so_loi: 3, so_loi_chua: 1, may_chan: [{}, {}] }) === 3 && T.soBao({ so_loi: 1, so_loi_chua: 0 }) === 0 && T.soBao(null) === 0);
+    const H = await import(pathToFileURL(path.join(CS, 'utils', 'hoaDon.js')).href);
+    k('D13 soLanInLai — MỘT công thức "LẦN n" cho mọi tờ, mọi đường: max(2, số lần in bill + 1)', H.soLanInLai(undefined) === 2 && H.soLanInLai({ so_lan_in: 0 }) === 2
+      && H.soLanInLai({ so_lan_in: 1 }) === 2 && H.soLanInLai({ so_lan_in: 3 }) === 4 && H.dungHoaDon({ so_lan_in: 3 }, {}, { inLai: true }).in_lai?.includes('4'),
+      JSON.stringify([H.soLanInLai?.({ so_lan_in: 3 }), H.dungHoaDon?.({ so_lan_in: 3 }, {}, { inLai: true })?.in_lai]));
+    const g1 = T.thanGuiTram({ orderId: 5, loai: ['bill', 'tem'], soLien: 2, soLy: 3, lyBo: new Set([2]), inLai: true });
+    const g2 = T.thanGuiTram({ orderId: 6, loai: ['bill'], soLien: 0, soLy: 0, lyBo: new Set(), inLai: false });
+    const g3 = T.thanGuiTram({ orderId: 7, loai: ['bill'], soLien: 1, soLy: 2, lyBo: new Set([1]), inLai: true });
+    k('D14 thanGuiTram (thân POST /in/lenh của hộp in): tem in lại chỉ các ly còn chọn; không bỏ ly / không có tem → không gửi "tem"; in_lai giữ đúng; số liên tối thiểu 1',
+      JSON.stringify(g1) === JSON.stringify({ order_id: 5, loai: ['bill', 'tem'], so_lien: 2, tem: [1, 3], in_lai: true })
+      && JSON.stringify(g2) === JSON.stringify({ order_id: 6, loai: ['bill'], so_lien: 1, in_lai: false })
+      && JSON.stringify(g3) === JSON.stringify({ order_id: 7, loai: ['bill'], so_lien: 1, in_lai: true }), JSON.stringify([g1, g2, g3]));
   });
 }
 
