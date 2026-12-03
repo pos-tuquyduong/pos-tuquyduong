@@ -166,6 +166,113 @@ thì rơi xuống DANG_CHO_IN (vẫn chặn, sai mã / sai lời). Thêm B10f (1
 Tổng: 71/71 bắt.
 Chưa làm (ghi Phát hiện): da_in + nhật ký hoá đơn chưa chung một giao dịch; số hoá đơn bằng COUNT (có từ trước P17).
 
+## Soát độc lập lần 2 (/ra-soat, 03.12, sau vòng sửa 1) — báo cáo nguyên văn
+Lần soát 2: KHÔNG ĐẠT. Vòng sửa 1 đã sửa đúng lỗi 1, 4, 5, 6 của lần 1. Lỗi 2 và lỗi 3 mới sửa được một phần, và còn một đường song song mới tìm ra (in lại từ Lịch sử đơn). Có 3 lỗi NẶNG (in trùng / mất lệnh in) và 3 lỗi NHẸ. Các bài thử máy đều xanh: thu_P17 92 đạt · 0 hỏng, thu_tram 31 đạt · 0 hỏng, `--day-du` PASS 166 · FAIL 0 · CẢNH BÁO 1, có dòng "dist đã commit KHỚP với src hiện tại". Mình không sửa file nào.
+
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. [NẶNG — in trùng / số LẦN n sai] Lỗi 3 lần 1 chỉ sửa được một nửa: cùng một lượt in lại bill + tem qua trạm vẫn ra hai số LẦN khác nhau.
+   - server/utils/hangDoiIn.js:134-137 — trạm nhận lệnh theo id tăng dần, nên lệnh bill (id nhỏ hơn) in trước. Bill in xong là tem của cùng đơn được ưu tiên ngay.
+   - hangDoiIn.js:140 — dữ liệu vẽ đọc lúc NHẬN lệnh. hangDoiIn.js:153-155 — bill in xong ghi nhật ký, so_lan_in tăng 1 (đếm ở server/routes/hoaDon.js:119).
+   - Tem nhận SAU bill → VeTrang.jsx:46 soLanInLai(d.hoa_don) ra s+2, trong khi bill ra s+1 (client/src/utils/hoaDon.js:162).
+   - Ví dụ: đơn đã in bill 1 lần, bấm in lại bill + tem từ Lịch sử đơn qua trạm → bill "LẦN 2", tem "LẦN 3". Cũng lượt đó in qua trình duyệt thì cả hai "LẦN 2" (InvoicePrint.jsx:187).
+   - Câu trong trang_thai.md "Hai đường (trình duyệt, trạm) nay cùng số — không lệch, không lùi" là sai (K1).
+   - Bài thử chỉ khoá chuỗi code (thu_P17 C10 :474, D13 :525 là hàm thuần), không có ca hành vi "một lượt in lại qua trạm, bill và tem cùng n" — K3 / K4.
+   - Gọn hơn: chốt n MỘT lần lúc tạo lệnh (quayGuiIn / inLaiLenh ghi soLanInLai vào cột của lệnh), VeTrang in số đó.
+
+2. [NẶNG — mất lệnh / in trùng] "In bằng máy này" vẫn không gắn với ĐÚNG các lệnh đang chờ (lỗi 2 lần 1 chỉ sửa được ý "đánh dấu trước"):
+   (a) Tem chờ của MỘT ly → in cả mọi ly, thừa tem.
+       - client/src/pages/TramIn/index.jsx:55-58 chỉ truyền `loai` + `inLai`, bỏ mất `to_so`.
+       - InvoicePrint.jsx:186 lyBo khởi đầu rỗng. Lệnh "tem ly 2" (B4b, :48-51 của VeTrang lọc theo to_so) qua đường này in tem cho mọi ly.
+   (b) Bỏ chọn một tờ / một ly rồi bấm In vẫn đánh dấu hết, lệnh không in bị mất.
+       - Hộp in cho bỏ chọn tờ (InvoicePrint.jsx:512) và ly (:589).
+       - onPrintComplete (index.jsx:136-140) gọi inTay(order.id); hangDoiIn.js:180-182 đánh dấu MỌI lệnh `cho` của đơn → in_tay.
+       - Lệnh vừa vào sau khi mở hộp in cũng bị đánh dấu luôn.
+   (c) Huỷ ở hộp in của Windows / trình duyệt vẫn đánh dấu in_tay. InvoicePrint.jsx:396-399 gọi onPrintComplete bất kể in hay huỷ (chính chú thích :396 thừa nhận "không phân biệt in và huỷ").
+   - Trái luật 5 bản mẫu. Bài thử chỉ dò chuỗi (C12 :481-482). — K4 / K3
+   - Gọn hơn: gửi /in-tay danh sách id lệnh đã thật in (đúng loai + to_so đã chọn); mở hộp in với lyBo dựng từ to_so; hỏi "đã ra giấy chưa?" trước khi đánh dấu.
+
+3. [NẶNG — in trùng] In lại từ Lịch sử đơn KHÔNG xử lý lệnh lỗi (đường song song của lỗi 1).
+   - Phiếu B4b cho in lại ở Lịch sử đơn → quayGuiIn (hangDoiIn.js:64) tạo lệnh với thayCho = null.
+   - donHang (hangDoiIn.js:102-103) chỉ bỏ lệnh lỗi có xu_ly_boi + lệnh thay_cho.
+   - Diễn biến: nhân viên lắp giấy, in lại bill ở Lịch sử đơn, bill ra giấy. Thanh đỏ VẪN nói "sửa máy rồi vào Trạm in bấm In lại" (utils/tramIn.js:20) và kêu.
+   - Bấm theo lời thanh → in thêm bản thứ hai; không bấm → thanh đỏ kẹt mãi.
+   - Không có ca thử nào cho đường này. — K4
+
+4. [NHẸ] Sau khi thu hồi khoá, lệnh `loi` / `dang_in` còn lại không xử lý được, thanh vàng kẹt mãi.
+   - tomTat chỉ dọn hàng khi còn khoá (hangDoiIn.js:199-202), nên:
+     · lệnh `dang_in` lúc thu hồi không bao giờ thành lỗi, và không được đếm (:203-204 chỉ đếm loi/cho);
+     · lệnh lỗi đã bấm In lại mà lệnh thay đã in tay không bao giờ thành `bo`.
+   - Thanh vàng bảo "bấm In bằng máy này" cho cả lệnh lỗi (tramIn.js:14-15), nhưng nút đó chỉ có cho đơn có lệnh `cho` (index.jsx:64, :118-121). Nút In lại bị ẩn khi !tt.bat (:73).
+   - D11 (thu_P17) khoá đúng câu chỉ đường sai này. — K4 / K5
+   - Gọn hơn: luôn gọi donHang; cho "In bằng máy này" cả đơn có lệnh lỗi.
+
+5. [NHẸ] Chú thích sai chỗ: tram_in/tram_in.js:17-19.
+   - Câu "in xong chờ chút rồi hỏi lại máy (hết giấy giữa chừng)" đã chuyển từ CHO_SAU_IN_MS sang BAO_XONG_CHO_MS.
+   - CHO_SAU_IN_MS giờ không có chú thích. — K1 (TU-CHAY-6, chú thích là khẳng định)
+
+6. [NHẸ] Hai con số "lần" cho nhân viên.
+   - Màn Trạm in hiện `lần ${l.lan}` (index.jsx:69) — số đếm lệnh của tờ.
+   - Giấy in ra "LẦN n" theo soLanInLai — số khác. Nhân viên thấy hai số cho cùng một tờ.
+   - Gọn hơn: bỏ hiện l.lan, hoặc hiện đúng n đã chốt (gộp với lỗi 1). — đơn giản
+
+NGHI NGỜ:
+- tram_in.js:18 ghi "tổng < 120 s máy chủ chờ": 4 lần × CHO_POS_MS 15 s + 3 × 3 s = 69 s, nhưng 120 s tính từ nhan_luc (đã gồm thời gian vẽ + in + CHO_SAU_IN_MS). Chưa đo tổng thời gian trường hợp xấu nhất.
+- tramIn.js:20: khi so_loi_chua > 0, thanh hiện tổng so_loi (gồm cả lỗi đã có người bấm). Lời nhắc chỉ hơi lệch số.
+- VeTrang.jsx:40 giới hạn so_lien ≤ 2, trong khi máy chủ nhận tới SO_LIEN_TOI_DA = 3 (hangDoiIn.js:18, :57). Hai giới hạn lệch nhau; chưa thấy đường nào gửi 3.
+- quayGuiIn: lượt đua làm themMot trả null (hangDoiIn.js:42, :65) thì quầy vẫn báo "Đã gửi". Có từ trước vòng sửa.
+
+Kiểm từng lỗi lần 1 (đọc code thật):
+- Lỗi 1 — ĐÃ SỬA:
+  · lệnh lỗi giữ `loi`, có xu_ly_boi (hangDoiIn.js:170-172);
+  · donHang bỏ lệnh lỗi khi lệnh thay đã xong (:102-103);
+  · tomTat có may_chan (:208-216);
+  · thanh đọc so_loi_chua / may_chan (tramIn.js:17-22); soBao (:33).
+  · Thiếu đường song song → lỗi 3 ở trên.
+- Lỗi 2 — MỘT PHẦN → lỗi 2 ở trên.
+- Lỗi 3 — MỘT PHẦN → lỗi 1 ở trên.
+- Lỗi 4 — ĐÃ SỬA:
+  · khoaTramIn.js `CASE WHEN pos_tram_in.ma_bam IS NULL` (khi upsert, SQLite đọc giá trị cũ của dòng → đúng);
+  · dời mốc khi tắt hết loại tờ (hangDoiIn.js:82).
+- Lỗi 5 — ĐÃ SỬA (VeTrang.jsx:43; E11 xanh).
+- Lỗi 6 — ĐÃ SỬA (hangDoiIn.js:174 nguon 'quay'; B15e).
+
+K3: Bằng chứng đỏ vòng sửa nằm ở bang_chung_do.txt:41-70 (73 đạt · 19 hỏng trên e4fffda7). Phần máy chủ có ca hành vi thật: B10a–f, B17c, B19c–e. Phần quầy (C10–C13) chỉ dò chuỗi code: marker suông viết đúng chuỗi là xanh, và chính vì vậy lỗi 1 và lỗi 2 ở trên lọt qua.
+K4: ba đường in lại đều phải dọn lệnh lỗi, mới 1/3 đường làm:
+  · nút In lại — có (hangDoiIn.js:174);
+  · Lịch sử đơn — không (lỗi 3);
+  · In bằng máy này — chỉ khi lệnh lỗi đã có lệnh thay.
+  Cách tính "LẦN n": chung một hàm cho 3 chỗ (hoaDon.js:172, InvoicePrint.jsx:187, VeTrang.jsx:46), nhưng mỗi tờ đọc dữ liệu vào lúc khác nhau (lỗi 1).
+K5: luồng qua điều kiện mới đã xét, không thấy chặn oan:
+  · may_chan bỏ qua đơn App lúc tạm dừng (:210);
+  · thay khoá đang dùng giữ mốc (B19e);
+  · gửi trạm lỗi thì quay về in qua trình duyệt (InvoicePrint.jsx:375);
+  · /may/xong chỉ gọi lại khi lỗi 0 hoặc 5xx (tram_in.js:96).
+Đường tiền: không có trường tiền mới; số hoá đơn / nhật ký in đi qua soHoaDonIn.js.
+P1: `--day-du` có dòng "dist đã commit KHỚP với src hiện tại".
+
+NGHIỆM THU: 8/13 mục có bằng chứng · mục thiếu: B2, B3, B4b
+- A1 CÓ (A0–A7b). A2 CÓ — in giấy thật CHƯA KIỂM. A3 CÓ (B10c, D9). B1 CÓ.
+- B2 CHƯA ĐẠT (lỗi 3). B3 CHƯA ĐẠT (lỗi 2). B4 CÓ. B4b CHƯA ĐẠT (lỗi 1).
+- B5 CÓ (E11, C13). C1 CÓ phần thu_P17 — thu_P16 + bản mẫu 186 phép: chưa tới bước. C2 CÓ (thu_tram 31/0).
+- C3 CÓ phần đột biến 71/71 (trang_thai) — cong.js, /soat-bao-mat: chưa tới bước. C4: chưa tới bước (chủ quán thử tay).
+
+CHƯA SOÁT ĐƯỢC:
+- Không chạy dot_bien.py (từng tên hay cả bộ), cong.js, thu_P16, ban_mau_pos/chay_thu.sh.
+- Lỗi 1 kết luận bằng đọc code (thứ tự nhận lệnh + thời điểm đọc so_lan_in), chưa dựng ca chạy thật.
+- Máy in thật, Edge / khay / bộ cài trên Windows.
+- Lượt đua trên Turso thật.
+
+BÀI HỌC:
+- KHOÁ: ca hành vi "một lượt in lại bill + tem qua trạm → mọi tờ cùng một n, bằng số của đường trình duyệt"; chốt n vào lệnh lúc tạo.
+- KHOÁ: /in-tay nhận danh sách id lệnh đã in (không theo cả đơn), kèm ca "bỏ chọn tem → lệnh tem vẫn chờ".
+- KHOÁ: ca "in lại từ Lịch sử đơn khi đang có lệnh lỗi cùng tờ → thanh đỏ tắt, không còn nhắc In lại".
+- NGUYÊN TẮC (K4): sửa "thanh đỏ tắt khi nào" → liệt kê MỌI đường làm cùng việc in lại (nút, Lịch sử đơn, In bằng máy này, thu hồi khoá) và mỗi đường một ca.
+- NGUYÊN TẮC (K3): "một công thức" chưa đủ khi đầu vào đọc ở những thời điểm khác nhau — phải thử ĐẦU RA của cả lượt, không chỉ hàm thuần.
+```
+
 ## Phát hiện
 - Tem / phiếu pha chế in lại RIÊNG (không kèm bill) không ghi nhật ký in nên không tăng n: in lại tem hai lần liền đều ghi "LẦN n" cùng số. Hai
   đường (trình duyệt, trạm) nay cùng số — không lệch, không lùi; muốn mỗi tờ một bộ đếm riêng thì cần sổ in cho tem / phiếu (việc khác).
