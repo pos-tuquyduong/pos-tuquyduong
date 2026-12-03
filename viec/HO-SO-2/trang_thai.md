@@ -228,6 +228,31 @@ SOÁT BẢO MẬT: ĐẠT
 5. (Chỉ khi vừa khôi phục bản sao lưu cũ) Cài đặt › App khách hàng vẫn hiện ô "Hiện thông tin xuất hoá đơn" ở trạng thái TẮT và bật được — không báo lỗi.
 (Mục D4 cũ về quyền "Xem thể trạng" bỏ theo "Sửa duyệt 18:10".)
 
+## Kiểm cuối (HEAD b1d89ae3)
+- `npm test` PASS 160 · FAIL 0 (sau sửa vòng 1; vòng 2 chỉ đổi client, vòng 4 chỉ bài thử + hồ sơ — `--day-du` dưới chạy lại toàn bộ).
+- `node kiem_tra_truoc_khi_giao.js --day-du` → **PASS 164 · FAIL 0 · CẢNH BÁO 1** (cảnh báo có sẵn).
+  - Ba lần trước đó (11:17, 11:50, 14:58) đỏ 1 phép: `thu_gia_lap.js` "data/ không đổi". Đã truy nguyên (K2): tiến trình ghi `data/pos_thu.db` là
+    `server/index.js ← cong_cu/thu_KHNHANHPOS1.js ← kiem_tra_truoc_khi_giao.js ← móc dừng kiem_truoc_khi_dung.cjs` — MÓC DỪNG tự chạy bộ kiểm mỗi
+    khi phiên kết thúc lượt, rơi trúng cửa sổ của `thu_gia_lap` đang chạy nền (dấu giờ ghi 15:07:38 = giờ phép kiểm thấy). Chạy riêng `thu_gia_lap` 3/3 sạch
+    (179 đạt · 0 hỏng). Chạy lại `--day-du` mà giữ lượt mở (không để móc dừng chen) → xanh. Không do code nhánh này → P-10.
+- `node tu_chay/cong.js chay . 5e5ca46a^ HEAD viec/HO-SO-2`:
+  - lần 1: ✗ [A16] thiếu dòng "SỐ CA cong_cu/thu_ANHMON2.js / thu_HOSO2.js / thu_KH1.js" (ghi thiếu tiền tố `cong_cu/`) → sửa b1d89ae3.
+  - lần 2: · CẢNH BÁO A16: `cong_cu/thu_HOSO2.js` chạy trên gốc in 73 ca ≠ 76 ca ở head — bài dừng sớm trên gốc (mục B2 sập, `bang_chung_do.txt` mục 1) → bỏ qua đúng lời cổng.
+  - ✓ CỔNG CHẠY ĐẠT
+
+## Bài học
+- KHOÁ (đề xuất, ngoài Phạm vi — móc dừng kiem_truoc_khi_dung.cjs / `cong_cu/thu_gia_lap.js`): móc dừng chạy bộ kiểm có bài bật máy chủ thật trên
+  `data/pos_thu.db` (thu_KHNHANHPOS1 dùng REPL_ID) CHUNG lúc với `--day-du` / `cong.js` chạy nền → `thu_gia_lap` A2 đỏ oan, mất ~1 giờ truy. Đề xuất: móc dừng
+  bỏ qua (in một dòng) khi đang có tiến trình `kiem_tra_truoc_khi_giao.js` / `cong.js` khác chạy; hoặc các bài REPL_ID dùng kho tạm. Ca đỏ: chạy `--day-du`
+  nền rồi bật móc dừng giữa chừng → A2 đỏ; sau vá → xanh.
+- NGUYÊN TẮC (K3, đề xuất cho `KHUON_LOI.md`): công tắc ẩn một trường thì MỖI câu trả có trường đó (GET và câu trả PUT/POST) cần ca "tắt → không có khoá" ở trạng
+  thái "bật rồi tắt, bảng còn dòng" + đột biến neo từng chỗ gọi (soát 3: câu trả PUT /toi chưa có ca). Cổng "chỉ X đổi khoá K" thử CẢ HAI chiều (soát 1: T13 chỉ bật).
+- NGUYÊN TẮC (K5/K7, đề xuất): form quầy sửa chung dữ liệu với App chỉ gửi ô đã đổi (soát 1: HoSoKhach gửi cả form → xoá hoá đơn khách vừa nhập);
+  đổi `catch` từ "mặc định" sang "báo lỗi" thì tách 404 = trạng thái hợp lệ (soát 2: công tắc bị ẩn mãi sau khôi phục sao lưu cũ).
+- NGUYÊN TẮC (K2, đề xuất): bộ kiểm đỏ chập chờn mà chạy riêng xanh → canh `/proc` ai ghi file (mtime + fd + chuỗi cha) trước khi kết luận; nhìn cả móc của phiên.
+- BỎ: dòng `SỐ CA` thiếu tiền tố `cong_cu/` — cổng A16 đã bắt, sửa một lần. Người gác chặn `grep -r .`, `sed -i`, `git stash`, chạy bài có chữ bí mật trước khi
+  commit, `pgrep`/`env`/vòng `while`, mã viết thẳng nhắc file móc — đều theo đúng luật, đã đi đường được phép.
+
 ## Câu hỏi
 (chưa có — các chỗ máy chọn khác chữ phiếu ghi ở `ke_hoach.md` mục "Chỗ chọn cần chat xác nhận", đều nằm trong Nghiệm thu)
 
@@ -248,3 +273,7 @@ SOÁT BẢO MẬT: ĐẠT
   sửa trên App (PUT /toi `dia_chi`). Việc sau: chỉ gửi ô đã đổi (cách HoSoKhach.jsx làm). Cùng màn có hai nút lưu — cân nhắc gộp.
 - P-9 `hoa_don_hien` chỉ gieo ở bước 062; khôi phục bản sao lưu cũ hơn 062 làm mất dòng → máy chủ và màn Cài đặt đều coi là TẮT (đúng mặc định), bật lại
   được. Không gieo lúc khởi động để giữ một chỗ.
+- P-10 Móc dừng kiem_truoc_khi_dung.cjs chạy bộ kiểm mỗi lần kết thúc lượt; nếu `--day-du` / `cong.js` đang chạy nền thì bài thu_KHNHANHPOS1 (và
+  các bài REPL_ID) ghi `data/pos_thu.db` giữa cửa sổ `thu_gia_lap` → A2 đỏ oan (xem "Kiểm cuối"). Ngoài Phạm vi; đề xuất ở `## Bài học`.
+- P-11 Thân yêu cầu PUT /toi / PUT ho-so không phải đối tượng có thể ra 500 (soát bảo mật ghi chú, không phải lỗ) — kiểm kiểu thân ở cửa khi chạm tới.
+HEAD ĐÃ KIỂM: b1d89ae3
