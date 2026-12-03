@@ -200,8 +200,8 @@ const BAT_BIEN = {
       if (cu && String(r.created_at) < DIEM_KHI_THU_TU && so(r.diem) === diemDung(true, gCu)) return [];
       return [`đơn ${r.code}: ${so(r.diem)} điểm, đúng luật là ${dung}`];
     });
-    // LUOI-1 B1 — vế ĐỔI ĐIỂM (loyalty.js:124–219): mỗi dòng 'redeem' có đúng một quà trỏ tới (point_tx_id) và trừ đúng
-    // points_cost của quà; không có loại dòng điểm lạ. ĐIỂM HẾT HẠN: số dư = SUM các dòng còn hạn (loyalty.js:28–32), dòng
+    // LUOI-1 B1 — vế ĐỔI ĐIỂM (utils/doiQua.js doiQua — DOI-DIEM-1): mỗi dòng 'redeem' có đúng một quà trỏ tới (point_tx_id) và trừ đúng
+    // points_cost của quà; không có loại dòng điểm lạ. ĐIỂM HẾT HẠN: số dư = SUM các dòng còn hạn (BALANCE_SQL, utils/diemKhach.js), dòng
     // redeem không có hạn (trừ vĩnh viễn) — vế này soát TỪNG DÒNG, KHÔNG so số dư với tích − đổi (đổi xong mà phần tích hết hạn
     // thì số dư âm là đúng luật hiện tại). Ca điểm hết hạn rồi đổi: CHƯA KIỂM (giả lập chạy trong một ngày, không dòng nào hết hạn).
     // DOI-DIEM-1: quà HIỆN VẬT không có voucher — quà trỏ tới là phiếu pos_doi_qua (loai hien_vat), giá = điểm ghi trên phiếu lúc đổi.
@@ -280,9 +280,9 @@ const BAT_BIEN = {
   },
   // ── LUOI-1: lưới tiền/kho cho 4 lỗ NẶNG của AUDIT-1 (AU-G1/G2/G3) + AU-G4 ──
   // I12 (AU-G1) — mỗi quà đã đổi trỏ đúng dòng 'redeem' cùng SĐT trừ đúng giá quà; mã đẻ ra có loại / trị giá / trần giảm = quà
-  // (loyalty.js:179–183), dùng 1 lần. Hạn mã (valid_to) KHÔNG soát (tính từ ngày đổi — CHƯA KIỂM).
+  // (utils/voucherCode.js mauTuQua + phatVoucher), dùng 1 lần. Hạn mã (valid_to) KHÔNG soát (tính từ ngày đổi — CHƯA KIỂM).
   // So với quà HIỆN TẠI: chủ sửa quà sau khi đổi thì đỏ (không kịch bản nào sửa quà).
-  // Trần giảm + loại %: phía MÁY CHỦ CHƯA PHỦ (KB19 chỉ có quà cố định không trần — loyalty.js:183 bỏ trần / viết cứng 'fixed'
+  // Trần giảm + loại %: phía MÁY CHỦ CHƯA PHỦ (KB19 chỉ có quà cố định không trần — mauTuQua bỏ trần / viết cứng 'fixed'
   // vẫn xanh); vế trần thử bằng dữ liệu tay ±1 (soát vòng 3 lỗi 1, 4). Việc chia giả lập 2 lượt thêm quà % có trần.
   // VOUCHER-2 (Q5, chủ quán 11.11): phép trên GIỮ NGUYÊN cho grant nguồn 'doi_diem' (mặc định cột — mọi grant cũ / chèn tay không nguồn vẫn soát
   // như cũ). Grant nguồn khác (phatVoucher: khách mới, giới thiệu…) không có dòng điểm → soát: đúng 1 mã, dùng tối đa 1, KHÔNG trỏ dòng điểm nào.
