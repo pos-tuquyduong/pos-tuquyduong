@@ -4,7 +4,7 @@ Cây gốc = `git archive 97fdf87c` (commit cuối TRƯỚC mọi sửa code: ch
 symlink; bài thử bản CUỐI chép vào cây gốc rồi chạy (`node cong_cu/<bài>.js` đứng ở cây gốc).
 
 ══ 1. cong_cu/thu_HOSO2.js (bài MỚI) ══
-Trên gốc 97fdf87c (bản bài cuối sau sửa vòng 1, 92982148): TỔNG: 10 đạt · 62 hỏng — thoát 1 (lượt trước sửa vòng 1: 10 · 59). Các dòng ✗ đầu:
+Trên gốc 97fdf87c (bản bài cuối sau sửa vòng 4, 2c6b2018): TỔNG: 10 đạt · 63 hỏng — thoát 1 (trước: vòng 1 10 · 62; lượt đầu 10 · 59). Các dòng ✗ đầu:
   ✗ T21 pos_customers có cột gioi_tinh (email có sẵn từ bảng gốc)
   ✗ T21 pos_khach_hoa_don đúng cột (so BẰNG)
   ✗ T21 hoa_don_hien mặc định '0'  — undefined
@@ -21,9 +21,12 @@ Trên gốc 97fdf87c (bản bài cuối sau sửa vòng 1, 92982148): TỔNG: 10
   ✗ T13 quản lý TẮT hoa_don_hien → 403 CHI_CHU_QUAN, vẫn '1'  — HTTP 200   (thêm ở sửa vòng 1)
   ✗ T14 địa chỉ 301 ký tự → 400 HOA_DON_SAI, không ghi gì  — HTTP 200   (thêm ở sửa vòng 1)
   ✗ T14 đúng trần: tên 200 + địa chỉ 300 ký tự → 200, lưu đủ  — HTTP 400 · YEU_CAU_KHONG_HOP_LE   (thêm ở sửa vòng 1)
-  (đủ 62 dòng ở lượt chạy 03.12; T19 dọn dữ liệu thử nằm trong "B3: bài chạy hết mục — no such table: pos_khach_hoa_don")
-Trên code đã vá (HEAD): TỔNG: 73 đạt · 0 hỏng — thoát 0.
-SỐ CA thu_HOSO2.js: 73
+  ✗ T15 bật: câu trả PUT /toi có khach.hoa_don đủ 4 trường   (thêm ở sửa vòng 4)
+  ✗ B2: bài chạy hết mục  — Cannot read properties of null (reading 'length')   ← trên gốc mục B2 sập ở ca "đúng trần" nên hai ca T16 "câu trả PUT"
+    (vòng 4) KHÔNG chạy tới trên gốc; chúng được chứng là BẮT lỗi bằng đột biến tất định BV-CONG-TAC-TRA-PUT, VS-CONG-TAC-QUAY-PUT (mục 4).
+  (đủ 63 dòng ở lượt chạy 03.12; T19 dọn dữ liệu thử nằm trong "B3: bài chạy hết mục — no such table: pos_khach_hoa_don")
+Trên code đã vá (HEAD): TỔNG: 76 đạt · 0 hỏng — thoát 0.
+SỐ CA thu_HOSO2.js: 76
 
 ══ 2. cong_cu/thu_KH1.js (bài CŨ sửa — danh sách trắng khoá `khach` của GET /toi, LUAT §6.7, vẫn so BẰNG) ══
 Trên gốc 97fdf87c (bản bài mới): 156 đạt · 1 hỏng — thoát 1.
@@ -40,5 +43,5 @@ SỐ CA thu_ANHMON2.js: 26
 Cả hai bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8, §6.9), KHÔNG cần mục `## Bài thử cũ sửa`.
 
 ══ 4. Đột biến — python3 viec/HO-SO-2/dot_bien.py ══
-ĐỐI CHỨNG thu_HOSO2.js (bản sao chưa đột biến): xanh — TỔNG: 73 đạt · 0 hỏng
-ĐỘT BIẾN HO-SO-2: 24/24 bị bắt (bảng ở trang_thai.md).
+ĐỐI CHỨNG thu_HOSO2.js (bản sao chưa đột biến): xanh — TỔNG: 76 đạt · 0 hỏng
+ĐỘT BIẾN HO-SO-2: 27/27 bị bắt (bảng ở trang_thai.md).

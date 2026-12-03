@@ -22,12 +22,12 @@
 - Phiếu "Sửa duyệt 18:10": BỎ HẲN trắc nghiệm. Lượt 1 chưa viết dòng code trắc nghiệm nào → chỉ gỡ khỏi `ke_hoach.md` (bản 2).
 
 ## Bước 4–7 — làm theo kế hoạch bản 2
-- Bài thử viết trước: `cong_cu/thu_HOSO2.js` (97fdf87c) — trên gốc 97fdf87c **10 đạt · 62 hỏng**; HEAD **73 đạt · 0 hỏng** (`bang_chung_do.txt`, số sau sửa vòng 1).
+- Bài thử viết trước: `cong_cu/thu_HOSO2.js` (97fdf87c) — trên gốc 97fdf87c **10 đạt · 63 hỏng**; HEAD **76 đạt · 0 hỏng** (`bang_chung_do.txt`, số sau sửa vòng 4).
 - Bài cũ sửa danh sách trắng (LUAT §6.7): `thu_KH1.js` E1 (gốc 156/1 → 157/0), `thu_ANHMON2.js` E6 (gốc 25/1 → 26/0) — cả hai đỏ trên gốc → bài sửa thường.
 - Bài cũ xanh không đổi: thu_KHSDT1 95/0 · thu_MATKHAU1 95/0 · thu_KHACHAPP1 100/0 · thu_CT1a 75/0 · thu_HOPDONG_KH (qua npm test).
 - `npm test` PASS 160 · FAIL 0; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn, không do việc này).
 
-### Chỗ vá → đột biến (`python3 viec/HO-SO-2/dot_bien.py`, ĐỐI CHỨNG xanh 73/0 → **24/24 BẮT**)
+### Chỗ vá → đột biến (`python3 viec/HO-SO-2/dot_bien.py`, ĐỐI CHỨNG xanh 76/0 → **27/27 BẮT**)
 | Chỗ vá | Đột biến |
 |---|---|
 | `hoSoKhach.chuanEmail` (dạng + trần 120) | BV-EMAIL · VS-EMAIL-121 · VS-EMAIL-119 |
@@ -37,8 +37,10 @@
 | `customers-v2.js` PUT ho-so quyền manage_users | BV-QUYEN-HO-SO |
 | `customers-v2.js` không tạo khách | VS-QUAY-TAO-KHACH |
 | công tắc: /api/kh nhận | BV-CONG-TAC-NHAN |
-| công tắc: /api/kh trả | BV-CONG-TAC-TRA |
-| công tắc: quầy trả | VS-CONG-TAC-QUAY |
+| công tắc: /api/kh trả (GET /toi) | BV-CONG-TAC-TRA |
+| công tắc: /api/kh trả (câu trả PUT /toi, bật có / tắt không) | BV-CONG-TAC-TRA-PUT · VS-PUT-BO-HOA-DON |
+| công tắc: quầy trả (GET ho-so) | VS-CONG-TAC-QUAY |
+| công tắc: quầy trả (câu trả PUT ho-so) | VS-CONG-TAC-QUAY-PUT |
 | `settings.js` chỉ chủ quán đổi (cả bật lẫn tắt) | VS-CONG-TAC-QUAN-LY · VS-CONG-TAC-CHI-CHAN-BAT |
 | `settings.js` chỉ nhận 0/1 | BV-CONG-TAC-01 |
 | bước 062: mặc định tắt, không đè | VS-CONG-TAC-MAC-DINH · VS-062-DE-CAI-DAT |
@@ -139,11 +141,52 @@ BÀI HỌC:
 - NGHI NGỜ Customers.jsx form cũ gửi address → P-8 (có từ trước, ngoài Nghiệm thu). Hai nút lưu → ghi D4 để chủ quán thử.
 - `--day-du` đã chạy lại SAU sửa vòng 1 (c679a2bd): PASS 164 · FAIL 0 · CẢNH BÁO 1.
 
+## Soát lần 3 (/ra-soat, agent độc lập) — nguyên văn
+```
+KHÔNG ĐẠT — chỉ còn 1 lỗi NHẸ, và đó là lỗ trong bài thử chứ không phải lỗi mã. Không có lỗi về tiền, điểm, ví hay bảo mật. Theo LUAT §6.5, sửa ở vòng 4.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_HOSO2.js (không có ca nào) ↔ server/routes/kh/index.js:276 — khi công tắc TẮT, chưa có ca kiểm câu trả của PUT /toi không chứa hoa_don. Hợp đồng v27 và
+  B2 hứa "tắt → /api/kh không trả". T11 (:217), T16 (:269), T0 (:144) chỉ GET; T1 (:150), T20 (:320) gọi PUT /toi lúc tắt nhưng không xem khoá. Đột biến "luôn kèm
+  hoa_don" ở :276 sẽ SỐNG (suy từ đọc bài). Hậu quả: khách chỉ thấy lại hoá đơn của CHÍNH mình → NHẸ. Sửa: ca T16 "bật rồi tắt: PUT /toi trả 200 và không có hoa_don",
+  ca "bật: PUT /toi trả khach.hoa_don đủ 4 trường", đột biến BV-CONG-TAC-TRA-PUT. K3. NHẸ.
+
+NGHI NGỜ:
+- PUT ho-so quầy (customers-v2.js:192) trả qua traHoSo cùng cổng với GET (:168) → không cùng lỗ, nhưng chưa ca nào xem câu trả PUT ho-so khi tắt mà bảng còn dòng.
+- P-6, P-7, P-8, P-9: đồng ý cách xử lý.
+
+KIỂM PHẦN SỬA VÒNG 2 — ĐÚNG: api.js:102-108 gán err.status; 404 JSON giữ status (proxy chỉ đổi 502/503/504/52x :99, :104); không bị gửi lại (:89-90).
+settings.js:94-96 GET 404 khi không có dòng, :98 có dòng; PUT /settings :202-209 INSERT … ON CONFLICT tạo được dòng; cổng :138, :151 chạy trước; thẻ appKh chỉ chủ quán
+(theCaiDat.js:8). dist: index.html trỏ index-CaMaGfEl.js + index-C5OAyj42.css, có trong git; bundle có nhánh 404; dist + src cùng 235763c6; cây sạch.
+
+SOÁT LẠI CẢ NHÁNH: thu_HOSO2 73/0; 4 đột biến (BV-CONG-TAC-TRA, VS-062-DE-CAI-DAT, BV-UPSERT, BV-DON-THU) đối chứng 73/0 → 4/4 BẮT. Bảo mật: khách từ token (kh/index.js:276, T17);
+cột UPDATE từ khoá cố định (hoSoKhach.js:59-64; customers-v2.js:184-186); lỗi máy LOI_MAY_CHU (wallets.js:135); quầy sửa cần manage_users (customers-v2.js:75, :177); mọi
+SELECT * ra /api/kh qua hoSo (kh/index.js:43, :110, :117, :241, :276; matKhau.js:27). K4: xoá khách chỉ registrations.js:36 (P-6); không đổi SĐT; backup.js:120.
+K5: HoSoKhach.jsx:33-35, :48; Customers.jsx:439, :449. K1: 062 khớp donThu.js:216; hợp đồng khớp loi.js:52-56, hoSoKhach.js:11; ke_hoach.md:68.
+
+NGHIỆM THU: 7/8 · mục thiếu: D3 (/soat-bao-mat, cong.js chờ). D4 nên thêm thao tác bật công tắc khi chưa có dòng cài đặt (404).
+
+CHƯA SOÁT ĐƯỢC: 4/24 đột biến lượt này; đột biến đề xuất chưa chạy; không chạy npm test, --day-du, cong.js; chưa thử giao diện điện thoại, Turso, khôi phục trước 062; P-1.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K3): công tắc ẩn một trường thì mỗi CÂU TRẢ có trường đó (GET và câu trả PUT/POST) cần một ca "tắt → không có khoá" ở trạng thái "bật rồi tắt, bảng còn dòng".
+- KHOÁ: đột biến cổng công tắc neo vào TỪNG chỗ gọi themHoaDon / traHoSo.
+```
+
+## Sửa vòng 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ, chat soát thay)
+- Ca thêm: T15 "bật: câu trả PUT /toi có khach.hoa_don đủ 4 trường" (ĐỎ trên gốc); T16 "bật rồi tắt: câu trả PUT /toi KHÔNG có khoá hoa_don" và "… câu trả PUT ho-so
+  (quầy) KHÔNG có khoá hoa_don" (trên gốc mục B2 sập trước khi tới — chứng bằng đột biến tất định).
+- Đột biến thêm: BV-CONG-TAC-TRA-PUT · VS-PUT-BO-HOA-DON · VS-CONG-TAC-QUAY-PUT → **27/27 BẮT**, đối chứng 76/0.
+- thu_HOSO2: gốc 10 · 63 → HEAD 76 · 0.
+- D4 thêm thao tác 5 (công tắc khi chưa có dòng cài đặt).
+SOÁT LẦN CUỐI: chat soát thay
+
 ## Thử tay cho chủ quán (D4)
 1. Cài đặt › App khách hàng → thấy ô "Hiện thông tin xuất hoá đơn" đang TẮT. (Chỉ tài khoản chủ quán đổi được.)
 2. Khách hàng → mở một khách thử → "Sửa thông tin" → thấy khối email + giới tính; nhập email, chọn giới tính, bấm "Lưu hồ sơ" → báo "Đã lưu hồ sơ khách".
 3. Bật ô ở bước 1 → mở lại khách đó → thấy thêm 4 ô xuất hoá đơn (tên đơn vị, MST 10 số, địa chỉ, email nhận). Thử xong thì TẮT lại.
 4. Lưu ý màn khách có HAI nút lưu: "Lưu hồ sơ" (email, giới tính, hoá đơn) và nút lưu cũ (tên, địa chỉ…). Nút cũ không lưu email / giới tính đang gõ.
+5. (Chỉ khi vừa khôi phục bản sao lưu cũ) Cài đặt › App khách hàng vẫn hiện ô "Hiện thông tin xuất hoá đơn" ở trạng thái TẮT và bật được — không báo lỗi.
 (Mục D4 cũ về quyền "Xem thể trạng" bỏ theo "Sửa duyệt 18:10".)
 
 ## Câu hỏi
