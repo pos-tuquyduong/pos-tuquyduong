@@ -101,7 +101,9 @@ CHƯA KIỂM:   (1) link Google THẬT có mở đúng trang đánh giá không 
              (3) đua song song THẬT: 8 lượt đọc song song (M5, M5b) xanh nhưng cũng xanh khi gỡ cả ba vế NOT EXISTS trong một lần — đột biến BV-LUOT-MOI-KHONG-CHAN-DUA chỉ bị bắt ở M16, nên "nguyên tử dưới tải" chưa chứng minh được (dựa vào UNIQUE don_id + một câu INSERT … WHERE NOT EXISTS);
              (4) hành vi trên Turso thật (chỉ file libsql tạm); (5) không có thông báo đẩy (THONG-BAO-1 chưa gộp — đúng phiếu);
              (6) A8 thử tay của chủ quán: bấm Quản lý › Cài đặt quán › Đánh giá Google → thấy màn, ô công tắc xám khi chưa dán link; dán link g.page/… → công tắc bấm được; để TẮT cho tới khi có hồ sơ Google Maps.
-GIT:         git log --oneline -2 ở cuối tệp (sau lần kiểm cuối)
+GIT:         2f7ea630 DANH-GIA-1: đột biến VS-KIEM-LAI-LOI-CU, soát lại vòng sửa 1, số ca 77
+             38781a38 DANH-GIA-1: ca S9c (công tắc thừa dấu cách khi kho đã có link) + đột biến VS-KIEM-BO-QUA-CONG-TAC   (tên đột biến sau đó viết lại thành VS-KIEM-LAI-LOI-CU)
+             đã push `viec/DANH-GIA-1`; không merge, không PR
 BÀI HỌC:     xem mục "## Bài học"
 ```
 
@@ -114,3 +116,13 @@ BÀI HỌC:     xem mục "## Bài học"
 - **BỎ** — kho mở ở dạng nông làm 3 bài đỏ oan: đã có luật trong skill (bước 1.3 `--unshallow`), chỉ xảy ra khi phiên mở từ bản chụp cũ.
 - **BỎ** — người gác chặn chạy file có chữ TOKEN / SECRET chưa commit và `rm` trong kho: đã có trong skill, làm theo (commit trước, chuyển file nháp bằng `mv`).
 - **BỎ** — agent soát chết vì hết hạn mức: sự cố hạ tầng, chạy lại.
+
+## Kết quả kiểm cuối (đứng ở HEAD `2f7ea630`, cây sạch)
+- `npm test` → PASS 161 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn: `packages.js:196` route GET có lệnh ghi — Phát hiện o).
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 165 · FAIL 0 · CẢNH BÁO 1; "dist đã commit KHỚP với src hiện tại" ✓.
+- `node tu_chay/cong.js chay . 9371d6d^ HEAD viec/DANH-GIA-1`:
+  · CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 125 ca ≠ 134 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+  ✓ CỔNG CHẠY ĐẠT
+  (Giải thích cảnh báo A16: trên code gốc bài HOPDONG_KH chạy tới ca 125 rồi dừng vì ba cửa mới chưa có — đúng ý "đỏ trên gốc"; bản head đủ 134 ca.)
+
+HEAD ĐÃ KIỂM: 2f7ea630
