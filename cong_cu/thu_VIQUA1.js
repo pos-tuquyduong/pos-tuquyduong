@@ -245,6 +245,15 @@ async function main() {
     const r7 = await dangKy(sTat);
     await caiDat({ qua_chao_mung_bat: '1' });
     k('A2h chủ quán TẮT → SĐT mới đăng ký không quà (bật lại chạy tiếp)', r7.status === 200 && (await vi(sTat)).so_du === 0, moTa(r7));
+    // Soát vòng 2: quầy tạo hồ sơ ĐÚNG lúc giữa lần App đọc "chưa có khách" và lần App ghi → taoKhach trả { trung: true, khach } → KHÔNG phải khách mới.
+    const sTrung = sdtMoi();
+    const { ma: maT } = await capMaQuay(sTrung, 'thu_viqua1', '127.0.0.1');
+    co.mocTruocTx = async () => { await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách quầy chen', ?)", [sTrung, getNow()]); };
+    const r8 = await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: sTrung, ma: maT, ten: 'Khách App trùng', xung_ho: 'chi' }, null);
+    co.mocTruocTx = null;
+    k('A2i quầy tạo hồ sơ chen giữa lúc App đọc và ghi (hồ sơ TRÙNG) → đăng nhập 200, KHÔNG quà, không dòng qua_chao_mung',
+      r8.status === 200 && (await vi(sTrung)).so_du === 0 && (await dongSo(sTrung, 'qua_chao_mung')).length === 0,
+      `${moTa(r8)} · ${viChu(await vi(sTrung))} · ${(await dongSo(sTrung, 'qua_chao_mung')).length} dòng`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -454,6 +463,41 @@ async function main() {
     k('C1e kỳ hôm qua (quà hết hạn 12:00 hôm qua): trước và sau khi ví bị chốt hết hạn hôm nay → giữ hộ (tổng · quà) CÙNG số; dòng qua_het_han đã ghi',
       kyCu1.giu_ho.tong === kyCu2.giu_ho.tong && kyCu1.giu_ho.qua_chao_mung === kyCu2.giu_ho.qua_chao_mung && (await dongSo(s5, 'qua_het_han')).length === 1,
       `${JSON.stringify(kyCu1.giu_ho)} → ${JSON.stringify(kyCu2.giu_ho)}`);
+    // Soát vòng 2: số TUYỆT ĐỐI của kỳ cũ (ngày lùi xa, không bài nào khác ghi sổ vào đó) — tính tay, không so trước / sau.
+    const ngay = (n) => addDaysToDateString(hn, n);
+    const giuKy = async (d) => (await doiSoat.soSach(d, d)).giu_ho;
+    const lui = async (sdt, d, han) => {
+      await db.run('UPDATE pos_balance_transactions SET created_at = ? WHERE customer_phone = ?', [d + 'T09:00:00', sdt]);
+      await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [han, sdt]);
+    };
+    const sNull = sdtMoi(), sCon = sdtMoi(), sGiua = sdtMoi();
+    await dungVi(sNull, { qua: 30000 }); await lui(sNull, ngay(-60), null);                       // quà có ngăn nhưng KHÔNG hạn (vd đối soát đẻ ví) = hết hạn
+    await dungVi(sCon, { qua: 30000 }); await lui(sCon, ngay(-50), ngay(-47) + 'T12:00:00');       // hạn sau `den` (còn hạn hết ngày −50), nay đã qua
+    await dungVi(sGiua, { nap: 10000, qua: 30000 }); await lui(sGiua, ngay(-40), ngay(-40) + 'T12:00:00');   // hết hạn GIỮA kỳ −40
+    const chu = (g) => JSON.stringify(g);
+    const ky60 = await giuKy(ngay(-60)), ky50 = await giuKy(ngay(-50)), ky40 = await giuKy(ngay(-40));
+    k('C1f kỳ cũ −40: nạp 10.000 + quà 30.000 hết hạn 12:00 cùng ngày (chưa ghi dòng hết hạn) → giữ hộ {tổng 10.000 · nạp 10.000 · quà 0} (tính tay)',
+      ky40.tong === 10000 && ky40.tien_nap === 10000 && ky40.thuong_nap === 0 && ky40.qua_chao_mung === 0, chu(ky40));
+    k('C1g kỳ cũ −50: quà 30.000 hạn −47 (CÒN hạn tới hết ngày −50, nay đã quá) → giữ hộ {tổng 30.000 · quà 30.000} — không bớt theo giờ xem',
+      ky50.tong === 30000 && ky50.tien_nap === 0 && ky50.qua_chao_mung === 30000, chu(ky50));
+    k('C1h kỳ cũ −60: ngăn quà 30.000 mà hạn TRỐNG (NULL) → coi như hết hạn như quaConHan: giữ hộ {tổng 0 · quà 0}',
+      ky60.tong === 0 && ky60.qua_chao_mung === 0, chu(ky60));
+    for (const x of [sNull, sCon, sGiua]) await goi('GET', `/pos/wallets/${x}`);   // chốt hết hạn hôm nay (dòng mang ngày HÔM NAY)
+    const lai = [await giuKy(ngay(-60)), await giuKy(ngay(-50)), await giuKy(ngay(-40))];
+    k('C1f2 sau khi ba ví bị chốt hết hạn hôm nay → ba kỳ cũ ra ĐÚNG cùng số; mỗi ví một dòng qua_het_han −30.000',
+      chu(lai) === chu([ky60, ky50, ky40])
+        && (await Promise.all([sNull, sCon, sGiua].map((x) => dongSo(x, 'qua_het_han')))).every((d) => d.length === 1 && Number(d[0].qua) === -30000),
+      `${chu([ky60, ky50, ky40])} → ${chu(lai)}`);
+    // Soát vòng 2 (4): đối soát toàn bộ đếm cả ví chỉ lệch NGĂN QUÀ (số dư, thưởng khớp) và trả quà trước / sau.
+    const sLech = sdtMoi();
+    await dungVi(sLech, { nap: 10000, qua: 30000 });
+    await goi('POST', '/pos/wallets/reconcile-all', {});
+    await db.run('UPDATE pos_wallets SET qua = 0 WHERE phone = ?', [sLech]);   // tiền nạp "nuốt" phần quà — số dư 40.000 vẫn khớp sổ
+    const tatCa = await goi('POST', '/pos/wallets/reconcile-all', {});
+    const dongLech = (tatCa.results || []).find((r) => r.phone === sLech);
+    k('C1i đối soát toàn bộ: ví chỉ lệch ngăn quà → fixed 1, kết quả có qua_before 0 · qua_after 30.000; ví về quà 30.000',
+      tatCa.status === 200 && tatCa.fixed === 1 && dongLech?.qua_before === 0 && dongLech?.qua_after === 30000 && (await vi(sLech)).qua === 30000,
+      `${moTa(tatCa)} · fixed ${tatCa.fixed} · ${JSON.stringify(dongLech)}`);
     k('C1d bất biến I4 · I5 · I6 · I11 = 0 lệch cuối bài', (await lechBB()).length === 0, (await lechBB()).join(' | '));
   });
 
