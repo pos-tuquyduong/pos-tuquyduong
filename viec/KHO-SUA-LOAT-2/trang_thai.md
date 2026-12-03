@@ -216,3 +216,79 @@ Chỉ đúng 2 lỗi soát vòng 3 nêu; mã chạy thật không đổi, chỉ 
 Kiểm: bài 63 · 0; cây gốc 9 · 54 (T11, V11 đỏ trên gốc); đột biến 47/47 BẮT; script đột biến người soát vòng 3: 9/9 BẮT.
 Không làm (gợi ý "đơn giản" của soát, người soát ghi "không đáng sửa ở vòng cuối"): gộp SELECT tên thành IN (…); đảo thứ tự KHO_SO_AM / KHONG_THAY.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+/soat-bao-mat (agent general-purpose, chỉ đọc, lời nhắc security-review của Anthropic + Tiền lệ của kho này). Lỗi trước lọc: 0 · sau lọc: 0 (không có lỗi để lọc —
+bước 3 không cần chạy). Báo cáo chép nguyên văn:
+```
+No vulnerabilities found.
+
+Mình đã đọc diff server (server/kho/duong.js, server/kho/kiemKe.js, server/kho/ghiNguyenLieu.js) và quét diff client/src. Nhánh này không mở lỗ bảo mật nào có thể
+khai thác. Kết quả soát từng chỗ:
+- Phân quyền trên PUT /api/pos/kho/nguyen-lieu (server/kho/duong.js:86-96): route vẫn chỉ cho QUAN_LY (owner/manager, dòng 41).
+  - Khi thân yêu cầu có chinh_ton: máy chủ kiểm duocChinhTay (quyền kho_chinh_tay) trước khi chỉnh tồn. Đây cũng là cổng của POST /chinh-tay (dòng 475-477), nên
+    không ai lách được quyền chỉnh tồn tay qua đường sửa loạt.
+  - Phần thay_doi vẫn đi qua ghiNguyenLieu.sua. Hàm này tự kiểm quyền kho_sua_nguyen_lieu ở cong (ghiNguyenLieu.js:131-136).
+  - Hệ quả: người có quyền chỉnh tồn tay nhưng không có quyền sửa nguyên liệu gửi kèm thay_doi sẽ nhận 403. ghiKho (dòng 67-73) huỷ cả giao dịch khi có lỗi, tức
+    phần chỉnh tồn cũng bị huỷ, không ghi nửa chừng.
+- Lý do: kiemLyDo được tách ra nhưng giữ đúng luật cũ (trim, bắt buộc có, giới hạn độ dài). cong vẫn kiểm quyền trước rồi mới gọi nó.
+- Mã lần bấm (maGui) chống ghi hai lần (kiemKe.js:268-272): chỉ trả "đã có" khi bản ghi kho_chot là che_do = 'chinhtay' và đúng người gửi. Mã của người khác hoặc
+  việc khác trả 409, không trả ảnh hay số đếm. Như vậy nhánh này không lặp lại lỗi lộ số đếm mù mà luuKiem đã vá trước đây. Dữ liệu trả ra chỉ có phieu_id.
+- SQL: mọi câu truy vấn mới đều dùng tham số ?, không ghép chuỗi.
+- Số tồn do máy chủ tự tính: mỗi dòng được đổi đơn vị qua quyCach.boDoi. Số thật phải hữu hạn và ≥ 0, id trùng bị loại, nguyên liệu phải có trong kho_nguyen_lieu.
+  Mốc giờ kiểm qua kiemMoc, số gốc tính ở máy chủ qua gocCua, có chặn tồn âm (409 KHO_TON_DOI). Máy chủ không tin số chênh do màn hình gửi lên.
+- Client: diff không có dangerouslySetInnerHTML, innerHTML, eval hay fetch trần.
+Chưa kiểm: mình không chạy code và không đọc phần trong của quyCach.boDoi, kiemMoc, gocCua, ghiKK. Đây là các hàm có sẵn từ trước, nhánh này không sửa.
+```
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo (bước 10)
+VIỆC:        KHO-SUA-LOAT-2 — "Đang có" sửa hàng loạt · chọn tất cả · sắp theo tên (bảng Sửa hàng loạt nguyên liệu)
+ĐÃ SỬA:      server/kho/kiemKe.js — chinhTayLoat (nhiều dòng, MỘT phiếu KK, gọi boDoi / kiemMoc / gocCua / ghiKK, 409 kèm id, ma_gui dò kho_chot + kho_phieu)
+             server/kho/duong.js — PUT /nguyen-lieu: có chinh_ton → quyền chỉnh tay (hằng CHUA_CHO_CHINH_TAY) + kiemLyDo + chinhTayLoat rồi ghiNguyenLieu.sua, CÙNG ghiKho
+             server/kho/ghiNguyenLieu.js — kiemLyDo (export, một luật lý do cho hai đường)
+             client/src/pages/Kho/SuaLoat.jsx — ô "Đang có", ma_gui useMemo một chỗ, ô "Chọn tất cả" 3 trạng thái, nút "Tên" ▲▼; chung.js — mayGhi / daDoiTon / thanLuu /
+             trangThaiChon / chonTatCa / sapTheoTen; NguyenLieu.jsx — kiem từ /kho/ton, tenChieu; ChinhTonTay.jsx dùng mayGhi chung; kho.css; client/dist build lại
+             kiem_tra_truoc_khi_giao.js — THÊM chayBaiThat('cong_cu/thu_KHOSUALOAT2.js')
+BÀI THỬ:     cong_cu/thu_KHOSUALOAT2.js chạy trên bản chưa vá → ĐỎ (cây gốc 35acbd90: 9 đạt · 54 hỏng — T1 T4 T23 T2 T15 T24 T20 T25 T26 V1a V7 V8 V9 V10 V11 C1b C1c…);
+             mỗi vòng sửa đỏ đúng lỗi trước khi vá (vòng 1: 55 · 3; vòng 2: 61 · 1); sau vá → XANH 63 · 0. Đột biến 47/47 BẮT. npm test -- --day-du PASS 160 · FAIL 0 ·
+             CẢNH BÁO 1 (có từ trước), dist KHỚP src. chup.js 390/820/1.280: 8/8 hành vi, tràn 0 px.
+ĐÃ RÀ K4:    grep "Chủ quán chưa cho bạn chỉnh tồn tay" server/kho/duong.js → 1 chỗ (hằng, dùng ở 2 route) · grep "setMaGui" SuaLoat.jsx → 0 · luật lý do → 1 hàm, 2 chỗ gọi ·
+             lyDoCua (String(...)) ở /chinh-tay + route phiếu còn 5 chỗ — Cấm của phiếu, ghi Phát hiện · thay_doi sai dạng ở nhánh mới → 400 như nhánh cũ (T28).
+CHƯA KIỂM:   Turso thật: hai yêu cầu cùng ma_gui SONG SONG (có thể báo TEN_TRUNG thay vì "đã có" — không ghi đôi); độ trễ một lượt vài chục dòng trong MỘT giao dịch.
+             K5d (kiểm kê tối ngay sau lượt chỉnh) là ca canh KHÔNG có đột biến (đột biến thử LẠC, đã bỏ). Trình duyệt thật cho mất mạng thật. Dấu "–" chỉ thử trên
+             Chromium (chup.js). Chọn lại ĐÚNG mục đang chọn ở ô sắp xếp không bỏ mũi tên (onChange không chạy) — nhẹ, để chủ quán thử tay. D5 thử tay của chủ quán.
+GIT:         (dòng cuối — xem git log sau commit báo cáo)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+
+### Nghiệm thu — đếm đủ
+- A1 có: V1a, V1b, V2, V3, V11 + BV-O-GO, VS-O-GO-KHONG-QUYEN, BV-MAY-GHI, VS-KIEM-*; ô vàng chup.js.
+- A2 có: T1, T3, T2, T23, T28 + VS-BO-LOI-SUA, VS-KHONG-GOI-SUA, VS-SUA-KHONG-MANG.
+- A3 có: T4–T10, T8–T8c, T9, T11 (ba mốc giờ), T12, T13, T24, T25, T26, V6, V8a/b + VS-CHEP-CHENH, BV-TON-DOI, VS-ID-409, VS-GOC-GIO-LUU, BV-HIEN-AM, BV-MA-GUI…
+- A4 có: T15, T16, T17, K5c + BV-QUYEN.
+- A5 có: T2, T19, T21, T21c, T20 (Q4 gồm phiếu chờ), V2 + VS-SO-AM, BV-DONG-TRUNG.
+- B1 có: B1a–c, V7, V9a, V9b (chạy SuaLoat thật) + VS-CHON-AN(-MAN), VS-TC-AN-MAN, BV-MOT-PHAN, BV-ARIA-MIXED, BV-INDET; chup.js nhóm Rau củ quả.
+- C1 có: C1a, C1b, C1c, V8c (chạy NguyenLieu thật) + VS-ZA, BV-MUI-TEN, VS-BAM-TEN, BV-SAP-TEN, BV-BO-MUI-TEN, BV-TEN-THOAT; giữ ô khi đổi thứ tự: chup.js.
+- D1 có: bang_chung_do.txt (gốc 9 · 54; HEAD 63 · 0); K5: K5a, K5b, K5c, K5d, K5e; thu_KHOSUALOAT1 xanh trong npm test.
+- D2 có: V1–V11 + 7 ảnh anh/ 390 / 820 / 1.280, tràn 0 px.
+- D3 có: dot_bien.py 47/47 BẮT (đủ các loại phiếu nêu: bỏ quyền, ngoài giao dịch, bỏ 409, chép công thức, tick dòng ẩn).
+- D4 có: npm test + --day-du xanh; /ra-soat 3 vòng + vòng 4 chat soát thay; /soat-bao-mat ĐẠT; cong.js chay — dòng ngay dưới.
+- D5 chờ chủ quán thử tay (3 thao tác ở phiếu).
+
+## Bài học
+Sự cố của việc: soát độc lập 3 vòng đều bắt lỗ BÀI THỬ (vòng 1: 5, vòng 2: 6, vòng 3: 2) — mã chạy thật chỉ sai 3 chỗ nhẹ (Áp % không đổi ma_gui, ly_do số lọt,
+thay_doi sai dạng nuốt im lặng); bài đỏ bất ngờ 4 lần do bài (giá kéo theo phiếu nhận, đồng hồ đứng yên, window chưa có, T28 ghi trước T27); người gác chặn 6 lệnh
+(B-CHUONGTRINH vòng for, GIT-ADD thư mục client/dist, B-CD-VITRI cd .., B-PHANTICH lệnh ghép, lệnh gộp python + node, git -C); hook dừng đỏ do kho nông (unshallow).
+- KHOÁ (đã làm, trong Phạm vi): bộ chạy màn THẬT `chayMan` trong thu_KHOSUALOAT2.js (bấm / tick / gọi onLuu / đọc props con) thay dò chuỗi nguồn — V8, V9, V10, V11,
+  C1c, V8c; đột biến phá ở CHỖ NỐI (VS-CHON-AN-MAN, VS-KIEM-*).
+- KHOÁ (đã làm): ca "tồn đổi do huỷ" đặt ba mốc giờ khác nhau (T11) + VS-GOC-GIO-LUU.
+- KHOÁ (đề xuất, ngoài Phạm vi): đưa `chayMan` thành công cụ dùng chung `cong_cu/khung_man.js` (gộp với khungManHinh của thu_VOUCHER2.js) để bài màn sau không
+  dò chuỗi; ca đỏ: một bài màn cũ đang dò chuỗi (vd C1c bản cũ) chạy qua khung → bắt được X-BAMTEN.
+- NGUYÊN TẮC (đề xuất KHUON_LOI.md, K3): "Màn cha truyền props từ phản hồi máy chủ xuống màn con là CHỖ NỐI — bài thử chạy màn cha thật, so props con nhận; hàm thuần
+  đúng mà màn gọi sai đầu vào vẫn lỗi." Ví dụ: KHO-SUA-LOAT-2 X-CHON-AN, X14–X16 SỐNG tới vòng 3.
+- NGUYÊN TẮC (đề xuất, K4): "Mã chống bấm đôi phải sinh ở MỘT chỗ theo dữ liệu sẽ gửi (useMemo theo state), không setMaGui rải ở từng chỗ đổi ô." Ví dụ: Áp % quên
+  đổi mã → giá mất âm thầm. Các màn NhanHang / PhaChe / PhatSinh / TheNguyenLieu còn khuôn cũ (Phát hiện).
+- NGUYÊN TẮC (đề xuất, K4): "Thêm nhánh mới vào route cũ: đầu vào sai dạng bị từ chối GIỐNG nhánh cũ; luật dùng ở ≥ 2 route là một hàm / một hằng." Ví dụ: T27, T28.
+- BỎ: đồng hồ giả đứng yên làm phiếu huỷ cùng giây với mốc (một lần, đã khoá bằng T11). BỎ: python replace nuốt "};" làm build vỡ (build bắt ngay). BỎ: người gác
+  chặn lệnh ghép / vòng for / thư mục (luật đã rõ, làm lại đúng dạng).
+Dọn: không đề xuất xoá lời dặn nào lần này.
