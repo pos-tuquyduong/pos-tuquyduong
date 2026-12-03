@@ -1,0 +1,39 @@
+BAO-MAT-POS-2 — bằng chứng ĐỎ trên code gốc
+
+Lệnh: python3 viec/BAO-MAT-POS-2/dot_bien.py --goc
+(bài thử cong_cu/thu_BAOMATPOS2.js bản cuối @ 6cc9d214, server/database.js + server/index.js lấy từ mốc PHIEU 9c28a58)
+
+S — chỉ gieo tài khoản đầu khi pos_users RỖNG; khởi động không in mật khẩu mặc định
+  ✓ S1 K5 máy mới tinh (kho rỗng) → đúng MỘT tài khoản admin / owner / bật, đăng nhập admin / admin123 → 200
+  ✗ S1b kho rỗng: log lần gieo có đúng MỘT dòng nhắc mật khẩu mặc định (lời của chính lần gieo) kèm "đổi mật khẩu"  — ["✅ Đã tạo tài khoản admin mặc định (admin/admin123)","  Default login: admin / admin123"]
+  ✗ S2 có chủ quán khác, XOÁ admin → khởi động lại → KHÔNG có admin mới, số dòng không đổi (1)  — ["chu2/owner","admin/owner"]
+  ✗ S2b khởi động kho đã có người dùng → log KHÔNG chứa "admin123" (index.js không in mật khẩu mặc định)  — ["✅ Đã tạo tài khoản admin mặc định (admin/admin123)","  Default login: admin / admin123"]
+  ✗ S3 ĐỔI TÊN admin → chuquan → khởi động lại → không thêm dòng, không có admin  — ["chuquan/owner","admin/owner"]
+  ✗ S4 chỉ còn nhân viên (không owner) → khởi động lại → không thêm owner (đếm CẢ bảng, không theo vai trò)  — ["nv1/staff","admin/owner"]
+  ✓ S5 K5 quầy hiện tại: admin còn nguyên → khởi động lại → 1 dòng, băm mật khẩu KHÔNG đổi
+
+T1 / K — sanitizeArgs: kiểu lạ bị từ chối (THAM_SO_SQL_SAI), kiểu hợp lệ vẫn ghi (tiến trình con)
+  ✗ T1 object / {} / [] / [1] / hàm / Symbol × query, run, giao dịch → lỗi code THAM_SO_SQL_SAI status 400, tiến trình KHÔNG sập, không dòng nào được ghi  — [null,"SIGABRT",[],null,"…not yet implemented: unsupported type…"]
+  ✓ K0 tiến trình con kiểu hợp lệ thoát 0
+  ✓ K1 K5 chuỗi · số · âm · 0 · thực · null · undefined→null · true→1 · false→0 · bigint ghi + đọc lại đúng
+  ✓ K1b K5 Date ghi được (thành số mili-giây như hôm nay)
+  ✓ K2 K5 Buffer · Uint8Array · ArrayBuffer ghi BLOB đúng byte; Buffer qua giao dịch + làm tham số SELECT
+  ✓ K2b K5 ảnh thật qua server/nd/duLieu.js luuAnh → docAnh trả đúng byte
+
+T2 — gửi object / mảng vào route thật (server/index.js): máy chủ SỐNG, trả lỗi chung, yêu cầu sau 200
+  ✓ T2a POST /api/kh/dang-nhap/mat-khau mat_khau = {} (công khai) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200
+  ✓ T2b POST /api/kh/dang-nhap/xac-minh ten = {a:1} (công khai) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200
+  ✓ T2c POST /api/pos/auth/login username = [] (công khai) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200
+  ✗ T2d POST /api/pos/registrations notes = {a:1} (thêm khách ở quầy) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200  — [0,"ECONNRESET",0,"null SIGABRT"]
+  ✗ T2e POST /api/pos/registrations requested_product = [] (thêm khách ở quầy) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200  — [0,"ECONNRESET",0,"null SIGABRT"]
+
+I — nối vào bộ kiểm
+  ✓ I1 bộ kiểm chạy bài này
+
+11 đạt · 8 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+
+Ca xanh trên gốc là ca K5 "phải KHÔNG bị chặn" / giữ hành vi (S1, S5, K0–K2b, T2a–c: route công khai đã kiểm kiểu từ trước) và I1.
+
+Sau vá (HEAD cbad9f2a): node cong_cu/thu_BAOMATPOS2.js → 19 đạt · 0 hỏng
+SỐ CA thu_BAOMATPOS2.js: 19

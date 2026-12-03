@@ -136,6 +136,8 @@ async function main() {
       ["app.use('/api/pos/sync', syncRoutes);", "app.use('/api/pos/stock', stockRoutes);"],
       ["app.use('/api/pos/doi-chieu', require('./routes/doi-chieu'));   // POS-DOICHIEU-v1"],
       ["      sync: '/api/pos/sync',", "      stock: '/api/pos/stock',"],
+      // BAO-MAT-POS-2 (chủ quán duyệt 03.12): bỏ dòng in mật khẩu mặc định lúc khởi động + một dòng trống sau nó
+      ["      console.log('  Default login: admin / admin123');", "      console.log('');"],
     ];
     for (const khoi of BO_KHO3A) {
       const i = cu.findIndex((_, x) => khoi.every((d, y) => cu[x + y] === d));
