@@ -34,6 +34,7 @@ DOT_BIEN = [
   ('BV-CONG-TAC-NHAN', [(H, "  if (!(await hoaDonBat())) return { loi: 'HOA_DON_DANG_TAT' };\n", '', 1)], r'✗ T11 tắt: PUT'),
   ('BV-CONG-TAC-TRA', [(IX, '((await hoSoKhach.hoaDonBat()) ? ', '(true ? ', 1)], r'✗ T11 tắt: GET'),
   ('VS-CONG-TAC-QUAY', [(V2, '...(bat ? { hoa_don:', '...(true ? { hoa_don:', 1)], r'✗ T10 '),
+  ('VS-CONG-TAC-CHI-CHAN-BAT', [(ST, "if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner')", "if (settings[KHOA_HOA_DON_HIEN] === '1' && req.user.role !== 'owner')", 1)], r'✗ T13 quản lý TẮT'),
   ('VS-CONG-TAC-QUAN-LY', [(ST, "if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner')", "if (KHOA_HOA_DON_HIEN in settings && !['owner', 'manager'].includes(req.user.role))", 1)], r'✗ T13 quản lý'),
   ('BV-CONG-TAC-01', [(ST, "key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN)", "key === 'kho_px_nv_can_duyet')", 1)], r"✗ T13 chủ quán đặt '2'"),
   ('VS-CONG-TAC-MAC-DINH', [(NC, "VALUES ('hoa_don_hien', '0', ?)", "VALUES ('hoa_don_hien', '1', ?)", 1)], r'✗ T21 hoa_don_hien'),
@@ -41,6 +42,9 @@ DOT_BIEN = [
   # ── thông tin hoá đơn ──
   ('BV-MST', [(H, '!MAU_MST.test(hd.ma_so_thue)', '!hd.ma_so_thue', 1)], r'✗ T14 MST 12345'),
   ('VS-MST-11', [(H, r'/^\d{10}(-\d{3})?$/', r'/^\d{10,11}(-\d{3})?$/', 1)], r'✗ T14 MST 11 số'),
+  ('VS-DIA-CHI-3000', [(H, 'DIA_CHI: 300 }', 'DIA_CHI: 3000 }', 1)], r'✗ T14 địa chỉ 301'),
+  ('VS-DIA-CHI-299', [(H, 'DIA_CHI: 300 }', 'DIA_CHI: 299 }', 1)], r'✗ T14 đúng trần'),
+  ('VS-TEN-DON-VI-199', [(H, 'TEN_DON_VI: 200,', 'TEN_DON_VI: 199,', 1)], r'✗ T14 đúng trần'),
   ('BV-UPSERT', [(H, '\n    ON CONFLICT(phone) DO UPDATE SET ten_don_vi = excluded.ten_don_vi, ma_so_thue = excluded.ma_so_thue, dia_chi = excluded.dia_chi,\n'
                   '      email_nhan = excluded.email_nhan, sua_luc = excluded.sua_luc, sua_boi = excluded.sua_boi', '', 1)], r'✗ T14 MST 13 số'),
   # ── sao lưu, dọn dữ liệu thử ──

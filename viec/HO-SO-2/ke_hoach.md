@@ -26,8 +26,8 @@ giới tính `nu` · `nam` · `khac` · `khong_noi` · null.
 ## Phương án
 
 ### 1. Chỗ lưu — bước `server/nang_cap/062_ho_so.js` (~20 dòng)
-- **A (chọn):** `themCot('pos_customers', 'gioi_tinh TEXT')`; bảng mới `pos_khach_hoa_don (phone TEXT PRIMARY KEY, ten_don_vi, ma_so_thue, dia_chi, email_nhan,
-  sua_luc, sua_boi)`; `INSERT OR IGNORE pos_settings ('hoa_don_hien', '0')`.
+- **A (chọn):** `themCot('pos_customers', 'gioi_tinh TEXT')`; bảng mới `pos_khach_hoa_don (id INTEGER PRIMARY KEY, phone TEXT UNIQUE, ten_don_vi, ma_so_thue, dia_chi, email_nhan,
+  sua_luc, sua_boi)` (khi làm: có `id` vì donThu xoá dòng theo id — xem chú thích `062_ho_so.js`); `INSERT OR IGNORE pos_settings ('hoa_don_hien', '0')`.
 - B: bốn cột hoá đơn ở `pos_customers` → đi ra mọi đường `SELECT *` (customers.js 4 chỗ, xoá khách nhật ký, sao lưu…) khi công tắc TẮT. Bỏ (chat đã duyệt A).
 
 ### 2. Quy tắc dùng chung — `server/utils/hoSoKhach.js` (mới, ~55 dòng)
@@ -86,8 +86,8 @@ Code: 062 ~20 · utils ~55 · kh ~19 · v2 ~30 · settings/backup/donThu ~6 · c
 | Bước 062 | T21 cột `gioi_tinh` có, bảng `pos_khach_hoa_don` đúng cột (so BẰNG), `hoa_don_hien` = '0'; chạy lại bước (khởi động lần hai) không đè '1' chủ quán đã bật |
 | Đua | T22 hai lượt PUT /toi `hoa_don` cùng lúc → không lỗi khoá trùng (UPSERT), còn đúng 1 dòng |
 
-## Đột biến (`viec/HO-SO-2/dot_bien.py`, có đối chứng)
-- `BV-EMAIL` bỏ kiểm email ở hàm chung → T2 bắt · `VS-EMAIL-120` trần 121 → T2 (121 ký tự) bắt · `VS-EMAIL-GHI-TRUOC` ghi email trước khi kiểm ngày sinh → T6 bắt
+## Đột biến (`viec/HO-SO-2/dot_bien.py`, có đối chứng) — danh sách khi lập kế hoạch; danh sách THẬT (24 tên) ở `trang_thai.md`
+- `BV-EMAIL` bỏ kiểm email ở hàm chung → T2 bắt · `VS-EMAIL-121` / `VS-EMAIL-119` trần lệch một → T2 / T3 bắt · `VS-EMAIL-GHI-TRUOC` ghi email trước khi kiểm ngày sinh → T6 bắt
 - `BV-GIOI-TINH` bỏ kiểm giới tính → T5 bắt
 - `BV-QUYEN-HO-SO` bỏ `checkPermission('manage_users')` ở PUT ho-so → T7 bắt
 - `BV-CONG-TAC-NHAN` PUT /toi nhận `hoa_don` khi tắt → T11 bắt · `BV-CONG-TAC-TRA` GET /toi trả `hoa_don` khi tắt → T11 bắt · `VS-CONG-TAC-QUAY` quầy trả `hoa_don` khi tắt → T12 bắt

@@ -47,6 +47,43 @@
 | `backup.js` sao lưu bảng mới | BV-SAO-LUU |
 | `donThu.js` dọn dữ liệu thử | BV-DON-THU |
 
+## Soát lần 1 (/ra-soat, agent độc lập) — nguyên văn
+```
+KHÔNG ĐẠT (không có lỗi NẶNG; còn 1 lỗ bài thử, 1 mục nghiệm thu thiếu, vài lỗi NHẸ)
+
+LỖI TÌM ĐƯỢC:
+- server/utils/hoSoKhach.js:11 và :37 — giới hạn TOI_DA.DIA_CHI 300 không có ca thử nào khoá: đổi 300 → 3000, thu_HOSO2 70/0, đột biến SỐNG. Hợp đồng v27 hứa "dia_chi (≤ 300)". TEN_DON_VI 200 chỉ có ca 201, thiếu ca đúng 200. Cần ca 300/301, ca 200 + đột biến. K3. NHẸ.
+- server/routes/settings.js:138 — chặn quản lý đổi hoa_don_hien cả hai chiều, nhưng T13 (thu_HOSO2.js:224) chỉ thử quản lý BẬT. Đột biến "chỉ chặn bật" sẽ sống. K3. NHẸ.
+- client/src/pages/CaiDat/AppKhachHang.jsx:26 — .catch(() => setHoaDon(false)) nuốt lỗi tải: mạng lỗi thì chủ quán thấy công tắc TẮT dù đang BẬT. K4 (bổ sung 12–14.11). NHẸ.
+- client/src/components/HoSoKhach.jsx:35 — công tắc bật thì quầy luôn gửi hoa_don (trống = null = xoá) dù không đụng ô hoá đơn → lưu đè xoá hoá đơn khách vừa nhập trên App; email/giới tính cũng luôn gửi kèm (đè bản cũ). Chỉ gửi khoá đã đổi. K5/K7. NHẸ.
+- client/src/components/HoSoKhach.jsx:44 — GIOI_TINH.find(...)[1] ném TypeError nếu gioi_tinh lạ (chỉ vào được qua khôi phục sao lưu). Dùng ?.[1] ?? hs.gioi_tinh. K7. NHẸ.
+- HOP_DONG_API_KH.md:4 — NGAY: 2026-12-01 không đổi theo v27; DOC_TU_CODE (dòng 5) chưa ghi utils/hoSoKhach.js, nang_cap/062_ho_so.js. K1/K4. NHẸ.
+- viec/HO-SO-2/ke_hoach.md:29 — ghi phone TEXT PRIMARY KEY, code dùng id INTEGER PRIMARY KEY + phone UNIQUE; tên đột biến VS-EMAIL-120 khác dot_bien.py (VS-EMAIL-121/-119). K1. NHẸ.
+
+NGHI NGỜ:
+- kh/index.js:270–275, customers-v2.js:185–189: UPDATE email/giới tính và ghiHoaDon là hai lệnh ghi không chung giao dịch; ghiHoaDon ném (mất kết nối) thì email đã ghi mà trả 500. Hợp đồng hứa "một trường sai thì không trường nào được sửa" — đúng với lỗi kiểm 400, không với lỗi máy.
+- settings.js:138: quản lý gửi kèm hoa_don_hien không đổi giá trị trong lần lưu nhiều khoá vẫn 403 — grep mọi api.put('/settings' trong client/src: màn nào cũng chỉ gửi khoá của nó → hôm nay không luồng nào bị chặn oan. Cùng khuôn kho_*.
+- cong_cu/thu_HOSO2.js không nằm trong danh sách bài chạy thật của kiem_tra_truoc_khi_giao.js:495.
+
+1. K3: gốc 10/59 (tệp bài giống HEAD), HEAD 70/0; VS-CONG-TAC-QUAY BẮT, đối chứng 70/0. Lỗ: hai đột biến trên.
+2. K4: trả khach ra /api/kh 4 chỗ đều qua hoSo; ghi email/giới tính 2 đường; xoá theo SĐT: donThu đã xử lý, registrations.js:36 chưa (P-6); không đường đổi SĐT; sao lưu backup.js:120; Excel client không dính.
+3. K5: T20 xanh; thu_KH1/KHAPI2/KHAPI3/HOPDONG_KH trong --day-du PASS 164 · FAIL 0; không luồng hợp lệ bị chặn oan ngoài HoSoKhach.jsx:35.
+4. K1: ke_hoach.md:29, HOP_DONG:4–5. P-3 khớp grep.
+5. Bảo mật: khách lấy từ token; T17 xanh; công tắc tắt không trả/không nhận (T11, T16); lỗi máy chỉ LOI_MAY_CHU.
+6. P1: --day-du PASS 164 · FAIL 0 · CẢNH BÁO 1, so băm dist qua.
+7. Trắc nghiệm: grep rỗng → không sót.
+8. Đơn giản: ~275 dòng, mọi file trong Phạm vi; chỉ HoSoKhach.jsx:35 nên gọn hơn.
+
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: D4 (trang_thai chưa có thao tác thử tay; D4(1) "Xem thể trạng" đã bỏ).
+
+CHƯA SOÁT ĐƯỢC: chỉ chạy 1/20 đột biến; không chạy npm test, cong.js; không thử giao diện trên điện thoại; không kiểm trên Turso thật; không đọc được chính sách riêng tư; thư mục nháp scratchpad/db1 còn lại (ngoài kho).
+
+BÀI HỌC:
+- KHOÁ: mỗi hằng TOI_DA hợp đồng hứa phải có đột biến neo vào.
+- NGUYÊN TẮC (K3): cổng "chỉ X được đổi khoá K" thử CẢ HAI chiều giá trị.
+- NGUYÊN TẮC (K5/K7): form quầy sửa chung dữ liệu với App chỉ gửi trường đã đổi.
+```
+
 ## Câu hỏi
 (chưa có — các chỗ máy chọn khác chữ phiếu ghi ở `ke_hoach.md` mục "Chỗ chọn cần chat xác nhận", đều nằm trong Nghiệm thu)
 

@@ -15,12 +15,13 @@ const HD_TRONG = { ten_don_vi: '', ma_so_thue: '', dia_chi: '', email_nhan: '' }
 export default function HoSoKhach({ sdt, coQuyenSua }) {
   const [hs, setHs] = useState(null);   // { email, gioi_tinh, hoa_don_hien, hoa_don? } — null = đang tải / lỗi
   const [form, setForm] = useState({ email: '', gioi_tinh: '', hd: HD_TRONG });
+  const [goc, setGoc] = useState(null);   // form lúc tải — chỉ gửi ô đã đổi, không đè bản khách vừa sửa trên App
   const [loi, setLoi] = useState('');
   const [dangLuu, setDangLuu] = useState(false);
 
   const nap = (d) => {
-    setHs(d);
-    setForm({ email: d.email || '', gioi_tinh: d.gioi_tinh || '', hd: { ...HD_TRONG, ...Object.fromEntries(Object.entries(d.hoa_don || {}).map(([k, v]) => [k, v || ''])) } });
+    const f = { email: d.email || '', gioi_tinh: d.gioi_tinh || '', hd: { ...HD_TRONG, ...Object.fromEntries(Object.entries(d.hoa_don || {}).map(([k, v]) => [k, v || ''])) } };
+    setHs(d); setForm(f); setGoc(f);
   };
   useEffect(() => {
     setHs(null); setLoi('');
@@ -28,11 +29,14 @@ export default function HoSoKhach({ sdt, coQuyenSua }) {
   }, [sdt]);
 
   const luu = async () => {
+    const than = {};
+    if (form.email !== goc.email) than.email = form.email;
+    if (form.gioi_tinh !== goc.gioi_tinh) than.gioi_tinh = form.gioi_tinh || null;
+    if (hs.hoa_don_hien && O_HOA_DON.some(([k]) => form.hd[k] !== goc.hd[k])) than.hoa_don = Object.values(form.hd).some((v) => v.trim()) ? form.hd : null;
+    if (!Object.keys(than).length) { baoXong('Chưa có gì thay đổi'); return; }
     setDangLuu(true); setLoi('');
-    const coHd = Object.values(form.hd).some((v) => v.trim());
     try {
-      nap(await api.put(`/v2/customers/${encodeURIComponent(sdt)}/ho-so`, { email: form.email, gioi_tinh: form.gioi_tinh || null,
-        ...(hs.hoa_don_hien ? { hoa_don: coHd ? form.hd : null } : {}) }));
+      nap(await api.put(`/v2/customers/${encodeURIComponent(sdt)}/ho-so`, than));
       baoXong('Đã lưu hồ sơ khách');
     } catch (e) {
       setLoi(lyDoLoi(e)); baoLoiTu('lưu hồ sơ khách', e);
@@ -41,7 +45,7 @@ export default function HoSoKhach({ sdt, coQuyenSua }) {
 
   if (!hs) return <LoiO loi={loi} />;
   const o = { marginBottom: '0.5rem' };
-  const ten = GIOI_TINH.find(([m]) => m === (hs.gioi_tinh || ''))[1];
+  const ten = GIOI_TINH.find(([m]) => m === (hs.gioi_tinh || ''))?.[1] ?? hs.gioi_tinh;   // giá trị lạ (khôi phục sao lưu) → hiện nguyên, không sập
   return (
     <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
       {!coQuyenSua ? (

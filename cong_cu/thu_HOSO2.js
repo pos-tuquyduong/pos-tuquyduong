@@ -227,6 +227,8 @@ async function main() {
     k("T13 chủ quán đặt '2' → 400 CAI_DAT_KHONG_HOP_LE", la(r, 400, 'CAI_DAT_KHONG_HOP_LE') && (await congTac()) === '0', moTa(r));
     r = await datCongTac('1');
     k("T13 chủ quán bật '1' → 200", la(r, 200) && (await congTac()) === '1', moTa(r));
+    r = await datCongTac('0', tkQl);
+    k("T13 quản lý TẮT hoa_don_hien → 403 CHI_CHU_QUAN, vẫn '1'", la(r, 403, 'CHI_CHU_QUAN') && (await congTac()) === '1', moTa(r));
 
     r = await toi(B.tk);
     k('T14 bật, chưa nhập: GET /toi có hoa_don = null', la(r, 200) && 'hoa_don' in r.j.khach && r.j.khach.hoa_don === null, JSON.stringify(r.j.khach && r.j.khach.hoa_don));
@@ -236,11 +238,15 @@ async function main() {
     r = await suaToi(B.tk, { hoa_don: { ...HD, ma_so_thue: '0123456789-001' } });
     k('T14 MST 13 số dạng 0123456789-001 → 200', la(r, 200) && (await toi(B.tk)).j.khach.hoa_don.ma_so_thue === '0123456789-001', moTa(r));
     for (const [nhan, hd] of [['MST 12345', { ...HD, ma_so_thue: '12345' }], ['MST 11 số', { ...HD, ma_so_thue: '01234567890' }], ['thiếu tên đơn vị', { ...HD, ten_don_vi: ' ' }],
-      ['thiếu địa chỉ', { ...HD, dia_chi: '' }], ['email nhận sai', { ...HD, email_nhan: 'x@' }], ['tên 201 ký tự', { ...HD, ten_don_vi: 'a'.repeat(201) }], ['không phải đối tượng', 'abc']]) {
+      ['thiếu địa chỉ', { ...HD, dia_chi: '' }], ['email nhận sai', { ...HD, email_nhan: 'x@' }], ['tên 201 ký tự', { ...HD, ten_don_vi: 'a'.repeat(201) }],
+      ['địa chỉ 301 ký tự', { ...HD, dia_chi: 'b'.repeat(301) }], ['không phải đối tượng', 'abc']]) {
       r = await suaToi(B.tk, { ten: 'Tên B Không Đổi', hoa_don: hd });
       k(`T14 ${nhan} → 400 HOA_DON_SAI, không ghi gì`, la(r, 400, 'HOA_DON_SAI') && (await khach(B.sdt)).name === 'Khách Hồ Sơ'
         && (await toi(B.tk)).j.khach.hoa_don.ma_so_thue === '0123456789-001', moTa(r));
     }
+    r = await suaToi(B.tk, { hoa_don: { ...HD, ten_don_vi: 'a'.repeat(200), dia_chi: 'b'.repeat(300), ma_so_thue: '0123456789-001' } });
+    const hdDai = (await toi(B.tk)).j.khach.hoa_don;
+    k('T14 đúng trần: tên 200 + địa chỉ 300 ký tự → 200, lưu đủ', la(r, 200) && hdDai.ten_don_vi.length === 200 && hdDai.dia_chi.length === 300, moTa(r));
     r = await suaToi(B.tk, { hoa_don: { ...HD, email_nhan: '' } });
     k('T14 email nhận để trống → 200, lưu null (tuỳ chọn)', la(r, 200) && (await toi(B.tk)).j.khach.hoa_don.email_nhan === null, moTa(r));
     r = await suaToi(B.tk, { hoa_don: null });
