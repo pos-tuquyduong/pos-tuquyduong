@@ -187,3 +187,32 @@ BÀI HỌC: KHOÁ — ghi phụ ở cửa trả lời: một ca cho MỖI cửa 
 - Sự cố: sửa bài thử (có cụm bí mật) bằng `python3` heredoc thay vì Edit — sai luật skill (người gác không chặn); các lần sau dùng Edit. W0d đỏ lần đầu vì
   gọi xe vừa ghi `doc_luc` (nút Tải lại bỏ qua chuyến đọc trong 5 s) — ca cho `doc_luc = NULL` trước khi đọc.
 - `npm test -- --day-du` sau vòng sửa 2 (HEAD fc62b4b2): mã thoát 0, "✓ Qua hết" (lệnh chỉ giữ 3 dòng cuối — dòng ĐẾM không chụp được; lần trước PASS 164 · FAIL 0 · CẢNH BÁO 1).
+
+## Soát độc lập — vòng 3 (agent /ra-soat, nguyên văn rút gọn dòng)
+```
+KHÔNG ĐẠT — mọi lỗi NHẸ (không tiền/điểm/ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm) → LUAT §6.5: đầu vào vòng sửa 4.
+Vòng sửa 2 đã sửa thật 9/9 lỗi vòng 2; chạy riêng 8 đột biến vòng 2: đối chứng 55·0, BẮT 8/8. HEAD fb202d1d: thu_GIAOMATAI1 55·0, HOPDONG_KH 124·0,
+GIAOLOI1 35·0, GIAO4 24·0; cong.js tinh chỉ ✗ A19, A20. 7 đột biến riêng của người soát: 6 SỐNG, 1 BẮT.
+LỖI TÌM ĐƯỢC:
+- client/src/components/Layout.jsx:135 — K3: đọc trường `r.canh_bao` không ca nào khoá (đổi `r.canhBao` → thanh không bao giờ hiện, bài xanh). Neo thêm
+  `setCanhBaoAha(r.canh_bao ?? null)` + đột biến. NHẸ
+- server/utils/ahamove.js:63 — K3/K5: chú thích "bận / mất mạng lúc lấy token: giữ mã cũ" — vế mất mạng không ca (`e.code !== 'AHAMOVE_BAN' ? khoaSai` SỐNG). NHẸ
+- server/utils/giaoHang.js:309 (docLaiPhiHuy), :530 (nhanTinBao) — K4: khoá sai ở hai đường đọc nền này chỉ log, không làm thanh đỏ; vòng 2 gợi ý ghi ở
+  khoaSai() (ahamove.js:32). NHẸ
+- server/routes/kh/giao.js:58 — K3: nơi 'bao_phi' ở cửa báo phí App không khoá ('bao_phi'→'goi_y' SỐNG; W0a không kiểm nơi). NHẸ
+- server/utils/giaoHang.js:589 — K3: "ở nền chỉ đếm khoá sai" không ca khoá (`if (true) ghiLoiAhamove` SỐNG). NHẸ
+- client/src/components/Layout.jsx:137 — K3: lần hỏi ngay khi mở màn (`xem();`) không khoá (xoá → chậm tới 30 s, SỐNG). NHẸ
+- viec/GIAO-MA-TAI-1/ke_hoach.md:37 — K1/K4: "Đọc chuyến nền (danhSach, tin báo, phí huỷ) chỉ log lỗi → giữ nguyên" sai từ vòng sửa 2. NHẸ
+- viec/GIAO-MA-TAI-1/trang_thai.md:79–80, :92–93 (Phát hiện) — K1: số dòng theo gốc, lệch HEAD (ahamove.js:132→:142, :60→:68–70; giaoHang.js:308–315→
+  :345–348, :122–128→:123–131, :383–391→:420–429). NHẸ
+NGHI NGỜ: bỏ `token = null` trong khoaSai SỐNG (gần tương đương); 401 lần hai ở mọi cửa → khoá sai, chưa đối chiếu Ahamove thật; km âm + phí âm ra chữ bận
+  thay PHI_0 (hiếm); chữ trắng trên --vang tương phản ~2:1 (đã ghi); một khách App làm số lần tăng nhanh (đã ghi).
+NGHIỆM THU: 7/7 có bằng chứng (A1 K1–K8,H5,K9 · A2 M1–M6,M2a,G1,G2 · A3 D1,D2 · A4 CHƯA KIỂM có lý do · A5 bang_chung 11·24, SỐ CA 55, 51 đột biến ·
+  A6 CHƯA KIỂM · A7 W0a–W0d, W1–W11, W8a–f) — A7 còn lỗ khoá kể trên.
+ĐƯỜNG TIỀN ổn · P1 ổn (dist index-odKl3Q4D.js có canh_bao??null, "trong ${r} phút qua") · ĐƠN GIẢN: giaoHang.js ~680 dòng > ~500 — khối A7 nên tách file sau
+  khai trương (Phạm vi không cho file mới).
+CHƯA SOÁT ĐƯỢC: --day-du chưa có kết quả lúc nộp; chưa chạy lại đủ 51 đột biến; điện thoại / Ahamove / Render thật; hai yêu cầu song song cùng xoá token.
+BÀI HỌC: KHOÁ — neo cả chỗ ĐỌC TRƯỜNG của câu trả (đột biến "đọc sai tên trường"); KHOÁ — mỗi vế của chú thích "giữ mã cũ khi X / Y" một ca;
+  NGUYÊN TẮC (K4) — trạng thái báo đỏ ghi ở chỗ DUY NHẤT phát hiện (khoaSai()); NGUYÊN TẮC (K1) — sau mỗi vòng sửa grep cả ke_hoach lẫn Phát hiện tìm câu
+  tả hành vi cũ và số dòng file đang sửa.
+```
