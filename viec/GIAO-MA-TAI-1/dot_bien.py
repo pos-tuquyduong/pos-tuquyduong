@@ -97,13 +97,21 @@ DOT_BIEN = [
    r'✗ W0c lỗi Ahamove ở Gợi ý'),
   ('BV-token-trim', [(AH, " || !j.token.trim()", '', 1)], r'✗ K2c lấy token trả 200 token toàn khoảng trắng'),
   ('VS-token-khong-kiem-kieu', [(AH, "typeof j?.token !== 'string' || ", '', 1)], r'✗ K2d lấy token trả 200 token là SỐ'),
-  ('BV-ghi-doc-lai', [(GH, "      if (e.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove(loiAhamove(e).loi, 'doc_lai');", '', 1)], r'✗ W0d khoá sai lúc đọc lại'),
+  ('BV-ghi-doc-lai', [(GH, "      ghiKhoaSaiNen(e);\n", '', 1)], r'✗ W0d khoá sai lúc đọc lại'),   # vòng 4: neo theo hàm chung
   ('BV-tra-phut', [(GH, 'phut: CANH_BAO_PHUT, ', '', 1)], r'✗ W1 5 lỗi'),
   ('VS-phut-viet-cung', [(TL, 'trong ${phut} phút qua', 'trong 15 phút qua', 1)], r'✗ W8f số phút lấy từ máy chủ'),
   ('BV-noi-doc-lai', [(TL, ", doc_lai: 'Đọc lại chuyến'", '', 1)], r'✗ W8c mở'),
   ('BV-nhip-hoi', [(LO, 'const h = setInterval(xem, NHIP_CANH_BAO_AHA_MS);', 'const h = null;', 1)], r'✗ W9c Layout hỏi lại'),
   ('VS-catch-rong', [(LO, '.catch(() => setCanhBaoAha(null))', '.catch(() => {})', 1)], r'✗ W9c Layout hỏi lại'),
   ('BV-nut-bam', [(TL, 'onClick={() => setMo(!mo)} ', '', 1)], r'✗ W9c Layout hỏi lại'),
+  # vòng sửa 4 (soát vòng 3: X đọc sai trường, mất mạng lúc lấy token, phí huỷ / tin báo ở nền, nơi App, "chỉ khoá sai ở nền", hỏi ngay — SỐNG)
+  ('VS-doc-sai-truong', [(LO, 'setCanhBaoAha(r.canh_bao ?? null)', 'setCanhBaoAha(r.canhBao ?? null)', 1)], r'✗ W9c Layout hỏi lại'),
+  ('VS-token-mat-mang-khoa', [(AH, "e.code === 'AHAMOVE_TU_CHOI' ? khoaSai", "e.code !== 'AHAMOVE_BAN' ? khoaSai", 1)], r'✗ H6 lấy token gặp đứt mạng'),
+  ('BV-ghi-phi-huy', [(GH, "'đọc Ahamove', e); ghiKhoaSaiNen(e); return null;", "'đọc Ahamove', e); return null;", 1)], r'✗ W0f khoá sai lúc đọc lại phí huỷ'),
+  ('BV-ghi-tin-bao', [(GH, '{ ghiKhoaSaiNen(e); return buoc', '{ return buoc', 1)], r'✗ W0g khoá sai lúc đọc chuyến theo tin báo'),
+  ('VS-nen-dem-moi-loi', [(GH, "if (e?.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove", 'if (e?.code) ghiLoiAhamove', 1)], r'✗ W0e Ahamove bận lúc đọc lại'),
+  ('VS-noi-app-sai', [(KH, "traLoi(res, kq, 'bao_phi', req.khach.id)", "traLoi(res, kq, 'goi_y', req.khach.id)", 1)], r'✗ W0a lỗi Ahamove ở quầy'),
+  ('BV-hoi-ngay', [(LO, '    xem();\n    const h', '    const h', 1)], r'✗ W9c Layout hỏi lại'),
 ]
 
 
