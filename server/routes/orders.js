@@ -23,7 +23,7 @@ const {
 } = require("../utils/helpers");
 const banHang = require("../kho/banHang");   // KHO-3a: bán trừ kho POS trong giao dịch đơn, trả kho khi huỷ / xoá
 const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
-const { ghiVi, loiGhi, ghiHoan, dangGiu, khaDungVi } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
+const { ghiVi, loiGhi, ghiHoan, khaDungVi } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa } = require("../utils/tienDaTra"); // P26c
 const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
@@ -1013,8 +1013,8 @@ async function taoDonGoc(req, res, phien = null) {
     let orderCode;
     const now = getNow();
 
-    // ─── LOY-1 Gói 2: chuẩn bị cộng điểm (mọi tính toán NGOÀI transaction) ───
-    // Đọc cấu hình + tính điểm + tính hạn TRƯỚC khi mở tx. Trong tx chỉ còn 1 INSERT đã kiểm sẵn
+    // ─── LOY-1 Gói 2: chuẩn bị cộng điểm (đọc cấu hình NGOÀI transaction) ───
+    // Đọc cấu hình TRƯỚC khi mở tx; VI-QUA-1: phép tính điểm (thuần, không đọc CSDL) chạy trong tx sau khi trừ ví, bọc try/catch
     // → một lỗi điểm KHÔNG BAO GIỜ rollback được một ca bán thật.
     let diemTao = null, cauHinhDiem = null, coDiem = false;
     const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);   // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1

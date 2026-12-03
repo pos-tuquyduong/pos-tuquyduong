@@ -48,6 +48,8 @@ const thuongKhiHoan = (tx, phone, orderId, soTien) => phanKhiHoan(tx, phone, ord
  * MỘT vị từ cho khả dụng (wallets.js khaDungVi), chốt hết hạn (chotQuaHetHan) và App (quaChaoMung.js quaCuaKhach).
  */
 const quaConHan = (w, luc) => Number(w?.qua || 0) > 0 && !!w.qua_het_han && String(w.qua_het_han) > String(luc);
+/** Cùng vị từ quaConHan viết bằng SQL (phủ định): hạn NULL hoặc ≤ ? (một dấu ? = lúc). `b` = tiền tố bảng ('w.'). docKhach.js, doiSoat.js dùng. */
+const sqlQuaHetHan = (b = '') => `(${b}qua_het_han IS NULL OR ${b}qua_het_han <= ?)`;
 
 /** VI-QUA-1 (B3) — đơn KHÔNG được trả bằng quà: mua gói trả trước, thẻ hạng, gói nạp (thẻ / nạp đã chỉ tiền thật — loiTienThat). Áp CẢ ĐƠN.
  *  Gọi ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ). */
@@ -77,5 +79,5 @@ function loiTienThat(don) {
 const LOI_NAP_KHONG_HOAN = { error: 'Đơn nạp tiền không huỷ / xoá / hoàn được — tiền nạp không hoàn. Sai số thì chủ quán điều chỉnh số dư (ghi lý do).',
   code: 'NAP_KHONG_HOAN' };
 
-module.exports = { ID_NAP_TU, thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, donKhongDungQua, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN,
+module.exports = { ID_NAP_TU, thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, sqlQuaHetHan, donKhongDungQua, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN,
   loiTienThat, tenDongNap };

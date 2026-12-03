@@ -62,8 +62,9 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - `so_du_vi` (`/toi`) = tiền nạp + thưởng nạp + quà chào mừng CÒN HẠN − phần đang giữ cho phiên thanh toán chưa xong. Quà hết hạn tự bớt khi đọc.
   App hiện ô "Số dư ví" = `so_du_vi`, dưới là dòng nhỏ "Trong đó Quà chào mừng … — còn …" khi `qua_chao_mung` khác `null` (chủ quán 02.11).
   KHÔNG có trường `so_du_nap`.
-- Trả bằng tài khoản (`cach_tra` `vi` / `vi_qr`): POS trừ quà chào mừng TRƯỚC, rồi tới thưởng + tiền nạp như cũ. Quà KHÔNG trả được thẻ hội viên, gói
-  trả trước, nạp (đơn có những dòng đó chỉ dùng phần tiền nạp + thưởng — thiếu thì 400 `SO_DU_KHONG_DU` như cũ). Phần trả bằng quà KHÔNG tích điểm.
+- Trả bằng tài khoản (`cach_tra` `vi` / `vi_qr`): POS trừ quà chào mừng TRƯỚC, rồi tới thưởng + tiền nạp như cũ. Phần trả bằng quà KHÔNG tích điểm.
+  Thẻ hội viên và nạp vẫn KHÔNG trả bằng tài khoản như cũ (400 `THE_KHONG_TRA_VI` / `NAP_CHI_TIEN_MAT_QR`). Gói trả trước (khi mở lại) trả bằng
+  tài khoản chỉ dùng tiền nạp + thưởng, không dùng quà — thiếu thì 400 `SO_DU_KHONG_DU` như cũ.
   Huỷ / hoàn đơn: phần quà trả lại tài khoản nếu quà còn hạn (hết hạn thì mất ngay, hiện thành dòng `qua_het_han`).
 - `GET /vi` thêm `qua_chao_mung` (cùng giá trị `/toi`) ở cấp ngoài; `loai` thêm `qua_chao_mung` (ghi_chu "Quà chào mừng", `so_tien` +) và
   `qua_het_han` (ghi_chu "Quà chào mừng hết hạn", `so_tien` −). `thuong` của hai dòng này = 0.

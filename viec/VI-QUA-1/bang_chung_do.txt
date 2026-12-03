@@ -52,9 +52,17 @@ Lệnh gốc: node cong_cu/thu_VIQUA1.js --may-chu <bản chép a8a670a1>/server
   6 đạt · 38 hỏng
 (Sáu ca xanh trên gốc là ca "phải KHÔNG": A1a, A2b, A2d, A2f, A2h, B5c — gốc không phát quà nên tự đúng; mỗi ca có đột biến riêng làm nó ĐỎ
  trên code mới: BV-KHACH-DA-MUA → A2b, VS-DAU-CHANGES → A2e/A2f, BV-TAT → A2h. A1a / A2d / B5c khoá luồng hợp lệ hôm nay — xem trang_thai.md.)
-Trên code đã vá (HEAD): node cong_cu/thu_VIQUA1.js → 44 đạt · 0 hỏng.
+Vòng sửa 1 (soát lần 1) thêm 5 ca — bài hiện tại 49 ca:
+  Trên gốc a8a670a1: 8 đạt · 41 hỏng; ba ca mới đỏ ở gốc:
+  ✗ C1e kỳ hôm qua (quà hết hạn 12:00 hôm qua): trước và sau khi ví bị chốt hết hạn hôm nay → giữ hộ (tổng · quà) CÙNG số
+  ✗ G1a phiên trừ tài khoản (đơn 21.000) trên ví nạp 10.000 + quà 30.000 ĐÃ HẾT HẠN → giữ đúng 10.000  — HTTP 400 · CACH_KHONG_KHOP
+  ✗ G2a màn quầy (GET /v2/customers/:sđt) ví nạp 10.000 + quà 30.000 đã hết hạn → số dư 10.000  — HTTP 200 · 40000
+  (G1b, G2b là ca K5 "quà còn hạn dùng được" — xanh trên gốc vì gốc không có ngăn quà; đột biến BV-GIU-CHO / BV-DOC-KHACH bắt G1a / G2a.)
+  Trên bản TRƯỚC vòng sửa (c88b18eb): 48 đạt · 1 hỏng — đúng ca C1e:
+  ✗ C1e … — {"tong":0,"tien_nap":0,"thuong_nap":0,"qua_chao_mung":0} → {"tong":30000,…}
+Trên code đã vá (HEAD): node cong_cu/thu_VIQUA1.js → 49 đạt · 0 hỏng.
 
-SỐ CA cong_cu/thu_VIQUA1.js: 44
+SỐ CA cong_cu/thu_VIQUA1.js: 49
 
 ── Bài cũ sửa thường (LUAT_XAY_APP §6.7 danh sách trắng / §6.8) — bản MỚI chạy trên gốc ĐỎ ──
 cong_cu/thu_HOPDONG_KH.js (thêm 2 ca v27, khách mẫu nhận quà thật qua xac-minh): gốc = bản chép CẢ kho a8a670a1 + bài mới

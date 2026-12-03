@@ -13,7 +13,7 @@ const db = require('../database');
 const { getToday, getNow, addDaysToDateString, chuoiSoHd } = require('./helpers');
 const { LY_DO_HAI_CONG, LY_DO_TK_KHAC, congCuaKhoa, TEN_CONG } = require('./congQr');
 const { doiSoatGiao } = require('./giaoHang');   // GIAO-1 (K)
-const { sqlDonNap } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ
+const { sqlDonNap, sqlQuaHetHan } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
 const batBien = () => require('../../cong_cu/gia_lap/bat_bien.js').BAT_BIEN;
@@ -181,8 +181,9 @@ async function tongHop(tu, den) {
 async function soSach(tu, den) {
   if (!ngayHopLe(tu) || !ngayHopLe(den) || tu > den) throw loiDS(400, 'DOI_SOAT_KY_SAI', 'Ngày không đúng dạng YYYY-MM-DD (từ ≤ đến)');
   const loai = require('../routes/wallets').LOAI_TINH_VAO_VI;
-  // VI-QUA-1 (C1): quà hết hạn tới cuối ngày `den` (không quá bây giờ) mà ví chưa ghi dòng qua_het_han (chưa ai đọc / ghi ví đó từ lúc hết hạn —
-  // mọi lối ghi qua ghiVi chốt hết hạn trước) → pos_wallets.qua còn nguyên số đã hết → bớt khỏi giữ hộ. CHỈ ĐỌC, không quét ghi.
+  // VI-QUA-1 (C1): quà đã hết hạn tới cuối ngày `den` (không quá bây giờ) mà SỔ tới hết `den` chưa có dòng qua_het_han → bớt khỏi giữ hộ. Tính TỪ SỔ
+  // theo mốc `den` (Σ phần quà các dòng ≤ den của ví có hạn ≤ mốc — mỗi SĐT một lần quà nên hạn của ví là hạn của quà đó), KHÔNG từ pos_wallets.qua hôm
+  // nay: xem lại kỳ cũ sau khi ví đã chốt hết hạn vẫn ra cùng số (soát vòng 1). CHỈ ĐỌC, không quét ghi.
   const mocHet = [den + 'T23:59:59', getNow()].sort()[0];
   const [tm, ck, napDon, napTay, ban, thuong, giu, hetChuaGhi] = await Promise.all([
     tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
@@ -196,7 +197,8 @@ async function soSach(tu, den) {
       AND type IN ('purchase', 'refund', 'compensation') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS tong, COALESCE(SUM(thuong), 0) AS thuong, COALESCE(SUM(qua), 0) AS qua FROM pos_balance_transactions
       WHERE type IN (${loai.map(() => '?').join(', ')}) AND DATE(created_at) <= ?`, [...loai, den]),
-    chiDoc('SELECT COALESCE(SUM(qua), 0) AS n FROM pos_wallets WHERE qua > 0 AND qua_het_han <= ?', [mocHet]),
+    chiDoc(`SELECT COALESCE(SUM(t.qua), 0) AS n FROM pos_balance_transactions t JOIN pos_wallets w ON w.phone = t.customer_phone
+      WHERE ${sqlQuaHetHan('w.')} AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),
   ]);
   const tongBan = so(ban[0].n), daDung = so(thuong[0].n), quaDung = so(thuong[0].qua), het = so(hetChuaGhi[0].n);
   const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;

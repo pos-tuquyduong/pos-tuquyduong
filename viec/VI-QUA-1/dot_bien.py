@@ -67,6 +67,14 @@ DOT_BIEN = [
   ('VS-DOANH-THU', [(DS, 'doanh_thu_that: tongBan - daDung - quaDung', 'doanh_thu_that: tongBan - daDung', 1)], r'✗ C1a ', 'VIQUA1'),
   ('VS-SO-SACH-HET', [(DS, 'const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;',
                        'const tong = so(giu[0].tong), th = so(giu[0].thuong), qua = so(giu[0].qua);', 1)], r'✗ C1b ', 'VIQUA1'),
+  ('VS-SO-SACH-KY-CU', [(DS, "chiDoc(`SELECT COALESCE(SUM(t.qua), 0) AS n FROM pos_balance_transactions t JOIN pos_wallets w ON w.phone = t.customer_phone\n"
+                              "      WHERE ${sqlQuaHetHan('w.')} AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),",
+                         "chiDoc('SELECT COALESCE(SUM(qua), 0) AS n FROM pos_wallets WHERE qua > 0 AND qua_het_han <= ?', [mocHet]),", 1)], r'✗ C1e ', 'VIQUA1'),
+  # ── lớp ngoài (soát vòng 1): phiên giữ ví + số dư màn quầy ──
+  ('BV-GIU-CHO', [('server/utils/giuCho.js', 'await khaDungVi(tx, sdt, { khongQua: donKhongDungQua(don) })',
+                   "Number((await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]))?.balance || 0)", 1)], r'✗ G1a ', 'VIQUA1'),
+  ('BV-DOC-KHACH', [('server/utils/docKhach.js', 'balance - CASE WHEN qua > 0 AND ${sqlQuaHetHan()} THEN qua ELSE 0 END AS balance,',
+                     'balance + 0 * ? AS balance,', 1)], r'✗ G2a ', 'VIQUA1'),
   # ── App (D1), sao lưu + nâng cấp (M) ──
   ('BV-KH-TOI', [(KH, 'qua_chao_mung: await quaCuaKhach(phone), co_mat_khau', 'co_mat_khau', 1)], r'✗ D1a ', 'VIQUA1'),
   ('BV-KH-VI-LOAI', [(LS, "  if (t.type === 'qua_chao_mung') return { loai: 'qua_chao_mung', ghi_chu: 'Quà chào mừng' };", '', 1)], r'✗ D1b ', 'VIQUA1'),
