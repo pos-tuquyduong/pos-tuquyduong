@@ -57,7 +57,7 @@ DOT_BIEN = [
   ('BV-thieu-so', [(AH, THIEU_SO, "throw loi('AHAMOVE_TU_CHOI', 200)", 1)], r'✗ M1 thiếu distance'),
   ('BV-thieu-so-ban', [(GH, THIEU_SO_BAN, 'e', 1)], r'✗ M1 thiếu distance'),
   ('VS-thieu-so-ly-do', [(GH, LY_DO, LY_DO.replace(" };", ", AHAMOVE_THIEU_SO: 'ban' };"), 1)], r'✗ G1 gọi xe khi báo phí thiếu số'),
-  ('BV-km-am', [(GH, KM_AM + '\n', '', 1)], r'✗ M4 distance âm'),
+  ('BV-km-am', [(GH, KM_AM, '', 1)], r'✗ M4 distance âm'),
   ('VS-km-0', [(GH, KM_AM, KM_AM.replace('bp.km < 0', 'bp.km <= 0'), 1)], r'✗ M6 km = 0'),
   # A3 — lỗi máy chủ quán
   ('BV-laLoiAha', [(GH, LA_LOI_AHA + '\n', '', 1)], r'✗ D1 quầy: ghi báo phí hỏng'),
