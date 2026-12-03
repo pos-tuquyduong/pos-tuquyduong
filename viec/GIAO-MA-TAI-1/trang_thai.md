@@ -14,7 +14,7 @@
 - Bước 2 (đọc) xong. Bước 3: `ke_hoach.md` đã viết, agent phụ soát 4 câu → đã sửa: báo phí thiếu số dùng mã riêng `AHAMOVE_THIEU_SO` để đường gọi
   xe giữ chữ cũ (bản nháp đụng Cấm); thêm ca K9 hợp đồng, H5, G1/G2; ghi cách xoá token giữa các ca; thêm Phát hiện khoá gợi ý / 403 / goiXe.
   **DỪNG — chờ duyệt kế hoạch** (phiếu dặn).
-- Kho nông (shallow) làm 3 bài của `npm test` đỏ vì thiếu lịch sử (`fatal: bad revision`) → đã `git fetch --unshallow` (chỉ tải lịch sử, không đổi file).
+- Kho nông (shallow) làm 3 bài của `npm test` đỏ vì thiếu lịch sử (`fatal: bad revision`) → đã `git fetch --unshallow` (chỉ tải lịch sử, không đổi file). Chạy lại `npm test` trên gốc: `PASS 160 · FAIL 0 · CẢNH BÁO 1`.
 
 ## Câu hỏi
 1. **Phí Ahamove báo ÂM** — phiếu A2 ghi "thiếu km hoặc phí (null / không phải số / âm) → `AHAMOVE_LOI` chữ bận". Nhưng GIAO-4 (chủ quán 19.11,
