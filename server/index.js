@@ -238,8 +238,6 @@ async function startServer() {
       console.log(`  💰 Feature: Discount + Shipping (Phase B)`);
       console.log('══════════════════════════════════════════════════');
       console.log('');
-      console.log('  Default login: admin / admin123');
-      console.log('');
     });
   } catch (err) {
     console.error('❌ Failed to start server:', err.message);

@@ -1,0 +1,79 @@
+BAO-MAT-POS-2 — bằng chứng ĐỎ trên code gốc
+
+Lệnh: python3 viec/BAO-MAT-POS-2/dot_bien.py --goc
+(bài thử cong_cu/thu_BAOMATPOS2.js bản cuối @ 6cc9d214, server/database.js + server/index.js lấy từ mốc PHIEU 9c28a58)
+
+S — chỉ gieo tài khoản đầu khi pos_users RỖNG; khởi động không in mật khẩu mặc định
+  ✓ S1 K5 máy mới tinh (kho rỗng) → đúng MỘT tài khoản admin / owner / bật, đăng nhập admin / admin123 → 200
+  ✗ S1b kho rỗng: log lần gieo có đúng MỘT dòng nhắc mật khẩu mặc định (lời của chính lần gieo) kèm "đổi mật khẩu"  — ["✅ Đã tạo tài khoản admin mặc định (admin/admin123)","  Default login: admin / admin123"]
+  ✗ S2 có chủ quán khác, XOÁ admin → khởi động lại → KHÔNG có admin mới, số dòng không đổi (1)  — ["chu2/owner","admin/owner"]
+  ✗ S2b khởi động kho đã có người dùng → log KHÔNG chứa "admin123" (index.js không in mật khẩu mặc định)  — ["✅ Đã tạo tài khoản admin mặc định (admin/admin123)","  Default login: admin / admin123"]
+  ✗ S3 ĐỔI TÊN admin → chuquan → khởi động lại → không thêm dòng, không có admin  — ["chuquan/owner","admin/owner"]
+  ✗ S4 chỉ còn nhân viên (không owner) → khởi động lại → không thêm owner (đếm CẢ bảng, không theo vai trò)  — ["nv1/staff","admin/owner"]
+  ✓ S5 K5 quầy hiện tại: admin còn nguyên → khởi động lại → 1 dòng, băm mật khẩu KHÔNG đổi
+
+T1 / K — sanitizeArgs: kiểu lạ bị từ chối (THAM_SO_SQL_SAI), kiểu hợp lệ vẫn ghi (tiến trình con)
+  ✗ T1 object / {} / [] / [1] / hàm / Symbol × query, run, giao dịch → lỗi code THAM_SO_SQL_SAI status 400, tiến trình KHÔNG sập, không dòng nào được ghi  — [null,"SIGABRT",[],null,"…not yet implemented: unsupported type…"]
+  ✓ K0 tiến trình con kiểu hợp lệ thoát 0
+  ✓ K1 K5 chuỗi · số · âm · 0 · thực · null · undefined→null · true→1 · false→0 · bigint ghi + đọc lại đúng
+  ✓ K1b K5 Date ghi được (thành số mili-giây như hôm nay)
+  ✓ K2 K5 Buffer · Uint8Array · ArrayBuffer ghi BLOB đúng byte; Buffer qua giao dịch + làm tham số SELECT
+  ✓ K2b K5 ảnh thật qua server/nd/duLieu.js luuAnh → docAnh trả đúng byte
+
+T2 — gửi object / mảng vào route thật (server/index.js): máy chủ SỐNG, trả lỗi chung, yêu cầu sau 200
+  ✓ T2a POST /api/kh/dang-nhap/mat-khau mat_khau = {} (công khai) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200
+  ✓ T2b POST /api/kh/dang-nhap/xac-minh ten = {a:1} (công khai) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200
+  ✓ T2c POST /api/pos/auth/login username = [] (công khai) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200
+  ✗ T2d POST /api/pos/registrations notes = {a:1} (thêm khách ở quầy) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200  — [0,"ECONNRESET",0,"null SIGABRT"]
+  ✗ T2e POST /api/pos/registrations requested_product = [] (thêm khách ở quầy) → lỗi ≥ 400 không lộ nội bộ, máy chủ sống, đăng nhập sau đó 200  — [0,"ECONNRESET",0,"null SIGABRT"]
+
+I — nối vào bộ kiểm
+  ✓ I1 bộ kiểm chạy bài này
+
+11 đạt · 8 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+
+Ca xanh trên gốc là ca K5 "phải KHÔNG bị chặn" / giữ hành vi (S1, S5, K0–K2b, T2a–c: route công khai đã kiểm kiểu từ trước) và I1.
+
+Sau vá (HEAD cbad9f2a): node cong_cu/thu_BAOMATPOS2.js → 19 đạt · 0 hỏng
+
+─── Vòng sửa 1 (soát vòng 1: TypedArray / DataView lọt qua ArrayBuffer.isView) — bài đổi (thêm T1b), chạy lại cả hai phía ───
+Bài @e0c85b2e trên code vá vòng 0 (cbad9f2a, còn ArrayBuffer.isView):
+  ✗ T1b Float64Array / Int16Array / DataView × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập, không dòng nào được ghi  — [null,"SIGABRT",[],null,"…not yet implemented: unsupported type…"]
+19 đạt · 1 hỏng
+Bài @e0c85b2e trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
+  ✗ S1b · ✗ S2 · ✗ S2b · ✗ S3 · ✗ S4 · ✗ T1 (SIGABRT) · ✗ T1b (SIGABRT) · ✗ T2d (SIGABRT) · ✗ T2e (SIGABRT)
+11 đạt · 9 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+Sau vá vòng 1 (19e0282d): node cong_cu/thu_BAOMATPOS2.js → 20 đạt · 0 hỏng
+
+─── Vòng sửa 2 (soát vòng 2: vật giả khuôn mẫu / Proxy qua được instanceof) — bài đổi (thêm T1c), chạy lại cả hai phía ───
+Bài @299896a9 trên code vòng 1 (122a0da6, còn `v instanceof Uint8Array`):
+  ✗ T1c vật giả khuôn mẫu Uint8Array / Proxy Uint8Array / mảng đổi khuôn mẫu × query, run, giao dịch → THAM_SO_SQL_SAI, tiến trình KHÔNG sập  — [null,"SIGABRT",[],null,"…not yet implemented…"]
+20 đạt · 1 hỏng
+Bài @b40c0af7 trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
+  ✗ S1b · ✗ S2 · ✗ S2b · ✗ S3 · ✗ S4 · ✗ T1 · ✗ T1b · ✗ T1c (SIGABRT) · ✗ T2d · ✗ T2e
+11 đạt · 10 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+Sau vá vòng 2 (b40c0af7): node cong_cu/thu_BAOMATPOS2.js → 21 đạt · 0 hỏng
+
+─── Vòng sửa 4 (soát vòng 3: Date / ArrayBuffer khuôn mẫu lạ · valueOf bị đè · tạo ở vm khác xuống libsql → SIGABRT) — bài đổi (thêm T1d), chạy lại cả hai phía ───
+Bài @cd1a89f6 trên code vòng 2 (còn cho Date / ArrayBuffer đi thẳng xuống libsql):
+  ✗ T1d Date / ArrayBuffer thật mà khuôn mẫu lạ · valueOf bị đè · tạo ở vm khác (7 kiểu) × query, run, giao dịch → … — [null,"SIGABRT",…]
+21 đạt · 1 hỏng
+Bài @be2512ca trên code GỐC (python3 viec/BAO-MAT-POS-2/dot_bien.py --goc):
+  ✗ S1b · ✗ S2 · ✗ S2b · ✗ S3 · ✗ S4 · ✗ T1 · ✗ T1b · ✗ T1c · ✗ T1d · ✗ T2d · ✗ T2e
+11 đạt · 11 hỏng
+MÃ THOÁT trên code gốc 9c28a58: 1
+Sau vá vòng 4 (9993309c): node cong_cu/thu_BAOMATPOS2.js → 22 đạt · 0 hỏng
+SỐ CA cong_cu/thu_BAOMATPOS2.js: 22
+
+─── cong_cu/thu_NDAPI1.js — bài cũ sửa vì hành vi ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi (LUAT_XAY_APP §6.8: bỏ dòng in mật khẩu ở index.js) ───
+A2 so index.js với bản gốc ND-API-1 theo danh sách trắng "chỉ THÊM dòng" (so BẰNG số dòng thêm = 25). Sửa: thêm ĐÚNG khối 2 dòng đã bỏ vào
+BO_KHO3A (cùng cách KHO-3a), vẫn so BẰNG 25.
+Bản mới của bài chạy trên server/index.js GỐC (9c28a58 — đặt tạm vào cây bằng công cụ Edit rồi trả lại, cây sạch sau đó; bản chép tạm của
+dot_bien.py --goc không có .git nên A2 đọc gốc ra rỗng — không dùng làm bằng chứng):
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 27
+89 đạt · 1 hỏng
+Trên code đã vá: node cong_cu/thu_NDAPI1.js → 90 đạt · 0 hỏng
+SỐ CA cong_cu/thu_NDAPI1.js: 90
