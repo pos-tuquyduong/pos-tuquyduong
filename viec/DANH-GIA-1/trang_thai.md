@@ -16,13 +16,13 @@
 - 03.12 — bài cũ phải sửa vì thêm nút menu / 3 cửa hợp đồng: `thu_GIAODIEN2`, `thu_GONMENU1`, `thu_GONMENU2`, `thu_HOPDONG_KH` (bản gốc của cả bốn ĐỎ trên code mới → bài sửa thường, không phải "Bài thử cũ sửa").
 - 03.12 — `/ra-soat` lần 1 (agent lần đầu chết vì hết hạn mức, chạy lại): KHÔNG ĐẠT, chỉ lỗi nhẹ → vòng sửa 1 (bên dưới).
 
-## Chỗ vá → đột biến (bằng chứng cổng A17 / A18 — `python3 viec/DANH-GIA-1/dot_bien.py`: 55/55 BẮT, 0 SỐNG, 0 LẠC, có đối chứng xanh 76 đạt · 0 hỏng)
+## Chỗ vá → đột biến (bằng chứng cổng A17 / A18 — `python3 viec/DANH-GIA-1/dot_bien.py`: 56/56 BẮT, 0 SỐNG, 0 LẠC, có đối chứng xanh 77 đạt · 0 hỏng)
 | Chỗ vá | Đột biến (tên đầy đủ) | Ca bắt |
 |---|---|---|
 | link chỉ nhận hai dạng Google (`laLinkGoogle`, `kiemCaiDat`) | BV-LINK-TUY-Y · VS-LINK-CHUA-CHUOI · VS-LINK-HOST-DUOI · VS-LINK-GPAGE-TRONG · VS-LINK-WRITEREVIEW-TIEN-TO | S2 |
 | bật cần link (trên giá trị gộp kho + yêu cầu) | BV-BAT-KHONG-LINK · VS-BAT-CHI-YEU-CAU · BV-BO-KIEM-TAT-CA | S1 S4e |
 | biên giờ / ngày / công tắc / câu mời / khoá lạ | VS-GIO-KHONG-BIEN · VS-NGAY-BIEN-TREN · VS-CAU-QUA-DAI · VS-KHOA-LA-LOT | S5a S6 S7 |
-| khoảng trắng đầu/cuối, null, mảng (vòng sửa 1) | BV-BO-KIEM-KHOANG-TRANG · VS-KIEM-QUEN-NULL-MANG · VS-KIEM-CHI-TRIM-DAU | S9 |
+| khoảng trắng đầu/cuối, null, mảng (vòng sửa 1) | BV-BO-KIEM-KHOANG-TRANG · VS-KIEM-QUEN-NULL-MANG · VS-KIEM-CHI-TRIM-DAU · VS-KIEM-LAI-LOI-CU | S9 S9c |
 | chỉ chủ quán đổi / xem nhật ký | BV-BO-CHI-CHU-QUAN-SETTINGS · BV-BO-CHI-CHU-QUAN-NHAT-KY | S8 Q4 |
 | tắt thì không có gì | BV-TAT-VAN-MOI · BV-TAT-VAN-GHI · VS-BAT-KHONG-KIEM-LINK-KHO · VS-TAT-THEO-LINK | T1 M19 M21 T4 |
 | điều kiện mời (giờ, ngày, đơn) | VS-MOC-GIO-SOM · VS-MOC-GIO-TRE · BV-DON-HUY-VAN-MOI · BV-DON-CHUA-THU · VS-DON-THEO-KHACH-DAT · VS-MOC-NGAY-LECH | M1 M2 M6 M7 |
@@ -43,17 +43,21 @@ KHÔNG ĐẠT — chỉ lỗi NHẸ (không đụng tiền / điểm / ví, khô
 3. Logic Lưu của màn quầy chỉ được kiểm "có chuỗi danh_gia_*" (K3). **Đã sửa:** thêm ca G8 (quét cấu trúc `bat ? '1' : '0'`, trim) + 3 đột biến. Không dựng React ở máy này — ghi rõ ở CHƯA KIỂM.
 4. `trang_thai.md` thiếu hồ sơ. **Đã sửa:** tệp này.
 5. (nhẹ, thiết kế) màn Lưu gửi đủ 5 khoá nên lần Lưu đầu ghim 2 / 90 vào kho. **Không đổi** — chủ quán thấy số 2 / 90 trên màn rồi bấm Lưu = chủ động chốt; ghi vào Phát hiện (l).
-NGHIỆM THU agent soát: 7/8 có bằng chứng; A7 còn thiếu kết quả `npm test` / `cong.js chay` → xem dưới.
+NGHIỆM THU agent soát lần 1: 7/8 có bằng chứng; A7 còn thiếu kết quả `npm test` / `cong.js chay` → xem dưới.
 Nghi ngờ agent nêu, đã ghi vào Phát hiện: đơn nạp ví / mua thẻ vẫn được mời · bật lần đầu thì mọi khách có đơn 90 ngày gần nhất có thẻ ngay · đơn đang chờ duyệt hoàn tiền vẫn `completed` nên vẫn mời · khôi phục sao lưu cũ có thể ra dòng mồ côi.
 
-## Đếm nghiệm thu A1–A8 (bằng chứng — bài `cong_cu/thu_DANHGIA1.js`, 76 ca)
+## Soát lại sau vòng sửa 1 — agent độc lập (cùng quy trình)
+ĐẠT, không lỗi mới. Bản vá `bay` che đủ đường vào (`settings.js:175` kiểm trước vòng ghi ở `:197-205`, ghi đúng `String(value)` đã kiểm); không luồng hợp lệ nào bị chặn oan (số `24` dạng number, chuỗi rỗng để xoá link, màn quầy luôn gửi chuỗi đã trim: S3 S4a/c/e S5a S9b). Chạy 2 đột biến (VS-KIEM-QUEN-NULL-MANG → S9, BV-LUU-BAT-LUON-1 → G8) BẮT.
+Nghi ngờ nhẹ đã xử lý: vài mục của S9 bị 400 cả trên mã cũ (bat `'1 '` khi chưa có link, bat null, link mảng) nên không chứng minh gì → thêm **S9c** (kho ĐÃ có link, công tắc `'1 '` → 400) + đột biến **VS-KIEM-LAI-LOI-CU** (đưa ĐÚNG lỗi vòng soát 1 trở lại; lần viết đầu SỐNG vì bản đó không còn trim nên kiểm giá trị 0/1 vẫn chặn → viết lại cho đúng lỗi cũ, BẮT ở S9c). Còn nhận xét: G6 / G8 chỉ quét cấu trúc (đã ghi trong tên ca); thiếu ca "xoá câu mời bằng chuỗi rỗng" — theo mã vẫn qua (không phải lỗi).
+
+## Đếm nghiệm thu A1–A8 (bằng chứng — bài `cong_cu/thu_DANHGIA1.js`, 77 ca)
 - **A1** ✓ link chỉ hai dạng Google (S2 15 link lạ, S3 hai dạng hợp lệ) · công tắc không bật khi trống link (S1, S1b, S4b, S4d; màn: G5 G6 G8) · mời sau N giờ mặc định 2, tối đa 1 lần / N ngày mặc định 90 (M0 khoá bằng ca KHÔNG gửi hai số; M1 M2 ±30 giây; M7 M14 biên 90 ngày; S5a S5b biên cài đặt) · đã mở link thì không mời lại (M16; đã bấm "đã đánh giá" M17).
 - **A2** ✓ tắt: GET `moi: null`, POST 404, không ghi dòng (T1–T4, M19, M21), /toi · /don · /voucher · /diem không nhắc đánh giá (T5), ba cửa không token 401 (T6).
 - **A3** ✓ đơn hoàn tất + đã thu của khách có tài khoản sau N giờ → ghi bảng (M2–M5b, M6 loại huỷ / hoàn / chưa thu / khách khác / không SĐT); thẻ còn tới khi bấm "đã đánh giá" hoặc hết N ngày (M11–M14b); đơn huỷ / hoàn sau khi mời → thẻ ẩn (M18, M18b). Không có code đẩy thông báo (THONG-BAO-1 chưa gộp — đúng phiếu).
 - **A4** ✓ nhật ký quầy (khách, mời lúc, mở link, đã bấm): Q1–Q4; App báo qua `/api/kh`, khách lấy từ token: C1–C4 (kể cả kèm SĐT + id người khác ở thân và query), M10–M12.
 - **A5** ✓ câu mời lấy từ Cài đặt: S6 (≤ 200), M22 (mặc định không viết sẵn nội dung đánh giá), M23.
 - **A6** ✓ `HOP_DONG_API_KH.md` PHIEN_BAN 27 + "Ghi chú v27" + khối máy đọc 3 cửa + nhật ký v27 + dòng "Đã hẹn" cũ đã sửa; `thu_HOPDONG_KH.js` (134 ca) đòi cả bốn thứ; `ke_hoach.md` có mục "Bản hẹn /api/kh" cho KH-GOOGLE-1.
-- **A7** ✓ đỏ trên gốc (`bang_chung_do.txt`: 11 đạt · 65 hỏng, thoát 1) · 55 đột biến 55/55 BẮT · `npm test` / `--day-du` / `cong.js chay` — kết quả cuối ghi ở mục cuối tệp · `/ra-soat` đã chạy (mục trên).
+- **A7** ✓ đỏ trên gốc (`bang_chung_do.txt`: 11 đạt · 66 hỏng, thoát 1) · 56 đột biến 56/56 BẮT · `npm test` / `--day-du` / `cong.js chay` — kết quả cuối ghi ở mục cuối tệp · `/ra-soat` đã chạy (mục trên).
 - **A8** ⏳ thử tay của chủ quán (xem CHƯA KIỂM).
 
 ## Phát hiện (không sửa — ngoài việc này hoặc cần chủ quán biết)
@@ -71,12 +75,13 @@ Nghi ngờ agent nêu, đã ghi vào Phát hiện: đơn nạp ví / mua thẻ v
 - (l) Lần Lưu đầu ghim 2 / 90 hiện trên màn vào kho (sau đó đổi `MAC_DINH` trong code không còn tác dụng với quán này).
 - (m) Bật lần đầu: mọi khách có đơn đủ điều kiện trong 90 ngày gần nhất có thẻ ngay ở lần mở App kế — chủ quán nên biết trước khi bật.
 - (n) `GET /settings` trả mọi khoá cho nhân viên đã đăng nhập (kể cả `danh_gia_link`; link không bí mật).
+- (p) Cùng khuôn "kiểm trên bản trim, ghi bản thô" còn ở `settings.js` cho khoá khác (agent soát lần 2 báo): `kho_han_muc_*` (~:153), `voucher_toi_da` (~:179), `signup_mau_voucher_id` (~:183), `KHOA_TOI_DA_PHAN` (~:187). Ngoài Phạm vi DANH-GIA-1 (chỉ phần `danh_gia_*` của `settings.js`), chưa bài thử nào canh — đề xuất một việc riêng.
 - (o) Bộ kiểm có "CẢNH BÁO 1" sẵn từ trước việc này: `route GET có lệnh ghi (1) — packages.js:196` (file không nằm trong diff của nhánh; có ở lượt `npm test` đầu phiên). Ngoài Phạm vi, không đụng.
 
 ## Ngân sách (phiếu: ~180 dòng code + ~250 dòng test)
 - Máy chủ ≈ 170 dòng (`danhGia.js` 108, `063` 18, route / settings / sao lưu ≈ 45) — trong ngân sách.
 - Màn quầy ≈ 125 dòng (`DanhGiaGoogle.jsx` 109 + `danhGia.js` + dây nối) — **vượt** vì ngân sách 180 chỉ tính phần máy chủ; màn có nhật ký + công tắc khoá + lưu 5 khoá là điều A1 / A4 / A8 đòi. Không cắt được mà vẫn đạt nghiệm thu.
-- Bài thử ≈ 430 dòng (`thu_DANHGIA1.js`) — **vượt** 250: 76 ca + K3 ca biên ±30 giây, 8 lượt đọc song song, quét cấu trúc quầy; mỗi ca ánh xạ một dòng nghiệm thu / luồng hợp lệ K5.
+- Bài thử ≈ 430 dòng (`thu_DANHGIA1.js`) — **vượt** 250: 77 ca + K3 ca biên ±30 giây, 8 lượt đọc song song, quét cấu trúc quầy; mỗi ca ánh xạ một dòng nghiệm thu / luồng hợp lệ K5.
 
 ## Báo cáo 7 mục (CLAUDE.md §7)
 ```
@@ -86,8 +91,8 @@ VIỆC:        DANH-GIA-1 — Mời đánh giá Google: làm sẵn hạ tầng, 
              · server/routes/kh/quay.js (GET /danh-gia/nhat-ky, chỉ chủ quán) · server/routes/backup.js:114 (sao lưu)
              · client/src/pages/CaiDat/DanhGiaGoogle.jsx + danhGia.js (mới), theCaiDat.js:8, QuanLy/menu.js:77, Settings.jsx (thẻ "Đánh giá Google") · client/dist (build)
              · HOP_DONG_API_KH.md (v27) · 4 bài cũ (GIAODIEN2, GONMENU1, GONMENU2, HOPDONG_KH) · kiem_tra_truoc_khi_giao.js (đăng ký thu_DANHGIA1)
-BÀI THỬ:     cong_cu/thu_DANHGIA1.js (76 ca): chạy trên bản chưa vá → ĐỎ (11 đạt · 65 hỏng, thoát 1) ở S1 S2 S5 S8 T1 M2 Q1 B1 B4 G1–G8; sau khi vá → XANH 76/76.
-             Đột biến: 55/55 BẮT (viec/DANH-GIA-1/dot_bien.py). 4 bài cũ: bản gốc ĐỎ trên code mới, bản mới XANH.
+BÀI THỬ:     cong_cu/thu_DANHGIA1.js (77 ca): chạy trên bản chưa vá → ĐỎ (11 đạt · 66 hỏng, thoát 1) ở S1 S2 S5 S8 S9 T1 M2 Q1 B1 B4 G1–G8; sau khi vá → XANH 77/77.
+             Đột biến: 56/56 BẮT (viec/DANH-GIA-1/dot_bien.py). 4 bài cũ: bản gốc ĐỎ trên code mới, bản mới XANH.
 ĐÃ RÀ K4:    grep "danh_gia" trong server/ → chỉ danhGia.js, settings.js, kh/index.js, kh/quay.js, backup.js (5 file, đã xử lý); ghi pos_settings ngoài PUT /settings
              (chuong-trinh.js, quang-cao.js, tiers.js, giaoHang.js, khoaSaoLuuPos.js, am-thanh.js, database.js) → 7 chỗ, không chỗ nào ghi khoá danh_gia_*;
              đường song song duy nhất = khôi phục sao lưu (Phát hiện g). Cổng kiểm vs chỗ ghi: S9 (vòng sửa 1).
@@ -101,7 +106,7 @@ BÀI HỌC:     xem mục "## Bài học"
 ```
 
 ## Bài học
-- **KHOÁ 1** (đã làm trong Phạm vi) — cổng kiểm và chỗ ghi cùng một giá trị: ca S9 / S9b + 3 đột biến (`kiemCaiDat` từ chối khoảng trắng đầu/cuối, null, mảng). Lỗi do agent soát bắt: kiểm trên bản `trim` mà settings.js ghi bản thô.
+- **KHOÁ 1** (đã làm trong Phạm vi) — cổng kiểm và chỗ ghi cùng một giá trị: ca S9 / S9b / S9c + 4 đột biến (`kiemCaiDat` từ chối khoảng trắng đầu/cuối, null, mảng). Lỗi do agent soát bắt: kiểm trên bản `trim` mà settings.js ghi bản thô.
 - **KHOÁ 2** (đã làm) — ca quét cấu trúc giao diện phải khớp ĐÚNG biểu thức mã đang dùng: G6 siết, G8 thêm; 5 đột biến phía quầy mới.
 - **KHOÁ 3** (đã làm) — đột biến SỐNG mách chỗ hở của bài thử, không phải của code: 3 ca thêm (S2 host đuôi, M18c, C1b) sau mẻ đột biến đầu.
 - **NGUYÊN TẮC 1** (đề xuất, ngoài Phạm vi — `KHUON_LOI.md`) — K4: thêm câu "ca 'giá trị có khoảng trắng đầu/cuối, null, mảng' cho MỌI khoá cài đặt có kiểm dạng; cổng kiểm và chỗ ghi dùng chung một giá trị đã chuẩn hoá (DANH-GIA-1)". Chưa có phép máy canh khuôn này.
