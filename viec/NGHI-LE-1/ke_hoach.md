@@ -2,21 +2,21 @@
 
 ## Một nguồn, một hàm
 Mọi chỗ đọc giờ (`/api/kh/gio-hoat-dong` routes/kh/index.js:151 và `kiemGio` donApp.js:188) đều đi qua `docCaiDat` → `dangMo`. Sửa MỘT file
-`gioHoatDong.js` là cả hai đường (nhận đơn App + báo App) đúng; không có đường song song (grep `gio_hd_` ra đúng 5 file: gioHoatDong, donApp, kh/index, settings, database + màn).
+`gioHoatDong.js` là cả hai đường (nhận đơn App + báo App) đúng; không có đường song song (grep `gio_hd_` ra đúng 7 file: gioHoatDong, donApp, kh/index, settings, database + màn GioHoatDong.jsx và gioHoatDongDuLieu.js mới).
 
 ## Phương án
 | Phần | A (chọn) | B | Lý do |
 |---|---|---|---|
 | Kỳ nghỉ | `docCaiDat` chuẩn hoá MỌI dòng về `{ tu, den, ly_do }` (dòng cũ `{ngay}` → tu = den = ngay); `caCuaNgay` hỏi `tu ≤ ngày ≤ den` | giữ hai dạng tới tận `caCuaNgay` | A: một dạng duy nhất sau khi đọc, ~8 dòng; dữ liệu cũ vẫn đúng |
 | Ngày đặc biệt | `caCuaNgay`: nghỉ → null; có dòng đặc biệt → `khungGio(ngày, mo, dong)`; không thì lịch tuần | thêm hàm riêng | A: tái dùng `khungGio` (luật qua nửa đêm của lịch tuần); `dongThat` / `moLai` / `nhan_don` tự đúng vì đều gọi `caCuaNgay` |
-| Trả App | `ngay_nghi` bung từng ngày (dạng cũ `{ngay, ly_do}`), từ hôm nay tới hôm nay + `SO_NGAY_DO`, bỏ trùng; THÊM `bao_nghi` (chuỗi, `''` khi không báo) | trả `{tu, den}` | A: App đang đọc dạng cũ (A3) |
-| Báo trước | `baoNghi(bayGio, cd)`: kỳ nghỉ (một dòng) có `tu` cách hôm nay từ 1 tới N ngày; lấy kỳ BẮT ĐẦU sớm nhất | gộp ngày liền kề thành một kỳ | A ngắn hơn; ngày `tu` = hôm nay thì quán đã nghỉ → `thong_bao` ngoài giờ lo (không báo trùng) |
+| Trả App | `ngay_nghi` bung từng ngày (dạng cũ `{ngay, ly_do}`), từ hôm nay tới hết `den` của từng dòng (mỗi dòng ≤ 60 ngày nên bị chặn sẵn), bỏ trùng; THÊM `bao_nghi` (chuỗi, `''` khi không báo) | trả `{tu, den}` | A: App đang đọc dạng cũ (A3) |
+| Báo trước | `baoNghi(bayGio, cd)`: kỳ nghỉ = các dòng chồng / liền kề GỘP thành một (vòng sửa 1: dữ liệu cũ ở production là mỗi ngày một dòng `{ngay}` — không gộp thì Tết 7 ngày báo "từ 28/01 đến 28/01"), có `tu` cách hôm nay từ 1 tới N ngày; lấy kỳ BẮT ĐẦU sớm nhất | mỗi dòng một kỳ (bản đầu, bị soát lần 1 bác) | gộp thêm ~8 dòng nhưng báo đúng; ngày `tu` = hôm nay thì quán đã nghỉ → `thong_bao` ngoài giờ lo (không báo trùng) |
 | Cài đặt | 3 khoá mới `gio_hd_ngay_dac_biet`, `gio_hd_bao_truoc_ngay` (mặc định 3, 0–30), `gio_hd_cau_bao_nghi` (mặc định "Quán nghỉ {ly_do} từ {tu} đến {den} — hẹn gặp lại!") seed ở database.js, kiểm ở `kiemCaiDat` | | |
 | Màn | `GioHoatDong.jsx` thêm hai khối + ô "Báo trước" + ô câu báo | file mới | A: màn đã có state / lưu / thanh "chưa lưu" |
 
 Giả định (không có trong phiếu, chọn an toàn, ghi lại cho chủ quán): **báo trước = 0 nghĩa là tắt**; `{ly_do}` rỗng thì câu tự bỏ khoảng trắng thừa; câu báo để trống = không báo.
 
-Ước lượng: `gioHoatDong.js` ~+60 dòng, `database.js` +3, `GioHoatDong.jsx` ~+70, hợp đồng +6, bài thử ~250.
+Ước lượng: `gioHoatDong.js` ~+60 dòng, `database.js` +3, `GioHoatDong.jsx` ~+70, hợp đồng +6, bài thử ~250 (thực tế sau vòng sửa 1: ~330 dòng — vượt ngân sách vì ca ngưỡng / luồng cũ; phiếu cho ~250).
 
 ## Ca thử ↔ Nghiệm thu (bài `cong_cu/thu_NGHILE1.js`)
 - A1: kỳ nghỉ đầu / giữa / cuối / ngày sau (mở lại đúng giờ), tu = den (một ngày), qua nửa đêm (tối trước kỳ nghỉ còn mở tới 02:00), dòng cũ `{ngay}` y nguyên, hai dòng chồng nhau; kiểm: tu > den, 60 ngày OK · 61 ngày bị chặn, ngày không có thật, dòng pha hai dạng.
