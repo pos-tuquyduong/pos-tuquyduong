@@ -36,3 +36,6 @@ Lệnh: node cong_cu/thu_GIAOMATAI1.js
 
 GIAO-MA-TAI-1: 11 đạt · 21 hỏng   (mã thoát 1)
 Ghi chú: trên gốc W0 đỏ nên các ca W0a–W5c (cần hàm mới) không chạy — chúng chỉ chạy được trên code đã vá; đột biến BV-/VS- của A7 là phép khoá chúng.
+
+SỐ CA cong_cu/thu_GIAOMATAI1.js: 46
+(trên code đã vá ở 2810e035: GIAO-MA-TAI-1: 46 đạt · 0 hỏng)

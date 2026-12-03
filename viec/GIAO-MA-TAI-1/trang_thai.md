@@ -16,6 +16,31 @@
   **DỪNG — chờ duyệt kế hoạch** (phiếu dặn).
 - Kho nông (shallow) làm 3 bài của `npm test` đỏ vì thiếu lịch sử (`fatal: bad revision`) → đã `git fetch --unshallow` (chỉ tải lịch sử, không đổi file). Chạy lại `npm test` trên gốc: `PASS 160 · FAIL 0 · CẢNH BÁO 1`.
 
+- Phiên tiếp (`tiep`): HEAD = FETCH_HEAD = `b15aa6bc` (commit `PHIEU: … chat duyet thay theo DUYET-MAU-0312` — duyệt câu 1 đề xuất 1, câu 2 a+b, THÊM A7).
+  `git log --oneline -3`: `b15aa6bc PHIEU: GIAO-MA-TAI-1 — chat duyet thay …` · `9cc909da GIAO-MA-TAI-1: ghi ket qua npm test tren goc (xanh)` ·
+  `5d617bc9 GIAO-MA-TAI-1: ke hoach + trang thai — cho duyet …`.
+- Bước 3 bổ sung A7 (`ke_hoach.md` mục 8). Bước 4: `cong_cu/thu_GIAOMATAI1.js` đỏ trên gốc 11 đạt · 21 hỏng (`bang_chung_do.txt`); sửa K8 (đỏ oan
+  vì ca H5 để token rỗng — thêm lượt làm ấm). Bước 5: vá xong → 46 đạt · 0 hỏng. Bước 6: `npm test -- --day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1;
+  thu_GIAO1 137 · GIAO2 30 · GIAO3 47 · GIAO4 24 · GIAOLOI1 35 · GIAOTOADO1 38 · HOPDONG_KH 124 — tất cả 0 hỏng.
+
+## Đột biến (`python3 viec/GIAO-MA-TAI-1/dot_bien.py`) — ĐỐI CHỨNG XANH 46 · 0; TỔNG 28 · BẮT 28 · SỐNG 0 · HỎNG 0 · LẠC 0
+(lần chạy đầu BV-km-am HỎNG vì neo chuỗi sai — sửa neo `d69782a1`, chạy riêng: BẮT)
+
+| Chỗ vá | Đột biến |
+|---|---|
+| ahamove.js `goi` — token 200 rỗng | BV-token-rong |
+| ahamove.js `goi` — lấy token bị 4xx → khoá sai (5xx giữ bận) | BV-token-tu-choi · VS-token-moi-4xx |
+| ahamove.js `goi` — 401 lần hai | BV-401-lan-hai · VS-401-lan-dau |
+| ahamove.js `khoaSai` — log | BV-log-khoa |
+| giaoHang.js `loiAhamove` / `chuAhamove` / chữ khoá sai | BV-loiAhamove-khoa · BV-chu-the-khoa · VS-doi-chu-khoa |
+| HOP_DONG_API_KH.md `ma_loi` | BV-hop-dong |
+| ahamove.js `baoPhi` thiếu số → AHAMOVE_THIEU_SO; taoBaoPhi → chữ bận; gọi xe giữ chữ cũ | BV-thieu-so · BV-thieu-so-ban · VS-thieu-so-ly-do |
+| giaoHang.js `taoBaoPhi` km âm | BV-km-am · VS-km-0 |
+| giaoHang.js `taoBaoPhi` chỉ lỗi AHAMOVE_* mang tên Ahamove | BV-laLoiAha · VS-laLoiAha-tat-ca |
+| routes ghi lỗi (quầy / App) + cửa /canh-bao | BV-ghi-quay · BV-ghi-app · BV-cua-canh-bao |
+| giaoHang.js `docCanhBao` 15 phút / đếm khách / không đếm CHUA_CAI | BV-het-han · VS-nguong-le · VS-nguong-14 · VS-dem-chua-cai · VS-khach-dem-lan |
+| ThanhLoiAhamove.jsx vẽ + màu; Layout gắn | BV-ve-null · VS-mau-do · BV-layout-gan |
+
 ## Câu hỏi
 1. **Phí Ahamove báo ÂM** — phiếu A2 ghi "thiếu km hoặc phí (null / không phải số / âm) → `AHAMOVE_LOI` chữ bận". Nhưng GIAO-4 (chủ quán 19.11,
    `QUYET_DINH_CHU_QUAN.md:390`) đã chốt phí 0 / âm → `AHAMOVE_PHI_0` "Ahamove báo phí 0đ — bấm Tính phí lại", và bài `cong_cu/thu_GIAO4.js:114`
