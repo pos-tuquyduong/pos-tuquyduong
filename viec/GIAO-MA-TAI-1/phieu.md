@@ -33,6 +33,8 @@
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- client/src/**
+- client/dist/**
 
 ## Ngân sách
 ~80 dòng code + ~200 dòng thử.
@@ -55,3 +57,14 @@ Chủ quán đã DUYỆT TRƯỚC MỘT LẦN qua trang "Duyệt mẫu POS tới
 Kế hoạch máy nằm GỌN trong mục "Nghiệm thu" + "Cấm" của phiếu này → **chat POS duyệt thay** (commit `PHIEU: <MÃ> — chat duyet thay theo DUYET-MAU-0312`).
 Kế hoạch có câu hỏi MỚI (chưa có trả lời trong phiếu / sổ quyết định) hoặc muốn làm THÊM ngoài Nghiệm thu → ghi `## Câu hỏi`, chat hỏi chủ quán.
 Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi `## Phát hiện`.
+
+## Duyệt kế hoạch — 03.12.2026 17:20 (chat POS bàn 45 duyệt thay theo DUYET-MAU-0312 + chủ quán chốt 16:40 qua chat App KH)
+- Duyệt `ke_hoach.md` @9cc909da đúng như viết.
+- Câu 1 = **đề xuất 1**: phí âm giữ chữ "Ahamove báo phí 0đ" như GIAO-4 (chủ quán chốt 19.11 — sổ quyết định thắng phiếu).
+- Câu 2 = **đồng ý (a) + (b)**: Ahamove từ chối lúc lấy token cũng là khoá sai; thẻ gọi xe + nút Huỷ chuyến hiện chữ khoá sai (là chữ lỗi — trong Cấm cho phép).
+- **THÊM A7 (chủ quán 16:40, thư `YEU_CAU_APPKH_GUI_POS_03122026c.md`):** khách KHÔNG có nút báo lỗi. POS tự gộp MỌI lỗi gọi Ahamove (báo phí, gọi xe, khoá sai —
+  từ quầy lẫn App) trong **15 phút** thành **MỘT cảnh báo ở quầy**: thanh vàng (đỏ nếu khoá sai) trên màn Giao hàng + Bán hàng, ghi "Ahamove lỗi N lần · M khách
+  trong 15 phút qua — <loại lỗi>", bấm để xem danh sách lần lỗi; tự hết khi 15 phút không lỗi mới. Đếm trong bộ nhớ máy chủ là đủ (mất khi khởi động lại — chấp nhận),
+  không bảng mới. Ca thử: 3 lỗi trong 15 phút → 1 cảnh báo đếm 3; lỗi thứ nhất + 16 phút → cảnh báo cũ hết; khoá sai → đỏ. Đột biến cho ngưỡng 15 phút (ngay trên / dưới).
+  App hiện "Quán đã nhận báo lỗi giao hàng và đang xử lý" + nút Lấy tại quầy (App tự làm — POS chỉ trả mã như kế hoạch).
+- Phạm vi thêm client/src/**, client/dist/** (thanh cảnh báo). Ngân sách nới thêm ~60 dòng code.
