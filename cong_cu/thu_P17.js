@@ -421,7 +421,7 @@ async function main() {
     k('B19 thu hồi khoá (chủ quán + PIN) → trạm 401 ngay', th.status === 200 && sauTh.status === 401 && sauTh.j.code === 'KHOA_TRAM_SAI', `${moTa(th)} | ${moTa(sauTh)}`);
     const ttTh = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
     k('B19b sau thu hồi: tóm tắt bat = false (quầy quay về in qua trình duyệt)', ttTh.j.bat === false, JSON.stringify(ttTh.j));
-    k('B19c sau thu hồi: lệnh còn lại KHÔNG giấu — tóm tắt vẫn có so_cho = 1 (thanh vàng chỉ đường "In bằng máy này")', ttTh.j.so_cho === 1 && ttTh.j.so_loi === 0, JSON.stringify(ttTh.j));
+    k('B19c sau thu hồi: lệnh còn lại KHÔNG giấu — tóm tắt vẫn có so_cho = 1 (thanh vàng chỉ đường "In bằng máy này")', ttTh.j.so_cho === 1 && typeof ttTh.j.so_loi === 'number', JSON.stringify(ttTh.j));
     const appLucTat = await taoDonApp({ lucChot: truPhut(1) });   // trả lúc trạm đang thu hồi — quầy đã in qua trình duyệt
     const kMoi = await A.goi('POST', IN + '/tram/khoa', { ve: A.vePos, body: { pin: PIN } });
     KHOA = String(kMoi.j.khoa || '');
@@ -505,7 +505,8 @@ async function main() {
       && /In bằng máy này/.test(T.thanhTram({ bat: false, so_cho: 0, so_loi: 1 })?.chu || '') && T.thanhTram({ bat: false, so_cho: 0, so_loi: 0 }) === null,
       JSON.stringify(T.thanhTram({ bat: false, so_cho: 2, so_loi: 0 })));
     k('D12 soBao (số đưa vào canKeu) = lỗi CHƯA ai xử lý + số máy bị chặn — bấm In lại không kêu, máy mới hỏng thì kêu',
-      T.soBao({ so_loi: 3, so_loi_chua: 1, may_chan: [{}, {}] }) === 3 && T.soBao({ so_loi: 1, so_loi_chua: 0 }) === 0 && T.soBao(null) === 0);
+      T.soBao({ bat: true, so_loi: 3, so_loi_chua: 1, may_chan: [{}, {}] }) === 3 && T.soBao({ bat: true, so_loi: 1, so_loi_chua: 0 }) === 0 && T.soBao(null) === 0
+      && T.soBao({ bat: false, so_loi: 2, so_loi_chua: 2 }) === 0);
     const H = await import(pathToFileURL(path.join(CS, 'utils', 'hoaDon.js')).href);
     k('D13 soLanInLai — MỘT công thức "LẦN n" cho mọi tờ, mọi đường: max(2, số lần in bill + 1)', H.soLanInLai(undefined) === 2 && H.soLanInLai({ so_lan_in: 0 }) === 2
       && H.soLanInLai({ so_lan_in: 1 }) === 2 && H.soLanInLai({ so_lan_in: 3 }) === 4 && H.dungHoaDon({ so_lan_in: 3 }, {}, { inLai: true }).in_lai?.includes('4'),

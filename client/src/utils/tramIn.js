@@ -17,7 +17,7 @@ export function thanhTram(tt) {
   const chan = (tt.may_chan || []).map((m) => `${TEN_MAY[m.may] || m.may} ${TEN_TT[m.tt] || m.tt} — ${m.so} lệnh đang chờ`);
   if (tt.so_loi > 0 || chan.length) {
     const loi = tt.so_loi > 0
-      ? (tt.so_loi_chua > 0 ? `${tt.so_loi} lệnh in lỗi (hết giấy / kẹt / mất kết nối) — sửa máy rồi vào Trạm in bấm "In lại"`
+      ? (tt.so_loi_chua !== 0 ? `${tt.so_loi} lệnh in lỗi (hết giấy / kẹt / mất kết nối) — sửa máy rồi vào Trạm in bấm "In lại"`
         : `${tt.so_loi} lệnh in lỗi đang in lại, chưa xong — xem máy in`) : '';
     return { mau: 'do', chu: `⚠ ${[loi, ...chan].filter(Boolean).join(' · ')}` };
   }
