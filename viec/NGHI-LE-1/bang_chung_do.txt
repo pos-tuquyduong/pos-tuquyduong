@@ -32,4 +32,5 @@ Dòng ✗ (cắt 150 ký tự):
 Ca XANH trên gốc (đúng chủ ý — luồng hợp lệ K5, không bị chặn oan): ngày liền trước kỳ nghỉ mở; dòng cũ { ngay } đóng đúng ngày; dòng nhập tay tu > den bị bỏ
 (quán không đóng oan); nhận / từ chối dạng cũ; từ chối 61 ngày / tu > den / ngày không thật (dạng mới bị từ chối vì chưa nhận); C5 lưu bốn khoá cũ như màn cũ.
 
-SỐ CA thu_NGHILE1.js: 144
+SỐ CA cong_cu/thu_NGHILE1.js: 144
+(Trên gốc bài in 100 ca vì mục [D] sập thành MỘT ca khi file màn hình chưa có; trên head 144 ca, đối chứng ở đầu file.)
