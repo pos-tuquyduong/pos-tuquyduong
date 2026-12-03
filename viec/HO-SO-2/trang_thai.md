@@ -21,6 +21,32 @@
   - `41f67e7e HO-SO-2: ke hoach (cho duyet) + trang thai; agent soat ke hoach da sua vao`
 - Phiếu "Sửa duyệt 18:10": BỎ HẲN trắc nghiệm. Lượt 1 chưa viết dòng code trắc nghiệm nào → chỉ gỡ khỏi `ke_hoach.md` (bản 2).
 
+## Bước 4–7 — làm theo kế hoạch bản 2
+- Bài thử viết trước: `cong_cu/thu_HOSO2.js` (97fdf87c) — trên gốc 97fdf87c **10 đạt · 59 hỏng**; HEAD **70 đạt · 0 hỏng** (`bang_chung_do.txt`).
+- Bài cũ sửa danh sách trắng (LUAT §6.7): `thu_KH1.js` E1 (gốc 156/1 → 157/0), `thu_ANHMON2.js` E6 (gốc 25/1 → 26/0) — cả hai đỏ trên gốc → bài sửa thường.
+- Bài cũ xanh không đổi: thu_KHSDT1 95/0 · thu_MATKHAU1 95/0 · thu_KHACHAPP1 100/0 · thu_CT1a 75/0 · thu_HOPDONG_KH (qua npm test).
+- `npm test` PASS 160 · FAIL 0; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn, không do việc này).
+
+### Chỗ vá → đột biến (`python3 viec/HO-SO-2/dot_bien.py`, ĐỐI CHỨNG xanh 70/0 → **20/20 BẮT**)
+| Chỗ vá | Đột biến |
+|---|---|
+| `hoSoKhach.chuanEmail` (dạng + trần 120) | BV-EMAIL · VS-EMAIL-121 · VS-EMAIL-119 |
+| `hoSoKhach.chuanGioiTinh` | BV-GIOI-TINH |
+| `kh/index.js` hồ sơ trả email / gioi_tinh | BV-HOSO-EMAIL |
+| `kh/index.js` PUT /toi kiểm hết rồi mới ghi | VS-EMAIL-GHI-TRUOC |
+| `customers-v2.js` PUT ho-so quyền manage_users | BV-QUYEN-HO-SO |
+| `customers-v2.js` không tạo khách | VS-QUAY-TAO-KHACH |
+| công tắc: /api/kh nhận | BV-CONG-TAC-NHAN |
+| công tắc: /api/kh trả | BV-CONG-TAC-TRA |
+| công tắc: quầy trả | VS-CONG-TAC-QUAY |
+| `settings.js` chỉ chủ quán đổi | VS-CONG-TAC-QUAN-LY |
+| `settings.js` chỉ nhận 0/1 | BV-CONG-TAC-01 |
+| bước 062: mặc định tắt, không đè | VS-CONG-TAC-MAC-DINH · VS-062-DE-CAI-DAT |
+| `hoSoKhach.chuanHoaDon` MST | BV-MST · VS-MST-11 |
+| `hoSoKhach.ghiHoaDon` UPSERT | BV-UPSERT |
+| `backup.js` sao lưu bảng mới | BV-SAO-LUU |
+| `donThu.js` dọn dữ liệu thử | BV-DON-THU |
+
 ## Câu hỏi
 (chưa có — các chỗ máy chọn khác chữ phiếu ghi ở `ke_hoach.md` mục "Chỗ chọn cần chat xác nhận", đều nằm trong Nghiệm thu)
 
