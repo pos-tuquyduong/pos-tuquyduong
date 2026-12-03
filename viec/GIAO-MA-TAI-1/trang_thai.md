@@ -313,3 +313,9 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 - Dọn (bước 11.3): không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md có phép máy làm thay để đề xuất xoá.
 - Lệnh bị người gác chặn trong việc: curl ra ngoài (A4), sed -i, vòng for, sleep nối lệnh, `cd` giữa lệnh, git worktree, script nối với lệnh khác,
   Monitor `until`, bash heredoc có chữ bí mật (báo cáo này — chuyển sang Edit). Không lách; làm theo hướng dẫn.
+
+## Kiểm cuối (bước 11.4, ở HEAD 3ebf6032, cây sạch)
+- `npm test -- --day-du`: ĐẾM PASS 164 · FAIL 0 · CẢNH BÁO 1 — ✓ Qua hết.
+- `node tu_chay/cong.js chay . 29a5dc41^ HEAD viec/GIAO-MA-TAI-1`: ✓ CỔNG CHẠY ĐẠT
+- GIT: `git log --oneline -2` → `3ebf6032 GIAO-MA-TAI-1: bao cao 7 muc, nghiem thu, bai hoc` · `5eef7293 GIAO-MA-TAI-1: soat bao mat — DAT (0 lo hong)`
+HEAD ĐÃ KIỂM: 3ebf6032
