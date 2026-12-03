@@ -207,9 +207,10 @@ async function main() {
   muc('A3. Mã nguồn / CSS');
   const tr = doc(path.join(MK, 'TrangRanh.jsx')), css = doc(path.join(MK, 'manKhach.css')), mc = doc(path.join(MK, 'ManChay.jsx'));
   k('S1 bỏ TEN_NHOM viết cứng (không còn juice / tea trong TrangRanh.jsx)', !/TEN_NHOM|\bjuice\b|\btea\b/.test(tr), '');
-  k('S2 ảnh lỗi → chữ cái đầu: ô ảnh có onError đặt cờ hỏng (không vỡ trang)', /onError\s*=\s*\{[^}]*set\w+\(true\)/.test(tr) && /loading="lazy"/.test(tr));
+  k('S2 ảnh lỗi → chữ cái đầu: ô ảnh có onError đặt cờ hỏng (không vỡ trang)', /onError\s*=\s*\{[^}]*set\w+\(true\)/.test(tr) && /m\.anh\s*&&\s*!hong/.test(tr) && /loading="lazy"/.test(tr));
   const luat = css.split('\n').filter((d) => /\.mk-mon\b|\.mk-mon-|\.mk-luoi/.test(d));
-  k('S3 CSS lưới: ngang 4 cột × 2 hàng, dọc 2 × 4; ảnh object-fit: cover; khung đều (aspect / flex)', /repeat\(4/.test(css) && /repeat\(2/.test(css) && /object-fit:\s*cover/.test(css) && /orientation:\s*portrait/.test(css) && luat.length >= 6, luat.length + ' dòng');
+  k('S3 CSS lưới: ngang 4 cột × 2 hàng, dọc (portrait) 2 × 4; ảnh object-fit: cover; luật lưới có đủ dòng', /\.mk-luoi\s*\{[^}]*repeat\(4[^}]*repeat\(2/.test(css)
+    && /@media \(orientation: portrait\)\s*\{\s*\.mk-luoi\s*\{[^}]*repeat\(2[^}]*repeat\(4/.test(css) && /\.mk-mon-anh img\s*\{[^}]*object-fit:\s*cover/.test(css) && luat.length >= 6, luat.length + ' dòng');
   k('S4 CSS ô món chỉ dùng biến màu quán — không mã hex mới', luat.length >= 6 && luat.every((d) => !/#[0-9a-fA-F]{3,8}\b/.test(d)) && /var\(--kem\)/.test(css) && /var\(--do\)/.test(css), luat.filter((d) => /#[0-9a-fA-F]{3,8}\b/.test(d)).join(' | ').slice(0, 160));
   k('S5 màn đang thu (ManChay.jsx) vẫn nhận <TrangRanh nd> như cũ và không đụng ghép máy / thu', /<TrangRanh nd=\{nd\} \/>/.test(mc) && /<ManThu thu=\{tt\.thu\}/.test(mc));
 
