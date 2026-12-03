@@ -22,12 +22,12 @@
 - Phiếu "Sửa duyệt 18:10": BỎ HẲN trắc nghiệm. Lượt 1 chưa viết dòng code trắc nghiệm nào → chỉ gỡ khỏi `ke_hoach.md` (bản 2).
 
 ## Bước 4–7 — làm theo kế hoạch bản 2
-- Bài thử viết trước: `cong_cu/thu_HOSO2.js` (97fdf87c) — trên gốc 97fdf87c **10 đạt · 59 hỏng**; HEAD **70 đạt · 0 hỏng** (`bang_chung_do.txt`).
+- Bài thử viết trước: `cong_cu/thu_HOSO2.js` (97fdf87c) — trên gốc 97fdf87c **10 đạt · 62 hỏng**; HEAD **73 đạt · 0 hỏng** (`bang_chung_do.txt`, số sau sửa vòng 1).
 - Bài cũ sửa danh sách trắng (LUAT §6.7): `thu_KH1.js` E1 (gốc 156/1 → 157/0), `thu_ANHMON2.js` E6 (gốc 25/1 → 26/0) — cả hai đỏ trên gốc → bài sửa thường.
 - Bài cũ xanh không đổi: thu_KHSDT1 95/0 · thu_MATKHAU1 95/0 · thu_KHACHAPP1 100/0 · thu_CT1a 75/0 · thu_HOPDONG_KH (qua npm test).
 - `npm test` PASS 160 · FAIL 0; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn, không do việc này).
 
-### Chỗ vá → đột biến (`python3 viec/HO-SO-2/dot_bien.py`, ĐỐI CHỨNG xanh 70/0 → **20/20 BẮT**)
+### Chỗ vá → đột biến (`python3 viec/HO-SO-2/dot_bien.py`, ĐỐI CHỨNG xanh 73/0 → **24/24 BẮT**)
 | Chỗ vá | Đột biến |
 |---|---|
 | `hoSoKhach.chuanEmail` (dạng + trần 120) | BV-EMAIL · VS-EMAIL-121 · VS-EMAIL-119 |
@@ -39,10 +39,11 @@
 | công tắc: /api/kh nhận | BV-CONG-TAC-NHAN |
 | công tắc: /api/kh trả | BV-CONG-TAC-TRA |
 | công tắc: quầy trả | VS-CONG-TAC-QUAY |
-| `settings.js` chỉ chủ quán đổi | VS-CONG-TAC-QUAN-LY |
+| `settings.js` chỉ chủ quán đổi (cả bật lẫn tắt) | VS-CONG-TAC-QUAN-LY · VS-CONG-TAC-CHI-CHAN-BAT |
 | `settings.js` chỉ nhận 0/1 | BV-CONG-TAC-01 |
 | bước 062: mặc định tắt, không đè | VS-CONG-TAC-MAC-DINH · VS-062-DE-CAI-DAT |
 | `hoSoKhach.chuanHoaDon` MST | BV-MST · VS-MST-11 |
+| `hoSoKhach.chuanHoaDon` trần tên 200 / địa chỉ 300 | VS-TEN-DON-VI-199 · VS-DIA-CHI-299 · VS-DIA-CHI-3000 |
 | `hoSoKhach.ghiHoaDon` UPSERT | BV-UPSERT |
 | `backup.js` sao lưu bảng mới | BV-SAO-LUU |
 | `donThu.js` dọn dữ liệu thử | BV-DON-THU |
@@ -84,6 +85,23 @@ BÀI HỌC:
 - NGUYÊN TẮC (K5/K7): form quầy sửa chung dữ liệu với App chỉ gửi trường đã đổi.
 ```
 
+## Sửa vòng 1 (theo soát lần 1)
+- Ca thử thêm (`thu_HOSO2.js`): T13 quản lý TẮT công tắc → 403; T14 địa chỉ 301 → 400; T14 đúng trần tên 200 + địa chỉ 300 → 200. Cả ba ĐỎ trên gốc.
+- Đột biến thêm: VS-CONG-TAC-CHI-CHAN-BAT, VS-DIA-CHI-3000, VS-DIA-CHI-299, VS-TEN-DON-VI-199 → 24/24 BẮT, đối chứng 73/0.
+- `HoSoKhach.jsx`: chỉ gửi ô đã đổi so với lúc tải (không đè / xoá hoá đơn khách vừa nhập trên App); không có gì đổi → báo "Chưa có gì thay đổi", không gọi máy chủ.
+  Giới tính lạ → hiện nguyên giá trị, không sập.
+- `AppKhachHang.jsx`: lỗi tải công tắc → báo lỗi, ẩn công tắc (không vẽ "tắt" sai).
+- `HOP_DONG_API_KH.md`: NGAY 2026-12-03; DOC_TU_CODE thêm HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js). `ke_hoach.md`: sửa câu bảng (id + phone UNIQUE), tên đột biến.
+- NGHI NGỜ "hai lệnh ghi không chung giao dịch": KHÔNG sửa (không phải tiền, LUAT §5 không buộc; PUT /toi cũ vốn đã ghi ngày sinh trong giao dịch riêng
+  trước UPDATE — cùng kiểu) → P-7. NGHI NGỜ settings gửi kèm khoá không đổi: không luồng nào hôm nay (người soát đã grep) — giữ.
+  NGHI NGỜ thu_HOSO2 không trong npm test: cổng PR (`tu_chay/cong.js`) chạy bài thử đổi của nhánh — kiểm ở bước cổng.
+
+## Thử tay cho chủ quán (D4)
+1. Cài đặt › App khách hàng → thấy ô "Hiện thông tin xuất hoá đơn" đang TẮT. (Chỉ tài khoản chủ quán đổi được.)
+2. Khách hàng → mở một khách thử → "Sửa thông tin" → thấy khối email + giới tính; nhập email, chọn giới tính, bấm "Lưu hồ sơ" → báo "Đã lưu hồ sơ khách".
+3. Bật ô ở bước 1 → mở lại khách đó → thấy thêm 4 ô xuất hoá đơn (tên đơn vị, MST 10 số, địa chỉ, email nhận). Thử xong thì TẮT lại.
+(Mục D4 cũ về quyền "Xem thể trạng" bỏ theo "Sửa duyệt 18:10".)
+
 ## Câu hỏi
 (chưa có — các chỗ máy chọn khác chữ phiếu ghi ở `ke_hoach.md` mục "Chỗ chọn cần chat xác nhận", đều nằm trong Nghiệm thu)
 
@@ -98,3 +116,5 @@ BÀI HỌC:
 - P-5 Bản hẹn iPhone (XOA-TK-1 / THONG-BAO-1 / WALLET-1) cũng lấy "PHIEN_BAN kế tiếp sau v26" → ai gộp sau phải lấy số kế tiếp lúc gộp.
 - P-6 Xoá khách "trắng" khi xoá đăng ký chờ (`server/routes/registrations.js:36`, ngoài Phạm vi) không xoá dòng `pos_khach_hoa_don` của SĐT đó → mồ côi
   (chỉ xảy ra khi công tắc bật và quầy đã nhập hoá đơn cho khách vừa đăng ký nhầm). Việc sau: thêm DELETE theo SĐT trong cùng giao dịch.
+- P-7 PUT /toi và PUT ho-so ghi email/giới tính rồi mới ghi hoá đơn — hai lệnh, không chung giao dịch: mất kết nối giữa chừng thì phần đầu đã lưu, trả 500
+  (lỗi kiểm 400 thì không ghi gì — đúng hợp đồng). Không phải tiền; cùng kiểu ngày sinh có sẵn. Nếu cần chặt: gói cả hai lệnh trong `beginTransaction`.
