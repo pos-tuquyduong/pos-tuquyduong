@@ -175,12 +175,16 @@ async function tongHop(tu, den) {
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───
 // tien_vao: tiền thật vào két / tài khoản quán trong kỳ (cùng số với két, tienTheoSo), "trong đó tiền nạp" = cột tiền của đơn nạp + nạp tay.
-// ban_hang: tổng bán (đơn còn completed, không nạp) − thưởng nạp đã dùng (−Σ thưởng các dòng ví gắn đơn: trừ khi trả, cộng lại khi hoàn / đền).
+// ban_hang: tổng bán (đơn còn completed, không nạp) − thưởng nạp đã dùng (−Σ thưởng các dòng ví gắn đơn: trừ khi trả, cộng lại khi hoàn / đền)
+//   − quà chào mừng đã dùng (VI-QUA-1: −Σ quà cùng các dòng) = doanh thu thật.
 // giu_ho: số quán đang giữ hộ khách tới hết ngày `den` (Σ sổ ví danh sách trắng) tách tiền nạp / thưởng nạp.
 async function soSach(tu, den) {
   if (!ngayHopLe(tu) || !ngayHopLe(den) || tu > den) throw loiDS(400, 'DOI_SOAT_KY_SAI', 'Ngày không đúng dạng YYYY-MM-DD (từ ≤ đến)');
   const loai = require('../routes/wallets').LOAI_TINH_VAO_VI;
-  const [tm, ck, napDon, napTay, ban, thuong, giu] = await Promise.all([
+  // VI-QUA-1 (C1): quà hết hạn tới cuối ngày `den` (không quá bây giờ) mà ví chưa ghi dòng qua_het_han (chưa ai đọc / ghi ví đó từ lúc hết hạn —
+  // mọi lối ghi qua ghiVi chốt hết hạn trước) → pos_wallets.qua còn nguyên số đã hết → bớt khỏi giữ hộ. CHỈ ĐỌC, không quét ghi.
+  const mocHet = [den + 'T23:59:59', getNow()].sort()[0];
+  const [tm, ck, napDon, napTay, ban, thuong, giu, hetChuaGhi] = await Promise.all([
     tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
     chiDoc(`SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) AS n FROM pos_orders o
       WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),
@@ -188,17 +192,19 @@ async function soSach(tu, den) {
       AND COALESCE(payment_method, 'cash') IN ('cash', 'transfer') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // cùng vị từ két
     chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n FROM pos_orders o WHERE o.status = 'completed' AND NOT ${sqlDonNap('o')}
       AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),
-    chiDoc(`SELECT COALESCE(-SUM(thuong), 0) AS n FROM pos_balance_transactions WHERE order_id IS NOT NULL
+    chiDoc(`SELECT COALESCE(-SUM(thuong), 0) AS n, COALESCE(-SUM(qua), 0) AS qua FROM pos_balance_transactions WHERE order_id IS NOT NULL
       AND type IN ('purchase', 'refund', 'compensation') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
-    chiDoc(`SELECT COALESCE(SUM(amount), 0) AS tong, COALESCE(SUM(thuong), 0) AS thuong FROM pos_balance_transactions
+    chiDoc(`SELECT COALESCE(SUM(amount), 0) AS tong, COALESCE(SUM(thuong), 0) AS thuong, COALESCE(SUM(qua), 0) AS qua FROM pos_balance_transactions
       WHERE type IN (${loai.map(() => '?').join(', ')}) AND DATE(created_at) <= ?`, [...loai, den]),
+    chiDoc('SELECT COALESCE(SUM(qua), 0) AS n FROM pos_wallets WHERE qua > 0 AND qua_het_han <= ?', [mocHet]),
   ]);
-  const tongBan = so(ban[0].n), daDung = so(thuong[0].n), tong = so(giu[0].tong), th = so(giu[0].thuong);
+  const tongBan = so(ban[0].n), daDung = so(thuong[0].n), quaDung = so(thuong[0].qua), het = so(hetChuaGhi[0].n);
+  const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;
   return {
     tu, den,
     tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: so(napDon[0].n) + so(napTay[0].n) },
-    ban_hang: { tong_ban: tongBan, thuong_nap_da_dung: daDung, doanh_thu_that: tongBan - daDung },
-    giu_ho: { tong, tien_nap: tong - th, thuong_nap: th },
+    ban_hang: { tong_ban: tongBan, thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, doanh_thu_that: tongBan - daDung - quaDung },
+    giu_ho: { tong, tien_nap: tong - th - qua, thuong_nap: th, qua_chao_mung: qua },
   };
 }
 

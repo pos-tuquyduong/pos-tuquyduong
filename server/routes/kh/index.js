@@ -21,7 +21,8 @@ const { bao, loiMayChu } = require('./loi');
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
 const { coMatKhau } = require('../../utils/matKhauKhach');
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
-const { dangGiu } = require('../wallets');
+const { khaDungVi, chotQuaHetHanVi } = require('../wallets');
+const { quaCuaKhach } = require('../../utils/quaChaoMung');   // VI-QUA-1: quà chào mừng còn hạn của ví
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
 const { readFlashState } = require('../../utils/flashState');
 const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
@@ -72,10 +73,11 @@ async function theCuaKhach(phone) {
   const h = isTierUsable(m.status) && await queryOne('SELECT * FROM pos_membership_tiers WHERE id = ?', [m.tier_id]);
   return h ? { h, het_han: m.expires_at } : null;
 }
-// Số dư KHẢ DỤNG của ví riêng khách = số quầy hiện (GET /api/pos/wallets/:phone: balance − dangGiu). Không cộng ví mẹ (chủ quán 29.10).
+// Số dư KHẢ DỤNG của ví riêng khách = số quầy hiện (GET /api/pos/wallets/:phone — cùng hàm khaDungVi: số dư − quà hết hạn − phần đang giữ). Không cộng
+// ví mẹ (chủ quán 29.10). VI-QUA-1: gồm quà chào mừng còn hạn (hợp đồng QUA-1); quà hết hạn tự bớt khi đọc (ghi dòng sổ — chotQuaHetHanVi).
 async function soDuVi(phone) {
-  const v = await queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [phone]);
-  return Number(v?.balance || 0) - (await dangGiu({ queryOne }, phone));
+  await chotQuaHetHanVi(phone);
+  return khaDungVi({ queryOne }, phone);
 }
 
 router.use(canCauHinhKhach);
@@ -233,7 +235,7 @@ router.get('/toi', async (req, res) => {
     }
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
-    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach), co_pin: laBam(req.khach.pin_code) } });
+    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach), co_pin: laBam(req.khach.pin_code) } });
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }
@@ -302,7 +304,8 @@ router.get('/voucher', async (req, res) => {
 router.get('/vi', async (req, res) => {
   try {
     const trang = Math.min(Math.max(1, parseInt(req.query.trang, 10) || 1), 100000);   // trần: số trang khổng lồ không làm tràn OFFSET
-    res.json({ success: true, ...(await lichSuVi(req.khach.phone, trang)) });
+    await chotQuaHetHanVi(req.khach.phone);   // VI-QUA-1: quà hết hạn hiện thành dòng "Quà chào mừng hết hạn" trước khi đọc sổ
+    res.json({ success: true, qua_chao_mung: await quaCuaKhach(req.khach.phone), ...(await lichSuVi(req.khach.phone, trang)) });
   } catch (err) {
     loiMayChu(res, err, 'kh vi');
   }

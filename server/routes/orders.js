@@ -23,9 +23,9 @@ const {
 } = require("../utils/helpers");
 const banHang = require("../kho/banHang");   // KHO-3a: bán trừ kho POS trong giao dịch đơn, trả kho khi huỷ / xoá
 const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
-const { ghiVi, loiGhi, ghiHoan, dangGiu } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
+const { ghiVi, loiGhi, ghiHoan, dangGiu, khaDungVi } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa } = require("../utils/tienDaTra"); // P26c
-const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
+const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
 const { tiLeHangMon } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu
@@ -46,17 +46,26 @@ const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove —
 
 // P22-23: MỘT công thức điểm cho đơn thu đủ lúc tạo (POST /) và lúc thu đủ nợ (pay-debt) — đọc cài đặt LÚC GỌI.
 // Trả { diem, han } hoặc null (tắt / cài sai / 0 điểm). Hạn 'quarter' = đầu quý tương ứng năm sau; khác → null (không hết hạn).
-async function tinhDiemDon(tong, luc) {
+// VI-QUA-1: tách đôi — đọc cấu hình (NGOÀI giao dịch) + phép tính thuần (chạy được TRONG giao dịch sau khi biết phần quà thật). tinhDiemDon giữ lời gọi cũ.
+async function docCauHinhDiem() {
   const loy = {};
   for (const r of await query(
     `SELECT key, value FROM pos_settings WHERE key IN ('loyalty_enabled','loyalty_earn_per_amount','loyalty_expiry_mode')`,
   )) loy[r.key] = r.value;
   const per = parseInt(loy.loyalty_earn_per_amount, 10);
   if (loy.loyalty_enabled !== 'true' || !Number.isFinite(per) || per < 1) return null;
-  const diem = Math.floor(tong / per);
+  return { per, mode: loy.loyalty_expiry_mode };
+}
+// `cauHinh` truyền vào (kể cả null = đang tắt) → KHÔNG đọc CSDL: gọi được trong giao dịch tạo đơn (VI-QUA-1).
+async function tinhDiemDon(tong, luc, cauHinh = undefined) {
+  return diemTheoCauHinh(tong, cauHinh === undefined ? await docCauHinhDiem() : cauHinh, luc);
+}
+function diemTheoCauHinh(tong, cfg, luc) {
+  if (!cfg) return null;
+  const diem = Math.floor(tong / cfg.per);
   if (!(diem > 0)) return null;
   let han = null;
-  if (loy.loyalty_expiry_mode === 'quarter') {
+  if (cfg.mode === 'quarter') {
     const y = parseInt(luc.slice(0, 4), 10);
     const m = parseInt(luc.slice(5, 7), 10);
     const qStart = m <= 3 ? 1 : m <= 6 ? 4 : m <= 9 ? 7 : 10;
@@ -898,16 +907,13 @@ async function taoDonGoc(req, res, phien = null) {
     // Xử lý thanh toán số dư từ pos_wallets
     let actualBalanceAmount = 0;
     let balanceAfter = 0;
+    const khongQuaDon = donKhongDungQua({ package_buy, membership_buy, goi_nap_id });   // VI-QUA-1 (B3): đơn gói / thẻ / nạp không trả bằng quà
 
     // Tính toán số tiền thanh toán thực tế
     // Hỗ trợ cả payment_method cũ (backward compatible) và mới
     if (payment_method === "balance" && phone && !phien) {   // P3: chốt phiên trả tài khoản đi nhánh dưới (có cả phần ví mẹ)
       // Cách cũ: thanh toán toàn bộ bằng số dư
-      const wallet = await queryOne(
-        "SELECT * FROM pos_wallets WHERE phone = ?",
-        [phone],
-      );
-      const currentBalance = (wallet?.balance || 0) - (await dangGiu({ queryOne }, phone));   // P3: số KHẢ DỤNG
+      const currentBalance = await khaDungVi({ queryOne }, phone, { khongQua: khongQuaDon });   // P3: số KHẢ DỤNG; VI-QUA-1: bớt quà không dùng được
 
       if (currentBalance < total) {
         return res.status(400).json({
@@ -919,11 +925,7 @@ async function taoDonGoc(req, res, phien = null) {
       actualBalanceAmount = total;
     } else if (balance_amount > 0 && phone) {
       // Cách mới: thanh toán linh hoạt
-      const wallet = await queryOne(
-        "SELECT * FROM pos_wallets WHERE phone = ?",
-        [phone],
-      );
-      const currentBalance = (wallet?.balance || 0) - (await dangGiu({ queryOne }, phone, phien?.id));   // P3: số KHẢ DỤNG
+      const currentBalance = await khaDungVi({ queryOne }, phone, { boQua: phien?.id || 0, khongQua: khongQuaDon });   // P3 + VI-QUA-1
 
       if (currentBalance < balance_amount) {
         return res.status(400).json({
@@ -940,11 +942,7 @@ async function taoDonGoc(req, res, phien = null) {
     let parentName = null;
 
     if (parent_balance_amount > 0 && normalizedParentPhone) {
-      const parentWallet = await queryOne(
-        "SELECT * FROM pos_wallets WHERE phone = ?",
-        [normalizedParentPhone],
-      );
-      const parentCurrentBalance = (parentWallet?.balance || 0) - (await dangGiu({ queryOne }, normalizedParentPhone, phien?.id));
+      const parentCurrentBalance = await khaDungVi({ queryOne }, normalizedParentPhone, { boQua: phien?.id || 0, khongQua: khongQuaDon });
 
       if (parentCurrentBalance < parent_balance_amount) {
         return res.status(400).json({
@@ -1018,17 +1016,19 @@ async function taoDonGoc(req, res, phien = null) {
     // ─── LOY-1 Gói 2: chuẩn bị cộng điểm (mọi tính toán NGOÀI transaction) ───
     // Đọc cấu hình + tính điểm + tính hạn TRƯỚC khi mở tx. Trong tx chỉ còn 1 INSERT đã kiểm sẵn
     // → một lỗi điểm KHÔNG BAO GIỜ rollback được một ca bán thật.
-    let diemTao = null;
+    let diemTao = null, cauHinhDiem = null, coDiem = false;
     const tienHangDiemDon = tienHangDiem(orderItems, total - phiKhachTra, true);   // DIEM-MON-1: lưu vào đơn — mọi lối cộng / trừ điểm đọc số này; Q22: đơn mới giam_mon_thuong = 1
     try {
       // F2: đơn có giảm flash → KHÔNG cộng điểm (đơn chỉ mua món thường vẫn cộng bình thường).
       // P22-23: chỉ đơn THU ĐỦ lúc tạo (`finalPaymentStatus` máy chủ tự quyết theo nợ, ở trên) — đơn còn nợ cộng ở pay-debt khi thu đủ.
-      if (phone && finalPaymentStatus === 'paid' && !flashApplied) diemTao = await tinhDiemDon(tienTinhDiem({ cash_amount, transfer_amount, shipping_fee: phiKhachTra, total, balance_amount: actualBalanceAmount, parent_balance_amount: actualParentBalanceAmount, tien_hang_diem: tienHangDiemDon }), now);
+      // VI-QUA-1 (B5): số điểm tính TRONG giao dịch ngay sau khi trừ ví (biết chắc phần quà — không ước, không đua); ở đây chỉ đọc cấu hình.
+      // NAP-1 (E): lúc nạp KHÔNG tích điểm (goiNap) — điểm tính khi khách tiêu tiền trong tài khoản.
+      coDiem = !!(phone && finalPaymentStatus === 'paid' && !flashApplied && !goiNap);
+      if (coDiem) cauHinhDiem = await docCauHinhDiem();
     } catch (loyPrepErr) {
       console.error('⚠️ LOY-1: lỗi chuẩn bị điểm (bỏ qua, không ảnh hưởng đơn):', loyPrepErr.message);
-      diemTao = null;
+      coDiem = false;
     }
-    if (goiNap) diemTao = null;   // NAP-1 (E): lúc nạp KHÔNG tích điểm — điểm tính khi khách tiêu tiền trong tài khoản
 
     const tx = await beginTransaction();
     let orderId;
@@ -1048,6 +1048,7 @@ async function taoDonGoc(req, res, phien = null) {
       //    lại riêng rồi `SET balance = ?`). Làm TRƯỚC khi ghi đơn: thiếu → rollback, 400 trước khi đụng mã đơn. Dòng sổ gắn
       //    order_id ngay sau khi có đơn (bước 1).
       const dongSo = [];
+      let quaDon = 0;
       for (const tru of [
         actualBalanceAmount > 0 && phone && { phone, ten: customer_name || null, soTien: actualBalanceAmount,
           ghiChu: "Thanh toán đơn hàng " + orderCode, nhan: "Số dư", khach: true },
@@ -1055,13 +1056,21 @@ async function taoDonGoc(req, res, phien = null) {
           soTien: actualParentBalanceAmount, ghiChu: `Trừ cho KH: ${customer_name || phone} - Đơn ${orderCode}`, nhan: "Số dư mẹ" },
       ].filter(Boolean)) {
         const r = await ghiVi(tx, { phone: tru.phone, ten: tru.ten, loai: "purchase", soTien: -tru.soTien,
-          ghiChu: tru.ghiChu, nguoi: req.user.username, luc: now, cot: "total_spent", soCot: tru.soTien, khongAm: true });
+          ghiChu: tru.ghiChu, nguoi: req.user.username, luc: now, cot: "total_spent", soCot: tru.soTien, khongAm: true, khongQua: khongQuaDon });
         if (r.thieu) {
           await tx.rollback();
           return res.status(400).json({ error: `${tru.nhan} không đủ. Khả dụng: ${r.khaDung.toLocaleString()}đ`, code: "SO_DU_KHONG_DU" });
         }
         if (tru.khach) balanceAfter = r.sau;
         dongSo.push(r.id);
+        quaDon -= r.qua || 0;   // VI-QUA-1: phần quà (âm) của khoản trừ → đơn lưu phần trả bằng quà
+      }
+      try {   // VI-QUA-1 (B5): điểm trên tiền trả trừ phần quà — phép tính thuần; lỗi điểm không rollback đơn (LOY-1)
+        if (coDiem) diemTao = await tinhDiemDon(tienTinhDiem({ cash_amount, transfer_amount, shipping_fee: phiKhachTra, total, balance_amount: actualBalanceAmount,
+          parent_balance_amount: actualParentBalanceAmount, tien_hang_diem: tienHangDiemDon, qua_amount: quaDon }), now, cauHinhDiem);
+      } catch (loyErr) {
+        console.error('⚠️ LOY-1: lỗi tính điểm (bỏ qua, không ảnh hưởng đơn):', loyErr.message);
+        diemTao = null;
       }
 
       // GOI-1 (A2): từng loại không vượt số đã cài — đếm trong CÙNG giao dịch với phép trừ lượt tổng (P26c A2, bên dưới), TRƯỚC
@@ -1085,9 +1094,9 @@ async function taoDonGoc(req, res, phien = null) {
           parent_phone, parent_balance_amount,
           cash_received, change_amount,
           payment_status, due_date,
-          customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong,
+          customer_package_id, tien_hang_diem, giam_ship, giam_mon_thuong, qua_amount,
           status, notes, created_by, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'completed', ?, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 'completed', ?, ?, ?)`,
         [
           orderCode, phone || null, customer_name || "Khách lẻ",
           subtotal, totalDiscountAmount, discount_reason || null, total,
@@ -1100,7 +1109,7 @@ async function taoDonGoc(req, res, phien = null) {
           normalizedParentPhone || null, actualParentBalanceAmount,
           cash_received || 0, change_amount || 0,
           finalPaymentStatus, due_date || null,
-          customer_package_id || null, tienHangDiemDon, giamShip,
+          customer_package_id || null, tienHangDiemDon, giamShip, quaDon,
           notes || null, req.user.username, now,
         ],
       );

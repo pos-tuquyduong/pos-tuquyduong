@@ -308,7 +308,7 @@ async function main() {
     await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
       VALUES (?, ?, 'Mẫu', 1000, NULL, ?, datetime('now', '+7 hours', '+300 days'))`, [SDT, hang, getNow()]);
     await giaGoi();
-    const viSauDangKy = await db.queryOne('SELECT balance, qua FROM pos_wallets WHERE phone = ?', [SDT]);
+    const viSauDangKy = await db.queryOne('SELECT * FROM pos_wallets WHERE phone = ?', [SDT]);   // * : kho gốc chưa có cột qua → đỏ, không sập
     k('v27: khách mẫu đăng ký mới qua xac-minh (quà chào mừng bật 30.000) → ví có đúng 30.000 toàn quà', Number(viSauDangKy?.balance) === 30000
       && Number(viSauDangKy?.qua) === 30000, JSON.stringify(viSauDangKy || null));
     await db.run('INSERT INTO pos_wallets (phone, balance) VALUES (?, 80000) ON CONFLICT(phone) DO UPDATE SET balance = balance + 80000', [SDT]);   // v27: ví đã có quà
