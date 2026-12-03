@@ -16,8 +16,8 @@ Mọi chỗ đọc giờ (`/api/kh/gio-hoat-dong` routes/kh/index.js:151 và `ki
 
 Giả định (không có trong phiếu, chọn an toàn, ghi lại cho chủ quán): **báo trước = 0 nghĩa là tắt**; `{ly_do}` rỗng thì câu tự bỏ khoảng trắng thừa; câu báo để trống = không báo.
 
-Ước lượng: `gioHoatDong.js` ~+60 dòng, `database.js` +3, `GioHoatDong.jsx` ~+70, hợp đồng +6, bài thử ~250. Thực tế đo sau vòng sửa 3 bằng `git diff --numstat bf1c327^ HEAD`: code ròng 173 dòng (server 65 + màn 47 + hàm thuần màn 60 + database 1; ngân sách ~150, vượt 15%),
-bài thử `thu_NGHILE1.js` 401 dòng (ngân sách ~250, vượt 60%) + `dot_bien.py` 234 dòng. Vượt vì: ca ngưỡng ngay-trên / ngay-dưới (K3), luồng dữ liệu cũ production (K5),
+Ước lượng: `gioHoatDong.js` ~+60 dòng, `database.js` +3, `GioHoatDong.jsx` ~+70, hợp đồng +6, bài thử ~250. Thực tế đo sau vòng sửa 4 bằng `git diff --numstat bf1c327^ HEAD`: code ròng 173 dòng (server 65 + màn 47 + hàm thuần màn 60 + database 1; ngân sách ~150, vượt 15%),
+bài thử `thu_NGHILE1.js` 426 dòng (ngân sách ~250, vượt 70%) + `dot_bien.py` 247 dòng. Vượt vì: ca ngưỡng ngay-trên / ngay-dưới (K3), luồng dữ liệu cũ production (K5),
 ba vòng soát đòi thêm ca gộp kỳ / dữ liệu hỏng / hàm thuần của màn; mỗi ca thêm ở các vòng sửa có đột biến gỡ ra là BẮT (xem bảng ở `trang_thai.md`); phần giao diện thuần (nút, ô nhập) không có ca — xem CHƯA KIỂM.
 
 ## Ca thử ↔ Nghiệm thu (bài `cong_cu/thu_NGHILE1.js`)
