@@ -336,3 +336,153 @@ BÀI HỌC:
 - `thu_DOIDIEM1.js` 59/59 trên HEAD; bằng chứng đỏ chạy lại: `SỐ CA cong_cu/thu_DOIDIEM1.js: 59` (gốc 9835d23 đỏ), 10 bài đỏ trên gốc · xanh trên HEAD.
 - Nghi ngờ chuyển sang Phát hiện (không đổi hành vi trong phiếu): bước 050 sửa thẳng; tiền CK về muộn (ghi lại cho đúng); chữ lỗi giuCho/orders cho voucher
   `hoan_diem`; hoàn chạy 3 lượt mỗi lần mở hồ sơ + nối `UPPER(code)`; đối soát kho quà hiện vật.
+
+- Đột biến trọn bộ sau vòng sửa 2: `python3 viec/DOI-DIEM-1/dot_bien.py` → ĐỐI CHỨNG 59/0 · TỔNG 35 · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0 (+2 đua CHƯA KIỂM).
+
+## Soát vòng 3 (/ra-soat, agent độc lập — chép nguyên văn)
+
+```
+KHÔNG ĐẠT
+
+Tóm tắt: Sáu lỗi của vòng 2 đã được sửa thật. Mình chạy lại sáu đột biến đó và bài thử bắt đủ 6/6 (đối chứng 59/0). Bản dist build lại ra đúng `index-DgbYzfYF.js`, khớp src. Mình tự dựng thêm 18 đột biến. Có một lỗ ĐỤNG ĐIỂM: xoá điều kiện "đúng SĐT" trong hàm hoàn điểm quà quá hạn thì bài thử vẫn XANH trọn 59/59. Nếu lỗi đó lên quầy, mỗi lần đọc điểm của khách A sẽ hoàn quà quá hạn của MỌI khách vào điểm của A, và phép đối soát I8 mới cũng không bắt được. Code máy chủ hiện đúng, chỉ thiếu bài thử và phép đối soát. Nhưng đây là việc đụng điểm ở vòng cuối, nên theo LUAT §6.5 phải dừng và ghi `## Câu hỏi`, không tự sửa ở vòng 4.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/doiQua.js:37 (`WHERE d.customer_phone = ? AND d.hoan_luc IS NULL AND d.het_han < ?`) — bài thử không khoá vế lọc SĐT của hoanQuaHetHan — K3 — ĐỤNG ĐIỂM (code đúng, bài thử thiếu).
+   - Đột biến S3-HOAN-bo-loc-sdt: đổi `d.customer_phone = ?` thành `? IS NOT NULL` → SỐNG, ĐẠT 59 · HỎNG 0.
+   - Dòng :49–50 ghi `hoan_qua` bằng `phone` của người đang đọc, không bằng `d.customer_phone`. Khi bỏ vế lọc, điểm của B bị cộng vào A.
+   - Sửa: thêm ca "A và B cùng có quà quá hạn; đọc điểm A chỉ hoàn quà của A, B vẫn chờ, tới lượt đọc B mới hoàn cho B" + đột biến bỏ vế SĐT. Nên ghi luôn `d.customer_phone` vào dòng hoàn cho chắc.
+2. cong_cu/gia_lap/bat_bien.js:224–229 (I8, vế `hoan_qua`) — chỉ so số phiếu (`so_phieu`) và số điểm, KHÔNG so SĐT của dòng điểm với SĐT của phiếu — K4 — ĐỤNG ĐIỂM (đối soát thật ở production dùng chính phép này: doiSoat.js:19).
+   - Phép anh em I12 có so `r.sdt_tx !== r.sdt` (bat_bien.js:304); phép mới thiếu.
+   - Vế `redeem` của quà hiện vật (bat_bien.js:211–214) cũng không so SĐT.
+   - Vì vậy lỗi 1 mà xảy ra thật thì màn Đối soát vẫn XANH.
+3. server/utils/doiQua.js:174 (`het_han >= ?` trong giaoQua) — thiếu ca "giao đúng NGÀY CUỐI hạn → 200" — K3 — NHẸ. Đột biến `>=` → `>` SỐNG: ngày cuối quầy không giao được, mà máy cũng chưa hoàn điểm.
+4. server/routes/rewards.js:131 (PUT, kiểm `conHopLe`) — không ca nào khoá — K3 — NHẸ. Đột biến bỏ kiểm SỐNG; khi đó PUT nhận "còn" âm hoặc dạng "1e2". POST thì đã có đột biến VS-CON-number-tran.
+5. client/src/components/DoiQua.jsx:80 (lọc `trang_thai === 'cho_nhan'`) — B4f chỉ dò chuỗi, không khoá bộ lọc — K3 — NHẸ. Đột biến lọc theo `loai === 'hien_vat'` SỐNG: quà đã giao hoặc đã hoàn vẫn hiện trong "Quà chờ nhận", kèm nút "Đã giao quà".
+
+NGHI NGỜ:
+- server/utils/doiSoat.js:247–248: KHOA của I8 không có mẫu cho dòng lệch mới "dòng hoan_qua #…". phanLoai (doiSoat.js:274) xếp nó "không rõ ngày" → ĐỎ ở MỌI kỳ, mãi mãi. Cách này an toàn (không giấu lỗi) nhưng ồn. Đầu file doiSoat.js:9 dặn "đổi chữ mô tả trong bat_bien.js thì cập nhật KHOA". doiSoat.js nằm ngoài Phạm vi → ghi Phát hiện.
+- Đột biến S3-TX-commit-het-qua (commit thay rollback khi hết quà) SỐNG nhưng tương đương: trước câu đó giao dịch chưa ghi gì (doiQua.js:129–132). Không tính là lỗi.
+- Khách chỉ có ở SX, chưa có dòng pos_customers: kiemPin trả CHUA_CO_PIN, rồi datPin trả KHACH_KHONG_TON_TAI (pinKhach.js) → không đổi quà được ở quầy. Chưa kiểm xem dữ liệu thật có khách như vậy đang giữ điểm không.
+- Các nghi ngờ vòng 2 đã chuyển sang Phát hiện (sửa thẳng bước 050, CK về muộn, chữ lỗi giuCho/orders, nối `UPPER(code)`, đối soát kho quà hiện vật): vẫn đúng như mô tả, không có gì mới.
+
+NGHIỆM THU: 10/13 · mục thiếu:
+- D2 một phần: 35/35 đột biến có sẵn đều BẮT (theo trang_thai; mình chạy lại 6 cái của vòng 2), nhưng chỗ vá "hoàn đúng SĐT" chưa có đột biến (lỗi 1).
+- D3 chưa tới bước (cong.js, /soat-bao-mat, npm test).
+- D4 chưa tới bước (thử tay của chủ quán).
+- A1, A2, B1, B2, B3, B4, B5, C1, C2, D1: có đủ ca. B4f đã neo đúng chuỗi JSX (thu_DOIDIEM1.js:526–527). C1f đã có (:507–510).
+
+Theo thứ tự soát:
+1. K3:
+   - `node cong_cu/thu_DOIDIEM1.js` → ĐẠT 59 · HỎNG 0.
+   - `dot_bien.py` với 6 tên vòng 2 → ĐỐI CHỨNG 59/0, BẮT 6/6.
+   - 18 đột biến của mình (/tmp/claude-0/-home-user-pos-tuquyduong/0ba09907-42b4-5f1c-9a51-df732c368a39/scratchpad/db3.py và /tmp/claude-0/-home-user-pos-tuquyduong/0ba09907-42b4-5f1c-9a51-df732c368a39/scratchpad/db3b.py): 13 BẮT, 5 SỐNG (trong đó 1 tương đương). BẮT gồm: hoàn sai số điểm, hoàn hiện vật đã giao, `>=` → `>` trong câu ghi trừ điểm, hiện quà còn 0, trạng thái hoan_diem, giao bất kể loại, App đọc / đổi theo SĐT khách khác, voucher đang giữ, vai PIN của /redeem, bỏ hạn khi giao, hạn hiện vật +1, bỏ ma_bam ở giao diện.
+2. K4:
+   - Ghi `con`: 4 chỗ (rewards.js POST/PUT, doiQua.js:131, :54), đã xử lý.
+   - Đổi trạng thái voucher: doiQua.js:46 và orders.js:1208/:1224 dùng chung điều kiện `status = 'available'`.
+   - Lọc SĐT khi hoàn (doiQua.js:37) và khi kiểm ma_bam (:129, :166): code đúng, nhưng chỗ :37 chưa có bài thử.
+   - So SĐT trong bất biến: I12 có, I8 vế hoan_qua và vế hiện vật thì không (lỗi 2).
+3. K5: App cũ dùng khoá dịch vụ, App mới không PIN (chủ quán 15:57), quầy có PIN, giả lập (kich_ban.js:61–65), voucher đang giữ cho phiên chuyển khoản, điểm vừa bằng giá quà (B2k) — không thấy luồng hợp lệ nào bị chặn oan.
+4. K1:
+   - Câu trong trang_thai "6/6 BẮT · 59/0" khớp lần chạy của mình.
+   - Chú thích bat_bien.js:203–204, :283–285 nay trỏ đúng doiQua / BALANCE_SQL / mauTuQua.
+   - Hợp đồng v27 khớp code (kh/index.js:302–327); `thu_HOPDONG_KH` 134 đạt · 0 hỏng.
+5. Đường tiền / điểm:
+   - Giá điểm máy chủ tự tra (doiQua.js:113–116).
+   - Kiểm đủ điểm nằm ngay trong câu INSERT (:134–138), cùng công thức với BALANCE_SQL (diemKhach.js:10–14).
+   - Dòng `hoan_qua` không hạn triệt đúng dòng `redeem` không hạn. Mình tính tay ca điểm tích hết hạn sau khi đổi: số dư ra giống hệt như khi không đổi, không sinh điểm vĩnh viễn.
+   - Hoàn và giao loại trừ nhau theo hạn (`<` và `>=`) và theo điều kiện trong câu ghi.
+6. P1: client/src và client/dist cùng commit 1953b9fd. Mình chạy `npm run build -- --outDir <scratchpad>` → ra `index-DgbYzfYF.js`, trùng tên với client/dist/index.html → dist KHỚP src.
+7. Nghiệm thu: như trên.
+8. Đơn giản + đối soát: vẫn như vòng 2 (mỗi lần mở hồ sơ hoàn 3 lượt, nối bảng bằng `UPPER(code)`, `loi()` còn nhánh `: 400` thừa, sửa "còn" không có nhật ký). Thêm: dòng lệch hoan_qua đỏ ở mọi kỳ (NGHI NGỜ 1).
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test`, `--day-du` trọn bộ, `node tu_chay/cong.js chay`, `/soat-bao-mat`.
+- Chưa chạy lại trọn 35 đột biến (chỉ 6 cái của vòng 2 + 18 cái của mình).
+- Hai đột biến đua trên Turso thật.
+- Thử tay trên điện thoại.
+- Chưa đọc mục G của CHECKLIST_CODE.md lượt này.
+
+BÀI HỌC:
+- KHOÁ (điểm): hàm ghi điểm cho "chủ của dòng" mà lấy SĐT từ THAM SỐ (không từ dòng) phải có ca có hai khách cùng đủ điều kiện, và đột biến bỏ vế lọc SĐT. Ghi điểm theo cột của chính dòng (`d.customer_phone`), không theo tham số.
+- NGUYÊN TẮC (K4): thêm một vế mới vào bất biến đối soát thì chép đủ các phép của vế anh em (I12 so SĐT → vế hoan_qua / hiện vật cũng phải so SĐT), và thêm mẫu KHOA ngày ở doiSoat.js cho câu lệch mới.
+- KHOÁ (giao diện): bộ lọc danh sách (`filter`) cũng là hành vi — cần một ca hoặc đột biến đổi điều kiện lọc, không chỉ dò chuỗi tiêu đề.
+```
+
+## Soát bảo mật (/soat-bao-mat — chép nguyên văn; trước lọc 0 lỗ hổng · sau lọc 0, không cần bước lọc)
+
+## Không tìm thấy lỗ hổng (soát bảo mật DOI-DIEM-1, mốc 9835d23^..HEAD = 64a30f39)
+
+Mình chỉ đọc code, không sửa file, không commit. Không có chỗ nào đạt mức tin cậy trên 7/10 để báo là lỗ hổng.
+
+### Những gì đã kiểm (file:dòng, đọc ở HEAD)
+
+**1. Cửa của App khách `/api/kh/qua*`** — `server/routes/kh/index.js:304-327`
+- Ba route (`GET /qua`, `POST /qua/:id/doi`, `GET /qua-da-doi`) nằm sau `router.use(xacThucKhach)` ở dòng 216.
+- Cả ba chỉ lấy SĐT từ `req.khach.phone`, tức là từ token khách. Thân yêu cầu chỉ được đọc `ma_bam`, nên khách A không đổi hay đọc được quà của khách B.
+- `chiVoucher: true` làm quà hiện vật bị chặn trên App (`doiQua.js:115` trả 403 `QUA_DOI_O_QUAY`).
+- App đổi voucher không cần PIN (`canPin: false`). Đây là quyết định chủ quán đã ghi (15:57), có token khách thay cho PIN.
+
+**2. Đổi quà ở quầy** — `server/routes/loyalty.js`
+- `POST /doi-qua` dùng `authenticate` và `canPin: true`.
+- `POST /redeem` dùng `authenticateServiceOrUser`. Nhân viên đăng nhập bằng JWT phải có PIN khách; chỉ khoá dịch vụ của App cũ là không cần, giống trước PR. PR này siết chặt hơn: trước đây nhân viên đổi quà không cần PIN.
+- `GET /qua/:phone` chỉ cho nhân viên (`authenticate`). Mã voucher trả ra vốn đã lộ sẵn qua `/vouchers/:phone`, nên không có chỗ lộ mới.
+
+**3. PIN 4 số có giới hạn số lần sai không** — `server/utils/pinKhach.js` (hàm `kiemPin`)
+- Có. Lượt thử được giữ chỗ bằng một câu ghi có điều kiện trước khi so bcrypt. Sai 5 lần thì khoá 15 phút (trả 423).
+- Gửi nhiều yêu cầu cùng lúc cũng chỉ được so tối đa 5 lượt.
+- `doiQua.js:119` kiểm đúng dạng 4 chữ số trước khi so. PIN không bị ghi vào log hay câu trả.
+
+**4. Máy chủ tự tính điểm, không tin số máy khách gửi** — `server/utils/doiQua.js:113-151`
+- Giá điểm lấy từ `pos_reward_catalog`; thân yêu cầu chỉ mang `reward_id`.
+- Câu kiểm "đủ điểm" nằm ngay trong câu INSERT (dòng 134-138), dùng cùng điều kiện còn hạn với `BALANCE_SQL` ở `diemKhach.js`, rồi kiểm `changes`.
+- Số quà hiện vật còn lại bị trừ có điều kiện `con > 0` (dòng 131).
+- Trừ điểm, phát voucher hoặc ghi phiếu đều trong một giao dịch.
+- Chống bấm đôi bằng `ma_bam`, gắn theo từng khách (dòng 129, 166 và ràng buộc UNIQUE ở `server/nang_cap/050_doi_diem.js`).
+
+**5. Hoàn điểm quà quá hạn khi đọc** — `server/utils/doiQua.js:35-63`
+- Voucher chỉ chuyển sang `hoan_diem` bằng câu ghi có điều kiện `status = 'available'`, kiểm `changes`. Vì vậy đơn dùng voucher và lần hoàn điểm loại trừ nhau.
+- Voucher đang được giữ cho phiên chuyển khoản thì bỏ qua (`voucherDangGiu`).
+- Dòng `pos_doi_qua` chỉ đánh dấu hoàn một lần (`hoan_luc IS NULL`, kiểm `changes`).
+- `server/utils/voucherCode.js:117` từ chối voucher ở trạng thái `hoan_diem`. Không thấy đường nào hoàn hai lần hoặc vừa dùng vừa hoàn.
+
+**6. Đánh dấu đã giao quà** — `server/utils/doiQua.js:172-177`
+- Câu ghi có điều kiện: chỉ phiếu hiện vật, chưa nhận, chưa hoàn, còn hạn. Bấm lần hai trả 409.
+- Chỉ nhân viên gọi được; nhân viên là người được tin trong mô hình của quầy.
+
+**7. Thêm / sửa quà** — `server/routes/rewards.js`
+- Vẫn cần `checkPermission('manage_promotions')`.
+- Số quà còn lại (`con`) phải là số nguyên ≥ 0 (`conHopLe`).
+- Loại quà không đổi được sau khi tạo; quà hiện vật lưu trị giá giảm = 0.
+
+**8. Lộ lỗi nội bộ**
+- Lỗi máy chủ ở `loyalty.js` đi qua `loiGhi` (`loiMay`), ở `/api/kh` đi qua `loiMayChu`. Thông báo lỗi nội bộ chỉ ghi log, không trả cho người dùng.
+
+**9. SQL injection**
+- Mọi câu SQL mới đều dùng tham số `?`. Riêng `LIMIT ${SO_PHIEU_DA_DOI}` ghép hằng số 100 cố định, không phải dữ liệu người dùng.
+
+**10. Các file còn lại**
+- `server/nang_cap/050_doi_diem.js`, `server/routes/backup.js` (sổ đổi quà không được khôi phục), `server/routes/registrations.js`, `server/utils/donThu.js` chỉ thêm tên bảng mới vào danh sách sẵn có. Không mở đường vào mới.
+- `client/src/components/DoiQua.jsx` gọi máy chủ qua `api.js`, không dùng `dangerouslySetInnerHTML`.
+
+### Ghi chú, không phải lỗ hổng
+- Quà quá hạn hoàn lại thành dòng điểm không có hạn. Mình đã tính sổ: dòng trừ khi đổi và dòng hoàn bù trừ nhau, nên khách không lời thêm điểm. Đây là thiết kế đã ghi ở phần đầu `doiQua.js`.
+- `/redeem` gọi bằng khoá dịch vụ vẫn không cần PIN, giống trước PR. Khoá dịch vụ nằm ở biến môi trường, được coi là tin cậy.
+
+SOÁT BẢO MẬT: ĐẠT (0 lỗ hổng)
+
+## Câu hỏi (03.12.2026 — DỪNG theo LUAT §6.5: hết 3 vòng soát, lần cuối còn lỗi ĐỤNG ĐIỂM)
+Lỗi 1–2 của vòng 3 đụng điểm nên máy KHÔNG tự làm vòng sửa 4. Code máy chủ hiện ĐÚNG (người soát xác nhận; soát bảo mật 0 lỗ hổng) —
+thiếu là bài thử và phép đối soát. Đề xuất của máy, bạn chỉ cần trả lời "CÓ" để máy làm vòng sửa 4 trong phiếu này:
+- **Q6.** Vòng sửa 4 gồm:
+  (a) ca "khách A và B cùng có quà quá hạn: đọc điểm A chỉ hoàn quà của A, B còn chờ; đọc B mới hoàn cho B" + đột biến bỏ vế lọc SĐT;
+  ghi dòng hoàn bằng SĐT của CHÍNH phiếu (`d.customer_phone`) thay vì SĐT người đang đọc — không đổi hành vi hiện tại, chỉ khoá chắc hơn;
+  (b) I8 (`bat_bien.js`, dùng ở màn Đối soát) so SĐT dòng điểm với SĐT phiếu cho vế `hoan_qua` và vế quà hiện vật, như I12 đã làm;
+  (c) ba lỗi NHẸ: ca giao quà đúng ngày cuối hạn → 200; ca PUT sửa "Còn" nhận "-1" / "1e2" → 400; đột biến bộ lọc "Quà chờ nhận".
+- **Q7.** `server/utils/doiSoat.js` (NGOÀI Phạm vi): dòng lệch mới "dòng hoan_qua #…" không có mẫu ngày trong KHOA → nếu có lệch thật, màn Đối soát
+  báo đỏ ở MỌI kỳ (an toàn, không giấu, nhưng ồn). Đề xuất: KHÔNG làm trong phiếu này — để phiếu sau (chỉ xảy ra khi đã có lỗi thật).
+
+## Chưa chạy vì DỪNG
+- `node tu_chay/cong.js chay . 9835d23^ HEAD viec/DOI-DIEM-1` — CHƯA chạy trên HEAD cuối (lần chạy trên bản trước vòng 2 đã dừng giữa chừng vì lạc HEAD).
+  Chạy sau vòng sửa 4.
+- Báo cáo 7 mục + `## Bài học` + `HEAD ĐÃ KIỂM`: viết sau vòng sửa 4.
+
