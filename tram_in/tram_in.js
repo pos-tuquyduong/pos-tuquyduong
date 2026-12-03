@@ -13,10 +13,12 @@ const V = require('./ve');
 
 const NHIP_TOI_DA_GIAY = 15;          // A3: báo trạng thái ít nhất 15 giây một lần
 const NHIP_MAC_DINH_GIAY = 5;
-const CHO_POS_MS = 15000;
-const CHO_SAU_IN_MS = 1500;
-const BAO_XONG_SO_LAN = 4;            // báo kết quả một lệnh: thử tối đa chừng này lần, cách nhau BAO_XONG_CHO_MS (tổng < 120 s máy chủ chờ)
-const BAO_XONG_CHO_MS = 3000;           // in xong chờ chút rồi hỏi lại máy (hết giấy giữa chừng)
+const CHO_POS_MS = 15000;              // một lần gọi POS chờ tối đa chừng này
+const CHO_SAU_IN_MS = 1500;           // in xong chờ chút rồi hỏi lại máy (hết giấy giữa chừng)
+// Báo kết quả một lệnh: thử tối đa BAO_XONG_SO_LAN lần, cách nhau BAO_XONG_CHO_MS. Xấu nhất 3 × 15 s + 2 × 2 s = 49 s — cộng thời gian vẽ + in
+// vẫn dưới 120 s máy chủ chờ một lệnh "đang in" (DANG_IN_TOI_DA_GIAY). Quá giờ thì máy chủ đã chuyển lệnh thành LỖI, lần báo sau nhận 409 — dừng.
+const BAO_XONG_SO_LAN = 3;
+const BAO_XONG_CHO_MS = 2000;
 
 const [pos, thuMuc] = [String(process.argv[2] || '').replace(/\/+$/, ''), process.argv[3]];
 const co = (ten) => process.argv.slice(4).find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3);

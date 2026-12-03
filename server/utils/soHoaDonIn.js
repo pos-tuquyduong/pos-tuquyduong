@@ -21,4 +21,9 @@ async function ghiLogHoaDon({ order_id, order_code, invoice_number, paper_size =
   return r.lastInsertRowid;
 }
 
-module.exports = { soHoaDonKeTiep, ghiLogHoaDon };
+/** Số lần đã in bill của đơn (dòng nhật ký còn hiệu lực) — nguồn của "IN LẠI · LẦN n" (client/src/utils/hoaDon.js soLanInLai). */
+async function demLanIn(orderId) {
+  return Math.round(Number((await queryOne('SELECT COUNT(*) AS n FROM pos_invoice_logs WHERE order_id = ? AND is_deleted = 0', [orderId]))?.n) || 0);
+}
+
+module.exports = { soHoaDonKeTiep, ghiLogHoaDon, demLanIn };

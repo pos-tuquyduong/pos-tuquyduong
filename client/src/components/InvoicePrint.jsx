@@ -17,6 +17,7 @@
  * - nhomTheoMa: bảng mã món → nhóm nếu nơi gọi đã có; không có thì tự tải
  * - epTrinhDuyet: true → in qua trình duyệt kể cả khi trạm in đang bật (nút "In bằng máy này" ở màn Trạm in — P17 B3)
  * - chiLoai: mảng loại tờ chọn sẵn (thay cờ bật của cài đặt) — "In bằng máy này" chỉ in đúng các tờ đang chờ
+ * - chiLy: mảng ly in tem (in lại) — các ly khác bỏ sẵn; onPrintComplete(code, kho, { loai, lyBo }) báo đúng tờ + ly đã in
  *
  * HD-1: bill vẽ từ GET /api/pos/hoa-don/:id (một cửa dữ liệu, cùng số lúc mua và lúc in lại) — 2 tờ GIAO KHÁCH / LƯU QUẦY
  * (cài đặt `invoice_so_to`). Cửa lỗi / đơn không có id → rơi về bố cục cũ (InvoicePreview), việc in không bị chặn.
@@ -38,7 +39,7 @@ import InvoicePreview, { HoaDonTo } from './InvoicePreview';
 import { VungTrang, useNhomTheoMa, taiLieuIn, inQuaIframe } from './InPhieu';
 import { LOAI_IN, NHAN_LOAI, docBoIn, dungBoIn, khoHoaDon } from '../utils/inPhieu';
 import { danhSachTo, sanSangIn, soLanInLai } from '../utils/hoaDon';
-import { thanGuiTram } from '../utils/tramIn';
+import { thanGuiTram, lyBoTuChiLy } from '../utils/tramIn';
 import { api, inTramApi } from '../utils/api';
 import { hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, lyDoLoi } from './thongBaoKho.js';   // BAO-1a
@@ -166,6 +167,7 @@ export default function InvoicePrint({
   nhomTheoMa: nhomBietSan,
   epTrinhDuyet = false,
   chiLoai,
+  chiLy,
   onClose,
   onPrintComplete
 }) {
@@ -195,6 +197,7 @@ export default function InvoicePrint({
   const viec = tatCa.filter((v) => chon[v.loai]).map((v) => (v.loai === 'tem' && lyBo.size && soTemMotBan
     ? { ...v, trang: v.trang.filter((_, i) => !lyBo.has((i % soTemMotBan) + 1)) } : v)).filter((v) => v.trang.length);
   const dungTram = !!tram?.bat && !!order?.id;
+  useEffect(() => { if (chiLy) setLyBo(lyBoTuChiLy(chiLy, soTemMotBan)); }, [chiLy, soTemMotBan]);
 
   useEffect(() => {
     if (epTrinhDuyet) return undefined;
@@ -388,7 +391,7 @@ export default function InvoicePrint({
     if (dungTram) {
       const ok = await guiTram();
       setPrinting(false);
-      if (ok && onPrintComplete) onPrintComplete(order.code, paperSize);
+      if (ok && onPrintComplete) onPrintComplete(order.code, paperSize, { loai: viec.map((v) => v.loai), lyBo });
       return;
     }
 
@@ -412,7 +415,7 @@ export default function InvoicePrint({
 
     if (!loi.length) baoXong(inLai ? `Đã gửi lệnh in lại hóa đơn ${order.code}` : `Đã gửi lệnh in hóa đơn ${order.code}`);   // trình duyệt không phân biệt in và huỷ ở hộp in → chỉ nói đã gửi lệnh
     if (!loi.length && onPrintComplete) {
-      onPrintComplete(order.code, paperSize);
+      onPrintComplete(order.code, paperSize, { loai: viec.map((v) => v.loai), lyBo });
     }
   };
 

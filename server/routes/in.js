@@ -94,7 +94,10 @@ router.post('/lenh/:id/in-lai', authenticate, lam(async (req, res) => {
 router.post('/in-tay', authenticate, lam(async (req, res) => {
   const id = soId(req.body?.order_id);
   if (!id) return res.status(400).json({ error: 'Thiếu mã đơn', code: 'DU_LIEU_KHONG_HOP_LE' });
-  return res.json({ success: true, so_lenh: await H.inTay(id, nguoi(req)) });
+  const ds = req.body?.lenh_ids;
+  const ids = Array.isArray(ds) ? [...new Set(ds.map(soId))] : [];
+  if (!ids.length || ids.length > 50 || ids.some((x) => !x)) return res.status(400).json({ error: 'Chọn đúng các lệnh đã in bằng máy này', code: 'LENH_SAI' });
+  return res.json({ success: true, so_lenh: await H.inTay(id, ids, nguoi(req)) });
 }));
 router.post('/tam-dung-app', authenticate, lam(async (req, res) => {
   if (typeof req.body?.tam_dung !== 'boolean') return res.status(400).json({ error: 'Thiếu tam_dung (true / false)', code: 'DU_LIEU_KHONG_HOP_LE' });

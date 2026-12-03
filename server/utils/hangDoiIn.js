@@ -7,7 +7,7 @@
  */
 const { query, queryOne, run } = require('../database');
 const { getNow, truGiay, soHdCuaMa } = require('./helpers');
-const { soHoaDonKeTiep, ghiLogHoaDon } = require('./soHoaDonIn');
+const { soHoaDonKeTiep, ghiLogHoaDon, demLanIn } = require('./soHoaDonIn');
 
 const LOAI = ['bill', 'tem', 'pha_che'];
 const MAY_CUA = { bill: 'bill', tem: 'tem', pha_che: 'pc' };   // loại tờ → máy in (chế độ 3 máy: phiếu pha chế ra máy bill thứ hai ở chỗ pha)
@@ -15,11 +15,14 @@ const CHE_DO = [2, 3];                    // 2 máy: bill + tem · 3 máy: thêm
 const TRAM_TAT_GIAY = 30;                 // trạm im quá chừng này → "Trạm in đang tắt" (trạm báo mỗi NHIP_BAO_GIAY)
 const NHIP_BAO_GIAY = 5;                  // trạm hỏi việc + báo trạng thái máy theo nhịp này (A3: ≤ 15 s)
 const DANG_IN_TOI_DA_GIAY = 120;          // lệnh đã nhận mà trạm không báo kết quả → lỗi (có thể đã ra nửa tờ — không tự in lại)
-const SO_LIEN_TOI_DA = 3;
+const SO_LIEN_TOI_DA = 2;                 // bill: liên khách + liên lưu (client/src/utils/hoaDon.js danhSachTo)
 const TT_MAY = ['san_sang', 'het_giay', 'ket_giay', 'nap_mo', 'loi', 'mat_ket_noi'];
 const DON_CON = "o.status NOT IN ('cancelled', 'refunded')";   // cùng danh sách với utils/donApp.js DON_CON
 
 const so = (v) => Math.round(Number(v) || 0);
+/** Có lệnh SAU cùng tờ với dòng `L` (cùng đơn + loại; cùng ly, hoặc lệnh cả đơn) thoả `dk` — lệnh đó in lại thay dòng L. Dùng trong câu SQL. */
+const lenhSauCungTo = (L, dk) => `EXISTS (SELECT 1 FROM pos_lenh_in m WHERE m.order_id = ${L}.order_id AND m.loai = ${L}.loai
+  AND (m.to_so = ${L}.to_so OR m.to_so = 0) AND m.id > ${L}.id${dk ? ` AND ${dk}` : ''})`;
 const docJson = (s, macDinh) => { try { const x = JSON.parse(s || ''); return x && typeof x === 'object' ? x : macDinh; } catch { return macDinh; } };
 
 /** Dòng cấu hình trạm (id = 1); chưa có → mặc định (không khoá, 2 máy). */
@@ -34,11 +37,11 @@ const tramSong = (t) => !!t.bao_luc && t.bao_luc > truGiay(TRAM_TAT_GIAY);
 const loaiCuaCheDo = (cheDo) => (cheDo === 3 ? LOAI : ['bill', 'tem']);
 
 /** Thêm lệnh in cho MỘT tờ. lan = lớn nhất của cùng tờ + 1; lan > 1 luôn là in lại. UNIQUE → hai lượt đua chỉ một lượt ghi được. */
-async function themMot(orderId, { loai, toSo = 0, soLien = 1, inLai = false, nguon, nguoi, thayCho = null }) {
+async function themMot(orderId, { loai, toSo = 0, soLien = 1, inLai = false, nguon, nguoi, soLanIn = null }) {
   const cu = so((await queryOne('SELECT MAX(lan) AS m FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND to_so = ?', [orderId, loai, toSo]))?.m);
   const lan = cu + 1;
-  const r = await run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, thay_cho)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, loai, toSo, soLien, lan, inLai || lan > 1 ? 1 : 0, nguon, getNow(), nguoi, thayCho]);
+  const r = await run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi, so_lan_in)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [orderId, loai, toSo, soLien, lan, inLai || lan > 1 ? 1 : 0, nguon, getNow(), nguoi, soLanIn]);
   return r.changes === 1 ? Number(r.lastInsertRowid) : null;
 }
 
@@ -59,9 +62,10 @@ async function quayGuiIn(orderId, { loai, soLien, tem, inLai }, nguoi) {
   const dsTem = tem === undefined || tem === null ? [0] : Array.isArray(tem) ? [...new Set(tem)] : null;
   if (!dsTem || !dsTem.length || dsTem.some((k) => !Number.isInteger(k) || k < 0 || k > soLy)) return { loi: [400, 'TEM_SAI', 'Ly chọn in tem không có trong đơn'] };
   const ids = [];
+  const soLanIn = await demLanIn(orderId);   // chốt MỘT lần cho cả lượt: mọi tờ cùng "LẦN n"
   for (const l of chon) {
     for (const toSo of l === 'tem' ? dsTem : [0]) {
-      const id = await themMot(orderId, { loai: l, toSo, soLien: l === 'bill' ? lien : 1, inLai: !!inLai, nguon: 'quay', nguoi });
+      const id = await themMot(orderId, { loai: l, toSo, soLien: l === 'bill' ? lien : 1, inLai: !!inLai, nguon: 'quay', nguoi, soLanIn });
       if (id) ids.push(id);
     }
   }
@@ -90,17 +94,18 @@ async function themDonApp(t) {
 }
 
 /**
- * Dọn hàng (chạy trước mỗi lần đọc hàng — tramNhan, tomTat): lệnh đang in mà trạm im quá DANG_IN_TOI_DA_GIAY → lỗi MAT_KET_NOI (không tự in
- * lại); lệnh chờ / lỗi của đơn đã xoá → bỏ; lệnh lỗi đã có người bấm "In lại" mà lệnh thay đã KẾT THÚC (in xong, lỗi, in tay, bỏ) → bỏ.
- * Lệnh thay còn chờ / đang in → lệnh lỗi GIỮ nguyên: thanh đỏ ở quầy còn tới khi in lại xong (B2).
+ * Dọn hàng (chạy trước mỗi lần đọc hàng — tramNhan, tomTat, kể cả khi khoá đã thu hồi): lệnh đang in mà trạm im quá DANG_IN_TOI_DA_GIAY →
+ * lỗi MAT_KET_NOI (không tự in lại); lệnh chờ / lỗi của đơn đã xoá → bỏ; lệnh lỗi mà đã có lệnh SAU cùng tờ KẾT THÚC (in xong, lỗi, in tay,
+ * bỏ) → bỏ — lệnh sau đến từ nút "In lại" hay in lại từ Lịch sử đơn đều như nhau. Lệnh sau còn chờ / đang in → lệnh lỗi GIỮ nguyên: thanh đỏ
+ * ở quầy còn tới khi in lại xong (B2).
  */
 async function donHang() {
   await run(`UPDATE pos_lenh_in SET trang_thai = 'loi', ma_loi = 'MAT_KET_NOI', xong_luc = ? WHERE trang_thai = 'dang_in' AND nhan_luc < ?`,
     [getNow(), truGiay(DANG_IN_TOI_DA_GIAY)]);
   await run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'DON_DA_XOA', xong_luc = ? WHERE trang_thai IN ('cho', 'loi')
     AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.id = pos_lenh_in.order_id)`, [getNow()]);
-  await run(`UPDATE pos_lenh_in SET trang_thai = 'bo' WHERE trang_thai = 'loi' AND xu_ly_boi IS NOT NULL
-    AND EXISTS (SELECT 1 FROM pos_lenh_in m WHERE m.thay_cho = pos_lenh_in.id AND m.trang_thai NOT IN ('cho', 'dang_in'))`);
+  await run(`UPDATE pos_lenh_in SET trang_thai = 'bo' WHERE trang_thai = 'loi'
+    AND ${lenhSauCungTo('pos_lenh_in', "m.trang_thai NOT IN ('cho', 'dang_in')")}`);
 }
 
 /** Dữ liệu để trạm VẼ đúng một lệnh — chỉ đơn của lệnh đó (khoá trạm không đọc được gì khác). */
@@ -139,7 +144,7 @@ async function tramNhan(may) {
     if ((await run("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = ? WHERE id = ? AND trang_thai = 'cho'", [getNow(), l.id])).changes !== 1) continue;
     const du = await duLieuVe(l.order_id);
     return { cau_hinh: cauHinh, lenh: { id: l.id, loai: l.loai, may: MAY_CUA[l.loai], to_so: so(l.to_so), so_lien: so(l.so_lien), lan: so(l.lan),
-      in_lai: so(l.in_lai) === 1, du_lieu: du } };
+      in_lai: so(l.in_lai) === 1, so_lan_in: l.so_lan_in === null || l.so_lan_in === undefined ? null : so(l.so_lan_in), du_lieu: du } };
   }
   return { cau_hinh: cauHinh, lenh: null };
 }
@@ -159,8 +164,8 @@ async function tramXong(id, ok, maLoi) {
 
 /**
  * "In lại" trên một lệnh (màn Trạm in) → thêm lệnh cùng tờ lần kế, nguồn QUẦY (người bấm — "Tạm dừng in đơn App" không giữ, như in lại từ
- * Lịch sử đơn). Lệnh lỗi: GIỮ loi, ghi người bấm (câu ghi có điều kiện — bấm lần hai / hai người cùng bấm → 409); donHang bỏ nó khi lệnh thay
- * kết thúc. Không thêm được lệnh thay (đua với lượt gửi khác) → trả lại cờ, nút In lại còn nguyên.
+ * Lịch sử đơn). Lệnh lỗi: GIỮ loi, ghi người bấm (câu ghi có điều kiện — bấm lần hai / hai người cùng bấm → 409); donHang bỏ nó khi lệnh mới
+ * kết thúc. Không thêm được lệnh mới (đua với lượt gửi khác) → trả lại cờ, nút In lại còn nguyên.
  */
 async function inLaiLenh(id, nguoi) {
   const l = await queryOne('SELECT * FROM pos_lenh_in WHERE id = ?', [id]);
@@ -171,15 +176,18 @@ async function inLaiLenh(id, nguoi) {
     const r = await run('UPDATE pos_lenh_in SET xu_ly_boi = ? WHERE id = ? AND trang_thai = ? AND xu_ly_boi IS NULL', [nguoi, id, 'loi']);
     if (r.changes !== 1) return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
   } else if (!['da_in', 'in_tay'].includes(l.trang_thai)) return { loi: [409, 'DANG_CHO_IN', 'Lệnh đang chờ / đang in — chưa in lại được'] };
-  const moi = await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, thayCho: laLoi ? id : null });
+  const moi = await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, soLanIn: await demLanIn(l.order_id) });
   if (!moi && laLoi) await run('UPDATE pos_lenh_in SET xu_ly_boi = NULL WHERE id = ? AND trang_thai = ?', [id, 'loi']);
   return { ids: moi ? [moi] : [] };
 }
 
-/** "In bằng máy này" (B3): mọi lệnh đang chờ của đơn → in_tay — trạm bật lại không in trùng. Trả số lệnh đã đánh dấu. */
-async function inTay(orderId, nguoi) {
-  return (await run("UPDATE pos_lenh_in SET trang_thai = 'in_tay', xu_ly_boi = ?, xong_luc = ? WHERE order_id = ? AND trang_thai = 'cho'",
-    [nguoi, getNow(), orderId])).changes;
+/**
+ * "In bằng máy này" (B3): ĐÚNG các lệnh quầy đã in bằng trình duyệt (danh sách id — không bao giờ cả đơn: tờ bỏ chọn / lệnh vào sau vẫn chờ
+ * trạm) → in_tay; chỉ lệnh của đơn đó, đang chờ hoặc lỗi. Trả số lệnh đã đánh dấu (ít hơn số gửi = trạm đã nhận phần còn lại).
+ */
+async function inTay(orderId, ids, nguoi) {
+  return (await run(`UPDATE pos_lenh_in SET trang_thai = 'in_tay', xu_ly_boi = ?, xong_luc = ? WHERE order_id = ? AND trang_thai IN ('cho', 'loi')
+    AND id IN (${ids.map(() => '?').join(',')})`, [nguoi, getNow(), orderId, ...ids])).changes;
 }
 
 /** Chủ quán lưu chế độ máy (2 / 3) + địa chỉ mạng từng máy (đã kiểm ở route). */
@@ -190,18 +198,17 @@ const luuCauHinh = (cheDo, ip) => run(`INSERT INTO pos_tram_in (id, che_do, ip) 
 const datTamDungApp = (bat) => run('UPDATE pos_tram_in SET tam_dung_app = ? WHERE id = 1', [bat ? 1 : 0]);
 
 /**
- * Tóm tắt cho thanh báo ở MỌI màn quầy: trạm bật?, sống?, số lỗi (so_loi_chua = chưa ai bấm In lại) / chờ / đơn App chờ, trạng thái từng máy,
+ * Tóm tắt cho thanh báo ở MỌI màn quầy: trạm bật?, sống?, số lỗi (so_loi_chua = chưa ai in lại: chưa bấm In lại, chưa có lệnh sau cùng tờ) /
+ * chờ / đơn App chờ, trạng thái từng máy,
  * may_chan = máy KHÔNG sẵn sàng mà còn lệnh chờ của nó (hết giấy, nắp mở, chưa nối… — lệnh nằm chờ, quầy phải thấy: A3, B2).
  * Khoá đã thu hồi (bat false) vẫn đếm lệnh còn lại — không giấu lệnh chưa in.
  */
 async function tomTat() {
   const t = await docTram();
-  if (t.ma_bam) {
-    await donHang();
-    await themDonApp(t);
-  }
-  const dem = await queryOne(`SELECT SUM(trang_thai = 'loi') AS loi, SUM(trang_thai = 'loi' AND xu_ly_boi IS NULL) AS loi_chua, SUM(trang_thai = 'cho') AS cho,
-      SUM(trang_thai = 'cho' AND nguon = 'app') AS cho_app FROM pos_lenh_in WHERE trang_thai IN ('loi', 'cho')`);
+  await donHang();
+  if (t.ma_bam) await themDonApp(t);
+  const dem = await queryOne(`SELECT SUM(l.trang_thai = 'loi') AS loi, SUM(l.trang_thai = 'loi' AND l.xu_ly_boi IS NULL AND NOT ${lenhSauCungTo('l')}) AS loi_chua,
+      SUM(l.trang_thai = 'cho') AS cho, SUM(l.trang_thai = 'cho' AND l.nguon = 'app') AS cho_app FROM pos_lenh_in l WHERE l.trang_thai IN ('loi', 'cho')`);
   const soDem = { so_loi: so(dem?.loi), so_loi_chua: so(dem?.loi_chua), so_cho: so(dem?.cho), so_app_cho: so(dem?.cho_app) };
   if (!t.ma_bam) return { bat: false, ...soDem };
   const song = tramSong(t);

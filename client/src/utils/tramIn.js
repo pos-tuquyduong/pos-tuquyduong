@@ -36,6 +36,37 @@ export const soBao = (tt) => (tt?.bat ? (Number(tt.so_loi_chua) || 0) + (tt.may_
 export const canKeu = (truoc, nay) => nay > (truoc ?? 0);
 
 /**
+ * Hoá đơn để vẽ MỘT lệnh ở trạm (pages/TramIn/VeTrang.jsx): lệnh in lại mang `so_lan_in` máy chủ chốt LÚC TẠO lệnh → mọi tờ của một lượt cùng
+ * "IN LẠI · LẦN n" (trạm in bill xong — sổ in đã tăng — rồi mới nhận tem). Lệnh in lần đầu / thiếu số → hoá đơn nguyên. Không có hoá đơn → null.
+ */
+export function hoaDonCuaLenh(lenh) {
+  const hd = lenh?.du_lieu?.hoa_don || null;
+  if (!hd || !lenh.in_lai || lenh.so_lan_in === null || lenh.so_lan_in === undefined) return hd;
+  return { ...hd, so_lan_in: lenh.so_lan_in };
+}
+
+/**
+ * "In bằng máy này" (pages/TramIn): id các lệnh đang chờ mà hộp in ĐÃ in. `daIn` = { loai[], lyBo } hộp in báo (onPrintComplete). Tem một ly:
+ * in khi ly đó không bị bỏ; tem cả đơn: in khi không bỏ ly nào. Tờ bỏ chọn → lệnh của nó vẫn chờ trạm.
+ */
+export function lenhDaIn(cho, daIn) {
+  if (!daIn) return [];
+  const lyBo = daIn.lyBo || new Set();
+  return cho.filter((l) => daIn.loai.includes(l.loai)
+    && (l.loai !== 'tem' || (Number(l.to_so) > 0 ? !lyBo.has(Number(l.to_so)) : lyBo.size === 0))).map((l) => Number(l.id));
+}
+
+/** Các ly của lệnh tem chờ (tem in lại từng ly). Có lệnh tem cả đơn / không có tem → undefined (in mọi ly). */
+export function lyCuaLenh(cho) {
+  const tem = cho.filter((l) => l.loai === 'tem');
+  if (!tem.length || tem.some((l) => !(Number(l.to_so) > 0))) return undefined;
+  return [...new Set(tem.map((l) => Number(l.to_so)))].sort((a, b) => a - b);
+}
+
+/** Ly bỏ sẵn ở hộp in khi chỉ in một số ly (`chiLy`); không giới hạn → không bỏ ly nào. */
+export const lyBoTuChiLy = (chiLy, soLy) => new Set(chiLy ? Array.from({ length: soLy }, (_, i) => i + 1).filter((k) => !chiLy.includes(k)) : []);
+
+/**
  * Thân POST /api/pos/in/lenh của hộp in (components/InvoicePrint.jsx). `lyBo` = các ly (1..soLy) bỏ tem khi in lại → gửi danh sách ly còn chọn;
  * không bỏ ly nào → không gửi `tem` (máy chủ hiểu là cả đơn).
  */

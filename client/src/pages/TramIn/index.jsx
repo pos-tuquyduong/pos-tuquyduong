@@ -9,6 +9,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
+import { lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
@@ -26,7 +27,8 @@ export default function TramIn() {
   const [ds, setDs] = useState([]);
   const [tt, setTt] = useState(null);
   const [ban, setBan] = useState(false);
-  const [inMay, setInMay] = useState(null);   // { order, settings, loai, inLai } → InvoicePrint qua trình duyệt
+  const [inMay, setInMay] = useState(null);   // { order, settings, loai, inLai, ly, cho } → InvoicePrint qua trình duyệt
+  const [hoiXong, setHoiXong] = useState(null);   // { orderId, code, cho, daIn } → hỏi "đã ra giấy chưa" trước khi đánh dấu
 
   const tai = useCallback(async () => {
     try {
@@ -49,24 +51,32 @@ export default function TramIn() {
     tai();
   };
 
-  // B3: trạm tắt → in đơn đang chờ bằng máy này: mở hộp in với ĐÚNG các tờ đang chờ (lệnh in lại → có "IN LẠI · LẦN n"). Chỉ khi đã bấm In
-  // trong hộp in mới đánh dấu in_tay (onPrintComplete) — đóng hộp in / tải đơn lỗi thì lệnh vẫn chờ trạm (lệnh in không bao giờ mất).
+  // B3: trạm tắt / máy lỗi → in đơn bằng máy này: mở hộp in với ĐÚNG các tờ + ly của lệnh chờ / lỗi (lệnh in lại hoặc lỗi → có "IN LẠI · LẦN n").
+  // Hộp in xong → HỎI "đã ra giấy đủ chưa" (trình duyệt không phân biệt in và huỷ) → mới đánh dấu in_tay ĐÚNG các lệnh đã in (lenhDaIn).
+  // Đóng hộp in / huỷ / bỏ chọn tờ → lệnh vẫn chờ trạm (lệnh in không bao giờ mất).
   const inBangMayNay = (orderId) => lam(async () => {
-    const cho = ds.filter((l) => l.order_id === orderId && l.trang_thai === 'cho');
+    const cho = ds.filter((l) => l.order_id === orderId && ['cho', 'loi'].includes(l.trang_thai));
     const [order, st, logo] = await Promise.all([ordersApi.get(orderId), api.get('/settings'), getLogo()]);
-    setInMay({ order, settings: { ...(st.data || {}), ...(logo ? { store_logo: logo } : {}) },
-      loai: [...new Set(cho.map((l) => l.loai))], inLai: cho.some((l) => l.in_lai) });
+    setInMay({ order, settings: { ...(st.data || {}), ...(logo ? { store_logo: logo } : {}) }, cho,
+      loai: [...new Set(cho.map((l) => l.loai))], inLai: cho.some((l) => l.in_lai || l.trang_thai === 'loi'), ly: lyCuaLenh(cho) });
   });
+  const danhDauDaIn = () => lam(async () => {
+    const ids = lenhDaIn(hoiXong.cho, hoiXong.daIn);
+    if (!ids.length) { baoXong('Không có lệnh nào trùng với tờ đã in — các lệnh vẫn chờ trạm'); return; }
+    const r = await inTramApi.inTay(hoiXong.orderId, lenhDaIn(hoiXong.cho, hoiXong.daIn));
+    if (r.so_lenh < ids.length) baoLoi('Trạm đã nhận in một phần đơn này trong lúc bạn in bằng máy này — xem kẻo có hai bản', hoiXong.code);
+    else baoXong(`Đã đánh dấu ${r.so_lenh} lệnh in bằng máy này`);
+  }).finally(() => { setHoiXong(null); setInMay(null); });
 
   const loi = ds.filter((l) => l.trang_thai === 'loi');
   const dangMo = ds.filter((l) => l.trang_thai === 'cho' || l.trang_thai === 'dang_in');
   const xong = ds.filter((l) => !['loi', 'cho', 'dang_in'].includes(l.trang_thai));
-  const donCho = [...new Map(ds.filter((l) => l.trang_thai === 'cho').map((l) => [l.order_id, l])).values()];
+  const donCho = [...new Map(ds.filter((l) => ['cho', 'loi'].includes(l.trang_thai)).map((l) => [l.order_id, l])).values()];
 
   const dong = (l) => (
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
       <td>{l.code || `#${l.order_id}`}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
-      <td>{TEN_LOAI[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.lan > 1 ? ` · lần ${l.lan}` : ''}</td>
+      <td>{TEN_LOAI[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
       <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{l.trang_thai === 'loi' && l.xu_ly_boi ? ' · đang in lại' : ''}</td>
       <td style={{ fontSize: 12, color: '#64748b' }}>{(l.xong_luc || l.tao_luc || '').slice(11, 16)} {l.xu_ly_boi || l.tao_boi}</td>
       <td style={{ textAlign: 'right' }}>
@@ -130,14 +140,22 @@ export default function TramIn() {
 
       {chuQuan && <CaiTram tai={tai} />}
 
-      {inMay && (
-        <InvoicePrint order={inMay.order} settings={inMay.settings} epTrinhDuyet inLai={inMay.inLai} chiLoai={inMay.loai}
+      {inMay && !hoiXong && (
+        <InvoicePrint order={inMay.order} settings={inMay.settings} epTrinhDuyet inLai={inMay.inLai} chiLoai={inMay.loai} chiLy={inMay.ly}
           onClose={() => setInMay(null)}
-          onPrintComplete={() => lam(async () => {
-            const r = await inTramApi.inTay(inMay.order.id);
-            setInMay(null);
-            if (!r.so_lenh) baoLoi('Trạm đã nhận in đơn này trong lúc bạn in bằng máy này — xem kẻo có hai bản', inMay.order.code);
-          })} />
+          onPrintComplete={(_ma, _kho, daIn) => setHoiXong({ orderId: inMay.order.id, code: inMay.order.code, cho: inMay.cho, daIn })} />
+      )}
+      {hoiXong && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+          <div style={{ ...o, maxWidth: 420 }}>
+            <b>Máy này đã in xong đơn {hoiXong.code}?</b>
+            <div style={{ fontSize: 13, color: '#64748b', margin: '6px 0 12px' }}>Bấm "Đã ra giấy đủ" thì trạm sẽ KHÔNG in các tờ này nữa. Huỷ in / giấy chưa ra → để trạm in.</div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button style={nut('#15803d')} disabled={ban} onClick={danhDauDaIn}>Đã ra giấy đủ</button>
+              <button style={nut('#64748b')} disabled={ban} onClick={() => { setHoiXong(null); setInMay(null); }}>Chưa — để trạm in</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
