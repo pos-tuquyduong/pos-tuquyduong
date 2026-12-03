@@ -51,7 +51,7 @@ DOT_BIEN = [
   ('VS-BAO-CA-NGAY-BAT-DAU', [(HD, 'd.tu > hom && d.tu <= han', 'd.tu >= hom && d.tu <= han', 1)], r'✗ A4 ngày kỳ nghỉ BẮT ĐẦU'),
   ('VS-BAO-THIEU-MOT-NGAY', [(HD, 'd.tu <= han', 'd.tu < han', 1)], r'✗ A4 '),
   ('VS-BAO-THUA-MOT-NGAY', [(HD, 'd.tu <= han', 'd.tu <= congNgay(han, 1)', 1)], r'✗ A4 '),
-  ('VS-BAO-KHONG-SAP-XEP', [(HD, '[...ds].sort((a, b) => (a.tu < b.tu ? -1 : 1))', '[...ds]', 1)], r'✗ A4 nhiều kỳ'),
+  ('VS-BAO-KHONG-SAP-XEP', [(HD, '[...ds].sort((a, b) => (a.tu < b.tu ? -1 : a.tu > b.tu ? 1 : 0))', '[...ds]', 1)], r'✗ A4 nhiều kỳ'),
   # ── vòng sửa 1 (soát lần 1): gộp ngày liền kề thành MỘT kỳ, các ngưỡng / phép còn sống ──
   ('VS-GOP-KHONG-LIEN-KE', [(HD, 'd.tu <= congNgay(cuoi.den, 1)', 'd.tu <= cuoi.den', 1)], r'✗ A4 7 dòng'),
   ('VS-GOP-NOI-QUA-TAY', [(HD, 'd.tu <= congNgay(cuoi.den, 1)', 'd.tu <= congNgay(cuoi.den, 2)', 1)], r'✗ A4 hai kỳ cách nhau'),
