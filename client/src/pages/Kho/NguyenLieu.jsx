@@ -5,6 +5,8 @@
  * (SAP_XEP_NL — cần tồn + lô nên tải thêm /kho/ton), nhớ theo máy.
  * KHO-SUA-LOAT-1: nút "✎ Sửa hàng loạt" (chỉ người máy chủ cho sửa — duoc_sua) → bảng SuaLoat thay lưới thẻ, bộ lọc nhóm + ô tìm dùng tiếp; khối
  * "Nhà cung cấp" dời sang tab riêng Kho › Thiết lập › Nhà cung cấp (NhaCungCap.jsx) — ở đây chỉ còn Nhóm nguyên liệu.
+ * KHO-SUA-LOAT-2: giữ quyền chỉnh tay + số máy chủ dùng + mốc của /kho/ton (kiem) cho cột "Đang có" của bảng; bấm "Tên" ở bảng → tenChieu (A→Z / Z→A),
+ * chọn ở ô sắp xếp thì bỏ.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Pencil } from 'lucide-react';
@@ -13,32 +15,35 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3: nút lui ở trên
 import SuaLoat from './SuaLoat';   // KHO-SUA-LOAT-1
 import { AnhNho } from './AnhNguyenLieu';
-import { boDau, so, SAP_XEP_NL, TEN_SAP_XEP_NL, docSapXep, ghiSapXep } from './chung';
+import { boDau, so, SAP_XEP_NL, TEN_SAP_XEP_NL, docSapXep, ghiSapXep, sapTheoTen } from './chung';
 
 const KHOA_SAP_XEP = 'kho_sx_nl';
 
 export default function NguyenLieu({ moThe, lamMoi = 0 }) {
   const [dl, setDl] = useState({ nguyen_lieu: [], nhom: [], nha_cung_cap: [] });
   const [ton, setTon] = useState(new Map());
+  const [kiem, setKiem] = useState({});
   const [loi, setLoi] = useState('');
   const [tim, setTim] = useState('');
   const [sapXep, setSapXep] = useState(() => docSapXep(KHOA_SAP_XEP, 'ten'));
   const [tab, setTab] = useState('tat_ca');
   const [danhMuc, setDanhMuc] = useState(false);
   const [suaLoat, setSuaLoat] = useState(false);
+  const [tenChieu, setTenChieu] = useState(null);
 
   const tai = () => Promise.all([api.get('/kho/nguyen-lieu'), api.get('/kho/ton')])
-    .then(([n, t]) => { setDl(n); setTon(new Map(t.nguyen_lieu.map((x) => [x.id, x]))); }).catch((e) => setLoi(e.message));
+    .then(([n, t]) => { setDl(n); setTon(new Map(t.nguyen_lieu.map((x) => [x.id, x]))); setKiem({ duoc_chinh_tay: t.duoc_chinh_tay, ton_kiem: t.ton_kiem, moc: t.moc, moc_luc: t.moc_luc }); }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, [lamMoi]);   // KHO-GON-2 D3: tải lại khi đóng thẻ nguyên liệu (giữ bộ lọc, ô tìm)
 
   const ds = useMemo(() => {
     const t = boDau(tim.trim());
-    return dl.nguyen_lieu.map((n) => ({ ...n, ton: ton.get(n.id)?.ton ?? 0, ton_hien: ton.get(n.id)?.ton_hien, lo: ton.get(n.id)?.lo || [], anh: ton.get(n.id)?.anh ?? null }))
+    const loc = dl.nguyen_lieu.map((n) => ({ ...n, ton: ton.get(n.id)?.ton ?? 0, ton_hien: ton.get(n.id)?.ton_hien, lo: ton.get(n.id)?.lo || [], anh: ton.get(n.id)?.anh ?? null }))
       .filter((n) => tab === 'tat_ca' || n.nhom_id === tab)
-      .filter((n) => !t || boDau(n.ten).includes(t))
-      .sort(SAP_XEP_NL[sapXep]);
-  }, [dl, ton, tim, tab, sapXep]);
-  const doiSapXep = (v) => { setSapXep(v); ghiSapXep(KHOA_SAP_XEP, v); };
+      .filter((n) => !t || boDau(n.ten).includes(t));
+    return suaLoat && tenChieu ? sapTheoTen(loc, tenChieu) : loc.sort(SAP_XEP_NL[sapXep]);
+  }, [dl, ton, tim, tab, sapXep, suaLoat, tenChieu]);
+  const doiSapXep = (v) => { setSapXep(v); ghiSapXep(KHOA_SAP_XEP, v); setTenChieu(null); };
+  const bamTen = () => setTenChieu((c) => ((c ?? (sapXep === 'ten' ? 'az' : null)) === 'az' ? 'za' : 'az'));
 
   if (danhMuc) return <DanhMuc dl={dl} tai={tai} dong={() => setDanhMuc(false)} />;
   return (
@@ -58,7 +63,7 @@ export default function NguyenLieu({ moThe, lamMoi = 0 }) {
           <button key={n.id} className={`kho-tab ${tab === n.id ? 'on' : ''}`} onClick={() => setTab(n.id)}>{n.ten}</button>
         ))}
       </div>
-      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={ton} thoat={() => setSuaLoat(false)} taiLai={tai} />}
+      {suaLoat && <SuaLoat dl={dl} ds={ds} ton={ton} kiem={kiem} tenChieu={tenChieu} bamTen={bamTen} thoat={() => { setSuaLoat(false); setTenChieu(null); }} taiLai={tai} />}
       {!suaLoat && <div className="kho-luoi">
         {ds.map((n) => (
           <div key={n.id} className={`kho-the ${n.dang_dung ? '' : 'ngung'}`} onClick={() => moThe(n.id, n.ten)}>

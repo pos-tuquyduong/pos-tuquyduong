@@ -82,7 +82,18 @@ const motDong = (req) => [{ ...(req.body?.thay_doi && typeof req.body.thay_doi =
 const suaQua = (doiTuong, mot) => ghiKho((req, tx, luc) => ghiNguyenLieu.sua(tx, { doiTuong, ...ai(req, luc), thayDoi: mot ? motDong(req) : req.body?.thay_doi }));
 const xoaQua = (doiTuong) => ghiKho((req, tx, luc) => ghiNguyenLieu.xoa(tx, { doiTuong, id: Number(req.params.id), ...ai(req, luc) }));
 const nhatKyQua = (doiTuong) => doc((req) => ghiNguyenLieu.nhatKy(csdl, doiTuong, Number(req.params.id), { anGia: anGia(req), truoc: req.query.truoc || null }));
-router.put('/nguyen-lieu', QUAN_LY, suaQua('nguyen_lieu', false));
+// KHO-SUA-LOAT-2: thân có `chinh_ton` (cột "Đang có") → chỉnh tồn (quyền kho_chinh_tay + lý do) rồi ô thông tin, CÙNG giao dịch; không có → y như KHO-SUA-LOAT-1.
+router.put('/nguyen-lieu', QUAN_LY, ghiKho(async (req, tx, luc) => {
+  const b = req.body || {};
+  if (b.chinh_ton == null) return ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
+  if (!(await duocChinhTay(tx, req))) return CHUA_CHO_CHINH_TAY;
+  const ld = ghiNguyenLieu.kiemLyDo(b.ly_do);   // CÙNG luật lý do với ô thông tin
+  if (ld.loi) return ld;
+  const t = await kiemKe.chinhTayLoat(tx, { dong: b.chinh_ton, moc: b.moc, mocLuc: b.moc_luc, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: ld.lyDo });
+  if (t.loi || t.da_co || b.thay_doi == null || (Array.isArray(b.thay_doi) && !b.thay_doi.length)) return t;   // sai dạng → sua trả 400 như đường cũ
+  const s = await ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
+  return s.loi ? s : { ...s, ...t };
+}));
 router.put('/nguyen-lieu/:id', QUAN_LY, suaQua('nguyen_lieu', true));
 router.delete('/nguyen-lieu/:id', QUAN_LY, xoaQua('nguyen_lieu'));
 router.get('/nguyen-lieu/:id/nhat-ky', NHAN_VIEN, nhatKyQua('nguyen_lieu'));   // D2: nhân viên xem được thẻ — dòng giá bị bỏ (anGia)
@@ -409,6 +420,7 @@ router.get('/ton', NHAN_VIEN, doc(async (req) => {
 // ═════════════════════════════ KHO-GON-1 — việc hôm nay · kiểm kê · bàn giao · chỉnh tay · diễn biến ═════════════════════════════
 /** Chỉnh tồn tay: quyền kho_chinh_tay ("Ai được làm gì"; chủ quán luôn, nhân viên không bao giờ — quyenKho.js). */
 const duocChinhTay = (csdl2, req) => quyenKho.co(csdl2, req.user.role, quyenKho.CHINH_TAY);
+const CHUA_CHO_CHINH_TAY = Object.freeze({ loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] });   // /chinh-tay + bảng sửa
 const caCua = (req) => (tinh.CA.includes(req.body?.ca) ? req.body.ca : null);
 const idCua = (req) => Number(req.params.id);
 const CHE_DO = ['kiemke', 'bangiao'];
@@ -461,7 +473,7 @@ router.post('/kiem-ke', NHAN_VIEN, ghiVaTra(async (req, tx, luc) => {
   return r.loi || req.body.che_do !== 'kiemke' || VAI_QUAN_LY.includes(req.user.role) ? r : { chot_id: r.chot_id, da_chot: true };
 }));
 router.post('/chinh-tay', QUAN_LY, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiVaTra(async (req, tx, luc) => {
-  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] };
+  if (!(await duocChinhTay(tx, req))) return CHUA_CHO_CHINH_TAY;
   return kiemKe.chinhTay(tx, { than: req.body, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: lyDoCua(req) });
 }));
 

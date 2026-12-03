@@ -120,15 +120,19 @@ const giong = (a, b) => (a == null || b == null ? a == null && b == null : Strin
 /** Giá trị để SO "cu" với giá trị đang có: qua chuan nếu hợp lệ, không thì giữ nguyên (dữ liệu cũ lạ vẫn so được đúng chữ). */
 const canBang = (t, v) => { const c = t.chuan(v); return c === SAI ? v : c; };
 
+/** Lý do của lượt sửa (cả chỉnh "Đang có" trong bảng — duong.js): chữ 1–LY_DO_TOI_DA ký tự. Trả { lyDo } hoặc { loi }. */
+function kiemLyDo(lyDoVao) {
+  const lyDo = typeof lyDoVao === 'string' ? lyDoVao.trim() : '';
+  if (!lyDo) return loi(400, 'THIEU_LY_DO', 'Cần ghi lý do');
+  if ([...lyDo].length > LY_DO_TOI_DA) return loi(400, 'LY_DO_DAI', `Lý do tối đa ${LY_DO_TOI_DA} ký tự`);
+  return { lyDo };
+}
 /** Quyền + lý do — chung cho sửa và xoá. Trả { lyDo } hoặc { loi }. */
 async function cong(tx, vaiTro, lyDoVao) {
   if (!(await quyenKho.co(tx, vaiTro, quyenKho.SUA_NGUYEN_LIEU))) {
     return loi(403, 'KHONG_CO_QUYEN', 'Chủ quán chưa cho bạn sửa nguyên liệu & nhà cung cấp (Quản lý › Ai được làm gì)');
   }
-  const lyDo = typeof lyDoVao === 'string' ? lyDoVao.trim() : '';
-  if (!lyDo) return loi(400, 'THIEU_LY_DO', 'Cần ghi lý do');
-  if ([...lyDo].length > LY_DO_TOI_DA) return loi(400, 'LY_DO_DAI', `Lý do tối đa ${LY_DO_TOI_DA} ký tự`);
-  return { lyDo };
+  return kiemLyDo(lyDoVao);
 }
 const maLuotMoi = (luc) => `${luc}#${crypto.randomBytes(4).toString('hex')}`;
 const ghiNhatKy = (tx, d, { doiTuong, lyDo, nguoi, luc, maLuot }) => tx.run(`INSERT INTO kho_nhat_ky_sua (doi_tuong, doi_tuong_id, ten, truong, cu, moi, ly_do, nguoi, luc,
@@ -256,4 +260,4 @@ async function trungKhac(tx, bang, ten, id) {
   return ds.some((x) => Number(x.id) !== id && tinh.tenKhongDau(x.ten) === khoa);
 }
 
-module.exports = { tao, sua, xoa, nhatKy, dsNhaCungCap, timTrung, trungKhac, daDung, LY_DO_TOI_DA, DOI_TUONG };
+module.exports = { tao, sua, xoa, nhatKy, dsNhaCungCap, timTrung, trungKhac, daDung, kiemLyDo, LY_DO_TOI_DA, DOI_TUONG };
