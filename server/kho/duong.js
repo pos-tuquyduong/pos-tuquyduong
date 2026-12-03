@@ -90,7 +90,7 @@ router.put('/nguyen-lieu', QUAN_LY, ghiKho(async (req, tx, luc) => {
   const ld = ghiNguyenLieu.kiemLyDo(b.ly_do);   // CÙNG luật lý do với ô thông tin
   if (ld.loi) return ld;
   const t = await kiemKe.chinhTayLoat(tx, { dong: b.chinh_ton, moc: b.moc, mocLuc: b.moc_luc, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: ld.lyDo });
-  if (t.loi || t.da_co || !Array.isArray(b.thay_doi) || !b.thay_doi.length) return t;
+  if (t.loi || t.da_co || b.thay_doi == null || (Array.isArray(b.thay_doi) && !b.thay_doi.length)) return t;   // sai dạng → sua trả 400 như đường cũ
   const s = await ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
   return s.loi ? s : { ...s, ...t };
 }));

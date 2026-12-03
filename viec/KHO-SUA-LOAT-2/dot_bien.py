@@ -27,8 +27,9 @@ DOT_BIEN = [
   ('VS-LY-DO-CHEP', [(D, "const ld = ghiNguyenLieu.kiemLyDo(b.ly_do);", "const ld = ghiNguyenLieu.kiemLyDo(String(b.ly_do ?? ''));", 1)], r'✗ T27 '),
   ('VS-LY-DO-DAI', [(G, "if ([...lyDo].length > LY_DO_TOI_DA)", "if ([...lyDo].length > LY_DO_TOI_DA + 1)", 1)], r'✗ T18b '),
   ('VS-BO-LOI-SUA', [(D, "  return s.loi ? s : { ...s, ...t };", "  return { ...t };", 1)], r'✗ T3 '),
-  ('VS-SUA-KHONG-MANG', [(D, " || !b.thay_doi.length) return t;", ") return t;", 1)], r'✗ T23 '),
-  ('VS-KHONG-GOI-SUA', [(D, "if (t.loi || t.da_co || !Array.isArray(b.thay_doi) || !b.thay_doi.length) return t;", "return t;", 1)], r'✗ T1 '),
+  ('VS-SUA-KHONG-MANG', [(D, " || (Array.isArray(b.thay_doi) && !b.thay_doi.length)) return t;", ") return t;", 1)], r'✗ T23 '),
+  ('VS-THAY-DOI-SAI-DANG', [(D, "b.thay_doi == null || (Array.isArray(b.thay_doi) && !b.thay_doi.length)", "!Array.isArray(b.thay_doi) || !b.thay_doi.length", 1)], r'✗ T28 '),
+  ('VS-KHONG-GOI-SUA', [(D, "if (t.loi || t.da_co || b.thay_doi == null || (Array.isArray(b.thay_doi) && !b.thay_doi.length)) return t;", "return t;", 1)], r'✗ T1 '),
   # ── A3 / A5 · kiemKe.chinhTayLoat ──
   ('BV-TON-DOI', [(K, "    if (g.loi) return coId(g, d.m.nguyen_lieu_id);", "    if (0) return coId(g, d.m.nguyen_lieu_id);", 1)], r'✗ T11 '),
   ('VS-ID-409', [(K, "    if (g.loi) return coId(g, d.m.nguyen_lieu_id);", "    if (g.loi) return g;", 1)], r'✗ T11 '),
@@ -57,9 +58,16 @@ DOT_BIEN = [
   ('VS-CHON-AN', [(CH, "for (const x of dsHien) if (het) t.delete(x.id); else t.add(x.id);", "if (het) t.clear(); else for (const x of dsHien) t.add(x.id);", 1)], r'✗ B1c '),
   ('BV-MOT-PHAN', [(CH, "return n && n === dsHien.length ? 'het' : n ? 'mot_phan' : 'khong';", "return n && n === dsHien.length ? 'het' : 'khong';", 1)], r'✗ B1a '),
   ('BV-O-CHON-TAT-CA', [(SL, "aria-label=\"Chọn tất cả dòng đang hiện\"", "aria-label=\"Chọn\"", 1)], r'✗ V7 '),
+  ('VS-CHON-AN-MAN', [(SL, "onChange={() => setChon((s) => chonTatCa(ds, s))}", "onChange={() => setChon((s) => chonTatCa(dl.nguyen_lieu, s))}", 1)], r'✗ V9a '),
+  ('VS-TC-AN-MAN', [(SL, "const tc = trangThaiChon(ds, chon);", "const tc = trangThaiChon(dl.nguyen_lieu, chon);", 1)], r'✗ V9a '),
+  ('BV-ARIA-MIXED', [(SL, "aria-checked={tc === 'mot_phan' ? 'mixed' : tc === 'het'}", "aria-checked={tc === 'het'}", 1)], r'✗ V9b '),
+  ('BV-INDET', [(SL, "if (el) el.indeterminate = tc === 'mot_phan';", "if (el) el.indeterminate = false;", 1)], r'✗ V9b '),
+  ('VS-DV-LUU', [(SL, "...dongSo(t, d.go, dvMacDinh(t.don_vi_chon), 'thuc')", "...dongSo(t, d.go, t.don_vi_luu, 'thuc')", 1)], r'✗ V10 '),
   # ── C1 · sắp theo tên ──
   ('VS-ZA', [(CH, "(chieu === 'za' ? -1 : 1) * theoTen(a, b)", "theoTen(a, b)", 1)], r'✗ C1a '),
   ('BV-MUI-TEN', [(SL, "{`Tên${tenChieu === 'az' ? ' ▲' : tenChieu === 'za' ? ' ▼' : ''}`}", "Tên", 1)], r'✗ C1b '),
+  ('VS-BAM-TEN', [(NL, "=== 'az' ? 'za' : 'az'));", "=== 'az' ? 'az' : 'az'));", 1)], r'✗ C1c '),
+  ('BV-SAP-TEN', [(NL, "return suaLoat && tenChieu ? sapTheoTen", "return false && tenChieu ? sapTheoTen", 1)], r'✗ C1c '),
   ('BV-TEN-THOAT', [(NL, "setSuaLoat(false); setTenChieu(null); }}", "setSuaLoat(false); }}", 1)], r'✗ V8c '),
   ('BV-BO-MUI-TEN', [(NL, "ghiSapXep(KHOA_SAP_XEP, v); setTenChieu(null); };", "ghiSapXep(KHOA_SAP_XEP, v); };", 1)], r'✗ C1c '),
 ]

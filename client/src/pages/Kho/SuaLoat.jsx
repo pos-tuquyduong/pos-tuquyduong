@@ -83,8 +83,8 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
     return () => window.removeEventListener('beforeunload', chan);
   }, [coDoi]);
 
-  const datO = (n, k, v) => { setSua((s) => ({ ...s, [n.id]: { ...s[n.id], [k]: v } })); };
-  const datTon = (n, v) => { setTonGo((s) => ({ ...s, [n.id]: v })); };
+  const datO = (n, k, v) => setSua((s) => ({ ...s, [n.id]: { ...s[n.id], [k]: v } }));
+  const datTon = (n, v) => setTonGo((s) => ({ ...s, [n.id]: v }));
   const tick = (id) => setChon((s) => { const t = new Set(s); if (t.has(id)) t.delete(id); else t.add(id); return t; });
   const ap = () => setSua((s) => {
     const kq = { ...s };
