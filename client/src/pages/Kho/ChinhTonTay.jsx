@@ -5,15 +5,8 @@
 import { useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, maGuiMoi, luuCua, dongSo, dvMacDinh, soSanh, doiGan } from './chung';
+import { so, maGuiMoi, luuCua, dongSo, dvMacDinh, soSanh, doiGan, mayGhi } from './chung';   // mayGhi (Q11): dùng chung với bảng sửa loạt — KHO-SUA-LOAT-2
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
-
-/** Q11: số máy chủ DÙNG để tính lệch — có phiếu chờ thì lấy ton_kiem (đơn vị lưu → hiện), không thì tồn đang hiện. */
-const mayGhi = (ton, t) => {
-  const k = (ton.ton_kiem || []).find((x) => (t.id ? x.nguyen_lieu_id === t.id : x.san_pham_id === t.san_pham_id));
-  const he = t.he_so_doi || 1;
-  return k ? { so: k.ton / he, cho: k.cho / he } : { so: t.ton_hien ?? t.ton, cho: 0 };
-};
 
 export default function ChinhTonTay({ ton, thu, xong, thoi }) {
   const [dsDv, setDsDv] = useState(thu.don_vi_chon);   // KHO-THE-1: đơn vị vừa "+ Thêm" nối vào bản riêng của khối (không sửa mảng của màn cha)
