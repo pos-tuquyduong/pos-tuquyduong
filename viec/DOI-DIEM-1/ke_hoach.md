@@ -1,4 +1,4 @@
-# DOI-DIEM-1 — kế hoạch (chờ duyệt)
+# DOI-DIEM-1 — kế hoạch (ĐÃ DUYỆT 03.12 17:20 — Q1–Q5 CÓ; App đổi voucher không PIN)
 
 Đọc trong lượt này (main/nhánh `9835d23`): `server/routes/rewards.js` (143 dòng), `server/routes/loyalty.js:66–146` (`/redeem`),
 `server/utils/voucherCode.js:65–83` (`phatVoucher`), `:107–128` (`xetVoucherConDung`, `mauTuQua`), `server/utils/diemKhach.js` (BALANCE_SQL, `layVoucherKhach`),
@@ -56,10 +56,10 @@ theo SĐT/ngày cùng `pos_voucher_grants` — `BANG_THEO_SDT` + `BANG_THEO_NGAY
 
 ## 4. Cửa App — `server/routes/kh/` (khách lấy từ token — `req.khach.phone`, KHÔNG đọc phone trong thân / tham số)
 - `GET /kh/qua` → `dsQua(req.khach.phone)` (mỗi món có `doi_o: 'app' | 'quay'`).
-- `POST /kh/qua/:id/doi` `{ pin, ma_bam? }` → `doiQua({ chiVoucher: true, canPin: true })`. **B3 chọn: App đổi hiện vật → 403 `QUA_DOI_O_QUAY`** — đơn giản
+- `POST /kh/qua/:id/doi` `{ ma_bam? }` → `doiQua({ chiVoucher: true, canPin: false })` — **chủ quán 15:57: App đổi voucher KHÔNG cần PIN** (token là đủ). **B3 chọn: App đổi hiện vật → 403 `QUA_DOI_O_QUAY`** — đơn giản
   nhất: không thêm trạng thái "giữ quà", không phải lo giữ chỗ trong kho quà khi khách không tới; khách tới quầy đổi bằng PIN như mọi quà hiện vật.
 - `GET /kh/qua-da-doi` → `dsQuaDaDoi(req.khach.phone)`.
-- Mã lỗi thêm vào `kh/loi.js`; PIN cũng cần ở App (C1: "như trừ tiền").
+- Mã lỗi thêm vào `kh/loi.js`. (Bản đầu ghi App cần PIN — chủ quán đổi 15:57: KHÔNG cần.)
 - B4 "mã / QR để quầy quét": App hiện **mã phiếu** (chữ) ở "Quà đã đổi". Quầy tìm bằng hồ sơ khách — quét thẻ thành viên (QUET-1 đang chạy) mở hồ sơ → thấy
   "Ly sứ — chờ nhận" → "Đã giao quà". KHÔNG thêm loại mã quét mới (đơn giản; QUET-1 không đổi). Muốn quét thẳng mã phiếu → việc sau (ghi Phát hiện).
 
@@ -68,7 +68,7 @@ theo SĐT/ngày cùng `pos_voucher_grants` — `BANG_THEO_SDT` + `BANG_THEO_NGAY
 GET  /api/kh/qua
   → { success, diem: 1250, data: [ { id, ten, loai: 'voucher'|'hien_vat', diem: 900, du_diem: true,
         con: 2 | null, mo_ta: 'Giảm 20.000đ' | null, doi_o: 'app'|'quay' } ] }      // hiện vật hết (con 0) không có trong danh sách
-POST /api/kh/qua/:id/doi   body { pin: '1234', ma_bam?: '<chuỗi ngẫu nhiên mỗi lần mở hộp đổi>' }
+POST /api/kh/qua/:id/doi   body { ma_bam?: '<chuỗi ngẫu nhiên mỗi lần mở hộp đổi>' }   // KHÔNG PIN (chủ quán 15:57)
   → 200 { success, data: { ma, loai: 'voucher', ten, het_han: 'YYYY-MM-DD', diem_da_tru, diem_con } }
 GET  /api/kh/qua-da-doi
   → { success, data: [ { id, ten, loai, diem, ma, trang_thai: 'cho_nhan'|'da_nhan'|'chua_dung'|'da_dung'|'hoan_diem',
@@ -76,10 +76,9 @@ GET  /api/kh/qua-da-doi
 Lỗi { error: '<tiếng Việt>', code }:
   400 KHONG_DU_DIEM      'Chưa đủ điểm để đổi quà này'
   404 QUA_KHONG_CO       'Quà không có hoặc đã tắt'
-  403 QUA_DOI_O_QUAY     'Quà hiện vật đổi ở quầy — đưa mã thành viên cho nhân viên và nhập PIN'
+  403 QUA_DOI_O_QUAY     'Quà này đổi tại quầy'
   409 HET_QUA            'Quà này vừa hết'
   409 DA_DOI_ROI         'Lượt đổi này đã ghi — xem Quà đã đổi'
-  PIN (mã có sẵn của pinKhach.js): 400 CHUA_CO_PIN · 400 PIN_SAI · 423 PIN_DANG_KHOA
 ```
 `HOP_DONG_API_KH.md`: thêm mục cửa + mã lỗi, `PHIEN_BAN` 26 → 27 (chat đánh lại lúc gộp), nhật ký cuối file. `cong_cu/thu_HOPDONG_KH.js` canh khớp.
 
@@ -117,7 +116,7 @@ Customers −40 · Settings +25 → **~340 dòng code** (ngân sách ~350). Th�
 | B2 | không đủ điểm → 400 `KHONG_DU_DIEM`; đủ đúng bằng cost (ngưỡng = ) → 200, ngay dưới (cost−1) → 400; nhân viên quyền thấp nhất (staff) đổi được (3a); đổi 3 lần liền đủ điểm → cả 3 qua (2a, không trần/ngày) |
 | B2 bấm đôi | 2 yêu cầu cùng `ma_bam` (song song) → đúng 1 thành công, 1 `DA_DOI_ROI`, điểm trừ 1 lần |
 | B2 đua | quà còn 1, hai SĐT đổi song song (ma_bam khác) → 1 thành công, 1 `HET_QUA`, `con` = 0 không âm; một khách đủ điểm cho 1 lượt, 2 quà khác nhau song song → 1 qua, 1 `KHONG_DU_DIEM`, số dư không âm |
-| B3 | App đổi hiện vật → 403 `QUA_DOI_O_QUAY` (đúng câu); App đổi voucher + PIN đúng → 200; PIN sai → 400 |
+| B3 | App đổi hiện vật → 403 `QUA_DOI_O_QUAY` (đúng câu "Quà này đổi tại quầy"); App đổi voucher KHÔNG gửi PIN → 200 (chủ quán 15:57) |
 | B4 | quầy `qua-da-doi` thấy `cho_nhan`; App `/kh/qua-da-doi` thấy cùng `ma`; Đã giao → `da_nhan`; bấm lần 2 → 409; giao phiếu đã quá hạn → 409 |
 | B5 | voucher đổi, đặt hạn về quá khứ → đọc điểm → +cost đúng một dòng `hoan_qua`, grant `hoan_diem`; đọc lại 3 lần → vẫn một dòng; hai lượt đọc song song → một dòng |
 | B5 | hiện vật chưa nhận quá hạn → hoàn; đã nhận → không hoàn; voucher đã dùng → không hoàn; voucher hết hạn đúng hôm nay (`het_han = hôm nay`) → CHƯA hoàn, hôm qua → hoàn (ngưỡng hai phía) |
