@@ -23,5 +23,7 @@ Màn gốc: cột "Đang có" chỉ là chữ, không ô "Chọn tất cả", ti
 Ca XANH cả trên gốc (ca canh K5 / dựng, không tính là ca đỏ): S0, S0b, T18 (lý do trống — gốc cũng 400 THIEU_LY_DO qua sua), T20a (dựng phiếu chờ),
 K5a (PUT không chinh_ton như KHO-SUA-LOAT-1), V1b (không quyền → chữ).
 
+Như cổng A11 (cả cây 35acbd90 + bài hiện tại): python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 6 đạt · 44 hỏng
+
 Trên code ĐÃ VÁ (HEAD sau commit code):  node cong_cu/thu_KHOSUALOAT2.js → 50 đạt · 0 hỏng
 SỐ CA cong_cu/thu_KHOSUALOAT2.js: 50
