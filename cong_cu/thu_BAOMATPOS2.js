@@ -39,7 +39,9 @@ if (process.argv.includes('--con-kieu')) {
     console.log = logGoc;
     await db.run('CREATE TABLE t_kieu (ten TEXT, x)');
     const kq = { chan: {}, ghi: {} };
+    const phan = process.argv[process.argv.indexOf('--con-kieu') + 1];   // 'la' (T1) | 'tot' (K) — hai tiến trình: T1 sập trên gốc không kéo K đỏ theo
     // T1 — mỗi kiểu lạ × ba đường (query, run, giao dịch)
+    if (phan === 'la') {
     const LA = { obj: { a: 1 }, rong: {}, mang: [], mang1: [1], ham: () => 1, sym: Symbol('x') };
     for (const [ten, v] of Object.entries(LA)) {
       for (const duong of ['query', 'run', 'tx']) {
@@ -53,7 +55,9 @@ if (process.argv.includes('--con-kieu')) {
       }
     }
     kq.la_khong_ghi = (await db.queryOne("SELECT COUNT(*) AS n FROM t_kieu WHERE ten = 'la'")).n;
+    }
     // K1 / K2 — kiểu hợp lệ: ghi bằng run rồi đọc lại (typeof trong SQLite + giá trị)
+    if (phan === 'tot') {
     const TOT = { chuoi: 'Trà sen', so: 12500, am: -3, khong: 0, thuc: 1.5, nul: null, undef: undefined, dung: true, sai: false, big: 5n,
       ngay: new Date('2026-12-03T08:00:00Z'), buf: Buffer.from([1, 2, 3]), u8: new Uint8Array([4, 5]), ab: new Uint8Array([6, 7]).buffer };
     for (const [ten, v] of Object.entries(TOT)) {
@@ -78,6 +82,7 @@ if (process.argv.includes('--con-kieu')) {
       const doc = await nd.docAnh(luu.ma);
       kq.ghi.anh = doc && Buffer.compare(doc.buf, anh) === 0 ? 'DUNG' : 'SAI';
     } catch (e) { kq.ghi.anh = 'LOI ' + (e.code || e.message); }
+    }
     console.log('KQ_KIEU ' + JSON.stringify(kq));
     try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
     process.exit(0);
@@ -198,13 +203,18 @@ async function main() {
   // ═══ T1 / K — gọi thẳng database.js ═══
   muc('T1 / K — sanitizeArgs: kiểu lạ bị từ chối (THAM_SO_SQL_SAI), kiểu hợp lệ vẫn ghi (tiến trình con)');
   {
-    const con = spawnSync(process.execPath, [__filename, '--con-kieu', '--kho', path.join(THU_MUC, 'kieu.db')], { cwd: GOC, encoding: 'utf8', timeout: 120000 });
-    const kq = JSON.parse((String(con.stdout).match(/KQ_KIEU (.*)/) || [])[1] || 'null') || { chan: {}, ghi: {} };
+    const chayCon = (phan) => {
+      const con = spawnSync(process.execPath, [__filename, '--con-kieu', phan, '--kho', path.join(THU_MUC, `kieu_${phan}.db`)], { cwd: GOC, encoding: 'utf8', timeout: 120000 });
+      return { con, kq: JSON.parse((String(con.stdout).match(/KQ_KIEU (.*)/) || [])[1] || 'null') || { chan: {}, ghi: {} } };
+    };
+    const { con, kq } = chayCon('la');
     const chan = Object.entries(kq.chan);
     ca('T1 object / {} / [] / [1] / hàm / Symbol × query, run, giao dịch → lỗi code THAM_SO_SQL_SAI status 400, tiến trình KHÔNG sập, không dòng nào được ghi',
       con.status === 0 && chan.length === 18 && chan.every(([, c]) => c === 'THAM_SO_SQL_SAI 400') && Number(kq.la_khong_ghi) === 0,
       [con.status, con.signal, chan.filter(([, c]) => c !== 'THAM_SO_SQL_SAI 400').slice(0, 6), kq.la_khong_ghi, String(con.stderr).slice(-160)]);
-    const g = kq.ghi;
+    const tot = chayCon('tot');
+    const g = tot.kq.ghi;
+    ca('K0 tiến trình con kiểu hợp lệ thoát 0', tot.con.status === 0, [tot.con.status, tot.con.signal, String(tot.con.stderr).slice(-160)]);
     ca('K1 K5 chuỗi · số · âm · 0 · thực · null · undefined→null · true→1 · false→0 · bigint ghi + đọc lại đúng',
       g.chuoi === 'text:Trà sen' && g.so === 'integer:12500' && g.am === 'integer:-3' && g.khong === 'integer:0' && g.thuc === 'real:1.5'
       && g.nul === 'null:null' && g.undef === 'null:null' && g.dung === 'integer:1' && g.sai === 'integer:0' && g.big === 'integer:5', g);
