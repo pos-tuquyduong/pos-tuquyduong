@@ -181,3 +181,28 @@ BÀI HỌC:
 Kiểm: bài 62 · 0; trước sửa 61 · 1 (đỏ T28); cây gốc 9 · 53; đột biến 43/43 BẮT; script đột biến của người soát chạy lại trên HEAD: 11/12 BẮT, còn X-DOITON-QUYEN SỐNG
 (người soát đã xếp tương đương — tonGo chỉ có khi ô hiện); `npm test -- --day-du` PASS 160 · FAIL 0 · CẢNH BÁO 1, dist khớp src; `chup.js` 8/8, tràn 0 px.
 Không làm (NGHI NGỜ, không phải lỗi): gộp mayCua(n) lặp — đổi thêm mã màn chỉ để bớt `find` trên vài chục dòng, không đáng rủi ro.
+
+## Soát độc lập — vòng 3 (/ra-soat, agent general-purpose, vòng cuối) — báo cáo chép nguyên văn
+```
+KHÔNG ĐẠT — mọi lỗi NHẸ (không sai tồn kho / tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi). Cả 6 lỗi vòng 2 đã sửa thật. Còn 2 chỗ bài thử chưa khoá
+(tìm bằng đột biến tự thêm; mã hiện tại đúng).
+Đã tự chạy: thu 62 · 0; --cay-goc 35acbd90 9 · 53; dot_bien 43/43 BẮT; --day-du PASS 160 · FAIL 0 · CẢNH BÁO 1, dist KHỚP src; 9 đột biến tự thêm → 6 BẮT, 3 SỐNG.
+Kiểm lại 6 lỗi vòng 2 — đã sửa cả 6: (1–2) V9a/V9b; (3) C1c/V8c chạy NguyenLieu thật; (4) V10; (5) duong.js:93 + T28; (6) datO/datTon.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_KHOSUALOAT2.js:263-268 (T11) + server/kho/kiemKe.js:291 — phép "phiếu bị huỷ sau lúc mở màn → 409 KHO_TON_DOI" (gocCua so huy_luc >= moc_luc) KHÔNG
+   được khoá. Đột biến X5 gocCua(tx, d.m, mc.moc, mocLuc) → gocCua(tx, d.m, mc.moc, luc) → bài vẫn 62 · 0 (SỐNG). Lý do: đồng hồ giả đứng yên ở 08:00 nên lúc huỷ
+   = moc_luc = luc. Mã hiện tại đúng. Sửa: T11 đặt giờ mở màn < giờ huỷ < giờ lưu. — K3 — NHẸ (nhưng nằm trên đường tồn kho)
+2. client/src/pages/Kho/NguyenLieu.jsx:35 và :66 — phần NỐI kiem từ /kho/ton vào bảng sửa không có ca khoá. X14 bỏ moc, moc_luc khỏi setKiem (mọi lượt "Đang có" →
+   400 KHO_MOC_SAI); X15 bỏ prop kiem={kiem} (cột "Đang có" không thành ô gõ); X16 ton_kiem: [] (ô không tính phiếu chờ) — cả ba SỐNG. Chỉ chup.js phủ (không
+   nằm trong bộ kiểm). Sửa: ca C1c dùng api giả trả /kho/ton đủ duoc_chinh_tay/ton_kiem/moc/moc_luc → so props.kiem SuaLoat nhận, kèm 3 đột biến. — K3 — NHẸ
+NGHI NGỜ: chưa đo trên Turso độ trễ nhiều dòng trong MỘT giao dịch (≈3 truy vấn/dòng + ghiKK; luuKiem đã chạy kiểu này trên production) · hai yêu cầu cùng ma_gui
+song song → TEN_TRUNG thay vì da_co (không ghi đôi, chưa đo) · ô number gõ lại đúng số hiện lệch ≤1e-13, daDoiTon coi là không đổi — đúng.
+NGHIỆM THU: 10/10 mục tới lượt có bằng chứng · D4, D5 đang trong tiến trình (A3: nhánh 409 do huỷ khoá yếu — lỗi 1; D3: 3 đột biến SỐNG ở phần nối NguyenLieu, 1 ở T11)
+CHƯA SOÁT ĐƯỢC: chup.js · cong.js chay, /soat-bao-mat · Turso thật · trình duyệt thật cho "–" và mất mạng thật · câu "script đột biến của người soát 11/12 BẮT" (nháp).
+BÀI HỌC:
+- KHOÁ: ca "tồn đổi do huỷ / từ chối sau lúc mở" phải đặt ba mốc giờ KHÁC nhau (mở < huỷ < lưu).
+- NGUYÊN TẮC (K3): dữ liệu màn cha truyền xuống (props từ phản hồi máy chủ) là một chỗ nối — cần ca chạy màn cha thật so props con nhận.
+K4/K5/K1/tồn kho/ranh giới phiếu: đọc theo code thật, không lỗi thêm. Đơn giản: kiemKe.js:283 SELECT tên từng dòng gộp được bằng IN (…); thứ tự KHO_SO_AM trước
+KHONG_THAY ngược chinhTay — không đáng sửa ở vòng cuối. Ngân sách +159 / −41.
+```
