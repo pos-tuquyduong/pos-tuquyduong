@@ -48,7 +48,7 @@ if (process.argv.includes('--con-kieu')) {
       : phan === 'la2' ? { f64: new Float64Array([1]), i16: new Int16Array([1]), dv: new DataView(new ArrayBuffer(2)) }
         : phan === 'la3' ? { gia: Object.create(Uint8Array.prototype), proxy: new Proxy(new Uint8Array([1]), {}), mangGia: Object.setPrototypeOf([1], Uint8Array.prototype) }
           // la4 (T1d): Date / ArrayBuffer THẬT nhưng khuôn mẫu lạ / valueOf bị đè / tạo ở vm khác — libsql phân loại bằng instanceof + valueOf()
-          // (node_modules/@libsql/client/lib-cjs/sqlite3.js:309–313) nên SIGABRT (soát vòng 3 đo). Sau vá: ghi được (số / blob), không sập.
+          // (node_modules/@libsql/client/lib-cjs/sqlite3.js, hàm valueToSql) nên SIGABRT (soát vòng 3 đo). Sau vá: ghi được (số / blob), không sập.
           : { ngayValueOf: Object.assign(new Date(5), { valueOf: () => ({}) }), ngayLopCon: new (class extends Date { valueOf() { return [1]; } })(5),
             ngayKhuonNull: Object.setPrototypeOf(new Date(5), null), ngayKhuonObj: Object.setPrototypeOf(new Date(5), Object.prototype),
             ngayVm: require('vm').runInNewContext('new Date(5)'), abVm: require('vm').runInNewContext('new ArrayBuffer(2)'),
