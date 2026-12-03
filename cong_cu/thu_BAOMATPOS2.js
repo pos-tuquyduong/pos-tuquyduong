@@ -69,7 +69,7 @@ if (process.argv.includes('--con-kieu')) {
     // K1 / K2 — kiểu hợp lệ: ghi bằng run rồi đọc lại (typeof trong SQLite + giá trị)
     if (phan === 'tot') {
     const TOT = { chuoi: 'Trà sen', so: 12500, am: -3, khong: 0, thuc: 1.5, nul: null, undef: undefined, dung: true, sai: false, big: 5n,
-      ngay: new Date('2026-12-03T08:00:00Z'), buf: Buffer.from([1, 2, 3]), u8: new Uint8Array([4, 5]), ab: new Uint8Array([6, 7]).buffer };
+      ngay: new Date('2026-12-03T08:00:00Z'), ngayHong: new Date('ngay-hong'), buf: Buffer.from([1, 2, 3]), u8: new Uint8Array([4, 5]), ab: new Uint8Array([6, 7]).buffer };
     for (const [ten, v] of Object.entries(TOT)) {
       try {
         await db.run('INSERT INTO t_kieu (ten, x) VALUES (?, ?)', [ten, v]);
@@ -244,7 +244,8 @@ async function main() {
       // libsql gửi số JS thành REAL (đo trên gốc 03.12) — bigint mới thành INTEGER; khoá đúng hành vi hôm nay, không đổi
       g.chuoi === 'text:Trà sen' && g.so === 'real:12500' && g.am === 'real:-3' && g.khong === 'real:0' && g.thuc === 'real:1.5'
       && g.nul === 'null:null' && g.undef === 'null:null' && g.dung === 'real:1' && g.sai === 'real:0' && g.big === 'integer:5', g);
-    ca('K1b K5 Date ghi được (thành số mili-giây như hôm nay)', g.ngay === `real:${Date.parse('2026-12-03T08:00:00Z')}`, g.ngay);
+    ca('K1b K5 Date ghi được (thành số mili-giây như hôm nay); ngày hỏng → NULL như hôm nay (không ném)',
+      g.ngay === `real:${Date.parse('2026-12-03T08:00:00Z')}` && g.ngayHong === 'null:null', [g.ngay, g.ngayHong]);
     ca('K2 K5 Buffer · Uint8Array · ArrayBuffer ghi BLOB đúng byte; Buffer qua giao dịch + làm tham số SELECT', g.buf === 'blob:010203' && g.u8 === 'blob:0405'
       && g.ab === 'blob:0607' && g.tx_buf === '09', [g.buf, g.u8, g.ab, g.tx_buf]);
     ca('K2b K5 ảnh thật qua server/nd/duLieu.js luuAnh → docAnh trả đúng byte', g.anh === 'DUNG', g.anh);

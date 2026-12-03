@@ -1469,29 +1469,29 @@ function getDb() {
   return db;
 }
 
+const { isDate, isUint8Array, isArrayBuffer } = require('util').types;
 /**
  * Chuẩn hóa tham số trước khi gắn vào câu lệnh SQL.
  * @libsql/client (Turso) chỉ chấp nhận: null, number, bigint, string, Uint8Array.
  * - undefined  -> null  (vd: PUT chỉ gửi 1 trường, các trường khác là undefined)
  * - true/false -> 1/0   (libsql không chấp nhận kiểu boolean)
  * Nhờ đó tránh lỗi "Unsupported type of value".
- * BAO-MAT-POS-2: object thường / mảng / hàm / symbol / TypedArray khác Uint8Array / DataView làm libsql SẬP CẢ TIẾN TRÌNH (SIGABRT, kho file — đo
- * 03.12) → ném lỗi THAM_SO_SQL_SAI ở đây; route bắt như mọi lỗi CSDL (đa số trả 500 lời chung — `status` chỉ vài chỗ đọc). Cho qua đúng các kiểu
- * đã đo ghi được: chuỗi, số, bigint, Date (libsql đổi thành số), Buffer / Uint8Array, ArrayBuffer (ảnh). Kiểm KIỂU THẬT bằng util.types (khe trong
- * của vật), không bằng instanceof — vật giả mượn khuôn mẫu / Proxy qua được instanceof mà vẫn làm sập (soát vòng 2 đo).
+ * BAO-MAT-POS-2: libsql (node_modules/@libsql/client/lib-cjs/sqlite3.js valueToSql) đổi ArrayBuffer / Date bằng instanceof + valueOf(), mọi thứ khác
+ * đưa THẲNG xuống mã máy — kiểu lạ ở đó làm SẬP CẢ TIẾN TRÌNH (SIGABRT, kho file — đo 03.12). Nên ở đây chỉ trả xuống đúng chuỗi · số · bigint ·
+ * null · Uint8Array (Buffer): Date → số mili-giây (ngày hỏng → null như cũ), ArrayBuffer → Uint8Array, nhận theo KIỂU THẬT (util.types, không
+ * instanceof — vật giả khuôn mẫu / Proxy). Còn lại → THAM_SO_SQL_SAI; route bắt như mọi lỗi CSDL (đa số trả 500 lời chung — `status` ít chỗ đọc).
  * @param {Array} params
  * @returns {Array}
  */
-const { isDate, isUint8Array, isArrayBuffer } = require('util').types;
-const thamSoHopLe = (v) => v === null || ['string', 'number', 'bigint'].includes(typeof v)
-  || isDate(v) || isUint8Array(v) || isArrayBuffer(v);
 function sanitizeArgs(params = []) {
   if (!Array.isArray(params)) return params;
   return params.map(v => {
     if (v === undefined) return null;
     if (typeof v === 'boolean') return v ? 1 : 0;
-    if (!thamSoHopLe(v)) throw Object.assign(new Error('Dữ liệu gửi lên không hợp lệ'), { code: 'THAM_SO_SQL_SAI', status: 400 });
-    return v;
+    if (v === null || ['string', 'number', 'bigint'].includes(typeof v) || isUint8Array(v)) return v;
+    if (isDate(v)) { const t = Date.prototype.getTime.call(v); return Number.isNaN(t) ? null : t; }
+    if (isArrayBuffer(v)) return new Uint8Array(v);
+    throw Object.assign(new Error('Dữ liệu gửi lên không hợp lệ'), { code: 'THAM_SO_SQL_SAI', status: 400 });
   });
 }
 
