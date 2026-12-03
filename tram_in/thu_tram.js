@@ -6,7 +6,8 @@
  *   [T] tĩnh: trạm CHỈ gọi ra ngoài, nhịp báo ≤ 15 giây, bộ cài kiểm mã băm node.exe, tệp tải về khớp danh sách công khai
  *   [E] trọn vòng: POS giả (phục vụ client/dist thật + cửa /may/*) + máy in giả + trình duyệt thật (Chromium của máy mây thay Edge)
  *       → khoá sai: báo khay "khoa_sai", không in · khoá đúng: bill 2 liên + tem in ra ĐÚNG MỘT lần, có chữ · máy hết giấy sau khi in →
- *       báo lỗi, KHÔNG tự in lại. Không có Chromium → [E] ghi CHƯA KIỂM (không đếm là đạt).
+ *       báo lỗi, KHÔNG tự in lại · tắt trạm → trình duyệt ẩn tắt theo · trạm bị giết thẳng (trình duyệt sót) → bật lại vẫn in được.
+ *       Không có Chromium → [E] ghi CHƯA KIỂM (không đếm là đạt).
  */
 const fs = require('fs');
 const http = require('http');
@@ -173,6 +174,10 @@ async function main() {
     p.stdin.end(`${khoa}\n`);
     return { p, loi: () => loi };
   };
+  // tiến trình trình duyệt của trạm thử (Linux: /proc) — nhận ra bằng hồ sơ nằm trong thư mục dữ liệu của trạm
+  const conSot = () => fs.readdirSync('/proc').filter((d) => /^\d+$/.test(d)).filter((d) => {
+    try { return fs.readFileSync(`/proc/${d}/cmdline`, 'utf8').includes(`--user-data-dir=${path.join(thuMuc, 'edge')}`); } catch { return false; }
+  }).map(Number);
   const docTT = () => { try { return JSON.parse(fs.readFileSync(path.join(thuMuc, 'trang_thai.json'), 'utf8')); } catch { return {}; } };
   const doi = async (dk, ms) => { const bd = Date.now(); while (!dk() && Date.now() - bd < ms) await ngu(100); return dk(); };
 
@@ -215,8 +220,30 @@ async function main() {
     k('E7 máy hết giấy giữa chừng → báo lệnh LỖI "het_giay" (không báo ok)', xong[2]?.id === 3 && xong[2]?.ok === false && xong[2]?.ma_loi === 'het_giay', JSON.stringify(xong[2]));
     k('E8 lỗi rồi KHÔNG tự in lại: máy nhận đúng 1 lệnh mới; lượt hỏi sau báo may.bill = het_giay (thanh đỏ ở quầy)', mayE.lenh.length === truoc + 1
       && nhan[nhan.length - 1]?.may?.bill === 'het_giay', `${mayE.lenh.length - truoc} lệnh · ${JSON.stringify(nhan[nhan.length - 1])}`);
-    dung.p.kill();
+
+    // tắt trạm (khay bấm tắt / khởi động lại) → trình duyệt ẩn tắt theo
+    const coTruoc = conSot().length;
+    dung.p.kill('SIGTERM');
+    const sach = await doi(() => conSot().length === 0, 10000);
+    k('E9 tắt trạm → trình duyệt ẩn tắt theo, không sót tiến trình', coTruoc > 0 && sach, `trước ${coTruoc} · còn ${conSot().join(',')}`);
+
+    // trạm bị giết thẳng (Windows TerminateProcess / mất điện ngang) → trình duyệt sót lại giữ hồ sơ cũ; trạm bật lại phải vẫn vẽ + in được
+    ttMay = { escpos: [0, 0, 0], tspl: 0 };
+    const lan2 = chayTram(KHOA);
+    hang.push({ id: 4, loai: 'bill', may: 'bill', to_so: 0, so_lien: 1, lan: 1, in_lai: false, du_lieu: duLieu });
+    await doi(() => xong.length >= 4, 30000);
+    lan2.p.kill('SIGKILL');
+    await doi(() => lan2.p.exitCode !== null || lan2.p.signalCode !== null, 5000);
+    const sot = conSot().length;
+    const lan3 = chayTram(KHOA);
+    hang.push({ id: 5, loai: 'bill', may: 'bill', to_so: 0, so_lien: 1, lan: 1, in_lai: false, du_lieu: duLieu });
+    await doi(() => xong.length >= 5, 40000);
+    k('E10 trạm bị giết thẳng (trình duyệt sót lại) → bật lại vẫn vẽ + in được (mỗi lần mở một hồ sơ riêng)', xong[3]?.ok === true && sot > 0
+      && xong[4]?.id === 5 && xong[4]?.ok === true, `sót ${sot} · ${JSON.stringify(xong.slice(3))} ${lan3.loi()} ${JSON.stringify(docTT())}`);
+    lan3.p.kill('SIGTERM');
+    await doi(() => lan3.p.exitCode !== null || lan3.p.signalCode !== null, 5000);
   } finally {
+    for (const pid of conSot()) { try { process.kill(pid, 'SIGKILL'); } catch { /* đã tắt */ } }
     pos.close();
     mayE.sv.close();
     try { fs.rmSync(thuMuc, { recursive: true, force: true }); } catch { /* bỏ qua */ }

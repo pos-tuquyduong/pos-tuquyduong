@@ -26,13 +26,18 @@ function Mo-Tram {
   return $p
 }
 
+# Tat ca CAY tien trinh (node + Edge an): Kill() chi tat node, Edge an se song sot.
+function Dung-Tram {
+  if (-not $script:Tram.HasExited) { & taskkill.exe /PID $script:Tram.Id /T /F | Out-Null }
+}
+
 $Tram = Mo-Tram
 $Khay = New-Object System.Windows.Forms.NotifyIcon
 $Khay.Visible = $true
 $Menu = New-Object System.Windows.Forms.ContextMenuStrip
 [void]$Menu.Items.Add('Mo man Tram in', $null, { Start-Process ($Pos + '/tram-in') })
-[void]$Menu.Items.Add('Khoi dong lai tram', $null, { try { $script:Tram.Kill() } catch {} ; $script:Tram = Mo-Tram })
-[void]$Menu.Items.Add('Tat tram in', $null, { try { $script:Tram.Kill() } catch {} ; $Khay.Visible = $false ; [System.Windows.Forms.Application]::Exit() })
+[void]$Menu.Items.Add('Khoi dong lai tram', $null, { Dung-Tram ; $script:Tram = Mo-Tram })
+[void]$Menu.Items.Add('Tat tram in', $null, { Dung-Tram ; $Khay.Visible = $false ; [System.Windows.Forms.Application]::Exit() })
 $Khay.ContextMenuStrip = $Menu
 
 function Ve-Cham($mau) {
