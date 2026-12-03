@@ -8,7 +8,7 @@ bf1c327 PHIEU: NGHI-LE-1 — nghi tu ngay - den ngay, ngay gio dac biet, bao tru
 e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 ```
 
-## Chỗ vá → đột biến (bước 4; `python3 viec/NGHI-LE-1/dot_bien.py` — 70 đột biến, BẮT 70 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng xanh 128 ca)
+## Chỗ vá → đột biến (bước 4; `python3 viec/NGHI-LE-1/dot_bien.py` — 92 đột biến, BẮT 92 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng xanh 144 ca; số đột biến lấy từ dòng TỔNG của lệnh, không đếm tay)
 | Chỗ vá | Đột biến |
 |---|---|
 | gioHoatDong.js `caCuaNgay` — khoảng nghỉ tu ≤ ngày ≤ den | BV-NGHI-CHI-NGAY-DAU · VS-NGHI-BO-NGAY-CUOI · VS-NGHI-BO-NGAY-DAU |
@@ -23,14 +23,17 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 | `gopKyNghi` — gộp ngày nghỉ liền kề thành một kỳ (vòng sửa 1) | VS-GOP-KHONG-LIEN-KE · VS-GOP-NOI-QUA-TAY · VS-GOP-GIU-DEN-DAU · (VS-BAO-KHONG-SAP-XEP chuyển vào đây) |
 | ly_do (≤ 200, kiểu chuỗi, đọc / lưu / trùng ngày, cắt khoảng trắng) — vòng sửa 1 | VS-NGHI-LY-DO-100 · VS-DAC-BIET-LY-DO-100 · VS-NGHI-NHAN-THIEU-LY-DO · VS-DAC-BIET-NHAN-THIEU-LY-DO · VS-DOC-LY-DO-UNDEFINED · VS-CAU-KHONG-TRIM · VS-BUNG-DONG-SAU-DE · BV-HOPDONG-CAU-HOM-NAY-CU |
 | gioHoatDongDuLieu.js / GioHoatDong.jsx — phần vòng sửa 1 | VS-UI-DAC-BIET-KHONG-BO-DONG-TRONG · VS-UI-DAC-BIET-LY-DO-KHONG-CAT · VS-UI-NGHI-THIEU-TU-KHONG-BAO · VS-UI-DAC-BIET-THIEU-NGAY-KHONG-BAO · VS-UI-DAC-BIET-THIEU-DONG-KHONG-BAO · VS-UI-NGHI-KIEM-CA-DONG-TRONG · VS-UI-DAC-BIET-KIEM-CA-DONG-TRONG · VS-UI-DOC-KHONG-LOC-PHAN-TU-RONG · VS-UI-NGHI-61-NGAY-KHONG-BAO · VS-UI-NGHI-CHAN-60-NGAY · BV-MAN-DEN-KHONG-THEO-TU-DOI · BV-MAN-DEN-KHONG-TU-DIEN |
-| gioHoatDongDuLieu.js (nạp ↔ lưu, kiểm ô) | BV-UI-MAT-DONG-CU · VS-UI-LUU-CA-DONG-TRONG · BV-UI-KHONG-BAO-TU-LON-DEN · VS-UI-DAC-BIET-MO-BANG-DONG · VS-UI-DAC-BIET-TRUNG-NGAY · VS-UI-BAO-TRUOC-NGAT-29 · VS-UI-BAO-TRUOC-31 |
-| GioHoatDong.jsx (lưu đủ khoá, gọi kiểm, nhãn, báo đỏ) | BV-MAN-KHONG-LUU-DAC-BIET · BV-MAN-KHONG-LUU-BAO-TRUOC · BV-MAN-KHONG-LUU-CAU-BAO · BV-MAN-KHONG-KIEM-TRUOC-KHI-LUU · BV-MAN-KHONG-BAO-DO · BV-MAN-BO-KHOI-DAC-BIET · BV-MAN-BO-O-BAO-TRUOC · BV-MAN-BO-NHAN-DEN-NGAY |
+| gioHoatDongDuLieu.js (nạp ↔ lưu ↔ kiểm ô, hàm thuần — vòng sửa 2) | BV-UI-MAT-DONG-CU · BV-UI-KHONG-BAO-TU-LON-DEN · VS-UI-DAC-BIET-MO-BANG-DONG · VS-UI-DAC-BIET-TRUNG-NGAY · VS-UI-BAO-TRUOC-NGAT-29 · VS-UI-BAO-TRUOC-31 · VS-UI-NAP-THO-DONG-CU · VS-UI-NAP-MAC-DINH-BAO-TRUOC-0 · VS-UI-LUU-THO-NGHI · VS-UI-LUU-THO-DAC-BIET · VS-UI-LUU-BAO-TRUOC-KHONG-CAT · VS-UI-LUU-MAT-CAU-BAO · VS-UI-LOI-KHONG-TACH-O · VS-UI-NGHI-BO-QUA-CHI-CO-LY-DO · VS-UI-DAC-BIET-BO-QUA-CHI-CO-LY-DO · BV-UI-DEN-KHONG-THEO-TU-DOI · BV-UI-DEN-KHONG-TU-DIEN · VS-UI-DEN-LUON-GHI-DE · VS-UI-LUU-CA-DONG-TRONG · VS-UI-DAC-BIET-KHONG-BO-DONG-TRONG · VS-UI-NGHI-KIEM-CA-DONG-TRONG · VS-UI-DAC-BIET-KIEM-CA-DONG-TRONG |
+| GioHoatDong.jsx (dây nối màn ↔ hàm thuần, nhãn, báo đỏ) | BV-MAN-KHONG-DUNG-THANLUU · BV-MAN-KHONG-KIEM-TRUOC-KHI-LUU · BV-MAN-KHONG-NAP-DAC-BIET · BV-MAN-KHONG-THEO-DOI-DAC-BIET · BV-MAN-KHONG-SUA-DONG-NGHI · BV-MAN-KHONG-HIEN-LOI-NGHI · BV-MAN-KHONG-HIEN-LOI-DAC-BIET · BV-MAN-KHONG-HIEN-LOI-BAO-TRUOC · BV-MAN-KHONG-BAO-DO · BV-MAN-BO-KHOI-DAC-BIET · BV-MAN-BO-O-BAO-TRUOC · BV-MAN-BO-NHAN-DEN-NGAY |
+| gioHoatDong.js — vòng sửa 2 (gộp qua ranh tháng / năm, dữ liệu hỏng, ký tự đặc biệt) | VS-GOP-CONG-NGAY-KIEU-CHUOI · VS-GOP-GHI-DE-CAI-DAT · VS-GOP-TACH-KHI-KHAC-LY-DO · VS-DAC-BIET-NHAN-KHONG-PHAI-DANH-SACH · VS-NGHI-NHAN-KHONG-PHAI-DANH-SACH · VS-DOC-DS-KHONG-PHAI-MANG · VS-DOC-DAC-BIET-PHAN-TU-NULL · VS-CAU-LY-DO-DIEN-KIEU-CHUOI |
 
 Lần chạy đầu: 1 đột biến SỐNG (VS-BAO-KHONG-SAP-XEP — ca "nhiều kỳ" chỉ có một kỳ trong khoảng nên sắp xếp không ảnh hưởng) → sửa ca (cả hai kỳ trong khoảng) → BẮT.
 
 ## Quyết định tự chọn (phiếu không nói — chủ quán đổi được)
 - Báo trước = 0 nghĩa là TẮT; kỳ nghỉ bắt đầu hôm nay thì KHÔNG báo (quán đã nghỉ, câu ngoài giờ lo).
 - Kỳ nghỉ khi BÁO = các ngày nghỉ liền nhau (gộp dòng chồng / sát nhau — vòng sửa 1, vì dữ liệu cũ là mỗi ngày một dòng); lý do lấy của dòng đầu. Chọn kỳ BẮT ĐẦU sớm nhất trong khoảng.
+- Gộp khi báo bất kể `ly_do` khác nhau (lý do lấy của dòng đầu): "Giỗ" 10/11 liền "Tết" 11–16/11 → "Quán nghỉ Giỗ từ 10/11 đến 16/11" — rủi ro đọc hơi thiếu; đã khoá bằng ca. Chủ quán muốn tách theo lý do thì đổi (đột biến `VS-GOP-TACH-KHI-KHAC-LY-DO` đang là chốt).
+- Dòng chỉ có lý do mà thiếu ngày → báo đỏ ở màn, không bỏ âm thầm.
 - Ngày đặc biệt thay lịch tuần kể cả ngày lịch tuần nghỉ; nghỉ thắng đặc biệt (phiếu A2).
 - Câu báo mặc định "Quán nghỉ {ly_do} từ {tu} đến {den} — hẹn gặp lại!" (khoá `gio_hd_cau_bao_nghi`); câu trống = không báo.
 
@@ -79,3 +82,18 @@ BÀI HỌC: KHOÁ — đột biến "nới trần" cho mọi ràng buộc độ 
 - NGHI NGỜ #2, #3: màn: "Đến ngày" tự theo khi còn trống hoặc đang bằng "Từ ngày" cũ; `loiNghi` báo đỏ 61 ngày đúng ô (dùng `congNgay` của utils/ngayVN.js vì GD4 cấm `Date.parse` ngoài ngayVN.js).
 - NGHI NGỜ #4 (cau_bao_nghi thiếu khoá): GIỮ nguyên — seed chặn; ghi vào CHƯA KIỂM.
 - Đơn giản: `inGioMoLai` dùng `ddMM`; bỏ `.map` dựng lại `ngayDacBiet`.
+
+## Soát độc lập — lần 2 (KHÔNG ĐẠT, chỉ lỗi NHẸ) và vòng sửa 2
+Báo cáo nguyên văn của lần soát 2 không còn nguyên trong ngữ cảnh làm việc (phiên bị cắt vì hết giới hạn dùng, rồi nén) — đây là TÓM LƯỢC các điểm soát nêu và cách xử lý;
+báo cáo lần soát SAU vòng sửa này (lần 3) được chép nguyên văn ở mục kế.
+- Dây nối màn ↔ máy chủ chỉ được khoá bằng dò chuỗi regex (K3) → chuyển nạp / lưu / kiểm / sửa dòng của màn thành hàm thuần (`napCaiDat`, `thanLuu`, `loiTruocKhiLuu`, `suaDongNghi`
+  trong `gioHoatDongDuLieu.js`); bài thử gọi thẳng và so hành vi; phần dây nối còn dò chuỗi (không có jsdom ở kho này).
+- Dòng nghỉ / đặc biệt chỉ có LÝ DO (chưa chọn ngày) từng bị bỏ âm thầm khi lưu → nay báo đỏ, không mất chữ.
+- Thiếu ca gộp kỳ qua ranh tháng / năm / năm nhuận (cộng ngày kiểu chuỗi lọt) → thêm 3 ca + đột biến `VS-GOP-CONG-NGAY-KIEU-CHUOI`.
+- Thiếu ca lý do có ký tự đặc biệt (`a$&b`, `{den}`) → ca + đột biến `VS-CAU-LY-DO-DIEN-KIEU-CHUOI`.
+- Dữ liệu cài đặt hỏng (không phải danh sách, phần tử null) ở máy chủ và màn → ca + 4 đột biến.
+- `baoNghi` không được đổi danh sách nghỉ của cài đặt → ca + `VS-GOP-GHI-DE-CAI-DAT`.
+- Quyết định gộp khi lý do KHÁC nhau được khoá bằng ca (xem Quyết định bên dưới) + `VS-GOP-TACH-KHI-KHAC-LY-DO`.
+- Tên ca khó hiểu được viết lại; `ke_hoach.md` chạy lại lệnh đếm: `gio_hd_` có ở 7 file (gồm `gioHoatDongDuLieu.js` vì `thanLuu` chứa tên khoá).
+- Kết quả: bộ đột biến 92/92 BẮT (hai đột biến mới sống ở lần chạy đầu — `VS-UI-NAP-MAC-DINH-BAO-TRUOC-0`, `VS-UI-LUU-MAT-CAU-BAO` — nên thêm hai ca "kho chưa có khoá mới" và "câu báo giữ nguyên văn").
+- Đột biến `VS-UI-NGHI-THIEU-TU-KHONG-BAO` được BẮT bằng "Invalid time value" (ca sập chứ không in ✗ đúng ý) — vẫn đỏ, ghi lại để biết.
