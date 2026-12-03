@@ -267,6 +267,15 @@ async function main() {
     const b = await banVi(s2, 21000, 0);
     k('B1c trả đơn 21.000 bằng ví có quà đã hết hạn (chưa ai đọc) → 400 SO_DU_KHONG_DU (khả dụng 10.000), quà không bị dùng',
       b.status === 400 && b.code === 'SO_DU_KHONG_DU' && (await dongSo(s2, 'purchase')).length === 0, moTa(b));
+    // Ví đủ tiền NẠP nên kiểm đủ trước giao dịch qua; quà đã hết hạn (chưa ai đọc) → ghiVi chốt hết hạn TRƯỚC khi chia: dòng trả đơn không lấy quà.
+    const s3 = sdtMoi();
+    await dungVi(s3, { nap: 30000, qua: 30000 });
+    await db.run('UPDATE pos_wallets SET qua_het_han = ? WHERE phone = ?', [doiGiay(getNow(), -1), s3]).catch(() => {});
+    const b3 = await banVi(s3, 21000, 0);
+    const d3 = (await dongSo(s3, 'purchase'))[0], h3 = await dongSo(s3, 'qua_het_han'), v3 = await vi(s3);
+    k('B1e ví nạp 30.000 + quà 30.000 đã hết hạn (chưa ai đọc) trả 21.000 → 200; dòng qua_het_han −30.000 TRƯỚC, dòng trả đơn quà 0; ví còn 9.000, quà 0',
+      b3.status === 200 && Number(d3?.qua) === 0 && h3.length === 1 && Number(h3[0].amount) === -30000 && v3.so_du === 9000 && v3.qua === 0,
+      `${moTa(b3)} · ${JSON.stringify(d3)} · ${JSON.stringify(h3)} · ${viChu(v3)}`);
     k('B1d bất biến I4 · I5 · I6 · I11 = 0 lệch (ví = sổ, loại dòng quà là loại đã biết)', (await lechBB()).length === 0, (await lechBB()).join(' | '));
   });
 
