@@ -103,6 +103,7 @@ async function main() {
   const kho = async () => Object.fromEntries((await db.query("SELECT key, value FROM pos_settings WHERE key LIKE 'danh_gia_%'")).map((r) => [r.key, r.value]));
   const xoaCaiDat = () => db.run("DELETE FROM pos_settings WHERE key LIKE 'danh_gia_%'");
   const dong = async (sql, p = []) => { try { return await db.query(sql, p); } catch { return null; } };   // bảng chưa có (code gốc) → null, KHÔNG sập bài
+  const ghi = async (sql, p = []) => { try { return await db.run(sql, p); } catch { return null; } };   // bảng chưa có (code gốc) → bỏ qua, ca kiểm báo ✗
   const soMoi = async (khachId) => { const r = await dong('SELECT COUNT(*) AS n FROM pos_danh_gia_moi' + (khachId ? ' WHERE khach_id = ?' : ''), khachId ? [khachId] : []); return r ? Number(r[0].n) : -1; };
   const moiCua = async (khachId) => (await dong('SELECT * FROM pos_danh_gia_moi WHERE khach_id = ? ORDER BY id', [khachId])) || [];
   const luiGiay = (giay) => new Date(Date.parse(getNow() + 'Z') - giay * 1000).toISOString().slice(0, 19);
@@ -254,11 +255,11 @@ async function main() {
   const dMoi2 = await don(a, 3 * GIO);
   r = await doc(a);
   k('M9 đã mời, có thêm đơn mới trong 90 ngày → vẫn lời mời cũ, không dòng thứ hai', coThe(r) && r.j.moi.moi_luc === moiA.moi_luc && (await soMoi(a.id)) === 1);
-  await db.run('UPDATE pos_danh_gia_moi SET mo_luc = ? WHERE khach_id = ?', ['2000-01-01T00:00:00', a.id]);
+  await ghi('UPDATE pos_danh_gia_moi SET mo_luc = ? WHERE khach_id = ?', ['2000-01-01T00:00:00', a.id]);
   r = await mo(a);
   const hangA2 = (await moiCua(a.id))[0] || {};
   k('M10 mo: 200 + link; mo_luc đã có thì KHÔNG bị ghi đè', r.status === 200 && r.j.success === true && r.j.link === LINK && hangA2.mo_luc === '2000-01-01T00:00:00', `${r.status} ${JSON.stringify(r.j)}`);
-  await db.run('UPDATE pos_danh_gia_moi SET mo_luc = NULL WHERE khach_id = ?', [a.id]);
+  await ghi('UPDATE pos_danh_gia_moi SET mo_luc = NULL WHERE khach_id = ?', [a.id]);
   r = await mo(a);
   const hangA3 = (await moiCua(a.id))[0] || {};
   const sauMo = await doc(a);
@@ -273,9 +274,9 @@ async function main() {
   const e = await khach('Khách 90 ngày');
   await don(e, 3 * GIO);
   await doc(e);
-  await db.run('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(90 * NGAY - LECH), e.id]);
+  await ghi('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(90 * NGAY - LECH), e.id]);
   k('M14 lời mời ngay TRƯỚC mốc 90 ngày → thẻ còn', coThe(await doc(e)));
-  await db.run('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(90 * NGAY + LECH), e.id]);
+  await ghi('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(90 * NGAY + LECH), e.id]);
   k('M14b ngay SAU mốc 90 ngày, chưa có đơn mới → thẻ ẩn, không dòng mới', khongThe(await doc(e)) && (await soMoi(e.id)) === 1);
   await don(e, 3 * GIO);
   r = await doc(e);
@@ -284,14 +285,14 @@ async function main() {
   await don(f, 3 * GIO);
   await doc(f);
   await mo(f);
-  await db.run('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(91 * NGAY), f.id]);
+  await ghi('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(91 * NGAY), f.id]);
   await don(f, 3 * GIO);
   k('M16 đã mở link → quá 90 ngày + đơn mới vẫn KHÔNG mời lại', khongThe(await doc(f)) && (await soMoi(f.id)) === 1);
   const g = await khach('Khách đã đánh giá');
   await don(g, 3 * GIO);
   await doc(g);
   await da(g);
-  await db.run('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(91 * NGAY), g.id]);
+  await ghi('UPDATE pos_danh_gia_moi SET moi_luc = ? WHERE khach_id = ?', [luiGiay(91 * NGAY), g.id]);
   await don(g, 3 * GIO);
   k('M17 đã bấm "đã đánh giá" → quá 90 ngày + đơn mới vẫn KHÔNG mời lại', khongThe(await doc(g)) && (await soMoi(g.id)) === 1);
 
