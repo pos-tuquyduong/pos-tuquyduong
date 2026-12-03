@@ -382,6 +382,8 @@ export default function Customers() {
         <div style={o}><div style={nhanO}>Hạng</div><b>{chuHang}</b>{phuHang && <div style={{ fontSize: '0.72rem', color: hang?.status === 'expired' ? '#b91c1c' : '#64748b' }}>{phuHang}</div>}</div>
       </div>
 
+      {kh.phone && <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} />}   {/* DOI-DIEM-1 B4: quà chờ nhận hiện ngay ở hồ sơ */}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: '0.75rem' }}>
         {kh.phone && nutPanel('nap', 'Nạp tiền')}
         {nutPanel('sua', 'Sửa thông tin')}
@@ -451,7 +453,6 @@ export default function Customers() {
 
       {panel === 'them' && (
         <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
-          {kh.phone && <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} />}
           {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />

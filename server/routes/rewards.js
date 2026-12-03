@@ -128,14 +128,15 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
     // DOI-DIEM-1: loại KHÔNG đổi sau khi tạo (phiếu đã đổi bám loại); hiện vật sửa được "còn", không có trị giá giảm.
     const hienVat = existing.loai === 'hien_vat';
     if (hienVat && b.con != null && !conHopLe(b.con)) return loiQua(res, 'Số quà còn phải là số nguyên ≥ 0');
-    const con = hienVat ? (b.con != null ? Number(b.con) : existing.con) : null;
+    // con chỉ ghi khi thân CÓ gửi: đổi quà trừ con có điều kiện (doiQua.js) — ghi lại số đã đọc ở đầu hàm sẽ dựng lại món vừa đổi (soát vòng 1).
+    const con = hienVat && b.con != null ? Number(b.con) : null;
 
     if (!Number.isFinite(cost) || cost < 1) return res.status(400).json({ error: 'Giá điểm phải ≥ 1' });
     if (!hienVat && (!Number.isFinite(value) || value <= 0)) return res.status(400).json({ error: 'Trị giá giảm phải > 0' });
     if (type === 'percent' && value > 100) return res.status(400).json({ error: 'Phần trăm không vượt 100' });
 
     await run(
-      `UPDATE pos_reward_catalog SET name=?, points_cost=?, discount_type=?, discount_value=?, max_discount=?, valid_days=?, is_active=?, con=?, updated_at=? WHERE id=?`,
+      `UPDATE pos_reward_catalog SET name=?, points_cost=?, discount_type=?, discount_value=?, max_discount=?, valid_days=?, is_active=?, con=COALESCE(?, con), updated_at=? WHERE id=?`,
       [name, cost, type, value, maxD, days, active, con, getNow(), req.params.id],
     );
     res.json({ success: true, message: 'Đã cập nhật quà' });

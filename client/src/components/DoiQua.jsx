@@ -1,7 +1,7 @@
-// DOI-DIEM-1 — trang Khách hàng: đổi điểm lấy quà ở quầy (voucher hoặc quà hiện vật) + "Quà chờ nhận".
+// DOI-DIEM-1 — hồ sơ khách: "Quà chờ nhận" (luôn hiện khi có — B4) + nút đổi điểm lấy quà ở quầy (voucher hoặc quà hiện vật).
 // Khách TỰ nhập PIN (ManPin — cùng bàn phím màn Bán hàng); khách chưa có PIN → đặt PIN lần đầu rồi đổi luôn. Máy chủ kiểm PIN, điểm, số quà còn
 // (utils/doiQua.js — cùng hàm với App) — màn chỉ gửi yêu cầu. ma_bam sinh MỘT lần mỗi lần bấm Đổi: gửi lại / bấm đôi → máy chủ trả DA_DOI_ROI, không trừ hai lần.
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { api, thanhToanApi } from '../utils/api';
 import ManPin from '../pages/BanHang/ManPin';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
@@ -21,12 +21,12 @@ export default function DoiQua({ sdt, onDoi }) {
       setDs(await api.get(`/loyalty/qua/${encodeURIComponent(sdt)}`));
     } catch (e) {
       baoLoiTu('tải kho quà', e);
-      setMo(false);
     }
   };
+  useEffect(() => { tai(); }, [sdt]);   // mở hồ sơ → tải luôn để "Quà chờ nhận" hiện ngay
   const moDong = () => {
     if (mo) { setMo(false); return; }
-    setMo(true); setKetQua(null); setDs(null); tai();
+    setMo(true); setKetQua(null); tai();
   };
 
   const gui = async (pin) => {
@@ -80,6 +80,17 @@ export default function DoiQua({ sdt, onDoi }) {
   const choNhan = (ds?.da_doi || []).filter((p) => p.trang_thai === 'cho_nhan');
   return (
     <>
+      {choNhan.length > 0 && (
+        <div style={{ marginBottom: 8, padding: 10, background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 8 }}>
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 6 }}>🎁 Quà chờ nhận ({choNhan.length})</div>
+          {choNhan.map((p) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #f3e8ff' }}>
+              <div style={{ fontSize: '0.85rem' }}>🎁 {p.ten} <b style={{ marginLeft: 4 }}>{p.ma}</b><span style={{ color: '#64748b', marginLeft: 6 }}>· hạn {p.het_han}</span></div>
+              <button className="btn btn-outline" style={{ padding: '4px 12px', fontSize: '0.78rem' }} disabled={dangGui} onClick={() => giao(p)}>Đã giao quà</button>
+            </div>
+          ))}
+        </div>
+      )}
       <button className="btn btn-outline" style={{ marginBottom: 8 }} onClick={moDong}>{mo ? 'Đóng đổi quà' : '🎫 Đổi quà'}</button>
       {mo && (
         <div style={{ marginTop: 4, marginBottom: 8, padding: 10, background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: 8 }}>
@@ -91,7 +102,7 @@ export default function DoiQua({ sdt, onDoi }) {
               </div>
               <div style={{ fontSize: '0.8rem', color: '#166534', marginTop: 4 }}>
                 {ketQua.loai === 'hien_vat'
-                  ? 'Đưa quà cho khách rồi bấm "Đã giao quà" ở dưới. Khách lấy sau cũng được — quá hạn chưa lấy thì máy tự hoàn điểm.'
+                  ? 'Đưa quà cho khách rồi bấm "Đã giao quà" ở mục Quà chờ nhận phía trên. Khách lấy sau cũng được — quá hạn chưa lấy thì máy tự hoàn điểm.'
                   : <>Đọc mã này cho khách. Dùng được <b>1 lần</b> — quá hạn chưa dùng thì máy tự hoàn điểm.</>}
               </div>
             </div>
@@ -116,18 +127,6 @@ export default function DoiQua({ sdt, onDoi }) {
                   </button>
                 </div>
               ))}
-
-              {choNhan.length > 0 && (
-                <>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 600, margin: '10px 0 6px' }}>Quà chờ nhận</div>
-                  {choNhan.map((p) => (
-                    <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #f3e8ff' }}>
-                      <div style={{ fontSize: '0.85rem' }}>🎁 {p.ten} <b style={{ marginLeft: 4 }}>{p.ma}</b><span style={{ color: '#64748b', marginLeft: 6 }}>· hạn {p.het_han}</span></div>
-                      <button className="btn btn-outline" style={{ padding: '4px 12px', fontSize: '0.78rem' }} disabled={dangGui} onClick={() => giao(p)}>Đã giao quà</button>
-                    </div>
-                  ))}
-                </>
-              )}
             </>
           )}
         </div>

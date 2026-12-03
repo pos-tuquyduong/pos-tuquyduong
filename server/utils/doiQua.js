@@ -126,7 +126,7 @@ async function doiQua({ phone, rewardId, pin, canPin, maBam, chiVoucher, nguoi }
   try {
     const now = getNow();
     // Câu ĐẦU của giao dịch ghi (khoá ghi độc quyền): bấm đôi cùng ma_bam → lần sau thấy lần đầu.
-    if (bam && await tx.queryOne('SELECT id FROM pos_doi_qua WHERE ma_bam = ?', [bam])) { await tx.rollback(); return loi('DA_DOI_ROI'); }
+    if (bam && await tx.queryOne('SELECT id FROM pos_doi_qua WHERE ma_bam = ? AND customer_phone = ?', [bam, phone])) { await tx.rollback(); return loi('DA_DOI_ROI'); }
     if (laHienVat(q)) {
       const bot = await tx.run("UPDATE pos_reward_catalog SET con = con - 1 WHERE id = ? AND loai = 'hien_vat' AND is_active = 1 AND con > 0", [q.id]);
       if (bot.changes !== 1) { await tx.rollback(); return loi('HET_QUA'); }
@@ -163,7 +163,7 @@ async function doiQua({ phone, rewardId, pin, canPin, maBam, chiVoucher, nguoi }
     };
   } catch (err) {
     await tx.rollback();
-    if (bam && /UNIQUE/i.test(String(err && err.message)) && (await query('SELECT id FROM pos_doi_qua WHERE ma_bam = ?', [bam])).length) return loi('DA_DOI_ROI');
+    if (bam && /UNIQUE/i.test(String(err && err.message)) && (await query('SELECT id FROM pos_doi_qua WHERE ma_bam = ? AND customer_phone = ?', [bam, phone])).length) return loi('DA_DOI_ROI');
     throw err;
   }
 }

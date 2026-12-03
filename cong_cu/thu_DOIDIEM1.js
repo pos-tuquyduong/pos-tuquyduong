@@ -122,6 +122,18 @@ async function main() {
   const phieuCuoi = async (sdt) => { try { return (await db.queryOne('SELECT * FROM pos_doi_qua WHERE customer_phone = ? ORDER BY id DESC LIMIT 1', [sdt])) || {}; } catch { return {}; } };
   const soHoan = async (sdt) => { try { return await so("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE customer_phone = ? AND type = 'hoan_qua'", [sdt]); } catch { return -1; } };
   const docDiemQuay = (sdt) => goi('GET', `/pos/loyalty/points/${sdt}`);
+  // Vòng soát 1 (lỗi 2): một lượt đổi quà (con − 1) chen vào ĐÚNG giữa câu đọc và câu ghi của PUT /rewards — tất định, không dựa may rủi.
+  const kho = db.getDb();
+  const exGoc = kho.execute.bind(kho);
+  let chenDoi = null;   // id quà: câu đọc kế tiếp của nó → chạy UPDATE con − 1 trước khi trả kết quả
+  kho.execute = async (cau) => {
+    const r = await exGoc(cau);
+    if (chenDoi && /^SELECT \* FROM pos_reward_catalog WHERE id = \?$/.test(String(cau.sql || cau).trim())) {
+      const id = chenDoi; chenDoi = null;
+      await exGoc({ sql: 'UPDATE pos_reward_catalog SET con = con - 1 WHERE id = ?', args: [id] });
+    }
+    return r;
+  };
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[A] Kho quà — loại + còn');
@@ -149,6 +161,12 @@ async function main() {
     const sua = await goi('PUT', `/pos/rewards/${hv.j.id}`, { con: 5, loai: 'voucher' }, { tk: chu });
     const sau = await db.queryOne('SELECT loai, con FROM pos_reward_catalog WHERE id = ?', [hv.j.id]).catch(() => null);
     k('A1d sửa "còn" 2 → 5 được; gửi loai khác KHÔNG đổi loại', la(sua, 200) && sau?.loai === 'hien_vat' && Number(sau?.con) === 5, `${moTa(sua)} · ${JSON.stringify(sau)}`);
+    const hvG = await hienVatMoi('Ly A1g', 10, 5);
+    chenDoi = hvG;
+    const tat = await goi('PUT', `/pos/rewards/${hvG}`, { is_active: 1 }, { tk: chu });
+    k('A1g bật / tắt quà (không gửi "còn") trong lúc quầy vừa đổi 1 món → còn 4, KHÔNG dựng lại 5', la(tat, 200) && await con(hvG) === 4,
+      `${moTa(tat)} · còn ${await con(hvG)} · chen ${chenDoi === null ? 'đã chạy' : 'CHƯA chạy'}`);
+    chenDoi = null;
     const vcCon = await quaMoi({ name: 'Voucher gửi còn', points_cost: 10, discount_type: 'fixed', discount_value: 1000, con: 3 });
     k('A1e voucher gửi kèm "còn" → con vẫn null (voucher không đếm)', la(vcCon, 200)
       && (await db.queryOne('SELECT con FROM pos_reward_catalog WHERE id = ?', [vcCon.j.id]).catch(() => ({ con: 'loi' })))?.con == null, moTa(vcCon));
@@ -242,6 +260,20 @@ async function main() {
     k('D1d một khách đủ điểm cho MỘT lượt, đổi 2 quà song song → 1 qua, 1 KHONG_DU_DIEM; số dư 20 (không âm)',
       [s1, s2].filter((r) => la(r, 200)).length === 1 && [s1, s2].filter((r) => la(r, 400, 'KHONG_DU_DIEM')).length === 1 && await diem(k3.sdt) === 20,
       `${moTa(s1)} / ${moTa(s2)} · điểm ${await diem(k3.sdt)}`);
+
+    // Vòng soát 1 (lỗi 1): vế "trừ còn" ghi TRƯỚC vế "trừ điểm" — vế sau hỏng thì vế trước phải lùi (một giao dịch)
+    const hvT = await hienVatMoi('Ly thiếu điểm', 500, 2);
+    const kT = await khachMoi({ diem: 100 });
+    const rT = await doiQuay(kT.sdt, hvT);
+    k('D1e hiện vật còn 2, khách thiếu điểm → 400 KHONG_DU_DIEM; còn VẪN 2, không phiếu, điểm 100', la(rT, 400, 'KHONG_DU_DIEM') && await con(hvT) === 2
+      && await so('SELECT COUNT(*) AS n FROM pos_doi_qua WHERE customer_phone = ?', [kT.sdt]) === 0 && await diem(kT.sdt) === 100,
+      `${moTa(rT)} · còn ${await con(hvT)} · điểm ${await diem(kT.sdt)}`);
+    // Vòng soát 1 (lỗi 3): ma_bam gắn theo khách — hai khách trùng ma_bam không chặn nhau (K5)
+    const vT = await voucherMoi('Voucher trùng bấm', 10);
+    const kU = await khachMoi({ diem: 50 }), kV = await khachMoi({ diem: 50 });
+    const u1 = await doiQuay(kU.sdt, vT, { ma_bam: 'trung-hai-khach' }), u2 = await doiQuay(kV.sdt, vT, { ma_bam: 'trung-hai-khach' });
+    k('D1f hai khách KHÁC nhau gửi cùng ma_bam → cả hai 200 (không DA_DOI_ROI oan), mỗi người trừ 10', la(u1, 200) && la(u2, 200)
+      && await diem(kU.sdt) === 40 && await diem(kV.sdt) === 40, `${moTa(u1)} / ${moTa(u2)}`);
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -329,6 +361,20 @@ async function main() {
     const pv = await phieuCuoi(kh2.sdt);
     const g4 = await goi('POST', `/pos/loyalty/qua-da-doi/${pv.id}/giao`, {});
     k('B4e phiếu voucher → giao 409 (chỉ quà hiện vật có "Đã giao")', la(g4, 409, 'QUA_KHONG_GIAO_DUOC'), moTa(g4));
+
+    // Vòng soát 1 (nghi ngờ): trạng thái voucher ở "Quà đã đổi" — chua_dung / da_dung / hoan_diem (App + quầy)
+    const vT = await voucherMoi('Voucher trạng thái', 10);
+    const kh3 = await khachMoi({ diem: 100 });
+    const ma = [];
+    for (let i = 0; i < 3; i++) ma.push((await goi('POST', `/kh/qua/${vT}/doi`, { ma_bam: 'tt-' + i }, { tk: kh3.tk })).j.data?.ma);
+    await db.run("UPDATE pos_voucher_grants SET status = 'used' WHERE UPPER(code) = UPPER(?)", [ma[1] || '']);   // như đơn đã dùng mã
+    await datHan((await db.queryOne('SELECT id FROM pos_doi_qua WHERE ma = ?', [ma[2] || '']).catch(() => null))?.id, homQua);
+    const ds3 = (await goi('GET', '/kh/qua-da-doi', undefined, { tk: kh3.tk })).j.data || [];
+    const tt = ma.map((m) => ds3.find((x) => x.ma === m)?.trang_thai);
+    const vi3 = (await goi('GET', '/kh/voucher?all=1', undefined, { tk: kh3.tk })).j.data || [];
+    k('B4g voucher ở "Quà đã đổi": chưa dùng → chua_dung · đã dùng → da_dung · quá hạn chưa dùng → hoan_diem; ví hiện mã hoàn là "expired"',
+      tt.join(',') === 'chua_dung,da_dung,hoan_diem' && vi3.find((v) => String(v.code).toUpperCase() === String(ma[2]).toUpperCase())?.status === 'expired',
+      `${tt.join(',')} · ví ${vi3.find((v) => String(v.code).toUpperCase() === String(ma[2]).toUpperCase())?.status}`);
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -439,7 +485,11 @@ async function main() {
     // gọi qua utils/api.js (gốc /api/pos) → đường trong file là '/loyalty/doi-qua'
     k('B2i hộp đổi quà: khách nhập PIN bằng ManPin, gửi /loyalty/doi-qua (utils/api.js) kèm ma_bam', /import ManPin/.test(dq) && /import \{[^}]*\bapi\b[^}]*\} from '\.\.\/utils\/api'/.test(dq)
       && /['`]\/loyalty\/doi-qua['`]/.test(dq) && /ma_bam/.test(dq) && !/\bfetch\(/.test(dq));
-    k('B4f hộp đổi quà có "Đã giao quà" gọi cửa giao', /Đã giao quà/.test(dq) && /\/giao/.test(dq));
+    // B4 "hiện ở hồ sơ khách": khối Quà chờ nhận vẽ NGOÀI nhánh {mo && (…)} của kho quà, và DoiQua đặt NGOÀI panel "Thêm…" (vòng soát 1)
+    const viTri = (s, m) => { const i = s.search(m); return i < 0 ? Infinity : i; };
+    k('B4f "Quà chờ nhận" + "Đã giao quà" gọi /qua-da-doi/…/giao, vẽ TRƯỚC nhánh kho quà; <DoiQua đứng TRƯỚC panel "them" của hồ sơ',
+      /Đã giao quà/.test(dq) && /\/loyalty\/qua-da-doi\/\$\{[^}]+\}\/giao/.test(dq)
+      && viTri(dq, /Quà chờ nhận/) < viTri(dq, /\{mo && \(/) && viTri(cu, /<DoiQua\b/) < viTri(cu, /panel === 'them' &&/));
     k('B2j màn Khách dùng DoiQua, KHÔNG còn gọi /loyalty/redeem không PIN', /<DoiQua\b/.test(cu) && !/loyalty\/redeem/.test(cu));
   }
 

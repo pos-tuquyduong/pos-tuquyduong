@@ -49,8 +49,7 @@ async function layVoucherKhach(phone, tatCa) {
   for (const v of rows) {
     const loi = await xetVoucherConDung(v, { phone });
     if (loi && !tatCa) continue;
-    // DOI-DIEM-1: voucher đổi điểm quá hạn đã hoàn điểm (status 'hoan_diem') là HẾT HẠN, không phải "đã dùng".
-    const status = !loi ? 'available' : v.trang_thai === 'hoan_diem' || loi[0] === 'VOUCHER_HET_HAN' ? 'expired' : loi[0] === 'VOUCHER_DA_DUNG' ? 'used' : 'disabled';
+    const status = !loi ? 'available' : loi[0] === 'VOUCHER_DA_DUNG' ? 'used' : loi[0] === 'VOUCHER_HET_HAN' ? 'expired' : 'disabled';
     const { trang_thai, chu, usage_limit, valid_from, valid_to, ...dong } = v;   // eslint-disable-line no-unused-vars -- cột phụ cho phép xét, trả ra y cũ
     ra.push({
       ...dong,

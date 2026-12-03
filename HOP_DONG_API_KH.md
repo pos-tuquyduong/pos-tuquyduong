@@ -66,7 +66,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   lần hai) — App coi như đã đổi, tải lại "Quà đã đổi". `phone` / `sdt` trong thân bị bỏ qua (luôn là khách của token). Lỗi: `QUA_KHONG_CO` 404 (không có / đã tắt) ·
   `QUA_DOI_O_QUAY` 403 "Quà này đổi tại quầy" (quà hiện vật) · `KHONG_DU_DIEM` 400 · `DA_DOI_ROI` 409. `HET_QUA` 409 (quà hiện vật vừa hết) chỉ trả ở quầy.
 - **Quà đã đổi** (`GET /qua-da-doi`): mới trước. `trang_thai`: hiện vật `cho_nhan` (chưa lấy — mời khách đọc `ma` ở quầy) / `da_nhan`; voucher `chua_dung` / `da_dung`;
-  cả hai `hoan_diem` = quá `het_han` mà chưa dùng / chưa nhận → máy chủ đã HOÀN điểm (một dòng "hoàn quà" trong `GET /diem` `history`). `het_han` = ngày cuối
+  cả hai `hoan_diem` = quá `het_han` mà chưa dùng / chưa nhận → máy chủ đã HOÀN điểm (một dòng `type: "hoan_qua"` — số điểm dương, `reason` "Hoàn điểm quà
+  quá hạn: <tên>" — trong `GET /diem` `history`; loại dòng MỚI ở v27). Voucher đã hoàn: `GET /voucher?all=1` hiện `expired`, gõ lại mã → `VOUCHER_HET_HAN`. `het_han` = ngày cuối
   còn dùng / nhận được (`YYYY-MM-DD`). Hết hạn được xét mỗi lần đọc điểm / quà — không cần App làm gì.
 
 ### Ghi chú v26 — toạ độ ghim của báo phí giao (GIAO-TOA-DO-1, thư App 01.12 câu 2)
