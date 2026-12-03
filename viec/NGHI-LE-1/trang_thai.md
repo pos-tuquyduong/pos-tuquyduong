@@ -258,3 +258,49 @@ SOÁT LẦN CUỐI: chat soát thay
 - Lỗi 10: sửa hai tên đột biến trong bảng. Lỗi 12: `ke_hoach.md` bỏ câu "không có ca thừa", ghi số đo mới (code 173, bài thử 426, đột biến 247). Lỗi 11: mục Cổng bên dưới.
 - NGHI NGỜ: hợp đồng v27 thêm câu "đang nghỉ kỳ A mà kỳ B bắt đầu trong N ngày thì vẫn báo B". Ba hằng số chép ở client và server vẫn chỉ có chú thích + ca ngưỡng, chưa có phép đối chiếu hai bên (Phát hiện). `PHIEN_BAN: 27` có đụng PR khác không — CHƯA KIỂM (kho không có `origin/main`).
 - Kết quả: bài thử 159 ca xanh; bộ đột biến 112/112 BẮT; trên gốc 45 đạt · 83 hỏng (128 ca).
+
+## Cổng
+- `npm test`: PASS 161 · FAIL 0 · CẢNH BÁO 1 (cảnh báo là bánh cóc `NGUONG_FETCH` đã có từ trước, không phải của việc này).
+- `npm test -- --day-du`: PASS 165 · FAIL 0 · CẢNH BÁO 1; dist khớp src (`index-B3FE_I46.js`).
+- `node tu_chay/cong.js chay . bf1c327^ HEAD viec/NGHI-LE-1` (chạy ở HEAD `2d6fec7`, cây sạch): **✓ CỔNG CHẠY ĐẠT**. Một cảnh báo A16: gốc in 128 ca ≠ head 159 ca — đúng chủ ý: ở gốc mục [D] sập thành MỘT ca vì
+  `gioHoatDongDuLieu.js` chưa có (giải thích ở `bang_chung_do.txt`). Lần chạy đầu của việc này từng đỏ một lý do: dòng `SỐ CA` ghi `thu_NGHILE1.js` thay vì `cong_cu/thu_NGHILE1.js` — đã sửa.
+- `/ra-soat`: 4 lần (lần 1–3 sau mỗi vòng sửa; lần 4 là lần CUỐI, chỉ còn lỗi NHẸ → vòng sửa 4 + `SOÁT LẦN CUỐI: chat soát thay`, theo LUAT §6.5). Báo cáo lần 1, 3, 4 chép nguyên văn ở trên; lần 2 chỉ còn tóm lược (báo cáo nguyên văn mất khi phiên bị nén).
+- Bộ đột biến: `python3 viec/NGHI-LE-1/dot_bien.py` → 112 đột biến · BẮT 112 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh 159 ca).
+- A8 (chủ quán thử tay trên điện thoại): CHƯA KIỂM — việc của chủ quán, xem 3 thao tác ở báo cáo.
+
+## Bài học
+KHOÁ 6 · NGUYÊN TẮC 4 · BỎ 1
+- KHOÁ 1 (K3): mỗi vị từ "bỏ qua dòng trống" phải có ca HAI dòng trống, kèm đột biến thay danh sách đã lọc bằng danh sách gốc (vòng 4: "trùng ngày" oan).
+- KHOÁ 2 (K3): ràng buộc ngầm giữa hằng số tìm kiếm (`SO_NGAY_DO`) và trần mới (60 ngày một dòng) phải có ca nằm đúng ở trần, kèm đột biến hạ hằng số.
+- KHOÁ 3 (K3): danh sách trắng của dòng nghỉ phải có ca "ngay trên ngưỡng" ở CẢ dòng cũ lẫn dòng mới; đột biến nới phép nới TỪNG vế (`||` → `&&`), không chỉ xoá cả mệnh đề.
+- KHOÁ 4 (K3): tên ca nói "cả khi dùng nhiều lần" thì MỖI biến điền câu có ca dùng hai lần + đột biến bỏ cờ `g` từng biến; sắp xếp có thể hoà khoá thì có ca hoà (comparator trả 1 cả hai chiều chỉ đúng nhờ V8 sắp xếp ổn định).
+- KHOÁ 5 (K3, TOC-DO-1): ca sập không được tính là BẮT — `k()` nhận hàm để ca ném lỗi đỏ đúng tên, `dot_bien.py` coi "không chạy được" là LẠC; mẫu bắt neo vào tên ca, không dùng `✗ D` chung.
+- KHOÁ 6 (K3): dựng nạp / lưu / kiểm / sửa dòng của màn thành hàm thuần để bài thử gọi thẳng; chỉ phần dây nối còn dò chuỗi (kho không có jsdom).
+- NGUYÊN TẮC 1 (K5): tính năng gộp / báo trước dựa trên dữ liệu đã có ở production phải thử với dạng dữ liệu cũ THẬT (nhiều dòng một ngày liền nhau — Tết 7 dòng báo "từ 10/11 đến 10/11").
+- NGUYÊN TẮC 2 (K1): sửa số đếm trong hồ sơ → chạy lại lệnh đếm (soát lần 2 thấy "7 file" sai, lệnh `grep` cho đúng 7 sau khi thêm file màn); số ngân sách ghi lại sau MỖI vòng sửa.
+- NGUYÊN TẮC 3 (K1/K4): hồ sơ nhắc "mục X bên dưới" thì mục đó phải có thật; đổi tên đột biến thì grep hồ sơ tìm tên cũ.
+- NGUYÊN TẮC 4 (K4): sửa hành vi → grep hợp đồng tìm câu mô tả hành vi cũ (`hom_nay` "chưa cài lịch → null" tuyệt đối sai khi có ngày đặc biệt).
+- BỎ 1: ba phép kiểm lịch sử đỏ oan do kho nông ("bad revision") — chỉ là môi trường, `git fetch --unshallow` là xong; không thành luật.
+
+## Báo cáo
+```
+VIỆC:        NGHI-LE-1 — nghỉ "từ ngày – đến ngày", ngày giờ đặc biệt, báo trước N ngày (giờ mở cửa)
+ĐÃ SỬA:      server/utils/gioHoatDong.js (+78/−13: chuẩn hoá dòng nghỉ {tu,den,ly_do}, caCuaNgay nghỉ-thắng-đặc biệt-thắng-lịch tuần, gopKyNghi + baoNghi, ngay_nghi bung từng ngày, 3 khoá mới, CAI_DAT_MOI)
+             · server/database.js (seed qua CAI_DAT_MOI) · client/src/pages/CaiDat/gioHoatDongDuLieu.js (mới, 60 dòng, hàm thuần nạp/lưu/kiểm)
+             · client/src/pages/CaiDat/GioHoatDong.jsx (+62/−15: khối "Ngày nghỉ (lễ, Tết…)", khối "Ngày giờ đặc biệt", ô "Báo trước (ngày)" + ô câu báo, báo đỏ/xanh khi lưu)
+             · HOP_DONG_API_KH.md (v27: thêm bao_nghi, ngoại lệ hom_nay, nhật ký) · kiem_tra_truoc_khi_giao.js (+1 dòng đăng ký bài) · client/dist (build lại)
+BÀI THỬ:     chạy trên bản chưa vá (bf1c327) → ĐỎ: 45 đạt · 83 hỏng (128 ca; ĐẦU kỳ nghỉ vẫn mở, ngày đặc biệt không có hiệu lực, không có bao_nghi, PUT /settings từ chối khoá mới, hợp đồng v26…);
+             sau khi vá → XANH 159/159. Đột biến VS-/BV-: 112/112 BẮT (SỐNG 0 · HỎNG 0 · LẠC 0), có đối chứng xanh. npm test PASS 161 · --day-du PASS 165 · cong.js chay ✓ ĐẠT.
+ĐÃ RÀ K4:    grep "gio_hd_" trong server + client/src → 7 file (gioHoatDong, donApp, kh/index, settings, database, GioHoatDong.jsx, gioHoatDongDuLieu.js), mọi đường đọc đều qua docCaiDat → dangMo / traGioHoatDong, đã xử lý hết;
+             grep tên đột biến ↔ hồ sơ (112/112 khớp); grep hợp đồng tìm câu hom_nay cũ → sửa.
+CHƯA KIỂM:   · A8 — chủ quán thử tay trên điện thoại (xem 3 thao tác bên dưới) · giao diện thật (điện thoại, Safari iPhone, bố cục thu nhỏ) — chỉ có hàm thuần được thử; phần dây nối màn ↔ hàm thuần và nút/ô nhập chỉ dò chuỗi (không có jsdom)
+             · App KH hiển thị bao_nghi (chat App KH nhận thư) · PHIEN_BAN 27 có đụng PR khác chưa gộp không (kho không có origin/main) · dữ liệu production thật (số dòng nghỉ cũ) · 3 hằng số chép ở client và máy chủ chưa có phép đối chiếu
+             · báo cáo soát lần 2 chỉ còn tóm lược · phiếu ghi ngân sách ~150 dòng code / ~250 dòng thử: thực tế 173 / 426 (+ dot_bien 247) — vượt, lý do ở ke_hoach.md
+GIT:         2d6fec7 NGHI-LE-1: hồ sơ vòng sửa 4 — soát lần cuối nguyên văn, 112 đột biến, bằng chứng 128→159 ca
+             35439225 NGHI-LE-1: vòng sửa 4 (soát lần cuối, lỗi nhẹ) — ca 2 dòng trống, 60 ngày, đóng 00:00, dòng pha, thanLuu nhiều dòng, câu lỗi từng nhánh
+BÀI HỌC:     KHOÁ 6 · NGUYÊN TẮC 4 · BỎ 1 — chi tiết ở ## Bài học của trang_thai.md
+```
+Nghiệm thu: A1 ✓ (ca A1 · B1 · D1/D2) · A2 ✓ (A2 · B2) · A3 ✓ (A3 · C2 · hợp đồng E1) · A4 ✓ (A4 · B3 · C1 · D4) · A5 ✓ phần máy (D5 hàm thuần + dây nối; hình thật chưa xem) · A6 ✓ (thu_KHAPI2 J5, không route đơn quầy nào gọi giờ hoạt động) · A7 ✓ (bài đỏ trên gốc · 112 đột biến · npm test · --day-du · ra-soat · cong.js chay) · A8 CHƯA KIỂM (việc của chủ quán).
+Ba thao tác thử tay cho chủ quán (điện thoại): (1) Quản lý → Giờ mở cửa: thêm kỳ nghỉ "Từ ngày" = ngày mai, bấm Lưu → thấy báo xanh; mở App KH xem quán đóng cả ngày đó. (2) Thêm một "Ngày giờ đặc biệt" là hôm nay, mở muộn hơn giờ hiện tại 1 giờ, Lưu → App KH báo chưa mở, hết giờ thì mở; sau đó xoá dòng thử. (3) Đặt "Báo trước (ngày)" = 3 rồi thêm kỳ nghỉ bắt đầu sau 2 ngày, Lưu, rồi mở `<tên miền>/api/kh/gio-hoat-dong` trên trình duyệt → thấy `"bao_nghi"` có câu báo (App KH chưa hiện — chờ thư gửi chat App KH); đổi ô xuống 0, Lưu, tải lại → `"bao_nghi": ""`.
+
+HEAD ĐÃ KIỂM: 2d6fec7
