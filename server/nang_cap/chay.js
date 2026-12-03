@@ -2,7 +2,9 @@
  * KHO-1 — bộ chạy NÂNG CẤP DỮ LIỆU đánh số (LUAT_XAY_APP §3). Bước = file `NNN_<ten>.js` cùng thư mục, xuất `chay(tx, { themCot })`.
  *
  * An toàn (chủ quán 28.10): mỗi bước MỘT giao dịch; câu ĐẦU của giao dịch là INSERT pos_nang_cap (khoá chính = số bước) → hai máy chủ
- * khởi động cùng lúc thì máy sau đụng khoá, huỷ cả giao dịch, bỏ qua bước — không chạy đôi, không nửa chừng. Bước hỏng → rollback,
+ * khởi động cùng lúc thì máy sau đụng khoá, huỷ cả giao dịch, bỏ qua bước — không chạy đôi, không nửa chừng. BUOC-KHOA-1: khoá là SỐ nên
+ * hai tệp cùng số thì tệp sau bị bỏ qua im lặng → TRƯỚC mọi câu ghi, kiemSoBuoc (bộ kiểm cũng gọi) chặn tệp trùng số / sai mẫu; số đã ghi
+ * với TÊN KHÁC tệp hiện tại → hỏng "đánh số lại" thay vì bỏ qua (cùng tên mới bỏ qua). Bước hỏng → rollback,
  * DỪNG (không chạy bước sau), trả { hong: '<NNN_ten>: <lỗi>' }; database.js giữ lại để đường kho trả 503 — quầy vẫn mở.
  * Bước chỉ THÊM (bảng / cột / chỉ mục) và viết lặp lại được; thêm cột vào bảng có sẵn PHẢI qua themCot (tự chép bảng sao lưu trước).
  * Bước đổi DỮ LIỆU (từ 004) chép bảng sang _sao_luu_<NNN>_<bang> trước khi UPDATE, cùng khuôn themCot; không DELETE / DROP.
@@ -28,15 +30,41 @@ async function themCot(tx, so, bang, dinhNghia) {
   await tx.run(`ALTER TABLE ${bang} ADD COLUMN ${dinhNghia}`);
 }
 
+/** BUOC-KHOA-1: tên tệp của thư mục bước → câu lỗi ([] = ổn). Tệp .js (trừ chay.js) sai MAU_BUOC không bao giờ chạy; hai tệp cùng 3 số đầu
+ *  thì chỉ một chạy. Bộ kiểm (kiem_tra_truoc_khi_giao.js) và chayNangCap cùng gọi hàm này. */
+function kiemSoBuoc(danhSachTep) {
+  const loi = [];
+  const theoSo = new Map();
+  for (const tep of [...danhSachTep].sort()) {
+    if (!tep.endsWith('.js') || tep === 'chay.js') continue;
+    if (!MAU_BUOC.test(tep)) { loi.push(`tên sai mẫu NNN_ten.js: ${tep}`); continue; }
+    theoSo.set(tep.slice(0, 3), [...(theoSo.get(tep.slice(0, 3)) || []), tep]);
+  }
+  for (const [so, tep] of theoSo) if (tep.length > 1) loi.push(`trùng số ${so}: ${tep.join(', ')}`);
+  return loi;
+}
+
+/** Số đã có dòng pos_nang_cap: cùng tên → 'bo_qua'; tên khác → câu lỗi (A4). Chưa có dòng (máy kia chưa ghi xong) → null. */
+async function soDaChay(query, so, ten) {
+  const dong = (await query('SELECT ten FROM pos_nang_cap WHERE so = ?', [Number(so)]))[0];
+  if (!dong) return null;
+  return dong.ten === ten ? 'bo_qua' : `bước ${so} đã chạy là ${dong.ten}, tệp hiện là ${ten} — đánh số lại`;
+}
+
 async function chayNangCap({ beginTransaction, query }, thuMuc = __dirname) {
+  const dsTep = fs.readdirSync(thuMuc);
+  const loiTen = kiemSoBuoc(dsTep);
+  if (loiTen.length) return { hong: loiTen.join(' · ') };
   await query('CREATE TABLE IF NOT EXISTS pos_nang_cap (so INTEGER PRIMARY KEY, ten TEXT NOT NULL, luc TEXT NOT NULL)');
-  for (const tep of fs.readdirSync(thuMuc).filter((f) => MAU_BUOC.test(f)).sort()) {
+  for (const tep of dsTep.filter((f) => MAU_BUOC.test(f)).sort()) {
     const ten = tep.slice(0, -3);
     const so = tep.slice(0, 3);
     const buoc = require(path.join(thuMuc, tep));
     let duLieu;
     if (buoc.truoc) {
-      if ((await query('SELECT 1 FROM pos_nang_cap WHERE so = ?', [Number(so)])).length) continue;
+      const da = await soDaChay(query, so, ten);
+      if (da && da !== 'bo_qua') return { hong: da };
+      if (da) continue;
       try { duLieu = await buoc.truoc(); } catch (e) { return { hong: `${ten}: ${e.message}` }; }
       if (duLieu && duLieu.hoan) { console.warn(`⏸ NÂNG CẤP ${ten} HOÃN — ${duLieu.hoan} (lần khởi động sau chạy lại)`); continue; }
       duLieu = duLieu && duLieu.du_lieu;
@@ -47,8 +75,10 @@ async function chayNangCap({ beginTransaction, query }, thuMuc = __dirname) {
         await tx.run('INSERT INTO pos_nang_cap (so, ten, luc) VALUES (?, ?, ?)', [Number(so), ten, getNow()]);
       } catch (e) {
         if (!laTrungKhoa(e)) throw e;
-        await tx.rollback();   // bước đã chạy (hoặc máy khác vừa chạy) — bỏ qua
-        continue;
+        await tx.rollback();
+        const da = await soDaChay(query, so, ten);
+        if (da && da !== 'bo_qua') return { hong: da };
+        continue;   // bước đã chạy cùng tên (hoặc máy khác vừa chạy) — bỏ qua
       }
       await buoc.chay(tx, { themCot: (bang, dinhNghia) => themCot(tx, so, bang, dinhNghia) }, duLieu);
       await tx.commit();
@@ -60,4 +90,4 @@ async function chayNangCap({ beginTransaction, query }, thuMuc = __dirname) {
   return { hong: null };
 }
 
-module.exports = { chayNangCap };
+module.exports = { chayNangCap, kiemSoBuoc };
