@@ -1,0 +1,39 @@
+P17 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 03.12.2026)
+
+SỐ CA cong_cu/thu_P17.js: 71
+SỐ CA tram_in/thu_tram.js: 29
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+Gốc = 2da0368a (PHIEU P17 duyệt kế hoạch; server/ + client/src/ y như trước P17).
+Bản gốc: python3 cong_cu/ban_sao_goc.py 2da0368a <nháp>/goc  +  git archive 2da0368a client/src (giải vào <nháp>/goc)
+Số ca (dòng tổng trên code ĐÃ VÁ): thu_P17 71 đạt · 0 hỏng · thu_tram 29 · 0 · thu_AMTHANH1 152 · 0 · thu_NDAPI1 90 · 0.
+
+── cong_cu/thu_P17.js (bài MỚI) trên gốc: node cong_cu/thu_P17.js --goc <nháp>/goc
+Dòng tổng: 1 đạt · 26 hỏng   (thoát 1)
+  ✗ A0–A7b (12 ca): mọi cửa /api/pos/in/* → HTTP 404 (gốc chưa có hàng đợi in / khoá trạm)
+  ✗ B0, B0b, B1, B2 đỏ; mục B sập ở B3 (gốc không tạo được lệnh → không có lệnh để nhận) — cả mục tính là đỏ
+  ✗ C1, C1b (sao lưu), C2 (tiếng in_loi), C3 (xoá đơn), C4 (Layout), C5 (route /tram-in/ve), C6 (InvoicePrint gửi trạm), C7 (VeTrang)
+  ✗ D sập: client/src/utils/tramIn.js không có ở gốc
+1 ca xanh trên gốc: C8 — phép đọc kiem_tra_truoc_khi_giao.js của KHO ĐANG CHẠY (không phải của --goc). Ở commit gốc nó đỏ:
+  git show 2da0368a:kiem_tra_truoc_khi_giao.js | grep -c "thu_P17\|thu_tram"   → 0
+Ca C6 siết ở 1caea62f (sau lần chạy đầu): đòi nhánh `if (dungTram) { const ok = await guiTram(); … return; }` — vẫn đỏ trên gốc (gốc không có).
+Ca C9 thêm ở 78218646 (đột biến bỏ kiểm changes SỐNG vì B8b đua không tất định): đọc server/utils/hangDoiIn.js — gốc không có tệp → đỏ.
+
+── tram_in/thu_tram.js (bài MỚI) trên gốc: chép bài vào <nháp>/goc/tram_in/, node <nháp>/goc/tram_in/thu_tram.js
+Kết quả: SẬP, thoát 1 — Error: Cannot find module './may_in' (gốc chưa có chương trình trạm). Bài nằm ngoài cong_cu/ nên cổng không
+chạy nó ở A11; npm test chạy nó qua kiem_tra_truoc_khi_giao.js (chayBaiThat).
+Lần chạy đầu trên code vá (a152fc48): 26 đạt · 1 hỏng — M6 đỏ do CHÍNH bài đếm sai độ dài đuôi "\r\nPRINT 1,1\r\n" (13 byte, bài ghi 12);
+sửa bài ở 47538904 (không đổi mã trạm) → 27 · 0. E9 / E10 thêm ở 5c72a5ae / 154aa178 → 29 · 0 (gốc: vẫn sập như trên).
+
+── cong_cu/thu_AMTHANH1.js (bài CŨ sửa thường — LUAT_XAY_APP §6 mục 7: danh sách trắng việc thêm 'in_loi', vẫn so BẰNG)
+Bản MỚI trên gốc: node cong_cu/thu_AMTHANH1.js --may-chu <nháp>/goc/server
+Dòng tổng: 151 đạt · 1 hỏng
+  ✗ E2 có đúng 3 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi") và 3 tiếng có sẵn (ding, chuong, bip)  — ["don_app","ck_ve"]
+Bản GỐC trên code mới: đỏ đúng E2 (["don_app","ck_ve","in_loi"]) → KHÔNG thuộc "## Bài thử cũ sửa" (§6 mục 9).
+
+── cong_cu/thu_NDAPI1.js (bài CŨ sửa thường — chú thích A2 dặn "việc sau thêm dòng thì ghi vào đây"; so BẰNG 25 → 26)
+Bản MỚI trên gốc: node cong_cu/thu_NDAPI1.js --goc <nháp>/goc
+Dòng tổng: 89 đạt · 1 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 25
+Bản GỐC trên code mới: đỏ đúng A2 (thêm 26) → KHÔNG thuộc "## Bài thử cũ sửa".
