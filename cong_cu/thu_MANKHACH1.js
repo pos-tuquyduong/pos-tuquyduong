@@ -238,7 +238,7 @@ async function main() {
   k('C1 chưa cài gì → có danh sách trang mặc định (menu, Giờ vàng, QR App)', la(n0, 200) && Array.isArray(n0.j.trang) && n0.j.trang.map((t) => t.loai).join(',') === 'menu,flash,qr_app', mt(n0) + ' ' + JSON.stringify(n0.j.trang));
   const menu = n0.j.menu || [];
   const m0 = menu.find((m) => m.ten === sps[0].name), m2 = menu.find((m) => m.ten === sps[2].name);
-  k('C2 menu lấy từ POS: giá đúng; món tồn 0 có cờ hết hàng; không lộ số tồn / giá vốn', m0 && m0.gia === 25000 && m2 && m2.het === true && m0.het === false && !/stock|ton_|cost|von/i.test(JSON.stringify(menu)), JSON.stringify(menu.slice(0, 2)));
+  k('C2 menu lấy từ POS: giá đúng; món tồn 0 ẨN HẲN khỏi thực đơn (MAN-KHACH-MENU-1, chủ quán 03.12); không lộ số tồn / giá vốn', m0 && m0.gia === 25000 && !m2 && !/stock|ton_|cost|von/i.test(JSON.stringify(menu)), JSON.stringify(menu.slice(0, 2)));
   const cauHinh = [{ loai: 'chu', bat: true, giay: 12, tieu_de: 'Chào mừng', noi_dung: 'Nước ép nguyên chất' }, { loai: 'menu', bat: true, giay: 20 },
     { loai: 'flash', bat: false, giay: 8 }, { loai: 'anh', bat: false, giay: 8 }, { loai: 'qr_app', bat: true, giay: 10 }];
   const luuOk = await goi('PUT', '/settings', { settings: { man_khach_trang: JSON.stringify(cauHinh), man_khach_dia_chi_app: 'https://app-kh.pages.dev', man_khach_hien_ten: '0' } }, tkChu);
