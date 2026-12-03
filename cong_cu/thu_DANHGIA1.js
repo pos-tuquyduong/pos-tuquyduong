@@ -137,7 +137,7 @@ async function main() {
   k('S1b bật cùng yêu cầu với link rỗng → 400', r.status === 400 && !Object.keys(await kho()).length);
   const LINK_XAU = ['http://g.page/r/CaBc/review', 'https://evil.com/g.page/r/CaBc', 'https://g.page.evil.com/r/CaBc', 'https://evil.com/?u=https://g.page/r/CaBc',
     'https://g.page@evil.com/r/CaBc', 'https://g.page', 'https://g.page/', 'https://g.page:8443/r/CaBc', 'https://g.page/r/Ca Bc', 'javascript:alert(1)',
-    'https://search.google.com/maps', 'https://search.google.com/local/writereviewX?placeid=1', 'https://evil.com/search.google.com/local/writereview', 'https://g.page/' + 'a'.repeat(300)];
+    'https://evilg.page/r/CaBc', 'https://search.google.com/maps', 'https://search.google.com/local/writereviewX?placeid=1', 'https://evil.com/search.google.com/local/writereview', 'https://g.page/' + 'a'.repeat(300)];
   const lot = [];
   for (const l of LINK_XAU) { const x = await put({ danh_gia_link: l }); if (x.status !== 400 || (await kho()).danh_gia_link) lot.push(l.slice(0, 50)); }
   k(`S2 ${LINK_XAU.length} link lạ (http · host khác · nằm giữa chuỗi · userinfo · cổng · khoảng trắng · quá dài · tiền tố writereview) → 400, không ghi`, lot.length === 0, lot.join(' | '));
@@ -304,6 +304,8 @@ async function main() {
   k('M18 đơn bị HUỶ sau khi mời → thẻ ẩn, không dòng mới', khongThe(await doc(h)) && (await soMoi(h.id)) === 1);
   await db.run("UPDATE pos_orders SET status = 'refunded' WHERE id = ?", [dH]);
   k('M18b đơn bị HOÀN sau khi mời → thẻ ẩn', khongThe(await doc(h)));
+  await don(h, 3 * GIO);
+  k('M18c đã mời trong 90 ngày (đơn sau đó bị hoàn) + có đơn mới đủ điều kiện → KHÔNG mời lần hai ("tối đa 1 lần / N ngày")', khongThe(await doc(h)) && (await soMoi(h.id)) === 1, String(await soMoi(h.id)));
   await put({ danh_gia_bat: '0' });
   const ma = await mo(e), da2 = await da(e);
   k('M19 công tắc về 0: GET moi null; mo / da-danh-gia → 404; dòng cũ còn nguyên', khongThe(await doc(e)) && ma.status === 404 && da2.status === 404 && (await soMoi(e.id)) === 2);
@@ -331,6 +333,7 @@ async function main() {
   const hangP = (await moiCua(p.id))[0] || {};
   const nhamP = { sdt: p.sdt, phone: p.sdt, khach_id: p.id, id: hangP.id, don_id: hangP.don_id };
   k('C1 Q chưa có lời mời: GET của Q không thấy lời mời của P', khongThe(await doc(q)));
+  k('C1b Q chưa có lời mời: GET của Q kèm SĐT + id của P trên query vẫn không thấy lời mời của P', khongThe(await goi('GET', `/kh/danh-gia?sdt=${p.sdt}&phone=${p.sdt}&id=${p.id}&khach_id=${p.id}`, undefined, q.tk)));
   const cm = await goi('POST', `/kh/danh-gia/mo?sdt=${p.sdt}&id=${hangP.id}`, nhamP, q.tk);
   const cd = await goi('POST', `/kh/danh-gia/da-danh-gia?sdt=${p.sdt}&id=${hangP.id}`, nhamP, q.tk);
   const sauP = (await moiCua(p.id))[0] || {};
