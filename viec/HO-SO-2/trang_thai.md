@@ -181,6 +181,45 @@ BÀI HỌC:
 - D4 thêm thao tác 5 (công tắc khi chưa có dòng cài đặt).
 SOÁT LẦN CUỐI: chat soát thay
 
+## Soát bảo mật
+Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm thấy gì → không chạy bước 3 lọc báo nhầm). Báo cáo nguyên văn:
+
+```
+# Soát bảo mật HO-SO-2 (5e5ca46a^..HEAD, không tính client/dist)
+
+**Không tìm thấy lỗ hổng** đạt ngưỡng báo cáo (độ tin ≥ 7/10).
+
+## Đã rà những gì
+
+- PUT /api/kh/toi (server/routes/kh/index.js, khoảng dòng 252–278): chỉ lấy khách từ token (req.khach.phone / req.khach.id). Thân yêu cầu không đổi được khách đích,
+  nên khách A không sửa được email, giới tính hay thông tin hoá đơn của khách B. ghiHoaDon cũng dùng req.khach.phone. Câu UPDATE chỉ ghép tên cột từ danh sách trắng
+  (name, xung_ho, address, email, gioi_tinh qua hs.cot). Giá trị đi qua tham số ?, nên không có SQL injection.
+- GET /api/kh/toi: hoa_don đọc theo SĐT trong token. Khi công tắc hoa_don_hien tắt thì không trả khoá này.
+- GET và PUT /api/v2/customers/:phone/ho-so (server/routes/customers-v2.js, khoảng dòng 159–193):
+  - GET cần JWT nhân viên. Nhân viên vốn đã xem được hồ sơ khách (SĐT, địa chỉ), nên đây không phải lỗ mới.
+  - PUT cần checkPermission('manage_users'), cùng cửa với việc sửa địa chỉ.
+  - Câu UPDATE ghép tên cột chỉ từ email / gioi_tinh.
+  - Khách chưa có thì trả 404 và không tạo khách mới, đúng luật "không tạo khách ở quầy".
+- server/utils/hoSoKhach.js:
+  - Mọi truy vấn đều dùng tham số. ON CONFLICT(phone) khớp với ràng buộc UNIQUE của bước 062.
+  - Kiểm hết rồi mới ghi; công tắc tắt thì trả HOA_DON_DANG_TAT.
+  - Thân yêu cầu không phải đối tượng có thể gây lỗi 500. Đó chỉ là lỗi vặt, không phải lỗ bảo mật.
+- Công tắc hoa_don_hien (server/routes/settings.js, khoảng dòng 137–140 và 151):
+  - PUT /settings chặn người không phải owner (403 CHI_CHU_QUAN) và chỉ nhận giá trị '0' / '1'.
+  - Đã grep các chỗ khác ghi pos_settings (quang-cao, tiers, chuong-trinh, am-thanh, giaoHang, khoaSaoLuuPos): mỗi chỗ chỉ ghi khoá cố định của nó. Không có
+    đường nào khác ghi được khoá tuỳ ý.
+  - Đọc công tắc qua GET /settings/:key chỉ cần đăng nhập. Giá trị này không bí mật.
+- Cột email: grep trong server/ cho thấy cột này không dùng để đăng nhập, khôi phục mật khẩu hay gửi thư, nên khách tự đổi email không mở đường chiếm tài khoản.
+- Giao diện HoSoKhach.jsx / AppKhachHang.jsx: dùng React JSX, không có dangerouslySetInnerHTML, không có XSS. Mọi lệnh gọi máy chủ đều qua utils/api, không có fetch trần.
+- backup.js / donThu.js: chỉ thêm bảng pos_khach_hoa_don vào danh sách sao lưu và danh sách dọn dữ liệu thử. Cửa sao lưu / khôi phục đã có sẵn, không đổi quyền.
+
+## Ghi chú (dưới ngưỡng, không báo là lỗ)
+
+- Thông tin xuất hoá đơn (tên đơn vị, mã số thuế, địa chỉ) mọi nhân viên đăng nhập đều xem được khi công tắc bật. Điều này giống cách đọc hồ sơ khách hiện có và
+  đúng như phiếu mô tả ("Xem: mọi nhân viên"). Đây là mức lộ thông tin cá nhân chấp nhận được theo thiết kế, không phải lỗi phân quyền. Độ tin là lỗ: 2/10.
+```
+SOÁT BẢO MẬT: ĐẠT
+
 ## Thử tay cho chủ quán (D4)
 1. Cài đặt › App khách hàng → thấy ô "Hiện thông tin xuất hoá đơn" đang TẮT. (Chỉ tài khoản chủ quán đổi được.)
 2. Khách hàng → mở một khách thử → "Sửa thông tin" → thấy khối email + giới tính; nhập email, chọn giới tính, bấm "Lưu hồ sơ" → báo "Đã lưu hồ sơ khách".
