@@ -372,11 +372,11 @@ async function main() {
   k('T26 ma_gui đã dùng cho KIỂM KÊ TỐI (cùng người) → 409 MA_GUI_TRUNG, không trả "đã có", không ghi gì', t26.status === 409 && t26.code === 'MA_GUI_TRUNG' && !t26.da_co
     && js(await truoc()) === js(t0), moTa(t26));
   const t27 = await luu('chu', { ...than(m, [{ nguyen_lieu_id: A, so: 400, don_vi: 'g' }], { thay_doi: [], ma_gui: 't27' }), ly_do: 123 });
+  k('T27 ly_do là SỐ (123), chỉ "Đang có" → 400 THIEU_LY_DO như ô thông tin (một hàm kiểm lý do), không ghi gì', t27.status === 400 && t27.code === 'THIEU_LY_DO'
+    && js(await truoc()) === js(t0), moTa(t27));
   const t28 = await luu('chu', than(m, [{ nguyen_lieu_id: A, so: 400, don_vi: 'g' }], { thay_doi: { id: B }, ma_gui: 't28' }));
   k('T28 "Đang có" kèm thay_doi SAI DẠNG (object, không phải mảng) → 400 THAY_DOI_SAI như đường cũ, tồn KHÔNG ghi', t28.status === 400 && t28.code === 'THAY_DOI_SAI'
     && js(await truoc()) === js(t0), moTa(t28));
-  k('T27 ly_do là SỐ (123), chỉ "Đang có" → 400 THIEU_LY_DO như ô thông tin (một hàm kiểm lý do), không ghi gì', t27.status === 400 && t27.code === 'THIEU_LY_DO'
-    && js(await truoc()) === js(t0), moTa(t27));
 
   // ════════ K5a — thân KHÔNG có chinh_ton: y như KHO-SUA-LOAT-1 ════════
   muc('K5 · đường cũ');
