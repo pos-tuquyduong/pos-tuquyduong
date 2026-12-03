@@ -72,3 +72,19 @@ Chủ quán đã DUYỆT TRƯỚC MỘT LẦN qua trang "Duyệt mẫu POS tới
 Kế hoạch máy nằm GỌN trong mục "Nghiệm thu" + "Cấm" của phiếu này → **chat POS duyệt thay** (commit `PHIEU: <MÃ> — chat duyet thay theo DUYET-MAU-0312`).
 Kế hoạch có câu hỏi MỚI (chưa có trả lời trong phiếu / sổ quyết định) hoặc muốn làm THÊM ngoài Nghiệm thu → ghi `## Câu hỏi`, chat hỏi chủ quán.
 Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi `## Phát hiện`.
+
+## Duyệt kế hoạch — 03.12.2026 17:20 (chat POS bàn 45 duyệt thay phần hồ sơ; phần trắc nghiệm THAY theo chủ quán 16:40)
+- Phần hồ sơ (email, giới tính, thông tin xuất hoá đơn ẨN) trong `ke_hoach.md` @41f67e7e: DUYỆT cả 5 điểm (bảng riêng cho hoá đơn — đúng, an toàn hơn; 403;
+  ai sửa được địa chỉ khách thì sửa được 3 ô; ~330 dòng chấp nhận). Giới tính: `nu` · `nam` · `khac` · `khong_noi` · null.
+- **Phần A (trắc nghiệm) THAY HẲN — chủ quán chốt 16:40 (thư `YEU_CAU_APPKH_GUI_POS_03122026c.md` mục HO-SO-2): KHÔNG lưu kết quả cá nhân vào hồ sơ khách.**
+  Bỏ: bảng trắc nghiệm theo khách, cửa gửi / xem / xoá của khách, khối "Thể trạng" ở hồ sơ, quyền "Xem thể trạng".
+  Làm thay:
+  - A1' Cửa `POST /api/kh/trac-nghiem/phan-hoi` **không cần token**, thân `{ the_chinh, the_kem: [] (≤ 2), phu_hop: "tren_80" | "duoi_80", phien_ban_bo_cau_hoi }`;
+    mã thể dùng bộ mã chung đã chốt 31.10 (kiểm danh sách trắng, sai → 400 `code`). KHÔNG nhận / KHÔNG lưu SĐT, token, IP. Chặn lạm dụng theo IP thật (ipKhach — một chỗ,
+    giới hạn trong bộ nhớ, ví dụ 20 lần / giờ / IP → 429 `code`).
+  - A2' Lưu dạng ĐẾM (không lưu từng lượt có giờ chính xác): theo (thể chính, phiên bản bộ câu, ngày) cộng số lượt "trên 80" / "dưới 80"; thể kèm đếm riêng.
+  - A3' Quầy: Quản lý › "Trắc nghiệm thể trạng" — bảng theo từng thể: tổng lượt, % "Trên 80%", lọc theo phiên bản bộ câu + khoảng ngày. Quyền: chủ quán + quản lý
+    (quyền mới "Xem thống kê trắc nghiệm" trong Ai được làm gì).
+  - A4' Bản hẹn /api/kh sửa theo cửa mới. App KH để TẮT tới Chính sách bản 2 (~12.12) — POS cứ gộp cửa theo lịch.
+  Máy sửa `ke_hoach.md` mục trắc nghiệm theo đúng A1'–A4' (ca thử + đột biến tương ứng: thân sai, mã thể lạ, quá giới hạn IP, không lưu IP / SĐT), rồi **LÀM LUÔN,
+  không dừng chờ duyệt lại** — chỉ dừng nếu gặp câu hỏi mới.
