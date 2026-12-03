@@ -258,6 +258,8 @@ async function main() {
     k('T15 bật: quản lý (manage_users) PUT hoa_don → 200; nhân viên GET ho-so thấy hoa_don + hoa_don_hien true', la(r, 200) && q.j.hoa_don_hien === true && bang(q.j.hoa_don, HD), JSON.stringify(q.j));
     r = await suaQuay(B.sdt, { hoa_don: HD }, tkNv);
     k('T15 bật: nhân viên PUT hoa_don → 403', la(r, 403), moTa(r));
+    r = await suaToi(B.tk, { ten: 'Khách Hồ Sơ' });
+    k('T15 bật: câu trả PUT /toi có khach.hoa_don đủ 4 trường', la(r, 200) && bang(r.j.khach.hoa_don, HD), JSON.stringify(r.j.khach && r.j.khach.hoa_don));
 
     // T22 hai lượt cùng lúc — UPSERT, không lỗi khoá trùng
     const C2 = await dangKy();
@@ -268,6 +270,10 @@ async function main() {
     const tt = await toi(B.tk), tq = await hoSoQuay(B.sdt, tkChu);
     k('T16 bật rồi tắt: dòng còn trong bảng nhưng GET /toi + quầy ho-so KHÔNG trả', la(r, 200) && (await dongHd(B.sdt)).length === 1 && !('hoa_don' in tt.j.khach)
       && !('hoa_don' in tq.j) && tq.j.hoa_don_hien === false, `${Object.keys(tt.j.khach || {})} · ${JSON.stringify(tq.j)}`);
+    r = await suaToi(B.tk, { ten: 'Khách Hồ Sơ' });
+    k('T16 bật rồi tắt: câu trả PUT /toi KHÔNG có khoá hoa_don', la(r, 200) && !('hoa_don' in r.j.khach) && !('hoa_don' in r.j), Object.keys(r.j.khach || {}).join(','));
+    r = await suaQuay(B.sdt, { gioi_tinh: 'nu' }, tkChu);
+    k('T16 bật rồi tắt: câu trả PUT ho-so (quầy) KHÔNG có khoá hoa_don', la(r, 200) && !('hoa_don' in r.j) && r.j.hoa_don_hien === false, JSON.stringify(r.j));
   });
 
   // ═════════════════════════════════════════════════════════════════════════

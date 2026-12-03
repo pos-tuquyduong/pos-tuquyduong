@@ -33,6 +33,11 @@ DOT_BIEN = [
   # ── công tắc hoá đơn: nhận / trả / ai đổi / giá trị / mặc định ──
   ('BV-CONG-TAC-NHAN', [(H, "  if (!(await hoaDonBat())) return { loi: 'HOA_DON_DANG_TAT' };\n", '', 1)], r'✗ T11 tắt: PUT'),
   ('BV-CONG-TAC-TRA', [(IX, '((await hoSoKhach.hoaDonBat()) ? ', '(true ? ', 1)], r'✗ T11 tắt: GET'),
+  ('BV-CONG-TAC-TRA-PUT', [(IX, 'khach: await themHoaDon(hoSo({ ...req.khach, ...doi }), req.khach.phone)',
+                           'khach: { ...hoSo({ ...req.khach, ...doi }), hoa_don: await hoSoKhach.docHoaDon(req.khach.phone) }', 1)], r'✗ T16 bật rồi tắt: câu trả PUT /toi'),
+  ('VS-PUT-BO-HOA-DON', [(IX, 'khach: await themHoaDon(hoSo({ ...req.khach, ...doi }), req.khach.phone)', 'khach: hoSo({ ...req.khach, ...doi })', 1)], r'✗ T15 bật: câu trả PUT /toi'),
+  ('VS-CONG-TAC-QUAY-PUT', [(V2, '    await traHoSo(res, phone);\n  } catch (err) {\n    loiGhi(res, err);\n  }\n});',
+                            '    res.json({ success: true, hoa_don: await hoSoKhach.docHoaDon(phone), hoa_don_hien: false });\n  } catch (err) {\n    loiGhi(res, err);\n  }\n});', 1)], r'✗ T16 bật rồi tắt: câu trả PUT ho-so'),
   ('VS-CONG-TAC-QUAY', [(V2, '...(bat ? { hoa_don:', '...(true ? { hoa_don:', 1)], r'✗ T10 '),
   ('VS-CONG-TAC-CHI-CHAN-BAT', [(ST, "if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner')", "if (settings[KHOA_HOA_DON_HIEN] === '1' && req.user.role !== 'owner')", 1)], r'✗ T13 quản lý TẮT'),
   ('VS-CONG-TAC-QUAN-LY', [(ST, "if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner')", "if (KHOA_HOA_DON_HIEN in settings && !['owner', 'manager'].includes(req.user.role))", 1)], r'✗ T13 quản lý'),
