@@ -32,6 +32,7 @@ DOT_BIEN = [
   ('VS-KHONG-GOI-SUA', [(D, "if (t.loi || t.da_co || b.thay_doi == null || (Array.isArray(b.thay_doi) && !b.thay_doi.length)) return t;", "return t;", 1)], r'✗ T1 '),
   # ── A3 / A5 · kiemKe.chinhTayLoat ──
   ('BV-TON-DOI', [(K, "    if (g.loi) return coId(g, d.m.nguyen_lieu_id);", "    if (0) return coId(g, d.m.nguyen_lieu_id);", 1)], r'✗ T11 '),
+  ('VS-GOC-GIO-LUU', [(K, "    const g = await gocCua(tx, d.m, mc.moc, mocLuc);\n    if (g.loi) return coId(", "    const g = await gocCua(tx, d.m, mc.moc, luc);\n    if (g.loi) return coId(", 1)], r'✗ T11 '),
   ('VS-ID-409', [(K, "    if (g.loi) return coId(g, d.m.nguyen_lieu_id);", "    if (g.loi) return g;", 1)], r'✗ T11 '),
   ('VS-CHEP-CHENH', [(K, "dc: d.thuc - g.goc });", "dc: d.thuc - await tongDong(tx, d.m, \"AND p.trang_thai <> 'cho_duyet'\") });", 1)], r'✗ T20 '),
   ('BV-MA-GUI', [(K, "    if (c && c.che_do === 'chinhtay' && c.nguoi === nguoi) return { phieu_id: c.phieu_id == null ? null : Number(c.phieu_id), da_co: true };\n", "", 1)], r'✗ T13 '),
@@ -68,6 +69,9 @@ DOT_BIEN = [
   ('BV-MUI-TEN', [(SL, "{`Tên${tenChieu === 'az' ? ' ▲' : tenChieu === 'za' ? ' ▼' : ''}`}", "Tên", 1)], r'✗ C1b '),
   ('VS-BAM-TEN', [(NL, "=== 'az' ? 'za' : 'az'));", "=== 'az' ? 'az' : 'az'));", 1)], r'✗ C1c '),
   ('BV-SAP-TEN', [(NL, "return suaLoat && tenChieu ? sapTheoTen", "return false && tenChieu ? sapTheoTen", 1)], r'✗ C1c '),
+  ('VS-KIEM-MOC', [(NL, "ton_kiem: t.ton_kiem, moc: t.moc, moc_luc: t.moc_luc });", "ton_kiem: t.ton_kiem });", 1)], r'✗ V11 '),
+  ('BV-KIEM-PROP', [(NL, "ton={ton} kiem={kiem} tenChieu", "ton={ton} tenChieu", 1)], r'✗ V11 '),
+  ('VS-KIEM-TON', [(NL, "ton_kiem: t.ton_kiem, moc:", "ton_kiem: [], moc:", 1)], r'✗ V11 '),
   ('BV-TEN-THOAT', [(NL, "setSuaLoat(false); setTenChieu(null); }}", "setSuaLoat(false); }}", 1)], r'✗ V8c '),
   ('BV-BO-MUI-TEN', [(NL, "ghiSapXep(KHOA_SAP_XEP, v); setTenChieu(null); };", "ghiSapXep(KHOA_SAP_XEP, v); };", 1)], r'✗ C1c '),
 ]

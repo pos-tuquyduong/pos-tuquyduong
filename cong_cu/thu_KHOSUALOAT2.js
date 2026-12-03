@@ -259,14 +259,17 @@ async function main() {
 
   // ════════ A3 — tồn đổi giữa chừng / người khác vừa chỉnh ════════
   muc('A3 · 409 tồn đổi · vừa có người chỉnh');
+  datGio('2026-12-04T08:10:00');   // BA mốc giờ khác nhau: mở màn 08:10 < huỷ 08:20 < lưu 08:30 (gocCua so huy_luc với moc_luc, KHÔNG với giờ lưu)
   m = await docTon();
+  datGio('2026-12-04T08:20:00');
   const huy = await goi('chu', 'POST', `/kho/phieu/${pC.phieu?.id}/huy`, { ly_do: 'nhập nhầm' });   // huỷ phiếu nhận CŨ của Đường phèn SAU lúc mở màn
   t0 = await truoc();
+  datGio('2026-12-04T08:30:00');
   const t11 = await luu('chu', than(m, [{ nguyen_lieu_id: B, so: 700, don_vi: 'g' }, { nguyen_lieu_id: C, so: 500, don_vi: 'g' }],
     { thay_doi: [{ id: B, gia_nhap: { cu: 240000, moi: 250000 } }] }));
   k('T11 huỷ phiếu nhận Đường phèn sau lúc mở → 409 KHO_TON_DOI id = Đường phèn; Kỷ tử (dòng hợp lệ trước nó) + giá KHÔNG ghi', huy.status === 200
     && t11.status === 409 && t11.code === 'KHO_TON_DOI' && t11.id === C && js(await truoc()) === js(t0), moTa(huy) + ' | ' + moTa(t11));
-  datGio('2026-12-04T09:00:00');   // đồng hồ đi tiếp: phiếu huỷ lúc 08:00 nằm TRƯỚC mốc mới (gocCua so huy_luc >= moc_luc — cùng giây thì 409)
+  datGio('2026-12-04T09:00:00');   // đồng hồ đi tiếp: phiếu huỷ lúc 08:20 nằm TRƯỚC mốc mới (gocCua so huy_luc >= moc_luc — cùng giây thì 409)
   m = await docTon();
   const ctD = await goi('chu', 'POST', '/kho/chinh-tay', { nguyen_lieu_id: D, thuc: 80, ly_do: 'đếm lại', moc: m.moc, moc_luc: m.moc_luc, ma_gui: 'ctD' });
   t0 = await truoc();
@@ -502,13 +505,15 @@ async function main() {
       '/SuaLoat': 'export default function SuaLoat() { return null; }' } });
     const ds3 = ['Dừa', 'Ân', 'Ba kích'].map((t, i) => ({ id: i + 1, ten: t, dang_dung: 1, nhom_id: null }));
     globalThis.__SL2.get = (u) => (u === '/kho/nguyen-lieu' ? { nguyen_lieu: ds3, nhom: [], nha_cung_cap: [], duoc_sua: true }
-      : { nguyen_lieu: ds3.map((n) => ({ id: n.id, ton: 1, ton_hien: 1 })), duoc_chinh_tay: true, ton_kiem: [], moc: 1, moc_luc: '2026-12-04T08:00:00' });
+      : { nguyen_lieu: ds3.map((n) => ({ id: n.id, ton: 1, ton_hien: 1 })), duoc_chinh_tay: true, ton_kiem: [{ nguyen_lieu_id: 2, ton: 0.8, cho: -0.2 }], moc: 7,
+        moc_luc: '2026-12-04T08:00:00', khac: 'không truyền' });
     const man = dung({ moThe() {} });
     man.cay(); await man.cho(); await man.cho();
     man.bam('Sửa hàng loạt');
     const sl = () => man.tim((e) => e.type?.name === 'SuaLoat');
     const tt = () => [sl()?.tenChieu ?? null, (sl()?.ds || []).map((x) => x.ten).join(',')];
     nlC.dau = tt();
+    nlC.kiem = sl()?.kiem;
     sl().bamTen(); nlC.lan1 = tt();
     sl().bamTen(); nlC.lan2 = tt();
     man.tim((e) => e.type === 'select' && e.props['aria-label'] === 'Sắp xếp').onChange({ target: { value: 'ton' } });
@@ -519,6 +524,8 @@ async function main() {
   k('C1c NguyenLieu thật: bấm "Tên" → Z→A (Dừa, Ba kích, Ân) · bấm lại → A→Z · chọn ô sắp xếp → bỏ chiều (null) · đang sắp khác bấm "Tên" → A→Z',
     js(nlC.dau) === js([null, 'Ân,Ba kích,Dừa']) && js(nlC.lan1) === js(['za', 'Dừa,Ba kích,Ân']) && js(nlC.lan2) === js(['az', 'Ân,Ba kích,Dừa'])
     && nlC.sx === null && nlC.lan3 === 'az', js(nlC));
+  k('V11 NguyenLieu thật: kiem bảng sửa nhận = đúng 4 trường của /kho/ton (duoc_chinh_tay · ton_kiem gồm phiếu chờ · moc · moc_luc)',
+    js(nlC.kiem) === js({ duoc_chinh_tay: true, ton_kiem: [{ nguyen_lieu_id: 2, ton: 0.8, cho: -0.2 }], moc: 7, moc_luc: '2026-12-04T08:00:00' }), js(nlC.kiem));
   k('V8c thoát bảng sửa rồi vào lại → không còn chiều sắp theo tên cũ (null)', nlC.lan3 === 'az' && nlC.vaoLai === null, js(nlC));
   k('F1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_KHOSUALOAT2\.js'\)/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
 
