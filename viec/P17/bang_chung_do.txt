@@ -1,13 +1,13 @@
 P17 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 03.12.2026)
 
-SỐ CA cong_cu/thu_P17.js: 91
+SỐ CA cong_cu/thu_P17.js: 92
 SỐ CA tram_in/thu_tram.js: 31
 SỐ CA cong_cu/thu_AMTHANH1.js: 152
 SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 Gốc = 2da0368a (PHIEU P17 duyệt kế hoạch; server/ + client/src/ y như trước P17).
 Bản gốc: python3 cong_cu/ban_sao_goc.py 2da0368a <nháp>/goc  +  git archive 2da0368a client/src (giải vào <nháp>/goc)
-Số ca (dòng tổng trên code ĐÃ VÁ, sau vòng sửa 1): thu_P17 91 đạt · 0 hỏng · thu_tram 31 · 0 · thu_AMTHANH1 152 · 0 · thu_NDAPI1 90 · 0.
+Số ca (dòng tổng trên code ĐÃ VÁ, sau vòng sửa 1): thu_P17 92 đạt · 0 hỏng · thu_tram 31 · 0 · thu_AMTHANH1 152 · 0 · thu_NDAPI1 90 · 0.
 
 ── cong_cu/thu_P17.js (bài MỚI) trên gốc: node cong_cu/thu_P17.js --goc <nháp>/goc
 Dòng tổng: 1 đạt · 26 hỏng   (thoát 1)
@@ -65,3 +65,6 @@ Dòng tổng: 29 đạt · 2 hỏng
   ✗ E11 Cài đặt bill 2 bản × 2 liên → máy bill nhận MỘT lệnh, 4 nhát cắt        lỗi 5 — chỉ 2 nhát cắt
   ✗ E12 báo xong lần đầu lỗi mạng (503) → trạm gọi lại tới khi POS nhận        nghi ngờ — trạm chỉ báo một lần
 Sau vòng sửa (f8651905 / 03abd6bd): thu_P17 91 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng.
+B10f thêm ở 136d721e (đột biến BV-BO-DA-XU-LY SỐNG sau khi lệnh lỗi giữ "loi" — không ca nào bấm In lại trên lệnh "bo"): ca khoá hành vi
+có sẵn, XANH trên bản trước vòng sửa (lệnh lỗi khi đó thành "bo" ngay, bấm lần hai cũng ra DA_XU_LY) — đỏ khi gỡ dòng chặn "bo" (đột biến).
+thu_P17 sau 136d721e: 92 đạt · 0 hỏng.

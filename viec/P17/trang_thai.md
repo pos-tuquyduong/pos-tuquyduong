@@ -138,7 +138,7 @@ BÀI HỌC:
 
 ## Vòng sửa 1 (03.12) — sửa 6 lỗi + 5 nghi ngờ của soát lần 1
 Bài thử viết TRƯỚC (0a6faa2a, 14aade30) → chạy trên bản trước vòng sửa e4fffda7: thu_P17 73 đạt · 19 hỏng, thu_tram 29 · 2 (chi tiết
-`bang_chung_do.txt`, mục VÒNG SỬA 1). Sửa ở e2cc6f27, f8651905; thêm ca C13 / B17c / B19e + đột biến ở 03abd6bd. Sau sửa: thu_P17 91 · 0,
+`bang_chung_do.txt`, mục VÒNG SỬA 1). Sửa ở e2cc6f27, f8651905; thêm ca C13 / B17c / B19e + đột biến ở 03abd6bd. Sau sửa: thu_P17 92 · 0 (có B10f),
 thu_tram 31 · 0.
 1. Thanh đỏ giữ tới khi in lại xong (B2) — `hangDoiIn.js` inLaiLenh: lệnh lỗi GIỮ `loi`, ghi `xu_ly_boi` bằng câu ghi có điều kiện
    (`xu_ly_boi IS NULL` → bấm lần hai 409); lệnh mới có `thay_cho` (cột mới ở 059 — 059 chưa lên production). `donHang` (một chỗ, chạy trước mọi
@@ -160,6 +160,10 @@ Nghi ngờ đã xử lý: trạm báo `/may/xong` gọi lại tối đa 4 lần 
 gửi trạm lỗi → hộp in chuyển sang in qua trình duyệt (`setTram(null)`), bấm In lần nữa là in; thu hồi khoá → tomTat vẫn đếm lệnh còn lại, thanh
 vàng chỉ đường "In bằng máy này", màn Trạm in vẫn hiện lệnh (ẩn In lại vì không còn trạm); thân lệnh gửi trạm tách thành hàm thuần
 `thanGuiTram` (utils/tramIn.js) có ca D14; chú thích 059 ghi đủ các bước trạng thái; route GET /lenh tính tóm tắt (dọn hàng) TRƯỚC khi lấy danh sách.
+Đột biến sau vòng sửa (`python3 viec/P17/dot_bien.py`, 71 đột biến — 26 mới cho vòng này): đối chứng thu_P17 91 · 0, thu_tram 31 · 0 xanh
+→ 70/71 bắt. SỐNG `BV-BO-DA-XU-LY` (gỡ dòng chặn lệnh "bo"): lệnh lỗi nay giữ "loi" nên không ca nào còn bấm In lại trên lệnh "bo" — gỡ dòng
+thì rơi xuống DANG_CHO_IN (vẫn chặn, sai mã / sai lời). Thêm B10f (136d721e) → chạy riêng `dot_bien.py BV-BO-DA-XU-LY`: đối chứng 92 · 0, BẮT.
+Tổng: 71/71 bắt.
 Chưa làm (ghi Phát hiện): da_in + nhật ký hoá đơn chưa chung một giao dịch; số hoá đơn bằng COUNT (có từ trước P17).
 
 ## Phát hiện
