@@ -122,3 +122,12 @@ BÀI HỌC:     KHOÁ 5 · NGUYÊN TẮC 3 (đề xuất, ngoài Phạm vi) · B
 
 ✓ CỔNG CHẠY ĐẠT
 HEAD ĐÃ KIỂM: 7e259b74
+
+## Chat bàn 45 soát lần cuối (03.12.2026 11:05)
+- Nhánh đứng trên main d5717a18 — không cần ghép; ghép thử với viec/BUOC-KHOA-1 (PR #136) êm (kiem_tra_truoc_khi_giao.js khác dòng).
+- Đọc diff manKhach.js: layMenu đổi mã nhóm → TÊN (pos_nhom_mon), xếp theo thu_tu nhóm, thêm `anh` (products.js:60 anhMon), noiDung trả thực đơn BỎ topping + món hết
+  (menu rộng giữ cho tên món Giờ vàng). Trả ra đúng 4 trường { ten, gia, nhom, anh } — không giá vốn / tồn. Đúng phiếu A1–A4.
+- Xem ảnh chụp chup_ngang_1280x720.png: lưới 4×2, tiêu đề "Nước ép", khung đều; món không ảnh → nền kem + chữ cái đầu; tên dài cắt "…" hai dòng.
+- Trên head: SỐ CA khớp — KHO3a 146 · MANKHACH1 53 · MANKHACHMENU1 43 · NHOMMON1 50; dist build khớp bản commit. `--day-du` PASS 159 · FAIL 1 (thu_NDAPI1 — môi trường
+  máy cát, y hệt main).
+HEAD ĐÃ KIỂM: 7fa0a228
