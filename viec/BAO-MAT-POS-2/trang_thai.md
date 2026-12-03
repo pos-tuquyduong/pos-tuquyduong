@@ -97,8 +97,8 @@ BÀI HỌC:
 ## Vòng sửa 1 (theo soát vòng 1)
 | Lỗi soát nêu | Sửa | Ca + đột biến |
 |---|---|---|
-| database.js `ArrayBuffer.isView` cho TypedArray / DataView qua → SIGABRT | :1485 `v instanceof Uint8Array` (Buffer là lớp con); chú thích :1479–1481 chỉ liệt kê kiểu ĐÃ ĐO | T1b (đỏ trên code vòng 0: SIGABRT; đỏ trên gốc) · VS-NOI-ISVIEW BẮT |
-| `status: 400` không tới tay người dùng ở đa số route (nghi ngờ) | chú thích :1480 ghi rõ "đa số trả 500 lời chung — status chỉ vài chỗ đọc"; không sửa route (Cấm) | — |
+| database.js `ArrayBuffer.isView` cho TypedArray / DataView qua → SIGABRT | :1485 `v instanceof Uint8Array` (Buffer là lớp con); chú thích :1478–1480 chỉ liệt kê kiểu ĐÃ ĐO | T1b (đỏ trên code vòng 0: SIGABRT; đỏ trên gốc) · VS-NOI-ISVIEW BẮT |
+| `status: 400` không tới tay người dùng ở đa số route (nghi ngờ) | chú thích :1479 ghi rõ "đa số trả 500 lời chung — status chỉ vài chỗ đọc"; không sửa route (Cấm) | — |
 | ke_hoach §7 nhắc ca K3 / BV-BO-CHAN-TEN không tồn tại | sửa câu, thêm dòng soát vòng 1 | — |
 | npm test / --day-du chưa ghi | mục "Kiểm sau vá" ở trên | — |
 | `new Date('x')` ghi NULL không báo (nghi ngờ, có từ trước) | Phát hiện | — |
