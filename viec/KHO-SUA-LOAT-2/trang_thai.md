@@ -292,3 +292,8 @@ thay_doi sai dạng nuốt im lặng); bài đỏ bất ngờ 4 lần do bài (g
 - BỎ: đồng hồ giả đứng yên làm phiếu huỷ cùng giây với mốc (một lần, đã khoá bằng T11). BỎ: python replace nuốt "};" làm build vỡ (build bắt ngay). BỎ: người gác
   chặn lệnh ghép / vòng for / thư mục (luật đã rõ, làm lại đúng dạng).
 Dọn: không đề xuất xoá lời dặn nào lần này.
+
+## Cổng (bước 11.4)
+`node tu_chay/cong.js chay . a4dcb82a^ HEAD viec/KHO-SUA-LOAT-2` ở HEAD b4ef68e3, cây sạch:
+✓ CỔNG CHẠY ĐẠT
+HEAD ĐÃ KIỂM: b4ef68e3
