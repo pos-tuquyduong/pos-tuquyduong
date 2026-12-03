@@ -361,6 +361,17 @@ async function main() {
       b3.status === 200 && h3.status === 200 && hoan.length === 1 && Number(hoan[0].qua) === 21000 && het.length >= 1 && tongHet === -30000
         && v3.so_du === 10000 && v3.qua === 0,
       `${moTa(h3)} · ${JSON.stringify(hoan)} · ${JSON.stringify(het)} · ${viChu(v3)}`);
+    // Trần "quà + thưởng ≤ khoản cộng": ví {quà 1.001 · thưởng 1.001 · nạp 0} trả 2.002; cộng lại 1.001 → mỗi ngăn 1001×1001/2002 = 500,5 → làm tròn 501 + 501
+    // = 1.002 > 1.001. Đúng: quà 501 (chia trước), thưởng kẹp 1.001 − 501 = 500 (tính tay); ví 1.001 = quà 501 + thưởng 500 + nạp 0 (không âm).
+    const s4 = sdtMoi();
+    await dungVi(s4, { thuong: 1001, qua: 1001 });
+    const b4 = await banVi(s4, 2002, 21000 - 2002);
+    imLang();
+    try { await ghi({ phone: s4, loai: 'compensation', soTien: 1001, orderId: b4.order?.id }); } finally { noiLai(); }
+    const d4 = (await dongSo(s4, 'compensation'))[0], v4 = await vi(s4);
+    k('B4d (trần) ví {quà 1.001 · thưởng 1.001} trả 2.002, cộng lại 1.001 → quà +501, thưởng +500 (kẹp, tính tay); ví 1.001 = quà 501 + thưởng 500, tiền nạp không âm',
+      b4.status === 200 && Number(d4?.qua) === 501 && Number(d4?.thuong) === 500 && v4.so_du === 1001 && v4.qua === 501 && v4.thuong === 500,
+      `${moTa(b4)} · ${JSON.stringify(d4)} · ${viChu(v4)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
