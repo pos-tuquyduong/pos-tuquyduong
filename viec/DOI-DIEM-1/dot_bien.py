@@ -24,8 +24,13 @@ CON = """AND is_active = 1 AND con > 0", [q.id]);"""
 DIEM_SQL = """SELECT ?, 'redeem', ?, NULL, NULL, ?, ?, ? WHERE (SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions
         WHERE customer_phone = ? AND (expires_at IS NULL OR expires_at > ?)) >= ?`,
     [phone, -cost, `Đổi quà: ${q.name}`, nguoi, now, phone, now, cost]);"""
-BAM_TRUOC = "    if (bam && await tx.queryOne('SELECT id FROM pos_doi_qua WHERE ma_bam = ?', [bam])) { await tx.rollback(); return loi('DA_DOI_ROI'); }\n"
-BAM_SAU = "    if (bam && /UNIQUE/i.test(String(err && err.message)) && (await query('SELECT id FROM pos_doi_qua WHERE ma_bam = ?', [bam])).length) return loi('DA_DOI_ROI');\n"
+BAM_TRUOC = "    if (bam && await tx.queryOne('SELECT id FROM pos_doi_qua WHERE ma_bam = ? AND customer_phone = ?', [bam, phone])) { await tx.rollback(); return loi('DA_DOI_ROI'); }\n"
+BAM_SAU = "    if (bam && /UNIQUE/i.test(String(err && err.message)) && (await query('SELECT id FROM pos_doi_qua WHERE ma_bam = ? AND customer_phone = ?', [bam, phone])).length) return loi('DA_DOI_ROI');\n"
+UNQ = "hoan_point_tx_id INTEGER,\n    UNIQUE (customer_phone, ma_bam)"
+TRU_DIEM = "if (tru.changes !== 1) { await tx.rollback(); return loi('KHONG_DU_DIEM'); }"
+VC, HOAN_DIEM_VC = 'server/utils/voucherCode.js', "  if (v.trang_thai === 'hoan_diem') return ['VOUCHER_HET_HAN', 'Voucher đã hết hạn (điểm đã hoàn lại)'];"
+TT_VC = "(d.g_status === 'available' ? 'chua_dung' : 'da_dung')"
+PUT_CON = "const con = hienVat && b.con != null ? Number(b.con) : null;"
 HOAN_GHI = """WHERE id = ? AND hoan_luc IS NULL
         AND (loai <> 'hien_vat' OR trang_thai = 'chua_nhan')`"""
 HOAN_LOC = "WHERE d.customer_phone = ? AND d.hoan_luc IS NULL AND d.het_han < ?"
@@ -69,7 +74,12 @@ DOT_BIEN_DUA = [
 DOT_BIEN = DOT_BIEN + [
   # ── doiQua: bấm đôi ma_bam (2a) ──
   ('BV-BAM-bo-ca-hai', [(DQ, BAM_TRUOC, '', 1), (DQ, BAM_SAU, '', 1)], r'✗ D1a '),
-  ('VS-BAM-bo-unique', [(DQ, BAM_TRUOC, '', 1), (NC, 'ma_bam TEXT UNIQUE,', 'ma_bam TEXT,', 1)], r'✗ D1a '),
+  ('VS-BAM-bo-unique', [(DQ, BAM_TRUOC, '', 1), (NC, UNQ, 'hoan_point_tx_id INTEGER', 1)], r'✗ D1a '),
+  # vòng soát 1 (lỗi 3): ma_bam toàn bảng → khách B trùng mã của khách A bị DA_DOI_ROI oan
+  ('VS-BAM-toan-bang', [(DQ, BAM_TRUOC, "    if (bam && await tx.queryOne('SELECT id FROM pos_doi_qua WHERE ma_bam = ?', [bam])) { await tx.rollback(); return loi('DA_DOI_ROI'); }\n", 1),
+                        (NC, UNQ, 'hoan_point_tx_id INTEGER,\n    UNIQUE (ma_bam)', 1)], r'✗ D1f '),
+  # vòng soát 1 (lỗi 1): vế trừ điểm hỏng mà vẫn commit → "còn" đã trừ không lùi
+  ('VS-TX-commit-khi-thieu-diem', [(DQ, TRU_DIEM, TRU_DIEM.replace('rollback', 'commit'), 1)], r'✗ D1e '),
   # ── hoanQuaHetHan (B5, Q1, Q3) ──
   # voucher đã hoàn → grant hoan_diem, câu lọc (g.status = 'available') đã loại; lặp lộ ra ở quà HIỆN VẬT (B5d) + I8 (Q4a)
   ('BV-HOAN-lap', [(DQ, HOAN_GHI, 'WHERE id = ?`', 1), (DQ, HOAN_LOC, 'WHERE d.customer_phone = ? AND d.het_han < ?', 1)], r'✗ B5d '),
@@ -79,7 +89,8 @@ DOT_BIEN = DOT_BIEN + [
   ('VS-HOAN-han-be-bang', [(DQ, 'AND d.het_han < ?', 'AND d.het_han <= ?', 1)], r'✗ B5a '),
   ('BV-HOAN-bo-cong-con', [(DQ, CONG_CON, '', 1)], r'✗ B5d '),
   ('BV-HOAN-bo-goi-khi-doc', [(DK, "  await require('./doiQua').hoanTruocKhiDoc(phone);", '', 1)], r'✗ B5'),
-  ('BV-HOAN-vi-hien-da-dung', [(DK, "v.trang_thai === 'hoan_diem' || loi[0]", 'loi[0]', 1)], r'✗ B5c '),
+  ('BV-HOAN-vi-hien-da-dung', [(VC, HOAN_DIEM_VC + '\n', '', 1)], r'✗ (B5c|B4g) '),
+  ('BV-B4-trang-thai-voucher', [(DQ, TT_VC, "'chua_dung'", 1)], r'✗ B4g '),
   # ── giaoQua (B4) ──
   ('BV-GIAO-bo-chua-nhan', [(DQ, GIAO, 'AND hoan_luc IS NULL AND het_han >= ?`', 1)], r'✗ B4b '),
   ('BV-GIAO-bo-hoan-han', [(DQ, GIAO + ', [getNow(), nguoi, Number(id) || 0, homNay()]', "AND trang_thai = 'chua_nhan'`, [getNow(), nguoi, Number(id) || 0]", 1)], r'✗ B4d '),
@@ -90,6 +101,9 @@ DOT_BIEN = DOT_BIEN + [
   ('BV-REDEEM-khong-pin', [(LY, RD_PIN, 'canPin: false', 1)], r'✗ Q2a '),
   ('VS-REDEEM-cho-hien-vat', [(LY, RD_VC, RD_VC.replace('chiVoucher: true', 'chiVoucher: false'), 1)], r'✗ K5b '),
   # ── rewards.js ô Còn (A1) ──
+  # vòng soát 1 (lỗi 2): PUT ghi lại "còn" đã đọc khi thân không gửi → dựng lại món vừa đổi
+  ('BV-PUT-ghi-de-con', [(RW, PUT_CON, "const con = hienVat ? (b.con != null ? Number(b.con) : existing.con) : null;", 1),
+                         (RW, 'con=COALESCE(?, con)', 'con=?', 1)], r'✗ A1g '),
   ('VS-CON-number-tran', [(RW, CON_HL, "const conHopLe = (x) => Number.isSafeInteger(Number(x)) && Number(x) >= 0 && x !== '' && x !== null && typeof x !== 'boolean';", 1)], r'✗ A1f '),
   # ── bat_bien.js I8 (Q4) ──
   ('BV-Q4-bo-hien-vat', [(BB, BB_HV, "           AS so_qua,", 1)], r'✗ Q4a '),
