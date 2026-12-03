@@ -92,6 +92,82 @@ BÀI HỌC: KHOÁ ca giuCho.taoPhien + đột biến BV-GIU-CHO; KHOÁ ca soSach
 - Không đổi: ghiVi đọc hai câu — phép E12 của bộ kiểm đòi đúng `tx.queryOne('SELECT balance FROM pos_wallets'`; gộp thì phải sửa bộ kiểm (cấm, §6).
   `tinhDiemDon` tham số thứ ba giữ để lời gọi `tinhDiemDon(tienTinhDiem(` của thu_DIEMTHAT1 A2 còn đúng.
 
+### Bước 8 — soát độc lập lần 2 (agent phụ, chép nguyên)
+
+KHÔNG ĐẠT
+
+Lần soát 2 xác nhận cả 8 lỗi của lần soát 1 đã sửa. Các bài chạy lại đều xanh: `thu_VIQUA1` 49 đạt · 0 hỏng, `--day-du` PASS 164 · FAIL 0, bốn đột biến liên quan bắt đủ 4/4 (VS-SO-SACH-KY-CU, VS-SO-SACH-HET, BV-GIU-CHO, BV-DOC-KHACH). Nhưng lần soát này tìm ra một lỗi mới đụng ví ở chỗ phát quà, và bốn đột biến mình tự dựng vẫn SỐNG. Mình chạy chúng qua hàm `chay` của `dot_bien.py`, kịch bản ở /tmp/claude-0/-home-user-pos-tuquyduong/1cef5bf1-9ec8-55fa-9fdf-132de1077fec/scratchpad/db_rieng.py.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/maKhach.js:212 — `if (t.khach) await phatQua(...)`. Hàm `taoKhach` (khachMoi.js:31) trả `{ khach }` khi tạo mới, và cũng trả `{ trung: true, khach }` khi trùng. Nhánh `loi` thì đã ném lỗi ở dòng 211. Vì vậy `t.khach` luôn đúng, nên điều kiện "chỉ hồ sơ tạo MỚI" mà chú thích hứa không có tác dụng.
+   - Hậu quả: quầy tạo hồ sơ cùng SĐT đúng lúc giữa câu đọc `khach` (ngoài giao dịch, dòng ~196) và `taoKhach` → nhánh trùng vẫn phát quà, cho một khách mà ca A2d nói là KHÔNG được nhận.
+   - Đột biến bỏ hẳn điều kiện (`await phatQua` trần) SỐNG.
+   - Cách sửa: dùng `!t.trung`, thêm ca A2 chạy nhánh trùng.
+   - Khuôn K1 + K4 (điều kiện kiểm không cùng biểu thức với điều nó hứa) + K3. Mức NẶNG theo định nghĩa (đụng ví), dù cửa sổ đua rất hẹp.
+2. Ca C1e trong cong_cu/thu_VIQUA1.js chỉ so "trước = sau", không so số đúng. Hai đột biến ở server/utils/doiSoat.js:187 SỐNG:
+   - `mocHet = den === getToday() ? getNow() : '0000'`: kỳ cũ không bao giờ bớt quà đã hết hạn — giữ hộ hôm qua vẫn tính 30.000 quà đã hết, mà C1e vẫn xanh.
+   - `mocHet = getNow()`: bỏ mốc `den`, nên bớt cả quà còn hạn ở cuối kỳ cũ.
+   - Vì vậy lỗi 1 của lần soát 1 mới khoá được "ổn định", chưa khoá được "đúng".
+   - Cần thêm: (a) ca so giữ hộ kỳ cũ với số tính tay (quà hết hạn trong kỳ thì bị bớt); (b) ca quà còn hạn ở cuối `den` nhưng đã hết hạn lúc xem.
+   - Khuôn K3 · NHẸ (báo cáo chỉ đọc).
+3. server/utils/viKhach.js:52 — vế `qua_het_han IS NULL` của `sqlQuaHetHan` không có ca nào phủ. Đột biến bỏ vế này SỐNG. Ca ví có quà mà hạn NULL tạo được qua nhánh INSERT của reconcileWallet (wallets.js ~320). K3 · NHẸ.
+4. server/routes/wallets.js:366 — `fixed` của reconcile-all chỉ đếm số dư và thưởng, chưa đếm ngăn quà. Ví chỉ lệch ngăn quà sẽ báo "0 ví sửa", và kết quả trả về cũng không có qua_before / qua_after. K4 (khuôn thêm ngăn thưởng của NAP-1) · NHẸ.
+5. viec/VI-QUA-1/trang_thai.md vẫn chưa ghi kết quả `npm test` / `--day-du` (grep "PASS" chỉ khớp dòng chép báo cáo lần 1). Mục 8 của lần soát 1 mới sửa một nửa. K6 · NHẸ.
+6. server/utils/doiSoat.js:200 — câu `hetChuaGhi` JOIN mọi ví có hạn NULL (tức mọi ví không quà) nên quét cả sổ mỗi lần mở Sổ sách. Thêm `AND t.qua <> 0` thì cùng kết quả mà nhẹ hơn. Mục "đơn giản" · NHẸ.
+
+NGHI NGỜ:
+- Chú thích soSach ở doiSoat.js:185 ghi "mỗi SĐT một lần quà nên hạn của ví là hạn của quà". Ca Q4 đã chấp nhận (đổi khoá) có thể phát lần hai vào CÙNG ví, khi đó `COALESCE(qua_het_han)` ghi đè hạn cũ và kỳ cũ tính sai. Hôm nay không có route xoá khách (grep `router.delete` trong customers*.js = 0), nên hiện chưa xảy ra. Khi XOA-TK-1 gộp cần xem lại.
+- bang_chung_do.txt: G1a đỏ trên gốc vì "HTTP 400 CACH_KHONG_KHOP", không đỏ đúng câu kết luận. Đột biến BV-GIU-CHO trên HEAD đã bắt đúng G1a nên vẫn đủ căn cứ.
+- D1 "thanh toán App trừ quà trước": G1 chỉ thử phần giữ ví (taoPhien), không chốt trọn phiên App rồi xem dòng trừ quà. Hai đường dùng chung ghiVi/taoDonGoc với B2 nên mình suy là đúng, nhưng chưa có ca đi hết đường.
+
+Đã kiểm, không thấy lỗi:
+- K4 với `sqlQuaHetHan`: grep `qua_het_han|quaConHan|sqlQuaHetHan` cho thấy chỉ docKhach.js:19 và doiSoat.js:201 dùng SQL. Các lối đọc số dư thô còn lại đều đã ghi trong Phát hiện: reports.js /balance, refunds.js:98, customers-v2.js:168/188, customers.js:172.
+- Sổ sách kỳ cũ đúng với các ca: nhiều dòng quà, quà hoàn về rồi chốt hết hạn ngay (dòng refund +X và qua_het_han −X cùng lúc, cộng lại 0), `den` trong tương lai và `den` = hôm nay (mocHet = bây giờ). `chotQuaHetHan` không xoá `qua_het_han` (wallets.js:90, 132 COALESCE), nên câu JOIN vẫn có hạn cũ để so.
+- Mọi lối trừ điểm khi hoàn đều đọc `SELECT *` nên có `qua_amount`: refunds.js:172, damages.js:180, packages.js (tienDaTra.js:90), pay-debt orders.js:1528, hoaDon.js:157.
+- K5 cài đặt: mọi chỗ client gọi PUT /settings chỉ gửi khoá của nó, không gửi `qua_chao_mung_*`, nên quản lý lưu cài đặt khác không bị 403 oan. `isAdmin` = owner (AuthContext.jsx:75), khớp máy chủ.
+- Đường tiền: máy chủ tự tính phần quà trong ghiVi, trong giao dịch, có `khongAm`. Điểm tính trong giao dịch sau khi trừ ví (orders.js:1068–1073), bọc try/catch. Không tin số client gửi.
+- P1: client/dist build cùng commit với client/src (1411d72b); `--day-du` so băm dist/src xanh.
+
+NGHIỆM THU: 14/14 mục có bằng chứng, có khiếm khuyết · mục thiếu: không có.
+- A1: ca A1a–d; settings.js:140–149; QuaChaoMung.jsx.
+- A2: ca A2a–h. Khiếm khuyết lỗi 1.
+- B1: ca B1a–e.
+- B2: ca B2a–e.
+- B3: ca B3a/b. Thẻ / nạp đã chặn bằng loiTienThat (viKhach.js:74–75). Thẻ quà (gift card) chưa có trong code — đã ghi Phát hiện.
+- B4: ca B4a–d, có số tính tay.
+- B5: ca B5a–d.
+- B6: ca B6a. "Xoá tài khoản → quà mất" chỉ thử bằng giả lập A2f.
+- C1: ca C1a–e. Khiếm khuyết lỗi 2–3.
+- D1: ca D1a–c, G1; hợp đồng v27.
+- E1: 49 ca; bằng chứng đỏ trên gốc 8 đạt · 41 hỏng.
+- E2: 36 đột biến, nhưng 4 đột biến tự dựng SỐNG (lỗi 1–3).
+- E3: phần đã tới lượt (`npm test`, `--day-du`, `/ra-soat`) — `--day-du` mình chạy lại PASS 164 · FAIL 0. `/soat-bao-mat` và `cong.js` chưa tới lượt.
+- E4: các bước thử tay có ở phiếu, chờ chủ quán.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy lại toàn bộ 36 đột biến (chỉ 4 liên quan + 4 tự dựng); chưa chạy lại bài trên gốc a8a670a1.
+- Chưa chạy `thu_KH1`, `thu_ANHMON2`, `thu_HOPDONG_KH` riêng (chỉ qua `--day-du`), và chưa chạy `cong.js chay`.
+- Chưa dựng được ca đua thật cho lỗi 1 (chỉ chứng minh bằng đọc code + đột biến sống).
+- Chưa mở giao diện; chưa thử bước 061 trên Turso thật; chưa thử đơn gói giữ ví (gói đang tạm dừng).
+
+BÀI HỌC:
+- KHOÁ: ca "trùng hồ sơ lúc đăng ký App (quầy vừa tạo) → KHÔNG quà" + đột biến bỏ điều kiện phát quà.
+- KHOÁ: ca sổ sách kỳ cũ so với SỐ TÍNH TAY (quà hết hạn giữa kỳ bị bớt; quà còn hạn ở cuối `den` nhưng đã hết lúc xem thì không bị bớt), không chỉ so "trước = sau".
+- NGUYÊN TẮC (K3): ca "ổn định" (A trước = A sau) không khoá được giá trị. Mỗi ca ổn định phải đi kèm một ca so số tuyệt đối, nếu không đột biến "không bao giờ làm gì" vẫn xanh.
+- NGUYÊN TẮC (K4/K1): điều kiện gác trên kết quả hàm phải dùng đúng trường phân biệt mà hàm trả (`trung`), không dùng trường có ở mọi nhánh (`khach`). Đọc kiểu trả của hàm được gọi trước khi viết điều kiện.
+
+### Vòng sửa 2 (theo lần soát 2)
+- (1) `maKhach.js`: `if (!t.trung) await phatQua(...)` — ca A2i (quầy chèn hồ sơ bằng `co.mocTruocTx` giữa lúc App đọc và ghi; đỏ trên abe95a70:
+  quà 30.000), đột biến BV-PHAT-TRUNG đưa lại đúng `if (t.khach)`.
+- (2) ca C1f (kỳ −40: quà hết hạn giữa kỳ → giữ hộ {10.000 · nạp 10.000 · quà 0}), C1g (kỳ −50: quà còn hạn hết `den`, nay đã quá → không bớt,
+  {30.000 · quà 30.000}), C1f2 (ba kỳ cũ cùng số sau khi chốt hết hạn hôm nay) — số TÍNH TAY; đột biến VS-MOC-KY-CU-KHONG-BOT, VS-MOC-BO-DEN.
+- (3) ca C1h (ngăn quà 30.000, hạn NULL → giữ hộ 0, cùng nghĩa quaConHan); đột biến VS-HAN-NULL.
+- (4) `wallets.js` reconcileWallet trả `qua_before` / `qua_after`; reconcile-all `fixed` đếm cả ví chỉ lệch ngăn quà — ca C1i, đột biến BV-DEM-DOI-SOAT-QUA.
+- (5) kết quả bộ kiểm ghi ở dưới. (6) `doiSoat.js` hetChuaGhi thêm `AND t.qua <> 0` (chỉ cho nhẹ, cùng kết quả — không có đột biến hành vi; neo
+  VS-SO-SACH-KY-CU sửa theo chuỗi mới).
+- Bộ kiểm sau vòng sửa 2 (03.12.2026, chạy trên code vá): `npm test` PASS 160 · FAIL 0 · CẢNH BÁO 1; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1;
+  `thu_VIQUA1` 55 đạt · 0 hỏng; `thu_KH1` 157/0; `thu_HOPDONG_KH` 126/0; `python3 viec/VI-QUA-1/dot_bien.py` đối chứng 55/0 xanh, 41/41 BẮT.
+
 ## Phát hiện
 - `client/src/pages/BanHang/tinh.js` chưa sửa (kế hoạch mục 3): giỏ có GÓI trả trước sẽ đề nghị trừ cả phần quà → máy chủ 400 SO_DU_KHONG_DU (an toàn,
   không mất tiền). Hôm nay gói tạm dừng mọi lối (GOI_TAM_DUNG) nên không xảy ra; sửa khi mở lại gói.
@@ -105,4 +181,8 @@ BÀI HỌC: KHOÁ ca giuCho.taoPhien + đột biến BV-GIU-CHO; KHOÁ ca soSach
 - XOA-TK-1 chưa gộp: "xoá tài khoản → quà mất" và "đăng ký lại không nhận lần hai" chỉ thử bằng giả lập đổi SĐT ẩn danh (A2f).
 - Nghi ngờ của người soát chuyển chủ quán: đền bù / hoàn một phần đơn trả quà + tiền mặt → phần quà tính theo tỷ lệ phần VÍ đã trừ (khuôn thuongKhiHoan đã
   duyệt), nên đền bù 6.000 cho đơn quà 15.000 + tiền mặt 6.000 vào ví thành quà (có hạn). Đúng kế hoạch đã duyệt; ghi để chủ quán biết.
+- (soát 2, nghi ngờ) Q4 đổi khoá có thể phát quà lần hai vào CÙNG ví → `COALESCE(qua_het_han)` ghi đè hạn cũ, Sổ sách kỳ cũ dùng hạn mới. Hôm nay
+  không có lối xoá khách; xem lại khi gộp XOA-TK-1.
+- (soát 2, nghi ngờ) D1 "App trừ quà trước": G1 thử phần giữ ví (taoPhien), chưa có ca chốt trọn phiên App rồi xem dòng trừ quà (cùng ghiVi /
+  taoDonGoc với B2) — CHƯA KIỂM đi hết đường.
 - Sổ sách chưa có dòng "quà đã phát trong kỳ" / "quà hết hạn trong kỳ" để khép vòng phát = dùng + hết hạn + còn — đề xuất việc sau (ngoài nghiệm thu C1).

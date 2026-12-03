@@ -198,7 +198,7 @@ async function soSach(tu, den) {
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS tong, COALESCE(SUM(thuong), 0) AS thuong, COALESCE(SUM(qua), 0) AS qua FROM pos_balance_transactions
       WHERE type IN (${loai.map(() => '?').join(', ')}) AND DATE(created_at) <= ?`, [...loai, den]),
     chiDoc(`SELECT COALESCE(SUM(t.qua), 0) AS n FROM pos_balance_transactions t JOIN pos_wallets w ON w.phone = t.customer_phone
-      WHERE ${sqlQuaHetHan('w.')} AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),
+      WHERE ${sqlQuaHetHan('w.')} AND t.qua <> 0 AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),
   ]);
   const tongBan = so(ban[0].n), daDung = so(thuong[0].n), quaDung = so(thuong[0].qua), het = so(hetChuaGhi[0].n);
   const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;

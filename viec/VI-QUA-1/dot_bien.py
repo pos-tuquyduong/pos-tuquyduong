@@ -51,7 +51,8 @@ DOT_BIEN = [
                          (DT, "THEN amount - qua ELSE 0 END", "THEN amount ELSE 0 END", 1)], r'✗ B5b ', 'VIQUA1'),
   ('BV-DIEM-BILL', [(SC, 'tien_hang_diem, qua_amount FROM pos_orders', 'tien_hang_diem FROM pos_orders', 1)], r'✗ B5d ', 'VIQUA1'),
   # ── phát quà (A2) ──
-  ('BV-PHAT', [(MK, '      if (t.khach) await phatQua(tx, sdt, now);', '', 1)], r'✗ A2a ', 'VIQUA1'),
+  ('BV-PHAT', [(MK, '      if (!t.trung) await phatQua(tx, sdt, now);', '', 1)], r'✗ A2a ', 'VIQUA1'),
+  ('BV-PHAT-TRUNG', [(MK, 'if (!t.trung) await phatQua(', 'if (t.khach) await phatQua(', 1)], r'✗ A2i ', 'VIQUA1'),   # soát vòng 2: đưa ĐÚNG lỗi cũ trở lại
   ('BV-KHACH-DA-MUA', [(Q, 'if (!cd.bat || await coDonChuaHuy(sdt, null, tx)) return 0;', 'if (!cd.bat) return 0;', 1)], r'✗ A2b ', 'VIQUA1'),
   ('VS-DON-HUY-TINH', [(KM, " AND status IS NOT 'cancelled' LIMIT 1", ' LIMIT 1', 1)], r'✗ A2c ', 'VIQUA1'),
   ('VS-DAU-CHANGES', [(Q, '  if (chiem.changes !== 1) return 0;\n', '', 1)], r'✗ A2[ef] ', 'VIQUA1'),
@@ -68,8 +69,14 @@ DOT_BIEN = [
   ('VS-SO-SACH-HET', [(DS, 'const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;',
                        'const tong = so(giu[0].tong), th = so(giu[0].thuong), qua = so(giu[0].qua);', 1)], r'✗ C1b ', 'VIQUA1'),
   ('VS-SO-SACH-KY-CU', [(DS, "chiDoc(`SELECT COALESCE(SUM(t.qua), 0) AS n FROM pos_balance_transactions t JOIN pos_wallets w ON w.phone = t.customer_phone\n"
-                              "      WHERE ${sqlQuaHetHan('w.')} AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),",
+                              "      WHERE ${sqlQuaHetHan('w.')} AND t.qua <> 0 AND t.type IN (${loai.map(() => '?').join(', ')}) AND DATE(t.created_at) <= ?`, [mocHet, ...loai, den]),",
                          "chiDoc('SELECT COALESCE(SUM(qua), 0) AS n FROM pos_wallets WHERE qua > 0 AND qua_het_han <= ?', [mocHet]),", 1)], r'✗ C1e ', 'VIQUA1'),
+  # ── soát vòng 2: mốc kỳ cũ (số tuyệt đối), hạn NULL, đối soát toàn bộ đếm ngăn quà ──
+  ('VS-MOC-KY-CU-KHONG-BOT', [(DS, "const mocHet = [den + 'T23:59:59', getNow()].sort()[0];",
+                               "const mocHet = den === getNow().slice(0, 10) ? getNow() : '0000';", 1)], r'✗ C1f ', 'VIQUA1'),
+  ('VS-MOC-BO-DEN', [(DS, "const mocHet = [den + 'T23:59:59', getNow()].sort()[0];", 'const mocHet = getNow();', 1)], r'✗ C1g ', 'VIQUA1'),
+  ('VS-HAN-NULL', [(VK, '(${b}qua_het_han IS NULL OR ${b}qua_het_han <= ?)', '(${b}qua_het_han <= ?)', 1)], r'✗ C1h ', 'VIQUA1'),
+  ('BV-DEM-DOI-SOAT-QUA', [(W, ' || r.qua_before !== r.qua_after).length', ').length', 1)], r'✗ C1i ', 'VIQUA1'),
   # ── lớp ngoài (soát vòng 1): phiên giữ ví + số dư màn quầy ──
   ('BV-GIU-CHO', [('server/utils/giuCho.js', 'await khaDungVi(tx, sdt, { khongQua: donKhongDungQua(don) })',
                    "Number((await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]))?.balance || 0)", 1)], r'✗ G1a ', 'VIQUA1'),

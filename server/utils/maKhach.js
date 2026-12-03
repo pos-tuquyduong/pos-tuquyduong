@@ -209,7 +209,8 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi } = {}) {
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
       const t = await taoKhach({ phone: sdt, name: tenMoi, xung_ho: xhMoi, address: dcMoi, created_by: 'app_kh' }, tx);
       if (t.loi) throw new Error('không tạo được khách: ' + t.loi);
-      if (t.khach) await phatQua(tx, sdt, now);   // VI-QUA-1 (A2): hồ sơ tạo MỚI ở đây = đăng ký App lần đầu → quà chào mừng (đủ điều kiện mới phát)
+      if (!t.trung) await phatQua(tx, sdt, now);   // VI-QUA-1 (A2): hồ sơ tạo MỚI ở đây = đăng ký App lần đầu → quà chào mừng (đủ điều kiện mới phát).
+      // taoKhach trả { trung: true, khach } khi quầy vừa tạo hồ sơ chen giữa lúc đọc và lúc ghi — đó KHÔNG phải khách mới (soát vòng 2).
     }
     const kh = await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
     if (!kh) throw new Error('không tạo được khách');

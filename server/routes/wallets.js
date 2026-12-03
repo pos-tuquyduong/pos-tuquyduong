@@ -311,7 +311,7 @@ async function reconcileWallet(phone) {
     const ledgerSum = row?.ledger_sum || 0;
     const thuongSum = Number(row?.thuong_sum || 0);   // NAP-1: ngăn thưởng := tổng phần thưởng của cùng các dòng
     const quaSum = Number(row?.qua_sum || 0);   // VI-QUA-1: ngăn quà := tổng phần quà của cùng các dòng (hạn giữ nguyên)
-    const wallet = await tx.queryOne('SELECT balance, thuong FROM pos_wallets WHERE phone = ?', [phone]);
+    const wallet = await tx.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [phone]);
     const before = wallet ? wallet.balance : null;
     if (wallet) {
       await tx.run(`UPDATE pos_wallets SET balance = ?, thuong = ?, qua = ?, updated_at = ? WHERE phone = ?`,
@@ -321,7 +321,7 @@ async function reconcileWallet(phone) {
         [phone, ledgerSum, thuongSum, quaSum, getNow(), getNow()]);
     }
     return { phone, balance_before: before, balance_after: ledgerSum, ledger_sum: ledgerSum, thuong_before: wallet ? Number(wallet.thuong || 0) : null,
-      thuong_after: thuongSum };
+      thuong_after: thuongSum, qua_before: wallet ? Number(wallet.qua || 0) : null, qua_after: quaSum };
   });
 }
 
@@ -363,7 +363,7 @@ router.post('/reconcile-all', authenticate, checkPermission('adjust_balance'), a
         break;
       }
     }
-    const fixed = results.filter(r => r.balance_before !== r.balance_after || r.thuong_before !== r.thuong_after).length;
+    const fixed = results.filter(r => r.balance_before !== r.balance_after || r.thuong_before !== r.thuong_after || r.qua_before !== r.qua_after).length;
     if (dungO) {   // P26d (15), chủ quán chốt Q4: mỗi ví một giao dịch — ví trước đã ghi, báo đúng sự thật, không 409
       return res.status(500).json({ success: false, code: 'DOI_SOAT_DO_DANG', checked: results.length, fixed, results, dung_o: dungO,
         error: `Đã đối soát ${results.length}/${phones.length} ví, dừng ở ví ${dungO} — bấm lại để làm tiếp (đối soát chạy lại vô hại)` });
