@@ -87,7 +87,8 @@ async function main() {
   };
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}${r.j.error && r.status >= 400 ? ' · ' + r.j.error : ''}`;
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
-  const so = async (sql, a = []) => Number(Object.values((await db.queryOne(sql, a)) || { n: 0 })[0] || 0);
+  // Gốc chưa vá thiếu cột / bảng → -1 (ca tự đỏ, bài không sập).
+  const so = async (sql, a = []) => { try { return Number(Object.values((await db.queryOne(sql, a)) || { n: 0 })[0] || 0); } catch { return -1; } };
 
   let soSdt = 0;
   // Khách mới (có PIN mặc định) → { sdt, tk (token App) }
