@@ -233,3 +233,22 @@ BÀI HỌC: KHOÁ — neo cả chỗ ĐỌC TRƯỜNG của câu trả (đột b
 - Nghi ngờ vòng 3 không sửa (không phải lỗi): bỏ `token = null` trong khoaSai gần tương đương; km âm + phí âm → chữ bận (hiếm).
 - Bài thử 59 đạt · 0 hỏng; gốc b15aa6bc 12 đạt · 24 hỏng (SỐ CA 59). Đột biến ĐỐI CHỨNG XANH 59 · 0; TỔNG 58 · BẮT 58.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+(/soat-bao-mat — subagent độc lập, chỉ đọc, trên `git diff 29a5dc41^ HEAD` ở HEAD d179243d. Số lỗ hổng trước lọc: 0 · sau lọc: 0 — không cần bước 3.)
+
+Không tìm thấy lỗ hổng (không có mục HIGH / MEDIUM nào với độ tin cậy ≥ 0.7). Đã đọc toàn bộ diff phần code `server/` + `client/src/`, không sửa file.
+
+Đã soát:
+- **Cửa mới `GET /api/pos/giao-hang/canh-bao`** (`server/routes/giao-hang.js:32`): có `authenticate` (JWT quầy — `../middleware/auth`, dòng 8); router mount tại `server/index.js:147`; là GET nên không va các cửa `POST /:id/...`. Dữ liệu trả từ `docCanhBao` (`server/utils/giaoHang.js`) chỉ gồm số đếm, `phut`, `khoa_sai`, nhãn loại lỗi và `ds` `{luc, nguon, loai}` — mã khách (`k<id>`) / mã đơn (`d<id>`) chỉ dùng đếm `so_khach`, KHÔNG trả ra; không tên / SĐT / địa chỉ / khoá / token. Mọi nhân viên đã đăng nhập đều xem được — thông tin vận hành, không nhạy cảm.
+- **Lộ khoá / token**: `khoaSai` (`server/utils/ahamove.js`) chỉ log `[GIAO] khoa_sai buoc=<tên bước>` — không SĐT / API key / token; còn xoá token đang giữ. Câu trả `AHAMOVE_KHOA_SAI` là `{error, code}` với lời cố định. Cửa App (`server/routes/kh/giao.js` `traLoi`) vẫn trả `kq.loi.body` = `{error, code}`. Lời "Khoá Ahamove của quán đang sai…" hiện cho khách App là thông tin trạng thái, không lộ bí mật.
+- **Phân quyền App KH**: khoá ghi lỗi lấy từ `req.khach.id` (token khách), không từ tham số / thân yêu cầu; không đọc được gì của khách khác qua đường này.
+- **Lỗi CSDL → 500** (`taoBaoPhi` ném tiếp lỗi không phải `AHAMOVE_*`): đi qua `boc` → `loiGhi` (quầy) / `loiMayChu` (App) — đường lỗi chung có sẵn, không lộ chi tiết nội bộ.
+- **Tiền**: thêm chặn `km < 0` và "thiếu số → bận" chỉ làm chặt hơn; phí vẫn do máy chủ lấy từ Ahamove, không tin số máy khách gửi.
+- **XSS quầy**: `ThanhLoiAhamove.jsx` và `Layout.jsx` dựng bằng JSX thường, không `dangerouslySetInnerHTML`; `api.js` chỉ thêm một lời gọi qua lớp chung, không `fetch` trần.
+- **Webhook Ahamove**: phần kiểm khoá không đổi; chỉ thêm `ghiKhoaSaiNen` trong `nhanTinBao` — chỉ ghi bộ nhớ.
+- **Điểm nhỏ, không báo thành lỗ hổng**: khách App gây lỗi Ahamove nhiều lần có thể làm thanh vàng ở quầy hiện (cảnh báo giả) — thuộc loại trừ DoS / giới hạn số lần, và cửa App đã có trần lượt `giuLuot` theo khách + IP. Khách không làm thanh đỏ được (khoá sai phụ thuộc câu trả Ahamove).
+
+Không soát: nội dung bundle `client/dist`, tài liệu `.md`, bài thử `cong_cu/thu_GIAOMATAI1.js`, hồ sơ `viec/` (đúng loại trừ).
+
+SOÁT BẢO MẬT: ĐẠT
