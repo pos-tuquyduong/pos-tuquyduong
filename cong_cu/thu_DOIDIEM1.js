@@ -282,12 +282,15 @@ async function main() {
     const maB = (await phieuCuoi(B.sdt))?.ma;
     k('C1c A xem "quà đã đổi" (kể cả gửi ?phone=B) → chỉ phiếu của A, KHÔNG lộ mã phiếu của B', la(xemA, 200) && (xemA.j.data || []).length === 2
       && !(xemA.j.data || []).some((p) => p.ma === maB), `${moTa(xemA)} · ${(xemA.j.data || []).length} phiếu`);
+    const diemTruoc = await diem(A.sdt);
     const lanh = await goi('POST', `/kh/qua/${vc}/doi`, {}, { tk: null });
     const sai = await goi('POST', `/kh/qua/${vc}/doi`, {}, { tk: jwt.sign({ id: A.id }, 'khoa-sai') });
-    k('C1d không token / token sai → 401, không trừ điểm', lanh.status === 401 && sai.status === 401 && await diem(A.sdt) === 300, `${moTa(lanh)} / ${moTa(sai)}`);
+    const doiThat = await goi('POST', `/kh/qua/${vc}/doi`, {}, { tk: A.tk });
+    k('C1d không token / token sai → 401, không trừ điểm; cùng lúc token đúng thì đổi được (đối chứng)', lanh.status === 401 && sai.status === 401
+      && la(doiThat, 200) && await diem(A.sdt) === diemTruoc - 100, `${moTa(lanh)} / ${moTa(sai)} / ${moTa(doiThat)}`);
     const bamDoi = await Promise.all([goi('POST', `/kh/qua/${vc}/doi`, { ma_bam: 'app-doi' }, { tk: A.tk }), goi('POST', `/kh/qua/${vc}/doi`, { ma_bam: 'app-doi' }, { tk: A.tk })]);
     k('C1e App bấm đôi (cùng ma_bam) → 1 lần 200, 1 lần DA_DOI_ROI', bamDoi.filter((r) => la(r, 200)).length === 1
-      && bamDoi.filter((r) => la(r, 409, 'DA_DOI_ROI')).length === 1 && await diem(A.sdt) === 200, bamDoi.map(moTa).join(' / '));
+      && bamDoi.filter((r) => la(r, 409, 'DA_DOI_ROI')).length === 1 && await diem(A.sdt) === 100, bamDoi.map(moTa).join(' / '));
   }
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -382,9 +385,8 @@ async function main() {
     await doiQuay(kh4.sdt, vc);
     const p4 = await phieuCuoi(kh4.sdt);
     const hetPhien = (await db.queryOne("SELECT strftime('%Y-%m-%dT%H:%M:%S', ?, '+10 minutes') AS t", [getNow()])).t;
-    await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, con_lai, cach, trang_thai, het_han, tao_luc) VALUES (?, 1000, ?, 1000, 'payos', 'cho', ?, ?)`,
-      [JSON.stringify({ vouchers: [p4.ma] }), kh4.sdt, hetPhien, getNow()]).catch(async () => db.run(
-      `INSERT INTO pos_phien_thanh_toan (than, tong, phone, con_lai, cach, trang_thai, het_han) VALUES (?, 1000, ?, 1000, 'payos', 'cho', ?)`, [JSON.stringify({ vouchers: [p4.ma] }), kh4.sdt, hetPhien]));
+    await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, con_lai, cach, trang_thai, het_han, nguoi_tao, tao_luc)
+      VALUES (?, 1000, ?, 1000, 'payos', 'cho', ?, 'thu', ?)`, [JSON.stringify({ vouchers: [p4.ma] }), kh4.sdt, hetPhien, getNow()]);
     await datHan(p4.id, homQua);
     await docDiemQuay(kh4.sdt);
     k('B5g voucher quá hạn nhưng đang giữ cho phiên chuyển khoản → KHÔNG hoàn, voucher vẫn available', await soHoan(kh4.sdt) === 0
