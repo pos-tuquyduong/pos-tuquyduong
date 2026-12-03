@@ -26,6 +26,8 @@ chưa ghi vào phiếu) — chủ quán đang cài driver.
   trình duyệt như P16) — đơn đó đánh dấu đã in để trạm bật lại KHÔNG in trùng.
 - B4 Nút **"Tạm dừng in đơn App"** (ý thêm ii): bấm → đơn App vẫn vào hàng đợi nhưng không in, POS hiện "N đơn App chờ in"; bấm "In tiếp" → in lần lượt.
   Tạm dừng không ảnh hưởng đơn quầy. Không tự bật lại.
+- B4b **In lại bất kỳ lúc nào** (chủ quán 03.12 15:04): in lỗi, in SAI, kẹt giấy, hết giấy → nhân viên chọn đơn (trên màn Trạm in hoặc Lịch sử đơn) → chọn tờ
+  (bill / tem từng ly / phiếu pha chế) → "In lại" → vào hàng đợi, ra máy, tờ có "IN LẠI · LẦN n". Không cần quyền quản lý; nhật ký ghi ai in lại.
 - B5 Cài đặt: chế độ 2 máy (bill + tem) / 3 máy (thêm phiếu pha chế); số liên bill (đang có).
 ### C. Kiểm
 - C1 Bài thử `cong_cu/thu_P17.js` ĐỎ trên gốc: thứ tự hàng đợi; lỗi không tự in lại; in lại có LẦN n; trạm tắt → giữ; "In bằng máy này" không in trùng khi trạm
