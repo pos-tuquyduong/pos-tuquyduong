@@ -138,6 +138,12 @@ async function main() {
     const am = await quaMoi({ name: 'Ly còn âm', points_cost: 10, loai: 'hien_vat', con: -1 });
     const le = await quaMoi({ name: 'Ly còn lẻ', points_cost: 10, loai: 'hien_vat', con: 1.5 });
     const laLoai = await quaMoi({ name: 'Quà lạ', points_cost: 10, loai: 'tien_mat', con: 1 });
+    // ô "Còn" để trống / chỉ dấu cách / chữ (K4 SO-LUONG-1: " " lọt qua Number(" ") = 0)
+    const trang = await quaMoi({ name: 'Ly còn trắng', points_cost: 10, loai: 'hien_vat', con: '  ' });
+    const chu = await quaMoi({ name: 'Ly còn chữ', points_cost: 10, loai: 'hien_vat', con: '0x10' });
+    const chuoiSo = await quaMoi({ name: 'Ly còn chuỗi số', points_cost: 10, loai: 'hien_vat', con: '4' });   // K5: màn gửi chuỗi số → qua
+    k('A1f ô "Còn" chỉ dấu cách / "0x10" → 400; chuỗi "4" (màn gửi) → 200', la(trang, 400) && la(chu, 400) && la(chuoiSo, 200),
+      `${moTa(trang)} / ${moTa(chu)} / ${moTa(chuoiSo)}`);
     k('A1c hiện vật thiếu / âm / lẻ "còn" → 400; loại lạ → 400 (KHÔNG thêm loại quà khác)', la(thieu, 400) && la(am, 400) && la(le, 400) && la(laLoai, 400),
       [thieu, am, le, laLoai].map(moTa).join(' / '));
     const sua = await goi('PUT', `/pos/rewards/${hv.j.id}`, { con: 5, loai: 'voucher' }, { tk: chu });
@@ -430,7 +436,9 @@ async function main() {
     const st = doc('pages/Settings.jsx'), dq = doc('components/DoiQua.jsx'), cu = doc('pages/Customers.jsx');
     k('A2a Kho quà: chọn Loại (voucher / hiện vật) + ô "Còn" + cột Loại, Còn', /loai/.test(st) && /hien_vat/.test(st) && />\s*Loại\s*</.test(st) && />\s*Còn\s*</.test(st));
     k('A2b ô trị giá giảm chỉ hiện khi quà KHÔNG phải hiện vật (nhánh vẽ theo loai)', /rewardForm\.loai\s*!==\s*'hien_vat'\s*&&/.test(st));
-    k('B2i hộp đổi quà: khách nhập PIN bằng ManPin, gửi /api/pos/loyalty/doi-qua kèm ma_bam', /import ManPin/.test(dq) && /\/api\/pos\/loyalty\/doi-qua/.test(dq) && /ma_bam/.test(dq));
+    // gọi qua utils/api.js (gốc /api/pos) → đường trong file là '/loyalty/doi-qua'
+    k('B2i hộp đổi quà: khách nhập PIN bằng ManPin, gửi /loyalty/doi-qua (utils/api.js) kèm ma_bam', /import ManPin/.test(dq) && /import \{[^}]*\bapi\b[^}]*\} from '\.\.\/utils\/api'/.test(dq)
+      && /['`]\/loyalty\/doi-qua['`]/.test(dq) && /ma_bam/.test(dq) && !/\bfetch\(/.test(dq));
     k('B4f hộp đổi quà có "Đã giao quà" gọi cửa giao', /Đã giao quà/.test(dq) && /\/giao/.test(dq));
     k('B2j màn Khách dùng DoiQua, KHÔNG còn gọi /loyalty/redeem không PIN', /<DoiQua\b/.test(cu) && !/loyalty\/redeem/.test(cu));
   }

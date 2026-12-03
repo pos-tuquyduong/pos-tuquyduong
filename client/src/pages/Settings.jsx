@@ -83,9 +83,8 @@ export default function Settings() {
 
   // Reward catalog (LOY-2a)
   const [rewards, setRewards] = useState([]);
-  const [rewardForm, setRewardForm] = useState({
-    name: '', points_cost: '', discount_type: 'fixed', discount_value: '', max_discount: '', valid_days: '30',
-  });
+  // DOI-DIEM-1: loai 'voucher' (phiếu giảm giá) | 'hien_vat' (quà cầm tay, đếm "Còn", không trị giá giảm)
+  const [rewardForm, setRewardForm] = useState({ loai: 'voucher', con: '', name: '', points_cost: '', discount_type: 'fixed', discount_value: '', max_discount: '', valid_days: '30' });
 
   // Packages state
   const [packages, setPackages] = useState([]);
@@ -415,10 +414,13 @@ export default function Settings() {
     try {
       const cost = parseInt(rewardForm.points_cost) || 0;
       const value = parseFloat(rewardForm.discount_value) || 0;
+      const hienVat = rewardForm.loai === 'hien_vat';
       if (!rewardForm.name.trim()) throw new Error('Nhập tên quà');
       if (cost < 1) throw new Error('Giá điểm phải ≥ 1');
-      if (value <= 0) throw new Error('Trị giá giảm phải > 0');
+      if (!hienVat && value <= 0) throw new Error('Trị giá giảm phải > 0');   // máy chủ kiểm lại (routes/rewards.js)
       const data = await pkgApi('POST', '/api/pos/rewards', {
+        loai: rewardForm.loai,
+        con: hienVat ? rewardForm.con : undefined,
         name: rewardForm.name.trim(),
         points_cost: cost,
         discount_type: rewardForm.discount_type,
@@ -427,7 +429,7 @@ export default function Settings() {
         valid_days: parseInt(rewardForm.valid_days) || 30,
       });
       if (!data.success) throw new Error(data.error);
-      setRewardForm({ name: '', points_cost: '', discount_type: 'fixed', discount_value: '', max_discount: '', valid_days: '30' });
+      setRewardForm({ loai: 'voucher', con: '', name: '', points_cost: '', discount_type: 'fixed', discount_value: '', max_discount: '', valid_days: '30' });
       await loadRewards();
       baoXong('Đã thêm quà');
     } catch (err) { baoLoiTu('thêm quà', err); }
@@ -440,6 +442,17 @@ export default function Settings() {
       baoXong(`Đã ${r.is_active ? 'tắt' : 'bật'} quà ${r.name}`);
       await loadRewards();
     } catch (err) { baoLoiTu(`${r.is_active ? 'tắt' : 'bật'} quà`, err); }
+  };
+  // DOI-DIEM-1: sửa số quà hiện vật còn (nhập thêm hàng / kiểm kho)
+  const suaCon = async (r) => {
+    const moi = window.prompt(`Số "${r.name}" còn ở quầy:`, String(r.con ?? 0));
+    if (moi === null) return;
+    try {
+      const data = await pkgApi('PUT', `/api/pos/rewards/${r.id}`, { con: moi.trim() });
+      if (!data.success) throw data;
+      baoXong(`Đã sửa còn ${moi.trim()} — ${r.name}`);
+      await loadRewards();
+    } catch (err) { baoLoiTu('sửa số quà còn', err); }
   };
   const deleteReward = async (r) => {
     if (!window.confirm(`Ẩn quà "${r.name}"?`)) return;
@@ -1442,11 +1455,19 @@ export default function Settings() {
             <>
               <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Ticket className="ic" size="1em" /> Kho quà đổi điểm</div>
               <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                Danh sách "bao nhiêu điểm đổi được gì". Khách sẽ đổi trên app; đây là nơi bạn quản.
+                Danh sách "bao nhiêu điểm đổi được gì". Phiếu giảm giá: khách đổi trên App hoặc ở quầy. Quà hiện vật (ly, túi…): chỉ đổi ở quầy, khách nhập PIN; ghi số "Còn".
               </p>
 
               {/* form thêm quà */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', padding: '0.75rem', background: 'var(--kem)', borderRadius: 8, marginBottom: '1rem' }}>
+                <div>
+                  <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Loại quà</div>
+                  <select className="input" style={{ width: 140 }}
+                    value={rewardForm.loai} onChange={e => setRewardForm({ ...rewardForm, loai: e.target.value })}>
+                    <option value="voucher">Phiếu giảm giá</option>
+                    <option value="hien_vat">Quà hiện vật</option>
+                  </select>
+                </div>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Tên quà</div>
                   <input className="input" style={{ width: 170 }} placeholder="Phiếu giảm 20k"
@@ -1457,6 +1478,8 @@ export default function Settings() {
                   <input type="number" className="input" style={{ width: 90, textAlign: 'right' }} min="1"
                     value={rewardForm.points_cost} onChange={e => setRewardForm({ ...rewardForm, points_cost: e.target.value })} />
                 </div>
+                {rewardForm.loai !== 'hien_vat' && (
+                <>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Loại giảm</div>
                   <select className="input" style={{ width: 120 }}
@@ -1475,6 +1498,15 @@ export default function Settings() {
                     <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Giảm tối đa (đ)</div>
                     <input type="number" className="input" style={{ width: 100, textAlign: 'right' }} min="0" placeholder="0 = không giới hạn"
                       value={rewardForm.max_discount} onChange={e => setRewardForm({ ...rewardForm, max_discount: e.target.value })} />
+                  </div>
+                )}
+                </>
+                )}
+                {rewardForm.loai === 'hien_vat' && (
+                  <div>
+                    <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 2 }}>Còn (cái)</div>
+                    <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="0" step="1"
+                      value={rewardForm.con} onChange={e => setRewardForm({ ...rewardForm, con: e.target.value })} />
                   </div>
                 )}
                 <div>
@@ -1496,8 +1528,10 @@ export default function Settings() {
                   <thead>
                     <tr style={{ color: 'var(--phu)', textAlign: 'left' }}>
                       <th style={{ padding: '6px 8px' }}>Tên quà</th>
+                      <th style={{ padding: '6px 8px' }}>Loại</th>
                       <th style={{ padding: '6px 8px', textAlign: 'right' }}>Giá điểm</th>
                       <th style={{ padding: '6px 8px' }}>Ưu đãi</th>
+                      <th style={{ padding: '6px 8px', textAlign: 'center' }}>Còn</th>
                       <th style={{ padding: '6px 8px', textAlign: 'center' }}>Hạn</th>
                       <th style={{ padding: '6px 8px', textAlign: 'center' }}>Trạng thái</th>
                       <th style={{ padding: '6px 8px' }}></th>
@@ -1507,11 +1541,18 @@ export default function Settings() {
                     {rewards.map(r => (
                       <tr key={r.id} style={{ borderTop: '1px solid var(--vien)', opacity: r.is_active ? 1 : 0.5 }}>
                         <td style={{ padding: '8px' }}>{r.name}</td>
+                        <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
                         <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
                         <td style={{ padding: '8px' }}>
-                          {r.discount_type === 'percent'
+                          {r.loai === 'hien_vat' ? 'Đổi tại quầy'
+                            : r.discount_type === 'percent'
                             ? `Giảm ${r.discount_value}%`
                             : `Giảm ${Number(r.discount_value).toLocaleString('vi-VN')}đ`}
+                        </td>
+                        <td style={{ padding: '8px', textAlign: 'center' }}>
+                          {r.loai === 'hien_vat'
+                            ? <button className="btn btn-sm btn-outline" onClick={() => suaCon(r)} title="Sửa số còn">{r.con ?? 0}</button>
+                            : '—'}
                         </td>
                         <td style={{ padding: '8px', textAlign: 'center' }}>{r.valid_days} ngày</td>
                         <td style={{ padding: '8px', textAlign: 'center' }}>

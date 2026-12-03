@@ -78,7 +78,8 @@ router.get('/', authenticate, async (req, res) => {
 
 // POST /api/pos/rewards  (tạo quà)
 // DOI-DIEM-1: quà hiện vật — số "còn" nguyên ≥ 0, không trị giá giảm (lưu 0); voucher — trị giá như cũ, con NULL (không đếm).
-const conHopLe = (x) => Number.isSafeInteger(Number(x)) && Number(x) >= 0 && x !== '' && x !== null && typeof x !== 'boolean';
+// Số nguyên ≥ 0: số, hoặc chuỗi CHỈ gồm chữ số (ô nhập của màn gửi chuỗi) — " " / "0x10" / "1e2" không lọt qua Number().
+const conHopLe = (x) => (typeof x === 'number' || (typeof x === 'string' && /^\s*\d+\s*$/.test(x))) && Number.isSafeInteger(Number(x)) && Number(x) >= 0;
 const loiQua = (res, error) => res.status(400).json({ error, code: 'QUA_KHONG_HOP_LE' });
 
 router.post('/', authenticate, checkPermission('manage_promotions'), async (req, res) => {
