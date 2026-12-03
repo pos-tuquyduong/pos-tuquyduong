@@ -32,6 +32,7 @@ const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở g
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
+const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
 
 const router = express.Router();
@@ -373,6 +374,26 @@ router.put('/pin', matKhau.doiPin);
 
 // MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
 router.put('/mat-khau', matKhau.doiMatKhau);
+
+// DANH-GIA-1 (hợp đồng v27): mời đánh giá Google. Khách = req.khach (token) — KHÔNG có id / SĐT nào trong đường, thân hay query. Tắt: GET → moi null, POST → 404.
+router.get('/danh-gia', async (req, res) => {
+  try {
+    res.json({ success: true, moi: await danhGia.loiMoiCua(req.khach) });
+  } catch (err) {
+    loiMayChu(res, err, 'kh danh-gia');
+  }
+});
+const ghiDanhGia = (ham, ra) => async (req, res) => {
+  try {
+    const cd = await ham(req.khach);
+    if (!cd) return bao(res, 'KHONG_TIM_THAY');
+    res.json({ success: true, ...ra(cd) });
+  } catch (err) {
+    loiMayChu(res, err, 'kh danh-gia ghi');
+  }
+};
+router.post('/danh-gia/mo', ghiDanhGia(danhGia.ghiMo, (cd) => ({ link: cd.link })));
+router.post('/danh-gia/da-danh-gia', ghiDanhGia(danhGia.ghiDaDanhGia, () => ({})));
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));
