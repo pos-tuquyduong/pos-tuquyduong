@@ -62,7 +62,7 @@ async function main() {
   const pinKhach = require(path.join(MAY_CHU, 'utils', 'pinKhach.js'));
   const { kyTokenKhach } = require(path.join(MAY_CHU, 'middleware', 'khachAuth.js'));
   const { phatVoucher, mauTuQua } = require(path.join(MAY_CHU, 'utils', 'voucherCode.js'));
-  const { BAT_BIEN } = require(path.join(GOC, 'cong_cu', 'gia_lap', 'bat_bien.js'));
+  const { BAT_BIEN } = require(path.join(MAY_CHU, '..', 'cong_cu', 'gia_lap', 'bat_bien.js'));   // bản sao đột biến mang theo bat_bien.js
   const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api`;
   noiLai();
