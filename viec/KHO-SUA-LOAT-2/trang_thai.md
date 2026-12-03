@@ -12,5 +12,8 @@
   `kho_chot`, kiểm lý do ≤ 200 trong nhánh mới, thêm ca giao diện V3–V7, ca phải kèm `thay_doi` để đỏ trên gốc, T17 chỉ là ca K5).
 - **DỪNG chờ chủ quán duyệt kế hoạch** (phiếu: "Chờ duyệt kế hoạch"). Chưa sửa code.
 
+- Hook dừng báo bộ kiểm ĐỎ (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1): kho nông (shallow), thiếu commit `cbbb809`. Đã `git fetch --unshallow`
+  (chỉ tải lịch sử, không đổi file) → `npm test` PASS 155 · FAIL 0 · CẢNH BÁO 1.
+
 ## Phát hiện
 - `QUYET_DINH_CHU_QUAN.md` dòng 403 (01.12) còn ghi "không sửa 'Đang có' trong bảng" — chủ quán đổi 03.12 07:22 (phiếu này). Chat ghi sổ lần sau.
