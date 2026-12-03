@@ -54,6 +54,9 @@
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
+- cong_cu/gia_lap/bat_bien.js
+- cong_cu/gia_lap/kich_ban.js
+- server/routes/registrations.js
 
 ## Ngân sách
 ~350 dòng code + ~450 dòng thử. **Đơn giản nhất:** dùng lại phatVoucher, PIN khách, QUET-1; một bảng phiếu quà hiện vật; không cron.
@@ -76,3 +79,13 @@ Chủ quán đã DUYỆT TRƯỚC MỘT LẦN qua trang "Duyệt mẫu POS tới
 Kế hoạch máy nằm GỌN trong mục "Nghiệm thu" + "Cấm" của phiếu này → **chat POS duyệt thay** (commit `PHIEU: <MÃ> — chat duyet thay theo DUYET-MAU-0312`).
 Kế hoạch có câu hỏi MỚI (chưa có trả lời trong phiếu / sổ quyết định) hoặc muốn làm THÊM ngoài Nghiệm thu → ghi `## Câu hỏi`, chat hỏi chủ quán.
 Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi `## Phát hiện`.
+
+## Duyệt kế hoạch — 03.12.2026 17:20 (chat POS bàn 45 duyệt thay theo DUYET-MAU-0312 + chủ quán chốt 15:57/16:40 qua chat App KH)
+- Duyệt `ke_hoach.md` @e9a8da52, với các câu trả lời:
+- Q1 = CÓ hoàn điểm (voucher trở về ví vì huỷ đơn, sau đó hết hạn chưa dùng); lúc huỷ đơn vẫn không hoàn — đúng B5.
+- Q2 = CÓ: đổi ở quầy (kể cả cửa cũ Customers.jsx → /loyalty/redeem gọi bằng tài khoản nhân viên) BẮT khách nhập PIN. Sửa 3 bài cũ theo LUAT §6.8 (hành vi đã duyệt đổi).
+- Q3 = CÓ: quà hiện vật quá hạn chưa nhận, đã hoàn điểm → cộng lại 1 vào "Còn".
+- Q4 = CÓ: thêm cong_cu/gia_lap/bat_bien.js + server/routes/registrations.js + cong_cu/gia_lap/kich_ban.js vào Phạm vi; sửa phép bất biến cho quà hiện vật + hoàn điểm.
+- Q5 = CÓ: App hiện MÃ PHIẾU (chữ) cho quà "Chờ nhận"; quầy quét THẺ THÀNH VIÊN như hiện nay → hồ sơ → "Đã giao quà". KHÔNG làm quét mã phiếu.
+- **ĐỔI theo chủ quán 15:57 (C1):** khách đổi VOUCHER trên App **KHÔNG cần PIN** — đã đăng nhập (token) là đủ; mã vào thẳng ví voucher. Ở QUẦY vẫn cần PIN (Q2).
+  Quà hiện vật CHỈ đổi ở quầy (App gọi đổi hiện vật → 403 mã riêng, chữ "Quà này đổi tại quầy"). Sửa mục Bản hẹn trong ke_hoach.md cho khớp trước khi viết code.
