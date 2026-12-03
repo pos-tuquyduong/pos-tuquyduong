@@ -358,3 +358,10 @@ BỎ
 2. Đoán libsql ghi số thành INTEGER (thật là REAL) — K1 "đoán phải đo" đã có.
 3. Chú thích bài thử trỏ số dòng cứng (sqlite3.js:309–313) — bộ kiểm đã bắt (CẢNH BÁO 2), sửa trong lượt.
 4. Người gác chặn: chạy file nhắc tên biến bí mật trước khi commit · cd ra ngoài kho · lệnh script ghép — luật đúng, mình lỡ tay; viết lại lệnh là qua.
+
+## Cổng (bước 11.4)
+- Lần 1 @d62f9d31: ✗ [A16] bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BAOMATPOS2.js: <N>" · ✗ [A16] … "SỐ CA cong_cu/thu_NDAPI1.js: <N>" — dòng ghi thiếu
+  tiền tố cong_cu/; sửa @63bc4457 (chỉ hồ sơ).
+- Lần 2 @63bc4457, cây sạch: `node tu_chay/cong.js chay . 9c28a58^ HEAD viec/BAO-MAT-POS-2`
+✓ CỔNG CHẠY ĐẠT
+HEAD ĐÃ KIỂM: 63bc4457
