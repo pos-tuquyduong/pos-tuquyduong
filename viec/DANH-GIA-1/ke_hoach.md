@@ -90,3 +90,13 @@ Chỗ vá → đột biến: bỏ kiểm link (`BV-LINK-TUY-Y`) · kiểm link b
 
 ## Chưa kiểm được bằng máy (nói trước)
 Google thật (link có mở đúng trang đánh giá không), giao diện trên iPhone, thông báo đẩy (chưa có).
+
+## Bổ sung sau khi agent phụ soát (đã đối chiếu code, không chép nguyên)
+- Còn phải làm, cùng trong Phạm vi: `(cd client && npm run build)` + `--day-du` (dist đã commit); đăng ký `chayBaiThat('cong_cu/thu_DANHGIA1.js')` trong `kiem_tra_truoc_khi_giao.js` (chỉ THÊM dòng).
+- Bài cũ khoá danh sách nút "Cài đặt quán": `thu_GONMENU1.js` A3c (đúng 8 tên) + `thu_GONMENU2.js` B2c (`[3,4,2,8]`) + `thu_GIAODIEN2.js` (bảng BANG và vòng B1 đọc `QUYEN_THE`, `tab === '…'` trong Settings.jsx). Cả ba cùng loại "bài sửa thường": bản mới đỏ trên gốc (8 nút) — chạy BẢN GỐC trên code mới để xác nhận đỏ rồi mới kết luận.
+- `063_danh_gia.js`: chỉ `CREATE TABLE IF NOT EXISTS pos_danh_gia_moi` / `CREATE INDEX IF NOT EXISTS`; KHÔNG viết chữ ALTER / DROP / DELETE FROM / RENAME kể cả ở chú thích (thu_KHO1 B7).
+- Giờ: chỉ `getNow()` + `Date.parse(getNow() + 'Z')` (thu_GIOVN1 cấm `'now'`, `'+7 hours'`, `new Date(Date.now()`, `CURRENT_TIMESTAMP` ngoài định nghĩa cột).
+- Sao lưu: thêm `pos_danh_gia_moi` vào `BACKUP_TABLES` (chuỗi `CREATE TABLE IF NOT EXISTS` đúng tên để thu_SAOLUU2 thấy). KHÔNG thêm vào `BANG_KHONG_XUAT_EXCEL` (bị khoá nguyên văn). `BANG_KHONG_KHOI_PHUC`: không thêm (không phải sổ tiền; khôi phục file cũ chỉ có thể mời lại một khách) — ghi Phát hiện.
+- Ca thử thêm: link bẩn nằm sẵn trong DB (khôi phục sao lưu ghi lại cả `pos_settings`) → `GET` vẫn `moi: null`; thẻ biến mất ĐÚNG mốc hết `cach_ngay`; câu mặc định không chứa chữ nội dung đánh giá (không "5 sao" / "tuyệt vời"…); quyền thẻ: `QUYEN_THE.danhGia === 'chi_chu_quan'` + nút ẩn với người không phải chủ quán; `tuKhoa` không đổi kết quả ô tìm của bài cũ.
+- Hợp đồng: sửa dòng "Đánh giá Google: `loi-moi-danh-gia`, `su-kien`…" ở mục "Đã hẹn" (HOP_DONG_API_KH.md ~435) thành tên chốt (3 cửa mới) để không mâu thuẫn.
+- Phát hiện sẽ ghi: (a) "mời lúc" = lần App đọc đầu sau N giờ; (b) tắt → GET trả 200 `moi: null` thay vì 404 (khác quy ước "tắt → 404" của mục XOA-TK-1; chọn để App khỏi xử lý lỗi, chủ quán đổi được); (c) "A↔B 403" → 404 / không đổi dòng B; (d) chỉ đơn `completed` + `paid` được mời (đơn nợ chưa thu không); (e) đơn xoá / dọn dữ liệu thử để lại dòng mồ côi vẫn tính "đã mời trong N ngày"; (f) đơn chỉ nạp / mua thẻ vẫn tính.
