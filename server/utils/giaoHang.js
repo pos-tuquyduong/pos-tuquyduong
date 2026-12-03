@@ -172,7 +172,7 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
 }
 
 // ─── GIAO-MA-TAI-1 A7 (chủ quán 03.12 16:40): gộp MỌI lỗi gọi Ahamove trong CANH_BAO_PHUT phút thành MỘT cảnh báo ở quầy ───
-// Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi) + khoá sai lúc đọc lại chuyến ở nền (danhSach). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
+// Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi) + khoá sai ở BA đường đọc nền (ghiKhoaSaiNen). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
 // Tuổi so bằng hiệu hai số ms của cùng đồng hồ máy chủ (không so chuỗi giờ đã lưu); `luc` hiển thị theo getNow. Không giữ tên / SĐT / địa chỉ.
 const CANH_BAO_PHUT = 15;
 const CANH_BAO_TOI_DA = 500;    // giữ tối đa 500 lần lỗi mới nhất (bộ nhớ không phình); bỏ lần cũ còn trong 15 phút → qua_tran (quầy hiện "500+")
@@ -193,6 +193,8 @@ function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
   loiGanDay.push({ ms: bayGio, luc: getNow(), nguon, loai, khach });
   if (loiGanDay.length > CANH_BAO_TOI_DA) moc.boDi = loiGanDay.shift().ms;
 }
+/** Đọc chuyến ở NỀN (danhSach, docLaiPhiHuy, nhanTinBao — không có cửa trả lời): CHỈ khoá sai vào thanh (để thanh đỏ); bận / mất mạng ở nền chỉ log. */
+const ghiKhoaSaiNen = (e) => { if (e?.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove(loiAhamove(e).loi, 'doc_lai'); };
 /** null = không lỗi nào trong CANH_BAO_PHUT phút qua (cảnh báo tự hết). ds: mới nhất trước. */
 function docCanhBao(bayGio = Date.now()) {
   const ds = loiGanDay.filter((x) => conHan(x.ms, bayGio));
@@ -306,7 +308,7 @@ const CHO_PHI_HUY = `SELECT t.id, t.ma_ahamove, t.phu FROM pos_giao_tin t WHERE 
 async function docLaiPhiHuy() {   // không bao giờ ném: mỗi dòng tự bắt + ghi log lỗi của mình (GIAO-2 B3)
   const ds = await query(CHO_PHI_HUY + ` ORDER BY t.luc, t.id DESC LIMIT ${DOC_LAI_TOI_DA}`).catch((e) => { logLoi('phi_huy', '-', 'đọc kho', e); return []; });
   await Promise.all(ds.map(async (t) => {   // song song, hạn ngắn (GIAO-2 B2)
-    const d = await aha.docChuyen(t.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => { logLoi('phi_huy', t.ma_ahamove, 'đọc Ahamove', e); return null; });
+    const d = await aha.docChuyen(t.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => { logLoi('phi_huy', t.ma_ahamove, 'đọc Ahamove', e); ghiKhoaSaiNen(e); return null; });
     try {
       if (d?.trang_thai === 'CANCELLED') await ghiPhiHuy(Number(t.phu), d);
       else await run('UPDATE pos_giao_tin SET luc = ? WHERE id = ?', [getNow(), t.id]);
@@ -527,7 +529,7 @@ async function nhanTinBao(ma) {
   const c = ma ? await queryOne('SELECT * FROM pos_giao_chuyen WHERE ma_ahamove = ?', [ma]).catch(buoc('đọc kho')) : null;
   if (!c) return logGiao('tin', ma || '-', '-', 'bỏ qua: không phải chuyến của quán', t0);   // hoặc chuyến cũ đã thay
   if (c.trang_thai === 'dang_goi') return logGiao('tin', ma, '-', 'bỏ qua: thẻ đang gọi xe', t0);
-  const d = await aha.docChuyen(ma).catch(buoc('đọc Ahamove'));
+  const d = await aha.docChuyen(ma).catch((e) => { ghiKhoaSaiNen(e); return buoc('đọc Ahamove')(e); });
   if (!d) return logGiao('tin', ma, '-', 'bỏ qua: Ahamove không có chuyến', t0);
   const phu = `${d.diem_giao}|${d.tai_xe.sdt || ''}${d.tra_hang ? '|' + d.tra_hang : ''}`;   // GIAO-3 B2: tin trả hàng là tin MỚI; khoá cũ không đổi
   const moi = await run('INSERT OR IGNORE INTO pos_giao_tin (ma_ahamove, trang_thai, phu, luc) VALUES (?, ?, ?, ?)', [ma, d.trang_thai, phu, getNow()]).catch(buoc('ghi kho'));
@@ -586,7 +588,7 @@ async function danhSach(docLaiNgay = false) {
     const t0 = Date.now();
     const d = await aha.docChuyen(c.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => {
       logLoi('doc_lai', c.ma_ahamove, 'đọc Ahamove', e);
-      if (e.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove(loiAhamove(e).loi, 'doc_lai');   // GIAO-MA-TAI-1 A7: khoá sai gặp ở nền cũng làm thanh đỏ
+      ghiKhoaSaiNen(e);
       return false;
     });
     if (d !== false) await capNhatTuAhamove(c, d).then((kq) => logGiao('doc_lai', c.ma_ahamove, d ? d.trang_thai : '-', kq, t0),
