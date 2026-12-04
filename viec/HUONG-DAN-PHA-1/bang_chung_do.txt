@@ -1,27 +1,25 @@
-== BẰNG CHỨNG ĐỎ — chạy trên code CHƯA VÁ (HEAD 88ef06f: chỉ có bài thử, chưa có dòng code nào của việc) ==
-Lệnh: cd /home/user/pos-tuquyduong && node cong_cu/thu_HUONGDANPHA1.js | tail -100
-Kết quả cuối: "49 ca · 17 đạt · 32 hỏng" (thoát mã 1). Các ca XANH trên gốc là ca bảo vệ luồng hợp lệ (K5) / phủ định (A1p, A1r, A1s, A1y, A2f, A3b, A3d–g, A4e, A4g, A1z7) — chúng phải GIỮ xanh sau vá.
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC 854bb01 (chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/HUONG-DAN-PHA-1/dot_bien.py --cay-goc 854bb01     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
 
-A4 · cột mới nằm trong kho_san_pham, bước 064, sao lưu / khôi phục
-  ✗ A4a bảng kho_san_pham có cột cach_pha (TEXT)
-  ✗ A4b sổ nâng cấp ghi bước 064_cach_pha
-  ✗ A4c bước 064 chỉ THÊM qua themCot
-  ✗ A4d chạy lại bước 064 không hỏng
-  ✗ A4f khôi phục tệp MỚI: trang nhận cột cach_pha — cot = ["pos_product_id","kieu","nhom_id","sua_luc"] (cột lạ bị bỏ)
-A1 · lưu / đọc / xoá bước
-  ✗ A1b · A1c · A1d · A1e · A1f (cach_pha không có trong GET /kho/san-pham) · bài chạy hết mục (TypeError đọc length của undefined)
-A1 · quyền + không đụng công thức
-  ✗ A1n K5 quản lý lưu cách pha · A1o nhân viên 403 (không đọc lại được) · A1t · A1u · A1v · A1w
-A1 · nhật ký sửa
-  ✗ A1x đổi cách pha → 0 dòng nhật ký (cần 1)
-A2 · GET /kho/cach-pha
-  ✗ A2a nhân viên GET → 403 DUONG_LA (đường chưa có) · A2b · A2c · A2d · A2e · A3a (chủ) · A3a (quản lý)
-A2 · nút
-  ✗ A2g dựng components/CachPha.jsx — Build failed (tệp chưa có)
-  ✗ A2l KhungChonMon · A2o DonApp · A2p Pha chế — không có NutCachPha nào ([])
-A1 · màn sửa món
-  ✗ A1z dựng KhoiCachPha.jsx + chung.js — Build failed · A1z6 SanPham.jsx
-Bộ kiểm
-  ✗ F1 bộ kiểm chạy bài này
+== CÂY GỐC 854bb01 · cong_cu/thu_HUONGDANPHA1.js: thoát 1
+   ✗ A4a bảng kho_san_pham có cột cach_pha (TEXT)  — ["pos_product_id","kieu","nhom_id","sua_luc","han_ngay","cho_ban_thieu","me_ra","me_ghi"]
+   ✗ A4b sổ nâng cấp ghi bước 064_cach_pha  — undefined
+   ✗ A4c bước 064 chỉ THÊM qua themCot (không ALTER / DROP / DELETE thô)
+   ✗ A4d chạy lại bước 064 không hỏng, không đổi gì
+   ✗ A4f khôi phục tệp MỚI: trang nhận cột cach_pha, dữ liệu về đúng  — cot = ["pos_product_id","kieu","nhom_id","sua_luc"]
+   ✗ A1b GET /kho/san-pham: cach_pha là mảng ĐÚNG thứ tự 3 bước
+   ✗ A1c máy chủ trả giới hạn (20 bước × 200 ký tự) cho màn — một nguồn
+   ✗ A1d món chưa gõ cách pha → mảng rỗng (dữ liệu cũ chạy như hôm nay)
+   … (+32 dòng ✗ khác: A1 lưu / quyền / nhật ký, A2 GET /kho/cach-pha, A2 nút + ba màn, A1 màn sửa món)
+   TỔNG: 54 ca · 15 đạt · 39 hỏng
+   (15 ca xanh trên gốc là ca bảo vệ luồng hợp lệ K5 / phủ định — phải GIỮ xanh sau vá.)
 
-SỐ CA (code đã vá) — điền sau khi xanh:
+== CÂY GỐC 854bb01 · cong_cu/thu_KHOTHE1.js: thoát 1   (bài cũ sửa theo luật 6.7: danh sách ô 17 → 18 trường, vẫn so BẰNG)
+   ✗ T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 18 trường (không thiếu, không thừa)
+   TỔNG: 103 đạt · 1 hỏng
+
+== SAU KHI VÁ (HEAD nhánh): thu_HUONGDANPHA1.js 75 ca · 75 đạt · 0 hỏng · thu_KHOTHE1.js 104 đạt · 0 hỏng
+   Đột biến (python3 viec/HUONG-DAN-PHA-1/dot_bien.py): 67 đột biến · BẮT 67 · SỐNG 0 · HỎNG 0 · LẠC 0 (có ĐỐI CHỨNG xanh 75 ca đầu lượt)
+
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 75
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
