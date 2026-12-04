@@ -586,3 +586,4 @@ HEAD ĐÃ KIỂM: eaf1142d
 - Chạy lại trên bản ghép: thu_DOIDIEM1 65 · 0; thu_BAO1a 110 · 0; thu_DOISOAT1 134 · 0; thu_DOISOATNHANH 39 · 0; thu_GIAODIEN2 111 · 0; thu_HOPDONG_KH 144 · 0; thu_P24 35 · 0; thu_P26a 17 · 0; thu_P26c 160 · 0; thu_VOUCHER2 146 · 0; thu_HOSO2 76 · 0; thu_gia_lap 179 · 0; thu_KH1 157 · 0; thu_KHSDT1 95 · 0; thu_P20 179 · 0; thu_QCAPP1 127 · 0.
 - --day-du trên bản ghép main + DOI-DIEM-1 + VI-QUA-1: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main). Cảnh báo mới: thu_gia_lap 97 s > 80 % hạn 120 s (máy soát chạy nặng) — không nới.
 - dot_bien.py chưa chạy lại sau khi ghép (chỉ đổi số hợp đồng + donThu thêm bảng của HO-SO-2).
+HEAD ĐÃ KIỂM: 3f186047
