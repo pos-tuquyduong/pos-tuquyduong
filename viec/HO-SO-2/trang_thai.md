@@ -282,3 +282,4 @@ HEAD ĐÃ KIỂM: b1d89ae3
 - Gộp main sau NGHI-LE-1 (#141), GIAO-MA-TAI-1 (#142), DANH-GIA-1 (#143): xung đột hợp đồng + dist. Hợp đồng đánh lại v27 → **v30** (PHIEN_BAN, DOC_TU_CODE thêm utils/hoSoKhach.js + 062, khối máy đọc, "Ghi chú v30 — email", nhật ký, chú thích email/gioi_tinh/hoa_don); dist dựng lại.
 - Chạy lại trên bản ghép: thu_HOSO2 76 · 0; thu_KH1 157 · 0; thu_ANHMON2 26 · 0; thu_HOPDONG_KH 134 · 0; cùng bài của 4 việc kia đều xanh.
 - --day-du trên bản ghép đủ 5 việc: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
+HEAD ĐÃ KIỂM: 276f5925
