@@ -8,7 +8,8 @@
  *  máy chủ dựng bằng main({ thuMuc }) của gia_lap: kho tạm, không nạp tệp bí mật của máy, khoá giả. Thêm ở đây (khoá, không lời dặn):
  *   - fetch của tiến trình chỉ được gọi 127.0.0.1 — mọi địa chỉ khác ném lỗi (Ahamove, ngân hàng, Zalo… không bao giờ tới được);
  *   - trình duyệt chặn mọi yêu cầu ra ngoài 127.0.0.1;
- *   - Ahamove là máy GIẢ cục bộ (ahamove_gia.js); biến cổng QR / ngân hàng bị xoá trước khi máy chủ nạp.
+ *   - Ahamove là máy GIẢ cục bộ (ahamove_gia.js — xoá trước mọi biến cổng QR / ngân hàng / Ahamove của máy); cổng QR là SePay với tài
+ *     khoản + khoá GIẢ (ngan_hang_gia.js) — "khách chuyển khoản" = tin báo tiền về có chữ ký gửi tới chính máy chủ tự thử.
  *  Thoát: 0 mọi bước đạt · 1 có bước hỏng · 2 sập · 3 từ chối chạy (A1 của gia_lap).
  */
 const fs = require('fs');
@@ -20,6 +21,7 @@ const thamSo = (ten, macDinh) => { const i = process.argv.indexOf(ten); return i
 const viet = (s) => process.stdout.write(s + '\n');
 const { main: dungMay } = require('../gia_lap/chay.js');   // A1 của gia_lap chạy NGAY ở dòng này
 const { dungAhamoveGia } = require('./ahamove_gia.js');
+const { datNganHangGia } = require('./ngan_hang_gia.js');
 const { vietBaoCao } = require('./bao_cao.js');
 
 // ── Khoá mạng: chỉ 127.0.0.1 ──────────────────────────────────────────────
@@ -28,6 +30,7 @@ const fetchGoc = globalThis.fetch;
 globalThis.fetch = (u, ...a) => (laNoiBo(u?.url ?? u) ? fetchGoc(u, ...a) : Promise.reject(new Error('tu_thu: chặn gọi ra ngoài ' + String(u?.url ?? u).slice(0, 60))));
 
 const MAT_KHAU = 'tu_thu_1357';
+const PIN_CHU = '9753';   // PIN chủ quán của kho tạm (đặt lúc dựng — nhiều thao tác Cài đặt / gói / cấp hạng đòi PIN)
 const KHUNG = { may_tinh: { width: 1280, height: 800 }, dien_thoai: { width: 390, height: 844 } };
 
 async function chay() {
@@ -39,10 +42,13 @@ async function chay() {
   fs.mkdirSync(path.join(ra, 'anh'), { recursive: true });
 
   const aha = await dungAhamoveGia();   // đặt biến Ahamove của tiến trình này trỏ về máy giả
+  const nganHang = datNganHangGia();
   const may = await dungMay({ thuMuc });
   const goc = may.goc.replace(/\/api\/pos$/, '');
   const bcrypt = require(require.resolve('bcryptjs', { paths: [path.join(GOC, 'server')] }));
   await may.db.run('UPDATE pos_users SET password = ?', [await bcrypt.hash(MAT_KHAU, 4)]);
+  const datPin = await may.ctx.goi('chu', 'POST', '/membership/pin-chu-quan', { mat_khau: MAT_KHAU, pin: PIN_CHU, pin_lai: PIN_CHU });
+  if (datPin.status !== 200) throw new Error('đặt PIN chủ quán: HTTP ' + datPin.status + ' ' + (datPin.error || ''));
   const nguoi = Object.fromEntries((await may.db.query("SELECT role, username FROM pos_users WHERE username IN ('admin', 'nv_gia_lap')")).map((u) => [u.role, u.username]));
 
   const { chromium } = require('playwright');
@@ -62,7 +68,8 @@ async function chay() {
       ketQua.push(kq);
       const loiTrang = [];
       trang.on('pageerror', (e) => loiTrang.push(e.message));
-      const t = taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha });
+      trang.on('dialog', (d) => d.accept());   // hộp xác nhận của trình duyệt: người dùng bấm OK
+      const t = taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang });
       try { await kb.chay(t); } catch (e) { if (!e.daGhi) await t.ghiHong('(ngoài bước)', e); }
       await nguCanh.close();
       const hong = kq.buoc.filter((b) => !b.dat).length;
@@ -81,13 +88,13 @@ async function chay() {
 }
 
 /** Bộ công cụ cho kịch bản. Mỗi bước: chạy, chụp ảnh, ghi đạt / hỏng. Bước hỏng → dừng kịch bản (các bước sau dựa vào nó). */
-function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha }) {
+function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
   const anh = async (ten) => {
     const p = `anh/${String(kq.buoc.length + 1).padStart(2, '0')}_${kq.kb}_${kq.khung}.png`;
     try { await trang.screenshot({ path: path.join(ra, p) }); return p; } catch { return ''; }
   };
   const t = {
-    trang, goc, db: may.db, aha, ctx: may.ctx, khung: kq.khung,
+    trang, goc, db: may.db, aha, ctx: may.ctx, khung: kq.khung, PIN_CHU,
     q: (sql, a = []) => may.db.query(sql, a),
     so: async (sql, a = []) => Number(Object.values((await may.db.queryOne(sql, a)) || { x: NaN })[0]),
     api: (ai, method, url, body) => may.ctx.goi(ai, method, url, body),
@@ -134,12 +141,49 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha }) {
       if (n) throw new Error('có thông báo đỏ: ' + (await trang.locator('.thong-bao-loi').first().innerText()).replace(/\s+/g, ' '));
     },
     /** Màn Bán hàng: chạm thẻ món theo tên. */
-    chamMon: (ten) => trang.locator('button.bh-mon', { hasText: ten }).first().click(),
+    async chamMon(ten) {
+      const the = trang.locator('button.bh-mon', { hasText: ten }).first();
+      if (!(await the.isVisible())) await trang.locator('button.bh-tab', { hasText: 'Tất cả' }).click();
+      await the.click();
+    },
+    /** Thêm 1 ly không tuỳ chọn: chạm món; món có tuỳ chọn mở khung → bấm "Thêm vào giỏ". */
+    async themMon(ten) {
+      await t.chamMon(ten);
+      await trang.waitForTimeout(150);
+      const nut = trang.locator('.bh-khung').getByRole('button', { name: /^Thêm vào giỏ/ });
+      if (await nut.count()) await nut.click();
+    },
     /** Điện thoại: giỏ ở trang riêng — bấm thanh "Xem giỏ". Máy tính: giỏ luôn hiện. */
     async moGio() {
       const nut = trang.locator('.bh-thanh-gio button');
       if (await nut.count()) await nut.click();
     },
+    /** Màn Bán hàng: gõ SĐT vào ô tìm khách, chạm gợi ý đúng SĐT. */
+    async chonKhach(sdt) {
+      if (await trang.locator('.bh-dai-khach').count()) await trang.locator('.bh-dai-khach').getByRole('button', { name: 'Đổi' }).click();   // khách đơn trước còn giữ
+      await trang.getByPlaceholder('Tìm khách: SĐT hoặc tên').fill(sdt);
+      await trang.locator('.bh-goi-y button', { hasText: sdt }).first().click();
+      await trang.locator('.bh-dai-khach').waitFor();
+    },
+    /** Tiền mặt → chạm tờ tiền (vd "Đúng tiền", "100.000đ") → Đã nhận tiền. */
+    async thuTienMat(to) {
+      await trang.getByRole('button', { name: 'Tiền mặt' }).click();
+      await trang.locator('.bh-to button', { hasText: to }).first().click();
+      await trang.getByRole('button', { name: 'Đã nhận tiền' }).click();
+    },
+    /** Bàn phím PIN của khách: 4 số rồi nút xác nhận (Tiếp / Đặt PIN / Xác nhận). */
+    async bamPin(pin, nut) {
+      for (const so of pin) await trang.locator('.bh-phim button', { hasText: new RegExp(`^${so}$`) }).click();
+      await trang.getByRole('button', { name: nut, exact: true }).click();
+    },
+    /** Khách chuyển khoản (giả): ngân hàng giả báo tiền về cho phiên QR mới nhất — đúng đường webhook SePay của máy chủ. */
+    async tienVe() {
+      const phien = await may.db.queryOne("SELECT * FROM pos_phien_thanh_toan WHERE noi_dung IS NOT NULL ORDER BY id DESC LIMIT 1");
+      t.dung(phien, 'máy chủ chưa có phiên QR');
+      const ma = await nganHang.tienVe(goc, phien);
+      t.dung(ma === 200, 'webhook tiền về: HTTP ' + ma);
+    },
+    vi: async (sdt) => t.so('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]),
     /** Chờ máy chủ ghi đủ n lần in của đơn (pos_invoice_logs — màn gọi /settings/invoice/log trước khi mở hộp in). */
     async choIn(id, n) {
       for (let i = 0; i < 50; i++) {
