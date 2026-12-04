@@ -383,3 +383,59 @@ Bước 8b — `/soat-bao-mat` (subagent độc lập, chỉ đọc, lời nhắ
 Kết luận: 0 lỗ hổng (trước lọc 0 · sau lọc 0).
 SOÁT BẢO MẬT: ĐẠT
 
+## Báo cáo 7 mục
+```
+VIỆC:        VI-QUA-1 — Quà chào mừng trong ví: một lần / SĐT, có hạn, trừ trước, không gói / thẻ / nạp, không điểm, đối soát
+ĐÃ SỬA:      server/nang_cap/061_qua_chao_mung.js — ngăn quà ví + sổ (qua, qua_het_han), pos_orders.qua_amount, bảng dấu pos_qua_da_nhan (HMAC, không SĐT)
+             server/utils/quaChaoMung.js (mới) — đọc cài đặt, phatQua (bật · chưa có đơn chưa huỷ · dấu ON CONFLICT + changes · ghiVi), quaCuaKhach
+             server/routes/wallets.js — khaDungVi, chotQuaHetHan / chotQuaHetHanVi qua ghiVi, ghiVi chia quà trước (khoá quà cho mọi khoản trừ trừ trả
+               đơn thường), đối soát ngăn quà + qua_before/after, reconcile-all đếm ngăn quà
+             server/utils/viKhach.js — phanKhiHoan (hoàn quà theo tỷ lệ), quaConHan, sqlQuaHetHan, donKhongDungQua
+             server/routes/orders.js — kiểm đủ bằng khaDungVi (3 chỗ), qua_amount, điểm tính trong giao dịch trừ phần quà
+             server/utils/maKhach.js — phát quà khi hồ sơ App tạo MỚI (!t.trung); khachMoi.js — coDonChuaHuy
+             server/utils/{giuCho,docKhach,doiSoat,diemThat,lichSuVi}.js, routes/{settings,kh/index,signup-codes,backup}.js
+             client/src/pages/CaiDat/QuaChaoMung.jsx (mới), Settings.jsx, components/SoSach.jsx; client/dist build lại
+             HOP_DONG_API_KH.md v27 (qua_chao_mung ở /toi, /vi)
+BÀI THỬ:     cong_cu/thu_VIQUA1.js 60 ca — gốc a8a670a1: 10 đạt · 44 hỏng (ĐỎ); HEAD 60 đạt · 0 hỏng (XANH). Ca vòng sửa đỏ trên bản trước vòng sửa:
+               C1e (c88b18eb), A2i + C1i (abe95a70). Bài cũ sửa thường: thu_HOPDONG_KH 126, thu_KH1 157, thu_ANHMON2 26 (đỏ gốc, xanh HEAD).
+             Đột biến: python3 viec/VI-QUA-1/dot_bien.py → đối chứng 60/0, 48/48 BẮT.
+             npm test PASS 160 · FAIL 0; --day-du PASS 164 · FAIL 0; soát độc lập 3 lần + vòng sửa 4; soát bảo mật 0 lỗ hổng.
+ĐÃ RÀ K4:    grep "ghiVi(" server/ → 12 chỗ gọi, mọi khoản trừ không phải trả đơn khoá quà; grep "taoKhach(" → 8 chỗ, chỉ maKhach.js phát quà;
+             lối đọc số dư: GET /wallets, App, orders, giuCho, docKhach đã bớt quà hết hạn; reports.js /balance, customers-v2 nhánh không hồ sơ,
+             refunds.js hiển thị thô — ghi Phát hiện (chỉ hiển thị).
+CHƯA KIỂM:   bước 061 trên Turso thật; giao diện chưa mở trên điện thoại (thử tay dưới); thanh toán App chốt TRỌN phiên rồi trừ quà (chỉ thử phần giữ
+             ví G1); đơn gói giữ ví (gói đang tạm dừng — C18); ca đua A2i chỉ bằng móc mocTruocTx, chưa đua thật; XOA-TK-1 chưa gộp (A2f giả lập);
+             thẻ quà (gift card) chưa có trong code; thẻ / nạp không mua bằng quà chỉ dựa loiTienThat + bài cũ thu_KHNAP1 / thu_KHTHE1.
+             Thử tay cho chủ quán: (1) Cài đặt → Quà chào mừng: nhập 30.000 · 14 ngày, bật; (2) đăng ký App bằng SĐT mới → ví hiện 30.000 quà kèm
+             hạn; (3) Sổ sách hôm nay có dòng "Quà chào mừng còn hạn".
+GIT:         git log --oneline -2 — ghi trong câu trả lời cuối phiên (commit này chưa có mã lúc viết)
+BÀI HỌC:     KHOÁ 6 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+Nguồn: lỗi agent soát bắt (3 lần soát), lệnh bị người gác chặn (.tu_chay_nhat_ky.jsonl: B-PHANTICH 6, B-BIMAT-CHU 6, B-CHUONGTRINH 4, B-CD-VITRI 4,
+B-DICHCHU 1, B-MANOI 1), bộ kiểm đỏ oan khi chạy chồng.
+
+KHOÁ (đã làm trong Phạm vi, có ca đỏ trước + đột biến):
+1. A2i hồ sơ trùng lúc đăng ký App → không quà (BV-PHAT-TRUNG) — soát 2 lỗi 1.
+2. C1f / C1g / C1h kỳ cũ so SỐ TÍNH TAY, hạn NULL (VS-MOC-KY-CU-KHONG-BOT, VS-MOC-BO-DEN, VS-HAN-NULL) — soát 2 lỗi 2–3.
+3. C1i đối soát toàn bộ đếm ngăn quà (BV-DEM-DOI-SOAT-QUA) — soát 2 lỗi 4.
+4. B5d nhận điểm mã bill chạy thật thay ca dò chữ (BV-DIEM-MA-BILL-QUA) — soát 3 lỗi 1.
+5. B5e / C1j bất biến I8 / I4 có ca "dữ liệu lệch → báo đúng câu" (BV-BB-I8-QUA, BV-BB-I4-QUA) — soát 3 lỗi 2.
+6. A1e từng vế cài đặt; D1d / D1e từng chỗ chốt hết hạn gọi riêng (VS-CD-*, BV-VI-CHOT, BV-TOI-CHOT) — soát 3 lỗi 3–4.
+
+NGUYÊN TẮC (file tám khuôn lỗi ngoài Phạm vi — ĐỀ XUẤT, máy không tự sửa):
+1. K3 — ca "ổn định" (trước = sau) không khoá giá trị: mỗi ca ổn định đi kèm một ca so SỐ TUYỆT ĐỐI tính tay (C1e: đột biến "không bao giờ bớt"
+   vẫn xanh).
+2. K4/K1 — điều kiện gác trên kết quả hàm dùng ĐÚNG trường phân biệt hàm trả (`trung`), không trường có ở mọi nhánh (`khach`): đọc kiểu trả của hàm
+   trước khi viết điều kiện (maKhach.js).
+3. K3 — điều kiện nhiều vế `||`: mỗi vế một ca mà CHỈ vế đó vi phạm; hai chỗ cùng làm một việc (chốt ở /toi và /vi): mỗi chỗ một ca gọi riêng —
+   gọi lần lượt thì chỗ trước che chỗ sau (A1b, D1c).
+4. K3 — bất biến mới trong bộ bất biến giả lập phải có ca "dữ liệu lệch → phép báo đúng câu", không chỉ ca "0 lệch".
+
+BỎ:
+1. Bộ kiểm đỏ oan (thu_NDAPI1 "máy chủ không lên", "data/ không đổi") khi npm test chạy CHỒNG với cong.js — chạy riêng thì xanh (160/0). Lời dặn
+   "đo lúc chạy riêng" đã có; không thêm.
+2. Lệnh bị người gác chặn (biến làm đích ghi, heredoc trong lệnh ghép, cd giữa lệnh, pgrep, $'…', file có cụm bí mật chưa commit, script nhắc file
+   được bảo vệ) — đều đúng luật đã ghi; làm theo hướng dẫn, không cần luật mới.
+
