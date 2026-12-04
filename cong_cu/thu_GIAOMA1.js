@@ -286,6 +286,12 @@ async function main() {
     const x = await donGiao();
     const xoa = await goi('DELETE', `/pos/orders/${x.id}`, undefined, tk.owner);
     k('B1 xoá đơn trước khi gọi xe → mã nhả (xoá đơn không làm mất lượt)', xoa.status === 200 && (await kho()).j.con === 10, J([xoa.status, xoa.tho.slice(0, 100), (await kho()).j.con]));
+    const h = await donGiao();
+    const txh = await db.beginTransaction();
+    await giaoHang.dongChuyenKhiHoan(txh, h.id, getNow());
+    await txh.commit();
+    const sauH = await dungCua(h.id);
+    k('B1 hoàn tiền đơn giao CHƯA gọi xe → mã nhả (dòng "tra"), kho còn 10', sauH.length === 1 && sauH[0].trang_thai === 'tra' && (await kho()).j.con === 10, J([sauH.map((y) => y.trang_thai), (await kho()).j.con]));
     const g = await donGiao();
     const rg = await goi('POST', `/pos/giao-hang/${g.id}/goi-xe`, {}, tk.staff);
     const tx = await db.beginTransaction();
