@@ -41,13 +41,27 @@ const MAT_KHAU = 'tu_thu_1357';
 const PIN_CHU = '9753';   // PIN chủ quán của kho tạm (đặt lúc dựng — nhiều thao tác Cài đặt / gói / cấp hạng đòi PIN)
 const KHUNG = { may_tinh: { width: 1280, height: 800 }, dien_thoai: { width: 390, height: 844 } };
 
+/** Thư mục báo cáo (--ra): chưa có → tạo; rỗng hoặc mang dấu báo cáo tự thử → dọn rồi tạo lại; có file khác → TỪ CHỐI (không bao giờ xoá
+ *  thư mục của người dùng — vd `--ra .` là gốc kho). Cùng ý khoá `--kho` của gia_lap. */
+const DAU_BAO_CAO = '.tu_thu_bao_cao';
+// Mọi lớp chữ lỗi đỏ của client/src (grep "-loi" trong className: thông báo nổi, LoiO, Kho, Bán hàng, Giao hàng, Màn khách).
+const LOP_LOI = '.thong-bao-loi, .loi-o, .kho-loi, .bh-loi, .bh-loi-nho, .gh-loi, .mk-loi';
+function datThuMucBaoCao(ra) {
+  if (fs.existsSync(ra)) {
+    const co = fs.readdirSync(ra);
+    if (co.length && !co.includes(DAU_BAO_CAO)) throw new Error(`--ra ${ra}: thư mục có sẵn file không phải báo cáo tự thử — KHÔNG xoá; chọn thư mục mới / rỗng`);
+    fs.rmSync(ra, { recursive: true, force: true });
+  }
+  fs.mkdirSync(path.join(ra, 'anh'), { recursive: true });
+  fs.writeFileSync(path.join(ra, DAU_BAO_CAO), '');
+}
+
 async function chay() {
   const t0 = Date.now();
   const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'tu_thu_'));
   process.on('exit', () => fs.rmSync(thuMuc, { recursive: true, force: true }));
   const ra = path.resolve(thamSo('--ra', path.join(os.tmpdir(), 'tu_thu_bao_cao')));
-  fs.rmSync(ra, { recursive: true, force: true });
-  fs.mkdirSync(path.join(ra, 'anh'), { recursive: true });
+  datThuMucBaoCao(ra);
 
   const aha = await dungAhamoveGia();   // đặt biến Ahamove của tiến trình này trỏ về máy giả
   const nganHang = datNganHangGia();
@@ -111,10 +125,12 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
     async ghiHong(ten, e) {
       kq.buoc.push({ ten, dat: false, lyDo: String(e && e.message || e).split('\n')[0].slice(0, 300), anh: await anh(ten) });
     },
-    async buoc(ten, fn) {
+    /** tuy.choDo: bước CỐ Ý dẫn tới lỗi đỏ (vd lưu ô sai) — không tự kiểm "không đỏ" ở cuối bước. */
+    async buoc(ten, fn, tuy = {}) {
       const truoc = loiTrang.length;
       try {
         await fn();
+        if (!tuy.choDo) await t.khongDo();   // MỌI bước: cuối bước không còn lỗi đỏ nào đang hiện
         if (loiTrang.length > truoc) throw new Error('lỗi JS trên trang: ' + loiTrang.slice(truoc).join(' · '));
       } catch (e) {
         await t.ghiHong(ten, e);
@@ -146,9 +162,10 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
     },
     /** Thông báo ĐỎ có chữ khớp. */
     baoDo: (chu) => trang.locator('.thong-bao-loi', { hasText: chu }).first().waitFor({ timeout: 10000 }),
+    /** Không có lỗi đỏ đang hiện (có chữ) — mọi lớp lỗi của client: thông báo nổi, lỗi ô, Kho, Bán hàng, Giao hàng, Màn khách. */
     async khongDo() {
-      const n = await trang.locator('.thong-bao-loi').count();
-      if (n) throw new Error('có thông báo đỏ: ' + (await trang.locator('.thong-bao-loi').first().innerText()).replace(/\s+/g, ' '));
+      const loi = trang.locator(LOP_LOI).filter({ hasText: /\S/, visible: true });
+      if (await loi.count()) throw new Error('có lỗi đỏ: ' + (await loi.first().innerText()).replace(/\s+/g, ' ').slice(0, 200));
     },
     /** Màn Bán hàng: chạm thẻ món theo tên. */
     async chamMon(ten) {
@@ -193,6 +210,18 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
       const ma = await nganHang.tienVe(goc, phien);
       t.dung(ma === 200, 'webhook tiền về: HTTP ' + ma);
     },
+    /** Chờ ô tiền (locator) hiện ĐÚNG số mong — so cả số, không chuỗi con ("127.000đ" ≠ 27.000) — tối đa 10 s. */
+    async choSo(o, mong, nhan) {
+      let so = NaN;
+      for (let i = 0; i < 50; i++) {
+        try { so = t.soTien(await o.first().innerText({ timeout: 1000 })); } catch { /* chưa hiện */ }
+        if (so === mong) return;
+        await trang.waitForTimeout(200);
+      }
+      t.bang(mong, so, nhan);
+    },
+    /** Ô số tiền (ô cuối) của dòng tiền màn Bán hàng có nhãn khớp — vd 'Phải trả', 'Tạm tính', 'Giảm hạng Vàng'. */
+    dongTien: (nhan) => trang.locator('.bh-tien-dong', { hasText: nhan }).locator('span').last(),
     vi: async (sdt) => t.so('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]),
     /** Chờ máy chủ ghi đủ n lần in của đơn (pos_invoice_logs — màn gọi /settings/invoice/log trước khi mở hộp in). */
     async choIn(id, n) {
@@ -215,11 +244,12 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
     },
     /** "45.000đ" → 45000 */
     soTien: (s) => Number(String(s).replace(/[^\d-]/g, '')),
-    bang(a, b, nhan) { if (a !== b) throw new Error(`${nhan}: màn ${a} ≠ máy chủ ${b}`); },
+    /** So BẰNG: mong (số / chữ tính tay) với thật (máy chủ hoặc màn). */
+    bang(mong, that, nhan) { if (mong !== that) throw new Error(`${nhan}: mong ${mong}, thật ${that}`); },
     dung(dk, nhan) { if (!dk) throw new Error(nhan); },
   };
   return t;
 }
 
 if (require.main === module) chay().catch((e) => { viet(`Tự thử: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' · ') : e}`); process.exit(2); });
-else module.exports = { laNoiBo };   // cong_cu/thu_TUTHU1.js (nạp = khoá mạng đã cài)
+else module.exports = { laNoiBo, datThuMucBaoCao, DAU_BAO_CAO };   // cho cong_cu/tu_thu/thu_tu_thu.js (nạp = khoá mạng đã cài)
