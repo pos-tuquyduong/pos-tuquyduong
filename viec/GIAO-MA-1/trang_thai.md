@@ -220,3 +220,35 @@ SOÁT BẢO MẬT: ĐẠT
 **BỎ (2):** (a) người gác chặn lệnh nối / `for` / `sed -i` — mỗi lần chỉ tách lệnh, đã ghi ở Bước 1; (b) lỗi 8 (`2099-13-45` → 500) chỉ một chỗ, đã vá + khoá bằng ca, không thành nguyên tắc riêng.
 
 **Dọn:** không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` đủ điều kiện xoá (phép kiểm A17 / A18 chưa thay thế lời dặn mới ở trên).
+
+## Cổng chạy (`node tu_chay/cong.js chay`, đứng ở HEAD `e69d0799`, cây sạch)
+- Lần 1, mốc theo skill (`9efbd48^`, cha của commit `PHIEU` đầu tiên): `✗ CỔNG ĐỎ (CHẠY) — 24 lý do`. Cả 24 lý do là `✗ [A16] viec/GIAO-MA-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_<tên>.js: <N>"` cho 24 bài thử KHÔNG phải của việc này (`thu_AMTHANH1`, `thu_ANHMON2`, `thu_BAO1a`, `thu_DANHGIA1`, `thu_DOIDIEM1`, `thu_DOISOAT1`, `thu_DOISOATNHANH`, `thu_GIAODIEN2`, `thu_GIAOMATAI1`, `thu_GONMENU1`, `thu_GONMENU2`, `thu_HOPDONG_KH`, `thu_HOSO2`, `thu_HUONGDANPHA1`, `thu_KH1`, `thu_KHOTHE1`, `thu_NDAPI1`, `thu_NGHILE1`, `thu_P17`, `thu_P24`, `thu_P26a`, `thu_P26c`, `thu_VIQUA1`, `thu_VOUCHER2`) + 6 dòng `· CẢNH BÁO A16` cùng loại. Nguyên nhân: nhánh đã GỘP main (commit `df787997`, chat bàn 46) nên khoảng `9efbd48^..HEAD` chứa cả bài thử của các việc khác (DANH-GIA-1, DOI-DIEM-1, HO-SO-2, VI-QUA-1…) — máy không sửa những file đó, không thể có bằng chứng đỏ của chúng ở đây.
+- Lần 2, mốc sau lần gộp main (`0afcf28b^` = `df787997`, chỉ phần việc của GIAO-MA-1): `✓ CỔNG CHẠY ĐẠT`.
+- Câu hỏi E (cho chat soát): khi gộp nhánh này, cổng PR chạy theo mốc nào? Nếu theo `9efbd48^` thì đỏ giả (24 dòng A16 trên, không phải lỗi của việc này); nếu cổng PR lấy mốc theo merge-base với `main` thì không có vấn đề.
+
+## Báo cáo 7 mục
+```
+VIỆC:        GIAO-MA-1 — Kho mã giảm phí Ahamove (dán danh sách / một mã nhiều lượt; tự gắn cho đơn GIAO đủ ngưỡng; cho khách / quán giữ; trừ trước voucher ship; mã hỏng → thử mã kế, gọi xe hỏng → quán bù; nhả khi huỷ / xoá / hoàn; /api/kh v33; che mã nhân viên thường)
+ĐÃ SỬA:      server/nang_cap/051_ma_ahamove.js (bảng + cột) · server/utils/giaoHang.js (kho mã, giành lượt một câu + changes, thuMa, maChoDon, nhả, Đối soát) · server/routes/orders.js:894-910 (ngưỡng + thứ tự trừ) · server/utils/giuCho.js:125 (giữ lượt cho phiên) · server/utils/donApp.js:258,278,437 (App KH) · server/routes/giao-hang.js:31-36 · server/routes/kh/giao.js:60 · server/routes/kh/loi.js:52 · server/utils/donThu.js:37 · server/routes/backup.js · server/utils/ahamove.js · client (KhoMaAhamove.jsx, CaiDat/GiaoHang.jsx, GiaoHang/index.jsx, BanHangMoi.jsx, DoiSoat.jsx) + client/dist build lại · HOP_DONG_API_KH.md v33 (số tạm)
+BÀI THỬ:     chạy trên bản gốc 18750701 → ĐỎ (18 đạt · 76 hỏng, 94 ca; 18 ca đạt đều là ca "không đổi / không gắn mã"); sau khi vá → XANH 94 đạt · 0 hỏng. Đột biến 68/68 BẮT, đối chứng xanh. thu_KHMUA2 (72) / thu_GIAOTOADO1 (38): chỉ thêm trường vào danh sách trắng, ĐỎ trên gốc. npm test PASS 165 · FAIL 0 · CẢNH BÁO 1; --day-du PASS 169 · FAIL 0.
+ĐÃ RÀ K4:    grep đường nhả mã (huỷ / xoá / hoàn / đóng chuyến) → 3 chỗ + 0 đường thứ tư (chỉ orders.js đặt cancelled, refunds.js đặt refunded), đã xử lý hết · grep `chenhRieng` → 3 chỗ gọi, mỗi chỗ có đột biến riêng · grep `aha.baoPhi` 3 chỗ / `aha.taoChuyen` 1 chỗ đều nhận mã · grep chỗ cộng giam_aha vào phí gốc (donApp.js:278, BanHangMoi.jsx:470) xử lý; bill hoaDon.js:118 NGOÀI Phạm vi (Câu A).
+CHƯA KIỂM:   (1) `promo_code` THẬT với Ahamove — chỉ chạy với Ahamove giả; (2) Turso thật (`changes` của INSERT…SELECT, migration 051); (3) cuộc đua hai yêu cầu cùng lúc thật (UNIQUE ở danMa / nhieuLuotMa, MA_AHA_DA_HET qua App) — chỉ có giả lập; (4) "Tìm lại" có thể tính mã hai lần; (5) thử tay trên điện thoại (D4: màn Cài đặt › Giao hàng, dán mã, dải sắp hết, thẻ Giao hàng, màn Bán hàng dòng "Mã Ahamove −X", Đối soát) — máy không mở được giao diện; (6) dòng "Mã Ahamove −X" trên bill in — chưa làm (Câu A, ngoài Phạm vi); (7) thẻ / gói có tính vào ngưỡng — chờ chủ quán (Câu C); (8) các sửa của vòng sửa 3 CHƯA có người soát độc lập đọc lại (hết 3 vòng soát); (9) push chưa lên remote (Câu B).
+GIT:         47 commit cục bộ, chưa push được (remote có e5ab82b9; người gác cấm merge) — `git log --oneline -2`: e69d0799 GIAO-MA-1: soat bao mat DAT + bai hoc · 447a6737 GIAO-MA-1: ho so sau soat vong 3 …
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 (đề xuất, ngoài Phạm vi) · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Đếm mục nghiệm thu (bằng chứng)
+- A1 công tắc / ngưỡng / chế độ trong Cài đặt: `thu_GIAOMA1.js` ca "A1 mặc định", "A1 giá trị sai → 400", "S3 A1 nhân viên thường … → 403" · `CaiDat/GiaoHang.jsx` — ĐỦ (giao diện: chưa thử tay, D4).
+- A2 kho + nhắc sắp hết + quyền dán: ca "A2 nhân viên thường dán mã → 403", "A2 còn đúng 5", "S1 kho 1.002", "S2 màn Giao hàng", "S3 … nhiều lượt → 403" · `KhoMaAhamove.jsx` — ĐỦ.
+- A3 che mã: ca "A3", "S1 mã ngắn" — ĐỦ.
+- B1 gắn mã theo ngưỡng + giành lượt + nhả: ca B1 (ngưỡng dưới / bằng / trên, sau mã / hạng / voucher / flash, hai đơn tranh lượt cuối, hết hạn đúng hôm nay, huỷ / xoá / hoàn, đã gọi xe không nhả), K5 (công tắc tắt, kho trống, đơn tự lấy) — ĐỦ (riêng "thẻ / gói trong ngưỡng": CHỜ chủ quán, Câu C).
+- B2 mã hỏng → thử mã kế (tối đa 3) / Ahamove bận: ca B2, S1 — ĐỦ.
+- B3 mức giảm (chênh / khai / trần), thứ tự trừ trước voucher ship, cho khách / quán giữ: ca B3, S3 quán giữ + voucher ship — ĐỦ (dòng "Mã Ahamove −X" trên BILL: chưa làm, Câu A ngoài Phạm vi; màn quầy BanHangMoi.jsx:470 có code, chưa thử tay).
+- B4 gọi xe: mã hỏng → khách không trả thêm, quán bù, Đối soát "quán bù mã": ca B4, S1 — ĐỦ.
+- C1 App KH qua /api/kh: ca C1, S2 (báo giá, đặt đơn, MA_AHA_DA_HET, giam_khach), thu_HOPDONG_KH 146 đạt — ĐỦ (App thật: không có).
+- D1 bài thử đỏ trên gốc + SỐ CA: `bang_chung_do.txt` — ĐỦ.
+- D2 đột biến: 68/68 BẮT — ĐỦ.
+- D3 npm test + --day-du + cổng + soát: PASS 165 / 169, cổng ĐẠT (mốc sau gộp main), `/ra-soat` 3 vòng (KHÔNG ĐẠT, đã xử lý; không soát lần 4), `/soat-bao-mat` ĐẠT — ĐỦ, kèm lưu ý (8) ở CHƯA KIỂM.
+- D4 thử tay trên điện thoại: THIẾU — cần chủ quán (máy không kiểm được).
+
+HEAD ĐÃ KIỂM: e69d0799
