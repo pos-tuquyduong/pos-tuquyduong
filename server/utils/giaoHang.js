@@ -101,11 +101,13 @@ const CHU_AHAMOVE = {
   BAN: 'Máy chủ Ahamove đang bận — đợi 1 phút rồi bấm lại',
   TU_CHOI_DIA_CHI: 'Ahamove không nhận địa chỉ này — ghi rõ số nhà, phường rồi bấm lại',
   TU_CHOI_GOI_XE: 'Ahamove từ chối gọi xe — thử lại',
+  KHOA_SAI: 'Khoá Ahamove của quán đang sai hoặc hết hạn — báo chủ quán kiểm Cài đặt › Giao hàng',   // GIAO-MA-TAI-1 (chủ quán 03.12)
 };
 const LY_DO_AHAMOVE = { AHAMOVE_BAN: 'ban', AHAMOVE_MAT_MANG: 'mat_mang' };   // còn lại: tu_choi
-const chuAhamove = (code, chuTuChoi) => (LY_DO_AHAMOVE[code] ? CHU_AHAMOVE.BAN : chuTuChoi);
+const chuAhamove = (code, chuTuChoi) => (code === 'AHAMOVE_KHOA_SAI' ? CHU_AHAMOVE.KHOA_SAI : LY_DO_AHAMOVE[code] ? CHU_AHAMOVE.BAN : chuTuChoi);
 const loiAhamove = (e, chuTuChoi = CHU_AHAMOVE.TU_CHOI_DIA_CHI) => {
   if (e.code === 'AHAMOVE_CHUA_CAI') return loi(503, 'AHAMOVE_CHUA_CAI', 'Chưa cài Ahamove — báo chủ quán');
+  if (e.code === 'AHAMOVE_KHOA_SAI') return loi(502, 'AHAMOVE_KHOA_SAI', CHU_AHAMOVE.KHOA_SAI);
   const kq = loi(502, 'AHAMOVE_LOI', chuAhamove(e.code, chuTuChoi));
   kq.loi.ly_do = LY_DO_AHAMOVE[e.code] || 'tu_choi';
   return kq;
@@ -148,6 +150,7 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
     const d = await phanGiaiDiaChi(b || {});
     if (d.loi) return d;
     const bp = await aha.baoPhi({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe });
+    if (bp.km < 0) return loiAhamove({ code: 'AHAMOVE_BAN' });   // GIAO-MA-TAI-1 A2: km âm = báo phí "ma" — chỉ chặn ở đây (gọi xe không dùng km)
     if (!phiHopLe(bp.phi)) {   // TRƯỚC khi lưu báo phí: không dòng pos_giao_bao_phi nào mang phí ≤ 0
       console.warn(`[GIAO] phi_0 total_price=${bp.phi_tho.total_price} total_fee=${bp.phi_tho.total_fee}`);
       return loi(502, 'AHAMOVE_PHI_0', 'Ahamove báo phí 0đ — bấm Tính phí lại (nếu lặp lại, gọi Ahamove kiểm tra)');
@@ -161,7 +164,44 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
       [ma, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId]);
     return { ma_bao_phi: ma, phi: bp.phi, km: bp.km, dia_chi: d.dia_chi, dia_chi_ahamove: bp.dia_chi, het_han: hetHan, can_xac_nhan: d.can_xac_nhan, loai_xe: loaiXe,
       toa_do: toaDo };
-  } catch (e) { return loiAhamove(e); }
+  } catch (e) {
+    // GIAO-MA-TAI-1 A3: chỉ lỗi ném từ ahamove.js (mã AHAMOVE_*) mới mang tên Ahamove; lỗi máy chủ quán (CSDL, mã) ném tiếp → cửa trả 500 lỗi chung
+    if (!/^AHAMOVE_/.test(e?.code)) throw e;
+    return loiAhamove(e.code === 'AHAMOVE_THIEU_SO' ? { code: 'AHAMOVE_BAN' } : e);   // A2: báo phí 200 thiếu số → chữ bận
+  }
+}
+
+// ─── GIAO-MA-TAI-1 A7 (chủ quán 03.12 16:40): gộp MỌI lỗi gọi Ahamove trong CANH_BAO_PHUT phút thành MỘT cảnh báo ở quầy ───
+// Ghi ở HAI cửa trả lời (routes/giao-hang.js tra, routes/kh/giao.js traLoi) + khoá sai ở BA đường đọc nền (ghiKhoaSaiNen). Trong bộ nhớ: khởi động lại thì mất (chủ quán chấp nhận), không bảng mới.
+// Tuổi so bằng hiệu hai số ms của cùng đồng hồ máy chủ (không so chuỗi giờ đã lưu); `luc` hiển thị theo getNow. Không giữ tên / SĐT / địa chỉ.
+const CANH_BAO_PHUT = 15;
+const CANH_BAO_TOI_DA = 500;    // giữ tối đa 500 lần lỗi mới nhất (bộ nhớ không phình); bỏ lần cũ còn trong 15 phút → qua_tran (quầy hiện "500+")
+const CANH_BAO_DS_TOI_DA = 20;  // danh sách lần lỗi trả cho quầy: 20 lần mới nhất
+const LOAI_LOI_AHA = { AHAMOVE_KHOA_SAI: 'Khoá Ahamove sai', AHAMOVE_PHI_0: 'Ahamove báo phí 0đ', AHAMOVE_MAT_MANG: 'Mất kết nối Ahamove' };
+const LOAI_LY_DO = { ban: 'Ahamove bận', mat_mang: 'Mất kết nối Ahamove', tu_choi: 'Ahamove từ chối' };
+const loiGanDay = [];
+const moc = { khoaSai: null, boDi: null };   // ms lần khoá sai cuối (giữ RIÊNG — không bị lỗi khác đẩy ra) · ms lần cuối bị bỏ vì chạm trần
+const conHan = (ms, bayGio) => ms != null && bayGio - ms < CANH_BAO_PHUT * 60000;
+/** l = kq.loi của các hàm trên. Chỉ ghi lỗi gọi Ahamove (không ghi AHAMOVE_CHUA_CAI, AHAMOVE_KHONG_HUY). nguon: bao_phi | goi_y | diem_lay | goi_xe |
+ *  huy_chuyen | doc_lai; khach: 'k<id khách App>' | 'd<mã đơn>' (gọi xe / huỷ chuyến) | null (quầy Tính phí, gợi ý, điểm lấy, đọc lại — đếm vào số
+ *  lần, không vào số khách). */
+function ghiLoiAhamove(l, nguon, khach = null, bayGio = Date.now()) {
+  const code = l?.body?.code;
+  const loai = code === 'AHAMOVE_LOI' ? LOAI_LY_DO[l.ly_do] || 'Ahamove lỗi' : LOAI_LOI_AHA[code];
+  if (!loai) return;
+  if (code === 'AHAMOVE_KHOA_SAI') moc.khoaSai = bayGio;
+  loiGanDay.push({ ms: bayGio, luc: getNow(), nguon, loai, khach });
+  if (loiGanDay.length > CANH_BAO_TOI_DA) moc.boDi = loiGanDay.shift().ms;
+}
+/** Đọc chuyến ở NỀN (danhSach, docLaiPhiHuy, nhanTinBao — không có cửa trả lời): CHỈ khoá sai vào thanh (để thanh đỏ); bận / mất mạng ở nền chỉ log. */
+const ghiKhoaSaiNen = (e) => { if (e?.code === 'AHAMOVE_KHOA_SAI') ghiLoiAhamove(loiAhamove(e).loi, 'doc_lai'); };
+/** null = không lỗi nào trong CANH_BAO_PHUT phút qua (cảnh báo tự hết). ds: mới nhất trước. */
+function docCanhBao(bayGio = Date.now()) {
+  const ds = loiGanDay.filter((x) => conHan(x.ms, bayGio));
+  if (!ds.length) return null;
+  return { phut: CANH_BAO_PHUT, so_lan: ds.length, qua_tran: conHan(moc.boDi, bayGio), so_khach: new Set(ds.map((x) => x.khach).filter(Boolean)).size,
+    khoa_sai: conHan(moc.khoaSai, bayGio), loai: [...new Set(ds.map((x) => x.loai))],
+    ds: ds.slice(-CANH_BAO_DS_TOI_DA).reverse().map(({ luc, nguon, loai }) => ({ luc, nguon, loai })) };
 }
 
 // ─── Nối đường tạo đơn (orders.js taoDon) ───
@@ -268,7 +308,7 @@ const CHO_PHI_HUY = `SELECT t.id, t.ma_ahamove, t.phu FROM pos_giao_tin t WHERE 
 async function docLaiPhiHuy() {   // không bao giờ ném: mỗi dòng tự bắt + ghi log lỗi của mình (GIAO-2 B3)
   const ds = await query(CHO_PHI_HUY + ` ORDER BY t.luc, t.id DESC LIMIT ${DOC_LAI_TOI_DA}`).catch((e) => { logLoi('phi_huy', '-', 'đọc kho', e); return []; });
   await Promise.all(ds.map(async (t) => {   // song song, hạn ngắn (GIAO-2 B2)
-    const d = await aha.docChuyen(t.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => { logLoi('phi_huy', t.ma_ahamove, 'đọc Ahamove', e); return null; });
+    const d = await aha.docChuyen(t.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => { logLoi('phi_huy', t.ma_ahamove, 'đọc Ahamove', e); ghiKhoaSaiNen(e); return null; });
     try {
       if (d?.trang_thai === 'CANCELLED') await ghiPhiHuy(Number(t.phu), d);
       else await run('UPDATE pos_giao_tin SET luc = ? WHERE id = ?', [getNow(), t.id]);
@@ -489,7 +529,7 @@ async function nhanTinBao(ma) {
   const c = ma ? await queryOne('SELECT * FROM pos_giao_chuyen WHERE ma_ahamove = ?', [ma]).catch(buoc('đọc kho')) : null;
   if (!c) return logGiao('tin', ma || '-', '-', 'bỏ qua: không phải chuyến của quán', t0);   // hoặc chuyến cũ đã thay
   if (c.trang_thai === 'dang_goi') return logGiao('tin', ma, '-', 'bỏ qua: thẻ đang gọi xe', t0);
-  const d = await aha.docChuyen(ma).catch(buoc('đọc Ahamove'));
+  const d = await aha.docChuyen(ma).catch((e) => { ghiKhoaSaiNen(e); return buoc('đọc Ahamove')(e); });
   if (!d) return logGiao('tin', ma, '-', 'bỏ qua: Ahamove không có chuyến', t0);
   const phu = `${d.diem_giao}|${d.tai_xe.sdt || ''}${d.tra_hang ? '|' + d.tra_hang : ''}`;   // GIAO-3 B2: tin trả hàng là tin MỚI; khoá cũ không đổi
   const moi = await run('INSERT OR IGNORE INTO pos_giao_tin (ma_ahamove, trang_thai, phu, luc) VALUES (?, ?, ?, ?)', [ma, d.trang_thai, phu, getNow()]).catch(buoc('ghi kho'));
@@ -546,7 +586,11 @@ async function danhSach(docLaiNgay = false) {
       .catch((e) => logLoi('doc_lai', c.ma_ahamove, 'ghi kho', e));
     if (g?.changes !== 1) return false;
     const t0 = Date.now();
-    const d = await aha.docChuyen(c.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => { logLoi('doc_lai', c.ma_ahamove, 'đọc Ahamove', e); return false; });
+    const d = await aha.docChuyen(c.ma_ahamove, HAN_DOC_LAI_MS).catch((e) => {
+      logLoi('doc_lai', c.ma_ahamove, 'đọc Ahamove', e);
+      ghiKhoaSaiNen(e);
+      return false;
+    });
     if (d !== false) await capNhatTuAhamove(c, d).then((kq) => logGiao('doc_lai', c.ma_ahamove, d ? d.trang_thai : '-', kq, t0),
       (e) => logLoi('doc_lai', c.ma_ahamove, 'cập nhật thẻ', e));
     return true;
@@ -636,5 +680,5 @@ async function doiSoatGiao(q, tu, den) {
 module.exports = {
   LOAI_XE, MAC_DINH, kiemCaiDat, docCaiDat, trongGio, goiY, datDiemLay, taoBaoPhi, docBaoPhiDon, ghiChuyenDon, kiemHuyDonGiao, chotHuyGiao, xoaDonGiao,
   donGiaoDangChay, dongChuyenKhiHoan, laQuanLy, goiXe, dongThe, huyChuyenGiao, nhanTinBaoNen, choTinBao, gioGoiTaiXe, danhSach, nhanDon, inTem, giaoTrenHoaDon, doiSoatGiao,
-  soMonDon, nguoiNhanHopLe, LOI_BAO_PHI,
+  soMonDon, nguoiNhanHopLe, LOI_BAO_PHI, ghiLoiAhamove, docCanhBao,
 };
