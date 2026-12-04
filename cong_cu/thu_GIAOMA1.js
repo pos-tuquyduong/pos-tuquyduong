@@ -415,19 +415,19 @@ async function main() {
   }
 
   // ═══ C · App KH ════════════════════════════════════════════════════════════
-  muc('[C] /api/kh: báo phí trả thêm giam_aha (số | null); mã không lộ');
+  muc('[C] /api/kh: báo phí trả thêm giam_ma_ahamove (số | null); mã không lộ');
   {
     await xoaKho(); await caiMa(); await dan(['P5']);
     const tkKh = kyTokenKhach(idKhach);
     const goiKh = async (url, body) => { const r = await fetch(goc + url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tkKh }, body: JSON.stringify(body) }); const tho = await r.text(); let j = {}; try { j = JSON.parse(tho); } catch { /* */ } return { status: r.status, j, tho }; };
     const a = await goiKh('/kh/giao/bao-phi', { dia_chi: 'Số 1 Ngõ Gần, Hà Nội' });
-    k('C1 báo phí App: có trường giam_aha = 5.000 (số) và giam_aha_tu = 100.000 (ngưỡng); phi = 25.000 (phí gốc); câu trả không chứa mã', a.status === 200 && a.j.giam_aha === 5000 && a.j.giam_aha_tu === 100000 && a.j.phi === 25000 && !/P5/.test(a.tho), J([a.status, a.j.giam_aha, a.j.giam_aha_tu, a.j.phi]));
+    k('C1 báo phí App: có trường giam_ma_ahamove = 5.000 (số nguyên); phi = 25.000 (phí gốc); câu trả không chứa mã (bản hẹn App KH 04.12)', a.status === 200 && a.j.giam_ma_ahamove === 5000 && a.j.phi === 25000 && !/P5/.test(a.tho), J([a.status, a.j.giam_ma_ahamove, a.j.phi]));
     await caiMa({ giao_ma_che_do: 'quan_giu' });
     const q = await goiKh('/kh/giao/bao-phi', { dia_chi: 'Số 1 Ngõ Gần, Hà Nội' });
-    k('C1 quán giữ → giam_aha = null (App không hiện dòng giảm); trường VẪN có mặt', q.status === 200 && Object.prototype.hasOwnProperty.call(q.j, 'giam_aha') && q.j.giam_aha === null, J([q.status, q.j.giam_aha]));
+    k('C1 quán giữ → giam_ma_ahamove = null (App không hiện dòng giảm); trường VẪN có mặt', q.status === 200 && Object.prototype.hasOwnProperty.call(q.j, 'giam_ma_ahamove') && q.j.giam_ma_ahamove === null, J([q.status, q.j.giam_ma_ahamove]));
     await xoaKho(); await caiMa();
     const k0 = await goiKh('/kh/giao/bao-phi', { dia_chi: 'Số 1 Ngõ Gần, Hà Nội' });
-    k('C1 không có mã → giam_aha = null', k0.status === 200 && k0.j.giam_aha === null, J([k0.status, k0.j.giam_aha]));
+    k('C1 không có mã → giam_ma_ahamove = null', k0.status === 200 && k0.j.giam_ma_ahamove === null, J([k0.status, k0.j.giam_ma_ahamove]));
   }
 
   // ═══ K5 · luồng hợp lệ không bị chặn ═══════════════════════════════════════
