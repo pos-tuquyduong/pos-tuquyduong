@@ -65,7 +65,7 @@ DOT_BIEN = [
   ('VS-mt-chi-nhay-don', [('kiem_tra_truoc_khi_giao.js', '([\'"`])((?:cong_cu|tu_chay|viec)', "(['])((?:cong_cu|tu_chay|viec)", 1)], r'✗ M8 ', 'mt'),
   ('VS-mt-bo-viec', [('kiem_tra_truoc_khi_giao.js', '(?:cong_cu|tu_chay|viec)', '(?:cong_cu|tu_chay)', 1)], r'✗ M9 ', 'mt'),
   ('VS-mt-require-trong-chuoi', [('kiem_tra_truoc_khi_giao.js', '/^[^\'"`\\n]*\\brequire\\(', '/\\brequire\\(', 1)], r'✗ M1 ', 'mt'),
-  ('VS-so-tien-bo-dau', [(CH, "const so = String(s).replace(/\\u2212/g, '-').replace(/[^\\d-]/g, ''); return /\\d/.test(so) ? Number(so) : NaN;", "return Number(String(s).replace(/[^\\d-]/g, ''));", 1)], r'✗ 00_chan_mang \\[may_tinh\\] · bộ công cụ', 'bo'),
+  ('VS-so-tien-bo-dau', [(CH, "const so = String(s).replace(/\\u2212/g, '-').replace(/[^\\d-]/g, ''); return /\\d/.test(so) ? Number(so) : NaN;", "return Number(String(s).replace(/[^\\d-]/g, ''));", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
 ]
 
 
