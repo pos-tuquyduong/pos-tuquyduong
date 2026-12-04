@@ -385,6 +385,8 @@ async function main() {
     await caiMa({ giao_ma_che_do: 'quan_giu' });
     const tg = await tinh(bk.j.ma_bao_phi);
     k('B3 quán giữ: khách trả đủ phí 25.000, tổng 145.000, KHÔNG có dòng giảm cho khách (giam_aha 0 / null)', tg.j.shipping_fee === 25000 && Number(tg.j.total) === 145000 && !tg.j.giam_aha, J([tg.j.shipping_fee, tg.j.total, tg.j.giam_aha]));
+    const ngayQ = getNow().slice(0, 10);
+    const gk0 = (await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), ngayQ, ngayQ)).ma_aha?.giam_khach ?? 0;   // các ca trước đã có đơn "cho khách" xong cùng ngày: so theo CHÊNH
     const dq = await donGiao({ gia: 120000, bao: bk });
     const cq = await chuyenCua(dq.id);
     k('B3 quán giữ: chuyến ghi che_do "quan_giu" + giam_aha 5.000 (phần quán được giảm); khách trả 145.000', cq?.che_do_aha === 'quan_giu' && cq?.giam_aha === 5000 && dq.tong === 145000, J([cq?.che_do_aha, cq?.giam_aha, dq.tong]));
@@ -392,7 +394,7 @@ async function main() {
     await db.run("UPDATE pos_giao_chuyen SET xong_luc = ? WHERE order_id = ?", [getNow(), dq.id]);
     const ngay = getNow().slice(0, 10);
     const ds = await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), ngay, ngay);
-    k('B3 Đối soát quán giữ: phí Ahamove thật 20.000; "quán được Ahamove giảm" 5.000; quan_du KHÔNG lẫn phần giảm (0)', rg.status === 200 && ds.phi_that === 20000 && ds.ma_aha?.quan_duoc_giam === 5000 && ds.quan_du === 0 && ds.quan_bu === 0,
+    k('B3 Đối soát quán giữ: phí Ahamove thật 20.000; "quán được Ahamove giảm" 5.000; khách KHÔNG được tính giảm (giam_khach không tăng); quan_du KHÔNG lẫn phần giảm (0)', rg.status === 200 && ds.phi_that === 20000 && ds.ma_aha?.quan_duoc_giam === 5000 && (ds.ma_aha?.giam_khach ?? -1) - gk0 === 0 && ds.quan_du === 0 && ds.quan_bu === 0,
       J([rg.status, ds.phi_that, ds.ma_aha, ds.quan_du, ds.quan_bu]));
   }
 
@@ -601,6 +603,14 @@ async function main() {
     const lg0 = await goi('GET', '/pos/giao-hang');
     k('S2 màn Giao hàng: công tắc tắt → ma_aha null', lg0.j.ma_aha === null, J(lg0.j.ma_aha));
     await caiMa();
+    // (f) đơn "cho khách" có chuyến xong nhưng đơn bị huỷ → khách không được giảm (giam_khach chỉ tính đơn hoàn tất)
+    await xoaKho(); await caiMa(); A.promo.HK1 = { gia: 5000 }; await dan(['HK1']);
+    const ngayF = getNow().slice(0, 10), gkF0 = (await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), ngayF, ngayF)).ma_aha?.giam_khach ?? 0;
+    const df = await donGiao({ gia: 120000 });
+    await goi('PUT', `/pos/orders/${df.id}/cancel`, { reason: 'khách đổi ý', do_da_pha: 'dung_lai' }, tk.manager);
+    await db.run('UPDATE pos_giao_chuyen SET xong_luc = ? WHERE order_id = ?', [getNow(), df.id]);
+    const dsF = await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), ngayF, ngayF);
+    k('S2 Đối soát: đơn cho khách đã huỷ → giam_khach không tăng', (await dbq('SELECT status FROM pos_orders WHERE id = ?', [df.id]))?.status !== 'completed' && (dsF.ma_aha?.giam_khach ?? -1) - gkF0 === 0, J([dsF.ma_aha, gkF0]));
     // (e) dọn dữ liệu thử: xoá đơn thử thì lượt mã dùng cho đơn đó cũng đi (mã dùng lại được)
     await xoaKho(); A.promo.DT1 = { gia: 5000 }; await dan(['DT1']);
     const sdtT = '0911009999';
