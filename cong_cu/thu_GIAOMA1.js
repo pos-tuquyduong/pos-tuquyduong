@@ -47,7 +47,7 @@ console.log = console.error = console.warn = console.info = (...a) => nhatKy.pus
 const J = (x) => String(JSON.stringify(x) ?? 'undefined');
 
 // ─── Ahamove GIẢ ─────────────────────────────────────────────────────────
-// A.promo[mã] = { gia: số tiền giảm } | { cach: 'tu_choi' | 'ban' | 'thieu_so' | 'muon' (báo phí nhận, tạo chuyến từ chối) | 'lech', gia, thuc (phí thật khi tạo) }
+// A.promo[mã] = { gia: số tiền giảm } | { cach: 'tu_choi' | 'ban' | 'thieu_so' | 'muon' (báo phí nhận, tạo chuyến từ chối) | 'tao_ban' (báo phí nhận, tạo chuyến gặp Ahamove bận 503) | 'lech', gia, thuc (phí thật khi tạo) }
 const A = { baoPhi: [], tao: [], phi: 25000, promo: {}, so: 0 };
 function dungAhamoveGia(express) {
   const g = express();
@@ -65,6 +65,7 @@ function dungAhamoveGia(express) {
     A.tao.push(req.body);
     const ma = req.body.promo_code, p = ma ? A.promo[ma] : null;
     if (ma && (!p || ['tu_choi', 'muon'].includes(p.cach))) return res.status(400).json({ code: 'PROMO_INVALID' });
+    if (p?.cach === 'tao_ban') return res.status(503).json({});
     const phi = p?.cach === 'lech' ? p.thuc : A.phi - (p?.gia || 0);
     res.json({ order_id: 'AHA' + (++A.so), status: 'IDLE', order: { total_price: phi } });
   });
@@ -143,6 +144,7 @@ async function main() {
   }
   const phien = (ma, gia = 120000) => goi('POST', '/pos/thanh-toan/phien', { cach: 'tien_mat', don: { customer_phone: SDT, customer_name: 'Khách Mã', items: [mon(1)], giao: { ma_bao_phi: ma, ...NHAN } } });
   A.promo = { NLB: { gia: 5000 }, P5: { gia: 5000 }, P5B: { gia: 5000 }, P5C: { gia: 5000 }, P8: { gia: 8000 }, BAD: { cach: 'tu_choi' }, BAN: { cach: 'ban' }, KHAI: { cach: 'thieu_so' }, MUON: { cach: 'muon', gia: 5000 },
+    TBAN: { cach: 'tao_ban', gia: 5000 }, HNAY: { gia: 5000 },
     LECH: { cach: 'lech', gia: 5000, thuc: 22000 }, BLUE: { gia: 0 } };
 
   // ═══ A · cài đặt + kho mã ═════════════════════════════════════════════════
@@ -418,6 +420,29 @@ async function main() {
     const ds2 = await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), getNow().slice(0, 10), getNow().slice(0, 10));
     k('B4 lệch số: khách trả theo giá có mã (phí 20.000), Ahamove tính 22.000 → khách không trả thêm, chênh +2.000; mã không hỏng; Đối soát "quán bù mã" cộng 2.000 (tổng ngày 7.000)',
       rl.status === 200 && cl?.phi_that === 22000 && cl?.chenh === 2000 && cl?.ma_hong === 0 && ds2.ma_aha?.quan_bu_ma === 7000, J([rl.status, cl?.phi_that, cl?.chenh, cl?.ma_hong, ds2.ma_aha]));
+    // Ahamove BẬN (503) lúc tạo chuyến: KHÔNG thử lại không mã (chỉ TỪ CHỐI mới thử lại), mã chưa hỏng
+    await xoaKho(); await caiMa(); await dan(['TBAN']);
+    const tb = await donGiao({ gia: 120000 });
+    A.tao.length = 0;
+    const rtb = await goi('POST', `/pos/giao-hang/${tb.id}/goi-xe`, {}, tk.staff);
+    const ctb = await chuyenCua(tb.id);
+    k('B4 Ahamove BẬN lúc tạo chuyến có mã → KHÔNG thử lại không mã (đúng một lần gọi, có promo_code), chuyến chưa gọi được, mã chưa hỏng, chuyến còn mã',
+      rtb.status !== 200 && A.tao.length === 1 && A.tao[0].promo_code === 'TBAN' && !ctb?.ma_ahamove && ctb?.ma_hong === 0 && !!ctb?.ma_aha_id && (await maRow('TBAN'))?.hong === 0,
+      J([rtb.status, A.tao.map((x) => x.promo_code), ctb?.ma_ahamove, ctb?.ma_hong, (await maRow('TBAN'))?.hong]));
+  }
+
+  // ═══ công tắc tắt giữa chừng + hạn đúng hôm nay ═══
+  {
+    const homNay = getNow().slice(0, 10);
+    await xoaKho(); await caiMa(); await dan(['HNAY'], { han: homNay });
+    const lh = await kho();
+    const bh = await baoPhi();
+    k('B1 mã hạn ĐÚNG hôm nay vẫn dùng được (hạn tính hết ngày): kho còn 1, báo phí gắn mã giảm 5.000', lh.j.con === 1 && bh.j.giam_aha === 5000, J([lh.j.con, bh.j.giam_aha]));
+    await datCaiDat('giao_ma_bat', '0');
+    const dt = await donGiao({ gia: 120000, bao: bh });
+    const ct = dt.id ? await chuyenCua(dt.id) : null;
+    k('K5 báo phí lúc công tắc BẬT, tắt công tắc rồi mới đặt → không gắn mã, tổng 145.000, không dòng dùng', dt.r.status === 200 && dt.tong === 145000 && !ct?.ma_aha_id && (await dungCua(dt.id)).length === 0, J([dt.r.status, dt.tong, ct?.ma_aha_id]));
+    await caiMa();
   }
 
   // ═══ C · App KH ════════════════════════════════════════════════════════════
