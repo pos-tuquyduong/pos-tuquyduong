@@ -35,6 +35,7 @@ module.exports = {
     });
     let don;
     await t.buoc('bán 1 ly Lục Tân Khí 20.000đ → Trừ tài khoản → khách đặt PIN 2 lần → trả đủ', async () => {
+      const truoc = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders');   // neo: chỉ nhận đơn VỪA tạo
       await t.chonKhach(SDT);
       await t.thay('Tài khoản 110.000đ');
       await t.themMon('Lục Tân Khí');
@@ -48,7 +49,8 @@ module.exports = {
       await t.thay('Đã đặt PIN — nhập lại PIN để xác nhận');
       await t.bamPin('2468', 'Xác nhận');
       await t.thay(/Đã thanh toán · đơn #/);
-      don = await t.db.queryOne('SELECT * FROM pos_orders ORDER BY id DESC LIMIT 1');
+      don = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);
+      t.dung(don, 'máy chủ không có đơn mới');
       t.bang(SDT, don.customer_phone, 'khách của đơn');
       t.bang(20000, Number(don.total), 'tổng đơn');
     });
@@ -66,7 +68,7 @@ module.exports = {
       await trang.goto(t.goc + '/customers');
       await trang.getByLabel('Tìm khách').fill(SDT);
       await trang.locator('.kh-dong', { hasText: SDT }).click();
-      await t.thay('90.000đ');   // số dư trên thẻ khách = ví máy chủ (bước trước)
+      await t.choSo(trang.locator('div:has(> div:text-is("Số dư")) > b'), await t.vi(SDT), 'số dư trên chi tiết khách = ví máy chủ');
       await trang.getByRole('button', { name: 'Thêm…' }).click();
       await trang.getByRole('button', { name: '🎫 Đổi quà' }).click();
       await t.thay('Giảm 10k tu thu');
@@ -76,16 +78,18 @@ module.exports = {
       t.bang(1, await t.so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND customer_phone = ?', [ma, SDT]), 'mã voucher ở máy chủ');
     });
     await t.buoc('Bán hàng: chọn khách → chạm chip voucher → giảm 10.000đ → tiền mặt → đơn ghi voucher', async () => {
+      const truoc = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders');   // neo: chỉ nhận đơn VỪA tạo
       await trang.goto(t.goc + '/');
       await t.chonKhach(SDT);
       await t.themMon('Cam Tân Dưỡng');
       await t.moGio();
       await trang.locator('.bh-chip-voucher').first().click();
       await t.thay(`Voucher ${ma}`);
-      await trang.locator('.bh-tong', { hasText: '20.000đ' }).waitFor();
+      await t.choSo(t.dongTien('Phải trả'), 20000, 'phải trả trên màn');
       await t.thuTienMat('Đúng tiền');
       await t.thay(/Đã thanh toán · đơn #/);
-      const d = await t.db.queryOne('SELECT * FROM pos_orders ORDER BY id DESC LIMIT 1');
+      const d = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);
+      t.dung(d, 'máy chủ không có đơn mới');
       t.bang(20000, Number(d.total), 'tổng đơn có voucher');
       t.bang(Number(d.id), await t.so('SELECT used_order_id FROM pos_voucher_grants WHERE code = ?', [ma]), 'voucher gắn vào đơn');
     });

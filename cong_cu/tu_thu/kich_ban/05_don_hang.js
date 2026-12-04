@@ -8,17 +8,19 @@ module.exports = {
       a = await t.ctx.taoDon('tự thử huỷ', { items: [t.ctx.mon(1, 1)], payment_method: 'cash', cash_amount: 20000 }, 'nv');
       b = await t.ctx.taoDon('tự thử hoàn', { items: [t.ctx.mon(0, 2)], payment_method: 'cash', cash_amount: 50000 }, 'nv');
     });
+    // Hộp chi tiết đơn (lớp phủ position: fixed) — kiểm chữ / số TRONG hộp, không khớp nhầm dòng danh sách phía sau.
+    const hop = () => trang.locator('div[style*="position: fixed"]').filter({ hasText: 'Tổng cộng:' });
     const moDon = async (d) => {
       await trang.goto(t.goc + '/orders');
       await trang.getByPlaceholder('Tìm mã đơn, SĐT, tên...').fill(d.code);
       await trang.getByTitle('Xem chi tiết').first().click();
-      await t.thay(d.code);
+      await hop().getByText(d.code).first().waitFor();
     };
-    await t.buoc('chủ quán → Đơn hàng → tìm đơn → chi tiết: tổng 20.000đ khớp máy chủ', async () => {
+    await t.buoc('chủ quán → Đơn hàng → tìm đơn → hộp chi tiết: "Tổng cộng" = tổng máy chủ 20.000đ', async () => {
       await t.dangNhap('owner');
       await moDon(a);
       t.bang(20000, Number(a.total), 'tổng máy chủ');
-      await t.thay('20.000đ');
+      await t.choSo(hop().locator('div:has(> span:text-is("Tổng cộng:")) > span').last(), Number(a.total), 'Tổng cộng trên hộp chi tiết');
     });
     await t.buoc('Huỷ đơn → chọn lý do → Huỷ đơn → máy chủ: đơn đã huỷ', async () => {
       await trang.getByRole('button', { name: 'Huỷ đơn' }).first().click();

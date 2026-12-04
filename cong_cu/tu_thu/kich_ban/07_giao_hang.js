@@ -25,14 +25,16 @@ module.exports = {
     });
     await t.buoc('Tính phí → "Phí giao Ahamove · 3.2 km 23.000đ" (Ahamove giả báo) → phải trả 58.000đ', async () => {
       await trang.getByRole('button', { name: 'Tính phí' }).click();
-      await trang.locator('.bh-tien-dong', { hasText: 'Phí giao Ahamove · 3.2 km' }).getByText('23.000đ').waitFor();
-      await trang.locator('.bh-tong', { hasText: '58.000đ' }).waitFor();
+      await t.choSo(t.dongTien('Phí giao Ahamove · 3.2 km'), 23000, 'phí giao trên màn');
+      await t.choSo(t.dongTien('Phải trả'), 58000, 'phải trả trên màn');
     });
     let don;
     await t.buoc('tiền mặt đúng tiền → đơn 58.000đ có phí ship 23.000đ ở máy chủ', async () => {
+      const truoc = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders');   // neo: chỉ nhận đơn VỪA tạo
       await t.thuTienMat('Đúng tiền');
       await t.thay(/Đã thanh toán · đơn #/);
-      don = await t.db.queryOne('SELECT * FROM pos_orders ORDER BY id DESC LIMIT 1');
+      don = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);
+      t.dung(don, 'máy chủ không có đơn mới');
       t.bang(58000, Number(don.total), 'tổng đơn');
       t.bang(23000, Number(don.shipping_fee), 'phí ship');
     });

@@ -22,7 +22,7 @@ module.exports = {
       await t.moGio();
       await t.thay('Giỏ · 2 ly');
       await trang.locator('.bh-dong-note', { hasText: 'Ít đá' }).first().waitFor();
-      await t.thay('60.000đ');
+      await t.choSo(t.dongTien('Tạm tính'), 60000, 'tạm tính trên màn');
     });
     let don;
     await t.buoc('tiền mặt: chọn "100.000đ" → trả lại 40.000đ', async () => {
@@ -40,7 +40,7 @@ module.exports = {
       t.bang('cash', don.payment_method, 'cách trả');
       await t.thay('Trả lại khách');
       const traLai = t.soTien(await trang.locator('.bh-tra-lai b').innerText());
-      t.bang(traLai, 40000, 'trả lại');
+      t.bang(100000 - Number(don.total), traLai, 'trả lại trên màn = khách đưa − tổng máy chủ');
       const mon = await t.q('SELECT quantity, notes FROM pos_order_items WHERE order_id = ?', [don.id]);
       t.dung(mon.some((m) => Number(m.quantity) === 2 && /Ít đá/.test(m.notes || '') && /mang về/.test(m.notes || '')), 'dòng món sai: ' + JSON.stringify(mon));
     });

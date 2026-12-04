@@ -13,7 +13,8 @@ node cong_cu/tu_thu/chay.js
   `Tự thử: ĐẠT x / y bước · s · ĐẠT | KHÔNG ĐẠT`.
 - Báo cáo HTML: `<thư mục tạm>/tu_thu_bao_cao/index.html` (đường dẫn in ở dòng `Báo cáo:`) — mỗi bước một ảnh, bước hỏng viền đỏ + lý do.
 - Mã thoát: `0` đạt hết · `1` có bước hỏng · `2` bộ sập · `3` từ chối chạy (thấy biến môi trường máy thật — phép A1 của `gia_lap`).
-- Tuỳ chọn: `--chi <chuỗi>` chỉ chạy kịch bản có chuỗi đó trong tên file (vd `--chi 04`) · `--ra <thư mục>` nơi ghi báo cáo.
+- Tuỳ chọn: `--chi <chuỗi>` chỉ chạy kịch bản có chuỗi đó trong tên file (vd `--chi 04`) · `--ra <thư mục>` nơi ghi báo cáo — thư mục
+  chưa có, rỗng, hoặc báo cáo tự thử cũ (có dấu `.tu_thu_bao_cao`); thư mục có file khác thì bộ TỪ CHỐI, không xoá gì.
 - Cần sẵn `client/dist` (đã nằm trong git; sửa `client/src` thì `cd client && npm run build` trước) và Playwright (`npm ci` cài).
 - Cả bộ ~1 phút. **Không** nằm trong `npm test` / cổng PR (máy cổng không có trình duyệt); `npm test` chỉ chạy bài thử khung
   `thu_tu_thu.js` (không trình duyệt).
@@ -61,10 +62,13 @@ Các kịch bản chạy **theo thứ tự số trên CÙNG một kho tạm** (k
          await t.dangNhap('staff');
          await t.themMon('Lục Tân Khí');
          await t.moGio();
+         await t.choSo(t.dongTien('Phải trả'), 20000, 'phải trả trên màn');   // neo đúng dòng, so cả số
+         const truoc = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders');
          await t.thuTienMat('Đúng tiền');
          await t.thay(/Đã thanh toán · đơn #/);
-         const d = await t.db.queryOne('SELECT * FROM pos_orders ORDER BY id DESC LIMIT 1');
-         t.bang(20000, Number(d.total), 'tổng đơn');   // số trên màn khớp máy chủ
+         const d = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);   // đúng đơn VỪA tạo
+         t.dung(d, 'máy chủ không có đơn mới');
+         t.bang(20000, Number(d.total), 'tổng đơn máy chủ');
        });
      },
    };
@@ -72,7 +76,10 @@ Các kịch bản chạy **theo thứ tự số trên CÙNG một kho tạm** (k
 
 2. Mỗi `t.buoc(tên, fn)` là một bước: chạy, chụp ảnh, ghi đạt / hỏng. Bước ném lỗi (hoặc trang có lỗi JS) → hỏng, các bước sau
    của kịch bản đó **dừng** (chúng dựa vào bước trước). Tên bước viết như người làm: "ai → bấm gì → thấy gì".
+   Cuối MỖI bước bộ tự gọi `t.khongDo()` (không còn chữ lỗi đỏ nào đang hiện); bước CỐ Ý ra lỗi đỏ khai `t.buoc(ten, fn, { choDo: true })`.
 3. Mỗi bước nên kiểm **cả hai**: chữ trên màn (`t.thay`, `t.baoXanh`, `t.baoDo`) và dữ liệu máy chủ (`t.db`, `t.so`, `t.bang`).
+   Số / chữ phải **neo vào vùng của màn đang thử** (dòng tiền, hộp chi tiết) — tìm khắp trang dễ khớp nhầm danh sách phía sau; số tiền so
+   CẢ số bằng `t.choSo`, không so chuỗi con ("127.000đ" chứa "27.000đ"). Lấy đơn vừa tạo bằng `id > <MAX(id) trước khi bấm>`.
 4. Bấm theo chữ người thấy (`getByRole('button', { name: 'Lưu' })`, `getByPlaceholder`, `getByLabel`) — không theo vị trí.
 5. Chạy riêng: `node cong_cu/tu_thu/chay.js --chi <số>`; rồi chạy cả bộ (kịch bản sau có thể phụ thuộc dữ liệu).
 6. Chạy `node cong_cu/tu_thu/thu_tu_thu.js` (ca K1 kiểm tên file + `chay` + khung).
@@ -81,10 +88,11 @@ Các kịch bản chạy **theo thứ tự số trên CÙNG một kho tạm** (k
 
 | Gọi | Làm gì |
 |---|---|
-| `t.buoc(ten, fn)` | một bước có ảnh + đạt / hỏng |
+| `t.buoc(ten, fn, { choDo })` | một bước có ảnh + đạt / hỏng; cuối bước tự kiểm không đỏ (trừ `choDo: true`) |
 | `t.dangNhap('staff' \| 'owner')`, `t.dangXuat()` | đăng nhập bằng màn Đăng nhập (mật khẩu kho tạm), đăng xuất (điện thoại mở "Thêm") |
 | `t.thay(chu)` | chờ chữ (chuỗi / RegExp) hiện trên màn |
-| `t.baoXanh(chu)`, `t.baoDo(chu)`, `t.khongDo()` | thông báo xanh có chữ (và không có đỏ) / thông báo đỏ có chữ / không có đỏ |
+| `t.baoXanh(chu)`, `t.baoDo(chu)`, `t.khongDo()` | thông báo xanh có chữ (và không có đỏ) / thông báo đỏ có chữ / không lỗi đỏ nào đang hiện (mọi lớp `*-loi` của client) |
+| `t.choSo(o, mong, nhan)`, `t.dongTien(nhan)` | chờ ô tiền hiện ĐÚNG số (cả số) / ô số của dòng tiền Bán hàng có nhãn |
 | `t.chamMon`, `t.themMon`, `t.moGio`, `t.chonKhach(sdt)`, `t.thuTienMat('Đúng tiền' \| '100.000đ')` | thao tác màn Bán hàng |
 | `t.bamPin(pin, nut)`, `t.tienVe()` | bàn phím PIN; ngân hàng giả báo tiền về cho phiên QR mới nhất |
 | `t.vi(sdt)`, `t.choIn(id, n)`, `t.chuanBiTopping()` | số dư ví; chờ máy chủ ghi n lần in; món có topping + ghi chú nhanh |

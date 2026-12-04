@@ -14,7 +14,7 @@ module.exports = {
       await t.baoDo('Chưa lưu giờ hoạt động được');
       await t.thay('Số phút ngừng nhận đơn phải từ 0 đến 600');
       t.dung(!(await caiDat(t, 'gio_hd_lich')), 'máy chủ đã ghi lịch dù ô sai');
-    });
+    }, { choDo: true });   // bước này CỐ Ý ra lỗi đỏ
     await t.buoc('sửa 30 phút → Lưu → báo xanh; máy chủ: Chủ nhật nghỉ, Thứ Hai 07:00 → 22:00, ngừng 30 phút', async () => {
       await trang.locator('.thong-bao-loi').getByRole('button', { name: 'Đóng thông báo' }).click();   // báo đỏ ở lại tới khi bấm ×
       await trang.locator('input[type=number][max="600"]').fill('30');

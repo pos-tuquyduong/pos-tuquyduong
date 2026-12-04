@@ -5,7 +5,7 @@ module.exports = {
   khung: ['may_tinh', 'dien_thoai'],
   async chay(t) {
     const { trang } = t;
-    const ma = 'TUTHU' + t.khung.length;   // mỗi khung một mã (mã dùng chung kho)
+    const ma = { may_tinh: 'TUTHUMT', dien_thoai: 'TUTHUDT' }[t.khung];   // mỗi khung một mã (hai khung dùng chung một kho)
     await t.buoc(`chuẩn bị: mã ${ma} giảm 10 % · thẻ Vàng 1 tháng 50.000đ`, async () => {
       const r = await t.api('chu', 'POST', '/discount-codes', { code: ma, discount_type: 'percent', discount_value: 10, usage_limit: 100 });
       t.dung(r.status === 200 || r.status === 201, 'tạo mã: HTTP ' + r.status + ' ' + (r.error || ''));
@@ -23,7 +23,7 @@ module.exports = {
       await trang.getByPlaceholder('Mã khuyến mãi (nếu có)').fill(ma);
       await trang.getByPlaceholder('Mã khuyến mãi (nếu có)').press('Enter');
       await t.thay(`Ưu đãi ${ma}`);
-      await trang.locator('.bh-tong', { hasText: '27.000đ' }).waitFor();
+      await t.choSo(t.dongTien('Phải trả'), 27000, 'phải trả trên màn');
     });
     await t.buoc('Chuyển khoản → Hiện mã QR · 27.000đ → màn QR', async () => {
       await trang.getByRole('button', { name: 'Chuyển khoản' }).click();
@@ -31,9 +31,11 @@ module.exports = {
       await t.thay('Chuyển khoản · 27.000đ');
     });
     await t.buoc('khách chuyển khoản (ngân hàng giả báo tiền về) → màn tự sang Đã thanh toán; đơn CK 27.000đ ghi mã', async () => {
+      const truoc = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders');   // neo: chỉ nhận đơn VỪA tạo
       await t.tienVe();
       await t.thay(/Đã thanh toán · đơn #/);
-      const d = await t.db.queryOne('SELECT * FROM pos_orders ORDER BY id DESC LIMIT 1');
+      const d = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);
+      t.dung(d, 'máy chủ không có đơn mới');
       t.bang(27000, Number(d.total), 'tổng đơn');
       t.bang('transfer', d.payment_method, 'cách trả');
       t.bang(ma, d.discount_code, 'mã của đơn');
@@ -50,15 +52,16 @@ module.exports = {
       await trang.getByRole('button', { name: 'Đơn mới' }).click();
     });
     await t.buoc('đơn sau của khách quen: thẻ "Vàng · -5%" + dòng Giảm hạng Vàng −1.000đ trên 20.000đ', async () => {
+      const truoc = await t.so('SELECT COALESCE(MAX(id), 0) FROM pos_orders');   // neo: chỉ nhận đơn VỪA tạo
       await t.chonKhach(KH);
       await trang.locator('.bh-dai-khach', { hasText: 'Vàng · -5%' }).waitFor();
       await t.themMon('Lục Tân Khí');
       await t.moGio();
-      await trang.locator('.bh-tien-dong', { hasText: 'Giảm hạng Vàng' }).waitFor();
-      await t.thay('−1.000đ');
+      await t.choSo(t.dongTien('Giảm hạng Vàng'), 1000, 'dòng Giảm hạng Vàng (−) trên màn');
       await t.thuTienMat('Đúng tiền');
       await t.thay(/Đã thanh toán · đơn #/);
-      const d = await t.db.queryOne('SELECT * FROM pos_orders ORDER BY id DESC LIMIT 1');
+      const d = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);
+      t.dung(d, 'máy chủ không có đơn mới');
       t.bang(19000, Number(d.total), 'tổng đơn có giảm hạng');
     });
   },
