@@ -30,7 +30,7 @@ function docBuoc(luu) {
 }
 
 /** Ghi cách pha của món `spId` trong giao dịch; chỉ khi ĐỔI mới ghi + một dòng nhật ký (kho_nhat_ky_sua, đối tượng 'mon'). Món chưa có dòng
- *  kho_san_pham → tạo dòng 'chua_dinh_luong' (đúng giá trị COALESCE đang coi là "không dòng"). */
+ *  kho_san_pham → tạo dòng 'chua_dinh_luong' (kiểu COALESCE vẫn coi như "không dòng"; chỉ chữ lý do ở /kho/mon-chua-san đổi từ "chưa có kiểu kho" sang "chưa định lượng"). */
 async function ghi(tx, spId, buoc, { nguoi, luc }) {
   const cu = docBuoc((await tx.queryOne('SELECT cach_pha FROM kho_san_pham WHERE pos_product_id = ?', [spId]))?.cach_pha);
   if (JSON.stringify(cu) === JSON.stringify(buoc)) return;

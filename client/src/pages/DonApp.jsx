@@ -9,7 +9,8 @@ import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { mayOQuan, datMayOQuan, keuViec } from '../components/DonAppNoi';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1: huỷ đơn App qua cùng route huỷ của quầy (oid)
 import { useAuth } from '../contexts/AuthContext';
-import { useCachPha, NutCachPha } from '../components/CachPha';   // HUONG-DAN-PHA-1: khớp theo TÊN (/kh/don-app không trả id món)
+import { NutCachPha } from '../components/CachPha';
+import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: khớp theo TÊN (/kh/don-app không trả id món)
 
 const NHAN = { da_tra: ['Mới', 'var(--do)'], dang_lam: ['Đang làm', 'var(--vang-dam)'], xong: ['Xong', 'var(--luc)'], da_huy: ['Đã huỷ', 'var(--phu)'] };
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -80,6 +81,7 @@ export default function DonApp() {
             );
           }
           const [nhan, mau] = NHAN[d.tien_trinh] || [d.tien_trinh, 'var(--phu)'];
+          const dangCho = d.tien_trinh === 'da_tra' || d.tien_trinh === 'dang_lam';   // HUONG-DAN-PHA-1: nút Cách pha chỉ khi đơn còn chờ pha
           return (
             <div key={d.id} style={{ borderTop: '1px solid var(--vien)', padding: '10px 0' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
@@ -93,7 +95,7 @@ export default function DonApp() {
               <ul style={{ margin: '4px 0 6px 18px', padding: 0 }}>
                 {d.mon.map((m, i) => (
                   <li key={i}>{m.so_luong} × {m.ten}{(m.topping || []).map((t) => <span key={t.ten}> · + {t.ten}{t.so_phan > 1 ? ` x${t.so_phan}` : ''}</span>)}{/* TOPPING-1 */}
-                    {m.ghi_chu ? <em style={{ color: 'var(--vang-dam)' }}> — {m.ghi_chu}</em> : null} <NutCachPha mon={cachPha.theoTen(m.ten)} /></li>
+                    {m.ghi_chu ? <em style={{ color: 'var(--vang-dam)' }}> — {m.ghi_chu}</em> : null} <NutCachPha mon={dangCho ? cachPha.theoTen(m.ten) : null} /></li>
                 ))}
               </ul>
               {d.tien_trinh === 'da_tra' && (

@@ -64,7 +64,7 @@ async function dungThat(noiDung) {
 const veTinh = `import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (C, p) => renderToStaticMarkup(createElement(C, p));`;
 
 // ── Dựng màn cha với bộ hook tối giản (khuôn chayMan của thu_KHOSUALOAT2.js) ───────────────────────────────────────────────────────────────────────
-async function chayMan(tep, voThem = {}) {
+async function chayMan(tep, voThem = {}, tenXuat = 'default') {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
   const H = { s: [], i: 0, fx: [] };
   const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
@@ -84,7 +84,7 @@ async function chayMan(tep, voThem = {}) {
     react: 'module.exports = globalThis.__HD.R;', 'react/jsx-runtime': 'module.exports = globalThis.__HD.R;', ...voThem };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
   const kq = await esbuild.build({
-    stdin: { contents: `export { default } from ${js(tep)};`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    stdin: { contents: tenXuat === 'default' ? `export { default } from ${js(tep)};` : `export { ${tenXuat} as default } from ${js(tep)};`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
     plugins: [{ name: 'vo', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
@@ -102,8 +102,9 @@ async function chayMan(tep, voThem = {}) {
     const ve = () => { H.i = 0; const c = C(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve();
     await new Promise((ok) => setTimeout(ok, 20));   // cho các api.get trả về, setState chạy
-    const cay = ve();
-    return duyet(cay, (e) => typeof e.type === 'function' && e.type.name === 'NutCachPha').map((e) => e.props);
+    const tim = (f) => duyet(ve(), f);   // mỗi lần tìm = vẽ lại với state hiện tại
+    const laCon = (ten) => (e) => typeof e.type === 'function' && e.type.name === ten;
+    return { tim, laCon, nut: () => tim(laCon('NutCachPha')).map((e) => e.props) };
   };
 }
 
@@ -303,7 +304,6 @@ async function main() {
     await goi('chu', 'PUT', `/kho/mon/${idA}`, { is_active: 1 });
     for (const ai of ['chu', 'ql']) k(`A3a ${ai === 'chu' ? 'chủ quán' : 'quản lý'} xem được`, la(await goi(ai, 'GET', '/kho/cach-pha'), 200));
     k('A3b không đăng nhập → 401', (await goi(null, 'GET', '/kho/cach-pha')).status === 401);
-    k('A3c nhân viên đọc được mà KHÔNG sửa được (xem ≠ sửa) — A1o đã khoá 403', true);
   });
 
   muc('A3 · không đưa ra khách / bill / tem');
@@ -339,33 +339,71 @@ async function main() {
     k('A2k công thức rỗng → hộp vẫn hiện các bước, KHÔNG tiêu đề / danh sách nguyên liệu', /<ol/.test(hopTrong) && !/Trà HDP1/.test(hopTrong) && !/Nguyên liệu cho/.test(hopTrong) && !/<ul/.test(hopTrong), hopTrong.slice(0, 200));
   }
 
-  muc('A2 · ba màn cha đưa đúng món vào nút (api giả, bộ hook tối giản)');
-  const traCachPha = (u) => (/\/kho\/cach-pha/.test(u) ? { mon: [MON] } : u === '/kh/don-app' ? { data: DON } : u.startsWith('/kho/pha-che') ? PHA_CHE : {});
+  muc('A2 · ba màn đưa đúng món vào nút; tải MỘT lần (api giả, bộ hook tối giản)');
+  let soLanTai = 0;
+  const traCachPha = (u) => { if (/\/kho\/cach-pha/.test(u)) soLanTai++; return /\/kho\/cach-pha/.test(u) ? { mon: [MON] } : u === '/kh/don-app' ? { data: DON } : u.startsWith('/kho/pha-che') ? PHA_CHE : {}; };
   const DON = [{ id: 1, tien_trinh: 'da_tra', so_hd: 'HD1', ma: 'A1', ma_bill: 'B1', ten_khach: 'Khách', da_tra: 20000, tra_vi: 0, tra_qr: 20000, gio: '2026-12-03T10:00:00',
-    mon: [{ so_luong: 1, ten: 'Trà đào HDP1', topping: [] }, { so_luong: 2, ten: 'Món không có cách pha', topping: [] }] }];
+    mon: [{ so_luong: 1, ten: 'Trà đào HDP1', topping: [] }, { so_luong: 2, ten: 'Món không có cách pha', topping: [] }] },
+  { id: 2, tien_trinh: 'xong', so_hd: 'HD2', ma: 'A2', ma_bill: 'B2', ten_khach: 'Khách', da_tra: 20000, tra_vi: 0, tra_qr: 20000, gio: '2026-12-03T09:00:00',
+    mon: [{ so_luong: 1, ten: 'Trà đào HDP1', topping: [] }] }];
   const PHA_CHE = { thu: 4, ngay: '2026-12-03', nhom: [], kho: [], mon: [
     { san_pham_id: 7, ten: 'Trà đào HDP1', co_cong_thuc: true, can_lam: 0, dang_co: 0, dinh_muc: 0, toi_da: null, me_ra: null, mot_phan: [], nhom_id: 1 },
     { san_pham_id: 8, ten: 'Món không có cách pha', co_cong_thuc: true, can_lam: 0, dang_co: 0, dinh_muc: 0, toi_da: null, me_ra: null, mot_phan: [], nhom_id: 1 }] };
+  const chuCua = (x) => (Array.isArray(x) ? x.map(chuCua).join('') : x && typeof x === 'object' ? chuCua(x.props?.children) : x == null || typeof x === 'boolean' ? '' : String(x));
   await chay('màn cha', async () => {
-    const dungMan = async (tep) => { try { return await chayMan(path.join(CLIENT, tep)); } catch (e) { k(`dựng ${tep}`, false, String(e.message).split('\n')[0]); return null; } };
+    const dungMan = async (tep, ten) => { try { return await chayMan(path.join(CLIENT, tep), {}, ten); } catch (e) { k(`dựng ${tep}`, false, String(e.message).split('\n')[0]); return null; } };
+    const khungSrc = doc(path.join(CLIENT, 'pages', 'BanHang', 'KhungChonMon.jsx'));
+    const quayMan = doc(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'));
     const quay = await dungMan('pages/BanHang/KhungChonMon.jsx');
     if (quay) {
-      const nut = await quay({ sp: { id: 7, name: 'Trà đào HDP1', price: 30000, ghi_chu_nhanh: [], topping: [] }, dsTopping: [], gio: [], giaHang: () => 30000, onLuu() {}, onDong() {} }, traCachPha);
-      k('A2l KhungChonMon (quầy): có đúng 1 nút, mon = món đang chọn (id 7, 3 bước)', nut.length === 1 && nut[0].mon?.id === 7 && nut[0].mon.buoc.length === 3, js(nut.map((p) => p.mon?.id)));
-      const khong = await quay({ sp: { id: 8, name: 'Món không có cách pha', price: 1, ghi_chu_nhanh: [], topping: [] }, dsTopping: [], gio: [], giaHang: () => 1, onLuu() {}, onDong() {} }, traCachPha);
-      k('A2m KhungChonMon: món KHÔNG có cách pha → mon rỗng (nút ẩn)', khong.length <= 1 && khong.every((p) => !p.mon), js(khong.map((p) => p.mon?.id)));
-      const loiMang = await quay({ sp: { id: 7, name: 'Trà đào HDP1', price: 1, ghi_chu_nhanh: [], topping: [] }, dsTopping: [], gio: [], giaHang: () => 1, onLuu() {}, onDong() {} }, () => { throw new Error('mạng'); }).catch((e) => ({ loi: e.message }));
-      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập khung chọn món (bán hàng vẫn chạy)', Array.isArray(loiMang) && loiMang.every((p) => !p.mon), js(loiMang));
+      const nut = (await quay({ sp: { id: 7, name: 'Trà đào HDP1', price: 30000, ghi_chu_nhanh: [], topping: [] }, dsTopping: [], gio: [], giaHang: () => 30000, cachPha: MON, onLuu() {}, onDong() {} }, traCachPha)).nut();
+      k('A2l KhungChonMon (quầy): có đúng 1 nút, mon = món màn cha đưa vào (id 7, 3 bước)', nut.length === 1 && nut[0].mon?.id === 7 && nut[0].mon.buoc.length === 3, js(nut.map((p) => p.mon?.id)));
+      const khong = (await quay({ sp: { id: 8, name: 'Món không có cách pha', price: 1, ghi_chu_nhanh: [], topping: [] }, dsTopping: [], gio: [], giaHang: () => 1, onLuu() {}, onDong() {} }, traCachPha)).nut();
+      k('A2m KhungChonMon: màn cha không đưa món vào → mon rỗng (nút ẩn)', khong.length <= 1 && khong.every((p) => !p.mon), js(khong.map((p) => p.mon?.id)));
     }
+    k('A2q KhungChonMon KHÔNG tự tải (không nhập useCachPha / utils/api — mỗi lần chạm món không gọi máy chủ)', !/useCachPha|utils\/api/.test(khungSrc) && /import \{ NutCachPha \} from '..\/..\/components\/CachPha'/.test(khungSrc));
+    k('A2r BanHangMoi (màn cha của khung): tải MỘT lần ở cấp màn và đưa đúng món theo id vào khung', (quayMan.match(/useCachPha\(\)/g) || []).length === 1
+      && /const cachPha = useCachPha\(\);/.test(quayMan) && /<KhungChonMon[^>]*cachPha=\{cachPha\.theoId\(khung\.sp\.id\)\}/.test(quayMan));
     const donApp = await dungMan('pages/DonApp.jsx');
     if (donApp) {
-      const nut = await donApp({}, traCachPha);
-      k('A2o DonApp (thẻ đơn): mỗi dòng món một nút; "Trà đào HDP1" có cách pha, dòng kia mon rỗng', nut.length === 2 && nut[0].mon?.id === 7 && !nut[1].mon, js(nut.map((p) => p.mon?.id)));
+      soLanTai = 0;
+      const man = await donApp({}, traCachPha);
+      const nut = man.nut();
+      man.nut(); man.nut();   // vẽ lại nhiều lần (như mỗi lượt poll) — không tải lại
+      k('A2o DonApp (thẻ đơn CHỜ PHA): mỗi dòng món một nút; "Trà đào HDP1" có cách pha, dòng kia mon rỗng; đơn đã XONG không có nút có món', nut.length === 3 && nut[0].mon?.id === 7 && !nut[1].mon && !nut[2].mon, js(nut.map((p) => p.mon?.id)));
+      k('A2s danh sách cách pha tải ĐÚNG 1 lần dù vẽ lại nhiều lần', soLanTai === 1, String(soLanTai));
+      const loi = await donApp({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));
+      const nutLoi = loi.nut ? loi.nut() : null;
+      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (đơn vẫn hiện, chỉ không có nút)', Array.isArray(nutLoi) && nutLoi.length === 3 && nutLoi.every((p) => !p.mon), js(loi.loi || nutLoi));
     }
     const pha = await dungMan('pages/Kho/PhaChe.jsx');
     if (pha) {
-      const nut = await pha({ moPhieu() {} }, traCachPha);
+      const nut = (await pha({ moPhieu() {} }, traCachPha)).nut();
       k('A2p Kho › Pha chế: nút theo id món — món 7 có, món 8 không', nut.length === 2 && nut[0].mon?.id === 7 && !nut[1].mon, js(nut.map((p) => p.mon?.id)));
+    }
+    // bấm nút → mở hộp (hành vi click, không chỉ vẽ tĩnh)
+    const nutMan = await dungMan('components/CachPha.jsx', 'NutCachPha');
+    if (nutMan) {
+      const m = await nutMan({ mon: MON }, () => ({}));
+      const nutBam = () => m.tim((e) => e.type === 'button' && chuCua(e.props.children).trim() === 'Cách pha')[0];
+      let chan = 0;
+      k('A2t chưa bấm → chưa có hộp', m.tim(m.laCon('HopCachPha')).length === 0);
+      nutBam()?.props.onClick({ stopPropagation: () => { chan++; } });
+      const hop = m.tim(m.laCon('HopCachPha'));
+      k('A2u bấm nút → mở ĐÚNG món đó, và không để cú bấm lan lên khung cha (stopPropagation)', hop.length === 1 && hop[0].props.mon?.id === 7 && chan === 1, js({ hop: hop.length, chan }));
+      hop[0]?.props.dong();
+      k('A2v hộp gọi dong() → đóng', m.tim(m.laCon('HopCachPha')).length === 0);
+    }
+    const hopMan = await dungMan('components/CachPha.jsx', 'HopCachPha');
+    if (hopMan) {
+      let dong = 0, chan = 0;
+      const h = await hopMan({ mon: MON, dong: () => { dong++; } }, () => ({}));
+      const phu = h.tim((e) => e.props.className === 'modal-overlay')[0], khung = h.tim((e) => e.props.className === 'modal')[0];
+      khung?.props.onClick({ stopPropagation: () => { chan++; } });
+      k('A2w bấm TRONG hộp → không đóng, không lan lên khung cha', dong === 0 && chan === 1, js({ dong, chan }));
+      phu?.props.onClick({ stopPropagation: () => { chan++; } });
+      k('A2x bấm nền hộp → đóng hộp VÀ không lan lên khung chọn món bên dưới', dong === 1 && chan === 2, js({ dong, chan }));
+      k('A2y hộp là hộp thoại: role + aria-modal', khung?.props.role === 'dialog' && khung?.props['aria-modal'] === 'true');
     }
   });
 

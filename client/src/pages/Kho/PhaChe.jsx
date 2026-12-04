@@ -9,7 +9,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, maGuiMoi, raHien, THU } from './chung';
-import { useCachPha, NutCachPha } from '../../components/CachPha';   // HUONG-DAN-PHA-1
+import { NutCachPha } from '../../components/CachPha';
+import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1
 
 const SAI_SO = 1e-9;
 /** Món nồi: ô nhập là số nồi → số phần gửi máy chủ = nồi × mỗi mẻ ra. */
