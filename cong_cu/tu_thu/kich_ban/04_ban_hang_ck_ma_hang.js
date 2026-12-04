@@ -57,7 +57,7 @@ module.exports = {
       await trang.locator('.bh-dai-khach', { hasText: 'Vàng · -5%' }).waitFor();
       await t.themMon('Lục Tân Khí');
       await t.moGio();
-      await t.choSo(t.dongTien('Giảm hạng Vàng'), 1000, 'dòng Giảm hạng Vàng (−) trên màn');
+      await t.choSo(t.dongTien('Giảm hạng Vàng'), -1000, 'dòng Giảm hạng Vàng (−1.000đ, có dấu trừ) trên màn');
       await t.thuTienMat('Đúng tiền');
       await t.thay(/Đã thanh toán · đơn #/);
       const d = await t.db.queryOne('SELECT * FROM pos_orders WHERE id > ? ORDER BY id DESC LIMIT 1', [truoc]);

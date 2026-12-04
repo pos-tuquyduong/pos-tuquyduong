@@ -22,7 +22,7 @@ module.exports = {
       }
       await t.trang.setContent('<div class="mk-loi"></div><div class="kho-loi" style="display:none">ẩn</div>');   // cuối bước: buoc tự gọi khongDo → phải qua
     });
-    await t.buoc('bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua', async () => {
+    await t.buoc('bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua; soTien giữ dấu "−", ô trống = NaN', async () => {
       // bước con là bước THỬ: lấy ra khỏi kq ngay (không tính vào tổng); ca 'phải hỏng' so đúng câu lỗi đỏ, không chỉ "có ném"
       await t.trang.setContent('<div class="kho-loi">Lỗi thử cuối bước</div>');
       let loi = '';
@@ -38,6 +38,9 @@ module.exports = {
       try { await t.choSo(t.trang.locator('.so'), 27000, 'ô thử'); } catch (e) { loi = e.message; }
       t.bang('ô thử: mong 27000, thật 127000', loi, 'choSo so chuỗi con / bỏ qua');
       await t.choSo(t.trang.locator('.so'), 127000, 'ô thử đúng số');
+      t.bang(-1000, t.soTien('−1.000đ'), 'soTien dấu trừ của màn (U+2212)');
+      t.bang(1000, t.soTien('1.000đ'), 'soTien số dương');
+      t.dung(Number.isNaN(t.soTien('đ')) && Number.isNaN(t.soTien('')), 'soTien ô không có chữ số phải NaN (không 0): ' + t.soTien(''));
       await t.trang.setContent('<p>sạch</p>');
     });
   },

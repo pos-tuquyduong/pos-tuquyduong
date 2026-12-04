@@ -16,7 +16,8 @@ node cong_cu/tu_thu/chay.js
 - Tuỳ chọn: `--chi <chuỗi>` chỉ chạy kịch bản có chuỗi đó trong tên file (vd `--chi 04`) · `--ra <thư mục>` nơi ghi báo cáo — thư mục
   chưa có, rỗng, hoặc báo cáo tự thử cũ (có dấu `.tu_thu_bao_cao`); thư mục có file khác thì bộ TỪ CHỐI, không xoá gì (báo cáo do bản
   trước 04.12 tạo không có dấu → xoá tay một lần) · `--may-chu <thư mục server>` dựng máy chủ từ thư mục khác (tham số của `gia_lap`).
-- Cần sẵn `client/dist` (đã nằm trong git; sửa `client/src` thì `cd client && npm run build` trước) và Playwright (`npm ci` cài).
+- Cần sẵn `client/dist` (đã nằm trong git; sửa `client/src` thì `cd client && npm run build` trước) và Playwright: `npm ci` cài THƯ VIỆN,
+  KHÔNG tải trình duyệt — máy chưa có Chromium đúng bản thì `npx playwright install chromium` (máy Claude Code có sẵn; máy cát chat POS chưa kiểm).
 - Cả bộ ~1 phút. **Không** nằm trong `npm test` / cổng PR (máy cổng không có trình duyệt); `npm test` chỉ chạy bài thử khung
   `thu_tu_thu.js` (không trình duyệt).
 

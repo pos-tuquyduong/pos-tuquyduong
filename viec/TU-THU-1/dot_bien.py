@@ -56,9 +56,16 @@ DOT_BIEN = [
   ('BV-cho-so-luon-qua', [(CH, "async choSo(o, mong, nhan) {", "async choSo(o, mong, nhan) { return;", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
   ('VS-cho-so-chuoi-con', [(CH, "if (so === mong) return;", "if (String(so).endsWith(String(mong))) return;", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
   # vòng sửa 2: phép MT_SACH của kiem_tra_truoc_khi_giao.js (bài viec/TU-THU-1/thu_khoa_mt.js cắt hàm thật)
-  ('BV-mt-bo-phep', [('kiem_tra_truoc_khi_giao.js', ".map((m) => m[1]);\n}\n// MT-SACH-KHOA: het", ".map((m) => m[1]).slice(0, 0);\n}\n// MT-SACH-KHOA: het", 1)], r'✗ M2 ', 'mt'),
-  ('VS-mt-chi-goi-thang', [('kiem_tra_truoc_khi_giao.js', "&& !(nguon.slice(m.index - 12, m.index) === 'chayBaiThat(' && ", "&& nguon.slice(m.index - 12, m.index) === 'chayBaiThat(' && !(", 1)], r'✗ M3 ', 'mt'),
+  ('BV-mt-bo-phep', [('kiem_tra_truoc_khi_giao.js', '.map((m) => m[2]));\n}', '.map((m) => m[2])).slice(0, 0);\n}', 1)], r'✗ M2 ', 'mt'),
+  ('VS-mt-chi-goi-thang', [('kiem_tra_truoc_khi_giao.js', '!(dong.slice(m.index - goi.length, m.index) === goi && ', 'dong.slice(m.index - goi.length, m.index) === goi && !(', 1)], r'✗ M3 ', 'mt'),
   ('VS-mt-chi-gia-lap', [('kiem_tra_truoc_khi_giao.js', "require\\([^\\n]*(gia_lap|tu_thu)[^\\n]*chay", "require\\([^\\n]*(gia_lap)[^\\n]*chay", 1)], r'✗ M4 ', 'mt'),
+  # vòng sửa 4 (soát vòng 3): phép MT_SACH theo dòng, đủ kiểu nháy, cả viec/; chú thích không viết chữ gọi giả (C3f); soTien giữ dấu −
+  ('VS-mt-chu-thich-goi-gia', [('kiem_tra_truoc_khi_giao.js', '// không có chữ chayBaiThat — phép tĩnh', "// không có chayBaiThat('x') — phép tĩnh", 1)], r'✗ M10 ', 'mt'),
+  ('VS-mt-quet-ca-file', [('kiem_tra_truoc_khi_giao.js', ".filter((dong) => dong.includes('chayBaiThat'))", '.filter(() => true)', 1)], r'✗ M7 ', 'mt'),
+  ('VS-mt-chi-nhay-don', [('kiem_tra_truoc_khi_giao.js', '([\'"`])((?:cong_cu|tu_chay|viec)', "(['])((?:cong_cu|tu_chay|viec)", 1)], r'✗ M8 ', 'mt'),
+  ('VS-mt-bo-viec', [('kiem_tra_truoc_khi_giao.js', '(?:cong_cu|tu_chay|viec)', '(?:cong_cu|tu_chay)', 1)], r'✗ M9 ', 'mt'),
+  ('VS-mt-require-trong-chuoi', [('kiem_tra_truoc_khi_giao.js', '/^[^\'"`\\n]*\\brequire\\(', '/\\brequire\\(', 1)], r'✗ M1 ', 'mt'),
+  ('VS-so-tien-bo-dau', [(CH, "const so = String(s).replace(/\\u2212/g, '-').replace(/[^\\d-]/g, ''); return /\\d/.test(so) ? Number(so) : NaN;", "return Number(String(s).replace(/[^\\d-]/g, ''));", 1)], r'✗ 00_chan_mang \\[may_tinh\\] · bộ công cụ', 'bo'),
 ]
 
 

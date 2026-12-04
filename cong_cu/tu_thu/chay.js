@@ -244,8 +244,8 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
       t.dung(r.status === 200, 'gắn topping: HTTP ' + r.status + ' ' + (r.error || ''));
       await require(path.join(GOC, 'cong_cu', 'gia_lap', 'monThu.js')).dungMonThu(t.db);   // topping mới: công thức + lô như mọi món thử
     },
-    /** "45.000đ" → 45000 */
-    soTien: (s) => Number(String(s).replace(/[^\d-]/g, '')),
+    /** "45.000đ" → 45000 · "−1.000đ" (dấu trừ U+2212 của màn) → -1000 · ô không có chữ số → NaN (không thành 0) */
+    soTien: (s) => { const so = String(s).replace(/\u2212/g, '-').replace(/[^\d-]/g, ''); return /\d/.test(so) ? Number(so) : NaN; },
     /** So BẰNG: mong (số / chữ tính tay) với thật (máy chủ hoặc màn). */
     bang(mong, that, nhan) { if (mong !== that) throw new Error(`${nhan}: mong ${mong}, thật ${that}`); },
     dung(dk, nhan) { if (!dk) throw new Error(nhan); },
