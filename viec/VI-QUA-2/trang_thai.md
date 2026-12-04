@@ -12,6 +12,11 @@
 `ke_hoach.md` xong, đã qua agent phụ chỉ đọc (4 câu) — các điểm nó nêu đã bổ sung ở mục 5b.
 Phiếu dặn **Chờ duyệt kế hoạch** → DỪNG ở đây, chưa viết bài thử, chưa sửa code.
 
+## Sự cố
+- Stop hook báo `npm test` đỏ 3 bài (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2): kho nông, thiếu commit cũ (`cbbb809` không có). Đã
+  `git fetch -q --unshallow origin viec/VI-QUA-2` (chỉ tải lịch sử) → `npm test`: PASS 165 · FAIL 0 · CẢNH BÁO 1 (có từ trước: packages.js:196 route GET
+  có lệnh ghi — ngoài Phạm vi, không đụng). Bài học ứng viên: bộ kiểm đỏ vì kho nông nên báo "kho nông — unshallow" thay vì lỗi git trần.
+
 ## Câu hỏi (chờ chat duyệt — chi tiết ở ke_hoach.md mục 5 / 5b)
 - Q1 Thêm `server/routes/wallets.js` vào Phạm vi (1 dòng: `ghiVi` gọi `quaKhiTru` chung với báo giá)? Đề xuất: có. Không → phương án B (trong Phạm vi).
 - Q2 A4 ghi "403" nhưng code trả 404 `KHONG_THAY_DON` có chủ ý (routes/kh/index.js:364). Đề xuất: giữ 404.
