@@ -686,17 +686,17 @@ async function main() {
     const ds1 = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
     const dl = (f) => f(ds1) - f(ds0);
     k('S3 quán giữ + voucher ship 50%: khách trả 12.500, Ahamove thật 20.000 → chênh thô +7.500, chênh THƯỜNG 12.500 (cộng phần quán được mã 5.000): thẻ Giao hàng + Đối soát quan_bu +12.500, quan_du 0, quán được giảm +5.000',
-      rg2.status === 200 && c2?.phi_khach === 12500 && c2?.phi_that === 20000 && c2?.chenh === 7500 && th2?.chenh === 12500 && dl((d) => d.quan_bu) === 12500 && dl((d) => d.quan_du) === 0 && dl((d) => d.ma_aha.quan_duoc_giam) === 5000,
-      J([rg2.status, c2?.phi_khach, c2?.phi_that, c2?.chenh, th2?.chenh, dl((d) => d.quan_bu), dl((d) => d.quan_du), dl((d) => d.ma_aha.quan_duoc_giam)]));
+      rg2.status === 200 && c2?.phi_khach === 12500 && c2?.phi_that === 20000 && c2?.chenh === 7500 && th2?.chenh === 12500 && dl((d) => d.quan_bu) === 12500 && dl((d) => d.quan_du) === 0 && dl((d) => d.ma_aha?.quan_duoc_giam) === 5000,
+      J([rg2.status, c2?.phi_khach, c2?.phi_that, c2?.chenh, th2?.chenh, dl((d) => d.quan_bu), dl((d) => d.quan_du), dl((d) => d.ma_aha?.quan_duoc_giam)]));
     k('S3 nguồn giảm: chuyến ghi "ahamove" (Ahamove giảm 5.000 so với phí gốc) và Đối soát đếm theo_ahamove +1, theo_khai +0',
-      c2?.nguon_giam === 'ahamove' && dl((d) => d.ma_aha.theo_ahamove) === 1 && dl((d) => d.ma_aha.theo_khai) === 0, J([c2?.nguon_giam, dl((d) => d.ma_aha.theo_ahamove), dl((d) => d.ma_aha.theo_khai)]));
+      c2?.nguon_giam === 'ahamove' && dl((d) => d.ma_aha?.theo_ahamove) === 1 && dl((d) => d.ma_aha?.theo_khai) === 0, J([c2?.nguon_giam, dl((d) => d.ma_aha?.theo_ahamove), dl((d) => d.ma_aha?.theo_khai)]));
     await xoaKho(); await caiMa(); A.promo.QK1 = { cach: 'thieu_so' }; await dan(['QK1'], { gia_tri: 7000 });
     const ds2k = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
     const dk = await donGiao({ gia: 120000 });
     const ck = dk.id ? await chuyenCua(dk.id) : null;
     const ds3k = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
     k('S3 nguồn giảm: số chủ quán khai → chuyến ghi "khai", Đối soát theo_khai +1, theo_ahamove +0',
-      ck?.nguon_giam === 'khai' && ds3k.ma_aha.theo_khai - ds2k.ma_aha.theo_khai === 1 && ds3k.ma_aha.theo_ahamove - ds2k.ma_aha.theo_ahamove === 0, J([ck?.nguon_giam, ds2k.ma_aha, ds3k.ma_aha]));
+      ck?.nguon_giam === 'khai' && ds3k.ma_aha?.theo_khai - ds2k.ma_aha?.theo_khai === 1 && ds3k.ma_aha?.theo_ahamove - ds2k.ma_aha?.theo_ahamove === 0, J([ck?.nguon_giam, ds2k.ma_aha, ds3k.ma_aha]));
 
     // (d) hạn là ngày KHÔNG CÓ THẬT (đúng mẫu YYYY-MM-DD) → 400 HAN_MA_SAI, không 500
     const hs = await dan(['S3HAN'], { han: '2099-13-45' });
