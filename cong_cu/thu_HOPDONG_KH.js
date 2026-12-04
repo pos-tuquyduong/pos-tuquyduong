@@ -161,6 +161,14 @@ async function main() {
   k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
     ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
     `${ghiV25.length} · ${ghiV21.length}`);
+  // v29 (DANH-GIA-1 — viết v27, đánh lại v29 khi ghép sau NGHI-LE-1 v27 + GIAO-MA-TAI-1 v28): 3 cửa đánh giá Google (token: true, đủ trường), mục "Ghi chú v29", nhật ký có dòng v29, tên cũ ở "Đã hẹn" đã bỏ
+  const cuaDG = { 'GET /danh-gia': ['moi.link', 'moi.cau_moi', 'moi.moi_luc', 'moi.het_han', 'moi.da_mo'], 'POST /danh-gia/mo': ['link'], 'POST /danh-gia/da-danh-gia': [] };
+  const thieuV27 = Object.entries(cuaDG).flatMap(([t, tra]) => {
+    const c = HD.cua.find((x) => ten(x) === t);
+    return !c ? [t] : [...(c.token !== true ? [t + ' token'] : []), ...tra.filter((f) => !(c.tra || []).includes(f)).map((f) => `${t} ${f}`)];
+  });
+  k('v29: 3 cửa đánh giá Google đúng token + đủ trường; có mục "Ghi chú v29" + dòng nhật ký v29 DANH-GIA-1; "Đã hẹn" không còn tên loi-moi-danh-gia; PHIEN_BAN ≥ 29',
+    thieuV27.length === 0 && /### Ghi chú v29 — mời đánh giá/.test(md) && /^- v29 · [^\n]*DANH-GIA-1/m.test(cat(md, '## Nhật ký')) && !cat(md, '## Đã hẹn').includes('loi-moi-danh-gia') && HD.phien_ban >= 29, thieuV27.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -308,6 +316,9 @@ async function main() {
     await datCaiDat('signup_mau_voucher_id', Number((await db.run(`INSERT INTO pos_mau_voucher (ten, kieu, gia_tri, tran, don_toi_thieu, ap_dung, han_ngay,
       chinh_chu, bat, tao_luc) VALUES ('Khách mới mẫu', 'phan_tram', 10, 0, 0, 'tat_ca', 30, 0, 1, ?)`, [getNow()])).lastInsertRowid));
     await db.run('UPDATE pos_signup_codes SET issued_at = (SELECT created_at FROM pos_customers WHERE phone = ?) WHERE code = ?', [SDT, maBill]);
+    // v27 (DANH-GIA-1): GET /danh-gia đòi `moi` có thật → bật mời đánh giá + lùi đơn mẫu 3 giờ (quá "mời sau N giờ" mặc định 2)
+    await datCaiDat('danh_gia_bat', '1'); await datCaiDat('danh_gia_link', 'https://g.page/r/hop-dong/review');
+    await db.run('UPDATE pos_orders SET created_at = ? WHERE code = ?', [new Date(Date.parse(getNow() + 'Z') - 3 * 3600000).toISOString().slice(0, 19), maDon]);
   };
 
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
