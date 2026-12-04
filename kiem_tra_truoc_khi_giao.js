@@ -220,7 +220,7 @@ nhom('C · BÁNH CÓC — chỉ được siết, không được nới');
 
 // C1 — fetch trần ngoài api.js. NGƯỠNG CHỈ ĐƯỢC GIẢM.
 // Dọn xong một file thì hạ số này xuống, không bao giờ tăng.
-const NGUONG_FETCH = 20; // 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
+const NGUONG_FETCH = 19; // 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
 {
   let n = 0;
   const theoFile = {};
@@ -503,6 +503,7 @@ chayBaiThat('cong_cu/thu_HD1.js');   // HD-1: hoá đơn bố cục mới + QR +
 chayBaiThat('cong_cu/thu_HDKH1.js');   // HD-KH-1: App KH xem hoá đơn đúng mẫu quầy + cach_tra / giu_vi / con_lai của đơn App
 chayBaiThat('cong_cu/thu_SAOLUU2.js');   // SAOLUU-2: khôi phục sao lưu tất cả hoặc không + phép chốt mọi bảng (database.js + nang_cap/) đều sao lưu
 chayBaiThat('cong_cu/thu_VIME1.js');   // VI-ME-1: chỉ trừ / giữ tài khoản mẹ khi khách đúng là con của mẹ đó (một hàm kiemTraMe)
+chayBaiThat('cong_cu/thu_NGHILE1.js');   // NGHI-LE-1: nghỉ từ–đến, ngày giờ đặc biệt, báo trước N ngày (máy chủ + màn + hợp đồng)
 chayBaiThat('cong_cu/thu_GIOVN1.js');   // GIO-VN-1: mọi giờ ghi / so / trả ra là giờ VN — quét chặn tái phạm, bước nâng cấp 012, so giờ quanh 00:00 / 07:00
 chayBaiThat('cong_cu/thu_SEPAY1.js');   // SEPAY-1: QR qua SePay (VietQR tự dựng + webhook HMAC-SHA256), công tắc CONG_QR, payOS dự phòng
 chayBaiThat('cong_cu/thu_CKNOIDUNG1.js');   // CK-NOIDUNG-1: nội dung CK mang số hoá đơn, giữ số lúc hiện QR, mã GD, tiền về muộn
@@ -895,6 +896,7 @@ chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệ
 chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
 chayBaiThat('cong_cu/thu_KHOSUALOAT1.js');   // KHO-SUA-LOAT-1: một đường sửa nguyên liệu / nhà cung cấp (lý do + so giá trị cũ + một giao dịch + nhật ký), quyền kho ở "Ai được làm gì", chỉ chủ quán lưu phân quyền, lô 0 đ không kéo giá về 0, ảnh nguyên liệu tự hạ chất lượng
 chayBaiThat('cong_cu/thu_KHOSUALOAT2.js');   // KHO-SUA-LOAT-2: "Đang có" sửa hàng loạt (chỉnh tồn nhiều dòng CÙNG giao dịch với ô thông tin, quyền chỉnh tay, 409 tồn đổi kèm id, chống bấm đôi), chọn tất cả dòng đang hiện, bấm "Tên" A→Z / Z→A
+chayBaiThat('cong_cu/thu_DANHGIA1.js');   // DANH-GIA-1: mời đánh giá Google (mặc định TẮT) — link Google, công tắc cần link, mời sau N giờ, 90 ngày / đã mở link không mời lại, thẻ tới "đã đánh giá", nhật ký chỉ chủ quán
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

@@ -1,7 +1,7 @@
 /**
  * POS System - Reward Catalog Routes (LOY-2a)
  * Kho quà đổi điểm — CRUD danh mục phần thưởng.
- * INERT: không đụng luồng bán/tiền. Đổi điểm thật (trừ điểm + đẻ voucher) là LOY-2b.
+ * INERT: không đụng luồng bán/tiền. Đổi quà thật ở utils/doiQua.js (DOI-DIEM-1: loại voucher | hien_vat + số "còn").
  *
  * TURSO: mọi database call dùng await.
  */
@@ -12,6 +12,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemMau, moTaVoucher } = require('../utils/voucherCode');
 const { loiGhi } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN
+const { LOAI_QUA } = require('../utils/doiQua');   // DOI-DIEM-1: voucher | hien_vat
 
 const router = express.Router();
 
@@ -76,24 +77,33 @@ router.get('/', authenticate, async (req, res) => {
 });
 
 // POST /api/pos/rewards  (tạo quà)
+// DOI-DIEM-1: quà hiện vật — số "còn" nguyên ≥ 0, không trị giá giảm (lưu 0); voucher — trị giá như cũ, con NULL (không đếm).
+// Số nguyên ≥ 0: số, hoặc chuỗi CHỈ gồm chữ số (ô nhập của màn gửi chuỗi) — " " / "0x10" / "1e2" không lọt qua Number().
+const conHopLe = (x) => (typeof x === 'number' || (typeof x === 'string' && /^\s*\d+\s*$/.test(x))) && Number.isSafeInteger(Number(x)) && Number(x) >= 0;
+const loiQua = (res, error) => res.status(400).json({ error, code: 'QUA_KHONG_HOP_LE' });
+
 router.post('/', authenticate, checkPermission('manage_promotions'), async (req, res) => {
   try {
     const { name, points_cost, discount_type, discount_value, max_discount, valid_days } = req.body;
+    const loai = req.body.loai == null ? 'voucher' : req.body.loai;
+    if (!LOAI_QUA.includes(loai)) return loiQua(res, 'Loại quà chỉ là voucher hoặc hiện vật');
+    const hienVat = loai === 'hien_vat';
     if (!name || !name.trim()) return res.status(400).json({ error: 'Vui lòng nhập tên quà' });
     const cost = parseInt(points_cost, 10);
     if (!Number.isFinite(cost) || cost < 1) return res.status(400).json({ error: 'Giá điểm phải ≥ 1' });
+    if (hienVat && !conHopLe(req.body.con)) return loiQua(res, 'Nhập số quà còn (số nguyên ≥ 0)');
     const type = discount_type === 'percent' ? 'percent' : 'fixed';
-    const value = Number(discount_value);
-    if (!Number.isFinite(value) || value <= 0) return res.status(400).json({ error: 'Trị giá giảm phải > 0' });
+    const value = hienVat ? 0 : Number(discount_value);
+    if (!hienVat && (!Number.isFinite(value) || value <= 0)) return res.status(400).json({ error: 'Trị giá giảm phải > 0' });
     if (type === 'percent' && value > 100) return res.status(400).json({ error: 'Phần trăm không vượt 100' });
     const days = parseInt(valid_days, 10);
     const validDays = (Number.isFinite(days) && days >= 1) ? days : 30;
 
     const result = await run(
       `INSERT INTO pos_reward_catalog (
-        name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, created_by, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-      [name.trim(), cost, type, value, Number(max_discount) || 0, validDays, req.user.username, getNow()],
+        name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active, created_by, created_at, loai, con
+      ) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+      [name.trim(), cost, type, value, hienVat ? 0 : Number(max_discount) || 0, validDays, req.user.username, getNow(), loai, hienVat ? Number(req.body.con) : null],
     );
     res.json({ success: true, id: Number(result.lastInsertRowid), message: 'Đã thêm quà' });
   } catch (err) {
@@ -115,14 +125,19 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
     const daysRaw = b.valid_days != null ? parseInt(b.valid_days, 10) : existing.valid_days;
     const days = (Number.isFinite(daysRaw) && daysRaw >= 1) ? daysRaw : existing.valid_days;
     const active = b.is_active != null ? (b.is_active ? 1 : 0) : existing.is_active;
+    // DOI-DIEM-1: loại KHÔNG đổi sau khi tạo (phiếu đã đổi bám loại); hiện vật sửa được "còn", không có trị giá giảm.
+    const hienVat = existing.loai === 'hien_vat';
+    if (hienVat && b.con != null && !conHopLe(b.con)) return loiQua(res, 'Số quà còn phải là số nguyên ≥ 0');
+    // con chỉ ghi khi thân CÓ gửi: đổi quà trừ con có điều kiện (doiQua.js) — ghi lại số đã đọc ở đầu hàm sẽ dựng lại món vừa đổi (soát vòng 1).
+    const con = hienVat && b.con != null ? Number(b.con) : null;
 
     if (!Number.isFinite(cost) || cost < 1) return res.status(400).json({ error: 'Giá điểm phải ≥ 1' });
-    if (!Number.isFinite(value) || value <= 0) return res.status(400).json({ error: 'Trị giá giảm phải > 0' });
+    if (!hienVat && (!Number.isFinite(value) || value <= 0)) return res.status(400).json({ error: 'Trị giá giảm phải > 0' });
     if (type === 'percent' && value > 100) return res.status(400).json({ error: 'Phần trăm không vượt 100' });
 
     await run(
-      `UPDATE pos_reward_catalog SET name=?, points_cost=?, discount_type=?, discount_value=?, max_discount=?, valid_days=?, is_active=?, updated_at=? WHERE id=?`,
-      [name, cost, type, value, maxD, days, active, getNow(), req.params.id],
+      `UPDATE pos_reward_catalog SET name=?, points_cost=?, discount_type=?, discount_value=?, max_discount=?, valid_days=?, is_active=?, con=COALESCE(?, con), updated_at=? WHERE id=?`,
+      [name, cost, type, value, maxD, days, active, con, getNow(), req.params.id],
     );
     res.json({ success: true, message: 'Đã cập nhật quà' });
   } catch (err) {

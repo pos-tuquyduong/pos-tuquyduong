@@ -49,6 +49,7 @@ const BANG = [
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
   ['Cài đặt quán', 'App khách hàng', '/settings?the=appKh', 'chi_chu_quan'],
+  ['Cài đặt quán', 'Đánh giá Google', '/settings?the=danhGia', 'chi_chu_quan'],   // DANH-GIA-1
 ];
 const NHOM_TEN = ['Khách & thẻ', 'Khuyến mãi', 'Nhân viên', 'Cài đặt quán'];   // GON-MENU-2 (chủ quán 01.12): bỏ khối "Tiền & báo cáo" — Báo cáo / Đối soát từ "Hôm nay", Hoàn tiền từ màn Đơn hàng
 const tatCa = () => true;                                     // chủ quán: mọi quyền
@@ -95,7 +96,7 @@ async function main() {
   k('A1d nhân viên thường: GON-MENU-1 — không còn nút nào không đòi quyền (Món / Khách hàng đã ở menu chính), mọi nhóm hết nút bị ẩn',
     bang(tenNut(luoi(khongQuyen)), []) && bang(luoi(khongQuyen).map((g) => g.ten), []));
   const ql = tenNut(luoi(QUAN_LY));
-  k('A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)', ql.includes('Giờ mở cửa') && ql.includes('Hạng thành viên') && !ql.includes('PIN chủ quán') && !ql.includes('App khách hàng'), ql.join('|'));
+  k('A1e quản lý: thấy nút theo quyền, KHÔNG thấy PIN chủ quán / App khách hàng (chỉ chủ quán)', ql.includes('Giờ mở cửa') && ql.includes('Hạng thành viên') && !ql.includes('PIN chủ quán') && !ql.includes('App khách hàng') && !ql.includes('Đánh giá Google'), ql.join('|'));   // DANH-GIA-1: Đánh giá Google cũng chỉ chủ quán
   k('A1f chủ quán thấy cả PIN chủ quán + App khách hàng', tenNut(day).includes('PIN chủ quán') && tenNut(day).includes('App khách hàng'));
   k('A1g GON-MENU-2: không còn nút Đối soát tiền / Hoàn tiền / Báo cáo doanh thu cho BẤT KỲ quyền nào (kể cả chủ quán); chỉ có view_reports + approve_refund → lưới trống',
     !tenNut(day).some((t) => ['Đối soát tiền', 'Hoàn tiền', 'Báo cáo doanh thu'].includes(t)) && !day.some((g) => g.ten === 'Tiền & báo cáo') && luoi(chiQuyen('view_reports', 'approve_refund')).length === 0);
@@ -218,7 +219,7 @@ async function main() {
   k('D1c /customers?phone=<SĐT> (GOI-1) vẫn mở đúng khách', /get\('phone'\)/.test(cu));
   k('D3a 3 ô Số dư · Điểm · Hạng + "hết hạn"', /Số dư/.test(cu) && /Điểm/.test(cu) && /Hạng/.test(cu) && /hết hạn/.test(cu));
   k('D3b nút Nạp tiền · Sửa thông tin · Thêm… và hai tab Đơn gần đây | Voucher', /Nạp tiền/.test(cu) && /Sửa thông tin/.test(cu) && /Thêm…/.test(cu) && /Đơn gần đây/.test(cu) && /Voucher/.test(cu));
-  k('D3c không khối nào biến mất: ViKhach · CapHang · MaDangNhapApp · ngày sinh CT-1a (luuNgaySinh) · đổi quà (doRedeem) · ghi chú + địa chỉ (handleSaveDetail) · người thân', /<ViKhach/.test(cu) && /<CapHang/.test(cu) && /<MaDangNhapApp/.test(cu) && /luuNgaySinh/.test(cu) && /doRedeem/.test(cu) && /handleSaveDetail/.test(cu) && /parent_name/.test(cu));
+  k('D3c không khối nào biến mất: ViKhach · CapHang · MaDangNhapApp · ngày sinh CT-1a (luuNgaySinh) · đổi quà (<DoiQua — DOI-DIEM-1) · ghi chú + địa chỉ (handleSaveDetail) · người thân', /<ViKhach/.test(cu) && /<CapHang/.test(cu) && /<MaDangNhapApp/.test(cu) && /luuNgaySinh/.test(cu) && /<DoiQua\b/.test(cu) && /handleSaveDetail/.test(cu) && /parent_name/.test(cu));
   k('D3d tab Đơn gần đây đọc qua ordersApi.list({ customer_phone }) — đường có sẵn, không fetch trần mới', /ordersApi\.list\(\{[^}]*customer_phone/.test(cu) && (cu.match(/\bfetch\s*\(/g) || []).length <= 2, String((cu.match(/\bfetch\s*\(/g) || []).length));
   k('D4 không có nút "Bán cho khách này" (làm ở TOPPING-1)', !/Bán cho khách này/.test(cu));
 

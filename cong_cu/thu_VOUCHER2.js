@@ -385,7 +385,10 @@ async function main() {
       JSON.stringify({ g, d }).slice(0, 300));
     await db.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_at) VALUES (?, 'earn', 500, 'thử', ?)`, [a.sdt, getNow()]);
     const qua = Number((await db.run("INSERT INTO pos_reward_catalog (name, points_cost, discount_type, discount_value, max_discount, valid_days, is_active) VALUES ('Quà V2', 200, 'fixed', 15000, 0, 20, 1)")).lastInsertRowid);
-    const r = await goi('POST', '/pos/loyalty/redeem', { phone: a.sdt, reward_id: qua });
+    // DOI-DIEM-1: đổi ở quầy qua cửa mới, khách nhập PIN (nhân viên gọi /redeem cũ không PIN → 400 — chủ quán Q2 03.12)
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [a.sdt, 'Khách V2']);
+    await require(path.join(MAY_CHU, 'utils', 'pinKhach.js')).datPin(a.sdt, '1357', '1357', { lanDau: true, viec: 'dat_quay', nguoi: 'thu' });
+    const r = await goi('POST', '/pos/loyalty/doi-qua', { phone: a.sdt, reward_id: qua, pin: '1357', ma_bam: 'v2-b2' });
     const g2 = r.data ? await grant(r.data.code) : null, d2 = r.data ? await mot('SELECT * FROM pos_discount_codes WHERE code = ?', [r.data.code]) : null;
     k('B2 đổi điểm vẫn trừ 200 điểm + đẻ mã 15.000 dùng 1 lần, hạn 20 ngày, grant nguon doi_diem, chia sẻ được', r.status === 200 && r.data.points_left === 300
       && !!g2 && g2.nguon === 'doi_diem' && Number(g2.point_tx_id) > 0 && Number(d2.discount_value) === 15000 && Number(d2.usage_limit) === 1

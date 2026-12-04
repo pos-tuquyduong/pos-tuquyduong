@@ -74,6 +74,7 @@ const NHOM_QUAN_LY = [
     { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
     { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: 'chi_chu_quan', tuKhoa: ['app', 'noi dung app'] },
+    { ten: 'Đánh giá Google', to: '/settings?the=danhGia', quyen: 'chi_chu_quan', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'] },   // DANH-GIA-1
   ] },
 ];
 

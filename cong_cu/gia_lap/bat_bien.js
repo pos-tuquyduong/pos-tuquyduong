@@ -210,22 +210,43 @@ const BAT_BIEN = {
       if (cu && String(r.created_at) < DIEM_KHI_THU_TU && so(r.diem) === diemDung(true, gCu)) return [];
       return [`đơn ${r.code}: ${so(r.diem)} điểm, đúng luật là ${dung}`];
     });
-    // LUOI-1 B1 — vế ĐỔI ĐIỂM (loyalty.js:124–219): mỗi dòng 'redeem' có đúng một quà trỏ tới (point_tx_id) và trừ đúng
-    // points_cost của quà; không có loại dòng điểm lạ. ĐIỂM HẾT HẠN: số dư = SUM các dòng còn hạn (loyalty.js:28–32), dòng
+    // LUOI-1 B1 — vế ĐỔI ĐIỂM (utils/doiQua.js doiQua — DOI-DIEM-1): mỗi dòng 'redeem' có đúng một quà trỏ tới (point_tx_id) và trừ đúng
+    // points_cost của quà; không có loại dòng điểm lạ. ĐIỂM HẾT HẠN: số dư = SUM các dòng còn hạn (BALANCE_SQL, utils/diemKhach.js), dòng
     // redeem không có hạn (trừ vĩnh viễn) — vế này soát TỪNG DÒNG, KHÔNG so số dư với tích − đổi (đổi xong mà phần tích hết hạn
     // thì số dư âm là đúng luật hiện tại). Ca điểm hết hạn rồi đổi: CHƯA KIỂM (giả lập chạy trong một ngày, không dòng nào hết hạn).
+    // DOI-DIEM-1: quà HIỆN VẬT không có voucher — quà trỏ tới là phiếu pos_doi_qua (loai hien_vat), giá = điểm ghi trên phiếu lúc đổi.
+    // Kho chưa có bảng phiếu (bước 050 bỏ qua khi chưa có kho quà; kho giả lập dựng tay) → không phiếu nào: redeem chỉ theo voucher, mọi dòng hoan_qua LỆCH.
+    const coPhieu = so((await q("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'pos_doi_qua'"))[0]?.n) > 0;
     const doi = await q(`SELECT t.id, t.customer_phone, t.points,
-        (SELECT COUNT(*) FROM pos_voucher_grants g WHERE g.point_tx_id = t.id) AS so_qua,
-        (SELECT r.points_cost FROM pos_voucher_grants g JOIN pos_reward_catalog r ON r.id = g.reward_id WHERE g.point_tx_id = t.id) AS gia
+        (SELECT COUNT(*) FROM pos_voucher_grants g WHERE g.point_tx_id = t.id)
+          ${coPhieu ? "+ (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : ''} AS so_qua,
+        COALESCE((SELECT r.points_cost FROM pos_voucher_grants g JOIN pos_reward_catalog r ON r.id = g.reward_id WHERE g.point_tx_id = t.id),
+          ${coPhieu ? "(SELECT d.diem FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : 'NULL'}) AS gia,
+        ${coPhieu ? "(SELECT d.customer_phone FROM pos_doi_qua d WHERE d.point_tx_id = t.id AND d.loai = 'hien_vat')" : 'NULL'} AS sdt_phieu
       FROM pos_point_transactions t WHERE t.type = 'redeem'`);
     for (const r of doi) {
       // Không quà trỏ tới thì gia = null → so() = 0 → điểm ≠ 0 vẫn lệch; vế `r.gia != null &&` thừa (soát vòng 3 lỗi 2), đã bỏ.
       // Vế số quà vẫn cần: dòng đổi 0 điểm không quà thì chỉ vế này bắt (ca tay riêng).
-      if (so(r.so_qua) !== 1 || so(r.points) !== -so(r.gia)) {
-        lech.push(`dòng đổi điểm #${r.id} (${r.customer_phone}): ${so(r.points)} điểm, ${so(r.so_qua)} quà trỏ tới, quà giá ${so(r.gia)} điểm`);
+      // Vế SĐT (soát vòng 3): phiếu hiện vật phải cùng SĐT với dòng điểm — vế voucher I12 đã so (sdt_tx).
+      if (so(r.so_qua) !== 1 || so(r.points) !== -so(r.gia) || (r.sdt_phieu != null && String(r.sdt_phieu) !== String(r.customer_phone))) {
+        lech.push(`dòng đổi điểm #${r.id} (${r.customer_phone}): ${so(r.points)} điểm, ${so(r.so_qua)} quà trỏ tới, quà giá ${so(r.gia)} điểm`
+          + (r.sdt_phieu != null && String(r.sdt_phieu) !== String(r.customer_phone) ? `, phiếu của ${r.sdt_phieu}` : ''));
       }
     }
-    const la = await q(`SELECT type, COUNT(*) AS n FROM pos_point_transactions WHERE COALESCE(type, '') NOT IN ('earn', 'redeem')
+    // DOI-DIEM-1 B5: dòng 'hoan_qua' (hoàn điểm quà quá hạn) hợp lệ khi ĐÚNG một phiếu pos_doi_qua trỏ tới (hoan_point_tx_id), cộng đúng điểm phiếu
+    // và cùng SĐT với phiếu (soát vòng 3).
+    const hoan = await q(coPhieu ? `SELECT t.id, t.customer_phone, t.points, (SELECT COUNT(*) FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS so_phieu,
+        (SELECT d.diem FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS diem,
+        (SELECT d.customer_phone FROM pos_doi_qua d WHERE d.hoan_point_tx_id = t.id) AS sdt_phieu
+      FROM pos_point_transactions t WHERE t.type = 'hoan_qua'`
+      : "SELECT id, customer_phone, points, 0 AS so_phieu, NULL AS diem, NULL AS sdt_phieu FROM pos_point_transactions WHERE type = 'hoan_qua'");
+    for (const r of hoan) {
+      if (so(r.so_phieu) !== 1 || so(r.points) !== so(r.diem) || String(r.sdt_phieu) !== String(r.customer_phone)) {
+        lech.push(`dòng hoan_qua #${r.id} (${r.customer_phone}): +${so(r.points)} điểm, ${so(r.so_phieu)} phiếu quà trỏ tới, phiếu ${so(r.diem)} điểm`
+          + `, phiếu của ${r.sdt_phieu ?? 'không ai'}`);
+      }
+    }
+    const la = await q(`SELECT type, COUNT(*) AS n FROM pos_point_transactions WHERE COALESCE(type, '') NOT IN ('earn', 'redeem', 'hoan_qua')
       AND NOT (COALESCE(type, '') = 'adjust' AND order_id IS NOT NULL) GROUP BY type`);   // P24 + NAP-1: 'adjust' gắn đơn = trừ điểm do huỷ / xoá / duyệt hoàn / đền bù / kết thúc gói
     return lech.concat(la.map((r) => `loại dòng điểm lạ "${r.type}": ${r.n} dòng`));
   },
@@ -275,9 +296,9 @@ const BAT_BIEN = {
   },
   // ── LUOI-1: lưới tiền/kho cho 4 lỗ NẶNG của AUDIT-1 (AU-G1/G2/G3) + AU-G4 ──
   // I12 (AU-G1) — mỗi quà đã đổi trỏ đúng dòng 'redeem' cùng SĐT trừ đúng giá quà; mã đẻ ra có loại / trị giá / trần giảm = quà
-  // (loyalty.js:179–183), dùng 1 lần. Hạn mã (valid_to) KHÔNG soát (tính từ ngày đổi — CHƯA KIỂM).
+  // (utils/voucherCode.js mauTuQua + phatVoucher), dùng 1 lần. Hạn mã (valid_to) KHÔNG soát (tính từ ngày đổi — CHƯA KIỂM).
   // So với quà HIỆN TẠI: chủ sửa quà sau khi đổi thì đỏ (không kịch bản nào sửa quà).
-  // Trần giảm + loại %: phía MÁY CHỦ CHƯA PHỦ (KB19 chỉ có quà cố định không trần — loyalty.js:183 bỏ trần / viết cứng 'fixed'
+  // Trần giảm + loại %: phía MÁY CHỦ CHƯA PHỦ (KB19 chỉ có quà cố định không trần — mauTuQua bỏ trần / viết cứng 'fixed'
   // vẫn xanh); vế trần thử bằng dữ liệu tay ±1 (soát vòng 3 lỗi 1, 4). Việc chia giả lập 2 lượt thêm quà % có trần.
   // VOUCHER-2 (Q5, chủ quán 11.11): phép trên GIỮ NGUYÊN cho grant nguồn 'doi_diem' (mặc định cột — mọi grant cũ / chèn tay không nguồn vẫn soát
   // như cũ). Grant nguồn khác (phatVoucher: khách mới, giới thiệu…) không có dòng điểm → soát: đúng 1 mã, dùng tối đa 1, KHÔNG trỏ dòng điểm nào.
