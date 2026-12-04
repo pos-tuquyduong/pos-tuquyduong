@@ -361,3 +361,37 @@ Ghi thêm (phiên chính): `viec/TU-THU-1/thu_khoa_mt.js` dùng `new Function` t
 cong_cu/thu_gia_lap.js cắt chayBaiThat) — không nhận đầu vào ngoài; là bài thử (loại trừ 11).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+Nguồn: lỗi 3 vòng soát (nguyên văn ở trên), nhật ký người gác (`.tu_chay_nhat_ky.jsonl`, các lần chặn có mã), đột biến LẠC, lệnh phải làm lại.
+
+**KHOÁ (đã làm, trong Phạm vi — mỗi cái có ca đỏ trước / đột biến):**
+1. Phép MT_SACH `thieuMtSach` trong `kiem_tra_truoc_khi_giao.js` + bài `viec/TU-THU-1/thu_khoa_mt.js` chạy kèm `npm test` — bài nạp gia_lap /
+   tu_thu chạy với môi trường máy (Replit có Secrets) làm npm test đỏ oan (soát 1 lỗi 2), quét nửa vời (soát 2 lỗi 5, soát 3 lỗi 3). 11 ca, 9 đột biến.
+2. M10: nguồn bộ kiểm không có chữ gọi chạy bài giả trong chú thích / chuỗi — chú thích làm C3f của thu_gia_lap đỏ, cổng đỏ (soát 3 lỗi 1).
+3. Kịch bản 00 bước 3 thử CHÍNH bộ công cụ (`buoc` tự kiểm đỏ, `choDo`, `choSo` cả số, `soTien` giữ dấu − / ô trống NaN) — hàm dùng chung
+   mới không có đột biến thì SỐNG (soát 2 lỗi 1–2, soát 3 lỗi 5). 5 đột biến.
+4. Ca R2 + BV-ra-xoa-thang: `--ra` vào thư mục có file lạ phải TỪ CHỐI (soát 1 lỗi 1 — `--ra .` từng xoá được gốc kho).
+
+**KHOÁ — đề xuất ngoài Phạm vi (máy không làm):**
+5. `cong_cu/thu_gia_lap.js` C3f: bỏ qua chú thích khi đếm lời gọi `chayBaiThat` (ca đỏ: chú thích `// chayBaiThat('x', y` trong nguồn giả phải
+   không thành "lệch"). Hôm nay chặn bằng M10 phía TU-THU-1; sửa gốc thì M10 thành thừa.
+6. Cổng `tu_chay/cong.js`: đòi `--day-du` ĐẠT trên commit cuối đổi `kiem_tra_truoc_khi_giao.js` (đọc số từ `trang_thai.md` + so SHA như A19) —
+   ca đỏ: vòng sửa 2 ghi "xanh" chỉ với npm test trong khi --day-du đỏ (soát 3 lỗi 2).
+
+**NGUYÊN TẮC (đề xuất thêm vào KHUON_LOI.md — ngoài Phạm vi, chat soát duyệt):**
+7. K4 — Sửa `kiem_tra_truoc_khi_giao.js` → grep MỌI bài ĐỌC NGUỒN nó (`grep -l "kiem_tra_truoc_khi_giao.js" cong_cu tu_chay`) và chạy lại từng
+   bài; chú thích cũng là nguồn mà phép tĩnh quét. Đã gây: TU-THU-1 vòng sửa 2 tránh C3 (cắt chayBaiThat) nhưng vấp C3f (đếm lời gọi trong chú thích).
+8. K4 — "Mọi lớp lỗi / mọi chỗ" phải grep theo HÀNH VI (class lỗi, `alert-danger`, style đỏ), không theo một mẫu tên; viết chữ "mọi" thì kèm lệnh
+   grep đã chạy và GIỚI HẠN. Đã gây: `khongDo` mù `.kho-loi` (soát 1), rồi mù `.login-error` / `.alert-danger` (soát 2).
+9. K3 — Vá lỗi soát bằng một HÀM DÙNG CHUNG mới (vd `choSo`, tự kiểm trong `buoc`) → chính hàm đó phải có đột biến "vô hiệu / luôn qua";
+   phủ các chỗ gọi chưa đủ. Đã gây: vòng sửa 1 chỉ đột biến hằng `LOP_LOI`, soát 2 gỡ hẳn dòng tự kiểm vẫn 74/74.
+   (Lời dặn K1 "chạy --day-du / cong.js chay rồi mới viết xanh" ĐÃ có ở bổ sung 11.11 — lần này vẫn sót → chuyển thành KHOÁ 6, đề xuất bỏ lời dặn khi KHOÁ 6 xong.)
+
+**BỎ (một lần):**
+10. Mẫu dò đột biến sinh bằng `repr()` thừa dấu `\` → LẠC (dot_bien tự báo LẠC, không lọt; sửa mẫu, chạy lại riêng: BẮT).
+11. Ghi file tạm ra ngoài thư mục nháp (G0-NGOAI) — gõ sai đường dẫn một lần.
+12. Người gác chặn `$'…'` / `\"` trong heredoc Python (B-PHANTICH), `while` (B-CHUONGTRINH), `cd` giữa lệnh (B-CD-VITRI), cụm bí mật trong lệnh
+    (B-BIMAT-CHU) — luật đã có, đã làm theo: viết script Python vào nháp rồi chạy, sửa file có cụm bí mật bằng Edit / commit trước khi chạy.
+
+**Dọn:** không đề xuất xoá lời dặn nào khác. KHUON_LOI.md / CLAUDE.md máy không sửa.
