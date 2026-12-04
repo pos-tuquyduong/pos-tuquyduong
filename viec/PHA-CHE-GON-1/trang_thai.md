@@ -42,3 +42,43 @@ KHÔNG ĐẠT (lỗi nhẹ–vừa, không đụng tiền / server; còn một l
 - Lỗi 4 → `ke_hoach.md` sửa. Lỗi 3 → mục dưới. Đơn giản: bỏ tham số `cls`, bỏ `loi: () => 0` ở bài thử. Giữ `.kho-so-nhap` (có màn khác dùng; ghi ở Phát hiện).
 - Chưa làm (cần chủ quán chốt, không tự quyết): bảng "kho có" trong Sổ cách pha; đổi chữ nút "Thêm công thức →".
 - Bằng chứng đỏ → xanh của ba ca mới: `bang_chung_do.txt` mục "Vòng sửa 1".
+
+## Kết quả chạy (trên cây `22898733`, sạch, sau vòng sửa 1 — chỉ ghi điều ĐÃ thấy)
+- `node cong_cu/thu_PHACHEGON1.js`: 77/77 (đối chứng bản chưa đột biến: XANH · 77 · 0).
+- `python3 viec/PHA-CHE-GON-1/dot_bien.py`: TỔNG 77 đột biến · BẮT 77 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `npm test -- --day-du`: PASS 170 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ của kho, không phải của việc này).
+- `node tu_chay/cong.js chay . dd64334^ HEAD viec/PHA-CHE-GON-1`: **✓ CỔNG CHẠY ĐẠT**, kèm một CẢNH BÁO A16 đã giải thích: bài `thu_PHACHEGON1.js` trên cây gốc in 37 ca (≠ 77 ở head)
+  vì `phaCheGon.js` chưa có trên gốc nên 40 ca không chạy được; số ca đỏ trên gốc ghi ở `bang_chung_do.txt`.
+- `git diff dd64334^ HEAD --stat -- server` rỗng (máy chủ không đổi). Nhánh đã đẩy lên `origin/viec/PHA-CHE-GON-1`.
+
+## Báo cáo
+```
+VIỆC:        PHA-CHE-GON-1 — Kho › Pha chế gọn: thẻ món xếp theo việc cần làm, hộp "Công thức & cách pha" nhân theo số nhập, tab "Sổ cách pha"
+ĐÃ SỬA:      client/src/pages/Kho/phaCheGon.js (MỚI, 61 dòng — phần tính thuần: chiaNhom, tuDien, tenThieu, bangNhan, locSo…)
+             client/src/pages/Kho/PhaChe.jsx (viết lại, ~180 dòng — ba nhóm, thẻ món, bỏ ô tick, hộp nhân, nút Sổ cách pha)
+             client/src/components/CachPha.jsx (HopCachPha thêm tham số `bang = null`, lời gọi cũ không đổi) · useCachPha.js (trả thêm ds/theoId/theoTen)
+             client/src/pages/Kho/index.jsx (truyền moTab + quanLy) · kho.css (thêm .kho-pc-*, bỏ .kho-dong-mon/.kho-ten-mon) · client/dist/** (build lại)
+             cong_cu/thu_PHACHEGON1.js (MỚI, 77 ca) · kiem_tra_truoc_khi_giao.js (THÊM một dòng chayBaiThat) · thu_KHOGON2.js A1c/A2k/A3g/A4l + thu_HUONGDANPHA1.js A2p/A2p2 (sửa theo hành vi đã duyệt)
+BÀI THỬ:     chạy trên cây gốc dd64334 → ĐỎ: 29 ca hỏng (B1i–k, B2a–e, B3c, B4h–n, B5, B6e, CSS, index…; 8 ca xanh là ca bảo vệ luồng hợp lệ); thu_KHOGON2 4 ca đỏ, thu_HUONGDANPHA1 2 ca đỏ
+             sau khi vá → XANH 77/77; đột biến 77/77 BẮT; --day-du PASS 170 · FAIL 0; cổng cong.js ĐẠT. Vòng sửa 1: ba ca mới B1d2, B1u, B2h đỏ trên bản trước, xanh sau
+ĐÃ RÀ K4:    grep HopCachPha / NutCachPha / useCachPha khắp client/src → 3 chỗ dùng ngoài Pha chế (DonApp.jsx:98, KhungChonMon.jsx:50, BanHangMoi.jsx:64) giữ đúng chữ ký cũ
+             grep toiDaNhap / vuot / kho-dong-mon / kho-ten-mon / checkbox ô tick → không còn dấu vết; `.kho-so-nhap` giữ vì KhoiCongThuc.jsx còn dùng
+CHƯA KIỂM:   B8 — thử tay trên điện thoại của chủ quán (máy không bấm được màn thật); GET /kho/pha-che trên dữ liệu thật của quán; hành vi lưới thẻ trên màn hẹp thật (chỉ kiểm chuỗi CSS)
+             "Thêm công thức →" mới tới đúng TAB, chưa tới đúng món (SanPham.jsx ngoài Phạm vi); Sổ cách pha chưa có cột "kho có" (cần chủ quán chốt); đổi tab mất số đã nhập (như hôm nay)
+             /kho/cach-pha lỗi thì món hiện "Chưa có cách pha" (nhẹ); hai đột biến cũ của HUONG-DAN-PHA-1 (BV-NUT-PHA-CHE, VS-NUT-PHA-CHE-SAI-ID) không còn khớp neo (thư mục việc khác)
+GIT:         22898733 PHA-CHE-GON-1: ghi bao cao soat + vong sua 1, sua ke hoach, bang chung
+             29fb108c PHA-CHE-GON-1: ca B1d2 B1u B2h + dot bien cho loi soat vong 1   (git log --oneline -2 trước commit ghi báo cáo này)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở "## Bài học" bên dưới
+```
+Nghiệm thu: B1 đủ trừ vế "đúng món" (ghi Phát hiện) · B2 đủ · B3 đủ · B4 đủ · B5 có (hộp Sổ không có bảng "kho có", ghi Phát hiện) · B6 đủ · B7 đủ (cổng ĐẠT) · B8 chờ chủ quán.
+
+## Bài học
+- KHOÁ 1: bài "nhóm theo giá trị ô nhập" phải có ca phát lại thao tác "xoá ô → gõ lại" (B1d2 hàm, B1u mount) — soát bắt được lỗi thẻ nhảy nhóm giữa lúc gõ.
+- KHOÁ 2: dòng báo "đủ" xanh phải kiểm `toi_da > 0`, kho hết thì đỏ (B2h + đột biến BV-KHO-HET-DO).
+- NGUYÊN TẮC 1: xoá một hàm / phép (toiDaNhap, "vượt") thì grep `ke_hoach.md` và `trang_thai.md` tìm tên đó cùng lúc (soát bắt kế hoạch còn ghi hàm đã bỏ).
+- NGUYÊN TẮC 2: khung bài thử giả lập hook dùng chung một trạng thái — mỗi nhóm ca phải dựng màn riêng, đừng dùng lại một màn đã bấm.
+- NGUYÊN TẮC 3: đột biến `>=` đứng cạnh dung sai (SAI_SO) là tương đương — đột biến vào chính dung sai (bỏ / nới) và thêm ca số thực (0,1 × 3 so 0,3).
+- BỎ 1: kho git "nông" trong container làm ba bài (BH2, SAOLUUDEM1, NDAPI1) đỏ oan — chạy `git fetch --unshallow` trước khi chạy `--day-du`.
+- BỎ 2: không thêm quy tắc mới vào KHUON_LOI.md (bài học trên là ca cụ thể, đã có ca thử khoá).
+
+HEAD ĐÃ KIỂM: 22898733 + commit này
