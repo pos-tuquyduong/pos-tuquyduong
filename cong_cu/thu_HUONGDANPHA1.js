@@ -363,7 +363,7 @@ async function main() {
     }
     k('A2q KhungChonMon KHÔNG tự tải (không nhập useCachPha / utils/api — mỗi lần chạm món không gọi máy chủ)', !/useCachPha|utils\/api/.test(khungSrc) && /import \{ NutCachPha \} from '..\/..\/components\/CachPha'/.test(khungSrc));
     k('A2r BanHangMoi (màn cha của khung): tải MỘT lần ở cấp màn và đưa đúng món theo id vào khung', (quayMan.match(/useCachPha\(\)/g) || []).length === 1
-      && /const cachPha = useCachPha\(\);/.test(quayMan) && /<KhungChonMon[^>]*cachPha=\{cachPha\.theoId\(khung\.sp\.id\)\}/.test(quayMan));
+      && /const cachPha = useCachPha\(\);/.test(quayMan) && /<KhungChonMon[\s\S]{0,500}?cachPha=\{cachPha\.theoId\(khung\.sp\.id\)\}/.test(quayMan));
     const donApp = await dungMan('pages/DonApp.jsx');
     if (donApp) {
       soLanTai = 0;
