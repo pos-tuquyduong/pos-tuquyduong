@@ -84,4 +84,10 @@ Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi 
   Hợp đồng /api/kh trên main hiện là v32; ghi v33 tạm, chat đánh lại số lúc gộp (sau XOA-TK-1 / THONG-BAO-1 / WALLET-1 / DONG-Y-1 tối CN 06).
 - **Câu 3:** thêm 4 file vào Phạm vi (ở trên): server/routes/orders.js, server/utils/donApp.js, server/utils/giuCho.js, server/utils/donThu.js — chỉ phần phục vụ B1 / B3 / C1 / dọn dữ liệu thử,
   KHÔNG đổi đường tiền khác. Màn "Giao hàng" (`/giao-hang`) nằm trong client/src/pages/** — đã có trong Phạm vi.
-- **Câu 1:** chờ chủ quán (chat hỏi loại mã + chạy thử). Chưa làm code tới khi có dòng trả lời Câu 1 ở đây.
+- **Câu 1 (chủ quán 18:36: mã có thể giảm cố định HOẶC %, dùng một lần HOẶC nhiều lượt — A2 đã có hai kiểu lượt):** làm A + B ghép, KHÔNG chờ chạy thử Ahamove:
+  - Mỗi mã / lô mã khi thêm có kiểu giảm chủ quán khai: "giảm X đồng" hoặc "giảm Y %, tối đa Z đồng" (bắt buộc một trong hai; số nguyên đồng).
+  - Báo phí: hỏi estimates KHÔNG mã và CÓ mã. Hai số khác nhau (phí có mã < phí không mã) → số giảm = chênh Ahamove báo (phương án A). Bằng nhau / phản hồi thiếu số →
+    số giảm = số chủ quán khai tính trên phí gốc (phương án B). Ghi vào đơn nguồn số giảm (`ahamove` / `khai`) để Đối soát tách.
+  - Gọi xe: ghi phí Ahamove thật của chuyến; lệch so với số đã giảm cho khách → khách KHÔNG trả thêm, quán bù, Đối soát dòng "quán bù mã" (B4). Mã bị Ahamove báo lỗi → mã kế (B2).
+  - Ca thử phải có: chênh A > 0; A = 0 → B cố định; A = 0 → B % chạm trần Z và dưới trần; phí gốc < X (số giảm không vượt phí gốc, không âm); lệch lúc gọi xe.
+  - Hành vi `promo_code` thật của Ahamove ghi CHƯA KIỂM; chủ quán thử tay trên tài khoản thật sau khi gộp.
