@@ -56,6 +56,15 @@ DT_BANG = "  'pos_ma_ahamove_dung',   // GIAO-MA-1"
 GIAM_KHACH = "giam_khach: tong((x) => (x.status === 'completed' && x.che_do_aha === 'cho_khach' ? Number(x.giam_aha || 0) : 0)),"
 TOM_TAT = "  if (!(await docCaiDat()).ma_bat) return null;\n  const con = await conLuotMa();"
 DA = 'server/utils/donApp.js'
+NGUONG_TIEN = "await giaoHang.maChoDon(baoPhiGiao, subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher,"
+LIST_CHENH = "chenh: c.phi_that == null ? c.chenh : chenhRieng(c),"
+QUAN_BU_DS = "quan_bu: tong((x) => (daChay(x) ? Math.max(0, chenhRieng(x)) : 0)),"
+GHI_NGUON = "ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null"
+THEO_AHA = "theo_ahamove: ds.filter((x) => x.nguon_giam === 'ahamove').length,"
+THEO_KHAI = "theo_khai: ds.filter((x) => x.nguon_giam === 'khai').length,"
+TOM_TAT_CON = "  if (!(await docCaiDat()).ma_bat) return null;\n  const con = await conLuotMa();"
+CUA_NHIEU = "router.post('/ma-aha/nhieu-luot', authenticate, chiQuanLy,"
+HAN_THAT = "!Number.isNaN(ngay.getTime()) && "
 
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -119,6 +128,18 @@ DOT_BIEN = [
                                          "const conLuotMa = async () => Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE 1 = 1 OR ${DUNG_DUOC}`", 1)], r'✗ A2 hai mã hết hạn không tính còn'),
   ('VS-doi-soat-khach-dem-ca-quan-giu', [(GH, GIAM_KHACH, "giam_khach: tong((x) => (x.status === 'completed' ? Number(x.giam_aha || 0) : 0)),", 1)], r'✗ B3 Đối soát quán giữ'),
   ('VS-doi-soat-khach-dem-don-chua-xong', [(GH, GIAM_KHACH, "giam_khach: tong((x) => (x.che_do_aha === 'cho_khach' ? Number(x.giam_aha || 0) : 0)),", 1)], r'✗ S2 Đối soát: đơn cho khách đã huỷ'),
+  # soát vòng 3 — ngưỡng theo từng thành phần giảm; quyền; chênh thường từng chỗ gọi; nguồn giảm; hạn
+  ('VS-nguong-bo-hang', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace(' - tierDiscountAmount', ''), 1)], r'✗ S3 ngưỡng sau HẠNG'),
+  ('VS-nguong-bo-voucher-mon', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace(' - giamVoucher', ''), 1)], r'✗ S3 ngưỡng sau VOUCHER MÓN'),
+  ('VS-nguong-bo-flash', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace(' - flashDiscountAmount', ''), 1)], r'✗ S3 ngưỡng sau FLASH'),
+  ('BV-nhieu-luot-cua', [(RT, CUA_NHIEU, "router.post('/ma-aha/nhieu-luot', authenticate,", 1)], r'✗ S3 nhân viên thường thêm'),
+  ('VS-the-giao-hang-chenh-tho', [(GH, LIST_CHENH, "chenh: c.chenh,", 1)], r'✗ S3 quán giữ \+ voucher ship'),
+  ('VS-doi-soat-quan-bu-tho', [(GH, QUAN_BU_DS, "quan_bu: tong((x) => (daChay(x) ? Math.max(0, Number(x.chenh || 0)) : 0)),", 1)], r'✗ S3 quán giữ \+ voucher ship'),
+  ('BV-chuyen-khong-ghi-nguon', [(GH, GHI_NGUON, "ma?.giam ?? null, null, ma?.che_do ?? null", 1)], r'✗ S3 nguồn giảm'),
+  ('VS-doi-soat-theo-ahamove', [(GH, THEO_AHA, "theo_ahamove: ds.filter((x) => x.nguon_giam === 'khai').length,", 1)], r'✗ S3 nguồn giảm'),
+  ('VS-doi-soat-theo-khai', [(GH, THEO_KHAI, "theo_khai: ds.filter((x) => x.nguon_giam === 'ahamove').length,", 1)], r'✗ S3 nguồn giảm'),
+  ('BV-dai-sap-het-cat-1000', [(GH, TOM_TAT_CON, "  if (!(await docCaiDat()).ma_bat) return null;\n  const con = (await docKhoMa({ role: 'staff' })).ds.reduce((t, x) => t + (x.dung_duoc ? x.con : 0), 0);", 1)], r'✗ S1 kho 1.002'),
+  ('BV-han-ngay-khong-co', [(GH, HAN_THAT, "", 1)], r'✗ S3 hạn "2099-13-45"'),
   # B4 — gọi xe: mã hỏng → quán bù
   ('BV-thu-lai-khong-ma', [(GH, THU_LAI, "throw e;", 1)], r'✗ B4 báo phí nhận mã'),
   ('VS-thu-lai-moi-loi', [(GH, THU_LAI, "if (!maKm) throw e;", 1)], r'✗ B4 Ahamove BẬN lúc tạo chuyến'),
