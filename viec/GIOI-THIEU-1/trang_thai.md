@@ -19,3 +19,8 @@ QUYET_DINH 10.11.
 
 ## Câu hỏi
 Xem `ke_hoach.md` mục 8 (Q1–Q4) — mỗi câu đã có đề xuất của máy; chat / chủ quán chỉ cần xác nhận hoặc đổi.
+
+## Sự cố sau bước 3 — bộ kiểm đỏ vì kho nông (04.12)
+- Stop hook báo `npm test` đỏ 3 phép (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — nguyên nhân: kho mở dạng nông (`git rev-parse --is-shallow-repository` = true),
+  thiếu commit cũ (`fatal: bad revision 'cbbb809..HEAD'`). Không do việc này (chỉ đổi `viec/GIOI-THIEU-1/`).
+- Xử lý theo bước 1.3: `git fetch -q --unshallow origin viec/GIOI-THIEU-1` → kho đủ lịch sử → `npm test`: PASS 165 · FAIL 0 · CẢNH BÁO 1.
