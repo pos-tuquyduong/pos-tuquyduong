@@ -132,3 +132,4 @@ HEAD ĐÃ KIỂM: 2f7ea630
 - Chạy lại trên bản ghép: thu_DANHGIA1 77 · 0; thu_GIAODIEN2 111 · 0; thu_GONMENU1 79 · 0; thu_GONMENU2 63 · 0; thu_HOPDONG_KH 134 · 0; thu_GIAOMATAI1 59 · 0; thu_NGHILE1 159 · 0.
 - --day-du trên bản ghép đủ 5 việc (NGHI-LE-1 + GIAO-MA-TAI-1 + DANH-GIA-1 + HO-SO-2 + P17): PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
 - dot_bien.py chưa chạy lại sau khi đổi số v27 → v29.
+HEAD ĐÃ KIỂM: 3c943a31
