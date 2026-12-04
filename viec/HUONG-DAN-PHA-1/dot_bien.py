@@ -82,6 +82,11 @@ DOT_BIEN = [
   ('BV-ARIA-MODAL', [(CPJ, ' aria-modal="true"', "", 1)], r'✗ A2y '),
   ('BV-NUT-DONG-HOP', [(CPJ, "dong={() => setMo(false)}", "dong={() => {}}", 1)], r'✗ A2v '),
   # ── Hook tải (useCachPha.js) ──
+  ('VS-HOOK-DEPS-BO', [(UC, "}, []);", "});", 1)], r'✗ A2(s|z2) '),
+  ('BV-HOOK-CON', [(UC, "if (con) setDs(r.mon || []);", "setDs(r.mon || []);", 1)], r'✗ A2z3 '),
+  ('BV-HOOK-DON-DEP', [(UC, "return () => { con = false; };", "", 1)], r'✗ A2z3 '),
+  ('BV-IMPORT-MAN-CHA', [(BM, "import { useCachPha } from '../../components/useCachPha';", "", 1)], r'✗ A2r '),
+  ('VS-DON-APP-DANH-SACH-DEN', [(DA, "d.tien_trinh === 'da_tra' || d.tien_trinh === 'dang_lam'", "d.tien_trinh !== 'xong'", 1)], r'✗ A2o '),
   ('BV-TAI-DANH-SACH', [(UC, "if (con) setDs(r.mon || []);", "if (con) setDs([]);", 1)], r'✗ A2[op] '),
   ('VS-TIM-DAU-TIEN', [(UC, "theoId: (id) => ds.find((m) => m.id === Number(id)) || null", "theoId: () => ds[0] || null", 1)], r'✗ A2p '),
   ('VS-TIM-TEN-DAU-TIEN', [(UC, "theoTen: (ten) => ds.find((m) => m.ten === ten) || null", "theoTen: () => ds[0] || null", 1)], r'✗ A2o '),
