@@ -992,16 +992,22 @@ nhom('S · GIẢ LẬP QUẦY (TU-CHAY-4) — một ngày bán hàng trên máy 
 // xoá kịch bản cũ.
 const MT_SACH = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT)$/.test(k)));
 chayBaiThat('cong_cu/tu_thu/thu_tu_thu.js', MT_SACH);   // TU-THU-1: khung bộ tự thử (KHÔNG mở trình duyệt) — gia_lap trao máy main({ thuMuc }), khoá mạng, Ahamove / ngân hàng giả, báo cáo; bộ trình duyệt chạy tay
+chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
-// MỌI chỗ file này nhắc tới một bài require gia_lap/chay.js hoặc tu_thu/chay.js (gọi thẳng, mảng của vòng for, …) phải đúng dạng
-// chayBaiThat('<bài>', MT_SACH — nhắc ở dạng khác là FAIL. Không theo hàm phụ, không theo nạp lồng quá một tầng. Phép KHÔNG đặt trong
-// chayBaiThat: cong_cu/thu_gia_lap.js [C3] cắt nguyên hàm đó ra chạy. Bài thử: viec/TU-THU-1/thu_khoa_mt.js (cắt hàm giữa hai mốc).
+// Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép
+// hoặc huyền) mà require gia_lap/chay.js hoặc tu_thu/chay.js phải là đối số đầu, đối số hai là MT_SACH — dạng khác là FAIL. GIỚI HẠN: dòng
+// không có chữ chayBaiThat — phép tĩnh đọc file, mảng bài xuống dòng — không xét; không theo hàm phụ, không theo nạp lồng quá một tầng.
+// Phép KHÔNG đặt trong hàm chạy bài: cong_cu/thu_gia_lap.js [C3] cắt nguyên hàm đó ra chạy; [C3f] đếm mọi chữ "chayBaiThat" + "(" của
+// file này là một lời gọi — chú thích / chuỗi ở đây KHÔNG viết liền hai chữ đó. Bài thử: viec/TU-THU-1/thu_khoa_mt.js (cắt hàm giữa hai mốc).
 // MT-SACH-KHOA: bat
 function thieuMtSach(nguon, goc) {
-  const napGiaLap = (bai) => { try { return /require\([^\n]*(gia_lap|tu_thu)[^\n]*chay(\.js)?['"]/.test(fs.readFileSync(path.join(goc, bai), 'utf8')); } catch { return false; } };
-  return [...nguon.matchAll(/'((?:cong_cu|tu_chay)\/[^'\n]+\.js)'/g)]
-    .filter((m) => napGiaLap(m[1]) && !(nguon.slice(m.index - 12, m.index) === 'chayBaiThat(' && /^'[^']+',\s*MT_SACH\b/.test(nguon.slice(m.index))))
-    .map((m) => m[1]);
+  // require THẬT: không có dấu nháy nào đứng trước nó trên dòng (chữ require trong chuỗi dữ liệu giả của một bài thử không tính)
+  const napGiaLap = (bai) => { try { return /^[^'"`\n]*\brequire\([^\n]*(gia_lap|tu_thu)[^\n]*chay(\.js)?['"]/m.test(fs.readFileSync(path.join(goc, bai), 'utf8')); } catch { return false; } };
+  const goi = 'chayBaiThat' + '(';
+  return nguon.split('\n').filter((dong) => dong.includes('chayBaiThat')).flatMap((dong) =>
+    [...dong.matchAll(/(['"`])((?:cong_cu|tu_chay|viec)\/[^'"`\n]+\.js)\1/g)]
+      .filter((m) => napGiaLap(m[2]) && !(dong.slice(m.index - goi.length, m.index) === goi && /^(['"`])[^'"`]+\1,\s*MT_SACH\b/.test(dong.slice(m.index))))
+      .map((m) => m[2]));
 }
 // MT-SACH-KHOA: het
 {
