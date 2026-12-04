@@ -122,7 +122,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui]);
     const id = Number(ins.lastInsertRowid);
     // GIAO-MA-1: phiên GIỮ lượt mã Ahamove của đơn (số tiền phiên đã trừ mã) — hết lượt (người khác vừa giành) thì không tạo phiên, khách tính phí lại.
-    if (tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien(tx, id, tinh.chiTiet.ma_aha_id))) {
+    if (tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien(tx, id, tinh.chiTiet.ma_aha_id, tinh.chiTiet.che_do_aha))) {
       return { huy: true, ...loi(409, 'MA_AHA_DA_HET', giaoHang.LOI_BAO_PHI.MA_AHA_DA_HET) };
     }
     const so = cach === 'payos' || kenh === 'APP' ? await capSoHoaDon(tx, { kenh: kenh === 'APP' ? 'APP' : 'HD', phienId: id, now }) : null;
