@@ -16,6 +16,9 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 - `client/dist` dùng bản đã có trong git (Express phục vụ thẳng — đúng thứ quầy chạy); đột biến client dựng lại dist TRONG bản sao.
 
 ## Kết quả
+- Sau vòng sửa 1: `npm test` PASS 162 · FAIL 0 · CẢNH BÁO 1 (thêm phép MT_SACH); bộ tự thử 3 lần 74 / 74 · 57 · 58 · 57 s; bài khung 10/10
+  (gốc 0/10); công cụ + kịch bản ≈ 913 dòng (chay.js 255, kịch bản 544) — vượt ~900 khoảng 13 dòng do khoá `--ra`, `choSo`, tự kiểm đỏ.
+- Trước vòng sửa (giữ để so):
 - `npm test`: PASS 161 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn) — có thêm `bài chạy thật cong_cu/tu_thu/thu_tu_thu.js xanh`.
 - `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 165 · FAIL 0 · CẢNH BÁO 1 (giả lập cha/con chạy như cũ với chay.js mới).
 - Bộ tự thử 3 lần liền (sau vòng bịt đường song song): 73 / 73 bước · 53 s · 53 s · 52 s (A5, ≤ 15 phút). Trước đó 72 / 72 · 57 · 55 · 55 s.
@@ -36,7 +39,9 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 | chữ ký tin báo có giờ | VS-ky-thieu-gio | ✗ B1 |
 | thoát HTML lý do hỏng | BV-thoat-html-ly-do | ✗ R1 |
 | gia_lap main trả đủ { goc, ctx, db } | VS-main-thieu-db | ✗ G1 |
-Kết quả: TỔNG 11 · BẮT 11 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 73/73, khung 9/9). Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
+| `--ra` thư mục có file lạ → TỪ CHỐI, không xoá (vòng sửa 1) | BV-ra-xoa-thang | ✗ R2 |
+| phép "không đỏ" thấy MỌI lớp lỗi của client (vòng sửa 1) | VS-khong-do-chi-thong-bao | ✗ 00_chan_mang [may_tinh] · phép "không đỏ" |
+Kết quả (sau vòng sửa 1): TỔNG 13 · BẮT 13 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 74/74, khung 10/10). Trước vòng sửa: 11/11, đối chứng 73/73 · 9/9. Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
 
 ## Soát kế hoạch
 Agent phụ (chỉ đọc) soát 4 câu: không ra ngoài Phạm vi / Cấm; không có cách ngắn hơn rõ rệt; thiếu bằng chứng A3 "máy cát chat POS" (→ CHƯA KIỂM) và
