@@ -31,3 +31,8 @@ Chi tiết + đề xuất ở `ke_hoach.md` mục 6. Tóm tắt:
 
 ## Dừng
 - Phiếu "Chờ duyệt kế hoạch" → dừng sau bước 3. Chưa viết bài thử, chưa sửa code.
+
+## Bộ kiểm (Stop hook)
+- Lần đầu ĐỎ 3 bài (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1) vì kho NÔNG: `git log cbbb809..HEAD` → bad revision. Không do việc này (chỉ đổi file `viec/QUA-TANG-1/`).
+- Xử lý theo /lam-viec bước 1.3: `git fetch -q --unshallow origin viec/QUA-TANG-1` (chỉ tải lịch sử) → `npm test`: PASS 165 · FAIL 0 · CẢNH BÁO 1
+  (cảnh báo cũ: route GET có lệnh ghi ở `server/routes/packages.js:196` — file không đụng).
