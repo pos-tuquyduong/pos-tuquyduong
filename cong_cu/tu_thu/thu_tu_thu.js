@@ -119,6 +119,27 @@ async function main() {
     dung(fs.readFileSync(path.join(ra, 'index.html'), 'utf8').includes('<h1 class="xanh">'), 'đủ bước mà tiêu đề không xanh');
   });
 
+  await ca('R2', 'thư mục báo cáo --ra: có file lạ → TỪ CHỐI, file còn nguyên; chưa có / rỗng → tạo; báo cáo cũ (có dấu) → dọn sạch rồi tạo lại', async () => {
+    const { datThuMucBaoCao, DAU_BAO_CAO } = require(path.join(TU, 'chay.js'));
+    const la = path.join(tam, 'ra_la');
+    fs.mkdirSync(la);
+    fs.writeFileSync(path.join(la, 'quan_trong.txt'), 'x');
+    let loi = '';
+    try { datThuMucBaoCao(la); } catch (e) { loi = e.message; }
+    dung(/KHÔNG xoá/.test(loi), 'không từ chối thư mục có file lạ: ' + (loi || 'đi qua'));
+    dung(fs.existsSync(path.join(la, 'quan_trong.txt')), 'file của người dùng bị xoá');
+    const moi = path.join(tam, 'ra_moi');
+    datThuMucBaoCao(moi);
+    dung(fs.existsSync(path.join(moi, 'anh')) && fs.existsSync(path.join(moi, DAU_BAO_CAO)), 'thư mục mới thiếu anh/ hoặc dấu');
+    fs.writeFileSync(path.join(moi, 'anh', 'cu.png'), 'x');
+    datThuMucBaoCao(moi);
+    bang([], fs.readdirSync(path.join(moi, 'anh')), 'ảnh cũ sau khi dọn');
+    const rong = path.join(tam, 'ra_rong');
+    fs.mkdirSync(rong);
+    datThuMucBaoCao(rong);
+    dung(fs.existsSync(path.join(rong, DAU_BAO_CAO)), 'thư mục rỗng không nhận');
+  });
+
   await ca('K1', 'kịch bản: mỗi file "<số>_<tên>.js" xuất chay(); khung chỉ máy tính 1280 / điện thoại 390; đủ màn phiếu A2; có kịch bản chạy trên điện thoại', async () => {
     const tep = fs.readdirSync(path.join(TU, 'kich_ban')).filter((f) => f.endsWith('.js'));
     const khung = new Set();
