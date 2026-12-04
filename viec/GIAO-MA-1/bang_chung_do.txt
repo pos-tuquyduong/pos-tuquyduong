@@ -10,3 +10,12 @@ giao_ma_* chưa có (null), báo phí không trả giam_aha, bảng pos_ma_ahamo
 không được gắn mã (tổng 125000 thay vì 120000), v.v.
 
 SỐ CA cong_cu/thu_GIAOMA1.js: 57
+
+BÀI THỬ CŨ ĐƯỢC THÊM TRƯỜNG VÀO DANH SÁCH TRẮNG (LUẬT 6.7 — vẫn so BẰNG, không nới)
+Chạy BẢN MỚI của bài trên code CHƯA sửa (bản lưu gốc 18750701, lưu ở thư mục nháp):
+  cong_cu/thu_KHMUA2.js      → ✗ A2a (đỏ: 9 trường có giam_ma_ahamove, gốc chỉ trả 8)           · 70 đạt · 2 hỏng (ca còn lại B1i chỉ do bản lưu gốc không kèm client/dist)
+  cong_cu/thu_GIAOTOADO1.js  → ✗ T9, ✗ T10 (đỏ: thiếu giam_aha / giam_ma_ahamove)               · 36 đạt · 2 hỏng
+Chạy bản CŨ của hai bài này trên code ĐÃ sửa → đỏ đúng ở các ca trên (trường mới lộ ra), nên đây là bài sửa thường (LUẬT 6.8/6.9), không phải mục "Bài thử cũ sửa".
+
+SỐ CA cong_cu/thu_KHMUA2.js: 72
+SỐ CA cong_cu/thu_GIAOTOADO1.js: 38
