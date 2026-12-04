@@ -846,8 +846,9 @@ async function taoDonGoc(req, res, phien = null) {
         mot_mon: itemScopeTargetItem ? orderItems.indexOf(itemScopeTargetItem) : null } : null,
       dungChung, truTruoc: flashDiscountAmount, tenHang: appliedTierName || "", tenMa: finalDiscountCode || "",
       vouchers: dsVoucher, phiGiao: finalShippingFee,
-    };   // GIAO-MA-1: giữ nguyên đối số — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove (mã / hạng đã chọn ở lần đầu, không đổi)
-    const uuDai = tinhUuDai(doiSoUuDai);
+    };
+    const uuDaiVoiPhi = (phiGiao) => tinhUuDai({ ...doiSoUuDai, phiGiao });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
+    const uuDai = uuDaiVoiPhi(finalShippingFee);
     // Q24 (chủ quán 14.11): voucher theo món mà các món đó đã được voucher theo món trước giảm hết → báo rõ, đơn không lưu (cùng khuôn lỗi voucher
     // ở trên: ô mã cũ MỀM mọi đường, tinh-thu MỀM). Bỏ ra không đổi số voucher khác (nó giảm 0).
     for (let i = dsVoucher.length - 1; i >= 0; i--) {
@@ -889,12 +890,12 @@ async function taoDonGoc(req, res, phien = null) {
     }
 
     // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món, chưa phí giao). Chế độ "cho khách": trừ
-    // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tinhUuDai lần hai chỉ lấy giam_ship); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
+    // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai chỉ lấy giam_ship); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
     const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher,
       { phienId: phien?.id || null, chiTinh: !!phien?.chiTinh, tinhThu: !!phien?.tinhThu }) : null;
     const giamAha = maAha?.cho_khach ? maAha.giam : 0;
     if (giamAha > 0) {
-      giamShip = tinhUuDai({ ...doiSoUuDai, phiGiao: finalShippingFee - giamAha }).giam_ship;
+      giamShip = uuDaiVoiPhi(finalShippingFee - giamAha).giam_ship;
       phiKhachTra = finalShippingFee - giamAha - giamShip;
     }
 
