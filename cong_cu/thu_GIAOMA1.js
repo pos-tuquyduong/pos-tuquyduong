@@ -433,6 +433,41 @@ async function main() {
       J([rtb.status, A.tao.map((x) => x.promo_code), ctb?.ma_ahamove, ctb?.ma_hong, (await maRow('TBAN'))?.hong]));
   }
 
+  // ═══ soát vòng 1: chốt phiên không đọc lại cài đặt · phiên hết hạn nhả · mã hỏng không thử lại · chốt muộn mất mã ═══
+  muc('[S1] Chốt phiên giữ nguyên mã đã giữ dù cài đặt đổi; phiên hết hạn nhả; mã hỏng; chốt muộn');
+  {
+    const phienCK = (ma) => goi('POST', '/pos/thanh-toan/phien', { cach: 'ck_tay', don: { customer_phone: SDT, customer_name: 'Khách Mã', items: [mon(1)], giao: { ma_bao_phi: ma, ...NHAN } } });
+    // (a) đổi công tắc / ngưỡng / chế độ giữa lúc phiên chờ → chốt vẫn đúng số đã tính cho khách
+    for (const [ten, doi] of [['tắt công tắc', { giao_ma_bat: '0' }], ['nâng ngưỡng lên 500.000', { giao_ma_nguong: '500000' }], ['đổi sang "quán giữ"', { giao_ma_che_do: 'quan_giu' }]]) {
+      await xoaKho(); await caiMa(); await datGia(120000); A.promo.CT1 = { gia: 5000 }; await dan(['CT1']);
+      const b = await baoPhi(), pp = await phien(b.j.ma_bao_phi);
+      for (const [a1, b1] of Object.entries(doi)) await datCaiDat(a1, b1);
+      const ch = await goi('POST', `/pos/thanh-toan/phien/${pp.j.phien?.id}/chot`, { cash_received: 140000 });
+      const oid = ch.j.order?.id, c = oid ? await chuyenCua(oid) : null, o = oid ? await dbq('SELECT total, shipping_fee FROM pos_orders WHERE id = ?', [oid]) : null;
+      k(`S1 phiên tạo xong rồi ${ten} → chốt vẫn 200, đơn đúng 140.000, mã thuộc đơn, chuyến vẫn "cho khách" giảm 5.000`,
+        pp.status === 200 && Number(pp.j.phien?.tong) === 140000 && ch.status === 200 && Number(o?.total) === 140000 && c?.che_do_aha === 'cho_khach' && c?.giam_aha === 5000 && (await dungCua(oid)).length === 1,
+        J([pp.status, pp.j.phien?.tong, ch.status, ch.tho.slice(0, 120), o, c?.che_do_aha, c?.giam_aha]));
+      await caiMa();
+    }
+    // (b) phiên hết hạn → lượt nhả: đơn khác lấy được mã; (c) chốt muộn của phiên cũ: đơn VẪN tạo theo giá đã thu, mất mã, quán bù, KHÔNG dùng vượt lượt
+    await xoaKho(); await caiMa(); await datGia(120000); A.promo.CM1 = { gia: 5000 }; await dan(['CM1']);
+    const bm = await baoPhi(), pm = await phienCK(bm.j.ma_bao_phi);
+    const idm = pm.j.phien?.id;
+    await db.run("UPDATE pos_phien_thanh_toan SET het_han = '2000-01-01T00:00:00' WHERE id = ?", [idm]);
+    const dd = await donGiao({ gia: 120000 }), cd = dd.id ? await chuyenCua(dd.id) : null;
+    k('S1 phiên hết hạn → lượt mã nhả: đơn khác lấy được CM1 (giảm 5.000)', pm.status === 200 && dd.r.status === 200 && !!cd?.ma_aha_id && cd?.giam_aha === 5000, J([pm.status, dd.r.status, cd?.ma_aha_id]));
+    const xn = await goi('POST', `/pos/thanh-toan/phien/${idm}/xac-nhan-tay`, { ly_do: 'khách chuyển khoản muộn sau khi QR hết hạn' });
+    const oidm = xn.j.order?.id || xn.j.don?.id, cm = oidm ? await chuyenCua(oidm) : null, om = oidm ? await dbq('SELECT total FROM pos_orders WHERE id = ?', [oidm]) : null;
+    k('S1 chốt MUỘN phiên đã mất mã: đơn vẫn tạo đúng số đã thu 140.000, chuyến ma_hong = 1 + không còn ma_aha_id (quán bù), mã chỉ một lượt "dung" (đơn kia)',
+      xn.status === 200 && !!oidm && Number(om?.total) === 140000 && cm?.ma_hong === 1 && !cm?.ma_aha_id && (await soDung('CM1')) === 1, J([xn.status, xn.tho.slice(0, 160), om, cm?.ma_hong, cm?.ma_aha_id, await soDung('CM1')]));
+    // (d) mã hỏng KHÔNG được thử lại ở báo phí sau
+    await xoaKho(); await caiMa(); A.promo.HG1 = { cach: 'tu_choi' }; await dan(['HG1']);
+    await baoPhi();
+    A.baoPhi.length = 0;
+    await baoPhi();
+    k('S1 mã đã hỏng không được thử lại ở báo phí sau: chỉ MỘT lần hỏi Ahamove (không mã), không gửi HG1', A.baoPhi.length === 1 && !A.baoPhi.some((x) => x.promo_code), J(A.baoPhi.map((x) => x.promo_code)));
+  }
+
   // ═══ công tắc tắt giữa chừng + hạn đúng hôm nay ═══
   {
     const homNay = getNow().slice(0, 10);
