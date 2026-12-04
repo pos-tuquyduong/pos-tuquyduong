@@ -313,3 +313,51 @@ Chỉ đúng các lỗi lần soát 3 nêu + ca thử + đột biến. Không g�
 | BÀI HỌC KHOÁ (2) | `chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js')` gắn vào bộ kiểm — phép MT_SACH luôn có bài thử chạy kèm (npm test) | M1 của chính bài (dòng gắn không bị phép báo oan — nhờ M11) |
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` (bước 8b, phiếu "Soát bảo mật: có") — một agent độc lập chỉ đọc, HEAD 1db65696, diff 8b78633f^..HEAD. Lỗ hổng trước lọc: 0 · sau lọc: 0
+(không có lỗ nào → không cần bước 3 lọc báo nhầm). Nguyên văn:
+
+```
+## Kết quả soát bảo mật — nhánh `viec/TU-THU-1` (8b78633f^..1db65696)
+
+**Mình không tìm thấy lỗ bảo mật nào đủ chắc chắn để báo, ở mức HIGH hay MEDIUM.**
+
+Mình đã đọc diff của các file sau trong lượt này: `cong_cu/gia_lap/chay.js`, `kiem_tra_truoc_khi_giao.js`, `package.json`. Mình đọc toàn bộ `cong_cu/tu_thu/chay.js`, `ahamove_gia.js`, `ngan_hang_gia.js`, `bao_cao.js`. Ở `gia_lap/chay.js` mình đọc thêm phần chặn chạy trên máy thật (A1, dòng 40–55) và phần kho tạm (A2, dòng 145–176). Mình **chưa đọc** chi tiết các kịch bản `kich_ban/00..09_*.js`, `thu_tu_thu.js` và `viec/TU-THU-1/*`; đây là bài thử và hồ sơ, nằm trong loại trừ.
+
+### Từng điểm được nhờ soát
+
+1. **Chạm dữ liệu hay dịch vụ thật (Turso, Ahamove, ngân hàng, Zalo): không thấy đường nào.**
+   - `tu_thu/chay.js` dòng 21 nạp `gia_lap/chay.js`, nên phép A1 chạy trước mọi thứ. Gặp `TURSO_*`, `DATABASE_URL`, `SX_API_*`, `JWT_SECRET`, `POS_SERVICE_API_KEY` hoặc giá trị có chứa tên miền thật thì nó thoát mã 3 (`gia_lap/chay.js` dòng 41–55).
+   - `main(moThu)` thay `ketNoiKho.js` bằng bản giả trỏ vào `file:<thuMuc tạm>/kho.db`. `dotenv` cũng bị thay nên `.env` không bao giờ được nạp (dòng 170–176).
+   - Biến `AHAMOVE_*`, `SEPAY_*`, `TINGEE_*`, `PAYOS_*`, `KH_JWT_*` và các biến liên quan bị xoá, rồi đặt lại trỏ về máy giả ở 127.0.0.1 (`ahamove_gia.js` dòng 15 và 49–51).
+   - Có ba lớp chặn mạng: `fetch` chỉ cho gọi 127.0.0.1 hoặc localhost; tra tên miền (`dns.lookup`) chỉ trả localhost; trình duyệt đi qua một proxy chết, mọi trang đều chặn yêu cầu ra ngoài (`tu_thu/chay.js` dòng 26–37, 76, 85).
+   - Lệnh `UPDATE pos_users SET password` (dòng 66) chỉ chạy trên kho tạm.
+
+2. **Lộ khoá hay bí mật: không.**
+   - Khoá webhook SePay là số ngẫu nhiên tạo mỗi lần chạy, không in ra (`ngan_hang_gia.js` dòng 10).
+   - Mật khẩu `tu_thu_1357` và PIN `9753` chỉ dùng cho kho tạm, không phải bí mật của máy thật.
+   - A1 chỉ in tên biến, không in giá trị.
+
+3. **Ghi hoặc xoá file ngoài ý muốn qua `--ra`: an toàn.**
+   - `datThuMucBaoCao` (dòng 47–55) chỉ xoá khi thư mục rỗng hoặc có dấu `.tu_thu_bao_cao`, ngược lại thì từ chối. `--ra` là cờ dòng lệnh, nên được coi là tin cậy.
+   - Kho tạm `tu_thu_` do `mkdtempSync` tạo và tự xoá khi thoát.
+
+4. **Điểm ghép `main({ thuMuc })` khi bị nạp: không mở lỗ nào.**
+   - Khi bị `require`, file chỉ trao ra `main`, không tự chạy gì (dòng 285–288). A1 vẫn chạy lúc nạp.
+   - `thuMuc` do người gọi truyền vào; trong mã chỉ có `tu_thu/chay.js` gọi, với thư mục tạm. Phía `server/` không nạp file này.
+
+5. **Báo cáo HTML: an toàn.** `bao_cao.js` thoát ký tự đặc biệt cho tên kịch bản, tên bước và lý do. Đường dẫn ảnh do công cụ tự tạo.
+
+6. **Phép mới trong `kiem_tra_truoc_khi_giao.js` (`thieuMtSach`): không có rủi ro bảo mật.** Phép này chỉ thêm kiểm tra, chỉ đọc file trong kho; không có `eval`, không gọi lệnh hệ thống.
+
+### Không xếp thành lỗi
+- Chặn mạng không bắt được kết nối viết thẳng địa chỉ IP qua `http`/`net`. Đây là thiếu một lớp gia cố, không có đường khai thác cụ thể: mọi đích ngoài đều đã được A1 hoặc việc xoá và đặt lại biến môi trường xử lý.
+- `playwright` thêm vào `devDependencies` với phiên bản ghim cứng.
+
+**Kết luận:** không có lỗ nào đạt ngưỡng tin cậy ≥ 0,8.
+```
+Ghi thêm (phiên chính): `viec/TU-THU-1/thu_khoa_mt.js` dùng `new Function` trên đoạn cắt từ kiem_tra_truoc_khi_giao.js của CHÍNH kho (cùng cách
+cong_cu/thu_gia_lap.js cắt chayBaiThat) — không nhận đầu vào ngoài; là bài thử (loại trừ 11).
+
+SOÁT BẢO MẬT: ĐẠT
