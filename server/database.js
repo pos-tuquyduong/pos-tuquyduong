@@ -15,6 +15,7 @@
 const { AsyncLocalStorage } = require('async_hooks');   // KET-NOI-1 F1: đếm câu kho của từng yêu cầu
 const { createClient } = require('@libsql/client');
 const { cauHinhTurso } = require('./ketNoiKho'); // POS-KHOTHU-v2
+const { CAI_DAT_MOI: CAI_DAT_MOI_GIO_HD } = require('./utils/gioHoatDong');
 const { getNow } = require('./utils/helpers');   // GIO-VN-1: giờ ghi = giờ VN (cột DEFAULT CURRENT_TIMESTAMP là UTC — luôn truyền giờ)
 
 let db = null;
@@ -1118,7 +1119,7 @@ async function seedDefaultData() {
   }
   // KH-API-2: giờ hoạt động (server/utils/gioHoatDong.js) — lịch '' = chưa cài = mở cả ngày; không đè cài đặt đã có.
   for (const [khoa, v] of [['gio_hd_lich', ''], ['gio_hd_ngay_nghi', '[]'], ['gio_hd_thong_bao', 'Quán đang nghỉ — mở lại lúc {gio_mo_lai}'],
-    ['gio_hd_ngung_truoc_phut', '0']]) {
+    ['gio_hd_ngung_truoc_phut', '0'], ...CAI_DAT_MOI_GIO_HD]) {   // NGHI-LE-1: ngày giờ đặc biệt + báo trước N ngày + câu báo nghỉ (mặc định giữ ở gioHoatDong.js)
     await run(`INSERT OR IGNORE INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)`, [khoa, v, getNow()]);
   }
 

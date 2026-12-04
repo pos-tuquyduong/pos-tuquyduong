@@ -1,5 +1,6 @@
 // KH-API-2 (F) — thẻ Cài đặt "Giờ hoạt động": lịch tuần, ngày nghỉ, câu báo ngoài giờ, ngừng nhận đơn App trước giờ đóng.
-// Lưu 4 khoá gio_hd_* qua PUT /settings (máy chủ kiểm bằng gioHoatDong.kiemCaiDat — sai một khoá thì không ghi khoá nào).
+// Lưu 7 khoá gio_hd_* qua PUT /settings (máy chủ kiểm bằng gioHoatDong.kiemCaiDat — sai một khoá thì không ghi khoá nào).
+// NGHI-LE-1: kỳ nghỉ "từ ngày – đến ngày", ngày giờ đặc biệt (mở muộn / đóng sớm), báo trước N ngày + câu báo — nạp / lưu / kiểm ở gioHoatDongDuLieu.js.
 // Chỉ App KH đọc (GET /api/kh/gio-hoat-dong); quầy KHÔNG bị chặn theo giờ hoạt động.
 // BAO-1b: báo qua thông báo chung; lỗi ô dưới ô; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu" (Bỏ = nạp lại số máy chủ giữ).
 import { useState, useEffect } from 'react';
@@ -10,6 +11,7 @@ import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import { ngungHopLe } from '../../components/kiemCaiDat.js';
+import { napCaiDat, thanLuu, loiTruocKhiLuu, suaDongNghi, BAO_TRUOC_TOI_DA } from './gioHoatDongDuLieu.js';
 
 const THU = [[2, 'Thứ Hai'], [3, 'Thứ Ba'], [4, 'Thứ Tư'], [5, 'Thứ Năm'], [6, 'Thứ Sáu'], [7, 'Thứ Bảy'], [8, 'Chủ nhật']];
 const NGAY_MAC_DINH = { mo: '07:00', dong: '22:00', nghi: false };
@@ -20,14 +22,17 @@ const docJson = (s, macDinh) => { try { return JSON.parse(s); } catch { return m
 export default function GioHoatDong() {
   const [dangTai, setDangTai] = useState(true);
   const [dangLuu, setDangLuu] = useState(false);
-  const [taiLoi, setTaiLoi] = useState(false);   // chưa nạp được cài đặt → KHÔNG cho Lưu (Lưu gửi đủ 4 khoá, sẽ xoá cài đặt đã có)
-  const [loiO, setLoiO] = useState({});   // tai / ngung / luu → câu lỗi hiện dưới chỗ đó
+  const [taiLoi, setTaiLoi] = useState(false);   // chưa nạp được cài đặt → KHÔNG cho Lưu (Lưu gửi đủ 7 khoá, sẽ xoá cài đặt đã có)
+  const [loiO, setLoiO] = useState({});   // tai / nghi / dacBiet / baoTruoc / ngung / luu → câu lỗi hiện dưới chỗ đó
   const [coLich, setCoLich] = useState(false);
   const [lich, setLich] = useState(() => Object.fromEntries(THU.map(([t]) => [t, { ...NGAY_MAC_DINH }])));
   const [ngayNghi, setNgayNghi] = useState([]);
   const [thongBao, setThongBao] = useState('');
   const [ngung, setNgung] = useState('0');
-  const [coDoi, chup] = useThayDoi({ coLich, lich, ngayNghi, thongBao, ngung });
+  const [dacBiet, setDacBiet] = useState([]);
+  const [baoTruoc, setBaoTruoc] = useState('3');
+  const [cauBao, setCauBao] = useState('');
+  const [coDoi, chup] = useThayDoi({ coLich, lich, ngayNghi, dacBiet, baoTruoc, cauBao, thongBao, ngung });
 
   const tai = async () => {
     setDangTai(true);
@@ -35,11 +40,11 @@ export default function GioHoatDong() {
       const s = (await api.get('/settings')).data || {};
       const l = s.gio_hd_lich ? docJson(s.gio_hd_lich, null) : null;
       const lichMoi = l ? Object.fromEntries(THU.map(([t]) => [t, l[t]?.nghi ? { ...NGAY_MAC_DINH, nghi: true } : { ...NGAY_MAC_DINH, ...l[t], nghi: false }])) : Object.fromEntries(THU.map(([t]) => [t, { ...NGAY_MAC_DINH }]));
-      const nghiMoi = docJson(s.gio_hd_ngay_nghi || '[]', []);
+      const moi = napCaiDat(s);   // kỳ nghỉ, ngày đặc biệt, báo trước, câu báo
       const tbMoi = s.gio_hd_thong_bao || '';
       const ngungMoi = s.gio_hd_ngung_truoc_phut || '0';
-      setCoLich(!!l); setLich(lichMoi); setNgayNghi(nghiMoi); setThongBao(tbMoi); setNgung(ngungMoi);
-      chup({ coLich: !!l, lich: lichMoi, ngayNghi: nghiMoi, thongBao: tbMoi, ngung: ngungMoi });
+      setCoLich(!!l); setLich(lichMoi); setNgayNghi(moi.ngayNghi); setDacBiet(moi.dacBiet); setBaoTruoc(moi.baoTruoc); setCauBao(moi.cauBao); setThongBao(tbMoi); setNgung(ngungMoi);
+      chup({ coLich: !!l, lich: lichMoi, ...moi, thongBao: tbMoi, ngung: ngungMoi });
       setTaiLoi(false); setLoiO({});
     } catch (err) { setTaiLoi(true); setLoiO({ tai: lyDoLoi(err) }); baoLoiTu('tải giờ hoạt động', err); }
     finally { setDangTai(false); }
@@ -47,10 +52,17 @@ export default function GioHoatDong() {
   useEffect(() => { tai(); }, []);
 
   const suaNgay = (t, truong, v) => setLich((cu) => ({ ...cu, [t]: { ...cu[t], [truong]: v } }));
-  const suaNghi = (i, truong, v) => setNgayNghi((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v } : d)));
+  const suaNghi = (i, truong, v) => setNgayNghi((cu) => cu.map((d, j) => (j === i ? suaDongNghi(d, truong, v) : d)));
+  const suaDacBiet = (i, truong, v) => setDacBiet((cu) => cu.map((d, j) => (j === i ? { ...d, [truong]: v } : d)));
 
   const luu = async () => {
     if (taiLoi) return;
+    const loiMoi = loiTruocKhiLuu({ ngayNghi, dacBiet, baoTruoc });
+    if (loiMoi) {
+      setLoiO(loiMoi);
+      baoLoi('Chưa lưu giờ hoạt động được', 'Sửa chỗ báo đỏ rồi bấm Lưu lại.');
+      return;
+    }
     const ng = String(ngung).trim() || '0';
     if (!ngungHopLe(ng)) {
       setLoiO({ ngung: 'Số phút ngừng nhận đơn phải từ 0 đến 600' });
@@ -62,7 +74,7 @@ export default function GioHoatDong() {
       const lichLuu = Object.fromEntries(THU.map(([t]) => [t, lich[t].nghi ? { nghi: true } : { mo: lich[t].mo, dong: lich[t].dong }]));
       await api.put('/settings', { settings: {
         gio_hd_lich: coLich ? JSON.stringify(lichLuu) : '',
-        gio_hd_ngay_nghi: JSON.stringify(ngayNghi.filter((d) => d.ngay).map((d) => ({ ngay: d.ngay, ly_do: (d.ly_do || '').trim() }))),
+        ...thanLuu({ ngayNghi, dacBiet, baoTruoc, cauBao }),   // gio_hd_ngay_nghi · gio_hd_ngay_dac_biet · gio_hd_bao_truoc_ngay · gio_hd_cau_bao_nghi
         gio_hd_thong_bao: thongBao,
         gio_hd_ngung_truoc_phut: ng,
       } });
@@ -103,18 +115,53 @@ export default function GioHoatDong() {
         </div>
       ))}
 
-      <div style={{ ...hang, fontWeight: 600, marginTop: 8 }}>Ngày nghỉ đặc biệt</div>
+      <div style={{ ...hang, fontWeight: 600, marginTop: 8 }}>Ngày nghỉ (lễ, Tết…)</div>
+      <div style={{ fontSize: 12, color: 'var(--phu)' }}>Nghỉ một ngày thì chỉ cần chọn "Từ ngày". Nghỉ nhiều ngày: chọn thêm "Đến ngày" (tính cả ngày đó).</div>
       {ngayNghi.map((d, i) => (
         <div key={i} style={hang}>
-          <input type="date" className="input" style={{ width: 160 }} value={d.ngay || ''} onChange={(e) => suaNghi(i, 'ngay', e.target.value)} />
-          <input className="input" style={{ flex: 1, minWidth: 140 }} placeholder="Lý do (vd: Nghỉ Tết)" maxLength={200} value={d.ly_do || ''}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Từ ngày
+            <input type="date" className="input" style={{ width: 150 }} value={d.tu || ''} onChange={(e) => suaNghi(i, 'tu', e.target.value)} /></label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Đến ngày
+            <input type="date" className="input" style={{ width: 150 }} min={d.tu || undefined} value={d.den || ''} onChange={(e) => suaNghi(i, 'den', e.target.value)} /></label>
+          <input className="input" style={{ flex: 1, minWidth: 140 }} placeholder="Lý do (vd: Tết)" maxLength={200} value={d.ly_do || ''}
             onChange={(e) => suaNghi(i, 'ly_do', e.target.value)} />
-          <button className="btn btn-outline" onClick={() => setNgayNghi((cu) => cu.filter((_, j) => j !== i))} title="Xoá ngày nghỉ"><Trash2 size={16} /></button>
+          <button className="btn btn-outline" onClick={() => setNgayNghi((cu) => cu.filter((_, j) => j !== i))} title="Xoá kỳ nghỉ"><Trash2 size={16} /></button>
         </div>
       ))}
-      <button className="btn btn-outline" style={{ marginTop: 4 }} onClick={() => setNgayNghi((cu) => [...cu, { ngay: '', ly_do: '' }])}>
-        <Plus size={16} /> Thêm ngày nghỉ
+      <button className="btn btn-outline" style={{ marginTop: 4 }} onClick={() => setNgayNghi((cu) => [...cu, { tu: '', den: '', ly_do: '' }])}>
+        <Plus size={16} /> Thêm kỳ nghỉ
       </button>
+      <LoiO loi={loiO.nghi} />
+
+      <div style={{ ...hang, fontWeight: 600, marginTop: 8 }}>Ngày giờ đặc biệt</div>
+      <div style={{ fontSize: 12, color: 'var(--phu)' }}>Một ngày mở muộn hoặc đóng sớm hơn lịch tuần (hoặc mở vào ngày lịch tuần nghỉ). Ngày đã ghi là nghỉ thì nghỉ thắng.</div>
+      {dacBiet.map((d, i) => (
+        <div key={i} style={hang}>
+          <input type="date" className="input" style={{ width: 150 }} value={d.ngay || ''} onChange={(e) => suaDacBiet(i, 'ngay', e.target.value)} />
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Mở
+            <input type="time" className="input" style={{ width: 110 }} value={d.mo || ''} onChange={(e) => suaDacBiet(i, 'mo', e.target.value)} /></label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Đóng
+            <input type="time" className="input" style={{ width: 110 }} value={d.dong || ''} onChange={(e) => suaDacBiet(i, 'dong', e.target.value)} /></label>
+          <input className="input" style={{ flex: 1, minWidth: 140 }} placeholder="Lý do (vd: Mở muộn)" maxLength={200} value={d.ly_do || ''}
+            onChange={(e) => suaDacBiet(i, 'ly_do', e.target.value)} />
+          <button className="btn btn-outline" onClick={() => setDacBiet((cu) => cu.filter((_, j) => j !== i))} title="Xoá ngày đặc biệt"><Trash2 size={16} /></button>
+        </div>
+      ))}
+      <button className="btn btn-outline" style={{ marginTop: 4 }} onClick={() => setDacBiet((cu) => [...cu, { ngay: '', mo: '', dong: '', ly_do: '' }])}>
+        <Plus size={16} /> Thêm ngày đặc biệt
+      </button>
+      <LoiO loi={loiO.dacBiet} />
+
+      <div style={{ ...hang, marginTop: 12 }}>
+        <div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>Báo trước (ngày)</div>
+          <div style={{ fontSize: 12, color: 'var(--phu)' }}>Kỳ nghỉ bắt đầu trong ngần này ngày thì App báo khách. 0 = không báo.</div></div>
+        <input type="number" className="input" style={{ width: 80, textAlign: 'right' }} min="0" max={BAO_TRUOC_TOI_DA} value={baoTruoc} onChange={(e) => setBaoTruoc(e.target.value)} />
+        <span>ngày</span>
+      </div>
+      <LoiO loi={loiO.baoTruoc} />
+      <div style={{ fontWeight: 600 }}>Câu báo trước kỳ nghỉ</div>
+      <input className="input" style={{ width: '100%' }} maxLength={300} value={cauBao} onChange={(e) => setCauBao(e.target.value)} />
+      <div style={{ fontSize: 12, color: 'var(--phu)' }}>{'{tu}'} = ngày bắt đầu, {'{den}'} = ngày cuối, {'{ly_do}'} = lý do. Để trống = không báo.</div>
 
       <div style={{ ...hang, fontWeight: 600, marginTop: 12 }}>Câu báo khi quán nghỉ</div>
       <textarea className="input" rows={2} style={{ width: '100%' }} maxLength={300} value={thongBao} onChange={(e) => setThongBao(e.target.value)} />

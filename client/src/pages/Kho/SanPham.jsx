@@ -16,10 +16,11 @@ import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import DanhSachMon from './DanhSachMon';
 import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
+import KhoiCachPha from './KhoiCachPha';   // HUONG-DAN-PHA-1
 import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
-import { oCua, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
@@ -171,6 +172,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
     if (khac('category')) b.category = f.category;
     if (khac('unit')) b.unit = f.unit;
     if (khac('is_active')) b.is_active = f.is_active ? 1 : 0;
+    if (khac('cach_pha')) b.cach_pha = buocCuaO(f.cach_pha);   // HUONG-DAN-PHA-1: ngoài khối chủ quán — ai sửa được món thì sửa được cách pha
     if (khac('price') && f.price !== '') b.price = Number(f.price);
     if (laTp) {
       if (khac('ban_rieng') || khac('gia_ban_rieng')) b.gia_ban_rieng = f.ban_rieng ? Number(f.gia_ban_rieng) : null;
@@ -255,6 +257,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
         </label>
       </div>
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
+      <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
         Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu · bán riêng · món được thêm · ghi chú nhanh</span></button>}
       {chiTiet && <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}

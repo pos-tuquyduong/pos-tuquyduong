@@ -25,6 +25,7 @@ const { loiMayChu } = require('./kh/loi');
 const { tienTinhDiem, truDiemHoan } = require('../utils/diemThat'); // DIEM-THAT-1: điểm gốc mã bill theo tiền khách trả thật; NAP-1: trừ phần đã trả vào tài khoản
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem'); // HD-1: cùng hàm với hoá đơn
 const { phatVoucher, moTaVoucher, laPhanTram, laShip } = require('../utils/voucherCode'); // VOUCHER-2 (Q2): mã bill → voucher theo mẫu
+const { coDonChuaHuy } = require('../utils/khachMoi');   // VI-QUA-1 (Q1): luật "SĐT đã từng mua" chung với quà chào mừng
 
 const router = express.Router();
 
@@ -50,7 +51,7 @@ async function kiemDonCuaMa(dong) {
     return { loi: { status: 400, code: 'MA_KHONG_GAN_DON', error: 'Mã này không gắn với đơn nào.' } };
   }
   const don = await queryOne(
-    'SELECT id, code, total, status, payment_status, flash_discount, cash_amount, transfer_amount, shipping_fee, balance_amount, parent_balance_amount, tien_hang_diem FROM pos_orders WHERE id = ?',
+    'SELECT id, code, total, status, payment_status, flash_discount, cash_amount, transfer_amount, shipping_fee, balance_amount, parent_balance_amount, tien_hang_diem, qua_amount FROM pos_orders WHERE id = ?',
     [dong.order_id],
   );
   if (!don) {
@@ -117,7 +118,7 @@ function mocHoSoTruocBill(issuedAt) {
 }
 async function laDonDauCuaKhach(phone, dong) {
   if (!dong.order_customer_phone || normalizePhone(dong.order_customer_phone) !== phone) return false;
-  return !(await queryOne("SELECT id FROM pos_orders WHERE customer_phone = ? AND id < ? AND status IS NOT 'cancelled' LIMIT 1", [phone, dong.order_id]));   // Q23: đơn đã huỷ không tính (status NULL vẫn tính)
+  return !(await coDonChuaHuy(phone, dong.order_id));   // Q23: đơn đã huỷ không tính (status NULL vẫn tính) — VI-QUA-1: MỘT hàm với quà chào mừng
 }
 async function kiemKhachLanDau(phone, dong) {
   const issuedAt = dong.issued_at;

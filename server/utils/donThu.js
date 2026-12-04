@@ -34,16 +34,19 @@ const COT_BI_MAT = ['pin_code', 'password', 'ma_bam', 'mat_khau_bam'];  // nhậ
 const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_logs', 'pos_promotion_usage', 'pos_invoice_logs',
   'pos_order_log', 'pos_membership_purchases', 'pos_customer_packages', 'pos_point_transactions', 'pos_balance_transactions', 'pos_signup_codes',
   'pos_giao_chuyen', 'pos_giao_bao_phi',   // GIAO-1: chuyến + báo phí đi theo đơn
+  'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_hoan_tien_mat'];   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
 const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at', true], ['pos_voucher_grants', 'customer_phone', 'granted_at', false],
-  ['pos_kh_ma_dang_nhap', 'sdt', 'tao_luc', false], ['pos_kh_lan_thu', 'sdt', 'tao_luc', false]];
+  ['pos_kh_ma_dang_nhap', 'sdt', 'tao_luc', false], ['pos_kh_lan_thu', 'sdt', 'tao_luc', false],
+  ['pos_doi_qua', 'customer_phone', 'tao_luc', false]];   // DOI-DIEM-1: phiếu đổi quà đi cùng dòng điểm / voucher của nó
 // Theo SĐT: [bảng, các cột SĐT, có order_id] — số có dòng gắn đơn KHÔNG dọn thì cả số được giữ (chiaGiu).
 const BANG_THEO_SDT = [['pos_customers', ['phone'], false], ['pos_wallets', ['phone'], false], ['pos_registrations', ['phone'], false],
   ['pos_voucher_grants', ['customer_phone'], false], ['pos_kh_ma_dang_nhap', ['sdt'], false], ['pos_kh_lan_thu', ['sdt'], false],
   ['pos_signup_codes', ['claimed_phone', 'diem_nhan_phone'], false], ['pos_point_transactions', ['customer_phone'], true],
   ['pos_balance_transactions', ['customer_phone'], true], ['pos_customer_packages', ['customer_phone'], true],
-  ['pos_membership_purchases', ['customer_phone'], true]];
+  ['pos_membership_purchases', ['customer_phone'], true], ['pos_doi_qua', ['customer_phone'], false],
+  ['pos_khach_hoa_don', ['phone'], false]];   // HO-SO-2: thông tin hoá đơn đi theo khách
 // Dòng gắn đơn có cột SĐT — [bảng, cột]. Dòng của SĐT KHÁC chủ đơn (vd khách nhận mã bill in trên đơn thử) → giữ đơn (chiaGiu).
 const DONG_CON_CO_SDT = [['pos_point_transactions', 'customer_phone'], ['pos_balance_transactions', 'customer_phone'],
   ['pos_customer_packages', 'customer_phone'], ['pos_membership_purchases', 'customer_phone'], ['pos_signup_codes', 'claimed_phone'],
@@ -54,8 +57,8 @@ const BANG_KHONG_DON = ['pos_stock_pending', 'pos_phien_thanh_toan', 'pos_don_ap
   'pos_so_hoa_don',   // CK-NOIDUNG-1: sổ số hoá đơn chỉ-thêm — xoá thì số đã cấp bị cấp lại cho đơn thật (trùng số trên sao kê)
   // ND-API-1: kho nội dung App KH (server/nd/) là nội dung THẬT chủ quán soạn ở /admin — dọn dữ liệu thử không bao giờ xoá
   'nd_ban', 'nd_nhap', 'nd_anh', 'nd_nhat_ky', 'nd_khoa_sao_luu', 'nd_lan_sai'];
-const THU_TU_XOA = [...BANG_THEO_DON, 'pos_voucher_grants', 'pos_discount_codes', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu',
-  'pos_registrations', 'pos_wallets', 'pos_customers', 'pos_orders'];
+const THU_TU_XOA = [...BANG_THEO_DON, 'pos_doi_qua', 'pos_voucher_grants', 'pos_discount_codes', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu',
+  'pos_registrations', 'pos_wallets', 'pos_khach_hoa_don', 'pos_customers', 'pos_orders'];
 
 const loi = (status, code, error) => ({ loi: { status, code, error } });
 const trong = (ids) => `(${ids.map(Number).join(',')})`;

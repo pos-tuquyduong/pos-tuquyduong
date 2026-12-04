@@ -136,6 +136,9 @@ function getNow() {
   return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).replace(' ', 'T');
 }
 
+/** Giờ VN `giay` giây trước bây giờ, cùng dạng getNow (so chuỗi với cột giờ được) — donApp.js (KH-MUA-1) và hangDoiIn.js (P17) dùng chung. */
+const truGiay = (giay) => new Date(Date.parse(getNow() + 'Z') - giay * 1000).toISOString().slice(0, 19);
+
 /**
  * Validate số điện thoại Việt Nam
  */
@@ -250,6 +253,7 @@ module.exports = {
   formatDate,
   getToday,
   getNow,
+  truGiay,
   addDaysToDateString,
   isValidPhone,
   normalizePhone,
