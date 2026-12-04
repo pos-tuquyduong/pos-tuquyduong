@@ -122,12 +122,14 @@ Lệnh (trong cây gốc): node cong_cu/<bài>. Số ca ở head = dòng tổng 
    HEAD: thoát 0 · 39 ca
 
 SỐ CA cong_cu/thu_DOIDIEM1.js: 65
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 134
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 144
 SỐ CA cong_cu/thu_P24.js: 35
 SỐ CA cong_cu/thu_P26a.js: 17
 SỐ CA cong_cu/thu_P26c.js: 160
 SỐ CA cong_cu/thu_DOISOAT1.js: 134
 SỐ CA cong_cu/thu_VOUCHER2.js: 146
 SỐ CA cong_cu/thu_BAO1a.js: 110
-SỐ CA cong_cu/thu_GIAODIEN2.js: 109
+SỐ CA cong_cu/thu_GIAODIEN2.js: 111
 SỐ CA cong_cu/thu_DOISOATNHANH.js: 39
+
+Chat bàn 45 (04.12): sau khi gộp main (#141–#145) hai bài chung thêm ca của việc khác — thu_HOPDONG_KH 134 → 144, thu_GIAODIEN2 109 → 111 (chạy lại trên head: 144 · 0, 111 · 0).
