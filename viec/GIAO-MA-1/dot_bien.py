@@ -17,7 +17,7 @@ BAI = 'cong_cu/thu_GIAOMA1.js'
 CHEP_FILE = [BAI, 'HOP_DONG_API_KH.md']
 CHEP_THU_MUC = ['server', 'client/dist/assets', 'cong_cu/gia_lap']
 
-GIU_LUOT = "    WHERE m.id = ? AND ${CON_LUOT}`, [phienId, orderId, trangThai, getNow(), maId, homNay(), getNow()]);\n  return g.changes === 1;"
+GIU_LUOT = "    WHERE m.id = ? AND ${CON_LUOT}`, [phienId, orderId, trangThai, getNow(), cheDo, maId, homNay(), getNow()]);\n  return g.changes === 1;"
 NHA_HUY = "  await nhaMa(tx, order.id);   // GIAO-MA-1: huỷ trước khi gọi xe → lượt mã về kho\n"
 NHA_XOA = "  await nhaMa(tx, orderId);   // GIAO-MA-1: TRƯỚC khi xoá chuyến (nhaMa đọc chuyến để biết đã gọi xe chưa)\n"
 NHA_HOAN = "  await nhaMa(tx, orderId);   // GIAO-MA-1: chưa gọi xe → lượt mã về kho (đã gọi xe → nhaMa không nhả)\n"
@@ -34,17 +34,19 @@ CHOT_CHUYEN = "if (!(await chuyenGiuSangDung(tx, phienId, orderId))) {"
 GIU_PHIEN = "if (tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien("
 DANG_CHIEM_PHIEN = "p.trang_thai = 'cho' AND p.het_han > ?"
 CHO_KHACH = "const giamAha = maAha?.cho_khach ? maAha.giam : 0;"
-VOUCHER_SAU = "giamShip = uuDaiVoiPhi(finalShippingFee - giamAha).giam_ship;"
+TINH_LAI = "uuDai = uuDaiVoiPhi(finalShippingFee - giamAha);"
 CHENH_RIENG = "const chenhRieng = (c) => Number(c.chenh || 0) + duocGiam(c);"
 QUAN_BU = "const quanBuMa = (c) => (c.che_do_aha === 'cho_khach' &&"
 GHI_APP = "      giam_ma_ahamove: kq.giam_aha });"
-MA_HET = "return (await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung' })) ? true : 'ma_het';"
+MA_HET = "return (await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung', cheDo: ma.che_do })) ? true : 'ma_het';"
 SAP_HET = "sap_het: !!cd.ma_bat && con <= MA_SAP_HET,"
 THU_THEO_HAN = "ORDER BY (m.han IS NULL), m.han, m.id LIMIT ${MA_THU_TOI_DA}"
 CONG_TAC_BP = "const maKm = cd.ma_bat ? await thuMa("
 CUA_DAN = "router.post('/ma-aha/dan', authenticate, chiQuanLy,"
 HET_HAN = "(m.han IS NULL OR m.han >= ?)"
 MAT_MA = "UPDATE pos_giao_chuyen SET ma_aha_id = NULL, ma_hong = 1 WHERE order_id = ?"
+CHOT_DU_LUOT = "\n    AND (SELECT m.luot_tong FROM pos_ma_ahamove m WHERE m.id = pos_ma_ahamove_dung.ma_id) > (SELECT COUNT(*) FROM pos_ma_ahamove_dung d\n      WHERE d.ma_id = pos_ma_ahamove_dung.ma_id AND d.id <> pos_ma_ahamove_dung.id AND ${DANG_CHIEM})`, [orderId, getNow(), phienId, getNow()]);"
+KHO_CON = "const con = Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE ${DUNG_DUOC}`, [now, ngay]))?.n) || 0;"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -56,9 +58,9 @@ DOT_BIEN = [
   ('VS-sap-het-nguong-6', [(GH, SAP_HET, 'sap_het: !!cd.ma_bat && con <= MA_SAP_HET + 1,', 1)], r'✗ A2 còn đúng 5'),
   ('VS-han-qua-ngay', [(GH, HET_HAN, '(m.han IS NULL OR m.han > ?)', 1)], r'✗ B1 mã hạn ĐÚNG hôm nay'),
   # B1 — gắn mã, giành lượt, nhả lượt
-  ('BV-giu-luot-dieu-kien', [(GH, GIU_LUOT, "    WHERE m.id = ?`, [phienId, orderId, trangThai, getNow(), maId]);\n  return g.changes === 1;", 1)], r'✗ B1 hai (đơn|phiên) cùng lúc tranh mã'),
+  ('BV-giu-luot-dieu-kien', [(GH, GIU_LUOT, "    WHERE m.id = ?`, [phienId, orderId, trangThai, getNow(), cheDo, maId]);\n  return g.changes === 1;", 1)], r'✗ B1 hai (đơn|phiên) cùng lúc tranh mã'),
   ('VS-giu-luot-bo-changes', [(GH, GIU_LUOT, GIU_LUOT.replace('return g.changes === 1;', 'return true;'), 1)], r'✗ B1 hai (đơn|phiên) cùng lúc tranh mã'),
-  ('BV-ma-het-409', [(GH, MA_HET, "await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung' }); return true;", 1)], r'✗ B1 hai đơn cùng lúc tranh mã'),
+  ('BV-ma-het-409', [(GH, MA_HET, "await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung', cheDo: ma.che_do }); return true;", 1)], r'✗ B1 hai đơn cùng lúc tranh mã'),
   ('BV-giu-cho-phien', [(GC, GIU_PHIEN, "if (false && tinh.chiTiet?.ma_aha_id && !(await giaoHang.giuMaChoPhien(", 1)], r'✗ B1 tạo phiên thanh toán'),
   ('VS-giu-khong-xet-phien', [(GH, DANG_CHIEM_PHIEN, "p.trang_thai IS NOT NULL AND ? IS NOT NULL", 1)], r'✗ B1 huỷ phiên'),
   ('BV-chot-chuyen-dung', [(GH, CHOT_CHUYEN, "if (false && !(await chuyenGiuSangDung(tx, phienId, orderId))) {", 1)], r'✗ B1 thanh toán xong'),
@@ -79,9 +81,21 @@ DOT_BIEN = [
   ('BV-chenh-ahamove', [(GH, CHENH, "[giam, nguon] = [giamKhai(m, phiGoc), 'khai'];", 1)], r'✗ B3 \(A\) chênh Ahamove'),
   ('VS-giam-vuot-phi', [(GH, KHAI_PHI, 'return Math.max(0, x);', 1)], r'✗ B3 \(B\) khai cố định 90.000'),
   ('VS-bo-tran-phan-tram', [(GH, KHAI_TRAN, 'Math.floor(phiGoc * Number(m.gia_tri) / 100)', 1)], r'✗ B3 \(B\) khai 20%'),
-  ('VS-voucher-ship-truoc-ma', [(OD, VOUCHER_SAU, "giamShip = uuDaiVoiPhi(finalShippingFee).giam_ship;", 1)], r'✗ B3 thứ tự trừ'),
+  ('VS-voucher-ship-truoc-ma', [(OD, TINH_LAI, "uuDai = uuDaiVoiPhi(finalShippingFee);", 1)], r'✗ B3 thứ tự trừ'),
+  ('VS-voucher-so-cu', [(OD, TINH_LAI, "const uuDaiMoi = uuDaiVoiPhi(finalShippingFee - giamAha);", 1), (OD, "      giamShip = uuDai.giam_ship;\n      phiKhachTra", "      giamShip = uuDaiMoi.giam_ship;\n      phiKhachTra", 1)], r'✗ B3 sổ voucher ship'),
   ('BV-quan-giu-khong-tru', [(OD, CHO_KHACH, "const giamAha = maAha ? maAha.giam : 0;", 1)], r'✗ B3 quán giữ'),
   ('VS-quan-du-lan-phan-giam', [(GH, CHENH_RIENG, "const chenhRieng = (c) => Number(c.chenh || 0);", 1)], r'✗ B3 Đối soát quán giữ'),
+  # soát vòng 1 — đưa ĐÚNG lỗi cũ trở lại
+  ('VS-chot-doc-cai-dat', [(GH, "const chot = phienId && !chiTinh;", "const chot = false;", 1)], r'✗ S1 phiên tạo xong rồi'),
+  ('BV-che-do-luc-giu', [(GC, "tinh.chiTiet.che_do_aha)", ")", 1)], r'✗ S1 phiên tạo lúc "quán giữ"'),
+  ('VS-giu-bo-het-han', [(GH, DANG_CHIEM_PHIEN, "p.trang_thai = 'cho' AND ? IS NOT NULL", 1)], r'✗ S1 phiên hết hạn'),
+  ('VS-hong-thu-lai', [(GH, "'(m.hong = 0 AND (m.han IS NULL", "'(1 = 1 AND (m.han IS NULL", 1)], r'✗ S1 mã đã hỏng không được thử lại'),
+  ('BV-chot-muon-du-luot', [(GH, CHOT_DU_LUOT, "`, [orderId, getNow(), phienId]);", 1)], r'✗ S1 chốt MUỘN'),
+  ('VS-chot-muon-khong-danh-dau', [(GH, MAT_MA, MAT_MA.replace(', ma_hong = 1', ''), 1)], r'✗ S1 chốt MUỘN'),
+  ('VS-thu-ma-truoc-km', [(GH, "    if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH',", "    if (cd.ma_bat) await thuMa({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe }, bp.phi);\n    if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH',", 1)], r'✗ S1 địa chỉ quá km'),
+  ('VS-kho-cat-1000', [(GH, KHO_CON, "const con = hang.reduce((t, x) => t + (x.dung_duoc ? x.con : 0), 0);", 1)], r'✗ S1 kho 1.002'),
+  ('BV-che-ma-ngan', [(GH, "(ma.length <= 4 ? '*'.repeat(ma.length) : ma.length >= 10 ?", "(ma.length >= 10 ?", 1)], r'✗ S1 mã ngắn'),
+  ('VS-ma-hong-truoc-goi-xe', [(GH, "let kq, boMa = !!c.ma_aha_id && !c.ma_hong && !maKm;", "let kq, boMa = false;", 1)], r'✗ S1 mã của đơn bị đánh hỏng'),
   # B4 — gọi xe: mã hỏng → quán bù
   ('BV-thu-lai-khong-ma', [(GH, THU_LAI, "throw e;", 1)], r'✗ B4 báo phí nhận mã'),
   ('VS-thu-lai-moi-loi', [(GH, THU_LAI, "if (!maKm) throw e;", 1)], r'✗ B4 Ahamove BẬN lúc tạo chuyến'),

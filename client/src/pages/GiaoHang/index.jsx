@@ -135,7 +135,7 @@ export default function GiaoHang() {
         {c.goi_luc_goi_y && <div className="gh-phu">Gọi tài xế lúc {gio(c.goi_luc_goi_y)}</div>}
         {c.tai_xe?.ten && <div className="gh-phu"><Bike className="ic" size="1em" /> {c.tai_xe.ten}{c.tai_xe.bien_so ? ` · ${c.tai_xe.bien_so}` : ''}</div>}
         {c.chenh > 0 && <div className="gh-phu">Quán bù {vnd(c.chenh)}</div>}
-        {c.giam_aha > 0 && <div className="gh-phu">{c.ma_hong ? `Mã Ahamove không dùng được — quán bù phần mã ${vnd(c.giam_aha)}` : c.che_do_aha === 'quan_giu' ? `Mã Ahamove: quán giữ ${vnd(c.giam_aha)}` : `Mã Ahamove −${vnd(c.giam_aha)} cho khách`}</div>}
+        {c.giam_aha > 0 && <div className="gh-phu">{c.ma_hong ? (c.che_do_aha === 'quan_giu' ? 'Mã Ahamove không dùng được — khách đã trả đủ phí' : `Mã Ahamove không dùng được — quán bù phần mã ${vnd(c.giam_aha)}`) : c.che_do_aha === 'quan_giu' ? `Mã Ahamove: quán giữ ${vnd(c.giam_aha)}` : `Mã Ahamove −${vnd(c.giam_aha)} cho khách`}</div>}
         {c.loi && <div className="gh-loi">{c.loi}</div>}
         {traHang(c) && <div className="gh-phu">{traHang(c)}</div>}
         <button className="gh-nut" disabled={!nut.viec || dang} onClick={(e) => { e.stopPropagation(); lam(c, nut.viec); }}>{nut.chu}</button>
