@@ -211,4 +211,5 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
   return t;
 }
 
-chay().catch((e) => { viet(`Tự thử: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' · ') : e}`); process.exit(2); });
+if (require.main === module) chay().catch((e) => { viet(`Tự thử: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' · ') : e}`); process.exit(2); });
+else module.exports = { laNoiBo };   // cong_cu/thu_TUTHU1.js (nạp = khoá mạng đã cài)
