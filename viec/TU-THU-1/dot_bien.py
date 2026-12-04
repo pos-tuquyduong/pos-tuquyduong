@@ -15,17 +15,30 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 TT = 'client/src/pages/BanHang/ThuTien.jsx'
 TTO = 'server/routes/thanh-toan.js'
+CH = 'cong_cu/tu_thu/chay.js'
+GL = 'cong_cu/gia_lap/chay.js'
 HAN_GIAY = 900
+# bài chạy trong bản sao: 'bo' = cả bộ tự thử bằng trình duyệt (A7) · 'khung' = cong_cu/tu_thu/thu_tu_thu.js (bài thử của khung, không trình duyệt)
+BAI = {'bo': (['cong_cu/tu_thu/chay.js', '--ra', 'bao_cao'], r'Tự thử: ĐẠT (\d+) / (\d+) bước', (0, 1)),
+       'khung': (['cong_cu/tu_thu/thu_tu_thu.js'], r'(\d+) đạt · (\d+) hỏng', (0, 1))}
 
-# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
   # phiếu A7: "nút Thu tiền không gọi máy chủ" — nút Đã nhận tiền bấm được mà không gửi gì
   ('BV-nut-da-nhan-tien', [(TT, "onClick={() => onThu({ cach: 'tien_mat', khachDua: dua })}>Đã nhận tiền",
                             "onClick={() => {}}>Đã nhận tiền", 1)],
-   r'✗ 02_ban_hang_tien_mat \[may_tinh\] · Đã nhận tiền'),
+   r'✗ 02_ban_hang_tien_mat \[may_tinh\] · Đã nhận tiền', 'bo'),
   # máy chủ bỏ qua mọi tin báo tiền về của SePay → màn QR không bao giờ sang Đã thanh toán
   ('VS-bo-qua-tien-ve', [(TTO, "boQua: !d.vao ? 'SePay báo tiền ra'", "boQua: d.vao ? 'SePay báo tiền ra'", 1)],
-   r'✗ 04_ban_hang_ck_ma_hang \[may_tinh\] · khách chuyển khoản'),
+   r'✗ 04_ban_hang_ck_ma_hang \[may_tinh\] · khách chuyển khoản', 'bo'),
+  # ── khung: mỗi phép an toàn / hợp đồng của bộ tự thử ──
+  ('VS-noi-bo-tien-to', [(CH, "try { return ['127.0.0.1', 'localhost'].includes(new URL(String(u)).hostname); }",
+                          "try { return /^https?:\\/\\/(127\\.0\\.0\\.1|localhost)/.test(String(u)); }", 1)], r'✗ N1 ', 'khung'),
+  ('BV-khoa-fetch', [(CH, "globalThis.fetch = (u, ...a) =>", "globalThis.fetchKhoa = (u, ...a) =>", 1)], r'✗ N2 ', 'khung'),
+  ('VS-xoa-bien-sot-sepay', [('cong_cu/tu_thu/ahamove_gia.js', "/^(AHAMOVE_|SEPAY_|TINGEE_", "/^(AHAMOVE_|TINGEE_", 1)], r'✗ A1 ', 'khung'),
+  ('VS-ky-thieu-gio', [('cong_cu/tu_thu/ngan_hang_gia.js', "update(`${ts}.${than}`)", "update(than)", 1)], r'✗ B1 ', 'khung'),
+  ('BV-thoat-html-ly-do', [('cong_cu/tu_thu/bao_cao.js', "${thoat(b.lyDo)}", "${b.lyDo}", 1)], r'✗ R1 ', 'khung'),
+  ('VS-main-thieu-db', [(GL, "if (moThu) return { goc, ctx, db };", "if (moThu) return { goc, ctx };", 1)], r'✗ G1 ', 'khung'),
 ]
 
 
@@ -56,23 +69,23 @@ def ban_sao(thay):
   return tmp, None
 
 
-def chay_bo(tmp):
-  r = subprocess.run(['node', os.path.join(tmp, 'cong_cu', 'tu_thu', 'chay.js'), '--ra', os.path.join(tmp, 'bao_cao')],
+def chay_bai(tmp, bai):
+  r = subprocess.run(['node'] + [os.path.join(tmp, a) if a.endswith('.js') else a for a in BAI[bai][0]],
                      cwd=tmp, capture_output=True, text=True, timeout=HAN_GIAY)
   return r.returncode, (r.stdout or '') + (r.stderr or '')
 
 
-def chay(ten, thay, mau):
+def chay(ten, thay, mau, bai):
   tmp, loi = ban_sao(thay)
   try:
     if loi:
       return ten, 'HỎNG', loi
-    ma, ra = chay_bo(tmp)
-    hong = [l.strip() for l in ra.splitlines() if l.strip().startswith('✗') and ' · ' in l]
-    if not re.search(r'Tự thử: ĐẠT \d+ / \d+ bước', ra) or ma not in (0, 1):
+    ma, ra = chay_bai(tmp, bai)
+    hong = [l.strip() for l in ra.splitlines() if l.strip().startswith('✗') and (' · ' in l or ' — ' in l)]
+    if not re.search(BAI[bai][1], ra) or ma not in BAI[bai][2]:
       return ten, 'LẠC', f'bộ sập (thoát {ma}): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
     if ma == 0:
-      return ten, 'SỐNG', 'bộ tự thử xanh trọn'
+      return ten, 'SỐNG', 'bài xanh trọn'
     khop = [l for l in hong if re.search(mau, l)]
     return (ten, 'BẮT', khop[0][:160]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:80] for h in hong[:3]))
   except subprocess.TimeoutExpired:
@@ -82,7 +95,7 @@ def chay(ten, thay, mau):
 
 
 def doi_chung():
-  """Bản chép CHƯA đột biến, client dựng lại trong bản sao như đột biến client — phải xanh trọn."""
+  """Bản chép CHƯA đột biến, client dựng lại trong bản sao như đột biến client — CẢ HAI bài phải xanh trọn."""
   tmp, loi = ban_sao([])
   try:
     if loi:
@@ -90,9 +103,14 @@ def doi_chung():
     r = subprocess.run(['npm', 'run', 'build'], cwd=os.path.join(tmp, 'client'), capture_output=True, text=True, timeout=300)
     if r.returncode:
       return False, 'dựng client hỏng'
-    ma, ra = chay_bo(tmp)
-    m = re.search(r'Tự thử: ĐẠT (\d+) / (\d+) bước', ra)
-    return ma == 0 and m is not None and m.group(1) == m.group(2), (m.group(0) if m else ra[-160:])
+    ket, ok = [], True
+    for bai in ('bo', 'khung'):
+      ma, ra = chay_bai(tmp, bai)
+      m = re.search(BAI[bai][1], ra)
+      tot = m is not None and ma == 0 and (m.group(1) == m.group(2) if bai == 'bo' else m.group(2) == '0')
+      ok = ok and tot
+      ket.append(f'{bai}: ' + (m.group(0) if m else ra[-120:]))
+    return ok, ' · '.join(ket)
   finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
