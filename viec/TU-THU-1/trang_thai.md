@@ -395,3 +395,53 @@ Nguồn: lỗi 3 vòng soát (nguyên văn ở trên), nhật ký người gác 
     (B-BIMAT-CHU) — luật đã có, đã làm theo: viết script Python vào nháp rồi chạy, sửa file có cụm bí mật bằng Edit / commit trước khi chạy.
 
 **Dọn:** không đề xuất xoá lời dặn nào khác. KHUON_LOI.md / CLAUDE.md máy không sửa.
+
+## Kết quả cuối (sau vòng sửa 4)
+- `npm test`: PASS 163 · FAIL 0 · CẢNH BÁO 1 (có `thu_tu_thu.js`, `thu_khoa_mt.js`, phép MT_SACH).
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 167 · FAIL 0 · CẢNH BÁO 1 (có `thu_gia_lap.js` 74,0 s — C3f ✓). Trước vá (771d24d2): PASS 165 · FAIL 1 (C3f).
+- Bộ tự thử 3 lần: 75 / 75 · 65 · 67 · 68 s. Đột biến: TỔNG 26 · BẮT 26 (một tên chạy lại riêng sau sửa mẫu dò — ghi ở bang_chung_do.txt).
+- `node tu_chay/cong.js chay . 8b78633f^ HEAD viec/TU-THU-1` (HEAD 520b72f0, cây sạch):
+✓ CỔNG CHẠY ĐẠT
+
+## Báo cáo 7 mục
+Lời thường: máy đã dựng xong bộ tự thử POS bằng trình duyệt thật — bật máy chủ trên kho tạm, bấm 10 kịch bản (đăng nhập, bán hàng tiền mặt /
+chuyển khoản giả, khách, đơn hàng, kho, giao Ahamove giả, cài đặt, màn khách) ở khung máy tính và điện thoại, chụp ảnh từng bước, ra báo cáo
+HTML. Cả bộ 75 / 75 bước xanh trong ~1 phút, 3 lần liền; 26 lần cố ý làm hỏng đều bị bắt. Bạn cần: (1) xác nhận A6 — `npm test` có gắn bài
+KHUNG không trình duyệt (~2 s) không; (2) chat POS báo App KH điểm ghép mới `main({ thuMuc })` của gia_lap; (3) khi rảnh thử lệnh một dòng
+`node cong_cu/tu_thu/chay.js` trên máy cát chat POS (máy này không kiểm được).
+
+```
+VIỆC:        TU-THU-1 — bộ tự thử POS như người (Node + Playwright, kho tạm, ảnh từng bước, báo cáo HTML)
+ĐÃ SỬA:      cong_cu/gia_lap/chay.js — THÊM main({ thuMuc }) (xuất khi require; phần an toàn A1/A2 không đổi)
+             cong_cu/tu_thu/chay.js — bộ chạy: khoá fetch + dns (chỉ 127.0.0.1/localhost), trình duyệt qua proxy chết + route(), --ra không xoá thư
+               mục lạ, mỗi bước tự kiểm không đỏ (LOP_LOI), choSo so cả số, soTien giữ dấu −, báo cáo HTML, thoát 0/1/2/3
+             cong_cu/tu_thu/{ahamove_gia, ngan_hang_gia, bao_cao}.js — Ahamove giả, ngân hàng SePay giả (chữ ký thật), báo cáo
+             cong_cu/tu_thu/kich_ban/00..09_*.js — 10 kịch bản (A2), số trên màn neo đúng vùng + so máy chủ, đơn mới neo id > trước
+             cong_cu/tu_thu/thu_tu_thu.js (10 ca) · README.md · package.json / package-lock.json (playwright devDependency)
+             kiem_tra_truoc_khi_giao.js — chạy bài khung + thu_khoa_mt.js; phép MT_SACH (hàm thieuMtSach giữa hai mốc MT-SACH-KHOA)
+             viec/TU-THU-1/{dot_bien.py (26 đột biến), thu_khoa_mt.js (11 ca), bang_chung_do.txt, ke_hoach.md, trang_thai.md}
+BÀI THỬ:     thu_tu_thu.js: gốc 0/10 → HEAD 10/10 · thu_khoa_mt.js: gốc 1/11 (M10 xanh đúng: gốc chưa có chú thích hỏng; đỏ của M10 = --day-du
+             771d24d2 FAIL C3f + đột biến) → HEAD 11/11 · bộ trình duyệt: không có trên gốc; mỗi khoá an toàn / phép công cụ một đột biến — 26/26 BẮT,
+             đối chứng 75/75 · 10/10 · 11/11 · A7: BV-nut-da-nhan-tien ĐỎ đúng bước "02 · Đã nhận tiền"
+ĐÃ RÀ K4:    grep "ORDER BY id DESC LIMIT 1" kich_ban → 8 chỗ: 6 đơn neo id > trước (02, 03 ×2, 04 ×2, 07); 06 phiếu PX đã đếm số phiếu tăng đúng 1 trước; 09 phiên QR vừa hiện trên màn (không phải đơn — cùng cách t.tienVe) · grep "hasText: '…đ'"
+             kich_ban → 0 · grep className "-loi|login-error|alert-danger" client/src → 9 lớp, đủ trong LOP_LOI; lỗi tô đỏ bằng style không lớp: GHI GIỚI
+             HẠN · grep "chayBaiThat\s*(" kiem_tra → mọi chỗ là lời gọi thật (M10) · bài đọc nguồn kiem_tra: thu_gia_lap (C3, C3f) chạy lại 179/0
+CHƯA KIỂM:   A3 trên máy cát chat POS (chỉ có Chrome + Python Playwright; cần `npx playwright install chromium` hoặc executablePath) và Replit ·
+             địa chỉ IP viết thẳng qua http/net không qua khoá dns (server/ hôm nay chỉ dùng fetch — đã khoá) · NODE_USE_ENV_PROXY chưa đo (người gác
+             chặn đọc biến môi trường) · lỗi tô đỏ bằng style không lớp riêng không được phép "không đỏ" thấy · khongDo chỉ nhìn cuối bước, lỗi về
+             muộn dựa vào số máy chủ · Ctrl+C có thể để lại kho tạm · A6 chờ chủ quán xác nhận
+GIT:         520b72f0 TU-THU-1: bài học (KHOÁ 4 đã làm, 2 đề xuất · NGUYÊN TẮC 3 · BỎ 3)
+             5ba35c8f TU-THU-1: soát bảo mật — 0 lỗ trước / sau lọc, ĐẠT
+BÀI HỌC:     KHOÁ 6 (4 đã làm · 2 đề xuất ngoài Phạm vi) · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm từng mục:
+- A1 CÓ — gia_lap `main({ thuMuc })` (ca G1), khoá fetch / dns (N1–N3), Ahamove / ngân hàng giả (A1, A2, B1); playwright ở devDependencies (package.json).
+- A2 CÓ — 10 kịch bản đủ màn phiếu (ca K1), hai khung 390 / 1280 px, ảnh mỗi bước, tự kiểm không đỏ + số so máy chủ; 75 / 75.
+- A3 MỘT PHẦN — HTML + "ĐẠT x / y" + thoát ≠ 0 (R1, R2, đột biến BV-thoat-html-ly-do); lệnh một dòng; máy cát chat POS CHƯA KIỂM (trên).
+- A4 CÓ — README.md (thêm kịch bản, bộ công cụ t, quy tắc neo) + ca K1.
+- A5 CÓ — 3 lần 75 / 75 (65 · 67 · 68 s ≤ 15 phút), không đỏ thất thường.
+- A6 CÓ — bộ trình duyệt không trong npm test / cổng; đề xuất gắn sau ở Phát hiện; bài khung trong npm test chờ chủ quán xác nhận.
+- A7 CÓ — BV-nut-da-nhan-tien ĐỎ đúng bước, đối chứng xanh.
+
+HEAD ĐÃ KIỂM: 520b72f0
