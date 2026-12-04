@@ -46,7 +46,17 @@ CUA_DAN = "router.post('/ma-aha/dan', authenticate, chiQuanLy,"
 HET_HAN = "(m.han IS NULL OR m.han >= ?)"
 MAT_MA = "UPDATE pos_giao_chuyen SET ma_aha_id = NULL, ma_hong = 1 WHERE order_id = ?"
 CHOT_DU_LUOT = "\n    AND (SELECT m.luot_tong FROM pos_ma_ahamove m WHERE m.id = pos_ma_ahamove_dung.ma_id) > (SELECT COUNT(*) FROM pos_ma_ahamove_dung d\n      WHERE d.ma_id = pos_ma_ahamove_dung.ma_id AND d.id <> pos_ma_ahamove_dung.id AND ${DANG_CHIEM})`, [orderId, getNow(), phienId, getNow()]);"
-KHO_CON = "const con = Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE ${DUNG_DUOC}`, [now, ngay]))?.n) || 0;"
+KHO_CON = "  const con = await conLuotMa();\n  return { con, sap_het: !!cd.ma_bat"
+DA_GIAM = "    .concat(ct.giam_aha > 0 ? [{ loai: 'ma_ahamove', so_tien: ct.giam_aha }] : [])"
+PHI_GIAO = "phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship + (ct.giam_aha || 0) : 0,"
+CACH_NHAN = " || (ext.c?.che_do_aha === 'cho_khach' && Number(ext.c.giam_aha) > 0) ? 'giao' : 'tai_quan'"
+GIU_MA = "'VOUCHER_SHIP_CAN_GIAO', 'MA_AHA_DA_HET'];"
+DT = "server/utils/donThu.js"
+DT_BANG = "  'pos_ma_ahamove_dung',   // GIAO-MA-1"
+GIAM_KHACH = "giam_khach: tong((x) => (x.status === 'completed' && x.che_do_aha === 'cho_khach' ? Number(x.giam_aha || 0) : 0)),"
+TOM_TAT = "  if (!(await docCaiDat()).ma_bat) return null;\n  const con = await conLuotMa();"
+DA = 'server/utils/donApp.js'
+
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -93,9 +103,22 @@ DOT_BIEN = [
   ('BV-chot-muon-du-luot', [(GH, CHOT_DU_LUOT, "`, [orderId, getNow(), phienId]);", 1)], r'✗ S1 chốt MUỘN'),
   ('VS-chot-muon-khong-danh-dau', [(GH, MAT_MA, MAT_MA.replace(', ma_hong = 1', ''), 1)], r'✗ S1 chốt MUỘN'),
   ('VS-thu-ma-truoc-km', [(GH, "    if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH',", "    if (cd.ma_bat) await thuMa({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe }, bp.phi);\n    if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH',", 1)], r'✗ S1 địa chỉ quá km'),
-  ('VS-kho-cat-1000', [(GH, KHO_CON, "const con = hang.reduce((t, x) => t + (x.dung_duoc ? x.con : 0), 0);", 1)], r'✗ S1 kho 1.002'),
+  ('VS-kho-cat-1000', [(GH, KHO_CON, "  const con = hang.reduce((t, x) => t + (x.dung_duoc ? x.con : 0), 0);\n  return { con, sap_het: !!cd.ma_bat", 1)], r'✗ S1 kho 1.002'),
   ('BV-che-ma-ngan', [(GH, "(ma.length <= 4 ? '*'.repeat(ma.length) : ma.length >= 10 ?", "(ma.length >= 10 ?", 1)], r'✗ S1 mã ngắn'),
   ('VS-ma-hong-truoc-goi-xe', [(GH, "let kq, boMa = !!c.ma_aha_id && !c.ma_hong && !maKm;", "let kq, boMa = false;", 1)], r'✗ S1 mã của đơn bị đánh hỏng'),
+  # soát vòng 2 — đường App KH, Đối soát cho khách, dải sắp hết, dọn đơn thử
+  ('BV-app-giam-dong', [(DA, DA_GIAM, "    .concat([])", 1)], r'✗ S2 App báo giá giao có mã'),
+  ('VS-app-giam-co-ma', [(DA, DA_GIAM, "    .concat(ct.giam_aha > 0 ? [{ loai: 'ma_ahamove', so_tien: ct.giam_aha, ma: ct.ma_aha_id }] : [])", 1)], r'✗ S2 App báo giá giao có mã'),
+  ('VS-app-phi-giao-thieu-ma', [(DA, PHI_GIAO, "phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship : 0,", 1)], r'✗ S2 App báo giá giao có mã'),
+  ('VS-app-cach-nhan-bo-ma', [(DA, CACH_NHAN, " ? 'giao' : 'tai_quan'", 1)], r'✗ S2 mã giảm hết phí giao'),
+  ('BV-app-ma-het-khong-chuan', [(DA, GIU_MA, "'VOUCHER_SHIP_CAN_GIAO'];", 1)], r'✗ S2 App: giữ lượt mã báo hết'),
+  ('BV-don-thu-khong-tra-ma', [(DT, DT_BANG, "  // GIAO-MA-1 (bỏ)", 1)], r'✗ S2 dọn đơn thử'),
+  ('BV-dai-sap-het-khong-tra', [(RT, "ma_aha: await gh.tomTatMa() })", "})", 1)], r'✗ S2 màn Giao hàng'),
+  ('VS-dai-sap-het-tat-van-tra', [(GH, TOM_TAT, "  const con = await conLuotMa();", 1)], r'✗ S2 màn Giao hàng: công tắc tắt'),
+  ('VS-dai-sap-het-dem-ca-het-han', [(GH, "const conLuotMa = async () => Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE ${DUNG_DUOC}`",
+                                         "const conLuotMa = async () => Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE 1 = 1 OR ${DUNG_DUOC}`", 1)], r'✗ A2 hai mã hết hạn không tính còn'),
+  ('VS-doi-soat-khach-dem-ca-quan-giu', [(GH, GIAM_KHACH, "giam_khach: tong((x) => (x.status === 'completed' ? Number(x.giam_aha || 0) : 0)),", 1)], r'✗ B3 Đối soát quán giữ'),
+  ('VS-doi-soat-khach-dem-don-chua-xong', [(GH, GIAM_KHACH, "giam_khach: tong((x) => (x.che_do_aha === 'cho_khach' ? Number(x.giam_aha || 0) : 0)),", 1)], r'✗ S2 Đối soát: đơn cho khách đã huỷ'),
   # B4 — gọi xe: mã hỏng → quán bù
   ('BV-thu-lai-khong-ma', [(GH, THU_LAI, "throw e;", 1)], r'✗ B4 báo phí nhận mã'),
   ('VS-thu-lai-moi-loi', [(GH, THU_LAI, "if (!maKm) throw e;", 1)], r'✗ B4 Ahamove BẬN lúc tạo chuyến'),
