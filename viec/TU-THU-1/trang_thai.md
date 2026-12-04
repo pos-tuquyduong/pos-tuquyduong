@@ -225,3 +225,91 @@ BÀI HỌC:
 | 5 MT_SACH chỉ quét gọi thẳng | hàm `thieuMtSach(nguon, goc)` giữa hai mốc `// MT-SACH-KHOA: bat / het`: MỌI chỗ nhắc bài nạp `gia_lap` / `tu_thu` chay phải đúng dạng `chayBaiThat('<bài>', MT_SACH` (cả mảng vòng for). KHÔNG đặt trong `chayBaiThat` như soát gợi ý: `cong_cu/thu_gia_lap.js` [C3] cắt nguyên hàm đó ra chạy trong worker (kiem_tra:475-477) — tham chiếu `MT_SACH` trong đó vỡ bài kia (K4) | bài `viec/TU-THU-1/thu_khoa_mt.js` 6 ca (gốc 0/6) + BV-mt-bo-phep, VS-mt-chi-goi-thang (= logic vòng 1), VS-mt-chi-gia-lap |
 | 6 A6 "chủ quán xác nhận" | sửa thành "CHỜ chủ quán xác nhận" | — |
 | nghi ngờ / đơn giản | README ghi `--may-chu` + báo cáo cũ không dấu xoá tay một lần; `khongDo` ghi rõ "nhìn đúng lúc gọi"; A3 / `--ra` không giá trị → Phát hiện. GIỮ `t.khongDo()` gọi tay trong kịch bản (lớp phụ giữa bước, vô hại) | — |
+
+## Soát độc lập — vòng 3 (/ra-soat, HEAD 771d24d2) — nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm lại: bộ tự thử chạy tốt và các lỗi vòng 2 đã được sửa thật. Mình chạy lại: bộ trình duyệt 75/75 trong 74 s, bài khung 10/10, thu_khoa_mt 6/6. Nhưng vòng sửa 2 sinh ra một lỗi mới làm cổng PR đỏ: một dòng chú thích mới trong `kiem_tra_truoc_khi_giao.js` khiến bài `cong_cu/thu_gia_lap.js` hỏng ca C3f, mà bài này chạy trong `--day-du` (cổng `cong.yml:82`). Mình đã đo: trên HEAD ra 178 đạt · 1 hỏng. Lỗi này không đụng tiền hay bảo mật, nên theo LUAT_XAY_APP §6.5 máy làm luôn vòng sửa 4 (sửa một dòng chú thích), không cần hỏi chủ quán.
+
+LỖI TÌM ĐƯỢC:
+1. kiem_tra_truoc_khi_giao.js:997 — chú thích mới `// chayBaiThat('<bài>', MT_SACH — nhắc ở dạng khác là FAIL…` bị C3f của cong_cu/thu_gia_lap.js:249-255 đọc như một lời gọi thật. Regex ở đó là `\bchayBaiThat\s*\(` và quét cả chú thích. Hàm `doiSo` đếm ngoặc từ chỗ đó tới hết file mà không gặp ngoặc đóng cân, nên trả `null`, và `lech` có 1 phần tử. Kết quả là `✗ C3f … cờ không phải chữ true/false: ?`.
+   - Đo bằng chạy thật `node cong_cu/thu_gia_lap.js` trên HEAD: `178 đạt · 1 hỏng`.
+   - Chép đúng code của C3f ra chạy riêng: bản gốc 8b78633f và bản vòng 1 bb08b77a đều cho `lech 0`; HEAD cho `lech 1` tại dòng 997.
+   - Hậu quả: `node kiem_tra_truoc_khi_giao.js --day-du` đỏ (dòng 1023 gọi thu_gia_lap.js), nên cổng cong.yml đỏ.
+   - Trớ trêu ở chỗ: trang_thai.md:225 chọn KHÔNG đặt phép vào chayBaiThat chính vì thu_gia_lap.js [C3] cắt hàm này ra chạy. Nhưng nó bỏ sót ca C3f, cũng trong file đó, đọc nguồn kiem_tra để tìm mọi chuỗi `chayBaiThat(`.
+   - Chuỗi `'chayBaiThat('` ở dòng 1003 cũng bị C3f đọc như một lời gọi 2 đối số. Hôm nay vô hại nhưng dễ gãy.
+   - Cách sửa: viết lại chú thích, không để chữ `chayBaiThat(` (vd "chayBaiThat với đối số thứ hai MT_SACH"). Ở dòng 1003 đổi thành `'chayBaiThat' + '('`. Sau đó chạy lại `node cong_cu/thu_gia_lap.js` và `--day-du`.
+   - Khuôn: K4 (đường song song trong cùng bài thu_gia_lap) + K7. NHẸ về loại lỗi, nhưng chặn cổng.
+2. viec/TU-THU-1/trang_thai.md:19-20 và bang_chung_do.txt — sau vòng sửa 1 và 2 chỉ ghi `npm test`, đột biến và bộ trình duyệt. Không có `--day-du`, không có `node tu_chay/cong.js chay`, mà LUAT §6.3 bắt buộc cả hai. Số "--day-du PASS 165" ở dòng 25 là từ TRƯỚC vòng sửa. Chính vì thiếu bước này mà lỗi 1 lọt. Khuôn K1 (KHUON_LOI bổ sung 11.11: "chạy --day-du / cong.js chay rồi mới viết xanh"). NHẸ.
+3. kiem_tra_truoc_khi_giao.js:1001-1004 `thieuMtSach` — K5. Mình đo bằng hàm thật cắt giữa hai mốc:
+   - Báo thiếu oan với chỗ nhắc tên bài mà không chạy bài: `doc('cong_cu/tu_thu/chay.js')` (một phép tĩnh đọc file sau này) và chú thích có nháy đơn `'cong_cu/tu_thu/thu_tu_thu.js'`. Chú thích dòng 997 có nói "nhắc ở dạng khác là FAIL", tức là cố ý, nhưng thu_khoa_mt.js không có ca nào cho luồng phép tĩnh hợp lệ này.
+   - Ngược lại, để lọt (K4): tên bài trong nháy kép, trong template, và bài dưới `viec/` (regex chỉ nhận `'(cong_cu|tu_chay)/…'`). Chú thích không ghi giới hạn này.
+   - NHẸ.
+4. cong_cu/tu_thu/README.md:19 — "Playwright (`npm ci` cài)" sai. `npm ci` không tải Chromium; chính ke_hoach.md:14 ghi vậy. Nghi ngờ này có từ vòng 2, đã ghi Phát hiện (trang_thai:77-78) nhưng README chưa sửa. Khuôn K1. NHẸ.
+5. cong_cu/tu_thu/chay.js:248 — `soTien` xoá mọi ký tự trừ `\d` và `-`, nên dấu "−" (U+2212, BanHangMoi.jsx:465) bị bỏ mất. Vì vậy 04_ban_hang_ck_ma_hang.js:60 "dòng Giảm hạng Vàng (−)" vẫn qua nếu màn ghi "+1.000đ". Thêm nữa, ô trống thì `Number('')` ra 0, nên `choSo(…, 0)` sẽ qua oan (hôm nay không có lời gọi nào mong 0). Khuôn K3 (tên ca nói dấu, máy không kiểm dấu). NHẸ, có từ vòng 1.
+
+Kiểm từng lỗi vòng 2 (đọc code thật):
+- Lỗi 1 (buoc tự kiểm): ĐÃ SỬA. chay.js:135. Kịch bản 00:25-35 có ca bước kết thúc khi màn đỏ phải HỎNG đúng câu, và ca choDo phải qua. Đột biến BV-buoc-bo-khongDo và VS-buoc-bo-qua-choDo ở dot_bien.py:54-55.
+- Lỗi 2 (choSo): ĐÃ SỬA. 00:36-40 so đúng câu "ô thử: mong 27000, thật 127000". Đột biến BV-cho-so-luon-qua và VS-cho-so-chuoi-con ở dot_bien.py:56-57.
+- Lỗi 3 (lớp lỗi): ĐÃ SỬA. chay.js:50 thêm `.login-error, .alert-danger`; chú thích :47-49 và README:80-81 ghi rõ giới hạn; 00:17 thử đủ 8 lớp; 01:69 khai choDo.
+- Lỗi 4 (09 so chuỗi con): ĐÃ SỬA. 09:30 dùng choSo neo `.mk-dong-tong .mk-tien`; 09:31 so `con_lai` của phiên QR.
+- Lỗi 5 (MT_SACH): ĐÃ SỬA về chức năng, có bài thử 6 ca và 3 đột biến. Nhưng bản sửa sinh lỗi 1 và lỗi 3.
+- Lỗi 6 (A6): ĐÃ SỬA, trang_thai.md:75 ghi "CHỜ chủ quán xác nhận".
+- Lý do không đặt phép trong chayBaiThat: ĐÚNG. thu_gia_lap.js:183 dựng hàm bằng `new Function('spawnSync','path','GOC','chac','canhBao', …)`, nên tham chiếu `MT_SACH` hay `fs` bên trong sẽ vỡ C3e. Muốn đặt trong đó thì phải sửa thu_gia_lap.js, mà file này ngoài Phạm vi. Có điều đánh giá đó bỏ sót C3f (lỗi 1).
+
+Các mục soát:
+1. K3:
+   - thu_khoa_mt.js đỏ 0/6 trên gốc, nhưng chỉ vì "không cắt được hàm" (mốc chưa có). Logic thật của vòng 1 thì được đột biến VS-mt-chi-goi-thang thay vào và bị BẮT ở M3 (bang_chung_do.txt). Chấp nhận được.
+   - Bài kiểm sự vắng mặt của mẫu nguy hiểm (gọi thiếu MT_SACH), không kiểm marker. Viết marker suông `MT_SACHX` thì M5 đỏ.
+   - Không có ca K5 cho chỗ nhắc tên bài kiểu phép tĩnh (lỗi 3).
+2. K4:
+   - grep `chayBaiThat\s*\(` trong kiem_tra ra 88 chỗ "gọi" theo cách C3f đọc. 2 chỗ không phải lời gọi: dòng 997 (chú thích, làm vỡ C3f) và dòng 1003 (chuỗi, hôm nay vô hại).
+   - grep `hasText: '…đ'` trong kịch bản: 0 chỗ.
+   - Bài nạp gia_lap/tu_thu mà napGiaLap nhận ra: tu_thu/chay.js và tu_thu/thu_tu_thu.js. thu_gia_lap.js gọi gia_lap bằng spawn và tự lọc môi trường SACH (dòng 72, 92), nên không cần phép này.
+3. K5:
+   - `npm test` xanh: phép MT_SACH qua trên nguồn thật (M1).
+   - `--day-du` ĐỎ oan, do lỗi 1.
+   - Phép tĩnh đọc tu_thu/chay.js sau này sẽ bị chặn oan (lỗi 3).
+   - fetch 127.0.0.1 (N2) và bước choDo vẫn qua.
+4. K1: lỗi 2 và lỗi 4. Mình đối chiếu trích dẫn trang_thai "kiem_tra:475-477" với code: chayBaiThat ở dòng 477-478, lệch 1 dòng, không đáng kể.
+5. Đường tiền: `git diff 8b78633f^ HEAD -- server client` rỗng.
+6. P1: không đụng client/src. Đột biến client dựng lại dist trong bản sao (dot_bien.py:88-91).
+8. Đơn giản: phép MT_SACH dò chính nguồn file bằng regex là cách dễ gãy, và nó đã gãy (lỗi 1). Tối thiểu là không viết chữ `chayBaiThat(` trong chú thích hay chuỗi. Ngoài ra không thấy cách gọn hơn rõ rệt mà vẫn trong Phạm vi.
+
+NGHI NGỜ:
+- thu_khoa_mt.js không chạy trong npm test, chỉ chạy qua dot_bien.py. Khi phép thay đổi, bài thử của nó có thể lệch mà không ai thấy.
+- Chưa chạy lại dot_bien.py (20 đột biến); chỉ đọc mã và bằng chứng.
+
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: A3 (một phần)
+- A1 CÓ: thu_tu_thu 10/10 do mình chạy (G1, N1-N3, A1, B1, R1, R2, K1).
+- A2 CÓ: 75/75 do mình chạy. buoc, choSo và LOP_LOI nay có đột biến khoá. Giới hạn lỗi tô đỏ bằng style đã ghi rõ. Riêng dấu "−" chưa được kiểm (lỗi 5).
+- A3 MỘT PHẦN: có HTML, dòng tổng, thoát 1 (R1). Phần "máy cát chat POS" đã ghi CHƯA KIỂM thẳng ở ke_hoach.md:54 và trang_thai.md:77-78, nhưng README:19 hướng dẫn cài sai (lỗi 4).
+- A4 CÓ: README.md:50-102 và ca K1.
+- A5 CÓ: bang_chung_do.txt (65/66/66 s); mình chạy thêm 1 lần, 74 s.
+- A6 CÓ: bộ trình duyệt không nằm trong npm test; câu chờ chủ quán ở trang_thai:75.
+- A7 CÓ: BV-nut-da-nhan-tien BẮT đúng bước 02 (bang_chung_do.txt); mình không chạy lại.
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy trọn `--day-du`. Mình chỉ chạy riêng `node cong_cu/thu_gia_lap.js` (đúng bài mà --day-du gọi ở dòng 1023), và nó đỏ. Chưa chạy `node tu_chay/cong.js chay`.
+- Chưa chạy lại dot_bien.py.
+- Không chạy được trên máy cát chat POS hay Replit (khác bản Chromium, có Secrets).
+- NODE_USE_ENV_PROXY: chưa đo.
+
+BÀI HỌC:
+- KHOÁ: (1) Thêm vào thu_khoa_mt.js (hoặc vào npm test) một ca chạy C3f của thu_gia_lap trên nguồn kiem_tra, hoặc đơn giản là một phép "không có `chayBaiThat(` trong chú thích hay chuỗi". (2) Đưa `viec/TU-THU-1/thu_khoa_mt.js` vào chuỗi gọi chayBaiThat của bộ kiểm, để phép MT_SACH luôn có bài thử chạy kèm.
+- NGUYÊN TẮC (KHUON_LOI.md): K4: sửa `kiem_tra_truoc_khi_giao.js` thì grep MỌI bài đọc nguồn của nó (`grep -l "kiem_tra_truoc_khi_giao.js" cong_cu tu_chay`) và chạy lại từng bài đó. Chú thích cũng là nguồn mà phép tĩnh quét. K1: mỗi vòng sửa phải chạy lại `--day-du` và `cong.js chay` trước khi viết "xanh". Vòng này bỏ hai bước đó nên lỗi 1 lọt.
+```
+
+## Vòng sửa 4 (LUAT_XAY_APP §6.5 — hết 3 vòng soát, lần soát cuối chỉ còn lỗi NHẸ: không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+Chỉ đúng các lỗi lần soát 3 nêu + ca thử + đột biến. Không gọi agent soát nữa.
+| Lỗi soát 3 | Sửa | Khoá |
+|---|---|---|
+| 1 chú thích làm C3f (thu_gia_lap) đỏ → `--day-du` / cổng đỏ | chú thích phép MT_SACH viết lại, không còn chữ `chayBaiThat` liền `(` (kể cả có dấu cách — `\s*` của C3f); chuỗi trong hàm thành `'chayBaiThat' + '('` | ĐỎ trước vá: `--day-du` trên 771d24d2 → `✗ … thu_gia_lap.js … C3f … cờ không phải chữ true/false: ?` · PASS 165 · FAIL 1. Sau vá: `node cong_cu/thu_gia_lap.js` 179 đạt · 0 hỏng, C3f ✓. Ca M10 (thu_khoa_mt: nguồn thật không có chữ gọi giả trong chú thích / chuỗi) + VS-mt-chu-thich-goi-gia |
+| 2 không chạy `--day-du` / `cong.js chay` sau vòng sửa | chạy cả hai sau vòng sửa 4, ghi số ở Kết quả | — |
+| 3 phép MT_SACH chặn oan phép tĩnh / lọt nháy kép, huyền, viec/ | `thieuMtSach` xét theo DÒNG có chữ chayBaiThat; nhận nháy đơn / kép / huyền; thư mục cong_cu · tu_chay · viec; `require` THẬT (không dấu nháy đứng trước trên dòng). Chú thích ghi GIỚI HẠN (dòng không gọi, mảng xuống dòng, hàm phụ, nạp lồng) | M7 (phép tĩnh không chặn) + VS-mt-quet-ca-file · M8 + VS-mt-chi-nhay-don · M9 + VS-mt-bo-viec · M11 (chữ require trong chuỗi không tính — chính thu_khoa_mt.js) + VS-mt-require-trong-chuoi |
+| 4 README `npm ci` cài trình duyệt | README: `npm ci` cài thư viện, KHÔNG tải trình duyệt → `npx playwright install chromium`; máy cát chat POS chưa kiểm | — (tài liệu) |
+| 5 `soTien` mất dấu "−", ô trống = 0 | `soTien`: U+2212 → `-`, không có chữ số → NaN; 04 mong `-1000` (dòng Giảm hạng Vàng) | 00 bước 3: `soTien('−1.000đ') = -1000`, `soTien('') / ('đ')` NaN + VS-so-tien-bo-dau |
+| BÀI HỌC KHOÁ (2) | `chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js')` gắn vào bộ kiểm — phép MT_SACH luôn có bài thử chạy kèm (npm test) | M1 của chính bài (dòng gắn không bị phép báo oan — nhờ M11) |
+
+SOÁT LẦN CUỐI: chat soát thay
