@@ -98,7 +98,7 @@ async function main() {
   muc('[A1] bài cũ dùng hàm kiểm số bước của BUOC-KHOA-1');
   const kha = doc(path.join(__dirname, 'thu_KHACHAPP1.js'));
   const r6 = kha.slice(kha.indexOf("thu('R6'"), kha.indexOf("thu('", kha.indexOf("thu('R6'") + 8));
-  k('G1 thu_KHACHAPP1 R6 gọi kiemSoBuoc, không tự Set(so).size', /kiemSoBuoc\(/.test(r6) && !/new Set\(/.test(r6), r6.slice(0, 80));
+  k('G1 thu_KHACHAPP1 R6 gọi kiemSoBuoc và đòi kết quả rỗng, không tự Set(so).size', /kiemSoBuoc\(/.test(r6) && /!loiBuoc\.length/.test(r6) && !/new Set\(/.test(r6), r6.slice(0, 80));
   const kho = doc(path.join(__dirname, 'thu_KHO1.js'));
   const b1 = kho.slice(kho.indexOf("k('B1 khởi động lần 1"), kho.indexOf("k('B1c"));
   k('G2 thu_KHO1 B1 có điều kiện kiemSoBuoc rỗng', /kiemSoBuoc\(/.test(kho) && /!loiSoBuoc\.length/.test(b1), b1.slice(0, 80));
