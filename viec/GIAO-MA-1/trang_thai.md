@@ -166,3 +166,57 @@ BÀI HỌC:
 - `thu_GIAOMA1.js` 94 đạt · 0 hỏng. Bản gốc `18750701`: 18 đạt · 76 hỏng (`bang_chung_do.txt`, `SỐ CA` 94).
 - Bài thử khác (chạy sau vòng sửa 2, cùng code trừ `kiemMucGiam`): `thu_KHMUA2.js` 72 · `thu_GIAOTOADO1.js` 38 · `thu_UUDAI1.js` 88 · `thu_VOUCHER2.js` 146 · `thu_HOPDONG_KH.js` 146 · `thu_GIAO1.js` 137 · `thu_GIAO2.js` 30 · `thu_GIAO3.js` 47 · `thu_GIAO4.js` 24 · `thu_GIAOLOI1.js` 35 · `thu_GIAOMATAI1.js` 59 — đều 0 hỏng.
 - `dot_bien.py`: 68 đột biến · BẮT 68 · đối chứng 94 đạt.
+
+## Soát bảo mật
+Chạy `/soat-bao-mat` lần 1 (04.12, sau vòng sửa 3) trên `git diff 18750701 HEAD` (phần của việc này; bỏ bundle build, bài thử, hồ sơ). Số lỗ hổng: **trước lọc 0 · sau lọc 0** (người soát chỉ ghi hai quan sát độ tin cậy 3/10 và 2/10, dưới ngưỡng 7 nên không cần bước lọc). Báo cáo NGUYÊN VĂN của người soát (model, không phải lời chủ quán):
+
+```
+Không tìm thấy lỗ hổng có độ tin cậy từ 7/10 trở lên trong phần của GIAO-MA-1 (`git diff 18750701 HEAD`, bỏ bundle build, bài thử và hồ sơ việc). Tôi chỉ đọc code, không chạy gì.
+
+# Kết luận: không có lỗ hổng cần nêu
+
+Những điều đã đọc và kết luận (file và dòng đọc trong lượt này):
+
+1. **Mã Ahamove không lộ ra ngoài chủ quán / quản lý.**
+   - Cột mã đủ chữ `pos_ma_ahamove.ma` chỉ được đọc ở `server/utils/giaoHang.js` (`docKhoMa`, dòng 120; `thuMa`, dòng 438–442; `taoChuyenMoi`, dòng 596) và ở các chỗ liệt kê bảng (`backup.js`, `donThu.js`, bước nâng cấp 051).
+   - `GET /giao-hang/ma-aha` (`routes/giao-hang.js`:33) cho mọi người đã đăng nhập. `docKhoMa` che mã bằng `cheMa` trừ khi `laQuanLy` (vai `owner` hoặc `manager`, `giaoHang.js`:59, 120).
+   - Dán mã và thêm mã nhiều lượt dùng `chiQuanLy` ở `routes/giao-hang.js`:34–35. `PUT /settings` cho khoá `giao_ma_*` đã bị chặn ở `owner` / `manager` (`routes/settings.js`:118–127).
+   - Danh sách chuyến (`danhSach`), `GET /giao-hang/` (`tomTatMa`: chỉ số lượt), hoá đơn (`giaoTrenHoaDon`), `donApp.baoGia` (`donApp.js`:258: chỉ `loai: 'ma_ahamove'` và `so_tien`) và `kh/giao.js`:60 (`giam_ma_ahamove` chỉ là số đồng) đều không chứa mã. Các bảng `pos_giao_chuyen` / `pos_giao_bao_phi` chỉ lưu `ma_aha_id` (id nội bộ).
+   - Log và lỗi: `ahamove.js`:51 chỉ in status và mã lỗi, thân phản hồi của Ahamove không được chuyển tiếp. Trong `giaoHang.js` không có `console.*` nào in mã. Lỗi UNIQUE trong `danMa` / `nhieuLuotMa` được bắt và trả câu cố định, lỗi khác đi qua `loiGhi` / `loiMayChu`.
+   - Sao lưu: cả `/export-all` (`backup.js`:327–331) và `/export/:table` (`backup.js`:389–393) chặn `role !== 'owner'`. Cửa tự động `/tu-dong` cần khoá `posk_`. `/info` chỉ trả số dòng. Hai bảng mã nằm trong `BANG_KHONG_KHOI_PHUC`, nên tệp cũ không ghi đè được kho mã.
+
+2. **Máy chủ không tin số tiền từ máy khách.**
+   - Máy khách không gửi mã hay số giảm nào. Mức giảm lấy từ `pos_giao_bao_phi.giam_aha`, do máy chủ ghi lúc `taoBaoPhi`.
+   - `maChoDon` (`giaoHang.js`:458–475) tự kiểm công tắc, ngưỡng tiền món và chế độ theo Cài đặt (hoặc dòng giữ của phiên). `orders.js` tự tính lại tổng và `giam_ship`.
+   - Giành lượt bằng một câu `INSERT…SELECT` có điều kiện còn lượt và kiểm `changes` (`giuLuot`, `giaoHang.js`:477–481; `chuyenGiuSangDung`, dòng 486–493). Tất cả truy vấn dùng tham số; các chuỗi nối vào SQL là hằng số.
+
+3. **Phân quyền theo khách:** các đường mới không nhận SĐT hay mã khách từ tham số. App KH chỉ nhận số giảm qua `/api/kh/giao/bao-phi`. `docBaoPhiDon` (kiểm `ma_bao_phi` ngẫu nhiên 32 hex) không đổi so với trước, nên không tính là lỗi mới của việc này.
+
+4. **Nhập liệu:** `MAU_MA = /^[A-Za-z0-9_-]{2,40}$/` chặn ký tự lạ. Hạn dùng kiểm cả định dạng lẫn ngày có thật. Mức giảm là số nguyên, có trần (phần trăm ≤ 100, đồng ≤ 100.000.000). Giao diện React không dùng `dangerouslySetInnerHTML` và hiển thị mã bằng văn bản thường.
+
+# Quan sát độ tin cậy thấp, không đưa vào danh sách lỗi
+
+- **Độ tin cậy 3/10:** `thuMa` (`giaoHang.js`:446) đánh dấu `hong = 1` vĩnh viễn khi Ahamove trả `AHAMOVE_TU_CHOI` (mọi 4xx, trừ 408 và 429) cho lần báo phí có mã.
+  - Nếu Ahamove từ chối mã vì lý do phụ thuộc địa chỉ (ví dụ mã chỉ dùng cho một khu vực), một khách App có thể dùng `/api/kh/giao/bao-phi` để làm hỏng tối đa 3 mã mỗi lần gọi.
+  - Điều này phụ thuộc hành vi thật của Ahamove (code ghi "CHƯA KIỂM") và gần với hao kho mã hơn là lộ dữ liệu. Có thể thêm một dòng vào ghi chú rủi ro cho chủ quán.
+- **Độ tin cậy 2/10:** `cheMa` với mã dài từ 10 ký tự lộ 4 ký tự (2 đầu, 2 cuối) cho nhân viên thường. Đúng như thiết kế (A3), và 6 ký tự còn lại không dò được qua đường nào của hệ thống này.
+```
+
+Quan sát 3/10 đã có sẵn ở Câu hỏi D (kèm vector khách App). Quan sát 2/10 là thiết kế A3 phiếu đã chốt.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+**KHOÁ (3 — đã làm trong Phạm vi, có ca đỏ trước):**
+1. Biểu thức "tiền món / ngưỡng" gồm N thành phần (flash, hạng, mã, voucher món) → N ca "dưới ngưỡng" + ca đối chứng + N đột biến "bỏ thành phần i" (vòng 3 lỗi 1: chỉ có 1/4 thành phần có ca, 3 đột biến SỐNG). Khoá ở `thu_GIAOMA1.js` [S3] (a) + `VS-nguong-bo-hang` / `-voucher-mon` / `-flash`.
+2. Hai route cùng khuôn quyền (`/dan`, `/nhieu-luot`) → ca 403 + đột biến cho TỪNG route (vòng 3 lỗi 3). Khoá ở [S3] (b) + `BV-nhieu-luot-cua`.
+3. Hàm chung (`chenhRieng`) → đột biến thay RIÊNG từng chỗ gọi, và ca dùng bộ số mà `max(0, …)` không che được sai lệch (vòng 3 lỗi 4; nguồn giảm ở chuyến / Đối soát, lỗi 5). Khoá ở [S3] (c) + 5 đột biến.
+
+**NGUYÊN TẮC (3 — ngoài Phạm vi, ĐỀ XUẤT cho chat soát; máy không tự sửa `KHUON_LOI.md`):**
+1. K3 thêm: "biểu thức nhiều thành phần → mỗi thành phần một ca + một đột biến bỏ thành phần đó; 1 ca cho cả nhóm là bằng chứng giả" (GIAO-MA-1 vòng 3: 3/4 đột biến SỐNG).
+2. K4 thêm: "gom về hàm chung → đột biến thay từng CHỖ GỌI; sửa riêng định nghĩa chưa đủ" (đã có câu gần giống ở K4 — gộp vào đó, đừng thêm mục mới).
+3. K1 / K7 thêm: "câu hỏi gửi chủ quán phải dẫn file:dòng vừa đọc trước khi viết 'máy không / máy có …' (Câu C ghi ngược với `orders.js:533,569,894`); script ghi đè hồ sơ dùng neo `count == 1` rồi mới thay — `str.index` khớp nhầm lần xuất hiện đầu trong câu văn làm `trang_thai.md` nhân đôi hai mục (vòng 3 lỗi 7, cùng khuôn F1 / F8)."
+
+**BỎ (2):** (a) người gác chặn lệnh nối / `for` / `sed -i` — mỗi lần chỉ tách lệnh, đã ghi ở Bước 1; (b) lỗi 8 (`2099-13-45` → 500) chỉ một chỗ, đã vá + khoá bằng ca, không thành nguyên tắc riêng.
+
+**Dọn:** không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` đủ điều kiện xoá (phép kiểm A17 / A18 chưa thay thế lời dặn mới ở trên).
