@@ -579,4 +579,11 @@ D3 npm test --day-du PASS 164, /ra-soat 3 vòng + vòng 4 (chat soát thay), SO�
 (Lần chạy trước trên 2ed8b194 ĐỎ 2 lý do — A20 dòng "SOÁT BẢO MẬT: ĐẠT (0 lỗ hổng)" thừa chữ; A16 dòng tổng thu_DOIDIEM1 sai dạng — đã sửa ở 689dad17, eaf1142d.)
 GIT: eaf1142d DOI-DIEM-1: vong sua 4 ghi so, bao cao 7 muc, bai hoc, bang chung do · 689dad17 DOI-DIEM-1: dong tong thu_DOIDIEM1 theo dang cong A16 (n dat · n hong)
 
-HEAD ĐÃ KIỂM: eaf1142d
+HEAD ĐÃ KIỂM: 3d051eed
+
+## Chat bàn 45 soát lần cuối (04.12)
+- Gộp main sau NGHI-LE-1 (#141), GIAO-MA-TAI-1 (#142), DANH-GIA-1 (#143), HO-SO-2 (#144), P17 (#145). Xung đột: hợp đồng (đánh lại v27 → **v31**: PHIEN_BAN, DOC_TU_CODE, khối máy đọc + mã lỗi `QUA_*` / `KHONG_DU_DIEM` / `HET_QUA` / `DA_DOI_ROI` cạnh `AHAMOVE_KHOA_SAI`, "Ghi chú v31", bảng cửa /qua, nhật ký), `server/utils/donThu.js` (giữ CẢ `pos_doi_qua` lẫn `pos_khach_hoa_don` của HO-SO-2 — ở danh sách bảng theo khách và THU_TU_XOA), thu_HOPDONG_KH (giữ cả khối mẫu DOI-DIEM-1 lẫn DANH-GIA-1), dist dựng lại.
+- Chạy lại trên bản ghép: thu_DOIDIEM1 65 · 0; thu_BAO1a 110 · 0; thu_DOISOAT1 134 · 0; thu_DOISOATNHANH 39 · 0; thu_GIAODIEN2 111 · 0; thu_HOPDONG_KH 144 · 0; thu_P24 35 · 0; thu_P26a 17 · 0; thu_P26c 160 · 0; thu_VOUCHER2 146 · 0; thu_HOSO2 76 · 0; thu_gia_lap 179 · 0; thu_KH1 157 · 0; thu_KHSDT1 95 · 0; thu_P20 179 · 0; thu_QCAPP1 127 · 0.
+- --day-du trên bản ghép main + DOI-DIEM-1 + VI-QUA-1: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main). Cảnh báo mới: thu_gia_lap 97 s > 80 % hạn 120 s (máy soát chạy nặng) — không nới.
+- dot_bien.py chưa chạy lại sau khi ghép (chỉ đổi số hợp đồng + donThu thêm bảng của HO-SO-2).
+HEAD ĐÃ KIỂM: 3d051eed
