@@ -12,5 +12,5 @@ export function useCachPha() {
     api.get('/kho/cach-pha').then((r) => { if (con) setDs(r.mon || []); }).catch(() => {});
     return () => { con = false; };
   }, []);
-  return { theoId: (id) => ds.find((m) => m.id === Number(id)) || null, theoTen: (ten) => ds.find((m) => m.ten === ten) || null };
+  return { ds, theoId: (id) => ds.find((m) => m.id === Number(id)) || null, theoTen: (ten) => ds.find((m) => m.ten === ten) || null };
 }
