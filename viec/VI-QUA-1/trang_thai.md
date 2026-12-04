@@ -446,3 +446,10 @@ BỎ:
 
 HEAD ĐÃ KIỂM: e7ffa930
 
+
+## Chat bàn 45 soát lần cuối (04.12)
+- Gộp main sau NGHI-LE-1, GIAO-MA-TAI-1, DANH-GIA-1, HO-SO-2, P17 (#141–#145) + DOI-DIEM-1 (#146). Xung đột: hợp đồng (đánh lại v27 → **v32**: PHIEN_BAN, DOC_TU_CODE, dòng /toi + /vi, khối máy đọc /toi, "Ghi chú v32", Đã hẹn, nhật ký), `server/routes/kh/index.js` GET /toi (giữ `qua_chao_mung` TRONG `themHoaDon` của HO-SO-2), thu_KH1 E1 (14 trường: thêm email, gioi_tinh của HO-SO-2 + qua_chao_mung), thu_ANHMON2 E6 (cùng danh sách), thu_HOPDONG_KH (khối VI-QUA-1 đổi tên biến thieuV32 / ghiV32, phép ≥ 32), dist dựng lại.
+- thu_DOISOAT1 H2: trần câu SQL nền 50 → 52 — DOI-DIEM-1 và VI-QUA-1 mỗi việc thêm 1 câu CỐ ĐỊNH (lượt sạch 57 → 59, mỗi nhánh riêng 66 ≤ 66, ghép 68). Không phải câu theo dòng.
+- Chạy lại trên bản ghép: thu_VIQUA1 60 · 0; thu_ANHMON2 26 · 0; thu_KH1 157 · 0; thu_HOPDONG_KH 146 · 0; thu_HOSO2 76 · 0; thu_DOIDIEM1 65 · 0; thu_gia_lap 179 · 0; thu_KHNAP1 66 · 0; thu_P26c 160 · 0; thu_DOISOAT1 134 · 0.
+- --day-du trên bản ghép main + DOI-DIEM-1 + VI-QUA-1: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main). Cảnh báo mới: thu_gia_lap 97 s > 80 % hạn 120 s — không nới.
+- dot_bien.py chưa chạy lại sau khi ghép.
