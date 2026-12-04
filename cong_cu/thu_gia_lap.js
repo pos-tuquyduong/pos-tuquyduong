@@ -167,6 +167,7 @@ function banSao(ma, file, goc, thay, soLan) {
   const thu = path.join(TAM, 'dot_bien_' + ma.split(' ')[0]);
   fs.cpSync(path.join(GOC, 'server'), path.join(thu, 'server'), { recursive: true, dereference: true });
   fs.symlinkSync(path.join(GOC, 'node_modules'), path.join(thu, 'node_modules'));
+  if (!file) return { mayChu: path.join(thu, 'server') };   // DON-DEP-1 A4: bản chép SẠCH (không đột biến) cho kiemData — dùng chung phần chép an toàn ở trên
   const p = path.join(thu, 'server', file);
   // HOC-2b: server/ (hay file con) là liên kết về kho thật thì writeFileSync ghi XUYÊN vào code thật (đã xảy ra 08.10).
   if (!fs.realpathSync(p).startsWith(TAM + path.sep)) return { loi: `bản chép ${file} trỏ ra ngoài thư mục tạm — không ghi` };
@@ -196,15 +197,13 @@ const chayC3 = (khoi, goc, bai, thamSo) => new Promise((xong) => {
  *  thư mục RIÊNG, không tiến trình nào khác ghi vào. (Chụp data/ dùng chung của kho từng đỏ oan khi bài khác — thu_KHUI1, thu_DANGNHAP2… — dựng máy
  *  chủ thật ghi data/pos_thu.db cùng lúc.) Giả lập thật chạy môi trường đã lọc (không REPL_ID / TURSO) nên ketNoiKho không chọn được data/. */
 async function kiemData() {
-  const thu = path.join(TAM, 'ban_sach');
-  fs.cpSync(path.join(GOC, 'server'), path.join(thu, 'server'), { recursive: true, dereference: true });
-  fs.symlinkSync(path.join(GOC, 'node_modules'), path.join(thu, 'node_modules'));
-  const DATA = path.join(thu, 'data');
+  const { mayChu } = banSao('ban_sach');
+  const DATA = path.join(path.dirname(mayChu), 'data');
   const chup = () => (fs.existsSync(DATA)
     ? fs.readdirSync(DATA).sort().map((f) => `${f}:${fs.statSync(path.join(DATA, f)).mtimeMs}`).join('|') || '(data/ rỗng)'
     : '(không có data/)');
   const truoc = chup();
-  const r = await chayGL(['--may-chu', path.join(thu, 'server'), '--den-kb', '0']);
+  const r = await chayGL(['--may-chu', mayChu, '--den-kb', '0']);
   k('giả lập chạy trên bản chép server/ (--den-kb 0) → thoát 0', r.status === 0, moTa(r));
   k(`data/ của bản chép KHÔNG đổi (${truoc.slice(0, 40)})`, chup() === truoc, chup().slice(0, 80));
 }
