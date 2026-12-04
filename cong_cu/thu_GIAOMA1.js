@@ -370,6 +370,8 @@ async function main() {
     const ov = dv.id ? await dbq('SELECT shipping_fee, giam_ship, total FROM pos_orders WHERE id = ?', [dv.id]) : null;
     k('B3 thứ tự trừ: phí gốc 25.000 − mã Ahamove 8.000 = 17.000, rồi voucher ship 50% = 8.500 → khách trả phí 8.500, giam_ship 8.500, tổng 128.500 (nếu voucher trước: 12.500 − 8.000 = 4.500 ≠ 8.500)',
       !!ov && Number(ov.shipping_fee) === 8500 && Number(ov.giam_ship) === 8500 && Number(ov.total) === 128500, J([ov, dv.r.status, dv.r.tho.slice(0, 100)]));
+    const gr = await dbq('SELECT so_tien_giam FROM pos_voucher_grants WHERE code = ?', [vsc.code]);
+    k('B3 sổ voucher ship ghi đúng số voucher thật giảm = 8.500 (không phải 12.500 tính trên phí gốc) — sổ voucher / báo cáo voucher đọc cột này', Number(gr?.so_tien_giam) === 8500, J(gr));
     const hd = dv.id ? await goi('GET', `/pos/hoa-don/${dv.id}`) : { j: {}, tho: '' };
     k('B3 bill: có số giảm mã Ahamove 8.000 (giam_aha) để vẽ dòng "Mã Ahamove −8.000"', /"giam_aha":8000/.test(hd.tho), hd.tho.slice(0, 160));
 
