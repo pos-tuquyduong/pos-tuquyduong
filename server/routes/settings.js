@@ -27,6 +27,7 @@ const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../util
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
+const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -144,6 +145,19 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // DANH-GIA-1: khoá danh_gia_* (link Google, công tắc mời) chỉ chủ quán đổi.
     if (Object.keys(settings).some((key) => key.startsWith('danh_gia_')) && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google', code: 'CHI_CHU_QUAN' });
+    }
+
+    // VI-QUA-1 (A1): quà chào mừng — CHỈ chủ quán đổi; số tiền / số ngày là số nguyên ≥ 1 hoặc rỗng; trạng thái SAU khi lưu (gửi kèm hoặc đã lưu)
+    // mà đang bật thì phải đủ hai số (mặc định trống + tắt, chủ quán 03.12 4c). Từ chối TRƯỚC khi ghi gì.
+    if (Object.keys(settings).some((key) => key.startsWith('qua_chao_mung_'))) {
+      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi quà chào mừng', code: 'CHI_CHU_QUAN' });
+      const sau = async (k) => (k in settings ? settings[k] : (await queryOne('SELECT value FROM pos_settings WHERE key = ?', [k]))?.value);
+      const sai = [KHOA_QUA.soTien, KHOA_QUA.soNgay].some((k) => k in settings && String(settings[k] ?? '').trim() !== '' && soDuong(settings[k]) === null)
+        || (KHOA_QUA.bat in settings && !['0', '1'].includes(String(settings[KHOA_QUA.bat])))
+        || (String(await sau(KHOA_QUA.bat)) === '1' && !(soDuong(await sau(KHOA_QUA.soTien)) && soDuong(await sau(KHOA_QUA.soNgay))));
+      if (sai) {
+        return res.status(400).json({ success: false, error: 'Quà chào mừng: nhập số tiền và số ngày (số nguyên dương) rồi mới bật', code: 'CAI_DAT_KHONG_HOP_LE' });
+      }
     }
 
     // HD-1: mục bắt buộc của hoá đơn (tên quán, số bill, tổng, thanh toán) không ẩn được; số tờ chỉ 1 hoặc 2 — từ chối TRƯỚC khi ghi gì

@@ -171,6 +171,15 @@ async function main() {
   });
   k('v29: 3 cửa đánh giá Google đúng token + đủ trường; có mục "Ghi chú v29" + dòng nhật ký v29 DANH-GIA-1; "Đã hẹn" không còn tên loi-moi-danh-gia; PHIEN_BAN ≥ 29',
     thieuV27.length === 0 && /### Ghi chú v29 — mời đánh giá/.test(md) && /^- v29 · [^\n]*DANH-GIA-1/m.test(cat(md, '## Nhật ký')) && !cat(md, '## Đã hẹn').includes('loi-moi-danh-gia') && HD.phien_ban >= 29, thieuV27.join(', '));
+  // v32 (VI-QUA-1 — viết v27, đánh lại v32 khi ghép sau v27–v31): `qua_chao_mung` ở /toi (khach.) và /vi (cấp ngoài) — khối máy đọc + dòng bảng chữ + "Ghi chú v32" (hai loại dòng mới), QUA-1 rời "Đã hẹn"
+  const ghiV32 = cat(md, '### Ghi chú v32', '### Ghi chú v26');
+  const dongVi = bangChu.split('\n').find((l) => l.includes('`GET /vi`')) || '';
+  const thieuV32 = [['/toi', 'khach.qua_chao_mung.so_tien'], ['/toi', 'khach.qua_chao_mung.het_han'], ['/vi', 'qua_chao_mung.so_tien'], ['/vi', 'qua_chao_mung.het_han']]
+    .filter(([d, f]) => !traCua(d).includes(f)).map((x) => x.join(' '));
+  k('v32: /toi + /vi ghi qua_chao_mung (khối máy đọc + dòng bảng chữ); "Ghi chú v32" nhắc `qua_chao_mung` + `qua_het_han` + `so_du_vi`; "Đã hẹn" không còn mục QUA-1 chưa làm; nhật ký v32 VI-QUA-1',
+    thieuV32.length === 0 && dongToi.includes('qua_chao_mung') && dongVi.includes('qua_chao_mung') && ['`qua_chao_mung`', '`qua_het_han`', '`so_du_vi`'].every((x) => ghiV32.includes(x))
+    && !/^  - QUA-1 — /m.test(cat(md, '## Đã hẹn')) && /^- v32 · [^\n]*VI-QUA-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 32,
+    `${thieuV32.join(', ')} · ${dongToi.includes('qua_chao_mung')} · ${dongVi.includes('qua_chao_mung')} · ${ghiV32.length}`);
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -261,6 +270,8 @@ async function main() {
   for (const [a, b] of [['signup_enabled', '1'], ['signup_discount_type', 'percent'], ['signup_discount_value', '10'], ['nhandiem_enabled', '1'],
     ['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '10000'], ['flash_enabled', 'false'],
     ['giao_diem_lay', JSON.stringify({ dia_chi: 'Quán mẫu, Hà Nội', lat: 21.02, lng: 105.82 })]]) await datCaiDat(a, b);   // v23: điểm lấy hàng để báo phí được
+  // v32 (VI-QUA-1): bật quà chào mừng → khách mẫu đăng ký mới (xac-minh) nhận quà THẬT qua đường đăng ký, /toi + /vi có `qua_chao_mung` khác null để thử đủ trường
+  for (const [a, b] of [['qua_chao_mung_bat', '1'], ['qua_chao_mung_so_tien', '30000'], ['qua_chao_mung_so_ngay', '14']]) await datCaiDat(a, b);
   await db.run("UPDATE pos_chuong_trinh SET dang_bat = 1 WHERE ma = 'sinh_nhat'");   // v6: GET /chuong-trinh phải có ít nhất một mục để thử đủ trường
   // v17 (KH-NAP-1): GET /goi-nap phải có ít nhất một gói đang bật để thử đủ trường
   await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by) VALUES ('Nạp mẫu', 100000, 105000, 1, 0, ?, ?, 'thu')", [getNow(), getNow()]);
@@ -308,7 +319,10 @@ async function main() {
     await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
       VALUES (?, ?, 'Mẫu', 1000, NULL, ?, datetime('now', '+7 hours', '+300 days'))`, [SDT, hang, getNow()]);
     await giaGoi();
-    await db.run('INSERT INTO pos_wallets (phone, balance) VALUES (?, 80000)', [SDT]);
+    const viSauDangKy = await db.queryOne('SELECT * FROM pos_wallets WHERE phone = ?', [SDT]);   // * : kho gốc chưa có cột qua → đỏ, không sập
+    k('v32: khách mẫu đăng ký mới qua xac-minh (quà chào mừng bật 30.000) → ví có đúng 30.000 toàn quà', Number(viSauDangKy?.balance) === 30000
+      && Number(viSauDangKy?.qua) === 30000, JSON.stringify(viSauDangKy || null));
+    await db.run('INSERT INTO pos_wallets (phone, balance) VALUES (?, 80000) ON CONFLICT(phone) DO UPDATE SET balance = balance + 80000', [SDT]);   // v32: ví đã có quà
     // v17 (KH-NAP-1): GET /vi phải có ít nhất một dòng sổ ví để thử đủ trường (data[].x đòi mảng KHÔNG rỗng)
     await db.run(`INSERT INTO pos_balance_transactions (customer_phone, type, amount, thuong, balance_before, balance_after, order_id, payment_method, notes, created_by,
       created_at) VALUES (?, 'topup', 80000, 0, 0, 80000, NULL, 'cash', NULL, 'thu', ?)`, [SDT, getNow()]);

@@ -8,8 +8,9 @@
  * `dong` là một dòng pos_orders (hoặc cùng các trường dưới); số nguyên đồng, không âm.
  */
 const tienTraDon = (dong) => {
+  // VI-QUA-1 (B5): phần trả bằng QUÀ CHÀO MỪNG (qua_amount — ví khách + ví mẹ) không phải tiền khách trả → không tính điểm. Đơn cũ: 0.
   const tra = (Number(dong.cash_amount) || 0) + (Number(dong.transfer_amount) || 0)
-    + (Number(dong.balance_amount) || 0) + (Number(dong.parent_balance_amount) || 0);
+    + (Number(dong.balance_amount) || 0) + (Number(dong.parent_balance_amount) || 0) - (Number(dong.qua_amount) || 0);
   return Math.max(0, Math.round(Math.min(tra, Number(dong.total) || 0) - (Number(dong.shipping_fee) || 0)));
 };
 
@@ -80,7 +81,8 @@ const diemTruKhiHoan = (diem, tienHoan, tienDiem, mau = 1) => {
  * Trả phân số đúng { tu (BigInt), mau }: tiền quy đổi = tu / mau — không chia số thực (soát vòng 2), diemTruKhiHoan làm tròn một lần.
  */
 async function tienHoanTinhDiem(tx, d, tienDiem) {
-  const so = await tx.queryOne(`SELECT COALESCE(SUM(amount), 0) AS n, COALESCE(SUM(CASE WHEN type = 'refund' THEN amount ELSE 0 END), 0) AS hoan
+  // VI-QUA-1 (B5): phần QUÀ trả lại (cột qua) chưa từng sinh điểm → bỏ khỏi tiền hoàn / đền (cùng đơn vị với tienTraDon đã trừ qua_amount).
+  const so = await tx.queryOne(`SELECT COALESCE(SUM(amount - qua), 0) AS n, COALESCE(SUM(CASE WHEN type = 'refund' THEN amount - qua ELSE 0 END), 0) AS hoan
     FROM pos_balance_transactions WHERE order_id = ? AND type IN ('refund', 'compensation')`, [d.id]);
   const hoan = Number(so?.hoan || 0), den = Number(so?.n || 0) - hoan;
   const dong = await tx.query(`SELECT id, product_id, product_code, tich_diem, dong_cha_id, quantity, unit_price, flash_unit_price, tier_unit_price

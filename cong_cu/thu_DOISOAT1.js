@@ -720,11 +720,23 @@ async function main() {
     const giay2 = Number(process.hrtime.bigint() - t1) / 1e9;
     ghi.bat = false;
     // Trần TUYỆT ĐỐI (không tính từ lượt sạch — lượt sạch lỡ có lệch thì trần nới theo, K3): ~40 câu nền + lô 400 khoá tra ngày + lô 400 nhãn D2.
-    const tran = 50 + 2 * Math.ceil(N / 400);
+    // Nền 50 → 52 (chat bàn 45, 04.12): DOI-DIEM-1 và VI-QUA-1 mỗi việc thêm 1 câu CỐ ĐỊNH vào đối soát (lượt sạch 57 → 59) — ghép hai việc ra 68 > 66;
+    // không phải câu theo dòng (cùng 3000 dòng, mỗi nhánh riêng vẫn 66).
+    const tran = 52 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);
     await db.run('UPDATE pos_point_transactions SET points = 25 WHERE order_id >= ?', [dau]);
+  }
+
+  // H3 (VI-QUA-1, chat bàn 45 04.12): sổ sách tách ngăn quà chào mừng — giữ hộ = tiền nạp + thưởng nạp + quà; doanh thu thật = bán − thưởng − quà đã dùng.
+  // Gốc chưa có ngăn quà → hai trường quà không có → ĐỎ.
+  {
+    const ss = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).soSach('2026-10-01', '2026-11-30');
+    const g = ss.giu_ho || {}, b = ss.ban_hang || {};
+    k('H3 sổ sách có ngăn quà chào mừng: giu_ho.tong = tien_nap + thuong_nap + qua_chao_mung; doanh_thu_that = tong_ban − thuong_nap_da_dung − qua_chao_mung_da_dung',
+      Number.isInteger(g.qua_chao_mung) && Number.isInteger(b.qua_chao_mung_da_dung) && g.tong === g.tien_nap + g.thuong_nap + g.qua_chao_mung
+      && b.doanh_thu_that === b.tong_ban - b.thuong_nap_da_dung - b.qua_chao_mung_da_dung, JSON.stringify({ g, b }));
   }
 
   sv.close();

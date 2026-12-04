@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const { queryOne, run, beginTransaction } = require('../database');
 const { getNow, normalizePhone, isValidPhone } = require('./helpers');
 const { taoKhach } = require('./khachMoi');
+const { phatQua } = require('./quaChaoMung');
 const { guiMaKhach, coKenhGui } = require('./guiMaKhach');
 const { khoaKhach } = require('../middleware/khachAuth');
 
@@ -168,7 +169,7 @@ const xoaDemMatKhau = (sdt) => run('DELETE FROM pos_kh_lan_thu WHERE loai = ? AN
  *     THEM_PHUT_CAN_TEN phút, MỘT lần (điều kiện het_han còn bằng hạn gốc tao_luc + HAN_MA_PHUT). Khách cũ: ba trường bị bỏ qua.
  *  4. giữ một lượt thử bằng câu có điều kiện (100 lần đoán song song cũng chỉ 5 lượt) → sai → MA_SAI;
  *  5. giao dịch: chiếm mã `AND dung_luc IS NULL` + kiểm changes → tạo khách nếu chưa có bằng taoKhach (khachMoi.js — cùng hàm quầy:
- *     khách lẻ, không xuất SX), lưu tên + xưng hô + địa chỉ trong CÙNG giao dịch.
+ *     khách lẻ, không xuất SX), lưu tên + xưng hô + địa chỉ trong CÙNG giao dịch; hồ sơ tạo mới → phatQua (VI-QUA-1, quaChaoMung.js).
  */
 async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi } = {}) {
   const now = bayGio();
@@ -208,6 +209,8 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi } = {}) {
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
       const t = await taoKhach({ phone: sdt, name: tenMoi, xung_ho: xhMoi, address: dcMoi, created_by: 'app_kh' }, tx);
       if (t.loi) throw new Error('không tạo được khách: ' + t.loi);
+      if (!t.trung) await phatQua(tx, sdt, now);   // VI-QUA-1 (A2): hồ sơ tạo MỚI ở đây = đăng ký App lần đầu → quà chào mừng (đủ điều kiện mới phát).
+      // taoKhach trả { trung: true, khach } khi quầy vừa tạo hồ sơ chen giữa lúc đọc và lúc ghi — đó KHÔNG phải khách mới (soát vòng 2).
     }
     const kh = await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
     if (!kh) throw new Error('không tạo được khách');
