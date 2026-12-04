@@ -389,16 +389,15 @@ async function main() {
       // PHA-CHE-GON-1: Pha chế không còn NutCachPha trên thẻ — nút "Công thức & cách pha" mở HopCachPha; món lấy theo id (7 có bước, 8 không → buoc rỗng)
       const traPhaChe = (u) => (u.startsWith('/kho/pha-che') ? { ...PHA_CHE, mon: PHA_CHE.mon.map((m) => ({ ...m, dinh_muc: 5, can_lam: 1 })) } : traCachPha(u));
       const man = await pha({ moPhieu() {} }, traPhaChe);
-      const hopCua = (id) => {
-        const thes = man.tim((e) => e.props['data-mon'] === id);
-        const nutHop = thes.length && man.tim((e) => e.type === 'button' && chuCua(e.props.children).trim() === 'Công thức & cách pha', thes[0])[0];
+      const hopCua = (thuTu) => {   // hai thẻ cùng cần làm 1 → thứ tự màn = thứ tự máy chủ trả (món 7 rồi món 8)
+        const nutHop = man.tim((e) => e.type === 'button' && chuCua(e.props.children).trim() === 'Công thức & cách pha')[thuTu];
         if (nutHop) nutHop.props.onClick({ stopPropagation() {} });
         return man.tim((e) => typeof e.type === 'function' && e.type.name === 'HopCachPha')[0]?.props.mon;
       };
-      const h7 = hopCua(7);
+      const h7 = hopCua(0);
       k('A2p Kho › Pha chế: bấm "Công thức & cách pha" ở thẻ món 7 → hộp lấy ĐÚNG món theo id (3 bước)', h7?.id === 7 && h7.buoc.length === 3, js(h7));
       man.tim((e) => typeof e.type === 'function' && e.type.name === 'HopCachPha')[0]?.props.dong();
-      const h8 = hopCua(8);
+      const h8 = hopCua(1);
       k('A2p2 Kho › Pha chế: món 8 chưa có cách pha → vẫn mở hộp, mon.buoc rỗng (hộp ghi "Chưa có cách pha")', h8 && h8.buoc.length === 0, js(h8));
     }
     // bấm nút → mở hộp (hành vi click, không chỉ vẽ tĩnh)
