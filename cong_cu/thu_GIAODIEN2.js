@@ -219,7 +219,7 @@ async function main() {
   k('D1c /customers?phone=<SĐT> (GOI-1) vẫn mở đúng khách', /get\('phone'\)/.test(cu));
   k('D3a 3 ô Số dư · Điểm · Hạng + "hết hạn"', /Số dư/.test(cu) && /Điểm/.test(cu) && /Hạng/.test(cu) && /hết hạn/.test(cu));
   k('D3b nút Nạp tiền · Sửa thông tin · Thêm… và hai tab Đơn gần đây | Voucher', /Nạp tiền/.test(cu) && /Sửa thông tin/.test(cu) && /Thêm…/.test(cu) && /Đơn gần đây/.test(cu) && /Voucher/.test(cu));
-  k('D3c không khối nào biến mất: ViKhach · CapHang · MaDangNhapApp · ngày sinh CT-1a (luuNgaySinh) · đổi quà (doRedeem) · ghi chú + địa chỉ (handleSaveDetail) · người thân', /<ViKhach/.test(cu) && /<CapHang/.test(cu) && /<MaDangNhapApp/.test(cu) && /luuNgaySinh/.test(cu) && /doRedeem/.test(cu) && /handleSaveDetail/.test(cu) && /parent_name/.test(cu));
+  k('D3c không khối nào biến mất: ViKhach · CapHang · MaDangNhapApp · ngày sinh CT-1a (luuNgaySinh) · đổi quà (<DoiQua — DOI-DIEM-1) · ghi chú + địa chỉ (handleSaveDetail) · người thân', /<ViKhach/.test(cu) && /<CapHang/.test(cu) && /<MaDangNhapApp/.test(cu) && /luuNgaySinh/.test(cu) && /<DoiQua\b/.test(cu) && /handleSaveDetail/.test(cu) && /parent_name/.test(cu));
   k('D3d tab Đơn gần đây đọc qua ordersApi.list({ customer_phone }) — đường có sẵn, không fetch trần mới', /ordersApi\.list\(\{[^}]*customer_phone/.test(cu) && (cu.match(/\bfetch\s*\(/g) || []).length <= 2, String((cu.match(/\bfetch\s*\(/g) || []).length));
   k('D4 không có nút "Bán cho khách này" (làm ở TOPPING-1)', !/Bán cho khách này/.test(cu));
 

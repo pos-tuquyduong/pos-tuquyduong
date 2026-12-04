@@ -37,7 +37,8 @@ const MAN_DA_RA = {
   'pages/Orders.jsx': 10,
   'pages/Refunds.jsx': 4,
   'components/InvoicePrint.jsx': 2,
-  'pages/Customers.jsx': 10,
+  'pages/Customers.jsx': 8,   // DOI-DIEM-1: khối đổi quà (2 lời gọi) chuyển sang components/DoiQua.jsx
+  'components/DoiQua.jsx': 6,   // DOI-DIEM-1: tải kho quà · đổi xong / đã ghi rồi / lỗi đổi · giao xong / lỗi giao
   'pages/DonApp.jsx': 3,
   'pages/DonThu.jsx': 5,
   'pages/DiscountCodes.jsx': 11,

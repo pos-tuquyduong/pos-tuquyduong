@@ -28,6 +28,7 @@ const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
 const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
+const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
@@ -307,6 +308,33 @@ router.get('/voucher', async (req, res) => {
     res.json({ success: true, phone, data: await layVoucherKhach(phone, req.query.all === '1'), ma_khach_moi: await layMaKhachMoi(phone) });
   } catch (err) {
     loiMayChu(res, err, 'kh voucher');
+  }
+});
+
+// DOI-DIEM-1: kho quà + đổi quà + quà đã đổi của CHÍNH SĐT token (utils/doiQua.js — cùng hàm quầy). App đổi voucher KHÔNG cần PIN (chủ quán 15:57);
+// quà hiện vật chỉ đổi ở quầy (403 QUA_DOI_O_QUAY). phone / sdt trong thân hay tham số bị bỏ qua.
+router.get('/qua', async (req, res) => {
+  try {
+    res.json({ success: true, ...(await doiQua.dsQua(req.khach.phone)) });
+  } catch (err) {
+    loiMayChu(res, err, 'kh qua');
+  }
+});
+
+router.post('/qua/:id/doi', async (req, res) => {
+  try {
+    tra(res, await doiQua.doiQua({ phone: req.khach.phone, rewardId: parseInt(req.params.id, 10) || 0, canPin: false, chiVoucher: true,
+      maBam: (req.body || {}).ma_bam, nguoi: 'app_kh' }));
+  } catch (err) {
+    loiMayChu(res, err, 'kh doi qua');
+  }
+});
+
+router.get('/qua-da-doi', async (req, res) => {
+  try {
+    res.json({ success: true, data: await doiQua.dsQuaDaDoi(req.khach.phone) });
+  } catch (err) {
+    loiMayChu(res, err, 'kh qua da doi');
   }
 });
 

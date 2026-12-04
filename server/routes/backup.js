@@ -93,6 +93,7 @@ const BACKUP_TABLES = [
   { name: 'pos_reward_catalog', label: 'Kho quà', key: 'id' },
   { name: 'pos_mau_voucher', label: 'Mẫu voucher', key: 'id' },   // VOUCHER-2: cài đặt (không dính tiền) — khôi phục được
   { name: 'pos_voucher_grants', label: 'Voucher đã phát', key: 'id' },
+  { name: 'pos_doi_qua', label: 'Quà đã đổi', key: 'id' },   // DOI-DIEM-1: sổ đổi quà (phiếu hiện vật, hoàn điểm)
 
   // Gói: danh mục trước, gói của khách sau
   { name: 'pos_packages', label: 'Danh mục gói', key: 'id' },
@@ -180,7 +181,7 @@ const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọ
 // ví, đơn, chi tiết đơn, sổ ví, yêu cầu hoàn · điểm, gói khách, thẻ, voucher, đền bù (hàng hỏng), lượt mã giảm · mã ưu đãi khách mới
 // (cổng chống nhận điểm / voucher hai lần), nhật ký đơn (sổ thu tiền), lượt dùng khuyến mãi.
 const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'pos_balance_transactions', 'pos_refund_requests',
-  'pos_point_transactions', 'pos_customer_packages', 'pos_membership_purchases', 'pos_voucher_grants', 'pos_damage_logs',
+  'pos_point_transactions', 'pos_customer_packages', 'pos_membership_purchases', 'pos_voucher_grants', 'pos_doi_qua', 'pos_damage_logs',
   'pos_discount_codes', 'pos_signup_codes', 'pos_order_log', 'pos_promotion_usage',
   'pos_phien_thanh_toan', 'pos_payos_su_kien', 'pos_nhat_ky_pin',   // P3: phần giữ tài khoản, tiền về payOS, dấu vết xoá PIN
   'pos_don_app',   // SAOLUU-2: đơn từ App KH gắn với đơn / phiên thanh toán
