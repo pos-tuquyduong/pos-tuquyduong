@@ -1,0 +1,12 @@
+BẰNG CHỨNG ĐỎ — cong_cu/thu_GIAOMA1.js chạy trên code CHƯA sửa (HEAD 18750701, 04.12.2026)
+Lệnh: cd /home/user/pos-tuquyduong && node cong_cu/thu_GIAOMA1.js
+
+Kết quả cuối: GIAO-MA-1: 12 đạt · 45 hỏng   (thoát 1)
+
+Các ca ĐẠT trên code gốc (12) đều là ca "phải KHÔNG đổi / KHÔNG gắn mã" (K5, ngưỡng dưới, đơn tự lấy,
+công tắc tắt, kho trống, nhật ký không lộ mã) — đúng với hành vi hôm nay, không phải ca vô giá trị.
+45 ca còn lại ĐỎ vì tính năng chưa có: /api/pos/giao-hang/ma-aha trả 404 ("Cannot GET"), cài đặt
+giao_ma_* chưa có (null), báo phí không trả giam_aha, bảng pos_ma_ahamove chưa có, đơn ≥ ngưỡng
+không được gắn mã (tổng 125000 thay vì 120000), v.v.
+
+SỐ CA cong_cu/thu_GIAOMA1.js: 57
