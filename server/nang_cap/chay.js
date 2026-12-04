@@ -62,7 +62,7 @@ async function chayNangCap({ beginTransaction, query }, thuMuc = __dirname) {
     const so = tep.slice(0, 3);
     const buoc = require(path.join(thuMuc, tep));
     // DON-DEP-1 A3: bước đã ghi lúc đọc đầu → quyết ngay từ `daGhi` (cùng tên bỏ qua, tên khác hỏng), KHÔNG mở giao dịch chỉ để bị khoá chính từ chối
-    // (mỗi lần khởi động: 46 INSERT + 46 ROLLBACK). Bước chưa có trong `daGhi` đi tiếp như cũ — máy kia vừa ghi thì INSERT vẫn đụng khoá bên dưới.
+    // (mỗi lần khởi động: MỖI bước đã ghi tốn một INSERT + một ROLLBACK). Bước chưa có trong `daGhi` đi tiếp như cũ — máy kia vừa ghi thì INSERT vẫn đụng khoá bên dưới.
     if (daGhi.has(Number(so))) {
       const da = await soDaChay(so, ten);
       if (da !== 'bo_qua') return { hong: da };
