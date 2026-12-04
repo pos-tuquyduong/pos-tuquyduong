@@ -16,6 +16,8 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 - `client/dist` dùng bản đã có trong git (Express phục vụ thẳng — đúng thứ quầy chạy); đột biến client dựng lại dist TRONG bản sao.
 
 ## Kết quả
+- Sau vòng sửa 2: `npm test` PASS 162 · FAIL 0 · CẢNH BÁO 1; bộ tự thử 3 lần 75 / 75 · 65 · 66 · 66 s (bước thử choSo chờ 10 s); bài khung 10/10
+  (gốc 0/10); `thu_khoa_mt.js` 6/6 (gốc 0/6); đột biến TỔNG 20 · BẮT 20, đối chứng 75/75 · 10/10 · 6/6.
 - Sau vòng sửa 1: `npm test` PASS 162 · FAIL 0 · CẢNH BÁO 1 (thêm phép MT_SACH); bộ tự thử 3 lần 74 / 74 · 57 · 58 · 57 s; bài khung 10/10
   (gốc 0/10); công cụ + kịch bản ≈ 913 dòng (chay.js 255, kịch bản 544) — vượt ~900 khoảng 13 dòng do khoá `--ra`, `choSo`, tự kiểm đỏ.
 - Trước vòng sửa (giữ để so):
@@ -45,7 +47,7 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 | bước khai `choDo` không bị tự kiểm chặn (vòng sửa 2) | VS-buoc-bo-qua-choDo | ✗ 00_chan_mang [may_tinh] · bộ công cụ |
 | `t.choSo` so cả số (vòng sửa 2) | BV-cho-so-luon-qua · VS-cho-so-chuoi-con | ✗ 00_chan_mang [may_tinh] · bộ công cụ |
 | phép MT_SACH của bộ kiểm (vòng sửa 2, bài `thu_khoa_mt.js`) | BV-mt-bo-phep · VS-mt-chi-goi-thang · VS-mt-chi-gia-lap | ✗ M2 · ✗ M3 · ✗ M4 |
-Kết quả (sau vòng sửa 1): TỔNG 13 · BẮT 13 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 74/74, khung 10/10). Trước vòng sửa: 11/11, đối chứng 73/73 · 9/9. Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
+Kết quả (sau vòng sửa 2): TỔNG 20 · BẮT 20 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 75/75, khung 10/10, mt 6/6). Sau vòng sửa 1: 13/13 (74/74 · 10/10). Trước vòng sửa: 11/11, đối chứng 73/73 · 9/9. Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
 
 ## Soát kế hoạch
 Agent phụ (chỉ đọc) soát 4 câu: không ra ngoài Phạm vi / Cấm; không có cách ngắn hơn rõ rệt; thiếu bằng chứng A3 "máy cát chat POS" (→ CHƯA KIỂM) và
