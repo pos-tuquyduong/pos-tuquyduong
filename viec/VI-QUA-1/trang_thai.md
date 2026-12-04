@@ -444,7 +444,7 @@ BỎ:
 ✓ CỔNG CHẠY ĐẠT
 (Lần chạy trước trên a241e283 đỏ đúng một lý do ✗ [A20] — dòng "SOÁT BẢO MẬT: …" sai dạng; đã sửa thành đúng "SOÁT BẢO MẬT: ĐẠT".)
 
-HEAD ĐÃ KIỂM: 5dc4c2a1
+HEAD ĐÃ KIỂM: e7ffa930
 
 
 ## Chat bàn 45 soát lần cuối (04.12)
