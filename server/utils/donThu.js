@@ -34,6 +34,7 @@ const COT_BI_MAT = ['pin_code', 'password', 'ma_bam', 'mat_khau_bam'];  // nhậ
 const BANG_THEO_DON = ['pos_order_items', 'pos_refund_requests', 'pos_damage_logs', 'pos_promotion_usage', 'pos_invoice_logs',
   'pos_order_log', 'pos_membership_purchases', 'pos_customer_packages', 'pos_point_transactions', 'pos_balance_transactions', 'pos_signup_codes',
   'pos_giao_chuyen', 'pos_giao_bao_phi',   // GIAO-1: chuyến + báo phí đi theo đơn
+  'pos_lenh_in',   // P17: lệnh in đi theo đơn
   'pos_hoan_tien_mat'];   // HUY-1: khoản trả tiền mặt khách lẻ khi huỷ đơn — két của ngày đó đã đếm (tienMatTheoNgay) nên xoá đơn đã đếm két thì giữ đơn
 // Theo ngày X: [bảng, cột SĐT, cột giờ, có order_id] — dòng gắn đơn chỉ đi theo đơn.
 const BANG_THEO_NGAY = [['pos_point_transactions', 'customer_phone', 'created_at', true], ['pos_voucher_grants', 'customer_phone', 'granted_at', false],

@@ -12,6 +12,7 @@
  * └─────────────────────────────────────────────────────────┘
  */
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Save, RotateCcw, ChevronDown, ChevronRight, AlignLeft, AlignCenter, AlignRight, AlignJustify, Upload, Trash2, Eye, Settings, FileText, TriangleAlert, Printer, Pencil } from "lucide-react";
 import InvoicePreview, { HoaDonTo } from "../components/InvoicePreview";
 import NutLui from "../components/NutLui";   // GIAO-DIEN-5
@@ -479,7 +480,8 @@ function BoInCaiDat({ boIn, setBoIn, xemBill, caiDatChu }) {
   const dong = { display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", padding: "0.35rem 0" };
   return (
     <div className="section" style={{ padding: "0.75rem 1rem" }}>
-      <b><Printer className="ic" size="1em" /> Bộ in sau thanh toán</b>
+      <b><Printer className="ic" size="1em" /> Bộ in sau thanh toán</b>{" "}
+      <Link to="/tram-in" style={{ fontSize: 13 }}>Trạm in (in thẳng ra máy, hàng đợi in) →</Link>
       {LOAI_IN.map((l) => (
         <div key={l} style={dong}>
           <label style={{ minWidth: "9rem" }}>

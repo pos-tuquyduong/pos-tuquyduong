@@ -29,6 +29,7 @@ import { useGhiDuongTruoc } from './NutLui';   // GIAO-DIEN-5: nút ← của m�
 // POS-DODNO-v1: goi qua lop chung, KHONG fetch tran (luat banh coc cua bo kiem)
 import { soNoApi, giaoHangApi } from '../utils/api';
 import { useDonApp, DaiDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, dải báo ở đầu trang, số đỏ ở menu
+import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
 import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
 const NHIP_CANH_BAO_AHA_MS = 30000;
 
@@ -196,6 +197,7 @@ export default function Layout() {
       {/* Main Content */}
       <main className="main-content">
         <DaiDonApp tom={donApp} />
+        <ThanhTramIn />
         {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         {/* POS-2 (POS-ERRHANDLING-v1) — lưới đỡ BÊN TRONG: một màn hình vỡ
             thì sidebar và bottom-nav vẫn còn, nhân viên chuyển sang tab khác
