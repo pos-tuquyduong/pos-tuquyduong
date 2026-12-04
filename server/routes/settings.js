@@ -24,6 +24,7 @@ const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
+const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -139,6 +140,11 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
     }
 
+    // DANH-GIA-1: khoá danh_gia_* (link Google, công tắc mời) chỉ chủ quán đổi.
+    if (Object.keys(settings).some((key) => key.startsWith('danh_gia_')) && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt đánh giá Google', code: 'CHI_CHU_QUAN' });
+    }
+
     // HD-1: mục bắt buộc của hoá đơn (tên quán, số bill, tổng, thanh toán) không ẩn được; số tờ chỉ 1 hoặc 2 — từ chối TRƯỚC khi ghi gì
     const anBatBuoc = KHONG_AN_DUOC.filter((k) => ['true', '1'].includes(String(settings['invoice_an_' + k])));
     if (anBatBuoc.length) {
@@ -170,6 +176,9 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // MANKHACH-1: màn khách (man_khach_*) — cùng luật: sai một khoá thì không ghi khoá nào.
     const loiMan = kiemManKhach(settings);
     if (loiMan) return res.status(400).json({ success: false, error: loiMan, code: 'CAI_DAT_KHONG_HOP_LE' });
+    // DANH-GIA-1: đánh giá Google (danh_gia_*) — cùng luật; bật cần link Google hợp lệ (kiểm trên giá trị gộp kho + yêu cầu).
+    const loiDanhGia = await danhGia.kiemCaiDat(settings);
+    if (loiDanhGia) return res.status(400).json({ success: false, error: loiDanhGia, code: 'CAI_DAT_KHONG_HOP_LE' });
     // GIAO-1: giao hàng (giao_*) — cùng luật; điểm lấy hàng chỉ đặt qua POST /giao-hang/diem-lay (chọn gợi ý Ahamove).
     const loiGiao = kiemGiaoHang(settings);
     if (loiGiao) return res.status(400).json({ success: false, error: loiGiao, code: 'CAI_DAT_KHONG_HOP_LE' });

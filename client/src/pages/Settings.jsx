@@ -22,6 +22,7 @@ import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
+import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đánh giá Google (chỉ chủ quán)
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
@@ -38,7 +39,7 @@ export default function Settings() {
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
     backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa', amThanh: 'Âm thanh',
-    manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán',
+    manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
   };
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
@@ -1658,6 +1659,8 @@ export default function Settings() {
             <CaiDatChuongTrinh />
           ) : tab === 'pin' ? (
             <PinChuQuan />
+          ) : tab === 'danhGia' ? (
+            <DanhGiaGoogle />
           ) : tab === 'appKh' ? (
             <AppKhachHang />
           ) : tab === 'goiNap' ? (

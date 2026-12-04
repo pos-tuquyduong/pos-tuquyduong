@@ -111,6 +111,7 @@ const BACKUP_TABLES = [
   { name: 'pos_phien_thanh_toan', label: 'Phiên thanh toán', key: 'id' },   // P3
   { name: 'pos_payos_su_kien', label: 'Báo tiền về payOS', key: 'id' },     // P3
   { name: 'pos_nhat_ky_pin', label: 'Nhật ký PIN khách', key: 'id' },       // P3
+  { name: 'pos_danh_gia_moi', label: 'Đánh giá Google - Lời mời', key: 'id' },   // DANH-GIA-1: bảng của bước 063
   { name: 'pos_don_app', label: 'Đơn từ App KH', key: 'id' },               // SAOLUU-2: bảng của KH-MUA-1 (bước 006) — chưa có thì bangDangCo bỏ qua
   { name: 'pos_so_hoa_don', label: 'Sổ số hoá đơn', key: 'id' },            // CK-NOIDUNG-1 (bước 019): số hoá đơn đã cấp theo ngày
   { name: 'pos_man_khach_quay', label: 'Màn khách - Máy quầy', key: 'id' },     // MANKHACH-1 (bước 009): mã ghép + phiên QR đang hiện
