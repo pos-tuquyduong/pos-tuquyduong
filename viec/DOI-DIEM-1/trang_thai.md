@@ -573,3 +573,10 @@ D3 npm test --day-du PASS 164, /ra-soat 3 vòng + vòng 4 (chat soát thay), SO�
 - **BỎ**: (1) người gác chặn lệnh nối chạy script / `cd` giữa lệnh / bài có cụm từ bí mật chưa commit — luật đã có, do quen tay; (2) dòng tổng bài thử
   sai dạng cổng A16 — chỉ lộ khi chạy cổng; chạy `cong.js chay` sớm hơn (ngay sau vòng soát 1) là đủ.
 
+## Cổng
+`node tu_chay/cong.js chay . 9835d23^ HEAD viec/DOI-DIEM-1` trên eaf1142d (cây sạch):
+✓ CỔNG CHẠY ĐẠT
+(Lần chạy trước trên 2ed8b194 ĐỎ 2 lý do — A20 dòng "SOÁT BẢO MẬT: ĐẠT (0 lỗ hổng)" thừa chữ; A16 dòng tổng thu_DOIDIEM1 sai dạng — đã sửa ở 689dad17, eaf1142d.)
+GIT: eaf1142d DOI-DIEM-1: vong sua 4 ghi so, bao cao 7 muc, bai hoc, bang chung do · 689dad17 DOI-DIEM-1: dong tong thu_DOIDIEM1 theo dang cong A16 (n dat · n hong)
+
+HEAD ĐÃ KIỂM: eaf1142d
