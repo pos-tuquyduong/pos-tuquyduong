@@ -695,7 +695,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   chào mừng còn hạn; `GET /vi` thêm `qua_chao_mung` cấp ngoài + `loai` `qua_chao_mung` / `qua_het_han`. Chuyển QUA-1 khỏi "Đã hẹn". Không cửa mới, không mã lỗi mới,
   không xoá / đổi tên trường — App v23–v26 chạy nguyên. Xem "Ghi chú v32".
 - v33 · 04.12.2026 · GIAO-MA-1 (kho mã giảm phí Ahamove; SỐ PHIÊN BẢN TẠM — chat bàn 46 đánh lại khi ghép, main đang v32): `POST /giao/bao-phi` thêm `giam_ma_ahamove`
-  (số nguyên đồng | `null`; luôn có mặt); báo giá / `POST /don` / `GET /don/:ma` — `giam[]` thêm `loai: "ma_ahamove"` (`so_tien`, KHÔNG có `ma`) đứng trước `voucher_ship`, chỉ đơn giao đủ
+  (số nguyên đồng | `null`; luôn có mặt); báo giá `POST /gio/bao-gia` — `giam[]` thêm `loai: "ma_ahamove"` (`so_tien`, KHÔNG có `ma`) đứng trước `voucher_ship`, chỉ đơn giao đủ
   ngưỡng và công tắc "Cho khách"; mã lỗi MỚI `MA_AHA_DA_HET` 409 (lượt mã cuối vừa bị đơn khác lấy — `POST /don` / tạo phiên; App gọi `POST /giao/bao-phi` lại).
   `phi_giao` giữ nghĩa phí GỐC; `tong` = `tam_tinh` − Σ `giam` + `phi_giao`. Không xoá / đổi tên trường — App v23–v32 chạy nguyên (dòng giảm lạ in nguyên `loai`).
   Xem đoạn **Tiền** của mục Giao.
