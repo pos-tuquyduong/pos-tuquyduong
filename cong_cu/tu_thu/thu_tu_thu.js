@@ -51,7 +51,8 @@ async function main() {
   });
   await ca('N2', 'sau khi nạp bộ tự thử: fetch ra ngoài bị TỪ CHỐI (không mở kết nối); fetch 127.0.0.1 vẫn chạy', async () => {
     let loi = '';
-    try { await fetch('https://apistg.ahamove.com/v3/accounts/token'); } catch (e) { loi = e.message; }
+    // .invalid không bao giờ phân giải (RFC 2606): trên bản chưa khoá bài cũng KHÔNG chạm dịch vụ thật nào
+    try { await fetch('https://ahamove-tu-thu.invalid/v3/accounts/token'); } catch (e) { loi = e.message; }
     dung(/chặn gọi ra ngoài/.test(loi), 'fetch ra ngoài không bị khoá: ' + (loi || 'đi qua'));
     bang(200, (await fetch(may.goc.replace(/\/api\/pos$/, '/'))).status, 'fetch máy tự thử');
   });
