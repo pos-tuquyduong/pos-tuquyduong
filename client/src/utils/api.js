@@ -460,6 +460,7 @@ export const giaoHangApi = {
   diemLay: (data) => api.post('/giao-hang/diem-lay', data),
   baoPhi: (data) => api.post('/giao-hang/bao-phi', data),
   danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay
+  canhBao: () => api.get('/giao-hang/canh-bao'),   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp 15 phút → { canh_bao: null | {...} }
   nhan: (id) => api.post(`/giao-hang/${id}/nhan`, {}),
   goiXe: (id, loaiXe, tu) => api.post(`/giao-hang/${id}/goi-xe`, { ...(loaiXe ? { loai_xe: loaiXe } : {}), tu }),   // tu: trạng thái thẻ màn đang thấy
   huyChuyen: (id, lyDo) => api.post(`/giao-hang/${id}/huy-chuyen`, { ly_do: lyDo }),
@@ -470,6 +471,21 @@ export const giaoHangApi = {
 
 // BH-2 · Dữ liệu hoá đơn (HD-1): một cửa, chỉ đọc
 export const hoaDonApi = { lay: (id) => api.get(`/hoa-don/${id}`) };
+
+// P17 · Trạm in: hàng đợi in (mọi nhân viên) + cấu hình / khoá trạm (chủ quán; khoá cần PIN chủ quán)
+export const inTramApi = {
+  tomTat: () => api.get('/in/tom-tat'),
+  ds: () => api.get('/in/lenh'),
+  gui: (body) => api.post('/in/lenh', body),   // { order_id, loai[], so_lien, tem[], in_lai }
+  inLai: (id) => api.post(`/in/lenh/${id}/in-lai`, {}),
+  inTay: (orderId, lenhIds) => api.post('/in/in-tay', { order_id: orderId, lenh_ids: lenhIds }),   // đúng các lệnh đã in bằng máy này
+  tamDungApp: (tamDung) => api.post('/in/tam-dung-app', { tam_dung: tamDung }),
+  tram: () => api.get('/in/tram'),
+  luuTram: (cheDo, ip) => api.put('/in/tram', { che_do: cheDo, ip }),
+  taoKhoa: (pin) => api.post('/in/tram/khoa', { pin }),
+  thuHoiKhoa: (pin) => api.post('/in/tram/khoa/thu-hoi', { pin }),
+  taiBoCai: () => api.download('/in/bo-cai', 'cai_tram_in.cmd'),
+};
 
 // Refunds API
 export const refundsApi = {

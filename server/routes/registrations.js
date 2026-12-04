@@ -27,6 +27,7 @@ const DAU_VET_KHACH = [
   ['pos_customer_packages', 'customer_phone'],
   ['pos_membership_purchases', 'customer_phone'],
   ['pos_voucher_grants', 'customer_phone'],
+  ['pos_doi_qua', 'customer_phone'],   // DOI-DIEM-1: khách đã đổi quà
   ['pos_refund_requests', 'customer_phone'],
   ['pos_phien_thanh_toan', 'phone'],
   ['pos_don_app', 'phone'],

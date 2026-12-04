@@ -11,11 +11,11 @@
  */
 const { queryOne, run } = require('../database');
 const { getNow, normalizePhone, capSoHoaDon, noiDungCk } = require('./helpers');
-const { trongGiaoDich, dangGiu } = require('../routes/wallets');
+const { trongGiaoDich, khaDungVi } = require('../routes/wallets');
 const { taoDon } = require('../routes/orders');
 const { ghiNhatKy, tien } = require('./nhatKyDon');
 const { kiemPin } = require('./pinKhach');
-const { loiTienThat } = require('./viKhach');   // KH-NAP-1: đơn chỉ trả tiền thật (nạp / thẻ)
+const { loiTienThat, donKhongDungQua } = require('./viKhach');   // KH-NAP-1: đơn chỉ trả tiền thật (nạp / thẻ)
 const { congQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận)
 const { voucherDangGiu, CACH_GIU_VOUCHER } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
 const { laTrungKhoa } = require('../kho/tinh');   // KET-NOI-1 B1: đụng khoá UNIQUE ma_gui (khuôn khiTrung của Kho)
@@ -95,8 +95,8 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     // KET-NOI-1 B1: câu ĐẦU của giao dịch ghi (khoá ghi độc quyền), TRƯỚC phép giữ ví / voucher — hai lần gửi cùng lúc: lần sau thấy phiên lần đầu.
     const daCoTx = maGui && await phienCuaMa(tx, maGui, thanDon, cach, nguoi, !!b.tru_tai_khoan);
     if (daCoTx) return { huy: true, ...daCoTx };
-    const khaDung = async (sdt) => Math.max(0,
-      Number((await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]))?.balance || 0) - await dangGiu(tx, sdt));
+    // VI-QUA-1: cùng hàm khả dụng với quầy — bớt quà hết hạn / quà của đơn không được trả bằng quà (gói / thẻ / nạp).
+    const khaDung = async (sdt) => Math.max(0, await khaDungVi(tx, sdt, { khongQua: donKhongDungQua(don) }));
     const giu = b.tru_tai_khoan ? Math.min(await khaDung(phone), tong) : 0;
     const giuMe = phoneMe ? Math.min(await khaDung(phoneMe), tong - giu) : 0;
     const conLai = tong - giu - giuMe;

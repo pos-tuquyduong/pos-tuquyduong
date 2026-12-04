@@ -127,8 +127,10 @@ function khachTem(don) {
 /**
  * Mỗi đơn vị ly một tem, "1/n"…"n/n" tính riêng từng dòng món.
  * HD-1: `settings` (tuỳ chọn) mang chữ dòng đầu / cuối tem (invoice_chu_tem_dau / tem_chan, tự điền {ten_khach}, ≤ 40 ký tự); không có → không dòng.
+ * P17: `lan` (tuỳ chọn) = lần in của tờ in lại → nhãn "<chữ IN LẠI> · LẦN n" (luật 4 bản mẫu); không truyền → nhãn như cũ.
  */
-export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null) {
+const nhanLan = (chu, lan) => (lan ? `${chu} · LẦN ${lan}` : chu);
+export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, lan = null) {
   const tem = [];
   const tenKhach = String(don?.customer_name || '').trim() === KHACH_LE ? '' : String(don?.customer_name || '').trim();
   const dau = settings ? chuTem(settings, 'tem_dau', tenKhach) : '';
@@ -139,15 +141,15 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null) {
     for (let i = 1; i <= n; i++) {
       tem.push({
         kieu: 'tem', ten: cat(String(m.product_name || '')), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
-        ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', dau, chan,
+        ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan), dau, chan,
       });
     }
   }
   return tem;
 }
 
-/** Gộp cùng món + cùng ghi chú; không giá tiền. */
-export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false) {
+/** Gộp cùng món + cùng ghi chú; không giá tiền. P17: `lan` như dungTem (nhãn "IN LẠI · LẦN n" vẽ ở components/InPhieu.jsx). */
+export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false, lan = null) {
   const gop = new Map();
   for (const m of dongLy(don?.items)) {
     const sl = laMonPha(m, nhomTheoMa, cfg) ? soLy(m) : 0;
@@ -158,14 +160,14 @@ export function dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai = false) {
     dong.sl += sl;
     gop.set(khoa, dong);
   }
-  return { kieu: 'pha_che', ma: String(don?.code || ''), gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai };
+  return { kieu: 'pha_che', ma: String(don?.code || ''), gio: gioHHmm(don?.created_at), dong: [...gop.values()], inLai, ...(lan ? { lan } : {}) };
 }
 
 /**
  * Danh sách việc in theo thứ tự bill → tem → phiếu pha chế: [{ loai, kho, inLai, trang[] }].
  * `trang` đã nhân số bản. `loai` (mảng) chọn loại thay cho cờ bật của cài đặt (màn In lại). Loại không có gì để in bị bỏ.
  */
-export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false } = {}) {
+export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false, lan = null } = {}) {
   const cfg = docBoIn(settings);
   const viec = [];
   for (const ten of LOAI_IN) {
@@ -173,9 +175,9 @@ export function dungBoIn(don, settings, { nhomTheoMa = {}, loai, inLai = false }
     if (ten !== 'bill' && DON_KHONG_PHA.includes(don?.status)) continue;   // đơn huỷ / hoàn tiền: chỉ còn bill, tem + phiếu làm người pha pha thừa ly
     let moi;
     if (ten === 'bill') moi = [{ kieu: 'bill', inLai }];
-    else if (ten === 'tem') moi = dungTem(don, nhomTheoMa, cfg, inLai, settings);
+    else if (ten === 'tem') moi = dungTem(don, nhomTheoMa, cfg, inLai, settings, inLai ? lan : null);
     else {
-      const p = dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai);
+      const p = dungPhieuPhaChe(don, nhomTheoMa, cfg, inLai, inLai ? lan : null);
       moi = p.dong.length ? [p] : [];
     }
     const trang = Array.from({ length: cfg[ten].ban }, () => moi).flat();

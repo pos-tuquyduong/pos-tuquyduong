@@ -156,6 +156,12 @@ const gioHienThi = (s) => {
 };
 
 /**
+ * "LẦN n" của MỌI tờ in lại (bill, tem, phiếu pha chế) ở MỌI đường (trình duyệt, trạm in, "In bằng máy này"): n = số lần đã in bill + 1,
+ * tối thiểu 2 (lần in lại đầu tiên là lần thứ hai). Một công thức — hai đường không được ra hai số khác nhau (luật 4 bản mẫu).
+ */
+export const soLanInLai = (hd) => Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
+
+/**
  * Một tờ hoá đơn. `lien`: 'khach' | 'luu'. `inLai`: true → thêm dòng "IN LẠI · LẦN n" (n = số lần đã in + 1, tối thiểu 2).
  * Trả { lien, nhan, dau, mon, tien[], thanh_toan[], diem[], ma_diem, chan[], in_lai, canh_bao }.
  * Mỗi dòng tiền / thanh toán / điểm: { khoa, ten, tien, dam }.
@@ -163,7 +169,7 @@ const gioHienThi = (s) => {
 export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {}) {
   const { chu, an } = docChu(settings);
   const khach = hd?.khach || {};
-  const lan = Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
+  const lan = soLanInLai(hd);
   const mau = {
     ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : 'quý khách',
     hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24, lan,

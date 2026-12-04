@@ -68,7 +68,8 @@ async function main() {
   };
   const datLai = (luat = () => undefined) => { G.luat = luat; G.gui = []; nhatKy.length = 0; };
   const soGui = (mau) => G.gui.filter((x) => mau.test(x.sql)).length;
-  const LA_DIEM = /NOT IN \('earn', 'redeem'\)/;   // câu "loại dòng điểm lạ" của I8 — câu #13 kho rỗng (phiếu)
+  // câu "loại dòng điểm lạ" của I8 — câu #13 kho rỗng (phiếu). DOI-DIEM-1 (Q4): dòng hoàn điểm quà quá hạn 'hoan_qua' là loại HỢP LỆ của I8
+  const LA_DIEM = /NOT IN \('earn', 'redeem', 'hoan_qua'\)/;
 
   // ─── Dữ liệu CŨ có dòng lệch (C1 khả năng 2): đơn trước AP_DUNG_TU, I3 lệch (pending, nợ 0), I8 lệch (điểm 7 — không khớp luật nào) → phanLoai gọi tra ───
   await db.run(`INSERT INTO pos_orders (code, customer_phone, total, payment_method, payment_status, status, debt_amount, created_at)

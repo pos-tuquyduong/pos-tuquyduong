@@ -27,8 +27,11 @@ import logo from '../assets/logo_TQD_bieu_tuong.png';   // GIAO-DIEN-4: logo th�
 import { dungMenu, soDo } from '../pages/QuanLy/menu';
 import { useGhiDuongTruoc } from './NutLui';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
 // POS-DODNO-v1: goi qua lop chung, KHONG fetch tran (luat banh coc cua bo kiem)
-import { soNoApi } from '../utils/api';
+import { soNoApi, giaoHangApi } from '../utils/api';
 import { useDonApp, DaiDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, dải báo ở đầu trang, số đỏ ở menu
+import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
+import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
+const NHIP_CANH_BAO_AHA_MS = 30000;
 
 // GIAO-DIEN-4 C1: khẩu hiệu dưới logo — MỘT chỗ (để đóng gói cho quán khác chỉ sửa dòng này)
 const KHAU_HIEU = 'Đông Y Dưỡng Thể';
@@ -123,6 +126,18 @@ export default function Layout() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // GIAO-MA-TAI-1 A7: thanh lỗi Ahamove — hỏi máy chủ theo nhịp CHỈ khi đang ở Bán hàng hoặc Giao hàng
+  const coThanhAha = location.pathname === '/' || location.pathname === '/giao-hang';
+  const [canhBaoAha, setCanhBaoAha] = useState(null);
+  useEffect(() => {
+    if (!coThanhAha) return undefined;
+    const xem = () => giaoHangApi.canhBao().then((r) => setCanhBaoAha(r.canh_bao ?? null))
+      .catch(() => setCanhBaoAha(null));   // hỏi không được: bỏ thanh (không giữ số cũ như số mới); không báo thêm — thanh hỏng không làm hỏng màn bán
+    xem();
+    const h = setInterval(xem, NHIP_CANH_BAO_AHA_MS);
+    return () => clearInterval(h);
+  }, [coThanhAha]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -182,6 +197,8 @@ export default function Layout() {
       {/* Main Content */}
       <main className="main-content">
         <DaiDonApp tom={donApp} />
+        <ThanhTramIn />
+        {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         {/* POS-2 (POS-ERRHANDLING-v1) — lưới đỡ BÊN TRONG: một màn hình vỡ
             thì sidebar và bottom-nav vẫn còn, nhân viên chuyển sang tab khác
             bán tiếp được. key theo đường dẫn để mỗi lần chuyển tab là lưới đỡ
