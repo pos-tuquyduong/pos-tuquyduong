@@ -13,7 +13,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, maGuiMoi, raHien, THU } from './chung';
 import { HopCachPha } from '../../components/CachPha';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1
-import { SAI_SO, soDang, toiDaNhap, donVi, soGuiCua, tuDien, chiaNhom, monGui, tenThieu, bangNhan, locSo } from './phaCheGon';
+import { SAI_SO, soDang, donVi, soGuiCua, tuDien, chiaNhom, monGui, tenThieu, bangNhan, locSo } from './phaCheGon';
 
 export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
   const [ngay, setNgay] = useState('hom_nay');
@@ -45,7 +45,6 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
   const can = new Map();
   for (const { m, so_phan: sp } of gui) for (const d of m.mot_phan) can.set(d.khoa, (can.get(d.khoa) || 0) + d.luong * sp);
   const thieu = [...can].filter(([k, c]) => c > Number(kho.get(k)?.ton ?? 0) + SAI_SO).map(([k, c]) => ({ ...kho.get(k), can: c }));
-  const vuot = (m) => toiDaNhap(m) != null && soDang(chon, m) > toiDaNhap(m) + SAI_SO;
   const oSai = Object.values(chon).some((v) => v !== '' && !(Number(v) >= 0));   // chữ / số âm: không gửi được
   const hien = (k, x) => `${so(raHien(x, k?.he_so_doi))} ${k?.don_vi || ''}`;
 
@@ -62,24 +61,23 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
 
   const nhomCo = (dl?.nhom || []).filter((n) => mon.some((m) => m.nhom_id === Number(n.id)));
   const g = chiaNhom(mon.filter((m) => nhom === 'tat_ca' || m.nhom_id === nhom), chon);
-  const khoa = dangGui || !gui.length || oSai || mon.some(vuot) || thieu.length > 0;
+  const khoa = dangGui || !gui.length || oSai || thieu.length > 0;   // thiếu gộp mọi món → một món vượt kho cũng nằm trong thieu
   const nutHop = (m, chu, cls = 'btn btn-outline') => <button type="button" className={`${cls} kho-pc-nut`} onClick={() => setMoId(m.san_pham_id)}>{chu}</button>;
 
   const the = (m) => {
     const n = soDang(chon, m);
-    const td = toiDaNhap(m);
     const ten = tenThieu(m, n, kho);
     const nhan = (dl.nhom || []).find((x) => Number(x.id) === m.nhom_id)?.ten;
     const phanTram = m.dinh_muc > 0 ? Math.min(100, Math.round((m.dang_co / m.dinh_muc) * 100)) : 0;
     return (
-      <div key={m.san_pham_id} data-mon={m.san_pham_id} className={`kho-the kho-pc-the ${vuot(m) ? 'kho-am' : ''}`}>
+      <div key={m.san_pham_id} data-mon={m.san_pham_id} className={`kho-the kho-pc-the ${ten.length ? 'kho-am' : ''}`}>
         <div className="kho-pc-dau"><span className="kho-pc-ten">{m.ten}</span>{nhan && <span className="kho-pc-nhan">{nhan}</span>}</div>
         <div className="kho-pc-can">{m.can_lam > 0 ? <>Cần làm <strong>{so(m.can_lam)}</strong> phần</> : 'Đã đủ'}</div>
         <div className="kho-pc-thanh"><span style={{ width: `${phanTram}%` }} /></div>
         <div className="kho-nho">Đang có {so(m.dang_co)} / Mức cần giữ {so(m.dinh_muc)}</div>
         {ten.length > 0
           ? <div className="kho-pc-kho kho-am">Thiếu {ten.join(', ')} — kho chỉ đủ làm {so(m.toi_da)} phần</div>
-          : td != null && <div className="kho-pc-kho kho-pc-du">Kho đủ làm tối đa {so(m.toi_da)} phần</div>}
+          : m.toi_da != null && <div className="kho-pc-kho kho-pc-du">Kho đủ làm tối đa {so(m.toi_da)} phần</div>}
         <div className="kho-dong kho-pc-so-dong">
           <span className="kho-so-nhap">
             <button type="button" className="btn btn-outline kho-nut-so" aria-label="Bớt" onClick={() => buoc(m, -1)}>−</button>

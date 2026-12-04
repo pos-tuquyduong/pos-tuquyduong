@@ -8,7 +8,6 @@ import { boDau, raHien } from './chung';
 export const SAI_SO = 1e-9;
 /** Món nồi: ô nhập là số nồi → số phần gửi máy chủ = nồi × mỗi mẻ ra. */
 export const soGuiCua = (m, n) => (m.me_ra ? n * m.me_ra : n);
-export const toiDaNhap = (m) => (m.toi_da == null ? null : m.me_ra ? Math.floor(m.toi_da / m.me_ra + SAI_SO) : m.toi_da);
 export const donVi = (m) => (m.me_ra ? 'nồi' : 'phần');
 /** Số đang nhập của món: dương → số đó, còn lại (rỗng, 0, âm, chữ) → 0. */
 export const soDang = (chon, m) => { const n = Number(chon[m.san_pham_id]); return n > 0 ? n : 0; };
