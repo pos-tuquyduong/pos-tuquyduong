@@ -33,16 +33,25 @@ Việc hạ tầng kiểm, không chờ duyệt. Kế hoạch ghi phương án �
 Mỗi bước: ảnh + chữ xanh / đỏ + số khớp máy chủ (`t.bang` với `t.db`).
 
 ## Phần 4 — bài thử
-- `cong_cu/tu_thu/thu_tu_thu.js` (không trình duyệt, chạy trong `npm test`): G1 gia_lap main · N1/N2 khoá mạng · A1/A2 Ahamove giả · B1 chữ ký
-  ngân hàng giả qua `server/utils/sepay.js kiemBao` · R1 báo cáo · K1 danh sách kịch bản đủ màn A2. Đỏ trên gốc (0/8).
+- `cong_cu/tu_thu/thu_tu_thu.js` (không trình duyệt, chạy trong `npm test`): G1 gia_lap main · N1/N2/N3 khoá mạng · A1/A2 Ahamove giả · B1 chữ ký
+  ngân hàng giả qua `server/utils/sepay.js kiemBao` · R1 báo cáo · K1 danh sách kịch bản đủ màn A2. Đỏ trên gốc (0/9).
 - `viec/TU-THU-1/dot_bien.py` (A7): bản sao thật, đối chứng xanh trước; `BV-nut-da-nhan-tien` (client, dựng lại dist trong bản sao) → ✗ đúng bước 02
   "Đã nhận tiền"; `VS-bo-qua-tien-ve` (máy chủ) → ✗ đúng bước 04 "khách chuyển khoản"; 6 đột biến khung, mỗi cái ✗ đúng một ca của thu_tu_thu.
 - A5: chạy cả bộ 3 lần liền, ghi giây.
 
 ## Ca ↔ nghiệm thu
 A1 → G1, N1, N2, A1, B1 + đột biến VS-main-thieu-db, VS-noi-bo-tien-to, BV-khoa-fetch, VS-xoa-bien-sot-sepay, VS-ky-thieu-gio ·
-A2 → 9 kịch bản (72 bước) + K1 · A3 → R1 + BV-thoat-html-ly-do + mã thoát 1 khi đột biến (dot_bien kiểm `ma in (0,1)` + dòng tổng) ·
+A2 → 9 kịch bản màn + 00_chan_mang (73 bước) + K1 · A3 → R1 + BV-thoat-html-ly-do + mã thoát 1 khi đột biến (dot_bien kiểm `ma in (0,1)` + dòng tổng) ·
 A4 → README + K1 · A5 → 3 lần chạy · A6 → không có trong npm test / cổng (chỉ thu_tu_thu nhẹ) · A7 → BV-nut-da-nhan-tien, VS-bo-qua-tien-ve.
+
+## Soát kế hoạch (agent phụ, 04.12) → đã xử lý
+- Biến máy thật A1 không chặn: `KH_JWT_SECRET`, `KH_HOST` → `ahamove_gia.js` xoá thêm `KH_JWT_* / KH_HOST` (ca A1, đột biến VS-xoa-bien-sot-kh).
+  `NODE_ENV`, `DB_PATH` chỉ đổi lời lỗi / dòng log (`server/index.js` — đọc) → để nguyên.
+- Trình duyệt: preconnect phông chữ, service worker không qua `route()` → proxy chết 127.0.0.1:9 + miễn 127.0.0.1 / localhost (kịch bản 00_chan_mang,
+  đột biến BV-trinh-duyet-proxy). Luật phân giải tên thử trước: vô tác dụng khi máy có proxy (đã đo) → bỏ.
+- Node `http / https / net` không qua `fetch` → khoá `dns.lookup` + `dns.promises.lookup` chỉ localhost (ca N3, đột biến BV-khoa-dns).
+- A2 "số khớp máy chủ": kịch bản đăng nhập thêm đối chiếu tên hiển thị + `last_login` (sai mật khẩu không ghi, đúng thì ghi).
+- A3 "chạy ở máy cát chat POS": máy không làm được → CHƯA KIỂM.
 
 ## Đường song song (K4)
 - Mọi đường ra ngoài của tiến trình: `fetch` (khoá); `grep "require('axios')|require('https')|https.request|http.request|web-push|zalo" server` → không

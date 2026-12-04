@@ -18,22 +18,30 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 ## Kết quả
 - `npm test`: PASS 161 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn) — có thêm `bài chạy thật cong_cu/tu_thu/thu_tu_thu.js xanh`.
 - `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 165 · FAIL 0 · CẢNH BÁO 1 (giả lập cha/con chạy như cũ với chay.js mới).
-- Bộ tự thử 3 lần liền: 72 / 72 bước · 57 s · 55 s · 55 s (A5, ≤ 15 phút).
-- Ngân sách: công cụ + kịch bản ≈ 830 dòng (chay.js 215, ahamove_gia 54, ngan_hang_gia 27, bao_cao 22, 9 kịch bản 501, gia_lap +10) — trong ~900.
-  Thêm ngoài số đó: bài thử khung thu_tu_thu.js 131, README 97, dot_bien.py 137.
+- Bộ tự thử 3 lần liền (sau vòng bịt đường song song): 73 / 73 bước · 53 s · 53 s · 52 s (A5, ≤ 15 phút). Trước đó 72 / 72 · 57 · 55 · 55 s.
+- Ngân sách: công cụ + kịch bản ≈ 862 dòng (chay.js 225, ahamove_gia 55, ngan_hang_gia 27, bao_cao 22, 10 kịch bản 523, gia_lap +10) — trong ~900.
+  Thêm ngoài số đó: bài thử khung thu_tu_thu.js 140, README 101, dot_bien.py 142.
 
 ## Đột biến (A17 · A18)
 | Chỗ canh | Đột biến | Bắt ở |
 |---|---|---|
 | nút "Đã nhận tiền" gọi máy chủ (A7, client/src/pages/BanHang/ThuTien.jsx — chỉ trên BẢN SAO) | BV-nut-da-nhan-tien | ✗ 02_ban_hang_tien_mat [may_tinh] · Đã nhận tiền |
 | máy chủ nhận tin tiền về SePay (server/routes/thanh-toan.js — chỉ trên BẢN SAO) | VS-bo-qua-tien-ve | ✗ 04_ban_hang_ck_ma_hang [may_tinh] · khách chuyển khoản |
+| trình duyệt đi qua proxy chết (miễn 127.0.0.1) | BV-trinh-duyet-proxy | ✗ 00_chan_mang [may_tinh] · trang KHÔNG route |
 | laNoiBo so tên máy, không so tiền tố | VS-noi-bo-tien-to | ✗ N1 |
 | khoá fetch tiến trình | BV-khoa-fetch | ✗ N2 |
+| khoá phân giải tên (http / https / net) | BV-khoa-dns | ✗ N3 |
 | xoá biến SePay thật | VS-xoa-bien-sot-sepay | ✗ A1 |
+| xoá khoá App KH (KH_JWT_* / KH_HOST) | VS-xoa-bien-sot-kh | ✗ A1 |
 | chữ ký tin báo có giờ | VS-ky-thieu-gio | ✗ B1 |
 | thoát HTML lý do hỏng | BV-thoat-html-ly-do | ✗ R1 |
 | gia_lap main trả đủ { goc, ctx, db } | VS-main-thieu-db | ✗ G1 |
-Kết quả: TỔNG 8 · BẮT 8 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 72/72, khung 8/8). Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
+Kết quả: TỔNG 11 · BẮT 11 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 73/73, khung 9/9). Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
+
+## Soát kế hoạch
+Agent phụ (chỉ đọc) soát 4 câu: không ra ngoài Phạm vi / Cấm; không có cách ngắn hơn rõ rệt; thiếu bằng chứng A3 "máy cát chat POS" (→ CHƯA KIỂM) và
+A2 "số khớp máy chủ" ở kịch bản đăng nhập (→ đã thêm); đường song song: khoá App KH lọt máy tạm, preconnect / service worker của trình duyệt, http/https/net
+ngoài fetch (→ đã bịt cả ba, có ca + đột biến — chi tiết ke_hoach.md mục "Soát kế hoạch").
 
 ## Phát hiện
 - **Báo chat POS → App KH:** `cong_cu/gia_lap/chay.js` THÊM điểm ghép `main({ thuMuc })` (xuất khi bị `require`, trả `{ goc, ctx, db }`). Cách bật bằng lệnh
