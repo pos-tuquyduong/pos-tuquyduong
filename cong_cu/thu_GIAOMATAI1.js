@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ GIAO-MA-TAI-1 — Ahamove báo đúng lỗi:
  *   A1 khoá / tài khoản Ahamove sai (lấy token 200 rỗng, lấy token bị 4xx, 401 lần hai) → 502 AHAMOVE_KHOA_SAI + chữ chủ quán, log [GIAO] khoa_sai;
- *      thẻ gọi xe + Huỷ chuyến cũng ra mã / chữ khoá sai (duyệt 03.12 câu 2 a+b); hợp đồng /api/kh ghi mã mới + PHIEN_BAN 27.
+ *      thẻ gọi xe + Huỷ chuyến cũng ra mã / chữ khoá sai (duyệt 03.12 câu 2 a+b); hợp đồng /api/kh ghi mã mới + PHIEN_BAN 28 (đánh lại khi ghép sau NGHI-LE-1).
  *   A2 báo phí 200 mà thiếu / không số / km âm → AHAMOVE_LOI chữ bận, không lưu; phí âm giữ AHAMOVE_PHI_0 (GIAO-4 — duyệt câu 1); gọi xe giữ chữ cũ.
  *   A3 lỗi máy chủ quán trong taoBaoPhi → 500 LOI_MAY_CHU, không tên Ahamove.
  *   A7 gộp lỗi Ahamove 15 phút → GET /giao-hang/canh-bao + thanh ở quầy (ThanhLoiAhamove.jsx, gắn Layout ở / và /giao-hang).
@@ -290,8 +290,8 @@ async function main() {
   // ── K9: hợp đồng /api/kh ghi mã mới ──
   const md = fs.readFileSync(path.join(GOC, 'HOP_DONG_API_KH.md'), 'utf8');
   const khoiMay = (md.match(/"ma_loi"\s*:\s*\[([\s\S]*?)\]/) || [])[1] || '';
-  k('K9 hợp đồng: PHIEN_BAN 27, ma_loi có "AHAMOVE_KHOA_SAI", ≥ 2 chỗ liệt kê "`AHAMOVE_KHOA_SAI` 502", nhật ký v27', /^PHIEN_BAN: 27$/m.test(md)
-    && khoiMay.includes('"AHAMOVE_KHOA_SAI"') && (md.match(/`AHAMOVE_KHOA_SAI` 502/g) || []).length >= 2 && /^- v27 · /m.test(md),
+  k('K9 hợp đồng: PHIEN_BAN 28, ma_loi có "AHAMOVE_KHOA_SAI", ≥ 2 chỗ liệt kê "`AHAMOVE_KHOA_SAI` 502", nhật ký v28', /^PHIEN_BAN: 28$/m.test(md)
+    && khoiMay.includes('"AHAMOVE_KHOA_SAI"') && (md.match(/`AHAMOVE_KHOA_SAI` 502/g) || []).length >= 2 && /^- v28 · [^\n]*GIAO-MA-TAI-1/m.test(md),
   J([(md.match(/^PHIEN_BAN: \d+/m) || [])[0], khoiMay.includes('AHAMOVE_KHOA_SAI')]));
 
   // ── W: gộp lỗi Ahamove 15 phút (A7) ──
