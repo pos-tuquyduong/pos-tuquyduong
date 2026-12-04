@@ -17,6 +17,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_HUONGDANPHA1.js'
 CP, MO, DG, DL, MG = 'server/kho/cachPha.js', 'server/kho/mon.js', 'server/kho/duong.js', 'server/kho/duLieu.js', 'server/nang_cap/064_cach_pha.js'
 CPJ, KC = 'client/src/components/CachPha.jsx', 'client/src/pages/Kho/KhoiCachPha.jsx'
+UC, BM = 'client/src/components/useCachPha.js', 'client/src/pages/BanHang/BanHangMoi.jsx'
 CH, SP = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/SanPham.jsx'
 KH, DA, PC = 'client/src/pages/BanHang/KhungChonMon.jsx', 'client/src/pages/DonApp.jsx', 'client/src/pages/Kho/PhaChe.jsx'
 
@@ -66,22 +67,37 @@ DOT_BIEN = [
   ('BV-VE-O-CACH-PHA', [(SP, "      <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />\n", "", 1)], r'✗ A1z6 '),
   ('VS-DEM-BUOC', [(KC, "const quaNhieu = toiDa != null && buoc.length > toiDa;", "const quaNhieu = toiDa != null && buoc.length >= toiDa;", 1)], r'✗ A1z5 '),
   ('BV-TEXTAREA', [(KC, "<textarea className=\"input\"", "<input className=\"input\"", 1)], r'✗ A1z4 '),
-  # ── Màn · nút xem nhanh ──
-  ('BV-NUT-AN', [(CPJ, "  if (!mon) return null;\n", "", 1)], r'✗ A2g '),
-  ('VS-NUT-DAO', [(CPJ, "  if (!mon) return null;", "  if (mon) return null;", 1)], r'✗ A2h '),
+  # ── Màn · nút xem nhanh (phần vẽ + hộp) ──
+  ('BV-NUT-AN', [(CPJ, "  if (!mon?.buoc?.length) return null;\n", "", 1)], r'✗ A2g '),
+  ('VS-NUT-DAO', [(CPJ, "if (!mon?.buoc?.length) return null;", "if (mon?.buoc?.length) return null;", 1)], r'✗ A2[gh] '),
+  ('VS-NUT-BUOC-RONG', [(CPJ, "if (!mon?.buoc?.length) return null;", "if (!mon) return null;", 1)], r'✗ A2g '),
   ('VS-HOP-KHONG-DANH-SO', [(CPJ, "<ol style=", "<ul style=", 1), (CPJ, "</ol>", "</ul>", 1)], r'✗ A2i '),
   ('BV-HOP-NGUYEN-LIEU', [(CPJ, "{mon.dong?.length > 0 && (", "{false && (", 1)], r'✗ A2j '),
   ('VS-HOP-RONG-HIEN-TIEU-DE', [(CPJ, "{mon.dong?.length > 0 && (", "{true && (", 1)], r'✗ A2k '),
-  ('BV-TAI-DANH-SACH', [(CPJ, "if (con) setDs(r.mon || []);", "if (con) setDs([]);", 1)], r'✗ A2(l|o|p) '),
-  ('VS-TIM-DAU-TIEN', [(CPJ, "theoId: (id) => ds.find((m) => m.id === Number(id)) || null", "theoId: () => ds[0] || null", 1)], r'✗ A2(m|p) '),
-  ('VS-TIM-TEN-DAU-TIEN', [(CPJ, "theoTen: (ten) => ds.find((m) => m.ten === ten) || null", "theoTen: () => ds[0] || null", 1)], r'✗ A2o '),
-  ('BV-NUT-QUAY', [(KH, "          <NutCachPha mon={cachPha.theoId(sp.id)} />\n", "", 1)], r'✗ A2l '),
-  ('VS-NUT-QUAY-SAI-ID', [(KH, "cachPha.theoId(sp.id)", "cachPha.theoId(0)", 1)], r'✗ A2l '),
-  ('BV-NUT-DON-APP', [(DA, " <NutCachPha mon={cachPha.theoTen(m.ten)} />", "", 1)], r'✗ A2o '),
+  ('BV-BAM-NUT-MO', [(CPJ, "setMo(true); }}", "setMo(false); }}", 1)], r'✗ A2u '),
+  ('BV-NUT-CHAN-LAN', [(CPJ, "e.stopPropagation(); setMo(true);", "setMo(true);", 1)], r'✗ A2u '),
+  ('BV-NEN-CHAN-LAN', [(CPJ, "onClick={(e) => { chan(e); dong(); }}", "onClick={() => { dong(); }}", 1)], r'✗ A2x '),
+  ('BV-NEN-KHONG-DONG', [(CPJ, "onClick={(e) => { chan(e); dong(); }}", "onClick={(e) => { chan(e); }}", 1)], r'✗ A2x '),
+  ('BV-KHUNG-CHAN', [(CPJ, "style={{ maxWidth: 440 }} onClick={chan}>", "style={{ maxWidth: 440 }}>", 1)], r'✗ A2w '),
+  ('BV-ARIA-MODAL', [(CPJ, ' aria-modal="true"', "", 1)], r'✗ A2y '),
+  ('BV-NUT-DONG-HOP', [(CPJ, "dong={() => setMo(false)}", "dong={() => {}}", 1)], r'✗ A2v '),
+  # ── Hook tải (useCachPha.js) ──
+  ('BV-TAI-DANH-SACH', [(UC, "if (con) setDs(r.mon || []);", "if (con) setDs([]);", 1)], r'✗ A2[op] '),
+  ('VS-TIM-DAU-TIEN', [(UC, "theoId: (id) => ds.find((m) => m.id === Number(id)) || null", "theoId: () => ds[0] || null", 1)], r'✗ A2p '),
+  ('VS-TIM-TEN-DAU-TIEN', [(UC, "theoTen: (ten) => ds.find((m) => m.ten === ten) || null", "theoTen: () => ds[0] || null", 1)], r'✗ A2o '),
+  # ── Khung chọn món (quầy) + màn cha của nó ──
+  ('BV-NUT-QUAY', [(KH, "          <NutCachPha mon={cachPha} />\n", "", 1)], r'✗ A2l '),
+  ('VS-KHUNG-TU-TAI', [(KH, "import { NutCachPha } from '../../components/CachPha';", "import { NutCachPha } from '../../components/CachPha'; import { useCachPha } from '../../components/useCachPha';", 1)], r'✗ A2q '),
+  ('BV-TAI-O-MAN-CHA', [(BM, "  const cachPha = useCachPha();\n", "  const cachPha = { theoId: () => null };\n", 1)], r'✗ A2r '),
+  ('VS-MAN-CHA-SAI-ID', [(BM, "cachPha.theoId(khung.sp.id)", "cachPha.theoId(0)", 1)], r'✗ A2r '),
+  # ── Đơn App + Pha chế ──
+  ('BV-NUT-DON-APP', [(DA, " <NutCachPha mon={dangCho ? cachPha.theoTen(m.ten) : null} />", "", 1)], r'✗ A2o '),
   ('VS-NUT-DON-APP-SAI-TEN', [(DA, "cachPha.theoTen(m.ten)", "cachPha.theoTen('')", 1)], r'✗ A2o '),
+  ('VS-DON-APP-MOI-DON', [(DA, "dangCho ? cachPha.theoTen(m.ten) : null", "cachPha.theoTen(m.ten)", 1)], r'✗ A2o '),
+  ('VS-DON-APP-CHI-DA-TRA', [(DA, "d.tien_trinh === 'da_tra' || d.tien_trinh === 'dang_lam'", "d.tien_trinh === 'da_tra'", 1)], r'✗ A2o '),
+  ('VS-DON-APP-NUOT-LOI-BO', [(UC, ".catch(() => {});", ";", 1)], r'✗ A2n '),
   ('BV-NUT-PHA-CHE', [(PC, "              <NutCachPha mon={cachPha.theoId(m.san_pham_id)} />\n", "", 1)], r'✗ A2p '),
   ('VS-NUT-PHA-CHE-SAI-ID', [(PC, "cachPha.theoId(m.san_pham_id)", "cachPha.theoId(0)", 1)], r'✗ A2p '),
-  ('BV-TAI-TREN-KHUNG', [(KH, "  const cachPha = useCachPha();\n", "  const cachPha = { theoId: () => null };\n", 1)], r'✗ A2l '),
 ]
 
 def ban_sao(thay):

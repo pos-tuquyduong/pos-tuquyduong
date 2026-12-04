@@ -326,8 +326,8 @@ async function main() {
   try { CP = await dungThat(`import { NutCachPha, HopCachPha } from ${js(path.join(CLIENT, 'components', 'CachPha.jsx'))}; export { NutCachPha, HopCachPha }; ${veTinh}`); } catch (e) { k('A2g dựng components/CachPha.jsx', false, String(e.message).split('\n')[0]); }
   const veAT = (C, pr) => { try { return CP.ve(C, pr); } catch (e) { return 'LỖI: ' + e.message; } };   // thành phần ném lỗi = ca ✗, không sập cả bài
   if (CP) {
-    const nutTrong = [null, undefined].map((m) => veAT(CP.NutCachPha, { mon: m }));
-    k('A2g món CHƯA có cách pha (mon rỗng) → KHÔNG vẽ gì', nutTrong.every((h) => h === ''), js(nutTrong));
+    const nutTrong = [null, undefined, { ...MON, buoc: [] }].map((m) => veAT(CP.NutCachPha, { mon: m }));
+    k('A2g món CHƯA có cách pha (mon rỗng, hoặc có món nhưng 0 bước) → KHÔNG vẽ gì', nutTrong.every((h) => h === ''), js(nutTrong));
     const nutCo = veAT(CP.NutCachPha, { mon: MON });
     k('A2h món có cách pha → vẽ đúng một nút "Cách pha"', (nutCo.match(/<button/g) || []).length === 1 && /Cách pha/.test(nutCo), nutCo.slice(0, 200));
     const hop = veAT(CP.HopCachPha, { mon: MON, dong() {} });
@@ -344,6 +344,8 @@ async function main() {
   const traCachPha = (u) => { if (/\/kho\/cach-pha/.test(u)) soLanTai++; return /\/kho\/cach-pha/.test(u) ? { mon: [MON] } : u === '/kh/don-app' ? { data: DON } : u.startsWith('/kho/pha-che') ? PHA_CHE : {}; };
   const DON = [{ id: 1, tien_trinh: 'da_tra', so_hd: 'HD1', ma: 'A1', ma_bill: 'B1', ten_khach: 'Khách', da_tra: 20000, tra_vi: 0, tra_qr: 20000, gio: '2026-12-03T10:00:00',
     mon: [{ so_luong: 1, ten: 'Trà đào HDP1', topping: [] }, { so_luong: 2, ten: 'Món không có cách pha', topping: [] }] },
+  { id: 3, tien_trinh: 'dang_lam', so_hd: 'HD3', ma: 'A3', ma_bill: 'B3', ten_khach: 'Khách', da_tra: 20000, tra_vi: 0, tra_qr: 20000, gio: '2026-12-03T10:30:00',
+    mon: [{ so_luong: 1, ten: 'Trà đào HDP1', topping: [] }] },
   { id: 2, tien_trinh: 'xong', so_hd: 'HD2', ma: 'A2', ma_bill: 'B2', ten_khach: 'Khách', da_tra: 20000, tra_vi: 0, tra_qr: 20000, gio: '2026-12-03T09:00:00',
     mon: [{ so_luong: 1, ten: 'Trà đào HDP1', topping: [] }] }];
   const PHA_CHE = { thu: 4, ngay: '2026-12-03', nhom: [], kho: [], mon: [
@@ -370,11 +372,11 @@ async function main() {
       const man = await donApp({}, traCachPha);
       const nut = man.nut();
       man.nut(); man.nut();   // vẽ lại nhiều lần (như mỗi lượt poll) — không tải lại
-      k('A2o DonApp (thẻ đơn CHỜ PHA): mỗi dòng món một nút; "Trà đào HDP1" có cách pha, dòng kia mon rỗng; đơn đã XONG không có nút có món', nut.length === 3 && nut[0].mon?.id === 7 && !nut[1].mon && !nut[2].mon, js(nut.map((p) => p.mon?.id)));
+      k('A2o DonApp (thẻ đơn CHỜ PHA): đơn da_tra + dang_lam: mỗi dòng món một nút, đúng 2 nút có món (id 7); đơn đã XONG và món không có cách pha → mon rỗng', nut.length === 4 && nut.filter((p) => p.mon?.id === 7).length === 2 && nut.filter((p) => p.mon).length === 2, js(nut.map((p) => p.mon?.id)));
       k('A2s danh sách cách pha tải ĐÚNG 1 lần dù vẽ lại nhiều lần', soLanTai === 1, String(soLanTai));
       const loi = await donApp({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));
       const nutLoi = loi.nut ? loi.nut() : null;
-      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (đơn vẫn hiện, chỉ không có nút)', Array.isArray(nutLoi) && nutLoi.length === 3 && nutLoi.every((p) => !p.mon), js(loi.loi || nutLoi));
+      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (đơn vẫn hiện, chỉ không có nút)', Array.isArray(nutLoi) && nutLoi.length === 4 && nutLoi.every((p) => !p.mon), js(loi.loi || nutLoi));
     }
     const pha = await dungMan('pages/Kho/PhaChe.jsx');
     if (pha) {
