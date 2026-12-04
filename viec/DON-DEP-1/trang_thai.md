@@ -135,3 +135,5 @@ CHƯA KIỂM:   (1) Turso THẬT — chỉ đo trên kho file; "mở giao dịch
 GIT:         nhánh viec/DON-DEP-1, đã push; git log --oneline -2 chép ở câu trả lời cuối.
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học ở trên.
 ```
+
+HEAD ĐÃ KIỂM: 5f998f09
