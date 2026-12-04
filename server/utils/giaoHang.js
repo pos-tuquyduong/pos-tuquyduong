@@ -108,6 +108,9 @@ const DUNG_DUOC = '(m.hong = 0 AND (m.han IS NULL OR m.han >= ?))';             
 const CON_LUOT = `(${DUNG_DUOC} AND m.luot_tong > ${DEM_CHIEM})`;                                           // tham số: [hôm nay, bây giờ]
 const cheMa = (ma) => (ma.length <= 4 ? '*'.repeat(ma.length) : ma.length >= 10 ? ma.slice(0, 2) + '*'.repeat(ma.length - 4) + ma.slice(-2) : ma[0] + '*'.repeat(ma.length - 2) + ma.slice(-1));
 
+/** Tổng lượt còn dùng được của CẢ kho (mã hỏng / hết hạn không tính; lượt đang giữ trừ ra) — một truy vấn, không cắt ở 1000 dòng của bảng. */
+const conLuotMa = async () => Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE ${DUNG_DUOC}`, [getNow(), homNay()]))?.n) || 0;
+
 /** Kho cho màn Cài đặt › Giao hàng. Nhân viên thường: mã che giữa (A3); quản lý / chủ quán: đủ. con = tổng lượt còn dùng được (mã hỏng / hết hạn không tính). */
 async function docKhoMa(user) {
   const now = getNow(), ngay = now.slice(0, 10), cd = await docCaiDat();
@@ -117,14 +120,14 @@ async function docKhoMa(user) {
     return { id: m.id, ma: laQuanLy(user) ? m.ma : cheMa(m.ma), kieu: m.kieu, kieu_giam: m.kieu_giam, gia_tri: m.gia_tri, tran: m.tran, luot_tong: m.luot_tong,
       con: Math.max(0, Number(m.con)), han: m.han, hong: m.hong, dung_duoc: dungDuoc };
   });
-  const con = Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE ${DUNG_DUOC}`, [now, ngay]))?.n) || 0;   // cả kho, không cắt ở 1000 dòng của bảng
+  const con = await conLuotMa();
   return { con, sap_het: !!cd.ma_bat && con <= MA_SAP_HET, ma_bat: cd.ma_bat, ds: hang };
 }
 /** Một dòng cho dải "sắp hết" ở màn Giao hàng — chỉ số, không mã. null = công tắc tắt. */
 async function tomTatMa() {
   if (!(await docCaiDat()).ma_bat) return null;
-  const { con, sap_het: sapHet } = await docKhoMa({ role: 'staff' });
-  return { con, sap_het: sapHet };
+  const con = await conLuotMa();
+  return { con, sap_het: con <= MA_SAP_HET };
 }
 /** Mức giảm chủ quán khai + hạn dùng chung: dùng cho cả hai kiểu nhập. */
 function kiemMucGiam(b) {
@@ -161,7 +164,11 @@ async function danMa(b, user) {
       them++;
     }
     await tx.commit();
-  } catch (e) { await tx.rollback(); throw e; }
+  } catch (e) {
+    await tx.rollback();
+    if (/UNIQUE/i.test(String(e?.message))) return loi(409, 'MA_DA_CO', 'Có mã vừa được người khác thêm cùng lúc — dán lại danh sách');   // hai người cùng dán một mã (cùng khuôn nhieuLuotMa)
+    throw e;
+  }
   return { them, trung: trung.slice(0, 50), sai: sai.slice(0, 50) };
 }
 /** Một mã nhiều lượt: mã + số lượt + hạn + mức giảm. */
