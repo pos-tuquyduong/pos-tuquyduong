@@ -142,7 +142,7 @@ async function main() {
     return { b, t, r, tong, id: r.j.order?.id, bp: await bpRow(b.j.ma_bao_phi) };
   }
   const phien = (ma, gia = 120000) => goi('POST', '/pos/thanh-toan/phien', { cach: 'tien_mat', don: { customer_phone: SDT, customer_name: 'Khách Mã', items: [mon(1)], giao: { ma_bao_phi: ma, ...NHAN } } });
-  A.promo = { P5: { gia: 5000 }, P5B: { gia: 5000 }, P5C: { gia: 5000 }, P8: { gia: 8000 }, BAD: { cach: 'tu_choi' }, BAN: { cach: 'ban' }, KHAI: { cach: 'thieu_so' }, MUON: { cach: 'muon', gia: 5000 },
+  A.promo = { NLB: { gia: 5000 }, P5: { gia: 5000 }, P5B: { gia: 5000 }, P5C: { gia: 5000 }, P8: { gia: 8000 }, BAD: { cach: 'tu_choi' }, BAN: { cach: 'ban' }, KHAI: { cach: 'thieu_so' }, MUON: { cach: 'muon', gia: 5000 },
     LECH: { cach: 'lech', gia: 5000, thuc: 22000 }, BLUE: { gia: 0 } };
 
   // ═══ A · cài đặt + kho mã ═════════════════════════════════════════════════
@@ -307,7 +307,6 @@ async function main() {
     const b = await baoPhi();
     const row = await bpRow(b.j.ma_bao_phi);
     const bad = await maRow('BAD');
-    logGoc('DEBUGX', J(await dbs('SELECT id, ma, hong, han, luot_tong FROM pos_ma_ahamove')), J(A.baoPhi.map((x) => x.promo_code)), J(row));
     k('B2 BAD bị Ahamove từ chối (4xx) → đánh dấu hỏng; thử mã kế P5 → gắn P5, giảm 5.000 (nguồn "ahamove"); estimates gửi promo_code đúng mã',
       bad?.hong === 1 && row?.giam_aha === 5000 && row?.nguon_giam === 'ahamove' && A.baoPhi.some((x) => x.promo_code === 'BAD') && A.baoPhi.some((x) => x.promo_code === 'P5')
       && A.baoPhi.some((x) => !('promo_code' in x)), J([bad?.hong, row?.giam_aha, row?.nguon_giam, A.baoPhi.map((x) => x.promo_code)]));
