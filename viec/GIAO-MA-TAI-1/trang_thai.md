@@ -324,5 +324,5 @@ HEAD ĐÃ KIỂM: 3ebf6032
 - Gộp main 4548dd81 (sau NGHI-LE-1 #141): xung đột hợp đồng + dist. Hợp đồng đánh lại v27 → **v28** (PHIEN_BAN, khối máy đọc, nhật ký, mục mã lỗi); ca K9 của thu_GIAOMATAI1 sửa theo số mới; dist dựng lại.
 - Chạy lại: thu_GIAOMATAI1 59 · 0; thu_NGHILE1 159 · 0; thu_HOPDONG_KH 124 · 0.
 - --day-du: PASS 164 · FAIL 1 · CẢNH BÁO 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
-- dot_bien.py chưa chạy lại sau khi đổi ca K9 (chỉ đổi số 27 → 28).
+- Ca K9 đổi thành PHIEN_BAN ≥ 28 (bằng cứng 28 làm đỏ khi việc sau tăng số — như E1 của NGHI-LE-1). dot_bien.py chưa chạy lại sau khi đổi ca K9.
 HEAD ĐÃ KIỂM: 4a4d0303
