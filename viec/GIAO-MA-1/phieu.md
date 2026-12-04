@@ -45,6 +45,10 @@ giaoHang.js / ahamove.js) — ghép main mới nhất trước khi làm.
 - server/nang_cap/051_ma_ahamove.js
 - server/database.js
 - server/routes/backup.js
+- server/routes/orders.js
+- server/utils/donApp.js
+- server/utils/giuCho.js
+- server/utils/donThu.js
 - client/src/pages/**
 - client/src/components/**
 - client/dist/**
@@ -74,3 +78,10 @@ Chủ quán đã DUYỆT TRƯỚC MỘT LẦN qua trang "Duyệt mẫu POS tới
 Kế hoạch máy nằm GỌN trong mục "Nghiệm thu" + "Cấm" của phiếu này → **chat POS duyệt thay** (commit `PHIEU: <MÃ> — chat duyet thay theo DUYET-MAU-0312`).
 Kế hoạch có câu hỏi MỚI (chưa có trả lời trong phiếu / sổ quyết định) hoặc muốn làm THÊM ngoài Nghiệm thu → ghi `## Câu hỏi`, chat hỏi chủ quán.
 Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi `## Phát hiện`.
+
+## Trả lời chat POS bàn 46 (04.12.2026 18:40)
+- **Câu 2:** GIAO-MA-TAI-1 ĐÃ GỘP (PR #142, 04.12). Chat đã ghép origin/main eb5eab8c vào nhánh này (commit ghép trước commit PHIEU này) — máy làm tiếp từ HEAD nhánh, đọc lại số dòng.
+  Hợp đồng /api/kh trên main hiện là v32; ghi v33 tạm, chat đánh lại số lúc gộp (sau XOA-TK-1 / THONG-BAO-1 / WALLET-1 / DONG-Y-1 tối CN 06).
+- **Câu 3:** thêm 4 file vào Phạm vi (ở trên): server/routes/orders.js, server/utils/donApp.js, server/utils/giuCho.js, server/utils/donThu.js — chỉ phần phục vụ B1 / B3 / C1 / dọn dữ liệu thử,
+  KHÔNG đổi đường tiền khác. Màn "Giao hàng" (`/giao-hang`) nằm trong client/src/pages/** — đã có trong Phạm vi.
+- **Câu 1:** chờ chủ quán (chat hỏi loại mã + chạy thử). Chưa làm code tới khi có dòng trả lời Câu 1 ở đây.
