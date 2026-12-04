@@ -848,7 +848,7 @@ async function taoDonGoc(req, res, phien = null) {
       vouchers: dsVoucher, phiGiao: finalShippingFee,
     };
     const uuDaiVoiPhi = (phiGiao) => tinhUuDai({ ...doiSoUuDai, phiGiao });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
-    const uuDai = uuDaiVoiPhi(finalShippingFee);
+    let uuDai = uuDaiVoiPhi(finalShippingFee);
     // Q24 (chủ quán 14.11): voucher theo món mà các món đó đã được voucher theo món trước giảm hết → báo rõ, đơn không lưu (cùng khuôn lỗi voucher
     // ở trên: ô mã cũ MỀM mọi đường, tinh-thu MỀM). Bỏ ra không đổi số voucher khác (nó giảm 0).
     for (let i = dsVoucher.length - 1; i >= 0; i--) {
@@ -890,12 +890,13 @@ async function taoDonGoc(req, res, phien = null) {
     }
 
     // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món, chưa phí giao). Chế độ "cho khách": trừ
-    // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai chỉ lấy giam_ship); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
+    // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai thay kết quả lần đầu — chỉ phần voucher ship đổi); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
     const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher,
       { phienId: phien?.id || null, chiTinh: !!phien?.chiTinh, tinhThu: !!phien?.tinhThu }) : null;
     const giamAha = maAha?.cho_khach ? maAha.giam : 0;
     if (giamAha > 0) {
-      giamShip = uuDaiVoiPhi(finalShippingFee - giamAha).giam_ship;
+      uuDai = uuDaiVoiPhi(finalShippingFee - giamAha);   // cả giam_ship LẪN giam_voucher[] của voucher ship đổi theo phí mới — sổ voucher / App / báo cáo đọc số này
+      giamShip = uuDai.giam_ship;
       phiKhachTra = finalShippingFee - giamAha - giamShip;
     }
 
@@ -989,7 +990,7 @@ async function taoDonGoc(req, res, phien = null) {
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
-        shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
+        shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
         giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
         cach: uuDai.cach, cau_ghi: uuDai.cau_ghi, ma_loi: maLoi?.error || null, ma_loi_code: maLoi?.code || null,
         vouchers: dongVoucher, voucher_loi: kv.loi,
