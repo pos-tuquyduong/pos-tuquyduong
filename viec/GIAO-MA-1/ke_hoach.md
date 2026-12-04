@@ -1,4 +1,17 @@
-# GIAO-MA-1 — kế hoạch (CHỜ DUYỆT — chưa sửa dòng code nào)
+# GIAO-MA-1 — kế hoạch
+
+## Cập nhật 04.12 (sau chat bàn 46 — các mục bên dưới là bản đầu, đọc kèm mục này; chỗ nào lệch thì mục NÀY thắng)
+- **Phương án chốt: A + B ghép**, không chờ chạy thử Ahamove. Báo phí hỏi hai lần (không mã / có mã). Chênh > 0 → giảm = chênh (nguồn `ahamove`); chênh = 0 hoặc thiếu số →
+  số chủ quán khai trên phí gốc: "X đồng" hoặc "Y %, tối đa Z" (nguồn `khai`), không âm, không vượt phí gốc. Hành vi thật của `promo_code` vẫn CHƯA KIỂM.
+- **Phạm vi thêm 4 file** (đã được chat duyệt): `orders.js`, `donApp.js`, `giuCho.js`, `donThu.js`. Bill in (`hoaDon.js` cả hai nơi) vẫn NGOÀI → `trang_thai.md` câu A.
+- **Dữ liệu (bước 051):** `pos_ma_ahamove` (kieu mot_lan | nhieu_luot, kieu_giam dong | phan_tram, gia_tri, tran, luot_tong, han, hong, lo) + `pos_ma_ahamove_dung` (giu | dung | tra).
+  Còn lượt suy từ dữ liệu, không timer: dòng `giu` chỉ tính khi phiên còn `cho` và chưa hết hạn. Thêm cột trên báo phí / chuyến: `ma_aha_id, giam_aha, nguon_giam` (+ chuyến: `che_do_aha, phi_goc, ma_hong`).
+- **Tên trường /api/kh (bản hẹn App KH 04.12 19:10, thay `giam_aha` ở mục 3.6):** `giam_ma_ahamove` ở `/giao/bao-phi` (số | null), phần tử `giam[] { loai: "ma_ahamove", so_tien }` (không có `ma`) đặt TRƯỚC voucher ship; `phi_giao` giữ nghĩa phí gốc + thêm giam_aha khi tính. Hợp đồng v33 (số tạm).
+- **Chốt muộn mất mã** (phiên hết hạn, đơn khác lấy mã): đơn VẪN tạo theo giá đã thu, chuyến `ma_hong = 1`, quán bù (mục 3.3).
+- **Đã chọn cách ngắn:** MỘT lời gọi `tinhUuDai` (`uuDaiVoiPhi`) dùng hai lần; MỘT hàm `nhaMa` cho ba đường nhả; `chenhRieng` dùng ở `danhSach` + `doiSoatGiao`.
+- **Ca thử / đột biến thực tế:** `thu_GIAOMA1.js` 61 ca; `dot_bien.py` 35 đột biến (bảng ở `trang_thai.md`). Bài cũ thêm trường: `thu_KHMUA2` A2a, `thu_GIAOTOADO1` T9/T10.
+
+---
 
 Máy: Claude Code (phiên cấu hình `claude-sonnet-5-5`, phiếu soạn cho Opus — chat soát cân nhắc). Gốc: `viec/GIAO-MA-1` @ `9efbd48` (main `883f237`).
 
