@@ -87,7 +87,7 @@ async function main() {
   const R = (f) => path.join(GOC, 'server', 'routes', f);
   const app = express();
   app.use(express.json());
-  for (const r of ['orders', 'settings', 'refunds', 'thanh-toan', 'hoaDon']) app.use('/api/pos/' + (r === 'hoaDon' ? 'hoa-don' : r), require(R(r + '.js')));
+  for (const r of ['orders', 'settings', 'refunds', 'thanh-toan', 'hoaDon', 'wallets']) app.use('/api/pos/' + (r === 'hoaDon' ? 'hoa-don' : r), require(R(r + '.js')));
   app.use('/api/pos/giao-hang', require(R('giao-hang.js')));
   app.use('/api/kh', require(R('kh')));
   app.use('/api/kh', require(R('kh/loi.js')).loiTangKh);
@@ -400,6 +400,8 @@ async function main() {
   muc('[B4] Gọi xe: mã bị Ahamove từ chối → khách không trả thêm, quán bù, Đối soát ghi "quán bù mã"');
   {
     await xoaKho(); await caiMa(); await dan(['MUON']);
+    const ngay0 = getNow().slice(0, 10);
+    const giamKhach0 = (await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), ngay0, ngay0)).ma_aha?.giam_khach ?? 0;   // các ca trước đã có đơn xong cùng ngày: so theo CHÊNH
     const d = await donGiao({ gia: 120000 });
     const oTruoc = await dbq('SELECT shipping_fee, total FROM pos_orders WHERE id = ?', [d.id]);
     A.tao.length = 0;
@@ -412,7 +414,7 @@ async function main() {
     await db.run('UPDATE pos_giao_chuyen SET xong_luc = ? WHERE order_id = ?', [getNow(), d.id]);
     const ngay = getNow().slice(0, 10);
     const ds = await giaoHang.doiSoatGiao((sql, p) => db.query(sql, p), ngay, ngay);
-    k('B4 Đối soát: dòng "quán bù mã" = 5.000 (nằm TRONG quan_bu 5.000); khách được giảm mã 5.000 (giam_khach)', ds.ma_aha?.quan_bu_ma === 5000 && ds.ma_aha?.giam_khach === 5000 && ds.quan_bu === 5000, J([ds.ma_aha, ds.quan_bu]));
+    k('B4 Đối soát: dòng "quán bù mã" = 5.000 (nằm TRONG quan_bu 5.000); khách được giảm mã 5.000 (giam_khach)', ds.ma_aha?.quan_bu_ma === 5000 && (ds.ma_aha?.giam_khach ?? -1) - giamKhach0 === 5000 && ds.quan_bu === 5000, J([ds.ma_aha, ds.quan_bu]));
     // lệch số: Ahamove tính 22.000 thay vì 20.000
     await xoaKho(); await caiMa(); await dan(['LECH']);
     const l = await donGiao({ gia: 120000 });
@@ -574,12 +576,23 @@ async function main() {
     const ds2a = await goiA(kA, 'GET', '/kh/don');
     const row2 = (ds2a.j.don || ds2a.j.ds || ds2a.j.items || []).find((x) => x.ma === (d2.j.ma || d2.j.don?.ma));
     k('S2 mã giảm hết phí giao (khách trả 0 đồng phí) → đơn App vẫn là "giao" (cach_nhan)', bp2.j.giam_ma_ahamove === 25000 && d2.status === 200 && row2?.cach_nhan === 'giao', J([bp2.j.giam_ma_ahamove, d2.status, d2.tho.slice(0, 100), row2?.cach_nhan]));
-    // (c) lượt mã cuối bị đơn khác lấy → App đặt đơn nhận 409 MA_AHA_DA_HET (đúng mã lỗi, đúng lời)
+    // (c1) mã cuối bị đơn quầy lấy trước khi khách đặt → giá đổi (+5.000) → 409 GIA_DA_DOI, không tạo đơn, khách không mất tiền
     await xoaKho(); A.promo.AP3 = { gia: 5000 }; await dan(['AP3']);
     const bp3 = await baoPhiA(kA);
     const dq = await donGiao({ gia: 120000 });
+    const soDonTruoc = Number((await dbq('SELECT COUNT(*) AS n FROM pos_orders'))?.n);
     const d3 = await datA(kA, gioG(bp3.j.ma_bao_phi), 140000);
-    k('S2 App: mã cuối bị đơn quầy lấy trước → đặt đơn 409 MA_AHA_DA_HET (mã + lời của /api/kh), không tạo đơn', dq.r.status === 200 && d3.status === 409 && d3.j.code === 'MA_AHA_DA_HET' && /Bấm Tính phí giao lại|tính phí giao lại/i.test(d3.j.error || ''), J([dq.r.status, d3.status, d3.j]));
+    k('S2 App: mã cuối bị đơn quầy lấy trước → đặt đơn 409 GIA_DA_DOI (khách thấy giá mới), không tạo đơn',
+      dq.r.status === 200 && d3.status === 409 && d3.j.code === 'GIA_DA_DOI' && Number((await dbq('SELECT COUNT(*) AS n FROM pos_orders'))?.n) === soDonTruoc, J([dq.r.status, d3.status, d3.j]));
+    // (c2) cuộc đua thật (hai yêu cầu cùng giữ lượt cuối) không ép được từ ngoài → giả lập: giữ lượt báo hết → đường App trả MA_AHA_DA_HET (mã + lời của /api/kh)
+    await xoaKho(); A.promo.AP4 = { gia: 5000 }; await dan(['AP4']);
+    const bp4 = await baoPhiA(kA);
+    const giuGoc = giaoHang.giuMaChoPhien;
+    giaoHang.giuMaChoPhien = async () => false;
+    let d4;
+    try { d4 = await datA(kA, gioG(bp4.j.ma_bao_phi), 140000); } finally { giaoHang.giuMaChoPhien = giuGoc; }
+    k('S2 App: giữ lượt mã báo hết → đặt đơn 409 MA_AHA_DA_HET + lời "tính phí giao lại", không có phiên / đơn mồ côi',
+      d4.status === 409 && d4.j.code === 'MA_AHA_DA_HET' && /tính phí giao lại/i.test(d4.j.error || '') && Number((await dbq('SELECT COUNT(*) AS n FROM pos_orders'))?.n) === soDonTruoc, J([d4.status, d4.j]));
     // (d) dải "sắp hết" ở màn Giao hàng: GET /giao-hang trả ma_aha { con, sap_het } khi bật, null khi tắt
     await xoaKho(); await caiMa(); await dan(['SH1', 'SH2']);
     const lg = await goi('GET', '/pos/giao-hang');
