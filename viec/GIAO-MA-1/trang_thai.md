@@ -47,3 +47,4 @@ Số dòng trích trong kế hoạch: agent kiểm khớp (chỉ `orders.js:835-
 
 ## Bộ kiểm
 - Stop hook báo đỏ 3 bài (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1) với `fatal: bad revision cbbb809..HEAD`: kho máy mây là bản NÔNG (`git rev-parse --is-shallow-repository` = true), thiếu commit gốc. Nhánh này CHỈ thêm file dưới viec/GIAO-MA-1/, không đụng code. Đã chạy `git fetch -q --unshallow origin viec/GIAO-MA-1` (chỉ tải lịch sử, không đổi file — bước 1.3 cho phép), kho hết nông; chạy lại `npm test` — kết quả ghi ngay bên dưới.
+- `npm test` sau khi kho hết nông: PASS 160 · FAIL 0 · CẢNH BÁO 1 (thoát 0) — ba bài đỏ ban đầu là do kho nông, không phải do nhánh này. CHƯA chạy `--day-du` (chưa sửa code / client).
