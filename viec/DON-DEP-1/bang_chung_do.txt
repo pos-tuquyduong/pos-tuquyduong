@@ -1,0 +1,39 @@
+DON-DEP-1 — bằng chứng ĐỎ trên mã CHƯA SỬA (cây gốc 1dde790: server/, thu_gia_lap.js nguyên; bài mới cong_cu/thu_DONDEP1.js)
+Lệnh: node cong_cu/thu_DONDEP1.js   (chạy 04.12.2026, trước khi sửa server/database.js, server/nang_cap/chay.js, cong_cu/thu_gia_lap.js)
+
+[A3] khởi động bớt lượt gọi kho (kho tạm, hai lần liền)
+  ✓ C0 kho mới khởi động không hỏng, lần 2 cấu trúc y hệt lần 1
+  ✗ C1 lần 2: không ALTER ADD COLUMN nào gửi xuống kho (mọi cột đã có)  — 39 câu ALTER
+  ✗ C2 lần 2: không INSERT pos_nang_cap, không ROLLBACK, không COMMIT (bước đã ghi không mở giao dịch)  — INSERT 46 · ROLLBACK 46 · COMMIT 0
+  ✗ C3 lần 2: mỗi PRAGMA table_info đọc đúng MỘT lần (không đọc lại cho từng cột)  — không có PRAGMA nào
+  ✗ C4 lần 2 ít lượt hơn gốc đo được (261) tối thiểu 40 — đo 261  — lần 1: 854 · lần 2: 261
+  ✓ D0 dựng ca: ba cột đã bị xoá thật
+  ✓ D1 khởi động lại: ba cột thiếu (ba bảng khác nhau) được thêm lại đủ        (ca K5 — xanh trên gốc là ĐÚNG: hành vi phải giữ)
+  ✗ D2 chỉ đúng ba câu ALTER ADD COLUMN gửi xuống kho (một cột thiếu = một câu; không ALTER thừa)  — 39 câu
+  ✓ D2b kho cũ còn cột min_spend → khởi động đổi lại thành card_price        (ca K5 — thêm sau lần chạy đầu; chạy lại trên bản sao server/ của 1dde790: phần [A3] giữ nguyên kết quả, D2b xanh)
+  ✓ D3 bước CHƯA ghi (xoá dòng 19) vẫn chạy lại và ghi đủ                       (ca K5 — xanh trên gốc là ĐÚNG)
+  ✗ D4 đúng MỘT INSERT pos_nang_cap và một COMMIT (chỉ bước thiếu)  — INSERT 46 · COMMIT 1
+  ✓ D5 số đã ghi với TÊN KHÁC tệp hiện tại → hỏng "đánh số lại"                 (ca K5 — xanh trên gốc là ĐÚNG)
+  ✓ D6 sửa lại tên → khởi động sạch
+
+[A1] G1/G2 xanh ở lần chạy này vì hai bài cũ đã được sửa trước (đối chiếu bằng R6 cũ / mới ở dưới).
+
+[A4] thu_gia_lap.js --chi-kiem-data (trên gốc cờ này BỊ BỎ QUA — bài chạy cả 179 ca, ~75 s)
+  ✓ F1 chạy riêng → xanh, có dòng tổng
+  ✗ F2 tiến trình khác ghi data/ giữa chừng (≥ 5 lần ghi) → bài VẪN xanh  — ghi 1889 lần · thoát 1 · ✗ data/ không đổi (thu_dondep1_8425.tmp:1796386623416.7507)  — thu_dondep1_8425.tmp:1796386696956.7534
+       ← ĐÂY LÀ LỖI "đỏ thất thường" của phiếu, tái hiện tất định: tiến trình khác ghi data/ → phép chụp data/ dùng chung đỏ oan.
+  ✗ F3 giả lập ghi vào data/ cạnh server/ của bài → ĐỎ đúng câu "data/ của bản chép KHÔNG đổi"  — thoát 1 · (trên gốc đỏ vì mười mấy phép khác: thiếu --gia-lap thật; câu "data/ của bản chép" chưa tồn tại)
+
+  9 đạt · 8 hỏng   (lần chạy đầu, 17 ca; sau thêm D2b → 18 ca, [A3] chạy lại bằng --may-chu <bản sao 1dde790>/server: C1 C2 C3 C4 D2 D4 vẫn ĐỎ)
+
+[A1] R6 cũ (tự đếm, thu_KHACHAPP1.js gốc) so với R6 mới (kiemSoBuoc) trên danh sách tệp server/nang_cap/ thật + một tệp thêm:
+  thật                             R6 cũ XANH · R6 mới XANH
+  thêm 44_x.js (thiếu số 0)        R6 cũ XANH · R6 mới ĐỎ      ← R6 cũ XANH OAN (bước sai tên không bao giờ chạy)
+  thêm 050_Gia.js (chữ hoa)        R6 cũ ĐỎ  · R6 mới ĐỎ
+  thêm 019_trung.js (trùng số)     R6 cũ ĐỎ  · R6 mới ĐỎ
+
+[A3] số đo bằng cong_cu/do_khoi_dong.js (execute + batch + commit + rollback; mở giao dịch không tính):
+  TRƯỚC  LƯỢT KHO lần 1: 854 · lần 2: 261
+  SAU    LƯỢT KHO lần 1: 854 · lần 2: 139     (lần 2 bớt 122: 39 ALTER → 9 PRAGMA, −46 INSERT, −46 ROLLBACK)
+
+SỐ CA cong_cu/thu_DONDEP1.js: 18
