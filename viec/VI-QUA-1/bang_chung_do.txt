@@ -85,7 +85,7 @@ cong_cu/thu_HOPDONG_KH.js (thêm 2 ca v27, khách mẫu nhận quà thật qua x
   ✗ v27: /toi + /vi ghi qua_chao_mung (khối máy đọc + dòng bảng chữ); "Ghi chú v27" …; nhật ký v27
   ✗ v27: khách mẫu đăng ký mới qua xac-minh (quà chào mừng bật 30.000) → ví có đúng 30.000 toàn quà  — null
   124 đạt · 2 hỏng          HEAD: 126 đạt · 0 hỏng
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 126
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 146
 
 cong_cu/thu_KH1.js (danh sách trắng /toi thêm qua_chao_mung, vẫn so BẰNG): gốc = bản chép CẢ kho a8a670a1 + bài mới
   ✗ E1 GET /toi → 200, đúng 12 trường … qua_chao_mung …
@@ -99,3 +99,6 @@ SỐ CA cong_cu/thu_ANHMON2.js: 26
 
 kiem_tra_truoc_khi_giao.js: phép "danh sách trắng LOAI_TINH_VAO_VI" 5 → 7 loại (so BẰNG, vẫn cấm debt_payment). Trên gốc: wallets.js gốc có 5 loại →
 phép mới ĐỎ ("danh sách đang là: adjust,compensation,purchase,refund,topup"). HEAD: npm test PASS 160 · FAIL 0.
+
+Chat bàn 45 (04.12): sau khi gộp main (#141–#146) thu_HOPDONG_KH thêm ca của việc khác 126 → 146 (chạy lại trên head: 146 · 0). thu_DOISOAT1 H2 trần nền 50 → 52 (ghép DOI-DIEM-1 + VI-QUA-1 thêm 2 câu cố định; trên gốc main + DOI-DIEM-1 bản cũ ra 68 > 66 khi có VI-QUA-1 → ĐỎ, bản mới XANH):
+SỐ CA cong_cu/thu_DOISOAT1.js: 134
