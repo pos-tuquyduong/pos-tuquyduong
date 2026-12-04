@@ -8,8 +8,9 @@ const DIA_CHI = { GY0: { label: 'Số 1 Quán tự thử, Ba Đình, Hà Nội',
   GY1: { label: '12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội', lat: 21.0245, lng: 105.8412 } };
 
 async function dungAhamoveGia() {
-  // Biến cổng thanh toán / ngân hàng / Ahamove / gửi mã của máy thật: xoá khỏi tiến trình trước khi máy chủ nạp (không gì trỏ ra ngoài).
-  for (const k of Object.keys(process.env)) if (/^(AHAMOVE_|SEPAY_|TINGEE_|PAYOS_|CONG_QR$|GUI_MA_KHACH$)/.test(k)) delete process.env[k];
+  // Biến cổng thanh toán / ngân hàng / Ahamove / gửi mã + khoá App KH của máy thật: xoá khỏi tiến trình trước khi máy chủ nạp (không gì
+  // trỏ ra ngoài, không khoá thật nào vào máy tạm; phép A1 của gia_lap đã từ chối biến kho / SX / khoá quầy).
+  for (const k of Object.keys(process.env)) if (/^(AHAMOVE_|SEPAY_|TINGEE_|PAYOS_|KH_JWT_|KH_HOST$|CONG_QR$|GUI_MA_KHACH$)/.test(k)) delete process.env[k];
   const A = { chuyen: new Map(), so: 0, phi: 23000 };
   const tra = (res, ma, j) => { res.writeHead(ma, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(j)); };
   const may = http.createServer((req, res) => {

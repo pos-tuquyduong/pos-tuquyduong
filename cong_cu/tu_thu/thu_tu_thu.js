@@ -56,14 +56,23 @@ async function main() {
     dung(/chặn gọi ra ngoài/.test(loi), 'fetch ra ngoài không bị khoá: ' + (loi || 'đi qua'));
     bang(200, (await fetch(may.goc.replace(/\/api\/pos$/, '/'))).status, 'fetch máy tự thử');
   });
+  await ca('N3', 'đường song song của fetch: https.get / dns theo tên máy ngoài bị TỪ CHỐI; localhost vẫn phân giải', async () => {
+    const loi = await new Promise((ok) => require('https').get('https://ahamove-tu-thu.invalid/', () => ok('đi qua')).on('error', (e) => ok(e.message)));
+    dung(/chặn phân giải/.test(loi), 'https.get ra ngoài không bị khoá: ' + loi);
+    let loi2 = '';
+    try { await require('dns').promises.lookup('sepay-tu-thu.invalid'); } catch (e) { loi2 = e.message; }
+    dung(/chặn phân giải/.test(loi2), 'dns.promises.lookup không bị khoá: ' + (loi2 || 'đi qua'));
+    const dc = await new Promise((ok) => require('dns').lookup('localhost', (e, d) => ok(e ? e.message : d)));
+    dung(/^(127\.0\.0\.1|::1)$/.test(dc), 'localhost không phân giải: ' + dc);
+  });
 
   let aha;
-  await ca('A1', 'Ahamove giả: xoá MỌI biến cổng thật (AHAMOVE_ / SEPAY_ / TINGEE_ / PAYOS_ / CONG_QR / GUI_MA_KHACH) rồi trỏ Ahamove về 127.0.0.1', async () => {
+  await ca('A1', 'Ahamove giả: xoá MỌI biến cổng thật + khoá App KH (AHAMOVE_ / SEPAY_ / TINGEE_ / PAYOS_ / CONG_QR / GUI_MA_KHACH / KH_JWT_ / KH_HOST) rồi trỏ Ahamove về 127.0.0.1', async () => {
     Object.assign(BIEN, { AHAMOVE_BASE_URL: 'https://api.ahamove.com', AHAMOVE_SDT: '0912345678', SEPAY_SO_TK: '1234', TINGEE_MA: 'x', PAYOS_MA: 'x',
-      CONG_QR: 'payos', GUI_MA_KHACH: 'zalo' });
+      CONG_QR: 'payos', GUI_MA_KHACH: 'zalo', KH_JWT_SECRET: 'khoa-that', KH_HOST: 'app.vd' });
     const { dungAhamoveGia } = require(path.join(TU, 'ahamove_gia.js'));
     aha = await dungAhamoveGia();
-    for (const k of ['SEPAY_SO_TK', 'TINGEE_MA', 'PAYOS_MA', 'CONG_QR', 'GUI_MA_KHACH']) bang(undefined, BIEN[k], k);
+    for (const k of ['SEPAY_SO_TK', 'TINGEE_MA', 'PAYOS_MA', 'CONG_QR', 'GUI_MA_KHACH', 'KH_JWT_SECRET', 'KH_HOST']) bang(undefined, BIEN[k], k);
     dung(BIEN.AHAMOVE_BASE_URL === aha.goc && /^http:\/\/127\.0\.0\.1:\d+$/.test(aha.goc), 'AHAMOVE_BASE_URL = ' + BIEN.AHAMOVE_BASE_URL);
     bang(aha.goc, BIEN.AHAMOVE_DIA_CHI_URL, 'AHAMOVE_DIA_CHI_URL');
     bang('0900000999', BIEN.AHAMOVE_SDT, 'AHAMOVE_SDT (số giả)');

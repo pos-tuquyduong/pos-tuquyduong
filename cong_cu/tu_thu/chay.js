@@ -28,6 +28,14 @@ const { vietBaoCao } = require('./bao_cao.js');
 const laNoiBo = (u) => { try { return ['127.0.0.1', 'localhost'].includes(new URL(String(u)).hostname); } catch { return false; } };
 const fetchGoc = globalThis.fetch;
 globalThis.fetch = (u, ...a) => (laNoiBo(u?.url ?? u) ? fetchGoc(u, ...a) : Promise.reject(new Error('tu_thu: chặn gọi ra ngoài ' + String(u?.url ?? u).slice(0, 60))));
+// Đường song song của fetch (http / https / net theo TÊN máy): khoá phân giải tên — chỉ localhost (địa chỉ IP viết thẳng không qua đây).
+const dns = require('dns');
+const tenNoiBo = (ten) => ten === 'localhost' || ten === '127.0.0.1';
+const loiTen = (ten) => Object.assign(new Error('tu_thu: chặn phân giải ' + String(ten).slice(0, 60)), { code: 'ENOTFOUND' });
+const lookupGoc = dns.lookup;
+dns.lookup = (ten, ...a) => (tenNoiBo(ten) ? lookupGoc(ten, ...a) : process.nextTick(a[a.length - 1], loiTen(ten)));
+const lookupHuaGoc = dns.promises.lookup;
+dns.promises.lookup = (ten, ...a) => (tenNoiBo(ten) ? lookupHuaGoc(ten, ...a) : Promise.reject(loiTen(ten)));
 
 const MAT_KHAU = 'tu_thu_1357';
 const PIN_CHU = '9753';   // PIN chủ quán của kho tạm (đặt lúc dựng — nhiều thao tác Cài đặt / gói / cấp hạng đòi PIN)
@@ -52,7 +60,8 @@ async function chay() {
   const nguoi = Object.fromEntries((await may.db.query("SELECT role, username FROM pos_users WHERE username IN ('admin', 'nv_gia_lap')")).map((u) => [u.role, u.username]));
 
   const { chromium } = require('playwright');
-  const trinh = await chromium.launch();
+  // trình duyệt: mọi tên máy ngoài 127.0.0.1 / localhost phân giải thành KHÔNG CÓ — chặn cả preconnect (phông chữ), service worker, ngoài route()
+  const trinh = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] });
   const ketQua = [];   // { kb, khung, buoc: [{ ten, dat, lyDo, anh }] }
   const chi = thamSo('--chi', '');
   const tep = fs.readdirSync(path.join(__dirname, 'kich_ban')).filter((f) => /^\d+_.+\.js$/.test(f) && f.includes(chi)).sort();

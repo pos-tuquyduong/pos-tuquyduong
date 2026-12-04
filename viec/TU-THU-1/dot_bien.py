@@ -35,6 +35,8 @@ DOT_BIEN = [
   ('VS-noi-bo-tien-to', [(CH, "try { return ['127.0.0.1', 'localhost'].includes(new URL(String(u)).hostname); }",
                           "try { return /^https?:\\/\\/(127\\.0\\.0\\.1|localhost)/.test(String(u)); }", 1)], r'✗ N1 ', 'khung'),
   ('BV-khoa-fetch', [(CH, "globalThis.fetch = (u, ...a) =>", "globalThis.fetchKhoa = (u, ...a) =>", 1)], r'✗ N2 ', 'khung'),
+  ('BV-khoa-dns', [(CH, "dns.lookup = (ten, ...a) =>", "dns.lookupKhoa = (ten, ...a) =>", 1)], r'✗ N3 ', 'khung'),
+  ('VS-xoa-bien-sot-kh', [('cong_cu/tu_thu/ahamove_gia.js', "PAYOS_|KH_JWT_|", "PAYOS_|", 1)], r'✗ A1 ', 'khung'),
   ('VS-xoa-bien-sot-sepay', [('cong_cu/tu_thu/ahamove_gia.js', "/^(AHAMOVE_|SEPAY_|TINGEE_", "/^(AHAMOVE_|TINGEE_", 1)], r'✗ A1 ', 'khung'),
   ('VS-ky-thieu-gio', [('cong_cu/tu_thu/ngan_hang_gia.js', "update(`${ts}.${than}`)", "update(than)", 1)], r'✗ B1 ', 'khung'),
   ('BV-thoat-html-ly-do', [('cong_cu/tu_thu/bao_cao.js', "${thoat(b.lyDo)}", "${b.lyDo}", 1)], r'✗ R1 ', 'khung'),
