@@ -479,7 +479,7 @@ async function main() {
     // (h) mã của đơn bị đánh hỏng (đơn khác bị Ahamove từ chối) TRƯỚC lúc gọi xe → gọi không mã, ma_hong = 1, quán bù (thẻ không nói "cho khách")
     await xoaKho(); await caiMa(); A.promo.HM1 = { gia: 5000 }; await dan(['HM1']);
     const hm = await donGiao({ gia: 120000 });
-    await db.run("UPDATE pos_ma_ahamove SET hong = 1 WHERE ma = 'HM1'");
+    await db.run("UPDATE pos_ma_ahamove SET hong = 1 WHERE ma = 'HM1'").catch(() => null);   // gốc chưa có bảng: để ca đỏ, không sập
     A.tao.length = 0;
     const rhm = await goi('POST', `/pos/giao-hang/${hm.id}/goi-xe`, {}, tk.staff);
     const chm = await chuyenCua(hm.id);
@@ -493,7 +493,7 @@ async function main() {
     k('S1 địa chỉ quá km → 400 QUA_KHOANG_CACH, KHÔNG thử mã (một lần hỏi Ahamove, không promo_code), mã chưa hỏng', qk.status === 400 && qk.j.code === 'QUA_KHOANG_CACH' && A.baoPhi.length === 1 && (await maRow('QK1'))?.hong === 0, J([qk.status, qk.j.code, A.baoPhi.length, (await maRow('QK1'))?.hong]));
     // (f) kho hơn 1000 dòng: "còn" tính cả kho, không cắt ở 1000 dòng của bảng
     await xoaKho(); await caiMa();
-    for (let i = 0; i < 1001; i++) await db.run("INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, luot_tong, han, hong, tao_luc) VALUES (?, 'mot_lan', 'dong', 5000, 1, '2000-01-01', 0, ?)", ['CU' + i, getNow()]);
+    for (let i = 0; i < 1001; i++) if (!(await db.run("INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, luot_tong, han, hong, tao_luc) VALUES (?, 'mot_lan', 'dong', 5000, 1, '2000-01-01', 0, ?)", ['CU' + i, getNow()]).catch(() => null))) break;   // gốc chưa có bảng: thôi, ca dưới đỏ
     await dan(['MOI1'], { han: '2099-01-01' });
     const k1001 = await kho();
     k('S1 kho 1.002 dòng (1.001 mã hết hạn + 1 mã mới): còn = 1 (không bị cắt ở 1.000 dòng)', k1001.j.con === 1, J([k1001.j.con, k1001.j.sap_het]));
