@@ -1,0 +1,37 @@
+TU-THU-1 — bằng chứng bài thử ĐỎ trên code gốc, XANH trên code mới (04.12.2026)
+
+Gốc = 8b78633f (commit PHIEU: TU-THU-1), chép bằng `git archive 8b78633f | tar -x` vào thư mục nháp, chép thêm bài thử của HEAD vào
+cong_cu/tu_thu/thu_tu_thu.js của cây gốc, nối node_modules (symlink), chạy `node cong_cu/tu_thu/thu_tu_thu.js` ở gốc cây đó.
+
+════════ cong_cu/tu_thu/thu_tu_thu.js (bài mới — khung bộ tự thử, không trình duyệt) ════════
+Trên GỐC:  0 đạt · 8 hỏng
+  ✗ G1 gia_lap: main({ thuMuc }) dựng máy trên kho TẠM đó, trả ĐÚNG { goc, ctx, db }; máy trả lời, có dữ liệu mẫu — gia_lap không xuất main
+  ✗ N1 khoá mạng laNoiBo: … — Cannot find module '…/cong_cu/tu_thu/chay.js'
+  ✗ N2 sau khi nạp bộ tự thử: fetch ra ngoài bị TỪ CHỐI (không mở kết nối); fetch 127.0.0.1 vẫn chạy — fetch ra ngoài không bị khoá: fetch failed
+  ✗ A1 Ahamove giả: xoá MỌI biến cổng thật … — Cannot find module '…/cong_cu/tu_thu/ahamove_gia.js'
+  ✗ A2 Ahamove giả trả đúng dạng: … — Cannot read properties of undefined (reading 'goc')
+  ✗ B1 ngân hàng giả: … kiemBao CHẤP NHẬN; sửa một chữ của thân → kiemBao TỪ CHỐI — Cannot find module '…/cong_cu/tu_thu/ngan_hang_gia.js'
+  ✗ R1 báo cáo: … — Cannot find module '…/cong_cu/tu_thu/bao_cao.js'
+  ✗ K1 kịch bản: … — ENOENT: no such file or directory, scandir '…/cong_cu/tu_thu/kich_ban'
+  (N2 trên gốc gọi tên miền .invalid — không phân giải, không chạm dịch vụ thật nào)
+Trên HEAD: 8 đạt · 0 hỏng
+Đỏ trên gốc phần lớn vì file chưa có → mỗi ca còn được khoá bằng ĐỘT BIẾN riêng trên code mới (viec/TU-THU-1/dot_bien.py, dưới).
+
+════════ viec/TU-THU-1/dot_bien.py (A7 + đột biến khung) — `python3 viec/TU-THU-1/dot_bien.py` ════════
+ĐỐI CHỨNG (bản chưa đột biến): XANH · bo: Tự thử: ĐẠT 72 / 72 bước · khung: 8 đạt · 0 hỏng
+BẮT   BV-nut-da-nhan-tien — ✗ 02_ban_hang_tien_mat [may_tinh] · Đã nhận tiền → màn kết thúc, đơn ghi đúng ở máy chủ — locator.waitFor: Timeout 10000ms exceeded.
+BẮT   VS-bo-qua-tien-ve — ✗ 04_ban_hang_ck_ma_hang [may_tinh] · khách chuyển khoản (ngân hàng giả báo tiền về) → màn tự sang Đã thanh toán; đơn CK 27.000đ ghi mã — locator.waitFor: Timeo
+BẮT   VS-noi-bo-tien-to — ✗ N1 khoá mạng laNoiBo: … — http://127.0.0.1.lam-gia.com/: mong fals
+BẮT   BV-khoa-fetch — ✗ N2 sau khi nạp bộ tự thử: … — fetch ra ngoài không bị khoá: fetch failed
+BẮT   VS-xoa-bien-sot-sepay — ✗ A1 Ahamove giả: … — SEPAY_SO_TK: mong undefi
+BẮT   VS-ky-thieu-gio — ✗ B1 ngân hàng giả: … — kiemBao thân gốc: mong true,
+BẮT   BV-thoat-html-ly-do — ✗ R1 báo cáo: … — bước hỏng không tô đỏ / lý do không thoát H
+BẮT   VS-main-thieu-db — ✗ G1 gia_lap: … — Cannot read properties of undefined (reading '
+TỔNG 8 đột biến · BẮT 8 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+════════ A5 — bộ tự thử bằng trình duyệt, 3 lần liền trên HEAD (máy Claude Code) ════════
+lần 1: Tự thử: ĐẠT 72 / 72 bước · 57 s · ĐẠT
+lần 2: Tự thử: ĐẠT 72 / 72 bước · 55 s · ĐẠT
+lần 3: Tự thử: ĐẠT 72 / 72 bước · 55 s · ĐẠT
+
+SỐ CA cong_cu/tu_thu/thu_tu_thu.js: 8
