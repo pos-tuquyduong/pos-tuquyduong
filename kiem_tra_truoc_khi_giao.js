@@ -993,11 +993,19 @@ nhom('S · GIẢ LẬP QUẦY (TU-CHAY-4) — một ngày bán hàng trên máy 
 const MT_SACH = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT)$/.test(k)));
 chayBaiThat('cong_cu/tu_thu/thu_tu_thu.js', MT_SACH);   // TU-THU-1: khung bộ tự thử (KHÔNG mở trình duyệt) — gia_lap trao máy main({ thuMuc }), khoá mạng, Ahamove / ngân hàng giả, báo cáo; bộ trình duyệt chạy tay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
-// Mọi lời gọi chayBaiThat('<bài>', …) mà bài require gia_lap/chay.js phải truyền MT_SACH (đọc chính file này, không theo hàm phụ).
+// MỌI chỗ file này nhắc tới một bài require gia_lap/chay.js hoặc tu_thu/chay.js (gọi thẳng, mảng của vòng for, …) phải đúng dạng
+// chayBaiThat('<bài>', MT_SACH — nhắc ở dạng khác là FAIL. Không theo hàm phụ, không theo nạp lồng quá một tầng. Phép KHÔNG đặt trong
+// chayBaiThat: cong_cu/thu_gia_lap.js [C3] cắt nguyên hàm đó ra chạy. Bài thử: viec/TU-THU-1/thu_khoa_mt.js (cắt hàm giữa hai mốc).
+// MT-SACH-KHOA: bat
+function thieuMtSach(nguon, goc) {
+  const napGiaLap = (bai) => { try { return /require\([^\n]*(gia_lap|tu_thu)[^\n]*chay(\.js)?['"]/.test(fs.readFileSync(path.join(goc, bai), 'utf8')); } catch { return false; } };
+  return [...nguon.matchAll(/'((?:cong_cu|tu_chay)\/[^'\n]+\.js)'/g)]
+    .filter((m) => napGiaLap(m[1]) && !(nguon.slice(m.index - 12, m.index) === 'chayBaiThat(' && /^'[^']+',\s*MT_SACH\b/.test(nguon.slice(m.index))))
+    .map((m) => m[1]);
+}
+// MT-SACH-KHOA: het
 {
-  const nguon = fs.readFileSync(__filename, 'utf8');
-  const napGiaLap = (bai) => { try { return /require\([^\n]*gia_lap[^\n]*chay(\.js)?['"]/.test(fs.readFileSync(path.join(GOC, bai), 'utf8')); } catch { return false; } };
-  const thieu = [...nguon.matchAll(/\bchayBaiThat\('([^']+)'([^)\n]*)\)/g)].filter(([, bai, du]) => napGiaLap(bai) && !/^\s*,\s*MT_SACH\b/.test(du)).map(([, bai]) => bai);
+  const thieu = thieuMtSach(fs.readFileSync(__filename, 'utf8'), GOC);
   chac('bài nạp gia_lap/chay.js chạy với môi trường sạch MT_SACH', !thieu.length, 'thiếu MT_SACH: ' + thieu.join(', '));
 }
 const NGUONG_KICH_BAN = 32;   // 18 → 27: LUOI-1 thêm KB19–KB27 (đổi điểm, mã, gói, thẻ, nợ kho SX); 27 → 29: TACH-GL thêm KB28–KB29; 29 → 32: P26c thêm KB30–KB32

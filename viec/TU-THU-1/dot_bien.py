@@ -20,7 +20,8 @@ GL = 'cong_cu/gia_lap/chay.js'
 HAN_GIAY = 900
 # bài chạy trong bản sao: 'bo' = cả bộ tự thử bằng trình duyệt (A7) · 'khung' = cong_cu/tu_thu/thu_tu_thu.js (bài thử của khung, không trình duyệt)
 BAI = {'bo': (['cong_cu/tu_thu/chay.js', '--ra', 'bao_cao'], r'Tự thử: ĐẠT (\d+) / (\d+) bước', (0, 1)),
-       'khung': (['cong_cu/tu_thu/thu_tu_thu.js'], r'(\d+) đạt · (\d+) hỏng', (0, 1))}
+       'khung': (['cong_cu/tu_thu/thu_tu_thu.js'], r'(\d+) đạt · (\d+) hỏng', (0, 1)),
+       'mt': (['viec/TU-THU-1/thu_khoa_mt.js'], r'(\d+) đạt · (\d+) hỏng', (0, 1))}   # phép MT_SACH của bộ kiểm (soát vòng 2)
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -47,8 +48,17 @@ DOT_BIEN = [
   # vòng sửa 1: --ra vào thư mục có file lạ phải TỪ CHỐI (không xoá thẳng)
   ('BV-ra-xoa-thang', [(CH, "if (co.length && !co.includes(DAU_BAO_CAO)) throw", "if (false) throw", 1)], r'✗ R2 ', 'khung'),
   # vòng sửa 1: phép "không đỏ" chỉ thấy .thong-bao-loi → lỗi Kho / Bán hàng / Màn khách lọt (kịch bản 00 bước 2 bắt)
-  ('VS-khong-do-chi-thong-bao', [(CH, "const LOP_LOI = '.thong-bao-loi, .loi-o, .kho-loi, .bh-loi, .bh-loi-nho, .gh-loi, .mk-loi';",
+  ('VS-khong-do-chi-thong-bao', [(CH, "const LOP_LOI = '.thong-bao-loi, .loi-o, .kho-loi, .bh-loi, .bh-loi-nho, .gh-loi, .mk-loi, .login-error, .alert-danger';",
                                   "const LOP_LOI = '.thong-bao-loi';", 1)], r'✗ 00_chan_mang \[may_tinh\] · phép "không đỏ"', 'bo'),
+  # vòng sửa 2: chính t.buoc tự kiểm không đỏ cuối bước (gỡ) / bỏ qua choDo (vá sai); choSo luôn qua / so đuôi chuỗi
+  ('BV-buoc-bo-khongDo', [(CH, "if (!tuy.choDo) await t.khongDo();", "/* bỏ tự kiểm */", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
+  ('VS-buoc-bo-qua-choDo', [(CH, "if (!tuy.choDo) await t.khongDo();", "await t.khongDo();", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
+  ('BV-cho-so-luon-qua', [(CH, "async choSo(o, mong, nhan) {", "async choSo(o, mong, nhan) { return;", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
+  ('VS-cho-so-chuoi-con', [(CH, "if (so === mong) return;", "if (String(so).endsWith(String(mong))) return;", 1)], r'✗ 00_chan_mang \[may_tinh\] · bộ công cụ', 'bo'),
+  # vòng sửa 2: phép MT_SACH của kiem_tra_truoc_khi_giao.js (bài viec/TU-THU-1/thu_khoa_mt.js cắt hàm thật)
+  ('BV-mt-bo-phep', [('kiem_tra_truoc_khi_giao.js', ".map((m) => m[1]);\n}\n// MT-SACH-KHOA: het", ".map((m) => m[1]).slice(0, 0);\n}\n// MT-SACH-KHOA: het", 1)], r'✗ M2 ', 'mt'),
+  ('VS-mt-chi-goi-thang', [('kiem_tra_truoc_khi_giao.js', "&& !(nguon.slice(m.index - 12, m.index) === 'chayBaiThat(' && ", "&& nguon.slice(m.index - 12, m.index) === 'chayBaiThat(' && !(", 1)], r'✗ M3 ', 'mt'),
+  ('VS-mt-chi-gia-lap', [('kiem_tra_truoc_khi_giao.js', "require\\([^\\n]*(gia_lap|tu_thu)[^\\n]*chay", "require\\([^\\n]*(gia_lap)[^\\n]*chay", 1)], r'✗ M4 ', 'mt'),
 ]
 
 
@@ -62,6 +72,9 @@ def ban_sao(thay):
   shutil.copytree(os.path.join(GOC, 'client'), os.path.join(tmp, 'client'), ignore=bo)
   os.makedirs(os.path.join(tmp, 'tu_chay'))
   shutil.copyfile(os.path.join(GOC, 'tu_chay', 'cau_hinh.json'), os.path.join(tmp, 'tu_chay', 'cau_hinh.json'))   # A1 của gia_lap đọc
+  shutil.copyfile(os.path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), os.path.join(tmp, 'kiem_tra_truoc_khi_giao.js'))   # bài 'mt' cắt hàm
+  os.makedirs(os.path.join(tmp, 'viec', 'TU-THU-1'))
+  shutil.copyfile(os.path.join(GOC, 'viec', 'TU-THU-1', 'thu_khoa_mt.js'), os.path.join(tmp, 'viec', 'TU-THU-1', 'thu_khoa_mt.js'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for f, goc, moi, n in thay:
@@ -114,7 +127,7 @@ def doi_chung():
     if r.returncode:
       return False, 'dựng client hỏng'
     ket, ok = [], True
-    for bai in ('bo', 'khung'):
+    for bai in ('bo', 'khung', 'mt'):
       ma, ra = chay_bai(tmp, bai)
       m = re.search(BAI[bai][1], ra)
       tot = m is not None and ma == 0 and (m.group(1) == m.group(2) if bai == 'bo' else m.group(2) == '0')
