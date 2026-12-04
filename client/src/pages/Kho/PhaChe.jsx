@@ -62,7 +62,7 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
   const nhomCo = (dl?.nhom || []).filter((n) => mon.some((m) => m.nhom_id === Number(n.id)));
   const g = chiaNhom(mon.filter((m) => nhom === 'tat_ca' || m.nhom_id === nhom), chon);
   const khoa = dangGui || !gui.length || oSai || thieu.length > 0;   // thiếu gộp mọi món → một món vượt kho cũng nằm trong thieu
-  const nutHop = (m, chu, cls = 'btn btn-outline') => <button type="button" className={`${cls} kho-pc-nut`} onClick={() => setMoId(m.san_pham_id)}>{chu}</button>;
+  const nutHop = (m, chu) => <button type="button" className="btn btn-outline kho-pc-nut" onClick={() => setMoId(m.san_pham_id)}>{chu}</button>;
 
   const the = (m) => {
     const n = soDang(chon, m);
@@ -77,7 +77,9 @@ export default function PhaChe({ moPhieu, moTab = () => {}, quanLy = false }) {
         <div className="kho-nho">Đang có {so(m.dang_co)} / Mức cần giữ {so(m.dinh_muc)}</div>
         {ten.length > 0
           ? <div className="kho-pc-kho kho-am">Thiếu {ten.join(', ')} — kho chỉ đủ làm {so(m.toi_da)} phần</div>
-          : m.toi_da != null && <div className="kho-pc-kho kho-pc-du">Kho đủ làm tối đa {so(m.toi_da)} phần</div>}
+          : m.toi_da === 0
+            ? <div className="kho-pc-kho kho-am">Kho chưa đủ làm phần nào</div>
+            : m.toi_da > 0 && <div className="kho-pc-kho kho-pc-du">Kho đủ làm tối đa {so(m.toi_da)} phần</div>}
         <div className="kho-dong kho-pc-so-dong">
           <span className="kho-so-nhap">
             <button type="button" className="btn btn-outline kho-nut-so" aria-label="Bớt" onClick={() => buoc(m, -1)}>−</button>

@@ -23,7 +23,7 @@ export function chiaNhom(mon, chon) {
   for (const m of mon) {
     if (!m.co_cong_thuc) r.chuaLam.push({ m, lyDo: 'cong_thuc' });
     else if (!(m.dinh_muc > 0)) r.chuaLam.push({ m, lyDo: 'muc' });
-    else if (m.can_lam > 0 || soDang(chon, m) > 0) r.canLam.push(m);
+    else if (m.can_lam > 0 || soDang(chon, m) > 0 || chon[m.san_pham_id] === '') r.canLam.push(m);   // ô RỖNG = đang xoá để gõ lại → thẻ không nhảy nhóm giữa lúc gõ
     else r.daDu.push(m);
   }
   r.canLam.sort((a, b) => b.can_lam - a.can_lam);
