@@ -5,9 +5,9 @@ Việc THƯỜNG, phiếu dặn không chờ duyệt. Đã đọc (lượt này)
 `cong_cu/thu_HUONGDANPHA1.js` (khuôn `chayMan` / `dungThat`), `viec/HUONG-DAN-PHA-1/dot_bien.py`. Máy chủ KHÔNG đổi.
 
 ## Phương án
-- **Phần tính (thuần)** — A (chọn): file mới `client/src/pages/Kho/phaCheGon.js` ~70 dòng: `chiaNhom`, `monGui`, `tuDien`, `tenThieu`, `bangNhan`, `locSo`, `soGuiCua`, `toiDaNhap`
-  (chuyển hai hàm đang ở PhaChe.jsx sang). Bài thử gọi THẬT từng hàm. B: để hết trong PhaChe.jsx → bài thử phải dựng cả màn để đo từng phép tính, ca "ngay trên / ngay dưới tồn" khó viết. Chọn A.
-- **Màn** `PhaChe.jsx` viết lại ~190 dòng (hôm nay 127): ba nhóm gập (`<details>`), thẻ món (lưới), bỏ ô tick, hộp công thức nhân, nút "Sổ cách pha". Không tách component con
+- **Phần tính (thuần)** — A (chọn): file mới `client/src/pages/Kho/phaCheGon.js` (thực tế 61 dòng): `chiaNhom`, `monGui`, `tuDien`, `tenThieu`, `bangNhan`, `locSo`, `soGuiCua`, `soDang`, `donVi`
+  (chuyển `soGuiCua` / `donVi` từ PhaChe.jsx sang; `toiDaNhap` và phép "vượt" ĐÃ BỎ ở bản làm — phép "thiếu" gộp mọi món đã phủ, hai phép trùng nhau). Bài thử gọi THẬT từng hàm. B: để hết trong PhaChe.jsx → bài thử phải dựng cả màn để đo từng phép tính, ca "ngay trên / ngay dưới tồn" khó viết. Chọn A.
+- **Màn** `PhaChe.jsx` viết lại (thực tế 180 dòng; hôm nay 127): ba nhóm gập (`<details>`), thẻ món (lưới), bỏ ô tick, hộp công thức nhân, nút "Sổ cách pha". Không tách component con
   (hàm trả JSX gọi trong lần vẽ) để bài thử duyệt cây được như khuôn `chayMan`.
 - **Hộp** `CachPha.jsx`: `HopCachPha({ mon, dong, bang = null })` — `bang` có mặc định null → lời gọi cũ (Đơn App · khung chọn món · NutCachPha) KHÔNG đổi; có `bang` thì vẽ
   bảng "Nguyên liệu cho N phần" kèm "kho có", dòng thiếu đỏ; `mon.buoc` rỗng → "Chưa có cách pha — thêm ở Kho › Món & công thức". `useCachPha` trả thêm `ds` (thêm trường, không đổi cũ).

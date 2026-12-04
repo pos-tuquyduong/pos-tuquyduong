@@ -11,3 +11,34 @@
 - B1 ghi nút "Thêm công thức →" tới Kho › Món & công thức **đúng món đó**, nhưng `SanPham.jsx` giữ món đang mở trong state riêng (`chon`, dòng 121) và KHÔNG
   nhận prop nào từ ngoài; file đó nằm NGOÀI Phạm vi của phiếu. Làm trong phạm vi: nút mở đúng TAB Món & công thức (chưa tới đúng món). Muốn tới đúng món:
   việc sau cho `SanPham.jsx` nhận prop `moMon` (id) — index.jsx đã sẵn chỗ truyền.
+- Sổ cách pha mở hộp KHÔNG có bảng "kho có" (chỉ danh sách "Nguyên liệu cho 1 phần" như cũ): món pha tại chỗ (Cà phê đen) không có tồn trong `kho[]` của GET /kho/pha-che, nên không dựng được cột "kho có". Cần chủ quán / chat chốt nếu muốn bảng đầy đủ cho món làm sẵn trong Sổ.
+- Bấm "Đặt mức →" / "Thêm công thức →" rời tab Pha chế nên số đã nhập mất (giống đổi tab bằng tay hôm nay; `coChuaLuu()` không biết `chon`).
+- `viec/HUONG-DAN-PHA-1/dot_bien.py`: hai đột biến `BV-NUT-PHA-CHE` và `VS-NUT-PHA-CHE-SAI-ID` neo vào `<NutCachPha …>` trong PhaChe.jsx — dòng này đã bỏ theo thiết kế mới đã duyệt nên hai đột biến đó HỎNG (không khớp neo). Thư mục việc khác, ngoài Phạm vi; ca tương đương nằm ở `viec/PHA-CHE-GON-1/dot_bien.py` (`VS-HOP-SAI-ID`, `BV-NUT-HOP`).
+- `.kho-so-nhap { margin-left: auto }` trong `@media (max-width: 420px)` (kho.css) vốn viết cho dòng món cũ; `KhoiCongThuc.jsx` còn dùng `.kho-so-nhap` nên để nguyên; trong thẻ mới chỉ đẩy cụm "− số +" sang phải trên điện thoại hẹp — thử tay B8 xem có ổn không.
+- Ba bài `thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1` đỏ trong container vì kho git "nông" (fetch --unshallow xong thì xanh) — không liên quan việc này.
+
+## Soát độc lập
+**Lần 1 — hai agent (agent đầu hết hạn mức giữa chừng, không có báo cáo; chạy lại agent thứ hai). Báo cáo NGUYÊN VĂN:**
+
+KHÔNG ĐẠT (lỗi nhẹ–vừa, không đụng tiền / server; còn một lỗ K5 ở giao diện và hồ sơ trang_thai chưa đủ)
+- Đã chạy và thấy xanh: `node cong_cu/thu_PHACHEGON1.js` 74/74; `npm test -- --day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1; `dot_bien.py` 74 đột biến · BẮT 74; `git diff dd64334^ HEAD --stat -- server` rỗng; dist build lại sau lần sửa src cuối.
+- LỖI TÌM ĐƯỢC:
+  1. `phaCheGon.js:26` — món vào "Cần làm" nhờ `soDang(chon,m) > 0`; với món vào bằng "Vẫn làm thêm" (cần làm 0) khi xoá ô số để gõ lại (backspace → '') số về 0 và thẻ nhảy sang "Đã đủ" giữa lúc gõ, ô nhập bị gỡ khỏi cây; bài B1d khoá đúng hành vi này; B1e/B1l không phủ món "Vẫn làm thêm". Khuôn K5 (nhẹ).
+  2. `PhaChe.jsx:80` — khi `toi_da = 0` mà người dùng hạ ô số về 0, `tenThieu` rỗng nên hiện chữ XANH "Kho đủ làm tối đa 0 phần" mâu thuẫn thực tế. Chỉ hiển thị. Khuôn K5.
+  3. `trang_thai.md` thiếu kết quả `npm test` / `--day-du` / `cong.js chay`, BÀI HỌC, CHƯA KIỂM (LUAT_XAY_APP 6.3, CLAUDE.md §7). K1/K6.
+  4. `ke_hoach.md:8` còn liệt kê `toiDaNhap` và "~70 dòng" (thực tế bỏ, 61 dòng; PhaChe.jsx 178 dòng so ~190). K1/K4.
+- NGHI NGỜ: B5 so với B4 (hộp từ Sổ không có bảng "kho có" — món pha tại chỗ không có tồn trong kho[]); B1 "Thêm công thức →" chỉ tới tab (đã ghi Phát hiện, chấp nhận được; có thể đổi chữ nút); "Đặt mức →" làm mất số đã nhập (giống đổi tab tay); `/kho/cach-pha` lỗi → món có cách pha vẫn hiện "Chưa có cách pha" (khuôn K4 nhẹ); `thu_KHOGON2.js` A3g/A1c dò chuỗi nhưng đã có bài hành vi che phía sau.
+- Luồng K5 đã kiểm, không chặn oan: món định mức>0 cần làm 0 → Đã đủ → "Vẫn làm thêm" gửi được; món nồi; ô rỗng/âm/chữ khoá nút (B6h), rỗng không gửi; số 0 không gửi; "Cho ngày mai" tự điền lại; Sổ → quay lại giữ số; nhân viên chỉ thấy lý do; món chưa công thức không có số.
+- K3: đỏ trên gốc dd64334 28 ca hỏng (8 ca xanh là ca bảo vệ luồng hợp lệ); đột biến VS-/BV- đúng ca; còn thiếu đột biến cho lỗi 1–2 vì chưa có ca.
+- K4: chỗ gọi HopCachPha/NutCachPha ở DonApp.jsx:98, KhungChonMon.jsx:50, BanHangMoi.jsx:64 đúng chữ ký cũ; không còn dấu vết ô tick / toiDaNhap / vuot / kho-dong-mon / kho-ten-mon.
+- Đơn giản: tham số `cls` của `nutHop` (PhaChe.jsx:65) không ai truyền; `kho.css:97-98` `.kho-so-nhap{margin-left:auto}` viết cho `.kho-dong-mon` đã xoá; `loi: () => 0` thừa trong `chayMan` của `thu_PHACHEGON1.js`.
+- NGHIỆM THU: 4/8 mục có bằng chứng đầy đủ — B1 (thiếu vế "đúng món đó" đã ghi Phát hiện + ca xoá ô lỗi 1) · B2 đủ trừ lỗi 2 · B3 đủ · B4 đủ · B5 có B5a–B5j nhưng hộp Sổ không phải bảng B4 · B6 đủ · B7 thiếu `cong.js chay` + ghi vào trang_thai · B8 là thử tay của chủ quán.
+- CHƯA SOÁT ĐƯỢC: `node tu_chay/cong.js chay`; cảnh báo 1 của `npm test`; hành vi thật trên điện thoại; phần dòng 140–327 của `thu_PHACHEGON1.js` chỉ đọc qua kết quả; GET /kho/pha-che trên dữ liệu thật.
+- BÀI HỌC (đề xuất của người soát): KHOÁ — bài "nhóm theo giá trị ô nhập" phải có ca phát lại thao tác "xoá ô → gõ lại"; dòng "đủ" xanh phải kiểm `toi_da > 0`. NGUYÊN TẮC — xoá một phép thì grep `ke_hoach.md` / `trang_thai.md` tìm tên phép; ghi kết quả cổng + BÀI HỌC vào `trang_thai.md` trước khi báo xong.
+
+**Vòng sửa 1 (đã làm):**
+- Lỗi 1 → `phaCheGon.js:26` ô RỖNG (`chon[id] === ''`) giữ thẻ ở "Cần làm"; ca mới `B1d2` (hàm) + `B1u` (mount: Vẫn làm thêm → xoá ô); B1d sửa lại (đổi từ "ô rỗng → Đã đủ" thành "số 0 chữ / không khoá → Đã đủ"). Số `0` chữ vẫn đưa món về Đã đủ — đúng phiếu "0 = không làm". Đột biến mới `BV-O-RONG-GIU-NHOM`, `VS-O-RONG-MOI-MON`.
+- Lỗi 2 → `PhaChe.jsx` `toi_da === 0` hiện đỏ "Kho chưa đủ làm phần nào"; dòng xanh chỉ khi `toi_da > 0`; ca `B2h`; đột biến `BV-KHO-HET-DO`.
+- Lỗi 4 → `ke_hoach.md` sửa. Lỗi 3 → mục dưới. Đơn giản: bỏ tham số `cls`, bỏ `loi: () => 0` ở bài thử. Giữ `.kho-so-nhap` (có màn khác dùng; ghi ở Phát hiện).
+- Chưa làm (cần chủ quán chốt, không tự quyết): bảng "kho có" trong Sổ cách pha; đổi chữ nút "Thêm công thức →".
+- Bằng chứng đỏ → xanh của ba ca mới: `bang_chung_do.txt` mục "Vòng sửa 1".
