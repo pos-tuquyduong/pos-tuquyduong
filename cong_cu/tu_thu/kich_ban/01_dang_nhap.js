@@ -13,7 +13,7 @@ module.exports = {
       await trang.locator('.login-error').waitFor({ timeout: 10000 });
       t.dung(trang.url().includes('/login'), 'rời màn Đăng nhập dù sai mật khẩu');
       t.bang(truoc.last_login, (await nguoi('admin')).last_login, 'máy chủ ghi lần đăng nhập dù sai mật khẩu');
-    });
+    }, { choDo: true });   // bước CỐ Ý ra lỗi đỏ (.login-error)
     await t.buoc('nhân viên đăng nhập → màn Bán hàng, tên hiển thị đúng như máy chủ; máy chủ ghi lần đăng nhập', async () => {
       await t.db.run("UPDATE pos_users SET last_login = NULL WHERE username = 'nv_gia_lap'");   // giờ ghi theo giây: so có / không, không so hai giờ
       const nv = await nguoi('nv_gia_lap');

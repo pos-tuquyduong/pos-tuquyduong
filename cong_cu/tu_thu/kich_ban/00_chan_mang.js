@@ -1,5 +1,5 @@
 /** Trước mọi kịch bản: trình duyệt KHÔNG ra được ngoài 127.0.0.1 kể cả ở trang không có route() (preconnect, service worker đi đường này);
- *  phép "không đỏ" của bộ chạy thấy đủ lớp lỗi của client. */
+ *  phép "không đỏ" của bộ chạy thấy đủ lớp lỗi của client; chính t.buoc tự bắt lỗi đỏ cuối bước (choDo thì không); t.choSo so cả số. */
 module.exports = {
   async chay(t) {
     await t.buoc('trang KHÔNG route() mở tên máy ngoài → hỏng ở proxy chết (không ra ngoài); máy tự thử 127.0.0.1 vẫn mở', async () => {
@@ -14,13 +14,31 @@ module.exports = {
       } finally { await p.close(); await q.close(); }
     });
     await t.buoc('phép "không đỏ" của mỗi bước: thấy lỗi Kho / Bán hàng / Màn khách đang hiện; ô lỗi rỗng hoặc ẩn thì không tính', async () => {
-      for (const lop of ['kho-loi', 'bh-loi', 'gh-loi', 'mk-loi', 'loi-o', 'thong-bao-loi']) {
+      for (const lop of ['kho-loi', 'bh-loi', 'gh-loi', 'mk-loi', 'loi-o', 'thong-bao-loi', 'login-error', 'alert-danger']) {
         await t.trang.setContent(`<div class="${lop}">Lỗi thử ${lop}</div>`);
         let loi = '';
         try { await t.khongDo(); } catch (e) { loi = e.message; }
         t.dung(loi.includes('Lỗi thử ' + lop), `khongDo không thấy .${lop}: ` + (loi || 'đi qua'));
       }
       await t.trang.setContent('<div class="mk-loi"></div><div class="kho-loi" style="display:none">ẩn</div>');   // cuối bước: buoc tự gọi khongDo → phải qua
+    });
+    await t.buoc('bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua', async () => {
+      // bước con là bước THỬ: lấy ra khỏi kq ngay (không tính vào tổng); ca 'phải hỏng' so đúng câu lỗi đỏ, không chỉ "có ném"
+      await t.trang.setContent('<div class="kho-loi">Lỗi thử cuối bước</div>');
+      let loi = '';
+      try { await t.buoc('(thử) bước kết thúc khi màn đỏ', async () => {}); } catch (e) { loi = e.message; }
+      const con = t.kq.buoc.pop();
+      t.dung(con && con.ten === '(thử) bước kết thúc khi màn đỏ' && !con.dat && /có lỗi đỏ: Lỗi thử cuối bước/.test(loi), 't.buoc không tự bắt lỗi đỏ cuối bước: ' + (loi || 'đi qua'));
+      loi = '';
+      try { await t.buoc('(thử) bước cố ý đỏ', async () => {}, { choDo: true }); } catch (e) { loi = e.message; }
+      const choDo = t.kq.buoc.pop();
+      t.dung(choDo && choDo.ten === '(thử) bước cố ý đỏ' && choDo.dat && !loi, 'bước khai choDo vẫn bị chặn: ' + loi);
+      await t.trang.setContent('<span class="so">127.000đ</span>');
+      loi = '';
+      try { await t.choSo(t.trang.locator('.so'), 27000, 'ô thử'); } catch (e) { loi = e.message; }
+      t.bang('ô thử: mong 27000, thật 127000', loi, 'choSo so chuỗi con / bỏ qua');
+      await t.choSo(t.trang.locator('.so'), 127000, 'ô thử đúng số');
+      await t.trang.setContent('<p>sạch</p>');
     });
   },
 };

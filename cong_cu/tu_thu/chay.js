@@ -44,8 +44,10 @@ const KHUNG = { may_tinh: { width: 1280, height: 800 }, dien_thoai: { width: 390
 /** Thư mục báo cáo (--ra): chưa có → tạo; rỗng hoặc mang dấu báo cáo tự thử → dọn rồi tạo lại; có file khác → TỪ CHỐI (không bao giờ xoá
  *  thư mục của người dùng — vd `--ra .` là gốc kho). Cùng ý khoá `--kho` của gia_lap. */
 const DAU_BAO_CAO = '.tu_thu_bao_cao';
-// Mọi lớp chữ lỗi đỏ của client/src (grep "-loi" trong className: thông báo nổi, LoiO, Kho, Bán hàng, Giao hàng, Màn khách).
-const LOP_LOI = '.thong-bao-loi, .loi-o, .kho-loi, .bh-loi, .bh-loi-nho, .gh-loi, .mk-loi';
+// Các LỚP chữ lỗi đỏ của client/src (grep className "-loi" + "login-error" + "alert-danger"): thông báo nổi, LoiO, Kho, Bán hàng, Giao hàng,
+// Màn khách, Đăng nhập, hộp Khách hàng. GIỚI HẠN: lỗi tô đỏ bằng style không có lớp riêng (vd "Mã không áp", loiTinh ở BanHangMoi.jsx,
+// lý do voucher ở ChipVoucher.jsx, SoSach / DoiSoat / DonApp) KHÔNG được phép này thấy — kịch bản kiểm bằng chữ + số máy chủ.
+const LOP_LOI = '.thong-bao-loi, .loi-o, .kho-loi, .bh-loi, .bh-loi-nho, .gh-loi, .mk-loi, .login-error, .alert-danger';
 function datThuMucBaoCao(ra) {
   if (fs.existsSync(ra)) {
     const co = fs.readdirSync(ra);
@@ -118,7 +120,7 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
     try { await (t.chup || trang).screenshot({ path: path.join(ra, p) }); return p; } catch { return ''; }   // t.chup: kịch bản chụp trang khác (vd màn khách)
   };
   const t = {
-    trang, goc, db: may.db, aha, ctx: may.ctx, khung: kq.khung, PIN_CHU, loiTrang, chup: null,
+    trang, goc, db: may.db, aha, ctx: may.ctx, khung: kq.khung, PIN_CHU, loiTrang, chup: null, kq,
     q: (sql, a = []) => may.db.query(sql, a),
     so: async (sql, a = []) => Number(Object.values((await may.db.queryOne(sql, a)) || { x: NaN })[0]),
     api: (ai, method, url, body) => may.ctx.goi(ai, method, url, body),
@@ -162,7 +164,7 @@ function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
     },
     /** Thông báo ĐỎ có chữ khớp. */
     baoDo: (chu) => trang.locator('.thong-bao-loi', { hasText: chu }).first().waitFor({ timeout: 10000 }),
-    /** Không có lỗi đỏ đang hiện (có chữ) — mọi lớp lỗi của client: thông báo nổi, lỗi ô, Kho, Bán hàng, Giao hàng, Màn khách. */
+    /** Không có lỗi đỏ đang hiện (có chữ) thuộc các lớp LOP_LOI — nhìn đúng lúc gọi, không chờ (lỗi về muộn: kiểm bằng số máy chủ). */
     async khongDo() {
       const loi = trang.locator(LOP_LOI).filter({ hasText: /\S/, visible: true });
       if (await loi.count()) throw new Error('có lỗi đỏ: ' + (await loi.first().innerText()).replace(/\s+/g, ' ').slice(0, 200));
