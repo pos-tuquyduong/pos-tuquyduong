@@ -453,4 +453,4 @@ HEAD ĐÃ KIỂM: e7ffa930
 - Chạy lại trên bản ghép: thu_VIQUA1 60 · 0; thu_ANHMON2 26 · 0; thu_KH1 157 · 0; thu_HOPDONG_KH 146 · 0; thu_HOSO2 76 · 0; thu_DOIDIEM1 65 · 0; thu_gia_lap 179 · 0; thu_KHNAP1 66 · 0; thu_P26c 160 · 0; thu_DOISOAT1 134 · 0.
 - --day-du trên bản ghép main + DOI-DIEM-1 + VI-QUA-1: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main). Cảnh báo mới: thu_gia_lap 97 s > 80 % hạn 120 s — không nới.
 - dot_bien.py chưa chạy lại sau khi ghép.
-HEAD ĐÃ KIỂM: 5dc4c2a1
+HEAD ĐÃ KIỂM: 84b60b82
