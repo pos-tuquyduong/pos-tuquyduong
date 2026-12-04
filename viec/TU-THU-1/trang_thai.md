@@ -40,7 +40,11 @@ e92ff18 Merge pull request #139 from pos-tuquyduong/viec/KHO-SUA-LOAT-2
 | thoát HTML lý do hỏng | BV-thoat-html-ly-do | ✗ R1 |
 | gia_lap main trả đủ { goc, ctx, db } | VS-main-thieu-db | ✗ G1 |
 | `--ra` thư mục có file lạ → TỪ CHỐI, không xoá (vòng sửa 1) | BV-ra-xoa-thang | ✗ R2 |
-| phép "không đỏ" thấy MỌI lớp lỗi của client (vòng sửa 1) | VS-khong-do-chi-thong-bao | ✗ 00_chan_mang [may_tinh] · phép "không đỏ" |
+| phép "không đỏ" thấy các lớp lỗi LOP_LOI của client (vòng sửa 1; vòng 2 thêm login-error / alert-danger) | VS-khong-do-chi-thong-bao | ✗ 00_chan_mang [may_tinh] · phép "không đỏ" |
+| `t.buoc` tự kiểm không đỏ cuối MỖI bước (vòng sửa 2) | BV-buoc-bo-khongDo | ✗ 00_chan_mang [may_tinh] · bộ công cụ |
+| bước khai `choDo` không bị tự kiểm chặn (vòng sửa 2) | VS-buoc-bo-qua-choDo | ✗ 00_chan_mang [may_tinh] · bộ công cụ |
+| `t.choSo` so cả số (vòng sửa 2) | BV-cho-so-luon-qua · VS-cho-so-chuoi-con | ✗ 00_chan_mang [may_tinh] · bộ công cụ |
+| phép MT_SACH của bộ kiểm (vòng sửa 2, bài `thu_khoa_mt.js`) | BV-mt-bo-phep · VS-mt-chi-goi-thang · VS-mt-chi-gia-lap | ✗ M2 · ✗ M3 · ✗ M4 |
 Kết quả (sau vòng sửa 1): TỔNG 13 · BẮT 13 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh (bộ 74/74, khung 10/10). Trước vòng sửa: 11/11, đối chứng 73/73 · 9/9. Việc KHÔNG đổi server/ hay client/src/ thật (A18 không áp).
 
 ## Soát kế hoạch
@@ -66,8 +70,11 @@ ngoài fetch (→ đã bịt cả ba, có ca + đột biến — chi tiết ke_h
 - (soát vòng 1) `chay.js` dọn kho tạm ở `exit`, không bắt SIGINT / SIGTERM → bấm Ctrl+C có thể để lại thư mục tạm (không có dữ liệu thật).
 - (soát vòng 1) Khoá mạng tiến trình đi qua phân giải tên: địa chỉ IP viết thẳng qua `http` / `net` không bị chặn; chưa đo `NODE_USE_ENV_PROXY`
   (người gác chặn đọc biến môi trường). server/ hôm nay không dùng `http` / `https` / `net.connect` ra ngoài (chỉ `fetch` — đã khoá).
-- A6 — chủ quán xác nhận: `npm test` chỉ gắn bài KHUNG `thu_tu_thu.js` (không mở trình duyệt, ~5 s); bộ trình duyệt KHÔNG gắn. Mình hiểu "không gắn"
-  là bộ trình duyệt; nếu bạn muốn npm test không có cả bài khung thì báo, gỡ một dòng.
+- A6 — CHỜ chủ quán xác nhận (chưa có trong QUYET_DINH_CHU_QUAN.md): `npm test` chỉ gắn bài KHUNG `thu_tu_thu.js` (không mở trình duyệt, ~2 s);
+  bộ trình duyệt KHÔNG gắn. Mình hiểu "không gắn" là bộ trình duyệt; nếu bạn muốn npm test không có cả bài khung thì báo, gỡ một dòng.
+- (soát vòng 2) A3 máy cát chat POS: playwright 1.63.0 cần Chromium đúng bản (`npx playwright install chromium`); máy chỉ có Chrome thì cần
+  `executablePath` / `channel: 'chrome'` — CHƯA KIỂM, chưa thêm tham số (đổi cách bật ngoài cái phiếu ghi → chờ chat POS).
+- (soát vòng 2) `--ra` không kèm giá trị (`--ra --chi 04`) lấy "--chi" làm tên thư mục ở gốc kho — tạo thư mục mới, không xoá gì; nhẹ, ghi lại.
 
 ## Soát độc lập — vòng 1 (/ra-soat, HEAD 193d4b3f) — nguyên văn
 ```
@@ -131,3 +138,88 @@ BÀI HỌC:
 | đơn giản (a) | GIỮ `route()` từng trang làm lớp phụ (chú thích chay.js ghi rõ proxy chết là lớp chính) | — |
 
 Nghi ngờ của soát CHƯA làm (ghi Phát hiện): danh sách đen biến ở ahamove_gia; thứ tự G1/A1 trong bài khung; không dọn kho tạm khi SIGINT; `NODE_USE_ENV_PROXY`.
+
+## Soát độc lập — vòng 2 (/ra-soat, HEAD bb08b77a) — nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm lại: mình chạy lại cả hai bộ trên HEAD bb08b77a và cả hai đều xanh: bài khung 10/10, bộ trình duyệt 74/74 trong 61 giây. Bốn lỗi của vòng 1 (lỗi 1, 2, 4, 5) đã được sửa thật. Còn lỗi 3, sửa "tự kiểm không đỏ ở mỗi bước", thì chưa có ca thử nào khoá: mình gỡ hẳn dòng tự kiểm đó, rồi riêng một lần khác cho phép so số trên màn luôn qua, cả hai lần bộ vẫn 74/74 xanh. Ngoài ra danh sách lớp lỗi được ghi là "mọi lớp", nhưng thật ra còn sót. Vài chỗ khác chỉ cần sửa nhẹ trong vòng sửa 2. Bạn không cần làm gì lúc này.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/tu_thu/chay.js:133 — `if (!tuy.choDo) await t.khongDo();` là phần chính của bản sửa lỗi 3, nhưng không có ca hay đột biến nào khoá nó. Mình đã đo trên bản sao ở thư mục nháp: thay dòng này bằng chú thích rỗng thì bộ vẫn `Tự thử: ĐẠT 74 / 74 bước · 58 s · ĐẠT`, nghĩa là đột biến SỐNG. Kịch bản 00 bước 2 (00_chan_mang.js:16-23) chỉ gọi thẳng `t.khongDo()` để thử bộ chọn. Không có bước nào kết thúc khi đang có lỗi đỏ hiện mà phải ĐỎ, cũng không có ca nào cho `choDo`. Khuôn K3: bản vá chưa có ca khoá, và đột biến VS-khong-do-chi-thong-bao chỉ phủ hằng LOP_LOI. Cách sửa: thêm một bước cố ý kết thúc khi có `.kho-loi` đang hiện, bước đó phải ghi hỏng (bắt bằng `ghiHong`/kq). Kèm đột biến BV-buoc-bo-khongDo.
+2. cong_cu/tu_thu/chay.js:214-222 — `choSo` là phép "số trên màn khớp máy chủ" của A2 và là bản sửa lỗi 4. Mình đo trên bản sao: chèn `return;` vào đầu `choSo` thì bộ vẫn `ĐẠT 74 / 74 · 66 s`. Vậy mọi phép so số trên màn (02:87, 03:71/88, 04:123/157, 05:23, 07:144-145) đều chưa có bằng chứng là bắt được lỗi. trang_thai.md:127 có ghi "CHƯA KIỂM", nhưng theo K3 thì một phép không có đột biến bắt được không được đếm là phép. Phần "số khớp máy chủ" của A2 vì thế chưa chứng minh. Khuôn K3. Cách sửa: đột biến "choSo so chuỗi con / luôn qua", hoặc một ca setContent có "127.000đ" mà mong 27000 phải ĐỎ.
+3. cong_cu/tu_thu/chay.js:47 ("Mọi lớp chữ lỗi đỏ của client/src"), README.md:79 ("không còn chữ lỗi đỏ nào") và README.md:94 ("mọi lớp `*-loi`") đều sai so với code. LOP_LOI còn sót:
+   - `.login-error` (Login.jsx:88);
+   - `.alert-danger` (Customers.jsx:571 và 635 — màn kịch bản 03 dùng; MaAppSoMoi.jsx:29);
+   - các lỗi tô đỏ bằng style trên màn Bán hàng: "Mã không áp" (BanHangMoi.jsx:471), lỗi tính giá `loiTinh` (BanHangMoi.jsx:474), lý do voucher không dùng được (ChipVoucher.jsx:13), và màn Giao hàng `.bh-loi-nho`;
+   - lỗi tô đỏ ở SoSach.jsx:34, DoiSoat.jsx:109, DonApp.jsx:64.
+   Lỗi ở vòng 1 grep chỉ tìm "-loi", nên khuôn này lặp lại. Khuôn K4 + K1. Cách sửa: thêm ít nhất `.login-error, .alert-danger` và ghi rõ giới hạn (lỗi tô đỏ bằng style không có lớp riêng). Đề xuất tốt hơn ngoài việc này: client dùng một lớp lỗi chung.
+4. cong_cu/tu_thu/kich_ban/09_man_khach.js:235 — `man.locator('.mk-dong-tong', { hasText: '20.000đ' })` vẫn so chuỗi con, đúng khuôn lỗi 4 của vòng 1: "120.000đ" cũng qua (ManThu.jsx:33). Bước này cũng không đối chiếu với máy chủ (phiên `con_lai`). Đây là đường song song mà vòng sửa bỏ sót. Khuôn K4. Cách sửa: `t.choSo(man.locator('.mk-dong-tong .mk-tien'), 20000, …)`.
+5. kiem_tra_truoc_khi_giao.js:996-1002 — phép MT_SACH chỉ quét lời gọi viết thẳng dạng `chayBaiThat('…'`. Hai đường lọt:
+   - Bài nằm trong vòng `for` ở dòng 495 (`chayBaiThat(bai)`, đây là cách thêm bài phổ biến nhất của file) không được quét. Mình đo bằng cùng biểu thức: dời thu_tu_thu vào mảng của vòng for thì phép ra rỗng, tức XANH oan.
+   - Bài chỉ nạp gia_lap gián tiếp (qua cong_cu/tu_thu/chay.js) cũng không bị bắt.
+   Chú thích dòng 996 ("Mọi lời gọi chayBaiThat") hứa rộng hơn những gì phép kiểm. Bằng chứng ĐỎ của phép này chỉ là "script nháp" (bang_chung_do.txt:43-45), không có trong dot_bien.py nên không chạy lại được. Khuôn K4 + K3. Cách gọn hơn: kiểm ngay trong `chayBaiThat` (dòng 478). Bài nạp gia_lap mà `env !== MT_SACH` thì FAIL; như vậy phủ mọi kiểu gọi tại một chỗ, không phải dò chính nguồn file.
+6. trang_thai.md (Phát hiện, dòng "A6 — chủ quán xác nhận: …") — câu này khẳng định chủ quán đã xác nhận, nhưng QUYET_DINH_CHU_QUAN.md không có dòng nào về TU-THU. Câu ngay sau ("nếu bạn muốn … thì báo") lại cho thấy đây vẫn là câu hỏi. Khuôn K1. Sửa thành "chờ chủ quán xác nhận", hoặc dẫn nguồn.
+
+NGHI NGỜ:
+- chay.js:49-56 — hễ thư mục có dấu `.tu_thu_bao_cao` là xoá trọn, kể cả file người dùng bỏ vào sau. Thư mục báo cáo do bản trước vòng sửa tạo (có index.html + anh/ nhưng không có dấu) giờ bị TỪ CHỐI. Khi đó lệnh mặc định một dòng sẽ SẬP (thoát 2) trên máy đã chạy bản cũ, phải xoá tay. `--ra` mà không kèm giá trị, hoặc `--ra --chi 04`, thì tạo thư mục "--chi" ngay ở gốc kho. Đều nhẹ.
+- chay.js:133 / 166-169 — `khongDo` chỉ nhìn đúng thời điểm cuối bước, không chờ. Lỗi máy chủ trả về muộn (sau 200-500 ms) không bị thấy ở bước đó. Các lời gọi `t.khongDo()` ngay sau cú bấm (03:21, 05:30, 05:39, 06:71/97/111, 07:129) gần như không bắt được gì; số phiếu/đơn ở máy chủ mới là phép thật.
+- A3 trên máy cát chat POS: playwright 1.63.0 cần đúng bản Chromium ở /opt/pw-browsers (ke_hoach.md:14). README:18 chỉ ghi "`npm ci` cài", không nói cách cài trình duyệt (`npx playwright install chromium`, hoặc `channel: 'chrome'`/executablePath cho máy chỉ có Chrome). Nhiều khả năng lệnh một dòng sẽ sập ngay ở máy đó.
+- Phần vòng 1 đã ghi Phát hiện (danh sách đen biến ở ahamove_gia.js:13, không dọn khi SIGINT, NODE_USE_ENV_PROXY): vẫn y nguyên và đã được ghi thẳng thắn. Hôm nay không phải lỗ thật.
+
+Kiểm từng lỗi vòng 1:
+- Lỗi 1 (`--ra`): ĐÃ SỬA. chay.js:49-57 + ca R2 (thu_tu_thu.js:122-141) + BV-ra-xoa-thang (dot_bien.py:48).
+- Lỗi 2 (MT_SACH): ĐÃ SỬA cho bài khung (kiem_tra_truoc_khi_giao.js:994). Phép khoá còn lỗ (lỗi 5).
+- Lỗi 3 (`khongDo` mù): SỬA MỘT PHẦN. LOP_LOI rộng hơn nhưng còn sót (lỗi 3 mới); tự gọi trong buoc không có ca khoá (lỗi 1 mới).
+- Lỗi 4 (số khớp nhầm): ĐÃ SỬA ở 02/03/04/05/07 bằng choSo/dongTien/hop(). Còn 09:235 (lỗi 4 mới); choSo không có đột biến (lỗi 2 mới).
+- Lỗi 5 (`bang` báo sai nguồn): ĐÃ SỬA. chay.js:248 báo "mong/thật"; mọi lời gọi đều theo thứ tự (mong, thật), kể cả 02:105.
+- Nghi ngờ "đơn mới": ĐÃ SỬA (03:38/52, 03:81/91, 04:131/134, 04:152/160, 07:149/152, README:66-69).
+
+Các mục soát:
+1. K3: bài khung đỏ 0/10 trên gốc, xanh 10/10 trên HEAD (bang_chung_do.txt:7-19; mình chạy lại được 10/10). Gốc đỏ phần lớn vì file chưa có, nhưng mỗi ca có đột biến riêng: 13/13 BẮT (bang_chung_do.txt:24-37; mình không chạy lại dot_bien.py). Hai lỗ: lỗi 1 và lỗi 2 (đột biến SỐNG mình tự đo).
+2. K4: grep `className.*loi` trong client/src ra 8 lớp; LOP_LOI có 7 (gh-loi-to luôn đi cùng gh-loi nên coi như đủ). Ngoài lớp `-loi` còn 10 chỗ báo lỗi chưa phủ (lỗi 3). grep `hasText: '…đ'` trong kịch bản: còn 1 chỗ (09:235). Thể gọi `chayBaiThat`: 2 thể (gọi thẳng và vòng for); phép mới phủ 1.
+3. K5: những luồng mình kiểm vẫn không bị chặn:
+   - `node cong_cu/gia_lap/chay.js`: cha/con vẫn nhánh `require.main` (gia_lap:285-288), và --day-du chạy với MT_SACH (dòng 1012).
+   - fetch 127.0.0.1: ca N2 xanh.
+   - Bước 08 cố ý đỏ: có `choDo` (08_cai_dat.js:179). Bước 00 có ô lỗi rỗng / bị ẩn vẫn qua.
+   - `--ra` với thư mục chưa có / rỗng / đã có dấu: ca R2.
+   Chặn oan duy nhất: thư mục báo cáo do bản cũ tạo (xem NGHI NGỜ).
+4. K1: số dòng 913 khớp (255+55+27+22+544+10); SỐ CA 10 khớp. Sai: lỗi 3 (chú thích/README) và lỗi 6 (A6).
+5. Đường tiền: `git diff 8b78633f^ HEAD -- server client` rỗng. Kịch bản đối chiếu tổng đơn / ví / voucher / phí ship với kho tạm. Không có trường tiền nào lấy từ client.
+6. P1: không đụng client/src; đột biến client dựng lại dist TRONG bản sao (dot_bien.py:75-78).
+8. Đơn giản:
+   - kiem_tra_truoc_khi_giao.js:996-1002: dò chính nguồn file bằng regex → chuyển phép vào `chayBaiThat` (lỗi 5).
+   - Các `t.khongDo()` gọi tay trong kịch bản và trong `baoXanh` (chay.js:161) nay thừa vì buoc đã tự gọi: bỏ đi, hoặc ghi rõ là "lớp phụ".
+   - chay.js:5 có `--may-chu` nhưng README:16 không có: ghi một chỗ.
+
+NGHIỆM THU: 4/7 mục có bằng chứng · mục thiếu: A2, A3, A7 (một phần)
+- A1 CÓ: gia_lap.main({thuMuc}) (chay.js:22, 68; gia_lap diff); G1/N1-N3/A1/B1 xanh khi mình chạy.
+- A2 THIẾU MỘT PHẦN: đủ màn, đủ hai khung, 74 bước xanh. Nhưng "mỗi bước kiểm chữ đỏ đúng + số khớp máy chủ" chưa được khoá (lỗi 1, 2, 3, 4).
+- A3 THIẾU MỘT PHẦN: có HTML, dòng tổng, thoát 1 (R1, BV-thoat-html-ly-do). Phần "chạy được ở máy cát chat POS" đã ghi CHƯA KIỂM thẳng thắn (ke_hoach.md:54, trang_thai.md:47) nhưng chưa có cách xử lý trình duyệt cho máy đó (NGHI NGỜ).
+- A4 CÓ: README.md:51-102 + ca K1.
+- A5 CÓ: bang_chung_do.txt:49-51 (57/58/57 s); mình chạy thêm 74/74 · 61 s, cùng hai lần trên bản đột biến 58 s và 66 s.
+- A6 CÓ: bộ trình duyệt không nằm trong npm test; bài khung có trong npm test (lời "chủ quán xác nhận" thiếu nguồn — lỗi 6).
+- A7 CÓ cho đúng câu chữ phiếu (BV-nut-da-nhan-tien BẮT đúng bước 02, bang_chung_do.txt:24). Nhưng bộ đột biến không phủ hai bản sửa mới của vòng 1 (lỗi 1, 2).
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test`: mình đã chạy ở nền nhưng tới lúc nộp báo cáo vẫn chưa có kết quả, nên CHƯA xác nhận được "PASS 162" trên HEAD. Chưa chạy `--day-du`.
+- Chưa chạy lại `python3 viec/TU-THU-1/dot_bien.py`; chỉ tự dựng hai đột biến riêng trong thư mục nháp.
+- Không chạy được trên máy cát chat POS hay Replit (khác Chromium, có Secrets).
+- Chưa thử `--ra` trên thư mục thật có file; kết luận rút từ đọc chay.js:49-56 + ca R2.
+- NODE_USE_ENV_PROXY: người gác chặn đọc biến môi trường.
+
+BÀI HỌC:
+- KHOÁ: (1) mọi hàm của bộ công cụ mà vòng sửa thêm vào (`buoc` tự gọi khongDo, `choSo`) phải có một đột biến "luôn qua" trong dot_bien.py. Mình đã đo: thiếu thì SỐNG. (2) Phép MT_SACH đặt trong `chayBaiThat`, phủ mọi kiểu gọi; cho phép đó một đột biến có trong kho (đừng dùng script nháp).
+- NGUYÊN TẮC (KHUON_LOI.md): K4: "mọi lớp lỗi" phải grep theo HÀNH VI (chữ lỗi tô đỏ: class, `alert-danger`, style `--do`/`--bh-do`), không theo một mẫu tên lớp. Viết chú thích chữ "mọi" thì phải dẫn lệnh grep đã chạy. K3: vá lỗi người soát báo bằng một hàm dùng chung mới thì chính hàm đó phải có đột biến "vô hiệu", vì phủ các chỗ gọi chưa đủ (vòng 1 xin đột biến, vòng sửa chỉ thêm cho hằng số).
+```
+
+## Vòng sửa 2 (sau soát vòng 2)
+| Lỗi soát | Sửa | Khoá |
+|---|---|---|
+| 1 tự kiểm đỏ ở `buoc` không có ca | kịch bản 00 bước 3: màn có `.kho-loi` → bước con (bước THỬ, lấy khỏi kq ngay) phải ghi HỎNG với đúng câu "có lỗi đỏ: …"; bước con khai `choDo` phải qua; `t.kq` lộ cho bước thử | BV-buoc-bo-khongDo, VS-buoc-bo-qua-choDo |
+| 2 `choSo` không có đột biến | 00 bước 3: ô "127.000đ" mong 27000 → lỗi đúng câu "ô thử: mong 27000, thật 127000"; mong 127000 → qua | BV-cho-so-luon-qua, VS-cho-so-chuoi-con |
+| 3 lớp lỗi còn sót + chữ "mọi" | `LOP_LOI` thêm `.login-error, .alert-danger` (01 bước sai mật khẩu khai `choDo`); chú thích + README ghi GIỚI HẠN: lỗi tô đỏ bằng style không lớp riêng KHÔNG được thấy | 00 bước 2 thêm hai lớp; neo VS-khong-do-chi-thong-bao cập nhật |
+| 4 09 so chuỗi con | `t.choSo(man.locator('.mk-dong-tong .mk-tien'), 20000)` + so `con_lai` của phiên QR máy chủ | grep `hasText: '…đ'` trong kịch bản: 0 chỗ |
+| 5 MT_SACH chỉ quét gọi thẳng | hàm `thieuMtSach(nguon, goc)` giữa hai mốc `// MT-SACH-KHOA: bat / het`: MỌI chỗ nhắc bài nạp `gia_lap` / `tu_thu` chay phải đúng dạng `chayBaiThat('<bài>', MT_SACH` (cả mảng vòng for). KHÔNG đặt trong `chayBaiThat` như soát gợi ý: `cong_cu/thu_gia_lap.js` [C3] cắt nguyên hàm đó ra chạy trong worker (kiem_tra:475-477) — tham chiếu `MT_SACH` trong đó vỡ bài kia (K4) | bài `viec/TU-THU-1/thu_khoa_mt.js` 6 ca (gốc 0/6) + BV-mt-bo-phep, VS-mt-chi-goi-thang (= logic vòng 1), VS-mt-chi-gia-lap |
+| 6 A6 "chủ quán xác nhận" | sửa thành "CHỜ chủ quán xác nhận" | — |
+| nghi ngờ / đơn giản | README ghi `--may-chu` + báo cáo cũ không dấu xoá tay một lần; `khongDo` ghi rõ "nhìn đúng lúc gọi"; A3 / `--ra` không giá trị → Phát hiện. GIỮ `t.khongDo()` gọi tay trong kịch bản (lớp phụ giữa bước, vô hại) | — |
