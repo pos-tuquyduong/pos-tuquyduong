@@ -137,7 +137,8 @@ function kiemMucGiam(b) {
   if (b.kieu_giam === 'phan_tram' && !(Number.isInteger(tran) && tran >= 1)) return loi(400, 'TRAN_GIAM_SAI', 'Giảm theo phần trăm phải khai số đồng tối đa');
   let han = null;
   if (b.han != null && b.han !== '') {
-    const ok = /^\d{4}-\d{2}-\d{2}$/.test(String(b.han)) && new Date(b.han + 'T00:00:00Z').toISOString().slice(0, 10) === b.han;
+    const ngay = new Date(b.han + 'T00:00:00Z');   // ngày không có thật ('2099-13-45') → Invalid Date: toISOString() sẽ ném — kiểm trước
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(String(b.han)) && !Number.isNaN(ngay.getTime()) && ngay.toISOString().slice(0, 10) === b.han;
     if (!ok || b.han < homNay()) return loi(400, 'HAN_MA_SAI', 'Hạn dùng phải là ngày từ hôm nay trở đi');
     han = b.han;
   }
