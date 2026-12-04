@@ -327,3 +327,58 @@ Chỉ thêm bài thử + sửa chữ; KHÔNG đổi code tính tiền / điểm 
 - Bộ kiểm sau vòng sửa 4 (04.12.2026): `npm test` PASS 160 · FAIL 0 · CẢNH BÁO 1; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1; `thu_VIQUA1` 60 đạt · 0 hỏng;
   `python3 viec/VI-QUA-1/dot_bien.py` đối chứng 60/0 xanh, 48/48 BẮT.
 
+## Soát bảo mật
+Bước 8b — `/soat-bao-mat` (subagent độc lập, chỉ đọc, lời nhắc security-review của Anthropic + tiền lệ của kho). Số lỗi trước lọc: 0 · sau lọc: 0
+(bước 2 không tìm được lỗ hổng nào ≥ 7/10 nên không cần bước 3 lọc báo nhầm). Nguyên văn:
+
+## Kết quả soát bảo mật VI-QUA-1 (chỉ đọc; diff `6b369abd^..HEAD`, phần server/ và client/src)
+
+**Không tìm thấy lỗ hổng.** Không có phát hiện nào đạt mức tin cậy 7/10 trở lên. Không sửa file nào, không commit.
+
+### Những gì đã kiểm (file:dòng)
+
+**1. Có nhận quà hai lần được không**
+- `server/utils/maKhach.js:209-212`: quà chỉ phát khi hồ sơ được tạo MỚI ở bước đăng ký App (`!t.trung`), và nằm trong cùng giao dịch với bước chiếm mã đăng nhập (`dung_luc IS NULL` + kiểm `changes`).
+- `server/utils/quaChaoMung.js:36-41`: có thêm dấu "đã nhận" `pos_qua_da_nhan` (khoá chính, `ON CONFLICT DO NOTHING`, kiểm `changes !== 1`). Vì vậy hai lần đăng ký chồng nhau, hoặc xoá tài khoản rồi đăng ký lại, đều chỉ nhận một lần.
+- Số điện thoại đã chuẩn hoá trước khi lưu mã đăng nhập (`maKhach.js:52`), nên các cách viết khác nhau của cùng một số vẫn ra cùng một dấu.
+- Khách đã có hồ sơ ở quầy thì không vào nhánh tạo mới, nên không nhận quà.
+- Thêm điều kiện "SĐT chưa từng mua" qua `coDonChuaHuy` (`server/utils/khachMoi.js:39-42`, tham số hoá).
+
+**2. Khoá HMAC dùng lại (`pos_qua_da_nhan`)**
+- `quaChaoMung.js:29` tính HMAC-SHA256 bằng `KH_JWT_SECRET` trên chuỗi `'qua_chao_mung:'+sdt`.
+- Không dùng được để giả chữ ký JWT: dữ liệu ký của JWT luôn bắt đầu bằng phần đầu base64url, không bao giờ bắt đầu bằng `qua_chao_mung:`.
+- Giá trị băm không trả cho khách. Nó chỉ có trong file sao lưu, và bảng này nằm trong danh sách không khôi phục (`backup.js:183`), nên file sao lưu cũ không xoá được dấu để nhận lại quà. Không lộ số điện thoại.
+
+**3. Ai đổi được cài đặt quà**
+- `server/routes/settings.js:138-149`: mọi khoá `qua_chao_mung_*` bắt buộc `role === 'owner'`, ngoài `manage_settings`; số được kiểm bằng `soDuong`.
+- Không có route nào khác ghi `pos_settings` mà nhận khoá tuỳ ý từ người dùng (đã grep: chỉ có `kho/*` ghi khoá cố định và các bước gieo dữ liệu).
+
+**4. Có rút quà ra tiền được không**
+- Điều chỉnh âm: `wallets.js:123-124,128` — mọi khoản trừ không phải `purchase` đều khoá phần quà (`khoaQua`, `phanQua = 0`), và `khongAm` tính trên số đã bớt quà. Route điều chỉnh (`wallets.js:250-252`) còn cần PIN chủ quán.
+- Gói / thẻ / nạp: `donKhongDungQua` (`viKhach.js`) được truyền vào `khaDungVi` và `ghiVi` ở cả ba chỗ kiểm của `orders.js` (dòng 916, 928, 945, 1059) và ở phiên giữ ví `giuCho.js:98-99`.
+- Hoàn tiền: phần đã trả bằng ví luôn về lại ví, không ra tiền mặt — `refunds.js:174-180` và `ghiHoan` (`wallets.js:155-166`). Phần quà trả lại theo tỷ lệ (`phanKhiHoan`) và bị chốt hết hạn ngay nếu đã quá hạn (`wallets.js:147`).
+- Thu nợ (`pay-debt`): không có lối trừ ví mới.
+
+**5. Tiền và điểm do máy chủ tự tính**
+- Số tiền quà đọc từ cài đặt, không lấy từ yêu cầu gửi lên.
+- `qua_amount` máy chủ tự tính từ kết quả `ghiVi` (`orders.js:1066`), không nhận từ màn hình; điểm tính trên tiền trả trừ phần quà (`diemThat.js:518`).
+
+**6. `/api/kh/toi` và `/api/kh/vi` có lộ dữ liệu khách khác không**
+- Không. `server/routes/kh/index.js:238,307-308` chỉ dùng `req.khach.phone` lấy từ token khách. Trả thêm `{so_tien, het_han}` của chính ví đó.
+- Phía quầy, `GET /wallets/:phone` vẫn đòi đăng nhập nhân viên (`authenticate`) như trước.
+
+**7. SQL ghép bằng chuỗi mẫu có nhận dữ liệu người dùng không**
+- Không. `viKhach.js` `phanKhiHoan` có danh sách trắng `cot ∈ {thuong, qua}` và ném lỗi nếu khác. `sqlQuaHetHan(b)` chỉ nhận tiền tố hằng (`'w.'`). `coDonChuaHuy` chỉ ghép mẩu SQL cố định; giá trị đều đi qua tham số `?`. Các câu trong `doiSoat.js:192-201` và `docKhach.js:550` đều dùng tham số.
+
+**8. Phía giao diện (client/src)**
+- Diff không có `dangerouslySetInnerHTML`, `innerHTML` hay `fetch` trần (đã grep).
+
+### Ghi chú nhỏ, không xếp là lỗ hổng
+- Khôi phục bảng `pos_settings` từ file sao lưu (cách có sẵn từ trước) về lý thuyết có thể bật hoặc đổi cài đặt quà mà không qua cổng chủ quán của `settings.js`. Điều này phụ thuộc quyền khôi phục sao lưu đã có từ trước, không do nhánh này thêm vào. Tin cậy 3/10.
+
+### CHƯA KIỂM
+- Chỉ đọc code, không chạy bài thử hay thử khai thác thật.
+- Chưa đọc toàn bộ nhánh huỷ / xoá đơn trong `orders.js` (quanh dòng 1705); chỉ đọc đường đi qua `ghiHoan` và `refunds.js`.
+
+SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng (trước lọc 0 · sau lọc 0).
+
