@@ -126,6 +126,8 @@ const BACKUP_TABLES = [
   { name: 'pos_giao_bao_phi', label: 'Giao hàng - Báo phí', key: 'id' },   // GIAO-1 (bước 021) — không chứa khoá Ahamove
   { name: 'pos_giao_chuyen', label: 'Giao hàng - Chuyến', key: 'id' },
   { name: 'pos_giao_tin', label: 'Giao hàng - Tin Ahamove báo về', key: 'id' },
+  { name: 'pos_ma_ahamove', label: 'Giao hàng - Kho mã giảm phí Ahamove', key: 'id' },   // GIAO-MA-1 (bước 051) — mã đủ chữ: file sao lưu chỉ chủ quán tải được
+  { name: 'pos_ma_ahamove_dung', label: 'Giao hàng - Lượt dùng mã Ahamove', key: 'id' },
 
   // Sự cố và lịch sử — ảnh hưởng tiền nên phải giữ
   { name: 'pos_damage_logs', label: 'Hàng hỏng', key: 'id' },
@@ -193,6 +195,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_lenh_in', 'pos_tram_in',   // P17: file cũ làm sống lại lệnh 'cho' → trạm in lại tờ đã in (trái luật 5); khoá trạm không đi qua file
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm — ghi đè bằng file cũ làm mất dấu ai đã sửa
   'pos_giao_bao_phi', 'pos_giao_chuyen', 'pos_giao_tin',   // GIAO-1: phí ship / phí Ahamove / chống xử lý tin lặp — sổ tiền
+  'pos_ma_ahamove', 'pos_ma_ahamove_dung',   // GIAO-MA-1: file cũ làm sống lại mã đã dùng hết / đã hỏng — không ghi đè
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
