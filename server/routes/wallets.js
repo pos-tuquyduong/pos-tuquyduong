@@ -69,8 +69,9 @@ async function dangGiu(q, phone, boQua = 0) {
 
 /**
  * VI-QUA-1 — số dùng được của ví = số dư − phần quà KHÔNG dùng được (hết hạn tại `luc`, hoặc `khongQua`: khoản không được trả bằng quà — đơn gói /
- * thẻ / nạp, điều chỉnh âm) − phần đang giữ cho phiên (dangGiu, trừ phiên `boQua`). MỘT hàm cho mọi lối đọc "dùng được": GET /:phone, App (soDuVi),
- * kiểm đủ của orders.js, giữ ví của giuCho.js. ghiVi tự kiểm `khongAm` trên số đọc trong giao dịch (sau − giữ − quà bị khoá). `q` = database hoặc tx.
+ * thẻ / nạp, điều chỉnh âm) − phần đang giữ cho phiên (dangGiu, trừ phiên `boQua`). Dùng ở GET /:phone, App (soDuVi), kiểm đủ của
+ * orders.js, giữ ví của giuCho.js. Màn quầy (docKhach.js) chỉ bớt quà hết hạn bằng mẩu SQL sqlQuaHetHan — không trừ phần đang giữ, không khoá quà
+ * theo loại đơn (BanHang/tinh.js — ghi Phát hiện). ghiVi tự kiểm `khongAm` trên số đọc trong giao dịch (sau − giữ − quà bị khoá). `q` = database hoặc tx.
  */
 async function khaDungVi(q, phone, { luc = getNow(), boQua = 0, khongQua = false } = {}) {
   const w = await q.queryOne('SELECT balance, qua, qua_het_han FROM pos_wallets WHERE phone = ?', [phone]);

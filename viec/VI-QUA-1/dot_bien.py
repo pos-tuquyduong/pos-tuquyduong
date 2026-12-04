@@ -19,6 +19,7 @@ Q, DT, DS = 'server/utils/quaChaoMung.js', 'server/utils/diemThat.js', 'server/u
 ST, MK, KM = 'server/routes/settings.js', 'server/utils/maKhach.js', 'server/utils/khachMoi.js'
 KH, SC, BK = 'server/routes/kh/index.js', 'server/routes/signup-codes.js', 'server/routes/backup.js'
 N61, LS = 'server/nang_cap/061_qua_chao_mung.js', 'server/utils/lichSuVi.js'
+BB = 'cong_cu/gia_lap/bat_bien.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -77,6 +78,14 @@ DOT_BIEN = [
   ('VS-MOC-BO-DEN', [(DS, "const mocHet = [den + 'T23:59:59', getNow()].sort()[0];", 'const mocHet = getNow();', 1)], r'✗ C1g ', 'VIQUA1'),
   ('VS-HAN-NULL', [(VK, '(${b}qua_het_han IS NULL OR ${b}qua_het_han <= ?)', '(${b}qua_het_han <= ?)', 1)], r'✗ C1h ', 'VIQUA1'),
   ('BV-DEM-DOI-SOAT-QUA', [(W, ' || r.qua_before !== r.qua_after).length', ').length', 1)], r'✗ C1i ', 'VIQUA1'),
+  # ── soát vòng 3 → vòng sửa 4: đường điểm mã bill, bất biến I4 / I8, từng vế cài đặt, chốt hết hạn ở /vi và /toi ──
+  ('BV-DIEM-MA-BILL-QUA', [(SC, 'tienDiem: tienTinhDiem(don)', 'tienDiem: tienTinhDiem({ ...don, qua_amount: 0 })', 1)], r'✗ B5d ', 'VIQUA1'),
+  ('BV-BB-I8-QUA', [(BB, ' - so(r.qua);   // VI-QUA-1', ';   // VI-QUA-1', 1)], r'✗ B5e ', 'VIQUA1'),
+  ('BV-BB-I4-QUA', [(BB, "if (Math.abs(so(r.qua) - so(r.qua_so)) > 0.5 || ", "if (false && Math.abs(so(r.qua) - so(r.qua_so)) > 0.5 || ", 1)], r'✗ C1j ', 'VIQUA1'),
+  ('VS-CD-SO-SAI', [(ST, "soDuong(settings[k]) === null)", "soDuong(settings[k]) === null && false)", 1)], r'✗ A1e ', 'VIQUA1'),
+  ('VS-CD-BAT-01', [(ST, "!['0', '1'].includes(String(settings[KHOA_QUA.bat]))", "false", 1)], r'✗ A1e ', 'VIQUA1'),
+  ('BV-VI-CHOT', [(KH, '    await chotQuaHetHanVi(req.khach.phone);', '   ', 1)], r'✗ D1d ', 'VIQUA1'),
+  ('BV-TOI-CHOT', [(KH, '  await chotQuaHetHanVi(phone);\n  return khaDungVi(', '  return khaDungVi(', 1)], r'✗ D1e ', 'VIQUA1'),
   # ── lớp ngoài (soát vòng 1): phiên giữ ví + số dư màn quầy ──
   ('BV-GIU-CHO', [('server/utils/giuCho.js', 'await khaDungVi(tx, sdt, { khongQua: donKhongDungQua(don) })',
                    "Number((await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]))?.balance || 0)", 1)], r'✗ G1a ', 'VIQUA1'),

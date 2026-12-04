@@ -68,9 +68,17 @@ Vòng sửa 2 (soát lần 2) thêm 6 ca — bài hiện tại 55 ca (A2i, C1f, 
   ✗ C1i đối soát toàn bộ: ví chỉ lệch ngăn quà → fixed 1 …  — HTTP 200 · fixed 0 · {… không có qua_before / qua_after}
   C1f / C1g / C1h / C1f2 khoá GIÁ TRỊ đã đúng trên abe95a70 (soát báo đột biến SỐNG, không báo code sai) — đột biến VS-MOC-KY-CU-KHONG-BOT → C1f,
   VS-MOC-BO-DEN → C1g, VS-HAN-NULL → C1h làm chúng ĐỎ; BV-PHAT-TRUNG (đưa lại đúng `if (t.khach)`) → A2i; BV-DEM-DOI-SOAT-QUA → C1i.
-Trên code đã vá (HEAD): node cong_cu/thu_VIQUA1.js → 55 đạt · 0 hỏng.
+Vòng sửa 4 (soát lần 3): B5d thay bằng ca chạy thật; thêm B5e, C1j, A1e, D1d, D1e — bài hiện tại 60 ca:
+  Trên gốc a8a670a1: 10 đạt · 44 hỏng; ca mới đỏ ở gốc:
+  ✗ A1e đang TẮT: số tiền −5 → 400; số ngày "abc" → 400; bật "true" → 400 …  — HTTP 200 | HTTP 200 | HTTP 200 | …
+  ✗ B5d nhận điểm bằng mã bill (×2) trên đơn quà 15.000 + tiền mặt 6.000 → cộng bù 6, tổng 12 …  — HTTP 200 cộng 21 · 42 điểm
+  ✗ D1d App mở THẲNG /vi … → /vi có dòng qua_het_han −30.000  — HTTP 200 · []
+  ✗ D1e chỉ gọi /toi với quà đã hết hạn → sổ có MỘT dòng qua_het_han  — HTTP 200 · []
+  C1j không tới (✗ C1 bài sập — "no such column: qua_het_han"); B5e xanh ở gốc (gốc không quà, I8 khớp điểm gốc) — đột biến BV-BB-I8-QUA bắt B5e,
+  BV-BB-I4-QUA bắt C1j trên code mới. Code không đổi ở vòng 4 (chỉ bài thử) → trên HEAD trước vòng 4 cũng 60/0.
+Trên code đã vá (HEAD): node cong_cu/thu_VIQUA1.js → 60 đạt · 0 hỏng.
 
-SỐ CA cong_cu/thu_VIQUA1.js: 55
+SỐ CA cong_cu/thu_VIQUA1.js: 60
 
 ── Bài cũ sửa thường (LUAT_XAY_APP §6.7 danh sách trắng / §6.8) — bản MỚI chạy trên gốc ĐỎ ──
 cong_cu/thu_HOPDONG_KH.js (thêm 2 ca v27, khách mẫu nhận quà thật qua xac-minh): gốc = bản chép CẢ kho a8a670a1 + bài mới

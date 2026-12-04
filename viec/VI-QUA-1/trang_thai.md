@@ -273,7 +273,8 @@ Kịch bản đột biến tự dựng: `/tmp/claude-0/-home-user-pos-tuquyduong
 - `client/src/pages/BanHang/tinh.js` chưa sửa (kế hoạch mục 3): giỏ có GÓI trả trước sẽ đề nghị trừ cả phần quà → máy chủ 400 SO_DU_KHONG_DU (an toàn,
   không mất tiền). Hôm nay gói tạm dừng mọi lối (GOI_TAM_DUNG) nên không xảy ra; sửa khi mở lại gói.
 - `GET /api/pos/wallets/:phone` không trả `qua_chao_mung` như kế hoạch ghi — màn quầy chưa dùng; `kha_dung` đã đúng. Thêm khi màn quầy cần hiện dòng quà.
-- Ca kế hoạch bỏ / thay: C17 (App trừ quà qua POST /don) → thay bằng G1 (cùng taoPhien mà App gọi); C18 (giữ ví App đơn gói không giữ quà) KHÔNG làm
+- Ca kế hoạch bỏ / thay: ca App trừ quà qua POST /don → thay bằng G1 (cùng taoPhien mà App gọi). C17 (thẻ / nạp vẫn 400) KHÔNG có ca trong
+  thu_VIQUA1 — dựa `loiTienThat` (orders.js, giuCho.js) và bài cũ thu_KHNAP1 / thu_KHTHE1 (soát 3 sửa: trước ghi nhầm số ca); C18 (giữ ví App đơn gói không giữ quà) KHÔNG làm
   được — gói tạm dừng ở taoDon chiTinh trước khi tới khaDung (CHƯA KIỂM); C21, C31 gộp vào B4 / C1.
 - `server/routes/reports.js` /balance, `customers-v2.js` nhánh ví không hồ sơ, `refunds.js:98` hiển thị số dư thô (gồm quà đã hết hạn chưa ghi) — chỉ hiển
   thị; ví có quà luôn có hồ sơ App (đi nhánh docKhach đã sửa).
@@ -286,9 +287,13 @@ Kịch bản đột biến tự dựng: `/tmp/claude-0/-home-user-pos-tuquyduong
   không có lối xoá khách; xem lại khi gộp XOA-TK-1.
 - (soát 2, nghi ngờ) D1 "App trừ quà trước": G1 thử phần giữ ví (taoPhien), chưa có ca chốt trọn phiên App rồi xem dòng trừ quà (cùng ghiVi /
   taoDonGoc với B2) — CHƯA KIỂM đi hết đường.
+- I4 KHÔNG thêm phép "qua > 0 thì phải có qua_het_han" (kế hoạch mục 3 có hứa): đối soát một ví (nhánh INSERT) đẻ được ví có quà mà hạn NULL, và
+  hạn NULL đã được coi là hết hạn ở mọi chỗ (quaConHan, sqlQuaHetHan — ca C1h). Thêm phép đó sẽ báo lệch oan; đề xuất chủ quán xem khi cần.
 - Sổ sách chưa có dòng "quà đã phát trong kỳ" / "quà hết hạn trong kỳ" để khép vòng phát = dùng + hết hạn + còn — đề xuất việc sau (ngoài nghiệm thu C1).
 
-## Câu hỏi
+## Câu hỏi (soát lần 3 — ĐÃ TRẢ LỜI)
+Chủ quán trả lời 03.12: "Câu 1 CÓ, câu 2 GIỮ" → làm vòng sửa 4 (ghi dưới); phát quà giữ chung giao dịch đăng ký.
+
 Soát lần 3 (lần cuối theo LUAT_XAY_APP §6.5) KHÔNG ĐẠT. Người soát xếp lỗi 1 là NẶNG vì nằm trên đường ĐIỂM. Theo luật, máy DỪNG ở đây,
 không tự làm vòng sửa 4. Code hôm nay tính đúng. Thứ còn thiếu là bằng chứng: chưa có bài thử nào chứng minh chuyện đó.
 Các lỗi 2–6 đều nhẹ (bài thử còn hở, chú thích ghi quá, ghi nhầm số ca); không có lỗi tiền nào trong code.
@@ -306,4 +311,19 @@ Các lỗi 2–6 đều nhẹ (bài thử còn hở, chú thích ghi quá, ghi n
 
    Đề xuất của máy: **GIỮ NHƯ VẬY**. Gộp chung thì không bao giờ có cảnh "có hồ sơ mà mất quà" hay "nhận quà hai lần". Lỗi này cũng chỉ xảy ra khi máy chủ
    cài thiếu, và khi đó thì đăng nhập App cũng đã hỏng rồi, vì dùng chung khoá đó.
+
+### Vòng sửa 4 (theo soát lần 3 — chủ quán duyệt "Câu 1 CÓ")
+Chỉ thêm bài thử + sửa chữ; KHÔNG đổi code tính tiền / điểm (code đã đúng, soát 3 xác nhận).
+- (1) B5d thay ca dò chữ bằng đường thật: nhân điểm ×2, đơn quà 15.000 + tiền mặt 6.000 → nhận mã cộng bù 6, tổng 12 (tính tay; nếu tính cả quà:
+  42). Đột biến BV-DIEM-MA-BILL-QUA (`tienTinhDiem({ ...don, qua_amount: 0 })`, đúng đột biến soát 3 dựng) → BẮT B5d.
+- (2) B5e chạy I8 trên hai đơn có quà → 0 lệch; đột biến BV-BB-I8-QUA (bỏ `- so(r.qua)`) → BẮT. C1j ngăn quà sửa 30.000 → 20.000 → I4 báo đúng
+  một dòng, đối soát xong hết; đột biến BV-BB-I4-QUA → BẮT.
+- (3) A1e đang TẮT: số tiền −5 / số ngày "abc" / bật "true" mỗi cái 400 riêng; K5 xoá trống khi tắt → 200. Đột biến VS-CD-SO-SAI, VS-CD-BAT-01 → BẮT.
+- (4) D1d mở thẳng /vi (không /toi) → có dòng hết hạn; D1e chỉ /toi → sổ có dòng hết hạn. Đột biến BV-VI-CHOT, BV-TOI-CHOT → BẮT.
+- (5) sửa chú thích khaDungVi (wallets.js), dòng Phát hiện ghi nhầm C17; ghi Phát hiện vì sao I4 không thêm phép "quà phải có hạn".
+- Trên gốc a8a670a1: 10 đạt · 44 hỏng — A1e, B5d, D1d, D1e đỏ; C1j không tới (khối C1 sập ở ca mới vòng 2); B5e xanh (gốc không quà, I8 khớp
+  điểm gốc) — ca "bất biến đồng ý" khoá bằng đột biến BV-BB-I8-QUA. Trên HEAD trước vòng 4 (= code hiện tại): 60/0 — đúng, code không đổi.
+- SOÁT LẦN CUỐI: chat soát thay (LUAT §6.5 — không gọi agent soát nữa).
+- Bộ kiểm sau vòng sửa 4 (04.12.2026): `npm test` PASS 160 · FAIL 0 · CẢNH BÁO 1; `--day-du` PASS 164 · FAIL 0 · CẢNH BÁO 1; `thu_VIQUA1` 60 đạt · 0 hỏng;
+  `python3 viec/VI-QUA-1/dot_bien.py` đối chứng 60/0 xanh, 48/48 BẮT.
 
