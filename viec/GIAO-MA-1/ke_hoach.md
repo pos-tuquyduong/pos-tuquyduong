@@ -19,7 +19,7 @@ Máy: Claude Code (phiên cấu hình `claude-sonnet-5-5`, phiếu soạn cho Op
 Quán có một **kho mã giảm phí Ahamove** (dán danh sách mã dùng 1 lần, hoặc một mã nhiều lượt). Đơn GIAO mà tiền món khách thật trả ≥ ngưỡng (mặc định 100.000đ)
 thì máy tự gắn một mã: gửi mã cho Ahamove lúc báo phí / gọi xe. Phần Ahamove giảm: hoặc **cho khách** (phí giao khách trả ít đi, hiện dòng "Mã Ahamove −X"),
 hoặc **quán giữ** (khách trả đủ, quán trả Ahamove ít đi, Đối soát ghi riêng). Mã hỏng lúc gọi xe → khách không trả thêm, quán bù, Đối soát ghi.
-**Kế hoạch này đang vướng 3 chỗ chưa chốt (`trang_thai.md` › `## Câu hỏi`) — chưa nên làm code cho tới khi chat POS trả lời.**
+**Cập nhật vòng sửa 3 (04.12):** ba câu hỏi ban đầu đã được chat bàn 46 + chủ quán trả lời (xem phần "Cập nhật 04.12" ở đầu file) và code đã làm xong. Còn mở: `trang_thai.md` › `## Câu hỏi` A–D (bill in, push, ngưỡng có tính gói / thẻ, mã hỏng vĩnh viễn).
 
 ## 1. Code thật đã đọc (lượt này — file:dòng)
 | Khẳng định | Nguồn |
