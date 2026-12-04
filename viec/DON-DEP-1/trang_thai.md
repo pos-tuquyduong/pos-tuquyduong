@@ -52,3 +52,6 @@
 - `server/database.js` ~dòng 900–930: migration "bỏ FK trên pos_order_items" dựng lại bảng với danh sách cột KHÔNG có `flash_unit_price` / `tier_unit_price` (chép bằng `INSERT … SELECT` cột cũ) — chỉ chạy khi bảng còn `FOREIGN KEY (product_id)` (kho cũ, một lần); sau đó khởi động kế ALTER thêm lại cột nhưng dữ liệu hai cột đó của kho cũ đã mất. Chưa kiểm kho thật có còn FK không — chủ quán nhờ chat soát xem.
 - Lần 2 còn 139 lượt: 85 `CREATE TABLE/INDEX IF NOT EXISTS` + ~34 `INSERT OR IGNORE` cài đặt / quyền; gộp được bằng `db.batch` nếu muốn bớt thêm (việc sau, không cần cho mục tiêu).
 - `thu_KHO1.js` B1 vẫn dùng bản chép `MAU_BUOC` để LẤY tập tệp bước; nếu muốn một nguồn duy nhất, `chay.js` xuất `MAU_BUOC` (đụng bề mặt xuất — để việc sau).
+
+## Ghi chú vận hành (bổ sung)
+- `npm test` lần 1 (kho nông, thiếu lịch sử): PASS 163 · FAIL 3 — `thu_BH2.js` G1 (`git log cbbb809..HEAD`: bad revision), `thu_SAOLUUDEM1.js` B3 (không đo được), `thu_NDAPI1.js` A2 (so với gốc, "cũ 0 khớp 0"). Cả ba cần commit cũ mà bản chụp nông không có (`git rev-parse is-shallow-repository` = true, `cbbb809` không tồn tại), KHÔNG liên quan thay đổi của việc này. Xử lý đúng skill bước 1.3: `git fetch -q --unshallow origin viec/DON-DEP-1` (chỉ tải thêm lịch sử, không đổi file), rồi chạy lại.
