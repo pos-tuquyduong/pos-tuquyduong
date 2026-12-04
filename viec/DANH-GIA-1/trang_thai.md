@@ -126,3 +126,9 @@ BÀI HỌC:     xem mục "## Bài học"
   (Cảnh báo A16 của cổng chỉ để người xem: số ca trên gốc 125 ≠ 134 ở head. Mình CHƯA kiểm vì sao (nghi bài dừng sớm trên gốc vì thiếu ba cửa mới); bản head chạy đủ 134 ca, xanh.)
 
 HEAD ĐÃ KIỂM: 2f7ea630
+
+## Chat bàn 45 soát lần cuối (04.12)
+- Gộp main sau NGHI-LE-1 (#141) + GIAO-MA-TAI-1 (#142): xung đột hợp đồng + dist. Hợp đồng đánh lại v27 → **v29** (PHIEN_BAN, khối máy đọc, "Ghi chú v29", nhật ký); thu_HOPDONG_KH sửa phép v27 → v29 (≥ 29); dist dựng lại.
+- Chạy lại trên bản ghép: thu_DANHGIA1 77 · 0; thu_GIAODIEN2 111 · 0; thu_GONMENU1 79 · 0; thu_GONMENU2 63 · 0; thu_HOPDONG_KH 134 · 0; thu_GIAOMATAI1 59 · 0; thu_NGHILE1 159 · 0.
+- --day-du trên bản ghép đủ 5 việc (NGHI-LE-1 + GIAO-MA-TAI-1 + DANH-GIA-1 + HO-SO-2 + P17): PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
+- dot_bien.py chưa chạy lại sau khi đổi số v27 → v29.
