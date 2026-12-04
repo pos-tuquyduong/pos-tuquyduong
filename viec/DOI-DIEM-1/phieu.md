@@ -53,6 +53,7 @@
 - client/dist/**
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
+- cong_cu/thu_P26a.js   (chat bàn 45 04.12: file luật phải ghi đúng tên — A6; máy đã sửa theo Q2 chủ quán duyệt, eda87b47)
 - kiem_tra_truoc_khi_giao.js
 - cong_cu/gia_lap/bat_bien.js
 - cong_cu/gia_lap/kich_ban.js
