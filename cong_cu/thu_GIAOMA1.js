@@ -449,6 +449,16 @@ async function main() {
         J([pp.status, pp.j.phien?.tong, ch.status, ch.tho.slice(0, 120), o, c?.che_do_aha, c?.giam_aha]));
       await caiMa();
     }
+    {   // chiều ngược: phiên tạo lúc "quán giữ" (khách trả đủ 145.000), đổi sang "cho khách" rồi chốt → vẫn "quán giữ", đơn 145.000
+      await xoaKho(); await caiMa({ giao_ma_che_do: 'quan_giu' }); await datGia(120000); A.promo.CT2 = { gia: 5000 }; await dan(['CT2']);
+      const b = await baoPhi(), pp = await phien(b.j.ma_bao_phi);
+      await datCaiDat('giao_ma_che_do', 'cho_khach');
+      const ch = await goi('POST', `/pos/thanh-toan/phien/${pp.j.phien?.id}/chot`, { cash_received: 145000 });
+      const oid = ch.j.order?.id, c = oid ? await chuyenCua(oid) : null, o = oid ? await dbq('SELECT total FROM pos_orders WHERE id = ?', [oid]) : null;
+      k('S1 phiên tạo lúc "quán giữ" (145.000) rồi đổi sang "cho khách" → chốt vẫn đúng 145.000, chuyến "quan_giu" giảm 5.000',
+        pp.status === 200 && Number(pp.j.phien?.tong) === 145000 && ch.status === 200 && Number(o?.total) === 145000 && c?.che_do_aha === 'quan_giu' && c?.giam_aha === 5000, J([pp.status, pp.j.phien?.tong, ch.status, ch.tho.slice(0, 100), o, c?.che_do_aha]));
+      await caiMa();
+    }
     // (b) phiên hết hạn → lượt nhả: đơn khác lấy được mã; (c) chốt muộn của phiên cũ: đơn VẪN tạo theo giá đã thu, mất mã, quán bù, KHÔNG dùng vượt lượt
     await xoaKho(); await caiMa(); await datGia(120000); A.promo.CM1 = { gia: 5000 }; await dan(['CM1']);
     const bm = await baoPhi(), pm = await phienCK(bm.j.ma_bao_phi);
