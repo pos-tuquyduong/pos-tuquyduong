@@ -466,6 +466,25 @@ async function main() {
     A.baoPhi.length = 0;
     await baoPhi();
     k('S1 mã đã hỏng không được thử lại ở báo phí sau: chỉ MỘT lần hỏi Ahamove (không mã), không gửi HG1', A.baoPhi.length === 1 && !A.baoPhi.some((x) => x.promo_code), J(A.baoPhi.map((x) => x.promo_code)));
+    // (e) địa chỉ quá km bị chặn TRƯỚC khi thử mã: không hỏi Ahamove có mã, mã không bị đánh hỏng
+    await xoaKho(); await caiMa(); A.promo.QK1 = { cach: 'tu_choi' }; await dan(['QK1']);
+    await datCaiDat('giao_km_toi_da', '1');
+    A.baoPhi.length = 0;
+    const qk = await baoPhi();
+    await datCaiDat('giao_km_toi_da', '10');
+    k('S1 địa chỉ quá km → 400 QUA_KHOANG_CACH, KHÔNG thử mã (một lần hỏi Ahamove, không promo_code), mã chưa hỏng', qk.status === 400 && qk.j.code === 'QUA_KHOANG_CACH' && A.baoPhi.length === 1 && (await maRow('QK1'))?.hong === 0, J([qk.status, qk.j.code, A.baoPhi.length, (await maRow('QK1'))?.hong]));
+    // (f) kho hơn 1000 dòng: "còn" tính cả kho, không cắt ở 1000 dòng của bảng
+    await xoaKho(); await caiMa();
+    for (let i = 0; i < 1001; i++) await db.run("INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, luot_tong, han, hong, tao_luc) VALUES (?, 'mot_lan', 'dong', 5000, 1, '2000-01-01', 0, ?)", ['CU' + i, getNow()]);
+    await dan(['MOI1'], { han: '2099-01-01' });
+    const k1001 = await kho();
+    k('S1 kho 1.002 dòng (1.001 mã hết hạn + 1 mã mới): còn = 1 (không bị cắt ở 1.000 dòng)', k1001.j.con === 1, J([k1001.j.con, k1001.j.sap_het]));
+    // (g) mã quá ngắn che hết; hai người cùng thêm một mã nhiều lượt → một 200, một 409 (không 500)
+    await xoaKho(); await caiMa(); await dan(['AB', 'ABCDEF1234']);
+    const ds2 = (await kho(tk.staff)).j.ds.map((x) => x.ma).sort();
+    k('S1 mã ngắn (≤ 4 ký tự) che hết, mã dài che giữa; nhân viên thường không thấy mã ngắn đủ', J(ds2) === J(['**', 'AB******34']) || J(ds2) === J(['**', 'AB******34'].sort()), J(ds2));
+    const [n1, n2] = await Promise.all([nhieuLuot('TRANH1', 3), nhieuLuot('TRANH1', 3)]);
+    k('S1 hai người cùng thêm một mã nhiều lượt → một 200, một 409 MA_DA_CO (không 500)', J([n1.status, n2.status].sort()) === J([200, 409]) && [n1, n2].some((x) => x.j.code === 'MA_DA_CO'), J([n1.status, n2.status, n1.tho.slice(0, 80), n2.tho.slice(0, 80)]));
   }
 
   // ═══ công tắc tắt giữa chừng + hạn đúng hôm nay ═══
