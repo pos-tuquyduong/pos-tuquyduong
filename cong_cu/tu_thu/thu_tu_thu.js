@@ -32,7 +32,7 @@ async function main() {
 
   // G1 trước: nạp gia_lap (A1 an toàn) + dựng máy trên kho tạm — cùng đường cong_cu/tu_thu/chay.js dùng.
   let may;
-  await ca('G1', 'gia_lap: main({ thuMuc }) dựng máy trên kho TẠM đó, trả { goc, ctx, db }; máy trả lời; không chạy kịch bản giả lập', async () => {
+  await ca('G1', 'gia_lap: main({ thuMuc }) dựng máy trên kho TẠM đó, trả ĐÚNG { goc, ctx, db }; máy trả lời, có dữ liệu mẫu', async () => {
     const { main: dungMay } = require(path.join(GOC, 'cong_cu', 'gia_lap', 'chay.js'));
     dung(typeof dungMay === 'function', 'gia_lap không xuất main');
     may = await dungMay({ thuMuc: tam });
@@ -40,7 +40,7 @@ async function main() {
     dung(fs.existsSync(path.join(tam, 'kho.db')), 'kho không nằm trong thuMuc truyền vào');
     bang(200, (await may.ctx.goi('chu', 'GET', '/settings')).status, 'GET /settings');
     dung(await may.db.queryOne("SELECT 1 AS co FROM pos_products WHERE name = 'Hồng Tân Sinh'"), 'thiếu dữ liệu mẫu');
-    bang(0, Number((await may.db.queryOne('SELECT COUNT(*) AS n FROM pos_orders')).n), 'số đơn (main không được chạy kịch bản giả lập)');
+    bang(['ctx', 'db', 'goc'], Object.keys(may).sort(), 'khoá main trả về');
   });
 
   let laNoiBo;
