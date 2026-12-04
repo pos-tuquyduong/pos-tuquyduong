@@ -44,6 +44,11 @@ DOT_BIEN = [
   ('VS-ky-thieu-gio', [('cong_cu/tu_thu/ngan_hang_gia.js', "update(`${ts}.${than}`)", "update(than)", 1)], r'✗ B1 ', 'khung'),
   ('BV-thoat-html-ly-do', [('cong_cu/tu_thu/bao_cao.js', "${thoat(b.lyDo)}", "${b.lyDo}", 1)], r'✗ R1 ', 'khung'),
   ('VS-main-thieu-db', [(GL, "if (moThu) return { goc, ctx, db };", "if (moThu) return { goc, ctx };", 1)], r'✗ G1 ', 'khung'),
+  # vòng sửa 1: --ra vào thư mục có file lạ phải TỪ CHỐI (không xoá thẳng)
+  ('BV-ra-xoa-thang', [(CH, "if (co.length && !co.includes(DAU_BAO_CAO)) throw", "if (false) throw", 1)], r'✗ R2 ', 'khung'),
+  # vòng sửa 1: phép "không đỏ" chỉ thấy .thong-bao-loi → lỗi Kho / Bán hàng / Màn khách lọt (kịch bản 00 bước 2 bắt)
+  ('VS-khong-do-chi-thong-bao', [(CH, "const LOP_LOI = '.thong-bao-loi, .loi-o, .kho-loi, .bh-loi, .bh-loi-nho, .gh-loi, .mk-loi';",
+                                  "const LOP_LOI = '.thong-bao-loi';", 1)], r'✗ 00_chan_mang \[may_tinh\] · phép "không đỏ"', 'bo'),
 ]
 
 
