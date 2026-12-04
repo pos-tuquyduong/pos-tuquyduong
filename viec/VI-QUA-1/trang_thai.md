@@ -439,3 +439,10 @@ BỎ:
 2. Lệnh bị người gác chặn (biến làm đích ghi, heredoc trong lệnh ghép, cd giữa lệnh, pgrep, $'…', file có cụm bí mật chưa commit, script nhắc file
    được bảo vệ) — đều đúng luật đã ghi; làm theo hướng dẫn, không cần luật mới.
 
+## Cổng
+`node tu_chay/cong.js chay . 6b369abd^ HEAD viec/VI-QUA-1` trên e7ffa930, cây sạch (04.12.2026):
+✓ CỔNG CHẠY ĐẠT
+(Lần chạy trước trên a241e283 đỏ đúng một lý do ✗ [A20] — dòng "SOÁT BẢO MẬT: …" sai dạng; đã sửa thành đúng "SOÁT BẢO MẬT: ĐẠT".)
+
+HEAD ĐÃ KIỂM: e7ffa930
+
