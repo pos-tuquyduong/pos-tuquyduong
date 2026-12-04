@@ -380,5 +380,6 @@ Bước 8b — `/soat-bao-mat` (subagent độc lập, chỉ đọc, lời nhắ
 - Chỉ đọc code, không chạy bài thử hay thử khai thác thật.
 - Chưa đọc toàn bộ nhánh huỷ / xoá đơn trong `orders.js` (quanh dòng 1705); chỉ đọc đường đi qua `ghiHoan` và `refunds.js`.
 
-SOÁT BẢO MẬT: ĐẠT — 0 lỗ hổng (trước lọc 0 · sau lọc 0).
+Kết luận: 0 lỗ hổng (trước lọc 0 · sau lọc 0).
+SOÁT BẢO MẬT: ĐẠT
 
