@@ -499,7 +499,7 @@ async function main() {
     k('S1 kho 1.002 dòng (1.001 mã hết hạn + 1 mã mới): còn = 1 (không bị cắt ở 1.000 dòng)', k1001.j.con === 1, J([k1001.j.con, k1001.j.sap_het]));
     // (g) mã quá ngắn che hết; hai người cùng thêm một mã nhiều lượt → một 200, một 409 (không 500)
     await xoaKho(); await caiMa(); await dan(['AB', 'ABCDEF1234']);
-    const ds2 = (await kho(tk.staff)).j.ds.map((x) => x.ma).sort();
+    const ds2 = ((await kho(tk.staff)).j.ds || []).map((x) => x.ma).sort();
     k('S1 mã ngắn (≤ 4 ký tự) che hết, mã dài che giữa; nhân viên thường không thấy mã ngắn đủ', J(ds2) === J(['**', 'AB******34']) || J(ds2) === J(['**', 'AB******34'].sort()), J(ds2));
     const [n1, n2] = await Promise.all([nhieuLuot('TRANH1', 3), nhieuLuot('TRANH1', 3)]);
     k('S1 hai người cùng thêm một mã nhiều lượt → một 200, một 409 MA_DA_CO (không 500)', J([n1.status, n2.status].sort()) === J([200, 409]) && [n1, n2].some((x) => x.j.code === 'MA_DA_CO'), J([n1.status, n2.status, n1.tho.slice(0, 80), n2.tho.slice(0, 80)]));
