@@ -77,7 +77,7 @@ async function main() {
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
   const db = require(path.join(GOC, 'server', 'database.js'));
-  const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
+  const { getNow, truGiay } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
   await db.initDatabase();
   await require('./gia_lap/monThu').dungMonThu(db);
   const giaoHang = require(path.join(GOC, 'server', 'utils', 'giaoHang.js'));
@@ -567,14 +567,14 @@ async function main() {
       J([bg.status, bg.j.giam, bg.j.phi_giao, bg.j.tong, bg.j.tam_tinh]));
     const dA = await datA(kA, gioG(bpA.j.ma_bao_phi), 140000);
     const dsA = await goiA(kA, 'GET', '/kh/don');
-    const rowA = (dsA.j.don || dsA.j.ds || dsA.j.items || []).find((x) => x.ma === (dA.j.ma || dA.j.don?.ma));
+    const rowA = (dsA.j.data || []).find((x) => x.ma === dA.j.ma_don);
     k('S2 App đặt đơn giao có mã → 200, đơn nhận "giao" (thẻ "cach_nhan")', dA.status === 200 && rowA?.cach_nhan === 'giao', J([dA.status, dA.tho.slice(0, 120), rowA?.cach_nhan, Object.keys(dsA.j)]));
     // (b) mã giảm HẾT phí giao (phí khách trả 0): đơn vẫn "giao", không bị coi là nhận tại quán
     await xoaKho(); A.promo.AP2 = { gia: 25000 }; await dan(['AP2'], { gia_tri: 25000 });
     const bp2 = await baoPhiA(kA);
     const d2 = await datA(kA, gioG(bp2.j.ma_bao_phi), 120000);
     const ds2a = await goiA(kA, 'GET', '/kh/don');
-    const row2 = (ds2a.j.don || ds2a.j.ds || ds2a.j.items || []).find((x) => x.ma === (d2.j.ma || d2.j.don?.ma));
+    const row2 = (ds2a.j.data || []).find((x) => x.ma === d2.j.ma_don);
     k('S2 mã giảm hết phí giao (khách trả 0 đồng phí) → đơn App vẫn là "giao" (cach_nhan)', bp2.j.giam_ma_ahamove === 25000 && d2.status === 200 && row2?.cach_nhan === 'giao', J([bp2.j.giam_ma_ahamove, d2.status, d2.tho.slice(0, 100), row2?.cach_nhan]));
     // (c1) mã cuối bị đơn quầy lấy trước khi khách đặt → giá đổi (+5.000) → 409 GIA_DA_DOI, không tạo đơn, khách không mất tiền
     await xoaKho(); A.promo.AP3 = { gia: 5000 }; await dan(['AP3']);
@@ -607,9 +607,10 @@ async function main() {
     await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách dọn', ?)", [sdtT, getNow()]);
     const dt = await donGiao({ gia: 120000, them: { customer_phone: sdtT } });
     const truoc = dt.id ? (await dungCua(dt.id)).length : -1;
+    await db.run('UPDATE pos_orders SET created_at = ? WHERE id = ?', [truGiay(2 * 86400), dt.id]);   // đơn HÔM NAY không được dọn (donThu.js chiaGiu) — lùi hai ngày
     const lk = await donThu.lietKe({ sdt: [sdtT] });
     const kq = await donThu.donDuLieuThu({ sdt: [sdtT], go_xac_nhan: donThu.CHU_XAC_NHAN, ma_xac_nhan: lk.ma_xac_nhan }, 'thu_giaoma1');
-    k('S2 dọn đơn thử: đơn giao có mã bị xoá → dòng dùng mã đi theo (không còn), mã còn lượt dùng lại', truoc === 1 && kq.da_don > 0 && (await dbs('SELECT * FROM pos_ma_ahamove_dung WHERE order_id = ?', [dt.id])).length === 0 && (await kho()).j.con === 1, J([truoc, kq, (await kho()).j.con]));
+    k('S2 dọn đơn thử: đơn giao có mã bị xoá → dòng dùng mã đi theo (không còn), mã còn lượt dùng lại', truoc === 1 && kq.da_don > 0 && (await dbs('SELECT * FROM pos_ma_ahamove_dung WHERE order_id = ?', [dt.id])).length === 0 && (await kho()).j.con === 1, J([truoc, kq, (await kho()).j.con, lk.giu_lai]));
   }
 
   // ═══ K5 · luồng hợp lệ không bị chặn ═══════════════════════════════════════
