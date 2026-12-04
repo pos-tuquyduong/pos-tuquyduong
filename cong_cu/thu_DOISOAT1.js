@@ -729,6 +729,16 @@ async function main() {
     await db.run('UPDATE pos_point_transactions SET points = 25 WHERE order_id >= ?', [dau]);
   }
 
+  // H3 (VI-QUA-1, chat bàn 45 04.12): sổ sách tách ngăn quà chào mừng — giữ hộ = tiền nạp + thưởng nạp + quà; doanh thu thật = bán − thưởng − quà đã dùng.
+  // Gốc chưa có ngăn quà → hai trường quà không có → ĐỎ.
+  {
+    const ss = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).soSach('2026-10-01', '2026-11-30');
+    const g = ss.giu_ho || {}, b = ss.ban_hang || {};
+    k('H3 sổ sách có ngăn quà chào mừng: giu_ho.tong = tien_nap + thuong_nap + qua_chao_mung; doanh_thu_that = tong_ban − thuong_nap_da_dung − qua_chao_mung_da_dung',
+      Number.isInteger(g.qua_chao_mung) && Number.isInteger(b.qua_chao_mung_da_dung) && g.tong === g.tien_nap + g.thuong_nap + g.qua_chao_mung
+      && b.doanh_thu_that === b.tong_ban - b.thuong_nap_da_dung - b.qua_chao_mung_da_dung, JSON.stringify({ g, b }));
+  }
+
   sv.close();
   console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
   try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }

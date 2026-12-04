@@ -101,4 +101,5 @@ kiem_tra_truoc_khi_giao.js: phép "danh sách trắng LOAI_TINH_VAO_VI" 5 → 7 
 phép mới ĐỎ ("danh sách đang là: adjust,compensation,purchase,refund,topup"). HEAD: npm test PASS 160 · FAIL 0.
 
 Chat bàn 45 (04.12): sau khi gộp main (#141–#146) thu_HOPDONG_KH thêm ca của việc khác 126 → 146 (chạy lại trên head: 146 · 0). thu_DOISOAT1 H2 trần nền 50 → 52 (ghép DOI-DIEM-1 + VI-QUA-1 thêm 2 câu cố định; trên gốc main + DOI-DIEM-1 bản cũ ra 68 > 66 khi có VI-QUA-1 → ĐỎ, bản mới XANH):
-SỐ CA cong_cu/thu_DOISOAT1.js: 134
+Thêm ca H3 (sổ sách tách ngăn quà: giữ hộ = nạp + thưởng + quà; doanh thu thật trừ quà đã dùng) — chạy trên server/ + gia_lap của main (gốc): 134 đạt · 1 hỏng (✗ H3); trên head: 135 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_DOISOAT1.js: 135
