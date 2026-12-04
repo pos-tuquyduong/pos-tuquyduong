@@ -466,6 +466,14 @@ async function main() {
     A.baoPhi.length = 0;
     await baoPhi();
     k('S1 mã đã hỏng không được thử lại ở báo phí sau: chỉ MỘT lần hỏi Ahamove (không mã), không gửi HG1', A.baoPhi.length === 1 && !A.baoPhi.some((x) => x.promo_code), J(A.baoPhi.map((x) => x.promo_code)));
+    // (h) mã của đơn bị đánh hỏng (đơn khác bị Ahamove từ chối) TRƯỚC lúc gọi xe → gọi không mã, ma_hong = 1, quán bù (thẻ không nói "cho khách")
+    await xoaKho(); await caiMa(); A.promo.HM1 = { gia: 5000 }; await dan(['HM1']);
+    const hm = await donGiao({ gia: 120000 });
+    await db.run("UPDATE pos_ma_ahamove SET hong = 1 WHERE ma = 'HM1'");
+    A.tao.length = 0;
+    const rhm = await goi('POST', `/pos/giao-hang/${hm.id}/goi-xe`, {}, tk.staff);
+    const chm = await chuyenCua(hm.id);
+    k('S1 mã của đơn bị đánh hỏng trước lúc gọi xe → gọi xe KHÔNG mã, chuyến ma_hong = 1 (thẻ báo "quán bù"), chênh +5.000', rhm.status === 200 && A.tao.length === 1 && !('promo_code' in A.tao[0]) && chm?.ma_hong === 1 && chm?.chenh === 5000, J([rhm.status, A.tao.map((x) => x.promo_code), chm?.ma_hong, chm?.chenh]));
     // (e) địa chỉ quá km bị chặn TRƯỚC khi thử mã: không hỏi Ahamove có mã, mã không bị đánh hỏng
     await xoaKho(); await caiMa(); A.promo.QK1 = { cach: 'tu_choi' }; await dan(['QK1']);
     await datCaiDat('giao_km_toi_da', '1');
