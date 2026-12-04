@@ -304,3 +304,11 @@ Nghiệm thu: A1 ✓ (ca A1 · B1 · D1/D2) · A2 ✓ (A2 · B2) · A3 ✓ (A3 �
 Ba thao tác thử tay cho chủ quán (điện thoại): (1) Quản lý → Giờ mở cửa: thêm kỳ nghỉ "Từ ngày" = ngày mai, bấm Lưu → thấy báo xanh; mở App KH xem quán đóng cả ngày đó. (2) Thêm một "Ngày giờ đặc biệt" là hôm nay, mở muộn hơn giờ hiện tại 1 giờ, Lưu → App KH báo chưa mở, hết giờ thì mở; sau đó xoá dòng thử. (3) Đặt "Báo trước (ngày)" = 3 rồi thêm kỳ nghỉ bắt đầu sau 2 ngày, Lưu, rồi mở `<tên miền>/api/kh/gio-hoat-dong` trên trình duyệt → thấy `"bao_nghi"` có câu báo (App KH chưa hiện — chờ thư gửi chat App KH); đổi ô xuống 0, Lưu, tải lại → `"bao_nghi": ""`.
 
 HEAD ĐÃ KIỂM: 2d6fec7
+
+## Chat bàn 45 soát lần cuối (04.12)
+- Nhánh 0 commit sau main (883f2375) — không cần gộp main.
+- Chạy lại: thu_NGHILE1 159 đạt · 0 hỏng (SỐ CA 159).
+- --day-du: PASS 164 · FAIL 1 · CẢNH BÁO 1 — FAIL duy nhất là thu_NDAPI1 (D4/I1–I3 413 QUA_LON), lỗi môi trường máy soát, y hệt trên main; máy chạy việc báo 165/0.
+- cong.js tinh origin/main..HEAD: ✓ CỔNG TĨNH ĐẠT.
+- Hợp đồng v27 (bao_nghi): PR này gộp TRƯỚC; GIAO-MA-TAI-1, DANH-GIA-1, HO-SO-2 sẽ đánh lại số khi gộp main.
+HEAD ĐÃ KIỂM: c1f6843c
