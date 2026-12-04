@@ -290,7 +290,7 @@ async function main() {
   // ── K9: hợp đồng /api/kh ghi mã mới ──
   const md = fs.readFileSync(path.join(GOC, 'HOP_DONG_API_KH.md'), 'utf8');
   const khoiMay = (md.match(/"ma_loi"\s*:\s*\[([\s\S]*?)\]/) || [])[1] || '';
-  k('K9 hợp đồng: PHIEN_BAN 28, ma_loi có "AHAMOVE_KHOA_SAI", ≥ 2 chỗ liệt kê "`AHAMOVE_KHOA_SAI` 502", nhật ký v28', /^PHIEN_BAN: 28$/m.test(md)
+  k('K9 hợp đồng: PHIEN_BAN ≥ 28, ma_loi có "AHAMOVE_KHOA_SAI", ≥ 2 chỗ liệt kê "`AHAMOVE_KHOA_SAI` 502", nhật ký v28', Number((md.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]) >= 28
     && khoiMay.includes('"AHAMOVE_KHOA_SAI"') && (md.match(/`AHAMOVE_KHOA_SAI` 502/g) || []).length >= 2 && /^- v28 · [^\n]*GIAO-MA-TAI-1/m.test(md),
   J([(md.match(/^PHIEN_BAN: \d+/m) || [])[0], khoiMay.includes('AHAMOVE_KHOA_SAI')]));
 
