@@ -59,6 +59,8 @@
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
+- cong_cu/gia_lap/bat_bien.js   (chat bàn 45 04.12: file luật ghi đúng tên — A6; E1 phiếu: bất biến tiền thêm ngăn quà)
+- cong_cu/gia_lap/kich_ban.js   (chat bàn 45 04.12: file luật ghi đúng tên — A6)
 - kiem_tra_truoc_khi_giao.js
 - server/routes/signup-codes.js
 
