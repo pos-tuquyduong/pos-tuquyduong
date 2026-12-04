@@ -46,6 +46,14 @@ Sau vòng sửa 2 chưa gọi lần soát thứ 3 (luật 6.5: tối đa 3 vòng
 1. Vào **Kho › Món & công thức**, chọn một món **có topping hoặc ghi chú nhanh**, kéo xuống ô **Cách pha** (ngay dưới công thức), gõ 2–3 dòng (mỗi dòng một bước) rồi bấm **Lưu** → thấy thông báo xanh.
 2. Sang **màn Bán hàng**, chạm đúng món đó (khung chọn món mở ra) → bấm nút **Cách pha** → thấy các bước đánh số và lượng nguyên liệu của công thức. Món không có cách pha thì không có nút. (Món thường không có topping / ghi chú nhanh sẽ vào giỏ luôn nên chưa thấy nút ở quầy — xem Câu hỏi 1; ở **Đơn App** và **Kho › Pha chế** nút vẫn hiện.)
 
+## SOÁT LẦN CUỐI: chat bàn 46 (04.12.2026 17:30)
+- Chủ quán 16:51 duyệt đề xuất A: giữ nút như máy làm (Kho › Pha chế · Đơn App · khung chọn món); KHÔNG thêm nút lên thẻ món Bán hàng. Bố cục Pha chế mới → việc riêng PHA-CHE-GON-1. Câu hỏi 1 đã trả lời.
+- Ghép origin/main fb36fcf (b1a2c82): xung đột `client/dist/index.html` (dựng lại) + `kiem_tra_truoc_khi_giao.js` (giữ cả dòng P17 / thu_tram / DANHGIA1 lẫn HUONGDANPHA1). Bước nâng cấp 064 không trùng (main tới 063).
+- `node cong_cu/thu_HUONGDANPHA1.js` trên b1a2c82: 78 ca · 78 đạt · 0 hỏng.
+- `python3 viec/HUONG-DAN-PHA-1/dot_bien.py` trên b1a2c82: đối chứng xanh · 71 đột biến · BẮT 71 · SỐNG 0 · HỎNG 0 · LẠC 0. Tên: BV-KIEM-MANG, VS-KIEM-PHAN-TU, VS-BO-TRIM, VS-GIU-DONG-TRONG, VS-NHIEU-NOI-LONG, VS-NHIEU-SIET-CHAT, VS-DAI-NOI-LONG, VS-DAI-SIET-CHAT, VS-DAI-DEM-BYTE, VS-GIOI-HAN-5, BV-KIEM-TRONG-LUU, VS-BO-LOI-KIEM, BV-GHI-CACH-PHA, VS-GHI-CHI-KHI-CT, VS-CACH-PHA-CHI-CHU, VS-KHONG-LUON-NGUOI, VS-QUYEN-XEM-QUAN-LY, BV-ROUTE-XEM, BV-NHAT-KY, VS-NHAT-KY-LUON, BV-TAO-DONG, VS-GHI-DE-KIEU, VS-DOC-HONG, VS-DOC-KHONG-LOC, VS-KHONG-DOI-DON-VI, VS-LOC-TAT-BAN, VS-BO-DONG-CONG-THUC, BV-COT-SAN-PHAM, VS-SAN-PHAM-THO, BV-GIOI-HAN-TRA, BV-BUOC-064, VS-BUOC-064-THO, BV-O-CACH-PHA, BV-TACH-DONG, VS-GUI-LUON, VS-O-TRONG-KHOI-CHU, BV-VE-O-CACH-PHA, VS-DEM-BUOC, BV-TEXTAREA, BV-NUT-AN, VS-NUT-DAO, VS-NUT-BUOC-RONG, VS-HOP-KHONG-DANH-SO, BV-HOP-NGUYEN-LIEU, VS-HOP-RONG-HIEN-TIEU-DE, BV-BAM-NUT-MO, BV-NUT-CHAN-LAN, BV-NEN-CHAN-LAN, BV-NEN-KHONG-DONG, BV-KHUNG-CHAN, BV-ARIA-MODAL, BV-NUT-DONG-HOP, VS-HOOK-DEPS-BO, BV-HOOK-CON, BV-HOOK-DON-DEP, BV-IMPORT-MAN-CHA, VS-DON-APP-DANH-SACH-DEN, BV-TAI-DANH-SACH, VS-TIM-DAU-TIEN, VS-TIM-TEN-DAU-TIEN, BV-NUT-QUAY, VS-KHUNG-TU-TAI, BV-TAI-O-MAN-CHA, VS-MAN-CHA-SAI-ID, BV-NUT-DON-APP, VS-NUT-DON-APP-SAI-TEN, VS-DON-APP-MOI-DON, VS-DON-APP-CHI-DA-TRA, VS-DON-APP-NUOT-LOI-BO, BV-NUT-PHA-CHE, VS-NUT-PHA-CHE-SAI-ID.
+- `node kiem_tra_truoc_khi_giao.js --day-du` trên b1a2c82: PASS 168 · FAIL 1 · CẢNH BÁO 1. FAIL = `thu_NDAPI1.js` (8 ca QUA_LON / nhập xuất) — môi trường máy soát của chat (gói xlsx thay thế, cdn.sheetjs bị chặn), y hệt main; file không bị việc này đụng. CẢNH BÁO = packages.js:196 (cũ).
+- CHƯA KIỂM thêm: soát độc lập vòng 3 không chạy (chat soát thay); thử tay A6 trên điện thoại.
+
 ## Báo cáo 7 mục
 ```
 VIỆC:        HUONG-DAN-PHA-1 — Cách pha cho từng món
@@ -69,4 +77,4 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 · BỎ 0 — chi tiết ở ## Bài 
 - **NGUYÊN TẮC 2 (K3):** khi tách file để "dễ thử" bằng bộ hook giả, ghi rõ điều bộ giả không kiểm được (deps, hiệu ứng `stopPropagation` qua cây React thật, CSS / lớp phủ) và dựng thêm phép riêng cho phần đó.
 
 CỔNG CHẠY: ✓ CỔNG CHẠY ĐẠT (`node tu_chay/cong.js chay . 854bb01^ HEAD viec/HUONG-DAN-PHA-1`, chạy trên HEAD sau vòng sửa 2; không có dòng ✗)
-HEAD ĐÃ KIỂM: e4635121
+HEAD ĐÃ KIỂM: b1a2c827
