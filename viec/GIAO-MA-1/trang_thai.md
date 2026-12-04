@@ -1,6 +1,6 @@
 # GIAO-MA-1 — trạng thái
 
-## Bước 1 — đối chiếu bản chụp (04.12.2026)
+## Bước 1 — đối chiếu bản chụp (04.12.2026, lần đầu)
 - Nhánh: `viec/GIAO-MA-1`. Cây sạch lúc đầu. `git fetch origin viec/GIAO-MA-1` xong; HEAD và FETCH_HEAD cùng `9efbd48` → không cần kéo.
 - Hai SHA: `9efbd48` · `9efbd48`
 - `git log --oneline -3`:
@@ -10,41 +10,53 @@
 - Thấy commit `PHIEU: GIAO-MA-1` (đầu tiên, `9efbd48`).
 - Phiên chạy model cấu hình `claude-sonnet-5-5` (phiếu soạn cho Opus): ghi để chat soát biết nếu kết quả khác tay.
 
+## Bước 1 (lần `tiep`, 04.12.2026 tối) — sau khi chat bàn 46 ghép main
+- Nhánh `viec/GIAO-MA-1`. Cây sạch. HEAD lúc mở lại: `ba946ffd` (chat đã ghép main `eb5eab8c` có GIAO-MA-TAI-1 #142 vào nhánh, rồi hai commit PHIEU trả lời câu hỏi). Khi push thì remote đã có thêm `e5ab82b9` (PHIEU: chốt tên trường /api/kh) → **hai phía lệch**, xem `## Câu hỏi` câu B.
+- `git log --oneline -3` lúc mở lại: `ba946ffd PHIEU: GIAO-MA-1 — tra loi Cau hoi 1 …` · `0afcf28b PHIEU: GIAO-MA-1 — chat ban 46 tra loi Cau hoi 2 + 3 …` · `df787997 Merge origin/main (eb5eab8c …) vao GIAO-MA-1`.
+- **Cơ sở "duyệt kế hoạch":** phiếu ghi "Chờ duyệt kế hoạch", nhưng không có commit duyệt riêng. Máy làm tiếp dựa vào: (1) chat bàn 46 trả lời cả ba câu hỏi và nêu rõ cách làm (A+B ghép, thêm 4 file Phạm vi), (2) chủ quán 18:36 chốt kiểu giảm / kiểu lượt, (3) lệnh `/lam-viec GIAO-MA-1 tiep`. Nếu chủ quán muốn duyệt lại kế hoạch thì xem `ke_hoach.md` đầu file (mục "Cập nhật 04.12").
+- Model phiên: cấu hình `claude-sonnet-5-5` (phiếu soạn cho Opus).
+- Lệnh bị người gác chặn trong phiên (đã làm theo hướng dẫn, không lách): `git merge` / `git pull` không `--ff-only` (GIT-LENH / GIT-KEO) · `git worktree` (GIT-LENH) · chạy file bài thử chứa cụm bí mật khi chưa commit (B-BIMAT-CHU) · lệnh gộp / chuyển hướng / vòng `for` (B-PHANTICH, B-CHUONGTRINH) · `cd client && npm run build` phải đứng một mình (B-CD-VITRI).
+
 ## Tiến độ
-- Bước 2 (đọc) xong · Bước 3 (kế hoạch) `ke_hoach.md` viết xong → **DỪNG ở bước 3** (phiếu: "Chờ duyệt kế hoạch"). Chưa sửa code, chưa viết bài thử.
-- Kế hoạch có câu hỏi MỚI (dưới) → theo mục "Cách duyệt kế hoạch" của phiếu, chat POS KHÔNG duyệt thay mà hỏi chủ quán.
+- Bước 2–7 xong: kế hoạch cập nhật, bài thử `thu_GIAOMA1.js` (61 ca, đỏ trên gốc 13 đạt / 48 hỏng), code server + client + dist, hợp đồng `/api/kh` v33, `dot_bien.py` 35/35 BẮT.
+- Bước 8 (`/ra-soat`) đang chạy; sau đó 8b (`/soat-bao-mat`), cổng chạy, báo cáo. Kết quả ghi ở các mục dưới khi có.
 
 ## Câu hỏi
-1. **Tài liệu Ahamove về mã khuyến mãi chưa đọc được (phiếu B2 → "không đọc được → `## Câu hỏi`").** Máy mây không mở được `developers.ahamove.com`
-   (DNS `ENOTFOUND` — host ngoài danh sách mạng của phiên). Chỉ có bản tóm tắt tìm kiếm: `promo_code` (chuỗi, tùy chọn, cấp cao nhất) ở cả
-   `POST /v3/orders/estimates` lẫn `POST /v3/orders`. **Chưa biết:** (a) `total_price` ở phản hồi estimates / tạo chuyến đã trừ mã chưa, `total_fee` có phải phí
-   trước mã; (b) mã sai / hết hạn → Ahamove báo 4xx hay lặng lẽ bỏ qua; (c) estimates có áp mã không. Kế hoạch (phương án A) cần (a) + (c) đúng; (b) quyết cách phát hiện
-   "mã hỏng". **Đề xuất:** chat thử Ahamove (khuôn `claude/LUAT_THU_AHAMOVE.md`, bản thử, không sửa code) chạy MỘT lần estimates không mã / có mã thật trên khoá thử rồi dán
-   hai thân trả lời (đã che SĐT / địa chỉ) vào đây; hoặc mở host `developers.ahamove.com` cho phiên máy để máy đọc trang. Nếu estimates BỎ QUA mã → dùng phương án B của kế hoạch 3.1
-   (chủ quán nhập "giảm X đồng" cho từng lô mã) — cần chủ quán xác nhận vì số khách thấy khi đó là số chủ quán khai, không phải số Ahamove báo.
-2. **Phiếu dặn chạy SAU `GIAO-MA-TAI-1` (cùng `giaoHang.js` / `ahamove.js`) và "ghép main mới nhất trước khi làm" — nhưng máy không thấy việc đó:** `viec/` không có thư mục
-   `GIAO-MA-TAI-1`, `grep GIAO-MA-TAI` toàn kho chỉ khớp phiếu này, `TIEN_DO_POS.json` không có, nhánh `origin` chỉ có `viec/GIAO-MA-1`; gốc là main `883f237`. Luật máy không
-   được `git merge`. **Đề xuất:** nếu `GIAO-MA-TAI-1` còn đang làm → chủ quán / chat gộp xong rồi mới mở lại phiếu này từ main mới (số dòng trong kế hoạch sẽ trôi — đã ghi bằng tên hàm
-   ngoài các chỗ trích dòng); nếu việc đó bị bỏ / đổi tên → báo máy để làm tiếp từ `883f237`.
-3. **Xin thêm vào Phạm vi 4 file** (agent soát độc lập chỉ ra, đã đối chiếu `phieu.md:37-54`): `server/routes/orders.js` (tiền món chỉ tính được sau `tinhUuDai`,
-   `orders.js:833-855`; mã phải giành trước khi tính `total`), `server/utils/donApp.js` (báo giá `:278`, `cach_nhan` `:437`), `server/utils/giuCho.js` (phiên giữ / chốt mã),
-   `server/utils/donThu.js` (dọn dữ liệu thử phân loại MỌI bảng, `donThu.js:36,52-57` — bảng mới của bước 051 phải có chỗ ở đó). Phiếu không liệt kê bốn file này; thiếu `orders.js`,
-   `donApp.js`, `giuCho.js` thì không làm được nghiệm thu B1 / B3 / C1. (Bước 051 đã chia sẵn; chỉ xin thêm file, không đổi bước.) Cũng cần xác nhận: màn thẻ "Giao hàng" (nơi hiện dải "sắp hết") nằm trong `client/src/pages/**`? (`QuanLy/menu.js:30` trỏ `/giao-hang`.)
-
-## Soát kế hoạch (agent phụ chỉ đọc)
-1. Ra ngoài Phạm vi: CÓ — thiếu `orders.js`, `donApp.js`, `giuCho.js`, `donThu.js` → câu hỏi 3. `routes/hoaDon.js` ngoài Phạm vi: đi qua `giaoTrenHoaDon` (trong Phạm vi).
-2. Cách ngắn hơn: không đáng kể; hai chỗ rút được (bỏ bảng lượt dùng; một lời gọi estimates nếu `total_fee` / `total_price` phân biệt) ghi ở `ke_hoach.md` mục 9, chờ chat chọn.
-3. Ca thiếu (A2, A3, B1–B4, C1, D3 / D4): đã bổ sung ở `ke_hoach.md` mục 9.
-4. Đường song song sót: nhả mã phải kiểm `ma_ahamove IS NULL` + trước `DELETE`; `danhSach` hiện `chenh` thô; `cach_nhan` ở `donApp.js:437`; chốt muộn phiên hết hạn; ba đường `taoChuyenMoi`. Đã đưa vào kế hoạch.
-5. **Lỗi thiết kế bắt được (đã sửa ở `ke_hoach.md` 3.3):** "giành mã thua → chạy không mã trong giao dịch" không làm được vì `total` + kiểm tiền tính trước `beginTransaction`
-   (`orders.js:883-1033`) → đổi thành rollback + 409 `MA_AHA_DA_HET`.
-6. **Lỗi hiển thị (đã sửa ở 3.6):** dòng "Phí giao Ahamove" ở quầy / bill đang là `shipping_fee + giam_ship` → phải là phí gốc, nếu không khách bị trừ hai lần; `phi_giao` của App giữ
-   nghĩa "phí gốc" (hợp đồng :91), mã Ahamove vào `giam[]` loại mới + `giam_aha`.
-Số dòng trích trong kế hoạch: agent kiểm khớp (chỉ `orders.js:835-856` thực là 833-855).
+A. **Dòng "Mã Ahamove −X" trên BILL IN chưa làm.** Cần sửa `client/src/utils/hoaDon.js` và `server/routes/hoaDon.js` — hai file NGOÀI Phạm vi. Dữ liệu đã sẵn (`giaoTrenHoaDon` trả `giam_aha`, ca `B3 bill` trong `thu_GIAOMA1.js` kiểm). Tiền trên bill vẫn đúng (phí khách trả = `shipping_fee`), chỉ thiếu dòng giải thích. **Đề xuất:** thêm hai file đó vào Phạm vi ở việc nhỏ kế tiếp.
+B. **Không push được.** Remote `origin/viec/GIAO-MA-1` có `e5ab82b9` (chỉ sửa `phieu.md`, +3 dòng: tên trường /api/kh — máy đã dùng đúng các tên đó), HEAD máy có ~15 commit chưa lên; hai phía lệch. Người gác cấm `git merge` và `git pull` không ff-only nên máy dừng, KHÔNG force-push, KHÔNG lách. **Cần chủ quán / chat:** gộp `e5ab82b9` vào nhánh (hoặc cho máy cherry-pick) rồi push — mọi commit của máy nằm sẵn trong HEAD cục bộ.
 
 ## Phát hiện
-- Các bài `cong_cu/thu_GIAO1.js` (:149) … đặt `AHAMOVE_BASE_URL` trỏ về một máy Ahamove giả dựng trong bài. CHƯA đọc kỹ máy giả nằm ở đâu (riêng từng bài hay dùng chung) — lúc làm thật phải đọc rồi mới quyết thêm `promo_code` vào đâu (K1).
+- `server/utils/giaoHang.js` đã ~900 dòng (> 500). Khối kho mã (`docKhoMa … nhaMa`, ~150 dòng) nên tách thành `server/utils/maAhamove.js`; phiếu không cho thêm file mới nên chưa tách. Khối này đã đặt TRƯỚC mục "Ô địa chỉ" để bài thử hợp đồng (`thu_HOPDONG_KH.js`) không quét nhầm.
+- Chưa có giao diện **xoá / vô hiệu từng mã** (chỉ thêm). Mã nhập nhầm chỉ tự "hỏng" khi Ahamove từ chối.
+- `giam_ma_ahamove` ở `/giao/bao-phi` là số "NẾU đơn đủ ngưỡng" (báo phí chưa biết giỏ) — App KH nên hiện sau khi có báo giá `giam[]`.
+- **Bản sao lưu (`backup.js`) chứa mã đầy đủ** — mã là bí mật thương mại; file sao lưu cần giữ riêng tư như các bảng tiền khác.
+- Quán giữ + voucher ship: `duocGiam` tính theo `phi_goc` (phí báo trước mã), không theo phần voucher đã bù — nếu chủ quán muốn cách tính khác thì quyết sau.
+- "Tìm lại" (huỷ chuyến cũ rồi tạo chuyến mới cùng mã) có thể khiến Ahamove tính mã hai lần — CHƯA KIỂM; nếu từ chối thì rơi nhánh `ma_hong` (quán bù).
+- Bài cũ `thu_KHMUA2.js` / `thu_GIAOTOADO1.js` chỉ được thêm trường vào danh sách trắng (luật 6.7, vẫn so BẰNG); bản mới ĐỎ trên gốc, bản cũ ĐỎ trên code mới → là bài sửa thường (luật 6.8 / 6.9), không ghi `## Bài thử cũ sửa`. `thu_UUDAI1` không đổi: chỉ sửa `orders.js` để còn MỘT chỗ gọi `tinhUuDai` (bài vẫn 88 đạt).
+- Nhật ký `HOP_DONG_API_KH.md` ghi v33 là số TẠM — chat đánh lại số khi gộp (sau XOA-TK-1 / THONG-BAO-1 / WALLET-1 / DONG-Y-1).
+
+## Bảng chỗ vá → đột biến (`viec/GIAO-MA-1/dot_bien.py`, chạy: `python3 viec/GIAO-MA-1/dot_bien.py`)
+Đối chứng (bản chưa đột biến): XANH 61 đạt · 0 hỏng. Kết quả: **35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+
+| Chỗ vá | Đột biến (tên nguyên) |
+|---|---|
+| quyền dán mã (`chiQuanLy`) | `BV-cua-dan-quyen` |
+| che mã nhân viên thường | `BV-che-ma`, `VS-che-ca-quan-ly` |
+| nhắc sắp hết (≤ 5) | `VS-sap-het-nho-hon`, `VS-sap-het-nguong-6` |
+| hạn dùng chung (hết ngày) | `VS-han-qua-ngay` |
+| giành lượt một câu + `changes` | `BV-giu-luot-dieu-kien`, `VS-giu-luot-bo-changes`, `BV-ma-het-409` |
+| giữ mã cho phiên / chốt → dùng | `BV-giu-cho-phien`, `VS-giu-khong-xet-phien`, `BV-chot-chuyen-dung` |
+| ngưỡng + công tắc | `BV-nguong`, `VS-nguong-lon-hon`, `VS-nguong-bo-cong-tac`, `BV-cong-tac-bao-phi` |
+| hết hạn trước dùng trước | `VS-het-han-truoc` |
+| nhả mã huỷ / xoá / hoàn / đã gọi xe | `BV-nha-huy`, `BV-nha-xoa`, `BV-nha-hoan`, `VS-nha-ca-da-goi-xe` |
+| mã hỏng, thử mã kế (tối đa 3) | `BV-danh-dau-hong`, `VS-hong-ca-khi-ban`, `VS-thu-4-ma` |
+| mức giảm (chênh / khai / trần / không vượt phí) | `BV-chenh-ahamove`, `VS-giam-vuot-phi`, `VS-bo-tran-phan-tram` |
+| thứ tự trừ + chế độ quán giữ | `VS-voucher-ship-truoc-ma`, `BV-quan-giu-khong-tru`, `VS-quan-du-lan-phan-giam` |
+| gọi xe: thử lại không mã, quán bù | `BV-thu-lai-khong-ma`, `VS-thu-lai-moi-loi`, `BV-ma-hong-goi-xe`, `VS-quan-bu-sai-che-do` |
+| App KH `giam_ma_ahamove` | `BV-app-giam-ma` |
+
+Lần chạy đầu 31/35 BẮT; 3 SỐNG (hạn đúng hôm nay, tắt công tắc giữa chừng, Ahamove bận lúc tạo chuyến) + 1 LẠC (tên ca) → đã thêm 3 ca thử + sửa mẫu, chạy lại đủ 35/35.
 
 ## Bộ kiểm
-- Stop hook báo đỏ 3 bài (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1) với `fatal: bad revision cbbb809..HEAD`: kho máy mây là bản NÔNG (`git rev-parse --is-shallow-repository` = true), thiếu commit gốc. Nhánh này CHỈ thêm file dưới viec/GIAO-MA-1/, không đụng code. Đã chạy `git fetch -q --unshallow origin viec/GIAO-MA-1` (chỉ tải lịch sử, không đổi file — bước 1.3 cho phép), kho hết nông; chạy lại `npm test` — kết quả ghi ngay bên dưới.
-- `npm test` sau khi kho hết nông: PASS 160 · FAIL 0 · CẢNH BÁO 1 (thoát 0) — ba bài đỏ ban đầu là do kho nông, không phải do nhánh này. CHƯA chạy `--day-du` (chưa sửa code / client).
+- `npm test`: PASS 165 · FAIL 0 · CẢNH BÁO 1 · `--day-du`: PASS 169 · FAIL 0 (dist khớp src, giả lập quầy xanh) — chạy trước khi thêm 4 ca cuối (chỉ đổi bài thử), chạy lại ở bước cổng.
+- Bài thử riêng: `thu_GIAOMA1.js` 61 đạt · `thu_KHMUA2.js` 72 · `thu_GIAOTOADO1.js` 38 · `thu_UUDAI1.js` 88 · `thu_HOPDONG_KH.js` 146 — đều 0 hỏng.
