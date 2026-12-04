@@ -31,6 +31,9 @@ DOT_BIEN = [
   # máy chủ bỏ qua mọi tin báo tiền về của SePay → màn QR không bao giờ sang Đã thanh toán
   ('VS-bo-qua-tien-ve', [(TTO, "boQua: !d.vao ? 'SePay báo tiền ra'", "boQua: d.vao ? 'SePay báo tiền ra'", 1)],
    r'✗ 04_ban_hang_ck_ma_hang \[may_tinh\] · khách chuyển khoản', 'bo'),
+  # trình duyệt bỏ proxy chết → trang không route() ra được ngoài (kịch bản 00 bắt)
+  ('BV-trinh-duyet-proxy', [(CH, "chromium.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } })", "chromium.launch()", 1)],
+   r'✗ 00_chan_mang \[may_tinh\] · trang KHÔNG route', 'bo'),
   # ── khung: mỗi phép an toàn / hợp đồng của bộ tự thử ──
   ('VS-noi-bo-tien-to', [(CH, "try { return ['127.0.0.1', 'localhost'].includes(new URL(String(u)).hostname); }",
                           "try { return /^https?:\\/\\/(127\\.0\\.0\\.1|localhost)/.test(String(u)); }", 1)], r'✗ N1 ', 'khung'),

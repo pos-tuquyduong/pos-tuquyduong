@@ -22,8 +22,11 @@ node cong_cu/tu_thu/chay.js
 
 - Nạp `cong_cu/gia_lap/chay.js` đầu tiên: phép A1 của nó từ chối chạy nếu thấy biến kết nối của máy thật. Máy chủ dựng bằng
   `main({ thuMuc })` của gia_lap — kho tạm, dữ liệu mẫu, khoá giả; xong thì xoá kho tạm.
-- `fetch` của tiến trình chỉ gọi được `127.0.0.1` / `localhost`; trình duyệt chặn mọi yêu cầu ra ngoài.
-- Ahamove là máy giả cục bộ (`ahamove_gia.js` — trước đó xoá mọi biến `AHAMOVE_ / SEPAY_ / TINGEE_ / PAYOS_ / CONG_QR / GUI_MA_KHACH`).
+- Tiến trình: `fetch` chỉ gọi được `127.0.0.1` / `localhost`; phân giải tên (`dns`, đường của `http` / `https` / `net`) chỉ cho `localhost`.
+- Trình duyệt: mỗi trang `route()` chặn yêu cầu ra ngoài; thêm proxy CHẾT `127.0.0.1:9` (miễn 127.0.0.1 / localhost) cho mọi kết nối khác —
+  preconnect phông chữ, service worker, proxy của máy. Kịch bản `00_chan_mang.js` kiểm điều này trước mọi kịch bản.
+- Ahamove là máy giả cục bộ (`ahamove_gia.js` — trước đó xoá mọi biến `AHAMOVE_ / SEPAY_ / TINGEE_ / PAYOS_ / CONG_QR / GUI_MA_KHACH` và khoá
+  App KH `KH_JWT_* / KH_HOST`).
 - Chuyển khoản: cổng QR SePay với số tài khoản + khoá webhook GIẢ (`ngan_hang_gia.js`); "khách chuyển khoản" = tin báo tiền về có
   chữ ký gửi tới chính máy chủ tự thử.
 
@@ -31,6 +34,7 @@ node cong_cu/tu_thu/chay.js
 
 | File | Màn | Khung |
 |---|---|---|
+| `00_chan_mang.js` | an toàn: trang không `route()` không ra được ngoài, máy tự thử vẫn mở | máy tính |
 | `01_dang_nhap.js` | sai mật khẩu, nhân viên, chủ quán, đăng xuất | máy tính + điện thoại |
 | `02_ban_hang_tien_mat.js` | món + topping + ghi chú + mang về, tiền mặt trả lại, In hoá đơn, In lại (LẦN 2) | máy tính + điện thoại |
 | `03_khach.js` | tạo khách, nạp gói, trừ tài khoản + đặt PIN, đổi quà → voucher, bán dùng voucher | máy tính |

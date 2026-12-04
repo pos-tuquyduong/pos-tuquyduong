@@ -60,8 +60,9 @@ async function chay() {
   const nguoi = Object.fromEntries((await may.db.query("SELECT role, username FROM pos_users WHERE username IN ('admin', 'nv_gia_lap')")).map((u) => [u.role, u.username]));
 
   const { chromium } = require('playwright');
-  // trình duyệt: mọi tên máy ngoài 127.0.0.1 / localhost phân giải thành KHÔNG CÓ — chặn cả preconnect (phông chữ), service worker, ngoài route()
-  const trinh = await chromium.launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] });
+  // trình duyệt: mọi kết nối ngoài 127.0.0.1 / localhost đi qua proxy CHẾT (cổng 9, không ai nghe) → hỏng ngay — chặn cả preconnect (phông chữ),
+  // service worker và proxy của máy (máy có proxy thì luật phân giải tên vô tác dụng: proxy tự phân giải — đã đo), ngoài route() từng trang
+  const trinh = await chromium.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } });
   const ketQua = [];   // { kb, khung, buoc: [{ ten, dat, lyDo, anh }] }
   const chi = thamSo('--chi', '');
   const tep = fs.readdirSync(path.join(__dirname, 'kich_ban')).filter((f) => /^\d+_.+\.js$/.test(f) && f.includes(chi)).sort();
