@@ -38,7 +38,7 @@ const mon = (id, ten, o) => ({ san_pham_id: id, ten, nhom_id: 1, dang_co: 0, din
 const A = mon(1, 'Trà đào', { dinh_muc: 10, dang_co: 4, can_lam: 6, mot_phan: [{ khoa: 'nl:1', luong: 20 }, { khoa: 'nl:2', luong: 30 }], toi_da: 10 });   // Đào 300/30 = 10 phần
 const B = mon(2, 'Trà vải', { dinh_muc: 5, dang_co: 4, can_lam: 1, mot_phan: [{ khoa: 'nl:1', luong: 20 }, { khoa: 'nl:4', luong: 0.02 }], toi_da: 25 });   // Sữa 0,5 / 0,02 = 25
 const C = mon(3, 'Chanh đủ', { dinh_muc: 4, dang_co: 4, can_lam: 0, mot_phan: [{ khoa: 'nl:1', luong: 10 }], toi_da: 100 });
-const D = mon(4, 'Nồi chè', { nhom_id: 2, dinh_muc: 20, dang_co: 5, can_lam: 15, me_ra: 10, mot_phan: [{ khoa: 'nl:3', luong: 100 }], toi_da: 50 });   // 15 phần → 2 nồi
+const D = mon(4, 'Nồi chè', { nhom_id: 2, dinh_muc: 20, dang_co: 5, can_lam: 15, me_ra: 10, me_ghi: 'đun 30 phút', mot_phan: [{ khoa: 'nl:3', luong: 100 }], toi_da: 50 });   // 15 phần → 2 nồi
 const E = mon(5, 'Chưa công thức', { nhom_id: 2, dinh_muc: 8, can_lam: 8, co_cong_thuc: false });
 const F = mon(6, 'Chưa mức', { dinh_muc: 0, can_lam: 0, mot_phan: [{ khoa: 'nl:1', luong: 5 }], toi_da: 200 });
 const G = mon(7, 'Nhiều cần', { dinh_muc: 20, dang_co: 0, can_lam: 20, mot_phan: [{ khoa: 'nl:1', luong: 10 }], toi_da: 100 });
@@ -110,7 +110,7 @@ async function chayMan(tep) {
     const nut = (chu, goc) => tim((e) => e.type === 'button' && chuCua(e.props.children).trim().startsWith(chu), goc)[0];
     const the = (id) => tim((e) => e.props['data-mon'] === id)[0];
     const nhom = (ten) => tim((e) => e.props['data-nhom'] === ten)[0];
-    const idTrong = (ten) => { const n = nhom(ten); return n ? duyet(n, (e) => e.props['data-mon'] != null).map((e) => e.props['data-mon']) : null; };
+    const idTrong = (ten) => { const n = nhom(ten); return n ? duyet(n, (e) => e.props['data-mon'] != null).map((e) => e.props['data-mon']) : []; };   // nhóm trống không vẽ (Đã đủ / Chưa làm được) = rỗng
     const oSo = (id) => tim((e) => e.type === 'input' && e.props.type === 'number', the(id))[0];
     return { tim, nut, the, nhom, idTrong, oSo, posts: () => globalThis.__PC.posts, loi: () => 0 };
   };
@@ -159,6 +159,7 @@ async function main() {
     const bn = L.bangNhan(D, 2, kho);
     k('B4e món nồi: 2 nồi × me_ra 10 = 20 phần → Nước cốt 2000 ml (kho 5000); so_phan 20', bn.so_phan === 20 && js(hang(bn)) === js([['Nước cốt', 2000, 5000, false]]), js(bn));
     k('B4f món nồi nhập 0 → 1 phần (100 ml), KHÔNG phải 1 nồi', L.bangNhan(D, 0, kho).so_phan === 1 && hang(L.bangNhan(D, 0, kho))[0][1] === 100, js(L.bangNhan(D, 0, kho)));
+    k('B4e2 món nồi: tiêu đề "2 nồi = 20 phần" + "1 nồi ra 10 phần" + ghi chú mẻ của chủ quán (đun 30 phút) — không mất so với màn cũ', /2 nồi = 20 phần/.test(bn.tieuDe) && /1 nồi ra 10 phần/.test(bn.tieuDe) && /đun 30 phút/.test(bn.tieuDe) && !/nồi/.test(L.bangNhan(A, 3, kho).tieuDe), bn.tieuDe);
     const bs = L.bangNhan(B, 0, kho);
     k('B4g đơn vị HIỆN: lưu 0,02 kg / he_so_doi 0,001 → hiện 20 g, kho 0,5 → 500 g (không để số đơn vị lưu)', js(hang(bs)[1]) === js(['Sữa', 20, 500, false]) && bs.dong[1].don_vi === 'g', js(bs));
 
@@ -205,7 +206,7 @@ async function main() {
     const nhapSo = (id, v) => m.oSo(id).props.onChange({ target: { value: v } });
     nhapSo(1, '11');
     k('B2e nhập 11 phần Trà đào: dòng kho ĐỎ "Thiếu Đào — kho chỉ đủ làm 10 phần"; Trà không bị nêu', /Thiếu Đào — kho chỉ đủ làm 10 phần/.test(chuCua(m.the(1))) && !/Thiếu Trà/.test(chuCua(m.the(1))), chuCua(m.the(1)));
-    const nutIn = () => m.nut('Xem phiếu & in');
+    const nutIn = () => m.tim((e) => e.type === 'button' && String(e.props.className || '').includes('kho-nut-lon'))[0];   // sau khi gửi chữ đổi "Đang gửi…"
     k('B6c thiếu / vượt → nút "Xem phiếu & in" khoá; chân "Thiếu:" nêu Đào', nutIn()?.props.disabled === true && /Thiếu: Đào/.test(chuCua(m.tim((e) => String(e.props.className || '').includes('kho-chan'))[0])), chuCua(m.tim((e) => String(e.props.className || '').includes('kho-chan'))[0]));
     nhapSo(1, '10');
     k('B6d nhập đúng 10 (= tối đa) → nút mở lại', nutIn()?.props.disabled === false, String(nutIn()?.props.disabled));
@@ -224,10 +225,12 @@ async function main() {
     k('B1m món có công thức mà chưa nhập (nhóm 2) KHÔNG có ô số, chỉ có "Vẫn làm thêm" + "Cách pha"', m2.oSo(3) === undefined && !!m2.nut('Vẫn làm thêm', m2.the(3)) && !!m2.nut('Cách pha', m2.the(3)), '');
     m2.nut('Vẫn làm thêm', m2.the(3)).props.onClick();
     k('B1n bấm "Vẫn làm thêm" ở Chanh đủ → đặt số 1, món LÊN nhóm Cần làm và rời nhóm Đã đủ', m2.idTrong('can_lam').includes(3) && !m2.idTrong('da_du').includes(3) && m2.oSo(3)?.props.value === '1', js([m2.idTrong('can_lam'), m2.idTrong('da_du')]));
-    k('B1o "Đã đủ" mỗi dòng nêu "có x/định mức" (Chanh đủ: có 4/4)', /có 4\/4/.test(chuCua(m.the(3))), chuCua(m.the(3)));
+    const mDu = await chay(true);
+    k('B1o "Đã đủ" mỗi dòng nêu "có x/định mức" (Chanh đủ: có 4/4)', /có 4\/4/.test(chuCua(mDu.the(3))), chuCua(mDu.the(3)));
 
     });
     await thu('B1p–B1r', async () => {
+    const m = await chay(true);   // mỗi lần dựng ghi đè bộ hook dùng chung → mỗi nhóm ca dựng màn riêng của mình
     k('B1p "Chưa làm được": nêu lý do từng món ("Chưa có công thức" · "Chưa đặt mức cần giữ")', /Chưa có công thức/.test(chuCua(m.the(5))) && /Chưa đặt mức cần giữ/.test(chuCua(m.the(6))), js([chuCua(m.the(5)), chuCua(m.the(6))]));
     const nCt = m.nut('Thêm công thức', m.the(5)), nMuc = m.nut('Đặt mức', m.the(6));
     k('B1q quản lý / chủ: có nút tới Món & công thức và Định mức; bấm mở đúng tab (sp · dm)', (nCt?.props.onClick(), nMuc?.props.onClick(), js(tabs) === js(['sp', 'dm'])), js(tabs));
@@ -236,6 +239,8 @@ async function main() {
 
     });
     await thu('B4h–j', async () => {
+    const m = await chay(true);
+    m.oSo(1).props.onChange({ target: { value: '10' } });
     const moHop = (id) => { const h = m.nut('Công thức & cách pha', m.the(id)); h.props.onClick({ stopPropagation() {} }); return m.tim((e) => e.type && e.type.name === 'HopCachPha')[0]; };
     const hop = moHop(1);
     k('B4h bấm "Công thức & cách pha" mở hộp với bảng NHÂN theo số đang nhập (Trà đào 10 phần: Trà 200 · Đào 300) và bước của món', !!hop && js(hop.props.bang?.dong?.map((d) => [d.ten, d.can])) === js([['Trà', 200], ['Đào', 300]]) && hop.props.mon?.buoc?.length === 2, js(hop?.props.bang));
