@@ -318,11 +318,11 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 - `npm test -- --day-du`: ĐẾM PASS 164 · FAIL 0 · CẢNH BÁO 1 — ✓ Qua hết.
 - `node tu_chay/cong.js chay . 29a5dc41^ HEAD viec/GIAO-MA-TAI-1`: ✓ CỔNG CHẠY ĐẠT
 - GIT: `git log --oneline -2` → `3ebf6032 GIAO-MA-TAI-1: bao cao 7 muc, nghiem thu, bai hoc` · `5eef7293 GIAO-MA-TAI-1: soat bao mat — DAT (0 lo hong)`
-HEAD ĐÃ KIỂM: 3ebf6032
+HEAD ĐÃ KIỂM: cbab8d07
 
 ## Chat bàn 45 soát lần cuối (04.12)
 - Gộp main 4548dd81 (sau NGHI-LE-1 #141): xung đột hợp đồng + dist. Hợp đồng đánh lại v27 → **v28** (PHIEN_BAN, khối máy đọc, nhật ký, mục mã lỗi); ca K9 của thu_GIAOMATAI1 sửa theo số mới; dist dựng lại.
 - Chạy lại: thu_GIAOMATAI1 59 · 0; thu_NGHILE1 159 · 0; thu_HOPDONG_KH 124 · 0.
 - --day-du: PASS 164 · FAIL 1 · CẢNH BÁO 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
 - Ca K9 đổi thành PHIEN_BAN ≥ 28 (bằng cứng 28 làm đỏ khi việc sau tăng số — như E1 của NGHI-LE-1). dot_bien.py chưa chạy lại sau khi đổi ca K9.
-HEAD ĐÃ KIỂM: 4a4d0303
+HEAD ĐÃ KIỂM: cbab8d07
