@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 27
+PHIEN_BAN: 29
 NGAY: 2026-12-03
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -29,7 +29,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /dang-nhap/mat-khau` | không | `{ sdt, mat_khau }` — xem "Ghi chú v22" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh }` (như xác minh) |
 | `GET /hang` | không | — | `data[] { id, ten, phan_tram, phan_tram_nhom_dac_biet, chi_cap, goi[] { so_thang, gia }, thu_bac, gia_the, thu_tu, quyen_loi[] }` — hạng đang bật, xếp theo `thu_bac` (v10 — xem "Ghi chú v10"; `quyen_loi` v13) |
 | `GET /gio-vang` | không | — | `dang_chay, bat_dau, ket_thuc, phan_tram, mon[]` (mã món = `ma` của `/menu`) — xem "Giờ vàng". **Không có suất** (POS không đếm suất) |
-| `GET /gio-hoat-dong` | không | — | `bay_gio, dang_mo, nhan_don, hom_nay { mo, dong } \| null, mo_lai_luc \| null, thong_bao, lich_tuan[] { thu, mo, dong, nghi }, ngay_nghi[] { ngay, ly_do }` — xem "Giờ hoạt động" |
+| `GET /gio-hoat-dong` | không | — | `bay_gio, dang_mo, nhan_don, hom_nay { mo, dong } \| null, mo_lai_luc \| null, thong_bao, lich_tuan[] { thu, mo, dong, nghi }, ngay_nghi[] { ngay, ly_do }, bao_nghi` — xem "Giờ hoạt động" |
 | `GET /chuong-trinh` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, mo_ta, loai, dang_bat }` — chương trình đặc biệt đang bật và trong thời gian chạy; xem "Ghi chú v9" |
 | `GET /quang-cao` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `bay_gio, data[] { id, chu_dai, tieu_de, phu, chu_nut, dich, ma_mon, tu_gio, den_gio, uu_tien }` — dải quảng cáo + banner Trang chủ hôm nay; xem "Ghi chú v16" |
 | `GET /goi-nap` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, tra, vao }` — gói nạp đang bật, thứ tự quầy; xem "Ghi chú v17" |
@@ -51,12 +51,12 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /nhan-ma-bill` | có | `{ ma }` | kết quả nhận ưu đãi khách mới |
 | `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
-| `GET /danh-gia` | có | — | `moi` — `null` hoặc `{ link, cau_moi, moi_luc, het_han, da_mo }`; xem "Ghi chú v27" |
-| `POST /danh-gia/mo` | có | — (khách luôn lấy từ token; không gửi SĐT / mã nào) | `link` — xem "Ghi chú v27" |
+| `GET /danh-gia` | có | — | `moi` — `null` hoặc `{ link, cau_moi, moi_luc, het_han, da_mo }`; xem "Ghi chú v29" |
+| `POST /danh-gia/mo` | có | — (khách luôn lấy từ token; không gửi SĐT / mã nào) | `link` — xem "Ghi chú v29" |
 | `POST /danh-gia/da-danh-gia` | có | — | — (thẻ đánh giá biến mất, không mời lại) |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
 
-### Ghi chú v27 — mời đánh giá Google Maps (DANH-GIA-1, chủ quán 28.10 · 03.12; MẶC ĐỊNH TẮT — App làm ở việc KH-GOOGLE-1, khi chủ quán bật)
+### Ghi chú v29 — mời đánh giá Google Maps (DANH-GIA-1, chủ quán 28.10 · 03.12; MẶC ĐỊNH TẮT — App làm ở việc KH-GOOGLE-1, khi chủ quán bật)
 - Công tắc, link Google, "mời sau N giờ" (mặc định 2), "mỗi khách tối đa 1 lần / N ngày" (mặc định 90) và câu mời do chủ quán cài ở POS (Quản lý › Đánh giá Google). App KHÔNG có cài đặt nào, KHÔNG đọc / trả lời đánh giá Google, KHÔNG tặng quà / điểm / voucher đổi đánh giá.
 - `GET /danh-gia` (token) → `moi`: `null` (đang TẮT · khách chưa có lời mời · đã bấm "đã đánh giá" · hết hạn · đơn đã huỷ / hoàn) hoặc `{ link, cau_moi, moi_luc, het_han, da_mo }`:
   `link` = link "Xin đánh giá" của Google (chỉ https://g.page/… hoặc https://search.google.com/local/writereview… — POS đã kiểm), `cau_moi` = chữ quán soạn (App hiện nguyên văn),
@@ -111,7 +111,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **Trần lượt:** `dia-chi` ≤ 60 lần / phút mỗi khách và ≤ 300 / phút mỗi IP; `bao-phi` ≤ 20 lần / giờ mỗi khách và ≤ 60 / giờ mỗi IP — vượt →
   429 `QUA_NHIEU_LAN` (App chỉ gọi `dia-chi` khi khách ngừng gõ ~0,4 s, chỉ gọi `bao-phi` khi khách bấm "Tính phí").
 - **Lỗi báo phí** (cùng quầy): `AHAMOVE_CHUA_CAI` 503 · `NGOAI_GIO_GIAO` 400 · `CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 ·
-  `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 (quá `km_toi_da`) · `AHAMOVE_PHI_0` 502 (bấm Tính phí lại) · `AHAMOVE_LOI` 502.
+  `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 (quá `km_toi_da`) · `AHAMOVE_PHI_0` 502 (bấm Tính phí lại) · `AHAMOVE_LOI` 502 ·
+  `AHAMOVE_KHOA_SAI` 502 (v28 — khoá Ahamove của quán sai / hết hạn: lỗi phía quán, khách bấm lại không được; App hiện nguyên `error`).
   Đặt đơn thêm: `GIAO_THIEU_NGUOI_NHAN` 400. `CHUA_GIAO` không còn trả (từ v23).
 - **Theo dõi** — `giao` trong `/don`, `/don/:ma`: `null` (đơn nhận tại quán) hoặc `{ trang_thai, dia_chi, phi, tai_xe, cap_nhat_luc }`.
   `phi` = phí giao khách trả (sau voucher ship). `tai_xe` = `{ ten, sdt, bien_so }` từ lúc có tài xế, trước đó `null`. `cap_nhat_luc` = giờ VN bước
@@ -402,9 +403,12 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   `ket_thuc` `null`, `phan_tram` 0, `mon` `[]`.
 - **Giờ hoạt động:** `bay_gio` = giờ VN của máy chủ (App lấy "bây giờ" ở đây). `dang_mo` = quán đang mở THẬT theo lịch; `nhan_don` = còn nhận
   đơn App (đã trừ "ngừng nhận đơn trước giờ đóng N phút"; ca sau mở đúng lúc / trước khi ca này đóng VÀ đóng muộn hơn — vd chưa cài lịch — thì tính theo giờ đóng của cả chuỗi) — KH-MUA-1 chặn theo `nhan_don`. `hom_nay` = ca đang mở, không thì ca bắt đầu
-  hôm nay; `dong` là giờ đóng thật (qua nửa đêm thì là ngày hôm sau; ca sau nối liền / chồng lên thì là giờ đóng của cả chuỗi — cùng mốc `nhan_don` dùng); chưa cài lịch / nghỉ → `null`. `mo_lai_luc` chỉ có khi `dang_mo:
+  hôm nay; `dong` là giờ đóng thật (qua nửa đêm thì là ngày hôm sau; ca sau nối liền / chồng lên thì là giờ đóng của cả chuỗi — cùng mốc `nhan_don` dùng); chưa cài lịch / nghỉ → `null` (trừ khi hôm nay là ngày giờ đặc biệt của quầy: có `hom_nay` dù chưa cài lịch tuần). `mo_lai_luc` chỉ có khi `dang_mo:
   false`. `thong_bao` = câu ngoài giờ đã điền giờ mở lại (không tìm được giờ mở lại → điền `(chưa có lịch)`); đang mở → `''`. `thu` 2–7 = Thứ Hai–Thứ Bảy, 8 = Chủ nhật; `mo / dong` dạng
-  `HH:mm`, `null` khi nghỉ hoặc chưa cài lịch. `ngay_nghi` chỉ gồm ngày từ hôm nay trở đi. Chưa cài gì → mở cả ngày, `thong_bao` rỗng.
+  `HH:mm`, `null` khi nghỉ hoặc chưa cài lịch. `ngay_nghi` chỉ gồm ngày từ hôm nay trở đi — kỳ nghỉ nhiều ngày ("từ – đến" của quầy, v27) được bung thành TỪNG NGÀY cùng dạng cũ `{ ngay, ly_do }`, xếp theo ngày, mỗi ngày một lần. Chưa cài gì → mở cả ngày, `thong_bao` rỗng.
+  `dang_mo` / `nhan_don` / `hom_nay` / `mo_lai_luc` đã tính cả ngày nghỉ "từ – đến" và ngày giờ đặc biệt (mở muộn / đóng sớm) của quầy — App không phải tự tính.
+  `bao_nghi` (v27) = câu báo kỳ nghỉ SẮP TỚI đã điền sẵn (vd "Quán nghỉ Tết từ 28/01 đến 03/02 — hẹn gặp lại!"): có khi kỳ nghỉ bắt đầu trong 1…N ngày tới (kỳ = các ngày nghỉ liền nhau, gộp cả dòng cũ mỗi ngày một dòng)
+  (N = Cài đặt "Báo trước", mặc định 3, 0 = tắt); kỳ nghỉ đang diễn ra / không có kỳ nào trong N ngày / câu để trống → `''` (App hiện thì hiện khi khác `''`). Đang nghỉ kỳ A mà kỳ B (cách kỳ A ít nhất một ngày mở) bắt đầu trong N ngày tới thì vẫn báo kỳ B.
   Quầy KHÔNG bị chặn theo giờ hoạt động.
 
 ## Mã lỗi
@@ -421,7 +425,7 @@ Mua thẻ (v13): `NHIEU_THE` 400 · `HANG_CHI_CAP` 400 · `GOI_HANG_KHONG_BAN` 4
 Nạp + chỉ tiền thật (v17): `THE_KHONG_TRA_VI` 400 · `NAP_KHONG_GOP` 400 · `NAP_CHI_TIEN_MAT_QR` 400 · `GOI_NAP_KHONG_CO` 400.
 Topping (v20): `TOPPING_KHONG_CHO_MON` 400 · `TOPPING_SO_PHAN` 400 · `TOPPING_KHONG_BAN_RIENG` 400.
 Giao (v23): `BAO_PHI_KHONG_HOP_LE` 400 · `BAO_PHI_DA_DUNG` 400 · `BAO_PHI_HET_HAN` 400 · `GIAO_THIEU_NGUOI_NHAN` 400 · `AHAMOVE_CHUA_CAI` 503 · `NGOAI_GIO_GIAO` 400 ·
-`CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502.
+`CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502 · `AHAMOVE_KHOA_SAI` 502 (v27).
 `CHUA_GIAO` (v5) không còn trả từ v23.
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
@@ -445,7 +449,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   - (NAP-2 đã xong ở v17 — KH-NAP-1: `GET /goi-nap`, `GET /vi` lên bảng cửa; `POST /nap`, `GET /nap/:ma` BỎ, thay bằng dòng nạp trong `POST /don`.
     `GET /vi` loại `qua_chao_mung` / `qua_het_han` thêm cùng QUA-1.)
   - (TOPPING-1 đã xong ở v20: ghi chú nhanh theo TỪNG món nằm trong `/menu` `ghi_chu_nhanh[]` — BỎ cửa `GET /ghi-chu-nhanh`; `ghi_chu` của dòng giỏ có từ v5.)
-- Đánh giá Google: ĐÃ XONG ở v27 (3 cửa `/danh-gia`, xem "Ghi chú v27"); đọc / trả lời đánh giá bằng API Google KHÔNG làm.
+- Đánh giá Google: ĐÃ XONG ở v29 (3 cửa `/danh-gia`, xem "Ghi chú v29"); đọc / trả lời đánh giá bằng API Google KHÔNG làm.
 - **ĐÃ HẸN — App iPhone (KH-IOS), chủ quán chốt 01.12.2026 17:20 ("1a 2a 3a", thư `TRA_LOI_POS_01122026c.md`). Tên dưới đây là tên CHỐT: máy POS làm ĐÚNG
   tên này; App KH / App iPhone làm trước theo mục này (POS giả). Ba việc làm trên nhánh riêng, gộp sớm nhất tối CN 06.12; mỗi việc gộp thì chuyển lên bảng cửa,
   lấy PHIEN_BAN KẾ TIẾP (sau v26), ghi nhật ký. Mã lỗi dùng lại mã có sẵn trong `loi.js` khi cùng tình huống. Mỗi việc có công tắc tắt trong Cài đặt POS:
@@ -479,14 +483,14 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 27,
+  "phien_ban": 29,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
     { "pt": "POST", "duong": "/dang-nhap/xac-minh", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh"] },
     { "pt": "GET", "duong": "/hang", "token": false, "tra": ["data[].id", "data[].ten", "data[].phan_tram", "data[].phan_tram_nhom_dac_biet", "data[].chi_cap", "data[].goi[].so_thang", "data[].goi[].gia", "data[].thu_bac", "data[].gia_the", "data[].thu_tu", "data[].quyen_loi"] },
     { "pt": "GET", "duong": "/gio-vang", "token": false, "tra": ["dang_chay", "bat_dau", "ket_thuc", "phan_tram", "mon"] },
-    { "pt": "GET", "duong": "/gio-hoat-dong", "token": false, "tra": ["bay_gio", "dang_mo", "nhan_don", "hom_nay", "mo_lai_luc", "thong_bao", "lich_tuan[].thu", "lich_tuan[].mo", "lich_tuan[].dong", "lich_tuan[].nghi", "ngay_nghi"] },
+    { "pt": "GET", "duong": "/gio-hoat-dong", "token": false, "tra": ["bay_gio", "dang_mo", "nhan_don", "hom_nay", "mo_lai_luc", "thong_bao", "lich_tuan[].thu", "lich_tuan[].mo", "lich_tuan[].dong", "lich_tuan[].nghi", "ngay_nghi", "bao_nghi"] },
     { "pt": "GET", "duong": "/chuong-trinh", "token": false, "tra": ["data[].ma", "data[].ten", "data[].mo_ta", "data[].loai", "data[].dang_bat"] },
     { "pt": "GET", "duong": "/quang-cao", "token": false, "tra": ["bay_gio", "data[].id", "data[].chu_dai", "data[].tieu_de", "data[].phu", "data[].chu_nut", "data[].dich", "data[].ma_mon", "data[].tu_gio", "data[].den_gio", "data[].uu_tien"] },
     { "pt": "GET", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.qr", "khach.hang.id", "khach.hang.ten", "khach.hang.phan_tram", "khach.hang.phan_tram_nhom_dac_biet", "khach.hang.het_han", "khach.so_du_vi", "khach.co_mat_khau", "khach.co_pin"] },
@@ -530,7 +534,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "THE_KHONG_TRA_VI", "NAP_KHONG_GOP", "NAP_CHI_TIEN_MAT_QR", "GOI_NAP_KHONG_CO",
     "TOPPING_KHONG_CHO_MON", "TOPPING_SO_PHAN", "TOPPING_KHONG_BAN_RIENG",
     "BAO_PHI_KHONG_HOP_LE", "BAO_PHI_DA_DUNG", "BAO_PHI_HET_HAN", "GIAO_THIEU_NGUOI_NHAN", "AHAMOVE_CHUA_CAI", "NGOAI_GIO_GIAO", "CHUA_CAI_DIEM_LAY",
-    "DIA_CHI_PHAI_CHON_GOI_Y", "GOI_Y_KHONG_CO", "DIA_CHI_TRONG", "QUA_KHOANG_CACH", "AHAMOVE_PHI_0", "AHAMOVE_LOI",
+    "DIA_CHI_PHAI_CHON_GOI_Y", "GOI_Y_KHONG_CO", "DIA_CHI_TRONG", "QUA_KHOANG_CACH", "AHAMOVE_PHI_0", "AHAMOVE_LOI", "AHAMOVE_KHOA_SAI",
     "MAT_KHAU_SAI", "MAT_KHAU_YEU", "MAT_KHAU_TRUNG_SDT", "CAN_MAT_KHAU_CU", "CAN_PIN_CU"]
 }
 ```
@@ -631,4 +635,6 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v25 · 30.11.2026 · ANH-MON-2 (chat bàn 43 ghép sau TOPPING-2 v24 → v25): `GET /toi` thêm `khach.co_pin` (true / false — khách đã đặt PIN chưa; không trả PIN / băm); ảnh món quầy thu tối đa 1000 × 1000, máy chủ nhận ≤ 200 KB
   (trước 400 × 400 / 120 KB) — ảnh 400 cũ vẫn hợp lệ. Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường. App v23 chạy nguyên. Xem "Ghi chú v25".
 - v26 · 01.12.2026 · GIAO-TOA-DO-1: `POST /giao/bao-phi` thêm `toa_do` (`{ lat, lng }` hoặc `null`) = điểm Ahamove dùng tính km và gọi xe — App hiện "Xem chỗ ghim" khi khác `null`, không lưu. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v23–v25 chạy nguyên. Xem "Ghi chú v26". (Máy ghi v25 theo main 7e14544; ANH-MON-2 gộp trước (#122) → chat bàn 44 đổi thành v26 lúc ghép.)
-- v27 · 03.12.2026 · DANH-GIA-1: mời đánh giá Google Maps (mặc định TẮT) — 3 cửa mới `GET /danh-gia`, `POST /danh-gia/mo`, `POST /danh-gia/da-danh-gia` (token khách; khách luôn từ token, không nhận SĐT / mã nào); POS giữ cài đặt, bảng lời mời và luật mời (bước 063). Không xoá / đổi tên trường, không mã lỗi mới (`KHONG_TIM_THAY`) — App v26 chạy nguyên. "Đã hẹn" Đánh giá Google chuyển lên bảng cửa. Xem "Ghi chú v27".
+- v27 · 03.12.2026 · NGHI-LE-1: `GET /gio-hoat-dong` thêm `bao_nghi` (chuỗi: câu báo kỳ nghỉ bắt đầu trong N ngày tới, `''` khi không báo). Quầy thêm nghỉ "từ ngày – đến ngày" và ngày giờ đặc biệt (mở muộn / đóng sớm): máy chủ tính vào `dang_mo` / `nhan_don` / `hom_nay` / `mo_lai_luc`, `ngay_nghi` bung từng ngày dạng cũ `{ ngay, ly_do }`. Không xoá / đổi tên trường, không cửa mới, không mã lỗi mới — App v18–v26 chạy nguyên (App hiện `bao_nghi` khi khác rỗng: báo App KH bằng thư).
+- v28 · 04.12.2026 · GIAO-MA-TAI-1 (chat bàn 45 ghép sau NGHI-LE-1 v27 → v28): mã lỗi MỚI `AHAMOVE_KHOA_SAI` 502 ở `POST /giao/bao-phi` (gợi ý địa chỉ `GET /giao/dia-chi` dùng khoá gợi ý riêng — không ra mã này) — khoá / tài khoản Ahamove của QUÁN sai hoặc hết hạn (trước đây ra `AHAMOVE_LOI` "Ahamove không nhận địa chỉ này"). Thân vẫn đúng `{ error, code }`. Báo phí Ahamove trả thiếu số nay ra `AHAMOVE_LOI` với chữ "Máy chủ Ahamove đang bận…" (mã cũ, chữ khác); lỗi máy chủ quán lúc báo phí ra 500 `LOI_MAY_CHU` (mã sẵn có). Không xoá / đổi tên trường, không cửa mới — App v26 chạy nguyên (mã lạ thì hiện nguyên `error`). Quầy tự gộp lỗi Ahamove của App thành cảnh báo ở quầy — App không cần gửi gì.
+- v29 · 04.12.2026 · DANH-GIA-1 (chat bàn 45 ghép sau GIAO-MA-TAI-1 v28 → v29): mời đánh giá Google Maps (mặc định TẮT) — 3 cửa mới `GET /danh-gia`, `POST /danh-gia/mo`, `POST /danh-gia/da-danh-gia` (token khách; khách luôn từ token, không nhận SĐT / mã nào); POS giữ cài đặt, bảng lời mời và luật mời (bước 063). Không xoá / đổi tên trường, không mã lỗi mới (`KHONG_TIM_THAY`) — App v26 chạy nguyên. "Đã hẹn" Đánh giá Google chuyển lên bảng cửa. Xem "Ghi chú v27".

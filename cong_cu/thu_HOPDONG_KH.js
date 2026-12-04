@@ -161,14 +161,14 @@ async function main() {
   k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
     ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
     `${ghiV25.length} · ${ghiV21.length}`);
-  // v27 (DANH-GIA-1): 3 cửa đánh giá Google (token: true, đủ trường), mục "Ghi chú v27", nhật ký có dòng v27, tên cũ ở "Đã hẹn" đã bỏ
+  // v29 (DANH-GIA-1 — viết v27, đánh lại v29 khi ghép sau NGHI-LE-1 v27 + GIAO-MA-TAI-1 v28): 3 cửa đánh giá Google (token: true, đủ trường), mục "Ghi chú v29", nhật ký có dòng v29, tên cũ ở "Đã hẹn" đã bỏ
   const cuaDG = { 'GET /danh-gia': ['moi.link', 'moi.cau_moi', 'moi.moi_luc', 'moi.het_han', 'moi.da_mo'], 'POST /danh-gia/mo': ['link'], 'POST /danh-gia/da-danh-gia': [] };
   const thieuV27 = Object.entries(cuaDG).flatMap(([t, tra]) => {
     const c = HD.cua.find((x) => ten(x) === t);
     return !c ? [t] : [...(c.token !== true ? [t + ' token'] : []), ...tra.filter((f) => !(c.tra || []).includes(f)).map((f) => `${t} ${f}`)];
   });
-  k('v27: 3 cửa đánh giá Google đúng token + đủ trường; có mục "Ghi chú v27" + dòng nhật ký v27; "Đã hẹn" không còn tên loi-moi-danh-gia; PHIEN_BAN ≥ 27',
-    thieuV27.length === 0 && /### Ghi chú v27/.test(md) && /^- v27 ·/m.test(cat(md, '## Nhật ký')) && !cat(md, '## Đã hẹn').includes('loi-moi-danh-gia') && HD.phien_ban >= 27, thieuV27.join(', '));
+  k('v29: 3 cửa đánh giá Google đúng token + đủ trường; có mục "Ghi chú v29" + dòng nhật ký v29 DANH-GIA-1; "Đã hẹn" không còn tên loi-moi-danh-gia; PHIEN_BAN ≥ 29',
+    thieuV27.length === 0 && /### Ghi chú v29 — mời đánh giá/.test(md) && /^- v29 · [^\n]*DANH-GIA-1/m.test(cat(md, '## Nhật ký')) && !cat(md, '## Đã hẹn').includes('loi-moi-danh-gia') && HD.phien_ban >= 29, thieuV27.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
