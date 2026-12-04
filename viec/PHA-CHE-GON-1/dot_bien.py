@@ -31,12 +31,14 @@ DOT_BIEN = [
   ('BV-TU-DIEN', [(PC, "setChon(tuDien(r.mon));", "setChon({});", 1)], r'✗ B3c'),
   # ── Phân nhóm ──
   ('VS-NHOM-MUC-NOI', [(PG, "else if (!(m.dinh_muc > 0)) r.chuaLam", "else if (!(m.dinh_muc >= 0)) r.chuaLam", 1)], r'✗ B1[afh]'),
-  ('VS-NHOM-NHAP-BO', [(PG, "else if (m.can_lam > 0 || soDang(chon, m) > 0) r.canLam.push(m);", "else if (m.can_lam > 0) r.canLam.push(m);", 1)], r'✗ B1c'),
-  ('VS-NHOM-CAN-LAM-BO', [(PG, "else if (m.can_lam > 0 || soDang(chon, m) > 0) r.canLam.push(m);", "else if (soDang(chon, m) > 0) r.canLam.push(m);", 1)], r'✗ B1a'),
-  ('VS-NHOM-DAT-0-RA', [(PG, "else if (m.can_lam > 0 || soDang(chon, m) > 0) r.canLam.push(m);", "else if ((m.can_lam > 0 && chon[m.san_pham_id] === undefined) || soDang(chon, m) > 0) r.canLam.push(m);", 1)], r'✗ B1e'),
+  ('VS-NHOM-NHAP-BO', [(PG, "m.can_lam > 0 || soDang(chon, m) > 0 || chon[m.san_pham_id] === '')", "m.can_lam > 0 || chon[m.san_pham_id] === '')", 1)], r'✗ B1c'),
+  ('VS-NHOM-CAN-LAM-BO', [(PG, "m.can_lam > 0 || soDang(chon, m) > 0 || chon[m.san_pham_id] === '')", "soDang(chon, m) > 0 || chon[m.san_pham_id] === '')", 1)], r'✗ B1a'),
+  ('VS-NHOM-DAT-0-RA', [(PG, "m.can_lam > 0 || soDang(chon, m) > 0 || chon[m.san_pham_id] === '')", "(m.can_lam > 0 && chon[m.san_pham_id] === undefined) || soDang(chon, m) > 0 || chon[m.san_pham_id] === '')", 1)], r'✗ B1e'),
   ('VS-NHOM-LY-DO-DAO', [(PG, "if (!m.co_cong_thuc) r.chuaLam.push({ m, lyDo: 'cong_thuc' });\n    else if (!(m.dinh_muc > 0)) r.chuaLam.push({ m, lyDo: 'muc' });",
                           "if (!(m.dinh_muc > 0)) r.chuaLam.push({ m, lyDo: 'muc' });\n    else if (!m.co_cong_thuc) r.chuaLam.push({ m, lyDo: 'cong_thuc' });", 1)], r'✗ B1f'),
   ('VS-NHOM-CONG-THUC-BO', [(PG, "if (!m.co_cong_thuc) r.chuaLam.push({ m, lyDo: 'cong_thuc' });\n    else if", "if (false) r.chuaLam.push({ m, lyDo: 'cong_thuc' });\n    else if", 1)], r'✗ B1[afh]'),
+  ('BV-O-RONG-GIU-NHOM', [(PG, " || chon[m.san_pham_id] === '') r.canLam.push(m);", ") r.canLam.push(m);", 1)], r'✗ B1(d2|u)'),
+  ('VS-O-RONG-MOI-MON', [(PG, "chon[m.san_pham_id] === '')", "chon[m.san_pham_id] === undefined)", 1)], r'✗ B1[a-z0-9]+ '),
   ('VS-XEP-TANG-DAN', [(PG, "r.canLam.sort((a, b) => b.can_lam - a.can_lam);", "r.canLam.sort((a, b) => a.can_lam - b.can_lam);", 1)], r'✗ B1[aj]'),
   ('BV-XEP', [(PG, "  r.canLam.sort((a, b) => b.can_lam - a.can_lam);\n", "", 1)], r'✗ B1[aj]'),
   # ── Thiếu nguyên liệu nào ──
@@ -78,6 +80,7 @@ DOT_BIEN = [
   ('VS-THANH-NGUOC', [(PC, "Math.round((m.dang_co / m.dinh_muc) * 100)", "Math.round((m.dinh_muc / m.dang_co) * 100)", 1)], r'✗ B2d'),
   ('VS-DANG-CO-DAO', [(PC, "Đang có {so(m.dang_co)} / Mức cần giữ {so(m.dinh_muc)}", "Đang có {so(m.dinh_muc)} / Mức cần giữ {so(m.dang_co)}", 1)], r'✗ B2a'),
   ('VS-KHO-KHONG-DO', [(PC, "{ten.length > 0\n", "{ten.length > 99\n", 1)], r'✗ B2e'),
+  ('BV-KHO-HET-DO', [(PC, "          : m.toi_da === 0\n            ? <div className=\"kho-pc-kho kho-am\">Kho chưa đủ làm phần nào</div>\n            : m.toi_da > 0 &&", "          : m.toi_da > 0 &&", 1)], r'✗ B2h'),
   ('VS-NOI-KHONG-QUY-PHAN', [(PC, "{m.me_ra ? ` = ${so(soGuiCua(m, n))} phần` : ''}", "{''}", 1)], r'✗ B2b'),
   # ── Màn · hộp công thức ──
   ('VS-HOP-KHONG-BANG', [(PC, "bang={bangNhan(monHop, soDang(chon, monHop), kho)}", "bang={null}", 1)], r'✗ B4[hi]'),

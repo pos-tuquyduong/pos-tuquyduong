@@ -113,7 +113,7 @@ async function chayMan(tep) {
     const nhom = (ten) => tim((e) => e.props['data-nhom'] === ten)[0];
     const idTrong = (ten) => { const n = nhom(ten); return n ? duyet(n, (e) => e.props['data-mon'] != null).map((e) => e.props['data-mon']) : []; };   // nhóm trống không vẽ (Đã đủ / Chưa làm được) = rỗng
     const oSo = (id) => tim((e) => e.type === 'input' && e.props.type === 'number', the(id))[0];
-    return { tim, nut, the, nhom, idTrong, oSo, posts: () => globalThis.__PC.posts, loi: () => 0 };
+    return { tim, nut, the, nhom, idTrong, oSo, posts: () => globalThis.__PC.posts };
   };
 }
 const tra = (u) => (/\/kho\/cach-pha/.test(u) ? CACH_PHA : u.startsWith('/kho/pha-che') ? PHA_CHE : {});
@@ -134,7 +134,8 @@ async function main() {
     k('B1a cần làm > 0 + công thức + định mức > 0 → nhóm 1, xếp cần làm GIẢM DẦN (20 · 15 · 6 · 1 → Nhiều cần, Nồi chè, Trà đào, Trà vải)', js(ids(g0.canLam)) === js([7, 4, 1, 2]), js(ids(g0.canLam)));
     k('B1b cần làm 0 + số 0 → nhóm 2 "Đã đủ" (chỉ Chanh đủ)', js(ids(g0.daDu)) === js([3]), js(ids(g0.daDu)));
     k('B1c cần làm 0 mà đang nhập số > 0 → nhóm 1 (ca "Vẫn làm thêm": đặt 1)', js(ids(chia({ 3: '1' }).canLam)) === js([7, 4, 1, 2, 3]) && !ids(chia({ 3: '1' }).daDu).includes(3), js(ids(chia({ 3: '1' }).canLam)));
-    k('B1d cần làm 0, số nhập 0 → vẫn Đã đủ (số "0" chữ và ô rỗng đều tính 0)', js(ids(chia({ 3: '0' }).daDu)) === js([3]) && js(ids(chia({ 3: '' }).daDu)) === js([3]));
+    k('B1d cần làm 0, số nhập "0" (chữ số 0, hoặc không có khoá) → vẫn Đã đủ', js(ids(chia({ 3: '0' }).daDu)) === js([3]) && js(ids(chia({}).daDu)) === js([3]));
+    k('B1d2 ô nhập đang RỖNG (người dùng xoá để gõ lại số khác) → thẻ ở nguyên nhóm 1, không nhảy sang Đã đủ giữa lúc gõ (soát vòng 1, lỗi 1)', js(ids(chia({ 3: '' }).canLam)) === js([7, 4, 1, 2, 3]) && !ids(chia({ 3: '' }).daDu).includes(3), js(ids(chia({ 3: '' }).canLam)));
     k('B1e cần làm > 0 mà người dùng đặt số 0 → VẪN nhóm 1 (không rơi khỏi danh sách khi bấm −)', ids(chia({ 1: '0' }).canLam).includes(1));
     const ch = chia({}).chuaLam;
     k('B1f định mức 0 (có công thức) → nhóm 3 lý do "muc"; không công thức → lý do "cong_thuc" (kể cả định mức > 0)',
@@ -237,9 +238,18 @@ async function main() {
     k('B1m món có công thức mà chưa nhập (nhóm 2) KHÔNG có ô số, chỉ có "Vẫn làm thêm" + "Cách pha"', m2.oSo(3) === undefined && !!m2.nut('Vẫn làm thêm', m2.the(3)) && !!m2.nut('Cách pha', m2.the(3)), '');
     m2.nut('Vẫn làm thêm', m2.the(3)).props.onClick();
     k('B1n bấm "Vẫn làm thêm" ở Chanh đủ → đặt số 1, món LÊN nhóm Cần làm và rời nhóm Đã đủ', m2.idTrong('can_lam').includes(3) && !m2.idTrong('da_du').includes(3) && m2.oSo(3)?.props.value === '1', js([m2.idTrong('can_lam'), m2.idTrong('da_du')]));
+    m2.oSo(3).props.onChange({ target: { value: '' } });
+    k('B1u mount: "Vẫn làm thêm" rồi xoá ô số (backspace → rỗng): thẻ VẪN ở Cần làm và ô số còn đó để gõ tiếp; gõ lại 4 → vẫn đó', m2.idTrong('can_lam').includes(3) && !!m2.oSo(3), js([m2.idTrong('can_lam'), !!m2.oSo(3)]));
     const mDu = await chay(true);
     k('B1o "Đã đủ" mỗi dòng nêu "có x/định mức" (Chanh đủ: có 4/4)', /có 4\/4/.test(chuCua(mDu.the(3))), chuCua(mDu.the(3)));
 
+    });
+    await thu('B2h', async () => {
+      const hetKho = { ...PHA_CHE, kho: KHO.map((x) => (x.khoa === 'nl:2' ? { ...x, ton: 0 } : x)), mon: MON.map((x) => (x.san_pham_id === 1 ? { ...x, toi_da: 0 } : x)) };
+      const mh = await man({ moPhieu() {}, moTab() {}, quanLy: true }, (u) => (u.startsWith('/kho/pha-che') ? hetKho : tra(u)));
+      mh.oSo(1).props.onChange({ target: { value: '0' } });
+      const t = chuCua(mh.the(1));
+      k('B2h kho hết Đào (tối đa 0) mà ô số về 0: dòng kho ĐỎ "Kho chưa đủ làm phần nào", KHÔNG hiện "Kho đủ làm tối đa 0 phần" xanh (soát vòng 1, lỗi 2)', /Kho chưa đủ làm phần nào/.test(t) && !/Kho đủ làm/.test(t), t);
     });
     await thu('B1p–B1r', async () => {
     const m = await chay(true);   // mỗi lần dựng ghi đè bộ hook dùng chung → mỗi nhóm ca dựng màn riêng của mình
