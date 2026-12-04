@@ -5,7 +5,10 @@
  * AHAMOVE_BASE_URL chỉ để bài thử trỏ về Ahamove giả (khuôn PAYOS_BASE_URL).
  * Dạng tin đọc theo tài liệu tóm tắt (viec/GIAO-1/ke_hoach.md mục 2) — đọc RỘNG tay (vài tên trường) vì CHƯA đối chiếu tin Ahamove thật.
  * Lỗi ném { code, status }: AHAMOVE_CHUA_CAI · AHAMOVE_BAN (GIAO-LOI-1: Ahamove trả 5xx / 429 / 408 — bận, thử lại sau) · AHAMOVE_TU_CHOI (Ahamove
- * trả lời rõ là không — 4xx khác; cả HTTP 200 mà thiếu token / thiếu km, phí) · AHAMOVE_MAT_MANG (hết giờ / đứt mạng, cả HTTP 2xx mà thân hỏng / tạo chuyến 200 không mã: không biết Ahamove đã làm chưa — goiXe của giaoHang.js dựa vào mã này).
+ * trả lời rõ là không — 4xx khác) · AHAMOVE_KHOA_SAI (GIAO-MA-TAI-1: lấy token trả 200 không token / bị từ chối — 4xx trừ 408 / 429, hai mã đó là
+ * bận —, hoặc 401 cả với token mới) ·
+ * AHAMOVE_THIEU_SO (báo phí 200 mà thiếu / không phải số km, phí — giaoHang.js taoBaoPhi đọc là "bận", gọi xe đọc là từ chối như cũ) ·
+ * AHAMOVE_MAT_MANG (hết giờ / đứt mạng, cả HTTP 2xx mà thân hỏng / tạo chuyến 200 không mã: không biết Ahamove đã làm chưa — goiXe của giaoHang.js dựa vào mã này).
  */
 const GOC = { thu: 'https://partner-apistg.ahamove.com', that: 'https://partner-api.ahamove.com' };
 const HAN_GOI_MS = 10000;   // mặc định mỗi lần gọi (cả lấy token); đọc lại trong GET danh sách truyền `han` riêng (giaoHang.js HAN_DOC_LAI_MS)
@@ -25,6 +28,12 @@ const maLoiAha = (tho) => {
 };
 
 let token = null;
+/** Khoá / tài khoản Ahamove của quán sai (GIAO-MA-TAI-1): bỏ token đang giữ, log MỘT dòng chỉ tên bước (không khoá / SĐT / token). */
+const khoaSai = (buoc) => {
+  token = null;
+  console.warn(`[GIAO] khoa_sai buoc=${buoc}`);
+  return loi('AHAMOVE_KHOA_SAI');
+};
 
 /** Một lần gọi HTTP. Không đọc được câu trả (đứt mạng, hết giờ, thân hỏng) → AHAMOVE_MAT_MANG; HTTP lỗi → AHAMOVE_BAN (laBan) hoặc AHAMOVE_TU_CHOI,
  *  kèm log [GIAO] ahamove_loi status + mã (404 → null nếu cho). */
@@ -50,14 +59,16 @@ async function goi(duong, tuy = {}) {
   if (!daCai()) throw loi('AHAMOVE_CHUA_CAI');
   for (let lan = 0; ; lan++) {
     if (!token) {
-      const j = await goiTho(gocAhamove() + '/v3/accounts/token', { method: 'POST', than: { mobile: process.env.AHAMOVE_SDT, api_key: process.env.AHAMOVE_API_KEY }, han: tuy.han });
-      if (!j?.token) throw loi('AHAMOVE_TU_CHOI');
+      const j = await goiTho(gocAhamove() + '/v3/accounts/token', { method: 'POST', than: { mobile: process.env.AHAMOVE_SDT, api_key: process.env.AHAMOVE_API_KEY }, han: tuy.han })
+        .catch((e) => { throw e.code === 'AHAMOVE_TU_CHOI' ? khoaSai('token_tu_choi') : e; });   // bận / mất mạng lúc lấy token: giữ mã cũ
+      if (typeof j?.token !== 'string' || !j.token.trim()) throw khoaSai('token_rong');
       token = j.token;
     }
     try {
       return await goiTho(gocAhamove() + duong, { ...tuy, headers: { Authorization: 'Bearer ' + token } });
     } catch (e) {
-      if (e.status !== 401 || lan > 0) throw e;
+      if (e.status === 401 && lan > 0) throw khoaSai('401_lan_hai');
+      if (e.status !== 401) throw e;
       token = null;
     }
   }
@@ -84,7 +95,7 @@ async function baoPhi({ lay, giao, loaiXe }) {
   const m = ds.find((x) => (x?._id || x?.service_id) === loaiXe) || ds[0];
   const d = m?.data || m || {};
   const km = so(d.distance), phi = so(d.total_price ?? d.total_fee);
-  if (km == null || phi == null) throw loi('AHAMOVE_TU_CHOI', 200);
+  if (km == null || phi == null) throw loi('AHAMOVE_THIEU_SO', 200);
   const den = d.path?.[1] || {};
   return { km, phi: Math.round(phi), dia_chi: den.address || null, lat: so(den.lat), lng: so(den.lng),
     phi_tho: { total_price: so(d.total_price), total_fee: so(d.total_fee) } };   // GIAO-4: chỉ số, cho log [GIAO] phi_0
