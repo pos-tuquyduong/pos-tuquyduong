@@ -9,6 +9,7 @@ import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { mayOQuan, datMayOQuan, keuViec } from '../components/DonAppNoi';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1: huỷ đơn App qua cùng route huỷ của quầy (oid)
 import { useAuth } from '../contexts/AuthContext';
+import { useCachPha, NutCachPha } from '../components/CachPha';   // HUONG-DAN-PHA-1: khớp theo TÊN (/kh/don-app không trả id món)
 
 const NHAN = { da_tra: ['Mới', 'var(--do)'], dang_lam: ['Đang làm', 'var(--vang-dam)'], xong: ['Xong', 'var(--luc)'], da_huy: ['Đã huỷ', 'var(--phu)'] };
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -21,6 +22,7 @@ export default function DonApp() {
   const [may, setMay] = useState(mayOQuan());
   const [huy, setHuy] = useState(null);
   const { user, hasPermission } = useAuth();
+  const cachPha = useCachPha();
   // HUY-1 (B): luật hiện nút một chỗ (hienNutHuy); ngày theo giờ thu (gio) — máy chủ kiểm lại theo ngày tạo đơn
   const huyDuoc = (d) => d.oid && d.tien_trinh !== 'da_huy' && hienNutHuy(user, hasPermission, d.gio);
 
@@ -91,7 +93,7 @@ export default function DonApp() {
               <ul style={{ margin: '4px 0 6px 18px', padding: 0 }}>
                 {d.mon.map((m, i) => (
                   <li key={i}>{m.so_luong} × {m.ten}{(m.topping || []).map((t) => <span key={t.ten}> · + {t.ten}{t.so_phan > 1 ? ` x${t.so_phan}` : ''}</span>)}{/* TOPPING-1 */}
-                    {m.ghi_chu ? <em style={{ color: 'var(--vang-dam)' }}> — {m.ghi_chu}</em> : null}</li>
+                    {m.ghi_chu ? <em style={{ color: 'var(--vang-dam)' }}> — {m.ghi_chu}</em> : null} <NutCachPha mon={cachPha.theoTen(m.ten)} /></li>
                 ))}
               </ul>
               {d.tien_trinh === 'da_tra' && (

@@ -260,4 +260,4 @@ async function trungKhac(tx, bang, ten, id) {
   return ds.some((x) => Number(x.id) !== id && tinh.tenKhongDau(x.ten) === khoa);
 }
 
-module.exports = { tao, sua, xoa, nhatKy, dsNhaCungCap, timTrung, trungKhac, daDung, kiemLyDo, LY_DO_TOI_DA, DOI_TUONG };
+module.exports = { ghiNhatKy, maLuotMoi, tao, sua, xoa, nhatKy, dsNhaCungCap, timTrung, trungKhac, daDung, kiemLyDo, LY_DO_TOI_DA, DOI_TUONG };

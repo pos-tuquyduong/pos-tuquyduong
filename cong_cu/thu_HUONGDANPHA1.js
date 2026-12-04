@@ -205,7 +205,7 @@ async function main() {
     const sua = await goi('chu', 'PUT', `/kho/mon/${idA}`, { cach_pha: ['Đổ 150 ml trà', '  Cho đá vào ly  '] });
     k('A1e sửa: bớt 1 bước, đổi thứ tự, bỏ khoảng trắng thừa → 200', la(sua, 200) && js((await dsTrongKho('chu', idA)).cach_pha) === js(['Đổ 150 ml trà', 'Cho đá vào ly']), moTa(sua));
     const trong = await goi('chu', 'PUT', `/kho/mon/${idA}`, { cach_pha: ['Đổ trà', '', '   ', 'Lắc'] });
-    k('A1f dòng trống / toàn khoảng trắng bị bỏ', la(trong, 200) && js((await dsTrongKho('chu', idA)).cach_pha) === js(['Đổ trà', 'Lắc']), moTa(trong));
+    k('A1f dòng trống / toàn khoảng trắng bị bỏ — cả ở cột đang LƯU (không chỉ lúc đọc)', la(trong, 200) && js((await dsTrongKho('chu', idA)).cach_pha) === js(['Đổ trà', 'Lắc']) && (await cachPhaDb(idA)) === js(['Đổ trà', 'Lắc']), moTa(trong) + ' · ' + (await cachPhaDb(idA)));
     const xoa = await goi('chu', 'PUT', `/kho/mon/${idA}`, { cach_pha: [] });
     k('A1g gửi [] = xoá hết bước', la(xoa, 200) && (await dsTrongKho('chu', idA)).cach_pha.length === 0, moTa(xoa));
     await goi('chu', 'PUT', `/kho/mon/${idA}`, { cach_pha: BUOC });
@@ -242,6 +242,7 @@ async function main() {
     k('A1p quản lý bị TẮT quyền sửa món → 403 (cùng cổng với các ô món khác)', la(qlKhong, 403, 'PERMISSION_DENIED'), moTa(qlKhong));
     await quyen('manager', true);
 
+    await goi('chu', 'PUT', `/kho/mon/${idA}`, { kieu: 'pha_tai_cho', cong_thuc: [{ nguyen_lieu_id: nlId, luong: 0.02 }] });   // dựng lại kiểu / công thức TRƯỚC khi chụp (các ca trên có thể đã làm lệch)
     const truocCt = js(await q('SELECT san_pham_id, nguyen_lieu_id, thanh_phan_id, luong FROM kho_cong_thuc ORDER BY id'));
     const truocKieu = js(await q('SELECT pos_product_id, kieu, han_ngay, cho_ban_thieu, me_ra FROM kho_san_pham ORDER BY pos_product_id'));
     const truocKho = js(await q('SELECT (SELECT COUNT(*) FROM kho_phieu) AS p, (SELECT COUNT(*) FROM kho_phieu_dong) AS d, (SELECT COUNT(*) FROM kho_lo) AS l'));
@@ -269,6 +270,8 @@ async function main() {
     const hong = await goi('chu', 'GET', '/kho/san-pham');
     const cp = await goi('nv', 'GET', '/kho/cach-pha');
     k('A1w dữ liệu cũ HỎNG (JSON lỗi) → đọc ra [] ở cả hai đường, không 500', la(hong, 200) && js(hong.j.san_pham.find((p) => p.id === idA)?.cach_pha) === '[]' && la(cp, 200), moTa(hong) + ' · ' + moTa(cp));
+    await ghiDb("UPDATE kho_san_pham SET cach_pha = '[5,null,\"Đổ trà\",\"  \"]' WHERE pos_product_id = ?", [idA]);
+    k('A1w2 dữ liệu cũ có phần tử LẠ (số, null, dòng trắng) → chỉ giữ chuỗi có chữ', js((await dsTrongKho('chu', idA))?.cach_pha) === js(['Đổ trà']), js((await dsTrongKho('chu', idA))?.cach_pha));
     await goi('chu', 'PUT', `/kho/mon/${idA}`, { cach_pha: BUOC });
   });
 
@@ -321,18 +324,19 @@ async function main() {
   const MON = { id: 7, ten: 'Trà đào HDP1', buoc: BUOC, dong: [{ ten: 'Trà HDP1', luong: 20, don_vi: 'g' }, { ten: 'Siro đào', luong: 1, don_vi: 'phần' }] };
   let CP = null;
   try { CP = await dungThat(`import { NutCachPha, HopCachPha } from ${js(path.join(CLIENT, 'components', 'CachPha.jsx'))}; export { NutCachPha, HopCachPha }; ${veTinh}`); } catch (e) { k('A2g dựng components/CachPha.jsx', false, String(e.message).split('\n')[0]); }
+  const veAT = (C, pr) => { try { return CP.ve(C, pr); } catch (e) { return 'LỖI: ' + e.message; } };   // thành phần ném lỗi = ca ✗, không sập cả bài
   if (CP) {
-    const nutTrong = [null, undefined].map((m) => CP.ve(CP.NutCachPha, { mon: m }));
+    const nutTrong = [null, undefined].map((m) => veAT(CP.NutCachPha, { mon: m }));
     k('A2g món CHƯA có cách pha (mon rỗng) → KHÔNG vẽ gì', nutTrong.every((h) => h === ''), js(nutTrong));
-    const nutCo = CP.ve(CP.NutCachPha, { mon: MON });
+    const nutCo = veAT(CP.NutCachPha, { mon: MON });
     k('A2h món có cách pha → vẽ đúng một nút "Cách pha"', (nutCo.match(/<button/g) || []).length === 1 && /Cách pha/.test(nutCo), nutCo.slice(0, 200));
-    const hop = CP.ve(CP.HopCachPha, { mon: MON, dong() {} });
+    const hop = veAT(CP.HopCachPha, { mon: MON, dong() {} });
     const ol = /<ol[^>]*>([\s\S]*?)<\/ol>/.exec(hop)?.[1] || '';
     const li = ol.match(/<li[\s>][\s\S]*?<\/li>/g) || [];
     k('A2i hộp: các bước ĐÁNH SỐ (<ol>), đúng 3 dòng, đúng thứ tự', li.length === 3 && BUOC.every((b, i) => li[i].includes(b)), hop.slice(0, 300));
     k('A2j hộp: có tên món + lượng nguyên liệu của công thức (20 g · Trà HDP1)', /Trà đào HDP1/.test(hop) && /Trà HDP1/.test(hop) && /20/.test(hop) && /g\b/.test(hop), hop.slice(0, 400));
-    const hopTrong = CP.ve(CP.HopCachPha, { mon: { ...MON, dong: [] }, dong() {} });
-    k('A2k công thức rỗng → hộp vẫn hiện các bước, không dòng nguyên liệu', /<ol/.test(hopTrong) && !/Trà HDP1/.test(hopTrong), hopTrong.slice(0, 200));
+    const hopTrong = veAT(CP.HopCachPha, { mon: { ...MON, dong: [] }, dong() {} });
+    k('A2k công thức rỗng → hộp vẫn hiện các bước, KHÔNG tiêu đề / danh sách nguyên liệu', /<ol/.test(hopTrong) && !/Trà HDP1/.test(hopTrong) && !/Nguyên liệu cho/.test(hopTrong) && !/<ul/.test(hopTrong), hopTrong.slice(0, 200));
   }
 
   muc('A2 · ba màn cha đưa đúng món vào nút (api giả, bộ hook tối giản)');

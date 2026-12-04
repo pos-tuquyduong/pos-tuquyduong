@@ -1,0 +1,27 @@
+== BẰNG CHỨNG ĐỎ — chạy trên code CHƯA VÁ (HEAD 88ef06f: chỉ có bài thử, chưa có dòng code nào của việc) ==
+Lệnh: cd /home/user/pos-tuquyduong && node cong_cu/thu_HUONGDANPHA1.js | tail -100
+Kết quả cuối: "49 ca · 17 đạt · 32 hỏng" (thoát mã 1). Các ca XANH trên gốc là ca bảo vệ luồng hợp lệ (K5) / phủ định (A1p, A1r, A1s, A1y, A2f, A3b, A3d–g, A4e, A4g, A1z7) — chúng phải GIỮ xanh sau vá.
+
+A4 · cột mới nằm trong kho_san_pham, bước 064, sao lưu / khôi phục
+  ✗ A4a bảng kho_san_pham có cột cach_pha (TEXT)
+  ✗ A4b sổ nâng cấp ghi bước 064_cach_pha
+  ✗ A4c bước 064 chỉ THÊM qua themCot
+  ✗ A4d chạy lại bước 064 không hỏng
+  ✗ A4f khôi phục tệp MỚI: trang nhận cột cach_pha — cot = ["pos_product_id","kieu","nhom_id","sua_luc"] (cột lạ bị bỏ)
+A1 · lưu / đọc / xoá bước
+  ✗ A1b · A1c · A1d · A1e · A1f (cach_pha không có trong GET /kho/san-pham) · bài chạy hết mục (TypeError đọc length của undefined)
+A1 · quyền + không đụng công thức
+  ✗ A1n K5 quản lý lưu cách pha · A1o nhân viên 403 (không đọc lại được) · A1t · A1u · A1v · A1w
+A1 · nhật ký sửa
+  ✗ A1x đổi cách pha → 0 dòng nhật ký (cần 1)
+A2 · GET /kho/cach-pha
+  ✗ A2a nhân viên GET → 403 DUONG_LA (đường chưa có) · A2b · A2c · A2d · A2e · A3a (chủ) · A3a (quản lý)
+A2 · nút
+  ✗ A2g dựng components/CachPha.jsx — Build failed (tệp chưa có)
+  ✗ A2l KhungChonMon · A2o DonApp · A2p Pha chế — không có NutCachPha nào ([])
+A1 · màn sửa món
+  ✗ A1z dựng KhoiCachPha.jsx + chung.js — Build failed · A1z6 SanPham.jsx
+Bộ kiểm
+  ✗ F1 bộ kiểm chạy bài này
+
+SỐ CA (code đã vá) — điền sau khi xanh:

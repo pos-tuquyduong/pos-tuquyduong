@@ -11,6 +11,7 @@ const { getNow } = require('../utils/helpers');
 const { docDs, docGhiChuNhanh, MA_NHOM_TOPPING, laToppingTheoNhom } = require('../utils/topping');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
+const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 
 const LOAI_MON_POS = 'pos';   // KHO-3a A4: món tạo ở POS — khoá (LOAI_MON_POS, id) thay khoá SX
 const DON_VI_BAN_MAC_DINH = ['ly', 'chai', 'gói', 'phần'];   // chip "Bán theo" có sẵn (chủ quán 29.11)
@@ -241,6 +242,11 @@ function kiemLuuMon(b, vaiTro, taoMoi) {
     if (k.loi) return k;
     p.ct = k.ct;
   }
+  if ('cach_pha' in b) {   // HUONG-DAN-PHA-1: quyền theo cổng manage_settings của route (không thuộc PHAN_CONG_THUC)
+    const c = cachPha.kiem(b.cach_pha);
+    if (c.loi) return c;
+    p.cachPha = c.buoc;
+  }
   if ('mon_duoc_them' in b) {
     const ds = b.mon_duoc_them;
     if (!(Array.isArray(ds) && ds.every((x) => Number.isInteger(x) && x > 0) && new Set(ds).size === ds.length)) return LOI_TOPPING;
@@ -270,7 +276,7 @@ async function ghiMonDuocThem(tx, id, ds) {
 }
 
 /** Ghi mọi phần đã kiểm trong MỘT giao dịch (id null = món mới). Bất kỳ phần nào hỏng → { huy, loi } (trongGiaoDich rollback cả). */
-async function ghiLuuMon(tx, idVao, p) {
+async function ghiLuuMon(tx, idVao, p, nguoi) {
   let id = idVao;
   if (id == null) {
     const t = await taoMon(tx, p.tao);
@@ -296,6 +302,7 @@ async function ghiLuuMon(tx, idVao, p) {
     const r = await ghiMonDuocThem(tx, id, p.monDuocThem);
     if (r.loi) return r;
   }
+  if (p.cachPha) await cachPha.ghi(tx, id, p.cachPha, { nguoi, luc: getNow() });
   return { id };
 }
 

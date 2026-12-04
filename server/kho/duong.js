@@ -22,6 +22,7 @@ const { getNow, addDaysToDateString } = require('../utils/helpers');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const mon = require('./mon');   // KHO-MON-1
+const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const nhapHang = require('./nhapHang');
 const phatSinh = require('./phatSinh');
 const banHang = require('./banHang');   // KHO-3a
@@ -179,11 +180,13 @@ const luuMon = (taoMoi) => async (req, res) => {
   const p = mon.kiemLuuMon(req.body || {}, req.user.role, taoMoi);
   if (p.loi) return res.status(p.loi[0]).json(p.loi[1]);
   try {
-    const kq = await trongGiaoDich((tx) => mon.ghiLuuMon(tx, taoMoi ? null : Number(req.params.id), p));
+    const kq = await trongGiaoDich((tx) => mon.ghiLuuMon(tx, taoMoi ? null : Number(req.params.id), p, req.user.username));
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true, id: kq.id });
   } catch (e) { loiGhiKho(res, e); }
 };
+// HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng manage_settings)
+router.get('/cach-pha', NHAN_VIEN, doc(() => cachPha.docTatCa(csdl)));
 router.post('/mon', QUYEN_MON, luuMon(true));
 router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, luuMon(false));
 

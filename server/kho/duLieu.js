@@ -6,6 +6,7 @@
  */
 const { addDaysToDateString } = require('../utils/helpers');
 const { docDs, MA_NHOM_CO_DINH } = require('../utils/topping');   // KHO-MON-1
+const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const { gonTen, chuanHoaTen, doiDonVi, laTrungKhoa, SAP_HET_HAN_NGAY, thuCuaNgay, chonDinhMuc, canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong,
   trangThaiKetQua, trangThaiHan, bangPhieu, hanMuc, tongTien, trongHanMuc, conLaiDon, HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SAI_SO } = require('./tinh');
 
@@ -55,12 +56,13 @@ async function docSanPham(csdl) {
   const dong = await csdl.query(`SELECT c.*, l.ten AS nguyen_lieu_ten, l.don_vi_luu, l.don_vi_hien, l.he_so_doi, p.name AS thanh_phan_ten
     FROM kho_cong_thuc c LEFT JOIN kho_nguyen_lieu l ON l.id = c.nguyen_lieu_id LEFT JOIN pos_products p ON p.id = c.thanh_phan_id ORDER BY c.id`);
   const sp = await csdl.query(`SELECT p.id, p.code, p.name, p.category, p.price, p.is_active, COALESCE(s.kieu, 'chua_dinh_luong') AS kieu, s.han_ngay,
-    COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
+    COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, s.cach_pha, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
     COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh
     FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id ORDER BY p.sort_order, p.name`);
   return {
-    san_pham: sp.map((p) => ({ ...p, topping_cho_mon: docDs(p.topping_cho_mon).map(Number), ghi_chu_nhanh: docDs(p.ghi_chu_nhanh),
+    san_pham: sp.map((p) => ({ ...p, topping_cho_mon: docDs(p.topping_cho_mon).map(Number), ghi_chu_nhanh: docDs(p.ghi_chu_nhanh), cach_pha: cachPha.docBuoc(p.cach_pha),
       cong_thuc: dong.filter((d) => d.san_pham_id === p.id).map((d) => ({ ...d, luong_hien: d.nguyen_lieu_id ? doiDonVi(d.luong, d.he_so_doi) : d.luong })) })),
+    gioi_han_cach_pha: cachPha.GIOI_HAN,   // HUONG-DAN-PHA-1: màn đọc giới hạn từ máy chủ — một nguồn
     // KHO-MON-1 A1: MỘT loại nhóm = nhóm món (tab quầy / App); nhóm cố định (Topping) đánh dấu co_dinh để màn ẩn bút sửa.
     nhom_mon: (await csdl.query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'))
       .map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })),
