@@ -1,0 +1,82 @@
+/**
+ * P17 — thanh trạm in ở MỌI màn quầy (components/ThanhTramIn.jsx) + thân lệnh hộp in gửi trạm: hàm thuần, bài thử cong_cu/thu_P17.js [D] gọi thẳng.
+ * Đầu vào thanh = GET /api/pos/in/tom-tat. Đỏ thắng vàng: lệnh lỗi phải có người bấm "In lại" (luật 5 — không tự in lại) và đỏ GIỮ tới khi
+ * lệnh in lại in xong (B2); máy không sẵn sàng mà còn lệnh chờ của nó cũng đỏ (A3 — lệnh nằm chờ thì quầy phải thấy).
+ */
+
+const TEN_MAY = { bill: 'Máy bill', tem: 'Máy tem', pc: 'Máy phiếu pha chế' };
+const TEN_TT = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'báo lỗi', mat_ket_noi: 'chưa nối được' };
+
+/** { mau: 'do' | 'vang', chu } hoặc null (không hiện thanh). */
+export function thanhTram(tt) {
+  if (!tt) return null;
+  if (!tt.bat) {
+    const con = (tt.so_cho || 0) + (tt.so_loi || 0);
+    return con > 0 ? { mau: 'vang', chu: `Trạm in đã tắt hẳn — còn ${con} lệnh chưa in: vào Trạm in bấm "In bằng máy này"` } : null;
+  }
+  const chan = (tt.may_chan || []).map((m) => `${TEN_MAY[m.may] || m.may} ${TEN_TT[m.tt] || m.tt} — ${m.so} lệnh đang chờ`);
+  if (tt.so_loi > 0 || chan.length) {
+    const loi = tt.so_loi > 0
+      ? (tt.so_loi_chua !== 0 ? `${tt.so_loi} lệnh in lỗi (hết giấy / kẹt / mất kết nối) — sửa máy rồi vào Trạm in bấm "In lại"`
+        : `${tt.so_loi} lệnh in lỗi đang in lại, chưa xong — xem máy in`) : '';
+    return { mau: 'do', chu: `⚠ ${[loi, ...chan].filter(Boolean).join(' · ')}` };
+  }
+  const app = tt.tam_dung_app ? (tt.so_app_cho > 0 ? `${tt.so_app_cho} đơn App chờ in (đang tạm dừng)` : 'Đang tạm dừng in đơn App') : '';
+  if (!tt.tram_song) {
+    const cho = tt.so_cho > 0 ? ` — ${tt.so_cho} lệnh đang chờ, bật lại sẽ tự in. Gấp thì vào Trạm in bấm "In bằng máy này"` : '';
+    return { mau: 'vang', chu: `Trạm in đang tắt${cho}${app ? ` · ${app}` : ''}` };
+  }
+  return app ? { mau: 'vang', chu: app } : null;
+}
+
+/** Số đưa vào canKeu: lỗi CHƯA ai bấm In lại + số máy bị chặn. Bấm In lại không kêu; lệnh in lại cũng hỏng / máy mới hỏng → kêu. */
+export const soBao = (tt) => (tt?.bat ? (Number(tt.so_loi_chua) || 0) + (tt.may_chan?.length || 0) : 0);
+
+/** Kêu tiếng "máy in lỗi" khi số báo TĂNG (lần đầu mở màn mà đã có lỗi: kêu một lần). `truoc` = null ở lần đầu. */
+export const canKeu = (truoc, nay) => nay > (truoc ?? 0);
+
+/**
+ * Lệnh lỗi đã có người in lại: bấm "In lại" (xu_ly_boi) HOẶC đã có lệnh sau cùng tờ (co_lenh_sau — máy chủ tính bằng lenhSauCungTo, vd in lại
+ * từ Lịch sử đơn). Màn Trạm in dùng cho CẢ nhãn "đang in lại" lẫn ẩn nút In lại — một vị từ, không in trùng.
+ */
+export const dangInLai = (l) => l?.trang_thai === 'loi' && (!!l.xu_ly_boi || !!l.co_lenh_sau);
+
+/**
+ * Hoá đơn để vẽ MỘT lệnh ở trạm (pages/TramIn/VeTrang.jsx): lệnh in lại mang `so_lan_in` máy chủ chốt LÚC TẠO lệnh → mọi tờ của một lượt cùng
+ * "IN LẠI · LẦN n" (trạm in bill xong — sổ in đã tăng — rồi mới nhận tem). Lệnh in lần đầu / thiếu số → hoá đơn nguyên. Không có hoá đơn → null.
+ */
+export function hoaDonCuaLenh(lenh) {
+  const hd = lenh?.du_lieu?.hoa_don || null;
+  if (!hd || !lenh.in_lai || lenh.so_lan_in === null || lenh.so_lan_in === undefined) return hd;
+  return { ...hd, so_lan_in: lenh.so_lan_in };
+}
+
+/**
+ * "In bằng máy này" (pages/TramIn): id các lệnh đang chờ mà hộp in ĐÃ in. `daIn` = { loai[], lyBo } hộp in báo (onPrintComplete). Tem một ly:
+ * in khi ly đó không bị bỏ; tem cả đơn: in khi không bỏ ly nào. Tờ bỏ chọn → lệnh của nó vẫn chờ trạm.
+ */
+export function lenhDaIn(cho, daIn) {
+  if (!daIn) return [];
+  const lyBo = daIn.lyBo || new Set();
+  return cho.filter((l) => daIn.loai.includes(l.loai)
+    && (l.loai !== 'tem' || (Number(l.to_so) > 0 ? !lyBo.has(Number(l.to_so)) : lyBo.size === 0))).map((l) => Number(l.id));
+}
+
+/** Các ly của lệnh tem chờ (tem in lại từng ly). Có lệnh tem cả đơn / không có tem → undefined (in mọi ly). */
+export function lyCuaLenh(cho) {
+  const tem = cho.filter((l) => l.loai === 'tem');
+  if (!tem.length || tem.some((l) => !(Number(l.to_so) > 0))) return undefined;
+  return [...new Set(tem.map((l) => Number(l.to_so)))].sort((a, b) => a - b);
+}
+
+/** Ly bỏ sẵn ở hộp in khi chỉ in một số ly (`chiLy`); không giới hạn → không bỏ ly nào. */
+export const lyBoTuChiLy = (chiLy, soLy) => new Set(chiLy ? Array.from({ length: soLy }, (_, i) => i + 1).filter((k) => !chiLy.includes(k)) : []);
+
+/**
+ * Thân POST /api/pos/in/lenh của hộp in (components/InvoicePrint.jsx). `lyBo` = các ly (1..soLy) bỏ tem khi in lại → gửi danh sách ly còn chọn;
+ * không bỏ ly nào → không gửi `tem` (máy chủ hiểu là cả đơn).
+ */
+export function thanGuiTram({ orderId, loai, soLien, soLy, lyBo, inLai }) {
+  const tem = loai.includes('tem') && lyBo?.size ? Array.from({ length: soLy }, (_, i) => i + 1).filter((k) => !lyBo.has(k)) : undefined;
+  return { order_id: orderId, loai, so_lien: Math.max(1, Number(soLien) || 1), ...(tem ? { tem } : {}), in_lai: !!inLai };
+}

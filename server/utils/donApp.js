@@ -24,7 +24,7 @@
  */
 const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
-const { getNow, soHdCuaMa, chuoiSoHd } = require('./helpers');
+const { getNow, truGiay, soHdCuaMa, chuoiSoHd } = require('./helpers');
 const { taoDon, LY_DO_HUY } = require('../routes/orders');
 const { menuApp } = require('../routes/products');
 const { docCaiDat, dangMo } = require('./gioHoatDong');
@@ -66,7 +66,6 @@ const TRUONG_TOPPING = ['ma', 'so_phan'];   // TOPPING-1: topping trong dòng m�
 const GIAO_TOI_DA = { MA: 64, TEN: 100, GHI_CHU: 300 };   // KH-MUA-2: khối giao của thân App (ten / ghi_chu cùng trần cắt của ghiChuyenDon)
 const CHU_MA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const truGiay = (giay) => new Date(Date.parse(getNow() + 'Z') - giay * 1000).toISOString().slice(0, 19);
 const sinhMa = () => 'A' + [...crypto.randomBytes(8)].map((b) => CHU_MA[b % CHU_MA.length]).join('');
 // Băm giỏ từ thân THÔ (chưa kiểm) — so được cả khi thân sai dạng; KHÔNG có pin, tong_da_xem, khoa_gui. Dòng món băm y như trước KH-THE-1
 // (khoá gửi đang sống không lệch); dòng thẻ băm riêng một dạng.

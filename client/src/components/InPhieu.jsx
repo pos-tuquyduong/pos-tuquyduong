@@ -58,7 +58,7 @@ function Tem({ t }) {
 function PhieuPhaChe({ p, kho }) {
   return (
     <div className="trang" style={{ ...chuKieu, width: kho === '58mm' ? '52mm' : '72mm', padding: '2mm', fontSize: '11pt', pageBreakAfter: 'always' }}>
-      <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' }}>PHIẾU PHA CHẾ{p.inLai && nhanInLai()}</div>
+      <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '13pt' }}>PHIẾU PHA CHẾ{p.inLai && nhanInLai(p.lan ? `IN LẠI · LẦN ${p.lan}` : undefined)}</div>
       <div style={{ textAlign: 'center', borderBottom: '1px dashed #000', paddingBottom: '1.5mm', marginBottom: '1.5mm' }}>{p.ma} · {p.gio}</div>
       {p.dong.map((d, i) => (
         <div key={i} style={{ marginBottom: '1mm' }}>
