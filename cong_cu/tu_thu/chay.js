@@ -91,10 +91,10 @@ async function chay() {
 function taoBo({ trang, goc, may, nguoi, kq, ra, loiTrang, aha, nganHang }) {
   const anh = async (ten) => {
     const p = `anh/${String(kq.buoc.length + 1).padStart(2, '0')}_${kq.kb}_${kq.khung}.png`;
-    try { await trang.screenshot({ path: path.join(ra, p) }); return p; } catch { return ''; }
+    try { await (t.chup || trang).screenshot({ path: path.join(ra, p) }); return p; } catch { return ''; }   // t.chup: kịch bản chụp trang khác (vd màn khách)
   };
   const t = {
-    trang, goc, db: may.db, aha, ctx: may.ctx, khung: kq.khung, PIN_CHU,
+    trang, goc, db: may.db, aha, ctx: may.ctx, khung: kq.khung, PIN_CHU, loiTrang, chup: null,
     q: (sql, a = []) => may.db.query(sql, a),
     so: async (sql, a = []) => Number(Object.values((await may.db.queryOne(sql, a)) || { x: NaN })[0]),
     api: (ai, method, url, body) => may.ctx.goi(ai, method, url, body),
