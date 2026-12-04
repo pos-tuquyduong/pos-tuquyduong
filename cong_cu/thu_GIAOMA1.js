@@ -307,6 +307,7 @@ async function main() {
     const b = await baoPhi();
     const row = await bpRow(b.j.ma_bao_phi);
     const bad = await maRow('BAD');
+    logGoc('DEBUGX', J(await dbs('SELECT id, ma, hong, han, luot_tong FROM pos_ma_ahamove')), J(A.baoPhi.map((x) => x.promo_code)), J(row));
     k('B2 BAD bị Ahamove từ chối (4xx) → đánh dấu hỏng; thử mã kế P5 → gắn P5, giảm 5.000 (nguồn "ahamove"); estimates gửi promo_code đúng mã',
       bad?.hong === 1 && row?.giam_aha === 5000 && row?.nguon_giam === 'ahamove' && A.baoPhi.some((x) => x.promo_code === 'BAD') && A.baoPhi.some((x) => x.promo_code === 'P5')
       && A.baoPhi.some((x) => !('promo_code' in x)), J([bad?.hong, row?.giam_aha, row?.nguon_giam, A.baoPhi.map((x) => x.promo_code)]));
