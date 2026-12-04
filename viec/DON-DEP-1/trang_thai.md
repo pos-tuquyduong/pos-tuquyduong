@@ -90,3 +90,48 @@ BÀI HỌC (agent): (1) KHOÁ: kiem_neo của HOC-2b nên chạy trong cổng. (
 - Nghi ngờ chú thích cứng "46 INSERT + 46 ROLLBACK" ở `chay.js:64` → đổi thành lời không có số (K1: số trong chú thích lệch khi thêm bước). Commit `37eff1d4`.
 - Nghi ngờ G1 yếu → G1 đòi thêm `!loiBuoc.length` (khớp cách G2). Commit `0aaf6f8a`. Giữ nguyên: ca hành vi R6 chỉ ở bảng làm tay (bài `thu_KHACHAPP1.js` chạy nặng, không dựng được thư mục sai mẫu rẻ — R6 mới gọi đúng hàm đã có bài thử riêng ở `thu_BUOCKHOA1.js`).
 - Vòng sửa 1 CHƯA soát lại bằng agent (sửa nhỏ, có phép đo riêng: `kiem_neo`, `thu_DONDEP1` 18/18).
+
+**Câu hỏi 1 — BỔ SUNG (gộp một câu, theo skill bước 4): phiếu cần HAI chỗ sửa, cả hai chỉ chat / chủ quán làm được:**
+1. `## Phạm vi` thêm dòng `- cong_cu/thu_gia_lap.js` (A6, ở trên).
+2. Thêm mục `## Bài thử cũ sửa` liệt kê ba bài cũ đã sửa đúng theo Nghiệm thu A1 / A4 và VẪN xanh trên mã gốc (cổng `cong.js chay` báo đúng ba dòng này): `cong_cu/thu_KHACHAPP1.js` (R6 → `kiemSoBuoc`), `cong_cu/thu_KHO1.js` (B1 thêm điều kiện `kiemSoBuoc`), `cong_cu/thu_gia_lap.js` (phép A2 `data/` → bản chép riêng + cờ `--chi-kiem-data`). Ca đỏ trên mã gốc nằm ở bài MỚI `thu_DONDEP1.js` (xem `bang_chung_do.txt`), nên A12 không đòi gì thêm.
+- Chưa chạy được bước §6.9 "chạy BẢN GỐC của bài trên code MỚI" cho `thu_gia_lap.js` (bản gốc phải nằm đúng thư mục `cong_cu/` mới chạy được, ~75 s): căn cứ thay thế — bản gốc đã đo xanh 3/3 lần trên mã gốc (74,0 / 75,1 / 76,0 s) và thay đổi `server/` không đổi hành vi giả lập thấy được. Với `thu_KHACHAPP1.js` R6 và `thu_KHO1.js` B1: bản gốc lọc cùng danh sách tệp thật → xanh (bảng R6 cũ/mới ở `bang_chung_do.txt`). ĐÂY LÀ ĐIỀU CHƯA KIỂM thật sự — chat soát nên chạy trước khi ghi mục `## Bài thử cũ sửa`.
+
+## CỔNG
+- `node tu_chay/cong.js tinh . 1dde79081e51^ HEAD viec/DON-DEP-1` (trước dòng HEAD ĐÃ KIỂM): `✗ [A6] file luật cong_cu/thu_gia_lap.js phải ghi ĐÚNG TÊN trong Phạm vi` · `✗ [A19] thiếu dòng "HEAD ĐÃ KIỂM"` (A19 xanh sau dòng cuối file).
+- `node tu_chay/cong.js chay . 1dde79081e51^ HEAD viec/DON-DEP-1` ở HEAD `5f998f09`, cây sạch — NGUYÊN các dòng ✗:
+  - `✗ [A11] bài thử cong_cu/thu_KHACHAPP1.js XANH trên code gốc — bài thử vô giá trị (K3), phải đỏ trước khi vá`
+  - `✗ [A11] bài thử cong_cu/thu_KHO1.js XANH trên code gốc — bài thử vô giá trị (K3), phải đỏ trước khi vá`
+  - `✗ [A11] bài thử cong_cu/thu_gia_lap.js XANH trên code gốc — bài thử vô giá trị (K3), phải đỏ trước khi vá`
+  - `✗ CỔNG ĐỎ (CHẠY) — 3 lý do`
+  → CỔNG KHÔNG ĐẠT: A6 và A11 đều do phiếu thiếu (Câu hỏi 1), không phải lỗi mã.
+- `npm test`: PASS 166 · FAIL 0 (sau khi tải đủ lịch sử git). `--day-du` sau vòng sửa 1: PASS 170 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196` GET có lệnh ghi — có từ trước); `thu_gia_lap.js` 79,8 s trong bộ kiểm (< 96 s).
+
+## Bài học
+- **KHOÁ 1** — chạy `python3 viec/HOC-2b/kiem_neo.py` ở cổng PR: không cổng nào chạy nó nên việc này suýt làm hai đột biến HOC-2b chết im lặng (`kiemData` chép lại chuỗi `cpSync` của `banSao` → neo khớp 2 lần), chỉ lộ nhờ agent soát. *Ngoài Phạm vi* (`tu_chay/`, `viec/HOC-2b/`): đề xuất phiếu `HOC-<n>`: thêm phép cổng `kiem_neo.py` báo ĐỎ nếu một neo ĐANG khớp 1 lần bỗng khớp ≠ 1 (ca đỏ: chép một khối có neo vào cùng file); phải ghi sẵn danh sách HỎNG có từ trước (refunds.js, wallets.js, bat_bien.js, PHIEN_BAN, kiem_tra_truoc_khi_giao.js) để không đỏ oan.
+- **KHOÁ 2** — `thu_DONDEP1.js` C1–C3 + D1–D6 (đã làm trong việc): "kho đã có dữ liệu thì khởi động KHÔNG gửi ALTER / INSERT / ROLLBACK thừa" là ca VẮNG MẶT đo bằng bộ đếm libsql, không phải hằng số. C4 (261−40) chỉ là chốt phụ.
+- **NGUYÊN TẮC 1 (K4/K1 — đề xuất, `KHUON_LOI.md` ngoài Phạm vi)**: bước 1–2 của `/lam-viec` đối chiếu `file_luat` trong `tu_chay/cau_hinh.json` với `## Phạm vi` NGAY khi đọc phiếu; thấy file luật mà Phạm vi chỉ ghi glob thì ghi `## Câu hỏi` TRƯỚC khi sửa (việc này sửa `thu_gia_lap.js` xong mới thấy A6 đỏ). Cùng chỗ: nghiệm thu đòi sửa bài cũ thì hỏi `## Bài thử cũ sửa` ngay (A11) — gom MỘT câu hỏi đủ A6 + A11 + A12.
+- **NGUYÊN TẮC 2 (K7 — đề xuất)**: máy mây mở từ bản chụp nông: `git fetch --unshallow` TRƯỚC `npm test` — ba mục đỏ giả (`thu_BH2` G1, `thu_SAOLUUDEM1` B3, `thu_NDAPI1` A2) chỉ vì thiếu commit cũ. Skill bước 1.3 chỉ cho unshallow khi lệch hai phía; đề xuất cho phép luôn khi `is-shallow-repository` = true.
+- **BỎ 1** — người gác chặn cụm bí mật trong `do_khoi_dong.js`, `time`, `sed -i`, `$(( ))`, `grep -r` đọc `.replit`: mỗi lệnh chỉ xảy ra một lần, đã đổi cách làm.
+- Dọn `KHUON_LOI.md` / `CLAUDE.md`: không đề xuất xoá (không lời dặn nào bị phép kiểm mới làm thay).
+
+## Báo cáo 7 mục
+```
+VIỆC:        DON-DEP-1 — Dọn: bài thử cũ kiểm số bước, đột biến AM-THANH-1, khởi động bớt lượt gọi Turso, thu_gia_lap đỏ thất thường
+ĐÃ SỬA:      server/database.js:24-39 (hàm themCotNeuThieu: đọc PRAGMA một lần mỗi bảng) + :48 (làm rỗng bộ nhớ đầu initDatabase) + 40 chỗ ALTER đổi sang hàm đó;
+             server/nang_cap/chay.js:64-70 (bước đã ghi quyết từ daGhi, không mở giao dịch);
+             cong_cu/thu_gia_lap.js (phép A2 → kiemData trên bản chép riêng, cờ --chi-kiem-data, banSao nhận file rỗng);
+             cong_cu/thu_KHACHAPP1.js R6 + cong_cu/thu_KHO1.js B1 dùng kiemSoBuoc; viec/AM-THANH-1/dot_bien.py (5 neo lạc);
+             MỚI: cong_cu/do_khoi_dong.js, cong_cu/thu_DONDEP1.js (18 ca), viec/DON-DEP-1/dot_bien.py (8 đột biến); kiem_tra_truoc_khi_giao.js: THÊM 1 dòng chayBaiThat.
+BÀI THỬ:     thu_DONDEP1.js trên server/ của 1dde790 → ĐỎ ở C1 (39 ALTER), C2 (INSERT 46 · ROLLBACK 46), C3, C4 (261), D2, D4, và F2 (data/ không đổi đỏ khi tiến trình khác ghi); sau khi vá → 18/18 XANH.
+             Đột biến DON-DEP-1 8/8 BẮT; AM-THANH-1 109 BẮT + 5 HỎNG → 114/114 BẮT. npm test 166/0 · --day-du 170/0.
+             Số đo A3: lần 2 (kho đã có dữ liệu) 261 → 139 lượt (−122); lần 1 854 → 854. Số đo A4: thu_gia_lap.js chạy riêng 74,0 / 75,1 / 76,0 s (hạn 120 s, KHÔNG nới).
+ĐÃ RÀ K4:    grep "ADD COLUMN" trong server/ → 42 (40 qua themCotNeuThieu + 1 chú thích + 1 themCot của bước trong giao dịch); grep "db.execute(`ALTER" → 0;
+             grep "nang_cap" trong cong_cu/thu_*.js → 45 bài, 2 sửa (R6, B1), còn lại không phải việc đếm; grep "cpSync" trong thu_gia_lap.js → 1 neo HOC-2b + 1 gl_hong cố ý.
+CHƯA KIỂM:   (1) Turso THẬT — chỉ đo trên kho file; "mở giao dịch không tính vì Turso gộp BEGIN với câu đầu" dựa trên chú thích P26d (database.js:1719); "lượt" là số đo thay cho "chuyến mạng".
+             (2) Không còn phép bắt "giả lập ghi vào data/ THẬT" (giả lập chạy môi trường sạch, ketNoiKho không chọn được data/) — yếu hơn phép cũ.
+             (3) Cổng cong.js chay ĐỎ: A6 + A11 do phiếu thiếu (Câu hỏi 1), không phải lỗi mã.
+             (4) §6.9 cho thu_gia_lap.js chưa chạy (Câu hỏi 1 bổ sung). (5) Số đo A4 viết tay, không có tệp log; không có số đo thời gian TRƯỚC sửa trên cùng điều kiện ngoài 3 lần ở trên.
+             (6) Vòng sửa 1 chưa soát lại bằng agent. (7) Migration pos_order_items làm mất flash/tier_unit_price của kho cũ — chưa kiểm kho thật còn FK không (Phát hiện, không sửa).
+GIT:         nhánh viec/DON-DEP-1, đã push; git log --oneline -2 chép ở câu trả lời cuối.
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học ở trên.
+```
