@@ -152,7 +152,7 @@ def lenh(tmp):
 
 
 def tong(ra):
-  return re.search(r'ĐẠT (\d+) · HỎNG (\d+)', re.sub(r'\x1b\[\d+m', '', ra))
+  return re.search(r'(\d+) đạt · (\d+) hỏng', re.sub(r'\x1b\[\d+m', '', ra))
 
 
 def chay(ten, thay, mau):

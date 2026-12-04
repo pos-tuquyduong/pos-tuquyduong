@@ -585,7 +585,7 @@ async function main() {
   }
 
   sv.close();
-  console.log(`\n${hong ? C.do : C.xanh}ĐẠT ${dat} · HỎNG ${hong} · TỔNG ${dat + hong}${C.het}`);
+  console.log(`\n${hong ? C.do : C.xanh}${dat} đạt · ${hong} hỏng · tổng ${dat + hong}${C.het}`);   // dạng dòng tổng cổng A16 đọc
   fs.rmSync(THU_MUC, { recursive: true, force: true });
   process.exit(hong ? 1 : 0);
 }
