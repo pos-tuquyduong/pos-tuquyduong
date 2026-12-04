@@ -42,7 +42,8 @@ const D = mon(4, 'Nồi chè', { nhom_id: 2, dinh_muc: 20, dang_co: 5, can_lam: 
 const E = mon(5, 'Chưa công thức', { nhom_id: 2, dinh_muc: 8, can_lam: 8, co_cong_thuc: false });
 const F = mon(6, 'Chưa mức', { dinh_muc: 0, can_lam: 0, mot_phan: [{ khoa: 'nl:1', luong: 5 }], toi_da: 200 });
 const G = mon(7, 'Nhiều cần', { dinh_muc: 20, dang_co: 0, can_lam: 20, mot_phan: [{ khoa: 'nl:1', luong: 10 }], toi_da: 100 });
-const MON = [A, B, C, D, E, F, G];
+const H = mon(8, 'Trống cả hai', { nhom_id: 2, dinh_muc: 0, can_lam: 0, co_cong_thuc: false });   // vừa chưa công thức vừa chưa mức → nêu "Chưa có công thức" trước
+const MON = [A, B, C, D, E, F, G, H];
 const PHA_CHE = { thu: 5, ngay: '2026-12-04', nhom: [{ id: 1, ten: 'Trà' }, { id: 2, ten: 'Chè' }], kho: KHO, mon: MON };
 const CACH_PHA = { mon: [
   { id: 1, ten: 'Trà đào', buoc: ['Pha trà', 'Thêm đào'], dong: [{ ten: 'Trà', luong: 20, don_vi: 'g' }] },
@@ -137,9 +138,9 @@ async function main() {
     k('B1e cần làm > 0 mà người dùng đặt số 0 → VẪN nhóm 1 (không rơi khỏi danh sách khi bấm −)', ids(chia({ 1: '0' }).canLam).includes(1));
     const ch = chia({}).chuaLam;
     k('B1f định mức 0 (có công thức) → nhóm 3 lý do "muc"; không công thức → lý do "cong_thuc" (kể cả định mức > 0)',
-      js(ch.map((x) => [x.m.san_pham_id, x.lyDo]).sort()) === js([[5, 'cong_thuc'], [6, 'muc']]), js(ch.map((x) => [x.m.san_pham_id, x.lyDo])));
+      js(ch.map((x) => [x.m.san_pham_id, x.lyDo]).sort()) === js([[5, 'cong_thuc'], [6, 'muc'], [8, 'cong_thuc']]), js(ch.map((x) => [x.m.san_pham_id, x.lyDo])));   // món 8 thiếu cả hai → lý do ĐẦU là công thức
     k('B1g món nhóm 3 không bao giờ nằm nhóm 1 / 2, dù đang nhập số', !ids(chia({ 5: '3', 6: '3' }).canLam).some((i) => i === 5 || i === 6) && !ids(chia({ 5: '3', 6: '3' }).daDu).some((i) => i === 5 || i === 6));
-    k('B1h mỗi món đúng MỘT nhóm (7 món = 4 + 1 + 2)', g0.canLam.length + g0.daDu.length + g0.chuaLam.length === MON.length);
+    k('B1h mỗi món đúng MỘT nhóm (8 món = 4 + 1 + 3)', g0.canLam.length + g0.daDu.length + g0.chuaLam.length === MON.length);
 
     muc('B2 · thiếu nguyên liệu nào (phaCheGon.tenThieu) — ngay trên / ngay dưới tồn');
     k('B2a Trà đào 10 phần: Đào 300 = tồn 300 → ĐỦ (ngay trên)', js(L.tenThieu(A, 10, kho)) === '[]', js(L.tenThieu(A, 10, kho)));
@@ -147,15 +148,20 @@ async function main() {
     k('B2c Trà đào 51 phần: cả Trà (1020 > 1000) lẫn Đào thiếu → nêu cả hai theo thứ tự công thức', js(L.tenThieu(A, 51, kho)) === js(['Trà', 'Đào']), js(L.tenThieu(A, 51, kho)));
     k('B2d số 0 → không thiếu gì', js(L.tenThieu(A, 0, kho)) === '[]');
     k('B2e món nồi: 5 nồi × 10 = 50 phần × 100 = 5000 ml = tồn → đủ; 6 nồi = 6000 → thiếu "Nước cốt"', js(L.tenThieu(D, 5, kho)) === '[]' && js(L.tenThieu(D, 6, kho)) === js(['Nước cốt']), js([L.tenThieu(D, 5, kho), L.tenThieu(D, 6, kho)]));
+    const muoi = { mot_phan: [{ khoa: 'nl:5', luong: 0.1 }], me_ra: null };
+    const khoMuoi = new Map([['nl:5', { ten: 'Muối', ton: 0.3 }]]);
+    k('B2g sai số số thực: 3 phần × 0,1 = 0,30000000000000004 so với tồn 0,3 → ĐỦ (không báo thiếu oan); 4 phần = 0,4 → thiếu "Muối"', js(L.tenThieu(muoi, 3, khoMuoi)) === '[]' && js(L.tenThieu(muoi, 4, khoMuoi)) === js(['Muối']), js([L.tenThieu(muoi, 3, khoMuoi), L.tenThieu(muoi, 4, khoMuoi)]));
     k('B2f lưu kg / hiện g: Trà vải 25 phần × 0,02 = 0,5 = tồn → đủ; 26 phần → thiếu "Sữa"', js(L.tenThieu(B, 25, kho)) === '[]' && js(L.tenThieu(B, 26, kho)) === js(['Sữa']), js([L.tenThieu(B, 25, kho), L.tenThieu(B, 26, kho)]));
 
     muc('B4 · bảng nguyên liệu NHÂN theo số đang nhập (phaCheGon.bangNhan)');
     const hang = (b) => (b.dong || []).map((d) => [d.ten, d.can, d.co, !!d.thieu]);
+    const muoi2 = () => ({ ...muoi, ten: 'Muối', me_ghi: null });
     const b3 = L.bangNhan(A, 3, kho);
     k('B4a nhập 3 phần: Trà 60 (kho 1000) · Đào 90 (kho 300), không dòng thiếu — 3 × 20, 3 × 30', js(hang(b3)) === js([['Trà', 60, 1000, false], ['Đào', 90, 300, false]]), js(hang(b3)));
     k('B4b nhập 0 → hiện cho 1 phần (Trà 20 · Đào 30)', js(hang(L.bangNhan(A, 0, kho)).map((h) => h.slice(0, 2))) === js([['Trà', 20], ['Đào', 30]]) && L.bangNhan(A, 0, kho).so_phan === 1, js(L.bangNhan(A, 0, kho)));
     k('B4c nhập 11: dòng Đào thiếu (330 > 300), Trà không', js(hang(L.bangNhan(A, 11, kho)).map((h) => h[3])) === js([false, true]), js(hang(L.bangNhan(A, 11, kho))));
     k('B4d nhập đúng 10: Đào 300 = kho → KHÔNG đánh dấu thiếu (ngay trên)', hang(L.bangNhan(A, 10, kho)).every((h) => !h[3]));
+    k('B4d2 sai số số thực trong bảng: 3 × 0,1 so với kho 0,3 → KHÔNG đánh dấu thiếu', hang(L.bangNhan(muoi2(), 3, khoMuoi)).every((h) => !h[3]) && hang(L.bangNhan(muoi2(), 4, khoMuoi))[0][3] === true, js(hang(L.bangNhan(muoi2(), 3, khoMuoi))));
     const bn = L.bangNhan(D, 2, kho);
     k('B4e món nồi: 2 nồi × me_ra 10 = 20 phần → Nước cốt 2000 ml (kho 5000); so_phan 20', bn.so_phan === 20 && js(hang(bn)) === js([['Nước cốt', 2000, 5000, false]]), js(bn));
     k('B4f món nồi nhập 0 → 1 phần (100 ml), KHÔNG phải 1 nồi', L.bangNhan(D, 0, kho).so_phan === 1 && hang(L.bangNhan(D, 0, kho))[0][1] === 100, js(L.bangNhan(D, 0, kho)));
@@ -218,6 +224,12 @@ async function main() {
 
     });
     await thu('B6g–B1o', async () => {
+    const mSai = await chay(true);
+    mSai.oSo(1).props.onChange({ target: { value: '-2' } });
+    const khoaSai = mSai.tim((e) => e.type === 'button' && String(e.props.className || '').includes('kho-nut-lon'))[0]?.props.disabled;
+    mSai.oSo(1).props.onChange({ target: { value: '2' } });
+    const moLai = mSai.tim((e) => e.type === 'button' && String(e.props.className || '').includes('kho-nut-lon'))[0]?.props.disabled;
+    k('B6h ô nhập số ÂM → nút khoá (không âm thầm bỏ món); sửa lại thành 2 → mở', khoaSai === true && moLai === false, js([khoaSai, moLai]));
     const m2 = await chay(true);
     for (const id of [1, 2, 4, 7]) m2.oSo(id).props.onChange({ target: { value: '0' } });
     k('B6g mọi số 0 → không món nào → nút khoá', m2.nut('Xem phiếu & in')?.props.disabled === true, String(m2.nut('Xem phiếu & in')?.props.disabled));
@@ -253,7 +265,7 @@ async function main() {
     await thu('B1s', async () => {
     const loc = await chay(true);
     loc.nut('Chè').props.onClick();
-    k('B1s bấm tab nhóm "Chè" → chỉ thẻ của nhóm Chè (món 4 ở Cần làm; món 5 ở Chưa làm được)', js(loc.idTrong('can_lam')) === js([4]) && js(loc.idTrong('chua_lam')) === js([5]) && js(loc.idTrong('da_du')) === js([]), js([loc.idTrong('can_lam'), loc.idTrong('da_du'), loc.idTrong('chua_lam')]));
+    k('B1s bấm tab nhóm "Chè" → chỉ thẻ của nhóm Chè (món 4 ở Cần làm; món 5 và 8 ở Chưa làm được)', js(loc.idTrong('can_lam')) === js([4]) && js(loc.idTrong('chua_lam')) === js([5, 8]) && js(loc.idTrong('da_du')) === js([]), js([loc.idTrong('can_lam'), loc.idTrong('da_du'), loc.idTrong('chua_lam')]));
 
     });
     muc('B5 · Sổ cách pha');
@@ -262,6 +274,7 @@ async function main() {
     const chan = (x) => x.tim((e) => String(e.props.className || '').includes('kho-chan')).length;
     k('B5e nút thứ ba "Sổ cách pha" cạnh "Cho hôm nay / Cho ngày mai"', !!so.nut('Cho hôm nay') && !!so.nut('Cho ngày mai') && !!so.nut('Sổ cách pha'), '');
     const truoc = chan(so);
+    so.oSo(1).props.onChange({ target: { value: '3' } });   // số người dùng tự gõ — phải còn nguyên sau khi đi Sổ rồi quay lại
     so.nut('Sổ cách pha').props.onClick();
     const soThe = () => so.tim((e) => e.props['data-so'] != null).map((e) => e.props['data-so']);
     k('B5f vào Sổ: lưới mọi món có cách pha (3 món, kể cả Cà phê đen pha tại chỗ — không phải món làm sẵn)', js(soThe()) === js([1, 20, 21]), js(soThe()));
@@ -272,7 +285,7 @@ async function main() {
     const hopSo = so.tim((e) => e.type && e.type.name === 'HopCachPha')[0];
     k('B5i bấm món trong Sổ → mở hộp cách pha của ĐÚNG món đó (1 phần, nguyên liệu từ công thức)', hopSo?.props.mon?.id === 20 && hopSo.props.mon.buoc.length === 1, js(hopSo?.props.mon));
     so.nut('Cho hôm nay').props.onClick();
-    k('B5j quay lại "Cho hôm nay": thẻ Cần làm trở lại và SỐ ĐÃ NHẬP KHÔNG mất (không tải lại)', js(so.idTrong('can_lam')) === js([7, 4, 1, 2]) && chan(so) === 1, js(so.idTrong('can_lam')));
+    k('B5j quay lại "Cho hôm nay": thẻ Cần làm trở lại và SỐ ĐÃ NHẬP KHÔNG mất (không tải lại)', js(so.idTrong('can_lam')) === js([7, 4, 1, 2]) && chan(so) === 1 && so.oSo(1)?.props.value === '3' && so.oSo(7)?.props.value === '20', js([so.idTrong('can_lam'), so.oSo(1)?.props.value, so.oSo(7)?.props.value]));
     });
   }
 
@@ -282,8 +295,8 @@ async function main() {
   if (CP) {
     const ve = (p) => { try { return CP.ve(CP.HopCachPha, { dong() {}, ...p }); } catch (e) { return 'LỖI: ' + e.message; } };
     const bang = { tieuDe: 'Nguyên liệu cho 3 phần', dong: [{ ten: 'Trà', can: 60, co: 1000, don_vi: 'g', thieu: false }, { ten: 'Đào', can: 330, co: 300, don_vi: 'g', thieu: true }] };
-    const h = ve({ mon: { ten: 'Trà đào', buoc: ['Pha trà', 'Thêm đào'] }, bang });
-    k('B4l hộp có bảng: tiêu đề "Nguyên liệu cho 3 phần", từng nguyên liệu + "kho có", các bước đánh số', /Nguyên liệu cho 3 phần/.test(h) && /Trà/.test(h) && /1\.000/.test(h) && /<ol/.test(h) && /Pha trà/.test(h), h.slice(0, 500));
+    const h = ve({ mon: { ten: 'Trà đào', buoc: ['Pha trà', 'Thêm đào'], dong: [{ ten: 'Trà', luong: 20, don_vi: 'g' }] }, bang });
+    k('B4l hộp có bảng: tiêu đề "Nguyên liệu cho 3 phần", từng nguyên liệu + "kho có", các bước đánh số; KHÔNG kèm danh sách "cho 1 phần" của lời gọi cũ', /Nguyên liệu cho 3 phần/.test(h) && /Trà/.test(h) && /1\.000/.test(h) && /<ol/.test(h) && /Pha trà/.test(h) && !/Nguyên liệu cho 1 phần/.test(h), h.slice(0, 500));
     const dongDo = (h.match(/class="[^"]*kho-am[^"]*"[^>]*>[\s\S]*?<\/(tr|li)>/g) || []);
     k('B4m chỉ dòng THIẾU tô đỏ (kho-am): đúng 1 dòng, là Đào', dongDo.length === 1 && /Đào/.test(dongDo[0]) && !/Trà/.test(dongDo[0]), js(dongDo));
     const hr = ve({ mon: { ten: 'Trà vải', buoc: [] }, bang });
