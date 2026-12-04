@@ -106,7 +106,7 @@ const DANG_CHIEM = `(d.trang_thai = 'dung' OR (d.trang_thai = 'giu' AND EXISTS (
 const DEM_CHIEM = `(SELECT COUNT(*) FROM pos_ma_ahamove_dung d WHERE d.ma_id = m.id AND ${DANG_CHIEM})`;   // 1 tham số: bây giờ
 const DUNG_DUOC = '(m.hong = 0 AND (m.han IS NULL OR m.han >= ?))';                                          // 1 tham số: hôm nay
 const CON_LUOT = `(${DUNG_DUOC} AND m.luot_tong > ${DEM_CHIEM})`;                                           // tham số: [hôm nay, bây giờ]
-const cheMa = (ma) => (ma.length >= 10 ? ma.slice(0, 2) + '*'.repeat(ma.length - 4) + ma.slice(-2) : ma[0] + '*'.repeat(ma.length - 2) + ma.slice(-1));
+const cheMa = (ma) => (ma.length <= 4 ? '*'.repeat(ma.length) : ma.length >= 10 ? ma.slice(0, 2) + '*'.repeat(ma.length - 4) + ma.slice(-2) : ma[0] + '*'.repeat(ma.length - 2) + ma.slice(-1));
 
 /** Kho cho màn Cài đặt › Giao hàng. Nhân viên thường: mã che giữa (A3); quản lý / chủ quán: đủ. con = tổng lượt còn dùng được (mã hỏng / hết hạn không tính). */
 async function docKhoMa(user) {
@@ -117,7 +117,7 @@ async function docKhoMa(user) {
     return { id: m.id, ma: laQuanLy(user) ? m.ma : cheMa(m.ma), kieu: m.kieu, kieu_giam: m.kieu_giam, gia_tri: m.gia_tri, tran: m.tran, luot_tong: m.luot_tong,
       con: Math.max(0, Number(m.con)), han: m.han, hong: m.hong, dung_duoc: dungDuoc };
   });
-  const con = hang.reduce((t, x) => t + (x.dung_duoc ? x.con : 0), 0);
+  const con = Number((await queryOne(`SELECT COALESCE(SUM(m.luot_tong - ${DEM_CHIEM}), 0) AS n FROM pos_ma_ahamove m WHERE ${DUNG_DUOC}`, [now, ngay]))?.n) || 0;   // cả kho, không cắt ở 1000 dòng của bảng
   return { con, sap_het: !!cd.ma_bat && con <= MA_SAP_HET, ma_bat: cd.ma_bat, ds: hang };
 }
 /** Một dòng cho dải "sắp hết" ở màn Giao hàng — chỉ số, không mã. null = công tắc tắt. */
@@ -174,7 +174,8 @@ async function nhieuLuotMa(b, user) {
   if (!Number.isInteger(luot) || luot < 1 || luot > MA_LUOT_TOI_DA) return loi(400, 'LUOT_SAI', `Số lượt từ 1 đến ${MA_LUOT_TOI_DA}`);
   if (await queryOne('SELECT 1 AS co FROM pos_ma_ahamove WHERE UPPER(ma) = ?', [ma.toUpperCase()])) return loi(409, 'MA_DA_CO', 'Mã này đã có trong kho');
   const now = getNow();
-  await run(INS_MA, [ma, 'nhieu_luot', m.kieu_giam, m.gia_tri, m.tran, luot, m.han, now, user?.username || null, now]);
+  try { await run(INS_MA, [ma, 'nhieu_luot', m.kieu_giam, m.gia_tri, m.tran, luot, m.han, now, user?.username || null, now]); }
+  catch (e) { if (/UNIQUE/i.test(String(e?.message))) return loi(409, 'MA_DA_CO', 'Mã này đã có trong kho'); throw e; }   // hai người cùng thêm một mã
   return { them: 1 };
 }
 
@@ -209,25 +210,30 @@ async function thuMa(diem, phiGoc) {
  *  MA_AHA_DA_HET), nên hai người tranh lượt cuối luôn ra một thắng một thua thay vì "tổng tiền tự đổi giữa chừng". */
 async function maChoDon(bp, tienMon, { phienId = null, chiTinh = false, tinhThu = false } = {}) {
   if (!(bp.ma_aha_id && Number(bp.giam_aha) > 0)) return null;
-  const cd = await docCaiDat();
-  if (!cd.ma_bat || tienMon < cd.ma_nguong) return null;
-  let maId = bp.ma_aha_id;
-  if (phienId && !chiTinh) {
-    const giu = await queryOne("SELECT ma_id FROM pos_ma_ahamove_dung WHERE phien_id = ? AND trang_thai = 'giu' ORDER BY id LIMIT 1", [phienId]);
+  const chot = phienId && !chiTinh;
+  let maId = bp.ma_aha_id, cheDo;
+  if (chot) {   // chốt từ phiên: dòng giữ là bằng chứng phiên đã đủ ngưỡng + chế độ lúc tạo — KHÔNG đọc lại Cài đặt (đổi giữa chừng thì tổng lệch số khách đã thu)
+    const giu = await queryOne("SELECT ma_id, che_do FROM pos_ma_ahamove_dung WHERE phien_id = ? AND trang_thai = 'giu' ORDER BY id LIMIT 1", [phienId]);
     if (!giu) return null;
     maId = giu.ma_id;
-  } else if (tinhThu && !(await queryOne(`SELECT 1 AS co FROM pos_ma_ahamove m WHERE m.id = ? AND ${CON_LUOT}`, [maId, homNay(), getNow()]))) return null;
+    cheDo = giu.che_do === 'quan_giu' ? 'quan_giu' : 'cho_khach';
+  } else {
+    const cd = await docCaiDat();
+    if (!cd.ma_bat || tienMon < cd.ma_nguong) return null;
+    cheDo = cd.ma_che_do;
+  }
+  if (!chot && tinhThu && !(await queryOne(`SELECT 1 AS co FROM pos_ma_ahamove m WHERE m.id = ? AND ${CON_LUOT}`, [maId, homNay(), getNow()]))) return null;
   const giam = Math.min(Number(bp.giam_aha), Number(bp.phi));
-  return { ma_aha_id: maId, giam, che_do: cd.ma_che_do, cho_khach: cd.ma_che_do === 'cho_khach' };
+  return { ma_aha_id: maId, giam, che_do: cheDo, cho_khach: cheDo === 'cho_khach' };
 }
 /** Giành MỘT lượt cho phiên (giu) hoặc đơn (dung): một câu, kiểm changes. */
-async function giuLuot(tx, { maId, phienId = null, orderId = null, trangThai }) {
-  const g = await tx.run(`INSERT INTO pos_ma_ahamove_dung (ma_id, phien_id, order_id, trang_thai, luc) SELECT m.id, ?, ?, ?, ? FROM pos_ma_ahamove m
-    WHERE m.id = ? AND ${CON_LUOT}`, [phienId, orderId, trangThai, getNow(), maId, homNay(), getNow()]);
+async function giuLuot(tx, { maId, phienId = null, orderId = null, trangThai, cheDo = null }) {
+  const g = await tx.run(`INSERT INTO pos_ma_ahamove_dung (ma_id, phien_id, order_id, trang_thai, luc, che_do) SELECT m.id, ?, ?, ?, ?, ? FROM pos_ma_ahamove m
+    WHERE m.id = ? AND ${CON_LUOT}`, [phienId, orderId, trangThai, getNow(), cheDo, maId, homNay(), getNow()]);
   return g.changes === 1;
 }
 /** Tạo phiên (giuCho.js, trong giao dịch tạo phiên): phiên giữ mã. false = mã vừa hết lượt → chỗ gọi huỷ giao dịch, trả 409 MA_AHA_DA_HET. */
-const giuMaChoPhien = (tx, phienId, maId) => giuLuot(tx, { maId, phienId, trangThai: 'giu' });
+const giuMaChoPhien = (tx, phienId, maId, cheDo) => giuLuot(tx, { maId, phienId, trangThai: 'giu', cheDo });
 /** Chốt phiên: dòng giữ → thuộc đơn. Không đủ lượt (chốt muộn — phiên đã hết hạn, đơn khác lấy mất) → false: tiền khách đã thu theo giá đã giảm, đơn VẪN tạo,
  *  dòng giữ bỏ ('tra'), chuyến mất mã (ma_hong) → gọi xe không mã, quán bù. */
 async function chuyenGiuSangDung(tx, phienId, orderId) {
@@ -314,11 +320,11 @@ async function taoBaoPhi(b, nguoi, { khachId = null } = {}) {
       console.warn(`[GIAO] phi_0 total_price=${bp.phi_tho.total_price} total_fee=${bp.phi_tho.total_fee}`);
       return loi(502, 'AHAMOVE_PHI_0', 'Ahamove báo phí 0đ — bấm Tính phí lại (nếu lặp lại, gọi Ahamove kiểm tra)');
     }
-    const maKm = cd.ma_bat ? await thuMa({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe }, bp.phi) : null;   // GIAO-MA-1: sau khi báo phí gốc đã hợp lệ
     const lat = d.lat ?? bp.lat, lng = d.lng ?? bp.lng;   // điểm gọi xe dùng (ghiChuyenDon chép sang pos_giao_chuyen) — MỘT biến cho lưu và trả
     const toaDo = toaDoXem(lat, lng);
     console.log(`[GIAO] toa_do ${toaDo ? 'co' : 'khong'}`);   // cả khi quá km (ghim bị đẩy ra xa) — chỉ có / không, không in toạ độ / địa chỉ
     if (bp.km > cd.km_toi_da) return loi(400, 'QUA_KHOANG_CACH', `Quá xa: ${bp.km} km (quán giao tối đa ${cd.km_toi_da} km)`);
+    const maKm = cd.ma_bat ? await thuMa({ lay: { ...cd.diem_lay, sdt: cd.sdt_quan }, giao: d, loaiXe }, bp.phi) : null;   // GIAO-MA-1: SAU khi báo phí gốc hợp lệ và không quá km (không đốt mã cho địa chỉ bị chặn)
     const maBaoPhi = crypto.randomBytes(16).toString('hex'), hetHan = lechGiay(now, BAO_PHI_HAN_PHUT * 60);
     await run(`INSERT INTO pos_giao_bao_phi (ma, dia_chi, lat, lng, km, loai_xe, phi, het_han, nguoi_tao, tao_luc, khach_id, ma_aha_id, giam_aha, nguon_giam)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [maBaoPhi, d.dia_chi, lat, lng, bp.km, loaiXe, bp.phi, hetHan, nguoi, now, khachId, maKm?.id ?? null, maKm?.giam ?? null, maKm?.nguon ?? null]);
@@ -399,7 +405,7 @@ async function ghiChuyenDon(tx, { orderId, giao, bp, now, ma = null, phienId = n
   bp.lat, bp.lng, bp.km, String(giao.ghi_chu || '').trim().slice(0, 300) || null, bp.loai_xe, laApp ? 'moi' : 'dang_pha', laApp ? null : now, bp.phi, now,
   ma?.ma_aha_id ?? null, ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null, ma ? phiGoc : null]);
   if (!ma) return true;
-  if (!phienId) return (await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung' })) ? true : 'ma_het';
+  if (!phienId) return (await giuLuot(tx, { maId: ma.ma_aha_id, orderId, trangThai: 'dung', cheDo: ma.che_do })) ? true : 'ma_het';
   if (!(await chuyenGiuSangDung(tx, phienId, orderId))) {   // chốt muộn mất mã: đơn vẫn tạo theo giá đã thu
     await tx.run('UPDATE pos_giao_chuyen SET ma_aha_id = NULL, ma_hong = 1 WHERE order_id = ?', [orderId]);
   }
@@ -586,7 +592,7 @@ async function taoChuyenMoi(c, o, cu, khoa) {
     // đánh dấu mã hỏng. Chỉ TỪ CHỐI mới thử lại không mã; mất mạng giữ nguyên đường cũ (không biết đã tạo chưa — lần "Gọi lại" kiểm theo mã theo dõi).
     const maKm = c.ma_aha_id && !c.ma_hong ? (await queryOne('SELECT ma FROM pos_ma_ahamove WHERE id = ? AND hong = 0', [c.ma_aha_id]))?.ma ?? null : null;
     const goiAha = async (km) => ({ bp: await aha.baoPhi({ lay, giao, loaiXe: c.loai_xe, maKm: km }), t: await aha.taoChuyen({ lay, giao, loaiXe: c.loai_xe, maKm: km }) });
-    let kq, boMa = false;
+    let kq, boMa = !!c.ma_aha_id && !c.ma_hong && !maKm;   // mã của đơn đã bị đánh hỏng (đơn khác) trước lúc gọi xe → gọi không mã, ghi ma_hong, quán bù
     try { kq = await goiAha(maKm); } catch (e) {
       if (!maKm || e.code !== 'AHAMOVE_TU_CHOI') throw e;
       kq = await goiAha(null);
