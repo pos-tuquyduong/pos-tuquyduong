@@ -473,3 +473,9 @@ BỎ: không.
 3. Mở Lịch sử đơn một đơn cũ → In lại chỉ tem ly 2 → máy tem ra đúng tem ly 2, có "IN LẠI".
 
 HEAD ĐÃ KIỂM: f4aeff21
+
+## Chat bàn 45 soát lần cuối (04.12)
+- Gộp main sau NGHI-LE-1 (#141), GIAO-MA-TAI-1 (#142), DANH-GIA-1 (#143), HO-SO-2 (#144): xung đột dist, Layout.jsx (giữ cả `<ThanhTramIn />` lẫn thanh lỗi Ahamove), kiem_tra_truoc_khi_giao.js (giữ cả dòng thu_P17 / thu_tram lẫn thu_DANHGIA1); dist dựng lại.
+- Chạy lại trên bản ghép: thu_P17 108 · 0; tram_in/thu_tram 31 · 0; thu_AMTHANH1 152 · 0; ban_mau_pos 186 · 0; cùng bài của 4 việc kia đều xanh.
+- --day-du trên bản ghép đủ 5 việc: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
+- "IN LẠI · LẦN 2" cho lần in lại đầu: giữ như P16 (luật 4 bản mẫu) — đã hỏi chủ quán, chưa trả lời; đổi thì làm việc riêng.
