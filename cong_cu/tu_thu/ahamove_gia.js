@@ -4,7 +4,8 @@
  */
 const http = require('http');
 
-const DIA_CHI = { GY1: { label: '12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội', lat: 21.0245, lng: 105.8412 } };
+const DIA_CHI = { GY0: { label: 'Số 1 Quán tự thử, Ba Đình, Hà Nội', lat: 21.0368, lng: 105.8342 },
+  GY1: { label: '12 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội', lat: 21.0245, lng: 105.8412 } };
 
 async function dungAhamoveGia() {
   // Biến cổng thanh toán / ngân hàng / Ahamove / gửi mã của máy thật: xoá khỏi tiến trình trước khi máy chủ nạp (không gì trỏ ra ngoài).
