@@ -68,5 +68,5 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 · BỎ 0 — chi tiết ở ## Bài 
 - **NGUYÊN TẮC 1 (K1):** sau mỗi vòng sửa cập nhật lại MỌI con số trong bằng chứng (đã sai: 67 so với thật 66).
 - **NGUYÊN TẮC 2 (K3):** khi tách file để "dễ thử" bằng bộ hook giả, ghi rõ điều bộ giả không kiểm được (deps, hiệu ứng `stopPropagation` qua cây React thật, CSS / lớp phủ) và dựng thêm phép riêng cho phần đó.
 
-CỔNG CHẠY: (điền sau khi chạy `node tu_chay/cong.js chay . 854bb01^ HEAD viec/HUONG-DAN-PHA-1`)
+CỔNG CHẠY: ✓ CỔNG CHẠY ĐẠT (`node tu_chay/cong.js chay . 854bb01^ HEAD viec/HUONG-DAN-PHA-1`, chạy trên HEAD sau vòng sửa 2; không có dòng ✗)
 HEAD ĐÃ KIỂM: e4635121
