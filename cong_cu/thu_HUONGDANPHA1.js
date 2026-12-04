@@ -374,9 +374,11 @@ async function main() {
       man.nut(); man.nut();   // vẽ lại nhiều lần (như mỗi lượt poll) — không tải lại
       k('A2o DonApp (thẻ đơn CHỜ PHA): đơn da_tra + dang_lam: mỗi dòng món một nút, đúng 2 nút có món (id 7); đơn đã XONG và món không có cách pha → mon rỗng', nut.length === 4 && nut.filter((p) => p.mon?.id === 7).length === 2 && nut.filter((p) => p.mon).length === 2, js(nut.map((p) => p.mon?.id)));
       k('A2s danh sách cách pha tải ĐÚNG 1 lần dù vẽ lại nhiều lần', soLanTai === 1, String(soLanTai));
+      let roi = 0; const batRoi = () => { roi++; }; process.on('unhandledRejection', batRoi);   // lỗi mạng bị bỏ rơi = lời hứa rơi không ai bắt
       const loi = await donApp({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));
+      await new Promise((ok) => setTimeout(ok, 30)); process.off('unhandledRejection', batRoi);
       const nutLoi = loi.nut ? loi.nut() : null;
-      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (đơn vẫn hiện, chỉ không có nút)', Array.isArray(nutLoi) && nutLoi.length === 4 && nutLoi.every((p) => !p.mon), js(loi.loi || nutLoi));
+      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (đơn vẫn hiện, chỉ không có nút)', Array.isArray(nutLoi) && nutLoi.length === 4 && nutLoi.every((p) => !p.mon) && roi === 0, js(loi.loi || nutLoi) + ' · lời hứa rơi: ' + roi);
     }
     const pha = await dungMan('pages/Kho/PhaChe.jsx');
     if (pha) {
@@ -401,9 +403,9 @@ async function main() {
       let dong = 0, chan = 0;
       const h = await hopMan({ mon: MON, dong: () => { dong++; } }, () => ({}));
       const phu = h.tim((e) => e.props.className === 'modal-overlay')[0], khung = h.tim((e) => e.props.className === 'modal')[0];
-      khung?.props.onClick({ stopPropagation: () => { chan++; } });
+      khung?.props.onClick?.({ stopPropagation: () => { chan++; } });
       k('A2w bấm TRONG hộp → không đóng, không lan lên khung cha', dong === 0 && chan === 1, js({ dong, chan }));
-      phu?.props.onClick({ stopPropagation: () => { chan++; } });
+      phu?.props.onClick?.({ stopPropagation: () => { chan++; } });
       k('A2x bấm nền hộp → đóng hộp VÀ không lan lên khung chọn món bên dưới', dong === 1 && chan === 2, js({ dong, chan }));
       k('A2y hộp là hộp thoại: role + aria-modal', khung?.props.role === 'dialog' && khung?.props['aria-modal'] === 'true');
     }
