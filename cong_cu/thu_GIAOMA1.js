@@ -499,8 +499,8 @@ async function main() {
     await xoaKho(); await caiMa();
     for (let i = 0; i < 1001; i++) if (!(await db.run("INSERT INTO pos_ma_ahamove (ma, kieu, kieu_giam, gia_tri, luot_tong, han, hong, tao_luc) VALUES (?, 'mot_lan', 'dong', 5000, 1, '2000-01-01', 0, ?)", ['CU' + i, getNow()]).catch(() => null))) break;   // gốc chưa có bảng: thôi, ca dưới đỏ
     await dan(['MOI1'], { han: '2099-01-01' });
-    const k1001 = await kho();
-    k('S1 kho 1.002 dòng (1.001 mã hết hạn + 1 mã mới): còn = 1 (không bị cắt ở 1.000 dòng)', k1001.j.con === 1, J([k1001.j.con, k1001.j.sap_het]));
+    const k1001 = await kho(), lg1001 = await goi('GET', '/pos/giao-hang');
+    k('S1 kho 1.002 dòng (1.001 mã hết hạn + 1 mã mới): còn = 1 (không bị cắt ở 1.000 dòng) — cả màn Cài đặt lẫn dải sắp hết ở màn Giao hàng', k1001.j.con === 1 && lg1001.j.ma_aha?.con === 1, J([k1001.j.con, k1001.j.sap_het, lg1001.j.ma_aha]));
     // (g) mã quá ngắn che hết; hai người cùng thêm một mã nhiều lượt → một 200, một 409 (không 500)
     await xoaKho(); await caiMa(); await dan(['AB', 'ABCDEF1234']);
     const ds2 = ((await kho(tk.staff)).j.ds || []).map((x) => x.ma).sort();
@@ -589,12 +589,13 @@ async function main() {
     // (c2) cuộc đua thật (hai yêu cầu cùng giữ lượt cuối) không ép được từ ngoài → giả lập: giữ lượt báo hết → đường App trả MA_AHA_DA_HET (mã + lời của /api/kh)
     await xoaKho(); A.promo.AP4 = { gia: 5000 }; await dan(['AP4']);
     const bp4 = await baoPhiA(kA);
+    const soPhienTruoc = Number((await dbq('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan'))?.n);
     const giuGoc = giaoHang.giuMaChoPhien;
     giaoHang.giuMaChoPhien = async () => false;
     let d4;
     try { d4 = await datA(kA, gioG(bp4.j.ma_bao_phi), 140000); } finally { giaoHang.giuMaChoPhien = giuGoc; }
     k('S2 App: giữ lượt mã báo hết → đặt đơn 409 MA_AHA_DA_HET + lời "tính phí giao lại", không có phiên / đơn mồ côi',
-      d4.status === 409 && d4.j.code === 'MA_AHA_DA_HET' && /tính phí giao lại/i.test(d4.j.error || '') && Number((await dbq('SELECT COUNT(*) AS n FROM pos_orders'))?.n) === soDonTruoc, J([d4.status, d4.j]));
+      d4.status === 409 && d4.j.code === 'MA_AHA_DA_HET' && /tính phí giao lại/i.test(d4.j.error || '') && Number((await dbq('SELECT COUNT(*) AS n FROM pos_orders'))?.n) === soDonTruoc && Number((await dbq('SELECT COUNT(*) AS n FROM pos_phien_thanh_toan'))?.n) === soPhienTruoc && (await dbs("SELECT 1 FROM pos_ma_ahamove_dung WHERE trang_thai = 'giu'")).length === 0, J([d4.status, d4.j]));
     // (d) dải "sắp hết" ở màn Giao hàng: GET /giao-hang trả ma_aha { con, sap_het } khi bật, null khi tắt
     await xoaKho(); await caiMa(); await dan(['SH1', 'SH2']);
     const lg = await goi('GET', '/pos/giao-hang');
@@ -621,6 +622,85 @@ async function main() {
     const lk = await donThu.lietKe({ sdt: [sdtT] });
     const kq = await donThu.donDuLieuThu({ sdt: [sdtT], go_xac_nhan: donThu.CHU_XAC_NHAN, ma_xac_nhan: lk.ma_xac_nhan }, 'thu_giaoma1');
     k('S2 dọn đơn thử: đơn giao có mã bị xoá → dòng dùng mã đi theo (không còn), mã còn lượt dùng lại', truoc === 1 && kq.da_don > 0 && (await dbs('SELECT * FROM pos_ma_ahamove_dung WHERE order_id = ?', [dt.id])).length === 0 && (await kho()).j.con === 1, J([truoc, kq, (await kho()).j.con, lk.giu_lai]));
+  }
+
+  // ═══ S3 · soát vòng 3: ngưỡng theo TỪNG thành phần giảm; quyền /nhieu-luot; quán giữ + voucher ship; nguồn giảm; hạn không có thật ═══
+  muc('[S3] ngưỡng sau hạng / voucher món / flash; quyền; quán giữ + voucher ship; nguồn giảm ở chuyến + Đối soát; hạn ngày không có thật');
+  {
+    const q = (sql, p) => db.query(sql, p);
+    const ngayS = getNow().slice(0, 10);
+    // (a) ngưỡng tính trên tiền món SAU MỌI khoản giảm: hạng, voucher món, flash (mã giảm % đã có ở B1) — mỗi thành phần một ca "dưới ngưỡng" + một ca đối chứng "trên ngưỡng"
+    const hangV = Number((await db.run("INSERT INTO pos_membership_tiers (name, card_price, discount_percent, special_discount_percent, sort_order, is_active, goi) VALUES ('Vàng GM1', 100000, 10, 20, 98, 1, json_array(json_object('so_thang', 3, 'gia', 100000, 'bat', json('true'))))")).lastInsertRowid);
+    const sdtV = '0911008801';
+    await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách Vàng', ?)", [sdtV, getNow()]);
+    await db.run(`INSERT INTO pos_membership_purchases (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at)
+      VALUES (?, ?, 'Vàng GM1', 100000, NULL, datetime('now', '+7 hours', '-30 days'), datetime('now', '+7 hours', '+300 days'))`, [sdtV, hangV]);
+    await xoaKho(); await caiMa(); A.promo.TH1 = { gia: 5000 }; A.promo.TH2 = { gia: 5000 }; await dan(['TH1', 'TH2']);
+    const hv = await donGiao({ gia: 108000, them: { customer_phone: sdtV } });
+    const chv = hv.id ? await chuyenCua(hv.id) : null;
+    k('S3 ngưỡng sau HẠNG: 108.000 giảm hạng 10% = 97.200 < 100.000 → không gắn mã; tổng 97.200 + 25.000', hv.r.status === 200 && !chv?.ma_aha_id && hv.tong === 122200, J([hv.r.status, hv.tong, chv?.ma_aha_id, hv.r.tho.slice(0, 80)]));
+    const hc = await donGiao({ gia: 108000 });
+    const chc = hc.id ? await chuyenCua(hc.id) : null;
+    k('S3 đối chứng: cùng 108.000 khách thường (không hạng) → gắn mã, tổng 128.000', hc.r.status === 200 && chc?.ma_aha_id > 0 && hc.tong === 128000, J([hc.r.status, hc.tong, chc?.ma_aha_id]));
+
+    await xoaKho(); await caiMa(); A.promo.TV1 = { gia: 5000 }; await dan(['TV1']);
+    const maV = 'GM1VCH' + ngauNhien().slice(0, 6).toUpperCase();
+    await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, min_order, max_discount, usage_limit, used_count, is_active, discount_scope)
+      VALUES (?, 'fixed', 12000, 0, 0, 1, 0, 1, 'order')`, [maV]);
+    await db.run("INSERT INTO pos_voucher_grants (code, customer_phone, status, granted_at, expires_at) VALUES (?, ?, 'available', ?, '2099-12-31')", [maV, SDT, getNow()]);
+    const vm = await donGiao({ gia: 110000, them: { vouchers: [maV] } });
+    const cvm = vm.id ? await chuyenCua(vm.id) : null;
+    k('S3 ngưỡng sau VOUCHER MÓN: 110.000 − voucher 12.000 = 98.000 < 100.000 → không gắn mã; tổng 98.000 + 25.000', vm.r.status === 200 && !cvm?.ma_aha_id && vm.tong === 123000, J([vm.r.status, vm.tong, cvm?.ma_aha_id, vm.r.tho.slice(0, 80)]));
+    const vc0 = await donGiao({ gia: 110000 });
+    const cvc0 = vc0.id ? await chuyenCua(vc0.id) : null;
+    k('S3 đối chứng: cùng 110.000 không voucher → gắn mã, tổng 130.000', vc0.r.status === 200 && cvc0?.ma_aha_id > 0 && vc0.tong === 130000, J([vc0.r.status, vc0.tong, cvc0?.ma_aha_id]));
+
+    await xoaKho(); await caiMa(); A.promo.TF1 = { gia: 5000 }; await dan(['TF1']);
+    const gioVN = Number(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(11, 13));
+    for (const [key, v] of [['flash_enabled', 'true'], ['flash_start', `${String(gioVN).padStart(2, '0')}:00`], ['flash_end', `${String((gioVN + 2) % 24).padStart(2, '0')}:00`], ['flash_percent', 20],
+      ['flash_product_keys', JSON.stringify([`${sp.sx_product_type}_${sp.sx_product_id}`])]]) await datCaiDat(key, v);
+    let fl, cfl;
+    try { fl = await donGiao({ gia: 120000 }); cfl = fl.id ? await chuyenCua(fl.id) : null; } finally { await datCaiDat('flash_enabled', 'false'); }
+    k('S3 ngưỡng sau FLASH: 120.000 giảm flash 20% = 96.000 < 100.000 → không gắn mã; tổng 96.000 + 25.000', fl.r.status === 200 && !cfl?.ma_aha_id && fl.tong === 121000, J([fl.r.status, fl.tong, cfl?.ma_aha_id, fl.r.tho.slice(0, 80)]));
+
+    // (b) /ma-aha/nhieu-luot cũng chỉ quản lý / chủ quán (khuôn song song với /dan); A1: nhân viên thường không sửa cài đặt mã
+    await xoaKho();
+    const nl = await nhieuLuot('S3NL', 5, {}, tk.staff);
+    k('S3 nhân viên thường thêm "một mã nhiều lượt" → 403, kho không có mã', nl.status === 403 && !(await maRow('S3NL')), J([nl.status, nl.tho.slice(0, 100)]));
+    await caiMa();
+    const ps = await goi('PUT', '/pos/settings', { settings: { giao_ma_bat: '0' } }, tk.staff);
+    k('S3 A1 nhân viên thường đổi công tắc mã → 403, cài đặt không đổi', ps.status === 403 && (await goi('GET', '/pos/giao-hang/cai-dat')).j.cai_dat?.ma_bat === 1, J([ps.status, ps.tho.slice(0, 100)]));
+
+    // (c) quán giữ + voucher ship: chênh thường của Đối soát / thẻ Giao hàng = chênh + phần quán được mã giảm (chenhRieng), nguồn giảm ghi lên chuyến
+    await xoaKho(); await caiMa({ giao_ma_che_do: 'quan_giu' }); A.promo.QV1 = { gia: 5000 }; await dan(['QV1']);
+    const tx2 = await db.beginTransaction();
+    const vs2 = await vc.phatVoucher(tx2, { ten: 'ship 50 S3', kieu: 'ship_phan_tram', gia_tri: 50, tran: 20000, don_toi_thieu: 0, ap_dung: 'tat_ca', ap_dung_ids: null, han_ngay: 30, chinh_chu: 0, id: null }, SDT, 'tay', {});
+    await tx2.commit();
+    const ds0 = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
+    const dv2 = await donGiao({ gia: 120000, them: { vouchers: [vs2.code] } });
+    const rg2 = await goi('POST', `/pos/giao-hang/${dv2.id}/goi-xe`, {}, tk.staff);
+    const c2 = await chuyenCua(dv2.id);
+    const lg2 = await goi('GET', '/pos/giao-hang');
+    const th2 = (lg2.j.chuyen || []).find((x) => x.order_id === dv2.id);
+    await db.run('UPDATE pos_giao_chuyen SET xong_luc = ? WHERE order_id = ?', [getNow(), dv2.id]);
+    const ds1 = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
+    const dl = (f) => f(ds1) - f(ds0);
+    k('S3 quán giữ + voucher ship 50%: khách trả 12.500, Ahamove thật 20.000 → chênh thô +7.500, chênh THƯỜNG 12.500 (cộng phần quán được mã 5.000): thẻ Giao hàng + Đối soát quan_bu +12.500, quan_du 0, quán được giảm +5.000',
+      rg2.status === 200 && c2?.phi_khach === 12500 && c2?.phi_that === 20000 && c2?.chenh === 7500 && th2?.chenh === 12500 && dl((d) => d.quan_bu) === 12500 && dl((d) => d.quan_du) === 0 && dl((d) => d.ma_aha.quan_duoc_giam) === 5000,
+      J([rg2.status, c2?.phi_khach, c2?.phi_that, c2?.chenh, th2?.chenh, dl((d) => d.quan_bu), dl((d) => d.quan_du), dl((d) => d.ma_aha.quan_duoc_giam)]));
+    k('S3 nguồn giảm: chuyến ghi "ahamove" (Ahamove giảm 5.000 so với phí gốc) và Đối soát đếm theo_ahamove +1, theo_khai +0',
+      c2?.nguon_giam === 'ahamove' && dl((d) => d.ma_aha.theo_ahamove) === 1 && dl((d) => d.ma_aha.theo_khai) === 0, J([c2?.nguon_giam, dl((d) => d.ma_aha.theo_ahamove), dl((d) => d.ma_aha.theo_khai)]));
+    await xoaKho(); await caiMa(); A.promo.QK1 = { cach: 'thieu_so' }; await dan(['QK1'], { gia_tri: 7000 });
+    const ds2k = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
+    const dk = await donGiao({ gia: 120000 });
+    const ck = dk.id ? await chuyenCua(dk.id) : null;
+    const ds3k = await giaoHang.doiSoatGiao(q, ngayS, ngayS);
+    k('S3 nguồn giảm: số chủ quán khai → chuyến ghi "khai", Đối soát theo_khai +1, theo_ahamove +0',
+      ck?.nguon_giam === 'khai' && ds3k.ma_aha.theo_khai - ds2k.ma_aha.theo_khai === 1 && ds3k.ma_aha.theo_ahamove - ds2k.ma_aha.theo_ahamove === 0, J([ck?.nguon_giam, ds2k.ma_aha, ds3k.ma_aha]));
+
+    // (d) hạn là ngày KHÔNG CÓ THẬT (đúng mẫu YYYY-MM-DD) → 400 HAN_MA_SAI, không 500
+    const hs = await dan(['S3HAN'], { han: '2099-13-45' });
+    k('S3 hạn "2099-13-45" (đúng mẫu, ngày không có thật) → 400 HAN_MA_SAI (không 500), không thêm mã', hs.status === 400 && hs.j.code === 'HAN_MA_SAI' && !(await maRow('S3HAN')), J([hs.status, hs.tho.slice(0, 100)]));
   }
 
   // ═══ K5 · luồng hợp lệ không bị chặn ═══════════════════════════════════════
