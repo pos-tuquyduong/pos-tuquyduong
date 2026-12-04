@@ -145,7 +145,7 @@ const BACKUP_TABLES = [
   { name: 'kho_nguyen_lieu', label: 'Kho - Nguyên liệu', key: 'id' },
   { name: 'kho_quy_cach', label: 'Kho - Quy cách đóng gói', key: 'id' },   // KHO-DON-VI-1
   { name: 'kho_anh_nguyen_lieu', label: 'Kho - Ảnh nguyên liệu', key: 'nguyen_lieu_id' },   // KHO-THE-1 (chủ quán 2A): ảnh ≤ 23 KB — base64 vừa ô Excel
-  { name: 'kho_nhat_ky_sua', label: 'Kho - Nhật ký sửa', key: 'id' },   // KHO-SUA-LOAT-1 A4: nhật ký sửa nguyên liệu / nhà cung cấp
+  { name: 'kho_nhat_ky_sua', label: 'Kho - Nhật ký sửa', key: 'id' },   // KHO-SUA-LOAT-1 A4: nhật ký sửa nguyên liệu / nhà cung cấp (+ HUONG-DAN-PHA-1: đối tượng 'mon' — đổi cách pha)
   { name: 'kho_nhom_cong_thuc', label: 'Kho - Nhóm công thức', key: 'id' },
   { name: 'kho_san_pham', label: 'Kho - Sản phẩm', key: 'pos_product_id' },
   { name: 'kho_cong_thuc', label: 'Kho - Công thức', key: 'id' },
