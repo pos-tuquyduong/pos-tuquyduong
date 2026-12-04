@@ -24,6 +24,8 @@ import { laTheCaiDat } from './pages/CaiDat/theCaiDat';
 import DonThu from './pages/DonThu';
 import ManKhach from './pages/ManKhach';   // MANKHACH-1
 import GiaoHang from './pages/GiaoHang';   // GIAO-1
+import TramIn from './pages/TramIn';   // P17
+import VeTrang from './pages/TramIn/VeTrang';   // P17: trang vẽ của trạm in
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -65,6 +67,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+      <Route path="/tram-in/ve" element={<VeTrang />} />   {/* P17: trạm in mở trang này (Edge chạy ẩn) — không đăng nhập, không gọi máy chủ */}
 
       <Route path="/" element={
         <ProtectedRoute>
@@ -87,6 +90,7 @@ function AppRoutes() {
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
         <Route path="don-app" element={<ThanhLoi man="don-app"><DonApp /></ThanhLoi>} />   {/* KH-MUA-1 */}
+        <Route path="tram-in" element={<TramIn />} />   {/* P17 */}
         <Route path="giao-hang" element={<GiaoHang />} />   {/* GIAO-1: mở từ nút "Giao hàng" ở màn Bán hàng mới */}
       </Route>
 

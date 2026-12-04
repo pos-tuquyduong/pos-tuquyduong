@@ -18,6 +18,7 @@ const { getToday, getNow } = require('../utils/helpers');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { KHOA_HOA_DON_HIEN } = require('../utils/hoSoKhach');   // HO-SO-2
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
+const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P17: số + nhật ký hoá đơn — một chỗ cho trình duyệt và trạm in
 const { kiemCaiDat } = require('../utils/gioHoatDong');
 const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-1
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
@@ -321,26 +322,7 @@ router.delete('/logo', authenticate, async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════
 router.get('/invoice/next-number', authenticate, async (req, res) => {
   try {
-    const currentYear = Number(getToday().slice(0, 4));   // GIO-VN-1: năm theo giờ VN
-    
-    // Đếm số hóa đơn trong năm hiện tại
-    const result = await queryOne(`
-      SELECT COUNT(*) as count 
-      FROM pos_invoice_logs 
-      WHERE invoice_number LIKE ?
-    `, [`%/${currentYear}`]);
-
-    const nextNumber = (result?.count || 0) + 1;
-    const invoiceNumber = `${String(nextNumber).padStart(5, '0')}/${currentYear}`;
-
-    res.json({
-      success: true,
-      data: {
-        invoiceNumber,
-        nextNumber,
-        year: currentYear
-      }
-    });
+    res.json({ success: true, data: await soHoaDonKeTiep() });   // P17: cùng hàm với in qua trạm (utils/soHoaDonIn.js)
   } catch (err) {
     console.error('Get next invoice number error:', err);
     res.status(500).json({ success: false, error: err.message });
@@ -361,34 +343,15 @@ router.post('/invoice/log', authenticate, async (req, res) => {
       });
     }
 
-    // Lưu log
-    const result = await run(`
-      INSERT INTO pos_invoice_logs (
-        order_id, order_code, invoice_number, paper_size, 
-        printed_by, printed_by_name, print_type, printed_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [
-      order_id, 
-      order_code, 
-      invoice_number, 
-      paper_size,
-      req.user.id,
-      req.user.display_name || req.user.username,
-      print_type,
-      getNow()
-    ]);
-
-    // Cập nhật invoice_number vào order
-    await run(`
-      UPDATE pos_orders SET invoice_number = ?
-      WHERE id = ?
-    `, [invoice_number, order_id]);
+    // Lưu log + gắn số vào đơn — P17: cùng hàm với in qua trạm (utils/soHoaDonIn.js)
+    const id = await ghiLogHoaDon({ order_id, order_code, invoice_number, paper_size, print_type,
+      printed_by: req.user.id, printed_by_name: req.user.display_name || req.user.username });
 
     res.json({
       success: true,
       message: 'Đã lưu log in hóa đơn',
       data: {
-        id: result.lastInsertRowid,
+        id,
         invoice_number
       }
     });

@@ -129,6 +129,7 @@ app.use('/api/pos/am-thanh', require('./routes/am-thanh'));   // AM-THANH-1: ti�
 app.use('/api/pos/doi-chieu', sxDaNgat);   // POS-DOICHIEU-v1 (vân tay SX) — KHO-3a: SX đã ngắt
 app.use('/api/pos/kho', require('./kho/duong'));   // KHO-1: mục kho (server/kho/)
 app.use('/api/pos/hoa-don', require('./routes/hoaDon'));   // HD-1: một cửa dữ liệu hoá đơn (chỉ đọc)
+app.use('/api/pos/in', require('./routes/in'));   // P17: hàng đợi in + trạm in (khoá trạm riêng cho /may/*)
 app.use('/api/pos/man-khach', require('./routes/man-khach'));   // MANKHACH-1: màn khách ghép máy quầy (chỉ hiển thị)
 app.use('/api/pos/chuong-trinh', require('./routes/chuong-trinh'));   // CT-1a: thẻ Cài đặt Chương trình (chỉ lưu cấu hình; áp tại quầy là CT-1b)
 app.use('/api/pos/goi-nap', require('./routes/goi-nap'));   // NAP-1: gói nạp tiền (Cài đặt sản phẩm; bán qua POST /orders goi_nap_id)
