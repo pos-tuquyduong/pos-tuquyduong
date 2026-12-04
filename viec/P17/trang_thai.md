@@ -479,3 +479,4 @@ HEAD ĐÃ KIỂM: f4aeff21
 - Chạy lại trên bản ghép: thu_P17 108 · 0; tram_in/thu_tram 31 · 0; thu_AMTHANH1 152 · 0; ban_mau_pos 186 · 0; cùng bài của 4 việc kia đều xanh.
 - --day-du trên bản ghép đủ 5 việc: PASS 167 · FAIL 1 — FAIL duy nhất thu_NDAPI1 (lỗi môi trường máy soát, y hệt main).
 - "IN LẠI · LẦN 2" cho lần in lại đầu: giữ như P16 (luật 4 bản mẫu) — đã hỏi chủ quán, chưa trả lời; đổi thì làm việc riêng.
+HEAD ĐÃ KIỂM: 5749ec3e
