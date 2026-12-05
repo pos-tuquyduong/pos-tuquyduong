@@ -329,3 +329,9 @@ HEAD ĐÃ KIỂM: d2b4a14a
 `node tu_chay/cong.js chay . 0afcf28b^ HEAD viec/GIAO-MA-1` → `✓ CỔNG CHẠY ĐẠT`.
 
 HEAD ĐÃ KIỂM: 307d2765
+
+## Chat bàn 46 soát lần cuối (05.12.2026 22:10)
+- Ghép main 493e22a0 (sau TRAM-IN-TEM-1): xung đột chỉ ở client/dist → build lại. `--day-du` PASS 169 · FAIL 1 (thu_NDAPI1 — môi trường máy chat thiếu gói xlsx gốc; main cùng lỗi, đã biết) · CẢNH BÁO 1 (có từ trước).
+- Hợp đồng /api/kh giữ `PHIEN_BAN: 33` (main đang 32 — đúng thứ tự gộp). Câu F chốt: dòng `hoa_don[]` loai `ma_ahamove` ở GET /don/:ma, không thêm mảng mới.
+- Phiếu: Phạm vi ghi đúng tên 3 file bản mẫu (cổng A6).
+HEAD ĐÃ KIỂM: a56c0e17
