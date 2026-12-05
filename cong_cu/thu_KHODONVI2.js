@@ -137,10 +137,10 @@ async function phanMan() {
     k(`${ma} "${chuoi}" → ${mong === 'loi' ? 'LỖI' : mong + ' ' + nl.don_vi_hien}`, mong === 'loi' ? !!(r && r.loi) && typeof r.loi === 'string'
       : r && !r.loi && gon(r.so_hien) === gon(mong) && gon(r.so_luu) === gon(mong * nl.he_so_doi), js(r));
   }
-  const rong = (() => { try { return [docSoLuong('', G, undefined, true), docSoLuong('  ', G)]; } catch (e) { return [e.message]; } })();
+  const rong = (() => { try { return [docSoLuong('', G), docSoLuong('  ', G)]; } catch (e) { return [e.message]; } })();
   const am = (() => { try { return docSoLuong('-5', G); } catch (e) { return { nem: e.message }; } })();
   k('B1-20b số âm → lỗi nói rõ "âm"', /âm/.test(am?.loi || ''), js(am));
-  k('B1-22 rỗng ở ô bắt buộc → lỗi; rỗng ô không bắt buộc → không lỗi, số null', !!rong[0]?.loi && rong[1] && !rong[1].loi && rong[1].so_luu == null, js(rong));
+  k('B1-22 rỗng / toàn khoảng trắng → không lỗi, số null (ô bắt buộc: màn tự khoá nút — B3g-3, B3f-1)', rong.every((x) => x && !x.loi && x.so_luu == null && x.so == null), js(rong));
   const chip = (() => { try { return [docSoLuong('2', { don_vi_chon: CHON_G }, 'gói'), docSoLuong('1kg', { don_vi_chon: CHON_G }, 'g'), docSoLuong('3 hộp', { don_vi_chon: CHON_G }, 'g')]; } catch (e) { return [e.message]; } })();
   k('B1-41 có chip: "2" khi chip gói → 2 gói = 1 kg = 1.000 g (không ghi đơn vị = chip)', chip[0] && chip[0].so === 2 && chip[0].don_vi === 'gói' && gon(chip[0].so_luu) === 1
     && gon(chip[0].so_hien) === 1000, js(chip[0]));
@@ -173,6 +173,9 @@ async function phanMan() {
     k('B3d-7 daDoiTon "1,6kg" so với 1500 g → đổi', CH.daDoiTon('1,6kg', 1500, G) === true);
     const oc = CH.oCua({ cong_thuc: [{ nguyen_lieu_id: 3, luong_hien: 1.234 }] }, { nhom_mon: [], san_pham: [] });
     k('B4c lượng công thức hiện dạng Việt (1,234 g — KHÔNG "1.234" sẽ bị đọc là 1234)', oc.dong[0].so === '1,234', js(oc.dong[0]));
+    const hl = [CH.hienLuong(1500, 'g'), CH.hienLuong(2000, 'ml'), CH.hienLuong(999, 'g'), CH.hienLuong(3, 'cái')];
+    k('A1c hienLuong (dòng "Tính nguyên liệu" màn công thức): 1500 g → "1.500 g", 2000 ml → "2.000 ml" — KHÔNG đổi lên kg / lít (soát vòng 1)',
+      js(hl) === js(['1.500 g', '2.000 ml', '999 g', '3 cái']), js(hl));
   } catch (e) { sap('B3d chung.js', e); }
 
   // ════════ OSoLuong ════════
@@ -273,6 +276,27 @@ async function phanMan() {
   } catch (e) { sap('B3e KhoiNhapLo', e); }
 
   // ════════ Chỉnh tồn tay ════════
+  // ════════ Nhận hàng (soát vòng 1 — đường song song: ô điền sẵn số đặt) ════════
+  muc('N · nhận hàng (NhanHang.jsx — "Nhận đủ tất cả" điền sẵn số đặt)');
+  try {
+    const NH = (await dung('pages/Kho/NhanHang.jsx', { ...voCon('/ChonDonVi'),
+      '/anh': 'export const thuNhoAnh = async () => null; export const guiAnhPhieu = async () => {}; export const ANH_HOA_DON = 1; export const SO_ANH_HOA_DON = 3; export const kb = () => ""; export const mb = () => "";' })).default;
+    globalThis.__DV2.get = () => ({ nguyen_lieu: [{ id: 1, ten: 'Trứng gà', ...CAI }], hay_mua: [],
+      don_mo: [{ id: 9, so_phieu: 'DH1', tao_luc: '2026-12-05T08:00:00', nha_cung_cap_id: null, con_lai: [{ nguyen_lieu_id: 1, con_lai: 1.125 }] }] });
+    const m = man(NH, { moPhieu: () => {}, quanLy: false });
+    m.ve(); await m.cho();
+    m.tim((e) => e.props.className === 'kho-the')?.onClick();
+    await m.bam('Nhận đủ tất cả');
+    k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
+      js(m.the('Nhận Trứng gà')?.value));
+    await m.bam('Nhận hàng (1 dòng) — cộng kho ngay');
+    const dg = globalThis.__DV2.post[0]?.b?.dong?.[0];
+    k('N2 bấm Nhận → gửi luong 1,125 (KHÔNG 1125) · nút không bị khoá vì "1,125"', dg && gon(dg.luong) === 1.125, js(dg));
+  } catch (e) { sap('N NhanHang', e); }
+  const ps = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'PhatSinh.jsx'), 'utf8'), nh = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'NhanHang.jsx'), 'utf8');
+  k('N3 Phát sinh / Nhận hàng: ô lượng KHÔNG còn type="number" (ô số trình duyệt giữ "1.500" = 1,5 trong khi dongSo đọc 1.500) · không còn Number(chon[k]) / Number(d.nhan)',
+    !/type="number"[^>]*value=\{(chon\[k\]|d\.nhan)\}/.test(ps + nh) && !/Number\((chon\[k\]|d\.nhan)\)/.test(ps + nh));
+
   muc('B3g · chỉnh tồn tay (ChinhTonTay.jsx — "Chỉnh tồn" của thẻ)');
   try {
     const CT = (await dung('pages/Kho/ChinhTonTay.jsx', voCon('/ChonDonVi'))).default;
@@ -408,6 +432,10 @@ async function phanMayChu() {
   const nMoi = await nlTen('Thân mới');
   k('A3c thân mới chip kg → lưu kg, hiện g (K5 — đường thẻ không đổi)', tMoi.status === 200 && nMoi?.don_vi_luu === 'kg' && nMoi?.don_vi_hien === 'g', js(nMoi));
   const tCai = await goi('POST', '/kho/nguyen-lieu', { ten: 'Thân cũ cái', don_vi_luu: 'cái' });
+  const tGam = await goi('POST', '/kho/nguyen-lieu', { ten: 'Thân cũ gam', don_vi_luu: 'g', ton_toi_thieu: 500, gia_nhap: 120 });
+  const bGam = await nlTen('Thân cũ gam');
+  k('A3g thân cũ lưu "g" kèm ngưỡng 500 / giá 120 → GIỮ lưu g (số gửi kèm tính theo nó — không thành 500 kg, soát vòng 1)', tGam.status === 200 && bGam?.don_vi_luu === 'g'
+    && gon(bGam?.ton_toi_thieu) === 500 && gon(bGam?.gia_nhap) === 120, js([moTa(tGam), bGam]));
   k('A3c-2 thân cũ "cái" → cái / cái / 1 (K5)', tCai.status === 200 && (await nlTen('Thân cũ cái'))?.don_vi_hien === 'cái', moTa(tCai));
 
   // ── A2 bước 065 ──
@@ -416,6 +444,7 @@ async function phanMayChu() {
   await db.run("UPDATE kho_nguyen_lieu SET don_vi_hien = NULL, he_so_doi = 1 WHERE ten IN ('Bột A', 'Thân cũ')");
   await db.run("UPDATE kho_nguyen_lieu SET don_vi_hien = 'lít', he_so_doi = 1 WHERE ten = 'Sữa A'");
   await db.run("INSERT INTO kho_nguyen_lieu (ten, ten_chuan, don_vi_luu, don_vi_hien, he_so_doi, dang_dung, tao_luc) VALUES ('Muối A', 'muoi a', 'g', NULL, 1, 1, ?)", [luc]);
+  await db.run("INSERT INTO kho_nguyen_lieu (ten, ten_chuan, don_vi_luu, don_vi_hien, he_so_doi, dang_dung, tao_luc) VALUES ('Bơ lạ', 'bo la', 'kg', NULL, 0.5, 1, ?)", [luc]);
   const tonTruoc = await goi('GET', '/kho/ton');
   const tongTon = (r) => gon((r.nguyen_lieu || []).reduce((s, x) => s + Number(x.ton || 0), 0));
   const dongTon = (r, ten) => (r.nguyen_lieu || []).find((x) => x.ten === ten);
@@ -447,6 +476,8 @@ async function phanMayChu() {
     const ds = await goi('GET', '/kho/nguyen-lieu');
     k('A1a GET /kho/nguyen-lieu: Bột A don_vi_hien g', (ds.nguyen_lieu || []).find((x) => x.ten === 'Bột A')?.don_vi_hien === 'g');
     await chayBuoc();
+    const bo = await nlTen('Bơ lạ');
+    k('A2i bước 065: dòng kg hệ số lạ (0,5) → KHÔNG đổi (bước đọc cả cột he_so_doi — cùng vị từ với khôi phục, soát vòng 1)', bo && bo.don_vi_hien == null && gon(bo.he_so_doi) === 0.5, js(bo));
     k('A2e chạy lại → không đổi gì (0 nguyên liệu)', ra.some((l) => /đổi đơn vị hiện 0 nguyên liệu/.test(l)) && (await nlTen('Bột A'))?.don_vi_hien === 'g', js(ra));
   }
   const T = require(path.join(MAY_CHU, 'kho', 'tinh.js'));

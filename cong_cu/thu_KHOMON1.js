@@ -401,8 +401,8 @@ async function main() {
     const src = (chung.match(/^export const hienLuong = (.*);$/m) || [])[1];
     let hl = () => 'CHƯA CÓ';
     try { const f = new Function('so', 'return ' + src)((x) => String(x)); if (typeof f === 'function') hl = f; } catch { /* chưa có */ }
-    k('C6d hienLuong: 999 g → "999 g", 1000 g → "1 kg", 1500 ml → "1.5 lít", 2 kg → "2 kg"', hl(999, 'g') === '999 g' && hl(1000, 'g') === '1 kg'
-      && hl(1500, 'ml') === '1.5 lít' && hl(2, 'kg') === '2 kg', js([hl(999, 'g'), hl(1000, 'g'), hl(1500, 'ml')]));
+    k('C6d hienLuong (KHO-DON-VI-2 A1: giữ đơn vị hiện, không đổi lên kg / lít): 999 g → "999 g", 1000 g → "1000 g", 1500 ml → "1500 ml", 2 kg → "2 kg"', hl(999, 'g') === '999 g' && hl(1000, 'g') === '1000 g'
+      && hl(1500, 'ml') === '1500 ml' && hl(2, 'kg') === '2 kg', js([hl(999, 'g'), hl(1000, 'g'), hl(1500, 'ml')]));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
