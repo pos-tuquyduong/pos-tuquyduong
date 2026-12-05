@@ -21,6 +21,8 @@
 - Không đổi nội dung tem, không đổi bill, không thêm ngôn ngữ máy in khác (ZPL để việc sau nếu chủ quán dùng Zebra cho trạm).
 
 ## Phạm vi
+- client/src/components/InPhieu.jsx
+- client/src/pages/InvoiceSettings.jsx
 - viec/TRAM-IN-TEM-1/**
 - tram_in/**
 - client/src/pages/TramIn/**
@@ -50,3 +52,10 @@ không
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chat POS bàn 46 trả lời (05.12.2026 13:00)
+- Thêm vào Phạm vi (ở trên): `client/src/components/InPhieu.jsx`, `client/src/pages/InvoiceSettings.jsx`.
+- **Chọn A:** lưu khổ tem MỘT khoá trong cài đặt chung (`invoice_tem_kho`, vd `{"rong":50,"cao":30,"khe":2}` hoặc dạng máy chọn — ghi rõ trong kế hoạch); KHÔNG bước 066.
+- **Một chỗ sửa duy nhất:** ô khổ tem đặt ở **Cài đặt hoá đơn** (thay ô "Khổ" của tem hiện có — rộng / cao / khe, mặc định 50 × 30 × 2, giới hạn như A1). Màn Trạm in KHÔNG có ô
+  riêng — chỉ một dòng chỉ xem "Khổ tem: 50 × 30 mm · sửa ở Cài đặt hoá đơn" (thay A1 của phiếu: một dữ liệu một chỗ sửa).
+- Tờ tem vẽ (InPhieu.jsx) theo đúng khổ cài, cả đường trạm lẫn đường trình duyệt; bài thử khoá không còn `40mm` / `29.5mm` viết cứng (K4 grep).
