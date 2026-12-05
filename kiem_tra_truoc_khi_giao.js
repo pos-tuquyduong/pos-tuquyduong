@@ -998,6 +998,29 @@ nhom('S · GIẢ LẬP QUẦY (TU-CHAY-4) — một ngày bán hàng trên máy 
 // S2 — bánh cóc: số kịch bản / bất biến chỉ được TĂNG (trừ lần hạ có chủ quán chốt). Việc sau thêm kịch bản mới, không
 // xoá kịch bản cũ.
 const MT_SACH = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT)$/.test(k)));
+chayBaiThat('cong_cu/tu_thu/thu_tu_thu.js', MT_SACH);   // TU-THU-1: khung bộ tự thử (KHÔNG mở trình duyệt) — gia_lap trao máy main({ thuMuc }), khoá mạng, Ahamove / ngân hàng giả, báo cáo; bộ trình duyệt chạy tay
+chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
+// TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
+// Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép
+// hoặc huyền) mà require gia_lap/chay.js hoặc tu_thu/chay.js phải là đối số đầu, đối số hai là MT_SACH — dạng khác là FAIL. GIỚI HẠN: dòng
+// không có chữ chayBaiThat — phép tĩnh đọc file, mảng bài xuống dòng — không xét; không theo hàm phụ, không theo nạp lồng quá một tầng.
+// Phép KHÔNG đặt trong hàm chạy bài: cong_cu/thu_gia_lap.js [C3] cắt nguyên hàm đó ra chạy; [C3f] đếm mọi chữ "chayBaiThat" + "(" của
+// file này là một lời gọi — chú thích / chuỗi ở đây KHÔNG viết liền hai chữ đó. Bài thử: viec/TU-THU-1/thu_khoa_mt.js (cắt hàm giữa hai mốc).
+// MT-SACH-KHOA: bat
+function thieuMtSach(nguon, goc) {
+  // require THẬT: không có dấu nháy nào đứng trước nó trên dòng (chữ require trong chuỗi dữ liệu giả của một bài thử không tính)
+  const napGiaLap = (bai) => { try { return /^[^'"`\n]*\brequire\([^\n]*(gia_lap|tu_thu)[^\n]*chay(\.js)?['"]/m.test(fs.readFileSync(path.join(goc, bai), 'utf8')); } catch { return false; } };
+  const goi = 'chayBaiThat' + '(';
+  return nguon.split('\n').filter((dong) => dong.includes('chayBaiThat')).flatMap((dong) =>
+    [...dong.matchAll(/(['"`])((?:cong_cu|tu_chay|viec)\/[^'"`\n]+\.js)\1/g)]
+      .filter((m) => napGiaLap(m[2]) && !(dong.slice(m.index - goi.length, m.index) === goi && /^(['"`])[^'"`]+\1,\s*MT_SACH\b/.test(dong.slice(m.index))))
+      .map((m) => m[2]));
+}
+// MT-SACH-KHOA: het
+{
+  const thieu = thieuMtSach(fs.readFileSync(__filename, 'utf8'), GOC);
+  chac('bài nạp gia_lap/chay.js chạy với môi trường sạch MT_SACH', !thieu.length, 'thiếu MT_SACH: ' + thieu.join(', '));
+}
 const NGUONG_KICH_BAN = 32;   // 18 → 27: LUOI-1 thêm KB19–KB27 (đổi điểm, mã, gói, thẻ, nợ kho SX); 27 → 29: TACH-GL thêm KB28–KB29; 29 → 32: P26c thêm KB30–KB32
 const NGUONG_BAT_BIEN = 18;   // 10 → 16: LUOI-1 thêm I12–I17; 16 → 18: P26c thêm I18–I19. (11 → 10 ở HOC-2b: bỏ I10, I10 ⊂ I11 — chủ quán chốt 2a.)
 // S4 — đo CHẠY RIÊNG trên máy mây 4 lõi. LUOI-1 (09.10): 27 KB nối tiếp — giả lập 80–85 s, thu_gia_lap 90–94 s (sát ngưỡng).
