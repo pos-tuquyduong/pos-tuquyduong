@@ -243,7 +243,8 @@ async function chiTinh(khach, items, maGiam, the, vouchers, nap, giao) {
 }
 
 /** VI-QUA-2 — phần quà SẼ trừ nếu khách trả bằng tài khoản (vi / vi_qr): phần ví giữ = min(khả dụng, tổng) như giuCho.taoPhien, quà trừ trước
- *  bằng CÙNG hàm ghiVi (quaKhiTru). Chỉ đọc: không chốt hết hạn, không giữ. Đơn thẻ / nạp → 0 (donKhongDungQua). Một `luc` cho cả hai lần đọc. */
+ *  bằng CÙNG hàm ghiVi (quaKhiTru). Chỉ đọc: không chốt hết hạn, không giữ. Đơn thẻ / nạp → 0 (donKhongDungQua). Một `luc` cho phép xét HẠN quà ở cả hai lần đọc
+ *  (quaCuaKhach, khaDungVi); phần đang giữ (dangGiu) tự lấy giờ như giuCho.taoPhien. */
 async function quaDungDuoc(khach, gio, tong) {
   if (donKhongDungQua(thanDon(khach, [], null, gio.the, [], gio.nap))) return 0;
   const luc = getNow(), qua = await quaCuaKhach(khach.phone, luc);
