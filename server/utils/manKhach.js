@@ -160,6 +160,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
       return { ten: it.cha != null ? `+ ${ten}` : ten, so_luong: it.quantity, thanh_tien: Math.round(it.unit_price * it.quantity) };   // TOPPING-1: dòng topping ngay dưới ly
     });
     hien.tam_tinh = Math.round(ct.subtotal);
+    hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
     const dongVc = [];
     for (const v of ct.vouchers || []) dongVc.push([await tenDongVoucher(v), v.so_tien]);   // VOUCHER-2: từng voucher
     for (const [ten, tien] of [['Giờ vàng', ct.flash_discount], [ct.customer_tier ? `Hạng ${ct.customer_tier}` : 'Hạng thành viên', ct.tier_discount],
@@ -200,7 +201,7 @@ async function trangThai(quayId) {
   const S = laySong(quayId);
   if (!S || !S.ds.length) return goc;
   const choCham = !S.khoa && await choKhachCham();
-  return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, giam: S.hien.giam,
+  return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, tong: S.hien.tong, giam: S.hien.giam,
     ten_khach: (await hienTenKhach()) ? S.hien.ten_khach_goc : null,
     the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code), loi: S.loi[v.code] || null })),
     so_chon: S.chon.length, toi_da: await toiDaVoucher(), cho_cham: choCham } };
@@ -210,6 +211,7 @@ async function trangThai(quayId) {
 // S = { phone, than, nguoi, ds: [{ id, code, mo_ta }], chon: [code IN HOA], loi: { code: lời }, lan, luc, khoa, hien }. Không mã / SĐT nào ra màn khách.
 const boNhoChonVc = new Map();      // quay_id → S
 const lanChamMan = new Map();       // id màn khách → mốc chạm cuối (ms)
+let lanChung = Date.now();          // số lần đổi — CHUNG mọi quầy, chỉ tăng, khởi động lại vẫn lớn hơn số cũ (quầy bỏ bản về muộn theo số này)
 const bayMs = () => performance.now();
 const laySong = (quayId) => { const S = boNhoChonVc.get(quayId); return S && bayMs() - S.luc <= SONG_GIAY * 1000 ? S : null; };
 const choKhachCham = async () => (await caiDat('man_khach_chon_voucher')) !== '0';   // thiếu dòng = BẬT
@@ -227,7 +229,7 @@ async function dungLai(quayId, S) {
   if (!hong.length) return;
   for (const l of hong) S.loi[maIn(l.ma)] = String(l.error).replace(new RegExp(`Voucher\\s*${maIn(l.ma)}\\s*:?\\s*|${maIn(l.ma)}`, 'gi'), '').trim();   // lời ra màn khách: bỏ mã
   S.chon = S.chon.filter((c) => !hong.some((l) => maIn(l.ma) === c));
-  S.lan++;
+  S.lan = ++lanChung;
 }
 
 /** Quầy báo giỏ (mỗi lần giỏ / khách / voucher đổi). Không khách · không món · giỏ nạp → xoá. Cùng khách → GIỮ chon của máy chủ. */
@@ -245,11 +247,11 @@ async function baoGio(quayId, than, nguoi) {
       if (boNhoChonVc.size >= TOI_DA_QUAY_NHO) boNhoChonVc.delete(boNhoChonVc.keys().next().value);
     }
     const gieo = (Array.isArray(than.vouchers) ? than.vouchers : []).map(maIn).filter((c) => ds.some((v) => v.code === c));
-    S = { phone, ds, chon: [...new Set(gieo)], loi: {}, lan: 1, hien: { mon: null, tam_tinh: null, giam: [] } };
+    S = { phone, ds, chon: [...new Set(gieo)], loi: {}, lan: ++lanChung, hien: { mon: null, tam_tinh: null, tong: null, giam: [] } };
     boNhoChonVc.set(quayId, S);
   }
   Object.assign(S, { than: thanGio, nguoi, luc: bayMs(), khoa: false });   // báo lại giỏ = mở khoá (thu hỏng / huỷ QR)
-  S.lan++;
+  S.lan = ++lanChung;
   await dungLai(quayId, S);
   return trangThaiChon(S);
 }
@@ -274,7 +276,7 @@ async function lat(quayId, timVoucher) {
   else if (S.chon.length >= toiDa) return loi(409, 'QUA_SO_VOUCHER', `Mỗi đơn dùng tối đa ${toiDa} voucher`);
   else S.chon = [...S.chon, v.code];
   delete S.loi[v.code];
-  S.lan++;
+  S.lan = ++lanChung;
   await dungLai(quayId, S);
   return trangThaiChon(S);
 }
