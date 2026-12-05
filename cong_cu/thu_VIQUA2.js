@@ -259,10 +259,9 @@ async function main() {
     const o2 = await donThat(q.j.ma_don);
     k('B11b đơn QR thuần (khách có quà) → không trừ quà, GET = 0', w.status === 200 && o2 && Number(o2.qua_amount || 0) === 0 && x2.j.don?.tra_qua_chao_mung === 0,
       `webhook ${w.status} · GET ${x2.j.don?.tra_qua_chao_mung}`);
-    // Đơn cũ (trước VI-QUA-1): qua_amount NULL → 0 (số, không null). Xem theo mã bill.
-    await db.run('UPDATE pos_orders SET qua_amount = NULL WHERE id = ?', [o2.id]);
+    // Xem theo mã bill (cột qua_amount NOT NULL DEFAULT 0 — nang_cap/061 — đơn cũ đã là 0, không có NULL để dựng).
     const x3 = await xemDon(kh2, o2.code);
-    k('B11c đơn cũ qua_amount NULL (xem theo mã bill) → 0', x3.status === 200 && x3.j.don?.tra_qua_chao_mung === 0, moTa(x3));
+    k('B11c xem theo mã bill → 0', x3.status === 200 && x3.j.don?.tra_qua_chao_mung === 0, moTa(x3));
     // Gửi lại cùng khoá gửi → trung: true, cùng số.
     const kh3 = await khach(100000, 30000);
     const khoa = khoaMoi();
