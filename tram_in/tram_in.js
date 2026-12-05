@@ -117,6 +117,8 @@ process.stdin.setEncoding('utf8');
 process.stdin.on('data', (d) => { vao += d; });
 process.stdin.on('end', () => {
   khoa = vao.split(/\r?\n/)[0].trim();
-  if (!/^\S{1,200}$/.test(khoa)) { ghiTrangThai({ tram: 'chua_co_khoa' }); process.exit(3); }
+  // Lý do bằng lời thường (ASCII như khay), KHÔNG chứa khoá: khay đọc trang_thai.json hiện biểu tượng đỏ.
+  const loiKhoa = !khoa ? 'Khoa tram rong' : !/^\S{1,200}$/.test(khoa) ? 'Khoa tram sai mau (co khoang trang hoac dai hon 200 ky tu)' : null;
+  if (loiKhoa) { ghiTrangThai({ tram: 'chua_co_khoa', loi_cuoi: `${loiKhoa} - xoa khoa.txt roi cai lai` }); process.exit(3); }
   chay();
 });
