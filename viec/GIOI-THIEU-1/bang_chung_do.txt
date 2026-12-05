@@ -1,0 +1,38 @@
+# GIOI-THIEU-1 — bằng chứng đỏ (05.12.2026)
+
+## node cong_cu/thu_GIOITHIEU1.js trên code GỐC (HEAD 8615f3c0 = chỉ thêm bài thử; server/ y nguyên ea3f0db1)
+[M]
+  ✗ M1 pos_customers.ma_gioi_thieu + bảng pos_gioi_thieu (nguoi_moi, duoc_moi, don_id, chot_luc, ket_qua)
+  ✗ M2 chạy lại bộ nâng cấp → không hỏng, bước 055 một lần  — {"hong":null}
+  ✗ M3 pos_gioi_thieu trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC (file cũ không xoá được dấu "đã chốt")
+[A1]
+  ✗ A1a chưa cài gì → /toi.gioi_thieu.bat false, tran_thang 10 (mặc định), ma null
+  ✗ A1b bật thiếu mẫu / mẫu đang tắt / mẫu không có / công tắc "2" / mẫu chữ → 400 CAI_DAT_KHONG_HOP_LE, chưa bật  — HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200
+  ✗ A1c trần 0 / 1.5 / abc / 1000 / -1 → 400; 999, 1 và rỗng (về mặc định) → 200  — HTTP 200 ×8
+  ✗ A1d quản lý (có quyền sửa cài đặt — đối chứng voucher_toi_da 200) đổi khoá gioi_thieu_* → 403 CHI_CHU_QUAN, không ghi  — HTTP 200 | HTTP 200 | HTTP 200
+  ✗ A1e chủ quán bật + hai mẫu đang bật → 200; /toi.gioi_thieu.bat true  — HTTP 200
+[A2]
+  ✗ A2a mã 8 ký tự …  — undefined · undefined · undefined
+  ✗ A2 (bài sập giữa chừng)  — SQLITE_ERROR: no such column: ma_gioi_thieu
+[B1]
+  ✗ B1a mã hợp lệ → 200 + token; MỘT quan hệ …  — HTTP 200 · null
+  ✗ B1 (bài sập giữa chừng)  — Cannot read properties of undefined (reading 'toLowerCase')
+[B2]
+  ✗ B2a đơn đầu tiền mặt → người giới thiệu MỘT voucher …  — HTTP 200 · null
+  ✗ B2b đơn thứ hai → không thưởng lại (vẫn 1)
+  ✓ B2c đơn trả trọn bằng quà (tiền thật 0) + đơn chỉ nạp → CHƯA chốt, chưa thưởng   (ca "phải KHÔNG X" — đột biến VS-tien-that-tinh-qua / VS-bo-dieu-kien-co-mon canh)
+  ✗ B2d đơn sau có tiền mặt → chốt đúng đơn đó, thưởng 1
+  ✗ B2e trần 3: lần 1–3 da_phat, lần 4 vuot_tran …  — ,,,
+  ✗ B2 (bài sập giữa chừng)  — SQLITE_ERROR: no such table: pos_gioi_thieu
+[B3]
+  ✗ B3a hồ sơ người được mời → gioi_thieu.duoc_moi_boi …
+  ✗ B3b hồ sơ người giới thiệu → da_moi 2 …
+  ✓ B3c không route nào ghi quan hệ / mã giới thiệu   (khoá hồi quy "quầy không nhập" — xanh cả gốc là đúng nghĩa)
+[C1]
+  ✗ C1a khoá ĐÚNG { ma, da_moi, da_thuong_thang, tran_thang, bat }  — {}
+  ✗ C1b số liệu …  — {}
+  ✗ C1c công tắc tắt → bat false, ma null
+[D1]
+  ✗ D1 (bài sập giữa chừng)  — doiSoat.tongHop is not a function
+
+  2 đạt · 23 hỏng

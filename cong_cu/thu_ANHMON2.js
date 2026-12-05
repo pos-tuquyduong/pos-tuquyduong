@@ -209,8 +209,8 @@ async function main() {
     k('E5 quầy xoá PIN của A → A co_pin false; B (vừa đặt PIN) co_pin true', xoa.status === 200 && r2.j.khach.co_pin === false && rb2.j.khach.co_pin === true,
       `xoá ${xoa.status} · A ${r2.j.khach.co_pin} · B ${rb2.j.khach.co_pin}`);
     const sach = JSON.stringify(rb2.j) + rb2.tho;
-    k('E6 câu trả KHÔNG chứa pin_code / pin_sai / pin_khoa_den / chuỗi băm ($2…) / chính PIN; khoá khach chỉ thêm đúng co_pin so với trước (VI-QUA-1 thêm qua_chao_mung, HO-SO-2 thêm email, gioi_tinh)',
-      !/pin_code|pin_sai|pin_khoa_den|\$2[aby]?\$|7391/.test(sach) && Object.keys(rb2.j.khach).sort().join(',') === 'co_mat_khau,co_pin,dia_chi,email,gioi_tinh,hang,ngay_sinh,ngay_tao,qr,qua_chao_mung,sdt,so_du_vi,ten,xung_ho', Object.keys(rb2.j.khach).join(','));
+    k('E6 câu trả KHÔNG chứa pin_code / pin_sai / pin_khoa_den / chuỗi băm ($2…) / chính PIN; khoá khach chỉ thêm đúng co_pin so với trước (VI-QUA-1 thêm qua_chao_mung, HO-SO-2 thêm email, gioi_tinh, GIOI-THIEU-1 thêm gioi_thieu)',
+      !/pin_code|pin_sai|pin_khoa_den|\$2[aby]?\$|7391/.test(sach) && Object.keys(rb2.j.khach).sort().join(',') === 'co_mat_khau,co_pin,dia_chi,email,gioi_thieu,gioi_tinh,hang,ngay_sinh,ngay_tao,qr,qua_chao_mung,sdt,so_du_vi,ten,xung_ho', Object.keys(rb2.j.khach).join(','));
     // K5 — dữ liệu CŨ: pin_code lưu thô (không băm $2…) = CHƯA đặt (pinKhach.js laBam) → co_pin phải false, không được "true" chỉ vì cột có chữ
     await db.run("UPDATE pos_customers SET pin_code = '1234' WHERE phone = ?", [a.sdt]);
     const cu = await toi(a.tk);
