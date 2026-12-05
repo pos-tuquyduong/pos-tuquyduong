@@ -34,6 +34,8 @@ const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chu
 /** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở "Đổi mật khẩu", cần mật khẩu cũ) và ở dòng
  *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
 export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
+/** Nút Sửa: dòng của mình vẫn hiện (tự đổi tên); dòng quản trị của NGƯỜI KHÁC ẩn khi không phải chủ quán (máy chủ chặn mọi sửa ở dòng đó). */
+export const anNutSua = (u, toi, laChuQuan) => Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;
 
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
@@ -934,7 +936,7 @@ export default function Settings() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map(u => { const anNut = anNutTaiKhoan(u, toi, isAdmin); return (
+                  {users.map(u => { const anNut = anNutTaiKhoan(u, toi, isAdmin); const anSua = anNutSua(u, toi, isAdmin); return (
                     <tr key={u.id}>
                       <td><strong>{u.username}</strong></td>
                       <td>{u.display_name}</td>
@@ -954,13 +956,13 @@ export default function Settings() {
                       </td>
                       <td>
                         <div className="flex gap-1" style={{ justifyContent: 'center' }}>
-                          <button 
-                            className="btn btn-sm btn-outline" 
+                          {!anSua && <button
+                            className="btn btn-sm btn-outline"
                             title="Sửa"
                             onClick={() => openEditUser(u)}
                           >
                             <Edit2 size={14} />
-                          </button>
+                          </button>}
                           {!anNut && <button
                             className="btn btn-sm btn-outline"
                             title="Đổi mật khẩu"
@@ -1772,8 +1774,9 @@ export default function Settings() {
                   onChange={e => setUserForm({ ...userForm, role: e.target.value })}
                 >
                   <option value="staff">Staff</option>
-                  <option value="manager">Manager</option>
-                  <option value="owner">Owner</option>
+                  {/* BAO-MAT-POS-3: Manager / Owner chỉ chủ quán trao — người khác chỉ thấy khi đó là vai trò hiện tại (tự sửa tên mình) */}
+                  {(isAdmin || userForm.role === 'manager') && <option value="manager">Manager</option>}
+                  {(isAdmin || userForm.role === 'owner') && <option value="owner">Owner</option>}
                 </select>
               </div>
             </div>

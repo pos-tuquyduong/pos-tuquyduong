@@ -127,11 +127,11 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
     const doiBat = batMoi !== null && batMoi !== (user.is_active ? 1 : 0);
     // chỉ kiểm danh sách khi vai trò ĐỔI: tài khoản cũ mang vai trò ngoài danh sách (dữ liệu trước việc này) vẫn sửa được tên — màn luôn gửi lại role
     if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return bao(res, [400, 'VAI_TRO_KHONG_HOP_LE', 'Vai trò không hợp lệ']);
-    if (doiVaiTro && Number(user.id) === Number(req.user.id)) {
+    const laMinh = Number(user.id) === Number(req.user.id);
+    if (doiVaiTro && laMinh) {
       return bao(res, [403, 'KHONG_TU_DOI_VAI_TRO', 'Không tự đổi vai trò của chính mình — nhờ chủ quán khác đổi']);
     }
     // người KHÁC đang là vai trò quản trị (mọi thay đổi) hoặc vai trò mới là vai trò quản trị → chỉ chủ quán; tự sửa tên mình vẫn được
-    const laMinh = Number(user.id) === Number(req.user.id);
     if (await chanQuanTri(req, res, laMinh ? null : user.role, doiVaiTro ? vaiTroMoi : null)) return;
 
     // Bảo vệ chủ tài khoản (owner) cuối cùng: không HẠ QUYỀN, không VÔ HIỆU HÓA owner đang bật duy nhất (vẫn cho đổi tên hiển thị)
