@@ -66,7 +66,7 @@ async function dung(tep, vo = {}) {
   const tatCa = { ...VO, ...vo };
   const khop = (p) => Object.keys(tatCa).find((x) => x === p || (/[/.]/.test(x) && p.endsWith(x)));
   const kq = await esbuild.build({
-    stdin: { contents: `export * from ${js(path.join(CLIENT, tep))}; export { default } from ${js(path.join(CLIENT, tep))};`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    stdin: { contents: `import * as M from ${js(path.join(CLIENT, tep))}; export * from ${js(path.join(CLIENT, tep))}; export default M.default;`, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
     plugins: [{ name: 'vo', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
