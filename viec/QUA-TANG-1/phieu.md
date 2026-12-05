@@ -44,6 +44,8 @@ Kế hoạch phải có mục **"Màn mới"** mô tả từng màn (ô, nút, c
 - Cần quyết điều chưa có ở trên (vd gift card trả lại khi huỷ đơn mua, in phiếu mẫu nào).
 
 ## Phạm vi
+- server/utils/giuCho.js
+- server/routes/thanh-toan.js
 - viec/QUA-TANG-1/**
 - server/routes/gift-card.js
 - server/utils/giftCard.js
@@ -83,3 +85,10 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Số bước 056. Đường tạo đơn: đi đúng orders.js taoDon (không viết đường tắt).
+
+## Chat POS bàn 46 duyệt kế hoạch (05.12.2026 08:40 — duyệt theo DUYET_TRUOC_10122026)
+- Q1 CÓ: thêm `server/utils/giuCho.js`, `server/routes/thanh-toan.js` vào Phạm vi (ở trên). Q2 chia như gói nạp (phần chênh vào thưởng nạp). Q3 (a)(b)(c) như đề xuất.
+- Q4 hộp in trình duyệt 80 mm; in lại ở Hồ sơ khách + Lịch sử đơn khi CHƯA nhập, tờ in lại có "IN LẠI · LẦN n". Q5 409 `GIFT_DA_HUY`. Q6 giữ một phiếu, ngân sách ~800 dòng code.
+- Q7 ca thay như đề xuất (A gửi SĐT B vẫn chỉ thấy thẻ của A). Q8 như đề xuất (đơn gift không huỷ / hoàn; huỷ MÃ + hoàn tay).
+- Phát hiện damages.js chữ "Đơn nạp tiền…": để việc sau. Thứ tự trừ ví: giữ code (phiếu C2 viết sai — code thắng).
+- **GIAO DIỆN CHỜ MẪU:** làm máy chủ + bài thử + /api/kh trước. Các màn M1–M5 chỉ code sau khi phiếu có dòng `MẪU ĐÃ DUYỆT: QUA-TANG-1` (chat dựng mẫu từ mục 3 cho chủ quán).
