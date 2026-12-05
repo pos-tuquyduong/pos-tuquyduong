@@ -36,3 +36,56 @@ trong `ke_hoach.md` mục "Sửa sau soát kế hoạch".
 - Kho nông (`git rev-parse --is-shallow-repository` = true): `npm test` đỏ 3 bài (thu_BH2 G1 `bad revision 'cbbb809..HEAD'`, thu_SAOLUUDEM1 B3,
   thu_NDAPI1 A2) vì thiếu lịch sử cũ — không do việc này (chưa đổi code). Lúc làm code sẽ tải đủ lịch sử rồi chạy lại.
 - Stop hook đòi commit file chưa theo dõi → commit `viec/QUET-2/*` (đúng bước 3).
+
+## Lượt 2 — 05.12.2026 (`/lam-viec QUET-2 tiep` — chủ quán: "máy làm phần máy chủ trước, giao diện chờ bạn duyệt mẫu")
+- Bước 1: nhánh `viec/QUET-2`, cây sạch. HEAD `5ea216f` · FETCH_HEAD `5ea216f` — bằng nhau (hook mở phiên đã kéo `ca606fa → 5ea216f`).
+```
+5ea216f PHIEU: QUET-2 — chat ban 46 tra loi cau hoi / duyet ke hoach theo DUYET_TRUOC_10122026
+ca606fa QUET-2: ke hoach cho duyet + cau hoi (Pham vi CaiDat/ManKhach.jsx, cham cung luc, bo nho, an ma voucher)
+2149a78 PHIEU: QUET-2 — chat ban 46 soan theo DUYET_TRUOC_10122026 (chu quan 03.12) — mo som theo chu quan 04.12 18:54
+```
+- Phiếu `5ea216f`: duyệt cả 4 câu (thêm `CaiDat/ManKhach.jsx` vào Phạm vi · chạm theo thứ tự tới máy chủ, bấm thu khi vừa đổi → không thu ·
+  giữ trong bộ nhớ · ẩn mã voucher trên màn thu). **Màn `chon_voucher` chỉ code sau dòng `MẪU ĐÃ DUYỆT: QUET-2`** — chưa có → lượt này CHỈ máy chủ.
+- Kho nông → `git fetch -q --unshallow origin viec/QUET-2` (chỉ tải lịch sử). Sau đó `npm test` trên gốc: PASS 165 · FAIL 0 (3 bài đỏ lượt 1 là do kho nông).
+
+### Đã làm (máy chủ)
+- `server/utils/manKhach.js`: nguồn chung `boNhoChonVc` (bộ nhớ, theo quay_id) + `baoGio` · `hoiChon` · `latTuQuay` · `latTuMan` · `chotVoucher`;
+  `trangThai` thêm chế độ `chon_voucher` (thu > cảm ơn > chọn voucher > rảnh); `dungHien` tách `dungTuThan`; dòng voucher trên màn khách
+  "Voucher giảm 5.000đ / 10%" KHÔNG mã (câu 4); `kiemCaiDat` nhận `man_khach_chon_voucher` (0/1, thiếu = bật).
+- `server/routes/man-khach.js`: 4 cửa quầy (JWT) `/quay/gio` · `/quay/voucher` · `/quay/voucher-lat` · `/quay/chot-voucher`; 1 cửa màn khách (khoá) `POST /voucher`.
+- Bài thử `cong_cu/thu_QUET2.js` — đỏ trên gốc 3/37, xanh 37/37 (3 lần liền). Bằng chứng: `bang_chung_do.txt`.
+- Chạy lại bài cũ cùng vùng: `thu_MANKHACH1.js` 53 đạt · 0 hỏng; `thu_VOUCHER2.js` 146 đạt · 0 hỏng.
+
+### Chỗ vá → đột biến (`viec/QUET-2/dot_bien.py`, đối chứng 37/37 xanh — 25/25 BẮT)
+| Chỗ vá | Đột biến |
+|---|---|
+| trangThai chế độ chon_voucher | BV-Q2-CHE-DO |
+| thẻ không mang mã | VS-Q2-TRA-MA-THE |
+| dòng giảm không mã (câu 4) | VS-Q2-HIEN-MA |
+| cùng khách giữ chọn của máy chủ | VS-Q2-QUAY-DE |
+| tối đa N | VS-Q2-TRAN-N |
+| voucher hỏng bỏ ở nguồn chung | BV-Q2-BO-VOUCHER-LOI |
+| lý do không mang mã | VS-Q2-LOI-LO-MA |
+| đang thu (QR) không đổi | VS-Q2-DOI-KHI-THU, VS-Q2-THU-SAU-CHON |
+| bấm thu → khoá | BV-Q2-KHOA-THU |
+| bấm thu so danh sách | BV-Q2-CHOT-SO-SANH, VS-Q2-CHOT-HOA-THUONG |
+| phiên giữ voucher của chính nó (màn thu) | BV-Q2-PHIEN-GIU |
+| chỉ voucher của khách đang chọn | BV-Q2-KIEM-CHU |
+| đổi khách xoá chọn | BV-Q2-XOA-DOI-KHACH, VS-Q2-GIEO-NGOAI |
+| quay_id lạ | VS-Q2-TAO-S-QUAY-LA |
+| công tắc | BV-Q2-CONG-TAC, VS-Q2-CONG-TAC-MAC-DINH, VS-Q2-TAT-HIEN-HET, BV-Q2-KIEM-CAI-DAT |
+| quầy hết sống | BV-Q2-SONG |
+| nhịp chạm | VS-Q2-NHIP-CHAM |
+| cổng JWT / khoá màn | BV-Q2-CONG-QUAY, BV-Q2-CONG-MAN |
+
+### Ca thử ↔ nghiệm thu (phần máy chủ)
+- A1 → T1, T1a, T1b · A2 → T2, T2a, T3, T3a, T4 (hai người cùng bấm) · A3 → T5, T5a, T6, T6a, T6b · A4 → T7, T7b, T15, T15a, T15b, T15c ·
+  A5 → T8, T8a–T8g · A6 → T9, T9a, T9b, T9c (máy chủ) · sống / nhịp / cổng → T10, T16, T11, T11a · câu 4 → T3a, T7a.
+- CHƯA làm (chờ mẫu): quầy (`BanHangMoi.jsx`, `MaGhep.jsx`, `api.js` — báo giỏ, hỏi nhịp, chip gọi máy chủ, gọi `chot-voucher` trước khi thu),
+  màn khách `chon_voucher`, công tắc ở `CaiDat/ManKhach.jsx`, ca T12–T14 (hàm thuần quầy), build `dist`, B2 thử tay, `/ra-soat`, `/soat-bao-mat`, `cong.js chay`.
+
+## Phát hiện
+- **Màn thu hôm nay mất danh sách món khi phiên QR có voucher** (`server/utils/manKhach.js` `dungHien` gốc :129 gọi `taoDon` không truyền id
+  phiên → phiên chuyển khoản GIỮ voucher của chính nó (Q16, `voucherDangGiu`) → tính lại thấy "voucher đang bị giữ" → tổng lệch → bỏ danh sách,
+  màn khách chỉ còn tổng). Đã sửa trong việc này (cùng file, cần cho câu 4): truyền `id` + `taoLuc` như lúc chốt (`giuCho.js:172`). Bài: T7a;
+  đột biến BV-Q2-PHIEN-GIU.

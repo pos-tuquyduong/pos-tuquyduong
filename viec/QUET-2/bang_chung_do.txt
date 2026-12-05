@@ -1,0 +1,25 @@
+QUET-2 — bằng chứng bài thử ĐỎ trên code gốc (05.12.2026)
+
+Bài: cong_cu/thu_QUET2.js (bản cuối, commit 96c5cab4)
+Gốc: server/utils/manKhach.js + server/routes/man-khach.js lấy NGUYÊN từ 2149a78 (PHIEU: QUET-2) — bản chép cây gốc trong nháp,
+chạy:  node cong_cu/thu_QUET2.js --may-chu <nháp>/cay_goc/server
+
+Kết quả trên GỐC: 3 đạt · 34 hỏng (thoát 1)
+  ✗ T0 có cửa POST /man-khach/quay/gio (quầy báo giỏ) → 200  — HTTP 404
+  ✗ T1 màn khách → che_do chon_voucher, 3 thẻ … — {"success":true,"che_do":"ranh",…}
+  ✗ T1b khách không voucher / giỏ rỗng / không khách / không giỏ / giỏ nạp → 200 + màn RẢNH  — …:404/ranh
+  ✗ T2 · T2a · T3 · T3a · T6 · T6a · T6b · T5 · T5a · T4 — cửa chưa có (HTTP 404) / màn rảnh
+  ✗ T15 · T15a · T15b · T15c — HTTP 404
+  ✗ T7 có phiên QR đang chờ → màn khách "thu"; khách chạm → 409 DANG_THU  — thu / HTTP 404
+  ✗ T7a (câu 4) màn THU có dòng voucher nhưng KHÔNG hiện mã voucher  — []   (gốc: phiên QR GIỮ voucher của chính nó → dungHien tính
+       lại thấy "đang bị giữ" → lệch tổng → màn thu MẤT danh sách món + dòng giảm; xem Phát hiện trong trang_thai.md)
+  ✗ T7b huỷ phiên → màn khách về chon_voucher  — ranh
+  ✗ T8 · T8a · T8c · T8d · T8e · T8f — HTTP 404 / ranh
+  ✗ T9 · T9a · T9b — ranh / HTTP 404
+  ✗ T9c PUT /settings man_khach_chon_voucher "2" → 400; "0" → 200  — HTTP 200 / HTTP 200
+  ✗ T10 · T16 · T11 · T11a — ranh / HTTP 404
+  (3 ca xanh trên gốc là ca "phải KHÔNG": T1a không lộ mã/SĐT, T8b khoá màn khách không đọc ví, T8g giỏ rỗng → rảnh.)
+
+Kết quả trên code ĐÃ VÁ: 37 đạt · 0 hỏng — chạy lặp 3 lần liền: 37/37 cả 3 (T4 chạy đua, T16 nhịp 300 ms không thất thường).
+
+SỐ CA cong_cu/thu_QUET2.js: 37
