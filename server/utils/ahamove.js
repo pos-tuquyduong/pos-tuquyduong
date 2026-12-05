@@ -87,10 +87,14 @@ const TRA_HANG = { IN_RETURN: 'dang_tra', RETURNED: 'da_ve' };   // sub_status c
 const diem = (d) => Object.fromEntries(Object.entries({ address: d.dia_chi, lat: so(d.lat), lng: so(d.lng), name: d.ten, mobile: d.sdt,
   remarks: d.ghi_chu, tracking_number: d.ma_theo_doi }).filter(([, v]) => v != null && v !== ''));
 
+/** GIAO-MA-1: mã khuyến mãi của quán (kho mã Ahamove) → trường `promo_code` cấp cao nhất của estimates / tạo chuyến (tài liệu tóm tắt — hành vi thật CHƯA KIỂM).
+ *  Không mã → không thêm trường nào (thân y nguyên hôm nay). Mã không bao giờ vào log (ahamove_loi chỉ in status + mã lỗi). */
+const khuyenMai = (maKm) => (typeof maKm === 'string' && maKm ? { promo_code: maKm } : {});
+
 /** Báo phí một loại xe: { km, phi, dia_chi (Ahamove hiểu, nếu trả), lat, lng, phi_tho }. phi có thể ≤ 0 — nơi gọi tự quyết (giaoHang.js). */
-async function baoPhi({ lay, giao, loaiXe }) {
+async function baoPhi({ lay, giao, loaiXe, maKm = null }) {
   const j = await goi('/v3/orders/estimates', { method: 'POST',
-    than: { order_time: 0, path: [diem(lay), diem(giao)], services: [{ _id: loaiXe }], payment_method: 'BALANCE' } });
+    than: { order_time: 0, path: [diem(lay), diem(giao)], services: [{ _id: loaiXe }], payment_method: 'BALANCE', ...khuyenMai(maKm) } });
   const ds = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : [j];
   const m = ds.find((x) => (x?._id || x?.service_id) === loaiXe) || ds[0];
   const d = m?.data || m || {};
@@ -102,8 +106,8 @@ async function baoPhi({ lay, giao, loaiXe }) {
 }
 
 /** Tạo chuyến — KHÔNG thu hộ (không gửi cod). Trả { ma, phi|null }. */
-async function taoChuyen({ lay, giao, loaiXe }) {
-  const j = await goi('/v3/orders', { method: 'POST', than: { order_time: 0, service_id: loaiXe, path: [diem(lay), diem(giao)], payment_method: 'BALANCE' } });
+async function taoChuyen({ lay, giao, loaiXe, maKm = null }) {
+  const j = await goi('/v3/orders', { method: 'POST', than: { order_time: 0, service_id: loaiXe, path: [diem(lay), diem(giao)], payment_method: 'BALANCE', ...khuyenMai(maKm) } });
   const ma = j?.order_id || j?._id;
   if (!ma) throw loi('AHAMOVE_MAT_MANG', 200);   // trả 200 mà không có mã: không biết đã tạo chưa → kiểm theo mã theo dõi
   return { ma: String(ma), phi: phiDuong(j.order?.total_price ?? j.total_price) };

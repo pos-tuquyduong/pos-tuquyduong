@@ -11,7 +11,8 @@ const CONG = 9100;
 const CHO_MS = 4000;                 // máy không trả lời trong ngần này → mất kết nối
 const HANG_MOI_KHOI = 256;           // GS v 0 chia khối 256 hàng (máy nhiệt bộ nhớ nhỏ)
 const TSPL_BIT_DEN = 0;              // TSPL: bit 0 = in chấm đen (ngược ESC/POS) — CHƯA thử trên Q361U thật, sai thì tem ra âm bản
-const TEM = { rongMm: 40, caoMm: 30, khoangMm: 2 };
+const CHAM_MOI_MM = 8;               // 203 dpi ≈ 8 chấm / mm — cùng số với client/src/pages/TramIn/VeTrang.jsx (tem = khổ cài × 8 chấm)
+const KHE_TEM_MAC_DINH_MM = 2;        // ảnh tem không mang `khe` → khe 2 mm
 
 // ─── ESC/POS ─────────────────────────────────────────────────────────────
 /** Một liên bill: khởi động máy + ảnh + đẩy giấy + cắt. */
@@ -44,13 +45,13 @@ function escposTrangThai(b) {
 }
 
 // ─── TSPL ────────────────────────────────────────────────────────────────
-/** Một tem: ảnh đúng cỡ tem (320 × 240 chấm). */
+/** Một tem: ảnh đúng cỡ tem (khổ cài × 8 chấm, mặc định 400 × 240). SIZE suy từ chính số chấm; GAP lấy từ `anh.khe` (mm, 0 hợp lệ). */
 function tsplTem(anh) {
   const moiHang = Math.ceil(anh.rong / 8);
   const du = Buffer.from(anh.bits);
   if (TSPL_BIT_DEN === 0) for (let i = 0; i < du.length; i++) du[i] = ~du[i] & 0xff;
   return Buffer.concat([
-    Buffer.from(`SIZE ${TEM.rongMm} mm,${TEM.caoMm} mm\r\nGAP ${TEM.khoangMm} mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,${moiHang},${anh.cao},0,`, 'ascii'),
+    Buffer.from(`SIZE ${anh.rong / CHAM_MOI_MM} mm,${anh.cao / CHAM_MOI_MM} mm\r\nGAP ${anh.khe ?? KHE_TEM_MAC_DINH_MM} mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,${moiHang},${anh.cao},0,`, 'ascii'),
     du,
     Buffer.from('\r\nPRINT 1,1\r\n', 'ascii'),
   ]);
@@ -97,5 +98,5 @@ async function gui(may, ip, dsAnh, cong = CONG) {
   return (await noi(ip, du, 0, cong)) !== null;
 }
 
-module.exports = { CONG, TEM, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, tsplTrangThai, TSPL_HOI,
+module.exports = { CONG, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, tsplTrangThai, TSPL_HOI,
   hoiTrangThai, gui, noi };

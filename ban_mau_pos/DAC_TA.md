@@ -82,7 +82,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Tiền do **máy chủ** tính (bản mẫu giả lập): mã chung → voucher tiền → MỘT voucher % trên phần còn lại; tổng giảm không quá tiền món.
   Giỏ thêm từng dòng **"Ưu đãi <MÃ> −x"**, **"Voucher <MÃ> −x"** (và **"Giảm phí giao −x"** khi đơn giao có voucher ship); dòng tổng = phải trả.
 - `[CHẮC]` **Bill khách**: các dòng giảm nằm dưới danh sách món, "Voucher <MÃ>" dưới dòng ưu đãi; đơn giao có voucher ship thì thêm
-  **"Phí giao <gốc>"** + **"Giảm phí giao −x"**. **Tem cốc và phiếu pha chế KHÔNG đổi.** Điểm tính trên tiền khách trả.
+  **"Phí giao <gốc>"** + (khi có mã giảm phí Ahamove, chế độ "cho khách" — chủ quán duyệt 05.12) **"Mã Ahamove −x"** + **"Giảm phí giao −x"** (voucher ship tính sau mã). **Tem cốc và phiếu pha chế KHÔNG đổi.** Điểm tính trên tiền khách trả.
 - `[CHẮC]` Đổi / bỏ khách hoặc in xong → bỏ hết voucher đã chọn (voucher gắn khách). Bản mẫu không có luồng giao hàng — dòng phí giao chỉ thử ở tờ in.
 - `[CHẮC]` Luật 6 giữ: màn Bán hàng **không tạo khách**. Ô **"Mã trên bill (nếu có)"** (Q9) nằm ở form *Thêm khách mới* của màn Khách hàng — ngoài bản mẫu.
 

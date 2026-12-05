@@ -28,7 +28,16 @@ export function useQuayManKhach() {
     if (!quayId.current || !phienId) return;
     manKhachApi.baoPhien(quayId.current, phienId).catch(() => {});
   }, []);
-  return { q, lamMoi, baoPhien };
+  // QUET-2: voucher đang chọn ở máy chủ. Trả { kq } | { loi } (máy chủ từ chối, có code) | { mang } (chưa có quầy / mất mạng — quầy làm tại chỗ).
+  const goi = useCallback(async (fn) => {
+    if (!quayId.current) return { mang: true };
+    try { return { kq: await fn(quayId.current) }; } catch (e) { return e.status ? { loi: e } : { mang: true }; }
+  }, []);
+  const baoGio = useCallback((than) => goi((id) => manKhachApi.baoGio(id, than)), [goi]);
+  const hoiVoucher = useCallback(() => goi((id) => manKhachApi.hoiVoucher(id)), [goi]);
+  const latVoucher = useCallback((ma) => goi((id) => manKhachApi.latVoucher(id, ma)), [goi]);
+  const chotVoucher = useCallback((chon) => goi((id) => manKhachApi.chotVoucher(id, chon)), [goi]);
+  return { q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher };
 }
 
 export default function MaGhep({ q, lamMoi, moKhi }) {

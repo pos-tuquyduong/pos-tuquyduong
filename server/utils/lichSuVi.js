@@ -27,6 +27,7 @@ function phanLoai(t) {
   if (t.type === 'compensation') return { loai: 'hoan_don', ghi_chu: 'Đền bù đơn' };
   if (t.type === 'qua_chao_mung') return { loai: 'qua_chao_mung', ghi_chu: 'Quà chào mừng' };   // VI-QUA-1 (hợp đồng QUA-1)
   if (t.type === 'qua_het_han') return { loai: 'qua_het_han', ghi_chu: 'Quà chào mừng hết hạn' };
+  if (t.type === 'gift_card') return { loai: 'gift_card', ghi_chu: 'Nhập gift card' };   // QUA-TANG-1
   return { loai: 'dieu_chinh', ghi_chu: 'Quán điều chỉnh số dư' };   // adjust (±)
 }
 

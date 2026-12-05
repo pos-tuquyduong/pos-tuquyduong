@@ -180,6 +180,15 @@ async function main() {
     thieuV32.length === 0 && dongToi.includes('qua_chao_mung') && dongVi.includes('qua_chao_mung') && ['`qua_chao_mung`', '`qua_het_han`', '`so_du_vi`'].every((x) => ghiV32.includes(x))
     && !/^  - QUA-1 — /m.test(cat(md, '## Đã hẹn')) && /^- v32 · [^\n]*VI-QUA-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 32,
     `${thieuV32.join(', ')} · ${dongToi.includes('qua_chao_mung')} · ${dongVi.includes('qua_chao_mung')} · ${ghiV32.length}`);
+  // v33 (QUA-TANG-1): 3 cửa gift card đúng token + đủ trường, 8 mã GIFT_* trong ma_loi, "Ghi chú v33" + dòng nhật ký v33
+  const canV33 = [['/gift-card', false, ['menh_gia[].ma', 'menh_gia[].ten', 'menh_gia[].khach_tra', 'menh_gia[].vao_tk']],
+    ['/gift-card/da-mua', true, ['data[].ma_the', 'data[].menh_gia', 'data[].mua_luc', 'data[].trang_thai', 'data[].het_han_nhap']], ['/gift-card/nhap', true, ['vao_tk', 'so_du_vi']]];
+  const thieuV33 = [...canV33.filter(([d, t, f]) => HD.cua.find((c) => c.duong === d)?.token !== t || f.some((x) => !traCua(d).includes(x))).map(([d]) => d),
+    ...['GIFT_KHONG_GOP', 'GIFT_KHONG_BAN', 'GIFT_TRA_TIEN_THAT', 'GIFT_KM_HET_LUOT', 'GIFT_KHONG_CO', 'GIFT_DA_NHAP', 'GIFT_DA_HUY', 'GIFT_HET_HAN']
+      .filter((m) => !MA.has(m))];
+  k('v35 (máy ghi tạm v33): 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v35" (dòng `loai: "gift"`) + nhật ký v35 QUA-TANG-1; PHIEN_BAN ≥ 35',
+    thieuV33.length === 0 && /### Ghi chú v35 — gift card/.test(md) && md.includes('{ loai: "gift", ma_menh_gia, so_luong? }')
+    && /^- v35 · [^\n]*QUA-TANG-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 35, thieuV33.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -285,7 +294,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null;
+  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -302,6 +311,7 @@ async function main() {
     'POST /don/:ma/huy': () => ({}),
     'POST /giao/bao-phi': () => ({ dia_chi: 'Số 1 Phố Mẫu, Hà Nội' }),   // v23 (KH-MUA-2)
     'POST /qua/:id/doi': () => ({ ma_bam: 'hop-dong-' + Date.now() }),   // v31 (DOI-DIEM-1)
+    'POST /gift-card/nhap': () => ({ ma: maGift }),   // v33 (QUA-TANG-1): mã thẻ khách mẫu đã mua (chuanBi)
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
@@ -339,6 +349,14 @@ async function main() {
     await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_by, created_at) VALUES (?, 'earn', 50, 'hợp đồng', 'thu', ?)", [SDT, getNow()]);
     // v29 (DANH-GIA-1): GET /danh-gia đòi `moi` có thật → bật mời đánh giá + lùi đơn mẫu 3 giờ (quá "mời sau N giờ" mặc định 2)
     await datCaiDat('danh_gia_bat', '1'); await datCaiDat('danh_gia_link', 'https://g.page/r/hop-dong/review');
+    // v33 (QUA-TANG-1): một mệnh giá đang bán (GET /gift-card) + khách mẫu mua 1 thẻ ở quầy (GET /gift-card/da-mua; POST /gift-card/nhap nhập chính mã đó).
+    // Kho gốc chưa có bảng → bỏ qua (cửa không có thì ca đủ trường tự đỏ).
+    const mg = await db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift mẫu', 100000, 100000, 1, 0, ?, ?)",
+      [getNow(), getNow()]).catch(() => null);
+    const donGift = mg ? (await goi('POST', '/pos/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 1 }, payment_method: 'cash',
+      cash_amount: 100000, customer_phone: SDT, customer_name: 'Khách mẫu' }, tkChu)).j.order : null;
+    // QUA-TANG-1 vòng sửa 4: kết quả đơn không còn mã (chỉ so_gift_card) — mã đọc ở bảng thẻ
+    if (donGift?.id) maGift = (await db.queryOne('SELECT ma FROM pos_gift_card WHERE order_id = ?', [donGift.id]).catch(() => null))?.ma || null;
     await db.run('UPDATE pos_orders SET created_at = ? WHERE code = ?', [new Date(Date.parse(getNow() + 'Z') - 3 * 3600000).toISOString().slice(0, 19), maDon]);
   };
 

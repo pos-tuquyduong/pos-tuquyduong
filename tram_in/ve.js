@@ -71,7 +71,7 @@ async function moTrinhDuyet(pos, thuMuc, tuy = {}) {
     await new Promise((r) => setTimeout(r, 200));
   }
 
-  /** Lệnh → [{ rong, cao, bits: Buffer }] (mỗi phần tử một tờ: liên bill / tem / phiếu). */
+  /** Lệnh → [{ rong, cao, khe?, bits: Buffer }] (mỗi phần tử một tờ: liên bill / tem / phiếu). */
   async function ve(lenh) {
     const vung = await tinh(`window.veTrang.ve(${JSON.stringify(lenh)})`);
     const ds = [];
@@ -80,7 +80,7 @@ async function moTrinhDuyet(pos, thuMuc, tuy = {}) {
         format: 'png', captureBeyondViewport: true, clip: { x: v.x, y: v.y, width: v.w, height: v.h, scale: v.rong / v.w },
       });
       const a = await tinh(`window.veTrang.mot(${JSON.stringify(chup.data)}, ${v.rong}, ${v.cao === null ? 'null' : v.cao})`);
-      ds.push({ rong: a.rong, cao: a.cao, bits: Buffer.from(a.bits, 'base64') });
+      ds.push({ rong: a.rong, cao: a.cao, khe: v.khe, bits: Buffer.from(a.bits, 'base64') });   // khe (mm) chỉ có ở tem
     }
     return ds;
   }
