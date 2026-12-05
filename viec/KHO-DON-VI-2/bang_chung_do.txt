@@ -43,3 +43,16 @@ Trên HEAD: cả ba XANH (npm test --day-du: PASS 170 · FAIL 0 · CẢNH BÁO 1
 SỐ CA cong_cu/thu_KHODONVI1.js: 63
 SỐ CA cong_cu/thu_KHODONVI2.js: 115
 SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63
+
+═══ Chạy lại sau VÒNG SỬA 1 (soát độc lập) — python3 viec/KHO-DON-VI-2/dot_bien.py --cay-goc e9fc48b ═══
+Thay cho mục trên. Bài thêm N0–N3, A1c, A2i, A3g; B1-22 đổi (bỏ batBuoc); KHOMON1 C6d đổi vì phiếu A1 (hiện g, không đổi lên kg) — bài sửa thường.
+== cong_cu/thu_KHODONVI2.js: thoát 1 — KHO-DON-VI-2: 13 đạt · 96 hỏng (phần B1 / B3d / B2 SẬP trên gốc nên tổng ít hơn 122)
+== cong_cu/thu_KHODONVI1.js: thoát 1 — 62 đạt · 1 hỏng (✗ T13d)
+== cong_cu/thu_KHOMON1.js: thoát 1 — 120 đạt · 1 hỏng
+   ✗ C6d hienLuong (KHO-DON-VI-2 A1: giữ đơn vị hiện) … — gốc ["999 g","1 kg","1.5 lít"]
+== cong_cu/thu_KHOSUALOAT2.js: thoát 1 — 61 đạt · 2 hỏng (✗ V2, ✗ V10)
+Trên HEAD: cả bốn XANH; npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1; đột biến 49 / 49 BẮT.
+SỐ CA cong_cu/thu_KHODONVI1.js: 63
+SỐ CA cong_cu/thu_KHODONVI2.js: 122
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63
