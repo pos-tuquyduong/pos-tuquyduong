@@ -62,7 +62,7 @@ module.exports = {
       await trang.getByRole('button', { name: 'Đơn mới' }).click();
     });
     let ma;
-    await t.buoc('Khách hàng → mở khách → Đổi quà → Đổi → mã voucher hiện, máy chủ ghi mã', async () => {
+    await t.buoc('Khách hàng → mở khách → Đổi quà → Đổi → PIN khách → mã voucher hiện, máy chủ ghi mã', async () => {
       const diem = await t.so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE customer_phone = ?', [SDT]);
       t.dung(diem >= 2, `khách chỉ có ${diem} điểm sau 2 đơn`);
       await trang.goto(t.goc + '/customers');
@@ -73,6 +73,8 @@ module.exports = {
       await trang.getByRole('button', { name: '🎫 Đổi quà' }).click();
       await t.thay('Giảm 10k tu thu');
       await trang.getByRole('button', { name: 'Đổi', exact: true }).click();
+      await t.thay('Mời khách nhập PIN 4 số');   // DOI-DIEM-1 (#146): đổi quà ở quầy cần PIN khách
+      await t.bamPin('2468', 'Xác nhận');
       await t.thay(/✅ Mã voucher: /);
       ma = (await trang.getByText(/✅ Mã voucher: /).innerText()).replace(/.*Mã voucher:\s*/, '').trim();
       t.bang(1, await t.so('SELECT COUNT(*) FROM pos_voucher_grants WHERE code = ? AND customer_phone = ?', [ma, SDT]), 'mã voucher ở máy chủ');
