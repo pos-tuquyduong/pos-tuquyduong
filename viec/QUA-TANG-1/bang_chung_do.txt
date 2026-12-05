@@ -29,7 +29,7 @@ Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổn
   Dòng tổng (gốc): 145 đạt · 2 hỏng
   Dòng tổng (đã vá): 156 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUATANG1.js: 108
+SỐ CA cong_cu/thu_QUATANG1.js: 117
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
 
 ═══ 3. Vòng sửa 1 (sau soát độc lập vòng 1, 05.12) — cùng bài cong_cu/thu_QUATANG1.js, thêm 8 ca "(soát vòng 1)" + sửa 3 ca ═══
@@ -61,6 +61,29 @@ Bản TRƯỚC vòng sửa 2 (git archive 95f34452 → <nháp>/truoc_v2, --may-c
   ✓ M2 (soát vòng 2) NHÂN VIÊN in lần đầu thẻ mình bán · ✓ M2 / K5 khách lẻ in theo đơn — luồng phải KHÔNG bị chặn, xanh cả hai bản (đúng ý)
   ✓ B1 / Q3a thẻ KM khách lẻ (trần nay còn suất) — cổng có sẵn; BV-KM-CAN-KHACH bắt
   Dòng tổng: QUA-TANG-1: 101 đạt · 7 hỏng · tổng 108 ca
-Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 108 đạt · 0 hỏng · tổng 108 ca
+Dòng tổng (đã vá, sau vòng sửa 2): QUA-TANG-1: 108 đạt · 0 hỏng · tổng 108 ca   (nay 117 — mục 5)
 
 Gốc (<nháp>/goc1, chạy lại sau vòng sửa 2): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca (mục D / K sập sớm — chưa có bảng; ca thẻ KM khách lẻ nay đỏ vì gốc không có cửa bán)
+
+═══ 5. Vòng sửa 4 (chủ quán duyệt Q-S4, 05.12) — thêm 9 ca, sửa 2 ca B1 (kết quả đơn KHÔNG còn mã), 4 chỗ đọc mã chuyển sang bảng thẻ ═══
+Bản TRƯỚC vòng sửa 4 (git archive dcba9e28 → <nháp>/truoc_v4 + node_modules + client/node_modules nối symlink, --may-chu …/server):
+  ✗ B1 (vòng sửa 4) kết quả POST /orders KHÔNG có mã … chỉ báo so_gift_card 2  — [{"ma":"…","vao_tk":100000,…}] (kết quả trả mã đầy đủ)
+  ✗ B1 khách lẻ … kết quả không mã, so_gift_card 1 (ca sửa — bản cũ đòi mã trong kết quả)  — HTTP 200 · mã trong order.gift_card
+  ✗ M2 (vòng sửa 4) kết quả CHỐT PHIÊN (tiền mặt) KHÔNG có mã  — HTTP 200 · [{"ma":"…"}]
+  ✗ M2 (vòng sửa 4) kết quả XÁC NHẬN TAY KHÔNG có mã  — HTTP 200 · [{"ma":"…"}]
+  ✗ M3 (vòng sửa 4) danh sách báo in_lan_dau theo NGƯỜI XEM  — undefined / undefined / undefined
+  ✗ M3 (vòng sửa 4) phiên CK nhân viên TẠO, quản lý XÁC NHẬN TAY: quản lý in → 409; nhân viên tạo phiên in lần đầu → 200  — HTTP 200 / HTTP 409 (ngược)
+  ✗ M3 (vòng sửa 4) đơn App (QR, quản lý xác nhận tay): quản lý in → 409; chủ quán KHÔNG PIN → 409; chủ quán + PIN → 200  — HTTP 200 / HTTP 200 / … / HTTP 409
+  ✗ M3 (vòng sửa 4) đơn App: người gọi trùng tên máy tạo phiên ("app_kh") … lan_in 0  — đỏ do ca trên (quản lý đã in được → lan_in 1); KHÔNG đếm là bằng chứng
+    độc lập — ca khoá nhánh "đơn App → không ai" (đột biến BV-DON-APP bắt)
+  ✗ M3 (vòng sửa 4) màn gift card: "In phiếu" chỉ khi in_lan_dau; nút PIN chỉ chủ quán; in hàng loạt chỉ thẻ in_lan_dau  — JSX cũ dùng lan_in === 0
+  ✓ M2 / K5 (vòng sửa 4) nhân viên bán QR → webhook → nhân viên in lần đầu → 200 — luồng phải KHÔNG bị chặn, xanh cả hai bản (đúng ý: webhook chốt bằng người tạo phiên)
+  Dòng tổng: QUA-TANG-1: 108 đạt · 9 hỏng · tổng 117 ca
+  (lần chạy đầu thiếu client/node_modules trong bản sao → 2 ca M5 phiếu in đỏ do BẢN SAO; nối symlink rồi chạy lại — số trên là lần chạy lại)
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 117 đạt · 0 hỏng · tổng 117 ca
+Gốc (<nháp>/goc1, chạy lại sau vòng sửa 4): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca (mục D / K sập sớm — chưa có bảng)
+
+cong_cu/thu_HOPDONG_KH.js (bài SỬA vì hành vi đã duyệt đổi — LUAT §6.8): mã gift của khách mẫu đọc ở bảng thẻ thay vì order.gift_card.
+  Trước khi sửa, trên HEAD vòng 4: ✗ POST /gift-card/nhap → 200, đủ 3 trường — HTTP 400 · YEU_CAU_KHONG_HOP_LE (bài lấy mã null từ kết quả đơn)
+  Gốc (<nháp>/goc1, bài mới): 146 đạt · 1 hỏng (✗ v33: 3 cửa gift card …)   ·   HEAD: 156 đạt · 0 hỏng
+

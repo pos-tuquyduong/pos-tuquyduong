@@ -388,3 +388,34 @@ HEAD = dcba9e28 · FETCH_HEAD = dcba9e28 (bằng nhau, không kéo)
 - dcba9e28 PHIEU: QUA-TANG-1 — chat ban 46: duyet vong sua 4 Q-S4, tra loi Q-S1..Q-S3, MAU DA DUYET
 - 59066b0a QUA-TANG-1: trang thai — soat vong 3 (KHONG DAT, loi nang con lai) — dung, cau hoi Q-S4
 - 1da81080 QUA-TANG-1: trang thai + bang chung — vong sua 2 (108 ca, dot bien 51/51, Q-S2 viet lai)
+
+## Vòng sửa 4 (chủ quán duyệt Q-S4 — chat bàn 46, commit dcba9e28) — 05.12
+Trả lời chủ quán đã ghi ở phiếu: Q-S1 ĐỒNG Ý (Giữ hộ không tách gift card; thẻ chưa nhập là dòng riêng) · Q-S2 GIỮ (luồng "nhân viên xin in lại → chủ quán
+duyệt từ xa" = việc sau GIFT-IN-LAI-1, KHÔNG làm ở đây) · Q-S3 GIỮ, không đổi code · backup `/tu-dong` xuất mã: việc sau, KHÔNG sửa ở đây.
+| Điểm duyệt | Sửa | Bằng chứng |
+|---|---|---|
+| 1 · bỏ mã khỏi kết quả `/orders`, chốt phiên, xác nhận tay | `server/routes/orders.js`: `theGift` (danh sách mã) → `soGift` (số thẻ); kết quả đơn trả `so_gift_card: N`, KHÔNG còn `gift_card`. Chốt phiên + xác nhận tay trả nguyên kết quả taoDon (`giuCho.chotPhien` → `thanh-toan.js` `tra`) nên cùng một chỗ vá. Mã đầy đủ chỉ ra ở `POST /gift-card/in` | ca B1 (vòng sửa 4) /orders · B1 khách lẻ (sửa) · M2 (vòng sửa 4) CHỐT PHIÊN · M2 (vòng sửa 4) XÁC NHẬN TAY; đột biến BV-KET-QUA-MA |
+| 2 · người bán = người TẠO phiên; đơn App → không ai | `server/utils/giftCard.js`: một đoạn SQL `NGUOI_BAN` — đơn có phiên → `pos_phien_thanh_toan.nguoi_tao`; phiên nối `pos_don_app` → NULL; đơn không phiên → `pos_orders.created_by`. `IN_LAN_DAU` = `lan_in = 0 AND NGUOI_BAN = người gọi` — MỘT vị từ dùng cho cả quyền in (`ghiLanIn`) lẫn cờ màn (`docThe` → `in_lan_dau`) | ca M3 (vòng sửa 4) phiên CK nhân viên TẠO / quản lý XÁC NHẬN TAY · đơn App ×2 · M2 / K5 nhân viên bán QR → webhook → in 200; đột biến BV-NGUOI-TAO-PHIEN, VS-NGUOI-XAC-NHAN, BV-DON-APP |
+| 3 · màn: chủ quán "In (PIN)"; nhân viên chỉ thấy nút in được | `GET /gift-card/don/:id`, `/khach/:phone` trả `in_lan_dau` theo NGƯỜI XEM (`server/routes/gift-card.js`); `GiftCardKhach.jsx`: "In phiếu" khi `in_lan_dau === 1`; còn lại chỉ chủ quán: "In (PIN)" (chưa in lần nào) / "In lại" — cùng hộp PIN; nút in hàng loạt chỉ thẻ `in_lan_dau` | ca M3 (vòng sửa 4) danh sách báo in_lan_dau · M3 (vòng sửa 4) màn gift card; đột biến VS-CO-IN-LAN-DAU, BV-CO-NGUOI-XEM, VS-NUT-IN |
+| chú thích sai (K1, soát vòng 3) | Sửa chú thích `giftCard.js` (ghiLanIn: "đơn App do máy tạo, không nhân viên nào khớp" — sai khi quản lý xác nhận tay), `gift-card.js` (choQuay "mã đầy đủ chỉ ra ở phiếu in" — nay đúng), `GiftCardKhach.jsx` dòng đầu, `orders.js` (`soGift`). Bảng Vòng sửa 2 ở trên còn câu cũ "Đơn App … không nhân viên nào khớp" — SAI, thay bằng dòng này | — |
+| K4 — đường song song | grep `gift_card?.[` / `order.gift_card` toàn kho (trừ node_modules, dist): còn `cong_cu/thu_HOPDONG_KH.js` đọc mã từ kết quả đơn → sửa đọc bảng thẻ (bài đỏ khi chạy `npm test` trên HEAD trước khi sửa). Webhook payOS / SePay / Tingee chỉ trả `{ success }`; chốt lặp (`lap_lai`) chỉ trả `{ id, code }`; App nhận qua `donApp.traDon` (danh sách trắng, không có mã). Người gọi `theCuaKhach` của App (`routes/kh/giftCard.js`) không truyền người xem → `in_lan_dau` 0 và không nằm trong danh sách trắng trả App | npm test --day-du |
+
+Bài thử: HEAD 117/117 · bản trước vòng 4 (dcba9e28): 108 đạt · 9 hỏng (8 đỏ thật + 1 đỏ kéo theo — xem bang_chung_do.txt mục 5) · gốc 6/76/82.
+
+### Đột biến thêm vòng 4 — `python3 viec/QUA-TANG-1/dot_bien.py`: ĐỐI CHỨNG 117/117 xanh · 58/58 bị bắt (51 + 7 mới)
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| orders.js: kết quả đơn chỉ so_gift_card | BV-KET-QUA-MA | B1 (vòng sửa 4) kết quả POST /orders |
+| NGUOI_BAN: người tạo phiên, không phải created_by | BV-NGUOI-TAO-PHIEN | M3 (vòng sửa 4) phiên CK nhân viên TẠO |
+| NGUOI_BAN: không lấy người xác nhận tay | VS-NGUOI-XAC-NHAN | M3 (vòng sửa 4) phiên CK nhân viên TẠO |
+| NGUOI_BAN: đơn App → NULL | BV-DON-APP | M3 (vòng sửa 4) đơn App: người gọi trùng tên |
+| docThe: cờ in_lan_dau theo người xem | VS-CO-IN-LAN-DAU | M3 (vòng sửa 4) danh sách báo in_lan_dau |
+| route /don truyền người xem | BV-CO-NGUOI-XEM | M3 (vòng sửa 4) danh sách báo in_lan_dau |
+| màn: nút in theo in_lan_dau | VS-NUT-IN | M3 (vòng sửa 4) màn gift card |
+- Đổi neo theo câu mới: BV-IN-NGUOI-BAN (`(? = 1 OR ${IN_LAN_DAU})`), VS-IN-LAN-DAU (bỏ `lan_in = 0` trong `IN_LAN_DAU`) — vẫn BẮT đúng ca cũ.
+- Kiểm sau vòng 4: `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 (cũ) · dist khớp src · thu_DOISOAT1 135/0 · thu_HOPDONG_KH 156/0 · thu_KHNAP1 66/0 ·
+  thu_NDAPI1 90/0.
+- CHƯA KIỂM bằng máy: nút "In (PIN)" / "In lại" / "In phiếu" trên màn thật (chỉ phép dò mã nguồn JSX + cờ máy chủ); quầy đang mở màn kết thúc cũ (bản build trước) sẽ
+  không còn thấy mã trong kết quả — màn kết thúc đã đọc qua GET /gift-card/don từ trước, không đổi.
+- Thử tay cho chủ quán (điện thoại): (1) đăng nhập NHÂN VIÊN, bán 1 gift card tiền mặt → màn kết thúc có "In phiếu", bấm in được; (2) đăng nhập CHỦ QUÁN, mở Lịch sử
+  đơn của đơn vừa rồi → thấy "In lại" (đã in), gõ PIN → tờ "IN LẠI · LẦN 2"; đơn gift nhân viên bán mà CHƯA in → thấy "In (PIN)"; (3) đăng nhập NHÂN VIÊN, mở đơn gift do người khác bán → KHÔNG có nút in.
