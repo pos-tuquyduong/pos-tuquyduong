@@ -1,0 +1,102 @@
+/**
+ * P17 — nói chuyện với máy in qua dây mạng (cổng 9100), CHỈ gọi ra ngoài (không mở cổng nào).
+ *   Máy bill  Xprinter XP-Q80BS: ESC/POS — ảnh 1-bit `GS v 0`, cắt giấy `GS V` sau MỖI liên; trạng thái `DLE EOT 1..4`.
+ *   Máy tem   Xprinter Q361U:    TSPL    — `SIZE / GAP / CLS / BITMAP / PRINT`; trạng thái `ESC !?`.
+ * Ảnh vào: { rong, cao, bits } — bits là Buffer, mỗi hàng rong/8 byte, bit 1 = chấm ĐEN (client/src/pages/TramIn/VeTrang.jsx dựng).
+ * Hàm dựng byte + đọc trạng thái là hàm thuần: tram_in/thu_tram.js gọi thẳng.
+ */
+const net = require('net');
+
+const CONG = 9100;
+const CHO_MS = 4000;                 // máy không trả lời trong ngần này → mất kết nối
+const HANG_MOI_KHOI = 256;           // GS v 0 chia khối 256 hàng (máy nhiệt bộ nhớ nhỏ)
+const TSPL_BIT_DEN = 0;              // TSPL: bit 0 = in chấm đen (ngược ESC/POS) — CHƯA thử trên Q361U thật, sai thì tem ra âm bản
+const CHAM_MOI_MM = 8;               // 203 dpi ≈ 8 chấm / mm — cùng số với client/src/pages/TramIn/VeTrang.jsx (tem = khổ cài × 8 chấm)
+const KHE_TEM_MAC_DINH_MM = 2;        // ảnh tem không mang `khe` → khe 2 mm
+
+// ─── ESC/POS ─────────────────────────────────────────────────────────────
+/** Một liên bill: khởi động máy + ảnh + đẩy giấy + cắt. */
+function escposLien(anh) {
+  const moiHang = Math.ceil(anh.rong / 8);
+  const phan = [Buffer.from([0x1b, 0x40])];                     // ESC @
+  for (let y = 0; y < anh.cao; y += HANG_MOI_KHOI) {
+    const h = Math.min(HANG_MOI_KHOI, anh.cao - y);
+    phan.push(Buffer.from([0x1d, 0x76, 0x30, 0x00, moiHang & 0xff, moiHang >> 8, h & 0xff, h >> 8]));   // GS v 0 m xL xH yL yH
+    phan.push(anh.bits.subarray(y * moiHang, (y + h) * moiHang));
+  }
+  phan.push(Buffer.from([0x1b, 0x64, 0x03]));                   // ESC d 3: đẩy 3 dòng
+  phan.push(Buffer.from([0x1d, 0x56, 0x42, 0x00]));             // GS V B 0: đẩy tới dao rồi cắt
+  return Buffer.concat(phan);
+}
+/** Cả lệnh bill / phiếu pha chế: mỗi tờ một lần cắt. */
+const escposLenh = (dsAnh) => Buffer.concat(dsAnh.map(escposLien));
+
+/** Câu hỏi trạng thái: DLE EOT 2 (ngoại tuyến vì đâu), 3 (lỗi), 4 (cảm biến giấy). Mỗi câu một byte trả lời. */
+const ESCPOS_HOI = Buffer.from([0x10, 0x04, 0x02, 0x10, 0x04, 0x03, 0x10, 0x04, 0x04]);
+/** [n2, n3, n4] → trạng thái máy (cùng bộ chữ TT_MAY của server/utils/hangDoiIn.js). */
+function escposTrangThai(b) {
+  if (!b || b.length < 3) return 'mat_ket_noi';
+  const [n2, n3, n4] = b;
+  if (n4 & 0x60) return 'het_giay';
+  if (n2 & 0x04) return 'nap_mo';
+  if (n3 & 0x08) return 'ket_giay';                            // dao cắt kẹt
+  if ((n2 & 0x20) || (n3 & 0x60)) return 'loi';
+  return 'san_sang';
+}
+
+// ─── TSPL ────────────────────────────────────────────────────────────────
+/** Một tem: ảnh đúng cỡ tem (khổ cài × 8 chấm, mặc định 400 × 240). SIZE suy từ chính số chấm; GAP lấy từ `anh.khe` (mm, 0 hợp lệ). */
+function tsplTem(anh) {
+  const moiHang = Math.ceil(anh.rong / 8);
+  const du = Buffer.from(anh.bits);
+  if (TSPL_BIT_DEN === 0) for (let i = 0; i < du.length; i++) du[i] = ~du[i] & 0xff;
+  return Buffer.concat([
+    Buffer.from(`SIZE ${anh.rong / CHAM_MOI_MM} mm,${anh.cao / CHAM_MOI_MM} mm\r\nGAP ${anh.khe ?? KHE_TEM_MAC_DINH_MM} mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,${moiHang},${anh.cao},0,`, 'ascii'),
+    du,
+    Buffer.from('\r\nPRINT 1,1\r\n', 'ascii'),
+  ]);
+}
+const tsplLenh = (dsAnh) => Buffer.concat(dsAnh.map(tsplTem));
+const TSPL_HOI = Buffer.from([0x1b, 0x21, 0x3f]);              // ESC !?
+function tsplTrangThai(b) {
+  if (!b || b.length < 1) return 'mat_ket_noi';
+  const n = b[0];
+  if (n & 0x04) return 'het_giay';
+  if (n & 0x41) return 'nap_mo';                               // đầu in / nắp mở
+  if (n & 0x02) return 'ket_giay';
+  if (n & 0x98) return 'loi';                                  // hết ruy băng / tạm dừng / lỗi khác
+  return 'san_sang';                                           // 0x20 = đang in: vẫn nhận lệnh
+}
+
+// ─── Mạng ────────────────────────────────────────────────────────────────
+/** Gửi `du` tới máy, đọc đủ `soByte` byte trả lời (0 = không chờ trả lời). Lỗi / quá giờ → null. */
+function noi(ip, du, soByte, cong = CONG) {
+  return new Promise((xong) => {
+    const nhan = [];
+    let n = 0;
+    let het = false;
+    const s = net.createConnection({ host: ip, port: cong });
+    const ket = (kq) => { if (het) return; het = true; clearTimeout(h); s.destroy(); xong(kq); };
+    const h = setTimeout(() => ket(null), CHO_MS);
+    s.on('error', () => ket(null));
+    s.on('data', (d) => { nhan.push(d); n += d.length; if (n >= soByte) ket(Buffer.concat(nhan).subarray(0, soByte)); });
+    s.on('connect', () => s.write(du, () => { if (!soByte) s.end(() => ket(Buffer.alloc(0))); }));
+  });
+}
+
+const LOAI_MAY = { bill: 'escpos', pc: 'escpos', tem: 'tspl' };
+/** Trạng thái một máy theo loại cửa (bill / tem / pc). */
+async function hoiTrangThai(may, ip, cong = CONG) {
+  if (!ip) return 'mat_ket_noi';
+  if (LOAI_MAY[may] === 'tspl') return tsplTrangThai(await noi(ip, TSPL_HOI, 1, cong));
+  return escposTrangThai(await noi(ip, ESCPOS_HOI, 3, cong));
+}
+/** In: gửi byte đã dựng. true = đã giao hết byte cho máy. */
+async function gui(may, ip, dsAnh, cong = CONG) {
+  if (!ip) return false;
+  const du = LOAI_MAY[may] === 'tspl' ? tsplLenh(dsAnh) : escposLenh(dsAnh);
+  return (await noi(ip, du, 0, cong)) !== null;
+}
+
+module.exports = { CONG, TSPL_BIT_DEN, escposLien, escposLenh, escposTrangThai, ESCPOS_HOI, tsplTem, tsplLenh, tsplTrangThai, TSPL_HOI,
+  hoiTrangThai, gui, noi };

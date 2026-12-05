@@ -48,10 +48,14 @@ export function oCua(sp, dl) {
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
+    cach_pha: (sp?.cach_pha || []).join('\n'),   // HUONG-DAN-PHA-1: ô nhiều dòng, mỗi dòng một bước
     ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
     mon_duoc_them: sp ? dl.san_pham.filter((p) => !p.la_topping && (p.topping_cho_mon || []).includes(sp.id)).map((p) => p.id) : [],
   };
 }
+
+/** HUONG-DAN-PHA-1: ô nhiều dòng → danh sách bước gửi máy chủ (bỏ khoảng trắng, bỏ dòng trống). Máy chủ kiểm giới hạn. */
+export const buocCuaO = (chu) => String(chu ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
 
 /** KHO-THE-1 C3: chuyển món CHƯA định lượng vào nhóm Topping → Pha khi có đơn; món đã có cách làm / nhóm thường giữ nguyên. */
 export const kieuSauDoiNhom = (dl, ma, kieu) => (laNhomTopping(dl, ma) && kieu === 'chua_dinh_luong' ? 'pha_tai_cho' : kieu);

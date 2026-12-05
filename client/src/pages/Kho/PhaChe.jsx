@@ -9,6 +9,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, maGuiMoi, raHien, THU } from './chung';
+import { NutCachPha } from '../../components/CachPha';
+import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1
 
 const SAI_SO = 1e-9;
 /** Món nồi: ô nhập là số nồi → số phần gửi máy chủ = nồi × mỗi mẻ ra. */
@@ -25,6 +27,7 @@ export default function PhaChe({ moPhieu }) {
   const [loi, setLoi] = useState('');
   const [dangGui, setDangGui] = useState(false);
   const [maGui, setMaGui] = useState(maGuiMoi);
+  const cachPha = useCachPha();
 
   useEffect(() => {
     setLoi('');
@@ -91,6 +94,7 @@ export default function PhaChe({ moPhieu }) {
             <div className="kho-dong" style={{ marginBottom: 0 }}>
               <input type="checkbox" className="kho-o-tick" checked={tick} disabled={!m.co_cong_thuc} onChange={() => doiTick(m)} aria-label={`Chọn ${m.ten}`} />
               <button className="kho-lien-ket kho-ten-mon" onClick={() => setMo(mo === m.san_pham_id ? null : m.san_pham_id)}>{m.ten}</button>
+              <NutCachPha mon={cachPha.theoId(m.san_pham_id)} />
               {tick && (
                 <span className="kho-so-nhap">
                   <button className="btn btn-outline kho-nut-so" aria-label="Bớt" onClick={() => buoc(m, -1)}>−</button>

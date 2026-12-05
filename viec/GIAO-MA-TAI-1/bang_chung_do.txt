@@ -1,0 +1,54 @@
+GIAO-MA-TAI-1 — bằng chứng ĐỎ trên code CHƯA vá (server/ + client/src/ + HOP_DONG_API_KH.md ở b15aa6bc; bài thử ở 85ab52b5)
+Lệnh: node cong_cu/thu_GIAOMATAI1.js
+
+  ✗ K1 lấy token trả 200 KHÔNG có token → 502 AHAMOVE_KHOA_SAI …  — [502,{"error":"Ahamove không nhận địa chỉ này …","code":"AHAMOVE_LOI","ly_do":"tu_choi"},1]
+  ✗ K5 log đúng MỘT dòng "[GIAO] khoa_sai buoc=token_rong" …  — []
+  ✗ K2 lấy token bị Ahamove trả 401 (khoá / SĐT sai) → AHAMOVE_KHOA_SAI  — [502,{… "code":"AHAMOVE_LOI","ly_do":"tu_choi"},1]
+  ✗ K2b lấy token bị 403 → AHAMOVE_KHOA_SAI  — [502,{… "code":"AHAMOVE_LOI","ly_do":"tu_choi"}]
+  ✗ K3 Ahamove trả 401 cả với token MỚI (401 lần hai) → AHAMOVE_KHOA_SAI …  — [502,{… "AHAMOVE_LOI" …},2]
+  ✗ K4 App KH, 401 lần hai → 502 { error: chữ khoá sai, code: AHAMOVE_KHOA_SAI } …  — [502,{"error":"Ahamove không nhận địa chỉ này …","code":"AHAMOVE_LOI"}]
+  ✓ H5 lấy token gặp Ahamove 503 (bận) → chữ bận, ly_do ban — KHÔNG thành khoá sai
+  ✓ K8 token hết hạn (401 MỘT lần) → lấy token mới, báo phí 200 (không chặn oan)
+  ✓ H1 báo phí bình thường → 200, lưu một báo phí
+  ✓ H2 Ahamove 503 → AHAMOVE_LOI chữ bận, ly_do ban
+  ✓ H3 Ahamove 400 → "không nhận địa chỉ", ly_do tu_choi
+  ✓ H4 chưa cài Ahamove → 503 AHAMOVE_CHUA_CAI
+  ✗ M1 thiếu distance → 502 AHAMOVE_LOI chữ bận …  — [502,{"error":"Ahamove không nhận địa chỉ này …","ly_do":"tu_choi"}]
+  ✗ M2 thiếu total_price + total_fee → …  — [502,{"error":"Ahamove không nhận địa chỉ này …"}]
+  ✗ M3 distance chữ "abc" → …  — [502,{"error":"Ahamove không nhận địa chỉ này …"}]
+  ✗ M4 distance âm -3 → … KHÔNG lưu báo phí  — [200,{"success":true,…,"km":-3,…}]   ← gốc LƯU báo phí km âm
+  ✗ M2a App KH, báo phí thiếu phí → 502 { error: chữ bận … }  — [502,{"error":"Ahamove không nhận địa chỉ này …"}]
+  ✓ M5 phí âm -5000 → vẫn 502 AHAMOVE_PHI_0 (GIAO-4, duyệt câu 1)
+  ✓ M6 km = 0 (ngay trên ngưỡng âm) → 200 (không chặn oan)
+  ✗ D1 quầy: ghi báo phí hỏng (lỗi CSDL) → 500 LOI_MAY_CHU …  — [502,{"error":"Ahamove không nhận địa chỉ này …","code":"AHAMOVE_LOI"}]
+  ✗ D2 App KH cùng lỗi → 500 LOI_MAY_CHU …  — [502,{"error":"Ahamove không nhận địa chỉ này …","code":"AHAMOVE_LOI"}]
+  ✓ X0 tạo được đơn giao để thử gọi xe
+  ✗ K6 gọi xe khi khoá sai → 502 AHAMOVE_KHOA_SAI; thẻ … chữ khoá sai  — [502,{"error":"Ahamove từ chối gọi xe — thử lại",…},"dang_pha","Ahamove từ chối gọi xe — thử lại"]
+  ✓ G1 gọi xe khi báo phí thiếu số → GIỮ chữ cũ "Ahamove từ chối gọi xe — thử lại" + ly_do tu_choi (trả + thẻ)
+  ✓ G2 gọi xe khi Ahamove báo km âm → gọi xe bình thường (tim_xe, có mã chuyến)
+  ✗ K7 Huỷ chuyến khi khoá sai → 502 AHAMOVE_KHOA_SAI  — [409,{"error":"Ahamove không cho huỷ — có thể tài xế đã lấy hàng","code":"AHAMOVE_KHONG_HUY"}]
+  ✗ K9 hợp đồng: PHIEN_BAN 27, ma_loi có "AHAMOVE_KHOA_SAI" …  — ["PHIEN_BAN: 26",false]
+  ✗ W0 giaoHang.js có ghiLoiAhamove + docCanhBao
+  ✗ W8 dựng được ThanhLoiAhamove.jsx để vẽ thử  — Could not resolve ".../client/src/components/ThanhLoiAhamove.jsx"
+  ✗ W9 Layout.jsx gắn <ThanhLoiAhamove> chỉ ở "/" và "/giao-hang", hỏi qua giaoHangApi.canhBao (không fetch trần)
+  ✗ W9b api.js: giaoHangApi.canhBao gọi GET /giao-hang/canh-bao
+  ✗ W10 dist đã build: có "trong 15 phút qua" và "/giao-hang/canh-bao"
+
+GIAO-MA-TAI-1: 11 đạt · 21 hỏng   (mã thoát 1)
+Ghi chú: trên gốc W0 đỏ nên các ca W0a–W5c (cần hàm mới) không chạy — chúng chỉ chạy được trên code đã vá; đột biến BV-/VS- của A7 là phép khoá chúng.
+
+CHẠY LẠI sau vòng sửa 1 (bài thử ở be76a946, chạy trên bản sao cây gốc b15aa6bc — git archive vào thư mục nháp, chép bài thử mới vào):
+  cùng 21 dòng ✗ như trên (K1, K5, K2, K2b, K3, K4, M1–M4, M2a, D1, D2, K6, K7, K9, W0, W8, W9, W9b, W10) — GIAO-MA-TAI-1: 11 đạt · 21 hỏng (mã thoát 1)
+
+CHẠY LẠI sau vòng sửa 2 (bài thử ở a0143860, cùng bản sao cây gốc b15aa6bc):
+  thêm ✗ K2c (token toàn khoảng trắng), ✗ K2d (token là số), ✗ W9c (nhịp hỏi / catch / nút bấm); W10 đổi chữ dò — còn đủ 21 dòng ✗ cũ
+  (W0c, W0d, W8c, W8f mới cần hàm A7 — trên gốc không chạy vì W0 / W8 đỏ)
+  GIAO-MA-TAI-1: 11 đạt · 24 hỏng   (mã thoát 1)
+
+CHẠY LẠI sau vòng sửa 4 (bài thử ở 53def9f5, cùng bản sao cây gốc b15aa6bc):
+  cùng 24 dòng ✗ như vòng sửa 2 (H6 mới XANH trên gốc — ca "không chặn oan": đứt mạng lúc lấy token giữ chữ bận; W0e–W0g cần hàm A7 — không chạy trên gốc)
+  GIAO-MA-TAI-1: 12 đạt · 24 hỏng   (mã thoát 1)
+  Trên code CHƯA vá vòng 4 (HEAD 53def9f5, chỉ có bài mới): ✗ W0f (phí huỷ ở nền), ✗ W0g (tin báo) — 57 đạt · 2 hỏng.
+
+SỐ CA cong_cu/thu_GIAOMATAI1.js: 59
+(trên code đã vá ở e4b40d04: GIAO-MA-TAI-1: 59 đạt · 0 hỏng — vòng sửa 4 thêm H6, W0e, W0f, W0g; W0a, W9c siết lại; vòng 2: 55; vòng 1: 49)

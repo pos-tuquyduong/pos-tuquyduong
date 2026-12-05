@@ -98,6 +98,13 @@ async function main() {
     } finally { noiLai(); }
   };
   const moTa = (r) => `HTTP ${r?.status}${r?.code ? ' · ' + r.code : ''}${r?.error ? ' · ' + r.error : ''}`;
+  // DOI-DIEM-1 (Q2, chủ quán duyệt 03.12): nhân viên đổi quà ở quầy phải có PIN khách — khách có hồ sơ + PIN thử (đã có PIN → bỏ qua).
+  const PIN_KHACH = '1357';
+  const doiQuaQuay = async (sdt, rewardId) => {
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [sdt, 'Khách thử']);
+    await require(path.join(MAY_CHU, 'utils', 'pinKhach.js')).datPin(sdt, PIN_KHACH, PIN_KHACH, { lanDau: true, viec: 'dat_quay', nguoi: 'thu' });
+    return goi('POST', '/loyalty/redeem', { phone: sdt, reward_id: rewardId, pin: PIN_KHACH });
+  };
   const datCaiDat = (key, v) => db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, String(v)]);
   for (const [key, v] of [['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', 1000], ['loyalty_expiry_mode', 'none'],
     ['flash_enabled', 'false'], ['nhandiem_enabled', 1], ['nhandiem_he_so', 2]]) await datCaiDat(key, v);
@@ -194,16 +201,22 @@ async function main() {
     const q20 = await qua(20), q1 = await qua(1);
     const s = sdtMoi();
     const d = await tienMat(s);
-    const doi = await goi('POST', '/loyalty/redeem', { phone: s, reward_id: q20 });
+    const doi = await doiQuaQuay(s, q20);
     const truoc = await soDu(s);
     const h = await huy(d.id);
     const sau = await soDu(s);
     k('B1 earn 25 → đổi quà 20 (còn 5) → huỷ → số dư −20 (GET /loyalty/points, cùng hàm layDiemKhach của App KH)', doi.status === 200
       && truoc === 5 && h.status === 200 && sau === -20, `${moTa(doi)} · ${truoc} → ${moTa(h)} · ${sau}`);
     const soRedeem = await so("SELECT COUNT(*) FROM pos_point_transactions WHERE customer_phone = ? AND type = 'redeem'", [s]);
-    const lai = await goi('POST', '/loyalty/redeem', { phone: s, reward_id: q1 });
+    const lai = await doiQuaQuay(s, q1);
     k('B2 số dư −20 (luật sẵn có loyalty.js: số dư < giá) → đổi quà 1 điểm → 400, không thêm dòng redeem', lai.status === 400 && soRedeem === 1
       && await so("SELECT COUNT(*) FROM pos_point_transactions WHERE customer_phone = ? AND type = 'redeem'", [s]) === 1, moTa(lai));
+    // DOI-DIEM-1 (Q2): nhân viên đổi quà KHÔNG gửi PIN khách → 400 PIN_KHONG_HOP_LE, không thêm dòng redeem (gốc: 200 — đổi điểm khách không cần PIN).
+    const s3 = sdtMoi();
+    await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_at) VALUES (?, 'earn', 30, 'thử DOI-DIEM-1', '2026-12-01T00:00:00')", [s3]);
+    const khongPin = await goi('POST', '/loyalty/redeem', { phone: s3, reward_id: q1 });
+    k('B3 (DOI-DIEM-1 Q2) nhân viên đổi quà không PIN khách → 400 PIN_KHONG_HOP_LE, 0 dòng redeem', khongPin.status === 400 && khongPin.code === 'PIN_KHONG_HOP_LE'
+      && await so("SELECT COUNT(*) FROM pos_point_transactions WHERE customer_phone = ? AND type = 'redeem'", [s3]) === 0, moTa(khongPin));
   }
 
   // ═════════════════════════════════════════════════════════════════════════

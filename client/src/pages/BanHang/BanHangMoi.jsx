@@ -23,6 +23,7 @@ import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
 import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
+import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
 import './banHang.css';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -60,7 +61,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [flash, setFlash] = useState(null);
   const [caiDatHoaDon, setCaiDatHoaDon] = useState({});
   const [trang, setTrang] = useState('mon');
-  const [khung, setKhung] = useState(null);                 // { sp, dong? }
+  const cachPha = useCachPha();
+  const [khung, setKhung] = useState(null);                // { sp, dong? }
   const [cachTra, setCachTra] = useState(CACH_TRA_MAC_DINH);   // QUAY-UI-1: tiền mặt · chuyển khoản · trừ tài khoản — KHÔNG tự trừ
   const [cachConLai, setCachConLai] = useState('tien_mat');     // phần còn lại sau khi trừ tài khoản
   const [dungMe, setDungMe] = useState(false);
@@ -465,7 +467,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 {mayChu.tier_discount > 0 && <div className="bh-tien-dong"><span>Giảm hạng{mayChu.customer_tier ? ` ${mayChu.customer_tier}` : ''}</span><span>−{vnd(mayChu.tier_discount)}</span></div>}
                 {mayChu.discount_amount > 0 && <div className="bh-tien-dong"><span>Ưu đãi{mayChu.discount_code ? ` ${mayChu.discount_code}` : ''}</span><span>−{vnd(mayChu.discount_amount)}</span></div>}
                 {(mayChu.vouchers || []).filter((v) => !v.ship && v.so_tien > 0).map((v) => <div key={v.ma} className="bh-tien-dong"><span>{`Voucher ${v.ma}`}</span><span>−{vnd(v.so_tien)}</span></div>)}
-                {mayChu.shipping_fee + (mayChu.giam_ship || 0) > 0 && <div className="bh-tien-dong"><span>Phí giao Ahamove</span><span>+{vnd(mayChu.shipping_fee + (mayChu.giam_ship || 0))}</span></div>}
+                {mayChu.shipping_fee + (mayChu.giam_ship || 0) + (mayChu.giam_aha || 0) > 0 && <div className="bh-tien-dong"><span>Phí giao Ahamove</span><span>+{vnd(mayChu.shipping_fee + (mayChu.giam_ship || 0) + (mayChu.giam_aha || 0))}</span></div>}
+                {mayChu.giam_aha > 0 && <div className="bh-tien-dong"><span>Mã Ahamove</span><span>−{vnd(mayChu.giam_aha)}</span></div>}
                 {mayChu.giam_ship > 0 && <div className="bh-tien-dong"><span>Giảm phí giao</span><span>−{vnd(mayChu.giam_ship)}</span></div>}
                 {mayChu.cau_ghi && <div className="bh-ghi-chu-ngu" style={{ padding: '0 0.9rem' }}>{mayChu.cau_ghi}</div>}
                 {mayChu.ma_loi && <div className="bh-ghi-chu-ngu" style={{ padding: '0 0.9rem', color: 'var(--bh-do)' }}>Mã không áp: {mayChu.ma_loi}</div>}
@@ -517,7 +520,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           </button>
         </div>
       )}
-      {khung && <KhungChonMon sp={khung.sp} dong={khung.dong} dsTopping={sp.filter((p) => p.la_topping)} gio={gio} giaHang={giaMotLy} noi={!haiTrang}
+      {khung && <KhungChonMon sp={khung.sp} dong={khung.dong} dsTopping={sp.filter((p) => p.la_topping)} gio={gio} giaHang={giaMotLy} noi={!haiTrang} cachPha={cachPha.theoId(khung.sp.id)}
         onLuu={luuKhung} onXoa={() => { setGio((g) => g.filter((m) => m.key !== khung.dong.key)); setKhung(null); }} onDong={() => setKhung(null)} />}
       {hoiPin && (
         <ManPin tieuDe={hoiPin.kieu === 'dat' ? 'Đặt PIN cho tài khoản' : buocPin[hoiPin.i] === 'me' ? `PIN của ${khach?.parent_name || 'tài khoản mẹ'}` : `PIN của ${khach?.name || 'khách'}`}

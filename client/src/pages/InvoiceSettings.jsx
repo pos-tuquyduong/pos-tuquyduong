@@ -12,6 +12,7 @@
  * └─────────────────────────────────────────────────────────┘
  */
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { Save, RotateCcw, ChevronDown, ChevronRight, AlignLeft, AlignCenter, AlignRight, AlignJustify, Upload, Trash2, Eye, Settings, FileText, TriangleAlert, Printer, Pencil } from "lucide-react";
 import InvoicePreview, { HoaDonTo } from "../components/InvoicePreview";
 import NutLui from "../components/NutLui";   // GIAO-DIEN-5
@@ -20,8 +21,8 @@ import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
-  KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_TEM, KHO_PHIEU, SO_BAN_TOI_DA,
-  DON_MAU, NHOM_MAU, docBoIn, dungBoIn, khoHoaDon,
+  KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
+  DON_MAU, NHOM_MAU, docBoIn, dungBoIn, khoHoaDon, kiemKhoTem,
 } from "../utils/inPhieu";
 import {
   NHOM_CHU, KHONG_AN, CHU_MAC_DINH, chuMacDinhCuaQuan, GIOI_HAN_CHU, GIOI_HAN_TEM, gioiHanChu, KHOA_DIA_CHI_KH, KHOA_SO_TO,
@@ -466,7 +467,8 @@ function ChuHoaDon({ c, setC, caiDat, size }) {
 // ═══════════════════════════════════════════════════════════════════════════
 // P16 — KHỐI "BỘ IN SAU THANH TOÁN" (ngoài component chính: tránh mất focus)
 // ═══════════════════════════════════════════════════════════════════════════
-const KHO_THEO_LOAI = { bill: KHO_BILL, tem: KHO_TEM, pha_che: KHO_PHIEU };
+const KHO_THEO_LOAI = { bill: KHO_BILL, pha_che: KHO_PHIEU };   // tem: khổ cài bằng ba ô số (TRAM-IN-TEM-1), không chọn từ danh sách
+const O_KHO_TEM = [['rong', 'rộng'], ['cao', 'cao'], ['khe', 'khe']];
 
 function BoInCaiDat({ boIn, setBoIn, xemBill, caiDatChu }) {
   const [xem, setXem] = useState(null);
@@ -479,7 +481,8 @@ function BoInCaiDat({ boIn, setBoIn, xemBill, caiDatChu }) {
   const dong = { display: "flex", gap: "0.75rem", alignItems: "center", flexWrap: "wrap", padding: "0.35rem 0" };
   return (
     <div className="section" style={{ padding: "0.75rem 1rem" }}>
-      <b><Printer className="ic" size="1em" /> Bộ in sau thanh toán</b>
+      <b><Printer className="ic" size="1em" /> Bộ in sau thanh toán</b>{" "}
+      <Link to="/tram-in" style={{ fontSize: 13 }}>Trạm in (in thẳng ra máy, hàng đợi in) →</Link>
       {LOAI_IN.map((l) => (
         <div key={l} style={dong}>
           <label style={{ minWidth: "9rem" }}>
@@ -490,11 +493,22 @@ function BoInCaiDat({ boIn, setBoIn, xemBill, caiDatChu }) {
               {Array.from({ length: SO_BAN_TOI_DA }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
             </select>
           </label>
-          <label>Khổ{" "}
-            <select value={boIn[l].kho} onChange={(e) => sua(l, { kho: e.target.value })}>
-              {KHO_THEO_LOAI[l].map((k) => <option key={k} value={k}>{k}</option>)}
-            </select>
-          </label>
+          {l === "tem" ? (
+            <span>Khổ tem:{" "}
+              {O_KHO_TEM.map(([k, nhan]) => (
+                <label key={k} style={{ marginRight: "0.5rem" }}>{nhan}{" "}
+                  <input type="number" inputMode="numeric" step={1} min={KHO_TEM_HAN[k][0]} max={KHO_TEM_HAN[k][1]} value={boIn.tem[k]}
+                    onChange={(e) => sua("tem", { [k]: e.target.value })} style={{ width: "4rem" }} /> mm
+                </label>
+              ))}
+            </span>
+          ) : (
+            <label>Khổ{" "}
+              <select value={boIn[l].kho} onChange={(e) => sua(l, { kho: e.target.value })}>
+                {KHO_THEO_LOAI[l].map((k) => <option key={k} value={k}>{k}</option>)}
+              </select>
+            </label>
+          )}
           <button type="button" className="btn btn-outline" onClick={() => { setXem(xem === l ? null : l); if (l === "bill") xemBill(); }}>
             <Eye size={14} /> Xem trước
           </button>
@@ -642,9 +656,12 @@ export default function InvoiceSettings() {
   });
 
   const handleSave = async () => {
+    const loiKhoTem = boInDaNap ? kiemKhoTem(boIn.tem) : null;   // TRAM-IN-TEM-1: khổ tem sai → báo lời, không gửi gì
+    if (loiKhoTem) { baoLoi("Chưa lưu được", loiKhoTem); return; }
     setSaving(true);
     try {
-      await api.saveConfig(config, boInDaNap ? boIn : null, chuHdDaNap ? chuHdThanhCaiDat(chuHd) : null);
+      const boInLuu = boInDaNap ? { ...boIn, tem: { ...boIn.tem, rong: Number(boIn.tem.rong), cao: Number(boIn.tem.cao), khe: Number(boIn.tem.khe) } } : null;   // ô nhập giữ chuỗi → lưu số
+      await api.saveConfig(config, boInLuu, chuHdDaNap ? chuHdThanhCaiDat(chuHd) : null);
       // Update cache
       try {
         localStorage.setItem(

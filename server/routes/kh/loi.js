@@ -5,6 +5,7 @@ const { loiGhi } = require('../wallets');
 const { GIOI_HAN } = require('../../utils/maKhach');
 const { LOI_BAO_PHI } = require('../../utils/giaoHang');   // KH-MUA-2: lời lỗi báo phí — MỘT chỗ với quầy
 const { MAT_KHAU } = require('../../utils/matKhauKhach');
+const { TOI_DA } = require('../../utils/hoSoKhach');
 
 const LOI = {
   SDT_KHONG_HOP_LE: [400, 'Số điện thoại không hợp lệ'],
@@ -48,6 +49,12 @@ const LOI = {
   BAO_PHI_DA_DUNG: [400, LOI_BAO_PHI.BAO_PHI_DA_DUNG],
   BAO_PHI_HET_HAN: [400, LOI_BAO_PHI.BAO_PHI_HET_HAN],
   GIAO_THIEU_NGUOI_NHAN: [400, LOI_BAO_PHI.GIAO_THIEU_NGUOI_NHAN],
+  MA_AHA_DA_HET: [409, LOI_BAO_PHI.MA_AHA_DA_HET],   // GIAO-MA-1: lượt mã Ahamove cuối vừa bị đơn khác lấy — tính phí giao lại (báo phí mới không còn mã)
+  // HO-SO-2 — hồ sơ khách (cùng mã với quầy: PUT /api/pos/v2/customers/:phone/ho-so)
+  EMAIL_SAI: [400, `Email không hợp lệ (tối đa ${TOI_DA.EMAIL} ký tự)`],
+  GIOI_TINH_SAI: [400, 'Giới tính không hợp lệ'],
+  HOA_DON_SAI: [400, 'Thông tin xuất hoá đơn chưa đúng — cần tên đơn vị, mã số thuế 10 số (hoặc 10 số-3 số), địa chỉ'],
+  HOA_DON_DANG_TAT: [400, 'Quán chưa bật thông tin xuất hoá đơn'],
 };
 
 /** { status, body } của một lỗi — `them` thêm trường (ma, thu_lai_sau_giay, bao_gia) hoặc thay `error` bằng lời cụ thể hơn. */

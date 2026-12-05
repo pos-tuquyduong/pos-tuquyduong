@@ -1,0 +1,102 @@
+P17 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 03.12.2026)
+
+SỐ CA cong_cu/thu_P17.js: 108
+SỐ CA tram_in/thu_tram.js: 31
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+Gốc = 2da0368a (PHIEU P17 duyệt kế hoạch; server/ + client/src/ y như trước P17).
+Bản gốc: python3 cong_cu/ban_sao_goc.py 2da0368a <nháp>/goc  +  git archive 2da0368a client/src (giải vào <nháp>/goc)
+Số ca (dòng tổng trên code ĐÃ VÁ, sau vòng sửa 1): thu_P17 92 đạt · 0 hỏng · thu_tram 31 · 0 · thu_AMTHANH1 152 · 0 · thu_NDAPI1 90 · 0.
+
+── cong_cu/thu_P17.js (bài MỚI) trên gốc: node cong_cu/thu_P17.js --goc <nháp>/goc
+Dòng tổng: 1 đạt · 26 hỏng   (thoát 1)
+  ✗ A0–A7b (12 ca): mọi cửa /api/pos/in/* → HTTP 404 (gốc chưa có hàng đợi in / khoá trạm)
+  ✗ B0, B0b, B1, B2 đỏ; mục B sập ở B3 (gốc không tạo được lệnh → không có lệnh để nhận) — cả mục tính là đỏ
+  ✗ C1, C1b (sao lưu), C2 (tiếng in_loi), C3 (xoá đơn), C4 (Layout), C5 (route /tram-in/ve), C6 (InvoicePrint gửi trạm), C7 (VeTrang)
+  ✗ D sập: client/src/utils/tramIn.js không có ở gốc
+1 ca xanh trên gốc: C8 — phép đọc kiem_tra_truoc_khi_giao.js của KHO ĐANG CHẠY (không phải của --goc). Ở commit gốc nó đỏ:
+  git show 2da0368a:kiem_tra_truoc_khi_giao.js | grep -c "thu_P17\|thu_tram"   → 0
+Ca C6 siết ở 1caea62f (sau lần chạy đầu): đòi nhánh `if (dungTram) { const ok = await guiTram(); … return; }` — vẫn đỏ trên gốc (gốc không có).
+Ca C9 thêm ở 78218646 (đột biến bỏ kiểm changes SỐNG vì B8b đua không tất định): đọc server/utils/hangDoiIn.js — gốc không có tệp → đỏ.
+
+── tram_in/thu_tram.js (bài MỚI) trên gốc: chép bài vào <nháp>/goc/tram_in/, node <nháp>/goc/tram_in/thu_tram.js
+Kết quả: SẬP, thoát 1 — Error: Cannot find module './may_in' (gốc chưa có chương trình trạm). Bài nằm ngoài cong_cu/ nên cổng không
+chạy nó ở A11; npm test chạy nó qua kiem_tra_truoc_khi_giao.js (chayBaiThat).
+Lần chạy đầu trên code vá (a152fc48): 26 đạt · 1 hỏng — M6 đỏ do CHÍNH bài đếm sai độ dài đuôi "\r\nPRINT 1,1\r\n" (13 byte, bài ghi 12);
+sửa bài ở 47538904 (không đổi mã trạm) → 27 · 0. E9 / E10 thêm ở 5c72a5ae / 154aa178 → 29 · 0 (gốc: vẫn sập như trên).
+
+── cong_cu/thu_AMTHANH1.js (bài CŨ sửa thường — LUAT_XAY_APP §6 mục 7: danh sách trắng việc thêm 'in_loi', vẫn so BẰNG)
+Bản MỚI trên gốc: node cong_cu/thu_AMTHANH1.js --may-chu <nháp>/goc/server
+Dòng tổng: 151 đạt · 1 hỏng
+  ✗ E2 có đúng 3 việc (don_app, ck_ve, in_loi — P17 thêm "Máy in báo lỗi") và 3 tiếng có sẵn (ding, chuong, bip)  — ["don_app","ck_ve"]
+Bản GỐC trên code mới: đỏ đúng E2 (["don_app","ck_ve","in_loi"]) → KHÔNG thuộc "## Bài thử cũ sửa" (§6 mục 9).
+
+── cong_cu/thu_NDAPI1.js (bài CŨ sửa thường — chú thích A2 dặn "việc sau thêm dòng thì ghi vào đây"; so BẰNG 25 → 26)
+Bản MỚI trên gốc: node cong_cu/thu_NDAPI1.js --goc <nháp>/goc
+Dòng tổng: 89 đạt · 1 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 25
+Bản GỐC trên code mới: đỏ đúng A2 (thêm 26) → KHÔNG thuộc "## Bài thử cũ sửa".
+
+── VÒNG SỬA 1 (sau soát độc lập lần 1 — KHÔNG ĐẠT, 6 lỗi) ──
+Bản TRƯỚC vòng sửa = e4fffda7. Bản sao: python3 cong_cu/ban_sao_goc.py e4fffda7 <nháp>/truoc_v1 + git archive e4fffda7 client/src (giải vào <nháp>/truoc_v1).
+Bài thử viết TRƯỚC, commit 0a6faa2a / 14aade30 (chưa đụng mã); thêm C13, B17c, B19e ở 03abd6bd.
+
+cong_cu/thu_P17.js trên bản trước vòng sửa: node cong_cu/thu_P17.js --goc <nháp>/truoc_v1
+Dòng tổng: 73 đạt · 19 hỏng
+  ✗ B10, B10a, B10c, B10d, B10e   lỗi 1 — thanh đỏ tắt ngay lúc bấm In lại; máy hết giấy làm lệnh in lại nằm chờ im lặng (tom-tat không có may_chan)
+  ✗ B15e                          lỗi 6 — In lại lệnh App lúc tạm dừng → 409 / bị giữ
+  ✗ B15c                          kéo theo: thứ tự nhận khác vì B15e không tạo được lệnh quầy (không phải ca mới)
+  ✗ B16c                          lỗi 4 phụ — tắt hết loại tờ rồi bật lại → in bù đơn App cũ
+  ✗ B17c                          (K4 của lỗi 1) lệnh LỖI của đơn đã xoá kẹt "loi" mãi → thanh đỏ không bao giờ tắt
+  ✗ B19c                          nghi ngờ — thu hồi khoá: tom-tat {bat:false} giấu lệnh còn lại
+  ✗ B19d                          lỗi 4 — khoá mới sau thu hồi in bù đơn App trả lúc thu hồi
+  ✗ C10                           lỗi 3 — VeTrang dùng lenh.lan cho "LẦN n" của tem / phiếu
+  ✗ C11                           lỗi 3 + nghi ngờ — InvoicePrint chưa dùng soLanInLai / thanGuiTram; gửi trạm lỗi không quay về trình duyệt
+  ✗ C12                           lỗi 2 — "In bằng máy này" đánh dấu in_tay TRƯỚC khi in; hộp in không nhận inLai / chiLoai
+  ✗ C13                           lỗi 5 — bill qua trạm không nhân số bản bill
+  ✗ D9, D10, D11                  thanh không đọc may_chan / so_loi_chua / lệnh còn sau thu hồi
+  ✗ D sập (D12–D14)               T.soBao / T.thanGuiTram / soLanInLai chưa có
+Ca xanh trên bản trước mà vẫn là ca của vòng này: B19e (thay khoá ĐANG dùng giữ mốc bat_tu — ca "phải KHÔNG bị chặn", K5; đột biến
+VS-BAT-TU-LUON-MOI làm nó đỏ).
+
+tram_in/thu_tram.js trên bản trước vòng sửa (bài 0a6faa2a, tram_in/tram_in.js + client/dist của e4fffda7): node tram_in/thu_tram.js
+Dòng tổng: 29 đạt · 2 hỏng
+  ✗ E11 Cài đặt bill 2 bản × 2 liên → máy bill nhận MỘT lệnh, 4 nhát cắt        lỗi 5 — chỉ 2 nhát cắt
+  ✗ E12 báo xong lần đầu lỗi mạng (503) → trạm gọi lại tới khi POS nhận        nghi ngờ — trạm chỉ báo một lần
+Sau vòng sửa (f8651905 / 03abd6bd): thu_P17 91 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng.
+B10f thêm ở 136d721e (đột biến BV-BO-DA-XU-LY SỐNG sau khi lệnh lỗi giữ "loi" — không ca nào bấm In lại trên lệnh "bo"): ca khoá hành vi
+có sẵn, XANH trên bản trước vòng sửa (lệnh lỗi khi đó thành "bo" ngay, bấm lần hai cũng ra DA_XU_LY) — đỏ khi gỡ dòng chặn "bo" (đột biến).
+thu_P17 sau 136d721e: 92 đạt · 0 hỏng.
+
+── VÒNG SỬA 2 (sau soát độc lập lần 2 — KHÔNG ĐẠT: 3 lỗi NẶNG + 3 NHẸ) ──
+Bản TRƯỚC vòng sửa 2 = 7e402122. Bản sao: python3 cong_cu/ban_sao_goc.py 7e402122 <nháp>/truoc_v2 + git archive 7e402122 client/src.
+Bài thử viết TRƯỚC: 42cf85fe; sửa dàn ca B19 ở 0ecda211 (K2 — lượt nhận của B19f chạy SAU khi bài đặt mốc bat_tu về 2026-01-01 nên xếp cả
+đơn App cũ vào hàng, B19c đỏ vì BÀI chứ không vì mã: đưa dòng đặt mốc xuống sau lượt nhận). Mã sửa ở d74d79cd.
+
+cong_cu/thu_P17.js (0ecda211) trên bản trước vòng sửa 2: node cong_cu/thu_P17.js --goc <nháp>/truoc_v2
+Dòng tổng: 90 đạt · 9 hỏng
+  ✗ B13c, B13d   lỗi 2 — /in-tay đánh dấu CẢ ĐƠN (tem bỏ chọn bị đánh dấu theo), không đòi danh sách lệnh
+  ✗ B20          lỗi 1 — lệnh không mang số lần in chốt lúc tạo (tem nhận sau bill đọc sổ in đã tăng)
+  ✗ B21          lỗi 3 — in lại từ Lịch sử đơn: lệnh lỗi vẫn tính "chưa ai xử lý", in xong vẫn "loi"
+  ✗ B19f         lỗi 4 — thu hồi khoá rồi thì không dọn hàng: lệnh "đang in" kẹt mãi
+  ✗ C10          lỗi 1 — VeTrang đọc d.hoa_don, không qua hoaDonCuaLenh
+  ✗ C12, C12b    lỗi 2 + lỗi 6 — không hỏi "đã ra giấy", không đánh dấu theo lệnh đã in, không chiLy, màn hiện "lần ${l.lan}"
+  ✗ D sập (D15–D17) hoaDonCuaLenh / lenhDaIn / lyCuaLenh / lyBoTuChiLy chưa có
+Ca xanh trên bản trước nhưng thuộc vòng này: B21b (lỗi tem ly 1 KHÔNG bị lệnh tem ly 2 đóng — ca "phải KHÔNG", K5; đột biến VS-TO-KHAC-THAY).
+Sau vòng sửa 2 (d74d79cd): thu_P17 102 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng (thu_tram không đổi ca; chạy lại vì dist + tram_in.js đổi).
+
+── VÒNG SỬA 4 (sau soát độc lập lần 3 — vòng cuối; LUAT_XAY_APP §6.5: lỗi không đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi → máy tự sửa) ──
+Bài thử viết TRƯỚC, commit 4721739b; chạy trên mã CHƯA sửa (HEAD lúc đó = 4721739b, mã như b7e1c798): node cong_cu/thu_P17.js
+Dòng tổng: 102 đạt · 4 hỏng
+  ✗ B21c   lỗi 1 — lệnh lỗi đã có lệnh sau cùng tờ (in lại từ Lịch sử đơn): GET /lenh không có co_lenh_sau, POST in-lai → HTTP 200, thêm lệnh thứ 3 (in trùng)
+  ✗ C12    lỗi 6 — danhDauDaIn tính lenhDaIn hai lần
+  ✗ C14    lỗi 1 — màn Trạm in ẩn nút / hiện "đang in lại" theo riêng cột xu_ly_boi
+  ✗ D sập  (D18) dangInLai chưa có
+Ca xanh trên mã chưa sửa (khoá hành vi ĐÚNG sẵn có, đột biến người soát dựng còn SỐNG): B21d (tem cả đơn đóng lỗi tem một ly — đột biến
+BV-TEM-CA-DON = X-BO-CA-DON của người soát), B22 (nút In lại chốt so_lan_in — đột biến BV-LAN-IN-LAI-NUT = X-LAN-INLAI).
+Sau vòng sửa 4 (90e76446): thu_P17 107 đạt · 0 hỏng · thu_tram 31 đạt · 0 hỏng.
+Đột biến chạy đủ sau vòng sửa 4: 89/90 — BV-XU-LY-HAI-LAN SỐNG (lần bấm thứ hai nay bị chặn thêm bởi "đã có lệnh sau"; điều kiện xu_ly_boi IS NULL
+chỉ còn giữ lượt ĐUA: người đầu đã ghi tên, lệnh mới chưa thêm). Thêm ca B10g (8096fd0d) dựng đúng trạng thái đó (ca khoá hành vi đúng sẵn có —
+xanh trên mã trước vòng sửa 4 vì điều kiện đã có; đột biến làm đỏ). python3 viec/P17/dot_bien.py BV-XU-LY-HAI-LAN → 1/1 BẮT ở B10g.
+Chạy lại đủ: ĐỘT BIẾN P17: 90/90 bị bắt; đối chứng thu_P17 108 · 0, thu_tram 31 · 0.

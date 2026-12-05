@@ -1,0 +1,142 @@
+/**
+ * P17 — cửa hàng đợi in, gắn ở /api/pos/in. Route chỉ nhận yêu cầu, kiểm quyền, gọi hàm (quy tắc ở utils/hangDoiIn.js).
+ * Ba loại người gọi, ba loại xác thực — không route nào "tạm mở" ngoài tệp trạm công khai:
+ *   - trạm in (`Authorization: Tram <khoá>`): /may/nhan · /may/xong/:id — CHỈ hai cửa này; vé nhân viên không mở được.
+ *   - nhân viên (vé quầy): /tom-tat · /lenh · /lenh/:id/in-lai · /in-tay · /tam-dung-app — ai bán hàng cũng in lại / tạm dừng được (B4, B4b).
+ *   - chủ quán (vé quầy, owner; tạo / thu hồi khoá thêm PIN chủ quán): /tram · /tram/khoa · /tram/khoa/thu-hoi · /bo-cai.
+ *   - công khai: /tep/:ten — tệp chương trình trạm (không bí mật) cho bộ cài tải về.
+ */
+const express = require('express');
+const fs = require('fs');
+const net = require('net');
+const path = require('path');
+const { authenticate } = require('../middleware/auth');
+const { laLoiBan } = require('../database');
+const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { ipKhach } = require('../utils/ipKhach');
+const H = require('../utils/hangDoiIn');
+const K = require('../utils/khoaTramIn');
+
+const router = express.Router();
+const THU_MUC_TRAM = path.join(__dirname, '..', '..', 'tram_in');
+const TEP_TRAM = ['tram_in.js', 've.js', 'may_in.js', 'khay.ps1'];   // bộ cài tải đúng các tệp này (tram_in/cai_tram_in.cmd)
+const BO_CAI = 'cai_tram_in.cmd';
+
+const loiTra = (res, [ma, code, error]) => res.status(ma).json({ error, code });
+const lam = (fn) => async (req, res) => {
+  try { await fn(req, res); } catch (e) {
+    if (laLoiBan(e)) return res.status(409).json({ error: 'Máy chủ đang bận — bấm lại sau giây lát', code: 'KHO_BAN' });
+    console.error('In P17:', e.message);
+    return res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
+  }
+};
+const nguoi = (req) => String(req.user.display_name || req.user.username || '').slice(0, 60);
+const soId = (v) => (/^[1-9]\d{0,14}$/.test(String(v)) && Number.isSafeInteger(Number(v)) ? Number(v) : null);
+const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
+  : res.status(403).json({ error: 'Chỉ chủ quán cài đặt trạm in', code: 'CHI_CHU_QUAN' }));
+async function quaPin(req, res) {
+  const p = await kiemPinChuQuan(req.body?.pin);
+  if (!p.loi) return true;
+  res.status(p.loi[0]).json({ error: p.loi[2], code: p.loi[1] });
+  return false;
+}
+
+// ── Trạm in ───────────────────────────────────────────────────────────────
+async function xacThucTram(req, res, next) {
+  try {
+    const ip = ipKhach(req);
+    if (K.dangBiChan(ip)) return res.status(429).json({ error: 'Sai khoá trạm quá nhiều lần — thử lại sau', code: 'QUA_NHIEU_LAN' });
+    const m = /^Tram (\S{1,200})$/.exec(String(req.headers.authorization || ''));
+    if (!m || !(await K.khoaDung(m[1]))) {
+      K.ghiSai(ip);
+      return res.status(401).json({ error: 'Khoá trạm in sai hoặc đã thu hồi', code: 'KHOA_TRAM_SAI' });
+    }
+    return next();
+  } catch (e) {
+    console.error('In P17 xác thực trạm:', e.message);
+    return res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
+  }
+}
+router.post('/may/nhan', xacThucTram, lam(async (req, res) => res.json({ success: true, ...(await H.tramNhan(req.body?.may)) })));
+router.post('/may/xong/:id', xacThucTram, lam(async (req, res) => {
+  const id = soId(req.params.id);
+  const ok = req.body?.ok === true;
+  if (!id || !(await H.tramXong(id, ok, req.body?.ma_loi))) return res.status(409).json({ error: 'Lệnh không còn đang in', code: 'LENH_KHONG_DANG_IN' });
+  return res.json({ success: true });
+}));
+
+// ── Tệp trạm công khai ────────────────────────────────────────────────────
+router.get('/tep/:ten', (req, res) => {
+  if (!TEP_TRAM.includes(req.params.ten)) return res.status(404).json({ error: 'Không có tệp này', code: 'KHONG_TIM_THAY' });
+  res.type('text/plain; charset=utf-8');
+  return res.send(fs.readFileSync(path.join(THU_MUC_TRAM, req.params.ten), 'utf8'));
+});
+
+// ── Nhân viên ─────────────────────────────────────────────────────────────
+// GET-ghi: tomTat / danhSach (utils/hangDoiIn.js) xếp đơn App đã trả vào hàng đợi và chuyển lệnh "đang in" quá giờ thành LỖI — hàng đợi
+// tính lười theo lượt hỏi (Render ngủ khi không ai dùng, không có hẹn giờ). Mọi câu ghi có điều kiện, gọi lại bao nhiêu lần cũng không nhân đôi.
+router.get('/tom-tat', authenticate, lam(async (req, res) => res.json({ success: true, ...(await H.tomTat()) })));
+router.get('/lenh', authenticate, lam(async (req, res) => { const tom_tat = await H.tomTat(); res.json({ success: true, lenh: await H.danhSach(), tom_tat }); }));
+router.post('/lenh', authenticate, lam(async (req, res) => {
+  if (!(await H.docTram()).ma_bam) return res.status(409).json({ error: 'Chưa bật trạm in — in qua trình duyệt', code: 'TRAM_CHUA_BAT' });
+  const id = soId(req.body?.order_id);
+  if (!id) return res.status(400).json({ error: 'Thiếu mã đơn', code: 'DU_LIEU_KHONG_HOP_LE' });
+  const b = req.body;
+  const kq = await H.quayGuiIn(id, { loai: b.loai, soLien: b.so_lien, tem: b.tem, inLai: b.in_lai === true }, nguoi(req));
+  return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
+}));
+router.post('/lenh/:id/in-lai', authenticate, lam(async (req, res) => {
+  const id = soId(req.params.id);
+  if (!id) return res.status(404).json({ error: 'Không tìm thấy lệnh in', code: 'KHONG_THAY_LENH' });
+  const kq = await H.inLaiLenh(id, nguoi(req));
+  return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
+}));
+router.post('/in-tay', authenticate, lam(async (req, res) => {
+  const id = soId(req.body?.order_id);
+  if (!id) return res.status(400).json({ error: 'Thiếu mã đơn', code: 'DU_LIEU_KHONG_HOP_LE' });
+  const ds = req.body?.lenh_ids;
+  const ids = Array.isArray(ds) ? [...new Set(ds.map(soId))] : [];
+  if (!ids.length || ids.length > 50 || ids.some((x) => !x)) return res.status(400).json({ error: 'Chọn đúng các lệnh đã in bằng máy này', code: 'LENH_SAI' });
+  return res.json({ success: true, so_lenh: await H.inTay(id, ids, nguoi(req)) });
+}));
+router.post('/tam-dung-app', authenticate, lam(async (req, res) => {
+  if (typeof req.body?.tam_dung !== 'boolean') return res.status(400).json({ error: 'Thiếu tam_dung (true / false)', code: 'DU_LIEU_KHONG_HOP_LE' });
+  await H.datTamDungApp(req.body.tam_dung);
+  return res.json({ success: true, tam_dung_app: req.body.tam_dung });
+}));
+
+// ── Chủ quán ──────────────────────────────────────────────────────────────
+router.get('/tram', authenticate, chiChuQuan, lam(async (req, res) => {
+  const t = await H.docTram();
+  return res.json({ success: true, data: { co_khoa: !!t.ma_bam, tao_luc: t.tao_luc, tao_boi: t.tao_boi, che_do: t.che_do, ip: t.ip } });
+}));
+router.put('/tram', authenticate, chiChuQuan, lam(async (req, res) => {
+  const cheDo = Number(req.body?.che_do);
+  const ip = req.body?.ip || {};
+  if (!H.CHE_DO.includes(cheDo)) return res.status(400).json({ error: 'Chế độ máy là 2 hoặc 3', code: 'CHE_DO_SAI' });
+  const sach = {};
+  for (const k of Object.values(H.MAY_CUA)) {
+    const v = typeof ip[k] === 'string' ? ip[k].trim() : '';
+    if (v && !net.isIPv4(v)) return res.status(400).json({ error: `Địa chỉ máy in "${v}" không đúng dạng (ví dụ 192.168.1.87)`, code: 'IP_SAI' });
+    if (v) sach[k] = v;
+  }
+  await H.luuCauHinh(cheDo, sach);
+  return res.json({ success: true });
+}));
+router.post('/tram/khoa', authenticate, chiChuQuan, lam(async (req, res) => {
+  if (!(await quaPin(req, res))) return undefined;
+  return res.json({ success: true, khoa: await K.taoKhoa(req.user.username) });   // khoá hiện ĐÚNG MỘT lần ở đây
+}));
+router.post('/tram/khoa/thu-hoi', authenticate, chiChuQuan, lam(async (req, res) => {
+  if (!(await quaPin(req, res))) return undefined;
+  if (!(await K.thuHoiKhoa())) return res.status(404).json({ error: 'Chưa có khoá để thu hồi', code: 'KHONG_TIM_THAY' });
+  return res.json({ success: true });
+}));
+router.get('/bo-cai', authenticate, chiChuQuan, (req, res) => {
+  const goc = `${req.protocol}://${req.get('host')}`;
+  res.type('application/octet-stream');
+  res.set('Content-Disposition', `attachment; filename="${BO_CAI}"`);
+  return res.send(fs.readFileSync(path.join(THU_MUC_TRAM, BO_CAI), 'utf8').replace(/\{\{POS\}\}/g, goc));
+});
+
+module.exports = router;
