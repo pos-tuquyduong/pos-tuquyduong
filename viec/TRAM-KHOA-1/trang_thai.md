@@ -179,3 +179,57 @@ KHÔNG đổi mã sản phẩm (`tram_in/*` giữ nguyên so với commit đã s
 K15b (`$Du` · `$TepTT` · hàm TRƯỚC lần gọi `Mo-Tram` đầu), K7d (chữ ký `($ly)`, `New-Item -Path $Du`, `ConvertTo-Json -Compress`), K9b (`-not $script:Tram.HasExited`), K19b (DANH SÁCH TRẮNG: đúng 4 dòng chứa `$khoa`
 trong thân Doc-Khoa). 11 đột biến mới (bảng trên) — dot_bien.py 65/65 BẮT, đối chứng XANH 44 · 0. Bằng chứng đỏ chạy lại trên gốc 27d9fa1: 44 ca, 15 đạt · 29 hỏng; `SỐ CA` 44.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Bài học
+Sự cố của việc: (a) soát vòng 1 bắt LỖI THẬT — `Doc-Khoa` không Trim khoá giải ra nên chặn oan khoá dán thừa dấu cách (luồng cũ vẫn chạy); (b) ba vòng soát liền đều bắt bài thử xanh oan trên đột biến (54 → 65 đột biến);
+(c) người gác chặn 3 lệnh (B-PHANTICH: lệnh có `;` / chuyển hướng `>` đứng cùng lệnh chạy script; B-BIMAT-CHU: lệnh grep có chữ khoá/bí mật; GIT-LENH: `git rev-list`) — viết lại lệnh đơn giản hơn, không lách;
+(d) kho mở dạng nông làm ba bài cũ đỏ vì thiếu lịch sử git (đã `git fetch --unshallow`, chỉ tải lịch sử).
+- **KHOÁ 3** (đã làm, trong Phạm vi, có ca đỏ trước — `cong_cu/thu_TRAMKHOA1.js`): ① K13 + `VS-…-KHONG-TRIM`: hai đầu "một vị từ" phải so HÀNH VI (Trim trước kiểm mẫu), không chỉ so chuỗi mẫu (K4/K5);
+  ② K19b danh sách TRẮNG: thân `Doc-Khoa` chỉ có đúng 4 dòng nhắc `$khoa` — chặn in khoá bằng danh sách đen cmdlet luôn lọt; ③ K6b · K15b · K4b: thứ tự định nghĩa trong script PowerShell (hàm / biến TRƯỚC chỗ gọi) và đủ cờ của lệnh con `powershell.exe -File`.
+- **NGUYÊN TẮC 1** — đề xuất cho `KHUON_LOI.md` (ngoài Phạm vi nên máy KHÔNG tự sửa; chat soát duyệt, gom vào `HOC-<n>`): khuôn K3, mục mới "Script chỉ DÒ CHUỖI được (PowerShell trên máy mây không có pwsh)":
+  *Đã gây:* TRAM-KHOA-1 — ba vòng soát liền mỗi vòng vẫn tìm ra 7–16 đột biến sống (bỏ `[void]`, đảo `exit 1`/`exit 0`, dời khối lên trước hàm, bỏ cờ `-ExecutionPolicy Bypass`, `Write-Warning $khoa`).
+  *Dấu hiệu:* ca chỉ hỏi "chuỗi có mặt" (`/exit 1/` và `/exit 0/`), danh sách cmdlet cấm.
+  *Chặn:* mỗi dòng / giá trị trả về / chỗ ghi của hàm dùng chung có ca "đúng thứ tự + đúng đích"; dò trên mã đã bỏ chú thích; cấm một thứ bằng DANH SÁCH TRẮNG dòng; tự dựng ≥ 20 đột biến "dời dòng · bỏ tham số · đảo thứ tự" cho MỌI hàm mới thêm TRƯỚC khi gọi soát; ghi thẳng "phần nào chỉ dò chuỗi, chưa chạy thật" vào CHƯA KIỂM.
+- **BỎ 2**: kho nông làm ba bài cũ đỏ (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — chuyện môi trường của phiên mở từ bản chụp, đã có hướng dẫn `--unshallow` ở `/lam-viec` bước 1.3; hook chặn lệnh ghép — lỗi cách viết lệnh, một lần.
+- Dọn (11.3): chưa thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` đã có phép kiểm làm thay để đề xuất xoá.
+
+## Cổng cuối (bước 11.4)
+- `npm test` (nhiều lần, sau mỗi vòng sửa): ĐẾM PASS 167 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn từ trước việc này).
+- `npm test -- --day-du` (sau vòng sửa 3): PASS 171 · FAIL 0 · CẢNH BÁO 1.
+- `python3 viec/TRAM-KHOA-1/dot_bien.py`: đối chứng XANH 44 · 0; 65/65 BẮT.
+- `node tu_chay/cong.js chay . 45db4705^ HEAD viec/TRAM-KHOA-1` (đứng ở HEAD ba83aab0, cây sạch): `✓ CỔNG CHẠY ĐẠT`.
+- Soát: `/ra-soat` 3 vòng (KHÔNG ĐẠT → sửa × 3); `SOÁT LẦN CUỐI: chat soát thay` (luật 6.5, lỗi còn lại chỉ ở bài thử); soát bảo mật 0 lỗi → `SOÁT BẢO MẬT: ĐẠT` (mục `## Soát bảo mật`; mã sản phẩm không đổi sau lần soát đó).
+
+## Đếm mục Nghiệm thu (bước 10)
+| Mục | Bằng chứng |
+|---|---|
+| A1 khay đọc chịu CRLF / khoảng trắng; bộ cài `-NoNewline`; tệp cũ CRLF vẫn đọc được | `khay.ps1` `Doc-Khoa` (`.Trim() \| ConvertTo-SecureString`, rồi Trim khoá giải ra) · `cai_tram_in.cmd` `-NoNewline` · ca K1 · K2 · K3 · K13 · R6/R7 (node nhận CRLF + khoảng trắng) + đột biến BV-KHAY-BO-TRIM · BV-CMD-BO-NONEWLINE · BV-KHAY-KHOA-GIAI-KHONG-TRIM — CHƯA KIỂM chạy thật trên Windows |
+| A1b bộ cài đọc lại bằng cùng hàm, hỏng → xoá khoa.txt, "CAI KHONG THANH CONG - khoa khong doc lai duoc", thoát ≠ 0 | `khay.ps1 -KiemKhoa` + dòng lệnh trong cmd · ca K4 · K4b · K5 · K6 · K6b · K12 + 14 đột biến VS-CMD-… / VS-KHAY-KIEMKHOA-… — CHƯA KIỂM chạy thật |
+| A2 lý do vào trang_thai.json, biểu tượng ĐỎ, không khởi động node với khoá rỗng; `tram_in.js` ghi `loi_cuoi` | K7a–K7d · K8 · K9 · K9b · K15 · K15b · K17 · K18 · R1–R5 (chạy node thật, khớp NGUYÊN câu `loi_cuoi`) + đột biến BV/VS-KHAY-… · BV-NODE-BO-LY-DO · VS-NODE-KHONG-THOAT |
+| A3 bài ĐỎ trên gốc, đột biến, `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` | `bang_chung_do.txt` (gốc 27d9fa1: 15 đạt · 29 hỏng, SỐ CA 44) · dot_bien.py 65/65 BẮT · cổng cuối ở trên |
+| A4 thử tay của chủ quán | **CHƯA KIỂM** — chờ chủ quán (xoá khoa.txt, tải bộ cài mới, tạo khoá mới, dán → khay XANH, POS `/tram-in` "Trạm đang chạy") |
+| Tệp .ps1 / .cmd chỉ ASCII | K11a · K11b + VS-KHAY-CO-DAU · VS-CMD-CO-DAU |
+| Cấm: không in / ghi khoá ra log, tệp trạng thái, báo cáo | K10a · K10b · K19 · K19b · R-không-lộ + soát bảo mật 0 lỗi |
+| KHÔNG làm: không đổi mã hoá DPAPI, không đổi giao thức | K20 + đột biến VS-KHAY-DOI-CACH-MA-HOA; `server/` không đổi |
+
+## Báo cáo 7 mục
+```
+VIỆC:        TRAM-KHOA-1 — Trạm Windows đọc được khoá đã lưu (khay.ps1) + báo rõ lý do khi không đọc được
+ĐÃ SỬA:      tram_in/khay.ps1 — hàm Doc-Khoa dùng chung (Trim, giải DPAPI, Trim khoá, kiểm mẫu ^\S{1,200}$, lý do cố định) · -KiemKhoa · Bao-KhoaLoi (trang_thai.json chua_co_khoa + loi_cuoi) ·
+             Mo-Tram không khởi động node khi khoá lỗi · biểu tượng ĐỎ "Khoa tram loi - xoa khoa.txt roi cai lai" · Dung-Tram chịu $Tram null
+             tram_in/cai_tram_in.cmd — ghi khoa.txt -NoNewline; ngay sau đó chạy khay.ps1 -KiemKhoa, hỏng → xoá khoa.txt, "CAI KHONG THANH CONG - khoa khong doc lai duoc", thoát ≠ 0
+             tram_in/tram_in.js — khoá rỗng / sai mẫu → loi_cuoi bằng lời thường (không chứa khoá), thoát 3
+             + bài thử mới cong_cu/thu_TRAMKHOA1.js (44 ca), kiem_tra_truoc_khi_giao.js (+1 dòng chayBaiThat), viec/TRAM-KHOA-1/dot_bien.py (65 đột biến). Code: +40 −7 dòng; thử 157 + 201 dòng (vượt ngân sách — đã nêu).
+BÀI THỬ:     chạy trên bản chưa vá (gốc 27d9fa1) → ĐỎ ở K1 · K2 · K3 · K4/K4b · K5 · K6/K6b · K7a–d · K8 · K9/K9b · K12 · K13 · K14 · K15b · K17 · K18 · K19b (PowerShell, dò chuỗi) và R1–R5 (node thật: loi_cuoi null) — 15 đạt · 29 hỏng;
+             sau khi vá → XANH 44/44; đột biến 65/65 BẮT, đối chứng XANH; npm test 167/0, --day-du 171/0, cong.js chay ✓ CỔNG CHẠY ĐẠT.
+ĐÃ RÀ K4:    grep "khoa.txt" (*.js|jsx|md|json) → chỉ phieu.md; chỗ đọc khoá = khay.ps1 (qua Doc-Khoa) + tram_in.js stdin, chỗ ghi = cai_tram_in.cmd:22 (+ dòng -KiemKhoa ngay sau); mọi chỗ gọi Mo-Tram (khởi động, menu, hẹn giờ)
+             nhận $null; mọi `$khoa` ngoài Doc-Khoa = 2 dòng (K10a); `server/routes/in.js` TEP_TRAM đã gồm khay.ps1 → không cần sửa.
+CHƯA KIỂM:   (1) KHÔNG chạy được PowerShell 5.1 / DPAPI / Windows ở máy mây (không có pwsh): MỌI ca K là DÒ CHUỖI trên khay.ps1 + cai_tram_in.cmd (có 65 đột biến nhưng không phải chạy thật) — cú pháp, `$LASTEXITCODE`, `throw` trong -Command → errorlevel,
+             `-File` con có Bypass, `[ordered]` + ConvertTo-Json ở PS 5.1 đều là đọc-hiểu. (2) A4 thử tay của chủ quán. (3) Gốc lỗi trên máy thật chỉ mới đo bằng `.Trim()` (phiếu); nếu là ký tự mà Trim không cắt (vd BOM) thì A4 sẽ lộ.
+             (4) Khi khoá lỗi lúc khởi động, hẹn giờ KHÔNG tự thử lại (chủ ý, chống lặp) — cần "Khoi dong lai tram" hoặc cài lại. (5) Lỗi tạm thời lúc cài (vd diệt virus giữ tệp) làm bộ cài xoá khoa.txt hợp lệ — đúng yêu cầu A1b.
+GIT:         ba83aab0 TRAM-KHOA-1: vong sua 3 sau soat — ca K4b K6b K7d K9b K15b K19b (danh sach trang Doc-Khoa), 11 dot bien (65/65 bat)
+             fe7df3d8 TRAM-KHOA-1: ghi ket qua soat bao mat (0 loi) vao trang_thai   (+ commit ghi mục này, đẩy sau)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 1 (đề xuất K3 mới cho KHUON_LOI.md, ngoài Phạm vi — chờ chat soát) · BỎ 2 — chi tiết ở ## Bài học của trang_thai.md
+```
+
+HEAD ĐÃ KIỂM: ba83aab0
