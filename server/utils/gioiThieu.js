@@ -3,7 +3,7 @@
  * - Mỗi khách một mã riêng (pos_customers.ma_gioi_thieu), sinh khi cần, ngẫu nhiên — không dựa SĐT.
  * - Người được mời: đăng ký App lần đầu kèm mã + là khách mới thật (cùng vị từ VI-QUA-1: hồ sơ tạo mới ở xacMinhMa + coDonChuaHuy) → ghi quan hệ
  *   (pos_gioi_thieu, UNIQUE duoc_moi) + voucher theo mẫu "được mời" TRONG giao dịch đăng ký. Mọi nhánh không đủ điều kiện → bỏ qua, không chặn đăng ký.
- * - Người giới thiệu: đơn ĐẦU hoàn tất của người được mời (DON_DAU — đã thu đủ, tiền thật > 0 không tính quà chào mừng, có ít nhất một dòng món) →
+ * - Người giới thiệu: đơn ĐẦU hoàn tất của người được mời (laDonDau — đã thu đủ, tiền thật > 0 theo tienTraDon, có ít nhất một dòng món) →
  *   chốt quan hệ MỘT lần (UPDATE … AND don_id IS NULL + changes) → voucher mẫu "cảm ơn" nếu chưa vượt trần tháng (giờ VN). Chốt SAU khi đơn đã ghi, giao
  *   dịch riêng; lỗi chỉ log — thưởng không bao giờ làm hỏng đơn (CLAUDE.md §5.2–3). Huỷ / hoàn sau đó KHÔNG thu hồi (phiếu B2).
  * - Cài đặt (chỉ chủ quán đổi — settings.js): gioi_thieu_bat ('1' bật) · gioi_thieu_mau_moi · gioi_thieu_mau_thuong (id mẫu voucher) ·
@@ -15,6 +15,7 @@ const csdl = require('../database');
 const { getNow } = require('./helpers');
 const voucherCode = require('./voucherCode');
 const { coDonChuaHuy } = require('./khachMoi');
+const { tienTinhDiem } = require('./diemThat');
 
 const KHOA = { bat: 'gioi_thieu_bat', mauMoi: 'gioi_thieu_mau_moi', mauThuong: 'gioi_thieu_mau_thuong', tran: 'gioi_thieu_tran_thang' };
 const TRAN_MAC_DINH = 10;
@@ -88,15 +89,24 @@ async function ghiKhiDangKy(tx, sdt, maNhap, luc = getNow()) {
   return id;
 }
 
-// Đơn đầu hoàn tất (Q1 chat bàn 46 05.12): đã thu đủ · tiền thật > 0 (tiền mặt + CK + tài khoản khách / mẹ − phần quà chào mừng) · có món (product_id > 0
-// — đơn chỉ nạp / chỉ thẻ / chỉ gói không tính). Tham số: id đơn.
-const DON_DAU = `o.id = ? AND o.status = 'completed' AND o.payment_status = 'paid'
-  AND COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0) + COALESCE(o.balance_amount, 0) + COALESCE(o.parent_balance_amount, 0) - COALESCE(o.qua_amount, 0) > 0
-  AND EXISTS (SELECT 1 FROM pos_order_items i WHERE i.order_id = o.id AND i.product_id > 0)`;
+// Đơn đầu hoàn tất (Q1 chat bàn 46 05.12): đã thu đủ · tiền thật > 0 · có món (product_id > 0 — đơn chỉ nạp / chỉ thẻ / chỉ gói không tính).
+// Tiền thật = tienTraDon (diemThat.js — MỘT hàm "tiền khách trả" dùng cho điểm: tiền mặt + CK + tài khoản khách / mẹ − phần quà chào mừng, trần total,
+// KHÔNG tính phí giao) — không chép công thức (LUAT §2). diemThat.js chỉ xuất tienTinhDiem (ngoài Phạm vi phiếu); với tien_hang_diem null nó trả ĐÚNG
+// tienTraDon (diemThat.js tienTinhDiem: `if (dong.tien_hang_diem == null) return tra`) — không để cờ điểm theo món làm lệch "tiền thật".
+async function laDonDau(q, orderId) {
+  const o = await q.queryOne(`SELECT o.*, EXISTS (SELECT 1 FROM pos_order_items i WHERE i.order_id = o.id AND i.product_id > 0) AS co_mon
+    FROM pos_orders o WHERE o.id = ? AND o.status = 'completed' AND o.payment_status = 'paid'`, [orderId]);
+  return !!o && Number(o.co_mon) === 1 && tienTinhDiem({ ...o, tien_hang_diem: null }) > 0;
+}
+
+/** Số lần người giới thiệu đã được thưởng trong tháng `thang` ('YYYY-MM', giờ VN) — MỘT chỗ cho luật trần (chốt thưởng + /toi). */
+const demThuongThang = async (q, sdt, thang) => Number((await q.queryOne(
+  `SELECT COUNT(*) AS n FROM pos_gioi_thieu WHERE nguoi_moi = ? AND ket_qua = 'da_phat' AND SUBSTR(chot_luc, 1, 7) = ?`, [sdt, thang])).n);
 
 /**
  * B2 — gọi SAU khi đơn đã ghi (orders.js: sau giao dịch tạo đơn, sau thu nợ đủ). → 'da_phat' | 'vuot_tran' | 'tat' | null. Không bao giờ ném.
- * Chốt là câu ghi ĐẦU của giao dịch (giữ khoá ghi) nên đếm trần ngay sau đó thấy mọi lần chốt đã commit — hai bạn cùng chốt không vượt trần.
+ * Giao dịch GHI (database.js beginTransaction: khoá ghi từ câu ĐẦU) → đọc đơn, chốt, đếm trần đều sau khoá: thấy mọi lần chốt đã commit, hai
+ * đơn cùng chốt chỉ một lần, hai bạn cùng chốt không vượt trần.
  */
 async function chotDonDau(orderId) {
   try {
@@ -105,18 +115,16 @@ async function chotDonDau(orderId) {
     const tx = await csdl.beginTransaction();
     try {
       const luc = getNow();
-      const chiem = await tx.run(`UPDATE pos_gioi_thieu SET don_id = ?, chot_luc = ? WHERE id = ? AND don_id IS NULL
-        AND EXISTS (SELECT 1 FROM pos_orders o WHERE ${DON_DAU})`, [orderId, luc, ql.id, orderId]);
+      if (!(await laDonDau(tx, orderId))) { await tx.rollback(); return null; }
+      const chiem = await tx.run('UPDATE pos_gioi_thieu SET don_id = ?, chot_luc = ? WHERE id = ? AND don_id IS NULL', [orderId, luc, ql.id]);
       if (chiem.changes !== 1) { await tx.rollback(); return null; }
       const { nguoi_moi: nguoiMoi } = await tx.queryOne('SELECT nguoi_moi FROM pos_gioi_thieu WHERE id = ?', [ql.id]);
       const cd = await docCaiDat(tx);
       let ketQua = 'tat';
       if (cd.bat) {
-        const daPhat = await tx.queryOne(`SELECT COUNT(*) AS n FROM pos_gioi_thieu WHERE nguoi_moi = ? AND ket_qua = 'da_phat' AND SUBSTR(chot_luc, 1, 7) = ?`,
-          [nguoiMoi, luc.slice(0, 7)]);
-        ketQua = Number(daPhat.n) >= cd.tran ? 'vuot_tran' : 'da_phat';
-        if (ketQua === 'da_phat') {
-          await voucherCode.phatVoucher(tx, cd.mauThuong, nguoiMoi, NGUON, { nguon_id: ql.id, nguoi: 'app_kh', ghi_chu: `Voucher giới thiệu — cảm ơn (${nguoiMoi})` });
+        ketQua = (await demThuongThang(tx, nguoiMoi, luc.slice(0, 7))) >= cd.tran ? 'vuot_tran' : 'da_phat';
+        if (ketQua === 'da_phat') {   // máy tự phát (đơn quầy hay App) → không ghi người phát, như ưu đãi khách mới (signup-codes.js)
+          await voucherCode.phatVoucher(tx, cd.mauThuong, nguoiMoi, NGUON, { nguon_id: ql.id, ghi_chu: `Voucher giới thiệu — cảm ơn (${nguoiMoi})` });
         }
       }
       await tx.run('UPDATE pos_gioi_thieu SET ket_qua = ? WHERE id = ?', [ketQua, ql.id]);
@@ -134,12 +142,12 @@ async function chotDonDau(orderId) {
 
 const daMoi = async (phone) => Number((await csdl.queryOne('SELECT COUNT(*) AS n FROM pos_gioi_thieu WHERE nguoi_moi = ?', [phone])).n);
 
-/** App /toi — khách.gioi_thieu (5 khoá, hợp đồng v34). Tắt → ma null (không sinh mã). */
+/** App /toi — khách.gioi_thieu (5 khoá, hợp đồng v34). Tắt → ma null (không sinh mã). Bật mà khách chưa có mã → sinh ở đây (lệnh đọc có ghi — chủ ý:
+ *  mã chỉ sinh cho khách thật sự mở mục giới thiệu, không gieo cho mọi khách). choQuay cũng vậy. */
 async function choKhach(phone) {
   const cd = await docCaiDat();
-  const thuong = await csdl.queryOne(`SELECT COUNT(*) AS n FROM pos_gioi_thieu WHERE nguoi_moi = ? AND ket_qua = 'da_phat' AND SUBSTR(chot_luc, 1, 7) = ?`,
-    [phone, thangNay()]);
-  return { ma: cd.bat ? await layMa(phone) : null, da_moi: await daMoi(phone), da_thuong_thang: Number(thuong.n), tran_thang: cd.tran, bat: cd.bat };
+  return { ma: cd.bat ? await layMa(phone) : null, da_moi: await daMoi(phone), da_thuong_thang: await demThuongThang(csdl, phone, thangNay()), tran_thang: cd.tran,
+    bat: cd.bat };
 }
 
 /** Quầy — hồ sơ khách (chỉ xem): mã (khi bật), người giới thiệu { sdt, ten } | null, số người đã giới thiệu. */

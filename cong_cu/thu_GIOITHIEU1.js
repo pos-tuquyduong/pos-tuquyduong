@@ -228,6 +228,14 @@ async function main() {
     k('B1j phát voucher hỏng giữa đăng ký → 500, KHÔNG hồ sơ, KHÔNG quan hệ, mã OTP chưa bị chiếm', rRb.status === 500
       && (await so('SELECT COUNT(*) FROM pos_customers WHERE phone = ?', [sRb])) === 0 && !(await quanHe(sRb))
       && (await so('SELECT COUNT(*) FROM pos_kh_ma_dang_nhap WHERE sdt = ? AND dung_luc IS NOT NULL', [sRb])) === 0, moTa(rRb));
+    // Mã nhập dài 17 ký tự (quá DAI_NHAP_TOI_DA 16): kể cả khi CSDL có đúng chuỗi đó (sửa tay / khôi phục) → bỏ qua; 16 ký tự → khớp (ngưỡng hai phía).
+    const R17 = await nguoiMoi(), R16 = await nguoiMoi();
+    await db.run('UPDATE pos_customers SET ma_gioi_thieu = ? WHERE phone = ?', ['ABCDEFGHJKMNPQRS', R16.sdt]);
+    await db.run('UPDATE pos_customers SET ma_gioi_thieu = ? WHERE phone = ?', ['ABCDEFGHJKMNPQRST', R17.sdt]);
+    const s17 = sdtMoi(), s16 = sdtMoi();
+    const r17 = await dangKy(s17, 'ABCDEFGHJKMNPQRST'), r16 = await dangKy(s16, 'ABCDEFGHJKMNPQRS');
+    k('B1k mã 17 ký tự → đăng ký 200, KHÔNG quan hệ dù CSDL có mã đó; 16 ký tự → khớp', r17.status === 200 && !!r17.token && !(await quanHe(s17))
+      && (await quanHe(s16))?.nguoi_moi === R16.sdt, `${moTa(r17)} · ${JSON.stringify(await quanHe(s17))} · ${JSON.stringify(await quanHe(s16))}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -315,6 +323,37 @@ async function main() {
       && Number((await quanHe(s10))?.don_id) === Number(dSau.order?.id) && (await grant(Rh.sdt, MAU_THUONG)) === 1, `${moTa(dLoi)} · ${coDon}`);
     const dLe = await goi('POST', '/pos/orders', { customer_name: 'Khách lẻ', items: [mon()], payment_method: 'cash', cash_amount: 21000 });
     k('B2n (K5) đơn khách lẻ không SĐT + đơn khách không được mời → 200', dLe.status === 200 && (await ban(sdtMoi())).status === 200, moTa(dLe));
+    const napThat = (phone, soTien) => wallets.trongGiaoDich((tx) => wallets.ghiVi(tx, { phone, loai: 'topup', soTien, nguoi: 'thu_gt1', ten: 'K' }));
+    // B2o (K5): đơn đầu trả TRỌN bằng tiền nạp thật trong tài khoản (không quà) → là tiền thật → thưởng 1.
+    const Rk = await nguoiMoi(); const s11 = await duocMoi(Rk);
+    imLang();
+    await napThat(s11, 50000);
+    const dVi = await donCu(MAY_CHU, { customer_phone: s11, customer_name: 'K', items: [mon()], payment_method: 'balance', cash_amount: 0, balance_amount: 21000 });
+    noiLai();
+    k('B2o (K5) đơn đầu trả bằng tiền nạp thật trong tài khoản → chốt, thưởng 1', dVi.status === 200 && Number((await quanHe(s11))?.don_id) === Number(dVi.body?.order?.id)
+      && (await grant(Rk.sdt, MAU_THUONG)) === 1, `${dVi.status} · ${JSON.stringify(await quanHe(s11))}`);
+    // B2p: đơn có tiền thật > 0 (tài khoản 10.000) nhưng còn nợ 11.000 (partial) → CHƯA thu đủ → chưa chốt.
+    const Rl = await nguoiMoi(); const s12 = await duocMoi(Rl);
+    imLang();
+    await napThat(s12, 10000);
+    const dMot = await donCu(MAY_CHU, { customer_phone: s12, customer_name: 'K', items: [mon()], payment_method: 'debt', cash_amount: 0, balance_amount: 10000,
+      debt_amount: 11000 });
+    noiLai();
+    const ttMot = (await mot('SELECT payment_status FROM pos_orders WHERE id = ?', [dMot.body?.order?.id]))?.payment_status;
+    k('B2p đơn trả một phần (tài khoản 10.000, nợ 11.000 — partial) → CHƯA chốt, chưa thưởng', dMot.status === 200 && ttMot === 'partial'
+      && (await quanHe(s12))?.don_id == null && (await grant(Rl.sdt, MAU_THUONG)) === 0, `${dMot.status} · ${ttMot} · ${JSON.stringify(await quanHe(s12))}`);
+    // B2q: món trả TRỌN bằng quà, khách chỉ trả tiền mặt phí giao → tiền thật (không tính phí giao) = 0 → chưa chốt.
+    const Rm = await nguoiMoi(); const s13 = await duocMoi(Rm);
+    imLang();
+    await wallets.trongGiaoDich((tx) => wallets.ghiVi(tx, { phone: s13, loai: 'qua_chao_mung', soTien: 30000, qua: 30000,
+      quaHetHan: getToday() + 'T23:59:59', nguoi: 'thu_gt1', ten: 'K' }));
+    const dShip = await donCu(MAY_CHU, { customer_phone: s13, customer_name: 'K', items: [mon()], payment_method: 'balance', balance_amount: 21000,
+      cash_amount: 15000, shipping_fee: 15000 });
+    noiLai();
+    const oShip = await mot('SELECT total, shipping_fee, qua_amount, cash_amount FROM pos_orders WHERE id = ?', [dShip.body?.order?.id]);
+    k('B2q món trả trọn bằng quà, tiền mặt chỉ bằng phí giao → CHƯA chốt, chưa thưởng', dShip.status === 200 && Number(oShip?.shipping_fee) === 15000
+      && Number(oShip?.qua_amount) === 21000 && Number(oShip?.cash_amount) === 15000 && (await quanHe(s13))?.don_id == null && (await grant(Rm.sdt, MAU_THUONG)) === 0,
+      `${dShip.status} · ${JSON.stringify(oShip)} · ${JSON.stringify(await quanHe(s13))}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -347,6 +386,11 @@ async function main() {
     const t2 = await goi('GET', '/kh/toi', null, Rj.token);
     await datCaiDat('gioi_thieu_bat', '1');
     k('C1c công tắc tắt → bat false, ma null (App ẩn mục)', t2.khach?.gioi_thieu?.bat === false && t2.khach.gioi_thieu.ma === null, JSON.stringify(t2.khach?.gioi_thieu));
+    const Rb2 = await nguoiMoi();
+    const tB = await goi('GET', `/kh/toi?sdt=${Rj.sdt}&phone=${Rj.sdt}`, null, Rb2.token);
+    const gB = tB.khach?.gioi_thieu || {};
+    k('C1d khách B gọi /toi (kèm SĐT của A trong tham số) → số của B (da_moi 0, mã của B), không phải của A', tB.status === 200 && gB.da_moi === 0
+      && gB.da_thuong_thang === 0 && gB.ma === Rb2.ma && gB.ma !== Rj.ma, JSON.stringify(gB));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
