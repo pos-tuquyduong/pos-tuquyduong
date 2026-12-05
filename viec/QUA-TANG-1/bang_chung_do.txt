@@ -19,7 +19,7 @@ Gốc = a9e973d3 (commit PHIEU cuối trước code việc). Bản sao: python3 
     · giỏ gift nhận giảm hạng (tong 90000) · layDonRieng chưa có · BanHangMoi chưa có tab gift · phieuGiftCard.js chưa có (M5 ×2)
     ✓ "đổi số thẻ → đổi khoá hỏi giá" xanh cả gốc (khoaTinh sẵn đếm số lượng) — ca giữ hồi quy, không đếm là bằng chứng đỏ
 Dòng tổng (gốc): QUA-TANG-1: 7 đạt · 73 hỏng · tổng 80 ca   (thoát 1; chạy lại 05.12 sau mục G)
-Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổng 94 ca
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổng 94 ca   (trước vòng sửa 1 — nay 102, xem mục 3)
 
 ═══ 2. node cong_cu/thu_HOPDONG_KH.js (bài SỬA — thêm ca v33 + dữ liệu mẫu gift card), chạy trong <nháp>/goc1 ═══
   ✗ v33: 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v33" (dòng `loai: "gift"`) + nhật ký v33 QUA-TANG-1; PHIEN_BAN ≥ 33
@@ -29,5 +29,22 @@ Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổn
   Dòng tổng (gốc): 145 đạt · 2 hỏng
   Dòng tổng (đã vá): 156 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUATANG1.js: 94
+SỐ CA cong_cu/thu_QUATANG1.js: 102
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
+
+═══ 3. Vòng sửa 1 (sau soát độc lập vòng 1, 05.12) — cùng bài cong_cu/thu_QUATANG1.js, thêm 8 ca "(soát vòng 1)" + sửa 3 ca ═══
+Bản TRƯỚC vòng sửa (git archive 16643a69 → <nháp>/truoc_v1, --may-chu …/server):
+  ✗ A1 (soát vòng 1) is_active chuỗi "0" → mệnh giá vẫn TẮT  — HTTP 200 · is_active 1
+  ✗ D1 Bán gift card: 3 thẻ · 295.000 · vào TK 300.000  — {"so_the":3,"khach_tra":295000} (chưa có vao_tk)
+  ✗ D1 (soát vòng 1) chưa nhập ĐẦU KỲ do máy chủ trả  — undefined
+  ✗ D1 (soát vòng 1) đối chiếu tiền THẬT  — doi_chieu chưa có
+  ✗ D1 (soát vòng 1) đối chiếu SỔ VÍ  — 800000 · undefined
+  ✗ M3 (soát vòng 1) in KHÔNG nêu ngữ cảnh / nêu cả đơn lẫn khách → 400  — HTTP 200 / HTTP 200
+  ✗ M3 (soát vòng 1) thẻ của khách A in theo SĐT khách B / theo đơn của B → 409  — HTTP 200 / HTTP 200 (lộ mã)
+  ✗ M2 (soát vòng 1) in theo ĐÚNG đơn → ghi in_boi + in_luc  — null
+  (✗ B1 mệnh giá tắt / ✗ D2 GET /gift-card: hệ quả của ca A1 trên — "0" bật lại mệnh giá tắt)
+  ✓ C1 (soát vòng 1) đọc cũ "chưa nhập" — chốt có sẵn từ trước; ca này để đột biến BV-NHAP-DIEU-KIEN / BV-NHAP-CHANGES bắt, KHÔNG đếm là bằng chứng đỏ
+  Dòng tổng: QUA-TANG-1: 91 đạt · 11 hỏng · tổng 102 ca
+Gốc (<nháp>/goc1): A1 (soát vòng 1) ✗ 404 · C1 đọc cũ ✗ · mục D / K sập sớm (chưa có bảng) → QUA-TANG-1: 7 đạt · 75 hỏng · tổng 82 ca
+  ca "B1 mọi 4xx ở trên: không thẻ nào được ghi" nay đòi bảng thẻ có (truoc >= 0) — trên gốc ĐỎ (trước đây xanh suông −1 = −1)
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 102 đạt · 0 hỏng · tổng 102 ca

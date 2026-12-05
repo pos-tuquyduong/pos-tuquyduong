@@ -163,3 +163,61 @@ BÀI HỌC:
 - NGUYÊN TẮC: đột biến kế hoạch đã hứa thì bỏ phải ghi lý do; chốt "một lần" của mọi khoản tiền phải có đột biến gỡ từng vế. Ca đua kiểu "chạy trọn rồi mới mở" không chạy tới nhánh `changes` — ghi CHƯA KIỂM thay vì coi là đã phủ.
 - NGUYÊN TẮC: thêm trường nhãn ở máy chủ (`co_*`) thì grep cả client, vì màn tiêu thụ là đường song song (K4).
 ```
+
+## Vòng sửa 1 (sau soát độc lập vòng 1) — 05.12
+| Lỗi soát | Sửa | Bằng chứng |
+|---|---|---|
+| 1 · `/in` trả mã đầy đủ cho id bất kỳ | `server/routes/gift-card.js` `/in`: thân phải nêu ĐÚNG MỘT ngữ cảnh `order_id` hoặc `phone` (không / cả hai → 400); `giftCard.ghiLanIn` chỉ cập nhật thẻ có `order_id` / `mua_sdt` khớp (khác → 409, không lộ mã, lan_in không đổi) + ghi `in_boi`, `in_luc` (2 cột mới trong `056` — bước chưa lên production) | ca M3 ×2 + M2 (soát vòng 1); đột biến BV-IN-NGU-CANH, VS-IN-HAI-NGU-CANH, BV-IN-BOI |
+| 2 · thiếu đột biến chốt "một lần" + cổng bán | ca C1 "đọc cũ" TẤT ĐỊNH (giao dịch thấy thẻ "chưa nhập" → UPDATE có điều kiện + changes phải chặn); 19 đột biến mới (bảng dưới) | `dot_bien.py` |
+| 3 · Đơn App không vẽ `co_gift` | `client/src/pages/DonApp.jsx` thêm nhãn "… — mã ở "Quà đã mua" của khách, không pha" | CHƯA KIỂM bằng máy (chỉ JSX) — thử tay |
+| 4 · sổ ví quầy chữ thô "gift_card" | `client/src/components/ViKhach.jsx` nhãn "Gift card" (xanh như Nạp) | CHƯA KIỂM bằng máy — thử tay |
+| 5 · phương trình đối soát tự đúng | `giftCard.soLieu` (vẫn MỘT câu) trả thêm `dau_ky`, `ban.vao_tk`, `doi_chieu.tien_don` (tiền mặt + CK đơn gift theo ngày ĐƠN) và `doi_chieu.vi_nhap` (Σ sổ ví loại gift_card); `DoiSoat.jsx` hiện 3 dòng "Khớp / LỆCH" (lệch tô đỏ) | ca D1 ×3 (soát vòng 1); VS-DAU-KY, VS-DOI-CHIEU-DON, VS-DOI-CHIEU-VI |
+| 6 · giữ hộ không tách gift | KHÔNG sửa — xem `## Câu hỏi` Q-S1 (ví là MỘT túi tiền; tiêu rồi không biết đồng nào là gift) | — |
+| 7 · ô Nhập mã hiện cho người không quyền | `GiftCardKhach.jsx`: ô nhập chỉ hiện khi `hasPermission('topup_balance')` | CHƯA KIỂM bằng máy — thử tay |
+| 8 · `bat("0")` → bật | `bat`: chỉ `1` / `true` là bật, còn lại tắt | ca A1 (soát vòng 1); VS-BAT-CHUOI |
+| nghi ngờ K3 "mọi 4xx… không thẻ nào được ghi" xanh suông | ca đòi `truoc >= 0` (bảng phải có) | gốc: đỏ |
+| nghi ngờ backup lộ mã | không lỗi: `/export-all` và `/export/:table` chỉ chủ quán (`server/routes/backup.js:331`, `:392`) | — |
+
+Bài thử: HEAD 102/102 · bản trước vòng sửa (16643a69): 91 đạt · 11 hỏng — mọi ca "(soát vòng 1)" đỏ, TRỪ ca C1 "đọc cũ" (chốt đã có từ trước — ca
+này để đột biến BV-NHAP-DIEU-KIEN / BV-NHAP-CHANGES bắt, không đếm là bằng chứng đỏ) · gốc (goc1): 7 đạt · 75 hỏng.
+
+### Đột biến thêm vòng 1 — `python3 viec/QUA-TANG-1/dot_bien.py`: ĐỐI CHỨNG 102/102 xanh · 43/43 bị bắt (24 cũ + 19 mới)
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| nhapMa kiểm trạng thái | VS-NHAP-TT | C1 nhập ĐÚNG mốc hạn |
+| UPDATE nhập `AND nhap_luc IS NULL` | BV-NHAP-DIEU-KIEN | C1 (soát vòng 1) đọc cũ |
+| nhập kiểm `changes` | BV-NHAP-CHANGES | C1 (soát vòng 1) đọc cũ |
+| thưởng = vào TK − khách trả | VS-THUONG-GIFT | C1 / Q2 ví +100.000: ngăn thưởng |
+| hạn theo cài đặt | VS-HAN-THANG | A1 chủ quán + PIN đổi hạn nhận 6 tháng |
+| orders.js thẻ KM cần khách | BV-KM-CAN-KHACH | B1 / Q3a thẻ khuyến mãi cho khách lẻ |
+| orders.js đơn riêng | BV-KHONG-GOP | B1 gộp món |
+| orders.js số thẻ 1..10 | VS-SO-LUONG | B1 số lượng 11 |
+| orders.js không mã bill | BV-MA-BILL-GIFT | B1 đơn mua gift: 0 điểm, không mã bill |
+| route chỉ chủ quán | BV-CHU-QUAN | A1 nhân viên / quản lý thêm mệnh giá |
+| route PIN chủ quán | BV-PIN | A1 sai PIN |
+| `bat` chỉ 1 / true | VS-BAT-CHUOI | A1 (soát vòng 1) is_active chuỗi "0" |
+| soLieu hết hạn từ đầu kỳ | VS-HET-SOLIEU | D1 Gift card hết hạn không nhập |
+| soLieu đầu kỳ | VS-DAU-KY | D1 (soát vòng 1) chưa nhập ĐẦU KỲ |
+| đối chiếu tiền đơn theo kỳ | VS-DOI-CHIEU-DON | D1 (soát vòng 1) đối chiếu tiền THẬT |
+| đối chiếu sổ ví chỉ gift_card | VS-DOI-CHIEU-VI | D1 (soát vòng 1) đối chiếu SỔ VÍ |
+| in chỉ theo ngữ cảnh | BV-IN-NGU-CANH | M3 (soát vòng 1) thẻ chưa nhập của khách A |
+| in đúng MỘT ngữ cảnh | VS-IN-HAI-NGU-CANH | M3 (soát vòng 1) in KHÔNG nêu ngữ cảnh |
+| ghi người in | BV-IN-BOI | M2 (soát vòng 1) in theo ĐÚNG đơn |
+- Không có đột biến (ghi thẳng): `donKhongDungQua` thêm gift_card — đơn gift bị `loiTienThat` chặn mọi cách trả bằng ví TRƯỚC (`server/routes/orders.js:301-304`, `server/utils/giuCho.js:73`), nên vế này không bao giờ tự
+  quyết (phòng thủ lớp hai); ba chỗ chỉ giao diện (lỗi 3, 4, 7) không có bài thử máy — thử tay.
+- Kiểm sau vòng 1: `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 (cũ) · dist khớp src · thu_DOISOAT1 135/0 · thu_HOPDONG_KH 156/0 · thu_KHNAP1 66/0 · thu_NDAPI1 90/0.
+
+## Câu hỏi (sau soát vòng 1 — không chặn phần đã làm; cần chủ quán chốt)
+- Q-S1 · Giữ hộ tách "gift card": kế hoạch mục 8 hứa tách `giu_ho.gift_card`; mình KHÔNG tách vì ví khách là MỘT túi tiền — khách tiêu 50.000 thì không
+  biết đồng nào là tiền gift, đồng nào là tiền nạp (sổ chỉ tách ngăn thưởng / quà). Đề xuất: giữ chung dòng "Tiền nạp (gồm gift card đã nhập)"; số gift
+  card riêng xem ở Đối soát (bán · đã nhập · chưa nhập). Bạn đồng ý thì xác nhận; muốn tách thì cần thêm "ngăn gift" trong ví (việc riêng).
+- Q-S2 · In lại phiếu ở Hồ sơ khách: nay nhân viên chỉ in được thẻ của ĐÚNG khách đang mở (hoặc ĐÚNG đơn), máy ghi người in + lúc in. Vẫn còn: nhân viên
+  mở hồ sơ một khách có thẻ chưa nhập (kể cả thẻ mua qua App) → in được mã đầy đủ. Đề xuất: giữ như bản mẫu M3 đã duyệt (khách lẻ mất phiếu cần in lại),
+  thêm sau nếu muốn: "in lại (lần ≥ 2) chỉ chủ quán", hoặc "thẻ mua qua App không in ở quầy". Bạn chọn.
+- Q-S3 · Trần thẻ khuyến mãi tính theo SĐT người mua (Q3b) — ở quầy gõ SĐT khác là có thêm suất. Đề xuất: giữ (khách thật mới có thẻ KM; mã vẫn chỉ một lần).
+
+## Phát hiện (thêm sau soát vòng 1)
+- App đặt thẻ khuyến mãi ở hai phiên song song: phiên chốt sau bị GIFT_KM_HET_LUOT và tiền QR về vào ví dạng nạp (`thanh-toan.js`, đường cũ của đơn
+  nạp) — khách trả 95.000 nhận 95.000 trong ví, không mất tiền. Chưa có ca thử riêng.
+- `kiem_tra_truoc_khi_giao.js` (LOAI_TINH_VAO_VI 7 → 8 loại) và `thu_DOISOAT1.js` (trần câu SQL 52 → 53): sửa danh sách trắng theo LUAT 6.7 / tiền lệ
+  chat bàn 45 — chat soát xác nhận.
