@@ -285,10 +285,12 @@ async function main() {
     ca('M2 anNutTaiKhoan: dòng của mình → ẩn (cả chủ quán, cả id dạng chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện',
       JSON.stringify(kq) === JSON.stringify([true, true, true, false, false, true]), kq);
     const s = doc('client/src/pages/Settings.jsx');
-    const dungBien = (tieuDe) => new RegExp(`\\{!anNut && \\(?\\s*<button[^]*?title=${tieuDe}`).test(s);
-    ca('M3 ba nút (Đổi mật khẩu / bật-tắt / Xóa vĩnh viễn) chỉ vẽ khi !anNut', (s.match(/\{!anNut && /g) || []).length === 3
-      && dungBien('"Đổi mật khẩu"') && dungBien("\\{u\\.is_active \\? 'Vô hiệu hóa'") && dungBien('"Xóa vĩnh viễn"'));
-    ca('M4 anNut tính bằng anNutTaiKhoan(u, user, isAdmin) trong mỗi dòng', /const anNut = anNutTaiKhoan\(u, user, isAdmin\);/.test(s));
+    // mỗi khối `{!anNut && <button … </button>}` mang đúng MỘT title — thứ tự: Đổi mật khẩu, bật-tắt, Xóa vĩnh viễn
+    const khoi = s.split('{!anNut && <button').slice(1).map((k) => (k.split('</button>}')[0].match(/title=("[^"]*"|\{u\.is_active \? 'Vô hiệu hóa')/) || [])[1]);
+    ca('M3 ba nút (Đổi mật khẩu / bật-tắt / Xóa vĩnh viễn) chỉ vẽ khi !anNut',
+      JSON.stringify(khoi) === JSON.stringify(['"Đổi mật khẩu"', "{u.is_active ? 'Vô hiệu hóa'", '"Xóa vĩnh viễn"']), khoi);
+    ca('M4 anNut tính bằng anNutTaiKhoan(u, toi, isAdmin) trong mỗi dòng; toi = user của useAuth',
+      /users\.map\(u => \{ const anNut = anNutTaiKhoan\(u, toi, isAdmin\);/.test(s) && /const \{[^}]*\buser: toi\b[^}]*\} = useAuth\(\);/.test(s));
   }
 
   muc('I — nối vào bộ kiểm');
