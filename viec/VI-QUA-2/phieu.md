@@ -19,6 +19,7 @@
 - Không đổi thứ tự / cách trừ ví, không đổi điểm. Không thêm dòng ở quầy.
 
 ## Phạm vi
+- server/routes/wallets.js
 - viec/VI-QUA-2/**
 - server/routes/kh/**
 - server/utils/donApp.js
@@ -42,3 +43,7 @@ không
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chat POS bàn 46 duyệt kế hoạch (05.12.2026 08:40)
+- Q1 CÓ: thêm `server/routes/wallets.js` vào Phạm vi — tách công thức trừ quà ra MỘT hàm chung (cùng kết quả), báo giá gọi hàm đó; không chép công thức.
+- Q2 giữ 404 `KHONG_THAY_DON` (không lộ đơn tồn tại) — ca "khách A đọc đơn B" kiểm 404. Q3 như đề xuất (số theo cách trả `vi_qr`). Q4 trả đúng cột, ghi Phát hiện + "Ghi chú v35".
