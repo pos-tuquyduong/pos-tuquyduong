@@ -61,7 +61,7 @@ const GIU_MA = ['CACH_KHONG_KHOP', 'CHUA_CO_PIN', 'PIN_SAI', 'PIN_DANG_KHOA', 'P
   'HANG_CHI_CAP', 'GOI_HANG_KHONG_BAN', 'DA_CO_HANG_CAO_HON',   // KH-THE-1: mã chặn thẻ của quầy (orders.js), lời báo giữ nguyên
   'NAP_KHONG_GOP', 'GOI_NAP_KHONG_CO', 'NAP_CHI_TIEN_MAT_QR', 'THE_KHONG_TRA_VI',   // KH-NAP-1: mã nạp + chỉ trả tiền thật của quầy, lời giữ nguyên
   'TOPPING_KHONG_CHO_MON', 'TOPPING_SO_PHAN', 'TOPPING_KHONG_BAN_RIENG',   // TOPPING-1: mã chặn topping của quầy (utils/topping.js), lời giữ nguyên
-  'BAO_PHI_KHONG_HOP_LE', 'BAO_PHI_DA_DUNG', 'BAO_PHI_HET_HAN', 'GIAO_THIEU_NGUOI_NHAN', 'VOUCHER_SHIP_CAN_GIAO'];   // KH-MUA-2: mã giao của quầy (orders.js, giaoHang.js)
+  'BAO_PHI_KHONG_HOP_LE', 'BAO_PHI_DA_DUNG', 'BAO_PHI_HET_HAN', 'GIAO_THIEU_NGUOI_NHAN', 'VOUCHER_SHIP_CAN_GIAO', 'MA_AHA_DA_HET'];   // KH-MUA-2: mã giao của quầy (orders.js, giaoHang.js)
 const TRUONG_THE = ['hang_id', 'loai', 'so_luong', 'so_thang'];   // dòng thẻ chỉ nhận đúng các khoá này (không giá, không ghi chú)
 const TRUONG_NAP = ['loai', 'ma_goi', 'so_luong'];   // KH-NAP-1: dòng nạp — cùng khuôn danh sách trắng
 const TRUONG_TOPPING = ['ma', 'so_phan'];   // TOPPING-1: topping trong dòng món — cùng khuôn danh sách trắng
@@ -266,6 +266,7 @@ async function baoGia(khach, gio, d) {
   if (!maLoi && maDung && !ct.discount_code && ct.cach === 'hang') maLoi = { code: 'MA_KHONG_LOI_HON', error: ct.cau_ghi };   // Q4
   const giam = [['ma_giam', ct.discount_amount], ['hang', ct.tier_discount], ['gio_vang', ct.flash_discount]]
     .filter(([, n]) => n > 0).map(([loai, so_tien]) => ({ loai, so_tien }))
+    .concat(ct.giam_aha > 0 ? [{ loai: 'ma_ahamove', so_tien: ct.giam_aha }] : [])   // GIAO-MA-1: mã Ahamove (KHÔNG kèm mã — bí mật thương mại) đứng TRƯỚC voucher ship
     .concat(ct.vouchers.filter((v) => v.so_tien > 0).map((v) => ({ loai: v.ship ? 'voucher_ship' : 'voucher', so_tien: v.so_tien, ma: v.ma })));   // VOUCHER-2
   // Ghép dòng giỏ ↔ dòng taoDon: dòng thẻ theo dải product_id (taoDon đẩy thẻ SAU món), dòng món theo thứ tự — `j` = chỉ số trong gio.mon / d.ten.
   // TOPPING-1: dòng topping (cha ≠ null) không phải dòng giỏ — ghép vào `topping` của dòng món cha, theo thứ tự App gửi.
@@ -284,8 +285,8 @@ async function baoGia(khach, gio, d) {
         : { ma: g.ma, so_luong: it.quantity, don_gia: it.unit_price, thanh_tien: it.unit_price * it.quantity,   // = itemTotal của taoDon; Σ (gồm topping) = subtotal
           ...(g.topping ? { topping: tpCua(it).map((x, k) => ({ ma: g.topping[k].ma, ten: d.tenTopping[j][k], so_phan: x.so_phan, don_gia: x.unit_price,
             thanh_tien: x.unit_price * x.quantity })) } : {}) })),
-      // KH-MUA-2: phi_giao = phí GỐC (shipping_fee là phần khách trả sau voucher ship — phần giảm nằm ở giam[] voucher_ship) → tong = tam_tinh − Σ giam + phi_giao
-      tam_tinh: ct.subtotal, giam, phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship : 0, tong: ct.total, ma_giam_loi: maLoi,
+      // KH-MUA-2: phi_giao = phí GỐC (shipping_fee là phần khách trả sau mã Ahamove + voucher ship — hai phần giảm nằm ở giam[] ma_ahamove / voucher_ship) → tong = tam_tinh − Σ giam + phi_giao
+      tam_tinh: ct.subtotal, giam, phi_giao: gio.giao ? ct.shipping_fee + ct.giam_ship + (ct.giam_aha || 0) : 0, tong: ct.total, ma_giam_loi: maLoi,
       voucher_loi: ct.voucher_loi.map(({ ma, code, error }) => ({ ma, code, error })),
       qua_chao_mung_dung_duoc: await quaDungDuoc(khach, gio, ct.total),   // VI-QUA-2
     },
@@ -445,7 +446,7 @@ function tomTat(r, ext) {
   const coTien = !!o && o.total != null;
   return {
     kenh: r.ma_app ? 'app' : 'quay',
-    cach_nhan: !o || o.shipping_fee == null ? null : Number(o.shipping_fee) > 0 || Number(o.giam_ship) > 0 ? 'giao' : 'tai_quan',   // VOUCHER-2: ship trừ hết vẫn là giao
+    cach_nhan: !o || o.shipping_fee == null ? null : Number(o.shipping_fee) > 0 || Number(o.giam_ship) > 0 || (ext.c?.che_do_aha === 'cho_khach' && Number(ext.c.giam_aha) > 0) ? 'giao' : 'tai_quan',   // VOUCHER-2 + GIAO-MA-1: ship trừ hết (voucher / mã Ahamove) vẫn là giao
     tra: coTien ? dungThanhToan(o).filter((x) => x.loai !== 'ghi_no').map((x) => ({ cach: x.loai, so_tien: x.so_tien })) : null,
     so_mon: ext?.n ?? null, mon_dau: ext?.ten ?? null,
     giam: coTien ? tinhGiam(o).tong : null,
