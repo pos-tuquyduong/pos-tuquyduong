@@ -119,7 +119,8 @@ def doi_chung():
   try:
     r, ra = chay_bai(tmp)
     m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
-    return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+    hong = ' | '.join(l.strip()[:120] for l in ra.splitlines() if '✗' in l)
+    return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) + (f' — {hong}' if hong else '') if m else ra[-200:])
   finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
