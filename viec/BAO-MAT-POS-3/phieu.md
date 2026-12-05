@@ -23,6 +23,13 @@
 - Không đổi màn đăng nhập. Không đổi phân quyền đang chạy đúng. Không đổi cách băm mật khẩu / phiên.
 
 ## Phạm vi
+- client/src/pages/Settings.jsx
+- client/dist/assets
+- client/dist/icons
+- client/dist/index.html
+- client/dist/manifest.json
+- client/dist/sw.js
+- client/dist/vite.svg
 - viec/BAO-MAT-POS-3/**
 - server/routes/users.js
 - server/routes/auth.js
@@ -46,3 +53,9 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chat POS bàn 46 duyệt kế hoạch (05.12.2026 08:40 — duyệt theo DUYET_TRUOC_10122026)
+- Câu 1 CÓ: tắt / xoá / hạ vai trò / đổi tên tài khoản vai trò quản trị — cùng luật "chỉ chủ quán" (mỗi vế một ca + đột biến).
+- Câu 2 CÓ: sửa ca A3.6 / A3.6c của thu_BAOMATPOS1.js theo hành vi mới (bài SỬA thường — cần ca đỏ trên gốc, luật §6.8).
+- Phát hiện nút "Đổi mật khẩu" ở dòng của chính mình: thêm `client/src/pages/Settings.jsx` + `client/dist/**` vào Phạm vi — ẩn nút đặt lại mật khẩu / xoá / tắt ở dòng
+  của chính mình và ở dòng vai trò quản trị khi người đăng nhập không phải chủ quán (chỉ ẩn nút — máy chủ vẫn là khoá). 55 chỗ lộ lỗi ở 15 file khác: việc sau.
