@@ -7,7 +7,7 @@ const express = require('express');
 const { query, queryOne, beginTransaction, laLoiBan, traLoiKho } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, normalizePhone } = require('../utils/helpers');
-const { thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan } = require('../utils/viKhach');   // NAP-1: chia ngăn nạp / thưởng; VI-QUA-1: ngăn quà
+const { thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, quaKhiTru } = require('../utils/viKhach');   // NAP-1: chia ngăn nạp / thưởng; VI-QUA-1: ngăn quà
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 
 const router = express.Router();
@@ -123,7 +123,7 @@ async function ghiVi(tx, { phone, ten = null, loai, soTien, orderId = null, cach
   const giu = khongAm ? await dangGiu(tx, phone) : 0;   // P3: không tiêu vào phần đang giữ; lời báo đọc số KHẢ DỤNG
   if (khongAm && sau - giu - khoaQua < 0) return { truoc, sau, thieu: true, khaDung: truoc - giu - khoaQua };
   const hoanTheoDon = soTien > 0 && orderId && (loai === 'refund' || loai === 'compensation');
-  const phanQua = qua != null ? qua : soTien < 0 ? -(khoaQua ? 0 : Math.min(quaVi, -soTien))
+  const phanQua = qua != null ? qua : soTien < 0 ? -(khoaQua ? 0 : quaKhiTru(quaVi, -soTien))
     : hoanTheoDon ? await phanKhiHoan(tx, phone, orderId, soTien, 'qua') : 0;
   const phanThuong = thuong != null ? thuong
     : soTien < 0 ? -thuongKhiTru(truoc - quaVi, Number(ngan?.thuong || 0), -soTien + phanQua)
