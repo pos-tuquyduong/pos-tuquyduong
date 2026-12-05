@@ -236,6 +236,8 @@ async function phanMan() {
     k('B2c ô lỗi → nút "Xem lại & lưu" KHOÁ + dòng lỗi', m.nut('Xem lại & lưu')?.disabled === true && !!m.tim((e) => e.props.role === 'alert'), js(m.nut('Xem lại & lưu')?.disabled));
     m.go(NG, '2kg'); m.go(DC, '1,5,0');
     k('B2c-2 ô "Đang có" lỗi (ô kia đúng) → vẫn KHOÁ', m.nut('Xem lại & lưu')?.disabled === true);
+    m.go(DC, '1kg'); m.go(NG, '1,5,0');
+    k('B2c-3 ô "Báo sắp hết" lỗi, ô "Đang có" ĐÚNG (đã có thay đổi hợp lệ) → vẫn KHOÁ', m.nut('Xem lại & lưu')?.disabled === true, js(m.nut('Xem lại & lưu')?.disabled));
 
     m = man(SLs, props);
     m.go(DC, '800');
