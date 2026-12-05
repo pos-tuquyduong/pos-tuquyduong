@@ -78,6 +78,15 @@ DOT_BIEN = [
   ('VS-KHAY-TRIM-CHI-CON-TRONG-CHU-THICH', [(KH, DOC, "$an = $raw | ConvertTo-SecureString -ErrorAction Stop # $raw.Trim() | ConvertTo-SecureString -ErrorAction Stop", 1)], r'✗ K1 '),
   ('VS-CMD-NONEWLINE-CHI-CON-TRONG-REM', [(CMD, LUU, "ConvertFrom-SecureString $k | Set-Content (Join-Path $d 'khoa.txt') };", 1),
                                           (CMD, "setlocal\n", "setlocal\nrem ConvertFrom-SecureString $k | Set-Content (Join-Path $d 'khoa.txt') -NoNewline\n", 1)], r'✗ K3 '),
+  # ── vòng soát 2: đúng thứ tự + đúng đích của từng dòng trong hàm dùng chung (K3) ──
+  ('VS-KHAY-KIEMKHOA-IN-KHOA', [(KH, "try { [void](Doc-Khoa) }", "try { (Doc-Khoa) }", 1)], r'✗ K6 '),
+  ('VS-KHAY-DOC-IN-KHOA-TRONG-HAM', [(KH, "\n  return $khoa\n}", "\n  Write-Host $khoa\n  return $khoa\n}", 1)], r'✗ K19 '),
+  ('VS-KHAY-KIEMKHOA-DAO-EXIT', [(KH, "Write-Host $_.Exception.Message ; exit 1 }\n  exit 0", "Write-Host $_.Exception.Message ; exit 0 }\n  exit 1", 1)], r'✗ K6 '),
+  ('BV-KHAY-MO-TRAM-BO-RETURN-P', [(KH, "  return $p\n}", "}", 1)], r'✗ K18 '),
+  ('VS-KHAY-DOC-TEP-KHAC', [(KH, "$tep = Join-Path $Thu 'khoa.txt'", "$tep = Join-Path $Thu 'khoa.bak'", 1)], r'✗ K17 '),
+  ('BV-KHAY-BAO-LOI-LAN-DAU-RA', [(KH, "-Path $Du | Out-Null", "-Path $Du", 1)], r'✗ K18 '),
+  ('VS-CMD-LASTEXITCODE-VO-HIEU', [(CMD, "if ($LASTEXITCODE -ne 0)", "if ($LASTEXITCODE -ne 0 -and $false)", 1)], r'✗ K5 '),
+  ('VS-KHAY-DOI-CACH-MA-HOA', [(KH, "ConvertTo-SecureString -ErrorAction Stop", "ConvertTo-SecureString -ErrorAction Stop -AsPlainText -Force", 1)], r'✗ K20 '),
   # ── ASCII (phiếu: .ps1 / .cmd chỉ chữ ASCII) ──
   ('VS-KHAY-CO-DAU', [(KH, "# TRAM-KHOA-1: khay.ps1", "# TRAM-KHOA-1 (khoá): khay.ps1", 1)], r'✗ K11a '),
   ('VS-CMD-CO-DAU', [(CMD, "echo Dang cai tram in", "echo Đang cai tram in", 1)], r'✗ K11b '),

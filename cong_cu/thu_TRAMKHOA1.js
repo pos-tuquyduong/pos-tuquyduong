@@ -72,6 +72,13 @@ async function main() {
   // Khoá dán thừa dấu cách: node cắt (tram_in.js .trim()) rồi mới kiểm mẫu → khay phải cắt TRƯỚC khi kiểm mẫu, nếu không chặn oan luồng cũ vẫn chạy (soát vòng 1, K5)
   ca('K13 Doc-Khoa cắt khoảng trắng của khoá SAU khi giải mã và TRƯỚC khi kiểm mẫu (cùng việc node làm)',
     viTri(docKhoa, '$khoa = $khoa.Trim()') < viTri(docKhoa, '$khoa -notmatch'), docKhoa.slice(0, 300));
+  // soát vòng 2 (K3): mỗi dòng / giá trị trả về / chỗ ghi của hàm dùng chung cần ca "đúng thứ tự + đúng đích", không chỉ "chuỗi có mặt"
+  ca('K17 Doc-Khoa đọc ĐÚNG tệp khoa.txt (cùng tên bộ cài ghi)', /\$tep = Join-Path \$Thu 'khoa\.txt'/.test(docKhoa) && /Join-Path \$d 'khoa\.txt'/.test(cmd));
+  ca('K18 Mo-Tram trả $p (tiến trình node) và Bao-KhoaLoi không lẫn đầu ra (New-Item | Out-Null) — nếu không $Tram hỏng, Dung-Tram / hẹn giờ sai',
+    /\n  return \$p\n\}$/.test(moTram) && /New-Item[^\n]*\| Out-Null/.test(baoLoi), [moTram.slice(-40), baoLoi]);
+  ca('K19 thân Doc-Khoa không in / ghi gì ra ngoài (Write-Host · Write-Output · Out-File · Set-Content · Add-Content · echo) — khoá không lộ ra màn hình bộ cài hay tệp',
+    !/Write-Host|Write-Output|Write-Error|Out-File|Set-Content|Add-Content|\becho\b/i.test(docKhoa), docKhoa);
+  ca('K20 không đổi cách mã hoá (phiếu KHÔNG làm): khay.ps1 không dùng -AsPlainText / -Key / -SecureKey', !/-AsPlainText|-SecureKey|ConvertTo-SecureString[^\n]*-Key\b/.test(khay) && !/-AsPlainText|-SecureKey|-Key\b/.test(cmd));
   ca('K14 Doc-Khoa trả đúng $khoa (không phải bản mã, không để trống)', /\n  return \$khoa\n\}$/.test(docKhoa), docKhoa.slice(-120));
   ca('K15 trạng thái ghi đúng du_lieu/trang_thai.json (cùng tệp node và ô hẹn giờ đọc)', /\$TepTT = Join-Path \$Du 'trang_thai\.json'/.test(khay)
     && /\$Du = Join-Path \$Thu 'du_lieu'/.test(khay));
@@ -88,11 +95,11 @@ async function main() {
     iLuu < iKiem && iKiem < iLoiTat && /-NoNewline \};" \^\s*\n\s*"& powershell\.exe[^\n]*-KiemKhoa/.test(cmd), [iLuu, iKiem, iLoiTat]);
   const doanKiem = cmd.slice(iKiem, iLoiTat);
   ca('K5 đọc lại hỏng ($LASTEXITCODE ≠ 0) → xoá khoa.txt + báo "CAI KHONG THANH CONG - khoa khong doc lai duoc" + throw (cmd thoát ≠ 0, không báo Xong)',
-    /\$LASTEXITCODE -ne 0/.test(doanKiem) && /Remove-Item \(Join-Path \$d 'khoa\.txt'\)/.test(doanKiem)
+    /if \(\$LASTEXITCODE -ne 0\) \{ Remove-Item/.test(doanKiem) && /Remove-Item \(Join-Path \$d 'khoa\.txt'\)/.test(doanKiem)
     && doanKiem.includes('CAI KHONG THANH CONG - khoa khong doc lai duoc') && /throw /.test(doanKiem), doanKiem.slice(0, 200));
   const khoiKiem = /if \(\$KiemKhoa\) \{[\s\S]*?\n\}/.exec(khay)?.[0] || '';
   ca('K6 khay.ps1 -KiemKhoa: tham số ở đầu tệp, đi qua Doc-Khoa, lỗi → exit 1, được → exit 0, và nằm TRƯỚC khi nạp WinForms',
-    /^(#[^\n]*\n)*param\(\[switch\]\$KiemKhoa\)/.test(khayTho) && /Doc-Khoa/.test(khoiKiem) && /exit 1/.test(khoiKiem) && /exit 0/.test(khoiKiem)
+    /^(#[^\n]*\n)*param\(\[switch\]\$KiemKhoa\)/.test(khayTho) && /try \{ \[void\]\(Doc-Khoa\) \} catch \{ Write-Host \$_\.Exception\.Message ; exit 1 \}\s*\n\s*exit 0\s*\n\}$/.test(khoiKiem)
     && viTri(khay, 'if ($KiemKhoa)') < viTri(khay, 'Add-Type'), khoiKiem);
 
   // A2 — lý do bằng lời thường vào trang_thai.json, biểu tượng đỏ, KHÔNG khởi động node với khoá rỗng

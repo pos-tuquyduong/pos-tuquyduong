@@ -38,10 +38,13 @@ Thêm sau vòng soát 1 (13 đột biến, dot_bien.py nay 46 đột biến, 46/
 VS-KHAY-DOC-TRA-BAN-MA (K14), VS-KHAY-BO-DK-TEP-THIEU (K7a), VS-KHAY-BO-DK-TEP-RONG (K7a), VS-KHAY-BO-KIEM-MAU (K7a/K12), VS-KHAY-BO-ERRORACTION-STOP (K1),
 VS-KHAY-TRANG-THAI-SAI-TEP (K15), VS-KHAY-BAO-LOI-BO-LUC (K7c), VS-KHAY-TICK-KHONG-BAT-LAI (K16), VS-CMD-KIEM-CHI-KHI-KHOA-MOI (K4),
 VS-KHAY-TRIM-CHI-CON-TRONG-CHU-THICH (K1), VS-CMD-NONEWLINE-CHI-CON-TRONG-REM (K3).
+Thêm sau vòng soát 2 (8 đột biến; dot_bien.py nay 54 đột biến, 54/54 BẮT, đối chứng XANH 38 · 0): VS-KHAY-KIEMKHOA-IN-KHOA (K6), VS-KHAY-DOC-IN-KHOA-TRONG-HAM (K19),
+VS-KHAY-KIEMKHOA-DAO-EXIT (K6), BV-KHAY-MO-TRAM-BO-RETURN-P (K18), VS-KHAY-DOC-TEP-KHAC (K17), BV-KHAY-BAO-LOI-LAN-DAU-RA (K18), VS-CMD-LASTEXITCODE-VO-HIEU (K5),
+VS-KHAY-DOI-CACH-MA-HOA (K20).
 
 ## Số dòng so ngân sách (phiếu: ~30 dòng code + ~80 dòng thử)
-Code: `git diff --stat`: `khay.ps1` +34 −5, `cai_tram_in.cmd` +2 −1, `tram_in.js` +3 −1 ≈ 39 dòng thêm (hơn ~30 khoảng 9 dòng: hàm `Doc-Khoa` dùng chung + `Bao-KhoaLoi` cần để đạt A1b "một vị từ" và A2).
-Thử: `cong_cu/thu_TRAMKHOA1.js` ≈ 130 dòng (30 ca) + `dot_bien.py` — vượt "~80 dòng thử" vì 33 đột biến (A3 bắt buộc có đột biến) và ca R chạy node thật. Nêu để chủ quán biết, không cắt bớt ca.
+Code (`git diff --stat 45db4705^ HEAD -- tram_in`): `khay.ps1` +35 −5, `cai_tram_in.cmd` +2 −1, `tram_in.js` +3 −1 = 40 dòng thêm, 7 xoá (hơn ~30 khoảng 10 dòng: hàm `Doc-Khoa` dùng chung + `Bao-KhoaLoi` cần để đạt A1b "một vị từ" và A2).
+Thử: `cong_cu/thu_TRAMKHOA1.js` 157 dòng (38 ca) + `viec/TRAM-KHOA-1/dot_bien.py` 201 dòng (54 đột biến) — vượt "~80 dòng thử" vì A3 bắt buộc có đột biến cho phần dò chuỗi PowerShell và ca R chạy node thật. Nêu để chủ quán biết, không cắt bớt ca.
 
 ## Phát hiện
 - Bài soát kế hoạch (agent phụ): node thoát mã 3 sẽ bị khay mở lại mỗi 3 giây. Sau sửa, `Doc-Khoa` cắt khoảng trắng (K13, như node) rồi kiểm CÙNG mẫu `^\S{1,200}$` với node (K12) nên khay không đưa vào node khoá mà node sẽ từ chối → vòng lặp không còn xảy ra từ đường đọc khoá. (Bản vòng 0 chỉ so mẫu mà không so bước Trim — soát vòng 1 bắt được, đã sửa.)
@@ -94,3 +97,30 @@ BÀI HỌC:
 **Vòng sửa 1 (máy làm):** (1) `khay.ps1` `Doc-Khoa` thêm `$khoa = $khoa.Trim()` sau khi giải mã, trước `-notmatch`. (2) Bài thử: K13 (Trim khoá trước kiểm mẫu), K14 (`return $khoa`),
 K15 (`$TepTT` = `du_lieu/trang_thai.json`), K16 (tick bật lại node), K1 đòi `-ErrorAction Stop`, K4 đòi lệnh đọc lại NGOÀI khối "nếu chưa có khoa.txt", K7a dò từng điều kiện, K7c dò `luc`;
 mọi dò chuỗi chạy trên mã đã bỏ chú thích (`#` / `rem`). (3) 13 đột biến mới (liệt kê ở bảng) — 46/46 BẮT. (4) Hồ sơ: ke_hoach.md và Phát hiện đã sửa câu sai.
+
+## Soát độc lập `/ra-soat` — vòng 2 (báo cáo của agent soát, chép các mục chính; commit soát = c7afd75c)
+```
+KHÔNG ĐẠT (code PowerShell/cmd đọc kỹ không thấy lỗi chạy; không đạt vì bài thử còn lọt cùng khuôn K3 và hồ sơ thiếu bằng chứng cổng cuối)
+Đã chạy lại: thu_TRAMKHOA1.js 34 đạt · 0 hỏng (2 lần, ổn định); dot_bien.py 46/46 BẮT, đối chứng XANH; tram_in/thu_tram.js 32/32; npm test PASS 167 · FAIL 0 · CẢNH BÁO 1; --day-du PASS 171 · FAIL 0.
+Không chạy được `node tu_chay/cong.js chay` (đòi 4 đối số).
+Điểm vòng 1: (a) Trim khoá giải ra: xử lý THẬT (khay.ps1 Trim trước notmatch; đột biến đảo thứ tự → K13 BẮT). (b) đột biến vòng 1 đều BẮT. (c) dò chuỗi đã bỏ chú thích (đột biến đưa chữ vào chú thích BẮT).
+
+LỖI TÌM ĐƯỢC (đều ở bài thử, K3; 21 đột biến mới agent tự dựng, 16 SỐNG, 8 đáng kể):
+1. K6 / K10: khay.ps1 bỏ `[void]` ở `-KiemKhoa` (`try { (Doc-Khoa) }`) → IN KHOÁ ra màn hình bộ cài, bài vẫn XANH; thêm `Write-Host $khoa` trong Doc-Khoa trước `return $khoa` → SỐNG.
+2. K6: đảo `exit 1` ↔ `exit 0` → SỐNG (regex chỉ hỏi "có chữ exit 1 và exit 0").
+3. Không ca nào kiểm Mo-Tram vẫn `return $p` (xoá → $Tram luôn null, "Tat tram in" không giết được node, "Khoi dong lai" nhân đôi node) → SỐNG.
+4. Không ca nào kiểm Doc-Khoa đọc ĐÚNG tệp khoa.txt (đổi 'khoa.bak' → SỐNG).
+5. Bao-KhoaLoi bỏ `| Out-Null` của New-Item → đầu ra lẫn vào giá trị trả của Mo-Tram → SỐNG.
+6. cai_tram_in.cmd `if ($LASTEXITCODE -ne 0 -and $false)` → SỐNG; `-AsPlainText -Force` đặt sau `-ErrorAction Stop` → SỐNG (đổi cách mã hoá, phiếu cấm).
+Vô hại, SỐNG đúng kỳ vọng: bỏ -Compress, -Encoding UTF8, luc giờ địa phương, -NoNewline thêm vào pos.txt.
+BẮT như mong: đảo Trim sau kiểm mẫu, Remove-Item đổi sang node.exe, lý do có biến trong throw nháy kép, node thoát 4, $raw dùng thêm lần giải mã thứ 2, Mo-Tram bỏ return $null.
+NGHI NGỜ: cú pháp PS 5.1 / cmd đã đọc kỹ không thấy lỗi (đều CHƯA kiểm chạy thật — A4); gốc lỗi trên máy thật chưa chứng minh (Trim chữa được, nếu ký tự lạ như U+FEFF mà Trim không cắt thì A4 lộ);
+cài lại khi khoa.txt có sẵn nhưng hỏng: bộ cài xoá khoa.txt rồi báo "CAI KHONG THANH CONG ... chup man hinh" — không bảo "chạy lại bộ cài" (nhẹ).
+K5: không thấy luồng hợp lệ bị chặn oan. K1 hồ sơ: số dòng ngân sách cũ (+34 −5 ≈ 39; thử 130 dòng 30 ca) — thật +35 −5 ≈ 40, thử 150 dòng 34 ca.
+NGHIỆM THU: 7/9 · thiếu: A3 cổng cuối (--day-du, cong.js chay, /ra-soat chưa ghi vào trang_thai), A4 (CHƯA KIỂM, chấp nhận vì ghi rõ). Mục Cấm "không in khoá" chỉ khoá yếu (lỗi 1).
+ĐƠN GIẢN / THỪA: bài thử + dot_bien.py vượt ngân sách (đã tự nêu); R2/R3 gần trùng R1; K12 và K7a trùng ý một phần. Code sản phẩm gọn, không thừa.
+BÀI HỌC: K3 — bài dò chuỗi: mỗi dòng / giá trị trả về / chỗ ghi trong hàm dùng chung cần ca "đúng thứ tự + đúng đích" (exit, tên tệp, return $p, đầu ra sạch), không chỉ "chuỗi có mặt"; cấm in khoá phải phủ CẢ thân Doc-Khoa lẫn [void].
+```
+**Vòng sửa 2 (máy làm):** KHÔNG đổi code sản phẩm (agent soát xác nhận code đọc kỹ không lỗi). Bài thử thêm K17 (đọc đúng khoa.txt), K18 (`return $p` + `| Out-Null`), K19 (thân Doc-Khoa không in / ghi),
+K20 (không đổi cách mã hoá), siết K5 (`if ($LASTEXITCODE -ne 0) { Remove-Item`) và K6 (`[void](Doc-Khoa)` + thứ tự `exit 1` rồi `exit 0`). 8 đột biến mới — dot_bien.py 54/54 BẮT. Số ca 38; bằng chứng đỏ chạy lại trên gốc 27d9fa1: 15 đạt · 23 hỏng.
+Còn lại (nhẹ, chấp nhận): bộ cài báo thất bại hai lớp, không dặn "chạy lại bộ cài" — đã có dòng "xoa khoa.txt roi cai lai" ở biểu tượng khay; ghi Phát hiện, không mở vòng 3.
