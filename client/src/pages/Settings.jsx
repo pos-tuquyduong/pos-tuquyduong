@@ -36,6 +36,8 @@ const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chu
 export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
 /** Nút Sửa: dòng của mình vẫn hiện (tự đổi tên); dòng quản trị của NGƯỜI KHÁC ẩn khi không phải chủ quán (máy chủ chặn mọi sửa ở dòng đó). */
 export const anNutSua = (u, toi, laChuQuan) => Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;
+/** Hộp chọn vai trò: Staff luôn có; Manager / Owner chỉ chủ quán trao — người khác chỉ thấy khi đó là vai trò ĐANG LƯU của người đang sửa (tự sửa tên mình). */
+export const vaiTroChonDuoc = (vai, laChuQuan, vaiDangLuu) => vai === 'staff' || laChuQuan || vai === vaiDangLuu;
 
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
@@ -1773,10 +1775,8 @@ export default function Settings() {
                   value={userForm.role}
                   onChange={e => setUserForm({ ...userForm, role: e.target.value })}
                 >
-                  <option value="staff">Staff</option>
-                  {/* BAO-MAT-POS-3: Manager / Owner chỉ chủ quán trao — người khác chỉ thấy khi đó là vai trò hiện tại (tự sửa tên mình) */}
-                  {(isAdmin || userForm.role === 'manager') && <option value="manager">Manager</option>}
-                  {(isAdmin || userForm.role === 'owner') && <option value="owner">Owner</option>}
+                  {[['staff', 'Staff'], ['manager', 'Manager'], ['owner', 'Owner']].filter(([v]) => vaiTroChonDuoc(v, isAdmin, editingUser?.role))
+                    .map(([v, ten]) => <option key={v} value={v}>{ten}</option>)}
                 </select>
               </div>
             </div>

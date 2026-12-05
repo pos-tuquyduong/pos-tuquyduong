@@ -26,11 +26,11 @@ function chanChamChuQuan(req, res, dich, vaiTroMoi) {
   return true;
 }
 
-/** BAO-MAT-POS-3 — vai trò QUẢN TRỊ: manager, hoặc vai trò đang có manage_users / manage_permissions (chủ quán bật được ở "Ai được làm gì").
+/** BAO-MAT-POS-3 — vai trò QUẢN TRỊ: owner, manager, hoặc vai trò đang có manage_users / manage_permissions (chủ quán bật được ở "Ai được làm gì").
  *  MỘT vị từ cho mọi chỗ chặn + cờ quan_tri của GET / (màn ẩn nút). */
 async function vaiTroQuanTri() {
   const ds = await query("SELECT DISTINCT role FROM pos_permissions WHERE allowed = 1 AND permission IN ('manage_users', 'manage_permissions')");
-  return new Set(['manager', ...ds.map((d) => d.role)]);
+  return new Set(['owner', 'manager', ...ds.map((d) => d.role)]);
 }
 
 /** Người gọi không phải chủ quán mà một trong `vaiTro` là vai trò quản trị → 403 KHONG_DU_QUYEN. Trả true khi đã trả lời. */
