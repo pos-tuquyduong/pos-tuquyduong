@@ -46,3 +46,6 @@ có (không được chạm dữ liệu / khoá máy thật)
 ## Cấm
 - KHÔNG đổi code server/ hay client/src/ (chỉ đọc). KHÔNG đổi phần an toàn của gia_lap (chỉ gọi lại; đổi tham số bật thì báo chat để chat báo App KH).
 - KHÔNG gọi dịch vụ thật (Ahamove, ngân hàng, Zalo, APNs). KHÔNG gộp, KHÔNG đụng main.
+
+## Chat POS bàn 46 trả lời (05.12.2026 08:40) — không cần máy chạy lại
+- A6 CÓ: giữ bài kiểm khung (~2 giây, không mở trình duyệt) trong npm test. Chat báo App KH về `main({ thuMuc })` ở thư kế tiếp; chat chạy `node cong_cu/tu_thu/chay.js` trên máy cát lúc soát gộp.
