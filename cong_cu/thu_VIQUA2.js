@@ -221,11 +221,14 @@ async function main() {
     k('B9e đối chứng: phiên QR thuần đang chờ không giữ ví → vẫn 30.000; đơn trả hết quà → báo giá sau = 0',
       d4.status === 200 && bg4.j.qua_chao_mung_dung_duoc === 30000 && d3.status === 200 && (await baoGia(kh3, ly(1))).j.qua_chao_mung_dung_duoc === 0,
       `${moTa(d4)} · ${bg4.j.qua_chao_mung_dung_duoc}`);
-    // Giữ một phần: quà 30.000 + nạp 30.000 (= 60.000), phiên vi_qr 2 ly giữ 50.000 → khả dụng 10.000 → báo giá 2 ly = 10.000.
+    // Giữ một phần: quà 30.000 + nạp 30.000 (= 60.000), phiên vi_qr 3 ly giữ HẾT 60.000 (vi_qr đủ tiền thì CACH_KHONG_KHOP), rồi nạp thêm 10.000
+    // → khả dụng 10.000 < quà 30.000 → báo giá 2 ly = 10.000.
     const kh5 = await khach(30000, 30000);
-    const d5 = await datDon(kh5, ly(2), 'vi_qr');
+    const d5 = await datDon(kh5, ly(3), 'vi_qr');
+    await goi('POST', '/pos/wallets/topup', { phone: kh5.sdt, amount: 10000 }, tkChu);
     const bg5 = await baoGia(kh5, ly(2));
-    k('B9f phiên khác giữ 50.000 / 60.000 → khả dụng 10.000 → 10.000', d5.status === 200 && bg5.j.qua_chao_mung_dung_duoc === 10000, moTa(bg5));
+    k('B9f phiên khác giữ 60.000, nạp thêm 10.000 → khả dụng 10.000 → 10.000', d5.status === 200 && d5.j.giu_vi === 60000
+      && bg5.j.qua_chao_mung_dung_duoc === 10000, `${moTa(d5)} · ${bg5.j.qua_chao_mung_dung_duoc}`);
   });
   await chay('B10', async () => {
     const kh = await khach(100000, 30000);
