@@ -1,7 +1,7 @@
 # TRAM-2MAY-1 — kế hoạch
 
 Code đã đọc trong lượt này (HEAD d5d25e0):
-- `server/utils/hangDoiIn.js:17` `MAY_CUA` (pha_che → 'pc'); `:44` `loaiCuaCheDo` (2 máy → bill, tem); `:58` `quayGuiIn` chặn 400 `KHONG_CO_MAY_PHA_CHE`;
+- `server/utils/hangDoiIn.js:13` `MAY_CUA` (pha_che → 'pc'); `:37` `loaiCuaCheDo` (2 máy → bill, tem); `:58` `quayGuiIn` chặn 400 `KHONG_CO_MAY_PHA_CHE`;
   `:85` `themDonApp` lọc loại theo chế độ; `:137` `tramNhan` — `loaiSan` + `may: MAY_CUA[l.loai]`; `:221` `tomTat` — `may_chan`.
 - `tram_in/tram_in.js:61` `cacMay` (2 máy = bill, tem) — trạm chỉ hỏi máy và in vào `lenh.may` do máy chủ gửi → KHÔNG cần đổi (lệnh pha_che
   ở 2 máy sẽ mang `may: 'bill'`, trạm in vào IP bill).
@@ -28,3 +28,9 @@ Code đã đọc trong lượt này (HEAD d5d25e0):
 ## Soát kế hoạch (4 câu)
 Ngoài phạm vi? Không (hangDoiIn.js, client/src/pages/TramIn/**, client/dist/**, cong_cu/thu_*.js, viec/**). Cách ngắn hơn? Một hàm là ngắn nhất.
 Ca nghiệm thu chưa có bài? A5 là thử tay (CHƯA KIỂM bằng máy). Đường song song? `themDonApp`, `tomTat`, `tramNhan`, `quayGuiIn`, `cacMay` (trạm, đã đọc: không đổi).
+
+## Sau soát kế hoạch (agent phụ, 05.12)
+- Xoá `loaiCuaCheDo` thì xoá cả khỏi `module.exports` (làm rồi: thay bằng `mayCuaTo`). `in.js` giữ `H.MAY_CUA` (kiểm IP) — không đổi.
+- `thu_tram.js` giữ nguyên: thêm ca vào nó sẽ xanh cả trên bản gốc → cần mục "Bài thử cũ sửa" trong phiếu, máy không tự thêm. Trạm không đổi (in vào `ip[lenh.may]` do máy chủ gửi) → KHÔNG phải chạy lại bộ cài trạm.
+- A3 phía client: ca C1/C2 của `thu_TRAM2MAY1.js` + đột biến BV-DONG-CHU-BO / VS-DONG-CHU-LUON-HIEN / VS-DONG-CHU-CHI-O-3-MAY.
+- `may_chan` gộp theo MÁY (ca A5), vì `soBao` đếm `may_chan.length` (tiếng kêu).
