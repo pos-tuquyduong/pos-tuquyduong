@@ -365,9 +365,10 @@ async function phanMayChu() {
   const nlTen = (ten) => mot('SELECT * FROM kho_nguyen_lieu WHERE ten = ?', [ten]);
 
   // ── A3d / A3e khôi phục sao lưu (kho trống) ──
-  const khoiPhuc = async (dong) => {
+  const khoiPhuc = async (dong, ngay) => {
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dong), 'Kho - Nguyên liệu');
+    if (ngay) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet([{ backup_date: ngay }]), '_Metadata');
     const tep = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
     const b = '----thudonvi2' + Date.now();
     const than = Buffer.concat([Buffer.from(`--${b}\r\nContent-Disposition: form-data; name="file"; filename="sao_luu.xlsx"\r\nContent-Type: application/octet-stream\r\n\r\n`), tep, Buffer.from(`\r\n--${b}--\r\n`)]);
@@ -386,6 +387,10 @@ async function phanMayChu() {
   const kp2 = await khoiPhuc([{ id: 4, ten: 'Bột thiếu cột', ten_chuan: 'bot thieu cot', don_vi_luu: 'kg', dang_dung: 1, tao_luc: luc }]);
   const b4 = await nlTen('Bột thiếu cột');
   k('A3e tệp sao lưu THIẾU cột don_vi_hien / he_so_doi → vẫn hiện g', kp2.status === 200 && b4?.don_vi_hien === 'g' && gon(b4?.he_so_doi) === 0.001, js([moTa(kp2), b4]));
+  await db.run('DELETE FROM kho_nguyen_lieu');
+  const kp3 = await khoiPhuc([{ id: 5, ten: 'Bột bản mới', ten_chuan: 'bot ban moi', don_vi_luu: 'kg', don_vi_hien: null, he_so_doi: 1, dang_dung: 1, tao_luc: luc }], '2099-01-01T00:00:00');
+  const b5 = await nlTen('Bột bản mới');
+  k('A3f bản sao lưu ghi SAU bước 065 → khôi phục y nguyên từng ô (K5 — SAOLUU2 F1)', kp3.status === 200 && b5 && b5.don_vi_hien == null && Number(b5.he_so_doi) === 1, js([moTa(kp3), b5]));
   await db.run('DELETE FROM kho_nguyen_lieu');
 
   // ── A3 đường thêm ──
@@ -447,6 +452,9 @@ async function phanMayChu() {
     && js(T.hienChuan({ don_vi_luu: 'kg', don_vi_hien: null })) === js({ don_vi_hien: 'g', he_so_doi: 0.001 }) && T.hienChuan({ don_vi_luu: 'kg', don_vi_hien: 'KG' })?.don_vi_hien === 'g'
     && T.hienChuan({ don_vi_luu: 'l', don_vi_hien: null })?.don_vi_hien === 'ml' && T.hienChuan({ don_vi_luu: 'kg', don_vi_hien: 'g' }) === null
     && T.hienChuan({ don_vi_luu: 'cái', don_vi_hien: null }) === null);
+  k('A2h tinh.hienChuan: hệ số ≠ 1 (dữ liệu lạ / sai — vd 0) → KHÔNG đổi (không che lỗi CHECK khi khôi phục — SAOLUU2 B1)', typeof T.hienChuan === 'function'
+    && T.hienChuan({ don_vi_luu: 'kg', don_vi_hien: null, he_so_doi: 0 }) === null && T.hienChuan({ don_vi_luu: 'kg', don_vi_hien: null, he_so_doi: 0.5 }) === null
+    && T.hienChuan({ don_vi_luu: 'kg', don_vi_hien: null, he_so_doi: 1 })?.don_vi_hien === 'g');
   sv.close();
 }
 
