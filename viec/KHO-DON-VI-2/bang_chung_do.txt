@@ -1,0 +1,45 @@
+KHO-DON-VI-2 — bằng chứng ĐỎ trên code gốc (cây e9fc48b + bài thử 3fa2b4e), 05.12.2026
+Lệnh: node cong_cu/thu_KHODONVI2.js
+
+Dòng tổng: KHO-DON-VI-2: 5 đạt · 85 hỏng   (thoát 1)
+5 ca đạt trên gốc là ca "phải KHÔNG bị chặn" (K5a, K5b, D3b, B3g-3, A3c) — đúng mong đợi: hành vi đó gốc đã có, bản vá không được làm hỏng.
+
+Trích các dòng đỏ tiêu biểu (đủ mọi phần):
+  ✗ B1 dựng utils/soLuong.js — phần này SẬP  — Could not resolve ".../client/src/utils/soLuong.js"
+  ✗ B1-01 "10kg" → 10000 g  — {"nem":"không có utils/soLuong.js"}   (… B1-02 → B1-44 cùng lý do)
+  ✗ B4b soViet …   ✗ D1a hienLai …   ✗ D1b …   ✗ B2-ghi-chu …
+  ✗ B3d chung.js — phần này SẬP  (chung.js chưa có docSoLuong)
+  ✗ B2 OSoLuong — phần này SẬP  (chưa có components/OSoLuong.jsx)
+  ✗ B4a ô đầu: Báo sắp hết "1.500 g", Đang có "800 g"  — ["1500","800"]
+  ✗ D1g rời ô "Báo sắp hết" → ô hiện "10.000 g"  — "10kg"
+  ✗ D2a Xem lại & lưu: "Báo sắp hết dưới: 1.500 g → 10.000 g"
+  ✗ D2b Xem lại: "Đang có: 800 g → 1.200 g"  — moi "NaN g"
+  ✗ B3b Đang có "1,2kg" → chinh_ton { so: 1,2, don_vi: "kg" }  — so "1,2kg", don_vi "g"
+  ✗ B2c ô lỗi → nút "Xem lại & lưu" KHOÁ  — false
+  ✗ D3a hộp xem lại (HopLyDo thật) có dòng "1.500 g → 10.000 g"
+  ✗ B3e gõ "1kg" khi chip g → chip đổi sang kg
+  ✗ B3g gõ "1,5kg" → nút Lưu MỞ  — true (nút khoá)
+  ✗ B3f-2 "1,5kg" → dòng { so: 1,5, don_vi: "kg" }  — so "1,5kg"
+  ✗ B3h "2,5" → so_luong 2,5   ✗ B4d ô định mức hiện "1,125"
+  ✗ B3c "0,5" cam thảo → 0,0005 kg  — []   ✗ B3c-2 coLoiCongThuc
+  ✗ A3d khôi phục sao lưu cũ → hiện g / ml  — don_vi_hien null
+  ✗ A3e tệp sao lưu THIẾU cột → vẫn hiện g
+  ✗ A3a POST thân cũ → hiện g  — don_vi_hien null
+  ✗ A3b thân không đơn vị → 400 DON_VI_SAI  — HTTP 200 (mặc định kg)
+  ✗ A2 bước nâng cấp 065_don_vi_hien.js có  — Cannot find module
+  ✗ A2g tinh.hienChuan
+
+
+═══ Chạy lại sau vòng sửa (05.12.2026, cây gốc e9fc48b + bài thử HEAD) — lệnh: python3 viec/KHO-DON-VI-2/dot_bien.py --cay-goc e9fc48b ═══
+Số dòng trên thay cho bản đầu (bài thử đã thêm ca A2h, A3f, B2c-3 và sửa hai bài cũ vì hành vi ĐƯỢC DUYỆT đổi — luật 6.8, không phải "Bài thử cũ sửa").
+== cong_cu/thu_KHODONVI2.js: thoát 1 — KHO-DON-VI-2: 10 đạt · 93 hỏng (phần B1 / B3d / B2 SẬP trên gốc nên tổng ít hơn 115)
+== cong_cu/thu_KHODONVI1.js: thoát 1 — 62 đạt · 1 hỏng
+   ✗ T13d luuTheo / dongSo … gửi { so (SỐ đã đọc — "1,5" → 1.5), don_vi } — gốc gửi {"so":"3"} (chữ thô)
+== cong_cu/thu_KHOSUALOAT2.js: thoát 1 — 61 đạt · 2 hỏng
+   ✗ V2 ô Đường phèn hiện "800 g" (số kèm đơn vị hiện) — gốc ô type="number" value 800
+   ✗ V10 màn gửi { so 2000 (số), don_vi "g" } — gốc gửi "2000" (chữ)
+
+Trên HEAD: cả ba XANH (npm test --day-du: PASS 170 · FAIL 0 · CẢNH BÁO 1 — cảnh báo có sẵn từ trước).
+SỐ CA cong_cu/thu_KHODONVI1.js: 63
+SỐ CA cong_cu/thu_KHODONVI2.js: 115
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63

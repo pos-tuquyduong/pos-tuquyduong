@@ -40,7 +40,7 @@ DOT_BIEN = [
   ('VS-ROI-O-CHIP', [(S, "macDinh ? soViet(k.so) :", "false ? soViet(k.so) :", 1)], r'✗ D1a '),
   ('BV-XEM-TRUOC', [(O, ": xemTruoc && k.so_hien != null &&", ": false &&", 1)], r'✗ B2a '),
   # ── B2 / B3 / B4 · màn ──
-  ('BV-KHOA-SUA-LOAT', [(SL, "disabled={!coDoi || soLoi > 0}", "disabled={!coDoi}", 1)], r'✗ B2c '),
+  ('BV-KHOA-SUA-LOAT', [(SL, "disabled={!coDoi || soLoi > 0}", "disabled={!coDoi}", 1)], r'✗ B2c-3 '),
   ('VS-SO-LOI-TON', [(SL, "+ (duocTon ? Object.entries(tonGo)", "+ (false ? Object.entries(tonGo)", 1)], r'✗ B2c-2 '),
   ('BV-O-HIEN', [(SL, "c.loai === 'luong' ? oHien(Number(n[c.k]) / heSo(n), n) :", "c.loai === 'luong' ? soGon(Number(n[c.k]) / heSo(n)) :", 1)], r'✗ B4a '),
   ('BV-XEM-LAI-HIEN', [(SL, "moi: oHien(d.moi, d.n) }", "moi: `${Number(d.go)} ${dvCua(d.n)}` }", 1)], r'✗ D2b '),
@@ -59,7 +59,7 @@ DOT_BIEN = [
   ('BV-065', [(NC, "  for (const { r, moi } of doi) await tx.run(", "  for (const { r, moi } of []) await tx.run(", 1)], r'✗ A2a '),
   ('VS-065-LIT', [(T, "if (!['kg', 'lít'].includes(luu)", "if (!['kg'].includes(luu)", 1)], r'✗ (A2a|A3d) '),
   ('VS-065-HIEN-KHAC', [(T, " && chuanDonVi(r.don_vi_hien) !== luu)) return null;", ")) return null;", 1)], r'✗ (A2a|A2f|A2g|A3d) '),
-  ('VS-065-MOI-DONG', [(T, " || (r.don_vi_hien != null && String(r.don_vi_hien).trim() !== '' && chuanDonVi(r.don_vi_hien) !== luu)) return null;", ")) return null;", 1)], r'✗ (A2f|A2g) '),
+  ('VS-065-MOI-DONG', [(T, " || (r.don_vi_hien != null && String(r.don_vi_hien).trim() !== '' && chuanDonVi(r.don_vi_hien) !== luu)) return null;", ") return null;", 1)], r'✗ (A2f|A2g) '),
   ('BV-065-SAO-LUU', [(NC, "  if (doi.length) await tx.run('CREATE TABLE IF NOT EXISTS _sao_luu_065_kho_nguyen_lieu AS SELECT * FROM kho_nguyen_lieu');\n", "", 1)], r'✗ A2d '),
   ('BV-065-BAO', [(NC, "  if (luuNho.length) console.warn(", "  if (0) console.warn(", 1)], r'✗ A2f '),
   ('VS-HE-MOT', [(T, " || Number(r.he_so_doi ?? 1) !== 1", "", 1)], r'✗ A2h '),
