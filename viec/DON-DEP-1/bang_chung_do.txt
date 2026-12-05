@@ -36,4 +36,15 @@ Lệnh: node cong_cu/thu_DONDEP1.js   (chạy 04.12.2026, trước khi sửa ser
   TRƯỚC  LƯỢT KHO lần 1: 854 · lần 2: 261
   SAU    LƯỢT KHO lần 1: 854 · lần 2: 139     (lần 2 bớt 122: 39 ALTER → 9 PRAGMA, −46 INSERT, −46 ROLLBACK)
 
-SỐ CA cong_cu/thu_DONDEP1.js: 18
+[H] VÒNG SỬA THÊM — khoá kho thật. Đỏ trên cong_cu/gia_lap/chay.js CHƯA có khoá (HEAD 2fe24691, chạy 05.12.2026 — mọi thứ khác đã sửa):
+  ✓ H0 thư mục tạm bình thường → qua ("an toàn: qua", thoát 0)                  (ca K5 — xanh trên gốc là ĐÚNG)
+  ✗ H1 thư mục tạm CHÍNH LÀ data/ của máy chủ đang chạy → TỪ CHỐI, thoát 3  — thoát 0 · Giả lập: an toàn: qua
+  ✗ H2 thư mục tạm nằm SÂU trong data/ → TỪ CHỐI, thoát 3  — thoát 0 · Giả lập: an toàn: qua
+  ✗ H3 thư mục tạm trong data/ của cây chứa giả lập (máy chủ chạy là cây KHÁC) → TỪ CHỐI, thoát 3  — thoát 0 · Giả lập: an toàn: qua
+  ✗ H4 thư mục tạm là LIÊN KẾT về data/ → TỪ CHỐI (so realpath, không so chuỗi)  — thoát 0 · Giả lập: an toàn: qua
+  ✓ H5 thư mục CẠNH data/ có tiền tố giống (data_ke_ben) → KHÔNG chặn oan       (ca K5 — xanh trên gốc là ĐÚNG)
+  ✗ H6 --kho là liên kết gia_lap_xxxxxx → data/ (qua được phép kiểm tên) → TỪ CHỐI, thoát 3, nói rõ --kho  — thoát 2 · Giả lập: SẬP — Error: Cannot find module 'dotenv' (giả lập CHẠY TIẾP trên kho là liên kết về data/)
+  ✓ H7 --kho hợp lệ → khoá không chặn                                           (ca K5 — xanh trên gốc là ĐÚNG)
+  21 đạt · 5 hỏng — sau khi thêm khoá: 26 đạt · 0 hỏng. Đột biến: python3 viec/DON-DEP-1/dot_bien.py → 16/16 BẮT (8 cũ + 8 khoá).
+
+SỐ CA cong_cu/thu_DONDEP1.js: 26
