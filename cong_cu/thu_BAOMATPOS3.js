@@ -81,8 +81,9 @@ async function main() {
     [ten, bcrypt.hashSync(ten + '_mk', 4), 'Thử ' + ten, vaiTro, '2026-01-01T00:00:00'])).lastInsertRowid);
   const id = {};
   id.admin = Number((await mot("SELECT id FROM pos_users WHERE username = 'admin'")).id);
-  for (const t of ['ql', 'ql2', 'ql3', 'ql4', 'ql5']) id[t] = await tao(t, 'manager');
-  for (const t of ['nv', 'nv2', 'nv3', 'nv4', 'nv5', 'nv6']) id[t] = await tao(t, 'staff');
+  for (const t of ['ql', 'ql2', 'ql3', 'ql4', 'ql5', 'qlmk']) id[t] = await tao(t, 'manager');
+  for (const t of ['nv', 'nv2', 'nv3', 'nv4', 'nv5', 'nv6', 'nvmk']) id[t] = await tao(t, 'staff');
+  id.chu2 = await tao('chu2', 'owner');   // T2.1 dùng chủ quán phụ: bản gốc đổi mật khẩu → admin vẫn dùng được ở T3.6
   const quyen = (vai, q, bat) => db.run('UPDATE pos_permissions SET allowed = ? WHERE role = ? AND permission = ?', [bat ? 1 : 0, vai, q]);
   await quyen('manager', 'manage_users', 1);
 
@@ -210,25 +211,25 @@ async function main() {
   // ═══ A2 — đặt lại mật khẩu ═══
   muc('A2 — PUT /users/:id/password: không phải của mình; quản trị khác chỉ chủ quán');
   {
-    const bam = (await nd(id.admin)).password;
-    const r = await datLai(id.admin, 'moi_cua_toi', id.admin);
+    const bam = (await nd(id.chu2)).password;
+    const r = await datLai(id.chu2, 'moi_cua_toi', id.chu2);
     ca('T2.1 chủ quán đặt lại mật khẩu của CHÍNH MÌNH qua đường quản trị → 403 DUNG_DOI_MAT_KHAU_CUA_MINH, băm không đổi',
-      la(r, 403, 'DUNG_DOI_MAT_KHAU_CUA_MINH') && (await nd(id.admin)).password === bam, tt(r));
-    const bam2 = (await nd(id.nv5)).password;
+      la(r, 403, 'DUNG_DOI_MAT_KHAU_CUA_MINH') && (await nd(id.chu2)).password === bam, tt(r));
+    const bam2 = (await nd(id.nvmk)).password;
     await quyen('staff', 'manage_users', 1);
-    const r2 = await datLai(id.nv5, 'moi_cua_toi', id.nv5);
+    const r2 = await datLai(id.nvmk, 'moi_cua_toi', id.nvmk);
     await quyen('staff', 'manage_users', 0);
-    ca('T2.1b nhân viên có manage_users tự đặt lại mật khẩu mình → 403 (không phải 200)', r2.status === 403 && (await nd(id.nv5)).password === bam2, tt(r2));
+    ca('T2.1b nhân viên có manage_users tự đặt lại mật khẩu mình → 403 (không phải 200)', r2.status === 403 && (await nd(id.nvmk)).password === bam2, tt(r2));
   }
   {
-    const bam = (await nd(id.ql2)).password;
-    const r = await datLai(id.ql2, 'hack1234', id.ql);
-    ca('T2.2 quản lý đặt lại mật khẩu quản lý khác → 403 KHONG_DU_QUYEN, băm không đổi', la(r, 403, KDQ) && (await nd(id.ql2)).password === bam, tt(r));
+    const bam = (await nd(id.qlmk)).password;
+    const r = await datLai(id.qlmk, 'hack1234', id.ql);
+    ca('T2.2 quản lý đặt lại mật khẩu quản lý khác → 403 KHONG_DU_QUYEN, băm không đổi', la(r, 403, KDQ) && (await nd(id.qlmk)).password === bam, tt(r));
   }
   {
     const a = await datLai(id.nv3, 'nv3_moi1', id.ql);
-    const b = await datLai(id.ql2, 'ql2_moi1', id.admin);
-    const dn = await goi('POST', '/api/pos/auth/login', null, { username: 'ql2', password: 'ql2_moi1' });
+    const b = await datLai(id.qlmk, 'qlmk_moi1', id.admin);
+    const dn = await goi('POST', '/api/pos/auth/login', null, { username: 'qlmk', password: 'qlmk_moi1' });
     ca('T2.3 K5 quản lý đặt lại mật khẩu nhân viên; chủ quán đặt lại mật khẩu quản lý → 200, đăng nhập mật khẩu mới được',
       a.status === 200 && b.status === 200 && dn.status === 200, [tt(a), tt(b), tt(dn)]);
   }
