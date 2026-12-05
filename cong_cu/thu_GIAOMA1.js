@@ -385,7 +385,8 @@ async function main() {
       gt('phi_giao')?.tien === '+25.000đ' && gt('ma_ahamove')?.tien === '−8.000đ' && gt('ma_ahamove')?.ten === 'Mã Ahamove' && gt('giam_ship')?.tien === '−8.500đ' && gt('tong')?.tien === '128.500đ'
       && khoaTho.indexOf('phi_giao') < khoaTho.indexOf('ma_ahamove') && khoaTho.indexOf('ma_ahamove') < khoaTho.indexOf('giam_ship'), J(dt));
     // xem đơn của App (GET /api/kh/don/:ma → hoa_don[]) dựng bằng CÙNG hàm tờ in quầy (utils/dongHoaDon.js) → dòng mới tự có mặt, loai = "ma_ahamove"
-    const dkh = dv.id ? await require(path.join(GOC, 'server', 'utils', 'dongHoaDon.js')).dongHoaDonKhach(await dbq('SELECT * FROM pos_orders WHERE id = ?', [dv.id])) : [];
+    let dkh = [];
+    try { dkh = dv.id ? await require(path.join(GOC, 'server', 'utils', 'dongHoaDon.js')).dongHoaDonKhach(await dbq('SELECT * FROM pos_orders WHERE id = ?', [dv.id])) : []; } catch { /* bản gốc chưa có hoặc chưa dựng được → ca đỏ, không sập bài */ }
     const dma = dkh.find((x) => x.loai === 'ma_ahamove');
     k('B3 xem đơn App: hoa_don[] có dòng loai "ma_ahamove" (trai "Mã Ahamove", phai "−8.000đ") nằm giữa phi_giao và giam_ship',
       dma?.trai === 'Mã Ahamove' && dma?.phai === '−8.000đ' && dkh.findIndex((x) => x.loai === 'phi_giao') < dkh.indexOf(dma) && dkh.indexOf(dma) < dkh.findIndex((x) => x.loai === 'giam_ship'), J(dkh.filter((x) => /phi_giao|ma_ahamove|giam_ship|tong/.test(x.loai))));
