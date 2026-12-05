@@ -34,6 +34,7 @@ export default function ManChonVoucher({ cv, onCham, dang = null, bao = '' }) {
           <div key={i} className="mk-dong"><span>{m.so_luong} × {m.ten}</span><span>{vnd(m.thanh_tien)}</span></div>
         ))}
         {cv.mon && <div className="mk-dong mk-mo"><span>Tạm tính</span><span>{vnd(cv.tam_tinh)}</span></div>}
+        {cv.phi_giao > 0 && <div className="mk-dong"><span>Phí giao</span><span>{vnd(cv.phi_giao)}</span></div>}
         {(cv.giam || []).map((g, i) => (
           <div key={i} className="mk-dong mk-dong-giam"><span>{g.ten}</span><span>−{vnd(g.tien)}</span></div>
         ))}

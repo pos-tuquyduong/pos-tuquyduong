@@ -146,7 +146,7 @@ async function main() {
     /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
   const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
   k('N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)',
-    /if \(canChotVoucher\(coManKhach, laNap\)\) \{[^\n]*\n\s*const luotThu = luotVc\.current;\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{\s*nhanVc\(luotThu, \{ chon: d\.chon, ly_do: d\.loi, lan: d\.lan \}, true\);\s*setHoiPin\(null\); setLoi\(d\.bao\);\s*return;/.test(chay)
+    /if \(canChotVoucher\(coManKhach, laNap\)\) \{[^\n]*\n\s*const luotThu = luotVc\.current;\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{\s*nhanVc\(luotThu, \{ chon: d\.chon, ly_do: d\.loi, lan: d\.lan \}, true\);[^\n]*\n\s*setHoiPin\(null\); setLoi\(d\.bao\);\s*return;/.test(chay)
       && !/setVcChon\(d\./.test(chay), chay.slice(-600));
   k('N4 BanHangMoi latVoucher: latQuaMayChu → manKhach.latVoucher → xetLatVoucher quyết (nhan / bao_loi / tại chỗ + báo lại giỏ) — quyết định: T12c, T12d',
     /if \(!latQuaMayChu\(coManKhach\)\) \{ latTaiCho\(code\); return; \}/.test(bh) && /const r = await manKhach\.latVoucher\(code\);\s*const viec = xetLatVoucher\(r\);\s*if \(viec === 'nhan'\) nhanVc\(luot, r\.kq\);\s*else if \(viec === 'bao_loi'\) setLoi\(r\.loi\.message\);\s*else \{[^\n]*\n\s*latTaiCho\(code\);\s*if \(viec === 'tai_cho_bao_lai'\) setLanBaoGio\(/.test(bh));

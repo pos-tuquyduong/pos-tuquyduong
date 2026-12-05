@@ -16,6 +16,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 M, RM = 'server/utils/manKhach.js', 'server/routes/man-khach.js'
 TJ, BM, CV = 'client/src/pages/BanHang/tinh.js', 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/ManKhach/ManChonVoucher.jsx'
 CD = 'client/src/pages/CaiDat/ManKhach.jsx'
+MC, MT = 'client/src/pages/ManKhach/ManChay.jsx', 'client/src/pages/ManKhach/ManThu.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗[, bài: 'MC' máy chủ (mặc định) | 'GD' giao diện])
 DOT_BIEN = [
@@ -84,6 +85,23 @@ DOT_BIEN = [
   ('VS-Q2-GD-NHIP-CHAM', [(TJ, 'export const NHIP_HOI_VC_MS = 1500;', 'export const NHIP_HOI_VC_MS = 3000;', 1)], r'✗ T12f ', 'GD'),
   ('BV-Q2-GD-CHON-LAI', [(BM, ' setVcLoi({}); setLanBaoGio((n) => n + 1); };', ' setVcLoi({}); };', 1)], r'✗ N8 ', 'GD'),
   ('VS-Q2-CHOT-THEO-SONG', [(M, '  const S = boNhoChonVc.get(quayId);   // khoá theo bản ĐANG CÓ', '  const S = laySong(quayId);   // khoá theo bản ĐANG CÓ', 1)], r'✗ T15h '),
+  # vòng sửa 4 (soát vòng 3): phần nối ở quầy — m1…m7 của người soát + MỘT cổng nhận + phí giao + lật khi giỏ quá hạn
+  ('BV-Q2-GD-NHAN-BAO-GIO', [(BM, '      if (r.kq) nhanVc(luot, r.kq);\n    }, DO_TRE_TINH_MS);', '    }, DO_TRE_TINH_MS);', 1)], r'✗ N9 ', 'GD'),
+  ('BV-Q2-GD-PHU-THUOC', [(BM, '}, [khoaGio, !!qr, coManKhach, lanBaoGio]);', '}, [khoaGio, !!qr, coManKhach]);', 1)], r'✗ N9 ', 'GD'),
+  ('BV-Q2-GD-FINALLY', [(BM, 'dangGuiRef.current = false; setDangGui(false); setLanBaoGio((n) => n + 1);', 'dangGuiRef.current = false; setDangGui(false);', 1)], r'✗ N10 ', 'GD'),
+  ('VS-Q2-GD-LUOT-BO', [(TJ, '  if (luot !== luotHienTai) return null;\n', '', 1)], r'✗ T12g ', 'GD'),
+  ('BV-Q2-GD-LUOT-TANG', [(BM, 'const boVoucher = () => { luotVc.current++; ', 'const boVoucher = () => { ', 1)], r'✗ N8 ', 'GD'),
+  ('BV-Q2-GD-HOI-NGAY', [(MC, 'setDang(null); hoiNgay.current();', 'setDang(null);', 1)], r'✗ N6 ', 'GD'),
+  ('VS-Q2-GD-HOI-QR', [(BM, '&& !qr && !layGoiNap(gio);', '&& !layGoiNap(gio);', 1)], r'✗ N5a ', 'GD'),
+  ('VS-Q2-GD-EP-BO', [(TJ, 'nhanChonMayChu(ep ? -Infinity : lanDaBiet, kq)', 'nhanChonMayChu(lanDaBiet, kq)', 1)], r'✗ T12g ', 'GD'),
+  ('VS-Q2-GD-409-TU-GAN', [(BM, 'nhanVc(luotThu, { chon: d.chon, ly_do: d.loi, lan: d.lan }, true);', 'setVcChon(d.chon || vcChon);', 1)], r'✗ N3 ', 'GD'),
+  ('BV-Q2-GD-NHAN-CONG', [(BM, 'nhanTraLoi({ luot, luotHienTai: luotVc.current,', 'nhanTraLoi({ luot, luotHienTai: luot,', 1)], r'✗ N10 ', 'GD'),
+  ('BV-Q2-GD-PHI-GIAO-CV', [(CV, '        {cv.phi_giao > 0 && <div className="mk-dong"><span>Phí giao</span><span>{vnd(cv.phi_giao)}</span></div>}\n', '', 1)], r'✗ T14k ', 'GD'),
+  ('BV-Q2-GD-PHI-GIAO-THU', [(MT, '        {thu.phi_giao > 0 && <div className="mk-dong"><span>Phí giao</span><span>{vnd(thu.phi_giao)}</span></div>}\n', '', 1)], r'✗ T14l ', 'GD'),
+  ('BV-Q2-PHI-GIAO', [(M, 'hien.phi_giao = Math.round((ct.shipping_fee || 0) + (ct.giam_ship || 0));', 'hien.phi_giao = 0;', 1)], r'✗ T17 '),
+  ('VS-Q2-PHI-GIAO-THU', [(M, 'tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam:', 'tam_tinh: h.tam_tinh, giam:', 1)], r'✗ T17 '),
+  ('BV-Q2-LAT-HET-HAN', [(M, 'const S = tuQuay ? boNhoChonVc.get(quayId) : laySong(quayId);', 'const S = laySong(quayId);', 1)], r'✗ T18 '),
+  ('VS-Q2-LAT-HET-HAN-MAN', [(M, 'const S = tuQuay ? boNhoChonVc.get(quayId) : laySong(quayId);', 'const S = boNhoChonVc.get(quayId);', 1)], r'✗ T18 '),
   ('BV-Q2-GD-CONG-TAC', [(CD, ", man_khach_chon_voucher: choChon ? '1' : '0' } });", " } });", 1)], r'✗ N7 ', 'GD'),
   ('VS-Q2-GD-CONG-TAC-MAC-DINH', [(CD, "s.man_khach_chon_voucher !== '0'", "s.man_khach_chon_voucher === '1'", 1)], r'✗ N7 ', 'GD'),
 ]

@@ -20,7 +20,7 @@ import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
 import AnhMon, { HinhLy, mauNhom } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, nhanChonMayChu, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -153,10 +153,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const coManKhach = (manKhach.q?.may?.length || 0) > 0;
   const lanVc = useRef(0);                                   // số lần đổi mới nhất quầy đã nhận — bản về muộn bỏ
   const luotVc = useRef(0);                                  // đổi khách / đơn mới → trả lời của lượt cũ bỏ
-  const nhanVc = (luot, kq) => {
-    const n = luot === luotVc.current ? nhanChonMayChu(lanVc.current, kq) : null;
+  const nhanVc = (luot, kq, ep = false) => {
+    const n = nhanTraLoi({ luot, luotHienTai: luotVc.current, lanDaBiet: lanVc.current, kq, ep });
     if (!n) return;
-    lanVc.current = n.lan; setVcChon(n.chon); setVcLoi(n.loi);
+    lanVc.current = Math.max(lanVc.current, n.lan); setVcChon(n.chon); setVcLoi(n.loi);
   };
   const latVoucher = async (code) => {
     if (!latQuaMayChu(coManKhach)) { latTaiCho(code); return; }
@@ -167,7 +167,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     else if (viec === 'bao_loi') setLoi(r.loi.message);
     else {                                                  // màn khách hỏng / máy chủ mất giỏ: chip chạy như VOUCHER-2
       latTaiCho(code);
-      if (viec === 'tai_cho_bao_lai') setLanBaoGio((n) => n + 1);   // máy chủ khởi động lại → báo lại giỏ, kèm voucher vừa lật
+      if (viec === 'tai_cho_bao_lai') setLanBaoGio((n) => n + 1);   // máy chủ không còn giỏ (khởi động lại) → báo lại giỏ, kèm voucher vừa lật
     }
   };
   const khoaGio = useMemo(() => khoaTinh(gio, khach, ma, giao), [gio, khach, ma, giao]);   // không gồm voucher: chạm chip không báo lại giỏ
@@ -321,9 +321,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     let phien = null;
     try {
       if (canChotVoucher(coManKhach, laNap)) {   // QUET-2 (chủ quán câu 2): danh sách quầy định gửi phải khớp máy chủ; khớp → màn khách khoá tới khi báo lại giỏ
+        const luotThu = luotVc.current;
         const d = xetChotVoucher(await manKhach.chotVoucher(vcChon));
         if (d) {
-          if (d.chon) { lanVc.current = d.lan || lanVc.current; setVcChon(d.chon); setVcLoi(d.loi); }
+          nhanVc(luotThu, { chon: d.chon, ly_do: d.loi, lan: d.lan }, true);   // máy chủ thắng — nhưng vẫn qua cổng lượt khách
           setHoiPin(null); setLoi(d.bao);
           return;
         }
@@ -389,7 +390,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const doiCachTra = (c) => { setCachTra(c); if (c !== 'tai_khoan') setDungMe(false); };
 
   const xongQr = useCallback((id) => hoanTatRef.current(id, anhQr.current, 'chuyen_khoan', 0), []);
-  const nhaQr = useCallback((thongBao) => { setQr(null); setLoi(thongBao); setLanTinhLai((n) => n + 1); setLanBaoGio((n) => n + 1); }, []);
+  const nhaQr = useCallback((thongBao) => { setQr(null); setLoi(thongBao); setLanTinhLai((n) => n + 1); }, []);   // QUET-2: qr về null → effect báo giỏ tự chạy (phụ thuộc !!qr)
 
   // NHOM-MON-1: tab theo thứ tự + tên nhóm của máy chủ (nhom_ten / nhom_thu_tu); nhóm tắt "hiện ở quầy" → không tab, không món. nhomTheoMa dùng sp ĐỦ (dòng giỏ cũ).
   // TOPPING-1: topping không nằm ở lưới món — chọn trong khung, hoặc tab "Topping" nếu bán riêng.

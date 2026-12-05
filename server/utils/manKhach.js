@@ -161,6 +161,7 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     });
     hien.tam_tinh = Math.round(ct.subtotal);
     hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
+    hien.phi_giao = Math.round((ct.shipping_fee || 0) + (ct.giam_ship || 0));   // phí giao đủ; phần voucher bù nằm ở dòng "Voucher giảm phí giao"
     const dongVc = [];
     for (const v of ct.vouchers || []) dongVc.push([await tenDongVoucher(v), v.so_tien]);   // VOUCHER-2: từng voucher
     // voucher gõ ở ô mã (đường cũ, orders.js ghi vào discount_code) cũng là voucher → không hiện mã (câu 4)
@@ -198,13 +199,13 @@ async function trangThai(quayId) {
   if (dangThu) {
     const h = JSON.parse(q.hien || '{}');
     return { ...goc, che_do: 'thu', thu: { phien_id: p.id, qr: p.qr, noi_dung: p.noi_dung, tong: p.tong, con_lai: p.con_lai, tru_tai_khoan: p.giu_vi + p.giu_vi_me,
-      con_giay: Math.max(0, Math.round(epoch(p.het_han) - epoch(bay))), mon: h.mon, tam_tinh: h.tam_tinh, giam: h.giam || [], ten_khach: (await hienTenKhach()) ? h.ten_khach_goc : null } };
+      con_giay: Math.max(0, Math.round(epoch(p.het_han) - epoch(bay))), mon: h.mon, tam_tinh: h.tam_tinh, phi_giao: h.phi_giao || 0, giam: h.giam || [], ten_khach: (await hienTenKhach()) ? h.ten_khach_goc : null } };
   }
   if (p && p.trang_thai === 'da_thu' && p.luc_chot && epoch(bay) - epoch(p.luc_chot) <= CAM_ON_GIAY) return { ...goc, che_do: 'cam_on', cam_on: { so_tien: p.con_lai } };
   const S = laySong(quayId);
   if (!S || !S.ds.length) return goc;
   const choCham = !S.khoa && await choKhachCham();
-  return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, tong: S.hien.tong, giam: S.hien.giam,
+  return { ...goc, che_do: 'chon_voucher', chon_voucher: { mon: S.hien.mon, tam_tinh: S.hien.tam_tinh, phi_giao: S.hien.phi_giao || 0, tong: S.hien.tong, giam: S.hien.giam,
     ten_khach: (await hienTenKhach()) ? S.hien.ten_khach_goc : null,
     the: S.ds.filter((v) => choCham || S.chon.includes(v.code)).map((v) => ({ id: v.id, mo_ta: v.mo_ta, chon: S.chon.includes(v.code), loi: S.loi[v.code] || null })),
     so_chon: S.chon.length, toi_da: await toiDaVoucher(), cho_cham: choCham } };
@@ -268,10 +269,11 @@ function hoiChon(quayId) {
 }
 
 /** Lật một voucher (đã kiểm là của khách đang chọn). Kiểm + đổi chạy ĐỒNG BỘ (không await giữa) — hai lần chạm sát nhau không lệch. */
-async function lat(quayId, timVoucher) {
+async function lat(quayId, timVoucher, tuQuay = false) {
   const toiDa = await toiDaVoucher();
   const { dangThu } = await phienDangThu(quayId);
-  const S = laySong(quayId);
+  const S = tuQuay ? boNhoChonVc.get(quayId) : laySong(quayId);   // nhân viên chạm = quầy còn sống → giỏ quá hạn mà còn vẫn lật được
+  if (S && tuQuay) S.luc = bayMs();
   if (!S) return loi(409, 'KHONG_CON_GIO', 'Quầy chưa có giỏ cho khách — đợi nhân viên chọn món');
   if (S.khoa || dangThu) return loi(409, 'DANG_THU', 'Đang thanh toán — không đổi voucher được nữa');
   const v = S.ds.find(timVoucher);
@@ -285,7 +287,7 @@ async function lat(quayId, timVoucher) {
   return trangThaiChon(S);
 }
 
-const latTuQuay = (quayId, ma) => lat(quayId, (v) => v.code === maIn(ma));
+const latTuQuay = (quayId, ma) => lat(quayId, (v) => v.code === maIn(ma), true);
 
 /** Màn khách chạm thẻ (id = grant). Quầy lấy từ khoá màn, không từ thân yêu cầu. */
 async function latTuMan(may, id) {

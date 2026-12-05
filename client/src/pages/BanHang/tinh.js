@@ -261,6 +261,13 @@ export function xetHoiNhip(r) {
   return r?.kq ? 'nhan' : null;
 }
 
+/** QUET-2: MỘT cổng nhận danh sách voucher từ máy chủ. Trả lời của lượt khách cũ → null; bản cũ (lan ≤ đã biết) → null, trừ khi `ep`
+ *  (409 lúc bấm thu: máy chủ thắng dù số lan không mới hơn — quầy lệch vì lật tại chỗ). */
+export function nhanTraLoi({ luot, luotHienTai, lanDaBiet, kq, ep = false }) {
+  if (luot !== luotHienTai) return null;
+  return nhanChonMayChu(ep ? -Infinity : lanDaBiet, kq);
+}
+
 /** Có số máy chủ cho ĐÚNG giỏ đang hiện? (số của giỏ cũ về muộn / chưa về → không thu). */
 export const coSoMayChu = (mayChu, khoa) => !!mayChu && mayChu.khoa === khoa && Number.isFinite(mayChu.total);
 
