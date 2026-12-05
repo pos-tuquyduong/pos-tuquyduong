@@ -26,6 +26,7 @@ const nhatKyDon = require("../utils/nhatKyDon"); // POS-NEN-v1 (P19)
 const { ghiVi, loiGhi, ghiHoan, khaDungVi } = require("./wallets"); // P26b: chỗ duy nhất ghi ví — GOI-2: khoản hoàn qua ghiHoan (chung với kết thúc gói)
 const { soTienHoan, traLuotMa } = require("../utils/tienDaTra"); // P26c
 const { ID_NAP_TU, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN, loiTienThat, tenDongNap, donKhongDungQua } = require("../utils/viKhach"); // NAP-1: đơn nạp — một vị từ
+const giftCard = require("../utils/giftCard"); // QUA-TANG-1: gift card — mọi quy tắc ở utils/giftCard.js
 const { tinhUuDai } = require("../utils/uuDai"); // UUDAI-1: giảm hạng + giảm mã — một hàm cho tạo đơn, tinh-thu, phiên payOS
 const { kiemTraMe } = require("../utils/viMe"); // VI-ME-1: đối chiếu mẹ–con trước mọi lối tiền mẹ
 const { tiLeHangMon } = require("../utils/giaHang"); // KH-API-2: % hạng từng món — một hàm cho quầy và /api/kh/menu
@@ -252,6 +253,8 @@ async function taoDonGoc(req, res, phien = null) {
       membership_buy = null, // { tier_id, so_thang } — HANG-1: chọn GÓI của hạng; giá do máy chủ tra
       // === NAP-1: bán gói nạp (đơn riêng, chỉ tiền mặt / CK) ===
       goi_nap_id = null, // mã gói nạp — giá + số vào tài khoản do máy chủ tra pos_goi_nap
+      // === QUA-TANG-1: bán gift card (đơn riêng, chỉ tiền mặt / CK) — { menh_gia_id, so_luong }; giá + số vào TK do máy chủ tra ===
+      gift_card = null,
       // === GIAO-1: đơn giao Ahamove — { ma_bao_phi, ten, sdt, ghi_chu }; phí ship lấy từ báo phí, KHÔNG từ shipping_fee ===
       giao = null,
       // === VOUCHER-2: danh sách mã voucher (ví voucher của khách) — tối đa N (Cài đặt voucher_toi_da); discount_code = MỘT mã khuyến mãi chung ===
@@ -280,15 +283,29 @@ async function taoDonGoc(req, res, phien = null) {
           code: "NAP_CHI_TIEN_MAT_QR" });
       }
     }
+    // QUA-TANG-1: gift card = đơn riêng như gói nạp, chỉ tiền thật (B1); số thẻ nguyên 1..SO_THE_TOI_DA. Mệnh giá / thẻ KM cần khách / trần: khối dòng gift.
+    if (gift_card != null) {
+      if ((Array.isArray(items) && items.length) || package_buy || membership_buy || customer_package_id || giao || goi_nap_id != null) {
+        return res.status(400).json({ error: "Gift card làm đơn riêng — không gộp với món, gói, thẻ hay nạp", code: "GIFT_KHONG_GOP" });
+      }
+      if (Number(debt_amount) > 0 || Number(shipping_fee) > 0
+        || (!phien?.tinhThu && (discount_code || (Array.isArray(vouchers) && vouchers.length)))) {
+        return res.status(400).json(loiTienThat({ gift_card }));
+      }
+      const sl = Number(gift_card.so_luong);
+      if (!(Number.isInteger(sl) && sl >= 1 && sl <= giftCard.SO_THE_TOI_DA)) {
+        return res.status(400).json({ error: `Số gift card mỗi đơn từ 1 đến ${giftCard.SO_THE_TOI_DA}`, code: "GIFT_CARD_KHONG_HOP_LE" });
+      }
+    }
     // KH-NAP-1: đơn có gói nạp / thẻ hạng không trừ số dư (khách, mẹ) dưới mọi dạng — MỘT vị từ với giuCho.taoPhien; đứng TRƯỚC cổng PIN / payOS.
-    const tienThat = loiTienThat({ goi_nap_id, membership_buy });
+    const tienThat = loiTienThat({ goi_nap_id, membership_buy, gift_card });
     if (tienThat && (Number(balance_amount) > 0 || Number(parent_balance_amount) > 0 || payment_method === "balance")) {
       return res.status(400).json(tienThat);
     }
     // P3 (Q1a): cổng "chuyển khoản chỉ qua QR, trừ tài khoản chỉ qua phiên có PIN" nay ở cửa chặn `taoDon` (BO-MAN-CU-1), luôn chạy.
 
     // Validate — cho phép items rỗng nếu đang mua gói / mua thẻ hội viên
-    if ((!items || !Array.isArray(items) || items.length === 0) && !package_buy && !membership_buy && goi_nap_id == null) {
+    if ((!items || !Array.isArray(items) || items.length === 0) && !package_buy && !membership_buy && goi_nap_id == null && gift_card == null) {
       return res
         .status(400)
         .json({ error: "Đơn hàng phải có ít nhất 1 sản phẩm" });
@@ -602,6 +619,33 @@ async function taoDonGoc(req, res, phien = null) {
       });
     }
 
+    // QUA-TANG-1: gift card → MỘT dòng hàng (dải con của dải nạp: ID_GIFT_TU − mã mệnh giá — mọi khoá đơn nạp tự áp), giá = "khách trả" máy chủ tra.
+    let giftBan = null;   // { mg, soLuong, km }
+    if (gift_card != null) {
+      const mg = await giftCard.menhGiaBan(gift_card.menh_gia_id);
+      if (!mg) return res.status(400).json({ error: "Mệnh giá gift card không có hoặc đang tắt", code: "GIFT_KHONG_BAN" });
+      giftBan = { mg, soLuong: Number(gift_card.so_luong), km: mg.vao_tk > mg.khach_tra };
+      const sdtMua = normalizePhone(customer_phone);
+      if (giftBan.km && !sdtMua) {
+        return res.status(400).json({ error: "Thẻ khuyến mãi cần chọn khách (SĐT)", code: "GIFT_KM_CAN_KHACH" });
+      }
+      const tran = await giftCard.kiemTranKm({ queryOne }, sdtMua, giftBan.km ? giftBan.soLuong : 0);   // báo sớm; khoá thật trong giao dịch
+      if (tran) return res.status(tran.status).json(tran.body);
+      subtotal += mg.khach_tra * giftBan.soLuong;
+      orderItems.push({
+        product_id: giftCard.ID_GIFT_TU - mg.id,
+        product_code: `GIFT-${mg.id}`,
+        product_name: giftCard.tenDong(mg),
+        unit: "thẻ",
+        quantity: giftBan.soLuong,
+        unit_price: mg.khach_tra,
+        total_price: mg.khach_tra * giftBan.soLuong,
+        sx_product_type: null,
+        sx_product_id: null,
+        is_nap_item: true,
+      });
+    }
+
     // === F2: Giảm FLASH (tầng 1, tự động) — tính trước mọi chiết khấu (phương án A) ===
     // Chỉ giảm % cho món có (type,id) nằm trong danh sách flash, và ĐANG trong giờ VN.
     // Server tự quyết (không tin client). Lỗi đọc flash → coi như không flash (đơn vẫn chạy).
@@ -907,7 +951,7 @@ async function taoDonGoc(req, res, phien = null) {
     // Xử lý thanh toán số dư từ pos_wallets
     let actualBalanceAmount = 0;
     let balanceAfter = 0;
-    const khongQuaDon = donKhongDungQua({ package_buy, membership_buy, goi_nap_id });   // VI-QUA-1 (B3): đơn gói / thẻ / nạp không trả bằng quà
+    const khongQuaDon = donKhongDungQua({ package_buy, membership_buy, goi_nap_id, gift_card });   // VI-QUA-1 (B3): đơn gói / thẻ / nạp không trả bằng quà
 
     // Tính toán số tiền thanh toán thực tế
     // Hỗ trợ cả payment_method cũ (backward compatible) và mới
@@ -1023,7 +1067,7 @@ async function taoDonGoc(req, res, phien = null) {
       // P22-23: chỉ đơn THU ĐỦ lúc tạo (`finalPaymentStatus` máy chủ tự quyết theo nợ, ở trên) — đơn còn nợ cộng ở pay-debt khi thu đủ.
       // VI-QUA-1 (B5): số điểm tính TRONG giao dịch ngay sau khi trừ ví (biết chắc phần quà — không ước, không đua); ở đây chỉ đọc cấu hình.
       // NAP-1 (E): lúc nạp KHÔNG tích điểm (goiNap) — điểm tính khi khách tiêu tiền trong tài khoản.
-      if (phone && finalPaymentStatus === 'paid' && !flashApplied) coDiem = !goiNap;
+      if (phone && finalPaymentStatus === 'paid' && !flashApplied) coDiem = !goiNap && !giftBan;
       if (coDiem) cauHinhDiem = await docCauHinhDiem();
     } catch (loyPrepErr) {
       console.error('⚠️ LOY-1: lỗi chuẩn bị điểm (bỏ qua, không ảnh hưởng đơn):', loyPrepErr.message);
@@ -1032,6 +1076,7 @@ async function taoDonGoc(req, res, phien = null) {
 
     const tx = await beginTransaction();
     let orderId;
+    let theGift = null;   // QUA-TANG-1: mã vừa sinh (kết quả đơn — quầy in phiếu)
 
     try {
       // P26d (10): câu đầu của giao dịch — kho bận ở đây thì thử lại / 409. CK-NOIDUNG-1: phiên đã giữ số hoá đơn → đơn mang đúng số đó.
@@ -1157,6 +1202,16 @@ async function taoDonGoc(req, res, phien = null) {
           orderId, cachTra: Number(transfer_amount) > 0 ? "transfer" : "cash", ghiChu: `Nạp tiền đơn ${orderCode}`, nguoi: req.user.username,
           luc: now, cot: "total_topup", soCot: goiNap.vao_tk });
         balanceAfter = r.sau;
+      }
+
+      // QUA-TANG-1 (B3): trần thẻ KM kiểm LẠI trong giao dịch (khoá ghi độc quyền — hai đơn cùng lúc), rồi sinh mã. Ví người mua không đổi lúc bán.
+      if (giftBan) {
+        const tran = await giftCard.kiemTranKm(tx, phone, giftBan.km ? giftBan.soLuong : 0, now);
+        if (tran) {
+          await tx.rollback();
+          return res.status(tran.status).json(tran.body);
+        }
+        theGift = await giftCard.taoThe(tx, { mg: giftBan.mg, soLuong: giftBan.soLuong, orderId, sdt: phone, luc: now });
       }
 
       // P26c (A2): trừ lượt gói TRONG giao dịch, có trần — hai quầy cùng lấy lượt cuối thì đơn sau thua 400, ví hoàn nguyên.
@@ -1354,7 +1409,7 @@ async function taoDonGoc(req, res, phien = null) {
         );
         alreadyClaimed = !!claimedBefore;
       }
-      if (!alreadyClaimed && !goiNap) {   // NAP-1: đơn nạp không có mã bill (nạp không tích điểm, không ưu đãi)
+      if (!alreadyClaimed && !goiNap && !giftBan) {   // NAP-1: đơn nạp không có mã bill (nạp không tích điểm, không ưu đãi)
         // Chống trùng mã: thử tối đa 5 lần, cực hiếm khi đụng (~887 triệu tổ hợp)
         for (let attempt = 0; attempt < 5; attempt++) {
           const candidate = generateVoucherCode();
@@ -1395,6 +1450,7 @@ async function taoDonGoc(req, res, phien = null) {
         items: orderItems,
         balance_after: balanceAfter,
         nap: goiNap ? { vao_tk: goiNap.vao_tk, thuong: goiNap.vao_tk - goiNap.khach_tra } : null,
+        gift_card: theGift,
         debt_amount: finalDebtAmount,
         payment_status: finalPaymentStatus,
         created_by: req.user.display_name || req.user.username,
@@ -1493,7 +1549,7 @@ async function kiemVoucherDon(maVoucher, { orderItems, khongGiam, tienMonThuong,
  * độ chỉ tính (cùng phép kiểm, cùng tinhUuDai) → số tinh-thu = số POST / ghi. Không ghi gì, không gọi SX; thân chỉ nhận các trường
  * của giỏ (không trường tiền → các nhánh ví / chuyển khoản / nợ không chạy).
  */
-const TRUONG_TINH_THU = ["customer_phone", "customer_name", "items", "discount_code", "vouchers", "shipping_fee", "customer_package_id", "package_buy", "membership_buy", "giao", "goi_nap_id"];
+const TRUONG_TINH_THU = ["customer_phone", "customer_name", "items", "discount_code", "vouchers", "shipping_fee", "customer_package_id", "package_buy", "membership_buy", "giao", "goi_nap_id", "gift_card"];
 router.post("/tinh-thu", authenticate, async (req, res) => {
   const than = Object.fromEntries(TRUONG_TINH_THU.filter((x) => req.body?.[x] !== undefined).map((x) => [x, req.body[x]]));
   const kq = await taoDon({ body: than, user: req.user }, res, { chiTinh: true, tinhThu: true });
