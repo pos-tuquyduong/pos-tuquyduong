@@ -21,4 +21,4 @@
 - `client/src/AuthContext.jsx:30-34` lỗi `authApi.me` âm thầm xoá token, đá về /login không lời (agent phụ báo, mình chưa đọc).
 
 ## Câu hỏi
-Xem `ke_hoach.md` mục "Cần chủ quán quyết" (Q1–Q4).
+Xem `ke_hoach.md` mục "Cần chủ quán quyết" (Q1–Q5) — phiếu dặn CHỜ DUYỆT KẾ HOẠCH, máy dừng ở đây.
