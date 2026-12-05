@@ -198,7 +198,7 @@ BÀI HỌC: KHOÁ — chạy `node tu_chay/cong.js tinh . <gốc> HEAD <viec>` t
 ## CỔNG (vòng sửa thêm, ở HEAD `ae801858`, cây sạch)
 - `npm test`: PASS 166 · FAIL 0 · CẢNH BÁO 1 (cũ: `packages.js:196`). `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 170 · FAIL 0 · CẢNH BÁO 1.
 - `node tu_chay/cong.js chay . 1dde79081e51^ HEAD viec/DON-DEP-1` → `✓ CỔNG CHẠY ĐẠT` (ba dòng `· miễn A11` — phiếu đã có `## Bài thử cũ sửa`). Lần chạy đầu trước đó đỏ đúng một dòng `✗ [A16] … "SỐ CA cong_cu/thu_DONDEP1.js: 26" ≠ 30 ca ở head` → đã chạy lại bài trên giả lập chưa khoá (22 đạt · 8 hỏng) và đã vá (30/0), chép `SỐ CA … : 30`.
-- `node tu_chay/cong.js tinh . 1dde79081e51^ HEAD viec/DON-DEP-1` (đã có dòng HEAD ĐÃ KIỂM ở cuối): (ghi ngay dưới sau khi chạy)
+- `node tu_chay/cong.js tinh . 1dde79081e51^ HEAD viec/DON-DEP-1` (đã có dòng HEAD ĐÃ KIỂM ở cuối): CHỈ MỘT dòng ✗, NGUYÊN VĂN: `✗ [A6] file luật `cong_cu/gia_lap/chay.js` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)` · `✗ CỔNG ĐỎ (TĨNH) — 1 lý do`. A17, A19 đã xanh. A6 chỉ phiếu sửa được — Câu hỏi 2.
 
 ## Bài học (vòng sửa thêm)
 - **KHOÁ 1 (đã làm)** — `thu_DONDEP1.js` H0–H12 + 12 đột biến khoá trong `dot_bien.py` (20/20): mỗi vế của khoá "trong / bằng data/" (thư mục tạm, `--kho`, realpath, `data/` của cây giả lập / của máy chủ, liên kết, chưa có `data/`, tiền tố tên, `..x`) có một ca và một đột biến nới phép riêng; ca K5 H0/H5/H7/H11 canh luồng hợp lệ. Bài thử ghim TMPDIR tường minh (chạy với `TMPDIR=<khác /tmp>` vẫn 30/0).
