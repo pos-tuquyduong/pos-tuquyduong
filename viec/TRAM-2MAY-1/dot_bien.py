@@ -50,6 +50,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_tram2may1_')
   for d in ('server', os.path.join('client', 'src'), 'tram_in'):
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))   # máy chủ thật cần thư viện (chỉ node_modules nối symlink)
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
