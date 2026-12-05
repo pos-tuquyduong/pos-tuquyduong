@@ -288,9 +288,9 @@ async function phanMan() {
     m.ve(); await m.cho();
     m.tim((e) => e.props.className === 'kho-the')?.onClick();
     k('N0 mở đơn: dòng điền sẵn số còn lại 1,125 dạng Việt "1,125" (dongMoi)', m.the('Nhận Trứng gà')?.value === '1,125', js(m.the('Nhận Trứng gà')?.value));
-    const xemDuong = m.chu().match(/→ máy ghi [^→]*?(g|kg)(?![a-zà-ỹ])/g) || [];
+    const xemDuong = m.chu().match(/→ máy ghi [\d.,]+ \S{0,3}/g) || [];   // chữ các phần tử dính liền (không khoảng trắng giữa thẻ)
     k('N4 dòng nguyên liệu g có chip (dữ liệu thật): xem trước "→ máy ghi 1,125 g" — KHÔNG "0,001125 kg" (soát vòng 2) · có ghi chú cố định',
-      xemDuong.some((x) => x === '→ máy ghi 1,125 g') && !xemDuong.some((x) => /kg$/.test(x)) && m.chu().includes(GHI_CHU), js(xemDuong));
+      m.chu().includes('→ máy ghi 1,125 g') && !/→ máy ghi [\d.,]+ kg/.test(m.chu()) && m.chu().includes(GHI_CHU), js(xemDuong));
     m.go('Nhận Trứng gà', '');
     await m.bam('Nhận đủ tất cả');
     k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
