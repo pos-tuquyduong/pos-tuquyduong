@@ -1,6 +1,12 @@
 # GIOI-THIEU-1 — bằng chứng đỏ (05.12.2026)
 
+SỐ CA cong_cu/thu_GIOITHIEU1.js: 43
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+
 ## node cong_cu/thu_GIOITHIEU1.js trên code GỐC (HEAD 8615f3c0 = chỉ thêm bài thử; server/ y nguyên ea3f0db1)
+## Chạy lại sau khi thêm ca D1c (cổng A16): python3 viec/GIOI-THIEU-1/chay_goc.py cong_cu/thu_GIOITHIEU1.js → cùng kết quả 2 đạt · 23 hỏng
+## (D1c nằm trong khối D1 — khối sập ngay trên gốc vì doiSoat.tongHop chưa xuất)
 [M]
   ✗ M1 pos_customers.ma_gioi_thieu + bảng pos_gioi_thieu (nguoi_moi, duoc_moi, don_id, chot_luc, ket_qua)
   ✗ M2 chạy lại bộ nâng cấp → không hỏng, bước 055 một lần  — {"hong":null}
@@ -36,3 +42,11 @@
   ✗ D1 (bài sập giữa chừng)  — doiSoat.tongHop is not a function
 
   2 đạt · 23 hỏng
+
+## python3 viec/GIOI-THIEU-1/chay_goc.py cong_cu/thu_KH1.js cong_cu/thu_ANHMON2.js (bài cũ sửa danh sách trắng /toi — LUAT §6.7)
+== cong_cu/thu_KH1.js trên server/ GỐC ea3f0db1 (thoát 1)
+  ✗ E1 GET /toi → 200, đúng 15 trường co_mat_khau · co_pin · dia_chi · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · xung_ho …
+  156 đạt · 1 hỏng
+== cong_cu/thu_ANHMON2.js trên server/ GỐC ea3f0db1 (thoát 1)
+  ✗ E6 câu trả KHÔNG chứa pin_code / … (GIOI-THIEU-1 thêm gioi_thieu)  — sdt,ten,ngay_tao,xung_ho,dia_chi
+  25 đạt · 1 hỏng
