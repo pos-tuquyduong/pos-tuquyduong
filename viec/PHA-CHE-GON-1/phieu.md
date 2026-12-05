@@ -61,3 +61,6 @@ không
 - KHÔNG đổi máy chủ (server/**), công thức, cách tính cần làm / tối đa, trừ kho, phiếu xuất. Phép tính "thiếu gì" ở màn chỉ để HIỆN.
 - KHÔNG đổi màn Bán hàng, Đơn App (chỉ được thêm tham số có mặc định ở CachPha.jsx / useCachPha.js).
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chat POS bàn 46 trả lời (05.12.2026 08:40) — không cần máy chạy lại
+- Sổ cách pha KHÔNG cần cột "kho có" (hộp Công thức & cách pha đã có). Nút "Thêm công thức →" mở tab Món & công thức là đủ (tới đúng món: việc sau). Mất số khi đổi tab: giữ như cũ.
