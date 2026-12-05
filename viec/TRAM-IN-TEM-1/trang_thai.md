@@ -85,5 +85,22 @@ Người soát độc lập (subagent) trả về: **ĐẠT (có điều kiện:
 - BÀI HỌC đề xuất: KHOÁ — trạm "ép về khổ cố định rồi chụp" thì bài thử phải ĐO kích thước thật, không chỉ đếm byte; KHOÁ — đổi giao thức giữa trang vẽ và chương trình trạm phải kèm dòng "cài lại trạm" (K7 giao nhận); NGUYÊN TẮC — đổi thiết kế giữa chừng thì rà lại cả ke_hoach.md (K4 áp cho hồ sơ); NGUYÊN TẮC — dữ liệu suy ra (`kho` "RxC") không lưu chung với nguồn của nó.
 Không có vòng sửa mã nào (soát ĐẠT) → không cần vòng soát lần hai.
 
+## Bài bắt buộc (npm test · --day-du · cổng)
+- `npm test -- --day-du`: PASS 170 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn, không do việc này).
+- `node tu_chay/cong.js chay . d1918172^ HEAD viec/TRAM-IN-TEM-1` → `✓ CỔNG CHẠY ĐẠT`
+
 ## Bài học
-(chưa tới bước 11)
+- **KHOÁ 2** — (1) Khi trạm "ép ảnh về khổ cố định rồi chụp", bài thử phải ĐO kích thước tờ thật, không chỉ đếm byte (đang là Phát hiện 7, chưa khoá). (2) Bài thử `thu_TRAMINTEM1.js` S1 cấm số cứng `40x30/40mm/29.5/temRong/temCao` khắp `client/src` — khoá đã vào cổng qua `kiem_tra_truoc_khi_giao.js`.
+- **NGUYÊN TẮC 3** — (1) Hàm công khai nhận cấu hình một phần (`dungTem(đơn, {}, {khong_pha})`): thêm trường thì đọc bằng `cfg?.…` + giữ dạng lời gọi cũ, và grep lời gọi ở CẢ `cong_cu/`, không chỉ `client/src/` (K4 + K6 bổ sung 11.11; sự cố `dungTem`). (2) Đổi thiết kế giữa chừng (bỏ phần máy chủ) thì rà lại cả `ke_hoach.md` — lần này sót 6 chỗ. (3) Dữ liệu suy ra (`kho` "RxC") không lưu chung với nguồn của nó. (4) Đổi giao thức giữa trang vẽ (dist) và chương trình trạm → ghi "cài lại trạm" vào báo cáo (K7 giao nhận).
+- **BỎ 0**.
+
+## Báo cáo 7 mục
+VIỆC:        TRAM-IN-TEM-1 — Tem in cài được khổ (mặc định 50 × 30 mm, khe 2 mm)
+ĐÃ SỬA:      `client/src/utils/inPhieu.js:21-42,111,167` (khổ tem cài được, một vị từ đọc + kiểm) · `client/src/components/InPhieu.jsx:45,90` (tem + @page theo khổ cài) · `client/src/pages/InvoiceSettings.jsx:496-505,659-663` (3 ô rộng/cao/khe, kiểm trước khi lưu) · `client/src/pages/TramIn/VeTrang.jsx:23,59-60` + `tram_in/ve.js:86` (vẽ + truyền khe) · `tram_in/may_in.js:14` (SIZE suy từ ảnh ÷ 8, GAP từ khe) · `client/src/pages/TramIn/index.jsx:183,214` (dòng chỉ xem) · dist đã build
+BÀI THỬ:     chạy trên bản chưa vá (cây d1918172) → ĐỎ: thu_TRAMINTEM1 9 đạt/61 hỏng (C1,C2,C5,C6,C9,K1–K8,T1,T2,S1,S2,A3b), thu_tram M6/E5/E13, thu_P16 C24/C25/D8, thu_KHOIN1 D1×2, thu_KHQUAY2 C1×3; sau khi vá → XANH (70/70, 32, 90, 69, 55); 52 đột biến BẮT 52 · SỐNG 0
+ĐÃ RÀ K4:    grep `KHO_TEM|40x30|40mm|29.5mm|temRong` trong client/src · server · tram_in → 0 chỗ ngoài bài thử; `dungTem(` → 1 định nghĩa + 1 chỗ gọi src + 5 bài thử (bỏ sót lần đầu ở cong_cu/, đã sửa); `docKhoTem` 4 chỗ đọc; `taiLieuIn(` 5 chỗ (GiaoHang tự dựng 80mm, không đụng)
+CHƯA KIỂM:   (A5) tem 50 × 30 in thật trên cuộn + máy Q361U — kể cả âm bản `TSPL_BIT_DEN`, bề rộng in tối đa với tem 110 mm, chữ tràn ở tem hẹp; bài thử chưa ĐO bề rộng thật của tờ tem (Phát hiện 7); giao diện 3 ô nhập chỉ kiểm bằng đọc mã + dò chuỗi, chưa bấm tay; máy chủ không từ chối khổ xấu (Phát hiện 1); chưa cài lại trạm Windows (Phát hiện 10)
+GIT:         xem `git log --oneline -2` ở phần cuối trả lời
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 0 — chi tiết ở `## Bài học` trên
+
+HEAD ĐÃ KIỂM: 9520214e
