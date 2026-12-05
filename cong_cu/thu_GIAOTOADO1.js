@@ -173,7 +173,7 @@ async function main() {
   // ── T9: km / phí / can_xac_nhan / hạn / địa chỉ / xe không đổi; khoá trả lời = khoá cũ + toa_do ──
   const KHOA_CU = ['success', 'ma_bao_phi', 'phi', 'km', 'dia_chi', 'dia_chi_ahamove', 'het_han', 'can_xac_nhan', 'loai_xe'];
   const khoa = (j) => Object.keys(j).sort().join(',');
-  k('T9 quầy: khoá trả lời = 9 khoá cũ + toa_do (có và không toạ độ)', [t1, t2].every((r) => khoa(r.j) === [...KHOA_CU, 'toa_do'].sort().join(',')), J([khoa(t1.j), khoa(t2.j)]));
+  k('T9 quầy: khoá trả lời = 9 khoá cũ + toa_do + giam_aha (GIAO-MA-1) (có và không toạ độ)', [t1, t2].every((r) => khoa(r.j) === [...KHOA_CU, 'toa_do', 'giam_aha'].sort().join(',')), J([khoa(t1.j), khoa(t2.j)]));
   k('T9 có / không toạ độ: km 3, phi 21000, can_xac_nhan true, loai_xe HAN-BIKE, dia_chi = chữ gửi, dia_chi_ahamove như Ahamove',
     [t1, t2].every((r) => r.j.km === 3 && r.j.phi === 21000 && r.j.can_xac_nhan === true && r.j.loai_xe === 'HAN-BIKE')
     && t1.j.dia_chi === 'Số 1 Ngõ Có Toạ Độ, HCM' && t1.j.dia_chi_ahamove === 'Ahamove hiểu số 1' && t2.j.dia_chi_ahamove === 'Ahamove hiểu số 2'
@@ -203,7 +203,7 @@ async function main() {
   const a2 = await appKh({ dia_chi: 'Số 2 Ngõ Không Toạ Độ, HCM' });
   k('T10 App không toạ độ → 200, có trường toa_do = null', a2.status === 200 && coTruong(a2.j) && a2.j.toa_do === null, J([a2.status, a2.j]));
   k('T10 App: khoá trả lời = 8 khoá cũ của danh sách trắng + toa_do (không lat / lng / loai_xe rời)', khoa(a1.j)
-    === ['success', 'ma_bao_phi', 'phi', 'km', 'het_han', 'dia_chi', 'dia_chi_ahamove', 'can_xac_nhan', 'toa_do'].sort().join(','), khoa(a1.j));
+    === ['success', 'ma_bao_phi', 'phi', 'km', 'het_han', 'dia_chi', 'dia_chi_ahamove', 'can_xac_nhan', 'toa_do', 'giam_ma_ahamove'].sort().join(','), khoa(a1.j));
 
   // ── T8: cách gợi ý — toạ độ gợi ý được lưu (Ahamove trả cặp KHÁC) → toa_do = toạ độ gợi ý ──
   process.env.AHAMOVE_DIA_CHI_URL = gocAha; process.env.AHAMOVE_DIA_CHI_KHOA = BI_MAT.diaChi;

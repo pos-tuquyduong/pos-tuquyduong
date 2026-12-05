@@ -277,9 +277,9 @@ async function main() {
     const kh = await khach();
     const r = await baoPhi(kh, { dia_chi: 'Số 1 Ngõ Gần, Hà Nội', loai_xe: 'HAN-EXPRESS', phi: 1, lat: 1 });
     const dong = r.j.ma_bao_phi ? await db.queryOne('SELECT * FROM pos_giao_bao_phi WHERE ma = ?', [r.j.ma_bao_phi]) : null;
-    k('A2a 200: phi = phí Ahamove báo (25.000), km 3, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do (GIAO-TOA-DO-1) — đúng 8 trường + success, KHÔNG lat / lng / loai_xe',
+    k('A2a 200: phi = phí Ahamove báo (25.000), km 3, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do (GIAO-TOA-DO-1), giam_ma_ahamove (GIAO-MA-1) — đúng 9 trường + success, KHÔNG lat / lng / loai_xe',
       la(r, 200) && r.j.phi === PHI && r.j.km === 3 && typeof r.j.het_han === 'string' && r.j.dia_chi === 'Số 1 Ngõ Gần, Hà Nội'
-      && J(Object.keys(r.j).sort()) === J(['can_xac_nhan', 'dia_chi', 'dia_chi_ahamove', 'het_han', 'km', 'ma_bao_phi', 'phi', 'success', 'toa_do']), moTa(r) + ' ' + r.tho.slice(0, 200));
+      && J(Object.keys(r.j).sort()) === J(['can_xac_nhan', 'dia_chi', 'dia_chi_ahamove', 'giam_ma_ahamove', 'het_han', 'km', 'ma_bao_phi', 'phi', 'success', 'toa_do']), moTa(r) + ' ' + r.tho.slice(0, 200));
     k('A2b dòng báo phí: khach_id = khách token, nguoi_tao = app_kh:<id>, loai_xe theo Cài đặt (thân gửi HAN-EXPRESS bị bỏ qua), phí 25.000',
       !!dong && Number(dong.khach_id) === kh.id && dong.nguoi_tao === `app_kh:${kh.id}` && dong.loai_xe === 'HAN-BIKE' && dong.phi === PHI, J(dong));
     const vuot = await baoPhi(kh, { dia_chi: 'Số 9 Đường Xa, Hà Nội' });
