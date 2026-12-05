@@ -26,9 +26,10 @@ Lệnh: python3 viec/TRAM-KHOA-1/dot_bien.py --cay-goc 27d9fa1 --bai cong_cu/thu
    ✗ R5 khoá 201 ký tự → (như R1)
    ✗ K17 Doc-Khoa đọc ĐÚNG tệp khoa.txt (cùng tên bộ cài ghi)
    ✗ K18 Mo-Tram trả $p và Bao-KhoaLoi không lẫn đầu ra (New-Item | Out-Null)
-   TỔNG: 15 đạt · 23 hỏng
+   ✗ K4b · K6b · K7d · K9b · K15b · K19b (ca thêm sau vòng soát 3: cờ Bypass, thứ tự định nghĩa, chữ ký Bao-KhoaLoi, danh sách trắng Doc-Khoa)
+   TỔNG: 15 đạt · 29 hỏng
    (15 ca xanh trên gốc là ca bảo vệ luồng cũ K5: R6 khoá có CRLF cuối · R7 khoảng trắng bao quanh + CRLF · R8 đúng 200 ký tự đều được node nhận,
     K15 · K16 (tệp trạng thái, tick bật lại node), K10b, K11a, K11b, K19 · K20 (không in khoá, không đổi cách mã hoá), các ca "không lộ khoá"; phải GIỮ xanh sau vá.)
-(cập nhật sau vòng sửa 2 của /ra-soat: thêm K17 · K18 · K19 · K20, siết K5 · K6)
+(cập nhật sau vòng sửa 2 của /ra-soat: thêm K17 · K18 · K19 · K20, siết K5 · K6; sau vòng sửa 3: thêm K4b · K6b · K7d · K9b · K15b · K19b — chạy lại trên gốc 27d9fa1: 44 ca, 15 đạt · 29 hỏng)
 
-SỐ CA cong_cu/thu_TRAMKHOA1.js: 38
+SỐ CA cong_cu/thu_TRAMKHOA1.js: 44

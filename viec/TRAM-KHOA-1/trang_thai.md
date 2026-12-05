@@ -9,7 +9,7 @@
 - Kho mở ở dạng nông (`--is-shallow-repository` = true) → 3 bài cũ đòi lịch sử (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) đỏ vì "git lỗi / không đo được",
   KHÔNG liên quan việc này. Đã `git fetch -q --unshallow origin viec/TRAM-KHOA-1` (chỉ tải lịch sử, không đổi file) → `npm test` xanh 167/167.
 
-## Bảng chỗ vá → đột biến (cổng A17 / A18; file `viec/TRAM-KHOA-1/dot_bien.py`; vòng đầu 33 đột biến 33/33 BẮT — nay 46, xem dưới)
+## Bảng chỗ vá → đột biến (cổng A17 / A18; file `viec/TRAM-KHOA-1/dot_bien.py`; vòng đầu 33 đột biến 33/33 BẮT — sau vòng sửa 3 nay 65, 65/65 BẮT, xem dưới)
 Việc chỉ đổi `tram_in/` (không `server/`, `client/src/`) nên A18 không áp; vẫn có cả VS- lẫn BV-.
 
 | Chỗ vá | Đột biến (BV = bỏ vá · VS = vá sai) | Ca bắt |
@@ -38,6 +38,9 @@ Thêm sau vòng soát 1 (13 đột biến, dot_bien.py nay 46 đột biến, 46/
 VS-KHAY-DOC-TRA-BAN-MA (K14), VS-KHAY-BO-DK-TEP-THIEU (K7a), VS-KHAY-BO-DK-TEP-RONG (K7a), VS-KHAY-BO-KIEM-MAU (K7a/K12), VS-KHAY-BO-ERRORACTION-STOP (K1),
 VS-KHAY-TRANG-THAI-SAI-TEP (K15), VS-KHAY-BAO-LOI-BO-LUC (K7c), VS-KHAY-TICK-KHONG-BAT-LAI (K16), VS-CMD-KIEM-CHI-KHI-KHOA-MOI (K4),
 VS-KHAY-TRIM-CHI-CON-TRONG-CHU-THICH (K1), VS-CMD-NONEWLINE-CHI-CON-TRONG-REM (K3).
+Thêm sau vòng soát 3 (11 đột biến; dot_bien.py nay 65 đột biến, 65/65 BẮT, đối chứng XANH 44 · 0): VS-CMD-KIEM-BO-BYPASS (K4b), VS-KHAY-KIEMKHOA-TRUOC-HAM (K6b),
+VS-KHAY-DU-SAU-MO-TRAM (K15b), VS-KHAY-TEPTT-SAU-MO-TRAM (K15b), VS-KHAY-BAO-LOI-BO-JSON (K7d), VS-KHAY-BAO-LOI-TAO-SAI-THU-MUC (K7d), VS-KHAY-BAO-LOI-BO-THAM-SO (K7d),
+VS-KHAY-DOC-WARNING-KHOA (K19b), VS-KHAY-DOC-CONSOLE-KHOA (K19b), VS-KHAY-DOC-DONG-TRAN-KHOA (K19b), VS-KHAY-DUNG-TRAM-TAT-NGUOC (K9b).
 Thêm sau vòng soát 2 (8 đột biến; dot_bien.py nay 54 đột biến, 54/54 BẮT, đối chứng XANH 38 · 0): VS-KHAY-KIEMKHOA-IN-KHOA (K6), VS-KHAY-DOC-IN-KHOA-TRONG-HAM (K19),
 VS-KHAY-KIEMKHOA-DAO-EXIT (K6), BV-KHAY-MO-TRAM-BO-RETURN-P (K18), VS-KHAY-DOC-TEP-KHAC (K17), BV-KHAY-BAO-LOI-LAN-DAU-RA (K18), VS-CMD-LASTEXITCODE-VO-HIEU (K5),
 VS-KHAY-DOI-CACH-MA-HOA (K20).
@@ -148,3 +151,31 @@ Số lỗi trước lọc: 0 · sau lọc: 0 (agent bước 2 không tìm đư�
 - **Việc xoá `khoa.txt` khi đọc lại hỏng:** nếu lần kiểm lỗi vì lý do tạm thời, khoá hợp lệ vẫn bị xoá. Đó là vấn đề sẵn sàng của dịch vụ, không phải bảo mật, nên agent không báo (máy ghi lại như Phát hiện: đã có trong phiếu A1b — "xoá khoa.txt" là yêu cầu của phiếu).
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Soát độc lập `/ra-soat` — vòng 3 (báo cáo của agent soát, chép các mục chính; commit soát = fe7df3d8)
+```
+KHÔNG ĐẠT (mã sản phẩm đọc kỹ không thấy lỗi chạy; không đạt vì bài thử còn xanh oan trên 7 đột biến có ý nghĩa, cùng khuôn K3 như hai vòng trước)
+Đã chạy lại: thu_TRAMKHOA1.js 38 đạt · 0 hỏng; dot_bien.py 54/54 BẮT; --cay-goc 27d9fa1 → 15 đạt · 23 hỏng (khớp bang_chung_do.txt). 34 đột biến MỚI agent tự dựng: 16 BẮT, 18 SỐNG (7 có ý nghĩa).
+LỖI TÌM ĐƯỢC (đều ở bài thử, K3; chưa đột biến nào làm bài đỏ; mã sản phẩm KHÔNG sai):
+1. K4/K5 — bỏ `-ExecutionPolicy Bypass` ở lệnh `& powershell.exe ... -File khay.ps1 -KiemKhoa` (tiến trình con không thừa kế Bypass; Windows 10 mặc định chặn .ps1 → bộ cài luôn xoá khoa.txt) → SỐNG.
+2. K6 — dời cả khối `if ($KiemKhoa)` lên TRƯỚC `function Doc-Khoa` → SỐNG (hàm chưa định nghĩa lúc gọi).
+3. K15 — dời `$Du` / `$TepTT` xuống sau `$Tram = Mo-Tram` → SỐNG.
+4. K7c — Bao-KhoaLoi: bỏ `ConvertTo-Json -Compress |`; `New-Item -Path $Thu` thay `$Du`; bỏ tham số `($ly)` → ba SỐNG.
+5. K19 — thêm trước `return $khoa`: `Write-Warning $khoa` / `[Console]::WriteLine($khoa)` / dòng trần `$khoa` → SỐNG (danh sách đen cmdlet lọt; chỉ điểm này chạm tới khoá, nhưng là lỗ BÀI THỬ, mã không in khoá).
+6. K9 — đổi `-and -not $script:Tram.HasExited` thành `-and $script:Tram.HasExited` → SỐNG.
+7. Hồ sơ: chưa ghi kết quả npm test / --day-du / cong.js chay / soát lần cuối sau vòng sửa 2.
+Khoá: cả 6 điểm bài thử là lỗ trong bài thử; mã sản phẩm không in khoá và không sai hành vi. Đề xuất vòng sửa cuối: thêm ca + đột biến, KHÔNG đổi mã sản phẩm.
+NGHI NGỜ: Mo-Tram trả $null khi Doc-Khoa lỗi nên hẹn giờ không bật lại node (chủ ý, đã ghi Phát hiện; menu "Khoi dong lai tram" vẫn thử lại); biểu tượng đỏ còn vài giây sau khi sửa khoá và khởi động lại (nhẹ);
+gốc lỗi thật chưa chứng minh (nếu ký tự Trim không cắt thì A4 lộ); K0 không có đột biến riêng, một số mẫu đột biến dùng K(7a|10b) không ghim đúng ca.
+K5: không tìm thấy luồng hợp lệ bị chặn oan (CRLF cũ, khoá dán thừa dấu cách, 200 ký tự, cài lại khi khoa.txt có sẵn).
+K1 hồ sơ (nhẹ): tiêu đề bảng ghi "nay 46" (nay 54 → đã sửa thành 65); ke_hoach.md gọi ca "R-CRLF"/"R-LO" trong khi bài đặt tên R6–R8 (nhãn cũ).
+NGHIỆM THU: 7/9 · thiếu: A3 cổng cuối (ghi trang_thai sau vòng sửa — làm ở bước 11), A4 (CHƯA KIỂM, chấp nhận vì ghi rõ).
+CHƯA SOÁT ĐƯỢC: hành vi PowerShell 5.1 + DPAPI thật; cong.js chay.
+BÀI HỌC: K3 — PowerShell: hàm và biến phải có TRƯỚC chỗ gọi → ca so viTri(định nghĩa) < viTri(lần gọi đầu); chặn in khoá bằng danh sách đen cmdlet luôn lọt → dùng danh sách trắng dòng / đếm đúng N dòng chứa $khoa;
+lệnh con powershell.exe -File cần cờ riêng (-ExecutionPolicy Bypass); khi sửa lỗ soát báo, rà các đột biến cùng loại ("dời dòng", "bỏ tham số", "bỏ ConvertTo-Json") cho MỌI hàm mới thêm.
+```
+**Vòng sửa 3 (máy làm; lỗi còn lại chỉ ở BÀI THỬ — không đụng tiền / điểm / ví, không lộ khoá thật, không ngoài Phạm vi → luật 6.5: làm luôn, không gọi agent soát thêm):**
+KHÔNG đổi mã sản phẩm (`tram_in/*` giữ nguyên so với commit đã soát bảo mật 1fac2337 → không cần soát bảo mật lại). Bài thử thêm K4b (cờ `-NoProfile -ExecutionPolicy Bypass -File`), K6b (Doc-Khoa trước khối `-KiemKhoa`),
+K15b (`$Du` · `$TepTT` · hàm TRƯỚC lần gọi `Mo-Tram` đầu), K7d (chữ ký `($ly)`, `New-Item -Path $Du`, `ConvertTo-Json -Compress`), K9b (`-not $script:Tram.HasExited`), K19b (DANH SÁCH TRẮNG: đúng 4 dòng chứa `$khoa`
+trong thân Doc-Khoa). 11 đột biến mới (bảng trên) — dot_bien.py 65/65 BẮT, đối chứng XANH 44 · 0. Bằng chứng đỏ chạy lại trên gốc 27d9fa1: 44 ca, 15 đạt · 29 hỏng; `SỐ CA` 44.
+SOÁT LẦN CUỐI: chat soát thay

@@ -79,6 +79,27 @@ async function main() {
   ca('K19 thân Doc-Khoa không in / ghi gì ra ngoài (Write-Host · Write-Output · Out-File · Set-Content · Add-Content · echo) — khoá không lộ ra màn hình bộ cài hay tệp',
     !/Write-Host|Write-Output|Write-Error|Out-File|Set-Content|Add-Content|\becho\b/i.test(docKhoa), docKhoa);
   ca('K20 không đổi cách mã hoá (phiếu KHÔNG làm): khay.ps1 không dùng -AsPlainText / -Key / -SecureKey', !/-AsPlainText|-SecureKey|ConvertTo-SecureString[^\n]*-Key\b/.test(khay) && !/-AsPlainText|-SecureKey|-Key\b/.test(cmd));
+  // soát vòng 3 (K3): thứ tự trong tệp script (hàm / biến phải có TRƯỚC chỗ gọi), cờ của lệnh con, danh sách TRẮNG cho thân Doc-Khoa
+  ca('K4b lệnh đọc lại chạy khay.ps1 bằng "-NoProfile -ExecutionPolicy Bypass -File" (tiến trình con không thừa kế Bypass; Windows 10 mặc định chặn .ps1)',
+    /& powershell\.exe -NoProfile -ExecutionPolicy Bypass -File \(Join-Path \$d 'khay\.ps1'\) -KiemKhoa;/.test(cmd));
+  ca('K6b Doc-Khoa được định nghĩa TRƯỚC khối if ($KiemKhoa) (nếu không -KiemKhoa luôn thoát 1 và bộ cài không bao giờ xong)',
+    viTri(khay, 'function Doc-Khoa') < viTri(khay, 'if ($KiemKhoa)'));
+  const iMoDau = viTri(khay, '$Tram = Mo-Tram');
+  ca('K15b $Du · $TepTT · Bao-KhoaLoi · Mo-Tram được định nghĩa TRƯỚC lần gọi Mo-Tram đầu tiên',
+    viTri(khay, '$Du = Join-Path') < iMoDau && viTri(khay, '$TepTT = Join-Path') < iMoDau && viTri(khay, 'function Bao-KhoaLoi') < iMoDau && viTri(khay, 'function Mo-Tram') < iMoDau, iMoDau);
+  ca('K7d Bao-KhoaLoi: đúng chữ ký "($ly)", tạo ĐÚNG thư mục $Du, ghi JSON qua ConvertTo-Json -Compress (ô hẹn giờ đọc được; không thì biểu tượng đỏ không bao giờ hiện)',
+    /^function Bao-KhoaLoi\(\$ly\) \{/.test(baoLoi) && /New-Item -ItemType Directory -Force -Path \$Du \| Out-Null/.test(baoLoi) && /\$o \| ConvertTo-Json -Compress \| Set-Content -Path \$TepTT/.test(baoLoi), baoLoi);
+  ca('K9b Dung-Tram chỉ tắt tiến trình CÒN CHẠY: "$script:Tram -and -not $script:Tram.HasExited"', /\$script:Tram -and -not \$script:Tram\.HasExited/.test(dungTram), dungTram);
+  // danh sách trắng: các dòng chứa $khoa trong thân Doc-Khoa chỉ có đúng 4 dạng này — dòng trần / Write-Warning / [Console] / Tee-Object… đều làm số dòng lệch
+  const dongKhoaTrongHam = docKhoa.split('\n').map((d) => d.trim()).filter((d) => /\$khoa\b/.test(d));
+  const dangDuocPhep = [
+    (d) => d === '$khoa = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($an))',
+    (d) => d === '$khoa = $khoa.Trim()',
+    (d) => d.startsWith("if ($khoa -notmatch '^\\S{1,200}$') { throw '") && d.endsWith("' }"),
+    (d) => d === 'return $khoa',
+  ];
+  ca('K19b trong thân Doc-Khoa, các dòng có $khoa là ĐÚNG bốn dòng (gán từ DPAPI · Trim · kiểm mẫu · return) theo thứ tự — không dòng nào khác nhắc tới khoá',
+    dongKhoaTrongHam.length === 4 && dangDuocPhep.every((f, i) => f(dongKhoaTrongHam[i])), dongKhoaTrongHam);
   ca('K14 Doc-Khoa trả đúng $khoa (không phải bản mã, không để trống)', /\n  return \$khoa\n\}$/.test(docKhoa), docKhoa.slice(-120));
   ca('K15 trạng thái ghi đúng du_lieu/trang_thai.json (cùng tệp node và ô hẹn giờ đọc)', /\$TepTT = Join-Path \$Du 'trang_thai\.json'/.test(khay)
     && /\$Du = Join-Path \$Thu 'du_lieu'/.test(khay));
