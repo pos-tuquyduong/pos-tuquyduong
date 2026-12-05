@@ -64,5 +64,24 @@ Chạy trên GỐC 2149a78:
   node cong_cu/thu_QUET2b.js --client <nháp>/src_goc/client/src → 0 đạt · 26 hỏng (thoát 1) — có ✗ T12c · T12d · T12e · T12f · N4 · N5 · N8
 Kết quả trên code ĐÃ VÁ (6ec6d5e9): thu_QUET2.js 41 đạt · 0 hỏng · thu_QUET2b.js 36 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUET2.js: 41
-SỐ CA cong_cu/thu_QUET2b.js: 36
+SỐ CA cong_cu/thu_QUET2.js: 41   (bản vòng sửa 2 — số mới ở cuối file)
+SỐ CA cong_cu/thu_QUET2b.js: 36   (bản vòng sửa 2 — số mới ở cuối file)
+
+──────────────────────────────────────────────────────────────────────────────
+Vòng sửa 4 sau /ra-soat vòng 3 (05.12.2026, luật 6.5 — chỉ còn lỗi nhẹ) — thêm ca T17, T18 (máy chủ) · T12g, T14k, T14l, N9, N10 + N3/N5a/N6/N8 siết (quầy)
+
+Bản bài cuối: commit af31ceb8 (sau lần chạy đỏ đầu ở 0e575ee3 có hai chỉnh: hàm dựng nạp ảnh .png để vẽ được ManThu (7794ddb3); phép N3 cho
+phép chú thích cuối dòng — đã chạy lại đỏ bên dưới bằng bản cuối).
+Chạy trên code TRƯỚC vòng sửa 4 (client/src của 0e575ee3, git archive vào nháp):
+  node cong_cu/thu_QUET2b.js --client <nháp>/src_v3/client/src → 36 đạt · 5 hỏng — ✗ T12g (thiếu nhanTraLoi) · ✗ T14k · ✗ T14l (không có dòng Phí giao)
+       · ✗ N3 (nhánh 409 tự gán vcChon) · ✗ N10 (nhanVc không qua cổng chung)
+  node cong_cu/thu_QUET2.js (HEAD 0e575ee3) → 41 đạt · 2 hỏng — ✗ T17 (không phi_giao: tạm tính 50.000 − 5.000 ≠ tổng 70.000) · ✗ T18 (409 KHONG_CON_GIO cả hai)
+Chạy trên GỐC 2149a78:
+  node cong_cu/thu_QUET2.js --may-chu <nháp>/cay_goc/server   → 3 đạt · 40 hỏng (thoát 1) — có ✗ T17 · ✗ T18
+  node cong_cu/thu_QUET2b.js --client <nháp>/src_goc/client/src → 0 đạt · 30 hỏng (thoát 1)
+Kết quả trên code ĐÃ VÁ (af31ceb8): thu_QUET2.js 43 đạt · 0 hỏng · thu_QUET2b.js 41 đạt · 0 hỏng
+N9, N6, N5a, N8 (bản siết) xanh trên code trước vòng 4: chúng khoá chỗ nối ĐÃ ĐÚNG mà người soát làm hỏng được không bị bắt (m1, m3, m4, m6, m7) —
+bằng chứng là đột biến: BV-Q2-GD-NHAN-BAO-GIO, BV-Q2-GD-PHU-THUOC, BV-Q2-GD-LUOT-TANG, BV-Q2-GD-HOI-NGAY, VS-Q2-GD-HOI-QR đều BẮT.
+
+SỐ CA cong_cu/thu_QUET2.js: 43
+SỐ CA cong_cu/thu_QUET2b.js: 41

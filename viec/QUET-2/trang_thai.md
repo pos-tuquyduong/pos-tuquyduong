@@ -126,6 +126,8 @@ ca606fa QUET-2: ke hoach cho duyet + cau hoi (Pham vi CaiDat/ManKhach.jsx, cham 
   chủ + báo "Khách vừa đổi voucher" (lời không đúng hẳn nguyên nhân nhưng KHÔNG thu sai — nhân viên kiểm lại rồi bấm).
 - (soát vòng 2, chưa sửa) máy chủ mất dòng quầy (`pos_man_khach_quay`) trong lúc bán: hỏi nhịp báo chua_co_gio → báo giỏ 404 → lặp mỗi 1,5 s.
   Vô hại về tiền (chỉ tốn yêu cầu); quầy mở lại màn Bán hàng là hết.
+- (soát vòng 3, chưa sửa) công tắc "cho khách tự chọn" TẮT mà quầy chưa áp voucher nào → màn khách vào "Voucher đang áp" không có thẻ nào.
+  Chỉ trông lạ, không sai tiền.
 - Lựa chọn voucher giữ trong bộ nhớ của MỘT tiến trình máy chủ (Render một máy hiện nay). Chạy nhiều máy thì phải chuyển sang kho chung.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent general-purpose, 05.12.2026) — chép nguyên văn
@@ -441,3 +443,24 @@ BÀI HỌC:
   - "Máy chủ không còn trạng thái" có hai dạng: bị XOÁ và HẾT HẠN. Phải rà cả hai khi viết nhánh phục hồi.
   - Đường nhận danh sách từ máy chủ phải đi qua MỘT hàm có cổng lượt / số `lan`; không chỗ nào tự gán.
 - NGUYÊN TẮC (K3): ba vòng liền bị bắt cùng khuôn "dò chuỗi xanh oan". Trước khi báo xong việc có đồng bộ giao diện, người làm tự dựng ít nhất 5 đột biến ở phần nối và chạy thử.
+
+## Vòng sửa 4 (luật 6.5 — soát vòng 3 chỉ còn lỗi NHẸ; chat soát thay, không gọi agent soát nữa — 05.12.2026)
+- **Phần nối ở quầy xanh oan (K3, K4 cho bài thử):** MỘT cổng nhận danh sách máy chủ `nhanTraLoi` (tinh.js — lượt khách + số lan; `ep` cho 409 lúc
+  thu: máy chủ thắng nhưng VẪN qua cổng lượt) — `nhanVc` gọi nó, nhánh 409 trong `chayPhien` hết tự gán (bịt luôn NGHI NGỜ 1 của vòng 3).
+  Ca T12g. Chỗ nối khoá đúng dòng: N9 (báo giỏ nhận qua nhanVc + đủ 4 phụ thuộc), N10 (nhanVc qua cổng + `finally` báo lại giỏ), N8 (+ `luotVc.current++`),
+  N5a (+ `!qr`), N6 (+ `hoiNgay` sau khi chạm), N3 (409 qua nhanVc, không `setVcChon(d.`). Bảy đột biến người soát dựng (m1–m7) nay đều BẮT.
+  Bỏ lần báo thừa trong `nhaQr` (m8 — `!!qr` đã là phụ thuộc), bỏ import `nhanChonMayChu` không còn dùng ở BanHangMoi.
+- **Chạm chip mất khi giỏ máy chủ quá hạn mà còn (K4):** `lat` từ QUẦY lấy bản đang có + hồi sinh (nhân viên chạm = quầy còn sống); khách chạm vẫn
+  theo bản còn sống (màn khách đang rảnh). Chú thích BanHangMoi sửa: "máy chủ không còn giỏ (khởi động lại)". Ca T18.
+- **Đơn giao — các dòng cộng không ra tổng (K4):** `hien.phi_giao` = phí khách trả + phần voucher bù (dòng "Voucher giảm phí giao" trừ lại) →
+  tạm tính − giảm + phí giao = tổng. Hiện dòng "Phí giao" ở màn chọn voucher VÀ màn THU (màn thu thiếu từ trước — cùng khuôn). Ca T17, T14k, T14l.
+- KHÔNG sửa (ghi Phát hiện): công tắc tắt + chưa áp voucher → màn "Voucher đang áp" không thẻ (vòng 3 NGHI NGỜ, hiển thị, không sai tiền).
+- Đột biến mới: BV-Q2-GD-NHAN-BAO-GIO, BV-Q2-GD-PHU-THUOC, BV-Q2-GD-FINALLY, VS-Q2-GD-LUOT-BO, BV-Q2-GD-LUOT-TANG, BV-Q2-GD-HOI-NGAY, VS-Q2-GD-HOI-QR,
+  VS-Q2-GD-EP-BO, VS-Q2-GD-409-TU-GAN, BV-Q2-GD-NHAN-CONG, BV-Q2-GD-PHI-GIAO-CV, BV-Q2-GD-PHI-GIAO-THU, BV-Q2-PHI-GIAO, VS-Q2-PHI-GIAO-THU, BV-Q2-LAT-HET-HAN,
+  VS-Q2-LAT-HET-HAN-MAN. Không thêm đột biến "bỏ phần voucher bù trong phí giao" — T17 không có voucher giao nên sẽ SỐNG (ghi CHƯA KIỂM).
+- Kiểm: `thu_QUET2.js` 43/43 · `thu_QUET2b.js` 41/41 (gốc 3/43 và 0/30; trước vòng 4: 41/43 và 36/41 — `bang_chung_do.txt`) · `thu_MANKHACH1.js` 53/53 ·
+  `thu_VOUCHER2.js` 146/146 · `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 · `ban_mau_pos/chay_thu.sh` 186/186 · `dot_bien.py` đối chứng
+  xanh (43 + 41), **71/71 BẮT** · `client/dist` build lại (index-BeB33P-s.js).
+- Ca ↔ nghiệm thu thêm: A2 → T12g, T18, N9, N10, N6 · A4 → N10 (mở khoá sau thu hỏng), N3 · A5 → N8 (+ lượt) · A1 → T17, T14k, T14l.
+
+SOÁT LẦN CUỐI: chat soát thay
