@@ -620,3 +620,15 @@ Lần 1 (HEAD ce4a995e):
 ✗ CỔNG ĐỎ (CHẠY) — 2 lý do
 Xử lý (LUAT §6.7–6.9, không hỏi): chạy bản GỐC thu_DOISOAT1 trên code mới → ĐỎ (69 câu > trần 68) → bài sửa thường; thêm ca F3 (QUA-TANG-1 D1) đỏ trên gốc;
 ghi `SỐ CA` cho thu_DOISOAT1 (136) và thu_NDAPI1 (90) + bằng chứng đỏ trên gốc (bang_chung_do.txt mục 7).
+Lần 2 (HEAD 7fbb79b5, cây sạch):
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 147 ca ≠ 156 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+· CẢNH BÁO A16: `cong_cu/thu_QUATANG1.js` chạy trên gốc in 82 ca ≠ 118 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+(Hai cảnh báo: cả hai bài DỪNG SỚM trên gốc vì gốc chưa có bảng / cửa gift card — mục D / K của thu_QUATANG1 sập "no such table: pos_gift_card"; ca v33 của
+thu_HOPDONG_KH đỏ sớm — đã ghi ở bang_chung_do.txt mục 1–2.)
+- Báo cáo 7 mục ở trên: BÀI THỬ bổ sung thu_DOISOAT1 gốc 135/1 → HEAD 136/0, thu_NDAPI1 gốc 89/1 → HEAD 90/0. GIT: 7fbb79b5 QUA-TANG-1: cong chay lan 1 (A11, A16) …;
+  1e50bcdf QUA-TANG-1: thu_DOISOAT1 them ca khoi gift_card ….
+- Bài học thêm (BỎ): cổng `chay` lần đầu chỉ chạy ở cuối việc nên A11 / A16 của hai bài cũ sửa từ vòng đầu mới lộ — luật đã có (bước 4 dặn tự xét A11 / A16 trước khi hỏi);
+  máy bỏ sót khi sửa hai bài này ở vòng đầu. Không thêm luật mới.
+
+HEAD ĐÃ KIỂM: 7fbb79b5
