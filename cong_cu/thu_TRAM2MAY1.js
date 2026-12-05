@@ -237,7 +237,7 @@ async function main() {
   muc('[C] Màn Trạm in (A3)');
   await doan('C', async () => {
     const man = doc(path.join(CS, 'pages', 'TramIn', 'index.jsx'));
-    k('C1 màn Trạm in: dòng "Phiếu pha chế in ra máy bill" hiện CHỈ khi chọn 2 máy (cheDo === 2)', /\{cheDo === 2 && [^\n]*Phiếu pha chế in ra máy bill/.test(man), 'không thấy dòng gắn với cheDo === 2');
+    k('C1 màn Trạm in: dòng "Phiếu pha chế in ra máy bill" hiện CHỈ khi chọn 2 máy (cheDo === 2) — đúng MỘT dòng JSX nguyên vẹn (không nằm trong comment / display:none / && false)', /^ *\{cheDo === 2 && <div style=\{\{ marginTop: 6, fontSize: 14 \}\}>Phiếu pha chế in ra máy bill<\/div>\}$/m.test(man), 'không thấy dòng gắn với cheDo === 2');
     k('C2 màn Trạm in: ô địa chỉ máy phiếu pha chế vẫn chỉ ở 3 máy (không đổi)', /\{cheDo === 3 && oIp\('pc'/.test(man));
   });
 }

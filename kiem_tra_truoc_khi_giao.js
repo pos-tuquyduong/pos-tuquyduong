@@ -900,6 +900,7 @@ chayBaiThat('cong_cu/thu_P17.js');   // P17: hàng đợi in + khoá trạm (ch�
 chayBaiThat('tram_in/thu_tram.js');   // P17: trạm in Windows — byte ESC/POS / TSPL, trạng thái máy, chỉ gọi ra ngoài, trọn vòng với trình duyệt thật (không có → CHƯA KIỂM)
 chayBaiThat('cong_cu/thu_DANHGIA1.js');   // DANH-GIA-1: mời đánh giá Google (mặc định TẮT) — link Google, công tắc cần link, mời sau N giờ, 90 ngày / đã mở link không mời lại, thẻ tới "đã đánh giá", nhật ký chỉ chủ quán
 chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài được (mặc định 50 × 30, khe 2) — đọc / kiểm giới hạn, TSPL SIZE · GAP, hết số cứng 40 × 30 khắp client/src · tram_in · server
+chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.

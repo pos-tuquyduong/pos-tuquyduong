@@ -41,6 +41,9 @@ DOT_BIEN = [
   # ── màn Trạm in ──
   ('BV-DONG-CHU-BO', [(TI, DONG, "", 1)], r'✗ C1 '),
   ('VS-DONG-CHU-LUON-HIEN', [(TI, "{cheDo === 2 && <div style={{ marginTop: 6", "{true && <div style={{ marginTop: 6", 1)], r'✗ C1 '),
+  ('VS-DONG-CHU-TRONG-COMMENT', [(TI, "{cheDo === 2 && <div style={{ marginTop: 6", "// {cheDo === 2 && <div style={{ marginTop: 6", 1)], r'✗ C1 '),
+  ('VS-DONG-CHU-AN-DISPLAY-NONE', [(TI, "{cheDo === 2 && <div style={{ marginTop: 6, fontSize: 14 }}>", "{cheDo === 2 && <div style={{ display: 'none', marginTop: 6, fontSize: 14 }}>", 1)], r'✗ C1 '),
+  ('VS-DONG-CHU-LUON-FALSE', [(TI, "{cheDo === 2 && <div style={{ marginTop: 6", "{cheDo === 2 && false && <div style={{ marginTop: 6", 1)], r'✗ C1 '),
   ('VS-DONG-CHU-CHI-O-3-MAY', [(TI, "{cheDo === 2 && <div style={{ marginTop: 6", "{cheDo === 3 && <div style={{ marginTop: 6", 1)], r'✗ C1 '),
 ]
 
