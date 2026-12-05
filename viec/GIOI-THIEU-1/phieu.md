@@ -69,3 +69,9 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Số bước 055.
+
+## Chat POS bàn 46 duyệt kế hoạch (05.12.2026 08:40 — duyệt theo DUYET_TRUOC_10122026 + quyết định 10.11)
+- Q1 đơn đầu = đơn có tiền thật > 0 (đơn 0 đồng / chỉ nạp / chỉ thẻ / chỉ gift card không tính). Q2 như đề xuất (không phát bù). Q3 chỉ chủ quán đổi; quản lý chỉ xem. Q4 thưởng khi tiền về; không thu hồi.
+- DUYET_TRUOC_10122026.md nằm trong Project của chủ quán (không trong kho) — khung lấy từ phiếu là đúng.
+- Phát hiện "bảng tạo ở nang_cap/ không bị phép sao lưu soi": ghi đúng; bảng mới của 055 PHẢI khai sao lưu (backup.js) — bài thử có ca canh.
+- **GIAO DIỆN CHỜ MẪU:** làm máy chủ + bài thử + /api/kh trước; 4a / 4b / 4c chỉ code sau dòng `MẪU ĐÃ DUYỆT: GIOI-THIEU-1`.
