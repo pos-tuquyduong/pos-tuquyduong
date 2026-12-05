@@ -364,6 +364,15 @@ async function main() {
     const huy = (await doiSoat.tongHop(ngay, ngay)).gioi_thieu || {};
     k('D1b huỷ đơn đó → đã dùng và tiền giảm trở lại như trước (voucher trả về), đã phát giữ nguyên', h.status === 200 && huy.da_dung === truoc.da_dung
       && huy.tien_giam === truoc.tien_giam && huy.da_phat === sau.da_phat, `${moTa(h)} · ${JSON.stringify(huy)}`);
+    // Dữ liệu cũ: đơn đã huỷ mà voucher còn gắn đơn (đường huỷ trước khi trả voucher theo grant) → KHÔNG tính "đã dùng" (cùng vị từ Q19).
+    const s2 = await duocMoi(Rk);
+    const v2 = await mot("SELECT code FROM pos_voucher_grants WHERE customer_phone = ? AND nguon = 'gioi_thieu'", [s2]);
+    const d2 = await ban(s2, { cash_amount: 11000, vouchers: [v2?.code] });
+    const coDung = (await doiSoat.tongHop(ngay, ngay)).gioi_thieu || {};
+    await db.run("UPDATE pos_orders SET status = 'cancelled' WHERE id = ?", [d2.order?.id]);
+    const cu = (await doiSoat.tongHop(ngay, ngay)).gioi_thieu || {};
+    k('D1c dữ liệu cũ: đơn đã huỷ còn gắn voucher → bớt khỏi "đã dùng" và tiền giảm', d2.status === 200 && coDung.da_dung - cu.da_dung === 1
+      && coDung.tien_giam - cu.tien_giam === 10000, `${moTa(d2)} · ${JSON.stringify(coDung)} → ${JSON.stringify(cu)}`);
   });
 
   console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);

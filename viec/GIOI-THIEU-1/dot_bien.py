@@ -60,7 +60,7 @@ DOT_BIEN = [
                           'return { ma: await layMa(phone), da_moi: await daMoi(phone), da_thuong_thang', 1)], r'✗ C1c ', 'GT1'),
   # ── D1 đối soát ──
   ('VS-doisoat-tinh-don-huy', [(DS, "WHERE g.nguon = 'gioi_thieu' AND o.status = 'completed'\n        AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_dung",
-                                "WHERE g.nguon = 'gioi_thieu'\n        AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_dung", 1)], r'✗ D1b ', 'GT1'),
+                                "WHERE g.nguon = 'gioi_thieu'\n        AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_dung", 1)], r'✗ D1c ', 'GT1'),
   ('BV-doisoat-tien-giam', [(DS, 'tien_giam: so(vc[0].gt_giam)', 'tien_giam: 0', 1)], r'✗ D1a ', 'GT1'),
 ]
 
