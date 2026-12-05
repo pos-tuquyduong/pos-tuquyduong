@@ -116,7 +116,11 @@ async function phanMan() {
   // ════════ B1 · docSoLuong (thuần) ════════
   muc('B1 · docSoLuong — bảng ca (số mong đợi tính tay, đơn vị HIỆN)');
   let SL;
-  try { SL = await dung('utils/soLuong.js'); } catch (e) { sap('B1 dựng utils/soLuong.js', e); return; }
+  try { SL = await dung('utils/soLuong.js'); } catch (e) {   // chưa có file → từng ca vẫn chạy (đỏ riêng), các phần màn sau vẫn chạy
+    sap('B1 dựng utils/soLuong.js', e);
+    const hong2 = () => { throw new Error('không có utils/soLuong.js'); };
+    SL = { docSoLuong: hong2, soViet: hong2, hienLai: hong2 };
+  }
   const { docSoLuong, soViet, hienLai } = SL;
   const BANG = [
     ['B1-01', '10kg', G, 10000], ['B1-02', '1,5 kg', G, 1500], ['B1-03', '250', G, 250], ['B1-04', '250g', G, 250], ['B1-05', '2l', ML, 2000],
