@@ -22,7 +22,7 @@ Kết quả trên GỐC: 3 đạt · 34 hỏng (thoát 1)
 
 Kết quả trên code ĐÃ VÁ: 37 đạt · 0 hỏng — chạy lặp 3 lần liền: 37/37 cả 3 (T4 chạy đua, T16 nhịp 300 ms không thất thường).
 
-SỐ CA cong_cu/thu_QUET2.js: 37
+SỐ CA cong_cu/thu_QUET2.js: 37   (bản lượt 2–3 — xem số mới ở cuối file)
 
 ──────────────────────────────────────────────────────────────────────────────
 Lượt 3 (giao diện, sau khi chủ quán duyệt mẫu 05.12 11:08)
@@ -36,4 +36,18 @@ Kết quả trên GỐC: 0 đạt · 15 hỏng (thoát 1)
   ✗ N1 · N1a · N2 · N3 · N4 · N5 · N6 · N7 — chỗ nối chưa có
 Kết quả trên code ĐÃ VÁ: 25 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUET2b.js: 25
+SỐ CA cong_cu/thu_QUET2b.js: 25   (bản lượt 3 — xem số mới ở cuối file)
+
+──────────────────────────────────────────────────────────────────────────────
+Vòng sửa 1 sau /ra-soat (05.12.2026) — thêm ca T7c, T15d, T10a (máy chủ) · T15e, T15f, T15g, T10b, N5a, N1b + N3 viết lại (quầy)
+
+Bản bài cuối: commit f10de2d1. Chạy trên code TRƯỚC vòng sửa (HEAD 063ed666 = code của 0a9c45fe):
+  thu_QUET2.js: 37 đạt · 3 hỏng — ✗ T15d (HTTP 200 ok — [V1,V1] khớp [V1,V3]) · ✗ T7c ("Mã NJTDK9" ở màn thu + màn chọn) · ✗ T10a (không có chua_co_gio)
+  thu_QUET2b.js: ✗ T15e · T15f · T15g · T10b (thiếu hàm) · ✗ N5a · ✗ N1b · ✗ N3 (chưa có canChotVoucher / xetChotVoucher)
+Chạy trên GỐC 2149a78 (cây gốc trong nháp):
+  node cong_cu/thu_QUET2.js --may-chu <nháp>/cay_goc/server   → 3 đạt · 37 hỏng (thoát 1) — có ✗ T7c ([]), ✗ T15d (HTTP 404), ✗ T10a ({})
+  node cong_cu/thu_QUET2b.js --client <nháp>/src_goc/client/src → 0 đạt · 21 hỏng (thoát 1) — có ✗ T15e · T15f · T15g · T10b · N3 · N5a · N1b
+Kết quả trên code ĐÃ VÁ (f10de2d1): thu_QUET2.js 40 đạt · 0 hỏng · thu_QUET2b.js 31 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_QUET2.js: 40
+SỐ CA cong_cu/thu_QUET2b.js: 31

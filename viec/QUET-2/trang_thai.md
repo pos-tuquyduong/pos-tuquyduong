@@ -118,7 +118,13 @@ ca606fa QUET-2: ke hoach cho duyet + cau hoi (Pham vi CaiDat/ManKhach.jsx, cham 
   phiên → phiên chuyển khoản GIỮ voucher của chính nó (Q16, `voucherDangGiu`) → tính lại thấy "voucher đang bị giữ" → tổng lệch → bỏ danh sách,
   màn khách chỉ còn tổng). Đã sửa trong việc này (cùng file, cần cho câu 4): truyền `id` + `taoLuc` như lúc chốt (`giuCho.js:172`). Bài: T7a;
   đột biến BV-Q2-PHIEN-GIU.
-- Phiếu thiếu dòng `MẪU ĐÃ DUYỆT: QUET-2` dù chủ quán đã duyệt mẫu 05.12 11:08 (báo trong phiên máy) — chat ghi vào phiếu.
+- Phiếu thiếu dòng `MẪU ĐÃ DUYỆT: QUET-2` dù chủ quán đã duyệt mẫu 05.12 11:08 (báo trong phiên máy) — chat ghi vào phiếu TRƯỚC khi Merge;
+  chủ quán so màn thật với mẫu đã duyệt (mẫu không nằm trong kho, máy không so được).
+- (soát vòng 1, chưa sửa) `baoGio` nhánh khách mới có `await layVoucherKhach` trước khi đặt S: bấm thu đúng trong khe đó thì chot trả ok mà
+  không khoá — khe rất hẹp (thu cần giá máy chủ của giỏ mới, cũng sau cùng độ trễ), chưa dựng được ca.
+- (soát vòng 1, chưa sửa) chạm chip lúc MẤT MẠNG mà máy chủ vẫn giữ giỏ: quầy lật tại chỗ → lệch; bấm thu nhận 409, quầy chép danh sách máy
+  chủ + báo "Khách vừa đổi voucher" (lời không đúng hẳn nguyên nhân nhưng KHÔNG thu sai — nhân viên kiểm lại rồi bấm).
+- Lựa chọn voucher giữ trong bộ nhớ của MỘT tiến trình máy chủ (Render một máy hiện nay). Chạy nhiều máy thì phải chuyển sang kho chung.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent general-purpose, 05.12.2026) — chép nguyên văn
 
@@ -184,3 +190,21 @@ BÀI HỌC:
   - Hành vi quầy quyết định tiền hay khoá (chot, lật) phải nằm trong hàm thuần có bài thử, cấm khoá bằng dò chuỗi. Đột biến phải gồm loại "vô hiệu điều kiện" (`false &&`), không chỉ "xoá lời gọi".
 - NGUYÊN TẮC (K1): câu trong Câu hỏi gửi chủ quán mô tả hành vi tương lai ("quầy tự đẩy lại") là một lời hứa. Sau khi code xong phải đối chiếu lại câu đó với code, sai thì báo lại chủ quán.
 - NGUYÊN TẮC (quy trình): cổng dòng chữ trong phiếu (`MẪU ĐÃ DUYỆT`) không được thay bằng lời báo trong phiên. Thiếu dòng thì dừng phần đó, hoặc ghi rõ là đang chờ chat ghi vào phiếu trước khi Merge.
+
+## Vòng sửa 1 (sau soát vòng 1 — 05.12.2026)
+- **Lộ mã voucher qua ô mã (K4, câu 4):** `server/utils/manKhach.js` `dungTuThan` — `discount_code` là mã có trong `pos_voucher_grants` → dòng giảm
+  dựng bằng `tenDongVoucher` ("Voucher giảm 5.000đ"), mã khuyến mãi chung vẫn "Mã <MÃ>" như cũ. Ca T7c (màn THU + màn chọn voucher).
+- **Câu 3 trong hồ sơ sai so với code (K1):** nay code làm ĐÚNG câu chủ quán đã duyệt: `hoiChon` không có giỏ → `chua_co_gio: true`;
+  quầy hỏi nhịp thấy dấu đó (`canBaoLaiGio`, tinh.js) → báo lại giỏ (kèm voucher quầy đang giữ) trong ≤ 1,5 s; chạm chip nhận KHONG_CON_GIO
+  cũng báo lại giỏ. Không hỏi nhịp với giỏ nạp (không thì báo / hỏi vòng tròn). Ca T10a (máy chủ), T10b + N5a (quầy).
+- **N3 xanh oan (K3):** quyết định lúc bấm thu tách thành hàm thuần `canChotVoucher` + `xetChotVoucher` (tinh.js); `chayPhien` chỉ nối.
+  409 nay mang thêm `ly_do` (api.js `err.ly_do`) → quầy hiện lý do voucher bị bỏ. Ca T15e–T15g + N3 viết lại (khoá cả `if (d)`), N1b.
+  Đột biến của người soát (`if (false && d)`) nay BẮT: VS-Q2-GD-CHOT-VO-HIEU.
+- **Nghi ngờ manKhach.js:301 (so độ dài + includes):** đổi sang so bằng tập. Ca T15d ([V1, V1] với [V1, V3] → 409).
+- KHÔNG sửa (ghi Phát hiện): khe `await layVoucherKhach` trong `baoGio` · lật chip lúc mất mạng khi S còn sống · `RegExp` bỏ mã · truy vấn thêm
+  trong `tenDongVoucher` (cần sửa orders.js — ngoài Phạm vi).
+- Đột biến mới: VS-Q2-CHOT-TRUNG, BV-Q2-O-MA, VS-Q2-O-MA-LO-MA, BV-Q2-CHUA-CO-GIO, VS-Q2-GD-CHOT-VO-HIEU, BV-Q2-GD-CHOT-DUNG, VS-Q2-GD-CHOT-CHAN-BAN,
+  VS-Q2-GD-CHOT-NAP, BV-Q2-GD-BAO-LAI, VS-Q2-GD-HOI-NAP (BV-Q2-GD-CHOT, BV-Q2-CHOT-SO-SANH, VS-Q2-CHOT-HOA-THUONG đổi neo theo code mới).
+- Kiểm: `thu_QUET2.js` 40/40 · `thu_QUET2b.js` 31/31 (gốc 3/40 và 0/21 — `bang_chung_do.txt`) · `thu_MANKHACH1.js` 53/53 · `thu_VOUCHER2.js` 146/146 ·
+  `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 · `ban_mau_pos/chay_thu.sh` 186/186 · `dot_bien.py` đối chứng xanh, **46/46 BẮT** · `client/dist` build lại.
+- Ca ↔ nghiệm thu thêm: A2 → T10a, T10b, N5a · A4 → T15d, T15e, T15f, T15g, N3 · câu 4 → T7c.
