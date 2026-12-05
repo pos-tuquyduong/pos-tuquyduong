@@ -5,7 +5,7 @@
  * Màn chỉ chọn cách — máy chủ tính, giữ và chốt tiền (BanHangMoi → phiên). Nút thu CHỈ sáng khi có số máy chủ cho đúng giỏ này (`coSo`).
  */
 import { useState } from 'react';
-import { conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, traLai } from './tinh';
+import { KHONG_TRU_GIFT, conThieu, danhSachTo, duDuoc, lyDoKhongTru, nhanhNutThu, nutThuSang, traLai } from './tinh';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const PHIM = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '000', '0', '⌫'];
@@ -15,11 +15,11 @@ const Ic = ({ children }) => <svg width="18" height="18" viewBox="0 0 24 24" fil
 const IconTien = () => <Ic><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></Ic>;
 const IconQr = () => <Ic><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" /><path d="M14 14h2.5v2.5M20.5 14v6.5H14v-3" /></Ic>;
 
-export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDung, cachTra, onCachTra, cachConLai, onCachConLai, laNap, laThe, dungMe, onDungMe, dangGui, onThu }) {
+export default function ThuTien({ coSo, tong, phaiTra, khach, soDuDung, soDuMeDung, cachTra, onCachTra, cachConLai, onCachConLai, laNap, laThe, laGift, dungMe, onDungMe, dangGui, onThu }) {
   const [dua, setDua] = useState(0);
   const [moPhim, setMoPhim] = useState(false);
 
-  const lyDoMo = lyDoKhongTru({ khach, laNap, laThe });
+  const lyDoMo = laGift ? KHONG_TRU_GIFT : lyDoKhongTru({ khach, laNap, laThe });
   const trongTK = cachTra === 'tai_khoan' && !lyDoMo;          // đang ở chế độ trừ tài khoản
   const cach = trongTK ? cachConLai : (cachTra === 'chuyen_khoan' ? 'chuyen_khoan' : 'tien_mat');   // cách trả phần tiền thật
   const coMe = (khach?.parent_balance || 0) > 0;
