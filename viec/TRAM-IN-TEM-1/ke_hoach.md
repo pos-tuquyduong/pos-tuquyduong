@@ -1,6 +1,6 @@
 # TRAM-IN-TEM-1 — kế hoạch (máy soạn 05.12.2026, nhánh viec/TRAM-IN-TEM-1)
 
-Mọi dòng "đã đọc" dưới đây là code thật đọc trong lượt này. **Kế hoạch đang DỪNG ở `## Câu hỏi` của `trang_thai.md`** (Phạm vi thiếu file bắt buộc).
+Mọi dòng "đã đọc" dưới đây là code thật đọc trong lượt này. Câu hỏi về Phạm vi đã được chủ quán trả lời (thêm `InPhieu.jsx` + `InvoiceSettings.jsx`, ô nằm ở Cài đặt hoá đơn) — xem cuối `phieu.md`; kế hoạch dưới đây là bản ĐÃ làm.
 
 ## 1. Chỗ cứng 40 × 30 đã tìm ra (grep `temRong|temCao|40x30|40 mm|rongMm|khoangMm` khắp client/src · server · tram_in · cong_cu)
 
@@ -35,7 +35,7 @@ không thêm đường dẫn nào, không bước 066, không file ngoài Phạm
 | `client/src/pages/TramIn/index.jsx` | một dòng "Khổ tem: R × C mm · sửa ở Cài đặt hoá đơn" (đọc `/settings`) | +8 |
 | `tram_in/thu_tram.js` + bài mới `cong_cu/thu_TRAMINTEM1.js` + 3 bài cũ | xem mục 3 | ~+110 |
 
-Trạm không cần số riêng từ máy chủ: lệnh đã mang `du_lieu.settings`, trang vẽ (Edge) tự đọc khổ ra số chấm, và `may_in.js` suy `SIZE` từ chính số chấm của ảnh → MỘT nguồn, không hai bản hằng số CJS / ESM.
+Trạm không cần số riêng từ máy chủ: lệnh đã mang `du_lieu.settings`, trang vẽ (Edge) tự đọc khổ ra số chấm, và `may_in.js` suy `SIZE` từ chính số chấm của ảnh → khổ chỉ có MỘT nguồn (`invoice_print_set`); riêng hệ số 8 chấm/mm có hai bản (`VeTrang.jsx` và `may_in.js`, chú thích trỏ nhau) — xem Phát hiện 6 ở `trang_thai.md`.
 Máy chủ KHÔNG đổi (đọc `invoice_print_set` như cũ). Ghi `invoice_print_set` đi qua `PUT /settings` của `routes/settings.js` — file ngoài Phạm vi nên máy chủ không từ chối thẳng số xấu; bù lại MỌI đường đọc (quầy · trạm · trình duyệt) kẹp số ngoài giới hạn về mặc định → số xấu vô hại. Ghi `## Phát hiện`.
 
 ## 3. Ca thử ↔ Nghiệm thu
@@ -45,16 +45,16 @@ Máy chủ KHÔNG đổi (đọc `invoice_print_set` như cũ). Ghi `invoice_pri
 | A1 một chỗ sửa | `InvoiceSettings.jsx` có 3 ô khổ tem + gọi `kiemKhoTem` trước khi gửi; KHÔNG còn `KHO_TEM`; `TramIn/index.jsx` không có ô nhập khổ, chỉ dòng chỉ xem | tĩnh |
 | A2 mặc định / dữ liệu cũ | `docBoIn({})` tem 50/30/2 · khổ cũ `kho:'40x30'` không rong → 50/30/2 · số hỏng / ngoài giới hạn / chuỗi → từng trường về mặc định · chuỗi số "55" nhận | [C] |
 | A2 TSPL | `tsplTem` 400×240 → `SIZE 50 mm,30 mm` · `GAP 2 mm`; 480×320 khe 3 → `SIZE 60 mm,40 mm` · `GAP 3 mm`; không `khe` → 2; `khe` 0 → `GAP 0 mm`; BITMAP 50 byte/hàng | [T] + `thu_tram.js` M6 |
-| A2 khung vẽ | chạy thật trong Edge: lệnh tem mặc định → ảnh 400 × 240 chấm (50 byte × 240 hàng); lệnh cài 60 × 40 × 3 → 480 × 320, `SIZE 60 mm,40 mm`, `GAP 3 mm` | `thu_tram.js` E5, E5b |
+| A2 khung vẽ | chạy thật trong Edge: lệnh tem mặc định → ảnh 400 × 240 chấm (50 byte × 240 hàng); lệnh cài 60 × 40 × 3 → 480 × 320, `SIZE 60 mm,40 mm`, `GAP 3 mm` | `thu_tram.js` E5, E13 |
 | A3 trình duyệt | `dungBoIn` tem mang `rong/cao` và `viec.kho = "RxC"`; grep `client/src` không còn `40x30` · `40mm` · `29.5mm` · `temRong`; `Tem` đọc `t.rong` / `t.cao`; `taiLieuIn` suy `@page` từ "RxC" | [A] + tĩnh |
 | A4 | `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` | cuối việc |
 | A5 | thử tay chủ quán (cuộn tem thật, âm bản TSPL) | CHƯA KIỂM |
 
-Bài cũ đổi vì hành vi chủ quán duyệt: `thu_P16.js` C24, C25, D8 · `thu_KHOIN1.js` B0, D1, D3 · `thu_KHQUAY2.js` B1, C1 (khoá `KHO_TEM ['40x30']` / `tem.kho '40x30'`) · `thu_tram.js` M6, E5.
+Bài cũ đổi vì hành vi chủ quán duyệt: `thu_P16.js` C24, C25, D8 · `thu_KHOIN1.js` D1, D3 · `thu_KHQUAY2.js` C1 (khoá `KHO_TEM ['40x30']` / `tem.kho '40x30'`) · `thu_tram.js` M6, E5.
 Mỗi bài cũ: chạy bản GỐC trên code mới (luật §6.9) để xếp đúng "bài sửa thường" hay "bài cũ sửa".
 
 ## 4. Đường song song / K4 cần canh
 - Mọi chỗ ghi `pos_settings` khoá `invoice_%`: `routes/settings.js` PUT (quản lý cũng ghi được khoá lạ) → `docKhoTem` / bản máy chủ **tự kẹp** về mặc định khi ngoài giới hạn, không tin giá trị lưu.
-- Hai bản hằng số (máy chủ CJS · quầy ESM): một bài thử đọc cả hai file, so bằng.
+- (Bản kế hoạch đầu có hai bản hằng số máy chủ CJS · quầy ESM — ĐÃ BỎ khi chuyển ô sang Cài đặt hoá đơn, không còn phần máy chủ.)
 - Mọi chỗ gọi `tsplTem` / `tsplLenh` / `gui` (tram_in.js:73 `M.gui`, thu_tram.js M6 / N / E): đối số khổ có mặc định → lời gọi cũ không đổi dạng (K6 bổ sung 11.11).
-- Đột biến (`dot_bien.py`): `VS-` kẹp sai biên (≤ thành <), `BV-` quay lại `rongMm: 40` cứng, `BV-` bỏ `kho_tem` khỏi `cau_hinh`, `BV-` `Tem` quay lại `40mm`, `VS-` nhân 8 thành nhân 7.
+- Đột biến (`dot_bien.py`): `VS-` kẹp sai biên (≤ thành <), `BV-` quay lại `rongMm: 40` cứng, (bản đầu có `BV-` bỏ `kho_tem` khỏi `cau_hinh` — đã bỏ cùng phần máy chủ), `BV-` `Tem` quay lại `40mm`, `VS-` nhân 8 thành nhân 7.

@@ -16,14 +16,14 @@ d1918172 PHIEU: TRAM-IN-TEM-1 — kho tem cai duoc, mac dinh 50x30 (cuon tem chu
 ## Đã làm (dạng lưu chọn)
 Phiếu cho "MỘT khoá `invoice_tem_kho`, hoặc dạng máy chọn — ghi rõ trong kế hoạch". Máy chọn: **ba trường `rong · cao · khe` (mm, số nguyên) nằm trong mục `tem` của khoá `invoice_print_set` có sẵn**, không thêm khoá mới.
 Lý do: nút Lưu, đọc lại, Xem trước, đường trình duyệt (`InvoicePrint.jsx:174`) và trạm (`hangDoiIn.js:118` đưa mọi khoá `invoice_%` vào `du_lieu.settings` của lệnh) đều đã đi qua khoá này → không thêm đường dẫn nào, không bước 066, máy chủ không đổi dòng nào.
-Trạm không nhận số riêng: trang vẽ (Edge) đọc khổ từ `settings` của lệnh, ra ảnh `rộng × 8` × `cao × 8` chấm kèm `khe`; `may_in.js` suy `SIZE` từ chính số chấm (÷ 8) và `GAP` từ `khe` → MỘT nguồn sự thật, không có hai bản hằng số.
+Trạm không nhận số riêng: trang vẽ (Edge) đọc khổ từ `settings` của lệnh, ra ảnh `rộng × 8` × `cao × 8` chấm kèm `khe`; `may_in.js` suy `SIZE` từ chính số chấm (÷ 8) và `GAP` từ `khe` → khổ chỉ có MỘT nguồn sự thật; riêng hệ số 8 chấm/mm có hai bản (xem Phát hiện 6).
 
 | Nghiệm thu | Bằng chứng |
 |---|---|
 | A1 ô khổ tem, mặc định 50 × 30 × 2, giới hạn rộng 20–110 / cao 15–100 / khe 0–10, số nguyên, sai → lời | `InvoiceSettings.jsx` (3 ô số thay ô "Khổ" của tem; `handleSave` gọi `kiemKhoTem` rồi mới gửi) · ca K1–K8 (từng biên ngay trên + ngay dưới) · S6, S6b, S6c. **Theo trả lời của chủ quán, ô nằm ở Cài đặt hoá đơn, KHÔNG ở màn Trạm in** (màn Trạm in chỉ có dòng chỉ xem — S7). Lời báo là lời của quầy (`baoLoi`), không phải lời máy chủ: xem Phát hiện 1. |
 | A2 lưu một chỗ, trạm dùng cho `SIZE` / `GAP` và khung vẽ (mm × 8); dữ liệu cũ → 50 × 30 × 2 | C1–C16 (mặc định, dữ liệu cũ `kho:"40x30"` không số, JSON hỏng, từng biên của ba trường, chuỗi "55", số lẻ, rác, khe 0) · T1–T7 (TSPL) · `thu_tram.js` M6, E5 (50 byte × 240 hàng qua trình duyệt thật), **E13 (cài 60 × 40 × 3 → `SIZE 60 mm,40 mm`, `GAP 3 mm`, ảnh 480 × 320, mỗi ly một tem, có chữ)** |
 | A3 đường trình duyệt cùng khổ, hết 40×30 / 40 mm khắp client/src | A1–A7 (`dungBoIn` mang `rong/cao`, `viec.kho = "RxC"`, `khoGiayTem`) · S1 (grep cả `client/src`), S2 (`tram_in`), S3 (`server`), S4, S4b (`@page` + lề 0) |
-| A4 bài thử mới ĐỎ trên gốc; `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` ĐẠT | xem mục "Bài thử" và các dòng cuối file |
+| A4 bài thử mới ĐỎ trên gốc; `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` ĐẠT | xem mục "Bài thử", mục "Soát độc lập" và các dòng cuối file (kết quả `cong.js chay` ghi ở đó) |
 | A5 thử tay chủ quán | **CHƯA KIỂM** — xem báo cáo |
 
 ## Bài thử
@@ -63,6 +63,27 @@ Giới hạn của bộ đột biến (ghi thẳng): các ca S4–S9 là dò chu
 3. `tram_in/may_in.js` `TSPL_BIT_DEN` vẫn "CHƯA thử trên Q361U thật" — tem 50 × 30 trên cuộn thật là lần thử đầu, A5 cũng là bài kiểm âm bản.
 4. Chữ trên tem giữ nguyên cỡ (đúng "KHÔNG đổi nội dung tem"): tem rộng hơn thì chỉ thêm chỗ trống; dòng quá dài vẫn bị cắt ở 40 ký tự (`TEM_TOI_DA_KY_TU`, DAC_TA mục 4 "chưa in thử tem thật").
 5. `InPhieu.jsx` giữ chừa mép 0,5 mm ở chiều cao (trước đây `29.5mm` cho khổ 30) thành hằng `CHUA_MEP_TEM_MM` — chưa biết có cần trên máy Q361U thật không (A5).
+
+6. **Hệ số 8 chấm/mm có hai bản** — `CHAM_MOI_MM` ở trang vẽ của trạm (`VeTrang.jsx:23`) và ở chương trình trạm (`may_in.js:14`), chú thích trỏ nhau. Một bản đổi mà bản kia không thì `SIZE` lệch; chỉ S5b + T1/T2 từng bản và bài chạy trình duyệt E5/E13 canh. Cách gọn hơn cho việc sau: trang vẽ chuyển luôn `rongMm/caoMm` qua ảnh để `tsplTem` khỏi chia 8.
+7. **Tờ tem vẽ có đủ bề rộng không — bài thử chưa ĐO.** `thu_tram.js` E5/E13 đếm byte + có chữ; `mot()` ép ảnh về `rong × cao` nên nếu `Tem` (`InPhieu.jsx:45`) quên đổi khổ thì trạm chụp rồi kéo giãn mà E13 vẫn xanh. Hiện chỉ S1/S4 (dò chuỗi) canh. Đề xuất việc sau: `ve.js` trả `v.w` cho bài thử, so `≈ rộng_mm × 3,78`. Ghi vào CHƯA KIỂM.
+8. **Bản mẫu giao diện (thư mục `ban_mau_pos`, file html, dòng 223, 294, 784) còn ghi "tem 40×30"** — bản vẽ đã chốt, sửa phải hỏi chủ quán, ngoài Phạm vi. Sổ việc cũng còn ghi "máy tem 40x30" (lịch sử do chủ quán ghi).
+9. **Lưu thừa `tem.kho`.** `InvoiceSettings.jsx:663` giữ `boIn.tem.kho` lúc nạp trang → JSON lưu có thể là `{rong:60,cao:40,khe:3,kho:"50x30"}` (tự mâu thuẫn). Vô hại hôm nay vì `docKhoTem` (`inPhieu.js:30-35`) bỏ qua `kho` lưu và tính lại; ai đọc thẳng `tem.kho` thô sau này sẽ sai. Đề xuất: bỏ `kho` khi lưu.
+10. **Giao nhận — CÀI LẠI TRẠM sau khi đưa bản mới lên.** Trạm Windows chép các file chương trình trạm MỘT lần lúc cài (`tram_in/cai_tram_in.cmd:20`). Trang vẽ mới (dist) + `may_in.js` cũ (SIZE cứng 40×30) cho ảnh 400 × 240 → tem sai. Bạn cần chạy lại bước cài trạm sau khi quầy chạy bản mới.
+11. Khe = 0 → `GAP 0 mm,0 mm` (giấy liên tục, không dò khe): cuộn decal có khe mà nhập 0 sẽ ra lệch. Trần rộng 110 mm (880 chấm) có thể vượt bề rộng in của Q361U (chưa kiểm). Quầy mở lâu chưa tải lại trang rồi lưu Cài đặt hoá đơn từ bản cũ sẽ ghi `tem` kiểu cũ → về 50 × 30 × 2 (im lặng, xác suất thấp). Quán còn cuộn 40 × 30 phải nhập 40 / 30 / 2 trong Cài đặt hoá đơn.
+
+## Soát độc lập (/ra-soat)
+Người soát độc lập (subagent) trả về: **ĐẠT (có điều kiện: ghi/sửa 3 chỗ hồ sơ) — không thấy lỗi mã gây sai in hay chặn oan luồng hợp lệ.** Đã chạy lại: thu_TRAMINTEM1 70/70 · thu_tram 32/32 · thu_P16 90 · thu_KHOIN1 69 · thu_KHQUAY2 55 · `--day-du` PASS 170 · dot_bien --cay-goc ĐỎ (9 đạt/61 hỏng) · dot_bien 52/52 BẮT.
+- LỖI 1 (A4 chưa có kết quả `cong.js chay`) → ghi ở "Cổng chạy" cuối file.
+- LỖI 2 (ke_hoach.md lệch code: DỪNG ở Câu hỏi, E5b, B0/B1, hai bản hằng số CJS/ESM, `kho_tem`) → ĐÃ SỬA trong ke_hoach.md.
+- LỖI 3 (câu "không có hai bản hằng số" sai) → ĐÃ SỬA, thêm Phát hiện 6.
+- LỖI 4 (bài thử chưa đo bề rộng thật của tờ tem — K3) → Phát hiện 7, CHƯA KIỂM (không đổi mã trong vòng này).
+- LỖI 5 (lưu thừa `tem.kho`) → Phát hiện 9 (vô hại hôm nay).
+- LỖI 6 (bản mẫu giao diện còn "40×30") → Phát hiện 8.
+- NGHI NGỜ: cài lại trạm sau deploy (→ Phát hiện 10); khe 0 / trần 110 mm / tab cũ (→ Phát hiện 11); `docKhoTem` kẹp từng trường nên lưu thẳng API `{rong:120,cao:40}` ra 50×40 (chấp nhận, ô nhập chặn từ đầu).
+- NGHIỆM THU: 7/9 có bằng chứng · thiếu A4 (cong.js chay — ghi ở cuối) và A5 (chủ quán thử tay, đã khai CHƯA KIỂM).
+- Ngân sách: mã ~83 dòng thêm (≈ ngân sách 80); bài thử ≈ 190 dòng (vượt ~120, chưa kể dot_bien.py 214 dòng theo thông lệ kho). Người soát đề xuất gọn hơn: `docKhoTem` dùng lại `loai()` cho bat/ban; không đổi trong vòng này.
+- BÀI HỌC đề xuất: KHOÁ — trạm "ép về khổ cố định rồi chụp" thì bài thử phải ĐO kích thước thật, không chỉ đếm byte; KHOÁ — đổi giao thức giữa trang vẽ và chương trình trạm phải kèm dòng "cài lại trạm" (K7 giao nhận); NGUYÊN TẮC — đổi thiết kế giữa chừng thì rà lại cả ke_hoach.md (K4 áp cho hồ sơ); NGUYÊN TẮC — dữ liệu suy ra (`kho` "RxC") không lưu chung với nguồn của nó.
+Không có vòng sửa mã nào (soát ĐẠT) → không cần vòng soát lần hai.
 
 ## Bài học
 (chưa tới bước 11)
