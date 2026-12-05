@@ -50,7 +50,24 @@
 | users.js vaiTroQuanTri — owner cố định (vòng sửa 2) | VS-BO-OWNER-CO-DINH |
 
 ## Câu hỏi
-(đã trả lời ở phiếu 05.12 — giữ để đối chiếu)
+**3. (MỚI — soát vòng 3, DỪNG chờ chủ quán) App không còn chỗ nào để TỰ đổi mật khẩu của mình.**
+- Sự thật (đọc lại trong lượt này): `client/src/utils/api.js:304-305` có `authApi.changePassword` (gọi `PUT /auth/password`, cần mật khẩu cũ) nhưng
+  `grep -rn "changePassword\|auth/password\|current_password" client/src` → KHÔNG màn nào gọi (gốc fbc3065e cũng vậy).
+- Trước việc này: chủ quán (và ai có quyền Quản lý nhân viên) tự đổi mật khẩu bằng nút "Đổi mật khẩu" ở dòng của mình (đường quản trị, không cần mật khẩu cũ).
+- Sau việc này (đúng nghiệm thu A2 + duyệt 05.12): nút đó ẩn ở dòng của mình, máy chủ trả 403 `DUNG_DOI_MAT_KHAU_CUA_MINH`. Đường đúng `/auth/password`
+  (`server/routes/auth.js:139`) có ở máy chủ nhưng không có giao diện → **chủ quán duy nhất bị khoá vào mật khẩu đang dùng** (cách vòng: tạo thêm một tài
+  khoản chủ quán để đặt lại hộ). Ba câu đang chỉ tới một mục không có thật: chú thích `Settings.jsx:34`, lời báo lỗi `users.js:170`, bước 3 thử tay ở dưới.
+- Vì đụng đường mật khẩu (bảo mật) và cần một ô MỚI trên màn, theo LUAT §6.5 máy dừng sau vòng soát 3, không tự làm vòng sửa 4.
+- **Đề xuất của máy (chủ quán chỉ cần xác nhận "A"):**
+  - **A (đề xuất)** — thêm ô "Đổi mật khẩu của tôi" ngay trong Cài đặt › Nhân viên (Settings.jsx, đã trong Phạm vi): 3 ô mật khẩu cũ / mới / gõ lại, gọi
+    `authApi.changePassword`, xong thì lưu vé MỚI máy chủ trả về (`auth.js:151` trả `token`; `phien_so` tăng nên vé cũ 401) bằng `api.setToken`
+    (`utils/api.js:128`) để máy đang dùng không bị đăng xuất. Ai đăng nhập cũng thấy (kể cả nhân viên vào được trang này). ~30 dòng + bài thử
+    (gọi được đường `/auth/password` từ màn, lưu vé mới) + đột biến. Sửa lại 3 câu nói trên cho khớp.
+  - B — nới A2 cho riêng chủ quán (cho chủ quán đặt lại mật khẩu mình qua đường quản trị, không cần mật khẩu cũ). Ít dòng hơn nhưng trái nghiệm thu A2
+    và để một vé chủ quán bị lộ đổi được mật khẩu mà không biết mật khẩu cũ — máy KHÔNG đề xuất.
+- Trong lúc chờ: **chưa nên gộp nhánh này** (gộp xong chủ quán không đổi được mật khẩu mình trong app).
+
+(Câu 1, 2 đã trả lời ở phiếu 05.12 — giữ để đối chiếu)
 1. (ke_hoach.md mục 5) Quản lý tắt / xoá / hạ vai trò / đổi tên một QUẢN LÝ KHÁC qua PUT /:id, DELETE /:id — nghiệm thu chưa nói. Đề xuất: cùng luật
    "người bị chạm là vai trò quản trị → chỉ chủ quán". Chat duyệt thì làm; không thì làm đúng nghiệm thu + ghi Phát hiện.
 2. Bài cũ `cong_cu/thu_BAOMATPOS1.js` A3.6 / A3.6c khoá "quản lý tạo / nâng manager = K5" — trái nghiệm thu A1 mới; theo LUAT §6.8 máy sửa như bài
@@ -166,5 +183,51 @@ BÀI HỌC:
    của quản lý khác và của chủ quán **không còn nút nào**; ở dòng nhân viên thường vẫn đủ 4 nút.
 2. Vẫn tài khoản quản lý: bấm **Thêm nhân viên** → hộp "Vai trò" chỉ có **Staff**. Bấm **Sửa** ở dòng của mình → hộp có Staff + Manager, đang chọn Manager;
    đổi tên rồi Lưu → thành công.
-3. Đăng nhập **chủ quán** → cùng màn: ở dòng của mình không có Đổi mật khẩu / bật-tắt / Xoá (đổi mật khẩu mình ở mục "Đổi mật khẩu", cần mật khẩu cũ);
+3. Đăng nhập **chủ quán** → cùng màn: ở dòng của mình không có Đổi mật khẩu / bật-tắt / Xoá (CHƯA có mục tự đổi mật khẩu — xem Câu hỏi 3);
    dòng quản lý đủ nút; hộp "Vai trò" đủ Staff / Manager / Owner.
+
+## Soát độc lập — vòng 3 (cuối; agent /ra-soat, nguyên văn phần kết luận)
+```
+KHÔNG ĐẠT
+Tóm tắt: cả bốn lỗi vòng 2 đã sửa đúng. Phần máy chủ, bài thử và bộ đột biến đều chắc. Nhưng còn một lỗi mà ba vòng soát trước bỏ sót: sau việc này,
+trong app không còn chỗ nào để một người tự đổi mật khẩu của mình. Chủ quán duy nhất bị khoá vào mật khẩu đang dùng. Lỗi này đụng đường mật khẩu
+(bảo mật), nên theo LUAT §6.5 không làm vòng sửa 4 mà phải dừng hỏi chủ quán.
+
+(a) Lỗi vòng 2: hộp chọn vai trò ĐÃ SỬA ĐÚNG (Settings.jsx:40 vaiTroChonDuoc, :1778 editingUser?.role; dist có .filter(([q])=>qB(q,s,Lt?.role)); M7/M8;
+VS-CHON-THEO-GIA-TRI-DANG-CHON BẮT) · owner cố định ĐÃ SỬA (users.js:33; M1; VS-BO-OWNER-CO-DINH BẮT) · số ngân sách ĐÚNG (+69/−35; thử 335) ·
+lý do /login 400 vs 401 ĐÚNG · kết quả bộ kiểm ĐÃ GHI; tự chạy lại: thu_BAOMATPOS3 37/0, thu_BAOMATPOS1 70/0, --goc 7 đạt · 30 hỏng,
+--goc thu_BAOMATPOS1 A3.6 đỏ (69/1), dot_bien đủ đối chứng 37/0 · TỔNG 40 · BẮT 40 · SỐNG 0 · HỎNG 0 · LẠC 0 · thử tay ĐÃ GHI nhưng bước 3 hứa một chỗ không có thật.
+
+LỖI TÌM ĐƯỢC:
+1. Không còn cách nào tự đổi mật khẩu trong app — K5 (chặn nhầm luồng hợp lệ) + K1 — đụng bảo mật (đường mật khẩu), không phải lỗi NHẸ.
+   Chỗ dính: client/src/pages/Settings.jsx:36 + :966-972, server/routes/users.js:169-171. Bằng chứng: grep "changePassword\|auth/password" client/src chỉ
+   ra client/src/utils/api.js:304-305 (định nghĩa, không màn nào gọi; gốc cũng vậy). Trước: người có manage_users tự đổi bằng nút ở dòng mình. Sau: nút ẩn,
+   máy chủ 403, /auth/password (auth.js:139) không có giao diện → chủ quán duy nhất không đổi được mật khẩu mình. Ba câu khẳng định một mục không có thật:
+   Settings.jsx:34, users.js:170, trang_thai.md:169-170. Vì sao lọt: ke_hoach.md:106 liệt kê luồng qua /auth/password (T2.4) nhưng T2.4 chỉ gọi HTTP.
+   Đề xuất: thêm ô "Đổi mật khẩu của tôi" trong Settings.jsx gọi authApi.changePassword, lưu vé mới /auth/password trả về (auth.js:150). Màn mới → chủ quán duyệt.
+2. ke_hoach.md:125-127 còn hai câu cũ ("55 chỗ"; "Settings.jsx:960-965 nút Đổi mật khẩu … việc giao diện sau") — K1/K4 — NHẸ.
+
+NGHI NGỜ:
+- Tự tắt tài khoản mình qua API: chú thích users.js:134 ghi "tự sửa tên mình vẫn được", nhưng dòng của mình cho qua mọi thay đổi kể cả is_active:false
+  (hành vi có từ trước, màn đã ẩn nút; không leo quyền). Chú thích hẹp hơn hành vi thật.
+- T3.9 kiểm tĩnh hẹp (không bắt dạng { success:false, error: err.message } hay '…' + err.message); ba file trong Phạm vi sạch; T3.1–T3.8 kiểm bằng hành vi.
+- Dữ liệu Turso (K5): manage_users còn là cửa của customers-v2.js:75,98,177 và packages.js:50,76,128 → khả năng chủ quán đã bật cho staff cao hơn mức
+  Phát hiện gợi ý; nếu đã bật, sau gộp quản lý không quản lý được staff nào. Chưa ai đối chiếu bảng thật.
+- PUT /:id vế "vai trò mới là staff mang quyền": không có ca tách riêng (đã ghi ke_hoach.md:85).
+
+NGHIỆM THU: 7/7 mục có bằng chứng (A1 T1.1–T1.6 · A2 T2.1–T2.4 · A3 T3.1–T3.10 + K4 80/19 · A4 đỏ 30 ca, K5, đột biến 40/40, --day-du 170/0 · Câu 1
+Q1.1–Q1.6 · Câu 2 A3.6 · Màn M1–M8). Nhưng vế "phải qua /auth/password" của A2 chỉ có ở máy chủ, không có giao diện (lỗi 1).
+
+CHƯA SOÁT ĐƯỢC: npm test / --day-du (theo dặn); bảng pos_permissions thật trên Turso; màn thật trên điện thoại; nội dung bundle (chỉ grep); câu báo baoLoiTu khi gặp 403.
+
+BÀI HỌC:
+- KHOÁ: luồng K5 kiểu "người dùng làm X qua đường Y" phải có thêm phép kiểm rằng client/src thật sự có chỗ gọi Y. Ca HTTP xanh không chứng minh người dùng tới được Y.
+- NGUYÊN TẮC (K5): ẩn hoặc chặn một nút thì phải liệt kê "người dùng làm việc này ở đâu sau đó?" và mở màn đó ra xem. Lời báo lỗi chỉ đường tới một mục thì mục đó phải có thật.
+- NGUYÊN TẮC (K4 hồ sơ): sửa một câu sai trong trang_thai.md thì grep cùng nghĩa ở ke_hoach.md.
+```
+
+## Sau soát vòng 3 — máy DỪNG (LUAT §6.5: lỗi còn lại đụng bảo mật)
+- Đã kiểm lại lỗi 1 trong lượt này: `grep -rn "current_password\|mật khẩu cũ\|authApi\." client/src` (ngoài utils/api.js) → chỉ AuthContext.jsx gọi
+  me / login / logout; không màn nào gọi changePassword. Lỗi THẬT.
+- Lỗi 2 (hồ sơ, nhẹ): đã sửa hai câu ở ke_hoach.md mục 7.
+- Không sửa code nữa. Chưa chạy /soat-bao-mat, cong.js chay, chưa ghi HEAD ĐÃ KIỂM — chờ chủ quán trả lời Câu hỏi 3 rồi làm tiếp (`/lam-viec BAO-MAT-POS-3 tiep`).

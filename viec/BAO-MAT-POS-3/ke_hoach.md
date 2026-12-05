@@ -122,6 +122,5 @@ quản lý sửa tên mình, phá A3.5d). Đã bổ sung theo soát: T1.3b, T1.6
 cổng 5b, `code` thiếu ở users.js:285,294 / membership.js:29,41. Bài cũ khác gọi `/users` (NDAPI1, P17, SAOLUUDEM1, KHOSUALOAT1) dùng vé chủ quán → không vỡ.
 
 ## 7. Phát hiện (ngoài Phạm vi — không sửa)
-- 55 chỗ `res.status(500).json({ error: err.message })` ở 15 file route khác (bảng mục 0).
-- `client/src/pages/Settings.jsx:960-965` nút "Đổi mật khẩu" hiện ở MỌI dòng kể cả tài khoản đang đăng nhập — sau vá bấm vào dòng của mình
-  sẽ nhận 403 với lời "dùng Đổi mật khẩu của tôi"; màn nên ẩn nút ở dòng mình (việc giao diện sau).
+- (đếm lại theo nghĩa ở soát vòng 1) 80 chỗ trả `err.message` trong lỗi 500 ở 19 file route khác — số đúng và bảng ở `trang_thai.md` mục Phát hiện.
+- (đã làm theo duyệt 05.12 — nút ở dòng của mình đã ẩn; xem `trang_thai.md`) — nhưng xem `## Câu hỏi` của `trang_thai.md`: app chưa có ô tự đổi mật khẩu.
