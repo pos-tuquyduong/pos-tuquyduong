@@ -228,6 +228,19 @@ export function nhanChonMayChu(lanDaBiet, kq) {
   return { chon: kq.chon, loi: kq.ly_do || {}, lan: Number(kq.lan) };
 }
 
+/** QUET-2: bấm thu có phải hỏi máy chủ khoá voucher không? Không ghép màn khách / giỏ nạp (không voucher) → không. */
+export const canChotVoucher = (coManKhach, laNap) => !!coManKhach && !laNap;
+
+/** QUET-2 (chủ quán câu 2): trả lời chot-voucher → null (thu tiếp; mất mạng / lỗi khác không chặn bán) | { chon, loi, lan, bao } = DỪNG, không tạo phiên. */
+export function xetChotVoucher(r) {
+  const l = r && r.loi;
+  if (!l || l.code !== 'VOUCHER_VUA_DOI') return null;
+  return { chon: Array.isArray(l.chon) ? l.chon : null, loi: l.ly_do || {}, lan: Number(l.lan) || 0, bao: 'Khách vừa đổi voucher — kiểm lại rồi thu' };
+}
+
+/** QUET-2: hỏi nhịp thấy máy chủ không còn giỏ của quầy (khởi động lại) → quầy báo lại giỏ. */
+export const canBaoLaiGio = (kq) => !!kq && kq.chua_co_gio === true;
+
 /** Có số máy chủ cho ĐÚNG giỏ đang hiện? (số của giỏ cũ về muộn / chưa về → không thu). */
 export const coSoMayChu = (mayChu, khoa) => !!mayChu && mayChu.khoa === khoa && Number.isFinite(mayChu.total);
 

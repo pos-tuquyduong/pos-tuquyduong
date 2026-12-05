@@ -112,6 +112,7 @@ function buildApiError(response, data) {
   err.id = data && data.id;   // KHO-SUA-LOAT-1: lượt sửa loạt lỗi → id dòng lỗi (màn tô đúng dòng)
   err.chon = data && data.chon;   // QUET-2: 409 VOUCHER_VUA_DOI — danh sách voucher máy chủ đang giữ (quầy nhận theo)
   err.lan = data && data.lan;
+  err.ly_do = data && data.ly_do;
   return err;
 }
 

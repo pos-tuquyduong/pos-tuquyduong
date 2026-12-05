@@ -163,8 +163,11 @@ async function dungTuThan(than, nguoi, { tong = null, id, taoLuc } = {}) {
     hien.tong = Math.round(tinh.total);   // QUET-2: "tạm tính sau giảm" — số máy chủ, màn khách không tự trừ
     const dongVc = [];
     for (const v of ct.vouchers || []) dongVc.push([await tenDongVoucher(v), v.so_tien]);   // VOUCHER-2: từng voucher
+    // voucher gõ ở ô mã (đường cũ, orders.js ghi vào discount_code) cũng là voucher → không hiện mã (câu 4)
+    const laVcOMa = ct.discount_code && await queryOne('SELECT 1 AS co FROM pos_voucher_grants WHERE UPPER(code) = UPPER(?) LIMIT 1', [ct.discount_code]);
+    const tenMa = !ct.discount_code ? 'Ưu đãi' : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }) : `Mã ${ct.discount_code}`;
     for (const [ten, tien] of [['Giờ vàng', ct.flash_discount], [ct.customer_tier ? `Hạng ${ct.customer_tier}` : 'Hạng thành viên', ct.tier_discount],
-      [ct.discount_code ? `Mã ${ct.discount_code}` : 'Ưu đãi', ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten, tien: Math.round(tien) });
+      [tenMa, ct.discount_amount], ...dongVc]) if (tien > 0) hien.giam.push({ ten, tien: Math.round(tien) });
   } catch (e) { console.error('Màn khách: không dựng được danh sách món:', e.message); }
   return { hien, voucherLoi };
 }
@@ -259,7 +262,8 @@ async function baoGio(quayId, than, nguoi) {
 /** Quầy hỏi nhịp (không truy vấn kho): giữ màn khách "sống" + biết khách vừa chạm. */
 function hoiChon(quayId) {
   const S = boNhoChonVc.get(quayId);
-  if (S) S.luc = bayMs();
+  if (!S) return { ...trangThaiChon(null), chua_co_gio: true };   // máy chủ khởi động lại / chưa báo → quầy báo lại giỏ
+  S.luc = bayMs();
   return trangThaiChon(S);
 }
 
@@ -297,8 +301,8 @@ async function latTuMan(may, id) {
 async function chotVoucher(quayId, chon) {
   const S = laySong(quayId);
   if (!S) return { ok: true };
-  const gui = (Array.isArray(chon) ? chon : []).map(maIn);
-  if (gui.length !== S.chon.length || gui.some((c) => !S.chon.includes(c))) {
+  const gui = new Set((Array.isArray(chon) ? chon : []).map(maIn));
+  if (gui.size !== S.chon.length || S.chon.some((c) => !gui.has(c))) {
     return loi(409, 'VOUCHER_VUA_DOI', 'Khách vừa đổi voucher — kiểm lại rồi thu', trangThaiChon(S));
   }
   S.khoa = true;

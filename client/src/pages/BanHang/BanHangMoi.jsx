@@ -20,7 +20,7 @@ import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
 import AnhMon, { HinhLy, mauNhom } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, nhanChonMayChu, thanBaoGio, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, nhanChonMayChu, thanBaoGio, canChotVoucher, xetChotVoucher, canBaoLaiGio, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -163,7 +163,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     const luot = luotVc.current;
     const r = await manKhach.latVoucher(code);
     if (r.kq) nhanVc(luot, r.kq);
-    else if (r.mang || r.loi?.code === 'KHONG_CON_GIO') latTaiCho(code);   // màn khách hỏng / chưa báo giỏ: chip chạy như VOUCHER-2
+    else if (r.mang || r.loi?.code === 'KHONG_CON_GIO') {   // màn khách hỏng / chưa báo giỏ: chip chạy như VOUCHER-2
+      latTaiCho(code);
+      if (r.loi) setLanBaoGio((n) => n + 1);                // máy chủ mất giỏ (khởi động lại) → báo lại, kèm voucher vừa lật
+    }
     else setLoi(r.loi.message);
   };
   const khoaGio = useMemo(() => khoaTinh(gio, khach, ma, giao), [gio, khach, ma, giao]);   // không gồm voucher: chạm chip không báo lại giỏ
@@ -177,10 +180,14 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     }, DO_TRE_TINH_MS);
     return () => clearTimeout(h);
   }, [khoaGio, !!qr, coManKhach, lanBaoGio]);   // eslint-disable-line react-hooks/exhaustive-deps -- giỏ / khách / mã / giao nằm trong khoaGio
-  const canHoiVc = coManKhach && !!khach && viVoucher.length > 0 && gio.length > 0 && !qr;
+  const canHoiVc = coManKhach && !!khach && viVoucher.length > 0 && gio.length > 0 && !qr && !layGoiNap(gio);
   useEffect(() => {
     if (!canHoiVc) return undefined;
-    const h = setInterval(async () => { const luot = luotVc.current; const r = await manKhach.hoiVoucher(); if (r.kq) nhanVc(luot, r.kq); }, NHIP_HOI_VC_MS);
+    const h = setInterval(async () => {
+      const luot = luotVc.current; const r = await manKhach.hoiVoucher();
+      if (canBaoLaiGio(r.kq)) setLanBaoGio((n) => n + 1);   // máy chủ khởi động lại → báo lại giỏ (kèm voucher quầy đang giữ)
+      else if (r.kq) nhanVc(luot, r.kq);
+    }, NHIP_HOI_VC_MS);
     return () => clearInterval(h);
   }, [canHoiVc]);   // eslint-disable-line react-hooks/exhaustive-deps -- nhanVc chỉ dùng ref + setter
 
@@ -311,11 +318,11 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     const anh = { khach, soDuDung, soDuMeDung, tong, phaiTra };
     let phien = null;
     try {
-      if (coManKhach && !laNap) {   // QUET-2 (chủ quán câu 2): danh sách quầy định gửi phải khớp máy chủ; khớp → màn khách khoá tới khi báo lại giỏ
-        const c = await manKhach.chotVoucher(vcChon);
-        if (c.loi?.code === 'VOUCHER_VUA_DOI') {
-          if (Array.isArray(c.loi.chon)) { lanVc.current = Number(c.loi.lan) || lanVc.current; setVcChon(c.loi.chon); }
-          setHoiPin(null); setLoi('Khách vừa đổi voucher — kiểm lại rồi thu');
+      if (canChotVoucher(coManKhach, laNap)) {   // QUET-2 (chủ quán câu 2): danh sách quầy định gửi phải khớp máy chủ; khớp → màn khách khoá tới khi báo lại giỏ
+        const d = xetChotVoucher(await manKhach.chotVoucher(vcChon));
+        if (d) {
+          if (d.chon) { lanVc.current = d.lan || lanVc.current; setVcChon(d.chon); setVcLoi(d.loi); }
+          setHoiPin(null); setLoi(d.bao);
           return;
         }
       }

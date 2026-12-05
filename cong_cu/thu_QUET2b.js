@@ -111,7 +111,7 @@ async function main() {
     /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
   const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
   k('N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)',
-    /if \(canChotVoucher\(coManKhach, laNap\)\) \{\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{[^}]*\}[^}]*setLoi\(d\.bao\);\s*return;/.test(chay), chay.slice(-600));
+    /if \(canChotVoucher\(coManKhach, laNap\)\) \{[^\n]*\n\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{[^}]*\}[^}]*setLoi\(d\.bao\);\s*return;/.test(chay), chay.slice(-600));
   k('N4 BanHangMoi: chạm chip → manKhach.latVoucher khi có màn khách; KHONG_CON_GIO / mất mạng → lật tại chỗ (VOUCHER-2)',
     /manKhach\.latVoucher\(/.test(bh) && /KHONG_CON_GIO/.test(bh) && /latTaiCho\(/.test(bh));
   k('N5 BanHangMoi: báo giỏ theo khoá giỏ (không gồm voucher) qua thanBaoGio; hỏi nhịp hoiVoucher → nhanChonMayChu', /manKhach\.baoGio\(thanBaoGio\(/.test(bh)

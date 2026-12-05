@@ -32,9 +32,14 @@ DOT_BIEN = [
   # ── A4: khoá khi thu (QR và mọi cách trả) ──
   ('VS-Q2-DOI-KHI-THU', [(M, '  if (S.khoa || dangThu) return loi(409,', '  if (S.khoa) return loi(409,', 1)], r'✗ T7 '),
   ('BV-Q2-KHOA-THU', [(M, '  S.khoa = true;\n', '', 1)], r'✗ T15a '),
-  ('BV-Q2-CHOT-SO-SANH', [(M, '  if (gui.length !== S.chon.length || gui.some(', '  if (false && gui.some(', 1)], r'✗ T15 '),
-  ('VS-Q2-CHOT-HOA-THUONG', [(M, 'const gui = (Array.isArray(chon) ? chon : []).map(maIn);', 'const gui = Array.isArray(chon) ? chon : [];', 1)], r'✗ T15a '),
+  ('BV-Q2-CHOT-SO-SANH', [(M, '  if (gui.size !== S.chon.length || S.chon.some(', '  if (false && S.chon.some(', 1)], r'✗ T15 '),
+  ('VS-Q2-CHOT-HOA-THUONG', [(M, 'const gui = new Set((Array.isArray(chon) ? chon : []).map(maIn));', 'const gui = new Set(Array.isArray(chon) ? chon : []);', 1)], r'✗ T15a '),
+  # soát vòng 1: so bằng tập — đưa lại ĐÚNG lỗi cũ (độ dài thô + includes)
+  ('VS-Q2-CHOT-TRUNG', [(M, '  if (gui.size !== S.chon.length || S.chon.some((c) => !gui.has(c))) {', '  if ((Array.isArray(chon) ? chon : []).length !== S.chon.length || [...gui].some((c) => !S.chon.includes(c))) {', 1)], r'✗ T15d '),
   ('VS-Q2-THU-SAU-CHON', [(M, '  if (dangThu) {\n', '  if (dangThu && !laySong(quayId)) {\n', 1)], r'✗ T7 '),
+  # soát vòng 1: voucher gõ ở ô mã (discount_code) — đường song song của câu 4
+  ('BV-Q2-O-MA', [(M, ' : laVcOMa ? await tenDongVoucher({ ma: ct.discount_code }) : `Mã ${ct.discount_code}`;', ' : `Mã ${ct.discount_code}`;', 1)], r'✗ T7c '),
+  ('VS-Q2-O-MA-LO-MA', [(M, 'laVcOMa ? await tenDongVoucher({ ma: ct.discount_code })', 'laVcOMa ? `Voucher ${ct.discount_code}`', 1)], r'✗ T7c '),
   ('BV-Q2-PHIEN-GIU', [(M, '{ tong: phien.tong, id: phien.id, taoLuc: phien.tao_luc }', '{ tong: phien.tong }', 1)], r'✗ T7a '),
   # ── A5: chỉ voucher của khách đang chọn; đổi khách xoá chọn; quay_id lạ ──
   ('BV-Q2-KIEM-CHU', [(M, "  if (!v) return loi(403, 'VOUCHER_KHONG_CUA_KHACH'", "  if (false) return loi(403, 'VOUCHER_KHONG_CUA_KHACH'", 1)], r'✗ T8 '),
@@ -47,6 +52,7 @@ DOT_BIEN = [
   ('VS-Q2-TAT-HIEN-HET', [(M, 'S.ds.filter((v) => choCham || S.chon.includes(v.code))', 'S.ds.filter(() => true)', 1)], r'✗ T9 '),
   ('BV-Q2-KIEM-CAI-DAT', [(M, "  if ('man_khach_chon_voucher' in settings &&", "  if (false &&", 1)], r'✗ T9c '),
   # ── sống · nhịp chạm · cổng ──
+  ('BV-Q2-CHUA-CO-GIO', [(M, '  if (!S) return { ...trangThaiChon(null), chua_co_gio: true };', '  if (!S) return trangThaiChon(null);', 1)], r'✗ T10a '),
   ('BV-Q2-SONG', [(M, 'bayMs() - S.luc <= SONG_GIAY * 1000 ? S : null', 'S', 1)], r'✗ T10 '),
   ('VS-Q2-NHIP-CHAM', [(M, 'if (bayMs() - truoc < NHIP_CHAM_MS) return', 'if (bayMs() - truoc < 0) return', 1)], r'✗ T16 '),
   ('BV-Q2-CONG-QUAY', [(RM, "router.post('/quay/gio', authenticate, bao(", "router.post('/quay/gio', bao(", 1)], r'✗ T11 '),
@@ -60,7 +66,14 @@ DOT_BIEN = [
   ('VS-Q2-GD-DAY-TAT-HET', [(CV, 'disabled={!t.chon && day}', 'disabled={day}', 1)], r'✗ T14f ', 'GD'),
   ('VS-Q2-GD-TAT-VAN-CHAM', [(CV, '    return cv.cho_cham\n', '    return true\n', 1)], r'✗ T14g ', 'GD'),
   ('VS-Q2-GD-TU-TRU', [(CV, '{vnd(cv.tong)}', '{vnd(cv.tam_tinh - (cv.giam || []).reduce((s, g) => s + g.tien, 0))}', 1)], r'✗ T14d ', 'GD'),
-  ('BV-Q2-GD-CHOT', [(BM, "        const c = await manKhach.chotVoucher(vcChon);\n", "        const c = {};\n", 1)], r'✗ N3 ', 'GD'),
+  ('BV-Q2-GD-CHOT', [(BM, 'xetChotVoucher(await manKhach.chotVoucher(vcChon))', 'xetChotVoucher({})', 1)], r'✗ N3 ', 'GD'),
+  # soát vòng 1: quyết định lúc bấm thu + báo lại giỏ là hàm thuần (trước: dò chuỗi, `if (false && …)` vẫn xanh)
+  ('VS-Q2-GD-CHOT-VO-HIEU', [(BM, '        if (d) {\n', '        if (false && d) {\n', 1)], r'✗ N3 ', 'GD'),
+  ('BV-Q2-GD-CHOT-DUNG', [(TJ, "  if (!l || l.code !== 'VOUCHER_VUA_DOI') return null;\n", '  return null;\n', 1)], r'✗ T15f ', 'GD'),
+  ('VS-Q2-GD-CHOT-CHAN-BAN', [(TJ, "  if (!l || l.code !== 'VOUCHER_VUA_DOI') return null;\n", '  if (!l) return null;\n', 1)], r'✗ T15g ', 'GD'),
+  ('VS-Q2-GD-CHOT-NAP', [(TJ, '!!coManKhach && !laNap;', '!!coManKhach;', 1)], r'✗ T15e ', 'GD'),
+  ('BV-Q2-GD-BAO-LAI', [(TJ, "!!kq && kq.chua_co_gio === true;", 'false;', 1)], r'✗ T10b ', 'GD'),
+  ('VS-Q2-GD-HOI-NAP', [(BM, '&& !qr && !layGoiNap(gio);', '&& !qr;', 1)], r'✗ N5a ', 'GD'),
   ('BV-Q2-GD-CONG-TAC', [(CD, ", man_khach_chon_voucher: choChon ? '1' : '0' } });", " } });", 1)], r'✗ N7 ', 'GD'),
   ('VS-Q2-GD-CONG-TAC-MAC-DINH', [(CD, "s.man_khach_chon_voucher !== '0'", "s.man_khach_chon_voucher === '1'", 1)], r'✗ N7 ', 'GD'),
 ]
