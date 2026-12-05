@@ -35,6 +35,8 @@ giaoHang.js / ahamove.js) — ghép main mới nhất trước khi làm.
 - D4 Thử tay (chủ quán): (1) Quản lý › Giao hàng → Dán 2 mã thử → thấy "còn 2 mã". (2) Bán một đơn giao ≥ 100.000đ → màn xác nhận thấy dòng "Mã Ahamove −…".
 
 ## Phạm vi
+- client/src/utils/hoaDon.js
+- ban_mau_pos/**
 - viec/GIAO-MA-1/**
 - server/utils/giaoHang.js
 - server/utils/ahamove.js
@@ -91,3 +93,11 @@ Không làm quá: thứ gì không có trong Nghiệm thu thì KHÔNG làm, ghi 
   - Gọi xe: ghi phí Ahamove thật của chuyến; lệch so với số đã giảm cho khách → khách KHÔNG trả thêm, quán bù, Đối soát dòng "quán bù mã" (B4). Mã bị Ahamove báo lỗi → mã kế (B2).
   - Ca thử phải có: chênh A > 0; A = 0 → B cố định; A = 0 → B % chạm trần Z và dưới trần; phí gốc < X (số giảm không vượt phí gốc, không âm); lệch lúc gọi xe.
   - Hành vi `promo_code` thật của Ahamove ghi CHƯA KIỂM; chủ quán thử tay trên tài khoản thật sau khi gộp.
+
+## Chat POS bàn 46 trả lời vòng 05.12 (12:20)
+- Thêm vào Phạm vi (ở trên): `client/src/utils/hoaDon.js` (dòng "Mã Ahamove −X" trên bill — chủ quán duyệt 05.12 sáng qua lời dán), `ban_mau_pos/**`.
+  (`server/routes/hoaDon.js` không cần.)
+- **Câu F — đồng ý đề xuất của máy:** báo phí `giam_ma_ahamove`, báo giá `giam[] { loai: "ma_ahamove", so_tien }` (đã có); `GET /don/:ma` thêm dòng `hoa_don[]` loai `ma_ahamove`;
+  KHÔNG thêm mảng `giam[]` mới vào `POST /don` / `GET /don/:ma`. Chat POS đính chính thư App KH (`claude/DINH_CHINH_POS_GUI_APPKH_05122026.md`).
+- **Bản mẫu:** chủ quán đã duyệt dòng "Mã Ahamove −X" trên bill → vòng sửa: thêm dòng đó vào `ban_mau_pos/` (bill mẫu: phí giao gốc → Mã Ahamove −X → Giảm phí giao),
+  chạy `bash ban_mau_pos/chay_thu.sh` (số phép KHÔNG giảm, thêm phép cho dòng mới), ghi vào trang_thai; rồi `--day-du`, cổng, push, dừng.
