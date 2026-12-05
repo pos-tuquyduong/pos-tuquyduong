@@ -511,10 +511,6 @@ async function main() {
       && bang(s.dau_ky, { so_the: dau?.so_the, vao_tk: dau?.vao_tk }), `${JSON.stringify(s.dau_ky)} · ${JSON.stringify(dau)}`);
     k('D1 (soát vòng 1) đối chiếu tiền THẬT: tiền mặt + CK của đơn gift theo ngày đơn 295.000 = bán · khách trả', s.doi_chieu?.tien_don === 295000
       && s.ban?.khach_tra === 295000, JSON.stringify(s.doi_chieu));
-    const hn = getNow().slice(0, 10), sh = G.soLieu ? await G.soLieu(hn, hn) : {};
-    const viHn = await so("SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'gift_card' AND DATE(created_at) = ?", [hn]);
-    k('D1 (soát vòng 1) đối chiếu SỔ VÍ: Σ sổ ví gift_card hôm nay = vi_nhap = đã nhập hôm nay (> 0)', viHn > 0 && sh.doi_chieu?.vi_nhap === viHn
-      && sh.da_nhap?.vao_tk === viHn, `${viHn} · ${JSON.stringify(sh.doi_chieu)} · ${JSON.stringify(sh.da_nhap)}`);
     k('D1 Gift card đã nhập (tiền vào ví): 2 thẻ · 200.000', bang(s.da_nhap, { so_the: 2, vao_tk: 200000 }), JSON.stringify(s.da_nhap));
     k('D1 Gift card chưa nhập cuối kỳ (nợ quán): 1 thẻ · vào TK 100.000 · khách trả 100.000', bang(s.chua_nhap, { so_the: 1, vao_tk: 100000, khach_tra: 100000 }),
       JSON.stringify(s.chua_nhap));
@@ -530,6 +526,12 @@ async function main() {
       && ss.tien_vao.trong_do_nap === await so(`SELECT COALESCE(SUM(o.cash_amount + o.transfer_amount), 0) AS n FROM pos_orders o WHERE DATE(o.created_at) = ?
         AND o.id IN (SELECT order_id FROM pos_order_items WHERE product_id <= -2000000 AND product_id > -3000000)`, [getNow().slice(0, 10)]),
     `${JSON.stringify(ss.tien_vao)} · ${tienGift}`);
+    const napHn = await goi('POST', '/pos/wallets/topup', { phone: kd.sdt, amount: 50000 }, tkChu);   // dòng ví KHÁC loại cùng ngày — không được lẫn vào vi_nhap
+    const hn = getNow().slice(0, 10), sh = G.soLieu ? await G.soLieu(hn, hn) : {};
+    const viHn = await so("SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'gift_card' AND DATE(created_at) = ?", [hn]);
+    k('D1 (soát vòng 1) đối chiếu SỔ VÍ: Σ sổ ví gift_card hôm nay = vi_nhap = đã nhập hôm nay (> 0); nạp tay 50.000 cùng ngày không lẫn vào',
+      la(napHn, 200) && viHn > 0 && sh.doi_chieu?.vi_nhap === viHn
+      && sh.da_nhap?.vao_tk === viHn, `${viHn} · ${JSON.stringify(sh.doi_chieu)} · ${JSON.stringify(sh.da_nhap)}`);
     const ngoai = [];
     for (const f of ['routes', 'utils', 'kho']) {
       for (const tep of fs.readdirSync(path.join(MAY_CHU, f), { recursive: true })) {
