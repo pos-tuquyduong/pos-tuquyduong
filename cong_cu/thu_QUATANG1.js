@@ -687,7 +687,7 @@ async function main() {
       && !coMa([appQl.j, appChu.j], tAppDs) && la(appPin, 200) && appPin.j.data?.[0]?.ma_the === maDu(tApp),
       `${moTa(dApp)} / ${moTa(xApp)} / ${moTa(appQl)} / ${moTa(appChu)} / ${moTa(appPin)}`);
     const hd = fs.existsSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md')) ? fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8') : '';
-    k('D2 hợp đồng: PHIEN_BAN 33, ba cửa gift-card trong bảng, dòng { loai: "gift" … }, loai gift_card', /^PHIEN_BAN: 33$/m.test(hd)
+    k('D2 hợp đồng: PHIEN_BAN 35, ba cửa gift-card trong bảng, dòng { loai: "gift" … }, loai gift_card', /^PHIEN_BAN: 35$/m.test(hd)
       && /`GET \/gift-card`/.test(hd) && /`GET \/gift-card\/da-mua`/.test(hd) && /`POST \/gift-card\/nhap`/.test(hd) && /loai: "gift", ma_menh_gia/.test(hd)
       && /gift_card/.test(hd));
   });

@@ -883,14 +883,16 @@ async function taoDonGoc(req, res, phien = null) {
         : finalDiscountType === "percent" ? "uudai_chung_hang_percent" : "uudai_chung_hang_fixed";
       dungChung = (await queryOne("SELECT value FROM pos_settings WHERE key = ?", [khoa]))?.value !== "0";
     }
-    const uuDai = tinhUuDai({
+    const doiSoUuDai = {
       dong: orderItems.map((it) => ({ unit_price: it.unit_price, quantity: it.quantity, ti_le_hang: tiLeHang.get(it) || 0, khong_giam: khongGiam(it),
         flash: it.flash_unit_price ?? null })),
       ma: discountCodeId ? { loai: finalDiscountType, gia_tri: Number(finalDiscountValue) || 0, tran: maTran,
         mot_mon: itemScopeTargetItem ? orderItems.indexOf(itemScopeTargetItem) : null } : null,
       dungChung, truTruoc: flashDiscountAmount, tenHang: appliedTierName || "", tenMa: finalDiscountCode || "",
       vouchers: dsVoucher, phiGiao: finalShippingFee,
-    });
+    };
+    const uuDaiVoiPhi = (phiGiao) => tinhUuDai({ ...doiSoUuDai, phiGiao });   // GIAO-MA-1: MỘT chỗ gọi tinhUuDai — "cho khách" tính lại giam_ship với phí đã trừ mã Ahamove
+    let uuDai = uuDaiVoiPhi(finalShippingFee);
     // Q24 (chủ quán 14.11): voucher theo món mà các món đó đã được voucher theo món trước giảm hết → báo rõ, đơn không lưu (cùng khuôn lỗi voucher
     // ở trên: ô mã cũ MỀM mọi đường, tinh-thu MỀM). Bỏ ra không đổi số voucher khác (nó giảm 0).
     for (let i = dsVoucher.length - 1; i >= 0; i--) {
@@ -904,8 +906,8 @@ async function taoDonGoc(req, res, phien = null) {
       uuDai.giam_voucher.splice(i, 1);
     }
     const giamVoucher = dsVoucher.reduce((t, v, i) => t + (v.ship ? 0 : uuDai.giam_voucher[i]), 0);
-    const giamShip = uuDai.giam_ship;
-    const phiKhachTra = finalShippingFee - giamShip;   // VOUCHER-2: cột shipping_fee = phần khách trả; phần quán bù = cột giam_ship
+    let giamShip = uuDai.giam_ship;
+    let phiKhachTra = finalShippingFee - giamShip;   // VOUCHER-2: cột shipping_fee = phần khách trả; phần quán bù = cột giam_ship
     tierDiscountAmount = uuDai.giam_hang;
     tierApplied = tierDiscountAmount > 0;
     // Hóa đơn: giá hạng từng món CHỈ để hiển thị — không đổi unit_price gốc dùng tính subtotal/total.
@@ -929,6 +931,17 @@ async function taoDonGoc(req, res, phien = null) {
     // Hóa đơn: đánh dấu đúng dòng món được giảm (giá đã giảm hạng nếu dùng chung) — CHỈ hiển thị.
     if (itemScopeTargetItem) {
       itemScopeTargetItem.signup_unit_price = Math.max(0, (itemScopeTargetItem.tier_unit_price ?? itemScopeTargetItem.unit_price) - finalDiscountAmount);
+    }
+
+    // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món; KHÔNG tính gói / thẻ / nạp / phí giao — chủ quán chốt 05.12). Chế độ "cho khách": trừ
+    // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai thay kết quả lần đầu — chỉ phần voucher ship đổi); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
+    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher),
+      { phienId: phien?.id || null, chiTinh: !!phien?.chiTinh, tinhThu: !!phien?.tinhThu }) : null;
+    const giamAha = maAha?.cho_khach ? maAha.giam : 0;
+    if (giamAha > 0) {
+      uuDai = uuDaiVoiPhi(finalShippingFee - giamAha);   // cả giam_ship LẪN giam_voucher[] của voucher ship đổi theo phí mới — sổ voucher / App / báo cáo đọc số này
+      giamShip = uuDai.giam_ship;
+      phiKhachTra = finalShippingFee - giamAha - giamShip;
     }
 
     // Tính total: subtotal - giảm flash - giảm hạng - chiết khấu - voucher + phí ship khách trả
@@ -1021,7 +1034,8 @@ async function taoDonGoc(req, res, phien = null) {
     // P3: tạo phiên chỉ cần tổng máy chủ tính (mọi phép kiểm phía trên đã chạy), không ghi gì. UUDAI-1: tinh-thu đọc thêm `chiTiet`.
     if (phien?.chiTinh) {
       return { total, chiTiet: { subtotal, flash_discount: flashDiscountAmount, tier_discount: tierDiscountAmount, discount_amount: finalDiscountAmount + giamOMa,
-        shipping_fee: phiKhachTra, giam_ship: giamShip, giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
+        shipping_fee: phiKhachTra, giam_ship: giamShip, giam_aha: giamAha, ma_aha_id: maAha?.ma_aha_id ?? null, che_do_aha: maAha?.che_do ?? null,   // mã áp cho đơn (cả "quán giữ": khách không thấy giảm nhưng phiên vẫn giữ lượt)
+        giam_voucher: giamVoucher - giamOMa, total, customer_tier: appliedTierName, discount_code: maGhiDon?.code || null,
         cach: uuDai.cach, cau_ghi: uuDai.cau_ghi, ma_loi: maLoi?.error || null, ma_loi_code: maLoi?.code || null,
         vouchers: dongVoucher, voucher_loi: kv.loi,
         items: orderItems.map((it) => ({ product_id: it.product_id, quantity: it.quantity, unit_price: it.unit_price,
@@ -1166,7 +1180,12 @@ async function taoDonGoc(req, res, phien = null) {
       for (const id of dongSo) await tx.run("UPDATE pos_balance_transactions SET order_id = ? WHERE id = ?", [orderId, id]);
       if (phien) await phien.sauGhiDon(tx, orderId, orderCode);   // P3: gắn đơn vào phiên (+ nhật ký xác nhận tay) cùng giao dịch
       // VOUCHER-2: chuyến ghi phí KHÁCH TRẢ (sau voucher ship) — chênh lệch đối soát tự gồm phần quán bù.
-      if (baoPhiGiao && !(await giaoHang.ghiChuyenDon(tx, { orderId, giao, bp: { ...baoPhiGiao, phi: phiKhachTra }, now }))) {   // GIAO-1: một báo phí — một đơn
+      const ghiGiao = baoPhiGiao ? await giaoHang.ghiChuyenDon(tx, { orderId, giao, bp: { ...baoPhiGiao, phi: phiKhachTra }, now, ma: maAha, phienId: phien?.id || null, phiGoc: finalShippingFee }) : true;
+      if (ghiGiao === "ma_het") {   // GIAO-MA-1: lượt mã cuối vừa bị đơn khác lấy — giá đã tính theo mã nên KHÔNG đổi tổng giữa chừng: huỷ đơn, khách tính phí lại
+        await tx.rollback();
+        return res.status(409).json({ error: giaoHang.LOI_BAO_PHI.MA_AHA_DA_HET, code: "MA_AHA_DA_HET" });
+      }
+      if (!ghiGiao) {   // GIAO-1: một báo phí — một đơn
         await tx.rollback();
         return res.status(400).json({ error: giaoHang.LOI_BAO_PHI.BAO_PHI_DA_DUNG, code: "BAO_PHI_DA_DUNG" });   // KH-MUA-2: lời một chỗ (giaoHang.js)
       }
@@ -1445,6 +1464,7 @@ async function taoDonGoc(req, res, phien = null) {
         discount_code: maGhiDon?.code || null,
         shipping_fee: phiKhachTra,
         giam_ship: giamShip,
+        giam_aha: giamAha,
         vouchers: dongVoucher,
         total,
         items: orderItems,
