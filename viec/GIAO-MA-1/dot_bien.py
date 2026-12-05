@@ -14,7 +14,10 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GH, OD, GC, RT, KH = 'server/utils/giaoHang.js', 'server/routes/orders.js', 'server/utils/giuCho.js', 'server/routes/giao-hang.js', 'server/routes/kh/giao.js'
 BAI = 'cong_cu/thu_GIAOMA1.js'
-CHEP_FILE = [BAI, 'HOP_DONG_API_KH.md']
+CHEP_FILE = [BAI, 'HOP_DONG_API_KH.md', 'client/src/utils/hoaDon.js', 'client/package.json']
+HD = 'client/src/utils/hoaDon.js'
+TO_PHI_GOC = "(tien.phi_giao || 0) + giamShip + giamAha > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien((tien.phi_giao || 0) + giamShip + giamAha)));"
+TO_DONG_MA = "  if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: 'Mã Ahamove', tien: '−' + dinhDangTien(giamAha), dam: false });\n"
 CHEP_THU_MUC = ['server', 'client/dist/assets', 'cong_cu/gia_lap']
 
 GIU_LUOT = "    WHERE m.id = ? AND ${CON_LUOT}`, [phienId, orderId, trangThai, getNow(), cheDo, maId, homNay(), getNow()]);\n  return g.changes === 1;"
@@ -147,6 +150,9 @@ DOT_BIEN = [
   ('VS-thu-lai-moi-loi', [(GH, THU_LAI, "if (!maKm) throw e;", 1)], r'✗ B4 Ahamove BẬN lúc tạo chuyến'),
   ('BV-ma-hong-goi-xe', [(GH, DANH_DAU_HONG, '', 1)], r'✗ B4 mã bị đánh dấu hỏng'),
   ('VS-quan-bu-sai-che-do', [(GH, QUAN_BU, "const quanBuMa = (c) => (c.che_do_aha === 'quan_giu' &&", 1)], r'✗ B4 Đối soát'),
+  # (A) tờ in của quầy — phí giao gốc + dòng "Mã Ahamove"
+  ('BV-to-bo-dong-ma-ahamove', [(HD, TO_DONG_MA, '', 1)], r'✗ B3 tờ in'),
+  ('VS-to-phi-giao-thieu-ma', [(HD, TO_PHI_GOC, TO_PHI_GOC.replace(' + giamAha', ''), 1)], r'✗ B3 tờ in'),
   # C1 — App KH
   ('BV-app-giam-ma', [(KH, GHI_APP, "      giam_ma_ahamove: null });", 1)], r'✗ C1 báo phí App'),
 ]
