@@ -5,8 +5,8 @@ export const so = (x) => (x == null ? '—' : Number(Number(x).toFixed(3)).toLoc
 /** KHO-GON-2 D5: số gọn cho Ô NHẬP (không dấu nghìn — ô number đọc được): bỏ đuôi lỗi số thực (4.199999999999999 → '4.2') theo 15 CHỮ SỐ CÓ NGHĨA,
  *  KHÔNG cắt số chữ số thập phân — 1/30 giữ 0.0333333333333333, 0.0004 giữ 0.0004 (soát vòng 1: cắt 3 chữ số làm đổi lượng công thức khi bấm Sửa → Lưu). */
 export const soGon = (x) => (x == null || x === '' ? '' : String(Number(Number(x).toPrecision(15))));
-/** KHO-MON-1 C6: lượng hiện cho người đọc — g ≥ 1.000 → kg, ml ≥ 1.000 → lít (chỉ hiển thị; số do máy chủ triển khai). */
-export const hienLuong = (x, dv) => (dv === 'g' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} kg` : dv === 'ml' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} lít` : `${so(x)} ${dv || ''}`.trim());
+/** KHO-MON-1 C6: lượng hiện cho người đọc. KHO-DON-VI-2 A1: MỌI màn hiện đúng đơn vị HIỆN (g / ml) — không còn tự đổi lên kg / lít khi ≥ 1.000. */
+export const hienLuong = (x, dv) => `${so(x)} ${dv || ''}`.trim();
 export const tien = (x) => (x == null ? '—' : Number(x).toLocaleString('vi-VN') + 'đ');
 /** '2026-11-07T06:00:00' → '06:00 07/11' (chuỗi giờ VN của máy chủ, không đổi múi giờ). */
 export const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '—');

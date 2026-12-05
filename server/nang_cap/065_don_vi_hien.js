@@ -8,7 +8,7 @@ const { hienChuan, chuanDonVi } = require('../kho/tinh');
 
 module.exports.chay = async (tx) => {
   if (!(await tx.queryOne("SELECT 1 AS co FROM sqlite_master WHERE type = 'table' AND name = 'kho_nguyen_lieu'"))) return;
-  const ds = await tx.query('SELECT id, ten, don_vi_luu, don_vi_hien FROM kho_nguyen_lieu ORDER BY id');
+  const ds = await tx.query('SELECT id, ten, don_vi_luu, don_vi_hien, he_so_doi FROM kho_nguyen_lieu ORDER BY id');
   const doi = ds.map((r) => ({ r, moi: hienChuan(r) })).filter((x) => x.moi);
   if (doi.length) await tx.run('CREATE TABLE IF NOT EXISTS _sao_luu_065_kho_nguyen_lieu AS SELECT * FROM kho_nguyen_lieu');
   for (const { r, moi } of doi) await tx.run('UPDATE kho_nguyen_lieu SET don_vi_hien = ?, he_so_doi = ? WHERE id = ?', [moi.don_vi_hien, moi.he_so_doi, r.id]);

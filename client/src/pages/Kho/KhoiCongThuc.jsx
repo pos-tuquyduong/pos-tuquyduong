@@ -23,9 +23,8 @@ const CHIP_TAO = ['g', 'ml', 'cái'];
 /** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
 const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
 /** Dòng đang sửa → dòng gửi máy chủ (lượng theo đơn vị LƯU). Dùng cho cả Lưu và Tính. Dòng gõ sai → coLoiCongThuc (màn món chặn Lưu). */
-export const dongGui = (dong, nlTheo) => dong.filter((d) => d.id && docDong(d, nlTheo).so_luu > 0).map((d) => (d.loai === 'nl'
-  ? { nguyen_lieu_id: Number(d.id), luong: docDong(d, nlTheo).so_luu }
-  : { thanh_phan_id: Number(d.id), luong: docDong(d, nlTheo).so_luu }));
+export const dongGui = (dong, nlTheo) => dong.flatMap((d) => { const luong = d.id ? docDong(d, nlTheo).so_luu : null;
+  return luong > 0 ? [d.loai === 'nl' ? { nguyen_lieu_id: Number(d.id), luong } : { thanh_phan_id: Number(d.id), luong }] : []; });
 export const coLoiCongThuc = (dong, nlTheo) => dong.some((d) => !!docDong(d, nlTheo).loi);
 
 export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo, chiTiet = true, taiNL }) {

@@ -8,6 +8,8 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, gio, maGuiMoi, raHien, SU_CO, luuCua, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
+import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
+import { docSoLuong, soViet, chipTheoGo } from '../../utils/soLuong.js';
 
 const khoaCua = (m) => (m.lo_id ? `lo${m.lo_id}` : m.nguyen_lieu_id ? `nl${m.nguyen_lieu_id}` : `sp${m.san_pham_id}`);
 
@@ -36,6 +38,7 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
   const daChon = Object.keys(chon).filter((k) => theoKhoa.has(k));
   const dvCua = (k) => dvc[k] || dvMacDinh(theoKhoa.get(k).don_vi_chon);
   const luongLuu = (k) => luuCua(theoKhoa.get(k), chon[k], dvCua(k));   // chỉ để kiểm / xem trước — máy chủ tự đổi lại
+  const daDoc = (k) => docSoLuong(chon[k], theoKhoa.get(k), dvCua(k) || undefined);   // KHO-DON-VI-2: số + đơn vị đã hiểu (cùng phép dongSo)
   const muc = daChon.map((k) => { const m = theoKhoa.get(k); return { lo_id: m.lo_id, nguyen_lieu_id: m.lo_id ? null : m.nguyen_lieu_id, san_pham_id: m.lo_id ? null : m.san_pham_id,
     ...dongSo(m, chon[k], dvCua(k), 'luong') }; });
   const gui = async () => {
@@ -69,7 +72,8 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
           <h4 className="kho-muc">3 · Bao nhiêu?</h4>
           {daChon.map((k) => { const m = theoKhoa.get(k); return (
             <div key={k} className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}{m.ton_hien != null && <span className="kho-nho"> · còn {so(m.ton_hien)}</span>}</span>
-              <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" value={chon[k]} onChange={(e) => setChon({ ...chon, [k]: e.target.value })} />
+              <OSoLuong value={chon[k] ?? ''} nl={m} macDinh={dvCua(k) || undefined} aria-label={`Bao nhiêu ${m.ten}`}
+                onChange={(v, kq) => { setChon({ ...chon, [k]: v }); if (m.don_vi_chon?.length) setDvc({ ...dvc, [k]: chipTheoGo(kq, dvCua(k)) }); }} />
               {m.don_vi_chon?.length ? <ChonDonVi ds={m.don_vi_chon} value={dvCua(k)} onChange={(v) => setDvc({ ...dvc, [k]: v })} ten={m.ten}
                 themDuoc={quanLy} nguyenLieuId={m.nguyen_lieu_id} onThem={(x) => { setDs(ds.map((y) => (y.id === k ? { ...y, don_vi_chon: [...y.don_vi_chon, x] } : y))); setDvc({ ...dvc, [k]: x.don_vi }); }} /> : m.don_vi}</div>
           ); })}
@@ -80,8 +84,8 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
         <>
           <h4 className="kho-muc">4 · Xem phiếu trước khi gửi — {SU_CO[suCo]}</h4>
           {daChon.map((k) => { const m = theoKhoa.get(k); return (
-            <div key={k} className="kho-mon"><div className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}</span><b>{so(chon[k])} {dvCua(k) || m.don_vi}{dvCua(k) && dvCua(k) !== m.don_vi ? ` = ${so(raHien(luongLuu(k), m.he_so_doi))} ${m.don_vi}` : ''}</b></div>
-              {(m.mot_phan || []).map((n) => <div key={n.nguyen_lieu_id} className="kho-nho">· {n.ten}: {so(raHien(n.luong * Number(chon[k]), n.he_so_doi))} {n.don_vi}</div>)}
+            <div key={k} className="kho-mon"><div className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}</span><b>{soViet(daDoc(k).so)} {dvCua(k) || m.don_vi}{dvCua(k) && dvCua(k) !== m.don_vi ? ` = ${so(raHien(luongLuu(k), m.he_so_doi))} ${m.don_vi}` : ''}</b></div>
+              {(m.mot_phan || []).map((n) => <div key={n.nguyen_lieu_id} className="kho-nho">· {n.ten}: {so(raHien(n.luong * raHien(luongLuu(k), m.he_so_doi), n.he_so_doi))} {n.don_vi}</div>)}
             </div>
           ); })}
           <input className="input" placeholder={suCo === 'khac' ? 'Ghi rõ chuyện gì (bắt buộc)' : 'Ghi chú (nếu có)'} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)}

@@ -39,10 +39,11 @@ const coSo = (x) => x != null && String(x).trim() !== '';
 
 /** A1. b = thân yêu cầu; ai = { nguoi, luc }. */
 async function tao(tx, b, { nguoi, luc }) {
-  // KHO-DON-VI-2 A3: MỌI thân qua donViTuChip — thẻ mới (chip don_vi) hay thân cũ (don_vi_luu; giữ giá / hạn / ngưỡng); không còn mặc định kg + hiện trống
+  // KHO-DON-VI-2 A3: không còn mặc định kg + hiện trống. Thẻ mới (chip don_vi) qua donViTuChip. Thân cũ (don_vi_luu) GIỮ đơn vị lưu gửi lên — giá / ngưỡng
+  // gửi kèm tính theo nó (soát vòng 1: 'g' mà đổi sang lưu kg thì 500 g ngưỡng thành 500 kg) — chỉ cột HIỆN theo cùng vị từ bước 065 (kg → g, lít → ml).
   const dv = tinh.donViTuChip(b.don_vi !== undefined ? b.don_vi : b.don_vi_luu);
   if (!dv) return loi(400, 'DON_VI_SAI', `Chọn đơn vị (g · ml · cái…), tối đa ${tinh.TEN_DON_VI_TOI_DA} ký tự`);
-  const than = b.don_vi !== undefined ? { ten: b.ten, nhom_id: b.nhom_id, nha_cung_cap_id: b.nha_cung_cap_id, ...dv } : { ...b, ...dv };
+  const than = b.don_vi !== undefined ? { ten: b.ten, nhom_id: b.nhom_id, nha_cung_cap_id: b.nha_cung_cap_id, ...dv } : { ...b, don_vi_hien: b.don_vi_hien || b.don_vi_luu, ...(tinh.hienChuan(b) || {}) };
   const cot = duLieu.cotNguyenLieu(than);
   if (!cot) return loi(400, 'THIEU_TEN', 'Chưa nhập tên nguyên liệu');
   const nhap = b.nhap && coSo(b.nhap.so) ? b.nhap : null;

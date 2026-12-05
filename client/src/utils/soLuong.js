@@ -30,11 +30,11 @@ function heSo(nl, dv) {
   return a && b && a[0] === b[0] ? [d, a[1] / b[1]] : null;
 }
 
-/** chuoi → { so (theo don_vi), don_vi, so_luu, so_hien } | { loi }. Rỗng: batBuoc → lỗi, không thì số null. macDinh = đơn vị khi không ghi (chip). */
-export function docSoLuong(chuoi, nl = {}, macDinh, batBuoc = false) {
+/** chuoi → { so (theo don_vi), don_vi, so_luu, so_hien } | { loi }. Rỗng → số null (màn tự khoá nút khi cần số). macDinh = đơn vị khi không ghi (chip). */
+export function docSoLuong(chuoi, nl = {}, macDinh) {
   const s = String(chuoi ?? '').normalize('NFC').trim();   // chữ hoa đơn vị: chuan() hạ khi tra
   const goc = macDinh || dvHienCua(nl);
-  if (!s) return batBuoc ? { loi: 'Chưa gõ số' } : { so: null, don_vi: goc, so_luu: null, so_hien: null };
+  if (!s) return { so: null, don_vi: goc, so_luu: null, so_hien: null };
   if (s.startsWith('-')) return { loi: 'Không nhận số âm' };
   const m = s.match(/^([\d.,]+)\s*(\D*)$/);
   const so = m ? docSo(m[1]) : NaN;

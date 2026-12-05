@@ -18,8 +18,8 @@ const docNhap = (f, ds) => docSoLuong(f.so, { don_vi_chon: ds }, f.dv);
 /** Ô đã gõ → dòng gửi máy chủ (số đã đọc + đơn vị; giá theo CHIP — chip luôn theo đơn vị gõ). */
 export const dongNhap = (f, ds) => { const k = docNhap(f, ds);
   return { so: k.so, don_vi: k.don_vi, ...(f.gia !== '' && { gia: Number(f.gia), don_vi_gia: f.dv }), ...(f.han !== '' && { han_ngay: Number(f.han) }) }; };
-export const nhapHopLe = (f, ds) => docNhap(f, ds).so > 0 && docNhap(f, ds).don_vi === f.dv && ds.some((d) => d.don_vi === f.dv) && (f.gia === '' || Number(f.gia) >= 0)
-  && (f.han === '' || (Number.isInteger(Number(f.han)) && Number(f.han) >= 1));
+export const nhapHopLe = (f, ds) => { const k = docNhap(f, ds); return k.so > 0 && k.don_vi === f.dv && ds.some((d) => d.don_vi === f.dv) && (f.gia === '' || Number(f.gia) >= 0)
+  && (f.han === '' || (Number.isInteger(Number(f.han)) && Number(f.han) >= 1)); };
 const ddmm = (ngay) => `${ngay.slice(8, 10)}.${ngay.slice(5, 7)}`;
 
 export default function KhoiNhapLo({ f, doi, ds, donViLuu, homNay, nccDs, themDuoc, nguyenLieuId, onThemNcc, onThemDv }) {
