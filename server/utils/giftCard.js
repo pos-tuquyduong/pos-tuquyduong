@@ -1,0 +1,235 @@
+/**
+ * QUA-TANG-1 — GIFT CARD: MỌI quy tắc nằm ở đây; routes/gift-card.js (quầy), routes/kh/giftCard.js (App), orders.js (bán), doiSoat.js (Đối soát) chỉ gọi.
+ * - Bán = đơn riêng đi đúng taoDon (thân `gift_card: { menh_gia_id, so_luong }`), dòng hàng product_id = ID_GIFT_TU − mã mệnh giá — NẰM TRONG dải nạp
+ *   (viKhach.js ID_NAP_TU) nên mọi khoá của đơn nạp tự áp: không huỷ / xoá / hoàn / sự cố, không là doanh thu, không điểm, không mã bill.
+ * - Mã: 12 ký tự ngẫu nhiên (crypto) từ 31 ký tự không dễ nhầm; một lần; thuộc người mua (NULL = khách lẻ) tới khi có người nhập.
+ * - Nhập: `vao_tk` vào ví người nhận qua ghiVi loại 'gift_card' — chênh thẻ KM vào ngăn thưởng (chủ quán Q2: như gói nạp), không hạn, không cộng tổng nạp.
+ * - Trạng thái SUY RA (MỘT biểu thức SQL — sqlTrangThai): huỷ > đã nhập > hết hạn (hạn ≤ lúc xét: ĐÚNG mốc = hết) > chưa nhập.
+ * - Bảng: nang_cap/056_gift_card.js. Chỉ file này (và backup.js) viết SQL trên pos_gift_card* — bài thử thu_QUATANG1.js mục D canh.
+ */
+const crypto = require('crypto');
+const { query, queryOne, run } = require('../database');
+const { getNow, addMonthsSafe } = require('./helpers');
+const gioiHan = require('./gioiHanDangNhap');   // 5 lần sai / (người nhập, nơi gõ) · 20 / nơi gõ · 15 phút — khuôn đăng nhập quầy
+const { ID_GIFT_TU } = require('./viKhach');   // −3000000: dải con của dải nạp — đơn gift thừa hưởng mọi khoá đơn nạp
+const CHU = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // bỏ 0 O 1 I L
+const DO_DAI_MA = 12;
+const SO_THE_TOI_DA = 10;    // số thẻ một đơn
+const LINK_NHAN = 'https://tuquyduong.com/nhanqua?ma=';   // QR trên phiếu in (thư App KH 05.12) — quầy / App nhập nhận cả link lẫn mã trần
+const BANG_THE = 'pos_gift_card';   // tên bảng thẻ cho danh sách bảng của dọn dữ liệu thử (donThu.js) — SQL vẫn chỉ ở file này
+const MAC_DINH = { km_toi_da_thang: 0, han_thang: 12 };   // chủ quán Q3c: chưa cài = không bán thẻ KM; phiếu A1: hạn 12 tháng
+const LOI = {
+  GIFT_KHONG_CO: [404, 'Không có mã gift card này'],
+  GIFT_HET_HAN: [400, 'Mã gift card đã quá hạn nhận'],
+  GIFT_DA_NHAP: [409, 'Mã gift card đã được nhập'],
+  GIFT_DA_HUY: [409, 'Mã này đã bị huỷ'],
+};
+const loi = (code) => ({ loi: [LOI[code][0], code, LOI[code][1]] });
+
+const sinhMa = () => Array.from({ length: DO_DAI_MA }, () => CHU[crypto.randomInt(CHU.length)]).join('');
+/** Mã người gõ / quét → mã lưu (bỏ khoảng trắng, gạch; chữ hoa) | null. Quét QR phiếu ra link `…?ma=<mã>` → lấy phần `ma`. */
+function chuanMa(s) {
+  let x = String(s ?? '');
+  const q = /[?&]ma=([^&#]*)/.exec(x);
+  if (q) { try { x = decodeURIComponent(q[1]); } catch { return null; } }
+  const m = x.replace(/[\s-]/g, '').toUpperCase();
+  return m.length === DO_DAI_MA ? m : null;
+}
+/** Mã hiện cho người: XXXX-XXXX-XXXX; `che` → giữa thành ****. */
+const hienMa = (ma, che = false) => `${ma.slice(0, 4)}-${che ? '****' : ma.slice(4, 8)}-${ma.slice(8)}`;
+const vnd = (n) => Number(n).toLocaleString('vi-VN') + 'đ';
+/** Tên dòng hàng — MỘT chỗ dựng cho quầy (orders.js) và thân đơn App chưa trả (donApp.js). */
+const tenDong = (mg) => (mg.vao_tk > mg.khach_tra ? `🎁 Gift card ${vnd(mg.vao_tk)} (trả ${vnd(mg.khach_tra)})` : `🎁 Gift card ${vnd(mg.vao_tk)}`);
+/** Biểu thức trạng thái — MỘT dấu ? = lúc xét. */
+const sqlTrangThai = `CASE WHEN huy_luc IS NOT NULL THEN 'da_huy' WHEN nhap_luc IS NOT NULL THEN 'da_nhap'
+  WHEN het_han_nhap <= ? THEN 'het_han' ELSE 'chua_nhap' END`;
+
+async function docCaiDat(q = { queryOne }) {
+  const r = await q.queryOne('SELECT km_toi_da_thang, han_thang FROM pos_gift_card_cai_dat WHERE id = 1');
+  return r ? { km_toi_da_thang: Number(r.km_toi_da_thang), han_thang: Number(r.han_thang) } : { ...MAC_DINH };
+}
+
+const TRUONG_MG = 'id, ten, khach_tra, vao_tk, is_active, thu_tu';
+/** Mệnh giá đang bật, thứ tự quầy — MỘT câu cho quầy và App. */
+const menhGiaBat = () => query(`SELECT ${TRUONG_MG} FROM pos_gift_card_menh_gia WHERE is_active = 1 ORDER BY thu_tu, khach_tra, id`);
+/** Một mệnh giá ĐANG BẬT (bán ở quầy / App) | null. */
+const menhGiaBan = (id) => queryOne(`SELECT ${TRUONG_MG} FROM pos_gift_card_menh_gia WHERE id = ? AND is_active = 1`, [id]);
+
+const docMenhGia = (id) => queryOne(`SELECT ${TRUONG_MG} FROM pos_gift_card_menh_gia WHERE id = ?`, [id]);
+/** Cài đặt: mọi mệnh giá (cả tắt). */
+const tatCaMenhGia = () => query(`SELECT ${TRUONG_MG} FROM pos_gift_card_menh_gia ORDER BY is_active DESC, thu_tu, khach_tra, id`);
+const soNguyen = (x) => typeof x === 'number' && Number.isInteger(x);
+/** Kiểm một mệnh giá đủ trường (sau khi gộp phần sửa vào bản cũ). → lời lỗi | null. */
+function kiemMenhGia(g) {
+  if (typeof g.ten !== 'string' || !g.ten.trim() || g.ten.trim().length > 60) return 'Tên mệnh giá không được trống (tối đa 60 ký tự)';
+  if (!soNguyen(g.khach_tra) || g.khach_tra <= 0) return '"Khách trả" phải là số đồng nguyên lớn hơn 0';
+  if (!soNguyen(g.vao_tk) || g.vao_tk < g.khach_tra) return '"Vào tài khoản" phải là số đồng nguyên, không nhỏ hơn "Khách trả"';
+  if (!soNguyen(g.thu_tu)) return 'Thứ tự phải là số nguyên';
+  return null;
+}
+/** Thêm (cu = null) / sửa một mệnh giá đã kiểm. → dòng mới đọc lại. */
+async function luuMenhGia(cu, g, bat, nguoi) {
+  const now = getNow();
+  if (cu) {
+    await run(`UPDATE pos_gift_card_menh_gia SET ten = ?, khach_tra = ?, vao_tk = ?, is_active = ?, thu_tu = ?, updated_at = ?, updated_by = ? WHERE id = ?`,
+      [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, now, nguoi, cu.id]);
+    return docMenhGia(cu.id);
+  }
+  const r = await run(`INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at, updated_by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, [g.ten.trim(), g.khach_tra, g.vao_tk, bat, g.thu_tu, now, now, nguoi]);
+  return docMenhGia(Number(r.lastInsertRowid));
+}
+/** Cài đặt gift card (đã kiểm ở route): hạn nhận ≥ 1 tháng, trần thẻ KM ≥ 0. */
+const luuCaiDat = (cd, nguoi) => run(`INSERT INTO pos_gift_card_cai_dat (id, km_toi_da_thang, han_thang, updated_at, updated_by) VALUES (1, ?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET km_toi_da_thang = excluded.km_toi_da_thang, han_thang = excluded.han_thang, updated_at = excluded.updated_at,
+  updated_by = excluded.updated_by`, [cd.km_toi_da_thang, cd.han_thang, getNow(), nguoi]);
+
+/** Đầu tháng (giờ VN) của `luc` và đầu tháng sau — chuỗi so được với mua_luc. */
+function thang(luc) {
+  const y = Number(luc.slice(0, 4)), m = Number(luc.slice(5, 7));
+  const sau = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  return [luc.slice(0, 7) + '-01T00:00:00', sau + '-01T00:00:00'];
+}
+
+/**
+ * Trần thẻ khuyến mãi / người mua / tháng lịch (chủ quán Q3b: theo NGƯỜI MUA, thẻ đã huỷ không tính). Gọi TRƯỚC giao dịch (tính thử / báo giá App báo
+ * sớm) và lặp lại TRONG giao dịch ghi (khoá ghi độc quyền — hai đơn cùng lúc). `q` = database hoặc tx. → { status, body } lỗi | null.
+ */
+async function kiemTranKm(q, sdt, soMoi, luc = getNow()) {
+  if (!(soMoi > 0)) return null;
+  const cd = await docCaiDat(q);
+  const [dau, sau] = thang(luc);
+  const r = await q.queryOne(`SELECT COUNT(*) AS n FROM pos_gift_card WHERE mua_sdt = ? AND khuyen_mai = 1 AND huy_luc IS NULL
+    AND mua_luc >= ? AND mua_luc < ?`, [sdt, dau, sau]);
+  if (Number(r?.n || 0) + soMoi <= cd.km_toi_da_thang) return null;
+  return { status: 400, body: { code: 'GIFT_KM_HET_LUOT',
+    error: `Mỗi khách mua tối đa ${cd.km_toi_da_thang} thẻ khuyến mãi mỗi tháng — tháng này còn ${Math.max(0, cd.km_toi_da_thang - Number(r?.n || 0))}` } };
+}
+
+/** Sinh `soLuong` thẻ của đơn TRONG giao dịch tạo đơn (tx). Đụng mã (cực hiếm) → sinh lại, tối đa 5 lần mỗi thẻ. → [{ ma, vao_tk, het_han_nhap }]. */
+async function taoThe(tx, { mg, soLuong, orderId, sdt, luc }) {
+  const { han_thang } = await docCaiDat(tx);
+  const het = addMonthsSafe(new Date(luc + 'Z'), han_thang).toISOString().slice(0, 19);   // phép UTC thuần trên giờ VN (GIO-VN-1)
+  const ds = [];
+  for (let i = 0; i < soLuong; i++) {
+    let ma = null;
+    for (let lan = 0; lan < 5 && !ma; lan++) {
+      const thu = sinhMa();
+      const r = await tx.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, khuyen_mai, order_id, mua_sdt, mua_luc, het_han_nhap)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(ma) DO NOTHING`,
+      [thu, mg.id, mg.ten, mg.khach_tra, mg.vao_tk, mg.vao_tk > mg.khach_tra ? 1 : 0, orderId, sdt || null, luc, het]);
+      if (r.changes === 1) ma = thu;
+    }
+    if (!ma) throw new Error('QUA-TANG-1: không sinh được mã gift card mới sau 5 lần');
+    ds.push({ ma, vao_tk: mg.vao_tk, het_han_nhap: het });
+  }
+  return ds;
+}
+
+/**
+ * Nhập mã vào ví `sdt` TRONG giao dịch ghi `tx` (App + quầy cùng hàm). Đọc thẻ trong giao dịch → lỗi đúng trạng thái; rồi chiếm thẻ bằng MỘT câu
+ * UPDATE có điều kiện (chưa nhập · chưa huỷ · còn hạn) và kiểm changes trước khi cộng ví. → { loi: [status, code, lời] } | { vao_tk, so_du }.
+ */
+/** Thư App KH 05.12: CHÍNH người đã nhập nhập lại (bấm lại / mạng chập) → { vao_tk, so_du, daNhapTruoc: true }, ví không cộng lần hai | null.
+ * Chỉ khớp mã ĐÃ nhập bởi đúng `sdt` — không cho biết gì về mã của người khác. */
+async function nhapLai(q, m, sdt) {
+  const t = await q.queryOne('SELECT vao_tk FROM pos_gift_card WHERE ma = ? AND nhap_sdt = ? AND nhap_luc IS NOT NULL', [m, sdt]);
+  if (!t) return null;
+  const w = await q.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [sdt]);
+  return { vao_tk: Number(t.vao_tk), so_du: Number(w?.balance || 0), daNhapTruoc: true };
+}
+
+async function nhapMa(tx, { ma, sdt, nguoi, luc = getNow() }) {
+  const m = chuanMa(ma);
+  if (!m) return loi('GIFT_KHONG_CO');
+  const t = await tx.queryOne(`SELECT id, khach_tra, vao_tk, nhap_sdt, ${sqlTrangThai} AS tt FROM pos_gift_card WHERE ma = ?`, [luc, m]);
+  if (!t) return loi('GIFT_KHONG_CO');
+  if (t.tt === 'da_nhap' && t.nhap_sdt === sdt) return nhapLai(tx, m, sdt);   // hai lần bấm cùng lúc: lần sau tới đây
+  if (t.tt !== 'chua_nhap') return loi({ da_huy: 'GIFT_DA_HUY', da_nhap: 'GIFT_DA_NHAP', het_han: 'GIFT_HET_HAN' }[t.tt]);
+  const u = await tx.run(`UPDATE pos_gift_card SET nhap_sdt = ?, nhap_luc = ?, nhap_boi = ? WHERE id = ? AND nhap_luc IS NULL AND huy_luc IS NULL
+    AND het_han_nhap > ?`, [sdt, luc, nguoi, t.id, luc]);
+  if (u.changes !== 1) return loi('GIFT_DA_NHAP');
+  const { ghiVi } = require('../routes/wallets');   // nạp muộn: wallets.js không phụ thuộc file này
+  const r = await ghiVi(tx, { phone: sdt, loai: 'gift_card', soTien: Number(t.vao_tk), thuong: Number(t.vao_tk) - Number(t.khach_tra), cachTra: 'gift_card',
+    ghiChu: `Nhập gift card …${m.slice(-4)}`, nguoi, luc });
+  return { vao_tk: Number(t.vao_tk), so_du: r.sau, daNhapTruoc: false };
+}
+
+/** Chạy `lam(tx)` trong một giao dịch ghi; kết quả `{ loi }` → rollback (khuôn kho/duong.js trên trongGiaoDich của wallets.js). */
+const giaoDich = (lam) => require('../routes/wallets').trongGiaoDich(async (tx) => { const r = await lam(tx); return r.loi ? { ...r, huy: true } : r; });
+
+/**
+ * Nhập mã có GIỚI HẠN THỬ — MỘT hàm cho App và quầy. `noi` = nơi gõ (App: 'gift#' + IP thật; quầy: 'giftq#' + mã nhân viên), `sdt` = ví nhận.
+ * Giữ lượt TRƯỚC khi đọc mã (gửi dồn cũng chỉ so tối đa 5 lần); CHỈ nhập thành công trả lại lượt — mã đã nhập / huỷ / hết hạn vẫn tính một lần thử
+ * (không dùng được để xoá đếm khi dò mã; nhập lại mã mình đã nhập cũng KHÔNG xoá đếm). → { loi: [status, code, lời] } | { vao_tk, so_du, daNhapTruoc }.
+ */
+async function nhapCoGioiHan({ noi, sdt, ma, nguoi }) {
+  const m = chuanMa(ma);
+  const lai = m && await nhapLai({ queryOne }, m, sdt);   // nhập lại mã của mình: tra TRƯỚC khi giữ lượt — không tính là lần sai, không xoá đếm
+  if (lai) return lai;
+  if (gioiHan.giuLuot(noi, sdt).chan) return { loi: [429, 'QUA_NHIEU_LAN', 'Thử quá nhiều lần — đợi một lúc rồi thử lại'] };
+  const kq = await giaoDich((tx) => nhapMa(tx, { ma, sdt, nguoi }));
+  if (!kq.loi && !kq.daNhapTruoc) gioiHan.dangNhapDung(noi, sdt);
+  return kq;
+}
+
+/** Huỷ thẻ CHƯA nhập (còn hạn) — chủ quán, đã qua PIN ở route. Không đụng ví / đơn: tiền hoàn tay (C3). → { loi } | {}. */
+async function huyThe(tx, { id, lyDo, nguoi, luc = getNow() }) {
+  const t = await tx.queryOne(`SELECT ${sqlTrangThai} AS tt FROM pos_gift_card WHERE id = ?`, [luc, id]);
+  if (!t) return loi('GIFT_KHONG_CO');
+  if (t.tt !== 'chua_nhap') return loi({ da_huy: 'GIFT_DA_HUY', da_nhap: 'GIFT_DA_NHAP', het_han: 'GIFT_HET_HAN' }[t.tt]);
+  const u = await tx.run(`UPDATE pos_gift_card SET huy_luc = ?, huy_boi = ?, huy_ly_do = ? WHERE id = ? AND nhap_luc IS NULL AND huy_luc IS NULL
+    AND het_han_nhap > ?`, [luc, nguoi, lyDo, id, luc]);
+  return u.changes === 1 ? {} : loi('GIFT_DA_NHAP');
+}
+
+/** Thẻ đã mua của một SĐT (App "Quà đã mua" + quầy hồ sơ khách) hoặc của một đơn — kèm trạng thái lúc này, mới nhất trước. */
+const docThe = (dk, p, luc = getNow()) => query(`SELECT id, ma, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap, nhap_luc, lan_in,
+  ${sqlTrangThai} AS trang_thai FROM pos_gift_card WHERE ${dk} ORDER BY mua_luc DESC, id DESC`, [luc, ...p]);
+const theCuaKhach = (sdt) => docThe('mua_sdt = ?', [sdt]);
+const theCuaDon = (orderId) => docThe('order_id = ?', [orderId]);
+
+/** In / in lại phiếu: chỉ thẻ CHƯA nhập (chủ quán Q4); cộng lần in TƯƠNG ĐỐI. → [{ id, ma, ten, vao_tk, het_han_nhap, lan_in }] | { loi }. */
+async function ghiLanIn(tx, ids, luc = getNow()) {
+  const ds = [];
+  for (const id of ids) {
+    const u = await tx.run(`UPDATE pos_gift_card SET lan_in = lan_in + 1 WHERE id = ? AND nhap_luc IS NULL AND huy_luc IS NULL AND het_han_nhap > ?`, [id, luc]);
+    if (u.changes !== 1) return { loi: [409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in phiếu cho mã chưa nhập, chưa huỷ, còn hạn'] };
+    ds.push(await tx.queryOne('SELECT id, ma, ten, vao_tk, het_han_nhap, lan_in FROM pos_gift_card WHERE id = ?', [id]));
+  }
+  return ds;
+}
+
+/**
+ * Đối soát kỳ [tu, den] (YYYY-MM-DD) — MỘT câu. Bán: theo ngày mua (tiền thật thu, gồm thẻ sau đó huỷ). Đã nhập / Huỷ: theo ngày xảy ra. Hết hạn: hạn rơi
+ * vào kỳ (không quá bây giờ), chưa nhập / huỷ trước hạn. Chưa nhập: tại mốc cuối kỳ (không quá bây giờ) — nợ quán. Phương trình: chưa nhập đầu kỳ + bán (vào TK)
+ * − đã nhập − hết hạn − huỷ (vào TK) = chưa nhập cuối kỳ.
+ */
+const HET = 'het_han_nhap >= ? AND het_han_nhap <= ? AND nhap_luc IS NULL AND (huy_luc IS NULL OR huy_luc >= het_han_nhap)';   // ? = đầu kỳ, mốc
+const CON = 'mua_luc <= ? AND (nhap_luc IS NULL OR nhap_luc > ?) AND (huy_luc IS NULL OR huy_luc > ?) AND het_han_nhap > ?';   // 4 × mốc
+async function soLieu(tu, den, doc = query) {
+  const moc = [den + 'T23:59:59', getNow()].sort()[0], dau = tu + 'T00:00:00';
+  const [r] = await doc(`SELECT
+      SUM(CASE WHEN DATE(mua_luc) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS ban_n,
+      SUM(CASE WHEN DATE(mua_luc) BETWEEN ? AND ? THEN khach_tra ELSE 0 END) AS ban_tra,
+      SUM(CASE WHEN DATE(nhap_luc) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS nhap_n,
+      SUM(CASE WHEN DATE(nhap_luc) BETWEEN ? AND ? THEN vao_tk ELSE 0 END) AS nhap_vao,
+      SUM(CASE WHEN DATE(huy_luc) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS huy_n,
+      SUM(CASE WHEN DATE(huy_luc) BETWEEN ? AND ? THEN khach_tra ELSE 0 END) AS huy_tra,
+      SUM(CASE WHEN DATE(huy_luc) BETWEEN ? AND ? THEN vao_tk ELSE 0 END) AS huy_vao,
+      SUM(CASE WHEN ${HET} THEN 1 ELSE 0 END) AS het_n, SUM(CASE WHEN ${HET} THEN vao_tk ELSE 0 END) AS het_vao,
+      SUM(CASE WHEN ${CON} THEN 1 ELSE 0 END) AS con_n, SUM(CASE WHEN ${CON} THEN vao_tk ELSE 0 END) AS con_vao,
+      SUM(CASE WHEN ${CON} THEN khach_tra ELSE 0 END) AS con_tra
+    FROM pos_gift_card`, [...Array(7).fill([tu, den]).flat(), dau, moc, dau, moc, ...Array(3).fill([moc, moc, moc, moc]).flat()]);
+  const n = (x) => Number(r?.[x] || 0);
+  return {
+    ban: { so_the: n('ban_n'), khach_tra: n('ban_tra') },
+    da_nhap: { so_the: n('nhap_n'), vao_tk: n('nhap_vao') },
+    chua_nhap: { so_the: n('con_n'), vao_tk: n('con_vao'), khach_tra: n('con_tra') },
+    het_han: { so_the: n('het_n'), vao_tk: n('het_vao') },
+    da_huy: { so_the: n('huy_n'), khach_tra: n('huy_tra'), vao_tk: n('huy_vao') },
+  };
+}
+
+module.exports = { ID_GIFT_TU, SO_THE_TOI_DA, BANG_THE, LINK_NHAN, MAC_DINH, LOI, sinhMa, chuanMa, hienMa, tenDong, sqlTrangThai, docCaiDat, menhGiaBat, menhGiaBan, docMenhGia, tatCaMenhGia, kiemMenhGia,
+  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu };
