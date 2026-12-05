@@ -263,6 +263,24 @@ async function main() {
   k('T7c voucher gõ ở ô mã → màn THU và màn chọn voucher có dòng "Voucher" 5.000đ, KHÔNG hiện mã',
     tOMa.j.che_do === 'thu' && tOMaChon.j.che_do === 'chon_voucher' && giamOMa.filter((g) => /voucher/i.test(g.ten) && g.tien === 5000).length === 2
       && !coMa(tOMa.tho) && !coMa(tOMaChon.tho), JSON.stringify(giamOMa));
+  // soát vòng 3: đơn giao — "Tạm tính sau giảm" đã cộng phí giao → màn khách phải có dòng "Phí giao" để các dòng cộng ra đúng tổng
+  const MA_BP = crypto.randomBytes(16).toString('hex');
+  await db.run('INSERT INTO pos_giao_bao_phi (ma, dia_chi, km, loai_xe, phi, het_han, nguoi_tao, tao_luc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    [MA_BP, 'Số 1 Phố Thử', 3, 'bike', 25000, '2099-01-01T00:00:00', 'nv_quet2', getNow()]);
+  const giaoThu = { ma_bao_phi: MA_BP, ten: 'Chị Nhận', sdt: '0988000111', ghi_chu: '' };
+  await baoGio({ ...than(SDT_A), giao: giaoThu });
+  const tGiao = await tt();
+  const cg = cv(tGiao);
+  const congRa = (h) => h.tam_tinh - (h.giam || []).reduce((s, g) => s + g.tien, 0) + (h.phi_giao || 0);
+  const pGiao = (await goi('POST', '/thanh-toan/phien', { cach: 'payos', don: { ...than(SDT_A), giao: giaoThu } }, tkNv)).j.phien;
+  await goi('POST', '/man-khach/quay/phien', { quay_id: q1.quay_id, phien_id: pGiao?.id }, tkNv);
+  const tGiaoThu = await tt();
+  const th = tGiaoThu.j.thu || {};
+  await goi('POST', `/thanh-toan/phien/${pGiao?.id}/huy`, {}, tkNv);
+  await baoGio(than(SDT_A));
+  k('T17 đơn giao: màn chọn voucher + màn THU có phi_giao = 25.000; tạm tính − giảm + phí giao = "Tạm tính sau giảm" / tổng phiên',
+    tGiao.j.che_do === 'chon_voucher' && cg.phi_giao === 25000 && congRa(cg) === cg.tong && tGiaoThu.j.che_do === 'thu' && th.phi_giao === 25000 && congRa(th) === th.tong,
+    `chọn ${JSON.stringify({ t: cg.tam_tinh, g: cg.giam, p: cg.phi_giao, tong: cg.tong })} · thu ${JSON.stringify({ t: th.tam_tinh, g: th.giam, p: th.phi_giao, tong: th.tong })}`);
 
   // ═════════════ A5. Chỉ voucher của khách đang chọn ═════════════
   muc('A5. Chỉ voucher của khách đang chọn');
@@ -315,8 +333,21 @@ async function main() {
   const hLai = await hoiChon();
   k('T10a máy chủ mất bộ nhớ → quầy hỏi nhịp nhận chua_co_gio (để báo lại giỏ); báo lại xong → hết dấu', la(hMat, 200) && hMat.j.chua_co_gio === true
     && la(hLai, 200) && !hLai.j.chua_co_gio && (await tt()).j.che_do === 'chon_voucher', `${JSON.stringify(hMat.j)} → ${JSON.stringify(hLai.j)}`);
+  // soát vòng 3: giỏ ở máy chủ QUÁ HẠN nhưng còn (quầy hỏi nhịp hỏng > 10 giây) — nhân viên chạm chip là quầy còn sống → lật được, không mất
+  // lần chạm; khách chạm (màn khách đang rảnh) vẫn 409 KHONG_CON_GIO
+  const sCu = mk.boNhoChonVc && mk.boNhoChonVc.get(q1.quay_id);
+  const truocHan = (await hoiChon()).j.chon || [];
+  if (sCu) sCu.luc -= 11000;
   await ngu(350);
-  const n1 =await goi('POST', '/man-khach/voucher', { id: ID.V2 }, null, { [H_KHOA]: g1 });
+  const lHanMan = await latMan(ID.V2);
+  const lHanQuay = await latQuay(V2);
+  const sauHan = (await hoiChon()).j.chon || [];
+  k('T18 giỏ máy chủ quá hạn mà còn: khách chạm → 409 KHONG_CON_GIO; nhân viên chạm chip → 200, lật đúng V2 (không mất lần chạm)',
+    !!sCu && la(lHanMan, 409, 'KHONG_CON_GIO') && la(lHanQuay, 200) && truocHan.includes(V2) !== sauHan.includes(V2),
+    `${mt(lHanMan)} / ${mt(lHanQuay)} · ${JSON.stringify(truocHan)} → ${JSON.stringify(sauHan)}`);
+  if (la(lHanQuay, 200)) await latQuay(V2);   // trả về như trước
+  await ngu(350);
+  const n1 = await goi('POST', '/man-khach/voucher', { id: ID.V2 }, null, { [H_KHOA]: g1 });
   const n2 = await goi('POST', '/man-khach/voucher', { id: ID.V2 }, null, { [H_KHOA]: g1 });
   lanLatMan = Date.now();
   k('T16 khách chạm hai lần trong 300 ms → lần hai 429 CHAM_QUA_NHANH', la(n1, 200) && la(n2, 429, 'CHAM_QUA_NHANH'), `${mt(n1)} / ${mt(n2)}`);

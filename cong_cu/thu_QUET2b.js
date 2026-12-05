@@ -79,6 +79,14 @@ async function main() {
     const ra = [x({ kq: { chon: [], lan: 0, chua_co_gio: true } }), x({ kq: { chon: ['A'], lan: 3 } }), x({ mang: true }), x({ loi: { code: 'X' } })];
     return bang(ra, ['bao_lai', 'nhan', null, null]) || JSON.stringify(ra);
   });
+  // soát vòng 3: MỘT cổng nhận danh sách máy chủ (lượt khách + số lan) — cả nhánh 409 lúc thu cũng đi qua cổng này
+  thu('T12g nhanTraLoi: lượt khách cũ → null (kể cả ép); lan cũ → null; lan cũ + ép (409 lúc thu: máy chủ thắng) → nhận; lan mới → nhận', () => {
+    const x = f('nhanTraLoi');
+    const kq = { chon: ['A'], ly_do: {}, lan: 5 };
+    const ra = [x({ luot: 1, luotHienTai: 2, lanDaBiet: 0, kq }), x({ luot: 1, luotHienTai: 2, lanDaBiet: 0, kq, ep: true }),
+      x({ luot: 2, luotHienTai: 2, lanDaBiet: 5, kq }), x({ luot: 2, luotHienTai: 2, lanDaBiet: 9, kq, ep: true }), x({ luot: 2, luotHienTai: 2, lanDaBiet: 4, kq })];
+    return bang(ra, [null, null, null, { chon: ['A'], loi: {}, lan: 5 }, { chon: ['A'], loi: {}, lan: 5 }]) || JSON.stringify(ra);
+  });
   thu('T12f nhịp hỏi voucher của quầy = 1500 ms (khách chạm → chip quầy đổi trong ≤ 2 giây)', () => T.NHIP_HOI_VC_MS === 1500 || String(T.NHIP_HOI_VC_MS));
   thu('T10b canBaoLaiGio: máy chủ báo chua_co_gio → true (quầy báo lại giỏ); trả lời thường / rỗng → false', () =>
     f('canBaoLaiGio')({ chon: [], lan: 0, chua_co_gio: true }) === true && f('canBaoLaiGio')({ chon: [], lan: 0 }) === false && f('canBaoLaiGio')(null) === false || 'sai một nhánh');
@@ -111,7 +119,19 @@ async function main() {
     const bao = ve({ cv, onCham: () => {}, bao: 'Mỗi đơn dùng tối đa 2 voucher' });
     k('T14i chạm bị từ chối → dải vàng với lời máy chủ (lớp mk-vang-bao)', /mk-vang-bao[^>]*>Mỗi đơn dùng tối đa 2 voucher/.test(bao), bao.slice(0, 200));
     const ten = ve({ cv: { ...cv, ten_khach: 'Khách A' }, onCham: () => {} });
+    const giao = ve({ cv: { ...cv, phi_giao: 25000, giam: [...cv.giam, { ten: 'Voucher giảm phí giao 10.000đ', tien: 10000 }], tong: 59000 }, onCham: () => {} });
+    k('T14k đơn giao: có dòng "Phí giao 25.000đ" (trước các dòng giảm); không giao → không dòng Phí giao',
+      /Tạm tính<\/span><span>50\.000đ<\/span><\/div><div[^>]*><span>Phí giao<\/span><span>25\.000đ/.test(giao) && !/Phí giao<\/span>/.test(h), giao.slice(-500));
     k('T14j có tên khách (chủ quán bật hiện tên) → "Khách: Khách A"; không có → không dòng Khách', /Khách: Khách A/.test(ten) && !/Khách:/.test(h));
+  }
+
+  let veThu = null;
+  try { veThu = dung(path.join(SRC, 'pages', 'ManKhach', 'ManThu.jsx')); } catch (e) { k('T14l dựng được ManThu.jsx', false, e.message.slice(0, 160)); }
+  if (veThu) {
+    const thuGoc = { qr: 'QR_GIA', noi_dung: 'TQD1', con_lai: 74000, con_giay: 300, tru_tai_khoan: 0, mon: [{ ten: 'Hồng Tân Sinh', so_luong: 2, thanh_tien: 50000 }], tam_tinh: 50000,
+      giam: [{ ten: 'Voucher giảm 1.000đ', tien: 1000 }], ten_khach: null };
+    const a = veThu({ thu: { ...thuGoc, phi_giao: 25000 }, nhanLuc: 0 }), b = veThu({ thu: thuGoc, nhanLuc: 0 });
+    k('T14l màn THU đơn giao: có dòng "Phí giao 25.000đ"; không giao → không có', /Phí giao<\/span><span>25\.000đ/.test(a) && !/Phí giao/.test(b), a.slice(-500));
   }
 
   // ═════════════ A2/A4 — chỗ nối (dò chuỗi — giới hạn: không chạy React thật) ═════════════
@@ -126,17 +146,24 @@ async function main() {
     /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
   const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
   k('N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)',
-    /if \(canChotVoucher\(coManKhach, laNap\)\) \{[^\n]*\n\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{[^}]*\}[^}]*setLoi\(d\.bao\);\s*return;/.test(chay), chay.slice(-600));
+    /if \(canChotVoucher\(coManKhach, laNap\)\) \{[^\n]*\n\s*const luotThu = luotVc\.current;\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{\s*nhanVc\(luotThu, \{ chon: d\.chon, ly_do: d\.loi, lan: d\.lan \}, true\);\s*setHoiPin\(null\); setLoi\(d\.bao\);\s*return;/.test(chay)
+      && !/setVcChon\(d\./.test(chay), chay.slice(-600));
   k('N4 BanHangMoi latVoucher: latQuaMayChu → manKhach.latVoucher → xetLatVoucher quyết (nhan / bao_loi / tại chỗ + báo lại giỏ) — quyết định: T12c, T12d',
     /if \(!latQuaMayChu\(coManKhach\)\) \{ latTaiCho\(code\); return; \}/.test(bh) && /const r = await manKhach\.latVoucher\(code\);\s*const viec = xetLatVoucher\(r\);\s*if \(viec === 'nhan'\) nhanVc\(luot, r\.kq\);\s*else if \(viec === 'bao_loi'\) setLoi\(r\.loi\.message\);\s*else \{[^\n]*\n\s*latTaiCho\(code\);\s*if \(viec === 'tai_cho_bao_lai'\) setLanBaoGio\(/.test(bh));
   k('N5 BanHangMoi: báo giỏ qua thanBaoGio; hỏi nhịp mỗi NHIP_HOI_VC_MS (lấy từ tinh.js) → xetHoiNhip quyết (báo lại giỏ / nhận) — quyết định: T12e, T12f',
     /manKhach\.baoGio\(thanBaoGio\(/.test(bh) && /const r = await manKhach\.hoiVoucher\(\);\s*const viec = xetHoiNhip\(r\);\s*if \(viec === 'bao_lai'\) setLanBaoGio\([^\n]*\n\s*else if \(viec === 'nhan'\) nhanVc\(luot, r\.kq\);\s*\}, NHIP_HOI_VC_MS\)/.test(bh)
       && !/const NHIP_HOI_VC_MS/.test(bh));
-  k('N5a BanHangMoi: không hỏi nhịp với giỏ nạp (không thì báo / hỏi vòng tròn)', /const canHoiVc = [^;]*!layGoiNap\(gio\)/.test(bh));
+  k('N5a BanHangMoi: không hỏi nhịp với giỏ nạp / lúc đang QR (không thì báo / hỏi vòng tròn)', /const canHoiVc = [^;]*&& !qr && !layGoiNap\(gio\);/.test(bh));
   k('N8 BanHangMoi boVoucher (đổi / chọn lại / bỏ khách, đơn mới) → báo lại giỏ: chọn lại CÙNG khách thì khoá giỏ không đổi, hai màn vẫn phải khớp',
-    /const boVoucher = \(\) => \{[^\n]*setLanBaoGio\(\(n\) => n \+ 1\); \};/.test(bh));
+    /const boVoucher = \(\) => \{ luotVc\.current\+\+; [^\n]*setLanBaoGio\(\(n\) => n \+ 1\); \};/.test(bh));
+  k('N9 BanHangMoi báo giỏ: nhận trả lời qua nhanVc; báo lại khi khoá giỏ / QR / ghép màn / lanBaoGio đổi (đủ 4 phụ thuộc)',
+    /const r = await manKhach\.baoGio\(thanBaoGio\([^\n]*\n\s*if \(r\.kq\) nhanVc\(luot, r\.kq\);/.test(bh) && /\}, \[khoaGio, !!qr, coManKhach, lanBaoGio\]\);/.test(bh));
+  k('N10 BanHangMoi nhanVc đi qua MỘT cổng nhanTraLoi (lượt + lan); chayPhien finally báo lại giỏ (thu hỏng / nhập PIN → mở khoá màn khách)',
+    /const nhanVc = \(luot, kq, ep = false\) => \{\s*const n = nhanTraLoi\(\{ luot, luotHienTai: luotVc\.current, lanDaBiet: lanVc\.current, kq, ep \}\);/.test(bh)
+      && /\} finally \{\s*dangGuiRef\.current = false; setDangGui\(false\); setLanBaoGio\(\(n\) => n \+ 1\);/.test(bh));
   k('N1b api.js: lỗi máy chủ mang theo ly_do (lý do voucher bị bỏ khi 409)', /err\.ly_do = data && data\.ly_do/.test(api));
-  k('N6 ManChay.jsx: che_do chon_voucher → <ManChonVoucher>, chạm gửi manKhachApi.chonVoucher', /che_do === 'chon_voucher'/.test(mc) && /<ManChonVoucher/.test(mc) && /manKhachApi\.chonVoucher\(khoa,/.test(mc));
+  k('N6 ManChay.jsx: che_do chon_voucher → <ManChonVoucher>, chạm gửi manKhachApi.chonVoucher', /che_do === 'chon_voucher'/.test(mc) && /<ManChonVoucher/.test(mc) && /manKhachApi\.chonVoucher\(khoa,/.test(mc)
+    && /setDang\(null\); hoiNgay\.current\(\);/.test(mc));
   k('N7 Cài đặt › Màn khách: ô "Cho khách tự chọn voucher" lưu man_khach_chon_voucher (thiếu = bật)', /man_khach_chon_voucher: choChon \? '1' : '0'/.test(cd)
     && /s\.man_khach_chon_voucher !== '0'/.test(cd) && /Cho khách tự chọn voucher/.test(cd));
 
