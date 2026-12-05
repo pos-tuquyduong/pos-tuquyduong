@@ -31,10 +31,14 @@ import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKha
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
 
+/** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở "Đổi mật khẩu", cần mật khẩu cũ) và ở dòng
+ *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
+export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
+
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
   // khác hẳn permissions của CHÍNH người đang đăng nhập lấy từ AuthContext).
-  const { hasPermission, isAdmin } = useAuth();
+  const { hasPermission, isAdmin, user: toi } = useAuth();
 
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
@@ -930,7 +934,7 @@ export default function Settings() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map(u => (
+                  {users.map(u => { const anNut = anNutTaiKhoan(u, toi, isAdmin); return (
                     <tr key={u.id}>
                       <td><strong>{u.username}</strong></td>
                       <td>{u.display_name}</td>
@@ -957,34 +961,34 @@ export default function Settings() {
                           >
                             <Edit2 size={14} />
                           </button>
-                          <button 
-                            className="btn btn-sm btn-outline" 
+                          {!anNut && <button
+                            className="btn btn-sm btn-outline"
                             title="Đổi mật khẩu"
                             onClick={() => openResetPassword(u)}
                           >
                             <Key size={14} />
-                          </button>
-                          <button 
+                          </button>}
+                          {!anNut && <button
                             className={`btn btn-sm ${u.is_active ? 'btn-danger' : 'btn-success'}`}
                             title={u.is_active ? 'Vô hiệu hóa' : 'Kích hoạt'}
                             onClick={() => toggleUserActive(u)}
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner' && x.is_active).length <= 1}
                           >
                             {u.is_active ? <Ban size={14} /> : <Check size={14} />}
-                          </button>
-                          <button 
-                            className="btn btn-sm btn-outline" 
+                          </button>}
+                          {!anNut && <button
+                            className="btn btn-sm btn-outline"
                             title="Xóa vĩnh viễn"
                             style={{ color: 'var(--do)' }}
                             onClick={() => deleteUser(u)}
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner').length <= 1}
                           >
                             <Trash2 size={14} />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  ); })}
                 </tbody>
               </table>
               </div>
