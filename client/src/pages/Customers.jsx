@@ -18,6 +18,7 @@ import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá m�
 import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
+import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1 · M3: nhập mã gift card + quà đã mua
 import MaAppSoMoi from '../components/MaAppSoMoi';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { Plus, X, RefreshCw, Users } from 'lucide-react';
@@ -473,11 +474,13 @@ export default function Customers() {
       )}
 
       <div className="flex gap-1 mb-2">
-        {[['don', 'Đơn gần đây'], ['voucher', `Voucher (${vouchers.length})`]].map(([ma, ten]) => (
+        {[['don', 'Đơn gần đây'], ['voucher', `Voucher (${vouchers.length})`], ...(kh.phone ? [['gift', 'Gift card']] : [])].map(([ma, ten]) => (
           <button key={ma} className={`btn ${tab === ma ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab(ma)}>{ten}</button>
         ))}
       </div>
-      {tab === 'don' ? (
+      {tab === 'gift' && kh.phone ? (
+        <GiftCardKhach key={'gift-' + kh.phone} phone={kh.phone} onDaNhap={lamMoiKhach} />
+      ) : tab === 'don' ? (
         donGan.dang ? <div className="loading">Đang tải...</div>
           : donGan.loi ? <div className="alert alert-danger">Chưa tải được đơn: {donGan.loi}</div>
           : donGan.ds.length === 0 ? <div className="text-gray">Chưa có đơn nào.</div>
