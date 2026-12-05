@@ -49,5 +49,20 @@ Chạy trên GỐC 2149a78 (cây gốc trong nháp):
   node cong_cu/thu_QUET2b.js --client <nháp>/src_goc/client/src → 0 đạt · 21 hỏng (thoát 1) — có ✗ T15e · T15f · T15g · T10b · N3 · N5a · N1b
 Kết quả trên code ĐÃ VÁ (f10de2d1): thu_QUET2.js 40 đạt · 0 hỏng · thu_QUET2b.js 31 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUET2.js: 40
-SỐ CA cong_cu/thu_QUET2b.js: 31
+SỐ CA cong_cu/thu_QUET2.js: 40   (bản vòng sửa 1 — số mới ở cuối file)
+SỐ CA cong_cu/thu_QUET2b.js: 31   (bản vòng sửa 1 — số mới ở cuối file)
+
+──────────────────────────────────────────────────────────────────────────────
+Vòng sửa 2 sau /ra-soat vòng 2 (05.12.2026) — thêm ca T15h (máy chủ) · T12c, T12d, T12e, T12f, N8 + N4/N5 viết lại, N5a thu gọn (quầy)
+
+Bản bài cuối: commit 6ec6d5e9 (N8 sửa phép dò sau lần chạy đỏ đầu: `[^}]*` vấp `setVcLoi({})` — đã chạy lại đỏ bên dưới).
+Chạy trên code TRƯỚC vòng sửa 2 (client/src của 9d8c8d34 = code f10de2d1, git archive vào nháp):
+  node cong_cu/thu_QUET2b.js --client <nháp>/src_v1/client/src → 29 đạt · 7 hỏng — ✗ T12c · T12d · T12e (thiếu hàm) · ✗ T12f (undefined) · ✗ N4 · ✗ N5 · ✗ N8
+  node cong_cu/thu_QUET2.js (HEAD 9d8c8d34) → 40 đạt · 1 hỏng — ✗ T15h (HTTP 200 / HTTP 200: chot không khoá S quá hạn, nhịp hỏi mở lại, khách chạm được)
+Chạy trên GỐC 2149a78:
+  node cong_cu/thu_QUET2.js --may-chu <nháp>/cay_goc/server   → 3 đạt · 38 hỏng (thoát 1) — có ✗ T15h (HTTP 404)
+  node cong_cu/thu_QUET2b.js --client <nháp>/src_goc/client/src → 0 đạt · 26 hỏng (thoát 1) — có ✗ T12c · T12d · T12e · T12f · N4 · N5 · N8
+Kết quả trên code ĐÃ VÁ (6ec6d5e9): thu_QUET2.js 41 đạt · 0 hỏng · thu_QUET2b.js 36 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_QUET2.js: 41
+SỐ CA cong_cu/thu_QUET2b.js: 36

@@ -124,6 +124,8 @@ ca606fa QUET-2: ke hoach cho duyet + cau hoi (Pham vi CaiDat/ManKhach.jsx, cham 
   không khoá — khe rất hẹp (thu cần giá máy chủ của giỏ mới, cũng sau cùng độ trễ), chưa dựng được ca.
 - (soát vòng 1, chưa sửa) chạm chip lúc MẤT MẠNG mà máy chủ vẫn giữ giỏ: quầy lật tại chỗ → lệch; bấm thu nhận 409, quầy chép danh sách máy
   chủ + báo "Khách vừa đổi voucher" (lời không đúng hẳn nguyên nhân nhưng KHÔNG thu sai — nhân viên kiểm lại rồi bấm).
+- (soát vòng 2, chưa sửa) máy chủ mất dòng quầy (`pos_man_khach_quay`) trong lúc bán: hỏi nhịp báo chua_co_gio → báo giỏ 404 → lặp mỗi 1,5 s.
+  Vô hại về tiền (chỉ tốn yêu cầu); quầy mở lại màn Bán hàng là hết.
 - Lựa chọn voucher giữ trong bộ nhớ của MỘT tiến trình máy chủ (Render một máy hiện nay). Chạy nhiều máy thì phải chuyển sang kho chung.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent general-purpose, 05.12.2026) — chép nguyên văn
@@ -295,3 +297,31 @@ BÀI HỌC:
 - KHOÁ: mỗi chiều đồng bộ quầy ↔ máy chủ (chạm chip, nhận hỏi nhịp, báo lại giỏ) phải là hàm thuần có ca thử. Bộ đột biến của việc phải gồm loại "ép nhánh `if (true)`" và "xoá nhánh nhận kết quả". Sửa lỗi "dò chuỗi xanh oan" thì rà MỌI ca dò chuỗi cùng bài, không chỉ ca người soát dựng đột biến (N3 sửa, N4/N5 cùng khuôn bị bỏ — K4 áp cho bài thử).
 - NGUYÊN TẮC (K4): trạng thái có hai bản (quầy và máy chủ) thì MỌI hàm xoá ở quầy (boVoucher) phải đi tới máy chủ. Không được dựa vào một khoá phụ (`khoaGio`) có thể không đổi.
 - NGUYÊN TẮC (K3): cổng "khoá khi thu" phải khoá theo bản ghi đang có, không theo bản "còn sống". Hàm nào "hồi sinh" trạng thái (hoiChon) đều là đường song song của cổng khoá.
+
+## Vòng sửa 2 (sau soát vòng 2 — 05.12.2026)
+- **N4/N5 xanh oan (K3, K4 áp cho bài thử):** hai chiều đồng bộ quầy ↔ máy chủ tách thành hàm thuần ở `BanHang/tinh.js`: `latQuaMayChu`
+  (chạm chip đi đâu), `xetLatVoucher` (trả lời lật → nhan / tại chỗ / tại chỗ + báo lại giỏ / báo lỗi), `xetHoiNhip` (trả lời hỏi nhịp →
+  báo lại giỏ / nhận / đợi). `NHIP_HOI_VC_MS = 1500` dời sang tinh.js (khoá bằng T12f, so BẰNG). `BanHangMoi.jsx` chỉ nối; N4/N5 khoá đúng
+  khối nối (hai đột biến người soát dựng — `if (true)` và xoá nhánh nhận — nay BẮT: VS-Q2-GD-LAT-TAI-CHO, BV-Q2-GD-NHAN-NHIP).
+  Rà các ca dò chuỗi còn lại: N1, N1a, N1b, N2, N6 chỉ khoá CÓ MẶT chỗ nối (đường gọi api, hàm trả ra, màn dùng ManChonVoucher) — không
+  chứa nhánh quyết định nào, KHÔNG có đột biến riêng (giới hạn ghi ở đầu bài; đường thật = thử tay). N7 có 2 đột biến (BV/VS-Q2-GD-CONG-TAC*).
+- **Chọn lại CÙNG khách → hai màn lệch (K4):** `boVoucher` (đổi / chọn lại / bỏ khách, đơn mới) nay luôn báo lại giỏ → máy chủ trả danh sách
+  của nó, quầy chép theo — hai màn khớp ngay. Ca N8 + đột biến BV-Q2-GD-CHON-LAI. (Đổi khách thì khoá giỏ đổi cùng lượt — vẫn một lần báo.)
+- **Nghi ngờ khoá lúc thu theo bản "còn sống":** `chotVoucher` khoá theo bản ĐANG CÓ (`boNhoChonVc.get`) — `hoiChon` hồi sinh S quá hạn vẫn
+  khoá. Ca T15h + đột biến VS-Q2-CHOT-THEO-SONG.
+- KHÔNG sửa (ghi Phát hiện): lặp báo giỏ 404 mỗi 1,5 s khi máy chủ mất dòng quầy (vô hại tiền, chưa thấy đường mất dòng quầy lúc đang bán);
+  `RegExp` bỏ mã (an toàn với mã chữ + số).
+- Đột biến mới: VS-Q2-GD-LAT-TAI-CHO, BV-Q2-GD-NHAN-NHIP, BV-Q2-GD-LAT-MAY-CHU, VS-Q2-GD-LAT-MANG-LA-LOI, VS-Q2-GD-LAT-KHONG-BAO-LAI, BV-Q2-GD-HOI-NHAN,
+  VS-Q2-GD-NHIP-CHAM, BV-Q2-GD-CHON-LAI, VS-Q2-CHOT-THEO-SONG.
+- Kiểm: `thu_QUET2.js` 41/41 · `thu_QUET2b.js` 36/36 (gốc 3/41 và 0/26; trước vòng sửa 2: 40/41 và 29/36 — `bang_chung_do.txt`) ·
+  `thu_MANKHACH1.js` 53/53 · `thu_VOUCHER2.js` 146/146 · `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 · `ban_mau_pos/chay_thu.sh` 186/186 ·
+  `dot_bien.py` đối chứng xanh (41 + 36), **55/55 BẮT** · `client/dist` build lại (index-pu5ARNXO.js).
+- Ca ↔ nghiệm thu thêm: A2 → T12c, T12d, T12e, T12f, N4, N5, N8 · A4 → T15h · A5 → N8 (chọn lại cùng khách).
+
+## Thử tay cho chủ quán (B2 — luật 6.4, trên máy tính bảng màn khách + máy quầy)
+1. Quầy chọn một khách có voucher, thêm món → màn khách hiện "Voucher của bạn" (không có mã voucher nào). Khách chạm một thẻ → trong khoảng
+   2 giây chip ở quầy sáng theo, "Tạm tính sau giảm" trên màn khách đổi đúng số quầy thấy.
+2. Nhân viên chạm chip voucher khác ở quầy → màn khách đổi theo. Khách vừa chạm đổi voucher thì nhân viên bấm thu ngay → quầy báo
+   "Khách vừa đổi voucher — kiểm lại rồi thu", không thu; bấm thu lần nữa thì thu bình thường và màn khách không chạm được nữa.
+3. Cài đặt › Màn khách: bỏ ô "Cho khách tự chọn voucher", Lưu → màn khách chỉ còn "Voucher đang áp", chạm không đổi được; nhân viên vẫn
+   chọn được ở quầy. Đối chiếu màn thật với mẫu bạn đã duyệt 05.12 11:08.
