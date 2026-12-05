@@ -138,3 +138,78 @@ BÀI HỌC: KHOÁ — ca thử màn đi qua `OSoLuong` dùng dữ liệu ĐÚNG 
 - Đột biến mới: BV-NHAN-HIEN → N4 · BV-GHI-CHU-NHAN → N4 · BV-GHI-CHU-PS → P0 · BV-PS-XAC-NHAN → P1 · BV-BK-CATCH → A3h. Toàn bộ: 54 / 54 BẮT.
 - Bài 127 đạt · 0 hỏng; `npm test --day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn từ trước).
 - Danh sách nguyên liệu lưu g / ml: máy không thấy dữ liệu thật → ghi vào CHƯA KIỂM của báo cáo (chủ quán xem dòng "⚠ NÂNG CẤP 065" trong log Render sau khi gộp).
+
+### Vòng 3 — báo cáo người soát (chép nguyên, phần chính)
+ĐẠT (chỉ còn lỗi NHẸ, không đụng tiền, kho hay số tồn)
+
+Tóm tắt: cả 6 lỗi của vòng 2 đã được vá đúng. Chạy lại toàn bộ đột biến: bắt 54/54, đối chứng xanh 127·0; 5 đột biến mới vòng 2 bị bắt đúng ca (N4, N4, P0, P1, A3h). `thu_KHODONVI2` 127 đạt · 0 hỏng, dist khớp src. Không tìm thấy lỗi làm sai số ghi.
+
+LỖI TÌM ĐƯỢC (đều NHẸ):
+- `NhanHang.jsx:19` + tên ca N1 — chú thích "1.125 nghìn" sai số (thật là 1125). K1.
+- `thu_KHODONVI2.js:292-294` ca N4 khoá hai phép (xem trước g + ghi chú) — hai đột biến chung "✗ N4". K3 → tách N4a / N4b.
+- `thu_KHODONVI2.js:174` ca B4c dựng dòng công thức thiếu `don_vi_hien` / `don_vi_luu` (máy chủ có đủ, `duLieu.js:55`) → chỉ khoá "1,234", không khoá dạng thật "1,234 g". K3.
+- Rườm rà: `PhatSinh.jsx:40-41` đọc một ô hai lần; `:88` `raHien(luongLuu(k), …)` = `daDoc(k).so_hien`; `NhanHang.jsx:22` `nhanHien` = `.so_hien`.
+
+NGHI NGỜ: `GHI_CHU_SO` "Không ghi đơn vị = gam" sai khi chip đang là kg / gói / cái (đọc theo chip — dòng xem trước vẫn đúng); câu là của phiếu B2, mâu thuẫn B3 → chủ quán quyết. `soViet` dựa `toLocaleString('vi-VN')` — máy thiếu dữ liệu vi sẽ ra "1,500" kiểu Anh. FAIL chập chờn của `--day-du` là do hai bộ kiểm chạy song song (hook Stop ghi `data/pos_thu.db`) — chạy riêng 179·0; ngoài phạm vi.
+
+NGHIỆM THU: 9/10 · không mục nào thiếu do máy (C2 là việc chủ quán thử tay).
+
+CHƯA SOÁT ĐƯỢC: không tự chạy `cong.js chay` (dựa kết quả trên b45945c1 + diff chỉ đổi trang_thai); không mở bản mẫu tab ④; không thử điện thoại thật; không biết dữ liệu production; chưa truy bài nào ghi `data/pos_thu.db`.
+
+BÀI HỌC: KHOÁ — ca màn dựng dữ liệu ĐÚNG dạng máy chủ cho MỌI hàm dùng chung nhận "dòng". NGUYÊN TẮC — mỗi đột biến neo một ca riêng. NGUYÊN TẮC — câu hướng dẫn cố định phải đúng ở MỌI chế độ của ô; phiếu ghi cứng một câu thì ghi `## Câu hỏi`. NGUYÊN TẮC — FAIL chập chờn thì soi `ps` trước khi đoán.
+
+### Vòng sửa 4 (luật 6.5 — lần soát cuối chỉ còn lỗi NHẸ: làm luôn, không gọi soát nữa)
+- Chú thích "1.125 nghìn" → "1125 (chấm = ngăn nghìn)" ở `NhanHang.jsx` + tên ca N1; `chung.js` "một nghìn" → "1234".
+- Tách N4 → N4a (xem trước g) / N4b (ghi chú); neo BV-NHAN-HIEN → N4a, BV-GHI-CHU-NHAN → N4b.
+- B4c dùng dòng đúng dạng máy chủ (`...G`): "1,234 g" và bằng đúng `hienLai("1,234 g")` (không "thay đổi" oan). BV-OCUA-VIET vẫn BẮT ở B4c.
+- Một lần đọc mỗi ô: PhatSinh bỏ `luongLuu` (khoá nút theo `daDoc(k).so_luu`, phần "= …" và thành phần theo `daDoc(k).so_hien`); NhanHang `nhanHien` = `docSoLuong(...).so_hien ?? NaN`
+  (rỗng / lỗi → NaN như cũ — không tô vàng oan dòng trống). Bỏ `luuCua` khỏi import hai màn.
+- Kết quả: bài 128 đạt · 0 hỏng; `npm test --day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1 (chạy riêng, không song song); đột biến 54 / 54 BẮT (đối chứng 128 · 0);
+  bằng chứng đỏ gốc 14 đạt · 101 hỏng; SỐ CA 128.
+- SOÁT LẦN CUỐI: chat soát thay.
+
+## Câu hỏi (bổ sung sau soát — không chặn việc)
+- Ghi chú cố định (phiếu B2 chép nguyên): "Không ghi đơn vị = gam (ml với chất lỏng)". Ở màn có ô chọn đơn vị (Nhận hàng, nhập lô, chỉnh tồn, kiểm kê, Phát sinh),
+  gõ số không đơn vị thì máy đọc theo ô chọn đang bật (vd đang chọn kg → "2" = 2 kg) — dòng "→ máy ghi …" vẫn hiện đúng. Đề xuất của mình: ở màn có ô chọn
+  đổi câu thành "Không ghi đơn vị = theo ô đơn vị bên cạnh". Bạn chỉ cần trả lời "đồng ý" hoặc câu bạn muốn.
+- (đã có ở trên) bản mẫu tab ④ — máy không mở được; nhờ chat soát so màn.
+
+## Báo cáo
+```
+VIỆC:        KHO-DON-VI-2 — đơn vị nguyên liệu thống nhất (g / ml) + ô số thông minh
+ĐÃ SỬA:      client/src/utils/soLuong.js (mới) — docSoLuong / soViet / hienLai / oHien: phẩy = lẻ, chấm 3 số = nghìn, đơn vị gõ thắng chip
+             client/src/components/OSoLuong.jsx (mới) — ô chữ: "→ máy ghi …", báo lỗi, rời ô hiện lại "10.000 g"
+             client/src/pages/Kho/chung.js — luuCua / dongSo / daDoiTon đọc qua docSoLuong; oCua "1,234 g"; hienLuong giữ g / ml
+             client/src/pages/Kho/{SuaLoat,KhoiNhapLo,TheNguyenLieu,ChinhTonTay,KiemKe,DinhMuc,KhoiCongThuc,NhanHang,PhatSinh}.jsx — dùng OSoLuong, khoá nút khi ô lỗi,
+               ghi chú cố định, Xem lại "cũ → mới" theo đơn vị hiện; SanPham.jsx — không Lưu khi công thức có dòng lỗi
+             server/kho/tinh.js — hienChuan (một vị từ: 065, khôi phục, thân cũ); ghiNguyenLieu.js — bỏ mặc định kg; duLieu.js — không 'kg' mặc định
+             server/nang_cap/065_don_vi_hien.js (mới) — kg → hiện g, lít → ml (chỉ cột hiện), sao lưu bảng trước, báo số đã đổi + danh sách lưu g / ml
+             server/routes/backup.js — khôi phục bản sao lưu CŨ (trước 065) đổi cột hiện như 065; bản sau 065 giữ y nguyên; đọc mốc lỗi → báo lỗi
+             kiem_tra_truoc_khi_giao.js — THÊM chạy bài thu_KHODONVI2 (không nới phép nào)
+BÀI THỬ:     cong_cu/thu_KHODONVI2.js chạy trên gốc e9fc48b → ĐỎ 14 đạt · 101 hỏng (phần màn SẬP vì chưa có soLuong.js); sau vá → XANH 128 · 0.
+             Bài cũ đổi vì hành vi được duyệt (luật 6.8): KHODONVI1 T13d, KHOSUALOAT2 V2 / V10, KHOMON1 C6d — mỗi bài đỏ trên gốc, xanh trên HEAD.
+             Đột biến 54 / 54 BẮT (đối chứng xanh). npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn).
+ĐÃ RÀ K4:    grep "luuCua|dongSo|daDoiTon|docSoLuong" client/src/pages/Kho → mọi chỗ gọi (ChinhTonTay, KiemKe, NhanHang, PhatSinh, SuaLoat, TheNguyenLieu,
+             KhoiNhapLo, KhoiCongThuc, DinhMuc) đã là OSoLuong hoặc số qua soViet; grep 'type="number"' → 18 chỗ còn lại là giá / ngày / % / số phần hoặc màn
+             KHÔNG đi qua phép đọc mới (XemPhieu, DatHang, QuyCach, ChonDonVi, PhaChe — ghi Phát hiện); grep "hienChuan" → 3 chỗ gọi đều đọc đủ cột.
+CHƯA KIỂM:   - Bản mẫu tab ④ "Mẫu màn mới đợt B": máy KHÔNG mở được (người gác chặn công cụ artifact) — làm theo chữ phiếu + lời dặn 11:18; cần chat soát so màn.
+             - Dữ liệu thật: máy không thấy production — không biết bước 065 sẽ đổi bao nhiêu nguyên liệu, có nguyên liệu nào LƯU theo g / ml không (phiếu
+               "dừng hỏi khi có"). Sau khi gộp, xem log Render dòng "✓ NÂNG CẤP 065" (số đã đổi) và "⚠ NÂNG CẤP 065" (danh sách lưu g / ml — nếu có, báo chat).
+             - Điện thoại thật: bàn phím số (inputMode decimal có dấu phẩy không), trình duyệt hiện số kiểu Việt ("1.500") — chưa thử.
+             - Ghi chú cố định ở màn có ô chọn đơn vị chưa khớp hành vi (xem ## Câu hỏi).
+GIT:         (dòng HEAD ĐÃ KIỂM bên dưới)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 0 — chi tiết ở ## Bài học
+```
+
+## Thử tay cho chủ quán (điện thoại, sau khi gộp)
+1. Kho → Sửa hàng loạt: ô "Báo sắp hết" gõ `10kg`, chạm ra ngoài → ô tự hiện "10.000 g"; bấm "Xem lại & lưu" → thấy "… → 10.000 g"; bấm "Quay lại" → chưa lưu gì.
+2. Kho → thẻ một nguyên liệu → Nhập: gõ `1,5kg` → dòng dưới hiện "→ máy ghi 1.500 g"; gõ `abc` → chữ đỏ và nút Lưu mờ.
+3. Kho → Nhận hàng → mở một đơn → "Nhận đủ tất cả": số điền sẵn đúng số đặt (vd "1,125") và dòng "→ máy ghi … g" (không "kg").
+
+## Bài học
+- KHOÁ 1: đổi một hàm dùng chung từ "đọc số" sang "đọc chữ Việt" (chấm = nghìn) → ca thử ở MỌI chỗ gọi điền sẵn số lẻ 3 chữ số (đã có: N0, N1, B4c, B4d).
+- KHOÁ 2: ca màn đi qua OSoLuong / oCua dựng dữ liệu ĐÚNG dạng máy chủ gửi (kg / hiện g / don_vi_chon) — dữ liệu "cái" không chip che lỗi đơn vị (N4a, B4c).
+- NGUYÊN TẮC 1: "một vị từ cho nhiều đường" phải đi kèm cùng bộ cột đầu vào; ca thử chạy ở MỖI chỗ gọi (065 thiếu he_so_doi — A2i).
+- NGUYÊN TẮC 2: chỗ phiếu nói rõ ("MỌI màn … công thức HIỆN g") thì làm theo phiếu hoặc ghi ## Câu hỏi — không hạ thành Phát hiện.
+- NGUYÊN TẮC 3: mỗi đột biến neo một ca riêng; chỗ vá người soát nghi ngờ phải có ca HÀNH VI đỏ khi bỏ vá (không thay bằng dò chuỗi).
+- NGUYÊN TẮC 4: không chạy hai bộ kiểm song song (npm test + cổng / hook) — phép "data/ không đổi" đỏ oan; kết quả cổng ghi kèm mã HEAD.
