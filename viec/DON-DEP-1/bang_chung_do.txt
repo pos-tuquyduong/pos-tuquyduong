@@ -45,6 +45,10 @@ Lệnh: node cong_cu/thu_DONDEP1.js   (chạy 04.12.2026, trước khi sửa ser
   ✓ H5 thư mục CẠNH data/ có tiền tố giống (data_ke_ben) → KHÔNG chặn oan       (ca K5 — xanh trên gốc là ĐÚNG)
   ✗ H6 --kho là liên kết gia_lap_xxxxxx → data/ (qua được phép kiểm tên) → TỪ CHỐI, thoát 3, nói rõ --kho  — thoát 2 · Giả lập: SẬP — Error: Cannot find module 'dotenv' (giả lập CHẠY TIẾP trên kho là liên kết về data/)
   ✓ H7 --kho hợp lệ → khoá không chặn                                           (ca K5 — xanh trên gốc là ĐÚNG)
-  21 đạt · 5 hỏng — sau khi thêm khoá: 26 đạt · 0 hỏng. Đột biến: python3 viec/DON-DEP-1/dot_bien.py → 16/16 BẮT (8 cũ + 8 khoá).
+  (lần chạy đầu của vòng sửa thêm: 21 đạt · 5 hỏng với 26 ca — H1 H2 H3 H4 H6 đỏ.)
 
-SỐ CA cong_cu/thu_DONDEP1.js: 26
+[H] sau vòng sửa 1 (soát độc lập vòng 2) thêm H9 H10 H11 H12 → 30 ca. Chạy lại trên giả lập CHƯA có khoá (git archive 2fe24691 cong_cu/gia_lap, truyền --gia-lap):
+  ✗ H1 H2 H3 H4 H6 H12 H9 H10 đỏ (thoát 0 'an toàn: qua' thay vì thoát 3; H6 thoát 2 chạy tiếp qua khoá)   ✓ H0 H5 H7 H11 xanh (ca K5 — đúng chủ ý)
+  22 đạt · 8 hỏng — trên giả lập CÓ khoá (HEAD): 30 đạt · 0 hỏng, kể cả với TMPDIR khác /tmp. Đột biến: python3 viec/DON-DEP-1/dot_bien.py → 20/20 BẮT (8 cũ + 8 khoá + 4 nới phép).
+
+SỐ CA cong_cu/thu_DONDEP1.js: 30
