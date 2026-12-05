@@ -408,9 +408,9 @@ async function main() {
       && lapR.j.da_nhap_truoc === true && la(sai5, 404, 'GIFT_KHONG_CO') && la(lan6R, 429, 'QUA_NHIEU_LAN'), `${moTa(lapR)} / ${moTa(sai5)} / ${moTa(lan6R)}`);
     // Quầy quét QR phiếu in = link …/nhanqua?ma=<mã> → nhận như mã trần
     const kL = await khach(), maL = (await ban(THUONG, 1, kA.sdt, 100000)).j.order?.gift_card?.[0]?.ma;
-    const ql = await nhapQuay(kL.sdt, `https://tuquyduong.com/nhanqua?ma=${maL}`);
-    k('C1 quầy quét link QR phiếu (https://tuquyduong.com/nhanqua?ma=<mã>) → 200 vao_tk 100.000', la(ql, 200) && ql.j.vao_tk === 100000
-      && (await vi(kL.sdt)).so_du === 100000, `${moTa(ql)} · ${maL}`);
+    const qLink = await nhapQuay(kL.sdt, `https://tuquyduong.com/nhanqua?ma=${maL}`);
+    k('C1 quầy quét link QR phiếu (https://tuquyduong.com/nhanqua?ma=<mã>) → 200 vao_tk 100.000', la(qLink, 200) && qLink.j.vao_tk === 100000
+      && (await vi(kL.sdt)).so_du === 100000, `${moTa(qLink)} · ${maL}`);
     const kH = await khach();
     for (let i = 0; i < 5; i++) await nhapApp(kH, 'YYYY-YYYY-YYY' + (i + 2), '10.0.2.1');
     const lan6 = await nhapApp(kH, maG, '10.0.2.1');
