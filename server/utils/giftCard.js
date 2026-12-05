@@ -190,15 +190,20 @@ const theCuaKhach = (sdt) => docThe('mua_sdt = ?', [sdt]);
 const theCuaDon = (orderId) => docThe('order_id = ?', [orderId]);
 
 /**
- * In / in lại phiếu: chỉ thẻ CHƯA nhập (chủ quán Q4) của ĐÚNG đơn (`orderId`) hoặc ĐÚNG khách (`sdt`) đang mở trên màn — mã đầy đủ là tiền: không cho
- * gõ id bất kỳ để lấy mã cả quán (soát vòng 1). Cộng lần in TƯƠNG ĐỐI + ghi người / lúc in. → [{ id, ma, ten, vao_tk, het_han_nhap, lan_in }] | { loi }.
+ * In / in lại phiếu: chỉ thẻ CHƯA nhập (chủ quán Q4) thuộc đơn `orderId` hoặc khách `sdt` mà thân nêu. Mã đầy đủ là tiền và máy chủ KHÔNG biết màn nào đang
+ * mở (GET /don, /khach trả id cho mọi nhân viên — soát vòng 2), nên quyền theo NGƯỜI GỌI: nhân viên chỉ in LẦN ĐẦU thẻ của đơn CHÍNH MÌNH tạo
+ * (pos_orders.created_by — đơn App do máy tạo, không nhân viên nào khớp); in lại / thẻ người khác bán → `chuQuanPin` (chủ quán đã qua PIN ở route).
+ * Cộng lần in TƯƠNG ĐỐI + ghi người / lúc in gần nhất. → [{ id, ma, ten, vao_tk, het_han_nhap, lan_in }] | { loi }.
  */
-async function ghiLanIn(tx, ids, { orderId, sdt, nguoi }, luc = getNow()) {
+async function ghiLanIn(tx, ids, { orderId, sdt, nguoi, chuQuanPin = false }, luc = getNow()) {
   const ds = [];
   for (const id of ids) {
     const u = await tx.run(`UPDATE pos_gift_card SET lan_in = lan_in + 1, in_boi = ?, in_luc = ? WHERE id = ? AND ${orderId ? 'order_id' : 'mua_sdt'} = ?
-      AND nhap_luc IS NULL AND huy_luc IS NULL AND het_han_nhap > ?`, [nguoi, luc, id, orderId || sdt, luc]);
-    if (u.changes !== 1) return { loi: [409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in phiếu cho mã chưa nhập, chưa huỷ, còn hạn của đúng đơn / khách đang xem'] };
+      AND nhap_luc IS NULL AND huy_luc IS NULL AND het_han_nhap > ?
+      AND (? = 1 OR (lan_in = 0 AND order_id IN (SELECT id FROM pos_orders WHERE created_by = ?)))`, [nguoi, luc, id, orderId || sdt, luc, chuQuanPin ? 1 : 0, nguoi]);
+    if (u.changes !== 1) {
+      return { loi: [409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in mã chưa nhập, chưa huỷ, còn hạn. Nhân viên chỉ in lần đầu thẻ do chính mình bán — in lại cần chủ quán + PIN'] };
+    }
     ds.push(await tx.queryOne('SELECT id, ma, ten, vao_tk, het_han_nhap, lan_in FROM pos_gift_card WHERE id = ?', [id]));
   }
   return ds;
@@ -209,7 +214,7 @@ async function ghiLanIn(tx, ids, { orderId, sdt, nguoi }, luc = getNow()) {
  * vào kỳ (không quá bây giờ), chưa nhập / huỷ trước hạn. Chưa nhập: tại mốc cuối kỳ (không quá bây giờ) — nợ quán; `dau_ky` = chưa nhập tại giây cuối
  * ngày trước kỳ. Phương trình: đầu kỳ + bán (vào TK) − đã nhập − hết hạn − huỷ (vào TK) = chưa nhập cuối kỳ.
  * Đối chiếu với nguồn KHÁC bảng thẻ (soát vòng 1): `tien_don` = tiền mặt + CK của đơn gift theo ngày đơn (phải = bán · khách trả); `vi_nhap` = Σ sổ ví
- * loại gift_card theo ngày ghi (phải = đã nhập · vào TK). Lệch → màn Đối soát tô đỏ.
+ * loại gift_card theo ngày ghi (phải = đã nhập · vào TK). Phép so tính Ở ĐÂY (khop_*), màn Đối soát chỉ hiện (soát vòng 2 — LUAT §2).
  */
 const HET = 'het_han_nhap >= ? AND het_han_nhap <= ? AND nhap_luc IS NULL AND (huy_luc IS NULL OR huy_luc >= het_han_nhap)';   // ? = đầu kỳ, mốc
 const CON = 'mua_luc <= ? AND (nhap_luc IS NULL OR nhap_luc > ?) AND (huy_luc IS NULL OR huy_luc > ?) AND het_han_nhap > ?';   // 4 × mốc
@@ -235,15 +240,18 @@ async function soLieu(tu, den, doc = query) {
     FROM pos_gift_card`, [...Array(8).fill([tu, den]).flat(), dau, moc, dau, moc, ...Array(3).fill([moc, moc, moc, moc]).flat(),
     ...Array(2).fill([truoc, truoc, truoc, truoc]).flat(), tu, den, tu, den]);
   const n = (x) => Number(r?.[x] || 0);
-  return {
+  const kq = {
     ban: { so_the: n('ban_n'), khach_tra: n('ban_tra'), vao_tk: n('ban_vao') },
     dau_ky: { so_the: n('dau_n'), vao_tk: n('dau_vao') },
     da_nhap: { so_the: n('nhap_n'), vao_tk: n('nhap_vao') },
     chua_nhap: { so_the: n('con_n'), vao_tk: n('con_vao'), khach_tra: n('con_tra') },
     het_han: { so_the: n('het_n'), vao_tk: n('het_vao') },
     da_huy: { so_the: n('huy_n'), khach_tra: n('huy_tra'), vao_tk: n('huy_vao') },
-    doi_chieu: { tien_don: n('tien_don'), vi_nhap: n('vi_nhap') },
   };
+  const cuoi = kq.dau_ky.vao_tk + kq.ban.vao_tk - kq.da_nhap.vao_tk - kq.het_han.vao_tk - kq.da_huy.vao_tk;
+  kq.doi_chieu = { tien_don: n('tien_don'), vi_nhap: n('vi_nhap'), cuoi_tinh: cuoi, khop_tien: n('tien_don') === kq.ban.khach_tra,
+    khop_vi: n('vi_nhap') === kq.da_nhap.vao_tk, khop_phuong_trinh: cuoi === kq.chua_nhap.vao_tk };
+  return kq;
 }
 
 module.exports = { ID_GIFT_TU, SO_THE_TOI_DA, BANG_THE, LINK_NHAN, MAC_DINH, LOI, sinhMa, chuanMa, hienMa, tenDong, sqlTrangThai, docCaiDat, menhGiaBat, menhGiaBan, docMenhGia, tatCaMenhGia, kiemMenhGia,

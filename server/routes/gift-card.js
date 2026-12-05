@@ -100,7 +100,8 @@ router.get('/don/:orderId', authenticate, async (req, res) => {
 
 /**
  * In / in lại phiếu (chủ quán Q4: chỉ thẻ CHƯA nhập) — cộng lần in, trả mã ĐẦY ĐỦ cho tờ in; lan_in ≥ 2 → tờ in dòng "IN LẠI · LẦN n".
- * Thân phải nêu ĐÚNG MỘT ngữ cảnh đang mở trên màn: `order_id` (màn kết thúc / Lịch sử đơn) hoặc `phone` (hồ sơ khách) — thẻ ngoài ngữ cảnh → 409.
+ * Thân nêu ĐÚNG MỘT ngữ cảnh: `order_id` (màn kết thúc / Lịch sử đơn) hoặc `phone` (hồ sơ khách) — thẻ ngoài ngữ cảnh → 409. Nhân viên chỉ in lần đầu thẻ
+ * do chính mình bán; in lại / thẻ người khác bán: chủ quán + `pin` (soát vòng 2 — luật ở giftCard.ghiLanIn).
  */
 router.post('/in', authenticate, async (req, res) => {
   try {
@@ -110,7 +111,10 @@ router.post('/in', authenticate, async (req, res) => {
       || (orderId === undefined) === (phone === undefined) || (orderId !== undefined && !(Number.isInteger(orderId) && orderId > 0)) || (phone !== undefined && !sdt)) {
       return res.status(400).json({ error: `Chọn 1–${G.SO_THE_TOI_DA} thẻ của một đơn hoặc một khách để in`, code: 'GIFT_CARD_KHONG_HOP_LE' });
     }
-    const kq = await G.giaoDich((tx) => G.ghiLanIn(tx, [...new Set(ids)], { orderId, sdt, nguoi: req.user.username }));
+    const coPin = req.body.pin !== undefined;
+    if (coPin && req.user.role !== 'owner') return res.status(403).json({ error: 'In lại phiếu gift card chỉ chủ quán', code: 'CHI_CHU_QUAN' });
+    if (coPin && !(await quaPin(req, res))) return undefined;
+    const kq = await G.giaoDich((tx) => G.ghiLanIn(tx, [...new Set(ids)], { orderId, sdt, nguoi: req.user.username, chuQuanPin: coPin }));
     if (kq.loi) return traLoi(res, kq.loi);
     return res.json({ success: true, data: kq.map((t) => ({ ...t, ma_the: G.hienMa(t.ma), link_qr: G.LINK_NHAN + t.ma })) });
   } catch (err) {
