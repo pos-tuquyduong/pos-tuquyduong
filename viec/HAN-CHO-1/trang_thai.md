@@ -1,0 +1,24 @@
+# HAN-CHO-1 — trạng thái
+
+## Bước 1 — đối chiếu bản chụp (05.12.2026)
+- Nhánh: viec/HAN-CHO-1 · cây sạch
+- HEAD 2c01789 · FETCH_HEAD 2c01789 — bằng nhau, không kéo
+- git log --oneline -3:
+  - 2c01789 PHIEU: HAN-CHO-1 — han cho cho moi cau kho + moi loi goi quay, khong vong quay vo han, phep kiem khoa (chat ban 46)
+  - 493e22a Merge pull request #149 from pos-tuquyduong/viec/TRAM-IN-TEM-1
+  - aa11738 TRAM-IN-TEM-1: ket qua cong, bai hoc, bao cao 7 muc, HEAD da kiem
+
+## Bước 2–3
+- Phiếu dặn CHỜ DUYỆT KẾ HOẠCH → đọc code, viết `ke_hoach.md`, commit, push, DỪNG (chưa viết bài thử, chưa sửa code).
+- Người gác chặn (đúng luật, ghi lại): `git fetch origin main` [GIT-KEO], `git ls-remote` [GIT-LENH] — không kiểm được LOGO-CHO-1 đã gộp
+  main chưa; công cụ Render (đọc nhật ký [CHAM] để đo luồng dài) [CC-LA]; `xargs` [B-CHUONGTRINH]; một lệnh có `'…'` lồng [B-PHANTICH].
+- Máy không có biến kết nối Turso → không thử được nguyên nhân treo ô logo trên kho thật (A4) — xem ke_hoach.md mục A4.
+
+## Phát hiện (ngoài Phạm vi — không sửa)
+- `server/routes/backup.js:30-49` sao lưu đọc `pos_settings` cả dòng `store_logo` → sao lưu đêm chạm đúng ô đã treo 05.12.
+- 12 màn "tắt quay nhưng hiện trống không lời" (ke_hoach.md 4a nhóm c) — chờ Q5.
+- `pages/Kho/TheNguyenLieu.jsx:165` lỗi cũ không xoá khi đổi id → có thể hiện lỗi của món trước (agent phụ báo, mình chưa đọc dòng này).
+- `client/src/AuthContext.jsx:30-34` lỗi `authApi.me` âm thầm xoá token, đá về /login không lời (agent phụ báo, mình chưa đọc).
+
+## Câu hỏi
+Xem `ke_hoach.md` mục "Cần chủ quán quyết" (Q1–Q4).
