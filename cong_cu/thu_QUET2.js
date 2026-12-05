@@ -232,6 +232,15 @@ async function main() {
   const cTrung = await chot([V1, V1]);   // máy chủ đang [V1, V3]: [V1, V1] cùng độ dài, mọi phần tử "có trong" — vẫn là LỆCH
   k('T15d quầy gửi [V1, V1] khi máy chủ giữ [V1, V3] → 409 VOUCHER_VUA_DOI (không khoá)', la(cTrung, 409, 'VOUCHER_VUA_DOI') && tapBang(cTrung.j.chon, [V1, V3]),
     `${mt(cTrung)} ${cTrung.tho.slice(0, 120)}`);
+  // soát vòng 2: bấm thu khi quầy đã lâu không hỏi nhịp (S quá 10 giây) → vẫn phải KHOÁ; nhịp hỏi sau đó không được mở lại cho khách chạm
+  const sHet = mk.boNhoChonVc && mk.boNhoChonVc.get(q1.quay_id);
+  if (sHet) sHet.luc -= 11000;
+  const cHet = await chot([V1, V3]);
+  await hoiChon();
+  const lHet = await latMan(ID.V3);
+  k('T15h quầy lâu không hỏi nhịp rồi bấm thu (khớp) → 200 + KHOÁ; nhịp hỏi tiếp theo không mở khoá → khách chạm 409 DANG_THU',
+    !!sHet && la(cHet, 200) && la(lHet, 409, 'DANG_THU'), `${mt(cHet)} / ${mt(lHet)}`);
+  await baoGio(than(SDT_A, [V1]));   // thu xong / huỷ → quầy báo lại giỏ = mở khoá
   await latMan(ID.V3);
   const p = (await goi('POST', '/thanh-toan/phien', { cach: 'payos', don: than(SDT_A, [V1]) }, tkNv)).j.phien;
   await goi('POST', '/man-khach/quay/phien', { quay_id: q1.quay_id, phien_id: p?.id }, tkNv);
