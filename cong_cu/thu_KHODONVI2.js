@@ -286,6 +286,8 @@ async function phanMan() {
     const m = man(NH, { moPhieu: () => {}, quanLy: false });
     m.ve(); await m.cho();
     m.tim((e) => e.props.className === 'kho-the')?.onClick();
+    k('N0 mở đơn: dòng điền sẵn số còn lại 1,125 dạng Việt "1,125" (dongMoi)', m.the('Nhận Trứng gà')?.value === '1,125', js(m.the('Nhận Trứng gà')?.value));
+    m.go('Nhận Trứng gà', '');
     await m.bam('Nhận đủ tất cả');
     k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
       js(m.the('Nhận Trứng gà')?.value));
