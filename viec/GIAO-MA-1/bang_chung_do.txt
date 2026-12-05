@@ -1,7 +1,7 @@
 BẰNG CHỨNG ĐỎ — cong_cu/thu_GIAOMA1.js chạy trên code CHƯA sửa (HEAD 18750701, 04.12.2026)
 Lệnh: cd /home/user/pos-tuquyduong && node cong_cu/thu_GIAOMA1.js
 
-Kết quả cuối: GIAO-MA-1: 20 đạt · 80 hỏng   (thoát 1)   [bản bài thử cuối 100 ca (sau câu trả lời chủ quán 05.12), chạy lại trên bản lưu gốc 18750701 — 05.12.2026]
+Kết quả cuối: GIAO-MA-1: 20 đạt · 81 hỏng   (thoát 1)   [bản bài thử cuối 101 ca (sau câu trả lời chủ quán 05.12), chạy lại trên bản lưu gốc 18750701 — 05.12.2026]
 
 Các ca ĐẠT trên code gốc (18) đều là ca "phải KHÔNG đổi / KHÔNG gắn mã" (K5, ngưỡng dưới, đơn tự lấy,
 công tắc tắt, kho trống, nhật ký không lộ mã) — đúng với hành vi hôm nay, không phải ca vô giá trị.
@@ -9,7 +9,7 @@ công tắc tắt, kho trống, nhật ký không lộ mã) — đúng với hà
 giao_ma_* chưa có (null), báo phí không trả giam_aha, bảng pos_ma_ahamove chưa có, đơn ≥ ngưỡng
 không được gắn mã (tổng 125000 thay vì 120000), v.v.
 
-SỐ CA cong_cu/thu_GIAOMA1.js: 100
+SỐ CA cong_cu/thu_GIAOMA1.js: 101
 
 BÀI THỬ CŨ ĐƯỢC THÊM TRƯỜNG VÀO DANH SÁCH TRẮNG (LUẬT 6.7 — vẫn so BẰNG, không nới)
 Chạy BẢN MỚI của bài trên code CHƯA sửa (bản lưu gốc 18750701, lưu ở thư mục nháp):
@@ -31,5 +31,5 @@ Chạy lại trên bản lưu gốc 18750701: 94 ca → 18 đạt · 76 hỏng. 
 
 CHỦ QUÁN TRẢ LỜI 05.12 — (C) ngưỡng chỉ tính tiền MÓN, (A) dòng "Mã Ahamove −X" trên bill: thêm khối [S4] (4 ca thẻ hội viên) + 2 ca tờ in (B3 tờ in, K5 tờ in).
 Chạy trên code đã vá nhưng CHƯA sửa ngưỡng (bản 98 → 9d6b80a3 + sửa chuỗi): 2 ca [S4] ĐỎ — "mua THẺ 150.000 + món 60.000 → KHÔNG gắn mã" (thực tế: gắn mã 1064, tổng 230.000) và "món 99.999 + thẻ → KHÔNG gắn mã" (gắn mã 1067, tổng 269.999). Sau khi đổi orders.js sang tiền món: 98 đạt · 0 hỏng.
-Chạy trên code CHƯA sửa tờ in (client/src/utils/hoaDon.js): 1 ca ĐỎ — "B3 tờ in" (phí giao in 17.000, không có dòng Mã Ahamove); sau khi sửa: 100 đạt · 0 hỏng. Ca K5 tờ in (đơn không mã) xanh cả trước lẫn sau — là ca "không đổi", đúng chỗ.
-Chạy trên bản lưu gốc 18750701: 100 ca → 20 đạt · 80 hỏng. Đột biến mới: VS-nguong-tinh-ca-the (S4), BV-to-bo-dong-ma-ahamove và VS-to-phi-giao-thieu-ma (B3 tờ in) đều BẮT, đối chứng xanh (xem dot_bien.py nhóm "(A)" và "(C)").
+Chạy trên code CHƯA sửa tờ in (client/src/utils/hoaDon.js): 1 ca ĐỎ — "B3 tờ in" (phí giao in 17.000, không có dòng Mã Ahamove); sau khi sửa: 100 đạt · 0 hỏng (rồi thêm ca xem đơn App → 101). Ca K5 tờ in (đơn không mã) xanh cả trước lẫn sau — là ca "không đổi", đúng chỗ.
+Chạy trên bản lưu gốc 18750701: 101 ca → 20 đạt · 81 hỏng (ca "xem đơn App có dòng ma_ahamove" cũng đỏ trên gốc — bài không sập). Đột biến mới: VS-nguong-tinh-ca-the (S4), BV-to-bo-dong-ma-ahamove và VS-to-phi-giao-thieu-ma (B3 tờ in) đều BẮT, đối chứng xanh (xem dot_bien.py nhóm "(A)" và "(C)").

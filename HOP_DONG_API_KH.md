@@ -346,7 +346,7 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   (chữ, có thể rỗng), `dam` (true = in đậm cả dòng), `gach` (chữ gạch ngang — giá gốc của món có giá hạng, còn lại rỗng), `ghi_chu` (ghi chú của món).
   `loai`: `canh_bao` (đơn huỷ / hoàn) · `ten_quan` · `dia_chi` · `so_bill` (trai = chữ "SỐ BILL", phai = số bill) · `nhan` · `gio` (trai = giờ, phai = nhân viên — RỖNG với đơn App, chủ quán 03.11)
   · `khach` (trai = nhãn, phai = tên) · `mon` (trai = "SL x tên", phai = thành tiền) · dòng tiền `gia_goc` `giam_hang` `giam_flash` `giam_ma` `voucher` (v15)
-  `phi_giao` `giam_ship` (v15) `tong`
+  `phi_giao` `ma_ahamove` (v33 — chỉ đơn giao có mã giảm phí Ahamove "cho khách"; trai = "Mã Ahamove", phai = "−x đ"; đứng giữa `phi_giao` và `giam_ship`) `giam_ship` (v15) `tong`
   · `tieu_de` (đầu mục THANH TOÁN / ĐIỂM THƯỞNG) · dòng trả `tu_tk` `tu_tk_me` `ck` `tm` `ghi_no` `dua_tra` `ma_gd` (v11: trai = "Mã GD", phai = mã giao dịch ngân hàng) · dòng điểm `diem_truoc` `diem_doi` `diem_cong`
   `diem_co` · `chan` (lời cảm ơn, chính sách, ghi chú). App bỏ qua `loai` lạ nhưng vẫn vẽ `trai` / `phai`. KHÔNG có QR, mã nhận điểm, SĐT. Đơn App chưa
   có đơn thật (đang chờ trả, hoặc huỷ TRƯỚC khi trả) hoặc máy chủ không dựng được tờ → `[]` (App tự vẽ từ `mon[]`).
@@ -699,3 +699,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   ngưỡng và công tắc "Cho khách"; mã lỗi MỚI `MA_AHA_DA_HET` 409 (lượt mã cuối vừa bị đơn khác lấy — `POST /don` / tạo phiên; App gọi `POST /giao/bao-phi` lại).
   `phi_giao` giữ nghĩa phí GỐC; `tong` = `tam_tinh` − Σ `giam` + `phi_giao`. Không xoá / đổi tên trường — App v23–v32 chạy nguyên (dòng giảm lạ in nguyên `loai`).
   Xem đoạn **Tiền** của mục Giao.
+  Xem đơn `GET /don/:ma`: `hoa_don[]` có thêm dòng `loai: "ma_ahamove"` (cùng hàm tờ in quầy; dòng `phi_giao` in phí GỐC); `POST /don` và `GET /don` giữ nguyên hình dạng (số `tong` / `giam` đã đúng).
