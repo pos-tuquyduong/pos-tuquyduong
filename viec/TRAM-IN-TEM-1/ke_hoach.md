@@ -17,38 +17,41 @@ Mọi dòng "đã đọc" dưới đây là code thật đọc trong lượt nà
 Dòng 5 là chỗ quyết định: không đổi `Tem` thì phần tử `.trang` vẫn rộng 40 mm; trạm chụp phần tử đó rồi **kéo giãn** ra 400 chấm
 (`VeTrang.jsx:77-80` + `tram_in/ve.js` `scale: v.rong / v.w`) → chữ méo, và đường in qua trình duyệt (A3) vẫn ra tem 40 mm.
 
-## 2. Phương án
+## 2. Chốt sau khi chủ quán trả lời (05.12 13:00, phiếu commit 24fa9b16)
 
-### A — khổ tem lưu ở `pos_settings` khoá `invoice_tem_kho` (đề xuất, ít dòng nhất)
-- Đường đi của số: màn Trạm in → `PUT /api/pos/in/tram` (chủ quán, `server/routes/in.js`, kiểm giới hạn, lỗi `{error, code:'KHO_TEM_SAI'}`) → một dòng `pos_settings` →
-  - trạm: `duLieuVe` đã gom mọi khoá `invoice_%` vào `du_lieu.settings` (`hangDoiIn.js:118`) nên **không cần đường mới**; `tramNhan` thêm `cau_hinh.kho_tem` (đã kiểm) cho lệnh TSPL;
-  - trình duyệt (A3): `settings` đã chảy vào `dungBoIn` ở mọi chỗ gọi (`InvoicePrint.jsx:174,191`, `InvoiceSettings.jsx:479`, `VeTrang.jsx:49`) — **không cần gọi máy chủ thêm**.
-- Mặc định khi thiếu / ngoài giới hạn: 50 × 30 × 2 (một hàm `docKhoTem` ở `client/src/utils/inPhieu.js`; bản máy chủ ở `hangDoiIn.js`; một bài thử khoá hai bản cùng hằng số).
-- File & ước lượng: `hangDoiIn.js` +18 · `routes/in.js` +14 · `may_in.js` +8 · `tram_in.js` +2 · `inPhieu.js` +14 · `VeTrang.jsx` +6 · `TramIn/index.jsx` +20 (3 ô + Lưu) (nút Lưu gọi `api.put('/in/tram', …)` có sẵn của `utils/api.js` — không sửa `api.js`, file ngoài Phạm vi) · **ngoài Phạm vi:** `components/InPhieu.jsx` +8 · `InvoiceSettings.jsx` −2 (bỏ ô chọn khổ tem, thay bằng dòng chữ "Khổ tem cài ở Trạm in").
-- Không đổi cấu trúc DB → không cần bước 066. Rủi ro: hai câu ghi (nếu ghi cả `pos_tram_in` lẫn `pos_settings`) → bọc `beginTransaction`; hoặc chỉ `pos_settings` nhận khổ, `pos_tram_in` giữ nguyên chế độ / IP (hai nút Lưu nằm cùng một yêu cầu → một giao dịch).
+Phạm vi đã thêm `InPhieu.jsx` + `InvoiceSettings.jsx`; chọn A; **một chỗ sửa duy nhất = Cài đặt hoá đơn**; Trạm in chỉ có một dòng chỉ xem. Kế hoạch cuối:
 
-### B — khổ tem là 3 cột mới của `pos_tram_in` (đúng chữ A2 của phiếu: "cùng chỗ đang lưu chế độ / IP")
-- Bước `066_kho_tem.js` (`themCot` ×3, mặc định 50 / 30 / 2); `luuCauHinh` ghi một câu UPSERT (nguyên tử); `tramNhan` trả `cau_hinh.kho_tem` + `lenh.kho_tem`.
-- Đường trình duyệt phải **gọi thêm máy chủ** (tóm tắt trạm `GET /in/tom-tat` thêm `kho_tem`), `InvoicePrint.jsx` + `InvoiceSettings.jsx` phải truyền vào `dungBoIn` → thêm 2 file ngoài Phạm vi và khoảng +40 dòng.
-- Ưu: một câu ghi duy nhất, đúng chữ phiếu. Nhược: nhiều dòng hơn, thêm một lượt gọi mạng mỗi lần in qua trình duyệt, bước nâng cấp dữ liệu.
+**Dạng lưu (phiếu cho máy chọn, ghi rõ ở đây):** KHÔNG thêm khoá mới mà thêm 3 trường `rong · cao · khe` (mm, số nguyên) vào MỤC `tem` có sẵn của khoá `invoice_print_set` (cùng chỗ với "bật · số bản").
+Lý do: nút Lưu, đọc lại, Xem trước, đường trình duyệt (`InvoicePrint.jsx:174`) và trạm (`hangDoiIn.js:118` gom mọi khoá `invoice_%` vào `du_lieu.settings`) đều đi sẵn qua khoá này →
+không thêm đường dẫn nào, không bước 066, không file ngoài Phạm vi. Trường `kho: '40x30'` cũ trong dữ liệu đã lưu bị bỏ qua (khổ đọc ra từ rong × cao).
 
-**Chọn: A** (ít dòng, không đổi DB, số chảy sẵn tới mọi đường in). Cần chủ quán / chat duyệt hai điều ở `## Câu hỏi`.
-
-## 3. Ca thử ↔ Nghiệm thu (bài mới `tram_in/thu_tram.js` mục [K] + `cong_cu/thu_TRAMINTEM1.js`)
-
-| Nghiệm thu | Ca | Ghi chú |
+| Phần | Việc | Dòng |
 |---|---|---|
-| A1 giới hạn | rộng 19 / 20 / 110 / 111 · cao 14 / 15 / 100 / 101 · khe −1 / 0 / 10 / 11 · 50.5 · "abc" · rỗng · thiếu trường → ngay trên + ngay dưới mỗi biên (K3) | `PUT /tram` thật qua `supertest`/khuôn `thu_P17.js`; đối chứng: 50×30×2 vẫn qua (K5) |
-| A1 chủ quán | nhân viên PUT → 403 `CHI_CHU_QUAN` | luồng cũ có sẵn, giữ |
-| A2 mặc định | chưa lưu gì → `cau_hinh.kho_tem` = 50/30/2; giá trị lưu hỏng ("{}", "abc", 500) → 50/30/2 | dữ liệu cũ trên production (K5) |
-| A2 TSPL | `tsplTem(anh, {50,30,2})` mở bằng `SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm`; cài 60×40×3 → `SIZE 60 mm,40 mm\r\nGAP 3 mm,0 mm`; KHÔNG truyền khổ → mặc định 50×30 (khoá bằng ca không truyền đối số, khuôn HOC-2b) | thay ca M6 cũ |
-| A2 khung | `VeTrang` tem 50×30 → 400 × 240 chấm (mm × 8); 60×40 → 480 × 320 | gọi `dungTaiLieu` như `thu_P17.js` |
-| A2 hai đường | `E5` cũ: mỗi ly một tem **50 byte × 240 hàng**, `SIZE 50 mm,30 mm` | giả lập quầy `thu_tram.js` [E] |
-| A3 | `Tem` render rộng đúng `rong` mm; `@page size` đúng khổ; `dungBoIn(...).tem.kho` theo `invoice_tem_kho`; chuỗi `40x30` / `40mm` biến mất khỏi `client/src` (grep, đột biến "ma 40 cứng quay lại" phải ĐỎ) | cần `InPhieu.jsx` |
-| A4 | `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` | cuối việc |
-| A5 | thử tay của chủ quán — máy không kiểm | ghi CHƯA KIỂM |
+| `client/src/utils/inPhieu.js` | `KHO_TEM_MAC_DINH {50,30,2}`, `KHO_TEM_HAN`, `kiemKhoTem()` (lời tiếng Việt), `docBoIn().tem` thêm `rong/cao/khe` + `kho = "RxC"`; `dungTem` đóng `rong/cao` vào từng tem; bỏ `KHO_TEM` | +22 −3 |
+| `client/src/components/InPhieu.jsx` | `Tem` rộng `t.rong` mm, cao `t.cao − 0,5` mm; `taiLieuIn` suy `@page` từ chuỗi "RxC" (hết `KHO_GIAY['40x30']`) | +5 −4 |
+| `client/src/pages/TramIn/VeTrang.jsx` | khung tem = mm × 8 từ `docBoIn(st).tem`; trả thêm `khe`; `taiLieuIn(…, viec.kho)` | +6 −4 |
+| `tram_in/ve.js` · `may_in.js` | `ve.js` chuyển `khe` sang ảnh; `tsplTem` suy `SIZE` từ số chấm ÷ 8 và `GAP` từ `anh.khe` (mặc định 2, `??` — khe 0 hợp lệ); bỏ hằng `TEM` | +4 −3 |
+| `client/src/pages/InvoiceSettings.jsx` | thay ô "Khổ" của tem bằng 3 ô số; bấm Lưu sai → `kiemKhoTem` báo lời, không gửi | +14 −3 |
+| `client/src/pages/TramIn/index.jsx` | một dòng "Khổ tem: R × C mm · sửa ở Cài đặt hoá đơn" (đọc `/settings`) | +8 |
+| `tram_in/thu_tram.js` + bài mới `cong_cu/thu_TRAMINTEM1.js` + 3 bài cũ | xem mục 3 | ~+110 |
 
-Luồng hợp lệ phải KHÔNG bị chặn (K5): chủ quán Lưu chỉ đổi chế độ / IP mà **không đụng ô khổ** (client cũ chưa có ô → `kho_tem` vắng mặt ⇒ giữ giá trị đã lưu, KHÔNG báo lỗi, KHÔNG ghi đè về mặc định); trạm cũ chưa cập nhật nhận `cau_hinh` có thêm trường lạ vẫn chạy (bỏ qua); tem đã xếp hàng đợi trước khi đổi khổ in theo khổ mới (khổ đọc lúc nhận lệnh, không lúc tạo lệnh — ghi rõ cho chủ quán).
+Trạm không cần số riêng từ máy chủ: lệnh đã mang `du_lieu.settings`, trang vẽ (Edge) tự đọc khổ ra số chấm, và `may_in.js` suy `SIZE` từ chính số chấm của ảnh → MỘT nguồn, không hai bản hằng số CJS / ESM.
+Máy chủ KHÔNG đổi (đọc `invoice_print_set` như cũ). Ghi `invoice_print_set` đi qua `PUT /settings` của `routes/settings.js` — file ngoài Phạm vi nên máy chủ không từ chối thẳng số xấu; bù lại MỌI đường đọc (quầy · trạm · trình duyệt) kẹp số ngoài giới hạn về mặc định → số xấu vô hại. Ghi `## Phát hiện`.
+
+## 3. Ca thử ↔ Nghiệm thu
+| Nghiệm thu | Ca | Nơi |
+|---|---|---|
+| A1 ô + giới hạn | `kiemKhoTem`: rộng 19 / 20 / 110 / 111 · cao 14 / 15 / 100 / 101 · khe −1 / 0 / 10 / 11 · 50.5 · "abc" · rỗng · thiếu → ngay trên + ngay dưới mỗi biên; 50×30×2 vẫn qua (K5) | `thu_TRAMINTEM1.js` [K] |
+| A1 một chỗ sửa | `InvoiceSettings.jsx` có 3 ô khổ tem + gọi `kiemKhoTem` trước khi gửi; KHÔNG còn `KHO_TEM`; `TramIn/index.jsx` không có ô nhập khổ, chỉ dòng chỉ xem | tĩnh |
+| A2 mặc định / dữ liệu cũ | `docBoIn({})` tem 50/30/2 · khổ cũ `kho:'40x30'` không rong → 50/30/2 · số hỏng / ngoài giới hạn / chuỗi → từng trường về mặc định · chuỗi số "55" nhận | [C] |
+| A2 TSPL | `tsplTem` 400×240 → `SIZE 50 mm,30 mm` · `GAP 2 mm`; 480×320 khe 3 → `SIZE 60 mm,40 mm` · `GAP 3 mm`; không `khe` → 2; `khe` 0 → `GAP 0 mm`; BITMAP 50 byte/hàng | [T] + `thu_tram.js` M6 |
+| A2 khung vẽ | chạy thật trong Edge: lệnh tem mặc định → ảnh 400 × 240 chấm (50 byte × 240 hàng); lệnh cài 60 × 40 × 3 → 480 × 320, `SIZE 60 mm,40 mm`, `GAP 3 mm` | `thu_tram.js` E5, E5b |
+| A3 trình duyệt | `dungBoIn` tem mang `rong/cao` và `viec.kho = "RxC"`; grep `client/src` không còn `40x30` · `40mm` · `29.5mm` · `temRong`; `Tem` đọc `t.rong` / `t.cao`; `taiLieuIn` suy `@page` từ "RxC" | [A] + tĩnh |
+| A4 | `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` | cuối việc |
+| A5 | thử tay chủ quán (cuộn tem thật, âm bản TSPL) | CHƯA KIỂM |
+
+Bài cũ đổi vì hành vi chủ quán duyệt: `thu_P16.js` C24, C25, D8 · `thu_KHOIN1.js` B0, D1, D3 · `thu_KHQUAY2.js` B1, C1 (khoá `KHO_TEM ['40x30']` / `tem.kho '40x30'`) · `thu_tram.js` M6, E5.
+Mỗi bài cũ: chạy bản GỐC trên code mới (luật §6.9) để xếp đúng "bài sửa thường" hay "bài cũ sửa".
 
 ## 4. Đường song song / K4 cần canh
 - Mọi chỗ ghi `pos_settings` khoá `invoice_%`: `routes/settings.js` PUT (quản lý cũng ghi được khoá lạ) → `docKhoTem` / bản máy chủ **tự kẹp** về mặc định khi ngoài giới hạn, không tin giá trị lưu.
