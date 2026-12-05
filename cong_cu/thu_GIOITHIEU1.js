@@ -353,7 +353,7 @@ async function main() {
     const oShip = await mot('SELECT total, shipping_fee, qua_amount, cash_amount FROM pos_orders WHERE id = ?', [dShip.body?.order?.id]);
     k('B2q món trả trọn bằng quà, tiền mặt chỉ bằng phí giao → CHƯA chốt, chưa thưởng', dShip.status === 200 && Number(oShip?.shipping_fee) === 15000
       && Number(oShip?.qua_amount) === 21000 && Number(oShip?.cash_amount) === 15000 && (await quanHe(s13))?.don_id == null && (await grant(Rm.sdt, MAU_THUONG)) === 0,
-      `${dShip.status} · ${JSON.stringify(oShip)} · ${JSON.stringify(await quanHe(s13))}`);
+      `${dShip.status} ${dShip.body?.code || ''} ${dShip.body?.error || ''} · ${JSON.stringify(oShip)} · ${JSON.stringify(await quanHe(s13))}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════
