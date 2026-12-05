@@ -586,3 +586,11 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài 
   Đề xuất (ngoài Phạm vi): cho phép `npx eslint <file>` để máy chạy được lint.
 
 HEAD ĐÃ KIỂM: 72d526fc
+
+## Chat bàn 46 soát lần cuối (06.12.2026 01:30)
+- Ghép main (sau #150–#155, có QUA-TANG-1). Xung đột: client/dist (build lại); BanHangMoi.jsx — gộp import hai bên; voucher màn khách bỏ qua MỌI đơn riêng
+  (nạp + gift: `donRieng` ở chốt voucher / báo giỏ, `layDonRieng` ở hỏi nhịp) cho khớp `thanPhien` của QUA-TANG-1 (`vouchers: donRieng ? [] : vcChon`);
+  thu_QUET2b N3, N5a đổi theo tên mới (`donRieng`, `layDonRieng` — rộng hơn `laNap`, không nới phép).
+- thu_QUET2 43·0 · thu_QUET2b 41·0 · thu_QUATANG1 118·0 · thu_MANKHACH1 53·0 · thu_VOUCHER2 146·0 · bản mẫu 190·0. `--day-du` PASS 175 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 1.
+- Phiếu: dòng MẪU ĐÃ DUYỆT. Thử tay 3 thao tác (máy tính bảng màn khách + quầy) sau khi gộp.
+HEAD ĐÃ KIỂM: 9b8098ec
