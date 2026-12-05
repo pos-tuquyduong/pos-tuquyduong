@@ -138,3 +138,87 @@ Báo cáo (chép ý chính, đủ từng mục):
   - Đọc đơn TRONG giao dịch (P3 sống): chỉ có tác dụng khi một lệnh huỷ chen giữa đọc và chốt; phiếu B2 không thu hồi → rủi ro thấp. **CHƯA KIỂM**.
   - Soát bảo mật trước vòng sửa 1: vòng 1–2 chỉ đổi vị từ đơn đầu (máy chủ tự đọc đơn từ CSDL) + dò sớm + thêm ca; người soát lần 2 đọc lại, không thấy lỗ mới.
 - Bài: `thu_GIOITHIEU1.js` **50 đạt · 0 hỏng**. Đột biến: đối chứng 50·0, **38/38 bị bắt** (thêm VS-do-som-khong-loc, VS-quen-null-tien-hang-diem).
+
+## Soát lần 3 (/ra-soat, subagent độc lập; lần đầu hết lượt dùng giữa chừng — chạy lại subagent mới) — ĐẠT
+- LỖI TÌM ĐƯỢC: không có (không NẶNG, không NHẸ). Vòng sửa 2 sửa đúng và đủ 3 lỗi soát lần 2.
+- Dò sớm `g.don_id IS NULL` an toàn: `don_id` chỉ đi một chiều NULL → có giá trị (grep `pos_gioi_thieu` trong server/ không câu nào đặt lại NULL; khôi phục file bị
+  chặn — `backup.js` BANG_KHONG_KHOI_PHUC); đọc cũ ra NULL vẫn bị UPDATE `don_id IS NULL` + `changes` chặn; B2g vẫn thử đường đua (VS-kiem-roi-ghi,
+  VS-bo-kiem-changes-chot BẮT ở B2g).
+- B2r khoá đúng vế (VS-quen-null-tien-hang-diem BẮT); B2s khoá đúng vế (VS-do-som-khong-loc → "2 vs 1"; HEAD 1 vs 1), không nguồn thất thường (thử lại khi kho
+  bận nằm TRONG một lần beginTransaction; chotDonDau xong trước res.json).
+- NGHI NGỜ: không mới; hai mục CHƯA KIỂM giữ nguyên (trần tháng khi hai bạn của cùng người chốt cùng lúc; đọc đơn trong giao dịch).
+- NGHIỆM THU: 9/9 có bằng chứng; E1 còn `cong.js chay` — bước cuối; E2 thử tay.
+- Người soát chạy: VS-quen-null-tien-hang-diem, VS-kiem-roi-ghi, VS-bo-kiem-changes-chot (3/3 BẮT, đối chứng 50·0) + bản chép VS-do-som-khong-loc.
+- BÀI HỌC người soát: KHOÁ — ca đếm hiệu ứng phụ so với đối chứng cùng đường + vế `> 0`; NGUYÊN TẮC — lọc sớm ngoài giao dịch chỉ an toàn khi trạng thái lọc đi
+  MỘT CHIỀU (grep mọi chỗ ghi cột, cả đường khôi phục).
+
+## Thử tay cho chủ quán (E2 — máy không kiểm được)
+1. Cài đặt › Voucher › Giới thiệu bạn bè: bật, chọn 2 mẫu, bấm Lưu → báo "Đã bật giới thiệu bạn bè".
+2. Khách hàng › mở một khách đã đăng ký App → thấy dòng 🤝 Mã giới thiệu · Được giới thiệu bởi · Đã giới thiệu.
+3. Đăng nhập tài khoản quản lý → khối Giới thiệu bạn bè khoá ô, không nút Lưu, dòng "Chỉ chủ quán đổi — bạn chỉ xem".
+
+## Báo cáo 7 mục
+```
+VIỆC:        GIOI-THIEU-1 — Giới thiệu bạn bè qua App (voucher cho người được mời khi đăng ký; voucher cho người giới thiệu khi đơn đầu hoàn tất)
+ĐÃ SỬA:      server/nang_cap/055_gioi_thieu.js — bảng pos_gioi_thieu (duoc_moi UNIQUE) + cột pos_customers.ma_gioi_thieu (UNIQUE khi có)
+             server/utils/gioiThieu.js (MỚI) — docCaiDat:30 · kiemCaiDat:37 · layMa:54 · chuanMaNhap:68 · ghiKhiDangKy:78 · laDonDau:96 (dùng
+               tienTinhDiem({ ...o, tien_hang_diem: null }) = tienTraDon) · demThuongThang:103 · chotDonDau:111 · choKhach:148 · choQuay:155
+             server/utils/maKhach.js:215 — ghiKhiDangKy trong giao dịch đăng ký, nhánh khách mới thật
+             server/routes/orders.js:1317, :1649 — chotDonDau sau giao dịch tạo đơn và sau thu nợ đủ (lỗi chỉ log)
+             server/routes/kh/index.js:112, :247 — xác minh nhận ma_gioi_thieu; /toi trả gioi_thieu
+             server/routes/settings.js:165-167 — gioi_thieu_* chỉ chủ quán (403 CHI_CHU_QUAN), sai → 400 CAI_DAT_KHONG_HOP_LE
+             server/routes/customers-v2.js:170 — hồ sơ quầy trả gioi_thieu (chỉ xem)
+             server/utils/doiSoat.js:170-180 — đã phát / đã dùng / tiền giảm (gộp vào câu voucher có sẵn — trần 68 câu SQL)
+             server/routes/backup.js:68, :190 — sao lưu + không khôi phục bảng quan hệ
+             HOP_DONG_API_KH.md — v34 (tạm) · client: CaiDat/GioiThieu.jsx (MỚI), Settings.jsx, HoSoKhach.jsx, DoiSoat.jsx + dist dựng lại
+BÀI THỬ:     cong_cu/thu_GIOITHIEU1.js chạy trên gốc → ĐỎ 2–3 đạt · 23–24 hỏng (M1–M3, A1a–A1e, A2, B1, B2, B3, C1, D1); sau vá → XANH 50 đạt · 0 hỏng.
+             Bài cũ sửa danh sách trắng /toi: thu_KH1 E1 (gốc 156·1 → 157·0), thu_ANHMON2 E6 (gốc 25·1 → 26·0). thu_HOPDONG_KH 146·0.
+             Đột biến viec/GIOI-THIEU-1/dot_bien.py: 38/38 bị bắt, đối chứng xanh. --day-du trên HEAD vòng 2: PASS 169 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    grep "INSERT INTO pos_orders" server/ → 1 chỗ (taoDonGoc), mọi lối tạo đơn qua đó; grep đổi payment_status 'paid' → INSERT + pay-debt, cả 2 gọi
+             chotDonDau; grep "pos_gioi_thieu" server/routes → chỉ backup.js (B3c canh không route nào ghi); grep "phatVoucher(" → gioiThieu.js 2 chỗ,
+             cả 2 qua mẫu máy chủ; công thức tiền thật: không còn bản chép (dùng hàm chung diemThat.js).
+CHƯA KIỂM:   - Giao diện 4a/4b/4c chỉ dựng thử bằng Playwright với dữ liệu giả (4a, 4b); 4c chưa dựng thử; chưa xem trên điện thoại → 3 thao tác thử tay ở trên.
+             - Trần tháng khi hai bạn của CÙNG một người giới thiệu chốt cùng lúc sát trần: chỉ lập luận (khoá ghi), không ca tất định.
+             - Đọc đơn trong giao dịch chốt (đột biến đọc ngoài giao dịch SỐNG): chỉ tác dụng khi lệnh huỷ chen giữa; phiếu B2 không thu hồi.
+             - Hành vi trên Turso thật (độ trễ, khoá ghi) — bài thử chạy libsql kho file.
+             - Cách tính "tiền thật" KHÔNG tính phí giao (theo hàm điểm chung) — chặt hơn chữ của Q1 ở đúng điểm này; chờ chủ quán xác nhận.
+             - Hợp đồng API v34 là số TẠM; App KH chưa đọc trường mới.
+GIT:         (dòng dưới — git log --oneline -2 ở commit cuối)
+BÀI HỌC:     KHOÁ 8 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Phát hiện
+- `DUYET_TRUOC_10122026.md` phiếu trích không có trong kho.
+- `registrations.js` DAU_VET_KHACH không có bảng mới: người giới thiệu chưa từng giao dịch mà bị xoá → dòng quan hệ mồ côi (không tiền). File ngoài Phạm vi.
+- `diemThat.js` không xuất `tienTraDon` (ngoài Phạm vi); việc này dùng `tienTinhDiem({ ...o, tien_hang_diem: null })` — bằng đúng tienTraDon. Nên xuất thẳng
+  `tienTraDon` ở một phiếu sau cho rõ nghĩa.
+- Đơn mua gói kèm món 0đ: đường thẳng đang chặn mua gói (GOI_TAM_DUNG). Nếu mở lại mua gói, xem lại "đơn đầu" có tính đơn chỉ gói + món 0đ không.
+- LUAT §5 "tính năng tiền mới kèm quy tắc đối soát": đã có dòng số ở màn Đối soát; CHƯA có phép "CẦN XEM" (vd voucher giới thiệu phát mà quan hệ không có
+  đơn chốt) — phiếu không đòi; đề xuất phiếu sau.
+- Q1 "phí giao không phải tiền thật": máy chọn theo hàm điểm chung — chat ghi vào QUYET_DINH nếu chủ quán đồng ý.
+
+## Bài học
+Nguồn: lỗi agent soát bắt (3 lần soát), lệnh bị người gác chặn (B-PHANTICH, B-BIMAT-CHU, B-CD-VITRI, B-MANOI, B-CHUONGTRINH, GIT-ADD, G5-NGOAIPV, CC-LA),
+bộ kiểm đỏ (GIAODIEN5 E1b emoji, DOISOAT1 H2 trần câu SQL).
+
+KHOÁ (đã làm trong Phạm vi, có ca + đột biến):
+1. B2o đơn đầu trả bằng tiền nạp thật (VS-bo-tai-khoan-khoi-tien-that) — soát 1 lỗi 1.
+2. B2p đơn partial có tiền thật > 0 chưa chốt (VS-bo-da-thu-du) — soát 1 lỗi 2.
+3. B2q tiền mặt chỉ bằng phí giao không phải đơn đầu (VS-tinh-phi-giao — đưa đúng lỗi cũ trở lại) — soát 1 lỗi 3.
+4. B1k mã 17 / 16 ký tự hai phía (VS-ma-dai-khong-chan, VS-ma-dai-chan-16) — soát 1 lỗi 5.
+5. C1d khách B kèm SĐT A → số của B (VS-toi-theo-tham-so) — soát 1 lỗi 5, LUAT §4.
+6. B2r đơn đầu chỉ món tắt điểm (VS-quen-null-tien-hang-diem) — soát 2 lỗi 1.
+7. B2s đơn sau của khách đã chốt không mở giao dịch thừa, đếm so đối chứng (VS-do-som-khong-loc) — soát 2 lỗi 2.
+8. D1c dữ liệu cũ đơn huỷ còn gắn voucher (VS-doisoat-tinh-don-huy từng SỐNG) — đột biến tự chạy.
+
+NGUYÊN TẮC (file tám khuôn lỗi ngoài Phạm vi — ĐỀ XUẤT, máy không tự sửa):
+1. LUAT §2 — quy tắc tiền đã có hàm chung thì GỌI hàm (kể cả qua hàm đã xuất), không chép công thức sang SQL: bản chép lệch (bỏ phí giao, bỏ trần total).
+2. K3 — vị từ tiền nhiều vế cộng / AND: một đột biến cho MỖI vế; ca "chưa đạt" chọn số để CHỈ vế đang thử chặn (B2l tiền mặt 0 che vế "đã thu đủ").
+   Vế vá có chú thích "để không …" phải có ca + đột biến đúng vế đó.
+3. K4 — bảng "Vòng sửa" có một dòng cho MỖI nghi ngờ của lần soát trước (sửa / Phát hiện / CHƯA KIỂM), không chỉ mục LỖI.
+4. Tối ưu — câu dò sớm trước giao dịch ghi lọc trước trường hợp chắc chắn không có việc; chỉ an toàn khi trạng thái lọc đi một chiều (grep mọi chỗ ghi cột).
+
+BỎ:
+1. Lệnh bị người gác chặn (heredoc nhắc file bảo vệ, script chạy kèm lệnh khác, cd giữa lệnh, file có cụm bí mật chưa commit, git add thư mục,
+   SendMessage, sửa file ngoài Phạm vi) — đều đúng luật đã ghi; làm theo hướng dẫn, không cần luật mới.
+2. Subagent soát hết lượt dùng giữa chừng — chạy lại subagent mới; không phải lỗi mã.
