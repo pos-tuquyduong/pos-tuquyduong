@@ -9,9 +9,9 @@ import { toGiftCard } from './phieuGiftCard';
 
 export { ngayVn } from './phieuGiftCard';
 
-/** Ghi lần in rồi in các thẻ `ids` (chưa nhập). → số tờ đã đưa ra hộp in. Lỗi máy chủ ném ra cho chỗ gọi báo. */
-export async function inGiftCard(ids, tenQuan = 'Tứ Quý Đường') {
-  const r = await giftCardApi.inPhieu(ids);
+/** Ghi lần in rồi in các thẻ `ids` (chưa nhập) của ngữ cảnh `ngu` ({ order_id } | { phone }). → số tờ đã đưa ra hộp in. Lỗi máy chủ ném ra cho chỗ gọi báo. */
+export async function inGiftCard(ids, ngu, tenQuan = 'Tứ Quý Đường') {
+  const r = await giftCardApi.inPhieu(ids, ngu);
   const ds = r.data || [];
   await inQuaIframe(taiLieuIn('Gift card', ds.map((t) => toGiftCard(t, tenQuan)).join(''), '80mm'));
   return ds.length;

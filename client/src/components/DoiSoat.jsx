@@ -239,12 +239,19 @@ export default function DoiSoat() {
           {t?.gift_card && (t.gift_card.ban.so_the + t.gift_card.da_nhap.so_the + t.gift_card.chua_nhap.so_the + t.gift_card.het_han.so_the + t.gift_card.da_huy.so_the > 0) && (
             <div className="card mb-1">   {/* QUA-TANG-1 · M4: gift card của kỳ — số do máy chủ tính (utils/giftCard.js soLieu) */}
               <b><Gift className="ic" size="1em" /> Gift card</b>
-              <div>Bán: {t.gift_card.ban.so_the} thẻ · tiền thu <b>{dong(t.gift_card.ban.khach_tra)}</b></div>
+              <div>Chưa nhập đầu kỳ: {t.gift_card.dau_ky.so_the} thẻ · {dong(t.gift_card.dau_ky.vao_tk)} vào tài khoản</div>
+              <div>Bán: {t.gift_card.ban.so_the} thẻ · tiền thu <b>{dong(t.gift_card.ban.khach_tra)}</b> · vào tài khoản {dong(t.gift_card.ban.vao_tk)}</div>
               <div>Đã nhập (tiền vào tài khoản khách): {t.gift_card.da_nhap.so_the} thẻ · {dong(t.gift_card.da_nhap.vao_tk)}</div>
               <div>Chưa nhập — quán còn nợ: {t.gift_card.chua_nhap.so_the} thẻ · <b>{dong(t.gift_card.chua_nhap.vao_tk)}</b> vào tài khoản (khách đã trả {dong(t.gift_card.chua_nhap.khach_tra)})</div>
               <div>Hết hạn không nhập: {t.gift_card.het_han.so_the} thẻ · {dong(t.gift_card.het_han.vao_tk)}</div>
               <div>Đã huỷ (tiền phải hoàn tay): {t.gift_card.da_huy.so_the} thẻ · <b>{dong(t.gift_card.da_huy.khach_tra)}</b></div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Đối chiếu (theo "vào tài khoản"): chưa nhập đầu kỳ + bán − đã nhập − hết hạn − huỷ = chưa nhập cuối kỳ.</div>
+              {(() => {   // soát vòng 1: đối chiếu với nguồn KHÁC bảng thẻ — tiền thật của đơn gift, sổ ví loại gift_card
+                const g = t.gift_card, cuoi = g.dau_ky.vao_tk + g.ban.vao_tk - g.da_nhap.vao_tk - g.het_han.vao_tk - g.da_huy.vao_tk;
+                const ds = [[`Tiền đơn gift thu ${dong(g.doi_chieu.tien_don)} = bán ${dong(g.ban.khach_tra)}`, g.doi_chieu.tien_don === g.ban.khach_tra],
+                  [`Sổ ví "Gift card" ${dong(g.doi_chieu.vi_nhap)} = đã nhập ${dong(g.da_nhap.vao_tk)}`, g.doi_chieu.vi_nhap === g.da_nhap.vao_tk],
+                  [`Đầu kỳ + bán − nhập − hết hạn − huỷ = ${dong(cuoi)} = chưa nhập cuối kỳ ${dong(g.chua_nhap.vao_tk)}`, cuoi === g.chua_nhap.vao_tk]];
+                return ds.map(([chu, khop]) => <div key={chu} style={{ fontSize: '0.85rem', color: khop ? 'var(--luc)' : 'var(--do)', fontWeight: khop ? 400 : 700 }}>{khop ? 'Khớp:' : 'LỆCH:'} {chu}</div>);
+              })()}
             </div>
           )}
 

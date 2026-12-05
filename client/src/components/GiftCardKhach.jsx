@@ -19,8 +19,9 @@ const TRANG_THAI = { chua_nhap: ['Chưa nhập', '#15803d', '#dcfce7'], da_nhap:
   het_han: ['Hết hạn', '#92400e', '#fef3c7'], da_huy: ['Đã huỷ', '#b91c1c', '#fee2e2'] };
 
 export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNhap }) {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const laChu = user?.role === 'owner';
+  const duocNhap = !!phone && hasPermission('topup_balance');   // máy chủ đòi cùng quyền nạp tiền — không có thì ẩn ô (khỏi 403)
   const [ds, setDs] = useState(null);
   const [loiTai, setLoiTai] = useState('');
   const [ma, setMa] = useState('');
@@ -45,7 +46,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
     } catch (err) { setKetQua({ ok: false, chu: lyDoLoi(err) }); } finally { setDang(false); }
   };
   const inThe = async (ids) => {
-    try { const n = await inGiftCard(ids); baoXong(`Đã gửi ${n} phiếu gift card ra hộp in`); await tai(); } catch (err) { baoLoiTu('in phiếu gift card', err); }
+    try { const n = await inGiftCard(ids, phone ? { phone } : { order_id: Number(orderId) }); baoXong(`Đã gửi ${n} phiếu gift card ra hộp in`); await tai(); } catch (err) { baoLoiTu('in phiếu gift card', err); }
   };
   const huy = (t) => {
     const lyDo = (window.prompt(`Lý do huỷ mã ${t.ma_the}?`) || '').trim();
@@ -57,7 +58,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
 
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      {phone && (
+      {duocNhap && (
         <form onSubmit={nhap} style={{ display: 'flex', gap: 8 }}>
           <input className="form-input" value={ma} maxLength={200} onChange={(e) => setMa(e.target.value)} placeholder="Nhập mã gift card (gõ hoặc quét QR)"
             autoComplete="off" style={{ flex: 1 }} />

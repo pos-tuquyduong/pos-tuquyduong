@@ -115,7 +115,7 @@ export default function ViKhach({ khach, onDoi }) {
                   {gd.ds.map((t) => (
                     <tr key={t.id}>
                       <td className="text-sm">{ngayGio(t.created_at)}</td>
-                      <td><span className={`badge ${{ topup: 'badge-success', purchase: 'badge-warning', refund: 'badge-info' }[t.type] || 'badge-gray'}`}>{{ topup: 'Nạp', purchase: 'Mua', refund: 'Hoàn' }[t.type] || t.type}</span></td>
+                      <td><span className={`badge ${{ topup: 'badge-success', gift_card: 'badge-success', purchase: 'badge-warning', refund: 'badge-info' }[t.type] || 'badge-gray'}`}>{{ topup: 'Nạp', gift_card: 'Gift card', purchase: 'Mua', refund: 'Hoàn' }[t.type] || t.type}</span></td>
                       <td style={{ textAlign: 'right' }}><span style={{ color: t.amount > 0 ? 'var(--luc)' : 'var(--do)', fontWeight: 600 }}>{t.amount > 0 ? '+' : ''}{tien(t.amount)}</span></td>
                       <td style={{ textAlign: 'right' }} className="text-gray">{tien(t.balance_after)}</td>
                       <td className="text-sm">{t.notes || '-'}</td>

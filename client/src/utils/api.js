@@ -370,7 +370,7 @@ export const giftCardApi = {
   nhap: (phone, ma) => api.post('/gift-card/nhap', { phone, ma }),
   cuaKhach: (phone) => api.get(`/gift-card/khach/${encodeURIComponent(phone)}`),
   cuaDon: (orderId) => api.get(`/gift-card/don/${encodeURIComponent(orderId)}`),
-  inPhieu: (ids) => api.post('/gift-card/in', { ids }),
+  inPhieu: (ids, ngu) => api.post('/gift-card/in', { ids, ...ngu }),   // ngu = { order_id } | { phone } — máy chủ chỉ in thẻ thuộc đúng đơn / khách
   huy: (id, lyDo, pin) => api.post(`/gift-card/${id}/huy`, { ly_do: lyDo, pin })
 };
 
