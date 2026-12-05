@@ -110,6 +110,8 @@ function buildApiError(response, data) {
   err.loi_o = data && data.loi_o;   // QC-APP-1: máy chủ chỉ ô nào sai ({ dong, truong }) để màn hiện dưới đúng ô
   err.ten = data && data.ten;   // KHO-MON-1: 409 CAN_XAC_NHAN kể tên các món bị ảnh hưởng (màn hỏi lại)
   err.id = data && data.id;   // KHO-SUA-LOAT-1: lượt sửa loạt lỗi → id dòng lỗi (màn tô đúng dòng)
+  err.chon = data && data.chon;   // QUET-2: 409 VOUCHER_VUA_DOI — danh sách voucher máy chủ đang giữ (quầy nhận theo)
+  err.lan = data && data.lan;
   return err;
 }
 
@@ -450,7 +452,13 @@ export const manKhachApi = {
   thuHoi: (id) => api.post(`/man-khach/may/${id}/thu-hoi`, {}),
   ghep: (ma, ten) => api.post('/man-khach/ghep', { ma, ten }),
   trangThai: (khoa) => api.request('/man-khach/trang-thai', { method: 'GET', ...tieuDeKhoa(khoa) }),
-  noiDung: (khoa) => api.request('/man-khach/noi-dung', { method: 'GET', ...tieuDeKhoa(khoa) })
+  noiDung: (khoa) => api.request('/man-khach/noi-dung', { method: 'GET', ...tieuDeKhoa(khoa) }),
+  // QUET-2: voucher đang chọn — MỘT nguồn ở máy chủ theo máy quầy
+  baoGio: (quayId, than) => api.post('/man-khach/quay/gio', { quay_id: quayId, than }),
+  hoiVoucher: (quayId) => api.get(`/man-khach/quay/voucher?quay_id=${encodeURIComponent(quayId)}`),
+  latVoucher: (quayId, ma) => api.post('/man-khach/quay/voucher-lat', { quay_id: quayId, ma }),
+  chotVoucher: (quayId, chon) => api.post('/man-khach/quay/chot-voucher', { quay_id: quayId, chon }),
+  chonVoucher: (khoa, id) => api.request('/man-khach/voucher', { method: 'POST', body: JSON.stringify({ id }), ...tieuDeKhoa(khoa) })
 };
 
 // GIAO-1 · Giao hàng Ahamove: máy chủ hỏi Ahamove (khoá không ra trình duyệt); huỷ đơn giao đi qua ordersApi.huyGiao (cùng đường huỷ)

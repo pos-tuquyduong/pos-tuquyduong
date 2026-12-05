@@ -216,6 +216,18 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
   };
 }
 
+/** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá voucher đang chọn) khi không khách có SĐT / giỏ rỗng / giỏ nạp / đang mở QR. */
+export function thanBaoGio({ gio, khach, ma, giao = null, vouchers = [], qr = null }) {
+  if (qr || !khach?.phone || !gio.length || layGoiNap(gio)) return null;
+  return thanTinhThu(gio, khach, ma, giao, vouchers);
+}
+
+/** QUET-2: trả lời của máy chủ ({ chon, ly_do, lan }) → { chon, loi, lan } khi MỚI hơn lần quầy đã biết; cũ / rỗng → null (bản về muộn không ghi đè). */
+export function nhanChonMayChu(lanDaBiet, kq) {
+  if (!kq || !Array.isArray(kq.chon) || !(Number(kq.lan) > lanDaBiet)) return null;
+  return { chon: kq.chon, loi: kq.ly_do || {}, lan: Number(kq.lan) };
+}
+
 /** Có số máy chủ cho ĐÚNG giỏ đang hiện? (số của giỏ cũ về muộn / chưa về → không thu). */
 export const coSoMayChu = (mayChu, khoa) => !!mayChu && mayChu.khoa === khoa && Number.isFinite(mayChu.total);
 
