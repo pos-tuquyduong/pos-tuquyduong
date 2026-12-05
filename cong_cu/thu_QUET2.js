@@ -200,8 +200,9 @@ async function main() {
   const tinh = await goi('POST', '/orders/tinh-thu', than(SDT_A, [V1, V3]), tkNv);
   const soVc = ((tinh.j.chiTiet || tinh.j).vouchers || tinh.j.vouchers || []).map((v) => v.so_tien).filter((x) => x > 0).sort();
   const soMan = (cv(t5).giam || []).filter((g) => /voucher/i.test(g.ten)).map((g) => g.tien).sort();
-  k('T5a số giảm trên màn khách = số POST /orders/tinh-thu với đúng voucher đang chọn (máy chủ tính)', soVc.length === 2 && JSON.stringify(soVc) === JSON.stringify(soMan),
-    `tinh-thu ${JSON.stringify(soVc)} · màn ${JSON.stringify(soMan)}`);
+  k('T5a số giảm + "tạm tính sau giảm" trên màn khách = số POST /orders/tinh-thu với đúng voucher đang chọn (máy chủ tính)',
+    soVc.length === 2 && JSON.stringify(soVc) === JSON.stringify(soMan) && Number.isFinite(tinh.j.total) && cv(t5).tong === Math.round(tinh.j.total),
+    `tinh-thu ${JSON.stringify(soVc)} tổng ${tinh.j.total} · màn ${JSON.stringify(soMan)} tổng ${cv(t5).tong}`);
   await datCaiDat('voucher_toi_da', '2');
 
   // ═════════════ A2 (hai người cùng bấm) ═════════════

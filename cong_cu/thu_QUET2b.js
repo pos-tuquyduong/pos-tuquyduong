@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ QUET-2 (giao diện) — quầy đồng bộ chip voucher với máy chủ + màn khách "chọn voucher" + công tắc Cài đặt.
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có thanBaoGio / nhanChonMayChu, chưa có ManChonVoucher.jsx). Xanh ngay = vô giá trị (K3).
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_QUET2b.js   [--client <thư mục client/src thay thế — đột biến>]
+ *  - Hàm thuần BanHang/tinh.js nạp bằng import() (khuôn thu_BH1.js).
+ *  - ManChonVoucher.jsx dựng THẬT bằng esbuild + react-dom/server rồi vẽ ra HTML (khuôn thu_ANHMON1.js H7) — khoá nhánh vẽ, không chỉ dò chuỗi.
+ *  - Chỗ nối ở BanHangMoi.jsx / MaGhep.jsx / ManChay.jsx / CaiDat/ManKhach.jsx: dò chuỗi (có ghi giới hạn) — đường thật thử tay B2.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+
+const GOC = path.join(__dirname, '..');
+const iCl = process.argv.indexOf('--client');
+const SRC = iCl > 0 && process.argv[iCl + 1] ? path.resolve(process.argv[iCl + 1]) : path.join(GOC, 'client', 'src');
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log(`\n${t}`);
+const doc = (...p) => { try { return fs.readFileSync(path.join(SRC, ...p), 'utf8'); } catch { return ''; } };
+const bang = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function dung(tep) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const kq = esbuild.buildSync({
+    stdin: { contents: `import C from ${JSON.stringify(tep)}; import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react'; export const ve = (p) => renderToStaticMarkup(createElement(C, p));`,
+      resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+    define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent', loader: { '.css': 'empty' },
+  });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports.ve;
+}
+
+async function main() {
+  // ═════════════ T12/T13 — hàm thuần quầy ═════════════
+  muc('T12/T13. Hàm thuần quầy (BanHang/tinh.js)');
+  let T = {};
+  try { T = await import(pathToFileURL(path.join(SRC, 'pages', 'BanHang', 'tinh.js')).href); } catch (e) { k('nạp tinh.js', false, e.message); }
+  const f = (ten) => (typeof T[ten] === 'function' ? T[ten] : () => { throw new Error('thiếu hàm ' + ten); });
+  const thu = (ten, fn) => { try { const r = fn(); k(ten, r === true, r === true ? '' : String(r)); } catch (e) { k(ten, false, e.message); } };
+  const gio = [{ product_id: 7, sx_product_type: 'tra', sx_product_id: 3, quantity: 2 }];
+  const khach = { phone: '0912000111', name: 'Khách A' };
+  thu('T13 thanBaoGio: có khách + món → đúng thân tinh-thu (cùng thanTinhThu, kèm voucher)', () =>
+    bang(f('thanBaoGio')({ gio, khach, ma: '', vouchers: ['AB'] }), f('thanTinhThu')(gio, khach, '', null, ['AB'])) || JSON.stringify(f('thanBaoGio')({ gio, khach, ma: '', vouchers: ['AB'] })));
+  thu('T13a thanBaoGio → null: không khách / giỏ rỗng / giỏ nạp / đang mở QR (đơn mới, thu xong → máy chủ xoá chọn)', () => [
+    f('thanBaoGio')({ gio, khach: null, ma: '' }), f('thanBaoGio')({ gio: [], khach, ma: '' }),
+    f('thanBaoGio')({ gio: [{ product_id: -2000001, quantity: 1, goi_nap_id: 1 }], khach, ma: '' }), f('thanBaoGio')({ gio, khach, ma: '', qr: { id: 1 } }),
+  ].every((x) => x === null) || 'có ca không null');
+  thu('T13b thanBaoGio: khách không SĐT → null', () => f('thanBaoGio')({ gio, khach: { name: 'Lẻ' }, ma: '' }) === null);
+  thu('T12 nhanChonMayChu: lan MỚI hơn → nhận chon + lý do + lan', () => bang(f('nhanChonMayChu')(5, { chon: ['X'], ly_do: { Y: 'hỏng' }, lan: 6 }), { chon: ['X'], loi: { Y: 'hỏng' }, lan: 6 }));
+  thu('T12a nhanChonMayChu: lan BẰNG / CŨ hơn → null (bản về muộn không ghi đè)', () => f('nhanChonMayChu')(6, { chon: ['X'], lan: 6 }) === null && f('nhanChonMayChu')(7, { chon: [], lan: 6 }) === null);
+  thu('T12b nhanChonMayChu: kết quả rỗng / không có chon → null', () => f('nhanChonMayChu')(0, null) === null && f('nhanChonMayChu')(0, { lan: 9 }) === null);
+
+  // ═════════════ A1/A6 — màn khách chọn voucher (vẽ thật) ═════════════
+  muc('A1/A6. Màn khách — ManChonVoucher.jsx (vẽ thật)');
+  let ve = null;
+  try { ve = dung(path.join(SRC, 'pages', 'ManKhach', 'ManChonVoucher.jsx')); } catch (e) { k('T14 dựng được ManChonVoucher.jsx để vẽ thử', false, e.message.slice(0, 160)); }
+  if (ve) {
+    const cv = { mon: [{ ten: 'Hồng Tân Sinh', so_luong: 2, thanh_tien: 50000 }], tam_tinh: 50000, tong: 45000, giam: [{ ten: 'Voucher giảm 5.000đ', tien: 5000 }],
+      ten_khach: null, the: [{ id: 11, mo_ta: 'Giảm 5.000đ · HSD 04/01/2027', chon: true, loi: null }, { id: 12, mo_ta: 'Giảm 10% · HSD 04/01/2027', chon: false, loi: 'Mỗi đơn chỉ dùng một voucher giảm %' },
+        { id: 13, mo_ta: 'Giảm 20% · HSD 04/01/2027', chon: false, loi: null }], so_chon: 1, toi_da: 2, cho_cham: true };
+    const h = ve({ cv, onCham: () => {} });
+    const nut = h.match(/<button[^>]*>.*?<\/button>/g) || [];
+    k('T14 vẽ 3 thẻ (nút chạm) với câu mo_ta máy chủ dựng, hiện nguyên', nut.length === 3 && ['Giảm 5.000đ · HSD 04/01/2027', 'Giảm 10% · HSD 04/01/2027', 'Giảm 20% · HSD 04/01/2027'].every((m) => h.includes(m)), h.slice(0, 300));
+    k('T14a thẻ đang chọn nổi rõ (lớp mk-vc-chon + dấu ✓), thẻ chưa chọn không', /class="[^"]*mk-vc-chon[^"]*"[^>]*>[^]*?✓[^]*?Giảm 5\.000đ/.test(nut[0] || '') && !/mk-vc-chon/.test((nut[1] || '') + (nut[2] || '')), nut.join(' | ').slice(0, 300));
+    k('T14b "đã chọn 1 / 2" + tiêu đề "Voucher của bạn"', /đã chọn 1 \/ 2/.test(h) && /Voucher của bạn/.test(h), h.slice(0, 200));
+    k('T14c thẻ máy chủ báo hỏng: hiện lý do (lớp mk-vc-loi)', /mk-vc-loi[^>]*>Mỗi đơn chỉ dùng một voucher giảm %/.test(nut[1] || ''), (nut[1] || '').slice(0, 200));
+    k('T14d bên phải: món, Tạm tính, dòng giảm, "Tạm tính sau giảm" = số máy chủ (45.000đ)', /2 × Hồng Tân Sinh/.test(h) && /Tạm tính<\/span><span>50\.000đ/.test(h)
+      && /Voucher giảm 5\.000đ<\/span><span>−5\.000đ/.test(h) && /Tạm tính sau giảm<\/span><span[^>]*>45\.000đ/.test(h), h.slice(-400));
+    k('T14e không nút thu, không QR', !/thanh toán|QR|Thu tiền/i.test(h.replace(/Tạm tính sau giảm/, '')));
+    const day = ve({ cv: { ...cv, the: cv.the.map((t, i) => ({ ...t, chon: i < 2, loi: null })), so_chon: 2 }, onCham: () => {} });
+    const nutDay = day.match(/<button[^>]*>/g) || [];
+    k('T14f đủ N: thẻ CHƯA chọn bị tắt (disabled), thẻ đã chọn vẫn chạm được để bỏ', nutDay.length === 3 && !/disabled/.test(nutDay[0]) && !/disabled/.test(nutDay[1]) && /disabled/.test(nutDay[2]), nutDay.join(' | '));
+    const tat = ve({ cv: { ...cv, the: [cv.the[0]], cho_cham: false }, onCham: () => {} });
+    k('T14g công tắc tắt (cho_cham false): tiêu đề "Voucher đang áp", không nút chạm, vẫn hiện thẻ đang áp', /Voucher đang áp/.test(tat) && !/<button/.test(tat) && /Giảm 5\.000đ · HSD/.test(tat) && !/Chạm để chọn/.test(tat), tat.slice(0, 300));
+    const cho = ve({ cv, onCham: () => {}, dang: 13 });
+    k('T14h thẻ đang chờ máy chủ trả lời: lớp mk-vc-dang (nhấp nháy nhẹ)', /class="[^"]*mk-vc-dang[^"]*"[^>]*>[^]*?Giảm 20%/.test((cho.match(/<button[^>]*>.*?<\/button>/g) || [])[2] || ''), cho.slice(0, 200));
+    const bao = ve({ cv, onCham: () => {}, bao: 'Mỗi đơn dùng tối đa 2 voucher' });
+    k('T14i chạm bị từ chối → dải vàng với lời máy chủ (lớp mk-vang-bao)', /mk-vang-bao[^>]*>Mỗi đơn dùng tối đa 2 voucher/.test(bao), bao.slice(0, 200));
+    const ten = ve({ cv: { ...cv, ten_khach: 'Khách A' }, onCham: () => {} });
+    k('T14j có tên khách (chủ quán bật hiện tên) → "Khách: Khách A"; không có → không dòng Khách', /Khách: Khách A/.test(ten) && !/Khách:/.test(h));
+  }
+
+  // ═════════════ A2/A4 — chỗ nối (dò chuỗi — giới hạn: không chạy React thật) ═════════════
+  muc('A2/A4. Chỗ nối quầy · màn khách · Cài đặt (dò chuỗi)');
+  const bh = doc('pages', 'BanHang', 'BanHangMoi.jsx'), mg = doc('pages', 'ManKhach', 'MaGhep.jsx'), mc = doc('pages', 'ManKhach', 'ManChay.jsx');
+  const cd = doc('pages', 'CaiDat', 'ManKhach.jsx'), api = doc('utils', 'api.js');
+  k('N1 api.js: manKhachApi có baoGio · hoiVoucher · latVoucher · chotVoucher (quầy) · chonVoucher (màn khách, khoá ở header)',
+    /baoGio:.*\/man-khach\/quay\/gio/.test(api) && /hoiVoucher:.*\/man-khach\/quay\/voucher\?quay_id=/.test(api) && /latVoucher:.*\/man-khach\/quay\/voucher-lat/.test(api)
+      && /chotVoucher:.*\/man-khach\/quay\/chot-voucher/.test(api) && /chonVoucher:.*\/man-khach\/voucher'.*tieuDeKhoa\(khoa\)/.test(api));
+  k('N1a api.js: lỗi máy chủ mang theo chon + lan (409 VOUCHER_VUA_DOI → quầy nhận danh sách mới)', /err\.chon = data && data\.chon/.test(api) && /err\.lan = data && data\.lan/.test(api));
+  k('N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher (lỗi mạng nuốt im — không chặn bán)',
+    /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
+  const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
+  k('N3 BanHangMoi chayPhien: hỏi chotVoucher TRƯỚC taoPhien; lệch → báo "Khách vừa đổi voucher" và KHÔNG tạo phiên (A4, câu 2)',
+    /manKhach\.chotVoucher\(/.test(chay) && /VOUCHER_VUA_DOI/.test(chay) && /Khách vừa đổi voucher — kiểm lại rồi thu/.test(chay) && /return;/.test(chay.split('VOUCHER_VUA_DOI')[1] || ''));
+  k('N4 BanHangMoi: chạm chip → manKhach.latVoucher khi có màn khách; KHONG_CON_GIO / mất mạng → lật tại chỗ (VOUCHER-2)',
+    /manKhach\.latVoucher\(/.test(bh) && /KHONG_CON_GIO/.test(bh) && /latTaiCho\(/.test(bh));
+  k('N5 BanHangMoi: báo giỏ theo khoá giỏ (không gồm voucher) qua thanBaoGio; hỏi nhịp hoiVoucher → nhanChonMayChu', /manKhach\.baoGio\(thanBaoGio\(/.test(bh)
+    && /manKhach\.hoiVoucher\(\)/.test(bh) && /nhanChonMayChu\(/.test(bh));
+  k('N6 ManChay.jsx: che_do chon_voucher → <ManChonVoucher>, chạm gửi manKhachApi.chonVoucher', /che_do === 'chon_voucher'/.test(mc) && /<ManChonVoucher/.test(mc) && /manKhachApi\.chonVoucher\(khoa,/.test(mc));
+  k('N7 Cài đặt › Màn khách: ô "Cho khách tự chọn voucher" lưu man_khach_chon_voucher (thiếu = bật)', /man_khach_chon_voucher: choChon \? '1' : '0'/.test(cd)
+    && /s\.man_khach_chon_voucher !== '0'/.test(cd) && /Cho khách tự chọn voucher/.test(cd));
+
+  console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => { console.error(`\n✖ Bài thử sập: ${e.stack || e.message}\n`); process.exit(2); });
