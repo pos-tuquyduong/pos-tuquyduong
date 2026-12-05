@@ -36,6 +36,7 @@ DOT_BIEN = [
   ('VS-LOI-BO-CACHE', [(LC, "return readCache()?.logo || '';\n  } finally", "return '';\n  } finally", 1)], r'✗ C4 '),
   ('VS-CACHE-CU-CHO-MANG', [(LC, "    fetchLogoFromAPI(hanMs);\n    return cachedLogo;", "    await fetchLogoFromAPI(hanMs);\n    return cachedLogo;", 1)], r'✗ C2 '),
   ('VS-CACHE-CU-TRA-RONG', [(LC, "    fetchLogoFromAPI(hanMs);\n    return cachedLogo;", "    fetchLogoFromAPI(hanMs);\n    return '';", 1)], r'✗ (C2|G1) '),
+  ('VS-CACHE-CU-MAT-HAN', [(LC, "    fetchLogoFromAPI(hanMs);\n    return cachedLogo;", "    fetchLogoFromAPI();\n    return cachedLogo;", 1)], r'✗ G3b '),
   ('VS-CACHE-MOI-VAN-GOI-MANG', [(LC, "if (cachedLogo && age < TTL) return cachedLogo;", "if (cachedLogo && age < TTL) { fetchLogoFromAPI(hanMs); return cachedLogo; }", 1)], r'✗ C1 '),
   ('BV-BO-GHI-CACHE', [(LC, "      writeLogoToCache(data.data.value);\n", "", 1)], r'✗ (E1b|G1b|G2) '),
   # ── người gọi: không có đường tải logo riêng, không treo ──

@@ -6,7 +6,7 @@
  *  Bản đột biến:         node cong_cu/thu_LOGOCHO1.js --goc <thư mục có client/src>   (viec/LOGO-CHO-1/dot_bien.py dùng)
  *
  *  GỌI THẲNG client/src/utils/logoCache.js (import động, không chép logic). Giả `localStorage` + `fetch` (tôn trọng `signal` như trình duyệt
- *  thật) + hẹn giờ: hạn 8000 ms của lời gọi KHÔNG truyền đối số được bắt lại và rút còn 5 ms — bài không chờ 8 giây thật.
+ *  thật) + hẹn giờ: hạn 8000 ms của lời gọi KHÔNG truyền đối số được bắt lại và rút còn 60 ms — bài không chờ 8 giây thật.
  *  [A] hạn mặc định · [B] máy chủ treo · [C] bộ nhớ tạm · [D] lỗi → '' · [E] đường thường · [F] thử lại · [G] luồng hợp lệ (K5)
  *  [H] tĩnh (K4): ai gọi getLogo, ai tự tải store_logo.   Không đụng mạng, kho, máy chủ.
  */
@@ -32,7 +32,7 @@ const HAN_MAC_DINH = 8000;
 let hen = [];
 globalThis.setTimeout = (fn, ms, ...a) => {
   const o = { ms, huy: false, chay: false };
-  o.h = THAT.setTimeout(() => { o.chay = true; fn(...a); }, ms === HAN_MAC_DINH ? 5 : ms);
+  o.h = THAT.setTimeout(() => { o.chay = true; fn(...a); }, ms === HAN_MAC_DINH ? 60 : ms);
   hen.push(o);
   return o.h;
 };
@@ -42,6 +42,7 @@ const TREO = Symbol('treo');
 const ganh = (p, ms = 1000) => Promise.race([p, doi(ms).then(() => TREO)]);
 
 // ── localStorage + fetch giả ──
+console.warn = () => {};   // client/src ghi console.warn khi lỗi — không in stack làm lẫn dòng ✗
 const KEY = 'pos_invoice_settings_cache';
 const kho = new Map();
 globalThis.localStorage = {
@@ -62,9 +63,13 @@ function dungFetch(kieu) {
     if (kieu === 'mang-dut') return Promise.reject(new TypeError('Failed to fetch'));
     if (kieu === 'than-treo') return Promise.resolve({ ok: true, status: 200, json: () => treoDenKhiHuy(opts.signal) });
     const { status, body } = kieu;
-    return Promise.resolve({
-      ok: status >= 200 && status < 300, status,
-      json: () => (body === 'HONG' ? Promise.reject(new SyntaxError('Unexpected token < in JSON')) : Promise.resolve(body)),
+    // như fetch thật: trả lời không tức khắc; signal đã huỷ trước lúc đó → bị từ chối
+    return doi(5).then(() => {
+      if (opts.signal?.aborted) throw loiHuy();
+      return {
+        ok: status >= 200 && status < 300, status,
+        json: () => (body === 'HONG' ? Promise.reject(new SyntaxError('Unexpected token < in JSON')) : Promise.resolve(body)),
+      };
     });
   };
 }
@@ -160,6 +165,13 @@ async function main() {
   ca('G1 cache cũ + máy chủ khoẻ → trả cache cũ ngay', r.v === 'CU', r);
   await doi(60);
   ca('G1b ...và refresh ngầm ghi logo mới vào cache', cacheLogo() === 'MOI', cacheLogo());
+
+  // Lời gọi THẬT của các màn là getLogo() KHÔNG đối số: nhánh làm mới ngầm cũng phải mang hạn mặc định xuống (K3 — hạn mất → huỷ ngay, cache không bao giờ làm mới)
+  moi({ cache: { logo: 'CU3', timestamp: gio(30) } }); dungFetch(OK('MOI3'));
+  r = await chay();
+  ca('G3 cache cũ, KHÔNG truyền hạn → trả cache cũ ngay', r.v === 'CU3', r);
+  await doi(80);
+  ca('G3b ...refresh ngầm KHÔNG bị huỷ oan, cache được làm mới', goi[0]?.opts.signal?.aborted === false && cacheLogo() === 'MOI3', [goi[0]?.opts.signal?.aborted, cacheLogo()]);
 
   // máy chủ chậm nhưng CHƯA quá hạn (Render vừa ngủ dậy, logo nặng) vẫn phải ra logo — ngay dưới ngưỡng (K3/K5)
   moi(); dungFetch(async () => { await doi(100); return { ok: true, status: 200, json: async () => OK('LOGO_CHAM').body }; });
