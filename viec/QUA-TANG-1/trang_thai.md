@@ -396,7 +396,7 @@ duyệt từ xa" = việc sau GIFT-IN-LAI-1, KHÔNG làm ở đây) · Q-S3 GI�
 |---|---|---|
 | 1 · bỏ mã khỏi kết quả `/orders`, chốt phiên, xác nhận tay | `server/routes/orders.js`: `theGift` (danh sách mã) → `soGift` (số thẻ); kết quả đơn trả `so_gift_card: N`, KHÔNG còn `gift_card`. Chốt phiên + xác nhận tay trả nguyên kết quả taoDon (`giuCho.chotPhien` → `thanh-toan.js` `tra`) nên cùng một chỗ vá. Mã đầy đủ chỉ ra ở `POST /gift-card/in` | ca B1 (vòng sửa 4) /orders · B1 khách lẻ (sửa) · M2 (vòng sửa 4) CHỐT PHIÊN · M2 (vòng sửa 4) XÁC NHẬN TAY; đột biến BV-KET-QUA-MA |
 | 2 · người bán = người TẠO phiên; đơn App → không ai | `server/utils/giftCard.js`: một đoạn SQL `NGUOI_BAN` — đơn có phiên → `pos_phien_thanh_toan.nguoi_tao`; phiên nối `pos_don_app` → NULL; đơn không phiên → `pos_orders.created_by`. `IN_LAN_DAU` = `lan_in = 0 AND NGUOI_BAN = người gọi` — MỘT vị từ dùng cho cả quyền in (`ghiLanIn`) lẫn cờ màn (`docThe` → `in_lan_dau`) | ca M3 (vòng sửa 4) phiên CK nhân viên TẠO / quản lý XÁC NHẬN TAY · đơn App ×2 · M2 / K5 nhân viên bán QR → webhook → in 200; đột biến BV-NGUOI-TAO-PHIEN, VS-NGUOI-XAC-NHAN, BV-DON-APP |
-| 3 · màn: chủ quán "In (PIN)"; nhân viên chỉ thấy nút in được | `GET /gift-card/don/:id`, `/khach/:phone` trả `in_lan_dau` theo NGƯỜI XEM (`server/routes/gift-card.js`); `GiftCardKhach.jsx`: "In phiếu" khi `in_lan_dau === 1`; còn lại chỉ chủ quán: "In (PIN)" (chưa in lần nào) / "In lại" — cùng hộp PIN; nút in hàng loạt chỉ thẻ `in_lan_dau` | ca M3 (vòng sửa 4) danh sách báo in_lan_dau · M3 (vòng sửa 4) màn gift card; đột biến VS-CO-IN-LAN-DAU, BV-CO-NGUOI-XEM, VS-NUT-IN |
+| 3 · màn: chủ quán "In (PIN)"; nhân viên chỉ thấy nút in được (soát vòng 4: lúc ghi bảng này CHỈ /don có ca — /khach thêm ở "Vòng sửa sau soát vòng 4") | `GET /gift-card/don/:id`, `/khach/:phone` trả `in_lan_dau` theo NGƯỜI XEM (`server/routes/gift-card.js`); `GiftCardKhach.jsx`: "In phiếu" khi `in_lan_dau === 1`; còn lại chỉ chủ quán: "In (PIN)" (chưa in lần nào) / "In lại" — cùng hộp PIN; nút in hàng loạt chỉ thẻ `in_lan_dau` | ca M3 (vòng sửa 4) danh sách báo in_lan_dau · M3 (vòng sửa 4) màn gift card; đột biến VS-CO-IN-LAN-DAU, BV-CO-NGUOI-XEM, VS-NUT-IN |
 | chú thích sai (K1, soát vòng 3) | Sửa chú thích `giftCard.js` (ghiLanIn: "đơn App do máy tạo, không nhân viên nào khớp" — sai khi quản lý xác nhận tay), `gift-card.js` (choQuay "mã đầy đủ chỉ ra ở phiếu in" — nay đúng), `GiftCardKhach.jsx` dòng đầu, `orders.js` (`soGift`). Bảng Vòng sửa 2 ở trên còn câu cũ "Đơn App … không nhân viên nào khớp" — SAI, thay bằng dòng này | — |
 | K4 — đường song song | grep `gift_card?.[` / `order.gift_card` toàn kho (trừ node_modules, dist): còn `cong_cu/thu_HOPDONG_KH.js` đọc mã từ kết quả đơn → sửa đọc bảng thẻ (bài đỏ khi chạy `npm test` trên HEAD trước khi sửa). Webhook payOS / SePay / Tingee chỉ trả `{ success }`; chốt lặp (`lap_lai`) chỉ trả `{ id, code }`; App nhận qua `donApp.traDon` (danh sách trắng, không có mã). Người gọi `theCuaKhach` của App (`routes/kh/giftCard.js`) không truyền người xem → `in_lan_dau` 0 và không nằm trong danh sách trắng trả App | npm test --day-du |
 
@@ -495,3 +495,120 @@ BÀI HỌC:
 - NGUYÊN TẮC: bài thử nút trên màn dò chuỗi JSX bằng regex một dòng thì marker suông (chú thích) qua được. Phải dựng thành phần và kiểm nhánh vẽ, hoặc bỏ chú thích trước khi dò.
 - NGUYÊN TẮC: câu chữ trên màn (vd "phải in phiếu") phải đi cùng quyền thật của người đang xem. Quyền đổi thì grep lại mọi câu hứa trên màn (K4, đổi cách báo).
 ```
+
+## Vòng sửa sau soát vòng 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ: không tiền / điểm / ví, không lộ mã, không ngoài Phạm vi) — 05.12
+| Lỗi soát | Sửa | Bằng chứng |
+|---|---|---|
+| 1 · NHẸ — cờ `in_lan_dau` của GET /khach không có ca, BV-CO-NGUOI-XEM chỉ phủ /don; bảng vòng 4 điểm 3 nói như đã có bằng chứng (K1) | ca "M3 (soát vòng 4) hồ sơ khách (GET /khach) báo in_lan_dau theo NGƯỜI XEM" (nhân viên tạo phiên 1, quản lý xác nhận tay 0); đột biến BV-CO-NGUOI-XEM-KHACH; sửa câu bảng vòng 4 | đỏ trên truoc_v4 (undefined / undefined); BV-CO-NGUOI-XEM-KHACH BẮT |
+| 2 · NHẸ — ca màn gift card dò chuỗi JSX, chú thích chép mẫu (marker suông) làm xanh được | bỏ MỌI chú thích (`/* */`, `//`) khỏi mã nguồn trước khi dò; đột biến VS-NUT-IN-CHU-THICH: nút thật đổi sang `t.lan_in < 1` (né phép cấm `lan_in === 0`) + thêm dòng chú thích chép đúng mẫu cũ — bài cũ (không bỏ chú thích) xanh với đột biến này, bài mới BẮT | VS-NUT-IN-CHU-THICH BẮT. CHƯA KIỂM: vẫn là phép dò mã nguồn, chưa dựng thành phần React để kiểm nhánh vẽ |
+| nghi ngờ · phiên tiền mặt A tạo, B chốt → B không có nút in, màn khách lẻ vẫn ghi "phải in phiếu" | KHÔNG sửa — đúng quyết định Q-S4(2) (người bán = người tạo phiên). Ghi Phát hiện bên dưới | — |
+| nghi ngờ · NGUOI_BAN là câu con tương quan, chưa đo trên Turso | CHƯA KIỂM (máy không có Turso) | — |
+
+SOÁT LẦN CUỐI: chat soát thay
+- Bài thử HEAD 118/118 · bản trước vòng 4: 108 đạt · 10 hỏng · gốc 6/76/82. Đột biến `python3 viec/QUA-TANG-1/dot_bien.py`: 60/60 bị bắt (58 + 2 mới).
+- `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 (cũ) · dist khớp src.
+
+## Phát hiện (thêm sau soát vòng 4)
+- Phiên tiền mặt do nhân viên A tạo mà nhân viên B bấm chốt: B không có nút in (người bán = A, theo Q-S4), nhưng màn kết thúc khách lẻ vẫn ghi "Khách lẻ: phải in phiếu —
+  mã chỉ có trên tờ này" (`GiftCardKhach.jsx`, `khachLe`). Muốn đổi câu (vd "Gọi người bán hoặc chủ quán in phiếu") thì việc sau — cần chủ quán chọn câu.
+
+## Soát bảo mật
+Bước 2 (subagent tìm lỗ hổng): 0 lỗ hổng → bước 3 (lọc báo nhầm) không cần. Trước lọc 0 · sau lọc 0. Báo cáo chép nguyên văn:
+
+Không tìm thấy lỗ hổng nào đạt ngưỡng tin cậy ≥ 8 (mức Cao / Trung bình) trên nhánh viec/QUA-TANG-1 (so với 7ab8ad29^). Mình chỉ đọc code, không sửa file và không chạy bài thử nào.
+
+**1. Giá và tiền bán thẻ: máy chủ tự tra, không tin số máy khách gửi**
+- `server/routes/orders.js` ~619–647: số khách trả và số vào tài khoản lấy từ `giftCard.menhGiaBan(id)`, chỉ lấy mệnh giá đang bật. Số thẻ phải là số nguyên từ 1 đến 10 (~297).
+- Đơn gift bị từ chối khi có:
+  - ghi nợ, phí ship, mã giảm, voucher (~290–293);
+  - trừ ví, kể cả ví mẹ (~301–303, qua `loiTienThat`);
+  - quà trong ví (`donKhongDungQua`, `viKhach.js:58`).
+- Giảm theo hạng thẻ (~811) và mã / voucher (`khongGiam`, ~697) đều bỏ qua dòng `is_nap_item`. Giảm giờ vàng không khớp vì dòng gift có `sx_product_type` là null.
+- Lối thẳng `POST /orders` chỉ nhận tiền mặt (`taoDon`, ~198–216).
+- Đơn App đi qua `donApp.js` vào đúng đường bán của quầy; thân đơn chỉ mang mã mệnh giá và số lượng.
+
+**2. Nhập mã vào ví**
+- Thẻ được chiếm bằng một câu UPDATE có điều kiện (chưa nhập, chưa huỷ, còn hạn) và kiểm `changes` trước khi cộng ví, tất cả trong một giao dịch (`server/utils/giftCard.js:142–156`).
+- Cột `ma` có ràng buộc UNIQUE (`056_gift_card.js:30`).
+- Bên App, SĐT lấy từ token (`kh/giftCard.js:438`); hai cửa `/gift-card/da-mua` và `/gift-card/nhap` nằm sau `router.use(xacThucKhach)` (`kh/index.js:227–231`).
+- Ở quầy, nhập mã cần quyền `topup_balance` (đúng quyết định c).
+- Mã sinh bằng `crypto.randomInt`, 31¹² ≈ 7,9·10¹⁷ khả năng, có giới hạn 5 lần sai cho mỗi cặp (nơi gõ, SĐT) và 20 lần cho mỗi nơi gõ (`gioiHanDangNhap.js`). Không dò được.
+- Hàm `nhapLai` chạy trước khi tính lượt thử, nhưng chỉ khớp mã mà chính SĐT đó đã nhập, nên không cho biết gì về mã của người khác.
+
+**3. Lộ mã**
+- Màn quầy chỉ thấy mã che giữa (`choQuay`, `routes/gift-card.js` khoảng dòng 27).
+- Kết quả tạo đơn chỉ báo số thẻ (`so_gift_card`), không mang mã.
+- Mã đầy đủ chỉ ra ở `POST /in`, theo đúng quyết định (b):
+  - không có PIN: điều kiện `IN_LAN_DAU` buộc chưa in lần nào và người gọi phải là người bán, so bằng username (phiên dùng `nguoi_tao`, đơn dùng `created_by`; đơn App ra NULL nên không nhân viên nào khớp);
+  - có PIN: chỉ chủ quán, qua `kiemPinChuQuan`.
+- App chỉ trả mã đầy đủ cho thẻ chưa nhập mà chính khách đó đã mua (`mua_sdt` = SĐT trong token).
+- Sổ ví chỉ ghi 4 ký tự cuối của mã.
+- Không có `console.log` nào in mã. Lỗi 500 chỉ trả `error` + `code`.
+
+**4. Phân quyền**
+- Sửa mệnh giá, sửa cài đặt, huỷ mã: chỉ chủ quán (`role === 'owner'`) và phải qua PIN chủ quán.
+- Các bảng gift không khôi phục được từ file sao lưu (`backup.js`, danh sách `BANG_KHONG_KHOI_PHUC`).
+- Việc xuất sao lưu kèm mã đầy đủ là quyết định (a) — không tính.
+
+**5. Chèn mã độc**
+- Mọi câu SQL đều truyền tham số.
+- Phần nội suy SQL chỉ dùng hằng số trong code (`ID_GIFT_TU`, `sqlTrangThai`, `NGUOI_BAN`) hoặc tên cột chọn bằng toán tử ba ngôi.
+- Phiếu in dựng bằng chuỗi HTML nhưng tên quán và mã đều qua hàm `thoat()` (`phieuGiftCard.js:26`); phần còn lại là số hoặc chuỗi ngày.
+- Các màn React không dùng `dangerouslySetInnerHTML` hay `innerHTML`.
+
+**6. Tiền về muộn**
+- `chiTheNap` (`thanh-toan.js:68`) chốt đơn chỉ-gift theo đúng khuôn đơn chỉ-nạp; đơn tạo lại qua `taoDon` nên giá vẫn do máy chủ tra.
+
+**Ghi nhận, không xếp thành lỗ** (độ tin cậy khoảng 3/10): một nhân viên có thể tạo đơn gift trả tiền mặt mà không thu tiền thật, rồi tự nhập mã. Đây là cùng lỗ đã có sẵn với đơn nạp tiền mặt, được che bằng đối soát tiền mặt cuối ca; nhánh này không thêm loại lỗ mới.
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo 7 mục (sau vòng sửa 4)
+```
+VIỆC:        QUA-TANG-1 — Gift card (mệnh giá, bán quầy / App, mã một lần vào ví, in phiếu, huỷ mã, Đối soát, /api/kh v33)
+ĐÃ SỬA:      vòng 4 — server/routes/orders.js (theGift → soGift; kết quả đơn `so_gift_card`, không còn mã) ·
+             server/utils/giftCard.js (NGUOI_BAN = người tạo phiên / created_by khi không phiên / NULL với đơn App; IN_LAN_DAU dùng chung cho ghiLanIn + docThe → in_lan_dau) ·
+             server/routes/gift-card.js (GET /khach, /don truyền người xem) · client/src/components/GiftCardKhach.jsx ("In phiếu" theo in_lan_dau; "In (PIN)" / "In lại" chỉ chủ quán) +
+             client/dist build · cong_cu/thu_HOPDONG_KH.js đọc mã ở bảng thẻ. Toàn việc: xem các mục Vòng sửa 1/2/4 và kế hoạch ở trên.
+BÀI THỬ:     cong_cu/thu_QUATANG1.js — gốc 6 đạt · 76 hỏng · 82 ca (ĐỎ); trước vòng 4 (dcba9e28) 108 · 10 hỏng (ĐỎ ở 9 ca vòng 4 thật + 1 ca kéo theo);
+             HEAD 118/118 (XANH). Đột biến 60/60 bị bắt (đối chứng xanh). thu_HOPDONG_KH gốc 146/1 → HEAD 156/0. npm test --day-du PASS 169 · FAIL 0 · dist khớp src;
+             thu_DOISOAT1 135/0 · thu_KHNAP1 66/0 · thu_NDAPI1 90/0.
+ĐÃ RÀ K4:    grep "gift_card?.[ | order.gift_card | order?.gift_card" toàn kho (trừ node_modules, dist) → 1 chỗ ngoài bài việc (thu_HOPDONG_KH.js) — đã sửa; đường trả mã:
+             taoDon (orders.js) → chốt phiên / xác nhận tay đi qua giuCho.chotPhien (cùng chỗ vá), chốt lặp {id, code}, webhook {success}, App qua donApp.traDon (danh sách trắng);
+             lời gọi theCuaKhach / theCuaDon / ghiLanIn: 4 chỗ (gift-card.js ×3, kh/giftCard.js) — mỗi route quầy một ca + một đột biến.
+CHƯA KIỂM:   nút In / In (PIN) / In lại trên màn thật (chỉ dò mã nguồn JSX đã bỏ chú thích + cờ máy chủ; chưa dựng thành phần React); câu con NGUOI_BAN trên Turso;
+             nhãn Đơn App / sổ ví "Gift card"; ẩn ô nhập theo quyền; chụp màn hình thật (máy không chạy máy chủ đầy đủ); thử tay E2 của chủ quán.
+GIT:         (xem dòng git log ở cuối mục này khi commit — HEAD ĐÃ KIỂM ở dòng cuối file)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+```
+Nghiệm thu — đếm từng mục:
+- A1 — mục [A] thu_QUATANG1.js (chỉ chủ quán + PIN, không xoá cứng, hạn mặc định 12 tháng, is_active "0"); đột biến BV-CHU-QUAN, BV-PIN, VS-BAT-CHUOI, VS-HAN-THANG.
+- B1 — mục [B] + [T] + [G] (tiền thật, không mã / voucher / điểm / ví, khách lẻ in phiếu; tab Gift card màn Bán hàng); BV-TIEN-THAT-GIFT, BV-DIEM-GIFT, BV-GIU-CHO-GIFT…
+- B2 — mục [P] + B2 (App dòng `loai: "gift"`, QR, tiền về muộn); BV-CHI-THE-NAP-GIFT.
+- B3 — B3 mã 12 ký tự bảng 31 ký tự; trần KM dưới / bằng / trên + hai đơn cùng lúc; VS-TRAN-KM, BV-TRAN-KM-TX.
+- C1 — mục [C] (App + quầy, một lần, hai người cùng nhập, đọc cũ, hết hạn đúng mốc, sai mã, giới hạn SĐT + IP); BV-NHAP-*, VS-NHAP-*, BV-GIOI-HAN-THU.
+- C2 — ca "C2 khách tiêu 50.000 tiền gift card … → 5 điểm (tính tay)".
+- C3 — mục [H] huỷ chưa nhập (chủ quán + PIN + lý do), không huỷ đã nhập, đơn gift không hoàn; BV-HUY-DA-NHAP, VS-DAI-GIFT.
+- D1 — mục [D] phương trình + đầu kỳ + đối chiếu tiền đơn / sổ ví (khop_*); VS-DOI-SOAT-*, VS-DOI-CHIEU-*, VS-KHOP-*.
+- D2 — mục [K] + D2 (3 cửa, khách B không thấy mã A, che mã, GET /vi loai gift_card) + thu_HOPDONG_KH v33 156/0.
+- E1 — bài đỏ trên gốc (bang_chung_do.txt), đột biến 60/60 + đối chứng, npm test + --day-du xanh, /ra-soat (4 vòng + chat soát thay vòng cuối theo §6.5), /soat-bao-mat ĐẠT,
+  cong.js chay — dòng kết quả ngay dưới.
+- E2 — thử tay chủ quán: CHƯA (máy không làm được). 3 thao tác ở mục Vòng sửa 4.
+
+## Bài học
+1. KHOÁ (đã làm, trong Phạm vi) — thêm cờ "theo người xem" cho N route → N ca + N đột biến (soát vòng 4 lỗi 1): ca "M3 (soát vòng 4) hồ sơ khách" + BV-CO-NGUOI-XEM-KHACH,
+   đỏ trên truoc_v4.
+2. KHOÁ (đã làm, trong Phạm vi) — ca màn dò JSX bỏ chú thích trước khi dò + đột biến VS-NUT-IN-CHU-THICH (marker suông trong chú thích). Đề xuất ngoài Phạm vi: đưa hàm
+   "bỏ chú thích rồi dò" thành tiện ích chung trong `cong_cu/` cho mọi bài dò JSX (chat soát duyệt).
+3. NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md` K3 — ngoài Phạm vi, máy không sửa) — "Bài thử ĐÒI dữ liệu nhạy cảm có mặt ở một cửa (mã gift trong kết quả đơn) là khoá NGƯỢC chỗ
+   lộ. Đã gây: QUA-TANG-1 B1 đòi `order.gift_card[].ma` → soát vòng 3 NẶNG (mã đầy đủ ra ở /orders, chốt phiên, xác nhận tay cho người không được in). Chặn: dữ liệu = tiền chỉ ra
+   ở MỘT cửa có quyền; các cửa khác có ca phủ định (không trường, không chuỗi giá trị thật trong toàn JSON)."
+4. NGUYÊN TẮC (đề xuất K4, ngoài Phạm vi) — "Quyền 'ai làm được' phải xác định theo NGƯỜI KHỞI TẠO nghiệp vụ, không theo cột 'người ghi' của bản ghi cuối. Đã gây: QUA-TANG-1
+   lấy `pos_orders.created_by` làm người bán — đơn xác nhận tay mang tên quản lý, đơn App quản lý xác nhận thì quản lý in được mã. Chặn: liệt kê MỌI đường tạo bản ghi (thẳng,
+   phiên + chốt, webhook, xác nhận tay, App) và cột nào giữ người khởi tạo ở từng đường."
+5. NGUYÊN TẮC (đề xuất K4, ngoài Phạm vi; từ soát vòng 4) — câu chữ trên màn ("phải in phiếu") phải đi cùng quyền THẬT của người xem; đổi quyền → grep mọi câu hứa trên màn.
+6. BỎ — bản sao đỏ / đột biến thiếu `client/node_modules` → 2 ca M5 đỏ do bản sao (lần chạy đầu vòng 4). Đã có cách: nối symlink như các vòng trước; ghi rõ trong bằng chứng.
+   (Nếu lặp nữa: đề xuất `cong_cu/ban_sao_goc.py` tự nối `client/node_modules`.)
+7. BỎ — thu_HOPDONG_KH đọc mã từ kết quả đơn, bị bỏ sót khi bỏ trường; `npm test` bắt ngay (bộ kiểm chạy bài thật) và K4 hiện có đã dặn "grep khắp nơi" — không cần luật mới.
+8. BỎ — người gác chặn 4 lệnh (cd giữa lệnh `B-CD-VITRI`, cú pháp `$'…'` / heredoc + chạy script `B-PHANTICH`, `git add` thư mục `GIT-ADD`): luật đã có, máy viết sai;
+   làm lại đúng dạng ngay. Không có bài học mới.

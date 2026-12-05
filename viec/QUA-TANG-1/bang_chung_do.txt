@@ -29,7 +29,7 @@ Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổn
   Dòng tổng (gốc): 145 đạt · 2 hỏng
   Dòng tổng (đã vá): 156 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUATANG1.js: 117
+SỐ CA cong_cu/thu_QUATANG1.js: 118
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
 
 ═══ 3. Vòng sửa 1 (sau soát độc lập vòng 1, 05.12) — cùng bài cong_cu/thu_QUATANG1.js, thêm 8 ca "(soát vòng 1)" + sửa 3 ca ═══
@@ -80,10 +80,18 @@ Bản TRƯỚC vòng sửa 4 (git archive dcba9e28 → <nháp>/truoc_v4 + node_m
   ✓ M2 / K5 (vòng sửa 4) nhân viên bán QR → webhook → nhân viên in lần đầu → 200 — luồng phải KHÔNG bị chặn, xanh cả hai bản (đúng ý: webhook chốt bằng người tạo phiên)
   Dòng tổng: QUA-TANG-1: 108 đạt · 9 hỏng · tổng 117 ca
   (lần chạy đầu thiếu client/node_modules trong bản sao → 2 ca M5 phiếu in đỏ do BẢN SAO; nối symlink rồi chạy lại — số trên là lần chạy lại)
-Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 117 đạt · 0 hỏng · tổng 117 ca
+Dòng tổng (đã vá, sau vòng sửa 4): QUA-TANG-1: 117 đạt · 0 hỏng · tổng 117 ca   (nay 118 — mục 6)
 Gốc (<nháp>/goc1, chạy lại sau vòng sửa 4): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca (mục D / K sập sớm — chưa có bảng)
 
 cong_cu/thu_HOPDONG_KH.js (bài SỬA vì hành vi đã duyệt đổi — LUAT §6.8): mã gift của khách mẫu đọc ở bảng thẻ thay vì order.gift_card.
   Trước khi sửa, trên HEAD vòng 4: ✗ POST /gift-card/nhap → 200, đủ 3 trường — HTTP 400 · YEU_CAU_KHONG_HOP_LE (bài lấy mã null từ kết quả đơn)
   Gốc (<nháp>/goc1, bài mới): 146 đạt · 1 hỏng (✗ v33: 3 cửa gift card …)   ·   HEAD: 156 đạt · 0 hỏng
+
+═══ 6. Sau soát độc lập vòng 4 (2 lỗi NHẸ — LUAT §6.5, chat soát thay) — thêm 1 ca, sửa 1 ca ═══
+Bản trước vòng 4 (<nháp>/truoc_v4, dcba9e28):
+  ✗ M3 (soát vòng 4) hồ sơ khách (GET /khach) báo in_lan_dau theo NGƯỜI XEM: nhân viên tạo phiên 1; quản lý xác nhận tay 0  — undefined / undefined
+  (ca màn gift card nay bỏ chú thích trước khi dò — vẫn ✗ trên bản cũ như mục 5)
+  Dòng tổng: QUA-TANG-1: 108 đạt · 10 hỏng · tổng 118 ca
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 118 đạt · 0 hỏng · tổng 118 ca
+Gốc (<nháp>/goc1, chạy lại): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca
 
