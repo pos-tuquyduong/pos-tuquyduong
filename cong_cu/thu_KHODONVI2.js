@@ -281,21 +281,44 @@ async function phanMan() {
   try {
     const NH = (await dung('pages/Kho/NhanHang.jsx', { ...voCon('/ChonDonVi'), 'lucide-react': 'const X = () => null; export { X, X as Camera, X as Check, X as FileText, X as ShoppingCart };',
       '/anh': 'export const thuNhoAnh = async () => null; export const guiAnhPhieu = async () => {}; export const ANH_HOA_DON = 1; export const SO_ANH_HOA_DON = 3; export const kb = () => ""; export const mb = () => "";' })).default;
-    globalThis.__DV2.get = () => ({ nguyen_lieu: [{ id: 1, ten: 'Trứng gà', ...CAI }], hay_mua: [],
-      don_mo: [{ id: 9, so_phieu: 'DH1', tao_luc: '2026-12-05T08:00:00', nha_cung_cap_id: null, con_lai: [{ nguyen_lieu_id: 1, con_lai: 1.125 }] }] });
+    globalThis.__DV2.get = () => ({ nguyen_lieu: [{ id: 1, ten: 'Trứng gà', ...CAI }, { id: 2, ten: 'Đường cát', ...G, don_vi_chon: CHON_G }], hay_mua: [],
+      don_mo: [{ id: 9, so_phieu: 'DH1', tao_luc: '2026-12-05T08:00:00', nha_cung_cap_id: null,
+        con_lai: [{ nguyen_lieu_id: 1, con_lai: 1.125 }, { nguyen_lieu_id: 2, con_lai: 0.001125 }] }] });   // Đường: ĐÚNG DẠNG máy chủ gửi (kg / hiện g / chip)
     const m = man(NH, { moPhieu: () => {}, quanLy: false });
     m.ve(); await m.cho();
     m.tim((e) => e.props.className === 'kho-the')?.onClick();
     k('N0 mở đơn: dòng điền sẵn số còn lại 1,125 dạng Việt "1,125" (dongMoi)', m.the('Nhận Trứng gà')?.value === '1,125', js(m.the('Nhận Trứng gà')?.value));
+    const xemDuong = m.chu().match(/→ máy ghi [^→]*?(g|kg)(?![a-zà-ỹ])/g) || [];
+    k('N4 dòng nguyên liệu g có chip (dữ liệu thật): xem trước "→ máy ghi 1,125 g" — KHÔNG "0,001125 kg" (soát vòng 2) · có ghi chú cố định',
+      xemDuong.some((x) => x === '→ máy ghi 1,125 g') && !xemDuong.some((x) => /kg$/.test(x)) && m.chu().includes(GHI_CHU), js(xemDuong));
     m.go('Nhận Trứng gà', '');
     await m.bam('Nhận đủ tất cả');
     k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
       js(m.the('Nhận Trứng gà')?.value));
-    const khoaNhan = m.nut('Nhận hàng (1 dòng) — cộng kho ngay')?.disabled;   // khung bấm gọi onClick cả khi nút khoá → soi riêng
-    await m.bam('Nhận hàng (1 dòng) — cộng kho ngay').catch(() => {});   // máy chủ giả trả { id } (không phieu) → moPhieu sau khi gửi ném; chỉ soi thân đã gửi
+    const khoaNhan = m.nut('Nhận hàng (2 dòng) — cộng kho ngay')?.disabled;   // khung bấm gọi onClick cả khi nút khoá → soi riêng
+    await m.bam('Nhận hàng (2 dòng) — cộng kho ngay').catch(() => {});   // máy chủ giả trả { id } (không phieu) → moPhieu sau khi gửi ném; chỉ soi thân đã gửi
     const dg = globalThis.__DV2.post[0]?.b?.dong?.[0];
     k('N2 bấm Nhận → gửi luong 1,125 (KHÔNG 1125) · nút không bị khoá vì "1,125"', khoaNhan === false && dg && gon(dg.luong) === 1.125, js([khoaNhan, dg]));
+    const dg2 = globalThis.__DV2.post[0]?.b?.dong?.[1];
+    k('N5 dòng Đường (chip g) gửi { so: 1,125, don_vi: "g" }', dg2 && gon(dg2.so) === 1.125 && dg2.don_vi === 'g', js(dg2));
   } catch (e) { sap('N NhanHang', e); }
+
+  // ════════ Phát sinh (soát vòng 2 — dòng xác nhận đọc CÙNG phép với số gửi) ════════
+  muc('P · phát sinh (PhatSinh.jsx — bước 4 xem phiếu)');
+  try {
+    const PS = (await dung('pages/Kho/PhatSinh.jsx', { ...voCon('/ChonDonVi'), ...voCon('/ChonNguyenLieu') })).default;
+    const muc1 = { nguyen_lieu_id: 3, ten: 'Đường phèn', don_vi: 'g', don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001, con: 2, don_vi_chon: CHON_G };
+    globalThis.__DV2.get = () => ({ muc: [muc1], nhom: [] });
+    const m = man(PS, { moPhieu: () => {}, quanLy: false });
+    await m.bam('Hỏng');
+    m.tim((e) => typeof e.type === 'function' && 'daChon' in e.props)?.chon({ ...muc1, id: 'nl3' });
+    await m.bam('Tiếp');
+    k('P0 bước "Bao nhiêu?" có ghi chú cố định', m.chu().includes(GHI_CHU));
+    m.go('Bao nhiêu Đường phèn', '1.500');
+    await m.bam('Xem phiếu');
+    const c = m.chu();
+    k('P1 gõ "1.500" (chip g) → xem phiếu hiện "1.500 g" (= số gửi 1.500 g) — KHÔNG "1,5 g" (soát vòng 1–2)', /Đường phèn1\.500 g/.test(c) && !/1,5 g/.test(c), c.slice(0, 160));
+  } catch (e) { sap('P PhatSinh', e); }
   const ps = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'PhatSinh.jsx'), 'utf8'), nh = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'NhanHang.jsx'), 'utf8');
   k('N3 Phát sinh / Nhận hàng: ô lượng KHÔNG còn type="number" (ô số trình duyệt giữ "1.500" = 1,5 trong khi dongSo đọc 1.500) · không còn Number(chon[k]) / Number(d.nhan)',
     !/type="number"[^>]*value=\{(chon\[k\]|d\.nhan)\}/.test(ps + nh) && !/Number\((chon\[k\]|d\.nhan)\)/.test(ps + nh));
@@ -416,6 +439,12 @@ async function phanMayChu() {
   const kp2 = await khoiPhuc([{ id: 4, ten: 'Bột thiếu cột', ten_chuan: 'bot thieu cot', don_vi_luu: 'kg', dang_dung: 1, tao_luc: luc }]);
   const b4 = await nlTen('Bột thiếu cột');
   k('A3e tệp sao lưu THIẾU cột don_vi_hien / he_so_doi → vẫn hiện g', kp2.status === 200 && b4?.don_vi_hien === 'g' && gon(b4?.he_so_doi) === 0.001, js([moTa(kp2), b4]));
+  await db.run('DELETE FROM kho_nguyen_lieu');
+  await db.run('ALTER TABLE pos_nang_cap RENAME TO _tam_pos_nang_cap');   // đọc mốc 065 LỖI → không được âm thầm coi như bản cũ
+  let kp4; try { kp4 = await khoiPhuc([{ id: 6, ten: 'Bột lỗi mốc', ten_chuan: 'bot loi moc', don_vi_luu: 'kg', don_vi_hien: null, he_so_doi: 1, dang_dung: 1, tao_luc: luc }], '2099-01-01T00:00:00'); }
+  finally { await db.run('ALTER TABLE _tam_pos_nang_cap RENAME TO pos_nang_cap'); }
+  const b6 = await nlTen('Bột lỗi mốc');
+  k('A3h đọc mốc 065 lỗi → khôi phục BÁO LỖI, không đổi gì (không nuốt lỗi rồi đổi đơn vị hiện — soát vòng 2)', kp4.status !== 200 && !b6, js([moTa(kp4), b6]));
   await db.run('DELETE FROM kho_nguyen_lieu');
   const kp3 = await khoiPhuc([{ id: 5, ten: 'Bột bản mới', ten_chuan: 'bot ban moi', don_vi_luu: 'kg', don_vi_hien: null, he_so_doi: 1, dang_dung: 1, tao_luc: luc }], '2099-01-01T00:00:00');
   const b5 = await nlTen('Bột bản mới');
