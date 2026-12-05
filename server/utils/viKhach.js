@@ -51,12 +51,12 @@ const quaConHan = (w, luc) => Number(w?.qua || 0) > 0 && !!w.qua_het_han && Stri
 /** Cùng vị từ quaConHan viết bằng SQL (phủ định): hạn NULL hoặc ≤ ? (một dấu ? = lúc). `b` = tiền tố bảng ('w.'). docKhach.js, doiSoat.js dùng. */
 const sqlQuaHetHan = (b = '') => `(${b}qua_het_han IS NULL OR ${b}qua_het_han <= ?)`;
 
-/** VI-QUA-1 (B3) — đơn KHÔNG được trả bằng quà: mua gói trả trước, thẻ hạng, gói nạp (thẻ / nạp đã chỉ tiền thật — loiTienThat). Áp CẢ ĐƠN.
- *  Gọi ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ). */
 /** VI-QUA-2 — phần QUÀ của một khoản trả đơn `soTru` từ ví có `quaVi` quà dùng được (quà trừ TRƯỚC). MỘT hàm cho ghiVi (trừ thật) và báo giá App
  *  (donApp.js quaDungDuoc) — hai số không lệch nhau. */
 const quaKhiTru = (quaVi, soTru) => Math.min(quaVi, soTru);
 
+/** VI-QUA-1 (B3) — đơn KHÔNG được trả bằng quà: mua gói trả trước, thẻ hạng, gói nạp (thẻ / nạp đã chỉ tiền thật — loiTienThat). Áp CẢ ĐƠN.
+ *  Gọi ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ). */
 const donKhongDungQua = (don) => !!(don.package_buy || don.membership_buy || don.goi_nap_id != null);
 
 /** Mẩu SQL: đơn `bi` (bí danh / tên bảng pos_orders) là đơn nạp. */
