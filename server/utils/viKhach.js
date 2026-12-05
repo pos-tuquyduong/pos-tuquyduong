@@ -9,6 +9,8 @@
  *   huỷ, xoá, yêu cầu hoàn (refunds.js), danh sách đơn, báo cáo doanh thu, sổ sách. Két không cần (đếm dòng topup KHÔNG gắn đơn); bất biến bat_bien.js chép hằng riêng.
  */
 const ID_NAP_TU = -2000000;
+/** QUA-TANG-1: dòng gift card = ID_GIFT_TU − mã mệnh giá — dải CON của dải nạp (≤ ID_NAP_TU): đơn gift nhận mọi khoá của đơn nạp (sqlDonNap / laDonNap). */
+const ID_GIFT_TU = ID_NAP_TU - 1000000;
 
 /**
  * Phần thưởng (≥ 0) của một khoản trừ `soTru` khỏi ví đang có `soDu`, trong đó `thuong` là thưởng. Trừ hết số dư → hết thưởng.
@@ -51,13 +53,20 @@ const quaConHan = (w, luc) => Number(w?.qua || 0) > 0 && !!w.qua_het_han && Stri
 /** Cùng vị từ quaConHan viết bằng SQL (phủ định): hạn NULL hoặc ≤ ? (một dấu ? = lúc). `b` = tiền tố bảng ('w.'). docKhach.js, doiSoat.js dùng. */
 const sqlQuaHetHan = (b = '') => `(${b}qua_het_han IS NULL OR ${b}qua_het_han <= ?)`;
 
+/** VI-QUA-2 — phần QUÀ của một khoản trả đơn `soTru` từ ví có `quaVi` quà dùng được (quà trừ TRƯỚC). MỘT hàm cho ghiVi (trừ thật) và báo giá App
+ *  (donApp.js quaDungDuoc) — hai số không lệch nhau. */
+const quaKhiTru = (quaVi, soTru) => Math.min(quaVi, soTru);
+
 /** VI-QUA-1 (B3) — đơn KHÔNG được trả bằng quà: mua gói trả trước, thẻ hạng, gói nạp (thẻ / nạp đã chỉ tiền thật — loiTienThat). Áp CẢ ĐƠN.
- *  Gọi ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ). */
-const donKhongDungQua = (don) => !!(don.package_buy || don.membership_buy || don.goi_nap_id != null);
+ *  Chặn ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ); VI-QUA-2: báo giá App (donApp.js quaDungDuoc)
+ *  đọc cùng vị từ để báo 0. */
+const donKhongDungQua = (don) => !!(don.package_buy || don.membership_buy || don.goi_nap_id != null || don.gift_card);   // QUA-TANG-1: + gift card
 
 /** Mẩu SQL: đơn `bi` (bí danh / tên bảng pos_orders) là đơn nạp. */
 // IN một câu con không lồng (chạy một lần cho cả câu). Đo 30.000 đơn / 90.000 dòng (có chỉ mục idx_ds_order_items_order): IN 6 ms · EXISTS lồng 17 ms.
 const sqlDonNap = (bi) => `${bi}.id IN (SELECT order_id FROM pos_order_items WHERE product_id <= ${ID_NAP_TU})`;
+/** QUA-TANG-1: đơn bán gift card (dải con của dải nạp) — Sổ sách tách tiền bán gift khỏi "trong đó tiền nạp". */
+const sqlDonGift = (bi) => `${bi}.id IN (SELECT order_id FROM pos_order_items WHERE product_id <= ${ID_GIFT_TU})`;
 
 async function laDonNap(q, orderId) {
   return !!(await q.queryOne(`SELECT 1 AS co FROM pos_order_items WHERE order_id = ? AND product_id <= ${ID_NAP_TU} LIMIT 1`, [orderId]));
@@ -71,13 +80,14 @@ const tenDongNap = (goi) => `💳 Nạp ${vnd(goi.khach_tra)} → vào tài kho�
  *  nạp, ví mẹ) — tránh lấy thưởng nạp mua thẻ / nạp vòng. Áp CẢ ĐƠN. Gọi ở ĐÚNG hai chỗ: giuCho.taoPhien (lúc giữ) và orders.js taoDon (trả thẳng
  *  + lúc chốt phiên). Trả { code, error } của lỗi 400, hoặc null (đơn không thuộc luật). */
 function loiTienThat(don) {
+  if (don.gift_card) return { code: 'GIFT_TRA_TIEN_THAT', error: 'Gift card chỉ trả tiền mặt hoặc chuyển khoản — không trừ tài khoản, không mã giảm, không voucher' };
   if (don.goi_nap_id != null) return { code: 'NAP_CHI_TIEN_MAT_QR', error: 'Nạp tiền chỉ trả tiền mặt hoặc chuyển khoản — không trừ tài khoản' };
   if (don.membership_buy) return { code: 'THE_KHONG_TRA_VI', error: 'Thẻ hội viên chỉ trả tiền mặt (ở quầy) hoặc chuyển khoản — không trừ số dư tài khoản' };
   return null;
 }
 
-const LOI_NAP_KHONG_HOAN = { error: 'Đơn nạp tiền không huỷ / xoá / hoàn được — tiền nạp không hoàn. Sai số thì chủ quán điều chỉnh số dư (ghi lý do).',
+const LOI_NAP_KHONG_HOAN = { error: 'Đơn nạp tiền / gift card không huỷ / xoá / hoàn được — tiền nạp không hoàn, gift card huỷ MÃ (chủ quán). Sai số thì chủ quán điều chỉnh số dư (ghi lý do).',
   code: 'NAP_KHONG_HOAN' };
 
-module.exports = { ID_NAP_TU, thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, sqlQuaHetHan, donKhongDungQua, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN,
+module.exports = { ID_NAP_TU, ID_GIFT_TU, sqlDonGift, thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, sqlQuaHetHan, quaKhiTru, donKhongDungQua, sqlDonNap, laDonNap, LOI_NAP_KHONG_HOAN,
   loiTienThat, tenDongNap };

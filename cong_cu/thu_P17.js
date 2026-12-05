@@ -203,9 +203,10 @@ async function main() {
       await guiIn({ order_id: o1, loai: ['pha_che'] }), await guiIn({ order_id: o1, loai: ['xyz'] }), await guiIn({ order_id: o1, loai: [] }),
       await guiIn({ order_id: o1, loai: ['bill'], so_lien: 4 }), await guiIn({ order_id: o1, loai: ['tem'], tem: [4] }), await guiIn({ order_id: 999999, loai: ['bill'] }),
     ];
-    k('B1 kiểm hợp lệ: phiếu pha chế ở chế độ 2 máy → 400 KHONG_CO_MAY_PHA_CHE; loại lạ / rỗng → 400 LOAI_TO_SAI; 4 liên → 400 SO_LIEN_SAI; tem ly 4 của đơn 3 ly → 400 TEM_SAI; đơn không có → 404',
-      sai[0].j.code === 'KHONG_CO_MAY_PHA_CHE' && sai[1].j.code === 'LOAI_TO_SAI' && sai[2].j.code === 'LOAI_TO_SAI' && sai[3].j.code === 'SO_LIEN_SAI'
-      && sai[4].j.code === 'TEM_SAI' && sai[5].status === 404 && (await lenhCua(o1)).length === 0, sai.map(moTa).join(' | '));
+    k('B1 kiểm hợp lệ: phiếu pha chế ở chế độ 2 máy → 200 (ra máy bill, TRAM-2MAY-1); loại lạ / rỗng → 400 LOAI_TO_SAI; 4 liên → 400 SO_LIEN_SAI; tem ly 4 của đơn 3 ly → 400 TEM_SAI; đơn không có → 404',
+      sai[0].status === 200 && sai[1].j.code === 'LOAI_TO_SAI' && sai[2].j.code === 'LOAI_TO_SAI' && sai[3].j.code === 'SO_LIEN_SAI'
+      && sai[4].j.code === 'TEM_SAI' && sai[5].status === 404 && (await lenhCua(o1)).map((l) => l.loai).join() === 'pha_che', sai.map(moTa).join(' | '));
+    await A.q('DELETE FROM pos_lenh_in WHERE order_id = ?', [o1]);   // chỉ để các ca sau (đếm lệnh của o1) giữ nguyên
 
     // Thứ tự: o1 bill (L1), o2 tem (L2), o1 tem (L3)
     const r1 = await guiIn({ order_id: o1, loai: ['bill'], so_lien: 2 });
@@ -241,8 +242,8 @@ async function main() {
     k('B5b kế tiếp: đơn quầy o2 trước đơn App (App vào hàng trước nhưng nguồn App xếp sau)', t2.j.lenh?.id === Number(l2[0].id), `nhận ${t2.j.lenh?.id}`);
     await xong(t2.j.lenh.id, true);
     const la = await lenhCua(appMoi);
-    k('B6 đơn App đã trả sau lúc bật trạm → tự vào hàng: bill (2 liên mặc định) + tem, nguồn app, người tạo "Đơn App"; chế độ 2 máy không có phiếu pha chế',
-      la.length === 2 && la.map((l) => l.loai).join() === 'bill,tem' && la.every((l) => l.nguon === 'app' && l.tao_boi === 'Đơn App') && Number(la[0].so_lien) === 2, JSON.stringify(la));
+    k('B6 đơn App đã trả sau lúc bật trạm → tự vào hàng: bill (2 liên mặc định) + tem, nguồn app, người tạo "Đơn App"; chế độ 2 máy có thêm phiếu pha chế (ra máy bill, TRAM-2MAY-1)',
+      la.length === 3 && la.map((l) => l.loai).join() === 'bill,tem,pha_che' && la.every((l) => l.nguon === 'app' && l.tao_boi === 'Đơn App') && Number(la[0].so_lien) === 2, JSON.stringify(la));
     k('B6b đơn App trả TRƯỚC lúc bật trạm / chưa trả / đã huỷ → không vào hàng',
       (await lenhCua(appCu)).length === 0 && (await lenhCua(appChuaTra)).length === 0 && (await lenhCua(appHuy)).length === 0);
     const o3 = await taoDon({ ly: 1 });
@@ -254,10 +255,10 @@ async function main() {
     // Hai lượt hỏi cùng lúc
     const appMoi2 = await taoDonApp();
     await Promise.all([nhan({}), nhan({}), A.goi('GET', IN + '/tom-tat', { ve: veNv }), A.goi('GET', IN + '/tom-tat', { ve: veNv })]);
-    k('B8 đơn App mới + 4 lượt hỏi / xem cùng lúc → vào hàng đúng một lần (2 lệnh)', (await lenhCua(appMoi2)).length === 2, JSON.stringify(await lenhCua(appMoi2)));
+    k('B8 đơn App mới + 4 lượt hỏi / xem cùng lúc → vào hàng đúng một lần (3 lệnh: bill, tem, phiếu pha chế — 2 máy, TRAM-2MAY-1)', (await lenhCua(appMoi2)).length === 3, JSON.stringify(await lenhCua(appMoi2)));
     const dua = await Promise.all([nhan({ bill: 'san_sang' }), nhan({ bill: 'san_sang' }), nhan({ bill: 'san_sang' })]);
     const idDua = dua.map((r) => r.j.lenh?.id).filter(Boolean);
-    k('B8b ba lượt nhận cùng lúc (2 bill đang chờ) → 2 lệnh khác nhau, không lệnh nào bị nhận hai lần', idDua.length === 2 && new Set(idDua).size === 2, JSON.stringify(dua.map((r) => r.j.lenh?.id ?? null)));
+    k('B8b ba lượt nhận cùng lúc (máy bill: 2 bill + 2 phiếu pha chế đang chờ) → 3 lệnh khác nhau, không lệnh nào bị nhận hai lần', idDua.length === 3 && new Set(idDua).size === 3, JSON.stringify(dua.map((r) => r.j.lenh?.id ?? null)));
 
     // Lỗi → không tự in lại
     const xl = await xong(idDua[0], false, 'het_giay');
@@ -469,8 +470,8 @@ async function main() {
     await xong(p1.j.lenh.id, true);
     const p2 = [await nhan(SAN), await nhan(SAN)];
     const ttp = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
-    k('B15b đang tạm dừng: đơn App KHÔNG được nhận (vẫn trong hàng); tóm tắt: tam_dung_app, so_app_cho = 2 ("2 đơn App chờ in"), không tự bật lại',
-      p2.every((r) => !r.j.lenh) && ttp.j.tam_dung_app === true && ttp.j.so_app_cho === 2 && (await lenhCua(app3)).every((l) => l.trang_thai === 'cho'), JSON.stringify(ttp.j));
+    k('B15b đang tạm dừng: đơn App KHÔNG được nhận (vẫn trong hàng); tóm tắt: tam_dung_app, so_app_cho = 3 (3 lệnh của đơn App chờ in: bill, tem, phiếu pha chế), không tự bật lại',
+      p2.every((r) => !r.j.lenh) && ttp.j.tam_dung_app === true && ttp.j.so_app_cho === 3 && (await lenhCua(app3)).every((l) => l.trang_thai === 'cho'), JSON.stringify(ttp.j));
     const lenhApp = (await A.q("SELECT * FROM pos_lenh_in WHERE nguon = 'app' AND trang_thai = 'da_in' ORDER BY id LIMIT 1"))[0];
     const ilApp = await A.goi('POST', `${IN}/lenh/${lenhApp.id}/in-lai`, { ve: veNv });
     const pApp = await nhan(SAN);

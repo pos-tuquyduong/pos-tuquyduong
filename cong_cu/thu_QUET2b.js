@@ -146,14 +146,14 @@ async function main() {
     /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
   const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
   k('N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)',
-    /if \(canChotVoucher\(coManKhach, laNap\)\) \{[^\n]*\n\s*const luotThu = luotVc\.current;\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{\s*nhanVc\(luotThu, \{ chon: d\.chon, ly_do: d\.loi, lan: d\.lan \}, true\);[^\n]*\n\s*setHoiPin\(null\); setLoi\(d\.bao\);\s*return;/.test(chay)
+    /if \(canChotVoucher\(coManKhach, donRieng\)\) \{[^\n]*\n\s*const luotThu = luotVc\.current;\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{\s*nhanVc\(luotThu, \{ chon: d\.chon, ly_do: d\.loi, lan: d\.lan \}, true\);[^\n]*\n\s*setHoiPin\(null\); setLoi\(d\.bao\);\s*return;/.test(chay)
       && !/setVcChon\(d\./.test(chay), chay.slice(-600));
   k('N4 BanHangMoi latVoucher: latQuaMayChu → manKhach.latVoucher → xetLatVoucher quyết (nhan / bao_loi / tại chỗ + báo lại giỏ) — quyết định: T12c, T12d',
     /if \(!latQuaMayChu\(coManKhach\)\) \{ latTaiCho\(code\); return; \}/.test(bh) && /const r = await manKhach\.latVoucher\(code\);\s*const viec = xetLatVoucher\(r\);\s*if \(viec === 'nhan'\) nhanVc\(luot, r\.kq\);\s*else if \(viec === 'bao_loi'\) setLoi\(r\.loi\.message\);\s*else \{[^\n]*\n\s*latTaiCho\(code\);\s*if \(viec === 'tai_cho_bao_lai'\) setLanBaoGio\(/.test(bh));
   k('N5 BanHangMoi: báo giỏ qua thanBaoGio; hỏi nhịp mỗi NHIP_HOI_VC_MS (lấy từ tinh.js) → xetHoiNhip quyết (báo lại giỏ / nhận) — quyết định: T12e, T12f',
     /manKhach\.baoGio\(thanBaoGio\(/.test(bh) && /const r = await manKhach\.hoiVoucher\(\);\s*const viec = xetHoiNhip\(r\);\s*if \(viec === 'bao_lai'\) setLanBaoGio\([^\n]*\n\s*else if \(viec === 'nhan'\) nhanVc\(luot, r\.kq\);\s*\}, NHIP_HOI_VC_MS\)/.test(bh)
       && !/const NHIP_HOI_VC_MS/.test(bh));
-  k('N5a BanHangMoi: không hỏi nhịp với giỏ nạp / lúc đang QR (không thì báo / hỏi vòng tròn)', /const canHoiVc = [^;]*&& !qr && !layGoiNap\(gio\);/.test(bh));
+  k('N5a BanHangMoi: không hỏi nhịp với giỏ nạp / gift (đơn riêng — ghép QUA-TANG-1) / lúc đang QR (không thì báo / hỏi vòng tròn)', /const canHoiVc = [^;]*&& !qr && !layDonRieng\(gio\);/.test(bh));
   k('N8 BanHangMoi boVoucher (đổi / chọn lại / bỏ khách, đơn mới) → báo lại giỏ: chọn lại CÙNG khách thì khoá giỏ không đổi, hai màn vẫn phải khớp',
     /const boVoucher = \(\) => \{ luotVc\.current\+\+; [^\n]*setLanBaoGio\(\(n\) => n \+ 1\); \};/.test(bh));
   k('N9 BanHangMoi báo giỏ: nhận trả lời qua nhanVc; báo lại khi khoá giỏ / QR / ghép màn / lanBaoGio đổi (đủ 4 phụ thuộc)',

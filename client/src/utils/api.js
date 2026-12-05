@@ -362,6 +362,21 @@ export const goiNapApi = {
   sua: (id, d) => api.put(`/goi-nap/${id}`, d)
 };
 
+// QUA-TANG-1: gift card — mệnh giá (quầy đọc mệnh giá bật; Cài đặt đọc tất cả), cài đặt, nhập mã vào ví khách, thẻ theo khách / đơn, in phiếu, huỷ mã.
+// Thêm / sửa / cài đặt / huỷ: chủ quán + PIN (máy chủ chặn). Bán KHÔNG ở đây — POST /orders thân `gift_card`.
+export const giftCardApi = {
+  tatCa: () => api.get('/gift-card/menh-gia/tat-ca'),
+  them: (d) => api.post('/gift-card/menh-gia', d),
+  sua: (id, d) => api.put(`/gift-card/menh-gia/${id}`, d),
+  caiDat: () => api.get('/gift-card/cai-dat'),
+  luuCaiDat: (d) => api.put('/gift-card/cai-dat', d),
+  nhap: (phone, ma) => api.post('/gift-card/nhap', { phone, ma }),
+  cuaKhach: (phone) => api.get(`/gift-card/khach/${encodeURIComponent(phone)}`),
+  cuaDon: (orderId) => api.get(`/gift-card/don/${encodeURIComponent(orderId)}`),
+  inPhieu: (ids, ngu) => api.post('/gift-card/in', { ids, ...ngu }),   // ngu = { order_id } | { phone } — máy chủ chỉ in thẻ thuộc đúng đơn / khách
+  huy: (id, lyDo, pin) => api.post(`/gift-card/${id}/huy`, { ly_do: lyDo, pin })
+};
+
 // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng (Cài đặt → Điểm thưởng; đổi cần quyền manage_promotions)
 export const tichDiemApi = {
   danhSach: () => api.get('/loyalty/tich-diem'),
