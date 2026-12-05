@@ -21,6 +21,7 @@
 - Không đổi hành vi quầy / máy chủ (trừ gộp câu đọc khi khởi động). Không sửa `kiem_tra_truoc_khi_giao.js` để tắt cảnh báo.
 
 ## Phạm vi
+- cong_cu/thu_gia_lap.js
 - viec/DON-DEP-1/**
 - cong_cu/**
 - viec/AM-THANH-1/dot_bien.py
@@ -43,3 +44,17 @@ không
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main.
+
+## Chat POS bàn 46 trả lời (05.12.2026 08:40)
+- Thêm `cong_cu/thu_gia_lap.js` vào Phạm vi (tên đúng, cổng A6).
+
+## Bài thử cũ sửa
+- cong_cu/thu_KHACHAPP1.js — R6 dùng `kiemSoBuoc` (BUOC-KHOA-1); bản gốc chạy trên code mới vẫn xanh.
+- cong_cu/thu_KHO1.js — B1 dùng `kiemSoBuoc`; bản gốc chạy trên code mới vẫn xanh.
+- cong_cu/thu_gia_lap.js — phép data/ chạy trên bản chép riêng (cờ `--chi-kiem-data`); bản gốc chạy trên code mới vẫn xanh.
+
+## Vòng sửa thêm (chat yêu cầu — CHƯA KIỂM (2) là lỗ thật)
+- KHOÁ thay phép cũ: giả lập / gia_lap PHẢI từ chối chạy khi đường kho tạm (realpath) nằm trong `data/` của kho thật hoặc trùng đường kho thật — ca thử ĐỎ trên bản không có khoá
+  + đột biến gỡ khoá BẮT. Không chỉ dựa vào bản chép.
+- Migration `pos_order_items` mất `flash_unit_price` / `tier_unit_price` ở kho cũ (Phát hiện 7): KHÔNG sửa trong việc này — ghi rõ file:dòng + điều kiện kích hoạt vào Phát hiện để chat đối chiếu kho thật.
+- Chạy §6.9 cho thu_gia_lap.js; ghi file log số đo A4 vào viec/DON-DEP-1/.
