@@ -54,8 +54,10 @@ async function chayTram(stdin, choDen) {
 }
 
 async function main() {
-  const khay = doc('khay.ps1');
-  const cmd = doc('cai_tram_in.cmd');
+  // Dò chuỗi chỉ trên MÃ: bỏ dòng chú thích (# / rem) và đuôi " # …" — chú thích chứa đúng chữ cần dò không được làm bài xanh oan (soát vòng 1, K3).
+  const khayTho = doc('khay.ps1');
+  const khay = khayTho.replace(/^[ \t]*#.*$/gm, '').replace(/[ \t]#[^\n']*$/gm, '');
+  const cmd = doc('cai_tram_in.cmd').replace(/^rem .*$/gim, '');
   const nodeJs = doc('tram_in.js');
   console.log('[K] Tĩnh: khay.ps1 + cai_tram_in.cmd (PowerShell không chạy được ở đây — CHƯA KIỂM chạy thật)');
 
@@ -66,7 +68,14 @@ async function main() {
   ca('K0 khay.ps1 có đủ các hàm Doc-Khoa · Mo-Tram · Bao-KhoaLoi · Dung-Tram', !!(docKhoa && moTram && baoLoi && dungTram), [!!docKhoa, !!moTram, !!baoLoi, !!dungTram]);
 
   // A1 — đọc chịu CRLF / khoảng trắng cuối tệp (chủ quán đo trên máy thật 05.12: bỏ Trim thì ConvertTo-SecureString ném "Input string was not in a correct format")
-  ca('K1 Doc-Khoa: ".Trim() | ConvertTo-SecureString" (khoá có CRLF / khoảng trắng cuối vẫn giải được)', /\.Trim\(\) \| ConvertTo-SecureString/.test(docKhoa));
+  ca('K1 Doc-Khoa: ".Trim() | ConvertTo-SecureString -ErrorAction Stop" (khoá có CRLF / khoảng trắng cuối vẫn giải được; lỗi giải mã là lỗi bắt được)', /\.Trim\(\) \| ConvertTo-SecureString -ErrorAction Stop/.test(docKhoa));
+  // Khoá dán thừa dấu cách: node cắt (tram_in.js .trim()) rồi mới kiểm mẫu → khay phải cắt TRƯỚC khi kiểm mẫu, nếu không chặn oan luồng cũ vẫn chạy (soát vòng 1, K5)
+  ca('K13 Doc-Khoa cắt khoảng trắng của khoá SAU khi giải mã và TRƯỚC khi kiểm mẫu (cùng việc node làm)',
+    viTri(docKhoa, '$khoa = $khoa.Trim()') < viTri(docKhoa, '$khoa -notmatch'), docKhoa.slice(0, 300));
+  ca('K14 Doc-Khoa trả đúng $khoa (không phải bản mã, không để trống)', /\n  return \$khoa\n\}$/.test(docKhoa), docKhoa.slice(-120));
+  ca('K15 trạng thái ghi đúng du_lieu/trang_thai.json (cùng tệp node và ô hẹn giờ đọc)', /\$TepTT = Join-Path \$Du 'trang_thai\.json'/.test(khay)
+    && /\$Du = Join-Path \$Thu 'du_lieu'/.test(khay));
+  ca('K16 hẹn giờ vẫn bật lại node tự tắt ngang (chỉ khi $Tram khác null — khoá lỗi thì không lặp)', /if \(\$script:Tram\.HasExited\) \{ \$script:Tram = Mo-Tram \}/.test(khay));
   ca('K2 khay.ps1 chỉ giải khoá MỘT chỗ (trong Doc-Khoa), không còn đọc trần "Get-Content … -Raw | ConvertTo-SecureString"',
     (khay.match(/ConvertTo-SecureString/g) || []).length === 1 && /ConvertTo-SecureString/.test(docKhoa) && !/Get-Content[^\n]*-Raw\s*\|\s*ConvertTo-SecureString/.test(khay));
   ca('K3 bộ cài ghi khoa.txt KHÔNG kèm xuống dòng cuối (Set-Content … -NoNewline)', /ConvertFrom-SecureString \$k \| Set-Content[^;}\n]*-NoNewline/.test(cmd));
@@ -75,24 +84,26 @@ async function main() {
   const iLuu = viTri(cmd, 'ConvertFrom-SecureString');
   const iKiem = viTri(cmd, /khay\.ps1'\) -KiemKhoa/);
   const iLoiTat = viTri(cmd, 'CreateShortcut');
-  ca('K4 bộ cài gọi "khay.ps1 -KiemKhoa" SAU dòng lưu khoá và TRƯỚC lối tắt Startup / chạy khay', iLuu < iKiem && iKiem < iLoiTat, [iLuu, iKiem, iLoiTat]);
+  ca('K4 bộ cài gọi "khay.ps1 -KiemKhoa" SAU dòng lưu khoá và TRƯỚC lối tắt Startup / chạy khay; nằm NGOÀI khối "nếu chưa có khoa.txt" (tệp đã có cũng được đọc lại)',
+    iLuu < iKiem && iKiem < iLoiTat && /-NoNewline \};" \^\s*\n\s*"& powershell\.exe[^\n]*-KiemKhoa/.test(cmd), [iLuu, iKiem, iLoiTat]);
   const doanKiem = cmd.slice(iKiem, iLoiTat);
   ca('K5 đọc lại hỏng ($LASTEXITCODE ≠ 0) → xoá khoa.txt + báo "CAI KHONG THANH CONG - khoa khong doc lai duoc" + throw (cmd thoát ≠ 0, không báo Xong)',
     /\$LASTEXITCODE -ne 0/.test(doanKiem) && /Remove-Item \(Join-Path \$d 'khoa\.txt'\)/.test(doanKiem)
     && doanKiem.includes('CAI KHONG THANH CONG - khoa khong doc lai duoc') && /throw /.test(doanKiem), doanKiem.slice(0, 200));
   const khoiKiem = /if \(\$KiemKhoa\) \{[\s\S]*?\n\}/.exec(khay)?.[0] || '';
   ca('K6 khay.ps1 -KiemKhoa: tham số ở đầu tệp, đi qua Doc-Khoa, lỗi → exit 1, được → exit 0, và nằm TRƯỚC khi nạp WinForms',
-    /^(#[^\n]*\n)*param\(\[switch\]\$KiemKhoa\)/.test(khay) && /Doc-Khoa/.test(khoiKiem) && /exit 1/.test(khoiKiem) && /exit 0/.test(khoiKiem)
+    /^(#[^\n]*\n)*param\(\[switch\]\$KiemKhoa\)/.test(khayTho) && /Doc-Khoa/.test(khoiKiem) && /exit 1/.test(khoiKiem) && /exit 0/.test(khoiKiem)
     && viTri(khay, 'if ($KiemKhoa)') < viTri(khay, 'Add-Type'), khoiKiem);
 
   // A2 — lý do bằng lời thường vào trang_thai.json, biểu tượng đỏ, KHÔNG khởi động node với khoá rỗng
   ca('K7a Doc-Khoa nêu lý do từng trường hợp: tệp thiếu · tệp rỗng · DPAPI không giải được · khoá rỗng / sai mẫu',
-    /throw 'Khong thay tep khoa\.txt/.test(docKhoa) && /throw 'Tep khoa\.txt rong/.test(docKhoa) && /throw 'Khong giai ma duoc khoa\.txt/.test(docKhoa)
-    && /-notmatch '\^\\S\{1,200\}\$'\) \{ throw '/.test(docKhoa), docKhoa.slice(0, 200));
+    /if \(-not \(Test-Path \$tep\)\) \{ throw 'Khong thay tep khoa\.txt/.test(docKhoa)
+    && /if \(-not \$raw -or -not \$raw\.Trim\(\)\) \{ throw 'Tep khoa\.txt rong/.test(docKhoa) && /\} catch \{ throw 'Khong giai ma duoc khoa\.txt/.test(docKhoa)
+    && /if \(\$khoa -notmatch '\^\\S\{1,200\}\$'\) \{ throw '/.test(docKhoa), docKhoa.slice(0, 200));
   ca('K7b Mo-Tram: Doc-Khoa hỏng → Bao-KhoaLoi + return $null TRƯỚC khi khởi động node (không bao giờ đưa khoá rỗng vào node)',
     /try \{ \$khoa = Doc-Khoa \} catch \{ Bao-KhoaLoi \$_\.Exception\.Message ; return \$null \}/.test(moTram) && viTri(moTram, 'Doc-Khoa') < viTri(moTram, 'Process]::Start'), moTram.slice(0, 200));
   ca('K7c Bao-KhoaLoi ghi du_lieu/trang_thai.json: tram "chua_co_khoa" + loi_cuoi = lý do',
-    /tram = 'chua_co_khoa'/.test(baoLoi) && /loi_cuoi = \$ly/.test(baoLoi) && /Set-Content[^\n]*\$TepTT/.test(baoLoi), baoLoi.slice(0, 200));
+    /luc = \(Get-Date\)/.test(baoLoi) && /tram = 'chua_co_khoa'/.test(baoLoi) && /loi_cuoi = \$ly/.test(baoLoi) && /Set-Content[^\n]*\$TepTT/.test(baoLoi), baoLoi.slice(0, 200));
   ca('K8 ô hẹn giờ: tram "chua_co_khoa" → biểu tượng ĐỎ + chữ "Khoa tram loi - xoa khoa.txt roi cai lai"',
     /\$tt\.tram -eq 'chua_co_khoa'\) \{ \$icon = \$Do ; \$chu = 'Khoa tram loi - xoa khoa\.txt roi cai lai' \}/.test(khay));
   ca('K9 Dung-Tram chịu $Tram null (Mo-Tram có thể không mở được): menu "Khoi dong lai tram" không ném lỗi', /\$script:Tram -and /.test(dungTram), dungTram);

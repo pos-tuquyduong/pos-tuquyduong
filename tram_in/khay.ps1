@@ -16,6 +16,7 @@ function Doc-Khoa {
   try {
     $an = $raw.Trim() | ConvertTo-SecureString -ErrorAction Stop
     $khoa = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($an))
+    $khoa = $khoa.Trim()
   } catch { throw 'Khong giai ma duoc khoa.txt (tep chep tu tai khoan Windows khac, hoac bi hong)' }
   if ($khoa -notmatch '^\S{1,200}$') { throw 'Khoa trong khoa.txt rong hoac sai mau (co khoang trang / qua dai)' }
   return $khoa

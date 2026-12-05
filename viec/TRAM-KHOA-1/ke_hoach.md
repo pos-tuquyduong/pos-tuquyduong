@@ -40,11 +40,11 @@ Mọi dòng "đã đọc" là code thật đọc trong lượt này. Phiếu "kh
 | A3 cổng | `npm test`, `--day-du`, `/ra-soat`, `node tu_chay/cong.js chay` | cuối việc |
 | A4 | thử tay chủ quán trên Windows | **CHƯA KIỂM** (máy không chạy được PowerShell/DPAPI) |
 
-Luồng hợp lệ KHÔNG được chặn (K5): tệp cũ có CRLF cuối (không bắt cài lại) — khay đọc được nhờ Trim (K1) + node nhận CRLF (R-CRLF); cài mới với khoá đúng → `-KiemKhoa` thoát 0 → cài tiếp; khoá có khoảng trắng đầu/cuối khi dán → tệp ghi đúng, node vẫn nhận (Trim); tệp `khoa.txt` đã có sẵn (bộ cài không hỏi lại) vẫn được kiểm đọc lại.
+Luồng hợp lệ KHÔNG được chặn (K5): tệp cũ có CRLF cuối (không bắt cài lại) — khay đọc được nhờ Trim (K1) + node nhận CRLF (R-CRLF); cài mới với khoá đúng → `-KiemKhoa` thoát 0 → cài tiếp; khoá có khoảng trắng đầu/cuối khi dán → `Doc-Khoa` cắt khoảng trắng của khoá giải ra (K13, bổ sung sau soát vòng 1 — bản đầu quên, chặn oan) rồi mới kiểm mẫu; node cũng cắt (R7); tệp `khoa.txt` đã có sẵn (bộ cài không hỏi lại) vẫn được kiểm đọc lại.
 
 ## 4. Đường song song / K4 cần canh
 - Mọi chỗ đọc khoá: chỉ `khay.ps1` (qua `Doc-Khoa`) + `tram_in.js` stdin. Mọi chỗ ghi: chỉ `cai_tram_in.cmd:22`.
-- Mọi chỗ gọi `Mo-Tram` (khởi động `:34`, menu "Khoi dong lai tram" `:39`, hẹn giờ `:57`) đều nhận kết quả `$null`: hẹn giờ `$null.HasExited` = rỗng → không thử lại vòng vòng; menu qua `Dung-Tram` đã chịu null (K9).
+- Mọi chỗ gọi `Mo-Tram` (khởi động `$Tram = Mo-Tram`, menu "Khoi dong lai tram", ô hẹn giờ `$Hen.Add_Tick` — số dòng đã đổi sau sửa, tìm bằng `grep -n "Mo-Tram" tram_in/khay.ps1`) đều nhận kết quả `$null`: hẹn giờ `$null.HasExited` = rỗng → không thử lại vòng vòng; menu qua `Dung-Tram` đã chịu null (K9).
 - Mọi chỗ dùng `$khoa`/`$an` trong `khay.ps1` — chỉ trong `Doc-Khoa`/`Mo-Tram`; không có chỗ in ra.
 - Chỗ chưa dò được: PowerShell thật (CHƯA KIỂM). Rủi ro cú pháp bộ cài (dấu `^`, ngoặc kép trong `-Command`): dòng thêm viết theo đúng khuôn các dòng cũ, chỉ dùng dấu nháy đơn.
 
