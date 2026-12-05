@@ -12,7 +12,8 @@ Lệnh: python3 viec/TRAM-IN-TEM-1/dot_bien.py --cay-goc d1918172     (cách c�
    ✗ T2 ảnh 480 × 320, khe 3 → SIZE 60 mm,40 mm  — "SIZE 40 mm,30 mm\r\nGAP 2 mm,0 mm …"
    ✗ S1 client/src không còn 40x30 · 40mm · 29.5 · temRong · temCao  — ["client/src/components/InPhieu.jsx","client/src/pages/TramIn/VeTrang.jsx","client/src/utils/inPhieu.js"]
    ✗ S2 tram_in (trừ bài thử) không còn số cứng 40 × 30  — ["tram_in/may_in.js"]
-   TỔNG: 9 đạt · 60 hỏng
+   ✗ A3b dungTem với cfg KHÔNG có mục tem → không ném (ca thêm sau khi thu_KHTHE1 đỏ — lời gọi cũ { khong_pha }; đỏ cả trên code đã vá lần 1)
+   TỔNG: 9 đạt · 61 hỏng
    (9 ca xanh trên gốc là ca bảo vệ luồng cũ K5: T3 không truyền khe → GAP 2, T5/T7, A4/A5, C3 …; phải GIỮ xanh sau vá.)
 
 == CÂY GỐC d1918172 · tram_in/thu_tram.js: thoát 1   (bài CŨ sửa vì hành vi chủ quán duyệt đổi — luật 6.8, bản mới đỏ trên gốc)
@@ -40,11 +41,11 @@ Lệnh: python3 viec/TRAM-IN-TEM-1/dot_bien.py --cay-goc d1918172     (cách c�
 
 == Bản GỐC của bài cũ chạy trên code MỚI (luật §6.9): thu_P16 ✗ C24 C25 D8 · thu_KHOIN1 ✗ D1 ×2 D3 · thu_KHQUAY2 ✗ C1 ×2 — ĐỎ → là bài sửa thường, KHÔNG phải "Bài thử cũ sửa".
 
-== SAU KHI VÁ (HEAD nhánh): thu_TRAMINTEM1.js 69 ca · 69 đạt · 0 hỏng · tram_in/thu_tram.js 32 đạt · 0 hỏng · thu_P16.js 90 · thu_KHOIN1.js 69 · thu_KHQUAY2.js 55 — đều 0 hỏng
-   Đột biến (python3 viec/TRAM-IN-TEM-1/dot_bien.py): 51 đột biến · BẮT 51 · SỐNG 0 · HỎNG 0 · LẠC 0 (có ĐỐI CHỨNG xanh 69 ca đầu lượt)
+== SAU KHI VÁ (HEAD nhánh): thu_TRAMINTEM1.js 70 ca · 70 đạt · 0 hỏng · tram_in/thu_tram.js 32 đạt · 0 hỏng · thu_P16.js 90 · thu_KHOIN1.js 69 · thu_KHQUAY2.js 55 — đều 0 hỏng
+   Đột biến (python3 viec/TRAM-IN-TEM-1/dot_bien.py): 52 đột biến · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0 (có ĐỐI CHỨNG xanh 70 ca đầu lượt)
 
 SỐ CA cong_cu/thu_KHOIN1.js: 69
 SỐ CA cong_cu/thu_KHQUAY2.js: 55
 SỐ CA cong_cu/thu_P16.js: 90
-SỐ CA cong_cu/thu_TRAMINTEM1.js: 69
+SỐ CA cong_cu/thu_TRAMINTEM1.js: 70
 SỐ CA tram_in/thu_tram.js: 32
