@@ -26,6 +26,8 @@ def dung_goc():
     else:
       shutil.copy2(nguon, dich, follow_symlinks=False)
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  if os.path.isdir(os.path.join(GOC, 'client', 'node_modules')):   # bài dựng giao diện (thu_ANHMON2) cần esbuild của client
+    os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for dong in git('diff', '--name-status', MOC, 'HEAD', '--', 'server').splitlines():
     tt, f = dong.split('\t')[0], dong.split('\t')[-1]
     dich = os.path.join(tmp, f)
