@@ -91,7 +91,7 @@ DOT_BIEN = [
    r'✗ M3 \(soát vòng 1\) thẻ chưa nhập của khách A'),
   ('VS-IN-HAI-NGU-CANH', [(RG, '|| (orderId === undefined) === (phone === undefined)', '|| (orderId === undefined && phone === undefined)', 1)],
    r'✗ M3 \(soát vòng 1\) in KHÔNG nêu ngữ cảnh'),
-  ('BV-IN-BOI', [(GC, '[nguoi, luc, id, orderId || sdt, luc]', '[null, luc, id, orderId || sdt, luc]', 1)], r'✗ M2 \(soát vòng 2\) NHÂN VIÊN in lần đầu'),
+  ('BV-IN-BOI', [(GC, '[nguoi, luc, id, orderId || sdt, luc, chuQuanPin', '[null, luc, id, orderId || sdt, luc, chuQuanPin', 1)], r'✗ M2 \(soát vòng 2\) NHÂN VIÊN in lần đầu'),
   # ── Soát vòng 2 (05.12): quyền in theo NGƯỜI GỌI; đối chiếu đọc nguồn KHÁC bảng thẻ, phép so ở máy chủ ──
   ('BV-IN-NGUOI-BAN', [(GC, '(? = 1 OR (lan_in = 0 AND order_id IN (SELECT id FROM pos_orders WHERE created_by = ?)))', '(? = 1 OR (lan_in = 0 AND ? IS NOT NULL))', 1)],
    r'✗ M3 \(soát vòng 2\) nhân viên KHÔNG bán đơn'),
