@@ -1,0 +1,35 @@
+BẰNG CHỨNG ĐỎ — cong_cu/thu_GIAOMA1.js chạy trên code CHƯA sửa (HEAD 18750701, 04.12.2026)
+Lệnh: cd /home/user/pos-tuquyduong && node cong_cu/thu_GIAOMA1.js
+
+Kết quả cuối: GIAO-MA-1: 20 đạt · 81 hỏng   (thoát 1)   [bản bài thử cuối 101 ca (sau câu trả lời chủ quán 05.12), chạy lại trên bản lưu gốc 18750701 — 05.12.2026]
+
+Các ca ĐẠT trên code gốc (18) đều là ca "phải KHÔNG đổi / KHÔNG gắn mã" (K5, ngưỡng dưới, đơn tự lấy,
+công tắc tắt, kho trống, nhật ký không lộ mã) — đúng với hành vi hôm nay, không phải ca vô giá trị.
+76 ca còn lại ĐỎ vì tính năng chưa có: /api/pos/giao-hang/ma-aha trả 404 ("Cannot GET"), cài đặt
+giao_ma_* chưa có (null), báo phí không trả giam_aha, bảng pos_ma_ahamove chưa có, đơn ≥ ngưỡng
+không được gắn mã (tổng 125000 thay vì 120000), v.v.
+
+SỐ CA cong_cu/thu_GIAOMA1.js: 101
+
+BÀI THỬ CŨ ĐƯỢC THÊM TRƯỜNG VÀO DANH SÁCH TRẮNG (LUẬT 6.7 — vẫn so BẰNG, không nới)
+Chạy BẢN MỚI của bài trên code CHƯA sửa (bản lưu gốc 18750701, lưu ở thư mục nháp):
+  cong_cu/thu_KHMUA2.js      → ✗ A2a (đỏ: 9 trường có giam_ma_ahamove, gốc chỉ trả 8)           · 70 đạt · 2 hỏng (ca còn lại B1i chỉ do bản lưu gốc không kèm client/dist)
+  cong_cu/thu_GIAOTOADO1.js  → ✗ T9, ✗ T10 (đỏ: thiếu giam_aha / giam_ma_ahamove)               · 36 đạt · 2 hỏng
+Chạy bản CŨ của hai bài này trên code ĐÃ sửa → đỏ đúng ở các ca trên (trường mới lộ ra), nên đây là bài sửa thường (LUẬT 6.8/6.9), không phải mục "Bài thử cũ sửa".
+
+SỐ CA cong_cu/thu_KHMUA2.js: 72
+SỐ CA cong_cu/thu_GIAOTOADO1.js: 38
+
+SOÁT VÒNG 1 (04.12): ca mới đỏ TRƯỚC khi vá (chạy trên code đã có kho mã nhưng chưa vá): "sổ voucher ship ghi 12.500 thay vì 8.500" ✗; "chốt phiên sau khi đổi cài đặt → 400 không khớp tổng (140.000 ≠ 145.000)" ✗ ×3.
+Các ca còn lại của vòng 1 (qua km không thử mã · kho > 1000 dòng · mã ngắn · mã đánh hỏng trước gọi xe · chiều ngược quán giữ) đỏ qua đột biến đưa ĐÚNG lỗi cũ trở lại (xem dot_bien.py, nhóm "soát vòng 1") — không có lần chạy "chưa vá" riêng cho từng ca vì vá đi cùng một đợt.
+
+SOÁT VÒNG 2 (04.12): thêm khối [S2] (9 ca: App báo giá + đặt đơn có mã, mã hết phí giao, mã cuối bị lấy trước → GIA_DA_DOI, giữ lượt báo hết → MA_AHA_DA_HET, dải sắp hết bật / tắt, dọn đơn thử, Đối soát giam_khach cho đơn huỷ) và 1 ca giam_khach trong B3 / B4 (đơn quán giữ không tính, đơn cho khách tính theo chênh).
+Chạy trên bản lưu gốc 18750701: 83 ca → 15 đạt · 68 hỏng. Đỏ qua ĐỘT BIẾN cho từng ca vòng 2 (xem dot_bien.py nhóm "soát vòng 2"): 57/57 bị bắt, đối chứng xanh.
+
+SOÁT VÒNG 3 (04.12): thêm khối [S3] (11 ca: ngưỡng sau hạng / voucher món / flash + hai ca đối chứng, nhân viên thường thêm "một mã nhiều lượt" và đổi công tắc → 403, quán giữ + voucher ship tách chênh thường, nguồn giảm "ahamove" / "khai" ở chuyến + Đối soát, hạn "2099-13-45" → 400) và vá `kiemMucGiam` (ngày không có thật trả 400 thay vì 500; ca đỏ trên bản chưa vá: đột biến BV-han-ngay-khong-co → [500, LOI_MAY_CHU]).
+Chạy lại trên bản lưu gốc 18750701: 94 ca → 18 đạt · 76 hỏng. 11 đột biến mới của vòng 3 bị bắt đúng ca (xem dot_bien.py nhóm "soát vòng 3"); cả bộ 68/68 BẮT, đối chứng xanh.
+
+CHỦ QUÁN TRẢ LỜI 05.12 — (C) ngưỡng chỉ tính tiền MÓN, (A) dòng "Mã Ahamove −X" trên bill: thêm khối [S4] (4 ca thẻ hội viên) + 2 ca tờ in (B3 tờ in, K5 tờ in).
+Chạy trên code đã vá nhưng CHƯA sửa ngưỡng (bản 98 → 9d6b80a3 + sửa chuỗi): 2 ca [S4] ĐỎ — "mua THẺ 150.000 + món 60.000 → KHÔNG gắn mã" (thực tế: gắn mã 1064, tổng 230.000) và "món 99.999 + thẻ → KHÔNG gắn mã" (gắn mã 1067, tổng 269.999). Sau khi đổi orders.js sang tiền món: 98 đạt · 0 hỏng.
+Chạy trên code CHƯA sửa tờ in (client/src/utils/hoaDon.js): 1 ca ĐỎ — "B3 tờ in" (phí giao in 17.000, không có dòng Mã Ahamove); sau khi sửa: 100 đạt · 0 hỏng (rồi thêm ca xem đơn App → 101). Ca K5 tờ in (đơn không mã) xanh cả trước lẫn sau — là ca "không đổi", đúng chỗ.
+Chạy trên bản lưu gốc 18750701: 101 ca → 20 đạt · 81 hỏng (ca "xem đơn App có dòng ma_ahamove" cũng đỏ trên gốc — bài không sập). Đột biến mới: VS-nguong-tinh-ca-the (S4), BV-to-bo-dong-ma-ahamove và VS-to-phi-giao-thieu-ma (B3 tờ in) đều BẮT, đối chứng xanh (xem dot_bien.py nhóm "(A)" và "(C)").
