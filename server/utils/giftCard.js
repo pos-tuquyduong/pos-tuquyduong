@@ -126,10 +126,6 @@ async function taoThe(tx, { mg, soLuong, orderId, sdt, luc }) {
   return ds;
 }
 
-/**
- * Nhập mã vào ví `sdt` TRONG giao dịch ghi `tx` (App + quầy cùng hàm). Đọc thẻ trong giao dịch → lỗi đúng trạng thái; rồi chiếm thẻ bằng MỘT câu
- * UPDATE có điều kiện (chưa nhập · chưa huỷ · còn hạn) và kiểm changes trước khi cộng ví. → { loi: [status, code, lời] } | { vao_tk, so_du }.
- */
 /** Thư App KH 05.12: CHÍNH người đã nhập nhập lại (bấm lại / mạng chập) → { vao_tk, so_du, daNhapTruoc: true }, ví không cộng lần hai | null.
  * Chỉ khớp mã ĐÃ nhập bởi đúng `sdt` — không cho biết gì về mã của người khác. */
 async function nhapLai(q, m, sdt) {
@@ -139,6 +135,10 @@ async function nhapLai(q, m, sdt) {
   return { vao_tk: Number(t.vao_tk), so_du: Number(w?.balance || 0), daNhapTruoc: true };
 }
 
+/**
+ * Nhập mã vào ví `sdt` TRONG giao dịch ghi `tx` (App + quầy cùng hàm). Đọc thẻ trong giao dịch → lỗi đúng trạng thái; rồi chiếm thẻ bằng MỘT câu
+ * UPDATE có điều kiện (chưa nhập · chưa huỷ · còn hạn) và kiểm changes trước khi cộng ví. → { loi: [status, code, lời] } | { vao_tk, so_du, daNhapTruoc }.
+ */
 async function nhapMa(tx, { ma, sdt, nguoi, luc = getNow() }) {
   const m = chuanMa(ma);
   if (!m) return loi('GIFT_KHONG_CO');
