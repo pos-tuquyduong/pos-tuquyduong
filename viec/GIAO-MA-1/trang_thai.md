@@ -315,3 +315,12 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 (đề xuất, ngoài Phạm vi) · B
 ```
 
 HEAD ĐÃ KIỂM: d2b4a14a
+
+## Vòng sửa bản mẫu (05.12 chiều, theo phiếu "Chat POS bàn 46 trả lời vòng 05.12")
+Đối chiếu bản chụp: HEAD = FETCH_HEAD = `2b82f61b` (`PHIEU: GIAO-MA-1 — chat bàn 46…`), trên `9625cfac`, `git log --oneline -3`: 2b82f61b PHIEU · 9625cfac cong chay lan 2 DAT · d2b4a14a ho so cau tra loi chu quan 05.12. Phiếu đã thêm `client/src/utils/hoaDon.js` + `ban_mau_pos/**` vào Phạm vi, chốt Câu F (đúng đề xuất: không thêm mảng `giam[]` vào `POST /don` / `GET /don/:ma`), duyệt dòng "Mã Ahamove −X" trong bản mẫu.
+- **Bài thử trước (đỏ):** 4 phép mới ở `ban_mau_pos/thu/thu_voucher.js` (sau ca "đơn giao có voucher ship"): (1) đơn giao có mã Ahamove + voucher ship → "Phí giao 25.000đ" → "Mã Ahamove −8.000đ" → "Giảm phí giao −8.500đ" đúng thứ tự; (2) mã Ahamove không voucher ship → có dòng mã, KHÔNG có "Giảm phí giao"; (3) không mã (`giamAha` 0 / vắng) → KHÔNG có dòng "Mã Ahamove"; (4) phiếu pha chế + tem cốc KHÔNG có dòng mã. Chạy trên bản mẫu CHƯA sửa: `thu_voucher` 26 đạt · 2 hỏng — hai phép (1) và (2) ĐỎ; (3) và (4) xanh (ca "không đổi", đúng chỗ).
+- **Sửa:** `ban_mau_pos/ban_mau_pos.html:579` thêm dòng `Mã Ahamove −x` giữa "Phí giao" (gốc) và "Giảm phí giao" (trường `giamAha`, chỉ khi > 0); `ban_mau_pos/DAC_TA.md:85` ghi hành vi mới (đánh dấu chủ quán duyệt 05.12).
+- **Kết quả:** `bash ban_mau_pos/chay_thu.sh` → **190 đạt · 0 hỏng** (trước 186; số phép KHÔNG giảm, thêm 4). `thu_voucher` 28 đạt. `--day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1; `npm test` PASS 165 · FAIL 0 · CẢNH BÁO 1.
+- **Đề xuất cho chat (ngoài Phạm vi, máy không tự sửa):** `CLAUDE.md:56` và `CLAUDE.md:142` còn ghi "186 phép / phải 186 đạt" — nay là 190.
+- **Soát bảo mật:** vòng này chỉ đổi bản mẫu tĩnh (`ban_mau_pos/`, không chạy ở quầy, không nhận dữ liệu) + hồ sơ — không có code chạy thật mới nên không soát lại; dòng `SOÁT BẢO MẬT: ĐẠT` (lần 2, 05.12) vẫn là dòng cuối của loại đó.
+- **CHƯA KIỂM thêm:** bản mẫu chỉ mô phỏng tờ in (dữ liệu giả); chủ quán xem tờ in thật ở bước thử tay D4.
