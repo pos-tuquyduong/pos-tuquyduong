@@ -124,3 +124,27 @@ BÀI HỌC: K3 — bài dò chuỗi: mỗi dòng / giá trị trả về / chỗ
 **Vòng sửa 2 (máy làm):** KHÔNG đổi code sản phẩm (agent soát xác nhận code đọc kỹ không lỗi). Bài thử thêm K17 (đọc đúng khoa.txt), K18 (`return $p` + `| Out-Null`), K19 (thân Doc-Khoa không in / ghi),
 K20 (không đổi cách mã hoá), siết K5 (`if ($LASTEXITCODE -ne 0) { Remove-Item`) và K6 (`[void](Doc-Khoa)` + thứ tự `exit 1` rồi `exit 0`). 8 đột biến mới — dot_bien.py 54/54 BẮT. Số ca 38; bằng chứng đỏ chạy lại trên gốc 27d9fa1: 15 đạt · 23 hỏng.
 Còn lại (nhẹ, chấp nhận): bộ cài báo thất bại hai lớp, không dặn "chạy lại bộ cài" — đã có dòng "xoa khoa.txt roi cai lai" ở biểu tượng khay; ghi Phát hiện, không mở vòng 3.
+
+## Soát bảo mật
+Số lỗi trước lọc: 0 · sau lọc: 0 (agent bước 2 không tìm được lỗ hổng nào ≥ 80% nên bỏ bước lọc 3). Báo cáo nguyên văn của agent soát (commit soát = 1fac2337):
+
+**Không có lỗ hổng độ tin cậy cao (>80%).**
+
+Đã đọc diff từ `45db4705^` tới HEAD ở `tram_in/khay.ps1`, `tram_in/cai_tram_in.cmd` và `tram_in/tram_in.js`, cùng thân hàm `Mo-Tram` hiện tại. Các điểm đã rà:
+
+- **Đường đi của khoá giải ra:**
+  - `Doc-Khoa` (khay.ps1) giải mã bằng DPAPI, `Trim`, kiểm mẫu rồi trả `$khoa` cho `Mo-Tram`.
+  - `Mo-Tram` chỉ ghi khoá vào stdin của node (`StandardInput.WriteLine`). Khoá không đi qua dòng lệnh, không qua biến môi trường, không ghi tệp.
+  - Ở nhánh `-KiemKhoa`, kết quả `Doc-Khoa` bị bỏ bằng `[void]`, nên khoá không được in ra.
+- **Thông báo lỗi và `trang_thai.json`:**
+  - Mọi `throw` trong `Doc-Khoa` là chuỗi cố định. Lỗi của `ConvertTo-SecureString` và `PtrToStringAuto` bị bắt rồi thay bằng câu cố định, nên `Exception.Message` ghi vào `loi_cuoi` qua `Bao-KhoaLoi` không chứa khoá.
+  - Phép kiểm mẫu `-notmatch` nằm ngoài `try`, và thông báo của nó không nhúng `$khoa`.
+  - `Write-Host $_.Exception.Message` ở nhánh `-KiemKhoa` cũng chỉ ra chuỗi cố định.
+  - Phía node (`tram_in.js:121-122`), `loiKhoa` là chuỗi cố định; khoá chỉ nằm trong header `Authorization` gửi tới POS (dòng 52, không đổi).
+- **`Remove-Item` ở cai_tram_in.cmd:** đường dẫn là `Join-Path $d 'khoa.txt'`, với `$d` lấy từ `%LOCALAPPDATA%\TramInTuQuyDuong` do bộ cài tự đặt. Không có tham số bên ngoài chen vào, nên không có injection hay path traversal. Lệnh có `-ErrorAction SilentlyContinue` và chỉ xoá tệp khoá.
+- **Injection vào lệnh PowerShell:** `-File (Join-Path $d 'khay.ps1') -KiemKhoa` dùng đường dẫn cố định và cờ cố định. `$env:POS` do máy chủ điền, không đổi trong thay đổi này.
+- **Mật mã:** không đổi cách mã hoá. `-NoNewline` chỉ bỏ ký tự xuống dòng cuối tệp và không làm yếu DPAPI (CurrentUser).
+- **`-KiemKhoa` chạy `khay.ps1` vừa tải từ POS:** đường tải đã có từ trước. Thay đổi này không làm nặng thêm, vì `-KiemKhoa` chạy trước khi tạo shortcut Startup và khoá chỉ nằm trong bộ nhớ, không ghi đi đâu.
+- **Việc xoá `khoa.txt` khi đọc lại hỏng:** nếu lần kiểm lỗi vì lý do tạm thời, khoá hợp lệ vẫn bị xoá. Đó là vấn đề sẵn sàng của dịch vụ, không phải bảo mật, nên agent không báo (máy ghi lại như Phát hiện: đã có trong phiếu A1b — "xoá khoa.txt" là yêu cầu của phiếu).
+
+SOÁT BẢO MẬT: ĐẠT
