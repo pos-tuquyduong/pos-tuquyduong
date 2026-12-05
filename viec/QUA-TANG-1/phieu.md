@@ -92,3 +92,17 @@ có
 - Q7 ca thay như đề xuất (A gửi SĐT B vẫn chỉ thấy thẻ của A). Q8 như đề xuất (đơn gift không huỷ / hoàn; huỷ MÃ + hoàn tay).
 - Phát hiện damages.js chữ "Đơn nạp tiền…": để việc sau. Thứ tự trừ ví: giữ code (phiếu C2 viết sai — code thắng).
 - **GIAO DIỆN CHỜ MẪU:** làm máy chủ + bài thử + /api/kh trước. Các màn M1–M5 chỉ code sau khi phiếu có dòng `MẪU ĐÃ DUYỆT: QUA-TANG-1` (chat dựng mẫu từ mục 3 cho chủ quán).
+
+## Chat POS bàn 46 — trả lời Q-S1…Q-S4 (05.12.2026 16:05, chủ quán trả lời 15:46 + 15:51)
+MẪU ĐÃ DUYỆT: QUA-TANG-1 (chủ quán duyệt tab ① "Mẫu màn mới đợt B" ngày 04–05.12; các màn đã code theo mẫu đó)
+- **Q-S4 DUYỆT vòng sửa 4** đúng 3 điểm máy đề xuất: (1) bỏ mã khỏi kết quả `/orders`, chốt phiên, xác nhận tay — kết quả chỉ báo có N thẻ; mã đầy đủ
+  CHỈ ra ở `POST /gift-card/in`; thêm ca phủ định cho cả 3 đường; (2) người bán = người TẠO phiên thanh toán (không phải người xác nhận tay); đơn App
+  → không nhân viên nào in lần đầu, chỉ chủ quán + PIN; (3) màn: chủ quán có nút "In (PIN)" cho thẻ chưa in mà mình không bán; nhân viên chỉ thấy nút
+  in ở thẻ mình in được; ca "nhân viên bán QR → webhook → in lần đầu → 200".
+- **Q-S1 ĐỒNG Ý** theo đề xuất: Giữ hộ không tách gift card khỏi tiền nạp; thẻ chưa nhập vẫn là dòng riêng "chưa nhập".
+- **Q-S2 GIỮ như bản viết lại cho phiếu này:** nhân viên in LẦN ĐẦU thẻ chính mình bán; in lại + thẻ người khác / App bán → chủ quán + PIN.
+  Chủ quán muốn thêm luồng "nhân viên gửi yêu cầu in lại → chủ quán duyệt từ máy mình (từ xa) + lý do + ghi vào lịch sử khách" → chat mở VIỆC RIÊNG
+  sau (GIFT-IN-LAI-1). KHÔNG làm luồng đó trong phiếu này.
+- **Q-S3 GIỮ** như hiện tại: trần thẻ KM tính theo SĐT người mua, số lượng chủ quán cài ở Cài đặt (ô `km_toi_da_thang`). Không đổi code.
+- Lịch: khai trương dời sang 09.12 → không còn giờ ngừng gộp; làm xong vòng 4 thì dừng như luật, chat soát + gộp.
+- Phát hiện backup `/tu-dong` xuất kèm mã gift: để việc sau (chat ghi), KHÔNG sửa trong phiếu này.
