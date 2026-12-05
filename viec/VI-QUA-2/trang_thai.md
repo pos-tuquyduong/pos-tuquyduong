@@ -221,3 +221,8 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 1 · BỎ 4 — chi tiết ở ## Bài 
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: f822045a
+
+## Chat bàn 46 soát lần cuối (05.12.2026 23:00)
+- Ghép main 049a01ab (gồm GIAO-MA-1 v33). Hợp đồng /api/kh: số tạm v35 → **v34** (nhật ký, bảng cửa, khối máy đọc, "Ghi chú v34").
+- thu_HOPDONG_KH 146·0 · thu_VIQUA2 34·0 · thu_VIQUA1 60·0 · thu_GIAOMA1 101·0. `--day-du` PASS 170 · FAIL 1 (thu_NDAPI1 — môi trường máy chat, main cùng lỗi) · CẢNH BÁO 1 (cũ).
+HEAD ĐÃ KIỂM: bb38fcac
