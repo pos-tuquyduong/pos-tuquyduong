@@ -522,6 +522,7 @@ chayBaiThat('cong_cu/thu_NAP1.js');   // NAP-1: gói nạp ở quầy, ví hai n
 chayBaiThat('cong_cu/thu_DIEMMON1.js');   // DIEM-MON-1: tích điểm theo món / gói / hạng — chỉ cộng phần dòng bật, trừ theo dòng (CÁCH 2), I8
 chayBaiThat('cong_cu/thu_KHTHE1.js');   // KH-THE-1: App KH mua thẻ hạng chung giỏ, hạng lên lúc đã thu, giỏ không pha bán mọi giờ, quyền lợi hạng (023)
 chayBaiThat('cong_cu/thu_KHNAP1.js');   // KH-NAP-1: nạp trên App (dòng nạp đơn App), thẻ / nạp chỉ trả tiền thật, tiền về muộn đủ quyền lợi, /goi-nap, /vi
+chayBaiThat('cong_cu/thu_VIQUA2.js');   // VI-QUA-2: /api/kh báo phần trả bằng Quà chào mừng — báo giá qua_chao_mung_dung_duoc = số đơn thật trừ, đơn tra_qua_chao_mung
 chayBaiThat('cong_cu/thu_BAO1a.js');   // BAO-1a: thông báo nổi chung (xanh tự ẩn, đỏ có nút đóng), bánh cóc alert(, nút ghi khoá khi đang xử lý
 chayBaiThat('cong_cu/thu_KETNOI1.js');   // KET-NOI-1: đọc tự thử lại khi rớt kết nối kho, mã lượt bấm thu tiền (một phiên / một đơn), lỗi mạng 503 dễ hiểu, đo chậm
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
@@ -900,6 +901,7 @@ chayBaiThat('cong_cu/thu_P17.js');   // P17: hàng đợi in + khoá trạm (ch�
 chayBaiThat('tram_in/thu_tram.js');   // P17: trạm in Windows — byte ESC/POS / TSPL, trạng thái máy, chỉ gọi ra ngoài, trọn vòng với trình duyệt thật (không có → CHƯA KIỂM)
 chayBaiThat('cong_cu/thu_DANHGIA1.js');   // DANH-GIA-1: mời đánh giá Google (mặc định TẮT) — link Google, công tắc cần link, mời sau N giờ, 90 ngày / đã mở link không mời lại, thẻ tới "đã đánh giá", nhật ký chỉ chủ quán
 chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài được (mặc định 50 × 30, khe 2) — đọc / kiểm giới hạn, TSPL SIZE · GAP, hết số cứng 40 × 30 khắp client/src · tram_in · server
+chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
 chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu

@@ -49,6 +49,7 @@ const LOI = {
   BAO_PHI_DA_DUNG: [400, LOI_BAO_PHI.BAO_PHI_DA_DUNG],
   BAO_PHI_HET_HAN: [400, LOI_BAO_PHI.BAO_PHI_HET_HAN],
   GIAO_THIEU_NGUOI_NHAN: [400, LOI_BAO_PHI.GIAO_THIEU_NGUOI_NHAN],
+  MA_AHA_DA_HET: [409, LOI_BAO_PHI.MA_AHA_DA_HET],   // GIAO-MA-1: lượt mã Ahamove cuối vừa bị đơn khác lấy — tính phí giao lại (báo phí mới không còn mã)
   // HO-SO-2 — hồ sơ khách (cùng mã với quầy: PUT /api/pos/v2/customers/:phone/ho-so)
   EMAIL_SAI: [400, `Email không hợp lệ (tối đa ${TOI_DA.EMAIL} ký tự)`],
   GIOI_TINH_SAI: [400, 'Giới tính không hợp lệ'],

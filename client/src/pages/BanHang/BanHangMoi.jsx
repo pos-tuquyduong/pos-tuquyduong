@@ -467,7 +467,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
                 {mayChu.tier_discount > 0 && <div className="bh-tien-dong"><span>Giảm hạng{mayChu.customer_tier ? ` ${mayChu.customer_tier}` : ''}</span><span>−{vnd(mayChu.tier_discount)}</span></div>}
                 {mayChu.discount_amount > 0 && <div className="bh-tien-dong"><span>Ưu đãi{mayChu.discount_code ? ` ${mayChu.discount_code}` : ''}</span><span>−{vnd(mayChu.discount_amount)}</span></div>}
                 {(mayChu.vouchers || []).filter((v) => !v.ship && v.so_tien > 0).map((v) => <div key={v.ma} className="bh-tien-dong"><span>{`Voucher ${v.ma}`}</span><span>−{vnd(v.so_tien)}</span></div>)}
-                {mayChu.shipping_fee + (mayChu.giam_ship || 0) > 0 && <div className="bh-tien-dong"><span>Phí giao Ahamove</span><span>+{vnd(mayChu.shipping_fee + (mayChu.giam_ship || 0))}</span></div>}
+                {mayChu.shipping_fee + (mayChu.giam_ship || 0) + (mayChu.giam_aha || 0) > 0 && <div className="bh-tien-dong"><span>Phí giao Ahamove</span><span>+{vnd(mayChu.shipping_fee + (mayChu.giam_ship || 0) + (mayChu.giam_aha || 0))}</span></div>}
+                {mayChu.giam_aha > 0 && <div className="bh-tien-dong"><span>Mã Ahamove</span><span>−{vnd(mayChu.giam_aha)}</span></div>}
                 {mayChu.giam_ship > 0 && <div className="bh-tien-dong"><span>Giảm phí giao</span><span>−{vnd(mayChu.giam_ship)}</span></div>}
                 {mayChu.cau_ghi && <div className="bh-ghi-chu-ngu" style={{ padding: '0 0.9rem' }}>{mayChu.cau_ghi}</div>}
                 {mayChu.ma_loi && <div className="bh-ghi-chu-ngu" style={{ padding: '0 0.9rem', color: 'var(--bh-do)' }}>Mã không áp: {mayChu.ma_loi}</div>}
