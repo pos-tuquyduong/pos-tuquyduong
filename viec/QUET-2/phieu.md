@@ -70,3 +70,6 @@ có
 - Câu 1 CÓ: thêm `client/src/pages/CaiDat/ManKhach.jsx`. Câu 2 đồng ý (xử lý theo thứ tự tới máy chủ; bấm thu khi vừa đổi → không thu, báo kiểm lại; áp mọi cách trả).
 - Câu 3 đồng ý (giữ trong bộ nhớ máy chủ, không ghi SĐT vào kho). Câu 4 CÓ: ẩn mã voucher trên màn thu ngay trong việc này (hiện tên / mô tả, không hiện mã) + ca thử.
 - **GIAO DIỆN MÀN KHÁCH CHỜ MẪU:** làm máy chủ + bài thử trước; màn `chon_voucher` chỉ code sau dòng `MẪU ĐÃ DUYỆT: QUET-2`.
+
+## Chat POS bàn 46 — soát gộp (06.12.2026 01:30)
+MẪU ĐÃ DUYỆT: QUET-2 (chủ quán duyệt tab ③ "Màn khách chọn voucher" của "Mẫu màn mới đợt B" lúc 11:08 ngày 05.12; máy đã code theo mẫu đó)
