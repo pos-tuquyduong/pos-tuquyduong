@@ -55,7 +55,8 @@ DOT_BIEN = [
   ('BV-KHOA-DINH-MUC', [(DM, "disabled={dang || O.some((t) => !!docPhan(nhap[m.san_pham_id]?.[t]).loi)}", "disabled={dang}", 1)], r'✗ B3h-2 '),
   ('BV-LOI-CONG-THUC', [(KC, "export const coLoiCongThuc = (dong, nlTheo) => dong.some(", "export const coLoiCongThuc = (dong, nlTheo) => false && dong.some(", 1)], r'✗ B3c-2 '),
   # ── A · máy chủ ──
-  ('BV-TAO-CHIP', [(GN, ": { ...b, ...dv };", ": { ...b };", 1)], r'✗ A3a '),
+  ('BV-TAO-CHIP', [(GN, "nha_cung_cap_id: b.nha_cung_cap_id, ...dv }", "nha_cung_cap_id: b.nha_cung_cap_id }", 1)], r'✗ A3c '),
+  ('BV-THAN-CU-HIEN-CHUAN', [(GN, ", ...(tinh.hienChuan(b) || {}) };", " };", 1)], r'✗ A3a '),
   ('VS-TAO-MAC-DINH', [(GN, "b.don_vi !== undefined ? b.don_vi : b.don_vi_luu);", "b.don_vi !== undefined ? b.don_vi : b.don_vi_luu || 'kg');", 1)], r'✗ A3b '),
   ('BV-065', [(NC, "  for (const { r, moi } of doi) await tx.run(", "  for (const { r, moi } of []) await tx.run(", 1)], r'✗ A2a '),
   ('VS-065-LIT', [(T, "if (!['kg', 'lít'].includes(luu)", "if (!['kg'].includes(luu)", 1)], r'✗ (A2a|A3d) '),
