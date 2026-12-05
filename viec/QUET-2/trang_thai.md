@@ -84,8 +84,38 @@ ca606fa QUET-2: ke hoach cho duyet + cau hoi (Pham vi CaiDat/ManKhach.jsx, cham 
 - CHƯA làm (chờ mẫu): quầy (`BanHangMoi.jsx`, `MaGhep.jsx`, `api.js` — báo giỏ, hỏi nhịp, chip gọi máy chủ, gọi `chot-voucher` trước khi thu),
   màn khách `chon_voucher`, công tắc ở `CaiDat/ManKhach.jsx`, ca T12–T14 (hàm thuần quầy), build `dist`, B2 thử tay, `/ra-soat`, `/soat-bao-mat`, `cong.js chay`.
 
+## Lượt 3 — 05.12.2026 (giao diện — chủ quán báo trong phiên: "đã duyệt mẫu màn khách chọn voucher (05.12 11:08) — làm phần giao diện theo mục Màn mới")
+- Bước 1: HEAD `9c5ed779` · FETCH_HEAD `9c5ed779` — bằng nhau, cây sạch.
+- Phiếu CHƯA có dòng `MẪU ĐÃ DUYỆT: QUET-2` (máy không sửa phiếu) — làm theo lời chủ quán trong phiên; chat ghi dòng đó vào phiếu ở lần ghi sổ kế.
+  Mẫu HTML đã duyệt KHÔNG nằm trong kho — máy dựng theo mục "Màn mới" của `ke_hoach.md` (ghi CHƯA KIỂM: chưa so tay với mẫu).
+
+### Đã làm (giao diện)
+- `client/src/utils/api.js`: `manKhachApi.baoGio · hoiVoucher · latVoucher · chotVoucher` (quầy, JWT) + `chonVoucher` (màn khách, khoá ở header);
+  lỗi máy chủ mang `chon` + `lan` (409 VOUCHER_VUA_DOI).
+- `ManKhach/MaGhep.jsx` `useQuayManKhach`: 4 hàm mới trả `{ kq } | { loi } | { mang }` (mất mạng / chưa có quầy → quầy làm tại chỗ).
+- `BanHang/tinh.js`: `thanBaoGio` (null khi không khách / giỏ rỗng / giỏ nạp / đang QR) · `nhanChonMayChu` (bỏ bản về muộn theo `lan`).
+- `BanHang/BanHangMoi.jsx` (bố cục KHÔNG đổi): có màn khách đã ghép → chạm chip lật ở máy chủ, quầy chép lại; báo giỏ theo khoá giỏ (không gồm
+  voucher); hỏi nhịp 1,5 s khi khách có voucher + giỏ có món + chưa QR; `chayPhien` gọi `chotVoucher` TRƯỚC `taoPhien` — lệch → "Khách vừa đổi
+  voucher — kiểm lại rồi thu", không tạo phiên; xong / hỏng / huỷ QR → báo lại giỏ (mở khoá). Không ghép màn khách / mất mạng → chip như VOUCHER-2.
+- `ManKhach/ManChonVoucher.jsx` (mới) + `ManChay.jsx` + `manKhach.css`: màn "chọn voucher" theo mục Màn mới (thẻ ≥ 64 px, ✓ + viền vàng nền đỏ
+  khi chọn, đủ N thì thẻ chưa chọn mờ, lý do đỏ, nhấp nháy khi chờ, dải vàng 3 s khi bị từ chối; phải: món · tạm tính · giảm · "Tạm tính sau giảm"
+  = số máy chủ). Công tắc tắt → "Voucher đang áp", chỉ thẻ đang áp, không nút.
+- `CaiDat/ManKhach.jsx`: ô "Cho khách tự chọn voucher trên màn khách" (thiếu dòng = bật).
+- Máy chủ thêm: `hien.tong` (tạm tính sau giảm) + số `lan` chung tăng đều (`Date.now()` lúc mở máy → khởi động lại vẫn lớn hơn số cũ).
+- `client/dist` build lại.
+
+### Kiểm (lượt 3)
+- `thu_QUET2b.js` gốc 0/15 → vá 25/25 · `thu_QUET2.js` 37/37 · `npm test -- --day-du`: PASS 169 · FAIL 0 · CẢNH BÁO 1 (có từ trước) ·
+  `bash ban_mau_pos/chay_thu.sh`: 186 đạt · 0 hỏng · `python3 viec/QUET-2/dot_bien.py`: đối chứng 2 bài xanh, **36/36 BẮT**.
+- Đột biến giao diện (thêm vào bảng): BV-Q2-GD-BAO-GIO-NAP, VS-Q2-GD-BAO-GIO-QR (thanBaoGio) · VS-Q2-GD-LAN-BANG, BV-Q2-GD-LAN (nhanChonMayChu) ·
+  BV-Q2-GD-VE-NULL, VS-Q2-GD-DAY-TAT-HET, VS-Q2-GD-TAT-VAN-CHAM, VS-Q2-GD-TU-TRU (ManChonVoucher vẽ thật) · BV-Q2-GD-CHOT (chayPhien) ·
+  BV-Q2-GD-CONG-TAC, VS-Q2-GD-CONG-TAC-MAC-DINH (Cài đặt).
+- Ca ↔ nghiệm thu thêm: A1 → T14, T14a–T14e, T14j · A2 → T12, T12a, T12b, N4, N5 · A4 → N3 · A5 → T13, T13a, T13b · A6 → T14g, N7.
+- `npx eslint` bị người gác chặn (B-CHUONGTRINH) — không chạy lint; build vite qua.
+
 ## Phát hiện
 - **Màn thu hôm nay mất danh sách món khi phiên QR có voucher** (`server/utils/manKhach.js` `dungHien` gốc :129 gọi `taoDon` không truyền id
   phiên → phiên chuyển khoản GIỮ voucher của chính nó (Q16, `voucherDangGiu`) → tính lại thấy "voucher đang bị giữ" → tổng lệch → bỏ danh sách,
   màn khách chỉ còn tổng). Đã sửa trong việc này (cùng file, cần cho câu 4): truyền `id` + `taoLuc` như lúc chốt (`giuCho.js:172`). Bài: T7a;
   đột biến BV-Q2-PHIEN-GIU.
+- Phiếu thiếu dòng `MẪU ĐÃ DUYỆT: QUET-2` dù chủ quán đã duyệt mẫu 05.12 11:08 (báo trong phiên máy) — chat ghi vào phiếu.
