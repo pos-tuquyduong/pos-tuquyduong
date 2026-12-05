@@ -229,6 +229,9 @@ async function main() {
   await baoGio(than(SDT_A, [V1]));
   const lMo = await latMan(ID.V3);
   k('T15c thu hỏng / huỷ → quầy báo lại giỏ → mở khoá, khách chạm được', la(lMo, 200), mt(lMo));
+  const cTrung = await chot([V1, V1]);   // máy chủ đang [V1, V3]: [V1, V1] cùng độ dài, mọi phần tử "có trong" — vẫn là LỆCH
+  k('T15d quầy gửi [V1, V1] khi máy chủ giữ [V1, V3] → 409 VOUCHER_VUA_DOI (không khoá)', la(cTrung, 409, 'VOUCHER_VUA_DOI') && tapBang(cTrung.j.chon, [V1, V3]),
+    `${mt(cTrung)} ${cTrung.tho.slice(0, 120)}`);
   await latMan(ID.V3);
   const p = (await goi('POST', '/thanh-toan/phien', { cach: 'payos', don: than(SDT_A, [V1]) }, tkNv)).j.phien;
   await goi('POST', '/man-khach/quay/phien', { quay_id: q1.quay_id, phien_id: p?.id }, tkNv);
@@ -239,6 +242,18 @@ async function main() {
   await goi('POST', `/thanh-toan/phien/${p?.id}/huy`, {}, tkNv);
   const tHuy = await tt();
   k('T7b huỷ phiên → màn khách về chon_voucher', tHuy.j.che_do === 'chon_voucher', tHuy.j.che_do);
+  // soát vòng 1: voucher gõ ở Ô MÃ (đường cũ) → đơn ghi discount_code = mã voucher → dòng "Mã <MÃ>" — đường song song của câu 4
+  const pOMa = (await goi('POST', '/thanh-toan/phien', { cach: 'payos', don: { ...than(SDT_A), discount_code: V1.toLowerCase() } }, tkNv)).j.phien;
+  await goi('POST', '/man-khach/quay/phien', { quay_id: q1.quay_id, phien_id: pOMa?.id }, tkNv);
+  const tOMa = await tt();
+  await goi('POST', `/thanh-toan/phien/${pOMa?.id}/huy`, {}, tkNv);
+  await baoGio({ ...than(SDT_A), discount_code: V1 });
+  const tOMaChon = await tt();
+  await baoGio(than(SDT_A));
+  const giamOMa = [...((tOMa.j.thu || {}).giam || []), ...(cv(tOMaChon).giam || [])];
+  k('T7c voucher gõ ở ô mã → màn THU và màn chọn voucher có dòng "Voucher" 5.000đ, KHÔNG hiện mã',
+    tOMa.j.che_do === 'thu' && tOMaChon.j.che_do === 'chon_voucher' && giamOMa.filter((g) => /voucher/i.test(g.ten) && g.tien === 5000).length === 2
+      && !coMa(tOMa.tho) && !coMa(tOMaChon.tho), JSON.stringify(giamOMa));
 
   // ═════════════ A5. Chỉ voucher của khách đang chọn ═════════════
   muc('A5. Chỉ voucher của khách đang chọn');
@@ -285,8 +300,14 @@ async function main() {
   await hoiChon();
   const tSong = await tt();
   k('T10 quầy không còn báo quá 10 giây → màn rảnh; quầy hỏi nhịp lại → chon_voucher', !!S && tChet.j.che_do === 'ranh' && tSong.j.che_do === 'chon_voucher', `${tChet.j.che_do} → ${tSong.j.che_do}`);
+  mk.boNhoChonVc && mk.boNhoChonVc.delete(q1.quay_id);   // giả máy chủ khởi động lại: bộ nhớ trống
+  const hMat = await hoiChon();
+  await baoGio(than(SDT_A));
+  const hLai = await hoiChon();
+  k('T10a máy chủ mất bộ nhớ → quầy hỏi nhịp nhận chua_co_gio (để báo lại giỏ); báo lại xong → hết dấu', la(hMat, 200) && hMat.j.chua_co_gio === true
+    && la(hLai, 200) && !hLai.j.chua_co_gio && (await tt()).j.che_do === 'chon_voucher', `${JSON.stringify(hMat.j)} → ${JSON.stringify(hLai.j)}`);
   await ngu(350);
-  const n1 = await goi('POST', '/man-khach/voucher', { id: ID.V2 }, null, { [H_KHOA]: g1 });
+  const n1 =await goi('POST', '/man-khach/voucher', { id: ID.V2 }, null, { [H_KHOA]: g1 });
   const n2 = await goi('POST', '/man-khach/voucher', { id: ID.V2 }, null, { [H_KHOA]: g1 });
   lanLatMan = Date.now();
   k('T16 khách chạm hai lần trong 300 ms → lần hai 429 CHAM_QUA_NHANH', la(n1, 200) && la(n2, 429, 'CHAM_QUA_NHANH'), `${mt(n1)} / ${mt(n2)}`);

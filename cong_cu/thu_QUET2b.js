@@ -57,6 +57,16 @@ async function main() {
   thu('T12 nhanChonMayChu: lan MỚI hơn → nhận chon + lý do + lan', () => bang(f('nhanChonMayChu')(5, { chon: ['X'], ly_do: { Y: 'hỏng' }, lan: 6 }), { chon: ['X'], loi: { Y: 'hỏng' }, lan: 6 }));
   thu('T12a nhanChonMayChu: lan BẰNG / CŨ hơn → null (bản về muộn không ghi đè)', () => f('nhanChonMayChu')(6, { chon: ['X'], lan: 6 }) === null && f('nhanChonMayChu')(7, { chon: [], lan: 6 }) === null);
   thu('T12b nhanChonMayChu: kết quả rỗng / không có chon → null', () => f('nhanChonMayChu')(0, null) === null && f('nhanChonMayChu')(0, { lan: 9 }) === null);
+  // soát vòng 1: quyết định lúc bấm thu + báo lại giỏ nằm trong hàm thuần (trước là dò chuỗi N3 — xanh oan với `if (false && …)`)
+  thu('T15e canChotVoucher: có màn khách + giỏ thường → hỏi khoá; không màn khách / giỏ nạp → không', () =>
+    f('canChotVoucher')(true, false) === true && f('canChotVoucher')(false, false) === false && f('canChotVoucher')(true, true) === false || 'sai một nhánh');
+  const vuaDoi = { loi: { code: 'VOUCHER_VUA_DOI', chon: ['A1'], ly_do: { B2: 'hỏng' }, lan: 7 } };
+  thu('T15f xetChotVoucher: 409 VOUCHER_VUA_DOI → DỪNG (không tạo phiên), mang danh sách + lý do + lan của máy chủ, lời "Khách vừa đổi voucher"', () =>
+    bang(f('xetChotVoucher')(vuaDoi), { chon: ['A1'], loi: { B2: 'hỏng' }, lan: 7, bao: 'Khách vừa đổi voucher — kiểm lại rồi thu' }) || JSON.stringify(f('xetChotVoucher')(vuaDoi)));
+  thu('T15g xetChotVoucher: khớp (ok) / mất mạng / lỗi khác → null (thu tiếp — màn khách hỏng không chặn bán)', () =>
+    [{ kq: { ok: true } }, { mang: true }, { loi: { code: 'KHONG_THAY_QUAY' } }, null].every((r) => f('xetChotVoucher')(r) === null) || 'có ca không null');
+  thu('T10b canBaoLaiGio: máy chủ báo chua_co_gio → true (quầy báo lại giỏ); trả lời thường / rỗng → false', () =>
+    f('canBaoLaiGio')({ chon: [], lan: 0, chua_co_gio: true }) === true && f('canBaoLaiGio')({ chon: [], lan: 0 }) === false && f('canBaoLaiGio')(null) === false || 'sai một nhánh');
 
   // ═════════════ A1/A6 — màn khách chọn voucher (vẽ thật) ═════════════
   muc('A1/A6. Màn khách — ManChonVoucher.jsx (vẽ thật)');
@@ -100,12 +110,15 @@ async function main() {
   k('N2 MaGhep.jsx useQuayManKhach trả baoGio · hoiVoucher · latVoucher · chotVoucher (lỗi mạng nuốt im — không chặn bán)',
     /return \{ q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher \}/.test(mg));
   const chay = (bh.match(/const chayPhien = async[^]*?thanhToanApi\.taoPhien/) || [''])[0];
-  k('N3 BanHangMoi chayPhien: hỏi chotVoucher TRƯỚC taoPhien; lệch → báo "Khách vừa đổi voucher" và KHÔNG tạo phiên (A4, câu 2)',
-    /manKhach\.chotVoucher\(/.test(chay) && /VOUCHER_VUA_DOI/.test(chay) && /Khách vừa đổi voucher — kiểm lại rồi thu/.test(chay) && /return;/.test(chay.split('VOUCHER_VUA_DOI')[1] || ''));
+  k('N3 BanHangMoi chayPhien: canChotVoucher → xetChotVoucher(chotVoucher) TRƯỚC taoPhien; có kết quả → báo + return (quyết định: T15e–T15g)',
+    /if \(canChotVoucher\(coManKhach, laNap\)\) \{\s*const d = xetChotVoucher\(await manKhach\.chotVoucher\(vcChon\)\);\s*if \(d\) \{[^}]*\}[^}]*setLoi\(d\.bao\);\s*return;/.test(chay), chay.slice(-600));
   k('N4 BanHangMoi: chạm chip → manKhach.latVoucher khi có màn khách; KHONG_CON_GIO / mất mạng → lật tại chỗ (VOUCHER-2)',
     /manKhach\.latVoucher\(/.test(bh) && /KHONG_CON_GIO/.test(bh) && /latTaiCho\(/.test(bh));
   k('N5 BanHangMoi: báo giỏ theo khoá giỏ (không gồm voucher) qua thanBaoGio; hỏi nhịp hoiVoucher → nhanChonMayChu', /manKhach\.baoGio\(thanBaoGio\(/.test(bh)
     && /manKhach\.hoiVoucher\(\)/.test(bh) && /nhanChonMayChu\(/.test(bh));
+  k('N5a BanHangMoi: hỏi nhịp thấy canBaoLaiGio → báo lại giỏ; không hỏi nhịp với giỏ nạp (không thì báo / hỏi vòng tròn)',
+    /if \(canBaoLaiGio\(r\.kq\)\) setLanBaoGio\(/.test(bh) && /const canHoiVc = [^;]*!layGoiNap\(gio\)/.test(bh));
+  k('N1b api.js: lỗi máy chủ mang theo ly_do (lý do voucher bị bỏ khi 409)', /err\.ly_do = data && data\.ly_do/.test(api));
   k('N6 ManChay.jsx: che_do chon_voucher → <ManChonVoucher>, chạm gửi manKhachApi.chonVoucher', /che_do === 'chon_voucher'/.test(mc) && /<ManChonVoucher/.test(mc) && /manKhachApi\.chonVoucher\(khoa,/.test(mc));
   k('N7 Cài đặt › Màn khách: ô "Cho khách tự chọn voucher" lưu man_khach_chon_voucher (thiếu = bật)', /man_khach_chon_voucher: choChon \? '1' : '0'/.test(cd)
     && /s\.man_khach_chon_voucher !== '0'/.test(cd) && /Cho khách tự chọn voucher/.test(cd));
