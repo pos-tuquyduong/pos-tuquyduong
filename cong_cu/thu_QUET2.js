@@ -18,9 +18,11 @@ const path = require('path');
 const crypto = require('crypto');
 
 const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');   // đột biến: chạy trên bản chép server/ (viec/QUET-2/dot_bien.py)
+const MAY_CHU = iMC > 0 && process.argv[iMC + 1] ? path.resolve(process.argv[iMC + 1]) : path.join(GOC, 'server');
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_quet2_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
-const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
+const duongKN = require.resolve(path.join(MAY_CHU,'ketNoiKho.js'));
 require.cache[duongKN] = {
   id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
@@ -51,13 +53,13 @@ async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
-  const db = require(path.join(GOC, 'server', 'database.js'));
-  const { getNow } = require(path.join(GOC, 'server', 'utils', 'helpers.js'));
-  const vc = require(path.join(GOC, 'server', 'utils', 'voucherCode.js'));
-  const mk = require(path.join(GOC, 'server', 'utils', 'manKhach.js'));
+  const db = require(path.join(MAY_CHU,'database.js'));
+  const { getNow } = require(path.join(MAY_CHU,'utils', 'helpers.js'));
+  const vc = require(path.join(MAY_CHU,'utils', 'voucherCode.js'));
+  const mk = require(path.join(MAY_CHU,'utils', 'manKhach.js'));
   await db.initDatabase();
   await require('./gia_lap/monThu').dungMonThu(db);
-  const sx = require(path.join(GOC, 'server', 'utils', 'sxApi.js'));
+  const sx = require(path.join(MAY_CHU,'utils', 'sxApi.js'));
   sx.checkStock = async () => ({ sufficient: true });
 
   const gia = express();
@@ -71,7 +73,7 @@ async function main() {
   const svGia = await new Promise((ok) => { const s = gia.listen(0, '127.0.0.1', () => ok(s)); });
   process.env.PAYOS_BASE_URL = `http://127.0.0.1:${svGia.address().port}`;
 
-  const R = (f) => path.join(GOC, 'server', 'routes', f);
+  const R = (f) => path.join(MAY_CHU,'routes', f);
   const app = express();
   app.use(express.json());
   app.use('/api/pos/orders', require(R('orders.js')));
