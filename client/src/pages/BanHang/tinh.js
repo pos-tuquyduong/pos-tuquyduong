@@ -79,7 +79,7 @@ export function tinhGio(gio, ctx = {}) {
   const det = datDong(gio);   // TOPPING-1: topping là dòng riêng như máy chủ ghi (Flash / hạng theo chính topping)
   const tamTinh = det.reduce((s, m) => s + m.quantity * m.unit_price, 0);
   const giamFlash = det.reduce((s, m) => { const g = giaFlash(m); return g == null ? s : s + (m.unit_price - g) * m.quantity; }, 0);
-  const giaHangMon = (m) => (giamFlash > 0 || m.goi_nap_id || m.the ? m.unit_price : giaHang(m.unit_price, phanTramHang(hang, m.is_special_group)).hang);   // đơn dính Flash / gói nạp (NAP-1) / dòng thẻ (QUAY-UI-1: máy chủ không giảm giá thẻ) → hạng không cộng
+  const giaHangMon = (m) => (giamFlash > 0 || m.goi_nap_id || m.gift_id || m.the ? m.unit_price : giaHang(m.unit_price, phanTramHang(hang, m.is_special_group)).hang);   // đơn dính Flash / gói nạp (NAP-1) / dòng thẻ (QUAY-UI-1: máy chủ không giảm giá thẻ) → hạng không cộng
   const giamHang = det.reduce((s, m) => s + (m.unit_price - giaHangMon(m)) * m.quantity, 0);
   const tong = Math.max(0, tamTinh - giamFlash - giamHang);
   const dong = gio.map((m) => ({ ...m, giaHang: giaHangMon(m), giaFlash: giaFlash(m),
@@ -160,6 +160,26 @@ export function kiemTraNap(gio, khach) {
   return null;
 }
 
+// ── QUA-TANG-1: gift card — dòng giỏ riêng như gói nạp: đơn riêng, chỉ tiền thật, MỘT mệnh giá một đơn, 1–SO_GIFT_TOI_DA thẻ ──
+export const ID_GIFT_TU = -3000000;   // khoá dòng giỏ của mệnh giá — cùng dải máy chủ dùng (utils/viKhach.js)
+export const SO_GIFT_TOI_DA = 10;     // cùng SO_THE_TOI_DA của máy chủ (utils/giftCard.js) — máy chủ vẫn kiểm
+/** Dòng gift card trong giỏ hoặc null. */
+export const layGift = (gio) => gio.find((m) => m.gift_id) || null;
+/** Giỏ đơn riêng (gói nạp hoặc gift card) — không thêm món / thẻ, không mã, không giao, không trừ tài khoản. */
+export const layDonRieng = (gio) => layGoiNap(gio) || layGift(gio);
+/** Đổi số thẻ của dòng gift (+1 / −1, trong 1–SO_GIFT_TOI_DA; xuống 0 → bỏ dòng). → giỏ mới. */
+export const doiSoGift = (gio, them) => gio.flatMap((m) => (!m.gift_id ? [m]
+  : m.quantity + them < 1 ? [] : [{ ...m, quantity: Math.min(SO_GIFT_TOI_DA, m.quantity + them) }]));
+/** Chạm mệnh giá `mg` → { loi } | { gio }. Cùng mệnh giá → +1; mệnh giá khác → thay dòng. Thẻ khuyến mãi cần khách (chủ quán Q3a — đếm trần theo người mua). */
+export function chamGift(gio, khach, mg, key) {
+  if (gio.some((m) => !m.gift_id)) return { loi: 'Giỏ đang có món — thu xong hoặc xoá giỏ rồi bán gift card' };
+  const km = mg.vao_tk > mg.khach_tra;
+  if (km && !khach?.phone) return { loi: 'Thẻ khuyến mãi cần chọn khách (mỗi khách mua có giới hạn mỗi tháng)' };
+  if (layGift(gio)?.gift_id === mg.id) return { gio: doiSoGift(gio, 1) };
+  return { gio: [{ key, gift_id: mg.id, khuyen_mai: km, product_id: ID_GIFT_TU - mg.id, product_name: mg.ten, unit_price: mg.khach_tra, vao_tk: mg.vao_tk,
+    quantity: 1, note: '' }] };
+}
+
 // ── Thẻ thành viên (QUAY-UI-1): bán như một dòng giỏ; máy chủ tự tra giá gói (orders.js membership_buy) ──
 /** Dòng thẻ trong giỏ (tối đa một) hoặc null. */
 export const layThe = (gio) => gio.find((m) => m.the) || null;
@@ -185,6 +205,7 @@ export function kiemTraThe(gio, khach, hang, tier) {
   if (!khach?.phone) return 'Chọn khách trước khi bán thẻ thành viên';
   if (tier.cach_co !== 'ban') return `Hạng ${tier.name}: Chủ quán cấp — không bán ở quầy`;
   if (layGoiNap(gio)) return 'Giỏ đang là gói nạp — thu xong hoặc xoá giỏ rồi mới bán thẻ';
+  if (layGift(gio)) return 'Giỏ đang là gift card — thu xong hoặc xoá giỏ rồi mới bán thẻ';
   if (layThe(gio)) return 'Giỏ đã có một thẻ thành viên — xoá thẻ cũ trước nếu muốn đổi';
   if (hang?.usable && Number(hang.thu_bac) > Number(tier.sort_order)) return `Khách đang có hạng ${hang.tier_name} cao hơn — không bán hạng ${tier.name}`;
   return null;
@@ -195,6 +216,8 @@ export function kiemTraThe(gio, khach, hang, tier) {
 export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
   const nap = layGoiNap(gio);   // NAP-1: giỏ nạp — đơn riêng, không giao
   if (nap) return { customer_phone: khach?.phone || null, customer_name: khach?.name || 'Khách lẻ', items: [], goi_nap_id: nap.goi_nap_id };
+  const gift = layGift(gio);   // QUA-TANG-1: giỏ gift card — đơn riêng; máy chủ tra giá mệnh giá
+  if (gift) return { customer_phone: khach?.phone || null, customer_name: khach?.name || 'Khách lẻ', items: [], gift_card: { menh_gia_id: gift.gift_id, so_luong: gift.quantity } };
   const the = layThe(gio);   // QUAY-UI-1: thẻ đi bằng membership_buy, không nằm trong items
   return {
     ...(giao ? { giao } : {}),
@@ -229,6 +252,8 @@ export function chiaTra({ tong, khach, dungTK, dungMe }) {
 
 /** QUAY-UI-1: cách trả mặc định — KHÔNG tự trừ tài khoản dù khách có số dư; chỉ bấm "Trừ tài khoản" mới trừ. */
 export const CACH_TRA_MAC_DINH = 'tien_mat';
+/** QUA-TANG-1: giỏ gift card — nút "Trừ tài khoản" mờ với lý do này (máy chủ chặn GIFT_TRA_TIEN_THAT). */
+export const KHONG_TRU_GIFT = 'Gift card chỉ trả tiền mặt hoặc chuyển khoản';
 /** Nút "Trừ tài khoản" mờ → lý do (chuỗi); bấm được → null. Đơn nạp chỉ tiền mặt / chuyển khoản (NAP-1). */
 export function lyDoKhongTru({ khach, laNap, laThe = false }) {
   if (laNap) return 'Đơn nạp chỉ trả tiền mặt hoặc chuyển khoản';
