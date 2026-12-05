@@ -736,6 +736,10 @@ async function main() {
       /api\.get\('\/gift-card\/menh-gia'\)/.test(bh) && /\{dsGift\.length > 0 && <button[^\n]*NHOM_GIFT/.test(bh) && /nhom === NHOM_GIFT && dsGift\.map/.test(bh)
       && /\{!donRieng && <ChipVoucher/.test(bh) && /\{!donRieng && <KhungGiao/.test(bh) && /chiTienThat = laNap \|\| laThe \|\| laGift/.test(bh)
       && /laGift \? KHONG_TRU_GIFT : lyDoKhongTru/.test(tt) && T.KHONG_TRU_GIFT === 'Gift card chỉ trả tiền mặt hoặc chuyển khoản');
+    const gk = fs.readFileSync(path.join(SRC, 'components', 'GiftCardKhach.jsx'), 'utf8');
+    k('M3 (vòng sửa 4) màn gift card: "In phiếu" chỉ khi máy chủ báo in_lan_dau; nút PIN ("In (PIN)" / "In lại") chỉ chủ quán; in hàng loạt chỉ thẻ in_lan_dau',
+      /t\.in_lan_dau === 1 && <button[^\n]*inThe\(\[t\.id\]\)[^\n]*In phiếu/.test(gk) && /t\.in_lan_dau !== 1 && laChu && <button[^\n]*inPin\(t\)[^\n]*'In \(PIN\)'/.test(gk)
+      && /chuaIn = chuaNhap\.filter\(\(t\) => t\.in_lan_dau === 1\)/.test(gk) && !/lan_in === 0 && <button/.test(gk));
     const the = { ma_the: 'ABCD-EFGH-JKMN', vao_tk: 100000, het_han_nhap: '2027-12-05T10:00:00', lan_in: 1, link_qr: 'https://tuquyduong.com/nhanqua?ma=ABCDEFGHJKMN' };
     const to1 = P.toGiftCard(the, 'Tứ <b>Quý</b>'), to2 = P.toGiftCard({ ...the, lan_in: 2 }, 'Q');
     k('M5 phiếu: mã đầy đủ, "100.000đ", hạn 05/12/2027, có QR (svg), tên quán thoát HTML; lần 1 KHÔNG có "IN LẠI"; lần 2 có "IN LẠI · LẦN 2"',
