@@ -15,6 +15,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 
 const GOC = path.join(__dirname, '..');
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_giaoma1_'));
@@ -374,6 +375,15 @@ async function main() {
     k('B3 sổ voucher ship ghi đúng số voucher thật giảm = 8.500 (không phải 12.500 tính trên phí gốc) — sổ voucher / báo cáo voucher đọc cột này', Number(gr?.so_tien_giam) === 8500, J(gr));
     const hd = dv.id ? await goi('GET', `/pos/hoa-don/${dv.id}`) : { j: {}, tho: '' };
     k('B3 bill: có số giảm mã Ahamove 8.000 (giam_aha) để vẽ dòng "Mã Ahamove −8.000"', /"giam_aha":8000/.test(hd.tho), hd.tho.slice(0, 160));
+    // chủ quán chốt (A) 05.12: tờ in của quầy (client/src/utils/hoaDon.js) vẽ phí giao GỐC, dòng "Mã Ahamove −X", rồi "Giảm phí giao" — cộng lại đúng tổng
+    let to = null;
+    try { to = (await import(pathToFileURL(path.join(GOC, 'client', 'src', 'utils', 'hoaDon.js')).href)).dungHoaDon(hd.j.hoa_don, {}, { lien: 'khach' }); } catch { /* chưa dựng được */ }
+    const dt = to?.tien || [];
+    const gt = (kh) => dt.find((x) => x.khoa === kh);
+    const khoaTho = dt.map((x) => x.khoa);
+    k('B3 tờ in: phí giao gốc +25.000, "Mã Ahamove" −8.000, "Giảm phí giao" −8.500, đúng thứ tự, tổng 128.500',
+      gt('phi_giao')?.tien === '+25.000' && gt('ma_ahamove')?.tien === '−8.000' && gt('ma_ahamove')?.ten === 'Mã Ahamove' && gt('giam_ship')?.tien === '−8.500' && gt('tong')?.tien === '128.500'
+      && khoaTho.indexOf('phi_giao') < khoaTho.indexOf('ma_ahamove') && khoaTho.indexOf('ma_ahamove') < khoaTho.indexOf('giam_ship'), J(dt));
 
     // cho khách: tinh-thu cho dòng giảm; quán giữ: không
     await xoaKho(); await caiMa(); await dan(['P5']);
@@ -752,6 +762,9 @@ async function main() {
     k('K5 kho TRỐNG (bật) → như hôm nay, báo phí chỉ một lần hỏi Ahamove', e.r.status === 200 && e.tong === 145000 && A.baoPhi.length === 1, J([e.r.status, e.tong, A.baoPhi.length]));
     const hd = e.id ? await goi('GET', `/pos/hoa-don/${e.id}`) : { tho: '' };
     k('K5 đơn không mã: bill không có số giảm mã (giam_aha 0 / vắng)', !/"giam_aha":[1-9]/.test(hd.tho), hd.tho.slice(0, 100));
+    let to0 = null;
+    try { to0 = (await import(pathToFileURL(path.join(GOC, 'client', 'src', 'utils', 'hoaDon.js')).href)).dungHoaDon(hd.j.hoa_don, {}, { lien: 'khach' }); } catch { /* chưa dựng được */ }
+    k('K5 đơn không mã: tờ in KHÔNG có dòng "Mã Ahamove", phí giao in đúng 25.000', !!to0 && !(to0.tien || []).some((x) => x.khoa === 'ma_ahamove') && (to0.tien || []).find((x) => x.khoa === 'phi_giao')?.tien === '+25.000', J(to0?.tien));
   }
 
   muc('[Q] Mã không rò ra nhật ký');
