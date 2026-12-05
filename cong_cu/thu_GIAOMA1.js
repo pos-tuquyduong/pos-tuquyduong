@@ -382,7 +382,7 @@ async function main() {
     const gt = (kh) => dt.find((x) => x.khoa === kh);
     const khoaTho = dt.map((x) => x.khoa);
     k('B3 tờ in: phí giao gốc +25.000, "Mã Ahamove" −8.000, "Giảm phí giao" −8.500, đúng thứ tự, tổng 128.500',
-      gt('phi_giao')?.tien === '+25.000' && gt('ma_ahamove')?.tien === '−8.000' && gt('ma_ahamove')?.ten === 'Mã Ahamove' && gt('giam_ship')?.tien === '−8.500' && gt('tong')?.tien === '128.500'
+      gt('phi_giao')?.tien === '+25.000đ' && gt('ma_ahamove')?.tien === '−8.000đ' && gt('ma_ahamove')?.ten === 'Mã Ahamove' && gt('giam_ship')?.tien === '−8.500đ' && gt('tong')?.tien === '128.500đ'
       && khoaTho.indexOf('phi_giao') < khoaTho.indexOf('ma_ahamove') && khoaTho.indexOf('ma_ahamove') < khoaTho.indexOf('giam_ship'), J(dt));
 
     // cho khách: tinh-thu cho dòng giảm; quán giữ: không
@@ -764,7 +764,7 @@ async function main() {
     k('K5 đơn không mã: bill không có số giảm mã (giam_aha 0 / vắng)', !/"giam_aha":[1-9]/.test(hd.tho), hd.tho.slice(0, 100));
     let to0 = null;
     try { to0 = (await import(pathToFileURL(path.join(GOC, 'client', 'src', 'utils', 'hoaDon.js')).href)).dungHoaDon(hd.j.hoa_don, {}, { lien: 'khach' }); } catch { /* chưa dựng được */ }
-    k('K5 đơn không mã: tờ in KHÔNG có dòng "Mã Ahamove", phí giao in đúng 25.000', !!to0 && !(to0.tien || []).some((x) => x.khoa === 'ma_ahamove') && (to0.tien || []).find((x) => x.khoa === 'phi_giao')?.tien === '+25.000', J(to0?.tien));
+    k('K5 đơn không mã: tờ in KHÔNG có dòng "Mã Ahamove", phí giao in đúng 25.000', !!to0 && !(to0.tien || []).some((x) => x.khoa === 'ma_ahamove') && (to0.tien || []).find((x) => x.khoa === 'phi_giao')?.tien === '+25.000đ', J(to0?.tien));
   }
 
   muc('[Q] Mã không rò ra nhật ký');
