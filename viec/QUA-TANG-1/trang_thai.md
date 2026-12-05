@@ -171,7 +171,7 @@ BÀI HỌC:
 | 2 · thiếu đột biến chốt "một lần" + cổng bán | ca C1 "đọc cũ" TẤT ĐỊNH (giao dịch thấy thẻ "chưa nhập" → UPDATE có điều kiện + changes phải chặn); 19 đột biến mới (bảng dưới) | `dot_bien.py` |
 | 3 · Đơn App không vẽ `co_gift` | `client/src/pages/DonApp.jsx` thêm nhãn "… — mã ở "Quà đã mua" của khách, không pha" | CHƯA KIỂM bằng máy (chỉ JSX) — thử tay |
 | 4 · sổ ví quầy chữ thô "gift_card" | `client/src/components/ViKhach.jsx` nhãn "Gift card" (xanh như Nạp) | CHƯA KIỂM bằng máy — thử tay |
-| 5 · phương trình đối soát tự đúng | `giftCard.soLieu` (vẫn MỘT câu) trả thêm `dau_ky`, `ban.vao_tk`, `doi_chieu.tien_don` (tiền mặt + CK đơn gift theo ngày ĐƠN) và `doi_chieu.vi_nhap` (Σ sổ ví loại gift_card); `DoiSoat.jsx` hiện 3 dòng "Khớp / LỆCH" (lệch tô đỏ) | ca D1 ×3 (soát vòng 1); VS-DAU-KY, VS-DOI-CHIEU-DON, VS-DOI-CHIEU-VI |
+| 5 · phương trình đối soát tự đúng (vòng 2: CHƯA khoá đủ — xem Vòng sửa 2) | `giftCard.soLieu` (vẫn MỘT câu) trả thêm `dau_ky`, `ban.vao_tk`, `doi_chieu.tien_don` (tiền mặt + CK đơn gift theo ngày ĐƠN) và `doi_chieu.vi_nhap` (Σ sổ ví loại gift_card); `DoiSoat.jsx` hiện 3 dòng "Khớp / LỆCH" (lệch tô đỏ) | ca D1 ×3 (soát vòng 1); VS-DAU-KY, VS-DOI-CHIEU-DON, VS-DOI-CHIEU-VI |
 | 6 · giữ hộ không tách gift | KHÔNG sửa — xem `## Câu hỏi` Q-S1 (ví là MỘT túi tiền; tiêu rồi không biết đồng nào là gift) | — |
 | 7 · ô Nhập mã hiện cho người không quyền | `GiftCardKhach.jsx`: ô nhập chỉ hiện khi `hasPermission('topup_balance')` | CHƯA KIỂM bằng máy — thử tay |
 | 8 · `bat("0")` → bật | `bat`: chỉ `1` / `true` là bật, còn lại tắt | ca A1 (soát vòng 1); VS-BAT-CHUOI |
@@ -211,7 +211,7 @@ này để đột biến BV-NHAP-DIEU-KIEN / BV-NHAP-CHANGES bắt, không đế
 - Q-S1 · Giữ hộ tách "gift card": kế hoạch mục 8 hứa tách `giu_ho.gift_card`; mình KHÔNG tách vì ví khách là MỘT túi tiền — khách tiêu 50.000 thì không
   biết đồng nào là tiền gift, đồng nào là tiền nạp (sổ chỉ tách ngăn thưởng / quà). Đề xuất: giữ chung dòng "Tiền nạp (gồm gift card đã nhập)"; số gift
   card riêng xem ở Đối soát (bán · đã nhập · chưa nhập). Bạn đồng ý thì xác nhận; muốn tách thì cần thêm "ngăn gift" trong ví (việc riêng).
-- Q-S2 · In lại phiếu ở Hồ sơ khách: nay nhân viên chỉ in được thẻ của ĐÚNG khách đang mở (hoặc ĐÚNG đơn), máy ghi người in + lúc in. Vẫn còn: nhân viên
+- Q-S2 (ĐÃ THAY — tả rủi ro SAI, người soát vòng 2 bắt; xem "Câu hỏi Q-S2 (viết lại sau soát vòng 2)") · In lại phiếu ở Hồ sơ khách: nay nhân viên chỉ in được thẻ của ĐÚNG khách đang mở (hoặc ĐÚNG đơn), máy ghi người in + lúc in. Vẫn còn: nhân viên
   mở hồ sơ một khách có thẻ chưa nhập (kể cả thẻ mua qua App) → in được mã đầy đủ. Đề xuất: giữ như bản mẫu M3 đã duyệt (khách lẻ mất phiếu cần in lại),
   thêm sau nếu muốn: "in lại (lần ≥ 2) chỉ chủ quán", hoặc "thẻ mua qua App không in ở quầy". Bạn chọn.
 - Q-S3 · Trần thẻ khuyến mãi tính theo SĐT người mua (Q3b) — ở quầy gõ SĐT khác là có thêm suất. Đề xuất: giữ (khách thật mới có thẻ KM; mã vẫn chỉ một lần).
@@ -275,3 +275,45 @@ BÀI HỌC:
 - NGUYÊN TẮC: bài thử của một phép "đối chiếu" phải có ca hai nguồn lệch nhau, và đột biến "tính lại từ cùng nguồn" phải đỏ. Không thế thì đối chiếu là phép tự đúng.
 - NGUYÊN TẮC: trả lời một nghi ngờ kiểu "không lỗi" thì grep MỌI cửa cùng loại (ở đây có 3 cửa xuất sao lưu, mới dẫn 2).
 ```
+
+## Vòng sửa 2 (sau soát độc lập vòng 2) — 05.12
+| Lỗi soát | Sửa | Bằng chứng |
+|---|---|---|
+| 1 · NẶNG — dò id + order_id qua GET /don (hoặc /khach) rồi in → vẫn lấy được mọi mã | Quyền in theo NGƯỜI GỌI, không theo tham số màn hình: `giftCard.ghiLanIn` chỉ cập nhật khi `chuQuanPin` HOẶC (`lan_in = 0` VÀ đơn của thẻ có `pos_orders.created_by` = người gọi). Đơn App do máy tạo (`created_by` = `'app_kh'` — `server/utils/donApp.js:46`, ghi qua `server/utils/giuCho.js:172`) → không nhân viên nào khớp (Phát hiện: đừng đặt tên đăng nhập nhân viên là `app_kh`). Route `/in`: thân có `pin` → chỉ chủ quán (403 CHI_CHU_QUAN) + kiểm PIN. Màn: "In phiếu" chỉ khi chưa in lần nào; "In lại" chỉ chủ quán, qua hộp PIN; nút in hàng loạt chỉ thẻ chưa in | ca M3 (soát vòng 2) ×3 + M2 ×2 (K5: nhân viên in thẻ chính mình bán; khách lẻ); đột biến BV-IN-NGUOI-BAN, VS-IN-LAN-DAU, BV-IN-CHU-QUAN, BV-IN-PIN |
+| 1 · chú thích / Q-S2 tả rủi ro sai (K1) | Viết lại chú thích `giftCard.js` + `gift-card.js`; Q-S2 viết lại bên dưới (thay bản vòng 1) | — |
+| 2 · đối chiếu không có ca hai nguồn lệch (đột biến "tính từ bảng thẻ" SỐNG); bảng vòng 1 ghi lỗi 5 "đã khoá" là chưa đúng | ca D1 kỳ 2025-03: thẻ "đã nhập" dựng tay không có dòng sổ ví → `vi_nhap` 0, `khop_vi` false; ca sửa tay `khach_tra` 1 thẻ → bán đổi, `tien_don` (pos_orders) KHÔNG đổi, `khop_tien` false | đột biến của người soát (VS-DOI-CHIEU-TU-THAM, VS-DOI-CHIEU-VI-TU-THAM) + VS-KHOP-TIEN, VS-KHOP-VI |
+| 3 · phép so Khớp / LỆCH tính ở màn (LUAT §2) | `soLieu` trả `doi_chieu.{cuoi_tinh, khop_tien, khop_vi, khop_phuong_trinh}`; `DoiSoat.jsx` chỉ hiện | ca D1 (soát vòng 2) + ca hôm nay `khop_vi` true |
+| nghi ngờ · ca thẻ KM khách lẻ chạy khi trần = 0 | ca đặt trần 9 trước khi thử, trả về 0 sau | BV-KM-CAN-KHACH (chạy lại) |
+| nghi ngờ · `/tu-dong` sao lưu | Phát hiện bên dưới (không sửa — cửa chỉ chủ quán giữ khoá) | — |
+
+Bài thử: HEAD 108/108 · bản trước vòng sửa 2 (95f34452): 101 đạt · 7 hỏng — đỏ: M3 dò qua GET /don, M3 người bán in lần đầu (ca sửa: đã nhập + PIN), M3 IN LẠI
+không PIN, M3 chủ quán + PIN in lại, D1 ×2 lệch nguồn, D1 sổ ví hôm nay (thêm khop_vi). Xanh trên bản đó (đúng ý — luồng phải KHÔNG bị chặn): M2 nhân viên in thẻ
+mình bán, M2 / K5 khách lẻ; ca thẻ KM khách lẻ (cổng có sẵn — để BV-KM-CAN-KHACH bắt đúng phép).
+
+## Câu hỏi Q-S2 (viết lại sau soát vòng 2 — thay bản vòng 1)
+- Q-S2 · In phiếu gift card (mã đầy đủ = tiền). Trước vòng 2: nhân viên nào cũng dò được mọi thẻ chưa nhập của cả quán (GET /don trả id) rồi in ra mã
+  đầy đủ — kể cả thẻ khách mua qua App. Máy đã chặn theo cách AN TOÀN NHẤT: nhân viên chỉ in LẦN ĐẦU thẻ do chính mình bán (ngay sau khi bán); in lại
+  (khách lẻ mất phiếu) và thẻ người khác / App bán → chủ quán + PIN. Khác bản mẫu M3 đã duyệt ở chỗ: nhân viên KHÔNG còn bấm "In lại" được. Đề xuất: giữ
+  như vậy. Muốn nới (vd quản lý cũng in lại được) thì bạn nói, máy làm việc sau.
+
+## Phát hiện (thêm sau soát vòng 2)
+- `server/routes/backup.js` `/tu-dong` (khoá sao lưu tự động của chủ quán, Apps Script mỗi đêm) xuất cùng tệp với `/export-all` — gồm `pos_gift_card` kèm MÃ
+  ĐẦY ĐỦ chưa nhập, lưu sang Google Drive. Mã cũng lưu thô trong CSDL. Không sửa (cửa chỉ chủ quán giữ khoá); muốn chặt hơn thì việc sau: lưu băm mã.
+- `in_boi` / `in_luc` chỉ giữ lần in GẦN NHẤT; App "Quà đã mua" không hiện "đã in n lần". Nay in lại chỉ chủ quán + PIN nên rủi ro thấp; muốn sổ in chỉ thêm
+  hoặc cho khách thấy số lần in thì việc sau (đổi hợp đồng /api/kh).
+
+### Đột biến thêm vòng 2 — `python3 viec/QUA-TANG-1/dot_bien.py`: ĐỐI CHỨNG 108/108 xanh · 51/51 bị bắt (43 + 8 mới)
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| ghiLanIn: lần đầu chỉ người bán | BV-IN-NGUOI-BAN | M3 (soát vòng 2) nhân viên KHÔNG bán đơn |
+| ghiLanIn: chỉ LẦN ĐẦU không PIN | VS-IN-LAN-DAU | M3 (soát vòng 2) IN LẠI không PIN |
+| route /in: có PIN chỉ chủ quán | BV-IN-CHU-QUAN | M3 (soát vòng 2) IN LẠI không PIN |
+| route /in: kiểm PIN | BV-IN-PIN | M3 (soát vòng 2) IN LẠI không PIN |
+| tien_don đọc pos_orders | VS-DOI-CHIEU-TU-THAM (đột biến người soát dựng) | D1 (soát vòng 2) dòng thẻ lệch tiền đơn |
+| vi_nhap đọc sổ ví | VS-DOI-CHIEU-VI-TU-THAM (đột biến người soát dựng) | D1 (soát vòng 2) kỳ 2025-03 |
+| khop_tien ở máy chủ | VS-KHOP-TIEN | D1 (soát vòng 2) dòng thẻ lệch tiền đơn |
+| khop_vi ở máy chủ | VS-KHOP-VI | D1 (soát vòng 2) kỳ 2025-03 |
+- BV-IN-BOI đổi neo theo câu ghi mới (lần chạy đầu HỎNG "khớp 0 lần" → sửa neo → BẮT ca M2 (soát vòng 2)); BV-KM-CAN-KHACH nay bắt bằng HTTP 200 (tiền lọt
+  thật khi trần còn suất), không còn nhờ khác mã lỗi.
+- Kiểm sau vòng 2: `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 (cũ) · dist khớp src · thu_DOISOAT1 135/0 · thu_HOPDONG_KH 156/0 · thu_KHNAP1 66/0 ·
+  thu_NDAPI1 90/0.

@@ -29,7 +29,7 @@ Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổn
   Dòng tổng (gốc): 145 đạt · 2 hỏng
   Dòng tổng (đã vá): 156 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUATANG1.js: 102
+SỐ CA cong_cu/thu_QUATANG1.js: 108
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
 
 ═══ 3. Vòng sửa 1 (sau soát độc lập vòng 1, 05.12) — cùng bài cong_cu/thu_QUATANG1.js, thêm 8 ca "(soát vòng 1)" + sửa 3 ca ═══
@@ -47,4 +47,20 @@ Bản TRƯỚC vòng sửa (git archive 16643a69 → <nháp>/truoc_v1, --may-chu
   Dòng tổng: QUA-TANG-1: 91 đạt · 11 hỏng · tổng 102 ca
 Gốc (<nháp>/goc1): A1 (soát vòng 1) ✗ 404 · C1 đọc cũ ✗ · mục D / K sập sớm (chưa có bảng) → QUA-TANG-1: 7 đạt · 75 hỏng · tổng 82 ca
   ca "B1 mọi 4xx ở trên: không thẻ nào được ghi" nay đòi bảng thẻ có (truoc >= 0) — trên gốc ĐỎ (trước đây xanh suông −1 = −1)
-Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 102 đạt · 0 hỏng · tổng 102 ca
+Dòng tổng (đã vá, sau vòng sửa 1): QUA-TANG-1: 102 đạt · 0 hỏng · tổng 102 ca   (nay 108 — mục 4)
+
+═══ 4. Vòng sửa 2 (sau soát độc lập vòng 2, 05.12) — thêm 6 ca, sửa 4 ca (in theo NGƯỜI GỌI; đối chiếu lệch nguồn; trần KM còn suất) ═══
+Bản TRƯỚC vòng sửa 2 (git archive 95f34452 → <nháp>/truoc_v2, --may-chu …/server):
+  ✗ D1 (soát vòng 2) kỳ 2025-03: thẻ "đã nhập" dựng tay KHÔNG có dòng sổ ví → khop_vi false  — chưa có khop_*
+  ✗ D1 (soát vòng 2) dòng thẻ lệch tiền đơn → khop_tien false  — chưa có khop_*
+  ✗ D1 (soát vòng 1) đối chiếu SỔ VÍ … (thêm khop_vi true)  — chưa có khop_vi
+  ✗ M3 (soát vòng 2) nhân viên KHÔNG bán đơn: dò id + order_id qua GET /don rồi xin in → 409  — HTTP 200 / HTTP 200 / HTTP 200 (lộ mã)
+  ✗ M3 / Q4 người bán in LẦN ĐẦU …; thẻ đã nhập (kể cả chủ quán + PIN) → 409  — bản cũ không nhận `pin`
+  ✗ M3 (soát vòng 2) IN LẠI không PIN → 409; nhân viên gửi PIN → 403; PIN sai → 4xx  — HTTP 200 ×4
+  ✗ M3 (soát vòng 2) chủ quán + PIN in lại → 200, lan_in 2
+  ✓ M2 (soát vòng 2) NHÂN VIÊN in lần đầu thẻ mình bán · ✓ M2 / K5 khách lẻ in theo đơn — luồng phải KHÔNG bị chặn, xanh cả hai bản (đúng ý)
+  ✓ B1 / Q3a thẻ KM khách lẻ (trần nay còn suất) — cổng có sẵn; BV-KM-CAN-KHACH bắt
+  Dòng tổng: QUA-TANG-1: 101 đạt · 7 hỏng · tổng 108 ca
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 108 đạt · 0 hỏng · tổng 108 ca
+
+Gốc (<nháp>/goc1, chạy lại sau vòng sửa 2): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca (mục D / K sập sớm — chưa có bảng; ca thẻ KM khách lẻ nay đỏ vì gốc không có cửa bán)
