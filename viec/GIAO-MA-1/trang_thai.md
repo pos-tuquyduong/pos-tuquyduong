@@ -324,3 +324,8 @@ HEAD ĐÃ KIỂM: d2b4a14a
 - **Đề xuất cho chat (ngoài Phạm vi, máy không tự sửa):** `CLAUDE.md:56` và `CLAUDE.md:142` còn ghi "186 phép / phải 186 đạt" — nay là 190.
 - **Soát bảo mật:** vòng này chỉ đổi bản mẫu tĩnh (`ban_mau_pos/`, không chạy ở quầy, không nhận dữ liệu) + hồ sơ — không có code chạy thật mới nên không soát lại; dòng `SOÁT BẢO MẬT: ĐẠT` (lần 2, 05.12) vẫn là dòng cuối của loại đó.
 - **CHƯA KIỂM thêm:** bản mẫu chỉ mô phỏng tờ in (dữ liệu giả); chủ quán xem tờ in thật ở bước thử tay D4.
+
+## Cổng chạy lần 3 (05.12 chiều, đứng ở HEAD `307d2765`, cây sạch, mốc `0afcf28b^`)
+`node tu_chay/cong.js chay . 0afcf28b^ HEAD viec/GIAO-MA-1` → `✓ CỔNG CHẠY ĐẠT`.
+
+HEAD ĐÃ KIỂM: 307d2765
