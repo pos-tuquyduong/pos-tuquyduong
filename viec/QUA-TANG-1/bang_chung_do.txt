@@ -14,8 +14,12 @@ Gốc = a9e973d3 (commit PHIEU cuối trước code việc). Bản sao: python3 
 [D] ✗ D: bài chạy hết mục — Cannot read properties of undefined (reading 'id')   (no such table: pos_gift_card)
 [K] ✗ GET /gift-card (không token) → 401 KH_TOKEN_SAI · ✗ da-mua → 404 KHONG_TIM_THAY · ✗ K: bài chạy hết mục
 [L] ✓ nạp quầy · ✓ món tiền mặt có điểm · ✓ món trả tài khoản · ✗ khách lẻ mua thẻ thường → 400 "Đơn hàng phải có ít nhất 1 sản phẩm"
-Dòng tổng (gốc): QUA-TANG-1: 6 đạt · 63 hỏng · tổng 69 ca   (thoát 1; chạy lại 05.12 sau thư App KH)
-Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 83 đạt · 0 hỏng · tổng 83 ca
+[G] giao diện (thêm 05.12 sau khi chủ quán duyệt mẫu; bản sao gốc + client/src của a9e973d3 qua git archive) — 10 ca ✗:
+    chamGift / doiSoGift chưa có ({} / undefined) · thân tinh-thu gửi items[{product_id:-3000008…}] + discount_code + vouchers + giao (không gift_card)
+    · giỏ gift nhận giảm hạng (tong 90000) · layDonRieng chưa có · BanHangMoi chưa có tab gift · phieuGiftCard.js chưa có (M5 ×2)
+    ✓ "đổi số thẻ → đổi khoá hỏi giá" xanh cả gốc (khoaTinh sẵn đếm số lượng) — ca giữ hồi quy, không đếm là bằng chứng đỏ
+Dòng tổng (gốc): QUA-TANG-1: 7 đạt · 73 hỏng · tổng 80 ca   (thoát 1; chạy lại 05.12 sau mục G)
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổng 94 ca
 
 ═══ 2. node cong_cu/thu_HOPDONG_KH.js (bài SỬA — thêm ca v33 + dữ liệu mẫu gift card), chạy trong <nháp>/goc1 ═══
   ✗ v33: 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v33" (dòng `loai: "gift"`) + nhật ký v33 QUA-TANG-1; PHIEN_BAN ≥ 33
@@ -25,5 +29,5 @@ Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 83 đạt · 0 hỏng · tổn
   Dòng tổng (gốc): 145 đạt · 2 hỏng
   Dòng tổng (đã vá): 156 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_QUATANG1.js: 83
+SỐ CA cong_cu/thu_QUATANG1.js: 94
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
