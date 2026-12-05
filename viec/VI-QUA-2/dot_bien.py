@@ -28,11 +28,15 @@ DOT_BIEN = [
   ('VS-BAO-GIA-HET-HAN', [(DA, 'const luc = getNow(), qua = await quaCuaKhach(khach.phone, luc);',
                            "const luc = getNow(), qua = { so_tien: Number((await queryOne('SELECT qua FROM pos_wallets WHERE phone = ?', [khach.phone]))?.qua || 0) };",
                            1)], r'✗ B7 ', 'VIQUA2'),
+  # báo giá CHỈ ĐỌC (A1 "không ghi gì"): đưa vào lời gọi đường ghi chốt hết hạn → B10b phải ĐỎ (soát vòng 1)
+  ('VS-BAO-GIA-CHOT-HET-HAN', [(DA, 'const luc = getNow(), qua = await quaCuaKhach(khach.phone, luc);',
+                                "const luc = getNow(); await require('../routes/wallets').chotQuaHetHanVi(khach.phone, luc); const qua = await quaCuaKhach(khach.phone, luc);",
+                                1)], r'✗ B10b ', 'VIQUA2'),
   # ── hàm chung (viKhach.js quaKhiTru): đổi hàm → CẢ báo giá (VIQUA2) lẫn ghiVi trừ thật (VIQUA1) đỏ = ghiVi thật sự gọi nó ──
   ('VS-QUA-KHI-TRU', [(VK, 'const quaKhiTru = (quaVi, soTru) => Math.min(quaVi, soTru);',
                        'const quaKhiTru = (quaVi, soTru) => Math.max(0, Math.min(quaVi, soTru) - 1);', 1)], r'✗ B2 ', 'VIQUA2'),
   ('VS-QUA-KHI-TRU-GHIVI', [(VK, 'const quaKhiTru = (quaVi, soTru) => Math.min(quaVi, soTru);',
-                             'const quaKhiTru = (quaVi, soTru) => Math.max(0, Math.min(quaVi, soTru) - 1);', 1)], r'✗ B2', 'VIQUA1'),
+                             'const quaKhiTru = (quaVi, soTru) => Math.max(0, Math.min(quaVi, soTru) - 1);', 1)], r'✗ B2a ', 'VIQUA1'),
   # ── POST /don (A2): traDon ──
   ('BV-TRA-DON', [(DA, ', tra_qua_chao_mung: Number(o?.qua_amount || 0) } };', ' } };', 1)], r'✗ B2 ', 'VIQUA2'),
   ('BV-TRA-DON-DOC', [(DA, "'SELECT status, qua_amount FROM pos_orders WHERE id = ?'", "'SELECT status FROM pos_orders WHERE id = ?'", 1)], r'✗ B2 ', 'VIQUA2'),
