@@ -239,6 +239,58 @@ export function thanTinhThu(gio, khach, ma, giao = null, vouchers = []) {
   };
 }
 
+/** QUET-2: thân báo giỏ cho màn khách — null (máy chủ xoá voucher đang chọn) khi không khách có SĐT / giỏ rỗng / giỏ nạp / đang mở QR. */
+export function thanBaoGio({ gio, khach, ma, giao = null, vouchers = [], qr = null }) {
+  if (qr || !khach?.phone || !gio.length || layGoiNap(gio)) return null;
+  return thanTinhThu(gio, khach, ma, giao, vouchers);
+}
+
+/** QUET-2: trả lời của máy chủ ({ chon, ly_do, lan }) → { chon, loi, lan } khi MỚI hơn lần quầy đã biết; cũ / rỗng → null (bản về muộn không ghi đè). */
+export function nhanChonMayChu(lanDaBiet, kq) {
+  if (!kq || !Array.isArray(kq.chon) || !(Number(kq.lan) > lanDaBiet)) return null;
+  return { chon: kq.chon, loi: kq.ly_do || {}, lan: Number(kq.lan) };
+}
+
+/** QUET-2: bấm thu có phải hỏi máy chủ khoá voucher không? Không ghép màn khách / giỏ nạp (không voucher) → không. */
+export const canChotVoucher = (coManKhach, laNap) => !!coManKhach && !laNap;
+
+/** QUET-2 (chủ quán câu 2): trả lời chot-voucher → null (thu tiếp; mất mạng / lỗi khác không chặn bán) | { chon, loi, lan, bao } = DỪNG, không tạo phiên. */
+export function xetChotVoucher(r) {
+  const l = r && r.loi;
+  if (!l || l.code !== 'VOUCHER_VUA_DOI') return null;
+  return { chon: Array.isArray(l.chon) ? l.chon : null, loi: l.ly_do || {}, lan: Number(l.lan) || 0, bao: 'Khách vừa đổi voucher — kiểm lại rồi thu' };
+}
+
+/** QUET-2: hỏi nhịp thấy máy chủ không còn giỏ của quầy (khởi động lại) → quầy báo lại giỏ. */
+export const canBaoLaiGio = (kq) => !!kq && kq.chua_co_gio === true;
+
+/** QUET-2: quầy hỏi máy chủ voucher khách vừa chạm mỗi nhịp này → chip quầy đổi trong ≤ 2 giây. */
+export const NHIP_HOI_VC_MS = 1500;
+
+/** QUET-2: chạm chip — có màn khách đã ghép thì lật ở MÁY CHỦ (một nguồn); không thì lật tại chỗ như VOUCHER-2. */
+export const latQuaMayChu = (coManKhach) => !!coManKhach;
+
+/** QUET-2: trả lời lật ở máy chủ → 'nhan' | 'tai_cho_bao_lai' (máy chủ mất giỏ) | 'tai_cho' (mất mạng / chưa có quầy) | 'bao_loi' (máy chủ từ chối). */
+export function xetLatVoucher(r) {
+  if (r?.kq) return 'nhan';
+  if (r?.loi?.code === 'KHONG_CON_GIO') return 'tai_cho_bao_lai';
+  if (!r?.loi) return 'tai_cho';
+  return 'bao_loi';
+}
+
+/** QUET-2: trả lời hỏi nhịp → 'bao_lai' (máy chủ không còn giỏ) | 'nhan' | null (mất mạng / lỗi — đợi nhịp sau). */
+export function xetHoiNhip(r) {
+  if (canBaoLaiGio(r?.kq)) return 'bao_lai';
+  return r?.kq ? 'nhan' : null;
+}
+
+/** QUET-2: MỘT cổng nhận danh sách voucher từ máy chủ. Trả lời của lượt khách cũ → null; bản cũ (lan ≤ đã biết) → null, trừ khi `ep`
+ *  (409 lúc bấm thu: máy chủ thắng dù số lan không mới hơn — quầy lệch vì lật tại chỗ). */
+export function nhanTraLoi({ luot, luotHienTai, lanDaBiet, kq, ep = false }) {
+  if (luot !== luotHienTai) return null;
+  return nhanChonMayChu(ep ? -Infinity : lanDaBiet, kq);
+}
+
 /** Có số máy chủ cho ĐÚNG giỏ đang hiện? (số của giỏ cũ về muộn / chưa về → không thu). */
 export const coSoMayChu = (mayChu, khoa) => !!mayChu && mayChu.khoa === khoa && Number.isFinite(mayChu.total);
 
