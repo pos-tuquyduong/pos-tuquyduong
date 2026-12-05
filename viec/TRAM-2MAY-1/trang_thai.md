@@ -66,3 +66,14 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 1 · BỎ 2
 - **KHOÁ (1)** — Bài thử mới của một phiếu phải được nối vào `kiem_tra_truoc_khi_giao.js` (`chayBaiThat`), không thì `npm test` xanh mà không phủ nó (soát vòng 1 bắt). Làm luôn (file trong Phạm vi): đã đăng ký `thu_TRAM2MAY1.js`. Đề xuất cho chat soát (ngoài việc này): một phép kiểm tự động "mọi `cong_cu/thu_*.js` mà phiếu ghi trong Phạm vi đều có `chayBaiThat`" + ca đỏ = bài chưa đăng ký.
 - **NGUYÊN TẮC (1)** — K3 (lặp BAO-1a): ca "dòng chữ hiện / ẩn theo điều kiện" mà chỉ dò chuỗi nguồn JSX xanh oan với comment, `display:none`, `&& false`. Đề xuất ghi vào KHUON_LOI.md (ngoài Phạm vi): bài thử giao diện phải render thật HOẶC khoá đúng MỘT dòng nguyên vẹn + có đột biến "luôn không vẽ / nằm trong comment / ẩn".
 - **BỎ (2)** — Kho mở nông làm 3 phép lịch sử đỏ oan (hết sau `--unshallow`; môi trường, một lần); người gác chặn lệnh chạy file script khi nối `&&`/`;` hay có chữ SECRET trong file chưa commit (làm theo hướng dẫn: commit trước, lệnh đứng một mình).
+
+## Kết quả cổng (đứng ở HEAD 26ff0672, cây sạch, sau vòng sửa 1)
+- `npm test`: PASS 167 · FAIL 0 · CẢNH BÁO 1 (đã gồm `thu_TRAM2MAY1.js`).
+- `--day-du`: 170 đạt · 0 hỏng (chạy trước vòng sửa 1; vòng 1 chỉ đổi bài thử + đăng ký bài + `dot_bien.py`, không đổi `server/` / `client/src/`, dist vẫn khớp).
+- `node tu_chay/cong.js chay . d5d25e0^ HEAD viec/TRAM-2MAY-1`:
+✓ CỔNG CHẠY ĐẠT
+- `/ra-soat`: vòng 1 KHÔNG ĐẠT (2 lỗi nhẹ chất lượng bài thử — đã sửa trong vòng sửa 1, xem trên); chưa gọi lại agent soát lần 2 (tối đa 3 vòng; còn dư) — chat soát có thể soát lại.
+
+GIT (`git log --oneline -3` lúc ghi): 26ff0672 TRAM-2MAY-1: trang_thai, bao cao 7 muc, bai hoc (chua co ket qua cong) · 891ba0fa TRAM-2MAY-1: soat vong 1 … · c9dee1e2 TRAM-2MAY-1: bang chung do + SO CA
+
+HEAD ĐÃ KIỂM: 26ff0672
