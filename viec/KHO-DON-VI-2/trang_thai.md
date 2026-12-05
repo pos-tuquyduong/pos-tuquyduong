@@ -27,7 +27,9 @@ Rời ô số thì ô tự hiện lại số đã hiểu kèm đơn vị (vd "10
   THẬT của mình — khôi phục đổi cả dòng hệ số 0 (che lỗi CHECK) và cả bản sao lưu ghi SAU 065 → thêm điều kiện hệ số = 1 và mốc ngày 065 (ca A2h, A3f).
   Hai bài cũ đổi vì hành vi ĐƯỢC DUYỆT đổi (luật 6.8 — bài sửa thường, đỏ trên gốc): KHODONVI1 T13d (gửi số đã đọc), KHOSUALOAT2 V2 / V10 ("800 g", số).
 - Cổng: `node tu_chay/cong.js chay . e9fc48b^ HEAD viec/KHO-DON-VI-2` → ✓ CỔNG CHẠY ĐẠT (cảnh báo A16: bài mới trên gốc in 103 ca ≠ head vì phần màn SẬP
-  khi chưa có soLuong.js — đúng dự kiến). Chạy lại sau vòng sửa 1: xem dòng cuối mục Soát.
+  khi chưa có soLuong.js — đúng dự kiến) — lần đó chạy trên 7448fea0 (trước vòng sửa 1).
+- Cổng sau VÒNG SỬA 2: `node tu_chay/cong.js chay . e9fc48b^ HEAD viec/KHO-DON-VI-2` trên HEAD b45945c1 → ✓ CỔNG CHẠY ĐẠT (cảnh báo A16: gốc in 114 ca ≠ 127 —
+  phần màn SẬP trên gốc). Lần chạy giữa chừng trên HEAD cũ đỏ A16 vì hồ sơ ghi 122 ca → đã chép lại 127.
 - Vòng sửa 1 (theo soát độc lập dưới): Nhận hàng / Phát sinh dùng `OSoLuong` + điền sẵn `soViet` (không `String(số)`), `hopLe` một phép đọc;
   065 đọc cả `he_so_doi`; `hienLuong` không đổi lên kg / lít (A1 — phiếu nói rõ "công thức HIỆN g"; KHOMON1 C6d sửa theo, đỏ trên gốc); bỏ `.catch(() => [])`
   ở mốc 065; thân cũ giữ đơn vị lưu gửi lên (chỉ cột hiện theo `hienChuan`); bỏ tham số chết `batBuoc`; `nhapHopLe` / `dongGui` đọc một lần.
@@ -104,7 +106,7 @@ BÀI HỌC: KHOÁ — đổi hàm dùng chung từ "đọc số" sang "đọc ch
 - `backup.js` bỏ `.catch(() => [])` — lỗi đi về `try` ngoài của route (trả lỗi, không khôi phục nửa vời).
 - Thân cũ: giữ đơn vị lưu gửi lên, cột hiện mặc định = lưu, kg / lít theo `hienChuan` — ca A3g (g + ngưỡng 500 + giá 120 giữ nguyên).
 - Đơn giản: bỏ `batBuoc` (B1-22 sửa theo), `nhapHopLe` / `dongGui` đọc một lần. Bảng đơn vị chép → Phát hiện (việc sau).
-- C1: cổng chạy ĐẠT (dòng trong Tiến độ).
+- C1: cổng — xem dòng "Cổng sau VÒNG SỬA 2" ở mục Tiến độ (mã HEAD ghi ở đó).
 
 ### Vòng 2 — báo cáo người soát (chép nguyên, phần chính)
 KHÔNG ĐẠT
