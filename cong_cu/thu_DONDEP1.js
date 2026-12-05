@@ -9,16 +9,20 @@
  *      K5: cột thật sự thiếu (ở ba bảng khác nhau) VẪN được thêm lại; bước chưa ghi VẪN chạy; bước ghi tên khác VẪN hỏng.
  *  A1  hai bài cũ (thu_KHACHAPP1 R6, thu_KHO1 B1) dùng kiemSoBuoc, không tự đếm.
  *  A4  thu_gia_lap.js --chi-kiem-data: tiến trình KHÁC ghi data/ giữa chừng → bài vẫn xanh; giả lập ghi vào kho riêng của bài → đỏ.
+ *  H   (vòng sửa thêm) KHOÁ kho thật: giả lập TỪ CHỐI (thoát 3) khi thư mục tạm / --kho nằm TRONG hoặc TRÙNG data/ của kho thật — kể cả qua
+ *      liên kết; thư mục cạnh data/ (tiền tố giống) và --kho hợp lệ KHÔNG bị chặn oan. Nhận --gia-lap <thư mục giả lập> như thu_gia_lap.js.
  * ════════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('child_process');
+const { spawn, fork } = require('child_process');
 
 const GOC = path.join(__dirname, '..');
 const iMC = process.argv.indexOf('--may-chu');
 const MAY_CHU = fs.realpathSync(path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server')));
+const iGL = process.argv.indexOf('--gia-lap');
+const GIA_LAP = path.resolve(iGL > 0 ? process.argv[iGL + 1] : path.join(GOC, 'cong_cu', 'gia_lap'));
 
 let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => {
@@ -29,8 +33,8 @@ const doc = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch { return '
 const dem = (cau, re) => [...cau].filter(([s]) => re.test(s)).reduce((t, [, n]) => t + n, 0);
 
 /** Chạy một tiến trình con tới hết; trả { status, ra }. */
-const chay = (args, han = 240000) => new Promise((xong) => {
-  const c = spawn(process.execPath, args, { cwd: GOC });
+const chay = (args, han = 240000, env) => new Promise((xong) => {
+  const c = spawn(process.execPath, args, { cwd: GOC, env });
   let ra = '';
   c.stdout.setEncoding('utf8'); c.stderr.setEncoding('utf8');
   c.stdout.on('data', (d) => { ra += d; }); c.stderr.on('data', (d) => { ra += d; });
@@ -130,6 +134,55 @@ fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'pos_thu.db'
 console.log('Giả lập: 33 kịch bản · 18 bất biến · ĐẠT');\n`);
   const ro = await chay([GL, '--chi-kiem-data', '--gia-lap', glRo]);
   k('F3 giả lập ghi vào data/ cạnh server/ của bài → ĐỎ đúng câu "data/ của bản chép KHÔNG đổi"', ro.status === 1 && /✗ .*data\/ của bản chép.*không đổi/i.test(ro.ra), `thoát ${ro.status} · ${dongHong(ro) || ro.ra.trim().split('\n').pop()}`);
+
+  // ── H · KHOÁ kho thật (vòng sửa thêm) ──────────────────────────────────────
+  muc('[H] giả lập TỪ CHỐI khi thư mục tạm / --kho nằm trong data/ của kho thật');
+  // Cây dựng sẵn: goc/ = "kho POS" (giả lập chép vào goc/cong_cu/gia_lap, goc/data/ là data/ của cây chứa giả lập); may/ = máy chủ ĐANG chạy
+  // (--may-chu may/server → ketNoiKho trỏ may/data/); data_ke_ben/ cạnh data/ (tiền tố giống, KHÔNG phải kho thật); duong_data → liên kết về may/data.
+  const cay = path.join(thuTam, 'cay');
+  const glChep = path.join(cay, 'goc', 'cong_cu', 'gia_lap');
+  fs.mkdirSync(path.join(cay, 'goc', 'data'), { recursive: true });
+  fs.mkdirSync(path.join(cay, 'may', 'server'), { recursive: true });
+  fs.mkdirSync(path.join(cay, 'may', 'data', 'sau'), { recursive: true });
+  fs.mkdirSync(path.join(cay, 'may', 'data_ke_ben'), { recursive: true });
+  fs.symlinkSync(path.join(cay, 'may', 'data'), path.join(cay, 'duong_data'));
+  fs.cpSync(GIA_LAP, glChep, { recursive: true, dereference: true });
+  const mayCay = path.join(cay, 'may', 'server');
+  const cauHinh = path.join(GOC, 'tu_chay', 'cau_hinh.json');
+  const moiTruong = (tmp) => ({ PATH: process.env.PATH, ...(tmp ? { TMPDIR: tmp } : {}) });   // sạch: không biến máy thật, không REPL_ID
+  const khoaTmp = (tmp) => chay([path.join(glChep, 'chay.js'), '--may-chu', mayCay, '--cau-hinh', cauHinh, '--chi-kiem-an-toan'], 60000, moiTruong(tmp));
+  const tuChoi = /TỪ CHỐI chạy — .*nằm trong data\/ của kho thật/;
+  const h0 = await khoaTmp('');
+  k('H0 thư mục tạm bình thường → qua ("an toàn: qua", thoát 0) — luồng hợp lệ không bị chặn', h0.status === 0 && /an toàn: qua/.test(h0.ra), `thoát ${h0.status} · ${h0.ra.trim().slice(-120)}`);
+  const h1 = await khoaTmp(path.join(cay, 'may', 'data'));
+  k('H1 thư mục tạm CHÍNH LÀ data/ của máy chủ đang chạy → TỪ CHỐI, thoát 3', h1.status === 3 && tuChoi.test(h1.ra), `thoát ${h1.status} · ${h1.ra.trim().slice(-120)}`);
+  const h2 = await khoaTmp(path.join(cay, 'may', 'data', 'sau'));
+  k('H2 thư mục tạm nằm SÂU trong data/ → TỪ CHỐI, thoát 3', h2.status === 3 && tuChoi.test(h2.ra), `thoát ${h2.status} · ${h2.ra.trim().slice(-120)}`);
+  const h3 = await khoaTmp(path.join(cay, 'goc', 'data'));
+  k('H3 thư mục tạm trong data/ của cây chứa giả lập (máy chủ chạy là cây KHÁC) → TỪ CHỐI, thoát 3', h3.status === 3 && tuChoi.test(h3.ra), `thoát ${h3.status} · ${h3.ra.trim().slice(-120)}`);
+  const h4 = await khoaTmp(path.join(cay, 'duong_data'));
+  k('H4 thư mục tạm là LIÊN KẾT về data/ → TỪ CHỐI (so realpath, không so chuỗi)', h4.status === 3 && tuChoi.test(h4.ra), `thoát ${h4.status} · ${h4.ra.trim().slice(-120)}`);
+  const h5 = await khoaTmp(path.join(cay, 'may', 'data_ke_ben'));
+  k('H5 thư mục CẠNH data/ có tiền tố giống (data_ke_ben) → KHÔNG chặn oan (K5)', h5.status === 0 && /an toàn: qua/.test(h5.ra), `thoát ${h5.status} · ${h5.ra.trim().slice(-120)}`);
+  // --kho của lượt: chỉ nhận qua kênh IPC (fork) và chỉ tên gia_lap_xxxxxx nằm NGAY trong thư mục tạm — liên kết gia_lap_xxxxxx → data/ vẫn lọt phép tên.
+  const chayKho = (kho) => new Promise((xong) => {
+    const c = fork(path.join(glChep, 'chay.js'), ['--may-chu', mayCay, '--cau-hinh', cauHinh, '--luot', '1', '--kho', kho], { cwd: GOC, env: moiTruong(''), silent: true });
+    let ra = '';
+    c.stdout.setEncoding('utf8'); c.stderr.setEncoding('utf8');
+    c.stdout.on('data', (d) => { ra += d; }); c.stderr.on('data', (d) => { ra += d; });
+    const hen = setTimeout(() => c.kill('SIGKILL'), 60000);
+    c.on('close', (status) => { clearTimeout(hen); xong({ status, ra }); });
+  });
+  const lienKet = path.join(os.tmpdir(), 'gia_lap_' + Math.random().toString(36).slice(2, 8).padEnd(6, 'x'));
+  fs.symlinkSync(path.join(cay, 'may', 'data'), lienKet);
+  const h6 = await chayKho(lienKet);
+  try { fs.rmSync(lienKet, { force: true }); } catch { /* */ }
+  k('H6 --kho là liên kết gia_lap_xxxxxx → data/ (qua được phép kiểm tên) → TỪ CHỐI, thoát 3, nói rõ --kho', h6.status === 3 && /TỪ CHỐI chạy — --kho nằm trong data\/ của kho thật/.test(h6.ra), `thoát ${h6.status} · ${h6.ra.trim().slice(-140)}`);
+  const khoThat = fs.mkdtempSync(path.join(os.tmpdir(), 'gia_lap_'));
+  const h7 = await chayKho(khoThat);
+  try { fs.rmSync(khoThat, { recursive: true, force: true }); } catch { /* */ }
+  k('H7 --kho hợp lệ (thư mục tạm thật) → khoá KHÔNG chặn (không có dòng "nằm trong data/"; máy chủ giả trống nên sập thoát 2 là đúng)', h7.status !== 3 && !/nằm trong data\//.test(h7.ra), `thoát ${h7.status} · ${h7.ra.trim().slice(-140)}`);
+  try { fs.rmSync(cay, { recursive: true, force: true }); } catch { /* */ }
 
   try { fs.rmSync(thuTam, { recursive: true, force: true }); } catch { /* */ }
   console.log(`\n  ${dat} đạt · ${hong} hỏng\n`);
