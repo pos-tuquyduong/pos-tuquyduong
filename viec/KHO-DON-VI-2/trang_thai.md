@@ -197,7 +197,8 @@ CHƯA KIỂM:   - Bản mẫu tab ④ "Mẫu màn mới đợt B": máy KHÔNG m
                "dừng hỏi khi có"). Sau khi gộp, xem log Render dòng "✓ NÂNG CẤP 065" (số đã đổi) và "⚠ NÂNG CẤP 065" (danh sách lưu g / ml — nếu có, báo chat).
              - Điện thoại thật: bàn phím số (inputMode decimal có dấu phẩy không), trình duyệt hiện số kiểu Việt ("1.500") — chưa thử.
              - Ghi chú cố định ở màn có ô chọn đơn vị chưa khớp hành vi (xem ## Câu hỏi).
-GIT:         (dòng HEAD ĐÃ KIỂM bên dưới)
+GIT:         d94218bf KHO-DON-VI-2: trang thai - soat vong 3, vong sua 4, bao cao
+             fa6140dc KHO-DON-VI-2: bang chung do sau vong sua 4 (128 ca)
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 0 — chi tiết ở ## Bài học
 ```
 
@@ -213,3 +214,9 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 0 — chi tiết ở ## Bài 
 - NGUYÊN TẮC 2: chỗ phiếu nói rõ ("MỌI màn … công thức HIỆN g") thì làm theo phiếu hoặc ghi ## Câu hỏi — không hạ thành Phát hiện.
 - NGUYÊN TẮC 3: mỗi đột biến neo một ca riêng; chỗ vá người soát nghi ngờ phải có ca HÀNH VI đỏ khi bỏ vá (không thay bằng dò chuỗi).
 - NGUYÊN TẮC 4: không chạy hai bộ kiểm song song (npm test + cổng / hook) — phép "data/ không đổi" đỏ oan; kết quả cổng ghi kèm mã HEAD.
+
+## Cổng cuối
+`node tu_chay/cong.js chay . e9fc48b^ HEAD viec/KHO-DON-VI-2` trên HEAD d94218bf → ✓ CỔNG CHẠY ĐẠT (cảnh báo A16: gốc in 115 ca ≠ 128 — phần màn SẬP trên gốc,
+đúng dự kiến). Lần chạy trước trên fa6140dc bị dừng giữa chừng vì máy đặt giới hạn 10 phút — không có kết quả, đã chạy lại.
+
+HEAD ĐÃ KIỂM: d94218bf
