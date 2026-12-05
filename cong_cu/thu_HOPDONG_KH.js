@@ -353,8 +353,10 @@ async function main() {
     // Kho gốc chưa có bảng → bỏ qua (cửa không có thì ca đủ trường tự đỏ).
     const mg = await db.run("INSERT INTO pos_gift_card_menh_gia (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Gift mẫu', 100000, 100000, 1, 0, ?, ?)",
       [getNow(), getNow()]).catch(() => null);
-    if (mg) maGift = (await goi('POST', '/pos/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 1 }, payment_method: 'cash',
-      cash_amount: 100000, customer_phone: SDT, customer_name: 'Khách mẫu' }, tkChu)).j.order?.gift_card?.[0]?.ma || null;
+    const donGift = mg ? (await goi('POST', '/pos/orders', { items: [], gift_card: { menh_gia_id: Number(mg.lastInsertRowid), so_luong: 1 }, payment_method: 'cash',
+      cash_amount: 100000, customer_phone: SDT, customer_name: 'Khách mẫu' }, tkChu)).j.order : null;
+    // QUA-TANG-1 vòng sửa 4: kết quả đơn không còn mã (chỉ so_gift_card) — mã đọc ở bảng thẻ
+    if (donGift?.id) maGift = (await db.queryOne('SELECT ma FROM pos_gift_card WHERE order_id = ?', [donGift.id]).catch(() => null))?.ma || null;
     await db.run('UPDATE pos_orders SET created_at = ? WHERE code = ?', [new Date(Date.parse(getNow() + 'Z') - 3 * 3600000).toISOString().slice(0, 19), maDon]);
   };
 
