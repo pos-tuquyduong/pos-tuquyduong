@@ -122,3 +122,44 @@ Chi tiết + đề xuất ở `ke_hoach.md` mục 6. Tóm tắt:
 - Lần chạy đầu: đối chứng ĐỎ (ca D2 hợp đồng đọc `<may-chu>/../HOP_DONG_API_KH.md` — bản sao chưa chép) → chép thêm; rồi 23/24, BV-TIEN-THAT-GIFT LẠC: mục B
   SẬP ("Cannot read properties of null") vì máy chủ trả thân `null` → bài thử `goi()` đổi `JSON.parse(..) || {}` → BẮT đúng ca "B1 mã giảm".
 
+## Soát độc lập — vòng 1 (05.12; lần đầu agent hết hạn mức, chạy lại khi chủ quán bảo "Try again") — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: phần bán, nhập mã, trần khuyến mãi và đối soát chạy đúng như bài thử nói. Mình tự chạy `node cong_cu/thu_QUATANG1.js` được 94 đạt · 0 hỏng, `node kiem_tra_truoc_khi_giao.js --day-du` được PASS 169 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ), và dist khớp src. Bản này chưa đạt vì một lỗ bảo mật đụng tới tiền của khách (lỗi 1). Ngoài ra bộ đột biến còn thiếu đúng những chốt quan trọng nhất, và mục E1 của phiếu chưa đủ.
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/gift-card.js:102-114 + server/utils/giftCard.js:193-201 — `POST /api/pos/gift-card/in` chỉ cần `authenticate`. Ở đây không kiểm quyền, không buộc thẻ phải thuộc đơn hay khách đang mở, không ghi ai in. Nó trả MÃ ĐẦY ĐỦ (`ma_the` và `link_qr`) cho tối đa 10 id mỗi lần. Id là số tăng dần, nên bất kỳ nhân viên nào cũng gọi được ids 1…N và lấy hết mã chưa nhập của cả quán, kể cả thẻ khách đã mua qua App (khách vốn đã thấy mã trong App, nên quầy không cần in thẻ của họ). Sau đó nhân viên đó nhập mã vào tài khoản App của chính mình, tức là lấy tiền của khách. `lan_in` có tăng nhưng không có cột người in, và App `da-mua` (server/routes/kh/giftCard.js:153-154) không cho khách thấy `lan_in`. Thuộc nhóm bảo mật / tiền. Thuộc khuôn K5 theo chiều ngược: cửa mở quá rộng so với luồng hợp lệ là "in lại thẻ của đơn hoặc khách đang xem". (Hành vi đọc từ code tại hai file trên; mình không gọi thử bằng tay khoản nhân viên.)
+2. viec/QUA-TANG-1/dot_bien.py:25-67 (24 tên) — chốt "mã dùng một lần" là chốt tiền quan trọng nhất nhưng không có đột biến nào. Không có đột biến bỏ phép kiểm trạng thái `if (t.tt !== 'chua_nhap')` (giftCard.js:148), không có đột biến cho `AND nhap_luc IS NULL` hay `u.changes !== 1` (giftCard.js:149-151). Kế hoạch mục 5 đã hứa VS-dieu-kien-nhap và BV-changes-nhap, rồi bỏ không ghi lý do. Ca "hai người cùng nhập" (thu_QUATANG1.js:370-376) chỉ cho hai lần nhập chạy lần lượt (dùng mocTruocTx), nên nhánh `changes` không bao giờ được chạy tới. Cũng không có đột biến cho: cổng GIFT_KM_CAN_KHACH và GIFT_KHONG_GOP (orders.js), cổng số lượng 1..10 ở máy chủ, `!giftBan` ở chỗ phát mã bill (orders.js:1412), `donKhongDungQua` thêm gift_card (viKhach.js), `thuong` chia ngăn thưởng (giftCard.js:153), `chiChuQuan`/`quaPin` của route, ô HET trong soLieu. Kế hoạch còn hứa VS-han-thang và BV-giu-ho-gift cũng không có. Vi phạm LUAT §6.2 "đột biến VS- + BV- cho mỗi chỗ vá". Khuôn K3.
+3. client/src/pages/DonApp.jsx:93-94 — máy chủ đã thêm `co_gift` (server/utils/donApp.js:572) nhưng màn Đơn App ở quầy không vẽ nó. Grep `co_gift` trong client/src cho 0 chỗ. Đơn App chỉ có gift card vì vậy hiện ra một dòng không món, không nhãn. Đơn nạp tương tự có nhãn `co_nap` và có bài khoá (thu_KHNAP1.js:622). Khuôn K4.
+4. client/src/components/ViKhach.jsx:118 — sổ ví ở quầy hiện chữ thô "gift_card" trên nhãn xám. Kế hoạch mục P5 ghi "Màn ví quầy (ViKhach.jsx) hiện tên loại mới" nhưng chưa làm. Khuôn K4, mức nhẹ.
+5. server/utils/giftCard.js:203-232 + client/src/components/DoiSoat.jsx (dòng "Đối chiếu…") — phương trình đối soát luôn đúng theo cách dựng, vì mọi số đều tính từ cùng các dòng `pos_gift_card`. Nó không đối chiếu được với tiền thật của đơn gift (cash_amount + transfer_amount) hay với Σ sổ ví loại `gift_card`. Màn còn ghi "chưa nhập đầu kỳ + …" trong khi máy chủ không trả số đầu kỳ, nên chủ quán không tự kiểm được. LUAT §5 đòi tính năng tiền mới phải có quy tắc đối soát thật. Thuộc mục 8 (đơn giản / đối soát).
+6. viec/QUA-TANG-1/ke_hoach.md mục 8 (đã duyệt) hứa tách `giu_ho.gift_card` kèm đột biến BV-giu-ho-gift. trang_thai.md (Phát hiện cuối) tự đổi thành "không tách" (doiSoat.js:209 chỉ đổi nhãn ở SoSach.jsx). Đây là lệch kế hoạch đã duyệt ở phần số tiền, chỉ ghi Phát hiện chứ không hỏi lại. Khuôn K1/K6.
+7. client/src/components/GiftCardKhach.jsx:60-66 — ô "Nhập mã" hiện cho mọi nhân viên, trong khi máy chủ đòi `topup_balance` (gift-card.js:75) nên nhân viên thường luôn bị 403. Nên ẩn ô theo quyền. Nhẹ.
+8. server/routes/gift-card.js:29 — `bat("0")` cho ra 1: chuỗi "0" bật mệnh giá lên. Nhẹ, đã qua cổng chủ quán + PIN.
+
+NGHI NGỜ:
+- orders.js (khối gift) — trần thẻ khuyến mãi tính theo `normalizePhone(customer_phone)`, không cần khách có trong pos_customers. Ở quầy, gõ một SĐT khác là có thêm N suất mỗi tháng. Có thể đúng thiết kế (Q3b "theo người mua"), nhưng chưa có ca nào nêu rõ.
+- kiem_tra_truoc_khi_giao.js:679-680 đổi phép khoá danh sách trắng LOAI_TINH_VAO_VI từ 7 lên 8 loại; cong_cu/thu_DOISOAT1.js nới trần số câu SQL từ 52 lên 53. CLAUDE.md §6 nói mọi thay đổi bộ kiểm ngoài THÊM hoặc HẠ phải hỏi chủ quán. LUAT 6.7 và tiền lệ chat bàn 45 có thể đã đủ cho phép. Cần chat xác nhận.
+- Khi App đặt thẻ khuyến mãi ở hai phiên song song, phiên chốt sau bị GIFT_KM_HET_LUOT và tiền vào ví dạng `topup` (thanh-toan.js:242-283, đường cũ của đơn nạp). Khách trả 95k cho thẻ 100k sẽ nhận 95k tiền nạp. An toàn nhưng chưa có ca và chưa ghi Phát hiện.
+- backup.js: file sao lưu xuất cả `pos_gift_card` kèm mã đầy đủ chưa nhập. Ai xuất được file là lấy được mã. Chưa đọc quyền của route xuất.
+- K3: bài chạy trên gốc có 7 ca xanh. Ít nhất ca "B1 mọi 4xx ở trên: không thẻ nào được ghi" xanh suông, vì `so()` trả −1 bằng −1 khi chưa có bảng.
+
+NGHIỆM THU: 9/11 mục có bằng chứng (A1, B1, B2, B3, C1, C2, C3, D1, D2 — các mục [A] [B] [T] [P] [C] [H] [D] [K] của thu_QUATANG1.js mình chạy xanh 94/94; D1 chỉ một phần, xem lỗi 5) · mục thiếu:
+- E1: chưa có ghi kết quả `/soat-bao-mat` và `node tu_chay/cong.js chay` trong trang_thai.md; đột biến chưa đủ "mỗi chỗ vá" (lỗi 2).
+- E2: thử tay của chủ quán chưa có kết quả.
+
+ĐÃ KIỂM TỪ ĐÂY:
+- K4: các vị từ loiTienThat và donKhongDungQua được gọi ở giuCho và orders (đủ 2/2 chỗ). coDiem và mã bill đủ 2/2. Trần khuyến mãi kiểm cả trước và trong giao dịch, 2/2. LOAI_TINH_VAO_VI có 4 bản (wallets, bat_bien, kich_ban, kiem_tra), đủ 4/4. Thừa hưởng dải nạp: các chặn huỷ / xoá / hoàn / sự cố ở orders.js:1784/1958, refunds.js:122, damages.js:183 đều có ca thử. Còn thiếu 2 chỗ ở giao diện (lỗi 3, 4).
+- K5: các luồng hợp lệ đơn nạp, món tiền mặt, món trả tài khoản, khách lẻ mua thẻ thường đều có ca xanh. Không thấy luồng nào bị chặn oan.
+- Đường tiền: máy chủ tự tra giá và mệnh giá. Số lượng 0, 11, lẻ, và giá client gửi lệch đều bị từ chối. Khách lấy từ token. Đua trần khuyến mãi và đua nhập mã đều tuần tự nhờ BEGIN IMMEDIATE.
+- P1: `--day-du` báo "dist đã commit KHỚP với src hiện tại". Bundle 1.097.024 byte, khớp trang_thai.
+- K1: các con số trong trang_thai (SỐ CA 94, PASS 169, bundle) khớp. Chưa thấy khẳng định sai.
+
+CHƯA SOÁT ĐƯỢC: `node tu_chay/cong.js chay` (không chạy). Không chạy dot_bien.py nên không xác nhận được 24/24 BẮT. client/src/pages/CaiDat/GiftCard.jsx chỉ dựa vào bộ kiểm, chưa đọc từng dòng. Mục G của CHECKLIST_CODE.md chưa đọc. Không chạy được trên Turso thật: nhận định "SELECT đầu giao dịch nằm trong khoá ghi" dựa trên chú thích database.js:1700-1708, chưa đo. Hành vi in qua trình duyệt trên máy thật chưa thử.
+
+BÀI HỌC:
+- KHOÁ: cửa trả bí mật mang giá trị tiền (mã đầy đủ) phải kiểm quyền và buộc vào đúng ngữ cảnh (đơn hoặc khách đang xem), có cột ghi ai lấy và lúc nào. Bộ kiểm nên quét mọi route trả trường `ma`/`link_qr` mà chỉ có `authenticate`.
+- NGUYÊN TẮC: đột biến kế hoạch đã hứa thì bỏ phải ghi lý do; chốt "một lần" của mọi khoản tiền phải có đột biến gỡ từng vế. Ca đua kiểu "chạy trọn rồi mới mở" không chạy tới nhánh `changes` — ghi CHƯA KIỂM thay vì coi là đã phủ.
+- NGUYÊN TẮC: thêm trường nhãn ở máy chủ (`co_*`) thì grep cả client, vì màn tiêu thụ là đường song song (K4).
+```
