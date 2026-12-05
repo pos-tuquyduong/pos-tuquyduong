@@ -45,9 +45,10 @@ DOT_BIEN = [
   ('VS-ma-dai-khong-chan', [(G, 'ma && ma.length <= DAI_NHAP_TOI_DA && ', 'ma && ', 1)], r'✗ B1k ', 'GT1'),
   ('VS-ma-dai-chan-16', [(G, 'ma.length <= DAI_NHAP_TOI_DA', 'ma.length < DAI_NHAP_TOI_DA', 1)], r'✗ B1k ', 'GT1'),
   # ── B2 đơn đầu ──
-  ('VS-bo-kiem-changes-chot', [(G, "WHERE id = ? AND don_id IS NULL', [orderId, luc, ql.id]", "WHERE id = ?', [orderId, luc, ql.id]", 1)], r'✗ B2b ', 'GT1'),
-  ('VS-kiem-roi-ghi', [(G, 'WHERE o.id = ?`, [orderId]);', 'WHERE o.id = ? AND g.don_id IS NULL`, [orderId]);', 1),
-                       (G, "WHERE id = ? AND don_id IS NULL', [orderId, luc, ql.id]", "WHERE id = ?', [orderId, luc, ql.id]", 1)], r'✗ B2g ', 'GT1'),
+  ('VS-bo-kiem-changes-chot', [(G, '      if (chiem.changes !== 1) { await tx.rollback(); return null; }\n', '', 1)], r'✗ B2g ', 'GT1'),
+  ('VS-kiem-roi-ghi', [(G, "WHERE id = ? AND don_id IS NULL', [orderId, luc, ql.id]", "WHERE id = ?', [orderId, luc, ql.id]", 1)], r'✗ B2g ', 'GT1'),
+  ('VS-do-som-khong-loc', [(G, '      WHERE o.id = ? AND g.don_id IS NULL`, [orderId]);', '      WHERE o.id = ?`, [orderId]);', 1)], r'✗ B2s ', 'GT1'),
+  ('VS-quen-null-tien-hang-diem', [(G, 'tienTinhDiem({ ...o, tien_hang_diem: null }) > 0', 'tienTinhDiem(o) > 0', 1)], r'✗ B2r ', 'GT1'),
   ('VS-tien-that-tinh-qua', [(G, 'tienTinhDiem({ ...o, tien_hang_diem: null }) > 0', 'tienTinhDiem({ ...o, tien_hang_diem: null, qua_amount: 0 }) > 0', 1)], r'✗ B2c ', 'GT1'),
   ('VS-bo-tai-khoan-khoi-tien-that', [(G, 'tienTinhDiem({ ...o, tien_hang_diem: null }) > 0',
                                       'tienTinhDiem({ ...o, tien_hang_diem: null, balance_amount: 0, parent_balance_amount: 0 }) > 0', 1)], r'✗ B2o ', 'GT1'),

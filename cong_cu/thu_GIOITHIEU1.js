@@ -55,9 +55,10 @@ async function main() {
   require.cache[duongSX].exports = { ...sxThat, isSxConfigured: () => true, checkStock: async () => ({ sufficient: true, stock: 999 }),
     outStockFIFO: sxGia, inStockReturn: sxGia, callSxApi: sxGia };
 
-  const co = { mocTruocTx: null };
+  const co = { mocTruocTx: null, soTx: 0 };
   const txGoc = db.beginTransaction;
   db.beginTransaction = async (...a) => {
+    co.soTx++;
     const moc = co.mocTruocTx; co.mocTruocTx = null;
     if (moc) await moc();
     return txGoc(...a);
@@ -250,6 +251,11 @@ async function main() {
       `${moTa(d1)} · ${JSON.stringify(q1)}`);
     const d2 = await ban(s1);
     k('B2b đơn thứ hai → không thưởng lại (vẫn 1)', d2.status === 200 && (await grant(Ra.sdt, MAU_THUONG)) === 1);
+    // Đơn sau của khách ĐÃ chốt mở đúng bằng số giao dịch của đơn khách không được mời (không thêm giao dịch chốt thưởng — soát lần 2).
+    const tx0 = co.soTx; await ban(s1); const txDaChot = co.soTx - tx0;
+    const tx1 = co.soTx; await ban(sdtMoi()); const txKhongMoi = co.soTx - tx1;
+    k('B2s đơn sau của khách đã chốt → không mở thêm giao dịch chốt thưởng (bằng đơn khách không được mời)', txDaChot === txKhongMoi && txKhongMoi > 0,
+      `${txDaChot} vs ${txKhongMoi}`);
     // Q1: đơn 0 đồng tiền thật (trả bằng quà chào mừng) và đơn chỉ nạp KHÔNG tính; đơn có tiền sau đó mới chốt.
     const Rb = await nguoiMoi(); const s2 = await duocMoi(Rb);
     const wallets = require(path.join(MAY_CHU, 'routes', 'wallets.js'));
@@ -351,6 +357,14 @@ async function main() {
       cash_amount: 15000, shipping_fee: 15000 });   // trả linh hoạt: tài khoản (quà) 21.000 + tiền mặt 15.000
     noiLai();
     const oShip = await mot('SELECT total, shipping_fee, qua_amount, cash_amount FROM pos_orders WHERE id = ?', [dShip.body?.order?.id]);
+    // B2r (K5): đơn đầu chỉ gồm món TẮT điểm (DIEM-MON-1 → tien_hang_diem 0) vẫn là tiền thật → chốt, thưởng 1 (canh vế tien_hang_diem: null).
+    const Rn = await nguoiMoi(); const s14 = await duocMoi(Rn);
+    await db.run('UPDATE pos_products SET tich_diem = 0 WHERE id = ?', [sp[0].id]);
+    const dTat = await ban(s14);
+    await db.run('UPDATE pos_products SET tich_diem = 1 WHERE id = ?', [sp[0].id]);
+    const thd = (await mot('SELECT tien_hang_diem FROM pos_orders WHERE id = ?', [dTat.order?.id]))?.tien_hang_diem;
+    k('B2r (K5) đơn đầu chỉ món tắt điểm (tien_hang_diem 0), tiền mặt → chốt, thưởng 1', dTat.status === 200 && Number(thd) === 0
+      && Number((await quanHe(s14))?.don_id) === Number(dTat.order?.id) && (await grant(Rn.sdt, MAU_THUONG)) === 1, `${moTa(dTat)} · ${thd} · ${JSON.stringify(await quanHe(s14))}`);
     k('B2q món trả trọn bằng quà, tiền mặt chỉ bằng phí giao → CHƯA chốt, chưa thưởng', dShip.status === 200 && Number(oShip?.shipping_fee) === 15000
       && Number(oShip?.qua_amount) === 21000 && Number(oShip?.cash_amount) === 15000 && (await quanHe(s13))?.don_id == null && (await grant(Rm.sdt, MAU_THUONG)) === 0,
       `${dShip.status} ${dShip.body?.code || ''} ${dShip.body?.error || ''} · ${JSON.stringify(oShip)} · ${JSON.stringify(await quanHe(s13))}`);

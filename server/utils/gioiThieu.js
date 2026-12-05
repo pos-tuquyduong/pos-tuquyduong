@@ -110,8 +110,9 @@ const demThuongThang = async (q, sdt, thang) => Number((await q.queryOne(
  */
 async function chotDonDau(orderId) {
   try {
-    const ql = await csdl.queryOne(`SELECT g.id FROM pos_gioi_thieu g JOIN pos_orders o ON o.customer_phone = g.duoc_moi WHERE o.id = ?`, [orderId]);
-    if (!ql) return null;
+    const ql = await csdl.queryOne(`SELECT g.id FROM pos_gioi_thieu g JOIN pos_orders o ON o.customer_phone = g.duoc_moi
+      WHERE o.id = ? AND g.don_id IS NULL`, [orderId]);
+    if (!ql) return null;   // đã chốt (hoặc không được mời) → không mở giao dịch ghi; chốt thật vẫn do UPDATE … don_id IS NULL + changes dưới đây
     const tx = await csdl.beginTransaction();
     try {
       const luc = getNow();
