@@ -105,3 +105,34 @@ BÀI HỌC: KHOÁ — đổi hàm dùng chung từ "đọc số" sang "đọc ch
 - Thân cũ: giữ đơn vị lưu gửi lên, cột hiện mặc định = lưu, kg / lít theo `hienChuan` — ca A3g (g + ngưỡng 500 + giá 120 giữ nguyên).
 - Đơn giản: bỏ `batBuoc` (B1-22 sửa theo), `nhapHopLe` / `dongGui` đọc một lần. Bảng đơn vị chép → Phát hiện (việc sau).
 - C1: cổng chạy ĐẠT (dòng trong Tiến độ).
+
+### Vòng 2 — báo cáo người soát (chép nguyên, phần chính)
+KHÔNG ĐẠT
+
+Tóm tắt: cả 4 lỗi vòng 1 đã được vá đúng. Chạy lại 8 đột biến của vòng sửa 1: bắt được cả 8, bản đối chứng xanh 122·0. `thu_KHODONVI2` ra 122 đạt · 0 hỏng. `--day-du` ra PASS 170 · FAIL 0 · CẢNH BÁO 1, dist khớp src. Vẫn không đạt vì một lỗi mới cùng khuôn với lỗi vòng 1: ở màn Nhận hàng, dòng xem trước hiện **kg** thay vì g ("→ máy ghi 0,001125 kg"). Ca N chỉ dùng nguyên liệu "cái", không chip. Ngoài ra hai chỗ vá vòng 1 chưa có ca đỏ khi bỏ vá.
+
+LỖI TÌM ĐƯỢC (đều NHẸ — số ghi đúng, không đụng tiền):
+- `NhanHang.jsx:18-20` (`dongMoi`) thiếu `don_vi_hien` → `dvHienCua` trả 'kg' → xem trước "→ máy ghi 0,5 kg" (máy chủ luôn gửi `don_vi_chon` — đường thật). Đột biến SOAT-NH-PREVIEW-KG SỐNG. K4 + K3.
+- `PhatSinh.jsx:87` dòng xác nhận vá đúng nhưng KHÔNG có ca (đột biến `so(chon[k])` xanh trọn; N3 chỉ dò chuỗi). K3.
+- `backup.js:485` bỏ `.catch(() => [])` đúng nhưng không có ca (đột biến đưa lại vẫn xanh). K3.
+- NhanHang / PhatSinh thiếu ghi chú cố định `GHI_CHU_SO` (B2). K4.
+- Chú thích sai sau vòng sửa 1: `ghiNguyenLieu.js:4-5`, `duLieu.js:26`, `tinh.js:303` (thân cũ). K1.
+- `trang_thai.md:30` và `:107` trỏ vòng vào nhau; kết quả `cong.js chay` duy nhất là lần TRƯỚC vòng sửa 1. K1.
+
+NGHI NGỜ: 065 chỉ in `console.warn` danh sách nguyên liệu lưu g / ml lên log Render — trang_thai không ghi vào CHƯA KIỂM / Câu hỏi; `dvHienCua` đoán đơn vị theo hình dạng object (gốc lỗi NhanHang); thân cũ kg + hiện g không kèm hệ số → hệ số 1 (gốc cũng vậy, quầy không gửi thân cũ).
+
+NGHIỆM THU: 6/10 · thiếu A1, B2 (Nhận hàng xem trước kg; thiếu ghi chú), C1 (cổng trên HEAD sau vòng 1). C2 là việc chủ quán.
+
+CHƯA SOÁT ĐƯỢC: không chạy `cong.js chay` (ghi tạm vào kho); không mở bản mẫu tab ④; không xem điện thoại thật; không biết dữ liệu production; chỉ chạy 8/49 + 3 đột biến.
+
+BÀI HỌC: KHOÁ — ca thử màn đi qua `OSoLuong` dùng dữ liệu ĐÚNG DẠNG máy chủ gửi (kg/g có `don_vi_chon`). NGUYÊN TẮC — hàm dùng chung nhận object "nl" thì mọi chỗ gọi truyền đủ `don_vi_hien` / `don_vi_luu`; vá một chỗ thiếu trường thì grep MỌI chỗ dựng object cho cùng hàm. NGUYÊN TẮC — chỗ vá người soát nghi ngờ phải có ca HÀNH VI đỏ khi bỏ vá. NGUYÊN TẮC — kết quả cổng ghi kèm mã HEAD đã chạy.
+
+### Vòng 2 — máy xử lý (vòng sửa 2)
+- `dongMoi` thêm `don_vi_hien` — ca N4 (dòng Đường kg / g / chip: "→ máy ghi 1,125 g", không "kg"), N5 (gửi { so 1,125, g }).
+- Ghi chú cố định ở Nhận hàng và Phát sinh bước 3 — ca N4 / P0.
+- Ca hành vi dựng màn PhatSinh thật: P1 (gõ "1.500" → xem phiếu "1.500 g", không "1,5 g").
+- Ca A3h: đổi tên bảng `pos_nang_cap` → khôi phục BÁO LỖI, không ghi gì (đột biến đưa `.catch` lại → BẮT).
+- Sửa 3 chú thích (thân cũ giữ đơn vị lưu; `hienChuan` dùng ở 3 chỗ).
+- Đột biến mới: BV-NHAN-HIEN → N4 · BV-GHI-CHU-NHAN → N4 · BV-GHI-CHU-PS → P0 · BV-PS-XAC-NHAN → P1 · BV-BK-CATCH → A3h. Toàn bộ: 54 / 54 BẮT.
+- Bài 127 đạt · 0 hỏng; `npm test --day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn từ trước).
+- Danh sách nguyên liệu lưu g / ml: máy không thấy dữ liệu thật → ghi vào CHƯA KIỂM của báo cáo (chủ quán xem dòng "⚠ NÂNG CẤP 065" trong log Render sau khi gộp).
