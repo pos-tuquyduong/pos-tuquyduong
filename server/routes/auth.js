@@ -97,7 +97,7 @@ router.post('/login', async (req, res) => {
       }, {})
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'đăng nhập');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -128,7 +128,7 @@ router.get('/me', authenticate, async (req, res) => {
       }, {})
     });
   } catch (err) {
-    loiMayChu(res, err, 'đọc người dùng');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ (/login giữ nguyên — Cấm)
+    loiMayChu(res, err, 'đọc người dùng');   // BAO-MAT-POS-1: không lộ chữ lỗi nội bộ
   }
 });
 
