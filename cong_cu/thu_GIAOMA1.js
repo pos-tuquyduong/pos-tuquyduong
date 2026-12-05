@@ -704,37 +704,34 @@ async function main() {
   }
 
   // ═══ S4 · chủ quán chốt (C): ngưỡng chỉ tính tiền MÓN — không tính gói / thẻ / nạp / phí giao ═══
-  muc('[S4] ngưỡng mã chỉ tính tiền món (gói, thẻ hội viên, gói nạp không được cộng vào)');
+  // Hôm nay gói bị cửa chặn chung (GOI_TAM_DUNG) và gói nạp không gộp với món (NAP_KHONG_GOP) — chỉ THẺ hội viên đi cùng đơn giao được; dòng gói / nạp vẫn bị loại
+  // khỏi ngưỡng bằng cùng một biểu thức (tienMonThuong, loại cả ba loại dòng) nên mở lại gói không đổi hành vi.
+  muc('[S4] ngưỡng mã chỉ tính tiền món (thẻ hội viên không được cộng vào)');
   {
     const sdtG = '0911008802';
-    await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách Gói S4', ?)", [sdtG, getNow()]);
-    const goiS4 = Number((await db.run("INSERT INTO pos_packages (code, name, price, unit, total_qty, is_active) VALUES ('GM1G', 'Gói S4', 200000, 'ly', 10, 1)")).lastInsertRowid);
+    await db.run("INSERT INTO pos_customers (phone, name, created_at) VALUES (?, 'Khách Thẻ S4', ?)", [sdtG, getNow()]);
     const hangS4 = Number((await db.run("INSERT INTO pos_membership_tiers (name, card_price, discount_percent, special_discount_percent, sort_order, is_active, goi) VALUES ('Thẻ S4', 150000, 0, 0, 97, 1, json_array(json_object('so_thang', 3, 'gia', 150000, 'bat', json('true'))))")).lastInsertRowid);
-    const napS4 = Number((await db.run("INSERT INTO pos_goi_nap (ten, khach_tra, vao_tk, is_active, thu_tu, created_at, updated_at) VALUES ('Nạp S4', 150000, 160000, 1, 1, ?, ?)", [getNow(), getNow()])).lastInsertRowid);
     const mocMa = async (ten) => { await xoaKho(); await caiMa(); A.promo[ten] = { gia: 5000 }; await dan([ten]); };
-    const thu = async (nhan, them, giaMon, ky) => {
-      const d = await donGiao({ gia: giaMon, them: { customer_phone: sdtG, ...them } });
-      const c = d.id ? await chuyenCua(d.id) : null;
-      return { d, c, ky };
-    };
-    // tiền món 60.000 + thứ khác 150–200.000 (tổng hàng ≥ 100.000 nhưng món < 100.000) → KHÔNG gắn mã
-    await mocMa('S4G');
-    const g = await thu('gói', { package_buy: { package_id: goiS4 } }, 60000);
-    k('S4 mua GÓI 200.000 + món 60.000 (tổng hàng 260.000, món < ngưỡng) → KHÔNG gắn mã, phí khách trả đủ 25.000', g.d.r.status === 200 && !g.c?.ma_aha_id && g.d.tong === 285000, J([g.d.r.status, g.d.tong, g.c?.ma_aha_id, g.d.r.tho.slice(0, 120)]));
+    const the = (gia) => donGiao({ gia, them: { customer_phone: sdtG, membership_buy: { tier_id: hangS4, so_thang: 3 } } });
+    // tiền món 60.000 + thẻ 150.000 (tổng hàng 210.000 ≥ 100.000 nhưng món < ngưỡng) → KHÔNG gắn mã
     await mocMa('S4T');
-    const t = await thu('thẻ', { membership_buy: { tier_id: hangS4, so_thang: 3 } }, 60000);
-    k('S4 mua THẺ hội viên 150.000 + món 60.000 → KHÔNG gắn mã', t.d.r.status === 200 && !t.c?.ma_aha_id && t.d.tong === 235000, J([t.d.r.status, t.d.tong, t.c?.ma_aha_id, t.d.r.tho.slice(0, 120)]));
-    await mocMa('S4N');
-    const n = await thu('nạp', { goi_nap_id: napS4 }, 60000);
-    k('S4 mua GÓI NẠP 150.000 + món 60.000 → KHÔNG gắn mã', n.d.r.status === 200 && !n.c?.ma_aha_id && n.d.tong === 235000, J([n.d.r.status, n.d.tong, n.c?.ma_aha_id, n.d.r.tho.slice(0, 120)]));
-    // K5: luồng hợp lệ "mua gói rồi lấy hàng ngay" — món ≥ ngưỡng thì vẫn được mã (tiền món 120.000)
+    const t = await the(60000);
+    const ct = t.id ? await chuyenCua(t.id) : null;
+    k('S4 mua THẺ 150.000 + món 60.000 (tổng hàng 210.000, món < ngưỡng) → KHÔNG gắn mã, khách trả đủ 60.000 + 150.000 + 25.000', t.r.status === 200 && !ct?.ma_aha_id && t.tong === 235000, J([t.r.status, t.tong, ct?.ma_aha_id, t.r.tho.slice(0, 120)]));
+    // K5: luồng hợp lệ "mua thẻ rồi lấy hàng ngay" — món ≥ ngưỡng thì VẪN được mã
     await mocMa('S4K');
-    const kg = await thu('gói + món đủ', { package_buy: { package_id: goiS4 } }, 120000);
-    k('S4 đối chứng K5: mua gói 200.000 + món 120.000 (món ≥ ngưỡng) → VẪN gắn mã, tổng 120.000 + 200.000 + 25.000 − 5.000', kg.d.r.status === 200 && kg.c?.ma_aha_id > 0 && kg.d.tong === 340000, J([kg.d.r.status, kg.d.tong, kg.c?.ma_aha_id, kg.d.r.tho.slice(0, 120)]));
-    // ngưỡng đúng bằng: món 100.000 + gói → gắn mã (so ≥, không phải >)
+    const kg = await the(120000);
+    const ck = kg.id ? await chuyenCua(kg.id) : null;
+    k('S4 đối chứng K5: mua thẻ 150.000 + món 120.000 (món ≥ ngưỡng) → VẪN gắn mã, tổng 120.000 + 150.000 + 25.000 − 5.000 = 290.000', kg.r.status === 200 && ck?.ma_aha_id > 0 && kg.tong === 290000, J([kg.r.status, kg.tong, ck?.ma_aha_id, kg.r.tho.slice(0, 120)]));
+    // ngưỡng đúng bằng + thẻ → gắn mã (≥); ngay dưới 99.999 + thẻ → không
     await mocMa('S4E');
-    const eg = await thu('gói + món bằng ngưỡng', { package_buy: { package_id: goiS4 } }, 100000);
-    k('S4 món đúng 100.000 (bằng ngưỡng) + gói → gắn mã (≥)', eg.d.r.status === 200 && eg.c?.ma_aha_id > 0, J([eg.d.r.status, eg.d.tong, eg.c?.ma_aha_id]));
+    const eg = await the(100000);
+    const ce = eg.id ? await chuyenCua(eg.id) : null;
+    k('S4 món đúng 100.000 (bằng ngưỡng) + thẻ → gắn mã (≥)', eg.r.status === 200 && ce?.ma_aha_id > 0, J([eg.r.status, eg.tong, ce?.ma_aha_id]));
+    await mocMa('S4D');
+    const dg = await the(99999);
+    const cd = dg.id ? await chuyenCua(dg.id) : null;
+    k('S4 món 99.999 (ngay dưới ngưỡng) + thẻ → KHÔNG gắn mã', dg.r.status === 200 && !cd?.ma_aha_id, J([dg.r.status, dg.tong, cd?.ma_aha_id]));
   }
 
   // ═══ K5 · luồng hợp lệ không bị chặn ═══════════════════════════════════════
