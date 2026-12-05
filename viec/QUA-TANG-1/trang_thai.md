@@ -221,3 +221,57 @@ này để đột biến BV-NHAP-DIEU-KIEN / BV-NHAP-CHANGES bắt, không đế
   nạp) — khách trả 95.000 nhận 95.000 trong ví, không mất tiền. Chưa có ca thử riêng.
 - `kiem_tra_truoc_khi_giao.js` (LOAI_TINH_VAO_VI 7 → 8 loại) và `thu_DOISOAT1.js` (trần câu SQL 52 → 53): sửa danh sách trắng theo LUAT 6.7 / tiền lệ
   chat bàn 45 — chat soát xác nhận.
+
+## Soát độc lập — vòng 2 (05.12) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: vòng sửa 1 làm đúng phần lớn những gì đã ghi. Bài thử HEAD được 102/0. Bản trước vòng sửa (git archive 16643a69) được 91 đạt · 11 hỏng, khớp bang_chung_do mục 3. 19 đột biến mới mình tự chạy đều BẮT. `--day-du` được PASS 169 · FAIL 0 · CẢNH BÁO 1, dist khớp src. thu_DOISOAT1 được 135/0. Còn hai chỗ chưa đạt. (1) Lỗ lộ mã của vòng 1 chưa đóng thật: nhân viên vẫn lấy được mọi mã chưa nhập của cả quán, chỉ cần thêm một bước, trong khi chú thích và câu hỏi Q-S2 lại tả rủi ro nhỏ hơn thực tế. (2) Bài thử "đối chiếu" không khoá được điều nó sinh ra để khoá. Mình đã dựng một đột biến tính số đối chiếu từ chính bảng thẻ, và bài thử vẫn xanh 102/102.
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/gift-card.js:97-99, :105-115 + server/utils/giftCard.js:187-190, :196-201 — vá "in theo ngữ cảnh" chỉ là đổi tên khoá. Chỗ hở:
+   - `GET /api/pos/gift-card/don/:orderId` chỉ cần `authenticate`. Nó trả `id` và `order_id` (cột docThe, giftCard.js:187) của mọi thẻ trong đơn.
+   - Vì vậy bất kỳ nhân viên nào cũng làm được: duyệt orderId = 1..N bằng GET /don, rồi `POST /in { ids, order_id }` → nhận mã ĐẦY ĐỦ và `link_qr` của mọi thẻ chưa nhập. Gồm cả thẻ khách mua qua App, cả thẻ khách lẻ. `GET /khach/:phone` cũng trả `order_id` nên đi đường đó cũng được.
+   - Sau đó nhân viên nhập mã vào tài khoản App của mình. Đây đúng là kịch bản lỗi 1 vòng 1, chỉ thêm một lời gọi GET.
+   - Máy chủ không thể biết "đơn / khách đang mở trên màn". Vì vậy chú thích giftCard.js:193-194 ("không cho gõ id bất kỳ để lấy mã cả quán") và câu Q-S2 trong trang_thai.md ("nhân viên chỉ in được thẻ của ĐÚNG khách đang mở… còn: nhân viên mở hồ sơ một khách…") là khẳng định sai. Chủ quán sẽ quyết Q-S2 dựa trên mức rủi ro bị tả nhẹ đi: không cần mở màn nào, lấy được hàng loạt.
+   - Dấu vết cũng yếu. `in_boi` / `in_luc` chỉ giữ lần in GẦN NHẤT (056: "gần nhất"), lần in sau đè lên. App `da-mua` (server/routes/kh/giftCard.js:24-25) không cho khách thấy thẻ đã bị in.
+   - Ca M3 (thu_QUATANG1.js:593-599) chỉ thử "nêu sai ngữ cảnh → 409". Không có ca nào cho "dò ngữ cảnh đúng qua GET /don".
+   - Khuôn: K1 (khẳng định), K4 (đường song song GET /don, GET /khach), K3 (ca không đúng mối đe doạ). Mức: NẶNG (bảo mật / tiền).
+   - Q-S2 cần viết lại đúng rủi ro. Phương án chặn ở máy chủ cũng cần nêu, ví dụ: in lại (lan_in ≥ 1) chỉ chủ quán + PIN; thẻ mua qua App không in ở quầy; sổ in chỉ thêm và cho khách thấy "đã in n lần".
+2. cong_cu/thu_QUATANG1.js:511-535 (ca D1 "(soát vòng 1)" đối chiếu tiền THẬT / SỔ VÍ) + server/utils/giftCard.js:232-234 — bài thử đối chiếu không có ca nào để hai nguồn LỆCH nhau.
+   - Mình dựng đột biến tự đặt. Bản chép HEAD qua git archive vào scratchpad, sửa bằng /tmp/claude-0/s/956360064362/scratchpad/dotbien_tutham.py: thay `tien_don` bằng `SUM(khach_tra theo mua_luc)` và `vi_nhap` bằng `SUM(vao_tk theo nhap_luc)`, tức là tính lại từ chính bảng thẻ, đúng lỗi 5 vòng 1. Chạy `node cong_cu/thu_QUATANG1.js --may-chu …/dbtu/server` → **102 đạt · 0 hỏng (SỐNG)**.
+   - Ca "đối chiếu tiền THẬT" còn tự đồng bộ ngày đơn = ngày mua (`dat`, dòng 498-501).
+   - VS-DOI-CHIEU-DON và VS-DOI-CHIEU-VI chỉ đổi bộ lọc ngày / loại, nên không chứng minh số đọc từ nguồn khác.
+   - Cần ca: đơn gift có tiền mà dòng thẻ lệch, hoặc thẻ đã nhập mà không có dòng sổ ví → máy chủ trả số khác nhau và màn hiện "LỆCH".
+   - Khuôn K3. Mức: NHẸ (đối soát hiển thị, không chuyển tiền). Riêng trang_thai bảng Vòng sửa 1 ghi lỗi 5 "đã khoá" là chưa đúng (K1).
+3. client/src/components/DoiSoat.jsx:247-254 — phương trình "đầu kỳ + bán − nhập − hết hạn − huỷ = cuối kỳ" và phép so "Khớp / LỆCH" tính ở MÀN QUẦY. LUAT §2 quy định quy tắc tiền chỉ ở máy chủ, màn chỉ hiển thị. Nên để máy chủ trả `doi_chieu.khop_*`. Khuôn K6. Mức: NHẸ.
+
+NGHI NGỜ:
+- server/routes/backup.js:346-363 — `/tu-dong` (khoá `posk_…`, Apps Script mỗi đêm) xuất cùng tệp với `/export-all`, gồm `pos_gift_card` kèm mã đầy đủ chưa nhập, đưa sang Google Drive. trang_thai (Vòng sửa 1, dòng "nghi ngờ backup") chỉ dẫn :331 và :392 rồi kết luận "không lỗi", bỏ sót cửa thứ ba này (K4 / K1). Chủ quán giữ khoá nên chưa xếp là lỗi, nhưng nên ghi Phát hiện: mã gift lưu thô trong DB và trong bản sao lưu.
+- cong_cu/thu_QUATANG1.js:219 (B1 / Q3a thẻ KM cho khách lẻ) — lúc chạy ca này trần KM đang là 0. Đột biến BV-KM-CAN-KHACH vẫn bị chặn 400, chỉ khác mã (GIFT_KM_HET_LUOT). Ca bắt được nhờ so mã chứ không phải vì tiền lọt. Chưa có ca trần > 0 cho thấy bỏ cổng thì khách lẻ mua thẻ KM không giới hạn (mua_sdt NULL thì đếm luôn ra 0). Khuôn K3 "mỗi ca chỉ vi phạm đúng một phép".
+- K5: luồng khách lẻ (mua_sdt NULL) in phiếu theo `order_id` ở màn kết thúc. Theo code thì chạy: giftCard.js:199 dùng cột `order_id`, ManKetThuc.jsx:56 truyền `order.id`. Nhưng không có ca máy nào; ca M2 :600 dùng đơn của khách có SĐT. Đây là đúng bước thử tay E2(2). Nên thêm một ca "phải KHÔNG bị chặn".
+- Câu trong kiem_tra_truoc_khi_giao.js (7 → 8 loại) và thu_DOISOAT1 (52 → 53) vẫn chờ chat xác nhận như vòng 1 ghi.
+
+NGHIỆM THU: 9/11 mục có bằng chứng · mục thiếu:
+- A1 có (mục A + VS-BAT-CHUOI, BV-CHU-QUAN, BV-PIN, VS-HAN-THANG).
+- B1 có, nhưng cổng KM-cần-khách chỉ bắt qua mã lỗi (xem nghi ngờ).
+- B2, B3 có.
+- C1 có (ca đọc cũ tất định + BV-NHAP-DIEU-KIEN / BV-NHAP-CHANGES bắt).
+- C2, C3, D2 có.
+- D1 một phần: số đối soát khớp tay; phần đối chiếu nguồn khác chưa khoá (lỗi 2).
+- E1 thiếu: `/soat-bao-mat` và `node tu_chay/cong.js chay` chưa tới bước. Đột biến đối chiếu còn SỐNG (lỗi 2). Lỗi 1 chưa có ca.
+- E2 thiếu: thử tay của chủ quán chưa tới bước.
+
+CHƯA SOÁT ĐƯỢC:
+- `node tu_chay/cong.js chay`, `npm test` trọn (chỉ chạy `--day-du`), thu_HOPDONG_KH, thu_KHNAP1, thu_NDAPI1 sau vòng sửa.
+- 24 đột biến cũ (chỉ chạy 19 tên mới).
+- Gọi thử bằng tay chuỗi GET /don → POST /in với khoản nhân viên. Kết luận lỗi 1 dựa trên đọc code tại các dòng nêu trên.
+- Ba chỗ chỉ giao diện (DonApp.jsx:94, ViKhach.jsx:118, GiftCardKhach.jsx:24, :61) chỉ đọc JSX, không chạy.
+- Chưa đối chiếu được 056 không có trên main: người gác chặn `git ls-tree`, và không có origin/main.
+- Chưa đo trên Turso thật.
+
+BÀI HỌC:
+- KHOÁ: cửa trả bí mật mang tiền không thể "buộc ngữ cảnh màn hình" ở máy chủ khi chính máy chủ trả ngữ cảnh đó (id, order_id) cho mọi nhân viên. Phép kiểm phải theo người gọi hoặc vai trò, hoặc lần in, chứ không theo tham số client gửi. Bài thử bảo mật phải có ca kẻ tấn công dùng ĐÚNG các cửa đọc sẵn có.
+- NGUYÊN TẮC: bài thử của một phép "đối chiếu" phải có ca hai nguồn lệch nhau, và đột biến "tính lại từ cùng nguồn" phải đỏ. Không thế thì đối chiếu là phép tự đúng.
+- NGUYÊN TẮC: trả lời một nghi ngờ kiểu "không lỗi" thì grep MỌI cửa cùng loại (ở đây có 3 cửa xuất sao lưu, mới dẫn 2).
+```
