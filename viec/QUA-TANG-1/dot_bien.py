@@ -76,6 +76,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_quatang1_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  shutil.copy(os.path.join(GOC, 'HOP_DONG_API_KH.md'), tmp)   # ca D2 hợp đồng đọc <may-chu>/../HOP_DONG_API_KH.md
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for f, goc, moi, n in thay:
