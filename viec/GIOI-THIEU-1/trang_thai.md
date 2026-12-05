@@ -62,3 +62,53 @@ Xem `ke_hoach.md` mục 8 (Q1–Q4) — mỗi câu đã có đề xuất của m
 - 4b `HoSoKhach.jsx`: dòng 🤝 chỉ xem (mã khi công tắc bật · được giới thiệu bởi tên (SĐT che giữa) · đã giới thiệu n người); không có gì thì ẩn dòng.
 - 4c `DoiSoat.jsx` khối voucher: "Voucher giới thiệu: đã phát · đã dùng (giảm …)".
 - `(cd client && npm run build)` → dist mới.
+
+### Bộ kiểm sau giao diện
+- `node kiem_tra_truoc_khi_giao.js --day-du` lần 1: PASS 168 · FAIL 1 — `thu_GIAODIEN5.js` E1b: emoji trong tiêu đề `GioiThieu.jsx` (luật kho: tiêu đề dùng
+  icon lucide) → đổi sang `<Handshake className="ic" />`, build lại. Lần 2: **PASS 169 · FAIL 0 · CẢNH BÁO 1**.
+- Dựng thử 4a + 4b bằng Playwright (dữ liệu giả, thư mục nháp — không vào kho): chủ quán thấy nút Lưu; quản lý: ô khoá, không nút Lưu, dòng "Chỉ chủ quán đổi";
+  dòng hồ sơ hiện "Mã giới thiệu: K7QM2XPA · Được giới thiệu bởi: Chị Lan (0901…234) · Đã giới thiệu: 3 người". 4c chưa dựng thử.
+
+## Soát bảo mật
+Subagent độc lập (lời nhắc lệnh soat-bao-mat của kho), diff `530cc746^..932b4b0e`. **Trước lọc 5 · sau lọc 0.**
+- Dò / liệt kê mã giới thiệu 8 ký tự — 2/10: `crypto.randomInt`, 31^8 tổ hợp; cửa xác minh trả GIỐNG NHAU dù mã đúng hay sai; mã chỉ đọc khi hồ sơ vừa tạo
+  sau OTP → mỗi lần thử tốn một SĐT mới + một OTP thật.
+- Tự mời / vòng mời ăn voucher — 2/10: chặn `nguoi.phone === sdt`; khách mới thật (`!t.trung` + `coDonChuaHuy`); thưởng cần đơn tiền thật > 0 trừ quà + có món;
+  trần / tháng. Lạm dụng cần SIM + tiền thật — rủi ro nghiệp vụ đã thiết kế.
+- Đua phát hai lần — 1/10: `ON CONFLICT(duoc_moi) DO NOTHING` + `changes`; `UPDATE … AND don_id IS NULL` + `changes === 1`, đếm trần sau, cùng giao dịch ghi.
+- Khách A đọc của B qua `/toi` — 1/10: `/toi` sau `xacThucKhach`, dùng `req.khach.phone` từ token.
+- Lộ SĐT người giới thiệu ở hồ sơ quầy — 2/10: route nhân viên (`authenticate`), nhân viên vốn tra được SĐT khách; App KH không có đường đọc SĐT người khác.
+- Đã xét thêm, không thấy vấn đề: cổng chủ quán trong settings trước mọi ghi; SQL tham số hoá; giá trị voucher từ mẫu máy chủ; `pos_gioi_thieu` trong
+  `BANG_KHONG_KHOI_PHUC`.
+- Người soát CHƯA KIỂM: chỉ đọc code; chưa đọc thân `phatVoucher` (có sẵn, không đổi); không xét `client/src` (kiểm quyền phía máy khách không tính).
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Soát lần 1 (/ra-soat, subagent độc lập, diff `530cc746^..932b4b0e`) — KHÔNG ĐẠT
+Báo cáo (chép ý chính, đủ từng mục):
+- LỖI 1 `gioiThieu.js` DON_DAU — K3/K5 đột biến SỐNG: bỏ vế tài khoản (`balance_amount` + `parent_balance_amount`) → bài vẫn 43·0 (thiếu ca đơn đầu trả bằng tiền
+  nạp thật).
+- LỖI 2 `gioiThieu.js` DON_DAU — K3 đột biến SỐNG: bỏ `payment_status = 'paid'` → 43·0 (B2l dùng tiền mặt 0 nên vế tiền thật đã chặn — che vế "thu đủ").
+- LỖI 3 `gioiThieu.js` DON_DAU — LUAT §2 "một quy tắc một hàm": chép công thức `tienTraDon` sang SQL và chép LỆCH (không trừ phí giao, không trần total) →
+  món trả trọn bằng voucher / quà, tiền mặt chỉ bằng phí giao vẫn được tính "tiền thật > 0".
+- LỖI 4 `ke_hoach.md` Phát hiện sai: E8 không canh `nang_cap/` — thật ra `thu_SAOLUU2.js` D2c đã canh.
+- LỖI 5 kế hoạch hứa ca "mã ≥ 17 ký tự" và "App A không thấy số của B" (LUAT §4) — bài thử chưa có.
+- LỖI 6 (nhẹ) voucher cảm ơn phát từ đơn QUẦY ghi `nguoi: 'app_kh'`.
+- NGHI NGỜ: đơn nạp + món giá 0; "chỉ gift card" (grep gift trong server/ = 0); trần tháng khi hai bạn của cùng người chốt cùng lúc sát trần chưa có ca;
+  4a công tắc hiện bật khi mẫu đã tắt.
+- NGHIỆM THU 7/9 — thiếu E1 (npm test sau vá, --day-du, cong.js, soát bảo mật chưa ghi), E2 (thử tay chưa có mục).
+- ĐƠN GIẢN: docCaiDat 6 câu đọc; câu đếm thưởng tháng viết hai lần; GET sinh mã (ghi trong lệnh đọc) nên ghi rõ chủ ý; chưa có quy tắc đối soát CẦN XEM.
+
+### Vòng sửa 1
+| Lỗi | Sửa | Ca · đột biến |
+|---|---|---|
+| 1 | — (code đúng, thiếu ca) | B2o đơn đầu trả trọn bằng tiền nạp thật → thưởng 1 · VS-bo-tai-khoan-khoi-tien-that |
+| 2 | — (code đúng, thiếu ca) | B2p đơn partial (tài khoản 10.000 + nợ 11.000) → chưa chốt · VS-bo-da-thu-du |
+| 3 | `gioiThieu.js` laDonDau: đọc đơn (completed + paid + co_mon) rồi gọi hàm chung `tienTinhDiem({ ...o, tien_hang_diem: null })` = ĐÚNG `tienTraDon` (diemThat.js — `tien_hang_diem == null` trả thẳng tienTraDon). `diemThat.js` ngoài Phạm vi (người gác chặn xuất thêm `tienTraDon`) nên dùng hàm đã xuất. Chốt = UPDATE `don_id IS NULL` + changes, cùng giao dịch ghi (khoá từ câu đầu) | B2q món trả trọn bằng quà, tiền mặt chỉ bằng phí giao → chưa chốt · VS-tinh-phi-giao (đưa đúng lỗi cũ trở lại); VS-tien-that-tinh-qua, VS-bo-dieu-kien-co-mon dời neo |
+| 4 | `ke_hoach.md` Phát hiện gạch + ghi đúng | — (hồ sơ) |
+| 5 | — | B1k mã 17 ký tự (CSDL có đúng chuỗi đó) → bỏ qua; 16 → khớp · VS-ma-dai-khong-chan, VS-ma-dai-chan-16; C1d khách B gọi /toi kèm SĐT A → số của B · VS-toi-theo-tham-so |
+| 6 | voucher cảm ơn không ghi người phát (như ưu đãi khách mới signup-codes.js) | — (nhẹ) |
+| nghi 4a | `GioiThieu.jsx`: bật mà mẫu đã chọn tắt / xoá → dòng đỏ "Đang KHÔNG chạy…" (dựng thử Playwright: hiện đúng) | CHƯA KIỂM tự động (giao diện) |
+| đơn giản | `demThuongThang` — MỘT câu đếm cho chốt thưởng + /toi; chú thích "GET sinh mã là chủ ý". docCaiDat 6 câu đọc nhỏ GIỮ — chưa đo, không tối ưu sớm (LUAT §1.3) | VS-tran-khong-theo-thang dời neo vào hàm chung |
+- Bài: `thu_GIOITHIEU1.js` 48 đạt · 0 hỏng (43 → 48: B1k, B2o, B2p, B2q, C1d).
+- Đột biến sau vòng 1: `python3 viec/GIOI-THIEU-1/dot_bien.py` → đối chứng 48·0, **36/36 bị bắt** (30 cũ, 5 dời neo + 6 mới: VS-bo-tai-khoan-khoi-tien-that, VS-tinh-phi-giao, VS-bo-da-thu-du, VS-ma-dai-khong-chan, VS-ma-dai-chan-16, VS-toi-theo-tham-so).

@@ -160,6 +160,6 @@ nếu `thu_HOPDONG_KH.js` đòi (chạy để biết).
 
 ## Phát hiện
 - `claude/DUYET_TRUOC_10122026.md` phiếu trích không có trong kho.
-- E8 (`kiem_tra_truoc_khi_giao.js:388-397`) chỉ soi `CREATE TABLE` trong `database.js` — bảng tạo ở `server/nang_cap/` thiếu trong `BACKUP_TABLES` sẽ không bị bắt.
-  Đề xuất KHOÁ (việc sau / phiếu HOC): mở rộng E8 sang `server/nang_cap/*.js`; chưa làm vì có thể đỏ ngay ở bảng cũ — cần rà trước.
+- ~~E8 chỉ soi `database.js` — bảng ở `server/nang_cap/` thiếu trong `BACKUP_TABLES` sẽ không bị bắt.~~ **SAI (soát vòng 1, 05.12):** `cong_cu/thu_SAOLUU2.js`
+  D2c (`bangThieu`, đọc `server/nang_cap/**`) đã canh, và chạy trong `npm test`. Không cần phiếu mở rộng E8. Ca M3 của việc này canh thêm `BANG_KHONG_KHOI_PHUC`.
 - `registrations.js` `DAU_VET_KHACH` (`:23-35`) không có bảng mới: người giới thiệu chưa từng giao dịch mà bị xoá thì dòng quan hệ mồ côi (không tiền). File ngoài Phạm vi.

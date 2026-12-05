@@ -1,6 +1,6 @@
 # GIOI-THIEU-1 — bằng chứng đỏ (05.12.2026)
 
-SỐ CA cong_cu/thu_GIOITHIEU1.js: 43
+SỐ CA cong_cu/thu_GIOITHIEU1.js: 48
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
 
@@ -50,3 +50,12 @@ SỐ CA cong_cu/thu_ANHMON2.js: 26
 == cong_cu/thu_ANHMON2.js trên server/ GỐC ea3f0db1 (thoát 1)
   ✗ E6 câu trả KHÔNG chứa pin_code / … (GIOI-THIEU-1 thêm gioi_thieu)  — sdt,ten,ngay_tao,xung_ho,dia_chi
   25 đạt · 1 hỏng
+
+## Soát vòng 1 (05.12) — thêm B1k, B2o, B2p, B2q, C1d (43 → 48 ca). Chạy lại trên gốc (cổng A16):
+## python3 viec/GIOI-THIEU-1/chay_goc.py cong_cu/thu_GIOITHIEU1.js → 2 đạt · 24 hỏng (thêm ✗ C1d; B1k nằm trong khối B1, B2o/B2p/B2q trong khối B2 — hai khối
+## sập ngay trên gốc: "no such column: ma_gioi_thieu" / "no such table: pos_gioi_thieu").
+  ✗ C1d khách B gọi /toi (kèm SĐT của A trong tham số) → số của B (da_moi 0, mã của B), không phải của A  — {}
+  ✗ B1 (bài sập giữa chừng)  — Cannot read properties of undefined (reading 'toLowerCase')
+  ✗ B2 (bài sập giữa chừng)  — SQLITE_ERROR: no such table: pos_gioi_thieu
+  2 đạt · 24 hỏng
+## Lỗi cũ của chính bản vá (SQL chép công thức tiền thật, không trừ phí giao) — đột biến VS-tinh-phi-giao đưa đúng lỗi đó trở lại → ✗ B2q (bị bắt).

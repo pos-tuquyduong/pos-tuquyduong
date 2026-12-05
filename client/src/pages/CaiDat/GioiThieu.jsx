@@ -38,6 +38,8 @@ export default function GioiThieu() {
     </select>
   );
   const dong = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 };
+  const mauBat = (k) => ds.some((m) => String(m.id) === f[k] && m.bat);
+  const ngung = f.bat && ds.length > 0 && !(mauBat('mauMoi') && mauBat('mauThuong'));   // máy chủ coi như TẮT (gioiThieu.js docCaiDat)
   return (
     <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--vien)' }}>
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Handshake className="ic" size="1em" /> Giới thiệu bạn bè</div>
@@ -45,6 +47,11 @@ export default function GioiThieu() {
         <input type="checkbox" checked={f.bat} disabled={!isAdmin} onChange={doi('bat')} />
         <span>Bật giới thiệu bạn bè qua App</span>
       </label>
+      {ngung && (
+        <p style={{ color: 'var(--do)', fontSize: 13, margin: '0 0 8px' }}>
+          Đang KHÔNG chạy: mẫu voucher đã chọn bị tắt hoặc đã xoá — chọn mẫu đang bật rồi Lưu.
+        </p>
+      )}
       <div style={dong}>
         <label htmlFor="gt-mau-moi">Voucher cho <b>người được mời</b> (nhận khi đăng ký App lần đầu):</label>
         {chon('gt-mau-moi', 'mauMoi')}
