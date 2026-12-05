@@ -50,3 +50,9 @@ có
 ## Chat POS bàn 46 bổ sung (05.12.2026 18:40, theo chat cài trạm in)
 - A1b Bộ cài, ngay sau khi lưu khoa.txt, **thử đọc lại + giải khoá đúng cách khay đọc** (cùng biểu thức — một vị từ, K4); không đọc được → báo
   "CAI KHONG THANH CONG - khoa khong doc lai duoc", xoá khoa.txt, thoát mã ≠ 0 (không báo "Xong").
+
+## Kết quả đo trên máy thật (05.12.2026 18:45, Windows 10 Pro 19045, PowerShell 5.1)
+- `Get-Content khoa.txt -Raw | ConvertTo-SecureString` → "Input string was not in a correct format" — KỂ CẢ sau khi đã ghi lại tệp bằng `Set-Content … -NoNewline`
+  ⇒ đừng chỉ dựa vào sửa đầu GHI; đầu ĐỌC phải `.Trim()` (A1 giữ cả hai).
+- `(Get-Content khoa.txt -Raw).Trim() | ConvertTo-SecureString` → giải ra đúng 48 ký tự `tram_…`. Đã vá tay khay.ps1 dòng 15 bằng `.Trim()` + khởi động lại Windows
+  → khay XANH "Tram in dang chay" (18:47). Bản vá code phải khớp đúng chữ này để lần cài sau trạm chép khay.ps1 mới không mất sửa.
