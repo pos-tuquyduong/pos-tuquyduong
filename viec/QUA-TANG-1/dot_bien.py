@@ -18,6 +18,7 @@ GC, RG, KG = 'server/utils/giftCard.js', 'server/routes/gift-card.js', 'server/r
 O, VK, TT, GC2 = 'server/routes/orders.js', 'server/utils/viKhach.js', 'server/routes/thanh-toan.js', 'server/utils/giuCho.js'
 W = 'server/routes/wallets.js'
 TI, PG = 'client/src/pages/BanHang/tinh.js', 'client/src/components/phieuGiftCard.js'
+GK = 'client/src/components/GiftCardKhach.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -93,9 +94,9 @@ DOT_BIEN = [
    r'✗ M3 \(soát vòng 1\) in KHÔNG nêu ngữ cảnh'),
   ('BV-IN-BOI', [(GC, '[nguoi, luc, id, orderId || sdt, luc, chuQuanPin', '[null, luc, id, orderId || sdt, luc, chuQuanPin', 1)], r'✗ M2 \(soát vòng 2\) NHÂN VIÊN in lần đầu'),
   # ── Soát vòng 2 (05.12): quyền in theo NGƯỜI GỌI; đối chiếu đọc nguồn KHÁC bảng thẻ, phép so ở máy chủ ──
-  ('BV-IN-NGUOI-BAN', [(GC, '(? = 1 OR (lan_in = 0 AND order_id IN (SELECT id FROM pos_orders WHERE created_by = ?)))', '(? = 1 OR (lan_in = 0 AND ? IS NOT NULL))', 1)],
+  ('BV-IN-NGUOI-BAN', [(GC, '(? = 1 OR ${IN_LAN_DAU})', '(? = 1 OR (lan_in = 0 AND ? IS NOT NULL))', 1)],
    r'✗ M3 \(soát vòng 2\) nhân viên KHÔNG bán đơn'),
-  ('VS-IN-LAN-DAU', [(GC, 'OR (lan_in = 0 AND order_id IN (SELECT id', 'OR (order_id IN (SELECT id', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
+  ('VS-IN-LAN-DAU', [(GC, '`(lan_in = 0 AND ${NGUOI_BAN} = ?)`', '`(${NGUOI_BAN} = ?)`', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
   ('BV-IN-CHU-QUAN', [(RG, "if (coPin && req.user.role !== 'owner')", 'if (false)', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
   ('BV-IN-PIN', [(RG, '    if (coPin && !(await quaPin(req, res))) return undefined;\n', '', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
   ('VS-DOI-CHIEU-TU-THAM', [(GC, "(SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) FROM pos_orders o WHERE ${sqlDonGift('o')}\n        AND DATE(o.created_at) BETWEEN ? AND ?) AS tien_don",
@@ -106,6 +107,18 @@ DOT_BIEN = [
    r'✗ D1 \(soát vòng 2\) kỳ 2025-03'),
   ('VS-KHOP-TIEN', [(GC, "khop_tien: n('tien_don') === kq.ban.khach_tra", 'khop_tien: true', 1)], r'✗ D1 \(soát vòng 2\) dòng thẻ lệch tiền đơn'),
   ('VS-KHOP-VI', [(GC, "khop_vi: n('vi_nhap') === kq.da_nhap.vao_tk", 'khop_vi: true', 1)], r'✗ D1 \(soát vòng 2\) kỳ 2025-03'),
+  # ── Vòng sửa 4 (chủ quán Q-S4): kết quả đơn không mã; người bán = người TẠO phiên; đơn App không ai; màn theo cờ in_lan_dau ──
+  ('BV-KET-QUA-MA', [(O, '    let soGift = 0;', '    let soGift = 0, theGiftDB = null;', 1),
+                     (O, '        soGift = (await giftCard.taoThe(', '        soGift = (theGiftDB = await giftCard.taoThe(', 1),
+                     (O, '        so_gift_card: soGift,', '        so_gift_card: soGift, gift_card: theGiftDB,', 1)], r'✗ B1 \(vòng sửa 4\) kết quả POST /orders'),
+  ('BV-NGUOI-TAO-PHIEN', [(GC, 'CASE WHEN p.id IS NULL THEN o.created_by WHEN EXISTS (SELECT 1 FROM pos_don_app a WHERE a.phien_id = p.id) THEN NULL ELSE p.nguoi_tao END',
+                           'o.created_by', 1)], r'✗ M3 \(vòng sửa 4\) phiên CK nhân viên TẠO'),
+  ('VS-NGUOI-XAC-NHAN', [(GC, 'ELSE p.nguoi_tao END', 'ELSE COALESCE(p.nguoi_xac_nhan, p.nguoi_tao) END', 1)], r'✗ M3 \(vòng sửa 4\) phiên CK nhân viên TẠO'),
+  ('BV-DON-APP', [(GC, 'WHEN EXISTS (SELECT 1 FROM pos_don_app a WHERE a.phien_id = p.id) THEN NULL ', '', 1)], r'✗ M3 \(vòng sửa 4\) đơn App: người gọi trùng tên'),
+  ('VS-CO-IN-LAN-DAU', [(GC, 'CASE WHEN ${IN_LAN_DAU} THEN 1 ELSE 0 END', 'CASE WHEN (lan_in = 0 OR ? IS NULL) THEN 1 ELSE 0 END', 1)],
+   r'✗ M3 \(vòng sửa 4\) danh sách báo in_lan_dau'),
+  ('BV-CO-NGUOI-XEM', [(RG, 'G.theCuaDon(req.params.orderId, req.user.username)', 'G.theCuaDon(req.params.orderId)', 1)], r'✗ M3 \(vòng sửa 4\) danh sách báo in_lan_dau'),
+  ('VS-NUT-IN', [(GK, "t.in_lan_dau === 1 && <button", "t.lan_in === 0 && <button", 1)], r'✗ M3 \(vòng sửa 4\) màn gift card'),
 ]
 
 BAI = 'thu_QUATANG1.js'

@@ -673,6 +673,9 @@ async function main() {
     const xApp = pApp ? await goi('POST', `/pos/thanh-toan/phien/${pApp.id}/xac-nhan-tay`, { ly_do: 'Khách báo đã chuyển khoản' }, tkQl) : { status: 0, j: {} };
     const oApp = await donPhien(pApp), tAppDs = oApp ? await theCua(oApp) : [], [tApp] = tAppDs;
     const appQl = await inP(tApp?.id, { order_id: oApp }, tkQl), appChu = await inP(tApp?.id, { order_id: oApp });
+    const appMay = G.giaoDich && tApp ? await G.giaoDich((tx) => G.ghiLanIn(tx, [tApp.id], { orderId: oApp, nguoi: 'app_kh' })) : null;
+    k('M3 (vòng sửa 4) đơn App: người gọi trùng tên máy tạo phiên ("app_kh") cũng KHÔNG in lần đầu không PIN → GIFT_KHONG_IN_DUOC, lan_in 0',
+      appMay?.loi?.[1] === 'GIFT_KHONG_IN_DUOC' && await lanIn(tApp) === 0, JSON.stringify(appMay?.loi || appMay));
     const appPin = await inP(tApp?.id, { order_id: oApp, pin: PIN });
     k('M3 (vòng sửa 4) đơn App (QR, quản lý xác nhận tay): quản lý in → 409; chủ quán KHÔNG PIN → 409 (không lộ mã); chủ quán + PIN → 200 mã đầy đủ',
       la(xApp, 200) && !coMa(xApp.j, tAppDs) && !!tApp && la(appQl, 409, 'GIFT_KHONG_IN_DUOC') && la(appChu, 409, 'GIFT_KHONG_IN_DUOC')
