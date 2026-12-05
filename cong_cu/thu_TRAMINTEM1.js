@@ -129,16 +129,23 @@ async function main() {
   const conCungServer = tepServer.filter((f) => /40x30|temRong|rongMm: ?40/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(GOC, f));
   ca('S3 server không có số cứng khổ tem 40 × 30', conCungServer.length === 0, conCungServer);
   const inPhieuJsx = doc('client', 'src', 'components', 'InPhieu.jsx');
-  ca('S4 InPhieu.jsx: tờ tem rộng theo t.rong, cao theo t.cao (không viết cứng)', /t\.rong/.test(inPhieuJsx) && /t\.cao/.test(inPhieuJsx) && /khoGiayTem/.test(inPhieuJsx));
-  ca('S5 VeTrang.jsx: khung tem = khổ cài × 8 chấm (docBoIn), trả thêm khe, @page theo viec.kho', (() => {
-    const v = doc('client', 'src', 'pages', 'TramIn', 'VeTrang.jsx');
-    return /docBoIn\(st\)\.tem/.test(v) && /khe/.test(v) && /taiLieuIn\(`Tem \$\{ma\}`, than, viec\.kho\)/.test(v) && !/'40x30'/.test(v);
-  })());
+  ca('S4 InPhieu.jsx: tờ tem rộng theo t.rong, cao theo t.cao trừ chừa mép (không viết cứng)', /width: `\$\{t\.rong\}mm`, height: `\$\{t\.cao - CHUA_MEP_TEM_MM\}mm`/.test(inPhieuJsx) && /const CHUA_MEP_TEM_MM = 0\.5;/.test(inPhieuJsx));
+  ca('S4b InPhieu.jsx: @page tem suy từ khổ cài (khoGiayTem), lề 0 cho tem — không còn bảng khổ cứng cho tem',
+    /size: \$\{KHO_GIAY\[kho\] \|\| khoGiayTem\(kho\) \|\| 'auto'\}; margin: \$\{khoGiayTem\(kho\) \? '0' : '2mm'\}/.test(inPhieuJsx) && /import \{ khoGiayTem \} from '\.\.\/utils\/inPhieu'/.test(inPhieuJsx));
+  const veTrang = doc('client', 'src', 'pages', 'TramIn', 'VeTrang.jsx');
+  ca('S5 VeTrang.jsx: khổ tem đọc từ docBoIn(st).tem (cài đặt đi cùng lệnh), @page theo viec.kho', /const khoTem = docBoIn\(st\)\.tem;/.test(veTrang) && /taiLieuIn\(`Tem \$\{ma\}`, than, viec\.kho\)/.test(veTrang) && !/'40x30'/.test(veTrang));
+  ca('S5b VeTrang.jsx: khung tem = rộng × 8 chấm, cao × 8 chấm (203 dpi), hằng 8', /rong: khoTem\.rong \* CHAM_MOI_MM, cao: khoTem\.cao \* CHAM_MOI_MM/.test(veTrang) && /const CHAM_MOI_MM = 8;/.test(veTrang));
+  ca('S5c VeTrang.jsx: khe (mm) đi từ khổ cài tới ve() → trạm (dungTaiLieu trả khe, ve() chuyển khe)', /khe: khoTem\.khe/.test(veTrang) && /\{ taiLieu, chon, rong, cao, khe \} = dungTaiLieu/.test(veTrang) && /h: r\.height, rong, cao, khe \}/.test(veTrang));
+  ca('S9 tram_in/ve.js chuyển khe của tờ sang ảnh gửi máy in', /khe: v\.khe/.test(doc('tram_in', 've.js')));
   const caiDat = doc('client', 'src', 'pages', 'InvoiceSettings.jsx');
-  ca('S6 Cài đặt hoá đơn: có ô rộng / cao / khe của tem, gọi kiemKhoTem trước khi lưu, hết KHO_TEM', /kiemKhoTem/.test(caiDat) && /KHO_TEM_HAN/.test(caiDat) && !/\bKHO_TEM\b/.test(caiDat), [/kiemKhoTem/.test(caiDat), /KHO_TEM_HAN/.test(caiDat), /\bKHO_TEM\b/.test(caiDat)]);
+  ca('S6 Cài đặt hoá đơn: hết KHO_TEM, kiểm khổ tem TRƯỚC khi gửi và dừng khi sai', !/\bKHO_TEM\b/.test(caiDat)
+    && /const loiKhoTem = boInDaNap \? kiemKhoTem\(boIn\.tem\) : null;/.test(caiDat) && /if \(loiKhoTem\) \{ baoLoi\("Chưa lưu được", loiKhoTem\); return; \}/.test(caiDat));
+  ca('S6b Cài đặt hoá đơn: tem có ba ô số rộng / cao / khe, giới hạn lấy từ KHO_TEM_HAN (min = đầu, max = cuối)',
+    /l === "tem" \? \(/.test(caiDat) && /O_KHO_TEM\.map/.test(caiDat) && /min=\{KHO_TEM_HAN\[k\]\[0\]\} max=\{KHO_TEM_HAN\[k\]\[1\]\}/.test(caiDat) && /\['rong', 'rộng'\], \['cao', 'cao'\], \['khe', 'khe'\]/.test(caiDat));
+  ca('S6c Cài đặt hoá đơn: lưu số (không lưu chuỗi) cho cả ba trường', /rong: Number\(boIn\.tem\.rong\), cao: Number\(boIn\.tem\.cao\), khe: Number\(boIn\.tem\.khe\)/.test(caiDat) && /saveConfig\(config, boInLuu,/.test(caiDat));
   const tramInJsx = doc('client', 'src', 'pages', 'TramIn', 'index.jsx');
   ca('S7 màn Trạm in: có dòng chỉ xem "sửa ở Cài đặt hoá đơn", KHÔNG có ô nhập khổ tem (một chỗ sửa duy nhất)',
-    /Khổ tem:/.test(tramInJsx) && /sửa ở <Link to="\/invoice-settings">Cài đặt hoá đơn<\/Link>/.test(tramInJsx) && !/KHO_TEM_HAN|kiemKhoTem|type="number"/.test(tramInJsx));
+    /Khổ tem: \{khoTem\.rong\} × \{khoTem\.cao\} mm · sửa ở <Link to="\/invoice-settings">Cài đặt hoá đơn<\/Link>/.test(tramInJsx) && !/KHO_TEM_HAN|kiemKhoTem|type="number"/.test(tramInJsx));
   ca('S8 inPhieu.js không còn xuất KHO_TEM (danh sách khổ tem cố định)', !/export const KHO_TEM\b/.test(doc('client', 'src', 'utils', 'inPhieu.js')));
 }
 
