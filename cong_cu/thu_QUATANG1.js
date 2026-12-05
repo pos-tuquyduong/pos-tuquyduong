@@ -526,6 +526,13 @@ async function main() {
     const qk = await goi('GET', `/pos/gift-card/khach/${kA2.sdt}`, undefined, tkNv);
     k('D2 / M3 quầy xem "Quà đã mua" của khách → 3 thẻ (id, trạng thái) cho màn hồ sơ khách', la(qk, 200) && (qk.j.data || []).length === 3
       && qk.j.data.every((x) => x.id && x.trang_thai), `${moTa(qk)} · ${JSON.stringify(qk.j)}`);
+    k('D2 / M3 danh sách ở quầy CHE mã (không trường ma; ma_the dạng XXXX-****-XXXX) — mã đầy đủ chỉ ra ở phiếu in', la(qk, 200)
+      && (qk.j.data || []).length > 0 && qk.j.data.every((x) => !('ma' in x) && /^[A-Z2-9]{4}-\*{4}-[A-Z2-9]{4}$/.test(x.ma_the)), JSON.stringify(qk.j.data));
+    const inP = (id) => goi('POST', '/pos/gift-card/in', { ids: [id] }, tkNv);
+    const in1 = await inP(t1?.id), in2 = await inP(t1?.id), inNhap = await inP(t2?.id);
+    k('M3 / Q4 in phiếu thẻ chưa nhập: lần 1 → lan_in 1 + mã đầy đủ; in lại → lan_in 2; thẻ đã nhập → 409 GIFT_KHONG_IN_DUOC', la(in1, 200)
+      && in1.j.data?.[0]?.lan_in === 1 && in1.j.data[0].ma_the === `${t1.ma.slice(0, 4)}-${t1.ma.slice(4, 8)}-${t1.ma.slice(8)}` && la(in2, 200)
+      && in2.j.data?.[0]?.lan_in === 2 && la(inNhap, 409, 'GIFT_KHONG_IN_DUOC'), `${moTa(in1)} / ${moTa(in2)} / ${moTa(inNhap)}`);
     const hd = fs.existsSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md')) ? fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8') : '';
     k('D2 hợp đồng: PHIEN_BAN 33, ba cửa gift-card trong bảng, dòng { loai: "gift" … }, loai gift_card', /^PHIEN_BAN: 33$/m.test(hd)
       && /`GET \/gift-card`/.test(hd) && /`GET \/gift-card\/da-mua`/.test(hd) && /`POST \/gift-card\/nhap`/.test(hd) && /loai: "gift", ma_menh_gia/.test(hd)
