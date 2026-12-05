@@ -25,10 +25,11 @@
 - Sự cố: công cụ Write cắt khoảng trắng cuối dòng trong chuỗi thay → `content.replace` không khớp `<button ` của Settings.jsx; đổi sang so theo
   từng dòng bỏ khoảng trắng cuối. Kết quả: 3 dòng `<button` / `className=…` mất khoảng trắng thừa cuối dòng (không đổi hành vi).
 - Bài thử lần đầu: ca K5 T2.3 / T2.4 / T3.6 đỏ LÂY trên gốc (ca trước đã xoá / đổi mật khẩu cùng tài khoản) → tách tài khoản riêng mỗi ca.
-- Ngân sách: code +59 / −28 dòng (≤ 120). Thử: thu_BAOMATPOS3 304 dòng + thu_BAOMATPOS1 ±4 → VƯỢT ~250 khoảng 55 dòng — do phần Câu 1 (Q1.x) và
-  phần màn (M1–M4) chat thêm vào lúc duyệt.
+- Ngân sách (đo lại sau vòng sửa 2, `git diff --numstat fbc3065e^ HEAD`): code +69 / −35 dòng (users.js 33/7, Settings.jsx 24/17, membership.js 9/9,
+  auth.js 2/2, kiem_tra 1/0) ≤ 120. Thử: thu_BAOMATPOS3 331 dòng + thu_BAOMATPOS1 4/4 → VƯỢT ~250 khoảng 85 dòng — do phần Câu 1 (Q1.x) và phần màn
+  (M1–M8) chat thêm lúc duyệt + hai vòng sửa của soát.
 
-## Chỗ vá → đột biến (viec/BAO-MAT-POS-3/dot_bien.py — 38 đột biến sau vòng sửa 1, đối chứng 36/0 xanh, BẮT 38/38)
+## Chỗ vá → đột biến (viec/BAO-MAT-POS-3/dot_bien.py — 40 đột biến sau vòng sửa 2, đối chứng 37/0 xanh, BẮT 40/40)
 | Chỗ vá | Đột biến |
 |---|---|
 | users.js POST / — chanQuanTri(role) | BV-TAO-QUAN-TRI |
@@ -45,7 +46,8 @@
 | Settings.jsx anNutTaiKhoan | BV-AN-NUT-HAM · VS-AN-NUT-SO-CHUOI · VS-AN-NUT-QUEN-CHU-QUAN |
 | Settings.jsx dòng bảng dùng anNut / bọc nút | BV-AN-NUT-DONG · BV-AN-NUT-BAT-TAT · BV-AN-NUT-DOI-MK · BV-AN-NUT-XOA |
 | Settings.jsx anNutSua + nút Sửa (vòng sửa 1) | BV-AN-SUA-HAM · VS-AN-SUA-CA-DONG-MINH · BV-AN-SUA-DONG |
-| Settings.jsx hộp chọn vai trò (vòng sửa 1) | BV-CHON-MANAGER · VS-CHON-OWNER-CHO-MOI-NGUOI |
+| Settings.jsx hộp chọn vai trò — vaiTroChonDuoc + dòng vẽ (vòng sửa 2; thay 2 đột biến vòng 1 neo vào cách viết cũ) | BV-CHON-HAM · VS-CHON-BO-VAI-DANG-LUU · VS-CHON-THEO-GIA-TRI-DANG-CHON |
+| users.js vaiTroQuanTri — owner cố định (vòng sửa 2) | VS-BO-OWNER-CO-DINH |
 
 ## Câu hỏi
 (đã trả lời ở phiếu 05.12 — giữ để đối chiếu)
@@ -60,8 +62,10 @@
 - Soát vòng 1 đếm lại theo NGHĨA (`grep -rnE "status\(500\)\.json\(\{[^}]*(err|error|e)\.message" server/routes`): 80 chỗ / 19 file ngoài Phạm vi —
   55 dạng `{ error: err.message }` (bảng ke_hoach.md mục 0) + 25 dạng `{ success: false, error: err.message }`: settings.js 11, packages.js 8,
   signup-codes.js 4, product-groups.js 2. Ba file trong Phạm vi: 0 chỗ.
-- `server/routes/auth.js` /login: 400 thiếu trường + 401 sai / bị khoá chưa có `code` — KHÔNG thêm: `cong_cu/thu_DANGNHAP2.js:208-224` (DANG-NHAP-2) cố ý
-  khoá "401 đăng nhập không code" (3 trường hợp trả thân GIỐNG HỆT nhau, quầy không nhầm sang lỗi phiên — CHECKLIST B1). Muốn đổi → phiếu riêng.
+- `server/routes/auth.js` /login chưa có `code` ở 401 và 400 — KHÔNG thêm, hai lý do khác nhau (sửa theo soát vòng 2):
+  · 401 sai mật khẩu / tên không có / tài khoản tắt: `cong_cu/thu_DANGNHAP2.js:208-224` (DANG-NHAP-2, ca E1–E3, E6) cố ý khoá "401 đăng nhập KHÔNG code"
+    (ba trường hợp trả thân GIỐNG HỆT nhau, không lộ tên nào có thật) — thêm vào thì phá luật đó. Muốn đổi → phiếu riêng.
+  · 400 thiếu tên / mật khẩu: không bài nào khoá vắng `code` (thu_DANGNHAP2.js:241 ca E9 chỉ so status). Để nguyên vì NGOÀI nghiệm thu A3 (A3 chỉ nói lỗi 500).
 - Dữ liệu thật (Turso): nếu chủ quán từng bật `manage_users` / `manage_permissions` cho `staff`, sau gộp MỌI staff là vai trò quản trị → quản lý không
   tạo / sửa / đặt lại / xoá staff được (đúng chữ A1, ca T1.3 / T1.3b khoá). Gieo mặc định staff = 0 (database.js). Chủ quán xem màn "Ai được làm gì" trước khi gộp.
 
@@ -111,3 +115,56 @@ BÀI HỌC:
 - Bài thử: M5 (anNutSua), M6 (nút Sửa bọc `!anSua`), M7 (hộp chọn vai trò) — đỏ trên gốc (bang_chung_do.txt). SỐ CA 36.
 - Đột biến thêm 7: BV-AN-NUT-DOI-MK · BV-AN-NUT-XOA (soát nêu thiếu đột biến riêng) · BV-AN-SUA-HAM · VS-AN-SUA-CA-DONG-MINH · BV-AN-SUA-DONG ·
   BV-CHON-MANAGER · VS-CHON-OWNER-CHO-MOI-NGUOI. Chạy đủ: đối chứng 36/0 xanh · TỔNG 38 · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+## Soát độc lập — vòng 2 (agent /ra-soat, nguyên văn phần kết luận)
+```
+KHÔNG ĐẠT. Chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví hay bảo mật. Phần máy chủ đúng phiếu. Còn một chỗ ở hộp chọn vai trò và ba chỗ hồ sơ.
+Đã tự chạy lại (HEAD 5d51b510): thu_BAOMATPOS3 36/0 · thu_BAOMATPOS1 70/0 · dot_bien --goc 7 đạt · 29 hỏng (M1–M7 đỏ trên gốc) · dot_bien đủ: đối chứng 36/0, BẮT 38/38.
+(a) Lỗi vòng 1: dòng Phát hiện nút Đổi mật khẩu ĐÃ SỬA · bốn tên đột biến cũ ĐÃ SỬA · đếm K4 theo nghĩa ĐÃ SỬA (80 chỗ; reports.js:100, :378 là lỗi 4xx cố ý) ·
+nút Sửa ĐÃ SỬA · hộp chọn vai trò ĐÃ SỬA nhưng điều kiện dựa sai biến · code /login KHÔNG thêm (đúng với 401, lý do chưa đúng với 400) · laMinh ĐÃ SỬA.
+
+LỖI TÌM ĐƯỢC:
+- client/src/pages/Settings.jsx:1778-1779 + cong_cu/thu_BAOMATPOS3.js:305-307 — hộp chọn vai trò xét `userForm.role` (giá trị đang chọn) thay cho `editingUser?.role` (vai trò hiện tại); M7 dò chuỗi nên khoá luôn cách viết sai — K1/K3 — NHẸ (chỉ giao diện). Hệ quả: quản lý tự sửa tên mình lỡ chọn Staff thì mục Manager biến mất, không chọn lại được.
+- viec/BAO-MAT-POS-3/trang_thai.md:28 — số ngân sách cũ (+59/−28 · 304 dòng; thật +68/−34 · 318) — K1 — NHẸ.
+- viec/BAO-MAT-POS-3/trang_thai.md:63 — lý do không thêm `code` cho /login 400 dẫn thu_DANGNHAP2.js:208-224, nhưng đoạn đó chỉ khoá 401; 400 chỉ có E9 (:241) so status — K1 — NHẸ.
+- viec/BAO-MAT-POS-3/trang_thai.md — chưa ghi kết quả `npm test --day-du` (A4) và thao tác thử tay trên điện thoại (LUAT §6.4); vòng 1 đã nêu — hồ sơ — NHẸ.
+
+NGHI NGỜ:
+- users.js:33 nên thêm 'owner' cố định vào vaiTroQuanTri; hiện dựa vào dòng gieo owner.manage_users = 1.
+- PUT /:id vế "vai trò mới là staff mang quyền": không có ca tách riêng (T1.6 bị cả hai vế chặn), đã ghi ở ke_hoach.md:85.
+- Dữ liệu Turso thật (staff mang manage_users / manage_permissions): đã ghi Phát hiện, chưa ai đối chiếu.
+- A3.6c (thu_BAOMATPOS1.js) bản mới vẫn xanh trên gốc; A3.6 đỏ trên gốc nên bài vẫn hợp luật §6.8. I1 xanh trên gốc vì --goc không đưa kiem_tra về gốc.
+
+NGHIỆM THU: 6/7 mục có bằng chứng (A1 · A2 · A3 · Câu 1 · Câu 2 · màn; A4 có bài đỏ trên gốc, ca K5, đột biến 38/38) · mục thiếu: A4 vế `npm test` / `--day-du` chưa ghi vào trang_thai.md.
+
+CHƯA SOÁT ĐƯỢC: npm test / --day-du (theo dặn không chạy); bảng pos_permissions thật trên Turso; màn thật trên điện thoại; câu báo baoLoiTu khi gặp 403; nội dung bundle chỉ kiểm qua grep.
+
+BÀI HỌC:
+- KHOÁ: bài thử hộp chọn hay nút trên màn phải gọi hàm vị từ được export (như M2/M5), không dò chuỗi biểu thức (M7 đang khoá luôn cách viết sai).
+- NGUYÊN TẮC (K1): một lý do trong hồ sơ dẫn file:dòng thì đoạn được dẫn phải phủ ĐỦ mọi trường hợp câu đó gộp (400 + 401), không chỉ một trường hợp.
+- NGUYÊN TẮC (K1): trong vòng sửa, các mục "còn thiếu" mà báo cáo soát trước đã nêu (npm test, thử tay) phải được làm hoặc trả lời từng mục, không chỉ sửa phần LỖI.
+```
+
+## Vòng sửa 2
+- Settings.jsx: hàm thuần `vaiTroChonDuoc(vai, laChuQuan, vaiDangLuu)`; hộp chọn vai trò vẽ từ hàm đó với `editingUser?.role` (vai trò ĐANG LƯU), bỏ ba `<option>` viết tay.
+  Bài M7 gọi thẳng hàm (5 bộ đầu vào), M8 khoá dòng vẽ dùng `editingUser?.role`. Build lại dist.
+- users.js `vaiTroQuanTri`: thêm 'owner' cố định (soát nghi ngờ) — M1 thêm ca tắt hai dòng quyền của owner rồi đọc GET /users.
+- Đột biến: bỏ BV-CHON-MANAGER, VS-CHON-OWNER-CHO-MOI-NGUOI (neo vào cách viết cũ); thêm BV-CHON-HAM · VS-CHON-BO-VAI-DANG-LUU · VS-CHON-THEO-GIA-TRI-DANG-CHON ·
+  VS-BO-OWNER-CO-DINH; sửa neo VS-CHI-THEO-QUYEN / VS-CHI-TEN-MANAGER theo vị từ mới. Chạy đủ: đối chứng 37/0 · TỔNG 40 · BẮT 40 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- Bằng chứng đỏ chạy lại trên gốc: 7 đạt · 30 hỏng (ca ✓ chỉ là K5 / đối chứng / I1). SỐ CA thu_BAOMATPOS3.js: 37.
+- Hồ sơ: ngân sách, lý do /login 400, kết quả bộ kiểm, thao tác thử tay — xem các mục dưới.
+
+## Bước 6 — bộ kiểm (sau vòng sửa 2, HEAD aa57795d, chạy MỘT MÌNH)
+- `npm test -- --day-du` → `ĐẾM: PASS 170 · FAIL 0 · CẢNH BÁO 1`, `✓ dist đã commit KHỚP với src hiện tại`, `✓ bài chạy thật cong_cu/thu_BAOMATPOS3.js xanh`.
+- Hai lần đỏ `thu_gia_lap.js → data/ không đổi (pos_thu.db)` (sau commit d58ef1d0 và sau aa57795d): giờ sửa `data/pos_thu.db` bị đổi đúng lúc phiên kết thúc
+  lượt trong khi bộ kiểm chạy nền → hook dừng của môi trường chạy `npm test` SONG SONG. Kiểm: chạy `node cong_cu/thu_BAOMATPOS3.js` một mình, giờ sửa
+  pos_thu.db không đổi (1796446442.896 trước = sau). Chạy lại một mình (không kết thúc lượt giữa chừng) → xanh cả hai lần. Không đụng bộ kiểm (K8).
+- `node cong_cu/thu_BAOMATPOS3.js` 37/0 · `node cong_cu/thu_BAOMATPOS1.js` 70/0 · `python3 viec/BAO-MAT-POS-3/dot_bien.py` đối chứng 37/0, BẮT 40/40.
+
+## Thử tay trên điện thoại (LUAT §6.4) — cho chủ quán
+1. Đăng nhập bằng tài khoản **quản lý** (đã được bật "Quản lý nhân viên") → Quản lý › Cài đặt › Nhân viên: ở dòng của chính mình chỉ còn nút **Sửa**; ở dòng
+   của quản lý khác và của chủ quán **không còn nút nào**; ở dòng nhân viên thường vẫn đủ 4 nút.
+2. Vẫn tài khoản quản lý: bấm **Thêm nhân viên** → hộp "Vai trò" chỉ có **Staff**. Bấm **Sửa** ở dòng của mình → hộp có Staff + Manager, đang chọn Manager;
+   đổi tên rồi Lưu → thành công.
+3. Đăng nhập **chủ quán** → cùng màn: ở dòng của mình không có Đổi mật khẩu / bật-tắt / Xoá (đổi mật khẩu mình ở mục "Đổi mật khẩu", cần mật khẩu cũ);
+   dòng quản lý đủ nút; hộp "Vai trò" đủ Staff / Manager / Owner.
