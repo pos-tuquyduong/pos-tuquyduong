@@ -130,6 +130,8 @@ async function main() {
   const vi = async (sdt) => { const w = await db.queryOne('SELECT balance, thuong, total_topup FROM pos_wallets WHERE phone = ?', [sdt]);
     return { so_du: Number(w?.balance || 0), thuong: Number(w?.thuong || 0), nap: Number(w?.total_topup || 0) }; };
   const theCua = (oid) => db.query('SELECT * FROM pos_gift_card WHERE order_id = ? ORDER BY id', [oid]).catch(() => []);
+  const maDau = async (r) => (r.j.order ? (await theCua(r.j.order.id))[0]?.ma : undefined);   // vòng sửa 4: kết quả đơn không còn mã — đọc ở bảng thẻ
+  const coMa = (j, ds) => ds.some((t) => t?.ma && JSON.stringify(j).includes(t.ma));
   const diemDon = (oid) => so('SELECT COALESCE(SUM(points), 0) AS n FROM pos_point_transactions WHERE order_id = ?', [oid]);
   let soSdt = 0;
   const khach = async (pin = '1357') => {
@@ -202,9 +204,11 @@ async function main() {
     const r = await ban(THUONG, 2, kA.sdt, 200000);
     const ds = r.j.order ? await theCua(r.j.order.id) : [];
     maA = ds.map((x) => x.ma);
-    k('B1 bán 2 thẻ 100.000 tiền mặt cho khách có SĐT → 200, tổng 200.000 (giá máy chủ), 2 mã thuộc người mua, kết quả trả mã', la(r, 200)
-      && r.j.order.total === 200000 && ds.length === 2 && ds.every((x) => x.mua_sdt === kA.sdt && x.vao_tk === 100000 && x.khach_tra === 100000)
-      && bang((r.j.order.gift_card || []).map((x) => x.ma).sort(), [...maA].sort()), `${moTa(r)} · ${JSON.stringify(ds)}`);
+    k('B1 bán 2 thẻ 100.000 tiền mặt cho khách có SĐT → 200, tổng 200.000 (giá máy chủ), 2 mã thuộc người mua', la(r, 200)
+      && r.j.order.total === 200000 && ds.length === 2 && ds.every((x) => x.mua_sdt === kA.sdt && x.vao_tk === 100000 && x.khach_tra === 100000),
+    `${moTa(r)} · ${JSON.stringify(ds)}`);
+    k('B1 (vòng sửa 4) kết quả POST /orders KHÔNG có mã (không trường gift_card, không chuỗi mã nào) — chỉ báo so_gift_card 2; mã đầy đủ chỉ ra ở POST /gift-card/in',
+      la(r, 200) && ds.length === 2 && r.j.order.so_gift_card === 2 && !('gift_card' in r.j.order) && !coMa(r.j, ds), JSON.stringify(r.j.order?.gift_card ?? r.j.order?.so_gift_card));
     k('B1 đơn mua gift: 0 điểm, không mã bill; ví người mua KHÔNG đổi lúc bán', (await diemDon(r.j.order?.id)) === 0 && !r.j.order?.signup_code
       && (await vi(kA.sdt)).so_du === 0, `${await diemDon(r.j.order?.id)} · ${r.j.order?.signup_code}`);
     const hanDung = (x) => x.het_han_nhap === new Date(Date.UTC(+x.mua_luc.slice(0, 4), +x.mua_luc.slice(5, 7) - 1 + 12, +x.mua_luc.slice(8, 10),
@@ -213,8 +217,8 @@ async function main() {
       JSON.stringify(ds.map((x) => [x.ma, x.mua_luc, x.het_han_nhap])));
     const le = await ban(THUONG, 1, null, 100000);
     const dsLe = le.j.order ? await theCua(le.j.order.id) : [];
-    k('B1 khách lẻ (không SĐT) mua thẻ thường → 200, mã không thuộc ai (mua_sdt NULL), kết quả trả mã để in', la(le, 200) && dsLe.length === 1
-      && dsLe[0].mua_sdt === null && le.j.order.gift_card?.[0]?.ma === dsLe[0].ma, `${moTa(le)} · ${JSON.stringify(dsLe)}`);
+    k('B1 khách lẻ (không SĐT) mua thẻ thường → 200, mã không thuộc ai (mua_sdt NULL); kết quả không mã, so_gift_card 1 (in qua POST /in)', la(le, 200)
+      && dsLe.length === 1 && dsLe[0].mua_sdt === null && le.j.order.so_gift_card === 1 && !coMa(le.j, dsLe), `${moTa(le)} · ${JSON.stringify(dsLe)}`);
     await caiDat({ han_thang: 12, km_toi_da_thang: 9 });   // soát vòng 2: trần CÒN suất — ca chỉ vi phạm đúng phép "thẻ KM cần khách"
     const kmLe = await ban(KM, 1, null, 95000);
     await caiDat({ han_thang: 12, km_toi_da_thang: 0 });
@@ -350,7 +354,7 @@ async function main() {
   await chay('C', async () => {
     const kB = await khach();
     const r = await ban(KM, 1, kA.sdt, 95000).then(async (x) => (x.status === 200 ? x : (await caiDat({ han_thang: 12, km_toi_da_thang: 9 }), ban(KM, 1, kA.sdt, 95000))));
-    const maKm = r.j.order?.gift_card?.[0]?.ma;
+    const maKm = await maDau(r);
     const n = await nhapApp(kB, maKm);
     const v = await vi(kB.sdt);
     const so1 = await db.queryOne("SELECT * FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'gift_card'", [kB.sdt]).catch(() => null);
@@ -420,19 +424,19 @@ async function main() {
     const kG = await khach();
     const sai1 = await nhapApp(kG, 'ABCD-EFGH-JKMN', '10.0.1.1');
     k('C1 sai mã → 404 GIFT_KHONG_CO', la(sai1, 404, 'GIFT_KHONG_CO'), moTa(sai1));
-    const rg = await ban(THUONG, 1, kA.sdt, 100000), maG = rg.j.order?.gift_card?.[0]?.ma;
+    const rg = await ban(THUONG, 1, kA.sdt, 100000), maG = await maDau(rg);
     for (let i = 0; i < 3; i++) await nhapApp(kG, 'ZZZZ-ZZZZ-ZZZ' + (i + 2), '10.0.1.1');
     const lan5 = await nhapApp(kG, maG, '10.0.1.1');
     k('C1 4 lần sai rồi lần 5 gõ ĐÚNG → 200 (giữ lượt trước khi so, lần đúng không bị chặn)', la(lan5, 200), moTa(lan5));
     // Nhập lại mã CỦA MÌNH (200 da_nhap_truoc) KHÔNG xoá đếm sai — không thì dò 4 lần, nhập lại mã cũ, dò tiếp mãi
-    const kR = await khach(), maR = (await ban(THUONG, 1, kA.sdt, 100000)).j.order?.gift_card?.[0]?.ma;
+    const kR = await khach(), maR = await maDau(await ban(THUONG, 1, kA.sdt, 100000));
     await nhapApp(kR, maR, '10.0.4.1');
     for (let i = 0; i < 4; i++) await nhapApp(kR, 'RRRR-RRRR-RRR' + (i + 2), '10.0.4.1');
     const lapR = await nhapApp(kR, maR, '10.0.4.1'), sai5 = await nhapApp(kR, 'RRRR-RRRR-RRR7', '10.0.4.1'), lan6R = await nhapApp(kR, 'RRRR-RRRR-RRR8', '10.0.4.1');
     k('C1 4 lần sai → nhập lại mã của mình 200 da_nhap_truoc → lần sai thứ 5 vẫn 404 → lần 6 429 (nhập lại không xoá đếm)', la(lapR, 200)
       && lapR.j.da_nhap_truoc === true && la(sai5, 404, 'GIFT_KHONG_CO') && la(lan6R, 429, 'QUA_NHIEU_LAN'), `${moTa(lapR)} / ${moTa(sai5)} / ${moTa(lan6R)}`);
     // Quầy quét QR phiếu in = link …/nhanqua?ma=<mã> → nhận như mã trần
-    const kL = await khach(), maL = (await ban(THUONG, 1, kA.sdt, 100000)).j.order?.gift_card?.[0]?.ma;
+    const kL = await khach(), maL = await maDau(await ban(THUONG, 1, kA.sdt, 100000));
     const qLink = await nhapQuay(kL.sdt, `https://tuquyduong.com/nhanqua?ma=${maL}`);
     k('C1 quầy quét link QR phiếu (https://tuquyduong.com/nhanqua?ma=<mã>) → 200 vao_tk 100.000', la(qLink, 200) && qLink.j.vao_tk === 100000
       && (await vi(kL.sdt)).so_du === 100000, `${moTa(qLink)} · ${maL}`);
@@ -637,6 +641,43 @@ async function main() {
     const inLe = await inP(tLe?.id, { order_id: rLe.j.order?.id });
     k('M2 / K5 (soát vòng 2) khách lẻ (không SĐT): người bán in phiếu theo đơn → 200, mã đầy đủ', la(rLe, 200) && la(inLe, 200)
       && inLe.j.data?.[0]?.ma_the === maDu(tLe), `${moTa(rLe)} / ${moTa(inLe)}`);
+    // Vòng sửa 4 (chủ quán Q-S4): người bán = người TẠO phiên thanh toán (không phải người xác nhận tay / chốt); đơn App → không nhân viên nào in lần đầu.
+    const giftThan = (sdt) => ({ customer_phone: sdt, customer_name: 'K', items: [], gift_card: { menh_gia_id: THUONG, so_luong: 1 } });
+    const donPhien = async (p) => (p ? (await db.queryOne('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [p.id]))?.order_id || 0 : 0);
+    const pQr = (await goi('POST', '/pos/thanh-toan/phien', { cach: 'payos', don: giftThan(kA2.sdt) }, tkNv)).j.phien;
+    if (pQr) await webhook(await db.queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [pQr.id]));
+    const oQr = await donPhien(pQr), [tQr] = oQr ? await theCua(oQr) : [];
+    const inQr = await inP(tQr?.id, { order_id: oQr }, tkNv);
+    k('M2 / K5 (vòng sửa 4) nhân viên bán QR → tiền về (webhook) → nhân viên in lần đầu theo đơn → 200, mã đầy đủ', !!tQr && la(inQr, 200)
+      && inQr.j.data?.[0]?.ma_the === maDu(tQr), `${pQr ? 'phiên ' + pQr.id : 'không tạo được phiên'} / ${moTa(inQr)}`);
+    const pTm = (await goi('POST', '/pos/thanh-toan/phien', { cach: 'tien_mat', don: giftThan(kA2.sdt) }, tkNv)).j.phien;
+    const chTm = pTm ? await goi('POST', `/pos/thanh-toan/phien/${pTm.id}/chot`, { cash_received: 100000 }, tkNv) : { status: 0, j: {} };
+    const tTm = chTm.j.order ? await theCua(chTm.j.order.id) : [];
+    k('M2 (vòng sửa 4) kết quả CHỐT PHIÊN (tiền mặt) KHÔNG có mã — chỉ so_gift_card 1', la(chTm, 200) && tTm.length === 1 && chTm.j.order.so_gift_card === 1
+      && !('gift_card' in chTm.j.order) && !coMa(chTm.j, tTm), `${moTa(chTm)} · ${JSON.stringify(chTm.j.order?.gift_card ?? chTm.j.order?.so_gift_card)}`);
+    const pCk = (await goi('POST', '/pos/thanh-toan/phien', { cach: 'ck_tay', don: giftThan(kA2.sdt) }, tkNv)).j.phien;
+    const xCk = pCk ? await goi('POST', `/pos/thanh-toan/phien/${pCk.id}/xac-nhan-tay`, { ly_do: 'Khách chuyển khoản mua thẻ' }, tkQl) : { status: 0, j: {} };
+    const oCk = xCk.j.order?.id || 0, tCkDs = oCk ? await theCua(oCk) : [], [tCk] = tCkDs;
+    k('M2 (vòng sửa 4) kết quả XÁC NHẬN TAY KHÔNG có mã — chỉ so_gift_card 1', la(xCk, 200) && tCkDs.length === 1 && xCk.j.order.so_gift_card === 1
+      && !('gift_card' in xCk.j.order) && !coMa(xCk.j, tCkDs), `${moTa(xCk)} · ${JSON.stringify(xCk.j.order?.gift_card ?? xCk.j.order?.so_gift_card)}`);
+    const xemNv = await goi('GET', `/pos/gift-card/don/${oCk}`, undefined, tkNv), xemQl = await goi('GET', `/pos/gift-card/don/${oCk}`, undefined, tkQl);
+    const xemChu = await goi('GET', `/pos/gift-card/don/${oCk}`, undefined, tkChu);
+    k('M3 (vòng sửa 4) danh sách báo in_lan_dau theo NGƯỜI XEM: nhân viên tạo phiên 1; quản lý xác nhận tay 0; chủ quán (không bán) 0 → màn hiện "In (PIN)"',
+      xemNv.j.data?.[0]?.in_lan_dau === 1 && xemQl.j.data?.[0]?.in_lan_dau === 0 && xemChu.j.data?.[0]?.in_lan_dau === 0,
+      `${JSON.stringify(xemNv.j.data?.[0]?.in_lan_dau)} / ${JSON.stringify(xemQl.j.data?.[0]?.in_lan_dau)} / ${JSON.stringify(xemChu.j.data?.[0]?.in_lan_dau)}`);
+    const ckQl = await inP(tCk?.id, { order_id: oCk }, tkQl), ckNv = await inP(tCk?.id, { order_id: oCk }, tkNv);
+    k('M3 (vòng sửa 4) phiên CK nhân viên TẠO, quản lý XÁC NHẬN TAY: quản lý in → 409 GIFT_KHONG_IN_DUOC, không lộ mã; nhân viên tạo phiên in lần đầu → 200',
+      !!tCk && la(ckQl, 409, 'GIFT_KHONG_IN_DUOC') && !coMa(ckQl.j, tCkDs) && la(ckNv, 200) && ckNv.j.data?.[0]?.ma_the === maDu(tCk),
+      `${moTa(ckQl)} / ${moTa(ckNv)}`);
+    const kApp = await khach(), dApp = await dat1(kApp, gio([gift(THUONG)])), pApp = dApp.j.ma_don ? await phienCua(dApp.j.ma_don) : null;
+    const xApp = pApp ? await goi('POST', `/pos/thanh-toan/phien/${pApp.id}/xac-nhan-tay`, { ly_do: 'Khách báo đã chuyển khoản' }, tkQl) : { status: 0, j: {} };
+    const oApp = await donPhien(pApp), tAppDs = oApp ? await theCua(oApp) : [], [tApp] = tAppDs;
+    const appQl = await inP(tApp?.id, { order_id: oApp }, tkQl), appChu = await inP(tApp?.id, { order_id: oApp });
+    const appPin = await inP(tApp?.id, { order_id: oApp, pin: PIN });
+    k('M3 (vòng sửa 4) đơn App (QR, quản lý xác nhận tay): quản lý in → 409; chủ quán KHÔNG PIN → 409 (không lộ mã); chủ quán + PIN → 200 mã đầy đủ',
+      la(xApp, 200) && !coMa(xApp.j, tAppDs) && !!tApp && la(appQl, 409, 'GIFT_KHONG_IN_DUOC') && la(appChu, 409, 'GIFT_KHONG_IN_DUOC')
+      && !coMa([appQl.j, appChu.j], tAppDs) && la(appPin, 200) && appPin.j.data?.[0]?.ma_the === maDu(tApp),
+      `${moTa(dApp)} / ${moTa(xApp)} / ${moTa(appQl)} / ${moTa(appChu)} / ${moTa(appPin)}`);
     const hd = fs.existsSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md')) ? fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8') : '';
     k('D2 hợp đồng: PHIEN_BAN 33, ba cửa gift-card trong bảng, dòng { loai: "gift" … }, loai gift_card', /^PHIEN_BAN: 33$/m.test(hd)
       && /`GET \/gift-card`/.test(hd) && /`GET \/gift-card\/da-mua`/.test(hd) && /`POST \/gift-card\/nhap`/.test(hd) && /loai: "gift", ma_menh_gia/.test(hd)

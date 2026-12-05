@@ -382,3 +382,9 @@ BÀI HỌC:
   Bài học, dòng HEAD ĐÃ KIỂM — làm sau vòng sửa 4.
 - CHƯA KIỂM bằng máy: nhãn Đơn App (`co_gift`), nhãn sổ ví "Gift card", ẩn ô nhập mã theo quyền, nút In / In lại trên màn — chỉ đọc JSX; chưa chụp màn hình
   thật (người gác chặn biến bí mật cần để chạy máy chủ đầy đủ); chưa đo trên Turso.
+
+## Đối chiếu bản chụp — vòng sửa 4 (05.12, /lam-viec QUA-TANG-1 tiep)
+HEAD = dcba9e28 · FETCH_HEAD = dcba9e28 (bằng nhau, không kéo)
+- dcba9e28 PHIEU: QUA-TANG-1 — chat ban 46: duyet vong sua 4 Q-S4, tra loi Q-S1..Q-S3, MAU DA DUYET
+- 59066b0a QUA-TANG-1: trang thai — soat vong 3 (KHONG DAT, loi nang con lai) — dung, cau hoi Q-S4
+- 1da81080 QUA-TANG-1: trang thai + bang chung — vong sua 2 (108 ca, dot bien 51/51, Q-S2 viet lai)
