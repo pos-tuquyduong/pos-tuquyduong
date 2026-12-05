@@ -145,3 +145,79 @@ lúc đó quaCuaKhach đã trả null → nhánh không với tới. Giữ để
   tổng lẻ đồng thì đơn App vốn đã hỏng `GIA_DA_DOI` trước VI-QUA-2; báo giá dùng CÙNG `ct.total` với `tong`. Không đổi; ghi CHƯA KIỂM (không có ca giảm %).
 - NGHI NGỜ giỏ món + nạp, ca khả dụng = tổng ± 1, Math.max(0, …): ghi CHƯA KIỂM ở báo cáo 7 mục. Gợi ý "đơn giản" (đọc ví một lần, chỉ tính ở
   /gio/bao-gia) không làm: giữ một vị từ + một đối tượng `bao` chung cho GIA_DA_DOI (thu_KHMUA1 P5 so khoá theo báo giá sống).
+
+## Bài học (bước 11)
+
+### Sự cố gom được
+1. Stop hook đỏ 3 bài cũ (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) vì kho NÔNG — `git log cbbb809..HEAD` "bad revision"; sau `--unshallow` xanh.
+2. Hai lần sửa bài thử trước khi xanh — bài đoán luồng chưa đọc code: B11c dựng `qua_amount` NULL (cột NOT NULL DEFAULT 0, nang_cap/061:20);
+   B9f đặt `vi_qr` khi ví đủ tiền (giuCho.js chặn `CACH_KHONG_KHOP`).
+3. Tự soát trước /ra-soat bắt: khối `quaKhiTru` chen GIỮA chú thích và thân `donKhongDungQua`; chú thích "Gọi ở ĐÚNG hai chỗ" thành sai khi thêm chỗ gọi thứ ba.
+4. /ra-soat (ĐẠT) bắt 3 lỗi nhẹ: chú thích `luc` nói rộng hơn code; ca "báo giá không ghi" (B10b) xanh cả trên gốc mà không có đột biến làm nó đỏ;
+   neo đột biến `✗ B2` thiếu dấu cách.
+5. Người gác chặn 5 lệnh (đều do cách viết lệnh, không do nội dung): biến `$D` làm đích ghi (B-DICHCHU); `python3 - <<EOF` + lệnh khác (B-PHANTICH);
+   `grep -v "^ *$"` (B-PHANTICH, `$"…"`); `grep -rn … .` đọc tới `.replit` (B-BIMAT-CHU); chạy bài thử chứa chữ SECRET khi chưa commit (B-BIMAT-CHU).
+6. Vượt ngân sách bài thử: thu_VIQUA2.js 321 dòng / ~150 (khung dựng máy chủ + payOS giả ~120 dòng chép khuôn thu_KHMUA1). Code ~30 dòng / ~60.
+
+### Xếp ngăn
+- (1) **KHOÁ** — ngoài Phạm vi (bài cũ + khung). Đề xuất: bài thử dùng `git log <sha>..HEAD` (thu_BH2.js, thu_SAOLUUDEM1.js, thu_NDAPI1.js) gọi
+  `git rev-parse --is-shallow-repository` trước; `true` → báo ĐỎ với lời "kho nông — chạy git fetch --unshallow origin <nhánh>" thay vì lỗi git trần.
+  Ca đỏ: chạy bài trong bản sao `git clone --depth 1`. Cần `## Bài thử cũ sửa` (bài cũ đổi vẫn xanh trên gốc) — gom vào phiếu HOC sau.
+- (2) **BỎ** — đã có ở K1 ("tên bảng, cột, script… tra trong code") và K5 (liệt kê luồng trước khi viết ca); lần này bắt được ở lượt chạy đầu, không tốn vòng soát.
+- (3) **NGUYÊN TẮC** — K1 bổ sung (ngoài Phạm vi — đề xuất cho KHUON_LOI.md, mục K1 dòng TU-CHAY-6): "Thêm chỗ gọi mới cho hàm có chú thích LIỆT KÊ chỗ
+  gọi ('gọi ở ĐÚNG hai chỗ', 'Dùng ở …') → grep tên hàm trong chú thích, sửa cùng commit. Chèn hàm mới: đặt TRÊN khối chú thích của hàm kề, không
+  chen giữa. Đã gây: VI-QUA-2 donKhongDungQua / khaDungVi."
+- (4a) **BỎ** — chú thích `luc` là một lần nói quá; K1 TU-CHAY-6 đã có ("Chú thích trong code cũng là khẳng định").
+- (4b) **KHOÁ** — ngoài Phạm vi (`tu_chay/cong.js`, khung đóng băng tới khai trương — làm sau). Đề xuất: phép A18 đòi mỗi ca thử có tên trong
+  `bang_chung_do.txt` mà XANH trên gốc (vd `✓ B10b`) phải được ít nhất một đột biến trong `dot_bien.py` dùng làm mẫu bắt. Ca đỏ: dot_bien.py VI-QUA-2
+  bản trước vòng sửa 1 (không có `✗ B10b `).
+- (4c) **KHOÁ** — ngoài Phạm vi (`tu_chay/cong.js` A17). Đề xuất: mẫu `r'✗ <mã>'` của đột biến phải kết thúc bằng dấu cách hoặc `\b`. Ca đỏ: `r'✗ B2'`.
+- (5) **BỎ** — người gác chặn đúng luật đã ghi trong skill (lệnh script đứng một mình, đích ghi viết thẳng, commit trước khi chạy bài có chữ bí mật);
+  làm lại theo hướng dẫn ngay, không tốn kết quả.
+- (6) **BỎ** — ngân sách thử không tính khung dựng máy chủ dùng chung; đề xuất (ghi chú cho chat soạn phiếu): việc /api/kh có đặt đơn thật ước ~300 dòng thử.
+
+### Dọn (11.3)
+- Không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này thêm phép kiểm làm thay. KHUON_LOI.md không đổi (không vượt `khuon_loi_toi_da`).
+
+## Báo cáo 7 mục
+
+VIỆC:        VI-QUA-2 — /api/kh báo phần trả bằng Quà chào mừng (báo giá + đơn) để App hiện dòng "Trả bằng Quà chào mừng"
+ĐÃ SỬA:      server/utils/viKhach.js:54-56 — hàm chung `quaKhiTru(quaVi, soTru)` (quà trừ trước); chú thích donKhongDungQua (:58-60) thêm chỗ đọc thứ ba
+             server/routes/wallets.js:10,72,126 — ghiVi gọi `quaKhiTru` thay `Math.min` cùng giá trị; chú thích khaDungVi
+             server/utils/donApp.js:38-40,245-252 (hàm ở :248-252) — `quaDungDuoc` (min quà còn hạn với phần tài khoản giữ = min(khả dụng, tổng); thẻ / nạp → 0; chỉ đọc)
+             server/utils/donApp.js:290 — báo giá `qua_chao_mung_dung_duoc`; :319,323 traDon `tra_qua_chao_mung`; :529-531 chiTietDon `tra_qua_chao_mung`
+             HOP_DONG_API_KH.md — PHIEN_BAN 35 (tạm), 3 dòng bảng cửa, khối máy đọc (`phien_ban` + 3 `tra`), "Ghi chú v35", nhật ký v35
+             kiem_tra_truoc_khi_giao.js:525 — đăng ký thu_VIQUA2.js (chỉ THÊM)
+BÀI THỬ:     cong_cu/thu_VIQUA2.js trên gốc → ĐỎ 2 đạt · 32 hỏng (mọi ca có trường mới; xanh B10b, B13c là ca bất biến); sau vá → XANH 34 · 0.
+             Đột biến viec/VI-QUA-2/dot_bien.py: 14/14 BẮT, đối chứng thu_VIQUA1 60·0, thu_VIQUA2 34·0. thu_HOPDONG_KH.js 146·0.
+             npm test -- --day-du ở HEAD: PASS 170 · FAIL 0 · CẢNH BÁO 1 (cũ: packages.js:196, ngoài Phạm vi).
+             Nghiệm thu đếm đủ:
+             - A1 báo giá: B1/B1b (không quà → 0), B2–B5b (có quà, ngay dưới / bằng / ngay trên tổng), B7/B7b (hết hạn, đúng mốc → 0), B8/B8b/B15
+               (thẻ / nạp / món + thẻ → 0), B9–B9f (ví ít hơn tổng, phần đang giữ), B10/B10b (không ghi gì; đột biến VS-BAO-GIA-CHOT-HET-HAN); cùng hàm
+               trừ ví: VS-QUA-KHI-TRU đỏ CẢ thu_VIQUA2 B2 lẫn thu_VIQUA1 B2a.
+             - A2 đơn: B2–B5b + B13 (POST /don = GET /don/:ma = qua_amount), B9b (vi_qr chưa có đơn thật → 0), B9c (QR về → đúng số), B11/B11b/B11c
+               (không quà / QR thuần / xem theo mã bill → 0), B11d (gửi lại cùng khoá → cùng số), B12 (huỷ giữ số), B17 (duyệt hoàn giữ số).
+             - A3 hợp đồng: HOP_DONG_API_KH.md v35 + thu_HOPDONG_KH.js 146·0.
+             - A4: thu_VIQUA2.js đỏ trên gốc (bang_chung_do.txt, SỐ CA 34); ca biên B3/B4/B5; thẻ / nạp B8/B8b; số báo giá = số đơn thật trừ khi đặt `vi`
+               (caDatVi mọi ca B2–B5b, B12a, B13a/b, B17a); khách A không đọc đơn B → 404 KHONG_THAY_DON (B14 — chat duyệt Q2 thay 403); hai đơn liên
+               tiếp B13 (tổng quà = quà gốc); đột biến + đối chứng 14/14; npm test, --day-du xanh; cong.js chay (dòng dưới); bài canh hợp đồng xanh.
+ĐÃ RÀ K4:    grep "bao:" donApp.js → 1 chỗ dựng báo giá (GIA_DA_DOI dùng lại cùng đối tượng, 2 chỗ); grep "traDon(" → 4 chỗ gọi, cùng một hàm;
+             grep "Math.min(quaVi" server/ → 1 chỗ (ghiVi), đã đổi sang quaKhiTru; grep "qua_amount" orders.js → chỉ INSERT, không UPDATE (huỷ / hoàn giữ số);
+             dsDon (GET /don) cố ý không thêm (ngoài nghiệm thu, ghi ở Ghi chú v35).
+CHƯA KIỂM:   - Tổng lẻ đồng (giảm %) / giỏ có mã, voucher, phí giao: không có ca so số báo giá với phiên (cùng `ct.total` với `tong`; tổng lẻ thì đơn App vốn đã
+               GIA_DA_DOI trước việc này).
+             - Giỏ trộn món + nạp: không có ca (chỉ món + thẻ B15).
+             - Ngưỡng "khả dụng = tổng ± 1": chỉ có ca khả dụng < tổng (B9, B9f) và = 0 (B9d).
+             - `Math.max(0, khaDungVi)` trong quaDungDuoc: không có đột biến — khả dụng âm chỉ khi quà đã hết hạn, lúc đó quaCuaKhach trả null.
+             - Đơn quầy có ví mẹ: `tra_qua_chao_mung` gồm quà ví mẹ (Q4 — chat duyệt, ghi ở Ghi chú v35) — không có ca thử.
+             - Turso thật: báo giá đọc thêm 1–3 câu (cả trong POST /don) — độ trễ chưa đo. Máy không thử trên điện thoại / App thật.
+GIT:         f822045a VI-QUA-2: bao cao soat vong 1 (DAT) + vong sua 1
+             bc4a0074 VI-QUA-2: soat vong 1 — dot bien VS-BAO-GIA-CHOT-HET-HAN, neo B2a (14/14)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 1 · BỎ 4 — chi tiết ở ## Bài học (đều là đề xuất ngoài Phạm vi, máy không tự làm)
+
+## Cổng (bước 11.4)
+- `npm test -- --day-du` ở HEAD f822045a: PASS 170 · FAIL 0 · CẢNH BÁO 1 (cũ: packages.js:196).
+- `node tu_chay/cong.js chay . 7086f19d^ HEAD viec/VI-QUA-2`:
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: f822045a
