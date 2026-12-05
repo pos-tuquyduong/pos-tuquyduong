@@ -62,4 +62,10 @@ Bài thêm N4, N5 (Nhận hàng dòng g có chip: xem trước "1,125 g", gửi 
 == cong_cu/thu_KHODONVI2.js: thoát 1 — KHO-DON-VI-2: 14 đạt · 100 hỏng (phần B1 / B3d / B2 SẬP trên gốc nên tổng ít hơn 127)
 Ba bài cũ (KHODONVI1, KHOMON1, KHOSUALOAT2) không đổi ở vòng 2 — số mục trên giữ.
 Trên HEAD: npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1; đột biến 54 / 54 BẮT.
-SỐ CA cong_cu/thu_KHODONVI2.js: 127
+(cũ, thay bởi mục dưới) số ca thu_KHODONVI2 sau vòng sửa 2: 127
+
+═══ Chạy lại sau VÒNG SỬA 4 (lần soát cuối chỉ còn lỗi nhẹ — luật 6.5) — dot_bien.py --cay-goc e9fc48b --bai cong_cu/thu_KHODONVI2.js ═══
+N4 tách N4a (xem trước theo g) / N4b (ghi chú); B4c dùng dòng đúng dạng máy chủ ("1,234 g" = chữ ô hiện lại khi rời ô).
+== cong_cu/thu_KHODONVI2.js: thoát 1 — KHO-DON-VI-2: 14 đạt · 101 hỏng (phần màn SẬP trên gốc nên tổng ít hơn 128)
+Trên HEAD: npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1; đột biến 54 / 54 BẮT.
+SỐ CA cong_cu/thu_KHODONVI2.js: 128
