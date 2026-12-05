@@ -63,7 +63,8 @@ async function main() {
   let ve = null;
   try { ve = dung(path.join(SRC, 'pages', 'ManKhach', 'ManChonVoucher.jsx')); } catch (e) { k('T14 dựng được ManChonVoucher.jsx để vẽ thử', false, e.message.slice(0, 160)); }
   if (ve) {
-    const cv = { mon: [{ ten: 'Hồng Tân Sinh', so_luong: 2, thanh_tien: 50000 }], tam_tinh: 50000, tong: 45000, giam: [{ ten: 'Voucher giảm 5.000đ', tien: 5000 }],
+    const cv = { mon: [{ ten: 'Hồng Tân Sinh', so_luong: 2, thanh_tien: 50000 }], tam_tinh: 50000, tong: 44000,   // tổng máy chủ CỐ Ý khác 50.000 − 5.000: màn tự trừ thì đỏ
+      giam: [{ ten: 'Voucher giảm 5.000đ', tien: 5000 }],
       ten_khach: null, the: [{ id: 11, mo_ta: 'Giảm 5.000đ · HSD 04/01/2027', chon: true, loi: null }, { id: 12, mo_ta: 'Giảm 10% · HSD 04/01/2027', chon: false, loi: 'Mỗi đơn chỉ dùng một voucher giảm %' },
         { id: 13, mo_ta: 'Giảm 20% · HSD 04/01/2027', chon: false, loi: null }], so_chon: 1, toi_da: 2, cho_cham: true };
     const h = ve({ cv, onCham: () => {} });
@@ -72,8 +73,8 @@ async function main() {
     k('T14a thẻ đang chọn nổi rõ (lớp mk-vc-chon + dấu ✓), thẻ chưa chọn không', /class="[^"]*mk-vc-chon[^"]*"[^>]*>[^]*?✓[^]*?Giảm 5\.000đ/.test(nut[0] || '') && !/mk-vc-chon/.test((nut[1] || '') + (nut[2] || '')), nut.join(' | ').slice(0, 300));
     k('T14b "đã chọn 1 / 2" + tiêu đề "Voucher của bạn"', /đã chọn 1 \/ 2/.test(h) && /Voucher của bạn/.test(h), h.slice(0, 200));
     k('T14c thẻ máy chủ báo hỏng: hiện lý do (lớp mk-vc-loi)', /mk-vc-loi[^>]*>Mỗi đơn chỉ dùng một voucher giảm %/.test(nut[1] || ''), (nut[1] || '').slice(0, 200));
-    k('T14d bên phải: món, Tạm tính, dòng giảm, "Tạm tính sau giảm" = số máy chủ (45.000đ)', /2 × Hồng Tân Sinh/.test(h) && /Tạm tính<\/span><span>50\.000đ/.test(h)
-      && /Voucher giảm 5\.000đ<\/span><span>−5\.000đ/.test(h) && /Tạm tính sau giảm<\/span><span[^>]*>45\.000đ/.test(h), h.slice(-400));
+    k('T14d bên phải: món, Tạm tính, dòng giảm, "Tạm tính sau giảm" = ĐÚNG số máy chủ (44.000đ — không tự trừ)', /2 × Hồng Tân Sinh/.test(h) && /Tạm tính<\/span><span>50\.000đ/.test(h)
+      && /Voucher giảm 5\.000đ<\/span><span>−5\.000đ/.test(h) && /Tạm tính sau giảm<\/span><span[^>]*>44\.000đ/.test(h), h.slice(-400));
     k('T14e không nút thu, không QR', !/thanh toán|QR|Thu tiền/i.test(h.replace(/Tạm tính sau giảm/, '')));
     const day = ve({ cv: { ...cv, the: cv.the.map((t, i) => ({ ...t, chon: i < 2, loi: null })), so_chon: 2 }, onCham: () => {} });
     const nutDay = day.match(/<button[^>]*>/g) || [];

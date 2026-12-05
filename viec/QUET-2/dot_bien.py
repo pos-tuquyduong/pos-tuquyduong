@@ -4,10 +4,9 @@
     python3 viec/QUET-2/dot_bien.py --liet-ke      (chỉ in danh sách)
     python3 viec/QUET-2/dot_bien.py --help
 
-Khuôn viec/VOUCHER-2/dot_bien.py: chép server/ + cong_cu/gia_lap ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi
-chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_QUET2.js với `--may-chu <bản sao>/server`.
+Khuôn viec/VOUCHER-2/dot_bien.py: chép server/ + client/src + cong_cu/gia_lap ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi
+chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy cong_cu/thu_QUET2.js với `--may-chu <bản sao>/server` (giao diện: thu_QUET2b.js với `--client <bản sao>/client/src`).
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG. Không đụng server/ thật.
-Giao diện (quầy / màn khách) chờ mẫu chủ quán — đột biến phần đó thêm ở đợt sau.
 """
 import os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -15,8 +14,10 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 M, RM = 'server/utils/manKhach.js', 'server/routes/man-khach.js'
+TJ, BM, CV = 'client/src/pages/BanHang/tinh.js', 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/ManKhach/ManChonVoucher.jsx'
+CD = 'client/src/pages/CaiDat/ManKhach.jsx'
 
-# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗[, bài: 'MC' máy chủ (mặc định) | 'GD' giao diện])
 DOT_BIEN = [
   # ── A1: chế độ chon_voucher, không lộ mã / SĐT ──
   ('BV-Q2-CHE-DO', [(M, '  if (!S || !S.ds.length) return goc;\n', '  return goc;\n', 1)], r'✗ T1 '),
@@ -50,9 +51,21 @@ DOT_BIEN = [
   ('VS-Q2-NHIP-CHAM', [(M, 'if (bayMs() - truoc < NHIP_CHAM_MS) return', 'if (bayMs() - truoc < 0) return', 1)], r'✗ T16 '),
   ('BV-Q2-CONG-QUAY', [(RM, "router.post('/quay/gio', authenticate, bao(", "router.post('/quay/gio', bao(", 1)], r'✗ T11 '),
   ('BV-Q2-CONG-MAN', [(RM, "router.post('/voucher', canKhoaMan, bao(", "router.post('/voucher', (req, _r, n) => { req.manKhach = { id: 0, quay_id: '' }; n(); }, bao(", 1)], r'✗ T11 '),
+  # ── giao diện (thu_QUET2b.js, --client <bản sao>/client/src) ──
+  ('BV-Q2-GD-BAO-GIO-NAP', [(TJ, 'if (qr || !khach?.phone || !gio.length || layGoiNap(gio)) return null;', 'if (qr || !khach?.phone || !gio.length) return null;', 1)], r'✗ T13a ', 'GD'),
+  ('VS-Q2-GD-BAO-GIO-QR', [(TJ, 'if (qr || !khach?.phone || !gio.length || layGoiNap(gio)) return null;', 'if (!khach?.phone || !gio.length || layGoiNap(gio)) return null;', 1)], r'✗ T13a ', 'GD'),
+  ('VS-Q2-GD-LAN-BANG', [(TJ, '!(Number(kq.lan) > lanDaBiet)', '!(Number(kq.lan) >= lanDaBiet)', 1)], r'✗ T12a ', 'GD'),
+  ('BV-Q2-GD-LAN', [(TJ, ' || !(Number(kq.lan) > lanDaBiet)) return null;', ') return null;', 1)], r'✗ T12a ', 'GD'),
+  ('BV-Q2-GD-VE-NULL', [(CV, "export default function ManChonVoucher({ cv, onCham, dang = null, bao = '' }) {\n", "export default function ManChonVoucher({ cv, onCham, dang = null, bao = '' }) {\n  return null;\n", 1)], r'✗ T14 ', 'GD'),
+  ('VS-Q2-GD-DAY-TAT-HET', [(CV, 'disabled={!t.chon && day}', 'disabled={day}', 1)], r'✗ T14f ', 'GD'),
+  ('VS-Q2-GD-TAT-VAN-CHAM', [(CV, '    return cv.cho_cham\n', '    return true\n', 1)], r'✗ T14g ', 'GD'),
+  ('VS-Q2-GD-TU-TRU', [(CV, '{vnd(cv.tong)}', '{vnd(cv.tam_tinh - (cv.giam || []).reduce((s, g) => s + g.tien, 0))}', 1)], r'✗ T14d ', 'GD'),
+  ('BV-Q2-GD-CHOT', [(BM, "        const c = await manKhach.chotVoucher(vcChon);\n", "        const c = {};\n", 1)], r'✗ N3 ', 'GD'),
+  ('BV-Q2-GD-CONG-TAC', [(CD, ", man_khach_chon_voucher: choChon ? '1' : '0' } });", " } });", 1)], r'✗ N7 ', 'GD'),
+  ('VS-Q2-GD-CONG-TAC-MAC-DINH', [(CD, "s.man_khach_chon_voucher !== '0'", "s.man_khach_chon_voucher === '1'", 1)], r'✗ N7 ', 'GD'),
 ]
 
-BAI = 'thu_QUET2.js'
+BAI = {'MC': 'thu_QUET2.js', 'GD': 'thu_QUET2b.js'}
 TONG = r'\d+ đạt · \d+ hỏng'
 
 
@@ -61,6 +74,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_quet2_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules', '*.db'))
   shutil.copytree(os.path.join(GOC, 'cong_cu', 'gia_lap'), os.path.join(tmp, 'cong_cu', 'gia_lap'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
@@ -73,17 +87,18 @@ def ban_sao(thay):
   return tmp, None
 
 
-def chay_bai(tmp):
-  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI), '--may-chu', os.path.join(tmp, 'server')], cwd=GOC, capture_output=True, text=True, timeout=400)
+def chay_bai(tmp, bai='MC'):
+  co = ['--may-chu', os.path.join(tmp, 'server')] if bai == 'MC' else ['--client', os.path.join(tmp, 'client', 'src')]
+  r = subprocess.run(['node', os.path.join(GOC, 'cong_cu', BAI[bai])] + co, cwd=GOC, capture_output=True, text=True, timeout=400)
   return r, re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
 
 
-def chay(ten, thay, mau):
+def chay(ten, thay, mau, bai='MC'):
   tmp, loi = ban_sao(thay)
   try:
     if loi:
       return ten, 'HỎNG', loi
-    r, ra = chay_bai(tmp)
+    r, ra = chay_bai(tmp, bai)
     hong = [l.strip() for l in ra.splitlines() if '✗' in l]
     if not re.search(TONG, ra):
       return ten, 'LẠC', 'bài sập (không in dòng tổng): ' + (ra.strip().splitlines()[-1][:160] if ra.strip() else '')
@@ -97,10 +112,10 @@ def chay(ten, thay, mau):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-def doi_chung():
+def doi_chung(bai):
   tmp, _ = ban_sao([])
   try:
-    r, ra = chay_bai(tmp)
+    r, ra = chay_bai(tmp, bai)
     m = re.search(r'(\d+) đạt · (\d+) hỏng', ra)
     return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
   finally:
@@ -111,16 +126,17 @@ if __name__ == '__main__':
   if '--help' in sys.argv or '-h' in sys.argv:
     print(__doc__); sys.exit(0)
   if '--liet-ke' in sys.argv:
-    for d in DOT_BIEN: print(f'{d[0]:28} → {BAI} · mẫu {d[2]}')
+    for d in DOT_BIEN: print(f'{d[0]:28} → {BAI[(d + ("MC",))[3]]} · mẫu {d[2]}')
     sys.exit(0)
   ten = [a for a in sys.argv[1:] if not a.startswith('--')]
   lam = [d for d in DOT_BIEN if not ten or d[0] in ten]
   if ten and len(lam) != len(set(ten)):
     print('✗ tên lạ: ' + ', '.join(sorted(set(ten) - {d[0] for d in lam}))); sys.exit(2)
-  ok, tom = doi_chung()
-  print(f'ĐỐI CHỨNG {BAI} (bản sao chưa đột biến): {"xanh" if ok else "ĐỎ"} — {tom}')
-  if not ok:
-    print('✗ đối chứng đỏ — kết quả đột biến vô nghĩa'); sys.exit(2)
+  for bai in sorted({(d + ('MC',))[3] for d in lam}):
+    ok, tom = doi_chung(bai)
+    print(f'ĐỐI CHỨNG {BAI[bai]} (bản sao chưa đột biến): {"xanh" if ok else "ĐỎ"} — {tom}')
+    if not ok:
+      print('✗ đối chứng đỏ — kết quả đột biến vô nghĩa'); sys.exit(2)
   with ThreadPoolExecutor(max_workers=4) as ex:
     kq = list(ex.map(lambda d: chay(*d), lam))
   for t, tt, ly in kq: print(f'  {tt:5} {t:28} {ly}')
