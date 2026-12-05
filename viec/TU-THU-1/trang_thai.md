@@ -445,3 +445,8 @@ Nghiệm thu — đếm từng mục:
 - A7 CÓ — BV-nut-da-nhan-tien ĐỎ đúng bước, đối chứng xanh.
 
 HEAD ĐÃ KIỂM: 520b72f0
+
+## Chat bàn 46 soát lần cuối (05.12.2026 23:05)
+- Ghép main + GIAO-MA-1 + VI-QUA-2. `node cong_cu/tu_thu/chay.js` trên máy chat: lần 1 ĐẠT 73/74 — kịch bản 03 kẹt vì DOI-DIEM-1 (#146, gộp sau khi nhánh tách) thêm bước PIN khách khi đổi quà ở quầy; chat thêm bước PIN vào kịch bản → **ĐẠT 75/75 bước (67 s)**.
+- Phát hiện cho việc sau: bàn phím PIN đổi quà ở quầy có nút "Bỏ trừ tài khoản" (chữ của màn trả bằng tài khoản) — nên là "Thôi".
+HEAD ĐÃ KIỂM: ef19056b
