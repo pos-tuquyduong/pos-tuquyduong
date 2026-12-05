@@ -26,7 +26,7 @@ async function quaPin(req, res) {
 }
 /** Thẻ cho màn quầy: mã CHE giữa (mã đầy đủ chỉ ra ở phiếu in — POST /in). */
 const choQuay = (ds) => ds.map(({ ma, ...t }) => ({ ...t, ma_the: G.hienMa(ma, true) }));
-const bat = (x, cu) => (x === undefined ? cu : (x === 0 || x === false ? 0 : 1));
+const bat = (x, cu) => (x === undefined ? cu : (x === 1 || x === true ? 1 : 0));   // chỉ 1 / true là bật — "0", chuỗi lạ → tắt (an toàn)
 
 router.get('/menh-gia', authenticate, async (req, res) => {
   try { res.json({ data: await G.menhGiaBat() }); } catch (err) { loiGhi(res, err); }
@@ -98,14 +98,19 @@ router.get('/don/:orderId', authenticate, async (req, res) => {
   try { res.json({ data: choQuay(await G.theCuaDon(req.params.orderId)) }); } catch (err) { loiGhi(res, err); }
 });
 
-/** In / in lại phiếu (chủ quán Q4: chỉ thẻ CHƯA nhập) — cộng lần in, trả mã ĐẦY ĐỦ cho tờ in; lan_in ≥ 2 → tờ in dòng "IN LẠI · LẦN n". */
+/**
+ * In / in lại phiếu (chủ quán Q4: chỉ thẻ CHƯA nhập) — cộng lần in, trả mã ĐẦY ĐỦ cho tờ in; lan_in ≥ 2 → tờ in dòng "IN LẠI · LẦN n".
+ * Thân phải nêu ĐÚNG MỘT ngữ cảnh đang mở trên màn: `order_id` (màn kết thúc / Lịch sử đơn) hoặc `phone` (hồ sơ khách) — thẻ ngoài ngữ cảnh → 409.
+ */
 router.post('/in', authenticate, async (req, res) => {
   try {
-    const ids = req.body?.ids;
-    if (!Array.isArray(ids) || !ids.length || ids.length > G.SO_THE_TOI_DA || !ids.every((x) => Number.isInteger(x) && x > 0)) {
-      return res.status(400).json({ error: `Chọn 1–${G.SO_THE_TOI_DA} thẻ để in`, code: 'GIFT_CARD_KHONG_HOP_LE' });
+    const { ids, order_id: orderId, phone } = req.body || {};
+    const sdt = phone === undefined ? null : normalizePhone(phone);
+    if (!Array.isArray(ids) || !ids.length || ids.length > G.SO_THE_TOI_DA || !ids.every((x) => Number.isInteger(x) && x > 0)
+      || (orderId === undefined) === (phone === undefined) || (orderId !== undefined && !(Number.isInteger(orderId) && orderId > 0)) || (phone !== undefined && !sdt)) {
+      return res.status(400).json({ error: `Chọn 1–${G.SO_THE_TOI_DA} thẻ của một đơn hoặc một khách để in`, code: 'GIFT_CARD_KHONG_HOP_LE' });
     }
-    const kq = await G.giaoDich((tx) => G.ghiLanIn(tx, [...new Set(ids)]));
+    const kq = await G.giaoDich((tx) => G.ghiLanIn(tx, [...new Set(ids)], { orderId, sdt, nguoi: req.user.username }));
     if (kq.loi) return traLoi(res, kq.loi);
     return res.json({ success: true, data: kq.map((t) => ({ ...t, ma_the: G.hienMa(t.ma), link_qr: G.LINK_NHAN + t.ma })) });
   } catch (err) {

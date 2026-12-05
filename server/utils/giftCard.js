@@ -11,7 +11,7 @@ const crypto = require('crypto');
 const { query, queryOne, run } = require('../database');
 const { getNow, addMonthsSafe } = require('./helpers');
 const gioiHan = require('./gioiHanDangNhap');   // 5 lần sai / (người nhập, nơi gõ) · 20 / nơi gõ · 15 phút — khuôn đăng nhập quầy
-const { ID_GIFT_TU } = require('./viKhach');   // −3000000: dải con của dải nạp — đơn gift thừa hưởng mọi khoá đơn nạp
+const { ID_GIFT_TU, sqlDonGift } = require('./viKhach');   // −3000000: dải con của dải nạp — đơn gift thừa hưởng mọi khoá đơn nạp
 const CHU = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // bỏ 0 O 1 I L
 const DO_DAI_MA = 12;
 const SO_THE_TOI_DA = 10;    // số thẻ một đơn
@@ -189,12 +189,16 @@ const docThe = (dk, p, luc = getNow()) => query(`SELECT id, ma, ten, khach_tra, 
 const theCuaKhach = (sdt) => docThe('mua_sdt = ?', [sdt]);
 const theCuaDon = (orderId) => docThe('order_id = ?', [orderId]);
 
-/** In / in lại phiếu: chỉ thẻ CHƯA nhập (chủ quán Q4); cộng lần in TƯƠNG ĐỐI. → [{ id, ma, ten, vao_tk, het_han_nhap, lan_in }] | { loi }. */
-async function ghiLanIn(tx, ids, luc = getNow()) {
+/**
+ * In / in lại phiếu: chỉ thẻ CHƯA nhập (chủ quán Q4) của ĐÚNG đơn (`orderId`) hoặc ĐÚNG khách (`sdt`) đang mở trên màn — mã đầy đủ là tiền: không cho
+ * gõ id bất kỳ để lấy mã cả quán (soát vòng 1). Cộng lần in TƯƠNG ĐỐI + ghi người / lúc in. → [{ id, ma, ten, vao_tk, het_han_nhap, lan_in }] | { loi }.
+ */
+async function ghiLanIn(tx, ids, { orderId, sdt, nguoi }, luc = getNow()) {
   const ds = [];
   for (const id of ids) {
-    const u = await tx.run(`UPDATE pos_gift_card SET lan_in = lan_in + 1 WHERE id = ? AND nhap_luc IS NULL AND huy_luc IS NULL AND het_han_nhap > ?`, [id, luc]);
-    if (u.changes !== 1) return { loi: [409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in phiếu cho mã chưa nhập, chưa huỷ, còn hạn'] };
+    const u = await tx.run(`UPDATE pos_gift_card SET lan_in = lan_in + 1, in_boi = ?, in_luc = ? WHERE id = ? AND ${orderId ? 'order_id' : 'mua_sdt'} = ?
+      AND nhap_luc IS NULL AND huy_luc IS NULL AND het_han_nhap > ?`, [nguoi, luc, id, orderId || sdt, luc]);
+    if (u.changes !== 1) return { loi: [409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in phiếu cho mã chưa nhập, chưa huỷ, còn hạn của đúng đơn / khách đang xem'] };
     ds.push(await tx.queryOne('SELECT id, ma, ten, vao_tk, het_han_nhap, lan_in FROM pos_gift_card WHERE id = ?', [id]));
   }
   return ds;
@@ -202,16 +206,20 @@ async function ghiLanIn(tx, ids, luc = getNow()) {
 
 /**
  * Đối soát kỳ [tu, den] (YYYY-MM-DD) — MỘT câu. Bán: theo ngày mua (tiền thật thu, gồm thẻ sau đó huỷ). Đã nhập / Huỷ: theo ngày xảy ra. Hết hạn: hạn rơi
- * vào kỳ (không quá bây giờ), chưa nhập / huỷ trước hạn. Chưa nhập: tại mốc cuối kỳ (không quá bây giờ) — nợ quán. Phương trình: chưa nhập đầu kỳ + bán (vào TK)
- * − đã nhập − hết hạn − huỷ (vào TK) = chưa nhập cuối kỳ.
+ * vào kỳ (không quá bây giờ), chưa nhập / huỷ trước hạn. Chưa nhập: tại mốc cuối kỳ (không quá bây giờ) — nợ quán; `dau_ky` = chưa nhập tại giây cuối
+ * ngày trước kỳ. Phương trình: đầu kỳ + bán (vào TK) − đã nhập − hết hạn − huỷ (vào TK) = chưa nhập cuối kỳ.
+ * Đối chiếu với nguồn KHÁC bảng thẻ (soát vòng 1): `tien_don` = tiền mặt + CK của đơn gift theo ngày đơn (phải = bán · khách trả); `vi_nhap` = Σ sổ ví
+ * loại gift_card theo ngày ghi (phải = đã nhập · vào TK). Lệch → màn Đối soát tô đỏ.
  */
 const HET = 'het_han_nhap >= ? AND het_han_nhap <= ? AND nhap_luc IS NULL AND (huy_luc IS NULL OR huy_luc >= het_han_nhap)';   // ? = đầu kỳ, mốc
 const CON = 'mua_luc <= ? AND (nhap_luc IS NULL OR nhap_luc > ?) AND (huy_luc IS NULL OR huy_luc > ?) AND het_han_nhap > ?';   // 4 × mốc
 async function soLieu(tu, den, doc = query) {
   const moc = [den + 'T23:59:59', getNow()].sort()[0], dau = tu + 'T00:00:00';
+  const truoc = new Date(Date.parse(dau + 'Z') - 1000).toISOString().slice(0, 19);   // giây cuối ngày trước kỳ (phép UTC thuần trên giờ VN)
   const [r] = await doc(`SELECT
       SUM(CASE WHEN DATE(mua_luc) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS ban_n,
       SUM(CASE WHEN DATE(mua_luc) BETWEEN ? AND ? THEN khach_tra ELSE 0 END) AS ban_tra,
+      SUM(CASE WHEN DATE(mua_luc) BETWEEN ? AND ? THEN vao_tk ELSE 0 END) AS ban_vao,
       SUM(CASE WHEN DATE(nhap_luc) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS nhap_n,
       SUM(CASE WHEN DATE(nhap_luc) BETWEEN ? AND ? THEN vao_tk ELSE 0 END) AS nhap_vao,
       SUM(CASE WHEN DATE(huy_luc) BETWEEN ? AND ? THEN 1 ELSE 0 END) AS huy_n,
@@ -219,15 +227,22 @@ async function soLieu(tu, den, doc = query) {
       SUM(CASE WHEN DATE(huy_luc) BETWEEN ? AND ? THEN vao_tk ELSE 0 END) AS huy_vao,
       SUM(CASE WHEN ${HET} THEN 1 ELSE 0 END) AS het_n, SUM(CASE WHEN ${HET} THEN vao_tk ELSE 0 END) AS het_vao,
       SUM(CASE WHEN ${CON} THEN 1 ELSE 0 END) AS con_n, SUM(CASE WHEN ${CON} THEN vao_tk ELSE 0 END) AS con_vao,
-      SUM(CASE WHEN ${CON} THEN khach_tra ELSE 0 END) AS con_tra
-    FROM pos_gift_card`, [...Array(7).fill([tu, den]).flat(), dau, moc, dau, moc, ...Array(3).fill([moc, moc, moc, moc]).flat()]);
+      SUM(CASE WHEN ${CON} THEN khach_tra ELSE 0 END) AS con_tra,
+      SUM(CASE WHEN ${CON} THEN 1 ELSE 0 END) AS dau_n, SUM(CASE WHEN ${CON} THEN vao_tk ELSE 0 END) AS dau_vao,
+      (SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) FROM pos_orders o WHERE ${sqlDonGift('o')}
+        AND DATE(o.created_at) BETWEEN ? AND ?) AS tien_don,
+      (SELECT COALESCE(SUM(amount), 0) FROM pos_balance_transactions WHERE type = 'gift_card' AND DATE(created_at) BETWEEN ? AND ?) AS vi_nhap
+    FROM pos_gift_card`, [...Array(8).fill([tu, den]).flat(), dau, moc, dau, moc, ...Array(3).fill([moc, moc, moc, moc]).flat(),
+    ...Array(2).fill([truoc, truoc, truoc, truoc]).flat(), tu, den, tu, den]);
   const n = (x) => Number(r?.[x] || 0);
   return {
-    ban: { so_the: n('ban_n'), khach_tra: n('ban_tra') },
+    ban: { so_the: n('ban_n'), khach_tra: n('ban_tra'), vao_tk: n('ban_vao') },
+    dau_ky: { so_the: n('dau_n'), vao_tk: n('dau_vao') },
     da_nhap: { so_the: n('nhap_n'), vao_tk: n('nhap_vao') },
     chua_nhap: { so_the: n('con_n'), vao_tk: n('con_vao'), khach_tra: n('con_tra') },
     het_han: { so_the: n('het_n'), vao_tk: n('het_vao') },
     da_huy: { so_the: n('huy_n'), khach_tra: n('huy_tra'), vao_tk: n('huy_vao') },
+    doi_chieu: { tien_don: n('tien_don'), vi_nhap: n('vi_nhap') },
   };
 }
 
