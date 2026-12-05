@@ -127,3 +127,8 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài 
 - GIT: `16c2a869 LOGO-CHO-1: trang_thai — bao cao soat, phat hien, bai hoc, bao cao 7 muc` · `c1f00f03 LOGO-CHO-1: vong sua 1 sau soat — ca G3 …` (nhánh `viec/LOGO-CHO-1`, đã push).
 
 HEAD ĐÃ KIỂM: 16c2a869
+
+## Chat bàn 46 soát lần cuối (05.12.2026 23:30)
+- Ghép main (sau GIAO-MA-1 #150, VI-QUA-2 #151): xung đột chỉ ở client/dist → build lại. `--day-du` PASS 171 · FAIL 1 (thu_NDAPI1 — môi trường máy chat, main cùng lỗi) · CẢNH BÁO 1 (cũ).
+- Phát hiện "Cài đặt hoá đơn có thể chờ ~18 s (loadAll 10 s + logo 8 s)" và các fetch trần khác: chuyển sang HAN-CHO-1 (hạn chờ chung + nút Thử lại).
+HEAD ĐÃ KIỂM: b5362815
