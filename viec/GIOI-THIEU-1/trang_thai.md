@@ -31,3 +31,34 @@ Xem `ke_hoach.md` mục 8 (Q1–Q4) — mỗi câu đã có đề xuất của m
 - `git log --oneline -3`: ea3f0db1 PHIEU (chat bàn 46 duyệt kế hoạch) · ccd113b2 sự cố kho nông · ac65d591 kế hoạch.
 - Duyệt (phieu.md cuối): Q1 đơn đầu = có tiền thật > 0, đơn chỉ nạp / chỉ thẻ không tính → máy dùng vị từ "có ít nhất một dòng món `product_id > 0`"
   thay cho "không phải đơn nạp" (phủ cả chỉ nạp lẫn chỉ thẻ). Q2–Q4 như đề xuất. Giao diện 4a/4b/4c CHỜ dòng `MẪU ĐÃ DUYỆT: GIOI-THIEU-1`.
+
+### Bước 4–7 — máy chủ + bài thử + /api/kh (05.12)
+- Bài thử `cong_cu/thu_GIOITHIEU1.js` viết TRƯỚC, chạy trên gốc: 2 đạt · 23 hỏng (`bang_chung_do.txt`). Sau vá: 43 đạt · 0 hỏng.
+- Bài cũ sửa danh sách trắng `/toi` (LUAT §6.7): `thu_KH1.js` E1 (thêm `gioi_thieu`, 15 trường) — gốc 156·1 hỏng, vá 157·0;
+  `thu_ANHMON2.js` E6 — gốc 25·1 hỏng, vá 26·0 (chạy bằng `viec/GIOI-THIEU-1/chay_goc.py`).
+- `thu_DOISOAT1.js` H2 (trần 68 câu SQL) đỏ khi thêm câu mới → KHÔNG nới (K8): gộp ba số giới thiệu vào câu voucher có sẵn.
+- `thu_HOPDONG_KH.js` 146·0 (hợp đồng v34 tạm).
+
+### Đột biến — `python3 viec/GIOI-THIEU-1/dot_bien.py` → 30/30 bị bắt, đối chứng xanh (43 đạt · 0 hỏng)
+| Chỗ vá | Đột biến → ca bắt |
+|---|---|
+| maKhach.js gọi ghiKhiDangKy (cùng giao dịch đăng ký) | BV-dang-ky-khong-goi → B1a · VS-dang-ky-nuot-loi → B1j · BV-xac-minh-khong-truyen-ma → B1a |
+| gioiThieu.js ghiKhiDangKy | VS-bo-khach-moi-that → B1f · VS-tu-moi → B1h · VS-bo-kiem-changes-dang-ky → B1i · VS-ma-phan-biet-hoa → B1b |
+| gioiThieu.js layMa | VS-ma-la-sdt → A2a |
+| gioiThieu.js chotDonDau | VS-bo-kiem-changes-chot → B2b · VS-kiem-roi-ghi → B2g · VS-tien-that-tinh-qua → B2c · VS-bo-dieu-kien-co-mon → B2c · VS-tran-lon-hon-bang → B2e · VS-tran-khong-theo-thang → B2f · VS-cong-tac-tat-van-phat → B2k · VS-chot-nem-ra-don → B2m |
+| orders.js gọi chotDonDau (tạo đơn, pay-debt) | BV-don-khong-chot → B2a · BV-pay-debt-khong-chot → B2l |
+| settings.js cổng chủ quán + kiemCaiDat | VS-settings-khong-chi-chu → A1d · BV-settings-khong-kiem → A1b · VS-mau-tat-van-dung → A1b · VS-tran-4-chu-so → A1c · VS-tran-mac-dinh → A1a |
+| kh/index.js /toi | BV-toi-khong-gioi-thieu → C1a · VS-toi-them-truong → C1a · VS-toi-tat-van-ma → C1c |
+| customers-v2.js hồ sơ | BV-quay-khong-hien → B3a |
+| backup.js | BV-backup-khong-khoa → M3 |
+| doiSoat.js | BV-doisoat-tien-giam → D1a · VS-doisoat-tinh-don-huy → D1c |
+- VS-doisoat-tinh-don-huy lúc đầu SỐNG (D1b không bắt: mọi lối huỷ đều trả voucher qua `traLuotMa`, nên lọc `status` chỉ còn tác dụng với dữ liệu cũ) →
+  thêm ca D1c (đơn huỷ thẳng trong CSDL, voucher còn gắn đơn) → BẮT.
+
+### Giao diện 4a–4c (05.12 11:08 — chủ quán duyệt mẫu, báo qua lệnh "Chủ quán đã duyệt mẫu 4a–4c … làm tiếp")
+- Phiếu chưa có dòng `MẪU ĐÃ DUYỆT: GIOI-THIEU-1` (máy không sửa phiếu); lời duyệt nhận trực tiếp trong lệnh phiên — chat ghi dòng đó vào phiếu khi ghi sổ.
+- 4a `client/src/pages/CaiDat/GioiThieu.jsx` (MỚI) gắn dưới `<MauVoucher />` trong `Settings.jsx`: công tắc · 2 ô chọn mẫu (chỉ mẫu đang bật, giữ mẫu đã chọn nếu
+  bị tắt và ghi "(đang tắt)") · trần / tháng (trống = 10) · một lệnh `PUT /settings` 4 khoá · không phải chủ quán: ô khoá, không nút Lưu, dòng "Chỉ chủ quán đổi".
+- 4b `HoSoKhach.jsx`: dòng 🤝 chỉ xem (mã khi công tắc bật · được giới thiệu bởi tên (SĐT che giữa) · đã giới thiệu n người); không có gì thì ẩn dòng.
+- 4c `DoiSoat.jsx` khối voucher: "Voucher giới thiệu: đã phát · đã dùng (giảm …)".
+- `(cd client && npm run build)` → dist mới.
