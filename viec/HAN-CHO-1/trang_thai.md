@@ -14,6 +14,11 @@
   main chưa; công cụ Render (đọc nhật ký [CHAM] để đo luồng dài) [CC-LA]; `xargs` [B-CHUONGTRINH]; một lệnh có `'…'` lồng [B-PHANTICH].
 - Máy không có biến kết nối Turso → không thử được nguyên nhân treo ô logo trên kho thật (A4) — xem ke_hoach.md mục A4.
 
+- Stop hook báo `npm test` ĐỎ ở thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — gốc: kho NÔNG (`bad revision 'cbbb809..HEAD'`), không phải
+  lỗi code (việc này chưa đổi code). Chạy `git fetch -q --unshallow origin viec/HAN-CHO-1` (lệnh skill bước 1.3) → `npm test`:
+  PASS 166 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196` route GET có lệnh ghi — có từ trước, ngoài Phạm vi). Bài học: máy mở từ bản chụp nông
+  thì bộ kiểm đọc lịch sử đỏ oan → nên unshallow ngay ở bước 1 kể cả khi hai SHA bằng nhau (đề xuất cho skill — chat duyệt).
+
 ## Phát hiện (ngoài Phạm vi — không sửa)
 - `server/routes/backup.js:30-49` sao lưu đọc `pos_settings` cả dòng `store_logo` → sao lưu đêm chạm đúng ô đã treo 05.12.
 - 12 màn "tắt quay nhưng hiện trống không lời" (ke_hoach.md 4a nhóm c) — chờ Q5.
