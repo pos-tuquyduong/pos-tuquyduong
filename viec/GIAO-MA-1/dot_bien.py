@@ -56,7 +56,7 @@ DT_BANG = "  'pos_ma_ahamove_dung',   // GIAO-MA-1"
 GIAM_KHACH = "giam_khach: tong((x) => (x.status === 'completed' && x.che_do_aha === 'cho_khach' ? Number(x.giam_aha || 0) : 0)),"
 TOM_TAT = "  if (!(await docCaiDat()).ma_bat) return null;\n  const con = await conLuotMa();"
 DA = 'server/utils/donApp.js'
-NGUONG_TIEN = "await giaoHang.maChoDon(baoPhiGiao, subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher,"
+NGUONG_TIEN = "await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher),"
 LIST_CHENH = "chenh: c.phi_that == null ? c.chenh : chenhRieng(c),"
 QUAN_BU_DS = "quan_bu: tong((x) => (daChay(x) ? Math.max(0, chenhRieng(x)) : 0)),"
 GHI_NGUON = "ma?.giam ?? null, ma ? bp.nguon_giam : null, ma?.che_do ?? null"
@@ -132,6 +132,8 @@ DOT_BIEN = [
   ('VS-nguong-bo-hang', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace(' - tierDiscountAmount', ''), 1)], r'✗ S3 ngưỡng sau HẠNG'),
   ('VS-nguong-bo-voucher-mon', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace(' - giamVoucher', ''), 1)], r'✗ S3 ngưỡng sau VOUCHER MÓN'),
   ('VS-nguong-bo-flash', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace(' - flashDiscountAmount', ''), 1)], r'✗ S3 ngưỡng sau FLASH'),
+  # chủ quán chốt (C) 05.12 — ngưỡng chỉ tính tiền MÓN
+  ('VS-nguong-tinh-ca-the', [(OD, NGUONG_TIEN, NGUONG_TIEN.replace('Math.max(0, tienMonThuong', 'Math.max(0, subtotal'), 1)], r'✗ S4 mua THẺ 150.000 \+ món 60.000'),
   ('BV-nhieu-luot-cua', [(RT, CUA_NHIEU, "router.post('/ma-aha/nhieu-luot', authenticate,", 1)], r'✗ S3 nhân viên thường thêm'),
   ('VS-the-giao-hang-chenh-tho', [(GH, LIST_CHENH, "chenh: c.chenh,", 1)], r'✗ S3 quán giữ \+ voucher ship'),
   ('VS-doi-soat-quan-bu-tho', [(GH, QUAN_BU_DS, "quan_bu: tong((x) => (daChay(x) ? Math.max(0, Number(x.chenh || 0)) : 0)),", 1)], r'✗ S3 quán giữ \+ voucher ship'),

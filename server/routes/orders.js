@@ -889,9 +889,9 @@ async function taoDonGoc(req, res, phien = null) {
       itemScopeTargetItem.signup_unit_price = Math.max(0, (itemScopeTargetItem.tier_unit_price ?? itemScopeTargetItem.unit_price) - finalDiscountAmount);
     }
 
-    // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món, chưa phí giao). Chế độ "cho khách": trừ
+    // GIAO-MA-1: mã giảm phí Ahamove của báo phí — xét theo TIỀN MÓN khách thật trả (sau hạng / mã / voucher món; KHÔNG tính gói / thẻ / nạp / phí giao — chủ quán chốt 05.12). Chế độ "cho khách": trừ
     // vào phí gốc TRƯỚC, rồi voucher ship tính trên phần còn lại (tính lại lần hai thay kết quả lần đầu — chỉ phần voucher ship đổi); "quán giữ": khách trả đủ, chỉ chuyến ghi phần giảm.
-    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, subtotal - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher,
+    const maAha = baoPhiGiao ? await giaoHang.maChoDon(baoPhiGiao, Math.max(0, tienMonThuong - flashDiscountAmount - tierDiscountAmount - finalDiscountAmount - giamVoucher),
       { phienId: phien?.id || null, chiTinh: !!phien?.chiTinh, tinhThu: !!phien?.tinhThu }) : null;
     const giamAha = maAha?.cho_khach ? maAha.giam : 0;
     if (giamAha > 0) {
