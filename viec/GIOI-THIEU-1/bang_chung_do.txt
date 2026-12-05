@@ -1,6 +1,6 @@
 # GIOI-THIEU-1 — bằng chứng đỏ (05.12.2026)
 
-SỐ CA cong_cu/thu_GIOITHIEU1.js: 48
+SỐ CA cong_cu/thu_GIOITHIEU1.js: 50
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
 
@@ -59,3 +59,7 @@ SỐ CA cong_cu/thu_ANHMON2.js: 26
   ✗ B2 (bài sập giữa chừng)  — SQLITE_ERROR: no such table: pos_gioi_thieu
   2 đạt · 24 hỏng
 ## Lỗi cũ của chính bản vá (SQL chép công thức tiền thật, không trừ phí giao) — đột biến VS-tinh-phi-giao đưa đúng lỗi đó trở lại → ✗ B2q (bị bắt).
+
+## Soát vòng 2 (05.12) — thêm B2r, B2s (48 → 50 ca). chay_goc.py trên gốc → 3 đạt · 24 hỏng. B2s ("đơn sau của khách đã chốt không mở thêm giao dịch")
+## là ca "phải KHÔNG X" → XANH trên gốc là đúng nghĩa (gốc không có giao dịch chốt nào); đột biến VS-do-som-khong-loc đỏ nó. B2r nằm trong khối B2 (sập trên gốc);
+## đột biến VS-quen-null-tien-hang-diem đỏ nó.

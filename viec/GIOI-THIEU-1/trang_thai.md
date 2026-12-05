@@ -112,3 +112,29 @@ Báo cáo (chép ý chính, đủ từng mục):
 | đơn giản | `demThuongThang` — MỘT câu đếm cho chốt thưởng + /toi; chú thích "GET sinh mã là chủ ý". docCaiDat 6 câu đọc nhỏ GIỮ — chưa đo, không tối ưu sớm (LUAT §1.3) | VS-tran-khong-theo-thang dời neo vào hàm chung |
 - Bài: `thu_GIOITHIEU1.js` 48 đạt · 0 hỏng (43 → 48: B1k, B2o, B2p, B2q, C1d).
 - Đột biến sau vòng 1: `python3 viec/GIOI-THIEU-1/dot_bien.py` → đối chứng 48·0, **36/36 bị bắt** (30 cũ, 5 dời neo + 6 mới: VS-bo-tai-khoan-khoi-tien-that, VS-tinh-phi-giao, VS-bo-da-thu-du, VS-ma-dai-khong-chan, VS-ma-dai-chan-16, VS-toi-theo-tham-so).
+
+## Soát lần 2 (/ra-soat, subagent độc lập) — KHÔNG ĐẠT, chỉ lỗi NHẸ
+- NGHIỆM THU 9/9 có bằng chứng code. Vòng sửa 1 sửa đúng cả 6 lỗi; laDonDau an toàn đua; tienTinhDiem với tien_hang_diem null = tienTraDon (diemThat.js:48-50).
+- LỖI 1 (NHẸ, K3): vế `tien_hang_diem: null` không có ca khoá — đột biến `tienTinhDiem(o) > 0` SỐNG (đơn đầu chỉ món tắt điểm → tien_hang_diem 0 → bỏ oan).
+- LỖI 2 (NHẸ, tối ưu): dò sớm không lọc `g.don_id IS NULL` → mọi đơn sau của khách đã chốt mở thêm một giao dịch ghi (khoá ghi) trên đường bán hàng.
+- LỖI 3 (NHẸ, K1/K4): ba NGHI NGỜ của soát lần 1 chưa có dòng xử lý.
+- NGHI NGỜ: đọc đơn trong giao dịch không có ca chứng minh cần (P3 sống); trần tháng khi hai bạn của cùng người chốt cùng lúc chưa có ca; đơn mua gói kèm
+  món 0đ; soát bảo mật làm trước vòng sửa 1.
+- Đột biến người soát tự thêm: P2 bỏ `status = 'completed'` SỐNG (vế phòng thủ, không đường tới); P4 bỏ trần total, P5 bỏ riêng parent_balance SỐNG (thuộc hàm
+  chung diemThat.js, ngoài việc này); P6 vượt trần vẫn phát BẮT (B2e).
+
+### Vòng sửa 2
+| Lỗi | Sửa | Ca · đột biến |
+|---|---|---|
+| 1 | — (code đúng, thiếu khoá) | B2r đơn đầu chỉ món tắt điểm (tien_hang_diem 0), tiền mặt → chốt, thưởng 1 · VS-quen-null-tien-hang-diem |
+| 2 | `gioiThieu.js` chotDonDau: dò sớm thêm `AND g.don_id IS NULL` — khách đã chốt không mở giao dịch; chốt thật vẫn do UPDATE `don_id IS NULL` + changes | B2s đơn sau của khách đã chốt mở đúng số giao dịch như đơn khách không được mời (bài đếm beginTransaction) · VS-do-som-khong-loc. Dời: VS-kiem-roi-ghi = bỏ `don_id IS NULL` trong UPDATE → B2g; VS-bo-kiem-changes-chot = bỏ kiểm `changes` → B2g |
+| 3 | xử lý từng nghi ngờ — dưới đây | — |
+- Nghi ngờ soát lần 1 / 2, từng mục:
+  - Đơn nạp kèm món giá 0: KHÔNG xảy ra — đường thẳng chặn nạp gộp món (`orders.js` NAP_KHONG_GOP "Nạp tiền làm đơn riêng — không gộp với món, gói hay thẻ").
+  - "Chỉ gift card" (Q1): kho không có thẻ quà tặng (grep gift trong server/ = 0); "chỉ thẻ" = thẻ hạng (dòng product_id âm) → vế có món product_id > 0 phủ.
+  - Đơn mua gói kèm món 0đ lấy ngay: mua gói ở đường thẳng đang chặn (`orders.js` GOI_TAM_DUNG) → không đi tới chốt; nếu mở lại mua gói thì xem lại — ghi Phát hiện.
+  - Trần tháng khi hai bạn của CÙNG người chốt cùng lúc sát trần: lập luận — giao dịch ghi khoá từ câu đầu (database.js beginTransaction `transaction("write")`),
+    đếm sau UPDATE trong cùng giao dịch. **CHƯA KIỂM** bằng ca tất định (B2g chỉ phủ hai đơn của CÙNG người được mời).
+  - Đọc đơn TRONG giao dịch (P3 sống): chỉ có tác dụng khi một lệnh huỷ chen giữa đọc và chốt; phiếu B2 không thu hồi → rủi ro thấp. **CHƯA KIỂM**.
+  - Soát bảo mật trước vòng sửa 1: vòng 1–2 chỉ đổi vị từ đơn đầu (máy chủ tự đọc đơn từ CSDL) + dò sớm + thêm ca; người soát lần 2 đọc lại, không thấy lỗ mới.
+- Bài: `thu_GIOITHIEU1.js` **50 đạt · 0 hỏng**. Đột biến: đối chứng 50·0, **38/38 bị bắt** (thêm VS-do-som-khong-loc, VS-quen-null-tien-hang-diem).
