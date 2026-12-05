@@ -6,6 +6,7 @@ const { GIOI_HAN } = require('../../utils/maKhach');
 const { LOI_BAO_PHI } = require('../../utils/giaoHang');   // KH-MUA-2: lời lỗi báo phí — MỘT chỗ với quầy
 const { MAT_KHAU } = require('../../utils/matKhauKhach');
 const { TOI_DA } = require('../../utils/hoSoKhach');
+const giftCard = require('../../utils/giftCard');
 
 const LOI = {
   SDT_KHONG_HOP_LE: [400, 'Số điện thoại không hợp lệ'],
@@ -44,6 +45,9 @@ const LOI = {
   GOI_NAP_KHONG_CO: [400, 'Gói nạp không có hoặc đang tắt'],
   NAP_CHI_TIEN_MAT_QR: [400, 'Nạp tiền chỉ trả tiền mặt hoặc chuyển khoản — không trừ tài khoản'],
   THE_KHONG_TRA_VI: [400, 'Thẻ hội viên chỉ trả tiền mặt (ở quầy) hoặc chuyển khoản — không trừ số dư tài khoản'],
+  // QUA-TANG-1 — gift card: cùng mã + lời với quầy (orders.js, utils/giftCard.js LOI)
+  GIFT_KHONG_GOP: [400, 'Gift card làm đơn riêng — không gộp với món, gói, thẻ hay nạp'],
+  ...giftCard.LOI,   // GIFT_KHONG_CO · GIFT_HET_HAN · GIFT_DA_NHAP · GIFT_DA_HUY
   // KH-MUA-2 — giao Ahamove (CHUA_GIAO bỏ từ v22). Cùng mã + lời với quầy (giaoHang.js LOI_BAO_PHI — docBaoPhiDon)
   BAO_PHI_KHONG_HOP_LE: [400, LOI_BAO_PHI.BAO_PHI_KHONG_HOP_LE],
   BAO_PHI_DA_DUNG: [400, LOI_BAO_PHI.BAO_PHI_DA_DUNG],

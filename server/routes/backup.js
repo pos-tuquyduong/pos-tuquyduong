@@ -74,6 +74,9 @@ const BACKUP_TABLES = [
   { name: 'pos_signup_codes', label: 'Mã ưu đãi khách mới', key: 'id' },
   { name: 'pos_discount_codes', label: 'Mã chiết khấu', key: 'id' },
   { name: 'pos_goi_nap', label: 'Gói nạp tiền', key: 'id' },   // NAP-1: danh mục gói — xuất được, KHÔNG khôi phục (chỉ sửa có PIN chủ quán)
+  { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục (như gói nạp)
+  { name: 'pos_gift_card_cai_dat', label: 'Cài đặt gift card', key: 'id' },
+  { name: 'pos_gift_card', label: 'Gift card đã bán', key: 'id' },
   { name: 'pos_product_groups', label: 'Nhóm sản phẩm', key: 'id' },
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
   { name: 'pos_product_group_members', label: 'Thành viên nhóm SP', key: 'id' },
@@ -199,7 +202,8 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
-  'pos_goi_nap'];   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
+  'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
+  'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card'];   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
 function themTrangMeta(wb, bang) {
