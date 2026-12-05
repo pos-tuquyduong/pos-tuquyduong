@@ -51,5 +51,7 @@ if __name__ == '__main__':
       for l in ra.splitlines():
         if '✗' in l or re.search(r'\d+ đạt · \d+ hỏng', l) or 'SẬP' in l:
           print('  ' + l.strip()[:260])
+      if not re.search(r'\d+ đạt · \d+ hỏng', ra):
+        print('  (không có dòng tổng — 5 dòng cuối:) ' + ' | '.join(x.strip()[:160] for x in ra.strip().splitlines()[-5:]))
   finally:
     shutil.rmtree(tmp, ignore_errors=True)
