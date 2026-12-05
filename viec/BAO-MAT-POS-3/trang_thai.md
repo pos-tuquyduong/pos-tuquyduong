@@ -28,7 +28,7 @@
 - Ngân sách: code +59 / −28 dòng (≤ 120). Thử: thu_BAOMATPOS3 304 dòng + thu_BAOMATPOS1 ±4 → VƯỢT ~250 khoảng 55 dòng — do phần Câu 1 (Q1.x) và
   phần màn (M1–M4) chat thêm vào lúc duyệt.
 
-## Chỗ vá → đột biến (viec/BAO-MAT-POS-3/dot_bien.py — 31 đột biến, đối chứng 33/0 xanh, BẮT 31/31)
+## Chỗ vá → đột biến (viec/BAO-MAT-POS-3/dot_bien.py — 38 đột biến sau vòng sửa 1, đối chứng 36/0 xanh, BẮT 38/38)
 | Chỗ vá | Đột biến |
 |---|---|
 | users.js POST / — chanQuanTri(role) | BV-TAO-QUAN-TRI |
@@ -43,7 +43,9 @@
 | membership.js 6 catch | BV-LOI-MS-STATUS · BV-LOI-MS-NHATKY · BV-LOI-MS-PIN-DOC · BV-LOI-MS-PIN-DAT · BV-LOI-MS-CAP · BV-LOI-MS-THUHOI |
 | users.js GET / cờ quan_tri | BV-CO-QUAN-TRI |
 | Settings.jsx anNutTaiKhoan | BV-AN-NUT-HAM · VS-AN-NUT-SO-CHUOI · VS-AN-NUT-QUEN-CHU-QUAN |
-| Settings.jsx dòng bảng dùng anNut / bọc nút | BV-AN-NUT-DONG · BV-AN-NUT-BAT-TAT |
+| Settings.jsx dòng bảng dùng anNut / bọc nút | BV-AN-NUT-DONG · BV-AN-NUT-BAT-TAT · BV-AN-NUT-DOI-MK · BV-AN-NUT-XOA |
+| Settings.jsx anNutSua + nút Sửa (vòng sửa 1) | BV-AN-SUA-HAM · VS-AN-SUA-CA-DONG-MINH · BV-AN-SUA-DONG |
+| Settings.jsx hộp chọn vai trò (vòng sửa 1) | BV-CHON-MANAGER · VS-CHON-OWNER-CHO-MOI-NGUOI |
 
 ## Câu hỏi
 (đã trả lời ở phiếu 05.12 — giữ để đối chiếu)
@@ -54,4 +56,58 @@
 
 ## Phát hiện
 - 55 chỗ `res.status(500).json({ error: err.message })` ở 15 file route ngoài Phạm vi (bảng trong ke_hoach.md mục 0).
-- `client/src/pages/Settings.jsx:960-965` nút "Đổi mật khẩu" hiện cả ở dòng tài khoản đang đăng nhập.
+- (đã làm theo duyệt 05.12 — Settings.jsx `anNutTaiKhoan` / `anNutSua`; không còn là Phát hiện)
+- Soát vòng 1 đếm lại theo NGHĨA (`grep -rnE "status\(500\)\.json\(\{[^}]*(err|error|e)\.message" server/routes`): 80 chỗ / 19 file ngoài Phạm vi —
+  55 dạng `{ error: err.message }` (bảng ke_hoach.md mục 0) + 25 dạng `{ success: false, error: err.message }`: settings.js 11, packages.js 8,
+  signup-codes.js 4, product-groups.js 2. Ba file trong Phạm vi: 0 chỗ.
+- `server/routes/auth.js` /login: 400 thiếu trường + 401 sai / bị khoá chưa có `code` — KHÔNG thêm: `cong_cu/thu_DANGNHAP2.js:208-224` (DANG-NHAP-2) cố ý
+  khoá "401 đăng nhập không code" (3 trường hợp trả thân GIỐNG HỆT nhau, quầy không nhầm sang lỗi phiên — CHECKLIST B1). Muốn đổi → phiếu riêng.
+- Dữ liệu thật (Turso): nếu chủ quán từng bật `manage_users` / `manage_permissions` cho `staff`, sau gộp MỌI staff là vai trò quản trị → quản lý không
+  tạo / sửa / đặt lại / xoá staff được (đúng chữ A1, ca T1.3 / T1.3b khoá). Gieo mặc định staff = 0 (database.js). Chủ quán xem màn "Ai được làm gì" trước khi gộp.
+
+## Soát độc lập — vòng 1 (agent /ra-soat, nguyên văn)
+```
+KHÔNG ĐẠT. Chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví, không lộ thông tin. Code máy chủ đúng phiếu. Cần một vòng sửa hồ sơ, cộng một chỗ K4 ở màn (tuỳ chọn).
+
+Mình đã tự chạy lại ba thứ:
+- `node cong_cu/thu_BAOMATPOS3.js` → 33 đạt · 0 hỏng.
+- `python3 viec/BAO-MAT-POS-3/dot_bien.py --goc` → 7 đạt · 26 hỏng, mã thoát 1. Khớp bang_chung_do.txt:39-40.
+- `python3 viec/BAO-MAT-POS-3/dot_bien.py` (chạy đủ) → đối chứng XANH 33/0 · 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+LỖI TÌM ĐƯỢC:
+- viec/BAO-MAT-POS-3/trang_thai.md:57 — mục Phát hiện vẫn ghi "Settings.jsx:960-965 nút Đổi mật khẩu hiện cả ở dòng tài khoản đang đăng nhập". Chính PR này đã sửa chỗ đó (Settings.jsx:36 `anNutTaiKhoan`, :937 `const anNut`, :964-989 ba nút bọc `{!anNut && …}`). Đây là khẳng định sai trong hồ sơ — K1. Cách sửa: xoá dòng, hoặc ghi "đã làm theo duyệt 05.12".
+- viec/BAO-MAT-POS-3/ke_hoach.md:82,85,87,91 — bốn tên đột biến không có trong dot_bien.py: `BV-NANG-QUAN-TRI`, `VS-NANG-CHI-XET-TEN`, `VS-CHAN-KHI-KHONG-DOI`, `VS-XET-NGUOI-GOI`. Tên thật nằm ở dot_bien.py:37,54 và trang_thai.md:35,40, gồm `BV-SUA-QUAN-TRI`, `VS-DAT-LAI-XET-NGUOI-GOI`… Đổi tên phép mà không grep hồ sơ — K4 (luật TU-CHAY-5). Cổng A17 không bắt được vì nó chỉ soát chiều dot_bien → trang_thai (tu_chay/cong.js:209-217).
+- ke_hoach.md:19-21 và trang_thai.md:56 — đếm K4 chỉ theo đúng một mẫu `res.status(500).json({ error: err.message`: 55 chỗ / 15 file (mình đếm lại cũng ra 55/15). Còn 25 chỗ cùng khuôn dạng `{ success: false, error: err.message }` bị bỏ khỏi Phát hiện: settings.js 11, packages.js 8, signup-codes.js 4, product-groups.js 2. Lệnh tìm: `grep -rnE "status\(500\)\.json\(\{[^}]*(err|error|e)\.message" server/routes`. "Cùng khuôn" phải giống ở mọi dạng — K4. Ba file trong Phạm vi thì sạch: grep `.message` trong auth.js, users.js, membership.js ra 0 chỗ.
+- client/src/pages/Settings.jsx:957-963 — nút Sửa (Edit2) vẫn hiện ở dòng quản trị của người khác khi người đăng nhập không phải chủ quán. Sau Câu 1, máy chủ chặn mọi sửa ở dòng đó, kể cả đổi tên (users.js:135, ca Q1.2), nên bấm vào chỉ nhận 403. Đây là đường song song cùng khuôn với ba nút đã ẩn — K4 nhẹ, chỉ ở giao diện; máy chủ vẫn là khoá. Duyệt Câu 1 chỉ nêu ba nút, nên ghi Phát hiện hoặc ẩn nút Sửa khi `!isAdmin && u.quan_tri && không phải dòng mình`. Cùng loại: Settings.jsx:1775-1776 vẫn cho người không phải chủ quán chọn Manager / Owner trong hộp chọn vai trò.
+- server/routes/auth.js:34,56,63 — ba lỗi 400/401 của /login chưa có `code`. ke_hoach.md:107 tự hứa "thêm code khi chạm tới" cho ba file đang sửa, nhưng chỉ làm ở users.js và membership.js, bỏ auth.js. Thêm `code` không đổi màn đăng nhập — K4 nhẹ (LUAT §2).
+
+NGHI NGỜ:
+- K5 với dữ liệu production: vị từ `vaiTroQuanTri` (users.js:31-34) tính theo VAI TRÒ. Nếu chủ quán từng bật `manage_users` hoặc `manage_permissions` cho `staff` trên Turso, thì sau khi gộp mọi staff thành "vai trò quản trị". Hệ quả: quản lý không tạo, sửa, đặt lại, xoá được staff nào; staff mang quyền đó cũng không quản được ai. Đây đúng chữ của A1, và ca T1.3/T1.3b khoá đúng hành vi này. Nhưng chưa ai đối chiếu bảng `pos_permissions` thật. Gieo mặc định là manager.manage_users = 0 và staff = 0 (database.js:1071,1078,1085,1092), nên mặc định không vỡ.
+- users.js:130 và :134 tính `Number(user.id) === Number(req.user.id)` hai lần. Có thể khai `laMinh` trước :130 rồi dùng lại. Việc gọn nhỏ, không phải lỗi.
+- chanQuanTri (users.js:37-43) vẫn chạy một câu truy vấn khi mọi vai trò truyền vào là null (quản lý tự sửa tên mình). Thêm `if (!vaiTro.some(Boolean)) return false;` trước truy vấn là gọn hơn. Không sai.
+- M3/M4 (thu_BAOMATPOS3.js:287-293) dò hình dạng mã, không dựng màn thật. Nhánh vẽ được đột biến BV-AN-NUT-DONG và BV-AN-NUT-BAT-TAT khoá, nhưng không có đột biến riêng cho việc bỏ bọc nút "Đổi mật khẩu" và nút "Xóa vĩnh viễn". Cho tới nay M3 sẽ bắt được vì so bằng danh sách 3 title.
+
+Từng mục soát: 1 K3 đạt (đỏ trên gốc 26 ca, tái tạo; kiểm hành vi qua HTTP thật; T3.9 kiểm VẮNG MẶT err.message; bỏ vá bị bắt 31/31; ca K5 xanh cả hai bản: T1.5, Q1.5, Q1.6, T2.3, T2.4, T3.10). 2 K4 xem trên — mọi đường ghi pos_users trong server đã rà (users.js INSERT / UPDATE / UPDATE mật khẩu / DELETE đều có cổng; auth.js /auth/password đường đúng; last_login; backup restore bỏ qua pos_users, chỉ chủ quán). 3 K5: các luồng hợp lệ đều có ca (T1.5, T2.3, Q1.5, T1.5 c/d/e, A3.6c, A3.4c, T2.4); chưa thấy luồng nào bị chặn oan trừ nghi ngờ dữ liệu production. 4 K1: trang_thai.md:57 sai; ke_hoach.md:82-91 tên cũ; các số dòng gốc khác đúng; ngân sách "+59/−28" khớp numstat. 5 Đường tiền: không đụng. 6 P1: Settings.jsx và dist cùng commit d3750c65, index.html trỏ index-C6HDjdHX.js có `quan_tri`; chưa chạy --day-du. 7 Đơn giản: đặt đúng chỗ.
+
+NGHIỆM THU: 9/10 mục có bằng chứng · mục thiếu: A4 vế `npm test` / `--day-du` chưa ghi vào trang_thai.md. /soat-bao-mat, cong.js chay, HEAD ĐÃ KIỂM: chưa tới bước. Thao tác thử tay trên điện thoại (LUAT §6.4) chưa ghi.
+
+CHƯA SOÁT ĐƯỢC: bảng pos_permissions thật trên Turso; npm test / --day-du (theo dặn không chạy); màn thật trên điện thoại; nội dung bundle dist (chỉ kiểm hash + `quan_tri`); thông báo baoLoiTu khi gặp 403 KHONG_DU_QUYEN từ nút Sửa / hộp chọn vai trò.
+
+BÀI HỌC:
+- KHOÁ: mở rộng cổng A17 thành hai chiều — mọi tên dạng `(BV|VS)-[A-Z-]+` trong ke_hoach.md và trang_thai.md phải có trong dot_bien.py.
+- NGUYÊN TẮC (K4): đếm "cùng khuôn" để ghi Phát hiện phải dùng regex theo NGHĨA, không dùng chuỗi nguyên văn của phiếu (sót 25 chỗ).
+- NGUYÊN TẮC (K1): khi duyệt kéo một Phát hiện vào Phạm vi và làm xong, phải gỡ dòng Phát hiện đó trong trang_thai.md cùng commit.
+- NGUYÊN TẮC (K4, giao diện): máy chủ siết luật trên một ĐỐI TƯỢNG thì rà MỌI nút của đối tượng đó (Sửa, hộp chọn vai trò), không chỉ các nút phiếu kể tên.
+```
+
+## Vòng sửa 1
+- trang_thai.md Phát hiện: gỡ dòng nút "Đổi mật khẩu" (đã làm); thêm 25 chỗ dạng `{ success: false, error: err.message }` (tổng 80 / 19 file); ghi rõ vì sao /login KHÔNG thêm `code`
+  (thu_DANGNHAP2.js:208-224 khoá "401 không code" — thêm vào thì phá luật DANG-NHAP-2); ghi nghi ngờ dữ liệu Turso.
+- ke_hoach.md: sửa 4 tên đột biến cũ theo tên thật trong dot_bien.py.
+- Settings.jsx: thêm `anNutSua` — ẩn nút Sửa ở dòng quản trị của NGƯỜI KHÁC khi không phải chủ quán (dòng mình vẫn sửa tên được); hộp chọn vai trò chỉ
+  hiện Manager / Owner cho chủ quán hoặc khi đó là vai trò hiện tại. Build lại dist.
+- users.js: `laMinh` khai một lần, dùng cho cả luật "không tự đổi vai trò" và cổng quản trị (soát nêu tính hai lần). Không thêm lối tắt khi mọi vai trò null
+  (gọn hơn một câu truy vấn nhưng thêm nhánh phải có đột biến — giữ đơn giản).
+- Bài thử: M5 (anNutSua), M6 (nút Sửa bọc `!anSua`), M7 (hộp chọn vai trò) — đỏ trên gốc (bang_chung_do.txt). SỐ CA 36.
+- Đột biến thêm 7: BV-AN-NUT-DOI-MK · BV-AN-NUT-XOA (soát nêu thiếu đột biến riêng) · BV-AN-SUA-HAM · VS-AN-SUA-CA-DONG-MINH · BV-AN-SUA-DONG ·
+  BV-CHON-MANAGER · VS-CHON-OWNER-CHO-MOI-NGUOI. Chạy đủ: đối chứng 36/0 xanh · TỔNG 38 · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0.

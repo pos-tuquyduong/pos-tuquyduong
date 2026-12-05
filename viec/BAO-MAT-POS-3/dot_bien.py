@@ -28,7 +28,8 @@ DAT = '    if (await chanQuanTri(req, res, user.role)) return;\n\n    const hash
 XOA = "code: 'KHONG_XOA_CHINH_MINH' });\n    }\n    if (await chanQuanTri(req, res, user.role)) return;\n"
 AN = 'Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri)'
 BAT_MO = '{!anNut && <button\n                            className={`btn btn-sm ${u.is_active'
-BAT_DONG = '{u.is_active ? <Ban size={14} /> : <Check size={14} />}\n                          </button>}'
+NUT_MO = '{!anNut && <button\n                            className="btn btn-sm btn-outline"\n                            '
+BAT_DONG ='{u.is_active ? <Ban size={14} /> : <Check size={14} />}\n                          </button>}'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -72,6 +73,16 @@ DOT_BIEN = [
   ('BV-AN-NUT-DONG', [(ST, 'const anNut = anNutTaiKhoan(u, toi, isAdmin);', 'const anNut = false;', 1)], r'✗ M4 '),
   ('BV-AN-NUT-BAT-TAT', [(ST, BAT_MO, '<button\n                            className={`btn btn-sm ${u.is_active', 1),
                          (ST, BAT_DONG, '{u.is_active ? <Ban size={14} /> : <Check size={14} />}\n                          </button>', 1)], r'✗ M3 '),
+  ('BV-AN-NUT-DOI-MK', [(ST, NUT_MO + 'title="Đổi mật khẩu"', NUT_MO.replace('{!anNut && ', '') + 'title="Đổi mật khẩu"', 1),
+                        (ST, '<Key size={14} />\n                          </button>}', '<Key size={14} />\n                          </button>', 1)], r'✗ M3 '),
+  ('BV-AN-NUT-XOA', [(ST, NUT_MO + 'title="Xóa vĩnh viễn"', NUT_MO.replace('{!anNut && ', '') + 'title="Xóa vĩnh viễn"', 1),
+                     (ST, '<Trash2 size={14} />\n                          </button>}', '<Trash2 size={14} />\n                          </button>', 1)], r'✗ M3 '),
+  # ── vòng sửa 1 (soát K4): nút Sửa + hộp chọn vai trò ──
+  ('BV-AN-SUA-HAM', [(ST, '=> Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;', '=> false;', 1)], r'✗ M5 '),
+  ('VS-AN-SUA-CA-DONG-MINH', [(ST, '=> Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;', '=> !laChuQuan && !!u.quan_tri;', 1)], r'✗ M5 '),
+  ('BV-AN-SUA-DONG', [(ST, 'const anSua = anNutSua(u, toi, isAdmin);', 'const anSua = false;', 1)], r'✗ M6 '),
+  ('BV-CHON-MANAGER', [(ST, "{(isAdmin || userForm.role === 'manager') && <option value=\"manager\">Manager</option>}", '<option value="manager">Manager</option>', 1)], r'✗ M7 '),
+  ('VS-CHON-OWNER-CHO-MOI-NGUOI', [(ST, "{(isAdmin || userForm.role === 'owner') && <option", "{(true || userForm.role === 'owner') && <option", 1)], r'✗ M7 '),
 ]
 
 

@@ -79,18 +79,20 @@ Rà các bài khác gọi `/api/pos/users`: thu_NDAPI1 (`:188`, `:288`), thu_P17
 | Chỗ vá | Đột biến | Ca phải bắt |
 |---|---|---|
 | POST kiểm vai trò | `BV-TAO-QUAN-TRI` | T1.1 |
-| PUT /:id kiểm vai trò | `BV-NANG-QUAN-TRI` | T1.2 |
+| PUT /:id kiểm vai trò | `BV-SUA-QUAN-TRI` | T1.2 |
 | vị từ — vế quyền | `VS-CHI-TEN-MANAGER` (bỏ vế pos_permissions) | T1.3 |
 | vị từ — vế `manage_users` | `VS-BO-MANAGE-USERS` (chỉ xét `manage_permissions`) | T1.3b |
-| PUT /:id sang vai trò có quyền | `VS-NANG-CHI-XET-TEN` (PUT chỉ chặn `=== 'manager'`) | T1.6 |
+| PUT /:id sang vai trò có quyền | (không có đột biến riêng — sau Câu 1, T1.6 bị chặn bởi CẢ vế "người bị chạm là manager"; vị từ chung đã có VS-BO-MANAGE-*) | T1.6 |
 | vị từ — vế tên | `VS-CHI-THEO-QUYEN` (bỏ vế `=== 'manager'`) | T1.4 |
-| PUT /:id nới (chặn cả khi không đổi) | `VS-CHAN-KHI-KHONG-DOI` | T1.5 (K5 sửa tên) |
+| PUT /:id nới (chặn cả khi không đổi / chặn cả dòng mình) | `VS-SUA-LUON-XET-VAI-MOI` · `VS-SUA-CHAN-CA-MINH` | T1.5 (K5 sửa tên) |
 | đặt lại — của mình | `BV-TU-DAT-LAI` | T2.1 |
 | đặt lại — của mình, vá sai | `VS-SO-CHUOI-ID` (so `req.params.id === req.user.id` — chuỗi với số, không bao giờ bằng) | T2.1 |
 | đặt lại — quản trị khác | `BV-DAT-LAI-QUAN-TRI` | T2.2 |
-| đặt lại — xét người gọi thay người bị đặt | `VS-XET-NGUOI-GOI` | T2.3 (K5) |
+| đặt lại — xét người gọi thay người bị đặt | `VS-DAT-LAI-XET-NGUOI-GOI` | T2.3 (K5) |
 | 8 chỗ lỗi 500 | `BV-LOI-LOGIN`, `BV-LOI-QUYEN`, `BV-LOI-MS-STATUS`, `BV-LOI-MS-NHATKY`, `BV-LOI-MS-PIN-DOC`, `BV-LOI-MS-PIN-DAT`, `BV-LOI-MS-CAP`, `BV-LOI-MS-THUHOI` | T3.1–T3.8 tương ứng |
 | lỗi 500 vá sai | `VS-LOI-GHEP-CHU` (một chỗ trả `'Lỗi máy chủ: ' + err.message` + code) | T3.x tương ứng |
+
+Tên đột biến CUỐI CÙNG (đã chạy): danh sách đủ ở `trang_thai.md` mục "Chỗ vá → đột biến" và `python3 viec/BAO-MAT-POS-3/dot_bien.py --liet-ke`.
 
 ## 5. Đường song song (K4) và luồng hợp lệ không được chặn (K5)
 

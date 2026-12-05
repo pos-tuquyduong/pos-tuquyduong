@@ -35,8 +35,11 @@
   ✗ M2 anNutTaiKhoan: dòng của mình → ẩn (cả chủ quán, cả id dạng chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện  — ["không có anNutTaiKhoan"]
   ✗ M3 ba nút (Đổi mật khẩu / bật-tắt / Xóa vĩnh viễn) chỉ vẽ khi !anNut  — []
   ✗ M4 anNut tính bằng anNutTaiKhoan(u, toi, isAdmin) trong mỗi dòng; toi = user của useAuth
+  ✗ M5 anNutSua: dòng của mình → HIỆN (tự đổi tên, cả id chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện  — ["không có anNutSua"]
+  ✗ M6 nút Sửa chỉ vẽ khi !anSua, anSua = anNutSua(u, toi, isAdmin) trong mỗi dòng  — []
+  ✗ M7 hộp chọn vai trò: Manager / Owner chỉ hiện cho chủ quán hoặc khi đó là vai trò hiện tại; Staff luôn có
   ✓ I1 bộ kiểm chạy bài này
-7 đạt · 26 hỏng
+7 đạt · 29 hỏng
 MÃ THOÁT trên code gốc fbc3065e: 1
 
 ## cong_cu/thu_BAOMATPOS1.js trên gốc → ĐỎ ở A3.6 (bài SỬA thường — LUAT §6.8, chat duyệt câu 2 ngày 05.12)
@@ -114,5 +117,5 @@ MÃ THOÁT trên code gốc fbc3065e: 1
 MÃ THOÁT trên code gốc fbc3065e: 1
 
 ## Trên code ĐÃ VÁ
-SỐ CA thu_BAOMATPOS3.js: 33
+SỐ CA thu_BAOMATPOS3.js: 36
 SỐ CA thu_BAOMATPOS1.js: 70
