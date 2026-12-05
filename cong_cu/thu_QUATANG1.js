@@ -120,7 +120,7 @@ async function main() {
     try {
       const r = await fetch(goc + url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
       const tho = await r.text();
-      let j = {}; try { j = JSON.parse(tho); } catch { /* không phải JSON */ }
+      let j = {}; try { j = JSON.parse(tho) || {}; } catch { /* không phải JSON */ }   // thân "null" → {} (đột biến BV-TIEN-THAT-GIFT làm bài sập ở đây)
       return { status: r.status, j };
     } finally { noiLai(); }
   };
