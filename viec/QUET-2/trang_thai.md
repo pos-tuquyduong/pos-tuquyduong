@@ -325,3 +325,119 @@ BÀI HỌC:
    "Khách vừa đổi voucher — kiểm lại rồi thu", không thu; bấm thu lần nữa thì thu bình thường và màn khách không chạm được nữa.
 3. Cài đặt › Màn khách: bỏ ô "Cho khách tự chọn voucher", Lưu → màn khách chỉ còn "Voucher đang áp", chạm không đổi được; nhân viên vẫn
    chọn được ở quầy. Đối chiếu màn thật với mẫu bạn đã duyệt 05.12 11:08.
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent general-purpose mới, 05.12.2026) — chép nguyên văn
+
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ, không có lỗi NẶNG)
+
+Tóm tắt bằng lời thường:
+- Ba lỗi của vòng 2 đã được sửa đúng. Mình kiểm bằng cách chạy bài thử và đột biến, không chỉ xem code có mặt.
+- Cả bộ đột biến của máy mình chạy lại đủ: đối chứng xanh (41 và 36), 55/55 BẮT.
+- Máy chủ chắc. Mình không thấy đường nào thu sai tiền.
+- Nhưng phía quầy còn một lỗ cùng khuôn với hai vòng trước (bài thử xanh oan). Mình dựng 8 đột biến mới, cả 8 đều làm bài thử vẫn xanh 36/36. Ba trong số đó đưa lỗi cũ của vòng 1 và vòng 2 quay lại mà bài thử không bắt.
+- Mọi lỗi đều NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không ngoài Phạm vi. Theo LUAT_XAY_APP mục 6.5, máy làm luôn vòng sửa 4, không cần hỏi chủ quán.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_QUET2b.js:132-140 (N5, N8) và client/src/pages/BanHang/BanHangMoi.jsx:183 — bài thử xanh oan cho phần nối ở quầy (K3, lần thứ 3 cùng khuôn; K4 áp cho bài thử) — NHẸ.
+  - Mình chép client/src ra /tmp/claude-0/s/063725139251/scratchpad/r3 rồi chạy `node cong_cu/thu_QUET2b.js --client <bản chép>`. Script: /tmp/claude-0/s/063725139251/scratchpad/r3/dot.py. Kết quả từng đột biến, đều 36 đạt · 0 hỏng:
+  - m3: bỏ `lanBaoGio` khỏi danh sách phụ thuộc ở :183. Hậu quả:
+    - Lỗi 2 của vòng 2 quay lại: chọn lại cùng khách thì hai màn lệch. N8 chỉ dò lời gọi `setLanBaoGio` ở :146, không dò chỗ nhận.
+    - Mất bản sửa câu 3 của vòng 1: hỏi nhịp thấy `bao_lai` mà không báo lại giỏ.
+    - Thu hỏng thì không mở khoá màn khách.
+  - m1: xoá `if (r.kq) nhanVc(luot, r.kq);` ở :180. Quầy bỏ qua câu trả lời của máy chủ sau khi báo giỏ. Câu "máy chủ trả danh sách của nó, quầy chép theo — hai màn khớp ngay" (trang_thai.md:279-280) không có ca nào khoá.
+  - m5: bỏ `setLanBaoGio` trong `finally` ở :363. Sau khi thu tiền mặt hỏng hoặc phải nhập PIN, màn khách vẫn khoá. A4 "huỷ/hỏng thì mở khoá" chỉ có T15c phía máy chủ khoá.
+  - m2 (`luot === luotVc.current` → `true`, :157) và m4 (bỏ `luotVc.current++`, :146): trả lời của lượt khách cũ được ghi vào khách mới.
+  - m6 (bỏ `hoiNgay.current()`, ManChay.jsx:37) và m7 (bỏ `!qr` trong `canHoiVc`, :184): hỏi nhịp lúc đang QR thành vòng báo / hỏi.
+  - m8 (bỏ `setLanBaoGio` trong `nhaQr`, :392) là đột biến tương đương, không phải lỗ (xem mục Đơn giản).
+  - Cách sửa gọn:
+    - Gom phần "nhận trả lời" (cổng `luot` + `lan`) và "khi nào báo lại giỏ" vào một hàm thuần trong tinh.js, rồi viết ca cho hàm đó.
+    - Mỗi chỗ còn dò chuỗi thì dò cả danh sách phụ thuộc :183 và dòng :363.
+    - Thêm đột biến m1, m3, m5 vào dot_bien.py.
+- client/src/pages/BanHang/BanHangMoi.jsx:170 + server/utils/manKhach.js:246-252, :274-275 — chạm chip mất âm thầm khi giỏ ở máy chủ đã hết hạn nhưng chưa bị xoá (K4 + K1 chú thích sai) — NHẸ.
+  - Khi `laySong` trả null, `lat` trả 409 KHONG_CON_GIO. Quầy lật tại chỗ rồi báo lại giỏ, đúng như chú thích "kèm voucher vừa lật".
+  - Nhưng giỏ ở máy chủ vẫn còn (cùng SĐT), nên `baoGio` GIỮ `S.chon` cũ, bỏ qua `than.vouchers`. Chỉ nhánh tạo S mới (:252) mới nhận voucher quầy gửi.
+  - Quầy nhận `lan` mới hơn, chip lật rồi lật về. Lần chạm của nhân viên mất mà không báo gì.
+  - Xảy ra khi hỏi nhịp hỏng hơn 10 giây (mạng chập chờn, tab chạy nền). Không thu sai tiền, vì cổng chot vẫn chặn.
+  - Chú thích :170 chỉ đúng khi máy chủ khởi động lại. Mình đọc code, chưa dựng ca.
+- server/utils/manKhach.js:163-170 + ManChonVoucher.jsx:40 — đơn có giao hàng thì các dòng trên màn khách cộng không ra "Tạm tính sau giảm" (K4) — NHẸ.
+  - `hien.tong = tinh.total` (:163) đã cộng phí giao. Nguồn: orders.js:892-895 `… - giamVoucher + phiKhachTra`.
+  - Màn khách không có dòng "Phí giao", nhưng vẫn có dòng "Voucher giảm phí giao". Số khách nhìn thấy cộng không khớp.
+  - Chỉ là hiển thị, giá vẫn do máy chủ tính. Màn thu cũ cũng thiếu dòng phí giao (có từ trước).
+
+NGHI NGỜ:
+- BanHangMoi.jsx:326 — nhánh 409 lúc bấm thu tự gán `vcChon`, `lanVc` mà không qua cổng `luot` / `lan` của `nhanVc`.
+  - Đổi khách rồi bấm thu trong khe 250 ms (DO_TRE_TINH_MS, :35) thì danh sách voucher của khách cũ được chép sang khách mới.
+  - Tự lành ở lần báo giỏ kế tiếp. Máy chủ (`taoDon`) vẫn kiểm chủ voucher nên không mất tiền. Khe hẹp, chưa dựng ca.
+- manKhach.js:223-231 — công tắc tắt mà chưa áp voucher nào thì màn khách vẫn vào `chon_voucher`, có tiêu đề "Voucher đang áp" nhưng không thẻ nào (`the` rỗng). Màn trông lạ, không sai tiền.
+- Phiếu vẫn thiếu dòng `MẪU ĐÃ DUYỆT: QUET-2` (viec/QUET-2/phieu.md, grep chỉ thấy câu dặn ở :72). Mẫu HTML không nằm trong kho. Chat cần ghi dòng này trước khi Merge (đã nêu từ vòng 1).
+- Vòng 1 đã nêu và máy đã ghi Phát hiện, mình không tính lại thành lỗi:
+  - khe `await layVoucherKhach` trong `baoGio` (:247);
+  - chạm chip lúc mất mạng;
+  - lặp báo giỏ 404;
+  - bộ nhớ chỉ đúng khi chạy một tiến trình.
+
+TRẢ LỜI 8 MỤC:
+1. K3:
+   - `node cong_cu/thu_QUET2.js`: HEAD 41/41; gốc (`--may-chu .../cay_goc/server`) 3 đạt · 38 hỏng. Mình đã kiểm cay_goc/server/utils/manKhach.js giống từng byte với bản gốc (cmp).
+   - `thu_QUET2b.js`: HEAD 36/36; gốc 0 đạt · 26 hỏng.
+   - `dot_bien.py` chạy đủ: 55/55 BẮT. Trong đó có 4 đột biến của vòng 2 (LAT-TAI-CHO, NHAN-NHIP, CHON-LAI, CHOT-THEO-SONG).
+   - Phía máy chủ đo hành vi qua HTTP, không dò dấu. Phía quầy, các hàm quyết định đã tách thành hàm thuần. Nhưng phần nối còn lại vẫn khoá bằng dò chuỗi một phần, và marker suông đủ làm bài xanh (m1, m3, m5).
+2. K4:
+   - Dòng giảm có 3 nguồn mã (manKhach.js:165-170) và đã ẩn mã ở cả 3 (T3a, T7a, T7c).
+   - `taoPhien` có 1 chỗ gọi (:333), đã có cổng chot ở :323-330.
+   - Đường nhận danh sách từ máy chủ có 3 chỗ: :180 và :190 qua `nhanVc`, :326 thì không qua. Đã xử lý 2/3.
+   - "Máy chủ mất giỏ" có 2 dạng: S không còn (đã xử lý) và S hết hạn (chưa xử lý, xem LỖI 2).
+3. K5 — các luồng đi qua cổng chot:
+   - không ghép màn khách, giỏ nạp: bỏ qua cổng;
+   - mất mạng, lỗi khác: thu tiếp (T15g);
+   - không có S: ok (:303);
+   - nhập lại PIN: `finally` mở khoá rồi chot lại; khách đổi trong lúc nhập PIN thì 409 một lần;
+   - mua gói lấy ngay: không đụng voucher;
+   - quầy tự bỏ voucher hỏng (:209): cùng hàm với máy chủ.
+   - Không luồng nào bị chặn bán hẳn.
+4. K1:
+   - Các số trong hồ sơ khớp với lần mình chạy lại: 41/41, 36/36, 3/41, 0/26, 55/55, PASS 169, 186/186.
+   - Sai: chú thích BanHangMoi.jsx:170 (LỖI 2).
+   - Nói quá: trang_thai.md:273-278 "BanHangMoi.jsx chỉ nối". Thật ra :157 (cổng `luot`), :183 (danh sách phụ thuộc) và :363 (mở khoá) là logic, không có ca nào khoá.
+5. Đường tiền:
+   - Máy chủ không tin số tiền nào từ màn hình. `S.chon` chỉ là danh sách mã; giá tính qua `taoDon` chiTinh (manKhach.js:150). orders.js không đổi.
+   - Không có tính năng tiền mới nên không cần quy tắc đối soát.
+6. P1:
+   - client/src sửa lần cuối ở 6ec6d5e9; dist build ở aa290f19.
+   - `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 169 · FAIL 0 · CẢNH BÁO 1 (có từ trước).
+   - `bash ban_mau_pos/chay_thu.sh`: 186 đạt · 0 hỏng.
+7. Nghiệm thu: xem dòng NGHIỆM THU.
+8. Đơn giản:
+   - BanHangMoi.jsx:392: `setLanBaoGio` trong `nhaQr` thừa, vì `!!qr` đã nằm trong danh sách phụ thuộc :183 (m8 là đột biến tương đương). Bỏ đi.
+   - :326 chép lại việc của `nhanVc` → gọi `nhanVc`. Vừa gọn vừa bịt được NGHI NGỜ 1.
+   - manKhach.js:131-136 và :167: mỗi lần dựng màn tốn thêm 1 truy vấn cho mỗi voucher, cộng 1 truy vấn ô mã. Chấp nhận được, vì muốn bỏ phải sửa orders.js (ngoài Phạm vi).
+   - Vượt ngân sách: code khoảng 405 dòng thêm (ngân sách ~300); bài thử 494 dòng (ngân sách ~300). Ghi lại, không chặn.
+   - Không phần nào lan ra ngoài Phạm vi. Mọi file đổi đều nằm trong `## Phạm vi`.
+
+NGHIỆM THU: 6/8 mục có bằng chứng đủ · mục thiếu một phần: A2, A5 (phía quầy)
+- A1: T1, T1a, T1b, T14–T14j — có.
+- A2: phía máy chủ có T2, T2a, T3, T4, T10a. Phía quầy có T12–T12f, N4, N5. Nhưng phần nhận trả lời báo giỏ và danh sách phụ thuộc xanh oan (m1, m3) — THIẾU một phần.
+- A3: T5, T5a, T6, T6a, T6b — có.
+- A4: T7, T7a–c, T15–T15h, N3 — có. Riêng mở khoá phía quầy sau khi thu hỏng chưa ca nào khoá (m5).
+- A5: T8–T8g, T13–T13b — có. Riêng N8 (chọn lại cùng khách) xanh oan với m1, m3, m4 — THIẾU một phần.
+- A6: T9–T9c, T14g, N7 — có.
+- B1: đã có bài đỏ/xanh, đột biến, `--day-du` và chay_thu. `/ra-soat` là lần này. `/soat-bao-mat` và `cong.js chay` là bước quy trình làm SAU lần soát này, không phải lỗi code.
+- B2: đã ghi 3 thao tác (trang_thai.md:292-298). Thử tay của chủ quán là bước SAU lần soát này.
+
+CHƯA SOÁT ĐƯỢC:
+- `node tu_chay/cong.js chay`: chưa chạy.
+- `npm test` riêng: chưa chạy (`--day-du` đã bao gồm).
+- So giao diện với mẫu đã duyệt: mẫu không nằm trong kho.
+- Thời gian thật "≤ 2 giây", tab quầy chạy nền, nhiều tiến trình máy chủ.
+- LỖI 2 và NGHI NGỜ 1: mình đọc code, chưa dựng ca chạy thật.
+- Phân quyền theo vai nhân viên của 4 cửa /quay/*: để `/soat-bao-mat` xét.
+
+BÀI HỌC:
+- KHOÁ:
+  - Trạng thái quầy đồng bộ với máy chủ thì phần nối trong component (danh sách phụ thuộc của useEffect, cổng lượt, `finally`) phải có ca, hoặc dời vào hàm thuần.
+  - Bộ đột biến bắt buộc có thêm 2 loại: "bỏ một phụ thuộc của effect" và "xoá chỗ nhận trả lời". Hai loại "ép `if (true)`" và "xoá nhánh" là chưa đủ.
+  - Mỗi bản sửa của vòng soát trước phải kèm đột biến đưa ĐÚNG lỗi cũ quay lại qua MỌI đường nối. Lần này lỗi chọn lại cùng khách quay lại được qua :183 mà N8 không bắt.
+- NGUYÊN TẮC (K4):
+  - "Máy chủ không còn trạng thái" có hai dạng: bị XOÁ và HẾT HẠN. Phải rà cả hai khi viết nhánh phục hồi.
+  - Đường nhận danh sách từ máy chủ phải đi qua MỘT hàm có cổng lượt / số `lan`; không chỗ nào tự gán.
+- NGUYÊN TẮC (K3): ba vòng liền bị bắt cùng khuôn "dò chuỗi xanh oan". Trước khi báo xong việc có đồng bộ giao diện, người làm tự dựng ít nhất 5 đột biến ở phần nối và chạy thử.
