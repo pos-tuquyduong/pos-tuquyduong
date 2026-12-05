@@ -279,7 +279,7 @@ async function phanMan() {
   // ════════ Nhận hàng (soát vòng 1 — đường song song: ô điền sẵn số đặt) ════════
   muc('N · nhận hàng (NhanHang.jsx — "Nhận đủ tất cả" điền sẵn số đặt)');
   try {
-    const NH = (await dung('pages/Kho/NhanHang.jsx', { ...voCon('/ChonDonVi'),
+    const NH = (await dung('pages/Kho/NhanHang.jsx', { ...voCon('/ChonDonVi'), 'lucide-react': 'const X = () => null; export { X, X as Camera, X as Check, X as FileText, X as ShoppingCart };',
       '/anh': 'export const thuNhoAnh = async () => null; export const guiAnhPhieu = async () => {}; export const ANH_HOA_DON = 1; export const SO_ANH_HOA_DON = 3; export const kb = () => ""; export const mb = () => "";' })).default;
     globalThis.__DV2.get = () => ({ nguyen_lieu: [{ id: 1, ten: 'Trứng gà', ...CAI }], hay_mua: [],
       don_mo: [{ id: 9, so_phieu: 'DH1', tao_luc: '2026-12-05T08:00:00', nha_cung_cap_id: null, con_lai: [{ nguyen_lieu_id: 1, con_lai: 1.125 }] }] });
