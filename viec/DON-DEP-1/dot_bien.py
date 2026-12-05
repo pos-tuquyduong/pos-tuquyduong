@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 B = 'cong_cu/thu_DONDEP1.js'
 DB, CH = 'server/database.js', 'server/nang_cap/chay.js'
+GL = 'cong_cu/gia_lap/chay.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -29,6 +30,15 @@ DOT_BIEN = [
   ('BV-bo-qua-som-bi-go', [(CH, 'if (daGhi.has(Number(so))) {', 'if (false) {', 1)], r'✗ (C2|D4) '),
   ('VS-tep-khac-ten-cung-bo-qua', [(CH, "      if (da !== 'bo_qua') return { hong: da };\n      continue;", '      continue;', 1)], r'✗ D5 '),
   ('VS-quyet-theo-daGhi-khong-kiem-co-mat', [(CH, 'if (daGhi.has(Number(so))) {', 'if (true) {', 1)], r'✗ (C0|C4|D[0-9]) '),
+  # ── gia_lap/chay.js: KHOÁ kho thật (vòng sửa thêm) — mỗi vế kiểm một đột biến ──
+  ('BV-bo-khoa-thu-muc-tam', [(GL, 'if (trongKho) {', 'if (false) {', 1)], r'✗ H[1-4] '),
+  ('BV-bo-khoa-kho-cua-luot', [(GL, 'if (KHO && khoTamTrongKhoThat(KHO)) {', 'if (false) {', 1)], r'✗ H6 '),
+  ('VS-so-chuoi-khong-realpath', [(GL, 'const tam = duongThat(duong);', 'const tam = path.resolve(duong);', 1)], r'✗ H[46] '),
+  ('VS-so-tien-to-chuoi', [(GL, "if (rel === '' || !(rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel))) return kho;", 'if (tam.startsWith(kho)) return kho;', 1)], r'✗ H5 '),
+  ('VS-chi-bat-dung-bang-khong-bat-ben-trong', [(GL, "if (rel === '' || !(rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel))) return kho;", "if (rel === '') return kho;", 1)], r'✗ H2 '),
+  ('VS-chi-canh-data-cua-may-chu', [(GL, "[path.join(duongThat(GOC), 'data'), path.join(may, '..', 'data')]", "[path.join(may, '..', 'data')]", 1)], r'✗ H3 '),
+  ('VS-chi-canh-data-cua-cay-gia-lap', [(GL, "[path.join(duongThat(GOC), 'data'), path.join(may, '..', 'data')]", "[path.join(duongThat(GOC), 'data')]", 1)], r'✗ H[12] '),
+  ('VS-khoa-chan-het-ca-cho-hop-le', [(GL, "if (rel === '' || !(rel === '..'", "if (true || !(rel === '..'", 1)], r'✗ H(0|5|7) '),
 ]
 
 
@@ -36,6 +46,8 @@ def ban_sao(thay):
   """Chép server/ ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
   tmp = tempfile.mkdtemp(prefix='dotbien_dondep1_')
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'), symlinks=False)
+  os.makedirs(os.path.join(tmp, 'cong_cu'))
+  shutil.copytree(os.path.join(GOC, 'cong_cu', 'gia_lap'), os.path.join(tmp, 'cong_cu', 'gia_lap'), symlinks=False)   # khoá kho thật nằm ở giả lập
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
@@ -49,7 +61,7 @@ def ban_sao(thay):
 
 
 def lenh(tmp):
-  return ['node', os.path.join(GOC, B), '--may-chu', os.path.join(tmp, 'server')]
+  return ['node', os.path.join(GOC, B), '--may-chu', os.path.join(tmp, 'server'), '--gia-lap', os.path.join(tmp, 'cong_cu', 'gia_lap')]
 
 
 def sach(ra):
