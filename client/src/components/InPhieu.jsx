@@ -6,8 +6,10 @@
  */
 import { useEffect, useState } from 'react';
 import { productsApi } from '../utils/api';
+import { khoGiayTem } from '../utils/inPhieu';
 
-const KHO_GIAY = { '40x30': '40mm 30mm', '58mm': '58mm auto', '80mm': '80mm auto', a5: 'A5', a4: 'A4' };
+const KHO_GIAY = { '58mm': '58mm auto', '80mm': '80mm auto', a5: 'A5', a4: 'A4' };   // tem: khoGiayTem (khổ do chủ quán cài)
+const CHUA_MEP_TEM_MM = 0.5;   // tờ tem thấp hơn khổ giấy chừng này, không thì trình duyệt đẻ thêm một trang trắng
 
 // ─── Nhóm món theo mã (đơn lưu không mang nhóm) ───────────────────────────
 const CHO_NHOM_TOI_DA_MS = 4000;   // SX chậm thì thôi chờ: tem in mọi món, không giữ bill đứng đợi
@@ -40,7 +42,7 @@ const nhanInLai = (chu = 'IN LẠI') => <b style={{ border: '1px solid #000', pa
 function Tem({ t }) {
   // HD-1: số bill TO ở đầu tem; dòng đầu / cuối là chữ chủ quán tự đặt (trống thì không có)
   return (
-    <div className="trang" style={{ ...chuKieu, width: '40mm', height: '29.5mm', padding: '1mm 1.5mm', fontSize: '7.5pt', lineHeight: 1.15, pageBreakAfter: 'always' }}>
+    <div className="trang" style={{ ...chuKieu, width: `${t.rong}mm`, height: `${t.cao - CHUA_MEP_TEM_MM}mm`, padding: '1mm 1.5mm', fontSize: '7.5pt', lineHeight: 1.15, pageBreakAfter: 'always' }}>
       {t.dau && <div style={{ fontSize: '6.5pt', textAlign: 'center' }}>{t.dau}</div>}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <span style={{ fontSize: '15pt', fontWeight: 'bold' }}>#{t.ma}</span>
@@ -85,7 +87,7 @@ export function taiLieuIn(tieuDe, than, kho) {
     * { margin: 0; padding: 0; box-sizing: border-box; }
     .trang { border: none !important; }
     .trang:last-child { page-break-after: auto !important; }
-    @page { size: ${KHO_GIAY[kho] || 'auto'}; margin: ${kho === '40x30' ? '0' : '2mm'}; }
+    @page { size: ${KHO_GIAY[kho] || khoGiayTem(kho) || 'auto'}; margin: ${khoGiayTem(kho) ? '0' : '2mm'}; }
   </style></head><body>${than}</body></html>`;
 }
 
