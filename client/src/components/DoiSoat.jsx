@@ -246,10 +246,10 @@ export default function DoiSoat() {
               <div>Hết hạn không nhập: {t.gift_card.het_han.so_the} thẻ · {dong(t.gift_card.het_han.vao_tk)}</div>
               <div>Đã huỷ (tiền phải hoàn tay): {t.gift_card.da_huy.so_the} thẻ · <b>{dong(t.gift_card.da_huy.khach_tra)}</b></div>
               {(() => {   // soát vòng 1: đối chiếu với nguồn KHÁC bảng thẻ — tiền thật của đơn gift, sổ ví loại gift_card
-                const g = t.gift_card, cuoi = g.dau_ky.vao_tk + g.ban.vao_tk - g.da_nhap.vao_tk - g.het_han.vao_tk - g.da_huy.vao_tk;
-                const ds = [[`Tiền đơn gift thu ${dong(g.doi_chieu.tien_don)} = bán ${dong(g.ban.khach_tra)}`, g.doi_chieu.tien_don === g.ban.khach_tra],
-                  [`Sổ ví "Gift card" ${dong(g.doi_chieu.vi_nhap)} = đã nhập ${dong(g.da_nhap.vao_tk)}`, g.doi_chieu.vi_nhap === g.da_nhap.vao_tk],
-                  [`Đầu kỳ + bán − nhập − hết hạn − huỷ = ${dong(cuoi)} = chưa nhập cuối kỳ ${dong(g.chua_nhap.vao_tk)}`, cuoi === g.chua_nhap.vao_tk]];
+                const g = t.gift_card, d = g.doi_chieu;   // phép so do máy chủ tính (giftCard.soLieu khop_*) — màn chỉ hiện
+                const ds = [[`Tiền đơn gift thu ${dong(d.tien_don)} = bán ${dong(g.ban.khach_tra)}`, d.khop_tien],
+                  [`Sổ ví "Gift card" ${dong(d.vi_nhap)} = đã nhập ${dong(g.da_nhap.vao_tk)}`, d.khop_vi],
+                  [`Đầu kỳ + bán − nhập − hết hạn − huỷ = ${dong(d.cuoi_tinh)} = chưa nhập cuối kỳ ${dong(g.chua_nhap.vao_tk)}`, d.khop_phuong_trinh]];
                 return ds.map(([chu, khop]) => <div key={chu} style={{ fontSize: '0.85rem', color: khop ? 'var(--luc)' : 'var(--do)', fontWeight: khop ? 400 : 700 }}>{khop ? 'Khớp:' : 'LỆCH:'} {chu}</div>);
               })()}
             </div>

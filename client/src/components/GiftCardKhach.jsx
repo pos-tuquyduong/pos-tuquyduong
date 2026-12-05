@@ -45,9 +45,12 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
       setMa(''); onDaNhap?.(r);
     } catch (err) { setKetQua({ ok: false, chu: lyDoLoi(err) }); } finally { setDang(false); }
   };
-  const inThe = async (ids) => {
-    try { const n = await inGiftCard(ids, phone ? { phone } : { order_id: Number(orderId) }); baoXong(`Đã gửi ${n} phiếu gift card ra hộp in`); await tai(); } catch (err) { baoLoiTu('in phiếu gift card', err); }
+  const ngu = phone ? { phone } : { order_id: Number(orderId) };
+  const inThe = async (ids) => {   // in LẦN ĐẦU: máy chủ chỉ cho người đã bán đơn (soát vòng 2)
+    try { const n = await inGiftCard(ids, ngu); baoXong(`Đã gửi ${n} phiếu gift card ra hộp in`); await tai(); } catch (err) { baoLoiTu('in phiếu gift card', err); }
   };
+  const inLai = (t) => setHoiPin({ tieuDe: `In lại mã ${t.ma_the} (lần ${t.lan_in + 1}) — gõ PIN chủ quán`,
+    viec: async (pin) => { const n = await inGiftCard([t.id], { ...ngu, pin }); baoXong(`Đã gửi ${n} phiếu in lại ra hộp in`); await tai(); } });
   const huy = (t) => {
     const lyDo = (window.prompt(`Lý do huỷ mã ${t.ma_the}?`) || '').trim();
     if (!lyDo) return;
@@ -55,6 +58,7 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
       viec: async (pin) => { await giftCardApi.huy(t.id, lyDo, pin); baoXong(`Đã huỷ mã ${t.ma_the}`); await tai(); } });
   };
   const chuaNhap = (ds || []).filter((t) => t.trang_thai === 'chua_nhap');
+  const chuaIn = chuaNhap.filter((t) => t.lan_in === 0);
 
   return (
     <div style={{ display: 'grid', gap: 8 }}>
@@ -79,13 +83,14 @@ export default function GiftCardKhach({ phone, orderId, khachLe = false, onDaNha
               <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 600, padding: '1px 8px', borderRadius: 999, color: mau, background: nen }}>{nhan}</span>
               <div style={{ fontSize: 13, color: 'var(--phu)' }}>Nhận {vnd(t.vao_tk)} · mua {ngayVn(t.mua_luc)} · hạn nhập {ngayVn(t.het_han_nhap)}{t.lan_in > 0 ? ` · đã in ${t.lan_in} lần` : ''}</div>
             </div>
-            {t.trang_thai === 'chua_nhap' && <button className="btn btn-outline" onClick={() => inThe([t.id])}><Printer size={14} /> {t.lan_in > 0 ? 'In lại' : 'In phiếu'}</button>}
+            {t.trang_thai === 'chua_nhap' && t.lan_in === 0 && <button className="btn btn-outline" onClick={() => inThe([t.id])}><Printer size={14} /> In phiếu</button>}
+            {t.trang_thai === 'chua_nhap' && t.lan_in > 0 && laChu && <button className="btn btn-outline" onClick={() => inLai(t)}><Printer size={14} /> In lại</button>}
             {t.trang_thai === 'chua_nhap' && laChu && <button className="btn btn-outline" onClick={() => huy(t)}><Ban size={14} /> Huỷ mã</button>}
           </div>
         );
       })}
-      {chuaNhap.length > 1 && <div><button className="btn btn-primary" onClick={() => inThe(chuaNhap.map((t) => t.id))}><Printer size={16} /> In {chuaNhap.length} phiếu chưa nhập</button></div>}
-      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten="huỷ mã gift card" loiKhac={(e) => baoLoiTu('huỷ mã gift card', e)} dong={() => setHoiPin(null)} />
+      {chuaIn.length > 1 && <div><button className="btn btn-primary" onClick={() => inThe(chuaIn.map((t) => t.id))}><Printer size={16} /> In {chuaIn.length} phiếu chưa in</button></div>}
+      <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten="gift card" loiKhac={(e) => baoLoiTu('gift card', e)} dong={() => setHoiPin(null)} />
     </div>
   );
 }
