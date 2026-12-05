@@ -665,6 +665,11 @@ async function main() {
     k('M3 (vòng sửa 4) danh sách báo in_lan_dau theo NGƯỜI XEM: nhân viên tạo phiên 1; quản lý xác nhận tay 0; chủ quán (không bán) 0 → màn hiện "In (PIN)"',
       xemNv.j.data?.[0]?.in_lan_dau === 1 && xemQl.j.data?.[0]?.in_lan_dau === 0 && xemChu.j.data?.[0]?.in_lan_dau === 0,
       `${JSON.stringify(xemNv.j.data?.[0]?.in_lan_dau)} / ${JSON.stringify(xemQl.j.data?.[0]?.in_lan_dau)} / ${JSON.stringify(xemChu.j.data?.[0]?.in_lan_dau)}`);
+    // Soát vòng 4 (lỗi 1): hồ sơ khách (GET /khach) cũng báo cờ theo người xem — mỗi route một ca
+    const coKhach = async (tk) => ((await goi('GET', `/pos/gift-card/khach/${kA2.sdt}`, undefined, tk)).j.data || []).find((x) => x.id === tCk?.id)?.in_lan_dau;
+    const khNv = await coKhach(tkNv), khQl = await coKhach(tkQl);
+    k('M3 (soát vòng 4) hồ sơ khách (GET /khach) báo in_lan_dau theo NGƯỜI XEM: nhân viên tạo phiên 1; quản lý xác nhận tay 0', !!tCk && khNv === 1 && khQl === 0,
+      `${JSON.stringify(khNv)} / ${JSON.stringify(khQl)}`);
     const ckQl = await inP(tCk?.id, { order_id: oCk }, tkQl), ckNv = await inP(tCk?.id, { order_id: oCk }, tkNv);
     k('M3 (vòng sửa 4) phiên CK nhân viên TẠO, quản lý XÁC NHẬN TAY: quản lý in → 409 GIFT_KHONG_IN_DUOC, không lộ mã; nhân viên tạo phiên in lần đầu → 200',
       !!tCk && la(ckQl, 409, 'GIFT_KHONG_IN_DUOC') && !coMa(ckQl.j, tCkDs) && la(ckNv, 200) && ckNv.j.data?.[0]?.ma_the === maDu(tCk),
@@ -739,7 +744,8 @@ async function main() {
       /api\.get\('\/gift-card\/menh-gia'\)/.test(bh) && /\{dsGift\.length > 0 && <button[^\n]*NHOM_GIFT/.test(bh) && /nhom === NHOM_GIFT && dsGift\.map/.test(bh)
       && /\{!donRieng && <ChipVoucher/.test(bh) && /\{!donRieng && <KhungGiao/.test(bh) && /chiTienThat = laNap \|\| laThe \|\| laGift/.test(bh)
       && /laGift \? KHONG_TRU_GIFT : lyDoKhongTru/.test(tt) && T.KHONG_TRU_GIFT === 'Gift card chỉ trả tiền mặt hoặc chuyển khoản');
-    const gk = fs.readFileSync(path.join(SRC, 'components', 'GiftCardKhach.jsx'), 'utf8');
+    // Soát vòng 4 (lỗi 2): bỏ MỌI chú thích trước khi dò — dòng chú thích chép đúng mẫu (marker suông) không làm ca xanh được
+    const gk = fs.readFileSync(path.join(SRC, 'components', 'GiftCardKhach.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
     k('M3 (vòng sửa 4) màn gift card: "In phiếu" chỉ khi máy chủ báo in_lan_dau; nút PIN ("In (PIN)" / "In lại") chỉ chủ quán; in hàng loạt chỉ thẻ in_lan_dau',
       /t\.in_lan_dau === 1 && <button[^\n]*inThe\(\[t\.id\]\)[^\n]*In phiếu/.test(gk) && /t\.in_lan_dau !== 1 && laChu && <button[^\n]*inPin\(t\)[^\n]*'In \(PIN\)'/.test(gk)
       && /chuaIn = chuaNhap\.filter\(\(t\) => t\.in_lan_dau === 1\)/.test(gk) && !/lan_in === 0 && <button/.test(gk));

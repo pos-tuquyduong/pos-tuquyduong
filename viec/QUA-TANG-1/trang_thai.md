@@ -419,3 +419,79 @@ Bài thử: HEAD 117/117 · bản trước vòng 4 (dcba9e28): 108 đạt · 9 h
   không còn thấy mã trong kết quả — màn kết thúc đã đọc qua GET /gift-card/don từ trước, không đổi.
 - Thử tay cho chủ quán (điện thoại): (1) đăng nhập NHÂN VIÊN, bán 1 gift card tiền mặt → màn kết thúc có "In phiếu", bấm in được; (2) đăng nhập CHỦ QUÁN, mở Lịch sử
   đơn của đơn vừa rồi → thấy "In lại" (đã in), gõ PIN → tờ "IN LẠI · LẦN 2"; đơn gift nhân viên bán mà CHƯA in → thấy "In (PIN)"; (3) đăng nhập NHÂN VIÊN, mở đơn gift do người khác bán → KHÔNG có nút in.
+
+## Soát độc lập — vòng 4 (sau vòng sửa 4, 05.12) — báo cáo agent chép nguyên văn
+Tóm tắt dễ hiểu: Mình soát vòng sửa 4 và cả nhánh. Code vòng 4 làm đúng 3 điểm chủ quán duyệt, mình không thấy lỗi nặng nào (không lộ tiền, không lộ mã). Có 2 lỗi nhẹ về bài thử. Nhánh vẫn KHÔNG ĐẠT vì nghiệm thu E1 chưa đủ: chưa chạy `/soat-bao-mat` và chưa chạy `node tu_chay/cong.js chay`. E2 là phần chủ quán thử tay.
+
+```
+KHÔNG ĐẠT  (lý do: nghiệm thu E1 thiếu bước bắt buộc; lỗi code tìm được đều NHẸ)
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/gift-card.js:91 (`G.theCuaKhach(sdt, req.user.username)`) — K3/K4 · NHẸ.
+   Cờ `in_lan_dau` của hồ sơ khách không có ca thử nào khoá. Đột biến BV-CO-NGUOI-XEM chỉ phủ đường /don (dot_bien.py, dòng BV-CO-NGUOI-XEM).
+   Mình đã chạy thử: bỏ đối số `req.user.username` ở dòng 91 (bản sao /tmp/claude-0/s/956360064362/scratchpad/dbk, chạy `node cong_cu/thu_QUATANG1.js --may-chu …/dbk/server`).
+   Kết quả: không ca M3 / D2 nào đỏ. Chỉ 2 ca M5 đỏ, do bản sao thiếu client/node_modules, không liên quan đột biến.
+   Hậu quả: nhân viên bán thẻ có SĐT, mở hồ sơ khách thì mất nút "In phiếu", mà không bài thử nào báo.
+   Máy chủ vẫn chặn đúng ở ghiLanIn, nên không lộ mã → NHẸ.
+   Ca duy nhất đọc /khach (thu_QUATANG1.js:593-596) không kiểm `in_lan_dau`.
+   Cần: 1 ca `in_lan_dau` qua GET /pos/gift-card/khach (người bán → 1, người khác → 0) và 1 đột biến BV-CO-NGUOI-XEM-KHACH.
+   trang_thai.md (bảng vòng 4, điểm 3) ghi "/don/:id, /khach/:phone trả in_lan_dau theo NGƯỜI XEM" như đã có bằng chứng. Thật ra chỉ /don có ca → K1 nhẹ.
+2. cong_cu/thu_QUATANG1.js:742-745 (ca "M3 (vòng sửa 4) màn gift card") — K3 · NHẸ.
+   Ca này chỉ dò chuỗi trong JSX bằng regex `[^\n]*` trên một dòng. Một dòng chú thích chứa đúng mẫu đó (marker suông) cũng làm ca xanh, dù nút thật vẽ sai.
+   Điều này trái với bổ sung K3 11.11 trong KHUON_LOI.md: bài thử một thành phần giao diện phải khoá nhánh vẽ, không chỉ dò chuỗi.
+   Đột biến VS-NUT-IN bắt được, nhưng chỉ vì nó đổi đúng chuỗi được dò.
+
+NGHI NGỜ:
+- K5, phiên tiền mặt do người khác chốt: nhân viên A tạo phiên, nhân viên B gọi `/phien/:id/chot` (thanh-toan.js:101-112 không kiểm người tạo).
+  Theo NGUOI_BAN (giftCard.js:190-191), người bán là A, nên B ở màn kết thúc không có nút in.
+  Với khách lẻ, màn vẫn hiện "Khách lẻ: phải in phiếu — mã chỉ có trên tờ này" (GiftCardKhach.jsx khachLe) mà không có nút nào → phải gọi chủ quán + PIN.
+  Đúng quyết định Q-S4(2), không chặn oan theo luật, nhưng câu chữ trên màn hứa điều nhân viên không làm được. Chưa có ca cho luồng này.
+- Đơn App có cửa sổ hiếm: donApp.js:388-392 tạo phiên với người tạo 'app_kh' rồi mới gắn `pos_don_app.phien_id`. Nếu UPDATE hỏng, finally xoá dòng pos_don_app (dòng 410-411).
+  Nếu sau đó tiền về muộn và quản lý xác nhận tay theo kiểu phiên quầy, NGUOI_BAN = 'app_kh'.
+  Vẫn an toàn (không nhân viên nào khớp, trừ khi có tài khoản tên 'app_kh'). Chỉ ghi lại, không phải lỗi.
+- NGUOI_BAN (giftCard.js:190-192) là câu con tương quan, tham chiếu `pos_gift_card.order_id` không bí danh, dùng trong cả UPDATE (ghiLanIn :209-211) và SELECT (docThe :195-196).
+  Chạy đúng trên SQLite cục bộ (117/0). Trên Turso chưa đo.
+
+KIỂM THEO MỤC:
+1. K3 — bài thử có giá trị không: mình chạy lại HEAD → 117/0.
+   bang_chung_do.txt mục 5 ghi bản trước vòng 4 là 108/9, đỏ ở 8 ca thật + 1 ca đỏ kéo theo (đã nói rõ, không đếm). Mình không chạy lại bản truoc_v4.
+   Các ca kiểm sự VẮNG MẶT của mẫu nguy hiểm: `!('gift_card' in order)` và `!coMa(j, ds)` (thu_QUATANG1.js:210-211, 220-221, 657-658, 662-663, 673-675) dò chuỗi mã thật trong toàn bộ JSON → marker suông không làm xanh được.
+   Ngoại lệ: lỗi 1 và lỗi 2 ở trên.
+2. K4 — đường song song:
+   - Đường trả mã: kết quả taoDon chỉ còn `so_gift_card` (orders.js:1079, 1214, 1453). Chốt phiên và xác nhận tay trả nguyên kết quả taoDon qua giuCho.chotPhien (giuCho.js:171-198 → thanh-toan.js:112, 141). Chốt lặp chỉ trả {id, code} (giuCho.js:160). Webhook chỉ trả {success} (thanh-toan.js:256).
+   - Mọi chỗ đọc pos_gift_card ngoài giftCard.js: chỉ có backup.js:79/203. Backup `/tu-dong` xuất mã thô là việc chủ quán đã cho làm sau.
+   - App: routes/kh/giftCard.js:23-25 trả theo danh sách trắng, không có `in_lan_dau`.
+   - Lời gọi theCuaKhach / theCuaDon / ghiLanIn: 4 chỗ (gift-card.js:91, 98, 117; kh/giftCard.js:23) — đều đúng. Chỗ :91 chưa có ca (lỗi 1).
+   - Client: không còn chỗ nào đọc order.gift_card (grep client/src). ManKetThuc.jsx:53 dùng cờ `don.gift`.
+   - thu_HOPDONG_KH.js:356-359 đã chuyển sang đọc bảng thẻ.
+3. K5 — luồng hợp lệ:
+   - Bán tiền mặt thẳng, không phiên → created_by = req.user.username (orders.js:1157) ✓
+   - Phiên QR + webhook → người tạo phiên, có ca 200 (thu_QUATANG1.js:645-651) ✓
+   - Phiên CK, quản lý xác nhận tay → nhân viên tạo phiên in được ✓ (ca :668-671)
+   - Chủ quán tự bán → in_lan_dau 1, không cần PIN ✓
+   - Đơn App → chỉ chủ quán + PIN ✓
+   - Khách lẻ (ca :640-643) ✓
+   - Dữ liệu cũ: không có (tính năng mới, chưa lên main).
+   - Phiên tiền mặt người khác chốt: xem NGHI NGỜ.
+4. K1 — khẳng định: chú thích mới ở giftCard.js:186-189 đúng ("họ là created_by" khớp giuCho.js:172). Câu sai: trang_thai.md bảng vòng 4 điểm 3 (lỗi 1).
+5. Đường tiền: giá vẫn do máy chủ tra (orders.js:625-642, menhGiaBan). Vòng 4 không thêm trường tiền nào lấy từ client.
+6. P1 — client/dist: index.html trỏ index-Bzj8cbfn.js; bundle có `in_lan_dau===1&&…button` và `in_lan_dau!==1&&x&&…` khớp GiftCardKhach.jsx:87-88.
+   Lần chạy `--day-du` của mình chưa xong khi nộp báo cáo, nên phần so băm dựa vào kết quả máy báo (PASS 169), mình chưa tự xác nhận.
+8. Đơn giản: một vị từ IN_LAN_DAU dùng chung cho quyền in và cờ màn — gọn, đúng "một quy tắc một chỗ". Không thấy phần thừa. Đối soát gift card đã có (giftCard.soLieu, DoiSoat.jsx:239-249).
+
+NGHIỆM THU: 9/11 mục có bằng chứng · mục thiếu:
+- E1: chưa có kết quả `/soat-bao-mat` và `node tu_chay/cong.js chay` trong trang_thai.md (grep: chỉ có dòng ghi "chưa làm", :381-382). `/ra-soat` là bản soát này.
+- E2: thử tay của chủ quán (máy không làm được; trang_thai.md đã ghi 3 thao tác).
+- A1, B1, B2, B3, C1, C2, C3, D1, D2 có bằng chứng theo các vòng trước + 117 ca.
+
+CHƯA SOÁT ĐƯỢC:
+- `node kiem_tra_truoc_khi_giao.js --day-du`: lần chạy của mình chưa xong khi nộp (quá 400 giây).
+- Không chạy lại dot_bien.py (58/58 là số máy báo) và không chạy lại bản truoc_v4 (108/9 là số máy báo).
+- Không chạy giao diện thật. Chưa chạy trên Turso.
+- Chưa đọc lại toàn bộ diff các vòng 1–3; vòng này tập trung vào thay đổi vòng 4 và những chỗ nó chạm tới.
+
+BÀI HỌC:
+- KHOÁ: thêm một cờ / tham số "theo người xem" cho N route thì cần N ca + N đột biến, mỗi route một cặp. Ở đây /don có, /khach không (K4 + K3).
+- NGUYÊN TẮC: bài thử nút trên màn dò chuỗi JSX bằng regex một dòng thì marker suông (chú thích) qua được. Phải dựng thành phần và kiểm nhánh vẽ, hoặc bỏ chú thích trước khi dò.
+- NGUYÊN TẮC: câu chữ trên màn (vd "phải in phiếu") phải đi cùng quyền thật của người đang xem. Quyền đổi thì grep lại mọi câu hứa trên màn (K4, đổi cách báo).
+```

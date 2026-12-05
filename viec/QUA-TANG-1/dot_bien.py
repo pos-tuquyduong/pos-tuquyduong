@@ -119,6 +119,11 @@ DOT_BIEN = [
    r'✗ M3 \(vòng sửa 4\) danh sách báo in_lan_dau'),
   ('BV-CO-NGUOI-XEM', [(RG, 'G.theCuaDon(req.params.orderId, req.user.username)', 'G.theCuaDon(req.params.orderId)', 1)], r'✗ M3 \(vòng sửa 4\) danh sách báo in_lan_dau'),
   ('VS-NUT-IN', [(GK, "t.in_lan_dau === 1 && <button", "t.lan_in === 0 && <button", 1)], r'✗ M3 \(vòng sửa 4\) màn gift card'),
+  # ── Soát vòng 4 (lỗi nhẹ): mỗi route có cờ theo người xem một đột biến; ca màn không xanh nhờ chú thích chép mẫu ──
+  ('BV-CO-NGUOI-XEM-KHACH', [(RG, 'G.theCuaKhach(sdt, req.user.username)', 'G.theCuaKhach(sdt)', 1)], r'✗ M3 \(soát vòng 4\) hồ sơ khách'),
+  ('VS-NUT-IN-CHU-THICH', [(GK, "            {t.trang_thai === 'chua_nhap' && t.in_lan_dau === 1 && <button",
+                            "            {/* t.in_lan_dau === 1 && <button onClick={() => inThe([t.id])}> In phiếu */}\n"
+                            "            {t.trang_thai === 'chua_nhap' && t.lan_in < 1 && <button", 1)], r'✗ M3 \(vòng sửa 4\) màn gift card'),
 ]
 
 BAI = 'thu_QUATANG1.js'
