@@ -77,3 +77,8 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 1 · BỎ 2
 GIT (`git log --oneline -3` lúc ghi): 26ff0672 TRAM-2MAY-1: trang_thai, bao cao 7 muc, bai hoc (chua co ket qua cong) · 891ba0fa TRAM-2MAY-1: soat vong 1 … · c9dee1e2 TRAM-2MAY-1: bang chung do + SO CA
 
 HEAD ĐÃ KIỂM: 26ff0672
+
+## Chat bàn 46 soát lần cuối (05.12.2026 23:55)
+- Ghép main (sau #150 GIAO-MA-1, #151 VI-QUA-2, #152 TU-THU-1, #153 LOGO-CHO-1): xung đột client/dist → build lại; kiem_tra_truoc_khi_giao.js giữ CẢ HAI dòng đăng ký (LOGO-CHO-1 + TRAM-2MAY-1).
+- `--day-du` PASS 172 · FAIL 1 (thu_NDAPI1 — môi trường máy chat, main cùng lỗi) · CẢNH BÁO 1 (cũ). Sau gộp: chủ quán chuyển Trạm in về "2 máy" và thử A5.
+HEAD ĐÃ KIỂM: 18500c80
