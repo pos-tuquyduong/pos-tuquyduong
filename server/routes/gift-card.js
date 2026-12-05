@@ -24,7 +24,7 @@ async function quaPin(req, res) {
   traLoi(res, pin.loi);
   return false;
 }
-/** Thẻ cho màn quầy: mã CHE giữa (mã đầy đủ chỉ ra ở phiếu in — POST /in). */
+/** Thẻ cho màn quầy: mã CHE giữa (mã đầy đủ chỉ ra ở phiếu in — POST /in; kết quả bán / chốt phiên / xác nhận tay chỉ báo số thẻ); `in_lan_dau` theo người xem. */
 const choQuay = (ds) => ds.map(({ ma, ...t }) => ({ ...t, ma_the: G.hienMa(ma, true) }));
 const bat = (x, cu) => (x === undefined ? cu : (x === 1 || x === true ? 1 : 0));   // chỉ 1 / true là bật — "0", chuỗi lạ → tắt (an toàn)
 
@@ -88,20 +88,20 @@ router.get('/khach/:phone', authenticate, async (req, res) => {
   try {
     const sdt = normalizePhone(req.params.phone);
     if (!sdt) return res.status(400).json({ error: 'SĐT không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
-    return res.json({ data: choQuay(await G.theCuaKhach(sdt)) });
+    return res.json({ data: choQuay(await G.theCuaKhach(sdt, req.user.username)) });
   } catch (err) {
     return loiGhi(res, err);
   }
 });
 
 router.get('/don/:orderId', authenticate, async (req, res) => {
-  try { res.json({ data: choQuay(await G.theCuaDon(req.params.orderId)) }); } catch (err) { loiGhi(res, err); }
+  try { res.json({ data: choQuay(await G.theCuaDon(req.params.orderId, req.user.username)) }); } catch (err) { loiGhi(res, err); }
 });
 
 /**
  * In / in lại phiếu (chủ quán Q4: chỉ thẻ CHƯA nhập) — cộng lần in, trả mã ĐẦY ĐỦ cho tờ in; lan_in ≥ 2 → tờ in dòng "IN LẠI · LẦN n".
- * Thân nêu ĐÚNG MỘT ngữ cảnh: `order_id` (màn kết thúc / Lịch sử đơn) hoặc `phone` (hồ sơ khách) — thẻ ngoài ngữ cảnh → 409. Nhân viên chỉ in lần đầu thẻ
- * do chính mình bán; in lại / thẻ người khác bán: chủ quán + `pin` (soát vòng 2 — luật ở giftCard.ghiLanIn).
+ * Thân nêu ĐÚNG MỘT ngữ cảnh: `order_id` (màn kết thúc / Lịch sử đơn) hoặc `phone` (hồ sơ khách) — thẻ ngoài ngữ cảnh → 409. Không PIN: chỉ in lần đầu thẻ
+ * mình bán (người tạo phiên); in lại / thẻ người khác hoặc App bán: chủ quán + `pin` (luật ở giftCard.ghiLanIn).
  */
 router.post('/in', authenticate, async (req, res) => {
   try {

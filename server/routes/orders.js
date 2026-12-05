@@ -1076,7 +1076,7 @@ async function taoDonGoc(req, res, phien = null) {
 
     const tx = await beginTransaction();
     let orderId;
-    let theGift = null;   // QUA-TANG-1: mã vừa sinh (kết quả đơn — quầy in phiếu)
+    let soGift = 0;   // QUA-TANG-1: số thẻ vừa sinh — kết quả đơn KHÔNG mang mã (vòng sửa 4: mã đầy đủ chỉ ra ở POST /gift-card/in, theo quyền in)
 
     try {
       // P26d (10): câu đầu của giao dịch — kho bận ở đây thì thử lại / 409. CK-NOIDUNG-1: phiên đã giữ số hoá đơn → đơn mang đúng số đó.
@@ -1211,7 +1211,7 @@ async function taoDonGoc(req, res, phien = null) {
           await tx.rollback();
           return res.status(tran.status).json(tran.body);
         }
-        theGift = await giftCard.taoThe(tx, { mg: giftBan.mg, soLuong: giftBan.soLuong, orderId, sdt: phone, luc: now });
+        soGift = (await giftCard.taoThe(tx, { mg: giftBan.mg, soLuong: giftBan.soLuong, orderId, sdt: phone, luc: now })).length;
       }
 
       // P26c (A2): trừ lượt gói TRONG giao dịch, có trần — hai quầy cùng lấy lượt cuối thì đơn sau thua 400, ví hoàn nguyên.
@@ -1450,7 +1450,7 @@ async function taoDonGoc(req, res, phien = null) {
         items: orderItems,
         balance_after: balanceAfter,
         nap: goiNap ? { vao_tk: goiNap.vao_tk, thuong: goiNap.vao_tk - goiNap.khach_tra } : null,
-        gift_card: theGift,
+        so_gift_card: soGift,
         debt_amount: finalDebtAmount,
         payment_status: finalPaymentStatus,
         created_by: req.user.display_name || req.user.username,

@@ -183,16 +183,24 @@ async function huyThe(tx, { id, lyDo, nguoi, luc = getNow() }) {
   return u.changes === 1 ? {} : loi('GIFT_DA_NHAP');
 }
 
-/** Thẻ đã mua của một SĐT (App "Quà đã mua" + quầy hồ sơ khách) hoặc của một đơn — kèm trạng thái lúc này, mới nhất trước. */
-const docThe = (dk, p, luc = getNow()) => query(`SELECT id, ma, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap, nhap_luc, lan_in,
-  ${sqlTrangThai} AS trang_thai FROM pos_gift_card WHERE ${dk} ORDER BY mua_luc DESC, id DESC`, [luc, ...p]);
-const theCuaKhach = (sdt) => docThe('mua_sdt = ?', [sdt]);
-const theCuaDon = (orderId) => docThe('order_id = ?', [orderId]);
+/**
+ * Người BÁN thẻ (chủ quán Q-S4, vòng sửa 4) = người TẠO phiên thanh toán của đơn (không phải người xác nhận tay / chốt — họ là `created_by`); đơn không qua
+ * phiên → người tạo đơn; đơn App (phiên nối pos_don_app) → NULL: không nhân viên nào khớp. Một câu SQL dùng chung cho quyền in và cờ `in_lan_dau` của màn.
+ */
+const NGUOI_BAN = `(SELECT CASE WHEN p.id IS NULL THEN o.created_by WHEN EXISTS (SELECT 1 FROM pos_don_app a WHERE a.phien_id = p.id) THEN NULL ELSE p.nguoi_tao END
+  FROM pos_orders o LEFT JOIN pos_phien_thanh_toan p ON p.order_id = o.id WHERE o.id = pos_gift_card.order_id ORDER BY p.id LIMIT 1)`;
+const IN_LAN_DAU = `(lan_in = 0 AND ${NGUOI_BAN} = ?)`;   // ? = người gọi — in lần đầu không PIN
+
+/** Thẻ đã mua của một SĐT (App "Quà đã mua" + quầy hồ sơ khách) hoặc của một đơn — kèm trạng thái lúc này + `in_lan_dau` của `nguoi` (null → 0), mới nhất trước. */
+const docThe = (dk, p, nguoi = null, luc = getNow()) => query(`SELECT id, ma, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap, nhap_luc, lan_in,
+  ${sqlTrangThai} AS trang_thai, CASE WHEN ${IN_LAN_DAU} THEN 1 ELSE 0 END AS in_lan_dau FROM pos_gift_card WHERE ${dk} ORDER BY mua_luc DESC, id DESC`, [luc, nguoi, ...p]);
+const theCuaKhach = (sdt, nguoi) => docThe('mua_sdt = ?', [sdt], nguoi);
+const theCuaDon = (orderId, nguoi) => docThe('order_id = ?', [orderId], nguoi);
 
 /**
  * In / in lại phiếu: chỉ thẻ CHƯA nhập (chủ quán Q4) thuộc đơn `orderId` hoặc khách `sdt` mà thân nêu. Mã đầy đủ là tiền và máy chủ KHÔNG biết màn nào đang
- * mở (GET /don, /khach trả id cho mọi nhân viên — soát vòng 2), nên quyền theo NGƯỜI GỌI: nhân viên chỉ in LẦN ĐẦU thẻ của đơn CHÍNH MÌNH tạo
- * (pos_orders.created_by — đơn App do máy tạo, không nhân viên nào khớp); in lại / thẻ người khác bán → `chuQuanPin` (chủ quán đã qua PIN ở route).
+ * mở (GET /don, /khach trả id cho mọi nhân viên — soát vòng 2), nên quyền theo NGƯỜI GỌI: không PIN chỉ in LẦN ĐẦU thẻ mà người gọi là người BÁN
+ * (NGUOI_BAN — người tạo phiên; đơn App: không ai); in lại / thẻ người khác hoặc App bán → `chuQuanPin` (chủ quán đã qua PIN ở route).
  * Cộng lần in TƯƠNG ĐỐI + ghi người / lúc in gần nhất. → [{ id, ma, ten, vao_tk, het_han_nhap, lan_in }] | { loi }.
  */
 async function ghiLanIn(tx, ids, { orderId, sdt, nguoi, chuQuanPin = false }, luc = getNow()) {
@@ -200,7 +208,7 @@ async function ghiLanIn(tx, ids, { orderId, sdt, nguoi, chuQuanPin = false }, lu
   for (const id of ids) {
     const u = await tx.run(`UPDATE pos_gift_card SET lan_in = lan_in + 1, in_boi = ?, in_luc = ? WHERE id = ? AND ${orderId ? 'order_id' : 'mua_sdt'} = ?
       AND nhap_luc IS NULL AND huy_luc IS NULL AND het_han_nhap > ?
-      AND (? = 1 OR (lan_in = 0 AND order_id IN (SELECT id FROM pos_orders WHERE created_by = ?)))`, [nguoi, luc, id, orderId || sdt, luc, chuQuanPin ? 1 : 0, nguoi]);
+      AND (? = 1 OR ${IN_LAN_DAU})`, [nguoi, luc, id, orderId || sdt, luc, chuQuanPin ? 1 : 0, nguoi]);
     if (u.changes !== 1) {
       return { loi: [409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in mã chưa nhập, chưa huỷ, còn hạn. Nhân viên chỉ in lần đầu thẻ do chính mình bán — in lại cần chủ quán + PIN'] };
     }
