@@ -32,6 +32,7 @@
 - Phải đổi bố cục màn Bán hàng ngoài hàng chip voucher.
 
 ## Phạm vi
+- client/src/pages/CaiDat/ManKhach.jsx
 - viec/QUET-2/**
 - server/utils/manKhach.js
 - server/routes/man-khach.js
@@ -64,3 +65,8 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không sửa ban_mau_pos ngoài phần chip voucher đồng bộ (sửa thì chạy chay_thu.sh, số phép không giảm).
+
+## Chat POS bàn 46 duyệt kế hoạch (05.12.2026 08:40 — QUET-2 nghĩa mới 03.12)
+- Câu 1 CÓ: thêm `client/src/pages/CaiDat/ManKhach.jsx`. Câu 2 đồng ý (xử lý theo thứ tự tới máy chủ; bấm thu khi vừa đổi → không thu, báo kiểm lại; áp mọi cách trả).
+- Câu 3 đồng ý (giữ trong bộ nhớ máy chủ, không ghi SĐT vào kho). Câu 4 CÓ: ẩn mã voucher trên màn thu ngay trong việc này (hiện tên / mô tả, không hiện mã) + ca thử.
+- **GIAO DIỆN MÀN KHÁCH CHỜ MẪU:** làm máy chủ + bài thử trước; màn `chon_voucher` chỉ code sau dòng `MẪU ĐÃ DUYỆT: QUET-2`.
