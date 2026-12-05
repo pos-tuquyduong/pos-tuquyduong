@@ -41,7 +41,7 @@ Số dòng trên thay cho bản đầu (bài thử đã thêm ca A2h, A3f, B2c-3
 
 Trên HEAD: cả ba XANH (npm test --day-du: PASS 170 · FAIL 0 · CẢNH BÁO 1 — cảnh báo có sẵn từ trước).
 SỐ CA cong_cu/thu_KHODONVI1.js: 63
-SỐ CA cong_cu/thu_KHODONVI2.js: 115
+(cũ, thay bởi mục dưới) số ca thu_KHODONVI2 lúc đó: 115
 SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63
 
 ═══ Chạy lại sau VÒNG SỬA 1 (soát độc lập) — python3 viec/KHO-DON-VI-2/dot_bien.py --cay-goc e9fc48b ═══
@@ -53,6 +53,13 @@ Thay cho mục trên. Bài thêm N0–N3, A1c, A2i, A3g; B1-22 đổi (bỏ batB
 == cong_cu/thu_KHOSUALOAT2.js: thoát 1 — 61 đạt · 2 hỏng (✗ V2, ✗ V10)
 Trên HEAD: cả bốn XANH; npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1; đột biến 49 / 49 BẮT.
 SỐ CA cong_cu/thu_KHODONVI1.js: 63
-SỐ CA cong_cu/thu_KHODONVI2.js: 122
+(cũ, thay bởi mục dưới) số ca thu_KHODONVI2 sau vòng sửa 1: 122
 SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63
+
+═══ Chạy lại sau VÒNG SỬA 2 — python3 viec/KHO-DON-VI-2/dot_bien.py --cay-goc e9fc48b --bai cong_cu/thu_KHODONVI2.js ═══
+Bài thêm N4, N5 (Nhận hàng dòng g có chip: xem trước "1,125 g", gửi { so 1,125, g }), P0, P1 (Phát sinh: ghi chú + xác nhận "1.500 g"), A3h (đọc mốc 065 lỗi → báo lỗi).
+== cong_cu/thu_KHODONVI2.js: thoát 1 — KHO-DON-VI-2: 14 đạt · 100 hỏng (phần B1 / B3d / B2 SẬP trên gốc nên tổng ít hơn 127)
+Ba bài cũ (KHODONVI1, KHOMON1, KHOSUALOAT2) không đổi ở vòng 2 — số mục trên giữ.
+Trên HEAD: npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1; đột biến 54 / 54 BẮT.
+SỐ CA cong_cu/thu_KHODONVI2.js: 127
