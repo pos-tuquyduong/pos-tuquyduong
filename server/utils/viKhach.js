@@ -56,7 +56,8 @@ const sqlQuaHetHan = (b = '') => `(${b}qua_het_han IS NULL OR ${b}qua_het_han <=
 const quaKhiTru = (quaVi, soTru) => Math.min(quaVi, soTru);
 
 /** VI-QUA-1 (B3) — đơn KHÔNG được trả bằng quà: mua gói trả trước, thẻ hạng, gói nạp (thẻ / nạp đã chỉ tiền thật — loiTienThat). Áp CẢ ĐƠN.
- *  Gọi ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ). */
+ *  Chặn ở ĐÚNG hai chỗ như loiTienThat: giuCho.taoPhien (lúc giữ) và orders.js taoDonGoc (lúc trừ); VI-QUA-2: báo giá App (donApp.js quaDungDuoc)
+ *  đọc cùng vị từ để báo 0. */
 const donKhongDungQua = (don) => !!(don.package_buy || don.membership_buy || don.goi_nap_id != null);
 
 /** Mẩu SQL: đơn `bi` (bí danh / tên bảng pos_orders) là đơn nạp. */
