@@ -632,3 +632,12 @@ thu_HOPDONG_KH đỏ sớm — đã ghi ở bang_chung_do.txt mục 1–2.)
   máy bỏ sót khi sửa hai bài này ở vòng đầu. Không thêm luật mới.
 
 HEAD ĐÃ KIỂM: 7fbb79b5
+
+## Chat bàn 46 soát lần cuối (06.12.2026 00:40)
+- Ghép main (sau #150–#154). Xung đột: client/dist (build lại); `server/utils/donApp.js` (gộp import cả hai: gift + quaKhiTru/khaDungVi/quaCuaKhach); `server/utils/viKhach.js`
+  (`donKhongDungQua` = gói / thẻ / nạp / **gift card** — báo giá VI-QUA-2 `quaDungDuoc` dùng CÙNG vị từ qua `thanDon` có `gift_card` → đơn gift báo 0 quà, khớp lúc chốt);
+  hợp đồng /api/kh: số tạm v33 → **v35** (sau GIAO-MA-1 v33, VI-QUA-2 v34) — bảng cửa (gộp dòng báo giá cả gift lẫn `qua_chao_mung_dung_duoc`), "Ghi chú v35", mã lỗi, nhật ký;
+  thu_HOPDONG_KH.js / thu_QUATANG1.js chỉ đổi số phiên bản mong đợi 33 → 35.
+- thu_QUATANG1 118·0 · thu_HOPDONG_KH 156·0 · VIQUA2 34·0 · VIQUA1 60·0 · GIAOMA1 101·0 · DOISOAT1 136·0 · KHNAP1 66·0. `--day-du` PASS 175 · FAIL 1 (thu_NDAPI1 — môi trường máy chat) · CẢNH BÁO 1.
+- Q-S1..Q-S4 chủ quán đã trả lời (phiếu dcba9e28). Việc sau: GIFT-IN-LAI-1 → gộp vào VIEC-DUYET-1 (mục "Việc"); backup `/tu-dong` xuất kèm mã gift; câu màn khách lẻ "phải in phiếu".
+HEAD ĐÃ KIỂM: 493a01a8
