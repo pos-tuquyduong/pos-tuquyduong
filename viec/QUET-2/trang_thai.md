@@ -517,3 +517,72 @@ Báo cáo chép nguyên văn:
 - Biểu thức gọt mã trong `ly_do` chỉ bắt mã đúng nguyên dạng. Nếu câu lỗi của `kiemVoucherDon` chứa mã ở dạng khác (ví dụ có dấu cách chen giữa) thì mã có thể lọt ra màn khách. **Chưa đọc** hết các câu lỗi voucher để loại trừ. Độ tin là lỗ hổng: 2/10.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng `cong.js chay` (05.12.2026, HEAD 72d526fc, cây sạch)
+`node tu_chay/cong.js chay . 2149a78df7785b9c7c982a98d86a4e165e60128f^ HEAD viec/QUET-2`
+- ✓ CỔNG CHẠY ĐẠT
+- Kèm cảnh báo: `· CẢNH BÁO A16: cong_cu/thu_QUET2b.js chạy trên gốc in 30 ca ≠ 41 ca ở head — bài dừng sớm trên gốc thì bỏ qua …` — đã xét: trên gốc
+  không có `ManChonVoucher.jsx` nên khối vẽ T14–T14k chỉ in một dòng ✗ "dựng được", số ca ít hơn là đúng (bằng chứng đỏ: 0 đạt · 30 hỏng).
+
+## Báo cáo 7 mục
+VIỆC:        QUET-2 — Màn khách hiện voucher của khách: khách tự chạm chọn hoặc nhân viên chọn hộ, khách luôn nhìn thấy voucher đang áp
+ĐÃ SỬA:
+  - server/utils/manKhach.js — nguồn chung chọn voucher theo máy quầy (bộ nhớ `boNhoChonVc`): baoGio · hoiChon (chua_co_gio) · lat (khách theo bản
+    còn sống, nhân viên theo bản đang có) · latTuQuay · latTuMan (nhịp 300 ms, công tắc) · chotVoucher (so bằng tập, khoá theo bản đang có);
+    trangThai thêm chế độ `chon_voucher`; dòng giảm không hiện mã voucher ở mọi đường (mảng vouchers + ô mã); `tong`, `phi_giao`; dungHien truyền
+    id phiên (sửa lỗi có từ trước: màn thu mất danh sách món khi phiên QR có voucher); kiemCaiDat nhận `man_khach_chon_voucher`.
+  - server/routes/man-khach.js — 4 cửa quầy (JWT) `/quay/gio`, `/quay/voucher`, `/quay/voucher-lat`, `/quay/chot-voucher` + cửa màn khách `/voucher` (khoá màn).
+  - client/src/pages/BanHang/tinh.js — hàm thuần: thanBaoGio, nhanChonMayChu, nhanTraLoi, canChotVoucher, xetChotVoucher, canBaoLaiGio, NHIP_HOI_VC_MS,
+    latQuaMayChu, xetLatVoucher, xetHoiNhip.
+  - client/src/pages/BanHang/BanHangMoi.jsx — chạm chip lật ở máy chủ, báo giỏ, hỏi nhịp 1,5 s, chốt voucher trước khi tạo phiên (bố cục không đổi).
+  - client/src/pages/ManKhach/ManChonVoucher.jsx (mới), ManChay.jsx, ManThu.jsx (dòng Phí giao), manKhach.css, MaGhep.jsx; client/src/utils/api.js;
+    client/src/pages/CaiDat/ManKhach.jsx (ô "Cho khách tự chọn voucher"); client/dist build lại (index-BeB33P-s.js).
+BÀI THỬ:     cong_cu/thu_QUET2.js — gốc 3 đạt · 40 hỏng (ĐỎ ở T0–T18 trừ 3 ca "phải KHÔNG") → vá 43/43 (chạy lặp 3 lần ở lượt 2: không thất thường).
+             cong_cu/thu_QUET2b.js — gốc 0 đạt · 30 hỏng → vá 41/41. Mỗi vòng sửa có bằng chứng đỏ riêng trên code trước vòng (bang_chung_do.txt).
+             Đột biến viec/QUET-2/dot_bien.py: đối chứng xanh, 71/71 BẮT. thu_MANKHACH1 53/53 · thu_VOUCHER2 146/146 · npm test -- --day-du PASS 169 ·
+             FAIL 0 · CẢNH BÁO 1 (có từ trước) · ban_mau_pos/chay_thu.sh 186/186 · cong.js chay ĐẠT.
+ĐÃ RÀ K4:    dòng giảm có mã voucher: 3 nguồn (`ct.vouchers`, ô mã `discount_code`, lời lỗi `ly_do`) → đã ẩn cả 3 (T3a, T5, T7a, T7c) · grep `taoPhien` trong
+             BanHangMoi → 1 chỗ, có cổng chốt (N3) · đường nhận danh sách từ máy chủ → 3 chỗ (báo giỏ, hỏi nhịp, 409 lúc thu), cả 3 qua `nhanVc` → `nhanTraLoi`
+             (N9, N5, N3, T12g) · "máy chủ không còn giỏ" → 2 dạng (bị xoá: T10a; quá hạn: T18) · dòng Phí giao → 2 màn (chọn voucher T14k, thu T14l) + T17.
+CHƯA KIỂM:   - Giao diện CHƯA so với mẫu chủ quán duyệt 05.12 11:08 (mẫu không nằm trong kho); phiếu CHƯA có dòng `MẪU ĐÃ DUYỆT: QUET-2` — chat ghi trước Merge.
+             - Không chạy React thật / máy tính bảng thật: chỗ nối ở BanHangMoi khoá bằng dò chuỗi (có đột biến cho từng chỗ), "≤ 2 giây" chỉ khoá bằng hằng
+               số 1500 ms, chưa đo trên mạng thật; tab quầy chạy nền (trình duyệt hãm nhịp) chưa thử.
+             - Lựa chọn voucher giữ trong bộ nhớ MỘT tiến trình máy chủ — đúng khi Render chạy một máy (hiện nay); chạy nhiều máy thì sai.
+             - Không có đột biến "bỏ phần voucher bù trong phí giao" (T17 không có voucher giao — sẽ SỐNG).
+             - Khe hẹp chưa dựng được ca: bấm thu đúng lúc `baoGio` đang tra ví voucher của khách mới (khoá có thể chưa đặt).
+             - eslint không chạy (người gác chặn `npx`); build vite qua.
+             - Thử tay B2 là việc của chủ quán (3 thao tác ở mục "Thử tay cho chủ quán").
+GIT:         (xem hai dòng git log ở dưới — commit hồ sơ cuối)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+
+### Nghiệm thu — đếm đủ
+- A1 (màn khách hiện voucher, không mã / SĐT): T1, T1a, T1b, T3a, T7a, T7c, T17, T14–T14l — CÓ.
+- A2 (hai phía chọn, một nguồn, ≤ 2 giây): T2, T2a, T3, T4 (hai người cùng bấm), T10a, T18 · T12–T12g, N4, N5, N6, N8, N9, N10 — CÓ (giới hạn: chưa đo thời gian thật).
+- A3 (tối đa N, voucher hỏng, giá máy chủ): T5, T5a, T6, T6a, T6b — CÓ.
+- A4 (bấm thu thì khoá; lệch thì không thu): T7, T7b, T15–T15h, T15e–T15g, N3, N10 — CÓ.
+- A5 (chỉ voucher của khách đang chọn): T8–T8g, T13–T13b, N8 — CÓ.
+- A6 (công tắc trong Cài đặt): T9–T9c, T14g, N7 — CÓ.
+- B1 (bài thử đỏ/xanh, đột biến, kiểm, soát): bang_chung_do.txt, dot_bien.py 71/71, --day-du, chay_thu, /ra-soat 3 vòng + vòng sửa 4 (chat soát thay),
+  /soat-bao-mat ĐẠT, cong.js chay ĐẠT — CÓ.
+- B2 (thử tay): 3 thao tác đã ghi cho chủ quán — CHỜ chủ quán thử (máy không làm được).
+
+## Bài học
+- **KHOÁ 1** — đề xuất (ngoài Phạm vi: `tu_chay/`): bộ đột biến của việc có đồng bộ giao diện phải có đủ 4 loại "ép nhánh `if (true)`", "xoá nhánh
+  nhận kết quả", "bỏ một phụ thuộc của useEffect", "bỏ cổng lượt" cho MỖI chỗ nối. Ca đỏ: N4/N5/N9 bản cũ xanh với m1–m7 (vòng 2, 3). Đã làm trong
+  việc này (dot_bien.py QUET-2); phép kiểm chung cho mọi việc → chat gom vào phiếu HOC.
+- **KHOÁ 2** — đã làm: ca "màn khách không hiện mã voucher" đi đủ mọi đường mã vào đơn (mảng `vouchers` + ô mã + lời lỗi) — T7c, T5.
+- **KHOÁ 3** — đã làm: quyết định đồng bộ quầy ↔ máy chủ nằm ở hàm thuần có ca (`nhanTraLoi`, `xetLatVoucher`, `xetHoiNhip`, `xetChotVoucher`);
+  BanHangMoi chỉ nối, mỗi dòng nối có ca dò + đột biến.
+- **NGUYÊN TẮC 1** (K3, đề xuất thêm vào KHUON_LOI.md — ngoài Phạm vi): sửa một ca "dò chuỗi xanh oan" thì rà MỌI ca dò chuỗi cùng bài — đã gây: vòng 1
+  chỉ sửa N3, vòng 2 bắt N4/N5 cùng khuôn, vòng 3 bắt phần nối còn lại (3 vòng soát cho cùng một khuôn).
+- **NGUYÊN TẮC 2** (K4, đề xuất): "máy chủ không còn trạng thái" có hai dạng — bị XOÁ và HẾT HẠN; hàm nào hồi sinh trạng thái (hoiChon) là đường song song
+  của cổng khoá — đã gây: T15h (chốt không khoá S quá hạn), T18 (chạm chip mất khi S quá hạn).
+- **NGUYÊN TẮC 3** (K1, đề xuất): câu trong `## Câu hỏi` mô tả hành vi tương lai ("quầy tự đẩy lại") là lời hứa với chủ quán — code xong phải đối chiếu
+  lại; đã gây: câu 3 sai so với code tới vòng sửa 1.
+- **BỎ 1**: hai lần phép dò regex của bài thử viết sai (thiếu dấu cách; `[^}]*` vấp `setVcLoi({})`) — bắt ngay khi chạy, một lần.
+- **BỎ 2**: agent soát vòng 2 lần 1 bị ngắt vì hết lượt dùng tuần — sự cố môi trường, chạy lại agent mới là xong.
+- Người gác chặn 30 lệnh trong việc (B-PHANTICH 10, B-CD-VITRI 8, B-BIMAT-CHU 4, B-CHUONGTRINH 3 — `npx eslint`, GIT-TUYCHON / GIT-LENH / B-CD / AWK-GHI 1,
+  CC-LA 1 — SendMessage tới agent soát cũ): đều làm lại theo hướng dẫn (tách lệnh, commit trước khi chạy bài có cụm bí mật, script vào nháp).
+  Đề xuất (ngoài Phạm vi): cho phép `npx eslint <file>` để máy chạy được lint.
+
+HEAD ĐÃ KIỂM: 72d526fc
