@@ -222,3 +222,13 @@ BỎ:
 1. Lệnh bị người gác chặn (heredoc nhắc file bảo vệ, script chạy kèm lệnh khác, cd giữa lệnh, file có cụm bí mật chưa commit, git add thư mục,
    SendMessage, sửa file ngoài Phạm vi) — đều đúng luật đã ghi; làm theo hướng dẫn, không cần luật mới.
 2. Subagent soát hết lượt dùng giữa chừng — chạy lại subagent mới; không phải lỗi mã.
+
+## Cổng
+`node tu_chay/cong.js chay . 530cc746^ HEAD viec/GIOI-THIEU-1` trên e2462525, cây sạch (05.12.2026):
+✓ CỔNG CHẠY ĐẠT
+
+GIT (báo cáo 7 mục): `git log --oneline -2` trên HEAD đã kiểm:
+- e2462525 GIOI-THIEU-1: soat lan 3 DAT, bao cao 7 muc, bai hoc
+- e5e53727 GIOI-THIEU-1: ho so soat lan 2 + vong sua 2 (50 ca, dot bien 38/38)
+
+HEAD ĐÃ KIỂM: e2462525
