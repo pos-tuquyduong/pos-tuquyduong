@@ -173,7 +173,7 @@ async function main() {
     k('A5b có giấy lại → lệnh nằm chờ được in (bill trước), không mất', sau.j.lenh?.loai === 'bill', JSON.stringify(sau.j.lenh || {}).slice(0, 80));
 
     // Máy báo lỗi khi in phiếu pha chế: lệnh "loi", KHÔNG tự in lại (luật 5)
-    await xong(sau.j.lenh.id, true);
+    await xong(sau.j.lenh?.id, true);
     const pc = await nhan({ bill: 'san_sang' });
     await xong(pc.j.lenh?.id, false, 'ket_giay');
     const lai = await nhan({ bill: 'san_sang' });
