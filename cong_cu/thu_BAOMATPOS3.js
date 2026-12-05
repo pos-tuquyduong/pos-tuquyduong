@@ -291,6 +291,20 @@ async function main() {
       JSON.stringify(khoi) === JSON.stringify(['"Đổi mật khẩu"', "{u.is_active ? 'Vô hiệu hóa'", '"Xóa vĩnh viễn"']), khoi);
     ca('M4 anNut tính bằng anNutTaiKhoan(u, toi, isAdmin) trong mỗi dòng; toi = user của useAuth',
       /users\.map\(u => \{ const anNut = anNutTaiKhoan\(u, toi, isAdmin\);/.test(s) && /const \{[^}]*\buser: toi\b[^}]*\} = useAuth\(\);/.test(s));
+    // vòng sửa 1 (soát K4): nút Sửa + hộp chọn vai trò cùng đối tượng với ba nút trên
+    const sua = m.anNutSua;
+    const kqSua = typeof sua === 'function' ? [
+      sua({ id: 7, quan_tri: true }, toi, false), sua({ id: '7', quan_tri: true }, toi, false), sua({ id: 8, quan_tri: true }, toi, false),
+      sua({ id: 8, quan_tri: true }, toi, true), sua({ id: 8, quan_tri: false }, toi, false),
+    ] : [m.loi || 'không có anNutSua'];
+    ca('M5 anNutSua: dòng của mình → HIỆN (tự đổi tên, cả id chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện',
+      JSON.stringify(kqSua) === JSON.stringify([false, false, true, false, false]), kqSua);
+    const khoiSua = s.split('{!anSua && <button').slice(1).map((k) => (k.split('</button>}')[0].match(/title="([^"]*)"/) || [])[1]);
+    ca('M6 nút Sửa chỉ vẽ khi !anSua, anSua = anNutSua(u, toi, isAdmin) trong mỗi dòng',
+      JSON.stringify(khoiSua) === JSON.stringify(['Sửa']) && /const anSua = anNutSua\(u, toi, isAdmin\);/.test(s), khoiSua);
+    ca('M7 hộp chọn vai trò: Manager / Owner chỉ hiện cho chủ quán hoặc khi đó là vai trò hiện tại; Staff luôn có',
+      /\{\(isAdmin \|\| userForm\.role === 'manager'\) && <option value="manager">/.test(s) && /\{\(isAdmin \|\| userForm\.role === 'owner'\) && <option value="owner">/.test(s)
+        && (s.match(/<option value="(manager|owner)">/g) || []).length === 2 && /\n\s*<option value="staff">Staff<\/option>/.test(s));
   }
 
   muc('I — nối vào bộ kiểm');
