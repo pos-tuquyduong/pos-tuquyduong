@@ -138,6 +138,8 @@ async function phanMan() {
       : r && !r.loi && gon(r.so_hien) === gon(mong) && gon(r.so_luu) === gon(mong * nl.he_so_doi), js(r));
   }
   const rong = (() => { try { return [docSoLuong('', G, undefined, true), docSoLuong('  ', G)]; } catch (e) { return [e.message]; } })();
+  const am = (() => { try { return docSoLuong('-5', G); } catch (e) { return { nem: e.message }; } })();
+  k('B1-20b số âm → lỗi nói rõ "âm"', /âm/.test(am?.loi || ''), js(am));
   k('B1-22 rỗng ở ô bắt buộc → lỗi; rỗng ô không bắt buộc → không lỗi, số null', !!rong[0]?.loi && rong[1] && !rong[1].loi && rong[1].so_luu == null, js(rong));
   const chip = (() => { try { return [docSoLuong('2', { don_vi_chon: CHON_G }, 'gói'), docSoLuong('1kg', { don_vi_chon: CHON_G }, 'g'), docSoLuong('3 hộp', { don_vi_chon: CHON_G }, 'g')]; } catch (e) { return [e.message]; } })();
   k('B1-41 có chip: "2" khi chip gói → 2 gói = 1 kg = 1.000 g (không ghi đơn vị = chip)', chip[0] && chip[0].so === 2 && chip[0].don_vi === 'gói' && gon(chip[0].so_luu) === 1
@@ -279,6 +281,7 @@ async function phanMan() {
     await m.bam('Lưu');
     const b = globalThis.__DV2.post[0]?.b;
     k('B3g-2 gửi { so: 1,5, don_vi: "kg" }', b && gon(b.so) === 1.5 && b.don_vi === 'kg', js(b));
+    k('B3g-4 chip đổi theo đơn vị gõ (kg)', m.tim((e) => typeof e.type === 'function' && 'ds' in e.props)?.value === 'kg', js(m.tim((e) => typeof e.type === 'function' && 'ds' in e.props)?.value));
     m.go('Số đang có thật', '1,5,0');
     k('B3g-3 chữ lạ → nút Lưu KHOÁ', m.nut('Lưu')?.disabled === true);
   } catch (e) { sap('B3g ChinhTonTay', e); }
