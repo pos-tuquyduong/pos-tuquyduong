@@ -347,8 +347,8 @@ async function main() {
     imLang();
     await wallets.trongGiaoDich((tx) => wallets.ghiVi(tx, { phone: s13, loai: 'qua_chao_mung', soTien: 30000, qua: 30000,
       quaHetHan: getToday() + 'T23:59:59', nguoi: 'thu_gt1', ten: 'K' }));
-    const dShip = await donCu(MAY_CHU, { customer_phone: s13, customer_name: 'K', items: [mon()], payment_method: 'balance', balance_amount: 21000,
-      cash_amount: 15000, shipping_fee: 15000 });
+    const dShip = await donCu(MAY_CHU, { customer_phone: s13, customer_name: 'K', items: [mon()], payment_method: 'cash', balance_amount: 21000,
+      cash_amount: 15000, shipping_fee: 15000 });   // trả linh hoạt: tài khoản (quà) 21.000 + tiền mặt 15.000
     noiLai();
     const oShip = await mot('SELECT total, shipping_fee, qua_amount, cash_amount FROM pos_orders WHERE id = ?', [dShip.body?.order?.id]);
     k('B2q món trả trọn bằng quà, tiền mặt chỉ bằng phí giao → CHƯA chốt, chưa thưởng', dShip.status === 200 && Number(oShip?.shipping_fee) === 15000
