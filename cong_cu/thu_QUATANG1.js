@@ -215,7 +215,9 @@ async function main() {
     const dsLe = le.j.order ? await theCua(le.j.order.id) : [];
     k('B1 khách lẻ (không SĐT) mua thẻ thường → 200, mã không thuộc ai (mua_sdt NULL), kết quả trả mã để in', la(le, 200) && dsLe.length === 1
       && dsLe[0].mua_sdt === null && le.j.order.gift_card?.[0]?.ma === dsLe[0].ma, `${moTa(le)} · ${JSON.stringify(dsLe)}`);
+    await caiDat({ han_thang: 12, km_toi_da_thang: 9 });   // soát vòng 2: trần CÒN suất — ca chỉ vi phạm đúng phép "thẻ KM cần khách"
     const kmLe = await ban(KM, 1, null, 95000);
+    await caiDat({ han_thang: 12, km_toi_da_thang: 0 });
     k('B1 / Q3a thẻ khuyến mãi cho khách lẻ → 400 GIFT_KM_CAN_KHACH', la(kmLe, 400, 'GIFT_KM_CAN_KHACH'), moTa(kmLe));
     const lech = await quay({ customer_phone: kA.sdt, gift_card: { menh_gia_id: THUONG, so_luong: 1, khach_tra: 1000, vao_tk: 999999 }, cash_amount: 1000 });
     const giaMayChu = await quay({ customer_phone: kA.sdt, gift_card: { menh_gia_id: THUONG, so_luong: 1, khach_tra: 1000, vao_tk: 999999 }, cash_amount: 100000 });
@@ -512,6 +514,14 @@ async function main() {
       && bang(s.dau_ky, { so_the: dau?.so_the, vao_tk: dau?.vao_tk }), `${JSON.stringify(s.dau_ky)} · ${JSON.stringify(dau)}`);
     k('D1 (soát vòng 1) đối chiếu tiền THẬT: tiền mặt + CK của đơn gift theo ngày đơn 295.000 = bán · khách trả', s.doi_chieu?.tien_don === 295000
       && s.ban?.khach_tra === 295000, JSON.stringify(s.doi_chieu));
+    k('D1 (soát vòng 2) kỳ 2025-03: thẻ "đã nhập" dựng tay KHÔNG có dòng sổ ví → vi_nhap 0 ≠ đã nhập 200.000: khop_vi false; tiền + phương trình khớp (cuối 100.000)',
+      s.doi_chieu?.vi_nhap === 0 && s.doi_chieu.khop_vi === false && s.doi_chieu.khop_tien === true && s.doi_chieu.khop_phuong_trinh === true
+      && s.doi_chieu.cuoi_tinh === 100000, JSON.stringify(s.doi_chieu));
+    if (b) await db.run('UPDATE pos_gift_card SET khach_tra = 1 WHERE id = ?', [b.id]);
+    const s2 = G.soLieu ? await G.soLieu('2025-03-01', '2025-03-31') : {};
+    if (b) await db.run('UPDATE pos_gift_card SET khach_tra = 100000 WHERE id = ?', [b.id]);
+    k('D1 (soát vòng 2) dòng thẻ lệch tiền đơn (khach_tra sửa tay còn 1đ) → bán 195.001, tiền đơn VẪN 295.000 (đọc từ pos_orders), khop_tien false',
+      s2.ban?.khach_tra === 195001 && s2.doi_chieu?.tien_don === 295000 && s2.doi_chieu.khop_tien === false, `${JSON.stringify(s2.ban)} · ${JSON.stringify(s2.doi_chieu)}`);
     k('D1 Gift card đã nhập (tiền vào ví): 2 thẻ · 200.000', bang(s.da_nhap, { so_the: 2, vao_tk: 200000 }), JSON.stringify(s.da_nhap));
     k('D1 Gift card chưa nhập cuối kỳ (nợ quán): 1 thẻ · vào TK 100.000 · khách trả 100.000', bang(s.chua_nhap, { so_the: 1, vao_tk: 100000, khach_tra: 100000 }),
       JSON.stringify(s.chua_nhap));
@@ -531,7 +541,7 @@ async function main() {
     const hn = getNow().slice(0, 10), sh = G.soLieu ? await G.soLieu(hn, hn) : {};
     const viHn = await so("SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'gift_card' AND DATE(created_at) = ?", [hn]);
     k('D1 (soát vòng 1) đối chiếu SỔ VÍ: Σ sổ ví gift_card hôm nay = vi_nhap = đã nhập hôm nay (> 0); nạp tay 50.000 cùng ngày không lẫn vào',
-      la(napHn, 200) && viHn > 0 && sh.doi_chieu?.vi_nhap === viHn
+      la(napHn, 200) && viHn > 0 && sh.doi_chieu?.vi_nhap === viHn && sh.doi_chieu.khop_vi === true
       && sh.da_nhap?.vao_tk === viHn, `${viHn} · ${JSON.stringify(sh.doi_chieu)} · ${JSON.stringify(sh.da_nhap)}`);
     const ngoai = [];
     for (const f of ['routes', 'utils', 'kho']) {
@@ -581,26 +591,52 @@ async function main() {
       && qk.j.data.every((x) => x.id && x.trang_thai), `${moTa(qk)} · ${JSON.stringify(qk.j)}`);
     k('D2 / M3 danh sách ở quầy CHE mã (không trường ma; ma_the dạng XXXX-****-XXXX) — mã đầy đủ chỉ ra ở phiếu in', la(qk, 200)
       && (qk.j.data || []).length > 0 && qk.j.data.every((x) => !('ma' in x) && /^[A-Z2-9]{4}-\*{4}-[A-Z2-9]{4}$/.test(x.ma_the)), JSON.stringify(qk.j.data));
-    const inP = (id, ngu = { phone: kA2.sdt }) => goi('POST', '/pos/gift-card/in', { ids: [id], ...ngu }, tkNv);
-    const in1 = await inP(t1?.id), in2 = await inP(t1?.id), inNhap = await inP(t2?.id, { phone: kB2.sdt });
-    k('M3 / Q4 in phiếu thẻ chưa nhập: lần 1 → lan_in 1 + mã đầy đủ + link_qr …/nhanqua?ma=<mã>; in lại → lan_in 2; thẻ đã nhập → 409 GIFT_KHONG_IN_DUOC', la(in1, 200)
-      && in1.j.data?.[0]?.lan_in === 1 && in1.j.data[0].ma_the === `${t1.ma.slice(0, 4)}-${t1.ma.slice(4, 8)}-${t1.ma.slice(8)}`
-      && in1.j.data[0].link_qr === `https://tuquyduong.com/nhanqua?ma=${t1.ma}` && la(in2, 200)
-      && in2.j.data?.[0]?.lan_in === 2 && la(inNhap, 409, 'GIFT_KHONG_IN_DUOC'), `${moTa(in1)} / ${moTa(in2)} / ${moTa(inNhap)}`);
-    // Soát vòng 1: mã đầy đủ là tiền — in CHỈ thẻ thuộc đúng đơn / khách đang mở; không gõ id bất kỳ lấy mã cả quán
-    const lanIn = () => so('SELECT lan_in AS n FROM pos_gift_card WHERE id = ?', [t1?.id || 0]);
-    const n0 = await lanIn();
-    const tron = await goi('POST', '/pos/gift-card/in', { ids: [t1?.id] }, tkNv), hai = await inP(t1?.id, { phone: kA2.sdt, order_id: r.j.order?.id });
+    // Soát vòng 2: quyền in theo NGƯỜI GỌI — nhân viên chỉ in LẦN ĐẦU thẻ do chính mình bán; in lại / thẻ người khác bán → chủ quán + PIN.
+    // Đơn r (khách A2) do CHỦ QUÁN bán (quay mặc định tkChu).
+    const inP = (id, ngu = { phone: kA2.sdt }, tk = tkChu) => goi('POST', '/pos/gift-card/in', { ids: [id], ...ngu }, tk);
+    const lanIn = (t) => so('SELECT lan_in AS n FROM pos_gift_card WHERE id = ?', [t?.id || 0]);
+    const maDu = (t) => `${t.ma.slice(0, 4)}-${t.ma.slice(4, 8)}-${t.ma.slice(8)}`;
+    // Kẻ dò: nhân viên KHÔNG bán đơn r dùng đúng các cửa đọc sẵn có (GET /don → id + order_id) rồi xin in theo đơn / theo khách
+    const docDon = await goi('GET', `/pos/gift-card/don/${r.j.order?.id}`, undefined, tkNv);
+    const the1 = (docDon.j.data || []).find((x) => x.id === t1?.id);
+    const do1 = await inP(the1?.id, { order_id: the1?.order_id }, tkNv), do2 = await inP(the1?.id, { phone: kA2.sdt }, tkNv);
+    k('M3 (soát vòng 2) nhân viên KHÔNG bán đơn: dò id + order_id qua GET /don rồi xin in (theo đơn / theo khách) → 409 GIFT_KHONG_IN_DUOC, không lộ mã, lan_in 0',
+      la(docDon, 200) && !!the1 && la(do1, 409, 'GIFT_KHONG_IN_DUOC') && la(do2, 409, 'GIFT_KHONG_IN_DUOC')
+      && !JSON.stringify([do1.j, do2.j]).includes(t1?.ma.slice(4, 8) || '@@') && await lanIn(t1) === 0, `${moTa(docDon)} / ${moTa(do1)} / ${moTa(do2)}`);
+    const in1 = await inP(t1?.id), inNhap = await inP(t2?.id, { phone: kA2.sdt, pin: PIN });
+    k('M3 / Q4 người bán in LẦN ĐẦU thẻ chưa nhập → lan_in 1 + mã đầy đủ + link_qr …/nhanqua?ma=<mã>; thẻ đã nhập (kể cả chủ quán + PIN) → 409 GIFT_KHONG_IN_DUOC',
+      la(in1, 200) && in1.j.data?.[0]?.lan_in === 1 && in1.j.data[0].ma_the === maDu(t1)
+      && in1.j.data[0].link_qr === `https://tuquyduong.com/nhanqua?ma=${t1.ma}` && la(inNhap, 409, 'GIFT_KHONG_IN_DUOC'), `${moTa(in1)} / ${moTa(inNhap)}`);
+    const lai0 = await inP(t1?.id), laiNv = await inP(t1?.id, { phone: kA2.sdt }, tkNv), laiNvPin = await inP(t1?.id, { phone: kA2.sdt, pin: PIN }, tkNv);
+    const laiSai = await inP(t1?.id, { phone: kA2.sdt, pin: '0000' });
+    k('M3 (soát vòng 2) IN LẠI không PIN → 409 (kể cả người bán); nhân viên gửi PIN → 403 CHI_CHU_QUAN; chủ quán PIN sai → 4xx; lan_in vẫn 1, không lộ mã',
+      la(lai0, 409, 'GIFT_KHONG_IN_DUOC') && la(laiNv, 409, 'GIFT_KHONG_IN_DUOC') && la(laiNvPin, 403, 'CHI_CHU_QUAN') && laiSai.status >= 400 && laiSai.status < 500
+      && !JSON.stringify([lai0.j, laiNv.j, laiNvPin.j, laiSai.j]).includes(t1?.ma.slice(4, 8) || '@@') && await lanIn(t1) === 1,
+      `${moTa(lai0)} / ${moTa(laiNv)} / ${moTa(laiNvPin)} / ${moTa(laiSai)}`);
+    const in2 = await inP(t1?.id, { phone: kA2.sdt, pin: PIN });
+    k('M3 (soát vòng 2) chủ quán + PIN in lại → 200, lan_in 2, mã đầy đủ (tờ in "IN LẠI · LẦN 2")', la(in2, 200) && in2.j.data?.[0]?.lan_in === 2
+      && in2.j.data[0].ma_the === maDu(t1), moTa(in2));
+    // Soát vòng 1: ngữ cảnh — chủ quán + PIN để ca chỉ vi phạm đúng phép ngữ cảnh
+    const n0 = await lanIn(t1);
+    const tron = await goi('POST', '/pos/gift-card/in', { ids: [t1?.id], pin: PIN }, tkChu), hai = await inP(t1?.id, { phone: kA2.sdt, order_id: r.j.order?.id, pin: PIN });
     k('M3 (soát vòng 1) in KHÔNG nêu ngữ cảnh / nêu cả đơn lẫn khách → 400 GIFT_CARD_KHONG_HOP_LE, lan_in không đổi', la(tron, 400, 'GIFT_CARD_KHONG_HOP_LE')
-      && la(hai, 400, 'GIFT_CARD_KHONG_HOP_LE') && await lanIn() === n0, `${moTa(tron)} / ${moTa(hai)}`);
-    const khacKh = await inP(t1?.id, { phone: kB2.sdt }), khacDon = await inP(t1?.id, { order_id: rB2.j.order?.id || 0 });
+      && la(hai, 400, 'GIFT_CARD_KHONG_HOP_LE') && await lanIn(t1) === n0, `${moTa(tron)} / ${moTa(hai)}`);
+    const khacKh = await inP(t1?.id, { phone: kB2.sdt, pin: PIN }), khacDon = await inP(t1?.id, { order_id: rB2.j.order?.id || 0, pin: PIN });
     k('M3 (soát vòng 1) thẻ chưa nhập của khách A in theo SĐT khách B / theo đơn của B → 409 GIFT_KHONG_IN_DUOC, không lộ mã, lan_in không đổi',
       la(khacKh, 409, 'GIFT_KHONG_IN_DUOC') && la(khacDon, 409, 'GIFT_KHONG_IN_DUOC') && !JSON.stringify([khacKh.j, khacDon.j]).includes(t1?.ma.slice(4, 8) || '@@')
-      && await lanIn() === n0, `${moTa(khacKh)} / ${moTa(khacDon)}`);
-    const theoDon = await inP(t1?.id, { order_id: r.j.order?.id });
-    const ghiIn = await db.queryOne('SELECT lan_in, in_boi, in_luc FROM pos_gift_card WHERE id = ?', [t1?.id || 0]).catch(() => null);
-    k('M2 (soát vòng 1) in theo ĐÚNG đơn → 200, lan_in +1; ghi người in (in_boi = nhân viên) + lúc in', la(theoDon, 200) && ghiIn?.lan_in === n0 + 1
-      && ghiIn.in_boi === 'nv_qt1' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ghiIn.in_luc || ''), `${moTa(theoDon)} · ${JSON.stringify(ghiIn)}`);
+      && await lanIn(t1) === n0, `${moTa(khacKh)} / ${moTa(khacDon)}`);
+    // K5: nhân viên in lần đầu thẻ CHÍNH MÌNH bán (màn kết thúc) — phải KHÔNG bị chặn; ghi người in
+    const rNv = await quay({ customer_phone: kA2.sdt, gift_card: { menh_gia_id: THUONG, so_luong: 1 }, cash_amount: 100000 }, tkNv);
+    const [tNv] = rNv.j.order ? await theCua(rNv.j.order.id) : [];
+    const theoDon = await inP(tNv?.id, { order_id: rNv.j.order?.id }, tkNv);
+    const ghiIn = await db.queryOne('SELECT lan_in, in_boi, in_luc FROM pos_gift_card WHERE id = ?', [tNv?.id || 0]).catch(() => null);
+    k('M2 (soát vòng 2) NHÂN VIÊN in lần đầu thẻ do chính mình bán (theo đơn) → 200, mã đầy đủ, lan_in 1; ghi in_boi = nhân viên + lúc in', la(rNv, 200)
+      && la(theoDon, 200) && theoDon.j.data?.[0]?.ma_the === maDu(tNv) && ghiIn?.lan_in === 1 && ghiIn.in_boi === 'nv_qt1'
+      && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ghiIn.in_luc || ''), `${moTa(rNv)} / ${moTa(theoDon)} · ${JSON.stringify(ghiIn)}`);
+    const rLe = await ban(THUONG, 1, null, 100000), [tLe] = rLe.j.order ? await theCua(rLe.j.order.id) : [];
+    const inLe = await inP(tLe?.id, { order_id: rLe.j.order?.id });
+    k('M2 / K5 (soát vòng 2) khách lẻ (không SĐT): người bán in phiếu theo đơn → 200, mã đầy đủ', la(rLe, 200) && la(inLe, 200)
+      && inLe.j.data?.[0]?.ma_the === maDu(tLe), `${moTa(rLe)} / ${moTa(inLe)}`);
     const hd = fs.existsSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md')) ? fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8') : '';
     k('D2 hợp đồng: PHIEN_BAN 33, ba cửa gift-card trong bảng, dòng { loai: "gift" … }, loai gift_card', /^PHIEN_BAN: 33$/m.test(hd)
       && /`GET \/gift-card`/.test(hd) && /`GET \/gift-card\/da-mua`/.test(hd) && /`POST \/gift-card\/nhap`/.test(hd) && /loai: "gift", ma_menh_gia/.test(hd)

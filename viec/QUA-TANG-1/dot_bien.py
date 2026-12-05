@@ -91,7 +91,21 @@ DOT_BIEN = [
    r'✗ M3 \(soát vòng 1\) thẻ chưa nhập của khách A'),
   ('VS-IN-HAI-NGU-CANH', [(RG, '|| (orderId === undefined) === (phone === undefined)', '|| (orderId === undefined && phone === undefined)', 1)],
    r'✗ M3 \(soát vòng 1\) in KHÔNG nêu ngữ cảnh'),
-  ('BV-IN-BOI', [(GC, '[nguoi, luc, id, orderId || sdt, luc]', '[null, luc, id, orderId || sdt, luc]', 1)], r'✗ M2 \(soát vòng 1\) in theo ĐÚNG đơn'),
+  ('BV-IN-BOI', [(GC, '[nguoi, luc, id, orderId || sdt, luc]', '[null, luc, id, orderId || sdt, luc]', 1)], r'✗ M2 \(soát vòng 2\) NHÂN VIÊN in lần đầu'),
+  # ── Soát vòng 2 (05.12): quyền in theo NGƯỜI GỌI; đối chiếu đọc nguồn KHÁC bảng thẻ, phép so ở máy chủ ──
+  ('BV-IN-NGUOI-BAN', [(GC, '(? = 1 OR (lan_in = 0 AND order_id IN (SELECT id FROM pos_orders WHERE created_by = ?)))', '(? = 1 OR (lan_in = 0 AND ? IS NOT NULL))', 1)],
+   r'✗ M3 \(soát vòng 2\) nhân viên KHÔNG bán đơn'),
+  ('VS-IN-LAN-DAU', [(GC, 'OR (lan_in = 0 AND order_id IN (SELECT id', 'OR (order_id IN (SELECT id', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
+  ('BV-IN-CHU-QUAN', [(RG, "if (coPin && req.user.role !== 'owner')", 'if (false)', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
+  ('BV-IN-PIN', [(RG, '    if (coPin && !(await quaPin(req, res))) return undefined;\n', '', 1)], r'✗ M3 \(soát vòng 2\) IN LẠI không PIN'),
+  ('VS-DOI-CHIEU-TU-THAM', [(GC, "(SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) FROM pos_orders o WHERE ${sqlDonGift('o')}\n        AND DATE(o.created_at) BETWEEN ? AND ?) AS tien_don",
+                              '(SELECT COALESCE(SUM(khach_tra), 0) FROM pos_gift_card WHERE DATE(mua_luc) BETWEEN ? AND ?) AS tien_don', 1)],
+   r'✗ D1 \(soát vòng 2\) dòng thẻ lệch tiền đơn'),
+  ('VS-DOI-CHIEU-VI-TU-THAM', [(GC, "(SELECT COALESCE(SUM(amount), 0) FROM pos_balance_transactions WHERE type = 'gift_card' AND DATE(created_at) BETWEEN ? AND ?) AS vi_nhap",
+                                 '(SELECT COALESCE(SUM(vao_tk), 0) FROM pos_gift_card WHERE DATE(nhap_luc) BETWEEN ? AND ?) AS vi_nhap', 1)],
+   r'✗ D1 \(soát vòng 2\) kỳ 2025-03'),
+  ('VS-KHOP-TIEN', [(GC, "khop_tien: n('tien_don') === kq.ban.khach_tra", 'khop_tien: true', 1)], r'✗ D1 \(soát vòng 2\) dòng thẻ lệch tiền đơn'),
+  ('VS-KHOP-VI', [(GC, "khop_vi: n('vi_nhap') === kq.da_nhap.vao_tk", 'khop_vi: true', 1)], r'✗ D1 \(soát vòng 2\) kỳ 2025-03'),
 ]
 
 BAI = 'thu_QUATANG1.js'
