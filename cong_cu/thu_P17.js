@@ -258,7 +258,7 @@ async function main() {
     k('B8 đơn App mới + 4 lượt hỏi / xem cùng lúc → vào hàng đúng một lần (3 lệnh: bill, tem, phiếu pha chế — 2 máy, TRAM-2MAY-1)', (await lenhCua(appMoi2)).length === 3, JSON.stringify(await lenhCua(appMoi2)));
     const dua = await Promise.all([nhan({ bill: 'san_sang' }), nhan({ bill: 'san_sang' }), nhan({ bill: 'san_sang' })]);
     const idDua = dua.map((r) => r.j.lenh?.id).filter(Boolean);
-    k('B8b ba lượt nhận cùng lúc (máy bill: 2 bill + 2 phiếu pha chế đang chờ) → 3 lệnh khác nhau, không lệnh nào bị nhận hai lần', idDua.length === 3 && new Set(idDua).size === 2, JSON.stringify(dua.map((r) => r.j.lenh?.id ?? null)));
+    k('B8b ba lượt nhận cùng lúc (máy bill: 2 bill + 2 phiếu pha chế đang chờ) → 3 lệnh khác nhau, không lệnh nào bị nhận hai lần', idDua.length === 3 && new Set(idDua).size === 3, JSON.stringify(dua.map((r) => r.j.lenh?.id ?? null)));
 
     // Lỗi → không tự in lại
     const xl = await xong(idDua[0], false, 'het_giay');
