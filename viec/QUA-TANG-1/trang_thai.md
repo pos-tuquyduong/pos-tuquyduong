@@ -317,3 +317,68 @@ mình bán, M2 / K5 khách lẻ; ca thẻ KM khách lẻ (cổng có sẵn — �
   thật khi trần còn suất), không còn nhờ khác mã lỗi.
 - Kiểm sau vòng 2: `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 (cũ) · dist khớp src · thu_DOISOAT1 135/0 · thu_HOPDONG_KH 156/0 · thu_KHNAP1 66/0 ·
   thu_NDAPI1 90/0.
+
+## Soát độc lập — vòng 3 (05.12, vòng cuối) — chép nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm lời thường: vòng sửa 2 đã làm đúng những gì nó ghi. Bài thử HEAD 108/0. Bản 95f34452 cho 101 đạt · 7 hỏng, khớp con số trong trang_thai. 14 đột biến mình chạy lại đều BẮT. `--day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1, dist khớp src. Phần đối soát đúng. Nhưng lỗ lộ mã chưa đóng hết. Mã đầy đủ vẫn ra ở kết quả tạo đơn và kết quả "xác nhận tay". Ngoài ra, khi một quản lý xác nhận tay thì `created_by` của đơn thành chính quản lý, kể cả đơn App của khách. Vì vậy câu "đơn App không nhân viên nào khớp" là sai.
+
+LỖI TÌM ĐƯỢC:
+1. server/routes/orders.js:1453 (`gift_card: theGift` — theGift do giftCard.taoThe trả `{ ma, vao_tk, het_han_nhap }`, server/utils/giftCard.js:121) + server/utils/giuCho.js:172 (`user: { username: them.nguoi || phien.nguoi_tao }`) + server/routes/thanh-toan.js:140-145 (xác nhận tay: `nguoi: req.user.username`, `tra(res, kq)` trả nguyên thân taoDon, dòng 60). Đây là đường song song với luật in mới.
+   - Quản lý có `xac_nhan_ck_tay` (database.js:1109-1111: manager = 1) gọi `POST /thanh-toan/phien/:id/xac-nhan-tay` cho một phiên QR của ĐƠN APP mua gift còn trong hạn. Phiên App chỉ bị chặn khi `muon` (thanh-toan.js:135-138), còn trong hạn thì không.
+   - Thân trả về chứa mã ĐẦY ĐỦ của thẻ thuộc khách App. lan_in vẫn 0. Đơn ghi `created_by` = quản lý (orders.js:1155 ghi `req.user.username`), nên quản lý còn in được lần đầu (giftCard.js:200).
+   - Quản lý nhập mã đó vào tài khoản App của mình trước khi khách kịp nhập.
+   - Cùng khuôn: `POST /orders` và `/phien/:id/chot` cũng trả mã đầy đủ mà không tăng lan_in. Màn quầy không dùng trường này: grep `gift_card` trong client/src chỉ ra DoiSoat/api.js; ManKetThuc.jsx:53-56 chỉ dùng `don.gift` (cờ đúng/sai).
+   - Bài thử còn khoá ngược chỗ lộ này: thu_QUATANG1.js:207 và :217 đòi `order.gift_card[].ma`.
+   - Các câu sau là khẳng định sai: chú thích gift-card.js:27 ("mã đầy đủ chỉ ra ở phiếu in — POST /in"), GiftCardKhach.jsx:5, giftCard.js:196-197 ("đơn App do máy tạo, không nhân viên nào khớp"), trang_thai "Vòng sửa 2" hàng lỗi 1 và Q-S2 viết lại ("thẻ người khác / App bán → chủ quán + PIN").
+   - Cách sửa gợi ý: bỏ `gift_card: theGift` khỏi kết quả đơn. Quyền "in lần đầu" xét theo người tạo phiên (`pos_phien_thanh_toan.nguoi_tao`) hoặc loại đơn có `pos_don_app` khỏi nhánh nhân viên.
+   - Khuôn K4 + K1 (cả K3 vì bài thử khoá chỗ lộ). Mức: NẶNG (bảo mật / tiền). Phạm vi hẹp: cần quyền xác nhận tay, có ghi nhật ký.
+2. Luồng K5 — người bán bị chặn khi người khác xác nhận tay. Đường đi: phiên QR quầy do NHÂN VIÊN tạo, QR hết hạn hoặc tiền về không khớp, quản lý xác nhận tay (ManQr.jsx:54-60 trên máy quản lý, hoặc DoiSoat.jsx:133). Đơn ghi `created_by` = quản lý (thanh-toan.js:140). Người bán bấm "In phiếu" ở màn kết thúc thì nhận 409 GIFT_KHONG_IN_DUOC (giftCard.js:200). Với khách lẻ, mã chỉ có trên tờ in (GiftCardKhach.jsx:73). Lối vòng: quản lý in ở Lịch sử đơn, nhưng nhân viên không được biết điều này. Không có ca thử. Khuôn K5. Mức: NHẸ.
+3. client/src/components/GiftCardKhach.jsx:49-50, :86, :92 — với thẻ chưa in lần nào (lan_in = 0), chủ quán chỉ có nút "In phiếu" (không gửi PIN). Máy chủ chỉ cho in không PIN khi `created_by` = người gọi. Chủ quán không phải người bán thì nhận 409, và màn không có lối "chủ quán + PIN" cho thẻ lan_in = 0. Nút "In lại" có PIN chỉ hiện khi lan_in > 0 (:87). Trường hợp tắc: nhân viên bán đã nghỉ hoặc bị khoá tài khoản, mà khách lẻ chưa có phiếu. Tức là lời hứa ở Q-S2 ("thẻ người khác bán → chủ quán + PIN") không làm được trên màn. Nhân viên ở hồ sơ khách cũng thấy nút "In phiếu" cho thẻ App hoặc thẻ người khác bán, bấm là luôn 409. Khuôn K5/K4. Mức: NHẸ (giao diện; máy chủ có hỗ trợ).
+4. cong_cu/thu_QUATANG1.js:250-257 — ca B1 QR chỉ có chủ quán tạo phiên và không in. Không có ca "nhân viên bán QR (phiên payOS → webhook) → in lần đầu ở màn kết thúc → 200". Theo đọc code thì luồng này chạy: webhook không truyền `nguoi` (thanh-toan.js:248), nên giuCho.js:172 lấy `nguoi_tao` = người bán. Nhưng chưa có ca máy khoá nó. Khuôn K5/K3. Mức: NHẸ.
+
+NGHI NGỜ:
+- server/routes/backup.js:346-363 `/tu-dong` vẫn xuất mã thô sang Google Drive. Đã ghi Phát hiện, mình không tính là lỗi.
+- Trong `ghiLanIn`, `created_by` so khớp đúng chữ hoa/thường với `req.user.username`. Tên đăng nhập là duy nhất và không đổi được (users.js PUT không đổi username), chỉ chủ quán tạo người dùng (manage_users chỉ owner, database.js:1058/1071/1085). Mình không thấy cách giả `created_by` ngoài đường xác nhận tay ở lỗi 1 và chuyện tên `app_kh` (đã ghi Phát hiện).
+- Đối soát (b): đếm tham số trong soLieu (giftCard.js:225-226): 16 (8 cặp tu/den) · HET 2×(dau, moc) · CON 3×4 moc · đầu kỳ 2×4 truoc · tu/den ×2. Khớp đúng thứ tự placeholder. Phương trình đúng ở biên: HET `het >= dau` khớp với CON(truoc) `het > truoc`. huyThe không cho huỷ sau hạn, nên vế `huy_luc >= het_han_nhap` vô hại. Có ca hai nguồn lệch (thu_QUATANG1.js:517, :523), đột biến VS-DOI-CHIEU-TU-THAM / VI-TU-THAM / KHOP-TIEN / KHOP-VI đều BẮT. Không tìm thấy lỗi.
+
+NGHIỆM THU: 9/11 mục có bằng chứng · mục thiếu:
+- A1, B2, B3, C1, C2, C3, D1, D2 có bằng chứng.
+- B1 có, nhưng luồng in sau khi bán QR chưa có ca (lỗi 4), và luồng xác nhận tay chặn nhầm người bán (lỗi 2).
+- E1: chưa tới bước (`/soat-bao-mat`, `node tu_chay/cong.js chay`).
+- E2: chưa tới bước (thử tay của chủ quán).
+
+CHƯA SOÁT ĐƯỢC:
+- Mình đã dựng kịch bản S1–S5 chạy thật (/tmp/claude-0/s/956360064362/scratchpad/thu_soat3.js): QR nhân viên → in; App + quản lý xác nhận tay; quầy QR + quản lý xác nhận tay; kết quả POST /orders; phiên tiền mặt do người khác chốt. Người gác chặn không cho chạy vì file chứa chữ JWT_SECRET chép từ bài gốc. Vì vậy lỗi 1, 2, 3 kết luận theo đọc code tại các dòng đã dẫn, chưa có HTTP thật.
+- `node tu_chay/cong.js chay`. `npm test` chỉ chạy qua `--day-du`. thu_HOPDONG_KH / thu_KHNAP1 / thu_NDAPI1 / thu_DOISOAT1 không chạy lại.
+- Chỉ chạy lại 14/51 đột biến (10 đột biến vòng 2 + VS-DAU-KY, BV-KM-CAN-KHACH, VS-CHE-MA, VS-SDT-THAN, BV-IN-NGU-CANH, tất cả BẮT).
+- Giao diện chỉ đọc JSX, không chạy. Chưa đo trên Turso.
+
+BÀI HỌC:
+- KHOÁ: bí mật mang tiền phải có ĐÚNG MỘT cửa ra. Grep mọi chỗ trả biến chứa bí mật (ở đây là `theGift` trong kết quả đơn), không chỉ grep route đọc bảng. Thêm bài thử phủ định: "kết quả POST /orders, /chot, /xac-nhan-tay KHÔNG chứa mã".
+- NGUYÊN TẮC: quyền theo "người bán" phải lấy đúng người bán. Khi đơn có thể do người khác chốt (xác nhận tay, chốt phiên, webhook), liệt kê mọi đường ghi `created_by` trước khi dựa vào nó (K4 — thêm cờ hay khoá phải rà mọi đường ghi).
+- NGUYÊN TẮC: mỗi lời hứa "chủ quán + PIN làm được X" phải có lối trên màn cho đúng trạng thái đó (ở đây lan_in = 0), kèm một ca "phải KHÔNG bị chặn".
+```
+
+## Câu hỏi — DỪNG sau 3 vòng soát (LUAT §6.5: lỗi cuối còn NẶNG — bảo mật / tiền → không làm vòng 4, hỏi chủ quán)
+- Q-S4 · Mã gift card đầy đủ còn lộ ở KẾT QUẢ TẠO ĐƠN (`server/routes/orders.js:1453` `gift_card: theGift`) — ra ở `POST /orders`, chốt phiên, và "xác nhận
+  tay" chuyển khoản (`server/routes/thanh-toan.js:140`). Quản lý có quyền xác nhận tay một phiên QR của ĐƠN APP mua gift (còn trong hạn) sẽ thấy mã đầy đủ
+  của thẻ thuộc khách App, và vì đơn ghi người tạo = quản lý nên còn in được lần đầu. Màn quầy KHÔNG dùng trường này (chỉ dùng cờ `don.gift`), App KH cũng
+  không (hợp đồng v33 không có `gift_card` trong kết quả đơn — `HOP_DONG_API_KH.md:724`).
+  Đề xuất (vòng sửa 4, mình làm khi bạn duyệt):
+  1. Bỏ mã khỏi kết quả tạo đơn — kết quả chỉ báo "có N thẻ"; mã đầy đủ CHỈ ra ở cửa in (`POST /gift-card/in`). Sửa 2 ca bài thử đang đòi mã trong kết quả
+     (`thu_QUATANG1.js:207`, `:217`) + thêm ca phủ định "kết quả /orders, /chot, /xac-nhan-tay KHÔNG chứa mã".
+  2. "Người bán" lấy đúng người bán: đơn có phiên thanh toán → người TẠO PHIÊN (`pos_phien_thanh_toan.nguoi_tao`), không phải người xác nhận tay; đơn App
+     (`pos_don_app`) → không nhân viên nào in lần đầu, chỉ chủ quán + PIN. (Sửa luôn lỗi 2: nhân viên bán QR mà quản lý xác nhận tay vẫn in được.)
+  3. Màn: chủ quán có nút "In (PIN)" cho cả thẻ chưa in lần nào mà mình không bán (lỗi 3); nhân viên chỉ thấy "In phiếu" ở thẻ đã có thể in. Thêm ca
+     "nhân viên bán QR → webhook → in lần đầu → 200" (lỗi 4).
+  Bạn chỉ cần trả lời: "duyệt vòng sửa 4 Q-S4" (hoặc nêu chỗ muốn khác). Kèm trả lời Q-S1, Q-S2 (bản viết lại), Q-S3 ở trên nếu tiện.
+
+## Tình trạng khi dừng
+- Đã xong: máy chủ + giao diện M1–M5, mã lỗi + nhập lại + link QR theo thư App KH. Bài thử QUA-TANG-1 108/108 (gốc 6 · 76 · 82), đột biến 51/51,
+  `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1, thu_DOISOAT1 135/0, thu_HOPDONG_KH 156/0, thu_KHNAP1 66/0, thu_NDAPI1 90/0.
+- CHƯA làm (vì dừng theo luật): `/soat-bao-mat` (bước 8b — chưa chạy, CHƯA có dòng kết luận soát bảo mật), `node tu_chay/cong.js chay`, báo cáo 7 mục,
+  Bài học, dòng HEAD ĐÃ KIỂM — làm sau vòng sửa 4.
+- CHƯA KIỂM bằng máy: nhãn Đơn App (`co_gift`), nhãn sổ ví "Gift card", ẩn ô nhập mã theo quyền, nút In / In lại trên màn — chỉ đọc JSX; chưa chụp màn hình
+  thật (người gác chặn biến bí mật cần để chạy máy chủ đầy đủ); chưa đo trên Turso.
