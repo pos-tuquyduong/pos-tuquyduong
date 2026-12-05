@@ -255,10 +255,10 @@ async function main() {
     // Hai lượt hỏi cùng lúc
     const appMoi2 = await taoDonApp();
     await Promise.all([nhan({}), nhan({}), A.goi('GET', IN + '/tom-tat', { ve: veNv }), A.goi('GET', IN + '/tom-tat', { ve: veNv })]);
-    k('B8 đơn App mới + 4 lượt hỏi / xem cùng lúc → vào hàng đúng một lần (2 lệnh)', (await lenhCua(appMoi2)).length === 2, JSON.stringify(await lenhCua(appMoi2)));
+    k('B8 đơn App mới + 4 lượt hỏi / xem cùng lúc → vào hàng đúng một lần (3 lệnh: bill, tem, phiếu pha chế — 2 máy, TRAM-2MAY-1)', (await lenhCua(appMoi2)).length === 3, JSON.stringify(await lenhCua(appMoi2)));
     const dua = await Promise.all([nhan({ bill: 'san_sang' }), nhan({ bill: 'san_sang' }), nhan({ bill: 'san_sang' })]);
     const idDua = dua.map((r) => r.j.lenh?.id).filter(Boolean);
-    k('B8b ba lượt nhận cùng lúc (2 bill đang chờ) → 2 lệnh khác nhau, không lệnh nào bị nhận hai lần', idDua.length === 2 && new Set(idDua).size === 2, JSON.stringify(dua.map((r) => r.j.lenh?.id ?? null)));
+    k('B8b ba lượt nhận cùng lúc (máy bill: 2 bill + 2 phiếu pha chế đang chờ) → 3 lệnh khác nhau, không lệnh nào bị nhận hai lần', idDua.length === 3 && new Set(idDua).size === 2, JSON.stringify(dua.map((r) => r.j.lenh?.id ?? null)));
 
     // Lỗi → không tự in lại
     const xl = await xong(idDua[0], false, 'het_giay');
@@ -470,8 +470,8 @@ async function main() {
     await xong(p1.j.lenh.id, true);
     const p2 = [await nhan(SAN), await nhan(SAN)];
     const ttp = await A.goi('GET', IN + '/tom-tat', { ve: veNv });
-    k('B15b đang tạm dừng: đơn App KHÔNG được nhận (vẫn trong hàng); tóm tắt: tam_dung_app, so_app_cho = 2 ("2 đơn App chờ in"), không tự bật lại',
-      p2.every((r) => !r.j.lenh) && ttp.j.tam_dung_app === true && ttp.j.so_app_cho === 2 && (await lenhCua(app3)).every((l) => l.trang_thai === 'cho'), JSON.stringify(ttp.j));
+    k('B15b đang tạm dừng: đơn App KHÔNG được nhận (vẫn trong hàng); tóm tắt: tam_dung_app, so_app_cho = 3 (3 lệnh của đơn App chờ in: bill, tem, phiếu pha chế), không tự bật lại',
+      p2.every((r) => !r.j.lenh) && ttp.j.tam_dung_app === true && ttp.j.so_app_cho === 3 && (await lenhCua(app3)).every((l) => l.trang_thai === 'cho'), JSON.stringify(ttp.j));
     const lenhApp = (await A.q("SELECT * FROM pos_lenh_in WHERE nguon = 'app' AND trang_thai = 'da_in' ORDER BY id LIMIT 1"))[0];
     const ilApp = await A.goi('POST', `${IN}/lenh/${lenhApp.id}/in-lai`, { ve: veNv });
     const pApp = await nhan(SAN);
