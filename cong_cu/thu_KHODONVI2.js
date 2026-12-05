@@ -289,7 +289,7 @@ async function phanMan() {
     await m.bam('Nhận đủ tất cả');
     k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
       js(m.the('Nhận Trứng gà')?.value));
-    await m.bam('Nhận hàng (1 dòng) — cộng kho ngay');
+    await m.bam('Nhận hàng (1 dòng) — cộng kho ngay').catch(() => {});   // máy chủ giả trả { id } (không phieu) → moPhieu sau khi gửi ném; chỉ soi thân đã gửi
     const dg = globalThis.__DV2.post[0]?.b?.dong?.[0];
     k('N2 bấm Nhận → gửi luong 1,125 (KHÔNG 1125) · nút không bị khoá vì "1,125"', dg && gon(dg.luong) === 1.125, js(dg));
   } catch (e) { sap('N NhanHang', e); }
