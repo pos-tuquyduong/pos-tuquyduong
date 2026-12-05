@@ -270,9 +270,14 @@ async function main() {
   // ═══ M — màn Nhân viên ẩn nút (máy chủ vẫn là khoá) ═══
   muc('M — Settings.jsx: ẩn đặt lại mật khẩu / tắt / xoá ở dòng của mình và dòng quản trị khi không phải chủ quán');
   {
+    // owner KHÔNG mang dòng manage_users / manage_permissions trong bảng (kho thật thiếu dòng gieo) vẫn là vai trò quản trị
+    await quyen('owner', 'manage_users', 0);
+    await quyen('owner', 'manage_permissions', 0);
     const g = await goi('GET', '/api/pos/users', await ve(id.ql));
+    await quyen('owner', 'manage_users', 1);
+    await quyen('owner', 'manage_permissions', 1);
     const dong = (uid) => (g.j.length ? g.j : []).find((u) => Number(u.id) === Number(uid)) || {};
-    ca('M1 GET /users trả quan_tri (máy chủ tính — một vị từ): manager / owner true, staff false',
+    ca('M1 GET /users trả quan_tri (máy chủ tính — một vị từ): manager / owner true (owner kể cả khi bảng quyền không có dòng của owner), staff false',
       g.status === 200 && dong(id.ql2).quan_tri === true && dong(id.admin).quan_tri === true && dong(id.nv3).quan_tri === false, [tt(g), dong(id.ql2), dong(id.nv3)]);
     const m = await dungManCaiDat();
     const an = m.anNutTaiKhoan;
@@ -302,9 +307,17 @@ async function main() {
     const khoiSua = s.split('{!anSua && <button').slice(1).map((k) => (k.split('</button>}')[0].match(/title="([^"]*)"/) || [])[1]);
     ca('M6 nút Sửa chỉ vẽ khi !anSua, anSua = anNutSua(u, toi, isAdmin) trong mỗi dòng',
       JSON.stringify(khoiSua) === JSON.stringify(['Sửa']) && /const anSua = anNutSua\(u, toi, isAdmin\);/.test(s), khoiSua);
-    ca('M7 hộp chọn vai trò: Manager / Owner chỉ hiện cho chủ quán hoặc khi đó là vai trò hiện tại; Staff luôn có',
-      /\{\(isAdmin \|\| userForm\.role === 'manager'\) && <option value="manager">/.test(s) && /\{\(isAdmin \|\| userForm\.role === 'owner'\) && <option value="owner">/.test(s)
-        && (s.match(/<option value="(manager|owner)">/g) || []).length === 2 && /\n\s*<option value="staff">Staff<\/option>/.test(s));
+    // vòng sửa 2: gọi hàm thật (không dò biểu thức) — vai trò ĐANG LƯU của người đang sửa, không phải giá trị đang chọn
+    const chon = m.vaiTroChonDuoc;
+    const VT = ['staff', 'manager', 'owner'];
+    const kqChon = typeof chon === 'function' ? [
+      VT.filter((v) => chon(v, true, undefined)), VT.filter((v) => chon(v, false, undefined)),
+      VT.filter((v) => chon(v, false, 'manager')), VT.filter((v) => chon(v, false, 'staff')), VT.filter((v) => chon(v, true, 'staff')),
+    ] : [m.loi || 'không có vaiTroChonDuoc'];
+    ca('M7 vaiTroChonDuoc: chủ quán → cả ba; người khác thêm mới / sửa nhân viên → chỉ staff; quản lý sửa chính mình (đang lưu manager) → staff + manager',
+      JSON.stringify(kqChon) === JSON.stringify([VT, ['staff'], ['staff', 'manager'], ['staff'], VT]), kqChon);
+    ca('M8 hộp chọn vai trò vẽ từ vaiTroChonDuoc(v, isAdmin, editingUser?.role); không còn <option> manager / owner viết tay',
+      /\.filter\(\(\[v\]\) => vaiTroChonDuoc\(v, isAdmin, editingUser\?\.role\)\)/.test(s) && !/<option value="(manager|owner)"/.test(s));
   }
 
   muc('I — nối vào bộ kiểm');
