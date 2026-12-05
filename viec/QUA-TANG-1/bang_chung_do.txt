@@ -1,0 +1,29 @@
+QUA-TANG-1 — bằng chứng bài thử ĐỎ trên code GỐC (05.12.2026)
+
+Gốc = a9e973d3 (commit PHIEU cuối trước code việc). Bản sao: python3 cong_cu/ban_sao_goc.py a9e973d3 <nháp>/goc1
+(+ HOP_DONG_API_KH.md của a9e973d3, + cong_cu/gia_lap của a9e973d3, + bài thử MỚI chép vào <nháp>/goc1/cong_cu/).
+
+═══ 1. node cong_cu/thu_QUATANG1.js --may-chu <nháp>/goc1/server ═══
+[A] mọi cửa /api/pos/gift-card → HTTP 404 (chưa có route) — 6 ca ✗
+[B] bán gift_card → 400 "Đơn hàng phải có ít nhất 1 sản phẩm" (taoDon bỏ qua trường lạ) — 17 ca ✗; "Query error: no such table: pos_gift_card"
+[T] trần thẻ KM → 400 "Đơn hàng phải có ít nhất 1 sản phẩm" / App 400 YEU_CAU_KHONG_HOP_LE — 8 ca ✗
+[P] App dòng { loai: "gift" } → 400 YEU_CAU_KHONG_HOP_LE; /gift-card/da-mua → 404 KHONG_TIM_THAY — 5 ca ✗ (ca "sai dạng → 400" xanh: gốc từ chối mọi dòng gift)
+[C] /kh/gift-card/nhap → 404 KHONG_TIM_THAY; /pos/gift-card/nhap → 404 — 17 ca ✗ (C2: SO_DU_KHONG_DU — ví chưa từng được cộng)
+    (thêm 05.12 theo thư App KH: nhập lại mã của mình 200 da_nhap_truoc · 4 sai → nhập lại → lần 5 vẫn 404 · quầy quét link …/nhanqua?ma= — đều 404 trên gốc)
+[H] huỷ mã → 404; đơn gift không có (Không tìm thấy đơn hàng) — 5 ca ✗
+[D] ✗ D: bài chạy hết mục — Cannot read properties of undefined (reading 'id')   (no such table: pos_gift_card)
+[K] ✗ GET /gift-card (không token) → 401 KH_TOKEN_SAI · ✗ da-mua → 404 KHONG_TIM_THAY · ✗ K: bài chạy hết mục
+[L] ✓ nạp quầy · ✓ món tiền mặt có điểm · ✓ món trả tài khoản · ✗ khách lẻ mua thẻ thường → 400 "Đơn hàng phải có ít nhất 1 sản phẩm"
+Dòng tổng (gốc): QUA-TANG-1: 6 đạt · 63 hỏng · tổng 69 ca   (thoát 1; chạy lại 05.12 sau thư App KH)
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 83 đạt · 0 hỏng · tổng 83 ca
+
+═══ 2. node cong_cu/thu_HOPDONG_KH.js (bài SỬA — thêm ca v33 + dữ liệu mẫu gift card), chạy trong <nháp>/goc1 ═══
+  ✗ v33: 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v33" (dòng `loai: "gift"`) + nhật ký v33 QUA-TANG-1; PHIEN_BAN ≥ 33
+    — /gift-card, /gift-card/da-mua, /gift-card/nhap, GIFT_KHONG_GOP, GIFT_KHONG_BAN, GIFT_TRA_TIEN_THAT, GIFT_KM_HET_LUOT, GIFT_KHONG_CO, GIFT_DA_NHAP, GIFT_DA_HUY, GIFT_HET_HAN
+  ✗ GET /don/:ma → 200, đủ 36 trường — thiếu don.hoa_don[]… (do BẢN SAO: dongHoaDon.js đọc client/src/utils/hoaDon.js, bản sao chỉ có server/ — không do việc này;
+    trên kho thật bài xanh)
+  Dòng tổng (gốc): 145 đạt · 2 hỏng
+  Dòng tổng (đã vá): 156 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_QUATANG1.js: 83
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
