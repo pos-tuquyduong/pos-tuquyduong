@@ -31,15 +31,16 @@
   ✗ T3.8 POST /membership/thu-hoi → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
   ✓ T3.10 đối chứng GET /users/permissions (đã dùng loiMayChu) → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc
   ✗ T3.9 users.js / auth.js / membership.js: 0 chỗ trả err.message  — ["server/routes/users.js","server/routes/auth.js","server/routes/membership.js"]
-  ✗ M1 GET /users trả quan_tri (máy chủ tính — một vị từ): manager / owner true, staff false  — ["200 ",{},{"id":10,"username":"nv3","display_name":"NV3","role":"staff","is_active":1,"created_at":"2026-01-01T00:00:00","last_login":null}]
+  ✗ M1 GET /users trả quan_tri (máy chủ tính — một vị từ): manager / owner true (owner kể cả khi bảng quyền không có dòng của owner), staff false  — ["200 ",{},{"id":10,"username":"nv3","display_name":"NV3","role":"staff","is_active":1,"created_at":"2026-01-01T00:00:00","last_login":null}]
   ✗ M2 anNutTaiKhoan: dòng của mình → ẩn (cả chủ quán, cả id dạng chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện  — ["không có anNutTaiKhoan"]
   ✗ M3 ba nút (Đổi mật khẩu / bật-tắt / Xóa vĩnh viễn) chỉ vẽ khi !anNut  — []
   ✗ M4 anNut tính bằng anNutTaiKhoan(u, toi, isAdmin) trong mỗi dòng; toi = user của useAuth
   ✗ M5 anNutSua: dòng của mình → HIỆN (tự đổi tên, cả id chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện  — ["không có anNutSua"]
   ✗ M6 nút Sửa chỉ vẽ khi !anSua, anSua = anNutSua(u, toi, isAdmin) trong mỗi dòng  — []
-  ✗ M7 hộp chọn vai trò: Manager / Owner chỉ hiện cho chủ quán hoặc khi đó là vai trò hiện tại; Staff luôn có
+  ✗ M7 vaiTroChonDuoc: chủ quán → cả ba; người khác thêm mới / sửa nhân viên → chỉ staff; quản lý sửa chính mình (đang lưu manager) → staff + manager  — ["không có vaiTroChonDuoc"]
+  ✗ M8 hộp chọn vai trò vẽ từ vaiTroChonDuoc(v, isAdmin, editingUser?.role); không còn <option> manager / owner viết tay
   ✓ I1 bộ kiểm chạy bài này
-7 đạt · 29 hỏng
+7 đạt · 30 hỏng
 MÃ THOÁT trên code gốc fbc3065e: 1
 
 ## cong_cu/thu_BAOMATPOS1.js trên gốc → ĐỎ ở A3.6 (bài SỬA thường — LUAT §6.8, chat duyệt câu 2 ngày 05.12)
@@ -117,5 +118,5 @@ MÃ THOÁT trên code gốc fbc3065e: 1
 MÃ THOÁT trên code gốc fbc3065e: 1
 
 ## Trên code ĐÃ VÁ
-SỐ CA thu_BAOMATPOS3.js: 36
+SỐ CA thu_BAOMATPOS3.js: 37
 SỐ CA thu_BAOMATPOS1.js: 70

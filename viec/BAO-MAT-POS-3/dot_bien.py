@@ -41,8 +41,8 @@ DOT_BIEN = [
   ('VS-SUA-LUON-XET-VAI-MOI', [(US, 'doiVaiTro ? vaiTroMoi : null)) return;', 'vaiTroMoi)) return;', 1)], r'✗ T1\.5 '),
   ('VS-BO-MANAGE-USERS', [(US, "IN ('manage_users', 'manage_permissions')", "IN ('manage_permissions')", 1)], r'✗ T1\.3b '),
   ('VS-BO-MANAGE-PERMISSIONS', [(US, "IN ('manage_users', 'manage_permissions')", "IN ('manage_users')", 1)], r'✗ T1\.3 '),
-  ('VS-CHI-THEO-QUYEN', [(US, "new Set(['manager', ...ds.map", 'new Set([...ds.map', 1)], r'✗ T1\.4 '),
-  ('VS-CHI-TEN-MANAGER', [(US, "new Set(['manager', ...ds.map((d) => d.role)])", "new Set(['manager'])", 1)], r'✗ T1\.3b? '),
+  ('VS-CHI-THEO-QUYEN', [(US, "new Set(['owner', 'manager', ...ds.map", "new Set(['owner', ...ds.map", 1)], r'✗ T1\.4 '),
+  ('VS-CHI-TEN-MANAGER', [(US, "new Set(['owner', 'manager', ...ds.map((d) => d.role)])", "new Set(['owner', 'manager'])", 1)], r'✗ T1\.3b? '),
   ('VS-CHU-QUAN-KHONG-MIEN', [(US, "  if (req.user.role === 'owner') return false;\n  const qt", '  const qt', 1)], r'✗ (T1\.5|Q1\.5|T2\.3) '),
   # ── Câu 1: chạm tài khoản quản trị khác ──
   ('BV-XOA-QUAN-TRI', [(US, XOA, "code: 'KHONG_XOA_CHINH_MINH' });\n    }\n", 1)], r'✗ Q1\.4 '),
@@ -81,8 +81,11 @@ DOT_BIEN = [
   ('BV-AN-SUA-HAM', [(ST, '=> Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;', '=> false;', 1)], r'✗ M5 '),
   ('VS-AN-SUA-CA-DONG-MINH', [(ST, '=> Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;', '=> !laChuQuan && !!u.quan_tri;', 1)], r'✗ M5 '),
   ('BV-AN-SUA-DONG', [(ST, 'const anSua = anNutSua(u, toi, isAdmin);', 'const anSua = false;', 1)], r'✗ M6 '),
-  ('BV-CHON-MANAGER', [(ST, "{(isAdmin || userForm.role === 'manager') && <option value=\"manager\">Manager</option>}", '<option value="manager">Manager</option>', 1)], r'✗ M7 '),
-  ('VS-CHON-OWNER-CHO-MOI-NGUOI', [(ST, "{(isAdmin || userForm.role === 'owner') && <option", "{(true || userForm.role === 'owner') && <option", 1)], r'✗ M7 '),
+  # ── vòng sửa 2: hộp chọn vai trò qua hàm thuần + owner cố định trong vị từ ──
+  ('BV-CHON-HAM', [(ST, "=> vai === 'staff' || laChuQuan || vai === vaiDangLuu;", '=> true;', 1)], r'✗ M7 '),
+  ('VS-CHON-BO-VAI-DANG-LUU', [(ST, "=> vai === 'staff' || laChuQuan || vai === vaiDangLuu;", "=> vai === 'staff' || laChuQuan;", 1)], r'✗ M7 '),
+  ('VS-CHON-THEO-GIA-TRI-DANG-CHON', [(ST, 'vaiTroChonDuoc(v, isAdmin, editingUser?.role)', 'vaiTroChonDuoc(v, isAdmin, userForm.role)', 1)], r'✗ M8 '),
+  ('VS-BO-OWNER-CO-DINH', [(US, "new Set(['owner', 'manager', ...ds.map", "new Set(['manager', ...ds.map", 1)], r'✗ M1 '),
 ]
 
 
