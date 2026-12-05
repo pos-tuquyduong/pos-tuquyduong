@@ -38,6 +38,10 @@ DOT_BIEN = [
   ('VS-chi-bat-dung-bang-khong-bat-ben-trong', [(GL, "if (rel === '' || !(rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel))) return kho;", "if (rel === '') return kho;", 1)], r'✗ H2 '),
   ('VS-chi-canh-data-cua-may-chu', [(GL, "[path.join(duongThat(GOC), 'data'), path.join(may, '..', 'data')]", "[path.join(may, '..', 'data')]", 1)], r'✗ H3 '),
   ('VS-chi-canh-data-cua-cay-gia-lap', [(GL, "[path.join(duongThat(GOC), 'data'), path.join(may, '..', 'data')]", "[path.join(duongThat(GOC), 'data')]", 1)], r'✗ H[12] '),
+  ('VS-bo-realpath-cua-data', [(GL, '.map(duongThat))) {', ')) {', 1)], r'✗ H9 '),
+  ('VS-may-chu-khong-realpath', [(GL, "const may = duongThat(path.resolve(thamSo('--may-chu', path.join(GOC, 'server'))));", "const may = path.resolve(thamSo('--may-chu', path.join(GOC, 'server')));", 1)], r'✗ H10 '),
+  ('VS-data-chua-co-thi-nem-loi', [(GL, 'catch { return path.resolve(p); }', 'catch (e) { throw e; }', 1)], r'✗ H11 '),
+  ('VS-ten-hai-cham-bi-coi-la-len-cha', [(GL, "rel.startsWith('..' + path.sep)", "rel.startsWith('..')", 1)], r'✗ H12 '),
   ('VS-khoa-chan-het-ca-cho-hop-le', [(GL, "if (rel === '' || !(rel === '..'", "if (true || !(rel === '..'", 1)], r'✗ H(0|5|7) '),
 ]
 
