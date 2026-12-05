@@ -23,7 +23,7 @@ async function docNguyenLieu(csdl, anGia) {
   };
 }
 
-/** Thân yêu cầu → các cột nguyên liệu. Thiếu tên → null (đường trả 400). Ba cột đơn vị do ghiNguyenLieu.tao đặt qua donViTuChip (KHO-DON-VI-2 A3). */
+/** Thân yêu cầu → các cột nguyên liệu. Thiếu tên → null (đường trả 400). Ba cột đơn vị do ghiNguyenLieu.tao đặt (thẻ: donViTuChip; thân cũ: lưu gửi lên + tinh.hienChuan — KHO-DON-VI-2 A3). */
 function cotNguyenLieu(d) {
   const ten = gonTen(d.ten);
   if (!ten) return null;

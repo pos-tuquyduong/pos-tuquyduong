@@ -1,8 +1,8 @@
 /**
  * KHO-THE-1 — đường GHI của thẻ nguyên liệu (theNguyenLieu.js chỉ đọc). Hàm chạy trong giao dịch, trả dữ liệu hoặc { loi: [http, thân] }.
  * - tao (A1): nguyên liệu + (nếu có số "đang có sẵn") MỘT phiếu nhận qua CÙNG nhapHang.taoPhieuNhan + viec.sauTaoPhieu (cùng log, cùng phiếu in) — một
- *   giao dịch: phiếu lỗi thì không có nguyên liệu. Bấm Lưu hai lần (cùng ma_gui) → trả nguyên liệu + phiếu đã có. Thân cũ (don_vi_luu…): đơn vị qua
- *   donViTuChip như thẻ (KHO-DON-VI-2 A3 — kg → hiện g), các cột khác giữ.
+ *   giao dịch: phiếu lỗi thì không có nguyên liệu. Bấm Lưu hai lần (cùng ma_gui) → trả nguyên liệu + phiếu đã có. Thân cũ (don_vi_luu…): GIỮ đơn vị
+ *   lưu gửi lên (donViTuChip chỉ để kiểm hợp lệ), cột hiện mặc định = lưu, kg / lít → hiện g / ml theo tinh.hienChuan (KHO-DON-VI-2 A3), các cột khác giữ.
  * KHO-SUA-LOAT-1 — MỘT đường sửa cho nguyên liệu (thẻ, bảng sửa loạt) và nhà cung cấp (màn riêng):
  * - sua: thay_doi = [{ id, <trường>: { cu, moi } }] + lý do (1–LY_DO_TOI_DA ký tự). Kiểm quyền kho_sua_nguyen_lieu (quyenKho.js) → từng dòng: trường lạ 400 ·
  *   "cu" khác giá trị ĐANG CÓ → 409 DA_CO_NGUOI_SUA (chống hai người ghi đè) · kiểm "moi" → ghi CHỈ cột đổi. Lỗi ở dòng nào cũng trả { loi } kèm id →

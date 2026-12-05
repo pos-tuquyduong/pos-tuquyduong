@@ -300,7 +300,7 @@ function donViTuChip(ten) {
   return DON_VI_CO_BAN[t] ? { ...DON_VI_CHIP[DON_VI_CO_BAN[t][0]] } : { don_vi_luu: t, don_vi_hien: t, he_so_doi: 1 };
 }
 /** KHO-DON-VI-2 A2: dòng nguyên liệu lưu kg / lít, hệ số 1, mà cột HIỆN trống hoặc = đơn vị lưu → { don_vi_hien: 'g' | 'ml', he_so_doi: 0,001 } (cùng 3 cột
- *  donViTuChip); dòng khác → null. MỘT vị từ cho bước nâng cấp 065 và khôi phục sao lưu cũ (backup.js). Không đụng don_vi_luu / số tồn. */
+ *  donViTuChip); dòng khác → null. MỘT vị từ cho bước nâng cấp 065, khôi phục sao lưu cũ (backup.js) và thân cũ của ghiNguyenLieu.tao. Không đụng don_vi_luu / số tồn. */
 function hienChuan(r) {
   const luu = chuanDonVi(r.don_vi_luu);
   if (!['kg', 'lít'].includes(luu) || Number(r.he_so_doi ?? 1) !== 1 || (r.don_vi_hien != null && String(r.don_vi_hien).trim() !== '' && chuanDonVi(r.don_vi_hien) !== luu)) return null;
