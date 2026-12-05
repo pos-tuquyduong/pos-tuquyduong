@@ -120,3 +120,10 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài 
 
 ## Kết quả cổng
 - `npm test` (sau `--unshallow`, trước vòng sửa 1): PASS 167 · FAIL 0 · CẢNH BÁO 1. `npm test -- --day-du`: PASS 171 · FAIL 0 · CẢNH BÁO 1.
+- Sau vòng sửa 1 (chỉ đổi bài thử + đột biến, không đổi code chạy thật): `npm test` lại: PASS 167 · FAIL 0 · CẢNH BÁO 1. Code chạy thật (`logoCache.js`, `client/dist`) không đổi từ lần `--day-du` xanh.
+- Soát độc lập: 1 vòng (ĐẠT CÓ ĐIỀU KIỆN — điều kiện = bằng chứng cổng, nay đủ; lỗi 1 đã sửa ở vòng sửa 1; lỗi 2 + 3 + nghi ngờ ghi Phát hiện). Chưa soát lại vòng 2: vòng sửa 1 chỉ thêm ca thử + đột biến, không đổi code chạy thật.
+- `node tu_chay/cong.js chay . c3b6011^ HEAD viec/LOGO-CHO-1` (chạy ở HEAD `16c2a869`, cây sạch):
+✓ CỔNG CHẠY ĐẠT
+- GIT: `16c2a869 LOGO-CHO-1: trang_thai — bao cao soat, phat hien, bai hoc, bao cao 7 muc` · `c1f00f03 LOGO-CHO-1: vong sua 1 sau soat — ca G3 …` (nhánh `viec/LOGO-CHO-1`, đã push).
+
+HEAD ĐÃ KIỂM: 16c2a869
