@@ -24,3 +24,10 @@ Xem `ke_hoach.md` mục 8 (Q1–Q4) — mỗi câu đã có đề xuất của m
 - Stop hook báo `npm test` đỏ 3 phép (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — nguyên nhân: kho mở dạng nông (`git rev-parse --is-shallow-repository` = true),
   thiếu commit cũ (`fatal: bad revision 'cbbb809..HEAD'`). Không do việc này (chỉ đổi `viec/GIOI-THIEU-1/`).
 - Xử lý theo bước 1.3: `git fetch -q --unshallow origin viec/GIOI-THIEU-1` → kho đủ lịch sử → `npm test`: PASS 165 · FAIL 0 · CẢNH BÁO 1.
+
+## Phiên 05.12 — lệnh "GIOI-THIEU-1 tiep" (máy chủ trước, giao diện chờ mẫu)
+### Bước 1 (phiên tiếp)
+- Hook mở phiên kéo `ccd113b2 → ea3f0db1`; HEAD `ea3f0db1` · FETCH_HEAD `ea3f0db1` — bằng nhau; kho không nông.
+- `git log --oneline -3`: ea3f0db1 PHIEU (chat bàn 46 duyệt kế hoạch) · ccd113b2 sự cố kho nông · ac65d591 kế hoạch.
+- Duyệt (phieu.md cuối): Q1 đơn đầu = có tiền thật > 0, đơn chỉ nạp / chỉ thẻ không tính → máy dùng vị từ "có ít nhất một dòng món `product_id > 0`"
+  thay cho "không phải đơn nạp" (phủ cả chỉ nạp lẫn chỉ thẻ). Q2–Q4 như đề xuất. Giao diện 4a/4b/4c CHỜ dòng `MẪU ĐÃ DUYỆT: GIOI-THIEU-1`.
