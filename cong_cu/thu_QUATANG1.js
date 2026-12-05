@@ -224,11 +224,11 @@ async function main() {
     const sai = [[{ gift_card: { menh_gia_id: THUONG, so_luong: 0 }, cash_amount: 0 }, 'GIFT_CARD_KHONG_HOP_LE', 'số lượng 0'],
       [{ gift_card: { menh_gia_id: THUONG, so_luong: 11 }, cash_amount: 1100000 }, 'GIFT_CARD_KHONG_HOP_LE', 'số lượng 11'],
       [{ gift_card: { menh_gia_id: THUONG, so_luong: 1.5 }, cash_amount: 150000 }, 'GIFT_CARD_KHONG_HOP_LE', 'số lượng lẻ'],
-      [{ gift_card: { menh_gia_id: TAT, so_luong: 1 }, cash_amount: 50000 }, 'GIFT_MENH_GIA_KHONG_CO', 'mệnh giá tắt'],
+      [{ gift_card: { menh_gia_id: TAT, so_luong: 1 }, cash_amount: 50000 }, 'GIFT_KHONG_BAN', 'mệnh giá tắt'],
       [{ gift_card: { menh_gia_id: THUONG, so_luong: 1 }, items: [monQuay(0)], cash_amount: 125000 }, 'GIFT_KHONG_GOP', 'gộp món'],
       [{ gift_card: { menh_gia_id: THUONG, so_luong: 1 }, goi_nap_id: G1, cash_amount: 200000 }, 'GIFT_KHONG_GOP', 'gộp gói nạp'],
-      [{ gift_card: { menh_gia_id: THUONG, so_luong: 1 }, discount_code: 'BATKY', cash_amount: 100000 }, 'GIFT_CHI_TIEN_THAT', 'mã giảm'],
-      [{ gift_card: { menh_gia_id: THUONG, so_luong: 1 }, vouchers: ['VCBATKY'], cash_amount: 100000 }, 'GIFT_CHI_TIEN_THAT', 'voucher']];
+      [{ gift_card: { menh_gia_id: THUONG, so_luong: 1 }, discount_code: 'BATKY', cash_amount: 100000 }, 'GIFT_TRA_TIEN_THAT', 'mã giảm'],
+      [{ gift_card: { menh_gia_id: THUONG, so_luong: 1 }, vouchers: ['VCBATKY'], cash_amount: 100000 }, 'GIFT_TRA_TIEN_THAT', 'voucher']];
     for (const [than, code, ten] of sai) {
       const x = await quay({ customer_phone: kA.sdt, ...than });
       k(`B1 ${ten} → 400 ${code}`, la(x, 400, code), moTa(x));
@@ -239,8 +239,8 @@ async function main() {
       don: { customer_phone: kA.sdt, items: [], gift_card: { menh_gia_id: THUONG, so_luong: 1 } } }, tkChu);
     const pqv = await goi('POST', '/pos/thanh-toan/phien', { cach: 'payos', tru_tai_khoan: true, pin: '1357',
       don: { customer_phone: kA.sdt, items: [], gift_card: { menh_gia_id: THUONG, so_luong: 1 } } }, tkChu);
-    k('B1 trả bằng tài khoản: đơn trừ ví (taoDonGoc) · phiên tai_khoan · QR + trừ tài khoản → 400 GIFT_CHI_TIEN_THAT', tv.status === 400 && tv.body?.code === 'GIFT_CHI_TIEN_THAT'
-      && la(ptk, 400, 'GIFT_CHI_TIEN_THAT') && la(pqv, 400, 'GIFT_CHI_TIEN_THAT'), `${tv.status} ${tv.body?.code} / ${moTa(ptk)} / ${moTa(pqv)}`);
+    k('B1 trả bằng tài khoản: đơn trừ ví (taoDonGoc) · phiên tai_khoan · QR + trừ tài khoản → 400 GIFT_TRA_TIEN_THAT', tv.status === 400 && tv.body?.code === 'GIFT_TRA_TIEN_THAT'
+      && la(ptk, 400, 'GIFT_TRA_TIEN_THAT') && la(pqv, 400, 'GIFT_TRA_TIEN_THAT'), `${tv.status} ${tv.body?.code} / ${moTa(ptk)} / ${moTa(pqv)}`);
     k('B1 mọi 4xx ở trên: không thẻ nào được ghi', (await so('SELECT COUNT(*) AS n FROM pos_gift_card')) === truoc, `${truoc}`);
     // B1 QR ở quầy: phiên payos (giuCho.taoPhien mang trường gift_card) → tiền về → đơn + mã
     const kq = await khach();
@@ -268,18 +268,18 @@ async function main() {
   muc('[T] B3 Trần thẻ khuyến mãi / khách / tháng (chặn ở MÁY CHỦ) — ngay dưới · bằng · ngay trên, tháng trước, thẻ huỷ, hai đơn cùng lúc');
   await chay('T', async () => {
     const km0 = await ban(KM, 1, (await khach()).sdt, 95000);
-    k('B3 trần chưa cài (0) → thẻ KM 400 GIFT_VUOT_TRAN_KM', la(km0, 400, 'GIFT_VUOT_TRAN_KM'), moTa(km0));
+    k('B3 trần chưa cài (0) → thẻ KM 400 GIFT_KM_HET_LUOT', la(km0, 400, 'GIFT_KM_HET_LUOT'), moTa(km0));
     await caiDat({ han_thang: 12, km_toi_da_thang: 2 });
     const x = await khach();
     const x1 = await ban(KM, 1, x.sdt, 95000), x2 = await ban(KM, 1, x.sdt, 95000), x3 = await ban(KM, 1, x.sdt, 95000);
-    k('B3 trần 2: thẻ KM thứ 1 (dưới) → 200, thứ 2 (bằng) → 200, thứ 3 (trên) → 400 GIFT_VUOT_TRAN_KM', la(x1, 200) && la(x2, 200) && la(x3, 400, 'GIFT_VUOT_TRAN_KM'),
+    k('B3 trần 2: thẻ KM thứ 1 (dưới) → 200, thứ 2 (bằng) → 200, thứ 3 (trên) → 400 GIFT_KM_HET_LUOT', la(x1, 200) && la(x2, 200) && la(x3, 400, 'GIFT_KM_HET_LUOT'),
       `${moTa(x1)} / ${moTa(x2)} / ${moTa(x3)}`);
     const xt = await ban(THUONG, 3, x.sdt, 300000);
     k('B3 thẻ thường không tính vào trần (đã đủ 2 KM vẫn mua 3 thẻ thường) → 200', la(xt, 200), moTa(xt));
     const y = await khach();
     await ban(KM, 1, y.sdt, 95000);
     const y2 = await ban(KM, 2, y.sdt, 190000), y1 = await ban(KM, 1, y.sdt, 95000);
-    k('B3 đã 1, mua 2 cùng đơn (= 3) → 400; mua 1 (= 2) → 200', la(y2, 400, 'GIFT_VUOT_TRAN_KM') && la(y1, 200), `${moTa(y2)} / ${moTa(y1)}`);
+    k('B3 đã 1, mua 2 cùng đơn (= 3) → 400; mua 1 (= 2) → 200', la(y2, 400, 'GIFT_KM_HET_LUOT') && la(y1, 200), `${moTa(y2)} / ${moTa(y1)}`);
     const z = await khach();
     const z1 = await ban(KM, 2, z.sdt, 190000);
     const thangTruoc = (() => { const n = getNow(); const t = new Date(Date.UTC(+n.slice(0, 4), +n.slice(5, 7) - 2, 15)); return t.toISOString().slice(0, 10) + 'T10:00:00'; })();
@@ -295,13 +295,13 @@ async function main() {
     let trong = null;
     co.mocTruocTx = async () => { trong = await ban(KM, 1, w.sdt, 95000); };   // đơn B chạy TRỌN ngay trước khi giao dịch của đơn A mở
     const ngoai = await ban(KM, 1, w.sdt, 95000);
-    k('B3 hai đơn KM cùng lúc khi còn 1 suất → đúng một đơn 200, đơn kia 400 GIFT_VUOT_TRAN_KM; khách có đúng 2 thẻ KM', !!trong && la(trong, 200)
-      && la(ngoai, 400, 'GIFT_VUOT_TRAN_KM') && (await so('SELECT COUNT(*) AS n FROM pos_gift_card WHERE mua_sdt = ? AND khuyen_mai = 1', [w.sdt])) === 2,
+    k('B3 hai đơn KM cùng lúc khi còn 1 suất → đúng một đơn 200, đơn kia 400 GIFT_KM_HET_LUOT; khách có đúng 2 thẻ KM', !!trong && la(trong, 200)
+      && la(ngoai, 400, 'GIFT_KM_HET_LUOT') && (await so('SELECT COUNT(*) AS n FROM pos_gift_card WHERE mua_sdt = ? AND khuyen_mai = 1', [w.sdt])) === 2,
     `${trong && moTa(trong)} / ${moTa(ngoai)}`);
     const v = await khach();
     await ban(KM, 2, v.sdt, 190000);
     const bg = await baoGia(v, gio([gift(KM)]));
-    k('B3 App báo giá thẻ KM khi đã đủ trần → 400 GIFT_VUOT_TRAN_KM (báo sớm, chưa tạo phiên)', la(bg, 400, 'GIFT_VUOT_TRAN_KM'), moTa(bg));
+    k('B3 App báo giá thẻ KM khi đã đủ trần → 400 GIFT_KM_HET_LUOT (báo sớm, chưa tạo phiên)', la(bg, 400, 'GIFT_KM_HET_LUOT'), moTa(bg));
   });
 
   muc('[P] B2 App — dòng { loai: "gift", ma_menh_gia, so_luong? } qua /gio/bao-gia + /don, mã vào "Quà đã mua" của người mua');
@@ -319,7 +319,7 @@ async function main() {
     k('B2 so_luong 11 / 0 · ma_menh_gia 0 · khoá lạ · thiếu mã → 400 YEU_CAU_KHONG_HOP_LE', sai.every((r) => la(r, 400, 'YEU_CAU_KHONG_HOP_LE')), sai.map(moTa).join(' / '));
     const gop = await baoGia(kApp, gio([gift(KM), { ma: maMon(0), so_luong: 1 }]));
     const viTra = await dat1(kApp, gio([gift(THUONG)]), { cach_tra: 'vi', pin: '1357', tong_da_xem: 100000 });
-    k('B2 gift + món → 400 GIFT_KHONG_GOP; trả bằng tài khoản → 400 GIFT_CHI_TIEN_THAT (nguyên mã)', la(gop, 400, 'GIFT_KHONG_GOP') && la(viTra, 400, 'GIFT_CHI_TIEN_THAT'),
+    k('B2 gift + món → 400 GIFT_KHONG_GOP; trả bằng tài khoản → 400 GIFT_TRA_TIEN_THAT (nguyên mã)', la(gop, 400, 'GIFT_KHONG_GOP') && la(viTra, 400, 'GIFT_TRA_TIEN_THAT'),
       `${moTa(gop)} / ${moTa(viTra)}`);
     const d = await dat1(kApp, gio([gift(KM, { so_luong: 2 })]));
     const p = d.j.ma_don ? await phienCua(d.j.ma_don) : null;
@@ -350,12 +350,17 @@ async function main() {
     const v = await vi(kB.sdt);
     const so1 = await db.queryOne("SELECT * FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'gift_card'", [kB.sdt]).catch(() => null);
     k('C1 App: người nhận (KHÁC người mua) nhập mã KM → 200 { success, vao_tk 100.000, so_du_vi 100.000 }', la(n, 200) && n.j.success === true
-      && n.j.vao_tk === 100000 && n.j.so_du_vi === 100000 && bang(Object.keys(n.j).sort(), ['so_du_vi', 'success', 'vao_tk']), `${moTa(n)} · ${JSON.stringify(n.j)}`);
+      && n.j.vao_tk === 100000 && n.j.so_du_vi === 100000 && n.j.da_nhap_truoc === false
+      && bang(Object.keys(n.j).sort(), ['da_nhap_truoc', 'so_du_vi', 'success', 'vao_tk']), `${moTa(n)} · ${JSON.stringify(n.j)}`);
     k('C1 / Q2 ví +100.000: ngăn thưởng 5.000 (chênh thẻ KM), sổ ví loại gift_card, KHÔNG cộng tổng nạp', v.so_du === 100000 && v.thuong === 5000 && v.nap === 0
       && Number(so1?.amount) === 100000 && Number(so1?.thuong) === 5000 && so1?.order_id === null, `${JSON.stringify(v)} · ${JSON.stringify(so1)}`);
     const lai = await nhapApp(kB, maKm), khac = await nhapApp(await khach(), maKm);
-    k('C1 nhập lại / người khác nhập mã đã dùng → 409 GIFT_DA_NHAP, ví không đổi', la(lai, 409, 'GIFT_DA_NHAP') && la(khac, 409, 'GIFT_DA_NHAP')
-      && (await vi(kB.sdt)).so_du === 100000, `${moTa(lai)} / ${moTa(khac)}`);
+    k('C1 (thư App 05.12) CHÍNH người đã nhập nhập lại → 200 da_nhap_truoc true, so_du_vi 100.000; ví KHÔNG cộng lần hai, sổ ví đúng 1 dòng',
+      la(lai, 200) && lai.j.da_nhap_truoc === true && lai.j.vao_tk === 100000 && lai.j.so_du_vi === 100000 && (await vi(kB.sdt)).so_du === 100000
+      && (await so("SELECT COUNT(*) AS n FROM pos_balance_transactions WHERE customer_phone = ? AND type = 'gift_card'", [kB.sdt])) === 1,
+      `${moTa(lai)} · ${JSON.stringify(lai.j)}`);
+    k('C1 NGƯỜI KHÁC nhập mã đã dùng → 409 GIFT_DA_NHAP, ví người nhập trước không đổi', la(khac, 409, 'GIFT_DA_NHAP') && (await vi(kB.sdt)).so_du === 100000,
+      moTa(khac));
     // Quầy nhập ở hồ sơ khách (gõ chữ thường, có gạch, khoảng trắng)
     const kC = await khach();
     const go = maA[0] ? `  ${maA[0].slice(0, 4).toLowerCase()}-${maA[0].slice(4, 8)} ${maA[0].slice(8)} ` : '';
@@ -394,6 +399,18 @@ async function main() {
     for (let i = 0; i < 3; i++) await nhapApp(kG, 'ZZZZ-ZZZZ-ZZZ' + (i + 2), '10.0.1.1');
     const lan5 = await nhapApp(kG, maG, '10.0.1.1');
     k('C1 4 lần sai rồi lần 5 gõ ĐÚNG → 200 (giữ lượt trước khi so, lần đúng không bị chặn)', la(lan5, 200), moTa(lan5));
+    // Nhập lại mã CỦA MÌNH (200 da_nhap_truoc) KHÔNG xoá đếm sai — không thì dò 4 lần, nhập lại mã cũ, dò tiếp mãi
+    const kR = await khach(), maR = (await ban(THUONG, 1, kA.sdt, 100000)).j.order?.gift_card?.[0]?.ma;
+    await nhapApp(kR, maR, '10.0.4.1');
+    for (let i = 0; i < 4; i++) await nhapApp(kR, 'RRRR-RRRR-RRR' + (i + 2), '10.0.4.1');
+    const lapR = await nhapApp(kR, maR, '10.0.4.1'), sai5 = await nhapApp(kR, 'RRRR-RRRR-RRR7', '10.0.4.1'), lan6R = await nhapApp(kR, 'RRRR-RRRR-RRR8', '10.0.4.1');
+    k('C1 4 lần sai → nhập lại mã của mình 200 da_nhap_truoc → lần sai thứ 5 vẫn 404 → lần 6 429 (nhập lại không xoá đếm)', la(lapR, 200)
+      && lapR.j.da_nhap_truoc === true && la(sai5, 404, 'GIFT_KHONG_CO') && la(lan6R, 429, 'QUA_NHIEU_LAN'), `${moTa(lapR)} / ${moTa(sai5)} / ${moTa(lan6R)}`);
+    // Quầy quét QR phiếu in = link …/nhanqua?ma=<mã> → nhận như mã trần
+    const kL = await khach(), maL = (await ban(THUONG, 1, kA.sdt, 100000)).j.order?.gift_card?.[0]?.ma;
+    const ql = await nhapQuay(kL.sdt, `https://tuquyduong.com/nhanqua?ma=${maL}`);
+    k('C1 quầy quét link QR phiếu (https://tuquyduong.com/nhanqua?ma=<mã>) → 200 vao_tk 100.000', la(ql, 200) && ql.j.vao_tk === 100000
+      && (await vi(kL.sdt)).so_du === 100000, `${moTa(ql)} · ${maL}`);
     const kH = await khach();
     for (let i = 0; i < 5; i++) await nhapApp(kH, 'YYYY-YYYY-YYY' + (i + 2), '10.0.2.1');
     const lan6 = await nhapApp(kH, maG, '10.0.2.1');
@@ -530,8 +547,9 @@ async function main() {
       && (qk.j.data || []).length > 0 && qk.j.data.every((x) => !('ma' in x) && /^[A-Z2-9]{4}-\*{4}-[A-Z2-9]{4}$/.test(x.ma_the)), JSON.stringify(qk.j.data));
     const inP = (id) => goi('POST', '/pos/gift-card/in', { ids: [id] }, tkNv);
     const in1 = await inP(t1?.id), in2 = await inP(t1?.id), inNhap = await inP(t2?.id);
-    k('M3 / Q4 in phiếu thẻ chưa nhập: lần 1 → lan_in 1 + mã đầy đủ; in lại → lan_in 2; thẻ đã nhập → 409 GIFT_KHONG_IN_DUOC', la(in1, 200)
-      && in1.j.data?.[0]?.lan_in === 1 && in1.j.data[0].ma_the === `${t1.ma.slice(0, 4)}-${t1.ma.slice(4, 8)}-${t1.ma.slice(8)}` && la(in2, 200)
+    k('M3 / Q4 in phiếu thẻ chưa nhập: lần 1 → lan_in 1 + mã đầy đủ + link_qr …/nhanqua?ma=<mã>; in lại → lan_in 2; thẻ đã nhập → 409 GIFT_KHONG_IN_DUOC', la(in1, 200)
+      && in1.j.data?.[0]?.lan_in === 1 && in1.j.data[0].ma_the === `${t1.ma.slice(0, 4)}-${t1.ma.slice(4, 8)}-${t1.ma.slice(8)}`
+      && in1.j.data[0].link_qr === `https://tuquyduong.com/nhanqua?ma=${t1.ma}` && la(in2, 200)
       && in2.j.data?.[0]?.lan_in === 2 && la(inNhap, 409, 'GIFT_KHONG_IN_DUOC'), `${moTa(in1)} / ${moTa(in2)} / ${moTa(inNhap)}`);
     const hd = fs.existsSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md')) ? fs.readFileSync(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'), 'utf8') : '';
     k('D2 hợp đồng: PHIEN_BAN 33, ba cửa gift-card trong bảng, dòng { loai: "gift" … }, loai gift_card', /^PHIEN_BAN: 33$/m.test(hd)

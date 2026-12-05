@@ -184,7 +184,7 @@ async function main() {
   const canV33 = [['/gift-card', false, ['menh_gia[].ma', 'menh_gia[].ten', 'menh_gia[].khach_tra', 'menh_gia[].vao_tk']],
     ['/gift-card/da-mua', true, ['data[].ma_the', 'data[].menh_gia', 'data[].mua_luc', 'data[].trang_thai', 'data[].het_han_nhap']], ['/gift-card/nhap', true, ['vao_tk', 'so_du_vi']]];
   const thieuV33 = [...canV33.filter(([d, t, f]) => HD.cua.find((c) => c.duong === d)?.token !== t || f.some((x) => !traCua(d).includes(x))).map(([d]) => d),
-    ...['GIFT_KHONG_GOP', 'GIFT_MENH_GIA_KHONG_CO', 'GIFT_CHI_TIEN_THAT', 'GIFT_VUOT_TRAN_KM', 'GIFT_KHONG_CO', 'GIFT_DA_NHAP', 'GIFT_DA_HUY', 'GIFT_HET_HAN']
+    ...['GIFT_KHONG_GOP', 'GIFT_KHONG_BAN', 'GIFT_TRA_TIEN_THAT', 'GIFT_KM_HET_LUOT', 'GIFT_KHONG_CO', 'GIFT_DA_NHAP', 'GIFT_DA_HUY', 'GIFT_HET_HAN']
       .filter((m) => !MA.has(m))];
   k('v33: 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v33" (dòng `loai: "gift"`) + nhật ký v33 QUA-TANG-1; PHIEN_BAN ≥ 33',
     thieuV33.length === 0 && /### Ghi chú v33 — gift card/.test(md) && md.includes('{ loai: "gift", ma_menh_gia, so_luong? }')
