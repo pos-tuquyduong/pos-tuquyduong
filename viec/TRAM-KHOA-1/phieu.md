@@ -46,3 +46,7 @@ có
 
 ## Cấm
 - KHÔNG gộp, KHÔNG đụng main. Không in / ghi khoá thật ra log, tệp trạng thái hay báo cáo.
+
+## Chat POS bàn 46 bổ sung (05.12.2026 18:40, theo chat cài trạm in)
+- A1b Bộ cài, ngay sau khi lưu khoa.txt, **thử đọc lại + giải khoá đúng cách khay đọc** (cùng biểu thức — một vị từ, K4); không đọc được → báo
+  "CAI KHONG THANH CONG - khoa khong doc lai duoc", xoá khoa.txt, thoát mã ≠ 0 (không báo "Xong").
