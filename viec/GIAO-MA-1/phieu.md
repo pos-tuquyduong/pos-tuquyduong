@@ -37,6 +37,9 @@ giaoHang.js / ahamove.js) — ghép main mới nhất trước khi làm.
 ## Phạm vi
 - client/src/utils/hoaDon.js
 - ban_mau_pos/**
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_voucher.js
 - viec/GIAO-MA-1/**
 - server/utils/giaoHang.js
 - server/utils/ahamove.js
