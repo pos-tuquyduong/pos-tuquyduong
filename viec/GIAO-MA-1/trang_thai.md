@@ -252,3 +252,50 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 (đề xuất, ngoài Phạm vi) · B
 - D4 thử tay trên điện thoại: THIẾU — cần chủ quán (máy không kiểm được).
 
 HEAD ĐÃ KIỂM: e69d0799
+
+## Cập nhật 05.12 — chủ quán trả lời Câu hỏi A–E
+- **(B) push:** chat POS đã gỡ commit `e5ab82b9` trên remote; đã push (`9fcfdebc`) bình thường.
+- **(C) ngưỡng chỉ tính tiền MÓN — ĐÃ LÀM.** `server/routes/orders.js:894-895` nay truyền `Math.max(0, tienMonThuong − flash − hạng − mã − voucher món)` (`tienMonThuong` ở dòng 654, loại dòng gói / thẻ / nạp) thay cho `subtotal`. Đọc code thật trước khi viết ca: gói bị cửa chặn chung `GOI_TAM_DUNG` (`orders.js:199-201`, BO-MAN-CU-1) và gói nạp không gộp với món (`NAP_KHONG_GOP`), nên hôm nay CHỈ thẻ hội viên đi cùng đơn giao được; gói / nạp vẫn bị loại khỏi ngưỡng bằng cùng biểu thức nên mở lại gói không đổi hành vi. Quà tặng (gift card): không có code nào trong `server/` (đã grep). Ca mới khối [S4] (4 ca): thẻ 150.000 + món 60.000 → không mã (ĐỎ trên code cũ: gắn mã, tổng 230.000); thẻ + món 120.000 → vẫn có mã (K5); món đúng 100.000 → có mã; món 99.999 → không mã (ĐỎ trên code cũ). Đột biến mới `VS-nguong-tinh-ca-the` BẮT.
+- **(D) giữ** "mã bị từ chối là hỏng hẳn" cho đợt đầu — không đổi code.
+- **(A) dòng "Mã Ahamove −X" trên bill — ĐÃ LÀM.** `client/src/utils/hoaDon.js:194-196`: phí giao in giá GỐC (khách trả + giảm voucher ship + mã), rồi dòng `Mã Ahamove −X`, rồi `Giảm phí giao`. Hai file chủ quán dặn ghi để chat thêm vào Phạm vi: (1) `client/src/utils/hoaDon.js` — ĐÃ SỬA (ngoài Phạm vi theo lời chủ quán; build lại `client/dist`); (2) `server/routes/hoaDon.js` — KHÔNG phải sửa: dữ liệu `giao.giam_aha` đã có từ `giaoTrenHoaDon` (`routes/hoaDon.js:151`, `giaoHang.js:861`), đọc lại trong lượt này. Vì xem đơn App dựng `hoa_don[]` bằng CÙNG hàm (`dongHoaDon.js:58-62`) nên dòng mới tự xuất hiện ở `GET /api/kh/don/:ma` (`loai: "ma_ahamove"`) — đã ghi vào `HOP_DONG_API_KH.md` (v33) và có ca. Bản mẫu `ban_mau_pos/` CHƯA có dòng này — phải hỏi chủ quán trước khi sửa (CLAUDE.md §9), chưa làm.
+- **Tên trường `/api/kh` (bản hẹn):** báo phí `giam_ma_ahamove` (số hoặc `null`) và báo giá `giam[] { loai: "ma_ahamove", so_tien }` (không có `ma`, đứng trước voucher ship) ĐÃ đúng bản hẹn từ trước. **Câu F (chưa làm, cần chủ quán / chat xác nhận):** bản hẹn nói "đặt đơn / xem đơn thêm `giam[]`", nhưng hình dạng thật khác: `POST /don` trả `ma_don, so_hd, tong, giu_vi, con_lai, tien_trinh, qr, trung` (`donApp.js:306-312`) — không có mảng giảm nào; `GET /don` · `GET /don/:ma` có `giam` là SỐ (`donApp.js:440`) và `hoa_don[]`. Thêm mảng `giam[]` vào hai cửa đó là đổi hợp đồng, nên mình KHÔNG tự bịa; thay bằng dòng `hoa_don[]` `ma_ahamove` (App đã vẽ theo `trai` / `phai`). Đề xuất: đủ cho đợt đầu; nếu App KH cần mảng thì mở việc riêng + tăng `PHIEN_BAN`.
+- **(E) cổng PR chạy theo mốc sau khi ghép main** — chạy cổng với mốc `0afcf28b^` (xem mục Cổng chạy dưới).
+
+### Soát bảo mật lần 2 (05.12, sau khi đổi `orders.js` và bill)
+Số lỗ hổng: **trước lọc 0 · sau lọc 0** (không có lỗ hổng ≥ 7/10 nên không cần bước lọc). Báo cáo NGUYÊN VĂN của người soát (model, không phải lời chủ quán):
+
+```
+Không tìm thấy lỗ hổng có độ tin cậy ≥ 7/10 trong phần thay đổi từ e69d0799 tới HEAD (5229de9c). Đã soát bằng cách đọc code, chưa chạy gì.
+
+Điểm 1 — ngưỡng gắn mã Ahamove tính trên `tienMonThuong` (orders.js:894): an toàn.
+- Ba cờ `is_package_item`, `is_membership_item`, `is_nap_item` chỉ do máy chủ gán, ở các `orderItems.push` tại orders.js:534, 570, 591. Chúng không đến từ thân yêu cầu.
+- Dòng món (orders.js:498) và dòng topping (topping.js:83-87) được dựng bằng object literal với các trường chọn lọc, không `...item`. Máy khách không nhét cờ vào được.
+- Giá lấy từ DB. Dòng `from_package` có `unitPrice = 0` (orders.js:489-494). Dòng topping lấy `p.price` từ DB, nhân `phan * sl`, với `phan` là số nguyên 1..toiDa. Muốn nâng `tienMonThuong` thì khách phải trả tiền thật.
+- Sau khi gỡ gói/thẻ/nạp ra, `tienMonThuong` luôn ≤ `subtotal` trước đây. Ngưỡng chỉ chặt hơn, không lỏng hơn.
+- Các khoản trừ (flash, hạng, mã, voucher món) đều kẹp bằng `Math.max(0, …)`.
+- Số giảm không đến từ máy khách. `maChoDon` (giaoHang.js:219-236) lấy `giam = min(bp.giam_aha, bp.phi)` từ bản ghi `pos_giao_bao_phi` do máy chủ lưu. Lượt mã được giành bằng một câu `INSERT … SELECT … WHERE CON_LUOT`, kiểm `changes` (giaoHang.js:243-248).
+
+Điểm 2 — dòng "Mã Ahamove −X" trên tờ in và `hoa_don[]` của App: an toàn.
+- `giaoTrenHoaDon` (giaoHang.js:858-862) chỉ trả `giam_aha` là số, và chỉ khi `che_do_aha === 'cho_khach'`. `hoaDon.js` chỉ ép `Number(...)`, `Math.max(0, …)`, rồi qua `dinhDangTien`. Chuỗi hiển thị chỉ chứa chữ số.
+- Mã đủ chữ không bị lộ ở bất kỳ chỗ nào của luồng này (chuyến chỉ lưu `ma_aha_id` và `giam_aha`).
+- `detTo` (dongHoaDon.js:44-56) chỉ đẩy `ten` / `tien`, không đưa SĐT, địa chỉ, người nhận vào `hoa_don[]`.
+- Không lộ dữ liệu khách khác: `chiTietDon(phone, ma)` (donApp.js:505-518, kh/index.js:367) lọc theo SĐT lấy từ token. Đường tờ in quầy `GET /api/pos/hoa-don/:id` có `authenticate` (routes/hoaDon.js:155).
+
+Điểm 3 — tiền lệ của kho: diff không đụng webhook; không thêm đường nhập mã; không lộ khoá / PIN / token trong câu trả lời hay log.
+
+Quan sát độ tin cậy thấp, không phải lỗ hổng:
+1. Khi chốt muộn mà mất mã, chuyến giữ `giam_aha` còn `ma_aha_id = NULL`, `ma_hong = 1` (giaoHang.js:418-420); tờ in vẫn in dòng "Mã Ahamove −X". Số này khớp với tiền khách đã thu, chỉ là chuyện hiển thị.
+2. Ngưỡng ở nhánh `!chot` đọc cài đặt tại thời điểm tính — thiết kế có chú thích (giaoHang.js:223).
+```
+
+SOÁT BẢO MẬT: ĐẠT
+
+### Bộ kiểm sau khi sửa (05.12)
+- `thu_GIAOMA1.js` 101 đạt · 0 hỏng (gốc 18750701: 20 đạt · 81 hỏng). `dot_bien.py`: 71 đột biến, BẮT 71 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng xanh (thêm `VS-nguong-tinh-ca-the`, `BV-to-bo-dong-ma-ahamove`, `VS-to-phi-giao-thieu-ma`).
+- `npm test` PASS 165 · FAIL 0 · CẢNH BÁO 1; `--day-du` PASS 169 · FAIL 0 (dist khớp src sau build lại). Bài cũ: thu_CKNOIDUNG1 113, thu_VOUCHER2 146, thu_UUDAI1 88, thu_KHMUA2 72, thu_GIAOTOADO1 38, thu_HOPDONG_KH 146, thu_BH2 100 — đều 0 hỏng.
+- Bài thử `thu_GIAOMA1.js` cần đọc `client/src/utils/hoaDon.js` và `server/utils/dongHoaDon.js` (thêm vào bản sao của `dot_bien.py`: `client/src/utils/hoaDon.js`, `client/package.json`).
+
+### Bài học (vòng 05.12)
+- **KHOÁ (đã làm, có ca đỏ trước):** (1) ngưỡng theo "tiền món" phải có ca với thứ KHÔNG phải món (thẻ) ở cả hai phía ngưỡng — [S4] + `VS-nguong-tinh-ca-the`; (2) dòng mới trên tờ in có đột biến bỏ dòng và đột biến sai số phí gốc — `BV-to-bo-dong-ma-ahamove`, `VS-to-phi-giao-thieu-ma`.
+- **NGUYÊN TẮC (đề xuất, ngoài Phạm vi):** K1 — trước khi viết ca cho "gói / thẻ / nạp", đọc cửa chặn chung (`orders.js:199-201`) xem luồng nào còn đi được; mình đã viết nhầm ca gói và nạp (không đi qua được) và phải sửa. K1 — bản hẹn nói tên trường nhưng hình dạng thật của cửa khác (đặt đơn / xem đơn không có `giam[]`): đọc `donApp.js` trước khi hứa với hợp đồng.
+- **BỎ:** chuỗi mong đợi thiếu đuôi "đ" — lỗi gõ của bài thử, một lần.
