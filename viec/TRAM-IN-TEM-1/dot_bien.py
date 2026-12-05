@@ -55,8 +55,9 @@ DOT_BIEN = [
   ('VS-KIEM-BO-O-KHE', [(IP, "for (const ten of Object.keys(KHO_TEM_HAN)) {", "for (const ten of ['rong', 'cao']) {", 1)], r'✗ K[67] '),
   ('VS-KIEM-NHAN-RONG-SAI', [(IP, "rong: 'rộng', cao: 'cao', khe: 'khe' };", "rong: 'dài', cao: 'cao', khe: 'khe' };", 1)], r'✗ K4 '),
   # ── bộ in mang khổ tới tờ tem ──
-  ('BV-TEM-BO-RONG-CAO', [(IP, "kieu: 'tem', rong: cfg.tem.rong, cao: cfg.tem.cao, ten:", "kieu: 'tem', ten:", 1)], r'✗ (A1|A2|A3) '),
-  ('VS-TEM-RONG-CAO-CHEO', [(IP, "rong: cfg.tem.rong, cao: cfg.tem.cao, ten:", "rong: cfg.tem.cao, cao: cfg.tem.rong, ten:", 1)], r'✗ (A1|A2|A3) '),
+  ('BV-TEM-BO-RONG-CAO', [(IP, "kieu: 'tem', rong, cao, ten:", "kieu: 'tem', ten:", 1)], r'✗ (A1|A2|A3) '),
+  ('BV-DUNGTEM-DOC-CFG-TEM-THANG', [(IP, "const { rong, cao } = docKhoTem(cfg?.tem);", "const { rong, cao } = cfg.tem;", 1)], r'✗ A3b '),
+  ('VS-TEM-RONG-CAO-CHEO', [(IP, "kieu: 'tem', rong, cao, ten:", "kieu: 'tem', rong: cao, cao: rong, ten:", 1)], r'✗ (A1|A2|A3) '),
   ('BV-KHO-GIAY-TEM', [(IP, "return m ? `${m[1]}mm ${m[2]}mm` : null;", "return null;", 1)], r'✗ A6 '),
   ('VS-KHO-GIAY-BO-NEO', [(IP, "/^(\\d{1,3})x(\\d{1,3})$/.exec(String(kho ?? ''))", "/(\\d{1,3})x(\\d{1,3})/.exec(String(kho ?? ''))", 1)], r'✗ A7 '),
   # ── tờ tem vẽ (InPhieu.jsx) ──

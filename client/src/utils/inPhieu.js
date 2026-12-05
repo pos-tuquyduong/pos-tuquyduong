@@ -164,12 +164,13 @@ export function dungTem(don, nhomTheoMa, cfg, inLai = false, settings = null, la
   const tenKhach = String(don?.customer_name || '').trim() === KHACH_LE ? '' : String(don?.customer_name || '').trim();
   const dau = settings ? chuTem(settings, 'tem_dau', tenKhach) : '';
   const chan = settings ? chuTem(settings, 'tem_chan', tenKhach) : '';
+  const { rong, cao } = docKhoTem(cfg?.tem);   // lời gọi cũ truyền cfg chỉ có { khong_pha } → khổ mặc định, không ném
   for (const m of dongLy(don?.items)) {
     if (!laMonPha(m, nhomTheoMa, cfg)) continue;
     const n = soLy(m);
     for (let i = 1; i <= n; i++) {
       tem.push({
-        kieu: 'tem', rong: cfg.tem.rong, cao: cfg.tem.cao, ten: cat(String(m.product_name || '')), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
+        kieu: 'tem', rong, cao, ten: cat(String(m.product_name || '')), ...(m.tp.length ? { topping: m.tp.map(cat) } : {}), ghiChu: cat(ghiChuMon(m)), khach: khachTem(don),
         ma: rutGonMa(don.code), gio: gioHHmm(don.created_at), stt: `${i}/${n}`, inLai, chuInLai: nhanLan(inLai && settings ? chuTem(settings, 'tem_in_lai', tenKhach) : 'IN LẠI', lan), dau, chan,
       });
     }

@@ -97,6 +97,10 @@ async function main() {
   ca('A1 mặc định: job tem kho "50x30"; mọi tem mang rong 50 · cao 30', jobTem({}).kho === '50x30' && jobTem({}).trang.length === 2 && jobTem({}).trang.every((t) => t.rong === 50 && t.cao === 30), jobTem({}).trang[0]);
   ca('A2 cài 60 × 40: job tem kho "60x40"; mọi tem mang rong 60 · cao 40', jobTem({ rong: 60, cao: 40 }).kho === '60x40' && jobTem({ rong: 60, cao: 40 }).trang.every((t) => t.rong === 60 && t.cao === 40));
   ca('A3 dungTem trực tiếp mang rong / cao theo cấu hình', (() => { const t = dungTem(don, NHOM, docBoIn({ [KHOA_BO_IN]: JSON.stringify({ tem: { rong: 70, cao: 45 } }) }))[0]; return t.rong === 70 && t.cao === 45; })());
+  // lời gọi cũ: cfg chỉ có { khong_pha } (thu_KHTHE1.js, thu_TOPPING1.js) — K6 bổ sung 11.11: thêm tham số thì lời gọi cũ không đổi dạng, không ném
+  ca('A3b dungTem với cfg KHÔNG có mục tem → không ném, tem mang khổ mặc định 50 × 30', (() => {
+    try { const t = dungTem(don, NHOM, { khong_pha: [] })[0]; return t.rong === 50 && t.cao === 30; } catch { return false; }
+  })());
   ca('A4 phiếu pha chế vẫn 80mm khi đổi khổ tem', bo({ rong: 60 }).find((j) => j.loai === 'pha_che').kho === '80mm');
   ca('A5 số bản vẫn nhân số trang (tem 2 ly × 2 bản = 4) khi đổi khổ', jobTem({ ban: 2, rong: 60 }).trang.length === 4);
   ca('A6 khoGiayTem: "50x30" → "50mm 30mm", "60x40" → "60mm 40mm"', khoGiayTem('50x30') === '50mm 30mm' && khoGiayTem('60x40') === '60mm 40mm', [khoGiayTem('50x30'), khoGiayTem('60x40')]);
