@@ -18,6 +18,7 @@ BAI = 'cong_cu/thu_KHODONVI2.js'
 S, O = 'client/src/utils/soLuong.js', 'client/src/components/OSoLuong.jsx'
 CH, SL, KN = 'client/src/pages/Kho/chung.js', 'client/src/pages/Kho/SuaLoat.jsx', 'client/src/pages/Kho/KhoiNhapLo.jsx'
 CT, KK, DM, KC = 'client/src/pages/Kho/ChinhTonTay.jsx', 'client/src/pages/Kho/KiemKe.jsx', 'client/src/pages/Kho/DinhMuc.jsx', 'client/src/pages/Kho/KhoiCongThuc.jsx'
+NH, PS = 'client/src/pages/Kho/NhanHang.jsx', 'client/src/pages/Kho/PhatSinh.jsx'
 T, GN, NC, BK = 'server/kho/tinh.js', 'server/kho/ghiNguyenLieu.js', 'server/nang_cap/065_don_vi_hien.js', 'server/routes/backup.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -64,6 +65,15 @@ DOT_BIEN = [
   ('BV-065-BAO', [(NC, "  if (luuNho.length) console.warn(", "  if (0) console.warn(", 1)], r'✗ A2f '),
   ('VS-HE-MOT', [(T, " || Number(r.he_so_doi ?? 1) !== 1", "", 1)], r'✗ A2h '),
   ('BV-MOC-065', [(BK, "if (trangNL && (!ngaySao || !moc065 || ngaySao < moc065)) {", "if (trangNL) {", 1)], r'✗ A3f '),
+  # ── vòng sửa 1 (soát độc lập) ──
+  ('BV-NHAN-DONG-MOI', [(NH, "nhan: datHien == null ? '' : soViet(datHien),", "nhan: datHien == null ? '' : String(datHien),", 1)], r'✗ N0 '),
+  ('BV-NHAN-DU', [(NH, "nhan: soViet(d.dat), dv:", "nhan: String(d.dat), dv:", 1)], r'✗ N1 '),
+  ('BV-NHAN-HOP-LE', [(NH, "gui.every((d) => nhanHien(d) > 0);", "gui.every((d) => Number(d.nhan) > 0 && nhanHien(d) > 0);", 1)], r'✗ N2 '),
+  ('BV-PHAT-SINH-O', [(PS, "<OSoLuong value={chon[k] ?? ''}", "<input type=\"number\" value={chon[k]} /><OSoLuong value={chon[k] ?? ''}", 1)], r'✗ N3 '),
+  ('BV-HIEN-LUONG', [(CH, "export const hienLuong = (x, dv) => `${so(x)} ${dv || ''}`.trim();", "export const hienLuong = (x, dv) => (dv === 'g' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} kg` : `${so(x)} ${dv || ''}`.trim());", 1)], r'✗ A1c '),
+  ('BV-065-HE', [(NC, "don_vi_hien, he_so_doi FROM kho_nguyen_lieu", "don_vi_hien FROM kho_nguyen_lieu", 1)], r'✗ A2i '),
+  ('BV-THAN-CU-G', [(GN, ": { ...b, don_vi_hien: b.don_vi_hien || b.don_vi_luu, ...(tinh.hienChuan(b) || {}) };", ": { ...b, ...dv };", 1)], r'✗ A3g '),
+  ('VS-THAN-CU-HIEN', [(GN, "don_vi_hien: b.don_vi_hien || b.don_vi_luu, ", "", 1)], r'✗ A3c-2 '),
   ('BV-KHOI-PHUC', [(BK, "      for (const d of trangNL.dong) Object.assign(d, hienChuan(d) || {});\n", "", 1)], r'✗ A3d '),
   ('BV-KHOI-PHUC-COT', [(BK, "if (!trangNL.cot.includes(c)) { trangNL.cot.push(c);", "if (0) { trangNL.cot.push(c);", 1)], r'✗ A3e '),
 ]

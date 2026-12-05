@@ -291,9 +291,10 @@ async function phanMan() {
     await m.bam('Nhận đủ tất cả');
     k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
       js(m.the('Nhận Trứng gà')?.value));
+    const khoaNhan = m.nut('Nhận hàng (1 dòng) — cộng kho ngay')?.disabled;   // khung bấm gọi onClick cả khi nút khoá → soi riêng
     await m.bam('Nhận hàng (1 dòng) — cộng kho ngay').catch(() => {});   // máy chủ giả trả { id } (không phieu) → moPhieu sau khi gửi ném; chỉ soi thân đã gửi
     const dg = globalThis.__DV2.post[0]?.b?.dong?.[0];
-    k('N2 bấm Nhận → gửi luong 1,125 (KHÔNG 1125) · nút không bị khoá vì "1,125"', dg && gon(dg.luong) === 1.125, js(dg));
+    k('N2 bấm Nhận → gửi luong 1,125 (KHÔNG 1125) · nút không bị khoá vì "1,125"', khoaNhan === false && dg && gon(dg.luong) === 1.125, js([khoaNhan, dg]));
   } catch (e) { sap('N NhanHang', e); }
   const ps = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'PhatSinh.jsx'), 'utf8'), nh = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'NhanHang.jsx'), 'utf8');
   k('N3 Phát sinh / Nhận hàng: ô lượng KHÔNG còn type="number" (ô số trình duyệt giữ "1.500" = 1,5 trong khi dongSo đọc 1.500) · không còn Number(chon[k]) / Number(d.nhan)',
