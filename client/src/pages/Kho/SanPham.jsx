@@ -15,7 +15,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
 import DanhSachMon from './DanhSachMon';
-import KhoiCongThuc, { dongGui } from './KhoiCongThuc';
+import KhoiCongThuc, { dongGui, coLoiCongThuc } from './KhoiCongThuc';
 import KhoiCachPha from './KhoiCachPha';   // HUONG-DAN-PHA-1
 import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
@@ -190,6 +190,8 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
   };
   const luu = async (xacNhan = false) => {
     if (dang) return;
+    // KHO-DON-VI-2 B2: dòng công thức gõ sai (chữ đỏ) → không lưu (dongGui sẽ bỏ dòng đó — mất nguyên liệu khỏi công thức)
+    if (chuQuan && coLoiCongThuc(f.dong, nlTheo)) { baoLoiTu('lưu món', new Error('Còn dòng công thức gõ chưa đúng (chữ đỏ) — sửa rồi lưu')); return; }
     setDang(true);
     try {
       const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };
