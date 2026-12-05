@@ -208,3 +208,90 @@ BÀI HỌC:
 - Kiểm: `thu_QUET2.js` 40/40 · `thu_QUET2b.js` 31/31 (gốc 3/40 và 0/21 — `bang_chung_do.txt`) · `thu_MANKHACH1.js` 53/53 · `thu_VOUCHER2.js` 146/146 ·
   `npm test -- --day-du` PASS 169 · FAIL 0 · CẢNH BÁO 1 · `ban_mau_pos/chay_thu.sh` 186/186 · `dot_bien.py` đối chứng xanh, **46/46 BẮT** · `client/dist` build lại.
 - Ca ↔ nghiệm thu thêm: A2 → T10a, T10b, N5a · A4 → T15d, T15e, T15f, T15g, N3 · câu 4 → T7c.
+
+## Soát độc lập — vòng 2 (`/ra-soat`, agent general-purpose mới — agent lần 1 của vòng này bị ngắt vì hết lượt dùng, không nộp; 05.12.2026) — chép nguyên văn
+
+KHÔNG ĐẠT
+
+Tóm tắt: ba lỗi vòng 1 đã được sửa đúng. Mình kiểm bằng cách chạy lại bài thử và đột biến, không chỉ xem code có mặt:
+- Ẩn mã voucher gõ ở ô mã: đột biến VS-Q2-O-MA-LO-MA bị BẮT ở T7c.
+- N3 không còn xanh oan: đột biến `if (false && d)` (VS-Q2-GD-CHOT-VO-HIEU) bị BẮT.
+- Hỏi nhịp có dấu `chua_co_gio` (T10a).
+
+Phần máy chủ chắc, và mình không thấy đường nào thu sai tiền. Nhưng phía quầy của A2 vẫn khoá bằng dò chuỗi, và mình dựng được 2 đột biến phá A2 mà bài vẫn 31/31 xanh. Mình cũng tìm thêm một lỗi lệch hai màn khi chọn lại đúng khách đang chọn. Cả hai là lỗi nhẹ, không đụng tiền, vì cổng `chot-voucher` vẫn chặn thu sai.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_QUET2b.js:115-118 (N4, N5) — bài thử xanh oan cho A2 phía quầy (khuôn K3). Vòng 1 đã nêu "N4/N5 cùng kiểu dò chuỗi", vòng sửa 1 mới tách N3. Mình chép client/src ra nháp, dựng 2 đột biến, chạy `node cong_cu/thu_QUET2b.js --client <nháp>`:
+  - m1, ở BanHangMoi.jsx:162: `if (!coManKhach)` → `if (true)`. Chạm chip luôn lật tại chỗ, màn khách không bao giờ đổi theo. Kết quả: 31 đạt · 0 hỏng.
+  - m2, ở BanHangMoi.jsx:189: xoá `else if (r.kq) nhanVc(luot, r.kq);`. Khách chạm trên màn khách, quầy không bao giờ thấy. Kết quả: 31 đạt · 0 hỏng.
+  - Hậu quả: cả hai chiều đồng bộ của A2 phía quầy không có ca nào khoá. Hằng NHIP_HOI_VC_MS = 1500 (BanHangMoi.jsx:36, lời hứa "≤ 2 giây") cũng không ca nào khoá. Mình đã grep "1500\|NHIP_HOI" trong hai bài thử: 0 chỗ.
+  - Cách sửa gọn: tách quyết định "chạm chip đi đâu" (máy chủ / tại chỗ / báo lại giỏ) và "trả lời hỏi nhịp làm gì" thành hàm thuần trong tinh.js, giống canChotVoucher. Thêm đột biến kiểu `if (true)` và "xoá nhánh".
+- client/src/pages/BanHang/BanHangMoi.jsx:124 + :146 + :172 — chọn lại ĐÚNG khách đang chọn làm hai màn lệch nhau (khuôn K4, vi phạm A2 "không hai bản lệch nhau" và ý A5). Diễn biến:
+  - `chonKhach` luôn gọi `boVoucher()` (:124), nên quầy xoá vcChon và tăng luotVc (:146).
+  - Cùng SĐT thì `khoaGio` (:172, khoaTinh chỉ lấy `sdt`) không đổi, nên không báo giỏ. Máy chủ vẫn giữ S.chon cũ: manKhach.js:238 "Cùng khách → GIỮ chon của máy chủ".
+  - Hỏi nhịp trả `lan` không mới hơn, nên nhanChonMayChu bỏ qua.
+  - Kết quả: màn khách vẫn hiện voucher đang áp với "Tạm tính sau giảm" thấp hơn, còn quầy hiện chưa chọn voucher, giá đầy đủ. Lệch tới khi có thay đổi khác. Bấm thu thì nhận 409, câu báo "Khách vừa đổi voucher" sai nguyên nhân, rồi quầy nhận lại voucher cũ.
+  - Không thu sai tiền. Sửa gọn: chọn lại cùng SĐT thì đừng `boVoucher()`, hoặc buộc báo lại giỏ kèm cờ xoá chọn.
+
+NGHI NGỜ:
+- Bấm thu đúng lúc S đã hết hạn thì màn khách có thể mở lại mà không khoá:
+  - manKhach.js:301-303: `chotVoucher` dùng `laySong` (:219). S quá 10 giây thì trả `{ ok: true }` mà KHÔNG đặt `khoa`.
+  - manKhach.js:263-266: `hoiChon` dùng `boNhoChonVc.get` rồi đặt `S.luc = bayMs()`, nên "hồi sinh" S đã hết hạn ở trạng thái mở.
+  - Nếu nhịp hỏi của quầy từng trễ quá 10 giây (mạng, tab bị hãm), thì sau bấm thu một nhịp hỏi làm màn khách chạm được trong lúc taoPhien / chotPhien chạy. Khe hẹp, mình chưa dựng ca.
+  - Sửa gọn: `chotVoucher` khoá theo `boNhoChonVc.get`, không theo `laySong`.
+- Máy chủ mất dòng quầy (404 KHONG_THAY_QUAY ở baoGio) thì hỏi nhịp nhận `chua_co_gio` → báo giỏ 404 → lặp mỗi 1,5 giây (BanHangMoi.jsx:187 + manKhach.js:240). Vô hại về tiền, chỉ tốn yêu cầu. Chưa thấy đường nào làm mất dòng quầy khi đang bán.
+- manKhach.js:233: bỏ mã bằng RegExp dựng từ mã. Mã hiện chỉ có chữ và số nên an toàn (vòng 1 đã nêu, máy chọn không sửa — chấp nhận được).
+
+TRẢ LỜI 8 MỤC:
+1. K3:
+   - Máy chủ: thu_QUET2.js đo hành vi qua HTTP. Mình chạy lại: gốc 3 đạt · 37 hỏng, HEAD 40/40. Đột biến VS-Q2-O-MA-LO-MA: đối chứng xanh 40/40, đột biến BẮT ở T7c.
+   - Quầy: thu_QUET2b.js trên gốc 0 đạt · 21 hỏng, HEAD 31/31. VS-Q2-GD-CHOT-VO-HIEU BẮT.
+   - Nhưng N4/N5 vẫn dò chuỗi, và marker suông đủ làm chúng xanh: đột biến m1/m2 ở trên.
+2. K4:
+   - Dòng giảm có 3 nguồn (manKhach.js:163-170): `ct.vouchers`, ô mã (đã vá :167-168), Giờ vàng/hạng (không mang mã). Lời lỗi đi qua :233. `mo_ta` dựng ở diemKhach.js:61, không mang mã. Vậy đã đủ 3/3 đường mã voucher lên màn khách.
+   - Đường "đổi khách → xoá chọn": phía máy chủ chỉ đi qua `khoaGio`, còn sót trường hợp chọn lại cùng SĐT (lỗi 2).
+   - grep `taoPhien`: chỉ 1 chỗ (BanHangMoi.jsx:331), và chỗ đó đã có cổng chot.
+3. K5 — các luồng qua cổng chot (BanHangMoi.jsx:321) / `xetChotVoucher` (tinh.js):
+   - Không ghép màn khách, hoặc giỏ nạp: bỏ qua cổng.
+   - Mất mạng hoặc lỗi khác: thu tiếp (T15g).
+   - Máy chủ khởi động lại (không có S): ok.
+   - Nhập lại PIN: cổng chot lại, danh sách bằng nên qua.
+   - Mua gói lấy ngay: không đụng voucher.
+   - Quầy tự bỏ voucher hỏng trước máy chủ: 409 một lần với câu báo sai, rồi tự lành.
+   Không luồng nào bị chặn bán hẳn.
+4. K1:
+   - Hồ sơ vòng sửa khớp code mình đọc: câu 3 nay đúng (manKhach.js:265; BanHangMoi.jsx:187); `--day-du` PASS 169 (mình chạy lại thấy đúng).
+   - Câu "46/46 BẮT": mình chỉ chạy 2/46 nên chưa xác nhận hết.
+   - Chú thích manKhach.js:270 "không await giữa" đúng cho đoạn từ `laySong` tới đổi (sau 2 await đầu).
+5. Đường tiền: máy chủ không tin số tiền nào từ màn hình. S.chon chỉ là danh sách mã; giá tính qua taoDon chiTinh (manKhach.js:150). Chủ voucher do kiemVoucherDon kiểm, và `ds` lấy từ layVoucherKhach theo SĐT (:249). Không có tính năng tiền mới nên không cần quy tắc đối soát.
+6. P1: src sửa cuối ở f10de2d1, dist build ở 2c65286f. `--day-du` (D5 so băm build lại) xanh; bundle index-DMC4AOKd.js có `chua_co_gio`.
+7. Nghiệm thu: xem dòng dưới.
+8. Đơn giản:
+   - Đề xuất hàm thuần thay dò chuỗi cho N4/N5 (lỗi 1).
+   - `chotVoucher` dùng `get` thay `laySong` sẽ vừa gọn vừa bịt khe ở NGHI NGỜ.
+   - `boNhoChonVc` xuất ra chỉ để bài thử dùng (manKhach.js cuối file): chấp nhận được.
+   - Không thấy phần nào lan ra ngoài Phạm vi.
+
+NGHIỆM THU: 5/8 mục có bằng chứng đủ · mục thiếu: A2 (phía quầy), B1, B2.
+- A1: T1, T1a, T1b, T14–T14j — có.
+- A2: máy chủ có T2, T2a, T3, T4, T10a. Phía quầy THIẾU: N4/N5 xanh oan (m1, m2), "≤ 2 giây" không ca nào khoá, và lỗi chọn lại cùng khách làm lệch hai màn.
+- A3: T5, T5a, T6, T6a, T6b — có.
+- A4: T7, T7b, T15–T15d, T15e–T15g, N3 — có.
+- A5: T8–T8g, T13–T13b — có. Còn lỗi 2 ở mép (chọn lại cùng SĐT).
+- A6: T9–T9c, T14g, N7 — có.
+- B1: phần bài thử đỏ/xanh, đột biến, `npm test` và `--day-du` đã có. `/ra-soat` là lần soát này. `/soat-bao-mat` và `cong.js chay` là bước quy trình làm SAU lần soát này, không phải lỗi code.
+- B2: thử tay là bước SAU soát. Riêng hồ sơ vẫn chưa ghi 1–3 thao tác cho chủ quán theo luật 6.4 (vòng 1 đã nêu, vòng sửa chưa ghi).
+- Quy trình: phiếu vẫn thiếu dòng `MẪU ĐÃ DUYỆT: QUET-2` (viec/QUET-2/phieu.md:72). Chat cần ghi dòng đó vào phiếu trước khi Merge.
+
+CHƯA SOÁT ĐƯỢC:
+- 44/46 đột biến mình chưa chạy (chỉ chạy VS-Q2-O-MA-LO-MA và VS-Q2-GD-CHOT-VO-HIEU, cả hai BẮT).
+- `bash ban_mau_pos/chay_thu.sh` và `cong.js chay`: chưa chạy.
+- Giao diện so với mẫu đã duyệt: mẫu không nằm trong kho.
+- Thời gian thật ≤ 2 giây trên máy thật; tab quầy chạy nền; nhiều tiến trình máy chủ.
+- Khe S hết hạn lúc bấm thu: chưa dựng được ca.
+- Phân quyền 4 cửa /quay/* theo vai nhân viên: để `/soat-bao-mat` xét.
+
+BÀI HỌC:
+- KHOÁ: mỗi chiều đồng bộ quầy ↔ máy chủ (chạm chip, nhận hỏi nhịp, báo lại giỏ) phải là hàm thuần có ca thử. Bộ đột biến của việc phải gồm loại "ép nhánh `if (true)`" và "xoá nhánh nhận kết quả". Sửa lỗi "dò chuỗi xanh oan" thì rà MỌI ca dò chuỗi cùng bài, không chỉ ca người soát dựng đột biến (N3 sửa, N4/N5 cùng khuôn bị bỏ — K4 áp cho bài thử).
+- NGUYÊN TẮC (K4): trạng thái có hai bản (quầy và máy chủ) thì MỌI hàm xoá ở quầy (boVoucher) phải đi tới máy chủ. Không được dựa vào một khoá phụ (`khoaGio`) có thể không đổi.
+- NGUYÊN TẮC (K3): cổng "khoá khi thu" phải khoá theo bản ghi đang có, không theo bản "còn sống". Hàm nào "hồi sinh" trạng thái (hoiChon) đều là đường song song của cổng khoá.
