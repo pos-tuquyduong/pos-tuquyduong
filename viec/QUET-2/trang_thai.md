@@ -119,3 +119,68 @@ ca606fa QUET-2: ke hoach cho duyet + cau hoi (Pham vi CaiDat/ManKhach.jsx, cham 
   màn khách chỉ còn tổng). Đã sửa trong việc này (cùng file, cần cho câu 4): truyền `id` + `taoLuc` như lúc chốt (`giuCho.js:172`). Bài: T7a;
   đột biến BV-Q2-PHIEN-GIU.
 - Phiếu thiếu dòng `MẪU ĐÃ DUYỆT: QUET-2` dù chủ quán đã duyệt mẫu 05.12 11:08 (báo trong phiên máy) — chat ghi vào phiếu.
+
+## Soát độc lập — vòng 1 (`/ra-soat`, agent general-purpose, 05.12.2026) — chép nguyên văn
+
+KHÔNG ĐẠT
+
+Tóm tắt: Phần máy chủ chắc. Bài thử thu_QUET2.js là bài thử theo hành vi thật (gọi HTTP), không dò dấu: ĐỎ 34/37 trên gốc và XANH 37/37 trên HEAD (mình chạy lại thấy đúng 37/37). Đột biến BV-Q2-KHOA-THU bị bắt (mình chạy lại thấy đúng). Tuy vậy còn 1 lỗ lộ mã voucher thuộc đúng câu 4 chủ quán đã quyết, 1 bài thử quầy xanh oan (mình đã dựng đột biến và thấy nó vẫn xanh), 1 khẳng định sai đã dùng để xin chủ quán duyệt câu 3, và thiếu các bước nghiệm thu B1/B2.
+
+LỖI TÌM ĐƯỢC:
+- server/utils/manKhach.js:167 — mã voucher vẫn lên màn khách qua ô mã (khuôn K4: sót đường song song). Dòng giảm vẫn dựng `Mã ${ct.discount_code}`. Ở server/routes/orders.js:663-666 và :901-902, voucher gõ vào ô mã ("đường cũ") được ghi thành `discount_code` = MÃ VOUCHER, và `dongVoucher` ở :905 bỏ dòng đó ra. Kết quả: màn THU và màn chon_voucher hiện "Mã <MÃVOUCHER>". Câu 4 của chủ quán (ẩn mã voucher, vì người đứng sau nhìn mã là dùng được) mới vá ở đường `ct.vouchers` (:131-136, :165). Không ca thử nào phủ đường ô mã. Cách sửa gọn: khi `ct.discount_code` là mã có trong pos_voucher_grants thì ghi "Voucher" + số tiền. Thêm ca T7c cho đường ô mã và một đột biến.
+- cong_cu/thu_QUET2b.js:102-104 (N3) — bài thử xanh oan (khuôn K3). N3 chỉ dò chuỗi trong khúc chayPhien. Mình chép client/src ra thư mục nháp, đổi `if (c.loi?.code === 'VOUCHER_VUA_DOI')` thành `if (false && …)` ở BanHangMoi.jsx:316, rồi chạy `node cong_cu/thu_QUET2b.js --client <nháp>`: vẫn 25 đạt · 0 hỏng. Như vậy hành vi A4 phía quầy ("lệch thì KHÔNG tạo phiên") không được khoá. Điều kiện `coManKhach && !laNap` ở :314 cũng không ca nào phủ. Đột biến BV-Q2-GD-CHOT chỉ xoá lời gọi. N4/N5 (chạm chip lật ở máy chủ, hỏi nhịp) cùng kiểu dò chuỗi. Nên tách quyết định ở chayPhien thành một hàm thuần trong tinh.js (như thanBaoGio) rồi thử hàm đó.
+- viec/QUET-2/trang_thai.md:25 (câu hỏi 3, chủ quán đã duyệt dựa trên câu này) — khẳng định sai so với code (khuôn K1). Câu ghi "máy chủ khởi động lại thì màn khách về rảnh vài giây rồi quầy tự đẩy lại". Code không làm vậy:
+  - Báo giỏ chỉ chạy khi `[khoaGio, !!qr, coManKhach, lanBaoGio]` đổi (BanHangMoi.jsx:171-178).
+  - Hỏi nhịp nhận `{chon:[], lan:0}` từ hoiChon (manKhach.js:260-264), rồi nhanChonMayChu (tinh.js) bỏ qua vì `lan` 0 không lớn hơn số quầy đã biết.
+  - Hậu quả: màn khách nằm ở màn rảnh tới khi giỏ hoặc khách đổi. Chạm chip ở quầy rơi về lật tại chỗ (KHONG_CON_GIO), và bước khoá lúc thu (`chotVoucher` khi chưa có S) trả ok mà không khoá.
+  - Voucher ở quầy thì không mất, phần đó đúng. Sửa: hoiChon trả dấu "chưa có giỏ" để quầy báo lại giỏ, hoặc sửa câu trong hồ sơ cho đúng.
+- Quy trình: phiếu ghi màn `chon_voucher` chỉ code sau dòng `MẪU ĐÃ DUYỆT: QUET-2`, nhưng dòng đó không có trong phiếu (viec/QUET-2/phieu.md). Mẫu HTML đã duyệt cũng không nằm trong kho, và trang_thai lượt 3 tự ghi "CHƯA KIỂM: chưa so tay với mẫu". Mình không xác minh được giao diện khớp bản vẽ chủ quán duyệt. Đây là cổng của phiếu bị vượt bằng lời báo trong phiên. Trước khi Merge, chat cần ghi dòng đó vào phiếu, và chủ quán so màn thật với mẫu.
+
+NGHI NGỜ:
+- manKhach.js:241-253 (baoGio, nhánh khách mới) — có `await layVoucherKhach` trước khi `set` S. Nếu `chot-voucher` tới trong khe đó thì `laySong` ra null, chot trả ok mà không khoá; sau đó S mới được tạo ở trạng thái mở. Kết quả hiếm gặp: khách đổi voucher được trong lúc nhân viên đang thu ngay sau khi chọn khách. Khe hẹp, mình chưa dựng được ca.
+- BanHangMoi.jsx:166-167 — khi lật ở máy chủ lỗi mạng mà S vẫn còn sống, chip lật tại chỗ thì quầy lệch với máy chủ. Lần hỏi nhịp sau có `lan` bằng nên bị bỏ qua. Bấm thu thì nhận 409 VOUCHER_VUA_DOI: quầy chép đè danh sách máy chủ, lần chạm của nhân viên mất, và báo sai "Khách vừa đổi voucher". Kế hoạch mục 1 hứa "lần chạm của nhân viên không bao giờ bị ghi đè âm thầm". Ngoài ra :317 không nhận `ly_do` (vcLoi) từ 409.
+- manKhach.js:301 — chotVoucher so độ dài cộng `includes`, nên `[A,A]` khớp với `[A,B]`. Quầy không gửi trùng nên chỉ là chi tiết nhỏ; so bằng Set sẽ gọn và chặt hơn.
+- manKhach.js:230 — bỏ mã khỏi lời báo bằng `RegExp` dựng từ mã, cờ `gi`, xoá mã ở mọi chỗ trong câu. Mã hiện chỉ gồm chữ và số (voucherCode.js:10-15) nên an toàn. Gọn hơn: chỉ cắt tiền tố `Voucher ${ma}: ` mà kiemVoucherDon tự dựng (orders.js:1483).
+- manKhach.js:131-136 tenDongVoucher thêm một truy vấn cho mỗi voucher, trong khi kiemVoucherDon đã có loại và trị giá. Muốn bỏ thì phải sửa orders.js, mà file đó ngoài Phạm vi, nên chấp nhận được.
+- Trạng thái giữ trong bộ nhớ (boNhoChonVc) chỉ đúng khi chạy một tiến trình (Render một máy). Hồ sơ chưa ghi điều này.
+
+TRẢ LỜI 8 MỤC:
+1. K3: thu_QUET2.js đạt (đo hành vi, đỏ trên gốc theo bang_chung_do.txt). thu_QUET2b.js có các ca hàm thuần và ca vẽ thật (T12–T14) đạt, nhưng N1–N7 là dò chuỗi; N3 xanh oan, mình đã chứng minh bằng đột biến ở trên.
+2. K4: dòng giảm có 3 nguồn (manKhach.js:165-167). Đã vá 1/2 nguồn có thể mang mã voucher (`ct.vouchers`), còn sót `ct.discount_code`. Hai lời báo lỗi máy chủ (:230) đã bỏ mã. Chỉ một đường tạo phiên (BanHangMoi.jsx:324, đã grep), nên đường đó có cổng chot.
+3. K5 — các luồng hợp lệ đi qua cổng chot:
+   - Không ghép màn khách: bỏ qua cổng.
+   - Giỏ nạp: bỏ qua.
+   - Khách không SĐT, hoặc S hết hạn: ok.
+   - Nhập lại PIN: S.khoa đã bật, danh sách bằng nên qua.
+   - Mua gói lấy ngay: không đụng voucher, danh sách bằng nên qua.
+   - Voucher hỏng chỉ phía quầy bỏ (BanHangMoi.jsx:198-200): lần đầu nhận 409 sai lời, rồi tự lành nhờ báo lại giỏ ở `finally`.
+   Không luồng nào bị chặn bán hẳn.
+4. K1: trang_thai.md:25 sai (xem trên). Các khẳng định còn lại khớp code mình đã đọc.
+5. Đường tiền: máy chủ không tin số tiền nào màn hình gửi lên. S.chon chỉ là danh sách mã; giá do taoDon tự tính và tự kiểm chủ voucher (orders.js:1450-1488). Không có tính năng tiền mới nên không cần quy tắc đối soát.
+6. P1: client/src và client/dist đổi cùng commit b8f0e617; bundle index-Dq8x-6vm.js có chuỗi "man-khach/quay/chot-voucher" và "Tạm tính sau giảm". Mình chưa chạy xong `--day-du` (lệnh quá 2 phút nên dừng).
+7. Nghiệm thu: xem dòng dưới.
+8. Đơn giản: xem các gợi ý trong NGHI NGỜ (:230, :301, tenDongVoucher). Không thấy phần nào lan ra ngoài Phạm vi.
+
+NGHIỆM THU: 6/8 mục có bằng chứng. Mục thiếu: B1, B2.
+- A1: T1, T1a, T1b, T14–T14j.
+- A2: máy chủ có T2, T2a, T3, T3a, T4. Phía quầy chỉ có T12 (hàm thuần) cộng N4/N5 dò chuỗi; yêu cầu "≤ 2 giây" không có ca đo.
+- A3: T5, T5a, T6, T6a, T6b.
+- A4: T7, T7b, T15–T15c. Phía quầy N3 xanh oan.
+- A5: T8–T8g, T13–T13b.
+- A6: T9–T9c, T14g, N7.
+- B1 thiếu: trang_thai.md:85 còn ghi `/soat-bao-mat` và `cong.js chay` chưa làm, lượt 3 không có kết quả; `/ra-soat` là lần soát này.
+- B2 thiếu: thử tay chưa làm, và hồ sơ chưa ghi 1–3 thao tác cho chủ quán theo luật 6.4.
+
+CHƯA SOÁT ĐƯỢC:
+- `--day-du`, `npm test`, `chay_thu.sh`, `cong.js chay`: mình không chạy xong.
+- Mới chạy 1/36 đột biến (BV-Q2-KHOA-THU: BẮT); 35 đột biến còn lại chưa chạy.
+- Giao diện so với mẫu HTML đã duyệt: mẫu không có trong kho.
+- Thời gian thật ≤ 2 giây trên máy thật; hành vi khi tab quầy chạy nền (trình duyệt hãm setInterval nên S có thể hết hạn); chạy nhiều tiến trình.
+- Phân quyền `authenticate` của 4 cửa /quay/* với các vai nhân viên: chưa soát sâu, để `/soat-bao-mat` xét.
+
+BÀI HỌC:
+- KHOÁ:
+  - Ca thử "màn khách không hiện mã voucher" phải đi đủ mọi đường mã voucher vào đơn: mảng `vouchers` và ô mã (`discount_code`).
+  - Hành vi quầy quyết định tiền hay khoá (chot, lật) phải nằm trong hàm thuần có bài thử, cấm khoá bằng dò chuỗi. Đột biến phải gồm loại "vô hiệu điều kiện" (`false &&`), không chỉ "xoá lời gọi".
+- NGUYÊN TẮC (K1): câu trong Câu hỏi gửi chủ quán mô tả hành vi tương lai ("quầy tự đẩy lại") là một lời hứa. Sau khi code xong phải đối chiếu lại câu đó với code, sai thì báo lại chủ quán.
+- NGUYÊN TẮC (quy trình): cổng dòng chữ trong phiếu (`MẪU ĐÃ DUYỆT`) không được thay bằng lời báo trong phiên. Thiếu dòng thì dừng phần đó, hoặc ghi rõ là đang chờ chat ghi vào phiếu trước khi Merge.
