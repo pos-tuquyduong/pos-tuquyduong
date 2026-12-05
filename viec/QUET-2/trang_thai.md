@@ -464,3 +464,56 @@ BÀI HỌC:
 - Ca ↔ nghiệm thu thêm: A2 → T12g, T18, N9, N10, N6 · A4 → N10 (mở khoá sau thu hỏng), N3 · A5 → N8 (+ lượt) · A1 → T17, T14k, T14l.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` (05.12.2026, agent general-purpose, chỉ đọc). Số lỗ hổng trước lọc: **0** · sau lọc: **0** (bước 3 lọc báo nhầm không cần chạy).
+Báo cáo chép nguyên văn:
+
+## Kết quả soát bảo mật nhánh `viec/QUET-2` (mốc 2149a78d → HEAD cd8e175c)
+
+**Không tìm thấy lỗ hổng nào** đạt ngưỡng báo (không có phát hiện nào từ độ tin 7/10 trở lên; cũng không có phát hiện mức trung bình nào đáng nêu).
+
+### Đã soát những gì (file:dòng đọc trong lượt này)
+
+**1. Xác thực ở từng cửa mới** (`server/routes/man-khach.js`)
+- Bốn cửa `/quay/gio`, `/quay/voucher`, `/quay/voucher-lat`, `/quay/chot-voucher` đều chạy qua `authenticate` (JWT của quầy).
+- Cửa `POST /voucher` chạy qua `canKhoaMan`, hàm này gọi `mk.xacThucKhoa(req.get('X-Man-Khach-Khoa'))`. Khoá sai thì trả lỗi và dừng ở `loiRa`, không đi tiếp `next()`.
+- Không có cửa mới nào để công khai. Cửa công khai duy nhất vẫn là `/ghep` như trước.
+
+**2. `quay_id` và quyền sở hữu voucher lấy từ đâu**
+- Màn khách: `latTuMan(req.manKhach, id)` lấy quầy từ `may.quay_id`, tức là từ bản ghi gắn với khoá, không từ thân yêu cầu. Thẻ khách chạm được tra trong `S.ds` bằng `v.id === Number(id)`.
+- `S.ds` do máy chủ tự dựng trong `baoGio` từ `layVoucherKhach(phone, false)` (`server/utils/diemKhach.js:32-66`). Hàm này chỉ đọc `pos_voucher_grants WHERE g.customer_phone = ?`, nên chỉ có voucher còn dùng được của chính SĐT đó.
+- Hệ quả: một màn khách, dù bị chiếm khoá, chỉ lật được voucher của đúng khách mà quầy đã ghép với màn đó đang chọn. Chọn id của khách khác thì trả `403 VOUCHER_KHONG_CUA_KHACH`.
+- Phía nhân viên chọn được `quay_id` bất kỳ. Nhưng mọi nhân viên đã đăng nhập vốn đã thao tác được quầy, và cửa có sẵn `/quay/phien` cũng nhận `quay_id` như vậy. Đây không phải đường leo quyền mới.
+
+**3. Tiền: máy chủ có tin số máy khách gửi không**
+- `chotVoucher` chỉ so danh sách quầy gửi với danh sách máy chủ đang giữ, rồi khoá màn khách. Nó không ghi tiền.
+- `dungTuThan` gọi `taoDon(..., { chiTinh: true, tinhThu: true })`. Đọc `server/routes/orders.js`: chế độ chỉ tính trả kết quả ở dòng 978. Mọi câu `INSERT`/`UPDATE` (từ dòng 1088 trở đi) đều nằm sau chỗ đó, nên chế độ này không ghi gì.
+- Đây cũng là đường mà `POST /tinh-thu` có sẵn đang dùng (`orders.js:1499`). Nhân viên đã gọi được nó với giỏ tuỳ ý, nên đường mới không mở thêm khả năng nào.
+- Đơn thật vẫn đi qua `taoDon`, nơi tự tra giá và tự kiểm voucher. Danh sách chọn trong bộ nhớ chỉ dùng để hiển thị và đồng bộ.
+
+**4. Dữ liệu ra màn khách** (`trangThai`, nhánh `chon_voucher`)
+- Mỗi thẻ voucher chỉ gửi `id` (số dòng cấp voucher), `mo_ta`, `chon`, `loi`. Không gửi mã voucher, không gửi SĐT.
+- Tên khách chỉ hiện khi cài đặt `man_khach_hien_ten = '1'`.
+- `tenDongVoucher` hiện mức giảm, không hiện mã. Voucher gõ ở ô mã cũng được đổi tên cho khỏi lộ mã.
+- Lý do lỗi đã bị gọt bỏ mã bằng biểu thức tìm-thay trước khi ra màn.
+- Mã chỉ trả cho quầy (đã xác thực JWT) qua `trangThaiChon` (`chon` gồm các mã).
+- Dòng `Mã ${ct.discount_code}` cho mã giảm thường (không phải voucher) là hành vi có từ trước, không do nhánh này thêm.
+
+**5. SQL ghép từ đầu vào**: không có.
+- Các truy vấn mới (`tenDongVoucher`, `laVcOMa`, `phienDangThu`, `caiDat`, `baoGio` dò `pos_man_khach_quay`) đều dùng tham số `?`.
+- `new RegExp(...)` trong `dungLai` dựng từ mã voucher lấy trong kho, không phải đầu vào người dùng. Trường hợp này cũng thuộc loại trừ "regex injection".
+
+**6. Chèn mã độc vào trang (XSS) ở giao diện**
+- Grep `dangerouslySetInnerHTML|innerHTML|eval(` trong `client/src/pages/ManKhach`, `BanHangMoi.jsx`, `tinh.js` chỉ ra một chỗ: `TrangRanh.jsx:60` (`svgApp`). File này không nằm trong diff.
+- Các file mới dùng React render thường.
+
+**7. Lộ khoá / PIN / token**
+- `loiRa` mới trải thêm trường (`...them`), nhưng chỉ `VOUCHER_VUA_DOI` dùng tới. Lỗi đó trả `chon/ly_do/lan` cho quầy đã xác thực JWT.
+- Lỗi 500 chỉ trả `LOI_MAY_CHU`. Nhật ký chỉ ghi `err.message`.
+
+### Ghi chú nhỏ (dưới ngưỡng, không coi là lỗ hổng)
+- `dungTuThan` gọi `taoDon` với `user: { username }`, không kèm vai trò / quyền. Nếu cổng phân quyền của `taoDon` đọc vai trò thì giỏ có chiết khấu đặc quyền sẽ bị từ chối, và màn khách chỉ mất danh sách món. Việc này không lộ dữ liệu, không ghi tiền. Hành vi y như `dungHien` có từ trước. **Chưa đọc** cổng POS-AUTHZ để khẳng định nó đọc trường nào.
+- Biểu thức gọt mã trong `ly_do` chỉ bắt mã đúng nguyên dạng. Nếu câu lỗi của `kiemVoucherDon` chứa mã ở dạng khác (ví dụ có dấu cách chen giữa) thì mã có thể lọt ra màn khách. **Chưa đọc** hết các câu lỗi voucher để loại trừ. Độ tin là lỗ hổng: 2/10.
+
+SOÁT BẢO MẬT: ĐẠT
