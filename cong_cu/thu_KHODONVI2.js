@@ -171,8 +171,9 @@ async function phanMan() {
     k('B3d-6 dongSo nhận SỐ (lời gọi cũ) như cũ: 2 → { so: 2, don_vi: "g" }', js(CH.dongSo(nC, 2, 'g', 'thuc')) === js({ so: 2, don_vi: 'g' }), js(CH.dongSo(nC, 2, 'g', 'thuc')));
     k('K5a daDoiTon: "800.0" = 800 (lời gọi cũ) · "1.500 g" = 1500 · "1,5kg" = 1500 → KHÔNG đổi', !CH.daDoiTon('800.0', 800) && !CH.daDoiTon('1.500 g', 1500, G) && !CH.daDoiTon('1,5kg', 1500, G));
     k('B3d-7 daDoiTon "1,6kg" so với 1500 g → đổi', CH.daDoiTon('1,6kg', 1500, G) === true);
-    const oc = CH.oCua({ cong_thuc: [{ nguyen_lieu_id: 3, luong_hien: 1.234 }] }, { nhom_mon: [], san_pham: [] });
-    k('B4c lượng công thức hiện dạng Việt (1,234 g — KHÔNG "1.234" sẽ bị đọc là 1234)', oc.dong[0].so === '1,234', js(oc.dong[0]));
+    const oc = CH.oCua({ cong_thuc: [{ nguyen_lieu_id: 3, luong_hien: 1.234, ...G }] }, { nhom_mon: [], san_pham: [] });   // dòng ĐÚNG dạng máy chủ (duLieu: don_vi_luu / hien / he_so_doi)
+    k('B4c lượng công thức hiện dạng Việt kèm đơn vị "1,234 g" (KHÔNG "1.234" sẽ bị đọc là 1234) = đúng chữ ô hiện lại khi rời ô (không "thay đổi" oan)',
+      oc.dong[0].so === '1,234 g' && CH.oCua({ cong_thuc: [{ nguyen_lieu_id: 3, luong_hien: 1.234, ...G }] }, { nhom_mon: [], san_pham: [] }).dong[0].so === SL.hienLai('1,234 g', G), js(oc.dong[0]));
     const hl = [CH.hienLuong(1500, 'g'), CH.hienLuong(2000, 'ml'), CH.hienLuong(999, 'g'), CH.hienLuong(3, 'cái')];
     k('A1c hienLuong (dòng "Tính nguyên liệu" màn công thức): 1500 g → "1.500 g", 2000 ml → "2.000 ml" — KHÔNG đổi lên kg / lít (soát vòng 1)',
       js(hl) === js(['1.500 g', '2.000 ml', '999 g', '3 cái']), js(hl));
@@ -289,11 +290,12 @@ async function phanMan() {
     m.tim((e) => e.props.className === 'kho-the')?.onClick();
     k('N0 mở đơn: dòng điền sẵn số còn lại 1,125 dạng Việt "1,125" (dongMoi)', m.the('Nhận Trứng gà')?.value === '1,125', js(m.the('Nhận Trứng gà')?.value));
     const xemDuong = m.chu().match(/→ máy ghi [\d.,]+ \S{0,3}/g) || [];   // chữ các phần tử dính liền (không khoảng trắng giữa thẻ)
-    k('N4 dòng nguyên liệu g có chip (dữ liệu thật): xem trước "→ máy ghi 1,125 g" — KHÔNG "0,001125 kg" (soát vòng 2) · có ghi chú cố định',
-      m.chu().includes('→ máy ghi 1,125 g') && !/→ máy ghi [\d.,]+ kg/.test(m.chu()) && m.chu().includes(GHI_CHU), js(xemDuong));
+    k('N4a dòng nguyên liệu g có chip (dữ liệu thật): xem trước "→ máy ghi 1,125 g" — KHÔNG "0,001125 kg" (soát vòng 2)',
+      m.chu().includes('→ máy ghi 1,125 g') && !/→ máy ghi [\d.,]+ kg/.test(m.chu()), js(xemDuong));
+    k('N4b màn Nhận hàng có ghi chú cố định (soát vòng 2)', m.chu().includes(GHI_CHU));
     m.go('Nhận Trứng gà', '');
     await m.bam('Nhận đủ tất cả');
-    k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn)', m.the('Nhận Trứng gà')?.value === '1,125',
+    k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1125)', m.the('Nhận Trứng gà')?.value === '1,125',
       js(m.the('Nhận Trứng gà')?.value));
     const khoaNhan = m.nut('Nhận hàng (2 dòng) — cộng kho ngay')?.disabled;   // khung bấm gọi onClick cả khi nút khoá → soi riêng
     await m.bam('Nhận hàng (2 dòng) — cộng kho ngay').catch(() => {});   // máy chủ giả trả { id } (không phieu) → moPhieu sau khi gửi ném; chỉ soi thân đã gửi

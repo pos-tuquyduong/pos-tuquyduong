@@ -76,8 +76,8 @@ DOT_BIEN = [
   ('BV-THAN-CU-G', [(GN, ": { ...b, don_vi_hien: b.don_vi_hien || b.don_vi_luu, ...(tinh.hienChuan(b) || {}) };", ": { ...b, ...dv };", 1)], r'✗ A3g '),
   ('VS-THAN-CU-HIEN', [(GN, "don_vi_hien: b.don_vi_hien || b.don_vi_luu, ", "", 1)], r'✗ A3c-2 '),
   # ── vòng sửa 2 ──
-  ('BV-NHAN-HIEN', [(NH, "don_vi_hien: n.don_vi_hien, ", "", 1)], r'✗ N4 '),
-  ('BV-GHI-CHU-NHAN', [(NH, '      <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>\n', "", 1)], r'✗ N4 '),
+  ('BV-NHAN-HIEN', [(NH, "don_vi_hien: n.don_vi_hien, ", "", 1)], r'✗ N4a '),
+  ('BV-GHI-CHU-NHAN', [(NH, '      <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>\n', "", 1)], r'✗ N4b '),
   ('BV-GHI-CHU-PS', [(PS, '          <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>\n', "", 1)], r'✗ P0 '),
   ('BV-PS-XAC-NHAN', [(PS, "{soViet(daDoc(k).so)}", "{so(chon[k])}", 1)], r'✗ P1 '),
   ('BV-BK-CATCH', [(BK, "(await query('SELECT luc FROM pos_nang_cap WHERE so = 65'))[0]?.luc", "(await query('SELECT luc FROM pos_nang_cap WHERE so = 65').catch(() => []))[0]?.luc", 1)], r'✗ A3h '),
