@@ -299,3 +299,19 @@ SOÁT BẢO MẬT: ĐẠT
 - **KHOÁ (đã làm, có ca đỏ trước):** (1) ngưỡng theo "tiền món" phải có ca với thứ KHÔNG phải món (thẻ) ở cả hai phía ngưỡng — [S4] + `VS-nguong-tinh-ca-the`; (2) dòng mới trên tờ in có đột biến bỏ dòng và đột biến sai số phí gốc — `BV-to-bo-dong-ma-ahamove`, `VS-to-phi-giao-thieu-ma`.
 - **NGUYÊN TẮC (đề xuất, ngoài Phạm vi):** K1 — trước khi viết ca cho "gói / thẻ / nạp", đọc cửa chặn chung (`orders.js:199-201`) xem luồng nào còn đi được; mình đã viết nhầm ca gói và nạp (không đi qua được) và phải sửa. K1 — bản hẹn nói tên trường nhưng hình dạng thật của cửa khác (đặt đơn / xem đơn không có `giam[]`): đọc `donApp.js` trước khi hứa với hợp đồng.
 - **BỎ:** chuỗi mong đợi thiếu đuôi "đ" — lỗi gõ của bài thử, một lần.
+
+## Cổng chạy lần 2 (05.12, đứng ở HEAD `d2b4a14a`, cây sạch, mốc sau gộp main `0afcf28b^` — chủ quán xác nhận ở Câu E)
+`node tu_chay/cong.js chay . 0afcf28b^ HEAD viec/GIAO-MA-1` → `✓ CỔNG CHẠY ĐẠT`.
+
+## Báo cáo 7 mục (cập nhật 05.12 — thay bản trước ở các mục dưới)
+```
+VIỆC:        GIAO-MA-1 — Kho mã giảm phí Ahamove (đã trả lời Câu A–E của chủ quán)
+ĐÃ SỬA:      server/routes/orders.js:894-895 (ngưỡng chỉ tính tiền MÓN — Câu C) · client/src/utils/hoaDon.js:194-196 (dòng "Mã Ahamove −X" trên tờ in; ngoài Phạm vi theo lời chủ quán) + client/dist build lại · HOP_DONG_API_KH.md v33 (dòng hoa_don[] loai "ma_ahamove") · cong_cu/thu_GIAOMA1.js (101 ca) · viec/GIAO-MA-1/dot_bien.py (71 đột biến)
+BÀI THỬ:     trên bản gốc 18750701 → ĐỎ (20 đạt · 81 hỏng, 101 ca); ca mới đỏ trên code trước khi sửa: S4 thẻ 150.000 + món 60.000 và món 99.999 + thẻ (gắn mã oan), tờ in thiếu dòng mã; sau khi vá → XANH 101 đạt · 0 hỏng. Đột biến 71/71 BẮT, đối chứng xanh. npm test PASS 165 · FAIL 0 · CẢNH BÁO 1; --day-du PASS 169 · FAIL 0; thu_CKNOIDUNG1 / VOUCHER2 / UUDAI1 / KHMUA2 / GIAOTOADO1 / HOPDONG_KH / BH2 đều 0 hỏng. Cổng chạy ĐẠT. Soát bảo mật lần 2 ĐẠT (0 lỗ).
+ĐÃ RÀ K4:    grep `subtotal` trong cửa gắn mã (orders.js:894) → 1 chỗ dùng cho ngưỡng, đã đổi · grep chỗ dựng dòng phí giao trên tờ in (hoaDon.js client) → 1 chỗ + `routes/hoaDon.js` không phải sửa; xem đơn App dùng chung hàm (dongHoaDon.js:58-62) nên tự có dòng mới, có ca · màn quầy BanHangMoi.jsx:470-471 đã có dòng từ trước.
+CHƯA KIỂM:   (1) `promo_code` THẬT với Ahamove (chỉ có Ahamove giả); (2) Turso thật; (3) cuộc đua thật hai yêu cầu cùng lúc; (4) thử tay trên điện thoại (D4: Cài đặt › Giao hàng, dán mã, màn Bán hàng, Đối soát, TỜ IN có dòng "Mã Ahamove −X"); (5) Câu F — `giam[]` ở đặt đơn / xem đơn: bản hẹn nói có nhưng hình dạng thật không có mảng đó (chỉ có `hoa_don[]` dòng `ma_ahamove` + `giam` số) — chưa tự đổi hợp đồng; (6) bản mẫu `ban_mau_pos/` chưa có dòng "Mã Ahamove" trên bill — cần chủ quán duyệt; (7) gói / nạp: hôm nay không đi cùng đơn giao được (GOI_TAM_DUNG / NAP_KHONG_GOP) nên ngưỡng "không tính gói / nạp" chỉ khoá bằng biểu thức chung, không có ca đi qua cổng; chỉ thẻ có ca thật; (8) các sửa vòng 3 của `/ra-soat` chưa có người soát độc lập đọc lại (hết 3 vòng); (9) chat cần thêm vào Phạm vi: client/src/utils/hoaDon.js (đã sửa) và server/routes/hoaDon.js (không đổi).
+GIT:         git log --oneline -2: d2b4a14a GIAO-MA-1: ho so cau tra loi chu quan 05.12, soat bao mat lan 2 DAT, bai hoc · 5229de9c GIAO-MA-1: hop dong /api/kh v33 them dong hoa_don ma_ahamove + bang chung do 101 ca — đã push origin/viec/GIAO-MA-1
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 (đề xuất, ngoài Phạm vi) · BỎ 1 — chi tiết ở mục "Bài học (vòng 05.12)"
+```
+
+HEAD ĐÃ KIỂM: d2b4a14a
