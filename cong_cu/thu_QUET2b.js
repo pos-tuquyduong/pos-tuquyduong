@@ -134,7 +134,7 @@ async function main() {
       && !/const NHIP_HOI_VC_MS/.test(bh));
   k('N5a BanHangMoi: không hỏi nhịp với giỏ nạp (không thì báo / hỏi vòng tròn)', /const canHoiVc = [^;]*!layGoiNap\(gio\)/.test(bh));
   k('N8 BanHangMoi boVoucher (đổi / chọn lại / bỏ khách, đơn mới) → báo lại giỏ: chọn lại CÙNG khách thì khoá giỏ không đổi, hai màn vẫn phải khớp',
-    /const boVoucher = \(\) => \{[^}]*setLanBaoGio\(\(n\) => n \+ 1\); \};/.test(bh));
+    /const boVoucher = \(\) => \{[^\n]*setLanBaoGio\(\(n\) => n \+ 1\); \};/.test(bh));
   k('N1b api.js: lỗi máy chủ mang theo ly_do (lý do voucher bị bỏ khi 409)', /err\.ly_do = data && data\.ly_do/.test(api));
   k('N6 ManChay.jsx: che_do chon_voucher → <ManChonVoucher>, chạm gửi manKhachApi.chonVoucher', /che_do === 'chon_voucher'/.test(mc) && /<ManChonVoucher/.test(mc) && /manKhachApi\.chonVoucher\(khoa,/.test(mc));
   k('N7 Cài đặt › Màn khách: ô "Cho khách tự chọn voucher" lưu man_khach_chon_voucher (thiếu = bật)', /man_khach_chon_voucher: choChon \? '1' : '0'/.test(cd)

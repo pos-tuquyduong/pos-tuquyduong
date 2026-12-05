@@ -241,6 +241,26 @@ export function xetChotVoucher(r) {
 /** QUET-2: hỏi nhịp thấy máy chủ không còn giỏ của quầy (khởi động lại) → quầy báo lại giỏ. */
 export const canBaoLaiGio = (kq) => !!kq && kq.chua_co_gio === true;
 
+/** QUET-2: quầy hỏi máy chủ voucher khách vừa chạm mỗi nhịp này → chip quầy đổi trong ≤ 2 giây. */
+export const NHIP_HOI_VC_MS = 1500;
+
+/** QUET-2: chạm chip — có màn khách đã ghép thì lật ở MÁY CHỦ (một nguồn); không thì lật tại chỗ như VOUCHER-2. */
+export const latQuaMayChu = (coManKhach) => !!coManKhach;
+
+/** QUET-2: trả lời lật ở máy chủ → 'nhan' | 'tai_cho_bao_lai' (máy chủ mất giỏ) | 'tai_cho' (mất mạng / chưa có quầy) | 'bao_loi' (máy chủ từ chối). */
+export function xetLatVoucher(r) {
+  if (r?.kq) return 'nhan';
+  if (r?.loi?.code === 'KHONG_CON_GIO') return 'tai_cho_bao_lai';
+  if (!r?.loi) return 'tai_cho';
+  return 'bao_loi';
+}
+
+/** QUET-2: trả lời hỏi nhịp → 'bao_lai' (máy chủ không còn giỏ) | 'nhan' | null (mất mạng / lỗi — đợi nhịp sau). */
+export function xetHoiNhip(r) {
+  if (canBaoLaiGio(r?.kq)) return 'bao_lai';
+  return r?.kq ? 'nhan' : null;
+}
+
 /** Có số máy chủ cho ĐÚNG giỏ đang hiện? (số của giỏ cũ về muộn / chưa về → không thu). */
 export const coSoMayChu = (mayChu, khoa) => !!mayChu && mayChu.khoa === khoa && Number.isFinite(mayChu.total);
 

@@ -20,7 +20,7 @@ import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
 import AnhMon, { HinhLy, mauNhom } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
-import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, nhanChonMayChu, thanBaoGio, canChotVoucher, xetChotVoucher, canBaoLaiGio, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
+import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, nhanChonMayChu, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
@@ -33,7 +33,6 @@ const NHOM_TOPPING = 'topping_rieng';                       // TOPPING-1: tab "T
 const ID_NAP_TU = -2000000;                                 // khoá dòng giỏ của gói nạp — cùng dải máy chủ dùng (utils/viKhach.js)
 const CHU_KY_FLASH_MS = 60000;                              // làm mới Flash mỗi 60 giây
 const DO_TRE_TINH_MS = 250;                                 // gom các lần chạm liên tiếp thành một lần hỏi máy chủ
-const NHIP_HOI_VC_MS = 1500;                                // QUET-2: khách chạm trên màn khách → chip quầy đổi trong ≤ 2 giây
 const NHAN_KIEU = { tudong: 'Tự động', dienthoai: 'Điện thoại', maytinhbang: 'Máy tính bảng' };
 const CACH_DON = { tien_mat: 'cash', chuyen_khoan: 'transfer', tai_khoan: 'balance' };   // cách trên màn → payment_method của đơn
 
@@ -143,7 +142,8 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     setGio((g) => (layGoiNap(g) ? [] : g.filter((m) => !m.the)));   // NAP-1 / QUAY-UI-1: gói nạp và thẻ cần khách — bỏ khách thì bỏ khỏi giỏ
   };
 
-  const boVoucher = () => { luotVc.current++; setViVoucher([]); setVcChon([]); setVcLoi({}); };   // voucher gắn khách: đổi / bỏ khách, đơn mới → bỏ hết
+  // QUET-2: chọn lại CÙNG khách thì khoá giỏ không đổi → phải tự báo lại giỏ, không thì màn khách còn voucher cũ mà quầy đã xoá
+  const boVoucher = () => { luotVc.current++; setViVoucher([]); setVcChon([]); setVcLoi({}); setLanBaoGio((n) => n + 1); };   // voucher gắn khách: đổi / bỏ khách, đơn mới → bỏ hết
   const toiDaVoucher = Number(caiDatHoaDon.voucher_toi_da) || 3;
   const latTaiCho = (code) => {
     setVcLoi((l) => { const n = { ...l }; delete n[code]; return n; });
@@ -159,15 +159,16 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     lanVc.current = n.lan; setVcChon(n.chon); setVcLoi(n.loi);
   };
   const latVoucher = async (code) => {
-    if (!coManKhach) { latTaiCho(code); return; }
+    if (!latQuaMayChu(coManKhach)) { latTaiCho(code); return; }
     const luot = luotVc.current;
     const r = await manKhach.latVoucher(code);
-    if (r.kq) nhanVc(luot, r.kq);
-    else if (r.mang || r.loi?.code === 'KHONG_CON_GIO') {   // màn khách hỏng / chưa báo giỏ: chip chạy như VOUCHER-2
+    const viec = xetLatVoucher(r);
+    if (viec === 'nhan') nhanVc(luot, r.kq);
+    else if (viec === 'bao_loi') setLoi(r.loi.message);
+    else {                                                  // màn khách hỏng / máy chủ mất giỏ: chip chạy như VOUCHER-2
       latTaiCho(code);
-      if (r.loi) setLanBaoGio((n) => n + 1);                // máy chủ mất giỏ (khởi động lại) → báo lại, kèm voucher vừa lật
+      if (viec === 'tai_cho_bao_lai') setLanBaoGio((n) => n + 1);   // máy chủ khởi động lại → báo lại giỏ, kèm voucher vừa lật
     }
-    else setLoi(r.loi.message);
   };
   const khoaGio = useMemo(() => khoaTinh(gio, khach, ma, giao), [gio, khach, ma, giao]);   // không gồm voucher: chạm chip không báo lại giỏ
   const [lanBaoGio, setLanBaoGio] = useState(0);            // thu hỏng / huỷ QR → báo lại giỏ = mở khoá màn khách
@@ -185,8 +186,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     if (!canHoiVc) return undefined;
     const h = setInterval(async () => {
       const luot = luotVc.current; const r = await manKhach.hoiVoucher();
-      if (canBaoLaiGio(r.kq)) setLanBaoGio((n) => n + 1);   // máy chủ khởi động lại → báo lại giỏ (kèm voucher quầy đang giữ)
-      else if (r.kq) nhanVc(luot, r.kq);
+      const viec = xetHoiNhip(r);
+      if (viec === 'bao_lai') setLanBaoGio((n) => n + 1);   // máy chủ khởi động lại → báo lại giỏ (kèm voucher quầy đang giữ)
+      else if (viec === 'nhan') nhanVc(luot, r.kq);
     }, NHIP_HOI_VC_MS);
     return () => clearInterval(h);
   }, [canHoiVc]);   // eslint-disable-line react-hooks/exhaustive-deps -- nhanVc chỉ dùng ref + setter

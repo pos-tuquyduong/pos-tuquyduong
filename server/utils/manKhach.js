@@ -299,7 +299,7 @@ async function latTuMan(may, id) {
 
 /** Quầy bấm thu: danh sách quầy định gửi phải khớp nguồn chung; khớp → khoá màn khách tới khi quầy báo lại giỏ. */
 async function chotVoucher(quayId, chon) {
-  const S = laySong(quayId);
+  const S = boNhoChonVc.get(quayId);   // khoá theo bản ĐANG CÓ, không theo bản "còn sống" — hoiChon hồi sinh S quá hạn thì vẫn khoá
   if (!S) return { ok: true };
   const gui = new Set((Array.isArray(chon) ? chon : []).map(maIn));
   if (gui.size !== S.chon.length || S.chon.some((c) => !gui.has(c))) {

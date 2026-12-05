@@ -74,6 +74,16 @@ DOT_BIEN = [
   ('VS-Q2-GD-CHOT-NAP', [(TJ, '!!coManKhach && !laNap;', '!!coManKhach;', 1)], r'✗ T15e ', 'GD'),
   ('BV-Q2-GD-BAO-LAI', [(TJ, "!!kq && kq.chua_co_gio === true;", 'false;', 1)], r'✗ T10b ', 'GD'),
   ('VS-Q2-GD-HOI-NAP', [(BM, '&& !qr && !layGoiNap(gio);', '&& !qr;', 1)], r'✗ N5a ', 'GD'),
+  # soát vòng 2: hai chiều đồng bộ quầy ↔ máy chủ là hàm thuần + khoá lúc thu theo bản đang có
+  ('VS-Q2-GD-LAT-TAI-CHO', [(BM, '    if (!latQuaMayChu(coManKhach)) { latTaiCho(code); return; }\n', '    if (true) { latTaiCho(code); return; }\n', 1)], r'✗ N4 ', 'GD'),
+  ('BV-Q2-GD-NHAN-NHIP', [(BM, "      else if (viec === 'nhan') nhanVc(luot, r.kq);\n", '', 1)], r'✗ N5 ', 'GD'),
+  ('BV-Q2-GD-LAT-MAY-CHU', [(TJ, 'export const latQuaMayChu = (coManKhach) => !!coManKhach;', 'export const latQuaMayChu = () => false;', 1)], r'✗ T12c ', 'GD'),
+  ('VS-Q2-GD-LAT-MANG-LA-LOI', [(TJ, "  if (!r?.loi) return 'tai_cho';\n", '', 1)], r'✗ T12d ', 'GD'),
+  ('VS-Q2-GD-LAT-KHONG-BAO-LAI', [(TJ, "  if (r?.loi?.code === 'KHONG_CON_GIO') return 'tai_cho_bao_lai';\n", '', 1)], r'✗ T12d ', 'GD'),
+  ('BV-Q2-GD-HOI-NHAN', [(TJ, "  return r?.kq ? 'nhan' : null;\n", '  return null;\n', 1)], r'✗ T12e ', 'GD'),
+  ('VS-Q2-GD-NHIP-CHAM', [(TJ, 'export const NHIP_HOI_VC_MS = 1500;', 'export const NHIP_HOI_VC_MS = 3000;', 1)], r'✗ T12f ', 'GD'),
+  ('BV-Q2-GD-CHON-LAI', [(BM, ' setVcLoi({}); setLanBaoGio((n) => n + 1); };', ' setVcLoi({}); };', 1)], r'✗ N8 ', 'GD'),
+  ('VS-Q2-CHOT-THEO-SONG', [(M, '  const S = boNhoChonVc.get(quayId);   // khoá theo bản ĐANG CÓ', '  const S = laySong(quayId);   // khoá theo bản ĐANG CÓ', 1)], r'✗ T15h '),
   ('BV-Q2-GD-CONG-TAC', [(CD, ", man_khach_chon_voucher: choChon ? '1' : '0' } });", " } });", 1)], r'✗ N7 ', 'GD'),
   ('VS-Q2-GD-CONG-TAC-MAC-DINH', [(CD, "s.man_khach_chon_voucher !== '0'", "s.man_khach_chon_voucher === '1'", 1)], r'✗ N7 ', 'GD'),
 ]
