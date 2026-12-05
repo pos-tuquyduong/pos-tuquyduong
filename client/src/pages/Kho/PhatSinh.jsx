@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ChonNguyenLieu from './ChonNguyenLieu';
-import { so, gio, maGuiMoi, raHien, SU_CO, luuCua, dongSo, dvMacDinh } from './chung';
+import { so, gio, maGuiMoi, raHien, SU_CO, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
 import { docSoLuong, soViet, chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
@@ -37,8 +37,8 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
   const theoKhoa = new Map(ds.map((m) => [m.id, m]));
   const daChon = Object.keys(chon).filter((k) => theoKhoa.has(k));
   const dvCua = (k) => dvc[k] || dvMacDinh(theoKhoa.get(k).don_vi_chon);
-  const luongLuu = (k) => luuCua(theoKhoa.get(k), chon[k], dvCua(k));   // chỉ để kiểm / xem trước — máy chủ tự đổi lại
-  const daDoc = (k) => docSoLuong(chon[k], theoKhoa.get(k), dvCua(k) || undefined);   // KHO-DON-VI-2: số + đơn vị đã hiểu (cùng phép dongSo)
+  // KHO-DON-VI-2: MỘT lần đọc mỗi ô (cùng phép dongSo) → .so (theo chip) · .so_hien · .so_luu — chỉ để kiểm / xem trước, máy chủ tự đổi lại
+  const daDoc = (k) => docSoLuong(chon[k], theoKhoa.get(k), dvCua(k) || undefined);
   const muc = daChon.map((k) => { const m = theoKhoa.get(k); return { lo_id: m.lo_id, nguyen_lieu_id: m.lo_id ? null : m.nguyen_lieu_id, san_pham_id: m.lo_id ? null : m.san_pham_id,
     ...dongSo(m, chon[k], dvCua(k), 'luong') }; });
   const gui = async () => {
@@ -78,15 +78,15 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
               {m.don_vi_chon?.length ? <ChonDonVi ds={m.don_vi_chon} value={dvCua(k)} onChange={(v) => setDvc({ ...dvc, [k]: v })} ten={m.ten}
                 themDuoc={quanLy} nguyenLieuId={m.nguyen_lieu_id} onThem={(x) => { setDs(ds.map((y) => (y.id === k ? { ...y, don_vi_chon: [...y.don_vi_chon, x] } : y))); setDvc({ ...dvc, [k]: x.don_vi }); }} /> : m.don_vi}</div>
           ); })}
-          <button className="btn btn-primary kho-nut-lon" disabled={!daChon.every((k) => luongLuu(k) > 0)} onClick={() => setBuoc(4)}>Xem phiếu</button>
+          <button className="btn btn-primary kho-nut-lon" disabled={!daChon.every((k) => daDoc(k).so_luu > 0)} onClick={() => setBuoc(4)}>Xem phiếu</button>
         </>
       )}
       {buoc === 4 && (
         <>
           <h4 className="kho-muc">4 · Xem phiếu trước khi gửi — {SU_CO[suCo]}</h4>
           {daChon.map((k) => { const m = theoKhoa.get(k); return (
-            <div key={k} className="kho-mon"><div className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}</span><b>{soViet(daDoc(k).so)} {dvCua(k) || m.don_vi}{dvCua(k) && dvCua(k) !== m.don_vi ? ` = ${so(raHien(luongLuu(k), m.he_so_doi))} ${m.don_vi}` : ''}</b></div>
-              {(m.mot_phan || []).map((n) => <div key={n.nguyen_lieu_id} className="kho-nho">· {n.ten}: {so(raHien(n.luong * raHien(luongLuu(k), m.he_so_doi), n.he_so_doi))} {n.don_vi}</div>)}
+            <div key={k} className="kho-mon"><div className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}</span><b>{soViet(daDoc(k).so)} {dvCua(k) || m.don_vi}{dvCua(k) && dvCua(k) !== m.don_vi ? ` = ${so(daDoc(k).so_hien)} ${m.don_vi}` : ''}</b></div>
+              {(m.mot_phan || []).map((n) => <div key={n.nguyen_lieu_id} className="kho-nho">· {n.ten}: {so(raHien(n.luong * daDoc(k).so_hien, n.he_so_doi))} {n.don_vi}</div>)}
             </div>
           ); })}
           <input className="input" placeholder={suCo === 'khac' ? 'Ghi rõ chuyện gì (bắt buộc)' : 'Ghi chú (nếu có)'} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)}

@@ -9,17 +9,17 @@ import { useEffect, useState } from 'react';
 import { Camera, Check, FileText, ShoppingCart } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
-import { so, gio, maGuiMoi, raHien, boDau, luuCua, dongSo, dvMacDinh } from './chung';
+import { so, gio, maGuiMoi, raHien, boDau, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
-import { soViet, chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { docSoLuong, soViet, chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb, mb } from './anh';
 
 const dongMoi = (n, datHien = null) => ({ nguyen_lieu_id: n.id, ten: n.ten, don_vi: n.don_vi, don_vi_luu: n.don_vi_luu, don_vi_hien: n.don_vi_hien, he_so_doi: n.he_so_doi, dat: datHien,
-  tick: datHien == null, nhan: datHien == null ? '' : soViet(datHien),   // KHO-DON-VI-2: số dạng Việt — String(1.125) = "1.125" sẽ bị đọc là 1.125 nghìn
+  tick: datHien == null, nhan: datHien == null ? '' : soViet(datHien),   // KHO-DON-VI-2: số dạng Việt — String(1.125) = "1.125" sẽ bị đọc là 1125 (chấm = ngăn nghìn)
   gia: '', han: '', don_vi_chon: n.don_vi_chon, dv: dvMacDinh(n.don_vi_chon) });
 /** KHO-DON-VI-1: số nhận theo đơn vị HIỆN (để so với số đặt) — chỉ để hiện, máy chủ tự đổi lại. */
-const nhanHien = (d) => luuCua(d, d.nhan, d.dv) / (d.he_so_doi || 1);
+const nhanHien = (d) => docSoLuong(d.nhan, d, d.don_vi_chon?.length ? d.dv : undefined).so_hien ?? NaN;   // KHO-DON-VI-2: một lần đọc (cùng phép dongSo); rỗng / lỗi → NaN
 
 export default function NhanHang({ moPhieu, quanLy = false }) {
   const [gy, setGy] = useState(null);
@@ -48,7 +48,7 @@ export default function NhanHang({ moPhieu, quanLy = false }) {
   const coLe = (id) => dong.some((d) => d.nguyen_lieu_id === id && d.dat == null);
   const chon = (n) => (coLe(n.id) ? setDong(dong.filter((d) => !(d.nguyen_lieu_id === n.id && d.dat == null))) : setDong([...dong, dongMoi(n)]));
   const gui = dong.filter((d) => d.tick);
-  const hopLe = gui.length && gui.every((d) => nhanHien(d) > 0);   // KHO-DON-VI-2: MỘT phép đọc (luuCua) — Number("1,5") = NaN
+  const hopLe = gui.length && gui.every((d) => nhanHien(d) > 0);   // KHO-DON-VI-2: MỘT phép đọc (docSoLuong) — Number("1,5") = NaN
   const chupAnh = async (e) => {
     const tep = e.target.files && e.target.files[0];
     e.target.value = '';

@@ -48,7 +48,7 @@ export function oCua(sp, dl) {
     // KHO-THE-1 C3: món mới mặc định Pha khi có đơn
     kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
-    // KHO-DON-VI-2 B4: lượng dạng Việt kèm đơn vị hiện ("1,234 g" — "1.234" sẽ bị đọc là một nghìn; cùng dạng ô hiện lại khi rời ô → không "thay đổi" oan)
+    // KHO-DON-VI-2 B4: lượng dạng Việt kèm đơn vị hiện ("1,234 g" — "1.234" sẽ bị đọc là 1234; cùng dạng ô hiện lại khi rời ô → không "thay đổi" oan)
     dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: oHien(soGon(d.luong_hien), d) } : { loai: 'sp', id: d.thanh_phan_id, so: soViet(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
