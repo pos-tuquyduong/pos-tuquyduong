@@ -65,7 +65,7 @@ const docPhien = (id) => queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id =
 // Phiên của đơn App (KH-MUA-1 nối qua pos_don_app.phien_id) — quầy KHÔNG xác nhận tay tạo lại đơn App khi tiền về muộn (chủ quán Q1b 05.11);
 // tiền về muộn: đơn chỉ thẻ / chỉ nạp máy tự chốt (KH-NAP-1), đơn khác vào tài khoản khách (xuLyTienVe).
 // KH-NAP-1: thân phiên chỉ có thẻ hạng hoặc gói nạp (không đồ uống, không gói trả trước) — vị từ tiền về muộn vẫn chốt đơn.
-const chiTheNap = (x) => { const d = JSON.parse(x.than || '{}'); return !d.items?.length && !d.package_buy && (!!d.membership_buy || d.goi_nap_id != null); };
+const chiTheNap = (x) => { const d = JSON.parse(x.than || '{}'); return !d.items?.length && !d.package_buy && (!!d.membership_buy || d.goi_nap_id != null || !!d.gift_card); };   // QUA-TANG-1: chỉ-gift như chỉ-nạp
 const laPhienApp = async (id) => !!(await queryOne('SELECT 1 AS co FROM pos_don_app WHERE phien_id = ?', [id]));
 const soHdCuaPhien = async (id) => {
   const s = await queryOne('SELECT kenh, so FROM pos_so_hoa_don WHERE phien_id = ?', [id]);
