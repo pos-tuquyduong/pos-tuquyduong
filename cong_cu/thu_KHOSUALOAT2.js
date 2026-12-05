@@ -113,7 +113,9 @@ async function chayMan(tep = 'SuaLoat.jsx', { hieuUng = false, voThem = {} } = {
     const the = (nhan) => tim((e) => e.type === 'input' && e.props['aria-label'] === nhan);
     return {
       cay: ve, the, tim,
-      go: (nhan, v) => the(nhan)?.onChange?.({ target: { value: v } }),
+      // KHO-DON-VI-2: ô số là thành phần OSoLuong (không dựng ra <input> ở khung này) — onChange(chữ gõ) nhận thẳng chữ
+      go: (nhan, v) => { const e = duyet(ve(), (x) => x.props['aria-label'] === nhan && (x.type === 'input' || typeof x.type === 'function'))[0];
+        return e?.type === 'input' ? e.props.onChange?.({ target: { value: v } }) : e?.props.onChange?.(v); },
       bam: (ten) => tim((e) => e.type === 'button' && chu(e.props.children).trim() === ten)?.onClick?.(),
       luu: async (lyDo) => { await tim((e) => typeof e.props.onLuu === 'function')?.onLuu(lyDo); ve(); },
       cho: () => new Promise((ok) => setTimeout(ok, 0)),
@@ -406,7 +408,7 @@ async function main() {
   k('V1b không quyền → KHÔNG ô gõ "Đang có", vẫn hiện chữ "3.000 g"', !/aria-label="Đang có /.test(hKhong) && /3\.000 g/.test(hKhong) && !hKhong.startsWith('LỖI'),
     hKhong.slice(0, 200));
   const oC = (hCo.match(/<input[^>]*aria-label="Đang có Đường phèn"[^>]*>/) || [''])[0];
-  k('V2 phiếu chờ: ô Đường phèn hiện SỐ MÁY CHỦ DÙNG 800 (g) + chữ "gồm phiếu chờ −200"', /value="800"/.test(oC) && /gồm phiếu chờ −200/.test(hCo), oC);
+  k('V2 phiếu chờ: ô Đường phèn hiện SỐ MÁY CHỦ DÙNG "800 g" (KHO-DON-VI-2: số kèm đơn vị hiện) + chữ "gồm phiếu chờ −200"', /value="800 g"/.test(oC) && /gồm phiếu chờ −200/.test(hCo), oC);
   const mg = ham('mayGhi');
   const mg2 = mg(kiem(true), { id: 2, he_so_doi: 0.001, ton_hien: 1000 }) || {}, mg1 = mg(kiem(false), { id: 1, he_so_doi: 0.001, ton_hien: 3000 }) || {};
   k('V2b mayGhi (một hàm cho ChinhTonTay + bảng): có ton_kiem → {so 800, cho −200}; không → ton_hien', gon(mg2.so) === 800 && gon(mg2.cho) === -200
@@ -481,8 +483,8 @@ async function main() {
     js(v9.het) === js([true, true]) && js((p9[1]?.thay_doi || []).map((x) => [x.id, x.gia_nhap?.moi])) === js([[1, 198000], [2, 44000]]), js(v9.het) + js(p9[1]) + (v9.loi || ''));
   k('V9b tick hết rồi bỏ một dòng → ô "Chọn tất cả" vẽ "một phần": checked false · aria-checked "mixed" · indeterminate (qua ref) true',
     js(v9.motPhan) === js([false, 'mixed', true]), js(v9.motPhan));
-  k('V10 gõ "Đang có" Táo 2000 (đơn vị hiện g) → màn gửi { so "2000", don_vi "g" } theo don_vi_chon (không gửi kg — lệch 1.000 lần)',
-    js(p9[0]?.chinh_ton) === js([{ nguyen_lieu_id: 1, so: '2000', don_vi: 'g' }]), js(p9[0]?.chinh_ton));
+  k('V10 gõ "Đang có" Táo 2000 (đơn vị hiện g) → màn gửi { so 2000 (số đã đọc — KHO-DON-VI-2), don_vi "g" } theo don_vi_chon (không gửi kg — lệch 1.000 lần)',
+    js(p9[0]?.chinh_ton) === js([{ nguyen_lieu_id: 1, so: 2000, don_vi: 'g' }]), js(p9[0]?.chinh_ton));
 
 
   // C1 — sắp theo tên
