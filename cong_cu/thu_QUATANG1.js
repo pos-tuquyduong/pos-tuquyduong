@@ -571,6 +571,50 @@ async function main() {
     k('K5 khách lẻ mua thẻ thường vẫn 200', la(kl, 200), moTa(kl));
   });
 
+  muc('[G] M2 / M5 giao diện quầy — phép tính thuần BanHang/tinh.js (giỏ gift) + phiếu in components/phieuGiftCard.js');
+  await chay('G', async () => {
+    const { pathToFileURL } = require('url');
+    const SRC = iMC > 0 ? path.join(MAY_CHU, '..', 'client', 'src') : path.join(GOC, 'client', 'src');
+    const T = await import(pathToFileURL(path.join(SRC, 'pages', 'BanHang', 'tinh.js')).href);
+    const P = await import(pathToFileURL(path.join(SRC, 'components', 'phieuGiftCard.js')).href);
+    const mgKm = { id: 7, ten: 'Gift 100k KM', khach_tra: 95000, vao_tk: 100000 }, mgTh = { id: 8, ten: 'Gift 50k', khach_tra: 50000, vao_tk: 50000 };
+    const kh = { phone: '0901234567', name: 'An' };
+    const mon = [{ key: 1, product_id: 5, product_name: 'Trà', unit_price: 25000, quantity: 1 }];
+    const g1 = T.chamGift(mon, kh, mgTh, 9);
+    k('M2 chạm mệnh giá khi giỏ có món → báo "Giỏ đang có món", giỏ không đổi', g1.loi === 'Giỏ đang có món — thu xong hoặc xoá giỏ rồi bán gift card' && !g1.gio, JSON.stringify(g1));
+    const g2 = T.chamGift([], null, mgKm, 9), g3 = T.chamGift([], null, mgTh, 9);
+    k('M2 thẻ khuyến mãi không có khách → báo chọn khách; thẻ thường khách lẻ → một dòng (Q3a)', /Thẻ khuyến mãi cần chọn khách/.test(g2.loi || '') && !g2.gio
+      && g3.gio?.length === 1 && g3.gio[0].gift_id === 8 && g3.gio[0].product_id === -3000008 && g3.gio[0].quantity === 1 && g3.gio[0].unit_price === 50000,
+    `${JSON.stringify(g2)} / ${JSON.stringify(g3)}`);
+    const g4 = T.chamGift(g3.gio, kh, mgTh, 10), g5 = T.chamGift(g4.gio, kh, mgKm, 11);
+    k('M2 chạm lại cùng mệnh giá → 2 thẻ; mệnh giá khác → THAY dòng (một mệnh giá một đơn), 1 thẻ', g4.gio?.length === 1 && g4.gio[0].quantity === 2
+      && g5.gio?.length === 1 && g5.gio[0].gift_id === 7 && g5.gio[0].quantity === 1 && g5.gio[0].khuyen_mai === true, `${JSON.stringify(g4.gio)} / ${JSON.stringify(g5.gio)}`);
+    const dong = (n) => [{ ...g3.gio[0], quantity: n }];
+    k('M2 − / +: 9 + 1 = 10 · 10 + 1 vẫn 10 (trần 10 thẻ) · 2 − 1 = 1 · 1 − 1 → bỏ dòng', T.doiSoGift(dong(9), 1)[0].quantity === 10 && T.doiSoGift(dong(10), 1)[0].quantity === 10
+      && T.doiSoGift(dong(2), -1)[0].quantity === 1 && T.doiSoGift(dong(1), -1).length === 0, JSON.stringify(T.doiSoGift(dong(10), 1)));
+    const than = T.thanTinhThu(dong(3), kh, 'GIAM10', { ma_bao_phi: 'x' }, ['VC1']);
+    k('M2 thân gửi máy chủ: ĐÚNG { customer_phone, customer_name, items: [], gift_card: { menh_gia_id, so_luong } } — không giá, không mã / voucher / giao',
+      bang(than, { customer_phone: kh.phone, customer_name: 'An', items: [], gift_card: { menh_gia_id: 8, so_luong: 3 } }), JSON.stringify(than));
+    const tg = T.tinhGio(dong(2), { hang: { usable: true, discount_percent: 10, special_discount_percent: 10 } });
+    k('M2 giỏ gift không nhận giảm hạng khi hiện giá (máy chủ cũng không giảm): 2 × 50.000 = 100.000', tg.tong === 100000 && tg.dong[0].giaHang === 50000, JSON.stringify(tg));
+    k('M2 đổi số thẻ → đổi khoá hỏi giá (máy chủ tính lại)', T.khoaTinh(dong(2), kh, '') !== T.khoaTinh(dong(3), kh, ''));
+    k('M2 giỏ gift là đơn riêng: chạm gói nạp / gói thẻ bị chặn; layDonRieng nhận ra', !!T.layDonRieng(dong(1)) && !!T.kiemTraNap(dong(1), kh)
+      && T.kiemTraThe(dong(1), kh, null, { cach_co: 'ban', name: 'Vàng' }) === 'Giỏ đang là gift card — thu xong hoặc xoá giỏ rồi mới bán thẻ' && !T.layDonRieng(mon));
+    const bh = fs.readFileSync(path.join(SRC, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
+    const tt = fs.readFileSync(path.join(SRC, 'pages', 'BanHang', 'ThuTien.jsx'), 'utf8');
+    k('M2 màn Bán hàng: tab Gift card chỉ khi có mệnh giá bật (GET /gift-card/menh-gia); giỏ gift ẩn ô mã, voucher, giao; nút trừ tài khoản mờ với lý do gift',
+      /api\.get\('\/gift-card\/menh-gia'\)/.test(bh) && /\{dsGift\.length > 0 && <button[^\n]*NHOM_GIFT/.test(bh) && /nhom === NHOM_GIFT && dsGift\.map/.test(bh)
+      && /\{!donRieng && <ChipVoucher/.test(bh) && /\{!donRieng && <KhungGiao/.test(bh) && /chiTienThat = laNap \|\| laThe \|\| laGift/.test(bh)
+      && /laGift \? KHONG_TRU_GIFT : lyDoKhongTru/.test(tt) && T.KHONG_TRU_GIFT === 'Gift card chỉ trả tiền mặt hoặc chuyển khoản');
+    const the = { ma_the: 'ABCD-EFGH-JKMN', vao_tk: 100000, het_han_nhap: '2027-12-05T10:00:00', lan_in: 1, link_qr: 'https://tuquyduong.com/nhanqua?ma=ABCDEFGHJKMN' };
+    const to1 = P.toGiftCard(the, 'Tứ <b>Quý</b>'), to2 = P.toGiftCard({ ...the, lan_in: 2 }, 'Q');
+    k('M5 phiếu: mã đầy đủ, "100.000đ", hạn 05/12/2027, có QR (svg), tên quán thoát HTML; lần 1 KHÔNG có "IN LẠI"; lần 2 có "IN LẠI · LẦN 2"',
+      to1.includes('ABCD-EFGH-JKMN') && to1.includes('100.000đ') && to1.includes('05/12/2027') && /<svg[^>]*viewBox/.test(to1) && to1.includes('Tứ &lt;b&gt;Quý&lt;/b&gt;')
+      && !to1.includes('IN LẠI') && to2.includes('IN LẠI · LẦN 2'), to1.slice(0, 120));
+    const qrLink = P.toGiftCard(the, 'Q'), qrMa = P.toGiftCard({ ...the, link_qr: 'ABCDEFGHJKMN' }, 'Q');
+    k('M5 QR mã hoá đúng link_qr máy chủ trả (link …/nhanqua?ma=<mã> khác QR mã trần)', qrLink !== qrMa);
+  });
+
   noiLai();
   console.log(`\nQUA-TANG-1: ${dat} đạt · ${hong} hỏng · tổng ${dat + hong} ca`);
   sv.close(); svGia.close();
