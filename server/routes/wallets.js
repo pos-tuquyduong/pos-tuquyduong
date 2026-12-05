@@ -293,7 +293,7 @@ router.get('/:phone/transactions', authenticate, async (req, res) => {
  * trong ví: cộng vào là ví được cộng khống. Loại MỚI mặc định KHÔNG tính —
  * muốn tính phải thêm vào đây, có chủ quán duyệt.
  */
-const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han'];   // VI-QUA-1 (B1): hai loại quà
+const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card'];   // VI-QUA-1 (B1): hai loại quà · QUA-TANG-1: nhập gift card
 const DK_LOAI_VI = `type IN (${LOAI_TINH_VAO_VI.map(() => '?').join(', ')})`;
 
 /**
