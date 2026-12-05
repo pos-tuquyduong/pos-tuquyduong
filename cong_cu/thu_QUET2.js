@@ -192,7 +192,8 @@ async function main() {
   const h5 = await hoiChon(), t5 = await tt();
   const theV2 = (cv(t5).the || []).find((t) => t.id === ID.V2) || {};
   k('T5 voucher % thứ hai → máy chủ BỎ chọn ở nguồn chung + lý do (quầy và màn khách cùng thấy)',
-    la(l5, 200) && tapBang(h5.j.chon, [V1, V3]) && typeof (h5.j.loi || {})[V2] === 'string' && theV2.chon === false && typeof theV2.loi === 'string' && theV2.loi.length > 0,
+    la(l5, 200) && tapBang(h5.j.chon, [V1, V3]) && typeof (h5.j.ly_do || {})[V2] === 'string' && theV2.chon === false && typeof theV2.loi === 'string' && theV2.loi.length > 0
+      && !coMa(t5.tho),
     `${JSON.stringify(h5.j)} ${JSON.stringify(theV2)}`);
   const tinh = await goi('POST', '/orders/tinh-thu', than(SDT_A, [V1, V3]), tkNv);
   const soVc = ((tinh.j.chiTiet || tinh.j).vouchers || tinh.j.vouchers || []).map((v) => v.so_tien).filter((x) => x > 0).sort();
