@@ -4,7 +4,7 @@
 // CK-NOIDUNG-1 (chủ quán Q1a 05.11): dòng CK "tiền về muộn" của phiên QUẦY có nút "Xác nhận tay → tạo đơn" (quyền xac_nhan_ck_tay + lý do) —
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
 import { useState, useEffect } from 'react';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
@@ -233,6 +233,18 @@ export default function DoiSoat() {
               {t.giao.don_huy.length > 0 && (
                 <div style={{ fontSize: '0.85rem' }}>Đơn giao huỷ: {t.giao.don_huy.map((d) => `${d.code}${d.do_da_pha === 'bo_di' ? ' (đồ bỏ đi — ghi hàng hỏng)' : d.do_da_pha === 'dung_lai' ? ' (đồ dùng lại)' : ''}${d.phi_huy ? ` · phí huỷ ${dong(d.phi_huy)}` : ''}`).join(' · ')}</div>
               )}
+            </div>
+          )}
+
+          {t?.gift_card && (t.gift_card.ban.so_the + t.gift_card.da_nhap.so_the + t.gift_card.chua_nhap.so_the + t.gift_card.het_han.so_the + t.gift_card.da_huy.so_the > 0) && (
+            <div className="card mb-1">   {/* QUA-TANG-1 · M4: gift card của kỳ — số do máy chủ tính (utils/giftCard.js soLieu) */}
+              <b><Gift className="ic" size="1em" /> Gift card</b>
+              <div>Bán: {t.gift_card.ban.so_the} thẻ · tiền thu <b>{dong(t.gift_card.ban.khach_tra)}</b></div>
+              <div>Đã nhập (tiền vào tài khoản khách): {t.gift_card.da_nhap.so_the} thẻ · {dong(t.gift_card.da_nhap.vao_tk)}</div>
+              <div>Chưa nhập — quán còn nợ: {t.gift_card.chua_nhap.so_the} thẻ · <b>{dong(t.gift_card.chua_nhap.vao_tk)}</b> vào tài khoản (khách đã trả {dong(t.gift_card.chua_nhap.khach_tra)})</div>
+              <div>Hết hạn không nhập: {t.gift_card.het_han.so_the} thẻ · {dong(t.gift_card.het_han.vao_tk)}</div>
+              <div>Đã huỷ (tiền phải hoàn tay): {t.gift_card.da_huy.so_the} thẻ · <b>{dong(t.gift_card.da_huy.khach_tra)}</b></div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Đối chiếu (theo "vào tài khoản"): chưa nhập đầu kỳ + bán − đã nhập − hết hạn − huỷ = chưa nhập cuối kỳ.</div>
             </div>
           )}
 
