@@ -31,6 +31,8 @@ Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổn
 
 SỐ CA cong_cu/thu_QUATANG1.js: 118
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
+SỐ CA cong_cu/thu_DOISOAT1.js: 136
+SỐ CA cong_cu/thu_NDAPI1.js: 90
 
 ═══ 3. Vòng sửa 1 (sau soát độc lập vòng 1, 05.12) — cùng bài cong_cu/thu_QUATANG1.js, thêm 8 ca "(soát vòng 1)" + sửa 3 ca ═══
 Bản TRƯỚC vòng sửa (git archive 16643a69 → <nháp>/truoc_v1, --may-chu …/server):
@@ -94,4 +96,15 @@ Bản trước vòng 4 (<nháp>/truoc_v4, dcba9e28):
   Dòng tổng: QUA-TANG-1: 108 đạt · 10 hỏng · tổng 118 ca
 Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 118 đạt · 0 hỏng · tổng 118 ca
 Gốc (<nháp>/goc1, chạy lại): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca
+
+═══ 7. Hai bài cũ SỬA (cổng chạy lần 1 báo A11 / A16 — LUAT §6.7–6.9) ═══
+cong_cu/thu_NDAPI1.js — danh sách trắng dòng index.js so BẰNG: 26 → 27 (thêm dòng gắn /api/pos/gift-card) — LUAT §6.7.
+  Gốc (git archive 7ab8ad29^ → <nháp>/goc2; chạy từ kho thật: node cong_cu/thu_NDAPI1.js --goc <nháp>/goc2):
+    ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng …  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 26
+    Dòng tổng: 89 đạt · 1 hỏng      ·   HEAD: 90 đạt · 0 hỏng
+cong_cu/thu_DOISOAT1.js — trần số câu SQL H2: 52 → 53 (tongHop thêm MỘT câu cố định giftCard.soLieu — D1).
+  §6.9: chạy BẢN GỐC của bài (7ab8ad29^) trên code mới (<nháp>/dsmoi = git archive HEAD + bài gốc):
+    ✗ H2 cùng dữ liệu, 3000 dòng lệch I8: … số câu SQL ≤ 68  — HTTP 200 · 0.13 s · 69 câu · 3000 đỏ   → 134 đạt · 1 hỏng → bài SỬA thường (§6.8), không phải "Bài thử cũ sửa"
+  Bản mới vẫn xanh trên gốc (trần nới) → thêm ca đỏ trên gốc: "F3 (QUA-TANG-1 D1) tổng hợp tháng có khối gift_card … khop_* đều true".
+  Gốc (<nháp>/goc2, cd vào bản sao): ✗ F3 (QUA-TANG-1 D1) tổng hợp tháng có khối gift_card …  → 135 đạt · 1 hỏng   ·   HEAD: 136 đạt · 0 hỏng
 

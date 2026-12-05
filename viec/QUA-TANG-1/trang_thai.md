@@ -612,3 +612,11 @@ Nghiệm thu — đếm từng mục:
 7. BỎ — thu_HOPDONG_KH đọc mã từ kết quả đơn, bị bỏ sót khi bỏ trường; `npm test` bắt ngay (bộ kiểm chạy bài thật) và K4 hiện có đã dặn "grep khắp nơi" — không cần luật mới.
 8. BỎ — người gác chặn 4 lệnh (cd giữa lệnh `B-CD-VITRI`, cú pháp `$'…'` / heredoc + chạy script `B-PHANTICH`, `git add` thư mục `GIT-ADD`): luật đã có, máy viết sai;
    làm lại đúng dạng ngay. Không có bài học mới.
+
+## Cổng chạy (`node tu_chay/cong.js chay . 7ab8ad29^ HEAD viec/QUA-TANG-1`)
+Lần 1 (HEAD ce4a995e):
+✗ [A11] bài thử `cong_cu/thu_DOISOAT1.js` XANH trên code gốc — bài thử vô giá trị (K3), phải đỏ trước khi vá
+✗ [A16] viec/QUA-TANG-1/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_NDAPI1.js: <N>"
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+Xử lý (LUAT §6.7–6.9, không hỏi): chạy bản GỐC thu_DOISOAT1 trên code mới → ĐỎ (69 câu > trần 68) → bài sửa thường; thêm ca F3 (QUA-TANG-1 D1) đỏ trên gốc;
+ghi `SỐ CA` cho thu_DOISOAT1 (136) và thu_NDAPI1 (90) + bằng chứng đỏ trên gốc (bang_chung_do.txt mục 7).
