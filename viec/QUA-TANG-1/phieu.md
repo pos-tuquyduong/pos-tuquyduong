@@ -69,6 +69,8 @@ Kế hoạch phải có mục **"Màn mới"** mô tả từng màn (ô, nút, c
 - HOP_DONG_API_KH.md
 - cong_cu/thu_*.js
 - cong_cu/gia_lap/**
+- cong_cu/gia_lap/bat_bien.js
+- cong_cu/gia_lap/kich_ban.js
 - kiem_tra_truoc_khi_giao.js
 
 ## Ngân sách
