@@ -138,7 +138,7 @@ async function main() {
   ca('S6 Cài đặt hoá đơn: có ô rộng / cao / khe của tem, gọi kiemKhoTem trước khi lưu, hết KHO_TEM', /kiemKhoTem/.test(caiDat) && /KHO_TEM_HAN/.test(caiDat) && !/\bKHO_TEM\b/.test(caiDat), [/kiemKhoTem/.test(caiDat), /KHO_TEM_HAN/.test(caiDat), /\bKHO_TEM\b/.test(caiDat)]);
   const tramInJsx = doc('client', 'src', 'pages', 'TramIn', 'index.jsx');
   ca('S7 màn Trạm in: có dòng chỉ xem "sửa ở Cài đặt hoá đơn", KHÔNG có ô nhập khổ tem (một chỗ sửa duy nhất)',
-    /Khổ tem:/.test(tramInJsx) && /sửa ở Cài đặt hoá đơn/.test(tramInJsx) && !/KHO_TEM_HAN|kiemKhoTem|type="number"/.test(tramInJsx));
+    /Khổ tem:/.test(tramInJsx) && /sửa ở <Link to="\/invoice-settings">Cài đặt hoá đơn<\/Link>/.test(tramInJsx) && !/KHO_TEM_HAN|kiemKhoTem|type="number"/.test(tramInJsx));
   ca('S8 inPhieu.js không còn xuất KHO_TEM (danh sách khổ tem cố định)', !/export const KHO_TEM\b/.test(doc('client', 'src', 'utils', 'inPhieu.js')));
 }
 
