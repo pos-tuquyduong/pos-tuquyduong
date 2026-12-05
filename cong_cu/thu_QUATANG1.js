@@ -243,7 +243,8 @@ async function main() {
       don: { customer_phone: kA.sdt, items: [], gift_card: { menh_gia_id: THUONG, so_luong: 1 } } }, tkChu);
     k('B1 trả bằng tài khoản: đơn trừ ví (taoDonGoc) · phiên tai_khoan · QR + trừ tài khoản → 400 GIFT_TRA_TIEN_THAT', tv.status === 400 && tv.body?.code === 'GIFT_TRA_TIEN_THAT'
       && la(ptk, 400, 'GIFT_TRA_TIEN_THAT') && la(pqv, 400, 'GIFT_TRA_TIEN_THAT'), `${tv.status} ${tv.body?.code} / ${moTa(ptk)} / ${moTa(pqv)}`);
-    k('B1 mọi 4xx ở trên: không thẻ nào được ghi', (await so('SELECT COUNT(*) AS n FROM pos_gift_card')) === truoc, `${truoc}`);
+    k('B1 mọi 4xx ở trên: không thẻ nào được ghi (bảng thẻ phải có — chưa có bảng không tính là "không ghi")', truoc >= 0
+      && (await so('SELECT COUNT(*) AS n FROM pos_gift_card')) === truoc, `${truoc}`);
     // B1 QR ở quầy: phiên payos (giuCho.taoPhien mang trường gift_card) → tiền về → đơn + mã
     const kq = await khach();
     const pq = await goi('POST', '/pos/thanh-toan/phien', { cach: 'payos', don: { customer_phone: kq.sdt, items: [], gift_card: { menh_gia_id: THUONG, so_luong: 1 } } }, tkChu);
