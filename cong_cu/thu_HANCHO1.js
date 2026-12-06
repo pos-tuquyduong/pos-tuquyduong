@@ -223,6 +223,7 @@ async function main() {
   muc('[K8] Route thật: xuất toàn bộ + khôi phục khi từng câu chậm (cả lượt > hạn) → phải KHÔNG bị chặn');
   const goiTep = (duong, them = {}) => fetch(`http://127.0.0.1:${cong}${duong}`, { ...them, headers: { Authorization: 'Bearer ' + tk } })
     .then(async (r) => ({ status: r.status, kieu: r.headers.get('content-type') || '', buf: Buffer.from(await r.arrayBuffer()) }));
+  try {   // kho còn khoá (đột biến giao dịch không đóng) → ca K8 ĐỎ, bài không sập
   await db.run("DELETE FROM pos_settings WHERE key = 'thu_hc1_k5'");   // ảnh 200 KB của K5 vượt ô Excel 32.767 ký tự → /export-all 500 (Phát hiện, ngoài Phạm vi)
   const BANG_CHAM = /^\s*SELECT[\s\S]*FROM (pos_settings|pos_products|pos_customers|pos_users)\b/i;
   datLai((sql) => (BANG_CHAM.test(sql) ? Math.round(0.6 * HAN.DOC_MS) : undefined));
@@ -249,6 +250,7 @@ async function main() {
       k8b.kq?.status === 200 && than.success === true && chamGhi >= 4 && k8b.ms > HAN.GHI_MS && sau === truoc,
       k8b.treo ? mo(k8b) : `${k8b.kq?.status} ${J(than).slice(0, 160)} · ${chamGhi} câu chậm · ${k8b.ms} ms · ${truoc} → ${sau} dòng`);
   } else k('K8b POST /restore → 200 (cần tệp của K8a)', false, 'K8a không ra tệp');
+  } catch (e) { k('K8 xuất / khôi phục chạy hết, không ném', false, `${e.code || ''} ${e.message}`); }
   datLai(() => undefined);
   sv.close();
 
