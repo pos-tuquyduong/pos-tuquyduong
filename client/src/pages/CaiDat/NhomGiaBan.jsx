@@ -103,7 +103,7 @@ export default function NhomGiaBan() {
             <th>Giá bán (VND)</th>
             <th>
               Áp dụng cho
-              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>bấm để bật hoặc tắt</div>
+              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>{duocNhom ? 'bấm để bật hoặc tắt' : 'Voucher KH mới: cần thêm quyền "Cài đặt quán"'}</div>
             </th>
             <th>Trạng thái</th>
             <th>Thông tin món</th>

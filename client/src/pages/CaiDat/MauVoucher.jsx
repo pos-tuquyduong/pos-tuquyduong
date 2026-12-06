@@ -80,7 +80,7 @@ export default function MauVoucher() {
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Ticket className="ic" size="1em" /> Mẫu voucher</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Mỗi lần phát, máy sinh một mã riêng từ mẫu (hạn tính từ lúc phát). Voucher không giảm thẻ hạng, gói trả trước, nạp tiền. Sửa mẫu không đổi voucher đã
-        phát.{duocSua ? '' : ' Bạn chỉ xem được — cần quyền "Khuyến mãi" để sửa.'}
+        phát.{duocSua ? '' : ' Bạn chỉ xem được — cần quyền "Khuyến mãi" để sửa.'}{duocSua && !duocLuuCaiDat ? ' Hai ô dưới cần thêm quyền "Cài đặt quán" để lưu.' : ''}
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.75rem', flexWrap: 'wrap' }}>
         <label htmlFor="voucher-toi-da">Tối đa voucher mỗi đơn (1–10, chưa tính mã khuyến mãi chung):</label>
