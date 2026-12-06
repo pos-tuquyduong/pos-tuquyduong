@@ -17,11 +17,12 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
   `orders.js` KHÔNG đổi (truKhoDon tự đọc công tắc; huyPhieuBan đi theo phiếu của đơn).
 - Giao diện (6af7fe77): `CaiDat/BanKhongKiemKho.jsx` (dải vàng `DaiBanKhongKiem` + thẻ bật / tắt, hỏi lại khi bật), gắn ở `BanHang/BanHangMoi.jsx` (đầu cột món) và
   `Kho/index.jsx` (đầu trang + thẻ ở Thiết lập › Cài đặt kho, nút chỉ chủ quán); `index.css` một lớp; build `client/dist`; đăng ký bài ở `kiem_tra_truoc_khi_giao.js`.
-- Ngân sách (đo lại sau vòng sửa 1, `git diff --numstat 911541f4^ HEAD`): máy chủ +27 / −8 (banHang 16/5, settings 6/1, products 1/1, giuCho 1/1);
-  giao diện +65 (BanKhongKiemKho.jsx 57, BanHangMoi 2, Kho/index 3, index.css 3) — ~92 dòng thêm, vượt ~80 khoảng 15% (câu dặn + chung trạng thái).
-  Bài thử 375 dòng (ngân sách ~250, vượt 50%): phần dựng component thật + hook giả ~55 dòng, dữ liệu / giả lập máy chủ ~90 dòng, ca soát vòng 1.
+- Ngân sách (đo lại sau vòng sửa 2, `git diff --numstat 911541f4^ HEAD -- server client/src`, cộng từng cột): máy chủ thêm 16 + 1 + 6 + 1 = **24**
+  (banHang 16/−5, products 1/−1, settings 6/−1, giuCho 1/−1); giao diện thêm 3 + 2 + 58 + 3 = **66** (index.css, BanHangMoi, BanKhongKiemKho.jsx, Kho/index)
+  → **90** dòng thêm, ngân sách ~80, vượt ~12% (câu dặn, chung trạng thái, trạng thái "chưa đọc được"). Bài thử **398** dòng (`wc -l`), ngân sách ~250,
+  vượt ~60%: dựng component thật + hook giả ~55 dòng, dữ liệu / giả lập máy chủ ~90 dòng, ca của hai vòng soát (T02c, T13, T25–T27).
 
-## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 55 đạt · 0 hỏng; 30/30 BẮT)
+## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 59 đạt · 0 hỏng; 33/33 BẮT)
 | Chỗ vá | Đột biến |
 |---|---|
 | dangBanKhongKiem — giá trị mặc định / chỉ '1' | VS-mac-dinh-bat, VS-doc-truthy |
@@ -32,6 +33,8 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
 | truKhoDon | BV-tru-kho-bo-cong-tac, VS-tru-kho-chi-bo-chan, VS-tru-kho-dau-sai |
 | câu dặn dưới công tắc (cách 1) | BV-bo-cau-dan, VS-cau-dan-sai |
 | dải + thẻ chung một trạng thái (vòng sửa 1) | VS-hai-trang-thai |
+| thẻ: lỗi PUT, trạng thái chưa biết (vòng sửa 2) | VS-nuot-loi-put, VS-mac-dinh-tat |
+| xoá đơn đi theo phiếu (orders.js không vá — canh đường song song) | VS-xoa-theo-cong-tac |
 | giao diện | BV-dai-luon-an, VS-dai-doc-truthy, VS-sai-khoa, BV-bo-hoi-lai, VS-hoi-ca-khi-tat, VS-gui-dao-gia-tri, VS-nut-cho-moi-nguoi, BV-dai-ban-hang, BV-dai-kho, BV-the-kho, VS-the-quan-ly-co-nut |
 
 ## Câu hỏi
@@ -47,7 +50,11 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
 ## Phát hiện
 - Dấu "đơn bán lúc bật" chỉ là `truKhoDon` trả `{ bo_qua_kho: true }` (không lưu thêm cột — đổi cấu trúc thì phải hỏi). Dữ liệu còn lại: đơn có món thật mà không có phiếu
   `ban_hang`; nhưng đơn trước KHO-3a cũng vậy → muốn tra chính xác đơn nào bán lúc bật thì cần một cột / ghi chú riêng (việc sau nếu chủ quán cần).
-- Khi bật: Kho › Món & công thức › trạng thái bán (kho/mon.js:336–344, ngoài Phạm vi) nói "đang bán" kèm lý do "công thức chưa có nguyên liệu" — đúng thực tế lúc bật.
+- (sửa ở vòng sửa 2 — câu cũ sai) Khi bật: màn sửa món Kho › Món & công thức MẤT dòng nhắc đỏ "Chưa bán được: công thức chưa có nguyên liệu / chưa chọn
+  cách làm": kho/mon.js:336 trangThaiBan lấy dòng từ menuQuay() (products.js layMenuQuay — có theoCongTac) → sellable / ban_duoc = true, và
+  client/src/pages/Kho/SanPham.jsx:47-48 chỉ vẽ ly_do khi !ban_duoc → chỉ thấy xanh "Đang bán ở quầy". Lời nhắc món chưa công thức vẫn còn ở Kho › Việc hôm nay /
+  món chưa sẵn sàng (monChuaSan — ca T08) và Pha chế. Sửa cần đổi kho/mon.js hoặc SanPham.jsx (ngoài Phạm vi) — đề xuất việc sau: trangThaiBan gọi tonMenu KHÔNG
+  theo công tắc cho phần lý do, hoặc SanPham.jsx hiện ly_do cả khi ban_duoc.
   Danh sách món của Quảng cáo trên App (quang-cao.js:104) cũng thấy món chưa công thức (cùng hàm menu). Không sửa.
 - Nhãn góc thẻ món ở quầy khi bật là "Pha ngay" cho mọi món (BanHang/tinh.js:109 đọc khong_quan_kho) — đúng dạng phiếu A2 quy định.
 
@@ -123,13 +130,16 @@ BÀI HỌC:
 - Kết quả: thu_BANTHU1 gốc 18 đạt · 21 hỏng · 39 ca; HEAD 5a729ec2 55 đạt · 0 hỏng. Đột biến 30/30 BẮT (đối chứng 55/0). `npm test -- --day-du`: PASS 183 · FAIL 0 ·
   CẢNH BÁO 1 (cũ, packages.js:196); dist KHỚP src.
 - Nghi ngờ của người soát — xử lý: (a) tonMenu đọc docKhaNang trước khi xét công tắc: chỉ tốn khi BẬT (công tắc tạm), kết quả đúng — giữ, để code một đường;
-  (b) đọc cả GET /settings mỗi 60 s: GET /settings/:key trả 404 khi chưa có khoá → mỗi phút một lỗi trong console lúc tắt — giữ GET /settings; (c)–(e) ghi CHƯA KIỂM / Phát hiện dưới.
+  (b) đọc cả GET /settings mỗi 60 s: GET /settings/:key trả 404 khi khoá CHƯA từng được ghi (quán chưa bao giờ bật) → lỗi mỗi phút trong console tới lần
+  bật / tắt đầu tiên (sửa câu theo soát vòng 2 (d)) — giữ GET /settings; (c)–(e) ghi CHƯA KIỂM / Phát hiện dưới.
 
 ## CHƯA KIỂM
 - Phiên chờ trả tạo lúc BẬT, tiền về sau khi TẮT → lưới hoàn tiền KHO-3a (thanh-toan.js:143 / :266) — chủ quán chọn cách 1, không có ca chạy thật.
 - Phiên 'cho' tạo lúc BẬT với món VƯỢT tồn, sau khi TẮT vẫn tính là phần đang giữ (banHang.js docKhaNang) → menu hiện 0 / HET_HANG đơn khác tới khi phiên hết hạn
   (≤ 10 phút). Câu dặn "Tắt khi không có khách đang chờ quét QR" phủ ca này.
 - Hai người cùng bấm công tắc / đua đơn đúng lúc đổi công tắc: không thử (công tắc không ghi tiền).
+- Đua đọc / ghi ở giao diện (soát vòng 2 (c)): lượt GET gửi TRƯỚC lệnh PUT mà về SAU có thể kéo thẻ / dải về giá trị cũ tới lượt đọc kế (≤ 60 s).
+  Chưa dựng được ca tất định. Máy chủ luôn đúng theo khoá đã ghi.
 - Giao diện thật trên điện thoại / máy tính bảng, Turso thật, App tuquyduong.com (kho APP-KH đọc `con_hang`): không thử được ở đây.
 
 ## Thử tay (chủ quán — A6)
@@ -210,3 +220,15 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1 / K4, KHUON_LOI): Đổi hàm menu dùng chung (layMenuQuay / menuQuay) thì grep mọi chỗ gọi, KỂ CẢ màn quản trị đọc `sellable` / `ban_duoc`. Câu Phát hiện về "màn X hiện gì" phải dẫn dòng vẽ của màn đó (component), không suy từ JSON máy chủ trả.
 - NGUYÊN TẮC: Một hiển thị trạng thái mà chưa đọc được thì để "chưa biết" (null), không mặc định "tắt". Lời nhắc an toàn không được im lặng khi lỗi mạng.
 ```
+
+## Vòng sửa 2 (theo soát vòng 2 — lỗi nhẹ, không đụng tiền / bảo mật)
+- Lỗi 1 (K1): dòng "Ngân sách" đo lại và cộng từng cột (24 + 66 = 90; bài thử 398).
+- Lỗi 2 (K1 / K4): sửa câu Phát hiện về màn sửa món (dẫn SanPham.jsx:47-48 + mon.js:336), nêu rõ chỗ mất lời nhắc + đề xuất việc sau (ngoài Phạm vi, không sửa).
+- Lỗi 3 (K3): ca T26 "PUT bị từ chối → thẻ vẫn nút Bật, dải không hiện, không baoXong, có baoLoiTu" + đột biến VS-nuot-loi-put (đúng đột biến người soát thấy SỐNG) → BẮT.
+- Nghi ngờ (a) (K4): ca T13 ×2 — xoá đơn tạo lúc TẮT, xoá lúc BẬT → trả kho; tạo lúc BẬT, xoá lúc TẮT → 200, kho không đổi. Đột biến VS-xoa-theo-cong-tac
+  (orders.js — đường xoá rẽ theo công tắc, đúng đột biến người soát thấy SỐNG) → BẮT. orders.js không đổi.
+- Nghi ngờ (b): trạng thái khởi đầu `null` = chưa đọc được → thẻ "Chưa đọc được trạng thái công tắc — tải lại trang để thử lại.", không nút, không nói
+  "Đang tắt"; dải ẩn. Ca T27 đỏ trên 3c2da3c0 (58 đạt · 1 hỏng) → xanh; đột biến VS-mac-dinh-tat BẮT. Neo VS-nut-cho-moi-nguoi đổi theo dòng mới.
+- Nghi ngờ (c): ghi CHƯA KIỂM. (d): sửa câu. (e), (f): giữ như đã ghi.
+- Kết quả: thu_BANTHU1 gốc 911541f 19 đạt · 22 hỏng · 41 ca; HEAD eab87e42 59 đạt · 0 hỏng. Đột biến 33/33 BẮT (đối chứng 59/0).
+  `npm test -- --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1 (cũ); dist KHỚP src.

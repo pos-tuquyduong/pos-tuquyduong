@@ -43,4 +43,11 @@ Lệnh: node cong_cu/thu_BANTHU1.js   (thoát 1)
   Trên HEAD trước khi sửa code vòng 1 (2cde1715): ✗ T25 cùng màn: bấm Bật ở thẻ → dải hiện ngay; bấm Tắt → dải ẩn ngay  — [null,null,null] — 54 đạt · 1 hỏng · 55 ca.
   Sau vá vòng 1 (HEAD 5a729ec2): BAN-THU-1: 55 đạt · 0 hỏng · tổng 55 ca. Đột biến: đối chứng 55 đạt · 0 hỏng; 30/30 BẮT (thêm VS-cong-chi-chan-bat, VS-hai-trang-thai).
 
-SỐ CA cong_cu/thu_BANTHU1.js: 55
+  Vòng sửa 2 (soát vòng 2: thêm T13 ×2 xoá đơn chéo, T26 PUT lỗi, T27 chưa đọc được) — bản bài HIỆN TẠI (commit 3c2da3c0) chạy LẠI trên cây gốc 911541f:
+  21 dòng ✗ như trên + ✗ T13 đơn bán lúc BẬT, XOÁ lúc TẮT → 200, kho không đổi  — HTTP 200 — BAN-THU-1: 19 đạt · 22 hỏng · tổng 41 ca (thoát 1).
+  Trên HEAD trước khi sửa code vòng 2 (3c2da3c0): ✗ T27 đọc công tắc lỗi → thẻ "Chưa đọc được", không nút, không nói "Đang tắt"  — … Đang tắt: bán theo kho như thường … Bật
+  — 58 đạt · 1 hỏng · 59 ca.
+  Sau vá vòng 2 (HEAD eab87e42): BAN-THU-1: 59 đạt · 0 hỏng · tổng 59 ca. Đột biến: đối chứng 59 đạt · 0 hỏng; 33/33 BẮT (thêm VS-nuot-loi-put, VS-mac-dinh-tat,
+  VS-xoa-theo-cong-tac).
+
+SỐ CA cong_cu/thu_BANTHU1.js: 59
