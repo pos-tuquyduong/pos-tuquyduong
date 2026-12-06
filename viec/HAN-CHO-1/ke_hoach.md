@@ -160,6 +160,7 @@ Hôm nay **mọi** màn đều có thể quay mãi khi máy chủ treo (không h
 ## 6. A5 — phép kiểm khoá (chỉ THÊM vào `kiem_tra_truoc_khi_giao.js`)
 - (a) `server/database.js`: `createClient(` chỉ xuất hiện dạng `bocHan(createClient(` (2 chỗ); hàm `bocHan` có `coHan`. Phá thử: một
   `createClient(` không bọc → ĐỎ.
+  _(Sau khi làm — soát lần 4: tên thật là `taoKetNoi` + lối `db` (`coHan`), không có hàm `bocHan`; C2 canh `ketNoi.execute/transaction/batch…` ngoài lối `db` và `getDb(` ngoài database.js.)_
 - (b) C1 đã có đếm `fetch(` trần → hạ `NGUONG_FETCH` về 0 (được phép). Thêm: trong `api.js` đúng MỘT `fetch(` và nằm trong `goiFetch` có
   `signal` + `setTimeout`. Phá thử: `fetch(` thứ hai trong api.js → ĐỎ.
 - (c) bài thử `cong_cu/thu_HANCHO1.js` (khuôn `thu_DOISOATNHANH.js` + `thu_GIAO3.js`: libsql thật trên kho tạm, bọc `execute` cho "không bao giờ
@@ -230,4 +231,5 @@ kiem_tra ~30, tầng 2 fetch riêng ~10) ≈ 230 + thử ~380 (máy chủ Hrana 
 ## 11. A7 — đề xuất khuôn lỗi (chat ghi, máy không sửa `KHUON_LOI.md`)
 > **K9 · Lời gọi không có hạn chờ.** Đã gây: 05.12 ô `store_logo` đọc không trả lời → POST /logo, Cài đặt hoá đơn, trạm in đứng mãi (libsql và
 > fetch đều không tự đặt hạn). Dấu hiệu: `await` một thứ ngoài tiến trình (kho, máy chủ, cổng) mà không thấy con số ms nào. Chặn: hạn đặt ở CỬA
-> DUY NHẤT (`bocHan` / `goiFetch`), phép kiểm C1 + phép tĩnh database.js; hạn câu GHI không gửi lại; đổi hạn phải có ca "luồng dài phải KHÔNG bị chặn".
+> DUY NHẤT (máy chủ: `taoKetNoi` + lối `db` qua `coHan` trong `server/database.js`; quầy: `goiFetch` trong `client/src/utils/api.js`), phép kiểm C2 trong
+> `kiem_tra_truoc_khi_giao.js` + bài thử chạy trong `npm test`; hạn câu GHI không gửi lại; đổi hạn phải có ca "luồng dài phải KHÔNG bị chặn".
