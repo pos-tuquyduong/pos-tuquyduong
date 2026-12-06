@@ -18,6 +18,7 @@ require.cache[duongKN] = { id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO } };
 process.env.JWT_SECRET = 'do_ct1_' + Date.now();
 const logGoc = console.log;
+const G_DAI = require(path.join(MAY_CHU, 'utils', 'giftCard.js')).DO_DAI_MA || 12;
 const imLang = () => { console.log = console.error = console.warn = () => {}; };
 
 async function main() {
@@ -32,7 +33,7 @@ async function main() {
     [require(path.join(GOC, 'node_modules', 'bcryptjs')).hashSync('2468', 4)]);
   const app = express();
   app.use(express.json());
-  for (const [u, f] of [['orders', 'orders.js'], ['wallets', 'wallets.js'], ['refunds', 'refunds.js'], ['damages', 'damages.js']]) app.use('/api/pos/' + u, require(path.join(MAY_CHU, 'routes', f)));
+  for (const [u, f] of [['orders', 'orders.js'], ['wallets', 'wallets.js'], ['refunds', 'refunds.js'], ['damages', 'damages.js'], ['orders', 'don-mo-rong.js'], ['gift-card', 'gift-card.js'], ['packages', 'packages.js']]) app.use('/api/pos/' + u, require(path.join(MAY_CHU, 'routes', f)));
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
   const goc = `http://127.0.0.1:${sv.address().port}/api/pos`;
   const chu = await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
@@ -99,6 +100,18 @@ async function main() {
   const d4 = (await donCu(MAY_CHU, { customer_phone: '0901000009', customer_name: 'Xoá', items: mon(1), payment_method: 'balance', balance_amount: 25000 })).body.order.id;
   s = '0901000009'; t = await soVi(s);
   bao('DELETE /orders/:id', 'tuần tự', await goi('DELETE', `/orders/${d4}`), await goi('DELETE', `/orders/${d4}`), t, await soVi(s));
+  // 7. Nhập gift card (thẻ dựng thẳng vào bảng), kết thúc gói không hoàn (gói dựng thẳng), đổi cách trả CK → tiền mặt (đơn cũ CK)
+  const MA_GC = 'A'.repeat(G_DAI);
+  await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap) VALUES (?, 1, 'đo', 100000, 100000, ?, '2026-01-01T00:00:00', '2099-01-01T00:00:00')`, [MA_GC, donId]);
+  s = '0901000010'; t = await soVi(s);
+  bao('POST /gift-card/nhap', 'tuần tự', await goi('POST', '/gift-card/nhap', { phone: s, ma: MA_GC }), await goi('POST', '/gift-card/nhap', { phone: s, ma: MA_GC }), t, await soVi(s), ` · ví ${await viCon(s)}đ (đúng 100000)`);
+  const goiId = Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status) VALUES ('0901000011', 1, ?, 10, 2, 'active')", [donId])).lastInsertRowid);
+  const kt = { reason: 'đo bấm hai lần', hoan: false };
+  bao('PUT /packages/customer-packages/:id/cancel', 'tuần tự', await goi('PUT', `/packages/customer-packages/${goiId}/cancel`, kt), await goi('PUT', `/packages/customer-packages/${goiId}/cancel`, kt), 0, 0, ' (không hoàn: không dòng sổ)');
+  const ck = (await donCu(MAY_CHU, { customer_phone: '0901000012', customer_name: 'CK', items: mon(1), payment_method: 'transfer', transfer_amount: 25000 })).body.order.id;
+  const doi = { sang: 'cash', ly_do: 'đo' };
+  bao('POST /orders/:id/doi-cach-tra', 'tuần tự', await goi('POST', `/orders/${ck}/doi-cach-tra`, doi), await goi('POST', `/orders/${ck}/doi-cach-tra`, doi), 0, 0,
+    ` · tiền mặt ${(await db.queryOne('SELECT cash_amount FROM pos_orders WHERE id = ?', [ck])).cash_amount} (đúng 25000)`);
   sv.close();
   console.log = logGoc;
   for (const d of ra) console.log(d);
