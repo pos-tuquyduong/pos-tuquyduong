@@ -1,5 +1,11 @@
 # ANH-TAI-1 — kế hoạch
 
+> **CẬP NHẬT sau soát vòng 1 (bản thật, thắng mọi chỗ ghi khác bên dưới):** `tenTepAnh` + `luuAnhVe` nằm ở `client/src/pages/Kho/chung.js` (KHÔNG ở `anh.js`; lý do: bài cũ
+> `thu_KHOTOPPINGHIEN1.js` giả `./anh` với danh sách export cố định). `SanPham.jsx` gọi `api.taiTep` rồi `luuAnhVe` — KHÔNG có hàm `taiAnhVe`, KHÔNG thêm `export` cho `AnhMonSua`
+> (bài thử nối dòng export vào bản gói). URL tạm thu hồi TRỄ `TRE_THU_HOI_MS` = 4000 (Safari / Firefox cũ). `taiTep` quá hạn → `QUA_HAN` lời tiếng Việt. Ca B16 / B17 (mạng treo) thêm sau soát.
+> Số dòng ghi bên dưới là số TRƯỚC khi vá; sau vá tra lại bằng `grep -n "AnhMonSua" client/src/pages/Kho/SanPham.jsx`. Câu "thu_ANHMON2 canh nó" bên dưới KHÔNG kiểm chứng được
+> (`grep "được thu về" cong_cu` rỗng) — đã bỏ ý đó.
+
 Đã đọc (lượt này): `client/src/pages/Kho/SanPham.jsx:80–114` (AnhMonSua, dòng nhỏ sẵn có ở `:111`; gắn ở `:223` bằng `{sp ? <AnhMonSua …/> : <AnhMonMoi …/>}` — KHÔNG bọc quyền),
 `client/src/utils/api.js:92–98` (goiFetch = chỗ gọi fetch duy nhất), `:272–281` (layByte — mẫu: đường tuyệt đối, công khai, hạn `HAN_TAI_BYTE_MS`),
 `:283–307` (download — có token, tên tệp cho trước, KHÔNG biết loại ảnh), `client/src/pages/Kho/anh.js` (import `api`), `chung.js:2` (`boDau` — không import gì → không vòng nhập),

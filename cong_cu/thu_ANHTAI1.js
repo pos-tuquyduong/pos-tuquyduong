@@ -52,7 +52,8 @@ async function dungGoi() {
   const nguon = `import * as ANH from ${JSON.stringify(path.join(CLIENT, 'pages', 'Kho', 'anh.js'))};
 import * as TB from ${JSON.stringify(path.join(CLIENT, 'components', 'thongBaoKho.js'))};
 export { AnhMonSua__thu as AnhMonSua } from ${JSON.stringify(sp)};
-export { ANH, TB };`;
+import * as CH from ${JSON.stringify(path.join(CLIENT, 'pages', 'Kho', 'chung.js'))};
+export { ANH, TB, CH };`;
   const kq = await esbuild.build({
     stdin: { contents: nguon, resolveDir: path.join(GOC, 'client'), loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', packages: 'external', keepNames: true, logLevel: 'silent',
@@ -68,18 +69,25 @@ export { ANH, TB };`;
 }
 
 // ── trình duyệt giả ──
-const dom = { neo: [], canvas: 0, tao: [], thuHoi: [] };
+const dom = { neo: [], canvas: 0, tao: [], thuHoi: [], gan: [] };
+const hen = { ms: 0, giu: null, nhanh: null };   // giu: hẹn giờ thu hồi URL bị giữ lại (bài tự chạy); nhanh: hạn tải 10 s rút về 0 để bài không chờ
 const mang = { goi: [], tra: null };
 function datMoi() {
-  dom.neo = []; dom.canvas = 0; dom.tao = []; dom.thuHoi = []; mang.goi = []; mang.tra = null;
+  dom.neo = []; dom.canvas = 0; dom.tao = []; dom.thuHoi = []; dom.gan = []; mang.goi = []; mang.tra = null;
+  hen.giu = { ms: hen.ms, ds: [] }; hen.nhanh = null;
 }
+const stGoc = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...a) => {
+  if (hen.giu && ms === hen.giu.ms) { hen.giu.ds.push(fn); return 0; }
+  return stGoc(fn, ms === hen.nhanh ? 0 : ms, ...a);
+};
 globalThis.window = { location: { pathname: '/', href: '' } };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.document = {
-  body: { appendChild() {} },
+  body: { appendChild: (n) => dom.gan.push(n) },
   createElement: (loai) => {
     if (loai === 'canvas') { dom.canvas++; return { width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: (cb, kieu) => cb({ type: kieu, size: 1000 }) }; }
-    const a = { click() { dom.neo.push({ href: a.href, download: a.download }); }, remove() {} };
+    const a = { click() { dom.neo.push({ href: a.href, download: a.download, trongDom: dom.gan.includes(a) }); }, remove() {} };
     return a;
   },
 };
@@ -102,7 +110,8 @@ const SP = (them = {}) => ({ id: 5, name: 'Trà Hoa Cúc', anh: '/api/pos/produc
 
 async function main() {
   const M = await dungGoi();
-  const { AnhMonSua, TB } = M;
+  const { AnhMonSua, TB, CH } = M;
+  hen.ms = CH.TRE_THU_HOI_MS;
   const bao = () => TB.laySnapshot().slice();
   const xoaBao = () => bao().forEach((t) => TB.bo(t.id));
   const chay = async (ten, fn) => { try { await fn(); } catch (e) { k(`${ten}: bài chạy hết mục`, false, e.stack.split('\n').slice(0, 2).join(' ')); } };
@@ -137,15 +146,18 @@ async function main() {
     const r = await taiThu(SP(), 'image/jpeg');
     const g = mang.goi[0];
     k('B4 bấm → MỘT lần fetch đúng đường ảnh của món, công khai (không Authorization)', mang.goi.length === 1 && g.url === SP().anh && !(g.opt && g.opt.headers && g.opt.headers.Authorization), JSON.stringify(mang.goi.map((x) => x.url)));
-    k('B5 tệp lưu = ĐÚNG khối byte máy chủ trả (không vẽ lại / nén lại: không tạo canvas); thẻ <a> trỏ blob đó', dom.tao.length === 1 && dom.tao[0] === r.blob && dom.canvas === 0 && dom.neo.length === 1 && dom.neo[0].href === 'blob:thu/1',
+    k('B5 tệp lưu = ĐÚNG khối byte máy chủ trả (không vẽ lại / nén lại: không tạo canvas); thẻ <a> trỏ blob đó và đã nằm trong trang lúc bấm', dom.tao.length === 1 && dom.tao[0] === r.blob && dom.canvas === 0 && dom.neo.length === 1 && dom.neo[0].href === 'blob:thu/1' && dom.neo[0].trongDom === true,
       `tao ${dom.tao.length} · canvas ${dom.canvas} · neo ${JSON.stringify(dom.neo)}`);
     k('B6 "Trà Hoa Cúc" + image/jpeg → tra-hoa-cuc.jpg', dom.neo[0] && dom.neo[0].download === 'tra-hoa-cuc.jpg', JSON.stringify(dom.neo));
-    k('B13 URL tạm được thu hồi sau khi bấm', dom.thuHoi.length === 1 && dom.thuHoi[0] === 'blob:thu/1', JSON.stringify(dom.thuHoi));
+    const cho = hen.giu.ds.slice(), ngay = dom.thuHoi.length;
+    k('B13 URL tạm KHÔNG thu hồi ngay sau bấm (Safari / Firefox cũ), hẹn ≥ 1 giây; tới hẹn thì thu hồi đúng URL đó', ngay === 0 && cho.length === 1 && CH.TRE_THU_HOI_MS >= 1000 && (cho[0](), dom.thuHoi.length === 1 && dom.thuHoi[0] === 'blob:thu/1'), `ngay ${ngay} · hẹn ${cho.length} · ${CH.TRE_THU_HOI_MS} ms · ${JSON.stringify(dom.thuHoi)}`);
   });
   await chay('A2b', async () => {
     const ten = async (name, kieu) => { await taiThu(SP({ name }), kieu); return dom.neo[0] && dom.neo[0].download; };
     const bay = [await ten('Trà Hoa Cúc', 'image/webp'), await ten('Trà Hoa Cúc', 'image/png'), await ten('Trà Hoa Cúc', 'image/webp; charset=binary'), await ten('Trà Hoa Cúc', 'IMAGE/WEBP')];
-    k('B7 đuôi theo loại thật: webp → .webp · png → .png · "image/webp; charset=…" → .webp · IMAGE/WEBP (chữ hoa) → .webp', JSON.stringify(bay) === JSON.stringify(['tra-hoa-cuc.webp', 'tra-hoa-cuc.png', 'tra-hoa-cuc.webp', 'tra-hoa-cuc.webp']), JSON.stringify(bay));
+    await taiThu(SP(), '', { size: 5, type: 'image/png' });   // máy chủ không gửi Content-Type → dùng loại của khối ảnh
+    bay.push(dom.neo[0] && dom.neo[0].download);
+    k('B7 đuôi theo loại thật: webp → .webp · png → .png · "image/webp; charset=…" → .webp · IMAGE/WEBP (chữ hoa) → .webp · không có Content-Type, khối image/png → .png', JSON.stringify(bay) === JSON.stringify(['tra-hoa-cuc.webp', 'tra-hoa-cuc.png', 'tra-hoa-cuc.webp', 'tra-hoa-cuc.webp', 'tra-hoa-cuc.png']), JSON.stringify(bay));
     const tn = [await ten('Đá  Xay Matcha', 'image/webp'), await ten('Cà phê (đá)/nóng', 'image/jpeg'), await ten('Đại Đường Đỏ', 'image/png'), await ten('茶', 'image/jpeg')];
     k('B8 tên: 2 khoảng trắng → MỘT "-" · ký tự lạ → "-" · đ/Đ bỏ dấu · tên toàn ký tự lạ → anh-mon',
       JSON.stringify(tn) === JSON.stringify(['da-xay-matcha.webp', 'ca-phe-da-nong.jpg', 'dai-duong-do.png', 'anh-mon.jpg']), JSON.stringify(tn));
@@ -184,6 +196,21 @@ async function main() {
     await nutTai(man).props.onClick();
     b = bao();
     k('B11 mất mạng → báo đỏ nói rõ mất kết nối, không lưu tệp, nút mở lại', b.length === 1 && b[0].loai === 'loi' && b[0].tieuDe === 'Chưa tải ảnh về được' && /Mất kết nối/.test(b[0].lyDo) && dom.neo.length === 0 && !nutTai(man).props.disabled, JSON.stringify(b));
+  });
+
+  muc('[A2f] Mạng treo quá hạn → lời tiếng Việt, nút mở lại');
+  await chay('A2f', async () => {
+    const dut = (opt) => new Promise((_, tu) => opt.signal.addEventListener('abort', () => tu(Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }))));
+    for (const [ten, loai] of [['B16 fetch treo', 'fetch'], ['B17 thân ảnh treo giữa chừng', 'than']]) {
+      datMoi(); xoaBao(); hen.nhanh = 10000;   // 10000 = HAN_TAI_BYTE_MS của api.js (số cứng cố ý) — rút về 0 để bài không chờ 10 giây
+      mang.tra = (u, opt) => (loai === 'fetch' ? dut(opt) : Promise.resolve({ ok: true, status: 200, headers: { get: () => 'image/jpeg' }, blob: () => dut(opt) }));
+      const man = dungMan(AnhMonSua, { sp: SP(), onDoi() {} });
+      await Promise.race([nutTai(man).props.onClick(), doi(400)]);
+      hen.nhanh = null;
+      const b = bao();
+      k(`${ten} → quá hạn: báo đỏ "Chưa tải ảnh về được" bằng lời tiếng Việt (không chữ Anh), không lưu tệp, nút mở lại`,
+        b.length === 1 && b[0].loai === 'loi' && b[0].tieuDe === 'Chưa tải ảnh về được' && /quá lâu/.test(b[0].lyDo) && dom.neo.length === 0 && !!nutTai(man) && !nutTai(man).props.disabled, JSON.stringify(b));
+    }
   });
 
   muc('[A2e] Sau "Đổi ảnh" tải đúng ảnh MỚI');

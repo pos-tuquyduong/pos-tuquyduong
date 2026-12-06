@@ -40,11 +40,17 @@ DOT_BIEN = [
   ('VS-DUOI-CO-DINH', [(AN, "DUOI_ANH[kieu] || 'jpg'", "'jpg'", 1)], r'✗ B7'),
   ('VS-BLOB-MOI', [(AN, 'URL.createObjectURL(blob);', 'URL.createObjectURL(new Blob([blob]));', 1)], r'✗ B5'),
   ('VS-NEN-LAI-CANVAS', [(AN, '  const url = URL.createObjectURL(blob);', "  document.createElement('canvas');\n  const url = URL.createObjectURL(blob);", 1)], r'✗ B(5|12)'),
-  ('BV-KHONG-THU-HOI', [(AN, '  URL.revokeObjectURL(url);\n', '', 1)], r'✗ B13'),
+  ('BV-KHONG-THU-HOI', [(AN, '  setTimeout(() => URL.revokeObjectURL(url), TRE_THU_HOI_MS);', '', 1)], r'✗ B13'),
+  ('VS-THU-HOI-NGAY', [(AN, 'setTimeout(() => URL.revokeObjectURL(url), TRE_THU_HOI_MS);', 'URL.revokeObjectURL(url);', 1)], r'✗ B13'),
+  ('VS-TRE-THU-HOI-0', [(AN, 'export const TRE_THU_HOI_MS = 4000;', 'export const TRE_THU_HOI_MS = 0;', 1)], r'✗ B13'),
+  ('BV-KHONG-GAN-VAO-TRANG', [(AN, 'document.body.appendChild(neo); ', '', 1)], r'✗ B5'),
+  ('VS-KIEU-CHI-HEADER', [(AN, 'kieu || blob.type', 'kieu', 1)], r'✗ B7'),
   # ── lấy blob + loại (api.js · taiTep) ──
   ('VS-TAI-TEP-BO-KIEM-OK', [(AP, TAI_TEP, "goiFetch(duong, { signal: huy.signal });\n      return { blob", 1)], r'✗ B1[01]'),
   ('VS-KIEU-GIU-CHARSET', [(AP, ".split(';')[0].trim().toLowerCase() };", ".trim().toLowerCase() };", 1)], r'✗ B7'),
   ('VS-KIEU-KHONG-HA-CHU', [(AP, ".split(';')[0].trim().toLowerCase() };", ".split(';')[0].trim() };", 1)], r'✗ B7'),
+  ('BV-KHONG-HAN-GIO', [(AP, TAI_TEP, TAI_TEP.replace('goiFetch(duong, { signal: huy.signal })', 'goiFetch(duong)'), 1)], r'✗ B1[67]'),
+  ('BV-LOI-QUA-HAN', [(AP, '    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }', '    } finally { clearTimeout(hen); }', 1)], r'✗ B1[67]'),
   ('VS-GUI-THE-DANG-NHAP',[(AP, TAI_TEP, "goiFetch(duong, { signal: huy.signal, headers: { Authorization: 'Bearer x' } });\n      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });\n      return { blob", 1)], r'✗ B4'),
   ('VS-BYTE-DUNG-LAI', [(AP, 'blob: await response.blob()', 'blob: new Blob([await response.arrayBuffer()])', 1)], r'✗ B(4|5|6)'),
 ]
