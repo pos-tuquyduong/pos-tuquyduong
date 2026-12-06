@@ -18,8 +18,8 @@ Cách chạy: chép client/src, server/, kiem_tra_truoc_khi_giao.js, cong_cu/ c�
   ✗ G1 Layout: hết dải đơn App … gắn <DaiMang /> một lần
   ✗ G11 route GET /giao-hang/trang-thai: có authenticate, CHỈ ĐỌC kho (SELECT pos_giao_chuyen) …
 
-SỐ CA cong_cu/thu_TBXEP1.js: 77
-(trên code ĐÃ VÁ, HEAD: 77 đạt · 0 hỏng; số ca 73 ở dòng đầu là bản chạy trên gốc lúc đầu — sau soát vòng 1 thêm 4 ca B12 · C10 · D10 · G12b)
+SỐ CA cong_cu/thu_TBXEP1.js: 85
+(trên code ĐÃ VÁ, HEAD: 85 đạt · 0 hỏng; số ca 73 ở dòng đầu là bản chạy trên gốc lúc đầu — sau soát vòng 1 thêm 4 ca B12 · C10 · D10 · G12b, sau Q3=c thêm 8 ca: H1–H7 + G17; G14b đổi regex)
 
 ── Vòng sửa 1 (sau soát độc lập vòng 1) — bốn ca thêm, chạy trên code TRƯỚC khi sửa (cây 724c02b7) → ĐỎ đúng bốn ca, xanh sau sửa ──
   Lệnh: node cong_cu/thu_TBXEP1.js --goc <cây 724c02b7>  → 73 đạt · 4 hỏng:
@@ -28,6 +28,19 @@ SỐ CA cong_cu/thu_TBXEP1.js: 77
   ✗ D10 tải lại trang (bộ đếm id về 0, sổ nạp lại mang id cũ) rồi ghi thêm → MỌI id dòng sổ khác nhau (key React không trùng)   (lỗi THẬT: id trùng sau tải lại)
   ✗ G12b ThongBao.jsx nối đúng hàm đã thử …
   Sau sửa (HEAD): 77 đạt · 0 hỏng. (Lần viết đầu ca D10 dùng id 900001 — xanh oan trên bản chưa sửa vì bộ đếm không bao giờ tới đó; đã viết lại cho sổ mang ĐÚNG những id bộ đếm sẽ cấp lại, K3.)
+
+── Q3=c (chủ quán chọn viên ở thanh tiêu đề) — chín ca chạy trên code TRƯỚC khi làm (cây 8d5bc6b6, bản chép ở thư mục nháp) → ĐỎ ──
+  Lệnh: node cong_cu/thu_TBXEP1.js --goc <cây 8d5bc6b6>  → 76 đạt · 9 hỏng:
+  ✗ H1 chonVien: không thẻ → không viên   (hàm chonVien chưa có)
+  ✗ H2 chonVien: đơn App lên TRƯỚC dù cũ hơn; "+n" = số cái còn lại
+  ✗ H3 chonVien: chỉ ship + việc → cái MỚI nhất; app cũ + duyệt mới → duyệt
+  ✗ H4 viên: đơn App KHÔNG tự ẩn, ship tự ẩn sau 8 s — còn ở 7 999 ms, mất ở 8 000 ms
+  ✗ H5 laManBanHang: chỉ "/" là Bán hàng
+  ✗ H6 ThongBao ở Bán hàng ("/"): KHÔNG vẽ thẻ góc dù có 3 thẻ; báo giữa dưới vẫn hiện; màn khác vẫn thẻ góc
+  ✗ H7 Vien (thuần): đơn App → viên đỏ có chữ đầy đủ + "+2" + title; chỉ 1 thẻ → không "+n"
+  ✗ G14b (regex đổi sang vị từ laManBanHang) · ✗ G17 dây nối viên Bán hàng
+  Sau làm (HEAD): 85 đạt · 0 hỏng. Đột biến mới 13 (Q3=c) — một cái SỐNG ở lần chạy đầu (BV-vien-css-mat-xep-cho: G17 chỉ dò tiền tố `.bh-hang-quan[data-co-vien] .bh-ten-quan`, đổi tên thành `.bh-ten-quan-het` vẫn khớp) → siết G17 khớp NGUYÊN câu `{ order: -2; flex: 0 0 auto; }`, chạy lại BẮT.
+  Lần đầu `npm test` đỏ 1 ca ngoài việc: thu_BAO1a B2b đếm `return null` trong ThongBao.jsx === 1 — `Vien` thêm một cái → viết lại `Vien` bằng `the ? (…) : null` (không sửa bài thử cũ, K8).
 
 ── cong_cu/thu_BAO1a.js (bài CŨ sửa theo hành vi chủ quán duyệt — luật §6.8: bài sửa THƯỜNG, không phải "Bài thử cũ sửa") ──
   1) Bản GỐC của bài chạy trên code MỚI (luật §6.9): 101 đạt · 9 hỏng — A2 A5 A6 A7 A9 A11 A12 A13 B7 đỏ
@@ -41,6 +54,6 @@ SỐ CA cong_cu/thu_BAO1a.js: 110
      trên code đã vá: 68 đạt · 0 hỏng.
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 
-── Đột biến (viec/TB-XEP-1/dot_bien.py): 57 đột biến (45 ban đầu + 10 sau soát vòng 1 + 2 sau vòng 2), ĐỐI CHỨNG xanh, BẮT 57 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
+── Đột biến (viec/TB-XEP-1/dot_bien.py): 70 đột biến (45 ban đầu + 10 sau soát vòng 1 + 2 sau vòng 2 + 13 Q3=c), ĐỐI CHỨNG xanh, BẮT 70 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
   (Lần chạy đầu 43/45: hai đột biến SỐNG — BV-the-chat-them-khi-trung (ca B10 chỉ đếm ở mốc 10 000 ms nên không thấy thẻ đôi) và BV-dai-mat-mang-khong-dang-ky
    (G6 chỉ dò có chữ datMang( ở đâu đó) — đã siết B10 (ca ngay sau lần nhắc lại + 10 000 + 13 000 ms) và G6 (datMang(…, true) NGAY SAU câu kiểm MAT_KET_NOI); chạy lại → bắt cả hai.)
