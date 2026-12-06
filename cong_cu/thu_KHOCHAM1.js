@@ -141,6 +141,7 @@ async function main() {
 
   // ── Express: đúng thứ tự index.js (doYeuCau, mocLoiKho trước route) + route thử [CHAM] ──
   const app = express();
+  app.use(express.json());   // như index.js (bộ đọc thân chung trước doYeuCau)
   app.use('/api', D.doYeuCau);
   app.use('/api/pos', D.mocLoiKho);
   app.get('/api/pos/thu-cham', async (req, res) => {
@@ -155,14 +156,15 @@ async function main() {
   app.use('/api/pos/kho', require(path.join(MAY_CHU, 'kho', 'duong.js')));
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
   const cong = sv.address().port;
-  const goi = (duong, them = {}) => new Promise((ok) => {
+  const goi = (duong, them = {}, than = null) => new Promise((ok) => {
     const t = Date.now();
-    const yc = http.request({ host: '127.0.0.1', port: cong, path: duong, method: 'GET', headers: { Authorization: 'Bearer ' + tk, ...them } }, (r) => {
+    const yc = http.request({ host: '127.0.0.1', port: cong, path: duong, method: than ? 'PUT' : 'GET',
+      headers: { Authorization: 'Bearer ' + tk, ...(than ? { 'Content-Type': 'application/json' } : {}), ...them } }, (r) => {
       const ds = []; r.on('data', (x) => ds.push(x));
       r.on('end', () => { const b = Buffer.concat(ds); let j = {}; try { j = JSON.parse(b); } catch { /* ảnh */ } ok({ status: r.statusCode, b, j, ms: Date.now() - t }); });
     });
     yc.on('error', () => ok({ status: 0, b: Buffer.alloc(0), j: {}, ms: Date.now() - t }));
-    yc.end();
+    yc.end(than ? JSON.stringify(than) : undefined);
   });
   const DUONG_ANH = `/api/pos/products/anh/9001/${PB}`;
   noiLai();
@@ -321,6 +323,13 @@ async function main() {
     k(`T13 kho ${ten}: kho không trả lời → 503 KHO_MAT_KET_NOI lời ĐỌC`, r.kq?.status === 503 && r.kq.j.code === 'KHO_MAT_KET_NOI' && r.kq.j.error === CAU_DOC,
       r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)}`);
   }
+
+  // T14 (K4): route GHI cùng khuôn "catch → 500 cố định" trong products.js — câu ghi treo → 503 lời GHI, không gửi lại
+  imLang(); datLai((sql) => (/^UPDATE pos_products SET/.test(sql) ? 'treo' : undefined));
+  r = await coHanNgoai(goi('/api/pos/products/thong-tin', {}, { sx_product_type: 'tea', sx_product_id: 77, mo_ta: 'thử KHO-CHAM-1' }));
+  noiLai();
+  k('T14 PUT /products/thong-tin, câu ghi treo → 503 KHO_MAT_KET_NOI lời GHI, gửi 1 lần', r.kq?.status === 503 && r.kq.j.code === 'KHO_MAT_KET_NOI'
+    && r.kq.j.error === CAU_GHI && soGui(/^UPDATE pos_products SET/) === 1, r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)} · ${soGui(/^UPDATE pos_products SET/)}`);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C] Dòng [CHAM] có cỡ trả lời lớn nhất (byte)');

@@ -57,6 +57,8 @@ DOT_BIEN = [
   # ── Phần 3: route trả 503 đúng lời ──
   ('BV-route-anh-mon', 'kc1', [(SP, "    if (traLoiKho(res, err)) return;   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503 KHO_MAT_KET_NOI\n", "", 1)],
    r'✗ T1 GET ảnh, kho không trả lời'),
+  ('BV-route-thong-tin', 'kc1', [(SP, "    if (traLoiKho(res, err)) return;   // KHO-CHAM-1 (K4): câu ghi mất kết nối / quá hạn → 503 lời GHI (\"chưa biết đã ghi chưa\")\n", "", 1)],
+   r'✗ T14 PUT /products/thong-tin'),
   ('BV-loi-doc-kho', 'kc1', [(KD, "const loiDoc = (res, e, ten) => { if (csdl.traLoiKho(res, e)) return; console.error(ten, e);",
     "const loiDoc = (res, e, ten) => { console.error(ten, e);", 1)], r'✗ T11 GET ảnh phiếu kho'),
   ('BV-loi-doc-anh-phieu', 'kc1', [(KD, "catch (e) { loiDoc(res, e, 'Lỗi đọc ảnh phiếu:'); }",

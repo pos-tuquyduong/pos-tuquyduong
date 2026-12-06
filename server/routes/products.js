@@ -278,6 +278,7 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
     const hang = await queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?', [loai, ma]);
     res.json({ success: true, sx_product_type: loai, sx_product_id: ma, ...docThongTin(hang) });
   } catch (err) {
+    if (traLoiKho(res, err)) return;   // KHO-CHAM-1 (K4): câu ghi mất kết nối / quá hạn → 503 lời GHI ("chưa biết đã ghi chưa")
     console.error('PUT /products/thong-tin:', err.message);
     res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
   }
