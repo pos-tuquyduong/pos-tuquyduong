@@ -7,6 +7,7 @@
   - `fb5e7b2 WALLET-1: trang_thai — vong 2 DAT, bang chung nghiem thu, cong chay DAT, bao cao 7 muc, HEAD DA KIEM b0a52ced`
   - `b0a52ce WALLET-1: bang_chung_do — SO CA co tien to cong_cu/, ca do tren hop dong goc (A11)`
 - Commit `PHIEU: WALLET-1` có (`63e0f7e`, `a5d2aa2`). Người gác chặn lấy / ghép main → xem `## Câu hỏi` câu 4, máy DỪNG.
+- Stop hook báo `npm test` đỏ 3 bài (`thu_BH2` / `thu_SAOLUUDEM1` / `thu_NDAPI1` — kho NÔNG, không có commit cũ `cbbb809`) → `git fetch -q --unshallow origin viec/WALLET-1` → `npm test` PASS 149 · FAIL 0 · CẢNH BÁO 1.
 
 ## Đối chiếu bản chụp (bước 1) — phiên làm tiếp 01.12
 - Nhánh: `viec/WALLET-1`; cây sạch; `HEAD` = `FETCH_HEAD` = `a5d2aa2` (hook mở phiên đã kéo `63e0f7e → a5d2aa2`; không cần kéo thêm). Kho ban đầu NÔNG → chạy `git fetch --unshallow origin viec/WALLET-1`
