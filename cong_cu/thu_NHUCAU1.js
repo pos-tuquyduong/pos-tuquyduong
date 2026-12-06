@@ -597,9 +597,12 @@ async function main() {
     xong(); await cho1; await cho();
     k('A3d9 lưu xong → các ô mở lại', mo(), js(sua().map(([v, ds]) => [v, ds.map((e) => !!e.props.disabled)])));
     await M.bam(M.viec('an-hien')[0]);
+    await M.bam(M.viec('doi-anh')[1]); await M.bam(M.viec('xoa')[1]);   // hộp chọn ảnh + hộp hỏi xoá đang mở
     const cho2 = M.viec('luu-ds')[0].props.onClick({});
     await cho();
-    k('A2h11 Lưu danh sách ĐANG chờ → các ô sửa cũng KHOÁ (gõ tên lúc này sẽ bị ghi đè)', khoa(), js(sua().map(([v, ds]) => [v, ds.map((e) => !!e.props.disabled)])));
+    const hop = ['chon-bieu-tuong', 'an-thay-xoa'].map((v) => [v, M.viec(v)]);
+    k('A2h11 Lưu danh sách ĐANG chờ → các ô sửa + hộp chọn ảnh + "Ẩn thay vì xoá" cũng KHOÁ (sửa lúc này sẽ bị ghi đè)', khoa() && hop.every(([, ds]) => ds.length > 0 && ds.every((e) => e.props.disabled === true)),
+      js([...sua(), ...hop].map(([v, ds]) => [v, ds.map((e) => !!e.props.disabled)])));
     xong(); await cho2; await cho();
   });
 
