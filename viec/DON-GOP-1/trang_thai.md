@@ -267,3 +267,9 @@ BÀI HỌC:     KHOÁ 3 (D21 + 6 đột biến; D4 tập nút; đề xuất cờ
 1. Mở **Đơn** (một mục duy nhất) → bấm **📱 App** → đơn App đang chờ tô đỏ → bấm **Nhận + In** → dòng chuyển "Đang làm" (có nút → Xong).
 2. Bấm **🛵 Giao** → chạm một đơn giao → ngăn chi tiết có giờ từng bước và thẻ **🛵 Theo dõi giao** (tên tài xế · biển số · nút 📞 Gọi).
 3. Bấm một đơn "Chưa thu" → nút **Mở ở Bán hàng** (không có nút thu ở dòng). Tắt wifi 20 giây → dải vàng "Không tải được — đang xem dữ liệu lúc …"; bật lại → dải tự mất.
+
+## Trả lời chủ quán Q4 (chat POS bàn 47 chuyển, 06.12.2026 15:43)
+- Chủ quán: "vấn đề thu và chưa thu sẽ không có nữa vì bây giờ khách phải trả tiền rồi mới hoàn thành đơn hàng".
+- → **GỠ nút "Xác nhận TT"** khỏi khung chi tiết màn Đơn (đúng luật 3). Đơn nợ / chưa thu CŨ vẫn hiện đúng dữ liệu ("Còn …đ", nhãn Chưa thu), không nút thu, không hứa gì (luật 6.6).
+  KHÔNG đổi máy chủ (`POST /orders/:id/pay-debt` giữ nguyên, vẫn 409 `DA_THU_ROI`). Ca thử: đơn `debt_amount > 0` → khung chi tiết KHÔNG có nút thu nào (đỏ trước khi gỡ) + đột biến đưa nút lại.
+- Ghi chú ghép nhánh: remote từng có commit `1ce0efb4` (chat ghi câu trả lời); chat đã gỡ commit đó khỏi nhánh để 3 commit vòng 2 đẩy được bằng fast-forward (06.12). Nội dung câu trả lời chép lại ở đây.
