@@ -51,13 +51,14 @@ Phép đo (máy này Node v22.23.5; script nháp, không trong kho):
 | database.js `taoKetNoi` — createClient nhận `fetch: fetchKho` | BV-fetch-kho, BV-tao-ket-noi-init | N2, N1 |
 | `fetchKho` truyền tín hiệu huỷ cho fetch | VS-fetch-bo-tin-hieu | T1 HUỶ THẬT |
 | `fetchKho` tín hiệu đã huỷ → hạn mới (lệnh đóng luồng tới kho) | VS-tin-hieu-cu | T12 |
-| `fetchKho` lời gọi ngoài query/run có hạn dự phòng | BV-han-du-phong | T9 |
+| `fetchKho` lời gọi ngoài query/run có hạn dự phòng = hạn GHI | BV-han-du-phong, VS-han-du-phong-doc | T9, T9 |
 | `fetchKho` chuyển tiếp header (khoá kho `Authorization`) | VS-bo-header | T15 |
 | `fetchKho` giữ mã trạng thái (trang 502 → SERVER_ERROR → đọc lại) | VS-status-200 | T16 |
 | MA_MANG thêm UND_ERR_SOCKET | BV-und-err-socket | T8 |
 | `HAN_KHO` = { doc 9000, ghi 15000 } | VS-han-doc-12 | H1 |
 | `coHan` huỷ thật (abort) | VS-khong-huy | T1 HUỶ THẬT |
 | query có hạn mặc định | BV-han-query | T1 |
+| query: câu GHI lấy hạn GHI (không lấy hạn đọc) | VS-ghi-query-han-doc | T4 |
 | mốc mặc định đọc = 2 × hạn + chờ đầu (đọc lại ĐÚNG 1 lần) | VS-doc-lai-2-lan | T1 đọc lại ĐÚNG 1 lần |
 | quá hạn vẫn đọc lại | VS-khong-doc-lai-qua-han | T2 |
 | quá hạn mặc định → loiKho; Đối soát giữ KHO_QUA_HAN | VS-qua-han-tho, VS-qua-han-tho-dsn | T1, dsn B1 → lỗi 503 |
@@ -69,7 +70,8 @@ Phép đo (máy này Node v22.23.5; script nháp, không trong kho):
 | products.js PUT /thong-tin → `loiGhi` (wallets.js) (K4) | BV-route-thong-tin | T14 |
 | kho/duong.js 5 catch đọc → `loiMayChu` (vòng sửa 1 bỏ `loiDoc` tự viết) | BV-loi-doc-anh-phieu, BV-loi-doc-helper-doc, BV-loi-doc-phieu, BV-loi-doc-trien-khai, BV-loi-doc-the | T11, T13 ×4 |
 
-Kết quả (sau vòng sửa 1, lượt đầy đủ): TỔNG 33 đột biến · BẮT 33 · SỐNG 0 · HỎNG 0 · LẠC 0. Vòng sửa 1 bỏ BV-loi-doc-kho (hàm `loiDoc` không còn), thêm VS-bo-header, VS-status-200.
+Kết quả (sau vòng sửa 2, lượt đầy đủ): TỔNG 35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0. Vòng sửa 1 bỏ BV-loi-doc-kho (hàm `loiDoc` không còn), thêm VS-bo-header,
+VS-status-200; vòng sửa 2 thêm VS-ghi-query-han-doc, VS-han-du-phong-doc.
 
 ## Phát hiện (ngoài Phạm vi — không sửa)
 - Route khác bắt lỗi rồi trả 500 cố định (mất 503 KHO_MAT_KET_NOI khi kho mất kết nối / quá hạn): `server/kho/duongThe.js` (2 chỗ), `server/middleware/khachAuth.js`
@@ -285,3 +287,18 @@ BÀI HỌC:
 - LỖI 3: bỏ chữ `loiDoc` ở chú thích bài thử và ke_hoach.md (ghi đúng loiMayChu / loiGhi).
 - NGHI NGỜ giao dịch qua HTTP thật: người soát đã đo tay, hành vi đúng; không thêm ca (bài thử đã vượt ngân sách 250 dòng) — ghi CHƯA KIỂM. Hạn theo MỖI câu: ghi Phát hiện.
   Tự gửi lại sau 503-quá-hạn (chotPhien, đường tiền, cơ chế KET-NOI-1): ghi câu hỏi cho chat trong báo cáo. backup.js BACKUP_PAGE_SIZE = 5: ghi Phát hiện.
+
+## Kiểm (sau vòng sửa 2, code HEAD cf15dac9)
+- `node cong_cu/thu_KHOCHAM1.js` → 35 đạt · 0 hỏng · tổng 35 ca (trên gốc: 4 đạt · 31 hỏng — `bang_chung_do.txt` chạy lại sau khi đổi T4 / T9).
+- `python3 viec/KHO-CHAM-1/dot_bien.py` → ĐỐI CHỨNG XANH (kc1 35/0 · kn1 102/0 · dsn 39/0); TỔNG 35 · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `npm test` → __NPM__
+- `npm test -- --day-du` → __DAYDU__
+
+## Phát hiện thêm (vòng sửa 2)
+- Hạn tính theo MỖI câu, không theo cả yêu cầu: route có nhiều câu chậm (mỗi câu dưới 9 s) vẫn có thể vượt 20 s của quầy (đúng chữ phiếu A2 "mọi câu kho có hạn").
+- `server/routes/backup.js` BACKUP_PAGE_SIZE = 5 (commit ced0a142 "tranh treo khi bang co cot nang") là đường vòng cũ cho CHÍNH lỗi treo này — sau KHO-CHAM-1 nâng cỡ trang được (việc riêng).
+- Tự gửi lại sau 503-quá-hạn (client api.js 'co_ma' → chotPhien): mình đã đọc `server/utils/giuCho.js:163-166` (lapLai: phiên da_thu → trả đơn đã ghi) và
+  `:181-184` (cổng thật `UPDATE … WHERE trang_thai = 'cho' …` + `changes !== 1` trong CÙNG giao dịch tạo đơn) → lần gửi lại không tạo đơn thứ hai. Không có ca thử
+  Turso commit muộn sau khi huỷ HTTP (không dựng được trên kho file) → để trong CHƯA KIỂM.
+- Giao dịch đi qua HTTP thật: người soát vòng 2 đã đo tay (câu thứ hai / câu đầu / commit treo → đóng ~600 ms, có lệnh close, rollback xong); bài thử T5 / T6 chạy trên
+  kho file (chỉ khoá tầng THÔI CHỜ), T12 khoá lệnh close qua HTTP. Không thêm ca vì bài thử đã quá ngân sách (xem CHƯA KIỂM).

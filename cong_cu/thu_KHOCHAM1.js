@@ -209,6 +209,27 @@ async function main() {
   k('N4 (K5) ghi ảnh 270 KB base64 qua run → 1 dòng đổi, gửi 1 lần; đọc lại đủ byte', ghiLon.kq?.changes === 1 && soGui(/^UPDATE pos_anh_mon/) === 1
     && docLai.kq && bam(Buffer.from(docLai.kq.du_lieu, 'base64')) === bam(ANH2), ghiLon.treo || docLai.treo ? 'TREO' : J(ghiLon.loi?.message || ghiLon.kq));
   if (docLai.kq) await D.run('UPDATE pos_anh_mon SET du_lieu = ? WHERE product_id = ?', [ANH.toString('base64'), 9001]);
+  // N5 (bàn 47 câu a — đo ngưỡng): thư viện MẶC ĐỊNH, MỘT ô 60.000 B (thân < 64 KiB) → ra; 50 dòng × 1.400 B (KHÔNG ô nào lớn, thân > 64 KiB) → TREO.
+  // Ngưỡng nằm ở CỠ THÂN TRẢ LỜI (bộ đệm 65.536 B của shim isomorphic-fetch), không ở cỡ một ô → sửa gốc ở fetch, không cần đọc theo khúc.
+  datLai();
+  const macDinh = taoGoc({ url: URL_GIA, authToken: KHOA_KHO });
+  const duoi = await coHanNgoai(macDinh.execute("SELECT printf('%060000d', 7) AS s"), 2000);
+  const tren = await coHanNgoai(macDinh.execute("WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 50) SELECT printf('%01400d', x) AS s FROM c"), 2000);
+  k('N5 ngưỡng (thư viện mặc định): 1 ô 60.000 B → ra kết quả; 50 dòng × 1.400 B (thân > 64 KiB, không ô nào lớn) → TREO',
+    duoi.kq?.rows?.[0]?.s?.length === 60000 && !!tren.treo, `dưới: ${duoi.treo ? 'TREO' : duoi.kq?.rows?.[0]?.s?.length} · trên: ${tren.treo ? 'TREO' : 'ra kết quả'}`);
+  // N6 (bàn 47 câu b — các ô lớn trong log Render) qua client kho của database.js: logo 80 KB base64 bằng ĐÚNG câu duLieuVe (hangDoiIn.js:117),
+  // BLOB 500 KB (nd_anh), chữ 1 MB (nd_ban) → đủ byte.
+  const LOGO = crypto.randomBytes(60 * 1024).toString('base64');
+  datLai();
+  await coHanNgoai(D.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('store_logo', ?)", [LOGO]));
+  const st = await coHanNgoai(D.query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice\\_%' ESCAPE '\\' OR key LIKE 'store\\_%' ESCAPE '\\'"));
+  const blob = await coHanNgoai(D.query('SELECT randomblob(512000) AS b'));
+  const chu1mb = await coHanNgoai(D.query('SELECT hex(randomblob(524288)) AS s'));
+  const logoDoc = (st.kq || []).find((x) => x.key === 'store_logo');
+  k('N6 logo 80 KB (câu settings của trạm in) · BLOB 500 KB · chữ 1 MB qua client kho → đủ byte, không treo',
+    !!logoDoc && bam(logoDoc.value) === bam(LOGO) && blob.kq?.[0]?.b?.byteLength === 512000 && chu1mb.kq?.[0]?.s?.length === 1048576,
+    `logo ${st.treo ? 'TREO' : logoDoc?.value?.length} · blob ${blob.treo ? 'TREO' : blob.kq?.[0]?.b?.byteLength} · 1 MB ${chu1mb.treo ? 'TREO' : chu1mb.kq?.[0]?.s?.length}`);
+  await D.run("DELETE FROM pos_settings WHERE key = 'store_logo'");
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T] A2 — mọi câu kho có hạn; quá hạn huỷ thật; đọc lại 1 lần; ghi không gửi lại');
