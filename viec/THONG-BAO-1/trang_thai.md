@@ -314,3 +314,26 @@ Thử ghép có xung đột ở cửa /api/kh + backup + hợp đồng → máy 
    (`/soat-bao-mat` nếu phiếu có), `cong.js chay` ĐẠT, HEAD ĐÃ KIỂM, báo cáo, push, DỪNG.
 Hạn: TRƯỚC TRƯA T2 07 (App KH chờ tên trường để làm KH-TB-WEB).
 
+## Bước 1 (lượt vòng ghép main, `tiep`) — đối chiếu bản chụp (06.12.2026)
+- Nhánh viec/THONG-BAO-1 · cây sạch · HEAD b73619d · FETCH_HEAD b73619d → bằng nhau, không kéo.
+- `git log --oneline -3`:
+  - b73619d THONG-BAO-1: chat ban 47 giao vong ghep main cho may
+  - 27b8b79 THONG-BAO-1: trang_thai — soat vong 3, vong sua 4 (chat soat thay), soat bao mat lan 2, A9, nghiem thu 9/9, bai hoc, bao cao 7 muc, HEAD DA KIEM dcbd170
+  - dcbd170 THONG-BAO-1: SO CA cho 6 bai thu do commit ghep main doi (cong A16)
+
+## Câu hỏi (vòng ghép main — 06.12.2026)
+Q5 — Máy KHÔNG ghép được main: người gác chặn ngay bước đầu.
+- `git fetch origin main` → `[GIT-KEO] người gác chặn: kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> và git pull --no-rebase --ff-only
+  [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm)`. Kho máy không có sẵn `origin/main` (`git branch -r` chỉ có origin/viec/THONG-BAO-1).
+- `git merge` nằm trong danh sách cấm cứng (phần permissions của khung tự chạy; `tu_chay/THIET_KE.md:273`; CLAUDE.md §6 "không `git merge`").
+  Máy không lách (không tải main qua đường khác).
+- Đề xuất (chọn một — mình đề xuất cách 1, không phải đổi khung tự chạy đang đóng băng):
+  1. **Chat ghép, máy gỡ xung đột.** Chat chạy `git merge origin/main` trên nhánh `viec/THONG-BAO-1`; file xung đột để NGUYÊN dấu `<<<<<<<` / `=======` /
+     `>>>>>>>`, commit "Ghep main <sha> vao viec/THONG-BAO-1 — con xung dot, may go" và push. Máy mở `/lam-viec THONG-BAO-1 tiep`: gỡ từng dấu giữ đủ hai
+     phía, K4 (ma_gioi_thieu, HO-SO-2, XOA-TK-1), bài thử khoá danh sách trường (§6.7, SỐ CA), hợp đồng số tạm, build dist, npm test, --day-du, /ra-soat,
+     /soat-bao-mat, cong.js chay, HEAD ĐÃ KIỂM, push, dừng. (Chat đã ghép main vào nhánh này một lần — cf79c39 ngày 01.12.)
+  2. Chủ quán mở ngoại lệ một lần trong người gác cho `git fetch origin main` + `git merge --no-ff origin/main` trên nhánh này (sửa `tu_chay/`, khung
+     đang đóng băng → cần chủ quán duyệt).
+- Hạn trưa T2 07.12 (App KH chờ tên trường): tên trường THONG-BAO-1 KHÔNG đổi khi ghép — đã chốt ở hợp đồng v27 tạm của nhánh và
+  `viec/THONG-BAO-1/BAO_APPKH.md`; App KH có thể làm KH-TB-WEB theo đó ngay, chỉ số PHIEN_BAN đổi lúc gộp.
+
