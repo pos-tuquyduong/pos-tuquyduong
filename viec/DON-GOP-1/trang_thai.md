@@ -14,7 +14,20 @@
 - Người gác chặn lệnh ghép nhiều lệnh một dòng (`a; b; c`) — dùng mỗi lệnh một lần gọi.
 
 ## Câu hỏi
-(chưa có)
+**Q1 — CHẶN: không sửa được bản mẫu (phiếu bắt sửa bản mẫu TRƯỚC, CLAUDE.md §9). Cần chủ quán / chat bàn 47 làm MỘT trong hai cách:**
+- Người gác báo `[G-LUAT] file luật chỉ sửa được khi mục Phạm vi ghi ĐÚNG TÊN file (glob chung không tính)` khi máy sửa `ban_mau_pos/ban_mau_pos.html`
+  (`cau_hinh.json` → `file_luat` có `ban_mau_pos/**`; phiếu `## Phạm vi` chỉ ghi `ban_mau_pos/**`).
+- **Cách 1 (đề xuất):** chat sửa phiếu, thay dòng `- ban_mau_pos/**` bằng đúng tên: `ban_mau_pos/ban_mau_pos.html`, `ban_mau_pos/DAC_TA.md`,
+  `ban_mau_pos/thu/thu_dg.js` (file thử MỚI; `chay_thu.sh` đã tự nạp `thu/*.js` nên không phải sửa `chay_thu.sh`). Rồi gọi lại `/lam-viec DON-GOP-1 tiep`.
+- **Cách 2:** chat tự sửa bản mẫu theo mục "Bản mẫu" trong `ke_hoach.md` (menu "📦 Đơn", thanh lọc nguồn + "Chỉ đơn đang chờ", cột Bước + thanh bước, nút Nhận, ngăn phải có giờ
+  từng bước + 🛵 theo dõi giao, dòng tổng; thêm ≥ 18 phép; số phép phải ≥ 190 — hiện `bash ban_mau_pos/chay_thu.sh` = 190 đạt · 0 hỏng) rồi báo máy làm tiếp phần mã.
+- Máy KHÔNG sửa mã thật khi bản mẫu chưa đổi (luật §9) nên dừng ở đây; chưa viết dòng mã nào của `server/` hay `client/`.
+
+**Q2 — xin chủ quán xác nhận 2 chỗ phiếu chưa nói rõ (máy đã chọn cách ít dòng nhất, ghi trong `ke_hoach.md` mục "Quyết định thiết kế"):**
+1. Bộ lọc nguồn chồng nhau: 📱 App gồm cả đơn App giao; 🛵 Giao gồm cả App giao lẫn quầy giao (để số đỏ ở "Đơn" bấm vào `?loc=app` thấy đúng đơn đang chờ). Có đúng ý mẫu tab ⑦ không?
+2. Dòng tổng dưới bảng KHÔNG cộng đơn App / giao chưa xong còn sót từ HÔM TRƯỚC (để tiền hôm trước không chạy vào doanh thu hôm nay); chỉ ghi "+ k đơn từ hôm trước".
+
+**Q3 — máy không đọc được trang mẫu Artifact tab ⑦** (người gác chặn công cụ `read_artifact`): kế hoạch bám chữ của phiếu A1–A11; xin chat đối chiếu bản mẫu mới với trang đó.
 
 ## Phát hiện
 - Màn Bán hàng thật KHÔNG có dãy bill "chờ thu" (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng), nên nút "Mở ở Bán hàng" chỉ đưa về màn Bán hàng. Đơn Chưa thu / nợ cũ vẫn còn trong dữ liệu; nút "Xác nhận TT" (pay-debt) ở khung chi tiết đơn giữ nguyên như hôm nay (luật 6.6: hiện đúng như dữ liệu, không mở rộng) — chủ quán quyết sau có bỏ không.

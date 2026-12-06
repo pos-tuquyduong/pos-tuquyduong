@@ -60,3 +60,11 @@ BV-: gỡ `ganThongTinDon` khỏi GET / · gỡ `cho_cu` · gỡ `soDo('/orders'
 - `Layout.jsx` còn dòng `{ to: '/don-app', icon: Bell }` (cấm sửa) — vô hại, ghi Phát hiện.
 - `client/dist` phải build + `--day-du`.
 - CHƯA KIỂM: chuông, tiếng, bấm tay trên điện thoại, giao Ahamove thật.
+
+## Bổ sung sau khi agent phụ soát (đã grep lại ở bước làm; chỉ là danh sách "chạy trên gốc trước")
+- Ngoài phạm vi: KHÔNG. `cong_cu/gia_lap/**` chỉ DÙNG, không sửa.
+- Bài đọc `Orders.jsx` cần chạy lại sau khi bỏ khối bảng: `thu_GIAODIEN2` C2 · `thu_GIAODIEN4` (TRANG_B1) · `thu_GIOVN1`:185 · `thu_GOI1` B6e (`?code=` / `?ngay=`) ·
+  `thu_KHACHCK1`:277 · `thu_LOGOCHO1`:198 · `thu_QUAYUI1` D4 · `thu_TIENKHOA2` A4e (payDebt). Bài đọc `menu.js` (`luoiQuanLy`/`loiThem`): `thu_GIAODIEN4`:265 · `thu_GONMENU1/2` · `thu_DANHGIA1`:393.
+- Bản mẫu: giữ `S.man='ls'` làm tên nội bộ để `thu_dd.js` / `thu_hd.js` không phải sửa; chỉ đổi nhãn menu + nội dung màn.
+- Thêm ca: nút ngày (Hôm nay / Hôm qua / 7 ngày / Chọn ngày) · nút Huỷ / In lại / Cách pha còn mặt ở chi tiết · tab "Sự cố" còn · đơn App giao bấm Nhận đi nhánh `giaoHang.nhanDon` (thẻ giao `moi` → `dang_pha`).
+- A10 còn phải chạy: `/ra-soat`, `node tu_chay/cong.js chay`, `--day-du`.
