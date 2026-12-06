@@ -1,4 +1,4 @@
-# ANH-THE-1 — Ảnh cho Nạp tiền · Gift card · Thẻ thành viên (như ảnh món)
+# ANH-THE-1 — Ảnh cho Nạp tiền · Gift card · Thẻ thành viên · Nhóm món (như ảnh món)
 
 <!-- Phiếu do chat POS bàn 47 soạn 06.12.2026 22:35 (main sau BAN-THU-1). Máy: Claude Code · SONNET. Việc thường (giao diện + ảnh, không đổi tiền) → chạy thẳng.
      Chủ quán 06.12 22:20: "Phần nạp thẻ và thành viên trong POS cũng cần có chỗ cho ảnh lên."
@@ -33,6 +33,12 @@
   từng vế kiểm (cổng chủ quán, kiểu ảnh, trần, phiên bản). `npm test`, build dist, `--day-du`, `/ra-soat`, `/soat-bao-mat`, `cong.js chay` ĐẠT.
 - A6 Thử tay (chủ quán, điện thoại): Cài đặt › Gift card → bấm ô ảnh một mệnh giá → chọn ảnh → Bán hàng › Gift card thấy ảnh. Làm tương tự với Nạp tiền và Thẻ thành viên.
 
+- A7 (chủ quán bổ sung 07.12 06:50, ảnh App menu: "Tôi muốn thay cả hình đại diện nhóm nữa") — thêm loại `'nhom'` vào CÙNG bảng `pos_anh_the`
+  (CHECK loai IN ('nap','gift','hang','nhom'), `ma` = `pos_nhom_mon.id`). Ô ảnh ở chỗ sửa nhóm của Kho › Món & công thức (nút ✎ của từng nhóm — đọc code tìm đúng
+  hộp sửa nhóm), chỉ chủ quán. `GET /products/nhom` (danh sách nhóm, products.js ~dòng 297) trả thêm `anh`. Màn Bán hàng: tab nhóm có ảnh thì dùng ảnh thay hình ly
+  (`HinhLy`), không có → giữ hình ly như hôm nay. Ca thử A5 phủ cả loại 'nhom' (+ xoá nhóm có ảnh → ảnh đi theo / không mồ côi: chọn một, ghi lý do).
+  LƯU Ý chồng chéo: QUYEN-RA-1 đang sửa client/src/pages/Kho/SanPham.jsx — chỉ thêm ô ảnh trong hộp sửa nhóm, không đổi phần khác của file.
+
 ## KHÔNG làm
 - Không đưa ảnh ra App KH (`/api/kh`) trong việc này — muốn thì việc sau (đổi hợp đồng). Ghi Phát hiện.
 - Không đổi giá / luật bán / đơn của ba nhóm. Không đổi bản mẫu ban_mau_pos (chỉ thêm ảnh vào thẻ có sẵn — nếu bộ thử bản mẫu đòi sửa, ghi Câu hỏi).
@@ -48,6 +54,9 @@
 - server/routes/tiers.js
 - server/routes/backup.js
 - server/utils/giftCard.js
+- server/routes/products.js
+- client/src/pages/Kho/SanPham.jsx
+- client/src/pages/Kho/chung.js
 - client/src/pages/CaiDat/GoiNap.jsx
 - client/src/pages/CaiDat/GiftCard.jsx
 - client/src/pages/CaiDat/HangThe.jsx
