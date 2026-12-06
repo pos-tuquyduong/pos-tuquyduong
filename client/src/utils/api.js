@@ -110,6 +110,9 @@ function buildApiError(response, data) {
   err.loi_o = data && data.loi_o;   // QC-APP-1: máy chủ chỉ ô nào sai ({ dong, truong }) để màn hiện dưới đúng ô
   err.ten = data && data.ten;   // KHO-MON-1: 409 CAN_XAC_NHAN kể tên các món bị ảnh hưởng (màn hỏi lại)
   err.id = data && data.id;   // KHO-SUA-LOAT-1: lượt sửa loạt lỗi → id dòng lỗi (màn tô đúng dòng)
+  err.chon = data && data.chon;   // QUET-2: 409 VOUCHER_VUA_DOI — danh sách voucher máy chủ đang giữ (quầy nhận theo)
+  err.lan = data && data.lan;
+  err.ly_do = data && data.ly_do;
   return err;
 }
 
@@ -359,6 +362,21 @@ export const goiNapApi = {
   sua: (id, d) => api.put(`/goi-nap/${id}`, d)
 };
 
+// QUA-TANG-1: gift card — mệnh giá (quầy đọc mệnh giá bật; Cài đặt đọc tất cả), cài đặt, nhập mã vào ví khách, thẻ theo khách / đơn, in phiếu, huỷ mã.
+// Thêm / sửa / cài đặt / huỷ: chủ quán + PIN (máy chủ chặn). Bán KHÔNG ở đây — POST /orders thân `gift_card`.
+export const giftCardApi = {
+  tatCa: () => api.get('/gift-card/menh-gia/tat-ca'),
+  them: (d) => api.post('/gift-card/menh-gia', d),
+  sua: (id, d) => api.put(`/gift-card/menh-gia/${id}`, d),
+  caiDat: () => api.get('/gift-card/cai-dat'),
+  luuCaiDat: (d) => api.put('/gift-card/cai-dat', d),
+  nhap: (phone, ma) => api.post('/gift-card/nhap', { phone, ma }),
+  cuaKhach: (phone) => api.get(`/gift-card/khach/${encodeURIComponent(phone)}`),
+  cuaDon: (orderId) => api.get(`/gift-card/don/${encodeURIComponent(orderId)}`),
+  inPhieu: (ids, ngu) => api.post('/gift-card/in', { ids, ...ngu }),   // ngu = { order_id } | { phone } — máy chủ chỉ in thẻ thuộc đúng đơn / khách
+  huy: (id, lyDo, pin) => api.post(`/gift-card/${id}/huy`, { ly_do: lyDo, pin })
+};
+
 // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng (Cài đặt → Điểm thưởng; đổi cần quyền manage_promotions)
 export const tichDiemApi = {
   danhSach: () => api.get('/loyalty/tich-diem'),
@@ -450,7 +468,13 @@ export const manKhachApi = {
   thuHoi: (id) => api.post(`/man-khach/may/${id}/thu-hoi`, {}),
   ghep: (ma, ten) => api.post('/man-khach/ghep', { ma, ten }),
   trangThai: (khoa) => api.request('/man-khach/trang-thai', { method: 'GET', ...tieuDeKhoa(khoa) }),
-  noiDung: (khoa) => api.request('/man-khach/noi-dung', { method: 'GET', ...tieuDeKhoa(khoa) })
+  noiDung: (khoa) => api.request('/man-khach/noi-dung', { method: 'GET', ...tieuDeKhoa(khoa) }),
+  // QUET-2: voucher đang chọn — MỘT nguồn ở máy chủ theo máy quầy
+  baoGio: (quayId, than) => api.post('/man-khach/quay/gio', { quay_id: quayId, than }),
+  hoiVoucher: (quayId) => api.get(`/man-khach/quay/voucher?quay_id=${encodeURIComponent(quayId)}`),
+  latVoucher: (quayId, ma) => api.post('/man-khach/quay/voucher-lat', { quay_id: quayId, ma }),
+  chotVoucher: (quayId, chon) => api.post('/man-khach/quay/chot-voucher', { quay_id: quayId, chon }),
+  chonVoucher: (khoa, id) => api.request('/man-khach/voucher', { method: 'POST', body: JSON.stringify({ id }), ...tieuDeKhoa(khoa) })
 };
 
 // GIAO-1 · Giao hàng Ahamove: máy chủ hỏi Ahamove (khoá không ra trình duyệt); huỷ đơn giao đi qua ordersApi.huyGiao (cùng đường huỷ)

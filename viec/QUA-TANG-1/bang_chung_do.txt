@@ -1,0 +1,110 @@
+QUA-TANG-1 — bằng chứng bài thử ĐỎ trên code GỐC (05.12.2026)
+
+Gốc = a9e973d3 (commit PHIEU cuối trước code việc). Bản sao: python3 cong_cu/ban_sao_goc.py a9e973d3 <nháp>/goc1
+(+ HOP_DONG_API_KH.md của a9e973d3, + cong_cu/gia_lap của a9e973d3, + bài thử MỚI chép vào <nháp>/goc1/cong_cu/).
+
+═══ 1. node cong_cu/thu_QUATANG1.js --may-chu <nháp>/goc1/server ═══
+[A] mọi cửa /api/pos/gift-card → HTTP 404 (chưa có route) — 6 ca ✗
+[B] bán gift_card → 400 "Đơn hàng phải có ít nhất 1 sản phẩm" (taoDon bỏ qua trường lạ) — 17 ca ✗; "Query error: no such table: pos_gift_card"
+[T] trần thẻ KM → 400 "Đơn hàng phải có ít nhất 1 sản phẩm" / App 400 YEU_CAU_KHONG_HOP_LE — 8 ca ✗
+[P] App dòng { loai: "gift" } → 400 YEU_CAU_KHONG_HOP_LE; /gift-card/da-mua → 404 KHONG_TIM_THAY — 5 ca ✗ (ca "sai dạng → 400" xanh: gốc từ chối mọi dòng gift)
+[C] /kh/gift-card/nhap → 404 KHONG_TIM_THAY; /pos/gift-card/nhap → 404 — 17 ca ✗ (C2: SO_DU_KHONG_DU — ví chưa từng được cộng)
+    (thêm 05.12 theo thư App KH: nhập lại mã của mình 200 da_nhap_truoc · 4 sai → nhập lại → lần 5 vẫn 404 · quầy quét link …/nhanqua?ma= — đều 404 trên gốc)
+[H] huỷ mã → 404; đơn gift không có (Không tìm thấy đơn hàng) — 5 ca ✗
+[D] ✗ D: bài chạy hết mục — Cannot read properties of undefined (reading 'id')   (no such table: pos_gift_card)
+[K] ✗ GET /gift-card (không token) → 401 KH_TOKEN_SAI · ✗ da-mua → 404 KHONG_TIM_THAY · ✗ K: bài chạy hết mục
+[L] ✓ nạp quầy · ✓ món tiền mặt có điểm · ✓ món trả tài khoản · ✗ khách lẻ mua thẻ thường → 400 "Đơn hàng phải có ít nhất 1 sản phẩm"
+[G] giao diện (thêm 05.12 sau khi chủ quán duyệt mẫu; bản sao gốc + client/src của a9e973d3 qua git archive) — 10 ca ✗:
+    chamGift / doiSoGift chưa có ({} / undefined) · thân tinh-thu gửi items[{product_id:-3000008…}] + discount_code + vouchers + giao (không gift_card)
+    · giỏ gift nhận giảm hạng (tong 90000) · layDonRieng chưa có · BanHangMoi chưa có tab gift · phieuGiftCard.js chưa có (M5 ×2)
+    ✓ "đổi số thẻ → đổi khoá hỏi giá" xanh cả gốc (khoaTinh sẵn đếm số lượng) — ca giữ hồi quy, không đếm là bằng chứng đỏ
+Dòng tổng (gốc): QUA-TANG-1: 7 đạt · 73 hỏng · tổng 80 ca   (thoát 1; chạy lại 05.12 sau mục G)
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 94 đạt · 0 hỏng · tổng 94 ca   (trước vòng sửa 1 — nay 102, xem mục 3)
+
+═══ 2. node cong_cu/thu_HOPDONG_KH.js (bài SỬA — thêm ca v33 + dữ liệu mẫu gift card), chạy trong <nháp>/goc1 ═══
+  ✗ v33: 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v33" (dòng `loai: "gift"`) + nhật ký v33 QUA-TANG-1; PHIEN_BAN ≥ 33
+    — /gift-card, /gift-card/da-mua, /gift-card/nhap, GIFT_KHONG_GOP, GIFT_KHONG_BAN, GIFT_TRA_TIEN_THAT, GIFT_KM_HET_LUOT, GIFT_KHONG_CO, GIFT_DA_NHAP, GIFT_DA_HUY, GIFT_HET_HAN
+  ✗ GET /don/:ma → 200, đủ 36 trường — thiếu don.hoa_don[]… (do BẢN SAO: dongHoaDon.js đọc client/src/utils/hoaDon.js, bản sao chỉ có server/ — không do việc này;
+    trên kho thật bài xanh)
+  Dòng tổng (gốc): 145 đạt · 2 hỏng
+  Dòng tổng (đã vá): 156 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_QUATANG1.js: 118
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 156
+SỐ CA cong_cu/thu_DOISOAT1.js: 136
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+
+═══ 3. Vòng sửa 1 (sau soát độc lập vòng 1, 05.12) — cùng bài cong_cu/thu_QUATANG1.js, thêm 8 ca "(soát vòng 1)" + sửa 3 ca ═══
+Bản TRƯỚC vòng sửa (git archive 16643a69 → <nháp>/truoc_v1, --may-chu …/server):
+  ✗ A1 (soát vòng 1) is_active chuỗi "0" → mệnh giá vẫn TẮT  — HTTP 200 · is_active 1
+  ✗ D1 Bán gift card: 3 thẻ · 295.000 · vào TK 300.000  — {"so_the":3,"khach_tra":295000} (chưa có vao_tk)
+  ✗ D1 (soát vòng 1) chưa nhập ĐẦU KỲ do máy chủ trả  — undefined
+  ✗ D1 (soát vòng 1) đối chiếu tiền THẬT  — doi_chieu chưa có
+  ✗ D1 (soát vòng 1) đối chiếu SỔ VÍ  — 800000 · undefined
+  ✗ M3 (soát vòng 1) in KHÔNG nêu ngữ cảnh / nêu cả đơn lẫn khách → 400  — HTTP 200 / HTTP 200
+  ✗ M3 (soát vòng 1) thẻ của khách A in theo SĐT khách B / theo đơn của B → 409  — HTTP 200 / HTTP 200 (lộ mã)
+  ✗ M2 (soát vòng 1) in theo ĐÚNG đơn → ghi in_boi + in_luc  — null
+  (✗ B1 mệnh giá tắt / ✗ D2 GET /gift-card: hệ quả của ca A1 trên — "0" bật lại mệnh giá tắt)
+  ✓ C1 (soát vòng 1) đọc cũ "chưa nhập" — chốt có sẵn từ trước; ca này để đột biến BV-NHAP-DIEU-KIEN / BV-NHAP-CHANGES bắt, KHÔNG đếm là bằng chứng đỏ
+  Dòng tổng: QUA-TANG-1: 91 đạt · 11 hỏng · tổng 102 ca
+Gốc (<nháp>/goc1): A1 (soát vòng 1) ✗ 404 · C1 đọc cũ ✗ · mục D / K sập sớm (chưa có bảng) → QUA-TANG-1: 7 đạt · 75 hỏng · tổng 82 ca
+  ca "B1 mọi 4xx ở trên: không thẻ nào được ghi" nay đòi bảng thẻ có (truoc >= 0) — trên gốc ĐỎ (trước đây xanh suông −1 = −1)
+Dòng tổng (đã vá, sau vòng sửa 1): QUA-TANG-1: 102 đạt · 0 hỏng · tổng 102 ca   (nay 108 — mục 4)
+
+═══ 4. Vòng sửa 2 (sau soát độc lập vòng 2, 05.12) — thêm 6 ca, sửa 4 ca (in theo NGƯỜI GỌI; đối chiếu lệch nguồn; trần KM còn suất) ═══
+Bản TRƯỚC vòng sửa 2 (git archive 95f34452 → <nháp>/truoc_v2, --may-chu …/server):
+  ✗ D1 (soát vòng 2) kỳ 2025-03: thẻ "đã nhập" dựng tay KHÔNG có dòng sổ ví → khop_vi false  — chưa có khop_*
+  ✗ D1 (soát vòng 2) dòng thẻ lệch tiền đơn → khop_tien false  — chưa có khop_*
+  ✗ D1 (soát vòng 1) đối chiếu SỔ VÍ … (thêm khop_vi true)  — chưa có khop_vi
+  ✗ M3 (soát vòng 2) nhân viên KHÔNG bán đơn: dò id + order_id qua GET /don rồi xin in → 409  — HTTP 200 / HTTP 200 / HTTP 200 (lộ mã)
+  ✗ M3 / Q4 người bán in LẦN ĐẦU …; thẻ đã nhập (kể cả chủ quán + PIN) → 409  — bản cũ không nhận `pin`
+  ✗ M3 (soát vòng 2) IN LẠI không PIN → 409; nhân viên gửi PIN → 403; PIN sai → 4xx  — HTTP 200 ×4
+  ✗ M3 (soát vòng 2) chủ quán + PIN in lại → 200, lan_in 2
+  ✓ M2 (soát vòng 2) NHÂN VIÊN in lần đầu thẻ mình bán · ✓ M2 / K5 khách lẻ in theo đơn — luồng phải KHÔNG bị chặn, xanh cả hai bản (đúng ý)
+  ✓ B1 / Q3a thẻ KM khách lẻ (trần nay còn suất) — cổng có sẵn; BV-KM-CAN-KHACH bắt
+  Dòng tổng: QUA-TANG-1: 101 đạt · 7 hỏng · tổng 108 ca
+Dòng tổng (đã vá, sau vòng sửa 2): QUA-TANG-1: 108 đạt · 0 hỏng · tổng 108 ca   (nay 117 — mục 5)
+
+Gốc (<nháp>/goc1, chạy lại sau vòng sửa 2): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca (mục D / K sập sớm — chưa có bảng; ca thẻ KM khách lẻ nay đỏ vì gốc không có cửa bán)
+
+═══ 5. Vòng sửa 4 (chủ quán duyệt Q-S4, 05.12) — thêm 9 ca, sửa 2 ca B1 (kết quả đơn KHÔNG còn mã), 4 chỗ đọc mã chuyển sang bảng thẻ ═══
+Bản TRƯỚC vòng sửa 4 (git archive dcba9e28 → <nháp>/truoc_v4 + node_modules + client/node_modules nối symlink, --may-chu …/server):
+  ✗ B1 (vòng sửa 4) kết quả POST /orders KHÔNG có mã … chỉ báo so_gift_card 2  — [{"ma":"…","vao_tk":100000,…}] (kết quả trả mã đầy đủ)
+  ✗ B1 khách lẻ … kết quả không mã, so_gift_card 1 (ca sửa — bản cũ đòi mã trong kết quả)  — HTTP 200 · mã trong order.gift_card
+  ✗ M2 (vòng sửa 4) kết quả CHỐT PHIÊN (tiền mặt) KHÔNG có mã  — HTTP 200 · [{"ma":"…"}]
+  ✗ M2 (vòng sửa 4) kết quả XÁC NHẬN TAY KHÔNG có mã  — HTTP 200 · [{"ma":"…"}]
+  ✗ M3 (vòng sửa 4) danh sách báo in_lan_dau theo NGƯỜI XEM  — undefined / undefined / undefined
+  ✗ M3 (vòng sửa 4) phiên CK nhân viên TẠO, quản lý XÁC NHẬN TAY: quản lý in → 409; nhân viên tạo phiên in lần đầu → 200  — HTTP 200 / HTTP 409 (ngược)
+  ✗ M3 (vòng sửa 4) đơn App (QR, quản lý xác nhận tay): quản lý in → 409; chủ quán KHÔNG PIN → 409; chủ quán + PIN → 200  — HTTP 200 / HTTP 200 / … / HTTP 409
+  ✗ M3 (vòng sửa 4) đơn App: người gọi trùng tên máy tạo phiên ("app_kh") … lan_in 0  — đỏ do ca trên (quản lý đã in được → lan_in 1); KHÔNG đếm là bằng chứng
+    độc lập — ca khoá nhánh "đơn App → không ai" (đột biến BV-DON-APP bắt)
+  ✗ M3 (vòng sửa 4) màn gift card: "In phiếu" chỉ khi in_lan_dau; nút PIN chỉ chủ quán; in hàng loạt chỉ thẻ in_lan_dau  — JSX cũ dùng lan_in === 0
+  ✓ M2 / K5 (vòng sửa 4) nhân viên bán QR → webhook → nhân viên in lần đầu → 200 — luồng phải KHÔNG bị chặn, xanh cả hai bản (đúng ý: webhook chốt bằng người tạo phiên)
+  Dòng tổng: QUA-TANG-1: 108 đạt · 9 hỏng · tổng 117 ca
+  (lần chạy đầu thiếu client/node_modules trong bản sao → 2 ca M5 phiếu in đỏ do BẢN SAO; nối symlink rồi chạy lại — số trên là lần chạy lại)
+Dòng tổng (đã vá, sau vòng sửa 4): QUA-TANG-1: 117 đạt · 0 hỏng · tổng 117 ca   (nay 118 — mục 6)
+Gốc (<nháp>/goc1, chạy lại sau vòng sửa 4): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca (mục D / K sập sớm — chưa có bảng)
+
+cong_cu/thu_HOPDONG_KH.js (bài SỬA vì hành vi đã duyệt đổi — LUAT §6.8): mã gift của khách mẫu đọc ở bảng thẻ thay vì order.gift_card.
+  Trước khi sửa, trên HEAD vòng 4: ✗ POST /gift-card/nhap → 200, đủ 3 trường — HTTP 400 · YEU_CAU_KHONG_HOP_LE (bài lấy mã null từ kết quả đơn)
+  Gốc (<nháp>/goc1, bài mới): 146 đạt · 1 hỏng (✗ v33: 3 cửa gift card …)   ·   HEAD: 156 đạt · 0 hỏng
+
+═══ 6. Sau soát độc lập vòng 4 (2 lỗi NHẸ — LUAT §6.5, chat soát thay) — thêm 1 ca, sửa 1 ca ═══
+Bản trước vòng 4 (<nháp>/truoc_v4, dcba9e28):
+  ✗ M3 (soát vòng 4) hồ sơ khách (GET /khach) báo in_lan_dau theo NGƯỜI XEM: nhân viên tạo phiên 1; quản lý xác nhận tay 0  — undefined / undefined
+  (ca màn gift card nay bỏ chú thích trước khi dò — vẫn ✗ trên bản cũ như mục 5)
+  Dòng tổng: QUA-TANG-1: 108 đạt · 10 hỏng · tổng 118 ca
+Dòng tổng (đã vá, HEAD việc): QUA-TANG-1: 118 đạt · 0 hỏng · tổng 118 ca
+Gốc (<nháp>/goc1, chạy lại): QUA-TANG-1: 6 đạt · 76 hỏng · tổng 82 ca
+
+═══ 7. Hai bài cũ SỬA (cổng chạy lần 1 báo A11 / A16 — LUAT §6.7–6.9) ═══
+cong_cu/thu_NDAPI1.js — danh sách trắng dòng index.js so BẰNG: 26 → 27 (thêm dòng gắn /api/pos/gift-card) — LUAT §6.7.
+  Gốc (git archive 7ab8ad29^ → <nháp>/goc2; chạy từ kho thật: node cong_cu/thu_NDAPI1.js --goc <nháp>/goc2):
+    ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng …  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 26
+    Dòng tổng: 89 đạt · 1 hỏng      ·   HEAD: 90 đạt · 0 hỏng
+cong_cu/thu_DOISOAT1.js — trần số câu SQL H2: 52 → 53 (tongHop thêm MỘT câu cố định giftCard.soLieu — D1).
+  §6.9: chạy BẢN GỐC của bài (7ab8ad29^) trên code mới (<nháp>/dsmoi = git archive HEAD + bài gốc):
+    ✗ H2 cùng dữ liệu, 3000 dòng lệch I8: … số câu SQL ≤ 68  — HTTP 200 · 0.13 s · 69 câu · 3000 đỏ   → 134 đạt · 1 hỏng → bài SỬA thường (§6.8), không phải "Bài thử cũ sửa"
+  Bản mới vẫn xanh trên gốc (trần nới) → thêm ca đỏ trên gốc: "F3 (QUA-TANG-1 D1) tổng hợp tháng có khối gift_card … khop_* đều true".
+  Gốc (<nháp>/goc2, cd vào bản sao): ✗ F3 (QUA-TANG-1 D1) tổng hợp tháng có khối gift_card …  → 135 đạt · 1 hỏng   ·   HEAD: 136 đạt · 0 hỏng
+

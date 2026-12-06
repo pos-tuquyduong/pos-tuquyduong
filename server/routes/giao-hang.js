@@ -28,7 +28,11 @@ router.get('/cai-dat', authenticate, boc(async (req, res) => {
 router.get('/dia-chi', authenticate, boc(async (req, res) => tra(res, await gh.goiY(req.query.q), 'goi_y')));
 router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body), 'diem_lay')));
 router.post('/bao-phi', authenticate, boc(async (req, res) => tra(res, await gh.taoBaoPhi(req.body, req.user.username), 'bao_phi')));
-router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1') })));   // doc_lai=1: nút Tải lại
+router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1'), ma_aha: await gh.tomTatMa() })));   // doc_lai=1: nút Tải lại; ma_aha: dải "sắp hết" (GIAO-MA-1)
+// GIAO-MA-1: kho mã giảm phí Ahamove. Xem: mọi nhân viên (mã che giữa); dán / thêm: quản lý + chủ quán.
+router.get('/ma-aha', authenticate, boc(async (req, res) => res.json({ success: true, ...await gh.docKhoMa(req.user) })));
+router.post('/ma-aha/dan', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.danMa(req.body, req.user))));
+router.post('/ma-aha/nhieu-luot', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.nhieuLuotMa(req.body, req.user))));
 router.get('/canh-bao', authenticate, (req, res) => res.json({ success: true, canh_bao: gh.docCanhBao() }));   // A7: thanh lỗi Ahamove ở quầy
 router.post('/:id/nhan', authenticate, boc(async (req, res) => tra(res, await gh.nhanDon(Number(req.params.id), req.user.username))));   // KH-MUA-2: người nhận = người "Đang làm" của đơn App
 router.post('/:id/goi-xe', authenticate, boc(async (req, res) => tra(res, await gh.goiXe(Number(req.params.id), req.body?.loai_xe ?? null, req.body?.tu ?? null),

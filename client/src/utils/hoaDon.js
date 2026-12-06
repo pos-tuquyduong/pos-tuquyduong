@@ -190,7 +190,10 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const giamMa = (tien.giam_ma || 0) - vc.reduce((s, v) => s + v.so_tien, 0);
   if (giamMa > 0 && hien('giam_ma')) dongTien.push(dong('giam_ma', '−' + dinhDangTien(giamMa)));
   if (hien('giam_ma')) vc.forEach((v) => dongTien.push({ khoa: 'voucher', ten: `Voucher ${v.ma}`, tien: '−' + dinhDangTien(v.so_tien), dam: false }));
-  if ((tien.phi_giao || 0) + giamShip > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien((tien.phi_giao || 0) + giamShip)));
+  // GIAO-MA-1 (chủ quán 05.12): mã giảm phí Ahamove (chế độ "cho khách") — phí giao in giá GỐC, dòng "Mã Ahamove −X", rồi "Giảm phí giao" của voucher ship (tính sau mã).
+  const giamAha = Math.max(0, Number(hd?.giao?.giam_aha) || 0);
+  if ((tien.phi_giao || 0) + giamShip + giamAha > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien((tien.phi_giao || 0) + giamShip + giamAha)));
+  if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: 'Mã Ahamove', tien: '−' + dinhDangTien(giamAha), dam: false });
   if (giamShip > 0 && hien('phi_giao')) dongTien.push({ khoa: 'giam_ship', ten: 'Giảm phí giao', tien: '−' + dinhDangTien(giamShip), dam: false });
   dongTien.push(dong('tong', dinhDangTien(tien.tong), true));
 
