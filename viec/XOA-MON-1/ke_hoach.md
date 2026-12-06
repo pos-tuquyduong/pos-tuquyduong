@@ -60,8 +60,8 @@ khi món không bán). Ghi vào món đã xoá qua các đường này vô hại
     0 → 1) qua `ghiNguyenLieu.ghiNhatKy` — đúng cách `cachPha.ghi` đang ghi nhật ký món (`kho/cachPha.js:38-41`).
   - `POST /:id/khoi-phuc` → `khoiPhucMon`: 404 `KHONG_THAY`; chưa xoá → 200 không đổi; `tenTrung(tx, name, id)` (CÙNG hàm `mon.js:29`) → 409 `TEN_TRUNG`; `UPDATE … SET da_xoa = 0,
     xoa_luc = NULL, xoa_boi = NULL WHERE id = ? AND da_xoa = 1` — **`is_active` không đụng (vẫn 0)**; nhật ký 1 → 0.
-  - Số đơn cũ cho hộp hỏi: THÊM trường `so_don` (= `COUNT(DISTINCT order_id)` trong `pos_order_items` theo `product_id`) vào `GET /kho/mon/:id/trang-thai` mà màn sửa món
-    ĐÃ gọi sẵn (`SanPham.jsx:39`) — không route mới (sau soát kế hoạch).
+  - Số đơn cũ cho hộp hỏi: THÊM trường `so_don` (= `COUNT(DISTINCT order_id)` trong `pos_order_items` theo `product_id`) vào `GET /kho/mon/:id/trang-thai` — không route mới.
+    **Đã làm khác (vòng sửa 1):** chỉ khi `?xoa=1` (cùng `thanh_phan_cua`), do `XoaMon.jsx` gọi lúc bấm "Xoá món"; màn sửa món (`SanPham.jsx`) gọi KHÔNG `?xoa=1` → không đếm đơn.
   - `xoa_boi` = `req.user.username` (như `nguoi` mọi nhật ký Kho).
 - **Khoá bật lại** (giữ bất biến): `ghiMon` (`mon.js:99`) đọc thêm `da_xoa`; món đã xoá → 409 `MON_DA_XOA` "Món đã xoá — khôi phục trước khi sửa" (1 dòng). `ghiMon` là
   chỗ DUY NHẤT ghi `is_active` của món đã có (soát kế hoạch xác nhận) → đủ giữ bất biến; ~~`ghiLuuMon` nhánh không đổi thông tin bán KHÔNG chặn~~ → **Q4 đã duyệt: chặn ở CẢ HAI** — `ghiLuuMon` nhánh
@@ -83,9 +83,9 @@ khi món không bán). Ghi vào món đã xoá qua các đường này vô hại
 `duLieu.docSanPham` (+4: lọc + danh sách `da_xoa`), `products.js:357` (+1). Còn lại tự ẩn nhờ `is_active = 0` (bảng A0.1). Q1 có thể thêm 1 dòng ở `kiemKe.js:37`.
 
 ## A5 — giao diện (theo DAC_TA mẫu tab ⑨)
-- `Kho/SanPham.jsx` (SuaMon, cuối form, CHỈ khi `sp` có và `hasPermission('manage_settings')`): nút **"🗑 Xoá món"** → hộp hỏi NGAY TRONG màn
-  (số lấy từ `tt.so_don` của trang-thai) bằng `setHoi` có sẵn (`SanPham.jsx:164,205` — không `window.confirm`): "Xoá <tên>? N đơn cũ vẫn giữ tên món. Món vào 'Món đã xoá', khôi phục được." → Xoá → `POST /xoa`
-  → `tai()` + đóng màn. ~15 dòng.
+- `Kho/SanPham.jsx` (SuaMon, cuối form, CHỈ khi `sp` có và `hasPermission('manage_settings')`): nút **"Xoá món"** → hộp hỏi NGAY TRONG màn
+  (không `window.confirm`): "Xoá <tên>? N đơn cũ vẫn giữ tên món. Món vào 'Món đã xoá', khôi phục được." → Xoá → `POST /xoa` → `tai()` + đóng màn.
+  **Đã làm khác:** hộp hỏi + nút nằm ở tệp mới `Kho/XoaMon.jsx` (không dùng `setHoi` của SanPham), số lấy từ `trang-thai?xoa=1` lúc bấm; bỏ emoji (luật `thu_GIAODIEN4b` A4a).
 - `Kho/DanhSachMon.jsx`: ngăn **"🗑 Món đã xoá (N)"** cuối trang (`<details>`, chỉ khi N > 0): mỗi dòng "tên · xoá bởi … dd.mm" + nút **Khôi phục** (`POST /khoi-phuc`, lỗi
   `TEN_TRUNG` báo bằng `baoLoiTu` có sẵn). Bút chì nhóm: nút "Xoá nhóm" BỎ `disabled … con > 0`; `con > 0` → dòng cam "Nhóm còn N món: a, b, c" + nút "Xoá nhóm và N món"
   (`DELETE …?kem_mon=1`); `con = 0` → "Xoá hẳn" như cũ. Nhóm cố định giữ nguyên (khối Topping không có nút). Sửa luôn chữ "kể cả món ẩn" (`DanhSachMon.jsx:126`,
@@ -97,6 +97,10 @@ khi món không bán). Ghi vào món đã xoá qua các đường này vô hại
 
 ## Ngân sách
 Code ≈ 8 + 28 + 14 + 5 + 45 = **~100 dòng** (phiếu ~150). Thử ≈ 250.
+
+> **Sau soát (vòng sửa 1–2):** các ca A3 "đơn cũ `GET /orders/:id` / `/reports/products` / lịch sử gói đọc ra tên", "tạo đơn với món đã xoá → bị từ chối",
+> quảng cáo `mon`, `/kho/pha-che`, và A6 K5 "bật hiện lại món ẨN", "chép topping cả nhóm" KHÔNG viết thành ca — thay bằng căn cứ đọc code, ghi **CHƯA KIỂM** từng ca ở
+> `trang_thai.md` (`## Chưa kiểm`). Bảng dưới là kế hoạch gốc.
 
 ## Ca thử ↔ Nghiệm thu (`cong_cu/thu_XOAMON1.js`, khuôn `thu_KHOMON1.js`: kho SQLite tạm, nạp THẬT `server/`, chạy được với `--may-chu <bản đột biến>`)
 | Mục | Ca |
@@ -116,7 +120,7 @@ Code ≈ 8 + 28 + 14 + 5 + 45 = **~100 dòng** (phiếu ~150). Thử ≈ 250.
 mọi bài `thu_GONMENU1/2`, `thu_NHOMMON1`, `thu_KHOMON1`, `thu_TOPPING1/2`, `thu_KHOGON2`, `thu_ANHMON1` sau vá; bài nào dò chuỗi đổi thì xử lý đúng mục 6.7–6.9 LUAT_XAY_APP.
 
 ## Đường song song (K4)
-- Mọi chỗ ghi `is_active` của `pos_products`: chỉ `ghiMon` (qua `kiemMon`, `mon.js:59`) và `taoMon` (món mới) — grep `is_active` trong `products.js` / `kho/` lúc vá lại một lần.
+- Mọi chỗ ghi `is_active` của `pos_products`: chỉ `ghiMon` (qua `kiemMon`, `mon.js:59`), `taoMon` (món mới) và `xoaMon` của việc này (đặt 0) — grep `is_active` trong `products.js` / `kho/` lúc vá lại một lần.
 - Gỡ topping: `ghiMon` B3 (`mon.js:110-118`) và `xoaMon` dùng CHUNG `goTopping`.
 - Xoá món: route `/xoa` và nhánh `kem_mon` dùng CHUNG `xoaMon`.
 - "Đọc mọi món kể cả ẩn": `docSanPham`, `/thu-tu-mon`, `DELETE /nhom`, `ban-chay` (giữ), `kiemKe.dsDuocKiem`, `docTon` (Q1).

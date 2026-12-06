@@ -44,12 +44,12 @@ Chủ quán đồng ý mẫu tab ⑨ (xoá món / xoá nhóm). Chat duyệt kế
 - Kho nông: `git fetch -q --unshallow origin viec/XOA-MON-1` (chỉ tải lịch sử).
 
 ## Làm (bước 4–7)
-- Bài thử `cong_cu/thu_XOAMON1.js` (mới, 70 ca) — trên gốc 0e1561a0: 17 đạt · 45 hỏng (`bang_chung_do.txt`); sau vá 70/70.
+- Bài thử `cong_cu/thu_XOAMON1.js` (mới) — lúc viết 70 ca (gốc 17 đạt · 45 hỏng). **Số hiện hành sau vòng sửa 2: 79 ca, sau vá 79/79; trên gốc 0e1561a0 18 đạt · 52 hỏng · 70 ca** (`bang_chung_do.txt`).
 - `cong_cu/thu_GONMENU1.js` B5d–f: bài sửa thường (luật 6.8 — "Xoá nhóm" đổi đã duyệt) — gốc đỏ 3 ca, sau vá 79/79.
 - Q4 áp ở CẢ HAI chỗ: `ghiMon` và nhánh `ghiLuuMon` không đổi thông tin bán, cùng vị từ `daXoa` (`server/kho/mon.js`).
 - Không sửa `Kho/ToppingMon.jsx` (đúng duyệt): ô chọn topping lấy `dl.san_pham` đã lọc ở `docSanPham` nên món đã xoá tự biến mất.
 
-## Chỗ vá → đột biến (`python3 viec/XOA-MON-1/dot_bien.py` — sau vòng sửa 1: 45 đột biến · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 76)
+## Chỗ vá → đột biến (`python3 viec/XOA-MON-1/dot_bien.py` — sau vòng sửa 2: 48 đột biến · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 79)
 | Chỗ vá | Đột biến |
 |---|---|
 | `066_xoa_mon.js` thêm cột | BV-066-COT |
@@ -70,6 +70,8 @@ Chủ quán đồng ý mẫu tab ⑨ (xoá món / xoá nhóm). Chat duyệt kế
 | vòng sửa 1 · `kiemKe.js` vế dòng gửi lên (cùng vị từ dsDuocKiem) | VS-KIEM-KE-GUI-LECH |
 | vòng sửa 1 · `mon.js` / `duongThe.js` / `XoaMon.jsx` đếm đơn chỉ khi `?xoa=1` | VS-DEM-MOI-LAN · BV-XOA-QUERY-SV · BV-XOA-QUERY-UI |
 | vòng sửa 1 · `utils/topping.js` MA_NHOM_GOC → `duLieu.js` cờ goc → `DanhSachMon.jsx` ẩn Xoá nhóm | BV-NHOM-GOC-SV · BV-NHOM-GOC-UI |
+| vòng sửa 2 · `mon.js` ghiMonDuocThem bỏ qua id món vừa xoá (màn cũ) | BV-BO-QUA-ID-DA-XOA |
+| vòng sửa 2 · `mon.js` lời hỏi gỡ topping chỉ đếm món chưa xoá (`monDungTopping` đọc thêm da_xoa) | VS-HOI-DEM-CA-DA-XOA · BV-DA-XOA-COT-TOPPING |
 
 ## Bộ kiểm chung (bước 6)
 - `npm test -- --day-du` trên `f9e69ed3` + dist `79e3b6d5` (sau khi sửa 4 mục đỏ lần đầu): `ĐẾM PASS 177 · FAIL 0 · CẢNH BÁO 1` (cảnh báo có sẵn từ trước, không thuộc việc này).
@@ -230,3 +232,80 @@ Căn cứ thay cho ca hứa (đọc trong lượt này):
 - `node cong_cu/thu_XOAMON1.js` → 76 đạt · 0 hỏng · 76 ca. `python3 viec/XOA-MON-1/dot_bien.py` → 45 đột biến · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH 76).
 - `(cd client && npm run build)` sau sửa `client/src/` cuối (adcd27f2) → dist ở 933f6956.
 - `npm test -- --day-du` trên 933f6956 → `ĐẾM PASS 177 · FAIL 0 · CẢNH BÁO 1`.
+
+## Soát độc lập — lần 2 (HEAD 0c371b10) — nguyên văn
+Tóm lại: các lỗi soát lần 1 báo đã được sửa đúng. Mình tự chạy lại, kết quả khớp hồ sơ: bài thử 76/76, đủ 45 đột biến đều BẮT (đối chứng xanh 76), và trên gốc 0e1561a0 bài thử ra 18 đạt · 49 hỏng · 67 ca. Mình không tìm ra lỗi nặng nào về tiền, điểm, ví, bảo mật hay mất dữ liệu. Còn 5 lỗi nhẹ, chủ yếu là hồ sơ chưa cập nhật và một trường hợp màn cũ chưa tải lại. Thiếu bằng chứng cổng `cong.js chay` và kết quả `/soat-bao-mat` cho A6.
+
+```
+ĐẠT  (chỉ còn lỗi NHẸ — LUAT 6.5. Điều kiện: ghi vào trang_thai.md kết quả `node tu_chay/cong.js chay` ĐẠT và `/soat-bao-mat` trước khi báo xong; hiện chưa có dòng nào)
+
+LỖI TÌM ĐƯỢC:
+1. viec/XOA-MON-1/ke_hoach.md:63-64 và :87 — Vòng sửa 1 đã đổi cách đếm đơn (chỉ đếm khi có ?xoa=1, do XoaMon.jsx:17 tự gọi lúc bấm), nhưng kế hoạch vẫn ghi hai câu cũ: "so_don vào trang-thai mà màn sửa món ĐÃ gọi sẵn (SanPham.jsx:39)" và "số lấy từ tt.so_don … bằng setHoi có sẵn (SanPham.jsx:164,205)". Cả hai câu sai so với code: SanPham.jsx:41 gọi không ?xoa=1, còn hộp hỏi nằm ở XoaMon.jsx chứ không phải setHoi của SanPham. ke_hoach.md:119 "chỉ ghiMon và taoMon ghi is_active" cũng thiếu xoaMon (mon.js:385). — K1/K4 (sửa một câu thì grep cả file) — NHẸ
+2. viec/XOA-MON-1/trang_thai.md:47 — vẫn ghi "70 ca — gốc 17 đạt · 45 hỏng; sau vá 70/70". Số thật hiện nay là 76 ca, gốc 18 · 49 · 67 (mình chạy lại `--cay-goc 0e1561a0 --het`). — K1 (sau mỗi vòng cập nhật MỌI số) — NHẸ
+3. viec/XOA-MON-1/trang_thai.md:219 — bảng vòng sửa 1 hứa "thay bằng căn cứ đọc code + ghi CHƯA KIỂM", nhưng `grep "CHƯA KIỂM"` chỉ ra dòng trong hai báo cáo soát. Chưa có dòng CHƯA KIỂM nào cho các ca kế hoạch đã hứa mà không viết: tạo đơn món đã xoá bị từ chối, GET /orders/:id, /reports/products, quảng cáo, /kho/pha-che, chép nhóm. Bảng "Ca thử ↔ Nghiệm thu" (ke_hoach.md:105-110) vẫn liệt kê các ca đó như có thật. Căn cứ đọc code mình đã kiểm và đúng: orders.js:443,448 có `is_active = 1`; `grep "JOIN pos_products"` trong orders.js và reports.js ra 0 dòng; products.js:120-123 có lọc; quang-cao.js:141. — K1/E6 — NHẸ
+4. server/kho/mon.js:272-275 (ghiMonDuocThem, sau vá vòng 1) — Trường hợp màn cũ chưa tải lại: máy A đang mở topping T, máy B xoá món M2 (M2 đang có T). Máy A bấm Lưu, ds vẫn còn M2 → theoId không có M2 → cả lần lưu bị 400 TOPPING_KHONG_HOP_LE "Chỉ tick được topping đang bán…". Câu báo lỗi sai nghĩa, và mọi thay đổi khác trong lần lưu đó bị huỷ theo (ghiLuuMon chạy một giao dịch). Trước vòng 1 thì lần lưu này qua. Không mất dữ liệu, tải lại là xong. Chưa có ca thử cho trường hợp này. Cách gọn: bỏ qua id đã xoá thay vì trả 400, hoặc trả mã riêng "tải lại". — K5 — NHẸ
+5. server/kho/mon.js:122 (ghiMon B3, khi topping bị chuyển RA khỏi nhóm Topping) — `monDungTopping` (mon.js:96) không lọc da_xoa, nên lời hỏi 409 CAN_XAC_NHAN "đang được thêm vào N món" đếm và kể tên cả món đã xoá, là món chủ quán không còn thấy ở đâu. Việc gỡ khỏi món đã xoá thì đúng (topping không còn là topping), chỉ số đếm và tên trong lời hỏi là lệch. — K4 — NHẸ
+
+NGHI NGỜ:
+- A2w (thu_XOAMON1.js:202-204) XANH trên gốc vì gốc không có so_don. bang_chung_do.txt xếp nó vào "ca bảo vệ K5", nhưng thật ra nó canh hiệu năng. Giá trị của ca nằm ở đột biến VS-DEM-MOI-LAN, mà đột biến này BẮT (mình đã chạy). Chấp nhận được, chỉ chữ xếp loại chưa đúng.
+- A5s chưa bao giờ chạy trên gốc (nhóm A5-nhom sập trước nó). Đọc code gốc thì nút "Xoá nhóm" vẫn có, chỉ bị mờ, nên A5s sẽ đỏ trên gốc, nhưng chưa có lần chạy nào chứng minh. BV-NHOM-GOC-UI BẮT.
+- Q1d đỏ trên gốc vì lý do khác (409 KHO_DA_KIEM do Q1c vừa ghi phiếu). Q1d là ca K5 nên không cần đỏ đúng lý do. Q1c đỏ đúng lý do: HTTP 200, và VS-KIEM-KE-GUI-LECH BẮT.
+- Ngân sách: code server + client/src +200/−39 so với ~100 dòng đã duyệt (phiếu ~150); bài thử +506 so với ~250. Không thấy chỗ thừa rõ. XoaMon.jsx 64 dòng (kế hoạch ước ~15) là phần lệch lớn nhất.
+
+NGHIỆM THU: 6/8 mục có bằng chứng · mục thiếu: A6 (thiếu `cong.js chay` ĐẠT và kết quả `/soat-bao-mat`; các ca A3 đã hứa thay bằng đọc code nhưng chưa ghi CHƯA KIỂM — lỗi 3) · A7 thử tay = CHƯA KIỂM bằng máy (không tính thiếu)
+- A0 ✓ ke_hoach A0.1–A0.4; dòng "món được thêm" đã sửa đúng ở vòng 1.
+- A1 ✓ 066_xoa_mon.js:6-10 (bỏ qua khi chưa có bảng), A1a/b, BV-066-COT.
+- A2 ✓ mon.js:380-401 xoaMon / khoiPhucMon (điều kiện chưa xoá nằm trong câu ghi, gỡ topping, nhật ký); products.js:131-140 có manage_settings; ca A2a–w, A6a–c.
+- A3 ✓ duLieu.js:238 lọc da_xoa, :243 ngăn đã xoá; products.js:487 thu-tu-mon; kiemKe.js:278 (một vị từ cho danh sách và dòng gửi lên, Q1b/Q1c/Q1d); ca A3a–j. Phần "đơn cũ / báo cáo / tạo đơn" chỉ có căn cứ đọc code.
+- A4 ✓ products.js:404-424 (một trongGiaoDich, NOT EXISTS lọc da_xoa, nhóm gốc / cố định chặn trước); A4a–i; VS-KEM-MON-HAI-GIAO-DICH BẮT.
+- A5 ✓ XoaMon.jsx; DanhSachMon.jsx:123 (`!nhomSua?.goc`), :127-133, :177; KhoiCongThuc.jsx:84; ca A5a–s; thu_GONMENU1 B5d–f.
+- A6 ✗ một phần (xem trên). A7 CHƯA KIỂM.
+
+Kiểm từng lỗi soát lần 1:
+- ghiMonDuocThem gỡ topping khỏi món đã xoá → ĐÃ SỬA: mon.js:272 lọc da_xoa. A0d đỏ trên gốc (M2 []), xanh sau vá; BV-DUOC-THEM-LOC-DA-XOA BẮT.
+- Nút xoá nhóm gốc → ĐÃ SỬA: MA_NHOM_GOC chỉ còn một nguồn ở utils/topping.js:28 (grep: route products.js:412 và duLieu.js:70 cùng dùng; không còn hằng chép ở chỗ khác; GET /products/nhom :299 không có goc nhưng không màn nào xoá nhóm từ đó). BV-NHOM-GOC-SV/UI BẮT.
+- so_don chạy mỗi lần mở màn → ĐÃ SỬA: mon.js:327,342 + duongThe.js:52 chỉ tính khi ?xoa=1; chỉ có MỘT nơi gọi trangThaiBan (duongThe.js:52). SanPham.jsx:41 vẫn gọi không ?xoa=1 (đúng ý). VS-DEM-MOI-LAN, BV-XOA-QUERY-SV/UI BẮT.
+- Q1 vế dòng gửi lên → ĐÃ SỬA: Q1c/Q1d; VS-KIEM-KE-GUI-LECH BẮT.
+- bang_chung_do câu chênh số ca → ĐÃ SỬA (khớp lần chạy --het của mình).
+- ke_hoach nhãn CHỜ DUYỆT / Q4 / tên đột biến → ĐÃ SỬA, nhưng còn sót câu khác (lỗi 1).
+- chú thích mon.js "không ghi giá…" → ĐÃ SỬA (mon.js:301 ghi đúng phạm vi).
+- ca hứa mà không có → KHÔNG thêm ca (vì ngân sách), có căn cứ đọc code nhưng chưa ghi CHƯA KIỂM (lỗi 3).
+
+K5: lọc da_xoa ở ghiMonDuocThem không làm tick hợp lệ bị 400 khi màn đã tải lại (ds chỉ dựng từ dl.san_pham chưa xoá, chung.js:53). Chỉ có trường hợp màn cũ ở lỗi 4. Các luồng hợp lệ khác đều có ca: món mới hoặc đổi tên trùng tên món đã xoá (K5a/b); bật bán lại sau khôi phục (A2u); nhóm rỗng xoá được (A4e / A5n); nhóm chỉ còn món đã xoá (A4d); kiểm kê không có L (Q1d); lưu công thức có thành phần đã xoá vẫn qua (mon.js:198 chỉ kiểm "có tồn tại").
+
+Đường tiền (P3/P4): không có trường tiền mới. Tạo đơn vẫn đòi is_active = 1 (orders.js:443,448). Bất biến "đã xoá ⇒ is_active 0" được khoá bởi mon.js:116 (ghiMon) và :303 (ghiLuuMon). /price, /batch/prices, /thong-tin (products.js:146-284) không ghi is_active của dòng đã có.
+
+P1: commit src cuối là adcd27f2, dist build lại ở 933f6956 (sau đó). Trong dist index-5HR0j-10.js có `trang-thai?xoa=1` và `!H?.goc`. Chưa so băm (không chạy --day-du).
+
+CHƯA SOÁT ĐƯỢC: `npm test` / `--day-du` (theo lệnh không chạy; tin số PASS 177 trên 933f6956 trong hồ sơ) · `cong.js chay` · thu_GONMENU1 / thu_KHO1 sau vá (không trong danh sách lệnh được chạy) · Turso thật · trang mẫu tab ⑨ · cách màn chạy khi hai thiết bị cùng mở (lỗi 4 chỉ suy từ đọc code).
+
+BÀI HỌC:
+- KHOÁ: đường ghi "danh sách đầy đủ" (ghiMonDuocThem, thu-tu-mon) cần thêm ca "màn cũ còn gửi id đã xoá". Phải chốt rõ hành vi (bỏ qua hay báo "tải lại") để tránh 400 sai nghĩa.
+- NGUYÊN TẮC (K1/K4): vòng sửa đổi một hành vi (ở đây: đếm đơn chuyển sang ?xoa=1) thì grep hồ sơ (ke_hoach, trang_thai "Làm") tìm mọi câu tả hành vi cũ và mọi con số cũ. Vòng 1 sửa đúng ba câu soát chỉ ra nhưng để sót hai câu cùng nghĩa.
+- NGUYÊN TẮC: hứa "ghi CHƯA KIỂM" thì phải có dòng CHƯA KIỂM thật trong hồ sơ, kể ra từng ca được thay bằng đọc code.
+```
+
+## Vòng sửa 2 (soát lần 2: ĐẠT, còn 5 lỗi NHẸ — sửa luôn theo LUAT 6.5)
+| Lỗi | Xử lý | Bằng chứng |
+|---|---|---|
+| 1 · ke_hoach câu cũ về so_don / setHoi / người ghi is_active | sửa ba câu (ghi "Đã làm khác"), thêm xoaMon | `ke_hoach.md` |
+| 2 · trang_thai số ca cũ | cập nhật số hiện hành (79 ca; gốc 18 · 52 · 70) | dòng "Làm (bước 4–7)" |
+| 3 · chưa có dòng CHƯA KIỂM cho ca thay bằng đọc code | thêm `## Chưa kiểm` dưới đây; ke_hoach ghi chú trên bảng ca | mục dưới |
+| 4 · màn cũ gửi id món vừa xoá → 400 sai nghĩa | `ghiMonDuocThem` BỎ QUA id món đã xoá (không thêm topping vào nó, không huỷ lần lưu) | A0e đỏ trên df3198eb (HTTP 400), xanh sau; BV-BO-QUA-ID-DA-XOA |
+| 5 · lời hỏi gỡ topping đếm cả món đã xoá | `monDungTopping` đọc thêm `da_xoa`; ghiMon chỉ HỎI về món chưa xoá, vẫn GỠ khỏi cả món đã xoá | A0f, A0g đỏ trên df3198eb, xanh sau; VS-HOI-DEM-CA-DA-XOA · BV-DA-XOA-COT-TOPPING |
+| nghi ngờ A2w xếp loại | `bang_chung_do.txt` ghi A2w là ca canh hiệu năng (giá trị ở đột biến) | `bang_chung_do.txt` |
+
+Sau vòng sửa 2: `thu_XOAMON1` 79/79 · `dot_bien.py` 48 · BẮT 48 (đối chứng 79) · `thu_KHOMON1` (cùng đường gỡ topping B3) 121/121.
+
+## Chưa kiểm
+- **A7 thử tay trên điện thoại** (chủ quán): (1) Kho › Món & công thức › mở một món → "Xoá món" → thấy "N đơn cũ…" → Xoá → món biến khỏi quầy, nằm ở "Món đã xoá" cuối
+  danh sách; (2) mở "Món đã xoá" → Khôi phục → món về Kho, vẫn TẮT bán; bật "Đang bán" → về quầy; (3) bút chì một nhóm còn món → "Xoá nhóm" → "Xoá nhóm và N món".
+- Ca kế hoạch hứa nhưng KHÔNG viết (thay bằng đọc code trong lượt này, máy không chạy):
+  - đơn cũ `GET /orders/:id`, `/reports/products`, lịch sử gói đọc ra tên món đã xoá — căn cứ: `grep -n "JOIN pos_products" server/routes/orders.js server/routes/reports.js` → 0 dòng (tên từ `pos_order_items.product_name`);
+  - tạo đơn (quầy / App / giữ chỗ) với món đã xoá bị từ chối — căn cứ: `orders.js:443,448` đòi `is_active = 1`, món đã xoá luôn `is_active = 0` (A2d) và không bật lại được (A2l–n);
+  - quảng cáo `mon` — `quang-cao.js:141` chỉ kiểm mã tồn tại (Phát hiện);
+  - `/kho/pha-che` — `phaChe.js:23` đọc tên theo id;
+  - K5 "chép topping cả nhóm" — `products.js` `/:id/chep-nhom` chỉ đọc / ghi món `is_active = 1`;
+  - K5 "bật hiện lại món ẨN (chưa xoá)" — đường `ghiMon` chỉ chặn khi `daXoa` (A2l–n chặn món đã xoá; ca K5b đổi tên món đang bán vẫn 200).
+- Hiệu năng `COUNT(DISTINCT order_id)` trên Turso thật (giờ chỉ chạy lúc bấm "Xoá món").
+- Hai máy cùng mở màn (màn cũ) chỉ dựng bằng bài thử máy chủ (A0e, Q1c), chưa thử hai điện thoại thật.
