@@ -175,7 +175,7 @@ const BACKUP_TABLES = [
   { name: 'nd_nhat_ky', label: 'Nội dung App - Nhật ký', key: 'id', nd: true },
   { name: 'nd_khoa_sao_luu', label: 'Nội dung App - Khoá sao lưu', key: 'id', nd: true },   // chỉ băm khoá — không ra file
   { name: 'nd_lan_sai', label: 'Nội dung App - Lần sai', key: 'khoa', nd: true },
-  // THONG-BAO-1 (bước 044): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
+  // THONG-BAO-1 (bước 047): máy nhận thông báo — KHÔNG xuất token / endpoint / khoá máy (App tự đăng ký lại); tin đã gửi = khoá chống trùng + nhật ký
   { name: 'tb_thiet_bi', label: 'App - Máy nhận thông báo', key: 'id', boCot: ['dia_chi', 'p256dh', 'auth'] },
   { name: 'tb_da_gui', label: 'App - Tin đã gửi', key: 'id' }
 ];
@@ -208,13 +208,9 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
-<<<<<<< HEAD
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
-  'pos_goi_nap'];   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
-=======
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card'];   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
->>>>>>> origin/main
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
 function themTrangMeta(wb, bang) {

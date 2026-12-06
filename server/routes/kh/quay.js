@@ -12,12 +12,9 @@ const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
 const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
-<<<<<<< HEAD
+const danhGia = require('../../utils/danhGia');
 const thongBao = require('../../utils/thongBao');
 const { khoaApns, khoaWeb } = require('../../utils/khoaThongBao');
-=======
-const danhGia = require('../../utils/danhGia');
->>>>>>> origin/main
 
 const router = express.Router();
 
@@ -53,10 +50,10 @@ const doiBuoc = (buoc) => async (req, res) => {
 router.post('/don-app/:id/dang-lam', authenticate, doiBuoc('dang_lam'));
 router.post('/don-app/:id/xong', authenticate, doiBuoc('xong'));
 
-<<<<<<< HEAD
 router.get('/thong-bao', authenticate, checkPermission('manage_settings'), (req, res) => {
   res.json({ success: true, apns: !!khoaApns(), web: !!khoaWeb(), mac_dinh: thongBao.MAC_DINH });
-=======
+});
+
 // DANH-GIA-1: nhật ký lời mời đánh giá Google — chỉ chủ quán (quyền chi_chu_quan: không vai trò nào có, chủ quán luôn qua).
 router.get('/danh-gia/nhat-ky', authenticate, checkPermission('chi_chu_quan'), async (req, res) => {
   try {
@@ -65,7 +62,6 @@ router.get('/danh-gia/nhat-ky', authenticate, checkPermission('chi_chu_quan'), a
   } catch (err) {
     loiMayChu(res, err, 'danh-gia nhat-ky');
   }
->>>>>>> origin/main
 });
 
 module.exports = router;
