@@ -174,6 +174,8 @@ console.log('Giả lập: 33 kịch bản · 18 bất biến · ĐẠT');\n`);
   k('H4 thư mục tạm là LIÊN KẾT về data/ → TỪ CHỐI (so realpath, không so chuỗi)', h4.status === 3 && tuChoi.test(h4.ra), `thoát ${h4.status} · ${h4.ra.trim().slice(-120)}`);
   const h5 = await khoaTmp(path.join(cay, 'may', 'data_ke_ben'));
   k('H5 thư mục CẠNH data/ có tiền tố giống (data_ke_ben) → KHÔNG chặn oan (K5)', h5.status === 0 && /an toàn: qua/.test(h5.ra), `thoát ${h5.status} · ${h5.ra.trim().slice(-120)}`);
+  const h8 = await chay([path.join(glChep, 'chay.js'), '--cau-hinh', cauHinh, '--chi-kiem-an-toan', '--may-chu'], 60000, moiTruong(''));
+  k('H8 --may-chu đứng cuối, THIẾU giá trị → khoá không ném lỗi thô (không thoát 1 kèm stack); phép an toàn vẫn qua', h8.status === 0 && !/ERR_INVALID_ARG_TYPE/.test(h8.ra), `thoát ${h8.status} · ${h8.ra.trim().slice(0, 140)}`);
   const h9 = await khoaTmp(path.join(cay, 'ngoai', 'kho_that'), path.join(cay, 'may2', 'server'));
   k('H9 data/ của máy chủ là LIÊN KẾT tới nơi khác; thư mục tạm nằm ở nơi đó → TỪ CHỐI (realpath CẢ data/)', h9.status === 3 && tuChoi.test(h9.ra), `thoát ${h9.status} · ${h9.ra.trim().slice(-120)}`);
   const h10 = await khoaTmp(path.join(cay, 'may', 'data'), path.join(cay, 'lk_server'));
@@ -198,6 +200,13 @@ console.log('Giả lập: 33 kịch bản · 18 bất biến · ĐẠT');\n`);
   const h7 = await chayKho(khoThat);
   try { fs.rmSync(khoThat, { recursive: true, force: true }); } catch { /* */ }
   k('H7 --kho hợp lệ (thư mục tạm thật, rỗng) → khoá KHÔNG chặn: đi qua tới main() rồi SẬP thoát 2 (cây thử không có máy chủ thật)', h7.status === 2 && /Giả lập: SẬP/.test(h7.ra), `thoát ${h7.status} · ${h7.ra.trim().slice(-140)}`);
+  // kho.db CÓ SẴN trong --kho là liên kết về data/pos_thu.db: thư mục --kho nằm ngoài data/ nên phép trong/bằng lọt; kho của cha luôn là thư mục MỚI, rỗng.
+  const khoCoDb = fs.mkdtempSync(path.join(os.tmpdir(), 'gia_lap_'));
+  fs.symlinkSync(path.join(cay, 'may', 'data', 'pos_thu.db'), path.join(khoCoDb, 'kho.db'));
+  const h13 = await chayKho(khoCoDb);
+  const khoSauKhiChay = fs.readFileSync(path.join(cay, 'may', 'data', 'pos_thu.db'), 'utf8');
+  try { fs.rmSync(khoCoDb, { recursive: true, force: true }); } catch { /* */ }
+  k('H13 --kho đã có kho.db (liên kết về data/pos_thu.db) → TỪ CHỐI, thoát 3, nói rõ kho.db; kho thật không bị chạm', h13.status === 3 && /TỪ CHỐI chạy — --kho đã có kho\.db/.test(h13.ra) && khoSauKhiChay === 'kho that', `thoát ${h13.status} · ${h13.ra.trim().slice(-140)}`);
   try { fs.rmSync(cay, { recursive: true, force: true }); } catch { /* */ }
 
   try { fs.rmSync(thuTam, { recursive: true, force: true }); } catch { /* */ }
