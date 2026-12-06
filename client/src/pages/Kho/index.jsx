@@ -20,7 +20,7 @@ import { duongKhoCu } from '../QuanLy/menu';   // VIEC-DUYET-1: Việc hôm nay 
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4b
 import { coChuaLuu } from '../../components/thayDoiKho.js';   // KHO-MON-1: hỏi trước khi bỏ thay đổi chưa lưu
 import { useAuth } from '../../contexts/AuthContext';
-import { api } from '../../utils/api';
+import { api, viecApi } from '../../utils/api';
 import PhaChe from './PhaChe';
 import TonKho from './TonKho';
 import DsPhieu from './DsPhieu';
@@ -83,10 +83,16 @@ export default function Kho() {
   const [lanDong, setLanDong] = useState(0);   // tăng khi đóng phiếu / thẻ → màn ghi phiếu dựng lại, danh sách tải lại (giữ bộ lọc)
   const cuon = useRef(0);   // vị trí cuộn cửa sổ lúc mở phiếu / thẻ từ danh sách
 
+  // VIEC-DUYET-1 (Q9): Cài đặt việc "Phiếu kho → Chỉ chủ quán" → quản lý không thấy nút Duyệt / số phiếu chờ — CÙNG vị từ máy chủ (viec/tinh.js duocDuyet)
+  const [qlDuyet, setQlDuyet] = useState(true);
+  useEffect(() => {
+    if (vaiTro === 'manager') viecApi.caiDat().then((c) => setQlDuyet(c.cai_dat?.phieu_kho?.ai_duyet !== 'chu')).catch(() => {});
+  }, [vaiTro]);
+  const duyetDuoc = vaiTro === 'owner' || (vaiTro === 'manager' && qlDuyet);
   const taiChoDuyet = useCallback(() => {
-    if (!quanLy) return;
+    if (!duyetDuoc) { setChoDuyet([]); return; }
     api.get('/kho/phieu?trang_thai=cho_duyet').then((r) => setChoDuyet(r.phieu.filter((p) => vaiTro === 'owner' || !p.can_chu_quan))).catch(() => {});
-  }, [quanLy, vaiTro]);
+  }, [duyetDuoc, vaiTro]);
   useEffect(() => {
     taiChoDuyet();
     const t = setInterval(taiChoDuyet, HOI_CHO_DUYET_MS);
@@ -137,7 +143,7 @@ export default function Kho() {
                 {quanLy && <button className="kho-tab" onClick={() => doiTab('sp')}><Settings className="ic" size="1em" /> Thiết lập</button>}
               </div>
         )}
-        {phieuMo && <XemPhieu id={phieuMo} vaiTro={vaiTro} tenDangNhap={user?.username} moPhieu={setPhieuMo} dong={dongPhieu} />}
+        {phieuMo && <XemPhieu id={phieuMo} vaiTro={vaiTro} duyetDuoc={duyetDuoc} tenDangNhap={user?.username} moPhieu={setPhieuMo} dong={dongPhieu} />}
         {!phieuMo && dinh && (
           <div>
             <ThanhLui ten={ngan.length > 1 ? ngan[ngan.length - 2].ten : tenTab} duong={[tenTab, ...ngan.map((n) => n.ten)].join(' › ')} onLui={luiNgan} />
