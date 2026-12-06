@@ -126,12 +126,15 @@ async function chaChay() {
   fs.rmSync(tam, { recursive: true, force: true });
 
   const khac = [], khacDuyet = [], o401 = [], o500 = [], lechBang = [];
-  const thay = new Set();
+  const thay = new Set(), khoaRieng = new Set();
+  const dangNhap = new Set(duong.filter((d) => d.cong.includes('đăng nhập')).map((d) => `${d.pp} ${d.duong}`));
   for (const ch of CAU_HINH) for (const vai of VAI) {
     const g = kq.get(`${ch}|${vai}|goc`), m = kq.get(`${ch}|${vai}|moi`);
     for (const k of Object.keys(g.kq)) {
       const a = g.kq[k], b = m.kq[k];
-      if (a === 401 || b === 401) o401.push(`${ch}/${vai} ${k}: ${a} → ${b}`);
+      // 401 ở đường dùng khoá riêng (trạm in, màn khách, sao lưu tự động — ra_quyen không ghi "đăng nhập") là đúng thiết kế: chỉ tính khi hai bản khác nhau
+      if ((a === 401 || b === 401) && (dangNhap.has(k) || a !== b)) o401.push(`${ch}/${vai} ${k}: ${a} → ${b}`);
+      else if (a === 401) khoaRieng.add(k);
       if ((a === 500 || a === 'het_gio' || b === 500 || b === 'het_gio') && a !== b) o500.push(`${ch}/${vai} ${k}: ${a} → ${b}`);
       if (ch === 'tat_het' && vai === 'staff' && b === 403) thay.add(k);
       if ((a === 403) !== (b === 403)) (DUYET.has(k) ? khacDuyet : khac).push(`${ch}/${vai} ${k}: ${a} → ${b}`);
@@ -152,6 +155,7 @@ async function chaChay() {
   inDs('KHÁC trong dòng chủ quán duyệt (Q5, logo)', khacDuyet);
   inDs('ô 401 (vé sai — phải 0)', o401);
   inDs('bảng pos_permissions lệch (phải 0)', lechBang);
+  inDs('đường khoá riêng, 401 ở cả hai bản (không phải vé nhân viên — không so được cổng)', [...khoaRieng]);
   inDs('ô 500 / hết giờ chỉ ở một bản (đọc)', o500, 15);
   console.log(`cổng THẤY được (nhân viên, "tắt hết" → 403 ở bản MỚI): ${thay.size}/${duong.length} đường`);
   const dat = !khac.length && !o401.length && !lechBang.length;
