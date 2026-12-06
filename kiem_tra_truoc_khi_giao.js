@@ -882,6 +882,7 @@ chayBaiThat('cong_cu/thu_QUAYUI1.js');   // QUAY-UI-1: màn Bán hàng / Lịch 
 chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều voucher một đơn + mã chung, voucher ship, không áp lên thẻ / gói / nạp, trả voucher khi huỷ
 chayBaiThat('cong_cu/thu_DANGNHAP2.js');   // DANG-NHAP-2: đăng nhập POS giới hạn 5 lần sai / 15 phút theo cặp (tên + IP), 20 lần theo IP, câu báo chung
 chayBaiThat('cong_cu/thu_BAOMATPOS2.js');   // BAO-MAT-POS-2: chỉ gieo admin khi pos_users rỗng, khởi động không in mật khẩu mặc định, tham số SQL kiểu lạ → THAM_SO_SQL_SAI thay vì sập
+chayBaiThat('cong_cu/thu_BAOMATPOS3.js');   // BAO-MAT-POS-3: vai trò quản trị chỉ chủ quán trao / đặt lại / tắt / xoá, không tự đặt lại mật khẩu mình qua đường quản trị, 8 chỗ lỗi 500 không lộ, màn ẩn nút
 chayBaiThat('cong_cu/thu_BAOMATPOS1.js');   // BAO-MAT-POS-1: đổi mật khẩu / PIN chủ quán 5 lần sai / 15 phút theo tài khoản, chỉ chủ quán chạm tài khoản chủ quán, số phiên nhân viên, sao lưu không mang băm mật khẩu
 chayBaiThat('cong_cu/thu_GIAODIEN2.js');   // GIAO-DIEN-2: Quản lý 6 nhóm + tìm nhanh, nút mở thẳng đúng màn, gỡ chữ / trang SX, Khách hàng gọn, Hạng thành viên, chữ Thực thu
 chayBaiThat('cong_cu/thu_GIAODIEN3.js');   // GIAO-DIEN-3: màn vừa khít mọi thiết bị — .main-content min-width 0, iPhone không tự phóng chữ, hàng tab Kho xuống dòng ở máy tính
