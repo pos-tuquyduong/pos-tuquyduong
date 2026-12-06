@@ -6,8 +6,8 @@
  * mức (can_chu_quan: chỉ chủ quán duyệt được).
  * KHO-MON-1 D1: HAI TẦNG — hàng chính là việc hằng ngày (TAB_CHINH); nút bánh răng "Thiết lập" (chủ / quản lý) ĐỔI SANG hàng TAB_THIET_LAP (GON-MENU-2: mỗi lúc chỉ một hàng; "← Việc hằng ngày" quay ra). tab đếm món chưa bán được thành chip
  * trong danh sách món; tab nhập danh mục từ hệ SX bỏ (chủ quán 29.11). Đổi tab khi màn đang có thay đổi chưa lưu (thayDoiKho) → hộp hỏi trong màn.
- * KHO-GON-1: tab ĐẦU "Việc hôm nay" (mọi vai trò; chủ / quản lý: huy hiệu số diễn biến chưa xem — CÙNG vòng hỏi 30 s); "Làm" mở Pha chế hoặc
- * màn Kiểm kê / Nhận bàn giao (kk / bg — không có nút tab riêng); tab "Cài đặt kho" (chủ / quản lý).
+ * KHO-GON-1: "Làm" của Việc hôm nay mở Pha chế hoặc màn Kiểm kê / Nhận bàn giao (kk / bg — không có nút tab riêng); tab "Cài đặt kho" (chủ / quản lý).
+ * VIEC-DUYET-1 A1: tab "Việc hôm nay" (+ huy hiệu diễn biến chưa xem) DỜI sang mục Việc (/viec?tab=hom-nay); /kho?muc=viec cũ chuyển sang đó.
  * KHO-GON-2 D3: thẻ nguyên liệu mở từ Tồn kho / Nguyên liệu / dải dưới ngưỡng của Việc hôm nay — ngăn xếp màn `ngan` (thẻ › Nhận hàng …), nút "← màn
  * trước" + dòng đường dẫn; nội dung tab KHÔNG tháo ra khi mở thẻ HOẶC mở phiếu (ẩn bằng display) → quay lại giữ bộ lọc, ô tìm; vị trí cuộn của cửa sổ
  * nhớ lúc mở, trả lại lúc đóng (trang cuộn theo cửa sổ — ẩn danh sách làm trang ngắn lại). Đóng phiếu / thẻ → `lanDong` tăng: màn ghi phiếu (Pha chế,
@@ -15,7 +15,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Package, Settings } from 'lucide-react';   // GON-MENU-2: bánh răng = icon lucide (luật GIAO-DIEN-4b: không emoji / ký hiệu trong mã Kho)
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { duongKhoCu } from '../QuanLy/menu';   // VIEC-DUYET-1: Việc hôm nay dời sang mục Việc — dấu trang cũ /kho?muc=viec chuyển
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4b
 import { coChuaLuu } from '../../components/thayDoiKho.js';   // KHO-MON-1: hỏi trước khi bỏ thay đổi chưa lưu
 import { useAuth } from '../../contexts/AuthContext';
@@ -31,7 +32,6 @@ import SanPham from './SanPham';
 import NhanHang from './NhanHang';
 import PhatSinh from './PhatSinh';
 import DatHang from './DatHang';
-import ViecHomNay from './ViecHomNay';
 import KiemKe from './KiemKe';
 import CaiDatKho from './CaiDatKho';
 import HaoHut from './HaoHut';   // HAO-HUT-1
@@ -43,8 +43,7 @@ import './kho.css';
 import './inPhieuKho.css';
 
 const HOI_CHO_DUYET_MS = 30000;
-const TAB_CHINH = [
-  { ma: 'viec', ten: 'Việc hôm nay' },
+const TAB_CHINH = [   // VIEC-DUYET-1 A1: tab "Việc hôm nay" (KHO-GON-1) dời sang mục Việc (/viec?tab=hom-nay) — Pha chế lên đầu
   { ma: 'pc', ten: 'Pha chế' },
   { ma: 'ton', ten: 'Tồn kho' },
   { ma: 'nh', ten: 'Nhận hàng' },
@@ -68,22 +67,25 @@ export default function Kho() {
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
   const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: manage_settings như thẻ cũ)
-  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Việc hôm nay
+  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Pha chế
   const [timKiem] = useSearchParams();
-  const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
-  const [tab, setTab] = useState(() => (hopLe(timKiem.get('muc')) ? timKiem.get('muc') : 'viec'));
+  // VIEC-DUYET-1: kk / bg (Kiểm kê · Nhận bàn giao) mở từ nút "Làm" của Việc hôm nay ở mục Việc — màn không có nút tab riêng
+  const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || ma === 'kk' || ma === 'bg' || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
+  const [tab, setTab] = useState(() => (hopLe(timKiem.get('muc')) ? timKiem.get('muc') : 'pc'));
+  const navigate = useNavigate();
+  const veViec = () => navigate('/viec?tab=hom-nay');
   const [hoi, setHoi] = useState(null);   // KHO-MON-1: hộp hỏi khi đổi tab lúc còn thay đổi chưa lưu
-  const [soMoi, setSoMoi] = useState(0);   // KHO-GON-1: diễn biến chưa xem của người đang đăng nhập
-  const [phieuMo, setPhieuMo] = useState(null);
+  const theId = Number(timKiem.get('the'));   // VIEC-DUYET-1: thẻ nguyên liệu / phiếu mở từ mục Việc (/kho?the=<id>&ten= · /kho?muc=phieu&phieu=<id>)
+  const phieuId = Number(timKiem.get('phieu'));
+  const [phieuMo, setPhieuMo] = useState(() => (Number.isInteger(phieuId) && phieuId > 0 ? phieuId : null));
   const [choDuyet, setChoDuyet] = useState([]);
-  const [ngan, setNgan] = useState([]);   // KHO-GON-2 D3: [{ man: 'the', id, ten }, { man: 'nhan' | 'xuat' | 'chinh', ten }?]
+  const [ngan, setNgan] = useState(() => (Number.isInteger(theId) && theId > 0 ? [{ man: 'the', id: theId, ten: timKiem.get('ten') || 'Nguyên liệu' }] : []));   // KHO-GON-2 D3: [{ man: 'the', id, ten }, { man: 'nhan' | 'xuat' | 'chinh', ten }?]
   const [lanDong, setLanDong] = useState(0);   // tăng khi đóng phiếu / thẻ → màn ghi phiếu dựng lại, danh sách tải lại (giữ bộ lọc)
   const cuon = useRef(0);   // vị trí cuộn cửa sổ lúc mở phiếu / thẻ từ danh sách
 
   const taiChoDuyet = useCallback(() => {
     if (!quanLy) return;
     api.get('/kho/phieu?trang_thai=cho_duyet').then((r) => setChoDuyet(r.phieu.filter((p) => vaiTro === 'owner' || !p.can_chu_quan))).catch(() => {});
-    api.get('/kho/dien-bien/so').then((r) => setSoMoi(r.chua_xem)).catch(() => {});   // huy hiệu: lỗi thì giữ số cũ, lần hỏi sau thử lại
   }, [quanLy, vaiTro]);
   useEffect(() => {
     taiChoDuyet();
@@ -113,10 +115,11 @@ export default function Kho() {
   const nutTab = (t) => (
     <button key={t.ma} className={`kho-tab ${tab === t.ma ? 'on' : ''}`} onClick={() => doiTab(t.ma)}>
       {t.ten}{t.ma === 'phieu' && choDuyet.length > 0 && <span className="kho-huy-hieu">{choDuyet.length}</span>}
-      {t.ma === 'viec' && soMoi > 0 && <span className="kho-huy-hieu">{soMoi}</span>}
     </button>
   );
 
+  const cu = duongKhoCu(timKiem.get('muc'));
+  if (cu) return <Navigate to={cu} replace />;
   return (
     <div>
       <header className="page-header">
@@ -126,7 +129,7 @@ export default function Kho() {
         {!phieuMo && !ngan.length && (
           quanLy && laThietLap(tab)
             ? <div className="kho-tabs">
-                <button className="kho-tab" onClick={() => doiTab('viec')}>← Việc hằng ngày</button>
+                <button className="kho-tab" onClick={() => doiTab('pc')}>← Việc hằng ngày</button>
                 {TAB_THIET_LAP.filter(duoc).map(nutTab)}
               </div>
             : <div className="kho-tabs">
@@ -143,8 +146,7 @@ export default function Kho() {
           </div>
         )}
         <div style={{ display: ngan.length || phieuMo ? 'none' : undefined }}>
-        {tab === 'viec' && <ViecHomNay vaiTro={vaiTro} moTab={setTab} doiSoMoi={setSoMoi} moThe={moThe} lamMoi={lanDong} />}
-        {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
+        {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={veViec} />}
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} moTab={doiTab} quanLy={quanLy} />}   {/* PHA-CHE-GON-1: "Đặt mức →" / "Thêm công thức →" (chỉ quản lý) */}

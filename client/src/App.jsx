@@ -17,6 +17,7 @@ import Settings from './pages/Settings';
 import DiscountCodes from './pages/DiscountCodes';
 import InvoiceSettings from './pages/InvoiceSettings';
 import Kho from './pages/Kho';
+import Viec from './pages/Viec';   // VIEC-DUYET-1
 import QuanLy from './pages/QuanLy/QuanLy';
 import ThanhLoi from './pages/QuanLy/ThanhLoi';
 import { duongMoiCuaThe } from './pages/QuanLy/menu';
@@ -86,6 +87,7 @@ function AppRoutes() {
         <Route path="settings" element={<CaiDat />} />
         <Route path="invoice-settings" element={<InvoiceSettings />} />
         <Route path="kho" element={<Kho />} />
+        <Route path="viec" element={<Viec />} />   {/* VIEC-DUYET-1: Cần duyệt · Việc hôm nay · Cài đặt việc */}
         <Route path="hom-nay" element={<Reports />} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
