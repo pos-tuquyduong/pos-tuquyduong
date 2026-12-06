@@ -76,7 +76,9 @@ async function dungGiaoDien() {
     const xem = () => { const c = ve(); return { cay: c, chu: chu(c), nut: duyet(c, (e) => e.type === 'button') }; };
     return { xem, bam: async (re) => { const n = xem().nut.find((e) => re.test(chu(e.props.children))); if (!n) return false; await n.props.onClick(); await doi(); return true; } };
   };
-  return { T, mo: mo.exports, lam };
+  /** Chữ của phần tử đầu tiên có className = lop (null nếu không có). */
+  const duyet1 = (cay, lop) => { const e = duyet(cay, (x) => x.props.className === lop)[0]; return e ? chu(e.props.children) : null; };
+  return { T, mo: mo.exports, lam, duyet1 };
 }
 
 async function main() {
@@ -310,7 +312,7 @@ async function main() {
     const G = await dungGiaoDien();
     k('T20 dựng được CaiDat/BanKhongKiemKho.jsx (default = thẻ, DaiBanKhongKiem = dải)', !!G && typeof G.mo.default === 'function' && typeof G.mo.DaiBanKhongKiem === 'function');
     if (!G) return;
-    const { T, mo: M, lam } = G;
+    const { T, mo: M, lam, duyet1 } = G;
     T.caiDat = { [KHOA_CT]: '1' };
     const d1 = (await lam(M.DaiBanKhongKiem)).xem();
     k('T20 bật → dải vàng một dòng, đúng chữ', /^Đang bán không kiểm kho — tắt ở Kho › Thiết lập › Cài đặt kho$/.test(d1.chu) && d1.cay?.props?.className === 'dai-ban-khong-kiem', d1.chu);
@@ -327,6 +329,7 @@ async function main() {
     T.loiGet = false;
     T.caiDat = {}; T.goi = []; T.hoi = []; T.dongY = false;
     const the = await lam(M.default, { chuQuan: true });
+    k('T22b thẻ có câu dặn của chủ quán (06.12, cách 1)', duyet1(the.xem().cay, 'the-ban-khong-kiem-dan') === 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.', the.xem().chu);
     k('T22 thẻ (chủ quán, đang tắt) có nút Bật', the.xem().nut.some((n) => /^Bật/.test(n.props.children)), the.xem().chu);
     await the.bam(/^Bật/);
     k('T22 bấm Bật → hỏi lại đúng câu; trả lời Không → KHÔNG gửi gì', T.hoi[0] === 'Món sẽ bán được dù kho chưa đủ; kho không bị trừ. Bật?' && !T.goi.some((g) => g[0] === 'PUT'),
@@ -341,6 +344,7 @@ async function main() {
     k("T23 bấm Tắt → KHÔNG hỏi, PUT { ban_khong_kiem_kho: '0' }", T.hoi.length === 0
       && JSON.stringify(T.goi.filter((g) => g[0] === 'PUT')) === JSON.stringify([['PUT', '/settings', { settings: { [KHOA_CT]: '0' } }]]), JSON.stringify(T.goi));
     const ql = (await lam(M.default, { chuQuan: false })).xem();
+    k('T22b thẻ của quản lý cũng có câu dặn', duyet1(ql.cay, 'the-ban-khong-kiem-dan') === 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.', ql.chu);
     k('T24 quản lý: không có nút bật / tắt, có chữ "Chỉ chủ quán"', ql.nut.length === 0 && /Chỉ chủ quán/.test(ql.chu), ql.chu);
     const bh = fs.readFileSync(path.join(CLIENT, 'pages', 'BanHang', 'BanHangMoi.jsx'), 'utf8');
     const kho = fs.readFileSync(path.join(CLIENT, 'pages', 'Kho', 'index.jsx'), 'utf8');

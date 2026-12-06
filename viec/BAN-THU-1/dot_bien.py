@@ -51,6 +51,8 @@ DOT_BIEN = [
   ('VS-hoi-ca-khi-tat', [(TC, 'if (!bat && !window.confirm(CAU_HOI_BAT))', 'if (!window.confirm(CAU_HOI_BAT))', 1)], r'✗ T23 bấm Tắt'),
   ('VS-gui-dao-gia-tri', [(TC, "[KHOA]: bat ? '0' : '1'", "[KHOA]: bat ? '1' : '0'", 1)], r'✗ T23 '),
   ('VS-nut-cho-moi-nguoi', [(TC, '{chuQuan ? <button', '{true ? <button', 1)], r'✗ T24 quản lý'),
+  ('BV-bo-cau-dan', [(TC, '{CAU_DAN}</p>', '</p>', 1)], r'✗ T22b'),
+  ('VS-cau-dan-sai', [(TC, 'Tắt khi không có khách đang chờ quét QR.', 'Tắt bất cứ lúc nào.', 1)], r'✗ T22b'),
   ('BV-dai-ban-hang', [(BM, '      <DaiBanKhongKiem />\n      <ThanhKhach', '      <ThanhKhach', 1)], r'✗ T24 màn Bán hàng'),
   ('BV-dai-kho', [(KI, '        <DaiBanKhongKiem />\n        {!phieuMo', '        {!phieuMo', 1)], r'✗ T24 màn Kho'),
   ('BV-the-kho', [(KI, "        {tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan={vaiTro === 'owner'} />}\n", '', 1)], r'✗ T24 màn Kho'),

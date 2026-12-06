@@ -7,6 +7,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 
 const KHOA = 'ban_khong_kiem_kho';
 const NOI_TAT = 'Kho › Thiết lập › Cài đặt kho';
+const CAU_DAN = 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.';   // chủ quán 06.12 (cách 1): phiên chờ trả vắt qua lúc tắt → lưới hoàn tiền KHO-3a
 const CAU_HOI_BAT = 'Món sẽ bán được dù kho chưa đủ; kho không bị trừ. Bật?';
 const NHIP_DOC_MS = 60000;   // bật / tắt ở máy khác thì dải tự hiện / tắt trong một phút
 
@@ -43,6 +44,7 @@ export default function BanKhongKiemKho({ chuQuan }) {
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0' }}>
         {bat ? 'Đang BẬT: mọi món bán được, kho không bị trừ.' : 'Đang tắt: bán theo kho như thường.'} Dùng khi chưa nhập đủ công thức / hàng.
       </p>
+      <p className="the-ban-khong-kiem-dan" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 0.5rem' }}>{CAU_DAN}</p>
       {chuQuan ? <button className={bat ? 'btn btn-primary' : 'btn btn-outline'} onClick={doi}>{bat ? 'Tắt' : 'Bật'}</button>
         : <p style={{ fontSize: 13, margin: 0 }}>Chỉ chủ quán bật / tắt.</p>}
     </div>
