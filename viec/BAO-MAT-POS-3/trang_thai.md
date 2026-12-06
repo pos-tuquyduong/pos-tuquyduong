@@ -231,3 +231,12 @@ BÀI HỌC:
   me / login / logout; không màn nào gọi changePassword. Lỗi THẬT.
 - Lỗi 2 (hồ sơ, nhẹ): đã sửa hai câu ở ke_hoach.md mục 7.
 - Không sửa code nữa. Chưa chạy /soat-bao-mat, cong.js chay, chưa ghi HEAD ĐÃ KIỂM — chờ chủ quán trả lời Câu hỏi 3 rồi làm tiếp (`/lam-viec BAO-MAT-POS-3 tiep`).
+
+## Trả lời chủ quán Câu hỏi 3 (06.12.2026 13:40 — chat POS bàn 47 ghi): **A**
+- Thêm ô "Đổi mật khẩu của tôi" trong Cài đặt › Nhân viên (Settings.jsx): mật khẩu cũ / mới / gõ lại → `authApi.changePassword` (`PUT /auth/password`), lưu vé mới máy chủ trả
+  (`api.setToken`) để máy đang dùng không bị đăng xuất. Ai đăng nhập vào được trang này đều thấy ô của chính mình. Sửa 3 câu đang chỉ tới mục không có thật
+  (chú thích Settings.jsx, lời báo lỗi users.js, bước thử tay). Bài thử + đột biến như máy đề xuất; đây là vòng sửa 4 được chủ quán cho phép (đụng mật khẩu).
+- Sau đó chạy tiếp: `/soat-bao-mat`, `npm test`, `--day-du`, `cong.js chay`, ghi HEAD ĐÃ KIỂM, báo cáo 7 mục.
+- Lưu ý song song: QUYEN-RA-1 (đang lập kế hoạch) sẽ sửa màn "Ai được làm gì" trong Settings.jsx — chỉ sửa đúng khối Nhân viên / ô đổi mật khẩu, chat ghép lúc gộp.
+→ `/lam-viec BAO-MAT-POS-3 tiep` (Opus).
+
