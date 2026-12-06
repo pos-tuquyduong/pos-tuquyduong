@@ -397,3 +397,75 @@ SOÁT BẢO MẬT: ĐẠT
 - Câu hỏi vòng sửa 2 · 3: GIỮ "Cài đặt việc" là tab thứ ba trong mục Việc (đề xuất của máy). Chủ quán muốn đổi thì việc nhỏ sau.
 → `/lam-viec VIEC-DUYET-1 tiep`.
 
+## Phiên làm tiếp 3 (06.12.2026) — bước 1 + cổng
+- Đồng bộ: trước đó nhánh lệch hai phía (máy 6def997d · GitHub 5af811df, cùng cha c4d5a3aa); người gác chặn gộp → dừng, báo chủ quán. Chat đưa nhánh về
+  c4d5a3aa, máy push 6def997d (fast-forward), chat thêm lại d7deed4c (PHIEU Phạm vi VeTrang.jsx) + 54c5ef4d (trả lời). Máy kéo `--ff-only` 6def997d..54c5ef4d.
+- `git log --oneline -3`: 54c5ef4d VIEC-DUYET-1: chat ban 47 tra loi cau hoi vong sua 1-2 · d7deed4c PHIEU: VIEC-DUYET-1 — Pham vi them TramIn/VeTrang.jsx
+  (chat ban 47, Q2 da cho) · 6def997d VIEC-DUYET-1: soát bảo mật — 0 lỗ hổng, ĐẠT.
+- `node tu_chay/cong.js chay . 7756ea42^ HEAD viec/VIEC-DUYET-1` (HEAD 54c5ef4d, cây sạch, SAU khi kéo):
+✓ CỔNG CHẠY ĐẠT
+
+## Báo cáo (bước 10)
+```
+VIỆC:        VIEC-DUYET-1 — mục "Việc" + hộp Cần duyệt (in lại gift card duyệt từ xa qua trạm in, phiếu kho chờ duyệt), Cài đặt việc, sổ in, tóm tắt theo nhịp (đợt 1: A1–A5, A7, A8; A6 giao việc = đợt 2)
+ĐÃ SỬA:      server/nang_cap/067_viec_duyet.js (bảng pos_yeu_cau + pos_viec_cai_dat, khoá một-yêu-cầu-chờ-mỗi-thẻ)
+             server/viec/{tinh,duLieu,duong}.js — xin / duyệt (câu chốt có điều kiện + changes, không tự duyệt, PIN chủ quán / mật khẩu quản lý, quyền theo Cài đặt việc,
+               hết hạn tại chỗ), từ chối, hộp, tóm tắt, sổ in, choThe; vòng sửa: khoá DANG_CHO_IN theo THẺ, dòng mới nhất quyết định, in thẳng bỏ lệnh chờ / lỗi,
+               lệnh lỗi hiện tới khi thẻ hết in được
+             server/utils/hangDoiIn.js — lệnh gift (lan_in chốt theo lệnh), ẩn khỏi danh sách / tóm tắt / in tay / in lại / quầy gửi in
+             server/utils/giftCard.js, server/routes/gift-card.js (sổ in + yêu cầu kèm mỗi thẻ; Q6 in thẳng ghi sổ; cổng NANG_CAP_HONG), server/kho/{duLieu,duong}.js
+               (phiếu chờ + Cài đặt việc), server/utils/amThanh.js + routes/am-thanh.js (3 việc tiếng), server/index.js, server/routes/backup.js
+             client/src: pages/Viec/{index,HopDuyet,CaiDatViec}.jsx, components/{ViecNoi,HopXinIn,GiftCardKhach,DoiSoat,Layout}.jsx, pages/Kho/{index,XemPhieu}.jsx,
+               pages/QuanLy/menu.js, pages/TramIn/VeTrang.jsx, utils/api.js, index.css, App.jsx; client/dist build lại (98200fcc)
+BÀI THỬ:     cong_cu/thu_VIECDUYET1.js — gốc fa5e5356: 7 đạt · 45 hỏng (52 ca, mục sập vì chưa có bảng); mỗi vòng sửa: ca mới ĐỎ trên code vòng trước
+             (vòng 1: 5 ✗ · vòng 2: 4 ✗ · vòng 4: 1 ✗ + 3 đột biến từng vế); HEAD: 81 đạt · 0 hỏng. 11 bài cũ đổi vì menu / Kho (đỏ trên gốc, xanh HEAD — bang_chung_do.txt).
+             Đột biến dot_bien.py: đối chứng 81·0, 39/39 bị bắt. npm test --day-du: PASS 177 · FAIL 0 · CẢNH BÁO 1, dist KHỚP src. Cổng chạy: ✓ CỔNG CHẠY ĐẠT.
+ĐÃ RÀ K4:    grep "pos_lenh_in" server/ → viec/duLieu.js, utils/hangDoiIn.js, donThu.js, backup.js, 059: mọi đường in lại / in tay / quầy gửi / danh sách / tóm tắt
+             lọc gift (KHONG_GIFT); grep "ghiLanIn|themLenhGift" → 3 chỗ (gift-card.js in thẳng, duLieu duyet ×2) đều xử lý lệnh chờ; grep "layNangCapHong" →
+             kho/duong, viec/duong (503), gift-card.js kemSoIn + ghiInThang (bỏ qua); conLenhCho / LENH_TT / lenhCua → 3 chỗ dùng, cùng một vị từ.
+CHƯA KIỂM:   - giao diện thật: dải ViecNoi, tiếng (Web Audio trên điện thoại), nút Xin in / Duyệt, nút Duyệt + số phiếu ở Kho (bài chỉ dò mã nguồn),
+               CaiDatViec "chỉ đổi âm thanh → không hỏi PIN" (không có bài thử), tờ gift in thật ở trạm (VeTrang chỉ dò chuỗi; tờ thử qua toGiftCard);
+             - Turso: đua duyệt chỉ thử trên libsql file cục bộ; khi 067 hỏng (kemSoIn / ghiInThang bỏ qua) — không dựng được trong bài;
+             - A6 giao việc (đợt 2), A10 thử tay hai máy (chủ quán);
+             - Phát hiện còn mở (không sửa trong việc này): in thẳng đúng lúc lệnh dang_in, in thẳng khi còn yêu cầu chưa duyệt, trạm in mã thẻ đã nhập / huỷ
+               sau duyệt, dải "n yêu cầu mới" mất khi tải lại trang, LIMIT 50 ở hộp, phiếu kho tự duyệt lúc tạo (chờ chủ quán xem ảnh).
+GIT:         54c5ef4d VIEC-DUYET-1: chat ban 47 tra loi cau hoi vong sua 1-2
+             d7deed4c PHIEU: VIEC-DUYET-1 — Pham vi them TramIn/VeTrang.jsx (chat ban 47, Q2 da cho)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+### Nghiệm thu — đếm từng mục
+- A1 menu "Việc" / "Việc & duyệt" / số vàng / link Kho cũ — thu_VIECDUYET1 mục [A1] (5 ca) + 11 bài cũ đổi.
+- A2 hộp Cần duyệt (gift + phiếu kho, chờ bao lâu) — mục [A2] + A2 (soát 1) cho_phut.
+- A3 xin / duyệt / lệnh trạm "IN LẠI · LẦN n" / hết hạn / khoá một lượt in / in thẳng — mục [A3], [A3·in], [A3·hạn] + ca soát 1–3.
+- A4 quyền + Cài đặt việc + PIN / mật khẩu + nút Kho — mục [A4] + A4 (soát 2) Kho (dò mã nguồn).
+- A5 sổ in (thẻ, kỳ, khách lẻ, không đụng ví) — mục [A5].
+- A6 giao việc — CHƯA: chủ quán dời đợt 2 (Q7).
+- A7 tóm tắt theo nhịp, im lặng ngoài giờ, tiếng theo loại — mục [A7] (phía máy: CHƯA KIỂM giao diện).
+- A8 bảo mật (401, không lộ mã, khoá sai PIN / mật khẩu) — mục [A8] + soát bảo mật ĐẠT.
+- A9 bài đỏ / xanh + đột biến + cổng — bang_chung_do.txt, 39/39, ✓ CỔNG CHẠY ĐẠT.
+- A10 thử tay hai máy — CHƯA: việc của chủ quán (3 thao tác bên dưới).
+Thử tay trên điện thoại (chủ quán): (1) máy nhân viên mở hồ sơ khách › gift card › "Xin in lại" chọn lý do; (2) máy quản lý thấy số vàng ở "Việc", vào
+Cần duyệt › Duyệt, gõ mật khẩu; (3) trạm in ra tờ có dòng "IN LẠI · LẦN n" — và màn Trạm in KHÔNG hiện lệnh đó.
+
+## Bài học
+1. **KHOÁ** — câu UPDATE / chặn theo đối tượng (`loai` + `to_so` + `trang_thai IN (…)`): mỗi vế một đột biến kèm một ca có đối tượng KHÁC đang chờ (soát 3:
+   3 đột biến SỐNG). Đã làm trong Phạm vi: VS-IN-THANG-CHI-CHO · VS-IN-THANG-MOI-THE · VS-IN-THANG-MOI-LOAI. Đề xuất chung (ngoài Phạm vi): cổng A18 đòi
+   số đột biến của một câu chặn ≥ số vế điều kiện — chat xét.
+2. **KHOÁ** — ca K5 "đường cũ vẫn chạy" phải dựng ĐÚNG lúc khoá mới đang bật (soát 2: ca in thẳng chạy sau `inXongHet` nên không thấy chặn oan). Đã làm:
+   ca (soát 2) in thẳng lúc lệnh còn chờ. Đề xuất KHUON_LOI K5: "dọn trạng thái trước ca K5 = che lỗi".
+3. **NGUYÊN TẮC (K4)** — thêm khoá theo ĐỐI TƯỢNG thì rà MỌI đường làm đối tượng đổi trạng thái (in thẳng có PIN) và cho màn dùng CÙNG vị từ với máy chủ.
+   Đã gây: khoá DANG_CHO_IN chặn oan sau khi chủ quán in thẳng, trạm in thêm tờ mang mã. Đề xuất ghi vào KHUON_LOI K4 (ngoài Phạm vi).
+4. **NGUYÊN TẮC (K4/K5)** — bỏ lọc theo ngày để lỗi "đứng tới khi xử lý" thì liệt kê mọi trạng thái đối tượng KHÔNG xử lý được nữa (thẻ huỷ / nhập / hết hạn),
+   nếu không lời nhắc thành vĩnh viễn và chỉ người ta làm việc máy chủ sẽ chặn (soát 3 lỗi 1). Đề xuất ghi KHUON_LOI.
+5. **NGUYÊN TẮC (K4)** — lọc một loại khỏi màn / thanh báo chung (lệnh gift khỏi Trạm in) thì phải có chỗ khác báo LỖI của loại đó (soát 1 lỗi 4). Gộp với 3 nếu
+   KHUON_LOI sát trần.
+6. **BỎ** — chú thích dời sang dòng khác để giữ số dòng bài cũ (soát 1 lỗi 2): một lần, đã sửa bài theo hành vi.
+7. **BỎ** — nhánh lệch hai phía khi chat và máy cùng ghi `trang_thai.md` lúc máy chưa push: một lần; đã xử lý bằng chat đưa nhánh về + máy push fast-forward.
+   (Nếu lặp lại: đề xuất chat chỉ ghi lên nhánh khi máy đã dừng và đã push.)
+- Người gác chặn trong việc (nhật ký `.tu_chay_nhat_ky.jsonl`): B-PHANTICH 9 (heredoc python kèm lệnh khác / script không đứng một mình), B-CD-VITRI 6 (`cd`
+  giữa lệnh), GIT-LENH 4 (reset / stash / worktree — gộp là việc chủ quán), B-CHUONGTRINH 3 (`until`, `for`), B-BIMAT-CHU 3, GIT-TUYCHON 1, GIT-CHECKOUT 1, CC-LA 1,
+  B-TENCHU 1, B-MANOI 1, B-DICHCHU 1 — đều làm lại theo hướng dẫn, không lách.
+
+HEAD ĐÃ KIỂM: 54c5ef4d
+
