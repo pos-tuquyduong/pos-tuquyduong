@@ -446,3 +446,10 @@ GIT:         nhánh viec/BAN-THU-1 — xem dòng HEAD ĐÃ KIỂM cuối file (g
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 4 — chi tiết ở ## Bài học
 ```
 
+## Cổng chạy
+`node tu_chay/cong.js chay . 911541f4^ HEAD viec/BAN-THU-1` trên HEAD 6281229c, cây sạch:
+- `· CẢNH BÁO A16: cong_cu/thu_BANTHU1.js chạy trên gốc in 41 ca ≠ 61 ca ở head — bài dừng sớm trên gốc thì bỏ qua` — đúng trường hợp "dừng sớm": trên gốc
+  chưa có CaiDat/BanKhongKiemKho.jsx, khối A4 dừng ở ✗ T20 (ghi ở `bang_chung_do.txt`).
+- ✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 6281229c
