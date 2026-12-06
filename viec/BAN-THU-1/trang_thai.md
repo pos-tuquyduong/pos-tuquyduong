@@ -57,3 +57,56 @@ code cho phiên vắt qua). Thêm một câu dưới công tắc: "Chỉ bật k
 - Đối chiếu: HEAD 3e0bcd94 = FETCH_HEAD 3e0bcd94 (hook mở phiên đã kéo ba012638 → 3e0bcd94).
 - Thêm câu dặn dưới công tắc (CaiDat/BanKhongKiemKho.jsx) + ca T22b ×2 + đột biến BV-bo-cau-dan, VS-cau-dan-sai; build dist (573dffa5).
 - thu_BANTHU1: gốc 911541f 18 đạt · 20 hỏng; HEAD 53 đạt · 0 hỏng. Đột biến 28/28 BẮT. `npm test -- --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1 (cũ, packages.js:196).
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, nguyên văn)
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_BANTHU1.js:224 (ca T02 "quản lý đổi khoá → 403") — Bài thử chỉ cho quản lý gửi '1', chưa thử quản lý gửi '0'.
+   Mình đã chạy một đột biến ở bản sao scratchpad/m1/server/routes/settings.js: đổi cổng thành
+   `if (String(settings[KHOA_BAN_KHONG_KIEM]) === '1' && req.user.role !== 'owner')`.
+   Kết quả SỐNG: 53 đạt · 0 hỏng, chạy 2 lần đều vậy. Nghĩa là cổng bị nới cho quản lý TẮT được công tắc thì bài vẫn xanh.
+   Phiếu A1/A5 ghi rõ "CHỈ chủ quán đổi; nhân viên / quản lý đổi khoá → 403", không phân biệt bật hay tắt.
+   Cần thêm ca "quản lý gửi '0' → 403 CHI_CHU_QUAN, khoá không đổi", và đột biến tương ứng vào dot_bien.py. — K3 (thiếu ca, đột biến "nới phép" sống)
+2. client/src/pages/CaiDat/BanKhongKiemKho.jsx:14-24, :27-28, :32-33 cùng client/src/pages/Kho/index.jsx:127 và :150 —
+   Dải vàng (`DaiBanKhongKiem`, đầu trang Kho) và thẻ bật / tắt (tab Cài đặt kho) cùng nằm trên một màn, nhưng mỗi cái tự gọi `useCongTac()` nên giữ trạng thái riêng.
+   Chủ quán bấm Bật / Tắt ở thẻ thì chỉ thẻ đổi (`setBat(!bat)` dòng 37). Dải vàng trên cùng màn phải đợi lượt đọc lại kế tiếp, tối đa 60 s (`NHIP_DOC_MS`).
+   Hậu quả: vừa tắt mà dải vẫn báo "Đang bán không kiểm kho", hoặc vừa bật mà không có dải — đúng lúc chủ quán đang nhìn.
+   Bài thử T20–T24 dựng từng thành phần riêng nên không bắt được.
+   Cách gọn: thẻ tự vẽ dải bằng chính state của mình (bỏ `<DaiBanKhongKiem />` ở đầu Kho khi đang ở tab caidat), hoặc dùng chung một state. — K4 (hai nguồn trạng thái cho cùng một sự thật)
+3. viec/BAN-THU-1/trang_thai.md:22 — Số liệu ngân sách cũ, không cập nhật sau vòng sửa:
+   - Ghi "Bài thử 290 dòng"; thực tế 363 (`wc -l cong_cu/thu_BANTHU1.js`; 359 ở 6af7fe77).
+   - Ghi "file thẻ 49 dòng"; thực tế 52.
+   - Ghi "máy chủ +22"; numstat ra +24 (banHang 16, settings 6, products 1, giuCho 1).
+   Bài thử vượt ngân sách phiếu (~250 dòng) khoảng 45%. — K1 (KHUON_LOI bổ sung 11.11: "sau mỗi vòng sửa cập nhật lại MỌI số")
+
+NGHI NGỜ:
+- server/kho/banHang.js:144-149 — `tonMenu` gọi `docKhaNang` (cộng mọi dòng phiếu, lô, phiên) TRƯỚC khi xét công tắc, nên lúc bật vẫn đọc nặng ở mỗi lần tải menu (quầy, App, màn khách) mà không dùng kết quả. Gọn hơn: xét công tắc trước, khi bật chỉ cần danh sách món đang bán. Hiệu năng, không sai kết quả.
+- BanKhongKiemKho.jsx:18-19 — Mỗi quầy và mỗi lần mở màn đọc TOÀN BỘ `GET /settings` mỗi 60 s chỉ để lấy một khoá. Đã có `GET /settings/:key` (settings.js:113; 404 = tắt). Nhẹ hơn, cùng vị từ.
+- Dấu "đơn bán lúc bật": truKhoDon trả `{ bo_qua_kho: true }` (banHang.js:111), nhưng orders.js:1213-1217 bỏ qua giá trị này, không lưu gì. Bật / tắt cũng không ghi ai đổi, lúc nào (PUT /settings chỉ còn `updated_at` của lần đổi cuối). Phiếu cho phép cách này, nhưng mục đích "để biết đơn bán lúc bật" chỉ suy ra được qua "đơn sau KHO-3a có món thật mà không có phiếu ban_hang". Chưa có quy tắc đối soát kho cho khoảng bật — tồn kho sẽ cao hơn thực tế sau đợt bán thử. Gợi ý ghi Phát hiện / việc sau (nhật ký bật / tắt).
+- Ngoài ca phiên chờ trả vắt qua lúc tắt (chủ quán đã chọn cách 1): một phiên 'cho' tạo lúc BẬT với món làm sẵn hoặc pha VƯỢT tồn, sau khi TẮT vẫn được `docKhaNang` (banHang.js:37-42) tính là phần đang giữ. Hệ quả: menu hiện 0 và chặn HET_HANG đơn khác tới khi phiên hết hạn (≤10 phút). Câu dặn "Tắt khi không có khách đang chờ quét QR" cũng phủ ca này, nên nêu thêm trong CHƯA KIỂM.
+- Bố cục điện thoại: dải ở màn Bán hàng nằm trong `cotMon` (BanHangMoi.jsx:424-426, :604 `hienMon && cotMon`), nên sang trang giỏ thì không thấy dải. Nhỏ.
+- T24 (thu_BANTHU1.js:347-352) kiểm việc gắn dải vào màn Bán hàng / Kho bằng cách dò chuỗi trong mã nguồn, không dựng màn. Chấp nhận được vì T20–T23 đã dựng thành phần thật.
+
+NGHIỆM THU:    3/6 mục có đủ bằng chứng máy · mục thiếu: A1 (một phần), A5 (một phần), A6 (máy không kiểm được)
+  A1 — CÓ một phần: T00–T02 (thu_BANTHU1.js:209-233). Thiếu ca quản lý gửi '0' → 403 (đột biến sống).
+  A2 — CÓ: T03–T10, T04b, T08 (thu_BANTHU1.js:238-283).
+  A3 — CÓ: T11, T12 (thu_BANTHU1.js:286-308) + `--day-du` PASS 183 (bài KHO-3a, TOPPING-1, KHO-TOPPING-HIEN-1 xanh).
+  A4 — CÓ: T20–T24 (thu_BANTHU1.js:311-352). Lỗi hiển thị dải ở màn Kho (lỗi 2) chưa có ca.
+  A5 — THIẾU một phần. Đã có: bài đỏ trên gốc, đột biến VS + BV đủ 5 chỗ, npm test, build dist, --day-du.
+       Chưa có trong trang_thai.md: `node tu_chay/cong.js chay` ĐẠT và kết quả `/soat-bao-mat`. Mục CHƯA KIỂM (phiên vắt qua lúc tắt) cũng chưa ghi.
+  A6 — Thử tay của chủ quán; trang_thai.md chưa ghi 1–3 thao tác thử tay (LUAT 6.4).
+
+CHƯA SOÁT ĐƯỢC:
+- Chưa chạy thật ca phiên chờ trả vắt qua lúc tắt (hoàn tiền một lần, thanh-toan.js:143 / :266). Chỉ đọc code, chủ quán đã chọn cách 1.
+- Giao diện thật trên điện thoại và màn Kho chưa xem; lỗi 2 là đọc code, không dựng.
+- Hai người cùng bấm công tắc / đua đơn lúc đổi công tắc: không thử.
+- App tuquyduong.com thật (kho APP-KH) đọc `con_hang` thế nào: không có ở đây.
+- Chưa chạy `tu_chay/cong.js chay`.
+
+BÀI HỌC:
+- KHOÁ: Cổng "chỉ chủ quán đổi khoá X" phải có ca cho MỌI giá trị hợp lệ (bật VÀ tắt), cộng đột biến "cổng theo giá trị" (chỉ chặn '1'). Có thể thêm phép kiểm chung: mỗi khoá trong một cổng CHI_CHU_QUAN có ca quản lý gửi giá trị tắt / '0'.
+- NGUYÊN TẮC (K4, KHUON_LOI): Một sự thật hiển thị ở hai thành phần CÙNG màn thì dùng chung một state, hoặc thành phần ghi tự cập nhật thành phần đọc. Hai hook đọc độc lập cùng màn thì hai chỗ lệch nhau tới lượt đọc lại kế tiếp. Bài thử dựng từng thành phần riêng không bắt được.
+- NGUYÊN TẮC (K1): Số ngân sách / số dòng trong trang_thai phải đo lại sau mỗi vòng sửa (đã có ở bổ sung 11.11 — lần này lặp lại).
+```
