@@ -622,7 +622,7 @@ if __name__ == '__main__':
         json.dump(ra, open(sys.argv[sys.argv.index('--ung-vien') + 1], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         print('ghi', len(ra))
     elif '--json' in sys.argv:
-        print(json.dumps([{k: h[k] for k in ('tep', 'dong', 'pp', 'duong', 'cong', 'can')} for h in tat_ca_duong()], ensure_ascii=False, indent=1))
+        print(json.dumps([{k: h[k] for k in ('tep', 'dong', 'pp', 'duong', 'cong')} for h in tat_ca_duong()], ensure_ascii=False, indent=1))
     elif '--ghi' in sys.argv:
         noi_dung, chua, thieu = in_bang()
         p = os.path.join(os.path.dirname(TEP_DOC), 'ke_hoach.md')
