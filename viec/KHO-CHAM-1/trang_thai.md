@@ -291,8 +291,8 @@ BÀI HỌC:
 ## Kiểm (sau vòng sửa 2, code HEAD cf15dac9)
 - `node cong_cu/thu_KHOCHAM1.js` → 35 đạt · 0 hỏng · tổng 35 ca (trên gốc: 4 đạt · 31 hỏng — `bang_chung_do.txt` chạy lại sau khi đổi T4 / T9).
 - `python3 viec/KHO-CHAM-1/dot_bien.py` → ĐỐI CHỨNG XANH (kc1 35/0 · kn1 102/0 · dsn 39/0); TỔNG 35 · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0.
-- `npm test` → __NPM__
-- `npm test -- --day-du` → __DAYDU__
+- `npm test` → ĐẾM PASS 178 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước: packages.js:196).
+- `npm test -- --day-du` → ĐẾM PASS 182 · FAIL 0 · CẢNH BÁO 1.
 
 ## Phát hiện thêm (vòng sửa 2)
 - Hạn tính theo MỖI câu, không theo cả yêu cầu: route có nhiều câu chậm (mỗi câu dưới 9 s) vẫn có thể vượt 20 s của quầy (đúng chữ phiếu A2 "mọi câu kho có hạn").
@@ -302,3 +302,31 @@ BÀI HỌC:
   Turso commit muộn sau khi huỷ HTTP (không dựng được trên kho file) → để trong CHƯA KIỂM.
 - Giao dịch đi qua HTTP thật: người soát vòng 2 đã đo tay (câu thứ hai / câu đầu / commit treo → đóng ~600 ms, có lệnh close, rollback xong); bài thử T5 / T6 chạy trên
   kho file (chỉ khoá tầng THÔI CHỜ), T12 khoá lệnh close qua HTTP. Không thêm ca vì bài thử đã quá ngân sách (xem CHƯA KIỂM).
+
+## Tin của chat bàn 47 (log Render 24 giờ) — đối chiếu
+Log Render khớp ĐÚNG nguyên nhân A1 đã đo (thân trả lời > 65.536 B qua shim isomorphic-fetch của @libsql/client 0.4 treo vô hạn):
+- store_logo ≤ 60 KB → base64 ~80 KB → thân > 64 KiB → treo (44 lần GET /settings/store_logo; trạm in treo ở duLieuVe).
+- ảnh món 52–57 KB (base64 ~75 KB) treo; 13–15 KB (base64 ~20 KB) chạy — đúng hai phía ngưỡng 64 KiB.
+- "kho 1 câu / 3–405 ms · đang chờ 1 câu": câu đã gửi, thư viện nhận đủ dữ liệu nhưng không đọc xong thân (node.cjs:89 toWeb dừng ở 64 KiB).
+Thêm ca (commit 0b11cf64):
+- N5 (câu a — đo ngưỡng bằng ca thử): thư viện MẶC ĐỊNH, 1 ô 60.000 B → ra; 50 dòng × 1.400 B (không ô nào lớn, thân > 64 KiB) → TREO.
+  → ngưỡng là CỠ THÂN TRẢ LỜI, không phải cỡ một ô. Đọc theo khúc từng ô KHÔNG phủ được câu hàng loạt (sao lưu SELECT *, báo cáo nhiều dòng) — cũng treo.
+- N6 (câu b): ĐÚNG câu settings của trạm in (hangDoiIn.js:117) với logo 80 KB base64 · BLOB 500 KB (nd_anh) · chữ 1 MB (nd_ban) qua client kho → đủ byte.
+  Trên code GỐC: "logo TREO · blob TREO · 1 MB TREO" (bang_chung_do.txt); trên bản vá: xanh.
+Bản vá của việc này sửa ở MỘT chỗ (database.js `taoKetNoi` → fetch của Node) nên phủ MỌI câu, mọi tệp: logo, trạm in, ảnh món, ảnh phiếu, âm thanh,
+nd_anh / nd_ban, sao lưu đêm — không phải sửa từng tệp. Render gói FREE: không liên quan lỗi treo (đã tái hiện cục bộ, không cần Render).
+
+## Câu hỏi
+(Không dừng phần trong Phạm vi — bản vá gốc đã xong; các câu dưới là việc THÊM, chờ chat / chủ quán.)
+1. Đọc theo khúc ≤ 32 KB cho mọi ô lớn + bỏ cột lớn khỏi câu hàng loạt (bàn 47 câu b) — ĐỀ XUẤT CỦA MÌNH: KHÔNG làm trong việc này.
+   Lý do (đo được, N5 / N6): lỗi nằm ở đường truyền, không ở ô; fetch của Node đọc trả lời 400 KB trong 58 ms, 1 MB trong bài thử; đọc theo khúc chỉ là
+   đường vòng cho thư viện cũ, phải sửa ~8 tệp, vẫn sót câu hàng loạt nhiều dòng nhỏ. Nếu chủ quán vẫn muốn thêm lớp phòng (đọc khúc) thì mở Phạm vi:
+   `server/utils/hangDoiIn.js` (duLieuVe dòng 117), `server/routes/settings.js` (GET store_logo), `server/routes/backup.js` (SELECT * từng bảng),
+   `server/routes/am-thanh.js`, `server/nd/duLieu.js` + `server/nd/duong.js` (nd_anh, nd_ban); ảnh nhu cầu (NHU-CAU-1): grep `nhu_cau` trong server/
+   không thấy bảng / route ảnh riêng ở nhánh này (chỉ products.js:249, kh/index.js:60 — chữ) → chưa có tệp để nêu; trong Phạm vi sẵn:
+   `server/database.js`, `server/routes/products.js`, `server/kho/anhPhieu.js`. Khi đó cần thêm ngân sách (vượt 150 dòng code).
+2. Trạm in (bàn 47 câu c) — `server/utils/hangDoiIn.js` NGOÀI Phạm vi. Mình đã đọc: dòng 143 chuyển lệnh sang 'dang_in' RỒI dòng 144 mới đọc `duLieuVe`.
+   Sau bản vá, logo không còn treo, nhưng nếu kho mất kết nối đúng lúc đó (quá hạn đọc 9 s × 2 → 503) lệnh vẫn kẹt 'dang_in' tới 120 s rồi 'loi MAT_KET_NOI'.
+   ĐỀ XUẤT: đọc `duLieuVe` TRƯỚC câu ghi 'dang_in' (chưa in gì nên không trái luật thiết kế 5 "máy báo lỗi thì KHÔNG tự in lại"). Cần chat mở Phạm vi
+   `server/utils/hangDoiIn.js` (+ bài thử) — việc nhỏ, không đụng tiền.
+3. Nhanh nhất cho quầy đang không in được: GỘP nhánh này (sửa gốc ở database.js) — log [CHAM] sau gộp có thêm "trả lời lớn nhất <n> B" để chat đối chiếu.
