@@ -49,7 +49,8 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const KB = 1024;
 const doc = (f) => { try { return fs.readFileSync(path.join(GOC, f), 'utf8'); } catch { return ''; } };
-const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+// chỉ bỏ chú thích JSX {/* … */} và `// …` (có khoảng trắng trước + sau): InvoiceSettings.jsx có chuỗi mà bỏ mọi /* … */ sẽ nuốt cả đoạn mã
+const boChuThich = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|\s)\/\/\s.*$/gm, '');
 const bang = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const THAT = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout };
 const doi = (ms) => new Promise((r) => THAT.setTimeout(r, ms));
@@ -166,10 +167,11 @@ async function main() {
   };
   const L = A.logoApi || {};
   const blobAnh = new Blob([Buffer.alloc(100, 1)], { type: 'image/jpeg' });
+  const anhThat = { blob: blobAnh, dataUrl: anhGia.dataUrl };   // blob THẬT: logoApi.tai dựng FormData
   const tai = async (kieu, han) => { F.kieu = kieu; F.goi = []; const t0 = Date.now(); imLang(); try { return { kq: await L.tai(blobAnh, han), ms: Date.now() - t0 }; } catch (e) { return { loi: e, ms: Date.now() - t0 }; } finally { noiLai(); } };
   const ghepTai = async (kieu, han) => {
     F.kieu = kieu; F.goi = []; const t0 = Date.now(); imLang();
-    try { const r = await T.taiLogo({}, { thuNho: async () => anhGia, gui: (b) => L.tai(b, han) }); return { ...r, ms: Date.now() - t0 }; } catch (e) { return { nem: e.message, ms: Date.now() - t0 }; } finally { noiLai(); }
+    try { const r = await T.taiLogo({}, { thuNho: async () => anhThat, gui: (b) => L.tai(b, han) }); return { ...r, ms: Date.now() - t0 }; } catch (e) { return { nem: e.message, ms: Date.now() - t0 }; } finally { noiLai(); }
   };
   k('C0 có logoApi.tai / logoApi.xoa trong utils/api.js', typeof L.tai === 'function' && typeof L.xoa === 'function', Object.keys(L).join(','));
   {
