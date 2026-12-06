@@ -220,3 +220,13 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 0 — chi tiết ở ## Bài 
 đúng dự kiến). Lần chạy trước trên fa6140dc bị dừng giữa chừng vì máy đặt giới hạn 10 phút — không có kết quả, đã chạy lại.
 
 HEAD ĐÃ KIỂM: d94218bf
+
+## Trả lời chủ quán (duyệt tab ⑥ câu 2 lúc 06.12.2026 13:32 — chat POS bàn 47 ghi) — VÒNG SỬA NHỎ
+- Mẫu chủ quán duyệt: dòng nhắc dưới ô số là **"Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = theo ô đơn vị bên cạnh."** (câu cũ của phiếu "Không ghi đơn vị = gam" SAI
+  với màn có ô chọn đơn vị).
+- Hành vi code đã đúng (`client/src/utils/soLuong.js:4` — không ghi đơn vị → chip đang chọn, hoặc đơn vị hiện), nhưng chữ `GHI_CHU_SO` (`soLuong.js:7`) vẫn ghi "= gam".
+  Sửa: màn CÓ ô / chip đơn vị → "Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = theo ô đơn vị bên cạnh."; màn KHÔNG có ô → "Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = gam
+  (ml với chất lỏng)." (một hàm chọn câu theo có / không ô — không hai hằng rời rạc dễ lệch). Ca thử cho cả hai màn + đột biến đổi lẫn câu. Build dist, `--day-du`, cổng.
+- Câu hỏi "so màn thật với mẫu tab ④": chat đối chiếu khi gộp; ngoài dòng nhắc trên chưa thấy lệch.
+→ `/lam-viec KHO-DON-VI-2 tiep` (Opus).
+
