@@ -665,6 +665,94 @@ async function main() {
       `${moTa(rr)} · ${JSON.stringify(w)} · ${so.n}`);
   });
 
+  // ═════════════════════════════════════════════════════════════════
+  // Ghép main ed47b492 (chat bàn 47 mục 2 — K4): tiền / dữ liệu MỚI của main khi khách tự xoá — quà chào mừng (VI-QUA-1, ngăn `qua` của ví), phiếu quà hiện
+  // vật (DOI-DIEM-1, hoàn điểm khi đọc), giới thiệu (GIOI-THIEU-1), gift card (QUA-TANG-1), hồ sơ + thông tin xuất hoá đơn (HO-SO-2).
+  muc('[B7] khoản / bảng mới của main: quà chào mừng, phiếu quà hiện vật, giới thiệu, gift card, hồ sơ hoá đơn');
+  await chay('B7', async () => {
+    const t = now(), mai = await luc(86400), homQua = await luc(-86400), homNayD = getToday();
+    // Q: nạp 50.000 (thưởng 10.000) + quà chào mừng 30.000 CÒN hạn
+    const Q = await khachMK('Trần Văn Quàthử', 'matkhau-cua-Q1');
+    await trongGiaoDich(async (tx) => {
+      await ghiVi(tx, { phone: Q.sdt, ten: Q.ten, loai: 'topup', soTien: 50000, thuong: 10000, cachTra: 'cash', nguoi: 'thu', cot: 'total_topup', soCot: 50000 });
+      await ghiVi(tx, { phone: Q.sdt, ten: Q.ten, loai: 'qua_chao_mung', soTien: 30000, qua: 30000, thuong: 0, quaHetHan: mai, cachTra: 'qua', nguoi: 'he_thong' });
+    });
+    // hồ sơ HO-SO-2 + mã giới thiệu + quan hệ giới thiệu hai chiều (GIOI-THIEU-1)
+    await db.run("UPDATE pos_customers SET gioi_tinh = 'nam', ma_gioi_thieu = 'QXOA77' WHERE id = ?", [Q.id]);
+    await db.run(`INSERT INTO pos_khach_hoa_don (phone, ten_don_vi, ma_so_thue, dia_chi, email_nhan, sua_luc)
+      VALUES (?, 'Cty Quàthử', '0312345678', 'Số 9 Phố Hoáđơn', 'hoadon.quathu@example.com', ?)`, [Q.sdt, t]);
+    await db.run('INSERT INTO pos_gioi_thieu (nguoi_moi, duoc_moi, tao_luc) VALUES (?, ?, ?), (?, ?, ?)', ['0911222333', Q.sdt, t, Q.sdt, '0911222444', t]);
+    // phiếu quà hiện vật chưa nhận: một còn hạn, một ĐÃ quá hạn mà chưa hoàn (DOI-DIEM-1 hoàn điểm KHI ĐỌC)
+    const qua = Number((await db.run(`INSERT INTO pos_reward_catalog (name, points_cost, discount_value, loai, con, created_at)
+      VALUES ('Ly sứ thử', 10, 0, 'hien_vat', 3, ?)`, [t])).lastInsertRowid);
+    for (const [ma, hh] of [['QA-XTK1', mai.slice(0, 10)], ['QA-XTK2', '2000-01-01']]) {
+      await db.run(`INSERT INTO pos_doi_qua (customer_phone, reward_id, ten_qua, loai, diem, point_tx_id, ma, trang_thai, het_han, tao_luc)
+        VALUES (?, ?, 'Ly sứ thử', 'hien_vat', 10, 0, ?, 'chua_nhan', ?, ?)`, [Q.sdt, qua, ma, hh, t]);
+    }
+    // gift card: Q mua một thẻ chưa nhập; Q đã nhập một thẻ người khác mua
+    await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_sdt, mua_luc, het_han_nhap, nhap_sdt, nhap_luc)
+      VALUES ('GCXTK0000001', 1, 'Thẻ thử', 100000, 100000, 0, ?, ?, ?, NULL, NULL), ('GCXTK0000002', 1, 'Thẻ thử', 50000, 50000, 0, '0911222555', ?, ?, ?, ?)`,
+    [Q.sdt, t, mai, t, mai, Q.sdt, t]);
+    // QH: nạp 10.000 + quà 20.000 ĐÃ hết hạn hôm qua mà sổ CHƯA có dòng qua_het_han (không đọc ví trước khi xoá — đường đọc tự chốt)
+    const QH = await khachMK('Khách Quà Hết Hạn', 'matkhau-cua-QH1');
+    await trongGiaoDich(async (tx) => {
+      await ghiVi(tx, { phone: QH.sdt, ten: QH.ten, loai: 'topup', soTien: 10000, cachTra: 'cash', nguoi: 'thu', cot: 'total_topup', soCot: 10000 });
+      await ghiVi(tx, { phone: QH.sdt, ten: QH.ten, loai: 'qua_chao_mung', soTien: 20000, qua: 20000, thuong: 0, quaHetHan: homQua, cachTra: 'qua', nguoi: 'he_thong' });
+    });
+    const x = await truoc(Q), toi = await goi('GET', '/kh/toi', undefined, { tk: Q.tk });
+    k('X29a xem trước: qua_chao_mung = /toi.khach.qua_chao_mung = { so_tien 30.000, het_han } · so_du_vi = /toi = 80.000 (gồm thưởng + quà)',
+      x.j.qua_chao_mung?.so_tien === 30000 && x.j.qua_chao_mung.het_han === mai && JSON.stringify(x.j.qua_chao_mung) === JSON.stringify(toi.j.khach?.qua_chao_mung)
+      && x.j.so_du_vi === 80000 && toi.j.khach?.so_du_vi === 80000, JSON.stringify([x.j.qua_chao_mung, x.j.so_du_vi, toi.j.khach?.qua_chao_mung, toi.j.khach?.so_du_vi]));
+    const ssT = (await goi('GET', `/pos/reports/so-sach?tu=${homNayD}`, undefined, { tk: chu.tk })).j;
+    const dsT = (await goi('GET', `/pos/reports/doi-soat?kieu=ngay&ngay=${homNayD}`, undefined, { tk: chu.tk })).j;
+    const r = await xoa(Q, { xac_nhan: 'XOA', mat_khau: Q.mk }), rh = await xoa(QH, { xac_nhan: 'XOA', mat_khau: QH.mk });
+    k('X29b xoá Q và QH → 200', la(r, 200) && la(rh, 200), `${moTa(r)} · ${moTa(rh)}`);
+    const K = 'XOA-' + Q.id, KH2 = 'XOA-' + QH.id;
+    const dong = await db.queryOne("SELECT amount, thuong, qua, balance_after FROM pos_balance_transactions WHERE type = 'xoa_tai_khoan' AND customer_phone = ?", [K]);
+    const w = await db.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [K]);
+    k('X29c dòng xoa_tai_khoan của Q = −80.000 (thưởng −10.000, quà −30.000), số dư sau 0; ví K: số dư 0, thưởng 0, quà 0', dong?.amount === -80000
+      && dong.thuong === -10000 && dong.qua === -30000 && dong.balance_after === 0 && w?.balance === 0 && w.thuong === 0 && w.qua === 0, JSON.stringify([dong, w]));
+    const sh = await db.query('SELECT type, amount, qua FROM pos_balance_transactions WHERE customer_phone = ? ORDER BY id', [KH2]);
+    const wh = await db.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [KH2]);
+    k('X29d QH (quà hết hạn, sổ chưa ghi): dòng qua_het_han −20.000 TRƯỚC, rồi xoa_tai_khoan −10.000 (chỉ phần còn); ví 0 / 0 / 0, không âm',
+      JSON.stringify(sh.slice(-2).map((d) => [d.type, d.amount, d.qua])) === JSON.stringify([['qua_het_han', -20000, -20000], ['xoa_tai_khoan', -10000, 0]])
+      && wh?.balance === 0 && wh.qua === 0 && wh.thuong === 0, JSON.stringify([sh, wh]));
+    const nk = await db.queryOne('SELECT so_du_bo, so_voucher FROM pos_xoa_tai_khoan WHERE khach_id = ?', [Q.id]);
+    const nkh = await db.queryOne('SELECT so_du_bo FROM pos_xoa_tai_khoan WHERE khach_id = ?', [QH.id]);
+    k('X29e nhật ký: Q so_du_bo 80.000 (gồm quà), so_voucher 2 (2 phiếu quà hiện vật chưa nhận); QH so_du_bo 10.000', nk?.so_du_bo === 80000 && nk.so_voucher === 2
+      && nkh?.so_du_bo === 10000, JSON.stringify([nk, nkh]));
+    const ss = (await goi('GET', `/pos/reports/so-sach?tu=${homNayD}`, undefined, { tk: chu.tk })).j;
+    const ds = (await goi('GET', `/pos/reports/doi-soat?kieu=ngay&ngay=${homNayD}`, undefined, { tk: chu.tk })).j;
+    const g0 = ssT.giu_ho || {}, g1 = ss.giu_ho || {};
+    // Q: 80.000 = nạp 40.000 + thưởng 10.000 + quà 30.000 · QH: quà đã hết hạn (giữ hộ đã trừ trước khi xoá) → chỉ nạp 10.000
+    k('X29f sổ sách giữ hộ giảm đúng từng ngăn: tổng 90.000, tiền nạp 50.000, thưởng 10.000, quà 30.000', g0.tong - g1.tong === 90000 && g0.tien_nap - g1.tien_nap === 50000
+      && g0.thuong_nap - g1.thuong_nap === 10000 && g0.qua_chao_mung - g1.qua_chao_mung === 30000, JSON.stringify([g0, g1]));
+    const xoaK = (j) => [...(j.do || []), ...(j.can_xem || [])].filter((d) => String(d.mo_ta).includes(K) || String(d.mo_ta).includes(KH2)).map((d) => d.mo_ta);
+    k('X29g Đối soát ngày: "Số dư khách bỏ" tăng đúng 90.000 (gồm quà chào mừng còn của Q); số dòng ĐỎ không tăng, không dòng nào của K / KH2',
+      ds.tien?.xoa_tk?.so_du_bo - dsT.tien?.xoa_tk?.so_du_bo === 90000 && ds.so_luong?.do <= dsT.so_luong?.do && !xoaK(ds).length,
+    `${JSON.stringify([dsT.tien?.xoa_tk, ds.tien?.xoa_tk, dsT.so_luong, ds.so_luong])} · ${xoaK(ds).slice(0, 3).join(' | ')}`);
+    // phiếu quà hiện vật: MẤT như voucher (không hoàn điểm), quà về kho như khi hoàn (DOI-DIEM-1 Q3)
+    const ph = await db.query("SELECT ma, trang_thai, customer_phone FROM pos_doi_qua WHERE ma IN ('QA-XTK1', 'QA-XTK2') ORDER BY ma");
+    const con = await db.queryOne('SELECT con FROM pos_reward_catalog WHERE id = ?', [qua]);
+    const n = await require(path.join(MAY_CHU, 'utils', 'doiQua.js')).hoanQuaHetHan(K);
+    const hoan = await db.queryOne("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE customer_phone = ? AND type = 'hoan_qua'", [K]);
+    k("X29h phiếu quà hiện vật chưa nhận (còn hạn + quá hạn) → 'huy', của K; quà về kho (còn 3 → 5); hoàn điểm quá hạn gọi sau đó: 0 lượt, không dòng hoan_qua",
+      JSON.stringify(ph) === JSON.stringify([{ ma: 'QA-XTK1', trang_thai: 'huy', customer_phone: K }, { ma: 'QA-XTK2', trang_thai: 'huy', customer_phone: K }])
+      && con?.con === 5 && n === 0 && Number(hoan.n) === 0, JSON.stringify([ph, con, n, hoan]));
+    // ẩn danh bảng / cột mới; người khác giữ nguyên (K5)
+    const kq = await khachId(Q.id);
+    const gt = await db.query('SELECT nguoi_moi, duoc_moi FROM pos_gioi_thieu WHERE nguoi_moi = ? OR duoc_moi = ? ORDER BY id', [K, K]);
+    const gc = await db.query("SELECT ma, mua_sdt, nhap_sdt FROM pos_gift_card WHERE ma LIKE 'GCXTK%' ORDER BY ma");
+    const hd = await db.queryOne('SELECT COUNT(*) AS n FROM pos_khach_hoa_don WHERE phone IN (?, ?)', [Q.sdt, K]);
+    k('X29i giới tính + mã giới thiệu xoá trắng; giới thiệu (người mời / được mời) + gift card (người mua / người nhập) đổi sang K, SĐT người khác GIỮ; hoá đơn xoá',
+      kq.gioi_tinh == null && kq.ma_gioi_thieu == null
+      && JSON.stringify(gt) === JSON.stringify([{ nguoi_moi: '0911222333', duoc_moi: K }, { nguoi_moi: K, duoc_moi: '0911222444' }])
+      && JSON.stringify(gc) === JSON.stringify([{ ma: 'GCXTK0000001', mua_sdt: K, nhap_sdt: null }, { ma: 'GCXTK0000002', mua_sdt: '0911222555', nhap_sdt: K }])
+      && Number(hd.n) === 0, JSON.stringify([kq.gioi_tinh, kq.ma_gioi_thieu, gt, gc, hd]));
+    const conLai = await quet([Q.sdt, 'Quàthử', '0312345678', 'Hoáđơn', 'hoadon.quathu', 'QXOA77']);
+    k('X29j quét MỌI bảng / cột: không còn SĐT, tên, mã số thuế, địa chỉ / email xuất hoá đơn, mã giới thiệu của Q', conLai.length === 0, conLai.slice(0, 8).join(' | '));
+  });
+
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C1] CORS — server/index.js THẬT: /api/nd nhận App iPhone (capacitor://localhost), nguồn lạ không; /api/kh vẫn *');
   await chay('C1', async () => {
