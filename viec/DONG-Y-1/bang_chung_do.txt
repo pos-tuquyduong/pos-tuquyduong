@@ -58,6 +58,20 @@ Vòng sửa 4: rào T4c giữ mọi câu đọc chạm sổ (bản cuối 06bc52
 Cả ba bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8 / §6.9), KHÔNG thuộc "## Bài thử cũ sửa".
 
 SỐ CA cong_cu/thu_DONGY1.js: 39
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 128
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 160
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
+
+== VÒNG GHÉP MAIN (06.12.2026, máy) — gốc MỚI = main ed47b492 (cha thứ hai của commit ghép ffbeef6a; cổng chạy với base = main nên gốc là đây)
+Cách chạy: `git archive -o goc.tar ed47b492` → giải nén vào nháp `goc/` (nối node_modules + client/node_modules), chép bản HEAD của 4 bài vào `goc/cong_cu/`,
+`cd <nháp>/goc && node cong_cu/<bài> 2>&1 | grep -E "✗|đạt ·" | cut -c1-250` (bỏ mã màu). Đổi bài trong vòng này: thu_HOPDONG_KH (ca v27 → v37 TẠM, giữ ca v29 / v32 / v35
+của main), thu_KH1 E1 (15 trường của main + dong_y_phien_ban = 16), thu_ANHMON2 E6 (danh sách trắng của main + dong_y_phien_ban) — LUAT §6.7, vẫn so BẰNG.
+thu_DONGY1 không đổi. Trên code đã ghép (HEAD 5569ed37): 39 · 0 · 160 · 0 · 157 · 0 · 26 · 0.
+  thu_DONGY1.js    trên gốc ed47b492 → 4 đạt · 35 hỏng (cùng 35 dòng ✗ T1a…T7 như trên)
+  thu_HOPDONG_KH.js trên gốc ed47b492 → 156 đạt · 1 hỏng
+  ✗ v37: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v37", "Đã hẹn" CHUA_DONG_Y (không ở ma_loi) + giữ dòng đồng ý, nhật ký v37  — /toi dong_y_phien_ban, xac-minh dong_y_chinh_sach, Gh
+  thu_KH1.js       trên gốc ed47b492 → 156 đạt · 1 hỏng
+  ✗ E1 GET /toi → 200, đúng 16 trường co_mat_khau · co_pin · dia_chi · dong_y_phien_ban · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-
+  thu_ANHMON2.js   trên gốc ed47b492 → 25 đạt · 1 hỏng
+  ✗ E6 câu trả KHÔNG chứa pin_code / pin_sai / pin_khoa_den / chuỗi băm ($2…) / chính PIN; khoá khach chỉ thêm đúng co_pin so với trước (VI-QUA-1 thêm qua_chao_mung, HO-SO-2 thêm email, gioi_tinh, GIOI-THIEU-1 thêm gi
+SỐ CA ở trên đã chép lại theo code đã ghép (thu_HOPDONG_KH 128 → 160: +32 ca của main).

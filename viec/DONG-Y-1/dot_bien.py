@@ -36,7 +36,8 @@ DOT_BIEN = [
                          "  if (giu.changes !== 1) return { loi: 'MA_HET_HAN' };\n  if (dung && !khach && dy && dy.loi) return dy;\n", 1)], r'✗ T2c sau các lần sai'),
   ('VS-NGUON-DANG-KY', [(MA, 'laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP', 'NGUON.DANG_KY', 1)], r'✗ T3[ad] '),
   # quầy vừa tạo cùng SĐT (taoKhach trả trùng) mà vẫn ghi dang_ky — soát vòng 2
-  ('VS-TRUNG-LA-MOI', [(MA, '      laMoi = !t.trung;\n', '      laMoi = true;\n', 1)], r'✗ T3f '),
+  # (ghép main ed47b492: dòng có thêm chú thích; laMoi nay cũng là điều kiện quà chào mừng / giới thiệu của main — cùng vị từ !t.trung)
+  ('VS-TRUNG-LA-MOI', [(MA, '      laMoi = !t.trung;   // DONG-Y-1', '      laMoi = true;   // DONG-Y-1', 1)], r'✗ T3f '),
   # ── một hàm ghi / đọc (dongY.js) ──
   ('VS-NHAN-CHUOI', [(DY, 'Number.isInteger(v) && v >= 1 && v <= PHIEN_BAN_TOI_DA ? v :',
                       'Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= PHIEN_BAN_TOI_DA ? Number(v) :', 1)], r'✗ T(2c|4b) '),
@@ -59,9 +60,9 @@ DOT_BIEN = [
   ('VS-KHACH-TU-THAN', [(IX, 'await ghiDongY({ run }, req.khach.id, phienBan, NGUON.CUA_DONG_Y);',
                          'await ghiDongY({ run }, (req.body || {}).khach_id ?? req.khach.id, phienBan, NGUON.CUA_DONG_Y);', 1)], r'✗ T4e '),
   # /toi đọc id từ query (chiều ĐỌC A/B — soát vòng 2)
-  ('VS-TOI-ID-TU-QUERY', [(IX, 'await docDongY({ queryOne }, req.khach.id) } });', 'await docDongY({ queryOne }, req.query.khach_id ?? req.khach.id) } });', 1)], r'✗ T4f '),
-  ('BV-TOI', [(IX, ',\n      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) } });', ' } });', 1)], r'✗ T2a GET /toi'),
-  ('VS-HOSO-CO-TRUONG', [(IX, 'ngay_sinh: kh.ngay_sinh ?? null });', 'ngay_sinh: kh.ngay_sinh ?? null, dong_y_phien_ban: null });', 1)], r'✗ T5a '),
+  ('VS-TOI-ID-TU-QUERY', [(IX, 'await docDongY({ queryOne }, req.khach.id) }, phone) });', 'await docDongY({ queryOne }, req.query.khach_id ?? req.khach.id) }, phone) });', 1)], r'✗ T4f '),
+  ('BV-TOI', [(IX, '\n      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) }, phone) });', '\n      }, phone) });', 1)], r'✗ T2a GET /toi'),
+  ('VS-HOSO-CO-TRUONG', [(IX, 'gioi_tinh: kh.gioi_tinh ?? null });', 'gioi_tinh: kh.gioi_tinh ?? null, dong_y_phien_ban: null });', 1)], r'✗ T5a '),
   # ── sao lưu (backup.js) ──
   ('BV-SAO-LUU-KHOI-PHUC', [(BK, "  'pos_kh_dong_y',   // DONG-Y-1:", '  // DONG-Y-1:', 1)], r'✗ T6a khôi phục'),
   ('BV-SAO-LUU-XUAT', [(BK, "  { name: 'pos_kh_dong_y', label:", "  // { name: 'pos_kh_dong_y', label:", 1)], r'✗ T6a "Sao lưu toàn bộ"'),
