@@ -278,13 +278,14 @@ async function main() {
     S.cau = [];
     const xoaNv = await fetch(goc + '/logo', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tkNv } });
     const xoaChu = await fetch(goc + '/logo', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tkChu } });
+    const cauXoa = [...S.cau];
     const docSauXoa = await docLogo();
     sv.close();
     noiLai();
 
     logGoc(`  ĐO (A0, kho file cục bộ — KHÔNG qua mạng nên không dựng lại được cảnh treo của Turso): POST ảnh 59 KB → HTTP ${doViec.status}, trả về ${doViec.bytes} byte, ${doViec.ms} ms; số câu SQL: ${doViec.cau.length} (${doViec.cau.map((c) => (/store_logo/.test(c) ? (/INSERT/i.test(c) ? 'GHI' : /length\(/i.test(c) ? 'LENGTH' : 'ĐỌC-DÒNG') : 'khác')).join(' ')})`);
     const docCotValue = (cau) => cau.filter((c) => /store_logo/.test(c) && /^\s*SELECT/i.test(c) && /\bvalue\b/i.test(c.replace(/length\(\s*value\s*\)/gi, '')));
-    k('A3 nhân viên thường → 403, logo không đổi', nv403.status === 403 && sauNv === '', `${nv403.status} · ${sauNv?.length}`);
+    k('A3 nhân viên thường → 403, logo không đổi', nv403.status === 403 && !sauNv, `${nv403.status} · ${sauNv?.length}`);
     k('A3 quản lý (manager) tải được 59 KB → 200 (K5: không chỉ chủ)', ql200.status === 200 && ql200.j.success === true, `${ql200.status} ${JSON.stringify(ql200.j).slice(0, 80)}`);
     k('A4d ngay DƯỚI trần: 59 KB → 200 và đã lưu đúng', ql200.status === 200 && typeof doc59 === 'string' && doc59.startsWith('data:image/png;base64,') && doc59.length > 59 * KB, `${doc59?.length}`);
     k('A4d đúng trần 60 KB (61440 byte) → vẫn 200', tran.status === 200 && doc60?.length > 60 * KB, `${tran.status}`);
@@ -300,7 +301,7 @@ async function main() {
     k('K5 tệp > 500 KB (trần multer cũ giữ nguyên) → 413 LOGO_QUA_TO, không đụng logo', to.status === 413 && to.j.code === 'LOGO_QUA_TO' && docSauTo === docSauLac, `${to.status} ${JSON.stringify(to.j)}`);
     k('K5 GET /settings/store_logo (LOGO-CHO-1 / logoCache đọc) vẫn trả đúng ảnh vừa lưu', oDocQua.status === 200 && oDocQua.j.data?.value === docSauLac && oDocQua.j.success === true, `${oDocQua.status} ${String(oDocQua.j.data?.value).slice(0, 22)}`);
     k('K5 GET /settings vẫn KHÔNG trả store_logo (nặng)', tatCa.success === true && !('store_logo' in (tatCa.data || {})), Object.keys(tatCa.data || {}).includes('store_logo') ? 'có store_logo' : '');
-    k('K4 DELETE /logo: nhân viên thường 403 · chủ xoá được, logo về rỗng, không đọc cột value', xoaNv.status === 403 && xoaChu.status === 200 && docSauXoa === '' && docCotValue(S.cau).length === 0, `${xoaNv.status}/${xoaChu.status} · ${docSauXoa?.length}`);
+    k('K4 DELETE /logo: nhân viên thường 403 · chủ xoá được, logo về rỗng, không đọc cột value', xoaNv.status === 403 && xoaChu.status === 200 && docSauXoa === '' && docCotValue(cauXoa).length === 0, `${xoaNv.status}/${xoaChu.status} · ${docSauXoa?.length}`);
   }
 
   // ═════════════════════════════════════════════════════════════════════════
