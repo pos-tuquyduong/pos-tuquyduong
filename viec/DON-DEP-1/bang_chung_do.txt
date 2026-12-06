@@ -51,4 +51,10 @@ Lệnh: node cong_cu/thu_DONDEP1.js   (chạy 04.12.2026, trước khi sửa ser
   ✗ H1 H2 H3 H4 H6 H12 H9 H10 đỏ (thoát 0 'an toàn: qua' thay vì thoát 3; H6 thoát 2 chạy tiếp qua khoá)   ✓ H0 H5 H7 H11 xanh (ca K5 — đúng chủ ý)
   22 đạt · 8 hỏng — trên giả lập CÓ khoá (HEAD): 30 đạt · 0 hỏng, kể cả với TMPDIR khác /tmp. Đột biến: python3 viec/DON-DEP-1/dot_bien.py → 20/20 BẮT (8 cũ + 8 khoá + 4 nới phép).
 
-SỐ CA cong_cu/thu_DONDEP1.js: 30
+
+[H] vòng sửa 2 (chat bàn 47 duyệt, 06.12.2026): thêm H8 (--may-chu thiếu giá trị) + H13 (--kho đã có kho.db) → 32 ca. Chạy trên cong_cu/gia_lap/chay.js của 7bcd9c80 (đã có khoá, CHƯA có hai vế này):
+  ✗ H8 --may-chu đứng cuối, THIẾU giá trị → khoá không ném lỗi thô  — thoát 1 · node:internal/errors:540 (stack thô, trước khoá là thoát 2)
+  ✗ H13 --kho đã có kho.db (liên kết về data/pos_thu.db) → TỪ CHỐI, thoát 3  — thoát 2 · Giả lập: SẬP — Error: Cannot find module 'dotenv' (đi tiếp qua khoá tới main())
+  30 đạt · 2 hỏng → sau khi vá (điều kiện gọn (tam + path.sep).startsWith(kho + path.sep), --may-chu thiếu giá trị, kho.db có sẵn): 32 đạt · 0 hỏng. Đột biến: 22/22 BẮT (8 cũ + 14 khoá).
+
+SỐ CA cong_cu/thu_DONDEP1.js: 32
