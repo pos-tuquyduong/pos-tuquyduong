@@ -165,6 +165,7 @@ export const chonTatCa = (dsHien, chon) => {
 export const sapTheoTen = (ds, chieu) => [...ds].sort((a, b) => (chieu === 'za' ? -1 : 1) * theoTen(a, b));
 
 // ── ANH-TAI-1: tải ảnh món về máy (màn sửa món) ──
+export const TRE_THU_HOI_MS = 4000;   // thu hồi URL tạm TRỄ: Safari / Firefox cũ chưa kịp đọc blob nếu thu hồi ngay sau click
 const DUOI_ANH = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };
 /** Tên tệp khi tải ảnh món về — tên món không dấu, mỗi cụm khoảng trắng / ký tự lạ → MỘT "-", đuôi theo loại ảnh THẬT máy chủ trả (không rõ → jpg). */
 export const tenTepAnh = (ten, kieu) => `${boDau(ten).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anh-mon'}.${DUOI_ANH[kieu] || 'jpg'}`;
@@ -174,5 +175,5 @@ export function luuAnhVe(blob, kieu, ten) {
   const neo = document.createElement('a');
   neo.href = url; neo.download = tenTepAnh(ten, kieu || blob.type);
   document.body.appendChild(neo); neo.click(); neo.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), TRE_THU_HOI_MS);
 }

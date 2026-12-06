@@ -280,7 +280,7 @@ class ApiClient {
     } finally { clearTimeout(hen); }
   }
 
-  /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi / quá HAN_TAI_BYTE_MS → ném Error. */
+  /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi → ném Error; quá HAN_TAI_BYTE_MS (kể cả đứt giữa thân ảnh) → QUA_HAN, lời tiếng Việt. */
   async taiTep(duong) {
     const huy = new AbortController();
     const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
@@ -288,7 +288,7 @@ class ApiClient {
       const response = await goiFetch(duong, { signal: huy.signal });
       if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
       return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
-    } finally { clearTimeout(hen); }
+    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }
   }
 
   async download(endpoint, filename) {
