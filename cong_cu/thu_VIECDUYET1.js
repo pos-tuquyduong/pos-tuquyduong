@@ -266,10 +266,12 @@ async function main() {
     const L = nhan.lenh;
     k('A3 trạm nhận lệnh gift (máy bill), du_lieu có mã ĐẦY ĐỦ + lần in ≥ 2', L?.loai === 'gift' && L.may === 'bill' && L.id === Number(g1?.id)
       && L.du_lieu?.gift?.ma_the === `${C1.ma.slice(0, 4)}-${C1.ma.slice(4, 8)}-${C1.ma.slice(8)}` && Number(L.lan) >= 2, JSON.stringify(L).slice(0, 200));
-    const to = P.toGiftCard ? P.toGiftCard({ ...L.du_lieu.gift, lan_in: L.lan }, 'Q') : '';
-    k('A3 tờ vẽ từ lệnh trạm có "IN LẠI · LẦN n"', to.includes(`IN LẠI · LẦN ${L?.lan}`), to.slice(0, 80));
+    const to = P.toGiftCard ? P.toGiftCard(L.du_lieu.gift, 'Q') : '';
+    k('A3 tờ vẽ từ du_lieu lệnh trạm (máy chủ chốt lan_in = lan của lệnh) có "IN LẠI · LẦN n"', Number(L.du_lieu.gift.lan_in) === Number(L.lan)
+      && to.includes(`IN LẠI · LẦN ${L?.lan}`), to.slice(0, 80));
     const ve = fs.readFileSync(path.join(SRC, 'pages', 'TramIn', 'VeTrang.jsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-    k('A3 trang vẽ của trạm có nhánh gift dùng mẫu toGiftCard (không vẽ tờ mới)', /lenh\.loai === 'gift'/.test(ve) && /toGiftCard\(/.test(ve) && /from '\.\.\/\.\.\/components\/phieuGiftCard'/.test(ve));
+    k('A3 trang vẽ của trạm có nhánh gift dùng mẫu toGiftCard (không vẽ tờ mới)', /lenh\.loai === 'gift'/.test(ve) && /toGiftCard\(/.test(ve) && /from '\.\.\/\.\.\/components\/phieuGiftCard'/.test(ve)
+      && !/lenh\.lan\b/.test(ve));
     await H.tramXong(L.id, true);
     const il = await H.inLaiLenh(L.id, 'ql_vd1');
     k('A3 In lại lệnh gift ở màn Trạm in → 409 CAN_XIN_LAI (mỗi tờ mang mã = một lần duyệt)', il.loi?.[0] === 409 && il.loi[1] === 'CAN_XIN_LAI', JSON.stringify(il));

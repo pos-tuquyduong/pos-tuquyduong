@@ -125,12 +125,13 @@ async function duLieuVe(orderId) {
   return { order: { ...o, items }, hoa_don: await dungHoaDon(o), settings, nhom };
 }
 
-/** VIEC-DUYET-1: dữ liệu vẽ MỘT tờ gift card (thẻ `theId`) — mã đầy đủ chỉ ra ở đây, cho trạm (khoá trạm). Thẻ không còn → null. */
-async function duLieuGift(theId) {
+/** VIEC-DUYET-1: dữ liệu vẽ MỘT tờ gift card (thẻ `theId`) — mã đầy đủ chỉ ra ở đây, cho trạm (khoá trạm). `lan` = lần in chốt lúc tạo lệnh
+ *  (≥ 2 → tờ có "IN LẠI · LẦN n"). Thẻ không còn → null. */
+async function duLieuGift(theId, lan) {
   const gift = await require('./giftCard').theChoTram(theId);   // nạp muộn: giftCard → wallets → … không nạp file này lúc khởi động
   if (!gift) return null;
   const st = await queryOne("SELECT value FROM pos_settings WHERE key = 'store_name'");
-  return { gift, ten_quan: st?.value || null };
+  return { gift: { ...gift, lan_in: lan }, ten_quan: st?.value || null };
 }
 
 /** VIEC-DUYET-1: lệnh in MỘT tờ gift card đã duyệt, TRONG giao dịch duyệt (tx) — duyệt và lệnh in cùng thành / cùng huỷ. → id lệnh. */
@@ -160,7 +161,7 @@ async function tramNhan(may) {
         (l.nguon = 'app') ASC, l.id ASC LIMIT 1`, [...loaiSan, t.tam_dung_app ? 1 : 0]);
     if (!l) break;
     if ((await run("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = ? WHERE id = ? AND trang_thai = 'cho'", [getNow(), l.id])).changes !== 1) continue;
-    const du = l.loai === 'gift' ? await duLieuGift(so(l.to_so)) : await duLieuVe(l.order_id);
+    const du = l.loai === 'gift' ? await duLieuGift(so(l.to_so), so(l.lan)) : await duLieuVe(l.order_id);
     return { cau_hinh: cauHinh, lenh: { id: l.id, loai: l.loai, may: mayCuaTo(l.loai, t.che_do), to_so: so(l.to_so), so_lien: so(l.so_lien), lan: so(l.lan),
       in_lai: so(l.in_lai) === 1, so_lan_in: l.so_lan_in === null || l.so_lan_in === undefined ? null : so(l.so_lan_in), du_lieu: du } };
   }

@@ -40,8 +40,8 @@ export function dungTaiLieu(lenh) {
   const d = lenh.du_lieu || {};
   const st = d.settings || {};
   const ma = d.order?.code || '';
-  if (lenh.loai === 'gift') {   // VIEC-DUYET-1: du_lieu = { gift, ten_quan }; lần in = lan của lệnh (≥ 2 → "IN LẠI · LẦN n")
-    const g = d.gift ? toGiftCard({ ...d.gift, lan_in: lenh.lan }, d.ten_quan || 'Tứ Quý Đường') : '';
+  if (lenh.loai === 'gift') {   // VIEC-DUYET-1: du_lieu = { gift, ten_quan }; gift.lan_in = lần in máy chủ chốt lúc tạo lệnh (≥ 2 → "IN LẠI · LẦN n")
+    const g = d.gift ? toGiftCard(d.gift, d.ten_quan || 'Tứ Quý Đường') : '';
     return { taiLieu: taiLieuIn('Gift card', g, '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };
   }
   const hd = hoaDonCuaLenh(lenh);   // in lại: "LẦN n" theo số chốt lúc tạo lệnh — mọi tờ của một lượt cùng số
