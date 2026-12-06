@@ -103,3 +103,88 @@
 
 Kết quả: `python3 viec/QUYEN-RA-1/dot_bien.py` → 29/30 bị bắt (BV-069 HỎNG — neo cũ sai chuỗi) → sửa neo → `python3 viec/QUYEN-RA-1/dot_bien.py BV-069`
 → 1/1 bị bắt. Đối chứng: thu_QUYENRA1 `TỔNG: 63 đạt · 0 hỏng`; a8 `ĐẠT`.
+
+## Soát độc lập lần 1 (`/ra-soat`, agent general-purpose, 06.12.2026) — chép nguyên văn
+KẾT LUẬN: KHÔNG ĐẠT
+
+Tóm tắt: phần máy chủ đúng. Bước 069 chép giá trị quyền cũ, các đường đổi khoá đủ 6 + 16 chỗ, logo có cổng đứng trước multer. Bài thử mới có giá trị thật. Nhưng việc này tạo ra một chỗ LỆCH MỚI giữa màn và máy chủ ở Kho › Giá bán, nên mục A6 không đạt. Ngoài ra cổng `/reports` mới chặn nhầm tab Gói, và mô tả một ô sai. A10 chưa đủ bằng chứng.
+
+Lệnh đã chạy trong lượt này:
+- `node cong_cu/thu_QUYENRA1.js` → TỔNG 63 đạt · 0 hỏng.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 179 · FAIL 0 · CẢNH BÁO 1, thoát 0.
+- `python3 viec/QUYEN-RA-1/dot_bien.py --liet-ke` → 30 đột biến.
+- Không chạy lại `--cay-goc` và `a8.js`. Đỏ trên gốc chỉ đọc từ `bang_chung_do.txt`: QUYENRA1 trên gốc thoát 1, 11 đạt · 48 hỏng.
+
+LỖI TÌM ĐƯỢC:
+
+1. `client/src/pages/Kho/index.jsx:57` và `client/src/pages/CaiDat/NhomGiaBan.jsx:52-76` — lệch mới giữa nút và máy chủ (K4, khuôn "một nút gọi hai đường").
+   - Việc này đổi khoá tab "Giá bán" sang `sua_mon_gia` (L22).
+   - Nhưng nút "Lưu thay đổi" duy nhất của tab (`luuTatCaThayDoi` :72-76) LUÔN gọi hai đường: `savePrices` (PUT `/products/batch/prices`, nay là `sua_mon_gia`, products.js:179) và `saveNhomKM` (PUT `/product-groups/khach_moi/members`, vẫn là `manage_settings`, product-groups.js:44).
+   - Hệ quả, khi chủ quán tách hai ô (đúng mục đích của Q1):
+     - Ai có `sua_mon_gia` mà không có `manage_settings`: mỗi lần Lưu đều nhận 403 và báo "Chưa lưu được hết". Thanh Lưu không bao giờ về 0.
+     - Ai có `manage_settings` mà không có `sua_mon_gia`: mất cột "Voucher KH mới" ở Kho.
+   - Trước việc này cả hai đường cùng một khoá nên khớp.
+   - Hồ sơ còn sai: `doc_tay.json:940` (dòng product-groups) vẫn ghi "tab nhomgia gác … manage_settings … KHỚP". Lần đọc tay lại sau khi vá đọc theo TỪNG ĐƯỜNG (dòng batch/prices :965 "KHỚP"), nên không thấy một nút gọi hai đường.
+   - Không bài thử nào dựng `NhomGiaBan`.
+   - Cách sửa gọn: trong `NhomGiaBan`, đặt `duocNhom = hasPermission('manage_settings')`. Chỉ gọi `saveNhomKM` khi tập nhóm đổi VÀ `duocNhom`. Khoá ô tick khi `!duocNhom`. Thêm một ca V cho hai cấu hình đã tách.
+
+2. `client/src/App.jsx:89` — `<CanQuyen quyen="view_reports">` bọc cả `/reports`, chặn nhầm tab Gói (K5 + K1).
+   - Tiền đề của L17 trong `ke_hoach.md:232` ("GET /reports/* (view_reports)") sai với tab Gói SP. Tab này nạp bằng:
+     - `GET /packages/customer-packages/theo-khach`: chỉ cần đăng nhập (packages.js:193).
+     - `/deliveries`: chỉ cần đăng nhập (:221).
+     - Kết thúc gói: `refund_package` (:210, :243; nút ở Reports.jsx:462).
+   - Lối vào từ `Settings.jsx:821-822` (thẻ Gói, nay gác `sua_khach`) trỏ `/reports?tab=packages&goi=…`.
+   - Hệ quả: người có `sua_khach` hoặc `refund_package` mà không có `view_reports` trước đây xem được gói khách và kết thúc gói được. Nay họ bị đẩy về "/" mà không có lời báo.
+   - a8 chỉ so máy chủ nên không bắt được. Với cấu hình mặc định (quản lý `view_reports` = 1) không ai mất việc. Với cấu hình tuỳ chỉnh thì mất việc.
+   - Cách sửa: gác `/reports` bằng `view_reports || refund_package || sua_khach`, hoặc gác theo tab.
+
+3. `server/utils/danhSachQuyen.js:22` — mô tả ô `topup_balance` ("Nạp tiền vào ví khách bằng tay") thiếu đúng việc mà màn thật dùng (K1, sai yêu cầu A2 "mô tả: cho làm gì, ở màn nào").
+   - Quyền này còn gác việc nhập mã gift card vào tài khoản khách: `gift-card.js:75` POST `/gift-card/nhap`; ô nhập ở `GiftCardKhach.jsx:25` (`duocNhap = … hasPermission('topup_balance')`), hiện ở màn Khách.
+   - Nút nạp tay thì chỉ chủ quán thấy (L19).
+   - Chủ quán đọc mô tả có thể bỏ tick mà không biết quầy sẽ mất ô nhập gift card.
+
+4. Chú thích hoặc chữ trên màn sai so với code, nằm ngay trong các file việc này đã sửa (K1, TU-CHAY-6):
+   - `client/src/pages/Customers.jsx:424`: "Chỉ chủ quán sửa được". Nay `sua_ngay_sinh` có ô tick (A3), quản lý có thể được cấp.
+   - `client/src/pages/Kho/SanPham.jsx:79`: "Quyền do máy chủ kiểm (manage_settings)". Nay là `sua_mon_gia`.
+   - `server/routes/settings.js:112-116`: "Các đường cài đặt khác đều đã kiểm quyền này (products.js:141,188,239 …)". products.js nay dùng `sua_mon_gia`.
+   - Ngoài Phạm vi (ghi Phát hiện): `client/src/components/HoSoKhach.jsx:3` còn ghi "manage_users". Kế hoạch §8 đã ghi `kho/cachPha.js:4` và `kho/mon.js:8,245` nhưng sót file này.
+
+NGHI NGỜ:
+- Q5 (`ke_hoach.md` §7): kế hoạch viết người có `manage_settings` mà không có `manage_promotions` chỉ "mất quyền XEM cài đặt tích điểm (vốn không lưu được)". Thật ra họ mất cả thẻ Điểm & quà, gồm nút Lưu điểm thưởng `saveLoyalty` (`Settings.jsx:392-400` → PUT `/settings`, `manage_settings`) mà họ ĐANG lưu được. Mặc định không ai bị ảnh hưởng, và chủ quán đã duyệt "một quyền cho cả màn". Nhưng lời giải thích gửi chủ quán chưa đủ.
+- Đột biến chưa phủ hết các chỗ vá (việc bảo mật, LUAT §6.2):
+  - `packages.js` ×3, `kho/duongThe.js:50`: T2c / T2d đếm bằng nên chắc sẽ bắt, nhưng chưa đột biến chứng minh.
+  - `Kho/index.jsx:57` (tab), `ToppingMon.jsx:76`, `Settings.jsx:789` (lối thẻ con loyalty), `users.js` GET dựng từ danh sách: không có đột biến riêng.
+- a8 bỏ `/api/nd/*` và `/api/pos/auth*` (`a8.js:109`): 320 đường, so với bảng A1 có 337. A8 đòi "MỌI đường của A1".
+- Bảng A1 trong `ke_hoach.md:325` ghi 194 có chặn / 143 không chặn. Chạy `ra_quyen.py` trên HEAD ra 196 / 141 (thêm hai đường logo). Bảng là bản chụp trước khi vá, nhưng hồ sơ không ghi điều đó.
+- `Customers.jsx:445`: ẩn nút Lưu nhưng ô ghi chú / địa chỉ vẫn gõ được (nhẹ, giao diện).
+- Không có cổng mới nào ở máy chủ chặn nhầm (G5a–G5i). Riêng logo, nhân viên có `manage_settings` vẫn thấy nút ở InvoiceSettings nhưng bị luật vai chặn (Q6, đã duyệt).
+
+NGHIỆM THU: 8/10 mục có bằng chứng · mục thiếu: A6, A10
+- A1 ✓ — `ke_hoach.md` §12 sinh bằng `ra_quyen.py`, script để lại trong `viec/QUYEN-RA-1/`.
+- A2 ✓ — T1a–T1i, G1a–G1b, V1a–V1d, V3c. Riêng mô tả `topup_balance` sai (lỗi 3).
+- A3 ✓ — T1d, G1f.
+- A4 ✓ — T1e, G1c.
+- A5 ✓ — G3a–G3e, T2c, T2d, đột biến VS-069-*, BV-069.
+- A6 ✗ — menu và thẻ khớp (T3c, T3d), nhưng tab Kho › Giá bán tạo lệch mới (lỗi 1), và `/reports` gác sai với tab Gói (lỗi 2).
+- A7 ✓ — T2a, T2b; dòng `kiem_tra_truoc_khi_giao.js:907`; đột biến VS-DS-THIEU-QUYEN, VS-DS-O-CHET.
+- A8 ✓ — theo `bang_chung_do.txt` (a8 ĐẠT, đối chứng ĐẠT). Mình chưa chạy lại; a8 không gồm nd / auth.
+- A9 ✓ — `ke_hoach.md` §8.
+- A10 ✗ — có `npm test` và `--day-du` xanh (mình chạy), dist đã build (commit 7f2165de sau 7a25ab05, không còn sửa `client/src` sau đó). CHƯA có `cong.js chay`, `/soat-bao-mat`, thử tay của chủ quán trong `trang_thai.md`.
+
+Các câu soát khác:
+- Đường tiền: không trường tiền nào đổi. Các route chỉ đổi tên khoá trong `checkPermission`. 069 chỉ INSERT OR IGNORE, có khoá UNIQUE(role, permission) (`database.js:71-78`). Không thấy vi phạm P3/P4.
+- P1: `client/src` không đổi sau commit build; `--day-du` thoát 0.
+- Đơn giản (mục 8): không thấy phần thừa đáng kể. Có thể gọn hơn: `SanPham.jsx:118` và `DanhSachMon.jsx:25` mỗi bên tự tính `duocSua`; nên truyền một prop từ SanPham như đã làm với `quanLy`. `mac_dinh` trong `danhSachQuyen.js` là bản số thứ hai chỉ để bài thử đọc, nhưng phiếu A2 bắt có trường này nên chấp nhận.
+
+CHƯA SOÁT ĐƯỢC:
+- Bảng `pos_permissions` thật trên Turso (có vai nào có `refund_package` / `sua_khach` mà không có `view_reports`, hay có `manage_settings` mà không có `manage_promotions`), nên không biết lỗi 2 và Q5 có chạm ai hôm nay không.
+- Không chạy lại `dot_bien.py --cay-goc` và `a8.js` (chỉ tin `bang_chung_do.txt`).
+- Không kiểm được số bước 065–068 / 069 có trùng với nhánh khác đang mở không: người gác chặn `fetch` / `ls-tree` origin/main.
+- Chưa thử trên điện thoại.
+
+BÀI HỌC:
+- KHOÁ (đề xuất): bài thử "một nút → mọi đường nó gọi → mọi khoá". Khi khoá gác một màn / tab đổi, quét các hàm lưu của màn đó và đòi mọi `checkPermission` của các đường được gọi hoặc ⊆ khoá gác, hoặc có gác riêng ở nút. Lỗi 1 lọt vì bảng A1 và lần đọc tay đi theo từng đường, không theo từng nút.
+- NGUYÊN TẮC (KHUON_LOI K4): "Đọc tay lại sau khi vá: đọc theo NÚT / MÀN, không theo đường. Một nút gọi hai đường thuộc hai khoá thì tách khoá ra là tạo lệch mới."
+- NGUYÊN TẮC (K5): "Gác cả một màn bằng một quyền chỉ khi MỌI tab của màn dùng quyền đó. Liệt kê đường nạp dữ liệu của từng tab trước khi bọc `CanQuyen`" (lỗi 2: tab Gói chỉ cần đăng nhập + `refund_package`).
+- NGUYÊN TẮC (K1): "Mô tả quyền viết từ grep MỌI chỗ `checkPermission('<khoá>')` và MỌI `hasPermission('<khoá>')` của màn, không viết từ tên khoá" (lỗi 3).
+- BỎ: không có.
