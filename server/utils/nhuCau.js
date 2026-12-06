@@ -44,11 +44,15 @@ async function docDs(csdl, { chiHien = false } = {}) {
 
 const dsMa = async (csdl) => (await csdl.query('SELECT ma FROM pos_nhu_cau')).map((r) => r.ma);
 
-/** Màn Cài đặt + form Nhập + ⓘ quầy: danh sách + món App có thể thấy (món thường, topping có giá bán riêng — cùng tập menuKhach), mảng mã THÔ. */
+/**
+ * Màn Cài đặt + form Nhập + ⓘ quầy: danh sách + món App có thể thấy (món thường, topping có giá bán riêng — cùng tập menuKhach). Mảng mã của món chỉ giữ
+ * mã CÒN trong bảng (cả mã ẩn): mã đã xoá còn sót (khôi phục sao lưu cũ, đua với xoá) không ra màn → bảng tick gửi lại danh sách sạch, không kẹt 400.
+ */
 async function docCaiDat(csdl) {
-  const mon = await csdl.query(`SELECT id, name, category, is_active, nhu_cau FROM pos_products
-    WHERE COALESCE(la_topping, 0) = 0 OR COALESCE(gia_ban_rieng, 0) > 0 ORDER BY sort_order, name`);
-  return { nhu_cau: await docDs(csdl), mon: mon.map((m) => ({ id: Number(m.id), name: m.name, category: m.category, is_active: Number(m.is_active), nhu_cau: docMang(m.nhu_cau) })) };
+  const [ds, mon] = await Promise.all([docDs(csdl), csdl.query(`SELECT id, name, category, is_active, nhu_cau FROM pos_products
+    WHERE COALESCE(la_topping, 0) = 0 OR COALESCE(gia_ban_rieng, 0) > 0 ORDER BY sort_order, name`)]);
+  const co = new Set(ds.map((x) => x.ma));
+  return { nhu_cau: ds, mon: mon.map((m) => ({ id: Number(m.id), name: m.name, category: m.category, is_active: Number(m.is_active), nhu_cau: docMang(m.nhu_cau).filter((x) => co.has(x)) })) };
 }
 
 /** Lưu CẢ danh sách theo thứ tự gửi: [{ ma?, ten, icon, hien }] — dòng không `ma` = thêm mới. Phải đủ mọi mã đang có, không trùng (xoá đi cửa riêng). */
@@ -156,7 +160,8 @@ const docAnh = (csdl, ma, phienBan) => csdl.queryOne('SELECT kieu, du_lieu FROM 
 
 /**
  * /api/kh/menu: ds = nhu cầu ĐANG HIỆN theo thứ tự, ĐÚNG khoá hợp đồng { id (= mã chữ), ten, anh, icon, thu_tu }; loc(mảng mã món) = chỉ mã đang hiện;
- * laMoi(created_at) = tạo trong N ngày (KHOA_SO_NGAY, vắng = 7, 0 = tắt; so chuỗi giờ VN, dạng cũ có dấu cách chuẩn về 'T'). Bảng nhu cầu hỏng → ds [] + log:
+ * laMoi(created_at) = tạo trong N ngày (KHOA_SO_NGAY, vắng = 7, 0 = tắt; so chuỗi giờ VN dạng T — bước 012 / khôi phục sao lưu đã chuẩn hoá cột này,
+ * server/utils/chuanHoaGio.js). Bảng nhu cầu hỏng → ds [] + log:
  * menu KHÔNG chết vì nhu cầu (CLAUDE.md §5.3).
  */
 async function choApp(csdl) {
@@ -168,7 +173,7 @@ async function choApp(csdl) {
   return {
     ds: ds.map((x) => ({ id: x.ma, ten: x.ten, anh: x.anh, icon: x.icon, thu_tu: x.thu_tu })),
     loc: (maMon) => (maMon || []).filter((m) => hien.has(m)),
-    laMoi: (tao) => !!moc && !!tao && String(tao).replace(' ', 'T').slice(0, 19) >= moc,
+    laMoi: (tao) => !!moc && !!tao && String(tao).slice(0, 19) >= moc,
   };
 }
 
