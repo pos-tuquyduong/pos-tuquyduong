@@ -71,11 +71,14 @@ async function dungGiaoDien() {
   const doi = () => new Promise((r) => setImmediate(r));
   /** Dựng một thành phần với khe hook riêng: vẽ, chạy effect, chờ lời hứa, vẽ lại → trả { cay, chu, nut } của lần vẽ cuối. */
   const lam = async (Comp, props = {}) => {
-    const khe = [];
-    const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = Comp(props); for (const fn of H.fx.splice(0)) fn(); return c; };
+    const khe = [], nhip = [];   // nhip: setInterval GIẢ của thành phần này ({ fn, ms }) — toi() chạy một nhịp (soát vòng 3)
+    const ve = () => { H.s = khe; H.i = 0; H.fx = []; const c = Comp(props); const goc = globalThis.setInterval;
+      globalThis.setInterval = (fn, ms) => { nhip.push({ fn, ms }); return 0; };
+      try { for (const fn of H.fx.splice(0)) fn(); } finally { globalThis.setInterval = goc; } return c; };
     ve(); await doi(); await doi();
     const xem = () => { const c = ve(); return { cay: c, chu: chu(c), nut: duyet(c, (e) => e.type === 'button') }; };
-    return { xem, bam: async (re) => { const n = xem().nut.find((e) => re.test(chu(e.props.children))); if (!n) return false; await n.props.onClick(); await doi(); return true; } };
+    const toi = async () => { for (const n of nhip) await n.fn(); await doi(); await doi(); };
+    return { xem, nhip, toi, bam: async (re) => { const n = xem().nut.find((e) => re.test(chu(e.props.children))); if (!n) return false; await n.props.onClick(); await doi(); return true; } };
   };
   /** Chữ của phần tử đầu tiên có className = lop (null nếu không có). */
   const duyet1 = (cay, lop) => { const e = duyet(cay, (x) => x.props.className === lop)[0]; return e ? chu(e.props.children) : null; };
@@ -344,6 +347,29 @@ async function main() {
     noiLai();
     k('T27 đọc công tắc lỗi → thẻ "Chưa đọc được", không nút, không nói "Đang tắt"', cb.nut.length === 0 && /Chưa đọc được trạng thái công tắc/.test(cb.chu) && !/Đang tắt/.test(cb.chu), cb.chu);
     T.loiGet = false;
+    // T28 (soát vòng 3): đọc lại định kỳ — bật / tắt ở máy khác thì dải tự đổi sau MỘT nhịp, nhịp đúng 60 000 ms
+    T.caiDat = {};
+    const d28 = await lam(M.DaiBanKhongKiem);
+    const truoc28 = d28.xem().cay;
+    T.caiDat = { [KHOA_CT]: '1' };
+    await d28.toi();
+    const bat28 = d28.xem().cay;
+    T.caiDat = { [KHOA_CT]: '0' };
+    await d28.toi();
+    k('T28 đọc lại mỗi 60 000 ms: máy khác bật → dải hiện sau một nhịp; tắt → dải ẩn', JSON.stringify(d28.nhip.map((n) => n.ms)) === '[60000]'
+      && truoc28 === null && bat28?.props?.className === 'dai-ban-khong-kiem' && d28.xem().cay === null,
+      JSON.stringify([d28.nhip.map((n) => n.ms), truoc28, bat28?.props?.className ?? null, d28.xem().cay?.props?.className ?? null]));
+    // T29 (soát vòng 3): đã đọc được '1', lượt đọc SAU lỗi mạng → dải + thẻ giữ "đang bật" (không chỉ lỗi ở lượt đầu như T21 / T27)
+    T.caiDat = { [KHOA_CT]: '1' };
+    const d29 = await lam(M.DaiBanKhongKiem);
+    const t29 = await lam(M.default, { chuQuan: true });
+    const getTruoc = T.goi.filter((g) => g[0] === 'GET').length;
+    T.loiGet = true; imLang();
+    await d29.toi(); await t29.toi();
+    noiLai(); T.loiGet = false;
+    const getLoi = T.goi.filter((g) => g[0] === 'GET').length - getTruoc;
+    k('T29 đang bật, lượt đọc sau bị lỗi mạng → dải vẫn hiện, thẻ vẫn "Đang BẬT" + nút Tắt', getLoi === 2 && d29.xem().cay?.props?.className === 'dai-ban-khong-kiem'
+      && /Đang BẬT/.test(t29.xem().chu) && t29.xem().nut.some((n) => /^Tắt/.test(n.props.children)), `GET lỗi ${getLoi} · ${t29.xem().chu}`);
     T.caiDat = {}; T.goi = []; T.hoi = []; T.dongY = false;
     const the = await lam(M.default, { chuQuan: true });
     k('T22b thẻ có câu dặn của chủ quán (06.12, cách 1)', duyet1(the.xem().cay, 'the-ban-khong-kiem-dan') === 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.', the.xem().chu);
