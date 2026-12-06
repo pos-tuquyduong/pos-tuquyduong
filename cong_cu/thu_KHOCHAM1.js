@@ -28,6 +28,7 @@ const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
 require.cache[duongKN] = { id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), FILE_THU: FILE_KHO } };
 const KHOA_NV = 'thu_kc1_' + crypto.randomBytes(12).toString('hex');
+const KHOA_KHO = 'thu_kc1_kho_' + crypto.randomBytes(12).toString('hex');   // máy giả đòi Authorization: Bearer <khoá> như Turso (thiếu → 401)
 process.env.JWT_SECRET = KHOA_NV;
 
 // Bắt cấu hình createClient của database.js (phải gắn TRƯỚC khi nạp database.js — nó lấy createClient lúc nạp)
@@ -71,11 +72,17 @@ async function main() {
   const khoFile = taoGoc({ url: 'file:' + FILE_KHO });   // kết nối riêng của máy giả tới CÙNG kho file
 
   // ── Máy hrana v2 giả. S.luat(sql, lan) → 'treo' | 'dut' | số ms chậm | undefined. S.gui: mỗi yêu cầu { sql, luc, dong } (dong = lúc khách đóng). ──
-  const S = { luat: () => undefined, gui: [] };
+  const S = { luat: () => undefined, gui: [], coKhoa: 0, thieuKhoa: 0 };
   const mayGia = http.createServer((req, res) => {
     const b = [];
     req.on('data', (c) => b.push(c));
     req.on('end', async () => {
+      if (req.headers.authorization !== 'Bearer ' + KHOA_KHO) {   // như Turso: không khoá → 401 trang chữ
+        S.thieuKhoa++;
+        res.writeHead(401, { 'content-type': 'text/plain' });
+        return res.end('Unauthorized');
+      }
+      S.coKhoa++;
       const than = JSON.parse(Buffer.concat(b).toString() || '{}');
       const ex = (than.requests || []).find((r) => r.type === 'execute');
       const sql = ex ? ex.stmt.sql : '';
@@ -85,6 +92,10 @@ async function main() {
       res.on('close', () => { if (!res.writableEnded) ghi.dong = Date.now(); });
       const l = S.luat(sql, S.gui.filter((x) => x.sql === sql).length);
       if (l === 'treo') return;
+      if (l === '502') {   // Turso / Cloudflare trả trang 502 chữ thường
+        res.writeHead(502, { 'content-type': 'text/plain' });
+        return res.end('Bad Gateway');
+      }
       if (typeof l === 'number') await ngu(l);
       const results = [];
       for (const r of than.requests || []) {
@@ -112,7 +123,7 @@ async function main() {
   const congGia = await new Promise((ok) => mayGia.listen(0, '127.0.0.1', () => ok(mayGia.address().port)));
   const URL_GIA = `http://127.0.0.1:${congGia}`;
   const cfgDb = CFG[0] || {};
-  const httpKho = taoGoc({ url: URL_GIA, ...(cfgDb.fetch ? { fetch: cfgDb.fetch } : {}) });   // đường Turso THẬT của database.js
+  const httpKho = taoGoc({ url: URL_GIA, authToken: KHOA_KHO, ...(cfgDb.fetch ? { fetch: cfgDb.fetch } : {}) });   // đường Turso THẬT của database.js
 
   // ── Client kho của database.js: execute → qua HTTP (M.http); giao dịch ở kho file, câu / commit treo theo cờ ──
   const c = D.getDb();
@@ -179,7 +190,7 @@ async function main() {
   // ═════════════════════════════════════════════════════════════════════════
   muc('[N] A1 — trả lời > 64 KiB không treo (nguyên nhân gốc)');
   datLai();
-  const doiChung = await coHanNgoai(taoGoc({ url: URL_GIA }).execute({ sql: 'SELECT du_lieu FROM pos_anh_mon WHERE product_id = ?', args: [9001] }), 2000);
+  const doiChung = await coHanNgoai(taoGoc({ url: URL_GIA, authToken: KHOA_KHO }).execute({ sql: 'SELECT du_lieu FROM pos_anh_mon WHERE product_id = ?', args: [9001] }), 2000);
   k('N0 đối chứng: @libsql/client MẶC ĐỊNH (node-fetch + shim isomorphic-fetch) đọc ảnh 200 KB qua máy giả → TREO (giả lập tái hiện đúng lỗi)', !!doiChung.treo, J(doiChung.kq ? 'ra kết quả' : doiChung.loi?.message));
   k('N1 database.js tạo client kho với `fetch` riêng (tuỳ chọn có sẵn của createClient 0.4.3)', CFG.length >= 1 && typeof cfgDb.fetch === 'function', J(CFG.map((x) => Object.keys(x))));
   M.http = true;
@@ -285,7 +296,7 @@ async function main() {
   // T12: luồng hrana có baton (như giao dịch Turso), câu thứ hai treo → huỷ → hrana gửi lệnh ĐÓNG luồng từ ngữ cảnh yêu cầu vừa huỷ;
   // lệnh đóng phải TỚI máy (Turso trả khoá ghi), không được mang lại tín hiệu đã huỷ.
   const hrana = require(require.resolve('@libsql/hrana-client', { paths: [MAY_CHU] }));
-  const hc = hrana.openHttp(URL_GIA, undefined, cfgDb.fetch);
+  const hc = hrana.openHttp(URL_GIA, KHOA_KHO, cfgDb.fetch);
   M.ham = async () => { const st = hc.openStream(); await st.query("SELECT 'thu_kc1_mo' AS x"); return st.query("SELECT 'thu_kc1_baton' AS x"); };
   imLang(); datLai((sql) => (/thu_kc1_baton/.test(sql) ? 'treo' : undefined));
   q = await coHanNgoai(D.query("SELECT 'thu_kc1_baton_ngoai' AS x"));
@@ -330,6 +341,15 @@ async function main() {
   noiLai();
   k('T14 PUT /products/thong-tin, câu ghi treo → 503 KHO_MAT_KET_NOI lời GHI, gửi 1 lần', r.kq?.status === 503 && r.kq.j.code === 'KHO_MAT_KET_NOI'
     && r.kq.j.error === CAU_GHI && soGui(/^UPDATE pos_products SET/) === 1, r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)} · ${soGui(/^UPDATE pos_products SET/)}`);
+
+  // T16: Turso trả trang 502 (chữ thường) ở lần 1 → fetchKho phải giữ MÃ trạng thái (SERVER_ERROR cause.status 502 = lỗi mạng KET-NOI-1) → đọc lại ra kết quả
+  imLang(); datLai((sql, lan) => (/thu_kc1_502/.test(sql) && lan === 1 ? '502' : undefined));
+  q = await coHanNgoai(D.query("SELECT 'thu_kc1_502' AS x"));
+  noiLai();
+  k('T16 kho trả 502 ở lần 1 → nhận là lỗi mạng (giữ mã trạng thái), đọc lại ra kết quả, gửi 2 lần', q.kq?.[0]?.x === 'thu_kc1_502' && soGui(/thu_kc1_502/) === 2,
+    q.treo ? 'TREO' : `${q.loi?.code || ''} ${q.loi?.message || J(q.kq)} · ${soGui(/thu_kc1_502/)}`);
+  // T15: khoá kho (Authorization) đi theo MỌI yêu cầu của client kho (fetchKho chuyển tiếp header) — máy giả không khoá trả 401 như Turso
+  k('T15 mọi yêu cầu tới máy giả mang khoá kho (Authorization: Bearer); không yêu cầu nào bị 401', S.coKhoa > 0 && S.thieuKhoa === 0, `có khoá ${S.coKhoa} · thiếu ${S.thieuKhoa}`);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C] Dòng [CHAM] có cỡ trả lời lớn nhất (byte)');

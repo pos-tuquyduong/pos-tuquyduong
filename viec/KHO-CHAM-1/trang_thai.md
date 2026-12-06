@@ -79,3 +79,76 @@ Kết quả: TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠ
   đóng, không chạy trong npm test). `viec/HOC-2b/kiem_neo.py` báo 3 neo HỎNG có sẵn từ trước (refunds.js, bat_bien.js, kiem_tra… VS-C3) — không do việc này.
 - Kho nông (shallow) làm 3 bài kiểm lịch sử git đỏ oan (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2: `bad revision cbbb809`); `git fetch --unshallow` xong thì xanh.
 - Nhớ tạm ảnh theo (id, phiên bản) (A3) chưa làm — có thể làm sau nếu số [CHAM] cho thấy đọc ảnh còn nặng.
+
+## Soát độc lập — vòng 1 (agent /ra-soat, nguyên văn)
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. server/database.js:1603 + :1607 (fetchKho dựng lại yêu cầu và trả lời: method, headers, body, status) · cong_cu/thu_KHOCHAM1.js:75-110 (máy hrana giả
+    bỏ qua mọi header, không bao giờ trả mã khác 200) — Tầng K3: mình thử trên bản sao HEAD trong thư mục nháp.
+    (a) Đột biến bỏ `headers: [...yc.headers]` → bài 33 đạt · 0 hỏng (SỐNG). Trên production mọi câu tới Turso sẽ mất `Authorization: Bearer` → 401 → quầy chết hẳn.
+    (b) Đột biến `status: tl.status` → `status: 200` → 33/0 (SỐNG). Trang 502/503/504 của Turso sẽ không còn thành SERVER_ERROR cause.status
+        (laLoiMang database.js:1519-1520) → mất đọc lại và mất 503 của KET-NOI-1. thu_KETNOI1.js chỉ dựng lỗi bằng tay (A1h dòng 255-257), không có ca 502 ở tầng HTTP.
+    Code HIỆN TẠI đúng: mình chạy fetchKho thật với máy giả → header nhận được "Bearer gia_tri_thu"; khi máy giả trả 502 → code=SERVER_ERROR, cause.status=502, laLoiMang=true.
+    Lỗ nằm ở bài thử, đúng dòng mà mọi câu production đi qua. Cần thêm: ca máy giả ghi header authorization (client tạo kèm authToken) +
+    ca máy giả trả 502 text/plain → câu đọc được đọc lại; kèm đột biến VS-bo-header, VS-status-200. — K3 (đột biến "nới" chỗ dựng lại yêu cầu chưa có).
+ 2. viec/KHO-CHAM-1/trang_thai.md — không có dòng nào ghi kết quả `npm test`, `--day-du`, `node tu_chay/cong.js chay` (grep "npm test|day-du|cong.js" chỉ ra
+    dòng 79 nói chuyện khác). Phiếu A4 (phieu.md:29) đòi, LUAT_XAY_APP §6.3 bắt ghi vào trang_thai.md. — K6.
+ 3. server/kho/duong.js:56 `loiDoc` viết lại đúng hàm có sẵn `loiMayChu` (server/middleware/auth.js:26-30: traLoiKho || log + 500 LOI_MAY_CHU).
+    duong.js:19 đã require '../middleware/auth' rồi. Tương tự products.js:477 (GET ảnh) dùng được loiMayChu; products.js:281 (PUT /thong-tin, route GHI)
+    dùng được `loiGhi` như cả chục route ghi khác cùng file (products.js:94…464). loiGhi còn cho thêm 409 KHO_BAN và lời 500 "xem lại đã ghi chưa", hợp với câu ghi hơn.
+    Trái "dùng lại cái đã có" / "một quy tắc — một hàm" (LUAT §1.3, §2). — K4/C15 (nhẹ, không đổi hành vi 503).
+ 4. viec/KHO-CHAM-1/ke_hoach.md trích `@libsql/core/config.js:27`. Dòng 27 là nhánh `:memory:`; nhánh URL truyền `fetch` ở dòng 90. — K1 (nhẹ, chỉ ở kế hoạch).
+    Các trích dẫn khác đã đối chiếu, đều khớp: client http.js:55 · hrana-client http/client.js:49 · isomorphic-fetch node.cjs:89/97/102 · hrana stream.js:338 ·
+    node-fetch lib/index.js:404 (lắng nghe 'data'), 1641 (PassThrough) · index.js:16 nạp database trước dòng 19 bọc fetch.
+NGHI NGỜ:
+ - Nâng cấp dữ liệu (nang_cap/chay.js qua beginTransaction/query) và tạo bảng lúc mở máy (database.js:54-1449, `db.execute` trần, nay dùng hạn dự phòng
+   AbortSignal.timeout 15 s) giờ có trần 15 s mỗi câu. Trước đây không có. Một bước nâng cấp nặng sau này (CREATE TABLE _sao_luu AS SELECT, hoặc UPDATE
+   cả bảng đơn) mà quá 15 s → nangCapHong → mọi đường kho trả 503. Một câu tạo bảng quá 15 s → index.js:244-246 process.exit(1). Không có ca nào cho các luồng này (K5).
+   Với cỡ dữ liệu hiện nay thì rủi ro thấp; nên ghi vào Phát hiện.
+ - HAN_KHO được xuất ra dạng object sửa được (database.js:1595, :1784). Bài thử dựa vào chỗ này (thu_KHOCHAM1.js:177), nhưng module nào cũng đổi được hạn production. Có thể Object.freeze rồi để bài thử tự đổi.
+ - Trong cùng một giao dịch, nếu có câu gửi song song (Promise.all) thì câu sau đi chung yêu cầu HTTP của câu trước, trong ngữ cảnh tín hiệu của câu trước
+   (hrana stream.js:187-226, 270). Hiện chưa thấy route nào làm vậy, mình chưa rà hết.
+ - A3 / ca nhớ tạm: lý do bỏ A3 đứng được theo chữ "nếu A1 chỉ ra ô lớn là thủ phạm" (phieu.md:24). Mình tự đo lại: shim isomorphic-fetch,
+   thân 65.000 B → OK 15 ms; 70.000 B → TREO. Ngưỡng là cỡ thân trả lời, không phải ô. Nhưng A4 (phieu.md:27-28) ghi hai ca "lần hai lấy từ bộ nhớ" và
+   "trần bộ nhớ ảnh ngay trên / ngay dưới" mà KHÔNG kèm điều kiện. Máy tự quyết, không ghi `## Câu hỏi`. Chat cần xác nhận rõ.
+NGHIỆM THU:    3/5 mục có bằng chứng · mục thiếu: A4 (thiếu bản ghi kết quả npm test / --day-du / cong.js chay trong trang_thai.md; thiếu 2 ca nhớ tạm, phụ thuộc
+               A3, chưa có câu duyệt của chat) · A5 (thử tay sau gộp — chat làm, chưa tới lượt)
+   - A1 CÓ: trang_thai.md "Nguyên nhân", có file:dòng node_modules và bảng đo; khoá bằng bài thử N0 (dòng 182-183: thư viện mặc định treo), N2/N3/N4. Mình tự tái hiện được ngưỡng.
+   - A2 CÓ: HAN_KHO một chỗ (database.js:1595); query (1631-1659), run (1680-1696), giao dịch / commit (1739, 1743, 1766), hạn dự phòng (1602). Ca H1-H2, T1-T14, C1.
+     Bỏ "vd 12 s" lấy 9 s có lý do: 2 × 9 + 0,2 = 18,2 < 20; đột biến VS-han-doc-12 bị bắt.
+   - A3 KHÔNG LÀM, có lý do đo được (xem NGHI NGỜ). Mình tính là "đã giải trình", không tính là thiếu; chat duyệt.
+   - A4 THIẾU một phần: mình tự chạy bài thử, kết quả khớp bang_chung_do.txt (đỏ trên gốc 2 đạt · 31 hỏng; xanh HEAD 33/0). Đột biến 32/32 BẮT. `npm test` 178/0
+     (1 cảnh báo có từ trước, ở packages.js:196). Nhưng hồ sơ chưa ghi các cổng; --day-du và cong.js mình chưa chạy; ca nhớ tạm không có.
+   - A5: sau gộp.
+CÁC MỤC SOÁT KHÁC:
+   - K3: bài kiểm hành vi (treo / 503 / thời gian / số lần gửi / đóng kết nối), không dò marker. N1 (thu_KHOCHAM1.js:184) là phép dạng marker
+     (typeof fetch), nhưng N2-N4 kiểm hành vi qua chính fetch đó. Lỗ còn lại là mục LỖI 1.
+   - K4: grep createClient → chỉ database.js:16 (import) + 1609 taoKetNoi, dùng ở 31 và 1723; ketNoiKho.js không tạo client. db.execute ngoài query/run
+     ~150 chỗ, đều ở tạo bảng lúc mở máy → hạn dự phòng 15 s. tx.execute/commit: 1739, 1743, 1766 có hạn; rollback (1767) đi hạn dự phòng. doCau chỉ còn trong chayKho.
+     catch trả 500 cố định: products.js 283 và 479 đã chèn traLoiKho; 33, 182, 234 trả err.message nên mocLoiKho tự đổi thành 503. kho/duong.js: 5 chỗ
+     đọc → loiDoc; các chỗ ghi → loiGhi. Toàn server còn 20 chỗ `status(500).json({ error: '` ngoài Phạm vi — đã ghi Phát hiện.
+   - K5: đọc chậm ngay dưới hạn (T2 K5), ngay trên hạn (T2), đọc lớn (N2, N3), ghi lớn (N4), Đối soát `han` riêng (dsn 39/0, VS-qua-han-tho-dsn bắt),
+     lỗi mạng nhanh vẫn đọc lại 2 lần (kn1 102/0), kho file Replit (bài chạy trên kho file). Không thấy luồng bị chặn oan, trừ phần NGHI NGỜ về nâng cấp / mở máy.
+   - Đường tiền: diff không đụng trường tiền nào. trongGiaoDich (wallets.js:183-193) không tự gửi lại. Commit quá hạn → 503 "chưa biết đã ghi chưa",
+     không gửi lại phía máy chủ. Trước vá cùng tình huống thì treo tới hạn 20 s của quầy, cũng mơ hồ như vậy → không có rủi ro ghi đôi MỚI.
+   - P1: không sửa client/src (diff --stat không có client/).
+   - Đơn giản: bản vá gọn (~50 dòng code, dưới ngân sách), dùng tuỳ chọn có sẵn, không đổi thư viện. Chỗ rườm duy nhất là mục LỖI 3.
+CHƯA SOÁT ĐƯỢC: hành vi trên Turso thật (không có địa chỉ / khoá — đúng luật); Render thật chạy Node mấy (hồ sơ suy ra ≥ 22, chưa kiểm);
+   `--day-du` và `node tu_chay/cong.js chay` (mình không chạy); chotPhien (api.js:84 + 188 tự gửi lại khi gặp KHO_MAT_KET_NOI với 'co_ma') có chống trùng
+   đúng khi giao dịch đầu bị huỷ HTTP mà Turso vẫn commit muộn hay không — cơ chế có từ KET-NOI-1, không đổi ở đây, nhưng giờ xảy ra thêm khi quá hạn 15 s.
+BÀI HỌC:
+   - KHOÁ: mọi hàm "dựng lại yêu cầu / trả lời" (bọc fetch, proxy) phải có ca máy giả kiểm TỪNG trường được chuyển tiếp (header xác thực, mã trạng thái,
+     thân) + đột biến bỏ từng trường. Máy giả bỏ qua header thì không phát hiện được việc bỏ header.
+   - NGUYÊN TẮC (KHUON_LOI K3): máy giả phải đòi đúng những gì máy thật đòi (xác thực, trang lỗi không phải JSON). Máy giả dễ dãi hơn máy thật = bài xanh oan.
+   - NGUYÊN TẮC (K4/C15): trước khi viết hàm trả lỗi mới cho route, grep `traLoiKho(` để tìm hàm dùng chung đã có (loiMayChu, loiGhi).
+```
+
+### Vòng sửa 1
+- LỖI 1: máy giả đòi `authorization: Bearer <khoá thử>` (thiếu → 401 như Turso) + ca T15 (khoá tới máy) + ca T16 (máy trả 502 text/plain lần 1 → SERVER_ERROR
+  cause.status 502 → đọc lại ra kết quả). Đột biến VS-bo-header, VS-status-200.
+- LỖI 2: kết quả các cổng ghi ở mục "Kiểm" cuối file (sau lần chạy cuối).
+- LỖI 3: bỏ `loiDoc` — kho/duong.js và GET ảnh món dùng `loiMayChu` (middleware/auth.js); PUT /thong-tin dùng `loiGhi` (wallets.js).
+- LỖI 4: ke_hoach.md sửa trích dẫn → `@libsql/core/lib-cjs/config.js:90`.
+- NGHI NGỜ nâng cấp / tạo bảng 15 s → ghi CHƯA KIỂM + Phát hiện. HAN_KHO sửa được: giữ (bài thử cần rút hạn); chỉ database.js đọc nó, chỉ bài thử ghi — ghi
+  Phát hiện. Câu song song trong giao dịch: chưa rà hết route — ghi CHƯA KIỂM. A3 / ca nhớ tạm: chuyển thành câu hỏi cho chat ở báo cáo (không dừng — phiếu "không chờ duyệt").

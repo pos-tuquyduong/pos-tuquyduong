@@ -6,7 +6,7 @@ Không phải "ô lớn": MỌI câu kho có thân trả lời HTTP > 64 KiB tre
 `this.body = stream.Readable.toWeb(nodeResponse.body)` (dòng 89) cho MỌI trả lời — luồng web này nhận dữ liệu vào hàng đợi riêng, không ai
 đọc, đầy `readableHighWaterMark` (65.536 byte ở Node 22) là `pause()` luồng node; hrana đọc thân bằng `resp.json()` (`hrana-client
 http/stream.js:338` → `node.cjs:102` → node-fetch `consumeBody` nghe 'data' trên CÙNG luồng, `node-fetch/lib/index.js:404`) → không còn dữ liệu,
-chờ mãi. Đo: bỏ `Readable.toWeb` thì 200 KB qua; cho client đi fetch của Node (tuỳ chọn `fetch`, `@libsql/core/config.js:27`,
+chờ mãi. Đo: bỏ `Readable.toWeb` thì 200 KB qua; cho client đi fetch của Node (tuỳ chọn `fetch`, `@libsql/core/lib-cjs/config.js:90`,
 `@libsql/client/http.js:55`) thì 400 KB qua trong 58 ms. Ảnh 52–57 KB WebP → base64 70–76 KB > 64 KiB → treo; ảnh 13–15 KB → ~20 KB → qua.
 
 ## Phần 1 — kho đi fetch của Node (database.js)

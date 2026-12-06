@@ -6,8 +6,8 @@
 // =====================================================
 
 const express = require('express');
-const { query, queryOne, run, traLoiKho } = require('../database');
-const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
+const { query, queryOne, run } = require('../database');
+const { authenticate, authenticateServiceOrUser, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
 const { trongGiaoDich, loiGhi } = require('./wallets');
@@ -277,11 +277,7 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
     }
     const hang = await queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?', [loai, ma]);
     res.json({ success: true, sx_product_type: loai, sx_product_id: ma, ...docThongTin(hang) });
-  } catch (err) {
-    if (traLoiKho(res, err)) return;   // KHO-CHAM-1 (K4): câu ghi mất kết nối / quá hạn → 503 lời GHI ("chưa biết đã ghi chưa")
-    console.error('PUT /products/thong-tin:', err.message);
-    res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
-  }
+  } catch (err) { loiGhi(res, err); }   // KHO-CHAM-1 (K4): câu ghi mất kết nối / quá hạn → 503 lời GHI
 });
 
 // ── NHOM-MON-1: nhóm món (pos_nhom_mon) — MỘT danh sách cho quầy, App KH, Kho. Mã nhóm = pos_products.category, KHÔNG đổi được; chỉ tên, thứ tự, hai công tắc. ──
@@ -473,11 +469,7 @@ router.get('/anh/:id/:phienBan', async (req, res) => {
     const a = await queryOne('SELECT kieu, du_lieu FROM pos_anh_mon WHERE product_id = ? AND phien_ban = ?', [Number(id), phienBan]);
     if (!a) return khongCo();
     res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'));
-  } catch (err) {
-    if (traLoiKho(res, err)) return;   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503 KHO_MAT_KET_NOI
-    console.error('GET /products/anh:', err.message);
-    res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
-  }
+  } catch (err) { loiMayChu(res, err, 'GET /products/anh'); }   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503 KHO_MAT_KET_NOI
 });
 
 module.exports = router;
