@@ -462,3 +462,72 @@ SOÁT BẢO MẬT: ĐẠT
   với base = main `ed47b492` (đúng mốc của PR). Đề xuất (ngoài Phạm vi, `tu_chay/` đóng băng): skill dùng mốc = cha thứ hai của commit ghép main mới nhất khi có.
 
 - `npm test -- --day-du` lại sau khi sửa theo soát (HEAD 90ca0286): PASS 183 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, như trên).
+
+### Cổng vòng ghép
+`node tu_chay/cong.js chay . ed47b492 HEAD viec/DONG-Y-1` (HEAD abf378b5, cây sạch; base = main ed47b492 — xem Phát hiện về mốc):
+```
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 157 ca ≠ 160 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo A16: bài sinh ca theo cửa trong khối JSON của hợp đồng (thu_HOPDONG_KH.js:378 — soát nghi ngờ 1); hợp đồng ở gốc ít cửa hơn → 157, không phải bằng chứng sai.
+
+### Nghiệm thu — đếm lại sau vòng ghép (mỗi mục một dòng)
+- A1 bảng 048 chỉ thêm, 5 cột, chỉ mục khach_id — thu_DONGY1 T1a ✓ (39 · 0 trên code ghép)
+- A2 một hàm đọc + một hàm ghi (utils/dongY.js) — T1b + VS-UPDATE-BANG / VS-DELETE-BANG BẮT ✓
+- B1 xac-minh nhận dong_y_chinh_sach (cùng ma_gioi_thieu của main) — T2a–T2i, T3a–T3f ✓; VS-KIEM-SAU-LUOT, VS-GHI-SAU-COMMIT, VS-TRUNG-LA-MOI BẮT
+- B2 GET /toi dong_y_phien_ban (qua themHoaDon của main), hoSo không đổi — T2a, T5a, thu_KH1 E1 (16 trường), thu_ANHMON2 E6 ✓; BV-TOI, VS-HOSO-CO-TRUONG BẮT
+- B3 POST /toi/dong-y khách từ token, chỉ ghi khi lớn hơn, song song một dòng — T4a–T4f ✓; VS-KHACH-TU-THAN, VS-TOI-ID-TU-QUERY, VS-DOC-ROI-GHI(-2) BẮT
+- B4 hợp đồng v37 TẠM (bảng chữ, Ghi chú v37, Đã hẹn CHUA_DONG_Y, JSON, nhật ký) + BAO_APPKH.md (thêm câu null) — thu_HOPDONG_KH 160 · 0 ✓
+- C1 sao lưu có pos_kh_dong_y, khôi phục bị chặn — T6a ✓; BV-SAO-LUU-XUAT, BV-SAO-LUU-KHOI-PHUC BẮT; thu_SAOLUU2 trong --day-du PASS
+- D1 thu_DONGY1 đỏ trên gốc ed47b492 (4 · 35) — bang_chung_do.txt mục VÒNG GHÉP ✓
+- D2 K5 luồng hợp lệ (T2b App cũ, T7 khách cũ không gửi, T3b khách cũ gửi sai) + bộ kiểm cũ xanh — `npm test -- --day-du` PASS 183 · FAIL 0 ✓
+- D3 đột biến VS- + BV- có đối chứng — 19/19 BẮT ✓
+- D4 /soat-bao-mat ĐẠT (0 lỗ hổng) · /ra-soat ĐẠT (lần 2) · npm test / --day-du xanh · cổng ĐẠT ✓
+
+### Báo cáo 7 mục — vòng ghép main
+```
+VIỆC:        DONG-Y-1 — vòng ghép main ed47b492 (chat bàn 47 giao; chat ghép ffbeef6a, máy gỡ xung đột + bước 2–3)
+ĐÃ SỬA:      server/utils/maKhach.js — xacMinhMa nhận cả maGioiThieu + dongY; laMoi = !t.trung điều khiển cả phatQua / ghiKhiDangKy (main) lẫn nguồn sổ; ghiDongY trước commit
+             server/routes/kh/index.js — xac-minh truyền ma_gioi_thieu + dong_y_chinh_sach; GET /toi = themHoaDon(… gioi_thieu, dong_y_phien_ban)
+             server/routes/backup.js — BACKUP_TABLES giữ cả pos_kh_dong_y và pos_khach_hoa_don
+             server/nang_cap/048_dong_y_chinh_sach.js — chú thích bỏ câu số bước 045–047 đã cũ (soát)
+             HOP_DONG_API_KH.md — v36 main + DONG-Y-1 đánh lại v37 TẠM; bảng xac-minh ghi rõ ba trường bị bỏ qua
+             cong_cu/thu_HOPDONG_KH.js (ca v37), thu_KH1 E1 (16 trường), thu_ANHMON2 E6 — LUAT §6.7, so BẰNG
+             viec/DONG-Y-1/BAO_APPKH.md (v37 + câu "bỏ hẳn trường, đừng gửi null"), dot_bien.py (4 neo), bang_chung_do.txt (gốc ed47b492, SỐ CA HOPDONG_KH 160)
+BÀI THỬ:     chạy trên gốc main ed47b492 → ĐỎ: thu_DONGY1 4 · 35, thu_HOPDONG_KH 156 · 1 (v37), thu_KH1 156 · 1 (E1), thu_ANHMON2 25 · 1 (E6);
+             trên code ghép → XANH: 39 · 0 · 160 · 0 · 157 · 0 · 26 · 0; đột biến 19/19 BẮT (đối chứng xanh); --day-du PASS 183 · FAIL 0 · CẢNH BÁO 1; cổng ĐẠT
+ĐÃ RÀ K4:    git grep "^<<<<<<< " → 0 chỗ còn dấu; grep "taoKhach(\|xacMinhMa(" trong server/ → 1 đường tạo khách App (maKhach.js:216), còn lại ở quầy / bước 020, 022;
+             grep "pos_kh_dong_y" trong server/ → 3 file như trước; ls server/nang_cap | uniq -d số bước → rỗng; neo đột biến khớp đúng 1 lần (dot_bien tự kiểm)
+CHƯA KIỂM:   - Chưa có ca đăng ký gửi CÙNG LÚC ma_gioi_thieu + dong_y_chinh_sach (quà + giới thiệu + sổ cùng ghi đủ) — chỉ suy từ thứ tự code maKhach.js:219–227.
+             - Turso thật (INSERT … SELECT song song qua mạng, khoá ghi) — như các vòng trước.
+             - Ghép với XOA-TK-1 / THONG-BAO-1 / WALLET-1 chưa chạy; PHIEN_BAN 37 là TẠM — chat đánh lại lúc gộp. Bước 048 trên Turso: nếu máy chủ đã ghi số 048
+               với tên khác thì bộ chạy báo "đánh số lại" (chay.js) — chưa xem được bảng pos_nang_cap thật.
+             - App KH / App iPhone (ngoài kho).
+GIT:         git log --oneline -2 lúc ghi báo cáo:
+             abf378b5 DONG-Y-1: trang thai vong ghep — go xung dot, bang chung, 19/19 dot bien, soat doc lap DAT, SOAT BAO MAT: DAT
+             90ca0286 DONG-Y-1: soat vong ghep — thu App KH dan bo han truong thay vi null, chu thich 048 het so buoc cu, bang cua xac-minh ghi ro ba truong bi bo qua
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài học — vòng ghép
+```
+
+## Bài học — vòng ghép
+Sự cố: máy không ghép được (người gác GIT-KEO / GIT-LENH / B-CHUONGTRINH gh) → Q3, chờ chat ghép; kho nông làm 3 bài đỏ `bad revision` (thu_BH2, thu_SAOLUUDEM1,
+thu_NDAPI1) → tải thêm lịch sử; agent /ra-soat lần 1 không nộp báo cáo, nhắn lại bị chặn (CC-LA) → chạy lại; mốc cổng của skill (`<PHIEU>^`) sai sau khi ghép main;
+soát bắt 3 lỗi nhẹ (lời dặn "ghi vào thư" chưa làm, chú thích số bước cũ, hồ sơ chưa ghi); người gác chặn cú pháp: B-PHANTICH ×1, SED-I ×1, B-CHUONGTRINH ×3 (for, until, gh).
+
+KHOÁ (đề xuất ngoài Phạm vi — `tu_chay/` đóng băng, máy không làm):
+1. `tu_chay/skill_lam_viec.md` bước 4 / 11.4 + `/ra-soat`, `/soat-bao-mat` bước 1: nhánh có commit ghép main (≥ 2 cha) thì mốc = cha thứ hai của commit ghép MỚI NHẤT, không phải
+   `<PHIEU>^`. Ca đỏ: `thu_cong.js` dựng nhánh có commit ghép main rồi chạy `cong.js chay . <PHIEU>^` → Phạm vi đỏ vì file của main.
+2. Bộ kiểm (`kiem_tra_truoc_khi_giao.js`, chỉ THÊM phép): chú thích bước nâng cấp không được nhắc số bước khác "để trống / chờ gộp". Ca đỏ: 048 bản 90ca0286^ (câu 045–047).
+NGUYÊN TẮC (đề xuất thêm vào KHUON_LOI.md — ngoài Phạm vi, chat gộp):
+1. K4 — lời dặn của chat ở vòng trước ("ghi vào thư", "báo App") là việc còn nợ: vòng sau đụng file đó thì grep trang_thai tìm mọi lời dặn chưa làm. Đã gây: DONG-Y-1
+   vòng ghép — thư App KH thiếu câu `null` dù chat bàn 45 đã dặn.
+2. K3 — SỐ CA của bài sinh ca từ nội dung file PR sửa (thu_HOPDONG_KH theo cửa hợp đồng) lệch giữa gốc và head là do dữ liệu, không do bài đổi — so bằng chứng đỏ theo câu
+   kết luận ✗, không theo số ca. Đã gây: cảnh báo A16 157 ≠ 160 vòng ghép.
+BỎ:
+1. Người gác chặn fetch main / merge — đúng luật (gộp là việc của chủ quán); đã xử lý bằng Q3, không lặp lại.
+2. Kho nông → `bad revision` — đã có đề xuất KHOÁ ở Bài học trước (bước 1.3 luôn tải thêm lịch sử khi nông).
+3. Người gác chặn cú pháp (for, until, sed -i, gh, SendMessage) — luật sẵn có, làm theo hướng dẫn; agent không nộp báo cáo → luật /ra-soat đã có (chạy lại).
+Dọn (11.3): không đề xuất xoá lời dặn nào.
+
+✓ CỔNG CHẠY ĐẠT
+HEAD ĐÃ KIỂM: abf378b5
