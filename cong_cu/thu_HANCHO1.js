@@ -189,6 +189,7 @@ async function main() {
   app.use('/api', db.doYeuCau);
   app.use('/api/pos', db.mocLoiKho);
   app.use('/api/pos/settings', require(path.join(GOC, 'server', 'routes', 'settings.js')));
+  app.use('/api/pos/backup', require(path.join(GOC, 'server', 'routes', 'backup.js')));   // K8
   app.get('/api/pos/thu-hc1-r2', async (req, res, next) => { try { res.json(await db.query("SELECT 'thu_hc1_r2' AS x")); } catch (e) { next(e); } });   // khuôn route ném lỗi cho bộ bắt chung (auth.js, index.js)
   app.use((err, req, res, next) => { if (db.traLoiKho(res, err)) return; res.status(500).json({ error: 'x' }); });   // khuôn index.js
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
@@ -217,6 +218,36 @@ async function main() {
   const treo8 = soGui(/WHERE key = \?/);   // mỗi lần gửi câu đọc (lần đầu + đọc lại) đều treo ở kho tới khi trả 503
   k('S8b dòng [CHAM] của yêu cầu trả 503 vì câu kho treo: "đang chờ <số lần gửi còn treo> câu" (đếm theo lời gọi gốc, không theo hạn)',
     treo8 >= 2 && cham8.endsWith(` · đang chờ ${treo8} câu`), `${treo8} lần gửi · ${J(cham8)}`);
+
+  // [K8] A6 theo ĐƯỜNG THẬT (soát lần 3): xuất toàn bộ /export-all (cùng hàm dungTepSaoLuu với cửa đêm /tu-dong) và khôi phục /restore từ tệp đó
+  muc('[K8] Route thật: xuất toàn bộ + khôi phục khi từng câu chậm (cả lượt > hạn) → phải KHÔNG bị chặn');
+  const goiTep = (duong, them = {}) => fetch(`http://127.0.0.1:${cong}${duong}`, { ...them, headers: { Authorization: 'Bearer ' + tk } })
+    .then(async (r) => ({ status: r.status, kieu: r.headers.get('content-type') || '', buf: Buffer.from(await r.arrayBuffer()) }));
+  const BANG_CHAM = /^\s*SELECT[\s\S]*FROM (pos_settings|pos_products|pos_customers|pos_users)\b/i;
+  datLai((sql) => (BANG_CHAM.test(sql) ? Math.round(0.6 * HAN.DOC_MS) : undefined));
+  const k8a = await doi(goiTep('/api/pos/backup/export-all'), 15000);
+  const camK8a = soGui(BANG_CHAM);
+  k('K8a GET /export-all: ≥ 4 câu đọc, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → 200 tệp xlsx, không câu nào gửi lại quá hạn',
+    k8a.kq?.status === 200 && /spreadsheetml/.test(k8a.kq.kieu) && k8a.kq.buf.subarray(0, 2).toString() === 'PK' && camK8a >= 4 && k8a.ms > HAN.DOC_TONG_MS,
+    k8a.treo ? mo(k8a) : `${k8a.kq?.status} ${k8a.kq?.kieu} · ${camK8a} câu chậm · ${k8a.ms} ms`);
+  if (k8a.kq?.status === 200) {
+    const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
+    const wb = XLSX.read(k8a.kq.buf, { type: 'buffer' });
+    const tep = XLSX.utils.book_new();
+    for (const s of ['Cài đặt', '_Metadata']) if (wb.Sheets[s]) XLSX.utils.book_append_sheet(tep, wb.Sheets[s], s);
+    const truoc = await coDong('%');
+    let chamGhi = 0;
+    datLai((sql, kieu) => (kieu === 'tx' && /pos_settings/.test(sql) && chamGhi++ < 4 ? Math.round(0.6 * HAN.GHI_MS) : undefined));
+    const fd = new FormData();
+    fd.append('file', new Blob([XLSX.write(tep, { type: 'buffer', bookType: 'xlsx' })]), 'sao_luu.xlsx');
+    const k8b = await doi(goiTep('/api/pos/backup/restore', { method: 'POST', body: fd }), 15000);
+    const than = k8b.kq ? (() => { try { return JSON.parse(k8b.kq.buf.toString()); } catch { return {}; } })() : {};
+    datLai(() => undefined);
+    const sau = await coDong('%');
+    k('K8b POST /restore (một giao dịch, 4 câu ghi chậm 0,6 × hạn ghi — cả giao dịch > hạn ghi) → 200 khôi phục xong, số dòng Cài đặt giữ nguyên',
+      k8b.kq?.status === 200 && than.success === true && chamGhi >= 4 && k8b.ms > HAN.GHI_MS && sau === truoc,
+      k8b.treo ? mo(k8b) : `${k8b.kq?.status} ${J(than).slice(0, 160)} · ${chamGhi} câu chậm · ${k8b.ms} ms · ${truoc} → ${sau} dòng`);
+  } else k('K8b POST /restore → 200 (cần tệp của K8a)', false, 'K8a không ra tệp');
   datLai(() => undefined);
   sv.close();
 
@@ -269,10 +300,16 @@ async function main() {
     await ngu(700);
     const n1 = yc('/treo');   // đủ lâu sau quá hạn: một lần gửi lại (nếu có) đã kịp tới
     const qg2 = typeof A.fetchCoHan === 'function' ? await doi(A.fetchCoHan('/api/pos/damages', { method: 'POST', body: '{}' }), 2500) : { treo: true, ms: 0 };
+    soYc = {};
+    const qg3 = await doi(A.ordersApi.delete(1), 2500);   // xoá đơn: DELETE KHÔNG thân (soát lần 3: luật theo method, không theo thân / chỉ POST)
+    const n3 = yc('/treo');
+    const qg4 = await doi(A.customersV2Api.updateDiscount('0901000001', {}), 2500);   // PUT
     globalThis.fetch = fetchCu;
     const ghi = (r) => r.loi?.code === 'QUA_HAN' && /chưa biết đã ghi/.test(r.loi.message) && !/thử lại/.test(r.loi.message);
     k('QG1 nạp ví (walletsApi.topup, không mã chống trùng) quá hạn → QUA_HAN lời "chưa biết đã ghi", không "thử lại", gửi ĐÚNG 1 lần', ghi(qg1) && n1 === 1, `${mo(qg1)} · ${n1} yêu cầu`);
     k('QG2 fetchCoHan POST (ghi hàng hỏng Orders.jsx) quá hạn → lời "chưa biết đã ghi"', ghi(qg2), mo(qg2));
+    k('QG3 xoá đơn (ordersApi.delete — DELETE, không thân) quá hạn → lời "chưa biết đã ghi", gửi 1 lần', ghi(qg3) && n3 === 1, `${mo(qg3)} · ${n3} yêu cầu`);
+    k('QG4 sửa chiết khấu khách (PUT) quá hạn → lời "chưa biết đã ghi"', ghi(qg4), mo(qg4));
   }
   const q2 = await doi(A.api.upload('/treo', new FormData()), 2500);
   k('Q2 upload máy chủ treo → QUA_HAN trong ≤ hạn tải lên (rút) + 0,5 s', q2.loi?.code === 'QUA_HAN' && q2.ms <= 1100, mo(q2));
