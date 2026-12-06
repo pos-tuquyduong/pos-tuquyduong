@@ -6,7 +6,7 @@
  *    một giao dịch). Topping đang dùng ra khỏi nhóm / món có topping vào nhóm Topping → máy chủ 409 CAN_XAC_NHAN → hỏi rồi gửi lại kèm xac_nhan_go.
  *  - Ảnh giữ đường riêng (ANH-MON-1 → ANH-MON-2: thu nhỏ ở máy, tối đa 1000 × 1000, tự hạ chất lượng; máy chủ kiểm + lưu ≤ 200 KB).
  *  - KHO-THE-1: C2 dòng xanh "Đang bán ở quầy" / đỏ "Chưa bán được: …" (máy chủ /kho/mon/:id/trang-thai — đúng vị từ quầy, theo dữ liệu ĐÃ LƯU; chủ quán 5A:
- *    hết hàng là dòng vàng riêng), bấm lý do → cuộn tới ô. C3 khối ít dùng gập dưới "Thêm chi tiết ▸" (chỉ gập — thân gửi đi không đổi; có giá trị → mở sẵn).
+ *    hết hàng là dòng vàng riêng), bấm lý do → cuộn tới ô. C3 khối ít dùng gập dưới "Thêm chi tiết ▸" (chỉ gập — thân gửi đi không đổi; có giá trị → mở sẵn). KHO-TOPPING-HIEN-1: khối Topping KHÔNG gập nữa (luôn hiện sau Cách pha).
  *    C4 ô ảnh hiện cả khi "+ Thêm món": giữ ảnh, Lưu = tạo món MỘT lần rồi tải ảnh (luuMonKemAnh — ảnh lỗi không tạo món hai lần).
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -160,7 +160,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
   const doi = (gt) => setF((x) => ({ ...x, ...(typeof gt === 'function' ? gt(x) : gt) }));   // gt: phần đổi, hoặc hàm (bản hiện tại) → phần đổi
   const doiNhom = (ma) => doi({ category: ma, kieu: kieuSauDoiNhom(dl, ma, f.kieu), ...(laNhomTopping(dl, ma) && f.unit === DON_VI_MON_MOI && { unit: DON_VI_TOPPING }) });
   // C3: khối ít dùng gập; đang có giá trị khác mặc định → mở sẵn (không giấu thứ đang bật)
-  const chiTiet = moChiTiet || f.kieu === 'lam_san' || f.cho_ban_thieu || f.ban_rieng || f.mon_duoc_them.length > 0 || f.ghi_chu_nhanh.length > 0 || f.co_tp
+  const chiTiet = moChiTiet || f.kieu === 'lam_san' || f.cho_ban_thieu
     || (f.unit !== DON_VI_MON_MOI && f.unit !== DON_VI_TOPPING);
   const tenNhom = dl.nhom_mon.find((n) => n.ma === f.category)?.ten;
   const donVi = [...new Set([...dl.don_vi_ban, f.unit].filter(Boolean))];
@@ -259,14 +259,15 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
           <input type="checkbox" checked={f.is_active} onChange={(e) => doi({ is_active: e.target.checked })} />
           <span><b>Đang bán</b><small>Tắt = ẩn khỏi quầy và App</small></span>
         </label>
+        {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
       </div>
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} monDaXoa={dl.da_xoa} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
       <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
-        Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu · bán riêng · món được thêm · ghi chú nhanh</span></button>}
-      {chiTiet && <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
+        Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu</span></button>}
+      <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
-        dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />}
+        dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
       {sp && duocXoa && <XoaMon sp={sp} xong={async () => { await tai(); dong(); }} />}
       <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
