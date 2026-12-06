@@ -165,3 +165,96 @@ BÀI HỌC:
 - `viec_moi` ("Việc được giao") đã có khoá âm thanh nhưng chưa có nơi phát tiếng — chờ A6 đợt 2.
 - `HopXinIn.jsx` (maxLength 100) và danh sách tiếng của `CaiDatViec.jsx` chép giới hạn của máy chủ — máy chủ vẫn kiểm lại (400), lệch chỉ làm lời báo kém đẹp.
 
+## Soát độc lập — lần 2 (/ra-soat, agent độc lập, 06.12.2026) — nguyên văn
+```
+KHÔNG ĐẠT
+
+Tóm tắt: vòng sửa 1 đã sửa đúng các lỗi 2, 3, 4, 5, 6 của lần soát 1. Bài thử xanh 75·0, 5 đột biến mới đều bị bắt, --day-du ĐẾM PASS 177 · FAIL 0 · CẢNH BÁO 1. Còn MỘT lỗi thật và nó do chính khoá DANG_CHO_IN mới gây ra. Khi một lệnh gift đã duyệt còn chờ máy in, chủ quán in thẳng "In lại (PIN)" thì lệnh chờ đó không được đóng. Hệ quả: máy chủ chặn oan, màn hình nói một đằng máy chủ làm một nẻo, và trạm in ra thêm một tờ mang mã đầy đủ.
+
+LỖI TÌM ĐƯỢC:
+1. server/viec/duLieu.js:42-43 (conLenhCho), :61 (xinIn) với :190-192 (choThe), cùng server/routes/gift-card.js:126-130 (POST /in có PIN). Ghép lại thành ba hệ quả:
+   (a) Đường song song "chủ quán in thẳng" không đóng lệnh gift đang chờ. Theo giftCard.js:217 thì ghiLanIn chỉ UPDATE pos_gift_card, còn ghiInThang chỉ INSERT dòng sổ in. Không chỗ nào đặt lệnh pos_lenh_in loại gift đang 'cho' thành 'bo'.
+   (b) Hai vị từ lệch nhau. choThe lấy dòng MỚI NHẤT; dòng đó là chu_in_thang nên trả yeu_cau = null, và GiftCardKhach.jsx:108 hiện nút "Xin in lại". Nhưng conLenhCho vẫn thấy lệnh 'cho', nên máy chủ trả 409 DANG_CHO_IN. Nếu trạm không bao giờ bật (Q3: không in dự phòng) thì thẻ bị chặn xin mãi mãi, mà màn không báo "chờ máy in".
+   (c) Khi trạm bật lại, nó in thêm một tờ mang mã ĐẦY ĐỦ. Tờ đó ghi "IN LẠI · LẦN n" với n CŨ, nhỏ hơn lan_in hiện tại (themLenhGift chốt lan lúc duyệt, hangDoiIn.js:139-141). Như vậy tờ sau mang số lần thấp hơn tờ trước, trái ý luật 4, và mã ra giấy hai lần cho một lượt.
+   Bài thử không có ca này: ở thu_VIECDUYET1.js:367 chủ quán in thẳng SAU inXongHet(C1), nên mọi lệnh đã da_in rồi.
+   Thuộc khuôn K4 (đường song song; hai biểu thức cho cùng câu hỏi "thẻ có lượt in chờ không", BAN-HANG-1) và K5 (chặn oan khi trạm tắt hẳn).
+   Gợi ý gọn: trong cùng giao dịch của POST /in có PIN, đặt lệnh gift 'cho' của thẻ thành 'bo' (hoặc báo 409 cho chủ quán), và cho choThe dùng chung vị từ conLenhCho.
+
+2. client/src/pages/Kho/XemPhieu.jsx:257 và client/src/pages/Kho/index.jsx:88 — nút Duyệt và huy hiệu phiếu chờ ở Kho chưa theo Cài đặt việc "Phiếu kho → Chỉ chủ quán". Quản lý vẫn thấy nút, bấm thì nhận 403 CAN_CHU_QUAN. Hộp Cần duyệt (duLieu.js:135 duoc_duyet) thì đã theo Cài đặt việc, nên hai màn dùng hai vị từ. Máy chủ vẫn chặn đúng (kho/duong.js:308-318), nên đây là lỗi NHẸ. K4.
+
+NGHI NGỜ:
+- server/viec/duLieu.js:149-150 — lệnh gift lỗi chỉ hiện trong "Đã xử lý hôm nay", lọc theo xu_ly_luc của NGÀY HÔM NAY. Duyệt hôm qua mà máy in báo lỗi hôm nay thì người duyệt không thấy ở hộp; chỉ ai mở đúng hồ sơ khách mới thấy. Lỗi 4 của soát 1 vì vậy mới vá một phần, và cũng không có tiếng hay thanh báo nào.
+- duLieu.js:40 lenhCua('bo') ra 'loi'. Lệnh cũ bị bỏ vì đã có lệnh sau in xong (hangDoiIn.js:110-111), hoặc vì đơn đã xoá (DON_DA_XOA), vẫn hiện "máy in lỗi — nhân viên xin in lại" ở hộp (HopDuyet.jsx:55, :123), dù thẻ đã in lại xong.
+- hangDoiIn.js:128-134 duLieuGift / giftCard.js theChoTram không kiểm trạng thái thẻ. Thẻ bị nhập hoặc huỷ SAU khi duyệt, lúc lệnh còn chờ, thì trạm vẫn in mã đầy đủ. Mã đó đã vô dụng nên nhẹ, nhưng trái "thẻ đã nhập / huỷ → không in".
+- conLenhCho đọc trạng thái thô; lệnh 'dang_in' chỉ thành loi khi donHang chạy. Hiện donHang chạy qua tomTat, ThanhTramIn hỏi theo nhịp nên thực tế ổn. Nhưng xinIn không gọi donHang, nên nếu không máy nào mở POS thì lệnh treo vẫn chặn.
+- A4: "Cài đặt việc" đặt thành tab của mục Việc, không ở "Quản lý › Cài đặt việc" như phiếu ghi. Máy tự quyết và chỉ ghi ở Phát hiện (trang_thai.md:98), không đưa vào Câu hỏi. Theo CLAUDE §9 / LUAT §8 thì chỗ lệch nghiệm thu nên hỏi chủ quán.
+- Các nghi ngờ cũ chưa xử lý, đã ghi Phát hiện: ViecNoi.jsx:36 ghi "đã thấy" ngay khi hỏi; viec_moi chưa có nơi phát tiếng; HopXinIn maxLength chép số của máy chủ; POST /yeu-cau trả SĐT người mua cho nhân viên dò id.
+
+KIỂM TỪNG LỖI CŨ:
+1. VeTrang ngoài Phạm vi — chờ chủ quán (phieu.md:61-88 vẫn chưa có dòng này).
+2. Chú thích index.js — đã sửa đúng (index.js:136-137).
+3. choThe không xoá trạng thái — đã sửa đúng (duLieu.js:190-192). Đột biến VS-CHO-THE-KHONG-XOA bị BẮT.
+4. Lệnh gift lỗi bị giấu — vá một phần, xem Nghi ngờ thứ nhất. BV-LENH-DA-XU-LY bị BẮT.
+5. PIN không giữ phần âm thanh — đã sửa (CaiDatViec.jsx:42-56, :107-108). Giao diện, chưa có bài thử.
+6. Xin trùng khi lệnh còn chờ — khoá theo thẻ có (duLieu.js:61). BV-DANG-CHO-IN và VS-DANG-CHO-IN-CA-LOI đều BẮT. Nhưng khoá này gây ra lỗi mới số 1 ở trên.
+7. VeTrang chỉ dò chuỗi — vẫn dò chuỗi (thu_VIECDUYET1.js:285-287), đã ghi CHƯA KIỂM. Chấp nhận được theo khuôn P17.
+
+THEO THỨ TỰ YÊU CẦU:
+1. K3: bang_chung_do.txt:50-59 ghi trên code vòng 0 có 5 ca đỏ, trên cây gốc 45 hỏng. Mình chạy lại trên HEAD 342f1e18: 75 đạt · 0 hỏng. Đột biến (mình chạy): đối chứng 75·0 xanh; BV-DANG-CHO-IN, VS-DANG-CHO-IN-CA-LOI, VS-CHO-THE-KHONG-XOA, BV-LENH-DA-XU-LY, BV-CHO-PHUT-KHO đều BẮT, 5/5. Các ca mới kiểm hành vi qua HTTP và CSDL, không chỉ dò marker.
+2. K4: grep conLenhCho / LENH_TT / lenhCua trong duLieu.js được 3 chỗ dùng (xinIn :61, hop :149, choThe :184). Đường ghi lần in ngoài duyet: chỉ POST /in có PIN (gift-card.js:126-130), CHƯA xử lý lệnh chờ → lỗi 1. Đường kiểm layNangCapHong: kho/duong.js:50 và viec/duong.js:27 có cổng 503, gift-card.js:34 và :129 đã có, đủ.
+3. K5: các luồng đi qua khoá DANG_CHO_IN:
+   - lệnh da_in → xin được;
+   - lệnh loi → xin được (có ca);
+   - lệnh bo → xin được;
+   - lệnh cho hoặc dang_in mà trạm sẽ in → chặn đúng;
+   - lệnh cho mà chủ quán đã in thẳng → CHẶN OAN (lỗi 1);
+   - lệnh cho mà trạm không bao giờ bật → chặn vĩnh viễn (Q3 chấp nhận chờ, nhưng màn không cho biết vì sao khi lệnh nằm sau dòng in thẳng).
+4. K1: trang_thai.md:140 ghi "lệnh gift lỗi → hộp" mà không nói chỉ trong ngày hôm nay. Chú thích duLieu.js:41 "một thẻ một lượt in" đúng với code.
+5. Đường tiền: không đụng ví hay giá. Duyệt gọi G.ghiLanIn trong giao dịch (duLieu.js:107), lan_in lấy ở máy chủ, server không tin số client gửi. Đạt.
+6. P1: commit cuối của src là 410c08d0, của dist là db41d028 (sau đó). --day-du báo "dist đã commit KHỚP với src hiện tại", PASS 177 · FAIL 0 · CẢNH BÁO 1.
+7. Nghiệm thu: xem dòng NGHIỆM THU dưới.
+8. Đơn giản: kho/duong.js:308-313 theoCaiDatViec đọc lại toàn bộ cài đặt mỗi lần, vẫn gọn. Nên gom "thẻ có lượt chờ máy in" thành MỘT hàm cho cả choThe và xinIn để hết lệch (lỗi 1b).
+
+NGHIỆM THU:    7/10 mục có bằng chứng (A1, A2, A3, A4, A5, A7, A8 — bài thử 75 ca có mục tương ứng). Mục thiếu:
+- A6: chủ quán dời sang đợt 2 (Q7).
+- A9: bài đỏ/xanh và đột biến có, nhưng cổng A6 còn đỏ (chờ chủ quán), chưa có dòng ĐẠT của /soat-bao-mat và cong.js chay, ca giao việc thuộc A6.
+- A10: thử tay hai máy chưa làm.
+A3 còn hở luật "một thẻ một lượt in" khi chủ quán in thẳng (lỗi 1). A4 lệch chỗ đặt màn, chưa hỏi chủ quán.
+
+CHƯA SOÁT ĐƯỢC: chưa chạy đủ 30 đột biến (chỉ 5 cái mới); chưa chạy cong.js chay / tinh và npm test riêng; chưa dựng ca "in thẳng khi lệnh chờ" bằng bài chạy thật — lỗi 1 kết luận từ đọc code (duLieu.js:42-43, :190-192; gift-card.js:126-130; giftCard.js:217); chưa chạy giao diện thật (tiếng, dải báo, tờ gift ra máy in); chưa thử Turso; chưa thử 067 hỏng.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K4): thêm khoá theo ĐỐI TƯỢNG thì rà MỌI đường làm đối tượng đó đổi trạng thái — ở đây là in thẳng có PIN — và cho màn dùng CÙNG vị từ với máy chủ.
+- KHOÁ: ca K5 "đường cũ vẫn chạy" phải dựng đúng lúc khoá mới đang bật (lệnh chờ), không dọn lệnh trước như inXongHet rồi mới thử.
+- NGUYÊN TẮC: chỗ báo lỗi thay cho thanh báo chung không được lọc theo ngày — lỗi in phải còn hiện tới khi có người xử lý.
+```
+
+## Vòng sửa 2 (sau soát lần 2, 06.12.2026)
+| Lỗi / nghi ngờ soát 2 | Sửa | Ca thử (đỏ trên code vòng 1 — bang_chung_do.txt) | Đột biến |
+|---|---|---|---|
+| 1 in thẳng không đóng lệnh chờ (a, b, c) | `server/viec/duLieu.js` ghiInThang (CÙNG giao dịch POST /in có PIN): lệnh gift `cho` / `loi` của thẻ → `bo` (ma_loi CHU_IN_THANG) — trạm không in tờ thứ hai mang mã, khoá DANG_CHO_IN nhả, choThe (dòng mới nhất = in thẳng → null) và xinIn (không còn lệnh chờ) nói cùng một điều | A3 (soát 2) chủ quán in thẳng lúc lệnh duyệt còn chờ máy → lệnh bỏ, xin lại 200 (dựng ĐÚNG lúc lệnh đang chờ — không inXongHet) | BV-IN-THANG-BO-LENH · VS-IN-THANG-CHI-LOI |
+| 2 nút Duyệt Kho chưa theo Cài đặt việc | `Kho/index.jsx`: quản lý đọc GET /viec/cai-dat → `duyetDuoc` (cùng vị từ `tinh.duocDuyet`); số phiếu chờ + nút Duyệt ở `XemPhieu.jsx` theo `duyetDuoc` | A4 (soát 2) Kho … (dò mã nguồn — CHƯA KIỂM giao diện) | BV-KHO-DUYET-DUOC |
+| NN lệnh lỗi chỉ trong ngày | hop: lượt duyệt có lệnh còn `loi` hiện ở "Đã xử lý" ngày nào cũng hiện, tới khi có người xử lý | A3 (soát 2) lệnh gift lỗi của lượt duyệt hôm qua | BV-LENH-LOI-HOM-TRUOC |
+| NN `bo` hiện "máy in lỗi" | `lenhCua`: `bo` → null (đã có tờ khác thay / đơn xoá — không phải việc cần làm) | A3 (soát 2) lệnh đã bỏ không báo "máy in lỗi" | VS-BO-LA-LOI |
+| NN trạm in thẻ đã nhập / huỷ | KHÔNG sửa: đụng `hangDoiIn.js` (luồng trạm in chung); mã đã vô dụng (thẻ nhập / huỷ không nhập lại được) → Phát hiện | — | — |
+| NN dang_in treo khi không máy nào mở POS | KHÔNG sửa: quầy đang bán thì ThanhTramIn hỏi theo nhịp (donHang chạy) → Phát hiện | — | — |
+| NN A4 chỗ đặt màn | đưa vào `## Câu hỏi (vòng sửa 2)` | — | — |
+
+- Bài thử 79 đạt · 0 hỏng (thêm 4 ca "soát 2"). Đột biến: đối chứng 79 · 0; **35/35 bị bắt** (thêm BV-IN-THANG-BO-LENH · VS-IN-THANG-CHI-LOI · VS-BO-LA-LOI ·
+  BV-LENH-LOI-HOM-TRUOC · BV-KHO-DUYET-DUOC).
+- Tên đột biến (đủ, 35): VS-DUYET-BO-DIEU-KIEN-CHO · BV-DUYET-KHONG-KIEM-CHANGES · VS-QUYEN-QL-DUYET-CHU · BV-TU-DUYET · BV-PIN-DUYET · VS-NHAN-VIEN-DUYET ·
+  VS-DUYET-BO-LUAT-THE · VS-TRA-MA-DAY-DU · BV-UNIQUE-CHO · BV-XIN-THE-HONG · VS-MA-CUOI · BV-HET-HAN-CAI-DAT · VS-HET-HAN-LON-HON · VS-DE-BIET-LUON · BV-IM-LANG ·
+  BV-AM-DUYET-GIFT · BV-KHO-CAI-DAT-CHU · BV-INLAI-GIFT-TRAM · VS-QUAY-GUI-GIFT · BV-INTAY-GIFT · BV-DANH-SACH-GIFT · VS-LAN-IN-TRAM · BV-VE-GIFT · BV-SO-IN-THANG ·
+  BV-DANG-CHO-IN · VS-DANG-CHO-IN-CA-LOI · VS-CHO-THE-KHONG-XOA · BV-LENH-DA-XU-LY · BV-CHO-PHUT-KHO · BV-IN-THANG-BO-LENH · VS-IN-THANG-CHI-LOI · VS-BO-LA-LOI ·
+  BV-LENH-LOI-HOM-TRUOC · BV-KHO-DUYET-DUOC · BV-MENU-VIEC.
+
+## Câu hỏi (vòng sửa 2)
+3. **Chỗ đặt "Cài đặt việc" (A4):** phiếu ghi "Quản lý › Cài đặt việc"; máy đặt thành tab thứ ba của mục Việc (Cần duyệt · Việc hôm nay · Cài đặt việc), vì thêm
+   nút vào lưới Quản lý làm đổi 3 bài thử cũ khoá đúng danh sách lưới. Đề xuất của mình: GIỮ tab trong mục Việc (mọi thứ về duyệt ở một chỗ). Bạn muốn có
+   thêm lối ở Quản lý thì mở việc nhỏ sau.
+
+## Phát hiện (vòng sửa 2)
+- Trạm in vẫn in mã của thẻ bị nhập / huỷ SAU khi đã duyệt mà lệnh còn chờ (`hangDoiIn.js` duLieuGift không kiểm trạng thái thẻ). Mã đã vô dụng (không nhập
+  lại được) → nhẹ; sửa đụng luồng trạm in chung, để việc sau.
+- Lệnh `dang_in` treo chỉ thành `loi` khi có máy POS hỏi tóm tắt Trạm in; xinIn không tự dọn → nếu không máy nào mở POS, khoá DANG_CHO_IN giữ tới khi có máy mở.
+

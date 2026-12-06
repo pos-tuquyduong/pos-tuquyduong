@@ -17,6 +17,7 @@ D, T, R = 'server/viec/duLieu.js', 'server/viec/tinh.js', 'server/viec/duong.js'
 H, KD, NC = 'server/utils/hangDoiIn.js', 'server/kho/duong.js', 'server/nang_cap/067_viec_duyet.js'
 RG, AM = 'server/routes/gift-card.js', 'server/utils/amThanh.js'
 VT, M = 'client/src/pages/TramIn/VeTrang.jsx', 'client/src/pages/QuanLy/menu.js'
+KX = 'client/src/pages/Kho/XemPhieu.jsx'
 KIEM_TX = "  const k = await kiemDuyet(tx, ai);\n  if (k.loi) return k;\n  const l = await chot(tx, ai, \"trang_thai = 'duyet'\");"
 BO_KIEM_TX = "  const k = { y: await docYeuCau(tx, ai.id, ai.luc) };\n  const l = await chot(tx, ai, \"trang_thai = 'duyet'\");"
 
@@ -76,6 +77,13 @@ DOT_BIEN = [
   ('BV-LENH-DA-XU-LY', [(D, "({ ...choMan(y, luc), lenh: lenhCua(tt) })", "({ ...choMan(y, luc) })", 1)],
    r'✗ A3 \(soát 1\) ("Đã xử lý hôm nay"|lệnh gift báo lỗi)'),
   ('BV-CHO-PHUT-KHO', [(D, "({ ...p, cho_phut: tinh.choPhut(p.tao_luc, luc), duoc_duyet:", "({ ...p, duoc_duyet:", 1)], r'✗ A2 \(soát 1\)'),
+  # ── soát 2: chủ quán in thẳng đóng lệnh gift chờ / lỗi; lệnh bỏ không báo lỗi; lệnh lỗi hôm trước vẫn ở hộp; nút Duyệt Kho theo Cài đặt việc ──
+  ('BV-IN-THANG-BO-LENH', [(D, "    await tx.run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'CHU_IN_THANG'", "    if (false) await tx.run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'CHU_IN_THANG'", 1)],
+   r'✗ A3 \(soát 2\) chủ quán in thẳng'),
+  ('VS-IN-THANG-CHI-LOI', [(D, "AND to_so = ? AND trang_thai IN ('cho', 'loi')`", "AND to_so = ? AND trang_thai IN ('loi')`", 1)], r'✗ A3 \(soát 2\) chủ quán in thẳng'),
+  ('VS-BO-LA-LOI', [(D, "in_tay: 'da_in' }[tt] || null);", "in_tay: 'da_in', bo: 'loi' }[tt] || null);", 1)], r'✗ A3 \(soát 2\) lệnh đã bỏ'),
+  ('BV-LENH-LOI-HOM-TRUOC', [(D, " OR lenh_in_id IN (SELECT id FROM pos_lenh_in WHERE trang_thai = 'loi'))", ")", 1)], r'✗ A3 \(soát 2\) lệnh gift lỗi của lượt duyệt hôm qua'),
+  ('BV-KHO-DUYET-DUOC', [(KX, "'cho_duyet' && quanLy && duyetDuoc && p.nguoi_tao", "'cho_duyet' && quanLy && p.nguoi_tao", 1)], r'✗ A4 \(soát 2\) Kho'),
   ('BV-MENU-VIEC', [(M, "{ to: '/viec', ten: 'Việc' },", '', 1)], r'✗ A1 máy tính'),
 ]
 

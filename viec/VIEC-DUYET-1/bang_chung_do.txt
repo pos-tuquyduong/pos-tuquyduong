@@ -57,6 +57,15 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   trên cây gốc fa5e5356 (nháp) → 7 đạt · 45 hỏng · tổng 52 ca (mục sập giữa chừng: không có bảng pos_yeu_cau); có ✗ A2 (soát 1) cho_phut,
 #     ✗ A3 (soát 1) DANG_CHO_IN — HTTP 404, ✗ A3 (soát 1) "Đã xử lý hôm nay".
 #   Trên code đã vá vòng 1: 75 đạt · 0 hỏng.
+# Vòng sửa 2 sau /ra-soat lần 2 (06.12) — thêm 4 ca "(soát 2)" (e1cfa2a5). Chạy trên code vòng 1 (342f1e18, git archive vào nháp v1):
+#   node cong_cu/thu_VIECDUYET1.js --may-chu <nháp v1>/server --src <nháp v1>/client/src → 73 đạt · 6 hỏng · tổng 79 ca:
+#     ✗ A3 (soát 2) lệnh gift lỗi của lượt duyệt hôm qua vẫn hiện ở hộp  — [[3,"cho"],[5,"cho"],[1,"da_in"]]
+#     ✗ A3 (soát 2) chủ quán in thẳng lúc lệnh duyệt còn chờ máy → lệnh đó bỏ, xin lại 200 (không 409 DANG_CHO_IN)  — HTTP 200 · cho → cho · HTTP 409 · DANG_CHO_IN
+#     ✗ A3 (soát 2) lệnh đã bỏ (có tờ khác thay) không báo "máy in lỗi" ở hộp  — … "lenh":"cho"
+#     ✗ A4 (soát 2) Kho: quản lý duyệt phiếu chỉ khi Cài đặt việc "Phiếu kho" = Quản lý hoặc chủ quán (nút Duyệt + số phiếu chờ)
+#     (+ 2 dòng ✗ "tờ vẽ từ du_lieu" / "Xin in thẻ người khác bán" — do bản chép nháp KHÔNG có client/node_modules nên phieuGiftCard.js → veQr.js không nạp
+#      được; lỗi môi trường bản chép (K2), cùng hai ca này xanh trong mọi bản sao của dot_bien.py và trên HEAD)
+#   Trên code đã vá vòng 2: 79 đạt · 0 hỏng.
 
 # ── Bài thử CŨ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6.7 / §6.8 — bài sửa thường: đỏ trên gốc, xanh trên code mới) ──
 # A1: thêm mục "Việc" (máy tính, trước Khách hàng) + "Việc & duyệt" (ngăn Thêm); "Việc hôm nay" dời khỏi Kho; A4: thêm 3 việc âm thanh; index.js thêm 1 dòng gắn /api/pos/viec.
@@ -73,7 +82,7 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
 #   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
 
-SỐ CA cong_cu/thu_VIECDUYET1.js: 75
+SỐ CA cong_cu/thu_VIECDUYET1.js: 79
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
