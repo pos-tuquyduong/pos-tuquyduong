@@ -398,3 +398,11 @@ hai bộ kiểm chạy chồng; vượt ngân sách (code +208 / −42 so với 
 - **BỎ**: chú thích `//` chèn giữa dòng nuốt nửa câu lệnh (một lần, bài sập ngay nên tự lộ). A2h trỏ nhầm id món (một lần, K2 truy nguyên đúng cách).
   Hồ sơ sót câu / số cũ sau vòng sửa — đã có lời dặn ở `KHUON_LOI.md` "Bổ sung 11.11" ("Sau mỗi vòng sửa cập nhật lại MỌI số"), không thêm.
 - Dọn: không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này làm thừa.
+
+## Cổng chạy
+`node tu_chay/cong.js chay . 17922fd0^ HEAD viec/XOA-MON-1` trên HEAD c2bd4428, cây sạch:
+- `· CẢNH BÁO A16: cong_cu/thu_XOAMON1.js chạy trên gốc in 70 ca ≠ 79 ca ở head — bài dừng sớm trên gốc thì bỏ qua` — đúng trường hợp "dừng sớm": bốn nhóm ca sập
+  trên gốc (A1, A5-xoa, A5-ngan, A5-nhom — ghi ở `bang_chung_do.txt`).
+- ✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: c2bd4428
