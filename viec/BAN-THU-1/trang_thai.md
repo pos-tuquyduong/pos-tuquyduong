@@ -46,3 +46,9 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
 - Khi bật: Kho › Món & công thức › trạng thái bán (kho/mon.js:336–344, ngoài Phạm vi) nói "đang bán" kèm lý do "công thức chưa có nguyên liệu" — đúng thực tế lúc bật.
   Danh sách món của Quảng cáo trên App (quang-cao.js:104) cũng thấy món chưa công thức (cùng hàm menu). Không sửa.
 - Nhãn góc thẻ món ở quầy khi bật là "Pha ngay" cho mọi món (BanHang/tinh.js:109 đọc khong_quan_kho) — đúng dạng phiếu A2 quy định.
+
+## Trả lời chủ quán (06.12.2026 19:30 — chat POS bàn 47 ghi) — **cách 1**
+Chủ quán: "việc này tôi chỉ làm bây giờ, để lúc chạy chính sẽ không bật, nếu có bật sẽ chỉ bật lúc quán không hoạt động" → giữ lưới an toàn KHO-3a như hiện có (không thêm
+code cho phiên vắt qua). Thêm một câu dưới công tắc: "Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR." Không cần ca thử mới cho phiên vắt qua
+(ghi CHƯA KIỂM / Phát hiện như đã nêu). → `/lam-viec BAN-THU-1 tiep` (/ra-soat → /soat-bao-mat → cổng).
+
