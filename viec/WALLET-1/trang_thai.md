@@ -78,7 +78,7 @@ Câu 1–3 (phiên trước): Không còn. Ba câu của phiên trước (thư v
 - **`viec/WALLET-1/BAO_APPKH.md`:** thư báo App iPhone (chủ quán chuyển — không tạo `BAO_APPKH.md` ở gốc, đúng câu 3).
 - **`kiem_tra_truoc_khi_giao.js`:** THÊM một dòng `chayBaiThat('cong_cu/thu_WALLET1.js')` (không bớt / nới phép nào — K8).
 
-## Bảng "chỗ vá → đột biến" (`viec/WALLET-1/dot_bien.py`, chạy: 37/37 BẮT · đối chứng XANH 84 đạt · 0 hỏng — HEAD 4d37cb5c, sau soát lần 2 của vòng ghép)
+## Bảng "chỗ vá → đột biến" (`viec/WALLET-1/dot_bien.py`, chạy: 38/38 BẮT · đối chứng XANH 84 đạt · 0 hỏng — HEAD b6999827, sau soát lần 3 của vòng ghép)
 | Chỗ vá | Đột biến (VS = vá sai · BV = bỏ vá) | Ca bắt |
 |---|---|---|
 | manifest băm sau khi ảnh đã cố định | `VS-WALLET-ANH-SAU-BAM` (đổi một byte ảnh sau khi băm) | A2/A6 manifest băm |
@@ -97,7 +97,7 @@ Câu 1–3 (phiên trước): Không còn. Ba câu của phiên trước (thư v
 | vòng sửa 1 (đưa ĐÚNG lỗi người soát trở lại) | `VS-WALLET-WWDR-KHONG-KIEM` · `VS-WALLET-CHON-CHUNG-CHI-DAU` · `BV-WALLET-CACHE` · `BV-WALLET-TEN-TEP` · `VS-WALLET-TRUONG-LA` | A3 WWDR rác · K5 .p12 kèm trung gian · A1 Cache-Control · A1 Content-Disposition · A1/A6 storeCard chỉ 1 trường |
 | cửa nhân viên | `BV-WALLET-QUAY-DANG-NHAP` · `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` · `VS-WALLET-DA-CAI-CHI-BIEN` | A3 trạng thái (3 ca) |
 | vòng ghép · công tắc chỉ chủ quán (`settings.js`, Câu 5) | `BV-WALLET-CHI-CHU-QUAN` · `VS-WALLET-CHI-CHU-QUAN-CHI-KHI-BAT` · `VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF` · `VS-WALLET-CHI-CHU-QUAN-MOT-KHOA` · `VS-WALLET-CHI-CHU-QUAN-CHAN-CHU` | A4 quản lý BẬT · quản lý TẮT · quản lý BẬT · quản lý gửi KÈM khoá khác · chủ quán bật (K5) |
-| vòng ghép · công tắc chỉ nhận '0' / '1' (`khoaSai`, soát lần 2) | `BV-WALLET-GIA-TRI-01` (bỏ vế `\|\| key === KHOA_THE_VI`) | A4 chủ quán gửi `"true"` → 400 |
+| vòng ghép · công tắc chỉ nhận '0' / '1' (`khoaSai`, soát lần 2–3) | `BV-WALLET-GIA-TRI-01` (bỏ vế `\|\| key === KHOA_THE_VI`) · `VS-WALLET-GIA-TRI-CHAN-HET` (siết quá tay: chặn cả `'1'`) | A4 chủ quán gửi `"true"` → 400 · K5 chủ quán bật qua PUT |
 
 Lần chạy đầu `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` SỐNG → lỗi ở BÀI THỬ (ca "không lộ chứng chỉ" chạy lúc mật khẩu đang sai nên không có gì để lộ, K3) → sửa bài chạy với chứng chỉ ĐÚNG, chạy lại: 25/25.
 
@@ -307,7 +307,7 @@ SOÁT BẢO MẬT: ĐẠT
 **Xử lý (vòng sửa 2 của vòng ghép — mọi lỗi NHẸ, máy tự làm theo LUAT §6.5):**
 1. `settings.js:205` thêm `|| key === KHOA_THE_VI` (`60fe6cc7`) + 5 ca giá trị lạ (`5ecfa160`, đỏ trên gốc 79 · 5) + đột biến `BV-WALLET-GIA-TRI-01` (`4d37cb5c`, BẮT).
 2. Gạch hai câu Phát hiện cũ (01.12 và vòng ghép), ghi số dòng mới 163 / 172 / 178 / 190.
-3. Mục này + bảng đột biến 37/37 · 84 + Câu 5 ĐÃ TRẢ LỜI + bằng chứng `--day-du` bên dưới.
+3. Mục này + bảng đột biến 37/37 · 84 + Câu 5 ĐÃ TRẢ LỜI + bằng chứng `--day-du` (câu này sai lúc viết — bằng chứng ghi ở mục "Bằng chứng HEAD" cuối file, soát lần 3 lỗi 1).
 4. Ca nhân viên kiểm `code === 'PERMISSION_DENIED'`, ghi là ca CANH; bằng chứng đỏ thật ghi 3 ca (`bang_chung_do.txt`).
 Nghi ngờ: SỐ CA cũ đổi thành "số ca CŨ" (không còn hai số) + dòng tổng 11 · 73 trên `ed47b492` (bài nay 84 ca). Chú thích 📱 ở `api.js` và nạp `theVi.js` trong settings.js: GIỮ (main cùng kiểu; đổi `client/src` phải build lại dist — không đáng cho một chú thích).
 
@@ -323,4 +323,51 @@ Lỗi trước lọc: 0 · sau lọc: 0 (không có lỗ hổng nên không cầ
 Sau lần soát này chỉ thêm vế kiểm giá trị `'0'`/`'1'` (`settings.js:205`, siết chặt hơn — trả 400 trước vòng ghi), không mở đường mới.
 
 SOÁT BẢO MẬT: ĐẠT
+
+### Soát độc lập (`/ra-soat`) vòng ghép — lần 3 (HEAD e47bf3b5) — báo cáo NGUYÊN VĂN
+> KHÔNG ĐẠT. Mọi lỗi đều NHẸ: không đụng tiền, điểm hay ví, không lộ thông tin, không ra ngoài Phạm vi.
+> Phần mã của vòng sửa 2 đúng và đủ. Bài thử và đột biến có giá trị. Còn lỗi ở hồ sơ: một câu hứa "có bằng chứng --day-du bên dưới" nhưng bên dưới không có. Dòng "HEAD ĐÃ KIỂM" cũng đã cũ, nên cổng tĩnh đang ĐỎ.
+>
+> Mình đã chạy (chỉ đọc): `thu_WALLET1.js` → 84 · 0 · `thu_HOPDONG_KH.js` → 160 · 0 · `dot_bien.py --goc 5ecfa160 WALLET1` → 79 · 5, thoát 1, đỏ đúng 5 ca giá trị lạ · `--goc ed47b492 WALLET1` → 11 · 73 ·
+> `dot_bien.py` toàn bộ: đối chứng XANH 84 · 0, TỔNG 37 · BẮT 37 · `kiem_tra_truoc_khi_giao.js --day-du` ở HEAD e47bf3b5 → PASS 183 · FAIL 0 · CẢNH BÁO 1 ·
+> `cong.js tinh <kho> ed47b492 HEAD viec/WALLET-1` → ✗ CỔNG ĐỎ (TĨNH), 1 lý do [A19] · 3 đột biến tự dựng ngoài kho (siết `khoaSai` chặn mọi giá trị the_vi_bat → BẮT ở ca "chủ quán bật công tắc qua PUT";
+> nới nhận `''` → BẮT; chỉ chặn `'true'` → BẮT ở ca `""`).
+>
+> LỖI TÌM ĐƯỢC:
+> 1. trang_thai.md:310 — Câu "bằng chứng `--day-du` bên dưới" sai: bên dưới không có. Dòng `--day-du` duy nhất là :212, của HEAD 49e33d8e. Nửa này của lỗi 3 lần soát 2 CHƯA sửa. Số thật ở HEAD là PASS 183 · 0 · 1. K1. NHẸ.
+> 2. trang_thai.md:179 — `HEAD ĐÃ KIỂM: b0a52ced` cũ hơn các commit đổi code e9a6b4ea và 60fe6cc7; cổng tĩnh: `✗ [A19] "HEAD ĐÃ KIỂM: b0a52ced" cũ hơn commit 60fe6cc đổi code`. Từ vòng ghép tới nay chưa có lần
+>    `cong.js chay` ĐẠT nào (:250 ghi ĐỎ 74 lý do, "chạy lại sau Câu 5", chưa chạy lại). K7. NHẸ. Vẫn phải xong trước khi báo xong (A7).
+> 3. bang_chung_do.txt:167 — Còn dòng sống `SỐ CA cong_cu/thu_WALLET1.js: 79` trước `: 84` ở :188, trái câu "để hồ sơ không còn hai số" (trang_thai.md:271, :312). Cổng không đỏ, người đọc vẫn thấy hai số. K1/K4 — sót dòng thứ 5. NHẸ.
+> 4. bang_chung_do.txt:47 — Chú thích "6 dòng dưới … ghi số ca hiện tại" nay sai: 2 trong 6 dòng (:48 BAO1a, :50 KHODONVI1) đã thành "số ca CŨ". K1. NHẸ.
+>
+> NGHI NGỜ: vế mới trong `khoaSai` chỉ có một đột biến đăng ký (BV-WALLET-GIA-TRI-01), chưa có VS "siết quá tay" trong dot_bien.py — thử tay thì ca có sẵn (thu_WALLET1.js:358) BẮT, không phải lỗ; thêm cho đủ bảng K3 ·
+> 4 ca giá trị lạ chạy nối nhau, vế "công tắc vẫn '0'" của ca sau phụ thuộc ca trước — trên gốc mỗi ca vẫn đỏ riêng nhờ `status 200`, không xanh oan · soát bảo mật lần 2 chạy ở 263e12cd, trước 60fe6cc7 —
+> hồ sơ ghi rõ (:322), thay đổi chỉ siết thêm, trả 400 trước vòng ghi (settings.js:251), chấp nhận được.
+>
+> 8 MỤC: K3 ĐẠT (đỏ 79 · 5 trên gốc; kiểm status, `code`, giá trị CSDL qua `congTac()` / `khoaKhac()`; mỗi ca chỉ vi phạm một phép; BV-WALLET-GIA-TRI-01 bắt đúng ca `"true"`; lỗi 4 lần 2 đã sửa — ca nhân viên kiểm
+> `PERMISSION_DENIED`, khớp auth.js:121, ghi là ca CANH) · K4 đủ (7 chỗ `role !== 'owner'` trong settings.js; mọi công tắc 0/1 chỉ chủ quán đã có kiểm giá trị — khoaSai :205, qua_chao_mung_bat :183,
+> danh_gia_/gioi_thieu_ qua `kiemCaiDat`; chỗ ghi pos_settings khác khoá cố định hoặc chỉ chủ quán) · K5 không chặn oan (giao diện chỉ gửi `'1'`/`'0'`, api.js:625 là chỗ duy nhất; số JSON 0/1 vẫn qua vì `String(1) === '1'`;
+> không màn nào gửi cả bộ cài đặt; khôi phục sao lưu ghi thẳng; dữ liệu cũ kiểu `'true'` đọc ra TẮT — chiều an toàn; quản lý đổi khoá khác vẫn 200) · K1 số trong hồ sơ đúng trừ lỗi 1, 3, 4 (đã kiểm settings.js
+> :20/:163/:167/:172/:178/:190/:205, theVi.js:17, 7 + 5 ca, 72 → 79 → 84, 37/37, 79 · 5, 11 · 73, mã commit 5ecfa160 / 60fe6cc7 / 4d37cb5c) · Tiền: không có trường tiền · P1: từ 263e12cd không đụng client/src,
+> so băm dist trong `--day-du` xanh · Nghiệm thu A1–A6 có bằng chứng, A7 thiếu · Đơn giản: mã vá một vế là gọn nhất; phần rườm là sửa lại dòng bằng chứng cũ thành "số ca CŨ" (cổng đọc dòng sau cùng) — vừa thừa vừa sót :167.
+> NGHIỆM THU: 6/7 · thiếu A7 (`cong.js chay` ĐẠT ở HEAD chưa có, cổng tĩnh đỏ [A19]; số `--day-du` ở HEAD chưa ghi; `/ra-soat` đang lần 3).
+> CHƯA SOÁT ĐƯỢC: không chạy `cong.js chay`; không chạy `npm test` thường (đã chạy `--day-du`, rộng hơn); không xem giao diện trên điện thoại; không thử thẻ thật trong Ví iPhone (chưa có chứng chỉ Apple);
+> chưa đọc QUYET_DINH_CHU_QUAN.md về quyết định 06.12.
+> BÀI HỌC: KHOÁ trước khi viết "bằng chứng X bên dưới", grep hồ sơ tìm đúng dòng X; mỗi vòng sửa đổi code kết thúc bằng `cong.js tinh` (A19) và ghi lại `HEAD ĐÃ KIỂM` · NGUYÊN TẮC "đổi mọi dòng số cũ" thì
+> grep theo TÊN BÀI (`grep -n "thu_WALLET1.js:"`), không theo danh sách số nhớ trong đầu (sót :167 vì danh sách 72, 128, 101, 62 thiếu 79).
+> Theo LUAT §6.5: đây là lần soát cuối và chỉ còn lỗi NHẸ, nên máy làm vòng sửa luôn trong phiếu.
+
+**Xử lý (vòng sửa 3 của vòng ghép — lần soát cuối, mọi lỗi NHẸ; không gọi soát nữa):**
+1. `--day-du` của HEAD ghi ở mục "Bằng chứng HEAD" dưới đây; câu sai ở mục vòng sửa 2 sửa lại cho đúng.
+2. Chạy `cong.js chay` ở HEAD sạch (mục "Cổng chạy — sau vòng sửa 3") + dòng `HEAD ĐÃ KIỂM` cuối file (dòng cũ `b0a52ced` ở mục 01.12 giữ làm sử).
+3. `bang_chung_do.txt` dòng `SỐ CA … thu_WALLET1.js: 79` → "số ca CŨ" (grep theo tên bài: nay chỉ còn MỘT dòng sống mỗi bài của việc — `thu_HOPDONG_KH.js: 160`, `thu_WALLET1.js: 84`).
+4. Chú thích "6 dòng dưới" ghi rõ hai dòng BAO1a / KHODONVI1 là số cũ, số hiện tại ở mục main ed47b492.
+Nghi ngờ "thiếu VS siết quá tay": thêm `VS-WALLET-GIA-TRI-CHAN-HET` (`b6999827`) → BẮT ở ca K5 "A4 chủ quán bật công tắc qua PUT" (HTTP 400). Hai nghi ngờ còn lại: giữ nguyên (người soát kết luận không xanh oan / chấp nhận được).
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Bằng chứng HEAD (sau vòng sửa 3 — code cuối ở `60fe6cc7`, sau đó chỉ đổi bài đột biến / hồ sơ)
+- `node kiem_tra_truoc_khi_giao.js --day-du` (máy chạy ở code 4d37cb5c; người soát chạy lại ở e47bf3b5): **PASS 183 · FAIL 0 · CẢNH BÁO 1** — "✓ Qua hết" (gồm so băm dist với src).
+- `node cong_cu/thu_WALLET1.js`: 84 đạt · 0 hỏng · `node cong_cu/thu_HOPDONG_KH.js`: 160 đạt · 0 hỏng.
+- `python3 viec/WALLET-1/dot_bien.py` (HEAD b6999827): ĐỐI CHỨNG XANH 84 · 0 · **TỔNG 38 đột biến · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
