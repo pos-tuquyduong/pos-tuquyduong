@@ -31,7 +31,8 @@
 - server/routes/orders.js
 - server/routes/refunds.js
 - server/routes/packages.js
-- server/routes/giftCard.js
+- server/routes/gift-card.js
+- server/routes/kh/giftCard.js
 - server/kho/duong.js
 - server/nang_cap/07*_*.js
 - server/database.js
