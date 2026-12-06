@@ -304,6 +304,11 @@ async function main() {
     const thC2 = async () => ((await goiGhi('GET', `/pos/gift-card/khach/${K1}`, undefined, tkNv1)).j.data || []).find((t) => t.id === C2.id);
     const truocLai = await thC2();
     k('A3 (soát 1) lệnh gift báo lỗi → "Đã xử lý hôm nay" và thẻ báo máy in lỗi', xuLyC2?.lenh === 'loi' && truocLai?.yeu_cau?.lenh === 'loi', JSON.stringify(xuLyC2) + ' / ' + JSON.stringify(truocLai?.yeu_cau));
+    // soát 2: lệnh lỗi của lượt duyệt HÔM TRƯỚC vẫn ở hộp tới khi có người xử lý (không lọc theo ngày)
+    await db.run('UPDATE pos_yeu_cau SET xu_ly_luc = ? WHERE id = ?', [new Date(Date.parse(getNow() + 'Z') - 86400000).toISOString().slice(0, 19), r2.j.yeu_cau?.id]);
+    const hopHqua = await goiGhi('GET', '/pos/viec/hop', undefined, tkQl);
+    k('A3 (soát 2) lệnh gift lỗi của lượt duyệt hôm qua vẫn hiện ở hộp', (hopHqua.j.da_xu_ly || []).some((y) => y.id === r2.j.yeu_cau?.id && y.lenh === 'loi'),
+      JSON.stringify((hopHqua.j.da_xu_ly || []).map((y) => [y.id, y.lenh])));
     const xinLai = await xin(C2.id, tkNv2, { ly_do_ma: 'may_in_loi' });
     k('[K5] (soát 1) lệnh lỗi → xin lại (Máy in lỗi) vẫn 200', la(xinLai, 200) && xinLai.j.yeu_cau?.trang_thai === 'cho', moTa(xinLai));
     await tuChoi(xinLai.j.yeu_cau?.id, tkQl, 'đã in tay');
@@ -367,6 +372,19 @@ async function main() {
     const s2 = await goiGhi('GET', `/pos/viec/so-in?gift_id=${C1.id}`, undefined, tkQl);
     k('[K5] chủ quán đứng ở quầy in thẳng "In lại (PIN)" vẫn 200; Q6: ghi thêm MỘT dòng sổ in "chủ quán in thẳng"', la(inThang, 200)
       && (s2.j.data || []).length === dong.length + 1 && (s2.j.data || []).some((x) => x.ly_do_ma === 'chu_in_thang' && x.nguoi_xu_ly === chu.username), moTa(inThang));
+    // soát 2 (K4 + K5): chủ quán in thẳng khi lượt đã duyệt còn lệnh CHỜ máy → lệnh đó bỏ (trạm không in tờ thứ hai mang mã), thẻ xin lại được
+    const rCho = await xin(C1.id, tkNv2);
+    const dCho = await duyet(rCho.j.yeu_cau?.id, tkQl, MK);
+    const lCho = (await lenhGift(C1.id)).pop();
+    const in2 = await goi('POST', '/pos/gift-card/in', { ids: [C1.id], phone: K1, pin: PIN }, tkChu);
+    const lSau = await db.queryOne('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [lCho?.id]);
+    const xinSau = await xin(C1.id, tkNv2);
+    k('A3 (soát 2) chủ quán in thẳng lúc lệnh duyệt còn chờ máy → lệnh đó bỏ, xin lại 200 (không 409 DANG_CHO_IN)', la(dCho, 200) && lCho?.trang_thai === 'cho'
+      && la(in2, 200) && lSau?.trang_thai === 'bo' && la(xinSau, 200), `${moTa(dCho)} · ${lCho?.trang_thai} → ${lSau?.trang_thai} · ${moTa(xinSau)}`);
+    const hopBo = await goiGhi('GET', '/pos/viec/hop', undefined, tkQl);
+    const xBo = (hopBo.j.da_xu_ly || []).find((y) => y.id === rCho.j.yeu_cau?.id);
+    k('A3 (soát 2) lệnh đã bỏ (có tờ khác thay) không báo "máy in lỗi" ở hộp', xBo && xBo.lenh === null, JSON.stringify(xBo));
+    await tuChoi(xinSau.j.yeu_cau?.id, tkQl, 'thử xong');
     const rl = await xin(CL.id, tkNv2);
     const hom = getNow().slice(0, 10);
     const ky = await goiGhi('GET', `/pos/viec/so-in?tu=${hom}&den=${hom}`, undefined, tkChu);
@@ -404,6 +422,12 @@ async function main() {
     k('A1 số vàng: soDo("/viec") = số việc; 0 → 0; Đơn App giữ như cũ', M.soDo?.('/viec', { viec: 3 }) === 3 && M.soDo?.('/viec', { viec: 0 }) === 0
       && M.soDo?.('/don-app', { donApp: 2 }) === 2);
     k('A1 Kho link cũ "?muc=viec" → /viec (Kho vẫn mở được)', M.duongKhoCu?.('viec') === '/viec?tab=hom-nay' && M.duongKhoCu?.('ton') === null);
+    // soát 2 (K4): nút Duyệt / số phiếu chờ ở Kho theo CÙNG Cài đặt việc với hộp (dò mã nguồn — màn không chạy được trong bài, ghi CHƯA KIỂM giao diện)
+    const bo = (f) => fs.readFileSync(path.join(SRC, 'pages', 'Kho', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+    const kx = bo('index.jsx'), xp = bo('XemPhieu.jsx');
+    k('A4 (soát 2) Kho: quản lý duyệt phiếu chỉ khi Cài đặt việc "Phiếu kho" = Quản lý hoặc chủ quán (nút Duyệt + số phiếu chờ)',
+      /viecApi\.caiDat\(\)[\s\S]{0,120}phieu_kho\?\.ai_duyet !== 'chu'/.test(kx) && /if \(!duyetDuoc\) \{ setChoDuyet\(\[\]\)/.test(kx)
+      && /duyetDuoc=\{duyetDuoc\}/.test(kx) && /'cho_duyet' && quanLy && duyetDuoc && p\.nguoi_tao/.test(xp));
     const hn = await goi('POST', '/pos/kho/viec/hom-nay', {}, tkNv1);
     k('[K5] Việc hôm nay của nhân viên (KHO-GON-1) vẫn chạy', la(hn, 200) && Array.isArray(hn.j.viec), moTa(hn));
   });
