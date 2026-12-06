@@ -27,3 +27,14 @@
 
 ## Câu hỏi
 Xem `ke_hoach.md` mục "Cần chủ quán quyết" (Q1–Q5) — phiếu dặn CHỜ DUYỆT KẾ HOẠCH, máy dừng ở đây.
+
+## Duyệt kế hoạch (chủ quán duyệt tab ⑥ câu 3 lúc 06.12.2026 13:32 — chat POS bàn 47 ghi)
+- **Q1 = đồng ý nhưng KHÔNG làm trong việc này:** phần logo (A4: quầy thu nhỏ bằng canvas + máy chủ chặn > 40 KB) đã do **LOGO-TAI-1** làm xong (nhánh viec/LOGO-TAI-1,
+  cổng ĐẠT, chat gộp trước). Bỏ A4 khỏi kế hoạch — chỉ còn "không lời gọi nào chờ mãi". Nếu kế hoạch có chỗ đụng `InvoiceSettings.jsx` / `logoCache.js` / `settings.js`
+  vì logo: để nguyên, chat ghép LOGO-TAI-1 lúc gộp.
+- **Q2 = đồng ý** (commit quá hạn xử như mất mạng hôm nay, không đọc lại kiểm; không đổi luật tiền).
+- **Q3 = đồng ý** con số: đọc 10 s/lần, 18 s cả câu · ghi 15 s · khởi động 120 s · quầy 20 s · tải lên 60 s · sao lưu 5 phút. Mỗi số một hằng có tên.
+- **Q4 = đã xử lý:** chat đã ghép main (174d1320, có LOGO-CHO-1 #153 và TRAM-KHOA-1 #159) vào nhánh — commit 806925d. Máy `git pull --ff-only` lúc mở phiên.
+- **Q5 = đồng ý để sau:** chỉ chữa nhóm d + màn vụ 05.12; 12 màn nhóm c ghi Phát hiện.
+→ `/lam-viec HAN-CHO-1 tiep` (Opus). Hạn gộp 20:00 T2 07.
+
