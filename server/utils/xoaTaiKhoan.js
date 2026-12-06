@@ -4,8 +4,10 @@
  *   địa chỉ / ngày sinh / email / mật khẩu / PIN / mã QR / ghi chú cá nhân xoá trắng; mã đăng nhập + lượt thử của P xoá. Số tiền, điểm, ngày giờ,
  *   mã đơn KHÔNG đổi. Bản chép `_sao_luu_<NNN>_<bảng>` của bước nâng cấp (mọi bảng ở trên, kể cả câu riêng: giao, màn khách, mã đăng nhập) cũng được
  *   ẩn danh (cột nào còn).
- * - Thứ sẽ MẤT (không hoàn): số dư ví → MỘT dòng sổ ví `xoa_tai_khoan` = −số dư (qua ghiVi); điểm còn hạn → dòng `expire` mỗi nhóm hạn (tổng
- *   luôn 0, kể cả sau khi nhóm khác hết hạn); voucher chưa dùng → `huy`; gói trả trước còn → kết thúc (ketThucGoi); thẻ hạng còn hạn → thu hồi.
+ * - Thứ sẽ MẤT (không hoàn): số dư ví (tiền nạp + thưởng nạp + quà chào mừng còn hạn — quà đã hết hạn chốt dòng `qua_het_han` TRƯỚC) → MỘT dòng sổ
+ *   ví `xoa_tai_khoan` = −số dư, đủ ba ngăn (qua ghiVi); điểm còn hạn → dòng `expire` mỗi nhóm hạn (tổng luôn 0, kể cả sau khi nhóm khác hết hạn);
+ *   voucher chưa dùng → `huy`; phiếu quà hiện vật chưa nhận → `huy`, quà về kho (không hoàn điểm); gói trả trước còn → kết thúc (ketThucGoi); thẻ
+ *   hạng còn hạn → thu hồi.
  * - Tất cả trong MỘT giao dịch; chặn B1 (đơn / phiên / chuyến giao / yêu cầu hoàn đang làm, ví gia đình) viết NGAY trong câu đổi pos_customers
  *   (changes = 0 → rollback). Tăng phien_so trong cùng câu → mọi token App của khách 401 (middleware/khachAuth.js).
  * - Nhật ký pos_xoa_tai_khoan (bước 046) chỉ giữ id + số đã bỏ — KHÔNG SĐT / tên. Khôi phục sao lưu cũ → chayLaiAnDanh (backup.js).
@@ -14,7 +16,7 @@
 const { query, queryOne, beginTransaction } = require('../database');
 const { getNow, isValidPhone } = require('./helpers');
 const { BALANCE_SQL } = require('./diemKhach');   // MỘT vị từ "điểm còn hạn" với /diem
-const { ghiVi } = require('../routes/wallets');
+const { ghiVi, chotQuaHetHan } = require('../routes/wallets');
 const { hanCacHang } = require('./membershipStatus');
 const { DK_GOI_CON_DUNG, ketThucGoi } = require('../routes/packages');
 const { ghiDongThe } = require('../routes/membership');
@@ -29,7 +31,7 @@ const tenAnDanh = (id) => `Khách đã xoá #${id}`;
 
 // Cột cá nhân của pos_customers xoá trắng (NULL). pin_sai NOT NULL → 0 ở câu riêng.
 const COT_XOA_KHACH = ['notes', 'relationship', 'qr_code', 'pin_code', 'email', 'password', 'address', 'xung_ho', 'ngay_sinh', 'mat_khau_bam',
-  'pin_khoa_den', 'discount_note', 'requested_product', 'sx_group_name', 'sx_product'];
+  'pin_khoa_den', 'discount_note', 'requested_product', 'sx_group_name', 'sx_product', 'gioi_tinh', 'ma_gioi_thieu'];   // HO-SO-2 · GIOI-THIEU-1 (mã cũ không mời được nữa)
 
 // Bảng ánh xạ — MỘT câu UPDATE mỗi bảng cho dòng có SĐT = P ở một cột `sdt`. `sdt[0]` là cột "của khách": ten / xoa / rong / json chỉ đổi khi cột
 // này = P (dòng mà P chỉ là ví mẹ thì tên là của con — giữ). json: [cột, [[đường, giá trị]]] — 'TEN' = tên ẩn danh; json_replace không tạo khoá thiếu.
@@ -53,6 +55,9 @@ const BANG_AN_DANH = [
   { bang: 'pos_don_app', sdt: ['phone'], json: ['than', [['$.giao.dia_chi', '']]] },
   { bang: 'pos_ngay_sinh_sua', sdt: ['phone'], xoa: ['cu', 'ly_do'], rong: ['moi'] },
   { bang: 'pos_nhat_ky_pin', sdt: ['phone'] },
+  { bang: 'pos_doi_qua', sdt: ['customer_phone'] },   // DOI-DIEM-1 phiếu đổi quà (dòng hoan_qua cùng SĐT với phiếu — bất biến B5)
+  { bang: 'pos_gioi_thieu', sdt: ['duoc_moi', 'nguoi_moi'] },   // GIOI-THIEU-1: khách là người được mời / người mời
+  { bang: 'pos_gift_card', sdt: ['mua_sdt', 'nhap_sdt'] },   // QUA-TANG-1: người mua / người nhập — trạng thái thẻ KHÔNG đổi (## Câu hỏi Q12)
 ];
 // Chữ tự do có thể chứa SĐT (ghi chú, nhật ký, thân JSON, sự kiện ngân hàng — chủ quán Q8: chỉ thay SĐT, giữ phần còn lại) — REPLACE(P → K) dòng có P.
 const CHU_TU_DO = {
@@ -61,9 +66,10 @@ const CHU_TU_DO = {
   pos_damage_logs: ['reason_note'], pos_phien_thanh_toan: ['than', 'noi_dung'], pos_don_app: ['than'], pos_nhat_ky_pin: ['ly_do'],
   pos_promotions: ['applicable_customers'], pos_discount_codes: ['notes'], pos_sync_logs: ['details'], pos_order_log: ['noi_dung', 'chi_tiet'],
   pos_payos_su_kien: ['du_lieu'], pos_hoan_tien_mat: ['ly_do'], pos_doi_soat_ghi: ['ghi_chu'], pos_export_logs: ['notes'],
+  pos_gift_card: ['huy_ly_do'],
 };
 // Bảng có câu riêng trong anDanh (không theo khuôn trên) — kể vào đây để khôi phục biết trang nào mang dữ liệu khách.
-const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu'];
+const BANG_RIENG = ['pos_customers', 'pos_giao_chuyen', 'pos_giao_bao_phi', 'pos_man_khach_quay', 'pos_kh_ma_dang_nhap', 'pos_kh_lan_thu', 'pos_khach_hoa_don'];
 const BANG_CO_KHACH = new Set([...BANG_AN_DANH.map((b) => b.bang), ...Object.keys(CHU_TU_DO), ...BANG_RIENG]);
 
 // ── B1: MỘT vị từ "còn việc đang làm" + MỘT vị từ "ví gia đình" cho xem trước, chặn trước và câu ghi (đếm; 0 = không chặn) ──
@@ -164,9 +170,9 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
     'order_id IN (SELECT id FROM pos_orders WHERE customer_phone = ?) OR sdt_nhan = ?', [k, p]);
   await xoaTrang('pos_giao_bao_phi', { dia_chi: "''", lat: 'NULL', lng: 'NULL' }, 'khach_id = ? OR order_id IN (SELECT id FROM pos_orders WHERE customer_phone = ?)', [id, k]);
   await xoaTrang('pos_man_khach_quay', { hien: 'NULL' }, 'hien IS NOT NULL AND phien_id IN (SELECT id FROM pos_phien_thanh_toan WHERE phone = ? OR phone_me = ?)', [k, k]);
-  // Mã đăng nhập + lượt thử: xoá ở bảng thật (không phải sổ); bản chép chỉ đổi SĐT.
-  for (const bang of ['pos_kh_ma_dang_nhap', 'pos_kh_lan_thu']) {
-    for (const ten of dich(bang)) await tx.run(ten === bang ? `DELETE FROM ${ten} WHERE sdt = ?` : `UPDATE ${ten} SET sdt = ? WHERE sdt = ?`, ten === bang ? [p] : [k, p]);
+  // Mã đăng nhập + lượt thử + thông tin xuất hoá đơn (HO-SO-2 — hồ sơ, cột NOT NULL): xoá ở bảng thật (không phải sổ); bản chép chỉ đổi SĐT.
+  for (const [bang, sdt] of [['pos_kh_ma_dang_nhap', 'sdt'], ['pos_kh_lan_thu', 'sdt'], ['pos_khach_hoa_don', 'phone']]) {
+    for (const ten of dich(bang)) await tx.run(ten === bang ? `DELETE FROM ${ten} WHERE ${sdt} = ?` : `UPDATE ${ten} SET ${sdt} = ? WHERE ${sdt} = ?`, ten === bang ? [p] : [k, p]);
   }
 }
 
@@ -174,10 +180,14 @@ async function anDanh(tx, id, p, { chiBang = null, datKhach = false, phienSo = 0
 async function boGiaTri(tx, id, now) {
   const k = khoaAnDanh(id);
   const ra = { so_du_bo: 0, diem_bo: 0, so_voucher: 0, so_goi: 0, gia_tri_goi: 0, so_the: 0 };
-  const w = await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [k]);
+  // VI-QUA-1: quà đã hết hạn mà sổ chưa ghi → dòng qua_het_han TRƯỚC (ghiVi tự chốt ở đầu — đọc số dư sau chốt, khỏi trừ quá tay); dòng xoá mang ĐỦ
+  // ba ngăn (tiền nạp, thưởng, quà) — ghiVi tự chia thì khoản trừ khác 'purchase' không lấy vào quà (wallets.js khoaQua) → ngăn quà kẹt lại.
+  await chotQuaHetHan(tx, k, now);
+  const w = await tx.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [k]);
   if (Number(w?.balance || 0) > 0) {
     ra.so_du_bo = Number(w.balance);
-    await ghiVi(tx, { phone: k, ten: tenAnDanh(id), loai: 'xoa_tai_khoan', soTien: -ra.so_du_bo, cachTra: null, ghiChu: LY_DO, nguoi: NGUOI, luc: now });
+    await ghiVi(tx, { phone: k, ten: tenAnDanh(id), loai: 'xoa_tai_khoan', soTien: -ra.so_du_bo, thuong: -Number(w.thuong || 0), qua: -Number(w.qua || 0),
+      cachTra: null, ghiChu: LY_DO, nguoi: NGUOI, luc: now });
   }
   // Điểm: mỗi nhóm hạn còn sống một dòng −Σ nhóm, CÙNG hạn → tổng bằng 0 ở mọi thời điểm sau (nhóm âm → dòng dương).
   const conHan = '(expires_at IS NULL OR expires_at > ?)';   // cùng vế của BALANCE_SQL (câu nhóm theo hạn không dùng lại được câu tổng)
@@ -186,6 +196,14 @@ async function boGiaTri(tx, id, now) {
     SELECT ?, 'expire', -SUM(points), NULL, expires_at, ?, ?, ? FROM pos_point_transactions WHERE customer_phone = ? AND ${conHan}
     GROUP BY expires_at HAVING SUM(points) <> 0`, [k, LY_DO, NGUOI, now, k, now]);
   ra.so_voucher = (await tx.run("UPDATE pos_voucher_grants SET status = 'huy' WHERE customer_phone = ? AND status = 'available'", [k])).changes;
+  // DOI-DIEM-1: phiếu quà hiện vật chưa nhận MẤT như voucher (đếm cùng so_voucher) — 'huy' chặn cả giao quà lẫn hoàn điểm khi đọc (doiQua.js chỉ xét
+  // 'chua_nhan'); quà chưa trao về kho như khi hoàn (DOI-DIEM-1 Q3).
+  for (const d of await tx.query("SELECT id, reward_id FROM pos_doi_qua WHERE customer_phone = ? AND loai = 'hien_vat' AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL", [k])) {
+    if ((await tx.run("UPDATE pos_doi_qua SET trang_thai = 'huy' WHERE id = ? AND trang_thai = 'chua_nhan' AND hoan_luc IS NULL", [d.id])).changes) {
+      await tx.run('UPDATE pos_reward_catalog SET con = con + 1 WHERE id = ? AND con IS NOT NULL', [d.reward_id]);
+      ra.so_voucher++;
+    }
+  }
   for (const cp of await tx.query(`SELECT * FROM pos_customer_packages WHERE customer_phone = ? AND ${DK_GOI_CON_DUNG()}`, [k])) {
     const tien = await soTienHoanGoi(tx, cp);
     const ghi = `${cp.notes ? cp.notes + '\n' : ''}Kết thúc gói (không hoàn): ${LY_DO} — ${NGUOI} ${now} (đã lấy ${cp.delivered_qty}/${cp.total_qty})`;
@@ -231,7 +249,7 @@ async function xoaTaiKhoan(kh) {
  *      khi file CHỈ có trang Khách hàng (xét TRƯỚC mọi return sớm);
  *  (2) file mang trang dữ liệu khách khác (đăng ký, mã đăng nhập, khuyến mãi…) mà trang Khách hàng THIẾU, hoặc thiếu dòng của một khách đã xoá mà LÚC CHỤP đã
  *      tồn tại (id ≤ id lớn nhất của trang) và dòng XOA-<id> còn trong bảng. Khách tạo SAU ngày chụp (id lớn hơn) không chặn: file không có dòng khách của họ.
- *  CÒN LỖ (CHƯA KIỂM, chờ chủ quán — trang_thai ## Câu hỏi Q10): đăng ký chờ duyệt / mã đăng nhập App có TRƯỚC khi tạo khách có thể nằm trong file.
+ *  CÒN LỖ (chủ quán Q10 = a, 02.12: chấp nhận ca hiếm): đăng ký chờ duyệt / mã đăng nhập App có TRƯỚC khi tạo khách có thể nằm trong file.
  *  → { bang: các bảng bị chặn, ly_do: 'id_hong' | 'thieu_khach' } | null. */
 async function thieuTrangKhach(bangKhoiPhuc, idsKhach = new Set()) {
   const coTrangKhach = bangKhoiPhuc.includes('pos_customers');

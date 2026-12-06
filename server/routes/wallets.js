@@ -384,4 +384,5 @@ module.exports.ghiHoan = ghiHoan;
 module.exports.dangGiu = dangGiu;
 module.exports.khaDungVi = khaDungVi;
 module.exports.chotQuaHetHanVi = chotQuaHetHanVi;
+module.exports.chotQuaHetHan = chotQuaHetHan;   // XOA-TK-1: chốt quà hết hạn trong giao dịch xoá tài khoản TRƯỚC khi đọc số dư bỏ
 module.exports.LOAI_TINH_VAO_VI = LOAI_TINH_VAO_VI;   // NAP-1: sổ sách "quán đang giữ hộ" (doiSoat.js soSach) cộng đúng danh sách này

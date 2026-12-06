@@ -66,8 +66,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 
 ### Ghi chú v37 — khách tự xoá tài khoản (XOA-TK-1, Apple 5.1.1 — chủ quán 29.11 6a · 01.12 "1a 2a 3a")
 - Công tắc "Cho khách tự xoá tài khoản trên App" (Cài đặt POS › App khách hàng, chỉ chủ quán) mặc định BẬT. Đang tắt → CẢ HAI cửa 404 `KHONG_TIM_THAY` — App ẩn nút.
-- `GET /toi/truoc-khi-xoa` — mọi thứ sẽ MẤT nếu xoá (chỉ đọc). `so_du_vi` = đúng số `/toi.so_du_vi` (gồm thưởng nạp; quà chào mừng khi QUA-1 có);
-  `qua_chao_mung`: `{ so_tien, het_han } | null` — hôm nay luôn `null` (QUA-1 chưa làm); `diem` = `/diem.points`; `voucher_chua_dung` = SỐ voucher còn dùng được
+- `GET /toi/truoc-khi-xoa` — mọi thứ sẽ MẤT nếu xoá (chỉ đọc). `so_du_vi` = đúng số `/toi.so_du_vi` (gồm thưởng nạp và quà chào mừng còn hạn);
+  `qua_chao_mung`: `{ so_tien, het_han } | null` = đúng `/toi.khach.qua_chao_mung` (v32 — phần quà NẰM TRONG `so_du_vi`, App không cộng thêm); `diem` = `/diem.points`; `voucher_chua_dung` = SỐ voucher còn dùng được
   (= số dòng `/voucher`); `the` = hạng cao nhất còn hạn `{ hang_ten, het_han }` (`het_han` null = không thời hạn) hoặc `null`; `goi_tra_truoc_con[]`
   = gói trả trước còn dùng `{ ten, con_lai }` (`con_lai` = số lượt còn lấy; mảng rỗng khi không có); `don_dang_lam` = số việc chưa xong (phiên thanh toán
   đang chờ, đơn App đã trả mà quán chưa xong, chuyến giao chưa kết thúc, yêu cầu hoàn đang chờ duyệt); `chan`: `null` | `"CON_DON_DANG_LAM"` | `"TK_GIA_DINH"`
@@ -78,7 +78,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   `MA_HET_HAN`, `QUA_NHIEU_LAN`). Còn việc đang làm → 409 `CON_DON_DANG_LAM`; đang là chủ ví gia đình hoặc đang dùng ví người khác → 409 `TK_GIA_DINH`
   (gỡ ở quầy trước) — hai mã này kiểm TRƯỚC mật khẩu / mã (không tốn lượt). SĐT luôn lấy từ token — `sdt` / `id` trong thân bị bỏ qua.
 - Xoá xong: mọi token cũ của khách → 401 `KH_TOKEN_SAI` (gọi hai lần cùng lúc: một lần 200, lần kia 401) → App xoá dữ liệu trên máy, về màn đầu.
-  Số dư ví (gồm thưởng nạp), điểm, voucher chưa dùng, gói trả trước còn lại, thẻ hạng còn hạn: MẤT, không hoàn. Đơn / sổ giữ ẩn danh cho đối soát.
+  Số dư ví (gồm thưởng nạp và quà chào mừng), điểm, voucher chưa dùng, phiếu quà hiện vật chưa nhận, gói trả trước còn lại, thẻ hạng còn hạn: MẤT, không hoàn. Đơn / sổ giữ ẩn danh cho đối soát.
   SĐT đó đăng ký lại (`/dang-nhap/xin-ma` → `xac-minh`) = KHÁCH MỚI: số dư 0, không thấy đơn / ví / điểm / voucher cũ (ngoại lệ quyết định 01.11).
   Bản sao lưu cũ (Drive) còn dữ liệu tối đa 12 tháng; quán khôi phục bản cũ thì máy chủ tự ẩn danh lại khách đã xoá.
 
