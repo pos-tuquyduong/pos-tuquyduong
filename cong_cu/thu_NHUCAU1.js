@@ -79,7 +79,7 @@ async function chayMan(tep, tenXuat = 'default') {
     react: 'module.exports = globalThis.__NC.R;', 'react/jsx-runtime': 'module.exports = globalThis.__NC.R;' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
   const kq = await esbuild.build({
-    stdin: { contents: tenXuat === 'default' ? `export { default } from ${js(tep)};` : `export { ${tenXuat} as default } from ${js(tep)};`, resolveDir: GOC, loader: 'js' },
+    stdin: { contents: `${tenXuat === 'default' ? `export { default } from ${js(tep)};` : `export { ${tenXuat} as default } from ${js(tep)};`} export * from ${js(tep)};`, resolveDir: GOC, loader: 'js' },
     bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
     plugins: [{ name: 'vo', setup(b) {
       b.onResolve({ filter: /.*/ }, (a) => (khop(a.path) ? { path: khop(a.path), namespace: 'vo' } : undefined));
@@ -90,7 +90,7 @@ async function chayMan(tep, tenXuat = 'default') {
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
   const C = mo.exports.default;
   const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
-  return async (props, tra) => {
+  return Object.assign(async (props, tra) => {
     H.s = []; H.fx = [];
     Object.assign(globalThis.__NC, { goi: [], bao: [], tra });
     const ve = () => { H.i = 0; const c = C(props); for (const fn of H.fx.splice(0)) fn(); return c; };
@@ -102,7 +102,7 @@ async function chayMan(tep, tenXuat = 'default') {
     const chu = (e) => { const ra = []; const d = (x) => { if (typeof x === 'string' || typeof x === 'number') ra.push(String(x)); else if (Array.isArray(x)) x.forEach(d); else if (x && x.props) d(x.props.children); }; d(e); return ra.join(''); };
     const trong = (e, f) => duyet(e.props.children, f);
     return { tim, viec, bam, chu, trong, goi: () => globalThis.__NC.goi, bao: () => globalThis.__NC.bao };
-  };
+  }, { xuat: mo.exports });
 }
 
 async function main() {
@@ -224,6 +224,9 @@ async function main() {
     const truocL8 = (await nhatKy('nhu_cau')).length;
     const r5 = await luuDs('chu', await dsHienTai());
     k('L8 gửi lại đúng danh sách đang có → 200, không thêm dòng nhật ký', la(r5, 200) && (await nhatKy('nhu_cau')).length === truocL8, `${mt(r5)} ${truocL8}`);
+    const r6 = await luuDs('chu', (await dsHienTai()).map((x) => (x.ma === 'tinh_tao' ? { ...x, ten: '  Tỉnh táo  ' } : x)));
+    const tt = (await dsCsdl()).find((r) => r.ma === 'tinh_tao');
+    k('A2a5 tên gửi có dấu cách đầu / cuối → lưu tên ĐÃ cắt "Tỉnh táo", không thêm dòng nhật ký', la(r6, 200) && tt?.ten === 'Tỉnh táo' && (await nhatKy('nhu_cau')).length === truocL8, `${mt(r6)} ${js(tt && tt.ten)}`);
   });
 
   muc('[A1c] PUT /thong-tin (Kho › Giá bán › Nhập) kiểm mã theo BẢNG');
@@ -495,6 +498,13 @@ async function main() {
     k('A2i3 "Tải ảnh của bạn" → thu nhỏ rồi gửi ĐÚNG MỘT ảnh cho đúng mã, dòng đổi sang ảnh mới', ga.length === 1 && ga[0][1] === 'ngu_ngon' && ga[0][2]?.type === 'image/webp'
       && M.trong(d1, (e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.anh === '/api/pos/products/nhu-cau/anh/ngu_ngon/def').length === 1, js(ga));
     k('A2i4 tải ảnh xong → bỏ bản nhớ nhu cầu (ⓘ quầy thấy ảnh mới)', quen() === 2, String(quen()));
+    await M.bam(M.viec('doi-anh')[2]);
+    const bo = M.viec('bo-anh');
+    if (bo[0]) await M.bam(bo[0]);
+    const xa = M.goi().filter((g) => g[0] === 'nhuCau.xoaAnh');
+    const d2 = M.tim((e) => e.props['data-dong-nc'] === 'am_bung')[0];
+    k('A2i5 "Bỏ ảnh riêng" → gọi máy chủ xoá ảnh ĐÚNG mã, dòng về biểu tượng, bỏ bản nhớ', bo.length === 1 && xa.length === 1 && xa[0][1] === 'am_bung' && quen() === 3
+      && !!d2 && M.trong(d2, (e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.anh === null).length === 1, js(xa));
   });
 
   await chay('Màn xoá', async () => {
@@ -509,6 +519,14 @@ async function main() {
     const x = M.goi().filter((g) => g[0] === 'nhuCau.xoa');
     k('A2j3 xác nhận → ĐÚNG một DELETE đúng mã, dòng biến mất', x.length === 1 && x[0][1] === 'ngu_ngon' && !M.tim((e) => e.props['data-dong-nc'] === 'ngu_ngon').length, js(x));
     k('A2j4 xoá xong → bỏ bản nhớ nhu cầu', M.goi().filter((g) => g[0] === 'quenNhuCau').length === 1);
+    const A = await (await chayMan(tepMan))({}, traMan(false));
+    await A.bam(A.viec('xoa')[0]); await A.bam(A.viec('an-thay-xoa')[0]);
+    k('A2j6 "Ẩn thay vì xoá" → dòng đó thành ẩn (nút "Hiện"), hộp hỏi đóng, KHÔNG gọi DELETE', /Hiện/.test(A.chu(A.viec('an-hien')[0])) && !A.viec('hoi-xoa').length
+      && !A.goi().some((g) => g[0] === 'nhuCau.xoa'), `${A.chu(A.viec('an-hien')[0])} · ${js(A.goi())}`);
+    await A.bam(A.viec('them')[0]);
+    await A.bam(A.viec('xoa')[3]);
+    k('A2j7 xoá dòng MỚI chưa lưu → dòng biến mất ngay, không hộp hỏi, KHÔNG gọi DELETE', A.tim((e) => e.props['data-dong-nc'] !== undefined).length === 3 && !A.viec('hoi-xoa').length
+      && !A.goi().some((g) => g[0] === 'nhuCau.xoa'), js(A.goi()));
     // Đang tick dở thì xoá một nhu cầu: tick dở của mã đó bị dọn, món mất mã đó → Lưu KHÔNG gửi mã đã xoá (không 400, không mất tick dở).
     const T = await (await chayMan(tepMan))({}, traMan(false));
     const o = (id, ma) => T.viec('o-tick', (e) => e.props['data-mon-id'] === id && e.props['data-ma'] === ma)[0];
@@ -528,12 +546,12 @@ async function main() {
     const thuTu = hang().map((e) => e.props['data-mon']);
     k('A3e món tắt bán nằm SAU mọi món đang bán và mờ', thuTu[thuTu.length - 1] === 4 && /\bmo\b/.test(hang()[thuTu.length - 1].props.className || '') && !/\bmo\b/.test(hang()[0].props.className || ''), js(thuTu));
     const cot = M.tim((e) => e.props['data-cot'] !== undefined);
-    k('A3e2 đầu cột đúng thứ tự, có biểu tượng nhỏ + tên', bang(cot.map((e) => e.props['data-cot']), ['ngu_ngon', 'dep_da', 'am_bung'])
+    k('A3e6 đầu cột đúng thứ tự, có biểu tượng nhỏ + tên', bang(cot.map((e) => e.props['data-cot']), ['ngu_ngon', 'dep_da', 'am_bung'])
       && cot.every((e) => M.trong(e, (x) => typeof x.type === 'function' && x.type.name === 'BieuTuongNhuCau').length === 1) &&/Ngủ ngon/.test(M.chu(cot[0])), js(cot.map((e) => M.chu(e))));
     k('A3e5 cột của nhu cầu ĐANG ẨN mờ (lớp nc-an), cột đang hiện không', bang(cot.map((e) => /\bnc-an\b/.test(e.props.className || '')), [false, false, true]), js(cot.map((e) => e.props.className)));
     const quyO = [...doc(path.join(CLIENT, 'index.css')).matchAll(/\.nc-o \{([^}]*)\}/g)].map((x) => x[1]);
     k('A3i3 ô tick cao 40 px (máy tính: height, điện thoại: min-height) — phiếu A3', quyO.length === 2 && /(^|[^-])height: 40px/.test(quyO[0]) && /min-height: 40px/.test(quyO[1]), js(quyO));
-    k('A3e3 không có cột / chữ thể chất trong bảng', !M.tim((e) => e.props['data-cot'] !== undefined && /th[ểe] ch[ấa]t/i.test(M.chu(e))).length && !/Thể chất/.test(M.chu({ props: { children: hang() } })));
+    k('A3e7 không có cột / chữ thể chất trong bảng', !M.tim((e) => e.props['data-cot'] !== undefined && /th[ểe] ch[ấa]t/i.test(M.chu(e))).length && !/Thể chất/.test(M.chu({ props: { children: hang() } })));
     const o = (id, ma) => M.viec('o-tick', (e) => e.props['data-mon-id'] === id && e.props['data-ma'] === ma)[0];
     k('A3d chưa bấm gì: không chấm vàng, không nút Lưu', !M.tim((e) => e.props['data-cham-vang'] !== undefined).length && !M.viec('luu-bang').length);
     await M.bam(o(2, 'dep_da'));
@@ -561,6 +579,28 @@ async function main() {
     await L.bam(L.viec('o-tick', (e) => e.props['data-mon-id'] === 2 && e.props['data-ma'] === 'dep_da')[0]);
     await L.bam(L.viec('luu-bang')[0]);
     k('A3d7 máy chủ trả lỗi → báo lỗi rõ, chấm vàng CÒN (không mất thay đổi)', L.bao().some((b) => b[0] === 'loi') && L.tim((e) => e.props['data-cham-vang'] === 2).length === 1, js(L.bao()));
+  });
+
+  await chay('Màn đang lưu', async () => {
+    if (!coMan) return;
+    let xong = null;
+    const tra = traMan(false);
+    const M = await (await chayMan(tepMan))({}, async (ten, ...a) => (ten === 'nhuCau.luuBang' || ten === 'nhuCau.luu' ? new Promise((ok) => { xong = () => ok(tra(ten, ...a)); }) : tra(ten, ...a)));
+    const sua = () => ['o-tick', 'ten', 'an-hien', 'len', 'xuong', 'xoa', 'them', 'doi-anh'].map((v) => [v, M.viec(v)]);
+    const khoa = () => sua().every(([, ds]) => ds.length > 0 && ds.every((e) => e.props.disabled === true));
+    const mo = () => sua().filter(([v]) => v !== 'len' && v !== 'xuong').every(([, ds]) => ds.every((e) => !e.props.disabled));
+    await M.bam(M.viec('o-tick', (e) => e.props['data-mon-id'] === 2 && e.props['data-ma'] === 'dep_da')[0]);
+    const cho1 = M.viec('luu-bang')[0].props.onClick({});
+    await cho();
+    k('A3d8 Lưu bảng tick ĐANG chờ máy chủ → mọi ô tick / ô tên / Ẩn / ↑↓ / Xoá / Thêm / ảnh KHOÁ (tick thêm lúc này sẽ mất im lặng)', khoa(),
+      js(sua().map(([v, ds]) => [v, ds.map((e) => !!e.props.disabled)])));
+    xong(); await cho1; await cho();
+    k('A3d9 lưu xong → các ô mở lại', mo(), js(sua().map(([v, ds]) => [v, ds.map((e) => !!e.props.disabled)])));
+    await M.bam(M.viec('an-hien')[0]);
+    const cho2 = M.viec('luu-ds')[0].props.onClick({});
+    await cho();
+    k('A2h11 Lưu danh sách ĐANG chờ → các ô sửa cũng KHOÁ (gõ tên lúc này sẽ bị ghi đè)', khoa(), js(sua().map(([v, ds]) => [v, ds.map((e) => !!e.props.disabled)])));
+    xong(); await cho2; await cho();
   });
 
   await chay('Màn App khách hàng', async () => {
@@ -612,6 +652,20 @@ async function main() {
     k('A3j2 bấm ⓘ → dòng "Nhu cầu" hiện TÊN từ máy chủ (gồm nhu cầu đang ẩn), bỏ mã không còn trong bảng', !!dong && dong.props.noiDung === 'Ngủ ngon · Ấm bụng', dong && js(dong.props.noiDung));
     await M.bam(M.tim((e) => e.props.role === 'button' && /Thông tin/.test(e.props['aria-label'] || ''))[0]);
     k('A3j3 bấm ⓘ lần hai → KHÔNG đọc lại máy chủ (một yêu cầu cho cả trang)', M.goi().filter((g) => g[0] === 'nhuCau.doc').length === 1, js(M.goi()));
+    const nutI = () => M.tim((e) => e.props.role === 'button' && /Thông tin/.test(e.props['aria-label'] || ''))[0];
+    N.xuat.quenNhuCau();
+    await M.bam(nutI());
+    k('A3j4 quenNhuCau() THẬT (Cài đặt vừa đổi) → bấm ⓘ lại thì đọc lại máy chủ', M.goi().filter((g) => g[0] === 'nhuCau.doc').length === 2, js(M.goi()));
+    // Lần đọc hỏng không được nhớ: bấm lại phải đọc lại.
+    N.xuat.quenNhuCau();
+    let lan = 0;
+    const L = await N({ mon }, async (ten, ...a) => { if (ten === 'nhuCau.doc' && ++lan === 1) throw new Error('mất mạng'); return traMan(false)(ten, ...a); });
+    const nutL = () => L.tim((e) => e.props.role === 'button' && /Thông tin/.test(e.props['aria-label'] || ''))[0];
+    imLang(); await L.bam(nutL()); noiLai();
+    await L.bam(nutL());
+    const dL = L.tim((e) => typeof e.type === 'function' && e.type.name === 'DongThongTin' && e.props.ten === 'Nhu cầu')[0];
+    k('A3j5 lần đọc đầu hỏng mạng → KHÔNG nhớ lỗi: bấm ⓘ lại đọc lại, hiện đúng tên', L.goi().filter((g) => g[0] === 'nhuCau.doc').length === 2 && !!dL && dL.props.noiDung === 'Ngủ ngon · Ấm bụng',
+      `${js(L.goi())} ${dL && js(dL.props.noiDung)}`);
   });
 
   muc('[Sao lưu] Hai bảng mới trong BACKUP_TABLES (ảnh ≤ 23 KB vừa ô Excel)');
