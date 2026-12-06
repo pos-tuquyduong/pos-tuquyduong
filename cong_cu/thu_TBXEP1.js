@@ -163,6 +163,14 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     await sach_(); K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới', toi: '/don-app' }); return K.layThe()[0]?.toi === '/don-app' || JSON.stringify(K.layThe());
   });
 
+  await thu('B12 bấm thẻ (moThe): thẻ có `toi` → gọi navigate đúng đường dẫn VÀ thẻ mất (thẻ đơn App đứng tới khi bấm); thẻ không `toi` → chỉ mất, không navigate; dòng 🔔 (moToi) chỉ navigate', async () => {
+    await sach_(); const goi = []; const nav = (p) => goi.push(p);
+    const a = K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới HD9', toi: '/don-app' }); const b = K.baoGoc({ loai: 'viec', tieuDe: 'Việc mới' });
+    K.moThe(K.layThe().find((t) => t.id === a), nav); const sauA = JSON.stringify([goi, K.layThe().map((t) => t.id)]);
+    K.moThe(K.layThe().find((t) => t.id === b), nav); K.moToi({ toi: '/giao-hang' }, nav); K.moToi({}, nav);
+    return (sauA === JSON.stringify([['/don-app'], [b]]) && K.layThe().length === 0 && JSON.stringify(goi) === '["/don-app","/giao-hang"]') || `${sauA} ${JSON.stringify(goi)}`;
+  });
+
   muc('C · dải trên cùng — tối đa MỘT + "(+n lỗi khác)" (A1.1)');
   await thu('C1 chưa đăng ký (rỗng) → mặc định HIỆN, không "+n" (K5: bài cũ vẽ thanh một mình)', async () => {
     await sach_(); const r = K.chonDai(K.layDai(), 'x'); return (r.hien === true && r.them === 0) || JSON.stringify(r);
@@ -191,6 +199,12 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
   await thu('C8 đăng ký lại cùng mức không đổi tham chiếu (tránh vòng vẽ lại vô tận)', async () => {
     await sach_(); K.datDai('a', 3); const t = K.layDai(); K.datDai('a', 3); return K.layDai() === t || 'đổi tham chiếu';
   });
+  await thu('C10 dangKyDai (việc DaiTren làm trong useEffect): đăng ký vào kho; hàm trả về GỠ đúng dải đó (dải trạm in hết lỗi thì dải Ahamove hiện lại)', async () => {
+    await sach_(); const goTram = K.dangKyDai('in', 3); K.dangKyDai('aha', 2);
+    const co = K.layDai().ds.map((d) => d.id).join(',');
+    const aAn = K.chonDai(K.layDai(), 'aha').hien; goTram();
+    return (co === 'in,aha' && aAn === false && K.layDai().ds.map((d) => d.id).join(',') === 'aha' && K.chonDai(K.layDai(), 'aha').hien === true) || `${co}/${aAn}/${JSON.stringify(K.layDai().ds)}`;
+  });
   await thu('C9 mất mạng: nhiều nguồn — chỉ hết khi MỌI nguồn hết', async () => {
     await sach_(); K.datMang('offline', true); K.datMang('loi_hoi', true); const a = K.layMang(); K.datMang('offline', false); const b = K.layMang(); K.datMang('loi_hoi', false);
     return (a === true && b === true && K.layMang() === false) || `${a}/${b}/${K.layMang()}`;
@@ -216,6 +230,15 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     await sach_(); K.baoGoc({ loai: 'ship', tieuDe: 'a' }); K.danhDauDaXem(); K.baoGoc({ loai: 'ship', tieuDe: 'b' });
     const luu = dong.size > 0; K.napLichSu();
     return (luu && JSON.stringify(ten(K.layLichSu())) === '["b","a"]' && K.soChuaXem() === 1) || JSON.stringify([luu, ten(K.layLichSu()), K.soChuaXem()]);
+  });
+  await thu('D10 tải lại trang (bộ đếm id về 0, sổ nạp lại mang id cũ) rồi ghi thêm → MỌI id dòng sổ khác nhau (key React không trùng)', async () => {
+    await sach_();
+    const p = K.baoGoc({ loai: 'viec', tieuDe: 'thăm dò' });   // id đang đếm tới đâu (bộ đếm dùng chung)
+    // sổ "của phiên trước" mang đúng những id mà bộ đếm của phiên mới sẽ cấp lại (p+1 … p+6): chưa đặt lại bộ đếm thì sẽ trùng
+    dong.set('thong_bao_lich_su', JSON.stringify({ ngay: '2026-12-06', ds: [1, 2, 3, 4, 5, 6].map((i) => ({ id: p + i, gio: '10:00', xem: false, toi: '', lyDo: '', loai: 'ship', tieuDe: 'cũ' + i })) }));
+    K.napLichSu(); K.baoGoc({ loai: 'viec', tieuDe: 'mới 1' }); K.baoGoc({ loai: 'viec', tieuDe: 'mới 2' });
+    const ids = K.layLichSu().map((x) => x.id);
+    return (ids.length === 8 && new Set(ids).size === 8) || JSON.stringify(ids);
   });
   await thu('D6 sang ngày VN khác thì sổ về rỗng — 23:59:59 VN (16:59:59Z) còn, 00:00:00 VN (17:00:00Z) rỗng; UTC cùng ngày 06/12 cả hai', async () => {
     await sach_(); K.datDongHo(NGAY_VN_6('2026-12-06T16:30:00Z')); K.baoGoc({ loai: 'ship', tieuDe: 'Đêm' });
@@ -345,6 +368,8 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
   k('G14b Bán hàng điện thoại: Layout gắn lớp o-ban-hang theo đường "/", CSS hạ chuông xuống dưới hàng chip bằng --chuong-top; thẻ góc đo dải qua --cao-dai',
     /location\.pathname === '\/' \? 'app-layout o-ban-hang'/.test(lay) && /\.o-ban-hang\s*\{\s*--chuong-top:/.test(css) && /--cao-dai/.test(lay) && /var\(--cao-dai/.test(css)
     && /@media \(max-width: 768px\)[\s\S]*\.thong-bao-giua\s*\{\s*bottom: calc\(var\(--chua-duoi\) \+ 64px/.test(css));   // 64 = thanh "Xem giỏ" 48 + 16: báo thao tác nằm TRÊN thanh giỏ
+  k('G12b ThongBao.jsx nối đúng hàm đã thử: DaiTren dùng dangKyDai trong useEffect; bấm thẻ → moThe; bấm dòng 🔔 → moToi (hành vi chạy thật ở B12 / C10 — đây chỉ khoá phần dây nối)',
+    /useEffect\(\(\) => dangKyDai\(id, nang\), \[id, nang\]\)/.test(tb) && /moThe\(t, navigate\)/.test(tb) && /moToi\(x, navigate\)/.test(tb) && !/navigate\(t\.toi\)|navigate\(x\.toi\)/.test(tb));
   k('G15 không fetch trần / alert( trong các tệp mới đổi', ![lay, noi, tram, aha, tb, SX('utils', 'shipBao.js'), SX('utils', 'donAppDai.js')].some((s) => /(^|[^.\w])(fetch|alert)\(/.test(s)));
   k('G16 kiem_tra_truoc_khi_giao.js chạy bài này', /chayBaiThat\('cong_cu\/thu_TBXEP1\.js'\)/.test(DOC('kiem_tra_truoc_khi_giao.js')));
 
