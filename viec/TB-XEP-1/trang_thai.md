@@ -8,10 +8,20 @@
   - `4814f7f PHA-CHE-GON-1: chat ban 46 soat lan cuoi, HEAD DA KIEM fcabcf6c`
 - Có commit `PHIEU: TB-XEP-1` (đứng đầu). Cây sạch.
 
+### Lượt `tiep` (06.12.2026) — đối chiếu lại (bước 1.4)
+- Nhánh `viec/TB-XEP-1` · HEAD = FETCH_HEAD = `81756151` (cây sạch lúc mở; chủ quán trả lời Q1/Q2 ở commit này; trước đó `bb4e408`). Kho từng là bản nông → `git fetch --unshallow` một lần (không đổi file).
+- `git log --oneline -3` lúc mở lượt này:
+  - `81756151 TB-XEP-1: chat ban 47 tra loi Q1 (chuong o thanh trai / nut noi dien thoai), Q2 dong y, bo yeu cau Hoan tac`
+  - `b97792a7 TB-XEP-1: ke hoach + cau hoi Q1 (cho dat 🔔) — dung cho chu quan tra loi`
+  - `bb4e4081 PHIEU: TB-XEP-1 — chat ban 47 (chu quan duyet mau tab 7 luc 06.12 11:27)`
+- Stop hook của môi trường lúc đầu báo "bộ kiểm đỏ" (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1): nguyên nhân là kho nông thiếu commit `cbbb809`; sau unshallow bộ kiểm xanh, không sửa bộ kiểm nào (K8).
+
 ## Tiến độ
-- [x] Bước 1 đối chiếu · [x] Bước 2 đọc code · [x] Bước 3 viết `ke_hoach.md`
-- [ ] Bước 4 trở đi: **DỪNG ở `## Câu hỏi` dưới đây** — chưa viết bài thử, chưa sửa code. Chưa có dòng code nào của việc này.
-- Agent phụ soát kế hoạch (bước 3): CHƯA chạy — kế hoạch còn phụ thuộc câu trả lời Q1, chạy sau khi chủ quán trả lời (soát một kế hoạch sắp đổi là tốn thừa).
+- [x] Bước 1 đối chiếu · [x] Bước 2 đọc code · [x] Bước 3 `ke_hoach.md` · [x] Q1/Q2 chủ quán đã trả lời (xem "Trả lời chat")
+- [x] Bước 4 bài thử `cong_cu/thu_TBXEP1.js` (73 ca) đỏ trên gốc 6 đạt · 67 hỏng → `bang_chung_do.txt` · `dot_bien.py` 45 đột biến
+- [x] Bước 5–6 code + `npm test` (PASS 174 · FAIL 0) + build + `--day-du` (PASS 178 · FAIL 0)
+- [ ] Bước 7 commit từng file (xong 5 commit code/test) · [ ] Bước 8 `/ra-soat` · [ ] Bước 9 push · [ ] Bước 10–11 báo cáo + `cong.js chay`
+- Agent phụ soát kế hoạch (bước 3): bỏ qua — việc thường, kế hoạch đã chốt theo trả lời chủ quán; việc soát độc lập làm ở bước 8 trên CODE thật.
 
 ## Câu hỏi
 
