@@ -309,6 +309,12 @@ async function main() {
     const hopHqua = await goiGhi('GET', '/pos/viec/hop', undefined, tkQl);
     k('A3 (soát 2) lệnh gift lỗi của lượt duyệt hôm qua vẫn hiện ở hộp', (hopHqua.j.da_xu_ly || []).some((y) => y.id === r2.j.yeu_cau?.id && y.lenh === 'loi'),
       JSON.stringify((hopHqua.j.da_xu_ly || []).map((y) => [y.id, y.lenh])));
+    // soát 3: thẻ không còn in được (huỷ / nhập / hết hạn) → không ai xử lý được lệnh lỗi đó → thôi hiện (không thành dòng đỏ vĩnh viễn)
+    await db.run('UPDATE pos_gift_card SET huy_luc = ? WHERE id = ?', [getNow(), C2.id]);
+    const hopHuy = await goiGhi('GET', '/pos/viec/hop', undefined, tkQl);
+    await db.run('UPDATE pos_gift_card SET huy_luc = NULL WHERE id = ?', [C2.id]);
+    k('A3 (soát 3) thẻ đã huỷ → lệnh lỗi hôm qua của nó thôi hiện ở hộp', la(hopHuy, 200) && !(hopHuy.j.da_xu_ly || []).some((y) => y.id === r2.j.yeu_cau?.id),
+      JSON.stringify((hopHuy.j.da_xu_ly || []).map((y) => [y.id, y.lenh])));
     const xinLai = await xin(C2.id, tkNv2, { ly_do_ma: 'may_in_loi' });
     k('[K5] (soát 1) lệnh lỗi → xin lại (Máy in lỗi) vẫn 200', la(xinLai, 200) && xinLai.j.yeu_cau?.trang_thai === 'cho', moTa(xinLai));
     await tuChoi(xinLai.j.yeu_cau?.id, tkQl, 'đã in tay');
@@ -376,7 +382,19 @@ async function main() {
     const rCho = await xin(C1.id, tkNv2);
     const dCho = await duyet(rCho.j.yeu_cau?.id, tkQl, MK);
     const lCho = (await lenhGift(C1.id)).pop();
+    // soát 3 — mỗi vế của câu bỏ lệnh một ca: lệnh LỖI cũ của C1 cũng bỏ; lệnh gift chờ của thẻ KHÁC (C4) và lệnh tem chờ trùng số to_so giữ nguyên
+    const lLoi = (await lenhGift(C1.id))[0];
+    await db.run("UPDATE pos_lenh_in SET trang_thai = 'loi', ma_loi = 'HET_GIAY' WHERE id = ?", [lLoi?.id]);
+    await db.run("INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (?, 'gift', ?, 1, 99, 1, 'duyet', 'cho', ?, 'thu')",
+      [don1.oid, C4.id, getNow()]);
+    await db.run("INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, trang_thai, tao_luc, tao_boi) VALUES (?, 'tem', ?, 1, 99, 0, 'quay', 'cho', ?, 'thu')",
+      [don1.oid, C1.id, getNow()]);
+    const khac = async () => (await db.query("SELECT loai, trang_thai FROM pos_lenh_in WHERE tao_boi = 'thu' ORDER BY id")).map((l) => `${l.loai}:${l.trang_thai}`).join(',');
     const in2 = await goi('POST', '/pos/gift-card/in', { ids: [C1.id], phone: K1, pin: PIN }, tkChu);
+    const loiSau = await db.queryOne('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [lLoi?.id]), khacSau = await khac();
+    await db.run("DELETE FROM pos_lenh_in WHERE tao_boi = 'thu'");
+    k('A3 (soát 3) in thẳng thẻ C1: lệnh LỖI cũ của C1 cũng bỏ; lệnh gift chờ của thẻ khác + lệnh tem trùng số giữ nguyên', la(in2, 200) && loiSau?.trang_thai === 'bo'
+      && khacSau === 'gift:cho,tem:cho', `${loiSau?.trang_thai} · ${khacSau}`);
     const lSau = await db.queryOne('SELECT trang_thai FROM pos_lenh_in WHERE id = ?', [lCho?.id]);
     const xinSau = await xin(C1.id, tkNv2);
     k('A3 (soát 2) chủ quán in thẳng lúc lệnh duyệt còn chờ máy → lệnh đó bỏ, xin lại 200 (không 409 DANG_CHO_IN)', la(dCho, 200) && lCho?.trang_thai === 'cho'
