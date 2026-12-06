@@ -12,7 +12,8 @@ Lệnh: python3 viec/DT-LUI-1/dot_bien.py --cay-goc b12f869   ·   python3 viec/
    ✗ B1b luật phủ 320 · 390 · 480 · 768 px   ✗ B2 còn `.input { font-size: 0.85rem }` · `.select { font-size: 0.85rem }` trong khối điện thoại
    ✗ B5 3 ô nhập fontSize nội dòng < 16 px (Orders.jsx · Settings.jsx) chưa có luật !important bao
    ✗ D bài chưa nối vào kiem_tra_truoc_khi_giao.js
-   TỔNG: 17 đạt · 29 hỏng
+   ✗ A2 (5 màn): MỌI nút có den đúng (vòng sửa 1 — thêm sau soát: den sai làm nút ← thành nút chết sau khi tải lại)
+   TỔNG: 17 đạt · 34 hỏng
 == CÂY GỐC b12f869 · cong_cu/thu_GIAODIEN5.js: thoát 1   (bài CŨ sửa: A1j đổi sang dạng navigate(quyetDinhLui(duongTruoc, den, veTruoc)); A2h bỏ Đơn App · Quản lý · Báo cáo khỏi danh sách "không có NutLui" — chủ quán duyệt ở phiếu A2)
    ✗ A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) …
    80 đạt · 1 hỏng
@@ -23,6 +24,6 @@ Lệnh: python3 viec/DT-LUI-1/dot_bien.py --cay-goc b12f869   ·   python3 viec/
 Kiểm ngược luật 6.9: bản GỐC của thu_GIAODIEN5 (b12f869) chạy trên code MỚI → ĐỎ (✗ A1j · ✗ A2h; 79 đạt · 2 hỏng) = bài SỬA THƯỜNG (hành vi chủ quán đã duyệt đổi),
 KHÔNG phải "Bài thử cũ sửa". Bản mới đỏ trên gốc (A1j) và xanh trên code mới (81 đạt · 0 hỏng).
 
-SỐ CA cong_cu/thu_DTLUI1.js: 46
+SỐ CA cong_cu/thu_DTLUI1.js: 51
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
 SỐ CA cong_cu/thu_HUONGDANPHA1.js: 80

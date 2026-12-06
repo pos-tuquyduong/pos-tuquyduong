@@ -35,11 +35,12 @@ Popup / hộp thoại trong màn: KHÔNG rà từng cái (CHƯA KIỂM — xem b
 - `chiDienThoai` (Kho · Quản lý · Đơn App): máy tính / bảng > 768 px đã có thanh trái → ← ẩn (CSS `.nut-lui.nut-lui-dt`), "giữ nguyên như hôm nay". Trạm in + `/reports` không có lối ở thanh trái → ← mọi cỡ.
 - Chống phóng: một luật `input, select, textarea, .input, .select, .form-input { font-size: 16px !important }` trong `@media (max-width: 768px)` `index.css`. `!important` có chủ ý: 3 ô nhập NGOÀI Phạm vi còn `fontSize` nội dòng nhỏ (`Orders.jsx:536` `:539` 0.95rem (dòng `style=` của thẻ mở ở 534 / 538), `Settings.jsx:884` 0.8rem — K4) + `.login-field input` 0.95rem; style nội dòng chỉ thua `!important`. Không đụng viewport (giữ `maximum-scale=5.0`, phóng tay được).
 
-## Chỗ vá → đột biến (`python3 viec/DT-LUI-1/dot_bien.py` → 30/30 BẮT · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh 46 đạt · 0 hỏng)
+## Chỗ vá → đột biến (`python3 viec/DT-LUI-1/dot_bien.py` → 36/36 BẮT · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh 51 đạt · 0 hỏng)
 | Chỗ vá | Đột biến (tên NGUYÊN) | Ca bắt |
 |---|---|---|
 | `Kho/index.jsx` NutLui | `BV-BO-NUTLUI-KHO` · `VS-NUTLUI-KHO-DEN-DICH-CUNG` · `VS-NUTLUI-KHO-HIEN-O-MAY-TINH` | A2 Kho |
 | `QuanLy.jsx` NutLui | `BV-BO-NUTLUI-QUAN-LY` | A2 Quản lý |
+| `den` của nút ← ở 5 màn mới (vòng sửa 1) | `VS-NUTLUI-KHO-DEN-CHINH-MAN-KHO` · `VS-NUTLUI-QUAN-LY-DEN-CHINH-MAN-QUAN-LY` · `VS-NUTLUI-DON-APP-DEN-CHINH-MAN-DON-APP` · `VS-NUTLUI-TRAM-IN-DEN-CHINH-MAN-TRAM-IN` · `VS-NUTLUI-TRAM-IN-CHUA-BAT-DEN-SAI` · `VS-NUTLUI-BAO-CAO-DEN-CHINH-MAN-BAO-CAO` | A2 (den) |
 | `DonApp.jsx` NutLui | `BV-BO-NUTLUI-DON-APP` | A2 Đơn App |
 | `TramIn/index.jsx` hai nhánh | `BV-BO-NUTLUI-TRAM-IN-BINH-THUONG` · `BV-BO-NUTLUI-TRAM-IN-CHUA-BAT` · `VS-NUTLUI-TRAM-IN-CHI-DIEN-THOAI` | A2d · A2 Trạm in |
 | `Reports.jsx` chỉ ở `/reports` | `BV-BO-NUTLUI-BAO-CAO` · `VS-NUTLUI-BAO-CAO-LUON-HIEN-O-HOM-NAY` | A2 Báo cáo · A2e |
