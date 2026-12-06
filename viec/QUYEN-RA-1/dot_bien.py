@@ -192,8 +192,11 @@ def chay_cay_goc(sha, bai):
     ra = sach(((r.stdout or '') + (r.stderr or '')).strip())
     dong = [l.strip() for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l.lower() or 'Cannot find module' in l]
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode} · {so_ca(ra)} ca in ra')
-    for l in dong[:60 if '--het' in sys.argv else 8]: print('   ' + l[:200])
-    if len(dong) > 8 and '--het' not in sys.argv: print(f'   … (+{len(dong) - 8} dòng)')
+    tran = 60 if '--het' in sys.argv else 8
+    for l in dong[:tran]: print('   ' + l[:200])
+    if len(dong) > tran: print(f'   … (+{len(dong) - tran} dòng)')
+    tong = [l for l in dong if 'đạt ·' in l]   # dòng TỔNG luôn in (vòng 4: đúng 60 dòng ✗ → TỔNG bị cắt mất)
+    if tong and tong[-1] not in dong[:tran]: print('   ' + tong[-1][:200])
   except subprocess.TimeoutExpired:
     print(f'== CÂY GỐC {sha} · {bai}: QUÁ GIỜ 300 s')
   finally:

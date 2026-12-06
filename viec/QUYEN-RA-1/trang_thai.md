@@ -22,9 +22,27 @@
 
 ## Câu hỏi
 Ở `ke_hoach.md` mục 7 (Q1–Q6). Q4 xin thêm 7 file client vào `## Phạm vi` của phiếu.
+- (Q1–Q6 chủ quán đã trả lời — mục Duyệt kế hoạch.)
+- **A7 của cổng (chờ chủ quán / chat, máy không sửa phiếu):** `node tu_chay/cong.js tinh . 3848f804^ HEAD viec/QUYEN-RA-1` báo
+  `✗ [A7] viec/QUYEN-RA-1/phieu.md / viec/QUYEN-RA-1/bien_ban_soat.json đổi ở commit 51e7090 … — chỉ commit "PHIEU: QUYEN-RA-1" của chủ quán được sửa phiếu`.
+  Commit 51e7090f ("QUYEN-RA-1: chu quan duyet ke hoach Q1-Q6 + khoa logo hoa don (chat ban 47), Pham vi them 7 file") do chat ghi lời duyệt + Phạm vi vào
+  phiếu nhưng đặt tiêu đề không mở đầu "PHIEU: QUYEN-RA-1". Máy không sửa lịch sử / phiếu. Đề xuất: chat thêm một commit "PHIEU: QUYEN-RA-1 …" (hoặc chủ quán
+  xác nhận ngoại lệ) rồi chạy lại cổng.
 
 ## Phát hiện
 Ở `ke_hoach.md` mục 8 (gồm đề xuất luật A9).
+- P1 · `components/ViKhach.jsx` (ngoài Phạm vi) còn đọc `view_customer_balance` — ô đã bỏ (Q2 b), dòng CSDL giữ; giá trị trên Turso CHƯA kiểm: = 0 thì
+  ẩn cả khung Ví với quản lý. Kiểm: `SELECT role, allowed FROM pos_permissions WHERE permission='view_customer_balance'`. Sửa ở việc sau.
+- P2 · Chú thích còn tên quyền cũ (ngoài Phạm vi): `server/kho/mon.js:8`, `:245`, `server/kho/cachPha.js:4` ghi "manage_settings" (đã là sua_mon_gia);
+  `components/HoSoKhach.jsx:3`. K1 — sửa khi chạm tới.
+- P3 · `packages.js:196` GET có lệnh ghi — cảnh báo cũ của bộ kiểm, có trước việc này.
+- P4 · `/reports` gác ba khoá (view_reports · sua_khach · refund_package): người chỉ có sua_khach / refund_package vào được màn, thẻ khác báo 403 —
+  đúng máy chủ nhưng nên ẩn thẻ theo khoá (Reports.jsx ngoài Phạm vi).
+- P5 · `Customers.jsx`: ô hồ sơ vẫn gõ được khi không có sua_khach (nút Lưu ẩn) — nên khoá ô cho rõ.
+- P6 · Mô tả loại (b) soát lần 3 "không bắt sửa": cancel_order (huỷ đơn giao cần quản lý / chủ quán), sua_khach (mở /reports thẻ Gói), manage_settings
+  (ô "Mẫu khách mới" ở MauVoucher lưu ngay khi chọn), nd_* (bốn ô cùng một mô tả), view_reports (ghi đối soát), manage_products (hai nghĩa).
+- P7 · `/in/bo-cai` và nhóm 6c (ke_hoach §6) — để việc sau theo Q3; XOA-MON-1 khi gộp đổi `duocXoa` sang `sua_mon_gia` (mục Duyệt kế hoạch Q4).
+- P8 · A9 — câu luật "thêm quyền = thêm vào danhSachQuyen.js" cho luật xây app §4 (ke_hoach §8), chat ghi sổ.
 
 ## Duyệt kế hoạch (06.12.2026 15:55 — chủ quán duyệt qua chat POS bàn 47)
 - **Bảng rà A1: ĐẠT.** Kế hoạch ĐẠT, làm theo các đề xuất của máy:
@@ -559,3 +577,120 @@ Kiểm sau vòng 4: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1 · `--day-du` (
 Tên đột biến thêm ở vòng 4 (cổng A17): VS-MO-TA-HANG · VS-MO-TA-LECH · VS-MO-TA-NAP · VS-MO-TA-KM · BV-COT-LOI · BV-MAU-LOI · BV-LUU-LOI.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật (`/soat-bao-mat`, subagent general-purpose chỉ đọc, 06.12.2026) — chép nguyên văn
+
+Mốc `3848f804^` → HEAD. Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
+
+# Không có lỗ hổng
+
+Mình không tìm thấy lỗ hổng bảo mật nào do nhánh `viec/QUYEN-RA-1` thêm vào (mốc `3848f804^` → HEAD). Không có phát hiện nào đạt ngưỡng tin cậy ≥ 7/10.
+
+## Đã đọc
+- Toàn bộ diff máy chủ (`bxcrto3zz.txt`): `server/kho/duong.js`, `server/kho/duongThe.js`, `server/nang_cap/069_tach_quyen.js`, `server/routes/{customers-v2,loyalty,packages,products,settings,users}.js`, `server/utils/danhSachQuyen.js`. Theo `git diff --stat`, chỉ có các tệp máy chủ này đổi.
+- `server/middleware/auth.js:101-125`: `checkPermission`. Vai 'owner' luôn qua (dòng 107). Vai khác cần dòng `pos_permissions` có `allowed` bằng 1; không có dòng thì bị chặn 403 (dòng 118).
+- `server/database.js:70-79`: bảng `pos_permissions` có `UNIQUE(role, permission)`.
+- `server/database.js:1050-1113`: hạt giống quyền. Hạt giống không có `manage_settings`, `sua_khach` hay `sua_mon_gia`.
+- `server/routes/users.js:169-248`: GET và PUT `/permissions`.
+- `server/routes/loyalty.js:118-153`: GET và PUT `/tich-diem`.
+- grep `manage_settings|manage_users|sua_khach|sua_mon_gia|pos_permissions` trên toàn `server/`.
+- Diff `client/src`: không có `dangerouslySetInnerHTML`, `innerHTML`, `eval` hay `fetch(` mới. `App.jsx`, `QuanLy/menu.js` và `Kho/index.jsx` chỉ gác ở màn quầy, nên theo tiền lệ 8 không tính là lỗ hổng.
+
+## Trả lời 4 điểm cần soát
+
+**(1) Bước 069 không cấp quyền rộng hơn cũ.**
+- Câu lệnh ở `069_tach_quyen.js:17-18` là `INSERT OR IGNORE … SELECT role, ?, allowed, ? FROM pos_permissions WHERE permission = ?`. Nó chép đúng giá trị `allowed` của từng vai. Vai không có dòng quyền cũ thì không sinh dòng mới, và vẫn bị cấm như trước.
+- Kho đã có sẵn dòng khoá mới: nhờ khoá `UNIQUE(role, permission)`, lệnh IGNORE giữ nguyên dòng đó. Dòng như vậy chỉ có thể do chủ quán tạo qua PUT `/permissions/:role` (chỉ chủ quán ghi được, `users.js:211`), hoặc do lần chạy trước của chính bước 069. Cả hai trường hợp đều là lựa chọn hợp lệ, không phải leo thang quyền.
+- Chạy lại bước 069 không đè giá trị và không sinh dòng trùng.
+
+**(2) Không đường nào mất cổng hay bị nới quyền ngoài phần chủ quán đã duyệt.**
+- Mọi chỗ đổi trong `customers-v2.js` (3 chỗ), `packages.js` (3), `products.js` (14), `kho/duong.js:178` và `kho/duongThe.js:50` đều đổi 1-đổi-1 sang khoá mới. Khoá mới có giá trị chép từ khoá cũ, nên ai được làm gì vẫn như trước.
+- GET `/loyalty/tich-diem` chuyển sang `manage_promotions`, đúng như chủ quán đã duyệt. Đường này chỉ trả `id`, tên và cờ `tich_diem` (`loyalty.js:130-132`): không có giá, không có giá vốn.
+- POST/DELETE `/settings/logo` thêm `checkPermission('manage_settings')` trước `upload.single`, nên cổng chỉ hẹp lại. Phép kiểm vai owner/manager cũ trong thân hàm vẫn còn.
+- Các đường khác dùng `manage_settings` hay `manage_users` (`customers.js:445`, `product-groups.js:44`, `signup-codes.js`, `man-khach.js`, `quang-cao.js`, `am-thanh.js`, `users.js`) không đổi.
+
+**(3) `users.js` không lộ thêm và không cho sửa thêm gì.**
+- GET `/permissions` vẫn cần `manage_permissions`. Thứ thêm vào chỉ là chữ tĩnh lấy từ `danhSachQuyen.js` (`ten`, `mo_ta`, `nhom`), không có dữ liệu bí mật.
+- PUT `/permissions/:role` không đổi, và vẫn chỉ chủ quán ghi được (`users.js:211`).
+
+**(4) Không lộ dữ liệu khách hay giá vốn.** Các đường đổi khoá giữ nguyên thân xử lý. Chỉ có tên quyền trong middleware đổi.
+
+## Ghi chú, không phải lỗ hổng
+Một số chú thích còn ghi tên quyền cũ dù code đã đổi sang `sua_mon_gia`: `server/kho/mon.js:8` và `:245`, `server/kho/cachPha.js:4` vẫn ghi "manage_settings". Đây là chú thích lệch, khuôn K1. Không ảnh hưởng bảo mật.
+
+(Hết nguyên văn. Ghi chú của người soát về chú thích lệch → `## Phát hiện` mục P2; `kho/mon.js`, `kho/cachPha.js` ngoài Phạm vi nên không sửa.)
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo 7 mục
+
+```
+VIỆC:        QUYEN-RA-1 — Ra quyền theo yêu cầu chủ quán: một nguồn danh sách quyền, bảng "Ai được làm gì" tiếng Việt, tách quyền hai nghĩa, nút khớp máy chủ
+ĐÃ SỬA:      server/utils/danhSachQuyen.js (MỚI, 26 ô · 9 nhóm · dòng "chỉ chủ quán") — một nguồn quyền;
+             server/nang_cap/069_tach_quyen.js:17 (MỚI) — INSERT OR IGNORE chép giá trị manage_users → sua_khach, manage_settings → sua_mon_gia theo TỪNG vai;
+             server/routes/users.js:169 — GET /permissions dựng từ danh sách (tên, mô tả, nhóm);
+             customers-v2.js × 3, packages.js × 3 → sua_khach; products.js × 14, kho/duong.js:178, kho/duongThe.js:50 → sua_mon_gia (22 chỗ, 1-đổi-1);
+             loyalty.js:126 GET /tich-diem → manage_promotions (Q5); settings.js:245, :299 POST/DELETE /logo + checkPermission('manage_settings') (khoá logo);
+             client: Settings.jsx (bảng 9 nhóm, tên vai tiếng Việt, dòng chữ "cần thêm quyền Cài đặt quán"), App.jsx:71,92 (CanQuyen nhiều khoá, /reports),
+             QuanLy/menu.js, CaiDat/theCaiDat.js, NhomGiaBan.jsx:21, MauVoucher.jsx, GiaoHang.jsx, AppKhachHang.jsx, Customers.jsx, Orders.jsx,
+             Kho/DanhSachMon, DinhMuc, SanPham, ToppingMon, index.jsx — nút gác đúng khoá máy chủ; client/dist build lại (index-Bhl1ATsk.js).
+BÀI THỬ:     cong_cu/thu_QUYENRA1.js (MỚI, 76 ca) trên gốc 3848f804^ → ĐỎ: 12 đạt · 60 hỏng; sau vá → XANH 76 · 0. 16 bài cũ sửa theo hành vi chủ quán duyệt,
+             mỗi bài đỏ trên gốc (bang_chung_do.txt, 17 dòng SỐ CA). viec/QUYEN-RA-1/a8.js (A8: 320 đường × 3 vai × 5 cấu hình, GỐC so MỚI) ĐẠT, đối chứng GỐC–GỐC ĐẠT.
+             Đột biến: python3 viec/QUYEN-RA-1/dot_bien.py → 51/51 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng xanh).
+             npm test PASS 175 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ packages.js:196); --day-du (chạy một mình) PASS 179 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    grep "checkPermission('sua_khach')\|checkPermission('sua_mon_gia')\|canQuyen('sua_mon_gia')" server → 22 chỗ (6 + 16), khoá bằng T2c/T2d so BẰNG;
+             grep "manage_settings" trong products.js, kho/duong.js, kho/duongThe.js, customers-v2.js, packages.js → 1 chỗ, là chú thích (kho/duong.js:177), không còn cổng;
+             mọi ô mô tả (26) đối chiếu ở bảng vòng sửa 4; khoá màn (hasPermission) quét bằng T3a/T3b.
+CHƯA KIỂM:   (1) bảng quyền THẬT trên Turso — máy chỉ chạy kho SQLite tạm; giá trị view_customer_balance thật chưa biết (P1).
+             (2) thử tay trên điện thoại: chữ hiện, title, bảng 9 nhóm (ke_hoach §9) — chủ quán làm.
+             (3) a8 phủ 320/337 đường của bảng A1 — 17 đường nd_* / đăng nhập không chạy (cần khoá API / PIN), chỉ đọc tay.
+             (4) 22 mô tả ô còn lại chỉ người soát lần 3 rà; máy không rà độc lập lại lượt này.
+             (5) số bước 069 có trùng nhánh khác đang mở hay không — máy chỉ thấy nhánh này.
+             (6) bộ dựng màn tối giản không vẽ thành phần con: màn chỉ kiểm qua thành phần dựng riêng (V9 MauVoucher); TichDiem không dựng riêng.
+GIT:         (dòng git log --oneline -2 ở cuối file, sau commit cuối)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+### Đếm nghiệm thu (đủ 10 mục, không lấy mẫu)
+- A1 — ĐẠT: `ke_hoach.md` §12 sinh bằng `python3 viec/QUYEN-RA-1/ra_quyen.py --ghi` (337 đường, 194 có chặn, 0 dòng chưa đọc tay); chủ quán duyệt "Bảng rà A1: ĐẠT" (mục Duyệt kế hoạch).
+- A2 — ĐẠT: `server/utils/danhSachQuyen.js`; ca T1a–T1i, T1j–T1o, G1a, G1b, G1d, V1a–V1d, V3c.
+- A3 — ĐẠT: ca T1d (5 ô có mặt), G1f (giá trị đang lưu đọc đúng).
+- A4 — ĐẠT: ca T1e, G1c (view_all_orders, import_data, view_customer_balance không còn ô); dòng CSDL giữ (G3e); Q2 (b) bỏ ô.
+- A5 — ĐẠT: ca G2a, G2b, G3a–G3e (069 chép đúng giá trị, chạy lại không đè, vai không dòng cũ không sinh dòng), G5a–G5d, T2c–T2e; đột biến BV-/VS- tương ứng.
+- A6 — ĐẠT: ca T3a–T3j, V2a–V2b, V3a–V3d, V4, V5a–V5c, V6a–V6b, V7, V8a–V8d, V9; a8 ĐẠT.
+- A7 — ĐẠT: ca T2a (mọi khoá máy chủ có trong danh sách), T2b (mọi ô có chỗ máy chủ kiểm), T3a; đột biến VS-DS-THIEU-QUYEN (bỏ một quyền khỏi danh sách) và VS-DS-O-CHET (thêm ô chết) bị BẮT.
+- A8 — ĐẠT: `viec/QUYEN-RA-1/a8.js` GỐC so MỚI 320 đường × 3 vai × 5 cấu hình, 0 khác ngoài 9 ô chủ quán duyệt (Q5 / logo); đối chứng GỐC–GỐC ĐẠT; đột biến chạy cả a8.
+- A9 — ĐẠT: đề xuất câu luật ở `ke_hoach.md` §8 (dòng A9), nhắc lại ở `## Phát hiện` P8.
+- A10 — máy ĐẠT phần máy: npm test, build dist, --day-du, /ra-soat (3 lần + vòng 4 chat soát thay), /soat-bao-mat ĐẠT; cong.js chay — ở dòng cuối file.
+  Phần thử tay của chủ quán (điện thoại, tài khoản quản lý) CHƯA làm — ở CHƯA KIỂM (2).
+
+## Bài học
+
+Sự cố của việc (gom từ trang_thai các vòng + nhật ký người gác `.tu_chay_nhat_ky.jsonl`: 39 lệnh bị chặn, nhiều nhất B-PHANTICH 15 — nối lệnh / for / xargs,
+B-CHUONGTRINH 7, B-BIMAT-CHU 7 — chạy bài có cụm bí mật khi chưa commit, B-CD-VITRI 3):
+
+**KHOÁ**
+1. `dot_bien.py --cay-goc … --het` cắt 60 dòng làm MẤT dòng TỔNG (vòng 4: gốc có đúng 60 dòng ✗) → đã sửa trong Phạm vi: dòng TỔNG luôn in riêng sau phần cắt.
+   Ca đỏ: trên bản trước sửa, `--cay-goc 3848f804^ --bai cong_cu/thu_QUYENRA1.js --het | tail -2` không có "TỔNG"; sau sửa in "TỔNG: 12 đạt · 60 hỏng".
+   Đề xuất ngoài Phạm vi: đưa cùng sửa vào khuôn `dot_bien.py` dùng chung của `tu_chay/` (nếu có bản mẫu) — chat soát duyệt.
+2. Mô tả ô quyền lệch với màn (soát lần 2 và 3 bắt 7 mô tả sai) → đã khoá bằng T1j–T1o (mỗi mô tả nhắc đúng việc / điều kiện). Đề xuất (việc sau, ngoài
+   Phạm vi khung): một phép trong `kiem_tra_truoc_khi_giao.js` tự đối chiếu "màn gác khoá X" (CHO_MAN của thu_QUYENRA1) với mo_ta của X, và phép cấm tên
+   hạng thẻ viết cứng trong `server/utils/` (CLAUDE.md §5.6). Ca đỏ: mô tả `cap_hang` bản trước vòng 4 (soát lần 3 bắt: sai việc + tên hạng viết cứng).
+
+**NGUYÊN TẮC** (đề xuất cho `KHUON_LOI.md`, máy không sửa — chat ghi sổ)
+1. K4 · Sửa MỘT mô tả / MỘT số dòng trong khối → rà MỌI mô tả / mọi số dòng cùng khối. Đã gây: vòng 2 sửa manage_settings, soát lần 3 bắt thêm 4 mô tả
+   (cap_hang, sua_mon_gia, topup_balance, manage_promotions); chú thích settings.js trích số dòng cứng.
+2. K1 · Rà nút theo NÚT trên màn, không theo ĐƯỜNG máy chủ: một màn nhiều thẻ / cột gọi nhiều đường (NhomGiaBan: giá → sua_mon_gia, cột "Voucher KH mới"
+   → PUT /settings manage_settings). Nút bị khoá vì quyền khác phải có CHỮ HIỆN (điện thoại không hiện title).
+3. K3 · Bộ dựng màn tối giản KHÔNG vẽ thành phần con — ca đếm chữ trong con ra 0 vẫn "đạt" nếu chỉ so ≥; dựng riêng thành phần con (V9).
+   Chú thích có `/*` trong JSX làm `boChuThich` nuốt mã phía sau → bài đỏ oan (K2).
+4. K3 · Ca thời gian (thu_VOUCHER2 A4) đỏ khi chạy song song đợt nặng → `--day-du` chạy MỘT MÌNH trước khi viết "xanh".
+
+**BỎ**
+1. Biến `moTa` trùng tên trong bài — lỗi gõ một lần, bài sập ngay nên không thể lọt.
+2. `doc_tay.json` không có xuống dòng cuối — chỉ ảnh hưởng script sửa một lần.
+3. VS-USERS-GET nhắm nhầm đường (SỐNG) → đã thay; khuôn "đột biến SỐNG thì xem lại đích" đã có ở K3.
+
+Dọn (11.3): không đề xuất xoá lời dặn nào — chưa có phép máy mới thay lời dặn trong việc này.
+
+Stop hook trong phiên chỉ đòi commit + push thay đổi chưa commit (đã làm); không đòi git config / amend / rebase.
