@@ -18,7 +18,7 @@ const { cauHinhTurso } = require('./ketNoiKho'); // POS-KHOTHU-v2
 const { CAI_DAT_MOI: CAI_DAT_MOI_GIO_HD } = require('./utils/gioHoatDong');
 const { getNow } = require('./utils/helpers');   // GIO-VN-1: giờ ghi = giờ VN (cột DEFAULT CURRENT_TIMESTAMP là UTC — luôn truyền giờ)
 
-let db = null;
+let ketNoi = null;   // HAN-CHO-1: client libsql GỐC — chỉ lối có hạn `db` (dưới) gọi nó; getDb() trả nó cho bài thử thay execute
 let nangCapHong = null;   // KHO-1: '<NNN_ten>: <lỗi>' khi một bước nâng cấp hỏng — đường kho trả 503, quầy vẫn mở
 
 /**
@@ -28,20 +28,22 @@ async function initDatabase() {
   // POS-KHOTHU-v2 — nối vào đâu do server/ketNoiKho.js quyết định.
   // KHÔNG tự đọc biến môi trường ở đây.
   const kn = cauHinhTurso();
-  db = createClient(kn.cauHinh);
+  ketNoi = taoKetNoi(kn.cauHinh);
+  dangKhoiDong = true;   // HAN-CHO-1: tạo bảng / seed / nâng cấp dùng hạn khởi động (bước nâng cấp có thể UPDATE cả bảng)
+  try {
+    console.log(kn.laMayThu
+      ? `⚠️  KHO THỬ cục bộ: ${kn.cauHinh.url} — KHÔNG phải dữ liệu thật`
+      : '✅ Đã kết nối Turso database (PRODUCTION)');
 
-  console.log(kn.laMayThu
-    ? `⚠️  KHO THỬ cục bộ: ${kn.cauHinh.url} — KHÔNG phải dữ liệu thật`
-    : '✅ Đã kết nối Turso database (PRODUCTION)');
+    // Tạo bảng và seed data
+    await createTables();
+    await seedDefaultData();
+    // KHO-1: nâng cấp dữ liệu đánh số (server/nang_cap/) — sau phần tạo bảng / seed cũ
+    nangCapHong = (await require('./nang_cap/chay').chayNangCap({ beginTransaction, query })).hong;
+    if (nangCapHong) console.error('❌ NÂNG CẤP DỮ LIỆU HỎNG — ' + nangCapHong);
+  } finally { dangKhoiDong = false; }
 
-  // Tạo bảng và seed data
-  await createTables();
-  await seedDefaultData();
-  // KHO-1: nâng cấp dữ liệu đánh số (server/nang_cap/) — sau phần tạo bảng / seed cũ
-  nangCapHong = (await require('./nang_cap/chay').chayNangCap({ beginTransaction, query })).hong;
-  if (nangCapHong) console.error('❌ NÂNG CẤP DỮ LIỆU HỎNG — ' + nangCapHong);
-
-  return db;
+  return ketNoi;
 }
 
 /**
@@ -1467,7 +1469,7 @@ function saveDatabase() {
  * Lấy instance database
  */
 function getDb() {
-  return db;
+  return ketNoi;
 }
 
 const { isDate, isUint8Array, isArrayBuffer } = require('util').types;
@@ -1504,13 +1506,15 @@ function sanitizeArgs(params = []) {
 const LOI_KHO = {
   doc: 'Mất kết nối máy chủ — thử lại sau vài giây',
   ghi: 'Mất kết nối máy chủ — chưa biết đã ghi chưa, xem lại trước khi bấm lại',
+  cham: 'Kho dữ liệu trả lời quá lâu — thử lại sau',   // HAN-CHO-1: câu ĐỌC hết hạn → 503 KHO_QUA_HAN (quầy không tự gửi lại)
 };
 const CHO_DOC_MS = [200, 600];   // chờ trước lần đọc lại thứ 1, 2 — tổng 0,8 s
 const NGUONG_CHAM_MS = 2000;     // F1: yêu cầu /api/* lâu hơn → một dòng [CHAM]
 const MA_MANG = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNABORTED']);
 
 /** Lỗi mạng tới kho? FetchError 'system' của node-fetch phủ cả thân trả về đứt giữa chừng ("Invalid response body…", mã ERR_STREAM_PREMATURE_CLOSE
- *  không nằm trong MA_MANG). libsql không đặt hạn giờ cho fetch nên không có FetchError 'request-timeout' / 'body-timeout'. */
+ *  không nằm trong MA_MANG). libsql không tự đặt hạn giờ cho fetch nên không có FetchError 'request-timeout' / 'body-timeout'; hạn là của POS
+ *  (HAN-CHO-1): coHan ném KHO_QUA_HAN TRƯỚC — AbortError của fetchKho (muộn hơn HTTP_THEM_MS) chỉ tới yêu cầu đã bị bỏ. */
 function laLoiMang(err) {
   if (!err) return false;
   const goc = err.cause || {};
@@ -1537,7 +1541,7 @@ function baoRot(err, kieu, lan, tong, tiep) {
 const loiKho = (err, kieu) => Object.assign(new Error(LOI_KHO[kieu]), { code: 'KHO_MAT_KET_NOI', status: 503, ma_goc: maLoi(err) });
 /** Lỗi trong giao dịch: mạng → ném lỗi đổi dạng (không thử lại); khác → ném nguyên. */
 function nemLoiGhi(err) {
-  if (!laLoiMang(err)) throw err;
+  if (!laLoiMang(err) && err.code !== 'KHO_QUA_HAN') throw err;   // HAN-CHO-1: quá hạn trong giao dịch = như mất mạng (giao dịch đã đóng)
   baoRot(err, 'ghi', 1, 1, 'khong thu lai (giao dich)');
   throw loiKho(err, 'ghi');
 }
@@ -1547,10 +1551,10 @@ async function doCau(lam) {
   try { return await lam(); } finally { if (d) { d.cau++; d.cho--; d.khoMs += Date.now() - t; } }
 }
 
-/** Trả 503 KHO_MAT_KET_NOI nếu err là lỗi mạng đã đổi dạng (loiGhi, bắt lỗi cuối index.js). Trả true khi đã trả lời. */
+/** Trả 503 KHO_MAT_KET_NOI / KHO_QUA_HAN nếu err là lỗi kho đã đổi dạng (loiGhi, bắt lỗi cuối index.js). Trả true khi đã trả lời. */
 function traLoiKho(res, err) {
-  if (!err || err.code !== 'KHO_MAT_KET_NOI') return false;
-  res.status(503).json({ error: err.message, code: 'KHO_MAT_KET_NOI' });
+  if (!err || !(err.code === 'KHO_MAT_KET_NOI' || (err.code === 'KHO_QUA_HAN' && err.message === LOI_KHO.cham))) return false;
+  res.status(503).json({ error: err.message, code: err.code });
   return true;
 }
 /** Móc /api/pos (index.js, trước mọi route): route trả `{ error: err.message }` ≥ 500 với lời mất kết nối → 503 + code. So đúng HẰNG của mình. */
@@ -1558,7 +1562,7 @@ const CAU_LOI_KHO = Object.values(LOI_KHO);
 function mocLoiKho(req, res, next) {
   const json = res.json.bind(res);
   res.json = (than) => {
-    if (res.statusCode >= 500 && than && CAU_LOI_KHO.includes(than.error)) { res.status(503); than = { ...than, code: 'KHO_MAT_KET_NOI' }; }
+    if (res.statusCode >= 500 && than && CAU_LOI_KHO.includes(than.error)) { res.status(503); than = { ...than, code: than.error === LOI_KHO.cham ? 'KHO_QUA_HAN' : 'KHO_MAT_KET_NOI' }; }
     return json(than);
   };
   next();
@@ -1585,13 +1589,42 @@ const bocFetchNgoai = (fetchGoc) => async (...a) => {
   try { return await fetchGoc(...a); } finally { if (d) d.ngoaiMs += Date.now() - t; }
 };
 
-// DOISOAT-NHANH B1: hạn giờ cho câu đọc — CHỈ lượt Đối soát truyền `han` (doiSoat.js chiDoc); không truyền = như cũ. CHỈ THÔI CHỜ: libsql 0.4.3
-// execute không nhận tín hiệu huỷ nên yêu cầu HTTP treo vẫn nằm đó (dòng [CHAM] "đang chờ k câu" cho thấy); đọc lại gửi một yêu cầu MỚI.
+// HAN-CHO-1 — MỌI câu tới kho có hạn chờ (05.12: ô logo đọc không bao giờ trả lời → route treo mãi). Hai tầng:
+// 1) `db` dưới đây là lối DUY NHẤT gọi client gốc `ketNoi` (phép kiểm kiem_tra nhóm C): execute / transaction / câu trong giao dịch / commit / rollback
+//    đều qua coHan — hết hạn thì THÔI CHỜ, ném KHO_QUA_HAN; câu trong giao dịch quá hạn → đóng giao dịch ngay (rollback xếp hàng SAU câu treo trên luồng
+//    HTTP của giao dịch — hrana-client http/stream.js — nên rollback thường sẽ treo theo). Đọc / ghi / đọc lại xử ở query, run, nemLoiGhi.
+// 2) client Turso dùng fetchKho: yêu cầu HTTP treo bị HUỶ THẬT sau hạn + HTTP_THEM_MS (libsql 0.4.3 không tự đặt hạn) → luồng nhận lỗi, lệnh đóng luồng được
+//    gửi, Turso nhả khoá ghi. Kho file (`file:`) không qua fetch. Hằng số xuất ra để bài thử rút ngắn (khuôn HAN của doiSoat.js).
+const HAN_KHO = { DOC_MS: 10000, DOC_TONG_MS: 18000, GHI_MS: 15000, KHOI_DONG_MS: 120000, HTTP_THEM_MS: 5000 };
+let dangKhoiDong = false;
+const hanGhi = () => (dangKhoiDong ? HAN_KHO.KHOI_DONG_MS : HAN_KHO.GHI_MS);
 const loiQuaHan = () => Object.assign(new Error('Câu đọc quá hạn'), { code: 'KHO_QUA_HAN' });
 function coHan(viec, ms) {
   let hen;
   return Promise.race([viec, new Promise((_, loi) => { hen = setTimeout(() => loi(loiQuaHan()), ms); })]).finally(() => clearTimeout(hen));
 }
+const fetchGocKho = require('@libsql/isomorphic-fetch').fetch;   // đúng fetch libsql dùng khi không truyền (node-fetch 2.7)
+function fetchKho(nguon, tuy = {}) {
+  const huy = new AbortController();
+  const hen = setTimeout(() => huy.abort(), hanGhi() + HAN_KHO.HTTP_THEM_MS);   // không xoá khi có dòng đầu: hạn phủ cả lúc đọc thân
+  if (hen.unref) hen.unref();
+  return fetchGocKho(nguon, { ...tuy, signal: huy.signal });
+}
+const taoKetNoi = (cauHinh) => createClient({ ...cauHinh, fetch: fetchKho });
+function bocGiaoDich(tx) {
+  const han = (viec) => coHan(viec, hanGhi()).catch((err) => { if (err.code === 'KHO_QUA_HAN') tx.close(); throw err; });
+  return { execute: (cau) => han(tx.execute(cau)), commit: () => han(tx.commit()), rollback: () => han(tx.rollback()), close: () => tx.close() };
+}
+const db = {
+  execute: (cau, ms = hanGhi()) => coHan(ketNoi.execute(cau), ms),
+  async transaction(kieu) {
+    const mo = ketNoi.transaction(kieu);
+    try { return bocGiaoDich(await coHan(mo, hanGhi())); } catch (err) {
+      if (err.code === 'KHO_QUA_HAN') mo.then((tx) => tx.close(), () => {});   // mở muộn sau hạn → đóng, không giữ khoá
+      throw err;
+    }
+  },
+};
 
 /**
  * Query helper - SELECT (ASYNC). KET-NOI-1: câu đọc gặp lỗi mạng → đọc lại tối đa CHO_DOC_MS.length lần; câu ghi → không.
@@ -1604,12 +1637,13 @@ function coHan(viec, ms) {
 async function query(sql, params = [], han = null) {
   const cau = { sql, args: sanitizeArgs(params) };
   const doc = laCauDoc(sql);
+  const hanRieng = !!han;   // HAN-CHO-1: không truyền → câu đọc (ngoài khởi động) dùng hạn mặc định; câu ghi dùng hạn ghi trong db.execute
+  if (!han && doc && !dangKhoiDong) han = { ms: HAN_KHO.DOC_MS, het: Date.now() + HAN_KHO.DOC_TONG_MS };
   for (let lan = 0; ; lan++) {
-    const ms = han ? Math.min(han.ms, han.het - Date.now()) : 0;
+    const ms = han ? Math.min(han.ms, han.het - Date.now()) : undefined;
     if (han && ms <= 0) throw loiQuaHan();   // hết mốc TRƯỚC khi gửi: không gửi, không tính là rớt (soát vòng 1)
     try {
-      const viec = doCau(() => db.execute(cau));
-      const result = await (han ? coHan(viec, ms) : viec);
+      const result = await doCau(() => db.execute(cau, ms));
       if (lan) demRot.thu_lai_dat++;
       return result.rows.map(row => ({ ...row }));
     } catch (err) {
@@ -1623,7 +1657,8 @@ async function query(sql, params = [], han = null) {
       baoRot(err, doc ? 'doc' : 'ghi', lan + 1, doc ? CHO_DOC_MS.length + 1 : 1, conLuot ? 'thu lai' : doc ? 'het luot' : 'khong thu lai (cau ghi)');
       if (!conLuot) {
         if (doc) demRot.thu_lai_hong++;
-        throw quaHan ? err : loiKho(err, doc ? 'doc' : 'ghi');
+        if (!doc) throw loiKho(err, 'ghi');   // HAN-CHO-1: câu GHI quá hạn = như mất mạng — chưa biết đã ghi chưa
+        throw !quaHan ? loiKho(err, 'doc') : hanRieng ? err : Object.assign(new Error(LOI_KHO.cham), { code: 'KHO_QUA_HAN', status: 503 });
       }
       await cho(CHO_DOC_MS[lan]);
     }
@@ -1662,7 +1697,7 @@ async function run(sql, params = []) {
       changes: result.rowsAffected
     };
   } catch (err) {
-    if (laLoiMang(err)) {   // KET-NOI-1: câu ghi KHÔNG gửi lại — không biết kho đã ghi chưa
+    if (laLoiMang(err) || err.code === 'KHO_QUA_HAN') {   // KET-NOI-1 + HAN-CHO-1: câu ghi KHÔNG gửi lại — không biết kho đã ghi chưa
       baoRot(err, 'ghi', 1, 1, 'khong thu lai (cau ghi)');
       throw loiKho(err, 'ghi');
     }
@@ -1691,9 +1726,9 @@ const cho = (ms) => new Promise((xong) => setTimeout(xong, ms));
 // (SELECT bận cũng làm hỏng kết nối, lộ ở giao dịch THỨ HAI — Q8a, ca D10) và vòng BEGIN. Turso (HTTP) không
 // đụng — đóng client sẽ huỷ các yêu cầu đang bay của người khác.
 function thayKetNoiNeuBan(err) {
-  if (!laLoiBan(err) || db.protocol !== 'file') return;
-  try { db.close(); } catch (e) { /* đã đóng */ }
-  db = createClient(cauHinhTurso().cauHinh);
+  if (!laLoiBan(err) || ketNoi.protocol !== 'file') return;
+  try { ketNoi.close(); } catch (e) { /* đã đóng */ }
+  ketNoi = taoKetNoi(cauHinhTurso().cauHinh);
 }
 
 /**
@@ -1753,5 +1788,6 @@ module.exports = {
   CHO_BEGIN_MS,
   layNangCapHong: () => nangCapHong,
   // KET-NOI-1
-  laLoiMang, laCauDoc, demKetNoi, traLoiKho, mocLoiKho, doYeuCau, bocFetchNgoai, LOI_KHO, CHO_DOC_MS, NGUONG_CHAM_MS
+  laLoiMang, laCauDoc, demKetNoi, traLoiKho, mocLoiKho, doYeuCau, bocFetchNgoai, LOI_KHO, CHO_DOC_MS, NGUONG_CHAM_MS,
+  HAN_KHO, fetchKho   // HAN-CHO-1
 };
