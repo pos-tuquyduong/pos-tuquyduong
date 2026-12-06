@@ -339,6 +339,33 @@ async function main() {
   const lai = await goi('GET', TV, khachMoiBat.tk);
   k('A4 tắt lại (sau khi đã 200) → 404 KHONG_TIM_THAY', batOk && lai.status === 404 && lai.j.code === 'KHONG_TIM_THAY', moTa(lai));
 
+  // Công tắc CHỈ chủ quán đổi (chủ quán 06.12, chat bàn 47 — cùng khuôn hoa_don_hien / danh_gia_* của main). Quản lý được cấp manage_settings để qua cổng chung:
+  // 403 chỉ có thể đến từ phép "chỉ chủ quán" (K3 — mỗi ca chặn chỉ vi phạm đúng một phép). Đối chứng: quản lý đổi khoá khác → 200 (K5).
+  const nhanVien = async (ten, vai) => {
+    await db.run('INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)', [ten, 'x', ten, vai]);
+    return jwt.sign({ userId: (await db.queryOne('SELECT id FROM pos_users WHERE username = ?', [ten])).id }, KHOA_NV, { expiresIn: '1h' });
+  };
+  const tkQl = await nhanVien('ql_wallet1', 'manager'), tkNv = await nhanVien('nv_wallet1', 'staff');
+  await db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES ('manager', 'manage_settings', 1, '2026-12-06T00:00:00')
+    ON CONFLICT(role, permission) DO UPDATE SET allowed = excluded.allowed`);
+  const congTac = async () => (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'the_vi_bat'"))?.value ?? null;
+  const khoaKhac = async () => (await db.queryOne("SELECT value FROM pos_settings WHERE key = 'voucher_toi_da'"))?.value ?? null;
+  r = await goi('PUT', '/pos/settings', tkQl, { settings: { voucher_toi_da: '4' } });
+  k('A4 đối chứng: quản lý (manage_settings) đổi cài đặt KHÁC → 200 (quản lý qua được cổng chung)', r.status === 200 && (await khoaKhac()) === '4', moTa(r));
+  r = await goi('PUT', '/pos/settings', tkQl, { settings: { the_vi_bat: '1' } });
+  k("A4 chỉ chủ quán: quản lý BẬT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '0'", r.status === 403 && r.j.code === 'CHI_CHU_QUAN' && (await congTac()) === '0', `${moTa(r)} · ${await congTac()}`);
+  r = await goi('PUT', '/pos/settings', tkQl, { settings: { voucher_toi_da: '5', the_vi_bat: '1' } });
+  k('A4 chỉ chủ quán: quản lý gửi the_vi_bat KÈM khoá khác → 403, KHÔNG khoá nào được ghi', r.status === 403 && r.j.code === 'CHI_CHU_QUAN' && (await khoaKhac()) === '4'
+    && (await congTac()) === '0', `${moTa(r)} · ${await khoaKhac()} · ${await congTac()}`);
+  r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '1' } });
+  k("A4 chủ quán bật lại → 200, công tắc '1'", r.status === 200 && (await congTac()) === '1', moTa(r));
+  r = await goi('PUT', '/pos/settings', tkQl, { settings: { the_vi_bat: '0' } });
+  k("A4 chỉ chủ quán: quản lý TẮT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '1'", r.status === 403 && r.j.code === 'CHI_CHU_QUAN' && (await congTac()) === '1', `${moTa(r)} · ${await congTac()}`);
+  r = await goi('PUT', '/pos/settings', tkNv, { settings: { the_vi_bat: '0' } });
+  k("A4 nhân viên (staff) đổi the_vi_bat → 403, công tắc vẫn '1'", r.status === 403 && (await congTac()) === '1', `${moTa(r)} · ${await congTac()}`);
+  r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '0' } });
+  k("A4 chủ quán tắt → 200, công tắc '0'", r.status === 200 && (await congTac()) === '0', moTa(r));
+
   // ── H. Mã lỗi, nguồn đọc chứng chỉ, giao diện, hợp đồng ──────────────────────────────────────────────────
   muc('[H] mã lỗi chung · chứng chỉ đọc ở MỘT module · giao diện · hợp đồng');
   const doc = (...p) => fs.readFileSync(path.join(...p), 'utf8');
