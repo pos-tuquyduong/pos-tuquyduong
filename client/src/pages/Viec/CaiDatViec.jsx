@@ -1,6 +1,7 @@
 /**
  * VIEC-DUYET-1 A4 — Cài đặt việc. Mỗi loại một dòng: Ai duyệt (Quản lý hoặc chủ quán / Chỉ chủ quán) · Âm thanh (Chuông / Nhẹ / Gấp / Tắt + ▶ nghe thử) ·
- * "để biết" · "Im lặng ngoài giờ mở cửa" · số phút hết hạn. CHỈ chủ quán sửa, lưu bằng PIN chủ quán; quản lý xem.
+ * "để biết" · "Im lặng ngoài giờ mở cửa" · số phút hết hạn. CHỈ chủ quán sửa; đổi phần duyệt (ai duyệt, phút…) hỏi PIN chủ quán, chỉ đổi âm thanh thì
+ * lưu thẳng — cùng luật màn Âm thanh (quyền manage_settings, không PIN); quản lý xem.
  * Âm thanh KHÔNG có cài đặt thứ hai: đọc / ghi đúng các khoá của màn Âm thanh (GET /am-thanh trả khoa_bat · khoa_tieng — AM-THANH-1), nên "Đơn App mới"
  * và "Việc được giao" (không duyệt) chỉ có dòng âm thanh. Danh sách loại, mặc định và giới hạn số phút do MÁY CHỦ trả — màn không chép số nào.
  */
@@ -38,8 +39,9 @@ export default function CaiDatViec({ laChu }) {
   const sua = (loai, phan) => setNhap((n) => ({ ...n, [loai]: { ...n[loai], ...phan } }));
   const nghe = (ma) => { const g = nhapAm[ma]; const v = viecAm(ma); if (g && g !== 'tat') keuChuong(g, v?.am_luong, g.startsWith('tai:') ? v?.duong : undefined); };
 
+  const doiCai = () => Object.fromEntries(Object.entries(nhap).filter(([l, c]) => JSON.stringify(c) !== JSON.stringify(du.cai_dat[l])));
   const luu = async (pin) => {
-    const doiCai = Object.fromEntries(Object.entries(nhap).filter(([l, c]) => JSON.stringify(c) !== JSON.stringify(du.cai_dat[l])));
+    const cai = doiCai();
     const settings = {};
     for (const v of am) {
       const g = nhapAm[v.ma];
@@ -47,7 +49,7 @@ export default function CaiDatViec({ laChu }) {
       settings[v.khoa_bat] = g === 'tat' ? '0' : '1';
       if (g !== 'tat') settings[v.khoa_tieng] = g;
     }
-    if (Object.keys(doiCai).length) await viecApi.luuCaiDat(doiCai, pin);
+    if (Object.keys(cai).length) await viecApi.luuCaiDat(cai, pin);
     if (Object.keys(settings).length) await api.put('/settings', { settings });
     baoXong('Đã lưu Cài đặt việc');
     await tai();
@@ -102,7 +104,8 @@ export default function CaiDatViec({ laChu }) {
         <div key={ma} className="viec-the"><b>{viecAm(ma).ten}</b><div className="viec-phu">Không cần duyệt.</div><div>Âm thanh {oTieng(ma)}</div></div>
       ))}
       <LoiO loi={loi} />
-      {laChu && <div><button className="btn btn-primary" onClick={() => setHoiPin(true)}><Save size={16} /> Lưu</button></div>}
+      {laChu && <div><button className="btn btn-primary" onClick={() => (Object.keys(doiCai()).length ? setHoiPin(true)
+        : luu().catch((e) => { setLoi(lyDoLoi(e)); baoLoiTu('lưu Cài đặt việc', e); }))}><Save size={16} /> Lưu</button></div>}
       <HoiPin mo={hoiPin} tieuDe="Lưu Cài đặt việc — gõ PIN chủ quán" ten="lưu Cài đặt việc" chay={luu}
         loiKhac={(e) => { setLoi(lyDoLoi(e)); baoLoiTu('lưu Cài đặt việc', e); }} dong={() => setHoiPin(false)} />
     </div>
