@@ -264,7 +264,7 @@ async function main() {
     globalThis.fetch = (u, o) => fetchCu('/api/pos/treo', o);
     soYc = {};
     const qg1 = await doi(A.walletsApi.topup({ phone: '0901000001', amount: 100000, payment_method: 'cash' }), 2500);
-    await ngu(300);
+    await ngu(700);
     const n1 = yc('/treo');   // đủ lâu sau quá hạn: một lần gửi lại (nếu có) đã kịp tới
     const qg2 = typeof A.fetchCoHan === 'function' ? await doi(A.fetchCoHan('/api/pos/damages', { method: 'POST', body: '{}' }), 2500) : { treo: true, ms: 0 };
     globalThis.fetch = fetchCu;
