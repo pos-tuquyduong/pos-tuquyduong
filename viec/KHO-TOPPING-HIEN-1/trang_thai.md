@@ -96,5 +96,32 @@ Nghi ngờ A5 "so với gốc": giữ nguyên, ghi ở CHƯA KIỂM. Không soá
 - Màn dựng bằng bộ hook GIẢ (không có trình duyệt thật / jsdom): hành vi bấm thật, kiểu dáng CSS không được kiểm; chỉ cây phần tử + chữ + thân gửi đi.
 - A5 "thân gửi đi như gốc" kiểm bằng số TÍNH TAY, không chạy cùng chuỗi thao tác trên cây gốc.
 - Dòng nhắc A4 dựa `goc.is_active`: nếu Lưu xong mà tải lại hỏng (`tai()` null) thì dòng nhắc còn hiện (hành vi cũ của `khac()`, hiếm).
-- Chưa chạy lại `cong.js chay` ở mục dưới nếu dòng `CỔNG` chưa có (xem cuối file).
+- `cong.js chay` đã chạy (xem mục Kiểm cuối) — cảnh báo A16 là kỳ vọng, không phải lỗi.
 - Ngân sách: code ~12 dòng (≤ 30); phần thử `thu_KHOTOPPINGHIEN1.js` ~270 dòng + `dot_bien.py` ~190 dòng — VƯỢT "~120 dòng thử" vì ca K3/K5 + đột biến (soát đã ghi nhận, chấp nhận).
+
+## Kiểm cuối (đứng ở HEAD 001d4f96, cây sạch)
+- `npm test` → PASS 174 · FAIL 0 · CẢNH BÁO 1 (cũ: `packages.js:196` route GET có lệnh ghi, không thuộc việc này). Lần đầu trong phiên có 3 ✗ do kho nông (xem Phát hiện) — hết sau `git fetch --unshallow`.
+- `npm test -- --day-du` → PASS 178 · FAIL 0 · CẢNH BÁO 1 (dist khớp src, giả lập quầy xanh).
+- `node tu_chay/cong.js chay . 0237ccfb^ HEAD viec/KHO-TOPPING-HIEN-1`:
+```
+· CẢNH BÁO A16: `cong_cu/thu_KHOTOPPINGHIEN1.js` chạy trên gốc in 31 ca ≠ 44 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo A16 đúng kỳ vọng: trên gốc ba nhóm ca (A1b, A3, A5) sập giữa chừng vì màn gốc không có ô để thao tác (`bang_chung_do.txt`: "31 ca chạy được trên gốc; trên code đã vá 44 ca").
+
+## BÁO CÁO 7 MỤC
+```
+VIỆC:        KHO-TOPPING-HIEN-1 — Màn sửa món: khối Topping hiện sẵn (bán riêng, giá riêng, món được thêm); nhắc khi tắt "Đang bán"
+ĐÃ SỬA:      client/src/pages/Kho/SanPham.jsx — chiTiet bỏ 4 vế khối Topping (dòng `const chiTiet`), ToppingMon luôn vẽ, mô tả nút gập còn 4 thứ, dòng cam A4 dưới ô Đang bán
+             client/src/pages/Kho/ToppingMon.jsx — chữ "Bán riêng trong nhóm Topping" + chú thích, dòng đỏ A3 (lớp kho-loi), tiêu đề "Topping của món này", dòng mờ "Chưa có topping — thêm món vào nhóm Topping ở đây"
+             client/dist/ (build lại, bundle index-D4Zowx5g.js) · cong_cu/thu_KHOTOPPINGHIEN1.js (mới) · cong_cu/thu_KHOMON1.js (B5j) · kiem_tra_truoc_khi_giao.js (+1 dòng chayBaiThat) · viec/KHO-TOPPING-HIEN-1/*
+BÀI THỬ:     chạy trên bản chưa vá (cây gốc 4048317) → ĐỎ ở T1a–T1e, T2a–T2b, T3b, T3g–T3l, T5b/T5c/T5h và 3 nhóm sập (A1b, A3, A5): 11 đạt · 20 hỏng; sau khi vá → XANH 44 đạt · 0 hỏng
+             thu_KHOMON1 B5j: gốc ĐỎ (120 đạt · 1 hỏng) → vá XANH 121 ca; đột biến 35/35 BẮT (BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0); SỐ CA: KHOTOPPINGHIEN1 44, KHOMON1 121
+ĐÃ RÀ K4:    grep "chiTiet" → SanPham.jsx 5 chỗ + KhoiCongThuc.jsx 3 chỗ (không đổi hành vi), Customers.jsx biến khác; grep "Bán riêng như một món" trong client/src · server · cong_cu → chỉ còn B5j/T2c (khoá vắng mặt); còn 1 chỗ ngoài Phạm vi (QUYET_DINH_CHU_QUAN.md:367) → ghi Phát hiện
+CHƯA KIỂM:   A7 thử tay trên quầy/điện thoại thật (màu, bố cục dòng nhắc, tab Topping màn Bán hàng hiện Táo đỏ sau khi lưu); màn dựng bằng hook giả không có trình duyệt; A5 so với số tính tay chứ chưa chạy cùng thao tác trên cây gốc; dòng nhắc A4 nếu tải lại sau Lưu hỏng; máy chủ vẫn từ chối giá bán riêng ≤ 0
+GIT:         xem `git log --oneline -2` ở cuối phiên (nhánh viec/KHO-TOPPING-HIEN-1, đã push)
+BÀI HỌC:     KHOÁ 2 (ca T3l vị trí + đột biến; T4g khoá lớp chung) · NGUYÊN TẮC 2 (đề xuất, ngoài Phạm vi: K3 ca thứ tự khối + so cây gốc; K7 kho nông) · BỎ 1 — chi tiết ở ## Bài học
+```
+
+CỔNG CHẠY ĐẠT — đã ghi ở trên.
+HEAD ĐÃ KIỂM: 001d4f96
