@@ -11,6 +11,7 @@ sách, số bản hiện hành, bản nào bắt buộc đều do App giữ. Kh�
 1. **Đăng ký / đăng nhập bằng mã** (`POST /dang-nhap/xac-minh`): khi khách tích "Tôi đồng ý Chính sách riêng tư", gửi thêm
    `dong_y_chinh_sach: <số bản>` (số nguyên 1–9999, KHÔNG gửi chuỗi). Khách MỚI gửi sai kiểu → 400 `YEU_CAU_KHONG_HOP_LE` (chưa tạo tài khoản, mã
    vẫn dùng lại được). Khách cũ gửi sai → bị bỏ qua.
+   **Khách KHÔNG tích đồng ý → BỎ HẲN trường `dong_y_chinh_sach`, đừng gửi `null`:** `null` là sai kiểu → khách MỚI nhận 400, không đăng ký được.
 2. **Biết khách đã đồng ý tới bản nào:** `GET /toi` có `khach.dong_y_phien_ban` (số, hoặc `null` = chưa đồng ý bản nào — vd khách quầy tạo hộ).
    Nhỏ hơn bản hiện hành của App (hoặc `null`) → App mở màn đồng ý.
 3. **Khách bấm đồng ý bản mới:** `POST /toi/dong-y` (token) `{ phien_ban: <số> }` → `{ success: true, dong_y_phien_ban }`. Gửi lại cùng số / số cũ
