@@ -41,6 +41,74 @@ const CL = (...p) => path.join(GOC, 'client', 'src', ...p);
 const doc = (...p) => { try { return fs.readFileSync(CL(...p), 'utf8'); } catch { return ''; } };
 const nap = async (...p) => { try { return await import(pathToFileURL(CL(...p)).href); } catch (e) { return { loiNap: e.message }; } };
 
+// ═══ D · giao diện: dựng THÀNH PHẦN THẬT (react thật → HTML tĩnh) — khoá nhánh vẽ, không chỉ dò chuỗi (K3, BAO-1a) ═══
+async function giaoDien() {
+  muc('D · giao diện thật: dòng đơn · nút · tổng · khung bước · Theo dõi giao');
+  let U;
+  try {
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const kq = await esbuild.build({
+      stdin: { resolveDir: path.join(GOC, 'client'), loader: 'js', contents: `import DanhSachDon from ${js(CL('pages', 'Orders', 'DanhSachDon.jsx'))}; import { KhungBuoc, ThanhBuoc } from ${js(CL('pages', 'Orders', 'PhanBuoc.jsx'))};
+        import { renderToStaticMarkup } from 'react-dom/server'; import { createElement } from 'react';
+        export const ve = (C, p) => renderToStaticMarkup(createElement(C, p)); export { DanhSachDon, KhungBuoc, ThanhBuoc };` },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')], logLevel: 'silent',
+      define: { 'process.env.NODE_ENV': '"production"' },
+    });
+    const mo = { exports: {} };
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    U = mo.exports;
+  } catch (e) { U = null; k('D0 dựng được DanhSachDon.jsx + PhanBuoc.jsx (react thật)', false, String(e.message).split('\n')[0]); return; }
+  k('D0 dựng được DanhSachDon.jsx + PhanBuoc.jsx (react thật)', true);
+  const ve = (C, p) => { try { return U.ve(C, p); } catch (e) { return 'LỖI: ' + e.message; } };
+  const dem = (h, re) => (h.match(re) || []).length;
+  const o = (id, so, them) => ({ id, code: 'ORD-20261206-' + so, status: 'completed', payment_status: 'paid', payment_method: 'cash', nguon: 'quay', total: 10000, created_at: '2026-12-06T10:00:00', customer_name: null, customer_phone: null, la_don_nap: 0, giao: null, tien_trinh_quay: null, ...them });
+  const DS = [
+    o(1, 'HD0001', { total: 50000 }),
+    o(2, 'HD0002', { payment_status: 'pending', total: 30000 }),
+    o(3, 'APP0003', { nguon: 'app', tien_trinh_quay: '', app_id: 3, total: 40000 }),
+    o(4, 'APP0004', { nguon: 'app', tien_trinh_quay: 'dang_lam', app_id: 4, total: 20000, luc_lam: '2026-12-06T10:05:00', nguoi_lam: 'minh' }),
+    o(5, 'APP0005', { nguon: 'app', tien_trinh_quay: 'dang_lam', app_id: 5, total: 25000, giao: { buoc: 'cho_quan_nhan', dia_chi: 'Số 1 Hà Nội', ten_nhan: 'An', sdt_nhan: '0901111111', tai_xe: null, moc: {} } }),
+    o(6, 'HD0006', { status: 'cancelled', total: 99000 }),
+    o(7, 'HD0007', { total: 35000, giao: { buoc: 'dang_giao', dia_chi: 'Số 9 Hà Nội', ten_nhan: 'Bình', sdt_nhan: '0902222222', tai_xe: { ten: 'Tài Xế Thử', sdt: '0905555555', bien_so: '29A-123.45' }, moc: { nhan_luc: '2026-12-06T10:02:00', goi_luc: '2026-12-06T10:10:00', co_xe_luc: '2026-12-06T10:15:00', lay_hang_luc: '2026-12-06T10:20:00' } } }),
+  ];
+  const khong = () => {};
+  const pr = (them = {}) => ({ orders: DS, loading: false, loc: 'tatca', doiLoc: khong, chiCho: false, doiChiCho: khong, tim: '', doiTim: khong, nhieuNgay: false, tt: { bat: true, tam_dung_app: false },
+    dangBam: null, nhan: khong, xong: khong, moBanHang: khong, mo: khong, xoa: null, ...them });
+  const h = ve(U.DanhSachDon, pr());
+  k('D1 mỗi đơn MỘT dòng (7 đơn → 7 dòng .dg-dong), số hoá đơn in to (cuối mã đơn)', dem(h, /class="dg-dong/g) === 7 && h.includes('>APP0003<') && h.includes('>HD0001<'), h.slice(0, 160));
+  k('D2 đơn App CHỜ nhận (2: App lấy chưa nhận + App giao chờ quán nhận) tô đỏ .dg-cho và mỗi dòng nút "Nhận + In" (trạm đang tự in); App Đang làm → nút "→ Xong" (1)', dem(h, /dg-dong dg-cho/g) === 2 && dem(h, />Nhận \+ In</g) === 2 && dem(h, />→ Xong</g) === 1, `${dem(h, /dg-dong dg-cho/g)} · ${dem(h, />Nhận \+ In</g)} · ${dem(h, />→ Xong</g)}`);
+  const htd = ve(U.DanhSachDon, pr({ tt: { bat: true, tam_dung_app: true } }));
+  k('D3 trạm TẠM DỪNG in đơn App → nút chỉ "Nhận" (không "+ In") và mỗi dòng chờ có dòng nhỏ giải thích', dem(htd, />Nhận \+ In</g) === 0 && dem(htd, />Nhận</g) === 2 && dem(htd, /Đang tạm dừng in đơn App/g) === 2);
+  const htt = ve(U.DanhSachDon, pr({ tt: null }));
+  k('D3b chưa tải được trạm in → nút "Nhận" thường, KHÔNG dòng nhỏ (không chặn màn)', dem(htt, />Nhận</g) === 2 && dem(htt, /Đang tạm dừng/g) === 0 && dem(htt, />Nhận \+ In</g) === 0);
+  k('D4 bill CHƯA THU: đúng 1 nút "Mở ở Bán hàng" và KHÔNG có nút thu nào (luật 3: thu bill chỉ ở màn Bán hàng)', dem(h, />Mở ở Bán hàng</g) === 1 && !/<button[^>]*>[^<]*(Thu tiền|Thu bill|Xác nhận thu|Thu ngay|>Thu<)/.test(h), `${dem(h, />Mở ở Bán hàng</g)}`);
+  k('D5 dòng tổng "7 đơn · 200.000đ (không tính đơn huỷ)": đơn huỷ 99.000đ KHÔNG cộng', /id="tong-don"[^>]*>7 đơn · 200\.000đ/.test(h) && /không tính đơn huỷ/.test(h), (/id="tong-don"[\s\S]{0,120}/.exec(h) || [''])[0]);
+  k('D6 bốn nút nguồn kèm số đếm: Tất cả (7) · Quầy (4) · App (3) · Giao (2), nút Tất cả đang chọn', /Tất cả \(7\)/.test(h) && /🏪 Quầy \(4\)/.test(h) && /📱 App \(3\)/.test(h) && /🛵 Giao \(2\)/.test(h) && /dg-nut-loc bat" data-loc="tatca"|data-loc="tatca" class="dg-nut-loc bat"/.test(h));
+  const hApp = ve(U.DanhSachDon, pr({ loc: 'app' }));
+  k('D7 bấm lọc 📱 App → 3 dòng (kể cả App giao), nút App được chọn, tổng chỉ cộng 3 đơn App (85.000đ)', dem(hApp, /class="dg-dong/g) === 3 && /3 đơn · 85\.000đ/.test(hApp) && /class="dg-nut-loc bat"[^>]*data-loc="app"|data-loc="app"[^>]*class="dg-nut-loc bat"/.test(hApp));
+  const hCho = ve(U.DanhSachDon, pr({ chiCho: true }));
+  k('D8 "Chỉ đơn đang chờ": còn App chờ + App Đang làm + App giao chờ + quầy giao đang giao + bill Chưa thu (5), mất đơn đã thu / đã huỷ', dem(hCho, /class="dg-dong/g) === 5 && !hCho.includes('>HD0001<') && !hCho.includes('>HD0006<'), `${dem(hCho, /class="dg-dong/g)}`);
+  const hTim = ve(U.DanhSachDon, pr({ tim: 'bình' }));
+  k('D8b ô tìm chạy cùng lúc: "bình" (tên người nhận không phải tên khách) không khớp đơn nào; tìm mã "app0004" → đúng 1 dòng', dem(hTim, /class="dg-dong/g) === 0 && dem(ve(U.DanhSachDon, pr({ tim: 'app0004' })), /class="dg-dong/g) === 1);
+  const hTai = ve(U.DanhSachDon, pr({ orders: [], loading: true }));
+  k('D9 đang tải → "Đang tải…", không dòng; hết đơn → "Không có đơn nào"', /Đang tải/.test(hTai) && dem(hTai, /class="dg-dong/g) === 0 && /Không có đơn nào/.test(ve(U.DanhSachDon, pr({ orders: [] }))));
+  const hGiao = ve(U.KhungBuoc, { d: DS[6] });
+  k('D10 chi tiết đơn GIAO: 6 bước có giờ từng bước (10:02 · 10:10 · 10:15 · 10:20), bước "Đang giao" đang tới (.nay), khung 🛵 Theo dõi giao có tên · biển số · SĐT và liên kết gọi tel:', dem(hGiao, /dg-xbuoc/g) === 6 && ['10:02', '10:10', '10:15', '10:20'].every((g) => hGiao.includes(g)) && /dg-xbuoc nay">● Đang giao/.test(hGiao)
+    && hGiao.includes('Theo dõi giao') && hGiao.includes('Tài Xế Thử') && hGiao.includes('29A-123.45') && hGiao.includes('href="tel:0905555555"'), hGiao.slice(0, 200));
+  const hChoXe = ve(U.KhungBuoc, { d: DS[4] });
+  k('D11 đơn App giao chờ quán nhận: khung Theo dõi giao hiện "Chưa gọi xe", KHÔNG liên kết tel:', hChoXe.includes('Chưa gọi xe') && !hChoXe.includes('tel:'));
+  const hLay = ve(U.KhungBuoc, { d: DS[3] });
+  k('D12 chi tiết đơn App ĐẾN LẤY: 3 bước, bước "Đang làm" đang tới kèm giờ 10:05 + người làm, KHÔNG khung Theo dõi giao', dem(hLay, /dg-xbuoc/g) === 3 && /dg-xbuoc nay">● Đang làm/.test(hLay) && hLay.includes('10:05') && hLay.includes('minh') && !hLay.includes('Theo dõi giao'));
+  k('D13 đơn quầy thường / đơn huỷ: KHÔNG khung bước', ve(U.KhungBuoc, { d: DS[0] }) === '' && ve(U.KhungBuoc, { d: DS[5] }) === '');
+  const hTb = ve(U.ThanhBuoc, { d: DS[3] });
+  k('D14 thanh bước trên dòng: App Đang làm → nhãn "Đang làm", 3 ô, 2 ô đã tới', /Đang làm/.test(hTb) && dem(hTb, /<i /g) + dem(hTb, /<i>/g) === 3 && dem(hTb, /<i class="da"/g) === 2, hTb);
+  const tdApp = doc('pages', 'Orders', 'ThanhDonApp.jsx');
+  k('D15 ThanhDonApp.jsx giữ "Máy ở quán" + "Thử chuông" (keuViec don_app thu) + báo vao_vi của màn Đơn App cũ', /Máy ở quán/.test(tdApp) && /Thử chuông/.test(tdApp) && /keuViec\('don_app', \{ thu: true \}\)/.test(tdApp) && /'vao_vi'/.test(tdApp));
+  const ordSrc = doc('pages', 'Orders.jsx');
+  k('D16 Orders.jsx: Nhận / Xong đi ĐÚNG route cũ /kh/don-app/:id/(dang-lam|xong); "Mở ở Bán hàng" chỉ chuyển sang "/" (không gọi ghi); lọc đọc ?loc=; xin đơn chờ từ hôm trước (cho_cu)',
+    /\/kh\/don-app\/\$\{o\.app_id\}\/\$\{buoc\}/.test(ordSrc) && /moBanHang=\{\(\) => navigate\('\/'\)\}/.test(ordSrc) && /searchParams\.get\('loc'\)/.test(ordSrc) && /params\.cho_cu = 1/.test(ordSrc));
+}
+
 async function main() {
   // ═══ A · phép tính thuần của màn (client/src/pages/Orders/donGop.js) ═══
   muc('A · phép tính thuần: bước · lọc · đếm · tổng · chữ nút Nhận');
@@ -236,6 +304,8 @@ async function main() {
   k('C18 xem NGÀY HÔM QUA với cho_cu=1: không thêm đơn trước hôm qua (chỉ đơn tạo trước ngày đang xem) và đơn của hôm qua không bị đánh dấu', hq.length >= 10 && hq.every((d) => !d.tu_truoc) && hq.some((d) => d.id === cAppXong.oid));
   const hk = await lay('from=' + HOM_QUA + '&to=' + HOM_NAY + '&limit=500&cho_cu=1');
   k('C19 khoảng ngày (from/to) cũng nhận cho_cu: không trùng đơn nằm trong khoảng', new Set(hk.map((d) => d.id)).size === hk.length && hk.length === ds.length + 10);
+
+  await giaoDien();
 
   // không N+1
   const orders = await lay('date=' + HOM_NAY + '&limit=500');
