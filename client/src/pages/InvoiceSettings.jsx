@@ -718,6 +718,7 @@ export default function InvoiceSettings() {
       const r = await taiLogo(file, { gui: (blob) => logoApi.tai(blob), ...(anh ? { thuNho: async () => anh } : {}) });
       if (!r.ok) {
         setLoiLogo({ lyDo: r.lyDo, file, anh: r.blob ? { blob: r.blob, dataUrl: r.dataUrl } : null });
+        baoLoi("Chưa tải logo được", r.lyDo);
         return;
       }
       setLogo(r.dataUrl);
@@ -726,6 +727,8 @@ export default function InvoiceSettings() {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ config, logo: r.dataUrl, timestamp: Date.now() }));
       } catch (ce) { console.warn('Không lưu được cache logo sau khi upload (đã lưu server thành công, chỉ cache lỗi):', ce); }
       baoXong("Đã tải logo lên");
+    } catch (err) {
+      baoLoiTu("tải logo lên", err);   // taiLogo không ném; chỉ còn lỗi bất ngờ ở bước hiện ảnh / ghi cache — vẫn không im lặng
     } finally {
       setDangTaiLogo(false);
     }

@@ -318,7 +318,7 @@ async function main() {
     k('E1 InvoiceSettings.jsx chỉ còn đúng 2 `fetch(` trần (loadAll, saveConfig) — bánh cóc NGUONG_FETCH hạ theo', so(/\bfetch\s*\(/g) === 2, String(so(/\bfetch\s*\(/g)));
     k('E2 màn tải logo qua taiLogo() + logoApi (không còn api.uploadLogo cục bộ)', /\btaiLogo\s*\(/.test(m) && /\blogoApi\./.test(m) && !/uploadLogo/.test(m), '');
     k('E2 xoá logo qua logoApi.xoa (hết api.deleteLogo cục bộ)', /logoApi\.xoa\s*\(/.test(m) && !/deleteLogo/.test(m));
-    k('E2 nút tải KHOÁ trong lúc gửi: có state dangTaiLogo, ô chọn tệp disabled theo nó', /\[dangTaiLogo,\s*setDangTaiLogo\]/.test(m) && /disabled=\{dangTaiLogo\}/.test(m));
+    k('E2 nút tải KHOÁ trong lúc gửi: có state dangTaiLogo, ô chọn tệp disabled theo nó', /\[dangTaiLogo,\s*setDangTaiLogo\]/.test(m) && /<input[^>]*type="file"[^>]*disabled=\{dangTaiLogo\}[^>]*>/.test(m));
     k('E2 hiện chữ "Đang tải…" khi đang gửi', /dangTaiLogo\s*\?\s*["']Đang tải…["']/.test(m) || /dangTaiLogo[\s\S]{0,80}Đang tải…/.test(m));
     k('E2 gỡ khoá trong finally (kể cả khi lỗi) — setDangTaiLogo(false) nằm trong khối finally', /finally\s*\{[^}]*setDangTaiLogo\(false\)/.test(m));
     k('E2 lỗi → hộp báo lỗi lời thường có nút "Thử lại" (state loiLogo)', /\[loiLogo,\s*setLoiLogo\]/.test(m) && /loiLogo\s*&&/.test(m) && /Thử lại/.test(m));
