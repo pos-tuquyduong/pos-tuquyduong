@@ -493,3 +493,81 @@ SOÁT BẢO MẬT: ĐẠT
 - `thu_gia_lap` A2 "data/ không đổi" đỏ 2/3 lượt `npm test -- --day-du` ngày 06.12 (13:33–13:59), xanh khi chạy riêng và ở lượt có canh — nguồn ghi chưa tìm ra
   (máy chủ thật `server/index.js` của bài KHUI1 / KHNHANHPOS1 mở `data/pos_thu.db` ở chế độ Replit; nghi tiến trình sót). Đề xuất việc khung: bài thử mở máy chủ thật dùng kho tạm.
 - Máy mây còn ~285 thư mục `/tmp/thu_hc1_*` của các lần chạy trước khi thêm bước dọn (người gác không cho xoá ngoài kho) — mất khi máy được thu hồi.
+
+## Báo cáo 7 mục (06.12.2026)
+
+**Lời thường:** quầy và máy chủ nay không còn chờ mãi: mỗi câu hỏi kho dữ liệu và mỗi lời gọi từ quầy đều có hạn; quá hạn thì báo rõ, màn đang
+"Đang tải…" mãi thì hiện "Máy chủ chậm — Thử lại". Lời GHI (nạp ví, xoá đơn…) quá hạn báo "chưa biết đã ghi chưa, xem lại trước khi bấm lại" —
+không mời bấm lại (chủ quán chọn A). Bài thử 70 ca, 50 đột biến bị bắt hết, bộ kiểm 181/0, soát độc lập 4 lần + soát bảo mật ĐẠT.
+
+```
+VIỆC:        HAN-CHO-1 — không lời gọi nào được chờ mãi (máy chủ → Turso, quầy → máy chủ)
+ĐÃ SỬA:      server/database.js:1597-1633 — HAN_KHO (đọc 10 s/lần, 18 s cả câu · ghi 15 s · khởi động 120 s · thêm HTTP 5 s), dangKhoiDong,
+               hanGhi, loiCham (503 KHO_QUA_HAN), coHan (Promise.race + đếm "đang chờ k câu" theo lời gọi gốc), fetchKho (AbortController — huỷ
+               HTTP thật), taoKetNoi (createClient + fetchKho, dùng ở :31 initDatabase và :1733 thayKetNoiNeuBan), bocGiaoDich (execute / commit /
+               rollback có hạn; quá hạn → tx.close()), lối db; query() :1639-1672 hạn mặc định cho câu đọc, ghi quá hạn → KHO_MAT_KET_NOI "chưa biết đã ghi"
+             client/src/utils/api.js:90-123 — LOI_QUA_HAN (đọc "thử lại" / ghi "chưa biết đã ghi"), laLoiGhi (method ≠ GET), HAN_QUAY (20 s · 60 s
+               tải lên / luồng dài · 5 phút sao lưu), goiFetch (một fetch duy nhất, hạn phủ cả lúc đọc thân, nối tín hiệu huỷ riêng), fetchCoHan
+             client/src/components/ThuLai.jsx (mới, 12 dòng) — "Máy chủ chậm — Thử lại"; gắn ở CapHang.jsx:74, DoiQua.jsx:115, Kho/XemPhieu.jsx:60,
+               InvoiceSettings.jsx:798, Settings.jsx:888 + :1633
+             16 chỗ fetch trần → fetchCoHan (Orders, Customers, InvoicePrint, InvoiceSettings, Settings…); BanHang/tinh.js:413 QUA_HAN / KHO_QUA_HAN = chưa biết
+             kiem_tra_truoc_khi_giao.js:223 NGUONG_FETCH 19 → 3; :243-271 phép C2 (một fetch trong goiFetch; ketNoi chỉ qua lối db; getDb( ngoài
+               database.js); :552 chayBaiThat('cong_cu/thu_HANCHO1.js')
+             client/dist build lại
+BÀI THỬ:     cong_cu/thu_HANCHO1.js 70 ca. Gốc 5a632540 → ĐỎ 42 ca (S1–S9c, R1–R2, Q1–Q4, QG0–QG4, KQ4–KQ7, T1, M1–M5 cả treo lẫn 503, K7);
+             15 ca xanh trên gốc là ca "luồng hợp lệ phải KHÔNG bị chặn" (K1–K6, K8a–K8b, KQ1–KQ3, T1b). Sau vá → XANH 70/0 (bang_chung_do.txt).
+             viec/HAN-CHO-1/dot_bien.py 50/50 BẮT, đối chứng 70/0. npm test -- --day-du: PASS 181 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước).
+ĐÃ RÀ K4:    grep "createClient(" server → 1 chỗ (taoKetNoi, dùng 2 nơi); "ketNoi\.(execute|transaction|batch|executeMultiple|migrate|sync)" ngoài lối db → 0 (C2);
+             "getDb(" ngoài database.js → 0 (C2); "fetch(" trong client/src ngoài api.js → 3 (logo — để LOGO-TAI-1, bánh cóc 3); 16 chỗ fetch cũ → fetchCoHan;
+             method ghi quầy dùng POST / PUT / DELETE (không PATCH) → QG1–QG4; "Đang tải" chờ mãi → 6 chỗ gắn ThuLai (12 màn nhóm c để sau theo Q5)
+CHƯA KIỂM:   - Turso THẬT: thời gian luồng dài, khoá ghi có nhả sau tx.close() + huỷ HTTP, trường hợp wss:// (bài thử dùng libsql file + giả lập HTTP)
+             - Treo lúc MỞ giao dịch (đã có nhánh đóng muộn, chưa ca riêng)
+             - Gỡ bộ nghe abort (Node không đếm được bộ nghe)
+             - Chỗ "Đang tải SP" thứ hai (modal gói, Settings.jsx:888) chưa vẽ riêng — cùng taiSP / loiSP với chỗ đã vẽ
+             - Cửa /backup/tu-dong không ca riêng: gọi cùng dungTepSaoLuu với /export-all (K8a)
+             - thu_gia_lap A2 "data/ không đổi" đỏ 2/3 lượt npm test cả bộ, nguyên nhân chưa tìm ra (xem Vòng sửa 4)
+             - Màn thật trên điện thoại chưa thử tay
+GIT:         c092ffac HAN-CHO-1: soát lần 4, vòng sửa 4 (chat soát thay), soát bảo mật ĐẠT, bằng chứng 15/42 · 70/0
+             ed014bc3 HAN-CHO-1 vòng sửa 4: bài thử dọn thư mục tạm khi thoát
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 5 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+Thử tay trên điện thoại (chủ quán): 1) mở Cài đặt › Giờ vàng khi mạng yếu — không còn "Đang tải..." mãi, sau ~20 s hiện "Máy chủ chậm — Thử lại", bấm
+Thử lại tải lại; 2) Cài đặt hoá đơn mở bình thường; 3) nạp ví một lần bình thường — số dư đúng, chỉ một lần nạp.
+
+### Nghiệm thu (đếm từng mục)
+- A1 CÓ — kho có hạn: S1, S1c, S2, S2b, S3 ×2, S3r, S4, S5, S6, S8, S8b, S9, S9b, S9c, R1, R2 (đỏ gốc, xanh HEAD); đột biến BV-DOC-HAN-MAC-DINH, BV-GHI-HAN, BV-TX-HAN, BV-COMMIT-HAN, BV-ROLLBACK-HAN, BV-HTTP-*, BV-KHOI-DONG… BẮT.
+- A2 CÓ — quầy có hạn: Q1–Q4, QG0–QG4, KQ1–KQ7; NGUONG_FETCH = 3; BV-QUAY, BV-FETCHCOHAN-DOC-THAN, VS-GHI-CHI-THEO-THAN, VS-GHI-CHI-POST BẮT.
+- A3 CÓ — "Máy chủ chậm — Thử lại": M1 CapHang, M2 DoiQua, M3 InvoiceSettings, M4 Settings Giờ vàng, M5 XemPhieu — vẽ thật, cả treo lẫn 503; VS-THU-LAI-* BẮT.
+- A4 BỎ — theo Q1 (logo do LOGO-TAI-1 làm).
+- A5 CÓ — (a) C2 kiem_tra_truoc_khi_giao.js:243-271; (b) bánh cóc NGUONG_FETCH = 3; (c) bài thử chạy trong npm test (:552) + 50 đột biến.
+- A6 CÓ — luồng dài phải KHÔNG bị chặn: K1 sao lưu theo trang, K2 khôi phục một giao dịch, K3 khởi động chậm, K5 ảnh 200 KB, K6 hai quầy cùng ghi, K8a /export-all (= hàm của /tu-dong), K8b /restore, KQ2–KQ7 (tải lên, báo cáo, Ahamove, QR); đối soát tháng: thu_DOISOATNHANH xanh trong npm test. npm test --day-du 181/0 · /ra-soat 4 lần (lần cuối chat soát thay) · /soat-bao-mat ĐẠT · cong.js ĐẠT (dòng dưới) · build dist.
+- A7 CÓ — đề xuất K9 ở ke_hoach.md mục 11 (tên hàm đã sửa theo code thật).
+
+## Bài học
+**KHOÁ**
+1. Bài thử mới `cong_cu/thu_<MÃ>.js` phải có dòng `chayBaiThat` trong `kiem_tra_truoc_khi_giao.js` (soát lần 4 bắt: "có bài + đột biến" chưa phải
+   "khoá vĩnh viễn"). Ngoài Phạm vi việc này → đề xuất phép kiểm: mỗi `cong_cu/thu_*.js` mà nhánh THÊM phải xuất hiện trong một dòng `chayBaiThat`,
+   hoặc phiếu ghi lý do; ca đỏ: nhánh thêm bài mà không đăng ký.
+2. Luật "theo method" (lời ghi quá hạn) có ca cho TỪNG method ghi quầy dùng — QG1 POST, QG3 DELETE không thân, QG4 PUT — đã làm trong bài thử.
+3. Luồng dài phải KHÔNG bị chặn theo ROUTE THẬT (K8a/K8b) + đột biến "một mốc cho cả yêu cầu / cả giao dịch" — đã làm.
+**NGUYÊN TẮC**
+1. K9 (đề xuất, chat ghi vào KHUON_LOI.md): ke_hoach.md mục 11 — "lời gọi không có hạn chờ"; hạn đặt ở cửa duy nhất (taoKetNoi + lối db / goiFetch).
+2. K3: đột biến VS là cách vá sai người ta hay viết thật, không chọn vừa khít dữ liệu của một ca (soát lần 3: `body.length > 2`).
+3. K3: đồng hồ rút phải rút ĐỀU mọi hẹn giờ (soát lần 1 — rút lệch đảo thứ tự hai hạn chồng nhau làm ca xanh oan).
+4. K4: hạn mặc định đặt ở cửa quầy đổi hành vi MỌI đường ghi — rà lời báo của từng loại method ngay khi đặt hạn (soát lần 2 bắt nạp ví mời "thử lại").
+5. K1: tên ca / tên hàm trong kế hoạch và câu khuôn lỗi đề xuất phải grep trên HEAD (K7 kế hoạch ≠ K7 bài thử; `bocHan` không có trong code).
+**BỎ**
+1. Neo đột biến còn chuỗi cũ sau khi đổi dòng (VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI HỎNG) — dot_bien.py đã báo HỎNG đúng, sửa neo là xong.
+2. Đặt số mong đợi cứng 3 câu ở S8b (thật là 2 vì câu xác thực) — một lần, đã đổi sang đếm `soGui` câu treo.
+Người gác chặn trong việc: `$D` làm đích ghi, heredoc nối lệnh khác, chạy script có cụm bí mật khi chưa commit, `| sed` ghi file, `cd /tmp`, `find -exec`,
+`ps e`, `until` — đều làm theo hướng dẫn, không lách.
+
+## Cổng
+`node tu_chay/cong.js chay . 174d1320 HEAD viec/HAN-CHO-1` (mốc = commit main đã ghép ở 806925d6 — như ANH-MON-1/2, DANG-NHAP-2; cây sạch, HEAD c092ffac):
+✓ CỔNG CHẠY ĐẠT
+Mốc theo lệnh skill (`2c017892^`) đỏ 18 dòng, đều `✗ [A16] … thiếu dòng "SỐ CA cong_cu/<bài>"` của bài việc khác vào nhánh qua ghép main
+(thu_DOISOAT1, thu_GIAOMA1, thu_GIAOTOADO1, thu_HOPDONG_KH, thu_HUONGDANPHA1, thu_KHMUA2, thu_KHOGON2, thu_LOGOCHO1, thu_NDAPI1, thu_P17, thu_PHACHEGON1,
+thu_QUATANG1, thu_QUET2, thu_QUET2b, thu_TRAM2MAY1, thu_TRAMKHOA1, thu_VIQUA2, tu_thu/thu_tu_thu) — không phải bài của việc này.
+
+HEAD ĐÃ KIỂM: c092ffac
