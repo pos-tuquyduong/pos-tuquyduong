@@ -137,6 +137,17 @@ DOT_BIEN = [
   ('BV-UI-QUEN-ANH', [(NC, "setGoc(f(goc)); quenNhuCau(); };", "setGoc(f(goc)); };", 1)], r'✗ A2i4 '),
   ('BV-UI-KHOA-LUU-TEN-TRONG', [(NC, "disabled={dang || !dsDoi || tenSai}", "disabled={dang || !dsDoi}", 1)], r'✗ A2h8 '),
   ('BV-UI-COT-AN', [(NC, "className={Number(c.hien) ? '' : 'nc-an'}", "className=\"\"", 1)], r'✗ A3e5 '),
+  # ── Vòng sửa 4 (soát vòng 3) ──
+  ('BV-UI-KHOA-O-TICK', [(NC, "disabled={dang} onClick={() => tick(m, c.ma)}", "onClick={() => tick(m, c.ma)}", 1)], r'✗ A3d8 '),
+  ('BV-UI-KHOA-O-TEN', [(NC, 'data-viec="ten" disabled={dang} value', 'data-viec="ten" value', 1)], r'✗ A3d8 '),
+  ('BV-UI-KHOA-CHON-BIEU-TUONG', [(NC, "data-icon={ic} disabled={dang}", "data-icon={ic}", 1)], r'✗ A2h11 '),
+  ('BV-UI-KHOA-AN-THAY-XOA', [(NC, 'data-viec="an-thay-xoa" disabled={dang}', 'data-viec="an-thay-xoa"', 1)], r'✗ A2h11 '),
+  ('BV-UI-BO-ANH', [(NC, "await nhuCauApi.xoaAnh(r.ma); doiAnh(r.ma, null);", "doiAnh(r.ma, null);", 1)], r'✗ A2i5 '),
+  ('BV-UI-AN-THAY-XOA', [(NC, "onClick={() => { suaDong(r.k, { hien: 0 }); setHoiXoa(null); }}", "onClick={() => { setHoiXoa(null); }}", 1)], r'✗ A2j6 '),
+  ('VS-UI-XOA-DONG-MOI', [(NC, "onClick={() => (r.ma ? setHoiXoa(r.k) : setDs(ds.filter((x) => x.k !== r.k)))}", "onClick={() => setHoiXoa(r.k)}", 1)], r'✗ A2j7 '),
+  ('BV-QUEN-NHU-CAU-THAT', [(TT, "export const quenNhuCau = () => { hua = null; };", "export const quenNhuCau = () => {};", 1)], r'✗ A3j4 '),
+  ('BV-NHO-LOI', [(TT, ".catch((e) => { hua = null; throw e; })", ".catch((e) => { throw e; })", 1)], r'✗ A3j5 '),
+  ('VS-TEN-KHONG-CAT', [(U, "return n >= 1 && n <= TEN_TOI_DA ? s : null;", "return n >= 1 && n <= TEN_TOI_DA ? t : null;", 1)], r'✗ A2a5 '),
 ]
 
 
