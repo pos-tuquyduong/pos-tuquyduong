@@ -96,6 +96,16 @@ Song song: QUYEN-RA-1 sẽ rà mọi `checkPermission` — quyền `chi_chu_quan
 - PUT /thong-tin đọc danh sách mã NGOÀI giao dịch ghi: chủ quán xoá một nhu cầu đúng lúc người khác lưu form Nhập → món có thể giữ một mã vừa xoá. Hậu quả
   nhẹ: App lọc mã không còn, form lần sau tự bỏ. Không đụng tiền.
 - Thẻ ⓘ ở quầy giữ danh sách nhu cầu trong trang (một yêu cầu); đổi ở Cài đặt cùng trang thì quên ngay (`quenNhuCau`), máy KHÁC thấy tên mới khi tải lại.
+- (Soát vòng 2) `PUT /thong-tin` (form Nhập, `server/routes/products.js`) ghi `nhu_cau` của món KHÔNG có nhật ký và quản lý (manage_settings) ghi được —
+  đường song song của bảng tick (chỉ chủ quán, có nhật ký). Kế hoạch L1 chủ ý giữ quyền form cũ; nếu chủ quán muốn "ai đổi gì" cho cả form Nhập → việc sau.
+- (Soát vòng 2) Ca L2: món cũ của SX chỉ có dòng `pos_products` khi nhập thông tin → `created_at` = lúc nhập; đặt giá sau đó thì App gắn "Mới" dù món đã
+  cũ. Ca hiếm, chưa đo, không đụng tiền.
+- (Soát vòng 2) Gộp với XOA-MON-1 (bước 066, nhánh khác): nếu nó thêm cột "đã xoá" cho món, `docCaiDat` và `xoa` ở `server/utils/nhuCau.js` sẽ thấy cả
+  món đã xoá — chat soát chỗ này lúc gộp.
+- (Soát vòng 2) Khôi phục sao lưu MỚI mà trang "Ảnh nhu cầu" trống: `khoiPhuc.js` bỏ qua trang trống (luật cũ 31.10), ảnh hiện tại còn lại theo `ma`.
+  Không do việc này gây ra; ghi để chat biết.
+- (Soát vòng 2) Ảnh nhu cầu: máy quầy thu về cạnh ≤ 320 px, ảnh gốc nhỏ hơn GIỮ nguyên (`coDich`, client/src/pages/Kho/anh.js:27, không phóng). App KH
+  cần ≥ 192 × 192 (duyệt kế hoạch mục 3) — ảnh gốc nhỏ hơn 192 px sẽ dưới mức đó. Đã sửa câu hợp đồng cho đúng; chặn ảnh nhỏ (nếu muốn) là việc của chủ quán.
 
 ## Soát độc lập — vòng 1 (`/ra-soat`, agent độc lập, HEAD 42686f61) — chép nguyên văn
 KHÔNG ĐẠT
@@ -156,3 +166,91 @@ Sửa đúng các lỗi lần soát nêu (bài thử đỏ trước — c7fd5a94
 - Bảng chỗ vá → đột biến bổ sung: xoá ảnh khi xoá nhu cầu → BV-XOA-ANH; docCaiDat lọc mã rác → BV-CAI-DAT-LOC-RAC; ô tick 40 px → VS-O-TICK-32,
   BV-O-TICK-DIEN-THOAI; tải ảnh ở màn → BV-UI-TAI-ANH, VS-UI-TAI-ANH-THO; thẻ ⓘ quầy → BV-QUAY-NHU-CAU, VS-QUAY-MA-THO, VS-QUAY-DOC-LAI.
   Bỏ: VS-MOI-DANG-CU (nhánh dạng cũ đã bỏ).
+
+## Soát độc lập — vòng 2 (`/ra-soat`, agent độc lập, HEAD 008e5beb) — chép nguyên văn
+KHÔNG ĐẠT — mọi lỗi đều NHẸ: không đụng tiền, điểm hay ví, không lộ thông tin, không ra ngoài Phạm vi.
+
+(Lời thường: 5 lỗi của vòng 1 đã sửa đúng và đủ, code chạy đúng. Bộ kiểm đầy đủ xanh: PASS 179 · FAIL 0, dist khớp src. 75/75 đột biến BẮT (mình chạy lại toàn bộ). Nhưng mình tự phá thêm 14 chỗ chưa có đột biến thì **cả 14 chỗ bài thử vẫn xanh**. Đáng kể nhất là nhật ký ảnh và nhật ký "thêm nhu cầu" mà phiếu A7 bắt buộc, cùng câu "menu không chết vì nhu cầu". Ngoài ra kế hoạch hứa ca L6 nhưng không có ca, cũng không ghi CHƯA KIỂM; ngân sách vượt mà chưa nói lý do.)
+
+**(a) Kiểm 5 lỗi cũ — cả 5 đã sửa đúng**
+1. Mã rác kẹt bảng tick: đã sửa. `server/utils/nhuCau.js:51-56` lọc mã của món theo bảng ngay ở `docCaiDat` (một chỗ cho cả 3 màn). Ca A3i/A3i2 đỏ trên code vòng 1, BV-CAI-DAT-LOC-RAC BẮT. Rà K4: màn chỉ gửi mảng đã lọc. Mã bị xoá ở máy khác thì 400 → tải lại là sạch, không còn kẹt.
+2. Ô tick 40 px: đã sửa. `client/src/index.css:967` (height 40px) và `:974` (min-height 40px). Ca A3i3, đột biến VS-O-TICK-32 và BV-O-TICK-DIEN-THOAI BẮT.
+3. Xoá nhu cầu có ảnh: đã sửa. `cong_cu/thu_NHUCAU1.js` có A2e0 (tải ảnh), A2f (ảnh còn khi xoá hỏng), A2e4 (ảnh mất). BV-XOA-ANH BẮT.
+4. Thẻ ⓘ ở quầy: đã sửa. A3j/A3j2/A3j3 dựng NutThongTin thật. BV-QUAY-NHU-CAU, VS-QUAY-MA-THO, VS-QUAY-DOC-LAI BẮT.
+5. Câu sai về created_at: đã sửa. Mình đọc lại `server/utils/chuanHoaGio.js:31` và `server/utils/khoiPhuc.js:74`; mọi INSERT đều ghi getNow (`products.js:155,203,262`, `kho/mon.js:146`, `database.js:1142`). Nhánh dấu cách ở `nhuCau.js:176` đã bỏ.
+
+**LỖI TÌM ĐƯỢC**
+1. NHẸ — K3, lệch nghiệm thu A7. `server/utils/nhuCau.js:146` (nhật ký khi tải ảnh), `:154` (nhật ký khi bỏ ảnh), `:80` (nhật ký khi thêm nhu cầu) chưa có ca nào. Mình xoá từng dòng (đột biến tự chế M13, M12) → bài vẫn 121/0, SỐNG. grep `'them'` và `truong === 'anh'` trong thu_NHUCAU1.js: 0 chỗ. Bảng "Chỗ vá → đột biến" ở trang_thai.md chỉ canh nhật ký đổi tên/thứ tự (BV-NHAT-KY-DS), xoá và bảng tick. Phiếu A7 đòi "ghi có nhật ký ai đổi gì" cho mọi lần ghi.
+2. NHẸ — K3, nhánh hỏng. `server/utils/nhuCau.js:169`: khối try/catch "menu KHÔNG chết vì nhu cầu (CLAUDE.md §5.3)" không có ca. Mình bỏ try (M4) → SỐNG. Đây là nhánh lỗi chạm vào `/api/kh/menu`, cửa App KH chạy thật hằng ngày.
+3. NHẸ — K3 + K4. `client/src/pages/CaiDat/NhuCau.jsx:66` (dọn `doi` sau khi xoá) không có ca. Mình bỏ dòng này (M1) → SỐNG. Hậu quả nếu dòng này hỏng: đang tick dở mà xoá một nhu cầu thì bấm Lưu gửi mã vừa xoá → 400, mất hết tick dở. Cùng khuôn, cũng SỐNG:
+   - `NhuCau.jsx:65` sửa lại `mon` sau khi xoá (M7);
+   - `NhuCau.jsx:58` và `:51` gọi `quenNhuCau()` sau khi lưu danh sách / đổi ảnh (M2, M8) — Phát hiện ở trang_thai.md khẳng định hành vi này mà không có ca nào khoá;
+   - `NhuCau.jsx:154` khoá nút Lưu khi còn dòng chưa có tên (M14);
+   - `NhuCau.jsx:172` cột của nhu cầu ẩn hiện mờ (M9).
+4. NHẸ — K3, kiểm đầu vào máy chủ. Mấy phép này không có ca chặn, đột biến SỐNG:
+   - `server/utils/nhuCau.js:71`, phép kiểm `hien ∈ {0,1,true,false}` (M11): bỏ đi thì `hien: 5` sẽ lưu vào CSDL. Máy chủ coi là ẩn (`WHERE hien = 1`), màn lại coi là đang hiện → hai nơi lệch nhau.
+   - `nhuCau.js:79`: dòng thêm mới nhận đúng `hien` gửi lên (M6 ép luôn bằng 1 → SỐNG).
+   - `nhuCau.js:53`: lọc topping không giá bán riêng ra khỏi bảng tick (M3 → SỐNG).
+   - `nhuCau.js:127`: bỏ qua món không đổi (M5 → SỐNG — sinh thừa dòng nhật ký, A3a2 không bắt vì cả 3 món đều đổi).
+5. NHẸ — K4 (ca kế hoạch đã hứa nhưng thiếu — đúng bài học vòng 1). `viec/NHU-CAU-1/ke_hoach.md:113` L6 "khôi phục bản sao lưu CŨ → bảng nhu cầu còn nguyên — ca … hoặc ghi CHƯA KIỂM". grep `L6` trong thu_NHUCAU1.js: 0 chỗ. trang_thai.md cũng không ghi CHƯA KIỂM (trang_thai không có mục CHƯA KIỂM nào; câu "trang_thai ghi CHƯA KIỂM" ở :129 là lời người soát vòng 1, sai — các dòng CHƯA KIỂM thật nằm ở `ke_hoach.md:140-143`).
+6. NHẸ — K6, lệch phiếu. Phiếu mục Ngân sách: "vượt 30% thì nói lý do".
+   - Code thực tế: `git diff --shortstat e8ce3df3^ HEAD -- server client/src` = +605/−43 so với 450 (+25 đến 34%).
+   - Bài thử: `cong_cu kiem_tra…` +597 so với 350 (+70%, so kế hoạch 400 là +47%).
+   - trang_thai.md không có dòng ngân sách nào (grep "ngân sách" / "vượt": 0 chỗ liên quan).
+7. NHẸ — K1. `HOP_DONG_API_KH.md` Ghi chú v36 ghi "máy quầy thu về 320 × 320". Nhưng `client/src/pages/Kho/anh.js:27` (`coDich`) không phóng ảnh nhỏ: ảnh gốc 150 px vẫn lưu 150 px, dưới mức "≥ 192×192" App cần (duyệt kế hoạch mục 3). Sửa câu thành "≤ 320 × 320, ảnh nhỏ hơn giữ nguyên", hoặc báo chủ quán.
+8. NHẸ — K1, chú thích. `server/utils/nhuCau.js:48` ghi "cùng tập menuKhach", nhưng `docCaiDat` gồm cả món giá 0, món chưa có công thức, món thuộc nhóm tắt App, món tắt bán. menuKhach lọc `sellable` + `nhom_hien_app` (`products.js:55,61`, `kh/index.js:72`). Hành vi đúng ý (bảng tick cần thấy hết), chỉ câu chú thích sai.
+
+**NGHI NGỜ**
+- `PUT /thong-tin` (`products.js:242-270`, form Nhập) ghi `nhu_cau` không có nhật ký, và quản lý (manage_settings) ghi được. Đây là đường song song của bảng tick vốn chỉ chủ quán ghi và có nhật ký. Kế hoạch L1 chủ ý giữ, nhưng A7 "ai đổi gì" chỉ đúng cho đường mới — nên ghi Phát hiện.
+- `products.js:262`: ca L2 tạo dòng `pos_products` với `created_at` = lúc nhập thông tin. Món cũ của SX chỉ có dòng POS khi nhập thông tin; sau đó đặt giá thì App gắn "Mới" dù món đã cũ. Ca hiếm, chưa đo.
+- Khôi phục bản sao lưu MỚI mà trang "Ảnh nhu cầu" trống: `khoiPhuc.js` bỏ qua trang trống, không xoá bảng → ảnh hiện tại còn lại, gắn theo `ma` → có thể hiện lại ảnh cho mã đã khôi phục. Đây là luật cũ (chủ quán 31.10), không do việc này gây ra.
+- Gộp nhánh: phiếu nói XOA-MON-1 (bước 066) đang ở nhánh khác. Nếu nó thêm cột "đã xoá", `docCaiDat` (`nhuCau.js:52`) và `xoa` (`:98`) sẽ thấy cả món đã xoá — chat cần soát lúc gộp.
+- `BieuTuongNhuCau.jsx:23` vẽ bằng `stroke="currentColor"` — phiếu A4 nói "màu theo mẫu". ke_hoach.md:142 đã ghi CHƯA KIỂM.
+
+**Trả lời theo 8 mục**
+1. K3: đỏ trên gốc — chạy lại `--cay-goc 84eefd75` → cả 5 bài thoát 1, thu_NHUCAU1 14 đạt · 81 hỏng (khớp bang_chung_do.txt). Bài kiểm sự vắng mặt mẫu nguy hiểm (A1d, A1d2, KHSP1 D1). Khung chayMan: A2i2, A2i3, A3e2, A3j2, A5f soi props của phần tử con (`type.name`) — không thấy ca nào xanh oan; BieuTuongNhuCau dựng thật ở A4b. Chạy thu_NHUCAU1 4 lần: 121/0 cả 4. Lỗ còn lại: mục 1–4. Đột biến tự chế: 14 cái, SỐNG 14 (M1–M14).
+2. K4: đọc/ghi `pos_products.nhu_cau` 6 chỗ (PUT /thong-tin, luuBang, xoa, layMenuQuay/docThongTin, monKhach, khôi phục sao lưu) — đã xử lý đủ. Cửa ghi `pos_settings` mang khoá mới: chỉ PUT /settings (settings.js:146). Gọi PUT /settings ở client: 17 chỗ, đều gửi khoá riêng. Chỗ còn hở: mục 3 và đường form Nhập không nhật ký (NGHI NGỜ).
+3. K5: L1/L2 (A1c, L2), L3 (A1c2, L3), L4 (A6a, A2g2), L5 (A7d), L7, L8, mã rác (A3i2), ảnh đúng 23 KB (A2g5) — không chặn oan. L6 không có ca (mục 5).
+4. K1: lỗi mục 7, 8. Các Phát hiện khác đối chiếu code là đúng (products.js:249; ThongTinMon.jsx:21).
+5. Đường tiền: không trường tiền nào bị sửa; GET /menu vẫn lấy giá từ layMenuQuay. Bộ kiểm nhóm E xanh.
+6. P1: `--day-du` ✓ dist khớp src; build cuối 96fc8dac.
+7. Nghiệm thu: xem dưới.
+8. Đơn giản: products.js 494 dòng — tách khi Phạm vi cho (đã ghi Phát hiện); GET /nhu-cau trả cả danh sách món cho ⓘ quầy — `?chi_ds=1` gọn hơn, không gấp. Ngoài ra không thấy phức tạp quá mức.
+
+NGHIỆM THU: 37/42 mục có bằng chứng · thiếu: A7 nhật ký cho ảnh và thêm (code có, bài không canh — mục 1); 4 mục chưa tới bước: A8 `/ra-soat` đạt, A8 `/soat-bao-mat`, A8 `cong.js chay`, A9 chủ quán thử tay. Có bằng chứng: A1 5/5 · A2 9/9 · A3 10/10 (bố cục điện thoại chỉ CSS — kế hoạch ghi CHƯA KIỂM) · A4 1/1 (màu CHƯA KIỂM) · A5 2/2 · A6 5/5 · A7 quyền · A8 bài đỏ gốc, chayMan, đột biến 75/75, npm test + build + `--day-du`.
+
+CHƯA SOÁT ĐƯỢC: không chạy `node tu_chay/cong.js chay`; không mở trình duyệt / điện thoại (CSS thẻ điện thoại, canvas thu nhỏ ảnh, màu SVG); không xem App KH thật; không kéo được main / nhánh XOA-MON-1 nên không soát xung đột số bước 065–067 / cột xoá món. Đã chạy: `npm test -- --day-du` PASS 179 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 cũ); đột biến chính thức 75/75 BẮT; `--cay-goc 84eefd75`; 5 bài đổi xanh (ANHMON1 80, KH1 157, KHAPI2 101, KHSP1 43, NHUCAU1 121) + HOPDONG_KH 156, SAOLUU2 40.
+
+BÀI HỌC:
+- KHOÁ: phiếu ghi "nhật ký mọi lần ghi" thì mỗi lời gọi `nk(`/`moNhatKy(` phải có một ca + một đột biến xoá dòng đó (có thể thêm phép tĩnh đếm lời gọi nhật ký so với số đột biến BV-*-NHAT-KY).
+- KHOÁ: nhánh "degraded" viện dẫn CLAUDE.md §5.3 phải có ca làm hỏng nguồn phụ (DROP bảng) mà route chính vẫn 200.
+- NGUYÊN TẮC (K4, lặp lại vòng 1): trước khi báo xong, đối chiếu TỪNG dòng L1…Ln và từng "Ca:" của ke_hoach.md với bài thử; ca nào thiếu ghi CHƯA KIỂM, không để im (L6).
+- NGUYÊN TẮC (K3): sau vòng sửa, người làm tự chạy 3–5 đột biến TỰ CHẾ ngoài danh sách (mỗi setState / mỗi phép kiểm đầu vào) — ở đây 14/14 ngoài danh sách SỐNG.
+- NGUYÊN TẮC (K1): con số kích thước trong hợp đồng phải đọc từ hàm thu nhỏ thật (`coDich` không phóng ảnh nhỏ), không chép từ kế hoạch.
+
+Đột biến tự chế của người soát ở thư mục nháp ngoài kho, không sửa file nào trong kho.
+
+## Vòng sửa 2
+Mọi lỗi vòng 2 là bài thử chưa canh code ĐÃ ĐÚNG (không lỗi hành vi) → thêm ca + đột biến; code chỉ sửa câu chữ (mục 7, 8). Bài thử 7a2430b2, đột biến 91accadb.
+1. Nhật ký (A7): A7f dòng "them" mang mã mới + người; A7g tải ảnh → "anh" mang phiên bản; A7h bỏ ảnh → "anh" cũ "có ảnh"; A7h2 bỏ ảnh khi không có
+   ảnh → không thêm dòng. Đột biến BV-NHAT-KY-THEM, BV-NHAT-KY-ANH, BV-NHAT-KY-BO-ANH, VS-NHAT-KY-BO-ANH-LUON.
+2. Menu sống khi bảng nhu cầu hỏng: A6g đổi tên bảng `pos_nhu_cau` tạm → `/api/kh/menu` vẫn 200, món còn, `nhu_cau_ds` [] (CLAUDE.md §5.3). Đột biến BV-MENU-SONG.
+3. Màn Cài đặt: A2j5 tick dở 2 món rồi xoá "Ngủ ngon" → Lưu gửi đúng [1: dep_da], [3: rỗng] (dọn tick dở + sửa món); A2h10 / A2i4 / A2j4 bỏ bản nhớ
+   (`quenNhuCau`) sau lưu / tải ảnh / xoá; A2h8–A2h9 nút Lưu khoá khi còn dòng chưa tên; A3e5 cột nhu cầu ẩn có lớp `nc-an`. Khung `chayMan` thêm module
+   giả `/components/ThongTinMon`. Đột biến BV-UI-DON-DOI, BV-UI-SUA-MON-SAU-XOA, BV-UI-QUEN-LUU, BV-UI-QUEN-ANH, BV-UI-QUEN-XOA, BV-UI-KHOA-LUU-TEN-TRONG, BV-UI-COT-AN.
+4. Máy chủ: A2a2 `hien: 5` → 400 (VS-HIEN-BAT-KY); A2a4 dòng mới gửi `hien: 0` lưu đúng ẩn (VS-MOI-HIEN-1); A3e3 topping không giá riêng bị loại, có giá
+   riêng giữ (BV-LOC-TOPPING, VS-LOC-TOPPING-HET); A3a4 món không đổi bị bỏ qua: `so_mon` 1, một dòng nhật ký (VS-BANG-GHI-KHONG-DOI).
+5. L6 → CHƯA KIỂM (ghi dưới).
+6. Ngân sách → dòng dưới.
+7. `HOP_DONG_API_KH.md` ghi chú v36: "máy quầy thu về 320 × 320" → "cạnh ≤ 320 px, ảnh nhỏ hơn giữ nguyên" + Phát hiện mức 192 px của App.
+8. Chú thích `docCaiDat` (server/utils/nhuCau.js): bỏ "cùng tập menuKhach" — bảng tick thấy MỌI món (kể cả giá 0, tắt bán, nhóm tắt App), chỉ loại topping
+   không giá bán riêng.
+
+CHƯA KIỂM — L6 (khôi phục sao lưu CŨ không có trang nhu cầu): không dựng ca. Đọc code: `server/utils/khoiPhuc.js` chỉ duyệt các trang CÓ trong file — bản cũ
+không có trang "nhu cầu" thì vòng lặp không chạm `pos_nhu_cau`; trang có mà trống thì `:48` bỏ qua (`TRANG_TRONG`, không xoá bảng). Món khôi phục mang mã đã
+xoá → an toàn nhờ A3i / A6b (lọc mã rác). Chủ quán thử tay nếu cần.
+
+NGÂN SÁCH (phiếu: ~450 code + ~350 thử, vượt 30% nói lý do): code `git diff --shortstat e8ce3df3^ HEAD -- server client/src` = +605 / −43 (+34%);
+bài thử `-- cong_cu kiem_tra_truoc_khi_giao.js` = +638 / −7 (+82% so 350). Lý do: (a) code — 7 cửa riêng (danh sách, bảng tick, xoá, ảnh tải / bỏ / đọc công khai)
++ màn Cài đặt có cả danh sách lẫn bảng tick và bố cục điện thoại; 9 hình SVG vẽ tay (~40 dòng); (b) bài thử — khung dựng màn React thật (`chayMan`) cho 4 màn,
+và hai vòng soát đòi thêm ca nhật ký / nhánh hỏng / giao diện (≈ +170 dòng sau vòng 1–2). Không có phần nào trùng lặp để cắt mà không mất ca nghiệm thu.
