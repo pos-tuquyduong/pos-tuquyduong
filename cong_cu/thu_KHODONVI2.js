@@ -110,7 +110,9 @@ const G = { don_vi_luu: 'kg', don_vi_hien: 'g', he_so_doi: 0.001 };
 const ML = { don_vi_luu: 'lít', don_vi_hien: 'ml', he_so_doi: 0.001 };
 const CAI = { don_vi_luu: 'cái', don_vi_hien: 'cái', he_so_doi: 1 };
 const CHON_G = [{ don_vi: 'g', so_luu: 0.001 }, { don_vi: 'kg', so_luu: 1 }, { don_vi: 'gói', so_luu: 0.5, goi: true }];
-const GHI_CHU = 'Gõ 1,5kg hoặc 1500 (gam). Dấu phẩy là số lẻ. Không ghi đơn vị = gam (ml với chất lỏng).';
+// Dòng nhắc — chủ quán duyệt tab ⑥ câu 2 (06.12 13:32): màn CÓ ô / chip đơn vị → GHI_CHU_O; màn KHÔNG có → GHI_CHU (gam)
+const GHI_CHU = 'Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = gam (ml với chất lỏng).';
+const GHI_CHU_O = 'Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = theo ô đơn vị bên cạnh.';
 
 async function phanMan() {
   // ════════ B1 · docSoLuong (thuần) ════════
@@ -156,7 +158,9 @@ async function phanMan() {
     js(lai) === js(['10.000 g', '1,5 g', 'abc', '', '2', '2.000 ml']), js(lai));
   const vong = ['10kg', '0,0005 kg', '1.234,5678', '1.5', '1500', '0.25'].every((x) => { try { const a = docSoLuong(x, G), b = docSoLuong(hienLai(x, G), G); return gon(a.so_luu * 1e6) === gon(b.so_luu * 1e6); } catch { return false; } });
   k('D1b hiện lại rồi đọc lại ra ĐÚNG số cũ (gõ lại không lệch — B4)', vong);
-  k('B2-ghi-chu GHI_CHU_SO đúng câu phiếu B2', SL.GHI_CHU_SO === GHI_CHU, js(SL.GHI_CHU_SO));
+  const gc = (() => { try { return [SL.ghiChuSo(true), SL.ghiChuSo(false), SL.ghiChuSo()]; } catch (e) { return [e.message]; } })();
+  k('B2-ghi-chu ghiChuSo: có ô đơn vị → "… = theo ô đơn vị bên cạnh."; không ô (cả khi không truyền) → "… = gam (ml với chất lỏng)." (đúng chữ mẫu chủ quán duyệt 06.12)',
+    js(gc) === js([GHI_CHU_O, GHI_CHU, GHI_CHU]), js(gc));
 
   // ════════ chung.js — một chỗ đọc lượng cho mọi màn ════════
   muc('B3d · chung.js luuCua / dongSo / daDoiTon đọc chữ qua docSoLuong');
@@ -214,7 +218,7 @@ async function phanMan() {
     let m = man(SLs, props);
     k('B4a ô đầu: Báo sắp hết "1.500 g", Đang có "800 g" (dạng Việt, kèm đơn vị hiện)', m.the(NG)?.value === '1.500 g' && m.the(DC)?.value === '800 g',
       js([m.the(NG)?.value, m.the(DC)?.value]));
-    k('B2d ghi chú cố định ở đầu bảng', m.chu().includes(GHI_CHU));
+    k('B2d ghi chú cố định ở đầu bảng (bảng không có ô đơn vị → "= gam")', m.chu().includes(GHI_CHU) && !m.chu().includes(GHI_CHU_O));
     m.go(NG, '10kg');
     m.roi(NG);
     k('D1g rời ô "Báo sắp hết" → ô hiện "10.000 g"', m.the(NG)?.value === '10.000 g', js(m.the(NG)?.value));
@@ -268,7 +272,7 @@ async function phanMan() {
     let doi = [];
     const f = { so: '', dv: 'g', gia: '120', han: '', ncc: null };
     const m = man(KN.default, { f, doi: (x) => doi.push(x), ds: CHON_G, donViLuu: 'kg', nccDs: [] });
-    k('B2e ghi chú cố định ở khối nhập', m.chu().includes(GHI_CHU));
+    k('B2e ghi chú cố định ở khối nhập (có ô đơn vị → "theo ô đơn vị bên cạnh")', m.chu().includes(GHI_CHU_O) && !m.chu().includes(GHI_CHU));
     m.go('Số nhập', '1kg');
     k('B3e gõ "1kg" khi chip g → chip đổi sang kg (đơn vị gõ thắng), giá đổi theo (120 đ/g → 120.000 đ/kg)', doi[0]?.so === '1kg' && doi[0]?.dv === 'kg' && doi[0]?.gia === '120000', js(doi));
     k('B3i nhapHopLe "1,5" chip g → hợp lệ; "abc" → không', KN.nhapHopLe({ so: '1,5', dv: 'g', gia: '', han: '' }, CHON_G) === true && KN.nhapHopLe({ so: 'abc', dv: 'g', gia: '', han: '' }, CHON_G) === false);
@@ -292,7 +296,7 @@ async function phanMan() {
     const xemDuong = m.chu().match(/→ máy ghi [\d.,]+ \S{0,3}/g) || [];   // chữ các phần tử dính liền (không khoảng trắng giữa thẻ)
     k('N4a dòng nguyên liệu g có chip (dữ liệu thật): xem trước "→ máy ghi 1,125 g" — KHÔNG "0,001125 kg" (soát vòng 2)',
       m.chu().includes('→ máy ghi 1,125 g') && !/→ máy ghi [\d.,]+ kg/.test(m.chu()), js(xemDuong));
-    k('N4b màn Nhận hàng có ghi chú cố định (soát vòng 2)', m.chu().includes(GHI_CHU));
+    k('N4b màn Nhận hàng có ghi chú cố định — có dòng có ô đơn vị → "theo ô đơn vị bên cạnh"', m.chu().includes(GHI_CHU_O) && !m.chu().includes(GHI_CHU));
     m.go('Nhận Trứng gà', '');
     await m.bam('Nhận đủ tất cả');
     k('N1 "Nhận đủ tất cả": số đặt 1,125 điền sẵn dạng Việt "1,125" (String(1.125) = "1.125" sẽ bị đọc là 1125)', m.the('Nhận Trứng gà')?.value === '1,125',
@@ -315,7 +319,7 @@ async function phanMan() {
     await m.bam('Hỏng');
     m.tim((e) => typeof e.type === 'function' && 'daChon' in e.props)?.chon({ ...muc1, id: 'nl3' });
     await m.bam('Tiếp');
-    k('P0 bước "Bao nhiêu?" có ghi chú cố định', m.chu().includes(GHI_CHU));
+    k('P0 bước "Bao nhiêu?" có ghi chú cố định (món có ô đơn vị → "theo ô đơn vị bên cạnh")', m.chu().includes(GHI_CHU_O) && !m.chu().includes(GHI_CHU));
     m.go('Bao nhiêu Đường phèn', '1.500');
     await m.bam('Xem phiếu');
     const c = m.chu();
@@ -330,7 +334,7 @@ async function phanMan() {
     const CT = (await dung('pages/Kho/ChinhTonTay.jsx', voCon('/ChonDonVi'))).default;
     const m = man(CT, { ton: {}, thu: { id: 1, ten: 'Cà rốt', ...G, ton_hien: 800, don_vi_chon: CHON_G }, xong: () => {}, thoi: () => {} });
     m.go('Số đang có thật', '1,5kg'); m.go('Lý do (bắt buộc)', 'đếm lại');
-    k('B2e ghi chú cố định ở khối chỉnh tồn', m.chu().includes(GHI_CHU));
+    k('B2e ghi chú cố định ở khối chỉnh tồn (có ô đơn vị → "theo ô đơn vị bên cạnh")', m.chu().includes(GHI_CHU_O) && !m.chu().includes(GHI_CHU));
     k('B3g gõ "1,5kg" → nút Lưu MỞ, xem trước "1.500 g"', m.nut('Lưu')?.disabled === false && /1\.500 g/.test(m.chu()), js(m.nut('Lưu')?.disabled));
     await m.bam('Lưu');
     const b = globalThis.__DV2.post[0]?.b;
@@ -347,7 +351,7 @@ async function phanMan() {
     globalThis.__DV2.get = () => ({ dong: [{ nguyen_lieu_id: 1, ten: 'Cà rốt', don_vi: 'g', he_so_doi: 0.001, don_vi_chon: CHON_G, chot: 0.8, may: 0.8 }], moc: 'm', moc_luc: 'l' });
     const m = man(KK, { cheDo: 'kiemke', xong: () => {} });
     m.ve(); await m.cho();
-    k('B2e ghi chú cố định ở màn kiểm kê', m.chu().includes(GHI_CHU));
+    k('B2e ghi chú cố định ở màn kiểm kê (dòng có ô đơn vị → "theo ô đơn vị bên cạnh")', m.chu().includes(GHI_CHU_O) && !m.chu().includes(GHI_CHU));
     m.go('Thực tế Cà rốt', 'abc');
     k('B3f-1 chữ lạ → nút "Chốt & in" KHOÁ', m.nut('Chốt & in')?.disabled === true);
     m.go('Thực tế Cà rốt', '1,5kg');
@@ -383,7 +387,7 @@ async function phanMan() {
       && KC.coLoiCongThuc?.([{ loai: 'nl', id: 3, so: '0,5' }], nlTheo) === false);
     const m = man(KC.default, { f: { kieu: 'pha_tai_cho', dong: [{ loai: 'nl', id: 3, so: '0,5' }] }, doi: () => {}, chuQuan: true, nl: [{ id: 3, ten: 'Cam thảo', ...G, dang_dung: 1 }],
       dsMon: [], spId: 1, banTheo: 'ly', taiNL: async () => {} });
-    k('B3c-3 ô công thức xem trước "→ máy ghi 0,5 g" + ghi chú', /→ máy ghi 0,5 g/.test(m.chu()) && m.chu().includes(GHI_CHU), m.chu().slice(0, 300));
+    k('B3c-3 ô công thức xem trước "→ máy ghi 0,5 g" + ghi chú (không ô đơn vị → "= gam")', /→ máy ghi 0,5 g/.test(m.chu()) && m.chu().includes(GHI_CHU) && !m.chu().includes(GHI_CHU_O), m.chu().slice(0, 300));
   } catch (e) { sap('B3c KhoiCongThuc', e); }
 }
 
