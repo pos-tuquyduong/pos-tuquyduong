@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, api } from '../utils/api';
+import { productsApi, usersApi, authApi, api } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
@@ -31,13 +31,23 @@ import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKha
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
 
-/** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở "Đổi mật khẩu", cần mật khẩu cũ) và ở dòng
+/** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở ô "Đổi mật khẩu của tôi" dưới bảng, cần mật khẩu cũ) và ở dòng
  *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
 export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
 /** Nút Sửa: dòng của mình vẫn hiện (tự đổi tên); dòng quản trị của NGƯỜI KHÁC ẩn khi không phải chủ quán (máy chủ chặn mọi sửa ở dòng đó). */
 export const anNutSua = (u, toi, laChuQuan) => Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;
 /** Hộp chọn vai trò: Staff luôn có; Manager / Owner chỉ chủ quán trao — người khác chỉ thấy khi đó là vai trò ĐANG LƯU của người đang sửa (tự sửa tên mình). */
 export const vaiTroChonDuoc = (vai, laChuQuan, vaiDangLuu) => vai === 'staff' || laChuQuan || vai === vaiDangLuu;
+
+/** BAO-MAT-POS-3 (chủ quán chọn A, 06.12) — đổi mật khẩu CỦA MÌNH qua PUT /auth/password (cần mật khẩu cũ). Xong thì lưu vé MỚI máy chủ trả
+ *  (phien_so tăng → vé cũ 401) để máy đang dùng không bị đăng xuất. Trả câu lỗi để hiện, hoặc null khi xong; máy chủ báo lỗi thì ném ra. */
+export async function doiMatKhauCuaToi({ cu, moi, lai }, goi = authApi.changePassword, luuVe = (ve) => api.setToken(ve)) {
+  if (!cu || !moi) return 'Nhập đủ mật khẩu cũ và mật khẩu mới';
+  if (moi !== lai) return 'Mật khẩu mới gõ lại không khớp';
+  const kq = await goi(cu, moi);
+  if (kq?.token) luuVe(kq.token);
+  return null;
+}
 
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
@@ -125,6 +135,7 @@ export default function Settings() {
   const [editingUser, setEditingUser] = useState(null);
   const [userForm, setUserForm] = useState({ username: '', password: '', display_name: '', role: 'staff' });
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [doiMk, setDoiMk] = useState({ cu: '', moi: '', lai: '' });   // BAO-MAT-POS-3: ô "Đổi mật khẩu của tôi"
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -647,6 +658,17 @@ export default function Settings() {
     setShowPasswordModal(true);
   };
 
+  const doiMatKhauMinh = async () => {
+    setSaving(true);
+    try {
+      const loi = await doiMatKhauCuaToi(doiMk);
+      if (loi) return baoLoi('Chưa đổi mật khẩu được', loi);
+      setDoiMk({ cu: '', moi: '', lai: '' });
+      baoXong('Đã đổi mật khẩu của bạn');
+    } catch (err) { baoLoiTu('đổi mật khẩu', err); }
+    finally { setSaving(false); }
+  };
+
   const resetPassword = async () => {
     if (!newPassword || newPassword.length < 6) {
       baoLoi('Chưa đặt lại mật khẩu được', 'Mật khẩu phải có ít nhất 6 ký tự');
@@ -995,6 +1017,19 @@ export default function Settings() {
                   ); })}
                 </tbody>
               </table>
+              </div>
+              <div className="card-title" style={{ marginTop: '1.5rem' }}>Đổi mật khẩu của tôi</div>
+              <div className="flex gap-1" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                {[['cu', 'Mật khẩu cũ'], ['moi', 'Mật khẩu mới'], ['lai', 'Gõ lại mật khẩu mới']].map(([k, nhan]) => (
+                  <div className="form-group" key={k} style={{ margin: 0 }}>
+                    <label>{nhan}</label>
+                    <input type="password" className="input" autoComplete={k === 'cu' ? 'current-password' : 'new-password'}
+                      value={doiMk[k]} onChange={e => setDoiMk({ ...doiMk, [k]: e.target.value })} />
+                  </div>
+                ))}
+                <button className="btn btn-primary" onClick={doiMatKhauMinh} disabled={saving}>
+                  <Key size={16} /> Đổi mật khẩu
+                </button>
               </div>
             </>
           ) : tab === 'permissions' ? (

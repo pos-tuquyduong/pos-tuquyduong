@@ -167,7 +167,7 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
 router.put('/:id/password', authenticate, checkPermission('manage_users'), async (req, res) => {
   try {
     if (Number(req.params.id) === Number(req.user.id)) {
-      return bao(res, [403, 'DUNG_DOI_MAT_KHAU_CUA_MINH', 'Đổi mật khẩu của chính mình ở mục "Đổi mật khẩu" (cần mật khẩu cũ)']);
+      return bao(res, [403, 'DUNG_DOI_MAT_KHAU_CUA_MINH', 'Đổi mật khẩu của chính mình ở ô "Đổi mật khẩu của tôi" (Cài đặt › Tài khoản nhân viên, cần mật khẩu cũ)']);
     }
     const kiem = kiemMatKhauMoi(req.body?.new_password);
     if (kiem.loi) return bao(res, kiem.loi);
