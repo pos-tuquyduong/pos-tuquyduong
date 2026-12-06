@@ -130,13 +130,26 @@ export function boThe(id) {
 }
 
 // ── Bán hàng: KHÔNG thẻ nổi — cùng dữ liệu `the`, vẽ thành MỘT viên trong thanh tiêu đề (chủ quán chọn phương án c, 06.12) ──
-export const DUONG_BAN_HANG = '/';
+const DUONG_BAN_HANG = '/';
 /** MỘT vị từ cho "đang ở Bán hàng" — thẻ góc ẩn VÀ viên hiện đều hỏi hàm này (hai chỗ tự so chuỗi sẽ lệch nhau, K4). */
 export const laManBanHang = (duong) => duong === DUONG_BAN_HANG;
 /** Viên hiện cái quan trọng nhất: loại đứng-tới-khi-bấm (đơn App / cần duyệt) trước, không có thì cái mới nhất; `them` = số cái còn lại ("+n"). */
-export function chonVien(ds) {
-  if (!ds.length) return { the: null, them: 0 };
-  return { the: ds.find((t) => LOAI_GIU.includes(t.loai)) || ds[0], them: ds.length - 1 };
+export function chonVien(cacThe) {
+  if (!cacThe.length) return { the: null, them: 0 };
+  return { the: cacThe.find((t) => LOAI_GIU.includes(t.loai)) || cacThe[0], them: cacThe.length - 1 };
+}
+/** Viên chỉ có khi CÓ chỗ gắn (hàng tiêu đề Bán hàng) VÀ có thông báo — createPortal(…, null) ném lỗi, làm sập cả Layout. */
+export const coChoVien = (hang, chon) => Boolean(hang && chon);
+/** Hàng tiêu đề mang `data-co-vien` khi có viên (điện thoại nhường chỗ chữ tiêu đề); trả hàm gỡ dấu. */
+export function ganDauVien(hang, co) {
+  if (!co || !hang) return undefined;
+  hang.setAttribute('data-co-vien', '');
+  return () => hang.removeAttribute('data-co-vien');
+}
+/** Bấm cái 🔔 đang HIỆN (máy tính: thanh trái; điện thoại: nút nổi) trong `dsNut` (các nút `.chuong-nut`); không cái nào hiện → không bấm. */
+export function bamChuongDangHien(dsNut) {
+  for (const e of dsNut) if (e.offsetParent !== null) { e.click(); return true; }
+  return false;
 }
 
 /** Bấm một thẻ / một dòng 🔔: có đường dẫn thì mở đúng chỗ (dieuHuong = navigate của router). */

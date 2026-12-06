@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, WifiOff } from 'lucide-react';
 import {
-  dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, laManBanHang, chonVien, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
+  dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, laManBanHang, chonVien, coChoVien, ganDauVien, bamChuongDangHien, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
 } from './thongBaoKho.js';
 
 const BIEU_TUONG = { app: '🔔', ship: '🛵', viec: '✅', duyet: '🟠' };
@@ -69,7 +69,7 @@ export function Vien({ the, them, dieuHuong, moChuong }) {
   ) : null;
 }
 
-const moSoChuong = () => { for (const e of document.querySelectorAll('.chuong-nut')) if (e.offsetParent !== null) { e.click(); return; } };   // bấm cái 🔔 đang HIỆN (máy tính: thanh trái; điện thoại: nút nổi)
+const moSoChuong = () => bamChuongDangHien(document.querySelectorAll('.chuong-nut'));
 
 /** Gắn viên vào hàng tiêu đề của Bán hàng (`.bh-hang-quan`, do BanHangMoi.jsx vẽ — ngoài Phạm vi nên không sửa file đó): portal vào đúng hàng, CSS xếp chỗ bằng `order`;
  *  hàng có viên mang `data-co-vien` để điện thoại nhường chỗ chữ tiêu đề. Chỉ Layout gắn khi đang ở Bán hàng. */
@@ -85,12 +85,8 @@ export function VienBanHang() {
     return () => { if (doi) doi.disconnect(); };
   }, []);
   const { the: chon, them } = chonVien(the);
-  const co = Boolean(hang && chon);
-  useEffect(() => {
-    if (!co) return undefined;
-    hang.setAttribute('data-co-vien', '');
-    return () => hang.removeAttribute('data-co-vien');
-  }, [co, hang]);
+  const co = coChoVien(hang, chon);
+  useEffect(() => ganDauVien(hang, co), [co, hang]);
   return co ? createPortal(<Vien the={chon} them={them} dieuHuong={navigate} moChuong={moSoChuong} />, hang) : null;
 }
 

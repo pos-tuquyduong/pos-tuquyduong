@@ -335,6 +335,38 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     return (m.includes('vien-tb-app') && m.includes('Đơn App mới HD0200 · 3 món') && m.includes('title="Đơn App mới HD0200 · 3 món"') && /class="vien-so"[^>]*>\+2</.test(m)
       && m1.includes('Chỉ một') && !m1.includes('vien-so') && m0 === '') || [m, m1, m0].join(' | ').slice(0, 400);
   });
+  // Vien không dùng hook → gọi thẳng, đi dọc cây phần tử trả về, bấm ĐÚNG onClick của từng nút (react-dom/server không chạy onClick, nên đây là cách chạy thật)
+  const cay = (e, ra = []) => { if (Array.isArray(e)) e.forEach((x) => cay(x, ra)); else if (e && typeof e === 'object' && e.props) { ra.push(e); cay(e.props.children, ra); } return ra; };
+  const nutVien = (el, lop) => cay(el).find((x) => String(x.props.className || '').split(' ').includes(lop));
+  await thu('H8 Vien bấm thật: nút chính → mở đúng chỗ (`toi`) + thẻ mất; "+n" → moChuong, thẻ vẫn còn; × → CHỈ bỏ đúng thẻ đó (không navigate); role="status"; "+n" có aria-label', async () => {
+    await sach_(); const goi = []; const dh = (p) => goi.push(p); const mc = () => goi.push('CHUONG');
+    const dung = () => { const r = K.chonVien(K.layThe()); return TB.Vien({ the: r.the, them: r.them, dieuHuong: dh, moChuong: mc }); };
+    const a = K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới HD7', toi: '/don-app' }); const s = K.baoGoc({ loai: 'ship', tieuDe: 'S1' });
+    const goc = dung(); const vaiTro = goc.props.role;
+    nutVien(goc, 'vien-so').props.onClick(); const saoSo = JSON.stringify([goi.slice(), K.layThe().length, nutVien(goc, 'vien-so').props['aria-label']]);
+    nutVien(goc, 'vien-dong').props.onClick(); const saoX = JSON.stringify([goi.slice(), K.layThe().map((t) => t.id)]);
+    K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới HD8', toi: '/don-app' }); nutVien(dung(), 'vien-chu').props.onClick();
+    const saoChinh = JSON.stringify([goi.slice(), K.layThe().map((t) => t.loai)]);
+    return (vaiTro === 'status' && saoSo === JSON.stringify([['CHUONG'], 2, 'Còn 1 thông báo khác — mở sổ hôm nay']) && saoX === JSON.stringify([['CHUONG'], [s]])
+      && saoChinh === JSON.stringify([['CHUONG', '/don-app'], ['ship']]) && typeof a === 'number') || [vaiTro, saoSo, saoX, saoChinh].join(' | ');
+  });
+  await thu('H9 coChoVien: cần CẢ chỗ gắn lẫn thông báo — thiếu hàng (null / undefined) hoặc không có thẻ thì KHÔNG vẽ viên (createPortal(…, null) ném lỗi, sập Layout)', () => {
+    const hang = {}; const the = { id: 1 };
+    const d = [K.coChoVien(null, the), K.coChoVien(undefined, the), K.coChoVien(hang, null), K.coChoVien(hang, the)];
+    return (JSON.stringify(d) === '[false,false,false,true]') || JSON.stringify(d);
+  });
+  await thu('H10 ganDauVien: có viên → hàng nhận data-co-vien, hàm trả về GỠ đúng dấu đó; không viên / không hàng → không đụng gì, không ném', () => {
+    const goi = []; const hang = { setAttribute: (a, v) => goi.push(['set', a, v]), removeAttribute: (a) => goi.push(['rm', a]) };
+    const khong = K.ganDauVien(hang, false); const khongHang = K.ganDauVien(null, true); const sauKhong = goi.length;
+    const go = K.ganDauVien(hang, true); const sauGan = JSON.stringify(goi); go();
+    return (khong === undefined && khongHang === undefined && sauKhong === 0 && sauGan === '[["set","data-co-vien",""]]' && JSON.stringify(goi) === '[["set","data-co-vien",""],["rm","data-co-vien"]]') || JSON.stringify([sauKhong, sauGan, goi]);
+  });
+  await thu('H11 bamChuongDangHien: bấm đúng cái 🔔 ĐANG HIỆN (offsetParent ≠ null), không bấm cái ẩn; không cái nào hiện → không bấm', () => {
+    const goi = []; const nut = (ten, hien) => ({ offsetParent: hien ? {} : null, click: () => goi.push(ten) });
+    const a = K.bamChuongDangHien([nut('an1', false), nut('hien1', true), nut('hien2', true)]); const sau = JSON.stringify(goi);
+    const b = K.bamChuongDangHien([nut('an2', false)]); const c = K.bamChuongDangHien([]);
+    return (a === true && sau === '["hien1"]' && b === false && c === false && JSON.stringify(goi) === '["hien1"]') || JSON.stringify([a, sau, b, c, goi]);
+  });
 
   muc('F · hàm thuần: ship (A3) + đơn App (A2)');
   const c = (id, tt, o = {}) => ({ id, code: 'HD' + (100 + id), trang_thai: tt, tai_xe_ten: null, ...o });
@@ -410,10 +442,20 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
   const banHang = SX('pages', 'BanHang', 'BanHangMoi.jsx');
   k('G17 dây nối viên Bán hàng: Layout gắn <VienBanHang /> chỉ khi laManBanHang; TheGoc ẩn bằng CÙNG vị từ; viên portal vào `.bh-hang-quan` (BanHangMoi.jsx còn vẽ hàng đó); bấm viên → moThe; "+n" mở 🔔; CSS có data-co-vien',
     /laManBanHang\(location\.pathname\) && <VienBanHang \/>/.test(lay) && dem(lay, /<VienBanHang\s*\/>/g) === 1
-    && /!laManBanHang\(pathname\)/.test(tb) && /querySelector\('\.bh-hang-quan'\)/.test(tb) && /createPortal\(<Vien\b/.test(tb) && /setAttribute\('data-co-vien'/.test(tb)
-    && /onClick=\{\(\) => moThe\(the, dieuHuong\)\}/.test(tb) && /onClick=\{moChuong\}/.test(tb) && /\.chuong-nut/.test(tb)
+    && /!laManBanHang\(pathname\)/.test(tb) && /querySelector\('\.bh-hang-quan'\)/.test(tb) && /createPortal\(<Vien [^>]*\/>, hang\)/.test(tb)
+    && /const co = coChoVien\(hang, chon\);/.test(tb) && /useEffect\(\(\) => ganDauVien\(hang, co\), \[co, hang\]\);/.test(tb)
+    && /bamChuongDangHien\(document\.querySelectorAll\('\.chuong-nut'\)\)/.test(tb) && /doi\.observe\(document\.body, \{ childList: true, subtree: true \}\)/.test(tb) && /doi\.disconnect\(\)/.test(tb)
+    && /onClick=\{\(\) => moThe\(the, dieuHuong\)\}/.test(tb) && /onClick=\{moChuong\}/.test(tb) && /onClick=\{\(\) => boThe\(the\.id\)\}>×/.test(tb)
     && /@media \(max-width: 768px\) \{[\s\S]*\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ display: none/.test(css)   // điện thoại: viên thay chỗ chữ tiêu đề
-    && /className="bh-hang-quan"/.test(banHang) && /\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ order: -2; flex: 0 0 auto; \}/.test(css) && /\.bh-hang-quan \.vien-tb\s*\{/.test(css) && /\.vien-tb-app\b/.test(css));
+    && /className="bh-hang-quan"/.test(banHang) && /\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ order: -2; flex: 0 0 auto; \}/.test(css) && /\.bh-hang-quan \.vien-tb\s*\{[^}]*flex: 1 1 0;/.test(css) && /\.vien-tb \.vien-chu \{[^}]*overflow: hidden; text-overflow: ellipsis;/.test(css));
+  // Q3 "đơn App / cần duyệt: ĐỎ": luật màu của biến thể phải CÙNG độ đặc hiệu với luật nền `.bh-hang-quan .vien-tb {` và đứng SAU nó (đã gây: `.vien-tb-app` (0,1,0) thua (0,2,0) → viên kem, không đỏ; chỉ đo getComputedStyle mới thấy)
+  const iNen = css.indexOf('.bh-hang-quan .vien-tb {'), iApp = css.indexOf('.bh-hang-quan .vien-tb-app {'), iDuyet = css.indexOf('.bh-hang-quan .vien-tb-duyet {');
+  k('G18 viên đơn App ĐỎ / cần duyệt VÀNG: luật màu `.bh-hang-quan .vien-tb-app|duyet` cùng độ đặc hiệu với luật nền, đứng sau nó, có nền + viền + chữ; không còn luật `.vien-tb-app` / `-duyet` trần (độ đặc hiệu thấp, mã chết)',
+    iNen >= 0 && iApp > iNen && iDuyet > iNen
+    && /\.bh-hang-quan \.vien-tb-app \{[^}]*border-color: [^;]+; background: [^;]+; color: [^;]+;/.test(css) && /\.bh-hang-quan \.vien-tb-duyet \{[^}]*border-color: [^;]+; background: [^;]+; color: [^;]+;/.test(css)
+    && !/^\s*\.vien-tb-(app|duyet)\b/m.test(css));
+  k('G19 vùng bấm của viên: cao 40 px; nút chính và × kéo giãn hết chiều cao viên (không còn nút 18 px — bấm trượt 8 px là không mở đơn)',
+    /\.bh-hang-quan \.vien-tb\s*\{[^}]*height: 40px;/.test(css) && /\.vien-tb \.vien-chu \{[^}]*align-self: stretch;/.test(css) && /\.vien-tb \.vien-dong \{[^}]*align-self: stretch;/.test(css));
   k('G15 không fetch trần / alert( trong các tệp mới đổi', ![lay, noi, tram, aha, tb, SX('utils', 'shipBao.js'), SX('utils', 'donAppDai.js')].some((s) => /(^|[^.\w])(fetch|alert)\(/.test(s)));
   k('G16 kiem_tra_truoc_khi_giao.js chạy bài này', /chayBaiThat\('cong_cu\/thu_TBXEP1\.js'\)/.test(DOC('kiem_tra_truoc_khi_giao.js')));
 
