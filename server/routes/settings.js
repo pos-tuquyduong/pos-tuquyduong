@@ -54,10 +54,30 @@ const upload = multer({
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Chỉ chấp nhận file ảnh (JPEG, PNG, GIF)'));
+      cb(Object.assign(new Error('Chỉ chấp nhận file ảnh (JPEG, PNG, GIF)'), { code: 'LOGO_SAI_LOAI' }));
     }
   }
 });
+
+// LOGO-TAI-1: ảnh logo đã được quầy thu nhỏ (mục tiêu 40 KB) → máy chủ chặn trên 60 KB; quá thì 413 LOGO_QUA_TO
+const LOGO_TOI_DA_BYTE = 60 * 1024;
+const LOI_LOGO_QUA_TO = { success: false, error: 'Logo quá lớn (tối đa 60 KB) — chọn ảnh đơn giản hơn.', code: 'LOGO_QUA_TO' };
+
+/** Lỗi máy chủ của logo: mất kết nối kho giữ câu tiếng Việt của kho; còn lại câu chung + code (không lộ lỗi nội bộ). */
+function loiMayChuLogo(err) {
+  if (err && err.code === 'KHO_MAT_KET_NOI') return { success: false, error: err.message, code: 'KHO_MAT_KET_NOI' };
+  return { success: false, error: 'Lỗi máy chủ khi xử lý logo — thử lại; vẫn lỗi thì báo chủ quán.', code: 'LOGO_LOI_MAY_CHU' };
+}
+
+/** Nhận tệp logo; lỗi nhận (quá 500 KB / sai loại) trả { error, code } thay vì "Internal server error" của bộ xử lý lỗi chung. */
+function nhanLogo(req, res, next) {
+  upload.single('logo')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json(LOI_LOGO_QUA_TO);
+    if (err.code === 'LOGO_SAI_LOAI') return res.status(400).json({ success: false, error: err.message, code: 'LOGO_SAI_LOAI' });
+    next(err);
+  });
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings - Lấy tất cả settings
@@ -242,7 +262,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
 // POST /api/pos/settings/logo - Upload logo cửa hàng
 // Lưu dạng base64 trong database
 // ═══════════════════════════════════════════════════════════════════════════
-router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
+router.post('/logo', authenticate, nhanLogo, async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {
@@ -252,6 +272,8 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'Không có file được upload' });
     }
+
+    if (req.file.size > LOGO_TOI_DA_BYTE) return res.status(413).json(LOI_LOGO_QUA_TO);
 
     // Chuyển sang base64
     const base64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
@@ -266,15 +288,14 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
         updated_at = excluded.updated_at
     `, [base64, timestamp]);
 
-    // Verify: đọc lại từ DB để chắc chắn đã lưu thành công
-    const verify = await queryOne("SELECT value FROM pos_settings WHERE key = 'store_logo'");
-    const savedOk = verify && verify.value && verify.value.length > 100;
-
-    if (!savedOk) {
-      console.error('Logo save verification FAILED - value not in DB after write');
-      return res.status(500).json({ 
-        success: false, 
-        error: 'Logo upload thất bại - không lưu được vào database. Vui lòng thử lại.' 
+    // Kiểm đã lưu: chỉ hỏi ĐỘ DÀI (không đọc lại cả dòng base64 qua mạng tới Turso — LOGO-TAI-1)
+    const daLuu = await queryOne("SELECT length(value) AS n FROM pos_settings WHERE key = 'store_logo'");
+    if (!daLuu || Number(daLuu.n) !== base64.length) {
+      console.error('Logo save verification FAILED - độ dài trong DB không khớp sau khi ghi');
+      return res.status(500).json({
+        success: false,
+        error: 'Logo upload thất bại - không lưu được vào database. Vui lòng thử lại.',
+        code: 'LOGO_KHONG_LUU'
       });
     }
 
@@ -283,13 +304,12 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
       message: 'Đã upload logo thành công',
       data: {
         size: req.file.size,
-        mimetype: req.file.mimetype,
-        logo: verify.value  // Trả base64 về để client verify + cache
+        mimetype: req.file.mimetype
       }
     });
   } catch (err) {
     console.error('Upload logo error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json(loiMayChuLogo(err));
   }
 });
 
@@ -312,7 +332,7 @@ router.delete('/logo', authenticate, async (req, res) => {
     res.json({ success: true, message: 'Đã xóa logo' });
   } catch (err) {
     console.error('Delete logo error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json(loiMayChuLogo(err));
   }
 });
 
