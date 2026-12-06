@@ -1,4 +1,4 @@
-# POS → App KH / App iPhone: THONG-BAO-1 đã làm xong trên nhánh (hợp đồng v27 — số TẠM)
+# POS → App KH / App iPhone: THONG-BAO-1 đã làm xong trên nhánh (hợp đồng v37 — số TẠM)
 
 Chat POS chuyển thư này cho chat App KH và chat App iPhone khi gộp. Nhánh `viec/THONG-BAO-1` — gộp sớm nhất tối CN 06.12 (đóng băng `/api/kh` tuần khai trương).
 
@@ -7,7 +7,7 @@ Ba cửa của mục "Đã hẹn — THONG-BAO-1" lên bảng cửa, ĐÚNG tên
 - `GET /thiet-bi/khoa-web` → `{ khoa_cong_khai }` (null = quán chưa cài Web Push → ẩn mục thông báo trên App web).
 - `POST /thiet-bi` `{ loai: "apns" | "webpush", token? , subscription? { endpoint, keys { p256dh, auth } }, ten_may?, cho_phep? { don_san_sang } }` → `{ id }`.
 - `DELETE /thiet-bi/:id` → `{ da_xoa: true }` (gọi khi Đăng xuất).
-Chi tiết + luật kiểm đầu vào: `HOP_DONG_API_KH.md` mục "Ghi chú v27".
+Chi tiết + luật kiểm đầu vào: `HOP_DONG_API_KH.md` mục "Ghi chú v37" (v27 của hợp đồng nay là NGHI-LE-1 — đừng tra nhầm).
 
 ## App cần biết (điểm có thể lệch với bản hẹn)
 1. **Công tắc mặc định TẮT** tới khi chủ quán cài khoá + bật → cả ba cửa 404 `KHONG_TIM_THAY`. App coi 404 là "quán chưa bật" → ẩn mục, không báo lỗi.
@@ -18,7 +18,8 @@ Chi tiết + luật kiểm đầu vào: `HOP_DONG_API_KH.md` mục "Ghi chú v27
 5. Gọi `POST /thiet-bi` mỗi lần mở App (token APNs / subscription có thể đổi) — gửi lại cùng token / endpoint là cập nhật, không tạo trùng.
 6. Tin: APNs `aps.alert { title, body }` + `loai: "don_san_sang"`, `ma_don` · Web Push JSON `{ tieu_de, noi_dung, loai, ma_don }` (Service Worker tự
    `showNotification(tieu_de, { body: noi_dung, data: { ma_don } })`). `ma_don` = `ma_don` của `POST /don`.
-7. Không mã lỗi mới. Số phiên bản 27 là TẠM — XOA-TK-1 / WALLET-1 chạy song song; chat POS đánh lại số khi gộp, nội dung không đổi.
+7. Không mã lỗi mới. Số phiên bản 37 là TẠM (viết v27 ngày 01.12; ghép main v36 ngày 06.12 → v37) — chat POS đánh lại số khi gộp theo lô
+   XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1; tên cửa / trường / mã lỗi không đổi.
 
 ## Chủ quán cần làm trước khi bật (trên Render › Environment)
 `APNS_KHOA_P8` (dán nguyên nội dung tệp .p8), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_MOI_TRUONG` — gõ đúng chữ thường

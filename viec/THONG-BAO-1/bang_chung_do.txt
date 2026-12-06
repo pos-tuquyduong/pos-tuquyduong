@@ -29,9 +29,18 @@ Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_
   ✗ v27: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v27" đủ ý …; nhật ký v27; "Đã hẹn" hết đặc tả /thiet-bi
   ✗ server/routes/kh/thietBi.js: 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
 
+== VÒNG GHÉP MAIN ed47b492 (06.12.2026) — gốc MỚI = ed47b492 (main; cổng tính mốc merge-base main HEAD). Cách chạy: `git archive ed47b492` ra
+   <nháp>/goc (node_modules nối symlink), chép bản HEAD của bài vào <nháp>/goc/cong_cu.
+  - thu_HOPDONG_KH.js (bản HEAD 48808062, phép v27 → v37) trên kho GỐC ed47b492 → 156 đạt · 2 hỏng
+    ✗ v37: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v37" đủ ý …; nhật ký v37 THONG-BAO-1; PHIEN_BAN ≥ 37; "Đã hẹn" hết đặc tả /thiet-bi
+      — /thiet-bi/khoa-web, /thiet-bi, /thiet-bi/:id, KHONG_TIM_THAY, webpush, p256dh, auth, ten_may, cho_phep, don_san_sang, aps, tieu_de, noi_dung, ma_don
+    ✗ server/routes/kh/thietBi.js: 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
+  - thu_THONGBAO1.js (bản HEAD, không đổi trong vòng ghép) --may-chu <nháp>/goc/server (ed47b492) → 7 đạt · 93 hỏng (như gốc da56a39).
+  - Trên HEAD sau ghép: thu_HOPDONG_KH 167 đạt · 0 hỏng (main thêm cửa / phép: 135 → 167) · thu_THONGBAO1 138 đạt · 0 hỏng.
+
 == Trên code ĐÃ VÁ (HEAD):
 SỐ CA cong_cu/thu_THONGBAO1.js: 138
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 135
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 167
 
 == Sáu bài KHÔNG do việc này đổi — đổi bởi các commit của main (KHO-THE-1, KHO-DON-VI-1, KHO-GON-2, KHO-MON-1, BAO-1a, KHO-2b) đi vào nhánh qua commit
    ghép main cf79c39 (chat bàn 44 ghép, nằm SAU mốc PHIEU 095cfb3). `git diff da56a39 HEAD` cho sáu bài = rỗng. Cổng A16 đếm theo khoảng mốc → HEAD nên đòi
@@ -44,4 +53,5 @@ SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_KHOTHE1.js: 104
 
 == Đột biến (python3 viec/THONG-BAO-1/dot_bien.py, bản 56 đột biến sau vòng sửa 2): đối chứng xanh 138 đạt · 0 hỏng · 56/56 bị bắt
+   Chạy lại sau ghép main ed47b492 (HEAD d4c4cd1e): đối chứng xanh · 56/56 bị bắt.
    (lần trước: 47/47 bản đầu; 51/51 sau vòng sửa 1 — 50 + BV-CANH-MOT-LAN chạy lại sau sửa neo)
