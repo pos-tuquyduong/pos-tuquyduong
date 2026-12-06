@@ -263,3 +263,14 @@ BÀI HỌC:
   Chạy đủ: đối chứng 42/0 · TỔNG 48 · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - Bộ kiểm (chạy chờ, một mình, HEAD 681c51d4): `npm test -- --day-du` → PASS 170 · FAIL 0 · CẢNH BÁO 1; dist khớp src; thu_BAOMATPOS1 70/0.
 - Theo LUAT §6.5: vòng 4 xong không gọi agent /ra-soat nữa — chat soát thay. Tiếp: /soat-bao-mat (phiếu: có).
+
+## Soát bảo mật
+- Lệnh `/soat-bao-mat` (06.12, sau vòng sửa 4, HEAD c2f73e3f). Mốc fbc3065e^ (commit `PHIEU: BAO-MAT-POS-3` đầu tiên = fbc3065e). Diff đưa
+  subagent: `git diff fbc3065e^ HEAD -- client/src server kiem_tra_truoc_khi_giao.js` (392 dòng) + danh sách file + danh sách commit; subagent
+  general-purpose chỉ đọc, nộp bằng SubagentHandback (5 lần dùng công cụ, ~13 giây — ghi để chat soát cân nhắc độ kỹ).
+- Lỗ hổng trước lọc: 0 · sau lọc: 0 (không có gì để chạy bước 3 lọc báo nhầm).
+- Báo cáo nguyên văn:
+
+Không tìm thấy lỗ hổng nào.
+
+SOÁT BẢO MẬT: ĐẠT
