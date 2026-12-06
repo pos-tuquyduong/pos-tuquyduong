@@ -364,3 +364,17 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): "Bản vá thêm phụ thuộc quyền mới cho một nút (nút khoá theo khoá B trong màn gác bằng khoá A) thì CÙNG commit sửa mô tả của cả A và B, và thêm chữ giải thích trên nút khoá."
 - KHOÁ (đề xuất): một phép trong `thu_QUYENRA1` lấy mỗi file trong `CHO_MAN` có khoá X và đòi mô tả của X trong `danhSachQuyen.js` nhắc tới màn đó. Hoặc tối thiểu, phép tĩnh cấm `\w+\.js:\d+` trong chú thích các file nhánh đã sửa (khuôn E15).
 - BỎ: không có.
+
+## Vòng sửa 2 (sau soát lần 2) — 06.12.2026
+
+| Lỗi soát lần 2 | Sửa | Bài thử | Đột biến |
+|---|---|---|---|
+| 1 · mô tả quyền thiếu việc (cùng khuôn lỗi 3 lần 1) + ô "Voucher KH mới" khoá không lời | `danhSachQuyen.js`: mô tả `manage_settings` viết từ grep MỌI `hasPermission('manage_settings')` của màn (thêm dòng Cổng QR · nút Lưu Điểm thưởng / Hạng / Mẫu voucher · Kho › In phiếu kho · số phần topping tối đa · cột Voucher KH mới); `sua_mon_gia`: "Kho › Giá bán (cột "Voucher KH mới" cần thêm ô "Cài đặt quán")". `NhomGiaBan.jsx`: ô khoá có chữ nổi "Đổi cột này cần thêm quyền "Cài đặt quán"", con trỏ not-allowed | T1j · T1k (tên ô lấy từ danh sách) · V8c; V8a / V8b đòi nút CÓ mặt (nghi ngờ của soát) | VS-MO-TA-CAI-DAT · VS-MO-TA-MON · BV-NHOM-LOI |
+| 2 · `settings.js` chú thích "(auth.js:90)" | bỏ số dòng: "(checkPermission trong middleware/auth.js)". Rà K4: grep `\w+\.(js|jsx):\d+` trong 25 tệp code nhánh đổi → chỉ còn đúng chỗ này | — (chú thích) | — |
+| 3 · `ke_hoach.md` L17 tiền đề cũ | chú "Vòng sửa 1 … /reports gác QUYEN_BAO_CAO" ngay trong dòng L17 | — (hồ sơ) | — |
+
+Sự cố: biến mới `moTa` trùng tên hàm `moTa` có sẵn trong bài (SyntaxError) → đổi `moTaO`, commit riêng.
+Nghi ngờ còn lại của soát lần 2 (không sửa ở việc này, ghi Phát hiện): T3e / T3e2 so nguyên văn (giòn, có đột biến bắt); người chỉ có sua_khach / refund_package vào /reports thấy các thẻ báo cáo khác báo 403 (có từ trước); mô tả sua_khach trỏ "Cài đặt › Gói" mà thẻ không có nút menu (lối vào từ màn Khách, có từ trước).
+
+Kiểm sau vòng 2: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1 · `--day-du` PASS 179 · FAIL 0 · CẢNH BÁO 1 (lần chạy đầu chung đợt với bài trên cây gốc: FAIL 1 ở thu_VOUCHER2 A4 — ca gõ ô rồi chờ 10 ms bấm Lưu, lưu giá trị cũ khi máy nặng; chạy riêng 3/3 lần 146 · 0; chạy lại --day-du MỘT MÌNH: xanh) · thu_QUYENRA1 69 đạt · 0 hỏng (trên gốc 12 · 53) · đột biến ĐỘT BIẾN QUYEN-RA-1: 44/44 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng thu_QUYENRA1 69 · 0; a8 ĐẠT).
+Tên đột biến thêm ở vòng 2 (cổng A17): VS-MO-TA-CAI-DAT · VS-MO-TA-MON · BV-NHOM-LOI.
