@@ -30,7 +30,7 @@ DOT_BIEN = [
   # ── 069: tách quyền, chép giá trị cũ (A5) ──
   ('VS-069-CHEP-NHAM', [(N69, "['sua_khach', 'manage_users']", "['sua_khach', 'manage_settings']", 1)], r'✗ G3', 'QR'),
   ('VS-069-MAC-DINH-1', [(N69, 'SELECT role, ?, allowed, ? FROM pos_permissions', 'SELECT role, ?, 1, ? FROM pos_permissions', 1)], r'✗ G3', 'QR'),
-  ('BV-069', [(N69, 'for (const [moi, cu] of TACH) await tx.run(', 'for (const [moi, cu] of []) await tx.run(', 1)], r'✗ G3', 'QR'),
+  ('BV-069', [(N69, 'for (const [moi, cu] of TACH) {', 'for (const [moi, cu] of []) {', 1)], r'✗ G3', 'QR'),
   # ── danhSachQuyen.js: một nguồn (A2–A4, A7) ──
   ('VS-DS-THIEU-QUYEN', [(DS, "  q('cap_hang', ", "  // q('cap_hang', ", 1)], r'✗ T1c ', 'QR'),
   ('VS-DS-O-CHET', [(DS, "  q('view_reports', ", "  q('view_all_orders', 'Báo cáo & sao lưu', 'Xem mọi đơn', 'cũ', 1, 0),\n  q('view_reports', ", 1)], r'✗ T1c ', 'QR'),
