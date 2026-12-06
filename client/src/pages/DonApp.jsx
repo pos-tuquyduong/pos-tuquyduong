@@ -9,6 +9,7 @@ import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { mayOQuan, datMayOQuan, keuViec } from '../components/DonAppNoi';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1: huỷ đơn App qua cùng route huỷ của quầy (oid)
 import { useAuth } from '../contexts/AuthContext';
+import NutLui from '../components/NutLui';   // DT-LUI-1
 import { NutCachPha } from '../components/CachPha';
 import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: khớp theo TÊN (/kh/don-app không trả id món)
 
@@ -56,7 +57,7 @@ export default function DonApp() {
   return (
     <div className="page">
       <div className="card">
-        <div className="card-title" style={{ margin: '0 0 0.5rem' }}><BellRing className="ic" size="1em" /> Đơn App</div>
+        <div className="tieu-de-hang" style={{ marginBottom: '0.5rem' }}><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><div className="card-title" style={{ margin: 0 }}><BellRing className="ic" size="1em" /> Đơn App</div></div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 12 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
             <input type="checkbox" checked={may} onChange={(e) => doiMay(e.target.checked)} />

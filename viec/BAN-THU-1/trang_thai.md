@@ -453,3 +453,11 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 4 — chi tiết ở ## Bài 
 - ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 6281229c
+
+## Chat soát thay + gộp (06.12.2026 22:05 — chat POS bàn 47)
+- Đã đọc diff máy chủ (kho/banHang.js, products.js, settings.js, giuCho.js): một chỗ đọc công tắc (`dangBanKhongKiem`), mặc định tắt ở mọi lời gọi cũ,
+  cổng chỉ chủ quán + chỉ nhận 0/1, truKhoDon bỏ trừ khi bật. Không thấy lỗi tiền mới; phiên chờ vắt qua lúc tắt = cách 1 chủ quán đã chọn. ĐẠT.
+- Phát hiện về hợp đồng /api/kh (menu App hiện mọi món lúc bật): chủ quán chỉ bật lúc quán nghỉ — chat ghi vào thư App KH lần tới, không đổi số bản.
+- Ghép main 4ee48ad1: xung đột index.css (giữ cả NHU-CAU-1 + DT-LUI-1 của main + dải BAN-THU-1) và kiem_tra_truoc_khi_giao.js (giữ cả hai bài), build lại dist.
+  Máy chat: BANTHU1 61/61 · NHUCAU1 146/146.
+

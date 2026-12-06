@@ -1,0 +1,79 @@
+NHU-CAU-1 — bằng chứng ĐỎ trên code GỐC (cây 84eefd75: chưa sửa server/ client/src/ HOP_DONG_API_KH.md; bài thử ở b5387640 + a57467da)
+
+== node cong_cu/thu_NHUCAU1.js (bài mới) — TỔNG: 12 đạt · 76 hỏng
+  ✗ A1a pos_nhu_cau có ĐÚNG 6 mã cũ, tên cũ, thứ tự 1–6, đang hiện  — []
+  ✗ A4c 6 mã gieo đúng cặp biểu tượng của App  — []
+  ✗ A1b món gắn ["bo_khi","ngu_ngon"] trước 068 còn nguyên sau 068; bảng gieo lại đủ 6  — {"lai":{"hong":null},"ds2":0}
+  ✗ A2a thêm tên 24 ký tự → 200, dòng mới thứ 7, mã mới dạng chữ không dấu  — HTTP 404 undefined
+  ✗ A1c mã vừa THÊM nhận được (quản lý có manage_settings — L1 quyền form cũ giữ)  — HTTP 400 · MA_KHONG_HOP_LE
+  ✗ A1d client/src/utils/thongTinMon.js không còn mã nhu cầu chép tay  — ngu_ngon,dep_da,am_bung,tinh_tao,bo_khi,giai_nhiet
+  ✗ A3a 3 món một lần → cả 3 đổi  — HTTP 404
+  ✗ A2e xoá → 3 món mất ĐÚNG mã đó, mã khác còn, nhu cầu mất, trả số món đã gỡ  — HTTP 404 {}
+  ✗ A2g PNG thật (khai text/plain) → 200 + đường dẫn /api/pos/products/nhu-cau/anh/am_bung/<phiên bản>  — HTTP 404
+  ✗ A7a PUT /nhu-cau: nhân viên 403, quản lý (có manage_settings) 403, không token 401  — HTTP 404 / HTTP 404 / HTTP 404
+  ✗ A5a không cài → N = 7: món tạo 7 ngày − 1 phút trước → moi true; 7 ngày + 1 phút → false  — [null,null]
+  ✗ A5e quản lý đổi số ngày → 403 CHI_CHU_QUAN  — HTTP 200
+  ✗ A6a không token → 200 + nhu_cau_ds đúng thứ tự thu_tu, chỉ nhu cầu đang hiện (L4)
+  ✗ A6e hợp đồng: /menu có nhu_cau_ds[].id|ten|anh|icon|thu_tu và data[].moi  — data[].nhu_cau
+  ✗ A4a máy chủ BIEU_TUONG = 9 mã đúng thứ tự
+  ✗ A2h NhuCau.jsx có mặt
+  ✗ A5f thẻ App khách hàng có ô số ngày "Mới" (mặc định 7 khi chưa cài) + gắn màn Nhu cầu  — không có ô
+  ✗ A3g form Nhập (Kho › Giá bán) có nút nhu cầu MỚI đọc từ bảng  — []
+  ✗ L3b chưa tải được danh sách nhu cầu → lưu form KHÔNG gửi nhu_cau (không xoá tick oan)
+  ✗ SL1 pos_nhu_cau và pos_anh_nhu_cau trong BACKUP_TABLES, bảng nhu cầu đứng trước
+  (… 76 dòng ✗ — trích; chạy lại: python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75 --bai cong_cu/thu_NHUCAU1.js)
+
+== node cong_cu/thu_KHSP1.js (bài sửa: C3 + moi, D1 không còn chép tay, E1 chỉ khoá data[].) — 41 đạt · 2 hỏng
+  ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh, không trường nào khác  — …,ghi_chu_nhanh,topping (thiếu moi)
+  ✗ D1 NHU_CAU không còn chép tay ở giao diện lẫn máy chủ (NHU-CAU-1: danh sách là dữ liệu bảng pos_nhu_cau)  — ["ngu_ngon","dep_da","am_bung","tinh_tao","bo_khi","giai_nhiet"]
+
+== node cong_cu/thu_ANHMON1.js (bài sửa: KHOA_MENU_MOI + moi) — 79 đạt · 1 hỏng
+  ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (19 khoá: hợp đồng v21 + moi của NHU-CAU-1)
+
+== node cong_cu/thu_KHAPI2.js (bài sửa: danh sách trắng + moi) — 100 đạt · 1 hỏng
+  ✗ E3 trường cũ y nguyên (ma, ten, nhom, gia, con_hang, ton_cu, ton_luc)
+
+== node cong_cu/thu_KH1.js (bài sửa: danh sách trắng + moi) — 156 đạt · 1 hỏng
+  ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng
+
+== CHẠY LẠI trên gốc sau khi đổi bài (cổng A16) — bài thử ở ef7b90ce, cây 84eefd75:
+   python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75
+   thu_ANHMON1.js: thoát 1 · 79 đạt · 1 hỏng (✗ F2)
+   thu_KH1.js:     thoát 1 · 156 đạt · 1 hỏng (✗ E5)
+   thu_KHAPI2.js:  thoát 1 · 100 đạt · 1 hỏng (✗ E3)
+   thu_KHSP1.js:   thoát 1 · 41 đạt · 2 hỏng (✗ C3, ✗ D1)
+   thu_NHUCAU1.js: thoát 1 · 12 đạt · 78 hỏng (✗ A1a, A4c, A1b, A1b3, A2a, A2a2 … — đủ 78 dòng khi chạy lại lệnh trên)
+
+== (đã thay bằng khối VÒNG SỬA 1 dưới) số ca ở HEAD ef7b90ce: thu_ANHMON1 80 · thu_KH1 157 · thu_KHAPI2 101 · thu_KHSP1 43 · thu_NHUCAU1 114
+
+== VÒNG SỬA 1 — bài đổi (c7fd5a94, 047288ae) → CHẠY LẠI trên gốc 84eefd75 (cổng A16):
+   python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75
+   thu_ANHMON1.js: thoát 1 · 79 đạt · 1 hỏng · thu_KH1.js: thoát 1 · 156 đạt · 1 hỏng · thu_KHAPI2.js: thoát 1 · 100 đạt · 1 hỏng
+   thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 14 đạt · 81 hỏng
+   Trên code của vòng soát 1 (HEAD 047288ae, trước sửa code): thu_NHUCAU1.js 118 đạt · 3 hỏng — ✗ A3i, ✗ A3i2 (HTTP 400 MA_KHONG_HOP_LE), ✗ A3i3 (height: 32px)
+
+== (đã thay bằng khối VÒNG SỬA 2 dưới) số ca vòng sửa 1, HEAD 5d35eddc: ANHMON1 80 · KH1 157 · KHAPI2 101 · KHSP1 43 · NHUCAU1 121
+
+== VÒNG SỬA 2 — bài đổi (7a2430b2: +16 ca canh code đã đúng) → CHẠY LẠI trên gốc 84eefd75 (cổng A16):
+   python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75
+   thu_ANHMON1.js: thoát 1 · 79 đạt · 1 hỏng · thu_KH1.js: thoát 1 · 156 đạt · 1 hỏng · thu_KHAPI2.js: thoát 1 · 100 đạt · 1 hỏng
+   thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 13 đạt · 88 hỏng
+   16 ca mới canh code ĐÃ ĐÚNG (không đổi hành vi) → giá trị chứng bằng 17 đột biến mới đều BẮT (TỔNG: 92 · BẮT 92 · SỐNG 0).
+
+== (đã thay bằng khối VÒNG SỬA 4 dưới) số ca vòng sửa 2: ANHMON1 80 · KH1 157 · KHAPI2 101 · KHSP1 43 · NHUCAU1 137
+
+== VÒNG SỬA 4 — bài đổi (cc36aff1, fe96ca14: +9 ca, đổi mã A3e2/A3e3 của màn → A3e6/A3e7) → CHẠY LẠI trên gốc 84eefd75 (cổng A16):
+   python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75
+   thu_ANHMON1.js: thoát 1 · 79 đạt · 1 hỏng · thu_KH1.js: thoát 1 · 156 đạt · 1 hỏng · thu_KHAPI2.js: thoát 1 · 100 đạt · 1 hỏng
+   thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 13 đạt · 90 hỏng
+   Trên code vòng 3 (bài cc36aff1, trước sửa code): thu_NHUCAU1.js 143 đạt · 3 hỏng — ✗ A2i5 (nút Bỏ ảnh chưa có nhãn thao tác), ✗ A3d8, ✗ A2h11 (ô sửa không khoá khi đang lưu).
+   Các ca mới còn lại canh code ĐÃ ĐÚNG → giá trị chứng bằng 10 đột biến mới đều BẮT (TỔNG: 102 · BẮT 102 · SỐNG 0).
+
+   Bài đổi thêm ở d1ba3eb8 (A2e2 đếm đúng 3 dòng nhật ký gỡ món) → chạy lại --cay-goc 84eefd75: ra ĐÚNG các số trên (NHUCAU1 13 đạt · 90 hỏng, bốn bài kia như trên).
+
+== SỐ CA trên code ĐÃ VÁ vòng sửa 4 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75, HEAD d1ba3eb8):
+SỐ CA cong_cu/thu_ANHMON1.js: 80
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHSP1.js: 43
+SỐ CA cong_cu/thu_NHUCAU1.js: 146
