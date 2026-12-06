@@ -311,3 +311,16 @@ SOÁT BẢO MẬT: ĐẠT
 4. Ca nhân viên kiểm `code === 'PERMISSION_DENIED'`, ghi là ca CANH; bằng chứng đỏ thật ghi 3 ca (`bang_chung_do.txt`).
 Nghi ngờ: SỐ CA cũ đổi thành "số ca CŨ" (không còn hai số) + dòng tổng 11 · 73 trên `ed47b492` (bài nay 84 ca). Chú thích 📱 ở `api.js` và nạp `theVi.js` trong settings.js: GIỮ (main cùng kiểu; đổi `client/src` phải build lại dist — không đáng cho một chú thích).
 
+## Soát bảo mật — vòng ghép lần 2 (06.12 tối, HEAD 263e12cd, diff thật `git diff ed47b492 HEAD`, sau bản vá "chỉ chủ quán")
+Lỗi trước lọc: 0 · sau lọc: 0 (không có lỗ hổng nên không cần bước lọc). Báo cáo của người soát (tóm nguyên nội dung):
+> **Không có lỗ hổng** (không lỗ nào chắc trên 80% là khai thác được), cả phần mới (`settings.js`) lẫn phần còn lại. Phần mới (e9a6b4ea): phép chặn (`settings.js:166-169`) đứng trước vòng ghi
+> `INSERT … ON CONFLICT` (:251-259) — 403 thì không khoá nào được ghi, kể cả gửi kèm khoá khác · không lách bằng đổi tên khoá (cột `key` không `COLLATE NOCASE`, `database.js:582-586`; `theViBat` so đúng khoá và
+> đúng `'1'`, `theVi.js:46`; `settings` dạng mảng chỉ sinh khoá "0", "1"…) · vai trò đọc lại từ `pos_users` mỗi lần (`auth.js:52-53`), khoá service không gắn ở `PUT /settings` · không còn đường ghi `the_vi_bat`
+> khác (rà mọi chỗ ghi `pos_settings`: database.js, kho/*, chuong-trinh, quang-cao, tiers, khoaSaoLuuPos, giaoHang, settings.js:297/341 — đều khoá cố định; `POST /backup/restore` chỉ chủ quán, `backup.js:466-468`) ·
+> nạp `theVi.js` từ settings.js không rủi ro (không đọc biến / chứng chỉ lúc nạp). Phần còn lại: `GET /api/kh/the-vi` sau `xacThucKhach`, khách từ token, công tắc → chứng chỉ → hạn mức, thẻ chỉ tên + QR,
+> `no-store`, lỗi qua `loiMayChu` chung · `layQrKhach` giữ hành vi `/toi` · cửa trạng thái có `authenticate`, chỉ hai cờ · `docChungChi` nuốt lỗi không log · `THE_VI_CHUA_CAI` lời chung · quầy dùng
+> `api.get/put`, không `dangerouslySetInnerHTML` · thư viện ngoài không thuộc phạm vi báo. **Kết luận: ĐẠT.**
+Sau lần soát này chỉ thêm vế kiểm giá trị `'0'`/`'1'` (`settings.js:205`, siết chặt hơn — trả 400 trước vòng ghi), không mở đường mới.
+
+SOÁT BẢO MẬT: ĐẠT
+
