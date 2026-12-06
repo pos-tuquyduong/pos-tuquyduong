@@ -590,3 +590,9 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài 
 ```
 
 HEAD ĐÃ KIỂM: 05578c17
+
+## Gộp (06.12.2026 20:30 — chat POS bàn 47)
+- Hợp đồng đánh lại **v38** (sau NHU-CAU-1 v37): "Ghi chú v38", nhật ký v38, PHIEN_BAN 38, bảng cửa /thiet-bi → v38; `thu_HOPDONG_KH.js` khối THONG-BAO-1 đổi v37 → v38.
+- `thu_NHUCAU1.js` (đã gộp) SẬP sau ghép vì bài đó giả `utils/api` không có `thongBaoKhachApi` (AppKhachHang.jsx nay nhập ThongBaoKhach). Không sửa bài cũ (A11): ThongBaoKhach.jsx
+  gọi `api.get('/kh/thong-bao')` (đúng đường cũ), bỏ `thongBaoKhachApi` khỏi utils/api.js (không còn chỗ dùng). NHUCAU1 146/146, HOPDONG_KH 167/167.
+
