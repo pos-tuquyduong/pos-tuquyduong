@@ -265,6 +265,7 @@ async function main() {
   muc('[A2e] DELETE /pos/products/nhu-cau/:ma — gỡ mã khỏi MỌI món trong cùng giao dịch');
   await chay('A2e', async () => {
     const MA = 'dep_da';
+    await ghiDb('UPDATE pos_products SET nhu_cau = NULL WHERE sx_product_id = 977');   // món của ca L2 — đúng 3 món mang mã khi xoá
     await datNhuCau(MON[901], ['bo_khi', MA, 'ngu_ngon']); await datNhuCau(MON[902], [MA]); await datNhuCau(MON[903], [MA, 'am_bung']);
     // A2f trước: trigger tạm làm hỏng ghi xoá dòng nhu cầu (câu ghi SAU khi đã gỡ món) → mọi thứ phải còn nguyên.
     await ghiDb("CREATE TRIGGER chan_xoa_nc BEFORE DELETE ON pos_nhu_cau BEGIN SELECT RAISE(ABORT, 'chan thu'); END").catch(() => null);
@@ -437,13 +438,15 @@ async function main() {
     await M.bam(M.viec('luu-ds')[0]);
     const luu = M.goi().filter((g) => g[0] === 'nhuCau.luu');
     k('A2h6 Lưu danh sách gọi ĐÚNG MỘT yêu cầu mang cả 4 dòng theo thứ tự mới', luu.length === 1 && bang(luu[0][1].map((x) => x.ma ?? null), ['dep_da', 'ngu_ngon', 'am_bung', null])
-      && luu[0][1][3].ten === 'Thanh lọc' && luu[0][1][1].hien === 0, js(luu.map((g) => g[1])));
+      && luu[0][1][3].ten === 'Thanh lọc' && luu[0][1][0].hien === 0 && luu[0][1][1].hien === 1 && luu[0][1][3].hien === 1, js(luu.map((g) => g[1])));
     // Hộp chọn ảnh
     await M.bam(M.viec('doi-anh')[0]);
     const bt = M.viec('chon-bieu-tuong');
     k('A2i bấm ảnh tròn → hộp chọn 9 biểu tượng + "Tải ảnh của bạn" (ô chọn tệp)', bt.length === 9 && M.viec('tai-anh', (e) => e.props.type === 'file').length === 1, `${bt.length} biểu tượng`);
     await M.bam(bt.find((e) => e.props['data-icon'] === 'tea') || bt[0]);
-    k('A2i2 chọn biểu tượng "tea" → dòng đó mang icon tea', M.tim((e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.icon === 'tea').length >= 1);
+    const d0 = M.tim((e) => e.props['data-dong-nc'] !== undefined)[0];
+    k('A2i2 chọn biểu tượng "tea" → DÒNG đó (không phải hộp chọn) mang icon tea, hộp chọn đóng', M.trong(d0, (e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.icon === 'tea').length === 1
+      && !M.viec('chon-bieu-tuong').length, d0 && M.chu(d0).slice(0, 40));
   });
 
   await chay('Màn xoá', async () => {
