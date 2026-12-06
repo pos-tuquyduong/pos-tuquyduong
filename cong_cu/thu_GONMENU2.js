@@ -126,7 +126,8 @@ async function chay() {
     k('B2f "Hôm nay" vẫn là lối mở Báo cáo / Đối soát ở thanh trái và điện thoại (quyền view_reports) — K5', js(f(menu, 'dungMenu')(chuQuan).mayTinh.filter((m) => m.to === '/hom-nay').length) === '1' && f(menu, 'dungMenu')(chuQuan).dienThoai.some((m) => m.to === '/hom-nay'));
   });
   // QUYEN-RA-1 L17: ba đường giữ nguyên, gác đúng quyền máy chủ (không quyền → về trang chủ)
-  k('B2g App.jsx còn đủ đường cũ /reports · /refunds · /hom-nay (dấu trang không gãy), gác view_reports / approve_refund', /path="reports" element=\{<CanQuyen quyen="view_reports"><Reports \/>/.test(app)
+  // soát QUYEN-RA-1 lần 1: /reports gác danh sách QUYEN_BAO_CAO (view_reports · sua_khach · refund_package) — thẻ Gói SP là lối vào của người giữ gói
+  k('B2g App.jsx còn đủ đường cũ /reports · /refunds · /hom-nay (dấu trang không gãy), gác QUYEN_BAO_CAO / approve_refund / view_reports', /path="reports" element=\{<CanQuyen quyen=\{QUYEN_BAO_CAO\}><Reports \/>/.test(app)
     && /path="refunds" element=\{<CanQuyen quyen="approve_refund"><Refunds \/>/.test(app) && /path="hom-nay" element=\{<CanQuyen quyen="view_reports"><Reports \/>/.test(app));
   k('B2h QuanLy.jsx không còn icon Wallet / khối tiền', !/Wallet/.test(ql) && !/Tiền & báo cáo/.test(menuNguon));
 

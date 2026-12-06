@@ -51,8 +51,9 @@ const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   //
 const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };   // màn ngoài Phạm vi còn đọc — Phát hiện; luôn đúng vì dòng CSDL giữ (Q2 b)
 // Chỗ màn dùng 5 khoá theo dõi: file → { khoá: số lần } (so BẰNG — một nút quên đổi / đổi nhầm hiện ngay)
 const CHO_MAN = {
-  'App.jsx': { manage_settings: 1 },
+  'App.jsx': { manage_settings: 1, sua_khach: 1 },
   'pages/CaiDat/MauVoucher.jsx': { manage_promotions: 1, manage_settings: 1 },
+  'pages/CaiDat/NhomGiaBan.jsx': { manage_settings: 1 },
   'pages/CaiDat/TichDiem.jsx': { manage_promotions: 1 },
   'pages/CaiDat/ToppingToiDa.jsx': { manage_settings: 1 },
   'pages/CaiDat/theCaiDat.js': { manage_promotions: 4, manage_settings: 7, manage_users: 1, sua_khach: 1 },
@@ -148,10 +149,14 @@ async function main() {
     /ten: 'Mã giảm giá', to: '\/discount-codes', quyen: 'manage_promotions'/.test(menu) && /ten: 'In bill & tem', to: '\/invoice-settings', quyen: 'manage_settings'/.test(menu)
     && /ten: 'Điểm & quà', to: '\/settings\?the=loyalty', quyen: 'manage_promotions'/.test(menu));
   const app = doc('client', 'src', 'App.jsx');
-  k('T3e App.jsx gác /reports · /hom-nay (view_reports), /refunds (approve_refund), /invoice-settings (manage_settings) — L17',
-    /path="reports" element=\{<CanQuyen quyen="view_reports"><Reports \/><\/CanQuyen>\}/.test(app) && /path="hom-nay" element=\{<CanQuyen quyen="view_reports"><Reports \/><\/CanQuyen>\}/.test(app)
+  k('T3e App.jsx gác /hom-nay (view_reports), /refunds (approve_refund), /invoice-settings (manage_settings) — L17',
+    /path="hom-nay" element=\{<CanQuyen quyen="view_reports"><Reports \/><\/CanQuyen>\}/.test(app)
     && /path="refunds" element=\{<CanQuyen quyen="approve_refund"><Refunds \/><\/CanQuyen>\}/.test(app) && /path="invoice-settings" element=\{<CanQuyen quyen="manage_settings"><InvoiceSettings \/><\/CanQuyen>\}/.test(app)
-    && /return hasPermission\(quyen\) \? children : <Navigate to="\/" replace \/>;/.test(app));
+    && /return \[\]\.concat\(quyen\)\.some\(\(q\) => hasPermission\(q\)\) \? children : <Navigate to="\/" replace \/>;/.test(app));
+  // soát lần 1: thẻ Gói SP của Báo cáo là lối vào của người giữ thẻ Gói (sua_khach) và người kết thúc gói (refund_package) — gác /reports chỉ view_reports chặn nhầm (K5)
+  k('T3e2 App.jsx gác /reports bằng ĐÚNG ba khoá: view_reports · sua_khach · refund_package (một trong ba là vào)',
+    /path="reports" element=\{<CanQuyen quyen=\{QUYEN_BAO_CAO\}><Reports \/><\/CanQuyen>\}/.test(app)
+    && /const QUYEN_BAO_CAO = \['view_reports', 'sua_khach', 'refund_package'\];/.test(app));
   const kh = doc('client', 'src', 'pages', 'Customers.jsx'), dh = doc('client', 'src', 'pages', 'Orders.jsx'), gh = doc('client', 'src', 'pages', 'CaiDat', 'GiaoHang.jsx');
   const mv = doc('client', 'src', 'pages', 'CaiDat', 'MauVoucher.jsx'), sp = doc('client', 'src', 'pages', 'Kho', 'SanPham.jsx'), tm = doc('client', 'src', 'pages', 'Kho', 'ToppingMon.jsx');
   k('T3f Khách: hồ sơ + nút "Lưu thay đổi" gác sua_khach (L4)', /coQuyenSua=\{hasPermission\('sua_khach'\)\}/.test(kh) && /\{hasPermission\('sua_khach'\) && <button[^\n]*handleSaveDetail[^\n]*'Lưu thay đổi'/.test(kh));
@@ -361,8 +366,13 @@ async function dungMan(tep) {
   R.useLayoutEffect = R.useEffect;
   globalThis.__QRR = R;
   const vo = {
-    'utils/api': 'const H = () => globalThis.__QR; const tra = (u) => Promise.resolve(H().tra(u)); module.exports = new Proxy({ api: { get: (u) => tra("GET " + u), post: async () => ({}), put: async () => ({}), delete: async () => ({}) },'
+    // H().ghi: các lệnh GHI màn gửi (V8 đếm lệnh PUT theo đường)
+    'utils/api': 'const H = () => globalThis.__QR; const tra = (u) => Promise.resolve(H().tra(u)); const ghi = (u) => { H().ghi.push(u); return Promise.resolve({}); };'
+      + ' const conLai = { get: (t, n) => (n in t ? t[n] : async () => ({})) };'
+      + ' module.exports = new Proxy({ api: { get: (u) => tra("GET " + u), post: async () => ({}), put: (u) => ghi("PUT " + u), delete: async () => ({}) },'
+      + ' productsApi: new Proxy({ list: () => tra("productsApi.list"), updatePricesBatch: () => ghi("productsApi.updatePricesBatch") }, conLai),'
       + ' usersApi: { list: () => tra("usersApi.list"), permissions: () => tra("usersApi.permissions"), updatePermissions: async () => ({}) } }, { get: (t, n) => (n in t ? t[n] : n === "__esModule" ? false : new Proxy({}, { get: () => async () => ({}) })) });',
+    'react-dom': 'module.exports = { createPortal: (x) => x };',
     'contexts/AuthContext': 'module.exports = { useAuth: () => globalThis.__QR.auth };',
     'react-router-dom': 'module.exports = { useSearchParams: () => [globalThis.__QR.sp, () => {}], useNavigate: () => () => {}, useLocation: () => ({ pathname: "/" }), Link: function Link() { return null; }, Navigate: function Navigate() { return null; } };',
     'lucide-react': `module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });`,
@@ -386,7 +396,7 @@ async function dungMan(tep) {
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
   const Cmp = mo.exports.default;
   return async (props, { auth, sp, tra }) => {
-    H.s = []; H.fx = []; H.auth = auth; H.sp = sp || new URLSearchParams(); H.tra = tra || (() => ({}));
+    H.s = []; H.fx = []; H.ghi = []; H.auth = auth; H.sp = sp || new URLSearchParams(); H.tra = tra || (() => ({}));
     const ve = () => { H.i = 0; const c = Cmp(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve();
     await new Promise((ok) => setTimeout(ok, 30));
@@ -475,6 +485,28 @@ async function thuMan(ap) {
     const tra = (u) => (/dinh-muc/.test(u) ? { mon: [], nhom: [{ id: 1, ma: 'tea', ten: 'Trà', lech_cho_phep: 10 }] } : {});
     const dm = async (ds2) => duyet((await veDm({ vaiTro: 'manager' }, { auth: quyenLa('manager', ds2), tra }))(), (e) => e.type === 'button' && chuCua(e) === 'Lưu').length;
     k('V7 Định mức: nút Lưu "% lệch" của nhóm chỉ khi có sua_mon_gia (PUT /products/nhom/:ma)', (await dm(['sua_mon_gia'])) === 1 && (await dm([])) === 0, `${await dm(['sua_mon_gia'])} · ${await dm([])}`);
+  }
+
+  // Kho › Giá bán (soát lần 1): MỘT nút Lưu gọi giá (sua_mon_gia) + tick "Voucher KH mới" (PUT /product-groups — manage_settings).
+  // Có sua_mon_gia mà KHÔNG manage_settings: ô tick khoá, Lưu chỉ gửi giá (không 403 → không "Chưa lưu được hết" mãi).
+  let veNg = null;
+  try { veNg = await dungMan(path.join(SRC, 'pages', 'CaiDat', 'NhomGiaBan.jsx')); } catch (e) { k('V8 dựng được NhomGiaBan.jsx', false, e.message.slice(0, 200)); }
+  if (veNg) {
+    const NHOM = 'PUT /product-groups/khach_moi/members', GIA = 'productsApi.updatePricesBatch';
+    const tra = (u) => (u === 'productsApi.list' ? [{ sx_product_type: 'tea', sx_product_id: 1, code: 'T1', name: 'Trà', price: 10000, is_active: 1 }]
+      : u === 'GET ' + NHOM.slice(4) ? { data: { members: [] } } : {});
+    const giaBan = async (ds2) => {
+      const ve = await veNg({}, { auth: quyenLa('manager', ds2), tra });
+      const cay = ve();
+      const tick = nutCo(cay, 'Voucher KH mới')[0];
+      const luu = duyet(cay, (e) => e.type === 'button' && e.props.onClick && String(e.props.onClick.name) === 'luuTatCaThayDoi')[0];
+      if (luu) await luu.props.onClick();
+      return { khoa: !!(tick && tick.props.disabled), ghi: [...globalThis.__QR.ghi].sort() };
+    };
+    const chiGia = await giaBan(['sua_mon_gia']), caHai = await giaBan(['sua_mon_gia', 'manage_settings']);
+    k('V8a Giá bán — có sua_mon_gia, KHÔNG manage_settings: ô "Voucher KH mới" khoá; Lưu gửi giá, KHÔNG gửi PUT /product-groups (máy chủ 403)',
+      chiGia.khoa && bang(chiGia.ghi, [GIA]), js(chiGia));
+    k('V8b K5 có cả hai khoá: ô tick mở, Lưu gửi CẢ giá lẫn nhóm khách mới', !caHai.khoa && bang(caHai.ghi, [NHOM, GIA].sort()), js(caHai));
   }
 }
 
