@@ -59,6 +59,7 @@ Bước 4 trở đi bắt đầu từ main ĐÃ có TB-XEP-1 (chat ghép main v�
 - Không sửa bộ xếp thông báo (TB-XEP-1) ngoài việc GỌI hàm của nó; không sửa màn Đơn / menu dòng "Đơn" (DON-GOP-1) ngoài việc THÊM mục "Việc".
 
 ## Phạm vi
+- client/src/pages/TramIn/VeTrang.jsx
 - viec/VIEC-DUYET-1/**
 - server/nang_cap/067_*.js
 - server/viec/**
