@@ -10,11 +10,8 @@ const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
 const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
-<<<<<<< HEAD
 const theVi = require('../../utils/theVi');
-=======
 const danhGia = require('../../utils/danhGia');
->>>>>>> origin/main
 
 const router = express.Router();
 

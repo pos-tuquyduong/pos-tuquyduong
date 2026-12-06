@@ -30,11 +30,8 @@ const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
 const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
-<<<<<<< HEAD
 const theVi = require('../../utils/theVi');   // WALLET-1: thẻ Ví Apple (.pkpass)
-=======
 const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
->>>>>>> origin/main
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
 const giftCard = require('./giftCard');   // QUA-TANG-1: cửa gift card (handler ở giftCard.js)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
