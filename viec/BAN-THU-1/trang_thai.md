@@ -141,3 +141,72 @@ BÀI HỌC:
 - Chưa có nhật ký bật / tắt (ai, lúc nào) — PUT /settings chỉ giữ `updated_at` lần cuối; chưa có quy tắc đối soát kho cho khoảng bật (tồn sẽ cao hơn thực tế sau
   đợt bán thử). Đề xuất việc sau: nhật ký công tắc + gợi ý kiểm kê sau khi tắt.
 - Bố cục điện thoại hai trang: dải ở màn Bán hàng nằm trong cột món (BanHangMoi.jsx `cotMon`), sang trang giỏ thì không thấy dải.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose, nguyên văn)
+KHÔNG ĐẠT (vòng 2). Còn 3 lỗi nhẹ. Không lỗi nào đụng tiền, điểm, ví hay bảo mật. Phần máy chủ đúng phiếu.
+
+Đã chạy lượt này:
+- `node cong_cu/thu_BANTHU1.js` trên HEAD 33898ff0: 55 đạt · 0 hỏng.
+- Cùng bài trên cây gốc `goc/`: 18 đạt · 21 hỏng · 39 ca (đỏ đúng như `bang_chung_do.txt`).
+- `python3 viec/BAN-THU-1/dot_bien.py`: đối chứng 55/0, 30/30 BẮT.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1. Mục D: "dist đã commit KHỚP với src hiện tại".
+- Tự dựng 2 đột biến riêng trong scratchpad/mA và scratchpad/mC: cả hai SỐNG (55/0), chi tiết ở lỗi 3 và nghi ngờ (a).
+
+Kiểm 3 lỗi vòng 1:
+- Lỗi 1 (thiếu ca quản lý gửi '0'): ĐÃ SỬA. Ca T02c ở `thu_BANTHU1.js:224-225`, đột biến VS-cong-chi-chan-bat BẮT. Cổng `settings.js:163` chặn mọi giá trị.
+- Lỗi 2 (dải vàng và thẻ giữ hai trạng thái riêng): ĐÃ SỬA. `BanKhongKiemKho.jsx:15-16` có tập người nghe chung, `:28` trả `baoTatCa`. Ca T25 có, đột biến VS-hai-trang-thai BẮT.
+- Lỗi 3 (số ngân sách): SỬA CHƯA ĐÚNG — xem lỗi 1 dưới đây.
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. viec/BAN-THU-1/trang_thai.md:16 — Ghi "máy chủ +27 / −8 (banHang 16/5, settings 6/1, products 1/1, giuCho 1/1)" và "~92 dòng thêm, vượt ~80 khoảng 15%".
+   Đo bằng `git diff --numstat 911541f4^ HEAD`: 16+6+1+1 = +24 (đúng con số người soát vòng 1 đã nêu), nên tổng là ~89 dòng, vượt ~11%.
+   Đây là lỗi 3 của vòng 1 sửa sai lần nữa: các số thành phần đúng nhưng cộng sai. — K1 (bổ sung 11.11: "sau mỗi vòng sửa cập nhật lại MỌI số")
+2. viec/BAN-THU-1/trang_thai.md:50 (Phát hiện) — Ghi khi bật thì Kho › Món & công thức "nói 'đang bán' kèm lý do 'công thức chưa có nguyên liệu'". Màn hình thật không như vậy:
+   - client/src/pages/Kho/SanPham.jsx:47-48 chỉ hiện `ly_do` khi `!tt.ban_duoc`.
+   - Khi bật, server/kho/mon.js:336 lấy dòng từ `menuQuay()`, mà `menuQuay` qua tonMenu có theoCongTac (products.js:50), nên `sellable` = true và `ban_duoc` = true.
+   - Kết quả: màn sửa món của món chưa có công thức chỉ hiện xanh "Đang bán ở quầy". Dòng đỏ "Chưa bán được: công thức chưa có nguyên liệu / chưa chọn cách làm" (có nút cuộn tới phần công thức) bị ẩn suốt lúc bật.
+   - Phiếu A2 muốn giữ lời nhắc này "để chủ quán nhập dần"; màn này chính là nơi nhập công thức.
+   Cần ít nhất sửa câu Phát hiện cho đúng và nêu rõ chỗ mất nhắc. Sửa code ở kho/mon.js hay SanPham.jsx thì ngoài Phạm vi, nên ghi Phát hiện hoặc hỏi. — K1 (khẳng định không đọc tới màn thật) + K4 (đường song song menuQuay → trangThaiBan)
+3. client/src/pages/CaiDat/BanKhongKiemKho.jsx:41-44 — Nhánh PUT bị từ chối (mạng, 403, hết phiên) chưa có ca thử. Bản giả `api.put` ở thu_BANTHU1.js:57 luôn thành công.
+   - Đột biến riêng (scratchpad/mA): `await api.put(...)` → `api.put(...).catch(() => {})`. Thẻ vẫn đổi trạng thái và báo "Đã tắt: bán lại theo kho" dù máy chủ chưa ghi. Kết quả SỐNG (55 đạt · 0 hỏng).
+   - Code hiện tại đúng (có await, có catch), nhưng không ca nào khoá nó.
+   - Hậu quả nếu sau này ai sửa hỏng: chủ quán tưởng đã TẮT trong khi kho vẫn không bị trừ.
+   - Cần một ca "PUT ném lỗi → thẻ giữ nguyên, không baoXong, dải không đổi" cộng đột biến tương ứng. — K3 (nhánh lỗi không có ca, đột biến sống; cùng loại lỗi 1 vòng 1)
+
+NGHI NGỜ:
+- (a) Xoá đơn (orders.js:2007-2010) là đường song song của huỷ. Phiếu A2 chỉ nói huỷ; bài thử không có ca xoá đơn tạo lúc TẮT rồi xoá lúc BẬT.
+  Đột biến riêng (scratchpad/mC): xoá đơn thì bỏ trả kho khi công tắc bật. Kết quả SỐNG.
+  Code xoá không đổi và đi theo phiếu nên hiện đúng; chỉ là vùng phủ còn thiếu. — K4
+- (b) BanKhongKiemKho.jsx:19, :23, :50 — Trạng thái khởi đầu là `false`, và đọc lỗi thì giữ nguyên `false`. Nên trước khi đọc xong (Render ngủ dậy chậm), hoặc khi đọc lỗi:
+  - thẻ khẳng định "Đang tắt: bán theo kho như thường." và hiện nút "Bật";
+  - dải vàng không hiện.
+  Cả hai cùng nghiêng về "tắt" khi chưa biết thật, trái mục đích A4 "không quên công tắc" và tinh thần CLAUDE.md §5.8 (không bịa trạng thái).
+  Gọn hơn: để `null` = chưa biết, lúc đó thẻ hiện "đang đọc…" và ẩn nút.
+- (c) Đua đọc / ghi: mỗi thành phần tự `doc()` bằng `setBat` riêng (:23). Một lượt GET khởi đầu hoặc định kỳ gửi đi TRƯỚC lệnh PUT mà về SAU thì kéo thẻ (hoặc dải) về giá trị cũ, kéo dài tới 60 s. Xác suất thấp, chưa dựng được ca.
+- (d) Câu xử lý nghi ngờ (b) trong trang_thai.md (dòng "Nghi ngờ của người soát — xử lý"): "GET /settings/:key trả 404 … mỗi phút một lỗi trong console lúc tắt". Chỉ đúng khi khoá CHƯA từng được ghi; sau lần bật / tắt đầu, khoá có giá trị '0' thì không còn 404 (settings.js:113-121). Lý do giữ GET /settings vẫn chấp nhận được, nhưng câu chữ bị phóng đại.
+- (e) banHang.js:144-146 — tonMenu vẫn gọi docKhaNang (đọc nặng) rồi mới xét công tắc. Khi bật thì kết quả bị bỏ ở mỗi lần tải menu quầy, App, màn khách. Không sai kết quả; công tắc là tạm thời nên chấp nhận.
+- (f) Bố cục điện thoại: dải vàng ở màn Bán hàng nằm trong `cotMon` (BanHangMoi.jsx:426), sang trang giỏ thì không thấy. Đã ghi Phát hiện.
+
+NGHIỆM THU:    6/6 mục có bằng chứng (A5 còn hai phần "chưa tới" theo lời dặn của vòng này)
+  A1 — có: T00–T02c, thu_BANTHU1.js:209-238 (mặc định tắt, 'true' vẫn tắt, nhân viên / quản lý '1' và '0' → 403, '2' / 'true' / '' / '01' → 400, K5 khoá khác → 200). Đột biến 6/6 BẮT.
+  A2 — có: T03–T10, T04b, T08 (thu_BANTHU1.js:245-286): menu quầy + /api/kh/menu, POST /orders, phiên giữ hàng + chốt, đơn App, ảnh kho không đổi, không phiếu bán, huỷ chéo bật / tắt, Việc hôm nay giữ nguyên. Đột biến 10/10 BẮT. Thiếu: màn sửa món mất lời nhắc (lỗi 2).
+  A3 — có: T11–T12 (:289-311) + --day-du PASS 183 (bài cũ KHO-3a, TOPPING, KHO-TOPPING-HIEN-1 xanh).
+  A4 — có: T20–T25 (:314-367), dựng thành phần thật; T24 dò chuỗi mã nguồn. Thiếu ca nhánh PUT lỗi (lỗi 3).
+  A5 — có: đỏ trên gốc (18/21/39), đột biến VS + BV đủ 5 chỗ, build dist khớp src, --day-du xanh. /ra-soat đang ở vòng 2. /soat-bao-mat và cong.js chay: chưa tới.
+  A6 — thử tay của chủ quán, đã ghi 3 thao tác ở trang_thai.md. Máy không kiểm được.
+
+CHƯA SOÁT ĐƯỢC:
+- Giao diện thật trên điện thoại / máy tính bảng, màn Kho › món khi bật (lỗi 2 rút từ đọc code SanPham.jsx + mon.js, chưa dựng màn).
+- Turso thật và App tuquyduong.com (kho APP-KH đọc `con_hang`).
+- Phiên chờ trả vắt qua lúc tắt (chủ quán đã chọn cách 1, không tính là lỗi).
+- Đua đọc / ghi công tắc (nghi ngờ c): chưa dựng được ca tất định.
+- /soat-bao-mat và tu_chay/cong.js chay: chưa tới.
+
+BÀI HỌC:
+- KHOÁ: Thẻ / nút ghi cài đặt phải có ca "PUT ném lỗi → trạng thái không đổi, không báo xong" và đột biến "nuốt lỗi PUT". Có thể thành phép chung cho các thành phần CaiDat/*.
+- KHOÁ (đề xuất): Số "Ngân sách" trong trang_thai.md do máy tính từ numstat (cổng đối chiếu), không cộng tay. Lỗi cộng sai đã lặp lại ngay sau khi người soát chỉ ra.
+- NGUYÊN TẮC (K1 / K4, KHUON_LOI): Đổi hàm menu dùng chung (layMenuQuay / menuQuay) thì grep mọi chỗ gọi, KỂ CẢ màn quản trị đọc `sellable` / `ban_duoc`. Câu Phát hiện về "màn X hiện gì" phải dẫn dòng vẽ của màn đó (component), không suy từ JSON máy chủ trả.
+- NGUYÊN TẮC: Một hiển thị trạng thái mà chưa đọc được thì để "chưa biết" (null), không mặc định "tắt". Lời nhắc an toàn không được im lặng khi lỗi mạng.
+```
