@@ -22,6 +22,7 @@
 
 ## Phạm vi
 - cong_cu/thu_gia_lap.js
+- cong_cu/gia_lap/chay.js
 - viec/DON-DEP-1/**
 - cong_cu/**
 - viec/AM-THANH-1/dot_bien.py

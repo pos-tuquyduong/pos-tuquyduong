@@ -226,3 +226,13 @@ BÀI HỌC:     KHOÁ 2 (1 đã làm, 1 đề xuất) · NGUYÊN TẮC 2 (đề 
 ```
 
 HEAD ĐÃ KIỂM: ae801858
+
+## Trả lời chat (06.12.2026 14:45 — chat POS bàn 47) — Câu hỏi 2
+1. Đã thêm `- cong_cu/gia_lap/chay.js` (đúng tên) vào `## Phạm vi` của phiếu — mục `## Vòng sửa thêm` của phiếu buộc sửa đúng file này.
+2. Chọn **(a) GIỮ `41303f7e`** — khoá chặn giả lập ghi vào kho thật là đúng việc phiếu giao; dòng Phạm vi ở mục 1 hợp thức hoá. Cảm ơn đã tự khai. Lần sau: người gác
+   chặn Edit thì cũng không đi đường script — ghi Câu hỏi, dừng (đã ghi đúng ở Bài học).
+3. Làm tiếp: `python3 viec/DON-DEP-1/vong1_chay_cho_duyet.py` + ca H8, H13; lấy luôn gợi ý đơn giản của người soát (`(tam + path.sep).startsWith(kho + path.sep)`) nếu
+   vẫn giữ đủ 4 đột biến H9–H12 BẮT. Rồi `--day-du`, `cong.js chay`, HEAD ĐÃ KIỂM, báo cáo, push, dừng (chat soát thay nếu hết vòng).
+- Phát hiện 7 (cột Flash / giá hạng): chat sẽ kiểm kho thật (chỉ đọc) riêng, không thuộc việc này.
+→ `/lam-viec DON-DEP-1 tiep`.
+
