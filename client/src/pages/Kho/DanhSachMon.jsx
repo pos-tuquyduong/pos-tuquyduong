@@ -120,7 +120,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             onChange={(e) => setNhap({ ...nhap, ten: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter' && nhap.ten.trim()) luuNhom(); }} />
           <button className="btn btn-primary" disabled={dang || !nhap.ten.trim()} onClick={luuNhom}>{dang ? 'Đang lưu…' : 'Lưu nhóm'}</button>
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Huỷ</button>
-          {nhap.ma && !nhap.xoa && <button className="btn btn-outline" disabled={dang} onClick={() => setNhap({ ...nhap, xoa: true })}>Xoá nhóm</button>}
+          {nhap.ma && !nhap.xoa && !nhomSua?.goc && <button className="btn btn-outline" disabled={dang} onClick={() => setNhap({ ...nhap, xoa: true })}>Xoá nhóm</button>}
           {nhap.ma && nhap.xoa && con === 0 && <>
             <span className="kho-nho">Xoá hẳn nhóm này?</span>
             <button className="btn btn-primary" disabled={dang} onClick={xoaNhom}>Xoá hẳn</button>

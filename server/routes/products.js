@@ -14,7 +14,7 @@ const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
-const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
+const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 
 const router = express.Router();
@@ -284,9 +284,8 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
 });
 
 // ── NHOM-MON-1: nhóm món (pos_nhom_mon) — MỘT danh sách cho quầy, App KH, Kho. Mã nhóm = pos_products.category, KHÔNG đổi được; chỉ tên, thứ tự, hai công tắc. ──
-// Nhóm gốc: đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
+// Nhóm gốc (MA_NHOM_GOC, utils/topping.js): đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
 // KHO-MON-1: nhóm CỐ ĐỊNH (MA_NHOM_CO_DINH = Topping) chặt hơn: không xoá / đổi tên / đổi mã / tắt công tắc → 409 NHOM_CO_DINH; chỉ đổi thứ tự + % lệch.
-const MA_NHOM_GOC = ['juice', 'tea'];
 const loiCoDinh = (res) => loiNhom(res, 409, 'NHOM_CO_DINH', 'Nhóm Topping là nhóm cố định — chỉ đổi được thứ tự và % lệch');
 const { soKhongAm } = require('../kho/tinh');   // một hàm với tồn tối thiểu của Kho
 const tenNhom = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].length <= 40 ? v.trim().replace(/\s+/g, ' ') : null);

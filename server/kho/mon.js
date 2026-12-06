@@ -324,7 +324,7 @@ async function ghiLuuMon(tx, idVao, p, nguoi) {
  */
 const LY_DO_BAN = { TAT_BAN: 'đang tắt bán', NHOM_AN: 'nhóm của món đang ẩn ở quầy', CHUA_GIA: 'chưa có giá', CHUA_CACH_LAM: 'chưa chọn cách làm',
   CONG_THUC_RONG: 'công thức chưa có nguyên liệu' };
-async function trangThaiBan(csdl, spId) {
+async function trangThaiBan(csdl, spId, xoa = false) {   // xoa: thêm hai trường của hộp hỏi Xoá món (chỉ lúc bấm — đếm đơn quét pos_order_items)
   const p = await csdl.queryOne(`SELECT p.id, p.price, p.is_active, s.kieu FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id
     WHERE p.id = ?`, [spId]);
   if (!p) return null;
@@ -339,9 +339,9 @@ async function trangThaiBan(csdl, spId) {
   return { ban_duoc: !!dong && dong.sellable === true, ly_do: ma.map((m) => ({ ma: m, chu: LY_DO_BAN[m] })), het_hang: het,
     ma_het: het ? (p.kieu === 'lam_san' ? 'HET_THANH_PHAM' : 'THIEU_NGUYEN_LIEU') : null,
     // XOA-MON-1: cho hộp hỏi "Xoá món" — số ĐƠN cũ có món (không đếm dòng), món chưa xoá đang dùng món này làm thành phần công thức
-    so_don: Number((await csdl.queryOne('SELECT COUNT(DISTINCT order_id) AS n FROM pos_order_items WHERE product_id = ?', [spId])).n),
+    ...(xoa && { so_don: Number((await csdl.queryOne('SELECT COUNT(DISTINCT order_id) AS n FROM pos_order_items WHERE product_id = ?', [spId])).n),
     thanh_phan_cua: (await csdl.query(`SELECT DISTINCT p.name FROM kho_cong_thuc c JOIN pos_products p ON p.id = c.san_pham_id
-      WHERE c.thanh_phan_id = ? AND COALESCE(p.da_xoa, 0) = 0 ORDER BY p.name`, [spId])).map((r) => r.name) };
+      WHERE c.thanh_phan_id = ? AND COALESCE(p.da_xoa, 0) = 0 ORDER BY p.name`, [spId])).map((r) => r.name) }) };
 }
 
 // ── XOA-MON-1: xoá MỀM / khôi phục (route POST /products/:id/xoa · /khoi-phuc và xoá nhóm kèm món gọi CÙNG hàm) ──

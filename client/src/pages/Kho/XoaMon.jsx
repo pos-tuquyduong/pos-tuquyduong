@@ -1,7 +1,7 @@
 /**
  * XOA-MON-1 — xoá món MỀM ở Kho › Món & công thức.
  *  - XoaMon (cuối màn sửa món ĐÃ LƯU, người có quyền sửa món): "Xoá món" → hỏi lại NGAY TRONG màn (không window.confirm) với số đơn cũ và các món đang
- *    dùng nó làm thành phần (đọc lúc bấm từ GET /kho/mon/:id/trang-thai) → Xoá = POST /products/:id/xoa. Máy chủ: da_xoa + tắt bán, gỡ khỏi topping món khác.
+ *    dùng nó làm thành phần (đọc lúc bấm từ GET /kho/mon/:id/trang-thai?xoa=1) → Xoá = POST /products/:id/xoa. Máy chủ: da_xoa + tắt bán, gỡ khỏi topping món khác.
  *  - MonDaXoa (cuối danh sách món): ngăn "Món đã xoá (N)" — mỗi dòng "tên · xoá bởi … ngày" + Khôi phục (POST /products/:id/khoi-phuc; món về Kho, VẪN tắt bán).
  */
 import { useState } from 'react';
@@ -14,7 +14,7 @@ export default function XoaMon({ sp, xong }) {
   const [hoi, setHoi] = useState(null);   // null | { so_don, thanh_phan_cua } của trang-thai
   const [dang, setDang] = useState(false);
   const mo = async () => {
-    try { setHoi(await api.get(`/kho/mon/${sp.id}/trang-thai`)); } catch (e) { baoLoiTu('đếm đơn cũ của món', e); }
+    try { setHoi(await api.get(`/kho/mon/${sp.id}/trang-thai?xoa=1`)); } catch (e) { baoLoiTu('đếm đơn cũ của món', e); }
   };
   const xoa = async () => {
     if (dang) return;

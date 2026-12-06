@@ -5,7 +5,7 @@
  * KHO-2b — duyệt / từ chối / huỷ chung cho mọi loại phiếu; đơn đặt hàng DH KHÔNG vào tồn; đọc phiếu DH / PN / PS. Tạo phiếu: nhapHang.js, phatSinh.js.
  */
 const { addDaysToDateString } = require('../utils/helpers');
-const { docDs, MA_NHOM_CO_DINH } = require('../utils/topping');   // KHO-MON-1
+const { docDs, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // KHO-MON-1
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const { gonTen, chuanHoaTen, doiDonVi, laTrungKhoa, SAP_HET_HAN_NGAY, thuCuaNgay, chonDinhMuc, canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong,
   trangThaiKetQua, trangThaiHan, bangPhieu, hanMuc, tongTien, trongHanMuc, conLaiDon, HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SAI_SO } = require('./tinh');
@@ -67,7 +67,7 @@ async function docSanPham(csdl) {
     gioi_han_cach_pha: cachPha.GIOI_HAN,   // HUONG-DAN-PHA-1: màn đọc giới hạn từ máy chủ — một nguồn
     // KHO-MON-1 A1: MỘT loại nhóm = nhóm món (tab quầy / App); nhóm cố định (Topping) đánh dấu co_dinh để màn ẩn bút sửa.
     nhom_mon: (await csdl.query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'))
-      .map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })),
+      .map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma), goc: MA_NHOM_GOC.includes(g.ma) })),   // XOA-MON-1: goc → màn không mời Xoá nhóm (máy chủ 409 NHOM_GOC)
   };
 }
 

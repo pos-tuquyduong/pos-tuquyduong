@@ -17,6 +17,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_XOAMON1.js'
 M, PR, DL, KK, NC = 'server/kho/mon.js', 'server/routes/products.js', 'server/kho/duLieu.js', 'server/kho/kiemKe.js', 'server/nang_cap/066_xoa_mon.js'
 X, DS, SP, KC = 'client/src/pages/Kho/XoaMon.jsx', 'client/src/pages/Kho/DanhSachMon.jsx', 'client/src/pages/Kho/SanPham.jsx', 'client/src/pages/Kho/KhoiCongThuc.jsx'
+DT = 'server/kho/duongThe.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -45,6 +46,14 @@ DOT_BIEN = [
   ('BV-NGAN-DA-XOA-SV', [(DL, "FROM pos_products WHERE da_xoa = 1 ORDER BY xoa_luc DESC", "FROM pos_products WHERE da_xoa = 2 ORDER BY xoa_luc DESC", 1)], r'✗ A3e'),
   ('BV-LOC-THU-TU', [(PR, "WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [req.params.ma]", "WHERE category = ?', [req.params.ma]", 1)], r'✗ A3h'),
   ('BV-LOC-KIEM-KE', [(KK, "    AND COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);", "    ORDER BY p.sort_order, p.name`);", 1)], r'✗ Q1b'),
+  # vòng sửa 1: vế "dòng gửi lên" đi đường RIÊNG không lọc da_xoa (hai vị từ lệch nhau) — danh sách vẫn đúng, chỉ Q1c bắt
+  ('VS-KIEM-KE-GUI-LECH', [(KK, "const duoc = new Map((await dsDuocKiem(tx)).map(",
+                            "const duoc = new Map([...(await dsDuocKiem(tx)), ...(await tx.query('SELECT id FROM pos_products WHERE da_xoa = 1')).map((p) => ({ san_pham_id: Number(p.id) }))].map(", 1)], r'✗ Q1c'),
+  # vòng sửa 1: đếm đơn chỉ khi ?xoa=1 (hộp hỏi), không mỗi lần mở màn sửa món
+  ('VS-DEM-MOI-LAN', [(M, "...(xoa && { so_don:", "...(true && { so_don:", 1)], r'✗ A2w'),
+  ('BV-XOA-QUERY-SV', [(DT, "req.query.xoa === '1'", "false", 1)], r'✗ A2[abc]'),
+  # vòng sửa 1: nhóm gốc không mời Xoá nhóm
+  ('BV-NHOM-GOC-SV', [(DL, ", goc: MA_NHOM_GOC.includes(g.ma)", "", 1)], r'✗ A3j'),
   # ── A4 xoá nhóm ──
   ('BV-QUYEN-KEM-MON', [(PR, "router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), async", "router.delete('/nhom/:ma', authenticate, async", 1)], r'✗ A6d'),
   ('BV-KEM-MON', [(PR, "if (req.query.kem_mon === '1') {", "if (false) {", 1)], r'✗ A4b'),
@@ -55,6 +64,8 @@ DOT_BIEN = [
                                 "for (const { id } of await query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [ma])) {", 1),
                                (PR, "const x = await mon.xoaMon(tx, Number(id), ai);", "const x = await trongGiaoDich((t2) => mon.xoaMon(t2, Number(id), ai));", 1)], r'✗ A4[hi]'),
   # ── A5 giao diện ──
+  ('BV-XOA-QUERY-UI', [(X, "trang-thai?xoa=1`)", "trang-thai`)", 1)], r'✗ A5b'),
+  ('BV-NHOM-GOC-UI', [(DS, " && !nhomSua?.goc", "", 1)], r'✗ A5s'),
   ('VS-XOA-MON-KHONG-HOI', [(X, "onClick={mo}>Xoá món", "onClick={xoa}>Xoá món", 1)], r'✗ A5[bc]'),
   ('BV-SO-DON-UI', [(X, "{hoi.so_don} đơn cũ", "đơn cũ", 1)], r'✗ A5[be]'),
   ('BV-THANH-PHAN-UI', [(X, "{hoi.thanh_phan_cua?.length > 0 && ", "{false && ", 1)], r'✗ A5b'),

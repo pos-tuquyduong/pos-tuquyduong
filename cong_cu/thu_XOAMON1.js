@@ -197,10 +197,13 @@ async function main() {
 
   muc('[A2] Hộp hỏi: số đơn cũ + "đang là thành phần của" (GET /kho/mon/:id/trang-thai)');
   await thu('A2-tt', async () => {
-    const t = await goi('chu', 'GET', `/pos/kho/mon/${A}/trang-thai`);
+    const t = await goi('chu', 'GET', `/pos/kho/mon/${A}/trang-thai?xoa=1`);
     k('A2a so_don = 2 (2 đơn, đơn 1 có hai dòng cùng món — đếm ĐƠN, không đếm dòng)', t.j.so_don === 2, js(t.j.so_don));
+    const t0 = await goi('chu', 'GET', `/pos/kho/mon/${A}/trang-thai`);
+    k('A2w mở màn sửa món (KHÔNG ?xoa=1) → 200, không đếm đơn: không có so_don / thanh_phan_cua (đếm quét bảng đơn chỉ lúc bấm Xoá)',
+      t0.status === 200 && typeof t0.j.ban_duoc === 'boolean' && !('so_don' in t0.j) && !('thanh_phan_cua' in t0.j), js(t0.j));
     await xoa('chu', P2);
-    const tl = await goi('chu', 'GET', `/pos/kho/mon/${L}/trang-thai`);
+    const tl = await goi('chu', 'GET', `/pos/kho/mon/${L}/trang-thai?xoa=1`);
     k('A2b món làm sẵn L: thanh_phan_cua = ["Trà P XM1"] (Trà P2 cũng dùng L nhưng ĐÃ XOÁ → không kể)', js(tl.j.thanh_phan_cua) === js(['Trà P XM1']), js(tl.j.thanh_phan_cua));
     k('A2c món không là thành phần của ai: thanh_phan_cua = []', js(t.j.thanh_phan_cua) === '[]', js(t.j.thanh_phan_cua));
   });
@@ -256,6 +259,9 @@ async function main() {
       && ks.san_pham.some((p) => p.id === B), js((ks.san_pham || []).map((p) => p.id)));
     const dx = (ks.da_xoa || []).find((p) => p.id === A);
     k('A3e Kho GET /kho/san-pham: da_xoa có A kèm tên · xoá bởi · lúc', !!dx && dx.name === 'Trà A XM1' && dx.xoa_boi === 'ql_xm1' && dx.xoa_luc === '2026-12-06T09:15:00', js(ks.da_xoa));
+    const gocCua = (ma) => (ks.nhom_mon || []).find((g) => g.ma === ma)?.goc;
+    k('A3j nhom_mon đánh dấu goc: tea / juice true, Topping false (cùng MA_NHOM_GOC với route xoá nhóm)', gocCua('tea') === true && gocCua('juice') === true && gocCua('topping') === false,
+      js((ks.nhom_mon || []).map((g) => [g.ma, g.goc])));
     const td = (await goi('chu', 'GET', '/pos/loyalty/tich-diem')).j.mon || [];
     k('A3f tích điểm theo món không có món đã xoá', !td.some((m) => m.id === A) && td.some((m) => m.id === B), js(td.map((m) => m.id)));
     const cp = (await goi('chu', 'GET', '/pos/kho/cach-pha')).j.mon || [];
@@ -324,6 +330,10 @@ async function main() {
     await xoa('chu', L);
     const sau = (await goi('chu', 'GET', '/pos/kho/kiem-ke?che_do=kiemke')).j;
     k('Q1b sau khi xoá L: kiểm kê không còn L', !coL(sau) && js(sau).includes('Trà XM1'), js(sau).slice(0, 200));
+    // vế "dòng gửi lên" của CÙNG vị từ dsDuocKiem: máy khác còn mở màn kiểm cũ có L → gửi L bị từ chối (moc / moc_luc thật để chỉ vế dòng chặn)
+    const gui = await goi('chu', 'POST', '/pos/kho/kiem-ke', { che_do: 'kiemke', moc: sau.moc, moc_luc: sau.moc_luc, dong: [{ san_pham_id: L, thuc: '5' }] });
+    k('Q1c gửi kiểm kê có dòng món đã xoá L → 400 KHO_DONG_LA, không ghi phiếu KK', la(gui, 400, 'KHO_DONG_LA')
+      && !(await q("SELECT 1 FROM kho_phieu WHERE loai = 'KK'")).length, moTa(gui));
   });
 
   muc('[A4] Xoá nhóm');
@@ -390,7 +400,7 @@ async function main() {
     const man = await chayMan(tepXoa);
     let xong = 0;
     const m = await man({ sp: { id: 5, name: 'Trà A' }, xong: async () => { xong++; } },
-      (u) => (u === '/kho/mon/5/trang-thai' ? { so_don: 3, thanh_phan_cua: ['Trà P', 'Trà Q'] } : null));
+      (u) => (u === '/kho/mon/5/trang-thai?xoa=1' ? { so_don: 3, thanh_phan_cua: ['Trà P', 'Trà Q'] } : null));
     k('A5a nút "Xoá món" có (không emoji — luật GIAODIEN4b A4a); chưa bấm thì không có hộp hỏi', !!m.nut('Xoá món') && !/đơn cũ/.test(m.chu()), m.chu());
     await m.bam('Xoá món');
     k('A5b bấm → hộp hỏi NGAY TRONG màn: "3 đơn cũ vẫn giữ tên món" + "Đang là thành phần của: Trà P, Trà Q"', /3 đơn cũ vẫn giữ tên món/.test(m.chu()) && /Đang là thành phần của: Trà P, Trà Q/.test(m.chu())
@@ -400,7 +410,7 @@ async function main() {
     await m.bam('Xoá món');
     await m.bam('Xoá');
     k('A5d "Xoá" → POST /products/5/xoa một lần, rồi gọi xong()', js(m.goi().map((g) => [g[0], g[1]])) === js([['post', '/products/5/xoa']]) && xong === 1, js(m.goi()));
-    const m2 = await man({ sp: { id: 6, name: 'Trà B' }, xong: async () => {} }, (u) => (u === '/kho/mon/6/trang-thai' ? { so_don: 0, thanh_phan_cua: [] } : null));
+    const m2 = await man({ sp: { id: 6, name: 'Trà B' }, xong: async () => {} }, (u) => (u === '/kho/mon/6/trang-thai?xoa=1' ? { so_don: 0, thanh_phan_cua: [] } : null));
     await m2.bam('Xoá món');
     k('A5e món không là thành phần → không có dòng "Đang là thành phần"', /0 đơn cũ/.test(m2.chu()) && !/thành phần/.test(m2.chu()), m2.chu());
     k('A5f không dùng window.confirm (mã, bỏ chú thích)', !/window\.confirm|confirm\(/.test(fs.readFileSync(tepXoa, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
@@ -443,6 +453,12 @@ async function main() {
     await m2.bam('Xoá nhóm');
     await m2.bam('Xoá hẳn');
     k('A5n nhóm rỗng: "Xoá hẳn" → DELETE /products/nhom/nm_r (không kem_mon)', js(m2.goi().map((g) => [g[0], g[1]])) === js([['delete', '/products/nhom/nm_r']]), js(m2.goi()));
+    // nhóm GỐC (máy chủ đánh dấu goc — 409 NHOM_GOC khi xoá): bút chì KHÔNG mời "Xoá nhóm" (trước XOA-MON-1 nút mờ khi còn món); vẫn đổi tên được
+    const dlG = { ...dl, nhom_mon: [...dl.nhom_mon, { id: 3, ma: 'tea', ten: 'Trà', thu_tu: 3, goc: true }], san_pham: [...dl.san_pham, mon(3, 'Món ba', { category: 'tea' })] };
+    const m3 = await man({ dl: dlG, quanLy: true, onMo() {}, onThem() {}, tai: async () => null }, tra);
+    await m3.tim((e) => e.type === 'button' && e.props['aria-label'] === 'Sửa nhóm Trà')[0].props.onClick();
+    await new Promise((ok) => setTimeout(ok, 5));
+    k('A5s nhóm gốc (goc) còn món: bút chì có "Lưu nhóm", KHÔNG có nút "Xoá nhóm"', !!m3.nut('Lưu nhóm') && !m3.nut('Xoá nhóm'), m3.chu());
   });
 
   muc('[A5] KhoiCongThuc.jsx — thành phần là món đã xoá vẫn hiện tên (dựng thật)');
