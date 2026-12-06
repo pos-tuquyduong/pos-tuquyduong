@@ -362,9 +362,20 @@ async function main() {
   r = await goi('PUT', '/pos/settings', tkQl, { settings: { the_vi_bat: '0' } });
   k("A4 chỉ chủ quán: quản lý TẮT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '1'", r.status === 403 && r.j.code === 'CHI_CHU_QUAN' && (await congTac()) === '1', `${moTa(r)} · ${await congTac()}`);
   r = await goi('PUT', '/pos/settings', tkNv, { settings: { the_vi_bat: '0' } });
-  k("A4 nhân viên (staff) đổi the_vi_bat → 403, công tắc vẫn '1'", r.status === 403 && (await congTac()) === '1', `${moTa(r)} · ${await congTac()}`);
+  // CANH (không phải ca của phép mới): nhân viên bị cổng chung manage_settings chặn TRƯỚC — kiểm đúng mã của cổng đó.
+  k("A4 nhân viên (staff) đổi the_vi_bat → 403 PERMISSION_DENIED (cổng chung manage_settings), công tắc vẫn '1'", r.status === 403 && r.j.code === 'PERMISSION_DENIED'
+    && (await congTac()) === '1', `${moTa(r)} · ${await congTac()}`);
   r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: '0' } });
   k("A4 chủ quán tắt → 200, công tắc '0'", r.status === 200 && (await congTac()) === '0', moTa(r));
+  // Cùng khuôn hoa_don_hien ĐỦ hai vế: chỉ chủ quán + chỉ nhận '0' / '1' (giá trị lạ như 'true' trước đây được 200 mà công tắc lặng lẽ TẮT — theViBat so === '1').
+  for (const la of ['true', '', 'on', '2']) {
+    r = await goi('PUT', '/pos/settings', tkChu, { settings: { the_vi_bat: la } });
+    k(`A4 chủ quán gửi the_vi_bat = ${JSON.stringify(la)} → 400 CAI_DAT_KHONG_HOP_LE, công tắc vẫn '0'`, r.status === 400 && r.j.code === 'CAI_DAT_KHONG_HOP_LE'
+      && (await congTac()) === '0', `${moTa(r)} · ${await congTac()}`);
+  }
+  r = await goi('PUT', '/pos/settings', tkChu, { settings: { voucher_toi_da: '6', the_vi_bat: 'true' } });
+  k('A4 chủ quán gửi the_vi_bat lạ KÈM khoá khác → 400, KHÔNG khoá nào được ghi', r.status === 400 && r.j.code === 'CAI_DAT_KHONG_HOP_LE' && (await khoaKhac()) === '4'
+    && (await congTac()) === '0', `${moTa(r)} · ${await khoaKhac()} · ${await congTac()}`);
 
   // ── H. Mã lỗi, nguồn đọc chứng chỉ, giao diện, hợp đồng ──────────────────────────────────────────────────
   muc('[H] mã lỗi chung · chứng chỉ đọc ở MỘT module · giao diện · hợp đồng');
