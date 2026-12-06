@@ -13,7 +13,8 @@ const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTin
 const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
-const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
+const { GIOI_HAN_ANH, GIOI_HAN_ANH_NGUYEN_LIEU, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
+const nhuCau = require('../utils/nhuCau');   // NHU-CAU-1: danh sách nhu cầu là dữ liệu
 const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 
@@ -245,7 +246,7 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
     if (!loai || typeof loai !== 'string' || ma === undefined || ma === null || ma === '') {
       return res.status(400).json({ error: 'Thiếu thông tin món', code: 'YEU_CAU_KHONG_HOP_LE' });
     }
-    const kq = chuanThongTin(b);
+    const kq = chuanThongTin(b, await nhuCau.dsMa({ query }));   // NHU-CAU-1: mã nhu cầu theo bảng (mã ẩn vẫn nhận — món giữ tick)
     if (kq.loi) return res.status(400).json({ error: LOI_THONG_TIN[kq.loi], code: kq.loi });
     const cot = Object.keys(kq.doi);
     if (!cot.length) return res.status(400).json({ error: LOI_THONG_TIN.YEU_CAU_KHONG_HOP_LE, code: 'YEU_CAU_KHONG_HOP_LE' });
@@ -416,6 +417,16 @@ const nhanAnh = (req, res, next) => docThanAnh(req, res, (e) => {
   if (e.type === 'entity.too.large') return res.status(413).json({ error: `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH / 1024} KB) — chọn ảnh khác`, code: 'ANH_QUA_LON' });
   res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
 });
+// NHU-CAU-1: ảnh nhu cầu trần GIOI_HAN_ANH_NGUYEN_LIEU (23 KB — base64 vừa một ô Excel của sao lưu), cùng khuôn nhanAnh / kho/duongThe.js
+const docThanAnhNhuCau = express.raw({ type: () => true, limit: GIOI_HAN_ANH_NGUYEN_LIEU });
+const nhanAnhNhuCau = (req, res, next) => docThanAnhNhuCau(req, res, (e) => {
+  if (!e) return next();
+  if (e.type === 'entity.too.large') return res.status(413).json({ error: `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH_NGUYEN_LIEU / 1024} KB) — chọn ảnh khác`, code: 'ANH_QUA_LON' });
+  res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
+});
+/** Đường đọc ảnh CÔNG KHAI (ảnh món + ảnh nhu cầu): đúng byte, kiểu đã kiểm lúc ghi, nhớ lâu, nosniff; không có / phiên bản cũ → 404. */
+const guiAnh = (res, a) => (a ? res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'))
+  : res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' }));
 
 /** PUT /api/pos/products/:id/anh — thân = byte ảnh (JPEG / PNG / WebP thật). Tải lại = thay. */
 router.put('/:id/anh', soMon, authenticate, checkPermission('manage_settings'), nhanAnh, async (req, res) => {
@@ -443,16 +454,37 @@ router.delete('/:id/anh', soMon, authenticate, checkPermission('manage_settings'
 /** GET /api/pos/products/anh/:id/:phienBan — CÔNG KHAI (quầy, App KH, màn khách), không lộ gì ngoài byte ảnh. Phiên bản không khớp bản hiện tại → 404. */
 router.get('/anh/:id/:phienBan', async (req, res) => {
   const { id, phienBan } = req.params;
-  const khongCo = () => res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' });
-  if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return khongCo();
+  if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
   try {
-    const a = await queryOne('SELECT kieu, du_lieu FROM pos_anh_mon WHERE product_id = ? AND phien_ban = ?', [Number(id), phienBan]);
-    if (!a) return khongCo();
-    res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'));
+    guiAnh(res, await queryOne('SELECT kieu, du_lieu FROM pos_anh_mon WHERE product_id = ? AND phien_ban = ?', [Number(id), phienBan]));
   } catch (err) {
     console.error('GET /products/anh:', err.message);
     res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
   }
+});
+
+// ── NHU-CAU-1: danh sách nhu cầu (pos_nhu_cau) — luật ở utils/nhuCau.js. Đọc: mọi người đăng nhập (ⓘ quầy, form Nhập, màn Cài đặt).
+// Ghi: CHỈ chủ quán (chi_chu_quan — không vai trò nào có, như thẻ App khách hàng), MỖI cửa tự kiểm; mỗi lần ghi MỘT giao dịch.
+const CHI_CHU = [authenticate, checkPermission('chi_chu_quan')];
+const ghiNhuCau = (lam) => async (req, res) => {
+  try {
+    const kq = await trongGiaoDich((tx) => lam(tx, req, req.user.username));
+    if (kq.loi) return res.status(kq.loi[0]).json({ error: kq.loi[2], code: kq.loi[1] });
+    res.json({ success: true, ...kq });
+  } catch (err) { loiGhi(res, err); }
+};
+router.get('/nhu-cau', authenticate, async (req, res) => {
+  try { res.json({ success: true, ...(await nhuCau.docCaiDat({ query })) }); } catch (err) { loiGhi(res, err); }
+});
+router.put('/nhu-cau', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.luuDs(tx, req.body?.ds, ai)));
+router.put('/nhu-cau/bang', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.luuBang(tx, req.body?.mon, ai)));
+router.delete('/nhu-cau/:ma', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.xoa(tx, req.params.ma, ai)));
+router.put('/nhu-cau/:ma/anh', ...CHI_CHU, nhanAnhNhuCau, ghiNhuCau((tx, req, ai) => nhuCau.ghiAnh(tx, req.params.ma, req.body, ai)));
+router.delete('/nhu-cau/:ma/anh', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.xoaAnh(tx, req.params.ma, ai)));
+router.get('/nhu-cau/anh/:ma/:phienBan', async (req, res) => {   // CÔNG KHAI (App KH) — cùng kiểm với ảnh món
+  const { ma, phienBan } = req.params;
+  if (!nhuCau.MAU_MA.test(ma) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
+  try { guiAnh(res, await nhuCau.docAnh({ queryOne }, ma, phienBan)); } catch (err) { loiGhi(res, err); }
 });
 
 module.exports = router;
