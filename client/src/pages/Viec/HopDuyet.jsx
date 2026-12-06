@@ -51,6 +51,9 @@ function HoiXacNhan({ y, laChu, xong, dong }) {
   );
 }
 
+/** Lệnh trạm của lượt duyệt — lệnh gift lỗi KHÔNG hiện ở Trạm in (tờ mang mã), người duyệt thấy ở đây. */
+const LENH = { cho: '· chờ máy in', loi: '· máy in lỗi — nhân viên xin in lại', da_in: '· đã in' };
+
 export default function HopDuyet({ vaiTro }) {
   const navigate = useNavigate();
   const [hop, setHop] = useState(null);
@@ -103,7 +106,7 @@ export default function HopDuyet({ vaiTro }) {
       {hop.phieu_kho.map((p) => (
         <div key={'p' + p.id} className="viec-the">
           <div className="viec-the-dau"><b>{TEN_PHIEU[p.loai] || `Phiếu ${p.loai}`} {p.so_phieu}</b>{p.can_chu_quan && <span className="viec-phu">vượt hạn mức — chủ quán duyệt</span>}</div>
-          <div className="viec-phu">{p.nguoi_tao} tạo lúc {gio(p.tao_luc)}{p.ghi_chu ? ` · ${p.ghi_chu}` : ''}</div>
+          <div className="viec-phu">{p.nguoi_tao} tạo lúc {gio(p.tao_luc)} · chờ {p.cho_phut} phút{p.ghi_chu ? ` · ${p.ghi_chu}` : ''}</div>
           <div className="viec-the-nut">
             <button className="btn btn-outline" onClick={() => navigate(`/kho?muc=phieu&phieu=${p.id}`)}><FileText size={16} /> Mở phiếu</button>
             {p.duoc_duyet && <button className="btn btn-primary" disabled={dang} onClick={() => duyetPhieu(p)}><Check size={16} /> Duyệt</button>}
@@ -117,6 +120,7 @@ export default function HopDuyet({ vaiTro }) {
           <div key={'x' + y.id} className="viec-phu" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <span style={{ color: mau, fontWeight: 600 }}>{nhan}</span>
             <span>gift card ••••{y.ma_cuoi}{y.lan_in ? ` · lần ${y.lan_in}` : ''} · {y.nguoi_xin} xin · {y.nguoi_xu_ly || 'hết giờ chờ'} {gio(y.xu_ly_luc)}{y.ly_do_tu_choi ? ` · ${y.ly_do_tu_choi}` : ''}</span>
+            {y.lenh && <span style={{ color: y.lenh === 'loi' ? '#b91c1c' : '#475569', fontWeight: y.lenh === 'loi' ? 600 : 400 }}>{LENH[y.lenh]}</span>}
           </div>
         );
       })}
