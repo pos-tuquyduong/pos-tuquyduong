@@ -194,7 +194,9 @@ async function main() {
     maMoi = ds.find((r) => !GIEO.some((g) => g[0] === r.ma))?.ma || null;
     k('A2a thêm tên 24 ký tự → 200, dòng mới thứ 7, mã mới dạng chữ không dấu', la(r24, 200) && ds.length === 7 && Number(ds[6].thu_tu) === 7 && /^[a-z0-9_]+$/.test(maMoi || ''), `${mt(r24)} ${js(ds[6])}`);
     const truoc = js(await dsCsdl());
-    const ca = [['tên 25 ký tự', them('Ă'.repeat(25)), 'TEN_KHONG_HOP_LE'], ['tên rỗng', them('   '), 'TEN_KHONG_HOP_LE'], ['biểu tượng lạ', them('Tốt', 'star'), 'YEU_CAU_KHONG_HOP_LE'],
+    const hien7 = await dsHienTai();
+    const them7 = (ten, icon = 'leaf') => [...hien7, { ten, icon, hien: 1 }];
+    const ca = [['tên 25 ký tự', them7('Ă'.repeat(25)), 'TEN_KHONG_HOP_LE'], ['tên rỗng', them7('   '), 'TEN_KHONG_HOP_LE'], ['biểu tượng lạ', them7('Tốt', 'star'), 'YEU_CAU_KHONG_HOP_LE'],
       ['thiếu một mã cũ', (await dsHienTai()).slice(1), 'MA_KHONG_HOP_LE'], ['trùng mã', [...(await dsHienTai()), (await dsHienTai())[0]], 'MA_KHONG_HOP_LE'],
       ['mã lạ', [...(await dsHienTai()), { ma: 'khong_co', ten: 'X', icon: 'tea', hien: 1 }], 'MA_KHONG_HOP_LE'], ['không phải mảng', 'x', 'YEU_CAU_KHONG_HOP_LE']];
     for (const [ten, than, code] of ca) {
@@ -248,12 +250,12 @@ async function main() {
     k('A3a2 nhật ký mỗi món một dòng (trường nhu_cau, người = chủ quán)', (await nhatKy('mon')).length - truocNk === 3 && (await nhatKy('mon')).slice(-3).every((d) => d.truong === 'nhu_cau' && d.nguoi === chuQuan.username));
     const truoc = js([await nhuCauMon(MON[902]), await nhuCauMon(MON[903])]);
     const ca = [['một mã lạ', [{ id: MON[902], nhu_cau: ['am_bung'] }, { id: MON[903], nhu_cau: ['khong_co'] }], 'MA_KHONG_HOP_LE'],
-      ['một món không có', [{ id: MON[902], nhu_cau: ['am_bung'] }, { id: 99999, nhu_cau: ['dep_da'] }], 'KHONG_THAY'],
+      ['một món không có', [{ id: MON[902], nhu_cau: ['am_bung'] }, { id: 99999, nhu_cau: ['dep_da'] }], 'KHONG_THAY', 404],
       ['trùng mã trong một món', [{ id: MON[902], nhu_cau: ['am_bung', 'am_bung'] }], 'MA_KHONG_HOP_LE'],
       ['danh sách rỗng', [], 'YEU_CAU_KHONG_HOP_LE'], ['món lặp hai lần', [{ id: MON[902], nhu_cau: [] }, { id: MON[902], nhu_cau: ['dep_da'] }], 'YEU_CAU_KHONG_HOP_LE']];
-    for (const [ten, mon, code] of ca) {
+    for (const [ten, mon, code, st = 400] of ca) {
       const r = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon });
-      k(`A3b ${ten} → 400 ${code}`, la(r, 400, code), mt(r));
+      k(`A3b ${ten} → ${st} ${code}`, la(r, st, code), mt(r));
     }
     k('A3b2 mọi lần bị từ chối KHÔNG món nào đổi (kể cả món đứng trước món lỗi)', js([await nhuCauMon(MON[902]), await nhuCauMon(MON[903])]) === truoc);
     const r2 = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon: [{ id: MON[902], nhu_cau: [] }] });
