@@ -1027,3 +1027,5 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 @media (pointer: coarse) {
   input, select, textarea, .input, .select, .form-input { font-size: 16px !important; }
 }
+/* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
+.dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
