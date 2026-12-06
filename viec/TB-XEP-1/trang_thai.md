@@ -166,3 +166,15 @@ Sự cố của việc này: (a) bài thử SSR không chạy `useEffect`/onClic
 **Q3 — ảnh chụp thật cho chủ quán (chat bàn 47 · 06.12 15:45):** `viec/TB-XEP-1/anh_q3/<cỡ>_<pa>.png` — 4 cỡ (`dien_thoai` 390×844 · `may_tinh_bang_doc` 800×1280 · `may_tinh_bang_ngang` 1280×800 · `may_tinh` 1440×900) × phương án `0` (như hiện tại) · `a` (cụm thẻ dời sang trái hàng 3 nút) · `b` (chỉ 1 thẻ + dòng "+2 … xem ở 🔔") trên Bán hàng có giỏ 3 món + 3 thẻ (việc mới, tài xế đã nhận, đơn App); thêm `<cỡ>_giua_duoi.png` (ô "Đã lưu") và `<cỡ>_dai_do.png` (thanh Trạm in thật, 2 lỗi). Chụp bằng dist đã build + API giả; (a)/(b) chỉ chèn CSS/DOM tạm lúc chụp, KHÔNG có mã nào đổi trong kho. Điện thoại (a) chỉ là bản dựng tạm (thẻ thu hẹp còn ~175 px, đè ô tìm khách) — chủ quán xem rồi chọn. **DỪNG chờ trả lời Q3.**
 
 HEAD ĐÃ KIỂM: 41442299
+
+## Trả lời chủ quán Q3 (06.12.2026 18:59 — chat POS bàn 47 ghi) — chọn **c**
+Chủ quán xem ảnh thật 5 cách (anh_q3/, trang https://claude.ai/artifact/FD9D38ovRMWk4XWf86tJjw) và chọn **c**:
+- Ở màn **Bán hàng** (mọi cỡ): KHÔNG thẻ nổi góc. Thông báo góc (đơn App mới · ship · việc mới · cần duyệt) hiện thành MỘT viên trong thanh tiêu đề — máy tính / máy tính bảng:
+  khoảng trống giữa "Tứ Quý Đường" và 3 nút Giao / Màn khách / Kiểu màn; điện thoại: thay tạm chỗ chữ tiêu đề. Đúng như ảnh `*_c.png`.
+  Viên hiện thông báo quan trọng nhất (đơn App / cần duyệt trước), "+n" = còn n cái khác; bấm viên = mở đúng chỗ (moThe); bấm "+n" hoặc 🔔 = sổ hôm nay.
+  Đơn App / cần duyệt: đỏ, đứng tới khi bấm (hoặc ×); ship / việc mới: tự ẩn 8 s như thẻ. Chữ dài cắt "…" (title / aria-label giữ đủ chữ).
+- Các màn KHÁC giữ thẻ góc phải như A1.2 (không đổi). Dải trên cùng, giữa dưới, 🔔: không đổi.
+- Một vị từ chọn "hiện ở viên hay thẻ" theo màn (K4: dùng chung dữ liệu thẻ của thongBaoKho.js — không nguồn thứ hai). Ca thử: Bán hàng không có thẻ góc nào + viên có đúng chữ
+  + "+2"; màn khác vẫn thẻ góc; viên đơn App không tự ẩn sau 8 s (ca ngay trước / sau), ship ẩn; đột biến (viên ẩn cả đơn App; Bán hàng vẫn vẽ thẻ góc) BẮT.
+→ `/lam-viec TB-XEP-1 tiep`.
+
