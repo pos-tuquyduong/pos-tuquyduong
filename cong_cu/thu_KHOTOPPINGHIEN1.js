@@ -38,13 +38,13 @@ const GIA = {
   // khối giả: ghi lại props nhận được (tên → props lần vẽ gần nhất), không vẽ gì
   '/DanhSachMon': 'export default function DanhSachMon() { return null; }',
   '/KhoiCongThuc': 'export const dongGui = () => []; export default function KhoiCongThuc(p) { globalThis.__THU.cap.KhoiCongThuc = p; return null; }',
-  '/KhoiCachPha': 'export default function KhoiCachPha() { return null; }',
+  '/KhoiCachPha': 'export default function KhoiCachPha() { return globalThis.__THU.R.jsx("section", { "data-khoi": "cach-pha" }); }',
   '/ThanhLui': 'export default function ThanhLui() { return null; }',
   '/HopHoi': 'export default function HopHoi() { return null; }',
   '/AnhMon': 'export default function AnhMon() { return null; }',
   components_ThanhLuu: '',
   '/anh': 'export const thuNhoAnh = async () => null; export const ANH_MON = 1000; export const CO_ANH = 1000; export const kb = (x) => x;',
-  'components/ThanhLuu': 'export default function ThanhLuu(p) { globalThis.__THU.cap.ThanhLuu = p; return null; }',
+  'components/ThanhLuu': 'export default function ThanhLuu(p) { globalThis.__THU.cap.ThanhLuu = p; return globalThis.__THU.R.jsx("section", { "data-khoi": "thanh-luu" }); }',
 };
 delete GIA.components_ThanhLuu;
 
@@ -100,6 +100,8 @@ async function dungMan() {
     const oVao = (lb, f) => duyet(lb, (e) => e.type === 'input' && (!f || f(e)))[0];
     return {
       tim, nhan, oVao, chu: () => chu(cay()),
+      // thứ tự vẽ các khối đã đánh dấu + khối Topping (nhận ra bằng tiêu đề h3 đầu của nó), theo thứ tự trong cây
+      thuTu: () => { const ra = []; const di = (x) => { if (Array.isArray(x)) x.forEach(di); else if (x && typeof x === 'object' && x.props) { if (x.props['data-khoi']) ra.push(x.props['data-khoi']); else if (x.type === 'h3' && /^Topping/.test(chu(x.props.children)) && !ra.includes('topping')) ra.push('topping'); di(x.props.children); } }; di(cay()); return ra; },
       tick: (re, dung) => oVao(nhan(re)).props.onChange({ target: { checked: dung } }),   // bấm ô tick trong nhãn khớp re
       go: (re, giaTri) => oVao(nhan(re), (e) => e.props.type === 'number').props.onChange({ target: { value: giaTri } }),
       kct: () => { cay(); return globalThis.__THU.cap.KhoiCongThuc; },
@@ -175,6 +177,8 @@ async function main() {
     // bấm nút gập → mở chi tiết, khối Topping vẫn một khối (không nhân đôi)
     const nutBam = a.tim((e) => e.type === 'button' && /Thêm chi tiết/.test(chu1(e)))[0];
     nutBam.props.onClick();
+    k('T3l vị trí (phiếu A1): khối Topping SAU Cách pha, TRƯỚC thanh Lưu — cả món thường lẫn món nhóm Topping', js(a.thuTu()) === js(['cach-pha', 'topping', 'thanh-luu'])
+      && js(mo(mon(TAO)).thuTu()) === js(['cach-pha', 'topping', 'thanh-luu']), js([a.thuTu(), mo(mon(TAO)).thuTu()]));
     k('T3k bấm "Thêm chi tiết" → nút mất, KhoiCongThuc chiTiet = true, khối Topping vẫn đúng MỘT (h3 "Topping của món này")', !/Thêm chi tiết/.test(a.chu()) && a.kct().chiTiet === true
       && a.tim((e) => e.type === 'h3' && chu1(e) === 'Topping của món này').length === 1);
   });
@@ -195,7 +199,7 @@ async function main() {
     trong.go(/Giá bán riêng/, '');
     k('T4f xoá giá → dòng nhắc quay lại', trong.chu().includes(NHAC_GIA));
     const dong = trong.tim((e) => e.props && e.props.children === NHAC_GIA)[0];
-    k('T4g dòng nhắc màu đỏ (var(--do-dam))', !!dong && /do-dam/.test(js(dong.props.style || {})), js(dong?.props?.style));
+    k('T4g dòng nhắc dùng lớp đỏ có sẵn kho-loi (kho.css), không style trực tiếp', !!dong && /\bkho-loi\b/.test(dong.props.className || '') && !dong.props.style, js(dong?.props));
     trong.go(/Giá bán riêng/, '1');
     k('T4i giá 1 đồng (ngay trên 0) → KHÔNG nhắc: nhắc chỉ cho trống / 0', !trong.chu().includes(NHAC_GIA));
     k('T4h món thường (không phải topping) → không có dòng nhắc giá', !mo(mon(TRA)).chu().includes(NHAC_GIA));

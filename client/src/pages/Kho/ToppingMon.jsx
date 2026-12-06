@@ -37,7 +37,7 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         {f.ban_rieng && (
           <div className="kho-form"><label>Giá bán riêng (đồng / phần)
             <input className="input" type="number" min="1000" step="1000" inputMode="numeric" value={f.gia_ban_rieng} onChange={(e) => doi({ gia_ban_rieng: e.target.value })} /></label>
-            {!(Number(f.gia_ban_rieng) > 0) && <div className="kho-nho" style={{ color: 'var(--do-dam)' }}>Nhập giá thì món mới hiện ở tab Topping quầy và App</div>}</div>
+            {!(Number(f.gia_ban_rieng) > 0) && <div className="kho-loi">Nhập giá thì món mới hiện ở tab Topping quầy và App</div>}</div>
         )}
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Món được thêm topping này (tick ở đây hay ở từng món đều như nhau)</div>
         <div className="kho-chip-hang">

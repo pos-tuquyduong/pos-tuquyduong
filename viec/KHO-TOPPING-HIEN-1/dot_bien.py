@@ -49,7 +49,12 @@ DOT_BIEN = [
   ('VS-NHAC-GIA-NGUONG-1000', [(TM, "!(Number(f.gia_ban_rieng) > 0) && <div", "!(Number(f.gia_ban_rieng) > 1000) && <div", 1)], r'✗ T4[ei]'),
   ('VS-NHAC-GIA-NGUONG-1', [(TM, "!(Number(f.gia_ban_rieng) > 0) && <div", "!(Number(f.gia_ban_rieng) > 1) && <div", 1)], r'✗ T4i'),
   ('VS-NHAC-GIA-NOI-0', [(TM, "!(Number(f.gia_ban_rieng) > 0) && <div", "!(Number(f.gia_ban_rieng) >= 0) && <div", 1)], r'✗ T4[ab]'),
-  ('VS-NHAC-GIA-MAU-KHAC', [(TM, "style={{ color: 'var(--do-dam)' }}>Nhập giá", "style={{ color: 'var(--luc)' }}>Nhập giá", 1)], r'✗ T4g'),
+  ('VS-NHAC-GIA-MAU-KHAC', [(TM, "<div className=\"kho-loi\">Nhập giá", "<div className=\"kho-nho\">Nhập giá", 1)], r'✗ T4g'),
+  ('VS-NHAC-GIA-STYLE-TRUC-TIEP', [(TM, "<div className=\"kho-loi\">Nhập giá", "<div className=\"kho-loi\" style={{ color: 'var(--do-dam)' }}>Nhập giá", 1)], r'✗ T4g'),
+  # ── Vị trí khối Topping (phiếu A1) ──
+  ('VS-TOPPING-TREN-CACH-PHA', [(SP, "      <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />\n", "", 1),
+                                (SP, "      <ThanhLuu id=", "      <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />\n      <ThanhLuu id=", 1)], r'✗ T3l'),
+  ('VS-TOPPING-DUOI-THANH-LUU', [(SP, "      <ToppingMon f={f}", "      <ThanhLuu id=\"kho-mon\" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />\n      <ToppingMon f={f}", 1)], r'✗ T3l'),
   ('VS-NHAC-GIA-CHU-CU', [(TM, "Nhập giá thì món mới hiện ở tab Topping quầy và App", "Nhập giá thì món hiện ở tab Topping", 1)], r'✗ T4[abfg]'),
   # ── A4: nhắc tắt Đang bán ──
   ('BV-NHAC-TAT', [(SP, HANG_A4, "false && <div className=\"kho-nho kho-thieu\">", 1)], r'✗ T5[bh]'),
