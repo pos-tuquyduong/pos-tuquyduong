@@ -385,34 +385,34 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   const tepXoa = path.join(CLIENT_SRC, 'pages', 'Kho', 'XoaMon.jsx');
-  muc('[A5] XoaMon.jsx — nút "🗑 Xoá món" + hỏi lại ngay trong màn (dựng thật)');
+  muc('[A5] XoaMon.jsx — nút "Xoá món" + hỏi lại ngay trong màn (dựng thật)');
   await thu('A5-xoa', async () => {
     const man = await chayMan(tepXoa);
     let xong = 0;
     const m = await man({ sp: { id: 5, name: 'Trà A' }, xong: async () => { xong++; } },
       (u) => (u === '/kho/mon/5/trang-thai' ? { so_don: 3, thanh_phan_cua: ['Trà P', 'Trà Q'] } : null));
-    k('A5a nút "🗑 Xoá món" có; chưa bấm thì không có hộp hỏi', !!m.nut('🗑 Xoá món') && !/đơn cũ/.test(m.chu()), m.chu());
-    await m.bam('🗑 Xoá món');
+    k('A5a nút "Xoá món" có (không emoji — luật GIAODIEN4b A4a); chưa bấm thì không có hộp hỏi', !!m.nut('Xoá món') && !/đơn cũ/.test(m.chu()), m.chu());
+    await m.bam('Xoá món');
     k('A5b bấm → hộp hỏi NGAY TRONG màn: "3 đơn cũ vẫn giữ tên món" + "Đang là thành phần của: Trà P, Trà Q"', /3 đơn cũ vẫn giữ tên món/.test(m.chu()) && /Đang là thành phần của: Trà P, Trà Q/.test(m.chu())
       && m.goi().length === 0, m.chu());
     await m.bam('Thôi');
     k('A5c "Thôi" → đóng hộp, không gọi gì', !/đơn cũ/.test(m.chu()) && m.goi().length === 0, m.chu());
-    await m.bam('🗑 Xoá món');
+    await m.bam('Xoá món');
     await m.bam('Xoá');
     k('A5d "Xoá" → POST /products/5/xoa một lần, rồi gọi xong()', js(m.goi().map((g) => [g[0], g[1]])) === js([['post', '/products/5/xoa']]) && xong === 1, js(m.goi()));
     const m2 = await man({ sp: { id: 6, name: 'Trà B' }, xong: async () => {} }, (u) => (u === '/kho/mon/6/trang-thai' ? { so_don: 0, thanh_phan_cua: [] } : null));
-    await m2.bam('🗑 Xoá món');
+    await m2.bam('Xoá món');
     k('A5e món không là thành phần → không có dòng "Đang là thành phần"', /0 đơn cũ/.test(m2.chu()) && !/thành phần/.test(m2.chu()), m2.chu());
     k('A5f không dùng window.confirm (mã, bỏ chú thích)', !/window\.confirm|confirm\(/.test(fs.readFileSync(tepXoa, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
   });
 
-  muc('[A5] Ngăn "🗑 Món đã xoá (N)" + Khôi phục (dựng thật)');
+  muc('[A5] Ngăn "Món đã xoá (N)" + Khôi phục (dựng thật)');
   await thu('A5-ngan', async () => {
     const man = await chayMan(tepXoa, 'MonDaXoa');
     let tai = 0;
     const ds = [{ id: 7, name: 'Trà A', xoa_boi: 'ql', xoa_luc: '2026-12-06T09:15:00' }, { id: 8, name: 'Trà B', xoa_boi: 'chu', xoa_luc: '2026-12-05T20:00:00' }];
     const m = await man({ ds, tai: async () => { tai++; } });
-    k('A5g tiêu đề "🗑 Món đã xoá (2)"; dòng "Trà A · xoá bởi ql 06.12.2026"', /🗑 Món đã xoá \(2\)/.test(m.chu()) && /Trà A · xoá bởi ql 06\.12\.2026/.test(m.chu()), m.chu());
+    k('A5g tiêu đề "Món đã xoá (2)"; dòng "Trà A · xoá bởi ql 06.12.2026"', /Món đã xoá \(2\)/.test(m.chu()) && /Trà A · xoá bởi ql 06\.12\.2026/.test(m.chu()), m.chu());
     await m.bam('Khôi phục');
     k('A5h "Khôi phục" (dòng đầu) → POST /products/7/khoi-phuc rồi tải lại', js(m.goi().map((g) => [g[0], g[1]])) === js([['post', '/products/7/khoi-phuc']]) && tai === 1, js(m.goi()));
     const m0 = await man({ ds: [], tai: async () => {} });

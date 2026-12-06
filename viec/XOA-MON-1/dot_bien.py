@@ -55,7 +55,7 @@ DOT_BIEN = [
                                 "for (const { id } of await query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [ma])) {", 1),
                                (PR, "const x = await mon.xoaMon(tx, Number(id), ai);", "const x = await trongGiaoDich((t2) => mon.xoaMon(t2, Number(id), ai));", 1)], r'✗ A4[hi]'),
   # ── A5 giao diện ──
-  ('VS-XOA-MON-KHONG-HOI', [(X, "onClick={mo}>🗑 Xoá món", "onClick={xoa}>🗑 Xoá món", 1)], r'✗ A5[bc]'),
+  ('VS-XOA-MON-KHONG-HOI', [(X, "onClick={mo}>Xoá món", "onClick={xoa}>Xoá món", 1)], r'✗ A5[bc]'),
   ('BV-SO-DON-UI', [(X, "{hoi.so_don} đơn cũ", "đơn cũ", 1)], r'✗ A5[be]'),
   ('BV-THANH-PHAN-UI', [(X, "{hoi.thanh_phan_cua?.length > 0 && ", "{false && ", 1)], r'✗ A5b'),
   ('VS-XOA-GOI-SAI', [(X, "api.post(`/products/${sp.id}/xoa`, {})", "api.post(`/products/${sp.id}/khoi-phuc`, {})", 1)], r'✗ A5d'),

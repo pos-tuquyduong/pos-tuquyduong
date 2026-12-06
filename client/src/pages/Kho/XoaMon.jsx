@@ -1,8 +1,8 @@
 /**
  * XOA-MON-1 — xoá món MỀM ở Kho › Món & công thức.
- *  - XoaMon (cuối màn sửa món ĐÃ LƯU, người có quyền sửa món): "🗑 Xoá món" → hỏi lại NGAY TRONG màn (không window.confirm) với số đơn cũ và các món đang
+ *  - XoaMon (cuối màn sửa món ĐÃ LƯU, người có quyền sửa món): "Xoá món" → hỏi lại NGAY TRONG màn (không window.confirm) với số đơn cũ và các món đang
  *    dùng nó làm thành phần (đọc lúc bấm từ GET /kho/mon/:id/trang-thai) → Xoá = POST /products/:id/xoa. Máy chủ: da_xoa + tắt bán, gỡ khỏi topping món khác.
- *  - MonDaXoa (cuối danh sách món): ngăn "🗑 Món đã xoá (N)" — mỗi dòng "tên · xoá bởi … ngày" + Khôi phục (POST /products/:id/khoi-phuc; món về Kho, VẪN tắt bán).
+ *  - MonDaXoa (cuối danh sách món): ngăn "Món đã xoá (N)" — mỗi dòng "tên · xoá bởi … ngày" + Khôi phục (POST /products/:id/khoi-phuc; món về Kho, VẪN tắt bán).
  */
 import { useState } from 'react';
 import { api } from '../../utils/api';
@@ -25,7 +25,7 @@ export default function XoaMon({ sp, xong }) {
       await xong();
     } catch (e) { baoLoiTu('xoá món', e); } finally { setDang(false); }
   };
-  if (!hoi) return <button type="button" className="btn btn-outline kho-xoa-mon" onClick={mo}>🗑 Xoá món</button>;
+  if (!hoi) return <button type="button" className="btn btn-outline kho-xoa-mon" onClick={mo}>Xoá món</button>;
   return (
     <div className="kho-hoi-xoa">
       <p>Xoá <b>{sp.name}</b>? {hoi.so_don} đơn cũ vẫn giữ tên món. Món vào "Món đã xoá" — khôi phục được.</p>
@@ -52,7 +52,7 @@ export function MonDaXoa({ ds, tai }) {
   };
   return (
     <details className="kho-da-xoa">
-      <summary>🗑 Món đã xoá ({ds.length})</summary>
+      <summary>Món đã xoá ({ds.length})</summary>
       {ds.map((p) => (
         <div key={p.id} className="kho-dong">
           <span style={{ flex: 1, minWidth: 0 }}>{p.name} · xoá bởi {p.xoa_boi} {ngay(p.xoa_luc)}</span>

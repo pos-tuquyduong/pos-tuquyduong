@@ -2,7 +2,7 @@
  * KHO-MON-1 A1 · A2 · C4 · D2 — danh sách món theo NHÓM MÓN (= tab quầy / App, pos_nhom_mon, đúng thứ tự); "Chưa xếp nhóm" cuối.
  * Ngay trong danh sách: "+ Nhóm mới", bút chì (đổi tên · Hiện ở quầy · Hiện trên App · xoá nhóm rỗng), ↑ ↓ thứ tự nhóm (route NHOM-MON-1), "Sắp thứ tự" món trong nhóm (/thu-tu-mon).
  * GON-MENU-1 B5: nút "Xoá nhóm" ở bút chì. XOA-MON-1: không mờ nữa — nhóm còn món (chưa xoá, kể cả ẩn) → hỏi "Xoá nhóm và N món" (DELETE …?kem_mon=1, máy chủ
- * xoá mềm mọi món + nhóm trong MỘT giao dịch); cuối trang ngăn "🗑 Món đã xoá (N)" + Khôi phục (XoaMon.jsx).
+ * xoá mềm mọi món + nhóm trong MỘT giao dịch); cuối trang ngăn "Món đã xoá (N)" + Khôi phục (XoaMon.jsx).
  * GON-MENU-2: đây là chỗ DUY NHẤT quản lý nhóm món (bảng Nhóm món ở "Giá bán" đã bỏ). Bút chì của nhóm Topping cố định chỉ mở "Số phần tối đa mỗi topping / ly" (không đổi tên / xoá /
  * công tắc); dòng "Khách thấy trên App: …" (chủ / quản lý) ở đầu danh sách = kết quả thật của /products/nhom/xem-truoc. B6: trong "Sắp thứ tự" có
  * nút "Xếp theo bán chạy (30 ngày)" — máy chủ đếm số phần, màn xếp (xepBanChay) rồi lưu bằng CÙNG đường PUT /products/nhom-thu-tu.
