@@ -974,6 +974,8 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .dg-xbuoc.chua { color: var(--phu); }
 .dg-theo { background: #ecfeff; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 0.85rem; }
 .dg-loi { color: var(--do); font-size: 0.85rem; margin-top: 4px; }
+.dg-loi-tai { border: 1px solid var(--vang); background: var(--vang-nhat); border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; font-size: 0.9rem; }
+.dg-mon { color: var(--chu); overflow-wrap: anywhere; }
 @media (max-width: 1024px) {
   .dg-dong { grid-template-columns: 6rem 1fr 6rem 9rem; }
   .dg-tac { grid-column: 1 / -1; justify-content: flex-start; }

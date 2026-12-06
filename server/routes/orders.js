@@ -44,7 +44,7 @@ const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
 const { tienTinhDiem, tienHangDiem, batDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
-const { COT_DON_NAP } = donQuay;
+const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
 
 // P22-23: MỘT công thức điểm cho đơn thu đủ lúc tạo (POST /) và lúc thu đủ nợ (pay-debt) — đọc cài đặt LÚC GỌI.
@@ -97,7 +97,8 @@ router.get("/", authenticate, async (req, res) => {
     let sql = `
       SELECT o.*,
         (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) as item_count,
-        ${COT_DON_NAP("o")}
+        ${COT_DON_NAP("o")},
+        ${COT_MON("o")}
       FROM pos_orders o WHERE 1=1
     `;
     const params = [];

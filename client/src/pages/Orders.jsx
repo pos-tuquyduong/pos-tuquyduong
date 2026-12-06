@@ -1,15 +1,13 @@
 /**
- * Orders.jsx - Quản lý đơn hàng
+ * Orders.jsx - mục "📦 Đơn" (DON-GOP-1: đơn quầy + đơn App + đơn giao MỘT danh sách)
  * Tính năng:
- * - Xem danh sách đơn hàng theo ngày
- * - Click xem chi tiết đơn (popup)
+ * - Xem danh sách đơn theo ngày; lọc nguồn (Tất cả · Quầy · App · Giao), "Chỉ đơn đang chờ", tìm mã / SĐT / tên
+ * - Click xem chi tiết đơn (popup): từng bước kèm giờ, 🛵 Theo dõi giao
  * - In hóa đơn từ chi tiết
  * - Xác nhận thanh toán nợ (TM/CK)
- * - Sort theo các cột
- * - Filter theo trạng thái thanh toán
  * - Xóa hẳn đơn (Owner only) · Huỷ đơn ở chi tiết đơn (HUY-1: quản lý trong ngày, chủ quán mọi ngày)
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { ordersApi, api, inTramApi } from '../utils/api';
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
@@ -26,7 +24,7 @@ import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { useAuth } from '../contexts/AuthContext';
-import { ngayVN, khoangNgay, docGioVN, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
+import { ngayVN, khoangNgay, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
 
 const ID_NAP_TU = -2000000;   // QUAY-UI-1 D: dòng nạp có product_id ≤ số này (cùng dải máy chủ utils/viKhach.js)
 const laDonNap = (don) => (don?.items || []).some((i) => Number(i.product_id) <= ID_NAP_TU);
@@ -62,6 +60,8 @@ export default function Orders() {
   const [searchCode, setSearchCode] = useState(searchParams.get('code') || '');
   const [tt, setTt] = useState(null);   // GET /in/tom-tat → chữ nút Nhận ("Nhận + In" khi trạm in tự in đơn App)
   const [dangBam, setDangBam] = useState(null);
+  const [loiTai, setLoiTai] = useState(null);   // tải lại hỏng (mất mạng): { luc } = giờ lần tải ổn gần nhất → dải vàng, danh sách cũ vẫn hiện
+  const gioTaiOk = useRef('');
   const cachPha = useCachPha();
 
   // State cho tab sự cố
@@ -121,7 +121,7 @@ export default function Orders() {
   };
 
   const loadOrders = async (im = false) => {
-    if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải", lỗi chỉ ghi console
+    if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải"; lỗi → dải vàng "Không tải được — đang xem dữ liệu lúc …" (CLAUDE §5.8: không giấu mất kết nối)
     try {
       const params = {};
       if (dateFrom === dateTo) {
@@ -134,8 +134,11 @@ export default function Orders() {
       if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;   // DON-GOP-1: khoảng có hôm nay → kèm đơn App / giao CHƯA XONG của hôm trước (máy chủ: donChoTuTruoc)
       const data = await ordersApi.list(params);
       setOrders(data.orders || []);
+      gioTaiOk.current = hienGio(new Date(), { hour: '2-digit', minute: '2-digit', hour12: false });
+      setLoiTai(null);
     } catch (err) {
       console.error(err);
+      setLoiTai({ luc: gioTaiOk.current || '—' });
       if (!im) baoLoiTu('tải danh sách đơn', err);
     } finally {
       setLoading(false);
@@ -414,7 +417,7 @@ export default function Orders() {
         {/* DON-GOP-1: MỘT danh sách — đơn quầy + đơn App + đơn giao (phần vẽ ở Orders/DanhSachDon.jsx) */}
         <ThanhDonApp />
         <DanhSachDon orders={orders} loading={loading} loc={loc} doiLoc={setLoc} chiCho={chiCho} doiChiCho={setChiCho}
-          tim={searchCode} doiTim={setSearchCode} nhieuNgay={isMultiDay} tt={tt} dangBam={dangBam}
+          tim={searchCode} doiTim={setSearchCode} nhieuNgay={isMultiDay} tt={tt} loiTai={loiTai} dangBam={dangBam}
           nhan={(o) => doiBuoc(o, 'dang-lam')} xong={(o) => doiBuoc(o, 'xong')} moBanHang={() => navigate('/')}
           mo={handleViewDetail} xoa={user?.role === 'owner' ? handleOpenDeleteModal : null} />
       </div>

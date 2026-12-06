@@ -12,11 +12,14 @@ const { sqlDonNap } = require('./viKhach');
 /** Cột "là đơn nạp / gift" (không là doanh thu) — cùng vị từ sqlDonNap với thống kê của GET /orders. `bi` = bí danh bảng pos_orders. */
 const COT_DON_NAP = (bi) => `(${sqlDonNap(bi)}) AS la_don_nap`;
 const TRANG_THAI_GIAO_XONG = "('xong', 'da_dong', 'huy')";   // thẻ giao hết việc; giao_loi CHƯA hết (đang chờ đóng thẻ)
+/** Cột "món + ghi chú ly" của một đơn ("2× Cà phê sữa (ít đá), 1× Bạc xỉu"): chỉ dòng món cha (topping con xem ở chi tiết). `bi` = bí danh bảng pos_orders. */
+const COT_MON = (bi) => `(SELECT GROUP_CONCAT(mon, ', ') FROM (SELECT quantity || '× ' || COALESCE(NULLIF(product_name, ''), product_code, '')
+    || CASE WHEN COALESCE(notes, '') <> '' THEN ' (' || notes || ')' ELSE '' END AS mon FROM pos_order_items WHERE order_id = ${bi}.id AND dong_cha_id IS NULL ORDER BY id)) AS mon_tom`;
 const TRAN_DON_CHO_CU = 200;
 
 const marks = (ids) => ids.map(() => '?').join(',');
 
-/** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng). Sửa tại chỗ. */
+/** Gắn vào mỗi đơn của `orders`: nguon ('app' | 'quay'), app_id, ma_app, tien_trinh_quay, nguoi_lam, luc_lam, nguoi_xong, luc_xong, giao (null | khối trắng; giao.dong = thẻ giao lỗi đã đóng). Sửa tại chỗ. */
 async function ganThongTinDon(orders) {
   const { GIAO_APP, CO_TAI_XE } = require('./donApp');
   if (!orders.length) return orders;
@@ -33,7 +36,7 @@ async function ganThongTinDon(orders) {
     o.app_id = a?.app_id ?? null; o.ma_app = a?.ma_app ?? null; o.tien_trinh_quay = a ? a.tien_trinh_quay : null;
     o.nguoi_lam = a?.nguoi_lam ?? null; o.luc_lam = a?.luc_lam ?? null; o.nguoi_xong = a?.nguoi_xong ?? null; o.luc_xong = a?.luc_xong ?? null;
     o.giao = c ? {
-      buoc: GIAO_APP[c.trang_thai] ?? null, dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
+      buoc: GIAO_APP[c.trang_thai] ?? null, dong: c.trang_thai === 'da_dong', dia_chi: c.dia_chi, ten_nhan: c.ten_nhan, sdt_nhan: c.sdt_nhan, loi: c.loi || null,
       tai_xe: CO_TAI_XE.includes(c.trang_thai) && (c.tai_xe_ten || c.tai_xe_sdt) ? { ten: c.tai_xe_ten, sdt: c.tai_xe_sdt, bien_so: c.tai_xe_bien_so } : null,
       moc: { nhan_luc: c.nhan_luc, goi_luc: c.goi_luc, co_xe_luc: c.co_xe_luc, lay_hang_luc: c.lay_hang_luc, xong_luc: c.xong_luc, huy_luc: c.huy_luc },
     } : null;
@@ -43,8 +46,7 @@ async function ganThongTinDon(orders) {
 
 /** Đơn App (đến lấy) chưa 'xong' + đơn có thẻ giao chưa hết việc, tạo TRƯỚC `tuNgay` (YYYY-MM-DD), chưa huỷ / hoàn — để "Hôm nay" không giấu đơn đang chờ. Mới nhất trước. */
 async function donChoTuTruoc(tuNgay) {
-  const cot = COT_DON_NAP('o');
-  const ds = await query(`SELECT o.*, (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) AS item_count, ${cot}
+  const ds = await query(`SELECT o.*, (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) AS item_count, ${COT_DON_NAP('o')}, ${COT_MON('o')}
     FROM pos_orders o WHERE DATE(o.created_at) < ? AND o.status NOT IN ('cancelled', 'refunded') AND (
       o.id IN (SELECT c.order_id FROM pos_giao_chuyen c WHERE c.trang_thai NOT IN ${TRANG_THAI_GIAO_XONG})
       OR (o.id NOT IN (SELECT order_id FROM pos_giao_chuyen) AND o.id IN (SELECT p.order_id FROM pos_phien_thanh_toan p JOIN pos_don_app a ON a.phien_id = p.id
@@ -54,4 +56,4 @@ async function donChoTuTruoc(tuNgay) {
   return ds;
 }
 
-module.exports = { ganThongTinDon, donChoTuTruoc, COT_DON_NAP };
+module.exports = { ganThongTinDon, donChoTuTruoc, COT_DON_NAP, COT_MON };

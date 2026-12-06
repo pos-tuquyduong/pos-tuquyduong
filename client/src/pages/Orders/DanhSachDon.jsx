@@ -10,7 +10,7 @@ const soHd = (code) => String(code || '').split('-').pop();   // số in to trê
 const gio = (s) => String(s || '').slice(11, 16);
 const ngay = (s) => String(s || '').slice(8, 10) + '/' + String(s || '').slice(5, 7);
 
-export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiChiCho, tim, doiTim, nhieuNgay, tt, dangBam, nhan, xong, moBanHang, mo, xoa }) {
+export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiChiCho, tim, doiTim, nhieuNgay, tt, loiTai, dangBam, nhan, xong, moBanHang, mo, xoa }) {
   const ds = locDon(orders, { loc, chiCho, tim });
   const dem = demLoc(orders);
   const tong = tongHien(ds);
@@ -24,6 +24,7 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
         <label className="dg-cho-tick"><input type="checkbox" id="chi-cho" checked={chiCho} onChange={(e) => doiChiCho(e.target.checked)} /> Chỉ đơn đang chờ</label>
         <input type="search" id="tim-don" className="input dg-tim" placeholder="Tìm mã đơn, SĐT, tên…" value={tim} onChange={(e) => doiTim(e.target.value)} />
       </div>
+      {loiTai && <div id="loi-tai" className="dg-loi-tai">{`⚠ Không tải được — đang xem dữ liệu lúc ${loiTai.luc}`}</div>}
       <div className="card">
         {loading ? <div className="loading">Đang tải...</div>
           : !ds.length ? <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>Không có đơn nào</div>
@@ -36,7 +37,8 @@ export default function DanhSachDon({ orders, loading, loc, doiLoc, chiCho, doiC
                   <div key={o.id} className={`dg-dong${choNhan(o) ? ' dg-cho' : ''}${huy ? ' dg-huy' : ''}`} onClick={() => mo(o)}>
                     <div className="dg-ma" title={o.code}><strong style={{ fontSize: '1.15rem' }}>{soHd(o.code)}</strong>
                       <small>{nhieuNgay || o.tu_truoc ? `${ngay(o.created_at)} ` : ''}{gio(o.created_at)}{o.nguon === 'app' ? ' · 📱 App' : ''}{o.giao ? ' · 🛵' : ''}</small></div>
-                    <div className="dg-khach">{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}</div>
+                    <div className="dg-khach">{o.customer_name || 'Khách lẻ'}{o.customer_phone ? <small>{o.customer_phone}</small> : null}
+                      {o.mon_tom ? <small className="dg-mon">{o.mon_tom}</small> : null}</div>
                     <div className="dg-tien">{tien(o.total)}</div>
                     <ThanhBuoc d={o} />
                     <div className="dg-tac" onClick={(e) => e.stopPropagation()}>

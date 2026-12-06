@@ -9,6 +9,7 @@ export const BUOC_GIAO = ['Chờ quán nhận', 'Đang pha', 'Tìm tài xế', '
 const TIEN_TRINH_APP = ['', 'dang_lam', 'xong'];
 const NHAN_DON_HUY = { cancelled: 'Đã huỷ', refunded: 'Đã hoàn tiền', refund_pending: 'Chờ hoàn tiền' };   // pos_orders.status khác 'completed'
 const NHAN_THANH_TOAN = { paid: 'Đã thu', pending: 'Chưa thu', partial: 'Nợ' };
+const NHAN_CACH_TRA = { cash: 'Tiền mặt', transfer: 'Chuyển khoản', balance: 'Ví' };
 export const LOC_HOP_LE = ['tatca', 'quay', 'app', 'giao'];
 
 /** Đơn đã huỷ / hoàn (không còn việc phải làm, không tính tiền). */
@@ -20,7 +21,7 @@ export function buocCua(d) {
   if (d.giao) {
     const i = MA_BUOC_GIAO.indexOf(d.giao.buoc);
     if (i >= 0) return { nhan: BUOC_GIAO[i], i, n: BUOC_GIAO.length };
-    return { nhan: d.giao.buoc === 'giao_loi' ? 'Giao lỗi' : d.giao.buoc === 'da_huy' ? 'Chuyến đã huỷ' : 'Giao hàng', i: -1, n: 0 };
+    return { nhan: d.giao.buoc === 'giao_loi' ? (d.giao.dong ? 'Giao lỗi · đã đóng' : 'Giao lỗi') : d.giao.buoc === 'da_huy' ? 'Chuyến đã huỷ' : 'Giao hàng', i: -1, n: 0 };
   }
   if (d.nguon === 'app') {
     const i = Math.max(0, TIEN_TRINH_APP.indexOf(d.tien_trinh_quay || ''));
@@ -29,10 +30,13 @@ export function buocCua(d) {
   return { nhan: NHAN_THANH_TOAN[d.payment_status] || d.payment_status || '—', i: -1, n: 0 };
 }
 
-/** Còn việc phải làm? App chưa xong · thẻ giao chưa Đã giao / chưa huỷ (giao lỗi còn chờ đóng thẻ) · bill chưa thu. */
+/** Cách trả của đơn QUẦY đã thu (nhỏ dưới nhãn "Đã thu"); đơn App / giao / huỷ / chưa thu / nợ → "". */
+export const cachTra = (d) => (d.nguon === 'app' || d.giao || laHuy(d) || d.payment_status !== 'paid' ? '' : NHAN_CACH_TRA[d.payment_method] || '');
+
+/** Còn việc phải làm? App chưa xong · thẻ giao chưa Đã giao / chưa huỷ / chưa đóng (giao lỗi CHƯA đóng còn chờ; giao.dong = máy chủ báo thẻ đã đóng) · bill chưa thu. */
 export function dangCho(d) {
   if (laHuy(d)) return false;
-  if (d.giao) return d.giao.buoc !== 'da_giao' && d.giao.buoc !== 'da_huy';
+  if (d.giao) return d.giao.buoc !== 'da_giao' && d.giao.buoc !== 'da_huy' && !d.giao.dong;
   if (d.nguon === 'app') return d.tien_trinh_quay !== 'xong';
   return d.payment_status !== 'paid';
 }

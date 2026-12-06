@@ -30,7 +30,7 @@ DOT_BIEN = [
   ('VS-buoc-giao-bo-tim-tai-xe', [(G, "export const MA_BUOC_GIAO = ['cho_quan_nhan', 'dang_pha', 'tim_tai_xe', 'co_tai_xe', 'dang_giao', 'da_giao'];",
                                    "export const MA_BUOC_GIAO = ['cho_quan_nhan', 'dang_pha', 'co_tai_xe', 'dang_giao', 'da_giao'];", 1)], r'✗ A2 '),
   ('BV-buoc-giao-tu-the', [(G, "  if (d.giao) {\n    const i = MA_BUOC_GIAO", "  if (false) {\n    const i = MA_BUOC_GIAO", 1)], r'✗ A3 '),
-  ('VS-cho-giao-loi-het-cho', [(G, "d.giao.buoc !== 'da_giao' && d.giao.buoc !== 'da_huy';", "d.giao.buoc !== 'da_giao' && d.giao.buoc !== 'da_huy' && d.giao.buoc !== 'giao_loi';", 1)], r'✗ A7 '),
+  ('VS-cho-giao-loi-het-cho', [(G, "d.giao.buoc !== 'da_giao' && d.giao.buoc !== 'da_huy' && !d.giao.dong;", "d.giao.buoc !== 'da_giao' && d.giao.buoc !== 'da_huy' && d.giao.buoc !== 'giao_loi' && !d.giao.dong;", 1)], r'✗ A7 '),
   ('VS-nhan-giao-theo-tien-trinh', [(G, "(d.giao ? d.giao.buoc === 'cho_quan_nhan' : !d.tien_trinh_quay)", "!d.tien_trinh_quay", 1)], r'✗ A11 '),
   # ── donGop.js: lọc · đếm · tổng · chữ nút · hành động ──
   ('VS-loc-app-bo-giao', [(G, "(loc === 'app' && d.nguon === 'app')", "(loc === 'app' && d.nguon === 'app' && !d.giao)", 1)], r'✗ A8 '),
@@ -74,6 +74,29 @@ DOT_BIEN = [
   ('BV-so-do-van-o-don-app', [(MENU, "to === '/orders' && Number(so?.donApp) > 0", "to === '/don-app' && Number(so?.donApp) > 0", 1)], r'✗ B3 '),
   ('BV-app-bo-chuyen-huong', [(APP, 'path="don-app" element={<Navigate to="/orders?loc=app" replace />}', 'path="don-app-cu" element={<Navigate to="/orders?loc=app" replace />}', 1)], r'✗ B4 '),
   ('VS-app-chuyen-huong-mat-loc', [(APP, 'Navigate to="/orders?loc=app" replace', 'Navigate to="/orders" replace', 1)], r'✗ B4 '),
+  # ── vòng sửa 1 (soát độc lập lần 1): khung giao lỗi · giao.dong · mon_tom · cách trả · dải lỗi tải · nút lạ · nối Orders.jsx ──
+  ('VS-cho-giao-dong-van-cho', [(G, "d.giao.buoc !== 'da_huy' && !d.giao.dong;", "d.giao.buoc !== 'da_huy';", 1)], r'✗ A7b '),
+  ('VS-buoc-dong-bo-nhan', [(G, "(d.giao.dong ? 'Giao lỗi · đã đóng' : 'Giao lỗi')", "'Giao lỗi'", 1)], r'✗ A7b '),
+  ('BV-giao-bo-co-dong', [(Q, "dong: c.trang_thai === 'da_dong', ", "", 1)], r'✗ C28 '),
+  ('VS-giao-dong-luon-true', [(Q, "dong: c.trang_thai === 'da_dong'", "dong: true", 1)], r'✗ C28 '),
+  ('BV-ui-khung-giao-loi-roi', [(PB, "if (!b.n && !d.giao) return null;", "if (!b.n) return null;", 1)], r'✗ D17 '),
+  ('VS-ui-khung-buoc-luon-ve', [(PB, "{b.n > 0 && (\n        <div id=\"khung-buoc\">", "{true && (\n        <div id=\"khung-buoc\">", 1)], r'✗ D17 '),
+  ('BV-cach-tra', [(G, "NHAN_CACH_TRA[d.payment_method] || ''", "''", 1)], r'✗ A15 '),
+  ('VS-cach-tra-ca-chua-thu', [(G, " || d.payment_status !== 'paid' ? ''", " ? ''", 1)], r'✗ A15 '),
+  ('VS-cach-tra-ca-app', [(G, "(d.nguon === 'app' || d.giao || laHuy(d)", "(d.giao || laHuy(d)", 1)], r'✗ A15 '),
+  ('BV-ui-cach-tra', [(PB, """{ct && <small className="dg-cach-tra">{ct}</small>}""", "", 1)], r'✗ D5b '),
+  ('BV-ui-dai-loi-tai', [(DS, """{loiTai && <div id="loi-tai\"""", """{false && <div id="loi-tai\"""", 1)], r'✗ D18 '),
+  ('BV-ui-mon', [(DS, "{o.mon_tom ? <small", "{false ? <small", 1)], r'✗ D19 '),
+  ('BV-mon-tom-cho-cu', [(Q, "${COT_DON_NAP('o')}, ${COT_MON('o')}", "${COT_DON_NAP('o')}", 1)], r'✗ C16b '),
+  ('BV-mon-tom-route', [(R, ",\n        ${COT_MON(\"o\")}", "", 1)], r'✗ C27 '),
+  ('VS-mon-tom-lay-ca-topping', [(Q, "AND dong_cha_id IS NULL ORDER BY id)) AS mon_tom", "ORDER BY id)) AS mon_tom", 1)], r'✗ C27 '),
+  ('VS-mon-tom-bo-ghi-chu', [(Q, "|| CASE WHEN COALESCE(notes, '') <> '' THEN ' (' || notes || ')' ELSE '' END AS mon", "AS mon", 1)], r'✗ C27 '),
+  ('VS-ui-dong-nut-xac-nhan-tt', [(DS, ">Mở ở Bán hàng</button>}", ">Mở ở Bán hàng</button>}\n                      {hd === 'mo_ban_hang' && <button className=\"btn btn-outline\">Xác nhận TT</button>}", 1)], r'✗ D4 '),
+  ('BV-orders-bo-khung-buoc', [(OR, "<KhungBuoc d={selectedOrder} />", "", 1)], r'✗ D20 '),
+  ('BV-orders-bo-nut-chi-tiet', [(OR, "hanhDong(selectedOrder).map(", "[].map(", 1)], r'✗ D20 '),
+  ('VS-orders-cho-cu-luon-gui', [(OR, "if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;", "params.cho_cu = 1;", 1)], r'✗ D20 '),
+  ('BV-orders-bo-bao-loi-tai', [(OR, "setLoiTai({ luc: gioTaiOk.current || '—' });", "", 1)], r'✗ D20 '),
+  ('VS-orders-loi-tai-khong-xoa', [(OR, "      setLoiTai(null);\n", "", 1)], r'✗ D20 '),
 ]
 
 

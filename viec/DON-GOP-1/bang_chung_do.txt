@@ -7,32 +7,19 @@
 # Luật 8 (LUAT_XAY_APP mục 6.8): bài CŨ đổi vì hành vi đã được chủ quán duyệt đổi (gộp Đơn hàng + Đơn App) là bài SỬA thường —
 # bản mới ĐỎ trên code gốc, XANH trên code mới. Không ghi vào "Bài thử cũ sửa".
 
-## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 37 hỏng (49 ca chạy; D0 không dựng được trên gốc nên D1–D16 không chạy, trên bản vá đủ 67 ca)
+## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 42 hỏng (54 ca chạy; D0 không dựng được trên gốc nên D1–D20 không chạy, trên bản vá đủ 78 ca) — chạy lại 06.12 sau vòng sửa 1
   ✗ A0 nạp được pages/Orders/donGop.js  — Cannot find module '…/goc/client/src/pages/Orders/donGop.js'
-  ✗ A1 App đến lấy 3 bước: "" → Chờ quầy làm (1/3) · dang_lam → Đang làm (2/3) · xong → Xong (3/3)  — thiếu hàm buocCua
-  ✗ A8 lọc nguồn CHỒNG NHAU: App = mọi đơn nguon app (kể cả giao); Giao = mọi đơn có thẻ giao; Quầy = mọi đơn không phải App  — thiếu hàm locDon
-  ✗ A13 hành động trên dòng: App chờ → [nhan]; App lấy Đang làm → [xong]; Chưa thu → [mo_ban_hang] (KHÔNG có "thu" — luật 3); đơn thường → []  — thiếu hàm hanhDong
-  ✗ A14 dòng tổng: không cộng đơn huỷ, đơn nạp / gift, đơn mang từ hôm trước; đếm đơn hôm nay + "k đơn từ hôm trước" riêng  — thiếu hàm tongHien
-  ✗ B1 máy tính: Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (6 mục, MỘT mục "Đơn" → /orders, không còn "Đơn hàng" / "Đơn App")  — ["Bán hàng","Hôm nay","Đơn hàng","Đơn App","Khách hàng","Kho","Quản l…
-  ✗ B2 điện thoại: thanh dưới giữ "Đơn" (/orders); ngăn "Thêm" BỎ "Đơn App" (còn Kho · Giao hàng · Màn khách · Quản lý)  — ["Đơn App","Kho","Giao hàng","Màn khách","Quản lý"]
-  ✗ B3 số đỏ nằm ở "Đơn" (/orders) = soMoi; /don-app không còn số; 0 / thiếu → 0
-  ✗ B4 App.jsx: /don-app chuyển về /orders?loc=app (link cũ, nút cũ, thông báo cũ không gãy) và không còn nạp DonApp.jsx
-  ✗ C1 đơn quầy thường: nguon "quay", không dòng App, không thẻ giao  — {"id":1,"code":"DG001",…}   (máy chủ gốc không trả nguon)
-  ✗ C2 đơn App chờ quầy làm: nguon "app", ma_app + app_id, tien_trinh_quay "" , không giao
-  ✗ C5 đơn App GIAO: nguon "app" + giao.buoc "cho_quan_nhan" (chữ thẻ chung với App KH) + địa chỉ + người nhận
-  ✗ C7 thẻ có tài xế: giao.tai_xe đủ tên · SĐT · biển số; mốc có xe
-  ✗ C10 cờ la_don_nap: đơn nạp = 1 (không là doanh thu), đơn thường = 0
-  ✗ C12 cho_cu=1: đơn App CHƯA XONG của hôm qua (chờ quầy · đang làm) hiện ở "Hôm nay", đánh tu_truoc
-  ✗ C13 cho_cu=1: đơn giao chưa xong (đang giao) và giao LỖI chưa đóng thẻ vẫn hiện
-  ✗ C16 đơn mang từ hôm trước mang đủ nguồn + giao (thẻ giao hôm qua có tai_xe)
-  ✗ C9 khối giao CHỈ có danh sách trắng (buoc · dia_chi · loi · moc · sdt_nhan · tai_xe · ten_nhan; …)
+  ✗ A1 · A2 · A3 · A4 · A5 · A6 (bước App / giao / quầy / huỷ) · A7 · A7b (đang chờ + thẻ đã đóng) · A8 · A9 · A10 (lọc · đếm · tìm) · A11 (nút Nhận) · A12 (chữ nút) · A13 (hành động, không "thu") · A14 (tổng) · A15 (cách trả)  — thiếu hàm (buocCua · dangCho · locDon · demLoc · choNhan · chuNutNhan · hanhDong · tongHien · cachTra)
+  ✗ B1 · B2 · B3 · B4 (menu một mục "Đơn", số đỏ ở /orders, /don-app chuyển về /orders?loc=app)  — menu.js / App.jsx của gốc còn "Đơn hàng" + "Đơn App"
+  ✗ C1 đơn quầy thường: nguon "quay", không dòng App, không thẻ giao  — máy chủ gốc không trả nguon
+  ✗ C2 · C3 · C4 (App chờ · Đang làm · xong: nguon / ma_app / tien_trinh_quay) · C5 (App giao) · C6 (quầy giao) · C7 (tài xế) · C8 (tim_xe → tai_xe null) · C9 (khối giao danh sách TRẮNG) · C10 (la_don_nap)
+  ✗ C27 mon_tom (món + ghi chú ly) · C28 giao.dong (thẻ giao lỗi đã đóng)
+  ✗ C12 · C13 · C16 · C16b (cho_cu=1: đơn App / giao chưa xong của hôm qua + món + giao.dong)
   ✗ D0 dựng được DanhSachDon.jsx + PhanBuoc.jsx (react thật)  — Build failed with 2 errors
-  ✗ C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay 9 đơn (không N+1)  — -1 / -1
-  ✗ C21 bấm Nhận (route cũ POST /kh/don-app/:id/dang-lam) → 200, danh sách đọc ra "dang_lam" + người làm
-  ✗ C23 đơn App GIAO: Nhận đi nhánh nhận đơn giao → thẻ moi → dang_pha (bước 2 / 6); bấm trùng → 409
-  ✗ C24 lọc theo SĐT khách A: chỉ đơn của A, mang ma_app của A, không lẫn ma_app / app_id của khách B
+  ✗ C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay 10 đơn (không N+1)  — -1 / -1
+  ✗ C21 · C23 (Nhận qua route cũ → đọc ra "dang_lam" / thẻ giao dang_pha) · C24 (lọc theo SĐT khách A không lẫn khách B)
   (còn ✓ trên gốc — luồng hợp lệ K5 giữ nguyên: C11 · C14 · C15 · C17 · C18 · C19 · C22 · C25 · C26 · K5a · K5b)
-SỐ CA cong_cu/thu_DONGOP1.js: 67
+SỐ CA cong_cu/thu_DONGOP1.js: 78
 
 ## node cong_cu/thu_BH2.js --goc <gốc> — thoát 1 — 96 đạt · 3 hỏng
   ✗ F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục)
