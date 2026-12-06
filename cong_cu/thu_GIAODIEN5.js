@@ -110,7 +110,7 @@ async function main() {
   k('A1h Layout ghi "đường trước" đúng 1 lần (hook useGhiDuongTruoc) — NutLui đọc nó khi bấm', dem(lay, /\buseGhiDuongTruoc\(\)/g) === 1 && /export function useGhiDuongTruoc\b/.test(nl));
   const nlJs = boChuThichJs(nl);
   k('A1i hook ghi "đường trước" theo CẢ pathname + search (đổi thẻ ?the= bằng Link cùng đường dẫn vẫn là đổi màn): useLocation lấy search, deps [pathname, search], ghi pathname + search', /const \{ pathname, search \} = useLocation\(\)/.test(nlJs) && /\[pathname, search\]/.test(nlJs) && /hienTai\.current = pathname \+ search/.test(nlJs));
-  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
+  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den, veTruoc\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
   const MAN_A = [
     ['A2a Mã giảm giá', ['pages', 'DiscountCodes.jsx'], '/quan-ly'],
     ['A2b Hoàn tiền (mở từ Đơn hàng — GON-MENU-2 bỏ lối ở Quản lý)', ['pages', 'Refunds.jsx'], '/orders'],
@@ -127,9 +127,9 @@ async function main() {
   k('A2j nút ← nằm TRONG khối tiêu đề (<div className="tieu-de-hang"><NutLui …>) của cả 6 màn — không đặt ra ngoài header / ẩn', MAN_A.every(([, f]) => /<div className="tieu-de-hang"><NutLui\b/.test(boChuThichJs(DOCCL(...f)))));
   const settings = DOCCL('pages', 'Settings.jsx');
   k('A2g Settings không còn Link chữ nhỏ "← Quản lý" (đã thay bằng NutLui)', !/<Link\b[^>]*>\s*← Quản lý\s*<\/Link>/.test(boChuThichJs(settings)));
-  const khongCo = [['Bán hàng', ['pages', 'BanHang', 'BanHangMoi.jsx']], ['Đơn hàng', ['pages', 'Orders.jsx']], ['Hôm nay / Báo cáo', ['pages', 'Reports.jsx']], ['Đơn App', ['pages', 'DonApp.jsx']], ['Quản lý', ['pages', 'QuanLy', 'QuanLy.jsx']]];
+  const khongCo = [['Bán hàng', ['pages', 'BanHang', 'BanHangMoi.jsx']], ['Đơn hàng', ['pages', 'Orders.jsx']]];   // DT-LUI-1: Đơn App · Quản lý · Báo cáo (/reports) nay CÓ ← theo phiếu (chủ quán duyệt) — thu_DTLUI1.js canh
   const coNhamNut = khongCo.filter(([, f]) => /<NutLui\b/.test(boChuThichJs(DOCCL(...f)))).map(([t]) => t);
-  k('A2h màn trong menu chính (Bán hàng · Đơn hàng · Hôm nay · Đơn App · Quản lý) KHÔNG có NutLui', coNhamNut.length === 0 && DOCCL('pages', 'Orders.jsx').length > 0, coNhamNut.join(' | '));
+  k('A2h màn nằm trên thanh dưới (Bán hàng · Đơn hàng) KHÔNG có NutLui', coNhamNut.length === 0 && DOCCL('pages', 'Orders.jsx').length > 0, coNhamNut.join(' | '));
   k('A2i ← của các màn con KHÔNG tự ghi đè hành vi: không màn nào gọi navigate(-1) trần thay NutLui (màn A không còn "navigate(-1)")', MAN_A.every(([, f]) => !/navigate\(-1\)/.test(boChuThichJs(DOCCL(...f)))));
 
   // ═══ D · bố trí điện thoại ═══
