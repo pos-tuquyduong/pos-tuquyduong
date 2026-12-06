@@ -248,3 +248,12 @@ SOÁT BẢO MẬT: ĐẠT
 `node tu_chay/cong.js chay . 63e0f7e^ HEAD viec/WALLET-1` (HEAD a2983e80, cây sạch): ✗ CỔNG ĐỎ (CHẠY) — 74 lý do = 70 `[A16]` thiếu `SỐ CA` + 2 `[A16]` số cũ (bài của main kéo vào qua ghép —
 đã ghi đủ 72 dòng ở `bang_chung_do.txt`, commit kế tiếp) + 2 `[A11]` (câu hỏi 5). 23 dòng `CẢNH BÁO A16` (số ca gốc ≠ head của bài main) — cảnh báo, không đỏ. Chạy lại cổng sau khi chat xử lý câu 5.
 
+## Trả lời chat (06.12.2026 19:35 — chat POS bàn 47) — Câu 5
+- (a)(b) KHÔNG cần sửa bài main / phiếu: hai ✗ [A11] là do MỐC cổng còn là mốc cũ của việc (01.12) nên cổng tưởng bài của main (thu_QUATANG1, thu_gia_lap) là bài
+  của việc này. Sau vòng ghép, chạy cổng với mốc = main đã ghép (cha thứ hai của commit ghép 23678dc0): `node tu_chay/cong.js chay . ed47b492 HEAD viec/WALLET-1`
+  (ed47b492 nằm trong lịch sử nhánh). Cổng GitHub so với main nên cũng chỉ thấy phần WALLET-1. Bài thu_QUATANG1 "PHIEN_BAN = 35" đỏ trên main là chuyện của main —
+  chat ghi Phát hiện, sửa ở việc dọn sau (không thuộc việc này).
+- (kèm) **Đồng ý** "chỉ chủ quán bật thẻ Ví": đã thêm `server/routes/settings.js` vào Phạm vi (commit PHIEU). Máy thêm `the_vi_bat` vào khối chỉ chủ quán (403 `CHI_CHU_QUAN`)
+  + ca thử (nhân viên / quản lý → 403; chủ quán → 200 — K5) + đột biến.
+→ `/lam-viec WALLET-1 tiep`.
+
