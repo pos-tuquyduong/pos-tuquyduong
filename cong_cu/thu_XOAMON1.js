@@ -385,6 +385,23 @@ async function main() {
     const r = await goi('chu', 'PUT', `/pos/kho/mon/${T3}`, { mon_duoc_them: [M1] });
     k('A0d topping Đậu: lưu "món được thêm" = [M1] (màn không thấy M2 đã xoá) → 200; M1 giữ Đậu; M2 ĐÃ XOÁ vẫn còn Đậu (khôi phục về nguyên)',
       r.status === 200 && js(truoc) === js([T3]) && js(await dsTp(M1)) === js([T3]) && js(await dsTp(M2)) === js([T3]), `${moTa(r)} · M1 ${js(await dsTp(M1))} · M2 ${js(await dsTp(M2))}`);
+    // màn CŨ chưa tải lại (máy khác vừa xoá M3) còn tick M3 → bỏ qua M3, lần lưu vẫn qua (không 400 sai nghĩa, không huỷ thay đổi khác)
+    const M3 = await taoMon('Trà M3 XM1');
+    await xoa('chu', M3);
+    const r2 = await goi('chu', 'PUT', `/pos/kho/mon/${T3}`, { mon_duoc_them: [M1, M3] });
+    k('A0e màn cũ gửi [M1, M3] mà M3 vừa bị xoá → 200; M3 đã xoá KHÔNG được thêm Đậu; M1 giữ', r2.status === 200 && js(await dsTp(M3)) === '[]' && js(await dsTp(M1)) === js([T3]),
+      `${moTa(r2)} · M3 ${js(await dsTp(M3))}`);
+    // topping RA khỏi nhóm Topping: lời hỏi CAN_XAC_NHAN chỉ đếm / kể món CHƯA xoá (món đã xoá chủ quán không còn thấy) — vẫn gỡ khỏi cả món đã xoá
+    const T4 = await taoMon('Thạch dừa XM1', 'topping', 5000); await congThuc(T4);
+    const M4 = await taoMon('Trà M4 XM1'), M5 = await taoMon('Trà M5 XM1');
+    for (const m of [M4, M5]) await goi('chu', 'PUT', `/pos/products/${m}`, { topping_cho_mon: [T4] });
+    await xoa('chu', M4);
+    const h = await goi('chu', 'PUT', `/pos/kho/mon/${T4}`, { category: 'tea' });
+    k('A0f topping dùng ở M5 (đang bán) + M4 (đã xoá) ra khỏi nhóm Topping → 409 CAN_XAC_NHAN so_mon 1, tên chỉ "Trà M5 XM1"', la(h, 409, 'CAN_XAC_NHAN') && h.j.so_mon === 1
+      && js(h.j.ten) === js(['Trà M5 XM1']), `${moTa(h)} · ${js(h.j)}`);
+    await goi('chu', 'PUT', `/pos/products/${M5}`, { topping_cho_mon: [] });
+    const h2 = await goi('chu', 'PUT', `/pos/kho/mon/${T4}`, { category: 'tea' });
+    k('A0g chỉ còn món ĐÃ XOÁ dùng topping → 200 không hỏi; vẫn gỡ khỏi M4 (topping không còn là topping)', h2.status === 200 && js(await dsTp(M4)) === '[]', `${moTa(h2)} · M4 ${js(await dsTp(M4))}`);
   });
 
   muc('[A4] Xoá nhóm kèm món là MỘT giao dịch (TRIGGER làm hỏng giữa chừng)');
