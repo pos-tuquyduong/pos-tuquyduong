@@ -31,11 +31,11 @@ const tongDong = async (csdl, m, them = '', args = []) => Number((await csdl.que
   JOIN kho_phieu p ON p.id = d.phieu_id WHERE d.${cotCua(m)} = ? AND ((${duLieu.DA_DUYET}${m.san_pham_id ? ' AND d.lo_id IS NOT NULL' : ''})
   OR (p.trang_thai = 'cho_duyet' AND p.loai <> 'DH')) ${them}`, [maCua(m), ...args])).n);
 
-/** Thứ được kiểm hằng ngày: nguyên liệu đang dùng có tick + món làm sẵn. MỘT vị từ cho danh sách và cho dòng gửi lên (KHO_DONG_LA). */
+/** Thứ được kiểm hằng ngày: nguyên liệu đang dùng có tick + món làm sẵn chưa xoá. MỘT vị từ cho danh sách và cho dòng gửi lên (KHO_DONG_LA). */
 async function dsDuocKiem(csdl) {
   const nl = await csdl.query('SELECT id, ten, don_vi_luu, don_vi_hien, he_so_doi FROM kho_nguyen_lieu WHERE kiem_hang_ngay = 1 AND dang_dung = 1 ORDER BY ten');
   const sp = await csdl.query(`SELECT p.id, p.name AS ten FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id WHERE s.kieu = 'lam_san'
-    ORDER BY p.sort_order, p.name`);
+    AND COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);   // XOA-MON-1 Q1: món đã xoá không vào kiểm kê hằng ngày (Tồn kho vẫn hiện lô còn)
   return [...sp.map((p) => ({ san_pham_id: Number(p.id), ten: p.ten, don_vi: 'phần', he_so_doi: 1 })),
     ...nl.map((n) => ({ nguyen_lieu_id: Number(n.id), ten: n.ten, don_vi: n.don_vi_hien || n.don_vi_luu, he_so_doi: n.he_so_doi || 1 }))];
 }

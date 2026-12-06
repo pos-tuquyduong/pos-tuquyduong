@@ -13,7 +13,8 @@ const db = require('../database');
 const { getToday, getNow, addDaysToDateString, chuoiSoHd } = require('./helpers');
 const { LY_DO_HAI_CONG, LY_DO_TK_KHAC, congCuaKhoa, TEN_CONG } = require('./congQr');
 const { doiSoatGiao } = require('./giaoHang');   // GIAO-1 (K)
-const { sqlDonNap, sqlQuaHetHan } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ
+const { sqlDonNap, sqlDonGift, sqlQuaHetHan } = require('./viKhach');   // NAP-1: đơn nạp — một vị từ · QUA-TANG-1: đơn gift (dải con)
+const giftCard = require('./giftCard');   // QUA-TANG-1 (D1): đối soát gift card — MỘT hàm (soLieu)
 // Nạp LƯỜI (lúc chạy đối soát, không phải lúc khởi động máy chủ): thiếu cong_cu/ thì chỉ màn Đối soát báo lỗi, máy chủ vẫn lên
 // (lỗi downstream không cascade); và bản sao đột biến của thu_gia_lap.js chỉ chép server/ nên nạp lúc khởi động sẽ làm sập chúng.
 const batBien = () => require('../../cong_cu/gia_lap/bat_bien.js').BAT_BIEN;
@@ -166,11 +167,19 @@ async function tongHop(tu, den) {
     chiDoc(`SELECT (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
         LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
         WHERE o.status = 'completed' AND COALESCE(d.giam_ship, 0) = 0 AND DATE(o.created_at) BETWEEN ? AND ?) AS vc,
-      (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship`, [tu, den, tu, den]),
+      (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship,
+      -- GIOI-THIEU-1 (D1): voucher giới thiệu (nguon 'gioi_thieu') phát trong kỳ; đã dùng = trên đơn còn completed trong kỳ (huỷ / hoàn đã trả voucher về) + Σ số
+      -- giảm thật. Cùng câu với voucher (DOI-SOAT-1 H2 khoá số câu SQL của đối soát).
+      (SELECT COUNT(*) FROM pos_voucher_grants WHERE nguon = 'gioi_thieu' AND DATE(granted_at) BETWEEN ? AND ?) AS gt_phat,
+      (SELECT COUNT(*) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id WHERE g.nguon = 'gioi_thieu' AND o.status = 'completed'
+        AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_dung,
+      (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id WHERE g.nguon = 'gioi_thieu'
+        AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_giam`, [tu, den, tu, den, tu, den, tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
-    giao: await doiSoatGiao(chiDoc, tu, den) };
+    gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
+    giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc) };
 }
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───
@@ -187,8 +196,9 @@ async function soSach(tu, den) {
   const mocHet = [den + 'T23:59:59', getNow()].sort()[0];
   const [tm, ck, napDon, napTay, ban, thuong, giu, hetChuaGhi] = await Promise.all([
     tienTheoSo(tu, den, 'cash'), tienTheoSo(tu, den, 'transfer'),
-    chiDoc(`SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) AS n FROM pos_orders o
-      WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),
+    chiDoc(`SELECT COALESCE(SUM(COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0)), 0) AS n,
+      COALESCE(SUM(CASE WHEN ${sqlDonGift('o')} THEN COALESCE(o.cash_amount, 0) + COALESCE(o.transfer_amount, 0) ELSE 0 END), 0) AS gift FROM pos_orders o
+      WHERE ${sqlDonNap('o')} AND DATE(o.created_at) BETWEEN ? AND ?`, [tu, den]),   // QUA-TANG-1: đơn gift nằm trong dải nạp → tách cột `gift`
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND order_id IS NULL
       AND COALESCE(payment_method, 'cash') IN ('cash', 'transfer') AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // cùng vị từ két
     chiDoc(`SELECT COALESCE(SUM(o.total), 0) AS n FROM pos_orders o WHERE o.status = 'completed' AND NOT ${sqlDonNap('o')}
@@ -204,7 +214,7 @@ async function soSach(tu, den) {
   const tong = so(giu[0].tong) - het, th = so(giu[0].thuong), qua = so(giu[0].qua) - het;
   return {
     tu, den,
-    tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: so(napDon[0].n) + so(napTay[0].n) },
+    tien_vao: { tien_mat: tm.rong, chuyen_khoan: ck.rong, trong_do_nap: so(napDon[0].n) - so(napDon[0].gift) + so(napTay[0].n), trong_do_gift: so(napDon[0].gift) },
     ban_hang: { tong_ban: tongBan, thuong_nap_da_dung: daDung, qua_chao_mung_da_dung: quaDung, doanh_thu_that: tongBan - daDung - quaDung },
     giu_ho: { tong, tien_nap: tong - th - qua, thuong_nap: th, qua_chao_mung: qua },
   };
@@ -494,4 +504,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, tongHop, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
