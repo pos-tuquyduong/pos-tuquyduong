@@ -51,3 +51,40 @@ VS-NEN-LAI-CANVAS, BV-KHONG-THU-HOI, VS-TAI-TEP-BO-KIEM-OK, VS-KIEU-GIU-CHARSET,
 - **KHOÁ 3** (đã làm, trong Phạm vi, có ca đỏ trên gốc — `thu_ANHTAI1.js`): (1) mọi hàm có comment hứa "quá hạn → ném lỗi" phải có ca fetch treo + đột biến bỏ `signal` (B16/B17, BV-KHONG-HAN-GIO, BV-LOI-QUA-HAN); (2) DOM giả phải ghi `appendChild` và kiểm thẻ nằm trong trang lúc `click` (B5, BV-KHONG-GAN-VAO-TRANG); (3) bài dựng giả để fetch treo vô hạn sẽ thoát mã 0 im lặng làm đột biến SỐNG oan → chốt `process.on('exit')` "dừng giữa chừng = mã 2" (thu_ANHTAI1.js, cuối file).
 - **NGUYÊN TẮC 2** (đề xuất cho `KHUON_LOI.md` / `CHECKLIST_CODE.md`, ngoài Phạm vi — chat soát duyệt): (a) K4 — thêm export mới vào một module dùng chung của màn → `grep` mọi bài thử GIẢ module đó với danh sách export cố định (`'/anh': 'export const …'` ở `thu_KHOTOPPINGHIEN1.js:46`) TRƯỚC khi viết; hợp lý hơn là đặt hàm vào module mà bài thử nạp bản THẬT; đã gây: `taiAnhVe` ở `anh.js` làm bài cũ sập "No matching export". (b) K7 — tải tệp bằng blob URL thì thu hồi TRỄ (≥ vài giây), không thu hồi ngay sau `click()`; ghi mục P (client) của `CHECKLIST_CODE.md`, kèm Phát hiện về `api.download` ở trên.
 - **BỎ 2**: người gác chặn lệnh vì tên đột biến chứa một cụm bị cấm và vì ghép hai bài thử trong một lệnh bash (mỗi loại xảy ra một lần, đã đổi tên / tách lệnh) · kho nông làm phép lịch sử đỏ oan (lỗi môi trường mở phiên, đã ghi ở Phát hiện).
+
+## Cổng PR tự chạy (bước 11.4)
+`node tu_chay/cong.js chay . ad52e10^ HEAD viec/ANH-TAI-1` (đứng ở HEAD 592ae1d1, cây sạch):
+```
+· CẢNH BÁO A16: `cong_cu/thu_ANHTAI1.js` chạy trên gốc in 16 ca ≠ 21 ca ở head — bài dừng sớm trên gốc thì bỏ qua …
+✓ CỔNG CHẠY ĐẠT
+```
+(Cảnh báo A16 không chặn: trên gốc các nhóm B9–B12 / B16–B17 sập vì chưa có nút → in ít ca hơn; bằng chứng đỏ đã chạy lại và ghi `SỐ CA … : 21` ở bang_chung_do.txt. Lần chạy cổng đầu đỏ ✗ [A16] vì bài đổi 19 → 21 ca sau khi ghi bằng chứng — đã chép lại.)
+
+## BÁO CÁO 7 MỤC
+```
+VIỆC:        ANH-TAI-1 — Nút "Tải ảnh về" ở màn sửa món (Kho › Sản phẩm)
+ĐÃ SỬA:      client/src/pages/Kho/SanPham.jsx (AnhMonSua: state dangTaiVe, nút "Tải ảnh về" chỉ khi có ảnh, khoá + "Đang tải…", baoLoiTu('tải ảnh về', err),
+             title + dòng nhỏ "Bản POS đang lưu (tối đa 1000×1000)"; import luuAnhVe) · client/src/pages/Kho/chung.js (tenTepAnh, luuAnhVe, TRE_THU_HOI_MS = 4000) ·
+             client/src/utils/api.js (api.taiTep — qua goiFetch, hạn HAN_TAI_BYTE_MS, quá hạn → loiQuaHan) · client/dist (build) ·
+             cong_cu/thu_ANHTAI1.js (mới, 21 ca) · kiem_tra_truoc_khi_giao.js (đăng ký chayBaiThat) · viec/ANH-TAI-1/{dot_bien.py,ke_hoach.md,bang_chung_do.txt,trang_thai.md}.
+             Không đụng server/, không đụng tiền, NGUONG_FETCH đứng nguyên (17).
+BÀI THỬ:     thu_ANHTAI1.js chạy trên gốc 747e756 → ĐỎ (4 đạt · 12 hỏng: B1 B4 B5 B6 B7 B8 B13 B15 + 4 nhóm sập vì chưa có nút); sau khi vá → XANH 21 đạt · 0 hỏng.
+             Đột biến 29/29 BẮT (VS+BV mỗi chỗ vá; đối chứng XANH 21·0). npm test 177/177 · npm test -- --day-du 181/181 (CẢNH BÁO 1 có sẵn) · cong.js chay ĐẠT.
+ĐÃ RÀ K4:    grep "fetch\s*\(" trong SanPham.jsx / anh.js / chung.js → 0 chỗ (B14); trong client/src còn 15 dòng khớp, đều ngoài phạm vi và có sẵn (api.js goiFetch + 14 ở
+             Orders / InvoicePrint / InvoiceSettings / Settings / Customers / logoCache — NGUONG_FETCH không đổi). Chỗ vẽ ảnh món: AnhMonMoi (món chưa lưu — chưa có ảnh để tải),
+             AnhMon ở DanhSachMon / ToppingMon / BanHangMoi / KhungChonMon (chỉ hiển thị, phiếu cấm nút ở quầy) → đã xử lý hết. Bài cũ giả './anh' (thu_KHOTOPPINGHIEN1) → xử lý bằng cách đặt hàm ở chung.js.
+CHƯA KIỂM:   (1) Trình duyệt THẬT: `<a download>` với blob có lưu đúng ảnh không, Safari / điện thoại (A5 — chủ quán thử tay); bài thử dùng react / fetch / DOM giả.
+             (2) Thu hồi URL sau 4 s là phòng Safari / Firefox cũ — chưa thử trên máy thật. (3) Ảnh thật từ máy chủ Render / Turso (đường /api/pos/products/anh/…,
+             Content-Type) — chưa gọi; chỉ đọc server/routes/products.js, agent soát xác nhận trả Content-Type thật. (4) Giao diện: dòng nhỏ mới nằm cạnh dòng cỡ ảnh cũ — bố cục điện thoại chưa xem bằng mắt.
+GIT:         592ae1d1 ANH-TAI-1: chep lai bang chung do + SO CA 21 (cong A16) · 4dee3cdb ANH-TAI-1: ghi bao cao soat vong 1, phat hien, bai hoc (nhánh viec/ANH-TAI-1, đã push)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 (đề xuất, ngoài Phạm vi) · BỎ 2 — chi tiết ở ## Bài học phía trên.
+```
+
+## Đối chiếu từng mục nghiệm thu (đếm, không lấy mẫu)
+- A1 nút chỉ khi có ảnh, mọi người thấy → `thu_ANHTAI1.js` B1 · B2×2 · B3; SanPham.jsx (`{anh && <button …>}`, chỗ gắn `<AnhMonSua` không bọc quyền).
+- A2 tải đúng byte, tên + đuôi, khoá khi tải, lỗi báo rõ, qua api.js → B4 B5 B6 B7 B8 B9a–d B10 B11 B12 B13 B14 B16 B17; `api.taiTep` (api.js), `tenTepAnh` / `luuAnhVe` (chung.js).
+- A3 dòng nhỏ / tooltip → B15 (title VÀ dòng nhỏ).
+- A4 bài đỏ trên gốc + đột biến VS/BV + npm test, --day-du, build dist, /ra-soat, cong.js chay → bang_chung_do.txt (SỐ CA 21) · dot_bien.py 29/29 BẮT · 177/177 · 181/181 · dist build · soát vòng 1 ĐẠT · cổng ✓.
+- A5 thử tay (chủ quán): CHƯA — chờ chủ quán (xem CHƯA KIỂM).
+
+HEAD ĐÃ KIỂM: 592ae1d1
