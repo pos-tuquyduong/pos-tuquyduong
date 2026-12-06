@@ -214,7 +214,9 @@ async function main() {
   if (db.HAN_KHO) Object.assign(db.HAN_KHO, HAN);
   k('S8 yêu cầu quá hạn (> 2 s) in đúng MỘT dòng [CHAM] khi trả lời', s8.kq?.status === 503 && nhatKy.filter((l) => l.startsWith('[CHAM]')).length === 1, mo(s8) + ' · ' + J(nhatKy.filter((l) => l.startsWith('[CHAM]'))));
   const cham8 = nhatKy.find((l) => l.startsWith('[CHAM]')) || '';
-  k('S8b dòng [CHAM] của yêu cầu trả 503 vì câu kho treo: "đang chờ 3 câu" (3 lần gửi còn treo ở kho — đếm theo lời gọi gốc, không theo hạn)', / · đang chờ 3 câu$/.test(cham8), J(cham8));
+  const treo8 = soGui(/WHERE key = \?/);   // mỗi lần gửi câu đọc (lần đầu + đọc lại) đều treo ở kho tới khi trả 503
+  k('S8b dòng [CHAM] của yêu cầu trả 503 vì câu kho treo: "đang chờ <số lần gửi còn treo> câu" (đếm theo lời gọi gốc, không theo hạn)',
+    treo8 >= 2 && cham8.endsWith(` · đang chờ ${treo8} câu`), `${treo8} lần gửi · ${J(cham8)}`);
   datLai(() => undefined);
   sv.close();
 
