@@ -18,6 +18,7 @@ import { taiLieuBill, PAPER_SIZES } from '../../components/InvoicePrint';
 import { dungBoIn, docBoIn } from '../../utils/inPhieu';
 import { danhSachTo, soLanInLai } from '../../utils/hoaDon';
 import { hoaDonCuaLenh } from '../../utils/tramIn';
+import { toGiftCard } from '../../components/phieuGiftCard';   // VIEC-DUYET-1: tờ gift card in lại đã duyệt — CÙNG mẫu đường trình duyệt
 
 const CHAM = { bill: 576, phieu80: 576, phieu58: 384 };   // 203 dpi: giấy 80 mm in được 72 mm = 576 chấm
 const CHAM_MOI_MM = 8;             // 203 dpi ≈ 8 chấm / mm: tem = khổ cài (Cài đặt hoá đơn) × 8 — tram_in/may_in.js suy lại SIZE từ số chấm này
@@ -39,6 +40,10 @@ export function dungTaiLieu(lenh) {
   const d = lenh.du_lieu || {};
   const st = d.settings || {};
   const ma = d.order?.code || '';
+  if (lenh.loai === 'gift') {   // VIEC-DUYET-1: du_lieu = { gift, ten_quan }; lần in = lan của lệnh (≥ 2 → "IN LẠI · LẦN n")
+    const g = d.gift ? toGiftCard({ ...d.gift, lan_in: lenh.lan }, d.ten_quan || 'Tứ Quý Đường') : '';
+    return { taiLieu: taiLieuIn('Gift card', g, '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };
+  }
   const hd = hoaDonCuaLenh(lenh);   // in lại: "LẦN n" theo số chốt lúc tạo lệnh — mọi tờ của một lượt cùng số
   if (lenh.loai === 'bill') {
     const soTo = Math.min(2, Math.max(1, Number(lenh.so_lien) || 1));
