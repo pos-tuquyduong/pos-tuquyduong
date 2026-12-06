@@ -19,6 +19,7 @@ U, MG, TM = 'server/utils/nhuCau.js', 'server/nang_cap/068_nhu_cau.js', 'server/
 P, K, S, B = 'server/routes/products.js', 'server/routes/kh/index.js', 'server/routes/settings.js', 'server/routes/backup.js'
 NC, AK = 'client/src/pages/CaiDat/NhuCau.jsx', 'client/src/pages/CaiDat/AppKhachHang.jsx'
 TT, BT, CT = 'client/src/components/ThongTinMon.jsx', 'client/src/components/BieuTuongNhuCau.jsx', 'client/src/utils/thongTinMon.js'
+CSS = 'client/src/index.css'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -37,6 +38,9 @@ DOT_BIEN = [
   # ── xoá ──
   ('BV-XOA-GO-MON', [(U, "[con.length ? JSON.stringify(con) : null, luc, m.id]", "[JSON.stringify(cu), luc, m.id]", 1)], r'✗ A2e '),
   ('VS-NGOAI-GIAO-DICH', [(P, "await trongGiaoDich((tx) => lam(tx, req, req.user.username))", "await lam({ query, queryOne, run }, req, req.user.username)", 1)], r'✗ A2f '),
+  ('BV-XOA-ANH', [(U, "  await tx.run('DELETE FROM pos_anh_nhu_cau WHERE ma = ?', [ma]);\n  await tx.run('DELETE FROM pos_nhu_cau", "  await tx.run('DELETE FROM pos_nhu_cau", 1)], r'✗ A2e4 '),
+  # ── vòng sửa 1: mã rác không ra màn (bảng tick không kẹt) ──
+  ('BV-CAI-DAT-LOC-RAC', [(U, "nhu_cau: docMang(m.nhu_cau).filter((x) => co.has(x))", "nhu_cau: docMang(m.nhu_cau)", 1)], r'✗ A3i '),
   ('BV-XOA-NHAT-KY', [(U, "  await nk('nhu_cau', Number(r.id), r.ten, 'xoa', r.ten, null);\n", "", 1)], r'✗ A2e2 '),
   # ── bảng tick ──
   ('BV-BANG-MA-CO', [(U, "d.nhu_cau.some((m) => !maCo.has(m)) || ", "", 1)], r'✗ A3(b|h) '),
@@ -67,7 +71,6 @@ DOT_BIEN = [
   ('VS-MOI-LECH-MOC', [(U, "truGiay(soNgay * 86400)", "truGiay(soNgay * 86400 + 120)", 1)], r'✗ A5[ab] '),
   ('VS-MOI-MAC-DINH', [(U, "?? SO_NGAY_MAC_DINH;", "?? 0;", 1)], r'✗ A5a '),
   ('VS-MOI-KHONG-TAT', [(U, "const moc = soNgay > 0 ? truGiay(soNgay * 86400) : null;", "const moc = truGiay(Math.max(soNgay, 1) * 86400);", 1)], r'✗ A5c '),
-  ('VS-MOI-DANG-CU', [(U, "String(tao).replace(' ', 'T')", "String(tao)", 1)], r'✗ A5d3 '),
   ('BV-MOI-NULL', [(U, "!!moc && !!tao && ", "!!moc && ", 1)], r'✗ A5d2 '),
   # ── số ngày "Mới" (PUT /settings) ──
   ('BV-SO-NGAY-TRAN', [(U, " && Number(v) <= SO_NGAY_TOI_DA ? ", " ? ", 1)], r'✗ A5e2 giá trị "366" '),
@@ -83,7 +86,11 @@ DOT_BIEN = [
   ('BV-UI-CHON-BIEU-TUONG', [(NC, "onClick={() => { suaDong(dongAnh.k, { icon: ic }); setMoAnh(null); }}", "onClick={() => { setMoAnh(null); }}", 1)], r'✗ A2i2 '),
   ('VS-UI-HOI-XOA', [(NC, "onClick={() => (r.ma ? setHoiXoa(r.k) :", "onClick={() => (r.ma ? xacNhanXoa(r) :", 1)], r'✗ A2j '),
   ('BV-UI-XOA-KHOI-MAN', [(NC, "    setDs(bo(ds)); setGoc(bo(goc));", "    setGoc(bo(goc));", 1)], r'✗ A2j3 '),
+  ('BV-UI-TAI-ANH', [(NC, "const kq = await nhuCauApi.guiAnh(r.ma, khoi);", "const kq = { anh: null };", 1)], r'✗ A2i3 '),
+  ('VS-UI-TAI-ANH-THO', [(NC, "const khoi = await thuNhoAnh(tep, ANH_NGUYEN_LIEU);", "const khoi = tep;", 1)], r'✗ A2i3 '),
   # ── Màn · bảng tick ──
+  ('VS-O-TICK-32', [(CSS, ".nc-o { height: 40px;", ".nc-o { height: 32px;", 1)], r'✗ A3i3 '),
+  ('BV-O-TICK-DIEN-THOAI', [(CSS, "min-height: 40px; ", "", 1)], r'✗ A3i3 '),
   ('VS-UI-GUI-TUNG-MON', [(NC, "const kq = await nhuCauApi.luuBang(monDoi.map((m) => ({ id: m.id, nhu_cau: doi[m.id] })));",
     "let kq; for (const m of monDoi) kq = await nhuCauApi.luuBang([{ id: m.id, nhu_cau: doi[m.id] }]);", 1)], r'✗ A3d4 '),
   ('VS-UI-GUI-CA-MON-KHONG-DOI', [(NC, "nhuCauApi.luuBang(monDoi.map(", "nhuCauApi.luuBang(mon.filter((m) => doi[m.id]).map(", 1)], r'✗ A3d4 '),
@@ -102,6 +109,10 @@ DOT_BIEN = [
   ('VS-FORM-BO-MA-AN', [(TT, "dsNc.some((x) => x.ma === ma)) } : {};", "dsNc.some((x) => x.ma === ma && x.hien)) } : {};", 1)], r'✗ L3 '),
   ('VS-FORM-GIU-MA-RAC', [(TT, "{ nhu_cau: nhuCau.filter((ma) => dsNc.some((x) => x.ma === ma)) } : {};", "{ nhu_cau: nhuCau } : {};", 1)], r'✗ L3 '),
   ('BV-FORM-DS-BANG', [(TT, "nhomNut('Nhu cầu', dsNc, nhuCau, setNhuCau)", "nhomNut('Nhu cầu', dsNc.filter((x) => x.ma.length < 7), nhuCau, setNhuCau)", 1)], r'✗ A3g '),
+  # ── Thẻ ⓘ quầy ──
+  ('BV-QUAY-NHU-CAU', [(TT, "const nhuCau = dsNc ? ", "const nhuCau = null ? ", 1)], r'✗ A3j2 '),
+  ('VS-QUAY-MA-THO', [(TT, "(mon.nhu_cau || []).filter((ma) => dsNc.some((x) => x.ma === ma)).map(", "(mon.nhu_cau || []).map(", 1)], r'✗ A3j2 '),
+  ('VS-QUAY-DOC-LAI', [(TT, "(hua = hua || nhuCauApi.doc()", "(hua = nhuCauApi.doc()", 1)], r'✗ A3j3 '),
   ('VS-CLIENT-CHEP-MA', [(CT, "export const GIOI_HAN =", "export const NHU_CAU_CU = ['ngu_ngon'];\nexport const GIOI_HAN =", 1)], r'✗ A1d '),
   # ── Biểu tượng ──
   ('BV-BIEU-TUONG-NULL', [(BT, "  return (\n    <svg width", "  return null && (\n    <svg width", 1)], r'✗ A4b3 '),
