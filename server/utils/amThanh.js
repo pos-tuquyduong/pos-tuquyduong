@@ -30,6 +30,10 @@ const VIEC = [
   { ma: 'don_app', ten: 'Đơn App mới', tienTo: 'don_app_chuong', batMacDinh: true },        // khoá cũ KH-MUA-1 — hôm nay đang kêu
   { ma: 'ck_ve', ten: 'Tiền chuyển khoản đã về', tienTo: 'am_thanh_ck_ve', batMacDinh: false },   // hôm nay không kêu → mặc định tắt
   { ma: 'in_loi', ten: 'Máy in báo lỗi', tienTo: 'am_thanh_in_loi', batMacDinh: true },   // P17: hết giấy / kẹt / mất kết nối — B2
+  // VIEC-DUYET-1 (tab ⑦): tiếng theo loại việc — Chuông = 'chuong', Nhẹ = 'ding', Gấp (3 tiếng) = 'bip', Tắt = _bat 0. Mã khớp server/viec/tinh.js LOAI.am
+  { ma: 'duyet_gift', ten: 'Cần duyệt: in lại gift card', tienTo: 'am_thanh_duyet_gift', batMacDinh: true, tiengMacDinh: 'chuong' },
+  { ma: 'duyet_kho', ten: 'Cần duyệt: phiếu kho', tienTo: 'am_thanh_duyet_kho', batMacDinh: true },
+  { ma: 'viec_moi', ten: 'Việc được giao', tienTo: 'am_thanh_viec_moi', batMacDinh: true },
 ];
 const khoaCuaViec = (v) => ({ khoa_bat: `${v.tienTo}_bat`, khoa_tieng: `${v.tienTo}_tieng`, khoa_am_luong: `${v.tienTo}_am_luong` });
 
