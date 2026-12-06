@@ -163,4 +163,6 @@ Sự cố của việc này: (a) bài thử SSR không chạy `useEffect`/onClic
 ## Cổng PR
 ✓ CỔNG CHẠY ĐẠT (`node tu_chay/cong.js chay . bb4e4081^ HEAD viec/TB-XEP-1`, chạy ở HEAD 41442299, cây sạch; lần chạy trước đỏ 3 dòng ✗ [A16] vì dòng `SỐ CA` thiếu tiền tố `cong_cu/` — đã sửa trong bang_chung_do.txt)
 
+**Q3 — ảnh chụp thật cho chủ quán (chat bàn 47 · 06.12 15:45):** `viec/TB-XEP-1/anh_q3/<cỡ>_<pa>.png` — 4 cỡ (`dien_thoai` 390×844 · `may_tinh_bang_doc` 800×1280 · `may_tinh_bang_ngang` 1280×800 · `may_tinh` 1440×900) × phương án `0` (như hiện tại) · `a` (cụm thẻ dời sang trái hàng 3 nút) · `b` (chỉ 1 thẻ + dòng "+2 … xem ở 🔔") trên Bán hàng có giỏ 3 món + 3 thẻ (việc mới, tài xế đã nhận, đơn App); thêm `<cỡ>_giua_duoi.png` (ô "Đã lưu") và `<cỡ>_dai_do.png` (thanh Trạm in thật, 2 lỗi). Chụp bằng dist đã build + API giả; (a)/(b) chỉ chèn CSS/DOM tạm lúc chụp, KHÔNG có mã nào đổi trong kho. Điện thoại (a) chỉ là bản dựng tạm (thẻ thu hẹp còn ~175 px, đè ô tìm khách) — chủ quán xem rồi chọn. **DỪNG chờ trả lời Q3.**
+
 HEAD ĐÃ KIỂM: 41442299
