@@ -538,3 +538,9 @@ NGHIỆM THU (đếm đủ):
 ## Cổng
 node tu_chay/cong.js chay . 50d804e7^ HEAD viec/KHO-CHAM-1 (HEAD 1d1baaf5, cây sạch):
 ✓ CỔNG CHẠY ĐẠT
+
+GIT (git log --oneline -2 lúc ghi báo cáo):
+974ca490 KHO-CHAM-1: kiểm cuối, cổng ĐẠT, Bài học, báo cáo 7 mục
+1d1baaf5 KHO-CHAM-1: bằng chứng đỏ chạy lại sau vòng sửa 4
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 974ca490
