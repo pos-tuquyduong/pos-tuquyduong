@@ -53,7 +53,9 @@ chủ yếu mỹ thuật; ghi ở Phát hiện.
 
 ## Kiểm cuối
 - `npm test`: PASS 184 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn).
-- `node kiem_tra_truoc_khi_giao.js --day-du`: xem dòng cuối mục này (chạy ở HEAD mã nguồn cuối).
+- `node kiem_tra_truoc_khi_giao.js --day-du` (chạy ở HEAD mã nguồn cuối `59bccff3`): dist khớp src · PASS 188 · FAIL 0 · CẢNH BÁO 1 (có sẵn từ trước).
+- `node tu_chay/cong.js chay . 4a08dbc0^ HEAD viec/DT-DINH-1` (HEAD `e825f845`, cây sạch): lần 1 `✗ [A16] bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_DTDINH1.js: <N>"` (mình ghi thiếu đường dẫn) → sửa → lần 2:
+  `✓ CỔNG CHẠY ĐẠT`.
 - Bundle JS `index-BrrYtu3q.js` 1.148.671 byte = đúng bản trước (git cat-file -s) — không phình (P2). CSS dist khác bản cũ đúng hai luật.
 
 ## Phát hiện (không sửa — ngoài Phạm vi hoặc ngoài mục tiêu)
@@ -65,3 +67,57 @@ chủ yếu mỹ thuật; ghi ở Phát hiện.
 
 ## Câu hỏi
 Không có.
+
+## Nghiệm thu — đếm từng mục
+- A1 ✓ — `client/src/index.css` luật `body::before` (fixed, top/left/right 0, height env(safe-area-inset-top), nền var(--kem), pointer-events none, content "", z 40); ca A1a–A1k + C1 (Chromium: 390 × 20 px, rgb(254,247,237));
+  không thêm React (git diff chỉ index.css + dist + bài thử); máy tính / Android env() = 0 → cao 0 (A1c: không đổi theo @media).
+- A2 ✓ — z 40 giữa 30 (nội dung) và 50 (lớp phủ thấp nhất); lý do ở mục "A2" trên; ca A2a–A2f; đột biến VS-Z-*.
+- A3 ✓ — bài thử `cong_cu/thu_DTDINH1.js` 25 ca: ĐỎ trên gốc `4a08dbc` (17 hỏng, bang_chung_do.txt), xanh sau vá; luật cũ body padding-top còn (A3a) + `.sidebar` chừa env (A3b); 3 đột biến phiếu đòi BẮT (BV-BO-DAI ·
+  VS-NEN-RGBA-NUA-TRONG · VS-CAO-0-CUNG); `npm test` PASS 184 · `--day-du` PASS 188 · build dist (bundle JS không phình) · `/ra-soat` 3 lần (mục trên) · `cong.js chay` ĐẠT.
+- A4 ✗ CHƯA LÀM — thử tay trên iPhone là việc của chủ quán (xem CHƯA KIỂM). 3/4 mục có bằng chứng máy; mục A4 đúng phiếu là việc tay.
+
+## Báo cáo 7 mục
+```
+VIỆC:        DT-DINH-1 — iPhone: vùng giờ / pin không bị mờ khi cuộn
+ĐÃ SỬA:      client/src/index.css:84-85 — body::before dải fixed nền đặc var(--kem) cao env(safe-area-inset-top), z-index 40, pointer-events none
+             + body:has(.mk)::before { display:none } (màn khách nền tối); client/dist build lại (index-zeq1oCbd.css, index-BrrYtu3q.js, index.html);
+             cong_cu/thu_DTDINH1.js (bài thử 25 ca, có phần C dựng Chromium thật); kiem_tra_truoc_khi_giao.js — nối bài thử; viec/DT-DINH-1/*
+BÀI THỬ:     chạy trên bản chưa vá (4a08dbc) → ĐỎ 17/25 ở A1a–A1i, A2a–A2d, C1, C3, B1, B2; sau khi vá → XANH 25/25; đột biến 72/72 ĐÚNG (67 BẮT + 5 đối chứng ngược xanh)
+ĐÃ RÀ K4:    grep "z-index|zIndex" + "position: *fixed|'fixed'" trong client/src (css + jsx) → mọi lớp phủ toàn màn z ≥ 50 (thấp nhất .gh-nen / .kho-anh-to 50, .kho-hop-nen 60), nội dung trong trang ≤ 30,
+             lớp phủ không z-index chỉ còn .mk (đã ẩn dải) và .sidebar (đã chừa env); không có sticky/fixed top:0 nào khác trong client/src → đã xử lý hết (A2b, A2e, A2f canh lại)
+CHƯA KIỂM:   A4 — chủ quán thử tay trên iPhone (mở từ biểu tượng màn hình chính): vùng giờ / pin nền kem đặc khi cuộn ở Đơn hàng, chữ thanh đỏ hết nhoè. Máy không có iPhone: phần C chỉ là Chromium
+             (env() thay bằng 20px), KHÔNG phải Safari / iOS thật. Chưa đo: chữ giờ trắng (black-translucent) trên dải kem có đủ đọc không; đường nối dải phẳng với nền mây hoa văn của body; iOS < 15.4
+             không hiểu `:has` (dải kem hiện đè màn khách — xấu, không hỏng); runner GitHub thật có Chromium hay không (nếu không, phần C in CHƯA KIỂM và bài vẫn xanh với 22 ca)
+GIT:         e825f845 DT-DINH-1: bang_chung_do — dòng SỐ CA ghi đúng đường dẫn bài thử (cổng A16)
+             7152faa0 DT-DINH-1: trang_thai — lý do z-index, bảng đột biến, ba lần soát, phát hiện
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 4 — chi tiết ở ## Bài học dưới đây
+```
+
+## Bài học
+Sự cố gom lại: (a) bài thử đỏ bất ngờ ở `npm test` lần đầu — 3 phép "bad revision" do kho nông; (b) ba lần `/ra-soat` đều KHÔNG ĐẠT — toàn lỗi ở bài thử, CSS giao đúng: lần 1 lọt 11/19, lần 2 lọt 29/31, lần 3 một lỗi NẶNG ở
+cổng (launch không bọc); (c) người gác chặn: `sed -i` (SED-I), `env` (B-CHUONGTRINH), chữ `environ` trong script (B-BIMAT-CHU), lệnh có `tee` / `$'…'` (B-PHANTICH) — đều làm theo hướng dẫn (Edit / Write, truyền môi trường tối thiểu
+qua `subprocess`); (d) cổng A16 đỏ vì ghi dòng `SỐ CA` thiếu đường dẫn; (e) agent soát kế hoạch bắt đúng lỗi z-index 900 trước khi vá; (f) hai commit đầu quên trailer.
+
+**KHOÁ (đã làm, trong Phạm vi, có ca đỏ trước):**
+1. Phần C của `thu_DTDINH1.js`: dựng CSS ĐÃ BUILD trong Chromium, đọc `getComputedStyle` (C1–C3) — chặn cả đột biến mà bộ đọc chữ không thấy (VS-BODY-DISPLAY-NONE-CHI-TRINH-DUYET-BAT). Ca đỏ: 17/25 trên gốc.
+2. A1h / A1i / A1j / A2e / A2f: dải so BẰNG 9 khai báo, đúng HAI luật nhắm ::before của body, gốc trang không transform / luật lồng, z-index chỉ số nguyên, không thanh khác dính top:0 — mỗi cái có ≥ 1 đột biến BẮT.
+3. Đối chứng ngược trong `dot_bien.py` (K5-RESET-SAO-BEFORE-AFTER · K5-BODY-AFTER-KHAC-PHAN-TU-GIA · K5-HAU-DUE-CUA-BODY-HOP-LE · K2-HAI-CHAM-BUILD-DOI-KIEU · K7-CO-PLAYWRIGHT-THIEU-CHROMIUM): đổi vô hại thì bài phải XANH; K7 đã đo
+   bản cũ thoát 1, bản mới thoát 0.
+
+**NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, máy KHÔNG tự sửa; chat soát duyệt):**
+1. K3 · Bài thử CSS bằng bộ đọc tự viết + bộ đột biến tự viết: "28/28 BẮT" chỉ nói bộ đột biến phủ chỗ ca kiểm đã nhìn tới. Đã gây: DT-DINH-1 lọt 11/19 rồi 29/31 đột biến "làm phần tử vô hình bằng cách khác".
+   Dấu hiệu: ca chỉ kiểm khai báo CÓ trong luật chính, không kiểm vắng mặt / cascade. Chặn: dựng trang trong trình duyệt thật và đọc getComputedStyle; bộ đọc phải từ chối / đếm @-rule, khai trùng, `!important`, CSS lồng.
+2. K7 · Nhánh "thiếu X → CHƯA KIỂM" phải bọc CẢ bước khởi động X (`chromium.launch()`), không chỉ `require`. Đã gây: thu_DTDINH1 lần 3 sập khi có gói playwright mà thiếu Chromium (cổng PR chỉ `npm ci`). Chặn: chép khuôn
+   thu_KHODONVI1:434-436; ca đối chứng chạy bản cũ với thư mục trình duyệt rỗng phải ĐỎ.
+3. K4 · Chọn một số xếp lớp (z-index) → grep MỌI lớp cùng khuôn (css + jsx) TRƯỚC khi chốt số. Đã gây: kế hoạch ghi 900 trong khi `.gh-nen` / `.kho-anh-to` 50 và `.kho-hop-nen` 60 nằm dưới — chỉ agent soát kế hoạch bắt được.
+   (K1 phụ: sau khi đổi 900 → 40 còn một chú thích "900" ở kiem_tra_truoc_khi_giao.js — chú thích cũng là khẳng định.)
+
+**BỎ (chỉ xảy ra một lần):**
+1. Kho mở dạng nông làm `npm test` đỏ giả 3 phép — đã `--unshallow`; chỉ ảnh hưởng máy mây mở từ bản chụp cũ.
+2. Người gác chặn `sed -i`, `env`, `environ`, `tee`, `$'…'` — đã làm theo hướng dẫn, không mất gì.
+3. Hai commit đầu thiếu trailer `Co-Authored-By` — quên một lần, không sửa lịch sử.
+4. Cổng A16 đỏ vì dòng `SỐ CA` thiếu `cong_cu/` — lỗi định dạng một lần, cổng đã bắt đúng.
+
+Dọn `KHUON_LOI.md` / `CLAUDE.md`: không đề xuất xoá mục nào (không có lời dặn nào của việc này đã có phép kiểm làm thay mà chưa xoá).
+
+HEAD ĐÃ KIỂM: e825f845
