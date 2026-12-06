@@ -132,5 +132,5 @@ MÃ THOÁT trên code gốc fbc3065e: 1
 37 đạt · 5 hỏng
 
 ## Trên code ĐÃ VÁ
-SỐ CA thu_BAOMATPOS3.js: 42
-SỐ CA thu_BAOMATPOS1.js: 70
+SỐ CA cong_cu/thu_BAOMATPOS3.js: 42
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
