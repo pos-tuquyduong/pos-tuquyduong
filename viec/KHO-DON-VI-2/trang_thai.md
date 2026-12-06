@@ -264,3 +264,9 @@ HEAD ĐÃ KIỂM: 05566433
 - Chạy ở máy chat: KHOTOPPINGHIEN1 44/44 · XOAMON1 79/79 · KHOMON1 121/121 · KHOTHE1 104/104 · KHO2a 86/86 · ANHMON1/2, KHOGON2, NHOMMON1, BAO1a xanh. `thu_KHODONVI2.js` 107 đạt + 1 sập
   vì máy chat thiếu thư viện `xlsx` (không tải được) — cổng GitHub chạy đủ.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 35fc471c không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 7c4bab9f
