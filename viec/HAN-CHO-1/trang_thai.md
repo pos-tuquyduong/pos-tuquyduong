@@ -314,3 +314,115 @@ Kết quả sau vòng 2: gốc 13 đạt · 40 hỏng, HEAD 66 · 0 (`bang_chung
 `VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI` còn chuỗi cũ — sửa neo, chạy riêng → BẮT).
 Tên đột biến thêm ở vòng 2 (tổng 47): BV-ROLLBACK-HAN, VS-DEM-CHO-THEO-HAN, BV-GHI-QUA-HAN-LOI-THU-LAI, VS-DOC-CUNG-LOI-GHI, VS-GHI-CHI-THEO-THAN.
 Ngoại lệ dò chuỗi còn lại: K7 (Settings khôi phục dùng hạn sao lưu) — phần hành vi do KQ7 giữ.
+
+### Kết quả `npm test -- --day-du` sau vòng 2 (HEAD 40b72c76)
+`ĐẾM (không đoán):  PASS 180  ·  FAIL 0  ·  CẢNH BÁO 1` — cảnh báo duy nhất `route GET có lệnh ghi (1) — packages.js:196`, có từ trước việc này.
+
+## Soát độc lập /ra-soat — lần 3 (06.12.2026, agent general-purpose, chép nguyên văn)
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ, nên theo LUAT §6.5 làm vòng sửa 4, không cần hỏi chủ quán)
+
+Tóm tắt bằng lời thường: cả 6 lỗi của lần soát 2 đã sửa đúng, và lỗi nặng về ví đã sửa đúng theo phương án A chủ quán chọn. Code hiện tại đúng. Còn hai lỗ nhỏ trong bài thử và hồ sơ:
+- Bài thử chưa khoá đủ phương án A: mình cài thử hai đột biến làm hỏng luật A, cả hai vẫn cho bài thử xanh. Một bản bản vá sai sau này có thể lọt lên quầy mà không ai biết.
+- Mục A6 vẫn thiếu một phần, và kế hoạch còn một câu khẳng định sai.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_HANCHO1.js:263-275 và viec/HAN-CHO-1/dot_bien.py:57 — K3 — NHẸ (code đúng, chỉ bài thử hở). Luật A (`api.js:91` `laLoiGhi` theo method ≠ GET) chỉ được thử bằng GET (QG0) và hai lời POST có thân (QG1, QG2). Không ca nào thử PUT hay DELETE.
+  - Mình tự chạy hai đột biến qua chính `ban_sao`/`chay` của dot_bien.py (script nháp ở scratchpad, kho không đổi):
+    · `laLoiGhi = (o) => !!o.body` → SỐNG, 66/0 xanh.
+    · `laLoiGhi = (o) => o.method === 'POST'` → SỐNG, 66/0 xanh.
+  - Hệ quả nếu một trong hai lọt lên: `ordersApi.delete` (`api.js:459` `api.delete('/orders/${id}')`, xoá đơn, không thân) và `customers address` PUT (`Customers.jsx:270`) quá hạn lại hiện "thử lại sau".
+  - Đột biến VS-GHI-CHI-THEO-THAN được chọn vừa khít để QG2 bắt (`body.length > 2` với thân `'{}'`), nên không đại diện cho cách vá sai thường gặp.
+  - Cách sửa: thêm một ca DELETE không thân, ví dụ `ordersApi.delete(1)` treo → lời "chưa biết đã ghi". Thay đột biến bằng hai đột biến "theo thân" và "chỉ POST".
+- viec/HAN-CHO-1/ke_hoach.md:224 (và :192) — K1 — NHẸ.
+  - Câu ghi "Ca thiếu → đã thêm: … K7–K8 (ảnh App, xuất / nhập Excel)" là sai. Bài thử không có hai ca đó.
+  - Ca tên K7 trong bài thử (`thu_HANCHO1.js`, ca cuối) là ca khác: khôi phục dùng hạn sao lưu, dò chuỗi. Hai thứ trùng tên.
+  - A6 vẫn thiếu đúng như lần soát 2 nêu: không có ca theo đường route cho `/backup/tu-dong`, `/export-all`, xuất / nhập Excel. Vòng sửa 2 không xử lý và cũng không ghi lý do (bảng vòng 2 trong trang_thai.md chỉ có 6 lỗi + K1).
+- client/src/utils/api.js:87 — K1 (chú thích) — NHẸ. Chú thích "Câu báo do màn gọi tự đặt" nay sai: câu báo do `LOI_QUA_HAN` ở api.js:90 đặt (luật A). Sửa cùng chỗ với dòng 88-89.
+
+KIỂM LẠI 6 LỖI LẦN 2 (đọc code + chạy):
+1. Lời ghi quá hạn — ĐÚNG.
+   - `api.js:90-92` có `LOI_QUA_HAN`, `laLoiGhi`, `loiQuaHan(ghi)`. `:112` dùng `throw loiQuaHan(laLoiGhi(options))`. Một luật trong `goiFetch` phủ cả request, upload, fetchCoHan.
+   - QUA_HAN không nằm trong `MA_GUI_LAI` hay `MA_GUI_LAI_CO_MA` (`:84-85`), nên không tự gửi lại. QG1 kiểm đúng 1 lần gửi.
+   - Lời đi tới nhân viên nguyên vẹn: ViKhach.jsx:65 → `baoLoiTu` → `lyDoLoi` (thongBaoKho.js:60-62) không thay lời.
+   - Không màn nào tự đặt "thử lại" cho lời ghi. Grep `QUA_HAN` trong client/src: DoiSoat.jsx:45 là GET; ThuLai.jsx chỉ gắn ở 6 chỗ tải, đều GET (DoiQua:24, CapHang:23-25, XemPhieu:35, InvoiceSettings:334, Settings taiSP); Orders.jsx:428 chỉ bắt MAT_KET_NOI.
+2. Rollback treo — ĐÚNG. Ca S3r ở `thu_HANCHO1.js:158`. Giao dịch giả ở `:55` đi qua luật thử. BV-ROLLBACK-HAN mình chạy lại → BẮT.
+3. Đếm "đang chờ k câu" — ĐÚNG.
+   - `database.js:1603-1604` đếm `d.cho` trong `coHan` theo lời gọi gốc; `doCau` ở `:1548-1550` bỏ phần đếm.
+   - S8b (`:218`) và VS-DEM-CHO-THEO-HAN → BẮT. Mình thêm đột biến bỏ hẳn dòng đếm → BẮT. `thu_DOISOATNHANH.js` mình chạy: 39/0.
+4. M4 vẽ thật — ĐÚNG. Khung giả `react-router-dom` (`?the=flash`) vẽ Settings › Giờ vàng. Gốc đỏ "Quản lýGiờ vàngĐang tải..." (bang_chung). BV-SETTINGS-SP và BV-SETTINGS-503-LANG-IM → BẮT. Chỗ thứ hai (Settings.jsx:888, gói) không vẽ riêng, đã ghi.
+5. layByte — GIỮ có lý do thật: `thu_AMTHANH1.js:580` (G29) dò AbortController / clearTimeout trong thân layByte.
+6. Chú thích dính dòng — đã gộp (`api.js:499`).
+
+Bản sửa không sinh lỗi mới về hành vi.
+
+THEO 8 MỤC:
+1. K3
+   - bang_chung_do.txt: gốc 13/40, HEAD 66/0, SỐ CA 66. Mình chạy HEAD: 66 đạt · 0 hỏng.
+   - QG0 và QG2 đỏ trên gốc vì gốc chưa có hạn (QG0: `undefined`; QG2: chưa có fetchCoHan), không phải vì sai lời. Phần lời do BV-GHI-QUA-HAN-LOI-THU-LAI và VS-DOC-CUNG-LOI-GHI khoá; mình chạy lại → BẮT.
+   - 7 đột biến vòng 2 mình chạy lại: 7/7 BẮT, đối chứng 66/0.
+   - Khung giả react-router-dom không làm ca xanh oan: gốc đỏ đúng câu.
+   - Lỗ còn lại: PUT / DELETE (lỗi 1 ở trên).
+2. K4
+   - Lời gọi fetchCoHan còn lại (16 chỗ, grep) đều ném hoặc đưa lời qua `baoLoiTu` / `data.error`. Pha trộn: lời ghi đi `pkgApi` (Settings.jsx:191) / InvoiceSettings `saveConfig` (:342-358), lời đọc vẽ ThuLai.
+   - fetch trần còn 3 (logo, Q1), không hạn nên không có lời "thử lại".
+   - tinh.js:413 xếp QUA_HAN vào "chưa biết". `loiTinhGia` (:417) gọi QUA_HAN là "Mất kết nối" — đúng là sai chữ, nhưng vô hại vì tinh-thu chỉ đọc.
+3. K5
+   - GET giữ lời "thử lại" (QG0). Luồng dài: K1, K2, K3, K5, K6, KQ1–KQ7 xanh.
+   - Lời gọi POST chỉ đọc (`baoPhi` api.js:498, upload ảnh) quá hạn nay nói "xem lại (số dư / lịch sử)" — lạc ngữ cảnh nhưng an toàn, và đúng chữ quyết định A ("không phải GET").
+4. K1: ke_hoach.md:224 và api.js:87 (ở trên). ke_hoach.md:56-63 đã sửa đúng. Trang_thai vòng 2 khớp code mình đọc.
+5. Đường tiền
+   - Vòng 2 chỉ đổi chữ lời quá hạn và bộ đếm chẩn đoán. Không trường tiền nào lấy từ quầy.
+   - Nạp ví: commit quá hạn → `nemLoiGhi` → 503 KHO_MAT_KET_NOI "chưa biết đã ghi" (database.js:1543-1546, wallets.js:173-179, 213-215). Quầy không gửi lại vì topup không có `thuLai`.
+   - Huỷ / hoàn có chặn điều kiện (refunds.js approve UPDATE có điều kiện trong giao dịch).
+6. P1 — ĐẠT.
+   - Commit build dc5951ad nằm sau commit src cuối 4084cd68. index.html trỏ `index-fFnj8pLV.js`; chuỗi "chưa biết đã ghi chưa, xem lại (số dư / lịch sử)" có trong bundle (1 lần).
+   - Mình tự build lại bằng `node node_modules/vite/bin/vite.js build --outDir <scratchpad>`: `cmp` trùng từng byte.
+7. Nghiệm thu: bên dưới.
+8. Đơn giản: luật A gọn (một vị từ, một chỗ). Không thấy lan man ngoài Phạm vi; vòng 2 không đụng file ngoài Phạm vi.
+
+NGHI NGỜ:
+- Route ghi mà có câu ĐỌC SAU câu ghi, ngoài giao dịch: đọc quá hạn → 503 KHO_QUA_HAN "Kho dữ liệu trả lời quá lâu — thử lại sau" (database.js:1509, 1601) dù đã ghi. Cùng khuôn với lời LOI_KHO.doc của KET-NOI-1 (đã có từ trước). Mình chỉ rà wallets topup, damages, refunds approve — cả ba nằm trọn trong giao dịch. Chưa rà hết route.
+- Lời ghi quá hạn đi qua `baoLoiTu`: tiêu đề "Chưa nạp tiền được" (thongBaoKho.js:66) mâu thuẫn với thân "chưa biết đã ghi chưa". Nhân viên đọc tiêu đề vẫn có thể bấm lại. Tình trạng này có từ trước với KHO_MAT_KET_NOI; nên đưa vào CHONG-TRUNG-1.
+- Thu tiền ở màn Bán hàng: chốt phiên quá hạn → hỏi rồi huỷ có điều kiện (tinh.js:425-433). An toàn nhờ chốt có điều kiện ở máy chủ, nhưng chưa thử trên Turso.
+
+NGHIỆM THU: 5/6 mục có bằng chứng (A4 bỏ theo Q1) · mục thiếu: A6 (một phần)
+- A1 CÓ — S1, S1c, S2, S2b, S3, S3r, S4, S5, S6, S8, S8b, S9, S9b, S9c, R1, R2 (66/0; gốc đỏ theo bang_chung).
+- A2 CÓ — Q1–Q4, QG0–QG2, KQ1–KQ7; `NGUONG_FETCH = 3` (kiem_tra_truoc_khi_giao.js:223).
+- A3 CÓ — M1–M5 vẽ thật, cả lúc treo lẫn 503.
+- A5 CÓ — (a) C2 (kiem_tra_truoc_khi_giao.js:243-271); (b) bánh cóc 3; (c) bài thử + 47 đột biến. Mình chạy lại 7 đột biến vòng 2: 7/7 BẮT. Còn lỗ PUT/DELETE như trên.
+- A6 THIẾU MỘT PHẦN — không ca route `/backup/tu-dong`, `/export-all`, Excel, ảnh App. ke_hoach:192/224 hứa mà bài không có. Các bước `cong.js` / soát bảo mật / `npm test` là bước sau, không tính thiếu.
+- A7 CÓ — ke_hoach.md:231 (K9).
+
+CHƯA SOÁT ĐƯỢC:
+- Hành vi trên Turso thật (khoá ghi sau đóng giao dịch, thời gian luồng dài).
+- Không chạy lại 40/47 đột biến cũ.
+- Không tự dựng cây gốc 5a632540; dựa vào bang_chung_do.txt.
+- Chưa rà mọi route ghi có câu đọc sau ghi ngoài giao dịch.
+- Không chạy `npm test` / `--day-du` (theo dặn).
+
+BÀI HỌC:
+- KHOÁ: luật "theo method" phải có ca cho TỪNG method ghi mà quầy dùng (POST có thân, PUT, DELETE không thân) và đột biến "theo thân" + "chỉ POST". Đột biến không được chọn vừa khít với dữ liệu của một ca.
+- NGUYÊN TẮC (K3): đột biến VS phải là cách vá sai người ta hay viết thật, không phải biến thể dựng để ca có sẵn bắt được.
+- NGUYÊN TẮC (K1): tên ca trong kế hoạch và trong bài thử phải là một (K7 kế hoạch ≠ K7 bài thử). Câu "đã thêm ca X" phải grep tên ca trong bài trước khi ghi.
+
+Ghi chú của máy: đây là lần soát thứ 3 sau **2** vòng sửa (người soát gọi là "vòng sửa 4" — đếm nhầm). Theo `/lam-viec` bước 8 còn được 1 vòng sửa (vòng 3);
+chỉ còn lỗi NHẸ, không đụng tiền / ví / bảo mật / ngoài Phạm vi → làm vòng sửa 3 ngay, không hỏi chủ quán.
+
+## Vòng sửa 3 (sau soát lần 3 — vòng sửa cuối được phép)
+| Lỗi soát lần 3 | Xử lý | Ca · đột biến |
+|---|---|---|
+| 1 K3 luật A chỉ thử bằng GET + POST có thân | thêm ca DELETE không thân (`ordersApi.delete`) và PUT (`customersV2Api.updateDiscount`); thay đột biến "vừa khít" bằng hai cách vá sai thật: "theo thân" `!!options.body`, "chỉ POST" | QG3 (gửi đúng 1 lần) · QG4 · VS-GHI-CHI-THEO-THAN (nay `!!options.body`) · VS-GHI-CHI-POST |
+| 2 K1 / A6 thiếu ca route, kế hoạch ghi "K7–K8" mà bài không có | thêm ca theo ROUTE THẬT: `GET /api/pos/backup/export-all` (cùng hàm `dungTepSaoLuu` với cửa đêm `/tu-dong`) khi ≥ 4 câu đọc chậm 0,6 × hạn đọc; `POST /restore` tệp vừa xuất (trang Cài đặt) khi 4 câu ghi trong giao dịch chậm 0,6 × hạn ghi. Sửa hai câu trong `ke_hoach.md` (bảng ca + mục 10 câu 3) | K8a · K8b (xanh cả gốc — luồng hợp lệ) · VS-DOC-HAN-CA-YEU-CAU (hạn đọc tính cả yêu cầu) · VS-TX-HAN-CA-GIAO-DICH (hạn tính cả giao dịch) |
+| 3 K1 chú thích `api.js:87` | "Câu báo do màn gọi tự đặt" → "Câu báo đặt ở LOI_QUA_HAN ngay dưới" (bản dựng không đổi — chú thích bị bỏ khi build) | — |
+
+Kết quả sau vòng 3: gốc **15 đạt · 42 hỏng**, HEAD **70 · 0** (`bang_chung_do.txt`, SỐ CA 70); `dot_bien.py` **50/50 BẮT** (đối chứng 70/0; lượt đầu 49/50 — VS-TX-KHONG-DONG
+LẠC vì bài SẬP ở khối K8 mới khi kho còn khoá → bọc khối K8 thành ca đỏ, chạy riêng → BẮT ở S5).
+Tên đột biến thêm ở vòng 3 (tổng 50): VS-GHI-CHI-POST, VS-DOC-HAN-CA-YEU-CAU, VS-TX-HAN-CA-GIAO-DICH (VS-GHI-CHI-THEO-THAN đổi nội dung, giữ tên).
+Ảnh App / ảnh món: K5 (tầng kho, 200 KB ghi + đọc lại). Cửa `/tu-dong` không có ca riêng: nó gọi cùng `dungTepSaoLuu` với `/export-all` (backup.js) — phần khác chỉ là khoá Bearer, không câu kho dài.
+
+### Phát hiện thêm (vòng 3)
+- `server/routes/backup.js` `dungTepSaoLuu`: một giá trị dài > 32.767 ký tự trong bảng được xuất (vd ảnh data URL lưu trong `pos_settings`) làm `/export-all` và
+  `/tu-dong` trả 500 "Text length must not exceed 32767 characters" — cả bản sao lưu đêm hỏng. Bài thử gặp khi dòng ảnh 200 KB của K5 còn trong Cài đặt. Ngoài Phạm vi;
+  liên quan LOGO-TAI-1 (logo lưu ở Cài đặt) — đề xuất cắt / bỏ ô quá dài như trang nội dung App (`chiaPhan`).
+- (từ người soát) tiêu đề `baoLoiTu` "Chưa nạp tiền được" đi kèm thân "chưa biết đã ghi chưa" → đưa vào CHONG-TRUNG-1.
+- (từ người soát) route ghi có câu đọc SAU câu ghi, ngoài giao dịch: đọc quá hạn trả "thử lại" dù đã ghi — chưa rà hết route.
