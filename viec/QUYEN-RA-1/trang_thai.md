@@ -526,3 +526,36 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): "Bỏ một ô khỏi màn mà dòng CSDL giữ: grep mọi chỗ client còn đọc khoá đó. Ghi Phát hiện kèm câu truy vấn giá trị thật trên kho chạy — 'dòng giữ' không có nghĩa là 'giá trị đúng'."
 - NGUYÊN TẮC (K3, giao diện): "Lời giải thích cho quầy (điện thoại / máy tính bảng) phải là chữ hiện trên màn, không chỉ là `title`. Bài thử phải kiểm chữ hiện, không kiểm thuộc tính."
 - BỎ: không có.
+
+## Vòng sửa 4 (sau soát lần 3 — chat soát thay, LUAT §6.5) — 06.12.2026
+
+Lần soát 3 (cuối) chỉ còn lỗi NHẸ (không tiền / điểm / ví / bảo mật / ngoài Phạm vi / tệp Cấm) → làm vòng sửa 4 ngay trong phiếu, chỉ đúng các lỗi
+lần soát nêu + ca thử + đột biến; không gọi agent soát nữa.
+
+| Lỗi soát lần 3 | Sửa (đọc code thật trước) | Bài thử | Đột biến |
+|---|---|---|---|
+| 1 · `cap_hang` mô tả SAI + tên hạng viết cứng | "Khách › Cấp / thu hồi hạng "chỉ cấp" — mỗi lần cần PIN chủ quán" (membership.js docYeuCau `cach_co !== 'chi_cap'` → 400; /cap và /thu-hoi gác cap_hang + kiemPinChuQuan) | T1l (có "chỉ cấp", "PIN chủ quán"; KHÔNG Kim Cương / Vàng / Bạch Kim) | VS-MO-TA-HANG |
+| 2 · `sua_mon_gia` % lệch sai màn + Nhân viên không vào Thiết lập | "…Kho › Định mức (% lệch)…. Chỉ Quản lý — Nhân viên được tick không vào được Kho › Thiết lập" (Kho/index.jsx: TAB_THIET_LAP có 'dm'; nút Thiết lập chỉ khi quanLy = owner / manager) | T1m | VS-MO-TA-LECH |
+| 3 · `topup_balance` "Nạp tay" mà nút chỉ chủ quán | "Khách › Nhập mã gift card vào ví khách; Khách › Ví › Nạp tay: chỉ chủ quán" (ViKhach.jsx nút "Nạp tay (thử)" theo `user?.role === 'owner'`) | T1n | VS-MO-TA-NAP |
+| 4 · chú thích `thu_QUYENRA1.js` NGOAI_LE_CLIENT sai + thiếu Phát hiện ViKhach | chú thích: "dòng CSDL giữ nhưng giá trị trên kho chạy CHƯA kiểm (= 0 thì ẩn cả khung Ví)"; Phát hiện ghi ở mục `## Phát hiện` (dưới) | — (chú thích bài thử / hồ sơ) | — |
+| 5 · nút khoá / ẩn theo manage_settings không có CHỮ HIỆN | NhomGiaBan: chữ dưới tiêu đề cột "Voucher KH mới: cần thêm quyền "Cài đặt quán"" thay "bấm để bật hoặc tắt" khi thiếu quyền; MauVoucher: "Hai ô dưới cần thêm quyền "Cài đặt quán" để lưu." (có Khuyến mãi, thiếu Cài đặt quán); Settings thẻ Điểm thưởng + Hạng: "Nút Lưu phần này cần thêm quyền "Cài đặt quán"." | V8d · V9 (dựng riêng MauVoucher — bộ dựng không vẽ thành phần con) · V5c; mỗi ca có vế K5 "có đủ quyền → 0 câu" | BV-COT-LOI · BV-MAU-LOI · BV-LUU-LOI |
+| 6 · `manage_promotions` thiếu phụ thuộc phía còn lại | "… Nút Lưu Điểm thưởng / Hạng / Mẫu voucher cần thêm ô "Cài đặt quán"" | T1o (tên ô lấy từ danh sách) | VS-MO-TA-KM |
+
+Bảng đối chiếu MỌI mô tả (bài học soát lần 3 — ghi đủ, kể cả ô đúng sẵn; căn cứ là các dòng soát lần 3 đã đọc + lượt này):
+- Sửa ở vòng 4: cap_hang · sua_mon_gia · topup_balance · manage_promotions (trên).
+- Sửa ở vòng 2: manage_settings (7 việc màn + thẻ / menu). Vòng 1: topup_balance (gift card).
+- Loại (b) "chưa liệt kê hết", soát lần 3 ghi "không bắt sửa" → không sửa ở việc này, ghi Phát hiện: cancel_order (huỷ đơn giao cần quản lý / chủ quán),
+  sua_khach (mở /reports thẻ Gói), manage_settings (ô "Mẫu khách mới" lưu ngay khi chọn), nd_* (bốn ô cùng một mô tả), view_reports (ghi đối soát).
+- Soát lần 3 rà đủ 26 ô với 19 khoá `checkPermission` + 27 `hasPermission` ở màn và chỉ nêu các ô trên (loại a / b) cùng nghi ngờ manage_products
+  (hai nghĩa — ghi Phát hiện). Lượt này máy KHÔNG rà lại độc lập 22 ô còn lại — ghi ở CHƯA KIỂM.
+
+Sự cố vòng 4: (1) V5c ban đầu đếm câu của MauVoucher trong cây thẻ Điểm & quà → 0 câu: bộ dựng tối giản KHÔNG vẽ thành phần con (MauVoucher, TichDiem)
+→ tách V9 dựng riêng MauVoucher.jsx. (2) T3b đỏ vì Settings.jsx thêm 2 chỗ `manage_settings` (dòng chữ mới) → sửa đúng số chốt 3 → 5 (danh sách
+trắng của chính bài này, vẫn so BẰNG — LUAT §6.7). (3) `dot_bien.py --cay-goc … --het` in tối đa 60 dòng; trên gốc đúng 60 dòng ✗ nên dòng TỔNG bị cắt
+→ lấy TỔNG bằng `node cong_cu/thu_QUYENRA1.js --goc <bản sao gốc 3848f804^ trong nháp>`: 12 đạt · 60 hỏng (khớp 60 dòng ✗).
+
+Kiểm sau vòng 4: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1 · `--day-du` (chạy một mình) PASS 179 · FAIL 0 · CẢNH BÁO 1 · thu_QUYENRA1 76 đạt · 0 hỏng
+(trước vòng 4: 68 · 8; trên gốc 12 · 60) · đột biến 51/51 bị bắt (đối chứng xanh, a8 ĐẠT).
+Tên đột biến thêm ở vòng 4 (cổng A17): VS-MO-TA-HANG · VS-MO-TA-LECH · VS-MO-TA-NAP · VS-MO-TA-KM · BV-COT-LOI · BV-MAU-LOI · BV-LUU-LOI.
+
+SOÁT LẦN CUỐI: chat soát thay

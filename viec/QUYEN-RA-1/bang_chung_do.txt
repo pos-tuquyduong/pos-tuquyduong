@@ -5,7 +5,7 @@ Lệnh (như cổng A11: cả cây git archive + MỘT bài thử hiện tại, 
   python3 viec/QUYEN-RA-1/dot_bien.py --cay-goc 3848f804^
 Số ca (dòng tổng trên code ĐÃ VÁ, cây hiện tại): python3 viec/QUYEN-RA-1/dot_bien.py --so-ca 3848f804^
 
-SỐ CA cong_cu/thu_QUYENRA1.js: 69
+SỐ CA cong_cu/thu_QUYENRA1.js: 76
 SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
@@ -26,10 +26,10 @@ SỐ CA cong_cu/thu_TOPPING1.js: 105
 Bài sửa đều là bài sửa THƯỜNG (§6.8 LUAT_XAY_APP: hành vi đổi đã được chủ quán duyệt 06.12) — mỗi bài ĐỎ trên gốc, không bài nào thuộc
 "## Bài thử cũ sửa". Bốn bài "xanh oan" (ANHMON1, KHSP1, TOPPING1, NHOMMON1: gỡ quyền mong 403 — vẫn 403 trên gốc) được thêm MỘT ca K5
 "có sua_mon_gia → qua cổng" để đỏ trên gốc (§6.9): D4b · B6b · T48c · A2c2.
-Số ca trên gốc ít hơn head ở QUYENRA1 (65 / 69), KHO3a (138 / 146), BH2 (99 / 100): mục dừng sớm trên gốc (thiếu danhSachQuyen.js / 069 / bước tạo
+Số ca trên gốc ít hơn head ở QUYENRA1 (72 / 76), KHO3a (138 / 146), BH2 (99 / 100): mục dừng sớm trên gốc (thiếu danhSachQuyen.js / 069 / bước tạo
 món bị 403) — cổng C2 chỉ cảnh báo.
 
-── cong_cu/thu_QUYENRA1.js (bài MỚI) trên cây gốc: thoát 1 · TỔNG: 12 đạt · 53 hỏng (vòng sửa 2; vòng 1: 12 · 50; trước vòng 1: 11 · 48)
+── cong_cu/thu_QUYENRA1.js (bài MỚI) trên cây gốc: thoát 1 · TỔNG: 12 đạt · 60 hỏng (vòng sửa 4; vòng 2: 12 · 53; vòng 1: 12 · 50; trước vòng 1: 11 · 48)
 12 ca xanh = 11 ca dưới đây + V8b (K5: có CẢ sua_mon_gia lẫn manage_settings → Lưu gửi cả giá lẫn nhóm khách mới — hành vi cũ phải giữ).
 11 ca xanh trên gốc đều là ca KHÔNG ĐỔI (K5) hoặc chưa có gì để so: T1e / T1i (không ô chết, không trùng — đúng sẵn vì tệp chưa có), G1e / G1f
 ("—" / "luôn" kho, refund_package đọc đúng — hành vi cũ phải giữ), G5g / G5h / G5i (logo: quản lý CÓ manage_settings 200, nhân viên được tick
@@ -111,3 +111,12 @@ thu_TOPPING1 — 104 đạt · 1 hỏng: ✗ T48c K5 quản lý có sua_mon_gia 
   python3 viec/QUYEN-RA-1/dot_bien.py → ĐỘT BIẾN QUYEN-RA-1: 44/44 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng thu_QUYENRA1 69 · 0; a8 ĐẠT)
   3 đột biến mới: VS-MO-TA-CAI-DAT (T1j) · VS-MO-TA-MON (T1k) · BV-NHOM-LOI (V8c).
   Cây hiện tại: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1; --day-du PASS 179 · FAIL 0 · CẢNH BÁO 1 (lần chạy đầu chung đợt với bài trên cây gốc: FAIL 1 ở thu_VOUCHER2 A4 — ca gõ ô rồi chờ 10 ms bấm Lưu, lưu giá trị cũ khi máy nặng; chạy riêng 3/3 lần 146 · 0; chạy lại --day-du MỘT MÌNH: xanh); thu_QUYENRA1 69 đạt · 0 hỏng.
+
+── Vòng sửa 4 (chat soát thay, sau soát lần 3): bài thu_QUYENRA1 thêm T1l · T1m · T1n · T1o · V5c · V8d · V9; T3b chốt Settings.jsx manage_settings 3 → 5.
+  Trên code TRƯỚC vòng 4 (python3 viec/QUYEN-RA-1/dot_bien.py --cay-goc 4e6dcbaf --bai cong_cu/thu_QUYENRA1.js --het): thoát 1 · 68 đạt · 8 hỏng —
+    ✗ T1l · ✗ T1m · ✗ T1n · ✗ T1o · ✗ T3b (Settings.jsx manage_settings 3 ≠ chốt 5) · ✗ V5c · ✗ V9 · ✗ V8d.
+  Trên cây gốc 3848f804^: --cay-goc --het in tối đa 60 dòng và gốc có ĐÚNG 60 dòng ✗ → dòng TỔNG bị cắt; lấy TỔNG bằng
+    node cong_cu/thu_QUYENRA1.js --goc <nháp>/goc (bản sao gốc 3848f804^) → TỔNG: 12 đạt · 60 hỏng (72 ca); có ✗ T1l · T1m · T1n · T1o · V5c · V9 · V8d.
+  python3 viec/QUYEN-RA-1/dot_bien.py → ĐỘT BIẾN QUYEN-RA-1: 51/51 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng thu_QUYENRA1 76 · 0; a8 ĐẠT).
+  7 đột biến mới: VS-MO-TA-HANG (T1l) · VS-MO-TA-LECH (T1m) · VS-MO-TA-NAP (T1n) · VS-MO-TA-KM (T1o) · BV-COT-LOI (V8d) · BV-MAU-LOI (V9) · BV-LUU-LOI (V5c).
+  Cây hiện tại: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1; --day-du (chạy một mình) PASS 179 · FAIL 0 · CẢNH BÁO 1; thu_QUYENRA1 76 đạt · 0 hỏng.
