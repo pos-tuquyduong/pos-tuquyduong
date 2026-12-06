@@ -1,6 +1,6 @@
-# Thư POS → App KH: ghi lại khách đồng ý Chính sách riêng tư (DONG-Y-1, hợp đồng v27 TẠM — chat đánh lại số khi gộp)
+# Thư POS → App KH: ghi lại khách đồng ý Chính sách riêng tư (DONG-Y-1, hợp đồng v37 TẠM (viết v27, ghép main v36 → v37) — chat đánh lại số khi gộp)
 
-Chủ quán chuyển giúp thư này sang chat App KH (và App iPhone). Chi tiết kỹ thuật: `HOP_DONG_API_KH.md`, mục "Ghi chú v27".
+Chủ quán chuyển giúp thư này sang chat App KH (và App iPhone). Chi tiết kỹ thuật: `HOP_DONG_API_KH.md`, mục "Ghi chú v37".
 Nhánh riêng — POS gộp tối CN 06.12, SAU khi App báo "App đã gộp" và sau XOA-TK-1 → THONG-BAO-1 → WALLET-1.
 
 ## Việc này là gì

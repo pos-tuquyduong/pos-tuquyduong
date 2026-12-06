@@ -38,11 +38,8 @@ const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bậ
 const { lichSuVi } = require('../../utils/lichSuVi');
 const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
-<<<<<<< HEAD
-const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
-=======
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
->>>>>>> origin/main
+const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -114,11 +111,8 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
     const b = req.body || {};
     const sdt = chuanSdt(b.sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
-<<<<<<< HEAD
-    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, dongY: b.dong_y_chinh_sach });
-=======
-    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, maGioiThieu: b.ma_gioi_thieu });   // v36: mã sai → bỏ qua
->>>>>>> origin/main
+    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, maGioiThieu: b.ma_gioi_thieu,   // v36: mã sai → bỏ qua
+      dongY: b.dong_y_chinh_sach });   // DONG-Y-1
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
     res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
@@ -258,13 +252,9 @@ router.get('/toi', async (req, res) => {
     }
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
-<<<<<<< HEAD
-    res.json({ success: true, khach: { ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), co_mat_khau: coMatKhau(req.khach), co_pin: laBam(req.khach.pin_code),
-      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) } });   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
-=======
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
-      co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone) }, phone) });   // v36 GIOI-THIEU-1
->>>>>>> origin/main
+      co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone),   // v36 GIOI-THIEU-1
+      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) }, phone) });   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }
