@@ -12,24 +12,23 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { boDau, hienLuong, choTaoNL } from './chung';
+import { boDau, hienLuong, choTaoNL, docDong, coLoiCongThuc } from './chung';
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2 B3: "0,5" = 0,5 g; "1kg" = 1.000 g
-import { docSoLuong, ghiChuSo } from '../../utils/soLuong.js';
+import { ghiChuSo } from '../../utils/soLuong.js';
 
 const CHO_TINH_MS = 400;   // ngừng gõ bấy lâu mới hỏi máy chủ
 const SO_GOI_Y = 8;
 const CHIP_TAO = ['g', 'ml', 'cái'];
 
-/** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
-const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
 /** Dòng đang sửa → dòng gửi máy chủ (lượng theo đơn vị LƯU). Dùng cho cả Lưu và Tính. Dòng gõ sai → coLoiCongThuc (màn món chặn Lưu). */
 export const dongGui = (dong, nlTheo) => dong.flatMap((d) => { const luong = d.id ? docDong(d, nlTheo).so_luu : null;
   return luong > 0 ? [d.loai === 'nl' ? { nguyen_lieu_id: Number(d.id), luong } : { thanh_phan_id: Number(d.id), luong }] : []; });
-export const coLoiCongThuc = (dong, nlTheo) => dong.some((d) => !!docDong(d, nlTheo).loi);
+export { coLoiCongThuc };   // định nghĩa ở chung.js (ghép KHO-TOPPING-HIEN-1: SanPham lấy từ chung — bài thử giả KhoiCongThuc không cần biết)
 
-export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo, chiTiet = true, taiNL }) {
+export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, monDaXoa = [], spId, banTheo, chiTiet = true, taiNL }) {
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const monTheo = useMemo(() => new Map(dsMon.map((p) => [p.id, p])), [dsMon]);
+  const daXoaTheo = useMemo(() => new Map(monDaXoa.map((p) => [p.id, p.name])), [monDaXoa]);   // XOA-MON-1: CHỈ tra tên thành phần đã xoá — ô gõ thêm vẫn lấy dsMon
   const [tim, setTim] = useState(null);   // null = đóng ô gõ tên
   const [soPhan, setSoPhan] = useState(1);
   const [tinh, setTinh] = useState({ ds: [], loi: '' });
@@ -82,7 +81,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
         const n = d.loai === 'nl' ? nlTheo.get(Number(d.id)) : monTheo.get(Number(d.id));
         return (
           <div key={`${d.loai}:${d.id}`} className="kho-dong">
-            <span style={{ flex: 1, minWidth: 0 }}>{d.loai === 'nl' ? n?.ten : n?.name}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{d.loai === 'nl' ? n?.ten : n?.name ?? (daXoaTheo.has(Number(d.id)) ? `${daXoaTheo.get(Number(d.id))} (đã xoá)` : '')}</span>
             <OSoLuong className="input kho-o-so" aria-label={`Lượng ${d.loai === 'nl' ? n?.ten : n?.name}`} disabled={!chuQuan} nl={d.loai === 'nl' ? n || {} : {}} xemTruoc={d.loai === 'nl'}
               value={d.so} onChange={(v) => doiDong(i, { so: v })} />
             <span className="kho-nho" style={{ minWidth: '2.5rem' }}>{d.loai === 'nl' ? (n?.don_vi_hien || n?.don_vi_luu || '') : (n?.unit || 'phần')}</span>

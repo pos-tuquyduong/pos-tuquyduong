@@ -11,7 +11,7 @@ const { soHoaDonKeTiep, ghiLogHoaDon, demLanIn } = require('./soHoaDonIn');
 
 const LOAI = ['bill', 'tem', 'pha_che'];
 const MAY_CUA = { bill: 'bill', tem: 'tem', pha_che: 'pc' };   // loại tờ → máy in (chế độ 3 máy: phiếu pha chế ra máy bill thứ hai ở chỗ pha)
-const CHE_DO = [2, 3];                    // 2 máy: bill + tem · 3 máy: thêm máy phiếu pha chế
+const CHE_DO = [2, 3];                    // 2 máy: bill + tem, phiếu pha chế ra máy bill · 3 máy: phiếu pha chế ra máy riêng ('pc')
 const TRAM_TAT_GIAY = 30;                 // trạm im quá chừng này → "Trạm in đang tắt" (trạm báo mỗi NHIP_BAO_GIAY)
 const NHIP_BAO_GIAY = 5;                  // trạm hỏi việc + báo trạng thái máy theo nhịp này (A3: ≤ 15 s)
 const DANG_IN_TOI_DA_GIAY = 120;          // lệnh đã nhận mà trạm không báo kết quả → lỗi (có thể đã ra nửa tờ — không tự in lại)
@@ -33,8 +33,8 @@ async function docTram() {
     bao_luc: r?.bao_luc || null, tam_dung_app: so(r?.tam_dung_app) === 1 };
 }
 const tramSong = (t) => !!t.bao_luc && t.bao_luc > truGiay(TRAM_TAT_GIAY);
-/** Loại tờ được in qua trạm theo chế độ máy: 2 máy không có máy phiếu pha chế. */
-const loaiCuaCheDo = (cheDo) => (cheDo === 3 ? LOAI : ['bill', 'tem']);
+/** MỘT chỗ quyết định "loại tờ → máy" theo chế độ: 3 máy = máy riêng; 2 máy = phiếu pha chế ra máy BILL (liên cắt rời). Mọi chế độ đều in đủ ba loại tờ. */
+const mayCuaTo = (loai, cheDo) => (loai === 'pha_che' && cheDo !== 3 ? 'bill' : MAY_CUA[loai]);
 
 /** Thêm lệnh in cho MỘT tờ. lan = lớn nhất của cùng tờ + 1; lan > 1 luôn là in lại. UNIQUE → hai lượt đua chỉ một lượt ghi được. */
 async function themMot(orderId, { loai, toSo = 0, soLien = 1, inLai = false, nguon, nguoi, soLanIn = null }) {
@@ -55,7 +55,6 @@ async function quayGuiIn(orderId, { loai, soLien, tem, inLai }, nguoi) {
   if (!o) return { loi: [404, 'KHONG_THAY_DON', 'Không tìm thấy đơn hàng'] };
   const chon = Array.isArray(loai) ? [...new Set(loai)] : [];
   if (!chon.length || chon.some((l) => !LOAI.includes(l))) return { loi: [400, 'LOAI_TO_SAI', 'Chọn ít nhất một tờ: bill, tem hoặc phiếu pha chế'] };
-  if (chon.some((l) => !loaiCuaCheDo(t.che_do).includes(l))) return { loi: [400, 'KHONG_CO_MAY_PHA_CHE', 'Trạm in đang ở chế độ 2 máy — phiếu pha chế chưa có máy in'] };
   const lien = soLien === undefined ? 1 : Number(soLien);
   if (!Number.isInteger(lien) || lien < 1 || lien > SO_LIEN_TOI_DA) return { loi: [400, 'SO_LIEN_SAI', `Số liên bill từ 1 đến ${SO_LIEN_TOI_DA}`] };
   const soLy = so((await queryOne('SELECT COALESCE(SUM(quantity), 0) AS n FROM pos_order_items WHERE order_id = ? AND dong_cha_id IS NULL', [orderId]))?.n);
@@ -82,7 +81,7 @@ async function themDonApp(t) {
   for (const r of await query("SELECT key, value FROM pos_settings WHERE key IN ('invoice_print_set', 'invoice_so_to')")) st[r.key] = r.value;
   const boIn = docJson(st.invoice_print_set, {});
   const bat = (l) => (boIn[l]?.bat === undefined ? true : !!boIn[l].bat);   // cùng mặc định với client/src/utils/inPhieu.js docBoIn
-  const loaiIn = loaiCuaCheDo(t.che_do).filter(bat);
+  const loaiIn = LOAI.filter(bat);
   if (!loaiIn.length) { await run('UPDATE pos_tram_in SET bat_tu = ? WHERE id = 1', [getNow()]); return; }
   const ds = await query(`SELECT o.id FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
     WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND ${DON_CON} AND NOT EXISTS (SELECT 1 FROM pos_lenh_in l WHERE l.order_id = o.id)
@@ -134,7 +133,7 @@ async function tramNhan(may) {
   await donHang();
   await themDonApp(t);
   const cauHinh = { che_do: t.che_do, ip: t.ip, nhip_giay: NHIP_BAO_GIAY };
-  const loaiSan = loaiCuaCheDo(t.che_do).filter((l) => trang[MAY_CUA[l]] === 'san_sang');
+  const loaiSan = LOAI.filter((l) => trang[mayCuaTo(l, t.che_do)] === 'san_sang');
   for (let lan = 0; lan < 3 && loaiSan.length; lan++) {
     const l = await queryOne(`SELECT l.* FROM pos_lenh_in l WHERE l.trang_thai = 'cho' AND l.loai IN (${loaiSan.map(() => '?').join(',')})
         AND (? = 0 OR l.nguon <> 'app')
@@ -143,7 +142,7 @@ async function tramNhan(may) {
     if (!l) break;
     if ((await run("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = ? WHERE id = ? AND trang_thai = 'cho'", [getNow(), l.id])).changes !== 1) continue;
     const du = await duLieuVe(l.order_id);
-    return { cau_hinh: cauHinh, lenh: { id: l.id, loai: l.loai, may: MAY_CUA[l.loai], to_so: so(l.to_so), so_lien: so(l.so_lien), lan: so(l.lan),
+    return { cau_hinh: cauHinh, lenh: { id: l.id, loai: l.loai, may: mayCuaTo(l.loai, t.che_do), to_so: so(l.to_so), so_lien: so(l.so_lien), lan: so(l.lan),
       in_lai: so(l.in_lai) === 1, so_lan_in: l.so_lan_in === null || l.so_lan_in === undefined ? null : so(l.so_lan_in), du_lieu: du } };
   }
   return { cau_hinh: cauHinh, lenh: null };
@@ -218,10 +217,10 @@ async function tomTat() {
   if (song) {
     const choTheoLoai = await query(`SELECT loai, COUNT(*) AS n FROM pos_lenh_in WHERE trang_thai = 'cho' AND (? = 0 OR nguon <> 'app') GROUP BY loai`,
       [t.tam_dung_app ? 1 : 0]);
-    for (const l of loaiCuaCheDo(t.che_do)) {
-      const n = so(choTheoLoai.find((r) => r.loai === l)?.n);
-      const tt = t.may[MAY_CUA[l]] || 'mat_ket_noi';
-      if (n > 0 && tt !== 'san_sang') may_chan.push({ may: MAY_CUA[l], tt, so: n });
+    for (const may of Object.values(MAY_CUA)) {   // gộp theo MÁY: bill + phiếu pha chế cùng chờ máy bill (2 máy) = một mục
+      const n = choTheoLoai.filter((r) => mayCuaTo(r.loai, t.che_do) === may).reduce((tong, r) => tong + so(r.n), 0);
+      const tt = t.may[may] || 'mat_ket_noi';
+      if (n > 0 && tt !== 'san_sang') may_chan.push({ may, tt, so: n });
     }
   }
   return { bat: true, tram_song: song, bao_luc: t.bao_luc, may: t.may, che_do: t.che_do, tam_dung_app: t.tam_dung_app, ...soDem, may_chan };
@@ -242,4 +241,4 @@ async function danhSach() {
 }
 
 module.exports = { LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
-  docTram, loaiCuaCheDo, luuCauHinh, quayGuiIn, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach };
+  docTram, mayCuaTo, luuCauHinh, quayGuiIn, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach };

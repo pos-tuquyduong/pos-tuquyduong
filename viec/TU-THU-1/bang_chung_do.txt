@@ -1,0 +1,75 @@
+TU-THU-1 — bằng chứng bài thử ĐỎ trên code gốc, XANH trên code mới (04.12.2026)
+
+Gốc = 8b78633f (commit PHIEU: TU-THU-1), chép bằng `git archive 8b78633f | tar -x` vào thư mục nháp, chép thêm bài thử của HEAD vào
+cong_cu/tu_thu/thu_tu_thu.js của cây gốc, nối node_modules (symlink), chạy `node cong_cu/tu_thu/thu_tu_thu.js` ở gốc cây đó.
+
+════════ cong_cu/tu_thu/thu_tu_thu.js (bài mới — khung bộ tự thử, không trình duyệt) — chạy lại sau vòng sửa 1 ════════
+Trên GỐC:  0 đạt · 10 hỏng
+  ✗ G1 gia_lap: main({ thuMuc }) dựng máy trên kho TẠM đó, trả ĐÚNG { goc, ctx, db }; máy trả lời, có dữ liệu mẫu — gia_lap không xuất main
+  ✗ N1 khoá mạng laNoiBo: … — Cannot find module '…/cong_cu/tu_thu/chay.js'
+  ✗ N2 sau khi nạp bộ tự thử: fetch ra ngoài bị TỪ CHỐI (không mở kết nối); fetch 127.0.0.1 vẫn chạy — fetch ra ngoài không bị khoá: fetch failed
+  ✗ N3 đường song song của fetch: https.get / dns theo tên máy ngoài bị TỪ CHỐI; localhost vẫn phân giải — https.get ra ngoài không bị khoá: getaddrinfo ENOTFOUND ahamove-tu-thu.invalid
+  ✗ A1 Ahamove giả: xoá MỌI biến cổng thật + khoá App KH … — Cannot find module '…/cong_cu/tu_thu/ahamove_gia.js'
+  ✗ A2 Ahamove giả trả đúng dạng: … — Cannot read properties of undefined (reading 'goc')
+  ✗ B1 ngân hàng giả: … kiemBao CHẤP NHẬN; sửa một chữ của thân → kiemBao TỪ CHỐI — Cannot find module '…/cong_cu/tu_thu/ngan_hang_gia.js'
+  ✗ R1 báo cáo: … — Cannot find module '…/cong_cu/tu_thu/bao_cao.js'
+  ✗ R2 thư mục báo cáo --ra: có file lạ → TỪ CHỐI, file còn nguyên; … — Cannot find module '…/cong_cu/tu_thu/chay.js'
+  ✗ K1 kịch bản: … — ENOENT: no such file or directory, scandir '…/cong_cu/tu_thu/kich_ban'
+  (N2 / N3 trên gốc gọi tên miền .invalid — không phân giải, không chạm dịch vụ thật nào)
+Trên HEAD: 10 đạt · 0 hỏng
+Đỏ trên gốc phần lớn vì file chưa có → mỗi ca còn được khoá bằng ĐỘT BIẾN riêng trên code mới (viec/TU-THU-1/dot_bien.py, dưới).
+
+════════ viec/TU-THU-1/dot_bien.py (A7 + an toàn trình duyệt + khung + phép MT_SACH + bộ công cụ) — `python3 viec/TU-THU-1/dot_bien.py` (sau vòng sửa 4) ════════
+ĐỐI CHỨNG (bản chưa đột biến): XANH · bo: Tự thử: ĐẠT 75 / 75 bước · khung: 10 đạt · 0 hỏng · mt: 11 đạt · 0 hỏng
+BẮT   BV-nut-da-nhan-tien — ✗ 02_ban_hang_tien_mat [may_tinh] · Đã nhận tiền → màn kết thúc, đơn ghi đúng ở máy chủ — locator.waitFor: Timeout 10000ms exceeded.
+BẮT   VS-bo-qua-tien-ve — ✗ 04_ban_hang_ck_ma_hang [may_tinh] · khách chuyển khoản (ngân hàng giả báo tiền về) → màn tự sang Đã thanh toán; đơn CK 27.000đ ghi mã — locator.waitFor: Timeo
+BẮT   BV-trinh-duyet-proxy — ✗ 00_chan_mang [may_tinh] · trang KHÔNG route() mở tên máy ngoài → hỏng ở proxy chết (không ra ngoài); máy tự thử 127.0.0.1 vẫn mở — trình duyệt không đi qua pr
+BẮT   VS-noi-bo-tien-to — ✗ N1 khoá mạng laNoiBo: 127.0.0.1 / localhost qua; Ahamove, SePay, tên miền quán, "127.0.0.1.<lạ>", chuỗi rác bị chặn — http://127.0.0.1.lam-gia.com/: mong fals
+BẮT   BV-khoa-fetch — ✗ N2 sau khi nạp bộ tự thử: fetch ra ngoài bị TỪ CHỐI (không mở kết nối); fetch 127.0.0.1 vẫn chạy — fetch ra ngoài không bị khoá: fetch failed
+BẮT   BV-khoa-dns — ✗ N3 đường song song của fetch: https.get / dns theo tên máy ngoài bị TỪ CHỐI; localhost vẫn phân giải — https.get ra ngoài không bị khoá: getaddrinfo ENOTFOUND
+BẮT   VS-xoa-bien-sot-kh — ✗ A1 Ahamove giả: xoá MỌI biến cổng thật + khoá App KH (AHAMOVE_ / SEPAY_ / TINGEE_ / PAYOS_ / CONG_QR / GUI_MA_KHACH / KH_JWT_ / KH_HOST) rồi trỏ Ahamove về 12
+BẮT   VS-xoa-bien-sot-sepay — ✗ A1 Ahamove giả: xoá MỌI biến cổng thật + khoá App KH (AHAMOVE_ / SEPAY_ / TINGEE_ / PAYOS_ / CONG_QR / GUI_MA_KHACH / KH_JWT_ / KH_HOST) rồi trỏ Ahamove về 12
+BẮT   VS-ky-thieu-gio — ✗ B1 ngân hàng giả: tin báo tiền về có chữ ký mà server/utils/sepay.js kiemBao CHẤP NHẬN; sửa một chữ của thân → kiemBao TỪ CHỐI — kiemBao thân gốc: mong true, 
+BẮT   BV-thoat-html-ly-do — ✗ R1 báo cáo: dòng "ĐẠT 1 / 2 bước", bước hỏng tô đỏ + lý do (đã thoát HTML), tiêu đề đỏ; đủ bước thì tiêu đề xanh — bước hỏng không tô đỏ / lý do không thoát H
+BẮT   VS-main-thieu-db — ✗ G1 gia_lap: main({ thuMuc }) dựng máy trên kho TẠM đó, trả ĐÚNG { goc, ctx, db }; máy trả lời, có dữ liệu mẫu — Cannot read properties of undefined (reading '
+BẮT   BV-ra-xoa-thang — ✗ R2 thư mục báo cáo --ra: có file lạ → TỪ CHỐI, file còn nguyên; chưa có / rỗng → tạo; báo cáo cũ (có dấu) → dọn sạch rồi tạo lại — không từ chối thư mục có fi
+BẮT   VS-khong-do-chi-thong-bao — ✗ 00_chan_mang [may_tinh] · phép "không đỏ" của mỗi bước: thấy lỗi Kho / Bán hàng / Màn khách đang hiện; ô lỗi rỗng hoặc ẩn thì không tính — khongDo không thấy 
+BẮT   BV-buoc-bo-khongDo — ✗ 00_chan_mang [may_tinh] · bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua;
+BẮT   VS-buoc-bo-qua-choDo — ✗ 00_chan_mang [may_tinh] · bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua;
+BẮT   BV-cho-so-luon-qua — ✗ 00_chan_mang [may_tinh] · bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua;
+BẮT   VS-cho-so-chuoi-con — ✗ 00_chan_mang [may_tinh] · bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; khai choDo → qua; choSo "127.000đ" ≠ 27.000 → hỏng, = 127.000 → qua;
+BẮT   BV-mt-bo-phep — ✗ M2 gọi thẳng chayBaiThat('<bài nạp gia_lap>') không MT_SACH → THIẾU — mong ["cong_cu/x/nap_gl.js"], thật []
+BẮT   VS-mt-chi-goi-thang — ✗ M3 bài nạp gia_lap trong MẢNG của vòng for → THIẾU (đường gọi phổ biến nhất của bộ kiểm) — mong ["cong_cu/x/nap_gl.js"], thật []
+BẮT   VS-mt-chi-gia-lap — ✗ M4 bài nạp tu_thu/chay (gián tiếp gia_lap) với env khác MT_SACH → THIẾU — mong ["cong_cu/x/nap_tt.js"], thật []
+BẮT   VS-mt-chu-thich-goi-gia — ✗ M10 nguồn THẬT: không chú thích / chuỗi nào viết chữ gọi chạy bài (C3f của thu_gia_lap đọc như lời gọi thật) — mong [], thật ["dòng 999"]
+BẮT   VS-mt-quet-ca-file — ✗ M7 K5: phép tĩnh đọc file bài nạp gia_lap (dòng KHÔNG gọi chạy bài) → không chặn — mong [], thật ["cong_cu/x/nap_gl.js","cong_cu/x/nap_tt.js"]
+BẮT   VS-mt-chi-nhay-don — ✗ M8 nháy KÉP / huyền không MT_SACH → THIẾU — mong ["cong_cu/x/nap_gl.js","cong_cu/x/nap_tt.js"], thật []
+BẮT   VS-mt-bo-viec — ✗ M9 bài dưới viec/ nạp gia_lap không MT_SACH → THIẾU — mong ["viec/x/nap.js"], thật []
+BẮT   VS-mt-require-trong-chuoi — ✗ M1 nguồn THẬT của kiem_tra_truoc_khi_giao.js, kho thật → không thiếu chỗ nào — mong [], thật ["viec/TU-THU-1/thu_khoa_mt.js"]
+BẮT   VS-so-tien-bo-dau — ✗ 00_chan_mang [may_tinh] · bộ công cụ: bước kết thúc khi màn còn lỗi đỏ → t.buoc ghi HỎNG; … soTien giữ dấu "−", ô trống = NaN
+      (lần chạy cả bộ: bài ĐỎ đúng bước này nhưng mẫu dò trong dot_bien.py thừa dấu \ → xếp LẠC; sửa mẫu, chạy lại RIÊNG tên này: đối chứng XANH · BẮT 1)
+TỔNG 26 đột biến · BẮT 26 · SỐNG 0 · HỎNG 0 · LẠC 0
+
+Đo thêm (không phải bài thử): máy này có proxy — trình duyệt chỉ có luật phân giải tên `--host-resolver-rules` vẫn mở được
+https://fonts.googleapis.com/ ("ĐI QUA"); với proxy chết 127.0.0.1:9 → net::ERR_PROXY_CONNECTION_FAILED. Vì vậy chay.js dùng proxy chết.
+
+════════ viec/TU-THU-1/thu_khoa_mt.js (phép MT_SACH của kiem_tra_truoc_khi_giao.js, hàm thật cắt giữa hai mốc) — sau vòng sửa 4 ════════
+Trên GỐC (chép bài HEAD vào cây gốc, chạy ở gốc cây): 1 đạt · 10 hỏng — M1–M9, M11 ✗ "(không cắt được hàm thieuMtSach giữa hai mốc)";
+  M10 ✓ (gốc chưa có chú thích hỏng — đúng). Bằng chứng ĐỎ của M10 = bản vòng 2 (771d24d2) dưới + đột biến VS-mt-chu-thich-goi-gia BẮT.
+Trên HEAD: 11 đạt · 0 hỏng (M1–M11). Logic vòng 1 = VS-mt-chi-goi-thang → ✗ M3; logic vòng 2 (quét cả file) = VS-mt-quet-ca-file → ✗ M7.
+
+════════ lỗi C3f (soát vòng 3) — `node kiem_tra_truoc_khi_giao.js --day-du` ════════
+Trên 771d24d2 (vòng sửa 2, CHƯA vá):
+  ✗ bài chạy thật cong_cu/thu_gia_lap.js xanh (74.9 s)  → ✗ C3f bộ kiểm: CHỈ giả lập + thu_gia_lap + thu_cong bật cờ (chữ true viết thẳng), mặc định canhGan = false, ngưỡng đúng han * 0.8  — bật: 'cong_cu/gia_lap/chay.js' 'cong_cu/thu_gia_lap.js' 'tu_chay/thu_cong.js' · 88 lời gọi · cờ không phải chữ true/false: ? · chữ han * 0.8: 1 lần
+  ĐẾM (không đoán):  PASS 165  ·  FAIL 1  ·  CẢNH BÁO 1
+Sau vá: `node cong_cu/thu_gia_lap.js` → ✓ C3f … · 179 đạt · 0 hỏng.  --day-du: (xem dòng KẾT QUẢ --day-du dưới)
+
+npm test (sau vòng sửa 4): ✓ thu_tu_thu.js xanh · ✓ viec/TU-THU-1/thu_khoa_mt.js xanh · ✓ bài nạp gia_lap/chay.js chạy với môi trường sạch MT_SACH · PASS 163 · FAIL 0 · CẢNH BÁO 1
+
+════════ A5 — bộ tự thử bằng trình duyệt, 3 lần liền trên HEAD (máy Claude Code, sau vòng sửa 4) ════════
+lần 1: Tự thử: ĐẠT 75 / 75 bước · 65 s · ĐẠT
+lần 2: Tự thử: ĐẠT 75 / 75 bước · 67 s · ĐẠT
+lần 3: Tự thử: ĐẠT 75 / 75 bước · 68 s · ĐẠT
+
+SỐ CA cong_cu/tu_thu/thu_tu_thu.js: 10
+SỐ CA viec/TU-THU-1/thu_khoa_mt.js: 11

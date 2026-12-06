@@ -19,7 +19,8 @@ import { dungBoIn, docBoIn } from '../../utils/inPhieu';
 import { danhSachTo, soLanInLai } from '../../utils/hoaDon';
 import { hoaDonCuaLenh } from '../../utils/tramIn';
 
-const CHAM = { bill: 576, phieu80: 576, phieu58: 384, temRong: 320, temCao: 240 };   // 203 dpi: giấy 80 mm in được 72 mm = 576 chấm; tem 40×30 mm
+const CHAM = { bill: 576, phieu80: 576, phieu58: 384 };   // 203 dpi: giấy 80 mm in được 72 mm = 576 chấm
+const CHAM_MOI_MM = 8;             // 203 dpi ≈ 8 chấm / mm: tem = khổ cài (Cài đặt hoá đơn) × 8 — tram_in/may_in.js suy lại SIZE từ số chấm này
 const NGUONG_DEN = 160;            // độ sáng < ngưỡng → chấm đen
 const RONG_KHUNG = 420;            // khung vẽ (px) đủ rộng cho bill 80 mm
 
@@ -54,14 +55,17 @@ export function dungTaiLieu(lenh) {
     viec.trang = viec.trang.filter((_, i) => (i % motBan) + 1 === lenh.to_so);
   }
   const than = html(<VungTrang viec={viec} cha={() => {}} />);
-  if (lenh.loai === 'tem') return { taiLieu: taiLieuIn(`Tem ${ma}`, than, '40x30'), chon: '.trang', rong: CHAM.temRong, cao: CHAM.temCao };
+  if (lenh.loai === 'tem') {
+    const khoTem = docBoIn(st).tem;   // khổ cài đặt đi cùng lệnh (du_lieu.settings) — cùng số với đường in qua trình duyệt
+    return { taiLieu: taiLieuIn(`Tem ${ma}`, than, viec.kho), chon: '.trang', rong: khoTem.rong * CHAM_MOI_MM, cao: khoTem.cao * CHAM_MOI_MM, khe: khoTem.khe };
+  }
   return { taiLieu: taiLieuIn(`Phiếu pha chế ${ma}`, than, viec.kho), chon: '.trang', rong: viec.kho === '58mm' ? CHAM.phieu58 : CHAM.phieu80, cao: null };
 }
 
 /** Ghi tài liệu vào khung cùng nguồn, chờ ảnh, trả vùng từng tờ (toạ độ trên trang chính). */
 async function ve(lenh) {
   document.querySelectorAll('iframe.ve').forEach((f) => f.remove());
-  const { taiLieu, chon, rong, cao } = dungTaiLieu(lenh);
+  const { taiLieu, chon, rong, cao, khe } = dungTaiLieu(lenh);
   const f = document.createElement('iframe');
   f.className = 've';
   f.style.cssText = `position:absolute;left:0;top:0;width:${RONG_KHUNG}px;height:20000px;border:0;background:#fff`;
@@ -74,7 +78,7 @@ async function ve(lenh) {
   if (w.document.fonts?.ready) await w.document.fonts.ready;
   return Array.from(w.document.querySelectorAll(chon)).map((el) => {
     const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top, w: r.width, h: r.height, rong, cao };
+    return { x: r.left, y: r.top, w: r.width, h: r.height, rong, cao, khe };
   });
 }
 

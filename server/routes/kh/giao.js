@@ -57,7 +57,8 @@ async function baoPhi(req, res) {
     const kq = await gh.taoBaoPhi({ dia_chi: b.dia_chi, ma_goi_y: b.ma_goi_y }, `app_kh:${req.khach.id}`, { khachId: req.khach.id });
     if (kq.loi) return traLoi(res, kq, 'bao_phi', req.khach.id);
     res.json({ success: true, ma_bao_phi: kq.ma_bao_phi, phi: kq.phi, km: kq.km, het_han: kq.het_han, dia_chi: kq.dia_chi,
-      dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan, toa_do: kq.toa_do });
+      dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan, toa_do: kq.toa_do,
+      giam_ma_ahamove: kq.giam_aha });   // GIAO-MA-1 (hợp đồng v33): số đồng | null — số GIẢM NẾU đơn đủ ngưỡng (báo phí chưa biết giỏ); không bao giờ trả mã
   } catch (err) {
     loiMayChu(res, err, 'kh giao bao-phi');
   }

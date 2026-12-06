@@ -19,11 +19,12 @@ export default function CaiDatManKhach() {
   const [trang, setTrang] = useState(MAC_DINH);
   const [diaChi, setDiaChi] = useState('');
   const [hienTen, setHienTen] = useState(false);
+  const [choChon, setChoChon] = useState(true);   // QUET-2: cho khách tự chọn voucher trên màn khách (thiếu dòng = bật)
   const [may, setMay] = useState([]);
   const [taiLoi, setTaiLoi] = useState(false);   // chưa nạp được cài đặt → KHÔNG cho Lưu (Lưu ghi đè cả danh sách)
   const [dangLuu, setDangLuu] = useState(false);
   const [loiO, setLoiO] = useState({});   // tai / giay{i} / diaChi / luu / may → câu lỗi hiện dưới chỗ đó
-  const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen });
+  const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen, choChon });
 
   const tai = async () => {
     try {
@@ -32,8 +33,9 @@ export default function CaiDatManKhach() {
       const trangMoi = Array.isArray(ds) ? ds : MAC_DINH;
       const diaChiMoi = s.man_khach_dia_chi_app || '';
       const hienTenMoi = s.man_khach_hien_ten === '1';
-      setTrang(trangMoi); setDiaChi(diaChiMoi); setHienTen(hienTenMoi);
-      chup({ trang: trangMoi, diaChi: diaChiMoi, hienTen: hienTenMoi });
+      const choChonMoi = s.man_khach_chon_voucher !== '0';
+      setTrang(trangMoi); setDiaChi(diaChiMoi); setHienTen(hienTenMoi); setChoChon(choChonMoi);
+      chup({ trang: trangMoi, diaChi: diaChiMoi, hienTen: hienTenMoi, choChon: choChonMoi });
       setTaiLoi(false); setLoiO({});
     } catch (e) { setTaiLoi(true); setLoiO({ tai: lyDoLoi(e) }); baoLoiTu('tải cài đặt màn khách', e); }
     try { setMay((await manKhachApi.danhSachMay()).may || []); } catch (e) { setLoiO((l) => ({ ...l, may: lyDoLoi(e) })); baoLoiTu('tải danh sách màn đã ghép', e); }
@@ -52,7 +54,7 @@ export default function CaiDatManKhach() {
     setDangLuu(true);
     try {
       const sach = trang.map((t) => ({ loai: t.loai, bat: !!t.bat, giay: Number(t.giay), ...(t.tieu_de ? { tieu_de: t.tieu_de } : {}), ...(t.noi_dung ? { noi_dung: t.noi_dung } : {}) }));
-      await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(sach), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0' } });
+      await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(sach), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0' } });
       baoXong(`Đã lưu màn khách (${trang.filter((t) => t.bat).length} trang đang bật) — màn khách cập nhật trong khoảng một phút`);
       await tai();
     } catch (e) { setLoiO({ luu: lyDoLoi(e) }); baoLoiTu('lưu màn khách', e); }
@@ -107,6 +109,10 @@ export default function CaiDatManKhach() {
       <label style={{ ...hang, fontWeight: 500 }}>
         <input type="checkbox" checked={hienTen} onChange={(e) => setHienTen(e.target.checked)} />
         Hiện tên khách trên màn khách lúc thu (chỉ khi nhân viên đã chọn khách; không bao giờ hiện số điện thoại, số dư, điểm)
+      </label>
+      <label style={{ ...hang, fontWeight: 500 }}>
+        <input type="checkbox" checked={choChon} onChange={(e) => setChoChon(e.target.checked)} />
+        Cho khách tự chọn voucher trên màn khách (tắt: màn khách chỉ hiện voucher nhân viên đã áp)
       </label>
       <div style={{ marginTop: '0.5rem' }}>
         <button className="btn btn-primary" onClick={luu} disabled={dangLuu || taiLoi}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>

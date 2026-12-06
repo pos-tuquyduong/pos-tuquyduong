@@ -53,7 +53,7 @@ DOT_BIEN = [
   ('BV-KHOA-KIEM-KE', [(KK, "|| soLoi > 0 ||", "||", 1)], r'✗ B3f-1 '),
   ('BV-DINH-MUC', [(DM, "so_luong: docPhan(nhap[m.san_pham_id][t]).so }", "so_luong: Number(nhap[m.san_pham_id][t]) }", 1)], r'✗ B3h '),
   ('BV-KHOA-DINH-MUC', [(DM, "disabled={dang || O.some((t) => !!docPhan(nhap[m.san_pham_id]?.[t]).loi)}", "disabled={dang}", 1)], r'✗ B3h-2 '),
-  ('BV-LOI-CONG-THUC', [(KC, "export const coLoiCongThuc = (dong, nlTheo) => dong.some(", "export const coLoiCongThuc = (dong, nlTheo) => false && dong.some(", 1)], r'✗ B3c-2 '),
+  ('BV-LOI-CONG-THUC', [('client/src/pages/Kho/chung.js', "export const coLoiCongThuc = (dong, nlTheo) => dong.some(", "export const coLoiCongThuc = (dong, nlTheo) => false && dong.some(", 1)], r'✗ B3c-2 '),
   # ── A · máy chủ ──
   ('BV-TAO-CHIP', [(GN, "nha_cung_cap_id: b.nha_cung_cap_id, ...dv }", "nha_cung_cap_id: b.nha_cung_cap_id }", 1)], r'✗ A3c '),
   ('BV-THAN-CU-HIEN-CHUAN', [(GN, ", ...(tinh.hienChuan(b) || {}) };", " };", 1)], r'✗ A3a '),

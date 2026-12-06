@@ -254,3 +254,13 @@ HEAD ĐÃ KIỂM: d94218bf
 - Bài học vòng này: BỎ 1 — câu nhắc cố định của phiếu không khớp chế độ có ô đơn vị; đã có NGUYÊN TẮC tương ứng ở vòng soát 3 ("câu hướng dẫn phải đúng ở MỌI chế độ của ô"), không thêm.
 
 HEAD ĐÃ KIỂM: 05566433
+
+## Ghép main (06.12.2026 — chat POS bàn 47)
+- Xung đột `KhoiCongThuc.jsx` (dòng công thức: main thêm tên món đã xoá `(đã xoá)` của XOA-MON-1 · việc này đổi ô sang `OSoLuong`) → giữ cả hai. `kiem_tra_truoc_khi_giao.js`: giữ cả hai dòng
+  `chayBaiThat`. Build lại dist.
+- `thu_KHOTOPPINGHIEN1.js` (đã gộp, giả `/KhoiCongThuc` chỉ có `dongGui`) SẬP vì `SanPham.jsx` nay nhập `coLoiCongThuc` từ `KhoiCongThuc`. Không sửa bài cũ (cổng A11): dời
+  `docDong` + `coLoiCongThuc` sang `Kho/chung.js` (nguyên văn), `KhoiCongThuc.jsx` nhập lại và xuất tiếp `coLoiCongThuc` (bài B3c-2 vẫn đọc `KC.coLoiCongThuc`); `SanPham.jsx`
+  nhập từ `chung`. Neo đột biến `BV-LOI-CONG-THUC` trong `dot_bien.py` đổi file sang `chung.js` (cùng chuỗi).
+- Chạy ở máy chat: KHOTOPPINGHIEN1 44/44 · XOAMON1 79/79 · KHOMON1 121/121 · KHOTHE1 104/104 · KHO2a 86/86 · ANHMON1/2, KHOGON2, NHOMMON1, BAO1a xanh. `thu_KHODONVI2.js` 107 đạt + 1 sập
+  vì máy chat thiếu thư viện `xlsx` (không tải được) — cổng GitHub chạy đủ.
+

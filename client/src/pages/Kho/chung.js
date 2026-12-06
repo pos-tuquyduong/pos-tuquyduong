@@ -1,5 +1,8 @@
 /** KHO-2a — hàm hiển thị dùng chung của màn Kho (không có quy tắc nghiệp vụ: máy chủ tính hết). */
 import { docSoLuong, soViet, oHien } from '../../utils/soLuong.js';   // KHO-DON-VI-2: một chỗ đọc chữ gõ ở ô lượng
+/** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
+export const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
+export const coLoiCongThuc = (dong, nlTheo) => dong.some((d) => !!docDong(d, nlTheo).loi);
 export const boDau = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 export const so = (x) => (x == null ? '—' : Number(Number(x).toFixed(3)).toLocaleString('vi-VN'));
 /** KHO-GON-2 D5: số gọn cho Ô NHẬP (không dấu nghìn — ô number đọc được): bỏ đuôi lỗi số thực (4.199999999999999 → '4.2') theo 15 CHỮ SỐ CÓ NGHĨA,
@@ -108,8 +111,9 @@ const khoaTen = (x) => boDau(String(x || '')).trim().replace(/\s+/g, ' ');
 export const choTaoNL = (ten, ds) => !!khoaTen(ten) && !(ds || []).some((n) => khoaTen(n.ten) === khoaTen(ten));
 
 // ── GON-MENU-1 B5 · B6 — nhóm món (DanhSachMon.jsx), hàm thuần, bài thử thu_GONMENU1 gọi thật ──
-/** Số món của một nhóm, KỂ CẢ món ẩn (dl.san_pham là mọi món) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món nào"). */
-export const soMonNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma).length;
+/** Món của một nhóm, KỂ CẢ món ẩn (dl.san_pham = mọi món CHƯA XOÁ — XOA-MON-1) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món chưa xoá"). */
+export const monNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma);
+export const soMonNhom = (dl, ma) => monNhom(dl, ma).length;
 /**
  * B6 — thứ tự mã nhóm sau "Xếp theo bán chạy (30 ngày)": nhóm có bán xếp số phần nhiều trước (hoà → giữ thứ tự cũ); nhóm 0 phần giữ thứ tự cũ ở sau;
  * nhóm cố định (Topping) luôn cuối. `nhom` = [{ ma, co_dinh }] theo thứ tự hiện tại; `dem` = { mã: số phần } do máy chủ đếm (thiếu = 0).

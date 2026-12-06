@@ -71,10 +71,10 @@ async function main() {
   k('M5 ESC/POS: nắp mở → nap_mo; dao kẹt → ket_giay; lỗi không tự hồi → loi; im lặng → mat_ket_noi; bình thường → san_sang',
     M.escposTrangThai([0x04, 0, 0]) === 'nap_mo' && M.escposTrangThai([0, 0x08, 0]) === 'ket_giay' && M.escposTrangThai([0, 0x20, 0]) === 'loi'
     && M.escposTrangThai(null) === 'mat_ket_noi' && M.escposTrangThai(Buffer.alloc(2)) === 'mat_ket_noi' && M.escposTrangThai([0x12, 0x12, 0x12]) === 'san_sang');
-  const t1 = M.tsplTem(anh(320, 240, [[0, 0]]));
-  const dau = 'SIZE 40 mm,30 mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,40,240,0,';
-  k('M6 tem TSPL: SIZE 40×30 mm, BITMAP 40 byte × 240 hàng, kết thúc PRINT 1,1', t1.subarray(0, dau.length).toString('ascii') === dau
-    && t1.length === dau.length + 40 * 240 + '\r\nPRINT 1,1\r\n'.length && t1.subarray(-13).toString('ascii') === '\r\nPRINT 1,1\r\n');
+  const t1 = M.tsplTem(anh(400, 240, [[0, 0]]));
+  const dau = 'SIZE 50 mm,30 mm\r\nGAP 2 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,50,240,0,';
+  k('M6 tem TSPL: SIZE 50×30 mm (mặc định), BITMAP 50 byte × 240 hàng, kết thúc PRINT 1,1', t1.subarray(0, dau.length).toString('ascii') === dau
+    && t1.length === dau.length + 50 * 240 + '\r\nPRINT 1,1\r\n'.length && t1.subarray(-13).toString('ascii') === '\r\nPRINT 1,1\r\n');
   k('M7 tem TSPL: bit đảo (TSPL in chấm ở bit 0) — chấm đen đầu → 0x7F, ô trắng → 0xFF', t1[dau.length] === 0x7f && t1[dau.length + 1] === 0xff, t1.subarray(dau.length, dau.length + 2).toString('hex'));
   k('M8 TSPL trạng thái: 0x04 het_giay · 0x01 / 0x40 nap_mo · 0x02 ket_giay · 0x80 loi · 0x20 (đang in) san_sang · rỗng mat_ket_noi',
     M.tsplTrangThai([0x04]) === 'het_giay' && M.tsplTrangThai([0x01]) === 'nap_mo' && M.tsplTrangThai([0x40]) === 'nap_mo' && M.tsplTrangThai([0x02]) === 'ket_giay'
@@ -208,8 +208,8 @@ async function main() {
     const temSoTo = mayE.lenh.filter((b) => b.subarray(0, 4).toString('ascii') === 'SIZE').length;
     const soLy = P.dungTem(duLieu.order, P.NHOM_MAU, P.docBoIn({}), false).length;
     const soToTem = tem ? tem.toString('latin1').split('PRINT 1,1').length - 1 : 0;
-    k('E5 máy tem nhận ĐÚNG MỘT lệnh, mỗi ly một tem 40 byte × 240 hàng, tem có chữ', temSoTo === 1 && soToTem === soLy && soLy > 0
-      && tem.subarray(0, n).toString('ascii') === dau && tem.subarray(n, n + 40 * 240).some((b) => b !== 0xff), `${temSoTo} lệnh, ${soToTem} tem / ${soLy} ly`);
+    k('E5 máy tem nhận ĐÚNG MỘT lệnh, mỗi ly một tem 50 byte × 240 hàng (khổ mặc định 50 × 30), tem có chữ', temSoTo === 1 && soToTem === soLy && soLy > 0
+      && tem.subarray(0, n).toString('ascii') === dau && tem.subarray(n, n + 50 * 240).some((b) => b !== 0xff), `${temSoTo} lệnh, ${soToTem} tem / ${soLy} ly`);
     const nhipThat = nhan.slice(1).map((x, i) => x.luc - nhan[i].luc);
     k('E6 hỏi POS đều theo nhịp (máy chủ đặt 1 giây ≤ 15) — có ≥ 2 lượt hỏi, khoảng cách ≤ 15 giây', nhan.length >= 2 && nhipThat.every((d) => d <= 15000), JSON.stringify(nhipThat));
 
@@ -241,6 +241,19 @@ async function main() {
     await doi(() => xong.some((x) => x.id === 6), 30000);
     k('E12 báo xong lần đầu lỗi mạng (503) → trạm gọi lại tới khi POS nhận (ok = true); máy in nhận đúng MỘT lệnh', xong.find((x) => x.id === 6)?.ok === true
       && !hongXong.has(6) && mayE.lenh.length === truoc12 + 1, `${JSON.stringify(xong.filter((x) => x.id === 6))} · ${mayE.lenh.length - truoc12} lệnh`);
+
+    // khổ tem cài khác mặc định (Cài đặt hoá đơn: 60 × 40, khe 3) đi trong du_lieu.settings của lệnh → trình duyệt vẽ 480 × 320 chấm, TSPL ra khổ đó
+    const truoc13 = mayE.lenh.length;
+    const duLieu60 = { ...duLieu, settings: { invoice_print_set: JSON.stringify({ tem: { rong: 60, cao: 40, khe: 3 } }) } };
+    hang.push({ id: 7, loai: 'tem', may: 'tem', to_so: 0, so_lien: 1, lan: 1, in_lai: false, du_lieu: duLieu60 });
+    await doi(() => xong.some((x) => x.id === 7), 30000);
+    await ngu(300);
+    const tem60 = mayE.lenh.slice(truoc13).find((b) => b.subarray(0, 4).toString('ascii') === 'SIZE');
+    const dau60 = 'SIZE 60 mm,40 mm\r\nGAP 3 mm,0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,60,320,0,';
+    k('E13 khổ cài 60 × 40 khe 3 → mỗi ly một tem SIZE 60 mm,40 mm · GAP 3 mm · ảnh 60 byte × 320 hàng (480 × 320 chấm), tem có chữ',
+      xong.find((x) => x.id === 7)?.ok === true && !!tem60 && tem60.subarray(0, dau60.length).toString('ascii') === dau60
+      && tem60.length === soLy * (dau60.length + 60 * 320 + 13) && tem60.subarray(dau60.length, dau60.length + 60 * 320).some((b) => b !== 0xff),
+      tem60 ? `${tem60.length} byte, ${tem60.subarray(0, 60).toString('ascii').replace(/\r\n/g, ' | ')}` : JSON.stringify(xong.find((x) => x.id === 7)));
 
     // tắt trạm (khay bấm tắt / khởi động lại) → trình duyệt ẩn tắt theo
     const coTruoc = conSot().length;

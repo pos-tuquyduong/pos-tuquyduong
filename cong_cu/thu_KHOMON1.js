@@ -532,8 +532,9 @@ async function main() {
     const tp = kho('ToppingMon.jsx');
     k('C7a khối Topping: công tắc "Cho thêm topping", nhắc khi bật chưa tick, "Ghi chú nhanh", nút chép có TÊN nhóm (nhom_ten) và hỏi trước',
       /Cho thêm topping/.test(tp) && /Chưa tick topping nào/.test(tp) && /Ghi chú nhanh/.test(tp) && /Chép topping & ghi chú cho cả nhóm \{/.test(tp) && !/sp\.category\}/.test(tp) && /<HopHoi\b/.test(tp));
-    k('B5j màn topping: "Giá thêm vào ly (đồng / phần)", "Bán riêng như một món", "Món được thêm topping này"', /Giá thêm vào ly \(đồng \/ phần\)/.test(spx + tp)
-      && /Bán riêng như một món/.test(tp) && /Món được thêm topping này/.test(tp));
+    // KHO-TOPPING-HIEN-1 A1b (chủ quán duyệt 06.12): công tắc đổi chữ "Bán riêng như một món" → "Bán riêng trong nhóm Topping"
+    k('B5j màn topping: "Giá thêm vào ly (đồng / phần)", "Bán riêng trong nhóm Topping", "Món được thêm topping này"', /Giá thêm vào ly \(đồng \/ phần\)/.test(spx + tp)
+      && /Bán riêng trong nhóm Topping/.test(tp) && !/Bán riêng như một món/.test(tp) && /Món được thêm topping này/.test(tp));
     const dsm = kho('DanhSachMon.jsx');
     k('A2a danh sách: "+ Nhóm mới" (POST /products/nhom), ✎ đổi tên (PUT /products/nhom/), ↑ ↓ nhóm (/products/nhom-thu-tu)', /\+ Nhóm mới/.test(dsm)
       && /\/products\/nhom'/.test(dsm) && /\/products\/nhom\/\$\{/.test(dsm) && /\/products\/nhom-thu-tu/.test(dsm));

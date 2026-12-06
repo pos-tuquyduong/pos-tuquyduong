@@ -4,12 +4,14 @@
  * tải bộ cài. Máy chủ kiểm quyền từng cửa (server/routes/in.js) — màn này chỉ ẩn nút cho gọn.
  */
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, ordersApi, inTramApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import { dangInLai, lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
+import { docBoIn } from '../../utils/inPhieu';
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
@@ -168,6 +170,7 @@ function CaiTram({ tai }) {
   const [khoaMoi, setKhoaMoi] = useState('');
   const [cheDo, setCheDo] = useState(2);
   const [ip, setIp] = useState({});
+  const [khoTem, setKhoTem] = useState(null);   // chỉ xem: khổ tem sửa ở Cài đặt hoá đơn (một dữ liệu một chỗ sửa)
   const [ban, setBan] = useState(false);
 
   const doc = useCallback(async () => {
@@ -177,6 +180,7 @@ function CaiTram({ tai }) {
       setCheDo(r.data.che_do);
       setIp(r.data.ip || {});
     } catch (e) { baoLoi('Không tải được cài đặt trạm in', lyDoLoi(e)); }
+    try { setKhoTem(docBoIn((await api.get('/settings')).data || {}).tem); } catch (e) { console.warn('Không đọc được khổ tem để hiện:', e); }
   }, []);
   useEffect(() => { doc(); }, [doc]);
 
@@ -204,9 +208,11 @@ function CaiTram({ tai }) {
         <label><input type="radio" checked={cheDo === 2} onChange={() => setCheDo(2)} /> 2 máy (bill + tem)</label>{' '}
         <label><input type="radio" checked={cheDo === 3} onChange={() => setCheDo(3)} /> 3 máy (thêm máy phiếu pha chế)</label>
       </div>
+      {cheDo === 2 && <div style={{ marginTop: 6, fontSize: 14 }}>Phiếu pha chế in ra máy bill</div>}
       {oIp('bill', 'Địa chỉ máy bill:')}
       {oIp('tem', 'Địa chỉ máy tem:')}
       {cheDo === 3 && oIp('pc', 'Địa chỉ máy phiếu pha chế:')}
+      {khoTem && <div style={{ marginTop: 8, fontSize: 14 }}>Khổ tem: {khoTem.rong} × {khoTem.cao} mm · sửa ở <Link to="/invoice-settings">Cài đặt hoá đơn</Link></div>}
       <button style={{ ...nut(), marginTop: 8 }} disabled={ban} onClick={() => lam(() => inTramApi.luuTram(cheDo, ip), 'Đã lưu cài đặt máy in')}>Lưu</button>
 
       <div style={{ marginTop: 14, borderTop: '1px solid #e2e8f0', paddingTop: 10 }}>
