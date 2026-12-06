@@ -371,5 +371,50 @@ SOÁT LẦN CUỐI: chat soát thay
 - `node cong_cu/thu_WALLET1.js`: 84 đạt · 0 hỏng · `node cong_cu/thu_HOPDONG_KH.js`: 160 đạt · 0 hỏng.
 - `python3 viec/WALLET-1/dot_bien.py` (HEAD b6999827): ĐỐI CHỨNG XANH 84 · 0 · **TỔNG 38 đột biến · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0**.
 
+## Cổng chạy — sau vòng sửa 3 (mốc ed47b492 theo chat bàn 47)
+`node tu_chay/cong.js chay . ed47b492 HEAD viec/WALLET-1` (HEAD 9e970e84, cây sạch; code cuối 60fe6cc7):
+```
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 157 ca ≠ 160 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo (không phải lỗi): hợp đồng gốc `ed47b492` chưa có cửa `/the-vi` nên bài sinh ít ca hơn — đúng bằng chứng đỏ đã ghi (`bang_chung_do.txt`: 156 đạt · 1 hỏng = 157 ca).
 
-HEAD ĐÃ KIỂM: 6eddaae1
+## Bằng chứng nghiệm thu — vòng ghép (đếm từng mục, HEAD 9e970e84)
+- A1 — `thu_WALLET1.js` [B] (Content-Type / Disposition / Cache-Control / storeCard một trường / QR = `/toi` qua `layQrKhach` / serial = id / màu / ảnh), [D], [E]: 84 đạt · 0 hỏng.
+- A2 — [C] manifest SHA-1 từng tệp, chữ ký PKCS#7 (`openssl smime -verify`), WWDR kèm; đột biến VS-WALLET-ANH-SAU-BAM, VS-WALLET-BO-WWDR BẮT.
+- A3 — [A] thiếu / rỗng / sai mật khẩu / .p12 hỏng / WWDR rác → 503 `THE_VI_CHUA_CAI`; [H] chứng chỉ đọc ở MỘT module; [G] trạng thái đã cài / chưa cài; không in log.
+- A4 — [A] mặc định TẮT → 404; [F] 10 lượt / giờ (ca 10 · 11); [G] công tắc qua `PUT /api/pos/settings` — **chỉ chủ quán** (403 `CHI_CHU_QUAN`) và **chỉ '0' / '1'** (400) — chủ quán đồng ý 06.12.
+- A5 — `HOP_DONG_API_KH.md` v37 TẠM (chat đánh lại lúc gộp lô); `thu_HOPDONG_KH.js` 160 đạt (đỏ trên `ed47b492`: 156 · 1); `BAO_APPKH.md` v37 tạm.
+- A6 — `thu_WALLET1.js` ĐỎ trên gốc (`a5d2aa2`: 8 · 64; `ed47b492`: 11 · 73); chứng chỉ giả tự sinh; 4 đột biến phiếu đòi BẮT; tổng 38/38 BẮT.
+- A7 — `--day-du` PASS 183 · FAIL 0 · CẢNH BÁO 1 (gồm `npm test`); `/soat-bao-mat` lần 2 ĐẠT (0 lỗ hổng); `/ra-soat` vòng ghép lần 1–3 KHÔNG ĐẠT (đều NHẸ) → đã sửa hết, SOÁT LẦN CUỐI: chat soát thay;
+  `cong.js chay` ĐẠT (trên). `npm test` thường không chạy riêng lần này (`--day-du` chạy toàn bộ phép của nó + so băm dist).
+- **CHƯA KIỂM:** thẻ THẬT trong Ví iPhone (chưa có chứng chỉ Apple); giao diện Cài đặt chưa xem trên điện thoại; Render có `openssl` / Node nào.
+Nghiệm thu 7/7 có bằng chứng.
+
+## Bài học (vòng ghép — bước 11)
+- **KHOÁ 1** — thêm một khoá vào nhóm "chỉ chủ quán" phải chép ĐỦ khuôn có sẵn (cổng vai trò + kiểm giá trị trong `khoaSai`): đã khoá bằng ca + đột biến cho TỪNG vế (`thu_WALLET1.js` [G], 6 đột biến `*-CHI-CHU-QUAN` / `*-GIA-TRI-*`).
+- **KHOÁ 2** — ca nhân viên kiểm đúng `code` của cổng chặn trước (`PERMISSION_DENIED`), không chỉ status — ca "phải bị chặn" mà hai phép cùng chặn không được đếm là bằng chứng đỏ.
+- **NGUYÊN TẮC 1** — "đổi mọi dòng số cũ" thì grep theo TÊN BÀI (`grep -n "thu_WALLET1.js:"`), không theo danh sách số nhớ trong đầu (sót dòng 79).
+- **NGUYÊN TẮC 2** — sửa mã làm một câu Phát hiện / một số dòng trích hết đúng thì cùng vòng gạch câu đó; trước khi viết "bằng chứng X bên dưới", grep đúng dòng X. Mỗi vòng sửa đổi code kết thúc bằng
+  ghi lại `HEAD ĐÃ KIỂM` (bộ khung đóng băng tới khai trương — không thêm phép máy, ghi để chat xét đưa vào `KHUON_LOI.md`).
+- **BỎ 1** — sửa lại dòng `SỐ CA` cũ thành dạng khác: cổng vốn đọc dòng SAU CÙNG; lần sau chỉ thêm mục mới, ghi một câu "số trước đây là số cũ".
+- **Cho chat ghi sổ:** chủ quán chốt 06.12 "chỉ chủ quán bật / tắt thẻ Ví Apple" → `QUYET_DINH_CHU_QUAN.md`. Phát hiện cho XOA-TK-1: đặt `qr_code` NULL khi ẩn danh (thẻ Ví tĩnh không thu hồi được).
+  `thu_QUATANG1.js` đỏ trên main (PHIEN_BAN = 35) — việc dọn sau.
+
+## Báo cáo 7 mục — vòng ghép main
+```
+VIỆC:        WALLET-1 — Thẻ hội viên trong Ví Apple (vòng ghép main ed47b492 + Câu 5 "chỉ chủ quán bật")
+ĐÃ SỬA:      gỡ xung đột ghép (kh/index.js, kh/quay.js, kiem_tra_truoc_khi_giao.js, AppKhachHang.jsx, HOP_DONG_API_KH.md v37 tạm, thu_HOPDONG_KH.js) + client/dist build lại;
+             server/routes/settings.js:20 (tên khoá từ theVi.js), :167 (the_vi_bat chỉ chủ quán → 403 CHI_CHU_QUAN), :205 (khoaSai: chỉ '0'/'1' → 400);
+             server/utils/theVi.js (export KHOA_BAT); cong_cu/thu_WALLET1.js (+12 ca); viec/WALLET-1/dot_bien.py (+7 đột biến)
+BÀI THỬ:     thu_WALLET1.js: bài mới trên server chưa vá → ĐỎ (a0c6e3d7: 75 · 4 — 3 ca quản lý; 5ecfa160: 79 · 5 — 5 ca giá trị lạ; ed47b492: 11 · 73); sau vá → XANH 84 · 0.
+             thu_HOPDONG_KH.js đỏ trên ed47b492 (156 · 1) → 160 · 0. dot_bien.py 38/38 BẮT, đối chứng xanh. --day-du 183 · 0 · 1. cong.js chay ĐẠT.
+ĐÃ RÀ K4:    grep "role !== 'owner'" trong settings.js → 8 chỗ (6 công tắc + 2 cửa logo); mọi công tắc 0/1 chỉ chủ quán đều có kiểm giá trị; grep the_vi_bat / KHOA_BAT trong server, client/src → 1 đường ghi (PUT /settings);
+             grep sinhQrKhongTrung|qr_code → /toi và /the-vi cùng qua layQrKhach, không chỗ nào khác cần sửa
+CHƯA KIỂM:   thẻ THẬT trong Ví iPhone (chưa có chứng chỉ Apple — chỉ chứng chỉ giả); giao diện Cài đặt chưa xem trên điện thoại; Render có openssl / Node nào;
+             số hợp đồng v37 là TẠM (chat đánh lại lúc gộp lô); soát bảo mật lần 2 chạy trước vế 0/1 (vế đó chỉ siết thêm)
+GIT:         git log --oneline -2 → xem cuối câu trả lời
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học (vòng ghép) phía trên
+```
+
+HEAD ĐÃ KIỂM: 9e970e84
