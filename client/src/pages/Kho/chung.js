@@ -1,11 +1,15 @@
 /** KHO-2a — hàm hiển thị dùng chung của màn Kho (không có quy tắc nghiệp vụ: máy chủ tính hết). */
+import { docSoLuong, soViet, oHien } from '../../utils/soLuong.js';   // KHO-DON-VI-2: một chỗ đọc chữ gõ ở ô lượng
+/** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
+export const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
+export const coLoiCongThuc = (dong, nlTheo) => dong.some((d) => !!docDong(d, nlTheo).loi);
 export const boDau = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 export const so = (x) => (x == null ? '—' : Number(Number(x).toFixed(3)).toLocaleString('vi-VN'));
 /** KHO-GON-2 D5: số gọn cho Ô NHẬP (không dấu nghìn — ô number đọc được): bỏ đuôi lỗi số thực (4.199999999999999 → '4.2') theo 15 CHỮ SỐ CÓ NGHĨA,
  *  KHÔNG cắt số chữ số thập phân — 1/30 giữ 0.0333333333333333, 0.0004 giữ 0.0004 (soát vòng 1: cắt 3 chữ số làm đổi lượng công thức khi bấm Sửa → Lưu). */
 export const soGon = (x) => (x == null || x === '' ? '' : String(Number(Number(x).toPrecision(15))));
-/** KHO-MON-1 C6: lượng hiện cho người đọc — g ≥ 1.000 → kg, ml ≥ 1.000 → lít (chỉ hiển thị; số do máy chủ triển khai). */
-export const hienLuong = (x, dv) => (dv === 'g' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} kg` : dv === 'ml' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} lít` : `${so(x)} ${dv || ''}`.trim());
+/** KHO-MON-1 C6: lượng hiện cho người đọc. KHO-DON-VI-2 A1: MỌI màn hiện đúng đơn vị HIỆN (g / ml) — không còn tự đổi lên kg / lít khi ≥ 1.000. */
+export const hienLuong = (x, dv) => `${so(x)} ${dv || ''}`.trim();
 export const tien = (x) => (x == null ? '—' : Number(x).toLocaleString('vi-VN') + 'đ');
 /** '2026-11-07T06:00:00' → '06:00 07/11' (chuỗi giờ VN của máy chủ, không đổi múi giờ). */
 export const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '—');
@@ -20,8 +24,10 @@ export const raHien = (x, heSo) => Number(x) / (heSo || 1);
  *  màn gửi { so, don_vi } và MÁY CHỦ tự đổi lại (không gửi số đã đổi). Không có ds (máy chủ cũ / thành phẩm) → gửi số đơn vị lưu như cũ. */
 export const dvMacDinh = (ds) => (ds && ds.length ? ds[0].don_vi : '');
 export const luuTheo = (ds, x, dv) => { const d = (ds || []).find((y) => y.don_vi === dv); return d ? Number(x) * d.so_luu : NaN; };
-export const luuCua = (n, x, dv) => (n.don_vi_chon && n.don_vi_chon.length ? luuTheo(n.don_vi_chon, x, dv) : veLuu(x, n.he_so_doi));
-export const dongSo = (n, x, dv, cot) => (n.don_vi_chon && n.don_vi_chon.length ? { so: x, don_vi: dv } : { [cot]: veLuu(x, n.he_so_doi) });
+/** KHO-DON-VI-2: x là CHỮ gõ ("1,5kg", "1.500") hoặc số — đọc qua docSoLuong (gõ kèm đơn vị thì đơn vị gõ thắng chip). Lỗi / rỗng → NaN. */
+const docO = (n, x, dv) => docSoLuong(typeof x === 'number' ? soViet(x) : x, n, n.don_vi_chon && n.don_vi_chon.length ? dv : undefined);
+export const luuCua = (n, x, dv) => { const k = docO(n, x, dv); return k.loi || k.so_luu == null ? NaN : k.so_luu; };
+export const dongSo = (n, x, dv, cot) => { const k = docO(n, x, dv); return n.don_vi_chon && n.don_vi_chon.length ? { so: k.so, don_vi: k.don_vi } : { [cot]: k.so_luu }; };
 export const soSanh = (moi, cu, dv) => (Math.abs(moi - cu) <= 1e-9 ? '(không đổi)' : `(${moi > cu ? 'nhiều' : 'ít'} hơn ${so(Math.abs(moi - cu))} ${dv})`);
 export const doiGan = (ds, soLuu, dvHien) => { const d = (ds || []).find((y) => !y.goi && y.don_vi !== dvHien); return d ? ` = ${so(soLuu / d.so_luu)} ${d.don_vi}` : ''; };
 export const SU_CO = { hong: 'Hỏng', do_vo: 'Đổ vỡ', het_han: 'Hết hạn', noi_bo: 'Dùng nội bộ', khac: 'Khác' };
@@ -45,7 +51,8 @@ export function oCua(sp, dl) {
     // KHO-THE-1 C3: món mới mặc định Pha khi có đơn
     kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
-    dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
+    // KHO-DON-VI-2 B4: lượng dạng Việt kèm đơn vị hiện ("1,234 g" — "1.234" sẽ bị đọc là 1234; cùng dạng ô hiện lại khi rời ô → không "thay đổi" oan)
+    dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: oHien(soGon(d.luong_hien), d) } : { loai: 'sp', id: d.thanh_phan_id, so: soViet(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
     cach_pha: (sp?.cach_pha || []).join('\n'),   // HUONG-DAN-PHA-1: ô nhiều dòng, mỗi dòng một bước
@@ -144,8 +151,12 @@ export const mayGhi = (kiem, t) => {
   const he = t.he_so_doi || 1;
   return k ? { so: k.ton / he, cho: k.cho / he } : { so: t.ton_hien ?? t.ton, cho: 0 };
 };
-/** Ô "Đang có" đã đổi? Trống / gõ đúng số máy (so SỐ, không so chữ — "800.0" = 800) → không. */
-export const daDoiTon = (go, may) => String(go ?? '').trim() !== '' && !(Math.abs(Number(go) - Number(may)) <= 1e-9);
+/** Ô "Đang có" đã đổi? Trống / gõ đúng số máy (so SỐ, không so chữ — "800.0" = 800, "1,5kg" = 1500 g) → không. Chữ lỗi → đổi (màn khoá nút). */
+export const daDoiTon = (go, may, n = {}) => {
+  if (String(go ?? '').trim() === '') return false;
+  const k = docSoLuong(go, n);
+  return !!k.loi || !(Math.abs(k.so_hien - Number(may)) <= 1e-9);
+};
 /** Thân MỘT lần lưu bảng sửa loạt: không có dòng "Đang có" → đúng thân KHO-SUA-LOAT-1; có → kèm chinh_ton + mốc lúc đọc tồn (C5) + mã chống bấm đôi. */
 export const thanLuu = (thayDoi, chinhTon, lyDo, kiem, maGui) => (chinhTon.length
   ? { thay_doi: thayDoi, ly_do: lyDo, chinh_ton: chinhTon, moc: kiem.moc, moc_luc: kiem.moc_luc, ma_gui: maGui } : { thay_doi: thayDoi, ly_do: lyDo });

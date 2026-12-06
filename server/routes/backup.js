@@ -16,6 +16,7 @@ const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi k
 const { chiaPhan } = require('../utils/donThu');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { hienChuan } = require('../kho/tinh');   // KHO-DON-VI-2: bản sao lưu trước bước 065 — nguyên liệu kg / lít hiện g / ml như bước 065
 const { xuat: xuatNoiDungApp } = require('../nd/duLieu');   // ND-API-1: chỗ DUY NHẤT POS gọi vào nd — bê nd đi thì xoá ở đây
 
 const upload = multer({ storage: multer.memoryStorage() });
@@ -486,6 +487,14 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     // GIO-VN-1: file ghi từ GIO-VN-1 (themTrangMeta) mang backup_date giờ VN `YYYY-MM-DDTHH:mm:ss`; file cũ (toISOString đuôi Z, hoặc xuất một
     // bảng trước đây không có _Metadata) → đổi giờ cũ như bước 012.
     const ngaySao = wb.Sheets._Metadata ? String(docTrang(wb.Sheets._Metadata)[0]?.backup_date ?? '') : '';
+    // KHO-DON-VI-2 A3: bản sao lưu ghi TRƯỚC lúc bước 065 chạy (không ngày / ngày cũ hơn) → nguyên liệu kg / lít hiện trống / = lưu, hệ số 1 → hiện g / ml,
+    // 0,001 — CÙNG hàm bước 065, cùng lần chèn. Bản ghi sau 065 khôi phục y nguyên. Tệp thiếu cột hiện / hệ số → thêm cột (khuôn pos_settings trên).
+    const trangNL = keHoach.find((m) => m.table === 'kho_nguyen_lieu' && m.status === 'se_khoi_phuc');
+    const moc065 = trangNL && (await query('SELECT luc FROM pos_nang_cap WHERE so = 65'))[0]?.luc;
+    if (trangNL && (!ngaySao || !moc065 || ngaySao < moc065)) {
+      for (const [c, macDinh] of [['don_vi_hien', null], ['he_so_doi', 1]]) if (!trangNL.cot.includes(c)) { trangNL.cot.push(c); for (const d of trangNL.dong) d[c] = macDinh; }
+      for (const d of trangNL.dong) Object.assign(d, hienChuan(d) || {});
+    }
     try {
       await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao) });
     } catch (err) {
