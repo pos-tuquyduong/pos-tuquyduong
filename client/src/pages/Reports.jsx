@@ -1,6 +1,6 @@
 // Reports.jsx - Phase B: Thêm báo cáo chiết khấu + shipping + Gói SP
 import { useState, useEffect, useMemo, Fragment } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { api, reportsApi } from '../utils/api';
 import DoiSoat from '../components/DoiSoat';
 import SoSach from '../components/SoSach';   // NAP-1: sổ sách tiền nạp
@@ -9,6 +9,7 @@ import { ngayVN, hienNgay } from '../utils/ngayVN';
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { Calendar, TrendingUp, TrendingDown, Truck, Percent, Tag, BarChart3, Package, ClipboardCheck, CreditCard, Wallet, Trophy, Ticket, Users, ShoppingBag, Clock, RefreshCw, Check, Ban, X } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../components/NutLui';   // DT-LUI-1
 
 export default function Reports() {
   const [report, setReport] = useState(null);
@@ -21,6 +22,7 @@ export default function Reports() {
   const [loading, setLoading] = useState(true);
   // GOI-1 (Q3): /reports?tab=packages&goi=<mã gói> mở thẳng tab Gói SP, lọc sẵn gói đó + "Đang giao" (khớp "🔒 N KH" ở Cài đặt).
   const [searchParams, setSearchParams] = useSearchParams();
+  const { pathname } = useLocation();
   const goiLoc = Number(searchParams.get('goi')) || null;
   const { hasPermission } = useAuth();
   const [activeTab, setActiveTab] = useState(['packages', 'doisoat'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'daily'); // daily, discount, packages, doisoat (GIAO-DIEN-2: nút Đối soát tiền ở Quản lý)
@@ -130,7 +132,7 @@ export default function Reports() {
   return (
     <>
       <header className="page-header">
-        <TieuDeMan icon={BarChart3} ten="Báo cáo" />
+        <div className="tieu-de-hang">{pathname === '/reports' && <NutLui den="/hom-nay" ten="màn trước" veTruoc />}<TieuDeMan icon={BarChart3} ten="Báo cáo" /></div>   {/* DT-LUI-1: /hom-nay nằm trên thanh dưới → không ←; /reports (mở từ Cài đặt / chi tiết khách) có ← */}
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button 
             className={`btn ${activeTab === 'daily' ? 'btn-primary' : 'btn-outline'}`}
