@@ -236,3 +236,59 @@ HEAD ĐÃ KIỂM: ae801858
 - Phát hiện 7 (cột Flash / giá hạng): chat sẽ kiểm kho thật (chỉ đọc) riêng, không thuộc việc này.
 → `/lam-viec DON-DEP-1 tiep`.
 
+
+---
+# VÒNG SỬA 2 (06.12.2026) — làm tiếp theo trả lời của chat bàn 47 (Câu hỏi 2); số ở ĐÂY thay số cũ ở các mục phía trên
+
+## Bước 1 — đối chiếu bản chụp (06.12.2026, lần `tiep` thứ hai)
+- Mở phiên kéo `9abec72d → 7bcd9c80`; `git fetch origin viec/DON-DEP-1`: HEAD `7bcd9c80` = FETCH_HEAD `7bcd9c80`, cây sạch, có commit `PHIEU: DON-DEP-1` (đầu `1dde7908`).
+- `git log --oneline -3` lúc đó: `7bcd9c80 DON-DEP-1: chat ban 47 tra loi Cau hoi 2 (Pham vi them cong_cu/gia_lap/chay.js, giu 41303f7e)` · `9abec72d DON-DEP-1: ghi kết quả cổng tĩnh (chỉ A6 do phiếu)` · `dd22641b DON-DEP-1 vòng sửa thêm: hồ sơ — khoá kho thật, Phát hiện 7, soát vòng 2, Câu hỏi 2, cổng, bài học, báo cáo`.
+- Chat bàn 47 đã: thêm `- cong_cu/gia_lap/chay.js` vào Phạm vi · GIỮ `41303f7e` (a) · duyệt áp `vong1_chay_cho_duyet.py` + H8/H13 + điều kiện gọn nếu 4 đột biến H9–H12 vẫn BẮT.
+
+## Đã làm
+- Ca H8, H13 viết TRƯỚC, chạy trên `chay.js` của `7bcd9c80` → ĐỎ (H8 thoát 1 kèm stack `node:internal/errors`; H13 thoát 2 "SẬP … dotenv" = đi tiếp qua khoá); `bang_chung_do.txt`, `SỐ CA` = 32.
+- `python3 viec/DON-DEP-1/vong1_chay_cho_duyet.py` (2 chỗ khớp 1 lần) + chú thích đầu file: `cong_cu/gia_lap/chay.js:61` `--may-chu` thiếu giá trị → như không truyền; `:63-64` điều kiện `(tam + path.sep).startsWith(kho + path.sep)` thay `path.relative`/`..`/`isAbsolute`/`Set`; thêm khoá `--kho` đã có `kho.db` (`lstatSync`, thoát 3).
+- Đột biến cập nhật theo mã mới (neo `rel` cũ không còn): `VS-so-tien-to-chuoi`, `VS-chi-bat-dung-bang-khong-bat-ben-trong`, `VS-bo-realpath-cua-data`, `VS-may-chu-khong-realpath`, `VS-khoa-chan-het-ca-cho-hop-le` đổi neo; `VS-ten-hai-cham-bi-coi-la-len-cha` thay bằng `VS-so-bang-path-relative-va-hai-cham` (điều kiện gọn đã xoá hẳn nhánh `..`, nên đột biến "chỉ-bắt-`..`" không còn tồn tại; đột biến mới đưa lại đúng dạng `path.relative(...).startsWith('..')` đã bị bỏ, H12 bắt); thêm `VS-may-chu-thieu-gia-tri-nem-loi` (H8), `BV-bo-kiem-kho-db-co-san` (H13).
+- Điều kiện giữ: 4 đột biến H9–H12 = `VS-bo-realpath-cua-data` (H9) · `VS-may-chu-khong-realpath` (H10) · `VS-data-chua-co-thi-nem-loi` (H11) · `VS-so-bang-path-relative-va-hai-cham` (H12) → BẮT cả bốn.
+- Kết quả: `dot_bien.py` 22 đột biến · BẮT 22 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng `thu_DONDEP1.js` 32 đạt · 0 hỏng). Neo `viec/TACH-GL` + `viec/TU-CHAY-5` trỏ `chay.js`: 27 neo, 0 lệch; `kiem_neo.py`: không HỎNG nào ở `chay.js` (số HỎNG các việc khác y như trước).
+- `npm test` PASS 166 · FAIL 0 · CẢNH BÁO 1 · `--day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1 (`thu_gia_lap.js` 78,4 s trong bộ kiểm, dưới 96 s).
+- Phát hiện 7: theo chat, chat tự kiểm kho thật (chỉ đọc); phần ghi ở mục "Phát hiện 7" phía trên giữ nguyên.
+- Soát độc lập: đây là vòng sửa thứ 3 (sau soát vòng 1 và vòng 2) → **SOÁT LẦN CUỐI: chat soát thay** (LUAT_XAY_APP §6.5; chat bàn 47 đã dặn). Không gọi agent soát lần nữa.
+
+## Mục "CHƯA KIỂM" của báo cáo vòng sửa thêm — cập nhật
+- (3) kho.db-liên-kết trong `--kho` và `--may-chu` thiếu giá trị: NAY ĐÃ CÓ khoá + ca ĐỎ-rồi-XANH (H13, H8) + đột biến.
+- (4) cổng tĩnh A6 đỏ: NAY chat đã ghi đúng tên vào Phạm vi · (5) `41303f7e`: chat chọn giữ.
+
+## CỔNG (vòng sửa 2, ở HEAD `b7384e66`, cây sạch)
+- `npm test`: PASS 166 · FAIL 0 · CẢNH BÁO 1. `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 170 · FAIL 0 · CẢNH BÁO 1.
+- `node tu_chay/cong.js chay . 1dde79081e51^ HEAD viec/DON-DEP-1` → `✓ CỔNG CHẠY ĐẠT` (ba dòng `· miễn A11`).
+- `node tu_chay/cong.js tinh . 1dde79081e51^ HEAD viec/DON-DEP-1` (có dòng HEAD ĐÃ KIỂM ở cuối): (ghi ngay dưới sau khi chạy)
+
+## Bài học (vòng sửa 2)
+- **KHOÁ (đã làm)** — H8 (`--may-chu` thiếu giá trị) + H13 (`--kho` đã có `kho.db`): ca viết trước, ĐỎ trên `chay.js` của `7bcd9c80`, XANH sau khi vá; mỗi ca có một đột biến (`VS-may-chu-thieu-gia-tri-nem-loi`, `BV-bo-kiem-kho-db-co-san`). Tổng 32 ca / 22 đột biến.
+- **NGUYÊN TẮC (đề xuất, K4)** — khi viết lại một điều kiện cho gọn, MỌI đột biến neo vào chuỗi cũ phải viết lại cùng lúc: sau vá, 5 neo `rel` không còn khớp (báo HỎNG rõ nhờ luật "neo khớp đúng 1 lần") và một đột biến (`..x`) mất nghĩa vì nhánh `..` bị xoá — thay bằng đột biến "đưa lại đúng dạng cũ" (K3 TACH-GL: đột biến đưa ĐÚNG lỗi cũ trở lại). Đã nằm trong KHUON_LOI K3/K4 → không mở mục mới, chỉ ví dụ.
+- **BỎ** — người gác chặn hai lần lệnh ghép (`B-PHANTICH`: script nháp + lệnh khác trong cùng một lệnh); một lần `SyntaxError` do f-string chứa `{ … }` trong script nháp. Một lần, không thành luật.
+- Giữ nguyên các đề xuất vòng sửa thêm còn mở: **KHOÁ 2** (người gác chặn cả `python3 <script>` ghi file luật khi Phạm vi chưa ghi đúng tên — ca đỏ như đã ghi) · **NGUYÊN TẮC 1** (đối chiếu `file_luat` với Phạm vi TRƯỚC khi sửa) · **NGUYÊN TẮC 2** (TMPDIR tường minh trong bài thử). Chat bàn 47 đã nhắc lại đúng điều này ở Câu hỏi 2.
+
+## Báo cáo 7 mục — CUỐI (vòng sửa 2; thay báo cáo "CUỐI" ở trên)
+```
+VIỆC:        DON-DEP-1 — Dọn: bài thử cũ kiểm số bước, đột biến AM-THANH-1, khởi động bớt lượt gọi Turso, thu_gia_lap đỏ thất thường (+ vòng sửa thêm: khoá giả lập ghi nhầm vào kho thật)
+ĐÃ SỬA:      vòng đầu: server/database.js:24-39,48 + 40 chỗ ALTER · server/nang_cap/chay.js:66-70 · cong_cu/thu_gia_lap.js kiemData · thu_KHACHAPP1 R6 · thu_KHO1 B1 · AM-THANH-1/dot_bien.py (5 neo)
+             khoá kho thật: cong_cu/gia_lap/chay.js:55-70 (thư mục tạm; --may-chu thiếu giá trị như không truyền; điều kiện (tam + path.sep).startsWith(kho + path.sep)) + khoá --kho nằm trong data/ + khoá --kho đã có kho.db
+             cong_cu/thu_DONDEP1.js phần [H] (H0–H13, tổng 32 ca) · viec/DON-DEP-1/dot_bien.py (22 đột biến) · do_a4.txt + do_a4_chay_3_lan.js
+BÀI THỬ:     thu_DONDEP1 trên giả lập chưa khoá → ĐỎ ở H1 H2 H3 H4 H6 H9 H10 H12 (22 đạt · 8 hỏng); trên chay.js của 7bcd9c80 (có khoá, thiếu hai vế mới) → ĐỎ ở H8, H13 (30 đạt · 2 hỏng); sau khi vá → 32/32 XANH
+             đột biến 22/22 BẮT (SỐNG 0 · HỎNG 0 · LẠC 0) · npm test 166/0 · --day-du 170/0 · cong.js chay ✓ ĐẠT
+             A3: lần 2 261 → 139 lượt · A4: thu_gia_lap riêng 72,7 / 72,2 / 73,3 s (hạn 120 s không nới) · §6.9: bản gốc ba bài cũ XANH trên mã mới (179 · 100/100 · 81)
+ĐÃ RÀ K4:    neo đột biến TACH-GL + TU-CHAY-5 trỏ chay.js: 27 neo, 0 lệch (chạy lại sau vá); kiem_neo.py: không HỎNG mới nào ở chay.js
+             grep neo của chính dot_bien.py sau khi đổi điều kiện: 5 neo `rel` cũ → đã viết lại, 22/22 neo khớp đúng 1 lần (HỎNG 0)
+CHƯA KIỂM:   (1) Turso thật · (2) Windows/macOS và hệ tệp không phân biệt hoa thường (realpath có chuẩn hoá chữ hoa/thường hay không chưa thử)
+             (3) soát độc lập lần cuối: vòng sửa 2 (H8/H13/điều kiện gọn) CHƯA có agent soát — SOÁT LẦN CUỐI: chat soát thay (hết 3 vòng, chat bàn 47 dặn)
+             (4) khoá kho.db chỉ kiểm `kho.db` CÓ SẴN trong --kho lúc khởi động; ai tạo liên kết kho.db SAU đó thì không canh (cha luôn dùng thư mục mới và con khởi động ngay; chưa dựng ca đua)
+             (5) Phát hiện 7: chưa kiểm kho thật (chat tự kiểm) · (6) số đo thời gian chạy riêng chỉ trên máy mây này
+GIT:         (git log --oneline -2 ở câu trả lời cuối) — đã push nhánh viec/DON-DEP-1, không PR, không merge
+BÀI HỌC:     KHOÁ 1 đã làm + KHOÁ 2 đề xuất (còn mở) · NGUYÊN TẮC 2 đề xuất (vòng trước, còn mở) + 1 ví dụ mới cho K3/K4 · BỎ 1 — chi tiết ở ## Bài học (vòng sửa 2)
+```
+
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: b7384e66
