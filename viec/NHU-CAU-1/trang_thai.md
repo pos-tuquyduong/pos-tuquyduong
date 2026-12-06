@@ -451,3 +451,61 @@ Sửa đúng 7 lỗi lần soát 3 nêu. Bài thử trước (cc36aff1, fe96ca14
   xoá dòng mới → VS-UI-XOA-DONG-MOI; cắt tên → VS-TEN-KHONG-CAT.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+`/soat-bao-mat` (subagent độc lập, chỉ đọc; diff `e8ce3df3^..HEAD`, HEAD 46c40671). Lỗ hổng trước lọc: 0 · sau lọc: 0 (không có mục nào → không cần bước lọc).
+Báo cáo chép nguyên văn:
+
+Mình đã soát bảo mật toàn bộ nhánh `viec/NHU-CAU-1` (diff `e8ce3df3^..HEAD`) và không tìm thấy lỗ hổng nào: không có mục mức HIGH hay MEDIUM với độ tin ≥ 0,8. Mình chỉ đọc, không sửa file nào.
+
+# Không tìm thấy lỗ hổng
+
+## Những gì đã soát
+
+**Phân quyền ở 7 cửa `/api/pos/products/nhu-cau` (`server/routes/products.js:466-489`)**
+- 5 cửa ghi (PUT `/nhu-cau`, PUT `/nhu-cau/bang`, DELETE `/nhu-cau/:ma`, PUT và DELETE `/nhu-cau/:ma/anh`) đều đi qua `CHI_CHU = [authenticate, checkPermission('chi_chu_quan')]`.
+  - `checkPermission` (`server/middleware/auth.js:101-131`) chỉ cho chủ quán đi thẳng. Vai trò khác phải có dòng `pos_permissions` với quyền `chi_chu_quan`, và không vai trò nào có sẵn.
+  - Chỉ chủ quán ghi được bảng quyền: `server/routes/users.js:231` trả 403 `CHI_CHU_QUAN` cho người khác, kể cả người có `manage_permissions`. Cách gác này đã dùng từ trước ở `kh/quay.js:49`.
+- GET `/nhu-cau` cần nhân viên đăng nhập. Nó chỉ trả id, tên, nhóm, cờ bán, mảng mã nhu cầu của món: không có giá vốn, không có tồn kho.
+- Thứ tự đường dẫn không bị nuốt nhầm:
+  - `PUT /:id` (dòng 100) và `POST /:id/chep-nhom` (dòng 117) có bộ chặn chỉ nhận số (`/^\d+$/`), nên `/nhu-cau` rơi sang route đúng.
+  - `/:id/anh` có 2 đoạn, còn `/nhu-cau/:ma/anh` có 3 đoạn, nên không đè nhau.
+
+**Đường đọc ảnh công khai GET `/nhu-cau/anh/:ma/:phienBan`**
+- Mã bị kiểm bằng `MAU_MA = /^[a-z0-9_]{1,40}$/`, phiên bản bằng `/^[0-9a-f]+$/`. Câu truy vấn có tham số.
+- Ảnh chỉ trả ra khi phiên bản khớp bản hiện tại.
+- Kiểu ảnh do `loaiAnh` xác định theo byte đầu (chỉ JPEG / PNG / WebP), bỏ qua Content-Type người gửi khai. Có `nosniff`, nên không đưa được SVG hay HTML vào.
+- Khi lỗi, `loiGhi` (`wallets.js:173-180`) chỉ trả mã chung, không lộ `err.message`.
+
+**Chèn SQL trong `server/utils/nhuCau.js`**
+- Mọi giá trị đều đi qua tham số.
+- `luuDs` ghép tên cột, nhưng tên cột lấy từ danh sách cố định `ten, icon, thu_tu, hien`, không lấy từ người gửi.
+- `xoa` dùng `LIKE '%"ma"%'`, nhưng mã đã qua `MAU_MA`. Dấu `_` trong mã có thể khớp rộng hơn, song kết quả được lọc lại bằng `docMang(...).includes(ma)` trước khi ghi.
+- `luuBang` ghép chuỗi `?` theo số id, id được kiểm là số nguyên dương và không trùng.
+
+**Kiểm đầu vào**
+- `luuDs`: tên dài 1–24 ký tự; biểu tượng phải thuộc `BIEU_TUONG`; `hien` chỉ nhận 0/1/true/false; mã gửi lên phải khớp đúng tập mã đang có; mã mới do máy chủ sinh bằng `crypto.randomBytes`.
+- `luuBang`: mã nhu cầu phải có trong bảng, món phải có thật.
+- `chuanThongTin`: giá trị mặc định `[]` làm nó từ chối mọi mã khi chỗ gọi không truyền danh sách. Cửa PUT `/thong-tin` truyền `dsMa` lấy từ bảng.
+- Mọi lần ghi nằm trong `trongGiaoDich`; lỗi thì hoàn tác.
+
+**Cài đặt `so_ngay_mon_moi`** (`server/routes/settings.js:147-152`): chỉ chủ quán đổi được; giá trị phải là số nguyên 0–365, kiểm trước khi ghi. Không có cửa ghi cài đặt nào khác trong `settings.js` (đã liệt kê route ở dòng 66-499).
+
+**`/api/kh/menu`** (`server/routes/kh/index.js:83-122`)
+- `nhu_cau_ds` chỉ có `id, ten, anh, icon, thu_tu` của nhu cầu đang hiện.
+- `moi` là kiểu đúng/sai.
+- `nhu_cau[]` của món được lọc chỉ còn mã đang hiện.
+- Danh sách trường món vẫn là danh sách trắng như cũ: không giá vốn, không dữ liệu khách. Cửa này vẫn công khai như trước, không mở thêm cửa nào dưới `/api/kh`.
+
+**Giao diện (`client/src`)**
+- Không có `dangerouslySetInnerHTML`, `innerHTML` hay `eval`.
+- Chỗ duy nhất có `<img src={anh}>` (`BieuTuongNhuCau.jsx`) dùng đường dẫn do máy chủ dựng bằng `duongAnh(ma, phienBan)`; mã và phiên bản đều đã bị ràng buộc khuôn. React tự thoát ký tự cho tên nhu cầu.
+
+**Các phần còn lại**
+- `backup.js` chỉ thêm 2 bảng vào danh sách sao lưu.
+- `068_nhu_cau.js` chỉ tạo bảng và gieo dữ liệu, có `ON CONFLICT DO NOTHING`.
+- Không có bí mật, khoá hay token nào trong diff; không có thông tin nhạy cảm nào bị ghi vào log.
+
+**Ngoài phạm vi soát:** bài thử (`cong_cu/thu_*.js`), hồ sơ (`viec/*`, `*.md`) và `client/dist`, theo đúng hướng dẫn.
+
+SOÁT BẢO MẬT: ĐẠT
