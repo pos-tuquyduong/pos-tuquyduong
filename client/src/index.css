@@ -945,3 +945,16 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .card-title { font-family: inherit; font-size: 1rem; font-weight: 600; color: #B91C1C; }
   .table th { color: #B91C1C; }
 }
+
+/* VIEC-DUYET-1: số vàng ở mục "Việc" (việc / yêu cầu chờ mình) + số trên nút "Thêm" của điện thoại; dải "Cần duyệt" / "đã duyệt để biết" ở đầu trang */
+.nav-badge.vang { background: #f59e0b; color: #451a03; }
+.bottom-nav-item .nav-badge { position: absolute; top: 2px; right: 8px; margin: 0; }
+.dai-viec { display: grid; gap: 6px; margin: 0 0 0.75rem; }
+.dai-viec-cho { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0.6rem 0.9rem; border: 0; border-radius: 10px; background: #ffedd5; color: #9a3412;
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.dai-viec-biet { display: flex; align-items: center; gap: 8px; padding: 0.45rem 0.9rem; border-radius: 10px; background: #e0f2fe; color: #075985; font-size: 14px; }
+.dai-viec-biet button { margin-left: auto; border: 0; background: none; color: inherit; cursor: pointer; }
+.viec-the { border: 1px solid var(--vien); border-radius: 12px; padding: 0.7rem 0.9rem; display: grid; gap: 6px; }
+.viec-the-dau { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.viec-the-nut { display: flex; gap: 8px; flex-wrap: wrap; }
+.viec-phu { color: var(--phu); font-size: 13px; }
