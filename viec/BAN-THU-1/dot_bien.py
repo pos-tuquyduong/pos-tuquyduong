@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_BANTHU1.js'
 BH, P, GC, ST = 'server/kho/banHang.js', 'server/routes/products.js', 'server/utils/giuCho.js', 'server/routes/settings.js'
+OR = 'server/routes/orders.js'   # không vá — đột biến canh đường XOÁ đơn đi theo phiếu, không theo công tắc (soát vòng 2)
 BM, KI, TC = 'client/src/pages/BanHang/BanHangMoi.jsx', 'client/src/pages/Kho/index.jsx', 'client/src/pages/CaiDat/BanKhongKiemKho.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -56,6 +57,11 @@ DOT_BIEN = [
   ('BV-bo-cau-dan', [(TC, '{CAU_DAN}</p>', '</p>', 1)], r'✗ T22b'),
   ('VS-cau-dan-sai', [(TC, 'Tắt khi không có khách đang chờ quét QR.', 'Tắt bất cứ lúc nào.', 1)], r'✗ T22b'),
   ('VS-hai-trang-thai', [(TC, '  return [bat, baoTatCa];', '  return [bat, setBat];', 1)], r'✗ T25'),
+  ('VS-nuot-loi-put', [(TC, "await api.put('/settings', { settings: { [KHOA]: bat ? '0' : '1' } });",
+    "api.put('/settings', { settings: { [KHOA]: bat ? '0' : '1' } }).catch(() => {});", 1)], r'✗ T26'),
+  ('VS-mac-dinh-tat', [(TC, '  const [bat, setBat] = useState(null);', '  const [bat, setBat] = useState(false);', 1)], r'✗ T27'),
+  ('VS-xoa-theo-cong-tac', [(OR, "        await banHang.huyPhieuBan(tx, order.id, { nguoi: req.user.username, luc: now, lyDo: `Xoá đơn ${order.code}` });",
+    "        if (!(await banHang.dangBanKhongKiem(tx))) await banHang.huyPhieuBan(tx, order.id, { nguoi: req.user.username, luc: now, lyDo: `Xoá đơn ${order.code}` });", 1)], r'✗ T13 '),
   ('BV-dai-ban-hang', [(BM, '      <DaiBanKhongKiem />\n      <ThanhKhach', '      <ThanhKhach', 1)], r'✗ T24 màn Bán hàng'),
   ('BV-dai-kho', [(KI, '        <DaiBanKhongKiem />\n        {!phieuMo', '        {!phieuMo', 1)], r'✗ T24 màn Kho'),
   ('BV-the-kho', [(KI, "        {tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan={vaiTro === 'owner'} />}\n", '', 1)], r'✗ T24 màn Kho'),
