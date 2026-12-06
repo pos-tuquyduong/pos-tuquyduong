@@ -14,6 +14,7 @@ import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, veLuu } from './chung';
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import ThuLai from '../../components/ThuLai';   // HAN-CHO-1
 
 const LAM_MOI_MS = 15000;
 // KHO-IN-1: khổ giấy theo tên khổ của KHO_PHIEU_KHO (utils/inPhieu.js); khổ mặc định của từng loại do Cài đặt in phiếu quyết định.
@@ -26,12 +27,16 @@ const khoaDong = (n) => (n.nguyen_lieu_id != null ? `nl${n.nguyen_lieu_id}` : `s
 /** KHO-GON-2 B4: ảnh hoá đơn của phiếu nhận — đọc từng ảnh qua đường có kiểm quyền phiếu; chạm phóng to; gắn thêm (thu nhỏ ở máy). */
 function AnhHoaDon({ p, anh, duocGan, daDoi }) {
   const [src, setSrc] = useState({});
+  const [hongAnh, setHongAnh] = useState({});   // HAN-CHO-1: ảnh tải hỏng / quá hạn → Thử lại (trước: nuốt lỗi, "Đang tải ảnh…" mãi)
   const [to, setTo] = useState(null);
   const [dang, setDang] = useState(false);
+  const taiAnh = (id) => {
+    setHongAnh((h) => ({ ...h, [id]: null }));
+    api.get(`/kho/phieu/${p.id}/anh/${id}`).then((r) => setSrc((s) => ({ ...s, [id]: `data:${r.kieu};base64,${r.du_lieu}` })))
+      .catch((e) => setHongAnh((h) => ({ ...h, [id]: e })));
+  };
   useEffect(() => {
-    for (const a of anh) {
-      if (!src[a.id]) api.get(`/kho/phieu/${p.id}/anh/${a.id}`).then((r) => setSrc((s) => ({ ...s, [a.id]: `data:${r.kieu};base64,${r.du_lieu}` }))).catch(() => {});
-    }
+    for (const a of anh) if (!src[a.id]) taiAnh(a.id);
   }, [anh, p.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const them = async (e) => {
     const tep = e.target.files && e.target.files[0];
@@ -51,7 +56,8 @@ function AnhHoaDon({ p, anh, duocGan, daDoi }) {
     <div className="kho-khong-in">
       <h4 className="kho-muc">Ảnh hoá đơn ({anh.length}/{SO_ANH_HOA_DON})</h4>
       <div className="kho-anh-hd">
-        {anh.map((a) => (src[a.id] ? <img key={a.id} src={src[a.id]} alt="Ảnh hoá đơn" onClick={() => setTo(src[a.id])} /> : <span key={a.id} className="kho-nho">Đang tải ảnh…</span>))}
+        {anh.map((a) => (src[a.id] ? <img key={a.id} src={src[a.id]} alt="Ảnh hoá đơn" onClick={() => setTo(src[a.id])} />
+          : hongAnh[a.id] ? <ThuLai key={a.id} loi={hongAnh[a.id]} onThuLai={() => taiAnh(a.id)} /> : <span key={a.id} className="kho-nho">Đang tải ảnh…</span>))}
         {duocGan && anh.length < SO_ANH_HOA_DON && (
           <label className="btn btn-outline">{dang ? 'Đang gửi…' : '＋ Ảnh hoá đơn'}
             <input type="file" accept="image/*" capture="environment" disabled={dang} onChange={them} style={{ display: 'none' }} /></label>

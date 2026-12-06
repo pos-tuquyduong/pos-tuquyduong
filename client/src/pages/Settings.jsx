@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, api } from '../utils/api';
+import { productsApi, usersApi, api, fetchCoHan, HAN_QUAY } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
@@ -95,6 +96,7 @@ export default function Settings() {
   const [editingPkg, setEditingPkg] = useState(null);
   const [pkgForm, setPkgForm] = useState({ code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
   const [allProducts, setAllProducts] = useState([]); // For package items checklist
+  const [loiSP, setLoiSP] = useState(null);   // HAN-CHO-1: tải danh sách SP hỏng → Thử lại thay "Đang tải SP" mãi
 
   // Flash sale state (F1)
   const [flash, setFlash] = useState({
@@ -165,7 +167,7 @@ export default function Settings() {
   const loadBackupInfo = async () => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/backup/info', {
+      const res = await fetchCoHan('/api/pos/backup/info', {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       const data = await res.json();
@@ -186,7 +188,7 @@ export default function Settings() {
     const token = localStorage.getItem('pos_token');
     const opts = { method, headers: { 'Authorization': 'Bearer ' + token } };
     if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-    return fetch(url, opts).then(r => r.json());
+    return fetchCoHan(url, opts).then(r => r.json());
   };
 
   // Bước 1 — nhóm sản phẩm "khach_moi": load thành viên hiện có, đổ vào Set để tick sẵn checkbox
@@ -229,12 +231,10 @@ export default function Settings() {
     } : { code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
     setShowPkgModal(true);
     // Load products for checklist
-    if (allProducts.length === 0) {
-      pkgApi('GET', '/api/pos/products?with_stock=true').then(data => {
-        if (Array.isArray(data)) setAllProducts(data);
-      }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e));
-    }
+    if (allProducts.length === 0) taiSP();
   };
+  const taiSP = () => { setLoiSP(null); return pkgApi('GET', '/api/pos/products?with_stock=true').then((data) => { if (Array.isArray(data)) setAllProducts(data); })
+    .catch((e) => { setLoiSP(e); throw e; }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e)); };
   // GOI-1 (Q1): gói có danh sách loại → Tổng SL SP = cộng SL các loại, không gõ tay (máy chủ cũng tự tính lại).
   const doiLoai = (items) => setPkgForm({ ...pkgForm, package_items: items, total_qty: items.length ? items.reduce((s, i) => s + (i.qty || 0), 0) : pkgForm.total_qty });
   const savePkg = async () => {
@@ -481,10 +481,7 @@ export default function Settings() {
         server_time_vn: data.data.server_time_vn || '',
       });
     }
-    if (allProducts.length === 0) {
-      const prods = await pkgApi('GET', '/api/pos/products?with_stock=true');
-      if (Array.isArray(prods)) setAllProducts(prods);
-    }
+    if (allProducts.length === 0) await taiSP();
   };
   const toggleFlashProduct = (uid) => {
     setFlash(prev => {
@@ -663,9 +660,9 @@ export default function Settings() {
     setExporting(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/backup/export-all', {
+      const res = await fetchCoHan('/api/pos/backup/export-all', {
         headers: { 'Authorization': 'Bearer ' + token }
-      });
+      }, HAN_QUAY.SAO_LUU_MS);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error);
@@ -688,9 +685,9 @@ export default function Settings() {
   const downloadBackupTable = async (tableName) => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch(`/api/pos/backup/export/${tableName}`, {
+      const res = await fetchCoHan(`/api/pos/backup/export/${tableName}`, {
         headers: { 'Authorization': 'Bearer ' + token }
-      });
+      }, HAN_QUAY.SAO_LUU_MS);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error);
@@ -723,7 +720,7 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch('/api/pos/backup/preview-restore', {
+      const res = await fetchCoHan('/api/pos/backup/preview-restore', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
@@ -752,7 +749,7 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('file', restoreFile);
 
-      const res = await fetch('/api/pos/backup/restore', {
+      const res = await fetchCoHan('/api/pos/backup/restore', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
@@ -887,7 +884,7 @@ export default function Settings() {
                               </div>
                             );
                           })}
-                          {allProducts.length === 0 && <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>}
+                          {allProducts.length === 0 && (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> : <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>)}
                         </div>
                         {pkgForm.package_items.length > 0 && (
                           <div style={{ fontSize: '0.75rem', color: 'var(--lam)', marginTop: '0.25rem' }}>
@@ -1632,7 +1629,7 @@ export default function Settings() {
                   Chọn món được sale <span style={{ fontWeight: 400, color: 'var(--phu)', fontSize: 12 }}>· {flash.product_keys.length} món</span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 8 }}>Tích món muốn giảm. Món không tích giữ giá gốc.</div>
-                {allProducts.length === 0 ? (
+                {allProducts.length === 0 ? (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> :
                   <div style={{ color: 'var(--phu)', fontSize: 13 }}>Đang tải sản phẩm...</div>
                 ) : (
                   <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8 }}>

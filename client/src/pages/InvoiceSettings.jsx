@@ -19,6 +19,8 @@ import NutLui from "../components/NutLui";   // GIAO-DIEN-5
 import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
+import { fetchCoHan } from "../utils/api";   // HAN-CHO-1: lời gọi có hạn (chỗ tải / tải lên logo do LOGO-TAI-1 lo)
+import ThuLai from "../components/ThuLai";
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
   KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
@@ -333,7 +335,7 @@ const api = {
     const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
 
     try {
-      const res = await fetch("/api/pos/settings", {
+      const res = await fetchCoHan("/api/pos/settings", {
         headers: { Authorization: "Bearer " + token },
         signal: controller.signal,
       });
@@ -350,7 +352,7 @@ const api = {
 
   saveConfig: async (config, boIn, chuHd) => {
     const token = localStorage.getItem("pos_token");
-    const res = await fetch("/api/pos/settings", {
+    const res = await fetchCoHan("/api/pos/settings", {
       method: "PUT",
       headers: {
         Authorization: "Bearer " + token,
@@ -554,6 +556,7 @@ export default function InvoiceSettings() {
   const [caiDatTho, setCaiDatTho] = useState({});
   const [logo, setLogo] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loiTai, setLoiTai] = useState(null);   // HAN-CHO-1: tải lần đầu hỏng (không bộ nhớ tạm) → Thử lại, KHÔNG mở trình sửa bằng mặc định
   const [saving, setSaving] = useState(false);
   const [previewSize, setPreviewSize] = useState("80mm");
   const [expandedSections, setExpandedSections] = useState({
@@ -576,6 +579,7 @@ export default function InvoiceSettings() {
 
   const loadConfig = async () => {
     let hasCache = false;
+    setLoiTai(null);
 
     // Bước 1: Load từ cache NGAY LẬP TỨC (0ms)
     try {
@@ -640,6 +644,7 @@ export default function InvoiceSettings() {
     } catch (err) {
       console.error("Load settings error:", err);
       if (!hasCache) {
+        setLoiTai(err);
         baoLoiTu("tải cài đặt hóa đơn", err);
       }
     } finally {
@@ -803,6 +808,7 @@ export default function InvoiceSettings() {
       </div>
     );
   }
+  if (loiTai) return <div className="invoice-settings"><ThuLai loi={loiTai} onThuLai={loadConfig} /></div>;
 
   return (
     <div className="invoice-settings">
