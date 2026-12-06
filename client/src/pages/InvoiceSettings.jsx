@@ -19,6 +19,8 @@ import NutLui from "../components/NutLui";   // GIAO-DIEN-5
 import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
+import { logoApi } from "../utils/api";   // LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
+import { taiLogo } from "../utils/thuNhoAnh";   // LOGO-TAI-1: thu nhỏ ở máy + tải, không bao giờ im lặng
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
   KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
@@ -366,31 +368,6 @@ const api = {
     if (!res.ok) throw new Error(data.error);
     return data;
   },
-
-  uploadLogo: async (file) => {
-    const token = localStorage.getItem("pos_token");
-    const formData = new FormData();
-    formData.append("logo", file);
-    const res = await fetch("/api/pos/settings/logo", {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token },
-      body: formData,
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    return data;
-  },
-
-  deleteLogo: async () => {
-    const token = localStorage.getItem("pos_token");
-    const res = await fetch("/api/pos/settings/logo", {
-      method: "DELETE",
-      headers: { Authorization: "Bearer " + token },
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error);
-    return data;
-  },
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -555,6 +532,8 @@ export default function InvoiceSettings() {
   const [logo, setLogo] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [dangTaiLogo, setDangTaiLogo] = useState(false);   // LOGO-TAI-1: khoá nút tải lúc đang gửi
+  const [loiLogo, setLoiLogo] = useState(null);   // LOGO-TAI-1: { lyDo, file, anh } — hộp lỗi + "Thử lại"
   const [previewSize, setPreviewSize] = useState("80mm");
   const [expandedSections, setExpandedSections] = useState({
     header: true,
@@ -731,60 +710,34 @@ export default function InvoiceSettings() {
     }));
   };
 
-  const handleLogoUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!["image/jpeg", "image/png", "image/gif"].includes(file.type)) {
-      baoLoi("Chưa tải logo được", "Chỉ nhận file ảnh JPEG, PNG hoặc GIF.");
-      return;
-    }
-    if (file.size > 500 * 1024) {
-      baoLoi("Chưa tải logo được", "File quá lớn, tối đa 500KB. Chọn ảnh nhỏ hơn.");
-      return;
-    }
-    setSaving(true);
+  // LOGO-TAI-1: thu nhỏ ở máy rồi gửi (có hạn 20 giây). Xong → hiện ngay ảnh đã thu nhỏ; lỗi → hộp lỗi + "Thử lại" (gửi lại đúng ảnh đã thu nhỏ).
+  const taiLogoLen = async (file, anh) => {
+    setDangTaiLogo(true);
+    setLoiLogo(null);
     try {
-      const result = await api.uploadLogo(file);
-      // Dùng base64 từ server (đã verify lưu DB thành công) thay vì FileReader
-      const verifiedLogo = result.data?.logo;
-      if (verifiedLogo) {
-        setLogo(verifiedLogo);
-        // Cập nhật cache NGAY để Orders / màn Bán hàng dùng được
-        try {
-          localStorage.setItem(
-            CACHE_KEY,
-            JSON.stringify({
-              config,
-              logo: verifiedLogo,
-              timestamp: Date.now(),
-            }),
-          );
-        } catch (ce) { console.warn('Không lưu được cache logo sau khi upload (đã lưu server thành công, chỉ cache lỗi):', ce); }
-      } else {
-        // Fallback: dùng FileReader nếu server không trả base64
-        const reader = new FileReader();
-        reader.onload = () => {
-          setLogo(reader.result);
-          try {
-            localStorage.setItem(
-              CACHE_KEY,
-              JSON.stringify({
-                config,
-                logo: reader.result,
-                timestamp: Date.now(),
-              }),
-            );
-          } catch (ce) { console.warn('Không lưu được cache logo (nhánh FileReader fallback, không ảnh hưởng hiện logo):', ce); }
-        };
-        reader.readAsDataURL(file);
+      const r = await taiLogo(file, { gui: (blob) => logoApi.tai(blob), anh });
+      if (!r.ok) {
+        setLoiLogo({ lyDo: r.lyDo, file, anh: r.blob ? { blob: r.blob, dataUrl: r.dataUrl } : null });
+        baoLoi("Chưa tải logo được", r.lyDo);
+        return;
       }
+      setLogo(r.dataUrl);
+      // Cập nhật cache NGAY để Orders / màn Bán hàng dùng được
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ config, logo: r.dataUrl, timestamp: Date.now() }));
+      } catch (ce) { console.warn('Không lưu được cache logo sau khi upload (đã lưu server thành công, chỉ cache lỗi):', ce); }
       baoXong("Đã tải logo lên");
     } catch (err) {
-      baoLoiTu("tải logo lên", err);
+      baoLoiTu("tải logo lên", err);   // taiLogo không ném; chỉ còn lỗi bất ngờ ở bước hiện ảnh / ghi cache — vẫn không im lặng
     } finally {
-      setSaving(false);
-      e.target.value = "";
+      setDangTaiLogo(false);
     }
+  };
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (file) taiLogoLen(file);
   };
 
   if (loading) {
@@ -911,7 +864,7 @@ export default function InvoiceSettings() {
                               if (!confirm("Bạn có chắc muốn xóa logo?"))
                                 return;
                               try {
-                                await api.deleteLogo();
+                                await logoApi.xoa();
                                 setLogo("");
                                 // Xóa logo khỏi cache
                                 try {
@@ -942,15 +895,23 @@ export default function InvoiceSettings() {
                       ) : (
                         <label className="upload-btn">
                           <Upload size={14} />
-                          <span>Upload</span>
+                          <span>{dangTaiLogo ? "Đang tải…" : "Upload"}</span>
                           <input
                             type="file"
                             accept="image/*"
+                            disabled={dangTaiLogo}
                             onChange={handleLogoUpload}
                             style={{ display: "none" }}
                           />
                         </label>
                       )}
+                    </div>
+                  )}
+                  {config.show.logo && loiLogo && (
+                    <div className="logo-loi" role="alert">
+                      <span>{loiLogo.lyDo}</span>
+                      {loiLogo.anh && <button type="button" className="upload-btn" disabled={dangTaiLogo} onClick={() => taiLogoLen(loiLogo.file, loiLogo.anh)}>Thử lại</button>}
+                      <button type="button" className="upload-btn" onClick={() => setLoiLogo(null)}>Đóng</button>
                     </div>
                   )}
                 </div>
@@ -1342,6 +1303,7 @@ export default function InvoiceSettings() {
         .btn-remove-logo { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         .upload-btn { display: flex; align-items: center; gap: 0.25rem; padding: 0.375rem 0.5rem; background: #f3f4f6; border: 1px dashed #d1d5db; border-radius: 4px; cursor: pointer; font-size: 0.75rem; color: #64748b; }
         .upload-btn:hover { background: #e5e7eb; }
+        .logo-loi { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding: 0.5rem; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 4px; color: #b91c1c; font-size: 0.8rem; }
         
         .preview-panel { background: white; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; }
         .preview-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }

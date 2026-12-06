@@ -1,0 +1,35 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC 27d9fa1 (commit PHIEU cuối; chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/TRAM-KHOA-1/dot_bien.py --cay-goc 27d9fa1 --bai cong_cu/thu_TRAMKHOA1.js     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+(chạy lại sau vòng sửa 1 của /ra-soat — bài đã đổi: thêm K13 · K14 · K15 · K16, dò chuỗi bỏ chú thích)
+
+== CÂY GỐC 27d9fa1 · cong_cu/thu_TRAMKHOA1.js: thoát 1   (bài MỚI)
+   ✗ K0 khay.ps1 có đủ các hàm Doc-Khoa · Mo-Tram · Bao-KhoaLoi · Dung-Tram
+   ✗ K1 Doc-Khoa: ".Trim() | ConvertTo-SecureString -ErrorAction Stop"
+   ✗ K13 Doc-Khoa cắt khoảng trắng của khoá SAU khi giải mã và TRƯỚC khi kiểm mẫu (cùng việc node làm)
+   ✗ K14 Doc-Khoa trả đúng $khoa (không phải bản mã, không để trống)
+   ✗ K2 khay.ps1 chỉ giải khoá MỘT chỗ (trong Doc-Khoa), không còn đọc trần "Get-Content … -Raw | ConvertTo-SecureString"
+   ✗ K3 bộ cài ghi khoa.txt KHÔNG kèm xuống dòng cuối (Set-Content … -NoNewline)
+   ✗ K4 bộ cài gọi "khay.ps1 -KiemKhoa" SAU dòng lưu khoá và TRƯỚC lối tắt Startup; nằm NGOÀI khối "nếu chưa có khoa.txt"
+   ✗ K5 đọc lại hỏng ($LASTEXITCODE ≠ 0) → xoá khoa.txt + báo "CAI KHONG THANH CONG - khoa khong doc lai duoc" + throw
+   ✗ K6 khay.ps1 -KiemKhoa: tham số ở đầu tệp, đi qua Doc-Khoa, lỗi → exit 1, được → exit 0, và nằm TRƯỚC khi nạp WinForms
+   ✗ K7a Doc-Khoa nêu lý do từng trường hợp: tệp thiếu · tệp rỗng · DPAPI không giải được · khoá rỗng / sai mẫu
+   ✗ K7b Mo-Tram: Doc-Khoa hỏng → Bao-KhoaLoi + return $null TRƯỚC khi khởi động node
+   ✗ K7c Bao-KhoaLoi ghi du_lieu/trang_thai.json: tram "chua_co_khoa" + loi_cuoi = lý do
+   ✗ K8 ô hẹn giờ: tram "chua_co_khoa" → biểu tượng ĐỎ + chữ "Khoa tram loi - xoa khoa.txt roi cai lai"
+   ✗ K9 Dung-Tram chịu $Tram null
+   ✗ K10a ngoài Doc-Khoa, $khoa chỉ có đúng 2 dòng
+   ✗ K12 mẫu khoá hợp lệ ở Doc-Khoa (PowerShell) = mẫu ở tram_in.js (node)
+   ✗ R1 stdin rỗng → thoát 3, tram "chua_co_khoa", loi_cuoi = lời cố định — {"thoat":3,"tt":{"tram":"chua_co_khoa","may":{},"loi_cuoi":null}}
+   ✗ R2 chỉ xuống dòng → (như R1, loi_cuoi null)
+   ✗ R3 toàn khoảng trắng + CRLF → (như R1)
+   ✗ R4 khoá có khoảng trắng giữa → (như R1)
+   ✗ R5 khoá 201 ký tự → (như R1)
+   ✗ K17 Doc-Khoa đọc ĐÚNG tệp khoa.txt (cùng tên bộ cài ghi)
+   ✗ K18 Mo-Tram trả $p và Bao-KhoaLoi không lẫn đầu ra (New-Item | Out-Null)
+   ✗ K4b · K6b · K7d · K9b · K15b · K19b (ca thêm sau vòng soát 3: cờ Bypass, thứ tự định nghĩa, chữ ký Bao-KhoaLoi, danh sách trắng Doc-Khoa)
+   TỔNG: 15 đạt · 29 hỏng
+   (15 ca xanh trên gốc là ca bảo vệ luồng cũ K5: R6 khoá có CRLF cuối · R7 khoảng trắng bao quanh + CRLF · R8 đúng 200 ký tự đều được node nhận,
+    K15 · K16 (tệp trạng thái, tick bật lại node), K10b, K11a, K11b, K19 · K20 (không in khoá, không đổi cách mã hoá), các ca "không lộ khoá"; phải GIỮ xanh sau vá.)
+(cập nhật sau vòng sửa 2 của /ra-soat: thêm K17 · K18 · K19 · K20, siết K5 · K6; sau vòng sửa 3: thêm K4b · K6b · K7d · K9b · K15b · K19b — chạy lại trên gốc 27d9fa1: 44 ca, 15 đạt · 29 hỏng)
+
+SỐ CA cong_cu/thu_TRAMKHOA1.js: 44

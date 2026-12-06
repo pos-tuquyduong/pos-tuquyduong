@@ -14,7 +14,8 @@
  *  chồng nhau). Trễ bật lại và SX giả hết lỗi TRƯỚC mỗi kịch bản.
  *
  *  AN TOÀN (A1, A2): thấy biến môi trường của máy thật → TỪ CHỐI, thoát 3.
- *  Không đọc .env, không chạm data/, không nối Turso. Kho tạm xoá khi xong,
+ *  Không đọc .env, không chạm data/, không nối Turso (DON-DEP-1: thư mục tạm / --kho nằm trong data/ của kho thật, hay --kho đã có kho.db
+ *  → TỪ CHỐI, thoát 3). Kho tạm xoá khi xong,
  *  kể cả khi sập. File này giữ phần an toàn — kịch bản và bất biến nằm ở
  *  file riêng để việc sau sửa chúng mà không mở được phần này (F3).
  *
@@ -51,6 +52,21 @@ function kiemAnToan() {
 }
 const lyDo = kiemAnToan();
 if (lyDo) { viet(`Giả lập: TỪ CHỐI chạy — ${lyDo}`); process.exit(3); }
+// ── DON-DEP-1 · KHOÁ kho thật: thư mục tạm của giả lập (os.tmpdir(); --kho của lượt thì kiểm ở dưới) mà nằm TRONG hoặc TRÙNG `data/` của kho
+// thật → TỪ CHỐI trước khi tạo bất cứ gì (thư mục, kho, máy chủ). `data/` canh: của cây chứa file này + của máy chủ đang chạy (--may-chu →
+// `../data`, đúng nơi ketNoiKho.js trỏ file kho thử `pos_thu.db`). So theo realpath từng thư mục — TMPDIR đặt vào data/, hay liên kết
+// `gia_lap_xxxxxx → data/`, đều bị bắt; thư mục CẠNH data/ (tiền tố tên giống) thì không.
+const duongThat = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+function khoTamTrongKhoThat(duong) {
+  const may = duongThat(path.resolve(thamSo('--may-chu', '') || path.join(GOC, 'server')));   // thiếu giá trị → như không truyền (main() sập thoát 2 như cũ)
+  const tam = duongThat(duong);
+  for (const kho of [path.join(duongThat(GOC), 'data'), path.join(may, '..', 'data')].map(duongThat)) {
+    if ((tam + path.sep).startsWith(kho + path.sep)) return kho;   // cả hai đã realpath: bằng hoặc bên trong; `data_ke_ben` cạnh data/ không khớp
+  }
+  return '';
+}
+const trongKho = khoTamTrongKhoThat(os.tmpdir());
+if (trongKho) { viet(`Giả lập: TỪ CHỐI chạy — thư mục tạm nằm trong data/ của kho thật: ${trongKho}`); process.exit(3); }
 if (process.argv.includes('--chi-kiem-an-toan')) { viet('Giả lập: an toàn: qua'); process.exit(0); }
 
 // ── TACH-GL · chế độ: CÓ --luot = tiến trình lượt (con), KHÔNG = cha — theo SỰ CÓ MẶT, không theo giá trị (giá trị hỏng mà rơi về
@@ -148,6 +164,8 @@ const KHO = thamSo('--kho', '');
 if (KHO && !process.send) { viet('Giả lập: TỪ CHỐI chạy — --kho chỉ nhận từ tiến trình cha (kênh IPC)'); process.exit(3); }
 if (KHO && !(path.dirname(path.resolve(KHO)) === path.resolve(os.tmpdir()) && /^gia_lap_\w{6}$/.test(path.basename(KHO))
   && fs.statSync(KHO, { throwIfNoEntry: false })?.isDirectory())) { viet(`Giả lập: TỪ CHỐI chạy — --kho không phải kho tạm gia_lap_ của thư mục tạm: ${KHO}`); process.exit(3); }
+if (KHO && khoTamTrongKhoThat(KHO)) { viet(`Giả lập: TỪ CHỐI chạy — --kho nằm trong data/ của kho thật: ${KHO}`); process.exit(3); }
+if (KHO && fs.lstatSync(path.join(KHO, 'kho.db'), { throwIfNoEntry: false })) { viet(`Giả lập: TỪ CHỐI chạy — --kho đã có kho.db (kho tạm của cha luôn là thư mục mới, rỗng): ${KHO}`); process.exit(3); }
 if (LA_CON) {
   for (const tin of ['SIGTERM', 'SIGINT']) process.on(tin, () => process.exit(2));   // cha / bộ kiểm hết giờ gửi SIGTERM → vẫn dọn
   process.on('disconnect', () => process.exit(2));   // TACH-GL: cha chết (kể cả SIGKILL) → kênh IPC đứt → tự thoát + dọn kho

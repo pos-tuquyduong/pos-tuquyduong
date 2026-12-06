@@ -17,6 +17,8 @@ import { so, tien, gio, maGuiMoi, SU_CO, TEN_SU_CO, TRANG_THAI, dongSo, dvMacDin
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import ChonCo from './ChonCo';
 import ChinhTonTay from './ChinhTonTay';
+import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
+import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 import KhoiNhapLo, { oNhapMoi, dongNhap, nhapHopLe } from './KhoiNhapLo';
 import { AnhNho, KhoiAnh } from './AnhNguyenLieu';
 import QuyCach from './QuyCach';
@@ -51,7 +53,7 @@ function TheMoi({ dl, taiDl, goiY, onTao }) {
     setDang(true);
     try {
       const r = await api.post('/kho/nguyen-lieu', { ten: f.ten, don_vi: f.chip, nhom_id: f.nhom, nha_cung_cap_id: f.ncc,
-        ...(coNhap && { nhap: { ...dongNhap(n), nha_cung_cap_id: n.ncc ?? f.ncc, ma_gui: maGui } }) });
+        ...(coNhap && { nhap: { ...dongNhap(n, ds), nha_cung_cap_id: n.ncc ?? f.ncc, ma_gui: maGui } }) });
       baoXong(`Đã thêm ${f.ten}${coNhap ? ' — kho đã cộng' : ''}`);
       if (khoi) await guiAnhNguyenLieu(r.id, khoi).catch((e) => baoLoiTu('lưu ảnh (nguyên liệu đã thêm — chọn lại ảnh trong thẻ)', e));
       onTao(r.id, f.ten.trim());
@@ -173,7 +175,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
   if (!the || !ton || !dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   const n = the.nguyen_lieu;
   const thuTon = ton.nguyen_lieu.find((x) => x.id === id);
-  const nDv = { he_so_doi: n.he_so_doi, don_vi_chon: n.don_vi_chon };
+  const nDv = { he_so_doi: n.he_so_doi, don_vi_luu: n.don_vi_luu, don_vi_hien: n.don_vi_hien, don_vi_chon: n.don_vi_chon };
   const dv = f.dv || dvMacDinh(nDv.don_vi_chon);
   const xong = async (tin) => { baoXong(tin); veThe(); await taiLai(); };
   const gui = async (viec, lam, tin) => {
@@ -182,12 +184,12 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
     try { await lam(); await xong(tin); } catch (e) { baoLoiTu(viec, e); } finally { setDang(false); }
   };
   const luuLo = () => gui('nhập lô', async () => {
-    await api.post('/kho/phieu-nhan', { ma_gui: maGui, nha_cung_cap_id: nhap.ncc, dong: [{ nguyen_lieu_id: id, ...dongNhap(nhap) }] });
+    await api.post('/kho/phieu-nhan', { ma_gui: maGui, nha_cung_cap_id: nhap.ncc, dong: [{ nguyen_lieu_id: id, ...dongNhap(nhap, n.don_vi_chon) }] });
     setNhap(null); setMaGui(maGuiMoi());   // chỉ khi máy chủ nhận — lỗi thì giữ ô đã gõ, bấm lại cùng ma_gui không ghi đôi
   }, `Đã nhập ${n.ten} — kho đã cộng`);
   const xuat = () => gui('ghi xuất / hao hụt', () => api.post('/kho/phieu-phat-sinh', { ma_gui: maGui, su_co: f.su_co, ghi_chu: f.ghi_chu || null,
     muc: [{ ...(f.su_co === 'het_han' && f.lo_id ? { lo_id: Number(f.lo_id) } : { nguyen_lieu_id: id }), ...dongSo(nDv, f.so, dv, 'luong') }] }), `Đã ghi xuất ${n.ten}`);
-  const soOk = f.so !== '' && Number(f.so) > 0 && luuCua(nDv, f.so, dv) > 0;
+  const soOk = luuCua(nDv, f.so, dv) > 0;   // KHO-DON-VI-2: đọc "1,5kg" — lỗi / rỗng = NaN
   // "+ Thêm" đơn vị (ChonDonVi báo lên): nối vào danh sách của thẻ — không sửa mảng máy chủ gửi; lần tải sau máy chủ gửi kèm
   const themDv = (x) => setThe((t) => ({ ...t, nguyen_lieu: { ...t.nguyen_lieu, don_vi_chon: [...t.nguyen_lieu.don_vi_chon, x] } }));
 
@@ -203,11 +205,13 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
           </select>
         )}
         <div className="kho-dong">
-          <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" placeholder={n.don_vi} aria-label="Số xuất" value={f.so} onChange={(e) => setF({ ...f, so: e.target.value })} />
+          <OSoLuong placeholder={n.don_vi} aria-label="Số xuất" nl={nDv} macDinh={nDv.don_vi_chon?.length ? dv : undefined} value={f.so}
+            onChange={(v, kq) => setF({ ...f, so: v, ...(nDv.don_vi_chon?.length && { dv: chipTheoGo(kq, dv) }) })} />
           {nDv.don_vi_chon?.length ? <ChonDonVi ds={nDv.don_vi_chon} value={dv} onChange={(v) => setF({ ...f, dv: v })} ten={n.ten} themDuoc={suaDuoc} nguyenLieuId={id} onThem={(x) => { themDv(x); setF({ ...f, dv: x.don_vi }); }} />
             : <span>{n.don_vi}</span>}
           <input className="input" placeholder={f.su_co === 'khac' ? 'Ghi rõ chuyện gì (bắt buộc)' : 'Ghi chú'} value={f.ghi_chu} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} />
         </div>
+        <p className="kho-ghi-chu-so">{ghiChuSo(!!nDv.don_vi_chon?.length)}</p>
         <div className="kho-chan">
           <button className="btn btn-primary kho-nut-lon" disabled={dang || !soOk || (f.su_co === 'khac' && !f.ghi_chu.trim()) || (f.su_co === 'het_han' && !f.lo_id)} onClick={xuat}>
             {dang ? 'Đang gửi…' : `Ghi ${TEN_SU_CO[f.su_co].toLowerCase()}`}</button>
