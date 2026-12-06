@@ -118,6 +118,25 @@ DOT_BIEN = [
   ('BV-BIEU-TUONG-NULL', [(BT, "  return (\n    <svg width", "  return null && (\n    <svg width", 1)], r'✗ A4b3 '),
   ('VS-BIEU-TUONG-TRUNG', [(BT, "  tea: <>", "  tea: <path d=\"M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z\" />, teaCu: <>", 1)], r'✗ A4b3 '),
   ('VS-BIEU-TUONG-ANH-SAU', [(BT, "if (anh) return <img", "if (anh && !icon) return <img", 1)], r'✗ A4b4 '),
+  # ── Vòng sửa 2 (soát vòng 2: 14 đột biến tự chế SỐNG) ──
+  ('BV-NHAT-KY-THEM', [(U, "      await nk('nhu_cau', Number(r.lastInsertRowid), d.ten, 'them', null, ma);\n", "", 1)], r'✗ A7f '),
+  ('BV-NHAT-KY-ANH', [(U, "  await moNhatKy(tx, ai, luc)('nhu_cau', Number(r.id), r.ten, 'anh', null, phienBan);\n", "", 1)], r'✗ A7g '),
+  ('BV-NHAT-KY-BO-ANH', [(U, "if (x.changes) await moNhatKy(", "if (false) await moNhatKy(", 1)], r'✗ A7h '),
+  ('VS-NHAT-KY-BO-ANH-LUON', [(U, "if (x.changes) await moNhatKy(", "if (true) await moNhatKy(", 1)], r'✗ A7h2 '),
+  ('BV-MENU-SONG', [(U, "try { ds = await docDs(csdl, { chiHien: true }); } catch (e) { console.error('nhu cầu (menu vẫn trả, không nhu cầu):', e.message); }",
+    "ds = await docDs(csdl, { chiHien: true });", 1)], r'✗ A6g '),
+  ('VS-HIEN-BAT-KY', [(U, " || ![0, 1, true, false].includes(d.hien)) return loi(", ") return loi(", 1)], r'✗ A2a2 ẩn/hiện lạ'),
+  ('VS-MOI-HIEN-1', [(U, "[ma, d.ten, d.icon, i + 1, d.hien, luc, luc]", "[ma, d.ten, d.icon, i + 1, 1, luc, luc]", 1)], r'✗ A2a4 '),
+  ('BV-LOC-TOPPING', [(U, "\n    WHERE COALESCE(la_topping, 0) = 0 OR COALESCE(gia_ban_rieng, 0) > 0 ORDER BY sort_order, name`)", "\n    ORDER BY sort_order, name`)", 1)], r'✗ A3e3 '),
+  ('VS-LOC-TOPPING-HET', [(U, "\n    WHERE COALESCE(la_topping, 0) = 0 OR COALESCE(gia_ban_rieng, 0) > 0 ORDER BY", "\n    WHERE COALESCE(la_topping, 0) = 0 ORDER BY", 1)], r'✗ A3e3 '),
+  ('VS-BANG-GHI-KHONG-DOI', [(U, "if (JSON.stringify(cu) === JSON.stringify(d.nhu_cau)) continue;", "if (false) continue;", 1)], r'✗ A3a4 '),
+  ('BV-UI-DON-DOI', [(NC, "    setDoi(Object.fromEntries(Object.entries(doi).map(([id, nc]) => [id, nc.filter((x) => x !== r.ma)])));\n", "", 1)], r'✗ A2j5 '),
+  ('BV-UI-SUA-MON-SAU-XOA', [(NC, "    setMon(mon.map((m) => ({ ...m, nhu_cau: (m.nhu_cau || []).filter((x) => x !== r.ma) })));\n", "", 1)], r'✗ A2j5 '),
+  ('BV-UI-QUEN-LUU', [(NC, "setDs(d); setGoc(d); setMoAnh(null); quenNhuCau();", "setDs(d); setGoc(d); setMoAnh(null);", 1)], r'✗ A2h10 '),
+  ('BV-UI-QUEN-XOA', [(NC, "setHoiXoa(null); setMoAnh(null); quenNhuCau();", "setHoiXoa(null); setMoAnh(null);", 1)], r'✗ A2j4 '),
+  ('BV-UI-QUEN-ANH', [(NC, "setGoc(f(goc)); quenNhuCau(); };", "setGoc(f(goc)); };", 1)], r'✗ A2i4 '),
+  ('BV-UI-KHOA-LUU-TEN-TRONG', [(NC, "disabled={dang || !dsDoi || tenSai}", "disabled={dang || !dsDoi}", 1)], r'✗ A2h8 '),
+  ('BV-UI-COT-AN', [(NC, "className={Number(c.hien) ? '' : 'nc-an'}", "className=\"\"", 1)], r'✗ A3e5 '),
 ]
 
 
