@@ -66,7 +66,7 @@ const CHO_MAN = {
   'pages/Kho/index.jsx': { sua_mon_gia: 1 },
   'pages/QuanLy/QuanLy.jsx': { manage_settings: 1 },
   'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 7, manage_users: 1 },
-  'pages/Settings.jsx': { manage_promotions: 2, manage_settings: 3 },
+  'pages/Settings.jsx': { manage_promotions: 2, manage_settings: 5 },   // vòng sửa 4: +2 dòng chữ "Nút Lưu phần này cần thêm quyền…"
 };
 const THEO_DOI = ['manage_users', 'manage_settings', 'sua_khach', 'sua_mon_gia', 'manage_promotions'];
 
@@ -487,9 +487,18 @@ async function thuMan(ap) {
     const dem = (chu, cau) => chu.split(cau).length - 1;
     const hChi = await vaoThe('tiers', ['manage_promotions']), hCa = await vaoThe('tiers', ['manage_promotions', 'manage_settings']);
     const lChi = await vaoThe('loyalty', ['manage_promotions']), lCa = await vaoThe('loyalty', ['manage_promotions', 'manage_settings']);
-    k('V5c thiếu "Cài đặt quán": Hạng + Điểm thưởng mỗi thẻ đúng 1 câu "Nút Lưu phần này cần…", Mẫu voucher 1 câu "Hai ô dưới cần…"; có đủ → 0 câu (K5)',
-      dem(hChi, LUU_SET) === 1 && dem(lChi, LUU_SET) === 1 && dem(lChi, MAU_SET) === 1 && dem(hCa, LUU_SET) === 0 && dem(lCa, LUU_SET) === 0 && dem(lCa, MAU_SET) === 0,
-      js([dem(hChi, LUU_SET), dem(lChi, LUU_SET), dem(lChi, MAU_SET), dem(hCa, LUU_SET), dem(lCa, LUU_SET), dem(lCa, MAU_SET)]));
+    k('V5c thiếu "Cài đặt quán": Hạng + Điểm thưởng mỗi thẻ đúng 1 câu "Nút Lưu phần này cần…"; có đủ → 0 câu (K5)',
+      dem(hChi, LUU_SET) === 1 && dem(lChi, LUU_SET) === 1 && dem(hCa, LUU_SET) === 0 && dem(lCa, LUU_SET) === 0,
+      js([dem(hChi, LUU_SET), dem(lChi, LUU_SET), dem(hCa, LUU_SET), dem(lCa, LUU_SET)]));
+    // Mẫu voucher là thành phần CON của thẻ Điểm & quà — bộ dựng không vẽ con → dựng riêng
+    let veMv = null;
+    try { veMv = await dungMan(path.join(SRC, 'pages', 'CaiDat', 'MauVoucher.jsx')); } catch (e) { k('V9 dựng được MauVoucher.jsx', false, e.message.slice(0, 200)); }
+    if (veMv) {
+      const mv = async (ds) => chuCua((await veMv({}, { auth: quyenLa('manager', ds) }))());
+      const mChi = await mv(['manage_promotions']), mCa = await mv(['manage_promotions', 'manage_settings']), mKhong = await mv([]);
+      k('V9 Mẫu voucher: có Khuyến mãi, thiếu "Cài đặt quán" → đúng 1 câu "' + MAU_SET + '"; có đủ / không Khuyến mãi → 0 câu (K5)',
+        dem(mChi, MAU_SET) === 1 && dem(mCa, MAU_SET) === 0 && dem(mKhong, MAU_SET) === 0, js([dem(mChi, MAU_SET), dem(mCa, MAU_SET), dem(mKhong, MAU_SET)]));
+    }
   }
 
   // Kho › Món & công thức (L5)
