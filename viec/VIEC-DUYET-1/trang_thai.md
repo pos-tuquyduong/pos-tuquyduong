@@ -391,4 +391,9 @@ Những chỗ đã đọc và lý do chúng không phải lỗ hổng:
 CHƯA KIỂM: không chạy thử, chỉ đọc code. Chưa đọc nội dung `toGiftCard` (`client/src/components/phieuGiftCard`, code có sẵn từ trước).
 ```
 SOÁT BẢO MẬT: ĐẠT
+## Trả lời chat (06.12.2026 16:10 — chat POS bàn 47)
+- Câu hỏi vòng sửa 1 · 1: đã thêm `client/src/pages/TramIn/VeTrang.jsx` vào `## Phạm vi` (commit `PHIEU: VIEC-DUYET-1 — …`).
+- Câu hỏi vòng sửa 1 · 2 (phiếu kho "Chỉ chủ quán" chặn cả tự duyệt lúc tạo): KHÔNG làm trong việc này — chat đang hỏi chủ quán bằng mẫu; nếu đồng ý sẽ là việc nhỏ riêng. Ghi Phát hiện.
+- Câu hỏi vòng sửa 2 · 3: GIỮ "Cài đặt việc" là tab thứ ba trong mục Việc (đề xuất của máy). Chủ quán muốn đổi thì việc nhỏ sau.
+→ `/lam-viec VIEC-DUYET-1 tiep`.
 
