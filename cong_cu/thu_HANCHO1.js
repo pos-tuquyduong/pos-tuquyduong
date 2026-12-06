@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HAN-CHO-1 — không lời gọi nào chờ mãi: máy chủ → kho (database.js) và quầy → máy chủ (utils/api.js), màn không quay mãi.
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S9, R1, Q1–Q4, T1, M1–M4).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S9, S9b, R1, R2, Q1–Q4, T1, M1–M5).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
  *
  *  Khuôn thu_DOISOATNHANH.js + thu_GIAO3.js: database.js + libsql THẬT trên kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc để mỗi
  *  client (cả client thay mới) đi qua luật thử: 'treo' = không bao giờ trả lời. "Đồng hồ giả" = rút hạn: HAN_KHO ÷20 (database.js xuất ra),
@@ -36,8 +36,25 @@ const theoLuat = (sql, kieu, lam) => {
   if (l === 'treo') return new Promise(() => {});
   return typeof l === 'number' ? ngu(l).then(lam) : lam();
 };
-const bocTx = (tx) => ({ execute: (c) => theoLuat(String(c.sql || c), 'tx', () => tx.execute(c)), commit: () => theoLuat('COMMIT', 'commit', () => tx.commit()),
-  rollback: () => tx.rollback(), close: () => tx.close(), get closed() { return tx.closed; } });
+// Giao dịch giả đúng luồng HTTP của libsql (hrana stream.js): câu treo thì mọi lệnh SAU (rollback, commit) xếp hàng sau nó, tới khi luồng ĐÓNG;
+// đóng → các lệnh chờ nhận lỗi, lệnh mới bị từ chối ngay. Không đóng = treo theo (và giao dịch thật giữ khoá ghi).
+const bocTx = (tx) => {
+  let ket = false, dong = false;
+  const cho = [];
+  const doiDong = () => new Promise((_, loi) => cho.push(loi));
+  const daDong = () => Promise.reject(new Error('giao dịch đã đóng'));
+  const qua = (sql, kieu, lam) => {
+    if (dong) return daDong();
+    if (ket) return doiDong();
+    G.gui.push({ sql, kieu });
+    const l = G.luat(sql, kieu);
+    if (l === 'treo') { ket = true; return doiDong(); }
+    return typeof l === 'number' ? ngu(l).then(lam) : lam();
+  };
+  return { execute: (c) => qua(String(c.sql || c), 'tx', () => tx.execute(c)), commit: () => qua('COMMIT', 'commit', () => tx.commit()),
+    rollback: () => (dong ? daDong() : ket ? doiDong() : tx.rollback()),
+    close: () => { dong = true; tx.close(); cho.splice(0).forEach((loi) => loi(new Error('giao dịch đã đóng'))); }, get closed() { return dong || tx.closed; } };
+};
 require.cache[duongLib].exports = { ...lib, createClient: (c) => {
   const k = lib.createClient(c);
   const ex = k.execute.bind(k), tr = k.transaction.bind(k);
@@ -72,11 +89,11 @@ async function main() {
   G.luat = (sql) => (/CREATE TABLE IF NOT EXISTS pos_settings\b/.test(sql) ? 'treo' : undefined);
   const s6 = await doi(db.initDatabase(), 4000);
   k('S6 initDatabase câu treo → ném (không treo mãi), ≤ hạn khởi động + 1 s', !!s6.loi && s6.ms <= HAN.KHOI_DONG_MS + 1000, mo(s6));
-  G.luat = (sql) => (/CREATE TABLE IF NOT EXISTS pos_settings\b/.test(sql) ? 2 * HAN.DOC_MS : undefined);
+  G.luat = (sql) => (/CREATE TABLE IF NOT EXISTS pos_settings\b/.test(sql) || /^SELECT COUNT\(\*\) as count FROM pos_users$/.test(sql) ? 2 * HAN.DOC_MS : undefined);
   const k3 = await doi(db.initDatabase(), 20000);
-  k('K3 khởi động có câu chậm 2 × hạn đọc (nâng cấp UPDATE cả bảng) → vẫn xong', !!k3.kq, mo(k3));
+  k('K3 khởi động có câu GHI và câu ĐỌC chậm 2 × hạn đọc (nâng cấp UPDATE cả bảng) → vẫn xong', !!k3.kq, mo(k3));
   G.luat = () => undefined;
-  if (!k3.kq) { ra(`${C.do}✗ không khởi động được kho thử — dừng${C.het}`); process.exit(1); }
+  if (!k3.kq && !(await doi(db.initDatabase(), 20000)).kq) { ra(`${C.do}✗ không khởi động được kho thử — dừng${C.het}`); process.exit(1); }   // K3 đỏ: dựng lại kho không luật, chạy tiếp
 
   const datLai = (luat) => { G.luat = luat; G.gui = []; };
   const viecGd = async (khoa, cuoi) => {   // đúng khuôn route: run…, commit; lỗi → rollback rồi ném
@@ -142,6 +159,12 @@ async function main() {
   k('S9 fetchKho tới máy chủ treo → ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s, ổ cắm bị đóng', !!s9.loi && s9.ms <= HAN.GHI_MS + HAN.HTTP_THEM_MS + 500 && soDong >= 1,
     typeof db.fetchKho !== 'function' ? 'chưa có fetchKho' : `${mo(s9)} · đóng ${soDong}`);
   svTreo.close();
+  const svThan = http.createServer((req, res) => { req.resume(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.write('{"a":'); });
+  await new Promise((ok) => svThan.listen(0, '127.0.0.1', ok));
+  const s9b = typeof db.fetchKho === 'function' ? await doi(db.fetchKho(`http://127.0.0.1:${svThan.address().port}/v2/pipeline`, { method: 'POST', body: '{}' }).then((r) => r.text())) : { treo: true, ms: 0 };
+  k('S9b fetchKho: máy chủ trả dòng đầu rồi treo giữa THÂN → vẫn ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s (hạn phủ cả lúc đọc thân)',
+    !!s9b.loi && s9b.ms <= HAN.GHI_MS + HAN.HTTP_THEM_MS + 500, typeof db.fetchKho !== 'function' ? 'chưa có fetchKho' : mo(s9b));
+  svThan.close();
 
   muc('[R1 · S8] Route thật: GET /api/pos/settings/:key kho treo → 503 KHO_QUA_HAN; [CHAM]');
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -151,6 +174,7 @@ async function main() {
   app.use('/api', db.doYeuCau);
   app.use('/api/pos', db.mocLoiKho);
   app.use('/api/pos/settings', require(path.join(GOC, 'server', 'routes', 'settings.js')));
+  app.get('/api/pos/thu-hc1-r2', async (req, res, next) => { try { res.json(await db.query("SELECT 'thu_hc1_r2' AS x")); } catch (e) { next(e); } });   // khuôn route ném lỗi cho bộ bắt chung (auth.js, index.js)
   app.use((err, req, res, next) => { if (db.traLoiKho(res, err)) return; res.status(500).json({ error: 'x' }); });   // khuôn index.js
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
   const cong = sv.address().port;
@@ -163,6 +187,11 @@ async function main() {
   const r1 = await doi(goi('/api/pos/settings/thu_hc1_r1'));
   k('R1 kho treo → máy chủ TRẢ LỜI 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" } trong ≤ hạn cả câu + 0,6 s',
     r1.kq?.status === 503 && r1.kq.than.code === 'KHO_QUA_HAN' && r1.kq.than.error === LOI_CHAM && r1.ms <= HAN.DOC_TONG_MS + 600, r1.treo ? mo(r1) : J(r1.kq) + ' ' + r1.ms + ' ms');
+  datLai((sql) => (/thu_hc1_r2/.test(sql) ? 'treo' : undefined));
+  const r2 = await doi(goi('/api/pos/thu-hc1-r2'));
+  k('R2 lỗi quá hạn đi tới bộ bắt lỗi chung (traLoiKho — auth.js / index.js) → 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" }',
+    r2.kq?.status === 503 && r2.kq.than.code === 'KHO_QUA_HAN' && r2.kq.than.error === LOI_CHAM, r2.treo ? mo(r2) : J(r2.kq));
+  datLai((sql) => (/WHERE key = \?/.test(sql) && /pos_settings/.test(sql) ? 'treo' : undefined));
   if (db.HAN_KHO) Object.assign(db.HAN_KHO, { DOC_MS: 1300, DOC_TONG_MS: 2300 });
   nhatKy.length = 0;
   const s8 = await doi(goi('/api/pos/settings/thu_hc1_s8'), 5000);
@@ -253,11 +282,11 @@ async function main() {
   }
   k('T1b chưa biết đã ghi KHÔNG lan sang lỗi nghiệp vụ: 400 HET_HANG → bao_loi', (await T.xuLyThuHong({ loi: { code: 'HET_HANG', status: 400 }, phienId: null })).viec === 'bao_loi');
 
-  muc('[M1–M4] Màn: máy chủ treo → "Máy chủ chậm — bấm Thử lại", bấm lại gọi lại (không quay mãi)');
+  muc('[M1–M5] Màn: máy chủ treo → "Máy chủ chậm — bấm Thử lại", bấm lại gọi lại (không quay mãi)');
   const M = khungManHinh();
-  const thuMan = async (ten, rel, props, duong, moTruoc) => {
+  const thuMan = async (ten, rel, props, duong, moTruoc, tenRieng) => {
     soYc = {};
-    const Goc = await M.nap(rel, props);
+    const Goc = await M.nap(rel, props, tenRieng);
     const man = M.dung(Goc);
     if (moTruoc) { await man.doi(() => !!man.nut(moTruoc), 1000); man.nut(moTruoc)?.props.onClick(M.ev()); }
     const hien = await man.doi(() => /Máy chủ chậm/.test(man.toan()) && !!man.nut('Thử lại'), 2500);
@@ -273,11 +302,11 @@ async function main() {
   await thuMan('M1 CapHang (nhật ký hạng)', ['components', 'CapHang.jsx'], { sdt: '0901000001', coQuyen: false }, '/api/pos/membership/nhat-ky/0901000001');
   await thuMan('M2 DoiQua (kho quà)', ['components', 'DoiQua.jsx'], { sdt: '0901000001' }, '/api/pos/loyalty/qua/0901000001', '🎫 Đổi quà');
   await thuMan('M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm)', ['pages', 'InvoiceSettings.jsx'], {}, '/api/pos/settings');
+  await thuMan('M5 Kho/XemPhieu ảnh hoá đơn (trước: nuốt lỗi, "Đang tải ảnh…" mãi)', ['pages', 'Kho', 'XemPhieu.jsx'],
+    { p: { id: 1 }, anh: [{ id: 7 }], duocGan: false, daDoi() {} }, '/api/pos/kho/phieu/1/anh/7', undefined, 'AnhHoaDon');
   const src = (rel) => fs.readFileSync(path.join(SRC, ...rel), 'utf8');
   k('M4 Settings.jsx: danh sách SP tải lỗi → <ThuLai …onThuLai={taiSP}> ở CẢ HAI chỗ "Đang tải SP" (gói 889 · flash 1635)',
     (src(['pages', 'Settings.jsx']).match(/loiSP \? <ThuLai loi=\{loiSP\} onThuLai=\{taiSP\} \/>/g) || []).length === 2 && /\.catch\(\(e\) => \{ setLoiSP\(e\); throw e; \}\)/.test(src(['pages', 'Settings.jsx'])));
-  k('M4 Kho/XemPhieu.jsx: ảnh hoá đơn tải lỗi → <ThuLai> thay "Đang tải ảnh…" (không còn .catch(() => {}) nuốt lỗi ảnh)',
-    /hongAnh\[a\.id\] \? <ThuLai/.test(src(['pages', 'Kho', 'XemPhieu.jsx'])) && !/anh\/\$\{a\.id\}`\)\.then\([^\n]*\.catch\(\(\) => \{\}\)/.test(src(['pages', 'Kho', 'XemPhieu.jsx'])));
 
   globalThis.fetch = fetchGoc;
   svQ.close();
@@ -322,12 +351,16 @@ function khungManHinh() {
     b.onLoad({ filter: /.*/, namespace: 'hc1' }, (a) => ({ loader: 'js', contents: a.path === 'css' ? '' : a.path === 'react' ? 'module.exports = globalThis.__HC1_REACT;'
       : a.path.startsWith('goi:') ? GOI_RONG(a.path.slice(4).split(',').filter(Boolean)) : VO[a.path] }));
   } };
-  const nap = async (rel, props) => {
-    const kq = await esbuild.build({ entryPoints: [path.join(SRC, ...rel)], bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic',
+  // tenRieng: thành phần KHÔNG xuất trong file (vd AnhHoaDon của XemPhieu) — gói file + một dòng xuất thêm, không sửa file thật
+  const nap = async (rel, props, tenRieng) => {
+    const file = path.join(SRC, ...rel);
+    const vao = tenRieng ? { stdin: { contents: fs.readFileSync(file, 'utf8') + `\nexport { ${tenRieng} as __chon };`, resolveDir: path.dirname(file), sourcefile: file, loader: 'jsx' } }
+      : { entryPoints: [file] };
+    const kq = await esbuild.build({ ...vao, bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic',
       keepNames: true, logLevel: 'silent', define: { 'import.meta.env': '{}' }, plugins: [vo] });
     const m = { exports: {} };
     new Function('module', 'exports', 'require', kq.outputFiles[0].text)(m, m.exports, require);
-    const Man = m.exports.default;
+    const Man = tenRieng ? m.exports.__chon : m.exports.default;
     return function Boc() { return tao(Man, props); };
   };
   const dung = (Goc) => {
