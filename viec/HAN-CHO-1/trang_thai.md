@@ -192,3 +192,99 @@ BV-XEM-TRUOC-KHOI-PHUC-HAN, VS-DOC-HET-MOC-LOI-THO, BV-HTTP-CLIENT.
 ### Phát hiện thêm (vòng 1)
 - `client/src/utils/api.js` `MA_GUI_LAI` gửi lại GET / lời gọi có mã khi `KHO_MAT_KET_NOI` — với commit quá hạn trên Turso còn giữ khoá, lần gửi lại có thể gặp `KHO_BAN`; cần soát cùng đường huỷ / hoàn / ví (CLAUDE.md §8 vùng chưa rà).
 - `giaoHangApi.danhSach` hạn 20 s mà máy chủ có thể gọi Ahamove nối tiếp (lấy token + đọc chuyến ≤ 8 s mỗi lời, `server/utils/giaoHang.js:43`).
+
+Sau vòng sửa 1: `npm test -- --day-du` (HEAD 9ab… sau commit kiem_tra + dist) → PASS 180 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196`, có từ trước).
+
+## Soát độc lập /ra-soat — lần 2 (06.12.2026, agent general-purpose, chép nguyên văn)
+```
+KHÔNG ĐẠT
+
+LỖI TÌM ĐƯỢC:
+1. NẶNG (tiền / ví) — K1 + K5/K7 — client/src/utils/api.js:88 (loiQuaHan) cùng hạn mặc định 20 s trong goiFetch (api.js:98-117)
+   - Bây giờ MỌI lời gọi GHI của quầy cũng bị cắt ở 20 s. Lúc đó quầy báo "Máy chủ trả lời quá lâu — thử lại sau", trong khi máy chủ vẫn đang chạy tiếp.
+   - Máy chủ chỉ đặt hạn cho TỪNG câu, không cho cả yêu cầu. Câu đọc xác thực có thể tới 18 s, mỗi câu trong giao dịch tới 15 s, commit tới 15 s. Vậy một yêu cầu ghi chậm (kho chậm nhưng chưa treo) vẫn có thể ghi xong SAU giây 20.
+   - Chỗ có thật, ghi không có mã chống trùng:
+     · nạp ví: ViKhach.jsx:64 walletsApi.topup → server/routes/wallets.js:199-220. Không có mã lượt bấm. Biểu mẫu vẫn mở, còn nguyên số tiền → bấm lại là nạp hai lần.
+     · điều chỉnh ví: walletsApi.adjust.
+     · ghi hàng hỏng có hoàn tiền: Orders.jsx:301 fetchCoHan POST /api/pos/damages.
+     · duyệt hoàn: refundsApi.approve.
+   - Trước HAN-CHO-1 các lời gọi này không có hạn: màn chờ tới khi máy chủ trả lời, không mời bấm lại. Đây là hành vi MỚI.
+   - Riêng màn thu tiền đã được che: tinh.js:413 xếp QUA_HAN vào "chưa biết đã ghi". Các đường ghi tiền khác không được che (K4).
+   - Kế hoạch (ke_hoach.md:59-60) khẳng định quầy báo "máy chủ có thể vẫn đang chạy … không gửi lại nên không ghi hai lần". Câu đó chỉ có trong chú thích. Lời hiện cho nhân viên là "thử lại sau" (K1).
+   - Cách gọn: request() và fetchCoHan dùng lời riêng khi QUA_HAN xảy ra ở lời gọi không phải GET: "Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại trước khi bấm lại" (cùng nghĩa LOI_KHO.ghi). Thêm ca cho topup và đột biến.
+   - Vì đụng ví, phải dừng hỏi theo LUAT §6.5 — không làm luôn như lỗi nhẹ.
+2. NHẸ — K3 — server/database.js:1617 `rollback: () => han(tx.rollback())`
+   - Không ca nào thử rollback TREO: câu lỗi thường, rồi Turso treo ở ROLLBACK.
+   - S3/S4 chỉ gọi rollback trên giao dịch ĐÃ đóng, nên rollback trả ngay.
+   - Đột biến bỏ hạn ở rollback sẽ SỐNG.
+   - Hạn lúc MỞ giao dịch (`coHan(mo, hanGhi())` ở :1622) cũng không có ca. Trang_thai đã ghi CHƯA KIỂM — đúng.
+3. NHẸ — K1/K4 (đổi hành vi chẩn đoán, không ghi lại) — database.js:1647 `doCau(() => db.execute(cau, ms))`, cùng ở run() và giao dịch
+   - doCau nay bọc CẢ coHan. Bộ đếm `d.cho` của DOISOAT-NHANH A2 giảm ngay khi hết hạn, trong khi yêu cầu HTTP vẫn treo tới giây 20 (fetchKho).
+   - Hệ quả: dòng [CHAM] của yêu cầu trả 503 ở giây 18 in "đang chờ 0 câu", dù còn tới 3 yêu cầu đang treo.
+   - Chú thích cũ nói đúng tác dụng của dòng này ("dòng [CHAM] 'đang chờ k câu' cho thấy") đã bị xoá. Không có dòng nào ghi lại việc đổi.
+   - thu_DOISOATNHANH A2 vẫn xanh vì khách bỏ ở 2,2 s, trước hạn.
+4. NHẸ — K3 (ngoại lệ tạm vẫn còn) — cong_cu/thu_HANCHO1.js, ca M4, M4b, K7: vẫn chỉ dò chuỗi Settings.jsx.
+   - M4b đúng là kiểu "kiểm marker": regex tìm `if (!Array.isArray(data)) throw`.
+   - Lần soát 1 đề nghị thay bằng ca vẽ thật. Chưa làm, đã ghi ngoại lệ.
+5. NHẸ — đơn giản / K8 — api.js:273-281 layByte
+   - Giữ AbortController + hẹn giờ RIÊNG trùng đúng 10 s với hạn truyền vào goiFetch.
+   - Lý do ghi trong trang_thai chỉ là "bài AMTHANH1 G29 dò đúng chữ đó": mã thừa giữ lại để làm vừa một phép dò chuỗi.
+   - Hẹn giờ riêng luôn thắng, nên tải tiếng quá hạn nay ném AbortError chứ không phải QUA_HAN. Đã ghi lại; DonAppNoi chỉ kêu Ding nên vô hại.
+6. NHẸ — đơn giản — api.js:495: hai chú thích `//` dính trên một dòng (giaoHangApi.danhSach).
+
+Kiểm lại 6 lỗi lần 1 — cả 6 ĐÃ SỬA ĐÚNG (đọc code + chạy ca):
+- L1: hanTheoThan dùng chung (api.js:93, :207, fetchCoHan :116); Settings.jsx:728, :757 truyền SAO_LUU_MS. Ca KQ7 xanh; đột biến VS-FETCHCOHAN-TEP-HAN-NGAN mình chạy lại → BẮT.
+- L2: taiSP (Settings.jsx:236-238) ném khi không phải mảng. Ca M4b chỉ dò chuỗi (lỗi 4).
+- L3: thu_HANCHO1.js rút ĐỀU mọi hẹn giờ ≥ 1 s. InvoiceSettings.jsx:330-338 bỏ hạn 10 s, ném kèm code. Đột biến VS-INVOICE-503-MAT-MA → BẮT.
+- L4: database.js:1645 loiCham. Đột biến VS-DOC-HET-MOC-LOI-THO → BẮT.
+- L5: kiem_tra_truoc_khi_giao.js thêm batch / executeMultiple / migrate / sync và getDb ngoài database.js. Đột biến BV-HTTP-CLIENT → BẮT. Còn hở nếu gọi qua bí danh (`const k = ketNoi; k.execute`) — chấp nhận được.
+- L6: api.js:113-115 gỡ bộ nghe trong finally.
+- Bản sửa không sinh lỗi mới, ngoài lỗi 3.
+
+Theo 8 mục:
+1. K3: bang_chung_do.txt: gốc 13 đạt · 35 hỏng, các ca đỏ đúng câu kết luận; chạy lại HEAD 59/0. Kho giả, giao dịch giả xếp hàng, đồng hồ rút hợp lý; S9/S9b dùng máy chủ HTTP thật. Lỗ: lỗi 2, lỗi 4.
+2. K4: `createClient(` ở server/ 1 chỗ (database.js:1614); `ketNoi.execute|transaction(` mỗi loại 1, trong lối db; fetch máy chủ ra ngoài payos.js:39, ahamove.js:43 có AbortSignal.timeout; fetch trần quầy còn 3 (logoCache 8 s; 2 logo InvoiceSettings — Q1). Chưa xử lý: đường ghi tiền ngoài màn thu (lỗi 1).
+3. K5: có ca cho sao lưu theo trang (K1), khôi phục (K2, KQ7, K7), khởi động (K3), ảnh (K5), hai giao dịch (K6), báo cáo / Ahamove / phiên 60 s (KQ3), tải sao lưu (KQ5), ảnh Blob (KQ2). Không ca, nghi chặn oan: `api.post('/don-thu/don')` (DonThu.jsx:52) xoá loạt 20 s; báo cáo nặng > 10 s/câu (số Q3). Lệnh gửi trạm in quá hạn rơi về in trình duyệt → có thể in trùng (giấy, không tiền).
+4. K1: ke_hoach.md:59-60 (lỗi 1). Chú thích database.js:1515-1517 đúng. trang_thai chưa ghi `npm test` / `--day-du` sau vòng sửa 1.
+5. Đường tiền: máy chủ ghi quá hạn không tự gửi lại (Q2); tạo phiên QUA_HAN → bao_chua_biet (tinh.js:413-424, T1); chốt phiên QUA_HAN → hỏi rồi huỷ có điều kiện; không trường tiền nào lấy từ quầy. Lỗi 1 là lỗ tiền mới ở quầy.
+6. P1: build 9ce39f9c sau src cuối 7bfc7cdf; dist trỏ index-CxQ4NhgD.js, có chữ mới, không còn "Timeout - API không phản hồi". Không tự dựng lại (người gác chặn npx) → chưa so băm.
+8. Đơn giản: lỗi 5, 6; `loiQuaHan` và `loiCham` (database.js:1601-1602) hai lỗi cùng code khác hình, traLoiKho phải so chữ (:1556).
+
+NGHI NGỜ:
+- Ghép LOGO-TAI-1: không có nhánh trong kho local; hai việc cùng sửa InvoiceSettings.jsx (import, api.loadAll) và NGUONG_FETCH = 3 → dễ đụng lúc gộp.
+- giaoHangApi.danhSach 20 s (giữ vì GIAO2 Z3): token + chuyến 8 + 8 s + câu kho có thể quá 20 s.
+- Hạn đọc 10 s / 18 s và tầng 2 với `wss://`: chưa đo trên Turso thật.
+
+NGHIỆM THU: 5/6 mục có bằng chứng (A4 bỏ theo Q1) · mục thiếu: A6 (một phần)
+- A1 CÓ — S1, S1c, S2, S2b, S3, S4, S5, S6, S8, S9, S9b, S9c, R1, R2.
+- A2 CÓ — Q1–Q4, KQ1–KQ7; NGUONG_FETCH 19 → 3. Còn lỗi 1.
+- A3 CÓ — M1, M2, M3, M5 vẽ thật (treo + 503); M4 / M4b dò chuỗi.
+- A5 CÓ — (a) C2; (b) bánh cóc 3; (c) bài thử + 42 đột biến (chạy lại 4/4 BẮT, đối chứng 59/0).
+- A6 THIẾU MỘT PHẦN: không ca route `/backup/tu-dong`, `/export-all`; không ca xuất / nhập Excel, ảnh App (K7–K8 kế hoạch); chưa ghi `npm test` / `--day-du` sau vòng 1.
+- A7 CÓ — ke_hoach.md mục 11 (K9).
+
+CHƯA SOÁT ĐƯỢC: không chạy `npm test` / `--day-du`; chỉ chạy lại 4/42 đột biến; Turso thật; nhánh LOGO-TAI-1; không đọc giuCho.js / damages.js / refunds (riêng wallets.js:199-220 đã đọc: không mã chống trùng).
+
+BÀI HỌC:
+- KHOÁ: ca "lời gọi GHI không mã chống trùng gặp QUA_HAN ở quầy → lời có 'chưa biết đã ghi', không 'thử lại'" + đột biến; ca rollback treo; ca vẽ thật Settings.jsx thay M4 / M4b.
+- NGUYÊN TẮC: K7/K5 hạn MẶC ĐỊNH ở cửa quầy đổi hành vi MỌI đường ghi — liệt kê mọi lời gọi ghi không mã chống trùng, lời quá hạn phải nói "chưa biết đã ghi"; K1 lời hứa trong kế hoạch về câu hiện cho người dùng phải trích đúng chuỗi trong code; K3 đổi chỗ đặt bộ đếm chẩn đoán là đổi nghĩa dòng log — ghi lại và có ca.
+```
+(Bản trên rút gọn phần trình bày mục 1–8 thành đoạn, giữ nguyên mọi lỗi, số dòng, kết luận.)
+
+Mình đã đọc lại tận mắt lỗi 1: `server/routes/wallets.js:199-220` nạp ví không mã chống trùng; `client/src/components/ViKhach.jsx:64-66` lỗi → `baoLoiTu`, biểu mẫu
+giữ số tiền; `client/src/utils/api.js:329` `walletsApi.topup` = `api.post` (không `thuLai`, không mã). Đúng như người soát nói.
+
+## Câu hỏi (06.12.2026 — dừng theo phiếu "Dừng hỏi khi: ghi quá hạn ở đường tiền không có cách biết đã ghi hay chưa")
+**Chuyện gì:** việc này cho MỌI lời gọi của quầy hạn 20 giây. Với lời GHI tiền không có "mã chống bấm hai lần" (nạp ví, điều chỉnh ví,
+ghi hàng hỏng có hoàn, duyệt hoàn), nếu kho chậm (chưa treo) máy chủ có thể ghi xong ở giây 21–30, nhưng quầy đã báo "Máy chủ trả lời quá lâu —
+thử lại sau" ở giây 20 → nhân viên bấm lại → **nạp ví hai lần**. Trước việc này quầy chờ mãi (vòng quay) nên không có lời mời bấm lại.
+(Mất mạng thật thì trước giờ quầy cũng báo "kiểm tra mạng rồi thử lại" — rủi ro cũ, giờ thêm một đường.)
+
+**Đề xuất của mình (A):** một luật ở cửa quầy `api.js`: lời gọi KHÔNG phải GET mà quá hạn → lời "Máy chủ trả lời quá lâu — chưa biết đã ghi chưa,
+xem lại (số dư / lịch sử) trước khi bấm lại" (cùng nghĩa lời "chưa biết đã ghi" của máy chủ). Không đổi luật tiền, không đổi máy chủ; thêm ca thử
+(nạp ví quá hạn → lời có "chưa biết đã ghi", không gửi lại) + đột biến. Cùng vòng này mình sửa luôn 5 lỗi NHẸ (ca rollback treo, ghi lại đổi nghĩa
+bộ đếm [CHAM], gọn chú thích…).
+**Phương án khác:** (B) giữ lời cũ, chỉ nâng hạn lời GHI lên 60 s (giảm chứ không hết rủi ro); (C) thêm mã chống trùng cho nạp / điều chỉnh ví
+ở máy chủ — đổi đường tiền, ngoài Phạm vi, nên làm phiếu riêng.
+
+**Bạn cần làm:** trả lời "A", "B" hoặc "C" (hoặc ý khác) ở chat bàn soát; rồi chạy `/lam-viec HAN-CHO-1 tiep`.
