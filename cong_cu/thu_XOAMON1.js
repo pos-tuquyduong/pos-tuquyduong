@@ -157,8 +157,8 @@ async function main() {
 
   // ── Dữ liệu nền ──
   const nhomNL = Number((await ghiDb("INSERT INTO kho_nhom_nguyen_lieu (ten, thu_tu) VALUES ('Nhóm XM1', 1)")).lastInsertRowid);
-  const nlTra = Number((await ghiDb(`INSERT INTO kho_nguyen_lieu (ten, ten_chuan, nhom_id, don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, tao_luc)
-    VALUES ('Trà XM1', 'trà xm1', ?, 'kg', 'g', 0.001, 1000, '2026-12-01T00:00:00')`, [nhomNL])).lastInsertRowid);
+  const nlTra = Number((await ghiDb(`INSERT INTO kho_nguyen_lieu (ten, ten_chuan, nhom_id, don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, kiem_hang_ngay, tao_luc)
+    VALUES ('Trà XM1', 'trà xm1', ?, 'kg', 'g', 0.001, 1000, 1, '2026-12-01T00:00:00')`, [nhomNL])).lastInsertRowid);
   const pn = Number((await ghiDb(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc, nguoi_duyet, duyet_luc)
     VALUES ('PN', 'XM1-1', 'da_duyet', 'nen', ?, 'nen', ?)`, [getNow(), getNow()])).lastInsertRowid);
   const loNl = Number((await ghiDb('INSERT INTO kho_lo (nguyen_lieu_id, so_luong, han_dung, phieu_id, tao_luc) VALUES (?, 1000, NULL, ?, ?)', [nlTra, pn, getNow()])).lastInsertRowid);
@@ -173,9 +173,11 @@ async function main() {
   const E = await taoMon('Trà E XM1'); await congThuc(E);
   const L = await taoMon('Cốt L XM1'); await congThuc(L, 'lam_san');
   const P = await taoMon('Trà P XM1'); await congThuc(P, 'pha_tai_cho', [{ thanh_phan_id: L, luong: 1 }]);
+  const loL = Number((await ghiDb('INSERT INTO kho_lo (san_pham_id, so_luong, han_dung, phieu_id, tao_luc) VALUES (?, 10, NULL, ?, ?)', [L, pn, getNow()])).lastInsertRowid);
+  await ghiDb("INSERT INTO kho_phieu_dong (phieu_id, san_pham_id, lo_id, so_luong, loai) VALUES (?, ?, ?, 10, 'thanh_pham')", [pn, L, loL]);   // L còn lô → có trong kiểm kê (Q1a)
   for (const m of [B, C]) await goi('chu', 'PUT', `/pos/products/${m}`, { topping_cho_mon: [T] });
   await goi('chu', 'PUT', `/pos/kho/mon/${A}`, { cach_pha: ['Pha trà A'] });
-  for (const [i, dong] of [[1, 2], [2, 1]].entries()) {   // đơn 1 có HAI dòng món A, đơn 2 một dòng → số đơn = 2 (không phải 3)
+  for (const [i, dong] of [[1, 2], [2, 1]]) {   // đơn 1 có HAI dòng món A, đơn 2 một dòng → số đơn = 2 (không phải 3)
     const o = Number((await ghiDb("INSERT INTO pos_orders (code, subtotal, total, status, payment_method, created_at) VALUES (?, 40000, 40000, 'completed', 'cash', ?)", [`XM1-DON-${i}`, getNow()])).lastInsertRowid);
     for (let j = 0; j < dong; j++) await ghiDb("INSERT INTO pos_order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES (?, ?, 'Trà A XM1', 1, 20000, 20000)", [o, A]);
   }
@@ -337,7 +339,7 @@ async function main() {
     k('A4b kem_mon=1 → 200: hai món da_xoa 1 · is_active 0, nhóm mất', r.status === 200 && [x1, x2].every((m) => Number(m.da_xoa) === 1 && Number(m.is_active) === 0)
       && !(await mot('SELECT 1 AS c FROM pos_nhom_mon WHERE ma = ?', [X])), `${moTa(r)} · ${js([x1?.da_xoa, x2?.da_xoa])}`);
     k('A4c món của nhóm đã xoá giữ category = mã cũ (mồ côi = "Chưa xếp nhóm"), có trong ngăn Món đã xoá + nhật ký từng món', x1.category === X
-      && (await khoSp()).da_xoa.filter((p) => [X1, X2].includes(p.id)).length === 2
+      && ((await khoSp()).da_xoa || []).filter((p) => [X1, X2].includes(p.id)).length === 2
       && (await nhatKy(X1, '1')).length === 1 && (await nhatKy(X2, '1')).length === 1, js([x1.category, X]));
 
     const Y = await taoNhom('Nhóm Y XM1');
