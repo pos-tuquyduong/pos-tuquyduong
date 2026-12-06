@@ -440,7 +440,8 @@ async function thuMan(ap) {
 
     // Không thẻ nào (L15)
     let goiList = 0;
-    const rong = chuCua((await veSt({}, { auth: quyenLa('staff', []), sp: new URLSearchParams('the=users'), tra: (u) => { if (u === 'usersApi.list') goiList++; return {}; } }))());
+    let rong = '';
+    try { rong = chuCua((await veSt({}, { auth: quyenLa('staff', []), sp: new URLSearchParams('the=users'), tra: (u) => { if (u === 'usersApi.list') goiList++; return {}; } }))()); } catch (e) { rong = 'sập: ' + e.message; }   // bản cũ rơi về thẻ users rồi sập — vẫn chạy tiếp V5–V7
     k('V4 không có quyền thẻ nào: "Bạn chưa được giao việc nào ở đây", không gọi danh sách tài khoản (không rơi về thẻ users → 403)', /Bạn chưa được giao việc nào ở đây/.test(rong) && goiList === 0, rong.slice(0, 120));
 
     // Hạng (L12) và Điểm & quà (Q5): nút lưu gọi PUT /settings chỉ khi có manage_settings
