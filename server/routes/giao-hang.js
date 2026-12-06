@@ -9,6 +9,9 @@ const { authenticate } = require('../middleware/auth');
 const { loiGhi } = require('./wallets');
 const gh = require('../utils/giaoHang');
 const aha = require('../utils/ahamove');
+const { query } = require('../database');
+
+const SO_CHUYEN_TRANG_THAI = 100;   // TB-XEP-1 A3: quầy chỉ cần các chuyến gần đây để thấy chuyến nào vừa đổi trạng thái
 
 const router = express.Router();
 const webhook = express.Router();
@@ -33,6 +36,9 @@ router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, 
 router.get('/ma-aha', authenticate, boc(async (req, res) => res.json({ success: true, ...await gh.docKhoMa(req.user) })));
 router.post('/ma-aha/dan', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.danMa(req.body, req.user))));
 router.post('/ma-aha/nhieu-luot', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.nhieuLuotMa(req.body, req.user))));
+// TB-XEP-1 A3: CHỈ ĐỌC kho POS (không gọi Ahamove như GET / — quầy hỏi nhịp 30 s ở mọi màn): trạng thái các chuyến gần đây, gồm cả đã xong / huỷ, để quầy báo thẻ khi chuyến đổi trạng thái
+router.get('/trang-thai', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await query(
+  'SELECT c.id, o.code, c.trang_thai, c.tai_xe_ten FROM pos_giao_chuyen c JOIN pos_orders o ON o.id = c.order_id ORDER BY c.id DESC LIMIT ?', [SO_CHUYEN_TRANG_THAI]) })));
 router.get('/canh-bao', authenticate, (req, res) => res.json({ success: true, canh_bao: gh.docCanhBao() }));   // A7: thanh lỗi Ahamove ở quầy
 router.post('/:id/nhan', authenticate, boc(async (req, res) => tra(res, await gh.nhanDon(Number(req.params.id), req.user.username))));   // KH-MUA-2: người nhận = người "Đang làm" của đơn App
 router.post('/:id/goi-xe', authenticate, boc(async (req, res) => tra(res, await gh.goiXe(Number(req.params.id), req.body?.loai_xe ?? null, req.body?.tu ?? null),
