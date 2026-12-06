@@ -69,3 +69,9 @@ N4 tách N4a (xem trước theo g) / N4b (ghi chú); B4c dùng dòng đúng dạ
 == cong_cu/thu_KHODONVI2.js: thoát 1 — KHO-DON-VI-2: 14 đạt · 101 hỏng (phần màn SẬP trên gốc nên tổng ít hơn 128)
 Trên HEAD: npm test --day-du PASS 170 · FAIL 0 · CẢNH BÁO 1; đột biến 54 / 54 BẮT.
 SỐ CA cong_cu/thu_KHODONVI2.js: 128
+
+═══ Vòng sửa nhỏ 06.12 (dòng nhắc theo có / không ô đơn vị — mẫu chủ quán duyệt tab ⑥ câu 2) ═══
+Bài đổi chạy trên code TRƯỚC khi sửa (HEAD fd826c1a = 571305b1 + bài thử): node cong_cu/thu_KHODONVI2.js → thoát 1 — KHO-DON-VI-2: 120 đạt · 8 hỏng
+  ✗ B2-ghi-chu ghiChuSo: có ô đơn vị → "… = theo ô đơn vị bên cạnh."; không ô → "… = gam (ml với chất lỏng)."  (chưa có hàm ghiChuSo)
+  ✗ B2d ghi chú ở đầu bảng (không ô → "= gam")   ✗ B3c-3 ô công thức + ghi chú (không ô → "= gam")
+  ✗ B2e khối nhập · ✗ B2e chỉnh tồn · ✗ B2e kiểm kê · ✗ N4b Nhận hàng · ✗ P0 Phát sinh (có ô → "theo ô đơn vị bên cạnh")

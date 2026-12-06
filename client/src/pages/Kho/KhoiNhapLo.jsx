@@ -9,7 +9,7 @@ import ChonCo from './ChonCo';
 import { so, tien, giaKhiDoiDonVi } from './chung';
 import { congNgay } from '../../utils/ngayVN';   // giờ VN: chỉ ngayVN.js đụng Date
 import OSoLuong from '../../components/OSoLuong';
-import { docSoLuong, chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { docSoLuong, chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
 /** Thẻ đang có: điền sẵn theo lô trước (máy chủ gửi lo_truoc); đơn vị lô trước không còn → đơn vị hiện. */
 export const oNhapMoi = (ds, truoc) => ({ so: '', dv: (truoc && ds.some((d) => d.don_vi === truoc.don_vi) ? truoc.don_vi : ds[0]?.don_vi) || '',
@@ -35,7 +35,7 @@ export default function KhoiNhapLo({ f, doi, ds, donViLuu, homNay, nccDs, themDu
         <ChonDonVi ds={ds} value={f.dv} onChange={(v) => doi({ dv: v, gia: giaKhiDoiDonVi(f.gia, ds, f.dv, v) })} themDuoc={themDuoc} nguyenLieuId={nguyenLieuId}
           onThem={onThemDv && ((x) => { onThemDv(x); doi({ dv: x.don_vi, gia: giaKhiDoiDonVi(f.gia, [...ds, x], f.dv, x.don_vi) }); })} />
       </div>
-      <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>
+      <p className="kho-ghi-chu-so">{ghiChuSo(true)}</p>
       <div className="kho-dong">
         <label className="kho-nho">Giá <input className="input kho-hep" type="number" min="0" step="1" inputMode="numeric" aria-label={`Giá đồng mỗi ${f.dv}`}
           value={f.gia} onChange={(e) => doi({ gia: e.target.value })} /> đ/{f.dv || '…'}</label>

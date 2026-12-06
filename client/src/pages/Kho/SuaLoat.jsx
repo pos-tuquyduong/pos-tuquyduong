@@ -16,7 +16,7 @@ import { so, soGon, apPhanTram, daDoiChu, maGuiMoi, mayGhi, daDoiTon, thanLuu, t
 import HopLyDo from './HopLyDo';
 import HopHoi from './HopHoi';
 import OSoLuong from '../../components/OSoLuong';
-import { docSoLuong, oHien, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { docSoLuong, oHien, ghiChuSo } from '../../utils/soLuong.js';
 
 const CHU_Y_LUU = 'sua-loat';
 const soHoacNull = (x) => (x === '' || x == null ? null : Number(x));
@@ -144,7 +144,7 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
         <button className="btn btn-primary" disabled={!coDoi || soLoi > 0} onClick={() => setXem(true)}>Xem lại &amp; lưu</button>
         {soLoi > 0 && <span className="kho-loi">Còn {soLoi} ô gõ chưa đúng — sửa chữ đỏ trước khi lưu</span>}
       </div>
-      <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>
+      <p className="kho-ghi-chu-so">{ghiChuSo(false)}</p>
       {loiDong && <div className="kho-loi" role="alert">{loiDong.error}{loiDong.taiLai && <> · <button type="button" className="btn btn-sm btn-outline"
         onClick={() => { setLoiDong(null); taiLai(); }}>Tải lại để thấy số mới</button> <span className="kho-nho">(ô đang sửa vẫn giữ)</span></>}</div>}
       <div className="kho-bang-sua-khung">

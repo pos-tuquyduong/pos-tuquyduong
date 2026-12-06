@@ -12,7 +12,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { so, gio, maGuiMoi, raHien, boDau, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
-import { docSoLuong, soViet, chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { docSoLuong, soViet, chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb, mb } from './anh';
 
 const dongMoi = (n, datHien = null) => ({ nguyen_lieu_id: n.id, ten: n.ten, don_vi: n.don_vi, don_vi_luu: n.don_vi_luu, don_vi_hien: n.don_vi_hien, he_so_doi: n.he_so_doi, dat: datHien,
@@ -134,7 +134,7 @@ export default function NhanHang({ moPhieu, quanLy = false }) {
   return (
     <div className="kho-nhan">
       <div className="kho-hang"><button className="btn btn-outline" onClick={() => setCheDo(null)}>← Quay lại</button><b>{don ? `Nhận theo đơn ${don.so_phieu}` : 'Mua lẻ'}</b></div>
-      <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>
+      <p className="kho-ghi-chu-so">{ghiChuSo(dong.some((d) => d.don_vi_chon?.length))}</p>
       {don && (
         <>
           <button className="btn btn-primary" onClick={() => setDong(dong.map((d) => (d.dat != null ? { ...d, tick: true, nhan: soViet(d.dat), dv: dvMacDinh(d.don_vi_chon) } : d)))}><Check className="ic" size="1em" /> Nhận đủ tất cả</button>

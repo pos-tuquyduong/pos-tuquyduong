@@ -4,7 +4,8 @@
  * còn lại một chấm → số lẻ ("1.5", "0.25", "1.5000" = 1,5). Không ghi đơn vị → đơn vị mặc định (chip đang chọn, hoặc đơn vị HIỆN).
  * Chỉ để màn đọc / xem trước — máy chủ vẫn tự đổi { so, don_vi } về đơn vị lưu.
  */
-export const GHI_CHU_SO = 'Gõ 1,5kg hoặc 1500 (gam). Dấu phẩy là số lẻ. Không ghi đơn vị = gam (ml với chất lỏng).';
+/** Dòng nhắc cố định dưới ô số (mẫu chủ quán duyệt 06.12): coO = màn có ô / chip đơn vị bên cạnh ô số — gõ không đơn vị thì đọc theo ô đó; không có → đơn vị hiện. */
+export const ghiChuSo = (coO = false) => `Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = ${coO ? 'theo ô đơn vị bên cạnh' : 'gam (ml với chất lỏng)'}.`;
 const CO_BAN = { g: ['khoi', 0.001], kg: ['khoi', 1], ml: ['the_tich', 0.001], 'lít': ['the_tich', 1] };   // cùng bảng máy chủ (tinh.DON_VI_CO_BAN)
 const BI_DANH = { l: 'lít', lit: 'lít', gam: 'g', gram: 'g' };
 const chuan = (d) => { const s = String(d ?? '').normalize('NFC').trim().toLocaleLowerCase('vi'); return BI_DANH[s] || s; };

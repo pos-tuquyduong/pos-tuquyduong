@@ -18,7 +18,7 @@ import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import ChonCo from './ChonCo';
 import ChinhTonTay from './ChinhTonTay';
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
-import { chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 import KhoiNhapLo, { oNhapMoi, dongNhap, nhapHopLe } from './KhoiNhapLo';
 import { AnhNho, KhoiAnh } from './AnhNguyenLieu';
 import QuyCach from './QuyCach';
@@ -211,7 +211,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
             : <span>{n.don_vi}</span>}
           <input className="input" placeholder={f.su_co === 'khac' ? 'Ghi rõ chuyện gì (bắt buộc)' : 'Ghi chú'} value={f.ghi_chu} onChange={(e) => setF({ ...f, ghi_chu: e.target.value })} />
         </div>
-        <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>
+        <p className="kho-ghi-chu-so">{ghiChuSo(!!nDv.don_vi_chon?.length)}</p>
         <div className="kho-chan">
           <button className="btn btn-primary kho-nut-lon" disabled={dang || !soOk || (f.su_co === 'khac' && !f.ghi_chu.trim()) || (f.su_co === 'het_han' && !f.lo_id)} onClick={xuat}>
             {dang ? 'Đang gửi…' : `Ghi ${TEN_SU_CO[f.su_co].toLowerCase()}`}</button>

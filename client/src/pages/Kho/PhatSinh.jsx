@@ -9,7 +9,7 @@ import ChonNguyenLieu from './ChonNguyenLieu';
 import { so, gio, maGuiMoi, raHien, SU_CO, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2
-import { docSoLuong, soViet, chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { docSoLuong, soViet, chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
 const khoaCua = (m) => (m.lo_id ? `lo${m.lo_id}` : m.nguyen_lieu_id ? `nl${m.nguyen_lieu_id}` : `sp${m.san_pham_id}`);
 
@@ -70,7 +70,7 @@ export default function PhatSinh({ moPhieu, quanLy = false }) {
       {buoc === 3 && (
         <>
           <h4 className="kho-muc">3 · Bao nhiêu?</h4>
-          <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>
+          <p className="kho-ghi-chu-so">{ghiChuSo(daChon.some((k) => theoKhoa.get(k).don_vi_chon?.length))}</p>
           {daChon.map((k) => { const m = theoKhoa.get(k); return (
             <div key={k} className="kho-dong"><span style={{ flex: 1 }}>{ten(m)}{m.ton_hien != null && <span className="kho-nho"> · còn {so(m.ton_hien)}</span>}</span>
               <OSoLuong value={chon[k] ?? ''} nl={m} macDinh={dvCua(k) || undefined} aria-label={`Bao nhiêu ${m.ten}`}

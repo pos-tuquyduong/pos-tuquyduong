@@ -11,7 +11,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio, maGuiMoi, raHien, luuCua, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2: ô lượng chung ("1,5kg" — đơn vị gõ thắng chip)
-import { chipTheoGo, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
 const khoa = (d) => (d.nguyen_lieu_id ? 'nl' + d.nguyen_lieu_id : 'sp' + d.san_pham_id);
 
@@ -78,7 +78,7 @@ export default function KiemKe({ cheDo, xong }) {
         <b>{laKiemKe ? 'Kiểm kê cuối ngày' : 'Nhận bàn giao'}</b></div>
       <p className="kho-nho">{laKiemKe ? 'Đếm thực tế, gõ số cho MỌI dòng (máy không hiện số để đếm khách quan). Ghi chú dòng nào cũng được.'
         : `So với số chốt ${dl.chua_co_chot ? '(chưa có lần chốt — so với máy)' : `lúc ${gio(dl.chot_luc)}`}. Ô trống = đúng.`} {!laKiemKe && ' Dòng lệch phải ghi chú.'}</p>
-      <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>
+      <p className="kho-ghi-chu-so">{ghiChuSo(dl.dong.some((d) => d.don_vi_chon?.length))}</p>
       {!laKiemKe && dl.ca_truoc_dan && <div className="kho-canh"><b>Ca trước dặn:</b> {dl.ca_truoc_dan}</div>}
       {!dl.dong.length && <p className="text-gray">Chưa có thứ nào để kiểm — tick "Kiểm hằng ngày" ở Cài đặt kho.</p>}
       {dl.dong.map((d) => {

@@ -230,3 +230,11 @@ HEAD ĐÃ KIỂM: d94218bf
 - Câu hỏi "so màn thật với mẫu tab ④": chat đối chiếu khi gộp; ngoài dòng nhắc trên chưa thấy lệch.
 → `/lam-viec KHO-DON-VI-2 tiep` (Opus).
 
+
+## Phiên tiếp (06.12 — /lam-viec KHO-DON-VI-2 tiep) — đối chiếu bản chụp
+- Nhánh viec/KHO-DON-VI-2 · cây sạch · HEAD 571305b1 · FETCH_HEAD 571305b1 (bằng nhau; hook mở phiên đã kéo 90c96e63 → 571305b1)
+- git log --oneline -3:
+  - 571305b1 KHO-DON-VI-2: chat ban 47 tra loi chu quan — sua dong nhac don vi theo mau tab 6
+  - 90c96e63 KHO-DON-VI-2: HEAD DA KIEM d94218bf - cong dat
+  - d94218bf KHO-DON-VI-2: trang thai - soat vong 3, vong sua 4, bao cao
+- Việc: vòng sửa nhỏ theo "Trả lời chủ quán" trên — dòng nhắc theo có / không ô đơn vị.

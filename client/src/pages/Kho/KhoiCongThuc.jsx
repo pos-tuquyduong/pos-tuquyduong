@@ -14,7 +14,7 @@ import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { boDau, hienLuong, choTaoNL } from './chung';
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2 B3: "0,5" = 0,5 g; "1kg" = 1.000 g
-import { docSoLuong, GHI_CHU_SO } from '../../utils/soLuong.js';
+import { docSoLuong, ghiChuSo } from '../../utils/soLuong.js';
 
 const CHO_TINH_MS = 400;   // ngừng gõ bấy lâu mới hỏi máy chủ
 const SO_GOI_Y = 8;
@@ -90,7 +90,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
           </div>
         );
       })}
-      {!f.dong.length ? <p className="kho-nho">Chưa có nguyên liệu.</p> : <p className="kho-ghi-chu-so">{GHI_CHU_SO}</p>}
+      {!f.dong.length ? <p className="kho-nho">Chưa có nguyên liệu.</p> : <p className="kho-ghi-chu-so">{ghiChuSo(false)}</p>}
       {chuQuan && (tim == null
         ? <button type="button" className="btn btn-sm btn-outline" onClick={() => setTim('')}>+ Thêm nguyên liệu — gõ tên</button>
         : (
