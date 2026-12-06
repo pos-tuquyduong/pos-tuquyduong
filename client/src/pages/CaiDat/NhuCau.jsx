@@ -40,7 +40,7 @@ export default function NhuCau() {
 
   if (!ds) return loiTai ? <p style={{ color: 'var(--do)' }}>Chưa tải được danh sách nhu cầu: {loiTai}</p> : null;
 
-  const viec = async (ten, lam) => {   // một thao tác ghi: khoá nút trong lúc chờ, lỗi thì báo, KHÔNG đổi gì trên màn
+  const viec = async (ten, lam) => {   // một thao tác ghi: khoá MỌI ô sửa trong lúc chờ (sửa lúc này sẽ bị ghi đè khi máy chủ trả lời), lỗi thì báo, KHÔNG đổi gì trên màn
     if (dang) return;
     setDang(true);
     try { await lam(); } catch (e) { baoLoiTu(ten, e); } finally { setDang(false); }
@@ -101,16 +101,16 @@ export default function NhuCau() {
       {ds.map((r, i) => (
         <div key={r.k}>
           <div className="nc-dong" data-dong-nc={r.ma || ''}>
-            <button type="button" className="btn btn-outline nc-nho" data-viec="len" disabled={i === 0} onClick={() => doiCho(i, i - 1)} aria-label="Lên"><ArrowUp size={14} /></button>
-            <button type="button" className="btn btn-outline nc-nho" data-viec="xuong" disabled={i === ds.length - 1} onClick={() => doiCho(i, i + 1)} aria-label="Xuống"><ArrowDown size={14} /></button>
-            <button type="button" className="nc-anh-tron" data-viec="doi-anh" onClick={() => setMoAnh(moAnh === r.k ? null : r.k)} aria-label={`Đổi ảnh ${r.ten}`}>
+            <button type="button" className="btn btn-outline nc-nho" data-viec="len" disabled={dang || i === 0} onClick={() => doiCho(i, i - 1)} aria-label="Lên"><ArrowUp size={14} /></button>
+            <button type="button" className="btn btn-outline nc-nho" data-viec="xuong" disabled={dang || i === ds.length - 1} onClick={() => doiCho(i, i + 1)} aria-label="Xuống"><ArrowDown size={14} /></button>
+            <button type="button" className="nc-anh-tron" data-viec="doi-anh" disabled={dang} onClick={() => setMoAnh(moAnh === r.k ? null : r.k)} aria-label={`Đổi ảnh ${r.ten}`}>
               <BieuTuongNhuCau icon={r.icon} anh={r.anh} co={26} />
             </button>
-            <input className="form-input nc-o-ten" data-viec="ten" value={r.ten} maxLength={TEN_TOI_DA} placeholder="Tên nhu cầu" aria-label="Tên nhu cầu"
+            <input className="form-input nc-o-ten" data-viec="ten" disabled={dang} value={r.ten} maxLength={TEN_TOI_DA} placeholder="Tên nhu cầu" aria-label="Tên nhu cầu"
               onChange={(e) => suaDong(r.k, { ten: e.target.value })} />
             <span className="nc-so-mon">{r.ma ? <>{soMon(r.ma)} món đang gắn</> : 'Chưa lưu'}</span>
-            <button type="button" className="btn btn-outline" data-viec="an-hien" onClick={() => suaDong(r.k, { hien: Number(r.hien) ? 0 : 1 })}>{Number(r.hien) ? 'Ẩn' : 'Hiện'}</button>
-            <button type="button" className="btn btn-outline" data-viec="xoa" aria-label={`Xoá ${r.ten}`}
+            <button type="button" className="btn btn-outline" data-viec="an-hien" disabled={dang} onClick={() => suaDong(r.k, { hien: Number(r.hien) ? 0 : 1 })}>{Number(r.hien) ? 'Ẩn' : 'Hiện'}</button>
+            <button type="button" className="btn btn-outline" data-viec="xoa" disabled={dang} aria-label={`Xoá ${r.ten}`}
               onClick={() => (r.ma ? setHoiXoa(r.k) : setDs(ds.filter((x) => x.k !== r.k)))}><Trash2 size={14} /></button>
           </div>
           {hoiXoa === r.k && (
@@ -118,7 +118,7 @@ export default function NhuCau() {
               Xoá nhu cầu &quot;{r.ten}&quot;? Đang gắn ở {soMon(r.ma)} món — xoá sẽ gỡ khỏi cả {soMon(r.ma)} món, không lấy lại được.
               {Number(r.hien) ? ' Muốn App tạm không hiện thì chọn Ẩn.' : ''}
               <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
-                {!!Number(r.hien) && <button type="button" className="btn btn-outline" data-viec="an-thay-xoa" onClick={() => { suaDong(r.k, { hien: 0 }); setHoiXoa(null); }}>Ẩn thay vì xoá</button>}
+                {!!Number(r.hien) && <button type="button" className="btn btn-outline" data-viec="an-thay-xoa" disabled={dang} onClick={() => { suaDong(r.k, { hien: 0 }); setHoiXoa(null); }}>Ẩn thay vì xoá</button>}
                 <button type="button" className="btn btn-danger" data-viec="xac-nhan-xoa" disabled={dang} onClick={() => xacNhanXoa(r)}>Xoá hẳn</button>
                 <button type="button" className="btn btn-outline" onClick={() => setHoiXoa(null)}>Thôi</button>
               </div>
@@ -131,7 +131,7 @@ export default function NhuCau() {
           <div style={{ marginBottom: 6 }}>Ảnh cho &quot;{dongAnh.ten || 'dòng mới'}&quot;{dongAnh.anh ? ' — đang dùng ảnh riêng (App hiện ảnh này)' : ''}:</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {BIEU_TUONG.map((ic) => (
-              <button key={ic} type="button" data-viec="chon-bieu-tuong" data-icon={ic} aria-label={ic} aria-pressed={dongAnh.icon === ic}
+              <button key={ic} type="button" data-viec="chon-bieu-tuong" data-icon={ic} disabled={dang} aria-label={ic} aria-pressed={dongAnh.icon === ic}
                 className={`nc-anh-tron${dongAnh.icon === ic ? ' bat' : ''}`} onClick={() => { suaDong(dongAnh.k, { icon: ic }); setMoAnh(null); }}>
                 <BieuTuongNhuCau icon={ic} co={22} />
               </button>
@@ -142,13 +142,13 @@ export default function NhuCau() {
               <label className="btn btn-outline">{dang ? 'Đang lưu…' : 'Tải ảnh của bạn'}
                 <input type="file" data-viec="tai-anh" accept="image/*" disabled={dang} onChange={(e) => taiAnh(dongAnh, e)} style={{ display: 'none' }} />
               </label>
-              {dongAnh.anh && <button type="button" className="btn btn-outline" disabled={dang} onClick={() => boAnh(dongAnh)}>Bỏ ảnh riêng</button>}
+              {dongAnh.anh && <button type="button" className="btn btn-outline" data-viec="bo-anh" disabled={dang} onClick={() => boAnh(dongAnh)}>Bỏ ảnh riêng</button>}
             </div>
           ) : <div className="nc-phu">Lưu danh sách trước rồi mới tải ảnh riêng được.</div>}
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, marginTop: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="btn btn-outline" data-viec="them" onClick={() => setDs([...ds, { ma: null, ten: '', icon: ICON_MOI, anh: null, hien: 1, k: `moi-${++dem.current}` }])}>
+        <button type="button" className="btn btn-outline" data-viec="them" disabled={dang} onClick={() => setDs([...ds, { ma: null, ten: '', icon: ICON_MOI, anh: null, hien: 1, k: `moi-${++dem.current}` }])}>
           <Plus size={14} /> Thêm nhu cầu
         </button>
         <button type="button" className="btn btn-primary" data-viec="luu-ds" disabled={dang || !dsDoi || tenSai} onClick={luuDs}>Lưu danh sách</button>
@@ -181,7 +181,7 @@ export default function NhuCau() {
                 const co = nc.includes(c.ma);
                 return (
                   <button key={c.ma} type="button" data-viec="o-tick" data-mon-id={m.id} data-ma={c.ma} aria-label={`${m.name} — ${c.ten}`} aria-pressed={co}
-                    className={`nc-o${co ? ' bat' : ''}`} onClick={() => tick(m, c.ma)}>
+                    className={`nc-o${co ? ' bat' : ''}`} disabled={dang} onClick={() => tick(m, c.ma)}>
                     <span className="nc-dau-tick">{co && <Check size={16} />}</span><span className="nc-nhan">{c.ten}</span>
                   </button>
                 );
