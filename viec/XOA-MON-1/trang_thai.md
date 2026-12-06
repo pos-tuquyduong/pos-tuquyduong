@@ -309,3 +309,26 @@ Sau vòng sửa 2: `thu_XOAMON1` 79/79 · `dot_bien.py` 48 · BẮT 48 (đối c
   - K5 "bật hiện lại món ẨN (chưa xoá)" — đường `ghiMon` chỉ chặn khi `daXoa` (A2l–n chặn món đã xoá; ca K5b đổi tên món đang bán vẫn 200).
 - Hiệu năng `COUNT(DISTINCT order_id)` trên Turso thật (giờ chỉ chạy lúc bấm "Xoá món").
 - Hai máy cùng mở màn (màn cũ) chỉ dựng bằng bài thử máy chủ (A0e, Q1c), chưa thử hai điện thoại thật.
+
+## Soát bảo mật
+`/soat-bao-mat` trên HEAD dab31b16 (mốc 17922fd0). Lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
+Báo cáo nguyên văn:
+
+Không tìm thấy lỗ hổng.
+
+Mình đã đọc toàn bộ diff phía máy chủ từ 17922fd0^ tới HEAD dab31b16 (7 file, +118/-31) và rà thêm phần giao diện Kho. Bốn đường được thêm hoặc sửa đều đã khoá:
+
+- **POST /api/pos/products/:id/xoa và /:id/khoi-phuc** (`server/routes/products.js:289-297`): có kiểm id là số, có `authenticate` và `checkPermission('manage_settings')`. Tên người bấm lấy từ `req.user.username` chứ không từ thân yêu cầu. Lệnh ghi chạy trong `trongGiaoDich` và có tham số hoá. Điều kiện chặn hai người bấm cùng lúc nằm ngay trong câu ghi (`AND COALESCE(da_xoa,0)=0` / `AND da_xoa = 1`, `server/kho/mon.js:224,237`).
+- **DELETE /nhom/:ma?kem_mon=1** (`server/routes/products.js:338-361`): cùng cổng `manage_settings`. Nhóm gốc và nhóm cố định vẫn bị chặn trước khi làm gì. Xoá món và xoá nhóm nằm trong cùng một giao dịch, và điều kiện "nhóm không còn món chưa xoá" có sẵn trong câu DELETE.
+- **GET /kho/mon/:id/trang-thai?xoa=1** (`server/kho/duongThe.js:50-52`): có `checkPermission('manage_settings')`. Theo chú thích đầu file, router này được mount sau `authenticate`. Hai trường mới chỉ là số đơn (`so_don`) và danh sách tên món (`thanh_phan_cua`), không có thông tin khách hay giá vốn. Câu truy vấn có tham số hoá (`server/kho/mon.js:208-210`).
+- **Món đã xoá không bán lại được**: `xoaMon` đặt `is_active = 0`. Khi sửa món, `ghiMon` và `ghiLuuMon` từ chối món đã xoá (409 `MON_DA_XOA`, `mon.js:144,188`). Trong `products.js`, mình grep thấy `is_active` chỉ xuất hiện ở các câu INSERT tạo món mới; không câu UPDATE nào bật lại `is_active` cho một món đã có. Khôi phục món vẫn giữ `is_active = 0`.
+- **Bước nâng cấp 066**: chỉ thêm cột qua `themCot` với tên cột viết cứng, không có đầu vào từ người dùng.
+- **Giao diện** (`client/src/pages/Kho/`): grep không thấy `dangerouslySetInnerHTML` hay `innerHTML`. React tự xử lý ký tự đặc biệt khi hiện tên món.
+
+Không thấy chèn SQL, không thấy lỗ phân quyền, không có đường nào gọi từ ngoài vào, máy chủ không tin số tiền hay giá do máy khách gửi, và câu trả lời hay nhật ký không lộ khoá, PIN hay token.
+
+CHƯA KIỂM: mình chỉ đọc code, không chạy thử. Việc mount `authenticate` trước `duongThe.js` mình suy ra từ chú thích ở dòng 2 của file đó; mình chưa mở `server/kho/duong.js` để xem tận nơi.
+
+(Phiên chính kiểm điểm "CHƯA KIỂM" của người soát: `grep -n "authenticate\|duongThe" server/kho/duong.js` → dòng 47 `router.use(authenticate, …)` đứng TRƯỚC dòng 109 `router.use(require('./duongThe')(loiGhi))` — đúng như suy ra. Ca A6 của bài thử cũng chạy thật: không token → 401.)
+
+SOÁT BẢO MẬT: ĐẠT
