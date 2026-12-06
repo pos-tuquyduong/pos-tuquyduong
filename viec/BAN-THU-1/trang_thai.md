@@ -348,3 +348,101 @@ BÀI HỌC:
   việc sau nếu cần (đưa trạng thái lên cấp ứng dụng).
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+(/soat-bao-mat, bước 8b — một subagent general-purpose chỉ đọc, đủ lời nhắc tiếng Anh + "Tiền lệ của kho này". Lỗ hổng trước lọc: **0** · sau lọc: **0**
+— bước 2 không tìm được gì nên không có bước 3 lọc. Báo cáo nguyên văn:)
+
+## Kết quả soát bảo mật BAN-THU-1 (bước 2): không tìm được lỗ hổng nào
+
+Mình đọc toàn bộ diff `git diff 911541f4^ HEAD -- server client/src kiem_tra_truoc_khi_giao.js` (19 commit, phần mã gồm 9 file, +91/−8) và các file liên quan. Mình không tìm ra lỗ hổng nào có độ tin cậy trên 0.7 có thể khai thác được.
+
+### Những gì đã kiểm (file:dòng đọc trong lượt này)
+
+**1. Có vòng qua được cổng chủ quán ở PUT /settings không? Không.**
+- `server/routes/settings.js:140`: route có `authenticate` + `checkPermission('manage_settings')`, rồi kiểm role owner/manager.
+- Cổng mới: `KHOA_BAN_KHONG_KIEM in settings && req.user.role !== 'owner'` → 403 `CHI_CHU_QUAN`. Cổng này đứng trước mọi lệnh ghi.
+- Kiểm giá trị ở dòng khoaSai (~205): chỉ nhận `'0'`/`'1'`, sai → 400. Phép kiểm nằm trước vòng ghi (~250–262).
+- Thử các cách lách:
+  - Gửi `settings` là mảng: `in` trả false, và `Object.entries` chỉ ra khoá dạng "0", "1"… nên không ghi được khoá thật.
+  - Đổi tên khoá (thêm dấu cách, đổi hoa thường): ghi ra một khoá khác. Khoá chính của `pos_settings` là `TEXT PRIMARY KEY` (`server/database.js:582`), so sánh phân biệt hoa thường, và chỗ đọc `dangBanKhongKiem` so đúng `key = ?` với giá trị `=== '1'`. Vậy khoá lệch tên không bật được công tắc.
+- Các chỗ khác ghi vào `pos_settings` mình đã rà bằng grep: `kho/haoHut.js:114-116`, `kho/viec.js:24`, `kho/mon.js:56`, `routes/quang-cao.js:170`, `routes/chuong-trinh.js:199`, `routes/tiers.js:31`, `utils/giaoHang.js:300`, `utils/khoaSaoLuuPos.js:47`, phần khởi tạo trong `database.js`. Tất cả ghi khoá cố định, không chỗ nào nhận tên khoá từ người gửi.
+- Đường khôi phục sao lưu `POST /backup/restore` (`routes/backup.js:464`) chỉ chủ quán dùng được từ trước, không đổi trong diff.
+
+**2. GET /settings có lộ gì mới không? Không.**
+- `settings.js:87-111` vốn đã trả mọi khoá cho nhân viên đã đăng nhập. Khoá mới chỉ là cờ '0'/'1', không phải bí mật.
+
+**3. /api/kh/menu và menu quầy có lộ gì mới không? Không.**
+- `products.js:50` gọi `tonMenu(..., { theoCongTac: true })`.
+- Khi bật, `banHang.js:146-149` trả `{ stock_quantity: null, khong_quan_kho: true, chua_cong_thuc: false }` cho các món `is_active = 1` (`docKhaNang`, dòng 31-32). Đây là ít thông tin hơn trước, không lộ giá vốn hay tồn kho.
+
+**4. Khách App có lợi dụng công tắc để lấy hàng hoặc tiền được không? Không.**
+- `kiemDuHang` (`banHang.js:98-99`) và `truKhoDon` (`banHang.js:111`) chỉ bỏ phần kiểm và trừ tồn kho.
+- `xetDu`/`canCuaItems` (`banHang.js:58-93`) vốn không kiểm giá hay món ngừng bán ("taoDonGoc tự chặn"), nên bỏ qua chúng không bỏ sót phép kiểm hợp lệ nào. Giá vẫn do máy chủ tự tra trong đường tạo đơn.
+- Hai đường nối với huỷ đơn:
+  - Đơn tạo lúc BẬT thì không có phiếu bán. `huyPhieuBan` (`banHang.js:132-139`) chỉ cập nhật phiếu `da_duyet` theo `don_hang_id`, nên huỷ sau đó không cộng hàng ảo vào kho.
+  - Đơn tạo lúc TẮT có phiếu bán, nên huỷ lúc BẬT vẫn trả hàng đúng lô, chỉ một lần.
+- Chỗ gọi `truKhoDon` là `orders.js:1213`, `kiemDuHang` là `giuCho.js:119`. Chỗ gọi cũ `kho/viec.js:203,207` không truyền tham số nên giữ nguyên hành vi.
+- Phiên chờ trả vắt qua lúc tắt công tắc đi lưới hoàn tiền KHO-3a. Đây là điều chủ quán đã chọn (cách 1, 06.12), không phải lỗi mới.
+
+**5. Phía quầy (client).**
+- `client/src/pages/CaiDat/BanKhongKiemKho.jsx`: gọi máy chủ qua `utils/api.js`, không có `fetch` trần, không dùng `dangerouslySetInnerHTML`. Nút chỉ hiện cho chủ quán, và máy chủ chặn lại lần nữa.
+- `BanHangMoi.jsx`, `Kho/index.jsx`, `index.css`: chỉ chèn thành phần mới và một lớp CSS.
+
+### CHƯA KIỂM
+- Mình chỉ đọc mã tĩnh, không chạy máy chủ hay bài thử nào (theo yêu cầu chỉ đọc).
+- Không mở các bản build trong `client/dist/` và không đọc `server/routes/kh/index.js` (đường gắn `/api/kh/menu`). Mình suy ra phần menu App dùng chung `layMenuQuay` từ chú thích ở `products.js:38-50`, chưa đọc tận nơi.
+
+(Hết báo cáo. Ghi thêm của phiên chính, không phải của người soát: phiên chính đã đọc `server/routes/kh/index.js:56` (`con_hang: true` khi `khong_quan_kho`)
+và `:71` (lọc `p.sellable`) — App menu dùng dòng của layMenuQuay; trường trả ra không thêm / bớt, không có giá vốn. Bài thử T03 chạy thật `GET /kh/menu`.
+Ca phân quyền máy chủ đã có ca chạy thật: T01–T02c — nhân viên / quản lý gửi '1' / '0' → 403, khoá không ghi.)
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+Sự cố gom từ việc này: 19 lệnh bị người gác chặn (nhật ký người gác ngày 06.12: B-PHANTICH 8, B-CD-VITRI 3, B-CHUONGTRINH 3, B-BIMAT-CHU 2,
+GIT-TUYCHON 1, B-MANOI 1, G0-NGOAI 1 — đều do mình viết lệnh ghép / chuyển hướng / `git -C` / chạy bài chưa commit có chữ bí mật / mã viết thẳng nhắc file bảo vệ / ghi
+nháp sai thư mục; đã làm theo hướng dẫn, không lách); 1 lần phải dừng hỏi (phiên chờ trả vắt qua lúc tắt — tiền; chủ quán chọn cách 1); bài thử đỏ bất ngờ lần
+chạy đầu trên bản vá (đọc mã phiên sai chỗ `tp.j.id` → `tp.j.phien.id`; T04b so ảnh kho chụp trước khi T09 huỷ đơn; T11 đỏ theo); `npm test` đỏ 3 mục do bản sao
+nông (`--unshallow`); 3 vòng soát đều KHÔNG ĐẠT, mỗi vòng 3 lỗi (vòng 1: ca quản lý gửi '0', dải / thẻ hai trạng thái, số ngân sách; vòng 2: số ngân sách cộng
+sai, câu Phát hiện sai, nhánh PUT lỗi không ca; vòng 3: đọc lại định kỳ không ca, lỗi mạng SAU lượt đọc được không ca, hợp đồng `/api/kh` không ghi) → vòng sửa 4
+chat soát thay; vượt ngân sách (mã 90 dòng so với ~80, bài thử 424 so với ~250).
+
+- **KHOÁ** (đã làm, trong Phạm vi): T25–T29 + 9 đột biến giao diện (VS-hai-trang-thai, VS-nuot-loi-put, VS-mac-dinh-tat, VS-bo-doc-lai, VS-nhip-sai,
+  VS-loi-xoa-trang-thai, VS-loi-ve-tat …) — khung bài thử có `setInterval` GIẢ (`nhip` / `toi()`) để khoá hành vi theo thời gian. Lý do: hai đột biến (m7, m1) SỐNG
+  qua hai vòng soát vì khung cũ để hẹn giờ thật chạy ngầm.
+- **KHOÁ** (đề xuất, ngoài Phạm vi — cổng chạy của khung tự chạy, khung đóng băng tới khai trương): nhánh việc đổi `server/routes/kh/**`, `server/routes/products.js`
+  (layMenuQuay) hoặc `server/kho/banHang.js` (tonMenu) mà KHÔNG đổi `HOP_DONG_API_KH.md` và `viec/<MÃ>/trang_thai.md` không có chữ "hợp đồng" → cổng cảnh báo.
+  Ca đỏ: nhánh này ở 8af666c9 (trước vòng sửa 4) phải cảnh báo; ở HEAD (có Phát hiện "Hợp đồng `/api/kh`") không.
+- **NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` K3, ngoài Phạm vi; gộp vào dòng "Bổ sung 11.11 · Bài thử một thành phần giao diện phải khoá nhánh vẽ" để không vượt
+  trần): "Chú thích hứa hành vi THEO THỜI GIAN hoặc NHÁNH LỖI (đọc lại mỗi N giây, lỗi mạng giữ trạng thái, chưa đọc được thì không khẳng định) → mỗi lời hứa
+  một ca: nhịp giả gọi tay, so BẰNG chu kỳ; lỗi xảy ra SAU một lượt thành công, không chỉ ở lượt đầu. Đã gây: BAN-THU-1 m7 / m1 sống qua vòng soát 1–2."
+- **NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` K4, ngoài Phạm vi): "Đổi HÀNH VI (không chỉ dạng trường) của dữ liệu trả cho `/api/kh` → grep `HOP_DONG_API_KH.md`
+  tìm câu mô tả hành vi cũ; ngoài Phạm vi thì ghi Phát hiện để chat tăng PHIEN_BAN. Đã gây: BAN-THU-1 — công tắc làm món chưa công thức hiện trên App, trái v18."
+- **BỎ**: số ngân sách sai hai vòng — đã có lời dặn "Sau mỗi vòng sửa cập nhật lại MỌI số" (`KHUON_LOI.md` Bổ sung 11.11); bài đỏ lần đầu (mã phiên, thứ tự ảnh
+  kho) — một lần, bài tự lộ; `npm test` đỏ do bản sao nông — môi trường, một lần; lệnh bị người gác chặn — luật có sẵn, đã theo.
+- Dọn: không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này làm thừa.
+
+## Báo cáo 7 mục
+```
+VIỆC:        BAN-THU-1 — Công tắc tạm "Bán không kiểm kho"
+ĐÃ SỬA:      server/kho/banHang.js:16-18 — KHOA_BAN_KHONG_KIEM + dangBanKhongKiem (MỘT chỗ đọc, chỉ '1' là bật)
+             server/kho/banHang.js:98 — kiemDuHang({ theoCongTac = false }): bật → không chặn
+             server/kho/banHang.js:111 — truKhoDon: bật → { bo_qua_kho: true }, không phiếu bán, không trừ
+             server/kho/banHang.js:143-149 — tonMenu({ theoCongTac = false }): bật → mọi món đang bán "không quản kho", bán được
+             server/routes/products.js:50, server/utils/giuCho.js:119 — truyền theoCongTac: true (Việc hôm nay / kho/viec.js giữ nguyên)
+             server/routes/settings.js:162-165 — 403 CHI_CHU_QUAN nếu không phải chủ quán; :205 — chỉ nhận '0' / '1' (400 CAI_DAT_KHONG_HOP_LE)
+             client/src/pages/CaiDat/BanKhongKiemKho.jsx (mới) — dải vàng + thẻ bật / tắt (hỏi lại khi bật, câu dặn, chung trạng thái, đọc lại 60 s)
+             BanHang/BanHangMoi.jsx:27/:426, Kho/index.jsx:41/:127/:150, index.css:949-950; client/dist build lại; kiem_tra_truoc_khi_giao.js:913 đăng ký bài
+BÀI THỬ:     cong_cu/thu_BANTHU1.js — gốc 911541f → ĐỎ 19 đạt · 22 hỏng · 41 ca (T00 … T20); HEAD → XANH 61 đạt · 0 hỏng · 61 ca.
+             Đột biến viec/BAN-THU-1/dot_bien.py: đối chứng 61/0, 37/37 BẮT. npm test -- --day-du: PASS 183 · FAIL 0 · CẢNH BÁO 1 (cũ, packages.js); dist KHỚP src.
+ĐÃ RÀ K4:    grep "tonMenu\|kiemDuHang\|truKhoDon\|huyPhieuBan" server → products.js:50, giuCho.js:119, orders.js:1213 (truKhoDon tự đọc công tắc),
+             orders.js huỷ + xoá (huyPhieuBan theo phiếu — T09–T13), kho/viec.js:203/207 (giữ nguyên — T08); kho/mon.js trangThaiBan qua menuQuay (Phát hiện);
+             /api/kh/menu qua layMenuQuay (T03; hợp đồng — Phát hiện). Cổng settings: mọi chỗ ghi pos_settings khác ghi khoá cố định (soát bảo mật).
+CHƯA KIỂM:   phiên chờ trả tạo lúc BẬT, tiền về sau khi TẮT (lưới KHO-3a, chủ quán chọn cách 1) — không có ca chạy thật; phiên giữ lúc bật vượt tồn tính
+             là phần giữ sau khi tắt (≤ 10 phút); đua đọc / ghi công tắc giữa hai máy; giao diện thật trên điện thoại / máy tính bảng (dải chớp khi chuyển
+             trang hai trang); Turso thật; App tuquyduong.com.
+GIT:         nhánh viec/BAN-THU-1 — xem dòng HEAD ĐÃ KIỂM cuối file (git log --oneline -2 trong câu trả lời cuối phiên)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 4 — chi tiết ở ## Bài học
+```
+
