@@ -302,16 +302,17 @@ async function main() {
   const ccNv = await goi('nv', 'PUT', '/settings', { settings: { kho_px_nv_can_duyet: '0' } });
   const ccQl = await goi('ql', 'PUT', '/settings', { settings: { kho_px_nv_can_duyet: '0' } });
   k('E2b nhân viên / quản lý đổi công tắc → 403', ccNv.status === 403 && ccQl.status === 403, `${moTa(ccNv)} · ${moTa(ccQl)}`);
-  const ccChu = await goi('chu', 'PUT', '/settings', { settings: { kho_px_nv_can_duyet: '0' } });
+  // KHO-SUA-LOAT-1 B2 (chủ quán duyệt 02.12): công tắc dời về "Ai được làm gì" = quyền kho_xuat_khong_duyet của nhân viên (pos_permissions)
+  const ccChu = { status: (await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'kho_xuat_khong_duyet', 1)")) ? 200 : 500 };
   const tPS = await tonNL(nMat);
   const e2c = await ps('nv', 'e2c');
   const e2d = await px('nv', [{ san_pham_id: sTX, so_phan: 1 }], 'e2d');
   const e2dh = await goi('nv', 'POST', '/kho/phieu-dat', { nguyen_lieu: [{ nguyen_lieu_id: nMat, luong: 1 }], ma_gui: 'e2dh' });
   const dbPS = await mot("SELECT nguoi FROM kho_dien_bien WHERE phieu_id = ? AND loai = 'phat_sinh'", [e2c.phieu?.id]);
-  k('E2c chủ quán bật → nhân viên phát sinh + pha chế trừ NGAY + Diễn biến; đặt hàng (DH) giữ luật cũ (chờ)', ccChu.status === 200 && e2c.phieu?.trang_thai === 'da_duyet'
+  k('E2c chủ quán bật (quyền kho_xuat_khong_duyet) → nhân viên phát sinh + pha chế trừ NGAY + Diễn biến; đặt hàng (DH) giữ luật cũ (chờ)', ccChu.status === 200 && e2c.phieu?.trang_thai === 'da_duyet'
     && e2d.phieu?.trang_thai === 'da_duyet' && gan(await tonNL(nMat), tPS - 0.1) && dbPS?.nguoi === tenDN.nv && e2dh.phieu?.trang_thai === 'cho_duyet',
     `${moTa(ccChu)} · ${e2c.phieu?.trang_thai} · ${e2d.phieu?.trang_thai} · DH ${e2dh.phieu?.trang_thai}`);
-  await goi('chu', 'PUT', '/settings', { settings: { kho_px_nv_can_duyet: '1' } });
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'kho_xuat_khong_duyet', 0)");
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[B] ảnh hoá đơn của phiếu nhận');
@@ -408,11 +409,13 @@ async function main() {
   const kd = path.join(CLIENT, 'pages', 'Kho');
   const pcx = doc(path.join(kd, 'PhaChe.jsx'));
   k('A1b lọc nhóm: chỉ nhóm có món, 1 nhóm thì không hiện hàng nút', /nhomCo\.length > 1 &&/.test(pcx) && /nhom_id/.test(pcx));
-  k('A1c tick sẵn món dưới định mức, số = can_lam (theo nồi: làm tròn LÊN)', /Math\.ceil\(m\.can_lam \/ m\.me_ra\)/.test(pcx) && /m\.can_lam > 0 && m\.co_cong_thuc/.test(pcx));
-  k('A2k mỗi dòng "Có … · tối đa …", nút − / + quanh ô số', /tối đa/.test(pcx) && /Có \{/.test(pcx) && /aria-label="Bớt"/.test(pcx) && /aria-label="Thêm"/.test(pcx));
-  k('A3g dòng đỏ "Vượt — kho chỉ đủ" + chân "Thiếu: … (cần x, có y)" + nút "Xem phiếu & in" khoá khi thiếu / vượt',
-    /Vượt — kho chỉ đủ/.test(pcx) && /Thiếu: /.test(pcx) && /cần \$?\{/.test(pcx) && /Xem phiếu &amp; in|Xem phiếu & in/.test(pcx) && /disabled=\{[^}]*thieu\.length/.test(pcx));
-  k('A4l món nồi: nhập theo NỒI, gửi so_phan = nồi × me_ra; dòng "1 nồi = … → ra n …"', /m\.me_ra \? n \* m\.me_ra : n/.test(pcx) && /1 nồi = /.test(pcx) && /→ ra \{m\.me_ra\}/.test(pcx));
+  // PHA-CHE-GON-1 (chủ quán duyệt 04.12): bỏ ô tick, thẻ món mới; phần tính chuyển sang phaCheGon.js — bốn ca dưới đổi theo; hành vi khoá ở thu_PHACHEGON1.js
+  const pcg = doc(path.join(kd, 'phaCheGon.js'));
+  k('A1c tự điền số = can_lam khi mở màn (theo nồi: làm tròn LÊN), món chưa công thức không điền', /Math\.ceil\(m\.can_lam \/ m\.me_ra\)/.test(pcg) && /m\.can_lam > 0 && m\.co_cong_thuc/.test(pcg) && /setChon\(tuDien\(r\.mon\)\)/.test(pcx));
+  k('A2k mỗi thẻ "Đang có … / Mức cần giữ …" + "tối đa", nút − / + quanh ô số', /Kho đủ làm tối đa/.test(pcx) && /Đang có \{/.test(pcx) && /aria-label="Bớt"/.test(pcx) && /aria-label="Thêm"/.test(pcx));
+  k('A3g dòng đỏ "Thiếu … — kho chỉ đủ làm" + chân "Thiếu: … (cần x, có y)" + nút "Xem phiếu & in" khoá khi thiếu / vượt',
+    /— kho chỉ đủ làm/.test(pcx) && /Thiếu: /.test(pcx) && /cần \$?\{/.test(pcx) && /Xem phiếu &amp; in|Xem phiếu & in/.test(pcx) && /const khoa = [^;]*thieu\.length > 0/.test(pcx) && /disabled=\{khoa\}/.test(pcx));
+  k('A4l món nồi: nhập theo NỒI, gửi so_phan = nồi × me_ra; tiêu đề hộp "… nồi = … phần (1 nồi ra n phần …)"', /m\.me_ra \? n \* m\.me_ra : n/.test(pcg) && /1 nồi ra \$\{m\.me_ra\} phần/.test(pcg) && /bangNhan\(monHop/.test(pcx));
   k('D4 dòng nhắc món pha tại chỗ không cần pha trước', /pha tại chỗ/.test(pcx) && /chỉ cần Nhận hàng/.test(pcx));
   const xp = doc(path.join(kd, 'XemPhieu.jsx'));
   k('A5b phiếu in: dòng nồi (so_noi, 1 nồi = …) + chỗ ký Người pha / Quản lý', /so_noi/.test(xp) && /1 nồi = /.test(xp) && /Người pha/.test(xp) && /Quản lý/.test(xp));
@@ -464,9 +467,9 @@ async function main() {
   k('D5c KHO-MON-1: ô công thức của màn món tạo ở oCua (chung.js) bằng soGon — không chép lại cách làm tròn', /export function oCua\(sp, dl\) \{[\s\S]*soGon\(d\.luong_hien\)/.test(chung));
   const cd = doc(path.join(kd, 'CaiDatKho.jsx'));
   const dmx = doc(path.join(kd, 'DinhMuc.jsx'));
-  k('E2d công tắc ở Cài đặt kho, nhãn "Nhân viên xuất kho không cần duyệt" (chỉ chủ quán); Định mức cùng nhãn, không còn nhãn ngược "cần duyệt"',
-    /Nhân viên xuất kho không cần duyệt/.test(cd) && /kho_px_nv_can_duyet/.test(cd) && /checked=\{!cd\.nv_can_duyet\}/.test(cd)
-    && !/Nhân viên xuất kho cần duyệt/.test(dmx) && /checked=\{!dl\.nv_can_duyet\}/.test(dmx));
+  k('E2d (KHO-SUA-LOAT-1 B2) công tắc rời Cài đặt kho + Định mức — Cài đặt kho có dòng dẫn tới "Ai được làm gì"; không còn nhãn ngược "cần duyệt"',
+    /Quản lý › Ai được làm gì/.test(cd) && /settings\?the=permissions/.test(cd) && !/kho_px_nv_can_duyet|nv_can_duyet/.test(cd + dmx)
+    && !/Nhân viên xuất kho cần duyệt/.test(dmx));
   const css = doc(path.join(kd, 'kho.css'));
   k('C1 màn hẹp: nút − / + ≥ 40 px, thanh nút chính dính đáy, không tràn ngang', /\.kho-nut-so[^}]*min-width: 2\.5rem/.test(css) && /\.kho-chan[^}]*position: sticky[^}]*bottom: 0/.test(css)
     && /@media \(max-width: 420px\)/.test(css) && /overflow-x: hidden/.test(css));

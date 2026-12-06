@@ -1,11 +1,15 @@
 /** KHO-2a — hàm hiển thị dùng chung của màn Kho (không có quy tắc nghiệp vụ: máy chủ tính hết). */
+import { docSoLuong, soViet, oHien } from '../../utils/soLuong.js';   // KHO-DON-VI-2: một chỗ đọc chữ gõ ở ô lượng
+/** Ô lượng của một dòng → { so_luu | loi } (nguyên liệu theo đơn vị của nó; món làm sẵn không đơn vị, he 1). */
+export const docDong = (d, nlTheo) => docSoLuong(d.so, d.loai === 'nl' ? nlTheo.get(Number(d.id)) || {} : {});
+export const coLoiCongThuc = (dong, nlTheo) => dong.some((d) => !!docDong(d, nlTheo).loi);
 export const boDau = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 export const so = (x) => (x == null ? '—' : Number(Number(x).toFixed(3)).toLocaleString('vi-VN'));
 /** KHO-GON-2 D5: số gọn cho Ô NHẬP (không dấu nghìn — ô number đọc được): bỏ đuôi lỗi số thực (4.199999999999999 → '4.2') theo 15 CHỮ SỐ CÓ NGHĨA,
  *  KHÔNG cắt số chữ số thập phân — 1/30 giữ 0.0333333333333333, 0.0004 giữ 0.0004 (soát vòng 1: cắt 3 chữ số làm đổi lượng công thức khi bấm Sửa → Lưu). */
 export const soGon = (x) => (x == null || x === '' ? '' : String(Number(Number(x).toPrecision(15))));
-/** KHO-MON-1 C6: lượng hiện cho người đọc — g ≥ 1.000 → kg, ml ≥ 1.000 → lít (chỉ hiển thị; số do máy chủ triển khai). */
-export const hienLuong = (x, dv) => (dv === 'g' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} kg` : dv === 'ml' && Number(x) >= 1000 ? `${so(Number(x) / 1000)} lít` : `${so(x)} ${dv || ''}`.trim());
+/** KHO-MON-1 C6: lượng hiện cho người đọc. KHO-DON-VI-2 A1: MỌI màn hiện đúng đơn vị HIỆN (g / ml) — không còn tự đổi lên kg / lít khi ≥ 1.000. */
+export const hienLuong = (x, dv) => `${so(x)} ${dv || ''}`.trim();
 export const tien = (x) => (x == null ? '—' : Number(x).toLocaleString('vi-VN') + 'đ');
 /** '2026-11-07T06:00:00' → '06:00 07/11' (chuỗi giờ VN của máy chủ, không đổi múi giờ). */
 export const gio = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '—');
@@ -20,8 +24,10 @@ export const raHien = (x, heSo) => Number(x) / (heSo || 1);
  *  màn gửi { so, don_vi } và MÁY CHỦ tự đổi lại (không gửi số đã đổi). Không có ds (máy chủ cũ / thành phẩm) → gửi số đơn vị lưu như cũ. */
 export const dvMacDinh = (ds) => (ds && ds.length ? ds[0].don_vi : '');
 export const luuTheo = (ds, x, dv) => { const d = (ds || []).find((y) => y.don_vi === dv); return d ? Number(x) * d.so_luu : NaN; };
-export const luuCua = (n, x, dv) => (n.don_vi_chon && n.don_vi_chon.length ? luuTheo(n.don_vi_chon, x, dv) : veLuu(x, n.he_so_doi));
-export const dongSo = (n, x, dv, cot) => (n.don_vi_chon && n.don_vi_chon.length ? { so: x, don_vi: dv } : { [cot]: veLuu(x, n.he_so_doi) });
+/** KHO-DON-VI-2: x là CHỮ gõ ("1,5kg", "1.500") hoặc số — đọc qua docSoLuong (gõ kèm đơn vị thì đơn vị gõ thắng chip). Lỗi / rỗng → NaN. */
+const docO = (n, x, dv) => docSoLuong(typeof x === 'number' ? soViet(x) : x, n, n.don_vi_chon && n.don_vi_chon.length ? dv : undefined);
+export const luuCua = (n, x, dv) => { const k = docO(n, x, dv); return k.loi || k.so_luu == null ? NaN : k.so_luu; };
+export const dongSo = (n, x, dv, cot) => { const k = docO(n, x, dv); return n.don_vi_chon && n.don_vi_chon.length ? { so: k.so, don_vi: k.don_vi } : { [cot]: k.so_luu }; };
 export const soSanh = (moi, cu, dv) => (Math.abs(moi - cu) <= 1e-9 ? '(không đổi)' : `(${moi > cu ? 'nhiều' : 'ít'} hơn ${so(Math.abs(moi - cu))} ${dv})`);
 export const doiGan = (ds, soLuu, dvHien) => { const d = (ds || []).find((y) => !y.goi && y.don_vi !== dvHien); return d ? ` = ${so(soLuu / d.so_luu)} ${d.don_vi}` : ''; };
 export const SU_CO = { hong: 'Hỏng', do_vo: 'Đổ vỡ', het_han: 'Hết hạn', noi_bo: 'Dùng nội bộ', khac: 'Khác' };
@@ -45,13 +51,18 @@ export function oCua(sp, dl) {
     // KHO-THE-1 C3: món mới mặc định Pha khi có đơn
     kieu: sp ? sp.kieu ?? 'chua_dinh_luong' : 'pha_tai_cho', han_ngay: sp?.han_ngay == null ? '' : String(sp.han_ngay), me_ra: sp?.me_ra == null ? '' : String(sp.me_ra),
     me_ghi: sp?.me_ghi ?? '', cho_ban_thieu: Number(sp?.cho_ban_thieu) === 1,
-    dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: soGon(d.luong_hien) } : { loai: 'sp', id: d.thanh_phan_id, so: soGon(d.luong) })),
+    // KHO-DON-VI-2 B4: lượng dạng Việt kèm đơn vị hiện ("1,234 g" — "1.234" sẽ bị đọc là 1234; cùng dạng ô hiện lại khi rời ô → không "thay đổi" oan)
+    dong: (sp?.cong_thuc || []).map((d) => (d.nguyen_lieu_id ? { loai: 'nl', id: d.nguyen_lieu_id, so: oHien(soGon(d.luong_hien), d) } : { loai: 'sp', id: d.thanh_phan_id, so: soViet(d.luong) })),
     co_tp: tpHopLe.length > 0, topping: tpHopLe,
     ghi_chu_nhanh: sp?.ghi_chu_nhanh || [],
+    cach_pha: (sp?.cach_pha || []).join('\n'),   // HUONG-DAN-PHA-1: ô nhiều dòng, mỗi dòng một bước
     ban_rieng: sp?.gia_ban_rieng != null, gia_ban_rieng: sp?.gia_ban_rieng == null ? '' : String(sp.gia_ban_rieng),
     mon_duoc_them: sp ? dl.san_pham.filter((p) => !p.la_topping && (p.topping_cho_mon || []).includes(sp.id)).map((p) => p.id) : [],
   };
 }
+
+/** HUONG-DAN-PHA-1: ô nhiều dòng → danh sách bước gửi máy chủ (bỏ khoảng trắng, bỏ dòng trống). Máy chủ kiểm giới hạn. */
+export const buocCuaO = (chu) => String(chu ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
 
 /** KHO-THE-1 C3: chuyển món CHƯA định lượng vào nhóm Topping → Pha khi có đơn; món đã có cách làm / nhóm thường giữ nguyên. */
 export const kieuSauDoiNhom = (dl, ma, kieu) => (laNhomTopping(dl, ma) && kieu === 'chua_dinh_luong' ? 'pha_tai_cho' : kieu);
@@ -100,8 +111,9 @@ const khoaTen = (x) => boDau(String(x || '')).trim().replace(/\s+/g, ' ');
 export const choTaoNL = (ten, ds) => !!khoaTen(ten) && !(ds || []).some((n) => khoaTen(n.ten) === khoaTen(ten));
 
 // ── GON-MENU-1 B5 · B6 — nhóm món (DanhSachMon.jsx), hàm thuần, bài thử thu_GONMENU1 gọi thật ──
-/** Số món của một nhóm, KỂ CẢ món ẩn (dl.san_pham là mọi món) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món nào"). */
-export const soMonNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma).length;
+/** Món của một nhóm, KỂ CẢ món ẩn (dl.san_pham = mọi món CHƯA XOÁ — XOA-MON-1) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món chưa xoá"). */
+export const monNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma);
+export const soMonNhom = (dl, ma) => monNhom(dl, ma).length;
 /**
  * B6 — thứ tự mã nhóm sau "Xếp theo bán chạy (30 ngày)": nhóm có bán xếp số phần nhiều trước (hoà → giữ thứ tự cũ); nhóm 0 phần giữ thứ tự cũ ở sau;
  * nhóm cố định (Topping) luôn cuối. `nhom` = [{ ma, co_dinh }] theo thứ tự hiện tại; `dem` = { mã: số phần } do máy chủ đếm (thiếu = 0).
@@ -112,3 +124,53 @@ export function xepBanChay(nhom, dem) {
   const ban = thuong.filter((g) => so(g) > 0).sort((a, b) => so(b) - so(a));   // sort ổn định: hoà giữ thứ tự cũ
   return [...ban, ...thuong.filter((g) => so(g) <= 0), ...nhom.filter((g) => g.co_dinh)].map((g) => g.ma);
 }
+
+/** KHO-SUA-LOAT-1 C2 (chủ quán chốt 02.12): "Áp ±x %" cho giá các dòng đã tick — làm tròn theo BẬC: giá mới < MOC_LAM_TRON → tới LAM_TRON_GIA_NHO,
+ *  từ MOC_LAM_TRON trở lên → tới LAM_TRON_GIA. Làm tròn xong ra 0 hoặc bằng giá cũ → GIỮ giá cũ (ô không tô vàng). Chỉ đổi ô trên màn — máy chủ kiểm lại khi lưu. */
+/** KHO-SUA-LOAT-1 (vòng soát 2–3): "ô này đã đổi?" của MỌI màn sửa (thẻ, bảng sửa loạt, Nhà cung cấp) — so chữ THÔ người dùng gõ với chữ đang có; dữ liệu cũ có
+ *  khoảng trắng thừa mà không chạm (hoặc gõ lại y hệt) thì KHÔNG gửi, không sinh nhật ký. Máy chủ vẫn tự chuẩn hoá giá trị gửi lên. */
+export const daDoiChu = (go, tho) => String(go ?? '') !== String(tho ?? '');
+
+export const LAM_TRON_GIA = 1000;
+export const LAM_TRON_GIA_NHO = 100;
+export const MOC_LAM_TRON = 10000;
+export function apPhanTram(gia, phanTram) {
+  const g = Number(gia);
+  if (gia == null || gia === '' || !Number.isFinite(g) || !Number.isFinite(Number(phanTram))) return gia;
+  const tho = (g * (100 + Number(phanTram))) / 100;
+  const bac = tho < MOC_LAM_TRON ? LAM_TRON_GIA_NHO : LAM_TRON_GIA;
+  const moi = Math.round(tho / bac) * bac;
+  return moi > 0 && moi !== g ? moi : g;
+}
+
+// ── KHO-SUA-LOAT-2 — cột "Đang có" sửa được · chọn tất cả · sắp theo tên (hàm thuần, bài thử thu_KHOSUALOAT2 gọi thật) ──
+/** Q11: số máy chủ DÙNG để tính chênh khi chỉnh tay (đơn vị HIỆN) — có phiếu chờ thì ton_kiem (đơn vị lưu → hiện), không thì tồn đang hiện. MỘT hàm cho
+ *  khối "Chỉnh tồn tay" và bảng sửa loạt. kiem = phản hồi GET /kho/ton (ton_kiem); t = { id | san_pham_id, he_so_doi, ton_hien | ton }. */
+export const mayGhi = (kiem, t) => {
+  const k = (kiem?.ton_kiem || []).find((x) => (t.id ? x.nguyen_lieu_id === t.id : x.san_pham_id === t.san_pham_id));
+  const he = t.he_so_doi || 1;
+  return k ? { so: k.ton / he, cho: k.cho / he } : { so: t.ton_hien ?? t.ton, cho: 0 };
+};
+/** Ô "Đang có" đã đổi? Trống / gõ đúng số máy (so SỐ, không so chữ — "800.0" = 800, "1,5kg" = 1500 g) → không. Chữ lỗi → đổi (màn khoá nút). */
+export const daDoiTon = (go, may, n = {}) => {
+  if (String(go ?? '').trim() === '') return false;
+  const k = docSoLuong(go, n);
+  return !!k.loi || !(Math.abs(k.so_hien - Number(may)) <= 1e-9);
+};
+/** Thân MỘT lần lưu bảng sửa loạt: không có dòng "Đang có" → đúng thân KHO-SUA-LOAT-1; có → kèm chinh_ton + mốc lúc đọc tồn (C5) + mã chống bấm đôi. */
+export const thanLuu = (thayDoi, chinhTon, lyDo, kiem, maGui) => (chinhTon.length
+  ? { thay_doi: thayDoi, ly_do: lyDo, chinh_ton: chinhTon, moc: kiem.moc, moc_luc: kiem.moc_luc, ma_gui: maGui } : { thay_doi: thayDoi, ly_do: lyDo });
+/** Ô "Chọn tất cả": trạng thái theo các dòng ĐANG HIỆN (dòng bị lọc ẩn không tính). */
+export const trangThaiChon = (dsHien, chon) => {
+  const n = dsHien.filter((x) => chon.has(x.id)).length;
+  return n && n === dsHien.length ? 'het' : n ? 'mot_phan' : 'khong';
+};
+/** Bấm ô "Chọn tất cả": đang tick hết → bỏ CHỈ dòng đang hiện; còn lại → tick mọi dòng đang hiện. Dòng ẩn giữ nguyên. */
+export const chonTatCa = (dsHien, chon) => {
+  const t = new Set(chon);
+  const het = trangThaiChon(dsHien, chon) === 'het';
+  for (const x of dsHien) if (het) t.delete(x.id); else t.add(x.id);
+  return t;
+};
+/** Bấm chữ "Tên": 'az' A→Z / 'za' Z→A, so tiếng Việt như SAP_XEP_NL.ten. Trả mảng mới. */
+export const sapTheoTen = (ds, chieu) => [...ds].sort((a, b) => (chieu === 'za' ? -1 : 1) * theoTen(a, b));

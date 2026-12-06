@@ -26,6 +26,7 @@ import DsPhieu from './DsPhieu';
 import XemPhieu from './XemPhieu';
 import DinhMuc from './DinhMuc';
 import NguyenLieu from './NguyenLieu';
+import NhaCungCap from './NhaCungCap';   // KHO-SUA-LOAT-1 E0
 import SanPham from './SanPham';
 import NhanHang from './NhanHang';
 import PhatSinh from './PhatSinh';
@@ -55,6 +56,7 @@ const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
   { ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
   { ma: 'nl', ten: 'Nguyên liệu' },
+  { ma: 'ncc', ten: 'Nhà cung cấp' },   // KHO-SUA-LOAT-1 E0: ngay sau Nguyên liệu
   { ma: 'dm', ten: 'Định mức' },
   { ma: 'haohut', ten: 'Hao hụt' },   // HAO-HUT-1 (chủ / quản lý — chỉ hiện trong Thiết lập)
   { ma: 'caidat', ten: 'Cài đặt kho' },
@@ -145,14 +147,15 @@ export default function Kho() {
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
-        {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} />}
+        {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} moTab={doiTab} quanLy={quanLy} />}   {/* PHA-CHE-GON-1: "Đặt mức →" / "Thêm công thức →" (chỉ quản lý) */}
         {tab === 'nh' && <NhanHang key={lanDong} moPhieu={moPhieuTuDs} quanLy={quanLy} />}
         {tab === 'ps' && <PhatSinh key={lanDong} moPhieu={moPhieuTuDs} quanLy={quanLy} />}
         {tab === 'dh' && <DatHang key={lanDong} moPhieu={moPhieuTuDs} />}
         {tab === 'ton' && <TonKho moThe={moThe} lamMoi={lanDong} />}
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
         {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
-        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
+        {tab === 'ncc' && quanLy && <NhaCungCap />}
+        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} hasPermission={hasPermission} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
         {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
         </div>

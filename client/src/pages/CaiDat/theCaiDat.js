@@ -5,7 +5,7 @@ export const QUYEN_THE = {
   permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_settings',
   rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings',
   tiers: 'manage_promotions', gioHoatDong: 'manage_settings', amThanh: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
-  appKh: 'chi_chu_quan', pin: 'chi_chu_quan',
+  appKh: 'chi_chu_quan', pin: 'chi_chu_quan', danhGia: 'chi_chu_quan',   // DANH-GIA-1: đánh giá Google — chỉ chủ quán
 };
 
 // Không dùng Object.hasOwn (Safari < 15.4 ném lỗi — luật R8 của GIAODIEN-4); 'constructor' / '__proto__' không phải thẻ.

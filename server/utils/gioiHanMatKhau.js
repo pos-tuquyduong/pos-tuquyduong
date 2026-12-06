@@ -18,7 +18,7 @@ const khoa = (id) => `nv#${id}`;
 async function soMatKhauNhanVien(id, matKhau) {
   const luot = giuLuot(khoa(id), '');
   if (luot.chan) return { loi: [429, 'QUA_NHIEU_LAN', `Gõ sai quá nhiều lần — thử lại sau ${luot.phut} phút`] };
-  const u = await queryOne('SELECT * FROM pos_users WHERE id = ?', [id]);   // SELECT *: máy chưa chạy bước 044 vẫn đọc được (phien = 0)
+  const u = await queryOne('SELECT * FROM pos_users WHERE id = ?', [id]);   // SELECT *: máy chưa chạy bước 045 vẫn đọc được (phien = 0)
   if (!u || !(await bcrypt.compare(matKhau, String(u.password || '')))) return { loi: [400, 'MAT_KHAU_SAI', 'Mật khẩu đăng nhập không đúng'] };
   dangNhapDung(khoa(id), '');
   return { phien: Number(u.phien_so) || 0 };

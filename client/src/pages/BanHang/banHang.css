@@ -141,3 +141,8 @@
 .bh-tp-con { color: #b45309; }
 .bh-tp-bot { min-width: 40px; min-height: 44px; border: 1.5px solid var(--bh-vien); border-radius: 8px; background: #fff; font-size: 1.2rem; cursor: pointer; }
 .bh-dong-tp { font-size: 0.8rem; color: var(--bh-xam); padding-left: 0.6rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+/* QUA-TANG-1: gift card — nhãn KM trên nút mệnh giá, dòng giỏ có − / + */
+.bh-nhan-km { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #fef3c7; color: #92400e; vertical-align: middle; }
+.bh-dong-gift { cursor: default; }
+.bh-so-gift { display: flex; align-items: center; gap: 0.5rem; }
+.bh-so-gift .bh-nut-nho { min-width: 40px; font-size: 1.1rem; padding: 0.2rem 0.5rem; }

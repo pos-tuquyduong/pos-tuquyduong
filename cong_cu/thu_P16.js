@@ -63,9 +63,9 @@ async function main() {
   ca('C22 JSON là mảng → mặc định', bang(docBoIn({ [KHOA_BO_IN]: '[1,2]' }), macDinh));
   const docAnToan = (s) => { try { return bang(docBoIn({ [KHOA_BO_IN]: s }), macDinh); } catch { return false; } };
   ca('C23 JSON "null" / số / chuỗi → mặc định, không ném', ['null', '5', '"x"'].every(docAnToan));
-  ca('C24 không truyền gì: khổ bill 80mm · tem 40x30 · phiếu 80mm', macDinh.bill.kho === '80mm' && macDinh.tem.kho === '40x30' && macDinh.pha_che.kho === '80mm', [macDinh.bill.kho, macDinh.tem.kho, macDinh.pha_che.kho]);
+  ca('C24 không truyền gì: khổ bill 80mm · tem 50x30 · phiếu 80mm', macDinh.bill.kho === '80mm' && macDinh.tem.kho === '50x30' && macDinh.pha_che.kho === '80mm', [macDinh.bill.kho, macDinh.tem.kho, macDinh.pha_che.kho]);
   ca('C25 khổ phiếu chỉ nhận khổ của phiếu (a5 → về mặc định 80mm), tem không nhận khổ bill',
-    cauHinh({ pha_che: { kho: 'a5' }, tem: { kho: 'a4' } }).pha_che.kho === '80mm' && cauHinh({ tem: { kho: 'a4' } }).tem.kho === '40x30');
+    cauHinh({ pha_che: { kho: 'a5' }, tem: { kho: 'a4' } }).pha_che.kho === '80mm' && cauHinh({ tem: { kho: 'a4' } }).tem.kho === '50x30');
   ca('C26 số bản lẻ làm tròn xuống: 1.5 → 1 · 2.9 → 2', ban(1.5) === 1 && ban(2.9) === 2, [ban(1.5), ban(2.9)]);
 
   // ── A · tem cốc ──
@@ -163,8 +163,8 @@ async function main() {
   ca('D6 tắt tem → còn bill + phiếu', bang(chiTem.map((j) => j.loai), ['bill', 'pha_che']), chiTem.map((j) => j.loai));
   ca('D7 đơn không có món pha → không có job tem / phiếu, vẫn có bill',
     bang(dungBoIn(hon, {}, { nhomTheoMa: NHOM }).map((j) => j.loai), ['bill']));
-  ca('D8 khổ: tem 40x30, phiếu 80mm, bill theo invoice_default_size',
-    bang(dungBoIn(don, { invoice_default_size: '58mm' }, { nhomTheoMa: NHOM }).map((j) => j.kho), ['58mm', '40x30', '80mm']));
+  ca('D8 khổ: tem 50x30, phiếu 80mm, bill theo invoice_default_size',
+    bang(dungBoIn(don, { invoice_default_size: '58mm' }, { nhomTheoMa: NHOM }).map((j) => j.kho), ['58mm', '50x30', '80mm']));
 
   // đơn huỷ: chỉ còn bill (K5: mọi trạng thái đơn khác vẫn ra đủ bộ)
   const huy = dungBoIn({ ...don, status: 'cancelled' }, {}, { nhomTheoMa: NHOM, inLai: true });

@@ -15,12 +15,18 @@
  * - onPrintComplete: Function callback sau khi in xong
  * - inLai: true → in lại từ màn Đơn hàng (bill + tem + phiếu đều mang dòng "IN LẠI")
  * - nhomTheoMa: bảng mã món → nhóm nếu nơi gọi đã có; không có thì tự tải
+ * - epTrinhDuyet: true → in qua trình duyệt kể cả khi trạm in đang bật (nút "In bằng máy này" ở màn Trạm in — P17 B3)
+ * - chiLoai: mảng loại tờ chọn sẵn (thay cờ bật của cài đặt) — "In bằng máy này" chỉ in đúng các tờ đang chờ
+ * - chiLy: mảng ly in tem (in lại) — các ly khác bỏ sẵn; onPrintComplete(code, kho, { loai, lyBo }) báo đúng tờ + ly đã in
  *
  * HD-1: bill vẽ từ GET /api/pos/hoa-don/:id (một cửa dữ liệu, cùng số lúc mua và lúc in lại) — 2 tờ GIAO KHÁCH / LƯU QUẦY
  * (cài đặt `invoice_so_to`). Cửa lỗi / đơn không có id → rơi về bố cục cũ (InvoicePreview), việc in không bị chặn.
  *
  * P16: ngoài bill còn tem cốc + phiếu pha chế; loại nào in, mấy bản: cài đặt `invoice_print_set`
  * (utils/inPhieu.js). Bấm In → lần lượt từng loại, mỗi loại một hộp in.
+ *
+ * P17: trạm in đang bật (GET /in/tom-tat → bat) → bấm In GỬI LỆNH vào hàng đợi (POST /in/lenh), trạm in thẳng ra máy; không mở
+ * hộp in. Chưa bật / không hỏi được trạm / epTrinhDuyet → in qua trình duyệt như cũ (Cấm bỏ đường này). In lại: chọn từng ly để in tem.
  *
  * LƯU TRỮ:
  * - Hóa đơn được log vào bảng pos_invoice_logs khi in
@@ -32,15 +38,16 @@ import { X, Printer } from 'lucide-react';
 import InvoicePreview, { HoaDonTo } from './InvoicePreview';
 import { VungTrang, useNhomTheoMa, taiLieuIn, inQuaIframe } from './InPhieu';
 import { LOAI_IN, NHAN_LOAI, docBoIn, dungBoIn, khoHoaDon } from '../utils/inPhieu';
-import { danhSachTo, sanSangIn } from '../utils/hoaDon';
-import { api } from '../utils/api';
+import { danhSachTo, sanSangIn, soLanInLai } from '../utils/hoaDon';
+import { thanGuiTram, lyBoTuChiLy } from '../utils/tramIn';
+import { api, inTramApi } from '../utils/api';
 import { hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, lyDoLoi } from './thongBaoKho.js';   // BAO-1a
 
 // ═══════════════════════════════════════════════════════════════════════════
 // PAPER SIZE CONFIG - Chuẩn kích thước thực tế
 // ═══════════════════════════════════════════════════════════════════════════
-const PAPER_SIZES = {
+export const PAPER_SIZES = {
   '58mm': { 
     width: '58mm',
     minWidth: '180px',
@@ -60,6 +67,83 @@ const PAPER_SIZES = {
     productColWidth: '48%'
   }
 };
+
+/** Tài liệu in của bill: `than` = các tờ (innerHTML), `paper` = một dòng PAPER_SIZES. P17: in qua trình duyệt và trang vẽ của trạm
+ *  (pages/TramIn/VeTrang.jsx) cùng gọi hàm này — một mẫu bill, một chỗ. */
+export function taiLieuBill(tieuDe, than, paper) {
+  return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>${tieuDe}</title>
+          <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body { 
+              font-family: Arial, sans-serif; 
+              font-size: ${paper.fontSize};
+              width: ${paper.width};
+              max-width: ${paper.width};
+              margin: 0 auto;
+              padding: ${paper.padding};
+            }
+            .invoice { 
+              width: 100%; 
+              overflow-wrap: break-word;
+              word-wrap: break-word;
+              word-break: break-word;
+            }
+            img { max-width: 100%; height: auto; }
+            .text-center { text-align: center; }
+            .text-right { text-align: right; }
+            .bold { font-weight: bold; }
+            .mb-1 { margin-bottom: 8px; }
+            .mb-2 { margin-bottom: 16px; }
+            .border-b { border-bottom: 1px dashed #ccc; padding-bottom: 8px; margin-bottom: 8px; }
+            .border-t { border-top: 1px dashed #ccc; padding-top: 8px; margin-top: 8px; }
+            .flex { display: flex; justify-content: space-between; }
+            .logo { max-width: 80px; max-height: 80px; margin: 0 auto 8px; display: block; }
+            .store-name { font-size: 1.3em; font-weight: bold; }
+            .invoice-number { font-size: 1.1em; }
+            table { 
+              width: 100%; 
+              border-collapse: collapse; 
+              table-layout: fixed;
+            }
+            th, td { 
+              padding: 4px 2px; 
+              text-align: left; 
+              overflow: hidden;
+              text-overflow: ellipsis;
+              vertical-align: top;
+            }
+            th:last-child, td:last-child { text-align: right; }
+            .total-row { font-size: 1.2em; font-weight: bold; }
+            .debt-box {
+              background: #fff3cd;
+              border: 1px solid #ffc107;
+              padding: 8px;
+              margin-top: 8px;
+              border-radius: 4px;
+            }
+            @media print {
+              body { 
+                width: ${paper.width}; 
+                max-width: ${paper.width};
+                padding: ${paper.padding};
+              }
+              @page { 
+                size: ${paper.width} auto; 
+                margin: 2mm; 
+              }
+            }
+          </style>
+        </head>
+        <body>
+          ${than}
+        </body>
+        </html>
+      `;
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // HELPER FUNCTIONS
@@ -81,6 +165,9 @@ export default function InvoicePrint({
   successInfo,
   inLai = false,
   nhomTheoMa: nhomBietSan,
+  epTrinhDuyet = false,
+  chiLoai,
+  chiLy,
   onClose,
   onPrintComplete
 }) {
@@ -88,7 +175,7 @@ export default function InvoicePrint({
   const [paperSize, setPaperSize] = useState(khoHoaDon(initialPaperSize || boIn.bill.kho));
   const [printing, setPrinting] = useState(false);
   const [invoiceNumber, setInvoiceNumber] = useState(order.invoice_number || '');
-  const [chon, setChon] = useState(() => Object.fromEntries(LOAI_IN.map((l) => [l, boIn[l].bat])));
+  const [chon, setChon] = useState(() => Object.fromEntries(LOAI_IN.map((l) => [l, chiLoai ? chiLoai.includes(l) : boIn[l].bat])));
   const [xem, setXem] = useState('bill');
   const [hd, setHd] = useState(null);          // HD-1: dữ liệu hoá đơn từ máy chủ
   const [hdLoi, setHdLoi] = useState(false);
@@ -96,11 +183,30 @@ export default function InvoicePrint({
   const vungRef = useRef({});
   const daTuMo = useRef(false);
   const { nhomTheoMa, sanSang } = useNhomTheoMa(nhomBietSan);
+  // P17: undefined = đang hỏi trạm · null = in qua trình duyệt · object = tóm tắt trạm (bat → gửi lệnh)
+  const [tram, setTram] = useState(epTrinhDuyet ? null : undefined);
+  const [lyBo, setLyBo] = useState(() => new Set());   // in lại: các ly (1..n) KHÔNG in tem
+  const lanInLai = inLai ? soLanInLai(hd) : null;   // MỘT công thức "LẦN n" cho mọi tờ, mọi đường (utils/hoaDon.js)
   const tatCa = useMemo(
-    () => dungBoIn(order, settings, { nhomTheoMa, loai: LOAI_IN, inLai }),
-    [order, settings, nhomTheoMa, inLai],
+    () => dungBoIn(order, settings, { nhomTheoMa, loai: LOAI_IN, inLai, lan: lanInLai }),
+    [order, settings, nhomTheoMa, inLai, lanInLai],
   );
-  const viec = tatCa.filter((v) => chon[v.loai]);
+  const temGoc = tatCa.find((v) => v.loai === 'tem');
+  const soTemBan = Math.max(1, Number(boIn.tem.ban) || 1);
+  const soTemMotBan = temGoc ? temGoc.trang.length / soTemBan : 0;   // trang = tem từng ly × số bản (dungBoIn)
+  const viec = tatCa.filter((v) => chon[v.loai]).map((v) => (v.loai === 'tem' && lyBo.size && soTemMotBan
+    ? { ...v, trang: v.trang.filter((_, i) => !lyBo.has((i % soTemMotBan) + 1)) } : v)).filter((v) => v.trang.length);
+  const dungTram = !!tram?.bat && !!order?.id;
+  useEffect(() => { if (chiLy) setLyBo(lyBoTuChiLy(chiLy, soTemMotBan)); }, [chiLy, soTemMotBan]);
+
+  useEffect(() => {
+    if (epTrinhDuyet) return undefined;
+    let huy = false;
+    inTramApi.tomTat()
+      .then((r) => { if (!huy) setTram(r); })
+      .catch(() => { if (!huy) setTram(null); });   // không hỏi được trạm → in qua trình duyệt như cũ
+    return () => { huy = true; };
+  }, [epTrinhDuyet]);
 
   useEffect(() => {
     if (!order?.id) return undefined;
@@ -261,84 +367,33 @@ export default function InvoicePrint({
         ? '<div style="text-align:center;font-weight:bold;border:2px solid #000;padding:2px;margin-bottom:6px">IN LẠI</div>' : '';
       const thanBill = viecBill.trang.map((_, i) =>
         `<div${i < viecBill.trang.length - 1 ? ' style="page-break-after:always"' : ''}>${banner}${printRef.current.innerHTML}</div>`).join('');
-      await inQuaIframe(`
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>Hóa đơn ${order.code}</title>
-          <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { 
-              font-family: Arial, sans-serif; 
-              font-size: ${paper.fontSize};
-              width: ${paper.width};
-              max-width: ${paper.width};
-              margin: 0 auto;
-              padding: ${paper.padding};
-            }
-            .invoice { 
-              width: 100%; 
-              overflow-wrap: break-word;
-              word-wrap: break-word;
-              word-break: break-word;
-            }
-            img { max-width: 100%; height: auto; }
-            .text-center { text-align: center; }
-            .text-right { text-align: right; }
-            .bold { font-weight: bold; }
-            .mb-1 { margin-bottom: 8px; }
-            .mb-2 { margin-bottom: 16px; }
-            .border-b { border-bottom: 1px dashed #ccc; padding-bottom: 8px; margin-bottom: 8px; }
-            .border-t { border-top: 1px dashed #ccc; padding-top: 8px; margin-top: 8px; }
-            .flex { display: flex; justify-content: space-between; }
-            .logo { max-width: 80px; max-height: 80px; margin: 0 auto 8px; display: block; }
-            .store-name { font-size: 1.3em; font-weight: bold; }
-            .invoice-number { font-size: 1.1em; }
-            table { 
-              width: 100%; 
-              border-collapse: collapse; 
-              table-layout: fixed;
-            }
-            th, td { 
-              padding: 4px 2px; 
-              text-align: left; 
-              overflow: hidden;
-              text-overflow: ellipsis;
-              vertical-align: top;
-            }
-            th:last-child, td:last-child { text-align: right; }
-            .total-row { font-size: 1.2em; font-weight: bold; }
-            .debt-box {
-              background: #fff3cd;
-              border: 1px solid #ffc107;
-              padding: 8px;
-              margin-top: 8px;
-              border-radius: 4px;
-            }
-            @media print {
-              body { 
-                width: ${paper.width}; 
-                max-width: ${paper.width};
-                padding: ${paper.padding};
-              }
-              @page { 
-                size: ${paper.width} auto; 
-                margin: 2mm; 
-              }
-            }
-          </style>
-        </head>
-        <body>
-          ${thanBill}
-        </body>
-        </html>
-      `);
+      await inQuaIframe(taiLieuBill(`Hóa đơn ${order.code}`, thanBill, paper));
+  };
+
+  // P17: trạm đang bật → một lệnh cho mỗi loại đã chọn (tem in lại: từng ly đã chọn). Trạm tự đánh số hoá đơn + ghi sổ in khi in xong bill.
+  // Gửi lỗi → lệnh KHÔNG vào hàng: hộp in chuyển sang in qua trình duyệt, bấm In lần nữa là in bằng máy này.
+  const guiTram = async () => {
+    try {
+      await inTramApi.gui(thanGuiTram({ orderId: order.id, loai: viec.map((v) => v.loai), soLien: cacTo?.length, soLy: soTemMotBan, lyBo, inLai }));
+    } catch (err) {
+      setTram(null);
+      baoLoi('Chưa gửi được lệnh tới trạm in (đơn đã lưu, không bị ảnh hưởng) — bấm In lần nữa để in bằng máy này', lyDoLoi(err));
+      return false;
+    }
+    baoXong(`Đã gửi ${inLai ? 'lệnh in lại' : 'lệnh in'} ${order.code} tới trạm in`);
+    return true;
   };
 
   // In theo bộ đã chọn: bill → tem → phiếu pha chế, mỗi loại một hộp in. In hỏng KHÔNG đụng tới đơn (đã lưu từ trước).
   const handlePrint = async () => {
     if (!printRef.current) return;   // modal đã đóng (tự mở in chạy trễ)
     setPrinting(true);
+    if (dungTram) {
+      const ok = await guiTram();
+      setPrinting(false);
+      if (ok && onPrintComplete) onPrintComplete(order.code, paperSize, { loai: viec.map((v) => v.loai), lyBo });
+      return;
+    }
 
     // Mỗi loại một lần thử riêng: loại này hỏng thì các loại sau vẫn in; báo lỗi một lần ở cuối
     const loi = [];
@@ -360,13 +415,13 @@ export default function InvoicePrint({
 
     if (!loi.length) baoXong(inLai ? `Đã gửi lệnh in lại hóa đơn ${order.code}` : `Đã gửi lệnh in hóa đơn ${order.code}`);   // trình duyệt không phân biệt in và huỷ ở hộp in → chỉ nói đã gửi lệnh
     if (!loi.length && onPrintComplete) {
-      onPrintComplete(order.code, paperSize);
+      onPrintComplete(order.code, paperSize, { loai: viec.map((v) => v.loai), lyBo });
     }
   };
 
   // "Tự mở in sau thanh toán": đúng một lần, sau khi tem/phiếu đã vẽ (cần bảng nhóm món) — chỉ ở màn thanh toán, không phải In lại
   useEffect(() => {
-    if (!successInfo || inLai || !boIn.tu_mo || !sanSangDeIn || daTuMo.current || !viec.length) return;
+    if (!successInfo || inLai || !boIn.tu_mo || !sanSangDeIn || tram === undefined || daTuMo.current || !viec.length) return;   // P17: chờ biết trạm bật hay không
     daTuMo.current = true;
     setTimeout(handlePrint, 0);   // chờ React vẽ xong vùng tem / phiếu
   });
@@ -452,6 +507,7 @@ export default function InvoicePrint({
         {/* P16: chọn loại sẽ in (tích) + loại đang xem trước (bấm tên) */}
         <div style={{ padding: '0.5rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {inLai && <b style={{ color: '#dc2626' }}>IN LẠI</b>}
+          {dungTram && <b style={{ color: '#15803d' }}>→ Trạm in</b>}
           {LOAI_IN.map((l) => {
             const v = tatCa.find((x) => x.loai === l);
             return (
@@ -526,6 +582,21 @@ export default function InvoicePrint({
           {xem !== 'bill' && !tatCa.some((v) => v.loai === xem) && <p>Đơn này không có món cần {NHAN_LOAI[xem].toLowerCase()}.</p>}
         </div>
 
+        {/* P17 B4b: in lại tem — chọn từng ly */}
+        {inLai && chon.tem && soTemMotBan > 1 && (
+          <div style={{ padding: '0.5rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.85rem' }}>
+            <span>Tem ly:</span>
+            {Array.from({ length: soTemMotBan }, (_, i) => i + 1).map((k) => (
+              <label key={k} style={{ display: 'flex', alignItems: 'center', gap: '0.2rem', padding: '0.2rem 0.5rem', borderRadius: '6px', background: '#f1f5f9' }}>
+                <input type="checkbox" checked={!lyBo.has(k)}
+                  onChange={() => setLyBo((b) => { const m = new Set(b); if (m.has(k)) m.delete(k); else m.add(k); return m; })} />
+                {temGoc.trang[k - 1]?.ten ? `${k}. ${temGoc.trang[k - 1].ten}` : `Ly ${k}`}
+              </label>
+            ))}
+            {soTemBan > 1 && <span>(×{soTemBan} bản)</span>}
+          </div>
+        )}
+
         {/* Footer Buttons */}
         <div style={{
           display: 'flex',
@@ -552,7 +623,7 @@ export default function InvoicePrint({
           </button>
           <button
             onClick={handlePrint}
-            disabled={printing || !sanSangDeIn || !viec.length}   // chờ bảng nhóm món: in sớm sẽ bỏ qua nhóm đã tắt
+            disabled={printing || !sanSangDeIn || tram === undefined || !viec.length}   // chờ bảng nhóm món: in sớm sẽ bỏ qua nhóm đã tắt
             style={{
               flex: 2,
               padding: '0.875rem',
@@ -571,7 +642,7 @@ export default function InvoicePrint({
             }}
           >
             <Printer size={18} />
-            {printing ? 'Đang xử lý...' : `🖨 ${inLai ? 'In lại' : 'In'}${viec.length ? '' : ' (chưa chọn loại)'}`}
+            {printing ? 'Đang xử lý...' : `🖨 ${inLai ? 'In lại' : 'In'}${dungTram ? ' qua trạm' : ''}${viec.length ? '' : ' (chưa chọn loại)'}`}
           </button>
         </div>
       </div>

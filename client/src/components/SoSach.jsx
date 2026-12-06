@@ -1,6 +1,7 @@
 // NAP-1 — thẻ Báo cáo "Sổ sách": ba ô cho chủ quán đọc tiền nạp đúng nghĩa. Số do máy chủ tính (GET /reports/so-sach), màn chỉ hiện.
 //   1. Tiền thật vào quán (khớp két / sao kê) — trong đó tiền nạp.   2. Bán hàng − Thưởng nạp đã dùng = doanh thu thật (nạp không là doanh thu).
-//   3. Quán đang giữ hộ khách tới cuối kỳ — tách tiền nạp / thưởng nạp.
+//   3. Quán đang giữ hộ khách tới cuối kỳ — tách tiền nạp / thưởng nạp / quà chào mừng còn hạn.
+//   VI-QUA-1: quà chào mừng đã dùng trừ khỏi doanh thu thật như thưởng nạp (quà không phải tiền khách trả).
 import { useEffect, useState } from 'react';
 import { Banknote, Receipt, Landmark } from 'lucide-react';
 import { reportsApi } from '../utils/api';
@@ -39,17 +40,20 @@ export default function SoSach() {
             <Dong ten="Tiền mặt (két)" so={vnd(kq.tien_vao.tien_mat)} />
             <Dong ten="Chuyển khoản (sao kê)" so={vnd(kq.tien_vao.chuyen_khoan)} />
             <Dong ten="Trong đó tiền nạp" so={vnd(kq.tien_vao.trong_do_nap)} phu />
+            <Dong ten="Trong đó bán gift card" so={vnd(kq.tien_vao.trong_do_gift)} phu />
           </div>
           <div className="card">
             <div className="card-title"><Receipt className="ic" size="1em" /> Bán được bao nhiêu</div>
-            <Dong ten="Tổng bán (không gồm nạp)" so={vnd(kq.ban_hang.tong_ban)} />
+            <Dong ten="Tổng bán (không gồm nạp, gift card)" so={vnd(kq.ban_hang.tong_ban)} />
             <Dong ten="Thưởng nạp đã dùng" so={'−' + vnd(kq.ban_hang.thuong_nap_da_dung)} />
+            <Dong ten="Quà chào mừng đã dùng" so={'−' + vnd(kq.ban_hang.qua_chao_mung_da_dung)} />
             <Dong ten="Doanh thu thật" so={vnd(kq.ban_hang.doanh_thu_that)} dam />
           </div>
           <div className="card">
             <div className="card-title"><Landmark className="ic" size="1em" /> Quán đang giữ hộ khách (cuối {kq.den})</div>
-            <Dong ten="Tiền nạp" so={vnd(kq.giu_ho.tien_nap)} />
+            <Dong ten="Tiền nạp (gồm gift card đã nhập)" so={vnd(kq.giu_ho.tien_nap)} />
             <Dong ten="Thưởng nạp" so={vnd(kq.giu_ho.thuong_nap)} />
+            <Dong ten="Quà chào mừng còn hạn" so={vnd(kq.giu_ho.qua_chao_mung)} />
             <Dong ten="Tổng số dư khách" so={vnd(kq.giu_ho.tong)} dam />
           </div>
         </div>

@@ -7,6 +7,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
+const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 
@@ -199,7 +200,12 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
       { key: 'nd_xem', label: 'Xem Chế độ sửa App', nhom: 'App khách hàng — nội dung' },
       { key: 'nd_sua', label: 'Sửa nội dung App (Lưu nháp)', nhom: 'App khách hàng — nội dung' },
       { key: 'nd_cap_nhat', label: 'Cập nhật toàn bộ + quay lại phiên bản', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_xuat_nhap', label: 'Xuất / nhập toàn bộ', nhom: 'App khách hàng — nội dung' }
+      { key: 'nd_xuat_nhap', label: 'Xuất / nhập toàn bộ', nhom: 'App khách hàng — nội dung' },
+      // KHO-SUA-LOAT-1 B1 / B3: quyền kho (bước 049 gieo, chép lựa chọn cũ). khong_cho = vai trò máy chủ LUÔN chặn (màn hiện "—"); luon = vai trò
+      // LUÔN được (màn hiện "luôn") — cùng luật kho/quyenKho.js. chi_chu: dòng chữ, không ô tick.
+      ...[['kho_sua_nguyen_lieu', 'Sửa thông tin nguyên liệu & nhà cung cấp'], ['kho_chinh_tay', 'Chỉnh tồn tay'], ['kho_xuat_khong_duyet', 'Xuất kho không cần duyệt']]
+        .map(([key, label]) => ({ key, label, nhom: 'Kho', ...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho'), ...theoVai(quyenKho.LUON, key, 'luon') })),
+      { key: 'kho_chi_chu_quan', label: 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán', nhom: 'Kho', chi_chu: true }
     ];
 
     res.json({
@@ -211,11 +217,18 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
   }
 });
 
+/** { [ten]: [vai trò có quyền này trong bang] } (bỏ owner — chủ quán luôn đủ quyền), rỗng thì {} — màn hiện "—" / "luôn" (Settings.jsx oQuyen). */
+function theoVai(bang, key, ten) {
+  const vai = Object.keys(bang).filter((v) => v !== 'owner' && bang[v].includes(key));
+  return vai.length ? { [ten]: vai } : {};
+}
+
 /**
  * PUT /api/pos/users/permissions/:role (ND-API-1: đường thật — /api/pos/permissions/:role rơi vào PUT /:id của nhân viên)
- * Cập nhật quyền cho role
+ * Cập nhật quyền cho role. KHO-SUA-LOAT-1 B4 (chủ quán P2 A): CHỈ chủ quán lưu "Ai được làm gì" — có manage_permissions cũng không (403 trước mọi ghi).
  */
 router.put('/permissions/:role', authenticate, checkPermission('manage_permissions'), async (req, res) => {
+  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán lưu "Ai được làm gì"', code: 'CHI_CHU_QUAN' });
   try {
     const { role } = req.params;
     const { permissions } = req.body;

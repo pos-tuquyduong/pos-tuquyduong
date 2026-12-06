@@ -136,6 +136,8 @@ async function main() {
       ["app.use('/api/pos/sync', syncRoutes);", "app.use('/api/pos/stock', stockRoutes);"],
       ["app.use('/api/pos/doi-chieu', require('./routes/doi-chieu'));   // POS-DOICHIEU-v1"],
       ["      sync: '/api/pos/sync',", "      stock: '/api/pos/stock',"],
+      // BAO-MAT-POS-2 (chủ quán duyệt 03.12): bỏ dòng in mật khẩu mặc định lúc khởi động + một dòng trống sau nó
+      ["      console.log('  Default login: admin / admin123');", "      console.log('');"],
     ];
     for (const khoi of BO_KHO3A) {
       const i = cu.findIndex((_, x) => khoi.every((d, y) => cu[x + y] === d));
@@ -146,7 +148,7 @@ async function main() {
     const iNd = moi.findIndex((d) => /app\.use\('\/api\/nd'/.test(d));
     const iCors = moi.findIndex((d) => /^app\.use\(cors\(/.test(d));
     k('A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)',
-      cu.length > 100 && j === cu.length && iNd >= 0 && iCors > iNd && moi.length - cu.length === 25 /* AM-THANH-1: 25 = 1 dòng gắn /api/pos/am-thanh + 24 cũ; 24 = 4 dòng ND-API-1 + QC-APP-1 + 6 dòng middleware IP thật (DANG-NHAP-2 vòng 2) + 9 dòng KET-NOI-1 (nạp hàm đo, bọc fetch, đo /api/nd, gắn đo yêu cầu + móc lỗi kho, health ket_noi, bắt lỗi cuối) + 5 dòng KHO-3a (chú thích + hàm sxDaNgat + 3 đường SX trả 410) — so BẰNG: việc sau thêm dòng thì ghi vào đây */, `cũ ${cu.length} khớp ${j} · nd ${iNd} · cors ${iCors} · thêm ${moi.length - cu.length}`);
+      cu.length > 100 && j === cu.length && iNd >= 0 && iCors > iNd && moi.length - cu.length === 27 /* QUA-TANG-1: 27 = 1 dòng gắn /api/pos/gift-card + 26 cũ; P17: 26 = 1 dòng gắn /api/pos/in + 25 cũ; AM-THANH-1: 25 = 1 dòng gắn /api/pos/am-thanh + 24 cũ; 24 = 4 dòng ND-API-1 + QC-APP-1 + 6 dòng middleware IP thật (DANG-NHAP-2 vòng 2) + 9 dòng KET-NOI-1 (nạp hàm đo, bọc fetch, đo /api/nd, gắn đo yêu cầu + móc lỗi kho, health ket_noi, bắt lỗi cuối) + 5 dòng KHO-3a (chú thích + hàm sxDaNgat + 3 đường SX trả 410) — so BẰNG: việc sau thêm dòng thì ghi vào đây */, `cũ ${cu.length} khớp ${j} · nd ${iNd} · cors ${iCors} · thêm ${moi.length - cu.length}`);
   }
 
   let A, B, C;

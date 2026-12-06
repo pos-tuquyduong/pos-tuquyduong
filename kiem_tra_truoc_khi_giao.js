@@ -220,7 +220,7 @@ nhom('C · BÁNH CÓC — chỉ được siết, không được nới');
 
 // C1 — fetch trần ngoài api.js. NGƯỠNG CHỈ ĐƯỢC GIẢM.
 // Dọn xong một file thì hạ số này xuống, không bao giờ tăng.
-const NGUONG_FETCH = 20; // 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
+const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
 {
   let n = 0;
   const theoFile = {};
@@ -503,6 +503,7 @@ chayBaiThat('cong_cu/thu_HD1.js');   // HD-1: hoá đơn bố cục mới + QR +
 chayBaiThat('cong_cu/thu_HDKH1.js');   // HD-KH-1: App KH xem hoá đơn đúng mẫu quầy + cach_tra / giu_vi / con_lai của đơn App
 chayBaiThat('cong_cu/thu_SAOLUU2.js');   // SAOLUU-2: khôi phục sao lưu tất cả hoặc không + phép chốt mọi bảng (database.js + nang_cap/) đều sao lưu
 chayBaiThat('cong_cu/thu_VIME1.js');   // VI-ME-1: chỉ trừ / giữ tài khoản mẹ khi khách đúng là con của mẹ đó (một hàm kiemTraMe)
+chayBaiThat('cong_cu/thu_NGHILE1.js');   // NGHI-LE-1: nghỉ từ–đến, ngày giờ đặc biệt, báo trước N ngày (máy chủ + màn + hợp đồng)
 chayBaiThat('cong_cu/thu_GIOVN1.js');   // GIO-VN-1: mọi giờ ghi / so / trả ra là giờ VN — quét chặn tái phạm, bước nâng cấp 012, so giờ quanh 00:00 / 07:00
 chayBaiThat('cong_cu/thu_SEPAY1.js');   // SEPAY-1: QR qua SePay (VietQR tự dựng + webhook HMAC-SHA256), công tắc CONG_QR, payOS dự phòng
 chayBaiThat('cong_cu/thu_CKNOIDUNG1.js');   // CK-NOIDUNG-1: nội dung CK mang số hoá đơn, giữ số lúc hiện QR, mã GD, tiền về muộn
@@ -521,6 +522,7 @@ chayBaiThat('cong_cu/thu_NAP1.js');   // NAP-1: gói nạp ở quầy, ví hai n
 chayBaiThat('cong_cu/thu_DIEMMON1.js');   // DIEM-MON-1: tích điểm theo món / gói / hạng — chỉ cộng phần dòng bật, trừ theo dòng (CÁCH 2), I8
 chayBaiThat('cong_cu/thu_KHTHE1.js');   // KH-THE-1: App KH mua thẻ hạng chung giỏ, hạng lên lúc đã thu, giỏ không pha bán mọi giờ, quyền lợi hạng (023)
 chayBaiThat('cong_cu/thu_KHNAP1.js');   // KH-NAP-1: nạp trên App (dòng nạp đơn App), thẻ / nạp chỉ trả tiền thật, tiền về muộn đủ quyền lợi, /goi-nap, /vi
+chayBaiThat('cong_cu/thu_VIQUA2.js');   // VI-QUA-2: /api/kh báo phần trả bằng Quà chào mừng — báo giá qua_chao_mung_dung_duoc = số đơn thật trừ, đơn tra_qua_chao_mung
 chayBaiThat('cong_cu/thu_BAO1a.js');   // BAO-1a: thông báo nổi chung (xanh tự ẩn, đỏ có nút đóng), bánh cóc alert(, nút ghi khoá khi đang xử lý
 chayBaiThat('cong_cu/thu_KETNOI1.js');   // KET-NOI-1: đọc tự thử lại khi rớt kết nối kho, mã lượt bấm thu tiền (một phiên / một đơn), lỗi mạng 503 dễ hiểu, đo chậm
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
@@ -530,6 +532,17 @@ chayBaiThat('cong_cu/thu_NDAPI1.js');   // ND-API-1: kho nội dung App KH /api/
 chayBaiThat('cong_cu/thu_HUY1.js');   // HUY-1: huỷ đơn hoàn toàn bộ vào tài khoản (khách lẻ: tiền mặt từ két), lý do có mã, quyền theo ngày, Đối soát, App v14
 chayBaiThat('cong_cu/thu_BAO1b.js');   // BAO-1b: Cài đặt báo rõ mọi thao tác — hết chữ báo đầu trang, lỗi dưới ô, thanh "Có thay đổi chưa lưu", hỏi PIN lúc bấm Lưu
 chayBaiThat('cong_cu/thu_QCAPP1.js');   // QC-APP-1: thẻ Quảng cáo trên App — PIN chủ quán, máy chủ tự kiểm luật, cửa /api/kh/quang-cao lọc theo ngày, Giờ vàng tự động, bảng 028, giao diện
+chayBaiThat('cong_cu/thu_DONDEP1.js');   // DON-DEP-1: khởi động bớt lượt gọi kho (không ALTER / INSERT bước thừa), bài cũ dùng kiemSoBuoc, giả lập hết đỏ oan vì data/
+chayBaiThat('cong_cu/thu_BUOCKHOA1.js');   // BUOC-KHOA-1: bộ chạy nâng cấp chặn trùng số / sai mẫu / số đã chạy tên khác (không bỏ qua im lặng)
+
+// BUOC-KHOA-1 — hai bước nâng cấp cùng số: khoá pos_nang_cap là SỐ nên tệp sau bị BỎ QUA IM LẶNG (02.12 lặp 4 lần với 044). Chặn trước khi gộp,
+// cùng một hàm với bộ chạy (server/nang_cap/chay.js kiemSoBuoc). cong_cu/thu_BUOCKHOA1.js [C13] cắt đúng khối giữa hai dấu dưới đây chạy với GOC giả.
+// BUOC-KHOA-1 khối bước nâng cấp — đầu
+{
+  const loiBuoc = require(path.join(__dirname, 'server', 'nang_cap', 'chay.js')).kiemSoBuoc(fs.readdirSync(path.join(GOC, 'server', 'nang_cap')));
+  chac('bước nâng cấp server/nang_cap: không trùng số, đúng mẫu NNN_ten.js (BUOC-KHOA-1)', !loiBuoc.length, loiBuoc.join(' · '));
+}
+// BUOC-KHOA-1 khối bước nâng cấp — hết
 
 // E12 — P26b (F2): MỌI lệnh ghi pos_wallets trong server/routes/ đi qua ghiVi (wallets.js): đọc số dư TRONG giao dịch
 // ghi, cộng TƯƠNG ĐỐI. Ngoại lệ duy nhất: reconcileWallet (đối soát = ghi tuyệt đối có chủ đích), thân chạy trong
@@ -665,8 +678,8 @@ function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
   const src = boGhiChu(doc('server/routes/wallets.js'));
   const m = src.match(/const LOAI_TINH_VAO_VI\s*=\s*\[([^\]]*)\]/);
   const ds = m ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort().join(',') : '';
-  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 5 loại đã duyệt, không có debt_payment',
-    ds === 'adjust,compensation,purchase,refund,topup',
+  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 8 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card), không có debt_payment',
+    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,topup',
     'danh sách đang là: ' + (ds || '(không có)'));
   const a = src.indexOf('async function reconcileWallet');
   const than = a < 0 ? '' : src.slice(a, src.indexOf('\n}', a));
@@ -861,12 +874,14 @@ chayBaiThat('cong_cu/thu_ANHMON2.js');   // ANH-MON-2: ảnh món 1000 × 1000 �
 chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới, hoá đơn khách chỉ còn khổ nhiệt
 chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho (80mm / A5 / A4, số bản), ô khổ hoá đơn mặc định ghi đúng khoá
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
+chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
 chayBaiThat('cong_cu/thu_KHACHAPP1.js');   // KHACH-APP-1: khách MỘT nguồn pos_customers, một hàm tạo khách, bước chép 020 / 022, màn Đăng ký sửa / xoá
 chayBaiThat('cong_cu/thu_QUAYUI1.js');   // QUAY-UI-1: màn Bán hàng / Lịch sử đơn theo bản mẫu đã chốt
 chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều voucher một đơn + mã chung, voucher ship, không áp lên thẻ / gói / nạp, trả voucher khi huỷ
 chayBaiThat('cong_cu/thu_DANGNHAP2.js');   // DANG-NHAP-2: đăng nhập POS giới hạn 5 lần sai / 15 phút theo cặp (tên + IP), 20 lần theo IP, câu báo chung
+chayBaiThat('cong_cu/thu_BAOMATPOS2.js');   // BAO-MAT-POS-2: chỉ gieo admin khi pos_users rỗng, khởi động không in mật khẩu mặc định, tham số SQL kiểu lạ → THAM_SO_SQL_SAI thay vì sập
 chayBaiThat('cong_cu/thu_BAOMATPOS1.js');   // BAO-MAT-POS-1: đổi mật khẩu / PIN chủ quán 5 lần sai / 15 phút theo tài khoản, chỉ chủ quán chạm tài khoản chủ quán, số phiên nhân viên, sao lưu không mang băm mật khẩu
 chayBaiThat('cong_cu/thu_GIAODIEN2.js');   // GIAO-DIEN-2: Quản lý 6 nhóm + tìm nhanh, nút mở thẳng đúng màn, gỡ chữ / trang SX, Khách hàng gọn, Hạng thành viên, chữ Thực thu
 chayBaiThat('cong_cu/thu_GIAODIEN3.js');   // GIAO-DIEN-3: màn vừa khít mọi thiết bị — .main-content min-width 0, iPhone không tự phóng chữ, hàng tab Kho xuống dòng ở máy tính
@@ -882,6 +897,20 @@ chayBaiThat('cong_cu/thu_GONMENU2.js');   // GON-MENU-2: nhóm món chỉ ở M�
 chayBaiThat('cong_cu/thu_GIAODIEN5.js');   // GIAO-DIEN-5: nút ← chung (NutLui) ở màn con; thanh dưới điện thoại có nút tròn Bán hàng ở giữa; hàng trên Bán hàng; menu Thêm; bỏ dải trống phía dưới Bán hàng
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
 chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
+chayBaiThat('cong_cu/thu_KHOSUALOAT1.js');   // KHO-SUA-LOAT-1: một đường sửa nguyên liệu / nhà cung cấp (lý do + so giá trị cũ + một giao dịch + nhật ký), quyền kho ở "Ai được làm gì", chỉ chủ quán lưu phân quyền, lô 0 đ không kéo giá về 0, ảnh nguyên liệu tự hạ chất lượng
+chayBaiThat('cong_cu/thu_KHOSUALOAT2.js');   // KHO-SUA-LOAT-2: "Đang có" sửa hàng loạt (chỉnh tồn nhiều dòng CÙNG giao dịch với ô thông tin, quyền chỉnh tay, 409 tồn đổi kèm id, chống bấm đôi), chọn tất cả dòng đang hiện, bấm "Tên" A→Z / Z→A
+chayBaiThat('cong_cu/thu_P17.js');   // P17: hàng đợi in + khoá trạm (chủ quán, chỉ giữ băm) + tạm dừng đơn App + in lại bất kỳ + thanh đỏ / vàng ở mọi màn
+chayBaiThat('tram_in/thu_tram.js');   // P17: trạm in Windows — byte ESC/POS / TSPL, trạng thái máy, chỉ gọi ra ngoài, trọn vòng với trình duyệt thật (không có → CHƯA KIỂM)
+chayBaiThat('cong_cu/thu_DANHGIA1.js');   // DANH-GIA-1: mời đánh giá Google (mặc định TẮT) — link Google, công tắc cần link, mời sau N giờ, 90 ngày / đã mở link không mời lại, thẻ tới "đã đánh giá", nhật ký chỉ chủ quán
+chayBaiThat('cong_cu/thu_TRAMKHOA1.js');   // TRAM-KHOA-1: khay.ps1 đọc khoá chịu CRLF + bộ cài đọc lại + lý do vào trang_thai.json (dò chuỗi PowerShell có đột biến; tram_in.js chạy thật)
+chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài được (mặc định 50 × 30, khe 2) — đọc / kiểm giới hạn, TSPL SIZE · GAP, hết số cứng 40 × 30 khắp client/src · tram_in · server
+chayBaiThat('cong_cu/thu_LOGOTAI1.js');   // LOGO-TAI-1: thu nhỏ logo ở máy (400 px · 40 KB), tải có hạn 20 giây qua api.js, không bao giờ im lặng, máy chủ trần 60 KB + không đọc lại cả dòng
+chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
+chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
+chayBaiThat('cong_cu/thu_PHACHEGON1.js');   // PHA-CHE-GON-1: Kho › Pha chế theo việc cần làm, công thức & cách pha nhân theo số phần, Sổ cách pha
+chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
+chayBaiThat('cong_cu/thu_KHODONVI2.js');   // KHO-DON-VI-2: khối lượng hiện g / thể tích hiện ml (bước 065, đường thêm, khôi phục sao lưu) + ô số thông minh ("1,5kg", "1.500", rời ô hiện "10.000 g", Xem lại & lưu theo đơn vị hiện)
+chayBaiThat('cong_cu/thu_KHOTOPPINGHIEN1.js');   // KHO-TOPPING-HIEN-1: màn sửa món — khối Topping hiện sẵn, "Bán riêng trong nhóm Topping", nhắc nhập giá, nhắc tắt Đang bán
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;
@@ -978,6 +1007,29 @@ nhom('S · GIẢ LẬP QUẦY (TU-CHAY-4) — một ngày bán hàng trên máy 
 // S2 — bánh cóc: số kịch bản / bất biến chỉ được TĂNG (trừ lần hạ có chủ quán chốt). Việc sau thêm kịch bản mới, không
 // xoá kịch bản cũ.
 const MT_SACH = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT)$/.test(k)));
+chayBaiThat('cong_cu/tu_thu/thu_tu_thu.js', MT_SACH);   // TU-THU-1: khung bộ tự thử (KHÔNG mở trình duyệt) — gia_lap trao máy main({ thuMuc }), khoá mạng, Ahamove / ngân hàng giả, báo cáo; bộ trình duyệt chạy tay
+chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
+// TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
+// Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép
+// hoặc huyền) mà require gia_lap/chay.js hoặc tu_thu/chay.js phải là đối số đầu, đối số hai là MT_SACH — dạng khác là FAIL. GIỚI HẠN: dòng
+// không có chữ chayBaiThat — phép tĩnh đọc file, mảng bài xuống dòng — không xét; không theo hàm phụ, không theo nạp lồng quá một tầng.
+// Phép KHÔNG đặt trong hàm chạy bài: cong_cu/thu_gia_lap.js [C3] cắt nguyên hàm đó ra chạy; [C3f] đếm mọi chữ "chayBaiThat" + "(" của
+// file này là một lời gọi — chú thích / chuỗi ở đây KHÔNG viết liền hai chữ đó. Bài thử: viec/TU-THU-1/thu_khoa_mt.js (cắt hàm giữa hai mốc).
+// MT-SACH-KHOA: bat
+function thieuMtSach(nguon, goc) {
+  // require THẬT: không có dấu nháy nào đứng trước nó trên dòng (chữ require trong chuỗi dữ liệu giả của một bài thử không tính)
+  const napGiaLap = (bai) => { try { return /^[^'"`\n]*\brequire\([^\n]*(gia_lap|tu_thu)[^\n]*chay(\.js)?['"]/m.test(fs.readFileSync(path.join(goc, bai), 'utf8')); } catch { return false; } };
+  const goi = 'chayBaiThat' + '(';
+  return nguon.split('\n').filter((dong) => dong.includes('chayBaiThat')).flatMap((dong) =>
+    [...dong.matchAll(/(['"`])((?:cong_cu|tu_chay|viec)\/[^'"`\n]+\.js)\1/g)]
+      .filter((m) => napGiaLap(m[2]) && !(dong.slice(m.index - goi.length, m.index) === goi && /^(['"`])[^'"`]+\1,\s*MT_SACH\b/.test(dong.slice(m.index))))
+      .map((m) => m[2]));
+}
+// MT-SACH-KHOA: het
+{
+  const thieu = thieuMtSach(fs.readFileSync(__filename, 'utf8'), GOC);
+  chac('bài nạp gia_lap/chay.js chạy với môi trường sạch MT_SACH', !thieu.length, 'thiếu MT_SACH: ' + thieu.join(', '));
+}
 const NGUONG_KICH_BAN = 32;   // 18 → 27: LUOI-1 thêm KB19–KB27 (đổi điểm, mã, gói, thẻ, nợ kho SX); 27 → 29: TACH-GL thêm KB28–KB29; 29 → 32: P26c thêm KB30–KB32
 const NGUONG_BAT_BIEN = 18;   // 10 → 16: LUOI-1 thêm I12–I17; 16 → 18: P26c thêm I18–I19. (11 → 10 ở HOC-2b: bỏ I10, I10 ⊂ I11 — chủ quán chốt 2a.)
 // S4 — đo CHẠY RIÊNG trên máy mây 4 lõi. LUOI-1 (09.10): 27 KB nối tiếp — giả lập 80–85 s, thu_gia_lap 90–94 s (sát ngưỡng).

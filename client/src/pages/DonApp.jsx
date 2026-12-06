@@ -9,6 +9,8 @@ import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { mayOQuan, datMayOQuan, keuViec } from '../components/DonAppNoi';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1: huỷ đơn App qua cùng route huỷ của quầy (oid)
 import { useAuth } from '../contexts/AuthContext';
+import { NutCachPha } from '../components/CachPha';
+import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: khớp theo TÊN (/kh/don-app không trả id món)
 
 const NHAN = { da_tra: ['Mới', 'var(--do)'], dang_lam: ['Đang làm', 'var(--vang-dam)'], xong: ['Xong', 'var(--luc)'], da_huy: ['Đã huỷ', 'var(--phu)'] };
 const tien = (n) => Number(n || 0).toLocaleString('vi-VN') + 'đ';
@@ -21,6 +23,7 @@ export default function DonApp() {
   const [may, setMay] = useState(mayOQuan());
   const [huy, setHuy] = useState(null);
   const { user, hasPermission } = useAuth();
+  const cachPha = useCachPha();
   // HUY-1 (B): luật hiện nút một chỗ (hienNutHuy); ngày theo giờ thu (gio) — máy chủ kiểm lại theo ngày tạo đơn
   const huyDuoc = (d) => d.oid && d.tien_trinh !== 'da_huy' && hienNutHuy(user, hasPermission, d.gio);
 
@@ -78,6 +81,7 @@ export default function DonApp() {
             );
           }
           const [nhan, mau] = NHAN[d.tien_trinh] || [d.tien_trinh, 'var(--phu)'];
+          const dangCho = d.tien_trinh === 'da_tra' || d.tien_trinh === 'dang_lam';   // HUONG-DAN-PHA-1: nút Cách pha chỉ khi đơn còn chờ pha
           return (
             <div key={d.id} style={{ borderTop: '1px solid var(--vien)', padding: '10px 0' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'baseline' }}>
@@ -87,11 +91,12 @@ export default function DonApp() {
               </div>
               <div style={{ fontSize: 14, margin: '4px 0' }}>{d.ten_khach} · đã trả {tien(d.da_tra)} ({cachTra(d)})</div>
               {d.co_nap && <div style={{ fontSize: 13, color: 'var(--luc)', fontWeight: 600 }}>{d.co_nap} — {d.tien_trinh === 'da_huy' ? 'đơn đã huỷ' : 'đã vào tài khoản, không pha'}</div>}
+              {d.co_gift && <div style={{ fontSize: 13, color: 'var(--luc)', fontWeight: 600 }}>{d.co_gift} — {d.tien_trinh === 'da_huy' ? 'đơn đã huỷ' : 'mã ở "Quà đã mua" của khách, không pha'}</div>}
               {d.co_the && <div style={{ fontSize: 13, color: 'var(--lam)', fontWeight: 600 }}>{d.co_the} — {d.tien_trinh === 'da_huy' ? 'đơn đã huỷ, thẻ đã thu hồi' : 'đã lên hạng, không pha'}</div>}
               <ul style={{ margin: '4px 0 6px 18px', padding: 0 }}>
                 {d.mon.map((m, i) => (
                   <li key={i}>{m.so_luong} × {m.ten}{(m.topping || []).map((t) => <span key={t.ten}> · + {t.ten}{t.so_phan > 1 ? ` x${t.so_phan}` : ''}</span>)}{/* TOPPING-1 */}
-                    {m.ghi_chu ? <em style={{ color: 'var(--vang-dam)' }}> — {m.ghi_chu}</em> : null}</li>
+                    {m.ghi_chu ? <em style={{ color: 'var(--vang-dam)' }}> — {m.ghi_chu}</em> : null} <NutCachPha mon={dangCho ? cachPha.theoTen(m.ten) : null} /></li>
                 ))}
               </ul>
               {d.tien_trinh === 'da_tra' && (

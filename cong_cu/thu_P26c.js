@@ -134,6 +134,13 @@ async function main() {
     } finally { noiLai(); }
   };
   const goi = (method, url, body) => goiAi('chu', method, url, body);
+  // DOI-DIEM-1 (Q2, chủ quán duyệt 03.12): nhân viên đổi quà ở quầy phải có PIN khách — khách có hồ sơ + PIN thử (đã có PIN → bỏ qua).
+  const PIN_KHACH = '1357';
+  const doiQuaQuay = async (sdt, rewardId) => {
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [sdt, 'Khách thử']);
+    await require(path.join(MAY_CHU, 'utils', 'pinKhach.js')).datPin(sdt, PIN_KHACH, PIN_KHACH, { lanDau: true, viec: 'dat_quay', nguoi: 'thu' });
+    return goi('POST', '/loyalty/redeem', { phone: sdt, reward_id: rewardId, pin: PIN_KHACH });
+  };
   const moTa = (r) => `HTTP ${r.status}${r.code ? ' · ' + r.code : ''}${r.error ? ' · ' + r.error : ''}`;
   const vi = (sdt) => so('SELECT COALESCE((SELECT balance FROM pos_wallets WHERE phone = ?), 0)', [sdt]);   // chưa có ví = 0
 
@@ -603,7 +610,7 @@ async function main() {
     const sdt = sdtMoi(); await nap(sdt, 500000);
     const q = await goi('POST', '/rewards', { name: 'Quà 50% P26c', points_cost: 1, discount_type: 'percent', discount_value: 50, max_discount: 50000, valid_days: 30 });
     await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_at) VALUES (?, 'earn', 5, 'thử P26c', datetime('now'))", [sdt]);
-    const doi = await goi('POST', '/loyalty/redeem', { phone: sdt, reward_id: q.id });
+    const doi = await doiQuaQuay(sdt, q.id);
     const sp5 = Number((await db.run(`INSERT INTO pos_products (code, name, category, price, unit, sx_product_type, sx_product_id, is_active)
       VALUES ('MON500K', 'Món 500.000', 'khac', 500000, 'ly', 'tea', 9999, 1)`)).lastInsertRowid);
     await require('./gia_lap/monThu').dungMonThu(db);   // KHO-3a: món vừa tạo cũng có công thức + lô
@@ -691,12 +698,12 @@ async function main() {
     // N1 (A3L-redeem-thieu-1-diem) — đổi điểm `balance < cost`: biên ĐÚNG cost − 1.
     const q = await goi('POST', '/rewards', { name: 'Quà 3 điểm LUOI-2', points_cost: 3, discount_type: 'percent', discount_value: 10, valid_days: 30 });
     const s1 = sdtMoi(); await themDiem(s1, 2);
-    const d1 = await goi('POST', '/loyalty/redeem', { phone: s1, reward_id: q.id });
+    const d1 = await doiQuaQuay(s1, q.id);
     const ve = () => so('SELECT COUNT(*) FROM pos_voucher_grants WHERE customer_phone = ?', [s1]);
     k('L1a quà 3 điểm, khách có ĐÚNG 2 → đổi 400, điểm vẫn 2, 0 voucher', q.status === 200 && d1.status === 400 && await diem(s1) === 2
       && await ve() === 0, `${moTa(q)} / ${moTa(d1)} · điểm ${await diem(s1)} · voucher ${await ve()}`);
     await themDiem(s1, 1);
-    const d1b = await goi('POST', '/loyalty/redeem', { phone: s1, reward_id: q.id });
+    const d1b = await doiQuaQuay(s1, q.id);
     k('L1b (K5) đủ 3 điểm → đổi 200, điểm 0', d1b.status === 200 && await diem(s1) === 0, `${moTa(d1b)} · điểm ${await diem(s1)}`);
 
     // LUOI-5 N1 (A3L-redeem-bo-han-diem) — điểm HẾT HẠN không đổi được (chế độ `quarter` ghi expires_at). Dòng hết hạn dựng bằng INSERT:
@@ -705,7 +712,7 @@ async function main() {
     await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, expires_at, reason, created_at) VALUES (?, 'earn', 5, '2020-01-01T00:00:00', 'thử LUOI-5 hết hạn', datetime('now'))", [s7]);
     await themDiem(s7, 2);
     const p7 = await goi('GET', `/loyalty/points/${s7}`);
-    const d7 = await goi('POST', '/loyalty/redeem', { phone: s7, reward_id: q.id });
+    const d7 = await doiQuaQuay(s7, q.id);
     k('L7a khách có 5 điểm HẾT HẠN + 2 điểm còn hạn, quà 3 điểm → xem điểm = 2; đổi 400, 0 voucher', p7.points === 2 && d7.status === 400
       && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE customer_phone = ?', [s7]) === 0, `${moTa(p7)} · ${p7.points} / ${moTa(d7)}`);
 
@@ -713,10 +720,10 @@ async function main() {
     const q9 = await goi('POST', '/rewards', { name: 'Quà sửa giá LUOI-5', points_cost: 3, discount_type: 'percent', discount_value: 10, valid_days: 30 });
     const u9 = await goi('PUT', `/rewards/${q9.id}`, { points_cost: 5 });
     const s9 = sdtMoi(); await themDiem(s9, 4);
-    const d9 = await goi('POST', '/loyalty/redeem', { phone: s9, reward_id: q9.id });
+    const d9 = await doiQuaQuay(s9, q9.id);
     const sau9 = await diem(s9);
     await themDiem(s9, 1);
-    const d9b = await goi('POST', '/loyalty/redeem', { phone: s9, reward_id: q9.id });
+    const d9b = await doiQuaQuay(s9, q9.id);
     k('L9a quà 3 điểm sửa thành 5 → 200; khách 4 điểm đổi 400 (điểm vẫn 4); thêm 1 điểm → đổi 200, điểm 0', q9.status === 200 && u9.status === 200
       && d9.status === 400 && sau9 === 4 && d9b.status === 200 && await diem(s9) === 0, `${moTa(q9)} / ${moTa(u9)} / ${moTa(d9)} · ${sau9} / ${moTa(d9b)} · ${await diem(s9)}`);
 
@@ -724,10 +731,16 @@ async function main() {
     const q9b = await goi('POST', '/rewards', { name: 'Quà ẩn LUOI-5', points_cost: 3, discount_type: 'percent', discount_value: 10, valid_days: 30 });
     const x9 = await goi('DELETE', `/rewards/${q9b.id}`);
     const s9b = sdtMoi(); await themDiem(s9b, 3);
-    const d9c = await goi('POST', '/loyalty/redeem', { phone: s9b, reward_id: q9b.id });
+    const d9c = await doiQuaQuay(s9b, q9b.id);
     k('L9b quà bị ẩn → 200; khách đủ 3 điểm đổi 404, điểm vẫn 3, 0 voucher', q9b.status === 200 && x9.status === 200 && d9c.status === 404
       && await diem(s9b) === 3 && await so('SELECT COUNT(*) FROM pos_voucher_grants WHERE customer_phone = ?', [s9b]) === 0,
       `${moTa(q9b)} / ${moTa(x9)} / ${moTa(d9c)} · điểm ${await diem(s9b)}`);
+
+    // DOI-DIEM-1 (Q2): nhân viên đổi quà KHÔNG gửi PIN khách → 400 PIN_KHONG_HOP_LE, điểm giữ nguyên (gốc: 200 — trừ điểm không cần khách).
+    const s10 = sdtMoi(); await themDiem(s10, 3);
+    const d10 = await goi('POST', '/loyalty/redeem', { phone: s10, reward_id: q.id });
+    k('L10 (DOI-DIEM-1 Q2) khách đủ 3 điểm, nhân viên đổi không PIN → 400 PIN_KHONG_HOP_LE, điểm vẫn 3', d10.status === 400 && d10.code === 'PIN_KHONG_HOP_LE'
+      && await diem(s10) === 3, `${moTa(d10)} · điểm ${await diem(s10)}`);
 
     // N2 (A3L-earn-flash-van-cong) — `!flashApplied` (F2): đơn có giảm flash KHÔNG cộng điểm. Flash chỉ bật quanh L2a (giờ VN: giờ này → +2 giờ).
     const gio = Number(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(11, 13));

@@ -119,7 +119,7 @@ async function chay() {
     k('B2a chủ quán thấy ĐÚNG 4 khối: Khách & thẻ · Khuyến mãi · Nhân viên · Cài đặt quán', js(luoi.map((g) => g.ten)) === js(['Khách & thẻ', 'Khuyến mãi', 'Nhân viên', 'Cài đặt quán']), js(luoi.map((g) => g.ten)));
     const to = luoi.flatMap((g) => g.nut.map((n) => n.to));
     k('B2b không nút nào mở /reports hay /refunds (lưới Quản lý)', !to.some((t) => /^\/(reports|refunds)/.test(t)), js(to.filter((t) => /^\/(reports|refunds)/.test(t))));
-    k('B2c số nút giữ: Khách & thẻ 3 · Khuyến mãi 4 · Nhân viên 2 · Cài đặt quán 8 (K5 — không bớt oan; 7 + Âm thanh, AM-THANH-1)', js(luoi.map((g) => g.nut.length)) === js([3, 4, 2, 8]), js(luoi.map((g) => g.nut.length)));
+    k('B2c số nút giữ: Khách & thẻ 3 · Khuyến mãi 4 · Nhân viên 2 · Cài đặt quán 9 (K5 — không bớt oan; 7 + Âm thanh AM-THANH-1 + Đánh giá Google DANH-GIA-1)', js(luoi.map((g) => g.nut.length)) === js([3, 4, 2, 9]), js(luoi.map((g) => g.nut.length)));
     k('B2d nhân viên chỉ có view_reports → lưới trống (không còn khối báo cáo); chỉ có approve_refund → cũng trống', f(menu, 'luoiQuanLy')(chiCo('view_reports')).length === 0 && f(menu, 'luoiQuanLy')(chiCo('approve_refund')).length === 0);
     k('B2e Hoàn tiền vẫn mở được từ màn Đơn hàng (loiThem orders, quyền approve_refund) — K5', js(f(menu, 'loiThem')('orders', chuQuan).map((l) => l.to)) === js(['/refunds']) && f(menu, 'loiThem')('orders', chiCo('view_reports')).length === 0);
     k('B2f "Hôm nay" vẫn là lối mở Báo cáo / Đối soát ở thanh trái và điện thoại (quyền view_reports) — K5', js(f(menu, 'dungMenu')(chuQuan).mayTinh.filter((m) => m.to === '/hom-nay').length) === '1' && f(menu, 'dungMenu')(chuQuan).dienThoai.some((m) => m.to === '/hom-nay'));
@@ -131,7 +131,7 @@ async function chay() {
   thu('B3 hàm', () => {
     const hop = f(the, 'laTheCaiDat');
     const tuMenu = [...menuNguon.matchAll(/\/settings\?the=(\w+)/g)].map((m) => m[1]);
-    k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly)', tuMenu.length === 15 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
+    k('B3a MỌI nút của Quản lý trỏ /settings?the=<mã> đều là thẻ hợp lệ (K5 — không nút nào bị đẩy về /quan-ly)', tuMenu.length === 16 && tuMenu.every((t) => hop(t)), js(tuMenu.filter((t) => !hop(t))) + ' · ' + tuMenu.length);
     k('B3b rỗng / thiếu / lạ → KHÔNG hợp lệ (chuyển về /quan-ly): "" · null · undefined · "lạ" · "constructor" · "__proto__" · "toString"', ['', null, undefined, 'lạ', 'constructor', '__proto__', 'toString', 'hasOwnProperty'].every((t) => hop(t) === false), js(['', null, 'constructor'].map(hop)));
     k('B3c thẻ packages (tạm ngưng, không có nút) và thẻ rewards / signup (mở từ màn Điểm & quà) vẫn hợp lệ — K5', hop('packages') && hop('rewards') && hop('signup') && hop('loyalty'));
     k('B3d quyền từng thẻ do Settings.jsx đọc cùng bảng với App.jsx (QUYEN_THE) — một nguồn; quyền giữ như cũ (pin / appKh = chi_chu_quan, users = manage_users)',
@@ -149,7 +149,7 @@ async function chay() {
 
   muc('[C] Kho hai tầng — MỘT hàng tại một lúc: ⚙ Thiết lập ⇄ ← Việc hằng ngày');
   const tab = (ten) => [...(((idx.match(new RegExp('const ' + ten + ' = \\[([\\s\\S]*?)\\];')) || [])[1]) || '').matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
-  k('C2a thứ tự hàng Thiết lập: Món & công thức · Giá bán · Nguyên liệu · Định mức · Hao hụt · Cài đặt kho (không thêm Nhà cung cấp)', js(tab('TAB_THIET_LAP')) === js(['sp', 'nhomgia', 'nl', 'dm', 'haohut', 'caidat']), js(tab('TAB_THIET_LAP')));
+  k('C2a thứ tự hàng Thiết lập: Món & công thức · Giá bán · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt · Cài đặt kho', js(tab('TAB_THIET_LAP')) === js(['sp', 'nhomgia', 'nl', 'ncc', 'dm', 'haohut', 'caidat']), js(tab('TAB_THIET_LAP')));
   k('C0 hàng chính giữ nguyên 7 tab', js(tab('TAB_CHINH')) === js(['viec', 'pc', 'ton', 'nh', 'ps', 'dh', 'phieu']), js(tab('TAB_CHINH')));
   const m = idx.match(/quanLy && laThietLap\(tab\)\s*\?\s*(<div[\s\S]*?<\/div>)\s*:\s*(<div[\s\S]*?<\/div>)/);
   const thietLap = m ? m[1] : '', chinh = m ? m[2] : '';

@@ -171,9 +171,9 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C] K5 — phần KHÔNG được đổi');
-  k("C1 khổ phiếu pha chế giữ nguyên ['80mm','58mm'], tem ['40x30']", bang(inPhieu.KHO_PHIEU, ['80mm', '58mm']) && bang(inPhieu.KHO_TEM, ['40x30']));
-  k("C1 khổ phiếu pha chế / tem mặc định giữ ('80mm' / '40x30')", macDinh.pha_che.kho === '80mm' && macDinh.tem.kho === '40x30');
-  k('C1 phiếu pha chế chọn 58mm vẫn được; tem lạ → 40x30', inPhieu.docBoIn({ [inPhieu.KHOA_BO_IN]: JSON.stringify({ pha_che: { kho: '58mm' }, tem: { kho: 'a4' } }) }).pha_che.kho === '58mm');
+  k("C1 khổ phiếu pha chế giữ nguyên ['80mm','58mm'], khổ tem mặc định 50 × 30 × 2 (TRAM-IN-TEM-1)", bang(inPhieu.KHO_PHIEU, ['80mm', '58mm']) && bang(inPhieu.KHO_TEM_MAC_DINH, { rong: 50, cao: 30, khe: 2 }));
+  k("C1 khổ phiếu pha chế / tem mặc định ('80mm' / '50x30')", macDinh.pha_che.kho === '80mm' && macDinh.tem.kho === '50x30');
+  k('C1 phiếu pha chế chọn 58mm vẫn được; tem lạ → 50x30', inPhieu.docBoIn({ [inPhieu.KHOA_BO_IN]: JSON.stringify({ pha_che: { kho: '58mm' }, tem: { kho: 'a4' } }) }).pha_che.kho === '58mm' && inPhieu.docBoIn({ [inPhieu.KHOA_BO_IN]: JSON.stringify({ tem: { kho: 'a4' } }) }).tem.kho === '50x30');
   const inpPhieu = doc('client/src/components/InPhieu.jsx');
   const xem = doc('client/src/pages/Kho/XemPhieu.jsx');
   k("C2 phiếu kho / in phiếu giữ A5 · A4 (InPhieu.jsx KHO_GIAY, XemPhieu: KHO_IN có a5 · a4; KHO-IN-1 đổi nút cứng thành thuTuNutIn)", /KHO_GIAY\s*=\s*\{[^}]*a5[^}]*a4/.test(inpPhieu) && /KHO_IN = \{[\s\S]*?a5:[\s\S]*?a4:/.test(xem) && /thuTuNutIn\(/.test(xem));

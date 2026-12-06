@@ -47,7 +47,7 @@ async function authenticate(req, res, next) {
     
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    // Đọc lại người dùng MỖI lần (khoá / đổi vai trò là có hiệu lực ngay). SELECT * rồi chọn trường: máy chưa chạy bước 044 (chưa có cột
+    // Đọc lại người dùng MỖI lần (khoá / đổi vai trò là có hiệu lực ngay). SELECT * rồi chọn trường: máy chưa chạy bước 045 (chưa có cột
     // phien_so) vẫn đăng nhập được; req.user chỉ mang 5 trường (không password / phien_so — /auth/me trả nguyên req.user).
     const dong = (await query('SELECT * FROM pos_users WHERE id = ?', [decoded.userId]))[0];
     const user = dong && { id: dong.id, username: dong.username, display_name: dong.display_name, role: dong.role, is_active: dong.is_active };

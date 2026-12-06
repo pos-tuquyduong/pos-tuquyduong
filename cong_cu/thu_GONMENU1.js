@@ -74,8 +74,8 @@ async function phanClient() {
     k('A1a không còn khối "Món & giá"', !luoi.some((g) => g.ten === 'Món & giá'));
     k('A3b "Khách & thẻ" = Hạng thành viên · Điểm & quà · Gói nạp tiền (Gói nạp tiền CUỐI — A1)',
       js(tenNut(luoi).find(([t]) => t === 'Khách & thẻ')?.[1]) === js(['Hạng thành viên', 'Điểm & quà', 'Gói nạp tiền']), js(tenNut(luoi)));
-    k('A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng (AM-THANH-1 thêm Âm thanh)',
-      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Âm thanh', 'Giao hàng', 'In bill & tem', 'Màn khách', 'PIN chủ quán', 'Sao lưu', 'App khách hàng']));
+    k('A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng · Đánh giá Google (AM-THANH-1 thêm Âm thanh; DANH-GIA-1 thêm Đánh giá Google)',
+      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Âm thanh', 'Giao hàng', 'In bill & tem', 'Màn khách', 'PIN chủ quán', 'Sao lưu', 'App khách hàng', 'Đánh giá Google']));
     k('A3d "Khuyến mãi" 4 nút · "Nhân viên" 2 nút',
       js(luoi.filter((g) => ['Khuyến mãi', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([4, 2]));
     const goiNap = luoi.flatMap((g) => g.nut).find((n) => n.ten === 'Gói nạp tiền');
@@ -172,11 +172,11 @@ async function phanClient() {
   muc('[B5/B6] nguồn màn: DanhSachMon · NhomGiaBan');
   const dsm = sx('pages', 'Kho', 'DanhSachMon.jsx');
   k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định"; GON-MENU-2: bút chì của nó chỉ mở số phần topping (không ô đổi tên — khối nhap && !nhap.coDinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /quanLy && n\.ma && <button[^\n]*<Pencil/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));
-  k('B5d bút chì nhóm có nút "Xoá nhóm" — tắt khi còn món (disabled có điều kiện còn món), gọi DELETE /products/nhom/:ma',
-    /disabled=\{dang \|\| con > 0\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
-  k('B5e nhóm còn món: chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước"', /còn \{con\} món \(kể cả món ẩn\) — chuyển món sang nhóm khác trước/.test(dsm));
+  k('B5d bút chì nhóm có nút "Xoá nhóm" — XOA-MON-1: KHÔNG mờ khi còn món (chỉ mờ lúc đang gửi), gọi DELETE /products/nhom/:ma',
+    /disabled=\{dang\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
+  k('B5e nhóm còn món: XOA-MON-1 chữ "Nhóm còn N món: …" + nút "Xoá nhóm và N món" (xoá kèm món)', /Nhóm còn \{con\} món: /.test(dsm) && /onClick=\{xoaKemMon\}>Xoá nhóm và \{con\} món</.test(dsm));
   k('B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)',
-    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
+    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && con === 0 && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
   const khoiTp = dsm.slice(dsm.indexOf('nhap?.coDinh &&'), dsm.indexOf('nhap && !nhap.coDinh'));
   k('B5g GON-MENU-2: bút chì nhóm Topping cố định — không công tắc, không ô đổi tên, không Xoá nhóm (chỉ số phần topping); vẫn ↑ ↓ ở chế độ sắp thứ tự',
     khoiTp.length > 20 && !/Hiện ở quầy|Hiện trên App|Xoá nhóm|Lưu nhóm|placeholder/.test(khoiTp) && /<ToppingToiDa \/>/.test(khoiTp) && /aria-label="Nhóm lên"/.test(dsm) && /aria-label="Nhóm xuống"/.test(dsm));

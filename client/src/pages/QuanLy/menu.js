@@ -53,7 +53,7 @@ const NHOM_QUAN_LY = [
   { ten: 'Khách & thẻ', icon: 'Users', mau: 'lam', nut: [
     { ten: 'Hạng thành viên', to: '/settings?the=tiers', quyen: 'manage_promotions', tuKhoa: ['hang vang', 'kim cuong', 'the thanh vien', 'goi hang'] },
     { ten: 'Điểm & quà', to: '/settings?the=loyalty', quyen: 'manage_settings', tuKhoa: ['tich diem', 'doi qua', 'kho qua', 'khach moi'] },
-    { ten: 'Gói nạp tiền', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap'] },
+    { ten: 'Gói nạp tiền', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap', 'gift card'] },   // QUA-TANG-1: thẻ này có cả khối Gift card
   ] },
   { ten: 'Khuyến mãi', icon: 'Megaphone', mau: 'do', nut: [
     { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_users', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
@@ -74,6 +74,7 @@ const NHOM_QUAN_LY = [
     { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
     { ten: 'App khách hàng', to: '/settings?the=appKh', quyen: 'chi_chu_quan', tuKhoa: ['app', 'noi dung app'] },
+    { ten: 'Đánh giá Google', to: '/settings?the=danhGia', quyen: 'chi_chu_quan', tuKhoa: ['google maps', 'moi danh gia', 'review', 'link google'] },   // DANH-GIA-1
   ] },
 ];
 

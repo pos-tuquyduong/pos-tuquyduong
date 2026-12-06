@@ -1,0 +1,40 @@
+NGHI-LE-1 — bằng chứng ĐỎ trên code gốc
+
+Lệnh: python3 viec/NGHI-LE-1/dot_bien.py --goc
+(bài thử cong_cu/thu_NGHILE1.js bản cuối; server/utils/gioHoatDong.js, server/database.js, client/.../GioHoatDong.jsx, HOP_DONG_API_KH.md lấy từ mốc PHIEU bf1c327;
+ gioHoatDongDuLieu.js chưa có ở mốc PHIEU nên bị gỡ khỏi bản sao)
+
+KẾT QUẢ trên code gốc bf1c327 (bài bản cuối, sau vòng sửa 4): 45 đạt · 83 hỏng (SỐ CA 128 — mục [D] vẫn sập thành MỘT ca vì file màn hình chưa có; mục [B] nay đỏ TỪNG ca thay vì sập), MÃ THOÁT 1
+(Bản đầu — trước vòng sửa 1 — là 39 đạt · 60 hỏng, SỐ CA 99. Vòng sửa 1 thêm ca: 7 dòng cũ { ngay } liền nhau = MỘT kỳ, gộp kỳ chồng / liền kề, lý do đúng 200,
+ thiếu ly_do, lý do trùng ngày, câu "{ly_do} nghỉ", ca dòng trống / thiếu trường của màn, 61 ngày báo đỏ ở màn, hợp đồng ghi ngoại lệ hom_nay.
+ Vòng sửa 2 thêm ca: gộp qua ranh tháng / năm / năm nhuận, gộp dù lý do khác, ký tự đặc biệt "a$&b" / "{den}" trong lý do, dữ liệu không phải danh sách / phần tử null,
+ baoNghi không đổi danh sách gốc, màn nạp / lưu / kiểm bằng hàm thuần, dòng chỉ có lý do báo đỏ, kho chưa có khoá mới.
+ Vòng sửa 3 thêm ca: {tu} / {den} mỗi cái hai lần, ba dòng cùng ngày bắt đầu (lấy dòng đứng đầu), đọc dữ liệu đặc biệt nhập tay (mo = dong, thiếu ly_do), lý do toàn khoảng trắng,
+ khối chặn lưu của màn; ca có thể sập được bọc để đỏ ĐÚNG tên ca.
+ Vòng sửa 4 thêm ca: hai dòng đặc biệt trống, kỳ nghỉ đúng 60 ngày, đặc biệt đóng 00:00 + ngày kế mở liền, dòng pha { ngay, tu } / { ngay, den }, lý do 201 ở dòng cũ,
+ ba dấu cách liền, thanLuu nhiều dòng, chữ câu lỗi từng nhánh.)
+Trên code ĐÃ VÁ: 159 đạt · 0 hỏng.
+
+Dòng ✗ (cắt 150 ký tự):
+  ✗ A1 tối trước kỳ nghỉ, sau giờ đóng → đóng, mở lại Thứ Sáu 06 — mo_lai_luc="2026-11-03T07:00:00"
+  ✗ A1 ĐẦU kỳ nghỉ → đóng — dang_mo=true
+  ✗ A1 GIỮA kỳ nghỉ → đóng — dang_mo=true · nhan_don=true
+  ✗ A1 kỳ nghỉ tu = den (một ngày): ngày đó đóng — dang_mo=true
+  ✗ A1 trộn { ngay } + { tu, den } · hai dòng chồng nhau · qua nửa đêm (03:00 ngày đầu kỳ nghỉ; ca Thứ Bảy bắt đầu TRONG kỳ nghỉ bị bỏ)
+  ✗ A2 mở muộn 09:59:59 → đóng · 10:00 hom_nay đúng giờ đặc biệt · đóng sớm 20:00 · qua nửa đêm 18:00→01:00 · mở ngày lịch tuần nghỉ · nghỉ THẮNG đặc biệt · chưa cài lịch tuần
+  ✗ A3 ngừng nhận đơn 19:30 (đo theo 20:00 đặc biệt) — nhan_don=true
+  ✗ A3 kỳ nghỉ bung TỪNG NGÀY dạng cũ — [] · hai dòng chồng nhau (một lần, xếp theo ngày)
+  ✗ A4 (37 ca, đếm bằng grep -c "✗ A4" ở lệnh trên) báo trước: mặc định 3, ngay trên / ngay dưới 3 · N = 0 · 1 · 30 · N hỏng (31, -1, abc, rỗng, 1.5) · câu {tu}{den}{ly_do} · lý do rỗng · câu trống ·
+       dòng cũ { ngay } · nhiều kỳ · qua năm · ngày đặc biệt không sinh câu báo
+  ✗ B1 nhận dạng mới { tu, den } · nhận 60 ngày · từ chối dòng pha hai dạng
+  ✗ B2 nhận ngày đặc biệt hợp lệ · nhận danh sách rỗng
+  ✗ B3 báo trước 0 / 3 / 30 → nhận · câu báo nghỉ 300 ký tự nhận / 301 từ chối
+  ✗ C1 seed ba khoá mới — C2 PUT /settings nhận ba khoá mới → 400 "Ngày nghỉ phải là danh sách { ngay … }" · GET /kh/gio-hoat-dong thiếu bao_nghi · C3 · C4 ("Không có cài đặt gio_hd_ngay_dac_biet")
+  ✗ D không chạy được — Build failed: Could not resolve .../gioHoatDongDuLieu.js
+  ✗ E1 khối máy đọc không ghi "bao_nghi" · PHIEN_BAN v26 < 27
+
+Ca XANH trên gốc (đúng chủ ý — luồng hợp lệ K5, không bị chặn oan): ngày liền trước kỳ nghỉ mở; dòng cũ { ngay } đóng đúng ngày; dòng nhập tay tu > den bị bỏ
+(quán không đóng oan); nhận / từ chối dạng cũ; từ chối 61 ngày / tu > den / ngày không thật (dạng mới bị từ chối vì chưa nhận); C5 lưu bốn khoá cũ như màn cũ.
+
+SỐ CA cong_cu/thu_NGHILE1.js: 159
+(Trên gốc bài in 128 ca vì mục [D] sập thành MỘT ca khi file màn hình chưa có; trên head 159 ca, đối chứng ở đầu file.)

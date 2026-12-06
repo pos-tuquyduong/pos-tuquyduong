@@ -15,6 +15,7 @@ const BALANCE_SQL = `
 
 /** Số dư điểm còn hạn + 50 dòng điểm gần nhất. */
 async function layDiemKhach(phone) {
+  await require('./doiQua').hoanTruocKhiDoc(phone);   // DOI-DIEM-1 B5: quà quá hạn chưa dùng → hoàn điểm KHI ĐỌC (nạp muộn: doiQua nạp file này)
   const now = getNow();
   const row = await queryOne(BALANCE_SQL, [phone, now]);
   const history = await query(

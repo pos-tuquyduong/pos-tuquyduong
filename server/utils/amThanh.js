@@ -29,6 +29,7 @@ const KHOANG_TAI_LEN = /^tai:[1-9]\d{0,8}$/;        // giá trị khoá *_tieng 
 const VIEC = [
   { ma: 'don_app', ten: 'Đơn App mới', tienTo: 'don_app_chuong', batMacDinh: true },        // khoá cũ KH-MUA-1 — hôm nay đang kêu
   { ma: 'ck_ve', ten: 'Tiền chuyển khoản đã về', tienTo: 'am_thanh_ck_ve', batMacDinh: false },   // hôm nay không kêu → mặc định tắt
+  { ma: 'in_loi', ten: 'Máy in báo lỗi', tienTo: 'am_thanh_in_loi', batMacDinh: true },   // P17: hết giấy / kẹt / mất kết nối — B2
 ];
 const khoaCuaViec = (v) => ({ khoa_bat: `${v.tienTo}_bat`, khoa_tieng: `${v.tienTo}_tieng`, khoa_am_luong: `${v.tienTo}_am_luong` });
 

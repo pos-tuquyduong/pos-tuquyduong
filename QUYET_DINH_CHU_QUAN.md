@@ -400,7 +400,8 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - Kho · KHO-THE-1 1A (đổi 31.10): nhận hàng có giá → giá nhập + hạn dùng của nguyên liệu tự theo lô mới nhất; ảnh nguyên liệu 320 px ≤ 23 KB (nằm trong sao lưu);
   quản lý không tạo nguyên liệu trong công thức; chỉ chủ / quản lý thêm đơn vị · nhà cung cấp · nhóm khi nhập; món hết hàng có dòng vàng riêng.
 - Kho · KHO-SUA-LOAT-1 (bản thử 7KniQwymzMznWXs1ZmTwsK): sửa nguyên liệu từng cái hoặc cả loạt (bảng trong POS); AI sửa cũng có lý do + nhật ký (một lý do / lượt;
-  nhật ký hiện trong thẻ); không sửa "Đang có" trong bảng (tồn chỉ đổi qua phiếu / kiểm kê / chỉnh tồn tay); sửa giá = "giá hiện hành", lô giữ giá lúc mua; không cột
+  nhật ký hiện trong thẻ); không sửa "Đang có" trong bảng (tồn chỉ đổi qua phiếu / kiểm kê / chỉnh tồn tay) (đổi 03.12: SỬA được "Đang có" trong bảng = chỉnh tồn hàng loạt — KHO-SUA-LOAT-2,
+  xem đợt 02.12 chiều – 03.12); sửa giá = "giá hiện hành", lô giữ giá lúc mua; không cột
   đơn vị; nhà cung cấp có màn riêng, sửa cũng lý do + nhật ký; quyền kho (sửa nguyên liệu & NCC, chỉnh tồn tay, xuất không cần duyệt) gom về "Ai được làm gì";
   CHỈ chủ quán lưu "Ai được làm gì". Ngưỡng "báo sắp hết" chỉ ở bảng sửa loạt (bỏ khỏi Cài đặt kho).
 - Gọn chỗ (mỗi thứ một chỗ — GON-MENU-2): nhóm món CHỈ quản lý ở Kho › Món & công thức (công tắc hiện quầy / App + số phần topping vào nút sửa nhóm); tab "Nhóm &
@@ -431,6 +432,29 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 02.12 08:07 · Âm thanh: làm TIẾNG QUẦY trước (AM-THANH-1 — Quản lý › Âm thanh: tải tiếng ngắn ≤ 100 KB, tối đa 12, gán cho từng việc ở quầy; chuông đơn App dời vào
   đây). Tiếng trên App khách + khách tự ghi âm làm chuông (tệp chỉ trên iPhone khách, không tốn dung lượng quán; trình duyệt không đổi được tiếng thông báo) → bản cập nhật
   sau, đi cùng bản App iPhone có thông báo.
+
+## Đợt quyết định 02.12 chiều – 03.12.2026 trưa (chat bàn 45 — SO-QUYET-DINH-4)
+- 02.12 14:55 · Màn khách lúc rảnh: trang Thực đơn phải đẹp, có ảnh. 03.12 07:22 ("triển khai hạng mục đang chờ" — theo đề xuất bàn 44): món hết hàng ẨN HẲN · 8 món /
+  trang (ngang 4×2, dọc 2×4), mỗi trang một nhóm, tiêu đề = tên nhóm · bỏ topping · món chưa có ảnh = khung kem + chữ cái đầu · làm trước khai trương (MAN-KHACH-MENU-1, #137).
+- 02.12 · Tiếng báo tải lên: tệp quá nặng báo "Tệp nặng n KB, tối đa 100 KB…"; câu "Tiếng dài quá" giữ "dưới 5 giây" (máy nhận tới 6 giây, chừa 1 giây) (#133).
+- 02.12 · Bảng tiến độ chung POS · App KH · App iPhone: MỘT link cố định; chức năng ghi lời thường, có %, việc đã xong, nút "Đã làm" của chủ quán, mục cuối "Để sau khai
+  trương" kèm biểu đồ; chat phụ trách cập nhật ngay sau mỗi bước.
+- 02.12 17:12 · Chính sách riêng tư (NĐ 356/2025): làm ô đồng ý lúc đăng ký App; trang chính sách viết đúng sự thật; xoá tài khoản là xoá THẬT (địa chỉ, toạ độ, tên / SĐT
+  người nhận trên đơn giao cũ — XOA-TK-1 đã đủ); GIỮ nút lấy vị trí giao hàng (App báo "vị trí là dữ liệu nhạy cảm" trước khi lấy).
+- 02.12 17:27 · DONG-Y-1 (đồng ý đề xuất POS): POS lưu "khách đồng ý bản số mấy, lúc nào" trong sổ CHỈ THÊM DÒNG (id khách, không SĐT / tên) · KHÔNG ghi đồng ý ở quầy
+  (nhân viên không đồng ý thay khách) — khách quầy tạo hộ được hỏi khi mở App lần đầu · xoá tài khoản GIỮ dòng đồng ý · App KH giữ nguyên văn mọi bản chính sách, POS chỉ
+  ghi số · lúc đầu TUỲ CHỌN (App bản cũ vẫn đăng ký được), ~1 tuần sau bật bắt buộc (`CHUA_DONG_Y`), ngày bật do chủ quán chốt · App gộp TRƯỚC, POS gộp DONG-Y-1 sau.
+  Duyệt kế hoạch 19:15: chỉ ghi khi số bản LỚN HƠN số đã lưu (cả ba cửa); không trigger CSDL.
+- 03.12 06:46 · Trùng số bước nâng cấp ("đơn giản hoá và triệt để"): bộ kiểm chặn trước khi gộp + máy chủ báo lỗi (kho 503, quầy vẫn bán) thay vì bỏ qua im lặng
+  (BUOC-KHOA-1, #136). Số bước đã dùng / dành: 044–049; việc mới từ 050.
+- 03.12 07:22 · Bảng sửa hàng loạt nguyên liệu (KHO-SUA-LOAT-2): SỬA được "Đang có" = gõ SỐ THẬT, máy tính chênh, ghi như "Chỉnh tồn tay" (phiếu KK, Diễn biến, lý do);
+  lưu chung một nút + một lý do, một dòng lỗi thì cả lượt không lưu; quyền = "Chỉnh tồn tay" (chủ quán luôn, quản lý khi được tick, nhân viên không) — không quyền thì
+  chỉ xem; tồn đổi giữa chừng → báo đúng dòng. Ô "Chọn tất cả" = tick mọi dòng ĐANG HIỆN. Bấm chữ "Tên" đảo A→Z / Z→A. Duyệt kế hoạch 08:10: ô "Đang có" hiện số
+  máy dùng (gồm phiếu chờ, có chữ nhỏ); gõ bằng số đang hiện = không sửa; gõ theo đơn vị đang hiện (gói / chai dùng Chỉnh tồn tay ở thẻ).
+- 03.12 08:10 · Tài khoản mặc định (BAO-MAT-POS-2): chỉ tạo admin / admin123 khi máy MỚI TINH (chưa có tài khoản nào) — quầy đã có người dùng không bao giờ tự thêm tài
+  khoản; bỏ dòng in "admin / admin123" mỗi lần khởi động. Dữ liệu lạ gửi lên chỉ bị báo lỗi, không làm sập máy chủ.
+- 03.12 11:06 · GitHub chặn mặc định `pull_request_target` trên kho công khai từ 02.12 → chủ quán tạo Settings › Actions › Policies › "Cho phep cong PR" (Active, mọi
+  workflow, cho phép mọi sự kiện kể cả pull_request_target). Cổng PR tự chặn PR từ fork; chỉ chủ quán có quyền ghi kho.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,
