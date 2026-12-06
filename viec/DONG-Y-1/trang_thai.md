@@ -20,6 +20,19 @@
 Q1–Q2 (`ke_hoach.md` mục 7): chủ quán ĐÃ TRẢ LỜI 02.12 19:15 (phiếu, commit 6b59a859) — Q1 một luật "chỉ ghi khi lớn hơn" cho cả ba cửa · Q2 không
 trigger. Không còn câu hỏi mở.
 
+Q3 (06.12.2026, máy — vòng ghép main chat bàn 47 giao) — MÁY KHÔNG GHÉP ĐƯỢC, DỪNG:
+- Người gác chặn đúng hai lệnh cần cho bước 1 của vòng ghép:
+  `git fetch origin main` → `[GIT-KEO] kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm)`;
+  `git merge …` nằm trong danh sách cấm (`[GIT-LENH] … gộp là việc của chủ quán`, `tu_chay/nguoi_gac.js:60`; `Bash(git merge *)` bị từ chối,
+  `tu_chay/cai_dat.js:28`); `gh api …/compare` để chỉ XEM main cũng bị chặn (`[B-CHUONGTRINH] … gh`). CLAUDE.md §6 cũng ghi "không `git merge`".
+  Máy không lách (luật cứng của /lam-viec). Lần ghép trước (69b6312) cũng do chat bàn 45 làm, không phải máy.
+- ĐỀ XUẤT (bạn chỉ cần xác nhận): chat POS làm ĐÚNG bước 1 như lần 69b6312 — `git merge origin/main` vào `viec/DONG-Y-1`, gỡ xung đột giữ ĐỦ hai phía
+  (cửa /api/kh, `backup.js` BACKUP_TABLES + BANG_KHONG_KHOI_PHUC, hợp đồng: lấy bản v36 của main rồi thêm lại phần DONG-Y-1 với số TẠM), build dist, push.
+  Sau đó dán `/lam-viec DONG-Y-1 tiep` — máy làm bước 2–3 của vòng ghép: rà K4 cửa mới của main (đăng ký `ma_gioi_thieu`, HO-SO-2, XOA-TK-1),
+  sửa bài thử khoá danh sách trường (§6.7) + SỐ CA, `npm test`, `--day-du`, `/ra-soat`, `/soat-bao-mat`, `cong.js chay`, HEAD ĐÃ KIỂM, báo cáo.
+  Cách khác: chủ quán cho máy một lần ngoại lệ người gác cho `git fetch origin main` + `git merge --no-edit FETCH_HEAD` (sửa `tu_chay/`, đóng băng
+  tới khai trương — mình KHÔNG đề xuất cách này).
+
 ## Phát hiện
 - Xoá khách (dọn khách thử `server/utils/donThu.js:42–58`, xoá khách trắng `server/routes/registrations.js:36`, khôi phục Excel `pos_customers`) để lại dòng
   `pos_kh_dong_y` mồ côi theo `khach_id` — chủ ý (chủ quán 02.12: giữ dòng đồng ý, chỉ id). id AUTOINCREMENT nên không trỏ sang khách khác.
@@ -320,3 +333,13 @@ Thử ghép có xung đột ở cửa /api/kh + backup + hợp đồng → máy 
    (`/soat-bao-mat` nếu phiếu có), `cong.js chay` ĐẠT, HEAD ĐÃ KIỂM, báo cáo, push, DỪNG.
 Hạn: tối CN 06 / sáng T2 07 (nộp Apple T3 08).
 
+## Máy — vòng ghép main (06.12.2026)
+- Bước 1: nhánh `viec/DONG-Y-1`, cây sạch; HEAD `297fa45` · FETCH_HEAD `297fa45` — bằng nhau, không kéo.
+- `git log --oneline -3`:
+  ```
+  297fa45 DONG-Y-1: chat ban 47 giao vong ghep main cho may
+  a1dbd3c DONG-Y-1: chat ban 45 soat lan cuoi, HEAD DA KIEM 69b6312a
+  69b6312 Ghep main e098d91a (#132 BAO-MAT-POS-1, #133 AM-THANH-SUA-1) vao viec/DONG-Y-1 — tu ghep em, dist khop main, buoc 048 khong trung — chat ban 45
+  ```
+- Vòng ghép: người gác chặn `git fetch origin main` (GIT-KEO), `git merge` (GIT-LENH), `gh api` (B-CHUONGTRINH) → ghi `## Câu hỏi` Q3, DỪNG.
+  Không đổi code; HEAD ĐÃ KIỂM cũ (69b6312a) vẫn đúng cho code hiện tại.
