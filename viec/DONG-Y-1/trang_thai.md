@@ -531,3 +531,9 @@ Dọn (11.3): không đề xuất xoá lời dặn nào.
 
 ✓ CỔNG CHẠY ĐẠT
 HEAD ĐÃ KIỂM: abf378b5
+
+## Gộp (06.12.2026 21:10 — chat POS bàn 47)
+- Hợp đồng đánh lại **v39** (sau THONG-BAO-1 v38): "Ghi chú v39" (dời lên trước v38), nhật ký v39, PHIEN_BAN 39, bảng cửa xac-minh / toi / toi/dong-y → v39;
+  `thu_HOPDONG_KH.js` khối DONG-Y-1 đổi v37 → v39 (giữ khối THONG-BAO-1 v38 của main). kh/index.js giữ cả require dongY + thietBi + nhuCau.
+- Máy chat: HOPDONG_KH 171/171 · NHUCAU1 146/146 · GIOITHIEU1 50/50 · KH1 157/157 (DONGY1, THONGBAO1 cần xlsx — cổng GitHub chạy).
+
