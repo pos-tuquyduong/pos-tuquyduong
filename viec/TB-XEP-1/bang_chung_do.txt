@@ -18,8 +18,16 @@ Cách chạy: chép client/src, server/, kiem_tra_truoc_khi_giao.js, cong_cu/ c�
   ✗ G1 Layout: hết dải đơn App … gắn <DaiMang /> một lần
   ✗ G11 route GET /giao-hang/trang-thai: có authenticate, CHỈ ĐỌC kho (SELECT pos_giao_chuyen) …
 
-SỐ CA thu_TBXEP1: 73
-(trên code ĐÃ VÁ, HEAD: 73 đạt · 0 hỏng)
+SỐ CA thu_TBXEP1: 77
+(trên code ĐÃ VÁ, HEAD: 77 đạt · 0 hỏng; số ca 73 ở dòng đầu là bản chạy trên gốc lúc đầu — sau soát vòng 1 thêm 4 ca B12 · C10 · D10 · G12b)
+
+── Vòng sửa 1 (sau soát độc lập vòng 1) — bốn ca thêm, chạy trên code TRƯỚC khi sửa (cây 724c02b7) → ĐỎ đúng bốn ca, xanh sau sửa ──
+  Lệnh: node cong_cu/thu_TBXEP1.js --goc <cây 724c02b7>  → 73 đạt · 4 hỏng:
+  ✗ B12 bấm thẻ (moThe): thẻ có `toi` → gọi navigate đúng đường dẫn VÀ thẻ mất …   (hàm moThe chưa có)
+  ✗ C10 dangKyDai (việc DaiTren làm trong useEffect): đăng ký vào kho; hàm trả về GỠ đúng dải đó …   (hàm dangKyDai chưa có)
+  ✗ D10 tải lại trang (bộ đếm id về 0, sổ nạp lại mang id cũ) rồi ghi thêm → MỌI id dòng sổ khác nhau (key React không trùng)   (lỗi THẬT: id trùng sau tải lại)
+  ✗ G12b ThongBao.jsx nối đúng hàm đã thử …
+  Sau sửa (HEAD): 77 đạt · 0 hỏng. (Lần viết đầu ca D10 dùng id 900001 — xanh oan trên bản chưa sửa vì bộ đếm không bao giờ tới đó; đã viết lại cho sổ mang ĐÚNG những id bộ đếm sẽ cấp lại, K3.)
 
 ── cong_cu/thu_BAO1a.js (bài CŨ sửa theo hành vi chủ quán duyệt — luật §6.8: bài sửa THƯỜNG, không phải "Bài thử cũ sửa") ──
   1) Bản GỐC của bài chạy trên code MỚI (luật §6.9): 101 đạt · 9 hỏng — A2 A5 A6 A7 A9 A11 A12 A13 B7 đỏ
@@ -33,6 +41,6 @@ SỐ CA thu_BAO1a: 110
      trên code đã vá: 68 đạt · 0 hỏng.
 SỐ CA thu_GIAODIEN1: 68
 
-── Đột biến (viec/TB-XEP-1/dot_bien.py): 45 đột biến, ĐỐI CHỨNG xanh, BẮT 45 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
+── Đột biến (viec/TB-XEP-1/dot_bien.py): 55 đột biến (45 ban đầu + 10 sau soát vòng 1), ĐỐI CHỨNG xanh, BẮT 55 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
   (Lần chạy đầu 43/45: hai đột biến SỐNG — BV-the-chat-them-khi-trung (ca B10 chỉ đếm ở mốc 10 000 ms nên không thấy thẻ đôi) và BV-dai-mat-mang-khong-dang-ky
    (G6 chỉ dò có chữ datMang( ở đâu đó) — đã siết B10 (ca ngay sau lần nhắc lại + 10 000 + 13 000 ms) và G6 (datMang(…, true) NGAY SAU câu kiểm MAT_KET_NOI); chạy lại → bắt cả hai.)
