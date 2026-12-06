@@ -363,3 +363,32 @@ SOÁT LẦN CUỐI: chat soát thay
 - Kho: quản lý tự chép vị từ `ai_duyet !== 'chu'` (tương đương `tinh.duocDuyet` vì máy chủ chuẩn hoá); gọn hơn là máy chủ trả sẵn cờ duyệt được. Quản lý bị chặn không thấy dòng "chờ chủ quán duyệt" ở XemPhieu.
 - Hộp `LIMIT 50` theo giờ xử lý: ngày quá 50 yêu cầu thì lệnh lỗi cũ bị đẩy khỏi hộp.
 
+## Soát bảo mật
+Lần 1 (/soat-bao-mat, subagent độc lập, HEAD c4d5a3aa, 06.12.2026). Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc).
+Báo cáo nguyên văn:
+```
+Kết quả soát bảo mật nhánh viec/VIEC-DUYET-1 (mốc 7756ea42^..HEAD, gồm server và client/src): **Không tìm thấy lỗ hổng** đủ độ tin cậy (từ 8/10 trở lên) để báo.
+
+Những chỗ đã đọc và lý do chúng không phải lỗ hổng:
+
+- **Mã gift đầy đủ chỉ ra ở trạm in.**
+  - Mã đầy đủ chỉ ra ở `hangDoiIn.duLieuGift`, qua `G.theChoTram`, trong `tramNhan`. Đường đó chỉ gọi được qua `POST /api/pos/in/may/nhan`, có `xacThucTram` (khoá trạm, đếm số lần sai) ở `server/routes/in.js:45-60`.
+  - Danh sách lệnh, tóm tắt, in tay đều lọc bỏ lệnh gift bằng `KHONG_GIFT` (`hangDoiIn.js`). `inLaiLenh` trả 409 `CAN_XIN_LAI` với lệnh gift. `quayGuiIn` chỉ nhận loại trong `LOAI`, không có `gift` (`hangDoiIn.js:61`).
+  - Yêu cầu xin in, sổ in, `kemSoIn`, `/hop`, `/tom-tat`, `/so-in` chỉ mang `ma_cuoi` (4 ký tự cuối). Dữ liệu trả qua `/gift-card/khach` và `/don` vẫn là mã che (`choQuay`).
+- **Phân quyền duyệt.**
+  - `POST /viec/yeu-cau/:id/duyet` cần vai trò owner hoặc manager (`QUAN_LY`). `kiemDuyet` xét: không tự duyệt yêu cầu của mình (`TU_DUYET`), quyền theo Cài đặt việc, hết hạn, đã xử lý. Sau đó mới xác nhận: chủ quán bằng `kiemPinChuQuan` (có bộ đếm khoá), quản lý bằng `soMatKhauNhanVien(req.user.id, …)` (có giới hạn số lần sai).
+  - Hàm `duyet` kiểm lại trong giao dịch. Câu chốt có điều kiện `trang_thai='cho' AND het_han > ? AND nguoi_xin <> ?` (`server/viec/duLieu.js`, hàm `chot`).
+  - `ghiLanIn` vẫn giữ luật thẻ: chưa nhập, chưa huỷ, còn hạn, và `order_id` lấy từ chính thẻ (không lấy từ thân yêu cầu).
+  - Nhánh `chuQuanPin: true` cho quản lý là thiết kế của tính năng: quản lý đã qua mật khẩu.
+- **Cài đặt việc.** `PUT /viec/cai-dat` cần `checkRole('owner')` + PIN và luôn kiểm PIN ở máy chủ. Bảng `pos_viec_cai_dat` nằm riêng, không đi qua `PUT /settings`. Hai bảng mới nằm trong `BANG_KHONG_KHOI_PHUC`, nên file sao lưu cũ không vượt được PIN và không làm sống lại yêu cầu đang chờ.
+- **Phiếu kho.** `theoCaiDatViec` gắn cho cả `/phieu/:id/duyet` lẫn `/tu-choi` (`server/kho/duong.js`). Chỉ hai route này gọi `duyetPhieu` / `tuChoiPhieu` (đã grep).
+- **In thẳng của chủ quán.** `POST /gift-card/in` vẫn phải owner + PIN. `ghiInThang` chỉ chạy khi có PIN.
+- **Tiêm SQL.** Mọi câu đều tham số hoá. Các mảnh SQL ghép vào (`dat`, `KHONG_GIFT`, `TT`, `G.sqlTrangThai`) là hằng số. `ids` trong `choThe` lấy từ dữ liệu máy chủ.
+- **XSS.** Client là React, phần diff không có `dangerouslySetInnerHTML`. Tờ gift ở `VeTrang` dùng `toGiftCard` sẵn có, chỉ với dữ liệu từ máy chủ (mã thẻ, `store_name` do quản trị đặt).
+
+Điểm thuộc thiết kế, không phải lỗ hổng: nhân viên xin in được thẻ bất kỳ theo id, và tờ in ra ở máy in quầy. Mỗi lần in vẫn cần quản lý hoặc chủ quán duyệt, có mật khẩu hoặc PIN, và hộp duyệt hiện 4 số cuối mã, SĐT khách, lý do, người xin.
+
+CHƯA KIỂM: không chạy thử, chỉ đọc code. Chưa đọc nội dung `toGiftCard` (`client/src/components/phieuGiftCard`, code có sẵn từ trước).
+```
+SOÁT BẢO MẬT: ĐẠT
+
