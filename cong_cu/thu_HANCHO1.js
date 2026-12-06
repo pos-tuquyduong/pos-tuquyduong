@@ -78,8 +78,32 @@ async function main() {
   G.luat = () => undefined;
   if (!k3.kq) { ra(`${C.do}✗ không khởi động được kho thử — dừng${C.het}`); process.exit(1); }
 
-  muc('[S1–S5] Câu đọc / ghi / giao dịch treo');
   const datLai = (luat) => { G.luat = luat; G.gui = []; };
+  const viecGd = async (khoa, cuoi) => {   // đúng khuôn route: run…, commit; lỗi → rollback rồi ném
+    const tx = await db.beginTransaction();
+    try {
+      await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [khoa + '_1', 'a', '2026-12-06T10:00:00']);
+      await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [khoa + '_2', 'b', '2026-12-06T10:00:00']);
+      if (cuoi) await cuoi(tx);
+      await tx.commit();
+    } catch (e) { await tx.rollback(); throw e; }
+  };
+  const coDong = async (mau) => (await db.query('SELECT COUNT(*) AS n FROM pos_settings WHERE key LIKE ?', [mau]))[0].n;
+  muc('[K1, K2, K5, K6] Luồng hợp lệ dài phải KHÔNG bị chặn (hạn theo TỪNG câu, không theo cả việc)');
+  datLai((sql) => (/thu_hc1_k1/.test(sql) ? Math.round(0.6 * HAN.DOC_MS) : undefined));
+  const k1 = await doi((async () => { for (let i = 0; i < 6; i++) await db.query(`SELECT 'thu_hc1_k1' AS x, ${i} AS i`); return true; })(), 8000);
+  k('K1 sao lưu theo trang: 6 câu đọc liên tiếp, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → xong, mỗi câu gửi 1 lần', !!k1.kq && soGui(/thu_hc1_k1/) === 6, `${mo(k1)} · ${soGui(/thu_hc1_k1/)}`);
+  datLai((sql, kieu) => (kieu === 'tx' ? Math.round(0.6 * HAN.GHI_MS) : undefined));
+  const k2 = await doi((async () => { const tx = await db.beginTransaction(); try { for (let i = 0; i < 4; i++) await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [`thu_hc1_k2_${i}`, 'v', '2026-12-06T10:00:00']); await tx.commit(); } catch (e) { await tx.rollback(); throw e; } return true; })(), 8000);
+  datLai(() => undefined);
+  k('K2 khôi phục: giao dịch 4 câu ghi, mỗi câu chậm 0,6 × hạn ghi (cả giao dịch > hạn ghi) → commit được, đủ 4 dòng', !!k2.kq && (await coDong('thu_hc1_k2%')) === 4, mo(k2));
+  const anh = 'data:image/png;base64,' + crypto.randomBytes(200 * 1024).toString('base64');
+  const k5 = await doi((async () => { await db.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', ['thu_hc1_k5', anh, '2026-12-06T10:00:00']); return db.queryOne("SELECT value FROM pos_settings WHERE key = 'thu_hc1_k5'"); })());
+  k('K5 ảnh 200 KB (ảnh món / ảnh App) ghi rồi đọc lại đủ', k5.kq?.value === anh, mo(k5));
+  const k6 = await doi(Promise.all([viecGd('thu_hc1_k6a'), viecGd('thu_hc1_k6b')]), 6000);
+  k('K6 hai giao dịch cùng lúc (hai quầy cùng bấm), không câu nào chậm → cả hai ghi đủ', !!k6.kq && (await coDong('thu_hc1_k6%')) === 4, mo(k6));
+
+  muc('[S1–S5] Câu đọc / ghi / giao dịch treo');
   datLai((sql) => (/thu_hc1_s1/.test(sql) ? 'treo' : undefined));
   const s1 = await doi(db.query("SELECT value FROM pos_settings WHERE key = 'thu_hc1_s1'"));
   k('S1 câu ĐỌC treo → 503 KHO_QUA_HAN, lời "Kho dữ liệu trả lời quá lâu", trong ≤ hạn cả câu + 0,4 s, đọc lại (≥ 2 lần gửi)',
@@ -93,16 +117,6 @@ async function main() {
   k('S2b câu GHI đi qua query() treo → KHO_MAT_KET_NOI lời "chưa biết đã ghi" (không phải KHO_QUA_HAN), gửi 1 lần',
     s2b.loi?.code === 'KHO_MAT_KET_NOI' && s2b.loi.message === LOI_GHI && soGui(/thu_hc1_s2b/) === 1, `${mo(s2b)} · ${soGui(/thu_hc1_s2b/)} lần gửi`);
 
-  const viecGd = async (khoa, cuoi) => {   // đúng khuôn route: run…, commit; lỗi → rollback rồi ném
-    const tx = await db.beginTransaction();
-    try {
-      await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [khoa + '_1', 'a', '2026-12-06T10:00:00']);
-      await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [khoa + '_2', 'b', '2026-12-06T10:00:00']);
-      if (cuoi) await cuoi(tx);
-      await tx.commit();
-    } catch (e) { await tx.rollback(); throw e; }
-  };
-  const coDong = async (mau) => (await db.query('SELECT COUNT(*) AS n FROM pos_settings WHERE key LIKE ?', [mau]))[0].n;
   datLai((sql, kieu) => (kieu === 'tx' && G.gui.filter((x) => x.kieu === 'tx').length === 2 ? 'treo' : undefined));   // câu thứ 2 của giao dịch treo
   const s3 = await doi(viecGd('thu_hc1_s3'));
   k('S3 câu thứ 2 trong giao dịch treo → route trả lỗi KHO_MAT_KET_NOI "chưa biết đã ghi" (rollback không treo theo), ≤ hạn ghi + 0,6 s',
@@ -117,20 +131,6 @@ async function main() {
   k('S4 commit treo → KHO_MAT_KET_NOI "chưa biết đã ghi", ≤ hạn ghi + 0,6 s, commit gửi ĐÚNG 1 lần', s4.loi?.code === 'KHO_MAT_KET_NOI' && s4.loi.message === LOI_GHI
     && s4.ms <= HAN.GHI_MS + 600 && soGui(/^COMMIT$/, 'commit') === 1, `${mo(s4)} · commit ${soGui(/^COMMIT$/, 'commit')} lần`);
   datLai(() => undefined);
-
-  muc('[K1, K2, K5, K6] Luồng hợp lệ dài phải KHÔNG bị chặn (hạn theo TỪNG câu, không theo cả việc)');
-  datLai((sql) => (/thu_hc1_k1/.test(sql) ? Math.round(0.6 * HAN.DOC_MS) : undefined));
-  const k1 = await doi((async () => { for (let i = 0; i < 6; i++) await db.query(`SELECT 'thu_hc1_k1' AS x, ${i} AS i`); return true; })(), 8000);
-  k('K1 sao lưu theo trang: 6 câu đọc liên tiếp, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → xong, mỗi câu gửi 1 lần', !!k1.kq && soGui(/thu_hc1_k1/) === 6, `${mo(k1)} · ${soGui(/thu_hc1_k1/)}`);
-  datLai((sql, kieu) => (kieu === 'tx' ? Math.round(0.6 * HAN.GHI_MS) : undefined));
-  const k2 = await doi((async () => { const tx = await db.beginTransaction(); try { for (let i = 0; i < 4; i++) await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [`thu_hc1_k2_${i}`, 'v', '2026-12-06T10:00:00']); await tx.commit(); } catch (e) { await tx.rollback(); throw e; } return true; })(), 8000);
-  datLai(() => undefined);
-  k('K2 khôi phục: giao dịch 4 câu ghi, mỗi câu chậm 0,6 × hạn ghi (cả giao dịch > hạn ghi) → commit được, đủ 4 dòng', !!k2.kq && (await coDong('thu_hc1_k2%')) === 4, mo(k2));
-  const anh = 'data:image/png;base64,' + crypto.randomBytes(200 * 1024).toString('base64');
-  const k5 = await doi((async () => { await db.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', ['thu_hc1_k5', anh, '2026-12-06T10:00:00']); return db.queryOne("SELECT value FROM pos_settings WHERE key = 'thu_hc1_k5'"); })());
-  k('K5 ảnh 200 KB (ảnh món / ảnh App) ghi rồi đọc lại đủ', k5.kq?.value === anh, mo(k5));
-  const k6 = await doi(Promise.all([viecGd('thu_hc1_k6a'), viecGd('thu_hc1_k6b')]), 6000);
-  k('K6 hai giao dịch cùng lúc (hai quầy cùng bấm), không câu nào chậm → cả hai ghi đủ', !!k6.kq && (await coDong('thu_hc1_k6%')) === 4, mo(k6));
 
   muc('[S9] Tầng 2: fetch riêng của client Turso huỷ THẬT yêu cầu HTTP treo');
   let soDong = 0;
@@ -254,26 +254,27 @@ async function main() {
 
   muc('[M1–M4] Màn: máy chủ treo → "Máy chủ chậm — bấm Thử lại", bấm lại gọi lại (không quay mãi)');
   const M = khungManHinh();
-  const thuMan = async (ten, rel, props, duong, phu) => {
+  const thuMan = async (ten, rel, props, duong, moTruoc) => {
     soYc = {};
     const Goc = await M.nap(rel, props);
     const man = M.dung(Goc);
+    if (moTruoc) { await man.doi(() => !!man.nut(moTruoc), 1000); man.nut(moTruoc)?.props.onClick(M.ev()); }
     const hien = await man.doi(() => /Máy chủ chậm/.test(man.toan()) && !!man.nut('Thử lại'), 2500);
     k(`${ten} sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"`, hien && !/Đang tải/.test(man.toan()), man.toan().slice(0, 160));
     if (!hien) return;
     const truoc = soYc[duong] || 0;
     man.nut('Thử lại').props.onClick(M.ev());
     const goiLai = await man.doi(() => (soYc[duong] || 0) > truoc, 1500);
-    k(`${ten} bấm "Thử lại" → gửi lại ${duong}${phu ? ' ' + phu : ''}`, goiLai, `${truoc} → ${soYc[duong] || 0}`);
+    k(`${ten} bấm "Thử lại" → gửi lại ${duong}`, goiLai, `${truoc} → ${soYc[duong] || 0}`);
   };
   const treoHet = (u, o) => fetchGoc(`http://127.0.0.1:${congQ}/treo`, o);
   globalThis.fetch = (u, o) => { soYc[String(u).split('?')[0]] = (soYc[String(u).split('?')[0]] || 0) + 1; return treoHet(u, o); };
   await thuMan('M1 CapHang (nhật ký hạng)', ['components', 'CapHang.jsx'], { sdt: '0901000001', coQuyen: false }, '/api/pos/membership/nhat-ky/0901000001');
-  await thuMan('M2 DoiQua (kho quà)', ['components', 'DoiQua.jsx'], { sdt: '0901000001' }, '/api/pos/loyalty/qua/0901000001');
+  await thuMan('M2 DoiQua (kho quà)', ['components', 'DoiQua.jsx'], { sdt: '0901000001' }, '/api/pos/loyalty/qua/0901000001', '🎫 Đổi quà');
   await thuMan('M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm)', ['pages', 'InvoiceSettings.jsx'], {}, '/api/pos/settings');
   const src = (rel) => fs.readFileSync(path.join(SRC, ...rel), 'utf8');
   k('M4 Settings.jsx: danh sách SP tải lỗi → <ThuLai …onThuLai={taiSP}> ở CẢ HAI chỗ "Đang tải SP" (gói 889 · flash 1635)',
-    (src(['pages', 'Settings.jsx']).match(/loiSP \? <ThuLai loi=\{loiSP\} onThuLai=\{taiSP\} \/>/g) || []).length === 2 && !/\.catch\(\(e\) => baoLoiTu\('tải danh sách sản phẩm cho gói'/.test(src(['pages', 'Settings.jsx'])));
+    (src(['pages', 'Settings.jsx']).match(/loiSP \? <ThuLai loi=\{loiSP\} onThuLai=\{taiSP\} \/>/g) || []).length === 2 && /\.catch\(\(e\) => \{ setLoiSP\(e\); throw e; \}\)/.test(src(['pages', 'Settings.jsx'])));
   k('M4 Kho/XemPhieu.jsx: ảnh hoá đơn tải lỗi → <ThuLai> thay "Đang tải ảnh…" (không còn .catch(() => {}) nuốt lỗi ảnh)',
     /hongAnh\[a\.id\] \? <ThuLai/.test(src(['pages', 'Kho', 'XemPhieu.jsx'])) && !/anh\/\$\{a\.id\}`\)\.then\([^\n]*\.catch\(\(\) => \{\}\)/.test(src(['pages', 'Kho', 'XemPhieu.jsx'])));
 
