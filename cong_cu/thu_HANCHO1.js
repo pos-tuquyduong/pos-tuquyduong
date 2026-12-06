@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HAN-CHO-1 — không lời gọi nào chờ mãi: máy chủ → kho (database.js) và quầy → máy chủ (utils/api.js), màn không quay mãi.
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S9, S9b, R1, R2, Q1–Q4, T1, M1–M5).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S9, S9b, S9c, R1, R2, Q1–Q4, KQ7, T1, M1–M5, M4b, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
  *
  *  Khuôn thu_DOISOATNHANH.js + thu_GIAO3.js: database.js + libsql THẬT trên kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc để mỗi
  *  client (cả client thay mới) đi qua luật thử: 'treo' = không bao giờ trả lời. "Đồng hồ giả" = rút hạn: HAN_KHO ÷20 (database.js xuất ra),
@@ -56,6 +56,7 @@ const bocTx = (tx) => {
     close: () => { dong = true; tx.close(); cho.splice(0).forEach((loi) => loi(new Error('giao dịch đã đóng'))); }, get closed() { return dong || tx.closed; } };
 };
 require.cache[duongLib].exports = { ...lib, createClient: (c) => {
+  G.cauHinh = c;
   const k = lib.createClient(c);
   const ex = k.execute.bind(k), tr = k.transaction.bind(k);
   k.execute = (cau) => theoLuat(String(cau.sql || cau), 'ex', () => ex(cau));
@@ -125,6 +126,12 @@ async function main() {
   const s1 = await doi(db.query("SELECT value FROM pos_settings WHERE key = 'thu_hc1_s1'"));
   k('S1 câu ĐỌC treo → 503 KHO_QUA_HAN, lời "Kho dữ liệu trả lời quá lâu", trong ≤ hạn cả câu + 0,4 s, đọc lại (≥ 2 lần gửi)',
     s1.loi?.code === 'KHO_QUA_HAN' && s1.loi.status === 503 && s1.loi.message === LOI_CHAM && s1.ms <= HAN.DOC_TONG_MS + 400 && soGui(/thu_hc1_s1/) >= 2, `${mo(s1)} · ${soGui(/thu_hc1_s1/)} lần gửi`);
+  datLai((sql) => (/thu_hc1_s1c/.test(sql) ? 'treo' : undefined));
+  globalThis.setTimeout = (fn, ms, ...a) => setTimeoutGoc(fn, ms === (db.CHO_DOC_MS || [])[0] ? ms + 400 : ms, ...a);   // đồng hồ trễ: chờ đọc lại xong thì đã quá mốc
+  const s1c = await doi(db.query("SELECT value FROM pos_settings WHERE key = 'thu_hc1_s1c'"));
+  globalThis.setTimeout = setTimeoutGoc;
+  k('S1c hết mốc TRƯỚC lần đọc lại (đồng hồ trễ) → vẫn 503 KHO_QUA_HAN lời "quá lâu" (không lỗi thô → 500)',
+    s1c.loi?.code === 'KHO_QUA_HAN' && s1c.loi.status === 503 && s1c.loi.message === LOI_CHAM, mo(s1c));
   datLai((sql) => (/thu_hc1_s2/.test(sql) ? 'treo' : undefined));
   const s2 = await doi(db.run("UPDATE pos_settings SET value = 'x' WHERE key = 'thu_hc1_s2'"));
   k('S2 run() GHI treo → 503 KHO_MAT_KET_NOI lời "chưa biết đã ghi", ≤ hạn ghi + 0,4 s, gửi ĐÚNG 1 lần (không tự gửi lại — K7)',
@@ -165,6 +172,8 @@ async function main() {
   k('S9b fetchKho: máy chủ trả dòng đầu rồi treo giữa THÂN → vẫn ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s (hạn phủ cả lúc đọc thân)',
     !!s9b.loi && s9b.ms <= HAN.GHI_MS + HAN.HTTP_THEM_MS + 500, typeof db.fetchKho !== 'function' ? 'chưa có fetchKho' : mo(s9b));
   svThan.close();
+  k('S9c client Turso THẬT (initDatabase) dùng fetchKho — không phải fetch mặc định không hạn', !!G.cauHinh && typeof db.fetchKho === 'function' && G.cauHinh.fetch === db.fetchKho,
+    G.cauHinh ? 'fetch: ' + (G.cauHinh.fetch ? G.cauHinh.fetch.name || 'hàm khác' : 'không có') : 'chưa tạo client');
 
   muc('[R1 · S8] Route thật: GET /api/pos/settings/:key kho treo → 503 KHO_QUA_HAN; [CHAM]');
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -202,7 +211,7 @@ async function main() {
   sv.close();
 
   // ═══ PHÍA QUẦY ═══
-  globalThis.setTimeout = (fn, ms, ...a) => setTimeoutGoc(fn, ms >= 15000 ? ms / 100 : ms, ...a);   // 20 s → 200 ms · 60 s → 600 ms · 5 phút → 3 s
+  globalThis.setTimeout = (fn, ms, ...a) => setTimeoutGoc(fn, ms >= 1000 ? ms / 100 : ms, ...a);   // MỌI hẹn giờ ≥ 1 s rút ĐỀU ÷100 (không đảo thứ tự hai hạn chồng nhau — soát vòng 1): 20 s → 200 ms · 10 s → 100 ms · 60 s → 600 ms · 5 phút → 3 s
   let soYc = {};
   const svQ = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
@@ -213,6 +222,7 @@ async function main() {
     if (u.pathname.endsWith('/treo')) return;
     if (u.pathname.endsWith('/treo-than')) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.write('{"a":'); return; }
     if (u.pathname.endsWith('/loi400')) return tra(400, { error: 'sai', code: 'SAI' });
+    if (u.pathname.endsWith('/cham503')) return tra(503, { error: LOI_CHAM, code: 'KHO_QUA_HAN' });   // máy chủ cắt câu kho ở 18 s, TRƯỚC hạn 20 s của quầy
     return tra(200, { success: true, data: [] });
   });
   await new Promise((ok) => svQ.listen(0, '127.0.0.1', ok));
@@ -271,8 +281,12 @@ async function main() {
     const huy = new AbortController();
     setTimeoutGoc(() => huy.abort(), 50);
     const kq6 = await doi(A.fetchCoHan('/api/pos/treo', { signal: huy.signal }), 2500);
-    k('KQ6 tín hiệu RIÊNG của nơi gọi (InvoiceSettings loadAll) vẫn huỷ được → AbortError giữ tên (nơi gọi nhận ra)', kq6.loi?.name === 'AbortError' && kq6.ms < 190, mo(kq6) + ' ' + kq6.loi?.name);
-  } else k('KQ4–KQ6 fetchCoHan', false, 'chưa có fetchCoHan');
+    k('KQ6 tín hiệu RIÊNG của nơi gọi (layByte) vẫn huỷ được → AbortError giữ tên (nơi gọi nhận ra)', kq6.loi?.name === 'AbortError' && kq6.ms < 190, mo(kq6) + ' ' + kq6.loi?.name);
+    const fd = new FormData();
+    fd.append('file', new Blob(['x']), 'sao_luu.json');
+    const kq7 = await doi(A.fetchCoHan('/api/pos/backup/restore?ms=400', { method: 'POST', body: fd }).then((r) => r.json()));
+    k('KQ7 fetchCoHan gửi tệp (FormData — xem trước / khôi phục) 400 ms > hạn mặc định → vẫn xong (cùng luật thân tệp với api.request)', kq7.kq?.success === true, mo(kq7));
+  } else k('KQ4–KQ7 fetchCoHan', false, 'chưa có fetchCoHan');
 
   muc('[T1] Thu tiền: quá hạn = "chưa biết đã ghi" (không để nhân viên bấm thu lần hai)');
   const T = await napMo(path.join(SRC, 'pages', 'BanHang', 'tinh.js'));
@@ -297,16 +311,21 @@ async function main() {
     const goiLai = await man.doi(() => (soYc[duong] || 0) > truoc, 1500);
     k(`${ten} bấm "Thử lại" → gửi lại ${duong}`, goiLai, `${truoc} → ${soYc[duong] || 0}`);
   };
-  const treoHet = (u, o) => fetchGoc(`http://127.0.0.1:${congQ}/treo`, o);
-  globalThis.fetch = (u, o) => { soYc[String(u).split('?')[0]] = (soYc[String(u).split('?')[0]] || 0) + 1; return treoHet(u, o); };
-  await thuMan('M1 CapHang (nhật ký hạng)', ['components', 'CapHang.jsx'], { sdt: '0901000001', coQuyen: false }, '/api/pos/membership/nhat-ky/0901000001');
-  await thuMan('M2 DoiQua (kho quà)', ['components', 'DoiQua.jsx'], { sdt: '0901000001' }, '/api/pos/loyalty/qua/0901000001', '🎫 Đổi quà');
-  await thuMan('M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm)', ['pages', 'InvoiceSettings.jsx'], {}, '/api/pos/settings');
-  await thuMan('M5 Kho/XemPhieu ảnh hoá đơn (trước: nuốt lỗi, "Đang tải ảnh…" mãi)', ['pages', 'Kho', 'XemPhieu.jsx'],
-    { p: { id: 1 }, anh: [{ id: 7 }], duocGan: false, daDoi() {} }, '/api/pos/kho/phieu/1/anh/7', undefined, 'AnhHoaDon');
+  for (const [kieu, dich] of [['', 'treo'], [' · máy chủ trả 503 KHO_QUA_HAN', 'cham503']]) {   // quầy tự hết hạn · máy chủ hết hạn trước quầy
+    globalThis.fetch = (u, o) => { soYc[String(u).split('?')[0]] = (soYc[String(u).split('?')[0]] || 0) + 1; return fetchGoc(`http://127.0.0.1:${congQ}/${dich}`, o); };
+    await thuMan('M1 CapHang (nhật ký hạng)' + kieu, ['components', 'CapHang.jsx'], { sdt: '0901000001', coQuyen: false }, '/api/pos/membership/nhat-ky/0901000001');
+    await thuMan('M2 DoiQua (kho quà)' + kieu, ['components', 'DoiQua.jsx'], { sdt: '0901000001' }, '/api/pos/loyalty/qua/0901000001', '🎫 Đổi quà');
+    await thuMan('M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm)' + kieu, ['pages', 'InvoiceSettings.jsx'], {}, '/api/pos/settings');
+    await thuMan('M5 Kho/XemPhieu ảnh hoá đơn (trước: nuốt lỗi, "Đang tải ảnh…" mãi)' + kieu, ['pages', 'Kho', 'XemPhieu.jsx'],
+      { p: { id: 1 }, anh: [{ id: 7 }], duocGan: false, daDoi() {} }, '/api/pos/kho/phieu/1/anh/7', undefined, 'AnhHoaDon');
+  }
   const src = (rel) => fs.readFileSync(path.join(SRC, ...rel), 'utf8');
   k('M4 Settings.jsx: danh sách SP tải lỗi → <ThuLai …onThuLai={taiSP}> ở CẢ HAI chỗ "Đang tải SP" (gói 889 · flash 1635)',
     (src(['pages', 'Settings.jsx']).match(/loiSP \? <ThuLai loi=\{loiSP\} onThuLai=\{taiSP\} \/>/g) || []).length === 2 && /\.catch\(\(e\) => \{ setLoiSP\(e\); throw e; \}\)/.test(src(['pages', 'Settings.jsx'])));
+  k('M4b Settings.jsx: máy chủ trả {error, code} (503 KHO_QUA_HAN — pkgApi không ném khi !ok) → taiSP coi là LỖI, không lặng im giữ "Đang tải SP"',
+    /pkgApi\('GET', '\/api\/pos\/products\?with_stock=true'\)\s*\.then\(\(data\) => \{ if \(!Array\.isArray\(data\)\) throw /.test(src(['pages', 'Settings.jsx'])));
+  k('K7 khôi phục + xem trước khôi phục (quầy) dùng hạn sao lưu, không 20 s mặc định (khôi phục = một giao dịch, mỗi dòng một câu — khoiPhuc.js)',
+    ['preview-restore', 'restore'].every((d) => new RegExp(`fetchCoHan\\('/api/pos/backup/${d}', \\{[\\s\\S]{0,200}?\\}, HAN_QUAY\\.SAO_LUU_MS\\)`).test(src(['pages', 'Settings.jsx']))));
 
   globalThis.fetch = fetchGoc;
   svQ.close();
