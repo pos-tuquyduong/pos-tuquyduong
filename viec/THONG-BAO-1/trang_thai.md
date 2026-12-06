@@ -596,3 +596,9 @@ HEAD ĐÃ KIỂM: 05578c17
 - `thu_NHUCAU1.js` (đã gộp) SẬP sau ghép vì bài đó giả `utils/api` không có `thongBaoKhachApi` (AppKhachHang.jsx nay nhập ThongBaoKhach). Không sửa bài cũ (A11): ThongBaoKhach.jsx
   gọi `api.get('/kh/thong-bao')` (đúng đường cũ), bỏ `thongBaoKhachApi` khỏi utils/api.js (không còn chỗ dùng). NHUCAU1 146/146, HOPDONG_KH 167/167.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 4c2a0f5d không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 7a353330
