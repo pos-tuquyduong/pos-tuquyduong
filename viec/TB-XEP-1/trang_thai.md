@@ -212,3 +212,9 @@ Chủ quán xem ảnh thật 5 cách (anh_q3/, trang https://claude.ai/artifact/
   + "+2"; màn khác vẫn thẻ góc; viên đơn App không tự ẩn sau 8 s (ca ngay trước / sau), ship ẩn; đột biến (viên ẩn cả đơn App; Bán hàng vẫn vẽ thẻ góc) BẮT.
 → `/lam-viec TB-XEP-1 tiep`.
 
+## Cổng PR — sau Q3=c (vòng sửa)
+✓ CỔNG CHẠY ĐẠT (`node tu_chay/cong.js chay . bb4e4081^ HEAD viec/TB-XEP-1`, chạy ở HEAD c918e436, cây sạch). Cổng ở mục "## Cổng PR" phía trên là lần chạy cũ (41442299), thay bằng lần này.
+Bước tiếp: chủ quán thử tay A7 (viên đỏ ở Bán hàng điện thoại / máy tính) rồi Merge.
+
+HEAD ĐÃ KIỂM: c918e436
+
