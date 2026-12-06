@@ -102,8 +102,8 @@ async function phanThuan() {
   const tatCa = quyen('view_reports', 'manage_users', 'approve_refund', 'view_customer_balance');
   const menu = (q) => (M.dungMenu ? M.dungMenu(q) : { mayTinh: [], dienThoai: [] });
   k('B0 nạp được QuanLy/menu.js', !M.loiNap, M.loiNap || '');
-  thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn hàng · Đơn App · Khách hàng · Kho · Quản lý ("Đơn App" ngay dưới "Đơn hàng")', () =>
-    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Khách hàng', 'Kho', 'Quản lý']));
+  thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn hàng · Đơn App · Việc · Khách hàng · Kho · Quản lý ("Đơn App" ngay dưới "Đơn hàng"; VIEC-DUYET-1 thêm "Việc")', () =>
+    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
   thu('B2 "Đơn App" đường dẫn /don-app, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5)', () =>
     menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn App')?.to === '/don-app' && ten(menu(quyen()).mayTinh).includes('Đơn App'));
   thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); "Đơn App" vào bảng Thêm (danh sách THEM_DIEN_THOAI)', () =>
