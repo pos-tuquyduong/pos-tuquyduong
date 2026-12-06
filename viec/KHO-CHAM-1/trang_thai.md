@@ -45,7 +45,7 @@ Phép đo (máy này Node v22.23.5; script nháp, không trong kho):
   → việc riêng sau, khi có số đo.
 - **Hạn đọc 9 s (phiếu "vd 12 s"):** phiếu đòi "đọc lại 1 lần" và "dưới 20 s của quầy": 2 × 12 + 0,2 = 24,2 s vượt; 2 × 9 + 0,2 = 18,2 s đạt. Ghi 15 s.
 
-## Chỗ vá → đột biến (`python3 viec/KHO-CHAM-1/dot_bien.py`, ĐỐI CHỨNG xanh: kc1 35/0 · kn1 102/0 · dsn 39/0)
+## Chỗ vá → đột biến (`python3 viec/KHO-CHAM-1/dot_bien.py`, ĐỐI CHỨNG xanh: kc1 37/0 · kn1 102/0 · dsn 39/0)
 | Chỗ vá | Đột biến | Ca bắt |
 |---|---|---|
 | database.js `taoKetNoi` — createClient nhận `fetch: fetchKho` | BV-fetch-kho, BV-tao-ket-noi-init | N2, N1 |
@@ -306,25 +306,30 @@ BÀI HỌC:
 
 ## Tin của chat bàn 47 (log Render 24 giờ) — đối chiếu
 Log Render khớp ĐÚNG nguyên nhân A1 đã đo (thân trả lời > 65.536 B qua shim isomorphic-fetch của @libsql/client 0.4 treo vô hạn):
-- store_logo ≤ 60 KB → base64 ~80 KB → thân > 64 KiB → treo (44 lần GET /settings/store_logo; trạm in treo ở duLieuVe).
+- store_logo ≤ 60 KB (settings.js:64 LOGO_TOI_DA_BYTE = 60 * 1024) → base64 ~80 KB → thân > 64 KiB → treo (44 lần GET /settings/store_logo; trạm in treo ở duLieuVe).
 - ảnh món 52–57 KB (base64 ~75 KB) treo; 13–15 KB (base64 ~20 KB) chạy — đúng hai phía ngưỡng 64 KiB.
-- "kho 1 câu / 3–405 ms · đang chờ 1 câu": câu đã gửi, thư viện nhận đủ dữ liệu nhưng không đọc xong thân (node.cjs:89 toWeb dừng ở 64 KiB).
+- Đọc dòng [CHAM]: "kho n câu / m ms" chỉ đếm câu ĐÃ XONG (database.js:1546-1549 doCau cộng `cau` / `khoMs` trong finally); "đang chờ k câu" là câu CHƯA
+  xong. Vậy "kho 1 câu / 3–405 ms · đang chờ 1 câu" = một câu KHÁC đã xong (vd câu tra người dùng của authenticate) + MỘT câu treo (câu đọc logo).
+  Câu treo: luồng trả lời dừng ở 64 KiB (node.cjs:97 gọi toWeb, định nghĩa ở :89), phần sau thư viện KHÔNG nhận. Trạm in "kho 12 câu · đang chờ 1 câu"
+  = 12 câu xong + câu settings của duLieuVe treo.
 Thêm ca (commit 0b11cf64):
-- N5 (câu a — đo ngưỡng bằng ca thử): thư viện MẶC ĐỊNH, 1 ô 60.000 B → ra; 50 dòng × 1.400 B (không ô nào lớn, thân > 64 KiB) → TREO.
+- N5 (câu a) — ĐỐI CHỨNG giả lập (chỉ đo thư viện mặc định, xanh cả gốc lẫn HEAD, không canh mã POS): 1 ô 60.000 B (thân ~60 KB) → ra;
+  50 dòng × 1.400 B (không ô nào lớn, thân ~72 KB) → TREO. N5 chỉ KẸP ngưỡng trong 60–72 KB; ngưỡng đúng 65.536 B đo bằng script nháp (mục "Nguyên nhân").
   → ngưỡng là CỠ THÂN TRẢ LỜI, không phải cỡ một ô. Đọc theo khúc từng ô KHÔNG phủ được câu hàng loạt (sao lưu SELECT *, báo cáo nhiều dòng) — cũng treo.
-- N6 (câu b): ĐÚNG câu settings của trạm in (hangDoiIn.js:117) với logo 80 KB base64 · BLOB 500 KB (nd_anh) · chữ 1 MB (nd_ban) qua client kho → đủ byte.
+- N6 (câu b): ĐÚNG câu settings của trạm in (hangDoiIn.js:117) với logo 80 KB base64 · BLOB 500 KB (nd_anh — nd/tinh.js:10 anh_toi_da_byte 512000) · chữ 1 MB (nd_ban) qua client kho → đủ byte.
   Trên code GỐC: "logo TREO · blob TREO · 1 MB TREO" (bang_chung_do.txt); trên bản vá: xanh.
 Bản vá của việc này sửa ở MỘT chỗ (database.js `taoKetNoi` → fetch của Node) nên phủ MỌI câu, mọi tệp: logo, trạm in, ảnh món, ảnh phiếu, âm thanh,
-nd_anh / nd_ban, sao lưu đêm — không phải sửa từng tệp. Render gói FREE: không liên quan lỗi treo (đã tái hiện cục bộ, không cần Render).
+nd_anh / nd_ban, sao lưu đêm — không phải sửa từng tệp. Render gói FREE: KHÔNG phải nguyên nhân của treo > 64 KiB (tái hiện cục bộ, không cần Render);
+chưa loại trừ được việc gói free ngủ khi rảnh góp vào các lời gọi CHẬM khác (lau_nhat_ms 8013 ở mục Nguyên nhân chưa biết câu nào).
 
-## Câu hỏi
-(Không dừng phần trong Phạm vi — bản vá gốc đã xong; các câu dưới là việc THÊM, chờ chat / chủ quán.)
+## Đề xuất cho chat (không chặn — việc THÊM ngoài Phạm vi; chat duyệt thì mở Phạm vi / mở phiếu mới)
+(Soát vòng 3: "## Câu hỏi" chỉ dành cho câu CHẶN — bản vá gốc đã xong, nên mục này không phải câu hỏi chặn.)
 1. Đọc theo khúc ≤ 32 KB cho mọi ô lớn + bỏ cột lớn khỏi câu hàng loạt (bàn 47 câu b) — ĐỀ XUẤT CỦA MÌNH: KHÔNG làm trong việc này.
    Lý do (đo được, N5 / N6): lỗi nằm ở đường truyền, không ở ô; fetch của Node đọc trả lời 400 KB trong 58 ms, 1 MB trong bài thử; đọc theo khúc chỉ là
-   đường vòng cho thư viện cũ, phải sửa ~8 tệp, vẫn sót câu hàng loạt nhiều dòng nhỏ. Nếu chủ quán vẫn muốn thêm lớp phòng (đọc khúc) thì mở Phạm vi:
+   đường vòng cho thư viện cũ, phải sửa 9 tệp (liệt kê dưới), vẫn sót câu hàng loạt nhiều dòng nhỏ. Nếu chủ quán vẫn muốn thêm lớp phòng (đọc khúc) thì mở Phạm vi:
    `server/utils/hangDoiIn.js` (duLieuVe dòng 117), `server/routes/settings.js` (GET store_logo), `server/routes/backup.js` (SELECT * từng bảng),
    `server/routes/am-thanh.js`, `server/nd/duLieu.js` + `server/nd/duong.js` (nd_anh, nd_ban); ảnh nhu cầu (NHU-CAU-1): grep `nhu_cau` trong server/
-   không thấy bảng / route ảnh riêng ở nhánh này (chỉ products.js:249, kh/index.js:60 — chữ) → chưa có tệp để nêu; trong Phạm vi sẵn:
+   không thấy bảng / route ảnh riêng ở nhánh này (grep ra: products.js:249, kh/index.js:60, utils/thongTinMon.js:4,9,10,45,49, nang_cap/005_thong_tin_mon.js:2,8 — đều là chữ / mảng nhãn) → chưa có tệp để nêu; trong Phạm vi sẵn:
    `server/database.js`, `server/routes/products.js`, `server/kho/anhPhieu.js`. Khi đó cần thêm ngân sách (vượt 150 dòng code).
 2. Trạm in (bàn 47 câu c) — `server/utils/hangDoiIn.js` NGOÀI Phạm vi. Mình đã đọc: dòng 143 chuyển lệnh sang 'dang_in' RỒI dòng 144 mới đọc `duLieuVe`.
    Sau bản vá, logo không còn treo, nhưng nếu kho mất kết nối đúng lúc đó (quá hạn đọc 9 s × 2 → 503) lệnh vẫn kẹt 'dang_in' tới 120 s rồi 'loi MAT_KET_NOI'.
@@ -336,3 +341,117 @@ nd_anh / nd_ban, sao lưu đêm — không phải sửa từng tệp. Render gó
 - `node cong_cu/thu_KHOCHAM1.js` → 37 đạt · 0 hỏng · tổng 37 ca; trên gốc 5 đạt · 32 hỏng (`bang_chung_do.txt`, chạy lại sau 96f62103).
 - Đột biến: ĐỐI CHỨNG XANH (kc1 37/0 · kn1 102/0 · dsn 39/0); 35/35 BẮT (xem bảng).
 - `npm test` → ĐẾM PASS 178 · FAIL 0 · CẢNH BÁO 1. `npm test -- --day-du` → ĐẾM PASS 182 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước: packages.js:196).
+
+## Soát độc lập — vòng 3 (agent /ra-soat, nguyên văn)
+Tóm tắt: phần code của nhánh KHO-CHAM-1 đúng, mình không tìm ra lỗi code nào ở vòng 3. Bài thử chạy lại trên HEAD được 37 đạt · 0 hỏng. Bốn đột biến chạy lại (VS-ghi-query-han-doc, VS-han-du-phong-doc, VS-bo-header, BV-fetch-kho) đều BẮT, đối chứng xanh. `npm test` cho PASS 178 · FAIL 0 · CẢNH BÁO 1. Còn 7 lỗi NHẸ, tất cả nằm trong hồ sơ (trang_thai.md, ke_hoach.md). Có câu diễn giải log sai hoặc nói quá, đáng chú ý nhất là câu đọc dòng [CHAM] của bàn 47 và câu "N5 đo ngưỡng". Không lỗi nào đụng tiền, điểm, ví hay bảo mật. Theo LUAT §6.5, phiên chính làm vòng sửa 4 ngay trong phiếu, không cần hỏi chủ quán.
+
+```
+KHÔNG ĐẠT  (chỉ lỗi NHẸ, toàn ở hồ sơ — LUAT §6.5: vòng sửa 4 trong phiếu)
+
+LỖI TÌM ĐƯỢC:
+ 1. viec/KHO-CHAM-1/trang_thai.md:311 — Câu đọc log "kho 1 câu / 3–405 ms · đang chờ 1 câu" được hiểu là "câu đã gửi, thư viện nhận đủ dữ liệu nhưng
+    không đọc xong thân". Hiểu như vậy là sai hai chỗ:
+    (a) doCau ở database.js:1546-1549 chỉ cộng `cau` / `khoMs` khi câu ĐÃ XONG, còn `cho` là câu chưa xong. Vậy "1 câu / 3–405 ms" là một câu KHÁC
+        đã chạy xong (vd câu tra người dùng của authenticate). Câu treo chính là "đang chờ 1 câu".
+    (b) "Nhận đủ dữ liệu" trái với cơ chế mà chính hồ sơ ghi (trang_thai.md:21-24): luồng dừng ở 64 KiB, phần còn lại thư viện KHÔNG nhận.
+    Chat có thể hiểu nhầm 3–405 ms là thời gian của câu treo. Thêm: "node.cjs:89" là dòng định nghĩa; dòng gọi toWeb là :97.
+    — K1 — NHẸ
+ 2. trang_thai.md:313 (và thông điệp commit 0b11cf64 "đo ngưỡng 64 KiB") — N5 (cong_cu/thu_KHOCHAM1.js:215-219) KHÔNG đo được ngưỡng 65.536. Nó chỉ kẹp ngưỡng
+    giữa thân 60.247 B (1 ô 60.000) và 71.668 B (50 × 1.400). Mình tính hai số này bằng đúng dạng JSON của máy giả (:112). Khoảng hở là 11 KB, không phải
+    "ngay trên / ngay dưới" như K3 đòi. N5 chỉ chạy trên thư viện MẶC ĐỊNH (taoGoc), nên XANH cả trên gốc lẫn HEAD: bang_chung_do.txt ghi gốc "5 đạt",
+    trong đó có N5. Không đột biến nào của mã POS làm nó đỏ được. Nó là ca đối chứng độ trung thực của giả lập (như N0), không phải phép canh.
+    Sửa chữ: "kẹp ngưỡng trong 60–72 KB; ngưỡng đúng 65.536 đo bằng script nháp (trang_thai.md:32)"; ghi N5 là đối chứng. — K3 (tên ca nói nhiều hơn
+    điều máy kiểm) — NHẸ
+ 3. trang_thai.md:327 — "grep nhu_cau trong server/ … (chỉ products.js:249, kh/index.js:60)" liệt kê thiếu. Grep thật còn ra server/nang_cap/005_thong_tin_mon.js:2,8
+    và server/utils/thongTinMon.js:4,9,10,45,49. Kết luận "không có bảng / route ảnh riêng" vẫn đúng, nhưng chữ "chỉ" sai. — K1 — NHẸ
+ 4. trang_thai.md:320 — Mục "## Câu hỏi" đang chứa đề xuất KHÔNG chặn. Theo tu_chay/skill_lam_viec.md:16-17, "## Câu hỏi" nghĩa là ghi rồi DỪNG. Theo
+    tu_chay/THIET_KE.md:370 (B8.6), cổng đòi mục này trống hoặc mọi câu đã được trả lời. Hiện cong.js chưa cài phép này (grep -i "câu hỏi" tu_chay/cong.js
+    rỗng), nhưng chat dễ đọc thành "máy đang dừng chờ". Đổi tên mục thành "## Đề xuất cho chat (không chặn)" hoặc gộp vào Phát hiện. — K6/K1 — NHẸ
+ 5. trang_thai.md:48 — Tiêu đề bảng vẫn ghi "ĐỐI CHỨNG xanh: kc1 35/0", trong khi bản hiện tại là 37/0 (trang_thai.md:337; mình chạy lại cũng ra 37/0).
+    Số cũ chưa cập nhật sau vòng sửa (KHUON_LOI bổ sung 11.11). — K1 — NHẸ
+ 6. trang_thai.md:318 — "Render gói FREE: không liên quan lỗi treo" nói quá. Tái hiện cục bộ chỉ chứng minh lỗi treo > 64 KiB có mà không cần Render. Nó
+    không chứng minh việc gói free ngủ khi rảnh (CLAUDE.md §8) không góp vào các lời gọi chậm. Chính trang_thai.md:39 ghi "lau_nhat_ms 8013" là CHƯA biết
+    câu nào. Sửa thành "không phải nguyên nhân của treo > 64 KiB". — K1 — NHẸ
+ 7. viec/KHO-CHAM-1/ke_hoach.md:4 — "1.200 dòng nhỏ ~60 KB tổng JSON > 64 KiB" tự mâu thuẫn (60 KB < 64 KiB). trang_thai.md:34 ghi đúng: ~72 KB JSON.
+    Thêm (rất nhẹ): trang_thai.md:309 "store_logo ≤ 60 KB" và :315 "BLOB 500 KB (nd_anh)" đúng nhưng không dẫn nguồn. Nguồn là
+    server/routes/settings.js:64 (LOGO_TOI_DA_BYTE = 60 * 1024) và server/nd/tinh.js:10 (anh_toi_da_byte: 512000). Câu hỏi 1 ghi "~8 tệp" nhưng liệt kê 9. — K1 — NHẸ
+
+KIỂM CÁC SỬA SAU VÒNG 2:
+ (a) T4 thu_KHOCHAM1.js:276-278 và T9 :318 đã kẹp [GHI, GHI + 300]. Chạy lại VS-ghi-query-han-doc → BẮT ở T4; VS-han-du-phong-doc → BẮT ở T9. Đúng.
+ (b) grep "loiDoc": chỉ còn trong phần chép lịch sử (ke_hoach.md:39, trang_thai.md:71/74/102…). Code và bài thử đã sạch. Đúng.
+ (c) N6 (:222-232) dùng câu GIỐNG HỆT hangDoiIn.js:117. Mình so từng ký tự: LIKE 'store\_%' khớp store_logo. Logo 60 KiB → base64 81.920 ký tự, so bằng SHA-256.
+     BLOB 512.000 B và chữ 1.048.576 ký tự chỉ so độ dài. Bài đi qua client kho thật (M.http = true từ :196). Trên gốc N6 đỏ với "TREO" (bang_chung_do.txt).
+     Câu dọn :232 đã bọc coHanNgoai; chạy riêng VS-bo-header → BẮT ở T15 ("có khoá 3 · thiếu 27"). Đúng.
+     N5: xem LỖI 2.
+ (d) Đối chiếu từng khẳng định của mục bàn 47 và Câu hỏi:
+     - hangDoiIn.js:143 ghi 'dang_in', rồi :144 mới gọi duLieuVe: ĐÚNG.
+     - "kẹt 120 s rồi 'loi MAT_KET_NOI'": ĐÚNG. Căn cứ: DANG_IN_TOI_DA_GIAY = 120 (hangDoiIn.js:17) và donHang (:102-103).
+     - Đề xuất đọc duLieuVe trước câu ghi 'dang_in' không trái luật thiết kế 5, vì chưa in gì.
+     - "Phủ mọi tệp" (trang_thai.md:317): ĐÚNG. am-thanh.js:12, nd/duLieu.js:8, backup.js:12, settings.js:16, hangDoiIn.js:8 đều đọc kho qua database.js.
+       Trong server/ chỉ database.js gọi createClient (database.js:16, :1609).
+     - Sai: LỖI 1, 3, 6.
+
+NGHI NGỜ:
+ - Bản vá chỉ có tác dụng khi TURSO_DATABASE_URL có dạng libsql: / https:. Căn cứ: @libsql/client lib-cjs/node.js:27 gọi expandConfig(config, true), nên
+   libsql: thành https (@libsql/core/lib-cjs/config.js nhánh libsql). Nếu biến trên Render là wss:// hay ws://, thư viện đi ws.js và bỏ qua `fetch`: bản vá
+   không có tác dụng, mà bài thử vẫn xanh vì máy giả dùng http://. Lỗi FetchError node-fetch đã thấy trên production (KET-NOI-1) gợi ý là HTTP, nhưng
+   hồ sơ chưa ghi giả định này. Nên thêm vào CHƯA KIỂM và nhờ chat xem tiền tố URL trên Render (chỉ tiền tố, không chép địa chỉ).
+ - N6 chạy với hạn đọc rút còn 300 ms (:58) mà phải nhận 1 MB qua máy giả gửi khúc 16 KB, nghỉ 1 ms mỗi khúc. Khi máy bận có thể đỏ oan (K2, không phải
+   K3). Hôm nay chạy 2 lần (HEAD + đối chứng) đều xanh.
+ - Một route đọc chính đáng mà một câu mất 9–18 s: trước vá vẫn thành công, nay sau 18,2 s trả 503. Đây là đúng chữ phiếu A2. Rủi ro đã nằm trong
+   Phát hiện / CHƯA KIỂM. Không có ca thử cho bước nâng cấp hay tạo bảng quá 15 s (đã ghi).
+
+NGHIỆM THU:    3/3 mục áp dụng lúc này có bằng chứng · mục thiếu: không (A3 không làm, có giải trình, chờ chat · A5 sau gộp · cong.js chạy ở bước cuối)
+ - A1 CÓ: trang_thai.md:12-39 (file:dòng node_modules, đã đối chiếu ở vòng 1-2); N0, N3, N5 tái hiện được trên giả lập.
+ - A2 CÓ: HAN_KHO database.js:1595; fetchKho :1598-1608; coHan :1613-1618; query :1631-1658; run :1680-1697; giao dịch / commit :1739, 1743, 1766.
+   Các ca H1-H2, T1-T16; T4 và T9 nay kẹp hai đầu.
+ - A3 KHÔNG LÀM, có giải trình đo được: N3 và N5 cho thấy ngưỡng nằm ở cỡ thân trả lời. Đề xuất ghi ở trang_thai.md:322-328 (xem LỖI 4 về tên mục).
+ - A4 CÓ: bài đỏ trên gốc (bang_chung_do.txt: 5 đạt · 32 hỏng), HEAD 37/0 (mình chạy lại). Bảng đột biến 35 tên; mình chạy lại 4 tên → 4 BẮT, đối chứng xanh
+   (kc1 37/0 · kn1 102/0 · dsn 39/0). `npm test` PASS 178 · FAIL 0 · CẢNH BÁO 1 (mình chạy lại). Hai ca nhớ tạm đi theo A3. cong.js chạy ở bước cuối.
+ - A5: chat làm sau khi gộp.
+
+CÁC MỤC SOÁT KHÁC:
+ - K3: các ca đều kiểm hành vi: treo, mã 503 + đúng câu lời, thời gian kẹp hai đầu, số lần gửi, đóng kết nối, băm SHA-256. Không ca nào chỉ dò marker; N1 là
+   marker nhưng N2-N4 đo qua chính hàm fetch đó. Marker suông không làm bài xanh được. Ngoại lệ là N5: đối chứng, không phải phép (LỖI 2).
+ - K4:
+   - Trong các file thuộc Phạm vi, grep "status(500)" ra products.js:33, 182, 234 (trả err.message → mocLoiKho database.js:1560-1566 tự đổi thành 503)
+     và index.js:219 (bộ bắt lỗi chung, có traLoiKho ở :216). Cả 4 chỗ đã xử lý.
+   - kho/duong.js và anhPhieu.js: hết 500 cố định. createClient: chỉ một chỗ.
+ - K5 (luồng hợp lệ đi qua điều kiện mới):
+   - đọc chậm dưới hạn (T2 K5); đọc lớn 200 KB / 1.500 dòng / 1 MB / BLOB 500 KB (N2, N3, N6); ghi lớn (N4); ảnh phiếu 200 KB (T11 K5);
+   - Đối soát dùng `han` riêng (dsn 39/0); lỗi mạng nhanh vẫn đọc lại 2 lần (kn1 102/0); kho file Replit;
+   - gzip qua Response dựng lại: mình đo, `new Response(buf, {headers: {'content-encoding': 'gzip'}}).json()` vẫn đọc đúng thân thô, nên an toàn.
+   Không thấy luồng nào bị chặn oan, trừ phần NGHI NGỜ về câu đọc chậm 9–18 s.
+ - Đường tiền: diff không đụng trường tiền, giá, gói nào.
+   - Server không tin client ở chỗ nào mới.
+   - Commit quá hạn → 503 lời ghi, máy chủ không gửi lại.
+   - Quầy tự gửi lại chotPhien ('co_ma'): đã có cổng giuCho.js:163-166 và :181-184 (vòng 2 đã đọc).
+ - P1: không có thay đổi nào trong client/ (git diff --stat).
+ - Đơn giản: code ~50 dòng, dùng tuỳ chọn `fetch` có sẵn. Không có phần code rườm.
+   - Bài thử 397 dòng, vượt ngân sách ~250 (hồ sơ đã nhận).
+   - N5 không canh mã POS: nếu giữ thì ghi rõ là đối chứng; hoặc gộp phần "nhiều dòng nhỏ treo" vào N0 cho gọn.
+   - Mục "Tin của chat bàn 47" lặp lại bảng A1 (trang_thai.md:28-36); có thể rút còn 3 dòng trỏ về bảng.
+
+CHƯA SOÁT ĐƯỢC:
+ - Tự chạy bài trên bản GỐC: người gác / quyền chặn việc dựng bản sao gốc trong thư mục nháp. Phần đỏ của N6 trên gốc mình chỉ suy luận từ code: gốc không có
+   `fetch` riêng và query không có hạn → httpKho đi node-fetch mặc định → treo. Kết quả này khớp bang_chung_do.txt.
+ - 31 đột biến còn lại (mình chạy lại 4); `--day-du`; `node tu_chay/cong.js chay` (bước cuối theo quy trình).
+ - Turso thật, Render thật: bản Node và tiền tố URL (xem NGHI NGỜ 1).
+
+BÀI HỌC:
+ - KHOÁ: dòng [CHAM] — "kho n câu / m ms" chỉ tính câu ĐÃ XONG, "đang chờ k" là câu treo (database.js:1546-1549). Chú thích ngay cạnh dòng console.warn
+   (:1580) để người đọc log không ghép thời gian câu xong vào câu treo.
+ - NGUYÊN TẮC (K3): ca gọi là "đo ngưỡng" phải ghi cỡ thật của hai phía (vd 60.247 / 71.668 B). Ca chỉ đo thư viện, xanh cả trên gốc lẫn HEAD, thì ghi là
+   ĐỐI CHỨNG, không tính là phép canh.
+ - NGUYÊN TẮC (K1): danh sách kết quả grep trong hồ sơ phải là đầu ra nguyên văn, không tóm thành "chỉ X, Y".
+ - NGUYÊN TẮC: "## Câu hỏi" chỉ dành cho câu CHẶN (skill_lam_viec.md:17, THIET_KE.md:370). Đề xuất không chặn ghi vào mục riêng.
+ - Bỏ: không có.
+```
+
+### Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ ở hồ sơ; chat soát thay)
+- LỖI 1: viết lại câu đọc [CHAM] (câu xong vs câu đang chờ, database.js:1546-1549; node.cjs:97 gọi toWeb).
+- LỖI 2: N5 ghi là ĐỐI CHỨNG kẹp ngưỡng 60–72 KB (tên ca + chú thích bài thử + hồ sơ); ngưỡng đúng 65.536 B từ script nháp. Không đổi điều ca kiểm.
+- LỖI 3: liệt kê đủ kết quả grep `nhu_cau`. LỖI 4: đổi "## Câu hỏi" → "## Đề xuất cho chat (không chặn …)". LỖI 5: tiêu đề bảng 37/0.
+- LỖI 6: câu Render FREE sửa thành "không phải nguyên nhân của treo > 64 KiB". LỖI 7: ke_hoach.md ~72 KB; dẫn nguồn settings.js:64, nd/tinh.js:10; "9 tệp".
+- NGHI NGỜ tiền tố URL: thêm vào CHƯA KIỂM của báo cáo (nhờ chat xem tiền tố TURSO_DATABASE_URL trên Render — chỉ tiền tố). Không sửa code.
+SOÁT LẦN CUỐI: chat soát thay

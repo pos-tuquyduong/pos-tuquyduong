@@ -1,7 +1,7 @@
 # KHO-CHAM-1 — kế hoạch
 
 ## Nguyên nhân (A1 — đo trước khi lập kế hoạch, chi tiết + số đo ở trang_thai.md "Nguyên nhân")
-Không phải "ô lớn": MỌI câu kho có thân trả lời HTTP > 64 KiB treo mãi (một ô 66 KB treo; 1.200 dòng nhỏ ~60 KB tổng JSON > 64 KiB cũng treo).
+Không phải "ô lớn": MỌI câu kho có thân trả lời HTTP > 64 KiB treo mãi (một ô 66 KB treo; 1.200 dòng nhỏ, tổng JSON ~72 KB > 64 KiB cũng treo).
 `@libsql/client` 0.4.3 mặc định đi node-fetch 2.7 qua shim `@libsql/isomorphic-fetch` 0.1.12: `node.cjs:97` dựng
 `this.body = stream.Readable.toWeb(nodeResponse.body)` (dòng 89) cho MỌI trả lời — luồng web này nhận dữ liệu vào hàng đợi riêng, không ai
 đọc, đầy `readableHighWaterMark` (65.536 byte ở Node 22) là `pause()` luồng node; hrana đọc thân bằng `resp.json()` (`hrana-client
