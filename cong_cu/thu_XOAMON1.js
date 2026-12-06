@@ -401,7 +401,7 @@ async function main() {
     const m2 = await man({ sp: { id: 6, name: 'Trà B' }, xong: async () => {} }, (u) => (u === '/kho/mon/6/trang-thai' ? { so_don: 0, thanh_phan_cua: [] } : null));
     await m2.bam('🗑 Xoá món');
     k('A5e món không là thành phần → không có dòng "Đang là thành phần"', /0 đơn cũ/.test(m2.chu()) && !/thành phần/.test(m2.chu()), m2.chu());
-    k('A5f không dùng window.confirm', !/window\.confirm|confirm\(/.test(fs.readFileSync(tepXoa, 'utf8')));
+    k('A5f không dùng window.confirm (mã, bỏ chú thích)', !/window\.confirm|confirm\(/.test(fs.readFileSync(tepXoa, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
   });
 
   muc('[A5] Ngăn "🗑 Món đã xoá (N)" + Khôi phục (dựng thật)');
