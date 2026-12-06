@@ -8,7 +8,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { api, customersV2Api, registrationsApi, hangApi, ordersApi } from '../utils/api';
+import { api, customersV2Api, registrationsApi, hangApi, ordersApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { locKhach, BO_LOC } from './QuanLy/locKhach';
 import { useAuth } from '../contexts/AuthContext';
@@ -267,7 +267,7 @@ export default function Customers() {
 
       // Cập nhật địa chỉ
       const token = localStorage.getItem('pos_token');
-      const addrRes = await fetch(`/api/pos/v2/customers/${selectedCustomer.phone}/address`, {
+      const addrRes = await fetchCoHan(`/api/pos/v2/customers/${selectedCustomer.phone}/address`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ address: detailForm.address })

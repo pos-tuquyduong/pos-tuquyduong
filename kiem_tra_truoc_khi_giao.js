@@ -220,7 +220,7 @@ nhom('C · BÁNH CÓC — chỉ được siết, không được nới');
 
 // C1 — fetch trần ngoài api.js. NGƯỠNG CHỈ ĐƯỢC GIẢM.
 // Dọn xong một file thì hạ số này xuống, không bao giờ tăng.
-const NGUONG_FETCH = 19; // 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
+const NGUONG_FETCH = 3; // 19 -> 3: HAN-CHO-1 doi 16 cho sang fetchCoHan (utils/api.js, co han cho); con 3 cho logo (logoCache.js co han rieng 8 s, InvoiceSettings tai len / xoa logo) de LOGO-TAI-1; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
 {
   let n = 0;
   const theoFile = {};
@@ -238,6 +238,33 @@ const NGUONG_FETCH = 19; // 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Cu
   } else {
     pass(`fetch trần ngoài api.js = ${n}`, 'đúng ngưỡng, chưa dọn thêm');
   }
+}
+
+// C2 — HAN-CHO-1: không lời gọi nào chờ mãi. (a) quầy: api.js có ĐÚNG MỘT fetch( — trong goiFetch, có bộ huỷ hẹn giờ; (b) máy chủ: client
+// libsql chỉ tạo qua taoKetNoi (fetchKho), và chỉ lối `db` (có coHan) chạm client gốc ketNoi.execute / ketNoi.transaction.
+{
+  const api = boGhiChu(doc('client/src/utils/api.js'));
+  const goi = (api.match(/async function goiFetch\([^)]*\) \{[\s\S]*?\n\}/) || [''])[0];
+  const soFetch = (api.match(/\bfetch\s*\(/g) || []).length;
+  if (soFetch === 1 && /\bfetch\s*\(/.test(goi) && /setTimeout\(\(\) => huy\.abort\(\), han\)/.test(goi) && /signal: huy\.signal/.test(goi)) {
+    pass('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', 'HAN-CHO-1');
+  } else {
+    fail('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', `fetch( trong api.js: ${soFetch}; goiFetch ${goi ? 'thiếu hẹn giờ huỷ / signal' : 'không thấy'} — mọi lời gọi phải qua goiFetch (HAN-CHO-1)`);
+  }
+  const kho = boGhiChu(doc('server/database.js'));
+  const loi = [];
+  const tao = kho.match(/\bcreateClient\s*\(/g) || [];
+  if (tao.length !== 1 || !/const taoKetNoi = \(cauHinh\) => createClient\(\{ \.\.\.cauHinh, fetch: fetchKho \}\)/.test(kho)) loi.push(`createClient( ${tao.length} chỗ — chỉ được trong taoKetNoi (fetch: fetchKho)`);
+  const loiDb = (kho.match(/const db = \{[\s\S]*?\n\};/) || [''])[0];
+  for (const m of ['execute', 'transaction']) {
+    const ca = (kho.match(new RegExp(`ketNoi\\.${m}\\s*\\(`, 'g')) || []).length;
+    const trong = (loiDb.match(new RegExp(`ketNoi\\.${m}\\s*\\(`, 'g')) || []).length;
+    if (ca !== 1 || trong !== 1) loi.push(`ketNoi.${m}( ${ca} chỗ (trong lối db: ${trong}) — chỉ lối db được gọi`);
+  }
+  if (!/coHan\(ketNoi\.execute\(cau\), ms\)/.test(loiDb) || !/coHan\(mo, hanGhi\(\)\)/.test(loiDb)) loi.push('lối db thiếu coHan quanh execute / transaction');
+  if (!/tx\.close\(\)/.test((kho.match(/function bocGiaoDich[\s\S]*?\n\}/) || [''])[0])) loi.push('bocGiaoDich không đóng giao dịch khi quá hạn');
+  const ten = 'database.js: mọi câu tới kho qua lối có hạn (db → coHan, client qua taoKetNoi)';
+  if (loi.length) fail(ten, loi.join(' · ') + ' (HAN-CHO-1)'); else pass(ten, 'HAN-CHO-1');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
