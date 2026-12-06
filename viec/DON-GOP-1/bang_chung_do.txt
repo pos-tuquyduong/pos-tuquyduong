@@ -7,7 +7,7 @@
 # Luật 8 (LUAT_XAY_APP mục 6.8): bài CŨ đổi vì hành vi đã được chủ quán duyệt đổi (gộp Đơn hàng + Đơn App) là bài SỬA thường —
 # bản mới ĐỎ trên code gốc, XANH trên code mới. Không ghi vào "Bài thử cũ sửa".
 
-## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 36 hỏng (48 ca)
+## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 37 hỏng (49 ca chạy; D0 không dựng được trên gốc nên D1–D16 không chạy, trên bản vá đủ 67 ca)
   ✗ A0 nạp được pages/Orders/donGop.js  — Cannot find module '…/goc/client/src/pages/Orders/donGop.js'
   ✗ A1 App đến lấy 3 bước: "" → Chờ quầy làm (1/3) · dang_lam → Đang làm (2/3) · xong → Xong (3/3)  — thiếu hàm buocCua
   ✗ A8 lọc nguồn CHỒNG NHAU: App = mọi đơn nguon app (kể cả giao); Giao = mọi đơn có thẻ giao; Quầy = mọi đơn không phải App  — thiếu hàm locDon
@@ -25,12 +25,14 @@
   ✗ C12 cho_cu=1: đơn App CHƯA XONG của hôm qua (chờ quầy · đang làm) hiện ở "Hôm nay", đánh tu_truoc
   ✗ C13 cho_cu=1: đơn giao chưa xong (đang giao) và giao LỖI chưa đóng thẻ vẫn hiện
   ✗ C16 đơn mang từ hôm trước mang đủ nguồn + giao (thẻ giao hôm qua có tai_xe)
+  ✗ C9 khối giao CHỈ có danh sách trắng (buoc · dia_chi · loi · moc · sdt_nhan · tai_xe · ten_nhan; …)
+  ✗ D0 dựng được DanhSachDon.jsx + PhanBuoc.jsx (react thật)  — Build failed with 2 errors
   ✗ C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay 9 đơn (không N+1)  — -1 / -1
   ✗ C21 bấm Nhận (route cũ POST /kh/don-app/:id/dang-lam) → 200, danh sách đọc ra "dang_lam" + người làm
   ✗ C23 đơn App GIAO: Nhận đi nhánh nhận đơn giao → thẻ moi → dang_pha (bước 2 / 6); bấm trùng → 409
   ✗ C24 lọc theo SĐT khách A: chỉ đơn của A, mang ma_app của A, không lẫn ma_app / app_id của khách B
   (còn ✓ trên gốc — luồng hợp lệ K5 giữ nguyên: C11 · C14 · C15 · C17 · C18 · C19 · C22 · C25 · C26 · K5a · K5b)
-SỐ CA cong_cu/thu_DONGOP1.js: 48
+SỐ CA cong_cu/thu_DONGOP1.js: 67
 
 ## node cong_cu/thu_BH2.js --goc <gốc> — thoát 1 — 96 đạt · 3 hỏng
   ✗ F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục)

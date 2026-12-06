@@ -10,10 +10,16 @@
  * - Xóa hẳn đơn (Owner only) · Huỷ đơn ở chi tiết đơn (HUY-1: quản lý trong ngày, chủ quán mọi ngày)
  */
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ordersApi, productsApi } from '../utils/api';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { ordersApi, api, inTramApi } from '../utils/api';
+import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
+import { KhungBuoc } from './Orders/PhanBuoc.jsx';
+import ThanhDonApp from './Orders/ThanhDonApp.jsx';
+import { locHopLe, chuNutNhan, hanhDong } from './Orders/donGop.js';
+import NutCachPhaDon from './Orders/NutCachPhaDon.jsx';
+import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: tải cách pha MỘT lần ở cấp màn, đưa vào nút ở chi tiết đơn
 import { getLogo } from '../utils/logoCache';
-import { Eye, Printer, X, Check, Banknote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown, AlertTriangle, Receipt, Landmark, Wallet, Clock, NotebookPen, CreditCard, ClipboardList, ShoppingCart, CalendarDays, Package, Gift } from 'lucide-react';
+import { Printer, X, Check, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
@@ -30,7 +36,6 @@ const laDonGift = (don) => (don?.items || []).some((i) => Number(i.product_id) <
 export default function Orders() {
   const { user, hasPermission } = useAuth();
   const [orders, setOrders] = useState([]);
-  const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
   const today = ngayVN();
   // GOI-2 (Q5.4): /orders?code=<mã đơn>&ngay=<YYYY-MM-DD> (từ Báo cáo → Gói SP) — điền sẵn ô tìm và mở đúng NGÀY của đơn (màn chỉ tải đơn theo ngày).
@@ -50,15 +55,14 @@ export default function Orders() {
   // State cho xác nhận thanh toán nợ
   const [submitting, setSubmitting] = useState(false);
 
-  // State cho sort
-  const [sortField, setSortField] = useState('created_at');
-  const [sortDir, setSortDir] = useState('desc'); // 'asc' | 'desc'
-
-  // State cho filter
-  const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'paid' | 'pending' | 'partial' | 'cancelled'
-  const [searchCode, setSearchCode] = useState(searchParams.get('code') || ''); // Tìm theo mã đơn (GOI-2: điền sẵn từ ?code=)
-  const [filterProduct, setFilterProduct] = useState(''); // Lọc theo SP
-  const [productsList, setProductsList] = useState([]);
+  // DON-GOP-1: bộ lọc của danh sách gộp — nút nguồn (?loc=app|quay|giao), "Chỉ đơn đang chờ", ô tìm (GOI-2: điền sẵn từ ?code=)
+  const navigate = useNavigate();
+  const [loc, setLoc] = useState(locHopLe(searchParams.get('loc')));
+  const [chiCho, setChiCho] = useState(false);
+  const [searchCode, setSearchCode] = useState(searchParams.get('code') || '');
+  const [tt, setTt] = useState(null);   // GET /in/tom-tat → chữ nút Nhận ("Nhận + In" khi trạm in tự in đơn App)
+  const [dangBam, setDangBam] = useState(null);
+  const cachPha = useCachPha();
 
   // State cho tab sự cố
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'damages'
@@ -87,18 +91,23 @@ export default function Orders() {
     setDateFrom(tu); setDateTo(toi);
   };
 
-  useEffect(() => { loadOrders(); }, [dateFrom, dateTo]);
+  useEffect(() => {   // DON-GOP-1: tải lại mỗi 15 giây (như màn Đơn App cũ) để đơn App mới hiện ra; lần đầu hiện "Đang tải"
+    loadOrders();
+    const h = setInterval(() => loadOrders(true), 15000);
+    return () => clearInterval(h);
+  }, [dateFrom, dateTo]);
   useEffect(() => { loadInvoiceSettings(); }, []);
-
-  useEffect(() => { loadProducts(); }, []);
+  useEffect(() => {   // /don-app → /orders?loc=app khi màn Đơn đã mở sẵn (bấm chuông / thông báo)
+    const p = searchParams.get('loc');
+    if (p) setLoc(locHopLe(p));
+  }, [searchParams]);
+  useEffect(() => {   // chữ nút Nhận theo trạm in; lỗi mạng → nút "Nhận" thường (không chặn màn)
+    const dayTt = () => inTramApi.tomTat().then(setTt).catch(() => {});
+    dayTt();
+    const h = setInterval(dayTt, 60000);
+    return () => clearInterval(h);
+  }, []);
   useEffect(() => { if (activeTab === 'damages') loadDamages(); }, [activeTab]);
-
-  const loadProducts = async () => {
-    try {
-      const data = await productsApi.list();
-      setProductsList(data || []);
-    } catch (err) { console.error('Load products error:', err); }
-  };
 
   const loadDamages = async () => {
     setLoadingDamages(true);
@@ -111,8 +120,8 @@ export default function Orders() {
     finally { setLoadingDamages(false); }
   };
 
-  const loadOrders = async () => {
-    setLoading(true);
+  const loadOrders = async (im = false) => {
+    if (!im) setLoading(true);   // im = tải ngầm (15 giây một lần): không nháy "Đang tải", lỗi chỉ ghi console
     try {
       const params = {};
       if (dateFrom === dateTo) {
@@ -122,15 +131,25 @@ export default function Orders() {
         params.to = dateTo;
       }
       params.limit = 500; // Cho phép load nhiều hơn khi xem khoảng thời gian
+      if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;   // DON-GOP-1: khoảng có hôm nay → kèm đơn App / giao CHƯA XONG của hôm trước (máy chủ: donChoTuTruoc)
       const data = await ordersApi.list(params);
       setOrders(data.orders || []);
-      setStats(data.todayStats || {});
     } catch (err) {
       console.error(err);
-      baoLoiTu('tải danh sách đơn', err);
+      if (!im) baoLoiTu('tải danh sách đơn', err);
     } finally {
       setLoading(false);
     }
+  };
+
+  // DON-GOP-1: Nhận / Xong đơn App đi ĐÚNG hai route cũ của màn Đơn App (máy chủ ghi người + giờ; bấm trùng → 409 DA_DOI_TIEN_TRINH, đơn App giao đi qua giaoHang.nhanDon)
+  const doiBuoc = async (o, buoc) => {
+    setDangBam(o.id);
+    try {
+      await api.post(`/kh/don-app/${o.app_id}/${buoc}`, {});
+      baoXong(buoc === 'xong' ? `Đã xong đơn App ${o.code}` : `Đã nhận làm đơn App ${o.code}`);
+    } catch (e) { baoLoiTu(buoc === 'xong' ? 'báo xong đơn' : 'nhận làm đơn', e); }
+    finally { setDangBam(null); loadOrders(true); }
   };
 
   const loadInvoiceSettings = async () => {
@@ -149,84 +168,6 @@ export default function Orders() {
     } catch (err) {
       console.error('Load settings error:', err);
     }
-  };
-
-  // === SORT & FILTER ===
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDir('desc');
-    }
-  };
-
-  const getSortIcon = (field) => {
-    if (sortField !== field) return <ChevronsUpDown size={14} style={{ opacity: 0.4 }} />;
-    return sortDir === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />;
-  };
-
-  // Sort & filter orders
-  const getFilteredAndSortedOrders = () => {
-    let result = [...orders];
-    
-    // Search theo mã đơn
-    if (searchCode.trim()) {
-      const search = searchCode.trim().toLowerCase();
-      result = result.filter(o => 
-        (o.code || '').toLowerCase().includes(search) ||
-        (o.customer_phone || '').includes(search) ||
-        (o.customer_name || '').toLowerCase().includes(search)
-      );
-    }
-    
-    // Filter theo trạng thái
-    if (filterStatus !== 'all') {
-      if (filterStatus === 'cancelled') {
-        result = result.filter(o => o.status === 'cancelled');
-      } else {
-        result = result.filter(o => o.payment_status === filterStatus && o.status !== 'cancelled');
-      }
-    }
-
-    // Filter theo sản phẩm
-    if (filterProduct) {
-      result = result.filter(o => (o.items || []).some(item => item.product_code === filterProduct));
-    }
-
-    // Sort
-    result.sort((a, b) => {
-      let valA, valB;
-      switch (sortField) {
-        case 'code':
-          valA = a.code || '';
-          valB = b.code || '';
-          break;
-        case 'customer_name':
-          valA = a.customer_name || '';
-          valB = b.customer_name || '';
-          break;
-        case 'total':
-          valA = a.total || 0;
-          valB = b.total || 0;
-          break;
-        case 'payment_status':
-          valA = a.payment_status || '';
-          valB = b.payment_status || '';
-          break;
-        case 'created_at':
-        default:
-          valA = docGioVN(a.created_at).getTime();
-          valB = docGioVN(b.created_at).getTime();
-      }
-      
-      if (typeof valA === 'string') {
-        return sortDir === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-      }
-      return sortDir === 'asc' ? valA - valB : valB - valA;
-    });
-
-    return result;
   };
 
   // === XÓA / HỦY ĐƠN ===
@@ -260,8 +201,6 @@ export default function Orders() {
   };
 
   const formatPrice = (p) => (p || 0).toLocaleString() + 'đ';
-  const formatTime = (d) => hienGio(d, { hour: '2-digit', minute: '2-digit' });
-  const formatDateShort = (d) => hienNgay(d, { day: '2-digit', month: '2-digit' });
   const isMultiDay = dateFrom !== dateTo;
   const formatDateTime = (d) => hienNgayGio(d);
 
@@ -354,17 +293,6 @@ export default function Orders() {
     );
   };
 
-  const getPaymentIcon = (method) => {
-    switch(method) {
-      case 'cash': return <Banknote className="ic" size="1em" />;
-      case 'transfer': return <Landmark className="ic" size="1em" />;
-      case 'balance': return <Wallet className="ic" size="1em" />;
-      case 'cho_thu': return <Clock className="ic" size="1em" />;   // POS-CHUATHU-v1: cho khach tra tai quay
-      case 'debt': return <NotebookPen className="ic" size="1em" />;
-      default: return <CreditCard className="ic" size="1em" />;
-    }
-  };
-
   const handleViewDetail = async (order) => {
     try {
       const token = localStorage.getItem('pos_token');
@@ -372,7 +300,7 @@ export default function Orders() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
-      setSelectedOrder(data);
+      setSelectedOrder({ ...order, ...data });   // DON-GOP-1: giữ nguon / bước / giao của dòng danh sách (chi tiết đơn không mang các trường này)
       setShowDetailModal(true);
     } catch (err) {
       console.error('Load order detail error:', err);
@@ -435,7 +363,7 @@ export default function Orders() {
   return (
     <>
       <header className="page-header">
-        <TieuDeMan icon={Receipt} ten="Đơn hàng" />
+        <TieuDeMan icon={Package} ten="Đơn" />
         <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {[
             { key: 'today', label: 'Hôm nay' },
@@ -468,7 +396,7 @@ export default function Orders() {
       {/* Tab Switcher */}
       <div style={{ display: 'flex', borderBottom: '2px solid var(--vien)', marginBottom: '1rem' }}>
         {[
-          { key: 'orders', label: <><ClipboardList className="ic" size="1em" /> Đơn hàng</> },
+          { key: 'orders', label: <><ClipboardList className="ic" size="1em" /> Đơn</> },
           { key: 'damages', label: <><AlertTriangle className="ic" size="1em" /> Lịch sử sự cố</> }
         ].map(tab => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{
@@ -483,202 +411,12 @@ export default function Orders() {
       {/* TAB: ĐƠN HÀNG */}
       {activeTab === 'orders' && (
       <div className="page-content">
-        {/* Stats */}
-        <div className="grid grid-3 mb-2">
-          <div className="stat-card">
-            <div className="stat-label">Tổng đơn</div>
-            <div className="stat-value">{stats.order_count || 0}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Doanh thu</div>
-            <div className="stat-value text-success">{formatPrice(stats.total_revenue)}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Chờ thanh toán</div>
-            <div className="stat-value text-warning">
-              {orders.filter(o => o.payment_status === 'pending' || o.payment_status === 'partial').length}
-            </div>
-          </div>
-        </div>
-
-        {/* Filter Buttons */}
-        <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          {[
-            { key: 'all', label: 'Tất cả', count: orders.length },
-            { key: 'paid', label: <><Check className="ic" size="1em" /> Đã TT</>, count: orders.filter(o => o.payment_status === 'paid' && o.status !== 'cancelled').length },
-            { key: 'pending', label: 'Chưa TT', count: orders.filter(o => o.payment_status === 'pending' && o.status !== 'cancelled').length },
-            { key: 'partial', label: 'Nợ', count: orders.filter(o => o.payment_status === 'partial' && o.status !== 'cancelled').length },
-            { key: 'cancelled', label: 'Đã hủy', count: orders.filter(o => o.status === 'cancelled').length }
-          ].map(f => (
-            <button
-              key={f.key}
-              onClick={() => setFilterStatus(f.key)}
-              style={{
-                padding: '0.4rem 0.8rem',
-                borderRadius: '16px',
-                border: filterStatus === f.key ? 'none' : '1px solid var(--vien)',
-                background: filterStatus === f.key ? 'var(--lam)' : 'white',
-                color: filterStatus === f.key ? 'white' : 'var(--chu)',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                fontWeight: filterStatus === f.key ? '600' : '400'
-              }}
-            >
-              {f.label} ({f.count})
-            </button>
-          ))}
-        </div>
-
-        {/* Search Box + Product Filter */}
-        <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <input type="text" placeholder="Tìm mã đơn, SĐT, tên..." value={searchCode}
-            onChange={(e) => setSearchCode(e.target.value)}
-            style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid var(--vien)', fontSize: '0.95rem', maxWidth: '250px' }}
-          />
-          <select value={filterProduct} onChange={(e) => setFilterProduct(e.target.value)}
-            style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid var(--vien)', fontSize: '0.95rem', background: 'white' }}>
-            <option value="">Tất cả SP</option>
-            {productsList.map(p => <option key={p.code || p.unique_id} value={p.code}>{p.code} - {p.name}</option>)}
-          </select>
-          {(searchCode || filterProduct) && (
-            <button onClick={() => { setSearchCode(''); setFilterProduct(''); }}
-              style={{ padding: '0.5rem 0.8rem', borderRadius: '6px', border: '1px solid var(--vien)', background: 'white', cursor: 'pointer' }}>
-              <X className="ic" size="1em" /> Xóa lọc
-            </button>
-          )}
-        </div>
-
-        {/* Orders Table */}
-        <div className="card">
-          {loading ? (
-            <div className="loading">Đang tải...</div>
-          ) : orders.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>
-              Không có đơn hàng nào trong khoảng thời gian này
-            </div>
-          ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th 
-                      onClick={() => handleSort('code')} 
-                      style={{ cursor: 'pointer', userSelect: 'none' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        Mã đơn {getSortIcon('code')}
-                      </div>
-                    </th>
-                    <th 
-                      onClick={() => handleSort('created_at')} 
-                      style={{ cursor: 'pointer', userSelect: 'none' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        {isMultiDay ? 'Ngày' : 'Giờ'} {getSortIcon('created_at')}
-                      </div>
-                    </th>
-                    <th 
-                      onClick={() => handleSort('customer_name')} 
-                      style={{ cursor: 'pointer', userSelect: 'none' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        Khách hàng {getSortIcon('customer_name')}
-                      </div>
-                    </th>
-                    <th 
-                      onClick={() => handleSort('total')} 
-                      style={{ textAlign: 'right', cursor: 'pointer', userSelect: 'none' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px' }}>
-                        Tổng tiền {getSortIcon('total')}
-                      </div>
-                    </th>
-                    <th style={{ textAlign: 'center' }}>Thanh toán</th>
-                    <th 
-                      onClick={() => handleSort('payment_status')} 
-                      style={{ textAlign: 'center', cursor: 'pointer', userSelect: 'none' }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-                        TT Nợ {getSortIcon('payment_status')}
-                      </div>
-                    </th>
-                    <th style={{ textAlign: 'center' }}>Trạng thái</th>
-                    <th style={{ width: user?.role === 'owner' ? '100px' : '60px', textAlign: 'center' }}></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {getFilteredAndSortedOrders().map(o => (
-                    <tr 
-                      key={o.id} 
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => handleViewDetail(o)}
-                    >
-                      <td><strong>{o.code}</strong></td>
-                      <td>{isMultiDay ? <><span style={{ fontSize: '0.75rem', color: 'var(--phu)' }}>{formatDateShort(o.created_at)}</span> {formatTime(o.created_at)}</> : formatTime(o.created_at)}</td>
-                      <td>
-                        <div>{o.customer_name || 'Khách lẻ'}</div>
-                        {o.customer_phone && (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{o.customer_phone}</div>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: 'bold' }}>
-                        {formatPrice(o.total)}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <span title={o.payment_method}>{getPaymentIcon(o.payment_method)}</span>
-                        {o.debt_amount > 0 && (
-                          <div style={{ fontSize: '0.75rem', color: 'var(--vang-dam)' }}>
-                            Nợ: {formatPrice(o.debt_amount)}
-                          </div>
-                        )}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        {getPaymentStatusBadge(o.payment_status)}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        {getStatusBadge(o.status)}
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'flex', gap: '4px', justifyContent: 'center' }}>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleViewDetail(o); }}
-                            style={{
-                              background: 'var(--lam)',
-                              color: 'white',
-                              border: 'none',
-                              borderRadius: '4px',
-                              padding: '6px 8px',
-                              cursor: 'pointer'
-                            }}
-                            title="Xem chi tiết"
-                          >
-                            <Eye size={16} />
-                          </button>
-                          {user?.role === 'owner' && (
-                            <button
-                              onClick={(e) => handleOpenDeleteModal(o, e)}
-                              style={{
-                                background: 'var(--do)',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '4px',
-                                padding: '6px 8px',
-                                cursor: 'pointer'
-                              }}
-                              title="Xóa hẳn đơn"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        {/* DON-GOP-1: MỘT danh sách — đơn quầy + đơn App + đơn giao (phần vẽ ở Orders/DanhSachDon.jsx) */}
+        <ThanhDonApp />
+        <DanhSachDon orders={orders} loading={loading} loc={loc} doiLoc={setLoc} chiCho={chiCho} doiChiCho={setChiCho}
+          tim={searchCode} doiTim={setSearchCode} nhieuNgay={isMultiDay} tt={tt} dangBam={dangBam}
+          nhan={(o) => doiBuoc(o, 'dang-lam')} xong={(o) => doiBuoc(o, 'xong')} moBanHang={() => navigate('/')}
+          mo={handleViewDetail} xoa={user?.role === 'owner' ? handleOpenDeleteModal : null} />
       </div>
       )}
 
@@ -795,6 +533,8 @@ export default function Orders() {
                 </div>
               </div>
 
+              <KhungBuoc d={selectedOrder} />   {/* DON-GOP-1: bước + giờ từng bước; đơn giao: 🛵 Theo dõi giao */}
+
               {/* Sản phẩm */}
               <div style={{ marginBottom: '1rem' }}>
                 <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm</h3>
@@ -814,7 +554,7 @@ export default function Orders() {
                           {item.dong_cha_id != null
                             ? <div style={{ paddingLeft: '0.75rem', fontSize: '0.85rem', color: 'var(--phu)' }}>+ {item.product_name}</div>   /* TOPPING-1: topping dưới ly */
                             : <><div style={{ fontWeight: '500' }}>{item.product_code}</div>
-                              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{item.product_name}</div></>}
+                              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{item.product_name} <NutCachPhaDon don={selectedOrder} ten={item.product_name} cachPha={cachPha} /></div></>}   {/* HUONG-DAN-PHA-1: chỉ đơn App còn chờ pha */}
                         </td>
                         <td style={{ textAlign: 'center', padding: '8px 4px' }}>{item.quantity}</td>
                         <td style={{ textAlign: 'right', padding: '8px 4px' }}>{formatPrice(item.unit_price)}</td>
@@ -961,6 +701,14 @@ export default function Orders() {
                 Đóng
               </button>
               
+              {/* DON-GOP-1: việc kế tiếp của đơn — Nhận / → Xong (đơn App) · Mở ở Bán hàng (bill Chưa thu). KHÔNG có nút thu: thu bill chỉ ở màn Bán hàng (luật 3) */}
+              {hanhDong(selectedOrder).map((h) => (
+                <button key={h} className="btn btn-primary" style={{ flex: 1, minWidth: '140px', padding: '0.75rem' }}
+                  onClick={() => { setShowDetailModal(false); if (h === 'mo_ban_hang') navigate('/'); else doiBuoc(selectedOrder, h === 'nhan' ? 'dang-lam' : 'xong'); }}>
+                  {h === 'nhan' ? chuNutNhan(tt).chu : h === 'xong' ? '→ Xong' : 'Mở ở Bán hàng'}
+                </button>
+              ))}
+
               {/* Nút xác nhận thanh toán nợ - chỉ hiện khi còn nợ */}
               {selectedOrder.debt_amount > 0 && selectedOrder.payment_status !== 'paid' && (
                 <button
