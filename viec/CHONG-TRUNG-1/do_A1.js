@@ -105,7 +105,8 @@ async function main() {
   await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap) VALUES (?, 1, 'đo', 100000, 100000, ?, '2026-01-01T00:00:00', '2099-01-01T00:00:00')`, [MA_GC, donId]);
   s = '0901000010'; t = await soVi(s);
   bao('POST /gift-card/nhap', 'tuần tự', await goi('POST', '/gift-card/nhap', { phone: s, ma: MA_GC }), await goi('POST', '/gift-card/nhap', { phone: s, ma: MA_GC }), t, await soVi(s), ` · ví ${await viCon(s)}đ (đúng 100000)`);
-  const goiId = Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status) VALUES ('0901000011', 1, ?, 10, 2, 'active')", [donId])).lastInsertRowid);
+  const goiMau = Number((await db.run("INSERT INTO pos_packages (code, name) VALUES ('DO_CT1', 'Gói đo')")).lastInsertRowid);
+  const goiId = Number((await db.run("INSERT INTO pos_customer_packages (customer_phone, package_id, order_id, total_qty, delivered_qty, status) VALUES ('0901000011', ?, ?, 10, 2, 'active')", [goiMau, donId])).lastInsertRowid);
   const kt = { reason: 'đo bấm hai lần', hoan: false };
   bao('PUT /packages/customer-packages/:id/cancel', 'tuần tự', await goi('PUT', `/packages/customer-packages/${goiId}/cancel`, kt), await goi('PUT', `/packages/customer-packages/${goiId}/cancel`, kt), 0, 0, ' (không hoàn: không dòng sổ)');
   const ck = (await donCu(MAY_CHU, { customer_phone: '0901000012', customer_name: 'CK', items: mon(1), payment_method: 'transfer', transfer_amount: 25000 })).body.order.id;
