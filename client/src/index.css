@@ -904,7 +904,49 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .btn:disabled, .btn[disabled] { opacity: 0.55; cursor: not-allowed; }
 
 /* BAO-1a: thông báo nổi góc trên phải (xanh tự ẩn, đỏ có nút đóng) */
-.thong-bao-khung { position: fixed; top: 12px; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 24px)); pointer-events: none; }
+/* TB-XEP-1: MỖI LOẠI MỘT CHỖ. Góc phải trên = thẻ (.thong-bao-khung, ≤ 300 px, máy tính; điện thoại ngay dưới nút chuông); giữa dưới = báo thao tác (.thong-bao-giua, chỉ MỘT, nằm TRÊN thanh nút dưới / thanh lưu);
+   trên cùng = dải (.dai-them, .dai-mang); 🔔 = .chuong (máy tính: đầu thanh trái; điện thoại: nút nổi .chuong-noi, dời xuống bằng biến --chuong-top nếu đè nút đầu màn). --cao-thanh-hoan-tac: chỗ chừa cho thanh Hoàn tác 5 giây khi dựng. */
+:root { --chuong-top: 8px; --cao-thanh-hoan-tac: 0px; }
+.thong-bao-khung { position: fixed; top: calc(var(--cao-dai, 0px) + 12px); top: calc(var(--cao-dai, 0px) + 12px + env(safe-area-inset-top)); right: 12px; z-index: 10000; display: flex; flex-direction: column; gap: 8px; width: min(300px, calc(100vw - 24px)); pointer-events: none; }
+.thong-bao-giua { position: fixed; bottom: calc(72px + var(--cao-thanh-hoan-tac)); left: 50%; transform: translateX(-50%); z-index: 10000; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+.the-goc { pointer-events: auto; display: flex; align-items: stretch; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid var(--vien); box-shadow: 0 6px 20px rgba(0,0,0,.18); font-size: 14px; line-height: 1.4; }
+.the-goc-app { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+.the-goc-duyet { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+.the-goc .chu-the { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.the-goc .thong-bao-dong { margin: 0; }
+.the-them { pointer-events: auto; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,.92); border: 1px solid var(--vien); font-size: 12px; text-align: center; color: var(--phu); }
+.dai-them { display: block; width: 100%; min-height: 28px; padding: 3px 12px; border: 0; background: var(--do-dam); color: var(--trang); font-size: 12px; font-weight: 700; text-align: right; cursor: pointer; }
+.dai-mang { padding: 6px 12px; font-weight: 700; font-size: 13px; background: var(--do); color: var(--trang); }
+.chuong-nut { position: relative; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--vien); border-radius: 50%; background: var(--giay); color: var(--do-dam); cursor: pointer; }
+.chuong-so { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; background: var(--do); color: var(--trang); font-size: 11px; font-weight: 700; line-height: 1; }
+.sidebar > .chuong-trai { position: absolute; top: 8px; right: 8px; z-index: 2; }
+.chuong-noi { display: none; }
+.chuong-nen { position: fixed; inset: 0; z-index: 10001; }
+.chuong-ds { position: fixed; top: 8px; left: 248px; z-index: 10002; width: min(300px, calc(100vw - 16px)); max-height: 70vh; overflow-y: auto; border: 1px solid var(--vien); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.chuong-dong { display: flex; gap: 8px; align-items: flex-start; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--vien); background: transparent; font: inherit; font-size: 13px; text-align: left; color: var(--chu); cursor: pointer; }
+.chuong-dong small { display: block; color: var(--phu); }
+.chuong-moi { background: #fef2f2; }
+.chuong-gio { flex: none; color: var(--phu); font-variant-numeric: tabular-nums; }
+.chuong-rong { margin: 0; padding: 14px 12px; font-size: 13px; color: var(--phu); }
+/* Bán hàng (chủ quán chọn c, Q3): không thẻ nổi — MỘT viên ở hàng tiêu đề `.bh-hang-quan`, giữa chữ "Tứ Quý Đường" và 3 nút. Viên được portal vào hàng đó (xếp chỗ bằng `order`, không sửa banHang.css). */
+.bh-hang-quan[data-co-vien] .bh-ten-quan { order: -2; flex: 0 0 auto; }
+.bh-hang-quan .vien-tb { order: -1; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 4px; height: 40px; margin: 0 6px 0 10px; padding: 0 2px 0 12px; border: 1px solid var(--vien); border-radius: 999px; background: var(--giay); color: var(--chu); font-size: 14px; font-weight: 700; }
+.bh-hang-quan .vien-tb-app { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }   /* cùng độ đặc hiệu với luật nền VÀ đứng SAU nó — đứng trước / thấp hơn thì luật nền thắng, viên đơn App hết đỏ */
+.bh-hang-quan .vien-tb-duyet { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+.vien-tb .vien-chu { flex: 1; align-self: stretch; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; line-height: 38px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vien-tb .vien-so { flex: none; min-width: 32px; height: 30px; padding: 0 6px; border: 0; border-radius: 15px; background: var(--do); color: var(--trang); font-size: 12px; font-weight: 700; cursor: pointer; }
+.vien-tb .vien-dong { flex: none; align-self: stretch; width: 34px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+@media (max-width: 768px) {
+  .bh-hang-quan[data-co-vien] .bh-ten-quan { display: none; }   /* điện thoại: viên thay tạm chỗ chữ tiêu đề */
+  .bh-hang-quan .vien-tb { margin-left: 0; }
+  .chuong-noi { display: block; position: fixed; top: var(--chuong-top); top: calc(var(--chuong-top) + env(safe-area-inset-top)); right: 8px; z-index: 9990; }
+  .chuong-noi .chuong-nut { width: 44px; height: 44px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .o-ban-hang { --chuong-top: calc(176px + var(--cao-dai, 0px)); }   /* Bán hàng: hàng nút đầu màn (Giao / Màn khách / Kiểu màn), ô tìm khách + Quét thẻ, hàng chip nhóm kín tới ~170 px → chuông nằm dưới chúng, không đè nút nào (đo 360 / 390 px) */
+  .khu-dai > * { padding-right: 56px !important; }   /* chừa chỗ cho nút chuông nổi (44 px + 8 px lề) để không đè nút "Trạm in" của dải */
+  .thong-bao-khung { top: calc(max(var(--cao-dai, 0px), var(--chuong-top) + 44px) + 8px); top: calc(max(var(--cao-dai, 0px), var(--chuong-top) + 44px) + 8px + env(safe-area-inset-top)); right: 8px; }
+  .thong-bao-giua { bottom: calc(var(--chua-duoi) + 64px + var(--cao-thanh-hoan-tac)); bottom: calc(var(--chua-duoi) + env(safe-area-inset-bottom) + 64px + var(--cao-thanh-hoan-tac)); }   /* 64 = thanh "Xem giỏ" (48) + 16: báo thao tác nằm TRÊN thanh giỏ, không đè */
+  .chuong-ds { left: auto; right: 8px; top: calc(var(--chuong-top) + 52px); top: calc(var(--chuong-top) + 52px + env(safe-area-inset-top)); }
+}
 .thong-bao { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); border: 1px solid; font-size: 14px; line-height: 1.4; background: #fff; }
 .thong-bao-xong { border-color: #86efac; background: #f0fdf4; color: #166534; }
 .thong-bao-loi { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
@@ -991,3 +1033,5 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 @media (pointer: coarse) {
   input, select, textarea, .input, .select, .form-input { font-size: 16px !important; }
 }
+/* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
+.dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -1,6 +1,6 @@
 /**
- * donAppDai.js — phép tính THUẦN của dải báo "Đơn App" (GIAO-DIEN-1 A): từ danh sách GET /kh/don-app ra số đơn mới, số dòng "vào ví",
- * đơn mới CŨ NHẤT bao nhiêu phút, và dòng chữ của dải. Cách đếm giữ đúng như nút nổi cũ: "mới" = đã trả chưa bấm "Đang làm".
+ * donAppDai.js — phép tính THUẦN của "Đơn App" ở quầy: từ danh sách GET /kh/don-app ra số đơn mới, số dòng "vào ví", đơn mới CŨ NHẤT bao nhiêu phút
+ * (số đỏ ở menu), và (TB-XEP-1 A2) THẺ góc phải cho từng đơn mới. Cách đếm giữ đúng như nút nổi cũ: "mới" = đã trả chưa bấm "Đang làm".
  * `gio` là giờ Việt Nam không hậu tố (getNow máy chủ) — đọc qua ngayVN.js (chỗ duy nhất đụng Date của màn quầy), không âm, giờ lạ → bỏ qua.
  */
 import { docGioVN } from './ngayVN.js';   // đuôi .js: bài thử nạp bằng Node ESM
@@ -16,14 +16,15 @@ export function tomDonApp(ds, bayGioMs) {
   };
 }
 
-/** Phiếu A: chỉ hiện khi có đơn App mới chưa nhận; không có đơn mới → không hiện gì (dòng "vào ví" chỉ đi kèm khi dải đã hiện). */
-export const hienDai = (tom) => tom.soMoi > 0;
+/** Tiêu đề thẻ: "Đơn App mới HDxxxx · n món" (n = tổng số lượng các món; không có món → bỏ phần "· n món"). */
+export function tieuDeDonApp(d) {
+  const soMon = (Array.isArray(d?.mon) ? d.mon : []).reduce((t, m) => t + (Number(m?.so_luong) || 0), 0);
+  return `Đơn App mới ${d?.so_hd || d?.ma_bill || d?.ma || ''}${soMon > 0 ? ` · ${soMon} món` : ''}`.trim();
+}
 
-/** `rong`: màn đủ rộng mới nói "đơn sớm nhất X phút trước". */
-export function chuDai(tom, rong) {
-  const phan = [];
-  if (tom.soMoi > 0) phan.push(`${tom.soMoi} đơn App mới`);
-  if (tom.soViVe > 0) phan.push(`${tom.soViVe} vào ví`);
-  if (rong && tom.soMoi > 0 && tom.somNhatPhut !== null) phan.push(`đơn sớm nhất ${tom.somNhatPhut} phút trước`);
-  return phan.join(' · ');
+/** Thẻ cho các đơn đã trả mà máy CHƯA thấy (id không có trong `daThay`), cũ → mới để đơn mới nhất đứng trên cùng. Máy chưa có tập (daThay null) → không thẻ nào (không báo dồn). */
+export function theDonAppMoi(ds, daThay) {
+  if (!daThay || !Array.isArray(ds)) return [];
+  return ds.filter((d) => d?.tien_trinh === 'da_tra' && !daThay.has(d.id)).reverse()
+    .map((d) => ({ loai: 'app', tieuDe: tieuDeDonApp(d), toi: '/don-app' }));
 }
