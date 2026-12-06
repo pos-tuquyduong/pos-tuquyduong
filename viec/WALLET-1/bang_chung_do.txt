@@ -44,7 +44,7 @@ Lệnh: python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 HOPDONG   (hợp đồng
 === Số ca trên code ĐÃ VÁ (dòng tổng của bài) ===
 số ca CŨ (đã thay ở mục sau) · cong_cu/thu_WALLET1.js: 72
 số ca CŨ (đã thay ở mục sau) · cong_cu/thu_HOPDONG_KH.js: 128
-# 6 dòng dưới là bài thử ĐẾN TỪ BẢN GHÉP main 76b0aea của chat (nằm trong khoảng <mốc>^..HEAD); việc này KHÔNG sửa chúng — ghi số ca hiện tại (chạy từng bài) chỉ để cổng A16 đếm được:
+# 6 dòng dưới là bài thử ĐẾN TỪ BẢN GHÉP main 76b0aea của chat (nằm trong khoảng <mốc>^..HEAD); việc này KHÔNG sửa chúng — số ca lúc ghi (01.12) để cổng A16 đếm được. Hai dòng BAO1a / KHODONVI1 nay là "số ca CŨ" — số hiện tại ở mục "Bài thử ĐẾN TỪ BẢN GHÉP main ed47b492" bên dưới:
 số ca CŨ (đã thay ở mục sau) · cong_cu/thu_BAO1a.js: 101
 SỐ CA cong_cu/thu_KHO2b.js: 79
 số ca CŨ (đã thay ở mục sau) · cong_cu/thu_KHODONVI1.js: 62
@@ -164,7 +164,7 @@ Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a0c6e3d7 WALLET1   (bài mới 
 Sau vá (e9a6b4ea): 79 đạt · 0 hỏng. dot_bien.py: TỔNG 36 · BẮT 36 · SỐNG 0 · HỎNG 0 · LẠC 0 (5 đột biến mới: BV-WALLET-CHI-CHU-QUAN, VS-WALLET-CHI-CHU-QUAN-CHI-KHI-BAT,
 VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF, VS-WALLET-CHI-CHU-QUAN-MOT-KHOA, VS-WALLET-CHI-CHU-QUAN-CHAN-CHU).
 Mốc cổng từ vòng ghép: ed47b492 (chat bàn 47) — thu_WALLET1.js / thu_HOPDONG_KH.js đỏ trên ed47b492 (chưa có WALLET-1; HOPDONG: 156 đạt · 1 hỏng ở trên).
-SỐ CA cong_cu/thu_WALLET1.js: 79
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_WALLET1.js: 79
 
 === Soát độc lập lần 2 (vòng ghép) — lỗi 1: the_vi_bat nhận giá trị lạ ('true', '', 'on', '2') → 200, công tắc lặng lẽ TẮT ===
 Khuôn có sẵn của main (hoa_don_hien, HO-SO-2) có ĐỦ hai vế: chỉ chủ quán + chỉ nhận '0' / '1' (vị từ khoaSai). Bản e9a6b4ea mới chép vế đầu (K4).
@@ -180,6 +180,7 @@ GỐC 5ecfa160 · thu_WALLET1.js: thoát 1
 Sau vá (60fe6cc7, khoaSai thêm `|| key === KHOA_THE_VI`): 84 đạt · 0 hỏng.
 dot_bien.py (4d37cb5c): ĐỐI CHỨNG XANH 84 đạt · 0 hỏng; TỔNG 37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0
   (mới: BV-WALLET-GIA-TRI-01 bỏ vế `|| key === KHOA_THE_VI` → ✗ A4 chủ quán gửi the_vi_bat = "true" … — HTTP 200 · true).
+VS-WALLET-GIA-TRI-CHAN-HET (soát lần 3: vế mới siết quá tay, chặn cả '1' hợp lệ) → BẮT ở ca K5 "A4 chủ quán bật công tắc qua PUT" — xem trang_thai.md.
 Bài mới trên main ed47b492 (mốc cổng, chưa có WALLET-1):
 Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc ed47b492 WALLET1   →  11 đạt · 73 hỏng, thoát 1.
 

@@ -71,6 +71,8 @@ DOT_BIEN = [
   ('VS-WALLET-CHI-CHU-QUAN-CHAN-CHU', [(S, CHU, "    if (KHOA_THE_VI in settings) {\n", 1)], r'✗ A4 chủ quán bật công tắc qua PUT'),
   # ── soát vòng 2 (vòng ghép): đủ khuôn hoa_don_hien — the_vi_bat chỉ nhận '0' / '1' ──
   ('BV-WALLET-GIA-TRI-01', [(S, " || key === KHOA_THE_VI)", ")", 1)], r'✗ A4 chủ quán gửi the_vi_bat = "true"'),
+  ('VS-WALLET-GIA-TRI-CHAN-HET', [(S, "      && !['0', '1'].includes(String(value)));", "      && (key === KHOA_THE_VI || !['0', '1'].includes(String(value))));", 1)],
+    r'✗ A4 chủ quán bật công tắc qua PUT'),
 ]
 
 
