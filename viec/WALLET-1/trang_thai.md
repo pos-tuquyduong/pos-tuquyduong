@@ -1,5 +1,13 @@
 # WALLET-1 — trạng thái
 
+## Đối chiếu bản chụp (bước 1) — phiên làm tiếp 06.12 (vòng ghép main)
+- Nhánh `viec/WALLET-1`, cây sạch; `HEAD` = `FETCH_HEAD` = `ebe591d` (bằng nhau, không kéo).
+- `git log --oneline -3`:
+  - `ebe591d WALLET-1: chat ban 47 giao vong ghep main cho may`
+  - `fb5e7b2 WALLET-1: trang_thai — vong 2 DAT, bang chung nghiem thu, cong chay DAT, bao cao 7 muc, HEAD DA KIEM b0a52ced`
+  - `b0a52ce WALLET-1: bang_chung_do — SO CA co tien to cong_cu/, ca do tren hop dong goc (A11)`
+- Commit `PHIEU: WALLET-1` có (`63e0f7e`, `a5d2aa2`). Người gác chặn lấy / ghép main → xem `## Câu hỏi` câu 4, máy DỪNG.
+
 ## Đối chiếu bản chụp (bước 1) — phiên làm tiếp 01.12
 - Nhánh: `viec/WALLET-1`; cây sạch; `HEAD` = `FETCH_HEAD` = `a5d2aa2` (hook mở phiên đã kéo `63e0f7e → a5d2aa2`; không cần kéo thêm). Kho ban đầu NÔNG → chạy `git fetch --unshallow origin viec/WALLET-1`
   (chỉ tải thêm lịch sử) để hai bài `thu_BH2.js` / `thu_NDAPI1.js` (đọc commit cũ bằng `git show`) hết đỏ oan.
@@ -10,7 +18,20 @@
 - Commit `PHIEU: WALLET-1` có (`63e0f7e`, `a5d2aa2`). Hook mở phiên chạy `npm ci` xong → `node_modules/passkit-generator` 3.7.0 có sẵn (người gác không bị chạm).
 
 ## Câu hỏi
-Không còn. Ba câu của phiên trước (thư viện · mở Phạm vi AppKhachHang.jsx + api.js · hợp đồng) chủ quán đã trả "đồng ý hết" (phiếu, mục "Chủ quán trả lời").
+### Câu 4 (06.12, vòng ghép main — máy DỪNG ở bước 1 của lời giao chat bàn 47)
+**Việc này là gì:** chat giao máy chạy `git merge origin/main` vào nhánh `viec/WALLET-1`. Người gác của bộ khung CHẶN cả hai lệnh, đúng luật đã cài:
+- `git fetch origin main` → `[GIT-KEO] … kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> và git pull --no-rebase --ff-only [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm)`;
+- `git merge` → luật `GIT-LENH` (`tu_chay/nguoi_gac.js:60`: "merge, reset, rebase… bị cấm — gộp là việc của chủ quán") + `Bash(git merge *)` nằm trong danh sách cấm (`tu_chay/cai_dat.js:28`).
+Máy không có bản `main` nào trong kho (`git branch -r` chỉ có `origin/viec/WALLET-1`) nên cũng chưa xem được chỗ xung đột. Không lách (không đọc main qua `gh api`, không chép tay).
+**Đề xuất của mình (bạn chỉ cần xác nhận một dòng):**
+- **(a — đề xuất)** Chat làm phần GHÉP CHỮ như các lần trước (`76b0aea` chat bàn 44): `git merge origin/main` trên `viec/WALLET-1`; chỗ xung đột giữ ĐỦ hai phía —
+  phần của việc này chỉ là THÊM (cửa `GET /the-vi` + hàm `layQrKhach` trong `server/routes/kh/index.js`; một dòng `THE_VI_CHUA_CAI` trong `loi.js`; cửa `the-vi/trang-thai` trong `quay.js`;
+  khối v27 / bảng cửa / mã lỗi / khối máy đọc `tep` trong `HOP_DONG_API_KH.md`; một dòng `chayBaiThat('cong_cu/thu_WALLET1.js')` trong `kiem_tra_truoc_khi_giao.js`).
+  Push lên `viec/WALLET-1`, rồi giao máy `/lam-viec WALLET-1 tiep`: máy làm bước 2–3 của lời giao (K4 trên main mới: `ma_gioi_thieu`, HO-SO-2, XOA-TK-1; số hợp đồng TẠM; build dist; `npm test`,
+  `--day-du`, `/ra-soat`, `/soat-bao-mat`, `cong.js chay`, HEAD ĐÃ KIỂM, báo cáo).
+- (b) Chủ quán mở tạm cho máy một lệnh ghép (sửa người gác) — KHÔNG đề xuất: bộ khung đang đóng băng (LUAT_XAY_APP §7) và gộp là việc của chủ quán.
+
+Câu 1–3 (phiên trước): Không còn. Ba câu của phiên trước (thư viện · mở Phạm vi AppKhachHang.jsx + api.js · hợp đồng) chủ quán đã trả "đồng ý hết" (phiếu, mục "Chủ quán trả lời").
 
 ## Đã làm
 - **Thư viện (A2):** `passkit-generator` 3.7.0 (một thư viện ký + nén zip; chat đã thêm vào package.json / lock — máy không cài gì). Lý do chọn: ít dòng nhất, không tự viết PKCS#7 / zip.
