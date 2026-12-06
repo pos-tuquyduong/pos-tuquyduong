@@ -1,16 +1,8 @@
 /**
- * KH-SP-1 — danh sách mã "thông tin món" + tên tiếng Việt cho nút bấm. Mã PHẢI giống server/utils/thongTinMon.js
- * (cong_cu/thu_KHSP1.js so hai nguồn); đổi mã thì sửa CẢ hai chỗ. Màn Sản phẩm (nhập) và thẻ ⓘ ở quầy (xem) dùng chung file này.
+ * KH-SP-1 — danh sách mã "thể chất" + tên tiếng Việt cho nút bấm. Mã PHẢI giống server/utils/thongTinMon.js (cong_cu/thu_KHSP1.js so hai nguồn).
+ * NHU-CAU-1: nhu cầu là DỮ LIỆU của máy chủ (bảng pos_nhu_cau) — màn đọc qua nhuCauApi (utils/api.js), không chép mã ở đây.
+ * Màn Sản phẩm (nhập), thẻ ⓘ ở quầy (xem) và Cài đặt › App khách hàng dùng chung file này.
  */
-export const NHU_CAU = [
-  { ma: 'ngu_ngon', ten: 'Ngủ ngon' },
-  { ma: 'dep_da', ten: 'Đẹp da' },
-  { ma: 'am_bung', ten: 'Ấm bụng' },
-  { ma: 'tinh_tao', ten: 'Tỉnh táo' },
-  { ma: 'bo_khi', ten: 'Bổ khí' },
-  { ma: 'giai_nhiet', ten: 'Giải nhiệt' },
-];
-
 export const THE_CHAT = [
   { ma: 'binh_hoa', ten: 'Bình hoà' },
   { ma: 'khi_hu', ten: 'Khí hư' },
@@ -25,8 +17,9 @@ export const THE_CHAT = [
 
 export const GIOI_HAN = { mo_ta: 160, cong_dung: 160, thanh_phan: 200 };
 
-const tenCua = (ds, ma) => ds.find((x) => x.ma === ma)?.ten || ma;
-export const tenNhuCau = (ma) => tenCua(NHU_CAU, ma);
+const tenCua = (ds, ma) => (ds || []).find((x) => x.ma === ma)?.ten || ma;
+/** ds = danh sách nhu cầu đọc từ máy chủ; chưa có (null) thì hiện mã. */
+export const tenNhuCau = (ma, ds) => tenCua(ds, ma);
 export const tenTheChat = (ma) => tenCua(THE_CHAT, ma);
 
 /** Đếm ký tự thật (chữ ngoài BMP tính 1) — cùng cách đếm của máy chủ. */

@@ -427,6 +427,17 @@ export const productsApi = {
   chepNhom: (id) => api.post(`/products/${id}/chep-nhom`, {})   // TOPPING-1: chép topping + ghi chú nhanh cho cả nhóm
 };
 
+// NHU-CAU-1 · danh sách nhu cầu (đọc: mọi người đăng nhập; ghi: chỉ chủ quán — máy chủ kiểm)
+const duongNc = (ma) => `/products/nhu-cau/${encodeURIComponent(ma)}`;
+export const nhuCauApi = {
+  doc: () => api.get('/products/nhu-cau'),   // { nhu_cau[], mon[] }
+  luu: (ds) => api.put('/products/nhu-cau', { ds }),   // CẢ danh sách theo thứ tự; dòng không ma = thêm
+  luuBang: (mon) => api.put('/products/nhu-cau/bang', { mon }),   // bảng tick: [{ id, nhu_cau[] }] — một yêu cầu
+  xoa: (ma) => api.delete(duongNc(ma)),
+  guiAnh: (ma, khoi) => api.request(`${duongNc(ma)}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  xoaAnh: (ma) => api.delete(`${duongNc(ma)}/anh`),
+};
+
 // POS-DODNO-v1 · So no kho
 export const soNoApi = {
   xem: () => api.get('/so-no'),
