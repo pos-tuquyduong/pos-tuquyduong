@@ -267,16 +267,20 @@ async function main() {
     const MA = 'dep_da';
     await ghiDb('UPDATE pos_products SET nhu_cau = NULL WHERE sx_product_id = 977');   // món của ca L2 — đúng 3 món mang mã khi xoá
     await datNhuCau(MON[901], ['bo_khi', MA, 'ngu_ngon']); await datNhuCau(MON[902], [MA]); await datNhuCau(MON[903], [MA, 'am_bung']);
+    const anhMa = async () => !!(await mot('SELECT 1 AS co FROM pos_anh_nhu_cau WHERE ma = ?', [MA]));
+    const rAnh = await goi('chu', 'PUT', `/pos/products/nhu-cau/${MA}/anh`, png(600), 'image/png');
+    k('A2e0 nhu cầu sắp xoá CÓ ảnh riêng (để ca xoá kiểm ảnh mất)', la(rAnh, 200) && (await anhMa()), mt(rAnh));
     // A2f trước: trigger tạm làm hỏng ghi xoá dòng nhu cầu (câu ghi SAU khi đã gỡ món) → mọi thứ phải còn nguyên.
     await ghiDb("CREATE TRIGGER chan_xoa_nc BEFORE DELETE ON pos_nhu_cau BEGIN SELECT RAISE(ABORT, 'chan thu'); END").catch(() => null);
     const rHong = await goi('chu', 'DELETE', `/pos/products/nhu-cau/${MA}`);
     await ghiDb('DROP TRIGGER IF EXISTS chan_xoa_nc');
     k('A2f xoá hỏng giữa chừng → KHÔNG món nào mất mã, nhu cầu còn', rHong.status >= 400 && bang(await nhuCauMon(MON[902]), [MA]) && bang(await nhuCauMon(MON[903]), [MA, 'am_bung'])
-      && (await dsCsdl()).some((r) => r.ma === MA), `${mt(rHong)} ${js(await nhuCauMon(MON[903]))}`);
+      && (await dsCsdl()).some((r) => r.ma === MA) && (await anhMa()), `${mt(rHong)} ${js(await nhuCauMon(MON[903]))}`);
     // A3h hai người: người A xoá trong lúc người B còn màn cũ có dep_da
     const r = await goi('chu', 'DELETE', `/pos/products/nhu-cau/${MA}`);
     k('A2e xoá → 3 món mất ĐÚNG mã đó, mã khác còn, nhu cầu mất, trả số món đã gỡ', la(r, 200) && r.j.so_mon === 3 && bang(await nhuCauMon(MON[901]), ['bo_khi', 'ngu_ngon'])
       && (await mot('SELECT nhu_cau FROM pos_products WHERE id = ?', [MON[902]]))?.nhu_cau === null && bang(await nhuCauMon(MON[903]), ['am_bung']) && !(await dsCsdl()).some((x) => x.ma === MA), `${mt(r)} ${js(r.j)}`);
+    k('A2e4 xoá nhu cầu → ảnh riêng của nó cũng mất (không để ảnh mồ côi trong sao lưu)', !(await anhMa()));
     k('A2e2 nhật ký có dòng xoá nhu cầu + dòng gỡ ở món', (await nhatKy('nhu_cau')).some((d) => d.truong === 'xoa' && d.cu === 'Đẹp da') && (await nhatKy('mon')).some((d) => d.doi_tuong_id === MON[902] && /dep_da/.test(d.cu || '')));
     const rB = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon: [{ id: MON[902], nhu_cau: [MA] }, { id: MON[903], nhu_cau: ['am_bung', 'tinh_tao'] }] });
     k('A3h người thứ hai lưu bảng còn mã vừa xoá → 400, không món nào đổi', la(rB, 400, 'MA_KHONG_HOP_LE') && bang(await nhuCauMon(MON[903]), ['am_bung']), mt(rB));
@@ -344,11 +348,7 @@ async function main() {
     await tao(MON[901], 10);
     k('A5c N = 0 → tắt: món vừa tạo cũng false', (await moi(MON[901])) === false, js(await moi(MON[901])));
     await ghiDb("UPDATE pos_settings SET value = '7' WHERE key = 'so_ngay_mon_moi'");
-    await ghiDb('UPDATE pos_products SET created_at = ? WHERE id = ?', [truGiay(3600).replace('T', ' '), MON[903]]);
-    k('A5d created_at dạng cũ "YYYY-MM-DD HH:MM:SS" (1 giờ trước) → moi true', (await moi(MON[903])) === true, js(await moi(MON[903])));
-    // Dạng cũ CÙNG NGÀY với mốc (7 ngày trước), 23:59:59 → luôn ≥ mốc (tất định): so chuỗi thô ' ' < 'T' sẽ ra false.
-    await ghiDb('UPDATE pos_products SET created_at = ? WHERE id = ?', [`${truGiay(7 * NGAY).slice(0, 10)} 23:59:59`, MON[903]]);
-    k('A5d3 dạng cũ cùng ngày với mốc, sau giờ mốc → moi true', (await moi(MON[903])) === true, js(await moi(MON[903])));
+    // created_at luôn giờ VN dạng T: bước 012 + khôi phục sao lưu cũ chuẩn hoá (server/utils/chuanHoaGio.js), mọi INSERT dùng getNow.
     await ghiDb('UPDATE pos_products SET created_at = NULL WHERE id = ?', [MON[903]]);
     k('A5d2 không có ngày tạo → false (không đoán)', (await moi(MON[903])) === false);
     const datCD = (ai, v, them = {}) => goi(ai, 'PUT', '/pos/settings', { settings: { so_ngay_mon_moi: v, ...them } });
@@ -361,6 +361,15 @@ async function main() {
     for (const v of ['0', '365']) { const r = await datCD('chu', v); k(`A5e3 chủ quán đặt ${v} → 200`, la(r, 200), mt(r)); }
     const rKhac = await goi('ql', 'PUT', '/pos/settings', { settings: { voucher_toi_da: '3' } });
     k('L7 quản lý đổi khoá KHÁC vẫn 200', la(rKhac, 200), mt(rKhac));
+  });
+
+  muc('[A3i] Món mang mã KHÔNG còn trong bảng (khôi phục sao lưu cũ / đua với xoá) — bảng tick không kẹt');
+  await chay('A3i', async () => {
+    await datNhuCau(MON[902], ['am_bung', 'ma_rac_khoi_phuc']);
+    const m = ((await docDs()).mon || []).find((x) => x.id === MON[902]);
+    k('A3i GET /nhu-cau: mảng nhu_cau của món chỉ còn mã CÓ trong bảng (mã rác không ra màn → bảng tick không gửi lại)', !!m && bang(m.nhu_cau, ['am_bung']), js(m && m.nhu_cau));
+    const r = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon: [{ id: MON[902], nhu_cau: [...(m ? m.nhu_cau : []), 'tinh_tao'] }] });
+    k('A3i2 tick thêm trên món đó → 200, mã rác được thay bằng danh sách mới', la(r, 200) && bang(await nhuCauMon(MON[902]), ['am_bung', 'tinh_tao']), mt(r));
   });
 
   muc('[A6] GET /api/kh/menu — nhu_cau_ds[] { id, ten, anh, icon, thu_tu } chỉ nhu cầu hiện, nhu_cau[] chỉ mã hiện, moi');
@@ -416,6 +425,7 @@ async function main() {
     if (ten === 'nhuCau.luuBang') return { success: true, so_mon: a[0].length };
     if (ten === 'nhuCau.luu') return { success: true, nhu_cau: DS_MAN };
     if (ten === 'nhuCau.xoa') return { success: true, so_mon: 2 };
+    if (ten === 'nhuCau.guiAnh') return { success: true, anh: `/api/pos/products/nhu-cau/anh/${a[0]}/def`, co: 10 };
     if (ten === 'get') { const e = new Error('không có'); e.status = 404; throw e; }
     return { success: true };
   };
@@ -450,6 +460,12 @@ async function main() {
     const d0 = M.tim((e) => e.props['data-dong-nc'] !== undefined)[0];
     k('A2i2 chọn biểu tượng "tea" → DÒNG đó (không phải hộp chọn) mang icon tea, hộp chọn đóng', M.trong(d0, (e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.icon === 'tea').length === 1
       && !M.viec('chon-bieu-tuong').length, d0 && M.chu(d0).slice(0, 40));
+    await M.bam(M.viec('doi-anh')[0]);
+    await M.bam(M.viec('tai-anh')[0], { target: { files: [{ name: 'anh.jpg' }], value: 'anh.jpg' } });
+    const ga = M.goi().filter((g) => g[0] === 'nhuCau.guiAnh');
+    const d1 = M.tim((e) => e.props['data-dong-nc'] !== undefined)[0];
+    k('A2i3 "Tải ảnh của bạn" → thu nhỏ rồi gửi ĐÚNG MỘT ảnh cho đúng mã, dòng đổi sang ảnh mới', ga.length === 1 && ga[0][1] === 'ngu_ngon' && ga[0][2]?.type === 'image/webp'
+      && M.trong(d1, (e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.anh === '/api/pos/products/nhu-cau/anh/ngu_ngon/def').length === 1, js(ga));
   });
 
   await chay('Màn xoá', async () => {
@@ -474,6 +490,8 @@ async function main() {
     const cot = M.tim((e) => e.props['data-cot'] !== undefined);
     k('A3e2 đầu cột đúng thứ tự, có biểu tượng nhỏ + tên', bang(cot.map((e) => e.props['data-cot']), ['ngu_ngon', 'dep_da', 'am_bung'])
       && cot.every((e) => M.trong(e, (x) => typeof x.type === 'function' && x.type.name === 'BieuTuongNhuCau').length === 1) &&/Ngủ ngon/.test(M.chu(cot[0])), js(cot.map((e) => M.chu(e))));
+    const quyO = [...doc(path.join(CLIENT, 'index.css')).matchAll(/\.nc-o \{([^}]*)\}/g)].map((x) => x[1]);
+    k('A3i3 ô tick cao 40 px (máy tính: height, điện thoại: min-height) — phiếu A3', quyO.length === 2 && /(^|[^-])height: 40px/.test(quyO[0]) && /min-height: 40px/.test(quyO[1]), js(quyO));
     k('A3e3 không có cột / chữ thể chất trong bảng', !M.tim((e) => e.props['data-cot'] !== undefined && /th[ểe] ch[ấa]t/i.test(M.chu(e))).length && !/Thể chất/.test(M.chu({ props: { children: hang() } })));
     const o = (id, ma) => M.viec('o-tick', (e) => e.props['data-mon-id'] === id && e.props['data-ma'] === ma)[0];
     k('A3d chưa bấm gì: không chấm vàng, không nút Lưu', !M.tim((e) => e.props['data-cham-vang'] !== undefined).length && !M.viec('luu-bang').length);
@@ -538,6 +556,20 @@ async function main() {
     await H.bam(H.tim((e) => e.type === 'button' && H.chu(e) === 'Lưu thông tin món')[0]);
     const g2 = H.goi().find((x) => x[0] === 'updateThongTin');
     k('L3b chưa tải được danh sách nhu cầu → lưu form KHÔNG gửi nhu_cau (không xoá tick oan)', !!g2 && !('nhu_cau' in g2[1]), js(g2 && Object.keys(g2[1])));
+  });
+
+  await chay('Quầy ⓘ', async () => {
+    const N = await chayMan(path.join(CLIENT, 'components', 'ThongTinMon.jsx'), 'NutThongTin');
+    const mon = { name: 'Trà gừng', nhu_cau: ['ngu_ngon', 'am_bung', 'ma_da_xoa'], the_chat: [] };
+    const M = await N({ mon }, traMan(false));
+    const nut = M.tim((e) => e.props.role === 'button' && /Thông tin/.test(e.props['aria-label'] || ''))[0];
+    k('A3j quầy: món có nhu cầu → có dấu ⓘ, CHƯA gọi máy chủ khi chưa bấm', !!nut && !M.goi().length, js(M.goi()));
+    if (!nut) return;
+    await M.bam(nut);
+    const dong = M.tim((e) => typeof e.type === 'function' && e.type.name === 'DongThongTin' && e.props.ten === 'Nhu cầu')[0];
+    k('A3j2 bấm ⓘ → dòng "Nhu cầu" hiện TÊN từ máy chủ (gồm nhu cầu đang ẩn), bỏ mã không còn trong bảng', !!dong && dong.props.noiDung === 'Ngủ ngon · Ấm bụng', dong && js(dong.props.noiDung));
+    await M.bam(M.tim((e) => e.props.role === 'button' && /Thông tin/.test(e.props['aria-label'] || ''))[0]);
+    k('A3j3 bấm ⓘ lần hai → KHÔNG đọc lại máy chủ (một yêu cầu cho cả trang)', M.goi().filter((g) => g[0] === 'nhuCau.doc').length === 1, js(M.goi()));
   });
 
   muc('[Sao lưu] Hai bảng mới trong BACKUP_TABLES (ảnh ≤ 23 KB vừa ô Excel)');
