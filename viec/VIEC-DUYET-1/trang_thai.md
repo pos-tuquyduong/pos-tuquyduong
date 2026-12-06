@@ -466,5 +466,6 @@ Cần duyệt › Duyệt, gõ mật khẩu; (3) trạm in ra tờ có dòng "IN
 - Người gác chặn trong việc (nhật ký `.tu_chay_nhat_ky.jsonl`): B-PHANTICH 9 (heredoc python kèm lệnh khác / script không đứng một mình), B-CD-VITRI 6 (`cd`
   giữa lệnh), GIT-LENH 4 (reset / stash / worktree — gộp là việc chủ quán), B-CHUONGTRINH 3 (`until`, `for`), B-BIMAT-CHU 3, GIT-TUYCHON 1, GIT-CHECKOUT 1, CC-LA 1,
   B-TENCHU 1, B-MANOI 1, B-DICHCHU 1 — đều làm lại theo hướng dẫn, không lách.
+- Ảnh demo cho chủ quán (chat bàn 47, 06.12): `anh_demo/<dt|mtb|mt>_<1–5>.png` (390×844 · 800×1280 · 1280×800) — 1 Cài đặt việc · 2 Cần duyệt (phiếu NV chờ) · 3 quản lý gửi phiếu phát sinh → "Đã duyệt" ngay (hôm nay) · 4 ĐỀ XUẤT, dữ liệu giả: phiếu của quản lý nằm chờ ở Cần duyệt · 5 dải "Cần duyệt" + số trên menu (số màu cam, không đỏ); máy chủ thật trên kho thử, code không đổi — `node viec/VIEC-DUYET-1/anh_demo/chup_demo.js`.
 
 HEAD ĐÃ KIỂM: 54c5ef4d
