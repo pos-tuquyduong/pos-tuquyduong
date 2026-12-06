@@ -226,8 +226,8 @@ async function main() {
       && (await sp(A)).xoa_boi === 'ql_xm1' && (await nhatKy(A, '1')).length === 1, moTa(r2));
     const r3 = await xoa('chu', 987654);
     k('A2g món không có → 404 KHONG_THAY', la(r3, 404, 'KHONG_THAY'), moTa(r3));
-    const r4 = await goi('chu', 'POST', '/pos/products/0x9/xoa', {});
-    k('A2h id không phải chữ số (0x9) → không trúng món nào (không 200)', r4.status !== 200 && !Number((await sp(9))?.da_xoa), moTa(r4));
+    const r4 = await goi('chu', 'POST', `/pos/products/0x${B.toString(16)}/xoa`, {});   // Number('0x..') = id món B — không được trỏ sang B
+    k('A2h id viết dạng hex của món B → không 200, B KHÔNG bị xoá', r4.status !== 200 && !Number((await sp(B))?.da_xoa), moTa(r4));
     k('A2i đơn cũ giữ nguyên tên món (pos_order_items không đổi)', (await q('SELECT product_name FROM pos_order_items WHERE product_id = ?', [A])).every((x) => x.product_name === 'Trà A XM1')
       && (await q('SELECT 1 FROM pos_order_items WHERE product_id = ?', [A])).length === 3);
   });
