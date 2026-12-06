@@ -57,3 +57,30 @@ Bạn chốt giúp: cách 1, 2 hay 3 (hoặc chỉ cho mình chỗ trong bản m
 - Máy đọc được mẫu: dùng mô tả trong `phieu.md` + đoạn này; không cần mở artifact.
 → Chạy tiếp: `/lam-viec TB-XEP-1 tiep` (Sonnet).
 
+## Câu hỏi mới (Q3 — KHÔNG chặn; máy đã làm theo mặc định bên dưới, chủ quán xem tay rồi nói nếu muốn đổi)
+**Q3 — Thẻ góc phải trên ở màn Bán hàng máy tính đè hàng 3 nút biểu tượng "Giao / Màn khách / Kiểu màn" (y 0–46 px) trong lúc thẻ còn hiện.**
+Số đo thật (dist đã build, API giả, 1280×800 và 800×1024): thẻ đầu tiên nằm ở y 12–58 px, x 968–1268 (1280) / 488–788 (800), đúng chỗ ba nút ở x 1094–1280 (1280) / 614–800 (800). Thẻ thứ 2–3 (y ≥ 66) đè đầu khung giỏ ("Xoá hết", ô khách). Thẻ ship / việc tự ẩn sau 8 giây; thẻ đơn App đứng tới khi bấm hoặc ×. Phiếu cấm "che giỏ / nút In" — nút In và thân giỏ KHÔNG bị đè (thẻ chỉ ≤ 3 cái, ≤ 300 px), nhưng đầu giỏ thì có khi có ≥ 2 thẻ.
+Mặc định máy chọn: giữ góc phải trên đúng như phiếu A1.2 (không dời thẻ xuống dưới đầu giỏ vì sẽ đè dòng món đang bán). Phương án khác nếu bạn thấy vướng: (a) dời cụm thẻ sang TRÁI hàng ba nút (cột `right: 200px` ở máy tính) hoặc (b) chỉ cho tối đa 1 thẻ ở Bán hàng. Nói máy chọn (a)/(b) là làm — một dòng CSS.
+
+## Số đo giao diện thật (Playwright + dist đã build, API giả — chỉ đo, không bấm gì; script ở thư mục nháp, không nằm trong kho)
+| Cỡ | 🔔 | Thẻ góc (đầu) | Giữa dưới | Đè nút nào (Bán hàng) |
+|---|---|---|---|---|
+| 1280×800 | đầu thanh trái, x192 y8 (40×40) | x968 y12 300×46 | y680 48 cao | thẻ đè ba nút biểu tượng y0–46 (Q3); không đè giỏ / In |
+| 800×1024 | đầu thanh trái, x192 y8 | x488 y12 | y904 | như trên (x614–800) |
+| 390×844 | nút nổi x338 **y176** 44×44 (hạ bằng `.o-ban-hang`, `--chuong-top: 176px + --cao-dai`); ở Đơn hàng / Cài đặt hoá đơn y8 | x82 y228 (ngay dưới chuông) | y698 (đã +64 px để nằm TRÊN thanh "Xem giỏ" y706–754) | thẻ đè 1 thẻ món ở lưới (tạm thời / bấm × hoặc bấm thẻ); chuông không đè nút nào |
+| 360×740 | x308 y176 | x52 y228 | y594 | như 390 |
+Chuông ở y8 ĐÈ nút "Kiểu màn" (x322–380 y0–46) ở Bán hàng điện thoại → đã hạ xuống y176 (dưới hàng nút đầu, hàng ô tìm khách + "Quét thẻ" y54–118, hàng chip nhóm y124–170) chỉ ở Bán hàng; không sửa banHang.css, không thêm thanh đầu (đúng trả lời Q1).
+Dải trên cùng (Trạm in, Ahamove, mất mạng): `.khu-dai` đo chiều cao vào `--cao-dai` để thẻ góc nằm DƯỚI dải; điện thoại chừa `padding-right: 56px` cho dải để chuông nổi không đè nút "Trạm in".
+
+## Đột biến — bảng "chỗ vá → đột biến" (`python3 viec/TB-XEP-1/dot_bien.py`: đối chứng XANH · 45 đột biến · BẮT 45 · SỐNG 0 · LẠC 0 · HỎNG 0)
+| Chỗ vá | VS- (vá sai) | BV- (bỏ vá) |
+|---|---|---|
+| giữa dưới chỉ MỘT (`thongBaoKho.js` them) | VS-giua-tro-lai-3-cai · VS-giua-xanh-khong-tu-an | BV-giua-khong-thay-cai-cu |
+| thẻ góc (baoGoc) | VS-the-toi-da-5 · VS-the-tu-an-80-giay · VS-the-chi-giu-app · VS-the-moi-xuong-duoi · VS-the-khong-nhan-loai-ship | BV-the-don-app-tu-an · BV-the-chat-them-khi-trung |
+| sổ 🔔 | VS-so-theo-ngay-utc · VS-so-ghi-ca-xanh · VS-so-khong-gioi-han · VS-so-da-xem-khong-giu | BV-so-khong-ghi-the-goc · BV-so-khong-ghi-loi-do · BV-so-khong-luu-vao-may |
+| dải trên cùng + mất mạng | VS-dai-hien-het · VS-dai-hoa-thang-sau · VS-dai-khong-mo-het-duoc · VS-dai-khong-tu-thu-gon · VS-dai-mat-mang-cua-mot-nguon | BV-dai-tram-in-het-bao-nang · BV-dai-ahamove-het-bao-nang · BV-dai-mat-mang-khong-dang-ky · BV-layout-bo-dai-mat-mang |
+| đơn App → thẻ (`DonAppNoi` + `donAppDai`) | VS-don-app-the-ca-don-da-xong · VS-don-app-bao-dom-lan-dau · VS-don-app-bao-lai-don-da-thay | BV-don-app-khong-bao-the |
+| ship → thẻ (`shipBao` + Layout + route) | VS-ship-bao-dom-lan-dau · VS-ship-chuyen-moi-bi-sot · VS-ship-khong-bao-giao-loi · VS-ship-tap-da-bao-phinh-mai · VS-ship-route-ghi-vao-kho · VS-ship-route-goi-ahamove | BV-ship-quen-ghi-da-bao · BV-ship-route-bo-xac-thuc |
+| chỗ đứng (CSS + Layout) | VS-css-the-rong-420 · VS-css-giua-de-thanh-gio | BV-css-chuong-khong-ha-xuong · BV-layout-khong-gan-lop-ban-hang · BV-layout-bo-chuong-trai · BV-layout-bo-chuong-noi · BV-layout-bo-thong-bao |
+Lần chạy đầu 43/45: SỐNG BV-the-chat-them-khi-trung (B10) và BV-dai-mat-mang-khong-dang-ky (G6) → đã siết hai ca, chạy lại bắt cả hai (K3: ca tưởng phủ mà đột biến gỡ vế ra không đỏ).
+
