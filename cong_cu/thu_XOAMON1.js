@@ -332,7 +332,8 @@ async function main() {
     k('Q1b sau khi xoá L: kiểm kê không còn L', !coL(sau) && js(sau).includes('Trà XM1'), js(sau).slice(0, 200));
     // vế "dòng gửi lên" của CÙNG vị từ dsDuocKiem: máy khác còn mở màn kiểm cũ có L → gửi L bị từ chối (moc / moc_luc thật để chỉ vế dòng chặn)
     // gửi ĐỦ mọi dòng của danh sách (không thì KHO_THIEU_SO chặn trước — K3: chỉ vế "món đã xoá" được chặn)
-    const du = (sau.dong || []).filter((d) => d.san_pham_id !== L).map(   // bỏ L nếu còn (gốc: L trùng → KHO_DONG_LA vì "gửi trùng" = xanh oan)(d) => ({ ...(d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id } : { san_pham_id: d.san_pham_id }), thuc: '1' }));
+    // bỏ L nếu còn trong danh sách (gốc: L gửi trùng → KHO_DONG_LA vì "gửi trùng" = xanh oan)
+    const du = (sau.dong || []).filter((d) => d.san_pham_id !== L).map((d) => ({ ...(d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id } : { san_pham_id: d.san_pham_id }), thuc: '1' }));
     const gui = await goi('chu', 'POST', '/pos/kho/kiem-ke', { che_do: 'kiemke', moc: sau.moc, moc_luc: sau.moc_luc, dong: [...du, { san_pham_id: L, thuc: '5' }] });
     k('Q1c gửi kiểm kê ĐỦ dòng + dòng món đã xoá L → 400 KHO_DONG_LA, không ghi phiếu KK', la(gui, 400, 'KHO_DONG_LA')
       && !(await q("SELECT 1 FROM kho_phieu WHERE loai = 'KK'")).length, moTa(gui));
