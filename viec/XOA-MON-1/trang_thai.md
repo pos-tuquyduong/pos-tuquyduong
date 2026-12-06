@@ -33,3 +33,32 @@ Chủ quán đồng ý mẫu tab ⑨ (xoá món / xoá nhóm). Chat duyệt kế
   (kế hoạch không cần); xung đột `client/dist` chat ghép lúc gộp.
 → Máy làm tiếp từ bước 4 (`/lam-viec XOA-MON-1 tiep`, Opus).
 
+
+## Đối chiếu bản chụp — phiên 2 (`tiep`, 06.12.2026)
+- Nhánh `viec/XOA-MON-1`, cây sạch. HEAD = FETCH_HEAD = `0e1561a0` (bằng nhau, không kéo).
+- `git log --oneline -3`: 0e1561a0 (duyệt kế hoạch, chat bàn 47) · ad19a916 · 17922fd0 PHIEU: XOA-MON-1.
+- Kho nông: `git fetch -q --unshallow origin viec/XOA-MON-1` (chỉ tải lịch sử).
+
+## Làm (bước 4–7)
+- Bài thử `cong_cu/thu_XOAMON1.js` (mới, 70 ca) — trên gốc 0e1561a0: 17 đạt · 45 hỏng (`bang_chung_do.txt`); sau vá 70/70.
+- `cong_cu/thu_GONMENU1.js` B5d–f: bài sửa thường (luật 6.8 — "Xoá nhóm" đổi đã duyệt) — gốc đỏ 3 ca, sau vá 79/79.
+- Q4 áp ở CẢ HAI chỗ: `ghiMon` và nhánh `ghiLuuMon` không đổi thông tin bán, cùng vị từ `daXoa` (`server/kho/mon.js`).
+- Không sửa `Kho/ToppingMon.jsx` (đúng duyệt): ô chọn topping lấy `dl.san_pham` đã lọc ở `docSanPham` nên món đã xoá tự biến mất.
+
+## Chỗ vá → đột biến (`python3 viec/XOA-MON-1/dot_bien.py` — 38 đột biến · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 70)
+| Chỗ vá | Đột biến |
+|---|---|
+| `066_xoa_mon.js` thêm cột | BV-066-COT |
+| `mon.js` xoaMon: tắt bán + điều kiện chưa xoá + 404 + gỡ topping + nhật ký | VS-XOA-QUEN-AN · VS-XOA-KHONG-DIEU-KIEN · BV-XOA-KHONG-THAY · BV-GO-TOPPING · BV-NHAT-KY-XOA |
+| `mon.js` chặn sửa món đã xoá (ghiMon / ghiLuuMon, vị từ chung) | BV-CHAN-SUA-DA-XOA · BV-CHAN-LUU-DA-XOA · VS-VI-TU-DA-XOA |
+| `mon.js` khoiPhucMon: giữ tắt bán, trùng tên, nhật ký | VS-KHOI-PHUC-BAT-BAN · BV-TEN-TRUNG-KP · BV-NHAT-KY-KP |
+| `mon.js` trangThaiBan: so_don, thanh_phan_cua | VS-SO-DON-DEM-DONG · BV-THANH-PHAN-LOC-DA-XOA |
+| `products.js` route xoa / khoi-phuc + quyền | BV-QUYEN-XOA-KP · VS-XOA-GOI-KHOI-PHUC |
+| `duLieu.js` lọc Kho + ngăn đã xoá | BV-LOC-KHO · BV-NGAN-DA-XOA-SV |
+| `products.js` thứ tự món nhóm | BV-LOC-THU-TU |
+| `kiemKe.js` (Q1) | BV-LOC-KIEM-KE |
+| `products.js` xoá nhóm kèm món | BV-QUYEN-KEM-MON · BV-KEM-MON · VS-NHOM-DEM-CA-DA-XOA · VS-NHOM-KHONG-DIEU-KIEN · VS-KEM-MON-HAI-GIAO-DICH |
+| `XoaMon.jsx` | VS-XOA-MON-KHONG-HOI · BV-SO-DON-UI · BV-THANH-PHAN-UI · VS-XOA-GOI-SAI · BV-NGAN-RONG · VS-KHOI-PHUC-UI-SAI |
+| `DanhSachMon.jsx` / `chung.js` | VS-NHOM-CON-MO · BV-KEM-MON-UI · BV-NHOM-TEN-MON · BV-NGAN-DS |
+| `KhoiCongThuc.jsx` | BV-TEN-DA-XOA |
+| `SanPham.jsx` | BV-NUT-XOA-SP · BV-MON-DA-XOA-PROP |
