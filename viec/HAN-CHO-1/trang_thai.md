@@ -193,7 +193,7 @@ BV-XEM-TRUOC-KHOI-PHUC-HAN, VS-DOC-HET-MOC-LOI-THO, BV-HTTP-CLIENT.
 - `client/src/utils/api.js` `MA_GUI_LAI` gửi lại GET / lời gọi có mã khi `KHO_MAT_KET_NOI` — với commit quá hạn trên Turso còn giữ khoá, lần gửi lại có thể gặp `KHO_BAN`; cần soát cùng đường huỷ / hoàn / ví (CLAUDE.md §8 vùng chưa rà).
 - `giaoHangApi.danhSach` hạn 20 s mà máy chủ có thể gọi Ahamove nối tiếp (lấy token + đọc chuyến ≤ 8 s mỗi lời, `server/utils/giaoHang.js:43`).
 
-Sau vòng sửa 1: `npm test -- --day-du` (HEAD 9ab… sau commit kiem_tra + dist) → PASS 180 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196`, có từ trước).
+Sau vòng sửa 1: `npm test -- --day-du` (HEAD 6841bab1, sau commit kiem_tra 4b37c693 + dist 9ce39f9c) → PASS 180 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196`, có từ trước).
 
 ## Soát độc lập /ra-soat — lần 2 (06.12.2026, agent general-purpose, chép nguyên văn)
 ```
