@@ -532,6 +532,7 @@ chayBaiThat('cong_cu/thu_NDAPI1.js');   // ND-API-1: kho nội dung App KH /api/
 chayBaiThat('cong_cu/thu_HUY1.js');   // HUY-1: huỷ đơn hoàn toàn bộ vào tài khoản (khách lẻ: tiền mặt từ két), lý do có mã, quyền theo ngày, Đối soát, App v14
 chayBaiThat('cong_cu/thu_BAO1b.js');   // BAO-1b: Cài đặt báo rõ mọi thao tác — hết chữ báo đầu trang, lỗi dưới ô, thanh "Có thay đổi chưa lưu", hỏi PIN lúc bấm Lưu
 chayBaiThat('cong_cu/thu_QCAPP1.js');   // QC-APP-1: thẻ Quảng cáo trên App — PIN chủ quán, máy chủ tự kiểm luật, cửa /api/kh/quang-cao lọc theo ngày, Giờ vàng tự động, bảng 028, giao diện
+chayBaiThat('cong_cu/thu_DONDEP1.js');   // DON-DEP-1: khởi động bớt lượt gọi kho (không ALTER / INSERT bước thừa), bài cũ dùng kiemSoBuoc, giả lập hết đỏ oan vì data/
 chayBaiThat('cong_cu/thu_BUOCKHOA1.js');   // BUOC-KHOA-1: bộ chạy nâng cấp chặn trùng số / sai mẫu / số đã chạy tên khác (không bỏ qua im lặng)
 
 // BUOC-KHOA-1 — hai bước nâng cấp cùng số: khoá pos_nang_cap là SỐ nên tệp sau bị BỎ QUA IM LẶNG (02.12 lặp 4 lần với 044). Chặn trước khi gộp,
