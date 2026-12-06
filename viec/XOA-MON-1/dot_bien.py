@@ -2,7 +2,7 @@
 """XOA-MON-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
     python3 viec/XOA-MON-1/dot_bien.py [tên...]             (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/XOA-MON-1/dot_bien.py --liet-ke             (chỉ in danh sách)
-    python3 viec/XOA-MON-1/dot_bien.py --cay-goc <sha>       (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài)
+    python3 viec/XOA-MON-1/dot_bien.py --cay-goc <sha>       (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài; --het in mọi dòng ✗)
     python3 viec/XOA-MON-1/dot_bien.py --so-ca <sha>         (in "SỐ CA <bài>: <N>" của mọi bài đổi, chạy trên cây hiện tại)
 
 Khuôn viec/PHA-CHE-GON-1/dot_bien.py: chép server/ và client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
@@ -166,8 +166,9 @@ def chay_cay_goc(sha, bai):
     ra = sach(((r.stdout or '') + (r.stderr or '')).strip())
     dong = [l.strip() for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l.lower() or 'Cannot find module' in l]
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
-    for l in dong[:8]: print('   ' + l[:200])
-    if len(dong) > 8: print(f'   … (+{len(dong) - 8} dòng)')
+    toi = len(dong) if '--het' in sys.argv else 8   # --het: in MỌI dòng ✗ / sập (đếm nhóm ca sập cho bằng chứng — K1)
+    for l in dong[:toi]: print('   ' + l[:200])
+    if len(dong) > toi: print(f'   … (+{len(dong) - toi} dòng)')
     tong = [l.strip() for l in ra.splitlines() if 'đạt ·' in l]
     print('   TỔNG: ' + (tong[-1] if tong else 'không có dòng tổng'))
   except subprocess.TimeoutExpired:
