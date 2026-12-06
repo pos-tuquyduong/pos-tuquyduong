@@ -159,3 +159,8 @@ Sự cố của việc này: (a) bài thử SSR không chạy `useEffect`/onClic
 - **BỎ:** (d) bấm nhầm khi đo — chỉ xảy ra một lần (script đo của mình, không phải mã kho); (e) cập nhật A13 sau đổi cấu trúc — việc thường, đã có nhắc K4 "đổi neo → grep khắp nơi"; (f) lệnh bị chặn do cú pháp — luật người gác đã nói rõ, làm theo.
 - Dọn: không có lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà phép kiểm mới thay thế hoàn toàn → không đề xuất xoá.
 
+
+## Cổng PR
+✓ CỔNG CHẠY ĐẠT (`node tu_chay/cong.js chay . bb4e4081^ HEAD viec/TB-XEP-1`, chạy ở HEAD 41442299, cây sạch; lần chạy trước đỏ 3 dòng ✗ [A16] vì dòng `SỐ CA` thiếu tiền tố `cong_cu/` — đã sửa trong bang_chung_do.txt)
+
+HEAD ĐÃ KIỂM: 41442299
