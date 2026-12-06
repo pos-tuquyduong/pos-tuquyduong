@@ -75,6 +75,10 @@ DOT_BIEN = [
   ('BV-CHEP-NHOM', [(TM, '{spId && tenNhom && duocSua && (', '{spId && tenNhom && (', 1)], r'✗ T3j ', 'QR'),
   ('VS-USERS-DS-CHI-CHU', [(US, "...CHI_CHU_QUAN.filter((x) => x.nhom === nhom)", "...CHI_CHU_QUAN.filter((x) => x.nhom === 'không nhóm nào')", 1)], r'✗ G1', 'QR'),
   ('VS-LOI-THE-DIEM', [(SE, "[['loyalty', 'Điểm thưởng', 'manage_promotions'],", "[['loyalty', 'Điểm thưởng', 'manage_settings'],", 1)], r'✗ T3b ', 'QR'),
+  # ── vòng sửa 2 (soát lần 2) ──
+  ('VS-MO-TA-CAI-DAT', [(DS, "Kho › In phiếu kho, số phần topping tối đa, ", "", 1)], r'✗ T1j ', 'QR'),
+  ('VS-MO-TA-MON', [(DS, "Kho › Giá bán (cột \"Voucher KH mới\" cần thêm ô \"Cài đặt quán\")", "Kho › Giá bán", 1)], r'✗ T1k ', 'QR'),
+  ('BV-NHOM-LOI', [(NG, "title={duocNhom ? 'Món này được phép áp voucher khách-mới (giảm 50% 1 món)' : 'Đổi cột này cần thêm quyền \"Cài đặt quán\"'}", "title='Món này được phép áp voucher khách-mới (giảm 50% 1 món)'", 1)], r'✗ V8c ', 'QR'),
   # ── a8: PUT "Ai được làm gì" chỉ chủ quán — bỏ dòng chặn thì quản lý có manage_permissions đi qua (GỐC 403 → MỚI 400) ──
   ('VS-PUT-QUYEN', [(US, "  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán lưu \"Ai được làm gì\"', code: 'CHI_CHU_QUAN' });\n", '', 1)],
    r'bat_het/manager PUT /api/pos/users/permissions/:role: 403 → 400', 'A8'),
