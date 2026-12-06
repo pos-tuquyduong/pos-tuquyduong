@@ -34,7 +34,7 @@ const NGUONG_ALERT = 0;
 // Màn đã rà BAO-1a: nối ThongBao, không còn alert(.
 // file → số lời GỌI baoXong/baoLoi/baoLoiTu tối thiểu (mỗi nút ghi một cặp xong/lỗi). Gỡ lời gọi mà giữ import thì D2 đỏ.
 const MAN_DA_RA = {
-  'pages/Orders.jsx': 12,   // DON-GOP-1: + Nhận / Xong đơn App (doiBuoc: một lời xong, một lời lỗi — chữ theo bước) chuyển từ DonApp.jsx sang đây
+  'pages/Orders.jsx': 9,   // DON-GOP-1: + Nhận / Xong đơn App (doiBuoc: một lời xong, một lời lỗi — chữ theo bước) chuyển từ DonApp.jsx sang đây; Q4 (chủ quán 06.12): gỡ cửa sổ thu nợ → bớt 3 lời gọi (12 → 9)
   'pages/Refunds.jsx': 4,
   'components/InvoicePrint.jsx': 2,
   'pages/Customers.jsx': 8,   // DOI-DIEM-1: khối đổi quà (2 lời gọi) chuyển sang components/DoiQua.jsx

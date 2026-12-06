@@ -179,7 +179,7 @@ async function main() {
     for (const m of src.matchAll(/<([A-Z][A-Za-z0-9]*) [^>]*className="ic"/g)) if (!imp.includes(m[1])) thieuImport.push(`${f[f.length - 1]}: ${m[1]}`);
   }
   k('C1b MỌI icon vẽ bằng <Xxx className="ic" …> đã import từ lucide-react (quên import = build vẫn qua nhưng TRẮNG màn lúc chạy)', thieuImport.length === 0, thieuImport.join(' ‖ '));
-  const CHU_NUT = [['pages/Orders.jsx', ['Xác nhận thanh toán nợ', 'Xác nhận đã thanh toán', 'Xóa hẳn', 'Đã TT', 'Chưa TT', 'Huỷ đơn']],   // DON-GOP-1: bỏ 'Xóa lọc' / 'Tất cả SP' (danh sách gộp không còn lọc theo sản phẩm); 'Huỷ đơn' của DonApp.jsx nay ở chi tiết đơn
+  const CHU_NUT = [['pages/Orders.jsx', ['Xóa hẳn', 'Đã TT', 'Chưa TT', 'Huỷ đơn']],   // DON-GOP-1: bỏ 'Xóa lọc' / 'Tất cả SP' (danh sách gộp không còn lọc theo sản phẩm); 'Huỷ đơn' của DonApp.jsx nay ở chi tiết đơn
      ['pages/Kho/NhanHang.jsx', ['Nhận đủ tất cả', 'Mua lẻ (không có đơn)', 'Chụp hoá đơn']], ['pages/Kho/XemPhieu.jsx', ['Đúng chuẩn']],
     ['pages/Reports.jsx', ['Gói SP', 'Đối soát', 'Sổ sách', 'Lâu chưa lấy']], ['components/ViKhach.jsx', ['Nạp tay (thử)', 'Điều chỉnh số dư', 'Lịch sử ví']]];
   const thieu = [];
