@@ -17,6 +17,7 @@ const { query, queryOne, run, saveDatabase } = require('../database');
 const { getToday, getNow } = require('../utils/helpers');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { KHOA_HOA_DON_HIEN } = require('../utils/hoSoKhach');   // HO-SO-2
+const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi');   // WALLET-1: công tắc thẻ Ví Apple — tên khoá một chỗ
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
 const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P17: số + nhật ký hoá đơn — một chỗ cho trình duyệt và trạm in
 const { kiemCaiDat } = require('../utils/gioHoatDong');
@@ -161,6 +162,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" chỉ chủ quán đổi (chủ quán 03.12).
     if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
+    }
+    // WALLET-1: công tắc "Thẻ hội viên trong Ví Apple" chỉ chủ quán đổi (chủ quán đồng ý 06.12, chat bàn 47).
+    if (KHOA_THE_VI in settings && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });
     }
 
     // DANH-GIA-1: khoá danh_gia_* (link Google, công tắc mời) chỉ chủ quán đổi.

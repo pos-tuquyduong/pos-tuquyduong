@@ -60,4 +60,4 @@ function dungThe({ id, ten, qr }, cc) {
   return pass.getAsBuffer();
 }
 
-module.exports = { docChungChi, daCai, theViBat, giuLuotTheVi, dungThe };
+module.exports = { KHOA_BAT, docChungChi, daCai, theViBat, giuLuotTheVi, dungThe };   // KHOA_BAT: settings.js khoá chỉ chủ quán đổi
