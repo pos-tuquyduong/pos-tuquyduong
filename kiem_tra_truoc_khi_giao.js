@@ -263,6 +263,10 @@ const NGUONG_FETCH = 3; // 19 -> 3: HAN-CHO-1 doi 16 cho sang fetchCoHan (utils/
   }
   if (!/coHan\(ketNoi\.execute\(cau\), ms\)/.test(loiDb) || !/coHan\(mo, hanGhi\(\)\)/.test(loiDb)) loi.push('lối db thiếu coHan quanh execute / transaction');
   if (!/tx\.close\(\)/.test((kho.match(/function bocGiaoDich[\s\S]*?\n\}/) || [''])[0])) loi.push('bocGiaoDich không đóng giao dịch khi quá hạn');
+  const loiKhac = kho.match(/\bketNoi\.(batch|executeMultiple|migrate|sync)\s*\(/g) || [];   // lối gửi câu khác của client gốc — không có hạn
+  if (loiKhac.length) loi.push(`client gốc gọi thẳng ${loiKhac.join(', ')} — phải qua lối db có hạn`);
+  const goiGetDb = liet('server', ['.js']).filter((f) => !/database\.js$/.test(f) && /\bgetDb\s*\(/.test(boGhiChu(doc(f))));
+  if (goiGetDb.length) loi.push(`getDb() (client gốc, KHÔNG hạn) bị gọi ở ${goiGetDb.join(', ')} — dùng query / run / beginTransaction`);
   const ten = 'database.js: mọi câu tới kho qua lối có hạn (db → coHan, client qua taoKetNoi)';
   if (loi.length) fail(ten, loi.join(' · ') + ' (HAN-CHO-1)'); else pass(ten, 'HAN-CHO-1');
 }
