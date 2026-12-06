@@ -326,3 +326,19 @@ BÀI HỌC
 - `viec/TIEN-KHOA-2/dot_bien.py:64-66`: hai đột biến `BV-ORDERS-FETCH` và `VS-ORDERS-NUT-CK` nay khớp 0 lần ở `Orders.jsx` (nút thu nợ đã gỡ) → LẠC; `viec/HOC-2b/kiem_neo.py` không liệt kê TIEN-KHOA-2 nên cổng không bắt. Ngoài Phạm vi — đề xuất gỡ hai dòng hoặc ghi "đã lỗi thời" khi chạm tới việc đó.
 - `client/src/utils/api.js:447` `ordersApi.payDebt` không còn nơi gọi ở client (còn trong bản build) — dọn khi chạm tới.
 - Đơn nợ 'partial' / 'pending' CŨ (nếu còn trên Turso) nay không có nút thu ở giao diện; chủ quán đã duyệt (Q4) — nên đối chiếu số công nợ cũ thật một lần.
+
+## Kết quả kiểm cuối (06.12.2026, HEAD sạch `d27c391e`, mốc `392b4e88^`)
+- `npm test`: PASS 174 · FAIL 0 · CẢNH BÁO 1 (bánh cóc có sẵn "route ghi không qua loiGhi → hạ xuống 38", không do việc này).
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 178 · FAIL 0 · CẢNH BÁO 1 (dist khớp src).
+- `bash ban_mau_pos/chay_thu.sh`: 224 đạt · 0 hỏng (số phép không giảm; ≥ 186).
+- `python3 viec/DON-GOP-1/dot_bien.py`: 73 đột biến · BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH 80 ca).
+- `node cong_cu/thu_DONGOP1.js`: 80 đạt · 0 hỏng.
+- `node tu_chay/cong.js chay . 392b4e88^ HEAD viec/DON-GOP-1`:
+  · CẢNH BÁO A16: `cong_cu/thu_BH2.js` chạy trên gốc in 99 ca ≠ 100 ca ở head (bài dừng sớm trên gốc — bằng chứng đỏ đã ghi ở `bang_chung_do.txt`).
+  · CẢNH BÁO A16: `cong_cu/thu_DONGOP1.js` chạy trên gốc in 54 ca ≠ 80 ca ở head (D0 không dựng được trên gốc nên D1–D22 không chạy — đã ghi).
+  · CẢNH BÁO A16: `cong_cu/thu_HUONGDANPHA1.js` chạy trên gốc in 79 ca ≠ 80 ca ở head (bài dừng sớm trên gốc — đã ghi).
+  ✓ CỔNG CHẠY ĐẠT
+- SOÁT LẦN CUỐI: chat soát thay (3 lần soát độc lập + vòng sửa 4 theo LUAT_XAY_APP 6.5; không gọi agent soát lần 4).
+- Phiếu `## Soát bảo mật` (phieu.md:77-78) ghi "không" → bỏ bước 8b; việc không đổi quyền, tiền, hợp đồng `/api/kh`.
+
+HEAD ĐÃ KIỂM: d27c391e
