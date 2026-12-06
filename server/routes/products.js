@@ -7,7 +7,7 @@
 
 const express = require('express');
 const { query, queryOne, run } = require('../database');
-const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
+const { authenticate, authenticateServiceOrUser, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
 const { trongGiaoDich, loiGhi } = require('./wallets');
@@ -278,10 +278,7 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
     }
     const hang = await queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?', [loai, ma]);
     res.json({ success: true, sx_product_type: loai, sx_product_id: ma, ...docThongTin(hang) });
-  } catch (err) {
-    console.error('PUT /products/thong-tin:', err.message);
-    res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
-  }
+  } catch (err) { loiGhi(res, err); }   // KHO-CHAM-1 (K4): câu ghi mất kết nối / quá hạn → 503 lời GHI
 });
 
 // ── NHOM-MON-1: nhóm món (pos_nhom_mon) — MỘT danh sách cho quầy, App KH, Kho. Mã nhóm = pos_products.category, KHÔNG đổi được; chỉ tên, thứ tự, hai công tắc. ──
@@ -480,10 +477,7 @@ router.get('/anh/:id/:phienBan', async (req, res) => {
   if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
   try {
     guiAnh(res, await queryOne('SELECT kieu, du_lieu FROM pos_anh_mon WHERE product_id = ? AND phien_ban = ?', [Number(id), phienBan]));
-  } catch (err) {
-    console.error('GET /products/anh:', err.message);
-    res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
-  }
+  } catch (err) { loiMayChu(res, err, 'GET /products/anh'); }   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503 KHO_MAT_KET_NOI
 });
 
 // ── NHU-CAU-1: danh sách nhu cầu (pos_nhu_cau) — luật ở utils/nhuCau.js. Đọc: mọi người đăng nhập (ⓘ quầy, form Nhập, màn Cài đặt).
