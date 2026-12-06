@@ -18,7 +18,7 @@ Cách chạy: chép client/src, server/, kiem_tra_truoc_khi_giao.js, cong_cu/ c�
   ✗ G1 Layout: hết dải đơn App … gắn <DaiMang /> một lần
   ✗ G11 route GET /giao-hang/trang-thai: có authenticate, CHỈ ĐỌC kho (SELECT pos_giao_chuyen) …
 
-SỐ CA thu_TBXEP1: 77
+SỐ CA cong_cu/thu_TBXEP1.js: 77
 (trên code ĐÃ VÁ, HEAD: 77 đạt · 0 hỏng; số ca 73 ở dòng đầu là bản chạy trên gốc lúc đầu — sau soát vòng 1 thêm 4 ca B12 · C10 · D10 · G12b)
 
 ── Vòng sửa 1 (sau soát độc lập vòng 1) — bốn ca thêm, chạy trên code TRƯỚC khi sửa (cây 724c02b7) → ĐỎ đúng bốn ca, xanh sau sửa ──
@@ -33,13 +33,13 @@ SỐ CA thu_TBXEP1: 77
   1) Bản GỐC của bài chạy trên code MỚI (luật §6.9): 101 đạt · 9 hỏng — A2 A5 A6 A7 A9 A11 A12 A13 B7 đỏ
      (giữa dưới nay chỉ MỘT thay vì 3; Layout import `ThongBao, { DaiMang, NutChuong }`) → đúng là bài đổi vì hành vi được duyệt, không phải bài cũ vẫn xanh.
   2) Bản MỚI của bài chạy trên code GỐC: 104 đạt · 6 hỏng — ✗ A2 · A6 · A9 · A11 · A12 · A13 (các ca viết lại theo "chỉ MỘT"); trên code đã vá: 110 đạt · 0 hỏng.
-SỐ CA thu_BAO1a: 110
+SỐ CA cong_cu/thu_BAO1a.js: 110
 
 ── cong_cu/thu_GIAODIEN1.js (bài CŨ sửa: dải đơn App → thẻ góc) ──
   1) Bản GỐC của bài chạy trên code MỚI: 62 đạt · 6 hỏng — A4 A5 A9 A10 A13 A16 (thiếu hàm hienDai / chuDai; Layout không còn dải đơn App; DonAppNoi dùng baoGoc).
   2) Bản MỚI của bài chạy trên code GỐC: 32 đạt · 8 hỏng — ✗ A4 · A5 · A9 · A10 · A13 · A16 (sáu ca viết lại) + F0 · E (hai dòng do bản chép không có node_modules — không phải ca của việc);
      trên code đã vá: 68 đạt · 0 hỏng.
-SỐ CA thu_GIAODIEN1: 68
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 
 ── Đột biến (viec/TB-XEP-1/dot_bien.py): 57 đột biến (45 ban đầu + 10 sau soát vòng 1 + 2 sau vòng 2), ĐỐI CHỨNG xanh, BẮT 57 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
   (Lần chạy đầu 43/45: hai đột biến SỐNG — BV-the-chat-them-khi-trung (ca B10 chỉ đếm ở mốc 10 000 ms nên không thấy thẻ đôi) và BV-dai-mat-mang-khong-dang-ky
