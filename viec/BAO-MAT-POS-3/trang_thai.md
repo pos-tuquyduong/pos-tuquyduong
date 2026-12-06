@@ -274,3 +274,82 @@ BÀI HỌC:
 Không tìm thấy lỗ hổng nào.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Cổng chạy (bước 11.4)
+- `node tu_chay/cong.js chay . fbc3065e^ HEAD viec/BAO-MAT-POS-3` ở e2a70c7d (cây sạch, chạy một mình):
+  ✗ [A16] viec/BAO-MAT-POS-3/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BAOMATPOS1.js: <N>"
+  ✗ [A16] viec/BAO-MAT-POS-3/bang_chung_do.txt thiếu dòng "SỐ CA cong_cu/thu_BAOMATPOS3.js: <N>"
+  ✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+- Sửa hai dòng SỐ CA ghi đủ `cong_cu/` (9b511026; số ca không đổi: 42 và 70). Chạy lại ở 9b511026:
+  ✓ CỔNG CHẠY ĐẠT
+
+
+## Bài học
+Sự cố của việc (gom từ trang_thai, `.tu_chay_nhat_ky.jsonl`, ba vòng /ra-soat):
+- Người gác chặn: B-PHANTICH ×8 (ghép `cp … && node`, `> file && …`), B-BIMAT-CHU ×3 (chạy script nháp có chữ bí mật chưa commit),
+  B-CD-VITRI ×3, B-CHUONGTRINH ×3 (`until` trong Monitor), B-TENCHU ×1 (`{ …; }`), G0-NGOAI ×1, SED-I ×1, GIT-TUYCHON ×1.
+- Bài thử đỏ bất ngờ: ca K5 trên gốc đỏ dây chuyền vì dùng chung tài khoản (đã tách tài khoản riêng mỗi ca); `thu_gia_lap.js` đỏ oan khi
+  Stop hook chạy `npm test` song song với `--day-du` chạy nền (chạy lại một mình: 170/0).
+- Soát bắt: vòng 1 — nút Sửa / ô chọn vai trò chưa ẩn, sót 25 chỗ `{success:false, error: err.message}` (grep theo chữ `res.status(500)` không
+  thấy dạng khác), tên đột biến trong kế hoạch lệch file; vòng 2 — ô vai trò so theo giá trị đang chọn thay vì vai trò đã lưu, M7 dò chuỗi;
+  vòng 3 — chặn tự đặt lại mật khẩu mà app KHÔNG có chỗ nào đổi mật khẩu của mình (chủ quán mất đường đổi) → Câu hỏi 3 → vòng sửa 4.
+- Vượt ngân sách: code 105+/36− (phiếu ~120), thử 379 (phiếu ~250) — do Câu 1 (tắt/xoá/hạ quản trị) chat duyệt thêm và vòng sửa 4 (ô đổi
+  mật khẩu của tôi) chủ quán duyệt thêm.
+- Đổi lời báo 403 mà quên neo đột biến BV-TU-DAT-LAI → lần chạy đầu HỎNG 1.
+- Cổng `chay` lần 1 ĐỎ [A16] ×2: dòng `SỐ CA thu_BAOMATPOS3.js` thiếu đường dẫn `cong_cu/` (cổng cần nguyên đường dẫn). Sửa ở 9b511026, chạy lại ĐẠT.
+
+Xếp ngăn:
+- **KHOÁ** — K5 "chặn một đường thì người dùng còn đường hợp lệ nào": ngoài Phạm vi (`tu_chay/`, khung đóng băng). Đề xuất: mẫu kế hoạch
+  `/lam-viec` bước 3 thêm cột "luồng hợp lệ → màn / nút người dùng bấm thật"; cổng `tinh` báo ✗ khi một dòng K5 không trỏ tới tên ca có trong
+  bài thử. Ca đỏ: kế hoạch BAO-MAT-POS-3 bản 05.12 (K5 "tự đổi qua /auth/password" không có màn nào gọi).
+- **KHOÁ** — A17 hai chiều (tên đột biến trong hồ sơ ↔ `dot_bien.py`): ngoài Phạm vi (`tu_chay/cong.js`). Đề xuất: A17 kiểm cả tên trong
+  `ke_hoach.md`, không chỉ `trang_thai.md`. Ca đỏ: ke_hoach vòng 1 ghi tên đột biến không có trong file.
+- **NGUYÊN TẮC** — K4 (bổ sung): rà lỗi lộ chữ lỗi theo NGHĨA, không theo một dạng chữ — grep `err.message` / `error.message` / `e.message`
+  trong mọi dạng trả về, không chỉ `res.status(500)`. Đã gây: vòng 1 sót 25 chỗ `{ success:false, error: err.message }`. Ngoài Phạm vi
+  (KHUON_LOI.md) → đề xuất cho chat.
+- **NGUYÊN TẮC** — K4 (bổ sung): đổi một câu (lời báo, nhãn) → grep `dot_bien.py` tìm neo chứa câu cũ TRƯỚC khi chạy đột biến. Đã gây: HỎNG 1
+  ở BV-TU-DAT-LAI. Đã có `kiem_neo.py` của HOC-2b — đề xuất gọi nó trong `/lam-viec` bước 6. Ngoài Phạm vi → đề xuất.
+- **BỎ** — `thu_gia_lap` đỏ oan khi Stop hook chạy song song: đã biết (KHUON_LOI K3 "ca tín hiệu không chạy chung đợt nặng"), chỉ cần chạy chờ.
+- **BỎ** — A16 thiếu `cong_cu/`: cổng đã là KHOÁ và đã bắt; bài học chỉ là chạy `cong.js tinh` ngay khi ghi bằng chứng (skill bước 4 đã dặn).
+- **BỎ** — các lần người gác chặn: luật đã có, máy làm theo hướng dẫn trong lời chặn; không phát sinh lỗ mới.
+- Dọn: không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md đã có phép kiểm thay thế mới từ việc này.
+
+## Báo cáo 7 mục
+VIỆC:        BAO-MAT-POS-3 — Quản lý không tự tạo quản lý / tự đặt lại mật khẩu qua đường quản trị; đăng nhập và phân quyền không lộ lỗi nội bộ
+ĐÃ SỬA:      server/routes/users.js — vaiTroQuanTri() (owner, manager + vai trò có manage_users / manage_permissions, đọc từ pos_permissions) +
+             chanQuanTri(): người không phải chủ quán tạo / sửa / nâng / đặt lại mật khẩu / tắt / xoá tài khoản quản trị → 403 KHONG_DU_QUYEN;
+             PUT /:id/password với id của mình → 403 DUNG_DOI_MAT_KHAU_CUA_MINH; PUT /:id tự đổi vai trò → 403; GET / trả thêm quan_tri;
+             500 ở /permissions/:role qua loiMayChu; 400 có code.
+             server/routes/auth.js — /login lỗi 500 qua loiMayChu (401 / 400 giữ nguyên — lý do ở Phát hiện).
+             server/routes/membership.js — 6 chỗ 500 qua loiMayChu; 2 lỗi SĐT có code SDT_KHONG_HOP_LE.
+             client/src/pages/Settings.jsx (+ dist) — ẩn Đổi mật khẩu / bật-tắt / Xoá ở dòng của mình và dòng quản trị (người không phải chủ quán),
+             ẩn Sửa ở dòng quản trị, ô vai trò chỉ cho chọn vai trò được phép; ô "Đổi mật khẩu của tôi" (PUT /auth/password, lưu vé mới).
+             cong_cu/thu_BAOMATPOS1.js — A3.6 / A3.6c theo luật mới (chat duyệt câu 2). kiem_tra_truoc_khi_giao.js — đăng ký thu_BAOMATPOS3.js.
+BÀI THỬ:     cong_cu/thu_BAOMATPOS3.js trên gốc fbc3065e → ĐỎ 7 đạt · 35 hỏng (A1 T1.x, Q1.x, A2 T2.1/T2.2, A3 T3.x, M, D); D1–D5 trên code trước
+             vòng 4 → ĐỎ 37 · 5. thu_BAOMATPOS1.js trên gốc → ĐỎ ở A3.6. Sau vá: 42/0 và 70/0. Đột biến 48 (VS- + BV-) · đối chứng 42/0 · BẮT 48/48.
+             npm test -- --day-du (HEAD 681c51d4) PASS 170 · FAIL 0 · dist khớp src. /soat-bao-mat ĐẠT (0 lỗ hổng). cong.js chay ĐẠT (9b511026).
+             Nghiệm thu từng mục:
+             · A1 tạo / nâng quản lý → 403 KHONG_DU_QUYEN: T1.1–T1.4, T1.3b, T1.6, Q1.1–Q1.4; chủ quán vẫn làm được (K5): T1.5, Q1.5, Q1.6.
+             · A2 tự đặt lại → 403 DUNG_DOI_MAT_KHAU_CUA_MINH: T2.1, T2.1b; quản lý đặt lại nhân viên được: T2.3; quản lý đặt lại quản lý khác → 403: T2.2;
+               nhân viên tự đổi qua /auth/password được: T2.4, D2.
+             · A3 500 không lộ err.message ở /login, /users/*, /permissions*, membership.js: T3.1–T3.8 (kho giả ném BI_MAT, thân không chứa) + T3.10 đối chứng
+               + T3.9 tĩnh; K4 đếm ở mục ĐÃ RÀ K4.
+             · A4 đỏ trên gốc (bang_chung_do.txt) · ca K5 · đột biến VS-/BV- + đối chứng · npm test · --day-du · /ra-soat (3 vòng + chat soát thay vòng 4)
+               · /soat-bao-mat ĐẠT · cong.js chay ĐẠT.
+ĐÃ RÀ K4:    grep -rnE "status\(500\)\.json\(\{[^}]*(err|error|e)\.message" server/routes → 3 file trong Phạm vi: 0 chỗ (grep -c err.message users.js /
+             auth.js / membership.js = 0/0/0); ngoài Phạm vi 80 chỗ / 19 file → Phát hiện. Đường song song của "tài khoản quản trị": POST /, PUT /:id
+             (vai cũ + vai mới), PUT /:id/password, DELETE /:id (bật-tắt đi qua PUT /:id — users.js không có route toggle riêng) — đều gọi chanQuanTri; nút ở Settings.jsx ẩn theo
+             cùng cờ quan_tri máy chủ trả.
+CHƯA KIỂM:   · Chưa thử tay trên điện thoại (3 bước ở mục Thử tay) — máy không có trình duyệt thật đăng nhập quầy.
+             · Dữ liệu thật Turso: nếu staff đang có manage_users / manage_permissions thì sau gộp mọi staff thành "quản trị" (quản lý không sửa được
+               staff) — máy không đọc được Turso; chủ quán xem màn "Ai được làm gì" trước khi gộp.
+             · Vòng sửa 4 không có agent /ra-soat (LUAT §6.5 — chat soát thay). Agent /soat-bao-mat chỉ dùng 5 lần công cụ (~13 giây) — báo 0 lỗ hổng
+               nhưng độ kỹ thấp; chat soát nên đọc lại.
+             · 80 chỗ lộ err.message ngoài Phạm vi chưa vá (việc sau).
+             · QUYEN-RA-1 sửa song song Settings.jsx (khối "Ai được làm gì") — có thể đụng nhau khi gộp; khối này chỉ đổi phần Nhân viên.
+GIT:         9b511026 BAO-MAT-POS-3: bang chung — dong SO CA ghi du duong dan cong_cu/ (cong A16)
+             e2a70c7d BAO-MAT-POS-3: soat bao mat — DAT (0 lo hong)
+             (cộng commit ghi hồ sơ này)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài học
+
+HEAD ĐÃ KIỂM: 9b511026
