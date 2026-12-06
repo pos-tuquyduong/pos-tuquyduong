@@ -79,6 +79,14 @@ DOT_BIEN = [
   ('VS-MO-TA-CAI-DAT', [(DS, "Kho › In phiếu kho, số phần topping tối đa, ", "", 1)], r'✗ T1j ', 'QR'),
   ('VS-MO-TA-MON', [(DS, "Kho › Giá bán (cột \"Voucher KH mới\" cần thêm ô \"Cài đặt quán\")", "Kho › Giá bán", 1)], r'✗ T1k ', 'QR'),
   ('BV-NHOM-LOI', [(NG, "title={duocNhom ? 'Món này được phép áp voucher khách-mới (giảm 50% 1 món)' : 'Đổi cột này cần thêm quyền \"Cài đặt quán\"'}", "title='Món này được phép áp voucher khách-mới (giảm 50% 1 món)'", 1)], r'✗ V8c ', 'QR'),
+  # ── vòng sửa 4 (soát lần 3 — chat soát thay) ──
+  ('VS-MO-TA-HANG', [(DS, "'Khách › Cấp / thu hồi hạng \"chỉ cấp\" — mỗi lần cần PIN chủ quán'", "'Khách › Hạng thẻ (Kim Cương: chỉ chủ quán)'", 1)], r'✗ T1l ', 'QR'),
+  ('VS-MO-TA-LECH', [(DS, "Kho › Định mức (% lệch); ", "", 1)], r'✗ T1m ', 'QR'),
+  ('VS-MO-TA-NAP', [(DS, "Khách › Ví › Nạp tay: chỉ chủ quán'", "Khách › Ví › Nạp tay'", 1)], r'✗ T1n ', 'QR'),
+  ('VS-MO-TA-KM', [(DS, ". Nút Lưu Điểm thưởng / Hạng / Mẫu voucher cần thêm ô \"Cài đặt quán\"'", "'", 1)], r'✗ T1o ', 'QR'),
+  ('BV-COT-LOI', [(NG, "{duocNhom ? 'bấm để bật hoặc tắt' : 'Voucher KH mới: cần thêm quyền \"Cài đặt quán\"'}", "bấm để bật hoặc tắt", 1)], r'✗ V8d ', 'QR'),
+  ('BV-MAU-LOI', [(MV, "{duocSua && !duocLuuCaiDat ? ' Hai ô dưới cần thêm quyền \"Cài đặt quán\" để lưu.' : ''}", "", 1)], r'✗ V9 ', 'QR'),
+  ('BV-LUU-LOI', [(SE, "              {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền \"Cài đặt quán\".</div>}\n              <TichDiem />", "              <TichDiem />", 1)], r'✗ V5c ', 'QR'),
   # ── a8: PUT "Ai được làm gì" chỉ chủ quán — bỏ dòng chặn thì quản lý có manage_permissions đi qua (GỐC 403 → MỚI 400) ──
   ('VS-PUT-QUYEN', [(US, "  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán lưu \"Ai được làm gì\"', code: 'CHI_CHU_QUAN' });\n", '', 1)],
    r'bat_het/manager PUT /api/pos/users/permissions/:role: 403 → 400', 'A8'),
