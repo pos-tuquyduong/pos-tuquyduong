@@ -23,7 +23,7 @@ LOI_MOI = "loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ 
 LOI_CU = 'res.status(500).json({ error: err.message });'
 CATCH = "\n  } catch (err) {\n    "
 SUA = '    if (await chanQuanTri(req, res, laMinh ? null : user.role, doiVaiTro ? vaiTroMoi : null)) return;\n'
-TU = "    if (Number(req.params.id) === Number(req.user.id)) {\n      return bao(res, [403, 'DUNG_DOI_MAT_KHAU_CUA_MINH', 'Đổi mật khẩu của chính mình ở mục \"Đổi mật khẩu\" (cần mật khẩu cũ)']);\n    }\n"
+TU = "    if (Number(req.params.id) === Number(req.user.id)) {\n      return bao(res, [403, 'DUNG_DOI_MAT_KHAU_CUA_MINH', 'Đổi mật khẩu của chính mình ở ô \"Đổi mật khẩu của tôi\" (Cài đặt › Tài khoản nhân viên, cần mật khẩu cũ)']);\n    }\n"
 DAT = '    if (await chanQuanTri(req, res, user.role)) return;\n\n    const hashedPassword'
 XOA = "code: 'KHONG_XOA_CHINH_MINH' });\n    }\n    if (await chanQuanTri(req, res, user.role)) return;\n"
 AN = 'Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri)'
@@ -86,6 +86,17 @@ DOT_BIEN = [
   ('VS-CHON-BO-VAI-DANG-LUU', [(ST, "=> vai === 'staff' || laChuQuan || vai === vaiDangLuu;", "=> vai === 'staff' || laChuQuan;", 1)], r'✗ M7 '),
   ('VS-CHON-THEO-GIA-TRI-DANG-CHON', [(ST, 'vaiTroChonDuoc(v, isAdmin, editingUser?.role)', 'vaiTroChonDuoc(v, isAdmin, userForm.role)', 1)], r'✗ M8 '),
   ('VS-BO-OWNER-CO-DINH', [(US, "new Set(['owner', 'manager', ...ds.map", "new Set(['manager', ...ds.map", 1)], r'✗ M1 '),
+  # ── vòng sửa 4 (chủ quán chọn A, 06.12): ô "Đổi mật khẩu của tôi" ──
+  ('BV-DOI-MK-KHONG-LUU-VE', [(ST, '  if (kq?.token) luuVe(kq.token);\n', '', 1)], r'✗ D2 '),
+  ('VS-DOI-MK-LUU-VE-TRUOC-GOI', [(ST, '  const kq = await goi(cu, moi);\n  if (kq?.token) luuVe(kq.token);\n',
+                                   "  luuVe('ve-chua-co');\n  const kq = await goi(cu, moi);\n", 1)], r'✗ D[12] '),
+  ('VS-DOI-MK-KHONG-SO-LAI', [(ST, "  if (moi !== lai) return 'Mật khẩu mới gõ lại không khớp';\n", '', 1)], r'✗ D1 '),
+  ('VS-DOI-MK-THIEU-CU-VAN-GOI', [(ST, '  if (!cu || !moi) return', '  if (!moi) return', 1)], r'✗ D1 '),
+  ('VS-DOI-MK-DAO-THAM-SO', [(ST, '  const kq = await goi(cu, moi);', '  const kq = await goi(moi, cu);', 1)], r'✗ D2 '),
+  ('VS-DOI-MK-DUONG-QUAN-TRI', [(ST, 'goi = authApi.changePassword,', 'goi = (cu, moi) => usersApi.resetPassword(0, moi),', 1)], r'✗ D3 '),
+  ('BV-DOI-MK-O', [(ST, '<button className="btn btn-primary" onClick={doiMatKhauMinh} disabled={saving}>', '<button className="btn btn-primary" disabled={saving}>', 1),
+                   (ST, '  const doiMatKhauMinh = async () => {', '  const doiMatKhauMinhCu = async () => {', 1)], r'✗ D4 '),
+  ('BV-DOI-MK-LOI-BAO-CU', [(US, 'ở ô "Đổi mật khẩu của tôi" (Cài đặt › Tài khoản nhân viên, cần mật khẩu cũ)', 'ở mục "Đổi mật khẩu" (cần mật khẩu cũ)', 1)], r'✗ D5 '),
 ]
 
 

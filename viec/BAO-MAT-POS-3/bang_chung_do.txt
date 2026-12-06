@@ -39,8 +39,13 @@
   ✗ M6 nút Sửa chỉ vẽ khi !anSua, anSua = anNutSua(u, toi, isAdmin) trong mỗi dòng  — []
   ✗ M7 vaiTroChonDuoc: chủ quán → cả ba; người khác thêm mới / sửa nhân viên → chỉ staff; quản lý sửa chính mình (đang lưu manager) → staff + manager  — ["không có vaiTroChonDuoc"]
   ✗ M8 hộp chọn vai trò vẽ từ vaiTroChonDuoc(v, isAdmin, editingUser?.role); không còn <option> manager / owner viết tay
+  ✗ D1 doiMatKhauCuaToi: gõ lại lệch / thiếu mật khẩu cũ / thiếu mật khẩu mới → trả lời ngay, KHÔNG gọi máy chủ; máy chủ báo lỗi → ném ra, KHÔNG lưu vé  — ["không có doiMatKhauCuaToi"]
+  ✗ D2 K5 chủ quán đổi mật khẩu của mình qua ô mới → /auth/password 200, gửi (cũ, mới) đúng thứ tự, vé MỚI được lưu và dùng được, vé cũ 401, đăng nhập mật khẩu mới được  — ["không có hàm",null,"0 ","200 ","401 "]
+  ✗ D3 Settings.jsx: doiMatKhauCuaToi mặc định gọi authApi.changePassword và api.setToken; nhập authApi; nút "Đổi mật khẩu của tôi" gọi doiMatKhauCuaToi(
+  ✗ D4 ô "Đổi mật khẩu của tôi" nằm TRONG thẻ Tài khoản nhân viên (người vào được thẻ này đều thấy)
+  ✗ D5 lời báo 403 DUNG_DOI_MAT_KHAU_CUA_MINH và chú thích màn chỉ tới ô có thật ("Đổi mật khẩu của tôi")
   ✓ I1 bộ kiểm chạy bài này
-7 đạt · 30 hỏng
+7 đạt · 35 hỏng
 MÃ THOÁT trên code gốc fbc3065e: 1
 
 ## cong_cu/thu_BAOMATPOS1.js trên gốc → ĐỎ ở A3.6 (bài SỬA thường — LUAT §6.8, chat duyệt câu 2 ngày 05.12)
@@ -117,6 +122,15 @@ MÃ THOÁT trên code gốc fbc3065e: 1
 69 đạt · 1 hỏng
 MÃ THOÁT trên code gốc fbc3065e: 1
 
+## Vòng sửa 4 (chủ quán chọn A, 06.12) — ca D1–D5 chạy trên code TRƯỚC vòng 4 (HEAD f6505cf7: bài mới đã commit, code của bdd68da2) → ĐỎ
+## Lệnh: node cong_cu/thu_BAOMATPOS3.js (trước khi sửa Settings.jsx / users.js)
+  ✗ D1 doiMatKhauCuaToi: gõ lại lệch / thiếu mật khẩu cũ / thiếu mật khẩu mới → trả lời ngay, KHÔNG gọi máy chủ; máy chủ báo lỗi → ném ra, KHÔNG lưu vé  — ["không có doiMatKhauCuaToi"]
+  ✗ D2 K5 chủ quán đổi mật khẩu của mình qua ô mới → /auth/password 200, gửi (cũ, mới) đúng thứ tự, vé MỚI được lưu và dùng được, vé cũ 401, đăng nhập mật khẩu mới được  — ["không có hàm",null,"0 ","200 ","401 "]
+  ✗ D3 Settings.jsx: doiMatKhauCuaToi mặc định gọi authApi.changePassword và api.setToken; nhập authApi; nút "Đổi mật khẩu của tôi" gọi doiMatKhauCuaToi(
+  ✗ D4 ô "Đổi mật khẩu của tôi" nằm TRONG thẻ Tài khoản nhân viên (người vào được thẻ này đều thấy)
+  ✗ D5 lời báo 403 DUNG_DOI_MAT_KHAU_CUA_MINH và chú thích màn chỉ tới ô có thật ("Đổi mật khẩu của tôi")
+37 đạt · 5 hỏng
+
 ## Trên code ĐÃ VÁ
-SỐ CA thu_BAOMATPOS3.js: 37
+SỐ CA thu_BAOMATPOS3.js: 42
 SỐ CA thu_BAOMATPOS1.js: 70
