@@ -25,15 +25,11 @@ const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
-<<<<<<< HEAD
 const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
-const TIENG_CHUONG = ['ding', 'chuong', 'bip'];   // KH-MUA-1: cùng danh sách client/src/components/DonAppNoi.jsx
-=======
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
->>>>>>> origin/main
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -163,11 +159,11 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if (Object.keys(settings).some((key) => key.startsWith('kho_')) && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt kho', code: 'CHI_CHU_QUAN' });
     }
-<<<<<<< HEAD
     // XOA-TK-1 (chủ quán Q4 01.12): công tắc "Cho khách tự xoá tài khoản trên App" chỉ chủ quán đổi.
     if (KHOA_XOA_TK in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi công tắc xoá tài khoản', code: 'CHI_CHU_QUAN' });
-=======
+    }
+
     // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" chỉ chủ quán đổi (chủ quán 03.12).
     if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
@@ -196,7 +192,6 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt giới thiệu bạn bè', code: 'CHI_CHU_QUAN' });
       const loiGT = await gioiThieu.kiemCaiDat(settings);
       if (loiGT) return res.status(400).json({ success: false, error: loiGT, code: 'CAI_DAT_KHONG_HOP_LE' });
->>>>>>> origin/main
     }
 
     // HD-1: mục bắt buộc của hoá đơn (tên quán, số bill, tổng, thanh toán) không ẩn được; số tờ chỉ 1 hoặc 2 — từ chối TRƯỚC khi ghi gì
@@ -208,11 +203,8 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       return res.status(400).json({ success: false, error: 'Số tờ hoá đơn chỉ là 1 hoặc 2', code: 'SO_TO_KHONG_HOP_LE' });
     }
     // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy.
-<<<<<<< HEAD
-    const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_XOA_TK)
-=======
-    const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN)
->>>>>>> origin/main
+    const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN
+      || key === KHOA_XOA_TK)
       && !['0', '1'].includes(String(value)));
     if (khoaSai) {
       return res.status(400).json({ success: false, error: `Cài đặt ${khoaSai[0]} chỉ nhận 0 hoặc 1`, code: 'CAI_DAT_KHONG_HOP_LE' });

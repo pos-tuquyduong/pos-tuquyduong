@@ -34,7 +34,7 @@ import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKha
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
 
 // XOA-TK-1 (A3): công tắc "Cho khách tự xoá tài khoản trên App" — thẻ App khách hàng (chỉ chủ quán; máy chủ cũng chỉ cho chủ quán đổi khoá này).
-// Thiếu khoá = BẬT (bước 044 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
+// Thiếu khoá = BẬT (bước 046 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
 function CongTacXoaTK() {
   const [bat, setBat] = useState(null);
   useEffect(() => {

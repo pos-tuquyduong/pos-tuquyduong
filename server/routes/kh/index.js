@@ -38,11 +38,8 @@ const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bậ
 const { lichSuVi } = require('../../utils/lichSuVi');
 const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
-<<<<<<< HEAD
 const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xoá tài khoản (ẩn danh hoá)
-=======
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
->>>>>>> origin/main
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -429,7 +426,6 @@ router.put('/pin', matKhau.doiPin);
 // MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
 router.put('/mat-khau', matKhau.doiMatKhau);
 
-<<<<<<< HEAD
 // XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
 // (soDuVi, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
 router.get('/toi/truoc-khi-xoa', async (req, res) => {
@@ -464,7 +460,7 @@ router.post('/toi/xoa-tai-khoan', async (req, res) => {
     loiMayChu(res, err, 'kh xoa-tai-khoan');
   }
 });
-=======
+
 // DANH-GIA-1 (hợp đồng v27): mời đánh giá Google. Khách = req.khach (token) — KHÔNG có id / SĐT nào trong đường, thân hay query. Tắt: GET → moi null, POST → 404.
 router.get('/danh-gia', async (req, res) => {
   try {
@@ -484,7 +480,6 @@ const ghiDanhGia = (ham, ra) => async (req, res) => {
 };
 router.post('/danh-gia/mo', ghiDanhGia(danhGia.ghiMo, (cd) => ({ link: cd.link })));
 router.post('/danh-gia/da-danh-gia', ghiDanhGia(danhGia.ghiDaDanhGia, () => ({})));
->>>>>>> origin/main
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));

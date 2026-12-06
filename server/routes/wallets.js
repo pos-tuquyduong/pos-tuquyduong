@@ -293,12 +293,8 @@ router.get('/:phone/transactions', authenticate, async (req, res) => {
  * trong ví: cộng vào là ví được cộng khống. Loại MỚI mặc định KHÔNG tính —
  * muốn tính phải thêm vào đây, có chủ quán duyệt.
  */
-<<<<<<< HEAD
 // XOA-TK-1 (chủ quán Q1 01.12): 'xoa_tai_khoan' = khách tự xoá tài khoản — số dư bỏ (−số dư), ví về 0 (utils/xoaTaiKhoan.js).
-const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'xoa_tai_khoan'];
-=======
-const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card'];   // VI-QUA-1 (B1): hai loại quà · QUA-TANG-1: nhập gift card
->>>>>>> origin/main
+const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card', 'xoa_tai_khoan'];   // VI-QUA-1 (B1): hai loại quà · QUA-TANG-1: nhập gift card
 const DK_LOAI_VI = `type IN (${LOAI_TINH_VAO_VI.map(() => '?').join(', ')})`;
 
 /**

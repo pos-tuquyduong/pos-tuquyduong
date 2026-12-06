@@ -8,7 +8,7 @@
  *   luôn 0, kể cả sau khi nhóm khác hết hạn); voucher chưa dùng → `huy`; gói trả trước còn → kết thúc (ketThucGoi); thẻ hạng còn hạn → thu hồi.
  * - Tất cả trong MỘT giao dịch; chặn B1 (đơn / phiên / chuyến giao / yêu cầu hoàn đang làm, ví gia đình) viết NGAY trong câu đổi pos_customers
  *   (changes = 0 → rollback). Tăng phien_so trong cùng câu → mọi token App của khách 401 (middleware/khachAuth.js).
- * - Nhật ký pos_xoa_tai_khoan (bước 044) chỉ giữ id + số đã bỏ — KHÔNG SĐT / tên. Khôi phục sao lưu cũ → chayLaiAnDanh (backup.js).
+ * - Nhật ký pos_xoa_tai_khoan (bước 046) chỉ giữ id + số đã bỏ — KHÔNG SĐT / tên. Khôi phục sao lưu cũ → chayLaiAnDanh (backup.js).
  * SĐT mới cùng số đăng ký lại = khách MỚI: pos_customers.phone UNIQUE không vướng (bản cũ đã là K).
  */
 const { query, queryOne, beginTransaction } = require('../database');
