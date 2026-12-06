@@ -23,6 +23,7 @@ const { coMatKhau } = require('../../utils/matKhauKhach');
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
 const { khaDungVi, chotQuaHetHanVi } = require('../wallets');
 const { quaCuaKhach } = require('../../utils/quaChaoMung');   // VI-QUA-1: quà chào mừng còn hạn của ví
+const gioiThieu = require('../../utils/gioiThieu');   // GIOI-THIEU-1: mã giới thiệu + số liệu của chính khách
 const { getMembershipStatus, isTierUsable, goiBanDuoc } = require('../../utils/membershipStatus');
 const { readFlashState } = require('../../utils/flashState');
 const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
@@ -112,7 +113,7 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
     const b = req.body || {};
     const sdt = chuanSdt(b.sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
-    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi });
+    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, maGioiThieu: b.ma_gioi_thieu });   // v36: mã sai → bỏ qua
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
     res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
@@ -254,7 +255,7 @@ router.get('/toi', async (req, res) => {
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
-      co_pin: laBam(req.khach.pin_code) }, phone) });
+      co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone) }, phone) });   // v36 GIOI-THIEU-1
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }

@@ -16,6 +16,7 @@ const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi k
 const { chiaPhan } = require('../utils/donThu');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
+const { hienChuan } = require('../kho/tinh');   // KHO-DON-VI-2: bản sao lưu trước bước 065 — nguyên liệu kg / lít hiện g / ml như bước 065
 const { xuat: xuatNoiDungApp } = require('../nd/duLieu');   // ND-API-1: chỗ DUY NHẤT POS gọi vào nd — bê nd đi thì xoá ở đây
 
 const upload = multer({ storage: multer.memoryStorage() });
@@ -65,6 +66,7 @@ const BACKUP_TABLES = [
   { name: 'pos_order_items', label: 'Chi tiết đơn', key: 'id' },
   { name: 'pos_balance_transactions', label: 'Giao dịch số dư', key: 'id' },
   { name: 'pos_qua_da_nhan', label: 'Dấu đã nhận quà chào mừng', key: 'bam' },   // VI-QUA-1: băm SĐT, không SĐT
+  { name: 'pos_gioi_thieu', label: 'Giới thiệu bạn bè', key: 'id' },   // GIOI-THIEU-1: ai mời ai + đã chốt thưởng (bước 055)
   { name: 'pos_registrations', label: 'Đăng ký mới', key: 'id' },
   { name: 'pos_refund_requests', label: 'Yêu cầu hoàn tiền', key: 'id' },
   { name: 'pos_promotions', label: 'Khuyến mãi', key: 'id' },
@@ -193,6 +195,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_discount_codes', 'pos_signup_codes', 'pos_order_log', 'pos_promotion_usage',
   'pos_phien_thanh_toan', 'pos_payos_su_kien', 'pos_nhat_ky_pin',   // P3: phần giữ tài khoản, tiền về payOS, dấu vết xoá PIN
   'pos_qua_da_nhan',   // VI-QUA-1: file cũ không được xoá dấu "SĐT đã nhận quà" (nhận lại lần hai)
+  'pos_gioi_thieu',   // GIOI-THIEU-1: file cũ không được xoá dấu "đã chốt thưởng" (thưởng lần hai)
   'pos_don_app',   // SAOLUU-2: đơn từ App KH gắn với đơn / phiên thanh toán
   'pos_so_hoa_don',   // CK-NOIDUNG-1: khôi phục sổ số cũ sẽ cấp lại số đã dùng
   'pos_doi_soat_ghi',   // chủ quán 01.11: sổ két / sao kê là sổ tiền — không ghi đè bằng file cũ
@@ -486,6 +489,14 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     // GIO-VN-1: file ghi từ GIO-VN-1 (themTrangMeta) mang backup_date giờ VN `YYYY-MM-DDTHH:mm:ss`; file cũ (toISOString đuôi Z, hoặc xuất một
     // bảng trước đây không có _Metadata) → đổi giờ cũ như bước 012.
     const ngaySao = wb.Sheets._Metadata ? String(docTrang(wb.Sheets._Metadata)[0]?.backup_date ?? '') : '';
+    // KHO-DON-VI-2 A3: bản sao lưu ghi TRƯỚC lúc bước 065 chạy (không ngày / ngày cũ hơn) → nguyên liệu kg / lít hiện trống / = lưu, hệ số 1 → hiện g / ml,
+    // 0,001 — CÙNG hàm bước 065, cùng lần chèn. Bản ghi sau 065 khôi phục y nguyên. Tệp thiếu cột hiện / hệ số → thêm cột (khuôn pos_settings trên).
+    const trangNL = keHoach.find((m) => m.table === 'kho_nguyen_lieu' && m.status === 'se_khoi_phuc');
+    const moc065 = trangNL && (await query('SELECT luc FROM pos_nang_cap WHERE so = 65'))[0]?.luc;
+    if (trangNL && (!ngaySao || !moc065 || ngaySao < moc065)) {
+      for (const [c, macDinh] of [['don_vi_hien', null], ['he_so_doi', 1]]) if (!trangNL.cot.includes(c)) { trangNL.cot.push(c); for (const d of trangNL.dong) d[c] = macDinh; }
+      for (const d of trangNL.dong) Object.assign(d, hienChuan(d) || {});
+    }
     try {
       await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao) });
     } catch (err) {

@@ -167,10 +167,18 @@ async function tongHop(tu, den) {
     chiDoc(`SELECT (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
         LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
         WHERE o.status = 'completed' AND COALESCE(d.giam_ship, 0) = 0 AND DATE(o.created_at) BETWEEN ? AND ?) AS vc,
-      (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship`, [tu, den, tu, den]),
+      (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship,
+      -- GIOI-THIEU-1 (D1): voucher giới thiệu (nguon 'gioi_thieu') phát trong kỳ; đã dùng = trên đơn còn completed trong kỳ (huỷ / hoàn đã trả voucher về) + Σ số
+      -- giảm thật. Cùng câu với voucher (DOI-SOAT-1 H2 khoá số câu SQL của đối soát).
+      (SELECT COUNT(*) FROM pos_voucher_grants WHERE nguon = 'gioi_thieu' AND DATE(granted_at) BETWEEN ? AND ?) AS gt_phat,
+      (SELECT COUNT(*) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id WHERE g.nguon = 'gioi_thieu' AND o.status = 'completed'
+        AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_dung,
+      (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id WHERE g.nguon = 'gioi_thieu'
+        AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_giam`, [tu, den, tu, den, tu, den, tu, den, tu, den]),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
+    gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
     giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc) };
 }
 
@@ -496,4 +504,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, tongHop, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

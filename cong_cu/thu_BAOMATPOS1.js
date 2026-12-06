@@ -332,14 +332,14 @@ async function main() {
     const a = await taoNv({ username: 'ql_nv1', password: 'abcdef', role: 'staff' }, VE.ql);
     const b = await taoNv({ username: 'ql_ql1', password: 'abcdef', role: 'manager' }, VE.ql);
     const c = await taoNv({ username: 'ql_nv2', password: 'abcdef', display_name: 'NV2' }, VE.ql);
-    ca('A3.6 K5 quản lý tạo staff / manager → 201', a.status === 201 && b.status === 201, [tt(a), tt(b)]);
+    ca('A3.6 K5 quản lý tạo staff → 201; tạo manager → 403 KHONG_DU_QUYEN (BAO-MAT-POS-3: vai trò quản trị chỉ chủ quán trao), không có dòng',
+      a.status === 201 && la(b, 403, 'KHONG_DU_QUYEN') && !(await coTen('ql_ql1')), [tt(a), tt(b)]);
     ca('A3.6b K5 tạo không gửi role → 201, role mặc định staff', c.status === 201 && c.j.user?.role === 'staff', [tt(c), c.j.user]);
     const u = a.j.user?.id;
-    const kq = [await p(u, { display_name: 'A', role: 'staff' }, VE.ql), await p(u, { role: 'manager' }, VE.ql), await p(u, { role: 'staff' }, VE.ql),
-      await p(u, { is_active: false }, VE.ql)];
+    const kq = [await p(u, { display_name: 'A', role: 'staff' }, VE.ql), await p(u, { is_active: false }, VE.ql)];   // BAO-MAT-POS-3: bỏ staff↔manager (chỉ chủ quán)
     const tat = (await nd(u)).is_active;
     kq.push(await p(u, { is_active: true }, VE.ql), await datLai(u, 'moi123', VE.ql), await xoa(c.j.user?.id, VE.ql));
-    ca('A3.6c K5 quản lý sửa tên, staff↔manager, tắt / bật, đặt lại mật khẩu, xoá nhân viên thường → 200', kq.every((r) => r.status === 200) && tat === 0 && (await nd(u)).is_active === 1, kq.map(tt));
+    ca('A3.6c K5 quản lý sửa tên, tắt / bật, đặt lại mật khẩu, xoá nhân viên thường → 200', kq.every((r) => r.status === 200) && tat === 0 && (await nd(u)).is_active === 1, kq.map(tt));
   }
   {
     const a = await taoNv({ username: 'chu5', password: 'abcdef', role: 'owner' }, VE.admin);

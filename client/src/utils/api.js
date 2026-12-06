@@ -241,18 +241,28 @@ class ApiClient {
     return this.request(endpoint, data === undefined ? { method: 'DELETE' } : { method: 'DELETE', body: JSON.stringify(data) });
   }
 
-  async upload(endpoint, formData) {
+  /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). Không truyền = không hạn (hành vi cũ, syncApi.import). */
+  async upload(endpoint, formData, { han } = {}) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
 
-    const response = await goiFetch(url, {
-      method: 'POST',
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-      body: formData
-    });
-
-    // POS-1 — upload đi qua CÙNG bộ phân loại với request().
-    const data = await readBody(response);
+    const huy = han ? new AbortController() : null;
+    const hen = huy && setTimeout(() => huy.abort(), han);
+    let response, data;
+    try {
+      response = await goiFetch(url, {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+        ...(huy ? { signal: huy.signal } : {})
+      });
+      // POS-1 — upload đi qua CÙNG bộ phân loại với request().
+      data = await readBody(response);
+    } catch (e) {
+      throw huy?.signal.aborted ? loiQuaHan() : e;
+    } finally {
+      clearTimeout(hen);
+    }
     if (!response.ok) {
       this.raiseForStatus(response, data);
     }
@@ -360,6 +370,17 @@ export const goiNapApi = {
   tatCa: () => api.get('/goi-nap/tat-ca'),
   them: (d) => api.post('/goi-nap', d),
   sua: (id, d) => api.put(`/goi-nap/${id}`, d)
+};
+
+// LOGO-TAI-1: logo cửa hàng — tải / xoá CÓ hạn (không bao giờ treo im lặng). Ảnh đã thu nhỏ ở máy (utils/thuNhoAnh.js), máy chủ không trả ảnh về.
+export const HAN_LOGO_MS = 20000;
+export const logoApi = {
+  tai: (blob, han = HAN_LOGO_MS) => {
+    const f = new FormData();
+    f.append('logo', blob, blob.type === 'image/png' ? 'logo.png' : 'logo.jpg');
+    return api.upload('/settings/logo', f, { han });
+  },
+  xoa: (han = HAN_LOGO_MS) => api.request('/settings/logo', { method: 'DELETE', han })
 };
 
 // QUA-TANG-1: gift card — mệnh giá (quầy đọc mệnh giá bật; Cài đặt đọc tất cả), cài đặt, nhập mã vào ví khách, thẻ theo khách / đơn, in phiếu, huỷ mã.

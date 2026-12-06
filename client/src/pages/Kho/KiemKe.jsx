@@ -10,6 +10,8 @@ import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 import { so, gio, maGuiMoi, raHien, luuCua, dongSo, dvMacDinh } from './chung';
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
+import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2: ô lượng chung ("1,5kg" — đơn vị gõ thắng chip)
+import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
 const khoa = (d) => (d.nguyen_lieu_id ? 'nl' + d.nguyen_lieu_id : 'sp' + d.san_pham_id);
 
@@ -33,6 +35,7 @@ export default function KiemKe({ cheDo, xong }) {
   const lechCua = (d) => { if (laKiemKe) return 0; const t = o(d).so === '' ? d.chot : luuCua(d, o(d).so, o(d).dv); return Math.abs(t - d.chot) > 1e-9 ? t - d.chot : t - d.may; };
   const thieu = dl.dong.filter((d) => o(d).so === '' && (laKiemKe || Math.abs(d.may - d.chot) > 1e-9)).length;   // bàn giao: máy ≠ chốt thì phải gõ số
   const lech = dl.dong.filter((d) => Math.abs(lechCua(d)) > 1e-9);
+  const soLoi = dl.dong.filter((d) => o(d).so !== '' && !Number.isFinite(luuCua(d, o(d).so, o(d).dv))).length;
   const luu = async () => {
     setDang(true);
     try {
@@ -75,6 +78,7 @@ export default function KiemKe({ cheDo, xong }) {
         <b>{laKiemKe ? 'Kiểm kê cuối ngày' : 'Nhận bàn giao'}</b></div>
       <p className="kho-nho">{laKiemKe ? 'Đếm thực tế, gõ số cho MỌI dòng (máy không hiện số để đếm khách quan). Ghi chú dòng nào cũng được.'
         : `So với số chốt ${dl.chua_co_chot ? '(chưa có lần chốt — so với máy)' : `lúc ${gio(dl.chot_luc)}`}. Ô trống = đúng.`} {!laKiemKe && ' Dòng lệch phải ghi chú.'}</p>
+      <p className="kho-ghi-chu-so">{ghiChuSo(dl.dong.some((d) => d.don_vi_chon?.length))}</p>
       {!laKiemKe && dl.ca_truoc_dan && <div className="kho-canh"><b>Ca trước dặn:</b> {dl.ca_truoc_dan}</div>}
       {!dl.dong.length && <p className="text-gray">Chưa có thứ nào để kiểm — tick "Kiểm hằng ngày" ở Cài đặt kho.</p>}
       {dl.dong.map((d) => {
@@ -85,8 +89,9 @@ export default function KiemKe({ cheDo, xong }) {
               {!laKiemKe && <span className="kho-nho">{d.chua_co_chot ? 'Máy' : 'Chốt'} {so(raHien(d.chot, d.he_so_doi))} {d.don_vi}
                 {Math.abs(d.may - d.chot) > 1e-9 && ` · máy ghi ${so(raHien(d.may, d.he_so_doi))} (bán / đổi sau chốt)`}
                 {Math.abs(c) > 1e-9 && ` · lệch ${c > 0 ? '+' : ''}${so(raHien(c, d.he_so_doi))}`}</span>}</span>
-            <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label={`Thực tế ${d.ten}`}
-              placeholder={laKiemKe ? 'Đếm' : String(so(raHien(d.chot, d.he_so_doi)))} value={o(d).so} onChange={(e) => datO(d, { so: e.target.value })} />
+            <OSoLuong aria-label={`Thực tế ${d.ten}`} nl={d} macDinh={d.don_vi_chon?.length ? o(d).dv : undefined} xemTruoc={false}
+              placeholder={laKiemKe ? 'Đếm' : String(so(raHien(d.chot, d.he_so_doi)))} value={o(d).so}
+              onChange={(v, kq) => datO(d, { so: v, ...(d.don_vi_chon?.length && { dv: chipTheoGo(kq, o(d).dv) }) })} />
             {d.don_vi_chon?.length ? <ChonDonVi ds={d.don_vi_chon} value={o(d).dv} onChange={(v) => datO(d, { dv: v })} ten={d.ten} /> : <span className="kho-nho">{d.don_vi}</span>}
             <input className="input" aria-label={`Ghi chú ${d.ten}`} placeholder={Math.abs(c) > 1e-9 ? 'Vì sao lệch? (bắt buộc)' : 'Ghi chú (nếu có)'} value={o(d).ghi}
               onChange={(e) => datO(d, { ghi: e.target.value })} />
@@ -96,8 +101,8 @@ export default function KiemKe({ cheDo, xong }) {
       <label className="kho-nho" style={{ display: 'block', marginTop: '0.5rem' }}>Ghi chú chung cho {laKiemKe ? 'ca sau' : 'ca này'}
         <input className="input" value={chung} onChange={(e) => setChung(e.target.value)} placeholder="vd: máy xay kêu, còn 1 bao đá" /></label>
       <div className="kho-chan">
-        <b>{thieu ? `Còn ${thieu} dòng phải gõ số` : laKiemKe ? 'Đã gõ đủ' : lech.length ? `${lech.length} dòng lệch` : 'Tất cả đúng'}</b>
-        <button className="btn btn-primary" disabled={dang || thieu > 0 || lech.some((d) => !o(d).ghi.trim())} onClick={luu}>
+        <b>{soLoi ? `Còn ${soLoi} dòng gõ chưa đúng` : thieu ? `Còn ${thieu} dòng phải gõ số` : laKiemKe ? 'Đã gõ đủ' : lech.length ? `${lech.length} dòng lệch` : 'Tất cả đúng'}</b>
+        <button className="btn btn-primary" disabled={dang || thieu > 0 || soLoi > 0 || lech.some((d) => !o(d).ghi.trim())} onClick={luu}>
           {dang ? 'Đang lưu…' : laKiemKe ? 'Chốt & in' : lech.length ? 'Nhận ca' : 'Nhận ca — đúng hết'}</button>
       </div>
     </div>
