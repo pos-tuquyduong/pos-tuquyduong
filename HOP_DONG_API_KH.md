@@ -1,18 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-<<<<<<< HEAD
-PHIEN_BAN: 37
+PHIEN_BAN: 40
 NGAY: 2026-12-06
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
-=======
-PHIEN_BAN: 39
-NGAY: 2026-12-06
-DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
-  routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
->>>>>>> origin/main
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -70,11 +62,15 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /danh-gia/mo` | có | — (khách luôn lấy từ token; không gửi SĐT / mã nào) | `link` — xem "Ghi chú v29" |
 | `POST /danh-gia/da-danh-gia` | có | — | — (thẻ đánh giá biến mất, không mời lại) |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
-<<<<<<< HEAD
-| `GET /toi/truoc-khi-xoa` | có | — | `so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the { hang_ten, het_han } \| null, goi_tra_truoc_con[] { ten, con_lai }, don_dang_lam, chan` — xem "Ghi chú v37" |
-| `POST /toi/xoa-tai-khoan` | có | `{ xac_nhan: "XOA", mat_khau?, ma? }` — xem "Ghi chú v37" | `da_xoa` (true) — mọi token cũ của khách hết hạn |
+| `GET /toi/truoc-khi-xoa` | có | — | `so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the { hang_ten, het_han } \| null, goi_tra_truoc_con[] { ten, con_lai }, don_dang_lam, chan` — xem "Ghi chú v40" |
+| `POST /toi/xoa-tai-khoan` | có | `{ xac_nhan: "XOA", mat_khau?, ma? }` — xem "Ghi chú v40" | `da_xoa` (true) — mọi token cũ của khách hết hạn |
 
-### Ghi chú v37 — khách tự xoá tài khoản (XOA-TK-1, Apple 5.1.1 — chủ quán 29.11 6a · 01.12 "1a 2a 3a")
+| `GET /thiet-bi/khoa-web` | có | — | `khoa_cong_khai` (khoá VAPID công khai, base64url) \| `null` (quán chưa cài Web Push → App ẩn) — xem "Ghi chú v38" |
+| `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_san_sang } }` — xem "Ghi chú v38" | `id` |
+| `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
+
+
+### Ghi chú v40 — khách tự xoá tài khoản (XOA-TK-1, Apple 5.1.1 — chủ quán 29.11 6a · 01.12 "1a 2a 3a"; viết v27 01.12, máy ghép tạm v37; chat bàn 47 gộp sau DONG-Y-1 v39 → v40)
 - Công tắc "Cho khách tự xoá tài khoản trên App" (Cài đặt POS › App khách hàng, chỉ chủ quán) mặc định BẬT. Đang tắt → CẢ HAI cửa 404 `KHONG_TIM_THAY` — App ẩn nút.
 - `GET /toi/truoc-khi-xoa` — mọi thứ sẽ MẤT nếu xoá (chỉ đọc). `so_du_vi` = đúng số `/toi.so_du_vi` (gồm thưởng nạp và quà chào mừng còn hạn);
   `qua_chao_mung`: `{ so_tien, het_han } | null` = đúng `/toi.khach.qua_chao_mung` (v32 — phần quà NẰM TRONG `so_du_vi`, App không cộng thêm); `diem` = `/diem.points`; `voucher_chua_dung` = SỐ voucher còn dùng được
@@ -91,10 +87,6 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   Số dư ví (gồm thưởng nạp và quà chào mừng), điểm, voucher chưa dùng, phiếu quà hiện vật chưa nhận, gói trả trước còn lại, thẻ hạng còn hạn: MẤT, không hoàn. Đơn / sổ giữ ẩn danh cho đối soát.
   SĐT đó đăng ký lại (`/dang-nhap/xin-ma` → `xac-minh`) = KHÁCH MỚI: số dư 0, không thấy đơn / ví / điểm / voucher cũ (ngoại lệ quyết định 01.11).
   Bản sao lưu cũ (Drive) còn dữ liệu tối đa 12 tháng; quán khôi phục bản cũ thì máy chủ tự ẩn danh lại khách đã xoá.
-=======
-| `GET /thiet-bi/khoa-web` | có | — | `khoa_cong_khai` (khoá VAPID công khai, base64url) \| `null` (quán chưa cài Web Push → App ẩn) — xem "Ghi chú v38" |
-| `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_san_sang } }` — xem "Ghi chú v38" | `id` |
-| `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
 
 ### Ghi chú v39 — khách đồng ý Chính sách riêng tư (DONG-Y-1, NĐ 356/2025, chủ quán 02.12; viết v27, chat bàn 47 gộp sau THONG-BAO-1 v38 → v39)
 - POS chỉ lưu SỐ BẢN chính sách khách đã đồng ý + lúc nào (sổ chỉ thêm dòng, chỉ id khách). Nguyên văn chính sách, số bản hiện hành, bản nào bắt buộc: App KH giữ.
@@ -139,7 +131,6 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   am_bung→flame · tinh_tao→sun · bo_khi→swirl · giai_nhiet→drop) → App bản cũ vẫn chạy.
 - `data[].moi` (bool): món tạo trong N ngày gần nhất (Cài đặt quán, mặc định 7, 0 = tắt mọi nhãn). Không cửa mới dưới `/api/kh`, không mã lỗi mới,
   không xoá / đổi tên trường — App v36 chạy nguyên.
->>>>>>> origin/main
 
 ### Ghi chú v36 — Giới thiệu bạn bè (GIOI-THIEU-1, chủ quán 10.11; chat bàn 46 duyệt 05.12; chat bàn 47 ghép sau QUA-TANG-1 v35 → v36)
 - `POST /dang-nhap/xac-minh` nhận thêm `ma_gioi_thieu?` (chuỗi ≤ 16 ký tự, không phân biệt hoa / thường, khoảng trắng hai đầu bỏ qua). Chỉ có tác dụng khi
@@ -592,7 +583,7 @@ Hồ sơ (v30): `EMAIL_SAI` 400 · `GIOI_TINH_SAI` 400 · `HOA_DON_SAI` 400 · `
 `PUT /pin`: `PIN_KHONG_HOP_LE` 400 · `PIN_KHONG_KHOP` 400 · `KHACH_KHONG_TON_TAI` 404 · `CAN_PIN_CU` 400 (v22) · `PIN_SAI` 400 · `PIN_DANG_KHOA` 423.
 Chưa có PIN mà gửi kèm `pin_cu` → `pin_cu` bị bỏ qua, đặt lần đầu như thường. `PIN_DA_CO` 409 không còn trả từ v22 (giữ trong `ma_loi` cho App cũ).
 Mật khẩu (v22): `MAT_KHAU_SAI` 400 · `MAT_KHAU_YEU` 400 · `MAT_KHAU_TRUNG_SDT` 400 · `CAN_MAT_KHAU_CU` 400 · `QUA_NHIEU_LAN` 429.
-Xoá tài khoản (v37): `XAC_NHAN_SAI` 400 · `CON_DON_DANG_LAM` 409 · `TK_GIA_DINH` 409 (cùng `MAT_KHAU_SAI`, `MA_SAI`, `MA_HET_HAN`, `QUA_NHIEU_LAN`, `KHONG_TIM_THAY`).
+Xoá tài khoản (v40): `XAC_NHAN_SAI` 400 · `CON_DON_DANG_LAM` 409 · `TK_GIA_DINH` 409 (cùng `MAT_KHAU_SAI`, `MA_SAI`, `MA_HET_HAN`, `QUA_NHIEU_LAN`, `KHONG_TIM_THAY`).
 Đặt đơn (v5): `NGOAI_GIO` 400 · `QUA_GIO_NHAN_DON` 400 · `HET_HANG` 400 · `MON_KHONG_BAN` 400 · `KHOA_GUI_SAI` 400 ·
 `KHOA_GUI_DA_DUNG` 409 · `DANG_XU_LY` 503 · `GIA_DA_DOI` 409 · `VI_KHONG_DU` 400 · `CACH_KHONG_KHOP` 400 · `CHUA_CO_PIN` 400 · `PIN_SAI` 400 ·
 `PIN_DANG_KHOA` 423 · `DA_TRA_GOI_QUAN` 400 · `DON_KHONG_HOP_LE` 400 · `PAYOS_CHUA_CAU_HINH` 503 · `PAYOS_LOI` 502 · `QUA_NHIEU_LAN` 429 · `KHO_BAN` 409.
@@ -630,32 +621,8 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   tên này; App KH / App iPhone làm trước theo mục này (POS giả). Ba việc làm trên nhánh riêng, gộp sớm nhất tối CN 06.12; mỗi việc gộp thì chuyển lên bảng cửa,
   lấy PHIEN_BAN KẾ TIẾP (sau v26), ghi nhật ký. Mã lỗi dùng lại mã có sẵn trong `loi.js` khi cùng tình huống. Mỗi việc có công tắc tắt trong Cài đặt POS:
   đang tắt → cửa trả 404 `KHONG_TIM_THAY` (App ẩn nút).**
-<<<<<<< HEAD
-  - (XOA-TK-1 đã xong ở v37 — `GET /toi/truoc-khi-xoa`, `POST /toi/xoa-tai-khoan` lên bảng cửa, đúng tên đã hẹn; xem "Ghi chú v37".)
-  - **THONG-BAO-1 — thông báo "Đơn đã sẵn sàng"** (App iPhone: APNs; App web: Web Push).
-    - `GET /thiet-bi/khoa-web` (token) → `{ khoa_cong_khai: "<VAPID public key base64url>" | null }` (null = quán chưa cài Web Push → App ẩn).
-    - `POST /thiet-bi` (token) `{ loai: "apns" | "webpush", token?: "<hex APNs>" (khi apns), subscription?: { endpoint, keys: { p256dh, auth } } (khi webpush),
-      ten_may?: "<≤ 40 ký tự>", cho_phep: { don_san_sang: bool } }` → `{ id }`. Gửi lại cùng `token` / `endpoint` = CẬP NHẬT (cùng `id`, không tạo trùng); máy đó
-      đang thuộc khách khác (đổi tài khoản trên cùng máy) → chuyển sang khách đang đăng nhập. Tối đa 10 máy / khách — thêm máy thứ 11 thì máy cũ nhất bị gỡ (không lỗi).
-      Lỗi: `YEU_CAU_KHONG_HOP_LE` 400.
-    - `DELETE /thiet-bi/:id` (token) → `{ da_xoa: true }` — App gọi khi Đăng xuất; id không phải của khách → 404 `KHONG_TIM_THAY`. POS tự gỡ máy khi APNs / Web Push
-      báo token hết hạn.
-    - Khi gửi: đơn App NHẬN TẠI QUÁN mà quầy bấm "Xong" → MỘT tin / đơn tới mọi máy của đúng khách đó (đơn quầy, đơn giao: không gửi). Nội dung: tiêu đề + một dòng
-      do POS soạn (chủ quán sửa ở Cài đặt POS). APNs: `aps.alert { title, body }` + `loai: "don_san_sang"`, `ma_don`. Web Push (JSON): `{ tieu_de, noi_dung,
-      loai: "don_san_sang", ma_don }`. App chạm tin → mở Theo dõi đơn `ma_don`. Gửi chạy nền, lỗi gửi không ảnh hưởng nút "Xong".
-=======
-  - **XOA-TK-1 — khách tự xoá tài khoản** (Apple 5.1.1). Công tắc mặc định BẬT.
-    - `GET /toi/truoc-khi-xoa` (token) → `{ so_du_vi, qua_chao_mung: { so_tien, het_han } | null, diem, voucher_chua_dung, the: { hang_ten, het_han | null } | null,
-      goi_tra_truoc_con: [{ ten, con_lai }], don_dang_lam, chan: null | "CON_DON_DANG_LAM" | "TK_GIA_DINH" }` — mọi thứ sẽ MẤT (số tiền nguyên đồng; `so_du_vi`
-      đã gồm quà chào mừng như `/toi`; `don_dang_lam` = số đơn / phiên thanh toán chưa xong; `chan` khác null → App báo lý do, không cho bấm xoá).
-    - `POST /toi/xoa-tai-khoan` (token) `{ xac_nhan: "XOA", mat_khau? , ma? }` → `{ da_xoa: true }`. Khách CÓ mật khẩu → bắt buộc `mat_khau`; KHÔNG có → `ma`
-      (mã 6 số xin qua `POST /dang-nhap/xin-ma` với SĐT của chính khách). Xoá xong mọi token của khách hết hạn (lần gọi sau 401) → App xoá dữ liệu trên máy về màn đầu.
-      Lỗi: `XAC_NHAN_SAI` 400 (thiếu / sai "XOA") · `MAT_KHAU_SAI` · `MA_SAI` · `MA_HET_HAN` · `QUA_NHIEU_LAN` 429 (giới hạn như đăng nhập) · `CON_DON_DANG_LAM` 409 ·
-      `TK_GIA_DINH` 409 (đang là chủ ví gia đình hoặc đang dùng ví người khác — gỡ ở quầy trước).
-    - Nghĩa: ẩn danh hoá, KHÔNG xoá sổ — số dư ví (gồm thưởng nạp, quà chào mừng), điểm, voucher chưa dùng, gói trả trước còn lại, thẻ hạng còn hạn: MẤT, không hoàn
-      (chủ quán 29.11 6a); đơn / sổ giữ ẩn danh cho đối soát. SĐT đó đăng ký lại = KHÁCH MỚI (ngoại lệ quyết định 01.11). Bản sao lưu cũ còn dữ liệu tối đa 12 tháng.
+  - (XOA-TK-1 đã xong ở v40 — `GET /toi/truoc-khi-xoa`, `POST /toi/xoa-tai-khoan` lên bảng cửa, đúng tên đã hẹn; xem "Ghi chú v40".)
   - (THONG-BAO-1 đã xong ở v38 — ba cửa `/thiet-bi` lên bảng cửa, xem "Ghi chú v38".)
->>>>>>> origin/main
   - **WALLET-1 — thẻ hội viên trong Ví Apple.**
     - `GET /the-vi` (token) → tệp `.pkpass` (`Content-Type: application/vnd.apple.pkpass`), đã ký, CHỈ tên khách + mã QR = đúng `khach.qr` của `GET /toi` (quầy quét như
       hôm nay). Không ghi điểm / hạng / số dư. Quán chưa cài chứng chỉ → 503 `THE_VI_CHUA_CAI` (App ẩn nút). Mã mới: `THE_VI_CHUA_CAI`.
@@ -664,11 +631,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-<<<<<<< HEAD
-  "phien_ban": 37,
-=======
-  "phien_ban": 39,
->>>>>>> origin/main
+  "phien_ban": 40,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -857,14 +820,11 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v36 · 06.12.2026 · GIOI-THIEU-1 (chat bàn 47 ghép sau QUA-TANG-1 v35 → v36; máy ghi tạm v34): `POST /dang-nhap/xac-minh` nhận thêm `ma_gioi_thieu?` (sai → bỏ
   qua, không mã lỗi); `GET /toi` thêm `khach.gioi_thieu { ma, da_moi, da_thuong_thang, tran_thang, bat }`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên
   trường — App cũ chạy nguyên. Xem "Ghi chú v36".
-<<<<<<< HEAD
-- v37 · 06.12.2026 · XOA-TK-1 (máy ghi tạm v37 sau GIOI-THIEU-1 v36 — viết là v27 ngày 01.12; đúng tên "Đã hẹn — App iPhone" bản chốt 01.12): thêm `GET /toi/truoc-khi-xoa` và `POST /toi/xoa-tai-khoan` (token) — khách tự xoá tài
-  khoản: ẩn danh hoá, không xoá sổ; số dư / điểm / voucher / gói / thẻ mất, không hoàn; công tắc tắt → 404 `KHONG_TIM_THAY`. 3 mã lỗi mới (`XAC_NHAN_SAI`,
-  `CON_DON_DANG_LAM`, `TK_GIA_DINH`). Không xoá / đổi tên trường cũ, không đổi cửa cũ — App v36 chạy nguyên. Xem "Ghi chú v37".
-=======
 - v37 · 06.12.2026 · NHU-CAU-1 (chat bàn 47 ghép sau GIOI-THIEU-1 v36 → v37; máy ghi tạm v36): `GET /menu` thêm cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (chỉ nhu cầu đang hiện,
   đã xếp) và mỗi món `moi` (bool, nhãn "Mới" N ngày); `nhu_cau[]` của món chỉ còn mã đang hiện; ảnh nhu cầu đọc công khai `/api/pos/products/nhu-cau/anh/…`.
   Không cửa mới dưới `/api/kh`, không mã lỗi mới, không xoá / đổi tên trường — App v36 chạy nguyên. Xem "Ghi chú v37".
 - v38 · 06.12.2026 · THONG-BAO-1 (viết v27 ngày 01.12; máy ghi tạm v37; chat bàn 47 gộp sau NHU-CAU-1 v37 → v38): ba cửa máy nhận thông báo `GET /thiet-bi/khoa-web`, `POST /thiet-bi`, `DELETE /thiet-bi/:id` (mục "Đã hẹn — THONG-BAO-1" chuyển lên, đúng tên chốt) + tin "Đơn đã sẵn sàng" (APNs / Web Push) khi quầy bấm "Xong" đơn App nhận tại quán. Công tắc mặc định TẮT → ba cửa 404 `KHONG_TIM_THAY`. Không đổi cửa cũ, không mã lỗi mới (dùng `YEU_CAU_KHONG_HOP_LE`, `KHONG_TIM_THAY`) — App v36 chạy nguyên. Xem "Ghi chú v38".
 - v39 · 06.12.2026 · DONG-Y-1 (viết v27 02.12, máy ghép tạm v37; chat bàn 47 gộp sau THONG-BAO-1 v38 → v39): khách đồng ý Chính sách riêng tư — `POST /dang-nhap/xac-minh` nhận `dong_y_chinh_sach?`; `GET /toi` thêm `khach.dong_y_phien_ban` (số | `null`); cửa mới `POST /toi/dong-y` `{ phien_ban }`. Không mã lỗi mới (dùng `YEU_CAU_KHONG_HOP_LE`); "Đã hẹn" thêm `CHUA_DONG_Y` (chưa bật). Không xoá / đổi tên trường — App cũ không gửi trường là chạy nguyên. Xem "Ghi chú v39".
->>>>>>> origin/main
+- v40 · 06.12.2026 · XOA-TK-1 (máy ghi tạm v37 sau GIOI-THIEU-1 v36 — viết là v27 ngày 01.12; chat bàn 47 gộp sau DONG-Y-1 v39 → v40; đúng tên "Đã hẹn — App iPhone" bản chốt 01.12): thêm `GET /toi/truoc-khi-xoa` và `POST /toi/xoa-tai-khoan` (token) — khách tự xoá tài
+  khoản: ẩn danh hoá, không xoá sổ; số dư / điểm / voucher / gói / thẻ mất, không hoàn; công tắc tắt → 404 `KHONG_TIM_THAY`. 3 mã lỗi mới (`XAC_NHAN_SAI`,
+  `CON_DON_DANG_LAM`, `TK_GIA_DINH`). Không xoá / đổi tên trường cũ, không đổi cửa cũ — App v36 chạy nguyên. Xem "Ghi chú v40".

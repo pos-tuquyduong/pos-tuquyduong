@@ -214,11 +214,8 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
-<<<<<<< HEAD
   'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
-=======
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
->>>>>>> origin/main
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
   'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card'];   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
 

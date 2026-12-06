@@ -33,7 +33,6 @@ import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKha
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
 
-<<<<<<< HEAD
 // XOA-TK-1 (A3): công tắc "Cho khách tự xoá tài khoản trên App" — thẻ App khách hàng (chỉ chủ quán; máy chủ cũng chỉ cho chủ quán đổi khoá này).
 // Thiếu khoá = BẬT (bước 046 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
 function CongTacXoaTK() {
@@ -52,7 +51,8 @@ function CongTacXoaTK() {
       <span><b>Cho khách tự xoá tài khoản trên App</b> — số dư, điểm, voucher, gói, thẻ của khách MẤT, không hoàn; sổ sách giữ ẩn danh (Apple bắt buộc có nút này).</span>
     </label>
   );
-=======
+}
+
 /** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở ô "Đổi mật khẩu của tôi" dưới bảng, cần mật khẩu cũ) và ở dòng
  *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
 export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
@@ -69,7 +69,6 @@ export async function doiMatKhauCuaToi({ cu, moi, lai }, goi = authApi.changePas
   const kq = await goi(cu, moi);
   if (kq?.token) luuVe(kq.token);
   return null;
->>>>>>> origin/main
 }
 
 export default function Settings() {
