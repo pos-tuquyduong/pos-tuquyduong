@@ -421,7 +421,7 @@ export default function Customers() {
                       <b>{selectedCustomer.ngay_sinh.split('-').reverse().join('/')}</b>
                       {hasPermission('sua_ngay_sinh')
                         ? <button type="button" className="btn btn-outline" onClick={() => setNgaySinh((n) => ({ ...n, sua: true, gia: selectedCustomer.ngay_sinh }))}>Sửa</button>
-                        : <span style={{ fontSize: 12, color: '#6b7280' }}>Chỉ chủ quán sửa được</span>}
+                        : <span style={{ fontSize: 12, color: '#6b7280' }}>Cần quyền "Sửa ngày sinh đã nhập"</span>}
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

@@ -76,7 +76,7 @@ function AnhMonMoi({ onGiu }) {
   );
 }
 
-/** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (manage_settings). */
+/** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (sua_mon_gia). */
 function AnhMonSua({ sp, onDoi }) {
   const [anh, setAnh] = useState(sp.anh || null);
   const [co, setCo] = useState(null);

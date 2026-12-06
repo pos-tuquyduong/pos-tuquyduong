@@ -19,7 +19,7 @@ const QUYEN = [
   q('sua_ngay_sinh', 'Khách & thẻ', 'Sửa ngày sinh đã nhập', 'Khách › Ngày sinh (nhập lần đầu: mọi người)', 0, 0),
   q('cap_hang', 'Khách & thẻ', 'Cấp / thu hồi hạng thẻ', 'Khách › Hạng thẻ (Kim Cương: chỉ chủ quán)', 0, 0),
   q('xoa_pin_khach', 'Khách & thẻ', 'Xoá mật khẩu App của khách', 'Khách › Xoá mật khẩu App (khách đặt lại bằng mã)', 1, 0),
-  q('topup_balance', 'Tiền & ví', 'Nạp tiền cho khách', 'Nạp tiền vào ví khách bằng tay', 0, 0),
+  q('topup_balance', 'Tiền & ví', 'Nạp tiền cho khách', 'Khách › Ví › Nạp tay; Khách › Nhập mã gift card vào ví khách', 0, 0),
   q('adjust_balance', 'Tiền & ví', 'Điều chỉnh số dư', 'Khách › Ví › Điều chỉnh số dư (có lý do)', 0, 0),
   q('xac_nhan_ck_tay', 'Tiền & ví', 'Xác nhận chuyển khoản bằng tay', 'Bán hàng › màn QR; Hôm nay › Đối soát', 1, 0),
   q('refund_package', 'Tiền & ví', 'Kết thúc gói có hoàn tiền', 'Báo cáo › Gói khách; huỷ đơn mua gói', 0, 0),

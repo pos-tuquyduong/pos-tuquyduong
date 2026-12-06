@@ -62,10 +62,13 @@ function CaiDat() {
 }
 
 // QUYEN-RA-1 L17: màn gõ thẳng địa chỉ cũng gác ĐÚNG quyền máy chủ của màn đó (không có quyền → về trang chủ, không hiện màn rỗng / báo sai).
+// `quyen` là một khoá hoặc danh sách — có MỘT trong các khoá là vào được (màn nhiều thẻ, mỗi thẻ một quyền).
 function CanQuyen({ quyen, children }) {
   const { hasPermission } = useAuth();
-  return hasPermission(quyen) ? children : <Navigate to="/" replace />;
+  return [].concat(quyen).some((q) => hasPermission(q)) ? children : <Navigate to="/" replace />;
 }
+// Báo cáo: thẻ Gói SP nạp bằng các đường GET /packages/customer-packages (chỉ đăng nhập) + kết thúc gói (refund_package); lối vào từ thẻ Gói ở Cài đặt (sua_khach).
+const QUYEN_BAO_CAO = ['view_reports', 'sua_khach', 'refund_package'];
 
 function AppRoutes() {
   const { user } = useAuth();
@@ -86,7 +89,7 @@ function AppRoutes() {
         <Route path="orders" element={<ThanhLoi man="orders"><Orders /></ThanhLoi>} />
         <Route path="registrations" element={<Navigate to="/customers" replace />} />   {/* GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ — link cũ không gãy */}
         <Route path="sync" element={<Navigate to="/customers" replace />} />
-        <Route path="reports" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />
+        <Route path="reports" element={<CanQuyen quyen={QUYEN_BAO_CAO}><Reports /></CanQuyen>} />
         <Route path="discount-codes" element={<DiscountCodes />} />
         <Route path="refunds" element={<CanQuyen quyen="approve_refund"><Refunds /></CanQuyen>} />
         <Route path="settings" element={<CaiDat />} />
