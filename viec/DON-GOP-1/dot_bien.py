@@ -104,6 +104,9 @@ DOT_BIEN = [
   ('BV-orders-bo-tai-lai-sau-nhan', [(OR, "finally { setDangBam(null); loadOrders(true); }", "finally { setDangBam(null); }", 1)], r'✗ D21 '),
   ('BV-orders-bo-tom-tat-tram-in', [(OR, "inTramApi.tomTat().then(setTt)", "Promise.resolve(null).then(setTt)", 1)], r'✗ D21 '),
   ('BV-orders-bo-gio-tai-ok', [(OR, "gioTaiOk.current = hienGio(", "void hienGio(", 1)], r'✗ D21 '),
+  # ── Q4 (chủ quán 06.12): gỡ nút thu ở chi tiết đơn ──
+  ('VS-orders-nut-xac-nhan-tt-tro-lai', [(OR, "{/* Nút xử lý sự cố - chỉ Manager/Owner */}", "<button>Xác nhận TT</button>\n              {/* Nút xử lý sự cố - chỉ Manager/Owner */}", 1)], r'✗ D22 '),
+  ('VS-orders-goi-pay-debt-tro-lai', [(OR, "const doiBuoc = async (o, buoc) => {", "const thuNo = (o) => ordersApi.payDebt(o.id, {});\n  const doiBuoc = async (o, buoc) => {", 1)], r'✗ D22 '),
 ]
 
 

@@ -4,7 +4,7 @@
  * - Xem danh sách đơn theo ngày; lọc nguồn (Tất cả · Quầy · App · Giao), "Chỉ đơn đang chờ", tìm mã / SĐT / tên
  * - Click xem chi tiết đơn (popup): từng bước kèm giờ, 🛵 Theo dõi giao
  * - In hóa đơn từ chi tiết
- * - Xác nhận thanh toán nợ (TM/CK)
+ * - KHÔNG có nút thu (chủ quán 06.12: khách trả tiền rồi đơn mới hoàn thành; thu bill chỉ ở màn Bán hàng — luật 3)
  * - Xóa hẳn đơn (Owner only) · Huỷ đơn ở chi tiết đơn (HUY-1: quản lý trong ngày, chủ quán mọi ngày)
  */
 import { useState, useEffect, useRef } from 'react';
@@ -17,7 +17,7 @@ import { locHopLe, chuNutNhan, hanhDong } from './Orders/donGop.js';
 import NutCachPhaDon from './Orders/NutCachPhaDon.jsx';
 import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: tải cách pha MỘT lần ở cấp màn, đưa vào nút ở chi tiết đơn
 import { getLogo } from '../utils/logoCache';
-import { Printer, X, Check, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
+import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
@@ -47,11 +47,9 @@ export default function Orders() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
-  const [showPayDebtModal, setShowPayDebtModal] = useState(false);
   const [invoiceSettings, setInvoiceSettings] = useState({});
   
   // State cho xác nhận thanh toán nợ
-  const [submitting, setSubmitting] = useState(false);
 
   // DON-GOP-1: bộ lọc của danh sách gộp — nút nguồn (?loc=app|quay|giao), "Chỉ đơn đang chờ", ô tìm (GOI-2: điền sẵn từ ?code=)
   const navigate = useNavigate();
@@ -336,31 +334,6 @@ export default function Orders() {
     }
     setShowDetailModal(false);
     setShowInvoiceModal(true);
-  };
-
-  const openPayDebtModal = () => {
-    setShowDetailModal(false);
-    setShowPayDebtModal(true);
-  };
-
-  // Xác nhận thanh toán nợ
-  const handleConfirmPayDebt = async () => {
-    if (!selectedOrder) return;
-    
-    setSubmitting(true);
-    try {
-      await ordersApi.payDebt(selectedOrder.id, { payment_method: 'cash', amount: selectedOrder.debt_amount });
-      baoXong(`Đã thu tiền đơn ${selectedOrder.code}`);
-      setShowPayDebtModal(false);
-      setSelectedOrder(null);
-      loadOrders();
-    } catch (err) {
-      console.error('Pay debt error:', err);
-      if (err?.code === 'MAT_KET_NOI') baoLoi('Chưa xác nhận thanh toán được', 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
-      else baoLoiTu('xác nhận thanh toán', err);
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   return (
@@ -712,31 +685,6 @@ export default function Orders() {
                 </button>
               ))}
 
-              {/* Nút xác nhận thanh toán nợ - chỉ hiện khi còn nợ */}
-              {selectedOrder.debt_amount > 0 && selectedOrder.payment_status !== 'paid' && (
-                <button
-                  onClick={openPayDebtModal}
-                  style={{
-                    flex: 1,
-                    minWidth: '140px',
-                    padding: '0.75rem',
-                    background: 'var(--vang)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontWeight: 'bold',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem'
-                  }}
-                >
-                  <Check size={18} />
-                  Xác nhận TT
-                </button>
-              )}
-              
               {/* Nút xử lý sự cố - chỉ Manager/Owner */}
               {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && (
                 <button onClick={() => openDamageModal(selectedOrder)} style={{
@@ -781,112 +729,6 @@ export default function Orders() {
               >
                 <Printer size={18} />
                 In lại
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
-      {/* Modal Xác nhận thanh toán nợ */}
-      {/* ═══════════════════════════════════════════════════════════════════════════ */}
-      {showPayDebtModal && selectedOrder && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1100,
-          padding: '1rem'
-        }}>
-          <div style={{
-            background: 'white',
-            borderRadius: '12px',
-            width: '100%',
-            maxWidth: '400px',
-            overflow: 'hidden'
-          }}>
-            {/* Header */}
-            <div style={{
-              padding: '1rem 1.5rem',
-              borderBottom: '1px solid var(--vien)',
-              background: 'var(--vang)',
-              color: 'white'
-            }}>
-              <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
-                <Check className="ic" size="1em" /> Xác nhận thanh toán nợ
-              </h2>
-            </div>
-
-            {/* Content */}
-            <div style={{ padding: '1.5rem' }}>
-              <div style={{ 
-                background: 'var(--kem)', 
-                borderRadius: '8px', 
-                padding: '1rem',
-                marginBottom: '1rem',
-                textAlign: 'center'
-              }}>
-                <div style={{ fontSize: '0.9rem', color: 'var(--phu)', marginBottom: '4px' }}>
-                  Đơn hàng #{selectedOrder.code}
-                </div>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--vang-dam)' }}>
-                  {formatPrice(selectedOrder.debt_amount)}
-                </div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--phu)', marginTop: '4px' }}>
-                  Khách: {selectedOrder.customer_name || 'Khách lẻ'}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1rem', border: '2px solid var(--luc)',
-                background: 'var(--luc-nhat)', borderRadius: '8px', fontWeight: 'bold' }}>
-                <Banknote size={24} color="var(--luc)" /> Thu tiền mặt
-              </div>
-              {/* TIEN-KHOA-2: thu nợ chỉ tiền mặt — máy chủ trả 400 THU_NO_CK_PHAI_QR cho chuyển khoản */}
-              <div style={{ fontSize: '0.85rem', color: 'var(--phu)', marginTop: '0.5rem' }}>Thu nợ chuyển khoản phải qua QR — tạm thu tiền mặt</div>
-            </div>
-
-            {/* Footer */}
-            <div style={{
-              display: 'flex',
-              gap: '0.75rem',
-              padding: '1rem 1.5rem',
-              borderTop: '1px solid var(--vien)',
-              background: 'var(--kem)'
-            }}>
-              <button
-                onClick={() => { setShowPayDebtModal(false); setShowDetailModal(true); }}
-                disabled={submitting}
-                style={{
-                  flex: 1,
-                  padding: '0.75rem',
-                  background: 'var(--kem)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  fontWeight: 'bold'
-                }}
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleConfirmPayDebt}
-                disabled={submitting}
-                style={{
-                  flex: 2,
-                  padding: '0.75rem',
-                  background: 'var(--luc)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: submitting ? 'not-allowed' : 'pointer',
-                  fontWeight: 'bold',
-                  opacity: submitting ? 0.7 : 1
-                }}
-              >
-                {submitting ? 'Đang xử lý...' : <><Check className="ic" size="1em" /> Xác nhận đã thanh toán</>}
               </button>
             </div>
           </div>
