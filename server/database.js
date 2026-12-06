@@ -1598,7 +1598,8 @@ const bocFetchNgoai = (fetchGoc) => async (...a) => {
 const HAN_KHO = { DOC_MS: 10000, DOC_TONG_MS: 18000, GHI_MS: 15000, KHOI_DONG_MS: 120000, HTTP_THEM_MS: 5000 };
 let dangKhoiDong = false;
 const hanGhi = () => (dangKhoiDong ? HAN_KHO.KHOI_DONG_MS : HAN_KHO.GHI_MS);
-const loiQuaHan = () => Object.assign(new Error('Câu đọc quá hạn'), { code: 'KHO_QUA_HAN' });
+const loiQuaHan = () => Object.assign(new Error('Câu đọc quá hạn'), { code: 'KHO_QUA_HAN' });   // hạn RIÊNG (Đối soát) — nơi gọi tự xử
+const loiCham = () => Object.assign(new Error(LOI_KHO.cham), { code: 'KHO_QUA_HAN', status: 503 });   // hạn mặc định → 503 cho người dùng
 function coHan(viec, ms) {
   let hen;
   return Promise.race([viec, new Promise((_, loi) => { hen = setTimeout(() => loi(loiQuaHan()), ms); })]).finally(() => clearTimeout(hen));
@@ -1641,7 +1642,7 @@ async function query(sql, params = [], han = null) {
   if (!han && doc && !dangKhoiDong) han = { ms: HAN_KHO.DOC_MS, het: Date.now() + HAN_KHO.DOC_TONG_MS };
   for (let lan = 0; ; lan++) {
     const ms = han ? Math.min(han.ms, han.het - Date.now()) : undefined;
-    if (han && ms <= 0) throw loiQuaHan();   // hết mốc TRƯỚC khi gửi: không gửi, không tính là rớt (soát vòng 1)
+    if (han && ms <= 0) throw hanRieng ? loiQuaHan() : loiCham();   // hết mốc TRƯỚC khi gửi: không gửi, không tính là rớt (soát vòng 1); HAN-CHO-1: hạn mặc định → 503 như nhánh cuối
     try {
       const result = await doCau(() => db.execute(cau, ms));
       if (lan) demRot.thu_lai_dat++;
@@ -1658,7 +1659,7 @@ async function query(sql, params = [], han = null) {
       if (!conLuot) {
         if (doc) demRot.thu_lai_hong++;
         if (!doc) throw loiKho(err, 'ghi');   // HAN-CHO-1: câu GHI quá hạn = như mất mạng — chưa biết đã ghi chưa
-        throw !quaHan ? loiKho(err, 'doc') : hanRieng ? err : Object.assign(new Error(LOI_KHO.cham), { code: 'KHO_QUA_HAN', status: 503 });
+        throw !quaHan ? loiKho(err, 'doc') : hanRieng ? err : loiCham();
       }
       await cho(CHO_DOC_MS[lan]);
     }
