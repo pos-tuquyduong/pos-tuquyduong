@@ -48,7 +48,8 @@ const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach
 const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
 const NAM_MOI = ['refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh'];   // A3
 const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   // A4 (+ Q2 b)
-const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };   // màn ngoài Phạm vi còn đọc — Phát hiện; luôn đúng vì dòng CSDL giữ (Q2 b)
+// màn ngoài Phạm vi còn đọc khoá đã bỏ ô (Q2 b) — Phát hiện trong trang_thai.md: dòng CSDL giữ nhưng giá trị trên kho chạy CHƯA kiểm (= 0 thì ẩn cả khung Ví)
+const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };
 // Chỗ màn dùng 5 khoá theo dõi: file → { khoá: số lần } (so BẰNG — một nút quên đổi / đổi nhầm hiện ngay)
 const CHO_MAN = {
   'App.jsx': { manage_settings: 1, sua_khach: 1 },
@@ -104,6 +105,15 @@ async function main() {
     VIEC_CAI_DAT.every((v) => moTaO('manage_settings').includes(v)), js(VIEC_CAI_DAT.filter((v) => !moTaO('manage_settings').includes(v))));
   k('T1k mô tả sua_mon_gia nói cột "Voucher KH mới" ở Giá bán cần thêm ô "' + tenCaiDat + '" (một nút khoá theo khoá khác)',
     /Voucher KH mới/.test(moTaO('sua_mon_gia')) && moTaO('sua_mon_gia').includes(tenCaiDat), moTaO('sua_mon_gia'));
+  // soát lần 3 (vòng sửa 4): mô tả SAI so với code — mỗi ca một ô, đọc từ code thật
+  k('T1l cap_hang: cấp / thu hồi hạng "chỉ cấp", mỗi lần cần PIN chủ quán (membership.js docYeuCau + kiemPinChuQuan); không viết cứng tên hạng',
+    /chỉ cấp/.test(moTaO('cap_hang')) && /PIN chủ quán/.test(moTaO('cap_hang')) && !/Kim Cương|Vàng|Bạch Kim/.test(moTaO('cap_hang')), moTaO('cap_hang'));
+  k('T1m sua_mon_gia: % lệch ở Kho › Định mức; Nhân viên được tick không vào được Kho › Thiết lập (Kho/index.jsx quanLy)',
+    /Kho › Định mức \(% lệch\)/.test(moTaO('sua_mon_gia')) && /Nhân viên được tick không vào được Kho › Thiết lập/.test(moTaO('sua_mon_gia')), moTaO('sua_mon_gia'));
+  k('T1n topup_balance: Nạp tay chỉ chủ quán (ViKhach.jsx nút theo vai owner); ô tick mở nhập mã gift card',
+    /Nạp tay: chỉ chủ quán/.test(moTaO('topup_balance')) && /gift card/.test(moTaO('topup_balance')), moTaO('topup_balance'));
+  k('T1o manage_promotions nói nút Lưu Điểm thưởng / Hạng / Mẫu voucher cần thêm ô "' + tenCaiDat + '" (phụ thuộc ghi CẢ hai phía)',
+    moTaO('manage_promotions').includes(tenCaiDat), moTaO('manage_promotions'));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T2] Khoá chống quên (A7): máy chủ dùng ⊆ danh sách ∪ NGOAI_LE; mỗi ô có chỗ máy chủ kiểm');
@@ -472,6 +482,14 @@ async function thuMan(ap) {
     k('V5b Điểm & quà — quản lý manage_promotions vào được thẻ, nút Lưu điểm thưởng chỉ khi có thêm manage_settings (Q5)',
       /Bật tích điểm/.test(await vaoThe('loyalty', ['manage_promotions'])) && !/Bật tích điểm/.test(await vaoThe('loyalty', ['manage_settings']))
       && (await nutLuu('loyalty', ['manage_promotions'], 'saveLoyalty')) === 0 && (await nutLuu('loyalty', ['manage_promotions', 'manage_settings'], 'saveLoyalty')) === 1);
+    // soát lần 3 lỗi 5: nút Lưu ẩn / ô khoá theo manage_settings phải nói vì sao bằng CHỮ HIỆN trên màn (điện thoại không hiện title) — mỗi chỗ một câu riêng để đếm
+    const LUU_SET = 'Nút Lưu phần này cần thêm quyền "Cài đặt quán".', MAU_SET = 'Hai ô dưới cần thêm quyền "Cài đặt quán" để lưu.';
+    const dem = (chu, cau) => chu.split(cau).length - 1;
+    const hChi = await vaoThe('tiers', ['manage_promotions']), hCa = await vaoThe('tiers', ['manage_promotions', 'manage_settings']);
+    const lChi = await vaoThe('loyalty', ['manage_promotions']), lCa = await vaoThe('loyalty', ['manage_promotions', 'manage_settings']);
+    k('V5c thiếu "Cài đặt quán": Hạng + Điểm thưởng mỗi thẻ đúng 1 câu "Nút Lưu phần này cần…", Mẫu voucher 1 câu "Hai ô dưới cần…"; có đủ → 0 câu (K5)',
+      dem(hChi, LUU_SET) === 1 && dem(lChi, LUU_SET) === 1 && dem(lChi, MAU_SET) === 1 && dem(hCa, LUU_SET) === 0 && dem(lCa, LUU_SET) === 0 && dem(lCa, MAU_SET) === 0,
+      js([dem(hChi, LUU_SET), dem(lChi, LUU_SET), dem(lChi, MAU_SET), dem(hCa, LUU_SET), dem(lCa, LUU_SET), dem(lCa, MAU_SET)]));
   }
 
   // Kho › Món & công thức (L5)
@@ -509,12 +527,15 @@ async function thuMan(ap) {
       const tick = nutCo(cay, 'Voucher KH mới')[0];
       const luu = duyet(cay, (e) => e.type === 'button' && e.props.onClick && String(e.props.onClick.name) === 'luuTatCaThayDoi')[0];
       if (luu) await luu.props.onClick();
-      return { co: !!tick, khoa: !!(tick && tick.props.disabled), title: tick ? String(tick.props.title || '') : '', ghi: [...globalThis.__QR.ghi].sort() };
+      return { co: !!tick, khoa: !!(tick && tick.props.disabled), title: tick ? String(tick.props.title || '') : '', chu: chuCua(cay), ghi: [...globalThis.__QR.ghi].sort() };
     };
     const chiGia = await giaBan(['sua_mon_gia']), caHai = await giaBan(['sua_mon_gia', 'manage_settings']);
     k('V8a Giá bán — có sua_mon_gia, KHÔNG manage_settings: ô "Voucher KH mới" khoá; Lưu gửi giá, KHÔNG gửi PUT /product-groups (máy chủ 403)',
       chiGia.co && chiGia.khoa && bang(chiGia.ghi, [GIA]), js(chiGia));
     k('V8c ô "Voucher KH mới" khoá thì nói vì sao: chữ nổi có "Cài đặt quán" (soát lần 2 — nút bấm không ăn mà không lời)', chiGia.khoa && /Cài đặt quán/.test(chiGia.title), chiGia.title);
+    const COT = 'Voucher KH mới: cần thêm quyền "Cài đặt quán"';
+    k('V8d chữ HIỆN dưới tiêu đề cột (điện thoại không hiện title): thiếu manage_settings → "' + COT + '", không còn "bấm để bật hoặc tắt"; có đủ → ngược lại (soát lần 3)',
+      chiGia.chu.includes(COT) && !chiGia.chu.includes('bấm để bật hoặc tắt') && !caHai.chu.includes(COT) && caHai.chu.includes('bấm để bật hoặc tắt'));
     k('V8b K5 có cả hai khoá: ô tick CÓ và mở, Lưu gửi CẢ giá lẫn nhóm khách mới', caHai.co && !caHai.khoa && bang(caHai.ghi, [NHOM, GIA].sort()), js(caHai));
   }
 }

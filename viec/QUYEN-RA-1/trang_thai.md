@@ -378,3 +378,151 @@ Nghi ngờ còn lại của soát lần 2 (không sửa ở việc này, ghi Ph�
 
 Kiểm sau vòng 2: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1 · `--day-du` PASS 179 · FAIL 0 · CẢNH BÁO 1 (lần chạy đầu chung đợt với bài trên cây gốc: FAIL 1 ở thu_VOUCHER2 A4 — ca gõ ô rồi chờ 10 ms bấm Lưu, lưu giá trị cũ khi máy nặng; chạy riêng 3/3 lần 146 · 0; chạy lại --day-du MỘT MÌNH: xanh) · thu_QUYENRA1 69 đạt · 0 hỏng (trên gốc 12 · 53) · đột biến ĐỘT BIẾN QUYEN-RA-1: 44/44 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng thu_QUYENRA1 69 · 0; a8 ĐẠT).
 Tên đột biến thêm ở vòng 2 (cổng A17): VS-MO-TA-CAI-DAT · VS-MO-TA-MON · BV-NHOM-LOI.
+
+## Soát độc lập lần 3 (`/ra-soat`, agent general-purpose, 06.12.2026 — lần soát CUỐI) — chép nguyên văn
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví hay bảo mật, không ra ngoài Phạm vi, không chạm tệp Cấm)
+
+Tóm tắt bằng lời thường:
+- Cả 3 lỗi của lần soát 2 đã sửa đúng. Bài thử mới đỏ trên bản trước vòng 2 và xanh sau vòng 2. 5 đột biến mình chạy lại đều bị bắt. `npm test` và `--day-du` đều xanh.
+- Vòng 2 chưa làm đúng bài học của lần soát 2: "rà MỌI mô tả quyền". Vòng 2 chỉ viết lại mô tả của `manage_settings` và `sua_mon_gia`.
+- Mình rà đủ 26 mô tả so với mọi chỗ `checkPermission` / `hasPermission` thật. Còn 2 mô tả SAI và một khoá ẩn mà hồ sơ khẳng định sai.
+- Ngoài ra còn 2 chỗ nhẹ cùng khuôn với lỗi đã sửa: nút bị khoá hoặc ẩn mà không có lời giải thích, và phụ thuộc quyền chỉ ghi ở một phía.
+- Không có lỗi nào đụng tiền hay bảo mật. Theo LUAT §6.5, đi thẳng vòng sửa 4, không cần hỏi chủ quán.
+
+Lệnh mình đã chạy trong lượt này (cây sạch trước và sau, `git status` rỗng):
+- `node cong_cu/thu_QUYENRA1.js` → TỔNG 69 đạt · 0 hỏng.
+- `dot_bien.py --cay-goc 3848f804^ --bai cong_cu/thu_QUYENRA1.js --het` → thoát 1 · 12 đạt · 53 hỏng (có T1j, T1k, V8a, V8c).
+- `dot_bien.py --cay-goc 7c3058c0 --bai cong_cu/thu_QUYENRA1.js --het` (bản TRƯỚC vòng 2) → 66 đạt · 3 hỏng, đúng T1j · T1k · V8c.
+- `dot_bien.py VS-MO-TA-CAI-DAT VS-MO-TA-MON BV-NHOM-LOI BV-NHOM-KM VS-NHOM-O-TICH` → 5/5 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0. Đối chứng xanh 69/0.
+- `npm test` → PASS 175 · FAIL 0 · CẢNH BÁO 1.
+- `node kiem_tra_truoc_khi_giao.js --day-du` (chạy một mình) → PASS 179 · FAIL 0 · CẢNH BÁO 1, thoát 0.
+- `python3 viec/QUYEN-RA-1/ra_quyen.py` → "mọi checkPermission( … ĐỦ · Dòng chưa đọc tay: không còn".
+
+LỖI TÌM ĐƯỢC:
+
+1. `server/utils/danhSachQuyen.js:20` (ô `cap_hang`) — mô tả SAI, loại (a) — K1 + K4 (khuôn "rà mọi mo_ta" lần thứ 3) — NHẸ
+   - Mô tả ghi "Khách › Hạng thẻ (Kim Cương: chỉ chủ quán)".
+   - Code thật:
+     - `membership.js:94` chỉ cấp được hạng có `cach_co === 'chi_cap'`, chứ không cấp được hạng nói chung.
+     - `:99` và `:119` gác `cap_hang`; `:109` đòi PIN chủ quán mỗi lần.
+     - `CapHang.jsx:22` lọc đúng các hạng `chi_cap`; `:62` có ô "PIN chủ quán".
+   - Vậy người được tick CẤP ĐƯỢC chính hạng "chỉ cấp" (hôm nay là Kim Cương), miễn là gõ PIN chủ quán. Mô tả nói ngược lại.
+   - Mô tả còn viết cứng tên hạng, trái `CLAUDE.md` §5.6 / §6 và CHECKLIST G ("cắm số cứng"). `grep "Kim Cương" server` chỉ ra đúng dòng này.
+   - Cách sửa gọn: "Khách › Cấp / thu hồi hạng 'chỉ cấp' — mỗi lần cần PIN chủ quán".
+
+2. `server/utils/danhSachQuyen.js:28` (ô `sua_mon_gia`) — mô tả sai màn, loại (a) — K1 — NHẸ
+   - Mô tả ghi "% lệch" nằm trong "Kho › Món & công thức". Thật ra % lệch ở Kho › Định mức (`Kho/DinhMuc.jsx:15, :69-75`). Phiếu A2 đòi "ở màn nào".
+   - Cùng ô này: Nhân viên được tick vẫn KHÔNG vào được Kho › Thiết lập, vì hàng Thiết lập chỉ dành cho chủ quán / quản lý (`Kho/index.jsx:73, :127, :134`). `ke_hoach.md:238` (L16) đã duyệt "để vậy".
+   - Nhưng mô tả không nói ra điều đó, trong khi `manage_orders` (dòng 17) và `manage_settings` (dòng 43) đều ghi rõ "Nhân viên được tick cũng không làm được". Chủ quán tick cho Nhân viên sẽ không thấy gì xảy ra.
+   - Cách sửa: "Kho › Định mức (% lệch)" và thêm "chỉ Quản lý — Nhân viên được tick không vào được Kho › Thiết lập".
+
+3. `server/utils/danhSachQuyen.js:22` (ô `topup_balance`) — loại (a) phía tick — K4 (cùng dòng vòng 1 đã sửa) — NHẸ
+   - Mô tả ghi "Khách › Ví › Nạp tay", nhưng nút "Nạp tay (thử)" chỉ chủ quán thấy (`components/ViKhach.jsx:100` `user?.role === 'owner'`; `ke_hoach.md:241` L19).
+   - Tick cho Quản lý thì không hiện nút nào ở Ví, chỉ có ô nhập gift card.
+   - Cách sửa: "Nạp tay: chỉ chủ quán".
+
+4. `cong_cu/thu_QUYENRA1.js:51` và hồ sơ thiếu Phát hiện — K1 — NHẸ (chạm hiển thị ví, không chạm tiền)
+   - Chú thích ghi `view_customer_balance` ở `ViKhach.jsx` là "Phát hiện; luôn đúng vì dòng CSDL giữ (Q2 b)". Cả hai vế đều sai:
+     - Không có Phát hiện nào về chỗ này. `ke_hoach.md` §8 (`:270-280`) và `trang_thai.md` không nhắc `ViKhach`.
+     - "Giữ dòng" không có nghĩa là giá trị = 1.
+   - `ViKhach.jsx:39` vẫn ẩn CẢ khung Ví, gồm nút "Điều chỉnh" (`adjust_balance`, `:99`), khi vai trò không có `view_customer_balance`.
+   - Q2 (b) đã bỏ ô này khỏi màn. Vai trò nào trên Turso đang có dòng = 0 thì bị khoá vĩnh viễn: không thấy ví, tick "Điều chỉnh số dư" cũng vô tác dụng, và chủ quán không còn chỗ nào trên màn để bật lại.
+   - Kho mới gieo = 1 (`database.js:1066, :1080`) nên mặc định không ai bị ảnh hưởng.
+   - Cách sửa: ghi một dòng Phát hiện cho chat ghi sổ ("ViKhach.jsx (ngoài Phạm vi) còn gác bằng khoá đã bỏ ô; kiểm Turso: `SELECT role, allowed FROM pos_permissions WHERE permission='view_customer_balance'`"); sửa chú thích bỏ chữ "luôn đúng". Đây là K1, không phải lỗ bảo mật.
+
+5. Nút phụ thuộc khoá khác bị khoá / ẩn mà không có lời giải thích — K4 (cùng khuôn lỗi 1 lần 2; vòng 2 chỉ vá `NhomGiaBan`) — NHẸ
+   - Các chỗ (đều do nhánh này thêm gác `manage_settings`):
+     - `client/src/pages/CaiDat/MauVoucher.jsx:87-88, :93`: ô "Tối đa voucher" và ô chọn "Mẫu khách mới" bị khoá, nút Lưu ẩn, không có chữ nào. Chữ ở `:83` chỉ hiện khi thiếu "Khuyến mãi".
+     - `client/src/pages/Settings.jsx:1191` (Lưu Điểm thưởng) và `:1661` (Lưu "Mã giảm & giá hạng"): nút ẩn, nhưng các ô vẫn gõ / tick được, không có lời giải thích.
+   - Khuôn có sẵn trong kho là chữ "Bạn chỉ xem được." (`CaiDat/ToppingToiDa.jsx:41`).
+   - Riêng `NhomGiaBan.jsx:140`: lời giải thích chỉ nằm trong `title`. Trên điện thoại / máy tính bảng của quầy, `title` không hiện, nút lại `disabled` nên chạm không ra gì. Tiêu đề cột `:106` vẫn ghi "bấm để bật hoặc tắt".
+   - V8c xanh nhưng chưa đạt mục tiêu "nói vì sao" trên đúng thiết bị chủ quán thử tay (LUAT §6.4).
+   - Cách gọn: một dòng chữ nhỏ dưới tiêu đề cột hoặc dưới khối khi thiếu `manage_settings`.
+
+6. `server/utils/danhSachQuyen.js:27` (ô `manage_promotions`) — chỉ chưa liệt kê hết, loại (b) — K4 (soát 2 BÀI HỌC: "sửa mô tả của CẢ A và B") — NHẸ
+   - Vòng 2 ghi phụ thuộc ở `sua_mon_gia` ("cần thêm ô Cài đặt quán"). Nhưng `manage_promotions` có đúng loại phụ thuộc đó mà không ghi: nút Lưu Điểm thưởng / Hạng và hai ô Mẫu voucher cần thêm "Cài đặt quán" (`Settings.jsx:1191, :1661`; `MauVoucher.jsx:27`).
+   - Phía `manage_settings` (dòng 42) đã nhắc, nên chủ quán bỏ tick "Cài đặt quán" vẫn được báo. Vì vậy chỉ là (b).
+
+Loại (b) khác — mô tả chưa liệt kê hết (không bắt sửa, ghi để biết):
+- `cancel_order` (dòng 15): huỷ đơn giao cần quản lý / chủ quán (`giaoHang.js:428`).
+- `sua_khach` (dòng 18): cũng mở được `/reports` thẻ Gói (`App.jsx:71`).
+- `manage_settings`: ô "Mẫu khách mới" lưu ngay khi chọn, không qua nút Lưu (`MauVoucher.jsx:93`).
+- `nd_*` (dòng 32-35): bốn ô cùng một mô tả.
+- `view_reports` (dòng 36): còn gồm ghi đối soát (`reports.js:407`).
+
+Kiểm lại 3 lỗi của lần soát 2:
+- Lỗi 1 (mô tả + ô khoá không lời): ĐÚNG phần được chỉ ra.
+  - `danhSachQuyen.js:28, :41-43`: đối chiếu đủ 7 việc với `hasPermission('manage_settings')`: `NhomGiaBan.jsx:21`, `CaiDatKho.jsx:139`, `ToppingToiDa.jsx:17`, `QuanLy.jsx:35`, `Settings.jsx:1191, :1661`, `MauVoucher.jsx:27`. Cộng các thẻ và nút menu `manage_settings` trong `theCaiDat.js:4-6` và `menu.js:60-73`, cùng `App.jsx:96`.
+  - `NhomGiaBan.jsx:139-140` có `title` + `not-allowed`.
+  - Nhưng khuôn còn sót ở chỗ khác (lỗi 1–3, 5, 6 ở trên).
+- Lỗi 2 (`settings.js:117` số dòng cứng): ĐÚNG.
+  - `settings.js:117` nay ghi "(checkPermission trong middleware/auth.js)".
+  - Mình grep phần thêm mới của cả nhánh trong 25 tệp `server/` + `client/src/`: không còn `tệp.js:số` nào.
+- Lỗi 3 (`ke_hoach.md` L17): ĐÚNG, `ke_hoach.md:232` đã chú vòng sửa 1.
+
+Trả lời 8 mục:
+
+1. K3 — bài thử có giá trị:
+   - T1j / T1k / V8c đỏ trên bản trước vòng 2 (7c3058c0), xanh sau. Trên gốc cũng đỏ.
+   - V8a / V8b nay đòi nút CÓ (`thu_QUYENRA1.js:512, :515, :518`), đúng nghi ngờ của soát 2.
+   - Đột biến VS-MO-TA-CAI-DAT, VS-MO-TA-MON, BV-NHOM-LOI đều bị bắt; đối chứng xanh.
+   - T1j / T1k dò chữ trong mô tả. Đó chính là thứ cần khoá, nên "marker suông" ở đây chính là bản vá. Nhưng danh sách `VIEC_CAI_DAT` (`:102`) viết tay: thêm một `hasPermission('manage_settings')` mới ở màn khác thì bài vẫn xanh.
+   - V8c chỉ kiểm `title`, không kiểm chữ hiện được trên điện thoại (lỗi 5).
+
+2. K4:
+   - 26 ô đối chiếu với 19 khoá `checkPermission` (đếm `grep -o … | uniq -c`: tổng 81 chỗ dạng nháy đơn + 2 dạng nháy kép ở `orders.js:1787`, `wallets.js:228`), cộng `canQuyen` nd (`nd/duong.js`), `quyenKho.js:9-11`, và 27 `hasPermission('…')` cùng các `quyen:` / `QUYEN_THE` ở client.
+   - Loại (a) mô tả SAI: `cap_hang`, `sua_mon_gia` (màn % lệch + Nhân viên không vào được), `topup_balance` (Nạp tay chỉ chủ quán).
+   - Loại (b) chưa liệt kê hết: `manage_promotions` và các mục (b) ở trên.
+   - Còn khuôn "nút khoá không lời" ở 3 chỗ (lỗi 5).
+
+3. K5:
+   - Vòng 2 chỉ đổi chữ, `title` và con trỏ; không thêm điều kiện chặn nào, nên không có luồng nào bị chặn oan.
+   - Luồng có cả hai khoá: V8b xanh. Chủ quán: `hasPermission` luôn đúng.
+
+4. K1: lỗi 1–4 ở trên. Câu "Rà K4: grep … trong 25 tệp code" của `trang_thai.md` vòng 2 đúng: mình đếm được 25 tệp.
+
+5. Đường tiền:
+   - Vòng 2 ở máy chủ chỉ đổi chú thích (`settings.js:117`) và chuỗi mô tả. Không trường tiền nào tin số màn hình gửi.
+   - Bước 069 chỉ `INSERT OR IGNORE`.
+
+6. P1:
+   - Lần sửa `client/src` cuối là 3ecbe006, build là 84f8e0a2. `git diff --stat 84f8e0a2 HEAD` chỉ có `viec/`.
+   - `--day-du` thoát 0.
+
+7. Nghiệm thu: xem dòng NGHIỆM THU.
+
+8. Đơn giản:
+   - Vòng 2 gọn. `{ ...kieu(...), cursor }` là được.
+   - Gọn hơn:
+     - Một dòng chữ "Cần thêm quyền Cài đặt quán" dưới tiêu đề cột thay cho `title`: hiện được cả trên điện thoại, và một chỗ thay cho mỗi nút.
+     - Danh sách `VIEC_CAI_DAT` viết tay nên lấy từ `CHO_MAN` (đã có trong bài).
+
+NGHI NGỜ:
+- Giá trị thật của `view_customer_balance` trên Turso: có vai trò nào = 0 không. Nếu có, lỗi 4 thành mất việc thật ở Ví.
+- `title` trên nút `disabled`: một số trình duyệt máy tính cũng không hiện chữ nổi khi rê chuột lên nút đã khoá. Mình chưa thử thật.
+- Mô tả `manage_products` (dòng 26) ghi "(thêm / sửa / in lại gift card: chỉ chủ quán)". `goi-nap.js:18` khoá cả việc thêm / sửa gói nạp chỉ cho chủ quán. Câu đọc được theo hai nghĩa, mình chưa coi là sai.
+
+NGHIỆM THU: 9/10 mục có bằng chứng · mục thiếu: A10 (chưa tới bước, không tính là lỗi bản vá)
+- A1 ✓ — `ra_quyen.py` tự kiểm ĐỦ, 0 dòng chưa đọc tay (mình chạy lại); bảng ở `ke_hoach.md` §12.
+- A2 ✓ một phần — T1a–T1k, G1a–G1d, V1a–V1d, V3c có bằng chứng. Nhưng mô tả còn 3 ô SAI (lỗi 1–3), trái yêu cầu "mô tả: cho làm gì, ở màn nào".
+- A3 ✓ — T1d, G1f.
+- A4 ✓ — T1e, G1c. Hệ quả `ViKhach.jsx` chưa ghi Phát hiện (lỗi 4).
+- A5 ✓ — G3a–G3e, T2c, T2d, đột biến VS-069-*, BV-069.
+- A6 ✓ — T3b–T3j, V6–V8.
+- A7 ✓ — T2a, T2b, `kiem_tra_truoc_khi_giao.js` gọi bài trong `npm test`; đột biến VS-DS-THIEU-QUYEN, VS-DS-O-CHET.
+- A8 ✓ — a8 ĐẠT theo `bang_chung_do.txt` và soát 2. Vòng 2 không đổi mã trả nào của máy chủ (chỉ chú thích + chuỗi mô tả); lượt này mình không chạy lại a8.
+- A9 ✓ — `ke_hoach.md:271-272`.
+- A10 — `npm test` PASS 175 / 0, `--day-du` PASS 179 / 0, dist đã build. Chưa tới bước: `/soat-bao-mat`, `node tu_chay/cong.js chay`, báo cáo 7 mục, thử tay của chủ quán.
+
+CHƯA SOÁT ĐƯỢC:
+- Bảng `pos_permissions` thật trên Turso (`view_customer_balance`, các cặp `sua_mon_gia` / `manage_settings`).
+- Giao diện thật trên điện thoại: `title` ở nút khoá có hiện không, các ô bị khoá trông thế nào.
+- Lượt này không chạy lại `a8.js` và không chạy toàn bộ 44 đột biến (chỉ 5, gồm 3 cái mới).
+- a8 không phủ `/api/nd/*` và `/api/pos/auth*` (đã ghi từ trước).
+
+BÀI HỌC:
+- KHOÁ (đề xuất): T1j viết tay danh sách việc. Nên làm phép lấy mỗi khoá X trong `CHO_MAN` / `hasPermission('X')` của từng màn và đòi mô tả của X nhắc màn đó. Thêm phép tĩnh cấm tên hạng thẻ (lấy từ dữ liệu gieo) trong chuỗi ở `server/utils/` (CLAUDE.md §6).
+- NGUYÊN TẮC (K4, KHUON_LOI): "Soát nói 'rà MỌI X' thì vòng sửa phải ghi đủ bảng X → căn cứ file:dòng cho TỪNG phần tử, kể cả phần tử đúng sẵn. Chỉ sửa những phần tử được chỉ tên là sót lần thứ 3 cùng khuôn (topup_balance → manage_settings → cap_hang / sua_mon_gia / topup_balance)."
+- NGUYÊN TẮC (K1): "Bỏ một ô khỏi màn mà dòng CSDL giữ: grep mọi chỗ client còn đọc khoá đó. Ghi Phát hiện kèm câu truy vấn giá trị thật trên kho chạy — 'dòng giữ' không có nghĩa là 'giá trị đúng'."
+- NGUYÊN TẮC (K3, giao diện): "Lời giải thích cho quầy (điện thoại / máy tính bảng) phải là chữ hiện trên màn, không chỉ là `title`. Bài thử phải kiểm chữ hiện, không kiểm thuộc tính."
+- BỎ: không có.
