@@ -18,12 +18,12 @@ Cách rà: ĐỌC CẤU TRÚC mã nguồn (không dựng trình duyệt) + bài 
 | Đường (route) | Mở từ | Quay lại ở điện thoại | Việc |
 |---|---|---|---|
 | `/` Bán hàng · `/orders` Đơn · `/customers` Khách · `/hom-nay` Hôm nay | thanh dưới | nằm TRÊN thanh dưới | không cần ← (bài thử đối chiếu `dungMenu` thật) |
-| `/kho` | ngăn Thêm | **thiếu** | **thêm NutLui `veTruoc`** (`Kho/index.jsx`). Màn con trong Kho: Phiếu · Sản phẩm · Nguyên liệu · Kiểm kê · Nhận hàng · Phát sinh · thẻ nguyên liệu → đã có `ThanhLui` (`XemPhieu:154`, `SanPham:221`, `NguyenLieu:112`, `Kho/index.jsx:140`); thẻ Thiết lập có nút "← Việc hằng ngày" (`Kho/index.jsx:131`) |
+| `/kho` | ngăn Thêm | **thiếu** | **thêm NutLui `veTruoc`** (`Kho/index.jsx`). Màn con trong Kho: Phiếu · Sản phẩm · Nguyên liệu · Kiểm kê · Nhận hàng · Phát sinh · thẻ nguyên liệu → đã có `ThanhLui` (`XemPhieu:154`, `SanPham:221`, `NguyenLieu:112`, `Kho/index.jsx:141`); thẻ Thiết lập có nút "← Việc hằng ngày" (`Kho/index.jsx:130`) |
 | `/quan-ly` | ngăn Thêm | **thiếu** | **thêm NutLui `veTruoc`** (`QuanLy.jsx`) |
 | `/don-app` | ngăn Thêm | **thiếu** | **thêm NutLui `veTruoc`** (`DonApp.jsx`) |
 | `/giao-hang` | ngăn Thêm · nút Giao hàng ở Bán hàng | có `NutLui den="/"` (GIAO-DIEN-5) | giữ |
 | `/tram-in` | thanh trạm in (`ThanhTramIn.jsx:42`) ở Bán hàng · link ở `/invoice-settings` | **thiếu** (cả nhánh "Quán chưa bật trạm in") | **thêm NutLui `veTruoc` ở CẢ HAI nhánh** (`TramIn/index.jsx`) |
-| `/reports` (Báo cáo; link từ Cài đặt thẻ gói `?tab=packages&goi=` và chi tiết khách `?phone=`) | link | **thiếu** | **thêm NutLui `veTruoc`, chỉ khi `pathname === '/reports'`** (`/hom-nay` cùng màn nằm trên thanh dưới → không ←) |
+| `/reports` (Báo cáo; chỉ còn link từ Cài đặt thẻ gói `?tab=packages&goi=` — `Settings.jsx:819-820`; grep không thấy link nào tạo `/reports?phone=`, dù `Reports.jsx` vẫn đọc tham số đó) | link | **thiếu** | **thêm NutLui `veTruoc`, chỉ khi `pathname === '/reports'`** (`/hom-nay` cùng màn nằm trên thanh dưới → không ←) |
 | `/settings?the=…` (mọi thẻ `CaiDat/**`) | `/quan-ly` | có `NutLui den="/quan-ly"` ở đầu `Settings.jsx:783` — phủ MỌI thẻ | giữ |
 | `/discount-codes` · `/invoice-settings` · `/refunds` · `/don-thu` | Quản lý / Đơn hàng | có NutLui (GIAO-DIEN-5) | giữ |
 | `/balance` · `/registrations` · `/sync` | link cũ | `<Navigate>` về `/customers` | không có màn |
@@ -33,7 +33,7 @@ Popup / hộp thoại trong màn: KHÔNG rà từng cái (CHƯA KIỂM — xem b
 ## Quyết định thiết kế (nói thẳng)
 - **"← Thêm" không làm được đúng nghĩa**: ngăn Thêm là `useState` trong `Layout.jsx` (`mobileMenuOpen`), không có cờ nào mở lại từ ngoài, và `Layout.jsx` bị cấm đụng (phiếu KHÔNG làm). Theo đúng phiếu A2 ("không thì về màn trước theo quyetDinhLui"): thêm `veTruoc` → ← lùi MỘT bước lịch sử về màn vừa đứng (nơi chủ quán bấm Thêm); không có màn trước (mở bằng đường dẫn / tải lại) → đi tới `den` ("/" Bán hàng; Báo cáo → "/hom-nay"). Nhãn/aria-label: "Quay lại màn trước".
 - `chiDienThoai` (Kho · Quản lý · Đơn App): máy tính / bảng > 768 px đã có thanh trái → ← ẩn (CSS `.nut-lui.nut-lui-dt`), "giữ nguyên như hôm nay". Trạm in + `/reports` không có lối ở thanh trái → ← mọi cỡ.
-- Chống phóng: một luật `input, select, textarea, .input, .select, .form-input { font-size: 16px !important }` trong `@media (max-width: 768px)` `index.css`. `!important` có chủ ý: 3 ô nhập NGOÀI Phạm vi còn `fontSize` nội dòng nhỏ (`Orders.jsx:534` `:538` 0.95rem, `Settings.jsx:884` 0.8rem — K4) + `.login-field input` 0.95rem; style nội dòng chỉ thua `!important`. Không đụng viewport (giữ `maximum-scale=5.0`, phóng tay được).
+- Chống phóng: một luật `input, select, textarea, .input, .select, .form-input { font-size: 16px !important }` trong `@media (max-width: 768px)` `index.css`. `!important` có chủ ý: 3 ô nhập NGOÀI Phạm vi còn `fontSize` nội dòng nhỏ (`Orders.jsx:536` `:539` 0.95rem (dòng `style=` của thẻ mở ở 534 / 538), `Settings.jsx:884` 0.8rem — K4) + `.login-field input` 0.95rem; style nội dòng chỉ thua `!important`. Không đụng viewport (giữ `maximum-scale=5.0`, phóng tay được).
 
 ## Chỗ vá → đột biến (`python3 viec/DT-LUI-1/dot_bien.py` → 30/30 BẮT · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng xanh 46 đạt · 0 hỏng)
 | Chỗ vá | Đột biến (tên NGUYÊN) | Ca bắt |

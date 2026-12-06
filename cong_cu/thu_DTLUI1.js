@@ -81,7 +81,7 @@ const thuDung = (noiDung, dongBo) => { try { return [dung(noiDung), '']; } catch
 
 /** Mọi thẻ <input|select|textarea …> trong mã (đã bỏ chú thích), kể cả thẻ trải nhiều dòng: [{ tag, dong, fontSize }] — chỉ những thẻ có fontSize nội dòng. */
 function oNhapNoiDong(src) {
-  const s = boChuThichJs(src), ra = [];
+  const s = src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|[\s;,{(])\/\/.*$/gm, (_, a) => a), ra = [];   // bỏ chú thích NHƯNG giữ số dòng (báo đúng dòng thật)
   for (const m of s.matchAll(/<(input|select|textarea)\b/g)) {
     let i = m.index + m[0].length, sau = 0;
     for (; i < s.length; i++) { const c = s[i]; if (c === '{') sau++; else if (c === '}') sau--; else if (c === '>' && sau === 0 && s[i - 1] !== '=') break; }
@@ -100,13 +100,13 @@ const BANG_ROUTE = {
   kho: 'lui', 'quan-ly': 'lui', 'don-app': 'lui', 'tram-in': 'lui', reports: 'lui',                                      // DT-LUI-1
 };
 const TIEN_TO_THANH_DUOI = { '': '/', customers: '/customers', orders: '/orders', 'hom-nay': '/hom-nay' };
-// màn 'lui' → [file, có chiDienThoai?]: Kho / Quản lý / Đơn App có lối trên thanh trái ở máy tính → ← chỉ ở điện thoại; Trạm in + Báo cáo (/reports) không có lối → ← mọi cỡ
+// màn 'lui' → [file, có chiDienThoai?, den]: `den` = nơi tới khi KHÔNG có màn trước (mở bằng đường dẫn / tải lại) — KHÔNG được là chính màn đó (nút chết).  Kho / Quản lý / Đơn App có lối trên thanh trái ở máy tính → ← chỉ ở điện thoại; Trạm in + Báo cáo (/reports) không có lối → ← mọi cỡ
 const MAN_MOI = [
-  ['Kho', ['pages', 'Kho', 'index.jsx'], true],
-  ['Quản lý', ['pages', 'QuanLy', 'QuanLy.jsx'], true],
-  ['Đơn App', ['pages', 'DonApp.jsx'], true],
-  ['Trạm in', ['pages', 'TramIn', 'index.jsx'], false],
-  ['Báo cáo (/reports)', ['pages', 'Reports.jsx'], false],
+  ['Kho', ['pages', 'Kho', 'index.jsx'], true, '/'],
+  ['Quản lý', ['pages', 'QuanLy', 'QuanLy.jsx'], true, '/'],
+  ['Đơn App', ['pages', 'DonApp.jsx'], true, '/'],
+  ['Trạm in', ['pages', 'TramIn', 'index.jsx'], false, '/'],
+  ['Báo cáo (/reports)', ['pages', 'Reports.jsx'], false, '/hom-nay'],
 ];
 
 async function main() {
@@ -154,11 +154,12 @@ async function main() {
   k('A1d 6 màn cũ (GIAO-DIEN-5) vẫn có NutLui và KHÔNG dùng veTruoc (luồng hợp lệ cũ giữ đúng đích cố định)', MAN_CU.every(([, f]) => /<NutLui\b/.test(boChuThichJs(DOCCL(...f))) && !/<NutLui\b[^>]*\bveTruoc\b/.test(boChuThichJs(DOCCL(...f)))), '');
   k('A1e số màn "lui" trong bảng = 6 màn cũ + 5 màn mới (DT-LUI-1)', khongThanh.length === MAN_CU.length + MAN_MOI.length, `${khongThanh.length}`);
 
-  for (const [ten, f, chiDt] of MAN_MOI) {
+  for (const [ten, f, chiDt, denDung] of MAN_MOI) {
     const src = boChuThichJs(DOCCL(...f));
     const nut = [...src.matchAll(/<NutLui\b[^>]*>/g)].map((m) => m[0]);
     const tat = nut.length > 0 && nut.every((n) => /\bveTruoc\b/.test(n) && /\bden="\/[a-z-]*"/.test(n) && /\bten="[^"]+"/.test(n));
     k(`A2 ${ten}: có <NutLui den=… ten=… veTruoc> và import NutLui`, tat && /import NutLui\b/.test(src), `${nut.length} nút`);
+    k(`A2 ${ten}: MỌI nút có den="${denDung}" (nơi tới khi không có màn trước; đổi sang chính màn này = nút chết sau khi tải lại)`, nut.length > 0 && nut.every((n) => new RegExp(`\\bden="${denDung}"`).test(n)), nut.join(' '));
     k(`A2 ${ten}: ${chiDt ? 'có chiDienThoai (máy tính đã có lối ở thanh trái — giữ nguyên)' : 'KHÔNG chiDienThoai (không có lối ở thanh trái → ← mọi cỡ màn)'}`, nut.length > 0 && nut.every((n) => /\bchiDienThoai\b/.test(n) === chiDt));
   }
   const kho = boChuThichJs(DOCCL('pages', 'Kho', 'index.jsx'));
@@ -207,7 +208,7 @@ async function main() {
   const nhoNoiDong = [];
   for (const f of ds) for (const o of oNhapNoiDong(fs.readFileSync(f, 'utf8'))) if (!(raPx(/^\d+(\.\d+)?$/.test(o.fontSize) ? o.fontSize + 'px' : o.fontSize) >= 16)) nhoNoiDong.push(`${path.relative(CL(), f)}:${o.dong} <${o.tag}> ${o.fontSize}`);
   const baoPhu = BO_CHON.every((c) => { const g = G(c, 'font-size', 390); return g && g.qt && raPx(g.v) >= 16; });
-  k(`B5 K4: mọi ô nhập có fontSize NỘI DÒNG < 16 px (hiện ${nhoNoiDong.length} chỗ: ${nhoNoiDong.join(' · ')}) đều nằm dưới luật !important ≥ 16 px ở điện thoại`, ds.length > 50 && baoPhu, `luật bao phủ: ${baoPhu}`);
+  k(`B5 K4: ${nhoNoiDong.length} ô nhập có fontSize NỘI DÒNG < 16 px (${nhoNoiDong.join(' · ')}) chỉ thua được bằng !important → luật B1 phải còn; (ca này KHÔNG độc lập với B1 — nó ghi lại danh sách ô để người soát thấy, không thay B1)`, ds.length > 50 && baoPhu, `luật bao phủ: ${baoPhu}`);
   const trongPhamVi = nhoNoiDong.filter((x) => /^(pages\/Kho|pages\/QuanLy|pages\/DonApp|pages\/TramIn|pages\\Kho|pages\\QuanLy|pages\\DonApp|pages\\TramIn|pages[\\/]CaiDat)/.test(x));
   k('B5b trong các file thuộc Phạm vi (Kho · QuanLy · DonApp · TramIn · CaiDat) không còn ô nhập fontSize nội dòng < 16 px', trongPhamVi.length === 0, trongPhamVi.join(' | '));
 

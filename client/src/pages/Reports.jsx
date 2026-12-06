@@ -132,7 +132,7 @@ export default function Reports() {
   return (
     <>
       <header className="page-header">
-        <div className="tieu-de-hang">{pathname === '/reports' && <NutLui den="/hom-nay" ten="màn trước" veTruoc />}<TieuDeMan icon={BarChart3} ten="Báo cáo" /></div>   {/* DT-LUI-1: /hom-nay nằm trên thanh dưới → không ←; /reports (mở từ Cài đặt / chi tiết khách) có ← */}
+        <div className="tieu-de-hang">{pathname === '/reports' && <NutLui den="/hom-nay" ten="màn trước" veTruoc />}<TieuDeMan icon={BarChart3} ten="Báo cáo" /></div>   {/* DT-LUI-1: /hom-nay nằm trên thanh dưới → không ←; /reports (mở từ link thẻ gói ở Cài đặt) có ← */}
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <button 
             className={`btn ${activeTab === 'daily' ? 'btn-primary' : 'btn-outline'}`}

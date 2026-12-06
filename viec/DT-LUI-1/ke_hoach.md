@@ -19,7 +19,7 @@ mục KHÔNG làm). Nên theo đúng phiếu: "không thì về màn trước th
 **Chọn A** — B làm sai chỗ quay về (đúng cái chủ quán than) và đổi máy tính (phiếu bảo giữ nguyên). Mọi chỗ gọi `quyetDinhLui` / mọi
 đường argv: chỉ `NutLui` gọi (grep: 1 chỗ), nên tham số mặc định đủ (K4).
 
-Nhãn: màn dùng `veTruoc` thì chữ + aria-label là "Quay lại" (không hứa tên nơi tới vì nơi tới là màn bất kỳ trước đó); màn cũ giữ `Quay lại <tên>`.
+Nhãn: màn dùng `veTruoc` thì `ten="màn trước"` → aria-label "Quay lại màn trước" (không hứa tên nơi tới vì nơi tới là màn bất kỳ trước đó; máy tính thấy chữ "← màn trước" ở Trạm in và /reports, hai màn không có `chiDienThoai`); màn cũ giữ `Quay lại <tên>`. Mã không đổi nhãn aria của NutLui nên các phép cũ của GIAO-DIEN-5 (A1j) vẫn khoá đúng.
 
 ## Phần 2 — chống tự phóng iPhone (A3)
 Một luật chung trong khối `@media (max-width: 768px)` của `index.css` thay dòng 721:
