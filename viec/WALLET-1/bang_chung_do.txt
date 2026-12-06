@@ -151,3 +151,15 @@ SỐ CA cong_cu/tu_thu/thu_tu_thu.js: 10
 SỐ CA cong_cu/thu_BAO1a.js: 110
 SỐ CA cong_cu/thu_KHODONVI1.js: 63
 SỐ CA cong_cu/thu_QUATANG1.js: 118
+
+=== Câu 5 (chat bàn 47, 06.12 19:35): the_vi_bat CHỈ chủ quán đổi — thu_WALLET1.js thêm 7 ca (commit a0c6e3d7, TRƯỚC bản vá e9a6b4ea) ===
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a0c6e3d7 WALLET1   (bài mới trên server CHƯA vá)  →  thoát 1:
+  ✗ A4 chỉ chủ quán: quản lý BẬT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '0'  — HTTP 200 · 1
+  ✗ A4 chỉ chủ quán: quản lý gửi the_vi_bat KÈM khoá khác → 403, KHÔNG khoá nào được ghi  — HTTP 200 · 5 · 1
+  ✗ A4 chỉ chủ quán: quản lý TẮT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '1'  — HTTP 200 · 0
+  ✗ A4 nhân viên (staff) đổi the_vi_bat → 403, công tắc vẫn '1'  — HTTP 403 · PERMISSION_DENIED · 0   (nhân viên vẫn 403 đúng; hỏng vì ca quản lý TẮT trước đó đã ghi '0')
+  75 đạt · 4 hỏng
+Sau vá (e9a6b4ea): 79 đạt · 0 hỏng. dot_bien.py: TỔNG 36 · BẮT 36 · SỐNG 0 · HỎNG 0 · LẠC 0 (5 đột biến mới: BV-WALLET-CHI-CHU-QUAN, VS-WALLET-CHI-CHU-QUAN-CHI-KHI-BAT,
+VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF, VS-WALLET-CHI-CHU-QUAN-MOT-KHOA, VS-WALLET-CHI-CHU-QUAN-CHAN-CHU).
+Mốc cổng từ vòng ghép: ed47b492 (chat bàn 47) — thu_WALLET1.js / thu_HOPDONG_KH.js đỏ trên ed47b492 (chưa có WALLET-1; HOPDONG: 156 đạt · 1 hỏng ở trên).
+SỐ CA cong_cu/thu_WALLET1.js: 79
