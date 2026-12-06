@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
+const { NHOM, QUYEN, CHI_CHU_QUAN } = require('../utils/danhSachQuyen');   // QUYEN-RA-1: danh sách quyền — MỘT nguồn
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 
@@ -179,34 +180,13 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
       grouped[p.role][p.permission] = !!p.allowed;
     });
 
-    // Danh sách tất cả quyền
-    const allPermissions = [
-      { key: 'view_customer_balance', label: 'Xem số dư khách hàng' },
-      { key: 'topup_balance', label: 'Nạp tiền cho khách' },
-      { key: 'adjust_balance', label: 'Điều chỉnh số dư' },
-      { key: 'view_reports', label: 'Xem báo cáo' },
-      { key: 'manage_products', label: 'Quản lý sản phẩm' },
-      { key: 'manage_users', label: 'Quản lý nhân viên' },
-      { key: 'approve_refund', label: 'Phê duyệt hoàn tiền' },
-      { key: 'export_data', label: 'Export dữ liệu' },
-      { key: 'import_data', label: 'Import dữ liệu' },
-      { key: 'cancel_order', label: 'Hủy đơn hàng' },
-      { key: 'view_all_orders', label: 'Xem tất cả đơn hàng' },
-      { key: 'manage_promotions', label: 'Quản lý khuyến mãi' },
-      { key: 'manage_permissions', label: 'Quản lý phân quyền' },
-      { key: 'manage_settings', label: 'Quản lý cài đặt hệ thống (sản phẩm, ưu đãi khách mới, nhóm SP...)' },
-      { key: 'manage_orders', label: 'Xử lý sự cố đơn hàng (hàng hỏng/hoàn trả)' },
-      // ND-API-1: nhóm quyền của /admin App KH (server/nd/, bước 027 gieo: chỉ chủ quán) — nhãn đúng thư App 11.11
-      { key: 'nd_xem', label: 'Xem Chế độ sửa App', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_sua', label: 'Sửa nội dung App (Lưu nháp)', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_cap_nhat', label: 'Cập nhật toàn bộ + quay lại phiên bản', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_xuat_nhap', label: 'Xuất / nhập toàn bộ', nhom: 'App khách hàng — nội dung' },
-      // KHO-SUA-LOAT-1 B1 / B3: quyền kho (bước 049 gieo, chép lựa chọn cũ). khong_cho = vai trò máy chủ LUÔN chặn (màn hiện "—"); luon = vai trò
-      // LUÔN được (màn hiện "luôn") — cùng luật kho/quyenKho.js. chi_chu: dòng chữ, không ô tick.
-      ...[['kho_sua_nguyen_lieu', 'Sửa thông tin nguyên liệu & nhà cung cấp'], ['kho_chinh_tay', 'Chỉnh tồn tay'], ['kho_xuat_khong_duyet', 'Xuất kho không cần duyệt']]
-        .map(([key, label]) => ({ key, label, nhom: 'Kho', ...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho'), ...theoVai(quyenKho.LUON, key, 'luon') })),
-      { key: 'kho_chi_chu_quan', label: 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán', nhom: 'Kho', chi_chu: true }
-    ];
+    // QUYEN-RA-1: danh sách MỘT nguồn (utils/danhSachQuyen.js), xếp theo nhóm; dòng chỉ-chủ-quán (chi_chu) đứng cuối nhóm của nó.
+    // KHO-SUA-LOAT-1 B1 / B3: khong_cho = vai trò máy chủ LUÔN chặn (màn hiện "—"); luon = vai trò LUÔN được (màn hiện "luôn") — cùng luật kho/quyenKho.js.
+    const allPermissions = NHOM.flatMap((nhom) => [
+      ...QUYEN.filter((x) => x.nhom === nhom).map(({ key, ten, mo_ta }) => ({ key, label: ten, mo_ta, nhom,
+        ...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho'), ...theoVai(quyenKho.LUON, key, 'luon') })),
+      ...CHI_CHU_QUAN.filter((x) => x.nhom === nhom).map(({ key, ten }) => ({ key, label: ten, nhom, chi_chu: true })),
+    ]);
 
     res.json({
       permissions: grouped,
