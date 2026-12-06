@@ -56,8 +56,10 @@ HAN_KHO = { DOC_MS: 10000, DOC_TONG_MS: 18000, GHI_MS: 15000, KHOI_DONG_MS: 1200
 - **Câu đọc ngoài giao dịch** (`query`/`queryOne`, `laCauDoc` đúng): mặc định `han = { ms: DOC_MS, het: bắt đầu + DOC_TONG_MS }` — dùng NGUYÊN cơ
   chế `han` của DOISOAT-NHANH (mỗi lần gửi ≤ 10 s, đọc lại theo `CHO_DOC_MS`, cả lượt ≤ 18 s). Hết → **503 `KHO_QUA_HAN`**, lời "Kho dữ liệu trả
   lời quá lâu — thử lại sau". 18 s < hạn quầy 20 s → với MỘT câu đọc treo, máy chủ trả lời trước khi quầy bỏ cuộc. Route có nhiều câu chậm (chưa treo) hoặc đọc + ghi
-  15 s có thể quá 20 s → quầy báo `QUA_HAN` ("máy chủ có thể vẫn đang chạy", không gửi lại) trong khi máy chủ có thể vẫn ghi xong — đúng lời
-  báo hiện có của GIAO-3 D3, không gửi lại nên không ghi hai lần. Lời gọi truyền `han` riêng (Đối soát) giữ
+  15 s có thể quá 20 s → quầy báo `QUA_HAN` (không tự gửi lại) trong khi máy chủ có thể vẫn ghi xong. **Sửa ở vòng soát 2 (soát lần 2 bắt K1):**
+  bản đầu khẳng định "không ghi hai lần" — sai: quầy tự không gửi lại, nhưng lời hiện là "thử lại sau" → NHÂN VIÊN bấm lại (nạp ví không mã chống trùng).
+  Chủ quán chọn A (06.12): lời gọi không phải GET quá hạn → "Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi
+  bấm lại" (`api.js` `LOI_QUA_HAN.ghi`, ca QG0–QG2); mã chống trùng = việc CHONG-TRUNG-1. Lời gọi truyền `han` riêng (Đối soát) giữ
   nguyên hành vi — ca hồi quy `thu_DOISOATNHANH.js` phải còn xanh.
 - **Câu ghi** (`run`, câu không phải đọc qua `query`): mỗi câu ≤ 15 s; quá hạn → KHÔNG gửi lại, đổi thành đúng lỗi mất mạng câu ghi hôm nay
   (`loiKho(err,'ghi')` dòng 1537: 503 `KHO_MAT_KET_NOI`, lời "chưa biết đã ghi chưa, xem lại trước khi bấm lại"), dòng log

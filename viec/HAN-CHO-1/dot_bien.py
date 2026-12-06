@@ -33,6 +33,9 @@ DOT_BIEN = [
   # ── giao dịch ──
   ('BV-TX-HAN', [(DB, "return { execute: (cau) => han(tx.execute(cau)),", "return { execute: (cau) => tx.execute(cau),", 1)], r'✗ S3 câu thứ 2'),
   ('VS-TX-KHONG-DONG', [(DB, "if (err.code === 'KHO_QUA_HAN') tx.close(); throw err; });", "throw err; });", 1)], r'✗ S(3 giao dịch bị đóng|5 |4 )'),
+  ('BV-ROLLBACK-HAN', [(DB, "rollback: () => han(tx.rollback())", "rollback: () => tx.rollback()", 1)], r'✗ S3r '),
+  ('VS-DEM-CHO-THEO-HAN', [(DB, "  if (d) { d.cho++; const bot = () => { d.cho--; }; Promise.resolve(viec).then(bot, bot); }", "", 1),
+                           (DB, "  try { return await lam(); } finally { if (d) { d.cau++; d.khoMs", "  if (d) d.cho++;\n  try { return await lam(); } finally { if (d) { d.cho--; d.cau++; d.khoMs", 1)], r'✗ S8b '),
   ('BV-COMMIT-HAN', [(DB, "commit: () => han(tx.commit())", "commit: () => tx.commit()", 1)], r'✗ S4 '),
   ('VS-TX-QUA-HAN-NEM-NGUYEN', [(DB, "  if (!laLoiMang(err) && err.code !== 'KHO_QUA_HAN') throw err;   // HAN-CHO-1", "  if (!laLoiMang(err)) throw err;   // HAN-CHO-1", 1)], r'✗ S3 câu thứ 2'),
   # ── khởi động ──
@@ -49,6 +52,9 @@ DOT_BIEN = [
                         "    const r = await fetch(url, { ...options, signal: huy.signal }); clearTimeout(hen); return await doc(r);", 1)], r'✗ Q3 '),
   ('VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI', [(API, "    if (huy.signal.aborted) throw loiQuaHan();\n", "", 1)], r'✗ Q1 '),
   ('VS-QUAY-BO-TIN-HIEU-RIENG', [(API, "  if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', theo, { once: true }); }\n", "", 1)], r'✗ KQ6 '),
+  ('BV-GHI-QUA-HAN-LOI-THU-LAI', [(API, "throw loiQuaHan(laLoiGhi(options));", "throw loiQuaHan();", 1)], r'✗ QG1 '),
+  ('VS-DOC-CUNG-LOI-GHI', [(API, "const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';", "const laLoiGhi = () => true;", 1)], r'✗ QG0 '),
+  ('VS-GHI-CHI-THEO-THAN', [(API, "const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';", "const laLoiGhi = (options) => typeof options.body === 'string' && options.body.length > 2;", 1)], r'✗ QG2 '),
   ('BV-FETCHCOHAN-DOC-THAN', [(API, "  async (r) => new Response(r.status === 204 ? null : await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }));",
                                "  async (r) => r);", 1)], r'✗ Q3b '),
   ('VS-TAI-LEN-HAN-NGAN', [(API, "const hanGoi = han || hanTheoThan(options.body);", "const hanGoi = han || HAN_QUAY.MAC_DINH_MS;", 1)], r'✗ KQ2 '),
@@ -69,7 +75,7 @@ DOT_BIEN = [
   ('BV-INVOICE-FETCH', [(IS, "    const res = await fetchCoHan(\"/api/pos/settings\", { headers: {", "    const res = await fetch(\"/api/pos/settings\", { headers: {", 1)], r'✗ M3 '),
   ('VS-INVOICE-503-MAT-MA', [(IS, "if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { code: data.code });", "if (!res.ok) throw new Error(`HTTP ${res.status}`);", 1)], r'✗ M3 .*503'),
   ('BV-SETTINGS-503-LANG-IM', [(ST, "if (!Array.isArray(data)) throw Object.assign(new Error(data?.error || 'Chưa tải được danh sách sản phẩm'), { code: data?.code }); setAllProducts(data);",
-                                 "if (Array.isArray(data)) setAllProducts(data);", 1)], r'✗ M4b '),
+                                 "if (Array.isArray(data)) setAllProducts(data);", 1)], r'✗ M4 Settings.*503'),
   ('BV-KHOI-PHUC-HAN', [(ST, "      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: khôi phục", "      });   // HAN-CHO-1: khôi phục", 1)], r'✗ K7 '),
   ('BV-XEM-TRUOC-KHOI-PHUC-HAN', [(ST, "      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: đọc cả tệp sao lưu", "      });   // HAN-CHO-1: đọc cả tệp sao lưu", 1)], r'✗ K7 '),
   ('BV-SETTINGS-SP', [(ST, ".catch((e) => { setLoiSP(e); throw e; })", "", 1)], r'✗ M4 Settings'),
