@@ -47,7 +47,7 @@ async function layMenuQuay(category, cho) {
      WHERE p.is_active = 1${category ? ' AND p.category = ?' : ''} ORDER BY p.sort_order, p.name`,
     category ? [category] : []
   );
-  const kho = await tonMenu({ query, queryOne }, getNow());
+  const kho = await tonMenu({ query, queryOne }, getNow(), { theoCongTac: true });   // BAN-THU-1: công tắc "Bán không kiểm kho"
   const anhMon = await docAnhMon({ query });   // ANH-MON-1: đường dẫn ảnh (null nếu chưa có / kho ảnh hỏng)
   // TOPPING-1: topping của món = id trong topping_cho_mon CÒN là topping đang bán (bỏ cờ / ngừng bán → tự rơi khỏi danh sách).
   const dsTopping = new Set((await query('SELECT id FROM pos_products WHERE is_active = 1 AND la_topping = 1')).map((r) => Number(r.id)));
