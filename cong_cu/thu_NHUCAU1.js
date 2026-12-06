@@ -285,11 +285,14 @@ async function main() {
     k('A2f xoá hỏng giữa chừng → KHÔNG món nào mất mã, nhu cầu còn', rHong.status >= 400 && bang(await nhuCauMon(MON[902]), [MA]) && bang(await nhuCauMon(MON[903]), [MA, 'am_bung'])
       && (await dsCsdl()).some((r) => r.ma === MA) && (await anhMa()), `${mt(rHong)} ${js(await nhuCauMon(MON[903]))}`);
     // A3h hai người: người A xoá trong lúc người B còn màn cũ có dep_da
+    const nkMon0 = (await nhatKy('mon')).length;
     const r = await goi('chu', 'DELETE', `/pos/products/nhu-cau/${MA}`);
     k('A2e xoá → 3 món mất ĐÚNG mã đó, mã khác còn, nhu cầu mất, trả số món đã gỡ', la(r, 200) && r.j.so_mon === 3 && bang(await nhuCauMon(MON[901]), ['bo_khi', 'ngu_ngon'])
       && (await mot('SELECT nhu_cau FROM pos_products WHERE id = ?', [MON[902]]))?.nhu_cau === null && bang(await nhuCauMon(MON[903]), ['am_bung']) && !(await dsCsdl()).some((x) => x.ma === MA), `${mt(r)} ${js(r.j)}`);
     k('A2e4 xoá nhu cầu → ảnh riêng của nó cũng mất (không để ảnh mồ côi trong sao lưu)', !(await anhMa()));
-    k('A2e2 nhật ký có dòng xoá nhu cầu + dòng gỡ ở món', (await nhatKy('nhu_cau')).some((d) => d.truong === 'xoa' && d.cu === 'Đẹp da') && (await nhatKy('mon')).some((d) => d.doi_tuong_id === MON[902] && /dep_da/.test(d.cu || '')));
+    const nkMonXoa = (await nhatKy('mon')).slice(nkMon0);
+    k('A2e2 nhật ký có dòng xoá nhu cầu + ĐÚNG 3 dòng gỡ ở món (của lần xoá này, người = chủ quán)', (await nhatKy('nhu_cau')).some((d) => d.truong === 'xoa' && d.cu === 'Đẹp da')
+      && nkMonXoa.length === 3 && nkMonXoa.every((d) => d.truong === 'nhu_cau' && /dep_da/.test(d.cu || '') && !/dep_da/.test(d.moi || '') && d.nguoi === chuQuan.username), js(nkMonXoa));
     const rB = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon: [{ id: MON[902], nhu_cau: [MA] }, { id: MON[903], nhu_cau: ['am_bung', 'tinh_tao'] }] });
     k('A3h người thứ hai lưu bảng còn mã vừa xoá → 400, không món nào đổi', la(rB, 400, 'MA_KHONG_HOP_LE') && bang(await nhuCauMon(MON[903]), ['am_bung']), mt(rB));
     const r404 = await goi('chu', 'DELETE', '/pos/products/nhu-cau/khong_co');

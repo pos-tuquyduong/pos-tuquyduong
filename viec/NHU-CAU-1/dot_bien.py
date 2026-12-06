@@ -147,6 +147,7 @@ DOT_BIEN = [
   ('VS-UI-XOA-DONG-MOI', [(NC, "onClick={() => (r.ma ? setHoiXoa(r.k) : setDs(ds.filter((x) => x.k !== r.k)))}", "onClick={() => setHoiXoa(r.k)}", 1)], r'✗ A2j7 '),
   ('BV-QUEN-NHU-CAU-THAT', [(TT, "export const quenNhuCau = () => { hua = null; };", "export const quenNhuCau = () => {};", 1)], r'✗ A3j4 '),
   ('BV-NHO-LOI', [(TT, ".catch((e) => { hua = null; throw e; })", ".catch((e) => { throw e; })", 1)], r'✗ A3j5 '),
+  ('BV-XOA-NHAT-KY-MON', [(U, "    await nk('mon', Number(m.id), m.name, 'nhu_cau', JSON.stringify(cu), JSON.stringify(con));\n", "", 1)], r'✗ A2e2 '),
   ('VS-TEN-KHONG-CAT', [(U, "return n >= 1 && n <= TEN_TOI_DA ? s : null;", "return n >= 1 && n <= TEN_TOI_DA ? t : null;", 1)], r'✗ A2a5 '),
 ]
 
