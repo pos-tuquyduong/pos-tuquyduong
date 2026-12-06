@@ -176,7 +176,7 @@ async function main() {
   for (const m of [B, C]) await goi('chu', 'PUT', `/pos/products/${m}`, { topping_cho_mon: [T] });
   await goi('chu', 'PUT', `/pos/kho/mon/${A}`, { cach_pha: ['Pha trà A'] });
   for (const [i, dong] of [[1, 2], [2, 1]].entries()) {   // đơn 1 có HAI dòng món A, đơn 2 một dòng → số đơn = 2 (không phải 3)
-    const o = Number((await ghiDb("INSERT INTO pos_orders (code, subtotal, total, status, created_at) VALUES (?, 40000, 40000, 'completed', ?)", [`XM1-DON-${i}`, getNow()])).lastInsertRowid);
+    const o = Number((await ghiDb("INSERT INTO pos_orders (code, subtotal, total, status, payment_method, created_at) VALUES (?, 40000, 40000, 'completed', 'cash', ?)", [`XM1-DON-${i}`, getNow()])).lastInsertRowid);
     for (let j = 0; j < dong; j++) await ghiDb("INSERT INTO pos_order_items (order_id, product_id, product_name, quantity, unit_price, total_price) VALUES (?, ?, 'Trà A XM1', 1, 20000, 20000)", [o, A]);
   }
 
