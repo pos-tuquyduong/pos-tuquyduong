@@ -31,6 +31,7 @@ Khách hội viên bấm "Thêm vào Ví Apple" trong App iPhone → thẻ Tứ 
 - A7 `/soat-bao-mat`, `/ra-soat`, `npm test`, `--day-du`, `node tu_chay/cong.js chay` ĐẠT. CHƯA KIỂM: thêm thẻ thật vào Ví iPhone (chưa có chứng chỉ Apple) — ghi rõ.
 
 ## Phạm vi
+- server/routes/settings.js
 - viec/WALLET-1/**
 - server/routes/kh/**
 - server/utils/theVi.js
