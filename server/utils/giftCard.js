@@ -195,6 +195,14 @@ const IN_LAN_DAU = `(lan_in = 0 AND ${NGUOI_BAN} = ?)`;   // ? = người gọi 
 const docThe = (dk, p, nguoi = null, luc = getNow()) => query(`SELECT id, ma, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap, nhap_luc, lan_in,
   ${sqlTrangThai} AS trang_thai, CASE WHEN ${IN_LAN_DAU} THEN 1 ELSE 0 END AS in_lan_dau FROM pos_gift_card WHERE ${dk} ORDER BY mua_luc DESC, id DESC`, [luc, nguoi, ...p]);
 const theCuaKhach = (sdt, nguoi) => docThe('mua_sdt = ?', [sdt], nguoi);
+/** VIEC-DUYET-1: MỘT thẻ cho đường xin / duyệt in (server/viec) — trạng thái lúc xét + in_lan_dau của `nguoi`. `ma` chỉ để lấy 4 ký tự cuối, không trả ra ngoài. */
+const docTheXin = (q, id, nguoi, luc = getNow()) => q.queryOne(`SELECT id, ma, order_id, mua_sdt, lan_in, ${sqlTrangThai} AS trang_thai,
+  CASE WHEN ${IN_LAN_DAU} THEN 1 ELSE 0 END AS in_lan_dau FROM pos_gift_card WHERE id = ?`, [luc, nguoi, id]);
+/** VIEC-DUYET-1: dữ liệu tờ cho lệnh TRẠM IN (hangDoiIn) — mã ĐẦY ĐỦ chỉ đi đường này (khoá trạm) và POST /in. */
+async function theChoTram(id) {
+  const t = await queryOne('SELECT ma, vao_tk, het_han_nhap FROM pos_gift_card WHERE id = ?', [id]);
+  return t ? { ma_the: hienMa(t.ma), vao_tk: Number(t.vao_tk), het_han_nhap: t.het_han_nhap, link_qr: LINK_NHAN + t.ma } : null;
+}
 const theCuaDon = (orderId, nguoi) => docThe('order_id = ?', [orderId], nguoi);
 
 /**
@@ -263,4 +271,4 @@ async function soLieu(tu, den, doc = query) {
 }
 
 module.exports = { ID_GIFT_TU, SO_THE_TOI_DA, BANG_THE, LINK_NHAN, MAC_DINH, LOI, sinhMa, chuanMa, hienMa, tenDong, sqlTrangThai, docCaiDat, menhGiaBat, menhGiaBan, docMenhGia, tatCaMenhGia, kiemMenhGia,
-  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu };
+  luuMenhGia, luuCaiDat, kiemTranKm, taoThe, nhapMa, nhapCoGioiHan, giaoDich, huyThe, theCuaKhach, theCuaDon, ghiLanIn, soLieu, docTheXin, theChoTram };
