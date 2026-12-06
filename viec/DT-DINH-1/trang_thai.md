@@ -121,3 +121,9 @@ qua `subprocess`); (d) cổng A16 đỏ vì ghi dòng `SỐ CA` thiếu đườn
 Dọn `KHUON_LOI.md` / `CLAUDE.md`: không đề xuất xoá mục nào (không có lời dặn nào của việc này đã có phép kiểm làm thay mà chưa xoá).
 
 HEAD ĐÃ KIỂM: e825f845
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 872e600e không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 8c810f79
