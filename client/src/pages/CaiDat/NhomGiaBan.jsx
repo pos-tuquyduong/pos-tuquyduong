@@ -136,8 +136,8 @@ export default function NhomGiaBan() {
                       onChange={(e) => sua(khoa, { price: parseInt(e.target.value) || 0 })} />
                   </td>
                   <td>
-                    <button style={kieu(nhomKM.has(khoa))} disabled={!duocNhom} onClick={() => setNhomKM((t) => doiThanhVien(t, khoa))}
-                      title="Món này được phép áp voucher khách-mới (giảm 50% 1 món)">
+                    <button style={{ ...kieu(nhomKM.has(khoa)), cursor: duocNhom ? 'pointer' : 'not-allowed' }} disabled={!duocNhom} onClick={() => setNhomKM((t) => doiThanhVien(t, khoa))}
+                      title={duocNhom ? 'Món này được phép áp voucher khách-mới (giảm 50% 1 món)' : 'Đổi cột này cần thêm quyền "Cài đặt quán"'}>
                       Voucher KH mới
                     </button>
                     <button style={kieu(dacBiet)} onClick={() => sua(khoa, { is_special_group: !dacBiet })}

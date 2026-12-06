@@ -114,7 +114,7 @@ router.get('/:key', authenticate, async (req, res) => {
 // cau hinh hoa don, flash sale. Cac duong cai dat khac deu kiem quyen
 // (product-groups.js, signup-codes.js: manage_settings; mon / gia trong
 // products.js: sua_mon_gia tu QUYEN-RA-1), rieng duong nay bi sot.
-// Chu quan (role 'owner') LUON qua duoc (auth.js:90) nen khong lo bi chan nham.
+// Chu quan (role 'owner') LUON qua duoc (checkPermission trong middleware/auth.js) nen khong lo bi chan nham.
 router.put('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const { settings } = req.body;

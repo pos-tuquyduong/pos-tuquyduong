@@ -25,7 +25,7 @@ const QUYEN = [
   q('refund_package', 'Tiền & ví', 'Kết thúc gói có hoàn tiền', 'Báo cáo › Gói khách; huỷ đơn mua gói', 0, 0),
   q('manage_products', 'Tiền & ví', 'Gift card & gói nạp (xem)', 'Quản lý › Gói nạp tiền (thêm / sửa / in lại gift card: chỉ chủ quán)', 1, 0),
   q('manage_promotions', 'Khuyến mãi', 'Khuyến mãi', 'Mã giảm giá, Hạng thành viên, Chương trình, Điểm & quà (tích điểm, kho quà, mẫu voucher)', 1, 0),
-  q('sua_mon_gia', 'Món & giá', 'Sửa món, giá, nhóm món', 'Kho › Món & công thức (thêm / lưu món, nhóm, thứ tự, ảnh, topping, % lệch); Kho › Giá bán', 0, 0),
+  q('sua_mon_gia', 'Món & giá', 'Sửa món, giá, nhóm món', 'Kho › Món & công thức (thêm / lưu món, nhóm, thứ tự, ảnh, topping, % lệch); Kho › Giá bán (cột "Voucher KH mới" cần thêm ô "Cài đặt quán")', 0, 0),
   q('kho_sua_nguyen_lieu', 'Kho', 'Sửa thông tin nguyên liệu & nhà cung cấp', 'Kho › Nguyên liệu, Nhà cung cấp', 0, 0),
   q('kho_chinh_tay', 'Kho', 'Chỉnh tồn tay', 'Kho › Nguyên liệu › Chỉnh tồn', 0, 0),
   q('kho_xuat_khong_duyet', 'Kho', 'Xuất kho không cần duyệt', 'Kho › Phiếu xuất: tự duyệt, không chờ người duyệt', 1, 0),
@@ -38,7 +38,9 @@ const QUYEN = [
   q('manage_users', 'Nhân viên & cài đặt', 'Quản lý tài khoản nhân viên', 'Quản lý › Tài khoản nhân viên (tài khoản chủ quán: chỉ chủ quán sửa)', 0, 0),
   q('manage_permissions', 'Nhân viên & cài đặt', 'Xem "Ai được làm gì"', 'Quản lý › Ai được làm gì (lưu: chỉ chủ quán)', 0, 0),
   q('manage_settings', 'Nhân viên & cài đặt', 'Cài đặt quán',
-    'Giờ mở cửa, Âm thanh, Giao hàng, In bill & tem, logo hoá đơn, Màn khách, Quảng cáo App, Giờ vàng, Quà khách mới. Lưu cài đặt chung: chỉ Quản lý dù Nhân viên được tick', 0, 0),
+    'Giờ mở cửa, Âm thanh, Giao hàng, In bill & tem, logo hoá đơn, Màn khách, Quảng cáo App, Giờ vàng, Quà khách mới, dòng Cổng QR; '
+    + 'nút Lưu ở Điểm thưởng / Hạng / Mẫu voucher; Kho › In phiếu kho, số phần topping tối đa, cột "Voucher KH mới" ở Giá bán. '
+    + 'Lưu cài đặt chung: chỉ Quản lý dù Nhân viên được tick', 0, 0),
 ];
 
 /** Dòng CHỈ CHỦ QUÁN — chữ, không ô tick (chép luật đang có ở máy chủ, không đổi gì). */
