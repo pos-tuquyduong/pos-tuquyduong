@@ -94,13 +94,8 @@ async function phanThuan() {
   // AM-THANH-1 (phiếu chủ quán 02.12): danh sách tiếng + khoá chuông do máy chủ trả → DonAppNoi hết TIENG_CHUONG / đọc /settings, thêm keuViec — LUAT §6.8: bài sửa thường (đỏ trên gốc: chưa có keuViec)
   k('A14 giữ nguyên chuông: DonAppNoi.jsx vẫn xuất keuChuong / mayOQuan / datMayOQuan / AM_LUONG_MAC_DINH, thêm keuViec; hỏi /kh/don-app, cờ "Máy ở quán", kêu qua keuViec(\'don_app\')',
     ['keuChuong', 'mayOQuan', 'datMayOQuan', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => new RegExp('export (const|function|async function) ' + x).test(noi)) && /\/kh\/don-app/.test(noi) && /keuViec\('don_app'\)/.test(noi) && /KHOA_DA_THAY|don_app_da_thay/.test(noi));
-<<<<<<< HEAD
   k('A15 Orders/ThanhDonApp.jsx (DON-GOP-1: thay DonApp.jsx) + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'Orders', 'ThanhDonApp.jsx')) && /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'CaiDat', 'AmThanh.jsx')));
-  k('A16 dải có nút "Xem" mở /don-app, và trong luồng trang (không z-index nổi)', /Xem/.test(noi) && /['"]\/don-app['"]/.test(noi) && !/zIndex\s*:\s*9\d\d/.test(noi));
-=======
-  k('A15 DonApp.jsx + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/components\/DonAppNoi'/.test(SX('pages', 'DonApp.jsx')) && /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'CaiDat', 'AmThanh.jsx')));
   k('A16 đơn mới báo bằng thẻ góc phải (baoGoc), không z-index riêng trong DonAppNoi', /baoGoc\(/.test(noi) && /theDonAppMoi\(/.test(noi) && !/zIndex\s*:\s*9\d\d/.test(noi));
->>>>>>> origin/main
 
   // ═══ B · menu ══════════════════════════════════════════════════════════
   muc('B · menu có "Đơn App" + số đỏ');

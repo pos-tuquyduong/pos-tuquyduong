@@ -371,7 +371,6 @@ async function main() {
     k('A2r BanHangMoi (màn cha của khung): tải MỘT lần ở cấp màn và đưa đúng món theo id vào khung', (quayMan.match(/useCachPha\(\)/g) || []).length === 1
       && /const cachPha = useCachPha\(\);/.test(quayMan) && /<KhungChonMon[\s\S]{0,500}?cachPha=\{cachPha\.theoId\(khung\.sp\.id\)\}/.test(quayMan)
       && /import \{ useCachPha \} from '..\/..\/components\/useCachPha'/.test(quayMan));
-<<<<<<< HEAD
     // DON-GOP-1: màn Đơn App gộp vào mục Đơn — nút Cách pha nằm ở chi tiết đơn (Orders/NutCachPhaDon.jsx), màn cha Orders.jsx tải MỘT lần rồi đưa vào
     const nutDon = await dungMan('pages/Orders/NutCachPhaDon.jsx');
     const ordersMan = doc(path.join(CLIENT, 'pages', 'Orders.jsx')), nutDonSrc = doc(path.join(CLIENT, 'pages', 'Orders', 'NutCachPhaDon.jsx'));
@@ -392,18 +391,6 @@ async function main() {
       && /const cachPha = useCachPha\(\);/.test(ordersMan) && /<NutCachPhaDon[^>]*cachPha=\{cachPha\}/.test(ordersMan) && !/useCachPha|utils\/api/.test(nutDonSrc));
     const hookLoi = await dungMan('components/useCachPha.js', 'useCachPha');
     if (hookLoi) {
-=======
-    const donApp = await dungMan('pages/DonApp.jsx');
-    if (donApp) {
-      soLanTai = 0;
-      const man = await donApp({}, traCachPha);
-      const nut = man.nut();
-      man.nut(); man.nut();   // vẽ lại nhiều lần (như mỗi lượt poll) — không tải lại
-      k('A2o DonApp (thẻ đơn CHỜ PHA): đơn da_tra + dang_lam: mỗi dòng món một nút, đúng 2 nút có món (id 7); đơn đã XONG / đã HUỶ và món không có cách pha → mon rỗng', nut.length === 5 && nut.filter((p) => p.mon?.id === 7).length === 2 && nut.filter((p) => p.mon).length === 2, js(nut.map((p) => p.mon?.id)));
-      const nutLui = man.tim(man.laCon('NutLui'));
-      k('A2o2 DT-LUI-1: DonApp dựng ĐÚNG MỘT nút ← (NutLui) với veTruoc, về Bán hàng khi không có màn trước', nutLui.length === 1 && nutLui[0].props.veTruoc === true && nutLui[0].props.den === '/', String(nutLui.length));
-      k('A2s danh sách cách pha tải ĐÚNG 1 lần dù vẽ lại nhiều lần', soLanTai === 1, String(soLanTai));
->>>>>>> origin/main
       let roi = 0; const batRoi = () => { roi++; }; process.on('unhandledRejection', batRoi);   // lỗi mạng bị bỏ rơi = lời hứa rơi không ai bắt
       const h = await hookLoi({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));
       await new Promise((ok) => setTimeout(ok, 30)); process.off('unhandledRejection', batRoi);

@@ -992,7 +992,6 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .table th { color: #B91C1C; }
 }
 
-<<<<<<< HEAD
 /* DON-GOP-1 — mục "📦 Đơn": một danh sách đơn quầy + App + giao. Máy tính: một hàng lưới; máy tính bảng: hàng gói; điện thoại: thẻ xếp dọc. */
 .dg-loc { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
 .dg-nut-loc { padding: 0.4rem 0.8rem; border-radius: 16px; border: 1px solid var(--vien); background: #fff; color: var(--chu); cursor: pointer; font-size: 0.85rem; flex: none; }
@@ -1033,7 +1032,7 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .dg-dong > .dg-buoc { grid-column: 1 / -1; }
   .dg-tac .btn { min-height: 44px; }
 }
-=======
+
 /* NHU-CAU-1 — Cài đặt › App khách hàng › Nhu cầu: danh sách + bảng tick (điện thoại: mỗi món một thẻ, hàng nút có nhãn) */
 .nc-dong { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--vien); flex-wrap: wrap; }
 .nc-nho { padding: 4px 8px; }
@@ -1071,4 +1070,3 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 }
 /* BAN-THU-1: dải nhắc một dòng khi đang "Bán không kiểm kho" (màn Bán hàng, Kho) */
 .dai-ban-khong-kiem { background: var(--vang-nhat); color: var(--vang-dam); border: 1px solid var(--vang); border-radius: 8px; padding: 0.4rem 0.75rem; font-weight: 600; font-size: 14px; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
->>>>>>> origin/main
