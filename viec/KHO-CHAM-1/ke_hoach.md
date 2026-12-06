@@ -35,7 +35,8 @@ chờ mãi. Đo: bỏ `Readable.toWeb` thì 200 KB qua; cho client đi fetch c�
 
 ## Phần 3 — route ảnh trả 503 đúng lời (products.js, kho/duong.js)
 - GET `/products/anh/:id/:pb` và các route ĐỌC của kho (`doc`, triển khai công thức, phiếu, ảnh phiếu, thẻ nguyên liệu) bắt lỗi rồi trả 500
-  `LOI_MAY_CHU` cố định → mất 503 KHO_MAT_KET_NOI. Thêm `traLoiKho(res, e) ||` (hàm có sẵn của KET-NOI-1). kho/duong.js: một hàm `loiDoc` cho 5 chỗ. ~8 dòng.
+  `LOI_MAY_CHU` cố định → mất 503 KHO_MAT_KET_NOI. Dùng hàm có sẵn: route đọc → `loiMayChu` (middleware/auth.js, có traLoiKho của KET-NOI-1); PUT /thong-tin → `loiGhi` (wallets.js).
+  (Vòng sửa 1: bản đầu tự viết `loiDoc` — đã bỏ.) ~8 dòng.
 
 ## A3 — KHÔNG làm (điều kiện của phiếu không thoả)
 Phiếu: "A3 … nếu A1 chỉ ra ô lớn là thủ phạm". A1 đo: thủ phạm là cỡ THÂN TRẢ LỜI HTTP > 64 KiB (nhiều dòng nhỏ cũng treo), không phải ô.

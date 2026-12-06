@@ -28,6 +28,8 @@ DOT_BIEN = [
     "const signal = tin && !tin.aborted ? tin : undefined;", 1)], r'✗ T9 lời gọi kho NGOÀI'),
   ('VS-bo-header', 'kc1', [(DB, "{ method: yc.method, headers: [...yc.headers], body:", "{ method: yc.method, body:", 1)], r'✗ T15 mọi yêu cầu'),
   ('VS-status-200', 'kc1', [(DB, "{ status: tl.status, statusText: tl.statusText, headers: tl.headers }", "{ status: 200, headers: tl.headers }", 1)], r'✗ T16 kho trả 502'),
+  ('VS-ghi-query-han-doc', 'kc1', [(DB, "ms: doc ? HAN_KHO.doc : HAN_KHO.ghi", "ms: HAN_KHO.doc", 1)], r'✗ T4 câu GHI qua query'),
+  ('VS-han-du-phong-doc', 'kc1', [(DB, "AbortSignal.timeout(HAN_KHO.ghi)", "AbortSignal.timeout(HAN_KHO.doc)", 1)], r'✗ T9 lời gọi kho NGOÀI'),
   ('BV-und-err-socket', 'kc1', [(DB, "  'UND_ERR_SOCKET']);", "  ]);", 1)], r'✗ T8 laLoiMang'),
   # ── Phần 2: hạn mọi câu kho ──
   ('VS-han-doc-12', 'kc1', [(DB, "const HAN_KHO = { doc: 9000, ghi: 15000 };", "const HAN_KHO = { doc: 12000, ghi: 15000 };", 1)], r'✗ H1 HAN_KHO'),

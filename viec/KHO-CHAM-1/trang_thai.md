@@ -174,3 +174,114 @@ BÀI HỌC:
 ## Phát hiện thêm (vòng sửa 1)
 - `HAN_KHO` xuất ra dạng object sửa được (database.js) — chỉ database.js đọc, chỉ bài thử ghi (rút hạn cho nhanh). Giữ nguyên; nếu muốn khoá thì Object.freeze + bài thử tự dựng hạn.
 - Bước nâng cấp / tạo bảng lúc mở máy có trần 15 s mỗi câu (xem CHƯA KIỂM).
+
+## Soát độc lập — vòng 2 (agent /ra-soat, nguyên văn)
+Tóm tắt: bản vá đúng hướng và chạy đúng. Mình tự kiểm: bài thử ĐỎ trên gốc, XANH trên HEAD; `npm test` 178 PASS · 0 FAIL; `--day-du` 182 PASS · 0 FAIL. Cả 4 lỗi vòng 1 đã sửa đúng. Còn 3 lỗi NHẸ (không đụng tiền / điểm / ví / bảo mật): hai đột biến hằng số sống sót (K3) và hai chỗ hồ sơ / chú thích còn nhắc hàm `loiDoc` đã bỏ (K1/K4). Sửa được ngay trong một vòng sửa, không cần hỏi chủ quán.
+
+```
+KHÔNG ĐẠT  (chỉ lỗi NHẸ — LUAT §6.5: làm vòng sửa trong phiếu, không cần hỏi chủ quán)
+
+KIỂM 4 LỖI VÒNG 1 — đều đã sửa đúng:
+ (1) Bài thử giờ khoá chuyện fetchKho chuyển tiếp khoá kho và mã trạng thái. Máy giả đòi Authorization (thiếu thì trả 401), thu_KHOCHAM1.js:80-84.
+     Máy giả trả trang 502 dạng chữ, :95-98. Có ca T15 (:352) và T16 (:346-350).
+     Mình chạy lại dot_bien.py: VS-bo-header BẮT (thiếu khoá 22 lần), VS-status-200 BẮT ("Bad Gateway" is not JSON).
+ (2) trang_thai.md:158-163 đã ghi kết quả. Mình tự chạy lại: npm test PASS 178 · FAIL 0 · CẢNH BÁO 1; --day-du PASS 182 · FAIL 0 · CẢNH BÁO 1. Khớp hồ sơ.
+ (3) Đã bỏ `loiDoc`:
+     - kho/duong.js:56, 155, 294, 397, 406 dùng loiMayChu;
+     - products.js:472 (GET ảnh) dùng loiMayChu; products.js:280 (PUT /thong-tin) dùng loiGhi.
+     - Đột biến BV-route-anh-mon, BV-route-thong-tin, BV-loi-doc-helper-doc đều BẮT.
+ (4) ke_hoach.md:9 giờ trích `@libsql/core/lib-cjs/config.js:90` — dòng 90 thật là `fetch: config.fetch`. Đúng.
+
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_KHOCHAM1.js:250-254 (T4) — K3, nhẹ.
+    Ca "câu GHI qua query() treo" chỉ so mã lỗi, câu lỗi và số lần gửi; KHÔNG kiểm thời gian.
+    Mình thử đột biến trên bản sao: đổi database.js:1634 `ms: doc ? HAN_KHO.doc : HAN_KHO.ghi` thành `ms: HAN_KHO.doc` → bài xanh trọn (SỐNG).
+    Nghĩa là câu ghi đi qua query() bị cắt ở 9 s thay vì 15 s mà bài không biết; lời hứa của phiếu A2 "ghi 15 s" chưa được khoá ở đường query.
+    Cách sửa: thêm kẹp [GHI, GHI + 300] như T3 (:247).
+ 2. cong_cu/thu_KHOCHAM1.js:294 (T9) — K3, nhẹ: ngưỡng chỉ có cận trên (`ms <= GHI + 300`).
+    Đột biến database.js:1602 `AbortSignal.timeout(HAN_KHO.ghi)` → `AbortSignal.timeout(HAN_KHO.doc)` → SỐNG.
+    Hạn dự phòng (dùng cho tạo bảng lúc mở máy, nâng cấp dữ liệu, rollback) không bị khoá. KHUON_LOI K3 đòi ca ngay trên và ngay dưới; hằng số tất định thì so bằng.
+    Cách sửa: thêm `ms >= GHI`.
+ 3. Chú thích và hồ sơ còn nhắc hàm `loiDoc` đã bỏ ở vòng sửa 1 — K1/K4 (TU-CHAY-6: chú thích cũng là khẳng định; đổi tên thì grep cả chú thích bài thử):
+    - cong_cu/thu_KHOCHAM1.js:328 "MỖI chỗ gọi loiDoc của kho/duong.js";
+    - viec/KHO-CHAM-1/ke_hoach.md:37-38 "Thêm `traLoiKho(res, e) ||` … một hàm `loiDoc` cho 5 chỗ" (code thật dùng loiMayChu / loiGhi).
+    Lệnh kiểm: grep -n "loiDoc" cong_cu/thu_KHOCHAM1.js viec/KHO-CHAM-1/ke_hoach.md
+
+NGHI NGỜ (chưa đủ căn cứ để gọi là lỗi):
+ - Giao dịch đi qua HTTP thật không có ca chính thức. T5/T6 (:265-287) chạy trên kho FILE (M.http = false), "treo" bằng cách vá tx.execute / tx.commit thành promise không bao giờ xong.
+   Nên chỉ kiểm được coHan (thôi chờ), không kiểm được việc huỷ yêu cầu HTTP thật trong giao dịch.
+   Mình tự dựng bài nháp (máy hrana giả có store_sql / batch như Turso, transaction đi qua fetchKho thật). Đo được:
+   - câu THỨ HAI treo: yêu cầu bị đóng sau 607 ms, có gửi lệnh close, rollback 0 ms;
+   - commit treo: đóng sau 593 ms, rollback xong ngay;
+   - câu đầu treo: đóng sau 602 ms, có gửi close.
+   Hành vi đúng. Mình lo AsyncLocalStorage lọt ngữ cảnh khi hrana xếp hàng gửi (stream.js:175 queueMicrotask, :265 .finally → #flushQueue), nhưng với giao dịch gọi lần lượt thì KHÔNG xảy ra.
+   Nên thêm một ca giao dịch qua HTTP để khoá lại.
+ - Hạn tính theo MỖI câu, không theo cả yêu cầu. Một route có nhiều câu chậm (mỗi câu dưới 9 s) vẫn có thể vượt 20 s của quầy.
+   Đúng chữ phiếu A2 ("mọi câu kho có HẠN"), nhưng nên ghi một dòng Phát hiện.
+ - Có tự gửi lại khi máy chủ trả 503 sau 15 s quá hạn:
+   - client/src/utils/api.js:84-90 tự gửi lại khi gặp KHO_MAT_KET_NOI nếu lời gọi đặt thuLai 'co_ma' (taoPhien, chotPhien :474-476).
+   - Trước vá, câu ghi treo thì quầy tự hết hạn, không gửi lại. Nay máy chủ trả 503 ở 15 s → quầy TỰ gửi lại.
+   - chotPhien có `lapLai: true` (thanh-toan.js:113) và khoá ghi BEGIN IMMEDIATE nên có lẽ an toàn. Mình chưa đọc thân chotPhien để chứng minh câu kiểm "đã chốt" nằm trong cùng giao dịch.
+   Hồ sơ đã ghi ở trang_thai.md:170. Đây là đường TIỀN, nên chat cần nhìn.
+
+NGHIỆM THU:    3/3 mục áp dụng lúc này có bằng chứng · mục thiếu: KHÔNG có (A3 không làm có giải trình · A5 làm sau khi gộp · cong.js chạy sau soát theo quy trình)
+ - A1 CÓ: trang_thai.md:12-39. Mình đối chiếu từng trích dẫn trong node_modules, đều khớp:
+   - client http.js:55; config.js:90;
+   - isomorphic-fetch node.cjs:89, 97, 102; hrana stream.js:338;
+   - node-fetch (nằm ở @libsql/isomorphic-fetch/node_modules/node-fetch/lib/index.js) :404 'data', :1641 PassThrough.
+   Thêm chứng cứ phụ mà hồ sơ chưa dẫn: backup.js:24-26 (commit ced0a142 "tranh treo khi bang co cot nang", đọc từng trang 5 dòng) — khớp với nguyên nhân "thân trả lời > 64 KiB treo".
+   Bài thử N0 (:193-194) tái hiện được treo bằng thư viện mặc định.
+ - A2 CÓ:
+   - code: HAN_KHO database.js:1599; fetchKho :1602-1612; coHan :1616-1622; query :1631-1658; run :1680-1697; giao dịch :1739, 1743, 1766;
+   - ca: H1-H2, T1-T16, C1. Hạn 9 s có lý do (2 × 9 + 0,2 = 18,2 < 20).
+   - Lỗ K3 ở mục LỖI 1-2.
+ - A3 KHÔNG LÀM, có giải trình đo được (trang_thai.md:43-45). Phiếu phieu.md:24 đặt điều kiện "nếu A1 chỉ ra ô lớn là thủ phạm", mà A1 đo ra thủ phạm là cỡ thân trả lời.
+   Hai ca nhớ tạm ở A4 (phieu.md:27-28) đi theo A3. Đã chuyển thành câu hỏi cho chat; chat cần xác nhận.
+ - A4 CÓ:
+   - bài đỏ trên gốc: mình tự chạy bản sao gốc → 4 đạt · 31 hỏng, khớp bang_chung_do.txt; HEAD 35/0;
+   - đột biến: mình chạy lại 5 cái, đều BẮT; đối chứng xanh (kc1 35/0 · kn1 102/0 · dsn 39/0);
+   - npm test và --day-du xanh (mình tự chạy).
+   Còn lỗ K3 ở LỖI 1-2; cong.js chạy ở bước cuối.
+ - A5: chat làm sau khi gộp.
+
+CÁC MỤC SOÁT KHÁC:
+ - K3: bài kiểm hành vi (treo, 503, thời gian, số lần gửi, đóng kết nối, băm SHA-256), không dò marker. Marker suông không làm bài xanh được: N2/N3/T1/T3 đo hành vi thật qua máy giả.
+   Mình chạy thêm 4 đột biến tự viết: commit-không-hạn BẮT; ghi-query-hạn-đọc SỐNG; dự-phòng-hạn-đọc SỐNG; GET ảnh dùng loiGhi thay loiMayChu SỐNG.
+   Cái cuối tương đương hành vi (câu 503 lấy từ err.message), không phải lỗi.
+ - K4:
+   - createClient chỉ còn ở database.js:1613 taoKetNoi (gọi ở :31 và :1723);
+   - không có getDb()/batch/executeMultiple ngoài database.js; không có Promise.all trên tx;
+   - kho/duong.js hết status(500); products.js còn :33/182/234 (trả err.message → mocLoiKho tự đổi thành 503).
+   - Ngoài Phạm vi còn duongThe.js:47 (đọc ảnh nguyên liệu) và :55 (trạng thái món) trả 500 cố định, am-thanh.js:113 đọc ô lớn; đã nằm trong Phát hiện (trang_thai.md:75-78).
+ - K5: luồng hợp lệ qua điều kiện mới, đều có ca hoặc mình đã đo:
+   - đọc chậm dưới hạn (T2 K5); trên hạn lần 1 (T2);
+   - đọc lớn 200 KB / 1.500 dòng (N2, N3); ghi lớn 270 KB (N4); ảnh phiếu 200 KB (T11 K5);
+   - Đối soát có `han` riêng (dsn 39/0); lỗi mạng nhanh vẫn đọc lại 2 lần (kn1 102/0);
+   - kho file Replit;
+   - giao dịch qua HTTP: mình đo tay, xem NGHI NGỜ.
+   Không thấy luồng bị chặn oan. Rủi ro còn lại: bước nâng cấp hoặc tạo bảng quá 15 s (hồ sơ đã ghi CHƯA KIỂM trang_thai.md:167).
+ - Đường tiền: diff không đụng trường tiền, giá, gói. Không có tính năng tiền mới nên không cần quy tắc đối soát.
+ - P1: không sửa client/ (git diff --stat không có client/).
+ - Đơn giản: ~50 dòng code, dùng tuỳ chọn có sẵn `fetch` của createClient, không thêm thư viện. AsyncLocalStorage là cần, vì hrana gọi fetch bên trong mà không nhận tín hiệu huỷ. Không thấy chỗ rườm.
+
+CHƯA SOÁT ĐƯỢC:
+ - Turso thật và Render thật (bản Node; trả lời nén gzip qua fetch Node — theo lý thuyết Response dựng lại từ thân đã giải nén là đúng, chưa đo).
+ - Thân chotPhien / taoPhien: câu kiểm "đã chốt" có nằm trong cùng giao dịch ghi không (để chắc gửi lại sau 503-quá-hạn không ghi đôi).
+ - Chưa chạy toàn bộ 33 đột biến của dot_bien.py (mình chạy lại 5 cái + 4 cái tự viết).
+ - node tu_chay/cong.js chay (bước cuối, theo quy trình).
+
+BÀI HỌC:
+ - KHOÁ: ca kiểm "hết hạn" phải kẹp HAI đầu [hạn, hạn + dung sai] cho MỖI đường có hạn (query-ghi, dự phòng), không chỉ cận trên.
+   Đột biến chuẩn: thay hằng hạn bằng hằng hạn khác (doc ↔ ghi).
+ - NGUYÊN TẮC (K3): giả lập "treo" bằng cách vá hàm của thư viện (tx.execute = promise không bao giờ xong) chỉ kiểm được tầng THÔI CHỜ, không kiểm được tầng HUỶ.
+   Bản vá có huỷ thật thì mỗi đường (câu lẻ, giao dịch, commit) cần ít nhất một ca đi qua tầng mạng thật.
+ - NGUYÊN TẮC (K4): sau vòng sửa bỏ hoặc đổi tên một hàm → grep tên cũ trong bài thử, chú thích và ke_hoach.md (loiDoc còn sót 2 chỗ).
+ - Phát hiện: backup.js:26 BACKUP_PAGE_SIZE = 5 là đường vòng cũ cho chính lỗi treo này (ced0a142). Sau KHO-CHAM-1 có thể nâng cỡ trang (việc riêng, ngoài Phạm vi).
+```
+
+### Vòng sửa 2
+- LỖI 1: T4 thêm kẹp thời gian [GHI, GHI + 300] → đột biến VS-ghi-query-han-doc (`ms: HAN_KHO.doc`).
+- LỖI 2: T9 thêm cận dưới `ms >= GHI` → đột biến VS-han-du-phong-doc (`AbortSignal.timeout(HAN_KHO.doc)`).
+- LỖI 3: bỏ chữ `loiDoc` ở chú thích bài thử và ke_hoach.md (ghi đúng loiMayChu / loiGhi).
+- NGHI NGỜ giao dịch qua HTTP thật: người soát đã đo tay, hành vi đúng; không thêm ca (bài thử đã vượt ngân sách 250 dòng) — ghi CHƯA KIỂM. Hạn theo MỖI câu: ghi Phát hiện.
+  Tự gửi lại sau 503-quá-hạn (chotPhien, đường tiền, cơ chế KET-NOI-1): ghi câu hỏi cho chat trong báo cáo. backup.js BACKUP_PAGE_SIZE = 5: ghi Phát hiện.

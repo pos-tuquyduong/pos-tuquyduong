@@ -248,10 +248,13 @@ async function main() {
     q.treo ? 'TREO' : `${q.loi?.code} · ${q.loi?.message} · ${ms} ms`);
   k('T3 câu ghi KHÔNG gửi lại (1 yêu cầu) và yêu cầu bị huỷ thật', g3.length === 1 && !!g3[0].dong && g3[0].dong - g3[0].luc <= GHI + 150, J(g3.map((x) => (x.dong ? x.dong - x.luc : 'không đóng'))));
   imLang(); datLai((sql) => (/thu_kc1_ins/.test(sql) ? 'treo' : undefined));
+  t0 = Date.now();
   q = await coHanNgoai(D.query("INSERT INTO pos_settings (key, value) VALUES ('thu_kc1_ins', '1') RETURNING key"));
+  ms = Date.now() - t0;
   noiLai();
-  k('T4 câu GHI qua query() (INSERT … RETURNING) treo → lời GHI, gửi 1 lần', q.loi?.code === 'KHO_MAT_KET_NOI' && q.loi.message === CAU_GHI && soGui(/thu_kc1_ins/) === 1,
-    q.treo ? 'TREO' : `${q.loi?.code} · ${q.loi?.message} · ${soGui(/thu_kc1_ins/)}`);
+  k('T4 câu GHI qua query() (INSERT … RETURNING) treo → lời GHI sau ≈ hạn GHI [600, 900] ms, gửi 1 lần',
+    q.loi?.code === 'KHO_MAT_KET_NOI' && q.loi.message === CAU_GHI && ms >= GHI && ms <= GHI + 300 && soGui(/thu_kc1_ins/) === 1,
+    q.treo ? 'TREO' : `${q.loi?.code} · ${q.loi?.message} · ${ms} ms · ${soGui(/thu_kc1_ins/)}`);
   datLai((sql, lan) => (/thu_kc1_dut/.test(sql) && lan === 1 ? 'dut' : undefined));
   imLang();
   q = await coHanNgoai(D.query("SELECT 'thu_kc1_dut' AS x, printf('%040000d', 1) AS dem"));
@@ -291,7 +294,7 @@ async function main() {
   t0 = Date.now();
   q = await coHanNgoai(httpKho.execute("SELECT 'thu_kc1_tran' AS x"));
   ms = Date.now() - t0;
-  k('T9 lời gọi kho NGOÀI query/run (client.execute trần — như tạo bảng / rollback) treo → vẫn kết thúc ≤ hạn ghi + 300 ms', !!q.loi && ms <= GHI + 300,
+  k('T9 lời gọi kho NGOÀI query/run (client.execute trần — như tạo bảng / rollback) treo → kết thúc ở hạn GHI [600, 900] ms', !!q.loi && ms >= GHI && ms <= GHI + 300,
     q.treo ? 'TREO' : `${q.loi ? q.loi.name : 'ra kết quả'} · ${ms} ms`);
   // T12: luồng hrana có baton (như giao dịch Turso), câu thứ hai treo → huỷ → hrana gửi lệnh ĐÓNG luồng từ ngữ cảnh yêu cầu vừa huỷ;
   // lệnh đóng phải TỚI máy (Turso trả khoá ghi), không được mang lại tín hiệu đã huỷ.
@@ -325,7 +328,7 @@ async function main() {
   noiLai();
   k('T11 (K5) ảnh phiếu 200 KB qua đường Turso → 200, đủ byte', r.kq?.status === 200 && bam(Buffer.from(r.kq.j.du_lieu || '', 'base64')) === bam(ANH), r.treo ? 'TREO' : `${r.kq?.status}`);
 
-  // T13 (K4): MỖI chỗ gọi loiDoc của kho/duong.js là một chỗ vá — kho treo mọi câu trừ câu đăng nhập / quyền → 503 lời ĐỌC
+  // T13 (K4): MỖI catch đọc của kho/duong.js (loiMayChu) là một chỗ vá — kho treo mọi câu trừ câu đăng nhập / quyền → 503 lời ĐỌC
   for (const [ten, duong] of [['danh sách phiếu (doc)', '/api/pos/kho/phieu'], ['một phiếu', '/api/pos/kho/phieu/9002'],
     ['triển khai công thức', '/api/pos/kho/san-pham/1/trien-khai?so_phan=1'], ['thẻ nguyên liệu', '/api/pos/kho/nguyen-lieu/1/the']]) {
     imLang(); datLai((sql) => (/pos_users|pos_permissions/.test(sql) ? undefined : 'treo'));
