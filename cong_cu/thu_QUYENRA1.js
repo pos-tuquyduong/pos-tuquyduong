@@ -448,8 +448,10 @@ async function thuMan(ap) {
     const nutLuu = async (the, ds, ham) => duyet((await veSt({}, { auth: quyenLa('manager', ds), sp: new URLSearchParams('the=' + the) }))(), (e) => e.type === 'button' && e.props.onClick && String(e.props.onClick.name) === ham).length;
     k('V5a Hạng — quản lý manage_promotions KHÔNG manage_settings: không nút Lưu "Mã giảm & giá hạng"; có cả hai → có (L12)',
       (await nutLuu('tiers', ['manage_promotions'], 'saveUuDaiChung')) === 0 && (await nutLuu('tiers', ['manage_promotions', 'manage_settings'], 'saveUuDaiChung')) === 1);
+    const vaoThe = async (the, ds) => chuCua((await veSt({}, { auth: quyenLa('manager', ds), sp: new URLSearchParams('the=' + the) }))());
     k('V5b Điểm & quà — quản lý manage_promotions vào được thẻ, nút Lưu điểm thưởng chỉ khi có thêm manage_settings (Q5)',
-      (await nutLuu('loyalty', ['manage_promotions'], 'saveLoyalty')) === 0 && (await nutLuu('loyalty', ['manage_promotions', 'manage_settings'], 'saveLoyalty')) === 1);
+      /Bật tích điểm/.test(await vaoThe('loyalty', ['manage_promotions'])) && !/Bật tích điểm/.test(await vaoThe('loyalty', ['manage_settings']))
+      && (await nutLuu('loyalty', ['manage_promotions'], 'saveLoyalty')) === 0 && (await nutLuu('loyalty', ['manage_promotions', 'manage_settings'], 'saveLoyalty')) === 1);
   }
 
   // Kho › Món & công thức (L5)
