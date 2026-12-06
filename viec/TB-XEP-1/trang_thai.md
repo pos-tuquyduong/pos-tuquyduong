@@ -42,7 +42,7 @@ Bạn chốt giúp: cách 1, 2 hay 3 (hoặc chỉ cho mình chỗ trong bản m
 ## Phát hiện (không sửa)
 - **Phiếu nói các thanh "Hoàn tác 5 giây" HIỆN CÓ ở `Orders.jsx`, `Settings.jsx`, `HopHuyDon.jsx` — code thật không có.** `grep -in "hoàn tác"` ở 3 file chỉ ra: `Orders.jsx:244` (chữ trong hộp xác nhận xoá), `Settings.jsx:284-292, 1417, 1446` (nút "Hoàn tác claim ưu đãi" — không phải thanh 5 giây), `HopHuyDon.jsx:4` (dòng ghi "Không hoàn tác 5 giây"). Luật 2 của bản mẫu (CLAUDE.md §9) mới là thiết kế, chưa dựng. Hệ quả cho việc này: "không đè lên thanh Hoàn tác" chưa đo được trên màn thật; mình sẽ chừa sẵn một biến CSS chiều cao cho thanh dưới để việc dựng Hoàn tác sau này đứng cùng chỗ, và ghi rõ ở CHƯA KIỂM.
 - **(lượt tiep) Phiếu A1.1 nhắc nút "Đã xem" của dải trên cùng — code thật KHÔNG có nút đó** (`grep "Đã xem"` ở ThanhTramIn / ThanhLoiAhamove / ThongBao: 0 chỗ). Phiếu cũng ghi "nội dung + nút của thanh GIỮ NGUYÊN", nên mình giữ đúng hai nút hiện có (Trạm in → /tram-in; thanh Ahamove) và KHÔNG thêm nút mới. Dải đứng tới khi hết lỗi; dải mất mạng không tắt tay được. Chủ quán muốn nút "Đã xem" thì là việc riêng (cần quyết: bấm rồi lỗi còn thì có hiện lại không?).
-- **(lượt tiep) Vượt ngân sách:** code ~600 dòng thêm (kho thông báo +~150, ThongBao.jsx +~110, Layout +~50, shipBao 37, CSS ~35, còn lại nhỏ) so với ~250 trong phiếu; bài thử mới ~370 dòng so với ~200. Lý do: phiếu gom 4 chỗ + sổ 🔔 + ship + đơn App + 2 cỡ màn; mỗi phần có bài thử chạy thật (77 ca, nhóm A–G) và đột biến (55). Không có phần thừa đã biết (soát độc lập chỉ chỉ ra `soViVe`/`somNhatPhut`).
+- **(lượt tiep) Vượt ngân sách:** code ~600 dòng thêm (kho thông báo +~150, ThongBao.jsx +~110, Layout +~50, shipBao 37, CSS ~35, còn lại nhỏ) so với ~250 trong phiếu; bài thử mới ~370 dòng so với ~200. Lý do: phiếu gom 4 chỗ + sổ 🔔 + ship + đơn App + 2 cỡ màn; mỗi phần có bài thử chạy thật (77 ca, nhóm A–G) và đột biến (57). Không có phần thừa đã biết (soát độc lập chỉ chỉ ra `soViVe`/`somNhatPhut`).
 - **(lượt tiep) Việc nhỏ để dành, ngoài Nghiệm thu:** (a) `donAppDai.js` `soViVe`/`somNhatPhut` + `tomDonApp(ds, Date.now())` ở `DonAppNoi.jsx` chỉ còn `soMoi` được dùng ở `Layout.jsx:75` — rút gọn thì phải sửa thu_GIAODIEN1 A2/A3/A6/A7; (b) `layLichSu` không `phat()` lúc 00:00 (số trên 🔔 chỉ cập nhật ở lần vẽ lại kế); (c) 🔔: thông báo đến khi đang mở bị đánh dấu "đã xem" lúc đóng, chưa có Esc đóng; (d) ship: trạng thái `huy` báo thẻ cả khi chính nhân viên vừa huỷ đơn; localStorage bị chặn → không có thẻ ship; (e) thẻ đơn App chỉ báo lúc đơn đến (tải lại là mất; số đỏ ở menu còn); (f) chuông nổi điện thoại mới đo 3 màn (Bán hàng · Đơn hàng · Cài đặt hoá đơn), `.thong-bao-giua` máy tính mới đo 1280 / 800 px (900–1100 px chưa đo).
 - `thu_GIAODIEN1.js` A13, `thu_GIAOMATAI1.js` W9, `thu_BAO1a.js` A1–A13 ghim cứng chuỗi trong `Layout.jsx` / số "tối đa 3" của hộp giữa dưới → các bài này PHẢI sửa theo hành vi chủ quán đã duyệt (luật xây app §6.8: bài sửa thường — đỏ trên gốc, xanh trên code mới, có dòng `SỐ CA`; không ghi vào "Bài thử cũ sửa"). Đã kê trong `ke_hoach.md`.
 
@@ -84,7 +84,8 @@ BÀI HỌC của người soát (đầu vào bước 11): K3 — bài dựng b�
 Chuông ở y8 ĐÈ nút "Kiểu màn" (x322–380 y0–46) ở Bán hàng điện thoại → đã hạ xuống y176 (dưới hàng nút đầu, hàng ô tìm khách + "Quét thẻ" y54–118, hàng chip nhóm y124–170) chỉ ở Bán hàng; không sửa banHang.css, không thêm thanh đầu (đúng trả lời Q1).
 Dải trên cùng (Trạm in, Ahamove, mất mạng): `.khu-dai` đo chiều cao vào `--cao-dai` để thẻ góc nằm DƯỚI dải; điện thoại chừa `padding-right: 56px` cho dải để chuông nổi không đè nút "Trạm in".
 
-## Đột biến — bảng "chỗ vá → đột biến" (`python3 viec/TB-XEP-1/dot_bien.py`: đối chứng XANH · 55 đột biến · BẮT 55 · SỐNG 0 · LẠC 0 · HỎNG 0 — chạy sau vòng sửa 1)
+## Đột biến — bảng "chỗ vá → đột biến" (`python3 viec/TB-XEP-1/dot_bien.py`: đối chứng XANH · 57 đột biến · BẮT 57 · SỐNG 0 · LẠC 0 · HỎNG 0 — chạy sau soát vòng 2)
+Thêm sau soát vòng 2 (2 đột biến, từ hai lỗ nhẹ của người soát): BV-the-nut-chu-khong-noi-mo (dây `onClick={() => mo(t)}`) · VS-so-id-lay-phan-tu-cuoi (id lấy phần tử cuối thay vì lớn nhất; dữ liệu D10 nay xáo thứ tự).
 Thêm sau soát vòng 1 (10 đột biến): id sổ sau tải lại → BV-so-id-trung-sau-tai-lai · VS-so-id-dat-bang-so-dong; bấm thẻ / dòng 🔔 → BV-the-bam-khong-lam-gi · VS-the-bam-khong-bo-the · VS-the-bam-khong-mo-dung-cho · VS-the-bam-khong-toi-van-mo · BV-chuong-bam-dong-khong-mo; đăng ký dải trong effect → BV-dai-khong-dang-ky-vao-kho · BV-dai-khong-go-khi-het · BV-dai-useeffect-bo-dang-ky.
 | Chỗ vá | VS- (vá sai) | BV- (bỏ vá) |
 |---|---|---|
@@ -95,5 +96,66 @@ Thêm sau soát vòng 1 (10 đột biến): id sổ sau tải lại → BV-so-id
 | đơn App → thẻ (`DonAppNoi` + `donAppDai`) | VS-don-app-the-ca-don-da-xong · VS-don-app-bao-dom-lan-dau · VS-don-app-bao-lai-don-da-thay | BV-don-app-khong-bao-the |
 | ship → thẻ (`shipBao` + Layout + route) | VS-ship-bao-dom-lan-dau · VS-ship-chuyen-moi-bi-sot · VS-ship-khong-bao-giao-loi · VS-ship-tap-da-bao-phinh-mai · VS-ship-route-ghi-vao-kho · VS-ship-route-goi-ahamove | BV-ship-quen-ghi-da-bao · BV-ship-route-bo-xac-thuc |
 | chỗ đứng (CSS + Layout) | VS-css-the-rong-420 · VS-css-giua-de-thanh-gio | BV-css-chuong-khong-ha-xuong · BV-layout-khong-gan-lop-ban-hang · BV-layout-bo-chuong-trai · BV-layout-bo-chuong-noi · BV-layout-bo-thong-bao |
+## Soát độc lập — vòng 2 (sau vòng sửa 1): **ĐẠT**
+Ba bản vá đúng; `--day-du` xanh (PASS 178 · FAIL 0 · CẢNH BÁO 1 — cảnh báo là `packages.js:196` "route GET có lệnh ghi", có từ trước, ngoài Phạm vi). Mười đột biến mới bắt 10/10 và người soát tự thêm 9 đột biến nữa: sống 2 lỗ NHẸ của bài thử (không phải lỗi mã) → đã vá bài thử ở commit 0382bb14: (1) G12b khoá thêm chỗ DÙNG `onClick={() => mo(t)}` (đột biến `onClick={() => {}}` trước đó vẫn xanh); (2) dữ liệu ca D10 đặt id theo thứ tự xáo (sổ thật mới nhất lên đầu → id giảm dần; đột biến "lấy id phần tử cuối" lọt). Hai đột biến mới chạy lại: BẮT.
+Còn sống (người soát đã xếp là nhẹ, không sửa): nút × của thẻ và `bamMoHet` bỏ onClick vẫn xanh; bỏ `dong()` khỏi onClick dòng 🔔 vẫn xanh — cùng khuôn "dây nối nút" ở ThongBao.jsx, ngoài Nghiệm thu; ghi Phát hiện.
+NGHI NGỜ ghi Phát hiện (không sửa, server luôn trả mảng): `napLichSu` chỉ kiểm `Array.isArray(x.ds)` — phần tử `null` do sửa tay localStorage làm `soChuaXem` ném khi vẽ; `suKienShip(chuyen không phải mảng, daBao null)` trả `daBao: {}` rồi Layout ghi `{}` xuống máy → lần hỏi hợp lệ sau đó báo dồn thẻ mọi chuyến đã xong / huỷ (chú thích "hỏng thì giữ tập cũ" chưa đúng ở nhánh này); sổ 🔔 không tự làm mới lúc 00:00.
+CHƯA SOÁT ĐƯỢC (người soát nói): không có trình duyệt thật (React bấm thật, CSS điện thoại chỉ kiểm gián tiếp); chưa đọc nội dung CẢNH BÁO 1.
+
+## Nghiệm thu — đếm từng mục (không lấy mẫu)
+| Mục | Bằng chứng |
+|---|---|
+| A1.1 dải trên cùng: chỉ MỘT nặng nhất + "(+n lỗi khác)" bấm mở hết; nội dung + nút thanh cũ giữ nguyên | C1–C10 · E4–E6 · G3–G6 · đột biến VS-dai-* / BV-dai-* · G12b. LỆCH PHIẾU: nút "Đã xem" không có trong code (xem Phát hiện) |
+| A1.2 thẻ góc phải: ≤ 3, mới nhất trên, "+n … xem ở 🔔", 8 s, `app`/`duyet` đứng tới khi bấm, ≤ 300 px | B1–B12 · E1–E2 · F10–F11 · G13 · số đo thật ở bảng trên. **Chưa trọn:** thẻ đè ba nút đầu màn Bán hàng máy tính → Q3 chờ chủ quán; nút In và thân giỏ không bị đè |
+| A1.3 giữa dưới chỉ MỘT, đỏ đứng tới ×, ở trên thanh dưới | A1–A7 · thu_BAO1a (110) · G13 · G14b (phone `+64px` trên thanh "Xem giỏ") · số đo thật. Hoàn tác 5 s: chủ quán đã bỏ yêu cầu (Trả lời chat) |
+| A1.4 🔔: số chưa xem hôm nay, danh sách cả thẻ đã ẩn, bấm dòng mở `toi`, lưu theo máy không lên máy chủ | D1–D10 · E7–E9 · B12 · G12b · ca giờ VN D6/D7 (23:59:59 / 00:00:00) |
+| A2 đơn App → thẻ "🔔 Đơn App mới HDxxxx · n món" → `/don-app`; DaiDonApp bỏ; chuông / "Máy ở quán" / số đỏ menu không đổi | F10–F11 · G1 · G7–G8 · thu_GIAODIEN1 A4/A5/A9/A10/A13/A16 (68 ca) · 4 đột biến VS/BV-don-app |
+| A3 thẻ ship từ dữ liệu POS, không báo lặp khi tải lại | F1–F9 · G9–G11 · 6 đột biến ship/route. Câu SQL của route CHƯA chạy trên DB thật |
+| A4 `baoGoc({loai,tieuDe,toi,giu})` chung | B2 · B8 · B11 |
+| A5 `baoXong/baoLoi/baoLoiTu` gọi như cũ | A7 · thu_BAO1a 110 ca |
+| A6 bài thử đỏ trên gốc · VS-/BV- mỗi chỗ vá · `npm test` · `--day-du` · `chay_thu.sh` (≥186 nếu đụng bản mẫu) · `/ra-soat` · `cong.js chay` | `bang_chung_do.txt` (73→77 ca, gốc 6 đạt · 67 hỏng) · 57 đột biến · `npm test` 174/0 · `--day-du` 178/0 · `ban_mau_pos/` KHÔNG đụng → không chạy `chay_thu.sh` · `/ra-soat` 2 vòng (ĐẠT) · `cong.js chay` ở mục dưới |
+| A7 chủ quán thử tay trên điện thoại | CHỜ chủ quán (xem bước thử ở báo cáo) |
+
 Lần chạy đầu 43/45: SỐNG BV-the-chat-them-khi-trung (B10) và BV-dai-mat-mang-khong-dang-ky (G6) → đã siết hai ca, chạy lại bắt cả hai (K3: ca tưởng phủ mà đột biến gỡ vế ra không đỏ).
+
+## Báo cáo 7 mục (CLAUDE.md §7)
+```
+VIỆC:        TB-XEP-1 — Xếp thông báo: mỗi loại một chỗ cố định, không chồng lên nhau + 🔔 xem lại
+ĐÃ SỬA:      client/src/components/thongBaoKho.js (kho: giữa dưới 1 · thẻ góc ≤ 3 · dải 1 · sổ 🔔 hôm nay VN, baoGoc, dangKyDai, moThe, moToi) ·
+             ThongBao.jsx (HopGiua, TheGoc, DaiTren, DaiMang, NutChuong) · Layout.jsx (<NutChuong> ×2, khu dải `.khu-dai` + --cao-dai, nhịp ship 30 s, lớp o-ban-hang) ·
+             DonAppNoi.jsx (đơn App → thẻ, bỏ DaiDonApp) · ThanhTramIn.jsx / ThanhLoiAhamove.jsx (bọc DaiTren; mất mạng → datMang) ·
+             utils/shipBao.js (mới), utils/donAppDai.js, utils/api.js (giaoHangApi.trangThai) · index.css (4 chỗ, 2 cỡ màn) ·
+             server/routes/giao-hang.js (GET /trang-thai chỉ đọc) · client/dist (build lại, P1) · kiem_tra_truoc_khi_giao.js (+ chayBaiThat thu_TBXEP1)
+BÀI THỬ:     thu_TBXEP1.js (mới, 77 ca) chạy trên gốc 81756151 → ĐỎ 67/73 ca (6 ca xanh là hành vi giữ nguyên); sau vá 77 đạt · 0 hỏng.
+             Sửa theo hành vi chủ quán duyệt: thu_BAO1a (gốc→mới: 6 đỏ; 110 ca) · thu_GIAODIEN1 (6 đỏ; 68 ca) — bài sửa thường (§6.8), bản gốc của chúng chạy trên code mới đỏ (§6.9).
+             Đột biến 57 (VS + BV mỗi chỗ vá): đối chứng xanh · BẮT 57 · SỐNG 0 · LẠC 0 · HỎNG 0. `npm test` PASS 174 · FAIL 0 · `--day-du` PASS 178 · FAIL 0.
+             Soát độc lập: vòng 1 KHÔNG ĐẠT (id sổ trùng sau tải lại + 2 hổng bài thử) → vòng sửa 1 → vòng 2 ĐẠT (2 lỗ nhẹ của bài thử đã vá).
+ĐÃ RÀ K4:    grep "hienDai|chuDai|DaiDonApp" trong client/src, server → 0 chỗ dùng sống (chỉ còn trong chú thích / tên ca bài thử);
+             grep "navigate(" toàn client/src → thẻ và dòng 🔔 cùng đi qua moThe / moToi, các chỗ còn lại là nút dải / menu / đăng nhập (không phải thẻ);
+             grep "++dem" thongBaoKho.js → 3 chỗ cấp id, chỉ id của ghiSo được lưu qua tải lại (đã vá ở napLichSu);
+             grep "baoXong|baoLoi|baoLoiTu" → mọi nơi gọi giữ nguyên chữ ký (A5); grep "fetch(|alert(" ở tệp mới đổi → 0.
+CHƯA KIỂM:   (1) Giao diện chỉ đo bằng Playwright + dist đã build + API GIẢ (không server thật — kho thử cần TURSO_DATABASE_URL), 4 cỡ: 1280×800, 800×1024, 390×844, 360×740;
+                 màn Khách hàng / Báo cáo / Đơn App / Giao hàng / Kho/* chưa đo chuông nổi điện thoại; `.thong-bao-giua` ở 900–1100 px chưa đo.
+             (2) Thẻ góc đè ba nút biểu tượng đầu màn Bán hàng máy tính (và thẻ 2–3 đè đầu giỏ) — Q3 chờ chủ quán chọn; điện thoại thẻ đè một ô món trong lưới khi đang hiện.
+             (3) Câu SQL route GET /giao-hang/trang-thai chưa chạy trên DB thật (chỉ đọc cột ở nang_cap/021 + regex tĩnh G11); trường `so_hd` / `mon.so_luong` của /kh/don-app đọc trong code, chưa thấy trên máy chủ thật.
+             (4) Hoàn tác 5 giây: không dựng (phiếu sai, chủ quán bỏ) — chỉ chừa biến CSS `--cao-thanh-hoan-tac`; "không đè thanh Hoàn tác" chưa đo vì thanh chưa tồn tại.
+             (5) Nút "Đã xem" ở phiếu A1.1 không có trong code — giữ nguyên nút cũ, không thêm (xem Phát hiện).
+             (6) Hành vi bấm thật / StrictMode / focus chỉ kiểm qua hàm thuần + bài thử Node, không có trình duyệt tự bấm.
+             (7) A7 — chủ quán thử tay trên điện thoại (bên dưới). `ban_mau_pos/chay_thu.sh` không chạy vì không đụng bản mẫu.
+             (8) Vượt ngân sách (~600 dòng code vs 250; bài thử ~370 vs 200) — đã ghi Phát hiện.
+GIT:         xem dòng `git log --oneline -2` ở cuối mục này
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 (đề xuất) · BỎ 3 — chi tiết ở ## Bài học dưới
+```
+**Chủ quán thử tay (A7, 3 thao tác trên điện thoại):** ① mở Bán hàng, nhìn nút 🔔 (dưới hàng chip nhóm, góc phải) — có che nút nào không; ② bấm 🔔 → thấy "Hôm nay chưa có thông báo" hoặc danh sách; bấm ra ngoài đóng được; ③ nhờ máy khách đặt một đơn App → thẻ "🔔 Đơn App mới … · n món" hiện góc phải và đứng tới khi bấm; bấm vào thì sang trang Đơn App. Trên máy tính: nhìn thẻ có đè ba nút "Giao / Màn khách / Kiểu màn" khó chịu không (Q3).
+
+## Bài học (bước 11)
+Sự cố của việc này: (a) bài thử SSR không chạy `useEffect`/onClick → hai hổng người soát tìm ra; (b) ca D10 lần đầu xanh oan trên bản chưa sửa (id 900001 không bao giờ chạm bộ đếm); (c) B10 và G6 để sống 2 đột biến ở lần chạy đầu; (d) đo giao diện lần đầu bấm nhầm mở menu → số đo sai; (e) sửa test GIAODIEN1 A13 sau khi thêm `.khu-dai`; (f) 2 lần người gác chặn lệnh ghép / heredoc / `sed -i` / `rm -rf` (phải dùng Edit/Write, tách lệnh). Không có lệnh nào bị chặn vì luật nội dung của kho.
+- **KHOÁ 1** (làm rồi): ca C10/B12 + `dangKyDai`/`moThe`/`moToi` tách khỏi React — hành vi trong effect/onClick giờ có ca chạy thật + đột biến "bỏ lời gọi / bỏ cleanup / bỏ navigate" (đỏ trước khi vá).
+- **KHOÁ 2** (làm rồi): ca D10 — sổ nạp lại mang đúng những id bộ đếm sẽ cấp lại; đột biến BV/VS-so-id-* (bỏ nâng bộ đếm, nâng sai theo số dòng, lấy phần tử cuối).
+- **KHOÁ 3** (làm rồi): G12b khoá cả chỗ DÙNG dây nối (`onClick={() => mo(t)}`), không chỉ chỗ định nghĩa.
+- **KHOÁ 4** (làm rồi): G14b khoá lớp `o-ban-hang` + `--chuong-top` + `+64px` thanh giỏ — số đo CSS điện thoại không còn chỉ nằm ở lời dặn.
+- **NGUYÊN TẮC 1 (đề xuất, KHUON_LOI.md ngoài Phạm vi — chat soát duyệt):** mục K3 thêm một dòng "bài dựng bằng react-dom/server KHÔNG chạy useEffect / onClick: hành vi nằm ở đó phải tách thành hàm thuần rồi thử chạy thật (Đã gây: TB-XEP-1 `DaiTren` đăng ký dải, bấm thẻ — hai đột biến bỏ vá vẫn 73/73 xanh)".
+- **NGUYÊN TẮC 2 (đề xuất, ngoài Phạm vi):** mục K4 thêm "id lấy từ bộ đếm trong bộ nhớ rồi lưu / nạp lại từ localStorage: đặt lại bộ đếm = max(id đã nạp); ca thử phải để sổ mang ĐÚNG những id bộ đếm sẽ cấp lại (id lớn tuỳ ý không bao giờ chạm → xanh oan) và xáo thứ tự (TB-XEP-1 D10)".
+- **BỎ:** (d) bấm nhầm khi đo — chỉ xảy ra một lần (script đo của mình, không phải mã kho); (e) cập nhật A13 sau đổi cấu trúc — việc thường, đã có nhắc K4 "đổi neo → grep khắp nơi"; (f) lệnh bị chặn do cú pháp — luật người gác đã nói rõ, làm theo.
+- Dọn: không có lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà phép kiểm mới thay thế hoàn toàn → không đề xuất xoá.
 

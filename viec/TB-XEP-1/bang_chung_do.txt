@@ -41,6 +41,6 @@ SỐ CA thu_BAO1a: 110
      trên code đã vá: 68 đạt · 0 hỏng.
 SỐ CA thu_GIAODIEN1: 68
 
-── Đột biến (viec/TB-XEP-1/dot_bien.py): 55 đột biến (45 ban đầu + 10 sau soát vòng 1), ĐỐI CHỨNG xanh, BẮT 55 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
+── Đột biến (viec/TB-XEP-1/dot_bien.py): 57 đột biến (45 ban đầu + 10 sau soát vòng 1 + 2 sau vòng 2), ĐỐI CHỨNG xanh, BẮT 57 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
   (Lần chạy đầu 43/45: hai đột biến SỐNG — BV-the-chat-them-khi-trung (ca B10 chỉ đếm ở mốc 10 000 ms nên không thấy thẻ đôi) và BV-dai-mat-mang-khong-dang-ky
    (G6 chỉ dò có chữ datMang( ở đâu đó) — đã siết B10 (ca ngay sau lần nhắc lại + 10 000 + 13 000 ms) và G6 (datMang(…, true) NGAY SAU câu kiểm MAT_KET_NOI); chạy lại → bắt cả hai.)
