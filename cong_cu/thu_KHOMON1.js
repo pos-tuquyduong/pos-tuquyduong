@@ -401,8 +401,8 @@ async function main() {
     const src = (chung.match(/^export const hienLuong = (.*);$/m) || [])[1];
     let hl = () => 'CHƯA CÓ';
     try { const f = new Function('so', 'return ' + src)((x) => String(x)); if (typeof f === 'function') hl = f; } catch { /* chưa có */ }
-    k('C6d hienLuong: 999 g → "999 g", 1000 g → "1 kg", 1500 ml → "1.5 lít", 2 kg → "2 kg"', hl(999, 'g') === '999 g' && hl(1000, 'g') === '1 kg'
-      && hl(1500, 'ml') === '1.5 lít' && hl(2, 'kg') === '2 kg', js([hl(999, 'g'), hl(1000, 'g'), hl(1500, 'ml')]));
+    k('C6d hienLuong (KHO-DON-VI-2 A1: giữ đơn vị hiện, không đổi lên kg / lít): 999 g → "999 g", 1000 g → "1000 g", 1500 ml → "1500 ml", 2 kg → "2 kg"', hl(999, 'g') === '999 g' && hl(1000, 'g') === '1000 g'
+      && hl(1500, 'ml') === '1500 ml' && hl(2, 'kg') === '2 kg', js([hl(999, 'g'), hl(1000, 'g'), hl(1500, 'ml')]));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -532,8 +532,9 @@ async function main() {
     const tp = kho('ToppingMon.jsx');
     k('C7a khối Topping: công tắc "Cho thêm topping", nhắc khi bật chưa tick, "Ghi chú nhanh", nút chép có TÊN nhóm (nhom_ten) và hỏi trước',
       /Cho thêm topping/.test(tp) && /Chưa tick topping nào/.test(tp) && /Ghi chú nhanh/.test(tp) && /Chép topping & ghi chú cho cả nhóm \{/.test(tp) && !/sp\.category\}/.test(tp) && /<HopHoi\b/.test(tp));
-    k('B5j màn topping: "Giá thêm vào ly (đồng / phần)", "Bán riêng như một món", "Món được thêm topping này"', /Giá thêm vào ly \(đồng \/ phần\)/.test(spx + tp)
-      && /Bán riêng như một món/.test(tp) && /Món được thêm topping này/.test(tp));
+    // KHO-TOPPING-HIEN-1 A1b (chủ quán duyệt 06.12): công tắc đổi chữ "Bán riêng như một món" → "Bán riêng trong nhóm Topping"
+    k('B5j màn topping: "Giá thêm vào ly (đồng / phần)", "Bán riêng trong nhóm Topping", "Món được thêm topping này"', /Giá thêm vào ly \(đồng \/ phần\)/.test(spx + tp)
+      && /Bán riêng trong nhóm Topping/.test(tp) && !/Bán riêng như một món/.test(tp) && /Món được thêm topping này/.test(tp));
     const dsm = kho('DanhSachMon.jsx');
     k('A2a danh sách: "+ Nhóm mới" (POST /products/nhom), ✎ đổi tên (PUT /products/nhom/), ↑ ↓ nhóm (/products/nhom-thu-tu)', /\+ Nhóm mới/.test(dsm)
       && /\/products\/nhom'/.test(dsm) && /\/products\/nhom\/\$\{/.test(dsm) && /\/products\/nhom-thu-tu/.test(dsm));

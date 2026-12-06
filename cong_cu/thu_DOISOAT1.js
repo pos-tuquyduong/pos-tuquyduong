@@ -565,6 +565,11 @@ async function main() {
     k('F3 tháng 01.2027: tiền mặt 425.000 · CK 50.000 · ví nạp 30.000, chi 0 · điểm cộng 350 trừ 300 (P24: huỷ đơn mua gói trừ lại 300) · nhắc kiểm kê kho',
       tp.tien_mat?.rong === 425000 && tp.chuyen_khoan?.rong === 50000 && tp.vi?.nap === 30000 && tp.vi?.chi === 0 && tp.diem?.cong === 350 && tp.diem?.tru === 300
         && typeof th.nhac_kho === 'string' && /kiểm kê kho/i.test(th.nhac_kho), JSON.stringify(tp));
+    // QUA-TANG-1 (D1): tổng hợp đối soát có khối gift card do MÁY CHỦ tính (một hàm giftCard.soLieu) — tháng không bán thẻ: mọi số 0, ba phép so khớp
+    const gc = tp.gift_card || {};
+    k('F3 (QUA-TANG-1 D1) tổng hợp tháng có khối gift_card: bán / đầu kỳ / chưa nhập 0 thẻ · 0đ; doi_chieu khop_tien, khop_vi, khop_phuong_trinh đều true',
+      gc.ban?.so_the === 0 && gc.ban?.khach_tra === 0 && gc.dau_ky?.so_the === 0 && gc.chua_nhap?.vao_tk === 0
+        && gc.doi_chieu?.khop_tien === true && gc.doi_chieu?.khop_vi === true && gc.doi_chieu?.khop_phuong_trinh === true, JSON.stringify(tp.gift_card));
     const idMe = Number((await db.run(`INSERT INTO pos_orders (code, subtotal, total, payment_method, balance_amount, parent_balance_amount, status, payment_status, created_at)
       VALUES ('DS_F3B', 9000, 9000, 'balance', 2000, 7000, 'completed', 'paid', '2027-01-20T10:00:00')`)).lastInsertRowid);
     const f3b = await ds('chu', 'thang', '2027-01-06');
@@ -722,7 +727,8 @@ async function main() {
     // Trần TUYỆT ĐỐI (không tính từ lượt sạch — lượt sạch lỡ có lệch thì trần nới theo, K3): ~40 câu nền + lô 400 khoá tra ngày + lô 400 nhãn D2.
     // Nền 50 → 52 (chat bàn 45, 04.12): DOI-DIEM-1 và VI-QUA-1 mỗi việc thêm 1 câu CỐ ĐỊNH vào đối soát (lượt sạch 57 → 59) — ghép hai việc ra 68 > 66;
     // không phải câu theo dòng (cùng 3000 dòng, mỗi nhánh riêng vẫn 66).
-    const tran = 52 + 2 * Math.ceil(N / 400);
+    // Nền 52 → 53 (QUA-TANG-1, 05.12): tongHop thêm 1 câu CỐ ĐỊNH (giftCard.soLieu — đối soát gift card, D1); vẫn không câu theo dòng.
+    const tran = 53 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);

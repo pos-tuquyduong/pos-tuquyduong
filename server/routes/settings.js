@@ -28,6 +28,7 @@ const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: t
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
+const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
 const KHO_IN_PHIEU = ['a5', 'a4'];
@@ -54,10 +55,30 @@ const upload = multer({
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Chỉ chấp nhận file ảnh (JPEG, PNG, GIF)'));
+      cb(Object.assign(new Error('Chỉ chấp nhận file ảnh (JPEG, PNG, GIF)'), { code: 'LOGO_SAI_LOAI' }));
     }
   }
 });
+
+// LOGO-TAI-1: ảnh logo đã được quầy thu nhỏ (mục tiêu 40 KB) → máy chủ chặn trên 60 KB; quá thì 413 LOGO_QUA_TO
+const LOGO_TOI_DA_BYTE = 60 * 1024;
+const LOI_LOGO_QUA_TO = { success: false, error: 'Logo quá lớn (tối đa 60 KB) — chọn ảnh đơn giản hơn.', code: 'LOGO_QUA_TO' };
+
+/** Lỗi máy chủ của logo: mất kết nối kho giữ câu tiếng Việt của kho; còn lại câu chung + code (không lộ lỗi nội bộ). */
+function loiMayChuLogo(err) {
+  if (err && err.code === 'KHO_MAT_KET_NOI') return { success: false, error: err.message, code: 'KHO_MAT_KET_NOI' };
+  return { success: false, error: 'Lỗi máy chủ khi xử lý logo — thử lại; vẫn lỗi thì báo chủ quán.', code: 'LOGO_LOI_MAY_CHU' };
+}
+
+/** Nhận tệp logo; lỗi nhận (quá 500 KB / sai loại) trả { error, code } thay vì "Internal server error" của bộ xử lý lỗi chung. */
+function nhanLogo(req, res, next) {
+  upload.single('logo')(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json(LOI_LOGO_QUA_TO);
+    if (err.code === 'LOGO_SAI_LOAI') return res.status(400).json({ success: false, error: err.message, code: 'LOGO_SAI_LOAI' });
+    next(err);
+  });
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings - Lấy tất cả settings
@@ -160,6 +181,13 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
       }
     }
 
+    // GIOI-THIEU-1 (A1): giới thiệu bạn bè — CHỈ chủ quán đổi (chat bàn 46 Q3); bật cần hai mẫu đang bật, trần 1–999. Từ chối TRƯỚC khi ghi gì.
+    if (Object.keys(settings).some((key) => key.startsWith('gioi_thieu_'))) {
+      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt giới thiệu bạn bè', code: 'CHI_CHU_QUAN' });
+      const loiGT = await gioiThieu.kiemCaiDat(settings);
+      if (loiGT) return res.status(400).json({ success: false, error: loiGT, code: 'CAI_DAT_KHONG_HOP_LE' });
+    }
+
     // HD-1: mục bắt buộc của hoá đơn (tên quán, số bill, tổng, thanh toán) không ẩn được; số tờ chỉ 1 hoặc 2 — từ chối TRƯỚC khi ghi gì
     const anBatBuoc = KHONG_AN_DUOC.filter((k) => ['true', '1'].includes(String(settings['invoice_an_' + k])));
     if (anBatBuoc.length) {
@@ -242,7 +270,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
 // POST /api/pos/settings/logo - Upload logo cửa hàng
 // Lưu dạng base64 trong database
 // ═══════════════════════════════════════════════════════════════════════════
-router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
+router.post('/logo', authenticate, nhanLogo, async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {
@@ -252,6 +280,8 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'Không có file được upload' });
     }
+
+    if (req.file.size > LOGO_TOI_DA_BYTE) return res.status(413).json(LOI_LOGO_QUA_TO);
 
     // Chuyển sang base64
     const base64 = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
@@ -266,15 +296,14 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
         updated_at = excluded.updated_at
     `, [base64, timestamp]);
 
-    // Verify: đọc lại từ DB để chắc chắn đã lưu thành công
-    const verify = await queryOne("SELECT value FROM pos_settings WHERE key = 'store_logo'");
-    const savedOk = verify && verify.value && verify.value.length > 100;
-
-    if (!savedOk) {
-      console.error('Logo save verification FAILED - value not in DB after write');
-      return res.status(500).json({ 
-        success: false, 
-        error: 'Logo upload thất bại - không lưu được vào database. Vui lòng thử lại.' 
+    // Kiểm đã lưu: chỉ hỏi ĐỘ DÀI (không đọc lại cả dòng base64 qua mạng tới Turso — LOGO-TAI-1)
+    const daLuu = await queryOne("SELECT length(value) AS n FROM pos_settings WHERE key = 'store_logo'");
+    if (!daLuu || Number(daLuu.n) !== base64.length) {
+      console.error('Logo save verification FAILED - độ dài trong DB không khớp sau khi ghi');
+      return res.status(500).json({
+        success: false,
+        error: 'Logo upload thất bại - không lưu được vào database. Vui lòng thử lại.',
+        code: 'LOGO_KHONG_LUU'
       });
     }
 
@@ -283,13 +312,12 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
       message: 'Đã upload logo thành công',
       data: {
         size: req.file.size,
-        mimetype: req.file.mimetype,
-        logo: verify.value  // Trả base64 về để client verify + cache
+        mimetype: req.file.mimetype
       }
     });
   } catch (err) {
     console.error('Upload logo error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json(loiMayChuLogo(err));
   }
 });
 
@@ -312,7 +340,7 @@ router.delete('/logo', authenticate, async (req, res) => {
     res.json({ success: true, message: 'Đã xóa logo' });
   } catch (err) {
     console.error('Delete logo error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json(loiMayChuLogo(err));
   }
 });
 

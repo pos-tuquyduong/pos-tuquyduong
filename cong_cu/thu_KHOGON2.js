@@ -409,11 +409,13 @@ async function main() {
   const kd = path.join(CLIENT, 'pages', 'Kho');
   const pcx = doc(path.join(kd, 'PhaChe.jsx'));
   k('A1b lọc nhóm: chỉ nhóm có món, 1 nhóm thì không hiện hàng nút', /nhomCo\.length > 1 &&/.test(pcx) && /nhom_id/.test(pcx));
-  k('A1c tick sẵn món dưới định mức, số = can_lam (theo nồi: làm tròn LÊN)', /Math\.ceil\(m\.can_lam \/ m\.me_ra\)/.test(pcx) && /m\.can_lam > 0 && m\.co_cong_thuc/.test(pcx));
-  k('A2k mỗi dòng "Có … · tối đa …", nút − / + quanh ô số', /tối đa/.test(pcx) && /Có \{/.test(pcx) && /aria-label="Bớt"/.test(pcx) && /aria-label="Thêm"/.test(pcx));
-  k('A3g dòng đỏ "Vượt — kho chỉ đủ" + chân "Thiếu: … (cần x, có y)" + nút "Xem phiếu & in" khoá khi thiếu / vượt',
-    /Vượt — kho chỉ đủ/.test(pcx) && /Thiếu: /.test(pcx) && /cần \$?\{/.test(pcx) && /Xem phiếu &amp; in|Xem phiếu & in/.test(pcx) && /disabled=\{[^}]*thieu\.length/.test(pcx));
-  k('A4l món nồi: nhập theo NỒI, gửi so_phan = nồi × me_ra; dòng "1 nồi = … → ra n …"', /m\.me_ra \? n \* m\.me_ra : n/.test(pcx) && /1 nồi = /.test(pcx) && /→ ra \{m\.me_ra\}/.test(pcx));
+  // PHA-CHE-GON-1 (chủ quán duyệt 04.12): bỏ ô tick, thẻ món mới; phần tính chuyển sang phaCheGon.js — bốn ca dưới đổi theo; hành vi khoá ở thu_PHACHEGON1.js
+  const pcg = doc(path.join(kd, 'phaCheGon.js'));
+  k('A1c tự điền số = can_lam khi mở màn (theo nồi: làm tròn LÊN), món chưa công thức không điền', /Math\.ceil\(m\.can_lam \/ m\.me_ra\)/.test(pcg) && /m\.can_lam > 0 && m\.co_cong_thuc/.test(pcg) && /setChon\(tuDien\(r\.mon\)\)/.test(pcx));
+  k('A2k mỗi thẻ "Đang có … / Mức cần giữ …" + "tối đa", nút − / + quanh ô số', /Kho đủ làm tối đa/.test(pcx) && /Đang có \{/.test(pcx) && /aria-label="Bớt"/.test(pcx) && /aria-label="Thêm"/.test(pcx));
+  k('A3g dòng đỏ "Thiếu … — kho chỉ đủ làm" + chân "Thiếu: … (cần x, có y)" + nút "Xem phiếu & in" khoá khi thiếu / vượt',
+    /— kho chỉ đủ làm/.test(pcx) && /Thiếu: /.test(pcx) && /cần \$?\{/.test(pcx) && /Xem phiếu &amp; in|Xem phiếu & in/.test(pcx) && /const khoa = [^;]*thieu\.length > 0/.test(pcx) && /disabled=\{khoa\}/.test(pcx));
+  k('A4l món nồi: nhập theo NỒI, gửi so_phan = nồi × me_ra; tiêu đề hộp "… nồi = … phần (1 nồi ra n phần …)"', /m\.me_ra \? n \* m\.me_ra : n/.test(pcg) && /1 nồi ra \$\{m\.me_ra\} phần/.test(pcg) && /bangNhan\(monHop/.test(pcx));
   k('D4 dòng nhắc món pha tại chỗ không cần pha trước', /pha tại chỗ/.test(pcx) && /chỉ cần Nhận hàng/.test(pcx));
   const xp = doc(path.join(kd, 'XemPhieu.jsx'));
   k('A5b phiếu in: dòng nồi (so_noi, 1 nồi = …) + chỗ ký Người pha / Quản lý', /so_noi/.test(xp) && /1 nồi = /.test(xp) && /Người pha/.test(xp) && /Quản lý/.test(xp));

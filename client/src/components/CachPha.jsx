@@ -6,8 +6,10 @@ import { BookOpen, X } from 'lucide-react';
 
 const luong = (n) => Number(n).toLocaleString('vi-VN');
 
-/** Hộp: các bước đánh số + lượng nguyên liệu của công thức. Bấm nền / ✕ để đóng (không đóng màn cha bên dưới). */
-export function HopCachPha({ mon, dong }) {
+/** Hộp: các bước đánh số + lượng nguyên liệu của công thức. Bấm nền / ✕ để đóng (không đóng màn cha bên dưới).
+ *  PHA-CHE-GON-1: `bang` (mặc định null — lời gọi cũ không đổi) = { tieuDe, dong: [{ ten, can, co, don_vi, thieu }] } do Kho › Pha chế nhân theo số đang nhập:
+ *  vẽ bảng "cần / kho có" (dòng thiếu đỏ) thay danh sách "cho 1 phần"; món chưa có bước → nói rõ, vẫn giữ bảng. */
+export function HopCachPha({ mon, dong, bang = null }) {
   const chan = (e) => e.stopPropagation();
   return (
     <div className="modal-overlay" style={{ zIndex: 1300 }} onClick={(e) => { chan(e); dong(); }}>
@@ -17,10 +19,29 @@ export function HopCachPha({ mon, dong }) {
           <button type="button" className="btn btn-outline" aria-label="Đóng" onClick={dong}><X className="ic" size="1em" /></button>
         </div>
         <div className="modal-body">
-          <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {mon.buoc.map((b, i) => <li key={i}>{b}</li>)}
-          </ol>
-          {mon.dong?.length > 0 && (
+          {bang && (
+            <div style={{ marginBottom: 12, fontSize: 14 }}>
+              <div style={{ fontWeight: 600 }}>{bang.tieuDe}</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 4 }}>
+                <thead><tr style={{ textAlign: 'left', color: 'var(--phu)' }}><th>Nguyên liệu</th><th>Cần</th><th>Kho có</th></tr></thead>
+                <tbody>
+                  {bang.dong.map((d, i) => (
+                    <tr key={i} className={d.thieu ? 'kho-am' : ''} style={d.thieu ? { fontWeight: 600 } : undefined}>
+                      <td>{d.ten}</td><td>{luong(d.can)} {d.don_vi}</td><td>{luong(d.co)} {d.don_vi}{d.thieu ? ' — thiếu' : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {mon.buoc.length > 0
+            ? (
+              <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {mon.buoc.map((b, i) => <li key={i}>{b}</li>)}
+              </ol>
+            )
+            : <p style={{ margin: 0, color: 'var(--phu)' }}>Chưa có cách pha — thêm ở Kho › Món &amp; công thức</p>}
+          {!bang && mon.dong?.length > 0 && (
             <div style={{ marginTop: 12, fontSize: 14, color: 'var(--phu)' }}>
               <div style={{ fontWeight: 600 }}>Nguyên liệu cho 1 phần</div>
               <ul style={{ margin: '4px 0 0', paddingLeft: '1.25rem' }}>

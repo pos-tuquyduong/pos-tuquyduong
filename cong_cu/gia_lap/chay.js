@@ -174,7 +174,8 @@ const THU_MUC = LA_CON ? KHO || fs.mkdtempSync(path.join(os.tmpdir(), 'gia_lap_'
 if (LA_CON) process.on('exit', () => { try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ } });
 const sap = (e) => { viet(`Giả lập: SẬP — ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' · ') : e}`); process.exit(2); };
 
-async function main() {
+// TU-THU-1: main(moThu) — moThu = { thuMuc } (cong_cu/tu_thu) → dựng máy + dữ liệu mẫu trên kho TẠM đó rồi TRẢ máy, không chạy kịch bản.
+async function main(moThu) {
   const MAY_CHU = fs.realpathSync(path.resolve(thamSo('--may-chu', path.join(GOC, 'server'))));
   const tim = (ten) => require.resolve(ten, { paths: [MAY_CHU] });
   const datCache = (p, exports) => { require.cache[p] = { id: p, filename: p, loaded: true, exports }; };
@@ -184,7 +185,7 @@ async function main() {
   // B2 · KHO-3a: POS ngắt hẳn SX — không còn SX giả; bán trừ kho POS trong cùng giao dịch đơn (bất biến I7 soát phiếu bán).
 
   // A2 · kho qua ketNoiKho (nơi DUY NHẤT quyết định kết nối — P8), như cong_cu/thu_P20.js.
-  const FILE_KHO = path.join(THU_MUC, 'kho.db');
+  const FILE_KHO = path.join(moThu ? moThu.thuMuc : THU_MUC, 'kho.db');
   datCache(path.join(MAY_CHU, 'ketNoiKho.js'), {
     laMayThu: () => true,
     cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }),
@@ -269,6 +270,7 @@ async function main() {
   await dungMonThu(db);
   await dungDuLieu(ctx);   // B4 — tự khẳng định, sai thì ném lỗi → sập
   await dungMonThu(db);   // món dựng thêm trong dungDuLieu (món không mã SX)
+  if (moThu) return { goc, ctx, db };
 
   const lech = [];
   const daThay = new Set();
@@ -298,5 +300,7 @@ async function main() {
   process.exit(0);
 }
 
-if (LA_CON) main().catch(sap);
+// TU-THU-1: được require (cong_cu/tu_thu) → phép A1 ở đầu file ĐÃ chạy; chỉ trao main, không tự chạy gì.
+if (require.main !== module) module.exports = { main };
+else if (LA_CON) main().catch(sap);
 else cha().catch(sap);
