@@ -121,6 +121,9 @@ async function giaoDien() {
   k('D20 Orders.jsx NỐI các phần của màn: khung bước trong chi tiết (<KhungBuoc d={selectedOrder} />) · nút Nhận / → Xong / Mở ở Bán hàng ở chân chi tiết (hanhDong(selectedOrder)) · xin đơn chờ cũ CHỈ khi khoảng có hôm nay · báo lỗi tải ngầm (setLoiTai + loiTai={loiTai}) · bỏ dải khi tải lại được',
     /<KhungBuoc d=\{selectedOrder\} \/>/.test(ordSrc) && /hanhDong\(selectedOrder\)\.map\(/.test(ordSrc) && /if \(dateFrom <= today && today <= dateTo\) params\.cho_cu = 1;/.test(ordSrc)
     && /loiTai=\{loiTai\}/.test(ordSrc) && /setLoiTai\(\{ luc:/.test(ordSrc) && /setLoiTai\(null\)/.test(ordSrc));
+  k('D21 Orders.jsx NỐI dây của màn cha (soát lần 2: bài xanh trọn dù gỡ từng dây): chi tiết giữ nguon / bước / giao của dòng ({ ...order, ...data }) · tải lại mỗi 15 giây · limit 500 (dòng tổng đủ đơn) · tải lại sau Nhận / Xong · lấy tóm tắt trạm in (chữ "Nhận + In") · ghi giờ lần tải ổn',
+    /setSelectedOrder\(\{ \.\.\.order, \.\.\.data \}\)/.test(ordSrc) && /setInterval\(\(\) => loadOrders\(true\), 15000\)/.test(ordSrc) && /params\.limit = 500;/.test(ordSrc)
+    && /finally \{ setDangBam\(null\); loadOrders\(true\); \}/.test(ordSrc) && /inTramApi\.tomTat\(\)\.then\(setTt\)/.test(ordSrc) && /gioTaiOk\.current = hienGio\(/.test(ordSrc));
   k('D16 Orders.jsx: Nhận / Xong đi ĐÚNG route cũ /kh/don-app/:id/(dang-lam|xong); "Mở ở Bán hàng" chỉ chuyển sang "/" (không gọi ghi); lọc đọc ?loc=; xin đơn chờ từ hôm trước (cho_cu)',
     /\/kh\/don-app\/\$\{o\.app_id\}\/\$\{buoc\}/.test(ordSrc) && /nhan=\{\(o\) => doiBuoc\(o, 'dang-lam'\)\}/.test(ordSrc) && /xong=\{\(o\) => doiBuoc\(o, 'xong'\)\}/.test(ordSrc) && /moBanHang=\{\(\) => navigate\('\/'\)\}/.test(ordSrc) && /searchParams\.get\('loc'\)/.test(ordSrc) && /params\.cho_cu = 1/.test(ordSrc));
 }

@@ -97,6 +97,13 @@ DOT_BIEN = [
   ('VS-orders-cho-cu-luon-gui', [(OR, "if (dateFrom <= today && today <= dateTo) params.cho_cu = 1;", "params.cho_cu = 1;", 1)], r'✗ D20 '),
   ('BV-orders-bo-bao-loi-tai', [(OR, "setLoiTai({ luc: gioTaiOk.current || '—' });", "", 1)], r'✗ D20 '),
   ('VS-orders-loi-tai-khong-xoa', [(OR, "      setLoiTai(null);\n", "", 1)], r'✗ D20 '),
+  # ── vòng sửa 2 (soát lần 2): từng dây nối của Orders.jsx ──
+  ('VS-orders-chi-tiet-mat-nguon', [(OR, "setSelectedOrder({ ...order, ...data });", "setSelectedOrder(data);", 1)], r'✗ D21 '),
+  ('BV-orders-bo-nhip-15-giay', [(OR, "setInterval(() => loadOrders(true), 15000)", "setInterval(() => {}, 15000)", 1)], r'✗ D21 '),
+  ('BV-orders-bo-limit-500', [(OR, "params.limit = 500;", "", 1)], r'✗ D21 '),
+  ('BV-orders-bo-tai-lai-sau-nhan', [(OR, "finally { setDangBam(null); loadOrders(true); }", "finally { setDangBam(null); }", 1)], r'✗ D21 '),
+  ('BV-orders-bo-tom-tat-tram-in', [(OR, "inTramApi.tomTat().then(setTt)", "Promise.resolve(null).then(setTt)", 1)], r'✗ D21 '),
+  ('BV-orders-bo-gio-tai-ok', [(OR, "gioTaiOk.current = hienGio(", "void hienGio(", 1)], r'✗ D21 '),
 ]
 
 
