@@ -1,6 +1,6 @@
 # KHO-CHAM-1 — bằng chứng đỏ
 
-Chạy bằng script nháp: bản sao THẬT (server/, cong_cu/, client/src/; node_modules nối) của HEAD 7e66d53d; bản GỐC = bản sao đó đè 3 file
+Chạy bằng script nháp: bản sao THẬT (server/, cong_cu/, client/src/; node_modules nối) của HEAD aa3c379b; bản GỐC = bản sao đó đè 3 file
 server/database.js, server/routes/products.js, server/kho/duong.js bằng bản lưu trước khi vá (của 50d804e). Bài thử là bản HEAD.
 
 ## cong_cu/thu_KHOCHAM1.js trên code GỐC — thoát 1
@@ -36,38 +36,38 @@ server/database.js, server/routes/products.js, server/kho/duong.js bằng bản 
   ✗ T14 PUT /products/thong-tin, câu ghi treo → 503 KHO_MAT_KET_NOI lời GHI, gửi 1 lần  — TREO
   ✗ C1 yêu cầu 2,1 s có câu ảnh 200 KB rồi câu nhỏ → MỘT dòng [CHAM] "… · trả lời lớn nhất <n> B", n = cỡ câu LỚN (≥ 270.000, < 300.000)  — []
   ✗ C1 dòng [CHAM] không có SQL / dữ liệu  — []
-KHO-CHAM-1: 2 đạt · 31 hỏng · tổng 33 ca
+KHO-CHAM-1: 4 đạt · 31 hỏng · tổng 35 ca
 ```
 
-## cong_cu/thu_KHOCHAM1.js trên code ĐÃ VÁ (HEAD 7e66d53d) — thoát 0
+## cong_cu/thu_KHOCHAM1.js trên code ĐÃ VÁ (HEAD aa3c379b) — thoát 0
 ```
-KHO-CHAM-1: 33 đạt · 0 hỏng · tổng 33 ca
+KHO-CHAM-1: 35 đạt · 0 hỏng · tổng 35 ca
 ```
 
 ## cong_cu/thu_KETNOI1.js trên code GỐC — thoát 1
 ```
-  ✗ F1 yêu cầu 2,15 giây (ngay TRÊN ngưỡng) → MỘT dòng [CHAM] đúng dạng; kho 1 câu; ngoài ≥ 60 ms  — ["[CHAM] GET /api/pos/thu-cham/:x/qr/:x · 2216 ms · kho 1 câu / 0 ms · ngoài 63 ms · đang chờ 0 câu"]
-  ✗ F1 dòng [CHAM] KHÔNG có SĐT / tham số / số / mã QR trong đường dẫn  — [CHAM] GET /api/pos/thu-cham/:x/qr/:x · 2216 ms · kho 1 câu / 0 ms · ngoài 63 ms · đang chờ 0 câu
+  ✗ F1 yêu cầu 2,15 giây (ngay TRÊN ngưỡng) → MỘT dòng [CHAM] đúng dạng; kho 1 câu; ngoài ≥ 60 ms  — ["[CHAM] GET /api/pos/thu-cham/:x/qr/:x · 2213 ms · kho 1 câu / 0 ms · ngoài 62 ms · đang chờ 0 câu"]
+  ✗ F1 dòng [CHAM] KHÔNG có SĐT / tham số / số / mã QR trong đường dẫn  — [CHAM] GET /api/pos/thu-cham/:x/qr/:x · 2213 ms · kho 1 câu / 0 ms · ngoài 62 ms · đang chờ 0 câu
 KET-NOI-1: 100 đạt · 2 hỏng · tổng 102 ca
 ```
 
-## cong_cu/thu_KETNOI1.js trên code ĐÃ VÁ (HEAD 7e66d53d) — thoát 0
+## cong_cu/thu_KETNOI1.js trên code ĐÃ VÁ (HEAD aa3c379b) — thoát 0
 ```
 KET-NOI-1: 102 đạt · 0 hỏng · tổng 102 ca
 ```
 
 ## cong_cu/thu_DOISOATNHANH.js trên code GỐC — thoát 1
 ```
-  ✗ A2 câu kho không trả lời, khách bỏ ở 2,2 s → MỘT dòng [CHAM] "… kho 0 câu / 0 ms · ngoài 0 ms · đang chờ 1 câu"  — ["[CHAM] GET /api/thu/treo · 2200 ms · kho 0 câu / 0 ms · ngoài 0 ms · đang chờ 1 câu"]
-  ✗ A2 câu kho ném lỗi rồi yêu cầu chậm 2,15 s → "kho 1 câu … · đang chờ 0 câu" (đếm đúng cả khi câu ném lỗi)  — ["[CHAM] GET /api/thu/loi · 2162 ms · kho 1 câu / 0 ms · ngoài 0 ms · đang chờ 0 câu"]
+  ✗ A2 câu kho không trả lời, khách bỏ ở 2,2 s → MỘT dòng [CHAM] "… kho 0 câu / 0 ms · ngoài 0 ms · đang chờ 1 câu"  — ["[CHAM] GET /api/thu/treo · 2199 ms · kho 0 câu / 0 ms · ngoài 0 ms · đang chờ 1 câu"]
+  ✗ A2 câu kho ném lỗi rồi yêu cầu chậm 2,15 s → "kho 1 câu … · đang chờ 0 câu" (đếm đúng cả khi câu ném lỗi)  — ["[CHAM] GET /api/thu/loi · 2153 ms · kho 1 câu / 0 ms · ngoài 0 ms · đang chờ 0 câu"]
 DOISOAT-NHANH: 37 đạt · 2 hỏng
 ```
 
-## cong_cu/thu_DOISOATNHANH.js trên code ĐÃ VÁ (HEAD 7e66d53d) — thoát 0
+## cong_cu/thu_DOISOATNHANH.js trên code ĐÃ VÁ (HEAD aa3c379b) — thoát 0
 ```
 DOISOAT-NHANH: 39 đạt · 0 hỏng
 ```
 
-SỐ CA cong_cu/thu_KHOCHAM1.js: 33
+SỐ CA cong_cu/thu_KHOCHAM1.js: 35
 SỐ CA cong_cu/thu_KETNOI1.js: 102
 SỐ CA cong_cu/thu_DOISOATNHANH.js: 39
