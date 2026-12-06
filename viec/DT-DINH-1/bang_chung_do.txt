@@ -30,4 +30,4 @@ Vòng 3 (soát lần 3 — vòng cuối): lỗi NẶNG ở cổng = chromium.lau
   bản mới in CHƯA KIỂM, thoát 0) → bọc như thu_KHODONVI1:434-436 + đối chứng K7 trong dot_bien.py; thêm A2e (z-index phải là số nguyên) + A2f (không thanh khác dính top:0);
   A1i bớt đỏ oan (`*::before{box-sizing}` reset phổ biến và `body::after` khác phần tử giả không đếm) nhưng đếm `body.class:before`; sửa chú thích đầu file (K1); +7 đột biến/đối chứng.
 
-SỐ CA thu_DTDINH1.js: 25
+SỐ CA cong_cu/thu_DTDINH1.js: 25
