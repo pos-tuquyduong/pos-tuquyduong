@@ -93,7 +93,7 @@ async function giaoDien() {
   const hTai = ve(U.DanhSachDon, pr({ orders: [], loading: true }));
   k('D9 đang tải → "Đang tải…", không dòng; hết đơn → "Không có đơn nào"', /Đang tải/.test(hTai) && dem(hTai, /class="dg-dong/g) === 0 && /Không có đơn nào/.test(ve(U.DanhSachDon, pr({ orders: [] }))));
   const hGiao = ve(U.KhungBuoc, { d: DS[6] });
-  k('D10 chi tiết đơn GIAO: 6 bước có giờ từng bước (10:02 · 10:10 · 10:15 · 10:20), bước "Đang giao" đang tới (.nay), khung 🛵 Theo dõi giao có tên · biển số · SĐT và liên kết gọi tel:', dem(hGiao, /dg-xbuoc/g) === 6 && ['10:02', '10:10', '10:15', '10:20'].every((g) => hGiao.includes(g)) && /dg-xbuoc nay">● Đang giao/.test(hGiao)
+  k('D10 chi tiết đơn GIAO: 6 bước, giờ ĐÚNG bước (Đang pha 10:02 · Tìm tài xế 10:10 · Có tài xế 10:15 · Đang giao 10:20), bước "Đang giao" đang tới (.nay), khung 🛵 Theo dõi giao có tên · biển số · SĐT và liên kết gọi tel:', dem(hGiao, /dg-xbuoc/g) === 6 && /Đang pha<small> · 10:02/.test(hGiao) && /Tìm tài xế<small> · 10:10/.test(hGiao) && /Có tài xế<small> · 10:15/.test(hGiao) && /Đang giao<small> · 10:20/.test(hGiao) && /dg-xbuoc nay">● Đang giao/.test(hGiao)
     && hGiao.includes('Theo dõi giao') && hGiao.includes('Tài Xế Thử') && hGiao.includes('29A-123.45') && hGiao.includes('href="tel:0905555555"'), hGiao.slice(0, 200));
   const hChoXe = ve(U.KhungBuoc, { d: DS[4] });
   k('D11 đơn App giao chờ quán nhận: khung Theo dõi giao hiện "Chưa gọi xe", KHÔNG liên kết tel:', hChoXe.includes('Chưa gọi xe') && !hChoXe.includes('tel:'));
@@ -106,7 +106,7 @@ async function giaoDien() {
   k('D15 ThanhDonApp.jsx giữ "Máy ở quán" + "Thử chuông" (keuViec don_app thu) + báo vao_vi của màn Đơn App cũ', /Máy ở quán/.test(tdApp) && /Thử chuông/.test(tdApp) && /keuViec\('don_app', \{ thu: true \}\)/.test(tdApp) && /'vao_vi'/.test(tdApp));
   const ordSrc = doc('pages', 'Orders.jsx');
   k('D16 Orders.jsx: Nhận / Xong đi ĐÚNG route cũ /kh/don-app/:id/(dang-lam|xong); "Mở ở Bán hàng" chỉ chuyển sang "/" (không gọi ghi); lọc đọc ?loc=; xin đơn chờ từ hôm trước (cho_cu)',
-    /\/kh\/don-app\/\$\{o\.app_id\}\/\$\{buoc\}/.test(ordSrc) && /moBanHang=\{\(\) => navigate\('\/'\)\}/.test(ordSrc) && /searchParams\.get\('loc'\)/.test(ordSrc) && /params\.cho_cu = 1/.test(ordSrc));
+    /\/kh\/don-app\/\$\{o\.app_id\}\/\$\{buoc\}/.test(ordSrc) && /nhan=\{\(o\) => doiBuoc\(o, 'dang-lam'\)\}/.test(ordSrc) && /xong=\{\(o\) => doiBuoc\(o, 'xong'\)\}/.test(ordSrc) && /moBanHang=\{\(\) => navigate\('\/'\)\}/.test(ordSrc) && /searchParams\.get\('loc'\)/.test(ordSrc) && /params\.cho_cu = 1/.test(ordSrc));
 }
 
 async function main() {
