@@ -426,3 +426,70 @@ Tên đột biến thêm ở vòng 3 (tổng 50): VS-GHI-CHI-POST, VS-DOC-HAN-CA
   liên quan LOGO-TAI-1 (logo lưu ở Cài đặt) — đề xuất cắt / bỏ ô quá dài như trang nội dung App (`chiaPhan`).
 - (từ người soát) tiêu đề `baoLoiTu` "Chưa nạp tiền được" đi kèm thân "chưa biết đã ghi chưa" → đưa vào CHONG-TRUNG-1.
 - (từ người soát) route ghi có câu đọc SAU câu ghi, ngoài giao dịch: đọc quá hạn trả "thử lại" dù đã ghi — chưa rà hết route.
+
+## Soát độc lập /ra-soat — lần 4 (06.12.2026, agent general-purpose, sau vòng sửa 3)
+KHÔNG ĐẠT — chỉ còn lỗi NHẸ (không tiền / ví / điểm / bảo mật / ngoài Phạm vi) → theo LUAT §6.5 làm vòng sửa 4, không hỏi chủ quán.
+- Ba lỗi lần 3 đã sửa đúng (đọc code + chạy): QG3/QG4 + VS-GHI-CHI-THEO-THAN / VS-GHI-CHI-POST BẮT ở QG3; K8a/K8b theo route thật, VS-DOC-HAN-CA-YEU-CAU /
+  VS-TX-HAN-CA-GIAO-DICH BẮT; câu kế hoạch K7–K8 và chú thích `api.js:87` đã sửa. HEAD 70/0; 8 đột biến người soát chạy lại 8/8 BẮT; `--liet-ke` 50 tên;
+  P1 ĐẠT (build vào nháp, `diff -rq` trùng `client/dist`).
+- LỖI 1 — `kiem_tra_truoc_khi_giao.js` (khối `chayBaiThat`) — K4/K6 — NHẸ: `cong_cu/thu_HANCHO1.js` chưa chạy trong `npm test` (A5 "khoá vĩnh viễn"); xoá
+  `database.js:1643` thì `npm test` vẫn xanh. Sửa: thêm `chayBaiThat('cong_cu/thu_HANCHO1.js')`.
+- LỖI 2 — `ke_hoach.md:231` (K9) và `:161` (6a) — K1 — NHẸ: tên hàm `bocHan` không có trong code (thật là `taoKetNoi` + lối `db` / `coHan`).
+- NGHI NGỜ: sao lưu đêm có thể hỏng trên production nếu logo base64 trong `pos_settings` > 32.767 ký tự (Phát hiện vòng 3 — người soát xác nhận lỗi xlsx);
+  route ghi có câu đọc sau ghi ngoài giao dịch; tiêu đề `baoLoiTu` (→ CHONG-TRUNG-1).
+- NGHIỆM THU người soát: A1, A2, A3, A7 CÓ; A5 có nhưng chưa khoá vĩnh viễn (lỗi 1); A6 ca thử ĐỦ (K5, K8a/K8b, K3/S6, đối soát), cổng chưa ghi.
+- BÀI HỌC người soát: KHOÁ — bài `cong_cu/thu_<MÃ>.js` mới phải có dòng `chayBaiThat` hoặc phiếu ghi lý do; NGUYÊN TẮC (K4) — "có bài thử + đột biến"
+  chưa phải "khoá vĩnh viễn": hỏi "sau khi gộp, ai chạy bài này?"; NGUYÊN TẮC (K1) — tên hàm trong câu khuôn lỗi đề xuất phải grep trên HEAD.
+
+## Vòng sửa 4 (LUAT §6.5 — chat soát thay)
+| Lỗi soát lần 4 | Xử lý | Bằng chứng |
+|---|---|---|
+| 1 bài thử chưa trong `npm test` | `kiem_tra_truoc_khi_giao.js`: THÊM `chayBaiThat('cong_cu/thu_HANCHO1.js')` sau dòng DOISOAT-NHANH (lần đầu mình bật cờ canh ngưỡng → `thu_gia_lap` C3f đỏ: chỉ bộ khung được bật — bỏ cờ, dùng mặc định 120 s; bài chạy 38,3–38,6 s). Bài thử thêm dọn thư mục tạm khi thoát (trước đó để lại `thu_hc1_*` mỗi lần chạy) | `npm test -- --day-du`: `✓ bài chạy thật cong_cu/thu_HANCHO1.js xanh (38.5 s)` · **PASS 181 · FAIL 0 · CẢNH BÁO 1** (cảnh báo packages.js:196 có từ trước); đột biến hành vi do bài này bắt (50/50, `dot_bien.py`) nay đỏ cả `npm test` |
+| 2 tên `bocHan` | `ke_hoach.md` mục 11 (K9): "máy chủ: `taoKetNoi` + lối `db` qua `coHan`; quầy: `goiFetch`; phép C2 + bài thử trong `npm test`"; mục 6a thêm ghi chú tên thật | grep `bocHan` chỉ còn ở phương án lúc lập kế hoạch (mục 3, 6a) kèm ghi chú |
+
+Bằng chứng sau vòng 4: gốc 15 đạt · 42 hỏng, HEAD 70 · 0, SỐ CA 70 (bài ở commit ed014bc3 — chỉ thêm dọn thư mục tạm).
+**Lỗi thất thường gặp khi chạy cả bộ (chưa tìm ra nguyên nhân — CHƯA KIỂM):** hai lượt `npm test -- --day-du` liền nhau đỏ ở `thu_gia_lap` A2 "data/ không đổi"
+(`data/pos_thu.db` đổi mốc giờ trong 75 s bài chạy); `thu_gia_lap` chạy riêng xanh; `thu_HANCHO1.js` chạy riêng không đổi tệp (stub `ketNoiKho` trỏ kho tạm). Lượt thứ ba
+chạy kèm script canh `/proc/*/fd` (nháp `canh_db.js`): chỉ `server/index.js` của một bài khác mở tệp lúc 14:10 (đầu lượt), không gì trong cửa sổ `thu_gia_lap` → XANH
+181/0. Nghi: tiến trình sót của bài khác ghi trễ, rơi vào cửa sổ vì cả lượt dài thêm ~38 s — chưa chứng minh. Ghi Phát hiện, không nới phép (K8).
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+Bước 1: mốc `PHIEU: HAN-CHO-1` đầu tiên 2c017892; nhánh đã ghép main nhiều lần (PR khác soát riêng) → thay đổi của việc này `git diff 5a632540 HEAD -- . ':!client/dist'`
+(18 file). Bước 2: một subagent general-purpose độc lập, lời nhắc tiếng Anh nguyên văn + "Tiền lệ của kho này". Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 3 không cần chạy).
+
+Báo cáo (nguyên văn):
+
+# Soát bảo mật `viec/HAN-CHO-1` (5a632540..HEAD, trừ client/dist)
+
+**Kết luận: Mình không tìm thấy lỗ hổng bảo mật nào do việc này đưa vào.**
+
+## Những gì đã đọc
+- **`server/database.js`**:
+  - `ketNoi` là client gốc, chỉ được gọi qua lối có hạn chờ `db` (`coHan`, `bocGiaoDich`). `fetchKho` dùng AbortController. Có thêm cờ `dangKhoiDong`.
+  - Thêm lời `LOI_KHO.cham` và mã `KHO_QUA_HAN`. `traLoiKho` và `mocLoiKho` trả 503 kèm `err.message`. Lời này chỉ là một trong các câu cố định của `LOI_KHO` (`traLoiKho` so đúng `err.message === LOI_KHO.cham`; `mocLoiKho` chỉ đổi khi `CAU_LOI_KHO.includes(than.error)`), nên không lộ lỗi nội bộ.
+  - Không có câu SQL mới, không ghép chuỗi SQL. `sanitizeArgs` và tham số vẫn như cũ.
+  - Không có log mới chứa bí mật, token hay thông tin khách. Dòng `baoRot` / `[CHAM]` vẫn theo khuôn cũ.
+  - Câu ghi hoặc giao dịch quá hạn được coi như mất mạng: không gửi lại, trả "chưa biết đã ghi chưa". Như vậy máy chủ không tự gửi lại câu ghi tiền, tức không mở thêm đường ghi tiền hai lần.
+- **`client/src/utils/api.js`**:
+  - `goiFetch` nay có hạn chờ, và có thêm lối `fetchCoHan`.
+  - Lời gọi GHI quá hạn trả `QUA_HAN` và không gửi lại, vì `guiLai` vẫn chỉ áp cho GET và các lời gọi có mã lượt bấm (`co_ma`).
+  - Token vẫn chỉ đi trong header `Authorization`, như trước.
+  - Chỉ đổi hạn chờ; không đổi route, quyền hay số tiền gửi lên.
+- **Các màn** (CapHang, DoiQua, InvoicePrint, ThuLai, Customers, InvoiceSettings, Orders, Settings, Kho/XemPhieu, BanHang/tinh.js):
+  - Chỉ thay `fetch` trần bằng `fetchCoHan` và thêm thành phần `ThuLai`.
+  - `ThuLai` hiện lời lỗi qua JSX (React tự thoát ký tự), không dùng `dangerouslySetInnerHTML`.
+  - Ảnh trong XemPhieu vẫn dựng `data:` URL như code cũ; HAN-CHO-1 chỉ thêm nút Thử lại.
+- **Không đụng:** phân quyền (`checkPermission`, JWT), `/api/kh`, cách tính tiền, webhook, mã ngắn hay PIN.
+
+**Đã bỏ qua:** `cong_cu/thu_HANCHO1.js`, `kiem_tra_truoc_khi_giao.js` và `viec/HAN-CHO-1/*` là bài thử, bộ kiểm và hồ sơ, nằm ngoài phạm vi soát theo luật loại trừ.
+
+**Chưa kiểm:** chỉ đọc mã, không chạy gì. `client/dist` (bản dựng) cũng chưa đối chiếu với `src`.
+
+SOÁT BẢO MẬT: ĐẠT
+
+### Phát hiện thêm (vòng 4)
+- `thu_gia_lap` A2 "data/ không đổi" đỏ 2/3 lượt `npm test -- --day-du` ngày 06.12 (13:33–13:59), xanh khi chạy riêng và ở lượt có canh — nguồn ghi chưa tìm ra
+  (máy chủ thật `server/index.js` của bài KHUI1 / KHNHANHPOS1 mở `data/pos_thu.db` ở chế độ Replit; nghi tiến trình sót). Đề xuất việc khung: bài thử mở máy chủ thật dùng kho tạm.
+- Máy mây còn ~285 thư mục `/tmp/thu_hc1_*` của các lần chạy trước khi thêm bước dọn (người gác không cho xoá ngoài kho) — mất khi máy được thu hồi.
