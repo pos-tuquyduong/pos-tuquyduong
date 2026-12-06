@@ -31,6 +31,7 @@ async function quaPin(req, res) {
 const choQuay = (ds) => ds.map(({ ma, ...t }) => ({ ...t, ma_the: G.hienMa(ma, true) }));
 /** VIEC-DUYET-1 (Q5-A): mỗi thẻ kèm sổ in (`so_in`) + yêu cầu xin in đang chờ / đã duyệt chờ máy in (`yeu_cau`) — không mã. */
 const kemSoIn = async (ds) => {
+  if (csdl.layNangCapHong()) return ds;   // nâng cấp 067 hỏng (chưa có bảng yêu cầu) → khối gift card vẫn mở như trước, chỉ thiếu sổ in
   const m = await V.choThe(csdl, ds.map((t) => Number(t.id)), getNow());
   return ds.map((t) => ({ ...t, ...(m.get(Number(t.id)) || { so_in: [], yeu_cau: null }) }));
 };
@@ -125,7 +126,7 @@ router.post('/in', authenticate, async (req, res) => {
     const kq = await G.giaoDich(async (tx) => {
       const luc = getNow();
       const r = await G.ghiLanIn(tx, [...new Set(ids)], { orderId, sdt, nguoi: req.user.username, chuQuanPin: coPin }, luc);
-      if (!r.loi && coPin) await V.ghiInThang(tx, r, req.user.username, luc);   // Q6: chủ quán in thẳng cũng là một dòng sổ in
+      if (!r.loi && coPin && !csdl.layNangCapHong()) await V.ghiInThang(tx, r, req.user.username, luc);   // Q6: chủ quán in thẳng cũng là một dòng sổ in
       return r;
     });
     if (kq.loi) return traLoi(res, kq.loi);
