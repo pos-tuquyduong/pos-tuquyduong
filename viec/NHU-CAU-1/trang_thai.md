@@ -246,6 +246,12 @@ Mọi lỗi vòng 2 là bài thử chưa canh code ĐÃ ĐÚNG (không lỗi hà
 8. Chú thích `docCaiDat` (server/utils/nhuCau.js): bỏ "cùng tập menuKhach" — bảng tick thấy MỌI món (kể cả giá 0, tắt bán, nhóm tắt App), chỉ loại topping
    không giá bán riêng.
 
+Bằng chứng vòng sửa 2: `npm test -- --day-du` PASS 179 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 cũ), dist khớp src (không đổi client/src ở vòng này).
+Đột biến: ĐỐI CHỨNG xanh 137 · 0; TỔNG: 92 đột biến · BẮT 92 · SỐNG 0 · HỎNG 0 · LẠC 0. Gốc 84eefd75: thu_NHUCAU1 13 đạt · 88 hỏng; SỐ CA thu_NHUCAU1 137.
+Bảng chỗ vá → đột biến bổ sung: nhật ký thêm → BV-NHAT-KY-THEM; nhật ký ảnh → BV-NHAT-KY-ANH, BV-NHAT-KY-BO-ANH, VS-NHAT-KY-BO-ANH-LUON; menu sống →
+BV-MENU-SONG; kiểm hien → VS-HIEN-BAT-KY, VS-MOI-HIEN-1; lọc topping → BV-LOC-TOPPING, VS-LOC-TOPPING-HET; bỏ món không đổi → VS-BANG-GHI-KHONG-DOI;
+màn xoá → BV-UI-DON-DOI, BV-UI-SUA-MON-SAU-XOA, BV-UI-QUEN-XOA; quên bản nhớ → BV-UI-QUEN-LUU, BV-UI-QUEN-ANH; khoá Lưu → BV-UI-KHOA-LUU-TEN-TRONG; cột ẩn → BV-UI-COT-AN.
+
 CHƯA KIỂM — L6 (khôi phục sao lưu CŨ không có trang nhu cầu): không dựng ca. Đọc code: `server/utils/khoiPhuc.js` chỉ duyệt các trang CÓ trong file — bản cũ
 không có trang "nhu cầu" thì vòng lặp không chạm `pos_nhu_cau`; trang có mà trống thì `:48` bỏ qua (`TRANG_TRONG`, không xoá bảng). Món khôi phục mang mã đã
 xoá → an toàn nhờ A3i / A6b (lọc mã rác). Chủ quán thử tay nếu cần.

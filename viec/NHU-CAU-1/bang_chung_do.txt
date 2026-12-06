@@ -52,9 +52,17 @@ NHU-CAU-1 — bằng chứng ĐỎ trên code GỐC (cây 84eefd75: chưa sửa 
    thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 14 đạt · 81 hỏng
    Trên code của vòng soát 1 (HEAD 047288ae, trước sửa code): thu_NHUCAU1.js 118 đạt · 3 hỏng — ✗ A3i, ✗ A3i2 (HTTP 400 MA_KHONG_HOP_LE), ✗ A3i3 (height: 32px)
 
-== SỐ CA trên code ĐÃ VÁ vòng sửa 1 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75, HEAD 5d35eddc):
+== (đã thay bằng khối VÒNG SỬA 2 dưới) số ca vòng sửa 1, HEAD 5d35eddc: ANHMON1 80 · KH1 157 · KHAPI2 101 · KHSP1 43 · NHUCAU1 121
+
+== VÒNG SỬA 2 — bài đổi (7a2430b2: +16 ca canh code đã đúng) → CHẠY LẠI trên gốc 84eefd75 (cổng A16):
+   python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75
+   thu_ANHMON1.js: thoát 1 · 79 đạt · 1 hỏng · thu_KH1.js: thoát 1 · 156 đạt · 1 hỏng · thu_KHAPI2.js: thoát 1 · 100 đạt · 1 hỏng
+   thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 13 đạt · 88 hỏng
+   16 ca mới canh code ĐÃ ĐÚNG (không đổi hành vi) → giá trị chứng bằng 17 đột biến mới đều BẮT (TỔNG: 92 · BẮT 92 · SỐNG 0).
+
+== SỐ CA trên code ĐÃ VÁ vòng sửa 2 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75):
 SỐ CA cong_cu/thu_ANHMON1.js: 80
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 43
-SỐ CA cong_cu/thu_NHUCAU1.js: 121
+SỐ CA cong_cu/thu_NHUCAU1.js: 137
