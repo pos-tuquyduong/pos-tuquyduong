@@ -239,11 +239,15 @@ async function main() {
 
   // không N+1
   const orders = await lay('date=' + HOM_NAY + '&limit=500');
-  const { ganThongTinDon } = require(path.join(GOC, 'server', 'utils', 'donQuay.js'));
-  soTruyVan = 0; await ganThongTinDon(orders.slice(0, 3).map((o) => ({ id: o.id })));
-  const ba = soTruyVan;
-  soTruyVan = 0; await ganThongTinDon(orders.map((o) => ({ id: o.id })));
-  const nhieu = soTruyVan;
+  let ganThongTinDon = async () => { throw new Error('chưa có server/utils/donQuay.js'); };   // bản gốc chưa có tệp: ca đỏ, bài không sập
+  try { ({ ganThongTinDon } = require(path.join(GOC, 'server', 'utils', 'donQuay.js'))); } catch { /* ca C20 đỏ bên dưới */ }
+  let ba = -1, nhieu = -1;
+  try {
+    soTruyVan = 0; await ganThongTinDon(orders.slice(0, 3).map((o) => ({ id: o.id })));
+    ba = soTruyVan;
+    soTruyVan = 0; await ganThongTinDon(orders.map((o) => ({ id: o.id })));
+    nhieu = soTruyVan;
+  } catch { /* ba / nhieu giữ -1 → C20 đỏ */ }
   k(`C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay ${orders.length} đơn (không N+1)`, ba === 2 && nhieu === 2, `${ba} / ${nhieu}`);
 
   // nhận đơn qua đúng route cũ
