@@ -73,7 +73,7 @@ async function main() {
   k('A1 ngay DƯỚI ngưỡng: 399×300 giữ nguyên cỡ', bang(kt(399, 300), [399, 300]), JSON.stringify(kt(399, 300)));
   k('A1 ảnh nhỏ hơn 400 KHÔNG bị phóng to: 300×200 · 50×50 · 1×1 giữ nguyên', bang(kt(300, 200), [300, 200]) && bang(kt(50, 50), [50, 50]) && bang(kt(1, 1), [1, 1]),
     `${JSON.stringify(kt(300, 200))} ${JSON.stringify(kt(50, 50))} ${JSON.stringify(kt(1, 1))}`);
-  k('A1 ảnh dẹt cực đoan 4000×10 → 400×1 (cạnh ngắn không về 0)', bang(kt(4000, 10), [400, 1]), JSON.stringify(kt(4000, 10)));
+  k('A1 ảnh dẹt cực đoan 4000×10 → 400×1 · 10000×1 → 400×1 (cạnh ngắn không về 0)', bang(kt(4000, 10), [400, 1]) && bang(kt(10000, 1), [400, 1]), `${JSON.stringify(kt(4000, 10))} ${JSON.stringify(kt(10000, 1))}`);
   k('A1 tham số cạnh dài đổi được: (1000,500, 200) → 200×100', (() => { const r = goi('tinhKichThuoc', 1000, 500, 200); return r && r.rong === 200 && r.cao === 100; })());
   {
     const BAC = [0.85, 0.7, 0.55, 0.4];
@@ -168,10 +168,12 @@ async function main() {
   const L = A.logoApi || {};
   const blobAnh = new Blob([Buffer.alloc(100, 1)], { type: 'image/jpeg' });
   const anhThat = { blob: blobAnh, dataUrl: anhGia.dataUrl };   // blob THẬT: logoApi.tai dựng FormData
-  const tai = async (kieu, han) => { F.kieu = kieu; F.goi = []; const t0 = Date.now(); imLang(); try { return { kq: await L.tai(blobAnh, han), ms: Date.now() - t0 }; } catch (e) { return { loi: e, ms: Date.now() - t0 }; } finally { noiLai(); } };
+  const TREO = { code: 'BAI_THU_TREO' };
+  const ganh = (p) => Promise.race([p, doi(1500).then(() => { throw TREO; })]);   // hạn không chạy → bài báo đỏ, không treo
+  const tai = async (kieu, han) => { F.kieu = kieu; F.goi = []; const t0 = Date.now(); imLang(); try { return { kq: await ganh(L.tai(blobAnh, han)), ms: Date.now() - t0 }; } catch (e) { return { loi: e, ms: Date.now() - t0 }; } finally { noiLai(); } };
   const ghepTai = async (kieu, han) => {
     F.kieu = kieu; F.goi = []; const t0 = Date.now(); imLang();
-    try { const r = await T.taiLogo({}, { thuNho: async () => anhThat, gui: (b) => L.tai(b, han) }); return { ...r, ms: Date.now() - t0 }; } catch (e) { return { nem: e.message, ms: Date.now() - t0 }; } finally { noiLai(); }
+    try { const r = await ganh(T.taiLogo({}, { thuNho: async () => anhThat, gui: (b) => L.tai(b, han) })); return { ...r, ms: Date.now() - t0 }; } catch (e) { return { nem: e.message || e.code, ms: Date.now() - t0 }; } finally { noiLai(); }
   };
   k('C0 có logoApi.tai / logoApi.xoa trong utils/api.js', typeof L.tai === 'function' && typeof L.xoa === 'function', Object.keys(L).join(','));
   {
@@ -203,7 +205,7 @@ async function main() {
     k('A2 hạn MẶC ĐỊNH (không truyền đối số) = 20000 ms cho cả tải lên lẫn xoá (2 hẹn giờ)', gt.filter((x) => x === 20000).length === 2, JSON.stringify(gt));
     F.kieu = 'ok'; F.goi = []; imLang(); try { await L.xoa(); } catch { /* */ } noiLai();
     k('A2 xoá logo qua api.js: DELETE /api/pos/settings/logo kèm Bearer', F.goi[0]?.u === '/api/pos/settings/logo' && F.goi[0]?.method === 'DELETE' && F.goi[0]?.headers?.Authorization === 'Bearer tk_thu', JSON.stringify(F.goi[0] && { u: F.goi[0].u, m: F.goi[0].method }));
-    r = await (async () => { F.kieu = 'treo'; imLang(); const t0 = Date.now(); try { await L.xoa(80); return { ms: Date.now() - t0 }; } catch (e) { return { loi: e, ms: Date.now() - t0 }; } finally { noiLai(); } })();
+    r = await (async () => { F.kieu = 'treo'; imLang(); const t0 = Date.now(); try { await ganh(L.xoa(80)); return { ms: Date.now() - t0 }; } catch (e) { return { loi: e, ms: Date.now() - t0 }; } finally { noiLai(); } })();
     k('A2 xoá logo cũng có hạn: máy chủ treo → QUA_HAN trong ≤ hạn', r.loi?.code === 'QUA_HAN' && r.ms < 1000, `${r.loi?.code} · ${r.ms}`);
   }
   globalThis.fetch = fetchThat;
@@ -320,7 +322,7 @@ async function main() {
     k('E2 hiện chữ "Đang tải…" khi đang gửi', /dangTaiLogo\s*\?\s*["']Đang tải…["']/.test(m) || /dangTaiLogo[\s\S]{0,80}Đang tải…/.test(m));
     k('E2 gỡ khoá trong finally (kể cả khi lỗi) — setDangTaiLogo(false) nằm trong khối finally', /finally\s*\{[^}]*setDangTaiLogo\(false\)/.test(m));
     k('E2 lỗi → hộp báo lỗi lời thường có nút "Thử lại" (state loiLogo)', /\[loiLogo,\s*setLoiLogo\]/.test(m) && /loiLogo\s*&&/.test(m) && /Thử lại/.test(m));
-    k('E2 "Thử lại" gửi lại ĐÚNG ảnh đã thu nhỏ (không bắt chọn lại): hộp lỗi giữ ảnh', /loiLogo\.anh/.test(m) || /anh:\s*\w+/.test(m));
+    k('E2 "Thử lại" gửi lại ĐÚNG ảnh đã thu nhỏ (không bắt chọn lại): hộp lỗi giữ ảnh', /taiLogoLen\(\s*loiLogo\.file,\s*loiLogo\.anh\s*\)/.test(m));
     k('A1 màn không còn chặn theo cỡ tệp GỐC 500 KB (ảnh gốc to vẫn thu nhỏ được)', !/file\.size\s*>\s*500\s*\*\s*1024/.test(m));
   }
 
