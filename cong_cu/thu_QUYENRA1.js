@@ -455,7 +455,7 @@ async function thuMan(ap) {
   let veDs = null;
   try { veDs = await dungMan(path.join(SRC, 'pages', 'Kho', 'DanhSachMon.jsx')); } catch (e) { k('V6 dựng được DanhSachMon.jsx', false, e.message.slice(0, 200)); }
   if (veDs) {
-    const dl = { san_pham: [{ id: 1, name: 'Trà', category: 'tea', is_active: 1, price: 10000 }], nhom_mon: [{ ma: 'tea', ten: 'Trà', thu_tu: 1 }, { ma: 'topping', ten: 'Topping', thu_tu: 2, co_dinh: 1 }] };
+    const dl = { san_pham: [{ id: 1, name: 'Trà', category: 'tea', is_active: 1, price: 10000, cong_thuc: [] }], nhom_mon: [{ ma: 'tea', ten: 'Trà', thu_tu: 1 }, { ma: 'topping', ten: 'Topping', thu_tu: 2, co_dinh: 1 }] };
     const tra = (u) => (u === 'GET /kho/mon-chua-san' ? { mon: [], so: 0 } : u === 'GET /products/nhom/xem-truoc' ? { data: [] } : {});
     const ds = async (ds2) => (await veDs({ dl, quanLy: true, onMo: () => {}, onThem: () => {}, tai: () => {} }, { auth: quyenLa('manager', ds2), tra }))();
     const co = await ds(['sua_mon_gia']), khong = await ds([]);
