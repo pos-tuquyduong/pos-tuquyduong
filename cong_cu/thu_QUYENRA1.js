@@ -38,7 +38,7 @@ const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
 const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
 const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
 const doc = (...p) => { try { return fs.readFileSync(path.join(GOC, ...p), 'utf8'); } catch { return ''; } };
-const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
+const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, `${e.message} @ ${String(e.stack).split('\n')[1] || ''}`.trim()); } };
 
 // ── Danh sách CHỐT (chủ quán duyệt 06.12) — viết tay, KHÔNG đọc từ danhSachQuyen.js (đọc từ đó thì bỏ một quyền vẫn xanh) ──
 const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuyến mãi', 'Món & giá', 'Kho', 'App khách hàng', 'Báo cáo & sao lưu', 'Nhân viên & cài đặt'];
@@ -415,11 +415,14 @@ async function thuMan(ap) {
 
     // Sao lưu (L3)
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ tables: [{ name: 'pos_users', label: 'Nhân viên', count: 2 }], totalRows: 2 }) });
-    const sl = async (vai, ds) => chuCua((await veSt({}, { auth: quyenLa(vai, ds), sp: new URLSearchParams('the=backup') }))());
-    const slChu = await sl('owner', []), slQl = await sl('manager', ['export_data']);
-    k('V2a Sao lưu — chủ quán: thấy "Tải tất cả", nút tải từng bảng, "Chọn file .xlsx để khôi phục"', /Tải tất cả/.test(slChu) && /xlsx/.test(slChu) && /Chọn file \.xlsx để khôi phục/.test(slChu), slChu.slice(0, 200));
+    const sl = async (vai, ds) => (await veSt({}, { auth: quyenLa(vai, ds), sp: new URLSearchParams('the=backup') }))();
+    // đếm NÚT / nhãn tải và cột "Tải về" — không dò chữ (phần "Hướng dẫn" có nhắc chữ "Tải tất cả")
+    const nutSl = (cay) => [nutCo(cay, 'Tải tất cả').length, nutCo(cay, 'Chọn file .xlsx để khôi phục').length, duyet(cay, (e) => e.type === 'th' && chuCua(e) === 'Tải về').length];
+    const cSlChu = await sl('owner', []), cSlQl = await sl('manager', ['export_data']);
+    const slChu = chuCua(cSlChu), slQl = chuCua(cSlQl);
+    k('V2a Sao lưu — chủ quán: nút "Tải tất cả", cột "Tải về", nhãn "Chọn file .xlsx để khôi phục"', bang(nutSl(cSlChu), [1, 1, 1]), js(nutSl(cSlChu)));
     k('V2b Sao lưu — quản lý có export_data: KHÔNG nút tải / khôi phục (máy chủ chỉ chủ quán), thấy "Chỉ chủ quán tải / khôi phục được" + số dòng (K5)',
-      !/Tải tất cả|Chọn file \.xlsx để khôi phục|Tải về/.test(slQl) && /Chỉ chủ quán tải \/ khôi phục được/.test(slQl) && /Nhân viên/.test(slQl), slQl.slice(0, 200));
+      bang(nutSl(cSlQl), [0, 0, 0]) && /Chỉ chủ quán tải \/ khôi phục được/.test(slQl) && /pos_users/.test(slQl) && !/Chỉ chủ quán tải/.test(slChu), `${js(nutSl(cSlQl))} ${slQl.slice(0, 120)}`);
 
     // Tài khoản (L14, A2)
     const DS_NV = [{ id: 1, username: 'chu', display_name: 'Chủ', role: 'owner', is_active: 1 }, { id: 2, username: 'nv', display_name: 'NV', role: 'staff', is_active: 1 }];
