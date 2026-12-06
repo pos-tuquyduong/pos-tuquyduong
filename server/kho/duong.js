@@ -37,6 +37,8 @@ const ghiNguyenLieu = require('./ghiNguyenLieu');   // KHO-THE-1
 const loNguyenLieu = require('./loNguyenLieu');   // KHO-THE-1
 const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
 const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
+const viecTinh = require('../viec/tinh');   // VIEC-DUYET-1: ai duyệt phiếu kho theo Cài đặt việc
+const viecDuLieu = require('../viec/duLieu');
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -301,12 +303,21 @@ router.post('/phieu/:id/in', NHAN_VIEN, ghiPhieu(async (req, tx) => {
   return kq.changes ? { id } : { loi: [404, { error: 'Không thấy phiếu đã duyệt', code: 'KHONG_THAY' }] };
 }));
 
-router.post('/phieu/:id/duyet', QUAN_LY, ghiPhieu(async (req, tx, luc) => {
+// VIEC-DUYET-1 (Q9): Cài đặt việc "Phiếu kho → Chỉ chủ quán" chặn quản lý duyệt / từ chối phiếu CHỜ (cùng route hộp Cần duyệt gọi). Mặc định như cũ.
+// Phiếu tạo ra đã tự duyệt (PX / DH trong hạn mức / PS của quản lý) giữ luật kho — không qua đây.
+const theoCaiDatViec = async (req, res, next) => {
+  try {
+    if (viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(csdl)).phieu_kho)) return next();
+    return res.status(403).json({ error: 'Phiếu kho chỉ chủ quán duyệt (Việc › Cài đặt việc)', code: 'CAN_CHU_QUAN' });
+  } catch (e) { return loiGhi(res, e); }
+};
+
+router.post('/phieu/:id/duyet', QUAN_LY, theoCaiDatViec, ghiPhieu(async (req, tx, luc) => {
   const r = await duLieu.duyetPhieu(tx, Number(req.params.id), req.user.username, luc, req.user.role);
   return r.loi ? r : { id: Number(req.params.id) };
 }));
 
-router.post('/phieu/:id/tu-choi', QUAN_LY, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
+router.post('/phieu/:id/tu-choi', QUAN_LY, theoCaiDatViec, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiPhieu(async (req, tx, luc) => {
   const r = await duLieu.tuChoiPhieu(tx, Number(req.params.id), req.user.username, lyDoCua(req), luc);
   if (!r.loi) await viec.canhBaoSauChot(tx, Number(req.params.id), req.user.username, luc);   // KHO-GON-1 Q4
   return r.loi ? r : { id: Number(req.params.id) };
