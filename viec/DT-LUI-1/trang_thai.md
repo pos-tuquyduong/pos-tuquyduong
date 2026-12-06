@@ -140,3 +140,9 @@ HEAD ĐÃ KIỂM: ac1a45e
 - Chat thêm vào index.css một khối `@media (pointer: coarse)` cùng luật 16 px: máy tính bảng cảm ứng rộng hơn 768 px (iPad dọc 810–834 px) cũng tự phóng — khối
   ≤ 768 px của việc này không phủ. Máy tính dùng chuột giữ cỡ cũ. thu_DTLUI1.js 51/51 sau khi thêm.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 22cb508b không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 043fb813
