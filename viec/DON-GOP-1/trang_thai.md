@@ -29,13 +29,13 @@
 
 **Q3 — máy không đọc được trang mẫu Artifact tab ⑦** (người gác chặn công cụ `read_artifact`): kế hoạch bám chữ của phiếu A1–A11; xin chat đối chiếu bản mẫu mới với trang đó.
 
-**Q4 (soát lần 1, 06.12 — CHỜ CHỦ QUÁN quyết, máy KHÔNG tự đổi; việc tiền / luật 3):** màn Đơn vẫn còn MỘT đường thu thứ hai cho bill "Chưa thu".
+**Q4 (soát lần 1, 06.12 — ĐÃ TRẢ LỜI 15:43, xem "Trả lời chủ quán Q4" ở cuối file: GỠ nút "Xác nhận TT" — đã làm; đoạn dưới là câu hỏi GỐC):** màn Đơn vẫn còn MỘT đường thu thứ hai cho bill "Chưa thu".
 - Sự thật đã đọc: `client/src/pages/Orders.jsx` — nút **"Xác nhận TT"** ở chân khung chi tiết (hiện khi `debt_amount > 0` và `payment_status !== 'paid'`, gọi `ordersApi.payDebt` → `POST /orders/:id/pay-debt`); nút này CÓ TỪ TRƯỚC việc này (giữ nguyên như luật LUAT_XAY_APP 6.6: dữ liệu cũ hiện đúng như có). Bản mẫu §9 luật 3 ghi: "Lịch sử đơn không có nút thu — hai nơi thu được một đơn là hai nơi thu hai lần".
 - Nút "Mở ở Bán hàng" chỉ chuyển sang màn Bán hàng (`navigate('/')`); màn Bán hàng thật hiện KHÔNG có dãy bill "chờ thu" để mở (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng) — nên nếu gỡ "Xác nhận TT", bill Chưa thu cũ sẽ không còn chỗ nào để thu.
 - **Đề xuất (chủ quán chỉ cần chọn):** (a) GIỮ "Xác nhận TT" chỉ cho đơn nợ CŨ (`payment_status = 'partial'` hoặc đơn tạo trước ngày khai trương), ẨN với bill `pending` mới; hoặc (b) GIỮ nguyên như hôm nay cho tới khi màn Bán hàng có dãy bill chờ thu (việc riêng), rồi gỡ. Máy nghiêng về (b) vì (a) cần chốt "ngày khai trương" cứng trong code.
 
 ## Phát hiện
-- Màn Bán hàng thật KHÔNG có dãy bill "chờ thu" (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng), nên nút "Mở ở Bán hàng" chỉ đưa về màn Bán hàng. Đơn Chưa thu / nợ cũ vẫn còn trong dữ liệu; nút "Xác nhận TT" (pay-debt) ở khung chi tiết đơn giữ nguyên như hôm nay (luật 6.6: hiện đúng như dữ liệu, không mở rộng) — chủ quán quyết sau có bỏ không.
+- Màn Bán hàng thật KHÔNG có dãy bill "chờ thu" (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng), nên nút "Mở ở Bán hàng" chỉ đưa về màn Bán hàng. Đơn Chưa thu / nợ cũ vẫn còn trong dữ liệu; nút "Xác nhận TT" (pay-debt) ở khung chi tiết đơn ĐÃ GỠ theo Q4 (chủ quán 06.12: khách trả tiền rồi đơn mới hoàn thành); hàm `ordersApi.payDebt` ở `client/src/utils/api.js` còn nguyên (không còn nơi gọi ở màn Đơn) và máy chủ pay-debt giữ nguyên.
 - `Layout.jsx` còn `{ to: '/don-app', icon: Bell }` (icon theo đường dẫn) — cấm sửa trong việc này; vô hại sau khi bỏ mục menu.
 - `Orders.jsx` ô lọc theo sản phẩm (`filterProduct`) đọc `o.items` nhưng `GET /orders` không trả `items` → chọn sản phẩm là mất hết đơn (lỗi có từ trước). ĐÃ GỠ cùng lúc với việc thay danh sách bằng `DanhSachDon` (cũng gỡ: sắp xếp theo cột, lọc theo trạng thái thanh toán, 2 ô thống kê — thay bằng 4 nút nguồn + "Chỉ đơn đang chờ" + ô tìm theo phiếu A2). Câu cũ "không sửa" ở bản trước ĐÃ SAI (soát lần 1 chỉ ra).
 - **Giao diện mới CHƯA có trong bản mẫu đã chốt** (CLAUDE.md §9 — đổi bản mẫu phải hỏi chủ quán, máy không tự sửa): dải vàng "Không tải được — đang xem dữ liệu lúc …" (theo CLAUDE §5.8), nhãn "Giao lỗi · đã đóng", khung 🛵 cho giao lỗi / chuyến huỷ, ghi chú món + ghi chú ly trên dòng (bản mẫu có cột "Món" nhưng chưa có ghi chú ly), cách trả bằng chữ (mẫu dùng 💵 / QR). Đề xuất: chủ quán duyệt rồi chat bàn sau thêm vào `ban_mau_pos` + `DAC_TA.md`.
@@ -60,7 +60,7 @@
 - Người gác chặn chạy trực tiếp `node cong_cu/thu_*.js` khi file bài thử còn sửa dở mà có cụm bí mật (`JWT_SECRET`) — commit bài thử trước rồi mới chạy (đã làm theo hướng dẫn của skill).
 - Stop hook môi trường không đòi `git config` / amend / rebase lần này.
 
-## Bảng "chỗ vá → đột biến" (viec/DON-GOP-1/dot_bien.py — 41 đột biến, chạy cả bộ: BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng bản chưa đột biến XANH 67 đạt · 0 hỏng)
+## Bảng "chỗ vá → đột biến" (viec/DON-GOP-1/dot_bien.py — BẢNG GỐC lúc 41 đột biến (nay 73: thêm 22 ở vòng 1, 6 ở vòng 2, 4 ở Q4 / vòng 4 — xem các bảng bên dưới; cả bộ chạy cuối: BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng XANH 80 ca)
 Chạy: `python3 viec/DON-GOP-1/dot_bien.py` (từng tên: `… <tên>`; ca bắt = dòng `✗` ghi sau tên).
 | Chỗ vá | VS- (vá sai cách) | BV- (bỏ vá) |
 |---|---|---|
@@ -239,6 +239,7 @@ Ghi nhận, KHÔNG sửa (nhẹ, hiếm): `quantity` NULL → món biến khỏi
 - **NGUYÊN TẮC 2 (đề xuất)** — mỗi vòng sửa, ngoài đột biến cho đúng lỗi người soát nêu, chạy một lượt "gỡ từng dòng nối" trên file cha; cập nhật mọi câu tham chiếu "xem bên dưới" và mọi số (K1 bổ sung 11.11).
 - **NGUYÊN TẮC 3** — bài thử cũ khoá gốc cứng (CKNOIDUNG1, AMTHANH1, KHNAP1, HUONGDANPHA1 lấy gốc = thư mục chứa nó, không nhận `--goc`) → muốn bằng chứng đỏ phải chép vào cây gốc rồi chạy tại đó (đã làm, ghi ở `bang_chung_do.txt`). Đề xuất: cho 4 bài nhận `--goc` (ngoài Phạm vi).
 - **BỎ** — người gác chặn chạy bài thử có cụm bí mật khi chưa commit (commit trước rồi chạy — đúng luật skill); `git worktree` bị chặn → dùng `git archive`; cả hai chỉ là ma sát môi trường, không thành khoá.
+- **KHOÁ 4** (soát lần 3, đã làm) — ca "khung chi tiết không còn nút thu" khoá theo hành vi, không chỉ vài nhãn: D22 cấm cả `payDebt` lẫn `pay-debt`; đột biến `VS-orders-nut-thu-no-api-post` từng SỐNG rồi BẮT sau khi siết. **NGUYÊN TẮC 4** (đề xuất): gỡ một khối code thì grep neo `viec/*/dot_bien.py` của mọi việc cũ (TIEN-KHOA-2 còn hai neo mồ côi — Phát hiện) và grep mọi con số / câu hồ sơ nhắc khối đó; thêm đột biến vào `dot_bien.py` thì ghi tên vào `trang_thai.md` NGAY (cổng A17).
 - Dọn: chưa đề xuất xoá lời dặn nào của `KHUON_LOI.md` (chưa có phép máy thay đủ).
 
 ## Báo cáo 7 mục
@@ -251,12 +252,12 @@ VIỆC:        DON-GOP-1 — gộp "Đơn hàng" + "Đơn App" thành MỘT mụ
              đơn App / giao chưa xong từ hôm trước) · server/routes/orders.js (cho_cu, COT_DON_NAP, COT_MON) · server/utils/donApp.js (xuất GIAO_APP, CO_TAI_XE) ·
              kiem_tra_truoc_khi_giao.js (THÊM một dòng chayBaiThat) · ban_mau_pos (tab ⑦, 224 đạt) · 9 bài thử cũ trỏ lại đích mới (luật 8).
              Tổng: 456 dòng thêm · 458 xoá (net −2; kế hoạch ước ~300 dòng mới — vượt vì thêm vòng sửa 1: mon_tom, cách trả, dải lỗi, khung giao lỗi).
-BÀI THỬ:     cong_cu/thu_DONGOP1.js — chạy trên bản CHƯA vá → ĐỎ 42/54 ca (A0–A15, B1–B4, C1–C10, C12–C13, C16, C20–C24, D0, C27–C28, C16b; D1–D21 không dựng được); sau khi vá → XANH 79/79.
-             9 bài cũ đổi đích (BH2 · GIAODIEN1 · 4b · 5 · BAO1a · CKNOIDUNG1 · AMTHANH1 · KHNAP1 · HUONGDANPHA1) ĐỎ trên gốc → XANH. Đột biến: 69 (VS- + BV- mỗi chỗ vá) → BẮT 69 · SỐNG 0 · HỎNG 0 · LẠC 0.
+BÀI THỬ:     cong_cu/thu_DONGOP1.js — chạy trên bản CHƯA vá → ĐỎ 42/54 ca (A0–A15, B1–B4, C1–C10, C12–C13, C16, C20–C24, D0, C27–C28, C16b; D1–D21 không dựng được); sau khi vá → XANH 80/80 (D1–D22).
+             9 bài cũ đổi đích (BH2 · GIAODIEN1 · 4b · 5 · BAO1a · CKNOIDUNG1 · AMTHANH1 · KHNAP1 · HUONGDANPHA1) ĐỎ trên gốc → XANH. Đột biến: 73 (VS- + BV- mỗi chỗ vá) → BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0.
 ĐÃ RÀ K4:    grep "DonApp\|/don-app" trong client/src (bỏ kh/don-app, DonAppNoi, ThanhDonApp, NutCachPhaDon) → 5 dòng, không dòng nào nạp màn cũ: Layout.jsx:151 (dòng icon theo đường dẫn — file CẤM, vô hại), Layout.jsx:95/199 (hook + dải chuông), donAppDai.js:8 (tên hàm), 2 chú thích (Orders.jsx:100, menu.js:12); chuyển hướng ở App.jsx; grep `.catch(() => {})` trong Orders.jsx + Orders/ → 2 chỗ có chủ ý (tóm tắt trạm in, báo vào ví);
              grep "da_dong\|giao_loi" trong server/utils → GIAO_APP gộp 2 trạng thái → xử bằng giao.dong; mọi chỗ cùng khuôn "đang chờ" (donChoTuTruoc · dangCho) đã khớp.
 CHƯA KIỂM:   (1) trang mẫu Artifact tab ⑦ — người gác chặn công cụ đọc, so theo chữ phiếu + chat bàn 47; (2) giao diện 3 khuôn máy (điện thoại / bảng / máy tính) chưa xem bằng mắt — CSS ≤ 640px chưa kiểm; (3) chuông / âm thanh / trạm in thật,
-             Ahamove thật; (4) hoàn tác 5 giây và tab "Sự cố" không có ca riêng (giữ code cũ); (5) nút "Xác nhận TT" còn ở chi tiết bill Chưa thu và "Mở ở Bán hàng" chỉ chuyển sang màn Bán hàng — chờ chủ quán (Q4);
+             Ahamove thật; (4) hoàn tác 5 giây và tab "Sự cố" không có ca riêng (giữ code cũ); (5) Q4 đã làm (gỡ nút "Xác nhận TT"): đơn nợ / Chưa thu CŨ trên Turso nếu còn thì giờ không còn nút thu nào ở giao diện (chỉ API pay-debt / dòng thu_no ở Đối soát) — chưa đối chiếu số công nợ cũ thật; "Mở ở Bán hàng" chỉ chuyển sang màn Bán hàng;
              (6) trần 200 đơn chờ từ hôm trước không có ca; (7) nhãn `co_the` (đã lên hạng) của màn Đơn App cũ KHÔNG chuyển sang; (8) giao diện mới chưa có trong bản mẫu (xem Phát hiện);
              (9) cảnh báo bánh cóc có sẵn "route ghi không qua loiGhi → hạ xuống 38" (không do việc này); (10) `quantity` NULL, đổi ngày + tải lỗi, `today` qua nửa đêm — nhẹ, ghi nhận.
 GIT:         xem dòng `git log --oneline -2` ở cuối file (ghi sau lần commit cuối).
@@ -273,3 +274,55 @@ BÀI HỌC:     KHOÁ 3 (D21 + 6 đột biến; D4 tập nút; đề xuất cờ
 - → **GỠ nút "Xác nhận TT"** khỏi khung chi tiết màn Đơn (đúng luật 3). Đơn nợ / chưa thu CŨ vẫn hiện đúng dữ liệu ("Còn …đ", nhãn Chưa thu), không nút thu, không hứa gì (luật 6.6).
   KHÔNG đổi máy chủ (`POST /orders/:id/pay-debt` giữ nguyên, vẫn 409 `DA_THU_ROI`). Ca thử: đơn `debt_amount > 0` → khung chi tiết KHÔNG có nút thu nào (đỏ trước khi gỡ) + đột biến đưa nút lại.
 - Ghi chú ghép nhánh: remote từng có commit `1ce0efb4` (chat ghi câu trả lời); chat đã gỡ commit đó khỏi nhánh để 3 commit vòng 2 đẩy được bằng fast-forward (06.12). Nội dung câu trả lời chép lại ở đây.
+
+## Bảng đột biến bổ sung — Q4 và vòng sửa 4 (viec/DON-GOP-1/dot_bien.py)
+| Chỗ vá | VS- (vá sai cách) | BV- (bỏ vá) | Ca bắt |
+|---|---|---|---|
+| gỡ nút thu ở chi tiết đơn (`Orders.jsx`) | VS-orders-nut-xac-nhan-tt-tro-lai · VS-orders-goi-pay-debt-tro-lai · VS-orders-nut-thu-no-api-post (SỐNG trước khi D22 chặn `pay-debt` — vòng 4) | BV-orders-bo-hien-con-no (số "Còn nợ" của đơn cũ vẫn phải hiện) | D22 |
+Cả bộ sau vòng 4: **73 đột biến · BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng XANH 80 ca).
+
+## Soát độc lập — lần 3 (`/ra-soat`, HEAD 095aa907, chỉ phần Q4) — báo cáo của agent soát (chép nguyên ý, nguyên số liệu)
+```
+KẾT LUẬN: KHÔNG ĐẠT (nhẹ). Code client sạch. Không có lỗi runtime, không chạm tiền, dữ liệu khách hay bảo mật. Nhưng cổng PR A17 sẽ ĐỎ vì hồ sơ thiếu tên 2 đột biến mới. Thêm một lỗ ở D22.
+
+LỖI TÌM ĐƯỢC
+1. NHẸ nhưng chặn cổng PR — hồ sơ thiếu tên 2 đột biến mới (K6, cổng A17): dot_bien.py:107-109 có VS-orders-nut-xac-nhan-tt-tro-lai và VS-orders-goi-pay-debt-tro-lai, không có trong trang_thai.md (luật A17 ở khung cổng, regex `^\s*\('tên',`). Cách sửa: ghi hai tên vào hồ sơ.
+2. NHẸ — D22 là phép dò chuỗi, một nút thu viết kiểu khác lọt qua (K3): thu_DONGOP1.js:127-128 chỉ cấm 4 chuỗi ("Xác nhận TT", payDebt, PayDebt, "Xác nhận đã thanh toán"). Chèn nút "Thu nợ" gọi api.post(`/orders/${selectedOrder.id}/pay-debt`) → thu_DONGOP1 vẫn 80/80 XANH và thu_TIENKHOA2 29/29 XANH. Đề xuất: thêm !/pay-debt/ vào D22 và một đột biến thứ ba.
+3. NHẸ — đột biến cũ của việc khác bị mồ côi (K4): viec/TIEN-KHOA-2/dot_bien.py:64-66 BV-ORDERS-FETCH (neo GOI_NO, dòng 27) và VS-ORDERS-NUT-CK (neo "/> Thu tiền mặt") khớp 0 lần trong Orders.jsx → LẠC; viec/HOC-2b/kiem_neo.py không liệt kê TIEN-KHOA-2 nên cổng không bắt. Nên gỡ hai dòng hoặc ghi chú đã lỗi thời.
+4. NHẸ — trang_thai.md còn số cũ và câu cũ (K1/K4): báo cáo 7 mục "XANH 79/79" và "69 đột biến → BẮT 69" (thật: 80 ca, 71 đột biến lúc đó); CHƯA KIỂM (5) còn nói nút "Xác nhận TT" chờ Q4; mục "Q4 … CHỜ CHỦ QUÁN quyết" và Phát hiện đầu vẫn viết "giữ nguyên như hôm nay"; dòng 63 còn "41 đột biến".
+5. RẤT NHẸ — client/src/utils/api.js:447 ordersApi.payDebt không còn nơi gọi (trong Phạm vi, để lại chấp nhận được vì máy chủ giữ route); Orders.jsx:51 còn chú thích mồ côi "// State cho xác nhận thanh toán nợ".
+
+NGHI NGỜ (chỉ báo, không bắt sửa)
+- Điều kiện nút cũ là debt_amount > 0 && payment_status !== 'paid' (gồm cả 'partial'); hanhDong (donGop.js:74-79) chỉ cho "Mở ở Bán hàng" với 'pending', nút này chỉ navigate('/') và màn Bán hàng không có dãy bill chờ thu → đơn nợ 'partial' / 'pending' CŨ nay không còn đường nào ở giao diện để thu; chỉ gọi API pay-debt trực tiếp, DoiSoat.jsx vẫn có dòng thu_no. Chủ quán nói "thu và chưa thu sẽ không có nữa", luật 6.6 cho phép hiện đúng dữ liệu; chỉ cần báo chủ quán nếu còn công nợ cũ trên Turso (chưa kiểm số liệu thật).
+- Vế "Còn …đ vẫn hiện" của D22 không có đột biến riêng (tự thử đổi {selectedOrder.debt_amount > 0 && ( thành {false && ( thì D22 ĐỎ 79/1); phép chỉ là dò chuỗi.
+
+NGHIỆM THU
+1. Tham chiếu mồ côi trong Orders.jsx: SẠCH (grep không còn setSubmitting, submitting, showPayDebtModal, openPayDebtModal, handleConfirmPayDebt, <Check, payDebt; eslint no-undef + no-unused-vars không báo gì mới; mọi thẻ <Xxx> viết hoa có import).
+2. Đường song song ở chỗ khác trong client: không có (chỉ còn định nghĩa api.js:447, nhãn in InvoicePreview.jsx:524 là ô tick trên bill in, và hiển thị debt_amount ở InvoicePrint / InvoicePreview).
+3. Ba bài cũ sửa theo luật 8: ĐÚNG, không nới — bản trước commit a0c6049d chạy trên code mới ĐỎ (thu_BAO1a "chỉ 9 lời gọi" 109/1; thu_GIAODIEN4b C1c 60/1; thu_TIENKHOA2 đỏ trên gốc, A4e chặt hơn); ngưỡng BAO1a 12→9 đúng bằng 3 lời gọi đã gỡ; SỐ CA đủ ở bang_chung_do.txt.
+4. D22: có đột biến thật cho vế "không nút", phép dò còn lỗ (lỗi 2).
+5. client/dist khớp src: ĐẠT (build nháp index-Dy4gmJwC.js + index-X7zkQpfE.css, cmp GIỐNG, dist không còn chuỗi "Xác nhận TT").
+6. Phạm vi: các file đổi đều nằm trong phieu.md:47-65; server không đổi.
+
+CHƯA SOÁT ĐƯỢC: không chạy cổng `chay` (A17 suy ra từ tái hiện luật); không chạy cả bộ đột biến; không xem giao diện bằng mắt; không đối chiếu số công nợ cũ thật trên Turso; không rà lại phần nhánh cũ ngoài 4 commit này.
+
+BÀI HỌC
+- K3: ca "không còn nút thu" phải khoá theo hành vi, không theo vài chuỗi nhãn: chặn mọi đường gọi pay-debt (cả api.post) trong màn, hoặc kiểm tập nút như D4. Mỗi vế của ca có tên đột biến riêng.
+- K4: gỡ một khối code thì grep neo viec/*/dot_bien.py của mọi việc cũ, rồi grep mọi con số và câu hồ sơ nhắc khối đó.
+- K6/A17: thêm đột biến vào dot_bien.py thì ghi tên vào trang_thai.md ngay.
+```
+
+## Vòng sửa 4 (sau soát lần 3) — 06.12.2026
+Đã 3 lần soát độc lập; lần cuối chỉ còn lỗi NHẸ (không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm) → LUAT_XAY_APP 6.5: vòng sửa 4 ngay trong phiếu, KHÔNG gọi agent soát lần 4. **SOÁT LẦN CUỐI: chat soát thay.**
+| Lỗi soát lần 3 | Xử lý |
+|---|---|
+| 1 hồ sơ thiếu tên 2 đột biến (A17) | Đã ghi tên ở bảng "Bảng đột biến bổ sung — Q4 và vòng sửa 4" phía trên (cả 4 tên). |
+| 2 D22 là dò chuỗi, lọt nút gọi `pay-debt` kiểu khác | Dựng đột biến `VS-orders-nut-thu-no-api-post` → SỐNG (xác nhận lỗ thật) → thêm `!/pay-debt/` vào D22 → BẮT. Thêm `BV-orders-bo-hien-con-no` cho vế "Còn nợ vẫn hiện" (BẮT). |
+| 3 đột biến cũ mồ côi của việc khác | KHÔNG sửa (`viec/TIEN-KHOA-2/` ngoài Phạm vi) → ghi Phát hiện bên dưới. |
+| 4 số cũ / câu cũ trong hồ sơ | Đã sửa: Q4 gốc ghi ĐÃ TRẢ LỜI, Phát hiện "giữ nguyên" → "đã gỡ", bảng gốc ghi "41 → 73", báo cáo 7 mục 80 ca / 73 đột biến, CHƯA KIỂM (5). (Số cũ trong báo cáo soát chép ở trên giữ nguyên như đã nhận.) |
+| 5 chú thích mồ côi + `payDebt` không dùng | Đã bỏ chú thích ở `Orders.jsx`; `ordersApi.payDebt` giữ (máy chủ giữ route; dọn sau). |
+
+## Phát hiện bổ sung (Q4 / soát lần 3)
+- `viec/TIEN-KHOA-2/dot_bien.py:64-66`: hai đột biến `BV-ORDERS-FETCH` và `VS-ORDERS-NUT-CK` nay khớp 0 lần ở `Orders.jsx` (nút thu nợ đã gỡ) → LẠC; `viec/HOC-2b/kiem_neo.py` không liệt kê TIEN-KHOA-2 nên cổng không bắt. Ngoài Phạm vi — đề xuất gỡ hai dòng hoặc ghi "đã lỗi thời" khi chạm tới việc đó.
+- `client/src/utils/api.js:447` `ordersApi.payDebt` không còn nơi gọi ở client (còn trong bản build) — dọn khi chạm tới.
+- Đơn nợ 'partial' / 'pending' CŨ (nếu còn trên Turso) nay không có nút thu ở giao diện; chủ quán đã duyệt (Q4) — nên đối chiếu số công nợ cũ thật một lần.
