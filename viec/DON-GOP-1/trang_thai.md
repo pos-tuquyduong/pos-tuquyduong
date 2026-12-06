@@ -29,10 +29,20 @@
 
 **Q3 — máy không đọc được trang mẫu Artifact tab ⑦** (người gác chặn công cụ `read_artifact`): kế hoạch bám chữ của phiếu A1–A11; xin chat đối chiếu bản mẫu mới với trang đó.
 
+**Q4 (soát lần 1, 06.12 — CHỜ CHỦ QUÁN quyết, máy KHÔNG tự đổi; việc tiền / luật 3):** màn Đơn vẫn còn MỘT đường thu thứ hai cho bill "Chưa thu".
+- Sự thật đã đọc: `client/src/pages/Orders.jsx` — nút **"Xác nhận TT"** ở chân khung chi tiết (hiện khi `debt_amount > 0` và `payment_status !== 'paid'`, gọi `ordersApi.payDebt` → `POST /orders/:id/pay-debt`); nút này CÓ TỪ TRƯỚC việc này (giữ nguyên như luật LUAT_XAY_APP 6.6: dữ liệu cũ hiện đúng như có). Bản mẫu §9 luật 3 ghi: "Lịch sử đơn không có nút thu — hai nơi thu được một đơn là hai nơi thu hai lần".
+- Nút "Mở ở Bán hàng" chỉ chuyển sang màn Bán hàng (`navigate('/')`); màn Bán hàng thật hiện KHÔNG có dãy bill "chờ thu" để mở (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng) — nên nếu gỡ "Xác nhận TT", bill Chưa thu cũ sẽ không còn chỗ nào để thu.
+- **Đề xuất (chủ quán chỉ cần chọn):** (a) GIỮ "Xác nhận TT" chỉ cho đơn nợ CŨ (`payment_status = 'partial'` hoặc đơn tạo trước ngày khai trương), ẨN với bill `pending` mới; hoặc (b) GIỮ nguyên như hôm nay cho tới khi màn Bán hàng có dãy bill chờ thu (việc riêng), rồi gỡ. Máy nghiêng về (b) vì (a) cần chốt "ngày khai trương" cứng trong code.
+
 ## Phát hiện
 - Màn Bán hàng thật KHÔNG có dãy bill "chờ thu" (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng), nên nút "Mở ở Bán hàng" chỉ đưa về màn Bán hàng. Đơn Chưa thu / nợ cũ vẫn còn trong dữ liệu; nút "Xác nhận TT" (pay-debt) ở khung chi tiết đơn giữ nguyên như hôm nay (luật 6.6: hiện đúng như dữ liệu, không mở rộng) — chủ quán quyết sau có bỏ không.
 - `Layout.jsx` còn `{ to: '/don-app', icon: Bell }` (icon theo đường dẫn) — cấm sửa trong việc này; vô hại sau khi bỏ mục menu.
-- `Orders.jsx` ô lọc theo sản phẩm (`filterProduct`) đọc `o.items` nhưng `GET /orders` không trả `items` → chọn sản phẩm là mất hết đơn (lỗi có từ trước, ngoài phạm vi).
+- `Orders.jsx` ô lọc theo sản phẩm (`filterProduct`) đọc `o.items` nhưng `GET /orders` không trả `items` → chọn sản phẩm là mất hết đơn (lỗi có từ trước). ĐÃ GỠ cùng lúc với việc thay danh sách bằng `DanhSachDon` (cũng gỡ: sắp xếp theo cột, lọc theo trạng thái thanh toán, 2 ô thống kê — thay bằng 4 nút nguồn + "Chỉ đơn đang chờ" + ô tìm theo phiếu A2). Câu cũ "không sửa" ở bản trước ĐÃ SAI (soát lần 1 chỉ ra).
+- Chữ cũ còn sót, ngoài Phạm vi: `BanHang/BanHangMoi.jsx:298` ("mở mục Đơn hàng"), `BanHang/tinh.js:411` ("mở Đơn hàng"), `Refunds.jsx:45` (nút lui "Đơn hàng"), `CaiDat/AmThanh.jsx:161` ("màn Đơn App"), `Kho/KhoiCachPha.jsx:19`, `QuanLy/QuanLy.jsx:38` — vô hại, đổi chữ khi chạm tới.
+- Còn `.catch(() => {})` có chủ ý: `Orders.jsx` (nhịp 60 giây lấy tóm tắt trạm in — lỗi → nút "Nhận" thường, ca D3b) và `ThanhDonApp.jsx` (nhịp 15 giây báo "vào ví") — không giấu số liệu tiền; danh sách đơn thì đã có dải vàng "Không tải được" (D18).
+- Chữ ghi chú đơn nạp ở dòng ("đã vào tài khoản, không pha") đúng cho nạp nhưng chưa riêng cho gift (mã gift nằm ở "Quà đã mua"); bài thử `thu_KHNAP1` E1 khoá đúng chữ này nên KHÔNG đổi trong việc này.
+- Nhãn `co_the` ("đã lên hạng, không pha") của màn Đơn App cũ KHÔNG được chuyển sang dòng mới (dòng chỉ hiện món + bước). Chủ quán cho biết nếu cần.
+- `GET /orders` giờ luôn kèm khối `giao` / `mon_tom` cho cả `Customers.jsx` (10 đơn gần nhất): danh sách trắng, cùng quyền `authenticate` như cũ — rộng hơn cần, không lộ thêm cho người chưa đăng nhập.
 
 ## Trả lời chat (chat POS bàn 47 · 06.12.2026 13:05)
 - **Q1 = cách 1:** chat đã sửa `## Phạm vi` của phiếu — thay `ban_mau_pos/**` bằng đúng tên `ban_mau_pos/ban_mau_pos.html`, `ban_mau_pos/DAC_TA.md`,
@@ -144,3 +154,17 @@ BÀI HỌC:
 - BỎ: ca D4 dạng danh sách đen chuỗi nút thu; thay bằng tập nút mong đợi bằng nhau cho mọi loại dòng (cả khung chi tiết).
 ```
 
+
+## Vòng sửa 1 (sau soát độc lập lần 1) — 06.12.2026
+Bài thử viết TRƯỚC (commit `ceeba8ec`, chạy trên code chưa sửa → 12 ca ĐỎ: A7b · A15 · C9 · C27 · C28 · C16b · D5b · D17 · D17b · D18 · D19 · D20), rồi mới sửa (commit `c834366f`) → 78 đạt · 0 hỏng.
+| Lỗi soát | Sửa | Ca khoá | Đột biến |
+|---|---|---|---|
+| 1 khung giao lỗi / chuyến huỷ rỗng | `PhanBuoc.jsx` `KhungBuoc`: khung bước chỉ khi `b.n > 0`, khung 🛵 luôn có khi `d.giao` | D17 · D17b | BV-ui-khung-giao-loi-roi · VS-ui-khung-buoc-luon-ve |
+| 2 "đang chờ" lệch server / quầy (da_dong ↔ giao_loi) | server trả `giao.dong` (`donQuay.js`); `donGop.js` `dangCho` + nhãn "Giao lỗi · đã đóng" | A7b · C28 · C9 | VS-cho-giao-dong-van-cho · VS-buoc-dong-bo-nhan · BV-giao-bo-co-dong · VS-giao-dong-luon-true |
+| 3 mất món + ghi chú ly | `GET /orders` trả `mon_tom` (`COT_MON` trong `donQuay.js`, dùng cả cho đơn từ hôm trước); dòng đơn hiện dưới tên khách | C27 · C16b · D19 | BV-mon-tom-route · BV-mon-tom-cho-cu · VS-mon-tom-lay-ca-topping · VS-mon-tom-bo-ghi-chu · BV-ui-mon |
+| 4 thiếu "(+ cách trả)" | `donGop.js` `cachTra` + `PhanBuoc.jsx` `ThanhBuoc` | A15 · D5b | BV-cach-tra · VS-cach-tra-ca-chua-thu · VS-cach-tra-ca-app · BV-ui-cach-tra |
+| 5 tải ngầm hỏng bị nuốt | `Orders.jsx` `loiTai` → `DanhSachDon.jsx` dải vàng "Không tải được — đang xem dữ liệu lúc HH:MM" | D18 · D20 | BV-ui-dai-loi-tai · BV-orders-bo-bao-loi-tai · VS-orders-loi-tai-khong-xoa |
+| 6 luật 3 / A6 | KHÔNG đổi — là câu hỏi nghiệp vụ → **Q4** ở trên | — | — |
+| 7 đột biến SỐNG ngầm + D4 danh sách đen | D4 đổi sang TẬP nút cho phép; D20 khoá 3 chỗ nối của `Orders.jsx` | D4 · D20 | VS-ui-dong-nut-xac-nhan-tt · BV-orders-bo-khung-buoc · BV-orders-bo-nut-chi-tiet · VS-orders-cho-cu-luon-gui |
+| 8 chữ cũ / import thừa | `Orders.jsx`: bỏ `docGioVN`, sửa chú thích đầu file; Phát hiện cập nhật | — | — |
+Chạy cả bộ: `python3 viec/DON-GOP-1/dot_bien.py` → 63 đột biến (41 cũ + 22 mới), xem dòng TỔNG ở lần chạy cuối bên dưới. Đột biến cũ `VS-cho-giao-loi-het-cho` sửa neo cho khớp `&& !d.giao.dong`.
