@@ -48,7 +48,9 @@
 
 ## Phạm vi
 - viec/DON-GOP-1/**
-- ban_mau_pos/**
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/DAC_TA.md
+- ban_mau_pos/thu/thu_dg.js
 - client/src/pages/Orders.jsx
 - client/src/pages/Orders/**
 - client/src/pages/DonApp.jsx
