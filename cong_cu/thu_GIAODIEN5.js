@@ -110,7 +110,7 @@ async function main() {
   k('A1h Layout ghi "đường trước" đúng 1 lần (hook useGhiDuongTruoc) — NutLui đọc nó khi bấm', dem(lay, /\buseGhiDuongTruoc\(\)/g) === 1 && /export function useGhiDuongTruoc\b/.test(nl));
   const nlJs = boChuThichJs(nl);
   k('A1i hook ghi "đường trước" theo CẢ pathname + search (đổi thẻ ?the= bằng Link cùng đường dẫn vẫn là đổi màn): useLocation lấy search, deps [pathname, search], ghi pathname + search', /const \{ pathname, search \} = useLocation\(\)/.test(nlJs) && /\[pathname, search\]/.test(nlJs) && /hienTai\.current = pathname \+ search/.test(nlJs));
-  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den(, veTruoc)?\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
+  k('A1j bấm ← đi đúng đường quyetDinhLui: navigate(quyetDinhLui(duongTruoc, den)) — không navigate(den) / navigate(-1) trần; hook đặt duongTruoc = màn đứng TRƯỚC (hienTai.current), không phải màn hiện tại', /navigate\(quyetDinhLui\(duongTruoc, den, veTruoc\)\)/.test(nlJs) && /duongTruoc = hienTai\.current;/.test(nlJs) && /aria-label=\{`Quay lại \$\{ten\}`\}/.test(nlJs));
   const MAN_A = [
     ['A2a Mã giảm giá', ['pages', 'DiscountCodes.jsx'], '/quan-ly'],
     ['A2b Hoàn tiền (mở từ Đơn hàng — GON-MENU-2 bỏ lối ở Quản lý)', ['pages', 'Refunds.jsx'], '/orders'],
