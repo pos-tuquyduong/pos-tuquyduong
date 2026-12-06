@@ -871,6 +871,7 @@ chayBaiThat('cong_cu/thu_KHOMON1.js');   // KHO-MON-1: nhóm Topping cố địn
 chayBaiThat('cong_cu/thu_KHSP1.js');   // KH-SP-1: thông tin ngắn của món (bước 005, cửa ghi, /api/kh/menu)
 chayBaiThat('cong_cu/thu_ANHMON1.js');   // ANH-MON-1: ảnh nhỏ cho món (bước 037, tải / xoá / đọc ảnh, menu có anh, ô ảnh quầy, hợp đồng v21)
 chayBaiThat('cong_cu/thu_ANHMON2.js');   // ANH-MON-2: ảnh món 1000 × 1000 ≤ 200 KB (không phóng, tự hạ chất lượng) + co_pin ở GET /api/kh/toi (hợp đồng v24)
+chayBaiThat('cong_cu/thu_ANHTAI1.js');   // ANH-TAI-1: nút "Tải ảnh về" ở màn sửa món — chỉ khi có ảnh, byte y nguyên, tên không dấu + đuôi theo loại thật, khoá khi đang tải, lỗi báo rõ
 chayBaiThat('cong_cu/thu_KHQUAY2.js');   // KH-QUAY-2: ô mã App cho số mới, hoá đơn khách chỉ còn khổ nhiệt
 chayBaiThat('cong_cu/thu_KHOIN1.js');   // KHO-IN-1: cài đặt in phiếu kho (80mm / A5 / A4, số bản), ô khổ hoá đơn mặc định ghi đúng khoá
 chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép máy, khoá riêng, QR + món lúc thu, nội dung rảnh, cài đặt, thu hồi
