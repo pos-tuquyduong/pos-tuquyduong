@@ -647,8 +647,9 @@ CHƯA KIỂM:   (1) bảng quyền THẬT trên Turso — máy chỉ chạy kho 
              (4) 22 mô tả ô còn lại chỉ người soát lần 3 rà; máy không rà độc lập lại lượt này.
              (5) số bước 069 có trùng nhánh khác đang mở hay không — máy chỉ thấy nhánh này.
              (6) bộ dựng màn tối giản không vẽ thành phần con: màn chỉ kiểm qua thành phần dựng riêng (V9 MauVoucher); TichDiem không dựng riêng.
-GIT:         (dòng git log --oneline -2 ở cuối file, sau commit cuối)
-BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+GIT:         b62a220c QUYEN-RA-1: soat bao mat DAT, bao cao 7 muc, bai hoc; dot_bien.py luon in dong TONG
+             6f861011 QUYEN-RA-1 vong sua 4: bang chung … SOAT LAN CUOI: chat soat thay   (lúc kiểm cổng — mục ## Cổng)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 5 · BỎ 3 — chi tiết ở ## Bài học
 ```
 
 ### Đếm nghiệm thu (đủ 10 mục, không lấy mẫu)
@@ -694,3 +695,32 @@ B-CHUONGTRINH 7, B-BIMAT-CHU 7 — chạy bài có cụm bí mật khi chưa com
 Dọn (11.3): không đề xuất xoá lời dặn nào — chưa có phép máy mới thay lời dặn trong việc này.
 
 Stop hook trong phiên chỉ đòi commit + push thay đổi chưa commit (đã làm); không đòi git config / amend / rebase.
+
+## Cổng (bước 11.4) — 06.12.2026
+
+GIT (git log --oneline -2 lúc kiểm):
+  b62a220c QUYEN-RA-1: soat bao mat DAT, bao cao 7 muc, bai hoc; dot_bien.py luon in dong TONG
+  6f861011 QUYEN-RA-1 vong sua 4: bang chung (SO CA 76, do tren goc 12/60, truoc vong 4 68/8, dot bien 51/51), trang_thai + SOAT LAN CUOI: chat soat thay
+
+`node tu_chay/cong.js chay . 3848f804^ HEAD viec/QUYEN-RA-1` đứng ở HEAD b62a220c, cây sạch (lần 2):
+✓ CỔNG CHẠY ĐẠT
+  kèm ba dòng CẢNH BÁO A16 (không đỏ): thu_BH2 gốc 99 ≠ head 100 ca · thu_KHO3a gốc 138 ≠ head 146 · thu_QUYENRA1 gốc 72 ≠ head 76 — bài thêm ca
+  mới mà gốc dừng / thiếu nhánh; SỐ CA ghi theo head đúng luật (bang_chung_do.txt).
+
+Lần 1 (cùng HEAD) ĐỎ 1 lý do, NGUYÊN dòng:
+  ✗ bài chạy thật cong_cu/thu_gia_lap.js xanh (80.4 s)  → ✗ data/ không đổi (pos_thu.db:1796560793419.034)  — pos_thu.db:1796561345360.522
+  ✗ CỔNG ĐỎ (CHẠY) — 1 lý do
+  Truy nguyên (K2): `data/pos_thu.db` đổi lúc 12:39:53 và 12:49:05 — đúng hai lần máy KẾT THÚC LƯỢT khi cổng đang chạy nền; Stop hook
+  `.claude/hooks/kiem_truoc_khi_dung.cjs:15` chạy `kiem_tra_truoc_khi_giao.js` song song với cổng → kho thử đổi giữa lúc thu_gia_lap canh A2.
+  `node cong_cu/thu_gia_lap.js` chạy riêng: 179 đạt · 0 hỏng. Lần 2 máy giữ lượt mở (`tail --pid`) tới khi cổng xong → ĐẠT. Không do mã của việc.
+
+Cổng tĩnh `node tu_chay/cong.js tinh . 3848f804^ HEAD viec/QUYEN-RA-1` sau lần 2:
+  ✗ [A7] viec/QUYEN-RA-1/phieu.md / viec/QUYEN-RA-1/bien_ban_soat.json đổi ở commit 51e7090 "QUYEN-RA-1: chu quan duyet ke hoach Q1-Q6 + khoa logo hoa don (chat ban 47), Pham vi them 7 file" — chỉ commit "PHIEU: QUYEN-RA-1" của chủ quán được sửa phiếu
+  ✗ [A19] … thiếu dòng "HEAD ĐÃ KIỂM: <SHA>" (ghi ngay dưới)
+  → A7 chờ chủ quán / chat (mục ## Câu hỏi); A20 đã xanh (SOÁT BẢO MẬT: ĐẠT).
+
+Bài học thêm (NGUYÊN TẮC 5, đề xuất KHUON_LOI K3 / K7): cổng `chay` chạy nền > 10 phút — KHÔNG kết thúc lượt khi nó chưa xong: Stop hook chạy bộ kiểm
+song song, làm bài canh `data/` đỏ oan. Giữ lượt bằng `tail --pid=<pid> -f /dev/null` (người gác cho qua). Đề xuất KHOÁ (ngoài Phạm vi, chat duyệt):
+Stop hook bỏ qua khi có tiến trình `tu_chay/cong.js chay` đang chạy.
+
+HEAD ĐÃ KIỂM: b62a220c
