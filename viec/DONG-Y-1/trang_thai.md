@@ -343,3 +343,4 @@ Hạn: tối CN 06 / sáng T2 07 (nộp Apple T3 08).
   ```
 - Vòng ghép: người gác chặn `git fetch origin main` (GIT-KEO), `git merge` (GIT-LENH), `gh api` (B-CHUONGTRINH) → ghi `## Câu hỏi` Q3, DỪNG.
   Không đổi code; HEAD ĐÃ KIỂM cũ (69b6312a) vẫn đúng cho code hiện tại.
+- Stop hook: npm test đỏ 3 bài (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — `bad revision`, kho nông) → `git fetch -q --unshallow origin viec/DONG-Y-1` → npm test PASS 155 · FAIL 0 · CẢNH BÁO 1. Không đổi code.
