@@ -23,9 +23,10 @@ export const dongGui = (dong, nlTheo) => dong.filter((d) => d.id && Number(d.so)
   ? { nguyen_lieu_id: Number(d.id), luong: Number(d.so) * (nlTheo.get(Number(d.id))?.he_so_doi || 1) }
   : { thanh_phan_id: Number(d.id), luong: Number(d.so) }));
 
-export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo, chiTiet = true, taiNL }) {
+export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, monDaXoa = [], spId, banTheo, chiTiet = true, taiNL }) {
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
   const monTheo = useMemo(() => new Map(dsMon.map((p) => [p.id, p])), [dsMon]);
+  const daXoaTheo = useMemo(() => new Map(monDaXoa.map((p) => [p.id, p.name])), [monDaXoa]);   // XOA-MON-1: CHỈ tra tên thành phần đã xoá — ô gõ thêm vẫn lấy dsMon
   const [tim, setTim] = useState(null);   // null = đóng ô gõ tên
   const [soPhan, setSoPhan] = useState(1);
   const [tinh, setTinh] = useState({ ds: [], loi: '' });
@@ -78,7 +79,7 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, spId, banTheo
         const n = d.loai === 'nl' ? nlTheo.get(Number(d.id)) : monTheo.get(Number(d.id));
         return (
           <div key={`${d.loai}:${d.id}`} className="kho-dong">
-            <span style={{ flex: 1, minWidth: 0 }}>{d.loai === 'nl' ? n?.ten : n?.name}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>{d.loai === 'nl' ? n?.ten : n?.name ?? (daXoaTheo.has(Number(d.id)) ? `${daXoaTheo.get(Number(d.id))} (đã xoá)` : '')}</span>
             <input className="input kho-o-so" type="number" min="0" step="any" inputMode="decimal" disabled={!chuQuan} value={d.so} onChange={(e) => doiDong(i, { so: e.target.value })} />
             <span className="kho-nho" style={{ minWidth: '2.5rem' }}>{d.loai === 'nl' ? (n?.don_vi_hien || n?.don_vi_luu || '') : (n?.unit || 'phần')}</span>
             <button type="button" className="btn btn-sm btn-outline" aria-label="Bỏ dòng" disabled={!chuQuan} onClick={() => doi({ dong: f.dong.filter((_, j) => j !== i) })}><X className="ic" size="1em" /></button>

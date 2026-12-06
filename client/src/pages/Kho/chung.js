@@ -104,8 +104,9 @@ const khoaTen = (x) => boDau(String(x || '')).trim().replace(/\s+/g, ' ');
 export const choTaoNL = (ten, ds) => !!khoaTen(ten) && !(ds || []).some((n) => khoaTen(n.ten) === khoaTen(ten));
 
 // ── GON-MENU-1 B5 · B6 — nhóm món (DanhSachMon.jsx), hàm thuần, bài thử thu_GONMENU1 gọi thật ──
-/** Số món của một nhóm, KỂ CẢ món ẩn (dl.san_pham là mọi món) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món nào"). */
-export const soMonNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma).length;
+/** Món của một nhóm, KỂ CẢ món ẩn (dl.san_pham = mọi món CHƯA XOÁ — XOA-MON-1) — cùng điều kiện câu xoá DELETE /products/nhom/:ma ("không còn món chưa xoá"). */
+export const monNhom = (dl, ma) => dl.san_pham.filter((p) => p.category === ma);
+export const soMonNhom = (dl, ma) => monNhom(dl, ma).length;
 /**
  * B6 — thứ tự mã nhóm sau "Xếp theo bán chạy (30 ngày)": nhóm có bán xếp số phần nhiều trước (hoà → giữ thứ tự cũ); nhóm 0 phần giữ thứ tự cũ ở sau;
  * nhóm cố định (Topping) luôn cuối. `nhom` = [{ ma, co_dinh }] theo thứ tự hiện tại; `dem` = { mã: số phần } do máy chủ đếm (thiếu = 0).
