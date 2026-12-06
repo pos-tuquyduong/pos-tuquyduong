@@ -150,8 +150,9 @@ async function hop(csdl, { nguoi, vaiTro, luc }) {
       duoc_duyet: y.nguoi_xin !== nguoi && tinh.duocDuyet(vaiTro, cd[y.loai]) });
   }
   const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang'
-    AND (xu_ly_luc >= ? OR lenh_in_id IN (SELECT id FROM pos_lenh_in WHERE trang_thai = 'loi'))   -- lệnh lỗi hiện tới khi có người xử lý, không chỉ trong ngày
-    ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, luc.slice(0, 10) + 'T00:00:00']);
+    AND (xu_ly_luc >= ? OR lenh_in_id IN (SELECT l.id FROM pos_lenh_in l JOIN pos_gift_card g ON g.id = l.to_so
+      WHERE l.trang_thai = 'loi' AND (${G.sqlTrangThai}) = 'chua_nhap'))   -- lệnh lỗi của thẻ CÒN in được hiện tới khi có người xin lại / in thẳng (thẻ nhập / huỷ / hết hạn → thôi, như mọi dòng khác)
+    ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, luc.slice(0, 10) + 'T00:00:00', luc]);
   return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc }),
     da_xu_ly: xong.map(({ lenh_tt: tt, ...y }) => ({ ...choMan(y, luc), lenh: lenhCua(tt) })) };   // lệnh gift lỗi: Trạm in không liệt kê (tờ mang mã) → người duyệt thấy ở đây
 }
