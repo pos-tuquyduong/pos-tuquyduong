@@ -455,3 +455,86 @@ BÀI HỌC:
 - LỖI 6: câu Render FREE sửa thành "không phải nguyên nhân của treo > 64 KiB". LỖI 7: ke_hoach.md ~72 KB; dẫn nguồn settings.js:64, nd/tinh.js:10; "9 tệp".
 - NGHI NGỜ tiền tố URL: thêm vào CHƯA KIỂM của báo cáo (nhờ chat xem tiền tố TURSO_DATABASE_URL trên Render — chỉ tiền tố). Không sửa code.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Kiểm (sau vòng sửa 4, HEAD 1d1baaf5)
+- Bằng chứng đỏ chạy lại sau khi đổi tên ca N5: gốc 5 đạt · 32 hỏng; HEAD 37 / 0 (bang_chung_do.txt).
+- `npm test -- --day-du` lần 1: PASS 181 · FAIL 1 — thu_gia_lap A2 "data/ không đổi": data/pos_thu.db đổi giờ sửa lúc 14:02:41 khi bài đang chạy (76 s).
+  Truy nguyên (K2): bộ kiểm chạy bài TUẦN TỰ (spawnSync, chayBaiThat); thu_KHOCHAM1.js không đụng data/ (grep "pos_thu|data/" → 0); .git/hooks không có hook.
+  Cùng lúc phiên chính đang chạy lệnh khác + git push theo Stop hook — nguồn ghi CHƯA xác định.
+  Chạy lại khi không làm gì khác: PASS 182 · FAIL 0 · CẢNH BÁO 1 (có từ trước: packages.js:196). Phát hiện: chạy --day-du thì không chạy lệnh khác cùng lúc.
+
+## Bài học (bước 11)
+Sự cố của việc: soát vòng 1 bắt máy giả dễ dãi (không đòi khoá, không trả trang lỗi) + `loiDoc` viết lại hàm có sẵn; vòng 2 bắt hạn chỉ kẹp một đầu (T4, T9)
++ chữ `loiDoc` còn sót; vòng 3 bắt hồ sơ đọc sai dòng [CHAM], gọi N5 là "đo ngưỡng", grep tóm tắt; đột biến VS-bo-header làm bài SẬP ở câu dọn N6 (LẠC);
+người gác chặn 23 lệnh (B-PHANTICH 9, B-CD-VITRI 6, B-CHUONGTRINH 4, B-BIMAT-CHU 4); kho nông làm 3 bài lịch sử git đỏ oan; bài thử vượt ngân sách (398 / 250 dòng).
+- KHOÁ (đã làm, trong Phạm vi):
+  1. Máy giả đòi `Authorization` như Turso + trang 502 chữ thường (T15, T16) + đột biến bỏ TỪNG trường fetchKho chuyển tiếp (VS-bo-header, VS-status-200).
+     Lý do: máy giả bỏ qua header thì bỏ header vẫn xanh — production sẽ 401 toàn bộ.
+  2. Mỗi đường có hạn kẹp HAI đầu [hạn, hạn + dung sai] (T3, T4, T9) + đột biến đổi hằng hạn doc ↔ ghi (VS-ghi-query-han-doc, VS-han-du-phong-doc).
+  3. Câu dọn của ca bọc coHanNgoai (N6) — đột biến làm bài SẬP ≠ BẮT; nay VS-bo-header đỏ đúng ở T15.
+- NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, chat duyệt; gộp vào khuôn sẵn, không mở K mới):
+  1. K3 — Đã gây: máy hrana giả bỏ qua header / luôn trả 200 → đột biến bỏ khoá kho SỐNG (KHO-CHAM-1 vòng 1). Dấu hiệu: máy giả / bản giả dễ dãi hơn máy
+     thật. Chặn: máy giả đòi đúng điều máy thật đòi (xác thực, trang lỗi không phải JSON); hàm bọc fetch / proxy có ca + đột biến cho TỪNG trường chuyển tiếp.
+  2. K3 — Đã gây: "treo" giả bằng vá tx.execute thành promise không xong chỉ thử tầng THÔI CHỜ, không thử tầng HUỶ (vòng 2). Chặn: bản vá có huỷ thật thì mỗi
+     đường (câu lẻ, giao dịch, commit) có ít nhất một ca đi qua tầng mạng giả.
+  3. K3/K1 — Đã gây: ca chỉ đo thư viện (xanh cả gốc lẫn HEAD) được gọi là "đo ngưỡng" (N5, vòng 3). Chặn: ca như vậy ghi là ĐỐI CHỨNG + cỡ thật hai phía;
+     danh sách kết quả grep trong hồ sơ chép nguyên văn, không tóm "chỉ X, Y".
+  4. K4 — Đã gây: bỏ `loiDoc` ở vòng sửa 1 mà chú thích bài thử + ke_hoach.md còn tên cũ (vòng 2); `loiDoc` tự viết trùng `loiMayChu` (vòng 1). Chặn: trước khi
+     viết hàm trả lỗi route, grep `traLoiKho(` tìm hàm dùng chung (loiMayChu / loiGhi); bỏ / đổi tên hàm → grep tên cũ ở bài thử, chú thích, hồ sơ.
+  5. K1 — Đã gây: đọc "kho 1 câu / 3–405 ms · đang chờ 1 câu" thành thời gian của câu treo (vòng 3). Chặn: [CHAM] "kho n câu / m ms" chỉ đếm câu ĐÃ XONG
+     (database.js:1546-1549), "đang chờ k" là câu treo. Đề xuất thêm: chú thích cạnh database.js:1580 (việc sau, việc này đã qua soát).
+  6. Quy trình — Đã gây: đề xuất không chặn ghi ở "## Câu hỏi" (vòng 3). Chặn: "## Câu hỏi" chỉ cho câu CHẶN (skill_lam_viec.md, THIET_KE.md B8.6); đề xuất
+     ghi mục riêng.
+- BỎ:
+  1. Kho nông → 3 bài lịch sử git đỏ oan: bước 1.3 của skill đã có `git fetch --unshallow` — làm theo là hết.
+  2. Người gác chặn 23 lệnh: luật đã có, đọc lý do rồi làm theo (Edit / Write, script Python, công cụ Grep) — không có lỗ mới.
+  3. `--day-du` một lần vượt 600 s (máy đang chạy việc khác) — chuyển chạy nền, ra 182 / 0; một lần.
+
+## Báo cáo 7 mục
+```
+VIỆC:        KHO-CHAM-1 — máy chủ chậm / treo khi đọc kho Turso (ảnh món lớn treo 15–40 s)
+ĐÃ SỬA:      server/database.js:1609 taoKetNoi — createClient nhận `fetch: fetchKho` (fetch của Node; gọi ở :31 và thayKetNoiNeuBan) → hết treo trả lời > 64 KiB
+             server/database.js:1595 HAN_KHO { doc 9000, ghi 15000 } MỘT chỗ; :1598 fetchKho (tín hiệu huỷ qua AsyncLocalStorage, tín hiệu đã huỷ → hạn mới,
+               hạn dự phòng = ghi, đo trả lời lớn nhất); :1613 coHan huỷ thật (abort); :1619 chayKho
+             server/database.js query: đọc ngoài giao dịch — hạn 9 s, đọc lại 1 lần, mốc 2 × 9 + 0,2 = 18,2 s < 20 s quầy → 503 KHO_MAT_KET_NOI lời ĐỌC;
+               câu ghi qua query / run / giao dịch (câu đầu, câu sau, commit) — hạn 15 s, KHÔNG gửi lại → 503 lời GHI; :1512 MA_MANG + UND_ERR_SOCKET;
+               :1541 nemLoiGhi nhận quá hạn; :1580 [CHAM] thêm "trả lời lớn nhất <n> B"
+             server/routes/products.js:472 GET ảnh món → loiMayChu; :280 PUT /thong-tin → loiGhi (K4)
+             server/kho/duong.js:56, 155, 294, 397, 406 — 5 catch đọc → loiMayChu (503 thay 500 khi kho mất kết nối / quá hạn)
+             cong_cu/thu_KHOCHAM1.js (mới, 37 ca); thu_KETNOI1.js:686 + thu_DOISOATNHANH.js:230 regex [CHAM] mới; kiem_tra_truoc_khi_giao.js thêm bài
+             Code server +65 / −42 dòng (ngân sách 150). Bài thử 398 dòng — VƯỢT ngân sách 250 (máy hrana giả ~70 dòng + ca bàn 47 N5 / N6).
+BÀI THỬ:     thu_KHOCHAM1 trên GỐC 5 đạt · 32 hỏng (N0, N5 là đối chứng giả lập — xanh cả hai bên; N6 "logo TREO · blob TREO · 1 MB TREO");
+             sau vá 37 / 0. thu_KETNOI1 gốc 100 / 2 → 102 / 0; thu_DOISOATNHANH gốc 37 / 2 → 39 / 0 (bang_chung_do.txt).
+             Đột biến 35 / 35 BẮT (ĐỐI CHỨNG xanh kc1 37/0 · kn1 102/0 · dsn 39/0). npm test PASS 178 · FAIL 0; --day-du PASS 182 · FAIL 0 (CẢNH BÁO 1 có từ trước).
+ĐÃ RÀ K4:    grep "createClient" server/ → 1 chỗ tạo (database.js:1609, dùng :31 + thayKetNoiNeuBan), đã sửa
+             grep "status(500)" trong Phạm vi → products.js:33/182/234 trả err.message (mocLoiKho tự đổi 503), index.js:219 có traLoiKho; kho/duong.js hết 500
+               cố định; 2 chỗ products.js + 5 chỗ duong.js đã sửa. Ngoài Phạm vi (duongThe.js, am-thanh.js, khachAuth.js…) → Phát hiện
+             grep "tx.execute\|tx.commit" database.js → câu đầu / câu sau / commit có hạn; rollback đi hạn dự phòng
+             grep "loiDoc" code + bài thử → 0. grep "\[CHAM\]" cong_cu/ → 3 bài (thu_KHOCHAM1, thu_KETNOI1, thu_DOISOATNHANH) đều theo dạng mới
+CHƯA KIỂM:   - Turso thật, Render thật (bản Node). Bản vá CHỈ có tác dụng khi TURSO_DATABASE_URL trên Render bắt đầu bằng libsql:// hoặc https:// (đi HTTP).
+               Nếu là wss:// / ws:// thì thư viện đi websocket, bỏ qua `fetch` → bản vá không tác dụng mà bài thử vẫn xanh. Lỗi FetchError node-fetch đã thấy ở
+               KET-NOI-1 gợi ý là HTTP. NHỜ CHAT xem TIỀN TỐ của biến (chỉ tiền tố, không chép địa chỉ / khoá).
+             - Bước nâng cấp dữ liệu / tạo bảng lúc mở máy nay có trần 15 s mỗi câu — không có ca cho câu > 15 s (cỡ dữ liệu hiện nay rủi ro thấp).
+             - Hạn theo MỖI câu, không theo cả yêu cầu: route nhiều câu chậm (mỗi câu < 9 s) vẫn có thể vượt 20 s của quầy.
+             - Một câu đọc chính đáng 9–18 s: trước vá thành công, nay 503 (đúng chữ phiếu A2).
+             - Giao dịch qua HTTP thật: T5 / T6 chạy kho file (tầng thôi chờ); người soát vòng 2 đo tay tầng huỷ (đúng) — chưa có ca chính thức.
+               Câu SONG SONG trong một giao dịch: chưa rà hết route.
+             - Turso commit muộn sau khi huỷ HTTP rồi quầy gửi lại chotPhien: cổng giuCho.js:163-166 + :181-184 chặn đơn thứ hai (đọc code), không có ca.
+             - N6 nhận 1 MB với hạn đọc rút 300 ms — máy bận có thể đỏ oan (K2).
+             - A3 (đọc theo khúc + nhớ tạm) KHÔNG làm; 2 ca nhớ tạm của A4 theo A3 → chat xác nhận (mục "Đề xuất cho chat").
+             - A5 thử tay sau gộp (chat): mở ảnh món ~55 KB, logo cửa hàng, in một đơn ở trạm; log [CHAM] phải có "trả lời lớn nhất <n> B".
+GIT:         (xem dòng dưới — ghi sau commit cuối)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 6 · BỎ 3 — chi tiết ở ## Bài học
+```
+NGHIỆM THU (đếm đủ):
+- A1 ✓ — mục "Nguyên nhân" (file:dòng node_modules + bảng đo, ngưỡng 65.536 B); ca N0, N3, N5 (đối chứng), N6 (đúng câu trạm in, đỏ trên gốc).
+- A2 ✓ — HAN_KHO một chỗ; đọc lại 1 lần rồi 503 lời đọc (T1, T2); ghi / giao dịch 503 lời ghi, không gửi lại (T3–T6, T14); huỷ fetch thật (T1 HUỶ THẬT, T3, T12);
+  [CHAM] có byte lớn nhất (C1); hằng số so bằng (H1, H2).
+- A3 — KHÔNG làm, có giải trình đo được (điều kiện của phiếu "nếu A1 chỉ ra ô lớn là thủ phạm" không xảy ra); chờ chat xác nhận.
+- A4 ✓ — bài đỏ trên gốc, đột biến VS + BV 35/35, npm test + --day-du xanh, /ra-soat 3 vòng (vòng 4 sửa trong phiếu — chat soát thay), cổng: dòng dưới.
+  2 ca nhớ tạm thuộc A3 → chưa có.
+- A5 — sau gộp (chat).
+
+## Cổng
+node tu_chay/cong.js chay . 50d804e7^ HEAD viec/KHO-CHAM-1 (HEAD 1d1baaf5, cây sạch):
+✓ CỔNG CHẠY ĐẠT
