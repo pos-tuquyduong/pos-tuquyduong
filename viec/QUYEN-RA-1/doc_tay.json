@@ -937,7 +937,11 @@
  "PUT /api/pos/product-groups/:code/members": {
   "viec": "Chọn món được dùng voucher khách mới",
   "doc": "KHỚP",
-  "chung_cu": "Gọi qua CaiDat/nhomKhachMoi.js:5,23 từ 2 chỗ: (1) Settings.jsx:206-209, nút 'Lưu nhóm sản phẩm' :1396 trong thẻ signup gác QUYEN_THE 'manage_settings' (theCaiDat.js:6); (2) Kho › Giá bán CaiDat/NhomGiaBan.jsx:64-76, tab nhomgia gác owner|manager + manage_settings (Kho/index.jsx:57,69-73). Máy chủ product-groups.js:44 manage_settings, không xét vai → ai có manage_settings đều có lối (thẻ Quà khách mới)."
+  "chung_cu": "Gọi qua CaiDat/nhomKhachMoi.js:5,23 từ 2 chỗ: (1) Settings.jsx:206-209, nút 'Lưu nhóm sản phẩm' :1396 trong thẻ signup gác QUYEN_THE 'manage_settings' (theCaiDat.js:6); (2) Kho › Giá bán CaiDat/NhomGiaBan.jsx:64-76, tab nhomgia gác owner|manager + manage_settings (Kho/index.jsx:57,69-73). Máy chủ product-groups.js:44 manage_settings, không xét vai → ai có manage_settings đều có lối (thẻ Quà khách mới).",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ product-groups.js:44 manage_settings (không đổi). Lối (1) Settings.jsx thẻ signup gác manage_settings (theCaiDat.js) — không đổi. Lối (2) Kho › Giá bán: tab nhomgia nay gác sua_mon_gia (Kho/index.jsx:57) nên trong NhomGiaBan.jsx nút \"Voucher KH mới\" khoá khi thiếu manage_settings (duocNhom = hasPermission('manage_settings')) và luuTatCaThayDoi chỉ gọi saveNhomKM khi duocNhom — soát lần 1 lỗi 1; bài thử V8a/V8b."
+  }
  },
  "PUT /api/pos/products/:id": {
   "viec": "Sửa thông tin món (đường cũ, không màn nào dùng)",

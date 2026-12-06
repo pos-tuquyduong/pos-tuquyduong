@@ -188,3 +188,36 @@ BÀI HỌC:
 - NGUYÊN TẮC (K5): "Gác cả một màn bằng một quyền chỉ khi MỌI tab của màn dùng quyền đó. Liệt kê đường nạp dữ liệu của từng tab trước khi bọc `CanQuyen`" (lỗi 2: tab Gói chỉ cần đăng nhập + `refund_package`).
 - NGUYÊN TẮC (K1): "Mô tả quyền viết từ grep MỌI chỗ `checkPermission('<khoá>')` và MỌI `hasPermission('<khoá>')` của màn, không viết từ tên khoá" (lỗi 3).
 - BỎ: không có.
+
+## Vòng sửa 1 (sau soát lần 1) — 06.12.2026
+
+| Lỗi soát | Sửa | Bài thử | Đột biến |
+|---|---|---|---|
+| 1 · Kho › Giá bán: nút Lưu gọi 2 đường thuộc 2 khoá | `CaiDat/NhomGiaBan.jsx`: `duocNhom = hasPermission('manage_settings')`; nút "Voucher KH mới" `disabled={!duocNhom}`; `luuTatCaThayDoi` chỉ gọi `saveNhomKM` khi `duocNhom` (ô tick khoá nên tập nhóm không đổi) | V8a (sua_mon_gia, không manage_settings: ô khoá, Lưu chỉ gửi giá) · V8b K5 (có cả hai: gửi cả hai) · T3b đếm thêm `NhomGiaBan.jsx` | BV-NHOM-KM · VS-NHOM-O-TICH · VS-NHOM-QUYEN |
+| 2 · `/reports` chặn nhầm thẻ Gói SP | `App.jsx`: `CanQuyen` nhận danh sách (có MỘT khoá là vào); `QUYEN_BAO_CAO = ['view_reports', 'sua_khach', 'refund_package']`; `/hom-nay` giữ `view_reports` | T3e (CanQuyen dạng danh sách) · T3e2 (đúng ba khoá) · GONMENU2 B2g | VS-BAO-CAO · VS-CANQUYEN-MOT |
+| 3 · mô tả `topup_balance` thiếu việc | `danhSachQuyen.js`: "Khách › Ví › Nạp tay; Khách › Nhập mã gift card vào ví khách" (grep: `wallets.js:199`, `gift-card.js:75`, `GiftCardKhach.jsx:25`) | V1b (mô tả hiện trên màn) | — (chữ) |
+| 4 · chú thích / chữ lệch khoá | `Customers.jsx` chữ "Cần quyền "Sửa ngày sinh đã nhập"" thay "Chỉ chủ quán sửa được"; `Kho/SanPham.jsx:79` → sua_mon_gia; `routes/settings.js` chú thích không còn trích số dòng products.js | — (chữ / chú thích) | — |
+| Nghi ngờ: chỗ vá chưa có đột biến riêng | — | (đã có) | VS-GOI-XOA-SOT (T2c) · VS-TRANG-THAI-MON (T2d) · VS-THE-GIA-BAN (T3b) · BV-CHEP-NHOM (T3j) · VS-USERS-DS-CHI-CHU (G1d) · VS-LOI-THE-DIEM (T3b) |
+
+Sự cố trong vòng: chú thích mới ở `App.jsx` có chuỗi `customer-packages/*` — bộ bỏ chú thích của bài thử (`boChuThich`) hiểu `/*` là mở
+chú thích khối, nuốt dòng `QUYEN_BAO_CAO` → T3b đỏ. Truy nguyên trước (K2), sửa chú thích (bỏ `/*`), không đụng bài thử.
+Đột biến VS-USERS-GET viết đầu tiên nhắm `GET /users` (việc này KHÔNG đổi đường đó) → SỐNG; đọc lại báo cáo soát: "users.js GET dựng từ danh
+sách" là `GET /users/permissions` → thay bằng VS-USERS-DS-CHI-CHU (bị bắt ở G1d). VS-LOI-THE-DIEM ban đầu mẫu `✗ V` → LẠC (bắt ở T3b) → sửa mẫu.
+
+Trả lời các NGHI NGỜ của soát lần 1:
+- Q5: đúng — người có `manage_settings` mà KHÔNG `manage_promotions` mất CẢ thẻ Điểm & quà (kể cả nút Lưu điểm thưởng `saveLoyalty` → PUT /settings
+  họ đang lưu được), không chỉ "quyền xem". Mặc định không ai như vậy (quản lý: manage_promotions = 1). Chủ quán đã duyệt "một quyền cho cả màn"
+  (Q5); ghi lại lời giải thích đủ ở báo cáo cuối để chủ quán biết khi tự bỏ tick "Khuyến mãi" của Quản lý.
+- a8 bỏ `/api/nd/*` và `/api/pos/auth*`: nd có bài riêng (thu_NDAPI1 — cổng nd_* không đổi trong việc này), auth là đăng nhập (phiếu: KHÔNG đổi
+  đăng nhập). Ghi ở CHƯA KIỂM: a8 phủ 320/337 đường của bảng A1.
+- Bảng A1 (`ke_hoach.md` §12: 194 có chặn / 143 không) là bản chụp TRƯỚC khi vá. Sau vá `ra_quyen.py` ra 196 / 141 — hai đường logo chuyển
+  sang có chặn (chủ quán duyệt khoá logo 06.12).
+- `Customers.jsx:445` ô ghi chú / địa chỉ vẫn gõ được khi không có `sua_khach` (nút Lưu ẩn, máy chủ 403) → Phát hiện, nhẹ, không sửa ở việc này.
+
+Kiểm sau vòng 1: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1 · `--day-du` PASS 179 · FAIL 0 · CẢNH BÁO 1 · thu_QUYENRA1 66 đạt · 0 hỏng
+(trên gốc 12 đạt · 50 hỏng) · thu_GONMENU2 63 · 0 (trên gốc 59 · 4) · đột biến 41/41 bị bắt (đối chứng xanh, a8 ĐẠT).
+Tên đột biến (cổng A17): VS-069-CHEP-NHAM · VS-069-MAC-DINH-1 · BV-069 · VS-DS-THIEU-QUYEN · VS-DS-O-CHET · VS-MAC-DINH · VS-PRODUCTS-SOT ·
+VS-KHACH-SOT · VS-KHO-MON-SOT · VS-TICH-DIEM · BV-LOGO-POST · BV-LOGO-DELETE · VS-MENU-MA-GIAM · VS-THE-GOI · VS-APP-CANQUYEN · VS-KHACH-NUT ·
+BV-DON-SU-CO · BV-GIAO-HANG · VS-MAU-VOUCHER · VS-SAN-PHAM · VS-NUT-MON · BV-DINH-MUC · VS-BACKUP-NUT · VS-USERS-DONG-CHU · VS-O-CHON-VAI ·
+VS-TEN-VAI · VS-KHONG-THE · BV-HANG-LUU · BV-LOYALTY-LUU · BV-NHOM-KM · VS-NHOM-O-TICH · VS-NHOM-QUYEN · VS-BAO-CAO · VS-CANQUYEN-MOT ·
+VS-GOI-XOA-SOT · VS-TRANG-THAI-MON · VS-THE-GIA-BAN · BV-CHEP-NHOM · VS-USERS-DS-CHI-CHU · VS-LOI-THE-DIEM · VS-PUT-QUYEN.

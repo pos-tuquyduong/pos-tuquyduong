@@ -5,7 +5,7 @@ Lệnh (như cổng A11: cả cây git archive + MỘT bài thử hiện tại, 
   python3 viec/QUYEN-RA-1/dot_bien.py --cay-goc 3848f804^
 Số ca (dòng tổng trên code ĐÃ VÁ, cây hiện tại): python3 viec/QUYEN-RA-1/dot_bien.py --so-ca 3848f804^
 
-SỐ CA cong_cu/thu_QUYENRA1.js: 63
+SỐ CA cong_cu/thu_QUYENRA1.js: 66
 SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
@@ -26,10 +26,11 @@ SỐ CA cong_cu/thu_TOPPING1.js: 105
 Bài sửa đều là bài sửa THƯỜNG (§6.8 LUAT_XAY_APP: hành vi đổi đã được chủ quán duyệt 06.12) — mỗi bài ĐỎ trên gốc, không bài nào thuộc
 "## Bài thử cũ sửa". Bốn bài "xanh oan" (ANHMON1, KHSP1, TOPPING1, NHOMMON1: gỡ quyền mong 403 — vẫn 403 trên gốc) được thêm MỘT ca K5
 "có sua_mon_gia → qua cổng" để đỏ trên gốc (§6.9): D4b · B6b · T48c · A2c2.
-Số ca trên gốc ít hơn head ở QUYENRA1 (59 / 63), KHO3a (138 / 146), BH2 (99 / 100): mục dừng sớm trên gốc (thiếu danhSachQuyen.js / 069 / bước tạo
+Số ca trên gốc ít hơn head ở QUYENRA1 (62 / 66), KHO3a (138 / 146), BH2 (99 / 100): mục dừng sớm trên gốc (thiếu danhSachQuyen.js / 069 / bước tạo
 món bị 403) — cổng C2 chỉ cảnh báo.
 
-── cong_cu/thu_QUYENRA1.js (bài MỚI) trên cây gốc: thoát 1 · TỔNG: 11 đạt · 48 hỏng
+── cong_cu/thu_QUYENRA1.js (bài MỚI) trên cây gốc: thoát 1 · TỔNG: 12 đạt · 50 hỏng (vòng sửa 1; trước vòng 1: 11 đạt · 48 hỏng)
+12 ca xanh = 11 ca dưới đây + V8b (K5: có CẢ sua_mon_gia lẫn manage_settings → Lưu gửi cả giá lẫn nhóm khách mới — hành vi cũ phải giữ).
 11 ca xanh trên gốc đều là ca KHÔNG ĐỔI (K5) hoặc chưa có gì để so: T1e / T1i (không ô chết, không trùng — đúng sẵn vì tệp chưa có), G1e / G1f
 ("—" / "luôn" kho, refund_package đọc đúng — hành vi cũ phải giữ), G5g / G5h / G5i (logo: quản lý CÓ manage_settings 200, nhân viên được tick
 vẫn 403, chủ quán 200 — K5), V1a (số ô tick theo dữ liệu máy chủ), V2a (chủ quán thấy nút tải), V3b (quản lý vẫn sửa tài khoản nhân viên),
@@ -55,6 +56,9 @@ Dòng ✗ trên gốc (cắt 200 ký tự):
   ✗ V2b quản lý thấy nút tải / khôi phục — [1,1,1] · V3a dòng chủ quán có 4 nút cho quản lý · V3c tên vai · V3d ô chọn vai có "Chủ quán"
   ✗ V4 không thẻ nào — sập: users.map is not a function (rơi về thẻ users) · V5a nút Lưu "Mã giảm & giá hạng" · V5b thẻ Điểm & quà
   ✗ V6b quản lý không sua_mon_gia vẫn thấy nút sửa món · V7 nút Lưu % lệch — 1 · 1
+  (vòng sửa 1) ✗ T3e2 App.jsx gác /reports bằng ĐÚNG ba khoá: view_reports · sua_khach · refund_package
+  (vòng sửa 1) ✗ V8a Giá bán — có sua_mon_gia, KHÔNG manage_settings: ô "Voucher KH mới" khoá; Lưu gửi giá, KHÔNG gửi PUT /product-groups
+    — {"khoa":false,"ghi":["PUT /product-groups/khach_moi/members", …]}
 
 ── Bài cũ sửa, trên cây gốc (lệnh --cay-goc ở trên; dòng ✗ nguyên văn, cắt 200 ký tự):
 thu_ANHMON1 — 80 đạt · 1 hỏng: ✗ D4b K5 nhân viên có sua_mon_gia qua cổng tải + xoá — HTTP 403 · PERMISSION_DENIED · HTTP 403 · PERMISSION_DENIED
@@ -65,7 +69,8 @@ thu_GIAODIEN2 — 106 đạt · 5 hỏng: ✗ B1 "Điểm & quà" quyền manage
 thu_GONMENU1 — 74 đạt · 5 hỏng: ✗ B1b tab nhomgia đòi sua_mon_gia · ✗ B1i công tắc nhóm khi sua_mon_gia · ✗ B5c bút chì Topping · ✗ B6g Xếp bán chạy
   trong Sắp thứ tự (duocSua) · ✗ B6o quản lý (sua_mon_gia) đọc được
 thu_GONMENU2 — 59 đạt · 4 hỏng: ✗ A2d bút chì nhóm thường đòi sua_mon_gia · ✗ A2g công tắc theo sua_mon_gia · ✗ A3a tab nhomgia quyền sua_mon_gia — [] ·
-  ✗ B2g App.jsx gác view_reports / approve_refund
+  ✗ B2g App.jsx còn đủ đường cũ /reports · /refunds · /hom-nay, gác QUYEN_BAO_CAO / approve_refund / view_reports (vòng sửa 1: chạy lại trên gốc
+  — vẫn 59 đạt · 4 hỏng, cùng bốn ca)
 thu_HOSO2 — 70 đạt · 6 hỏng: ✗ T7 quản lý ĐÃ được cấp sua_khach → 200 — HTTP 403 · PERMISSION_DENIED · ✗ T10 / T15 × 2 / T16 / T19 — đi theo T7
   (đọc thu_HOSO2.js:196, :205: T10 chờ giới tính 'khac' do quản lý ghi ở T7; T15 quản lý ghi hoá đơn bằng sua_khach)
 thu_HUONGDANPHA1 — 73 đạt · 6 hỏng: ✗ A1n K5 QUẢN LÝ có sua_mon_gia lưu cách pha — HTTP 403 · PERMISSION_DENIED · ✗ A1o / A1s / A1t / A1v / A1x (cùng cổng)
@@ -92,3 +97,10 @@ thu_TOPPING1 — 104 đạt · 1 hỏng: ✗ T48c K5 quản lý có sua_mon_gia 
 
 ── Đột biến: python3 viec/QUYEN-RA-1/dot_bien.py → ĐỘT BIẾN QUYEN-RA-1: 29/30 bị bắt (BV-069 HỎNG: neo sai chuỗi) → sửa neo →
   python3 viec/QUYEN-RA-1/dot_bien.py BV-069 → 1/1 bị bắt. Đối chứng: thu_QUYENRA1 63 đạt · 0 hỏng; a8 ĐẠT.
+
+── Vòng sửa 1 (sau soát lần 1): python3 viec/QUYEN-RA-1/dot_bien.py → ĐỘT BIẾN QUYEN-RA-1: 41/41 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0
+  Đối chứng: thu_QUYENRA1 66 đạt · 0 hỏng; a8 ĐẠT. 11 đột biến mới: BV-NHOM-KM · VS-NHOM-O-TICH · VS-NHOM-QUYEN (V8a) · VS-BAO-CAO (T3e2) ·
+  VS-CANQUYEN-MOT (T3e) · VS-GOI-XOA-SOT (T2c) · VS-TRANG-THAI-MON (T2d) · VS-THE-GIA-BAN (T3b) · BV-CHEP-NHOM (T3j) · VS-USERS-DS-CHI-CHU (G1d) ·
+  VS-LOI-THE-DIEM (T3b). Lần chạy riêng trước đó: VS-USERS-GET (nhắm GET /users — việc này không đổi đường đó) SỐNG → bỏ, thay bằng
+  VS-USERS-DS-CHI-CHU; VS-LOI-THE-DIEM mẫu "✗ V" LẠC (bắt ở T3b) → sửa mẫu.
+  Cây hiện tại: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1; --day-du PASS 179 · FAIL 0 · CẢNH BÁO 1; thu_GONMENU2 63 đạt · 0 hỏng.

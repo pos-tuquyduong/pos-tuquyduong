@@ -24,6 +24,8 @@ MN, TCD, DSM = 'client/src/pages/QuanLy/menu.js', 'client/src/pages/CaiDat/theCa
 SE, APP, KH = 'client/src/pages/Settings.jsx', 'client/src/App.jsx', 'client/src/pages/Customers.jsx'
 OR, GH, MV = 'client/src/pages/Orders.jsx', 'client/src/pages/CaiDat/GiaoHang.jsx', 'client/src/pages/CaiDat/MauVoucher.jsx'
 SP, DM = 'client/src/pages/Kho/SanPham.jsx', 'client/src/pages/Kho/DinhMuc.jsx'
+NG, PK, KDT = 'client/src/pages/CaiDat/NhomGiaBan.jsx', 'server/routes/packages.js', 'server/kho/duongThe.js'
+KI, TM = 'client/src/pages/Kho/index.jsx', 'client/src/pages/Kho/ToppingMon.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗ / dòng KHÁC, bài)
 DOT_BIEN = [
@@ -60,6 +62,19 @@ DOT_BIEN = [
   ('VS-KHONG-THE', [(SE, "find(t => hasPermission(QUYEN_THE[t])) || '';", "find(t => hasPermission(QUYEN_THE[t])) || 'users';", 1)], r'✗ V4 ', 'QR'),
   ('BV-HANG-LUU', [(SE, "{hasPermission('manage_settings') && <div style={{ marginTop: '0.5rem' }}>", "{<div style={{ marginTop: '0.5rem' }}>", 1)], r'✗ V5a ', 'QR'),
   ('BV-LOYALTY-LUU', [(SE, "{hasPermission('manage_settings') && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>", "{<div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>", 1)], r'✗ V5b ', 'QR'),
+  # ── vòng sửa 1 (soát lần 1) ──
+  ('BV-NHOM-KM', [(NG, 'const okNhom = duocNhom ? await saveNhomKM() : true;', 'const okNhom = await saveNhomKM();', 1)], r'✗ V8a ', 'QR'),
+  ('VS-NHOM-O-TICH', [(NG, ' disabled={!duocNhom} onClick', ' onClick', 1)], r'✗ V8a ', 'QR'),
+  ('VS-NHOM-QUYEN', [(NG, "const duocNhom = useAuth().hasPermission('manage_settings');", "const duocNhom = useAuth().hasPermission('sua_mon_gia');", 1)], r'✗ V8a ', 'QR'),
+  ('VS-BAO-CAO', [(APP, "const QUYEN_BAO_CAO = ['view_reports', 'sua_khach', 'refund_package'];", "const QUYEN_BAO_CAO = ['view_reports'];", 1)], r'✗ T3e2 ', 'QR'),
+  ('VS-CANQUYEN-MOT', [(APP, 'return [].concat(quyen).some((q) => hasPermission(q)) ? children', 'return hasPermission(quyen) ? children', 1)], r'✗ T3e ', 'QR'),
+  # ── người soát lần 1 nêu: chỗ vá chưa có đột biến riêng ──
+  ('VS-GOI-XOA-SOT', [(PK, "router.delete('/:id', authenticate, checkPermission('sua_khach'),", "router.delete('/:id', authenticate, checkPermission('manage_users'),", 1)], r'✗ T2c ', 'QR'),
+  ('VS-TRANG-THAI-MON', [(KDT, "router.get('/mon/:id/trang-thai', checkPermission('sua_mon_gia'),", "router.get('/mon/:id/trang-thai', checkPermission('manage_settings'),", 1)], r'✗ T2d ', 'QR'),
+  ('VS-THE-GIA-BAN', [(KI, "{ ma: 'nhomgia', ten: 'Giá bán', quyen: 'sua_mon_gia' }", "{ ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings' }", 1)], r'✗ T3b ', 'QR'),
+  ('BV-CHEP-NHOM', [(TM, '{spId && tenNhom && duocSua && (', '{spId && tenNhom && (', 1)], r'✗ T3j ', 'QR'),
+  ('VS-USERS-DS-CHI-CHU', [(US, "...CHI_CHU_QUAN.filter((x) => x.nhom === nhom)", "...CHI_CHU_QUAN.filter((x) => x.nhom === 'không nhóm nào')", 1)], r'✗ G1', 'QR'),
+  ('VS-LOI-THE-DIEM', [(SE, "[['loyalty', 'Điểm thưởng', 'manage_promotions'],", "[['loyalty', 'Điểm thưởng', 'manage_settings'],", 1)], r'✗ T3b ', 'QR'),
   # ── a8: PUT "Ai được làm gì" chỉ chủ quán — bỏ dòng chặn thì quản lý có manage_permissions đi qua (GỐC 403 → MỚI 400) ──
   ('VS-PUT-QUYEN', [(US, "  if (req.user.role !== 'owner') return res.status(403).json({ error: 'Chỉ chủ quán lưu \"Ai được làm gì\"', code: 'CHI_CHU_QUAN' });\n", '', 1)],
    r'bat_het/manager PUT /api/pos/users/permissions/:role: 403 → 400', 'A8'),
