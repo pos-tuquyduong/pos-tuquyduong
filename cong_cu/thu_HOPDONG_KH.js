@@ -191,13 +191,13 @@ async function main() {
   k('v35 (máy ghi tạm v33): 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v35" (dòng `loai: "gift"`) + nhật ký v35 QUA-TANG-1; PHIEN_BAN ≥ 35',
     thieuV33.length === 0 && /### Ghi chú v35 — gift card/.test(md) && md.includes('{ loai: "gift", ma_menh_gia, so_luong? }')
     && /^- v35 · [^\n]*QUA-TANG-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 35, thieuV33.join(', '));
-  // v37 (THONG-BAO-1 — viết v27, máy ghi tạm v37 khi ghép main ed47b492): ba cửa /thiet-bi đều token: true, đúng `tra` chốt; "Ghi chú v37" nhắc công tắc + 10 máy + dạng tin; nhật ký v37; "Đã hẹn" không còn đặc tả cửa
+  // v38 (THONG-BAO-1 — viết v27, máy ghi tạm v37, chat bàn 47 gộp sau NHU-CAU-1 v37 → v38): ba cửa /thiet-bi đều token: true, đúng `tra` chốt; "Ghi chú v38" nhắc công tắc + 10 máy + dạng tin; nhật ký v38; "Đã hẹn" không còn đặc tả cửa
   const cuaTb = { '/thiet-bi/khoa-web': ['GET', 'khoa_cong_khai'], '/thiet-bi': ['POST', 'id'], '/thiet-bi/:id': ['DELETE', 'da_xoa'] };
   const thieuTb = Object.entries(cuaTb).filter(([d, [pt, f]]) => { const c = HD.cua.find((x) => x.duong === d && x.pt === pt); return !c || c.token !== true || !c.tra?.includes(f); }).map(([d]) => d);
-  const ghiTb = cat(md, '### Ghi chú v37', '### Ghi chú v36');
+  const ghiTb = cat(md, '### Ghi chú v38', '### Ghi chú v37');
   const thieuChuTb = ['KHONG_TIM_THAY', 'webpush', 'p256dh', 'auth', 'ten_may', 'cho_phep', 'don_san_sang', 'aps', 'tieu_de', 'noi_dung', 'ma_don'].filter((f) => !ghiTb.includes(f));
-  k('v37: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v37" đủ ý (công tắc 404, khoá máy, tối đa 10, dạng tin); nhật ký v37 THONG-BAO-1; PHIEN_BAN ≥ 37; "Đã hẹn" hết đặc tả /thiet-bi',
-    thieuTb.length === 0 && thieuChuTb.length === 0 && /10 máy/.test(ghiTb) && /^- v37 · [^\n]*THONG-BAO-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 37 && !cat(md, '## Đã hẹn', '## Phần máy đọc').includes('`POST /thiet-bi` (token)'),
+  k('v38: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v38" đủ ý (công tắc 404, khoá máy, tối đa 10, dạng tin); nhật ký v38 THONG-BAO-1; PHIEN_BAN ≥ 38; "Đã hẹn" hết đặc tả /thiet-bi',
+    thieuTb.length === 0 && thieuChuTb.length === 0 && /10 máy/.test(ghiTb) && /^- v38 · [^\n]*THONG-BAO-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 38 && !cat(md, '## Đã hẹn', '## Phần máy đọc').includes('`POST /thiet-bi` (token)'),
     [...thieuTb, ...thieuChuTb].join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));

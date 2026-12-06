@@ -3,7 +3,7 @@
 // Lưu 3 khoá tb_* qua PUT /settings — máy chủ cắt độ dài lúc đọc (utils/thongBao.js docCaiDat).
 import { useEffect, useState } from 'react';
 import { Save, Bell } from 'lucide-react';
-import { api, thongBaoKhachApi } from '../../utils/api';
+import { api } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 
@@ -21,7 +21,7 @@ export default function ThongBaoKhach() {
   useEffect(() => {
     (async () => {
       try {
-        const [s, t] = await Promise.all([api.get('/settings'), thongBaoKhachApi.trangThai()]);
+        const [s, t] = await Promise.all([api.get('/settings'), api.get('/kh/thong-bao')]);
         const cd = s.data || {};
         setBat(cd.tb_bat === '1'); setTieuDe(cd.tb_tieu_de || ''); setNoiDung(cd.tb_noi_dung || ''); setTt(t);
       } catch (e) { setTaiLoi(`Chưa tải được cài đặt thông báo: ${lyDoLoi(e)}`); baoLoiTu('tải cài đặt thông báo khách', e); }
