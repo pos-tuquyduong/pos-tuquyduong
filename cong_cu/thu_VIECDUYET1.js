@@ -180,6 +180,8 @@ async function main() {
       && !!the.xin_luc && the.ly_do === 'Khách yêu cầu in lại (mất phiếu)' && Number.isInteger(the.cho_phut) && the.ma_cuoi === C1.ma.slice(-4), JSON.stringify(the || h.j));
     const pk = (h.j.phieu_kho || []).map((p) => p.id);
     k('A2 hộp có phiếu kho chờ duyệt (đọc từ kho_phieu, không chép)', pk.includes(PK) && pk.includes(PK_QL), JSON.stringify(h.j.phieu_kho));
+    k('A2 (soát 1) thẻ phiếu kho cũng có "chờ bao lâu" (cho_phut)', (h.j.phieu_kho || []).length > 0 && h.j.phieu_kho.every((p) => Number.isInteger(p.cho_phut)),
+      JSON.stringify(h.j.phieu_kho));
   });
 
   // ═══════════════════════════════════════════════════════════════════
@@ -258,6 +260,14 @@ async function main() {
     const t1d = (dn.j.data || []).find((t) => t.id === C1.id);
     k('A3 trạm chưa in: thẻ báo "Đã duyệt · chờ máy in" ở hồ sơ khách và ở đơn', t1?.yeu_cau?.trang_thai === 'duyet' && t1.yeu_cau.lenh === 'cho'
       && t1d?.yeu_cau?.lenh === 'cho', JSON.stringify(t1?.yeu_cau) + ' / ' + JSON.stringify(t1d?.yeu_cau));
+    // soát 1 — lỗi 6: thẻ còn lệnh in đã duyệt đang chờ máy → máy chủ KHÔNG nhận yêu cầu mới (khoá theo thẻ, không dựa vào ẩn nút)
+    const soLenhC1 = (await lenhGift(C1.id)).length;
+    const xinTrung = await xin(C1.id, tkNv2);
+    k('A3 (soát 1) thẻ đang có lệnh in chờ máy → xin lại 409 DANG_CHO_IN, không thêm yêu cầu', la(xinTrung, 409, 'DANG_CHO_IN')
+      && !(await db.queryOne("SELECT 1 AS c FROM pos_yeu_cau WHERE doi_tuong_id = ? AND trang_thai = 'cho'", [C1.id])) && (await lenhGift(C1.id)).length === soLenhC1, moTa(xinTrung));
+    const hopCho = await goiGhi('GET', '/pos/viec/hop', undefined, tkQl);
+    const xuLyC1 = (hopCho.j.da_xu_ly || []).find((y) => y.doi_tuong_id === C1.id && y.trang_thai === 'duyet');
+    k('A3 (soát 1) "Đã xử lý hôm nay" báo trạng thái lệnh in của lượt duyệt: chờ máy in', xuLyC1?.lenh === 'cho', JSON.stringify(xuLyC1));
     const ds = await H.danhSach(), tom = await H.tomTat();
     k('A3 màn Trạm in / thanh báo không liệt kê lệnh gift (không nút In lại · In bằng máy này cho tờ mang mã)', !ds.some((l) => l.loai === 'gift')
       && tom.so_cho === 0, JSON.stringify(tom));
@@ -285,6 +295,18 @@ async function main() {
     const d2 = await duyet(r2.j.yeu_cau?.id, tkQl, MK);
     const l2 = (await lenhGift(C2.id))[0];
     while ((await H.tramNhan({ bill: 'san_sang' })).lenh) { /* lấy hết lệnh chờ */ }
+    // soát 1 — lỗi 4 + 3: lệnh gift báo LỖI → hộp người duyệt thấy; xin lại được (K5); yêu cầu sau bị từ chối → thẻ thôi báo "máy in lỗi"
+    await H.tramXong(Number(l2?.id), false, 'HET_GIAY');
+    const hopLoi = await goiGhi('GET', '/pos/viec/hop', undefined, tkQl);
+    const xuLyC2 = (hopLoi.j.da_xu_ly || []).find((y) => y.id === r2.j.yeu_cau?.id);
+    const thC2 = async () => ((await goiGhi('GET', `/pos/gift-card/khach/${K1}`, undefined, tkNv1)).j.data || []).find((t) => t.id === C2.id);
+    const truocLai = await thC2();
+    k('A3 (soát 1) lệnh gift báo lỗi → "Đã xử lý hôm nay" và thẻ báo máy in lỗi', xuLyC2?.lenh === 'loi' && truocLai?.yeu_cau?.lenh === 'loi', JSON.stringify(xuLyC2) + ' / ' + JSON.stringify(truocLai?.yeu_cau));
+    const xinLai = await xin(C2.id, tkNv2, { ly_do_ma: 'may_in_loi' });
+    k('[K5] (soát 1) lệnh lỗi → xin lại (Máy in lỗi) vẫn 200', la(xinLai, 200) && xinLai.j.yeu_cau?.trang_thai === 'cho', moTa(xinLai));
+    await tuChoi(xinLai.j.yeu_cau?.id, tkQl, 'đã in tay');
+    const sauTc = await thC2();
+    k('A3 (soát 1) yêu cầu MỚI NHẤT bị từ chối → thẻ không còn báo "máy in lỗi" của lượt cũ', sauTc && sauTc.yeu_cau === null, JSON.stringify(sauTc?.yeu_cau));
     k('A3 "Xin in" thẻ người khác bán (chưa in) → lệnh lần 1, tờ không có "IN LẠI"', la(d2, 200) && Number(l2?.lan) === 1
       && !(P.toGiftCard ? P.toGiftCard({ ma_the: 'X', vao_tk: 1, het_han_nhap: '', link_qr: 'x', lan_in: Number(l2?.lan) }, 'Q') : 'IN LẠI').includes('IN LẠI'), moTa(d2));
     // thẻ bị nhập trong lúc yêu cầu chờ
