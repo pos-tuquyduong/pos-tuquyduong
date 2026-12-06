@@ -232,3 +232,9 @@ GIT (báo cáo 7 mục): `git log --oneline -2` trên HEAD đã kiểm:
 - e5e53727 GIOI-THIEU-1: ho so soat lan 2 + vong sua 2 (50 ca, dot bien 38/38)
 
 HEAD ĐÃ KIỂM: e2462525
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 2f1cb628 không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: de2bf503
