@@ -461,3 +461,9 @@ HEAD ĐÃ KIỂM: 6281229c
 - Ghép main 4ee48ad1: xung đột index.css (giữ cả NHU-CAU-1 + DT-LUI-1 của main + dải BAN-THU-1) và kiem_tra_truoc_khi_giao.js (giữ cả hai bài), build lại dist.
   Máy chat: BANTHU1 61/61 · NHUCAU1 146/146.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 4ee48ad1 không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: dd4802ce
