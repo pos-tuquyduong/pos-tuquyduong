@@ -537,3 +537,9 @@ HEAD ĐÃ KIỂM: abf378b5
   `thu_HOPDONG_KH.js` khối DONG-Y-1 đổi v37 → v39 (giữ khối THONG-BAO-1 v38 của main). kh/index.js giữ cả require dongY + thietBi + nhuCau.
 - Máy chat: HOPDONG_KH 171/171 · NHUCAU1 146/146 · GIOITHIEU1 50/50 · KH1 157/157 (DONGY1, THONGBAO1 cần xlsx — cổng GitHub chạy).
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main b664f9f7 không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 401d40d9
