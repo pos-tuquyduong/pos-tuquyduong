@@ -233,3 +233,9 @@ BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 1 (đề xuất K3 mới cho KHUON_LOI.
 ```
 
 HEAD ĐÃ KIỂM: ba83aab0
+
+## Chat POS bàn 47 — gộp (06.12.2026)
+- Soát diff tram_in/ (Doc-Khoa một chỗ, $Tram null không tự khởi động lại — chủ ý). Ghép main 03362bc, không xung đột, không đụng client/dist.
+- Cổng GitHub PR #159: cong-chay `✓ CỔNG CHẠY ĐẠT` (run 47613805731) trên HEAD 46d2fa6b.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 46d2fa6b
