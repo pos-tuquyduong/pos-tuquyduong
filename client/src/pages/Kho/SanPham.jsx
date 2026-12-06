@@ -20,6 +20,7 @@ import KhoiCachPha from './KhoiCachPha';   // HUONG-DAN-PHA-1
 import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
+import XoaMon from './XoaMon';   // XOA-MON-1
 import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
@@ -112,7 +113,7 @@ function AnhMonSua({ sp, onDoi }) {
   );
 }
 
-export default function SanPham({ vaiTro }) {
+export default function SanPham({ vaiTro, hasPermission }) {
   const chuQuan = vaiTro === 'owner';
   const quanLy = chuQuan || vaiTro === 'manager';
   const [dl, setDl] = useState(null);
@@ -128,12 +129,12 @@ export default function SanPham({ vaiTro }) {
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p className="text-gray">Đang tải…</p>;
   const sp = chon === 'moi' ? null : dl.san_pham.find((p) => p.id === chon);
   if (chon != null && (chon === 'moi' || sp)) {
-    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} />;
+    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} hasPermission={hasPermission} />;
   }
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
 }
 
-function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
+function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
   const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
   const [f, setF] = useState(goc);
   const [coDoi, chup] = useThayDoi(f);
@@ -143,6 +144,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
   const [nhomMoi, setNhomMoi] = useState(null);   // null | tên nhóm đang gõ "+ Tạo nhóm mới…"
   const [anhMoi, setAnhMoi] = useState(null);   // C4: ảnh giữ khi thêm món
   const [moChiTiet, setMoChiTiet] = useState(false);   // C3
+  const duocXoa = hasPermission('manage_settings');   // XOA-MON-1: cùng quyền máy chủ kiểm ở POST /products/:id/xoa
   useEffect(() => { chup(goc); }, [goc]);
   useEffect(() => {   // Q4: đóng / tải lại trang khi chưa lưu → trình duyệt hỏi (không vẽ được hộp riêng)
     if (!coDoi) return undefined;
@@ -257,13 +259,14 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
         </label>
         {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
       </div>
-      <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
+      <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} monDaXoa={dl.da_xoa} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
       <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
         Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu</span></button>}
       <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
+      {sp && duocXoa && <XoaMon sp={sp} xong={async () => { await tai(); dong(); }} />}
       <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
