@@ -312,6 +312,16 @@ async function main() {
   noiLai();
   k('T11 (K5) ảnh phiếu 200 KB qua đường Turso → 200, đủ byte', r.kq?.status === 200 && bam(Buffer.from(r.kq.j.du_lieu || '', 'base64')) === bam(ANH), r.treo ? 'TREO' : `${r.kq?.status}`);
 
+  // T13 (K4): MỖI chỗ gọi loiDoc của kho/duong.js là một chỗ vá — kho treo mọi câu trừ câu đăng nhập / quyền → 503 lời ĐỌC
+  for (const [ten, duong] of [['danh sách phiếu (doc)', '/api/pos/kho/phieu'], ['một phiếu', '/api/pos/kho/phieu/9002'],
+    ['triển khai công thức', '/api/pos/kho/san-pham/1/trien-khai?so_phan=1'], ['thẻ nguyên liệu', '/api/pos/kho/nguyen-lieu/1/the']]) {
+    imLang(); datLai((sql) => (/pos_users|pos_permissions/.test(sql) ? undefined : 'treo'));
+    r = await coHanNgoai(goi(duong));
+    noiLai();
+    k(`T13 kho ${ten}: kho không trả lời → 503 KHO_MAT_KET_NOI lời ĐỌC`, r.kq?.status === 503 && r.kq.j.code === 'KHO_MAT_KET_NOI' && r.kq.j.error === CAU_DOC,
+      r.treo ? 'TREO' : `${r.kq?.status} ${r.kq?.b.toString().slice(0, 120)}`);
+  }
+
   // ═════════════════════════════════════════════════════════════════════════
   muc('[C] Dòng [CHAM] có cỡ trả lời lớn nhất (byte)');
   imLang(); datLai();
