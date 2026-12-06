@@ -67,7 +67,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }`: CHỈ nhu cầu đang hiện, đã xếp theo `thu_tu` (tăng dần). `id` = mã chữ cố định (vd `ngu_ngon`, mã mới dạng
   `nc_<8 ký tự hex>`) — đổi tên / ảnh KHÔNG đổi `id`. `ten` ≤ 24 ký tự. Không còn nhu cầu nào hiện → `[]` (App ẩn khối).
 - `icon` ∈ `moon` · `blossom` · `flame` · `sun` · `swirl` · `drop` · `leaf` · `heart` · `tea` (luôn có). `anh` = đường dẫn ảnh riêng hoặc `null`; có `anh` thì App vẽ
-  ảnh (ưu tiên hơn `icon`). Ảnh vuông, máy quầy thu về 320 × 320, máy chủ chỉ nhận JPEG / PNG / WebP thật ≤ 23 KB; đọc KHÔNG cần token, cùng luật ảnh món
+  ảnh (ưu tiên hơn `icon`). Ảnh vuông, máy quầy thu về cạnh ≤ 320 px (ảnh gốc nhỏ hơn giữ nguyên cỡ, không phóng — có thể dưới 192 px), máy chủ chỉ nhận JPEG / PNG / WebP thật ≤ 23 KB; đọc KHÔNG cần token, cùng luật ảnh món
   (Ghi chú v21): đường dẫn mang phiên bản, `Cache-Control: public, max-age=31536000, immutable`, đổi / xoá ảnh → đường cũ 404 `ANH_KHONG_CO`. Mã icon lạ → App vẽ hình mặc định.
 - `data[].nhu_cau[]` = các `id` đang hiện (mã nhu cầu bị ẩn / đã xoá không ra). Gieo sẵn 6 nhu cầu cũ ĐÚNG mã cũ (ngu_ngon→moon · dep_da→blossom ·
   am_bung→flame · tinh_tao→sun · bo_khi→swirl · giai_nhiet→drop) → App bản cũ vẫn chạy.

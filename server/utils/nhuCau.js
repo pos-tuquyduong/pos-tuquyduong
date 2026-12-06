@@ -45,7 +45,7 @@ async function docDs(csdl, { chiHien = false } = {}) {
 const dsMa = async (csdl) => (await csdl.query('SELECT ma FROM pos_nhu_cau')).map((r) => r.ma);
 
 /**
- * Màn Cài đặt + form Nhập + ⓘ quầy: danh sách + món App có thể thấy (món thường, topping có giá bán riêng — cùng tập menuKhach). Mảng mã của món chỉ giữ
+ * Màn Cài đặt + form Nhập + ⓘ quầy: danh sách + MỌI món có thể gắn nhu cầu (kể cả giá 0, tắt bán, nhóm tắt App — rộng hơn menuKhach; chỉ loại topping không giá bán riêng). Mảng mã của món chỉ giữ
  * mã CÒN trong bảng (cả mã ẩn): mã đã xoá còn sót (khôi phục sao lưu cũ, đua với xoá) không ra màn → bảng tick gửi lại danh sách sạch, không kẹt 400.
  */
 async function docCaiDat(csdl) {
