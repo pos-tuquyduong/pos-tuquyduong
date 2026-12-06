@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Bell, WifiOff } from 'lucide-react';
 import {
-  dangKy, laySnapshot, bo, layThe, theHien, boThe, layDai, datDai, goDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
+  dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
 } from './thongBaoKho.js';
 
 const BIEU_TUONG = { app: '🔔', ship: '🛵', viec: '✅', duyet: '🟠' };
@@ -39,7 +39,7 @@ function TheGoc() {
   const navigate = useNavigate();
   const the = useSyncExternalStore(dangKy, layThe, layThe);
   const { hien, them } = theHien(the);
-  const mo = (t) => { boThe(t.id); if (t.toi) navigate(t.toi); };
+  const mo = (t) => moThe(t, navigate);
   return the.length ? (
     <div className="thong-bao-khung">
       {hien.map((t) => (
@@ -60,7 +60,7 @@ export default function ThongBao() {
 /** Bọc MỘT thanh trên cùng (nội dung + nút của thanh giữ nguyên): tự báo "nặng" lên kho; chỉ thanh nặng nhất hiện, kèm "(+n lỗi khác)" bấm mở hết. */
 export function DaiTren({ id, nang, children }) {
   const dai = useSyncExternalStore(dangKy, layDai, layDai);
-  useEffect(() => { datDai(id, nang); return () => goDai(id); }, [id, nang]);
+  useEffect(() => dangKyDai(id, nang), [id, nang]);
   const { hien, dau, them } = chonDai(dai, id);
   return hien ? (
     <>
@@ -101,7 +101,7 @@ export function NutChuong({ lop = '', moBanDau = false }) {
       <div className="chuong-nen" onClick={dong} />
       <div className="chuong-ds" role="dialog" aria-label="Thông báo hôm nay">
         {ds.length ? ds.map((x) => (
-          <button key={x.id} type="button" className={`chuong-dong${x.xem ? '' : ' chuong-moi'}`} onClick={() => { dong(); if (x.toi) navigate(x.toi); }}>
+          <button key={x.id} type="button" className={`chuong-dong${x.xem ? '' : ' chuong-moi'}`} onClick={() => { dong(); moToi(x, navigate); }}>
             <span className="chuong-gio">{x.gio}</span>
             <span><b>{x.tieuDe}</b>{x.lyDo && <small>{x.lyDo}</small>}</span>
           </button>

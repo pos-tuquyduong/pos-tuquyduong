@@ -92,6 +92,8 @@ export function napLichSu() {
     const x = JSON.parse(docMay(KHOA_SO) || 'null');
     so = x && typeof x.ngay === 'string' && Array.isArray(x.ds) ? x : { ngay: '', ds: [] };
   } catch { so = { ngay: '', ds: [] }; }
+  // id dòng sổ lấy từ bộ đếm `dem` (về 0 mỗi lần tải lại trang) mà sổ nạp lại mang id cũ → đặt bộ đếm LỚN HƠN mọi id đã nạp, không thì hai dòng trùng id (key React trùng).
+  for (const x of so.ds) if (Number.isFinite(x?.id) && x.id > dem) dem = x.id;
   phat();
 }
 napLichSu();
@@ -127,6 +129,11 @@ export function boThe(id) {
   phat();
 }
 
+/** Bấm một thẻ / một dòng 🔔: có đường dẫn thì mở đúng chỗ (dieuHuong = navigate của router). */
+export function moToi(muc, dieuHuong) { if (muc?.toi) dieuHuong(muc.toi); }
+/** Bấm thẻ góc: bỏ thẻ (thẻ đơn App đứng tới khi bấm) rồi mở đúng chỗ. */
+export function moThe(t, dieuHuong) { boThe(t.id); moToi(t, dieuHuong); }
+
 const henThe = (id) => { clearTimeout(hen.get('the' + id)); hen.set('the' + id, setTimeout(() => boThe(id), TG_THE_AN)); };
 
 /** Thẻ góc phải: baoGoc({ loai: 'app' | 'ship' | 'viec' | 'duyet', tieuDe, toi?: đường dẫn mở khi bấm, giu?: true = đứng tới khi bấm }).
@@ -156,6 +163,9 @@ export function datDai(id, nang) {
   dai = { ...dai, ds: cu ? dai.ds.map((d) => (d.id === id ? { id, nang } : d)) : [...dai.ds, { id, nang }] };
   phat();
 }
+
+/** Đăng ký dải `id` mức `nang`; trả hàm gỡ (dùng thẳng làm kết quả của useEffect trong DaiTren — tách ra để bài thử chạy được mà không cần trình duyệt). */
+export function dangKyDai(id, nang) { datDai(id, nang); return () => goDai(id); }
 
 export function goDai(id) {
   if (!dai.ds.some((d) => d.id === id)) return;
