@@ -299,3 +299,9 @@ HEAD ĐÃ KIỂM: b7384e66
   đổi mã: 7bcd9c80→4dacd0f2 · c2fa4813→0df63402 · 2d4afe9c→86c3c942 · 743297f0→ab564191 · b7384e66→358bb8b5 · e12ba8db→b43a443e · f900351f→5e864de3. Các mã cũ ghi ở trên trỏ cùng nội dung.
 - Soát lần cuối: chat soát thay (vòng sửa 2 nhỏ, đúng các lỗi người soát vòng 2 nêu, 22/22 đột biến bắt). ĐẠT. Ghép main không xung đột.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main bd520f9b không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 5402b187
