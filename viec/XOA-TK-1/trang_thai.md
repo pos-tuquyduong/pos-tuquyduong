@@ -455,3 +455,29 @@ kh/index.js, kh/loi.js, HOP_DONG_API_KH.md, kiem_tra_truoc_khi_giao.js) → chat
    HEAD ĐÃ KIỂM, báo cáo, push, DỪNG.
 Hạn: tối nay CN 06 (App KH chờ để gộp KH-IOS-WEB-2; nộp Apple T3 08).
 
+
+## Phiên làm tiếp (tiep) — 06.12.2026, vòng ghép main của chat bàn 47
+- Bước 1: nhánh `viec/XOA-TK-1`, cây sạch; `git fetch origin viec/XOA-TK-1` → HEAD `8919279` = FETCH_HEAD `8919279` (bằng nhau, không kéo).
+- `git log --oneline -3`:
+  ```
+  8919279 XOA-TK-1: chat ban 47 giao vong ghep main cho may (xung dot luat tien)
+  c0976cc XOA-TK-1: cong DAT, nghiem thu, bai hoc, bao cao 7 muc, HEAD DA KIEM d981e5bf
+  d981e5b XOA-TK-1: bang chung — do HOPDONG v27 tren goc cong, SO CA cac bai KHO-THE-1 ghep main
+  ```
+- Bước 1 của vòng ghép (`git merge origin/main`) KHÔNG làm được: người gác chặn ngay lệnh kéo main —
+  `[GIT-KEO] người gác chặn: kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> và git pull --no-rebase --ff-only [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm) · phải đúng: git fetch origin viec/XOA-TK-1 — nhận được: origin main`.
+  Kho máy không có sẵn `origin/main` (`git branch -a` chỉ có `viec/XOA-TK-1`). CLAUDE.md §6 cũng ghi "không `git merge`". Máy không lách (không tải tệp main bằng
+  đường khác), không đổi dòng code nào. Phần 2 (K4 tiền mới: quà chào mừng, gift card, voucher giới thiệu, `hoan_qua`, HO-SO-2, DANH-GIA-1) cần code của main mới
+  → cũng chưa làm được.
+
+## Câu hỏi
+- **Q11 (vòng ghép main — máy bị người gác chặn, cần chủ quán / chat chọn cách):** chat bàn 47 giao máy `git merge origin/main`, nhưng người gác chỉ cho máy
+  kéo đúng nhánh việc của mình, cấm merge (luật này đúng ý chủ quán: CLAUDE.md §6). Ba cách:
+  **(a) đề xuất — chat ghép, máy rà:** chat ghép main vào `viec/XOA-TK-1` như các lần trước (d6d7521 bàn 44), giải xung đột theo ĐÚNG danh sách "giữ đủ cả hai phía"
+  bàn 47 đã viết ở mục 1 (LOAI_TINH_VAO_VI 9 loại ở wallets.js + bat_bien.js + nhóm S; backup.js giữ pos_xoa_tai_khoan + 3 bảng gift card + khối KHO-DON-VI-2 A3;
+  settings.js giữ mọi cổng; loi.js giữ cả mã cũ; hợp đồng ghi v37 tạm). Chỗ chat không chắc (doiSoat.js số câu SQL H2) cứ để bên nào cũng được — máy sửa sau.
+  Push nhánh, rồi chạy lại `/lam-viec XOA-TK-1 tiep`: máy rà TỪNG khối xung đột (`git show --remerge-diff <commit ghép>`), sửa chỗ sai, làm phần 2 (K4 tiền mới
+  + ca thử + đột biến), build dist, `npm test --day-du`, `/ra-soat`, `/soat-bao-mat`, cổng. Như vậy chat không phải tự quyết chỗ tiền — máy kiểm bằng bài thử.
+  **(b)** chủ quán mở ngoại lệ người gác cho phiên này (cho `git fetch origin main` + `git merge`) — đụng bộ khung đang đóng băng (LUAT §7), nên không đề xuất.
+  **(c)** không ghép; gộp XOA-TK-1 sau khai trương — trễ hạn Apple (T3 08), không đề xuất.
+  Bạn chỉ cần trả lời "a" (và nhờ chat ghép), hoặc chọn cách khác.
