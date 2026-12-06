@@ -1,32 +1,34 @@
 HAN-CHO-1 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá
 
-Bài: cong_cu/thu_HANCHO1.js (bản ở commit 175ff287)
+Bài: cong_cu/thu_HANCHO1.js (bản ở commit 2dcc14d2)
 Gốc: cây `git archive 5a632540` (PHIEU duyệt + ghép main, chưa vá) giải nén vào thư mục nháp, chép bài thử vào, node_modules nối tới kho (chỉ đọc).
 Lệnh: cd <cây gốc> && node cong_cu/thu_HANCHO1.js
 
 ── Trên GỐC 5a632540 ──
-  ✗ S6 initDatabase câu treo → ném (không treo mãi), ≤ hạn khởi động + 1 s  — TREO 4004 ms
+  ✗ S6 initDatabase câu treo → ném (không treo mãi), ≤ hạn khởi động + 1 s  — TREO 4005 ms
   ✓ K3 khởi động có câu GHI và câu ĐỌC chậm 2 × hạn đọc (nâng cấp UPDATE cả bảng) → vẫn xong
   ✓ K1 sao lưu theo trang: 6 câu đọc liên tiếp, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → xong, mỗi câu gửi 1 lần
   ✓ K2 khôi phục: giao dịch 4 câu ghi, mỗi câu chậm 0,6 × hạn ghi (cả giao dịch > hạn ghi) → commit được, đủ 4 dòng
   ✓ K5 ảnh 200 KB (ảnh món / ảnh App) ghi rồi đọc lại đủ
   ✓ K6 hai giao dịch cùng lúc (hai quầy cùng bấm), không câu nào chậm → cả hai ghi đủ
   ✗ S1 câu ĐỌC treo → 503 KHO_QUA_HAN, lời "Kho dữ liệu trả lời quá lâu", trong ≤ hạn cả câu + 0,4 s, đọc lại (≥ 2 lần gửi)  — TREO 4000 ms · 1 lần gửi
-  ✗ S2 run() GHI treo → 503 KHO_MAT_KET_NOI lời "chưa biết đã ghi", ≤ hạn ghi + 0,4 s, gửi ĐÚNG 1 lần (không tự gửi lại — K7)  — TREO 4002 ms · 1 lần gửi
+  ✗ S1c hết mốc TRƯỚC lần đọc lại (đồng hồ trễ) → vẫn 503 KHO_QUA_HAN lời "quá lâu" (không lỗi thô → 500)  — TREO 4001 ms
+  ✗ S2 run() GHI treo → 503 KHO_MAT_KET_NOI lời "chưa biết đã ghi", ≤ hạn ghi + 0,4 s, gửi ĐÚNG 1 lần (không tự gửi lại — K7)  — TREO 4004 ms · 1 lần gửi
   ✗ S2b câu GHI đi qua query() treo → KHO_MAT_KET_NOI lời "chưa biết đã ghi" (không phải KHO_QUA_HAN), gửi 1 lần  — TREO 4004 ms · 1 lần gửi
-  ✗ S3 câu thứ 2 trong giao dịch treo → route trả lỗi KHO_MAT_KET_NOI "chưa biết đã ghi" (rollback không treo theo), ≤ hạn ghi + 0,6 s  — TREO 4005 ms
+  ✗ S3 câu thứ 2 trong giao dịch treo → route trả lỗi KHO_MAT_KET_NOI "chưa biết đã ghi" (rollback không treo theo), ≤ hạn ghi + 0,6 s  — TREO 4002 ms
   ✓ S3 giao dịch bị đóng → kho KHÔNG có dòng nào của nó (câu 1 đã chạy cũng bị huỷ)
-  ✗ S5 hai người cùng bấm: giao dịch ngay sau giao dịch bị đóng vẫn ghi được (khoá ghi đã nhả)  — undefined SQLITE_BUSY "SQLITE_BUSY: database is locked" 1560 ms · 0 dòng
-  ✗ S4 commit treo → KHO_MAT_KET_NOI "chưa biết đã ghi", ≤ hạn ghi + 0,6 s, commit gửi ĐÚNG 1 lần  — undefined SQLITE_BUSY "SQLITE_BUSY: database is locked" 1556 ms · commit 0 lần
+  ✗ S5 hai người cùng bấm: giao dịch ngay sau giao dịch bị đóng vẫn ghi được (khoá ghi đã nhả)  — undefined SQLITE_BUSY "SQLITE_BUSY: database is locked" 1556 ms · 0 dòng
+  ✗ S4 commit treo → KHO_MAT_KET_NOI "chưa biết đã ghi", ≤ hạn ghi + 0,6 s, commit gửi ĐÚNG 1 lần  — undefined SQLITE_BUSY "SQLITE_BUSY: database is locked" 1555 ms · commit 0 lần
   ✗ S9 fetchKho tới máy chủ treo → ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s, ổ cắm bị đóng  — chưa có fetchKho
   ✗ S9b fetchKho: máy chủ trả dòng đầu rồi treo giữa THÂN → vẫn ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s (hạn phủ cả lúc đọc thân)  — chưa có fetchKho
+  ✗ S9c client Turso THẬT (initDatabase) dùng fetchKho — không phải fetch mặc định không hạn  — fetch: không có
   ✗ R1 kho treo → máy chủ TRẢ LỜI 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" } trong ≤ hạn cả câu + 0,6 s  — TREO 4001 ms
-  ✗ R2 lỗi quá hạn đi tới bộ bắt lỗi chung (traLoiKho — auth.js / index.js) → 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" }  — TREO 4003 ms
-  ✗ S8 yêu cầu quá hạn (> 2 s) in đúng MỘT dòng [CHAM] khi trả lời  — TREO 5004 ms · []
+  ✗ R2 lỗi quá hạn đi tới bộ bắt lỗi chung (traLoiKho — auth.js / index.js) → 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" }  — TREO 4004 ms
+  ✗ S8 yêu cầu quá hạn (> 2 s) in đúng MỘT dòng [CHAM] khi trả lời  — TREO 5005 ms · []
   ✗ Q1 api.get máy chủ treo → QUA_HAN trong ≤ hạn mặc định (rút) + 0,4 s, gửi 1 lần (không gửi lại)  — TREO 2500 ms · 1 yêu cầu
   ✗ Q1b api.post máy chủ treo → QUA_HAN, gửi 1 lần  — TREO 2500 ms · 1
   ✗ Q2 upload máy chủ treo → QUA_HAN trong ≤ hạn tải lên (rút) + 0,5 s  — TREO 2500 ms
-  ✗ Q2b download máy chủ treo → QUA_HAN trong ≤ hạn sao lưu (rút) + 0,6 s  — TREO 5000 ms
+  ✗ Q2b download máy chủ treo → QUA_HAN trong ≤ hạn sao lưu (rút) + 0,6 s  — TREO 5001 ms
   ✗ Q3 api.get trả dòng đầu rồi treo giữa THÂN → QUA_HAN (hạn phủ cả lúc đọc thân)  — TREO 2500 ms
   ✗ Q3b fetchCoHan (lối cho 19 chỗ fetch cũ) treo giữa thân → QUA_HAN  — chưa có fetchCoHan
   ✗ Q4 fetchCoHan treo trước dòng đầu → QUA_HAN  — chưa có fetchCoHan
@@ -36,23 +38,30 @@ Lệnh: cd <cây gốc> && node cong_cu/thu_HANCHO1.js
   ✓ KQ3 gọi xe Ahamove (giaoHangApi.goiXe): máy chủ trả lời 400 ms > hạn mặc định → vẫn xong (hạn dài)
   ✓ KQ3 tạo phiên thanh toán QR (thanhToanApi.taoPhien): máy chủ trả lời 400 ms > hạn mặc định → vẫn xong (hạn dài)
   ✓ KQ3 chốt phiên (thanhToanApi.chotPhien): máy chủ trả lời 400 ms > hạn mặc định → vẫn xong (hạn dài)
-  ✗ KQ4–KQ6 fetchCoHan  — chưa có fetchCoHan
+  ✗ KQ4–KQ7 fetchCoHan  — chưa có fetchCoHan
   ✗ T1 tạo phiên hỏng vì QUA_HAN → bao_chua_biet (không phải bao_loi)  — {"viec":"bao_loi"}
   ✗ T1 tạo phiên hỏng vì KHO_QUA_HAN → bao_chua_biet (không phải bao_loi)  — {"viec":"bao_loi"}
   ✓ T1b chưa biết đã ghi KHÔNG lan sang lỗi nghiệp vụ: 400 HET_HANG → bao_loi
   ✗ M1 CapHang (nhật ký hạng) sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Nhật ký hạngĐang tải...
   ✗ M2 DoiQua (kho quà) sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Đóng đổi quàĐang tải…
-  ✗ M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm) sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Đang tải cài đặt...
+  ✗ M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm) sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Quản lýCài đặt Hóa đơn Reset Lưu cài đặtMẫu nhanh:… (gốc: hạn riêng 10 s cắt rồi MỞ trình sửa bằng mặc định — không báo gì)
   ✗ M5 Kho/XemPhieu ảnh hoá đơn (trước: nuốt lỗi, "Đang tải ảnh…" mãi) sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Ảnh hoá đơn (1/3)Đang tải ảnh…
+  ✗ M1 CapHang (nhật ký hạng) · máy chủ trả 503 KHO_QUA_HAN sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Nhật ký hạngĐang tải...
+  ✗ M2 DoiQua (kho quà) · máy chủ trả 503 KHO_QUA_HAN sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Đóng đổi quàĐang tải…
+  ✗ M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm) · máy chủ trả 503 KHO_QUA_HAN sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Quản lýCài đặt Hóa đơn Reset Lưu cài đặtMẫu nhanh:…
+  ✗ M5 Kho/XemPhieu ảnh hoá đơn (trước: nuốt lỗi, "Đang tải ảnh…" mãi) · máy chủ trả 503 KHO_QUA_HAN sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"  — Ảnh hoá đơn (1/3)Đang tải ảnh…
   ✗ M4 Settings.jsx: danh sách SP tải lỗi → <ThuLai …onThuLai={taiSP}> ở CẢ HAI chỗ "Đang tải SP" (gói 889 · flash 1635)
-HAN-CHO-1: 13 đạt · 27 hỏng
+  ✗ M4b Settings.jsx: máy chủ trả {error, code} (503 KHO_QUA_HAN — pkgApi không ném khi !ok) → taiSP coi là LỖI, không lặng im giữ "Đang tải SP"
+  ✗ K7 khôi phục + xem trước khôi phục (quầy) dùng hạn sao lưu, không 20 s mặc định (khôi phục = một giao dịch, mỗi dòng một câu — khoiPhuc.js)
+HAN-CHO-1: 13 đạt · 35 hỏng
 
 Ghi chú: S4 đỏ trên gốc vì CẢ HAI lẽ — commit không có hạn, và giao dịch treo của S3 còn giữ khoá ghi (gốc không đóng giao dịch quá hạn).
-Các ca K*, KQ1–KQ3, T1b xanh cả trên gốc: đó là ca "luồng hợp lệ phải KHÔNG bị chặn" (K5), xanh hai phía là đúng.
-Bản 175ff287 thêm S9b · R2 · M5 (thay M4 dò chuỗi XemPhieu bằng màn vẽ thật), K3 thêm câu ĐỌC chậm, giao dịch giả xếp hàng sau câu treo
-như luồng HTTP của libsql — do 6 đột biến lọt ở lượt chạy đầu dot_bien.py (xem trang_thai.md).
+Các ca K1–K6, KQ1–KQ3, T1b xanh cả trên gốc: đó là ca "luồng hợp lệ phải KHÔNG bị chặn" (K5), xanh hai phía là đúng.
+K7 là phép dò chuỗi (ngoại lệ tạm — Settings.jsx ~1.700 dòng); phần hành vi của nó là KQ7 (fetchCoHan gửi tệp được hạn dài).
+Bản 175ff287 thêm S9b · R2 · M5, K3 câu ĐỌC chậm, giao dịch giả xếp hàng như luồng HTTP (6 đột biến lọt ở lượt đầu dot_bien.py).
+Bản 2dcc14d2 (vòng soát 1) thêm S1c · S9c · KQ7 · M4b · K7, các ca màn với máy chủ trả 503 KHO_QUA_HAN, đồng hồ rút ĐỀU mọi hẹn giờ ≥ 1 s.
 
 ── Trên code ĐÃ VÁ (HEAD, cùng bản bài thử) ──
-HAN-CHO-1: 46 đạt · 0 hỏng
+HAN-CHO-1: 59 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_HANCHO1.js: 46
+SỐ CA cong_cu/thu_HANCHO1.js: 59
