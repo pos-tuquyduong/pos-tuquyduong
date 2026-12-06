@@ -24,3 +24,17 @@
 
 ## Câu hỏi
 - Q1 (Phạm vi): thêm `server/routes/nhuCau.js` (router con gắn trong products.js, products.js đang 462 dòng). Đề xuất: đồng ý. Chi tiết ở `ke_hoach.md` mục cuối.
+
+## Duyệt kế hoạch (06.12.2026 14:15 — chat POS bàn 47, theo thư App KH `TRA_LOI_APPKH_GUI_POS_06122026.md` mục 2)
+Kế hoạch ĐẠT, làm theo, với 4 chỉnh để khớp App KH (App đọc đúng các tên này):
+1. **Mã biểu tượng = bộ của App** (App đã vẽ sẵn 6, sẽ vẽ thêm 3): `moon` · `blossom` · `flame` · `sun` · `swirl` · `drop` · `leaf` · `heart` · `tea` (9 mã, `BIEU_TUONG`).
+   Gieo: ngu_ngon→moon · dep_da→blossom · am_bung→flame · tinh_tao→sun · bo_khi→swirl · giai_nhiet→drop. POS tự vẽ SVG cho 9 mã đó (màn POS), tên mã giữ đúng như trên.
+2. **Hợp đồng:** `GET /menu` cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` — trường tên là **`id`** (= mã chữ, vd `ngu_ngon`; KHÔNG lộ id số của bảng), CHỈ nhu cầu
+   `hien`, đã xếp `thu_tu`. `anh` = đường ảnh như ảnh món (v21) hoặc null; `icon` = mã hoặc null. `data[].nhu_cau[]` = các `id` đang hiện. `data[].moi: bool`.
+   Rỗng → `[]` (App ẩn khối). Số phiên bản: ghi 36 trong nhánh, chat đánh lại lúc gộp (tối nay lô iPhone lấy các số kế tiếp trước).
+3. **Ảnh nhu cầu:** App vẽ tròn 64×64, cần lưu vuông ≥ 192×192 → giữ 320×320 ≤ 23 KB của kế hoạch (đạt).
+4. **Q1 = đồng ý** thêm `server/routes/nhuCau.js` vào Phạm vi (chat ghi ở đây thay chủ quán — đúng tinh thần luật §3). Các mục "chỉ xác nhận" đồng ý (món tắt bán = `is_active = 0`,
+   "Mới" theo giây, N ≤ 365).
+Song song: QUYEN-RA-1 sẽ rà mọi `checkPermission` — quyền `chi_chu_quan` của việc này giữ nguyên tên. Xung đột `settings.js` / `AppKhachHang.jsx` chat ghép lúc gộp.
+→ `/lam-viec NHU-CAU-1 tiep` (Opus).
+
