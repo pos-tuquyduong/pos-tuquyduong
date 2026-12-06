@@ -1,4 +1,4 @@
-# XOA-MON-1 — kế hoạch (CHỜ DUYỆT)
+# XOA-MON-1 — kế hoạch (ĐÃ DUYỆT 06.12.2026 — chat bàn 47; quyết định Q1–Q4 ở trang_thai.md `## Duyệt kế hoạch`, thắng chỗ lệch trong file này)
 
 Việc đụng dữ liệu món mà gói / công thức / topping trỏ tới → phiếu dặn **chờ duyệt kế hoạch**. Mọi số dòng dưới đây đọc trong lượt này trên `17922fd`.
 
@@ -24,7 +24,7 @@ những chỗ đọc **mọi món kể cả món ẩn** (danh sách Kho + ô ch�
 | **Danh sách Kho › Món & công thức** + ô chọn **topping** (ToppingMon.jsx), **món được thêm**, **thành phần công thức** (KhoiCongThuc.jsx `dsMon={dl.san_pham}`, SanPham.jsx:259) — đều lấy `dl.san_pham` | `kho/duLieu.js:58-61` `docSanPham` (qua `GET /kho/san-pham`, `kho/duong.js:137-140`) | **KHÔNG** (cố ý hiện món ẩn) | **SỬA**: `WHERE COALESCE(p.da_xoa,0) = 0`; trả thêm `da_xoa: [{ id, name, xoa_luc, xoa_boi }]` cho ngăn "Món đã xoá" |
 | Sắp thứ tự món trong nhóm (đòi ĐỦ mọi món của nhóm) | `products.js:357` | KHÔNG | **SỬA** (K4): `AND COALESCE(da_xoa,0) = 0` — màn chỉ còn thấy món chưa xoá, máy chủ phải đếm cùng tập |
 | Xoá nhóm | `products.js:401` | KHÔNG | **SỬA** (A4) |
-| Món được thêm topping (ghi) | `kho/mon.js:263-266` | tick MỚI đòi `is_active = 1`; tick cũ giữ | không sửa: món đã xoá không tick mới được; tick cũ trên món đã xoá vô hại (món không bán) |
+| Món được thêm topping (ghi) | `kho/mon.js:263-266` | tick MỚI đòi `is_active = 1`; tick cũ giữ | ~~không sửa~~ → SỬA (vòng sửa 1, soát lần 1): máy chủ đặt lại theo tập màn gửi, mà màn không còn thấy món đã xoá → trước khi vá, lưu món được thêm của một topping âm thầm gỡ topping khỏi món đã xoá. Vá: `ghiMonDuocThem` chỉ duyệt món chưa xoá (ca A0d, đột biến BV-DUOC-THEM-LOC-DA-XOA) |
 | Tên trùng (tạo / sửa / hiện lại) | `kho/mon.js:29` | `is_active = 1` | không sửa → K5 "món mới cùng tên món đã xoá" tự qua; khôi phục dùng CÙNG hàm |
 | Kiểm kê hằng ngày (món làm sẵn) | `kho/kiemKe.js:36-38` `dsDuocKiem` | **KHÔNG** | **Q1** |
 | Tồn kho thành phẩm | `kho/duLieu.js:479-483` `docTon` | **KHÔNG** | **Q1** |
@@ -64,8 +64,8 @@ khi món không bán). Ghi vào món đã xoá qua các đường này vô hại
     ĐÃ gọi sẵn (`SanPham.jsx:39`) — không route mới (sau soát kế hoạch).
   - `xoa_boi` = `req.user.username` (như `nguoi` mọi nhật ký Kho).
 - **Khoá bật lại** (giữ bất biến): `ghiMon` (`mon.js:99`) đọc thêm `da_xoa`; món đã xoá → 409 `MON_DA_XOA` "Món đã xoá — khôi phục trước khi sửa" (1 dòng). `ghiMon` là
-  chỗ DUY NHẤT ghi `is_active` của món đã có (soát kế hoạch xác nhận) → đủ giữ bất biến; `ghiLuuMon` nhánh không đổi thông tin bán (`mon.js:289`) KHÔNG chặn (giá / công thức
-  của món đã xoá vô hại; màn không mở được món đã xoá vì nó ra khỏi `san_pham`). **Q4.**
+  chỗ DUY NHẤT ghi `is_active` của món đã có (soát kế hoạch xác nhận) → đủ giữ bất biến; ~~`ghiLuuMon` nhánh không đổi thông tin bán KHÔNG chặn~~ → **Q4 đã duyệt: chặn ở CẢ HAI** — `ghiLuuMon` nhánh
+  không đổi thông tin bán cũng trả 409 `MON_DA_XOA`, cùng vị từ `daXoa` (ca A2n, đột biến BV-CHAN-LUU-DA-XOA). Đường giá SX / ảnh / `PUT /kho/san-pham` không chặn (không ghi `is_active`).
 - Phương án B: route tự viết UPDATE trong `products.js` → chép luật món ra ngoài `kho/mon.js`, đường gộp `/kho/mon` không thấy luật. Bỏ.
 - Ước lượng: `mon.js` +28, `products.js` +12, `kho/duong.js` +2.
 
@@ -122,10 +122,8 @@ mọi bài `thu_GONMENU1/2`, `thu_NHOMMON1`, `thu_KHOMON1`, `thu_TOPPING1/2`, `t
 - "Đọc mọi món kể cả ẩn": `docSanPham`, `/thu-tu-mon`, `DELETE /nhom`, `ban-chay` (giữ), `kiemKe.dsDuocKiem`, `docTon` (Q1).
 
 ## Đột biến (`viec/XOA-MON-1/dot_bien.py`, mỗi chỗ vá ≥ 1)
-`BV-LOC-KHO` (gỡ lọc docSanPham) · `BV-LOC-THU-TU` · `VS-XOA-QUEN-AN` (xoá không đặt is_active 0) · `BV-CHAN-SUA-DA-XOA` (ghiMon) · `BV-CHAN-LUU-DA-XOA` (ghiLuuMon) ·
-`VS-KHOI-PHUC-BAT-BAN` (khôi phục đặt is_active 1) · `BV-TEN-TRUNG-KP` · `BV-GO-TOPPING` · `BV-QUYEN-XOA` / `BV-QUYEN-KP` · `VS-NHOM-DEM-CA-DA-XOA`
-(NOT EXISTS bỏ vế da_xoa) · `VS-KEM-MON-HAI-GIAO-DICH` · `BV-NHAT-KY` · `VS-SO-DON-DEM-DONG` (COUNT không DISTINCT) · giao diện: `BV-NUT-XOA-MON`, `VS-XOA-MON-CONFIRM`,
-`BV-NGAN-DA-XOA`, `VS-NHOM-CON-MO` (giữ disabled). Có đối chứng (bản không đột biến xanh).
+Danh sách THẬT (45 đột biến, tên khớp `dot_bien.py`) ở bảng "Chỗ vá → đột biến" của `trang_thai.md` — tên dự kiến lúc lập kế hoạch đã đổi khi viết, không giữ ở đây
+để khỏi lệch (soát lần 1). Có đối chứng (bản không đột biến xanh).
 
 ## Câu hỏi cho chat (cần duyệt trước khi làm)
 - **Q1 — kiểm kê / tồn kho món làm sẵn đã xoá.** Hôm nay hai chỗ này hiện cả món ẨN (`kiemKe.js:36-38`, `duLieu.js:479-483`). **Đề xuất:** kiểm kê hằng ngày ẨN món
