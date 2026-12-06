@@ -199,6 +199,19 @@ async function main() {
   k('v38: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v38" đủ ý (công tắc 404, khoá máy, tối đa 10, dạng tin); nhật ký v38 THONG-BAO-1; PHIEN_BAN ≥ 38; "Đã hẹn" hết đặc tả /thiet-bi',
     thieuTb.length === 0 && thieuChuTb.length === 0 && /10 máy/.test(ghiTb) && /^- v38 · [^\n]*THONG-BAO-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 38 && !cat(md, '## Đã hẹn', '## Phần máy đọc').includes('`POST /thiet-bi` (token)'),
     [...thieuTb, ...thieuChuTb].join(', '));
+  // v39 (DONG-Y-1 — viết v27, máy ghép tạm v37, chat bàn 47 gộp sau THONG-BAO-1 v38 → v39): dong_y_phien_ban ở /toi (máy đọc + bảng chữ), dòng bảng xac-minh có dong_y_chinh_sach, "Ghi chú v39", "Đã hẹn" có CHUA_DONG_Y
+  // (CHƯA bật → KHÔNG ở ma_loi) + câu giữ dòng đồng ý khi xoá tài khoản, nhật ký có dòng v39
+  const ghiV37 = cat(md, '### Ghi chú v39', '### Ghi chú v38');
+  const daHen = cat(md, '## Đã hẹn', '## Phần máy đọc');
+  const dongXm = bangChu.split('\n').find((l) => l.includes('`POST /dang-nhap/xac-minh`')) || '';
+  const thieuV37 = [
+    ...(traCua('/toi').includes('khach.dong_y_phien_ban') && dongToi.includes('dong_y_phien_ban') ? [] : ['/toi dong_y_phien_ban']),
+    ...(dongXm.includes('dong_y_chinh_sach') ? [] : ['xac-minh dong_y_chinh_sach']),
+    ...(ghiV37.includes('`dong_y_chinh_sach`') && ghiV37.includes('`POST /toi/dong-y`') && /LỚN HƠN/.test(ghiV37) ? [] : ['Ghi chú v39']),
+    ...(daHen.includes('`CHUA_DONG_Y`') && /giữ dòng đồng ý/i.test(daHen) && !MA.has('CHUA_DONG_Y') ? [] : ['Đã hẹn CHUA_DONG_Y']),
+    ...(/^- v39 · [^\n]*DONG-Y-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 39 ? [] : ['nhật ký / PHIEN_BAN v39'])];
+  k('v39: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v39", "Đã hẹn" CHUA_DONG_Y (không ở ma_loi) + giữ dòng đồng ý, nhật ký v39',
+    thieuV37.length === 0, thieuV37.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -314,6 +327,7 @@ async function main() {
     'POST /dang-nhap/xin-ma': () => ({ sdt: SDT }),
     'POST /dang-nhap/xac-minh': () => ({ sdt: SDT, ma: guiMa.layMaGiaCuoi()?.ma, ten: 'Khách mẫu', xung_ho: 'chi', dia_chi: 'Số 1 Phố Mẫu' }),
     'PUT /toi': () => ({ ten: 'Khách mẫu' }),
+    'POST /toi/dong-y': () => ({ phien_ban: 1 }),   // v39 (DONG-Y-1)
     'POST /nhan-ma-bill': () => ({ ma: maBill }),
     'POST /nhan-diem': () => ({ ma: maDiem }),
     'PUT /pin': () => ({ pin: '1234', pin_lai: '1234' }),

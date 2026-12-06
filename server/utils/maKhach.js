@@ -11,6 +11,7 @@ const { getNow, normalizePhone, isValidPhone } = require('./helpers');
 const { taoKhach } = require('./khachMoi');
 const { phatQua } = require('./quaChaoMung');
 const { ghiKhiDangKy } = require('./gioiThieu');   // GIOI-THIEU-1
+const { chuanPhienBan, ghiDongY, NGUON } = require('./dongY');   // DONG-Y-1
 const { guiMaKhach, coKenhGui } = require('./guiMaKhach');
 const { khoaKhach } = require('../middleware/khachAuth');
 
@@ -171,8 +172,10 @@ const xoaDemMatKhau = (sdt) => run('DELETE FROM pos_kh_lan_thu WHERE loai = ? AN
  *  4. giữ một lượt thử bằng câu có điều kiện (100 lần đoán song song cũng chỉ 5 lượt) → sai → MA_SAI;
  *  5. giao dịch: chiếm mã `AND dung_luc IS NULL` + kiểm changes → tạo khách nếu chưa có bằng taoKhach (khachMoi.js — cùng hàm quầy:
  *     khách lẻ, không xuất SX), lưu tên + xưng hô + địa chỉ trong CÙNG giao dịch; hồ sơ tạo mới → phatQua (VI-QUA-1, quaChaoMung.js) + ghiKhiDangKy (GIOI-THIEU-1, gioiThieu.js).
+ * DONG-Y-1: `dongY` (= dong_y_chinh_sach, TUỲ CHỌN; undefined = không gửi) — SĐT chưa là khách gửi sai → YEU_CAU_KHONG_HOP_LE ở bước 3 cùng chỗ
+ *  XUNG_HO_SAI; khách cũ gửi sai → bỏ qua. Đúng → ghi sổ đồng ý (dongY.js, chỉ khi lớn hơn số đang lưu) TRONG giao dịch bước 5.
  */
-async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu } = {}) {
+async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu, dongY } = {}) {
   const now = bayGio();
   const dong = await queryOne(`SELECT id, ma_bam, nguon, tao_luc FROM pos_kh_ma_dang_nhap
     WHERE sdt = ? AND dung_luc IS NULL AND het_han > ? AND so_lan_thu < ?
@@ -187,8 +190,9 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu } = {}) {
   const dung = bam.length === dong.ma_bam.length && crypto.timingSafeEqual(Buffer.from(bam), Buffer.from(dong.ma_bam));
   const khach = await queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
   const tenMoi = chuanTen(ten), xhMoi = chuanXungHo(xungHo), dcMoi = chuanDiaChi(diaChi);
+  const dy = dongY === undefined ? undefined : (chuanPhienBan(dongY) ?? { loi: 'YEU_CAU_KHONG_HOP_LE' });
   if (dung && !khach) {
-    const sai = [xhMoi, dcMoi].find((x) => x && x.loi);
+    const sai = [xhMoi, dcMoi, dy].find((x) => x && x.loi);
     if (sai) return sai;
     if (!tenMoi || !xhMoi) {
       await run(`UPDATE pos_kh_ma_dang_nhap SET het_han = ${GIO} WHERE id = ? AND dung_luc IS NULL AND het_han = ${GIO}`,
@@ -207,10 +211,12 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu } = {}) {
     const chiem = await tx.run(`UPDATE pos_kh_ma_dang_nhap SET dung_luc = ?
       WHERE id = ? AND dung_luc IS NULL`, [now, dong.id]);
     if (!chiem || chiem.changes !== 1) { await tx.rollback(); return { loi: 'MA_HET_HAN' }; }
+    let laMoi = false;   // khách cũ / trùng (quầy vừa tạo cùng SĐT) → dang_nhap
     if (!khach) {   // KHACH-APP-1 (C): cùng hàm tạo với quầy; trùng (quầy vừa tạo cùng SĐT) → đăng nhập vào khách đó
       const t = await taoKhach({ phone: sdt, name: tenMoi, xung_ho: xhMoi, address: dcMoi, created_by: 'app_kh' }, tx);
       if (t.loi) throw new Error('không tạo được khách: ' + t.loi);
-      if (!t.trung) {   // VI-QUA-1 (A2): hồ sơ tạo MỚI ở đây = đăng ký App lần đầu → quà chào mừng (đủ điều kiện mới phát).
+      laMoi = !t.trung;   // DONG-Y-1: khách mới thật → dang_ky; khách cũ / trùng → dang_nhap
+      if (laMoi) {   // VI-QUA-1 (A2): hồ sơ tạo MỚI ở đây = đăng ký App lần đầu → quà chào mừng (đủ điều kiện mới phát).
         await phatQua(tx, sdt, now);
         await ghiKhiDangKy(tx, sdt, maGioiThieu, now);   // GIOI-THIEU-1 (B1): cùng "khách mới thật"; mã sai / tắt → bỏ qua, không chặn đăng ký
       }
@@ -218,6 +224,7 @@ async function xacMinhMa(sdt, ma, { ten, xungHo, diaChi, maGioiThieu } = {}) {
     }
     const kh = await tx.queryOne('SELECT id FROM pos_customers WHERE phone = ?', [sdt]);
     if (!kh) throw new Error('không tạo được khách');
+    if (typeof dy === 'number') await ghiDongY(tx, kh.id, dy, laMoi ? NGUON.DANG_KY : NGUON.DANG_NHAP);
     await tx.commit();
     return { khachId: kh.id };
   } catch (err) {
