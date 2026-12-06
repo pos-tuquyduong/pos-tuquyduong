@@ -134,3 +134,9 @@ Sự cố của việc này: (a) 3 bài thử cũ đỏ vì kho nông (`git log 
 - Dọn: không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` cần xoá nhờ phép mới.
 
 HEAD ĐÃ KIỂM: ac1a45e
+
+## Ghép main (06.12.2026 20:05 — chat POS bàn 47)
+- Chủ quán 19:54 thử iPhone: chạm ô "Tìm khách" màn Khách hàng → phóng to, không co lại (bản main chưa có việc này) → gộp gấp.
+- Chat thêm vào index.css một khối `@media (pointer: coarse)` cùng luật 16 px: máy tính bảng cảm ứng rộng hơn 768 px (iPad dọc 810–834 px) cũng tự phóng — khối
+  ≤ 768 px của việc này không phủ. Máy tính dùng chuột giữ cỡ cũ. thu_DTLUI1.js 51/51 sau khi thêm.
+

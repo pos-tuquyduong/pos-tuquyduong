@@ -280,6 +280,17 @@ class ApiClient {
     } finally { clearTimeout(hen); }
   }
 
+  /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi → ném Error; quá HAN_TAI_BYTE_MS (kể cả đứt giữa thân ảnh) → QUA_HAN, lời tiếng Việt. */
+  async taiTep(duong) {
+    const huy = new AbortController();
+    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
+    try {
+      const response = await goiFetch(duong, { signal: huy.signal });
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+      return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
+    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }
+  }
+
   async download(endpoint, filename) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
@@ -446,6 +457,17 @@ export const productsApi = {
   updatePricesBatch: (products) => api.put('/products/batch/prices', { products }),
   updateThongTin: (data) => api.put('/products/thong-tin', data),
   chepNhom: (id) => api.post(`/products/${id}/chep-nhom`, {})   // TOPPING-1: chép topping + ghi chú nhanh cho cả nhóm
+};
+
+// NHU-CAU-1 · danh sách nhu cầu (đọc: mọi người đăng nhập; ghi: chỉ chủ quán — máy chủ kiểm)
+const duongNc = (ma) => `/products/nhu-cau/${encodeURIComponent(ma)}`;
+export const nhuCauApi = {
+  doc: () => api.get('/products/nhu-cau'),   // { nhu_cau[], mon[] }
+  luu: (ds) => api.put('/products/nhu-cau', { ds }),   // CẢ danh sách theo thứ tự; dòng không ma = thêm
+  luuBang: (mon) => api.put('/products/nhu-cau/bang', { mon }),   // bảng tick: [{ id, nhu_cau[] }] — một yêu cầu
+  xoa: (ma) => api.delete(duongNc(ma)),
+  guiAnh: (ma, khoi) => api.request(`${duongNc(ma)}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  xoaAnh: (ma) => api.delete(`${duongNc(ma)}/anh`),
 };
 
 // POS-DODNO-v1 · So no kho

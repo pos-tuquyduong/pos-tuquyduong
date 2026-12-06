@@ -11,7 +11,7 @@
 
 const express = require('express');
 const { query, queryOne, beginTransaction } = require('../database');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { normalizePhone, getNow } = require('../utils/helpers');
 const { getMembershipStatus, hanCacHang, hanSauDong, HAN_VO_HAN } = require('../utils/membershipStatus');
 const { coPinChuQuan, datPinChuQuan, kiemPinChuQuan } = require('../utils/pinChuQuan');
@@ -26,11 +26,11 @@ const bao = (res, [status, code, error]) => res.status(status).json({ error, cod
 router.get('/status/:phone', authenticate, async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
-    if (!phone) return res.status(400).json({ error: 'SĐT không hợp lệ' });
+    if (!phone) return bao(res, [400, 'SDT_KHONG_HOP_LE', 'SĐT không hợp lệ']);
     const data = await getMembershipStatus(query, queryOne, getNow, phone);
     res.json({ success: true, data });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -38,12 +38,12 @@ router.get('/status/:phone', authenticate, async (req, res) => {
 router.get('/nhat-ky/:phone', authenticate, async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
-    if (!phone) return res.status(400).json({ error: 'SĐT không hợp lệ' });
+    if (!phone) return bao(res, [400, 'SDT_KHONG_HOP_LE', 'SĐT không hợp lệ']);
     const ds = await query(`SELECT id, tier_id, tier_name, loai, so_thang, price_paid, order_id, purchased_at, expires_at, created_by
       FROM pos_membership_purchases WHERE customer_phone = ? ORDER BY purchased_at DESC, id DESC`, [phone]);
     res.json({ success: true, data: ds.map((d) => ({ ...d, expires_at: d.expires_at === HAN_VO_HAN ? null : d.expires_at })) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -52,7 +52,7 @@ router.get('/pin-chu-quan', authenticate, async (req, res) => {
   try {
     res.json({ success: true, data: { co_pin: await coPinChuQuan() } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -64,7 +64,7 @@ router.post('/pin-chu-quan', authenticate, async (req, res) => {
     if (kq.loi) return bao(res, kq.loi);
     res.json({ success: true, message: 'Đã đặt PIN chủ quán' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -111,7 +111,7 @@ router.post('/cap', authenticate, checkPermission('cap_hang'), async (req, res) 
     await ghiDong(yc.phone, yc.hang, 'cap', soThang, req.user.username);
     res.json({ success: true, data: await getMembershipStatus(query, queryOne, getNow, yc.phone) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
@@ -129,7 +129,7 @@ router.post('/thu-hoi', authenticate, checkPermission('cap_hang'), async (req, r
     await ghiDong(yc.phone, yc.hang, 'thu_hoi', null, req.user.username);
     res.json({ success: true, data: await getMembershipStatus(query, queryOne, getNow, yc.phone) });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'hạng thẻ');   // BAO-MAT-POS-3: không lộ chữ lỗi nội bộ
   }
 });
 
