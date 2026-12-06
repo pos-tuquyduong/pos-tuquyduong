@@ -288,3 +288,13 @@ bộ đếm [CHAM], gọn chú thích…).
 ở máy chủ — đổi đường tiền, ngoài Phạm vi, nên làm phiếu riêng.
 
 **Bạn cần làm:** trả lời "A", "B" hoặc "C" (hoặc ý khác) ở chat bàn soát; rồi chạy `/lam-viec HAN-CHO-1 tiep`.
+
+## Trả lời chủ quán (06.12.2026 18:59 — chat POS bàn 47 ghi) — chọn **A** (+ C thành việc riêng)
+- **A:** một luật ở `client/src/utils/api.js`: lời gọi KHÔNG phải GET quá hạn → lời "Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại"
+  (cùng nghĩa lời "ghi" của KET-NOI-1 `LOI_KHO.ghi`), không tự gửi lại; GET quá hạn giữ lời cũ "thử lại". Ca thử: nạp ví quá hạn → lời có "chưa biết đã ghi", 1 lần gọi; GET quá hạn
+  → lời cũ (K5); đột biến bỏ nhánh không-GET → BẮT. Làm luôn 5 lỗi NHẸ của lần soát (đúng như đã nêu).
+- **C** (mã chống trùng cho ghi tiền ở quầy: nạp / điều chỉnh ví, hàng hỏng có hoàn, duyệt hoàn, tạo đơn quầy…) = việc riêng **CHONG-TRUNG-1** (chat soạn, chờ duyệt kế hoạch).
+  Việc này KHÔNG làm C.
+- Chủ quán hỏi nguyên nhân gốc lỗi chậm: việc **KHO-CHAM-1** đang tìm (hạn chờ mọi câu kho). Hạn của HAN-CHO-1 (20 s) giữ nguyên.
+→ `/lam-viec HAN-CHO-1 tiep`. Hạn gộp 20:00 T2 07.
+
