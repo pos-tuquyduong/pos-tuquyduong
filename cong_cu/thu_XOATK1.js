@@ -686,13 +686,19 @@ async function main() {
     // điểm nên phiếu quá hạn đặt ở QH: không ai đọc điểm của QH trước khi xoá)
     const qua = Number((await db.run(`INSERT INTO pos_reward_catalog (name, points_cost, discount_value, loai, con, created_at)
       VALUES ('Ly sứ thử', 10, 0, 'hien_vat', 3, ?)`, [t])).lastInsertRowid);
-    const phieu = async (sdt, ma, hh) => db.run(`INSERT INTO pos_doi_qua (customer_phone, reward_id, ten_qua, loai, diem, point_tx_id, ma, trang_thai, het_han,
-      tao_luc) VALUES (?, ?, 'Ly sứ thử', 'hien_vat', 10, 0, ?, 'chua_nhan', ?, ?)`, [sdt, qua, ma, hh, t]);
+    const phieu = async (sdt, ma, hh, tt = 'chua_nhan', hoan = null) => db.run(`INSERT INTO pos_doi_qua (customer_phone, reward_id, ten_qua, loai, diem,
+      point_tx_id, ma, trang_thai, het_han, tao_luc, hoan_luc) VALUES (?, ?, 'Ly sứ thử', 'hien_vat', 10, 0, ?, ?, ?, ?, ?)`, [sdt, qua, ma, tt, hh, t, hoan]);
     await phieu(Q.sdt, 'QA-XTK1', mai.slice(0, 10));
+    // K5: phiếu ĐÃ nhận quà, phiếu quá hạn ĐÃ hoàn điểm (quà đã về kho lúc hoàn) — xoá phải GIỮ nguyên, không đếm, không trả kho lần hai
+    await phieu(Q.sdt, 'QA-XTK3', mai.slice(0, 10), 'da_nhan');
+    await phieu(Q.sdt, 'QA-XTK4', '2000-01-01', 'chua_nhan', t);
     // gift card: Q mua một thẻ chưa nhập; Q đã nhập một thẻ người khác mua
     await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_sdt, mua_luc, het_han_nhap, nhap_sdt, nhap_luc)
       VALUES ('GCXTK0000001', 1, 'Thẻ thử', 100000, 100000, 0, ?, ?, ?, NULL, NULL), ('GCXTK0000002', 1, 'Thẻ thử', 50000, 50000, 0, '0911222555', ?, ?, ?, ?)`,
     [Q.sdt, t, mai, t, mai, Q.sdt, t]);
+    // thẻ người khác mua, đã huỷ — lý do (chữ tự do) có SĐT của Q
+    await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_sdt, mua_luc, het_han_nhap, huy_luc, huy_boi, huy_ly_do)
+      VALUES ('GCXTK0000003', 1, 'Thẻ thử', 50000, 50000, 0, '0911222666', ?, ?, ?, 'chu', ?)`, [t, mai, t, `Khách ${Q.sdt} báo mất thẻ`]);
     // QH: nạp 10.000 + quà 20.000 ĐÃ hết hạn hôm qua mà sổ CHƯA có dòng qua_het_han (không đọc ví trước khi xoá — đường đọc tự chốt)
     const QH = await khachMK('Khách Quà Hết Hạn', 'matkhau-cua-QH1');
     await trongGiaoDich(async (tx) => {
@@ -733,13 +739,15 @@ async function main() {
       ds.tien?.xoa_tk?.so_du_bo - dsT.tien?.xoa_tk?.so_du_bo === 90000 && ds.so_luong?.do <= dsT.so_luong?.do && !xoaK(ds).length,
     `${JSON.stringify([dsT.tien?.xoa_tk, ds.tien?.xoa_tk, dsT.so_luong, ds.so_luong])} · ${xoaK(ds).slice(0, 3).join(' | ')}`);
     // phiếu quà hiện vật: MẤT như voucher (không hoàn điểm), quà về kho như khi hoàn (DOI-DIEM-1 Q3)
-    const ph = await db.query("SELECT ma, trang_thai, customer_phone FROM pos_doi_qua WHERE ma IN ('QA-XTK1', 'QA-XTK2') ORDER BY ma");
+    const ph = await db.query("SELECT ma, trang_thai, customer_phone FROM pos_doi_qua WHERE ma LIKE 'QA-XTK%' ORDER BY ma");
     const con = await db.queryOne('SELECT con FROM pos_reward_catalog WHERE id = ?', [qua]);
     const { hoanQuaHetHan } = require(path.join(MAY_CHU, 'utils', 'doiQua.js'));
     const n = await hoanQuaHetHan(K) + await hoanQuaHetHan(KH2);
     const hoan = await db.queryOne("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE customer_phone IN (?, ?) AND type = 'hoan_qua'", [K, KH2]);
-    k("X29h phiếu quà hiện vật chưa nhận (Q còn hạn, QH quá hạn chưa hoàn) → 'huy', của K / KH2; quà về kho (còn 3 → 5); hoàn điểm quá hạn gọi sau đó: 0 lượt, không dòng hoan_qua",
-      JSON.stringify(ph) === JSON.stringify([{ ma: 'QA-XTK1', trang_thai: 'huy', customer_phone: K }, { ma: 'QA-XTK2', trang_thai: 'huy', customer_phone: KH2 }])
+    k("X29h phiếu quà hiện vật chưa nhận (Q còn hạn, QH quá hạn chưa hoàn) → 'huy', của K / KH2; phiếu đã nhận + phiếu đã hoàn điểm GIỮ trạng thái;"
+      + ' quà về kho đúng 2 (còn 3 → 5, phiếu đã hoàn không trả lần hai); hoàn điểm quá hạn gọi sau đó: 0 lượt, không dòng hoan_qua',
+      JSON.stringify(ph) === JSON.stringify([{ ma: 'QA-XTK1', trang_thai: 'huy', customer_phone: K }, { ma: 'QA-XTK2', trang_thai: 'huy', customer_phone: KH2 },
+        { ma: 'QA-XTK3', trang_thai: 'da_nhan', customer_phone: K }, { ma: 'QA-XTK4', trang_thai: 'chua_nhan', customer_phone: K }])
       && con?.con === 5 && n === 0 && Number(hoan.n) === 0, JSON.stringify([ph, con, n, hoan]));
     // ẩn danh bảng / cột mới; người khác giữ nguyên (K5)
     const kq = await khachId(Q.id);
@@ -749,10 +757,11 @@ async function main() {
     k('X29i giới tính + mã giới thiệu xoá trắng; giới thiệu (người mời / được mời) + gift card (người mua / người nhập) đổi sang K, SĐT người khác GIỮ; hoá đơn xoá',
       kq.gioi_tinh == null && kq.ma_gioi_thieu == null
       && JSON.stringify(gt) === JSON.stringify([{ nguoi_moi: '0911222333', duoc_moi: K }, { nguoi_moi: K, duoc_moi: '0911222444' }])
-      && JSON.stringify(gc) === JSON.stringify([{ ma: 'GCXTK0000001', mua_sdt: K, nhap_sdt: null }, { ma: 'GCXTK0000002', mua_sdt: '0911222555', nhap_sdt: K }])
+      && JSON.stringify(gc) === JSON.stringify([{ ma: 'GCXTK0000001', mua_sdt: K, nhap_sdt: null }, { ma: 'GCXTK0000002', mua_sdt: '0911222555', nhap_sdt: K },
+        { ma: 'GCXTK0000003', mua_sdt: '0911222666', nhap_sdt: null }])
       && Number(hd.n) === 0, JSON.stringify([kq.gioi_tinh, kq.ma_gioi_thieu, gt, gc, hd]));
     const conLai = await quet([Q.sdt, 'Quàthử', '0312345678', 'Hoáđơn', 'hoadon.quathu', 'QXOA77']);
-    k('X29j quét MỌI bảng / cột: không còn SĐT, tên, mã số thuế, địa chỉ / email xuất hoá đơn, mã giới thiệu của Q', conLai.length === 0, conLai.slice(0, 8).join(' | '));
+    k('X29j quét MỌI bảng / cột: không còn SĐT (kể cả lý do huỷ gift card), tên, mã số thuế, địa chỉ / email xuất hoá đơn, mã giới thiệu của Q', conLai.length === 0, conLai.slice(0, 8).join(' | '));
   });
 
   // ═════════════════════════════════════════════════════════════════════════
