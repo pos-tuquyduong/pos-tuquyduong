@@ -1,0 +1,60 @@
+DON-DEP-1 — bằng chứng ĐỎ trên mã CHƯA SỬA (cây gốc 1dde790: server/, thu_gia_lap.js nguyên; bài mới cong_cu/thu_DONDEP1.js)
+Lệnh: node cong_cu/thu_DONDEP1.js   (chạy 04.12.2026, trước khi sửa server/database.js, server/nang_cap/chay.js, cong_cu/thu_gia_lap.js)
+
+[A3] khởi động bớt lượt gọi kho (kho tạm, hai lần liền)
+  ✓ C0 kho mới khởi động không hỏng, lần 2 cấu trúc y hệt lần 1
+  ✗ C1 lần 2: không ALTER ADD COLUMN nào gửi xuống kho (mọi cột đã có)  — 39 câu ALTER
+  ✗ C2 lần 2: không INSERT pos_nang_cap, không ROLLBACK, không COMMIT (bước đã ghi không mở giao dịch)  — INSERT 46 · ROLLBACK 46 · COMMIT 0
+  ✗ C3 lần 2: mỗi PRAGMA table_info đọc đúng MỘT lần (không đọc lại cho từng cột)  — không có PRAGMA nào
+  ✗ C4 lần 2 ít lượt hơn gốc đo được (261) tối thiểu 40 — đo 261  — lần 1: 854 · lần 2: 261
+  ✓ D0 dựng ca: ba cột đã bị xoá thật
+  ✓ D1 khởi động lại: ba cột thiếu (ba bảng khác nhau) được thêm lại đủ        (ca K5 — xanh trên gốc là ĐÚNG: hành vi phải giữ)
+  ✗ D2 chỉ đúng ba câu ALTER ADD COLUMN gửi xuống kho (một cột thiếu = một câu; không ALTER thừa)  — 39 câu
+  ✓ D2b kho cũ còn cột min_spend → khởi động đổi lại thành card_price        (ca K5 — thêm sau lần chạy đầu; chạy lại trên bản sao server/ của 1dde790: phần [A3] giữ nguyên kết quả, D2b xanh)
+  ✓ D3 bước CHƯA ghi (xoá dòng 19) vẫn chạy lại và ghi đủ                       (ca K5 — xanh trên gốc là ĐÚNG)
+  ✗ D4 đúng MỘT INSERT pos_nang_cap và một COMMIT (chỉ bước thiếu)  — INSERT 46 · COMMIT 1
+  ✓ D5 số đã ghi với TÊN KHÁC tệp hiện tại → hỏng "đánh số lại"                 (ca K5 — xanh trên gốc là ĐÚNG)
+  ✓ D6 sửa lại tên → khởi động sạch
+
+[A1] G1/G2 xanh ở lần chạy này vì hai bài cũ đã được sửa trước (đối chiếu bằng R6 cũ / mới ở dưới).
+
+[A4] thu_gia_lap.js --chi-kiem-data (trên gốc cờ này BỊ BỎ QUA — bài chạy cả 179 ca, ~75 s)
+  ✓ F1 chạy riêng → xanh, có dòng tổng
+  ✗ F2 tiến trình khác ghi data/ giữa chừng (≥ 5 lần ghi) → bài VẪN xanh  — ghi 1889 lần · thoát 1 · ✗ data/ không đổi (thu_dondep1_8425.tmp:1796386623416.7507)  — thu_dondep1_8425.tmp:1796386696956.7534
+       ← ĐÂY LÀ LỖI "đỏ thất thường" của phiếu, tái hiện tất định: tiến trình khác ghi data/ → phép chụp data/ dùng chung đỏ oan.
+  ✗ F3 giả lập ghi vào data/ cạnh server/ của bài → ĐỎ đúng câu "data/ của bản chép KHÔNG đổi"  — thoát 1 · (trên gốc đỏ vì mười mấy phép khác: thiếu --gia-lap thật; câu "data/ của bản chép" chưa tồn tại)
+
+  9 đạt · 8 hỏng   (lần chạy đầu, 17 ca; sau thêm D2b → 18 ca, [A3] chạy lại bằng --may-chu <bản sao 1dde790>/server: C1 C2 C3 C4 D2 D4 vẫn ĐỎ)
+
+[A1] R6 cũ (tự đếm, thu_KHACHAPP1.js gốc) so với R6 mới (kiemSoBuoc) trên danh sách tệp server/nang_cap/ thật + một tệp thêm:
+  thật                             R6 cũ XANH · R6 mới XANH
+  thêm 44_x.js (thiếu số 0)        R6 cũ XANH · R6 mới ĐỎ      ← R6 cũ XANH OAN (bước sai tên không bao giờ chạy)
+  thêm 050_Gia.js (chữ hoa)        R6 cũ ĐỎ  · R6 mới ĐỎ
+  thêm 019_trung.js (trùng số)     R6 cũ ĐỎ  · R6 mới ĐỎ
+
+[A3] số đo bằng cong_cu/do_khoi_dong.js (execute + batch + commit + rollback; mở giao dịch không tính):
+  TRƯỚC  LƯỢT KHO lần 1: 854 · lần 2: 261
+  SAU    LƯỢT KHO lần 1: 854 · lần 2: 139     (lần 2 bớt 122: 39 ALTER → 9 PRAGMA, −46 INSERT, −46 ROLLBACK)
+
+[H] VÒNG SỬA THÊM — khoá kho thật. Đỏ trên cong_cu/gia_lap/chay.js CHƯA có khoá (HEAD 2fe24691, chạy 05.12.2026 — mọi thứ khác đã sửa):
+  ✓ H0 thư mục tạm bình thường → qua ("an toàn: qua", thoát 0)                  (ca K5 — xanh trên gốc là ĐÚNG)
+  ✗ H1 thư mục tạm CHÍNH LÀ data/ của máy chủ đang chạy → TỪ CHỐI, thoát 3  — thoát 0 · Giả lập: an toàn: qua
+  ✗ H2 thư mục tạm nằm SÂU trong data/ → TỪ CHỐI, thoát 3  — thoát 0 · Giả lập: an toàn: qua
+  ✗ H3 thư mục tạm trong data/ của cây chứa giả lập (máy chủ chạy là cây KHÁC) → TỪ CHỐI, thoát 3  — thoát 0 · Giả lập: an toàn: qua
+  ✗ H4 thư mục tạm là LIÊN KẾT về data/ → TỪ CHỐI (so realpath, không so chuỗi)  — thoát 0 · Giả lập: an toàn: qua
+  ✓ H5 thư mục CẠNH data/ có tiền tố giống (data_ke_ben) → KHÔNG chặn oan       (ca K5 — xanh trên gốc là ĐÚNG)
+  ✗ H6 --kho là liên kết gia_lap_xxxxxx → data/ (qua được phép kiểm tên) → TỪ CHỐI, thoát 3, nói rõ --kho  — thoát 2 · Giả lập: SẬP — Error: Cannot find module 'dotenv' (giả lập CHẠY TIẾP trên kho là liên kết về data/)
+  ✓ H7 --kho hợp lệ → khoá không chặn                                           (ca K5 — xanh trên gốc là ĐÚNG)
+  (lần chạy đầu của vòng sửa thêm: 21 đạt · 5 hỏng với 26 ca — H1 H2 H3 H4 H6 đỏ.)
+
+[H] sau vòng sửa 1 (soát độc lập vòng 2) thêm H9 H10 H11 H12 → 30 ca. Chạy lại trên giả lập CHƯA có khoá (git archive 2fe24691 cong_cu/gia_lap, truyền --gia-lap):
+  ✗ H1 H2 H3 H4 H6 H12 H9 H10 đỏ (thoát 0 'an toàn: qua' thay vì thoát 3; H6 thoát 2 chạy tiếp qua khoá)   ✓ H0 H5 H7 H11 xanh (ca K5 — đúng chủ ý)
+  22 đạt · 8 hỏng — trên giả lập CÓ khoá (HEAD): 30 đạt · 0 hỏng, kể cả với TMPDIR khác /tmp. Đột biến: python3 viec/DON-DEP-1/dot_bien.py → 20/20 BẮT (8 cũ + 8 khoá + 4 nới phép).
+
+
+[H] vòng sửa 2 (chat bàn 47 duyệt, 06.12.2026): thêm H8 (--may-chu thiếu giá trị) + H13 (--kho đã có kho.db) → 32 ca. Chạy trên cong_cu/gia_lap/chay.js của 7bcd9c80 (đã có khoá, CHƯA có hai vế này):
+  ✗ H8 --may-chu đứng cuối, THIẾU giá trị → khoá không ném lỗi thô  — thoát 1 · node:internal/errors:540 (stack thô, trước khoá là thoát 2)
+  ✗ H13 --kho đã có kho.db (liên kết về data/pos_thu.db) → TỪ CHỐI, thoát 3  — thoát 2 · Giả lập: SẬP — Error: Cannot find module 'dotenv' (đi tiếp qua khoá tới main())
+  30 đạt · 2 hỏng → sau khi vá (điều kiện gọn (tam + path.sep).startsWith(kho + path.sep), --may-chu thiếu giá trị, kho.db có sẵn): 32 đạt · 0 hỏng. Đột biến: 22/22 BẮT (8 cũ + 14 khoá).
+
+SỐ CA cong_cu/thu_DONDEP1.js: 32

@@ -1,0 +1,58 @@
+BAN-THU-1 — bằng chứng ĐỎ trên code gốc (06.12.2026)
+
+Code gốc = server/ + client/src/ của commit 911541f (PHIEU: BAN-THU-1), chưa vá; bài thử ở commit 948dff1.
+Lệnh: node cong_cu/thu_BANTHU1.js   (thoát 1)
+
+1) cong_cu/thu_BANTHU1.js (bài mới) trên code gốc — các dòng ✗:
+  ✗ T00 banHang xuất dangBanKhongKiem (MỘT chỗ đọc)
+  ✗ T01 không có khoá → dangBanKhongKiem = false
+  ✗ T02 quản lý đổi khoá → 403 CHI_CHU_QUAN  — HTTP 200
+  ✗ T02 chủ quán gửi '2' → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+  ✗ T02 chủ quán gửi 'true' → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+  ✗ T02 chủ quán gửi '' → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+  ✗ T02 chủ quán gửi '01' → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+  ✗ T02 sau các lần bị chặn: khoá vẫn KHÔNG có  — 01
+  ✗ T03 menu quầy: món chưa công thức {null, khong_quan_kho, chua_cong_thuc false}, bán được  — {… "sellable":false,"stock_quantity":null,"khong_quan_kho":false,"chua_cong_thuc":true …}
+  ✗ T03 menu quầy: món làm sẵn + pha tại chỗ cũng {null, khong_quan_kho} (mọi món)  — [1,3]
+  ✗ T03 /api/kh/menu: món chưa công thức có mặt, con_hang true
+  ✗ T04 POST /orders (chưa công thức + làm sẵn vượt tồn + pha vượt nguyên liệu) → 200  — HTTP 400 · CHUA_CO_CONG_THUC · Món chưa có công thức: Chưa công thức BT1
+  ✗ T04 không có phiếu bán cho đơn
+  ✗ T05 tạo phiên quầy (giữ hàng) món chưa công thức + vượt tồn → 200  — HTTP 400 · CHUA_CO_CONG_THUC · Món chưa có công thức: Chưa công thức BT1
+  ✗ T05 chốt phiên → có đơn, kho không đổi, không phiếu bán  — HTTP 404 · KHONG_THAY_PHIEN
+  ✗ T06 App báo giá + đặt đơn món chưa công thức → 200  — HTTP 400 · MON_KHONG_BAN · Món này hiện không bán
+  ✗ T07 huỷ đơn bán lúc bật → 200, kho không đổi  — HTTP 404 · Không tìm thấy đơn hàng
+  ✗ T04b truKhoDon lúc bật trả dấu { bo_qua_kho: true }, không phiếu  — null
+  ✗ T10 đơn bán lúc BẬT, huỷ lúc TẮT → 200, kho không đổi  — HTTP 404 · Không tìm thấy đơn hàng
+  ✗ T20 dựng được CaiDat/BanKhongKiemKho.jsx (default = thẻ, DaiBanKhongKiem = dải)
+  BAN-THU-1: 18 đạt · 20 hỏng · tổng 38 ca
+  (Xanh trên gốc — đúng ý, là ca K5 / "tắt y như hôm nay": T01 menu + đơn, T01b, T02 nhân viên, T02 K5, T02 '0', T08, T09, T11, T12.
+   Mục A4 dừng ở T20 vì gốc chưa có CaiDat/BanKhongKiemKho.jsx nên in ít ca hơn.)
+
+  Bản bài HIỆN TẠI (commit e391164 — đã sửa đọc j.phien.id, dời T04b trước lượt huỷ) chạy LẠI trên cây gốc 911541f
+  (git archive 911541f server client/src vào thư mục nháp, `node cong_cu/thu_BANTHU1.js --may-chu <gốc>/server`):
+  cùng 20 dòng ✗ như trên — BAN-THU-1: 18 đạt · 20 hỏng · tổng 38 ca (thoát 1).
+  Sau vá (HEAD 6af7fe77): BAN-THU-1: 51 đạt · 0 hỏng · tổng 51 ca.
+  Đột biến (python3 viec/BAN-THU-1/dot_bien.py): đối chứng 51 đạt · 0 hỏng; 26/26 BẮT.
+
+  Lượt tiếp (chủ quán chọn cách 1, 06.12 19:30): thêm câu dặn dưới công tắc + ca T22b (hai ca) — bản bài HIỆN TẠI (commit 573dffa5) chạy LẠI trên cây
+  gốc 911541f: cùng 20 dòng ✗ — BAN-THU-1: 18 đạt · 20 hỏng · tổng 38 ca (thoát 1; mục A4 dừng ở T20 nên T22b không in trên gốc).
+  Sau vá (HEAD 573dffa5): BAN-THU-1: 53 đạt · 0 hỏng · tổng 53 ca. Đột biến: đối chứng 53 đạt · 0 hỏng; 28/28 BẮT (thêm BV-bo-cau-dan, VS-cau-dan-sai).
+
+  Vòng sửa 1 (soát vòng 1: thêm T02c quản lý gửi '0', T25 dải + thẻ chung trạng thái) — bản bài HIỆN TẠI (commit 2cde1715) chạy LẠI trên cây gốc 911541f:
+  20 dòng ✗ như trên + ✗ T02c quản lý gửi '0' (tắt) → 403 CHI_CHU_QUAN, khoá không ghi  — HTTP 200 — BAN-THU-1: 18 đạt · 21 hỏng · tổng 39 ca (thoát 1).
+  Trên HEAD trước khi sửa code vòng 1 (2cde1715): ✗ T25 cùng màn: bấm Bật ở thẻ → dải hiện ngay; bấm Tắt → dải ẩn ngay  — [null,null,null] — 54 đạt · 1 hỏng · 55 ca.
+  Sau vá vòng 1 (HEAD 5a729ec2): BAN-THU-1: 55 đạt · 0 hỏng · tổng 55 ca. Đột biến: đối chứng 55 đạt · 0 hỏng; 30/30 BẮT (thêm VS-cong-chi-chan-bat, VS-hai-trang-thai).
+
+  Vòng sửa 2 (soát vòng 2: thêm T13 ×2 xoá đơn chéo, T26 PUT lỗi, T27 chưa đọc được) — bản bài HIỆN TẠI (commit 3c2da3c0) chạy LẠI trên cây gốc 911541f:
+  21 dòng ✗ như trên + ✗ T13 đơn bán lúc BẬT, XOÁ lúc TẮT → 200, kho không đổi  — HTTP 200 — BAN-THU-1: 19 đạt · 22 hỏng · tổng 41 ca (thoát 1).
+  Trên HEAD trước khi sửa code vòng 2 (3c2da3c0): ✗ T27 đọc công tắc lỗi → thẻ "Chưa đọc được", không nút, không nói "Đang tắt"  — … Đang tắt: bán theo kho như thường … Bật
+  — 58 đạt · 1 hỏng · 59 ca.
+  Sau vá vòng 2 (HEAD eab87e42): BAN-THU-1: 59 đạt · 0 hỏng · tổng 59 ca. Đột biến: đối chứng 59 đạt · 0 hỏng; 33/33 BẮT (thêm VS-nuot-loi-put, VS-mac-dinh-tat,
+  VS-xoa-theo-cong-tac).
+
+  Vòng sửa 4 (soát vòng 3: thêm T28 đọc lại định kỳ, T29 lỗi mạng sau lượt đọc được) — bản bài HIỆN TẠI (commit b55fae9c) chạy LẠI trên cây gốc 911541f:
+  khối A4 dừng ở ✗ T20 (chưa có thành phần) như trên — BAN-THU-1: 19 đạt · 22 hỏng · tổng 41 ca (thoát 1). Mã không đổi ở vòng này; đỏ của T28 / T29 là
+  đột biến đưa đúng lỗi cũ trở lại: VS-bo-doc-lai (m7) ✗ T28, VS-nhip-sai ✗ T28, VS-loi-xoa-trang-thai (m1) ✗ T29, VS-loi-ve-tat ✗ T29.
+  HEAD b55fae9c: BAN-THU-1: 61 đạt · 0 hỏng · tổng 61 ca. Đột biến: đối chứng 61 đạt · 0 hỏng; 37/37 BẮT.
+
+SỐ CA cong_cu/thu_BANTHU1.js: 61

@@ -1,0 +1,136 @@
+# BAO-MAT-POS-3 — bằng chứng đỏ trên code GỐC
+# Lệnh: python3 viec/BAO-MAT-POS-3/dot_bien.py --goc [thu_X.js] — chép server/ + client/src/ + cong_cu/ ra thư mục tạm, đưa users.js / auth.js /
+# membership.js / Settings.jsx về mốc fbc3065e (PHIEU: BAO-MAT-POS-3), chạy bài thử BẢN HIỆN TẠI trong đó.
+
+## cong_cu/thu_BAOMATPOS3.js trên gốc → ĐỎ (bài MỚI; ca ✓ trên gốc là ca K5 / đối chứng: T1.5, Q1.5, Q1.6, T2.3, T2.4, T3.10, I1)
+  ✗ T1.1 quản lý tạo tài khoản manager → 403 KHONG_DU_QUYEN, không có dòng mới  — "201 "
+  ✗ T1.2 quản lý nâng staff → manager → 403 KHONG_DU_QUYEN, vẫn staff, phien_so không tăng  — "200 "
+  ✗ T1.3 staff đang có manage_permissions: quản lý tạo staff → 403 KHONG_DU_QUYEN, không có dòng mới  — "201 "
+  ✗ T1.3b staff đang có (chỉ) manage_users: quản lý tạo staff → 403 KHONG_DU_QUYEN, không có dòng mới  — "201 "
+  ✗ T1.4 manager không mang quyền nào vẫn là vai trò quản trị: nhân viên có manage_users tạo manager → 403 KHONG_DU_QUYEN  — "201 "
+  ✗ T1.6 staff đang có manage_permissions: quản lý đổi vai trò người khác sang staff → 403 KHONG_DU_QUYEN, vai trò không đổi  — "200 "
+  ✓ T1.5 K5 chủ quán tạo manager / nâng staff→manager / tạo + hạ sang staff đang có quyền; quản lý sửa tên mình (gửi lại role) / tạo staff (cả không gửi role) → 2xx
+  ✗ Q1.1 quản lý tắt quản lý khác → 403 KHONG_DU_QUYEN, vẫn bật  — "200 "
+  ✗ Q1.2 quản lý đổi tên quản lý khác → 403 KHONG_DU_QUYEN, tên không đổi  — "200 "
+  ✗ Q1.3 quản lý hạ quản lý khác xuống staff → 403 KHONG_DU_QUYEN, vẫn manager  — "200 "
+  ✗ Q1.4 quản lý xoá quản lý khác → 403 KHONG_DU_QUYEN, còn nguyên  — "200 "
+  ✓ Q1.5 K5 quản lý sửa tên / tắt / bật / xoá nhân viên thường; chủ quán sửa / tắt / xoá quản lý → 200
+  ✓ Q1.6 quản lý tự xoá mình → vẫn 400 như cũ (luật "không xoá tài khoản đang đăng nhập" đứng trước)
+  ✗ T2.1 chủ quán đặt lại mật khẩu của CHÍNH MÌNH qua đường quản trị → 403 DUNG_DOI_MAT_KHAU_CUA_MINH, băm không đổi  — "200 "
+  ✗ T2.1b nhân viên có manage_users tự đặt lại mật khẩu mình → 403 (không phải 200)  — "200 "
+  ✗ T2.2 quản lý đặt lại mật khẩu quản lý khác → 403 KHONG_DU_QUYEN, băm không đổi  — "200 "
+  ✓ T2.3 K5 quản lý đặt lại mật khẩu nhân viên; chủ quán đặt lại mật khẩu quản lý → 200, đăng nhập mật khẩu mới được
+  ✓ T2.4 K5 nhân viên đổi mật khẩu của mình qua /auth/password (có mật khẩu cũ) → 200, đăng nhập mật khẩu mới được
+  ✗ T3.1 POST /auth/login → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.2 PUT /users/permissions/:role → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.3 GET /membership/status/:phone → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.4 GET /membership/nhat-ky/:phone → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.5 GET /membership/pin-chu-quan → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.6 POST /membership/pin-chu-quan → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.7 POST /membership/cap → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✗ T3.8 POST /membership/thu-hoi → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc  — [500,"{\"error\":\"BI_MAT_NOI_BO_baomatpos3\"}"]
+  ✓ T3.10 đối chứng GET /users/permissions (đã dùng loiMayChu) → 500 LOI_MAY_CHU, thân không chứa chữ lỗi gốc
+  ✗ T3.9 users.js / auth.js / membership.js: 0 chỗ trả err.message  — ["server/routes/users.js","server/routes/auth.js","server/routes/membership.js"]
+  ✗ M1 GET /users trả quan_tri (máy chủ tính — một vị từ): manager / owner true (owner kể cả khi bảng quyền không có dòng của owner), staff false  — ["200 ",{},{"id":10,"username":"nv3","display_name":"NV3","role":"staff","is_active":1,"created_at":"2026-01-01T00:00:00","last_login":null}]
+  ✗ M2 anNutTaiKhoan: dòng của mình → ẩn (cả chủ quán, cả id dạng chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện  — ["không có anNutTaiKhoan"]
+  ✗ M3 ba nút (Đổi mật khẩu / bật-tắt / Xóa vĩnh viễn) chỉ vẽ khi !anNut  — []
+  ✗ M4 anNut tính bằng anNutTaiKhoan(u, toi, isAdmin) trong mỗi dòng; toi = user của useAuth
+  ✗ M5 anNutSua: dòng của mình → HIỆN (tự đổi tên, cả id chuỗi); dòng quản trị khác → ẩn khi không phải chủ quán, hiện khi là chủ quán; nhân viên thường → hiện  — ["không có anNutSua"]
+  ✗ M6 nút Sửa chỉ vẽ khi !anSua, anSua = anNutSua(u, toi, isAdmin) trong mỗi dòng  — []
+  ✗ M7 vaiTroChonDuoc: chủ quán → cả ba; người khác thêm mới / sửa nhân viên → chỉ staff; quản lý sửa chính mình (đang lưu manager) → staff + manager  — ["không có vaiTroChonDuoc"]
+  ✗ M8 hộp chọn vai trò vẽ từ vaiTroChonDuoc(v, isAdmin, editingUser?.role); không còn <option> manager / owner viết tay
+  ✗ D1 doiMatKhauCuaToi: gõ lại lệch / thiếu mật khẩu cũ / thiếu mật khẩu mới → trả lời ngay, KHÔNG gọi máy chủ; máy chủ báo lỗi → ném ra, KHÔNG lưu vé  — ["không có doiMatKhauCuaToi"]
+  ✗ D2 K5 chủ quán đổi mật khẩu của mình qua ô mới → /auth/password 200, gửi (cũ, mới) đúng thứ tự, vé MỚI được lưu và dùng được, vé cũ 401, đăng nhập mật khẩu mới được  — ["không có hàm",null,"0 ","200 ","401 "]
+  ✗ D3 Settings.jsx: doiMatKhauCuaToi mặc định gọi authApi.changePassword và api.setToken; nhập authApi; nút "Đổi mật khẩu của tôi" gọi doiMatKhauCuaToi(
+  ✗ D4 ô "Đổi mật khẩu của tôi" nằm TRONG thẻ Tài khoản nhân viên (người vào được thẻ này đều thấy)
+  ✗ D5 lời báo 403 DUNG_DOI_MAT_KHAU_CUA_MINH và chú thích màn chỉ tới ô có thật ("Đổi mật khẩu của tôi")
+  ✓ I1 bộ kiểm chạy bài này
+7 đạt · 35 hỏng
+MÃ THOÁT trên code gốc fbc3065e: 1
+
+## cong_cu/thu_BAOMATPOS1.js trên gốc → ĐỎ ở A3.6 (bài SỬA thường — LUAT §6.8, chat duyệt câu 2 ngày 05.12)
+  ✓ A1.1 sai mật khẩu cũ lần 1–5 → 400 MAT_KHAU_SAI
+  ✓ A1.1b lần sai thứ 6 → 429 QUA_NHIEU_LAN
+  ✓ A1.1c lần 7 gõ ĐÚNG vẫn 429, mật khẩu KHÔNG đổi
+  ✓ A1.1d đăng nhập bằng mật khẩu cũ vẫn được (bộ đếm đổi mật khẩu tách khỏi /login)
+  ✓ A1.2 ngay dưới ngưỡng: sai 4 lần rồi gõ đúng → 200
+  ✓ A1.2b gõ đúng đặt lại bộ đếm: lại được sai đủ 5 lần (400), lần 6 mới 429
+  ✓ A1.2c 4 vòng (4 sai + 1 đúng) → 200 cả 4; vòng 5: 4 sai vẫn 400, lần gõ ĐÚNG thứ 25 → 429 (trần 20 lần sai / 15 phút)
+  ✓ A1.3 còn 30 giây (ngay dưới 15 phút) → vẫn 429
+  ✓ A1.3b đủ 15 phút → thử lại được: gõ đúng → 200
+  ✓ A1.4 8 yêu cầu sai gửi CÙNG LÚC → đúng 5 cái 400, 3 cái 429
+  ✓ A1.4b chỉ đúng 5 lần bcrypt.compare thật sự chạy (giữ lượt TRƯỚC khi so)
+  ✓ A1.5 mật khẩu cũ là object / số → 400 YEU_CAU_KHONG_HOP_LE (không 500)
+  ✓ A1.5b mật khẩu mới 5 ký tự → 400 MAT_KHAU_YEU
+  ✓ A1.5c mật khẩu mới là object {length: 9} → 400 YEU_CAU_KHONG_HOP_LE
+  ✓ A1.5d mật khẩu mới 73 byte (73 chữ thường / 37 chữ có dấu = 74 byte) → 400 MAT_KHAU_YEU
+  ✓ A1.5e 72 byte → 200 (sau 6 yêu cầu sai dạng: kiểm dạng KHÔNG tốn lượt)
+  ✓ A1.5f mật khẩu mới đúng 6 ký tự → 200
+  ✓ A1.6 lỗi CSDL → 500 LOI_MAY_CHU, thân KHÔNG chứa chữ lỗi nội bộ
+  ✓ A1.6b lỗi CSDL lúc xác thực vé (middleware) → 500 LOI_MAY_CHU, không lộ chữ lỗi nội bộ
+  ✓ A1.6c lỗi CSDL ở /auth/me và ở kiểm quyền (checkPermission) → 500 LOI_MAY_CHU, không lộ
+  ✓ A1.8 đếm theo TÀI KHOẢN: a7 sai 5 lần, a8 (cùng IP) đổi mật khẩu vẫn 200
+  ✓ A1.8b a7 lần 6 (đúng) vẫn 429 dù a8 vừa đúng
+  ✓ A2.1 cửa PIN: sai mật khẩu 5 lần → 400 MAT_KHAU_SAI, lần 6 → 429 QUA_NHIEU_LAN
+  ✓ A2.1b lần 7 gõ ĐÚNG mật khẩu vẫn 429, PIN KHÔNG được đặt
+  ✓ A2.2 CHUNG bộ đếm: 3 sai ở đổi mật khẩu + 2 sai ở PIN → lần kế ở CẢ HAI cửa → 429
+  ✓ A2.3 K5 đặt PIN lần đầu (mật khẩu đúng) → 200
+  ✓ A2.3b hành vi PIN giữ nguyên: PIN cũ sai 5 lần → 400 PIN_CHU_QUAN_SAI, lần 6 → 423 PIN_CHU_QUAN_KHOA (mật khẩu đúng không bị khoá oan)
+  ✓ A3.1 quản lý tạo người role owner → 403 CHI_CHU_QUAN, không có dòng mới
+  ✓ A3.2 quản lý nâng chính mình lên owner → 403, vẫn manager
+  ✓ A3.2b quản lý nâng nhân viên lên owner → 403 CHI_CHU_QUAN, vẫn staff
+  ✓ A3.2c quản lý hạ owner phụ → 403 CHI_CHU_QUAN, vẫn owner
+  ✓ A3.3 quản lý đặt lại mật khẩu chủ quán → 403 CHI_CHU_QUAN, băm không đổi
+  ✓ A3.3b quản lý sửa tên / tắt owner → 403 CHI_CHU_QUAN, không đổi
+  ✓ A3.3c quản lý xoá owner (kể cả khi còn owner đã tắt) → 403 CHI_CHU_QUAN, còn nguyên
+  ✓ A3.4 tạo với vai trò lạ (admin / OWNER / rỗng) → 400 VAI_TRO_KHONG_HOP_LE, không có dòng
+  ✓ A3.4b sửa vai trò thành "admin" → 400 VAI_TRO_KHONG_HOP_LE, vẫn staff
+  ✓ A3.4c K5 dữ liệu cũ: tài khoản vai trò ngoài danh sách sửa tên (màn gửi lại role cũ) → 200
+  ✓ A3.12 object ở username / role → 400, display_name object khi TẠO → 201 (dùng username), khi SỬA → 400; máy chủ KHÔNG sập (tiến trình con)
+  ✓ A3.5 chủ quán tự hạ mình (còn owner khác) → 403 KHONG_TU_DOI_VAI_TRO, vẫn owner
+  ✓ A3.5b K5 chủ quán sửa tên mình, màn gửi kèm role = owner (không đổi) → 200
+  ✓ A3.5c quản lý tự đổi manager → staff → 403 KHONG_TU_DOI_VAI_TRO
+  ✓ A3.5d K5 quản lý sửa tên mình (role không đổi) → 200
+  ✗ A3.6 K5 quản lý tạo staff → 201; tạo manager → 403 KHONG_DU_QUYEN (BAO-MAT-POS-3: vai trò quản trị chỉ chủ quán trao), không có dòng  — ["201 ","201 "]
+  ✓ A3.6b K5 tạo không gửi role → 201, role mặc định staff
+  ✓ A3.6c K5 quản lý sửa tên, tắt / bật, đặt lại mật khẩu, xoá nhân viên thường → 200
+  ✓ A3.7 K5 chủ quán: tạo owner, hạ / nâng owner phụ, đặt lại mật khẩu, xoá → 201/200
+  ✓ A3.9 lỗi CSDL ở users.js → 500 LOI_MAY_CHU, thân KHÔNG chứa chữ lỗi nội bộ
+  ✓ A3.10 nhân viên không có manage_users → 403 PERMISSION_DENIED như cũ
+  ✓ A3.11 tạo nhân viên: mật khẩu object / 73 byte → 400, 72 byte → 201
+  ✓ A3.11b đặt lại mật khẩu: object / 73 byte → 400, 72 byte → 200
+  ✓ A4.1 tự đổi mật khẩu → vé cũ 401 INVALID_TOKEN
+  ✓ A4.1b vé MỚI trả trong thân dùng được (máy đang dùng không bị đăng xuất)
+  ✓ A4.9 vé mới + vé đăng nhập mang pv = phien_so hiện tại (1)
+  ✓ A4.2 chủ quán đặt lại mật khẩu → vé cũ của người đó 401; đăng nhập mật khẩu mới → vé dùng được
+  ✓ A4.3 đổi vai trò → vé cũ 401
+  ✓ A4.3b tắt rồi bật lại (gửi đúng thân màn: { is_active }) → vé trước khi tắt 401 (không sống lại)
+  ✓ A4.4 K5 chỉ sửa tên (thân màn: display_name + role không đổi) / bật khi đang bật → vé VẪN 200
+  ✓ A4.5 vé kiểu cũ không pv / pv 0 → 200 (không đăng xuất cả quán khi gộp)
+  ✓ A4.5b vé mang pv khác phien_so → 401 INVALID_TOKEN
+  ✓ A4.7 /auth/me trả ĐÚNG 5 trường (không password / phien_so)
+  ✓ A4.10 chủ quán đặt lại xen giữa lúc p7 so xong và lúc ghi → p7 nhận 409 THU_LAI, không có vé mới; vé cũ 401; mật khẩu của chủ quán thắng
+  ✓ A3.8 tắt owner đang bật cuối cùng bằng 0 / "0" / false / "false" / "" → 400 cả năm, vẫn bật
+  ✓ A3.8b owner đang bật cuối tự hạ mình → 403 KHONG_TU_DOI_VAI_TRO (chặn trước luật owner cuối), vẫn owner
+  ✓ B1 xuất bảng nhân viên: có cột username, KHÔNG có cột password
+  ✓ B3 lỗi CSDL khi xuất sao lưu → 500 LOI_MAY_CHU, không lộ chữ lỗi nội bộ
+  ✓ B2 khôi phục tệp có trang "Tài khoản nhân viên" → trang đó BỎ QUA (NHAN_VIEN_KHONG_KHOI_PHUC), bảng nhân viên không đổi, không có người từ tệp
+  ✓ A4.8 bước 045_phien_nhan_vien đã chạy, chép bảng sao lưu trước khi thêm cột; chạy lại không hỏng
+  ✓ A4.6 K5 kho CHƯA có cột phien_so (bước 045 chưa chạy): vé cũ / pv 0 vẫn 200, đăng nhập vẫn được
+  ✓ A1.9 không route nào so / băm mật khẩu bằng bcrypt đồng bộ (trừ băm giả lúc nạp module)
+  ✓ I1 bộ kiểm chạy bài này
+69 đạt · 1 hỏng
+MÃ THOÁT trên code gốc fbc3065e: 1
+
+## Vòng sửa 4 (chủ quán chọn A, 06.12) — ca D1–D5 chạy trên code TRƯỚC vòng 4 (HEAD f6505cf7: bài mới đã commit, code của bdd68da2) → ĐỎ
+## Lệnh: node cong_cu/thu_BAOMATPOS3.js (trước khi sửa Settings.jsx / users.js)
+  ✗ D1 doiMatKhauCuaToi: gõ lại lệch / thiếu mật khẩu cũ / thiếu mật khẩu mới → trả lời ngay, KHÔNG gọi máy chủ; máy chủ báo lỗi → ném ra, KHÔNG lưu vé  — ["không có doiMatKhauCuaToi"]
+  ✗ D2 K5 chủ quán đổi mật khẩu của mình qua ô mới → /auth/password 200, gửi (cũ, mới) đúng thứ tự, vé MỚI được lưu và dùng được, vé cũ 401, đăng nhập mật khẩu mới được  — ["không có hàm",null,"0 ","200 ","401 "]
+  ✗ D3 Settings.jsx: doiMatKhauCuaToi mặc định gọi authApi.changePassword và api.setToken; nhập authApi; nút "Đổi mật khẩu của tôi" gọi doiMatKhauCuaToi(
+  ✗ D4 ô "Đổi mật khẩu của tôi" nằm TRONG thẻ Tài khoản nhân viên (người vào được thẻ này đều thấy)
+  ✗ D5 lời báo 403 DUNG_DOI_MAT_KHAU_CUA_MINH và chú thích màn chỉ tới ô có thật ("Đổi mật khẩu của tôi")
+37 đạt · 5 hỏng
+
+## Trên code ĐÃ VÁ
+SỐ CA cong_cu/thu_BAOMATPOS3.js: 42
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70

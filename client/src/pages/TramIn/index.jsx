@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ordersApi, inTramApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
+import NutLui from '../../components/NutLui';   // DT-LUI-1
 import { getLogo } from '../../utils/logoCache';
 import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -94,12 +95,12 @@ export default function TramIn() {
   );
 
   if (tt && !tt.bat && !chuQuan && !ds.some((l) => ['cho', 'loi'].includes(l.trang_thai))) {
-    return <div style={{ padding: 16 }}><div style={o}>Quán chưa bật trạm in — bấm In ở màn Bán hàng sẽ in qua trình duyệt như cũ.</div></div>;
+    return <div style={{ padding: 16 }}><div className="tieu-de-hang" style={{ marginBottom: 12 }}><NutLui den="/" ten="màn trước" veTruoc /></div><div style={o}>Quán chưa bật trạm in — bấm In ở màn Bán hàng sẽ in qua trình duyệt như cũ.</div></div>;
   }
 
   return (
     <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
-      <h2 style={{ marginTop: 0 }}>Trạm in</h2>
+      <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc /><h2 style={{ margin: 0 }}>Trạm in</h2></div>
 
       {tt?.bat && (
         <div style={o}>
