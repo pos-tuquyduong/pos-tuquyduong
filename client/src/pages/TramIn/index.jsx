@@ -208,6 +208,7 @@ function CaiTram({ tai }) {
         <label><input type="radio" checked={cheDo === 2} onChange={() => setCheDo(2)} /> 2 máy (bill + tem)</label>{' '}
         <label><input type="radio" checked={cheDo === 3} onChange={() => setCheDo(3)} /> 3 máy (thêm máy phiếu pha chế)</label>
       </div>
+      {cheDo === 2 && <div style={{ marginTop: 6, fontSize: 14 }}>Phiếu pha chế in ra máy bill</div>}
       {oIp('bill', 'Địa chỉ máy bill:')}
       {oIp('tem', 'Địa chỉ máy tem:')}
       {cheDo === 3 && oIp('pc', 'Địa chỉ máy phiếu pha chế:')}

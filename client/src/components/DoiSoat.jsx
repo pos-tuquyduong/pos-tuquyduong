@@ -4,7 +4,7 @@
 // CK-NOIDUNG-1 (chủ quán Q1a 05.11): dòng CK "tiền về muộn" của phiên QUẦY có nút "Xác nhận tay → tạo đơn" (quyền xac_nhan_ck_tay + lý do) —
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
 import { useState, useEffect } from 'react';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
@@ -230,9 +230,31 @@ export default function DoiSoat() {
               <b>Giao hàng Ahamove · {t.giao.so_don} đơn</b>
               <div>Phí ship khách trả {dong(t.giao.phi_khach)} · phí Ahamove thật {dong(t.giao.phi_that)}</div>
               <div>Quán bù {dong(t.giao.quan_bu)} · quán dư {dong(t.giao.quan_du)} · phí huỷ chuyến (quán chịu) {dong(t.giao.phi_huy)}{t.giao.phi_huy_chua_ro > 0 && ` · ${t.giao.phi_huy_chua_ro} chuyến chưa rõ phí huỷ (máy đọc lại khi mở màn Giao hàng)`}</div>
+              {t.giao.ma_aha?.so_don > 0 && (
+                <div>Mã giảm phí Ahamove · {t.giao.ma_aha.so_don} đơn: khách được giảm {dong(t.giao.ma_aha.giam_khach)} · quán được Ahamove giảm {dong(t.giao.ma_aha.quan_duoc_giam)} · quán bù mã {dong(t.giao.ma_aha.quan_bu_ma)} (đã nằm trong "quán bù")</div>
+              )}
               {t.giao.don_huy.length > 0 && (
                 <div style={{ fontSize: '0.85rem' }}>Đơn giao huỷ: {t.giao.don_huy.map((d) => `${d.code}${d.do_da_pha === 'bo_di' ? ' (đồ bỏ đi — ghi hàng hỏng)' : d.do_da_pha === 'dung_lai' ? ' (đồ dùng lại)' : ''}${d.phi_huy ? ` · phí huỷ ${dong(d.phi_huy)}` : ''}`).join(' · ')}</div>
               )}
+            </div>
+          )}
+
+          {t?.gift_card && (t.gift_card.ban.so_the + t.gift_card.da_nhap.so_the + t.gift_card.chua_nhap.so_the + t.gift_card.het_han.so_the + t.gift_card.da_huy.so_the > 0) && (
+            <div className="card mb-1">   {/* QUA-TANG-1 · M4: gift card của kỳ — số do máy chủ tính (utils/giftCard.js soLieu) */}
+              <b><Gift className="ic" size="1em" /> Gift card</b>
+              <div>Chưa nhập đầu kỳ: {t.gift_card.dau_ky.so_the} thẻ · {dong(t.gift_card.dau_ky.vao_tk)} vào tài khoản</div>
+              <div>Bán: {t.gift_card.ban.so_the} thẻ · tiền thu <b>{dong(t.gift_card.ban.khach_tra)}</b> · vào tài khoản {dong(t.gift_card.ban.vao_tk)}</div>
+              <div>Đã nhập (tiền vào tài khoản khách): {t.gift_card.da_nhap.so_the} thẻ · {dong(t.gift_card.da_nhap.vao_tk)}</div>
+              <div>Chưa nhập — quán còn nợ: {t.gift_card.chua_nhap.so_the} thẻ · <b>{dong(t.gift_card.chua_nhap.vao_tk)}</b> vào tài khoản (khách đã trả {dong(t.gift_card.chua_nhap.khach_tra)})</div>
+              <div>Hết hạn không nhập: {t.gift_card.het_han.so_the} thẻ · {dong(t.gift_card.het_han.vao_tk)}</div>
+              <div>Đã huỷ (tiền phải hoàn tay): {t.gift_card.da_huy.so_the} thẻ · <b>{dong(t.gift_card.da_huy.khach_tra)}</b></div>
+              {(() => {   // soát vòng 1: đối chiếu với nguồn KHÁC bảng thẻ — tiền thật của đơn gift, sổ ví loại gift_card
+                const g = t.gift_card, d = g.doi_chieu;   // phép so do máy chủ tính (giftCard.soLieu khop_*) — màn chỉ hiện
+                const ds = [[`Tiền đơn gift thu ${dong(d.tien_don)} = bán ${dong(g.ban.khach_tra)}`, d.khop_tien],
+                  [`Sổ ví "Gift card" ${dong(d.vi_nhap)} = đã nhập ${dong(g.da_nhap.vao_tk)}`, d.khop_vi],
+                  [`Đầu kỳ + bán − nhập − hết hạn − huỷ = ${dong(d.cuoi_tinh)} = chưa nhập cuối kỳ ${dong(g.chua_nhap.vao_tk)}`, d.khop_phuong_trinh]];
+                return ds.map(([chu, khop]) => <div key={chu} style={{ fontSize: '0.85rem', color: khop ? 'var(--luc)' : 'var(--do)', fontWeight: khop ? 400 : 700 }}>{khop ? 'Khớp:' : 'LỆCH:'} {chu}</div>);
+              })()}
             </div>
           )}
 

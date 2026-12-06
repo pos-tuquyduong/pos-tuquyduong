@@ -31,6 +31,7 @@ const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoa
 const donApp = require('../../utils/donApp');
 const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
+const giftCard = require('./giftCard');   // QUA-TANG-1: cửa gift card (handler ở giftCard.js)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
@@ -219,9 +220,15 @@ router.get('/quang-cao', async (req, res) => {
 
 // KH-MUA-2: cài đặt giao (không token, chung trần lượt / IP với /menu)
 router.get('/giao/cai-dat', giao.caiDat);
+// QUA-TANG-1: mệnh giá gift card (không token, chung trần lượt / IP với /menu)
+router.get('/gift-card', giftCard.menhGia);
 
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
+
+// QUA-TANG-1: quà đã mua + nhập mã (token khách — SĐT từ token)
+router.get('/gift-card/da-mua', giftCard.daMua);
+router.post('/gift-card/nhap', giftCard.nhap);
 
 // KH-MUA-2: gợi ý địa chỉ + báo phí giao (token khách; trần lượt theo khách + IP)
 router.get('/giao/dia-chi', giao.diaChi);

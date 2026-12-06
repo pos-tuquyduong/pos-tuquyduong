@@ -26,6 +26,7 @@ export default function ManThu({ thu, nhanLuc }) {
           <div key={i} className="mk-dong"><span>{m.so_luong} × {m.ten}</span><span>{vnd(m.thanh_tien)}</span></div>
         ))}
         {thu.mon && <div className="mk-dong mk-mo"><span>Tạm tính</span><span>{vnd(thu.tam_tinh)}</span></div>}
+        {thu.phi_giao > 0 && <div className="mk-dong"><span>Phí giao</span><span>{vnd(thu.phi_giao)}</span></div>}
         {(thu.giam || []).map((g, i) => (
           <div key={i} className="mk-dong mk-dong-giam"><span>{g.ten}</span><span>−{vnd(g.tien)}</span></div>
         ))}
