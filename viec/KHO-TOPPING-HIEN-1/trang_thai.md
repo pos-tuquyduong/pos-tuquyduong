@@ -125,3 +125,9 @@ BÀI HỌC:     KHOÁ 2 (ca T3l vị trí + đột biến; T4g khoá lớp chung
 
 CỔNG CHẠY ĐẠT — đã ghi ở trên.
 HEAD ĐÃ KIỂM: 001d4f96
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main c11f9d6b không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 57992a84
