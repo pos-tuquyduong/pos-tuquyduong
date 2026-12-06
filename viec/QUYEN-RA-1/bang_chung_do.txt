@@ -1,0 +1,94 @@
+QUYEN-RA-1 — bằng chứng bài thử ĐỎ trên code GỐC (bước 4, 06.12.2026)
+
+Code gốc của việc = 3848f804^ (cha commit PHIEU; server/ client/ cong_cu/ y hệt 51e7090f — git diff --stat rỗng).
+Lệnh (như cổng A11: cả cây git archive + MỘT bài thử hiện tại, chạy trong cây đó):
+  python3 viec/QUYEN-RA-1/dot_bien.py --cay-goc 3848f804^
+Số ca (dòng tổng trên code ĐÃ VÁ, cây hiện tại): python3 viec/QUYEN-RA-1/dot_bien.py --so-ca 3848f804^
+
+SỐ CA cong_cu/thu_QUYENRA1.js: 63
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN2.js: 111
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_HOSO2.js: 76
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 79
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_NHOMMON1.js: 51
+SỐ CA cong_cu/thu_TOPPING1.js: 105
+
+Bài sửa đều là bài sửa THƯỜNG (§6.8 LUAT_XAY_APP: hành vi đổi đã được chủ quán duyệt 06.12) — mỗi bài ĐỎ trên gốc, không bài nào thuộc
+"## Bài thử cũ sửa". Bốn bài "xanh oan" (ANHMON1, KHSP1, TOPPING1, NHOMMON1: gỡ quyền mong 403 — vẫn 403 trên gốc) được thêm MỘT ca K5
+"có sua_mon_gia → qua cổng" để đỏ trên gốc (§6.9): D4b · B6b · T48c · A2c2.
+Số ca trên gốc ít hơn head ở QUYENRA1 (59 / 63), KHO3a (138 / 146), BH2 (99 / 100): mục dừng sớm trên gốc (thiếu danhSachQuyen.js / 069 / bước tạo
+món bị 403) — cổng C2 chỉ cảnh báo.
+
+── cong_cu/thu_QUYENRA1.js (bài MỚI) trên cây gốc: thoát 1 · TỔNG: 11 đạt · 48 hỏng
+11 ca xanh trên gốc đều là ca KHÔNG ĐỔI (K5) hoặc chưa có gì để so: T1e / T1i (không ô chết, không trùng — đúng sẵn vì tệp chưa có), G1e / G1f
+("—" / "luôn" kho, refund_package đọc đúng — hành vi cũ phải giữ), G5g / G5h / G5i (logo: quản lý CÓ manage_settings 200, nhân viên được tick
+vẫn 403, chủ quán 200 — K5), V1a (số ô tick theo dữ liệu máy chủ), V2a (chủ quán thấy nút tải), V3b (quản lý vẫn sửa tài khoản nhân viên),
+V6a (có quyền thì thấy nút sửa món). Ca V1d, V5b từng XANH OAN trên gốc (danh sách dòng chữ rỗng → "mọi dòng" đúng sẵn; thẻ Điểm & quà không
+vào được → 0 nút đúng sẵn) → siết: V1d so BẰNG 6 dòng chữ, V5b đòi vào được thẻ với manage_promotions — nay ĐỎ trên gốc.
+Dòng ✗ trên gốc (cắt 200 ký tự):
+  ✗ T1a tải được, xuất NHOM · QUYEN · CHI_CHU_QUAN · NGOAI_LE  — không có tệp
+  ✗ T1b / T1c / T1d / T1f / T1g / T1h (danh sách một nguồn chưa có)
+  ✗ T2a mọi khoá máy chủ kiểm có trong danh sách hoặc NGOAI_LE  — ["manage_settings @ server/kho/duong.js:163","kho_sua_nguyen_lieu @ server/kho/quy…
+  ✗ T2b · T2c sua_khach đúng 6 chỗ · T2d sua_mon_gia đúng 16 chỗ · T2e khoá cũ còn ở products / kho / customers-v2 / packages
+  ✗ T3a khoá màn ⊆ danh sách — ["components/DoiSoat.jsx: view_reports", …] · T3b chỗ dùng 5 khoá — App.jsx: chốt {"manage_settings":1} · thật {}
+  ✗ T3c thẻ packages / loyalty · T3d menu Quản lý · T3e App.jsx CanQuyen · T3f Khách · T3g Xử lý sự cố · T3h Giao hàng · T3i Mẫu voucher · T3j Kho sửa món
+  ✗ G1a ô so BẰNG danh sách chốt — ["view_customer_balance","topup_balance",…] · G1b nhóm · G1c ô chết · G1d dòng chỉ-chủ-quán
+  ✗ G2a kho mới = mac_dinh · G2b pos_nang_cap ghi 069 — null · G3a có bước 069
+  ✗ G4a 28 đường: required_permission đúng khoá mới — PUT …
+  ✗ G5a quản lý có sua_khach sửa khách + mẫu gói — HTTP 403 · PERMISSION_DENIED · manage_users
+  ✗ G5b quản lý CHỈ manage_users → sửa khách 403 sua_khach — HTTP 200
+  ✗ G5c quản lý có sua_mon_gia: giá, trạng thái, lưu món — HTTP 403 · PERMISSION_DENIED · manage_settings
+  ✗ G5d quản lý CHỈ manage_settings → sửa giá 403 sua_mon_gia — HTTP 400 · HTTP 200
+  ✗ G5e Q5 quản lý manage_promotions XEM cài đặt tích điểm → 200 — HTTP 403 · PERMISSION_DENIED · manage_settings
+  ✗ G5f logo: quản lý KHÔNG manage_settings xoá logo → 403 — HTTP 200
+  ✗ V1b 9 tiêu đề nhóm · V1c chữ tiếng Việt — "Owner luôn có tất cả quyền" · V1d dòng chỉ-chủ-quán
+  ✗ V2b quản lý thấy nút tải / khôi phục — [1,1,1] · V3a dòng chủ quán có 4 nút cho quản lý · V3c tên vai · V3d ô chọn vai có "Chủ quán"
+  ✗ V4 không thẻ nào — sập: users.map is not a function (rơi về thẻ users) · V5a nút Lưu "Mã giảm & giá hạng" · V5b thẻ Điểm & quà
+  ✗ V6b quản lý không sua_mon_gia vẫn thấy nút sửa món · V7 nút Lưu % lệch — 1 · 1
+
+── Bài cũ sửa, trên cây gốc (lệnh --cay-goc ở trên; dòng ✗ nguyên văn, cắt 200 ký tự):
+thu_ANHMON1 — 80 đạt · 1 hỏng: ✗ D4b K5 nhân viên có sua_mon_gia qua cổng tải + xoá — HTTP 403 · PERMISSION_DENIED · HTTP 403 · PERMISSION_DENIED
+thu_BH2 — 98 đạt · 1 hỏng: ✗ F6 lưới Quản lý (bộ quyền của bài): đúng nhóm, đúng nút, đúng đường dẫn theo quyền
+thu_GIAODIEN1 — 67 đạt · 1 hỏng: ✗ D5 mọi đích còn trong lưới có lối: /discount-codes (manage_promotions), /invoice-settings (manage_settings) …
+thu_GIAODIEN2 — 106 đạt · 5 hỏng: ✗ B1 "Điểm & quà" quyền manage_promotions — "quyen":"manage_settings" · ✗ B1 "Mã giảm giá" — "quyen":"manage_users" ·
+  ✗ B1 "In bill & tem" — "quyen":"manage_users" · ✗ B1 thẻ loyalty quyền = manage_promotions — quyền thẻ=manage_settings · ✗ B1d lối sang rewards + signup
+thu_GONMENU1 — 74 đạt · 5 hỏng: ✗ B1b tab nhomgia đòi sua_mon_gia · ✗ B1i công tắc nhóm khi sua_mon_gia · ✗ B5c bút chì Topping · ✗ B6g Xếp bán chạy
+  trong Sắp thứ tự (duocSua) · ✗ B6o quản lý (sua_mon_gia) đọc được
+thu_GONMENU2 — 59 đạt · 4 hỏng: ✗ A2d bút chì nhóm thường đòi sua_mon_gia · ✗ A2g công tắc theo sua_mon_gia · ✗ A3a tab nhomgia quyền sua_mon_gia — [] ·
+  ✗ B2g App.jsx gác view_reports / approve_refund
+thu_HOSO2 — 70 đạt · 6 hỏng: ✗ T7 quản lý ĐÃ được cấp sua_khach → 200 — HTTP 403 · PERMISSION_DENIED · ✗ T10 / T15 × 2 / T16 / T19 — đi theo T7
+  (đọc thu_HOSO2.js:196, :205: T10 chờ giới tính 'khac' do quản lý ghi ở T7; T15 quản lý ghi hoá đơn bằng sua_khach)
+thu_HUONGDANPHA1 — 73 đạt · 6 hỏng: ✗ A1n K5 QUẢN LÝ có sua_mon_gia lưu cách pha — HTTP 403 · PERMISSION_DENIED · ✗ A1o / A1s / A1t / A1v / A1x (cùng cổng)
+thu_KHO2a — 80 đạt · 6 hỏng: ✗ A0 manager đặt "% lệch cho phép" → 200 — HTTP 403 · PERMISSION_DENIED · ✗ A0c / A0d / F3 / F3c / F7b (đi theo A0)
+thu_KHO3a — 133 đạt · 5 hỏng: ✗ A4 tên rỗng → 400 — HTTP 403 · PERMISSION_DENIED · ✗ A4 × 4 (tạo món qua cổng sua_mon_gia)
+thu_KHOMON1 — 103 đạt · 18 hỏng: ✗ C2a … C2d / C2j / B5k … B5n / C4a / C4b / A3a … A3d — HTTP 403 · PERMISSION_DENIED (quản lý được cấp sua_mon_gia)
+thu_KHOTHE1 — 99 đạt · 5 hỏng: ✗ T14b / T15a … T15d — required_permission "manage_settings"
+thu_KHSP1 — 43 đạt · 1 hỏng: ✗ B6b K5 nhân viên có sua_mon_gia → 200, ghi đúng — HTTP 403 · PERMISSION_DENIED · Giữ lại
+thu_NDAPI1 — 87 đạt · 3 hỏng: ✗ F1 4 quyền nd cùng nhóm "App khách hàng" — "nhom":"App khách hàng — nội dung" · ✗ S1 bảng "Ai được làm gì" tiêu đề
+  nhóm · (✗ A2 index.js "so với gốc chỉ THÊM dòng" là do cây git archive không có .git — cũng đỏ khi chạy bài cũ trên cây đó, không do việc này)
+thu_NHOMMON1 — 50 đạt · 1 hỏng: ✗ A2c2 K5 nhân viên có sua_mon_gia qua cổng (tên rỗng → 400, không 403) — HTTP 403 · PERMISSION_DENIED
+thu_TOPPING1 — 104 đạt · 1 hỏng: ✗ T48c K5 quản lý có sua_mon_gia qua cổng (thân sai → 400, không 403) — HTTP 403 · PERMISSION_DENIED
+
+── A8 (viec/QUYEN-RA-1/a8.js — chạy tay, không vào npm test): python3 cong_cu/ban_sao_goc.py 51e7090f <nháp>/goc
+  node viec/QUYEN-RA-1/a8.js <nháp>/goc/server --doi-chung   → A8 ĐỐI CHỨNG: ĐẠT — 0 khác · 0 ô 401 · 0 lệch bảng
+  node viec/QUYEN-RA-1/a8.js <nháp>/goc/server               → A8 : ĐẠT — 0 khác · 0 ô 401 · 0 lệch bảng
+  320 đường × 3 vai × 5 cấu hình (kho mới · bật hết · tắt hết · chỉ manage_users · chỉ manage_settings). KHÁC trong dòng chủ quán duyệt: 9 —
+    moi/manager GET /loyalty/tich-diem 403 → 200 · chi_settings/manager + staff GET /loyalty/tich-diem 200 → 403 (Q5)
+    moi / tat_het / chi_users × manager: POST /settings/logo 400 → 403 · DELETE /settings/logo 200 → 403 (logo gác manage_settings)
+  Bảng pos_permissions GỐC = MỚI ở mọi khoá cũ; sua_khach = manage_users, sua_mon_gia = manage_settings của từng vai (069) — 0 lệch.
+  Đường khoá riêng (401 ở cả hai bản — không phải vé nhân viên): backup/tu-dong · man-khach × 3 · in/may × 2.
+  Ô 500 chỉ ở GỐC: GET /in/bo-cai (chủ quán) — bản sao gốc chỉ có server/, thiếu thư mục trạm in ngoài server/ (đọc server/routes/in.js:139).
+  Cổng THẤY được (nhân viên, "tắt hết" → 403 ở bản mới): 167/320 đường; phần còn lại CHƯA KIỂM bằng a8 (công khai, đọc chung, hoặc 404 / 400 trước cổng).
+
+── Đột biến: python3 viec/QUYEN-RA-1/dot_bien.py → ĐỘT BIẾN QUYEN-RA-1: 29/30 bị bắt (BV-069 HỎNG: neo sai chuỗi) → sửa neo →
+  python3 viec/QUYEN-RA-1/dot_bien.py BV-069 → 1/1 bị bắt. Đối chứng: thu_QUYENRA1 63 đạt · 0 hỏng; a8 ĐẠT.
