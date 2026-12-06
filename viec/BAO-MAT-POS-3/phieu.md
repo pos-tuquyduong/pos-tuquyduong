@@ -24,6 +24,7 @@
 
 ## Phạm vi
 - client/src/pages/Settings.jsx
+- client/dist/**
 - client/dist/assets
 - client/dist/icons
 - client/dist/index.html
