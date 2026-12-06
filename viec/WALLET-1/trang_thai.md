@@ -27,6 +27,25 @@
 - Commit `PHIEU: WALLET-1` có (`63e0f7e`, `a5d2aa2`). Hook mở phiên chạy `npm ci` xong → `node_modules/passkit-generator` 3.7.0 có sẵn (người gác không bị chạm).
 
 ## Câu hỏi
+### Câu 5 (06.12 tối, vòng ghép — máy DỪNG: cổng `cong.js chay` còn hai ✗ [A11] do BÀI CỦA MAIN, ngoài Phạm vi)
+**Việc này là gì:** phần của WALLET-1 sau ghép đã xanh hết (`npm test --day-du` 183 · 0 hỏng; `/ra-soat` lỗi nhẹ đã sửa; `/soat-bao-mat` 0 lỗ hổng; 72 dòng `SỐ CA` cho bài main mang vào).
+Cổng còn đúng hai dòng đỏ, cả hai đến từ bài thử của việc KHÁC trên main (lần ghép kéo vào khoảng `<mốc>^..HEAD`), nguyên văn:
+```
+✗ [A11] bài thử `cong_cu/thu_gia_lap.js` XANH trên code gốc — bài thử vô giá trị (K3), phải đỏ trước khi vá
+✗ [A11] bài thử `cong_cu/thu_QUATANG1.js` ĐỎ trên code PR (thoát 1) — bài thử phải xanh sau khi vá:
+QUA-TANG-1: 117 đạt · 1 hỏng · tổng 118 ca
+```
+- `thu_QUATANG1.js:690` (ca D2) đòi `/^PHIEN_BAN: 35$/` — số hợp đồng ĐÚNG BẰNG 35. Main đã lên 36 (GIOI-THIEU-1, chat bàn 47) nên bài này **đỏ ngay trên main `ed47b492`**, không do WALLET-1;
+  main không thấy vì bài không có trong `kiem_tra_truoc_khi_giao.js` (`git grep thu_QUATANG1 -- kiem_tra_truoc_khi_giao.js` rỗng). Lô gộp (XOA-TK-1, THONG-BAO-1, WALLET-1, DONG-Y-1) đều tăng số nên đỏ mãi.
+- `thu_gia_lap.js` do DON-DEP-1 sửa trên main (`64675e2b`, `c5aebcf6`) — bài cũ sửa mà xanh trên gốc → cổng đòi phiếu có `## Bài thử cũ sửa`. Máy KHÔNG tự sửa phiếu.
+**Đề xuất của mình (bạn / chat chỉ cần xác nhận):**
+- (a) **`thu_QUATANG1.js`**: chat sửa trên main (hoặc mở Phạm vi `cong_cu/thu_QUATANG1.js` cho máy) đổi ca D2 sang `PHIEN_BAN ≥ 35` như mọi bài hợp đồng khác (`thu_HOPDONG_KH.js:197` dùng
+  `HD.phien_ban >= 35`, `thu_GIAOMATAI1.js:293` dùng `≥ 28`) — một dòng; kèm thêm bài vào `kiem_tra_truoc_khi_giao.js` để lần sau `npm test` bắt được.
+- (b) **phiếu WALLET-1** thêm `## Bài thử cũ sửa` với `- cong_cu/thu_gia_lap.js` (bài của DON-DEP-1 kéo vào qua ghép). Máy CHƯA KIỂM được bản gốc của bài chạy trên HEAD có xanh không (HOC-1 d —
+  người gác chặn tạo tệp tạm ngoài Phạm vi); cổng sẽ chạy phép này khi phiếu có mục.
+- (kèm, không chặn) **"chỉ chủ quán bật thẻ Ví"** — xem `## Phát hiện (vòng ghép)`: đồng ý thì mở Phạm vi `server/routes/settings.js`, máy thêm `the_vi_bat` vào khối chỉ chủ quán (403 `CHI_CHU_QUAN`) + ca thử + đột biến.
+Xong (a) + (b) → giao lại `/lam-viec WALLET-1 tiep`: máy chạy lại `cong.js chay`, ghi HEAD ĐÃ KIỂM, báo cáo, push.
+
 ### Câu 4 (06.12, vòng ghép main — máy DỪNG ở bước 1 của lời giao chat bàn 47)
 **ĐÃ TRẢ LỜI (chat bàn 47, 06.12): câu 4 = (a)** — chat ghép main `ed47b492` (commit `23678dc0`), máy gỡ xung đột + làm bước 2–3. Xem `## Vòng ghép main ed47b492`.
 **Việc này là gì:** chat giao máy chạy `git merge origin/main` vào nhánh `viec/WALLET-1`. Người gác của bộ khung CHẶN cả hai lệnh, đúng luật đã cài:
@@ -212,4 +231,20 @@ Nghi ngờ công tắc chủ quán + XOA-TK-1 → `## Phát hiện (vòng ghép)
   (403 `CHI_CHU_QUAN`, cùng khuôn :162) + ca thử manager → 403 / owner → 200 + đột biến; cửa đọc `quay.js` `the-vi/trang-thai` giữ `authenticate` (chỉ hai cờ). Máy không tự mở Phạm vi.
 - **XOA-TK-1 ↔ thẻ Ví tĩnh** — thẻ không `webServiceURL` nên quán không thu hồi được thẻ đã nằm trong Ví (`server/utils/theVi.js`). Hợp đồng hẹn XOA-TK-1 "ẩn danh hoá, KHÔNG xoá sổ". Nếu ẩn danh mà giữ
   `qr_code`, quầy quét thẻ cũ (`customers.js:307`) vẫn ra hồ sơ đã ẩn danh. Đề xuất (cho XOA-TK-1, gộp TRƯỚC WALLET-1 theo lô): đặt `qr_code` = NULL khi ẩn danh + ca "quét QR cũ sau xoá → không thấy khách".
+
+## Soát bảo mật — vòng ghép (06.12 tối, HEAD a2983e80, diff thật `git diff ed47b492 HEAD`)
+Lỗi trước lọc: 0 · sau lọc: 0 (không có lỗ hổng nên không cần bước lọc). Báo cáo của người soát (tóm nguyên nội dung):
+> Không có lỗ hổng nào (không HIGH / MEDIUM nào có độ tin ≥ 7/10); chỉ đọc mã. (1) `GET /the-vi` (`index.js:280`) sau `router.use(xacThucKhach)` (:229), trước 404 bắt-mọi-đường (:471); `xacThucKhach`
+> (`khachAuth.js:31-46`) bắt Bearer, chữ ký, `loai === 'kh'`, so `pv` (MATKHAU-1) — gỡ xung đột không dời dòng này. (2) `cuaTheVi` chỉ dùng `req.khach.id` / `req.khach.name`, không đọc tham số / query / thân → khách A
+> không lấy được thẻ khách B. (3) `layQrKhach` (:243-253) tách nguyên văn từ `/toi`, SQL có tham số, câu ghi so-đổi giữ nguyên; `/toi` giữ đủ phần HO-SO-2. (4) Thẻ (`theVi.js:50-60`) chỉ tên, QR, serial = id;
+> không SĐT / điểm / ví / email / giới tính / hoá đơn; tĩnh; đường ảnh là hằng. (5) Chứng chỉ chỉ từ biến môi trường; `catch` trả null không log; `loiMayChu` (`loi.js:77-81`) chỉ log `err.message`, trả lời chung.
+> (6) `/api/pos/kh/the-vi/trang-thai` (`quay.js:37`) có `authenticate`, chỉ hai cờ. (7) `the_vi_bat` qua `PUT /settings` (`settings.js:139-148`, `manage_settings`, chủ quán / quản lý) — phiếu A4 không đòi chỉ chủ quán,
+> không đụng tiền / dữ liệu khách khác; khoá chỉ-chủ-quán của main nguyên (PR không sửa settings.js). (8) React, không `dangerouslySetInnerHTML`. (9) Giới hạn lượt — loại trừ. Đã xét bỏ: giải mã .p12 mỗi lần (DoS,
+> loại trừ) · quản lý bật được công tắc (không tác động bảo mật cụ thể) · serialNumber tuần tự (thẻ tĩnh, không cửa nào dùng).
+
+SOÁT BẢO MẬT: ĐẠT
+
+## Cổng chạy — vòng ghép
+`node tu_chay/cong.js chay . 63e0f7e^ HEAD viec/WALLET-1` (HEAD a2983e80, cây sạch): ✗ CỔNG ĐỎ (CHẠY) — 74 lý do = 70 `[A16]` thiếu `SỐ CA` + 2 `[A16]` số cũ (bài của main kéo vào qua ghép —
+đã ghi đủ 72 dòng ở `bang_chung_do.txt`, commit kế tiếp) + 2 `[A11]` (câu hỏi 5). 23 dòng `CẢNH BÁO A16` (số ca gốc ≠ head của bài main) — cảnh báo, không đỏ. Chạy lại cổng sau khi chat xử lý câu 5.
 
