@@ -5,8 +5,8 @@
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import ErrorBoundary from './ErrorBoundary';
-import ThongBao, { DaiMang, NutChuong } from './ThongBao';   // BAO-1a + TB-XEP-1: thông báo nổi (ThongBao gắn một lần), dải mất mạng, 🔔
-import { baoXong, baoLoiTu, baoGoc } from './thongBaoKho.js';
+import ThongBao, { DaiMang, NutChuong, VienBanHang } from './ThongBao';   // BAO-1a + TB-XEP-1: thông báo nổi (ThongBao gắn một lần), dải mất mạng, 🔔
+import { baoXong, baoLoiTu, baoGoc, laManBanHang } from './thongBaoKho.js';
 import { 
   ShoppingCart, 
   Users, 
@@ -194,8 +194,9 @@ export default function Layout() {
   const lamHanhDong = (ma) => { if (ma === 'man-khach') navigate('/', { replace: location.pathname === '/', state: { moManKhach: Date.now() } }); };   // về Bán hàng + mở khung mã ghép (BanHangMoi đọc state)
 
   return (
-    <div className={location.pathname === '/' ? 'app-layout o-ban-hang' : 'app-layout'}>   {/* o-ban-hang: điện thoại hạ nút chuông xuống dưới hàng chip nhóm (index.css) */}
+    <div className={laManBanHang(location.pathname) ? 'app-layout o-ban-hang' : 'app-layout'}>   {/* o-ban-hang: điện thoại hạ nút chuông xuống dưới hàng chip nhóm (index.css) */}
       <ThongBao />
+      {laManBanHang(location.pathname) && <VienBanHang />}   {/* Bán hàng: thông báo góc = MỘT viên ở thanh tiêu đề (chủ quán chọn c, Q3) */}
       <NutChuong lop="chuong-noi" />   {/* điện thoại: nút nổi góc phải trên (máy tính: chuông ở đầu thanh trái) */}
       {/* Sidebar - Desktop */}
       <aside className="sidebar">

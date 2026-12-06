@@ -129,6 +129,16 @@ export function boThe(id) {
   phat();
 }
 
+// ── Bán hàng: KHÔNG thẻ nổi — cùng dữ liệu `the`, vẽ thành MỘT viên trong thanh tiêu đề (chủ quán chọn phương án c, 06.12) ──
+export const DUONG_BAN_HANG = '/';
+/** MỘT vị từ cho "đang ở Bán hàng" — thẻ góc ẩn VÀ viên hiện đều hỏi hàm này (hai chỗ tự so chuỗi sẽ lệch nhau, K4). */
+export const laManBanHang = (duong) => duong === DUONG_BAN_HANG;
+/** Viên hiện cái quan trọng nhất: loại đứng-tới-khi-bấm (đơn App / cần duyệt) trước, không có thì cái mới nhất; `them` = số cái còn lại ("+n"). */
+export function chonVien(ds) {
+  if (!ds.length) return { the: null, them: 0 };
+  return { the: ds.find((t) => LOAI_GIU.includes(t.loai)) || ds[0], them: ds.length - 1 };
+}
+
 /** Bấm một thẻ / một dòng 🔔: có đường dẫn thì mở đúng chỗ (dieuHuong = navigate của router). */
 export function moToi(muc, dieuHuong) { if (muc?.toi) dieuHuong(muc.toi); }
 /** Bấm thẻ góc: bỏ thẻ (thẻ đơn App đứng tới khi bấm) rồi mở đúng chỗ. */

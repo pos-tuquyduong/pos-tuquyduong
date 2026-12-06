@@ -68,7 +68,7 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
   try { B = dung(); } catch (e) { k('0 dựng được bản đóng gói (kho + thành phần + hàm thuần)', false, e.message); B = null; }
   if (!B) { globalThis.setTimeout = THAT.st; globalThis.clearTimeout = THAT.ct; console.log(`\n${dat} đạt · ${hong} hỏng`); process.exit(1); }
   const { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter } = B;
-  const ve = (C, p) => renderToStaticMarkup(h(MemoryRouter, null, h(C, p)));
+  const ve = (C, p, duong = '/orders') => renderToStaticMarkup(h(MemoryRouter, { initialEntries: [duong] }, h(C, p)));   // mặc định KHÔNG phải Bán hàng ('/') — Bán hàng không có thẻ góc
   const dem = (s, re) => (s.match(re) || []).length;
   const NGAY_VN_6 = (z) => () => new Date(z);   // đồng hồ giả
   const sach_ = async () => {   // đưa kho về rỗng giữa các ca
@@ -299,6 +299,43 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     await sach_(); return ve(TB.NutChuong, { moBanDau: true }).includes('Hôm nay chưa có thông báo') || 'thiếu câu';
   });
 
+  muc('H · Bán hàng: KHÔNG thẻ nổi — MỘT viên ở thanh tiêu đề (chủ quán chọn phương án c, Q3)');
+  await thu('H1 chonVien: không thẻ → không viên (the null, +0)', async () => {
+    await sach_(); const r = K.chonVien(K.layThe()); return (r.the === null && r.them === 0) || JSON.stringify(r);
+  });
+  await thu('H2 chonVien: đơn App (đứng tới khi bấm) lên TRƯỚC dù cũ hơn; "+n" = số cái còn lại', async () => {
+    await sach_(); K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới HD0200 · 3 món', toi: '/don-app' }); K.baoGoc({ loai: 'ship', tieuDe: 'Tài xế nhận HD1' }); K.baoGoc({ loai: 'viec', tieuDe: 'Việc mới' });
+    const r = K.chonVien(K.layThe()); return (r.the?.loai === 'app' && r.them === 2) || JSON.stringify(r);
+  });
+  await thu('H3 chonVien: chỉ ship + việc → cái MỚI nhất; app cũ + duyệt mới → duyệt (mới nhất trong loại đứng-tới-khi-bấm)', async () => {
+    await sach_(); K.baoGoc({ loai: 'ship', tieuDe: 'S1' }); K.baoGoc({ loai: 'viec', tieuDe: 'V1' });
+    const a = K.chonVien(K.layThe()); await sach_();
+    K.baoGoc({ loai: 'app', tieuDe: 'A1' }); K.baoGoc({ loai: 'duyet', tieuDe: 'D1' }); const b = K.chonVien(K.layThe());
+    return (a.the?.tieuDe === 'V1' && a.them === 1 && b.the?.tieuDe === 'D1' && b.them === 1) || JSON.stringify([a, b]);
+  });
+  await thu('H4 viên: đơn App KHÔNG tự ẩn, ship tự ẩn sau 8 s — còn ở 7 999 ms, mất ở 8 000 ms; sau 1 giờ viên vẫn là đơn App', async () => {
+    await sach_(); K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới HD1' }); K.baoGoc({ loai: 'ship', tieuDe: 'Tài xế nhận HD2' });
+    tien(7999); const a = K.chonVien(K.layThe()); tien(1); const b = K.chonVien(K.layThe()); tien(3600000); const c = K.chonVien(K.layThe());
+    return (a.the?.loai === 'app' && a.them === 1 && b.the?.loai === 'app' && b.them === 0 && c.the?.loai === 'app' && c.them === 0) || JSON.stringify([a, b, c]);
+  });
+  await thu('H5 laManBanHang: chỉ "/" là Bán hàng ("/orders", "/giao-hang", "/don-app", "/x", "" không)', async () => {
+    const d = ['/', '/orders', '/giao-hang', '/don-app', '/x', '/invoice-settings', ''].map((p) => K.laManBanHang(p));
+    return (JSON.stringify(d) === '[true,false,false,false,false,false,false]') || JSON.stringify(d);
+  });
+  await thu('H6 ThongBao ở Bán hàng ("/"): KHÔNG vẽ thẻ góc dù có 3 thẻ; báo giữa dưới vẫn hiện; màn khác vẫn thẻ góc', async () => {
+    await sach_(); for (const t of ['t1', 't2', 't3']) K.baoGoc({ loai: 'ship', tieuDe: t }); K.baoXong('Đã lưu khách A');
+    const bh = ve(TB.default, {}, '/'), kh = ve(TB.default, {}, '/orders');
+    return (!bh.includes('thong-bao-khung') && !bh.includes('the-goc') && bh.includes('thong-bao-giua') && bh.includes('Đã lưu khách A') && dem(kh, /class="[^"]*\bthe-goc\b/g) === 3) || bh.slice(0, 200);
+  });
+  await thu('H7 Vien (thuần): đơn App → viên đỏ có chữ đầy đủ + "+2" + title; chỉ 1 thẻ → không "+n"; không có → rỗng', async () => {
+    await sach_(); K.baoGoc({ loai: 'app', tieuDe: 'Đơn App mới HD0200 · 3 món' }); K.baoGoc({ loai: 'ship', tieuDe: 'S1' }); K.baoGoc({ loai: 'viec', tieuDe: 'V1' });
+    const r = K.chonVien(K.layThe()); const m = ve(TB.Vien, { the: r.the, them: r.them }, '/');
+    await sach_(); K.baoGoc({ loai: 'ship', tieuDe: 'Chỉ một' }); const r1 = K.chonVien(K.layThe()); const m1 = ve(TB.Vien, { the: r1.the, them: r1.them }, '/');
+    const m0 = ve(TB.Vien, { the: null, them: 0 }, '/');
+    return (m.includes('vien-tb-app') && m.includes('Đơn App mới HD0200 · 3 món') && m.includes('title="Đơn App mới HD0200 · 3 món"') && /class="vien-so"[^>]*>\+2</.test(m)
+      && m1.includes('Chỉ một') && !m1.includes('vien-so') && m0 === '') || [m, m1, m0].join(' | ').slice(0, 400);
+  });
+
   muc('F · hàm thuần: ship (A3) + đơn App (A2)');
   const c = (id, tt, o = {}) => ({ id, code: 'HD' + (100 + id), trang_thai: tt, tai_xe_ten: null, ...o });
   await thu('F1 lần đầu (máy chưa có tập đã báo) chỉ ghi, KHÔNG báo dồn', () => {
@@ -366,10 +403,17 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     && /\.dai-them\b/.test(css) && /\.chuong-noi\b/.test(css) && /\.chuong-so\b/.test(css));
   k('G14 CSS: chuông nổi chỉ hiện ở điện thoại (≤ 768 px), thanh trái máy tính ẩn ở đó — một biến --chuong-top để dời xuống khi đè nút', /--chuong-top/.test(css) && /@media \(max-width: 768px\)[\s\S]*\.chuong-noi/.test(css));
   k('G14b Bán hàng điện thoại: Layout gắn lớp o-ban-hang theo đường "/", CSS hạ chuông xuống dưới hàng chip bằng --chuong-top; thẻ góc đo dải qua --cao-dai',
-    /location\.pathname === '\/' \? 'app-layout o-ban-hang'/.test(lay) && /\.o-ban-hang\s*\{\s*--chuong-top:/.test(css) && /--cao-dai/.test(lay) && /var\(--cao-dai/.test(css)
+    /laManBanHang\(location\.pathname\) \? 'app-layout o-ban-hang'/.test(lay) && /\.o-ban-hang\s*\{\s*--chuong-top:/.test(css) && /--cao-dai/.test(lay) && /var\(--cao-dai/.test(css)
     && /@media \(max-width: 768px\)[\s\S]*\.thong-bao-giua\s*\{\s*bottom: calc\(var\(--chua-duoi\) \+ 64px/.test(css));   // 64 = thanh "Xem giỏ" 48 + 16: báo thao tác nằm TRÊN thanh giỏ
   k('G12b ThongBao.jsx nối đúng hàm đã thử: DaiTren dùng dangKyDai trong useEffect; bấm thẻ → moThe; bấm dòng 🔔 → moToi (hành vi chạy thật ở B12 / C10 — đây chỉ khoá phần dây nối)',
     /useEffect\(\(\) => dangKyDai\(id, nang\), \[id, nang\]\)/.test(tb) && /moThe\(t, navigate\)/.test(tb) && /onClick=\{\(\) => mo\(t\)\}/.test(tb) && /moToi\(x, navigate\)/.test(tb) && !/navigate\(t\.toi\)|navigate\(x\.toi\)/.test(tb));
+  const banHang = SX('pages', 'BanHang', 'BanHangMoi.jsx');
+  k('G17 dây nối viên Bán hàng: Layout gắn <VienBanHang /> chỉ khi laManBanHang; TheGoc ẩn bằng CÙNG vị từ; viên portal vào `.bh-hang-quan` (BanHangMoi.jsx còn vẽ hàng đó); bấm viên → moThe; "+n" mở 🔔; CSS có data-co-vien',
+    /laManBanHang\(location\.pathname\) && <VienBanHang \/>/.test(lay) && dem(lay, /<VienBanHang\s*\/>/g) === 1
+    && /!laManBanHang\(pathname\)/.test(tb) && /querySelector\('\.bh-hang-quan'\)/.test(tb) && /createPortal\(<Vien\b/.test(tb) && /setAttribute\('data-co-vien'/.test(tb)
+    && /onClick=\{\(\) => moThe\(the, dieuHuong\)\}/.test(tb) && /onClick=\{moChuong\}/.test(tb) && /\.chuong-nut/.test(tb)
+    && /@media \(max-width: 768px\) \{[\s\S]*\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ display: none/.test(css)   // điện thoại: viên thay chỗ chữ tiêu đề
+    && /className="bh-hang-quan"/.test(banHang) && /\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ order: -2; flex: 0 0 auto; \}/.test(css) && /\.bh-hang-quan \.vien-tb\s*\{/.test(css) && /\.vien-tb-app\b/.test(css));
   k('G15 không fetch trần / alert( trong các tệp mới đổi', ![lay, noi, tram, aha, tb, SX('utils', 'shipBao.js'), SX('utils', 'donAppDai.js')].some((s) => /(^|[^.\w])(fetch|alert)\(/.test(s)));
   k('G16 kiem_tra_truoc_khi_giao.js chạy bài này', /chayBaiThat\('cong_cu\/thu_TBXEP1\.js'\)/.test(DOC('kiem_tra_truoc_khi_giao.js')));
 

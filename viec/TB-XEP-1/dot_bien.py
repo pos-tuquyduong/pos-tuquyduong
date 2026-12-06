@@ -15,6 +15,7 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 KHO = 'client/src/components/thongBaoKho.js'
 CSS = 'client/src/index.css'
 LAY = 'client/src/components/Layout.jsx'
+TBJ = 'client/src/components/ThongBao.jsx'
 NOI = 'client/src/components/DonAppNoi.jsx'
 TRAM = 'client/src/components/ThanhTramIn.jsx'
 AHA = 'client/src/components/ThanhLoiAhamove.jsx'
@@ -56,6 +57,20 @@ DOT_BIEN = [
   ('BV-the-nut-chu-khong-noi-mo', [('client/src/components/ThongBao.jsx', 'onClick={() => mo(t)}', 'onClick={() => {}}', 1)], r'✗ G12b '),
   ('VS-so-id-lay-phan-tu-cuoi', [(KHO, 'for (const x of so.ds) if (Number.isFinite(x?.id) && x.id > dem) dem = x.id;', 'if (so.ds.length && Number.isFinite(so.ds[so.ds.length - 1].id)) dem = Math.max(dem, so.ds[so.ds.length - 1].id);', 1)], r'✗ D10 '),
   ('BV-chuong-bam-dong-khong-mo', [('client/src/components/ThongBao.jsx', 'moToi(x, navigate);', '', 1)], r'✗ G12b '),
+  # ── Q3 = c: Bán hàng không thẻ nổi, MỘT viên ở thanh tiêu đề ──
+  ('VS-vien-khong-uu-tien-don-app', [(KHO, 'return { the: ds.find((t) => LOAI_GIU.includes(t.loai)) || ds[0], them: ds.length - 1 };', 'return { the: ds[0], them: ds.length - 1 };', 1)], r'✗ H[234] '),
+  ('VS-vien-them-khong-tru-mot', [(KHO, 'LOAI_GIU.includes(t.loai)) || ds[0], them: ds.length - 1 };', 'LOAI_GIU.includes(t.loai)) || ds[0], them: ds.length };', 1)], r'✗ H[234] '),
+  ('VS-ban-hang-moi-man-cung-an', [(KHO, 'export const laManBanHang = (duong) => duong === DUONG_BAN_HANG;', "export const laManBanHang = (duong) => duong.startsWith('/');", 1)], r'✗ H[56] '),
+  ('BV-ban-hang-van-ve-the-goc', [(TBJ, 'return the.length && !laManBanHang(pathname) ? (', 'return the.length ? (', 1)], r'✗ (H6|G17) '),
+  ('BV-layout-bo-vien-ban-hang', [(LAY, '{laManBanHang(location.pathname) && <VienBanHang />}', '', 1)], r'✗ G17 '),
+  ('VS-layout-vien-moi-man', [(LAY, '{laManBanHang(location.pathname) && <VienBanHang />}', '{true && <VienBanHang />}', 1)], r'✗ G17 '),
+  ('BV-vien-bam-khong-mo', [(TBJ, 'onClick={() => moThe(the, dieuHuong)}', 'onClick={() => {}}', 1)], r'✗ G17 '),
+  ('BV-vien-so-khong-mo-chuong', [(TBJ, 'onClick={moChuong}', 'onClick={() => {}}', 1)], r'✗ G17 '),
+  ('BV-vien-khong-nhuong-tieu-de', [(TBJ, "hang.setAttribute('data-co-vien', '');", '', 1)], r'✗ G17 '),
+  ('VS-vien-mat-title-day-du', [(TBJ, 'title={the.tieuDe} ', '', 1)], r'✗ H7 '),
+  ('VS-vien-luon-hien-so-n', [(TBJ, '{them > 0 && <button type="button" className="vien-so"', '{them >= 0 && <button type="button" className="vien-so"', 1)], r'✗ H7 '),
+  ('BV-vien-css-mat-xep-cho', [(CSS, '.bh-hang-quan[data-co-vien] .bh-ten-quan { order: -2; flex: 0 0 auto; }', '.bh-hang-quan[data-co-vien] .bh-ten-quan-het { order: -2; flex: 0 0 auto; }', 1)], r'✗ G17 '),
+  ('BV-vien-css-dien-thoai-van-hien-chu', [(CSS, '.bh-hang-quan[data-co-vien] .bh-ten-quan { display: none; }', '.bh-hang-quan[data-co-vien] .bh-ten-quan { display: block; }', 1)], r'✗ G17 '),
   # ── A1.1 dải trên cùng: chỉ MỘT + "(+n lỗi khác)" ──
   ('BV-dai-khong-dang-ky-vao-kho', [(KHO, 'export function dangKyDai(id, nang) { datDai(id, nang); return () => goDai(id); }', 'export function dangKyDai(id, nang) { return () => goDai(id); }', 1)], r'✗ C10 '),
   ('BV-dai-khong-go-khi-het', [(KHO, 'export function dangKyDai(id, nang) { datDai(id, nang); return () => goDai(id); }', 'export function dangKyDai(id, nang) { datDai(id, nang); return () => {}; }', 1)], r'✗ C10 '),
@@ -87,7 +102,7 @@ DOT_BIEN = [
   ('VS-css-the-rong-420', [(CSS, 'width: min(300px, calc(100vw - 24px)); pointer-events: none; }', 'width: min(420px, calc(100vw - 24px)); pointer-events: none; }', 1)], r'✗ G13 '),
   ('BV-css-chuong-khong-ha-xuong', [(CSS, '.o-ban-hang { --chuong-top:', '.o-ban-hang-het { --chuong-top:', 1)], r'✗ G14b '),
   ('VS-css-giua-de-thanh-gio', [(CSS, 'bottom: calc(var(--chua-duoi) + 64px + var(--cao-thanh-hoan-tac));', 'bottom: calc(var(--chua-duoi) + 8px + var(--cao-thanh-hoan-tac));', 1)], r'✗ G14b '),
-  ('BV-layout-khong-gan-lop-ban-hang', [(LAY, "location.pathname === '/' ? 'app-layout o-ban-hang' : 'app-layout'", "'app-layout'", 1)], r'✗ G14b '),
+  ('BV-layout-khong-gan-lop-ban-hang', [(LAY, "laManBanHang(location.pathname) ? 'app-layout o-ban-hang' : 'app-layout'", "'app-layout'", 1)], r'✗ G14b '),
   ('BV-layout-bo-chuong-trai', [(LAY, '<NutChuong lop="chuong-trai" />', '', 1)], r'✗ G2 '),
   ('BV-layout-bo-chuong-noi', [(LAY, '<NutChuong lop="chuong-noi" />', '', 1)], r'✗ G2 '),
   ('BV-layout-bo-thong-bao', [(LAY, '      <ThongBao />\n', '', 1)], r'✗ G2 '),

@@ -6,10 +6,10 @@
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, WifiOff } from 'lucide-react';
 import {
-  dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
+  dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, laManBanHang, chonVien, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
 } from './thongBaoKho.js';
 
 const BIEU_TUONG = { app: '🔔', ship: '🛵', viec: '✅', duyet: '🟠' };
@@ -37,10 +37,11 @@ function HopGiua() {
 
 function TheGoc() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const the = useSyncExternalStore(dangKy, layThe, layThe);
   const { hien, them } = theHien(the);
   const mo = (t) => moThe(t, navigate);
-  return the.length ? (
+  return the.length && !laManBanHang(pathname) ? (   // Bán hàng: không thẻ nổi — thông báo vào viên ở thanh tiêu đề (VienBanHang)
     <div className="thong-bao-khung">
       {hien.map((t) => (
         <div key={t.id} className={`the-goc the-goc-${t.loai}`} role="status">
@@ -55,6 +56,42 @@ function TheGoc() {
 
 export default function ThongBao() {
   return (<><HopGiua /><TheGoc /></>);
+}
+
+/** Viên thông báo (thuần, thử được không cần trình duyệt): cái quan trọng nhất + "+n" mở sổ 🔔 + × ẩn. Chữ dài cắt "…" bằng CSS, title giữ đủ chữ. */
+export function Vien({ the, them, dieuHuong, moChuong }) {
+  return the ? (
+    <span className={`vien-tb vien-tb-${the.loai}`} role="status">
+      <button type="button" className="vien-chu" title={the.tieuDe} onClick={() => moThe(the, dieuHuong)}>{BIEU_TUONG[the.loai]} <span>{the.tieuDe}</span></button>
+      {them > 0 && <button type="button" className="vien-so" aria-label={`Còn ${them} thông báo khác — mở sổ hôm nay`} onClick={moChuong}>+{them}</button>}
+      <button type="button" className="vien-dong" aria-label="Ẩn thẻ" onClick={() => boThe(the.id)}>×</button>
+    </span>
+  ) : null;
+}
+
+const moSoChuong = () => { for (const e of document.querySelectorAll('.chuong-nut')) if (e.offsetParent !== null) { e.click(); return; } };   // bấm cái 🔔 đang HIỆN (máy tính: thanh trái; điện thoại: nút nổi)
+
+/** Gắn viên vào hàng tiêu đề của Bán hàng (`.bh-hang-quan`, do BanHangMoi.jsx vẽ — ngoài Phạm vi nên không sửa file đó): portal vào đúng hàng, CSS xếp chỗ bằng `order`;
+ *  hàng có viên mang `data-co-vien` để điện thoại nhường chỗ chữ tiêu đề. Chỉ Layout gắn khi đang ở Bán hàng. */
+export function VienBanHang() {
+  const navigate = useNavigate();
+  const the = useSyncExternalStore(dangKy, layThe, layThe);
+  const [hang, setHang] = useState(null);
+  useEffect(() => {
+    const tim = () => setHang(document.querySelector('.bh-hang-quan'));   // cùng phần tử → React không vẽ lại
+    tim();
+    const doi = typeof MutationObserver === 'undefined' ? null : new MutationObserver(tim);
+    if (doi) doi.observe(document.body, { childList: true, subtree: true });
+    return () => { if (doi) doi.disconnect(); };
+  }, []);
+  const { the: chon, them } = chonVien(the);
+  const co = Boolean(hang && chon);
+  useEffect(() => {
+    if (!co) return undefined;
+    hang.setAttribute('data-co-vien', '');
+    return () => hang.removeAttribute('data-co-vien');
+  }, [co, hang]);
+  return co ? createPortal(<Vien the={chon} them={them} dieuHuong={navigate} moChuong={moSoChuong} />, hang) : null;
 }
 
 /** Bọc MỘT thanh trên cùng (nội dung + nút của thanh giữ nguyên): tự báo "nặng" lên kho; chỉ thanh nặng nhất hiện, kèm "(+n lỗi khác)" bấm mở hết. */

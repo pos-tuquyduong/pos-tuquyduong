@@ -918,7 +918,17 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .chuong-moi { background: #fef2f2; }
 .chuong-gio { flex: none; color: var(--phu); font-variant-numeric: tabular-nums; }
 .chuong-rong { margin: 0; padding: 14px 12px; font-size: 13px; color: var(--phu); }
+/* Bán hàng (chủ quán chọn c, Q3): không thẻ nổi — MỘT viên ở hàng tiêu đề `.bh-hang-quan`, giữa chữ "Tứ Quý Đường" và 3 nút. Viên được portal vào hàng đó (xếp chỗ bằng `order`, không sửa banHang.css). */
+.bh-hang-quan[data-co-vien] .bh-ten-quan { order: -2; flex: 0 0 auto; }
+.bh-hang-quan .vien-tb { order: -1; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 4px; height: 34px; margin: 0 6px 0 10px; padding: 0 4px 0 12px; border: 1px solid var(--vien); border-radius: 999px; background: var(--giay); color: var(--chu); font-size: 14px; font-weight: 700; }
+.vien-tb-app { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+.vien-tb-duyet { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+.vien-tb .vien-chu { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vien-tb .vien-so { flex: none; min-width: 28px; height: 24px; padding: 0 6px; border: 0; border-radius: 12px; background: var(--do); color: var(--trang); font-size: 12px; font-weight: 700; cursor: pointer; }
+.vien-tb .vien-dong { flex: none; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
 @media (max-width: 768px) {
+  .bh-hang-quan[data-co-vien] .bh-ten-quan { display: none; }   /* điện thoại: viên thay tạm chỗ chữ tiêu đề */
+  .bh-hang-quan .vien-tb { margin-left: 0; }
   .chuong-noi { display: block; position: fixed; top: var(--chuong-top); top: calc(var(--chuong-top) + env(safe-area-inset-top)); right: 8px; z-index: 9990; }
   .chuong-noi .chuong-nut { width: 44px; height: 44px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
   .o-ban-hang { --chuong-top: calc(176px + var(--cao-dai, 0px)); }   /* Bán hàng: hàng nút đầu màn (Giao / Màn khách / Kiểu màn), ô tìm khách + Quét thẻ, hàng chip nhóm kín tới ~170 px → chuông nằm dưới chúng, không đè nút nào (đo 360 / 390 px) */
