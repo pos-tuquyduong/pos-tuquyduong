@@ -1,0 +1,26 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC 0e1561a0 (kế hoạch đã duyệt, chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/XOA-MON-1/dot_bien.py --cay-goc 0e1561a0     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC 0e1561a0 · cong_cu/thu_XOAMON1.js: thoát 1
+   ✗ A1a pos_products có da_xoa · xoa_luc · xoa_boi  — []
+   ✗ A1b pos_nang_cap ghi bước 066 tên xoa_mon  — null
+   ✗ A1 — nhóm ca sập giữa chừng  — ENOENT: no such file or directory, open '/tmp/dotbien_xoamon1_cay_gonrie8t/server/nang_cap/066_xoa_mon.js'
+   ✗ A2a so_don = 2 (2 đơn, đơn 1 có hai dòng cùng món — đếm ĐƠN, không đếm dòng)
+   ✗ A2b món làm sẵn L: thanh_phan_cua = ["Trà P XM1"] (Trà P2 cũng dùng L nhưng ĐÃ XOÁ → không kể)
+   ✗ A2c món không là thành phần của ai: thanh_phan_cua = []
+   ✗ A6a nhân viên POST /xoa → 403  — HTTP 404
+   ✗ A6b không token POST /xoa → 401  — HTTP 404
+   … (+38 dòng ✗ khác: A2d–v xoá / khôi phục / chặn sửa, A3 lọc Kho · thứ tự món · kiểm kê, A4 xoá nhóm kèm món, A5 giao diện)
+   TỔNG: 17 đạt · 45 hỏng · 62 ca
+   (17 ca xanh trên gốc là ca bảo vệ luồng hợp lệ K5 — quầy vẫn bán món chưa xoá, nhóm rỗng xoá được, nhân viên bị chặn sửa như cũ…
+    — phải GIỮ xanh sau vá. Trên gốc ít hơn 8 ca vì nhóm A1 sập khi chưa có bước 066.)
+
+== CÂY GỐC 0e1561a0 · cong_cu/thu_GONMENU1.js: thoát 1   (bài cũ sửa theo luật 6.8: hành vi "Xoá nhóm" ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi — không mờ khi còn món, thêm "Xoá nhóm và N món")
+   ✗ B5d bút chì nhóm có nút "Xoá nhóm" — XOA-MON-1: KHÔNG mờ khi còn món (chỉ mờ lúc đang gửi), gọi DELETE /products/nhom/:ma
+   ✗ B5e nhóm còn món: XOA-MON-1 chữ "Nhóm còn N món: …" + nút "Xoá nhóm và N món" (xoá kèm món)
+   ✗ B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)
+   TỔNG: 76 đạt · 3 hỏng
+
+== SỐ CA trên code ĐÃ VÁ (lệnh: python3 viec/XOA-MON-1/dot_bien.py --so-ca 0e1561a0) ==
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_XOAMON1.js: 70
