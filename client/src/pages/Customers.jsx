@@ -398,7 +398,7 @@ export default function Customers() {
         </div>
       )}
 
-      {panel === 'sua' && kh.id && kh.phone && <HoSoKhach key={'hs-' + kh.phone} sdt={kh.phone} coQuyenSua={hasPermission('manage_users')} />}
+      {panel === 'sua' && kh.id && kh.phone && <HoSoKhach key={'hs-' + kh.phone} sdt={kh.phone} coQuyenSua={hasPermission('sua_khach')} />}
       {panel === 'sua' && (
         <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
           {canEditNote(kh) ? (
@@ -442,7 +442,7 @@ export default function Customers() {
                 </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-outline" onClick={() => setPanel(null)}>Đóng</button>
-                <button type="button" className="btn btn-primary" onClick={handleSaveDetail} disabled={submitting}>{submitting ? 'Đang lưu...' : 'Lưu thay đổi'}</button>
+                {hasPermission('sua_khach') && <button type="button" className="btn btn-primary" onClick={handleSaveDetail} disabled={submitting}>{submitting ? 'Đang lưu...' : 'Lưu thay đổi'}</button>}
               </div>
             </>
           ) : (

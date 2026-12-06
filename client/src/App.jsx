@@ -61,6 +61,12 @@ function CaiDat() {
   return laTheCaiDat(the) ? <Settings /> : <Navigate to="/quan-ly" replace />;
 }
 
+// QUYEN-RA-1 L17: màn gõ thẳng địa chỉ cũng gác ĐÚNG quyền máy chủ của màn đó (không có quyền → về trang chủ, không hiện màn rỗng / báo sai).
+function CanQuyen({ quyen, children }) {
+  const { hasPermission } = useAuth();
+  return hasPermission(quyen) ? children : <Navigate to="/" replace />;
+}
+
 function AppRoutes() {
   const { user } = useAuth();
 
@@ -80,13 +86,13 @@ function AppRoutes() {
         <Route path="orders" element={<ThanhLoi man="orders"><Orders /></ThanhLoi>} />
         <Route path="registrations" element={<Navigate to="/customers" replace />} />   {/* GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ — link cũ không gãy */}
         <Route path="sync" element={<Navigate to="/customers" replace />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="reports" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />
         <Route path="discount-codes" element={<DiscountCodes />} />
-        <Route path="refunds" element={<Refunds />} />
+        <Route path="refunds" element={<CanQuyen quyen="approve_refund"><Refunds /></CanQuyen>} />
         <Route path="settings" element={<CaiDat />} />
-        <Route path="invoice-settings" element={<InvoiceSettings />} />
+        <Route path="invoice-settings" element={<CanQuyen quyen="manage_settings"><InvoiceSettings /></CanQuyen>} />
         <Route path="kho" element={<Kho />} />
-        <Route path="hom-nay" element={<Reports />} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
+        <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
         <Route path="don-app" element={<ThanhLoi man="don-app"><DonApp /></ThanhLoi>} />   {/* KH-MUA-1 */}

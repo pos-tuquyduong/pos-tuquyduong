@@ -22,7 +22,7 @@ const chuaCoGia = (p) => !!p.is_active && p.price === null;
 
 export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   const { hasPermission } = useAuth();
-  const duocSua = hasPermission('manage_settings');   // công tắc hiện quầy / App: máy chủ kiểm quyền này lần nữa
+  const duocSua = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: mọi nút sửa món / nhóm / thứ tự — máy chủ kiểm quyền này lần nữa
   const [chuaSan, setChuaSan] = useState({ ids: new Set(), so: 0 });
   useEffect(() => {
     api.get('/kho/mon-chua-san').then((r) => setChuaSan({ ids: new Set(r.mon.map((m) => m.san_pham_id)), so: r.so })).catch((e) => baoLoiTu('tải món chưa sẵn sàng', e));
@@ -100,10 +100,10 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
       {quanLy && xem && <p className="kho-nho">Khách thấy trên App: {nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length})`).join(' · ') : 'chưa có món nào'}</p>}
       <div className="kho-hang">
         <input className="input" placeholder="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
-        {quanLy && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}
-        {quanLy && <button className="btn btn-outline" onClick={() => setNhap({ ma: null, ten: '' })}>+ Nhóm mới</button>}
-        {quanLy && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
-        {sapXep && quanLy && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
+        {duocSua && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}
+        {duocSua && <button className="btn btn-outline" onClick={() => setNhap({ ma: null, ten: '' })}>+ Nhóm mới</button>}
+        {duocSua && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
+        {sapXep && duocSua && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
       </div>
       {nhap?.coDinh && (
         <div style={{ marginTop: '0.5rem' }}>
@@ -137,9 +137,9 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             <div className="kho-nhom-dau">
               <h3 className="card-title">{n.ten}</h3>
               {n.co_dinh && <span className="kho-nho">nhóm cố định</span>}
-              {quanLy && n.ma && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Sửa nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten, coDinh: !!n.co_dinh })}><Pencil size={14} /></button>}
+              {n.ma && (duocSua || (quanLy && n.co_dinh)) && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Sửa nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten, coDinh: !!n.co_dinh })}><Pencil size={14} /></button>}
               {sapXep && dem[n.ma] != null && <span className="kho-nho">{dem[n.ma]} phần</span>}
-              {quanLy && sapXep && n.ma && <>
+              {duocSua && sapXep && n.ma && <>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm lên" disabled={dang || i <= 0} onClick={() => doiNhom(i, -1)}>↑</button>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm xuống" disabled={dang || i >= nhom.length - 1} onClick={() => doiNhom(i, 1)}>↓</button>
               </>}

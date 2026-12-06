@@ -11,6 +11,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
+import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
@@ -114,6 +115,7 @@ function AnhMonSua({ sp, onDoi }) {
 
 export default function SanPham({ vaiTro }) {
   const chuQuan = vaiTro === 'owner';
+  const duocSua = useAuth().hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: lưu món, nhóm, ảnh, trạng thái món, chép nhóm — cùng cổng máy chủ
   const quanLy = chuQuan || vaiTro === 'manager';
   const [dl, setDl] = useState(null);
   const [nl, setNl] = useState([]);
@@ -128,12 +130,12 @@ export default function SanPham({ vaiTro }) {
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p className="text-gray">Đang tải…</p>;
   const sp = chon === 'moi' ? null : dl.san_pham.find((p) => p.id === chon);
   if (chon != null && (chon === 'moi' || sp)) {
-    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} />;
+    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} duocSua={duocSua} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} />;
   }
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
 }
 
-function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
+function SuaMon({ sp, dl, nl, chuQuan, duocSua, tai, taiNL, dong, moMon }) {
   const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
   const [f, setF] = useState(goc);
   const [coDoi, chup] = useThayDoi(f);
@@ -215,10 +217,10 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
   return (
     <div>
       <ThanhLui ten="Món & công thức" duong={`Kho › Thiết lập › Món & công thức › ${f.name || 'Món mới'}`} onLui={lui} />
-      <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} />
+      {duocSua ? <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} /> : <div className="kho-trang-thai">Bạn chỉ xem được — cần quyền "Sửa món, giá, nhóm món" để lưu.</div>}
       <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
         <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
-        {sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />}
+        {duocSua && (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />)}
         <div className="kho-form">
           <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
           <label>Nhóm (tab ở màn Bán hàng và App)
@@ -226,7 +228,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
               {!f.category && <option value="">— chọn nhóm —</option>}
               {dl.nhom_mon.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
               {f.category && !dl.nhom_mon.some((n) => n.ma === f.category) && <option value={f.category}>{f.category}</option>}
-              <option value="__moi">+ Tạo nhóm mới…</option>
+              {duocSua && <option value="__moi">+ Tạo nhóm mới…</option>}
             </select></label>
           {nhomMoi != null && (
             <div className="kho-hang">
@@ -260,10 +262,10 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon }) {
       <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
         Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu · bán riêng · món được thêm · ghi chú nhanh</span></button>}
-      {chiTiet && <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
+      {chiTiet && <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi} duocSua={duocSua}
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />}
-      <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
+      {duocSua && <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />}
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );

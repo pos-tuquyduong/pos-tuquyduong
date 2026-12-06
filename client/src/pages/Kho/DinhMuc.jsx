@@ -6,11 +6,13 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { THU } from './chung';
+import { useAuth } from '../../contexts/AuthContext';
 
 const O = ['', 0, 1, 2, 3, 4, 5, 6];   // '' = mọi ngày, rồi CN..T7
 const khoaO = (thu) => (thu == null ? '' : thu);
 
 export default function DinhMuc({ vaiTro }) {
+  const duocSuaLech = useAuth().hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: % lệch lưu qua PUT /products/nhom/:ma
   const [dl, setDl] = useState(null);
   const [nhap, setNhap] = useState({});   // san_pham_id → { ['' | 0..6]: chuỗi }
   const [lech, setLech] = useState({});   // nhom id → chuỗi %
@@ -70,7 +72,7 @@ export default function DinhMuc({ vaiTro }) {
           <span style={{ flex: 1 }}>{n.ten}</span>
           <input className="input" type="number" min="0" step="any" style={{ maxWidth: '6rem' }} value={lech[n.id] ?? ''} onChange={(e) => setLech({ ...lech, [n.id]: e.target.value })} />
           <span>%</span>
-          <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => luuLech(n)}>{dang ? 'Đang lưu…' : 'Lưu'}</button>
+          {duocSuaLech && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => luuLech(n)}>{dang ? 'Đang lưu…' : 'Lưu'}</button>}
         </div>
       ))}
     </div>
