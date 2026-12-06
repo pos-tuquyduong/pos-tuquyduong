@@ -98,18 +98,23 @@ async function main() {
   const den = async (p, url) => { await p.goto(goc + url, { waitUntil: 'networkidle' }); };
 
   for (const co of CO) {
-    // 5 · thẻ nổi "Cần duyệt" + số trên menu (chủ quán mở máy, chưa xem yêu cầu nào)
-    let { ctx, p } = await mo(co, 'chu');
-    await den(p, '/');
-    await p.waitForSelector('.dai-viec', { timeout: 30000 }).catch(() => ghi(co.ten, 'không thấy dải .dai-viec'));
-    await chup(p, `${co.ten}_5`);
     // 1 · Việc › Cài đặt việc
+    let { ctx, p } = await mo(co, 'chu');
     await den(p, '/viec?tab=cai-dat');
     await p.getByText('Phiếu kho', { exact: false }).first().scrollIntoViewIfNeeded().catch(() => {});
     await chup(p, `${co.ten}_1`);
     // 2 · Việc › Cần duyệt — 1 phiếu kho chờ (của nhân viên) + 1 yêu cầu in lại gift card
     await den(p, '/viec?tab=can-duyet');
     await chup(p, `${co.ten}_2`);
+    // 5 · thẻ nổi "Cần duyệt" + số trên menu: máy chủ quán đang mở màn Bán hàng, nhân viên gửi một phiếu MỚI → nhịp hỏi sau (≤ 20 s) hiện dải.
+    //     (Lần mở đầu chỉ ghi nhận cái đang có — thiết kế.) Phiếu này chỉ để chụp ảnh 5: chụp xong huỷ, không lẫn vào các ảnh khác.
+    await den(p, '/');
+    await cho(1500);
+    const maGui = 'demo-ps-dai-' + co.ten;
+    await goi('nv', 'POST', '/kho/phieu-phat-sinh', { su_co: 'hong', ghi_chu: 'Sữa chua bị chua quá', muc: [{ nguyen_lieu_id: nlSua, luong: 0.5 }], ma_gui: maGui });
+    await p.waitForSelector('.dai-viec', { timeout: 45000 }).catch(() => ghi(co.ten, 'không thấy dải .dai-viec'));
+    await chup(p, `${co.ten}_5`);
+    await db.run("UPDATE kho_phieu SET trang_thai = 'huy' WHERE ma_gui = ?", [maGui]);
     await ctx.close();
 
     // 3 · quản lý tạo phiếu phát sinh TRONG hạn mức bằng màn thật → sau khi bấm "Gửi phiếu" (hôm nay: tự duyệt)
