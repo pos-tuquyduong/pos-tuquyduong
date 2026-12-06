@@ -11,16 +11,21 @@ const CAU_DAN = 'Chỉ bật khi quán không bán thật. Tắt khi không có 
 const CAU_HOI_BAT = 'Món sẽ bán được dù kho chưa đủ; kho không bị trừ. Bật?';
 const NHIP_DOC_MS = 60000;   // bật / tắt ở máy khác thì dải tự hiện / tắt trong một phút
 
+// Mọi thành phần đang mở (dải + thẻ CÙNG màn Kho) nghe chung: thẻ đổi công tắc thì báo tất cả, dải đổi NGAY — không chờ lượt đọc lại (soát vòng 1).
+const dangNghe = new Set();
+const baoTatCa = (v) => dangNghe.forEach((f) => f(v));
+
 function useCongTac() {
   const [bat, setBat] = useState(false);
   useEffect(() => {
+    dangNghe.add(setBat);
     // Đọc lỗi (mạng): giữ trạng thái đang có, lần sau đọc lại — dải nhắc không chặn bán, nên không bật thông báo lỗi giữa quầy.
     const doc = () => api.get('/settings').then((r) => setBat(r?.data?.[KHOA] === '1')).catch((e) => console.warn('BAN-THU-1: chưa đọc được công tắc', e?.message));
     doc();
     const h = setInterval(doc, NHIP_DOC_MS);
-    return () => clearInterval(h);
+    return () => { clearInterval(h); dangNghe.delete(setBat); };
   }, []);
-  return [bat, setBat];
+  return [bat, baoTatCa];
 }
 
 export function DaiBanKhongKiem() {
