@@ -1,0 +1,25 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC de17811 (commit PHIEU, chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/LOGO-TAI-1/dot_bien.py --cay-goc de17811 --bai cong_cu/thu_LOGOTAI1.js     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC de17811 · cong_cu/thu_LOGOTAI1.js: thoát 1   (bài MỚI)
+   TỔNG: 9 đạt · 67 hỏng
+   Các chỗ đỏ chính (chép nguyên từ lần chạy):
+   ✗ A0 nạp được client/src/utils/thuNhoAnh.js  — Cannot find module … (chưa có file)
+   ✗ A1 ảnh ngang 2000×1000 → 400×200 (giữ tỉ lệ)  — "LỖI: chưa có hàm tinhKichThuoc"
+   ✗ A1 đúng 40 KB (40960) vẫn đạt (≤, không <)  — "LỖI: chưa có hàm chonBanNen"
+   ✗ A2 JSON hỏng (200 mà không phải JSON) → ok:false, lời không chứa "HTTP"  — {"nem":"T.taiLogo is not a function"}
+   ✗ A2 máy chủ KHÔNG trả lời → quầy báo QUA_HAN trong ≤ hạn (hạn nhỏ 80 ms qua tham số, không chờ 20 giây)  — undefined · 0 ms   ← (a) chưa có logoApi / hạn
+   ✗ A2 hạn MẶC ĐỊNH (không truyền đối số) = 20000 ms cho cả tải lên lẫn xoá (2 hẹn giờ)  — []
+   ĐO (A0, kho file cục bộ — KHÔNG qua mạng nên không dựng lại được cảnh treo của Turso): POST ảnh 59 KB → HTTP 200, trả về 80691 byte
+        số câu SQL: 3 (khác · GHI · ĐỌC-DÒNG)   ← câu ĐỌC-DÒNG = `SELECT value … store_logo` (đúng chỗ đọc cả dòng to)
+   ✗ A4d ngay TRÊN trần: 61441 byte → 413 + code LOGO_QUA_TO  — 200 {"success":true,…}
+   ✗ A3 KHÔNG đọc lại cột value của dòng store_logo … — ["SELECT value FROM pos_settings WHERE key = 'store_logo'"]
+   ✗ A3 KHÔNG trả base64 về: câu trả lời nhỏ (< 1 KB) và không có trường logo  — 82055 byte · ["size","mimetype","logo"]
+   ✗ A3 ghi MẤT (INSERT bị nuốt) → 500 code LOGO_KHONG_LUU … — 500 {"success":false,"error":"Logo upload thất bại …"} (thiếu code)
+   ✗ K5 loại lạ (text/plain) bị chặn 400 LOGO_SAI_LOAI …  — 500 {}        ← "Internal server error" của bộ xử lý lỗi chung
+   ✗ K5 tệp > 500 KB … → 413 LOGO_QUA_TO  — 500 {}
+   ✗ E1 InvoiceSettings.jsx chỉ còn đúng 2 `fetch(` trần … — 4
+   ✗ E2 nút tải KHOÁ / "Đang tải…" / hộp lỗi + "Thử lại" (chưa có)
+   (9 ca xanh trên gốc là ca bảo vệ luồng cũ K5: quản lý 200, nhân viên 403, GIF/JPEG nhận, GET /settings/store_logo, GET /settings không lộ logo, DELETE… — phải GIỮ xanh sau vá, và đã giữ.)
+
+SỐ CA cong_cu/thu_LOGOTAI1.js: 74
