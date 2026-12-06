@@ -104,3 +104,9 @@ Sự cố gom lại: bài xanh oan do quét chuỗi .jsx (soát bắt 7 đột b
 - **Dọn:** không đề xuất xoá lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` ở việc này.
 
 HEAD ĐÃ KIỂM: 1e739f76
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 174d1320 không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: da578c37
