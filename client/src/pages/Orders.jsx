@@ -49,8 +49,6 @@ export default function Orders() {
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
   const [invoiceSettings, setInvoiceSettings] = useState({});
   
-  // State cho xác nhận thanh toán nợ
-
   // DON-GOP-1: bộ lọc của danh sách gộp — nút nguồn (?loc=app|quay|giao), "Chỉ đơn đang chờ", ô tìm (GOI-2: điền sẵn từ ?code=)
   const navigate = useNavigate();
   const [loc, setLoc] = useState(locHopLe(searchParams.get('loc')));

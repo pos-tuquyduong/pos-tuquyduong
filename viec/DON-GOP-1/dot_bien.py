@@ -107,6 +107,8 @@ DOT_BIEN = [
   # ── Q4 (chủ quán 06.12): gỡ nút thu ở chi tiết đơn ──
   ('VS-orders-nut-xac-nhan-tt-tro-lai', [(OR, "{/* Nút xử lý sự cố - chỉ Manager/Owner */}", "<button>Xác nhận TT</button>\n              {/* Nút xử lý sự cố - chỉ Manager/Owner */}", 1)], r'✗ D22 '),
   ('VS-orders-goi-pay-debt-tro-lai', [(OR, "const doiBuoc = async (o, buoc) => {", "const thuNo = (o) => ordersApi.payDebt(o.id, {});\n  const doiBuoc = async (o, buoc) => {", 1)], r'✗ D22 '),
+  ('VS-orders-nut-thu-no-api-post', [(OR, "{/* Nút xử lý sự cố - chỉ Manager/Owner */}", "<button onClick={() => api.post(`/orders/${selectedOrder.id}/pay-debt`, {})}>Thu nợ</button>\n              {/* Nút xử lý sự cố - chỉ Manager/Owner */}", 1)], r'✗ D22 '),
+  ('BV-orders-bo-hien-con-no', [(OR, "{selectedOrder.debt_amount > 0 && (", "{false && (", 1)], r'✗ D22 '),
 ]
 
 
