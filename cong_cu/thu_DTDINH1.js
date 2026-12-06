@@ -32,11 +32,19 @@ const phanTich = (css, dk = '') => {
     let sau = 1, j = a + 1;
     while (j < s.length && sau > 0) { if (s[j] === '{') sau++; else if (s[j] === '}') sau--; j++; }
     const dau = s.slice(i, a).trim(), than = s.slice(a + 1, j - 1);
-    if (/^@media\b/i.test(dau)) ra.push(...phanTich(than, dau.replace(/\s+/g, ' ').toLowerCase()));
+    if (/^@(media|supports|layer|container)\b/i.test(dau)) ra.push(...phanTich(than, dau.replace(/\s+/g, ' ').toLowerCase()));   // luật trong @supports / @layer cũng được đếm (dk ≠ '')
     else if (!dau.startsWith('@')) {
-      const khai = new Map();
-      for (const d of than.split(/;(?![^(]*\))/)) { const m = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(d); if (m) khai.set(m[1].toLowerCase(), m[2].replace(/\s*!important\s*$/i, '').toLowerCase()); }
-      ra.push({ dk, chon: dau.split(',').map((x) => x.trim().replace(/\s*>\s*/g, '>')), khai });
+      const khai = new Map(), trung = [], quan = [];   // trung = thuộc tính khai hai lần trong một luật · quan = có !important
+      for (const d of than.split(/;(?![^(]*\))/)) {
+        const m = /^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/.exec(d);
+        if (!m) continue;
+        const ten = m[1].toLowerCase();
+        if (khai.has(ten)) trung.push(ten);
+        if (/!important\s*$/i.test(m[2])) quan.push(ten);
+        khai.set(ten, m[2].replace(/\s*!important\s*$/i, '').toLowerCase());
+      }
+      // đồng nhất `::before` = `:before` (trình build đổi qua lại không làm đỏ oan — K2); `long` = luật có luật con (CSS lồng)
+      ra.push({ dk, chon: dau.split(',').map((x) => x.trim().replace(/\s*>\s*/g, '>').replace(/::(before|after)$/, ':$1')), khai, trung, quan, long: than.includes('{') });
     }
     i = j;
   }
@@ -45,7 +53,7 @@ const phanTich = (css, dk = '') => {
 const chuan = (v) => String(v ?? '').toLowerCase().replace(/\s+/g, '');
 const THANH_GIO = 'env(safe-area-inset-top)';
 
-function main() {
+async function main() {
   muc('A · đọc client/dist (bản ĐÃ BUILD)');
   const html = DOC('client', 'dist', 'index.html');
   const tenCss = (/href="\/?assets\/([^"]+\.css)"/i.exec(html) || [])[1];
@@ -61,31 +69,39 @@ function main() {
   k('A1b top / left / right đều 0', !!d && ['top', 'left', 'right'].every((p) => /^0(px)?$/.test(chuan(d.khai.get(p)))), d && ['top', 'left', 'right'].map((p) => `${p}=${d.khai.get(p)}`).join(' '));
   k('A1c không đổi theo @media — mọi bề rộng cùng một luật (máy tính / Android env() = 0 → cao 0)', !!d && dai.every((r) => r.dk === ''), dai.map((r) => r.dk).join('|'));
   const nen = d ? (d.khai.get('background') ?? d.khai.get('background-color') ?? '') : '';
-  const kem = (luat.find((r) => r.chon.includes(':root')) || { khai: new Map() }).khai.get('--kem') || '';
+  const khaiKem = luat.filter((r) => r.khai.has('--kem'));   // --kem phải được định nghĩa ĐÚNG MỘT chỗ (:root) — không luật nào đổi lại ở body / *
+  const kem = khaiKem.length === 1 && khaiKem[0].chon.join() === ':root' ? khaiKem[0].khai.get('--kem') : '';
   const meta = ((/name="theme-color"\s+content="([^"]+)"/i.exec(DOC('client', 'index.html')) || [])[1] || '').toLowerCase();
   k('A1d nền = màu nền của quán: var(--kem), --kem = theme-color của index.html', !!d && chuan(nen) === 'var(--kem)' && kem === meta && /^#[0-9a-f]{6}$/.test(kem), `nền: ${nen} · --kem: ${kem} · theme-color: ${meta}`);
   const dacHai = ['transparent', 'rgba(', 'hsla(', '/'];
   k('A1e nền ĐẶC: không transparent / rgba / hsla / alpha; không opacity < 1, filter, backdrop-filter', !!d && !dacHai.some((x) => nen.includes(x)) && !d.khai.has('backdrop-filter') && !d.khai.has('-webkit-backdrop-filter') && !d.khai.has('filter') && !(d.khai.has('opacity') && Number(d.khai.get('opacity')) < 1), d && [...d.khai.keys()].join(','));
   k('A1f pointer-events: none (bấm xuyên dải)', !!d && d.khai.get('pointer-events') === 'none');
   const la = !!d && d.chon.some((c) => /:{1,2}(before|after)$/.test(c));
-  k('A1g dải là phần tử giả (::before / ::after) → phải có content, không thêm thành phần React', !!d && la && d.khai.has('content'), d && `chọn: ${d.chon.join(',')} · content: ${d.khai.get('content')}`);
+  k('A1g dải là phần tử giả (::before / ::after) → phải có content, không thêm thành phần React', !!d && la && /^(""|'')$/.test(chuan(d.khai.get('content'))), d && `chọn: ${d.chon.join(',')} · content: ${d.khai.get('content')}`);
 
   const KHAI_DAI = ['content', 'position', 'top', 'left', 'right', 'height', 'background', 'pointer-events', 'z-index'];
-  k('A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng): không display / visibility / transform / margin / width / clip-path / mix-blend-mode làm dải tàng hình', !!d && [...d.khai.keys()].sort().join() === [...KHAI_DAI].sort().join(), d && [...d.khai.keys()].join(','));
-  const giaBody = luat.filter((r) => r.chon.some((c) => /\bbody\b[^,]*:{1,2}(before|after)$/.test(c)));
-  const luatMk = giaBody.filter((r) => r !== d);
-  k('A1i cascade: đúng HAI luật nhắm phần tử giả của body — dải + `body:has(.mk):before { display: none }` (không luật nào đè sau lưng, không luật ẩn rộng hơn .mk)', giaBody.length === 2 && luatMk.length === 1 && luatMk[0].chon.join() === 'body:has(.mk):before' && [...luatMk[0].khai].join() === 'display,none', giaBody.map((r) => `${r.chon.join('+')}{${[...r.khai.keys()].join(',')}}`).join(' | '));
+  k('A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng), không khai trùng, không !important: không display / visibility / transform / margin / width / clip-path / mix-blend-mode làm dải tàng hình', !!d && [...d.khai.keys()].sort().join() === [...KHAI_DAI].sort().join() && d.trung.length === 0 && d.quan.length === 0 && !d.long, d && `${[...d.khai.keys()].join(',')} · trùng: ${d.trung} · !important: ${d.quan}`);
+  const giaBody = luat.filter((r) => r.chon.some((c) => /^(\*|body(:[a-z-]+(\([^)]*\))?)*):(before|after)$/.test(c)));   // chỉ CHÍNH body (+ giả lớp) hoặc `*` — không bắt hậu duệ `body .x::before` (K5)
+  const luatMk = giaBody.filter((r) => r !== d), pseudoDai = d ? d.chon[0].slice(d.chon[0].lastIndexOf(':') + 1) : '';
+  k('A1i cascade: đúng HAI luật nhắm phần tử giả của body (hay `*`) — dải + `body:has(.mk):<cùng phần tử giả> { display: none }` (không luật nào đè sau lưng, không ẩn rộng hơn .mk, không lệch before/after)', giaBody.length === 2 && luatMk.length === 1 && luatMk[0].chon.join() === `body:has(.mk):${pseudoDai}` && [...luatMk[0].khai].join() === 'display,none' && luatMk[0].dk === '' && luatMk[0].trung.length === 0, giaBody.map((r) => `${r.dk}${r.chon.join('+')}{${[...r.khai.keys()].join(',')}}`).join(' | '));
+  const goc = luat.filter((r) => r.chon.some((c) => /^(html|body|:root|\*|html body)$/.test(c)));
+  const lam = goc.filter((r) => r.long || ['transform', 'filter', 'perspective', 'contain', 'will-change', 'backdrop-filter'].some((p) => r.khai.has(p)));
+  k('A1j gốc trang (html · body · :root · *) không có luật con (CSS lồng) và không transform / filter / contain / will-change — những thứ này làm `fixed` bám theo body thay vì khung nhìn', goc.length > 0 && lam.length === 0, lam.map((r) => r.chon.join()).join(' | '));
+  const vp = (/name="viewport"\s+content="([^"]*)"/i.exec(html) || [])[1] || '';
+  k('A1k dist/index.html còn viewport-fit=cover (thiếu thì env() = 0 trên iPhone, dải cao 0, không ai biết)', /viewport-fit\s*=\s*cover/i.test(vp), vp);
 
   muc('A2 · thứ tự lớp: trên nội dung + giỏ hàng, dưới hộp thoại / lớp phủ');
-  const zNum = (r) => Number(r.khai.get('z-index'));
+  const zNum = (r) => (/^-?\d+$/.test(String(r.khai.get('z-index') ?? '').trim()) ? Number(r.khai.get('z-index')) : NaN);   // chỉ số nguyên thật: `40.0`, `4e1`, `calc()` → NaN
   const z = d ? zNum(d) : NaN;
-  const coZ = luat.filter((r) => r !== d && r.khai.has('z-index') && Number.isFinite(zNum(r)));
-  const toanMan = (r) => r.khai.get('position') === 'fixed' && /^0(px)?$/.test(chuan(r.khai.get('inset')));   // lớp phủ hộp thoại: fixed + inset 0
+  const coZ = luat.filter((r) => r !== d && Number.isFinite(zNum(r)));
+  const khong0 = (v) => /^(0(px)?\s*)+$/.test(String(v ?? '').trim());
+  const toanMan = (r) => r.khai.get('position') === 'fixed' && (khong0(r.khai.get('inset')) || ['top', 'left', 'right', 'bottom'].every((p) => khong0(r.khai.get(p))));   // lớp phủ: fixed + inset 0 (hay đủ bốn cạnh 0)
   const trongTrang = coZ.filter((r) => r.khai.get('position') !== 'fixed').map(zNum);   // nội dung trong luồng trang (0 · 1 · 2 · 5 · 10 · 20 · 30…)
   const lopPhu = coZ.filter(toanMan).map((r) => ({ c: r.chon[0], z: zNum(r) }));
   const duoi = Math.max(...trongTrang), tran = Math.min(...lopPhu.map((x) => x.z));
+  const khongZ = luat.filter((r) => r !== d && toanMan(r) && !Number.isFinite(zNum(r)) && !r.chon.includes('.mk')).map((r) => r.chon[0]);   // lớp phủ toàn màn KHÔNG có z-index (trừ màn khách .mk, đã ẩn dải riêng)
   k('A2a z-index là số nguyên, lớn hơn MỌI z-index của nội dung trong trang (không fixed)', Number.isInteger(z) && z > duoi, `z=${z} · lớn nhất bên dưới: ${duoi}`);
-  k('A2b z-index nhỏ hơn MỌI lớp phủ toàn màn (fixed + inset 0: hộp thoại 1000, .gh-nen / .kho-anh-to 50 …) — lớp phủ tối vẫn phủ cả vùng trên', Number.isInteger(z) && lopPhu.length >= 6 && z < tran, `z=${z} · thấp nhất: ${tran} (${lopPhu.filter((x) => x.z === tran).map((x) => x.c).join(',')}) · ${lopPhu.length} lớp`);
+  k('A2b z-index nhỏ hơn MỌI lớp phủ toàn màn (fixed + inset 0: hộp thoại 1000, .gh-nen / .kho-anh-to 50 …) — lớp phủ tối vẫn phủ cả vùng trên', Number.isInteger(z) && lopPhu.length >= 6 && z < tran && khongZ.length === 0, `z=${z} · thấp nhất: ${tran} (${lopPhu.filter((x) => x.z === tran).map((x) => x.c).join(',')}) · ${lopPhu.length} lớp · không z-index: ${khongZ.join(',')}`);
   const bottom = luat.filter((r) => r.chon.includes('.bottom-nav') && r.khai.has('z-index')).map(zNum);
   k('A2c z-index nhỏ hơn thanh dưới .bottom-nav', Number.isInteger(z) && bottom.length > 0 && bottom.every((x) => z < x), `z=${z} · .bottom-nav: ${bottom.join(',')}`);
   const mk = luat.find((r) => r.chon.includes('.mk') && r.khai.get('position') === 'fixed');
@@ -94,9 +110,41 @@ function main() {
 
   muc('A3 · luật cũ còn (K5): nội dung đầu trang vẫn có chỗ');
   const bodyPad = luat.filter((r) => r.chon.includes('body') && r.khai.has('padding-top')).at(-1);
-  k('A3a body { padding-top: env(safe-area-inset-top) } còn', !!bodyPad && chuan(bodyPad.khai.get('padding-top')) === THANH_GIO, bodyPad && bodyPad.khai.get('padding-top'));
+  const datPad = luat.filter((r) => r.chon.some((c) => /^(html )?body$/.test(c)) && (r.khai.has('padding-top') || r.khai.has('padding')))   // luật body khác đặt lại padding (cả viết gọn `padding`)
+    .filter((r) => chuan(r.khai.get('padding-top') ?? String(r.khai.get('padding')).trim().split(/\s+/)[0]) !== THANH_GIO).map((r) => r.chon.join());
+  k('A3a body { padding-top: env(safe-area-inset-top) } còn, và không luật body / html body nào đặt lại padding-top khác', !!bodyPad && chuan(bodyPad.khai.get('padding-top')) === THANH_GIO && datPad.length === 0, `${bodyPad && bodyPad.khai.get('padding-top')} · đặt lại: ${datPad}`);
   const sb = luat.filter((r) => r.chon.includes('.sidebar') && r.khai.has('top')).at(-1);
   k('A3b .sidebar (thanh trái) vẫn chừa env(safe-area-inset-top) — không chồng lên dải', !!sb && chuan(sb.khai.get('top')) === THANH_GIO, sb && sb.khai.get('top'));
+
+  muc('C · trình duyệt thật (Chromium headless): dựng CSS đã build, đọc getComputedStyle — không đoán từ chữ (env() thay bằng 20px)');
+  let pw = null;
+  try { pw = require('playwright'); } catch { /* không có */ }
+  if (!pw || !css) console.log('  ⚠ CHƯA KIỂM: không có playwright / Chromium (hoặc không có css) — phần C bị bỏ, KHÔNG tính là phép; chủ quán thử tay A4');
+  else {
+    const br = await pw.chromium.launch();
+    try {
+      const trang = await br.newPage({ viewport: { width: 390, height: 800 } });
+      const cssThu = css.split(THANH_GIO).join('20px');
+      const doc = async (them) => {
+        await trang.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>${cssThu}</style></head><body>${them}<div style="height:3000px">nội dung</div></body></html>`, { waitUntil: 'domcontentloaded' });
+        return trang.evaluate(() => {
+          const c = getComputedStyle(document.body, '::before'), o = {};
+          for (const p of ['display', 'content', 'position', 'top', 'left', 'width', 'height', 'backgroundColor', 'zIndex', 'pointerEvents', 'visibility', 'opacity', 'transform']) o[p] = c[p];
+          o.paddingTop = getComputedStyle(document.body).paddingTop;
+          return o;
+        });
+      };
+      const mong = { display: 'block', content: '""', position: 'fixed', top: '0px', left: '0px', width: '390px', height: '20px', backgroundColor: 'rgb(254, 247, 237)', zIndex: '40', pointerEvents: 'none', visibility: 'visible', opacity: '1', transform: 'none', paddingTop: '20px' };
+      const t = await doc('');
+      const lech = Object.keys(mong).filter((p) => t[p] !== mong[p]).map((p) => `${p}: ${t[p]} (cần ${mong[p]})`);
+      k('C1 trang thường: ::before của body là hộp fixed 390 × 20 px, nền rgb(254,247,237), z 40, bấm xuyên, hiện; body còn padding-top 20 px', lech.length === 0, lech.join(' · '));
+      await trang.evaluate(() => { const p = document.createElement('div'); p.id = 'dò'; p.style.cssText = 'position:fixed;top:0;height:1px'; document.body.appendChild(p); window.scrollTo(0, 1500); });
+      const y = await trang.evaluate(() => document.getElementById('dò').getBoundingClientRect().top);
+      k('C2 cuộn xuống 1500 px: hộp fixed vẫn dính khung nhìn (không bị body / tổ tiên kéo đi theo)', y === 0, `top của hộp dò = ${y}`);
+      const m = await doc('<div class="mk"></div>');
+      k('C3 màn khách (có .mk): ::before của body bị ẩn (display none)', m.display === 'none', `display = ${m.display}`);
+    } finally { await br.close(); }
+  }
 
   muc('B · nối vào bộ kiểm + nguồn khớp bản build');
   const kt = DOC('kiem_tra_truoc_khi_giao.js');
@@ -108,4 +156,4 @@ function main() {
   console.log(`${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
 }
-try { main(); } catch (e) { console.log(`  ✗ bài thử sập — ${e.stack || e.message}`); console.log(`${dat} đạt · ${hong + 1} hỏng`); process.exit(1); }
+main().catch((e) => { console.log(`  ✗ bài thử sập — ${e.stack || e.message}`); console.log(`${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });

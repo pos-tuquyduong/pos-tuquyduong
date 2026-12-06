@@ -1,25 +1,29 @@
 DT-DINH-1 — bằng chứng ĐỎ trên cây CHƯA VÁ (commit 4a08dbc, lệnh: python3 viec/DT-DINH-1/dot_bien.py --cay-goc 4a08dbc)
-Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 18 ca — vòng sửa 1 thêm A1h, A1i) chạy với --goc = cây 4a08dbc (dist + index.css + bộ kiểm của gốc)
+Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 23 ca — vòng sửa 1 thêm A1h, A1i; vòng sửa 2 thêm A1j, A1k, C1–C3 chạy Chromium thật) chạy với --goc = cây 4a08dbc
 
   ✗ A1a có luật position: fixed + height env(safe-area-inset-top)  — thấy 13 luật fixed, không luật nào cao env(safe-area-inset-top)
   ✗ A1b top / left / right đều 0
   ✗ A1c không đổi theo @media — mọi bề rộng cùng một luật (máy tính / Android env() = 0 → cao 0)
-  ✗ A1d nền = màu nền của quán: var(--kem), --kem = theme-color của index.html  — nền:  · --kem: #fef7ed · theme-color: #fef7ed
+  ✗ A1d nền = màu nền của quán: var(--kem), --kem = theme-color của index.html
   ✗ A1e nền ĐẶC: không transparent / rgba / hsla / alpha; không opacity < 1, filter, backdrop-filter
   ✗ A1f pointer-events: none (bấm xuyên dải)
   ✗ A1g dải là phần tử giả (::before / ::after) → phải có content, không thêm thành phần React
-  ✗ A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng): không display / visibility / transform / margin / width / clip-path / mix-blend-mode làm dải tàng hình
-  ✗ A1i cascade: đúng HAI luật nhắm phần tử giả của body — dải + `body:has(.mk):before { display: none }` (không luật nào đè sau lưng, không luật ẩn rộng hơn .mk)
+  ✗ A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng), không khai trùng, không !important …
+  ✗ A1i cascade: đúng HAI luật nhắm phần tử giả của body (hay `*`) — dải + body:has(.mk):<cùng phần tử giả> { display: none } …
   ✗ A2a z-index là số nguyên, lớn hơn MỌI z-index của nội dung trong trang (không fixed)  — z=NaN · lớn nhất bên dưới: 30
   ✗ A2b z-index nhỏ hơn MỌI lớp phủ toàn màn (fixed + inset 0 …)  — z=NaN · thấp nhất: 50 (.kho-anh-to,.gh-nen) · 7 lớp
   ✗ A2c z-index nhỏ hơn thanh dưới .bottom-nav  — z=NaN · .bottom-nav: 1000
   ✗ A2d màn khách (.mk …) → body:has(.mk)::before { display: none }  — .mk: có · ẩn: không có luật
+  ✗ C1 trang thường: ::before của body là hộp fixed 390 × 20 px … — display: inline (cần block) · content: none (cần "") · position: static (cần fixed) · height: auto (cần 20px) · zIndex: auto (cần 40) · pointerEvents: auto (cần none) …
+  ✗ C3 màn khách (có .mk): ::before của body bị ẩn (display none)  — display = inline
   ✗ B1 kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_DTDINH1.js') (không bị comment)
   ✗ B2 client/src/index.css cũng có luật dải (build không tụt hậu so với nguồn)
-SỐ CA: 18
-3 đạt · 15 hỏng
+SỐ CA: 23
+6 đạt · 17 hỏng
 
-Sau khi vá (cây HEAD của nhánh): 18 đạt · 0 hỏng; đột biến 41/41 BẮT (python3 viec/DT-DINH-1/dot_bien.py).
-(Vòng 1 người soát dựng 19 đột biến "làm dải tàng hình bằng cách khác": 11 lọt bài thử 16 ca → thêm A1h + A1i + 13 đột biến vào dot_bien.py → hết lọt.)
+Sau khi vá (cây HEAD của nhánh): 23 đạt · 0 hỏng; đột biến 65/65 ĐÚNG = 63 BẮT + 2 đối chứng ngược K5/K2 xanh (python3 viec/DT-DINH-1/dot_bien.py).
+Vòng 1: người soát dựng 19 đột biến "làm dải tàng hình" — 11 lọt bài 16 ca → thêm A1h, A1i, 13 đột biến → hết lọt.
+Vòng 2: người soát lần 2 dựng 31 đột biến — 29 lọt bài 18 ca (bộ đọc CSS không hiểu @supports / @layer / CSS lồng / khai trùng + !important / z-index 40.0 / content:none / --kem đặt lại / `*:before` / before ≠ after / padding body viết gọn / lớp phủ bốn cạnh / viewport-fit) →
+  bộ đọc nâng cấp + ca A1j, A1k + phần C dựng trang thật trong Chromium đọc getComputedStyle + 22 đột biến + 2 đối chứng ngược (hậu duệ body hợp lệ; build đổi :before ↔ ::before) → hết lọt.
 
-SỐ CA thu_DTDINH1.js: 18
+SỐ CA thu_DTDINH1.js: 23

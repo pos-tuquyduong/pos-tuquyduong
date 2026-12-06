@@ -47,7 +47,33 @@ DOT_BIEN = [
       ('DISPLAY-NONE', 'display:none'), ('HEIGHT-0', 'height:0'), ('NEN-TRONG-SUOT', 'background:transparent'), ('Z-5', 'z-index:5')]],
   ('VS-MK-AN-RONG-QUA', [('CSS', MK, 'body:has(div):before{display:none}' + MK, 1)], r'✗ A1i '),
   ('VS-MK-THEM-KHAI-BAO', [('CSS', MK, MK.replace('display:none', 'display:none;height:0'), 1)], r'✗ A1i '),
-  ('VS-Z-DUOI-NOI-DUNG',D('z-index:40', 'z-index:5'), r'✗ A2a '),
+  # ── vòng 2 (người soát lần 2 dựng 31 cách, 29 lọt): @-rule, khai trùng / !important, luật lồng, --kem, phần tử giả khác, gốc trang, padding, lớp phủ mới, viewport-fit ──
+  ('VS-SUPPORTS-AN-DAI', [('CSS', DAI, DAI + '@supports (display:block){body:before{display:none}}', 1)], r'✗ A1i '),
+  ('VS-LAYER-AN-DAI', [('CSS', DAI, DAI + '@layer x{body:before{display:none!important}}', 1)], r'✗ A1i '),
+  ('VS-LONG-AN-DAI', [('CSS', MK, MK + 'body{&:before{display:none}}', 1)], r'✗ A1j '),
+  ('VS-TRUNG-CAO-0-IMPORTANT', D('height:env(safe-area-inset-top)', 'height:0!important;height:env(safe-area-inset-top)'), r'✗ A1h '),
+  ('VS-TRUNG-NEN-TRONG-IMPORTANT', D('background:var(--kem)', 'background:transparent!important;background:var(--kem)'), r'✗ A1h '),
+  ('VS-TRUNG-POINTER-IMPORTANT', D('pointer-events:none', 'pointer-events:auto!important;pointer-events:none'), r'✗ A1h '),
+  ('VS-TRUNG-Z-5-IMPORTANT', D('z-index:40', 'z-index:5!important;z-index:40'), r'✗ A1h '),
+  ('VS-Z-40.0', D('z-index:40', 'z-index:40.0'), r'✗ A2a '),
+  ('VS-Z-4E1', D('z-index:40', 'z-index:4e1'), r'✗ A2a '),
+  ('VS-CONTENT-NONE', D('content:""', 'content:none'), r'✗ A1g '),
+  ('VS-KEM-DINH-NGHIA-LAI-O-ROOT', [('CSS', MK, MK + ':root{--kem:transparent}', 1)], r'✗ A1d '),
+  ('VS-KEM-DINH-NGHIA-LAI-O-BODY', [('CSS', MK, MK + 'body{--kem:transparent}', 1)], r'✗ A1d '),
+  ('VS-SAO-BEFORE-AN-DAI', [('CSS', MK, MK + '*:before{display:none}', 1)], r'✗ A1i '),
+  ('VS-DAI-O-AFTER-KHONG-KHOP-LUAT-AN', [('CSS', DAI, DAI.replace('body:before', 'body:after'), 1)], r'✗ A1i '),
+  ('VS-BODY-TRANSFORM', [('CSS', MK, MK + 'body{transform:translateZ(0)}', 1)], r'✗ A1j '),
+  ('VS-HTML-FILTER', [('CSS', MK, MK + 'html{filter:none}', 1)], r'✗ A1j '),
+  ('VS-BODY-DISPLAY-NONE-CHI-TRINH-DUYET-BAT', [('CSS', MK, MK + 'body{display:none}', 1)], r'✗ C1 '),
+  ('VS-PADDING-BODY-VIET-GON-0', [('CSS', MK, MK + 'body{padding:0}', 1)], r'✗ A3a '),
+  ('VS-PADDING-HTML-BODY-0', [('CSS', MK, MK + 'html body{padding-top:0}', 1)], r'✗ A3a '),
+  ('VS-LOP-PHU-MOI-BON-CANH-Z-THAP', [('CSS', MK, MK + '.lop-moi{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10}', 1)], r'✗ A2b '),
+  ('VS-LOP-PHU-MOI-KHONG-Z', [('CSS', MK, MK + '.lop-moi{position:fixed;inset:0 0 0 0}', 1)], r'✗ A2b '),
+  ('VS-BO-VIEWPORT-FIT-COVER', [('client/dist/index.html', 'viewport-fit=cover', 'width=device-width', 1)], r'✗ A1k '),
+  # ── ĐỐI CHỨNG NGƯỢC (K5/K2): đổi vô hại thì bài PHẢI XANH — mẫu None = phải xanh ──
+  ('K5-HAU-DUE-CUA-BODY-HOP-LE', [('CSS', MK, MK + 'body.dang-in .the:before{content:""}', 1)], None),
+  ('K2-HAI-CHAM-BUILD-DOI-KIEU', [('CSS', DAI, DAI.replace('body:before', 'body::before'), 1), ('CSS', MK, MK.replace(':before', '::before'), 1)], None),
+  ('VS-Z-DUOI-NOI-DUNG', D('z-index:40', 'z-index:5'), r'✗ A2a '),
   ('VS-Z-NGANG-NOI-DUNG-30', D('z-index:40', 'z-index:30'), r'✗ A2a '),
   ('VS-Z-KHONG-PHAI-SO', D('z-index:40', 'z-index:auto'), r'✗ A2a '),
   ('VS-Z-NGANG-LOP-PHU-NHO-50', D('z-index:40', 'z-index:50'), r'✗ A2b '),
@@ -97,6 +123,8 @@ def mot(db):
     rc, out = chay(tmp)
     if 'SỐ CA' not in out:
       return ten, 'LẠC', 'bài sập / không in dòng SỐ CA'
+    if mau is None:   # đối chứng ngược: đổi vô hại, bài phải XANH (không đỏ oan)
+      return (ten, 'XANH-ĐÚNG', 'đổi vô hại, bài vẫn xanh') if rc == 0 else (ten, 'ĐỎ-OAN', ' | '.join(x.strip()[:80] for x in out.splitlines() if '✗' in x))
     if rc == 0:
       return ten, 'SỐNG', 'bài xanh trọn dù đã đột biến'
     d = [x for x in out.splitlines() if re.search(mau, x)]
@@ -124,8 +152,8 @@ def main():
     kq = list(ex.map(mot, dk))
   for ten, tt, ghi in kq:
     print(f'  {tt:5} {ten}  — {ghi}')
-  bat = sum(1 for k in kq if k[1] == 'BẮT')
-  print(f'\nĐỘT BIẾN: {bat}/{len(kq)} BẮT')
+  bat = sum(1 for k in kq if k[1] in ('BẮT', 'XANH-ĐÚNG'))
+  print(f'\nĐỘT BIẾN: {bat}/{len(kq)} ĐÚNG (BẮT hoặc, với đối chứng ngược K5/K2, XANH-ĐÚNG)')
   return 0 if bat == len(kq) else 1
 
 
