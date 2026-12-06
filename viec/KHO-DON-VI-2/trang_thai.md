@@ -238,3 +238,13 @@ HEAD ĐÃ KIỂM: d94218bf
   - 90c96e63 KHO-DON-VI-2: HEAD DA KIEM d94218bf - cong dat
   - d94218bf KHO-DON-VI-2: trang thai - soat vong 3, vong sua 4, bao cao
 - Việc: vòng sửa nhỏ theo "Trả lời chủ quán" trên — dòng nhắc theo có / không ô đơn vị.
+- Bài thử trước: 8 ca đổi theo câu chủ quán duyệt (B2-ghi-chu, B2d, B2e ×3, N4b, P0, B3c-3) — ĐỎ trên bản chưa sửa (120 đạt · 8 hỏng, ghi `bang_chung_do.txt`).
+- Sửa: `soLuong.js` bỏ hằng `GHI_CHU_SO`, thêm MỘT hàm `ghiChuSo(coO = false)` → "Gõ được 1,5kg, 500g, 1.500. Không ghi đơn vị = theo ô đơn vị bên cạnh." / "… = gam
+  (ml với chất lỏng)."; 8 màn gọi theo có / không ô: KhoiNhapLo (luôn có) · ChinhTonTay / TheNguyenLieu (có khi nguyên liệu có `don_vi_chon`) · KiemKe /
+  NhanHang / PhatSinh (có khi một dòng có ô) · SuaLoat / KhoiCongThuc (không ô). Build dist.
+- Đột biến thêm: VS-GHI-CHU-DAO → B2-ghi-chu · VS-GHI-CHU-MAC-DINH → B2-ghi-chu · BV-GHI-CHU-O-NHAP → B2e (khối nhập) · BV-GHI-CHU-O-CHINH-TON → B2e (chỉnh tồn) ·
+  BV-GHI-CHU-O-KIEM-KE → B2e (kiểm kê) · BV-GHI-CHU-O-NHAN → N4b · BV-GHI-CHU-O-PS → P0 · VS-GHI-CHU-BANG → B2d · VS-GHI-CHU-CONG-THUC → B3c-3;
+  neo BV-GHI-CHU-NHAN / BV-GHI-CHU-PS đổi theo chữ mới. Toàn bộ: 63 / 63 BẮT (đối chứng 128 · 0).
+- Kết quả: bài 128 đạt · 0 hỏng (SỐ CA giữ 128); `npm test --day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1 (chạy riêng).
+- CHƯA KIỂM: dòng nhắc ở thẻ nguyên liệu (khối "Ghi phát sinh" của `TheNguyenLieu.jsx`) không có ca dựng màn — cùng hàm, cùng điều kiện với ChinhTonTay (có ca);
+  chưa thử điện thoại thật.
