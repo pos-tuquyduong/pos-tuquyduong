@@ -34,4 +34,8 @@ Lệnh: node cong_cu/thu_BANTHU1.js   (thoát 1)
   Sau vá (HEAD 6af7fe77): BAN-THU-1: 51 đạt · 0 hỏng · tổng 51 ca.
   Đột biến (python3 viec/BAN-THU-1/dot_bien.py): đối chứng 51 đạt · 0 hỏng; 26/26 BẮT.
 
-SỐ CA cong_cu/thu_BANTHU1.js: 51
+  Lượt tiếp (chủ quán chọn cách 1, 06.12 19:30): thêm câu dặn dưới công tắc + ca T22b (hai ca) — bản bài HIỆN TẠI (commit 573dffa5) chạy LẠI trên cây
+  gốc 911541f: cùng 20 dòng ✗ — BAN-THU-1: 18 đạt · 20 hỏng · tổng 38 ca (thoát 1; mục A4 dừng ở T20 nên T22b không in trên gốc).
+  Sau vá (HEAD 573dffa5): BAN-THU-1: 53 đạt · 0 hỏng · tổng 53 ca. Đột biến: đối chứng 53 đạt · 0 hỏng; 28/28 BẮT (thêm BV-bo-cau-dan, VS-cau-dan-sai).
+
+SỐ CA cong_cu/thu_BANTHU1.js: 53

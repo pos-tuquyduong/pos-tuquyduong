@@ -19,7 +19,7 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
   `Kho/index.jsx` (đầu trang + thẻ ở Thiết lập › Cài đặt kho, nút chỉ chủ quán); `index.css` một lớp; build `client/dist`; đăng ký bài ở `kiem_tra_truoc_khi_giao.js`.
 - Ngân sách: máy chủ +22 dòng, giao diện +57 dòng (gồm file thẻ 49 dòng) — ~79 / 80. Bài thử 290 dòng (ngân sách ~250: phần giao diện dựng component thật thêm ~45 dòng).
 
-## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 51 đạt · 0 hỏng; 26/26 BẮT)
+## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 53 đạt · 0 hỏng; 28/28 BẮT)
 | Chỗ vá | Đột biến |
 |---|---|
 | dangBanKhongKiem — giá trị mặc định / chỉ '1' | VS-mac-dinh-bat, VS-doc-truthy |
@@ -28,6 +28,7 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
 | tonMenu | BV-menu-bo-cong-tac, VS-menu-chi-mon-chua-san, VS-menu-mac-dinh-theo-cong-tac, BV-products-khong-truyen |
 | kiemDuHang | BV-kiem-bo-cong-tac, VS-kiem-mac-dinh-theo-cong-tac, BV-giu-cho-khong-truyen |
 | truKhoDon | BV-tru-kho-bo-cong-tac, VS-tru-kho-chi-bo-chan, VS-tru-kho-dau-sai |
+| câu dặn dưới công tắc (cách 1) | BV-bo-cau-dan, VS-cau-dan-sai |
 | giao diện | BV-dai-luon-an, VS-dai-doc-truthy, VS-sai-khoa, BV-bo-hoi-lai, VS-hoi-ca-khi-tat, VS-gui-dao-gia-tri, VS-nut-cho-moi-nguoi, BV-dai-ban-hang, BV-dai-kho, BV-the-kho, VS-the-quan-ly-co-nut |
 
 ## Câu hỏi
@@ -52,3 +53,7 @@ Chủ quán: "việc này tôi chỉ làm bây giờ, để lúc chạy chính s
 code cho phiên vắt qua). Thêm một câu dưới công tắc: "Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR." Không cần ca thử mới cho phiên vắt qua
 (ghi CHƯA KIỂM / Phát hiện như đã nêu). → `/lam-viec BAN-THU-1 tiep` (/ra-soat → /soat-bao-mat → cổng).
 
+## Lượt tiếp (06.12 — sau trả lời cách 1)
+- Đối chiếu: HEAD 3e0bcd94 = FETCH_HEAD 3e0bcd94 (hook mở phiên đã kéo ba012638 → 3e0bcd94).
+- Thêm câu dặn dưới công tắc (CaiDat/BanKhongKiemKho.jsx) + ca T22b ×2 + đột biến BV-bo-cau-dan, VS-cau-dan-sai; build dist (573dffa5).
+- thu_BANTHU1: gốc 911541f 18 đạt · 20 hỏng; HEAD 53 đạt · 0 hỏng. Đột biến 28/28 BẮT. `npm test -- --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1 (cũ, packages.js:196).
