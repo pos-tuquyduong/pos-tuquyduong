@@ -1,0 +1,275 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ DON-GOP-1 — mục "📦 Đơn": đơn quầy + đơn App + đơn giao MỘT danh sách (GET /api/pos/orders trả nguồn + bước; phép tính thuần của màn; menu; chuyển hướng /don-app)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ. Chạy ở GỐC kho POS: node cong_cu/thu_DONGOP1.js
+ *  --goc <thư mục>: chạy trên bản sao cây kho (đột biến — viec/DON-GOP-1/dot_bien.py; bằng chứng đỏ). Mặc định: cây chứa file này.
+ *  Kho thử libsql thật; hàng đơn / phiên / đơn App / thẻ giao ghi THẲNG vào kho (số mong đợi viết cứng, không đọc lại từ hàm đang thử).
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+process.env.TZ = 'UTC';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+const { pathToFileURL } = require('url');
+
+const iG = process.argv.indexOf('--goc');
+const GOC = path.resolve(iG > 0 ? process.argv[iG + 1] : path.join(__dirname, '..'));
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_dongop1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
+};
+const KHOA_NV = 'thu_dongop1_nv_' + crypto.randomBytes(12).toString('hex');
+process.env.JWT_SECRET = KHOA_NV;
+
+let dat = 0, hong = 0, soCa = 0;
+const k = (ten, dung, them = '') => {
+  soCa++;
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const imLang = () => { console.log = console.error = console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const js = (x) => JSON.stringify(x);
+const CL = (...p) => path.join(GOC, 'client', 'src', ...p);
+const doc = (...p) => { try { return fs.readFileSync(CL(...p), 'utf8'); } catch { return ''; } };
+const nap = async (...p) => { try { return await import(pathToFileURL(CL(...p)).href); } catch (e) { return { loiNap: e.message }; } };
+
+async function main() {
+  // ═══ A · phép tính thuần của màn (client/src/pages/Orders/donGop.js) ═══
+  muc('A · phép tính thuần: bước · lọc · đếm · tổng · chữ nút Nhận');
+  const G = await nap('pages', 'Orders', 'donGop.js');
+  k('A0 nạp được pages/Orders/donGop.js', !G.loiNap, G.loiNap || '');
+  const f = (ten) => (typeof G[ten] === 'function' ? G[ten] : () => { throw new Error('thiếu hàm ' + ten); });
+  const thu = (ten, fn) => { try { k(ten, !!fn()); } catch (e) { k(ten, false, e.message); } };
+  const don = (o) => ({ id: 1, code: 'T001', status: 'completed', payment_status: 'paid', payment_method: 'cash', nguon: 'quay', total: 50000, la_don_nap: 0, giao: null, tien_trinh_quay: null, ...o });
+  const giaoCua = (buoc, them = {}) => ({ buoc, dia_chi: 'x', tai_xe: null, moc: {}, ...them });
+  const appLay = (tt) => don({ nguon: 'app', tien_trinh_quay: tt, app_id: 5 });
+  const appGiao = (b) => don({ nguon: 'app', tien_trinh_quay: 'dang_lam', app_id: 6, giao: giaoCua(b) });
+  const quayGiao = (b) => don({ giao: giaoCua(b) });
+
+  thu('A1 App đến lấy 3 bước: "" → Chờ quầy làm (1/3) · dang_lam → Đang làm (2/3) · xong → Xong (3/3)', () => {
+    const b = ['', 'dang_lam', 'xong'].map((t) => f('buocCua')(appLay(t)));
+    return js(b.map((x) => [x.nhan, x.i, x.n])) === js([['Chờ quầy làm', 0, 3], ['Đang làm', 1, 3], ['Xong', 2, 3]]);
+  });
+  thu('A2 giao 6 bước đủ 6 chữ của thẻ (cho_quan_nhan · dang_pha · tim_tai_xe · co_tai_xe · dang_giao · da_giao)', () => {
+    const b = ['cho_quan_nhan', 'dang_pha', 'tim_tai_xe', 'co_tai_xe', 'dang_giao', 'da_giao'].map((t) => f('buocCua')(appGiao(t)));
+    return js(b.map((x) => [x.nhan, x.i, x.n])) === js([['Chờ quán nhận', 0, 6], ['Đang pha', 1, 6], ['Tìm tài xế', 2, 6], ['Có tài xế', 3, 6], ['Đang giao', 4, 6], ['Đã giao', 5, 6]]);
+  });
+  thu('A3 quầy giao dùng CÙNG 6 bước (bắt đầu ở Đang pha), đơn App giao cũng dùng bước của thẻ, không dùng tien_trinh_quay', () =>
+    f('buocCua')(quayGiao('dang_pha')).nhan === 'Đang pha' && f('buocCua')(appGiao('dang_giao')).nhan === 'Đang giao');
+  thu('A4 thẻ giao lỗi / chuyến huỷ có nhãn RIÊNG, không nằm trong 6 bước (n = 0)', () => {
+    const l = f('buocCua')(appGiao('giao_loi')), h = f('buocCua')(appGiao('da_huy'));
+    return l.nhan === 'Giao lỗi' && l.n === 0 && h.nhan === 'Chuyến đã huỷ' && h.n === 0;
+  });
+  thu('A5 đơn quầy KHÔNG có bước pha: chỉ Đã thu / Chưa thu / Nợ (n = 0)', () => {
+    const b = [don({}), don({ payment_status: 'pending' }), don({ payment_status: 'partial' })].map((d) => f('buocCua')(d));
+    return js(b.map((x) => [x.nhan, x.n])) === js([['Đã thu', 0], ['Chưa thu', 0], ['Nợ', 0]]);
+  });
+  thu('A6 đơn huỷ = "Đã huỷ" (kể cả đơn App đã huỷ); hoàn tiền có nhãn riêng', () =>
+    f('buocCua')(don({ status: 'cancelled' })).nhan === 'Đã huỷ' && f('buocCua')(appLay('dang_lam')).nhan === 'Đang làm' && f('buocCua')({ ...appLay(''), status: 'cancelled' }).nhan === 'Đã huỷ'
+    && f('buocCua')(don({ status: 'refunded' })).nhan === 'Đã hoàn tiền');
+  thu('A7 đơn đang chờ: App chưa xong · giao chưa Đã giao (kể cả giao lỗi) · bill Chưa thu; KHÔNG chờ: quầy đã thu · App xong · đã giao · đơn huỷ', () => {
+    const c = f('dangCho');
+    return [appLay(''), appLay('dang_lam'), appGiao('dang_giao'), appGiao('giao_loi'), quayGiao('dang_pha'), don({ payment_status: 'pending' })].every(c)
+      && ![don({}), appLay('xong'), appGiao('da_giao'), appGiao('da_huy'), don({ status: 'cancelled', payment_status: 'pending' })].some(c);
+  });
+  thu('A8 lọc nguồn CHỒNG NHAU: App = mọi đơn nguon app (kể cả giao); Giao = mọi đơn có thẻ giao; Quầy = mọi đơn không phải App', () => {
+    const ds = [don({ id: 1 }), appLay(''), appGiao('dang_pha'), quayGiao('dang_pha')].map((d, i) => ({ ...d, id: i + 1 }));
+    const ids = (loc) => f('locDon')(ds, { loc }).map((d) => d.id).join(',');
+    return ids('tatca') === '1,2,3,4' && ids('quay') === '1,4' && ids('app') === '2,3' && ids('giao') === '3,4';
+  });
+  thu('A9 đếm từng nút: { tatca, quay, app, giao } = 4 · 2 · 2 · 2 ; loc lạ → tất cả', () => {
+    const ds = [don({}), appLay(''), appGiao('dang_pha'), quayGiao('dang_pha')].map((d, i) => ({ ...d, id: i + 1 }));
+    return js(f('demLoc')(ds)) === js({ tatca: 4, quay: 2, app: 2, giao: 2 }) && f('locHopLe')('app') === 'app' && f('locHopLe')('xyz') === 'tatca' && f('locHopLe')(null) === 'tatca';
+  });
+  thu('A10 "Chỉ đơn đang chờ" + ô tìm (mã / SĐT / tên) chạy CÙNG lúc với lọc nguồn', () => {
+    const ds = [don({ id: 1, code: 'AB1' }), { ...appLay(''), id: 2, code: 'CD2', customer_phone: '0912000111', customer_name: 'Lan' }, { ...appLay('xong'), id: 3, code: 'CD3', customer_phone: '0912000111' }];
+    const ids = (o) => f('locDon')(ds, o).map((d) => d.id).join(',');
+    return ids({ loc: 'tatca', chiCho: true }) === '2' && ids({ loc: 'tatca', tim: '0912000111' }) === '2,3' && ids({ loc: 'tatca', tim: 'cd' }) === '2,3'
+      && ids({ loc: 'tatca', tim: 'lan' }) === '2' && ids({ loc: 'tatca', tim: '0912000111', chiCho: true }) === '2' && ids({ loc: 'quay', tim: '0912000111' }) === '' && ids({ loc: 'tatca', tim: '  ' }) === '1,2,3';
+  });
+  thu('A11 nút Nhận: CHỈ đơn App còn ở bước đầu (App lấy "" · App giao cho_quan_nhan); quầy giao / đã nhận / đã huỷ / đơn quầy → không', () => {
+    const n = f('choNhan');
+    return n(appLay('')) && n(appGiao('cho_quan_nhan')) && !n(appLay('dang_lam')) && !n(appGiao('dang_pha')) && !n(quayGiao('cho_quan_nhan')) && !n(don({}))
+      && !n({ ...appLay(''), status: 'cancelled' });
+  });
+  thu('A12 chữ nút: trạm bật + đang in đơn App → "Nhận + In"; tam_dung_app → "Nhận" + dòng nhỏ; trạm tắt / chưa tải → "Nhận" (không dòng nhỏ)', () => {
+    const c = f('chuNutNhan');
+    return js(c({ bat: true, tam_dung_app: false })) === js({ chu: 'Nhận + In', ghiChu: null })
+      && js(c({ bat: true, tam_dung_app: true })) === js({ chu: 'Nhận', ghiChu: 'Đang tạm dừng in đơn App (Trạm in)' })
+      && js(c({ bat: false })) === js({ chu: 'Nhận', ghiChu: null }) && js(c(null)) === js({ chu: 'Nhận', ghiChu: null }) && js(c({ bat: true, tam_dung_app: true })) !== js(c({ bat: true }));
+  });
+  thu('A13 hành động trên dòng: App chờ → [nhan]; App lấy Đang làm → [xong]; Chưa thu → [mo_ban_hang] (KHÔNG có "thu" — luật 3); đơn thường → []', () => {
+    const h = (d) => js(f('hanhDong')(d));
+    return h(appLay('')) === '["nhan"]' && h(appLay('dang_lam')) === '["xong"]' && h(don({ payment_status: 'pending' })) === '["mo_ban_hang"]' && h(don({})) === '[]'
+      && h(appGiao('dang_giao')) === '[]' && ![appLay(''), appLay('dang_lam'), don({ payment_status: 'pending' }), don({ payment_status: 'partial' }), appGiao('cho_quan_nhan')].some((d) => f('hanhDong')(d).includes('thu'));
+  });
+  thu('A14 dòng tổng: không cộng đơn huỷ, đơn nạp / gift, đơn mang từ hôm trước; đếm đơn hôm nay + "k đơn từ hôm trước" riêng', () => {
+    const ds = [don({ total: 30000 }), don({ total: 20000, status: 'cancelled' }), don({ total: 100000, la_don_nap: 1 }), don({ total: 40000, tu_truoc: true }), don({ total: 5000 })];
+    return js(f('tongHien')(ds)) === js({ n: 4, tien: 35000, tuTruoc: 1 });
+  });
+
+  // ═══ B · menu + chuyển hướng ═══
+  muc('B · menu một mục "Đơn" · số đỏ · /don-app chuyển hướng');
+  const M = await nap('pages', 'QuanLy', 'menu.js');
+  k('B0 nạp được QuanLy/menu.js', !M.loiNap, M.loiNap || '');
+  const tatCa = () => true;
+  const dm = M.dungMenu ? M.dungMenu(tatCa) : { mayTinh: [], dienThoai: [], them: [] };
+  const tenMt = dm.mayTinh.map((m) => m.ten), duongMt = dm.mayTinh.map((m) => m.to);
+  k('B1 máy tính: Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (6 mục, MỘT mục "Đơn" → /orders, không còn "Đơn hàng" / "Đơn App")',
+    js(tenMt) === js(['Bán hàng', 'Hôm nay', 'Đơn', 'Khách hàng', 'Kho', 'Quản lý']) && dm.mayTinh.find((m) => m.ten === 'Đơn')?.to === '/orders' && !duongMt.includes('/don-app'), js(tenMt));
+  k('B2 điện thoại: thanh dưới giữ "Đơn" (/orders); ngăn "Thêm" BỎ "Đơn App" (còn Kho · Giao hàng · Màn khách · Quản lý)',
+    dm.dienThoai.some((m) => m.to === '/orders' && m.ten === 'Đơn') && js(dm.them.map((m) => m.ten)) === js(['Kho', 'Giao hàng', 'Màn khách', 'Quản lý']), js(dm.them.map((m) => m.ten)));
+  const sd = M.soDo || (() => 'thiếu');
+  k('B3 số đỏ nằm ở "Đơn" (/orders) = soMoi; /don-app không còn số; 0 / thiếu → 0', sd('/orders', { donApp: 3 }) === 3 && sd('/orders', { donApp: 0 }) === 0 && sd('/orders', {}) === 0 && sd('/don-app', { donApp: 3 }) === 0 && sd('/kho', { donApp: 3 }) === 0);
+  const app = doc('App.jsx');
+  k('B4 App.jsx: /don-app chuyển về /orders?loc=app (link cũ, nút cũ, thông báo cũ không gãy) và không còn nạp DonApp.jsx',
+    /path="don-app"[^\n]*Navigate to="\/orders\?loc=app" replace/.test(app) && !/import DonApp\b/.test(app) && !fs.existsSync(CL('pages', 'DonApp.jsx')));
+
+  // ═══ C · máy chủ: GET /api/pos/orders ═══
+  muc('C · máy chủ: nguồn + bước + đơn chờ từ hôm trước + không N+1 + khách không lẫn');
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const db = require(path.join(GOC, 'server', 'database.js'));
+  await db.initDatabase();
+  let soTruyVan = 0;
+  const queryGoc = db.query;
+  db.query = (...a) => { soTruyVan++; return queryGoc(...a); };   // đếm TRƯỚC khi các module server nạp (chúng lấy `query` lúc nạp)
+  const R = (x) => path.join(GOC, 'server', 'routes', x);
+  const app2 = express();
+  app2.use(express.json());
+  app2.use('/api/pos/orders', require(R('orders.js')));
+  app2.use('/api/pos/kh', require(R('kh/quay.js')));
+  const sv = await new Promise((ok) => { const s = app2.listen(0, () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api`;
+  noiLai();
+  const chu = await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
+  const tk = jwt.sign({ userId: chu.id }, KHOA_NV, { expiresIn: '1h' });
+  const goi = async (method, url, body, token = tk) => {
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      let j = {}; try { j = await r.json(); } catch { /* không phải JSON */ }
+      return { status: r.status, j };
+    } finally { noiLai(); }
+  };
+
+  const HOM_NAY = '2026-12-06', HOM_QUA = '2026-12-05';
+  let so = 0;
+  const run = (s, p) => db.run(s, p);
+  // ghi một đơn thật + (tuỳ) phiên đã thu + dòng đơn App + thẻ giao. Trả { oid, appId }.
+  async function ghiDon({ ngay = HOM_NAY, status = 'completed', phone = null, app = null, giao = null, nap = false }) {
+    so++;
+    const code = 'DG' + String(so).padStart(3, '0');
+    const oid = Number((await run(`INSERT INTO pos_orders (code, customer_phone, customer_name, total, payment_method, status, payment_status, created_at)
+      VALUES (?, ?, ?, ?, 'cash', ?, 'paid', ?)`, [code, phone, phone ? 'Khách ' + phone : null, 50000, status, ngay + 'T10:00:00'])).lastInsertRowid);
+    if (nap) await run('INSERT INTO pos_order_items (order_id, product_id, product_code, product_name, quantity, unit_price, total_price) VALUES (?, -2000001, \'NAP\', \'Nạp\', 1, 50000, 50000)', [oid]);
+    let appId = null;
+    if (app || giao) {   // đơn có phiên đã thu (App) — thẻ giao của đơn quầy không cần phiên
+      if (app) {
+        const pid = Number((await run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, con_lai, cach, trang_thai, het_han, order_id, nguoi_tao, tao_luc, luc_chot)
+          VALUES ('{}', 50000, ?, 50000, 'payos', 'da_thu', ?, ?, 'thu', ?, ?)`, [phone, ngay + 'T11:00:00', oid, ngay + 'T10:00:00', ngay + 'T10:00:00'])).lastInsertRowid);
+        appId = Number((await run(`INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, xong, tien_trinh_quay, nguoi_lam, luc_lam, tao_luc)
+          VALUES (?, ?, ?, 'b', '{"dong":[]}', ?, 1, ?, ?, ?, ?)`, ['A' + code, phone || '0900000000', 'khoa-' + code, pid, app.tien, app.nguoiLam || null, app.lucLam || null, ngay + 'T10:00:00'])).lastInsertRowid);
+      }
+      if (giao) await run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, lat, lng, loai_xe, trang_thai, tai_xe_ten, tai_xe_sdt, tai_xe_bien_so, phi_that, nhan_luc, co_xe_luc, tao_luc)
+        VALUES (?, 'Người nhận', '0911222333', '1 Đường Thử', 10.5, 106.5, 'bike', ?, ?, ?, ?, 12345, ?, ?, ?)`,
+      [oid, giao.tt, giao.xe ? 'Anh Xe' : null, giao.xe ? '0988777666' : null, giao.xe ? '59A1-111.11' : null, giao.nhan || null, giao.coXe || null, ngay + 'T10:00:00']);
+    }
+    return { oid, code, appId };
+  }
+  const lay = async (qs) => (await goi('GET', '/pos/orders?' + qs)).j.orders || [];
+  const theoMa = (ds, o) => ds.find((x) => x.id === o.oid);
+
+  const dQuay = await ghiDon({});
+  const dNap = await ghiDon({ nap: true });
+  const dAppCho = await ghiDon({ phone: '0911000001', app: { tien: '' } });
+  const dAppLam = await ghiDon({ phone: '0911000002', app: { tien: 'dang_lam', nguoiLam: 'thu_ngan', lucLam: HOM_NAY + 'T10:05:00' } });
+  const dAppXong = await ghiDon({ phone: '0911000003', app: { tien: 'xong' } });
+  const dAppGiao = await ghiDon({ phone: '0911000004', app: { tien: '' }, giao: { tt: 'moi' } });
+  const dQuayGiao = await ghiDon({ giao: { tt: 'dang_pha', nhan: HOM_NAY + 'T10:02:00' } });
+  const dCoXe = await ghiDon({ giao: { tt: 'doi_tai_xe', xe: true, nhan: HOM_NAY + 'T10:02:00', coXe: HOM_NAY + 'T10:20:00' } });
+  const dTimXe = await ghiDon({ giao: { tt: 'tim_xe', xe: true } });   // dữ liệu lạ: có tên tài xế mà chưa tới bước có tài xế → không lộ
+  const ds = await lay('date=' + HOM_NAY + '&limit=500');
+  const r = (o) => theoMa(ds, o) || {};
+
+  k('C1 đơn quầy thường: nguon "quay", không dòng App, không thẻ giao', r(dQuay).nguon === 'quay' && r(dQuay).app_id === null && r(dQuay).ma_app === null && r(dQuay).giao === null, js(r(dQuay)));
+  k('C2 đơn App chờ quầy làm: nguon "app", ma_app + app_id, tien_trinh_quay "" , không giao', r(dAppCho).nguon === 'app' && r(dAppCho).ma_app === 'A' + dAppCho.code && r(dAppCho).app_id === dAppCho.appId && r(dAppCho).tien_trinh_quay === '' && r(dAppCho).giao === null);
+  k('C3 đơn App Đang làm: tien_trinh_quay "dang_lam" + người làm + giờ làm', r(dAppLam).tien_trinh_quay === 'dang_lam' && r(dAppLam).nguoi_lam === 'thu_ngan' && r(dAppLam).luc_lam === HOM_NAY + 'T10:05:00');
+  k('C4 đơn App xong: tien_trinh_quay "xong"', r(dAppXong).tien_trinh_quay === 'xong');
+  k('C5 đơn App GIAO: nguon "app" + giao.buoc "cho_quan_nhan" (chữ thẻ chung với App KH) + địa chỉ + người nhận', r(dAppGiao).nguon === 'app' && r(dAppGiao).giao?.buoc === 'cho_quan_nhan' && r(dAppGiao).giao?.dia_chi === '1 Đường Thử' && r(dAppGiao).giao?.ten_nhan === 'Người nhận', js(r(dAppGiao).giao));
+  k('C6 đơn QUẦY giao: nguon "quay" + giao.buoc "dang_pha" + mốc nhận giờ', r(dQuayGiao).nguon === 'quay' && r(dQuayGiao).giao?.buoc === 'dang_pha' && r(dQuayGiao).giao?.moc?.nhan_luc === HOM_NAY + 'T10:02:00');
+  k('C7 thẻ có tài xế: giao.tai_xe đủ tên · SĐT · biển số; mốc có xe', js(r(dCoXe).giao?.tai_xe) === js({ ten: 'Anh Xe', sdt: '0988777666', bien_so: '59A1-111.11' }) && r(dCoXe).giao?.moc?.co_xe_luc === HOM_NAY + 'T10:20:00' && r(dCoXe).giao?.buoc === 'co_tai_xe');
+  k('C8 chưa tới bước có tài xế (tim_xe) → tai_xe null dù cột có chữ (như App)', r(dTimXe).giao?.buoc === 'tim_tai_xe' && r(dTimXe).giao?.tai_xe === null);
+  k('C9 khối giao CHỈ có danh sách trắng — không toạ độ, không phí thật', r(dCoXe).giao && !['lat', 'lng', 'phi_that', 'phi_khach', 'ma_ahamove', 'chenh'].some((x) => x in r(dCoXe).giao) && !js(r(dCoXe).giao).includes('12345'), js(Object.keys(r(dCoXe).giao || {})));
+  k('C10 cờ la_don_nap: đơn nạp = 1 (không là doanh thu), đơn thường = 0', Number(r(dNap).la_don_nap) === 1 && Number(r(dQuay).la_don_nap) === 0 && Number(r(dAppCho).la_don_nap) === 0);
+  k('C11 không có đơn mang từ hôm trước khi KHÔNG gửi cho_cu', ds.every((d) => !d.tu_truoc));
+
+  // đơn của ngày trước
+  const cAppCho = await ghiDon({ ngay: HOM_QUA, phone: '0911000005', app: { tien: '' } });
+  const cAppLam = await ghiDon({ ngay: HOM_QUA, phone: '0911000006', app: { tien: 'dang_lam' } });
+  const cAppXong = await ghiDon({ ngay: HOM_QUA, phone: '0911000007', app: { tien: 'xong' } });
+  const cAppHuy = await ghiDon({ ngay: HOM_QUA, status: 'cancelled', phone: '0911000008', app: { tien: '' } });
+  const cGiaoDi = await ghiDon({ ngay: HOM_QUA, giao: { tt: 'dang_giao', xe: true } });
+  const cGiaoXong = await ghiDon({ ngay: HOM_QUA, giao: { tt: 'xong', xe: true } });
+  const cGiaoLoi = await ghiDon({ ngay: HOM_QUA, giao: { tt: 'giao_loi', xe: true } });
+  const cGiaoDong = await ghiDon({ ngay: HOM_QUA, giao: { tt: 'da_dong' } });
+  const cAppGiaoXong = await ghiDon({ ngay: HOM_QUA, phone: '0911000009', app: { tien: 'dang_lam' }, giao: { tt: 'xong', xe: true } });   // tien_trinh_quay dừng ở dang_lam mãi — thẻ đã Đã giao
+  const cQuay = await ghiDon({ ngay: HOM_QUA });
+  const hn = await lay('date=' + HOM_NAY + '&limit=500&cho_cu=1');
+  const co = (o) => hn.some((d) => d.id === o.oid);
+  k('C12 cho_cu=1: đơn App CHƯA XONG của hôm qua (chờ quầy · đang làm) hiện ở "Hôm nay", đánh tu_truoc', co(cAppCho) && co(cAppLam) && hn.find((d) => d.id === cAppCho.oid)?.tu_truoc === true && hn.find((d) => d.id === cAppCho.oid)?.nguon === 'app');
+  k('C13 cho_cu=1: đơn giao chưa xong (đang giao) và giao LỖI chưa đóng thẻ vẫn hiện', co(cGiaoDi) && co(cGiaoLoi));
+  k('C14 cho_cu=1: KHÔNG hiện đơn đã xong / đã huỷ / thẻ giao đã Đã giao hay đã đóng / đơn quầy thường của hôm qua', !co(cAppXong) && !co(cAppHuy) && !co(cGiaoXong) && !co(cGiaoDong) && !co(cQuay));
+  k('C15 đơn App GIAO đã giao xong nhưng tien_trinh_quay còn "dang_lam" → KHÔNG tính là chờ (bước lấy từ thẻ giao)', !co(cAppGiaoXong));
+  k('C16 đơn mang từ hôm trước mang đủ nguồn + giao (thẻ giao hôm qua có tai_xe)', hn.find((d) => d.id === cGiaoDi.oid)?.giao?.buoc === 'dang_giao' && !!hn.find((d) => d.id === cGiaoDi.oid)?.giao?.tai_xe);
+  k('C17 đơn của hôm nay vẫn đủ và không trùng khi gửi cho_cu=1', hn.filter((d) => !d.tu_truoc).length === ds.length && new Set(hn.map((d) => d.id)).size === hn.length, `${hn.length} / ${ds.length}`);
+  const hq = await lay('date=' + HOM_QUA + '&limit=500&cho_cu=1');
+  k('C18 xem NGÀY HÔM QUA với cho_cu=1: không thêm đơn trước hôm qua (chỉ đơn tạo trước ngày đang xem) và đơn của hôm qua không bị đánh dấu', hq.length >= 10 && hq.every((d) => !d.tu_truoc) && hq.some((d) => d.id === cAppXong.oid));
+  const hk = await lay('from=' + HOM_QUA + '&to=' + HOM_NAY + '&limit=500&cho_cu=1');
+  k('C19 khoảng ngày (from/to) cũng nhận cho_cu: không trùng đơn nằm trong khoảng', new Set(hk.map((d) => d.id)).size === hk.length && hk.length === ds.length + 10);
+
+  // không N+1
+  const orders = await lay('date=' + HOM_NAY + '&limit=500');
+  const { ganThongTinDon } = require(path.join(GOC, 'server', 'utils', 'donQuay.js'));
+  soTruyVan = 0; await ganThongTinDon(orders.slice(0, 3).map((o) => ({ id: o.id })));
+  const ba = soTruyVan;
+  soTruyVan = 0; await ganThongTinDon(orders.map((o) => ({ id: o.id })));
+  const nhieu = soTruyVan;
+  k(`C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay ${orders.length} đơn (không N+1)`, ba === 2 && nhieu === 2, `${ba} / ${nhieu}`);
+
+  // nhận đơn qua đúng route cũ
+  const tamKhach = await goi('POST', '/pos/kh/don-app/' + dAppCho.appId + '/dang-lam', {});
+  const saunhan = (await lay('date=' + HOM_NAY + '&limit=500')).find((d) => d.id === dAppCho.oid);
+  k('C21 bấm Nhận (route cũ POST /kh/don-app/:id/dang-lam) → 200, danh sách đọc ra "dang_lam" + người làm', tamKhach.status === 200 && saunhan?.tien_trinh_quay === 'dang_lam' && saunhan?.nguoi_lam === (await db.queryOne('SELECT username FROM pos_users WHERE id = ?', [chu.id])).username, js(saunhan));
+  const lanHai = await goi('POST', '/pos/kh/don-app/' + dAppCho.appId + '/dang-lam', {});
+  k('C22 bấm Nhận lần hai → 409 DA_DOI_TIEN_TRINH như cũ', lanHai.status === 409 && lanHai.j.code === 'DA_DOI_TIEN_TRINH', js(lanHai));
+  const nhanGiao = await goi('POST', '/pos/kh/don-app/' + dAppGiao.appId + '/dang-lam', {});
+  const sauGiao = (await lay('date=' + HOM_NAY + '&limit=500')).find((d) => d.id === dAppGiao.oid);
+  k('C23 đơn App GIAO: Nhận đi nhánh nhận đơn giao → thẻ moi → dang_pha (bước 2 / 6); bấm trùng → 409', nhanGiao.status === 200 && sauGiao?.giao?.buoc === 'dang_pha' && (await goi('POST', '/pos/kh/don-app/' + dAppGiao.appId + '/dang-lam', {})).status === 409, js(sauGiao?.giao));
+
+  // khách A / B không lẫn
+  const ra = await lay('date=' + HOM_NAY + '&limit=500&customer_phone=0911000002');
+  k('C24 lọc theo SĐT khách A: chỉ đơn của A, mang ma_app của A, không lẫn ma_app / app_id của khách B', ra.length === 1 && ra[0].ma_app === 'A' + dAppLam.code && !js(ra).includes('A' + dAppXong.code) && !js(ra).includes('0911000003'));
+  k('C25 đơn App của khách B không mang SĐT / tên của khách A (mỗi dòng chỉ có chính khách của nó)', ds.filter((d) => d.nguon === 'app').every((d) => d.customer_phone === (d.id === dAppCho.oid ? '0911000001' : d.id === dAppLam.oid ? '0911000002' : d.id === dAppXong.oid ? '0911000003' : '0911000004')));
+  const khongToken = await goi('GET', '/pos/orders?date=' + HOM_NAY, undefined, '');
+  k('C26 không đăng nhập → 401 (không có đường tạm mở)', khongToken.status === 401);
+  // K5 — luồng hợp lệ vẫn đủ
+  k('K5a số đơn hôm nay đủ (9 đơn: quầy · nạp · App×3 · App giao · quầy giao · có xe · tìm xe) — bắt đầu đủ, không mất đơn quầy thường', ds.length === 9, String(ds.length));
+  k('K5b xếp theo giờ: máy chủ trả mới nhất trước (đơn có created_at lớn đứng trước)', ds.every((d, i) => i === 0 || String(ds[i - 1].created_at) >= String(d.created_at)));
+
+  logGoc(`\nSỐ CA: ${soCa}`);
+  logGoc(`\n${hong ? '✗' : '✓'} ${dat} đạt · ${hong} hỏng`);
+  sv.close();
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ */ }
+  process.exit(hong ? 1 : 0);
+}
+main().catch((e) => { noiLai(); console.error('BÀI THỬ SẬP:', e); process.exit(2); });
