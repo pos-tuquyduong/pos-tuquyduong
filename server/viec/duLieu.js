@@ -35,6 +35,13 @@ async function luuCaiDat(tx, thay, nguoi, luc) {
 /** Ghi hết hạn các yêu cầu chờ đã quá mốc (để khoá "một thẻ một yêu cầu chờ" nhả ra, và hộp có dòng "hết hạn"). */
 const ghiHetHan = (csdl, luc) => csdl.run("UPDATE pos_yeu_cau SET trang_thai = 'het_han', xu_ly_luc = het_han WHERE trang_thai = 'cho' AND het_han <= ?", [luc]);
 
+/** Trạng thái lệnh trạm của lượt duyệt (cột phụ lenh_tt) → cho (chờ / đang in) · loi (lỗi / bỏ) · da_in | null. */
+const LENH_TT = '(SELECT l.trang_thai FROM pos_lenh_in l WHERE l.id = pos_yeu_cau.lenh_in_id) AS lenh_tt';
+const lenhCua = (tt) => ({ cho: 'cho', dang_in: 'cho', loi: 'loi', da_in: 'da_in', in_tay: 'da_in', bo: 'loi' }[tt] || null);
+/** Thẻ còn lượt in đã duyệt mà máy chưa in (lệnh chờ / đang in) → true. Khoá "một thẻ một lượt in" theo THẺ ở máy chủ, không dựa vào ẩn nút. */
+const conLenhCho = async (csdl, theId) => !!(await csdl.queryOne(`SELECT 1 AS c FROM pos_yeu_cau y JOIN pos_lenh_in l ON l.id = y.lenh_in_id
+  WHERE y.loai = 'in_gift' AND y.doi_tuong_id = ? AND l.trang_thai IN ('cho', 'dang_in') LIMIT 1`, [theId]));
+
 const docYeuCau = (csdl, id, luc) => csdl.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE id = ?`, [luc, id]);
 /** Dòng cho màn: thêm lời lý do + số phút đã chờ. */
 const choMan = (y, luc) => ({ ...y, ly_do: tinh.tenLyDo(y), ly_do_ghi: y.ly_do, ten_loai: tinh.LOAI[y.loai]?.ten || y.loai,
@@ -51,6 +58,7 @@ async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
   if (!t) return loi(404, 'GIFT_KHONG_CO', 'Không có thẻ gift card này');
   if (t.trang_thai !== 'chua_nhap') return loi(409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in mã chưa nhập, chưa huỷ, còn hạn');
   if (Number(t.in_lan_dau) === 1) return loi(409, 'TU_IN_DUOC', 'Thẻ do bạn bán, chưa in lần nào — bấm "In phiếu" như cũ, không cần xin');
+  if (await conLenhCho(tx, theId)) return loi(409, 'DANG_CHO_IN', 'Phiếu của thẻ này đã được duyệt và đang chờ máy in ở quầy — bật trạm in, không cần xin lại');
   await ghiHetHan(tx, luc);
   const phut = (await docCaiDat(tx)).in_gift.het_han_phut;
   const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han)
@@ -122,9 +130,9 @@ async function ghiInThang(tx, the, nguoi, luc) {
 
 /** Phiếu kho chờ duyệt (đọc qua kho/duLieu) + cờ `duoc_duyet` của người xem — cùng luật nút Duyệt của Kho: không phải người tạo, DH vượt hạn mức
  *  chỉ chủ quán, và Cài đặt việc của loại phiếu kho. */
-async function phieuKhoCho(csdl, { nguoi, vaiTro, cd }) {
+async function phieuKhoCho(csdl, { nguoi, vaiTro, cd, luc }) {
   const duoc = tinh.duocDuyet(vaiTro, cd);
-  return (await kho.dsChoDuyet(csdl)).map((p) => ({ ...p, duoc_duyet: duoc && p.nguoi_tao !== nguoi && (vaiTro === 'owner' || !p.can_chu_quan) }));
+  return (await kho.dsChoDuyet(csdl)).map((p) => ({ ...p, cho_phut: tinh.choPhut(p.tao_luc, luc), duoc_duyet: duoc && p.nguoi_tao !== nguoi && (vaiTro === 'owner' || !p.can_chu_quan) }));
 }
 
 /** Hộp Cần duyệt (chủ / quản lý): yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay. */
@@ -138,9 +146,10 @@ async function hop(csdl, { nguoi, vaiTro, luc }) {
     the.push({ ...choMan(y, luc), the_trang_thai: t?.trang_thai || null, the_lan_in: Number(t?.lan_in || 0),
       duoc_duyet: y.nguoi_xin !== nguoi && tinh.duocDuyet(vaiTro, cd[y.loai]) });
   }
-  const xong = await csdl.query(`SELECT ${COT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang' AND xu_ly_luc >= ?
+  const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang' AND xu_ly_luc >= ?
     ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, luc.slice(0, 10) + 'T00:00:00']);
-  return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho }), da_xu_ly: xong.map((y) => choMan(y, luc)) };
+  return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc }),
+    da_xu_ly: xong.map(({ lenh_tt: tt, ...y }) => ({ ...choMan(y, luc), lenh: lenhCua(tt) })) };   // lệnh gift lỗi: Trạm in không liệt kê (tờ mang mã) → người duyệt thấy ở đây
 }
 
 /**
@@ -155,7 +164,7 @@ async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
   const cho = tinh.duocDuyet(vaiTro, cd.in_gift)
     ? (await csdl.query("SELECT id FROM pos_yeu_cau WHERE loai = 'in_gift' AND trang_thai = 'cho' AND het_han > ? AND nguoi_xin <> ? ORDER BY id", [luc, nguoi])).map((r) => Number(r.id))
     : [];
-  const phieu = (await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho })).filter((p) => p.duoc_duyet).map((p) => Number(p.id));
+  const phieu = (await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc })).filter((p) => p.duoc_duyet).map((p) => Number(p.id));
   const deBiet = vaiTro === 'owner' && cd.in_gift.de_biet === 1
     ? await csdl.query(`SELECT id, ma_cuoi, nguoi_xu_ly, xu_ly_luc, lan_in FROM pos_yeu_cau WHERE loai = 'in_gift' AND trang_thai = 'duyet' AND ly_do_ma <> 'chu_in_thang'
       AND nguoi_xu_ly <> ? AND xu_ly_luc >= ? ORDER BY id`, [nguoi, luc.slice(0, 10) + 'T00:00:00'])
@@ -172,14 +181,15 @@ async function soIn(csdl, { theId, sdt, tu, den, luc }) {
 /** Cho khối gift card của hồ sơ khách / đơn: mỗi thẻ → { so_in: [...], yeu_cau: { id, trang_thai, lenh } | null } (yêu cầu gần nhất còn đáng hiện). */
 async function choThe(csdl, ids, luc) {
   if (!ids.length) return new Map();
-  const ds = await csdl.query(`SELECT ${COT}, (SELECT l.trang_thai FROM pos_lenh_in l WHERE l.id = pos_yeu_cau.lenh_in_id) AS lenh_tt
+  const ds = await csdl.query(`SELECT ${COT}, ${LENH_TT}
     FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`, [luc, ...ids]);
   const kq = new Map(ids.map((id) => [Number(id), { so_in: [], yeu_cau: null }]));
   for (const y of ds) {
     const m = kq.get(Number(y.doi_tuong_id));
     m.so_in.push(choMan(y, luc));
-    const lenh = { cho: 'cho', dang_in: 'cho', loi: 'loi', da_in: 'da_in', in_tay: 'da_in', bo: 'loi' }[y.lenh_tt] || null;
-    if (y.trang_thai === 'cho' || (y.trang_thai === 'duyet' && y.ly_do_ma !== 'chu_in_thang')) m.yeu_cau = { id: Number(y.id), trang_thai: y.trang_thai, lenh };
+    // dòng MỚI NHẤT quyết định (thứ tự id): chủ quán in thẳng / từ chối / hết hạn sau một lệnh lỗi → thôi báo trạng thái cũ
+    m.yeu_cau = y.trang_thai === 'cho' || (y.trang_thai === 'duyet' && y.ly_do_ma !== 'chu_in_thang')
+      ? { id: Number(y.id), trang_thai: y.trang_thai, lenh: lenhCua(y.lenh_tt) } : null;
   }
   return kq;
 }
