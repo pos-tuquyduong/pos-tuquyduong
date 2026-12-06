@@ -6,6 +6,7 @@
  * Còn ô chưa lưu: đổi tab hỏi (datChuaLuu — Kho/index.jsx), đóng trình duyệt hỏi (beforeunload), bấm thoát bảng hỏi (HopHoi).
  * KHO-SUA-LOAT-2: "Đang có" là ô gõ (đơn vị HIỆN) khi máy chủ cho chỉnh tay (kiem.duoc_chinh_tay) — số đầu = số máy chủ dùng (mayGhi, gồm phiếu chờ);
  * ô đổi đi CÙNG yêu cầu PUT (chinh_ton + mốc + ma_gui — thanLuu), máy chủ ghi một giao dịch. Ô "Chọn tất cả" (dòng đang hiện) · nút "Tên" ▲▼ (bamTen).
+ * KHO-DON-VI-2: "Báo sắp hết dưới" và "Đang có" là ô lượng chung (OSoLuong — gõ "10kg", "1,5", rời ô hiện "10.000 g"); ô lỗi → khoá "Xem lại & lưu".
  */
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../utils/api';
@@ -14,6 +15,8 @@ import { datChuaLuu } from '../../components/thayDoiKho.js';
 import { so, soGon, apPhanTram, daDoiChu, maGuiMoi, mayGhi, daDoiTon, thanLuu, trangThaiChon, chonTatCa, dongSo, dvMacDinh } from './chung';
 import HopLyDo from './HopLyDo';
 import HopHoi from './HopHoi';
+import OSoLuong from '../../components/OSoLuong';
+import { docSoLuong, oHien, ghiChuSo } from '../../utils/soLuong.js';
 
 const CHU_Y_LUU = 'sua-loat';
 const soHoacNull = (x) => (x === '' || x == null ? null : Number(x));
@@ -23,12 +26,14 @@ const COT = [
   { k: 'nha_cung_cap_id', nhan: 'Nhà cung cấp', loai: 'ncc' },
   { k: 'gia_nhap', nhan: 'Giá hiện hành', loai: 'so', dv: (n) => `đ/${n.don_vi_luu}` },
   { k: 'han_ngay', nhan: 'Hạn dùng (ngày)', loai: 'so', buoc: '1' },   // số ngày nguyên 1…3650 (máy chủ: tinh.soNgayNguyen)
-  { k: 'ton_toi_thieu', nhan: 'Báo sắp hết dưới', loai: 'so', dv: (n) => n.don_vi_hien || n.don_vi_luu, he: true },
+  { k: 'ton_toi_thieu', nhan: 'Báo sắp hết dưới', loai: 'luong' },   // KHO-DON-VI-2: lưu theo đơn vị lưu, ô theo đơn vị HIỆN
   { k: 'dang_dung', nhan: 'Đang dùng', loai: 'dung' },
 ];
-const heSo = (n, c) => (c.he ? Number(n.he_so_doi) || 1 : 1);
-const oCua = (n, c) => (n[c.k] == null ? '' : c.loai === 'so' ? soGon(Number(n[c.k]) / heSo(n, c)) : String(c.loai === 'dung' ? Number(n[c.k]) ? 1 : 0 : n[c.k]));
-const guiCua = (n, c, o) => (c.loai === 'dung' ? Number(o) : c.loai === 'so' ? (o === '' ? null : Number(soGon(Number(o) * heSo(n, c)))) : soHoacNull(o));
+const heSo = (n) => Number(n.he_so_doi) || 1;
+const oCua = (n, c) => (n[c.k] == null ? '' : c.loai === 'luong' ? oHien(Number(n[c.k]) / heSo(n), n) : c.loai === 'so' ? soGon(n[c.k])
+  : String(c.loai === 'dung' ? Number(n[c.k]) ? 1 : 0 : n[c.k]));
+const guiCua = (n, c, o) => (c.loai === 'dung' ? Number(o) : c.loai === 'luong' ? docSoLuong(o, n).so_luu : c.loai === 'so' ? (o === '' ? null : Number(soGon(o))) : soHoacNull(o));
+const loiLuong = (n, c, o) => c?.loai === 'luong' && !!docSoLuong(o, n).loi;
 const TAI_LAI = ['DA_CO_NGUOI_SUA', 'KHO_TON_DOI', 'KHO_DA_KIEM', 'KHO_MOC_SAI'];   // lỗi "số vừa đổi" → nút tải lại, giữ ô đang gõ
 const thoCua = (n, k) => (k === 'dang_dung' ? (Number(n[k]) ? 1 : 0) : n[k] == null ? null : k === 'ten' ? n[k] : Number(n[k]));
 
@@ -54,6 +59,7 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
     if (!n) return [];
     return Object.keys(x).flatMap((k) => {
       const c = COT.find((y) => y.k === k);
+      if (loiLuong(n, c, x[k])) return [];   // ô lỗi không vào danh sách — đếm ở soLoi, khoá nút
       const moi = k === 'ten' ? x.ten.trim() : guiCua(n, c, x[k]);
       const cu = thoCua(n, k);
       if (k === 'ten' ? !moi || !daDoiChu(x.ten, cu) : (moi == null ? cu == null : cu != null && Math.abs(moi - cu) < 1e-9)) return [];
@@ -63,11 +69,14 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
   const duocTon = !!kiem.duoc_chinh_tay;
   const dvCua = (n) => n.don_vi_hien || n.don_vi_luu;
   const mayCua = (n) => mayGhi(kiem, { id: n.id, he_so_doi: n.he_so_doi, ton_hien: ton.get(n.id)?.ton_hien });
-  const oTon = (n) => tonGo[n.id] ?? soGon(mayCua(n).so);
+  const oTon = (n) => tonGo[n.id] ?? oHien(mayCua(n).so, n);
   const doiTon = duocTon ? Object.entries(tonGo).flatMap(([id, go]) => {
     const n = theoId.get(Number(id));
-    return n && daDoiTon(go, mayCua(n).so) ? [{ n, go, may: mayCua(n).so }] : [];
+    const k = n && docSoLuong(go, n);
+    return n && !k.loi && daDoiTon(go, mayCua(n).so, n) ? [{ n, go, moi: k.so_hien, may: mayCua(n).so }] : [];
   }) : [];
+  const soLoi = Object.entries(sua).reduce((t, [id, x]) => t + Object.keys(x).filter((k) => loiLuong(theoId.get(Number(id)), COT.find((y) => y.k === k), x[k])).length, 0)
+    + (duocTon ? Object.entries(tonGo).filter(([id, go]) => theoId.get(Number(id)) && docSoLuong(go, theoId.get(Number(id))).loi).length : 0);
   const soO = doi.length + doiTon.length;
   const soNL = new Set([...doi, ...doiTon].map((d) => d.n.id)).size;
   const daDoi = (n, k) => doi.some((d) => d.n.id === n.id && d.k === k);
@@ -100,12 +109,12 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
   const thoatBang = () => (coDoi ? setHoi({ tieuDe: 'Chưa lưu thay đổi', loi: `Còn ${soO} ô chưa lưu. Thoát bảng thì các thay đổi sẽ mất.`, dongY: 'Bỏ thay đổi, thoát',
     onDongY: () => { datChuaLuu(CHU_Y_LUU, false); thoat(); } }) : thoat());
   const chu = (n, k, v) => (k === 'ten' ? v : k === 'nhom_id' ? tenNhom(v) : k === 'nha_cung_cap_id' ? tenNcc(v) : k === 'dang_dung' ? (v ? 'Đang dùng' : 'Ngừng dùng')
-    : v == null ? '(trống)' : k === 'ton_toi_thieu' ? `${so(v / (Number(n.he_so_doi) || 1))} ${n.don_vi_hien || n.don_vi_luu}` : k === 'gia_nhap' ? `${so(v)} đ/${n.don_vi_luu}` : `${so(v)} ngày`);
+    : v == null ? '(trống)' : k === 'ton_toi_thieu' ? oHien(v / heSo(n), n) : k === 'gia_nhap' ? `${so(v)} đ/${n.don_vi_luu}` : `${so(v)} ngày`);
   const nhan = (k) => (k === 'ten' ? 'Tên' : COT.find((c) => c.k === k).nhan);
   const luu = async (lyDo) => {
     const theo = new Map();
     for (const d of doi) theo.set(d.n.id, { ...theo.get(d.n.id), id: d.n.id, [d.k]: { cu: d.cu, moi: d.moi } });
-    const chinhTon = doiTon.map((d) => { const t = ton.get(d.n.id) || d.n; return { nguyen_lieu_id: d.n.id, ...dongSo(t, d.go, dvMacDinh(t.don_vi_chon), 'thuc') }; });
+    const chinhTon = doiTon.map((d) => { const t = ton.get(d.n.id) || d.n; return { nguyen_lieu_id: d.n.id, ...dongSo({ ...d.n, ...t }, d.go, dvMacDinh(t.don_vi_chon), 'thuc') }; });
     setDang(true);
     try {
       const r = await api.put('/kho/nguyen-lieu', thanLuu([...theo.values()], chinhTon, lyDo, kiem, maGui));
@@ -132,8 +141,10 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
         <span>%</span>
         <button className="btn btn-outline" disabled={!chon.size || !Number.isFinite(Number(String(pt).replace(',', '.'))) || String(pt).trim() === ''} onClick={ap}>Áp</button>
         <button className="btn btn-outline" disabled={!Object.keys(sua).length && !Object.keys(tonGo).length && !chon.size} onClick={boHet}>Bỏ hết</button>
-        <button className="btn btn-primary" disabled={!coDoi} onClick={() => setXem(true)}>Xem lại &amp; lưu</button>
+        <button className="btn btn-primary" disabled={!coDoi || soLoi > 0} onClick={() => setXem(true)}>Xem lại &amp; lưu</button>
+        {soLoi > 0 && <span className="kho-loi">Còn {soLoi} ô gõ chưa đúng — sửa chữ đỏ trước khi lưu</span>}
       </div>
+      <p className="kho-ghi-chu-so">{ghiChuSo(false)}</p>
       {loiDong && <div className="kho-loi" role="alert">{loiDong.error}{loiDong.taiLai && <> · <button type="button" className="btn btn-sm btn-outline"
         onClick={() => { setLoiDong(null); taiLai(); }}>Tải lại để thấy số mới</button> <span className="kho-nho">(ô đang sửa vẫn giữ)</span></>}</div>}
       <div className="kho-bang-sua-khung">
@@ -158,6 +169,8 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
                 </span></td>
                 {COT.map((c) => (
                   <td key={c.k}>
+                    {c.loai === 'luong' && <OSoLuong className={`input kho-o-go ${daDoi(n, c.k) ? 'doi' : ''}`} aria-label={`${c.nhan} ${n.ten}`} nl={n}
+                      value={o(n, c)} onChange={(v) => datO(n, c.k, v)} />}
                     {c.loai === 'so' && <span className="kho-o-dv"><input className={`input kho-o-go ${daDoi(n, c.k) ? 'doi' : ''}`} type="number" min="0" step={c.buoc || 'any'}
                       inputMode="decimal" aria-label={`${c.nhan} ${n.ten}`} value={o(n, c)} onChange={(e) => datO(n, c.k, e.target.value)} />
                       {c.dv && <span className="kho-nho">{c.dv(n)}</span>}</span>}
@@ -170,8 +183,8 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
                       onChange={(e) => datO(n, c.k, e.target.value)}><option value="1">Có</option><option value="0">Ngừng</option></select>}
                   </td>
                 ))}
-                {duocTon ? <td><span className="kho-o-dv"><input className={`input kho-o-go ${daDoiTon(tonGo[n.id], mayCua(n).so) ? 'doi' : ''}`} type="number" min="0" step="any"
-                  inputMode="decimal" aria-label={`Đang có ${n.ten}`} value={oTon(n)} onChange={(e) => datTon(n, e.target.value)} /><span className="kho-nho">{dvCua(n)}</span></span>
+                {duocTon ? <td><OSoLuong className={`input kho-o-go ${daDoiTon(tonGo[n.id], mayCua(n).so, n) ? 'doi' : ''}`} aria-label={`Đang có ${n.ten}`} nl={n}
+                  value={oTon(n)} onChange={(v) => datTon(n, v)} />
                   {mayCua(n).cho ? <div className="kho-nho">gồm phiếu chờ {mayCua(n).cho > 0 ? '+' : '−'}{so(Math.abs(mayCua(n).cho))}</div> : null}</td>
                   : <td className="kho-mo">{so(ton.get(n.id)?.ton_hien)} {dvCua(n)}</td>}
               </tr>
@@ -180,7 +193,7 @@ export default function SuaLoat({ dl, ds, ton, kiem = {}, tenChieu = null, bamTe
         </table>
       </div>
       {xem && <HopLyDo dong={[...doi.map((d) => ({ ten: d.n.ten, nhan: nhan(d.k), cu: chu(d.n, d.k, d.cu), moi: chu(d.n, d.k, d.moi) })),
-        ...doiTon.map((d) => ({ ten: d.n.ten, nhan: 'Đang có', cu: `${so(d.may)} ${dvCua(d.n)}`, moi: `${so(Number(d.go))} ${dvCua(d.n)}` }))]} dang={dang}
+        ...doiTon.map((d) => ({ ten: d.n.ten, nhan: 'Đang có', cu: oHien(d.may, d.n), moi: oHien(d.moi, d.n) }))]} dang={dang}
         onLuu={luu} onThoi={() => setXem(false)} />}
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>

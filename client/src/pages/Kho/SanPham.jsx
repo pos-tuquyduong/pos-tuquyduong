@@ -21,7 +21,7 @@ import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
 import XoaMon from './XoaMon';   // XOA-MON-1
-import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
@@ -201,6 +201,8 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = 
   };
   const luu = async (xacNhan = false) => {
     if (dang) return;
+    // KHO-DON-VI-2 B2: dòng công thức gõ sai (chữ đỏ) → không lưu (dongGui sẽ bỏ dòng đó — mất nguyên liệu khỏi công thức)
+    if (chuQuan && coLoiCongThuc(f.dong, nlTheo)) { baoLoiTu('lưu món', new Error('Còn dòng công thức gõ chưa đúng (chữ đỏ) — sửa rồi lưu')); return; }
     setDang(true);
     try {
       const b = { ...than(), ...(xacNhan && { xac_nhan_go: true }) };

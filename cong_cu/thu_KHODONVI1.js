@@ -355,7 +355,10 @@ async function main() {
   const hh2 = (() => {
     try {
       // eslint-disable-next-line no-new-func
-      return new Function(`const so = ${lay('so')}; const veLuu = ${lay('veLuu')}; const luuTheo = ${lay('luuTheo')}; const luuCua = ${lay('luuCua')};
+      // KHO-DON-VI-2: luuCua / dongSo đọc chữ gõ qua docSoLuong (client/src/utils/soLuong.js) — nạp nguyên văn hàm thuần đó + docO
+      const soLuong = doc(path.join(CLIENT, 'utils', 'soLuong.js')).replace(/^export /gm, '');
+      const docO = (chung.match(/^const docO = (.*);$/m) || [])[1];
+      return new Function(`${soLuong}\n const docO = ${docO}; const so = ${lay('so')}; const veLuu = ${lay('veLuu')}; const luuTheo = ${lay('luuTheo')}; const luuCua = ${lay('luuCua')};
         const dongSo = ${lay('dongSo')}; const soSanh = ${lay('soSanh')}; const doiGan = ${lay('doiGan')}; const dvMacDinh = ${lay('dvMacDinh')};
         return { luuTheo, luuCua, dongSo, soSanh, doiGan, dvMacDinh };`)();
     } catch (e) { return { loi: e.message }; }
@@ -369,8 +372,9 @@ async function main() {
     && g2(() => hh2.doiGan(DS, 1.5, 'kg')) === ' = 1.500 g' && g2(() => hh2.doiGan([{ don_vi: 'quả', so_luu: 1 }], 4, 'quả')) === ''
     && g2(() => hh2.doiGan([{ don_vi: 'kg', so_luu: 1 }, { don_vi: 'gói', so_luu: 0.5, goi: true }], 2, 'kg')) === '',
   js([g2(() => hh2.doiGan(DS, 1, 'g')), g2(() => hh2.doiGan(DS, 1.5, 'kg'))]));
-  k('T13d luuTheo / dongSo: 3 gói → 1.5; nguyên liệu có ô chọn gửi { so, don_vi }; không có (máy chủ cũ / thành phẩm) gửi số cũ veLuu',
-    g2(() => hh2.luuTheo(DS, '3', 'gói')) === 1.5 && js(g2(() => hh2.dongSo({ don_vi_chon: DS, he_so_doi: 0.001 }, '3', 'gói', 'thuc'))) === '{"so":"3","don_vi":"gói"}'
+  k('T13d luuTheo / dongSo: 3 gói → 1.5; nguyên liệu có ô chọn gửi { so (SỐ đã đọc — KHO-DON-VI-2: "1,5" → 1.5), don_vi }; không có (máy chủ cũ / thành phẩm) gửi số cũ veLuu',
+    g2(() => hh2.luuTheo(DS, '3', 'gói')) === 1.5 && js(g2(() => hh2.dongSo({ don_vi_chon: DS, he_so_doi: 0.001 }, '3', 'gói', 'thuc'))) === '{"so":3,"don_vi":"gói"}'
+    && js(g2(() => hh2.dongSo({ don_vi_chon: DS, he_so_doi: 0.001 }, '1,5', 'gói', 'thuc'))) === '{"so":1.5,"don_vi":"gói"}'
     && js(g2(() => hh2.dongSo({ he_so_doi: 0.001 }, '500', 'g', 'luong'))) === '{"luong":0.5}' && g2(() => hh2.luuCua({ he_so_doi: 0.001 }, '500', 'g')) === 0.5
     && g2(() => hh2.dvMacDinh(DS)) === 'g' && g2(() => hh2.dvMacDinh(undefined)) === '',
   js([g2(() => hh2.luuTheo(DS, '3', 'gói')), g2(() => hh2.dongSo({ don_vi_chon: DS, he_so_doi: 0.001 }, '3', 'gói', 'thuc')), hh2.loi]));

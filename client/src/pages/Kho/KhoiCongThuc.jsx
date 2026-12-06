@@ -12,16 +12,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { boDau, hienLuong, choTaoNL } from './chung';
+import { boDau, hienLuong, choTaoNL, docDong, coLoiCongThuc } from './chung';
+import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2 B3: "0,5" = 0,5 g; "1kg" = 1.000 g
+import { ghiChuSo } from '../../utils/soLuong.js';
 
 const CHO_TINH_MS = 400;   // ngừng gõ bấy lâu mới hỏi máy chủ
 const SO_GOI_Y = 8;
 const CHIP_TAO = ['g', 'ml', 'cái'];
 
-/** Dòng đang sửa → dòng gửi máy chủ (lượng theo đơn vị LƯU). Dùng cho cả Lưu và Tính. */
-export const dongGui = (dong, nlTheo) => dong.filter((d) => d.id && Number(d.so) > 0).map((d) => (d.loai === 'nl'
-  ? { nguyen_lieu_id: Number(d.id), luong: Number(d.so) * (nlTheo.get(Number(d.id))?.he_so_doi || 1) }
-  : { thanh_phan_id: Number(d.id), luong: Number(d.so) }));
+/** Dòng đang sửa → dòng gửi máy chủ (lượng theo đơn vị LƯU). Dùng cho cả Lưu và Tính. Dòng gõ sai → coLoiCongThuc (màn món chặn Lưu). */
+export const dongGui = (dong, nlTheo) => dong.flatMap((d) => { const luong = d.id ? docDong(d, nlTheo).so_luu : null;
+  return luong > 0 ? [d.loai === 'nl' ? { nguyen_lieu_id: Number(d.id), luong } : { thanh_phan_id: Number(d.id), luong }] : []; });
+export { coLoiCongThuc };   // định nghĩa ở chung.js (ghép KHO-TOPPING-HIEN-1: SanPham lấy từ chung — bài thử giả KhoiCongThuc không cần biết)
 
 export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, monDaXoa = [], spId, banTheo, chiTiet = true, taiNL }) {
   const nlTheo = useMemo(() => new Map(nl.map((n) => [n.id, n])), [nl]);
@@ -80,13 +82,14 @@ export default function KhoiCongThuc({ f, doi, chuQuan, nl, dsMon, monDaXoa = []
         return (
           <div key={`${d.loai}:${d.id}`} className="kho-dong">
             <span style={{ flex: 1, minWidth: 0 }}>{d.loai === 'nl' ? n?.ten : n?.name ?? (daXoaTheo.has(Number(d.id)) ? `${daXoaTheo.get(Number(d.id))} (đã xoá)` : '')}</span>
-            <input className="input kho-o-so" type="number" min="0" step="any" inputMode="decimal" disabled={!chuQuan} value={d.so} onChange={(e) => doiDong(i, { so: e.target.value })} />
+            <OSoLuong className="input kho-o-so" aria-label={`Lượng ${d.loai === 'nl' ? n?.ten : n?.name}`} disabled={!chuQuan} nl={d.loai === 'nl' ? n || {} : {}} xemTruoc={d.loai === 'nl'}
+              value={d.so} onChange={(v) => doiDong(i, { so: v })} />
             <span className="kho-nho" style={{ minWidth: '2.5rem' }}>{d.loai === 'nl' ? (n?.don_vi_hien || n?.don_vi_luu || '') : (n?.unit || 'phần')}</span>
             <button type="button" className="btn btn-sm btn-outline" aria-label="Bỏ dòng" disabled={!chuQuan} onClick={() => doi({ dong: f.dong.filter((_, j) => j !== i) })}><X className="ic" size="1em" /></button>
           </div>
         );
       })}
-      {!f.dong.length && <p className="kho-nho">Chưa có nguyên liệu.</p>}
+      {!f.dong.length ? <p className="kho-nho">Chưa có nguyên liệu.</p> : <p className="kho-ghi-chu-so">{ghiChuSo(false)}</p>}
       {chuQuan && (tim == null
         ? <button type="button" className="btn btn-sm btn-outline" onClick={() => setTim('')}>+ Thêm nguyên liệu — gõ tên</button>
         : (

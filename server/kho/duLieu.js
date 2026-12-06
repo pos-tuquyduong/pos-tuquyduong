@@ -23,12 +23,12 @@ async function docNguyenLieu(csdl, anGia) {
   };
 }
 
-/** Thân yêu cầu → các cột nguyên liệu. Thiếu tên → null (đường trả 400). */
+/** Thân yêu cầu → các cột nguyên liệu. Thiếu tên → null (đường trả 400). Ba cột đơn vị do ghiNguyenLieu.tao đặt (thẻ: donViTuChip; thân cũ: lưu gửi lên + tinh.hienChuan — KHO-DON-VI-2 A3). */
 function cotNguyenLieu(d) {
   const ten = gonTen(d.ten);
   if (!ten) return null;
   const heSo = soHoacNull(d.he_so_doi);
-  return [ten, chuanHoaTen(ten), soHoacNull(d.nhom_id), soHoacNull(d.nha_cung_cap_id), String(d.don_vi_luu || 'kg').trim(),
+  return [ten, chuanHoaTen(ten), soHoacNull(d.nhom_id), soHoacNull(d.nha_cung_cap_id), String(d.don_vi_luu).trim(),
     d.don_vi_hien ? String(d.don_vi_hien).trim() : null, heSo > 0 ? heSo : 1, soHoacNull(d.gia_nhap), soHoacNull(d.ton_toi_thieu),
     soHoacNull(d.han_ngay), d.ghi_chu || null, d.dang_dung === 0 || d.dang_dung === '0' || d.dang_dung === false ? 0 : 1];
 }

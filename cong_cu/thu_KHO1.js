@@ -160,9 +160,11 @@ async function main() {
   const soCanCo = tepNNN.filter((f) => !coTruoc(f)).map((f) => Number(f.slice(0, 3)));
   const tepTruoc = tepNNN.filter(coTruoc);
   const soBuoc = soCanCo.length;
+  // DON-DEP-1 A1: trùng số / tên sai mẫu do hàm của BUOC-KHOA-1 kiểm (tập `tepNNN` ở trên chỉ để LẤY danh sách bước cần có).
+  const loiSoBuoc = tepNNN.length ? nap('nang_cap/chay.js').kiemSoBuoc(fs.readdirSync(path.join(MAY_CHU, 'nang_cap'))) : [];
   const tapSo = (ds) => JSON.stringify(ds.map((r) => Number(r.so)).sort((a, b) => a - b));
-  k('B1 khởi động lần 1: pos_nang_cap đủ mọi bước không HOÃN được, bước 1 là 001_kho', soBuoc >= 1 && nc1.length === soBuoc
-    && tapSo(nc1) === JSON.stringify(soCanCo) && Number(nc1[0].so) === 1 && nc1[0].ten === '001_kho', JSON.stringify(nc1));
+  k('B1 khởi động lần 1: pos_nang_cap đủ mọi bước không HOÃN được, bước 1 là 001_kho; không trùng số / sai mẫu', soBuoc >= 1 && !loiSoBuoc.length && nc1.length === soBuoc
+    && tapSo(nc1) === JSON.stringify(soCanCo) && Number(nc1[0].so) === 1 && nc1[0].ten === '001_kho', loiSoBuoc.join(' · ') || JSON.stringify(nc1));
   // Danh sách miễn HOÃN CỐ ĐỊNH, có tên — bước mới lỡ thêm `truoc` thì ĐỎ ở đây (không tự được miễn).
   k('B1c bước có truoc ĐÚNG [020_chep_khach_sx.js] và nó KHÔNG có dòng pos_nang_cap khi SX không cấu hình',
     JSON.stringify(tepTruoc) === JSON.stringify(['020_chep_khach_sx.js']) && !nc1.some((r) => tepTruoc.some((f) => Number(f.slice(0, 3)) === Number(r.so))),

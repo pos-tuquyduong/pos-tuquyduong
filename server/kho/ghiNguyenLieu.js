@@ -1,7 +1,8 @@
 /**
  * KHO-THE-1 — đường GHI của thẻ nguyên liệu (theNguyenLieu.js chỉ đọc). Hàm chạy trong giao dịch, trả dữ liệu hoặc { loi: [http, thân] }.
  * - tao (A1): nguyên liệu + (nếu có số "đang có sẵn") MỘT phiếu nhận qua CÙNG nhapHang.taoPhieuNhan + viec.sauTaoPhieu (cùng log, cùng phiếu in) — một
- *   giao dịch: phiếu lỗi thì không có nguyên liệu. Bấm Lưu hai lần (cùng ma_gui) → trả nguyên liệu + phiếu đã có. Thân cũ (don_vi_luu…) ghi như hôm nay.
+ *   giao dịch: phiếu lỗi thì không có nguyên liệu. Bấm Lưu hai lần (cùng ma_gui) → trả nguyên liệu + phiếu đã có. Thân cũ (don_vi_luu…): GIỮ đơn vị
+ *   lưu gửi lên (donViTuChip chỉ để kiểm hợp lệ), cột hiện mặc định = lưu, kg / lít → hiện g / ml theo tinh.hienChuan (KHO-DON-VI-2 A3), các cột khác giữ.
  * KHO-SUA-LOAT-1 — MỘT đường sửa cho nguyên liệu (thẻ, bảng sửa loạt) và nhà cung cấp (màn riêng):
  * - sua: thay_doi = [{ id, <trường>: { cu, moi } }] + lý do (1–LY_DO_TOI_DA ký tự). Kiểm quyền kho_sua_nguyen_lieu (quyenKho.js) → từng dòng: trường lạ 400 ·
  *   "cu" khác giá trị ĐANG CÓ → 409 DA_CO_NGUOI_SUA (chống hai người ghi đè) · kiểm "moi" → ghi CHỈ cột đổi. Lỗi ở dòng nào cũng trả { loi } kèm id →
@@ -38,12 +39,11 @@ const coSo = (x) => x != null && String(x).trim() !== '';
 
 /** A1. b = thân yêu cầu; ai = { nguoi, luc }. */
 async function tao(tx, b, { nguoi, luc }) {
-  let than = b;
-  if (b.don_vi !== undefined) {   // thẻ mới: chip đơn vị → 3 cột (máy tự đặt)
-    const dv = tinh.donViTuChip(b.don_vi);
-    if (!dv) return loi(400, 'DON_VI_SAI', `Chọn đơn vị (g · ml · cái…), tối đa ${tinh.TEN_DON_VI_TOI_DA} ký tự`);
-    than = { ten: b.ten, nhom_id: b.nhom_id, nha_cung_cap_id: b.nha_cung_cap_id, ...dv };
-  }
+  // KHO-DON-VI-2 A3: không còn mặc định kg + hiện trống. Thẻ mới (chip don_vi) qua donViTuChip. Thân cũ (don_vi_luu) GIỮ đơn vị lưu gửi lên — giá / ngưỡng
+  // gửi kèm tính theo nó (soát vòng 1: 'g' mà đổi sang lưu kg thì 500 g ngưỡng thành 500 kg) — chỉ cột HIỆN theo cùng vị từ bước 065 (kg → g, lít → ml).
+  const dv = tinh.donViTuChip(b.don_vi !== undefined ? b.don_vi : b.don_vi_luu);
+  if (!dv) return loi(400, 'DON_VI_SAI', `Chọn đơn vị (g · ml · cái…), tối đa ${tinh.TEN_DON_VI_TOI_DA} ký tự`);
+  const than = b.don_vi !== undefined ? { ten: b.ten, nhom_id: b.nhom_id, nha_cung_cap_id: b.nha_cung_cap_id, ...dv } : { ...b, don_vi_hien: b.don_vi_hien || b.don_vi_luu, ...(tinh.hienChuan(b) || {}) };
   const cot = duLieu.cotNguyenLieu(than);
   if (!cot) return loi(400, 'THIEU_TEN', 'Chưa nhập tên nguyên liệu');
   const nhap = b.nhap && coSo(b.nhap.so) ? b.nhap : null;
