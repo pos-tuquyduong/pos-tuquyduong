@@ -248,3 +248,9 @@ HEAD ĐÃ KIỂM: d94218bf
 - Kết quả: bài 128 đạt · 0 hỏng (SỐ CA giữ 128); `npm test --day-du` PASS 170 · FAIL 0 · CẢNH BÁO 1 (chạy riêng).
 - CHƯA KIỂM: dòng nhắc ở thẻ nguyên liệu (khối "Ghi phát sinh" của `TheNguyenLieu.jsx`) không có ca dựng màn — cùng hàm, cùng điều kiện với ChinhTonTay (có ca);
   chưa thử điện thoại thật.
+- Cổng sau vòng sửa dòng nhắc: `node tu_chay/cong.js chay . e9fc48b^ HEAD viec/KHO-DON-VI-2` trên HEAD 05566433 → ✓ CỔNG CHẠY ĐẠT (cảnh báo A16: gốc in 115 ca ≠ 128 — phần màn
+  SẬP trên gốc, đúng dự kiến).
+- GIT: 05566433 KHO-DON-VI-2: trang thai - vong sua dong nhac 06.12 · f831bf89 KHO-DON-VI-2: dong nhac duoi o so theo co / khong o don vi (mau chu quan duyet 06.12)
+- Bài học vòng này: BỎ 1 — câu nhắc cố định của phiếu không khớp chế độ có ô đơn vị; đã có NGUYÊN TẮC tương ứng ở vòng soát 3 ("câu hướng dẫn phải đúng ở MỌI chế độ của ô"), không thêm.
+
+HEAD ĐÃ KIỂM: 05566433
