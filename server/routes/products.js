@@ -14,7 +14,7 @@ const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
-const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
+const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 
 const router = express.Router();
@@ -94,7 +94,7 @@ router.post('/', authenticate, checkPermission('manage_settings'), async (req, r
   } catch (err) { loiGhi(res, err); }
 });
 
-/** PUT /api/pos/products/:id — sửa tên, nhóm, đơn vị, thứ tự, đang bán, topping, ghi chú. Không có đường xoá cứng (món đã có đơn giữ lịch sử).
+/** PUT /api/pos/products/:id — sửa tên, nhóm, đơn vị, thứ tự, đang bán, topping, ghi chú. Không có đường xoá cứng (món đã có đơn giữ lịch sử) — XOA-MON-1 xoá MỀM ở dưới.
  *  Đổi nhóm làm topping RA / VÀO nhóm Topping khi đang dùng → 409 CAN_XAC_NHAN; gửi lại kèm xac_nhan_go: true (kho/mon.js ghiMon). */
 router.put('/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {
   const b = req.body || {};
@@ -127,6 +127,17 @@ router.post('/:id/chep-nhom', (req, res, next) => (/^\d+$/.test(req.params.id) ?
     res.json({ success: true, so_mon: kq.so_mon });
   } catch (err) { loiGhi(res, err); }
 });
+
+// XOA-MON-1: POST /:id/xoa · /:id/khoi-phuc — xoá MỀM / khôi phục món, cùng quyền với sửa món; luật ở kho/mon.js (xoá nhóm kèm món gọi CÙNG xoaMon).
+const viecMon = (lam) => [(req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {
+  try {
+    const kq = await trongGiaoDich((tx) => lam(tx, Number(req.params.id), { nguoi: req.user.username, luc: getNow() }));
+    if (kq.loi) return traLoi(res, kq.loi);
+    res.json({ success: true });
+  } catch (err) { loiGhi(res, err); }
+}];
+router.post('/:id/xoa', ...viecMon(mon.xoaMon));
+router.post('/:id/khoi-phuc', ...viecMon(mon.khoiPhucMon));
 
 /**
  * PUT /api/pos/products/price
@@ -273,9 +284,8 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
 });
 
 // ── NHOM-MON-1: nhóm món (pos_nhom_mon) — MỘT danh sách cho quầy, App KH, Kho. Mã nhóm = pos_products.category, KHÔNG đổi được; chỉ tên, thứ tự, hai công tắc. ──
-// Nhóm gốc: đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
+// Nhóm gốc (MA_NHOM_GOC, utils/topping.js): đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
 // KHO-MON-1: nhóm CỐ ĐỊNH (MA_NHOM_CO_DINH = Topping) chặt hơn: không xoá / đổi tên / đổi mã / tắt công tắc → 409 NHOM_CO_DINH; chỉ đổi thứ tự + % lệch.
-const MA_NHOM_GOC = ['juice', 'tea'];
 const loiCoDinh = (res) => loiNhom(res, 409, 'NHOM_CO_DINH', 'Nhóm Topping là nhóm cố định — chỉ đổi được thứ tự và % lệch');
 const { soKhongAm } = require('../kho/tinh');   // một hàm với tồn tối thiểu của Kho
 const tenNhom = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].length <= 40 ? v.trim().replace(/\s+/g, ' ') : null);
@@ -347,14 +357,14 @@ router.put('/nhom-thu-tu', authenticate, checkPermission('manage_settings'), asy
   } catch (err) { loiGhi(res, err); }
 });
 
-// KHO-MON-1 C4: sắp thứ tự MÓN trong một nhóm — gửi ĐỦ mọi món của nhóm (cả món ẩn); thiếu / thừa / trùng → 400. Ghi sort_order 1..n (quầy / App
+// KHO-MON-1 C4: sắp thứ tự MÓN trong một nhóm — gửi ĐỦ mọi món CHƯA XOÁ của nhóm (cả món ẩn; XOA-MON-1: màn Kho không còn thấy món đã xoá); thiếu / thừa / trùng → 400. Ghi sort_order 1..n (quầy / App
 // xếp theo sort_order trước — layMenuQuay). Cùng khuôn /nhom-thu-tu.
 router.put('/nhom/:ma/thu-tu-mon', authenticate, checkPermission('manage_settings'), async (req, res) => {
   const id = (req.body || {}).id;
   if (!Array.isArray(id) || id.some((x) => !Number.isInteger(x))) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Danh sách món không hợp lệ');
   try {
     const kq = await trongGiaoDich(async (tx) => {
-      const co = (await tx.query('SELECT id FROM pos_products WHERE category = ?', [req.params.ma])).map((r) => Number(r.id));
+      const co = (await tx.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [req.params.ma])).map((r) => Number(r.id));
       if (new Set(id).size !== id.length || id.length !== co.length || !id.every((x) => co.includes(x))) return { huy: true, sai: true };
       for (let i = 0; i < id.length; i++) await tx.run('UPDATE pos_products SET sort_order = ?, updated_at = ? WHERE id = ?', [i + 1, getNow(), id[i]]);
       return {};
@@ -391,15 +401,28 @@ router.put('/nhom/:ma', authenticate, checkPermission('manage_settings'), async 
   } catch (err) { loiGhi(res, err); }
 });
 
-// Xoá: chỉ nhóm không phải gốc và KHÔNG còn món nào (kể cả món đang ẩn). Điều kiện "không còn món" nằm ngay trong câu xoá — đua với việc gán món vào nhóm.
+// Xoá: chỉ nhóm không phải gốc / cố định. Không `kem_mon`: nhóm còn món CHƯA XOÁ (kể cả món ẩn) → 409. XOA-MON-1 `?kem_mon=1`: CÙNG giao dịch xoá mềm mọi món
+// chưa xoá của nhóm (mon.xoaMon) rồi xoá nhóm. Điều kiện "không còn món chưa xoá" nằm ngay trong câu xoá — món chen vào giữa chừng → huỷ cả giao dịch.
+// Món đã xoá giữ category = mã cũ: nhóm mất thì mã mồ côi = "Chưa xếp nhóm" ở mọi màn (DanhSachMon, layMenuQuay).
 router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const ma = req.params.ma;
     if (!(await nhomTheoMa({ queryOne }, ma))) return loiNhom(res, 404, 'NHOM_KHONG_CO', 'Không thấy nhóm này');
     if (MA_NHOM_CO_DINH.includes(ma)) return loiCoDinh(res);
     if (MA_NHOM_GOC.includes(ma)) return loiNhom(res, 409, 'NHOM_GOC', 'Nhóm gốc không xoá được — chỉ đổi tên hoặc tắt hiện');
-    const r = await run('DELETE FROM pos_nhom_mon WHERE ma = ? AND NOT EXISTS (SELECT 1 FROM pos_products WHERE category = ?)', [ma, ma]);
-    if (!r.changes) return loiNhom(res, 409, 'NHOM_CON_MON', 'Nhóm còn món — chuyển món sang nhóm khác trước');
+    const kq = await trongGiaoDich(async (tx) => {
+      if (req.query.kem_mon === '1') {
+        const ai = { nguoi: req.user.username, luc: getNow() };
+        for (const { id } of await tx.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [ma])) {
+          const x = await mon.xoaMon(tx, Number(id), ai);
+          if (x.loi) return x;
+        }
+      }
+      const r = await tx.run('DELETE FROM pos_nhom_mon WHERE ma = ? AND NOT EXISTS (SELECT 1 FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0)', [ma, ma]);
+      return r.changes ? {} : { huy: true, conMon: true };
+    });
+    if (kq.loi) return traLoi(res, kq.loi);
+    if (kq.conMon) return loiNhom(res, 409, 'NHOM_CON_MON', 'Nhóm còn món — chuyển món sang nhóm khác, hoặc xoá nhóm kèm món');
     res.json({ success: true });
   } catch (err) { loiGhi(res, err); }
 });

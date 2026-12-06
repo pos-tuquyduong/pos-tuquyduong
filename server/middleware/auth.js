@@ -7,7 +7,7 @@
 
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { query } = require('../database');
+const { query, traLoiKho } = require('../database');
 
 /**
  * So sánh chuỗi bí mật theo thời gian hằng số (chống dò timing).
@@ -17,6 +17,16 @@ function safeEqual(a, b) {
   const bb = Buffer.from(String(b));
   if (ba.length !== bb.length) return false;
   return crypto.timingSafeEqual(ba, bb);
+}
+
+/**
+ * BAO-MAT-POS-1 — MỘT chỗ trả lỗi 500 không lộ chữ lỗi nội bộ (LUAT §4): lỗi mạng tới kho → 503 KHO_MAT_KET_NOI (KET-NOI-1), còn lại ghi log
+ * + { error, code: 'LOI_MAY_CHU' }. Dùng ở middleware này và các route nhân viên / sao lưu.
+ */
+function loiMayChu(res, err, viec = 'xử lý') {
+  if (traLoiKho(res, err)) return undefined;
+  console.error(`Lỗi ${viec}:`, err);
+  return res.status(500).json({ error: 'Lỗi máy chủ — thử lại sau', code: 'LOI_MAY_CHU' });
 }
 
 /**
@@ -37,12 +47,10 @@ async function authenticate(req, res, next) {
     
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
-    // Lấy thông tin user từ database - THÊM await
-    const users = await query(
-      'SELECT id, username, display_name, role, is_active FROM pos_users WHERE id = ?',
-      [decoded.userId]
-    );
-    const user = users[0];
+    // Đọc lại người dùng MỖI lần (khoá / đổi vai trò là có hiệu lực ngay). SELECT * rồi chọn trường: máy chưa chạy bước 045 (chưa có cột
+    // phien_so) vẫn đăng nhập được; req.user chỉ mang 5 trường (không password / phien_so — /auth/me trả nguyên req.user).
+    const dong = (await query('SELECT * FROM pos_users WHERE id = ?', [decoded.userId]))[0];
+    const user = dong && { id: dong.id, username: dong.username, display_name: dong.display_name, role: dong.role, is_active: dong.is_active };
 
     if (!user) {
       return res.status(401).json({ 
@@ -55,6 +63,15 @@ async function authenticate(req, res, next) {
       return res.status(401).json({ 
         error: 'Tài khoản đã bị vô hiệu hóa',
         code: 'USER_INACTIVE'
+      });
+    }
+
+    // BAO-MAT-POS-1: vé mang pv = phien_so lúc ký; đổi / đặt lại mật khẩu, đổi vai trò, tắt / bật tăng phien_so → vé cũ 401.
+    // Vé ký trước việc này không có pv = 0 = mặc định của cột → vẫn chạy. INVALID_TOKEN nằm trong danh sách "phiên chết" của quầy (utils/api.js).
+    if ((Number(decoded.pv) || 0) !== (Number(dong.phien_so) || 0)) {
+      return res.status(401).json({
+        error: 'Phiên đăng nhập đã hết — vui lòng đăng nhập lại',
+        code: 'INVALID_TOKEN'
       });
     }
 
@@ -74,7 +91,7 @@ async function authenticate(req, res, next) {
         code: 'INVALID_TOKEN'
       });
     }
-    return res.status(500).json({ error: err.message });
+    return loiMayChu(res, err, 'xác thực');
   }
 }
 
@@ -108,7 +125,7 @@ function checkPermission(permission) {
 
       next();
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      return loiMayChu(res, err, 'kiểm quyền');
     }
   };
 }
@@ -165,6 +182,7 @@ async function authenticateServiceOrUser(req, res, next) {
 }
 
 module.exports = {
+  loiMayChu,
   authenticate,
   authenticateServiceOrUser,
   checkPermission,

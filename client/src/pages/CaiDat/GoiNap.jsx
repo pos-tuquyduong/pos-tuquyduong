@@ -3,7 +3,7 @@
 // Thêm / sửa / bật / tắt CHỈ chủ quán + PIN chủ quán (chủ quán 06.11 — máy chủ chặn; người khác chỉ xem danh sách).
 // BAO-1b: bấm Lưu / Bật / Tắt thì HỎI PIN (ô nổi); lỗi ô hiện dưới ô; báo qua thông báo chung; form đang sửa có thanh "Có thay đổi chưa lưu".
 import { useEffect, useState } from 'react';
-import { Plus, Save, Pencil, Power } from 'lucide-react';
+import { Plus, Save, Pencil, Power, CreditCard } from 'lucide-react';
 import { goiNapApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
@@ -59,18 +59,18 @@ export default function GoiNap() {
 
   return (
     <div>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>💳 Gói nạp tiền</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}><CreditCard className="ic" size="1em" /> Gói nạp tiền</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Khách trả "Khách trả", tài khoản cộng "Vào tài khoản". Phần chênh là thưởng nạp (không hạn). Tiền nạp không hoàn. Bán ở màn Bán hàng → nhóm "Nạp tiền".
         {laChu ? ' Bấm Lưu / Bật / Tắt thì máy hỏi PIN chủ quán.' : ' Chỉ chủ quán thêm / sửa / bật / tắt gói.'}
       </p>
       <LoiO loi={taiLoi && `Chưa tải được danh sách gói nạp: ${taiLoi}`} />
-      {ds.length === 0 && <div style={{ color: '#6b7280', padding: '0.5rem 0' }}>Chưa có gói nạp nào.</div>}
+      {ds.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa có gói nạp nào.</div>}
       {ds.map((g) => (
-        <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid #eee', opacity: g.is_active ? 1 : 0.5 }}>
+        <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid var(--vien)', opacity: g.is_active ? 1 : 0.5 }}>
           <div style={{ flex: 1 }}>
             <b>{g.ten}</b>{!g.is_active && ' · đang tắt'}
-            <div style={{ fontSize: 13, color: '#6b7280' }}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} (thưởng {vnd(g.vao_tk - g.khach_tra)})</div>
+            <div style={{ fontSize: 13, color: 'var(--phu)' }}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} (thưởng {vnd(g.vao_tk - g.khach_tra)})</div>
           </div>
           {laChu && <button className="btn btn-outline" onClick={() => moForm({ ...TRONG, ...g })}><Pencil size={14} /> Sửa</button>}
           {laChu && <button className="btn btn-outline" onClick={() => batTat(g)}><Power size={14} /> {g.is_active ? 'Tắt' : 'Bật'}</button>}
@@ -78,12 +78,12 @@ export default function GoiNap() {
       ))}
       {laChu && !form && <button className="btn btn-primary" style={{ marginTop: '0.75rem' }} onClick={() => moForm({ ...TRONG })}><Plus size={16} /> Thêm gói</button>}
       {form && (
-        <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid #e5e7eb', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 420 }}>
+        <div style={{ marginTop: '0.75rem', padding: '0.75rem', border: '1px solid var(--vien)', borderRadius: 8, display: 'grid', gap: 8, maxWidth: 420 }}>
           <label>Tên gói<input className="form-input" value={form.ten} maxLength={60} onChange={(e) => sua('ten', e.target.value)} placeholder="Nạp 100k" /><LoiO loi={loiO.ten} /></label>
           <label>Khách trả (đồng)<input className="form-input" type="number" inputMode="numeric" value={form.khach_tra} onChange={(e) => sua('khach_tra', e.target.value)} /><LoiO loi={loiO.khach_tra} /></label>
           <label>Vào tài khoản (đồng)<input className="form-input" type="number" inputMode="numeric" value={form.vao_tk} onChange={(e) => sua('vao_tk', e.target.value)} /><LoiO loi={loiO.vao_tk} /></label>
           <label>Thứ tự hiện<input className="form-input" type="number" inputMode="numeric" value={form.thu_tu} onChange={(e) => sua('thu_tu', e.target.value)} /></label>
-          <div style={{ fontSize: 13, color: thuong < 0 ? '#b91c1c' : '#6b7280' }}>{thuong < 0 ? '"Vào tài khoản" không được nhỏ hơn "Khách trả"' : `Thưởng nạp: ${vnd(thuong)}`}</div>
+          <div style={{ fontSize: 13, color: thuong < 0 ? 'var(--do)' : 'var(--phu)' }}>{thuong < 0 ? '"Vào tài khoản" không được nhỏ hơn "Khách trả"' : `Thưởng nạp: ${vnd(thuong)}`}</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-primary" disabled={dangLuu} onClick={luu}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
             <button className="btn btn-outline" disabled={dangLuu} onClick={() => moForm(null)}>Huỷ</button>

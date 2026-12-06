@@ -85,6 +85,13 @@ async function main() {
     } finally { noiLai(); }
   };
   const moTa = (r) => `HTTP ${r.status}${r.error ? ' · ' + r.error : ''}`;
+  // DOI-DIEM-1 (Q2, chủ quán duyệt 03.12): nhân viên đổi quà ở quầy phải có PIN khách — khách có hồ sơ + PIN thử (đã có PIN → bỏ qua).
+  const PIN_KHACH = '1357';
+  const doiQuaQuay = async (sdt, rewardId) => {
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [sdt, 'Khách thử']);
+    await require(path.join(MAY_CHU, 'utils', 'pinKhach.js')).datPin(sdt, PIN_KHACH, PIN_KHACH, { lanDau: true, viec: 'dat_quay', nguoi: 'thu' });
+    return goi('POST', '/loyalty/redeem', { phone: sdt, reward_id: rewardId, pin: PIN_KHACH });
+  };
   const idKho = async (sql, a) => (await db.queryOne(sql, a))?.id;
   const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
   await db.run('UPDATE pos_products SET price = 25000 WHERE id = ?', [sp.id]);
@@ -136,7 +143,11 @@ async function main() {
   k('C7 POST /rewards → 200, id là số, đúng dòng trong kho', c7.status === 200 && laSo(c7.id) && c7.id === id7, `${moTa(c7)} · id ${c7.id} · kho ${id7}`);
   await db.run(`INSERT INTO pos_point_transactions (customer_phone, type, points, expires_at, reason, created_by, created_at)
     VALUES (?, 'earn', 50, NULL, 'thử P26a', 'thu', datetime('now'))`, [SDT]);
-  const c8 = await goi('POST', '/loyalty/redeem', { phone: SDT, reward_id: id7 });
+  // DOI-DIEM-1 (Q2): nhân viên gọi /loyalty/redeem KHÔNG PIN khách → 400, chưa ghi voucher (gốc: 200).
+  const c8a = await goi('POST', '/loyalty/redeem', { phone: SDT, reward_id: id7 });
+  k('C8a (DOI-DIEM-1 Q2) /loyalty/redeem không PIN khách → 400, 0 voucher', c8a.status === 400
+    && !(await idKho('SELECT id FROM pos_voucher_grants WHERE customer_phone = ?', [SDT])), moTa(c8a));
+  const c8 = await doiQuaQuay(SDT, id7);
   const id8 = await idKho('SELECT id FROM pos_voucher_grants WHERE customer_phone = ? AND reward_id = ?', [SDT, id7]);
   k('C8 POST /loyalty/redeem → 200, grant_id là số, đúng dòng trong kho', c8.status === 200 && laSo(c8.data?.grant_id) && c8.data.grant_id === id8,
     `${moTa(c8)} · grant_id ${c8.data?.grant_id} · kho ${id8}`);

@@ -12,7 +12,12 @@ const aha = require('../utils/ahamove');
 
 const router = express.Router();
 const webhook = express.Router();
-const tra = (res, kq) => (kq.loi ? res.status(kq.loi.status).json(kq.loi.body) : res.json({ success: true, ...kq }));
+// GIAO-LOI-1: lỗi Ahamove kèm `ly_do` ('ban' | 'tu_choi' | 'mat_mang') CHỈ ở cửa quầy — kh/giao.js trả nguyên body
+// GIAO-MA-TAI-1 A7: `nguon` (+ `khach`) có mặt → lỗi Ahamove được ghi vào cảnh báo gộp 15 phút (gh.ghiLoiAhamove)
+const tra = (res, kq, nguon, khach) => {
+  if (kq.loi && nguon) gh.ghiLoiAhamove(kq.loi, nguon, khach);
+  return kq.loi ? res.status(kq.loi.status).json(kq.loi.ly_do ? { ...kq.loi.body, ly_do: kq.loi.ly_do } : kq.loi.body) : res.json({ success: true, ...kq });
+};
 const boc = (lam) => async (req, res) => { try { await lam(req, res); } catch (e) { loiGhi(res, e); } };
 const chiQuanLy = (req, res, next) => (gh.laQuanLy(req.user) ? next()
   : res.status(403).json({ error: 'Chỉ quản lý hoặc chủ quán', code: 'PERMISSION_DENIED' }));
@@ -20,13 +25,20 @@ const chiQuanLy = (req, res, next) => (gh.laQuanLy(req.user) ? next()
 router.get('/cai-dat', authenticate, boc(async (req, res) => {
   res.json({ success: true, cai_dat: await gh.docCaiDat(), loai_xe: gh.LOAI_XE, ahamove: { da_cai: aha.daCai(), ban: aha.ban(), goi_y: aha.coGoiY() } });
 }));
-router.get('/dia-chi', authenticate, boc(async (req, res) => tra(res, await gh.goiY(req.query.q))));
-router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body))));
-router.post('/bao-phi', authenticate, boc(async (req, res) => tra(res, await gh.taoBaoPhi(req.body, req.user.username))));
-router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1') })));   // doc_lai=1: nút Tải lại
+router.get('/dia-chi', authenticate, boc(async (req, res) => tra(res, await gh.goiY(req.query.q), 'goi_y')));
+router.post('/diem-lay', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.datDiemLay(req.body), 'diem_lay')));
+router.post('/bao-phi', authenticate, boc(async (req, res) => tra(res, await gh.taoBaoPhi(req.body, req.user.username), 'bao_phi')));
+router.get('/', authenticate, boc(async (req, res) => res.json({ success: true, chuyen: await gh.danhSach(req.query.doc_lai === '1'), ma_aha: await gh.tomTatMa() })));   // doc_lai=1: nút Tải lại; ma_aha: dải "sắp hết" (GIAO-MA-1)
+// GIAO-MA-1: kho mã giảm phí Ahamove. Xem: mọi nhân viên (mã che giữa); dán / thêm: quản lý + chủ quán.
+router.get('/ma-aha', authenticate, boc(async (req, res) => res.json({ success: true, ...await gh.docKhoMa(req.user) })));
+router.post('/ma-aha/dan', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.danMa(req.body, req.user))));
+router.post('/ma-aha/nhieu-luot', authenticate, chiQuanLy, boc(async (req, res) => tra(res, await gh.nhieuLuotMa(req.body, req.user))));
+router.get('/canh-bao', authenticate, (req, res) => res.json({ success: true, canh_bao: gh.docCanhBao() }));   // A7: thanh lỗi Ahamove ở quầy
 router.post('/:id/nhan', authenticate, boc(async (req, res) => tra(res, await gh.nhanDon(Number(req.params.id), req.user.username))));   // KH-MUA-2: người nhận = người "Đang làm" của đơn App
-router.post('/:id/goi-xe', authenticate, boc(async (req, res) => tra(res, await gh.goiXe(Number(req.params.id), req.body?.loai_xe ?? null, req.body?.tu ?? null))));
-router.post('/:id/huy-chuyen', authenticate, boc(async (req, res) => tra(res, await gh.huyChuyenGiao(Number(req.params.id), req.body?.ly_do, req.user))));
+router.post('/:id/goi-xe', authenticate, boc(async (req, res) => tra(res, await gh.goiXe(Number(req.params.id), req.body?.loai_xe ?? null, req.body?.tu ?? null),
+  'goi_xe', 'd' + Number(req.params.id))));
+router.post('/:id/huy-chuyen', authenticate, boc(async (req, res) => tra(res, await gh.huyChuyenGiao(Number(req.params.id), req.body?.ly_do, req.user),
+  'huy_chuyen', 'd' + Number(req.params.id))));
 router.post('/:id/dong-the', authenticate, boc(async (req, res) => tra(res, await gh.dongThe(Number(req.params.id), req.body?.ly_do, req.user))));
 router.post('/:id/in-tem', authenticate, boc(async (req, res) => tra(res, await gh.inTem(Number(req.params.id), req.body?.lai === true))));
 

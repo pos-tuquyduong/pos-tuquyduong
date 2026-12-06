@@ -147,7 +147,7 @@ export default function Reports() {
           <button 
             className={`btn ${activeTab === 'packages' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setActiveTab('packages')}
-            style={{ background: activeTab === 'packages' ? '#7c3aed' : undefined, borderColor: activeTab === 'packages' ? '#7c3aed' : undefined }}
+            style={{ background: activeTab === 'packages' ? 'var(--lam)' : undefined, borderColor: activeTab === 'packages' ? 'var(--lam)' : undefined }}
           >
             <Package className="ic" size="1em" /> Gói SP
           </button>
@@ -214,25 +214,25 @@ export default function Reports() {
                 <div className="grid grid-4 mb-2">
                   <div className="stat-card">
                     <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <TrendingDown size={14} color="#dc2626" /> Chiết khấu
+                      <TrendingDown size={14} color="var(--do)" /> Chiết khấu
                     </div>
                     <div className="stat-value text-danger">{formatPrice(report?.order_stats?.total_discount)}</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Truck size={14} color="#f97316" /> Phí ship
+                      <Truck size={14} color="var(--vang)" /> Phí ship
                     </div>
                     <div className="stat-value text-warning">{formatPrice(report?.order_stats?.total_shipping)}</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <Tag size={14} color="#8b5cf6" /> Đơn có mã CK
+                      <Tag size={14} color="var(--lam)" /> Đơn có mã CK
                     </div>
                     <div className="stat-value">{report?.order_stats?.orders_with_discount_code || 0}</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                      <TrendingUp size={14} color="#22c55e" /> Thực thu
+                      <TrendingUp size={14} color="var(--luc)" /> Thực thu
                     </div>
                     <div className="stat-value text-success">
                       {formatPrice(report?.thuc_thu)}
@@ -329,24 +329,24 @@ export default function Reports() {
                               <tr key={item.discount_code}>
                                 <td>
                                   <code style={{ 
-                                    background: '#f1f5f9', 
+                                    background: 'var(--kem)', 
                                     padding: '0.125rem 0.375rem', 
                                     borderRadius: '4px',
                                     fontWeight: 'bold',
-                                    color: '#3b82f6'
+                                    color: 'var(--lam)'
                                   }}>
                                     {item.discount_code}
                                   </code>
                                 </td>
                                 <td style={{ textAlign: 'right' }}>{item.usage_count}</td>
-                                <td style={{ textAlign: 'right', color: '#dc2626' }}>{formatPrice(item.total_discount)}</td>
+                                <td style={{ textAlign: 'right', color: 'var(--do)' }}>{formatPrice(item.total_discount)}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
                     ) : (
-                      <div style={{ color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>
+                      <div style={{ color: 'var(--phu)', textAlign: 'center', padding: '1rem' }}>
                         Chưa có đơn nào dùng mã chiết khấu
                       </div>
                     )}
@@ -371,15 +371,15 @@ export default function Reports() {
                               <tr key={item.date}>
                                 <td>{hienNgay(item.date)}</td>
                                 <td style={{ textAlign: 'right' }}>{item.order_count}</td>
-                                <td style={{ textAlign: 'right', color: '#dc2626' }}>{formatPrice(item.total_discount)}</td>
-                                <td style={{ textAlign: 'right', color: '#f97316' }}>{formatPrice(item.total_shipping)}</td>
+                                <td style={{ textAlign: 'right', color: 'var(--do)' }}>{formatPrice(item.total_discount)}</td>
+                                <td style={{ textAlign: 'right', color: 'var(--vang-dam)' }}>{formatPrice(item.total_shipping)}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
                     ) : (
-                      <div style={{ color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>
+                      <div style={{ color: 'var(--phu)', textAlign: 'center', padding: '1rem' }}>
                         Không có dữ liệu trong khoảng thời gian này
                       </div>
                     )}
@@ -395,17 +395,17 @@ export default function Reports() {
           loading ? <div className="loading">Đang tải...</div> : (
             <>
               <div className="grid grid-4 mb-2">
-                <div className="stat-card"><div className="stat-label"><Users className="ic" size="1em" /> Khách</div><div className="stat-value" style={{ color: '#7c3aed' }}>{pkgStats.kh}</div></div>
-                <div className="stat-card"><div className="stat-label"><Package className="ic" size="1em" /> Gói</div><div className="stat-value" style={{ color: '#3b82f6' }}>{pkgStats.goi}</div></div>
+                <div className="stat-card"><div className="stat-label"><Users className="ic" size="1em" /> Khách</div><div className="stat-value" style={{ color: 'var(--lam)' }}>{pkgStats.kh}</div></div>
+                <div className="stat-card"><div className="stat-label"><Package className="ic" size="1em" /> Gói</div><div className="stat-value" style={{ color: 'var(--lam)' }}>{pkgStats.goi}</div></div>
                 <div className="stat-card"><div className="stat-label"><ShoppingBag className="ic" size="1em" /> Còn lại</div><div className="stat-value text-success">{pkgStats.con} túi</div></div>
-                <div className="stat-card"><div className="stat-label"><Clock className="ic" size="1em" /> Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? '#f59e0b' : '#6b7280' }}>{pkgStats.lau}</div></div>
+                <div className="stat-card"><div className="stat-label"><Clock className="ic" size="1em" /> Lâu chưa lấy</div><div className="stat-value" style={{ color: pkgStats.lau ? 'var(--vang-dam)' : 'var(--phu)' }}>{pkgStats.lau}</div></div>
               </div>
 
               <div className="card mb-1" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                 <input value={pkgSearch} onChange={e => setPkgSearch(e.target.value)} placeholder="Tìm tên, SĐT..." className="input" style={{ flex: '1 1 180px', maxWidth: 240 }} />
                 {[{ k: 'dang_dung', l: 'Đang dùng' }, { k: 'lau', l: <><Clock className="ic" size="1em" /> Lâu chưa lấy</> }, { k: 'xong', l: <><Check className="ic" size="1em" /> Đã xong / đã kết thúc</> }].map(f => (
                   <button key={f.k} onClick={() => setPkgFilter(f.k)} className={`btn ${pkgFilter === f.k ? 'btn-primary' : 'btn-outline'}`}
-                    style={pkgFilter === f.k ? { background: '#7c3aed', borderColor: '#7c3aed' } : {}}>{f.l}</button>
+                    style={pkgFilter === f.k ? { background: 'var(--lam)', borderColor: 'var(--lam)' } : {}}>{f.l}</button>
                 ))}
                 {goiLoc && <button onClick={() => setSearchParams({ tab: 'packages' })} className="btn btn-outline">
                   Gói: {pkgData[0]?.goi[0]?.pkg_name || '#' + goiLoc} <X className="ic" size="1em" /></button>}
@@ -413,7 +413,7 @@ export default function Reports() {
                   Khách: {pkgData[0]?.customer_name || sdtLoc} <X className="ic" size="1em" /></button>}
               </div>
 
-              {pkgList.length === 0 ? <div className="card" style={{ textAlign: 'center', color: '#999' }}>Không có khách nào</div> : (
+              {pkgList.length === 0 ? <div className="card" style={{ textAlign: 'center', color: 'var(--phu)' }}>Không có khách nào</div> : (
                 <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
                   <table className="table">
                     <thead><tr><th>Khách</th><th>Số gói</th><th>Còn lại</th><th>Lần lấy gần nhất</th></tr></thead>
@@ -422,50 +422,50 @@ export default function Reports() {
                         const mo = pkgKhachOpen[kh.customer_phone];
                         return (
                           <Fragment key={kh.customer_phone}>
-                            <tr onClick={() => setPkgKhachOpen(p => ({ ...p, [kh.customer_phone]: !mo }))} style={{ cursor: 'pointer', background: kh.lau ? '#fffbeb' : undefined }}>
+                            <tr onClick={() => setPkgKhachOpen(p => ({ ...p, [kh.customer_phone]: !mo }))} style={{ cursor: 'pointer', background: kh.lau ? 'var(--vang-nhat)' : undefined }}>
                               <td>
                                 <Link to={`/customers?phone=${encodeURIComponent(kh.customer_phone)}`} onClick={e => e.stopPropagation()}><strong>{kh.customer_name || '—'}</strong></Link>
-                                <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{kh.customer_phone}</div>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--phu)' }}>{kh.customer_phone}</div>
                               </td>
-                              <td style={{ whiteSpace: 'nowrap' }}>{kh.so_goi} gói{kh.so_dang_dung !== kh.so_goi && <span style={{ fontSize: '0.75rem', color: '#6b7280' }}> · {kh.so_dang_dung} đang dùng</span>}</td>
-                              <td style={{ color: '#7c3aed', fontWeight: 700, whiteSpace: 'nowrap' }}>{kh.con_lai} túi</td>
+                              <td style={{ whiteSpace: 'nowrap' }}>{kh.so_goi} gói{kh.so_dang_dung !== kh.so_goi && <span style={{ fontSize: '0.75rem', color: 'var(--phu)' }}> · {kh.so_dang_dung} đang dùng</span>}</td>
+                              <td style={{ color: 'var(--lam)', fontWeight: 700, whiteSpace: 'nowrap' }}>{kh.con_lai} túi</td>
                               <td>{kh.moc_lay ? fmtDate(kh.moc_lay) : '—'}
-                                {kh.lau && <span style={{ color: '#b45309', fontWeight: 600, marginLeft: 6 }}><Clock className="ic" size="1em" /> {Math.floor(kh.ngay_chua_lay / 30)} tháng chưa lấy</span>}</td>
+                                {kh.lau && <span style={{ color: 'var(--vang-dam)', fontWeight: 600, marginLeft: 6 }}><Clock className="ic" size="1em" /> {Math.floor(kh.ngay_chua_lay / 30)} tháng chưa lấy</span>}</td>
                             </tr>
-                            {mo && <tr><td colSpan={4} style={{ background: '#fafafa', padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
+                            {mo && <tr><td colSpan={4} style={{ background: 'var(--kem)', padding: '0.4rem 1rem', fontSize: '0.85rem' }}>
                               {kh.goi.map(pkg => {
                                 const pct = pkg.total_qty > 0 ? Math.round((pkg.delivered_qty / pkg.total_qty) * 100) : 0;
                                 const vuot = pct > 100;
                                 const dO = pkgDetailOpen[pkg.id], dels = pkgDeliveries[pkg.id] || [];
                                 const ngay = (t) => String(t).slice(0, 10);
                                 return (
-                                  <div key={pkg.id} style={{ borderBottom: '1px solid #eee', padding: '0.35rem 0' }}>
+                                  <div key={pkg.id} style={{ borderBottom: '1px solid var(--vien)', padding: '0.35rem 0' }}>
                                     <div onClick={() => { setPkgDetailOpen(p => ({ ...p, [pkg.id]: !dO })); if (!dO) loadDeliveries(pkg.id); }}
                                       style={{ display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer', flexWrap: 'wrap' }}>
                                       <strong><Package className="ic" size="1em" /> {pkg.pkg_name}</strong>
                                       <span>mua <Link to={`/orders?code=${encodeURIComponent(pkg.order_code || '')}&ngay=${ngay(pkg.created_at)}`} onClick={e => e.stopPropagation()}>{fmtDate(pkg.created_at)}</Link></span>
                                       <span>{formatPrice(pkg.pkg_price)}</span>
-                                      <span style={{ color: vuot ? '#dc2626' : '#7c3aed', fontWeight: 700, whiteSpace: 'nowrap' }}>{pkg.delivered_qty}/{pkg.total_qty} · {pct}%</span>
+                                      <span style={{ color: vuot ? 'var(--do)' : 'var(--lam)', fontWeight: 700, whiteSpace: 'nowrap' }}>{pkg.delivered_qty}/{pkg.total_qty} · {pct}%</span>
                                       <span>{pkg.last_delivery_at ? fmtDate(pkg.last_delivery_at) : 'chưa lấy'}</span>
                                       <span style={{ whiteSpace: 'nowrap' }}>{TRANG_THAI[pkg.status] || pkg.status}</span>
                                     </div>
                                     {dO && <div style={{ fontSize: '0.75rem', marginTop: 4, paddingLeft: 8 }}>
-                                      {pkg.notes && <div style={{ color: '#92400e', whiteSpace: 'pre-line', marginBottom: 4 }}>{pkg.notes}</div>}
-                                      {dels.length === 0 ? <div style={{ color: '#999' }}>Chưa giao</div> : dels.map((d, j) => (
+                                      {pkg.notes && <div style={{ color: 'var(--vang-dam)', whiteSpace: 'pre-line', marginBottom: 4 }}>{pkg.notes}</div>}
+                                      {dels.length === 0 ? <div style={{ color: 'var(--phu)' }}>Chưa giao</div> : dels.map((d, j) => (
                                         <div key={j} style={{ display: 'flex', gap: 5, padding: '2px 0' }}>
-                                          <span style={{ background: '#f3e8ff', color: '#7c3aed', padding: '0 4px', borderRadius: 3, fontWeight: 700 }}>#{j + 1}</span>
+                                          <span style={{ background: 'var(--lam-nhat)', color: 'var(--lam)', padding: '0 4px', borderRadius: 3, fontWeight: 700 }}>#{j + 1}</span>
                                           <Link to={`/orders?code=${encodeURIComponent(d.order_code)}&ngay=${ngay(d.created_at)}`}>{fmtDate(d.created_at)}</Link>
-                                          <span style={{ flex: 1, color: '#666' }}>{d.items}</span>
-                                          <strong style={{ color: '#7c3aed' }}>{d.total_qty}</strong>
+                                          <span style={{ flex: 1, color: 'var(--phu)' }}>{d.items}</span>
+                                          <strong style={{ color: 'var(--lam)' }}>{d.total_qty}</strong>
                                         </div>
                                       ))}
                                       {hasPermission('refund_package') && pkg.status === 'active' && pkg.delivered_qty < pkg.total_qty && ketThuc?.cp !== pkg.id && (
-                                        <button className="btn btn-outline" style={{ marginTop: 6, padding: '0.2rem 0.5rem', fontSize: '0.75rem', color: '#dc2626' }}
+                                        <button className="btn btn-outline" style={{ marginTop: 6, padding: '0.2rem 0.5rem', fontSize: '0.75rem', color: 'var(--do)' }}
                                           onClick={() => moKetThuc(pkg)}>Kết thúc gói…</button>
                                       )}
                                       {ketThuc?.cp === pkg.id && (
-                                        <div style={{ marginTop: 6, padding: 8, background: '#fff7ed', border: '1px solid #fdba74', borderRadius: 6, fontSize: '0.8rem' }}>
-                                          <div style={{ fontWeight: 700, color: '#9a3412' }}>Kết thúc gói "{pkg.pkg_name}" — không mở lại được. Chọn một cách xử lý:</div>
+                                        <div style={{ marginTop: 6, padding: 8, background: 'var(--vang-nhat)', border: '1px solid var(--vang-nhat)', borderRadius: 6, fontSize: '0.8rem' }}>
+                                          <div style={{ fontWeight: 700, color: 'var(--vang-dam)' }}>Kết thúc gói "{pkg.pkg_name}" — không mở lại được. Chọn một cách xử lý:</div>
                                           <label style={{ display: 'block', marginTop: 4 }}>
                                             <input type="radio" name="kt_hoan" checked={ketThuc.hoan === true} disabled={!ketThuc.duKien} onChange={() => setKetThuc({ ...ketThuc, hoan: true, loi: '' })} />
                                             {' '}Hoàn phần còn lại vào ví khách: <strong>{ketThuc.duKien ? formatPrice(ketThuc.duKien.tong) : (ketThuc.loiDuKien || 'đang tính…')}</strong>
@@ -476,9 +476,9 @@ export default function Reports() {
                                           </label>
                                           <input className="input" style={{ marginTop: 6, width: '100%' }} placeholder="Lý do (bắt buộc)" value={ketThuc.lyDo}
                                             onChange={e => setKetThuc({ ...ketThuc, lyDo: e.target.value, loi: '' })} />
-                                          {ketThuc.loi && <div style={{ color: '#dc2626', marginTop: 4, fontWeight: 600 }}>{ketThuc.loi}</div>}
+                                          {ketThuc.loi && <div style={{ color: 'var(--do)', marginTop: 4, fontWeight: 600 }}>{ketThuc.loi}</div>}
                                           <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                                            <button className="btn btn-primary" style={{ background: '#dc2626', borderColor: '#dc2626' }} onClick={xacNhanKetThuc} disabled={dangKetThuc}>{dangKetThuc ? 'Đang kết thúc…' : 'Xác nhận kết thúc'}</button>
+                                            <button className="btn btn-primary" style={{ background: 'var(--do)', borderColor: 'var(--do)' }} onClick={xacNhanKetThuc} disabled={dangKetThuc}>{dangKetThuc ? 'Đang kết thúc…' : 'Xác nhận kết thúc'}</button>
                                             <button className="btn btn-outline" onClick={() => setKetThuc(null)}>Thôi</button>
                                           </div>
                                         </div>

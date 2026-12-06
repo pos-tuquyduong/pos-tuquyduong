@@ -385,6 +385,7 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - 30.11 · Ahamove KHÔNG có API gợi ý địa chỉ → địa chỉ giao làm "cách 2" VĨNH VIỄN (thay 04–06.11): ô có cấu trúc (số nhà + ngõ / ngách + đường ·
   phường · quận Hà Nội), số nhà và ngõ PHẢI nằm trong địa chỉ gửi Ahamove (tòa / tầng / lời dặn vào ghi chú), khách / nhân viên xác nhận chữ
   Ahamove hiểu + km + phí rồi mới thanh toán (`TRA_LOI_POS_30112026c.md`). Sau khai trương: máy chủ tự nối ", Hà Nội" khi thiếu; dọn mã chờ khoá gợi ý.
+  (đổi 01.12 cho QUẦY: màn xác nhận hiện "Cách quán X km · phí" thay dòng "Ahamove hiểu" — GIAO-LOI-1; App KH giữ nguyên)
 - 16.11 · Thử Ahamove chỉ để xem quán thao tác thật có mượt; các bài trong tab Kiểm thử của Ahamove KHÔNG phải điều kiện có khoá thật — bỏ chạy.
 - 18–26.11 · GIAO-4: Ahamove báo phí 0đ (kể cả `total_price` 0 mà `total_fee` > 0) → chặn, quầy báo phí lại.
 
@@ -399,7 +400,8 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
 - Kho · KHO-THE-1 1A (đổi 31.10): nhận hàng có giá → giá nhập + hạn dùng của nguyên liệu tự theo lô mới nhất; ảnh nguyên liệu 320 px ≤ 23 KB (nằm trong sao lưu);
   quản lý không tạo nguyên liệu trong công thức; chỉ chủ / quản lý thêm đơn vị · nhà cung cấp · nhóm khi nhập; món hết hàng có dòng vàng riêng.
 - Kho · KHO-SUA-LOAT-1 (bản thử 7KniQwymzMznWXs1ZmTwsK): sửa nguyên liệu từng cái hoặc cả loạt (bảng trong POS); AI sửa cũng có lý do + nhật ký (một lý do / lượt;
-  nhật ký hiện trong thẻ); không sửa "Đang có" trong bảng (tồn chỉ đổi qua phiếu / kiểm kê / chỉnh tồn tay); sửa giá = "giá hiện hành", lô giữ giá lúc mua; không cột
+  nhật ký hiện trong thẻ); không sửa "Đang có" trong bảng (tồn chỉ đổi qua phiếu / kiểm kê / chỉnh tồn tay) (đổi 03.12: SỬA được "Đang có" trong bảng = chỉnh tồn hàng loạt — KHO-SUA-LOAT-2,
+  xem đợt 02.12 chiều – 03.12); sửa giá = "giá hiện hành", lô giữ giá lúc mua; không cột
   đơn vị; nhà cung cấp có màn riêng, sửa cũng lý do + nhật ký; quyền kho (sửa nguyên liệu & NCC, chỉnh tồn tay, xuất không cần duyệt) gom về "Ai được làm gì";
   CHỈ chủ quán lưu "Ai được làm gì". Ngưỡng "báo sắp hết" chỉ ở bảng sửa loạt (bỏ khỏi Cài đặt kho).
 - Gọn chỗ (mỗi thứ một chỗ — GON-MENU-2): nhóm món CHỈ quản lý ở Kho › Món & công thức (công tắc hiện quầy / App + số phần topping vào nút sửa nhóm); tab "Nhóm &
@@ -411,6 +413,48 @@ Dòng cũ bị thay đã ghi "(đổi …)" tại chỗ. Bản thử chủ quán
   SAU khai trương, cài trong Cài đặt › Giao hàng).
 - App iPhone (KH-IOS) 1a 2a 3a: XOA-TK-1 (Opus, chờ duyệt kế hoạch) · THONG-BAO-1 (Opus) · WALLET-1 (Sonnet) — nhánh riêng, gộp sớm nhất tối CN 06.12; nộp Apple
   07.12 với XOA-TK-1. Hợp đồng ở mục "Đã hẹn" của HOP_DONG_API_KH.md. Nguồn `capacitor://localhost` thêm vào CORS `/api/nd` (cùng PR XOA-TK-1).
+
+## Đợt quyết định 01.12 tối – 02.12.2026 sáng (chat bàn 44 — SO-QUYET-DINH-3)
+- 01.12 17:32 · Lỗi Ahamove ở quầy: Ahamove bận / mất kết nối → "Máy chủ Ahamove đang bận — đợi 1 phút rồi bấm lại"; chỉ khi Ahamove không nhận địa chỉ mới bảo sửa
+  địa chỉ (GIAO-LOI-1, #127).
+- 01.12 19:10 · Duyệt kế hoạch ba việc iPhone ("đồng ý hết"): XOA-TK-1 Q1–Q9 (còn yêu cầu hoàn đang chờ → chặn xoá bằng `CON_DON_DANG_LAM`; tiền về SAU khi xoá
+  vẫn ghi sổ, quán xử lý tay nếu khách liên hệ; sự kiện ngân hàng chỉ thay SĐT; công tắc xoá tài khoản chỉ chủ quán đổi) · THONG-BAO-1: NGOẠI LỆ §2 — bảng máy nhận
+  thông báo ở nhờ CSDL POS (khuôn /api/nd), chuyển đi khi App có máy chủ; `{ma}` trong tin = số bill; chỉ nhận 4 dịch vụ đẩy · WALLET-1 thư viện passkit-generator,
+  THONG-BAO-1 thư viện web-push (chat cài vào package.json vì người gác chặn máy cài).
+- 01.12 19:10 · KHO-THE-1 Phát hiện: huỷ phiếu nhận GIỮ giá nhập; lô 0 đ KHÔNG kéo giá nhập về 0; ảnh nguyên liệu tự hạ chất lượng như ảnh món (đưa vào KHO-SUA-LOAT-1).
+- 02.12 07:38 · XOA-TK-1 Q10 = a: chấp nhận ca hiếm (khôi phục file sao lưu chụp đúng lúc SĐT mới đang đăng ký có thể đưa SĐT khách đã xoá trở lại), ghi theo dõi.
+- 02.12 07:38 · Đơn App giao tận nơi: nhân viên rà và bấm "Xong" lúc rảnh giữa ca / cuối ca → giữ luật "đơn chưa Xong chặn khách xoá tài khoản".
+- 02.12 07:38 · GIỮ tạo nhóm nhanh ngay trong form thêm món (cùng màn Món & công thức).
+- 02.12 07:54 · Ngày nghỉ lễ / Tết: dùng "Ngày nghỉ đặc biệt" ở Giờ mở cửa. CUỐI DANH SÁCH (sau khai trương): thêm "từ ngày – đến ngày" (một dòng) và "ngày giờ đặc
+  biệt" (mở muộn / đóng sớm một ngày). Điều kiện: máy chủ POS tự tính quán mở / nghỉ và trả theo dạng App đang đọc → App web và App iPhone đúng mà KHÔNG phải ra bản App mới.
+- 02.12 07:54 · Mọi việc đụng App phải tính App iPhone: thứ App iPhone nhận qua dữ liệu POS / gói tự cập nhật thì không cần bản mới; thứ cần "ruột" App (micro, tiếng
+  thông báo riêng…) đi theo bản App Store kế tiếp.
+- 02.12 08:07 · Âm thanh: làm TIẾNG QUẦY trước (AM-THANH-1 — Quản lý › Âm thanh: tải tiếng ngắn ≤ 100 KB, tối đa 12, gán cho từng việc ở quầy; chuông đơn App dời vào
+  đây). Tiếng trên App khách + khách tự ghi âm làm chuông (tệp chỉ trên iPhone khách, không tốn dung lượng quán; trình duyệt không đổi được tiếng thông báo) → bản cập nhật
+  sau, đi cùng bản App iPhone có thông báo.
+
+## Đợt quyết định 02.12 chiều – 03.12.2026 trưa (chat bàn 45 — SO-QUYET-DINH-4)
+- 02.12 14:55 · Màn khách lúc rảnh: trang Thực đơn phải đẹp, có ảnh. 03.12 07:22 ("triển khai hạng mục đang chờ" — theo đề xuất bàn 44): món hết hàng ẨN HẲN · 8 món /
+  trang (ngang 4×2, dọc 2×4), mỗi trang một nhóm, tiêu đề = tên nhóm · bỏ topping · món chưa có ảnh = khung kem + chữ cái đầu · làm trước khai trương (MAN-KHACH-MENU-1, #137).
+- 02.12 · Tiếng báo tải lên: tệp quá nặng báo "Tệp nặng n KB, tối đa 100 KB…"; câu "Tiếng dài quá" giữ "dưới 5 giây" (máy nhận tới 6 giây, chừa 1 giây) (#133).
+- 02.12 · Bảng tiến độ chung POS · App KH · App iPhone: MỘT link cố định; chức năng ghi lời thường, có %, việc đã xong, nút "Đã làm" của chủ quán, mục cuối "Để sau khai
+  trương" kèm biểu đồ; chat phụ trách cập nhật ngay sau mỗi bước.
+- 02.12 17:12 · Chính sách riêng tư (NĐ 356/2025): làm ô đồng ý lúc đăng ký App; trang chính sách viết đúng sự thật; xoá tài khoản là xoá THẬT (địa chỉ, toạ độ, tên / SĐT
+  người nhận trên đơn giao cũ — XOA-TK-1 đã đủ); GIỮ nút lấy vị trí giao hàng (App báo "vị trí là dữ liệu nhạy cảm" trước khi lấy).
+- 02.12 17:27 · DONG-Y-1 (đồng ý đề xuất POS): POS lưu "khách đồng ý bản số mấy, lúc nào" trong sổ CHỈ THÊM DÒNG (id khách, không SĐT / tên) · KHÔNG ghi đồng ý ở quầy
+  (nhân viên không đồng ý thay khách) — khách quầy tạo hộ được hỏi khi mở App lần đầu · xoá tài khoản GIỮ dòng đồng ý · App KH giữ nguyên văn mọi bản chính sách, POS chỉ
+  ghi số · lúc đầu TUỲ CHỌN (App bản cũ vẫn đăng ký được), ~1 tuần sau bật bắt buộc (`CHUA_DONG_Y`), ngày bật do chủ quán chốt · App gộp TRƯỚC, POS gộp DONG-Y-1 sau.
+  Duyệt kế hoạch 19:15: chỉ ghi khi số bản LỚN HƠN số đã lưu (cả ba cửa); không trigger CSDL.
+- 03.12 06:46 · Trùng số bước nâng cấp ("đơn giản hoá và triệt để"): bộ kiểm chặn trước khi gộp + máy chủ báo lỗi (kho 503, quầy vẫn bán) thay vì bỏ qua im lặng
+  (BUOC-KHOA-1, #136). Số bước đã dùng / dành: 044–049; việc mới từ 050.
+- 03.12 07:22 · Bảng sửa hàng loạt nguyên liệu (KHO-SUA-LOAT-2): SỬA được "Đang có" = gõ SỐ THẬT, máy tính chênh, ghi như "Chỉnh tồn tay" (phiếu KK, Diễn biến, lý do);
+  lưu chung một nút + một lý do, một dòng lỗi thì cả lượt không lưu; quyền = "Chỉnh tồn tay" (chủ quán luôn, quản lý khi được tick, nhân viên không) — không quyền thì
+  chỉ xem; tồn đổi giữa chừng → báo đúng dòng. Ô "Chọn tất cả" = tick mọi dòng ĐANG HIỆN. Bấm chữ "Tên" đảo A→Z / Z→A. Duyệt kế hoạch 08:10: ô "Đang có" hiện số
+  máy dùng (gồm phiếu chờ, có chữ nhỏ); gõ bằng số đang hiện = không sửa; gõ theo đơn vị đang hiện (gói / chai dùng Chỉnh tồn tay ở thẻ).
+- 03.12 08:10 · Tài khoản mặc định (BAO-MAT-POS-2): chỉ tạo admin / admin123 khi máy MỚI TINH (chưa có tài khoản nào) — quầy đã có người dùng không bao giờ tự thêm tài
+  khoản; bỏ dòng in "admin / admin123" mỗi lần khởi động. Dữ liệu lạ gửi lên chỉ bị báo lỗi, không làm sập máy chủ.
+- 03.12 11:06 · GitHub chặn mặc định `pull_request_target` trên kho công khai từ 02.12 → chủ quán tạo Settings › Actions › Policies › "Cho phep cong PR" (Active, mọi
+  workflow, cho phép mọi sự kiện kể cả pull_request_target). Cổng PR tự chặn PR từ fork; chỉ chủ quán có quyền ghi kho.
 
 ## Kho (POS)
 - 26–27.10 · Bỏ app SX: mọi thứ về POS (nhập nguyên liệu → pha chế / sản xuất → thành phẩm → bán). Chỉ nhập DANH MỤC từ SX (nguyên liệu,

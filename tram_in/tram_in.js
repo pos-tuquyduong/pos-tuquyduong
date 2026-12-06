@@ -1,0 +1,124 @@
+/**
+ * P17 — chương trình trạm in (chạy ẩn trên máy Windows ở quầy, khay.ps1 khởi động).
+ *   node tram_in.js <địa chỉ POS> <thư mục dữ liệu>     — khoá trạm đọc từ dòng đầu của stdin (khay.ps1 giải DPAPI rồi đưa vào).
+ *   Cờ CHỈ cho bài thử (tram_in/thu_tram.js): --cong-may=<cổng> --edge=<đường dẫn trình duyệt> --khong-hop-cat
+ * Vòng lặp: hỏi trạng thái từng máy in → POST /api/pos/in/may/nhan (báo trạng thái + nhận MỘT lệnh) → vẽ (ve.js) → in (may_in.js)
+ * → POST /may/xong/:id. CHỈ gọi ra ngoài, không mở cổng nào. In lỗi → báo lỗi, KHÔNG tự in lại (luật 5 bản mẫu).
+ * Trạng thái cho khay: <thư mục dữ liệu>/trang_thai.json.
+ */
+const fs = require('fs');
+const path = require('path');
+const M = require('./may_in');
+const V = require('./ve');
+
+const NHIP_TOI_DA_GIAY = 15;          // A3: báo trạng thái ít nhất 15 giây một lần
+const NHIP_MAC_DINH_GIAY = 5;
+const CHO_POS_MS = 15000;              // một lần gọi POS chờ tối đa chừng này
+const CHO_SAU_IN_MS = 1500;           // in xong chờ chút rồi hỏi lại máy (hết giấy giữa chừng)
+// Báo kết quả một lệnh: thử tối đa BAO_XONG_SO_LAN lần, cách nhau BAO_XONG_CHO_MS — xấu nhất 3 × 15 s + 2 × 2 s = 49 s. Máy chủ chờ một lệnh
+// "đang in" 120 s (DANG_IN_TOI_DA_GIAY) → vẽ + in còn 71 s; thời gian vẽ thật CHƯA ĐO (giới hạn cứng của ve.js lớn hơn). Quá giờ thì máy chủ đã
+// chuyển lệnh thành LỖI dù giấy có thể đã ra (người xem máy rồi mới bấm In lại — không tự in lại); lần báo sau nhận 409 — dừng.
+const BAO_XONG_SO_LAN = 3;
+const BAO_XONG_CHO_MS = 2000;
+
+const [pos, thuMuc] = [String(process.argv[2] || '').replace(/\/+$/, ''), process.argv[3]];
+const co = (ten) => process.argv.slice(4).find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3);
+const CONG_MAY = Number(co('cong-may')) || M.CONG;
+const TUY_EDGE = { exe: co('edge') || null, khongHopCat: process.argv.includes('--khong-hop-cat') };
+if (!/^https?:\/\/[^\s/]+$/.test(pos) || !thuMuc) {
+  console.error('Cách chạy: node tram_in.js <https://địa-chỉ-POS> <thư mục dữ liệu>  (khoá trạm qua stdin)');
+  process.exit(2);
+}
+fs.mkdirSync(thuMuc, { recursive: true });
+
+let khoa = '';
+let cauHinh = { che_do: 2, ip: {}, nhip_giay: NHIP_MAC_DINH_GIAY };
+let trinhDuyet = null;
+const trangThai = { luc: null, tram: 'khoi_dong', may: {}, loi_cuoi: null };
+
+const ghiTrangThai = (them) => {
+  Object.assign(trangThai, them, { luc: new Date().toISOString() });
+  try { fs.writeFileSync(path.join(thuMuc, 'trang_thai.json'), JSON.stringify(trangThai)); } catch { /* khay chỉ để xem */ }
+};
+const nhipMs = () => Math.min(NHIP_TOI_DA_GIAY, Math.max(1, Number(cauHinh.nhip_giay) || NHIP_MAC_DINH_GIAY)) * 1000;
+const ngu = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function goiPos(duong, than) {
+  const ac = new AbortController();
+  const h = setTimeout(() => ac.abort(), CHO_POS_MS);
+  try {
+    const r = await fetch(`${pos}/api/pos/in${duong}`, {
+      method: 'POST', signal: ac.signal,
+      headers: { Authorization: `Tram ${khoa}`, 'Content-Type': 'application/json' }, body: JSON.stringify(than),
+    });
+    const j = await r.json().catch(() => ({}));
+    return { ma: r.status, j };
+  } catch {
+    return { ma: 0, j: {} };
+  } finally { clearTimeout(h); }
+}
+
+const cacMay = () => (Number(cauHinh.che_do) === 3 ? ['bill', 'tem', 'pc'] : ['bill', 'tem']);
+async function hoiMay() {
+  const may = {};
+  await Promise.all(cacMay().map(async (k) => { may[k] = await M.hoiTrangThai(k, cauHinh.ip?.[k], CONG_MAY); }));
+  return may;
+}
+
+async function inLenh(lenh) {
+  const ip = cauHinh.ip?.[lenh.may];
+  try {
+    if (!trinhDuyet || !trinhDuyet.song()) trinhDuyet = await V.moTrinhDuyet(pos, thuMuc, TUY_EDGE);
+    const dsAnh = await trinhDuyet.ve(lenh);
+    if (dsAnh.length && !(await M.gui(lenh.may, ip, dsAnh, CONG_MAY))) return { ok: false, ma_loi: 'mat_ket_noi' };
+    await ngu(CHO_SAU_IN_MS);
+    const sau = await M.hoiTrangThai(lenh.may, ip, CONG_MAY);
+    return sau === 'san_sang' ? { ok: true } : { ok: false, ma_loi: sau };
+  } catch (e) {
+    ghiTrangThai({ loi_cuoi: String(e.message).slice(0, 200) });
+    if (trinhDuyet) { trinhDuyet.dong(); trinhDuyet = null; }
+    return { ok: false, ma_loi: 'VE_LOI' };
+  }
+}
+
+/** Một vòng. true = vừa in một lệnh (hỏi tiếp ngay, không chờ nhịp). */
+async function motVong() {
+  const may = await hoiMay();
+  const r = await goiPos('/may/nhan', { may });
+  if (r.ma === 401) { ghiTrangThai({ tram: 'khoa_sai', may }); return false; }
+  if (r.ma !== 200) { ghiTrangThai({ tram: 'mat_mang', may }); return false; }
+  if (r.j.cau_hinh) cauHinh = r.j.cau_hinh;
+  ghiTrangThai({ tram: 'chay', may });
+  const lenh = r.j.lenh;
+  if (!lenh) return false;
+  const kq = await inLenh(lenh);
+  // Báo kết quả: mạng chập / máy chủ lỗi (0, 5xx) → gọi lại vài lần (an toàn: máy chủ chỉ ghi khi lệnh còn "đang in"). Vẫn hỏng → lệnh quá giờ
+  // thành LỖI ở máy chủ (DANG_IN_TOI_DA_GIAY), nhân viên quyết in lại — không bao giờ tự in lại.
+  for (let lan = 1; lan <= BAO_XONG_SO_LAN; lan++) {
+    const r = await goiPos(`/may/xong/${lenh.id}`, kq);
+    if (r.ma !== 0 && r.ma < 500) break;
+    if (lan < BAO_XONG_SO_LAN) await ngu(BAO_XONG_CHO_MS);
+  }
+  return true;
+}
+
+async function chay() {
+  for (;;) {
+    let vuaIn = false;
+    try { vuaIn = await motVong(); } catch (e) { ghiTrangThai({ loi_cuoi: String(e.message).slice(0, 200) }); }
+    if (!vuaIn) await ngu(nhipMs());
+  }
+}
+
+// Trạm tắt kiểu nào (khay tắt / khởi động lại, giết thẳng) trình duyệt ẩn cũng tự thoát vì ống điều khiển đóng — tram_in/thu_tram.js E9, E10
+// đo; đột biến thêm lệnh tắt trình duyệt khi thoát không đổi kết quả (viec/P17 trang_thai.md). Khay vẫn tắt cả cây tiến trình (taskkill /T).
+let vao = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (d) => { vao += d; });
+process.stdin.on('end', () => {
+  khoa = vao.split(/\r?\n/)[0].trim();
+  // Lý do bằng lời thường (ASCII như khay), KHÔNG chứa khoá: khay đọc trang_thai.json hiện biểu tượng đỏ.
+  const loiKhoa = !khoa ? 'Khoa tram rong' : !/^\S{1,200}$/.test(khoa) ? 'Khoa tram sai mau (co khoang trang hoac dai hon 200 ky tu)' : null;
+  if (loiKhoa) { ghiTrangThai({ tram: 'chua_co_khoa', loi_cuoi: `${loiKhoa} - xoa khoa.txt roi cai lai` }); process.exit(3); }
+  chay();
+});

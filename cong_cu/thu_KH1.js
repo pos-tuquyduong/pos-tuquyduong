@@ -438,7 +438,7 @@ async function main() {
   await chay('E1', async () => {
     const r = await goi('GET', '/kh/toi', undefined, { tk: A.tk });
     const khoa = Object.keys(r.j.khach || {}).sort();
-    k('E1 GET /toi → 200, đúng 11 trường co_mat_khau · co_pin · dia_chi · hang · ngay_sinh · ngay_tao · qr · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1)', la(r, 200) && bang(khoa, ['co_mat_khau', 'co_pin', 'dia_chi', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'sdt', 'so_du_vi', 'ten', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
+    k('E1 GET /toi → 200, đúng 15 trường co_mat_khau · co_pin · dia_chi · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1, HO-SO-2 — hoa_don chỉ khi công tắc bật, VI-QUA-1, GIOI-THIEU-1)', la(r, 200) && bang(khoa, ['co_mat_khau', 'co_pin', 'dia_chi', 'email', 'gioi_thieu', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt', 'so_du_vi', 'ten', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
     const rB = await goi('GET', '/kh/toi', undefined, { tk: B.tk });
     const lech = await goi('GET', `/kh/toi?sdt=${B.sdt}&phone=${B.sdt}`, undefined, { tk: A.tk });
     const qA = (r.j.khach || {}).qr, qB = (rB.j.khach || {}).qr;

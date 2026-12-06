@@ -576,7 +576,7 @@ function billGiay(d,loai,lan){
     ${d.mon.map(g=>`<div class="d"><span>${g.ten} ×${g.sl}</span><span>${t(g.gia*g.sl)}</span></div>${(g.tps||[]).map(x=>`<div class="d tp-in"><span>+ ${tpCua(x.ma).ten}${x.so>1?' x'+x.so:''}</span><span>${t(tpCua(x.ma).gia*x.so*g.sl)}</span></div>`).join('')}${chonCua(g)?`<div class="gc">${chonCua(g)}</div>`:''}${g.rieng?`<div class="gc">✎ ${g.rieng}</div>`:''}`).join('')}
     <div class="kc"></div>
     ${(d.giam||[]).map(x=>`<div class="d"><span>${x.nhan}</span><span>−${t(x.tien)}</span></div>`).join('')}
-    ${d.phiGiao?`<div class="d"><span>Phí giao</span><span>${t(d.phiGiao)}</span></div>${d.giamShip?`<div class="d"><span>Giảm phí giao</span><span>−${t(d.giamShip)}</span></div>`:''}`:''}
+    ${d.phiGiao?`<div class="d"><span>Phí giao</span><span>${t(d.phiGiao)}</span></div>${d.giamAha?`<div class="d"><span>Mã Ahamove</span><span>−${t(d.giamAha)}</span></div>`:''}${d.giamShip?`<div class="d"><span>Giảm phí giao</span><span>−${t(d.giamShip)}</span></div>`:''}`:''}
     <div class="d" style="font-weight:800"><span>TỔNG</span><span>${t(d.tong)}</span></div>
     ${tt}
     ${d.khach?`<div class="kc"></div>

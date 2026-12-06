@@ -5,15 +5,10 @@
 import { useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import { so, maGuiMoi, luuCua, dongSo, dvMacDinh, soSanh, doiGan } from './chung';
+import { so, maGuiMoi, luuCua, dongSo, dvMacDinh, soSanh, doiGan, mayGhi } from './chung';   // mayGhi (Q11): dùng chung với bảng sửa loạt — KHO-SUA-LOAT-2
 import ChonDonVi from './ChonDonVi';   // KHO-DON-VI-1
-
-/** Q11: số máy chủ DÙNG để tính lệch — có phiếu chờ thì lấy ton_kiem (đơn vị lưu → hiện), không thì tồn đang hiện. */
-const mayGhi = (ton, t) => {
-  const k = (ton.ton_kiem || []).find((x) => (t.id ? x.nguyen_lieu_id === t.id : x.san_pham_id === t.san_pham_id));
-  const he = t.he_so_doi || 1;
-  return k ? { so: k.ton / he, cho: k.cho / he } : { so: t.ton_hien ?? t.ton, cho: 0 };
-};
+import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2: gõ "1,5kg" — đơn vị gõ thắng chip
+import { chipTheoGo, ghiChuSo } from '../../utils/soLuong.js';
 
 export default function ChinhTonTay({ ton, thu, xong, thoi }) {
   const [dsDv, setDsDv] = useState(thu.don_vi_chon);   // KHO-THE-1: đơn vị vừa "+ Thêm" nối vào bản riêng của khối (không sửa mảng của màn cha)
@@ -41,11 +36,13 @@ export default function ChinhTonTay({ ton, thu, xong, thoi }) {
       <b>Chỉnh tồn tay · {t.ten}</b>
       <span className="kho-nho">Máy ghi {so(m.so)} {dvHien}{doiGan(t.don_vi_chon, m.so * he, dvHien)}
         {m.cho ? ` — đã tính phiếu chờ duyệt ${m.cho > 0 ? '+' : '−'}${so(Math.abs(m.cho))}` : ''}. Gõ số đang có thật.</span>
-      <input className="input kho-hep" type="number" min="0" step="any" inputMode="decimal" aria-label="Số đang có thật" value={soThat} onChange={(e) => setSoThat(e.target.value)} />
+      <OSoLuong aria-label="Số đang có thật" nl={t} macDinh={t.don_vi_chon?.length ? dv : undefined} xemTruoc={false} value={soThat}
+        onChange={(v, kq) => { setSoThat(v); if (t.don_vi_chon?.length) setDv(chipTheoGo(kq, dv)); }} />
       <ChonDonVi ds={t.don_vi_chon} value={dv} onChange={setDv} ten={t.ten} themDuoc={!!t.id} nguyenLieuId={t.id} onThem={(x) => { setDsDv([...dsDv, x]); setDv(x.don_vi); }} />   {/* KHO-THE-1 B1: chỉ chủ / quản lý tới được khối này (duoc_chinh_tay) */}
       {moi != null && Number.isFinite(moi) && <span className="kho-nho">→ máy sẽ ghi {so(moi)} {dvHien} {soSanh(moi, m.so, dvHien)}</span>}
+      <span className="kho-ghi-chu-so">{ghiChuSo(!!t.don_vi_chon?.length)}</span>
       <input className="input" placeholder="Lý do (bắt buộc)" value={lyDo} onChange={(e) => setLyDo(e.target.value)} />
-      <button className="btn btn-primary" disabled={dang || soThat === '' || !(Number(soThat) >= 0) || !Number.isFinite(moi) || !lyDo.trim()} onClick={luu}>Lưu</button>
+      <button className="btn btn-primary" disabled={dang || soThat === '' || !Number.isFinite(moi) || !lyDo.trim()} onClick={luu}>Lưu</button>
       <button className="btn btn-outline" onClick={thoi}>Thôi</button>
     </div>
   );

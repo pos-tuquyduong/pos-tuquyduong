@@ -69,38 +69,37 @@ async function phanClient() {
   muc('[A] Quản lý — đúng 5 khối, tìm nhanh trỏ đúng lối mới (một chỗ trong menu.js)');
   thu('A', () => {
     const luoi = f(menu, 'luoiQuanLy')(chuQuan);
-    k('A3a chủ quán thấy ĐÚNG 5 khối theo thứ tự', js(luoi.map((g) => g.ten)) === js(['Khách & thẻ', 'Khuyến mãi', 'Tiền & báo cáo', 'Nhân viên', 'Cài đặt quán']), js(luoi.map((g) => g.ten)));
+    // GON-MENU-2 (chủ quán 01.12): khối "Tiền & báo cáo" bỏ — Báo cáo / Đối soát từ "Hôm nay", Hoàn tiền từ màn Đơn hàng; ô tìm không còn nhóm "Ở Kho và Khách hàng"; các ca A3a/d/e/g, A4, B1 đổi theo
+    k('A3a chủ quán thấy ĐÚNG 4 khối theo thứ tự', js(luoi.map((g) => g.ten)) === js(['Khách & thẻ', 'Khuyến mãi', 'Nhân viên', 'Cài đặt quán']), js(luoi.map((g) => g.ten)));
     k('A1a không còn khối "Món & giá"', !luoi.some((g) => g.ten === 'Món & giá'));
     k('A3b "Khách & thẻ" = Hạng thành viên · Điểm & quà · Gói nạp tiền (Gói nạp tiền CUỐI — A1)',
       js(tenNut(luoi).find(([t]) => t === 'Khách & thẻ')?.[1]) === js(['Hạng thành viên', 'Điểm & quà', 'Gói nạp tiền']), js(tenNut(luoi)));
-    k('A3c "Cài đặt quán" = Giờ mở cửa · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng',
-      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Giao hàng', 'In bill & tem', 'Màn khách', 'PIN chủ quán', 'Sao lưu', 'App khách hàng']));
-    k('A3d "Khuyến mãi" 4 nút · "Tiền & báo cáo" 3 nút · "Nhân viên" 2 nút',
-      js(luoi.filter((g) => ['Khuyến mãi', 'Tiền & báo cáo', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([4, 3, 2]));
+    k('A3c "Cài đặt quán" = Giờ mở cửa · Âm thanh · Giao hàng · In bill & tem · Màn khách · PIN chủ quán · Sao lưu · App khách hàng · Đánh giá Google (AM-THANH-1 thêm Âm thanh; DANH-GIA-1 thêm Đánh giá Google)',
+      js(tenNut(luoi).find(([t]) => t === 'Cài đặt quán')?.[1]) === js(['Giờ mở cửa', 'Âm thanh', 'Giao hàng', 'In bill & tem', 'Màn khách', 'PIN chủ quán', 'Sao lưu', 'App khách hàng', 'Đánh giá Google']));
+    k('A3d "Khuyến mãi" 4 nút · "Nhân viên" 2 nút',
+      js(luoi.filter((g) => ['Khuyến mãi', 'Nhân viên'].includes(g.ten)).map((g) => g.nut.length)) === js([4, 2]));
     const goiNap = luoi.flatMap((g) => g.nut).find((n) => n.ten === 'Gói nạp tiền');
     k('A1b "Gói nạp tiền" mở /settings?the=goiNap, quyền manage_products giữ nguyên', goiNap?.to === '/settings?the=goiNap' && goiNap?.quyen === 'manage_products', js(goiNap));
     const ten = luoi.flatMap((g) => g.nut.map((n) => n.ten));
     k('A2 không còn nút "Danh sách khách" / "In phiếu kho" / "Giá bán & nhóm món" / "Món, giá & công thức" trong lưới', !['Danh sách khách', 'In phiếu kho', 'Giá bán & nhóm món', 'Món, giá & công thức'].some((t) => ten.includes(t)), js(ten));
     const nv = f(menu, 'luoiQuanLy')(chiCo('view_reports'));
-    k('A3e nhân viên chỉ có view_reports: chỉ còn "Tiền & báo cáo" (Đối soát tiền · Báo cáo doanh thu)', js(tenNut(nv)) === js([['Tiền & báo cáo', ['Đối soát tiền', 'Báo cáo doanh thu']]]), js(tenNut(nv)));
+    k('A3e nhân viên chỉ có view_reports: lưới trống (Báo cáo / Đối soát mở từ "Hôm nay")', js(tenNut(nv)) === js([]), js(tenNut(nv)));
     k('A3f chỉ có manage_products: chỉ thấy "Gói nạp tiền" (K5 — quyền cũ giữ)', js(tenNut(f(menu, 'luoiQuanLy')(chiCo('manage_products')))) === js([['Khách & thẻ', ['Gói nạp tiền']]]));
-    k('A3g chuỗi tìm rỗng → vẫn đúng 5 khối, KHÔNG nhóm phụ', f(menu, 'timMuc')('', chuQuan).length === 5);
+    k('A3g chuỗi tìm rỗng → vẫn đúng 4 khối, KHÔNG nhóm phụ', f(menu, 'timMuc')('', chuQuan).length === 4);
   });
   thu('A4', () => {
     const tim = (q, quyen = chuQuan) => f(menu, 'nutDuyNhat')(f(menu, 'timMuc')(q, quyen));
     const den = f(menu, 'duongMoiCuaThe');
-    for (const [chuoi, ten, to] of [['nhóm món', 'Nhóm & giá bán', den('products')], ['giá bán', 'Nhóm & giá bán', den('products')],
-      ['in phiếu kho', 'In phiếu kho', den('inPhieu')], ['danh sách khách', 'Danh sách khách', '/customers']]) {
-      const n = tim(chuoi);
-      k(`A4 gõ "${chuoi}" → đúng MỘT lối: ${ten} → ${to}`, !!n && n.to === to && n.ten === ten, js(n));
+    // GON-MENU-2: ô tìm CHỈ tìm nút của Quản lý — việc đã ở Kho / Khách hàng không còn lối tắt ở đây (mỗi thứ MỘT chỗ)
+    const lois = (q) => f(menu, 'timMuc')(q, chuQuan).flatMap((g) => g.nut).map((n) => n.to);
+    for (const chuoi of ['nhóm món', 'giá bán', 'in phiếu kho', 'danh sách khách', 'nhóm đặc biệt', 'món tặng khách mới', 'công thức', 'nguyên liệu']) {
+      k(`A4 gõ "${chuoi}" → KHÔNG ra lối nào (Kho / Khách hàng không còn trong ô tìm của Quản lý)`, lois(chuoi).length === 0, js(lois(chuoi)));
     }
     k('A4b lối mới của hai thẻ dời nằm trong Kho (?muc=nhomgia / ?muc=caidat), khách hàng ở /customers',
       den('products') === '/kho?muc=nhomgia' && den('inPhieu') === '/kho?muc=caidat', js([den('products'), den('inPhieu')]));
-    k('A4c "nhóm đặc biệt" / "món tặng khách mới" (từ khoá cũ của Giá bán & nhóm món) vẫn ra Nhóm & giá bán', ['nhóm đặc biệt', 'món tặng khách mới'].every((c) => tim(c)?.to === den('products')));
-    k('A4d "công thức" / "nguyên liệu" (từ khoá cũ của Món, giá & công thức) vẫn ra Kho', ['công thức', 'nguyên liệu'].every((c) => tim(c)?.to === '/kho'));
     const q = chiCo('view_reports');
-    k('A4e không có quyền manage_settings: "giá bán" / "in phiếu kho" KHÔNG ra lối nào; "danh sách khách" (không đòi quyền) vẫn ra — K5',
-      tim('giá bán', q) === null && tim('in phiếu kho', q) === null && tim('danh sách khách', q)?.to === '/customers', js([tim('giá bán', q), tim('in phiếu kho', q)]));
+    k('A4e không có quyền manage_settings: "giá bán" / "in phiếu kho" / "danh sách khách" KHÔNG ra lối nào; "pin" của chủ quán vẫn ra (K5 — ô tìm chạy với nút của Quản lý)',
+      tim('giá bán', q) === null && tim('in phiếu kho', q) === null && tim('danh sách khách', q) === null && tim('pin', chuQuan)?.to === '/settings?the=pin', js([tim('giá bán', q), tim('in phiếu kho', q)]));
     k('A4f mục tìm có tên + từ khoá ở MỘT chỗ: lối tắt không vẽ thành nút trong lưới (chuỗi rỗng không ra "Nhóm & giá bán")',
       !f(menu, 'timMuc')('', chuQuan).some((g) => g.nut.some((n) => n.ten === 'Nhóm & giá bán')));
   });
@@ -117,24 +116,24 @@ async function phanClient() {
   const maTab = (m) => [...m.matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
   k('B4 hàng chính Kho: Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu (rồi nút Thiết lập)',
     js(tenTab(mang('TAB_CHINH'))) === js(['Việc hôm nay', 'Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']) && /Thiết lập<\/button>/.test(idx), js(tenTab(mang('TAB_CHINH'))));
-  k('B1a Thiết lập: "Nhóm & giá bán" (nhomgia) ngay SAU "Món & công thức" (sp), trước Nguyên liệu',
-    js(maTab(mang('TAB_THIET_LAP')).slice(0, 3)) === js(['sp', 'nhomgia', 'nl']) && tenTab(mang('TAB_THIET_LAP'))[1] === 'Nhóm & giá bán', js(maTab(mang('TAB_THIET_LAP'))));
+  k('B1a Thiết lập: "Giá bán" (nhomgia; GON-MENU-2 đổi tên) ngay SAU "Món & công thức" (sp), trước Nguyên liệu',
+    js(maTab(mang('TAB_THIET_LAP')).slice(0, 3)) === js(['sp', 'nhomgia', 'nl']) && tenTab(mang('TAB_THIET_LAP'))[1] === 'Giá bán', js(maTab(mang('TAB_THIET_LAP'))));
   k('B1b tab nhomgia đòi quyền manage_settings (như thẻ Giá bán hôm nay) và hàng tab lọc theo quyền đó',
-    /ma: 'nhomgia', ten: 'Nhóm & giá bán', quyen: 'manage_settings'/.test(idx) && /!t\.quyen \|\| hasPermission\(t\.quyen\)/.test(idx));
+    /ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings'/.test(idx) && /!t\.quyen \|\| hasPermission\(t\.quyen\)/.test(idx));
   k('B1c Kho vẽ thành phần dùng chung: tab === \'nhomgia\' && quanLy → <NhomGiaBan />', /tab === 'nhomgia' && quanLy && <NhomGiaBan\b/.test(idx) && /import NhomGiaBan from '\.\.\/CaiDat\/NhomGiaBan'/.test(idx));
   const nhomGia = sx('pages', 'CaiDat', 'NhomGiaBan.jsx');
   const tatCa = cayFile(SRC).map((p) => [path.relative(SRC, p), sach(fs.readFileSync(p, 'utf8'))]);
   const dinhNghia = (re) => tatCa.filter(([, s]) => re.test(s)).map(([p]) => p);
   k('B1d "Quản lý giá bán" (bảng giá) chỉ ĐỊNH NGHĨA ở NhomGiaBan.jsx — không bản thứ hai', js(dinhNghia(/Quản lý giá bán/)) === js([path.join('pages', 'CaiDat', 'NhomGiaBan.jsx')]), js(dinhNghia(/Quản lý giá bán/)));
-  k('B1e thành phần NhomMon (bảng Nhóm món) chỉ định nghĩa MỘT lần, trong NhomGiaBan.jsx', js(dinhNghia(/function NhomMon\b/)) === js([path.join('pages', 'CaiDat', 'NhomGiaBan.jsx')]), js(dinhNghia(/function NhomMon\b/)));
-  k('B1f NhomGiaBan giữ đủ ba khối: Nhóm món · Số phần tối đa mỗi topping (<ToppingToiDa />) · bảng giá lưu một nút', /<NhomMon\b/.test(nhomGia) && /<ToppingToiDa\b/.test(nhomGia) && /updatePricesBatch/.test(nhomGia) && /<ThanhLuu\b/.test(nhomGia));
+  k('B1e GON-MENU-2: bảng Nhóm món (NhomMon) không còn ở file nào — nhóm món chỉ ở Món & công thức (DanhSachMon)', js(dinhNghia(/function NhomMon\b/)) === js([]), js(dinhNghia(/function NhomMon\b/)));
+  k('B1f NhomGiaBan giữ bảng giá lưu một nút (updatePricesBatch + ThanhLuu); nhóm món + topping đã dời sang DanhSachMon (GON-MENU-2)', !/<NhomMon\b/.test(nhomGia) && !/<ToppingToiDa\b/.test(nhomGia) && /updatePricesBatch/.test(nhomGia) && /<ThanhLuu\b/.test(nhomGia));
   k('B1g Settings.jsx hết thẻ products: không NhomMon, không bảng giá, không tab === \'products\', không <ToppingToiDa', !/NhomMon|Quản lý giá bán|tab === 'products'|<ToppingToiDa|updatePricesBatch|chupLaiGia|demThayDoi/.test(st), js(st.match(/NhomMon|Quản lý giá bán|tab === 'products'|<ToppingToiDa|updatePricesBatch|chupLaiGia|demThayDoi/g)));
   k('B1h nhóm sản phẩm khách mới tải / lưu bằng CÙNG hàm (không chép): NhomGiaBan và Settings (thẻ signup) cùng gọi taiNhomKhachMoi + luuNhomKhachMoi',
     /taiNhomKhachMoi\(/.test(nhomGia) && /luuNhomKhachMoi\(/.test(nhomGia) && /taiNhomKhachMoi\(/.test(st) && /luuNhomKhachMoi\(/.test(st) && co('pages', 'CaiDat', 'nhomKhachMoi.js')
     && dem(sx('pages', 'CaiDat', 'nhomKhachMoi.js'), /product-groups\/khach_moi\/members/g) === 1 && !/product-groups\/khach_moi/.test(st) && !/product-groups\/khach_moi/.test(nhomGia));
   k('B1j thẻ signup của Settings còn nguyên danh sách tick + nút "Lưu nhóm sản phẩm" (dùng products / signupGroupMembers của Settings) — K5',
     /Lưu nhóm sản phẩm/.test(st) && /products\.map\(p =>/.test(st) && /signupGroupMembers\.has\(uid\)/.test(st));
-  k('B1i quyền giữ nguyên: bảng Nhóm món sửa được chỉ khi manage_settings (duocSua)', /<NhomMon duocSua=\{hasPermission\('manage_settings'\)\}/.test(nhomGia));
+  k('B1i quyền giữ nguyên: công tắc hiện quầy / App ở bút chì nhóm chỉ sửa được khi manage_settings (duocSua)', /const duocSua = hasPermission\('manage_settings'\)/.test(sx('pages', 'Kho', 'DanhSachMon.jsx')));
   k('B2a Cài đặt kho vẽ <InPhieu /> nguyên vẹn, đòi manage_settings', /import InPhieu from '\.\.\/CaiDat\/InPhieu'/.test(cd) && /hasPermission\('manage_settings'\) && <InPhieu \/>/.test(cd), '');
   k('B2b "In phiếu kho" là phần CUỐI của Cài đặt kho (sau bảng ngưỡng)', cd.lastIndexOf('<InPhieu') > cd.lastIndexOf('Lưu ngưỡng') && cd.lastIndexOf('<InPhieu') > 0);
   k('B2c Settings.jsx hết thẻ inPhieu: không import InPhieu, không tab === \'inPhieu\', không khoá inPhieu trong TAB_PERMISSION / NHOM_THE', !/InPhieu|'inPhieu'|inPhieu:/.test(st), js(st.match(/InPhieu|'inPhieu'|inPhieu:/g)));
@@ -172,14 +171,15 @@ async function phanClient() {
 
   muc('[B5/B6] nguồn màn: DanhSachMon · NhomGiaBan');
   const dsm = sx('pages', 'Kho', 'DanhSachMon.jsx');
-  k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định", KHÔNG bút chì (điều kiện co_dinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /n\.ma && !n\.co_dinh &&[^\n]*Pencil/.test(dsm));
-  k('B5d bút chì nhóm có nút "Xoá nhóm" — tắt khi còn món (disabled có điều kiện còn món), gọi DELETE /products/nhom/:ma',
-    /disabled=\{dang \|\| con > 0\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
-  k('B5e nhóm còn món: chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước"', /còn \{con\} món \(kể cả món ẩn\) — chuyển món sang nhóm khác trước/.test(dsm));
+  k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định"; GON-MENU-2: bút chì của nó chỉ mở số phần topping (không ô đổi tên — khối nhap && !nhap.coDinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /quanLy && n\.ma && <button[^\n]*<Pencil/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));
+  k('B5d bút chì nhóm có nút "Xoá nhóm" — XOA-MON-1: KHÔNG mờ khi còn món (chỉ mờ lúc đang gửi), gọi DELETE /products/nhom/:ma',
+    /disabled=\{dang\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
+  k('B5e nhóm còn món: XOA-MON-1 chữ "Nhóm còn N món: …" + nút "Xoá nhóm và N món" (xoá kèm món)', /Nhóm còn \{con\} món: /.test(dsm) && /onClick=\{xoaKemMon\}>Xoá nhóm và \{con\} món</.test(dsm));
   k('B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)',
-    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
-  k('B5g NhomMon (Nhóm & giá bán): hàng nhóm cố định chỉ có chữ "nhóm cố định" — không công tắc, không Sửa tên, không thùng rác; vẫn Lên / Xuống',
-    /g\.co_dinh \? <td colSpan=\{2\}><span[^>]*>nhóm cố định<\/span><\/td> : \(<>\s*<td><input type="checkbox"/.test(nhomGia) && /\{!g\.co_dinh && \(<>[\s\S]*?Sửa tên[\s\S]*?<Trash2/.test(nhomGia) && /doiViTri\(i, -1\)/.test(nhomGia));
+    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && con === 0 && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
+  const khoiTp = dsm.slice(dsm.indexOf('nhap?.coDinh &&'), dsm.indexOf('nhap && !nhap.coDinh'));
+  k('B5g GON-MENU-2: bút chì nhóm Topping cố định — không công tắc, không ô đổi tên, không Xoá nhóm (chỉ số phần topping); vẫn ↑ ↓ ở chế độ sắp thứ tự',
+    khoiTp.length > 20 && !/Hiện ở quầy|Hiện trên App|Xoá nhóm|Lưu nhóm|placeholder/.test(khoiTp) && /<ToppingToiDa \/>/.test(khoiTp) && /aria-label="Nhóm lên"/.test(dsm) && /aria-label="Nhóm xuống"/.test(dsm));
   k('B6g DanhSachMon: nút "Xếp theo bán chạy (30 ngày)" CHỈ trong chế độ Sắp thứ tự (sapXep), gọi /products/nhom/ban-chay rồi MỘT PUT /products/nhom-thu-tu',
     /sapXep && quanLy &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 2);
   k('B6h hiện số phần cạnh tên nhóm khi đang sắp (đếm do máy chủ trả)', /sapXep && dem\[n\.ma\] != null && <span/.test(dsm));

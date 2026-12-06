@@ -1,0 +1,34 @@
+BUOC-KHOA-1 — bằng chứng bài thử ĐỎ trên code gốc (mốc ae1a346 = commit PHIEU: BUOC-KHOA-1)
+
+Lệnh: python3 viec/BUOC-KHOA-1/dot_bien.py --goc
+  (chép server/ + cong_cu/ + bộ kiểm ra thư mục tạm, đưa chay.js, kiem_tra_truoc_khi_giao.js, middleware/auth.js, utils/gioiHanMatKhau.js
+   về bản ae1a346, chạy bài HIỆN TẠI trong đó) — 03.12.2026, bản bài ở commit bba83f61 (vòng sửa 1)
+
+═══ cong_cu/thu_BUOCKHOA1.js (bài MỚI) trên gốc — chỉ dòng ✗ và dòng tổng ═══
+  ✗ C1 thư mục đúng (kèm chay.js + tệp không .js) → không lỗi  — ["thiếu kiemSoBuoc"]
+  ✗ C2 hai tệp cùng số → đúng một câu "trùng số 002: 002_b.js, 002_c.js"  — ["thiếu kiemSoBuoc"]
+  ✗ C2b ba tệp cùng số → một câu đủ 3 tên  — ["thiếu kiemSoBuoc"]
+  ✗ C3 tên sai mẫu (44_x, 044-x, 044_X, 0440_x, x_044, đuôi .JS hoa) → mỗi tệp đúng một câu "tên sai mẫu NNN_ten.js: <tệp>"  — ["thiếu kiemSoBuoc"]
+  ✗ C3c chay.js, tệp không đuôi .js → không lỗi  — ["thiếu kiemSoBuoc"]
+  ✗ C3b chung 2 số đầu, khác số thứ 3 → KHÔNG trùng  — ["thiếu kiemSoBuoc"]
+  ✗ C4 hai tệp cùng số → hong "trùng số 902: 902_b.js, 902_c.js"
+  ✗ C4b không ghi pos_nang_cap, bước số NHỎ hơn (901) cũng KHÔNG chạy  — [901,902] · [901,902]
+  ✗ C5 tệp tên sai mẫu → hong "tên sai mẫu NNN_ten.js: 04_x.js", không bước nào chạy  — null · [903]
+  ✗ C8 số 922 đã ghi tên 922_cu, tệp 922_moi → hong đúng câu, 922 + 923 không chạy  — null · [921,923]
+  ✗ C8b tên cũ là tiền tố tên mới (và ngược lại) → vẫn hong  — null | null
+  ✗ C8c số chưa có lúc đọc bảng, máy kia vừa ghi tên khác → đọc lại, hong đúng câu, 982 + 983 không chạy  — null · [983]
+  ✗ C9b bước có truoc, số đã ghi tên KHÁC → hong đúng câu, truoc không gọi, bước sau không chạy  — null · truoc 0 · [953]
+  ✗ C13 bộ kiểm có đúng một khối giữa hai dấu BUOC-KHOA-1  — đầu -1 · hết -1
+  ✗ C14 bộ kiểm chạy bài này ở mọi npm test (dòng đứng đầu dòng, không bị chú thích hoá)
+TỔNG: 8/23 ca đạt · 8 đạt · 15 hỏng
+✗ CÓ 15 CA HỎNG
+MÃ THOÁT trên code gốc ae1a346: 1
+(8 ca xanh trên gốc là ca K5 "phải KHÔNG bị chặn": C11, C11b, C6, C7, C9, C9c, C10, C12. Trên gốc C13 in MỘT ca "không có khối";
+ trên code đã vá in hai ca C13 + C13b → 24 ca.)
+
+═══ Trên code ĐÃ VÁ (node cong_cu/thu_BUOCKHOA1.js, commit bba83f61) ═══
+TỔNG: 24/24 ca đạt · 24 đạt · 0 hỏng
+
+(Lần ghi đầu ở commit 97476d02: gốc 14/22 hỏng, đã vá 23/23 — vòng sửa 1 thêm C8c, thêm '.JS' vào C3, siết C14.)
+
+SỐ CA cong_cu/thu_BUOCKHOA1.js: 24

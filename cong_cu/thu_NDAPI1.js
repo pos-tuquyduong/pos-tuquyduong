@@ -136,6 +136,8 @@ async function main() {
       ["app.use('/api/pos/sync', syncRoutes);", "app.use('/api/pos/stock', stockRoutes);"],
       ["app.use('/api/pos/doi-chieu', require('./routes/doi-chieu'));   // POS-DOICHIEU-v1"],
       ["      sync: '/api/pos/sync',", "      stock: '/api/pos/stock',"],
+      // BAO-MAT-POS-2 (chủ quán duyệt 03.12): bỏ dòng in mật khẩu mặc định lúc khởi động + một dòng trống sau nó
+      ["      console.log('  Default login: admin / admin123');", "      console.log('');"],
     ];
     for (const khoi of BO_KHO3A) {
       const i = cu.findIndex((_, x) => khoi.every((d, y) => cu[x + y] === d));
@@ -146,7 +148,7 @@ async function main() {
     const iNd = moi.findIndex((d) => /app\.use\('\/api\/nd'/.test(d));
     const iCors = moi.findIndex((d) => /^app\.use\(cors\(/.test(d));
     k('A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)',
-      cu.length > 100 && j === cu.length && iNd >= 0 && iCors > iNd && moi.length - cu.length === 24 /* 24 = 4 dòng ND-API-1 + QC-APP-1 + 6 dòng middleware IP thật (DANG-NHAP-2 vòng 2) + 9 dòng KET-NOI-1 (nạp hàm đo, bọc fetch, đo /api/nd, gắn đo yêu cầu + móc lỗi kho, health ket_noi, bắt lỗi cuối) + 5 dòng KHO-3a (chú thích + hàm sxDaNgat + 3 đường SX trả 410) — so BẰNG: việc sau thêm dòng thì ghi vào đây */, `cũ ${cu.length} khớp ${j} · nd ${iNd} · cors ${iCors} · thêm ${moi.length - cu.length}`);
+      cu.length > 100 && j === cu.length && iNd >= 0 && iCors > iNd && moi.length - cu.length === 27 /* QUA-TANG-1: 27 = 1 dòng gắn /api/pos/gift-card + 26 cũ; P17: 26 = 1 dòng gắn /api/pos/in + 25 cũ; AM-THANH-1: 25 = 1 dòng gắn /api/pos/am-thanh + 24 cũ; 24 = 4 dòng ND-API-1 + QC-APP-1 + 6 dòng middleware IP thật (DANG-NHAP-2 vòng 2) + 9 dòng KET-NOI-1 (nạp hàm đo, bọc fetch, đo /api/nd, gắn đo yêu cầu + móc lỗi kho, health ket_noi, bắt lỗi cuối) + 5 dòng KHO-3a (chú thích + hàm sxDaNgat + 3 đường SX trả 410) — so BẰNG: việc sau thêm dòng thì ghi vào đây */, `cũ ${cu.length} khớp ${j} · nd ${iNd} · cors ${iCors} · thêm ${moi.length - cu.length}`);
   }
 
   let A, B, C;
@@ -282,11 +284,15 @@ async function main() {
       chayLai = (await A.q("SELECT allowed FROM pos_permissions WHERE role = 'manager' AND permission = 'nd_xem'"))[0]?.allowed;
     } catch (e) { chayLai = 'lỗi ' + e.message; }
     k('F2b chạy lại bước 027 → quyền chủ quán đã bật (manager nd_xem = 1) KHÔNG bị đè', Number(chayLai) === 1, chayLai);
+    const vePosQlyCu = jwt.sign({ userId: tk.manager }, process.env.JWT_SECRET, { expiresIn: '1h' });   // vé POS ký TRƯỚC khi khoá
     await A.goi('PUT', '/api/pos/users/' + tk.manager, { ve: A.vePos, body: { is_active: false } });
     const f4 = await A.goi('GET', ND + '/nhap', { ve: veQly });
     await A.goi('PUT', '/api/pos/users/' + tk.manager, { ve: A.vePos, body: { is_active: true } });
     const f4b = await A.goi('GET', ND + '/nhap', { ve: veQly });
     k('F4 khoá tài khoản → cùng vé 401 CHUA_DANG_NHAP; mở lại → 200', f4.status === 401 && f4.j.code === 'CHUA_DANG_NHAP' && f4b.status === 200, `${moTa(f4)} / ${moTa(f4b)}`);
+    const f4c = await A.goi('GET', '/api/pos/auth/me', { ve: vePosQlyCu });
+    k('F4c BAO-MAT-POS-1: vé QUẦY ký trước khi khoá → mở lại vẫn 401 INVALID_TOKEN (khoá / mở tăng phien_so; vé nd đọc lại mỗi lần — không theo phien_so)',
+      f4c.status === 401 && f4c.j.code === 'INVALID_TOKEN', moTa(f4c));
     // F5: bảng cửa × quyền — thiếu ĐÚNG quyền của cửa → 403; cửa của quyền khác → không 403 (thân sai để không ghi gì)
     const CUA = [['GET', '/nhap', 'nd_xem'], ['GET', '/phien-ban', 'nd_xem'], ['GET', '/phien-ban/1', 'nd_xem'],
       ['PUT', '/nhap', 'nd_sua', { khoa: 'sai khoa', gia_tri: 1, ban_goc: 0 }], ['DELETE', '/nhap/khong.co', 'nd_sua'], ['POST', '/anh', 'nd_sua', {}],
@@ -445,7 +451,8 @@ async function main() {
     const truoc = Number((await A.q('SELECT COUNT(*) AS n FROM nd_khoa_sao_luu').catch(() => [{ n: -1 }]))[0].n);
     const j4a = await A.goi('POST', KS, { ve: A.vePos, body: { ten: 'Không PIN' } });
     const j4b = await A.goi('POST', KS, { ve: A.vePos, body: { ten: 'PIN sai', pin: '9999' } });
-    const vePosQly = jwt.sign({ userId: tk.manager }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const pvQly = Number((await A.q('SELECT * FROM pos_users WHERE id = ?', [tk.manager]))[0]?.phien_so) || 0;   // BAO-MAT-POS-1: F4 khoá / mở → phien_so tăng
+    const vePosQly = jwt.sign({ userId: tk.manager, pv: pvQly }, process.env.JWT_SECRET, { expiresIn: '1h' });
     const j4c = await A.goi('POST', KS, { ve: vePosQly, body: { ten: 'Quản lý', pin: '1234' } });
     const j4d = await A.goi('GET', KS, { ve: veChu });
     const sau = Number((await A.q('SELECT COUNT(*) AS n FROM nd_khoa_sao_luu').catch(() => [{ n: -1 }]))[0].n);
@@ -713,9 +720,11 @@ async function main() {
     k("M1 kiem_tra_truoc_khi_giao.js chạy bài này (chayBaiThat('cong_cu/thu_NDAPI1.js'))", /chayBaiThat\('cong_cu\/thu_NDAPI1\.js'/.test(doc(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'))));
     const st = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'Settings.jsx'));
     const ak = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'AppKhachHang.jsx'));
-    k('S1 Settings.jsx: hai lưới Phân quyền hiện tiêu đề nhóm (p.nhom); thẻ "📱 App khách hàng" chỉ chủ quán, mã ở CaiDat/AppKhachHang.jsx',
-      (st.match(/tieuDeNhom\(/g) || []).length >= 3 && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /isAdmin && \(\s*<button[\s\S]{0,200}?doiThe\('appKh'\)/.test(st)
-      && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
+    // GON-MENU-2: nút thẻ của trang Cài đặt cũ đã gỡ — thẻ appKh chỉ chủ quán: quyền chi_chu_quan ở bảng thẻ (CaiDat/theCaiDat.js) + nút "App khách hàng" của Quản lý (menu.js) cùng quyền
+    const quyenThe = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'theCaiDat.js')), menuQl = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'QuanLy', 'menu.js'));
+    k('S1 Settings.jsx: hai lưới Phân quyền hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" chỉ chủ quán (bảng thẻ + nút Quản lý), mã ở CaiDat/AppKhachHang.jsx',
+      (st.match(/tieuDeNhom\(/g) || []).length >= 3 && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /appKh: 'chi_chu_quan'/.test(quyenThe)
+      && /\{ ten: 'App khách hàng', to: '\/settings\?the=appKh', quyen: 'chi_chu_quan'/.test(menuQl) && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
     k('S2 AppKhachHang.jsx: tạo / thu hồi qua ndKhoaApi + HoiPin; api.js có ndKhoaApi trỏ /nd-khoa-sao-luu', /ndKhoaApi\.tao\(/.test(ak) && /ndKhoaApi\.thuHoi\(/.test(ak)
       && /<HoiPin /.test(ak) && /export const ndKhoaApi = \{[\s\S]{0,300}'\/nd-khoa-sao-luu'/.test(apiJs));
   }

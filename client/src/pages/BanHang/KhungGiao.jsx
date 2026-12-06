@@ -2,7 +2,8 @@
  * GIAO-1 — khung "Mang đi / tại quán | Giao hàng · Ahamove" trong giỏ (đặc tả 24.10 mục 15). Máy chủ hỏi Ahamove; màn hình KHÔNG gửi số phí:
  * chỉ gửi mã báo phí (`ma_bao_phi`) + người nhận. Ô địa chỉ theo cách máy chủ báo (cai-dat → ahamove.goi_y):
  *   cách 1 — gợi ý Ahamove: gõ → chọn một gợi ý (không nhận chữ tự do);
- *   cách 2 — chưa có khoá gợi ý: gõ chữ → "Tính phí" → máy hiện lại địa chỉ + km Ahamove hiểu → nhân viên bấm "Đúng địa chỉ" mới gắn phí.
+ *   cách 2 — chưa có khoá gợi ý: gõ chữ → "Tính phí" → máy hiện "Cách quán X km · phí" → nhân viên bấm "Đúng địa chỉ" mới gắn phí
+ *   (GIAO-LOI-1: bỏ dòng lặp chữ địa chỉ Ahamove trả — khoảng cách mới là thứ để đối chiếu).
  * Chưa gắn phí thì khối thu tiền ẩn (BanHangMoi).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -78,7 +79,7 @@ export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
           {loi && <div className="bh-loi-nho">{loi}</div>}
           {cho && (
             <div className="bh-bao bh-thieu">
-              Ahamove hiểu: <b>{cho.dia_chi_ahamove || cho.dia_chi}</b> · {cho.km} km · {vnd(cho.phi)}
+              Cách quán <b>{cho.km} km</b> · {vnd(cho.phi)}
               <div className="bh-to" style={{ marginTop: 6 }}>
                 <button className="bh-nut bh-xanh" onClick={() => gan(cho)}>Đúng địa chỉ</button>
                 <button className="bh-nut bh-phu" onClick={() => setCho(null)}>Sửa lại</button>

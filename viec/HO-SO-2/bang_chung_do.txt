@@ -1,0 +1,47 @@
+HO-SO-2 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá (K3, cổng A11 / A12 / A16)
+
+Cây gốc = `git archive 97fdf87c` (commit cuối TRƯỚC mọi sửa code: chỉ có phiếu + kế hoạch + bài thử) giải nén vào thư mục nháp, node_modules nối
+symlink; bài thử bản CUỐI chép vào cây gốc rồi chạy (`node cong_cu/<bài>.js` đứng ở cây gốc).
+
+══ 1. cong_cu/thu_HOSO2.js (bài MỚI) ══
+Trên gốc 97fdf87c (bản bài cuối sau sửa vòng 4, 2c6b2018): TỔNG: 10 đạt · 63 hỏng — thoát 1 (trước: vòng 1 10 · 62; lượt đầu 10 · 59). Các dòng ✗ đầu:
+  ✗ T21 pos_customers có cột gioi_tinh (email có sẵn từ bảng gốc)
+  ✗ T21 pos_khach_hoa_don đúng cột (so BẰNG)
+  ✗ T21 hoa_don_hien mặc định '0'  — undefined
+  ✗ T0 GET /toi: khach có email + gioi_tinh = null khi chưa nhập; KHÔNG có khoá hoa_don khi công tắc tắt
+  ✗ T2 email sai (a@) → 400 EMAIL_SAI, tên gửi kèm KHÔNG đổi  — HTTP 200
+  ✗ T5 gioi_tinh "x" → 400 GIOI_TINH_SAI, tên KHÔNG đổi  — HTTP 200
+  ✗ T7 nhân viên (không manage_users) PUT ho-so → 403, không ghi  — HTTP 404
+  ✗ T11 tắt: PUT /toi có hoa_don → 400 HOA_DON_DANG_TAT, không ghi gì (tên gửi kèm không đổi)  — HTTP 200
+  ✗ T13 quản lý đổi hoa_don_hien → 403 CHI_CHU_QUAN, không đổi  — HTTP 200
+  ✗ T13 chủ quán đặt '2' → 400 CAI_DAT_KHONG_HOP_LE  — HTTP 200
+  ✗ T14 MST 12345 → 400 HOA_DON_SAI, không ghi gì  — HTTP 200
+  ✗ T18 /export-all (chủ quán): có trang thông tin hoá đơn khách + trang Khách hàng có cột gioi_tinh
+  ✗ T20 PUT /toi chỉ ten / xung_ho / dia_chi → 200, lưu đúng, email / giới tính không bị đụng  — HTTP 200
+  ✗ T13 quản lý TẮT hoa_don_hien → 403 CHI_CHU_QUAN, vẫn '1'  — HTTP 200   (thêm ở sửa vòng 1)
+  ✗ T14 địa chỉ 301 ký tự → 400 HOA_DON_SAI, không ghi gì  — HTTP 200   (thêm ở sửa vòng 1)
+  ✗ T14 đúng trần: tên 200 + địa chỉ 300 ký tự → 200, lưu đủ  — HTTP 400 · YEU_CAU_KHONG_HOP_LE   (thêm ở sửa vòng 1)
+  ✗ T15 bật: câu trả PUT /toi có khach.hoa_don đủ 4 trường   (thêm ở sửa vòng 4)
+  ✗ B2: bài chạy hết mục  — Cannot read properties of null (reading 'length')   ← trên gốc mục B2 sập ở ca "đúng trần" nên hai ca T16 "câu trả PUT"
+    (vòng 4) KHÔNG chạy tới trên gốc; chúng được chứng là BẮT lỗi bằng đột biến tất định BV-CONG-TAC-TRA-PUT, VS-CONG-TAC-QUAY-PUT (mục 4).
+  (đủ 63 dòng ở lượt chạy 03.12; T19 dọn dữ liệu thử nằm trong "B3: bài chạy hết mục — no such table: pos_khach_hoa_don")
+Trên code đã vá (HEAD): TỔNG: 76 đạt · 0 hỏng — thoát 0.
+SỐ CA cong_cu/thu_HOSO2.js: 76
+
+══ 2. cong_cu/thu_KH1.js (bài CŨ sửa — danh sách trắng khoá `khach` của GET /toi, LUAT §6.7, vẫn so BẰNG) ══
+Trên gốc 97fdf87c (bản bài mới): 156 đạt · 1 hỏng — thoát 1.
+  ✗ E1 GET /toi → 200, đúng 13 trường co_mat_khau · co_pin · dia_chi · email · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · sdt · so_du_vi · ten · xung_ho … — HTTP 200 · co_mat_khau,co_pin,dia_chi,hang,ngay_sinh,ngay_tao,qr,sdt,so_du_vi,ten,xung_ho
+Trên code đã vá: 157 đạt · 0 hỏng (qua npm test, bài chạy thật).
+SỐ CA cong_cu/thu_KH1.js: 157
+
+══ 3. cong_cu/thu_ANHMON2.js (bài CŨ sửa — danh sách khoá `khach` E6, LUAT §6.7, vẫn so BẰNG) ══
+Trên gốc 97fdf87c (bản bài mới): 25 đạt · 1 hỏng — thoát 1.
+  ✗ E6 câu trả KHÔNG chứa pin_code / pin_sai / pin_khoa_den / chuỗi băm ($2…) / chính PIN; khoá khach chỉ thêm đúng co_pin so với trước  — sdt,ten,ngay_tao,xung_ho,dia_chi,ngay_sinh,qr,hang,so_du_vi,co_mat_khau,co_pin
+Trên code đã vá: 26 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+
+Cả hai bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8, §6.9), KHÔNG cần mục `## Bài thử cũ sửa`.
+
+══ 4. Đột biến — python3 viec/HO-SO-2/dot_bien.py ══
+ĐỐI CHỨNG thu_HOSO2.js (bản sao chưa đột biến): xanh — TỔNG: 76 đạt · 0 hỏng
+ĐỘT BIẾN HO-SO-2: 27/27 bị bắt (bảng ở trang_thai.md).

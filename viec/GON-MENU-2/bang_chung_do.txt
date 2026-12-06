@@ -1,0 +1,44 @@
+GON-MENU-2 — bằng chứng ĐỎ trên code gốc (01.12.2026)
+
+Gốc = 55aaed0 (commit PHIEU: GON-MENU-2; chưa đổi code của việc này).
+Lệnh như cổng A11 — cả cây gốc (git archive) + bản HIỆN TẠI của bài:
+  python3 viec/GON-MENU-2/dot_bien.py --cay-goc 55aaed0
+
+== cong_cu/thu_GONMENU2.js (bài MỚI) — trên gốc: thoát 1 · 16 đạt · 44 hỏng (bản hiện tại, chạy lại bằng `--cay-goc 55aaed0 --bai cong_cu/thu_GONMENU2.js`; trên code đã vá: 63 ca, 0 hỏng —
+   vòng sửa 1–2 (soát độc lập) thêm A2j · A2k · A3a2 · A3e: đỏ trên gốc cả bốn; các đột biến tương ứng SỐNG trên bài vòng 0, BẮT trên bài vòng 1–2)
+   ✗ A1a · A1b · A2i  — NhomGiaBan còn <NhomMon> + <ToppingToiDa>, còn gọi /products/nhom (bảng Nhóm món ở hai nơi)
+   ✗ A2a · A2c · A2d · A2e · A2f · A2g · A2h  — DanhSachMon chưa có công tắc hien_quay / hien_app, bút chì chưa mở cho nhóm Topping, chưa có dòng "Khách thấy trên App"
+   ✗ A3a · A3b  — tab còn tên "Nhóm & giá bán", câu đầu trang còn bản cũ
+   ✗ B1a · B1b (×12)  — menu.js còn LOI_TAT: gõ "giá bán" / "công thức" / "danh sách khách"… ra lối sang /kho, /customers, /reports, /refunds
+   ✗ B1e · B2a · B2b · B2c · B2d  — còn 5 khối (có "Tiền & báo cáo"), còn nút /reports / /refunds
+   ✗ B2h · B3 hàm · B3e · B3f · B3h  — chưa có CaiDat/theCaiDat.js (laTheCaiDat), /settings trần chưa chuyển về /quan-ly, Settings còn NHOM_THE / theRieng / <CongQr>
+   ✗ C2b · C2c · C1a · C1b · C2a hoặc D2a  — Kho còn vẽ hai hàng cùng lúc, nút "Thiết lập" còn lớp riêng thiet-lap, chưa có "← Việc hằng ngày"; ESLint không nạp được theCaiDat.js
+   XANH TRÊN GỐC (16 — ca "phải KHÔNG đổi" / nền, đúng ý K5): A1c (DanhSachMon còn đủ việc cũ) · A2b (hai route NHOM-MON-1 có thật) · A3c (bảng giá + tick voucher + MỘT nút lưu) · A3d (dấu trang
+     ?the=products / inPhieu) · B1c · B1d (tìm "pin" / "máy in" vẫn ra) · B2e (Hoàn tiền ở màn Đơn hàng) · B2f ("Hôm nay") · B2g (route /reports /refunds /hom-nay) · B3g (← Quản lý) · B3i (không Object.hasOwn)
+     · C0 · C2a · C3a · C3b · C3c (hàng chính, thứ tự Thiết lập, ?muc=, cuộn ngang, quyền tab)
+
+== Bài CŨ sửa vì hành vi đã được chủ quán duyệt đổi (LUẬT §6.8 — bản MỚI của bài đỏ trên code gốc, xanh trên code mới; KHÔNG ghi vào "Bài thử cũ sửa")
+   thu_BH2.js        gốc: 98 đạt · 1 hỏng (F6 — lưới Quản lý còn khối Tiền & báo cáo)
+   thu_CT1a.js       gốc: 74 đạt · 1 hỏng (D1 — bảng quyền thẻ ở theCaiDat.js)
+   thu_GIAODIEN1.js  gốc: 63 đạt · 5 hỏng (D1 · D2 · D3 · D4 · D5)
+   thu_GIAODIEN2.js  gốc: 85 đạt · 22 hỏng (A1b · A1c · A1g · A2d · A2e · A2h · B1 ×15 (quyền thẻ đọc từ theCaiDat.js) · B1b · B2)
+   thu_GIAODIEN4.js  gốc: 110 đạt · 2 hỏng (E1a · E1b)
+   thu_GONMENU1.js   gốc: 60 đạt · 19 hỏng (A3a · A3d · A3e · A3g · A4 ×8 · A4c · A4d · A4e · B1a · B1b · B1e · B1f · B1i · B5c · B5g)
+   thu_KHOGON1.js    gốc: 144 đạt · 1 hỏng (E2b — hàng Thiết lập đổi chỗ hàng chính)
+   thu_KHOMON1.js    gốc: 120 đạt · 1 hỏng (D1b — tên tab "Giá bán" + nút Thiết lập)
+   thu_NDAPI1.js     gốc: 87 đạt · 2 hỏng (S1 — thẻ App khách hàng đọc từ theCaiDat.js + menu.js; A2 đỏ trên cây git archive vì thiếu .git — không thuộc việc này, xanh ở kho thật)
+   thu_QCAPP1.js     gốc: 126 đạt · 1 hỏng (H3 — thẻ Quảng cáo trên App đọc từ theCaiDat.js; H3b đổi sang nút Quản lý, xanh trên gốc vì nút đã có)
+   thu_TOPPING2.js   gốc: 97 đạt · 1 hỏng (T53 — ToppingToiDa vẽ ở DanhSachMon, không còn ở NhomGiaBan)
+
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_CT1a.js: 75
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN2.js: 107
+SỐ CA cong_cu/thu_GIAODIEN4.js: 110
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_NDAPI1.js: 89
+SỐ CA cong_cu/thu_QCAPP1.js: 127
+SỐ CA cong_cu/thu_TOPPING2.js: 98

@@ -91,9 +91,9 @@ export default function ViKhach({ khach, onDoi }) {
   );
 
   return (
-    <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #e2e8f0' }}>
+    <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed var(--vien)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <div style={{ fontWeight: 600 }}><Wallet className="ic" size="1em" /> Ví: <span style={{ color: khach.balance > 0 ? '#22c55e' : '#64748b' }}>{tien(khach.balance)}</span></div>
+        <div style={{ fontWeight: 600 }}><Wallet className="ic" size="1em" /> Ví: <span style={{ color: khach.balance > 0 ? 'var(--luc)' : 'var(--phu)' }}>{tien(khach.balance)}</span></div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button className="btn btn-outline" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={moLichSu}>Lịch sử ví</button>
           {hasPermission('adjust_balance') && <button className="btn btn-warning" style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => mo('chinh')}>Điều chỉnh</button>}
@@ -115,8 +115,8 @@ export default function ViKhach({ khach, onDoi }) {
                   {gd.ds.map((t) => (
                     <tr key={t.id}>
                       <td className="text-sm">{ngayGio(t.created_at)}</td>
-                      <td><span className={`badge ${{ topup: 'badge-success', purchase: 'badge-warning', refund: 'badge-info' }[t.type] || 'badge-gray'}`}>{{ topup: 'Nạp', purchase: 'Mua', refund: 'Hoàn' }[t.type] || t.type}</span></td>
-                      <td style={{ textAlign: 'right' }}><span style={{ color: t.amount > 0 ? '#22c55e' : '#ef4444', fontWeight: 600 }}>{t.amount > 0 ? '+' : ''}{tien(t.amount)}</span></td>
+                      <td><span className={`badge ${{ topup: 'badge-success', gift_card: 'badge-success', purchase: 'badge-warning', refund: 'badge-info' }[t.type] || 'badge-gray'}`}>{{ topup: 'Nạp', gift_card: 'Gift card', purchase: 'Mua', refund: 'Hoàn' }[t.type] || t.type}</span></td>
+                      <td style={{ textAlign: 'right' }}><span style={{ color: t.amount > 0 ? 'var(--luc)' : 'var(--do)', fontWeight: 600 }}>{t.amount > 0 ? '+' : ''}{tien(t.amount)}</span></td>
                       <td style={{ textAlign: 'right' }} className="text-gray">{tien(t.balance_after)}</td>
                       <td className="text-sm">{t.notes || '-'}</td>
                     </tr>

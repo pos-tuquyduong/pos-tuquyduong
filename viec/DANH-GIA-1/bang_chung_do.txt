@@ -1,0 +1,27 @@
+DANH-GIA-1 — bằng chứng bài thử ĐỎ trên code GỐC (mốc PHIEU 9371d6d, 03.12.2026)
+
+SỐ CA cong_cu/thu_DANHGIA1.js: 77
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 134
+SỐ CA cong_cu/thu_GIAODIEN2.js: 111
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+
+1) thu_DANHGIA1.js (bài MỚI) trên code gốc — lệnh: python3 viec/DANH-GIA-1/dot_bien.py --goc
+   (chép server/ + client/src/ về mốc 9371d6d, giữ cong_cu/ ở head; bài chạy trọn, không sập)
+   Kết quả: 11 đạt · 66 hỏng, MÃ THOÁT 1. Các ca ĐỎ tiêu biểu:
+     ✗ S1 bật khi chưa có link → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào  — HTTP 200 undefined
+     ✗ S2 15 link lạ … → 400, không ghi
+     ✗ T1 tắt (chưa cài gì) + có đơn quá giờ: GET /danh-gia → 200, moi null  — HTTP 404 KHONG_TIM_THAY
+     ✗ M2 mặc định: đơn ngay SAU 2 giờ → có lời mời  — HTTP 404
+     ✗ Q1 chủ quán: nhật ký lời mời  — HTTP 404
+     ✗ B1 bước 063 tạo pos_danh_gia_moi …            ✗ B4 pos_danh_gia_moi có trong BACKUP_TABLES
+     ✗ S9 S9c khoảng trắng đầu/cuối, null, mảng (vòng sửa 1 của /ra-soat) · ✗ G1…G8 thẻ Cài đặt "Đánh giá Google" chỉ chủ quán
+   (11 ca đạt trên gốc: S3 S4a S4c S4e S8b S9b T3 T5 T6 M0 C2 — các ca "luồng hợp lệ không bị chặn" (K5) và "chưa có tính năng thì không lộ gì"; đúng với code gốc.)
+
+2) Bài CŨ phải sửa vì thêm nút "Đánh giá Google" vào menu Quản lý + 3 cửa mới ở hợp đồng /api/kh (LUAT_XAY_APP §6.8–6.9:
+   chạy bản GỐC của từng bài trên code MỚI → ĐỎ → là bài sửa thường, KHÔNG phải "Bài thử cũ sửa"):
+   - thu_GONMENU1.js (bản gốc, chạy trên code mới): 78 đạt · 1 hỏng — ✗ A3c "Cài đặt quán" = … (chưa có Đánh giá Google)
+   - thu_GONMENU2.js (bản gốc, chạy trên code mới): 61 đạt · 2 hỏng — ✗ B2c [3,4,2,9] · ✗ B3a 16 nút
+   - thu_GIAODIEN2.js (bản gốc, chạy trên code mới): 108 đạt · 1 hỏng — ✗ A1c đúng số nút, tên + thứ tự từng nhóm
+   - thu_HOPDONG_KH.js (bản gốc, chạy trên code mới): 130 đạt · 3 hỏng — ✗ GET /danh-gia · POST /danh-gia/mo · POST /danh-gia/da-danh-gia (không hạt giống, không có `moi`)
+   Bản MỚI của bốn bài xanh trên code mới (134 · 111 · 79 · 63) và có ca đỏ trên gốc: thêm ca đòi tên "Đánh giá Google" / 3 cửa + dòng nhật ký v27.

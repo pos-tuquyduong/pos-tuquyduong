@@ -679,7 +679,7 @@ async function main() {
     const banHang = sach(doc('client/src/pages/BanHang/tinh.js'));
     const banHangMoi = sach(doc('client/src/pages/BanHang/BanHangMoi.jsx'));
     const khachHang = sach(doc('client/src/pages/Customers.jsx'));
-    k('G1 thẻ Hạng (pages/CaiDat/HangThe.jsx): ▲ ▼ thứ bậc, "+ Thêm hạng", "+ Thêm gói", Bán / Chỉ cấp, Lưu', hang.length > 0 && ['▲', '▼', '+ Thêm hạng', '+ Thêm gói', 'Chỉ chủ quán cấp', 'chi_cap'].every((x) => hang.includes(x)));
+    k('G1 thẻ Hạng (pages/CaiDat/HangThe.jsx): nút lên / xuống thứ bậc (GIAO-DIEN-5: icon ArrowUp / ArrowDown thay ▲ ▼), "+ Thêm hạng", "+ Thêm gói", Bán / Chỉ cấp, Lưu', hang.length > 0 && ['<ArrowUp', '<ArrowDown', 'aria-label="Lên bậc"', 'aria-label="Xuống bậc"', '+ Thêm hạng', '+ Thêm gói', 'Chỉ chủ quán cấp', 'chi_cap'].every((x) => hang.includes(x)));
     k('G1b xoá hạng bấm 2 lần ("Bấm lần nữa để xoá"), KHÔNG hộp thoại trình duyệt', hang.includes('Bấm lần nữa để xoá') && !/\balert\s*\(|\bprompt\s*\(/.test(hang) && !/\bconfirm\s*\(/.test((hang.match(/const xoa = \(h\) => \{[\s\S]*?\n  \};/) || [''])[0]));   // GIAO-DIEN-2 E1: chỉ chỗ ĐỔI hạng đang sửa mới hỏi (moHangKhac) — xoá hạng vẫn bấm 2 lần
     k('G1c không ô % combo (COMBO-1a), không ô số tháng hiệu lực chung, không giá thẻ cũ', !/combo/i.test(hang) && !hang.includes('valid_months') && !hang.includes('card_price'));
     k('G1d Settings.jsx dùng HangThe, bỏ bảng hạng cũ (không còn card_price / valid_months / setTierValidMonths)', caiDat.includes('<HangThe')

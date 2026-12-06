@@ -1,14 +1,18 @@
 /**
  * KHO-2a — Định mức (chủ / quản lý): mỗi món làm sẵn "mọi ngày" + 7 ô theo thứ (trống = theo mọi ngày); "% lệch cho phép" theo nhóm món (KHO-MON-1: nhóm món = tab quầy, không còn nhóm công thức);
- * công tắc "Nhân viên xuất kho không cần duyệt" (chỉ chủ quán — máy chủ kiểm; KHO-GON-2: cùng công tắc ở Cài đặt kho, bật = khoá kho_px_nv_can_duyet '0'). KHO-2b: cạnh đó hai hạn mức (đồng) đặt hàng / dùng nội bộ — chỉ chủ quán.
+ * (KHO-SUA-LOAT-1: công tắc "Nhân viên xuất kho không cần duyệt" dời về Quản lý › Ai được làm gì — quyền kho_xuat_khong_duyet). KHO-2b: cạnh đó hai hạn mức (đồng) đặt hàng / dùng nội bộ — chỉ chủ quán.
  */
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { THU } from './chung';
+import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2 B3: "1,5" = 1,5 phần (dấu phẩy là số lẻ)
+import { docSoLuong, soViet } from '../../utils/soLuong.js';
 
 const O = ['', 0, 1, 2, 3, 4, 5, 6];   // '' = mọi ngày, rồi CN..T7
 const khoaO = (thu) => (thu == null ? '' : thu);
+const PHAN = { don_vi_luu: 'phần' };   // số phần món — không đơn vị khối lượng
+const docPhan = (x) => docSoLuong(x, PHAN);
 
 export default function DinhMuc({ vaiTro }) {
   const [dl, setDl] = useState(null);
@@ -20,7 +24,7 @@ export default function DinhMuc({ vaiTro }) {
 
   const tai = () => api.get('/kho/dinh-muc').then((r) => {
     setDl(r);
-    setNhap(Object.fromEntries(r.mon.map((m) => [m.san_pham_id, Object.fromEntries(m.dinh_muc.map((d) => [khoaO(d.thu), String(d.so_luong)]))])));
+    setNhap(Object.fromEntries(r.mon.map((m) => [m.san_pham_id, Object.fromEntries(m.dinh_muc.map((d) => [khoaO(d.thu), soViet(d.so_luong)]))])));
     setLech(Object.fromEntries(r.nhom.map((n) => [n.id, n.lech_cho_phep == null ? '' : String(n.lech_cho_phep)])));
   }).catch((e) => setLoi(e.message));
   useEffect(() => { tai(); }, []);
@@ -31,18 +35,14 @@ export default function DinhMuc({ vaiTro }) {
     try { await viec(); baoXong(loiBao); tai(); } catch (e) { baoLoiTu('lưu định mức', e); } finally { setDang(false); }
   };
   const luuMon = (m) => lam(() => api.put('/kho/dinh-muc', { san_pham_id: m.san_pham_id,
-    dinh_muc: O.filter((t) => (nhap[m.san_pham_id]?.[t] ?? '') !== '').map((t) => ({ thu: t === '' ? null : t, so_luong: Number(nhap[m.san_pham_id][t]) })) }), `Đã lưu ${m.ten}`);
+    dinh_muc: O.filter((t) => (nhap[m.san_pham_id]?.[t] ?? '') !== '').map((t) => ({ thu: t === '' ? null : t, so_luong: docPhan(nhap[m.san_pham_id][t]).so })) }), `Đã lưu ${m.ten}`);
   // KHO-MON-1 Q1a: % lệch theo NHÓM MÓN (pos_nhom_mon) — cùng route sửa nhóm của NHOM-MON-1, chỉ gửi trường này
   const luuLech = (n) => lam(() => api.put(`/products/nhom/${n.ma}`, { lech_cho_phep: lech[n.id] === '' ? null : Number(lech[n.id]) }), `Đã lưu ${n.ten}`);
   const luuHanMuc = (khoa) => lam(() => api.put('/settings', { settings: { [khoa]: String(hanMuc[khoa]).trim() } }), 'Đã lưu hạn mức');
-  const doiCongTac = () => lam(() => api.put('/settings', { settings: { kho_px_nv_can_duyet: dl.nv_can_duyet ? '0' : '1' } }), 'Đã đổi công tắc');   // KHO-GON-2: cùng công tắc ở Cài đặt kho
 
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p>Đang tải…</p>;
   return (
     <div>
-      {vaiTro === 'owner' && (
-        <label className="kho-hang"><input type="checkbox" checked={!dl.nv_can_duyet} disabled={dang} onChange={doiCongTac} /> Nhân viên xuất kho không cần duyệt</label>
-      )}
       {vaiTro === 'owner' && [['kho_han_muc_dat_hang', 'han_muc_dat_hang', 'Hạn mức đặt hàng quản lý tự duyệt (đ)'], ['kho_han_muc_noi_bo', 'han_muc_noi_bo', 'Hạn mức dùng nội bộ / người / ngày (đ)']]
         .map(([khoa, truong, nhan]) => (
           <div key={khoa} className="kho-dong">
@@ -59,12 +59,12 @@ export default function DinhMuc({ vaiTro }) {
           <div className="kho-dinh-muc">
             {O.map((t) => (
               <label key={String(t)} className="kho-nho">{t === '' ? 'Mọi ngày' : THU[t]}
-                <input className="input" type="number" min="0" step="any" inputMode="decimal" placeholder={t === '' ? '' : 'như trên'}
-                  value={nhap[m.san_pham_id]?.[t] ?? ''} onChange={(e) => setNhap({ ...nhap, [m.san_pham_id]: { ...nhap[m.san_pham_id], [t]: e.target.value } })} />
+                <OSoLuong className="input" aria-label={`${t === '' ? 'Mọi ngày' : THU[t]} ${m.ten}`} nl={PHAN} xemTruoc={false} placeholder={t === '' ? '' : 'như trên'}
+                  value={nhap[m.san_pham_id]?.[t] ?? ''} onChange={(v) => setNhap({ ...nhap, [m.san_pham_id]: { ...nhap[m.san_pham_id], [t]: v } })} />
               </label>
             ))}
           </div>
-          <button className="btn btn-sm btn-primary" disabled={dang} onClick={() => luuMon(m)}>{dang ? 'Đang lưu…' : 'Lưu'}</button>
+          <button className="btn btn-sm btn-primary" disabled={dang || O.some((t) => !!docPhan(nhap[m.san_pham_id]?.[t]).loi)} onClick={() => luuMon(m)}>{dang ? 'Đang lưu…' : 'Lưu'}</button>
         </div>
       ))}
       <h3 className="card-title">% lệch cho phép theo nhóm món</h3>

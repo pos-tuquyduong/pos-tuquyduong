@@ -74,6 +74,15 @@ const ship=A.billGiay({...don,phiGiao:30000,giamShip:15000,giam:[],tong:64000},'
 k('đơn giao có voucher ship: bill có "Phí giao 30.000đ" + "Giảm phí giao −15.000đ"', ship.includes('<span>Phí giao</span><span>30.000đ</span>')
   && ship.includes('<span>Giảm phí giao</span><span>−15.000đ</span>'));
 k('đơn không giao: bill KHÔNG có dòng phí giao', !A.billGiay(don,'khach',1).includes('Phí giao'));
+// GIAO-MA-1 (chủ quán duyệt 05.12): mã giảm phí Ahamove — phí giao in GỐC, rồi "Mã Ahamove −x", rồi "Giảm phí giao −x" (voucher ship tính sau mã)
+const aha=A.billGiay({...don,phiGiao:25000,giamAha:8000,giamShip:8500,giam:[],tong:128500},'khach',1);
+k('đơn giao có mã Ahamove + voucher ship: bill có "Phí giao 25.000đ" → "Mã Ahamove −8.000đ" → "Giảm phí giao −8.500đ" đúng thứ tự', (()=>{ const i1=aha.indexOf('<span>Phí giao</span><span>25.000đ</span>'), i2=aha.indexOf('<span>Mã Ahamove</span><span>−8.000đ</span>'), i3=aha.indexOf('<span>Giảm phí giao</span><span>−8.500đ</span>');
+  return i1>0 && i2>i1 && i3>i2; })());
+const aha2=A.billGiay({...don,phiGiao:25000,giamAha:8000,giam:[],tong:117000},'khach',1);
+k('đơn giao có mã Ahamove, không voucher ship: có "Mã Ahamove −8.000đ", KHÔNG có "Giảm phí giao"', aha2.includes('<span>Mã Ahamove</span><span>−8.000đ</span>') && !aha2.includes('Giảm phí giao'));
+k('đơn giao KHÔNG mã Ahamove (giamAha 0 / vắng): bill KHÔNG có dòng "Mã Ahamove"', !ship.includes('Mã Ahamove') && !A.billGiay({...don,phiGiao:25000,giamAha:0,giam:[],tong:25000},'khach',1).includes('Mã Ahamove'));
+const ahaPc=A.billGiay({...don,phiGiao:25000,giamAha:8000,giam:[],tong:117000},'pc',1), ahaTem=A.temCua({...don,phiGiao:25000,giamAha:8000}).map(A.temGiay).join('');
+k('phiếu pha chế + tem cốc KHÔNG có dòng "Mã Ahamove"', !ahaPc.includes('Mã Ahamove') && !ahaTem.includes('Mã Ahamove'));
 moi(); A.chonKhach('0912345678'); A.them('DNL'); A.latVoucher('VT7K2M'); VE();
 A.S.khach=null; A.S.vc=[]; VE();
 A.chonKhach('0912345678'); VE();

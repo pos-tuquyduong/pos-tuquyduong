@@ -6,12 +6,13 @@
 import { useState } from 'react';
 import { ghepGhiChu, tpCanTrongGio } from './tinh';
 import AnhMon from './AnhMon';   // ANH-MON-1
+import { NutCachPha } from '../../components/CachPha';   // HUONG-DAN-PHA-1
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const NGUONG_CON = 5;
 const TOPPING_PHAN_MAC_DINH = 10;   // TOPPING-2: máy chủ cũ chưa trả `topping_toi_da_phan` — khớp server/utils/topping.js
 
-export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHang, noi, onLuu, onXoa, onDong }) {
+export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHang, noi, cachPha, onLuu, onXoa, onDong }) {   // cachPha = món trong danh sách cách pha (HUONG-DAN-PHA-1), màn cha tải MỘT lần
   const nhanMon = sp.ghi_chu_nhanh || [];
   const toiDa = Number(sp.topping_toi_da_phan) || TOPPING_PHAN_MAC_DINH;
   const [nhan, setNhan] = useState(() => (dong?.note || '').split(',').map((s) => s.trim()).filter((s) => s && nhanMon.includes(s)));
@@ -46,6 +47,7 @@ export default function KhungChonMon({ sp, dong, dsTopping = [], gio = [], giaHa
       <div className={`bh-khung${noi ? ' bh-noi' : ''}`} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <h3 style={{ margin: 0 }}>{sp.name}</h3>
+          <NutCachPha mon={cachPha} />
           <span className="bh-gia">{vnd(giaHang(sp))}</span>
         </div>
         {tps.length > 0 && <div className="bh-muc-nho">Topping · chạm thêm để tăng phần (tối đa {toiDa})</div>}

@@ -1,0 +1,49 @@
+KHO-SUA-LOAT-1 — BẰNG CHỨNG ĐỎ TRÊN CODE GỐC (K3 · cổng A11 / A12 / A16)
+
+Lệnh: python3 viec/KHO-SUA-LOAT-1/dot_bien.py --cay-goc 0a475012   (cả cây commit gốc — git archive — + bài thử HIỆN TẠI, như cổng A11)
+Gốc = 0a475012 (commit "PHIEU: KHO-SUA-LOAT-1" cuối — sau khi chat ghép main KHO-THE-1, TRƯỚC dòng code đầu tiên của việc này).
+Mốc của cổng = 3ae0d1c0 (commit "PHIEU" đầu tiên, trước khi ghép main) — cây 3ae0d1c0^ còn thiếu cả KHO-THE-1, nên bằng chứng lấy trên 0a475012; cổng chạy lại trên mốc ở bước 11.4.
+Chạy 02.12.2026 trên HEAD 3eee9571; chạy lại sau vòng sửa 1 (soát độc lập) trên HEAD 732957ab cho 2 bài đổi ở vòng đó (thu_KHOSUALOAT1.js, thu_BAO1a.js); sau vòng sửa 2 trên HEAD b44a2904
+cho thu_KHOSUALOAT1.js (thu_BAO1a.js vòng 2 chỉ sửa chú thích — số ca không đổi); sau vòng sửa 4 trên HEAD 7813634b cho thu_KHOSUALOAT1.js.
+
+== Bài MỚI
+cong_cu/thu_KHOSUALOAT1.js — gốc: thoát 1 · 10 đạt · 65 hỏng (sau vòng sửa 4, thêm V4a–c; vòng 2: 10 · 62; vòng 1: 10 · 60; trước vòng 1: 10 · 57). Lần đầu (viết trước khi sửa code, b85c46c9): 10 đạt · 56 hỏng. Dòng đỏ đầu:
+   ✗ S17a bước nâng cấp gieo quyền: quản lý kho_sua_nguyen_lieu = 0 (mặc định TẮT)  — null
+   ✗ S17b quản lý CHƯA được cấp → 403, giá không đổi  — HTTP 200
+   ✗ V1c duoc_sua (nguyên liệu · nhà cung cấp): quản lý chưa cấp [false,false] · cấp rồi [true,true] · … — {"cs0":[null,null],"cs1":[null,null],"csChu":[null,null]}
+   ✗ S1a chủ quán sửa giá Táo đỏ 180.000 → 189.000 có lý do → 200, cột giá đổi  — HTTP 200
+   ✗ S13 nhật ký MỘT dòng … — []
+   ✗ S2a quản lý được cấp sửa 3 nguyên liệu → 200 … — HTTP 403 · DUONG_LA
+   … (+52 dòng). 10 ca xanh trên gốc đều là ca "phải KHÔNG bị chặn" (K5): S0 dựng dữ liệu, S10 thêm không lý do, S12 không đổi gì, S15b kiểm hằng
+   ngày, S19b (chạy lại không đổi — trên gốc không có bước), S20c chủ quán chỉnh tay, S22b chủ quán lưu quyền, S27a thêm NCC, S27h nhóm như cũ, S5b.
+
+== Bài CŨ sửa vì hành vi CHỦ QUÁN ĐÃ DUYỆT đổi (LUAT §6.8 — bài sửa thường: bản mới đỏ trên gốc, xanh trên code mới)
+cong_cu/thu_BAO1a.js — gốc: thoát 1 · 101 đạt · 7 hỏng (✗ D2 / D4 NhaCungCap.jsx · SuaLoat.jsx · HopLyDo.jsx chưa có; ✗ D2y DinhMuc.jsx còn công tắc xuất kho)
+cong_cu/thu_KHO1.js — gốc: thoát 1 · 77 đạt · 4 hỏng (✗ I5z quản lý chưa cấp quyền → HTTP 200; ✗ I5 / I6 thân { cu, moi } gốc bỏ qua; ✗ I11 PUT NCC)
+cong_cu/thu_KHO2a.js — gốc: thoát 1 · 81 đạt · 5 hỏng (✗ D8 quyền kho_xuat_khong_duyet — gốc đọc khoá cũ: da_duyet | da_duyet; ✗ D9 / F6 / G3 / H2b theo sau)
+cong_cu/thu_KHO2b.js — gốc: thoát 1 · 75 đạt · 4 hỏng (✗ D4 / D4b nội bộ tự duyệt theo quyền — gốc cho_duyet; ✗ E5f / E7 theo sau)
+cong_cu/thu_KHODONVI1.js — gốc: thoát 1 · 61 đạt · 2 hỏng (✗ T4f0 quản lý chưa cấp quyền xoá → HTTP 200; ✗ T4f). Bản trước khi thêm T4f0 XANH trên
+   gốc (62 · 0) → thêm ca T4f0 đỏ thật trên gốc theo LUAT §6.9, không ghi vào "## Bài thử cũ sửa".
+cong_cu/thu_KHOGON1.js — gốc: thoát 1 · 142 đạt · 3 hỏng (✗ A2c /cai-dat-viec còn ql_chinh_tay; ✗ D1f / D1g quyền kho_chinh_tay — gốc đọc công tắc cũ)
+cong_cu/thu_KHOGON2.js — gốc: thoát 1 · 93 đạt · 2 hỏng (✗ E2c quyền kho_xuat_khong_duyet — gốc cho_duyet; ✗ E2d công tắc còn ở Cài đặt kho)
+cong_cu/thu_KHOMON1.js — gốc: thoát 1 · 120 đạt · 1 hỏng (✗ D1b Thiết lập chưa có tab "Nhà cung cấp")
+cong_cu/thu_KHOTHE1.js — gốc: thoát 1 · 93 đạt · 11 hỏng (✗ T5 / T6a–c thân { cu, moi }; ✗ T10a / T10b đổi nhóm trong dòng sua_nguyen_lieu; ✗ T13d / T13e / T13f
+   sửa NCC có lý do; … +4 dòng: T20g, K5b, K5d)
+
+== Số ca trên code ĐÃ VÁ (python3 viec/KHO-SUA-LOAT-1/dot_bien.py --so-ca 0a475012, HEAD 732957ab — mọi bài thoát 0)
+SỐ CA cong_cu/thu_KHOSUALOAT1.js: 75
+(thu_KHOSUALOAT1.js: số ca trên HEAD 7813634b, sau vòng sửa 4)
+SỐ CA cong_cu/thu_BAO1a.js: 108
+SỐ CA cong_cu/thu_KHO1.js: 81
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHODONVI1.js: 63
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+# Chat bàn 45 — ghép main e098d91a (#132 BAO-MAT-POS-1, #133 AM-THANH-SUA-1, #131 GIAO-DIEN-5 / GON-MENU-2 đã có từ trước): bài khoá danh sách tab Thiết lập
+# của GON-MENU-2 (C2a) sửa theo LUAT §6.7 — thêm 'ncc' sau 'nl' (phiếu GON-MENU-2 dòng 39: "Nhà cung cấp do KHO-SUA-LOAT-1 thêm sau"), vẫn so BẰNG.
+# Trên main e098d91a (bản bài mới): ĐỎ C2a ["sp","nhomgia","nl","dm","haohut","caidat"]. Trên head: XANH 63 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_GONMENU2.js: 63

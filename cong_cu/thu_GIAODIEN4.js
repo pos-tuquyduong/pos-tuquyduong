@@ -263,11 +263,11 @@ async function main() {
   muc('E1 · 5 thẻ nhóm có ô icon màu');
   let MN = null;
   try { MN = dung(`export * from ${J(['pages', 'QuanLy', 'menu.js'])};`); } catch (e) { k('E1a nạp được menu.js', false, String(e.message).split('\n')[0]); }
-  const MAU_NHOM = { 'Cài đặt quán': 'vang', 'Khách & thẻ': 'lam', 'Nhân viên': 'lam', 'Khuyến mãi': 'do', 'Tiền & báo cáo': 'luc' };
+  const MAU_NHOM = { 'Cài đặt quán': 'vang', 'Khách & thẻ': 'lam', 'Nhân viên': 'lam', 'Khuyến mãi': 'do' };   // GON-MENU-2: bỏ khối "Tiền & báo cáo" (màu luc vẫn là một màu của bảng màu — dòng E1d bên dưới)
   const ql = DOCCL('pages', 'QuanLy', 'QuanLy.jsx');
   if (MN) {
     const nhom = MN.luoiQuanLy(() => true);
-    k('E1a luoiQuanLy(chủ quán) còn đủ 5 nhóm (GON-MENU-1: bỏ khối "Món & giá")', nhom.length === 5, nhom.map((g) => g.ten).join(' · '));
+    k('E1a luoiQuanLy(chủ quán) còn đủ 4 nhóm (GON-MENU-1: bỏ khối "Món & giá"; GON-MENU-2: bỏ khối "Tiền & báo cáo")', nhom.length === 4, nhom.map((g) => g.ten).join(' · '));
     for (const g of nhom) {
       k(`E1b nhóm "${g.ten}": mau = ${MAU_NHOM[g.ten]} + có tên icon`, g.mau === MAU_NHOM[g.ten] && typeof g.icon === 'string' && /^[A-Z][A-Za-z0-9]+$/.test(g.icon), `mau=${g.mau} icon=${g.icon}`);
       k(`E1c nhóm "${g.ten}": QuanLy.jsx nhập + ánh xạ icon ${g.icon} từ lucide-react`, typeof g.icon === 'string' && (ql.match(new RegExp(`\\b${g.icon}\\b`, 'g')) || []).length >= 2 && /from 'lucide-react'/.test(ql));

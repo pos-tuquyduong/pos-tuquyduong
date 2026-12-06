@@ -31,4 +31,14 @@ async function taoKhach(k, db = csdl) {
   return kq.changes === 1 ? { khach } : { trung: true, khach };
 }
 
-module.exports = { taoKhach };
+/**
+ * VI-QUA-1 (Q1, chủ quán 03.12) — MỘT luật "SĐT đã từng mua": có đơn CHƯA huỷ (status NULL vẫn tính — Q23 VOUCHER-2 14.11) của SĐT, chỉ xét đơn
+ * có id < `truocId` khi truyền (mã bill: đơn trước đơn in bill). Dùng ở signup-codes.js laDonDauCuaKhach (ưu đãi khách mới) và quaChaoMung.js
+ * (quà chào mừng: khách mới thật = hồ sơ tạo mới lúc đăng ký App + SĐT chưa từng mua). `db` = module database hoặc giao dịch.
+ */
+async function coDonChuaHuy(phone, truocId = null, db = csdl) {
+  return !!(await db.queryOne(`SELECT id FROM pos_orders WHERE customer_phone = ?${truocId != null ? ' AND id < ?' : ''} AND status IS NOT 'cancelled' LIMIT 1`,
+    truocId != null ? [phone, truocId] : [phone]));
+}
+
+module.exports = { taoKhach, coDonChuaHuy };
