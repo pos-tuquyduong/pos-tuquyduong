@@ -438,3 +438,20 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 5 — chi tiết ở ## Bài 
 ```
 
 HEAD ĐÃ KIỂM: d981e5bf
+
+## Chat POS bàn 47 — VÒNG GHÉP MAIN (06.12.2026 17:15) — máy làm, không phải chat
+Việc đã ĐẠT từ 01.12 nhưng main đã đi thêm ~5 ngày (VI-QUA-1/2 quà chào mừng trong ví, QUA-TANG-1 gift card, DOI-DIEM-1 hoàn điểm quà `hoan_qua`, GIOI-THIEU-1 voucher giới thiệu,
+HO-SO-2, GIAO-MA-1, KHO-DON-VI-2…). Chat thử ghép: xung đột ở 9 tệp, nhiều chỗ là LUẬT TIỀN (wallets.js LOAI_TINH_VAO_VI, doiSoat.js, bat_bien.js, backup.js, settings.js,
+kh/index.js, kh/loi.js, HOP_DONG_API_KH.md, kiem_tra_truoc_khi_giao.js) → chat KHÔNG tự ghép (đường tiền + xoá dữ liệu khách). Máy làm:
+1. `git merge origin/main` — giữ ĐỦ cả hai phía: LOAI_TINH_VAO_VI = 9 loại (… qua_chao_mung, qua_het_han, gift_card, xoa_tai_khoan) ở wallets.js + bat_bien.js + phép
+   kiểm nhóm S (kiem_tra_truoc_khi_giao.js); backup.js giữ pos_xoa_tai_khoan + 3 bảng gift card + khối KHO-DON-VI-2 A3; settings.js giữ mọi cổng chủ quán; loi.js giữ cả mã cũ.
+   doiSoat.js: DOI-SOAT-1 H2 khoá SỐ CÂU SQL của đối soát — gộp câu xoa_tk sao cho bài H2 vẫn xanh (hoặc sửa đúng dòng khoá như luật §6.7, ghi SỐ CA).
+2. **K4 — xoá tài khoản với tiền / điểm MỚI** (đọc lại `utils/xoaTaiKhoan.js` trên main mới): quà chào mừng còn hạn (VI-QUA-1: nằm trong so_du_vi) · gift card đã mua chưa nhập
+   (QUA-TANG-1: pos_gift_card — người mua xoá TK thì thẻ chưa nhập ra sao?) · voucher giới thiệu (GIOI-THIEU-1: mã giới thiệu của khách, người đã mời) · phiếu đổi quà / `hoan_qua`
+   (DOI-DIEM-1) · hồ sơ HO-SO-2 (email, giới tính, thông tin hoá đơn — phải ẩn danh) · DANH-GIA-1 (lời mời / ghi chép đánh giá theo SĐT). Mỗi thứ: ẩn danh / bỏ / giữ theo
+   đúng nguyên tắc đã chủ quán duyệt ở Q1–Q5 của việc này; chỗ nào nguyên tắc cũ KHÔNG trả lời được (vd gift card chưa nhập) → ghi `## Câu hỏi` + đề xuất, DỪNG.
+   Thêm ca thử cho từng thứ (đỏ trên bản ghép chưa vá nếu có lỗ) + đột biến; Đối soát dòng "Số dư bỏ khi xoá" có tính phần quà chào mừng không — ghi rõ.
+3. Hợp đồng: số phiên bản chat đánh lúc gộp (main hiện v36) — ghi tạm v37 trong nhánh. Build dist, `npm test`, `--day-du`, `/ra-soat`, `/soat-bao-mat`, `cong.js chay` ĐẠT,
+   HEAD ĐÃ KIỂM, báo cáo, push, DỪNG.
+Hạn: tối nay CN 06 (App KH chờ để gộp KH-IOS-WEB-2; nộp Apple T3 08).
+
