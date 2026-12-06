@@ -12,6 +12,9 @@ const { normalizePhone } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { loiGhi } = require('./wallets');
 const G = require('../utils/giftCard');
+const csdl = require('../database');
+const { getNow } = require('../utils/helpers');
+const V = require('../viec/duLieu');   // VIEC-DUYET-1: sổ in + yêu cầu xin in của từng thẻ
 
 const router = express.Router();
 const chiChuQuan = (req, res, next) => (req.user.role === 'owner' ? next()
@@ -26,6 +29,11 @@ async function quaPin(req, res) {
 }
 /** Thẻ cho màn quầy: mã CHE giữa (mã đầy đủ chỉ ra ở phiếu in — POST /in; kết quả bán / chốt phiên / xác nhận tay chỉ báo số thẻ); `in_lan_dau` theo người xem. */
 const choQuay = (ds) => ds.map(({ ma, ...t }) => ({ ...t, ma_the: G.hienMa(ma, true) }));
+/** VIEC-DUYET-1 (Q5-A): mỗi thẻ kèm sổ in (`so_in`) + yêu cầu xin in đang chờ / đã duyệt chờ máy in (`yeu_cau`) — không mã. */
+const kemSoIn = async (ds) => {
+  const m = await V.choThe(csdl, ds.map((t) => Number(t.id)), getNow());
+  return ds.map((t) => ({ ...t, ...(m.get(Number(t.id)) || { so_in: [], yeu_cau: null }) }));
+};
 const bat = (x, cu) => (x === undefined ? cu : (x === 1 || x === true ? 1 : 0));   // chỉ 1 / true là bật — "0", chuỗi lạ → tắt (an toàn)
 
 router.get('/menh-gia', authenticate, async (req, res) => {
@@ -88,14 +96,14 @@ router.get('/khach/:phone', authenticate, async (req, res) => {
   try {
     const sdt = normalizePhone(req.params.phone);
     if (!sdt) return res.status(400).json({ error: 'SĐT không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
-    return res.json({ data: choQuay(await G.theCuaKhach(sdt, req.user.username)) });
+    return res.json({ data: await kemSoIn(choQuay(await G.theCuaKhach(sdt, req.user.username))) });
   } catch (err) {
     return loiGhi(res, err);
   }
 });
 
 router.get('/don/:orderId', authenticate, async (req, res) => {
-  try { res.json({ data: choQuay(await G.theCuaDon(req.params.orderId, req.user.username)) }); } catch (err) { loiGhi(res, err); }
+  try { res.json({ data: await kemSoIn(choQuay(await G.theCuaDon(req.params.orderId, req.user.username))) }); } catch (err) { loiGhi(res, err); }
 });
 
 /**
@@ -114,7 +122,12 @@ router.post('/in', authenticate, async (req, res) => {
     const coPin = req.body.pin !== undefined;
     if (coPin && req.user.role !== 'owner') return res.status(403).json({ error: 'In lại phiếu gift card chỉ chủ quán', code: 'CHI_CHU_QUAN' });
     if (coPin && !(await quaPin(req, res))) return undefined;
-    const kq = await G.giaoDich((tx) => G.ghiLanIn(tx, [...new Set(ids)], { orderId, sdt, nguoi: req.user.username, chuQuanPin: coPin }));
+    const kq = await G.giaoDich(async (tx) => {
+      const luc = getNow();
+      const r = await G.ghiLanIn(tx, [...new Set(ids)], { orderId, sdt, nguoi: req.user.username, chuQuanPin: coPin }, luc);
+      if (!r.loi && coPin) await V.ghiInThang(tx, r, req.user.username, luc);   // Q6: chủ quán in thẳng cũng là một dòng sổ in
+      return r;
+    });
     if (kq.loi) return traLoi(res, kq.loi);
     return res.json({ success: true, data: kq.map((t) => ({ ...t, ma_the: G.hienMa(t.ma), link_qr: G.LINK_NHAN + t.ma })) });
   } catch (err) {
