@@ -19,7 +19,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "if (-not $dung -or $dung.Trim().ToLower() -ne $that) { Remove-Item (Join-Path $d 'node.exe'); throw 'node.exe SAI ma bam - khong cai' };" ^
   "foreach ($t in 'tram_in.js','ve.js','may_in.js','khay.ps1') { Invoke-WebRequest ($env:POS+'/api/pos/in/tep/'+$t) -OutFile (Join-Path $d $t) -UseBasicParsing };" ^
   "Set-Content (Join-Path $d 'pos.txt') $env:POS -Encoding ASCII;" ^
-  "if (-not (Test-Path (Join-Path $d 'khoa.txt'))) { $k=Read-Host 'Dan khoa tram (man Tram in, chu quan tao)' -AsSecureString; ConvertFrom-SecureString $k | Set-Content (Join-Path $d 'khoa.txt') };" ^
+  "if (-not (Test-Path (Join-Path $d 'khoa.txt'))) { $k=Read-Host 'Dan khoa tram (man Tram in, chu quan tao)' -AsSecureString; ConvertFrom-SecureString $k | Set-Content (Join-Path $d 'khoa.txt') -NoNewline };" ^
+  "& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $d 'khay.ps1') -KiemKhoa; if ($LASTEXITCODE -ne 0) { Remove-Item (Join-Path $d 'khoa.txt') -ErrorAction SilentlyContinue; Write-Host 'CAI KHONG THANH CONG - khoa khong doc lai duoc'; throw 'khoa khong doc lai duoc' };" ^
   "$w=New-Object -ComObject WScript.Shell; $l=$w.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Tram in.lnk'));" ^
   "$l.TargetPath='powershell.exe'; $l.Arguments='-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"'+(Join-Path $d 'khay.ps1')+'\"'; $l.WindowStyle=7; $l.Save();" ^
   "Start-Process powershell.exe -WindowStyle Hidden -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $d 'khay.ps1')"
