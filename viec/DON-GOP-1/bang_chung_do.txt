@@ -70,3 +70,10 @@ SỐ CA cong_cu/thu_KHNAP1.js: 66
   ✗ dựng pages/Orders/NutCachPhaDon.jsx  — Build failed with 1 error
   ✗ A2s Orders.jsx tải cách pha ĐÚNG MỘT lần ở cấp màn và đưa vào nút; nút KHÔNG tự tải (không nhập useCachPha / utils/api)
 SỐ CA cong_cu/thu_HUONGDANPHA1.js: 80
+
+## Q4 (chủ quán 06.12 — gỡ nút "Xác nhận TT" + cửa sổ thu nợ khỏi chi tiết đơn) — luật 8: hành vi đã được duyệt đổi → bài cũ SỬA thường, ĐỎ trên gốc
+## cong_cu/thu_TIENKHOA2.js chép vào cây gốc rồi chạy tại đó — thoát 1 — 28 đạt · 1 hỏng
+  ✗ A4e Orders.jsx: KHÔNG còn thu nợ — không ordersApi.payDebt, không fetch tới pay-debt, không nút chọn chuyển khoản, không lời báo QR thu nợ  — payDebt true · fetch false · nút CK false · lời true
+SỐ CA cong_cu/thu_TIENKHOA2.js: 29
+## thu_GIAODIEN4b (C1c bỏ 2 nhãn của cửa sổ thu nợ) và thu_BAO1a (D2 Orders.jsx 12 → 9 lời gọi): đã ĐỎ trên gốc ở các dòng ghi phía trên (C1d · C1e / D2 ThanhDonApp · D4); số ca không đổi.
+## cong_cu/thu_DONGOP1.js — D22 (khung chi tiết đơn không còn nút thu): ĐỎ trước khi gỡ (79 đạt · 1 hỏng, commit e2b0a304) → XANH sau.
