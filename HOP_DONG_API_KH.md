@@ -1,6 +1,6 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 37
+PHIEN_BAN: 38
 NGAY: 2026-12-06
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
@@ -61,6 +61,27 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /danh-gia/mo` | có | — (khách luôn lấy từ token; không gửi SĐT / mã nào) | `link` — xem "Ghi chú v29" |
 | `POST /danh-gia/da-danh-gia` | có | — | — (thẻ đánh giá biến mất, không mời lại) |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
+| `GET /thiet-bi/khoa-web` | có | — | `khoa_cong_khai` (khoá VAPID công khai, base64url) \| `null` (quán chưa cài Web Push → App ẩn) — xem "Ghi chú v38" |
+| `POST /thiet-bi` | có | `{ loai: "apns" \| "webpush", token? (apns), subscription? { endpoint, keys { p256dh, auth } } (webpush), ten_may?, cho_phep? { don_san_sang } }` — xem "Ghi chú v38" | `id` |
+| `DELETE /thiet-bi/:id` | có | — (`id` = số `POST /thiet-bi` trả) | `da_xoa` (true); máy không phải của khách → 404 `KHONG_TIM_THAY` |
+
+### Ghi chú v38 — máy nhận thông báo "Đơn đã sẵn sàng" (THONG-BAO-1, chủ quán chốt 01.12 "1a 2a 3a", duyệt kế hoạch 01.12 19:10)
+- Ba cửa trên là mục "Đã hẹn — THONG-BAO-1" chuyển lên, ĐÚNG tên đã chốt. **Công tắc** "Gửi thông báo cho khách" (Cài đặt POS › App khách hàng) mặc định TẮT —
+  đang tắt thì CẢ BA cửa trả 404 `KHONG_TIM_THAY` (App ẩn mục thông báo) và POS không gửi tin nào.
+- `POST /thiet-bi`: `loai` CHỈ `"apns"` hoặc `"webpush"`. `apns` → `token` = chuỗi hex 64–200 ký tự (POS lưu chữ thường). `webpush` → `subscription` đúng
+  dạng `PushSubscription.toJSON()`: `endpoint` phải `https://` tới dịch vụ đẩy của trình duyệt — `fcm.googleapis.com` (Chrome), `updates.push.services.mozilla.com`
+  (Firefox), `web.push.apple.com` (Safari), `<máy>.notify.windows.com` (Edge); không cổng riêng, không tên người dùng — khác đi → 400. `keys.p256dh` base64url
+  65 byte (mở đầu 0x04), `keys.auth` base64url 16 byte. `ten_may` ≤ 40 ký tự (tuỳ chọn). `cho_phep` tuỳ chọn — gửi thì `{ don_san_sang: true | false }`
+  (false = máy này không nhận tin đơn sẵn sàng); không gửi = nhận. Sai bất kỳ → 400 `YEU_CAU_KHONG_HOP_LE`.
+- Gửi lại CÙNG `token` / `endpoint` = CẬP NHẬT (cùng `id`, không tạo trùng); máy đó đang thuộc khách khác (đổi tài khoản trên cùng máy) → chuyển sang khách
+  đang đăng nhập. Tối đa 10 máy / khách — thêm máy thứ 11 thì máy dùng cũ nhất bị gỡ (không lỗi; máy vừa gửi không bao giờ bị gỡ). App gọi lại mỗi lần mở
+  (APNs / trình duyệt có thể đổi token). Khách luôn lấy từ token — `khach_id` / `sdt` trong thân bị bỏ qua.
+- `DELETE /thiet-bi/:id` — App gọi khi Đăng xuất. POS tự gỡ máy khi APNs báo 410 / `BadDeviceToken` / `Unregistered`, hoặc Web Push báo 404 / 410.
+- **Tin gửi:** quầy bấm "Xong" một đơn App NHẬN TẠI QUÁN → MỘT tin / đơn (bấm lại, hai máy cùng bấm: vẫn một) tới mọi máy `cho_phep` của đúng khách đó;
+  đơn giao, đơn quầy: không gửi. APNs: `{ aps: { alert: { title, body }, sound: "default" }, loai: "don_san_sang", ma_don }`. Web Push (JSON, mã hoá aes128gcm):
+  `{ tieu_de, noi_dung, loai: "don_san_sang", ma_don }`. `ma_don` = `ma_don` của `POST /don` (App chạm tin → mở Theo dõi đơn `ma_don`). Câu do POS soạn (chủ
+  quán sửa được; mặc định "Đơn đã sẵn sàng" / "Đơn <số hoá đơn> đã xong, mời bạn đến quầy nhận"). Gửi chạy nền sau khi quầy đã xong — có thể tới chậm vài giây;
+  Web Push giữ tin tối đa 1 giờ khi máy tắt.
 
 ### Ghi chú v37 — nhu cầu tuỳ chỉnh + nhãn "Mới" (`/menu`, NHU-CAU-1, chủ quán 06.12 · thư App KH 06.12 mục 2; chat bàn 47 ghép sau GIOI-THIEU-1 v36 → v37)
 - **Danh sách nhu cầu là DỮ LIỆU** chủ quán sửa ở Cài đặt quán › App khách hàng (thêm, đổi tên, đổi ảnh, ẩn, xoá, đổi thứ tự). `GET /menu` thêm cấp ngoài
@@ -570,17 +591,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
       `TK_GIA_DINH` 409 (đang là chủ ví gia đình hoặc đang dùng ví người khác — gỡ ở quầy trước).
     - Nghĩa: ẩn danh hoá, KHÔNG xoá sổ — số dư ví (gồm thưởng nạp, quà chào mừng), điểm, voucher chưa dùng, gói trả trước còn lại, thẻ hạng còn hạn: MẤT, không hoàn
       (chủ quán 29.11 6a); đơn / sổ giữ ẩn danh cho đối soát. SĐT đó đăng ký lại = KHÁCH MỚI (ngoại lệ quyết định 01.11). Bản sao lưu cũ còn dữ liệu tối đa 12 tháng.
-  - **THONG-BAO-1 — thông báo "Đơn đã sẵn sàng"** (App iPhone: APNs; App web: Web Push).
-    - `GET /thiet-bi/khoa-web` (token) → `{ khoa_cong_khai: "<VAPID public key base64url>" | null }` (null = quán chưa cài Web Push → App ẩn).
-    - `POST /thiet-bi` (token) `{ loai: "apns" | "webpush", token?: "<hex APNs>" (khi apns), subscription?: { endpoint, keys: { p256dh, auth } } (khi webpush),
-      ten_may?: "<≤ 40 ký tự>", cho_phep: { don_san_sang: bool } }` → `{ id }`. Gửi lại cùng `token` / `endpoint` = CẬP NHẬT (cùng `id`, không tạo trùng); máy đó
-      đang thuộc khách khác (đổi tài khoản trên cùng máy) → chuyển sang khách đang đăng nhập. Tối đa 10 máy / khách — thêm máy thứ 11 thì máy cũ nhất bị gỡ (không lỗi).
-      Lỗi: `YEU_CAU_KHONG_HOP_LE` 400.
-    - `DELETE /thiet-bi/:id` (token) → `{ da_xoa: true }` — App gọi khi Đăng xuất; id không phải của khách → 404 `KHONG_TIM_THAY`. POS tự gỡ máy khi APNs / Web Push
-      báo token hết hạn.
-    - Khi gửi: đơn App NHẬN TẠI QUÁN mà quầy bấm "Xong" → MỘT tin / đơn tới mọi máy của đúng khách đó (đơn quầy, đơn giao: không gửi). Nội dung: tiêu đề + một dòng
-      do POS soạn (chủ quán sửa ở Cài đặt POS). APNs: `aps.alert { title, body }` + `loai: "don_san_sang"`, `ma_don`. Web Push (JSON): `{ tieu_de, noi_dung,
-      loai: "don_san_sang", ma_don }`. App chạm tin → mở Theo dõi đơn `ma_don`. Gửi chạy nền, lỗi gửi không ảnh hưởng nút "Xong".
+  - (THONG-BAO-1 đã xong ở v38 — ba cửa `/thiet-bi` lên bảng cửa, xem "Ghi chú v38".)
   - **WALLET-1 — thẻ hội viên trong Ví Apple.**
     - `GET /the-vi` (token) → tệp `.pkpass` (`Content-Type: application/vnd.apple.pkpass`), đã ký, CHỈ tên khách + mã QR = đúng `khach.qr` của `GET /toi` (quầy quét như
       hôm nay). Không ghi điểm / hạng / số dư. Quán chưa cài chứng chỉ → 503 `THE_VI_CHUA_CAI` (App ẩn nút). Mã mới: `THE_VI_CHUA_CAI`.
@@ -589,7 +600,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 37,
+  "phien_ban": 38,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -627,6 +638,9 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "GET", "duong": "/danh-gia", "token": true, "tra": ["moi.link", "moi.cau_moi", "moi.moi_luc", "moi.het_han", "moi.da_mo"] },
     { "pt": "POST", "duong": "/danh-gia/mo", "token": true, "tra": ["link"] },
     { "pt": "POST", "duong": "/danh-gia/da-danh-gia", "token": true, "tra": [] },
+    { "pt": "GET", "duong": "/thiet-bi/khoa-web", "token": true, "tra": ["khoa_cong_khai"] },
+    { "pt": "POST", "duong": "/thiet-bi", "token": true, "tra": ["id"] },
+    { "pt": "DELETE", "duong": "/thiet-bi/:id", "token": true, "tra": ["da_xoa"] },
     { "pt": "PUT", "duong": "/mat-khau", "token": true, "tra": ["token"] },
     { "pt": "POST", "duong": "/dang-nhap/mat-khau", "token": false, "tra": ["token", "khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh"] }
   ],
@@ -774,3 +788,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v37 · 06.12.2026 · NHU-CAU-1 (chat bàn 47 ghép sau GIOI-THIEU-1 v36 → v37; máy ghi tạm v36): `GET /menu` thêm cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (chỉ nhu cầu đang hiện,
   đã xếp) và mỗi món `moi` (bool, nhãn "Mới" N ngày); `nhu_cau[]` của món chỉ còn mã đang hiện; ảnh nhu cầu đọc công khai `/api/pos/products/nhu-cau/anh/…`.
   Không cửa mới dưới `/api/kh`, không mã lỗi mới, không xoá / đổi tên trường — App v36 chạy nguyên. Xem "Ghi chú v37".
+- v38 · 06.12.2026 · THONG-BAO-1 (viết v27 ngày 01.12; máy ghi tạm v37; chat bàn 47 gộp sau NHU-CAU-1 v37 → v38): ba cửa máy nhận thông báo `GET /thiet-bi/khoa-web`, `POST /thiet-bi`, `DELETE /thiet-bi/:id` (mục "Đã hẹn — THONG-BAO-1" chuyển lên, đúng tên chốt) + tin "Đơn đã sẵn sàng" (APNs / Web Push) khi quầy bấm "Xong" đơn App nhận tại quán. Công tắc mặc định TẮT → ba cửa 404 `KHONG_TIM_THAY`. Không đổi cửa cũ, không mã lỗi mới (dùng `YEU_CAU_KHONG_HOP_LE`, `KHONG_TIM_THAY`) — App v36 chạy nguyên. Xem "Ghi chú v38".

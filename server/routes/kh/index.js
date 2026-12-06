@@ -39,6 +39,7 @@ const { lichSuVi } = require('../../utils/lichSuVi');
 const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
+const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
 
 const router = express.Router();
@@ -448,6 +449,11 @@ const ghiDanhGia = (ham, ra) => async (req, res) => {
 };
 router.post('/danh-gia/mo', ghiDanhGia(danhGia.ghiMo, (cd) => ({ link: cd.link })));
 router.post('/danh-gia/da-danh-gia', ghiDanhGia(danhGia.ghiDaDanhGia, () => ({})));
+
+// THONG-BAO-1: máy nhận tin "Đơn đã sẵn sàng" (công tắc tắt → 404 KHONG_TIM_THAY). Khách từ token.
+router.get('/thiet-bi/khoa-web', thietBi.khoaWeb);
+router.post('/thiet-bi', thietBi.dangKy);
+router.delete('/thiet-bi/:id', thietBi.go);
 
 // G: đường lạ (đã qua token) → 404 có code, không rơi ra trang 404 mặc định.
 router.use((req, res) => bao(res, 'KHONG_TIM_THAY'));

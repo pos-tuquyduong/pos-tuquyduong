@@ -1,0 +1,60 @@
+THONG-BAO-1 — bằng chứng ĐỎ trên code gốc (da56a39 = phiếu duyệt, chưa vá) · 01.12.2026
+Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_modules nối symlink), rồi:
+  - thu_THONGBAO1.js (bản cuối):  node cong_cu/thu_THONGBAO1.js --may-chu <nháp>/goc/server
+  - thu_HOPDONG_KH.js (bản mới):  chép bản mới vào <nháp>/goc/cong_cu, cd <nháp>/goc && node cong_cu/thu_HOPDONG_KH.js   (kho gốc + bản mới của bài)
+
+== cong_cu/thu_THONGBAO1.js (bản cuối 6933fda, sau vòng sửa 2) trên server/ GỐC → 7 đạt · 93 hỏng
+  ✗ T12 có bảng tb_thiet_bi + tb_da_gui · ✗ T12 bước nâng cấp *_thong_bao đã ghi pos_nang_cap — null · ✗ T12 tb_thiet_bi đủ cột …
+  ✗ T1 đăng ký APNs → 200 { id }  — HTTP 404 · KHONG_TIM_THAY   (T2–T6 ném lỗi: no such table: tb_thiet_bi)
+  ✗ T7 loai lạ / loai "web" / thiếu token / 63 / 201 / không hex / số / thân rỗng → 400  — HTTP 404 · KHONG_TIM_THAY · ✗ T7 64 và 200 ký tự → 200 — HTTP 404
+  ✗ T8 endpoint http://, https://127.0.0.1, 10.0.0.1, localhost, [::1], .evil.vn, evil.vn/fcm…, evilfcm…, xnotify…, notify.windows.com, :8443, u:p@, "fcm…com.", không phải URL, rỗng → 400  — HTTP 404
+  ✗ T8 4 dịch vụ đẩy hợp lệ → 200  — HTTP 404
+  ✗ T9 p256dh 64 byte / 65 không 0x04 / auth 15 / 17 / ký tự lạ / thiếu keys / ten_may 41 / ten_may số / cho_phep sai → 400; khoá đúng / 40 ký tự / cho_phep false → 200  — HTTP 404
+  ✗ T10 thân mang khach_id / sdt của B → máy vẫn thuộc A — HTTP 404 · ✗ T11 khoa-web → 200 — HTTP 404
+  ✗ T27, T14, T16, T29, T18, T19, T28, T13 (ném lỗi: no such table tb_thiet_bi / tb_da_gui)
+  ✗ T15 hai máy cùng bấm "Xong" + bấm lại → … vẫn MỘT tin APNs — 200/409/409 · 0 tin · ✗ T15 (ném lỗi) — thongBao null
+  ✗ T23 câu sửa ở Cài đặt → tin dùng câu mới · ✗ T23 tiêu đề dài cắt 120 ký tự
+  ✗ T26 GET /api/pos/kh/thong-bao (chủ quán) — HTTP 404 · ✗ T26 nhân viên thường → 403 — HTTP 404 · ✗ T26 không đăng nhập → 401 — HTTP 404
+  ✗ T25 thiếu khoá APNs → tin Web vẫn đi · ✗ T25 cảnh báo đúng MỘT lần — 0 · ✗ T25 trạng thái · ✗ T25 thiếu VAPID → khoa-web null — HTTP 404 · ✗ T25 thiếu VAPID → APNs vẫn đi
+  ✗ T31 tên biến môi trường APNS_* / VAPID_* chỉ có ở MỘT module utils/khoaThongBao.js
+  ✗ T20 có dòng log kết quả gửi theo ma_don
+  ✗ T32 (ném lỗi: no such table tb_thiet_bi) — dịch vụ đẩy trả 302 không đi theo
+  ✗ T33 APNS_KHOA_P8 không phải khoá / VAPID_LIEN_HE thiếu mailto: / VAPID bí mật, công khai sai độ dài → "chưa cài" — {} · 0 (×4) · ✗ T33 khoá đúng dạng → "đã cài" — {}
+  ✗ T33 APNS_MOI_TRUONG thiếu / "prod" / "Production" / "toString" / APNS_KHOA_P8 khoá EC P-384 → "chưa cài" — {} · 0 (×5)
+  ✗ T34 (ném lỗi: không có utils/khoaThongBao.js) — chọn máy chủ Apple theo APNS_MOI_TRUONG
+  7 đạt · 93 hỏng
+  (Lần trước: bản 2121944 chưa có T32/T33: 7 · 81; bản 05ebe5b chưa có ca MOI_TRUONG / T34: 7 · 87.)
+
+== cong_cu/thu_HOPDONG_KH.js (bản mới 17ddc2e) trên kho GỐC → 124 đạt · 2 hỏng
+  ✗ v27: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v27" đủ ý …; nhật ký v27; "Đã hẹn" hết đặc tả /thiet-bi
+  ✗ server/routes/kh/thietBi.js: 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
+
+== VÒNG GHÉP MAIN ed47b492 (06.12.2026) — gốc MỚI = ed47b492 (main; cổng tính mốc merge-base main HEAD). Cách chạy: `git archive ed47b492` ra
+   <nháp>/goc (node_modules nối symlink), chép bản HEAD của bài vào <nháp>/goc/cong_cu.
+  - thu_HOPDONG_KH.js (bản HEAD 48808062, phép v27 → v37) trên kho GỐC ed47b492 → 156 đạt · 2 hỏng
+    ✗ v37: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v37" đủ ý …; nhật ký v37 THONG-BAO-1; PHIEN_BAN ≥ 37; "Đã hẹn" hết đặc tả /thiet-bi
+      — /thiet-bi/khoa-web, /thiet-bi, /thiet-bi/:id, KHONG_TIM_THAY, webpush, p256dh, auth, ten_may, cho_phep, don_san_sang, aps, tieu_de, noi_dung, ma_don
+    ✗ server/routes/kh/thietBi.js: 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
+  - thu_THONGBAO1.js (bản HEAD, không đổi trong vòng ghép) --may-chu <nháp>/goc/server (ed47b492) → 7 đạt · 93 hỏng (như gốc da56a39).
+  - Trên HEAD sau ghép: thu_HOPDONG_KH 167 đạt · 0 hỏng (main thêm cửa / phép: 135 → 167) · thu_THONGBAO1 138 đạt · 0 hỏng.
+
+== Trên code ĐÃ VÁ (HEAD):
+SỐ CA cong_cu/thu_THONGBAO1.js: 138
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 167
+
+== (LỊCH SỬ — chỉ có hiệu lực với mốc 095cfb3^ ở lượt 02.12; sau ghép main ed47b492 câu "git diff … = rỗng" và sáu số dưới đây ĐÃ CŨ: main sửa tiếp
+   các bài này (vd 07ba2d35 PHA-CHE-GON-1, 28d23307 HUONG-DAN-PHA-1). Cổng vòng ghép chạy với base = main ed47b492 → sáu bài không nằm trong diff,
+   dòng SỐ CA của chúng chỉ thừa, không được so.)
+== Sáu bài KHÔNG do việc này đổi — đổi bởi các commit của main (KHO-THE-1, KHO-DON-VI-1, KHO-GON-2, KHO-MON-1, BAO-1a, KHO-2b) đi vào nhánh qua commit
+   ghép main cf79c39 (chat bàn 44 ghép, nằm SAU mốc PHIEU 095cfb3). `git diff da56a39 HEAD` cho sáu bài = rỗng. Cổng A16 đếm theo khoảng mốc → HEAD nên đòi
+   SỐ CA; số dưới đây chạy trên HEAD ff236b9 (máy không có bằng chứng đỏ của chúng — bằng chứng nằm ở viec/ của từng việc gốc):
+SỐ CA cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+== Đột biến (python3 viec/THONG-BAO-1/dot_bien.py, bản 56 đột biến sau vòng sửa 2): đối chứng xanh 138 đạt · 0 hỏng · 56/56 bị bắt
+   Chạy lại sau ghép main ed47b492 (HEAD d4c4cd1e): đối chứng xanh · 56/56 bị bắt.
+   (lần trước: 47/47 bản đầu; 51/51 sau vòng sửa 1 — 50 + BV-CANH-MOT-LAN chạy lại sau sửa neo)
