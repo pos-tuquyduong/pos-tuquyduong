@@ -360,14 +360,15 @@ async function dungMan(tep) {
     useMemo(fn, deps) { const s = slot(() => ({})); if (!('v' in s) || khac(s.deps, deps)) { s.v = fn(); s.deps = deps; } return s.v; } });
   R.useLayoutEffect = R.useEffect;
   globalThis.__QRR = R;
-  const proxyHam = 'new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : () => {}) })';
   const vo = {
     'utils/api': 'const H = () => globalThis.__QR; const tra = (u) => Promise.resolve(H().tra(u)); module.exports = new Proxy({ api: { get: (u) => tra("GET " + u), post: async () => ({}), put: async () => ({}), delete: async () => ({}) },'
       + ' usersApi: { list: () => tra("usersApi.list"), permissions: () => tra("usersApi.permissions"), updatePermissions: async () => ({}) } }, { get: (t, n) => (n in t ? t[n] : n === "__esModule" ? false : new Proxy({}, { get: () => async () => ({}) })) });',
     'contexts/AuthContext': 'module.exports = { useAuth: () => globalThis.__QR.auth };',
     'react-router-dom': 'module.exports = { useSearchParams: () => [globalThis.__QR.sp, () => {}], useNavigate: () => () => {}, useLocation: () => ({ pathname: "/" }), Link: function Link() { return null; }, Navigate: function Navigate() { return null; } };',
     'lucide-react': `module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });`,
-    'thongBaoKho.js': `module.exports = ${proxyHam};`, 'thayDoiKho.js': 'module.exports = new Proxy({ coChuaLuu: () => false }, { get: (t, n) => (n in t ? t[n] : n === "__esModule" ? false : () => {}) });',
+    // tên xuất viết RÕ: esbuild chép thuộc tính RIÊNG của module CJS — Proxy rỗng làm mọi tên thành undefined (sập ở nhánh báo lỗi)
+    'thongBaoKho.js': 'const f = () => {}; module.exports = { TG_TU_AN: 4000, TOI_DA: 3, dangKy: () => f, laySnapshot: () => [], bo: f, baoXong: f, baoLoi: f, lyDoLoi: () => "", baoLoiTu: f };',
+    'thayDoiKho.js': 'module.exports = { datChuaLuu: () => {}, coChuaLuu: () => false };',
     react: 'module.exports = globalThis.__QRR;', 'react/jsx-runtime': 'module.exports = globalThis.__QRR;',
   };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
