@@ -468,4 +468,3 @@ Cần duyệt › Duyệt, gõ mật khẩu; (3) trạm in ra tờ có dòng "IN
   B-TENCHU 1, B-MANOI 1, B-DICHCHU 1 — đều làm lại theo hướng dẫn, không lách.
 
 HEAD ĐÃ KIỂM: 54c5ef4d
-
