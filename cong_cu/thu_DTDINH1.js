@@ -5,8 +5,11 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (index.css chưa có luật fixed cao env(safe-area-inset-top)).
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_DTDINH1.js [--goc <thư mục gốc bản sao>]      (in "SỐ CA" và "n đạt · m hỏng")
- *  CÁCH KIỂM (nói thẳng): đọc CSS ĐÃ BUILD (file css mà client/dist/index.html trỏ tới), bộ đọc chỉ hiểu selector NGUYÊN VĂN và @media; KHÔNG dựng trang bằng
- *  trình duyệt, KHÔNG đo trên iPhone thật — chủ quán thử tay A4. Dải KHÔNG đòi cao > 0: máy tính / Android env() = 0.
+ *  CÁCH KIỂM (nói thẳng): (1) đọc CSS ĐÃ BUILD (file css mà client/dist/index.html trỏ tới) bằng bộ đọc tự viết — hiểu @media / @supports / @layer, khai trùng,
+ *  !important, luật lồng, nhưng KHÔNG mô phỏng cascade đầy đủ (selector so NGUYÊN VĂN); (2) phần C dựng CSS đó trong Chromium headless (Playwright) và đọc
+ *  getComputedStyle — KHÔNG có playwright / Chromium thì phần C in "CHƯA KIỂM", không đếm là phép, không đỏ. KHÔNG đo trên iPhone thật — chủ quán thử tay A4.
+ *  Dải KHÔNG đòi cao > 0 ở máy tính / Android (env() = 0). Chủ ý khoá chặt: dải có ĐÚNG 9 khai báo, đúng HAI luật nhắm ::before của body; việc sau cần thêm
+ *  `body::before` khác phải sửa bài này cùng lúc.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -81,8 +84,10 @@ async function main() {
 
   const KHAI_DAI = ['content', 'position', 'top', 'left', 'right', 'height', 'background', 'pointer-events', 'z-index'];
   k('A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng), không khai trùng, không !important: không display / visibility / transform / margin / width / clip-path / mix-blend-mode làm dải tàng hình', !!d && [...d.khai.keys()].sort().join() === [...KHAI_DAI].sort().join() && d.trung.length === 0 && d.quan.length === 0 && !d.long, d && `${[...d.khai.keys()].join(',')} · trùng: ${d.trung} · !important: ${d.quan}`);
-  const giaBody = luat.filter((r) => r.chon.some((c) => /^(\*|body(:[a-z-]+(\([^)]*\))?)*):(before|after)$/.test(c)));   // chỉ CHÍNH body (+ giả lớp) hoặc `*` — không bắt hậu duệ `body .x::before` (K5)
-  const luatMk = giaBody.filter((r) => r !== d), pseudoDai = d ? d.chon[0].slice(d.chon[0].lastIndexOf(':') + 1) : '';
+  const pseudoDai = d ? d.chon[0].slice(d.chon[0].lastIndexOf(':') + 1) : '';
+  const AN_DUOC = ['display', 'visibility', 'content', 'position', 'width', 'height', 'opacity', 'z-index', 'transform', 'clip-path', 'background', 'background-color'];   // `*:before{box-sizing}` (reset phổ biến) KHÔNG đếm — chỉ `*` có khai báo làm đổi hiển thị
+  const giaBody = luat.filter((r) => r.chon.some((c) => new RegExp(`^(body([.#][\\w-]+|\\[[^\\]]*\\]|:[a-z-]+(\\([^)]*\\))?)*|\\*):${pseudoDai || '(before|after)'}$`).test(c) && (!c.startsWith('*') || AN_DUOC.some((p) => r.khai.has(p)))));   // CHÍNH body (+ class / giả lớp), cùng phần tử giả với dải; không bắt hậu duệ `body .x::before` (K5) và `body::after` khi dải ở ::before
+  const luatMk = giaBody.filter((r) => r !== d);
   k('A1i cascade: đúng HAI luật nhắm phần tử giả của body (hay `*`) — dải + `body:has(.mk):<cùng phần tử giả> { display: none }` (không luật nào đè sau lưng, không ẩn rộng hơn .mk, không lệch before/after)', giaBody.length === 2 && luatMk.length === 1 && luatMk[0].chon.join() === `body:has(.mk):${pseudoDai}` && [...luatMk[0].khai].join() === 'display,none' && luatMk[0].dk === '' && luatMk[0].trung.length === 0, giaBody.map((r) => `${r.dk}${r.chon.join('+')}{${[...r.khai.keys()].join(',')}}`).join(' | '));
   const goc = luat.filter((r) => r.chon.some((c) => /^(html|body|:root|\*|html body)$/.test(c)));
   const lam = goc.filter((r) => r.long || ['transform', 'filter', 'perspective', 'contain', 'will-change', 'backdrop-filter'].some((p) => r.khai.has(p)));
@@ -104,6 +109,10 @@ async function main() {
   k('A2b z-index nhỏ hơn MỌI lớp phủ toàn màn (fixed + inset 0: hộp thoại 1000, .gh-nen / .kho-anh-to 50 …) — lớp phủ tối vẫn phủ cả vùng trên', Number.isInteger(z) && lopPhu.length >= 6 && z < tran && khongZ.length === 0, `z=${z} · thấp nhất: ${tran} (${lopPhu.filter((x) => x.z === tran).map((x) => x.c).join(',')}) · ${lopPhu.length} lớp · không z-index: ${khongZ.join(',')}`);
   const bottom = luat.filter((r) => r.chon.includes('.bottom-nav') && r.khai.has('z-index')).map(zNum);
   k('A2c z-index nhỏ hơn thanh dưới .bottom-nav', Number.isInteger(z) && bottom.length > 0 && bottom.every((x) => z < x), `z=${z} · .bottom-nav: ${bottom.join(',')}`);
+  const khongSo = luat.filter((r) => r.khai.has('z-index') && !/^(-?\d+|auto)$/.test(String(r.khai.get('z-index')).trim())).map((r) => `${r.chon[0]}{z-index:${r.khai.get('z-index')}}`);
+  k('A2e mọi z-index trong CSS là số nguyên (hay auto) — calc() / var() làm bài không so được thứ tự lớp', khongSo.length === 0, khongSo.join(' | '));
+  const chanDinh = luat.filter((r) => r !== d && ['fixed', 'sticky'].includes(r.khai.get('position')) && khong0(r.khai.get('top')) && !toanMan(r)).map((r) => r.chon[0]);
+  k('A2f không thanh nào khác dính ở top: 0 (fixed / sticky) — sẽ đè dải hay bị dải che; thanh ở đỉnh phải chừa env(safe-area-inset-top) như .sidebar', chanDinh.length === 0, chanDinh.join(', '));
   const mk = luat.find((r) => r.chon.includes('.mk') && r.khai.get('position') === 'fixed');
   const anMk = luat.filter((r) => r.chon.some((c) => /^body:has\(\.mk\):{1,2}before$/.test(c))).at(-1);
   k('A2d màn khách (.mk fixed toàn màn, nền tối, không z-index) → body:has(.mk)::before { display: none } — dải kem không đè lên nền tối', !!mk && !mk.khai.has('z-index') && !!anMk && anMk.dk === '' && anMk.khai.get('display') === 'none', `.mk: ${mk ? 'có' : 'không thấy'} · ẩn: ${anMk ? anMk.khai.get('display') : 'không có luật'}`);
@@ -121,8 +130,10 @@ async function main() {
   try { pw = require('playwright'); } catch { /* không có */ }
   if (!pw || !css) console.log('  ⚠ CHƯA KIỂM: không có playwright / Chromium (hoặc không có css) — phần C bị bỏ, KHÔNG tính là phép; chủ quán thử tay A4');
   else {
-    const br = await pw.chromium.launch();
-    try {
+    let br = null;
+    try { br = await pw.chromium.launch(); } catch { /* có gói playwright mà thiếu Chromium (cổng PR chỉ có `npm ci`) — cùng khuôn thu_KHODONVI1 */ }
+    if (!br) console.log('  ⚠ CHƯA KIỂM: có playwright nhưng không khởi động được Chromium — phần C bị bỏ, KHÔNG tính là phép; chủ quán thử tay A4');
+    else try {
       const trang = await br.newPage({ viewport: { width: 390, height: 800 } });
       const cssThu = css.split(THANH_GIO).join('20px');
       const doc = async (them) => {

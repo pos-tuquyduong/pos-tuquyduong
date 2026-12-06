@@ -1,5 +1,6 @@
 DT-DINH-1 — bằng chứng ĐỎ trên cây CHƯA VÁ (commit 4a08dbc, lệnh: python3 viec/DT-DINH-1/dot_bien.py --cay-goc 4a08dbc)
-Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 23 ca — vòng sửa 1 thêm A1h, A1i; vòng sửa 2 thêm A1j, A1k, C1–C3 chạy Chromium thật) chạy với --goc = cây 4a08dbc
+Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 25 ca — vòng sửa 1 thêm A1h, A1i; vòng 2 thêm A1j, A1k, C1–C3 chạy Chromium thật; vòng 3 thêm A2e, A2f) chạy với --goc = cây 4a08dbc
+(8 ca xanh trên bản chưa vá: A0, A3a, A3b = luật cũ còn (K5); A1j, A1k, A2e, A2f, C2 = ca CHẶN mẫu nguy hiểm — bản chưa vá chưa có dải để vi phạm; 17 ca còn lại đỏ.)
 
   ✗ A1a có luật position: fixed + height env(safe-area-inset-top)  — thấy 13 luật fixed, không luật nào cao env(safe-area-inset-top)
   ✗ A1b top / left / right đều 0
@@ -18,12 +19,15 @@ Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 23 ca — vòng sửa 1
   ✗ C3 màn khách (có .mk): ::before của body bị ẩn (display none)  — display = inline
   ✗ B1 kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_DTDINH1.js') (không bị comment)
   ✗ B2 client/src/index.css cũng có luật dải (build không tụt hậu so với nguồn)
-SỐ CA: 23
-6 đạt · 17 hỏng
+SỐ CA: 25
+8 đạt · 17 hỏng
 
-Sau khi vá (cây HEAD của nhánh): 23 đạt · 0 hỏng; đột biến 65/65 ĐÚNG = 63 BẮT + 2 đối chứng ngược K5/K2 xanh (python3 viec/DT-DINH-1/dot_bien.py).
+Sau khi vá (cây HEAD của nhánh): 25 đạt · 0 hỏng; đột biến 72/72 ĐÚNG = 67 BẮT + 5 đối chứng ngược K5/K2/K7 xanh (python3 viec/DT-DINH-1/dot_bien.py).
 Vòng 1: người soát dựng 19 đột biến "làm dải tàng hình" — 11 lọt bài 16 ca → thêm A1h, A1i, 13 đột biến → hết lọt.
 Vòng 2: người soát lần 2 dựng 31 đột biến — 29 lọt bài 18 ca (bộ đọc CSS không hiểu @supports / @layer / CSS lồng / khai trùng + !important / z-index 40.0 / content:none / --kem đặt lại / `*:before` / before ≠ after / padding body viết gọn / lớp phủ bốn cạnh / viewport-fit) →
   bộ đọc nâng cấp + ca A1j, A1k + phần C dựng trang thật trong Chromium đọc getComputedStyle + 22 đột biến + 2 đối chứng ngược (hậu duệ body hợp lệ; build đổi :before ↔ ::before) → hết lọt.
+Vòng 3 (soát lần 3 — vòng cuối): lỗi NẶNG ở cổng = chromium.launch() không bọc try → máy có gói playwright mà thiếu Chromium thì bài SẬP (đã đo: bản cũ thoát 1, "18 đạt · 1 hỏng";
+  bản mới in CHƯA KIỂM, thoát 0) → bọc như thu_KHODONVI1:434-436 + đối chứng K7 trong dot_bien.py; thêm A2e (z-index phải là số nguyên) + A2f (không thanh khác dính top:0);
+  A1i bớt đỏ oan (`*::before{box-sizing}` reset phổ biến và `body::after` khác phần tử giả không đếm) nhưng đếm `body.class:before`; sửa chú thích đầu file (K1); +7 đột biến/đối chứng.
 
-SỐ CA thu_DTDINH1.js: 23
+SỐ CA thu_DTDINH1.js: 25

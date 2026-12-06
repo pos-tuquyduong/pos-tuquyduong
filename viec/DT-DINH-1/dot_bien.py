@@ -70,7 +70,14 @@ DOT_BIEN = [
   ('VS-LOP-PHU-MOI-BON-CANH-Z-THAP', [('CSS', MK, MK + '.lop-moi{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10}', 1)], r'✗ A2b '),
   ('VS-LOP-PHU-MOI-KHONG-Z', [('CSS', MK, MK + '.lop-moi{position:fixed;inset:0 0 0 0}', 1)], r'✗ A2b '),
   ('VS-BO-VIEWPORT-FIT-COVER', [('client/dist/index.html', 'viewport-fit=cover', 'width=device-width', 1)], r'✗ A1k '),
+  # ── vòng 3 (người soát lần 3, đo điểm ảnh thật): z-index không phải số, thanh khác dính top:0, luật ẩn gắn class của body ──
+  ('VS-Z-CALC-NOI-DUNG', [('CSS', MK, MK + '.main-content{position:relative;z-index:calc(40 + 1)}', 1)], r'✗ A2e '),
+  ('VS-THANH-FIXED-TOP-0-Z-100', [('CSS', MK, MK + '.thanh-moi{position:fixed;top:0;z-index:100}', 1)], r'✗ A2f '),
+  ('VS-HEADER-STICKY-TOP-0', [('CSS', MK, MK + '.hd{position:sticky;top:0;z-index:10}', 1)], r'✗ A2f '),
+  ('VS-BODY-CLASS-AN-DAI', [('CSS', MK, MK + 'body.no-scroll:before{display:none}', 1)], r'✗ A1i '),
   # ── ĐỐI CHỨNG NGƯỢC (K5/K2): đổi vô hại thì bài PHẢI XANH — mẫu None = phải xanh ──
+  ('K5-RESET-SAO-BEFORE-AFTER', [('CSS', MK, MK + '*,*:before,*:after{box-sizing:border-box}', 1)], None),
+  ('K5-BODY-AFTER-KHAC-PHAN-TU-GIA', [('CSS', MK, MK + 'body:after{content:""}', 1)], None),
   ('K5-HAU-DUE-CUA-BODY-HOP-LE', [('CSS', MK, MK + 'body.dang-in .the:before{content:""}', 1)], None),
   ('K2-HAI-CHAM-BUILD-DOI-KIEU', [('CSS', DAI, DAI.replace('body:before', 'body::before'), 1), ('CSS', MK, MK.replace(':before', '::before'), 1)], None),
   ('VS-Z-DUOI-NOI-DUNG', D('z-index:40', 'z-index:5'), r'✗ A2a '),
@@ -109,9 +116,24 @@ def ban_sao(thay, goc=GOC, ten_css=None):
   return tmp, None
 
 
-def chay(tmp):
-  r = subprocess.run(['node', BAI, '--goc', tmp], cwd=GOC, capture_output=True, text=True, timeout=120)
+def chay(tmp, moi_truong=None):
+  mt = None   # có biến riêng → môi trường TỐI THIỂU tự dựng (PATH + HOME + biến đó), không sao chép biến của máy
+  if moi_truong:
+    mt = {'PATH': os.path.dirname(shutil.which('node')) + ':/usr/bin:/bin', 'HOME': os.path.expanduser('~'), **moi_truong}
+  r = subprocess.run(['node', BAI, '--goc', tmp], cwd=GOC, capture_output=True, text=True, timeout=120, env=mt)
   return r.returncode, r.stdout + r.stderr
+
+
+def khong_chromium():
+  """Đối chứng K7: có gói playwright mà thiếu Chromium → bài in CHƯA KIỂM và vẫn xanh (không sập, không đỏ oan). Lưu ý: ở máy như vậy các đột biến chỉ phần C bắt
+  (VS-BODY-DISPLAY-NONE-…) sẽ ra LẠC / SỐNG — đó là giới hạn đã nói, không phải lỗi."""
+  tmp = tempfile.mkdtemp(prefix='dtdinh1_khongcr_')
+  try:
+    rc, out = chay(GOC, {'PLAYWRIGHT_BROWSERS_PATH': tmp})
+    ok = rc == 0 and 'không khởi động được Chromium' in out and 'bài thử sập' not in out   # đúng nhánh launch, không phải nhánh thiếu gói
+    return 'K7-CO-PLAYWRIGHT-THIEU-CHROMIUM', ('XANH-ĐÚNG' if ok else 'ĐỎ-OAN'), 'in CHƯA KIỂM, thoát 0' if ok else out[-300:]
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
 
 
 def mot(db):
@@ -150,6 +172,8 @@ def main():
   dk = [d for d in DOT_BIEN if not a or d[0] in a]
   with ThreadPoolExecutor(4) as ex:
     kq = list(ex.map(mot, dk))
+  if not a or 'K7-CO-PLAYWRIGHT-THIEU-CHROMIUM' in a:
+    kq.append(khong_chromium())
   for ten, tt, ghi in kq:
     print(f'  {tt:5} {ten}  — {ghi}')
   bat = sum(1 for k in kq if k[1] in ('BẮT', 'XANH-ĐÚNG'))
