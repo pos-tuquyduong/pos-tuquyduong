@@ -47,17 +47,29 @@
  "DELETE /api/pos/packages/:id": {
   "viec": "Xoá mẫu gói sản phẩm (đã có khách thì chuyển ngừng bán)",
   "doc": "KHỚP",
-  "chung_cu": "fetch qua pkgApi: deletePkg Settings.jsx:259-262, nút thùng rác :833 trong thẻ packages gác 'manage_users' (theCaiDat.js:4) = máy chủ packages.js:128. Chỉ mở bằng URL /settings?the=packages."
+  "chung_cu": "fetch qua pkgApi: deletePkg Settings.jsx:259-262, nút thùng rác :833 trong thẻ packages gác 'manage_users' (theCaiDat.js:4) = máy chủ packages.js:128. Chỉ mở bằng URL /settings?the=packages.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ packages.js:128 sua_khach. Màn: thẻ Gói (theCaiDat.js:4 packages → sua_khach); nút trong thẻ: Settings.jsx:250 (lưu) / :263 (xoá) / :268 (bật tắt)."
+  }
  },
  "DELETE /api/pos/products/:id/anh": {
   "viec": "Xoá ảnh món",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Nút 'Xoá ảnh' Kho/SanPham.jsx:109 → :99, màn sửa món tab sp gác owner|manager (Kho/index.jsx:158). Máy chủ products.js:436 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy."
+  "chung_cu": "Nút 'Xoá ảnh' Kho/SanPham.jsx:109 → :99, màn sửa món tab sp gác owner|manager (Kho/index.jsx:158). Máy chủ products.js:436 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:436 sua_mon_gia. Màn: SanPham.jsx:100 trong AnhMonSua — gác duocSua."
+  }
  },
  "DELETE /api/pos/products/nhom/:ma": {
   "viec": "Xoá nhóm món không còn món",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Nút 'Xoá nhóm' → 'Xoá hẳn' Kho/DanhSachMon.jsx:120,123 → :77, trong khung bút chì gác quanLy (:140). Máy chủ products.js:395 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy."
+  "chung_cu": "Nút 'Xoá nhóm' → 'Xoá hẳn' Kho/DanhSachMon.jsx:120,123 → :77, trong khung bút chì gác quanLy (:140). Máy chủ products.js:395 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:395 sua_mon_gia. Màn: DanhSachMon.jsx:77 trong khối nhap && !nhap.coDinh (chỉ mở qua bút chì / \"+ Nhóm mới\" — gác duocSua)."
+  }
  },
  "DELETE /api/pos/rewards/:id": {
   "viec": "Ẩn một quà đổi điểm",
@@ -73,6 +85,15 @@
   "viec": "Xoá một dòng nhật ký in hoá đơn (không màn nào dùng)",
   "doc": "KHÔNG CÓ NÚT",
   "chung_cu": "Grep client/src 'invoice/log' chỉ có POST ghi nhật ký (components/InvoicePrint.jsx:347) và next-number (:323); không chỗ nào xoá — mã chết. Máy chủ settings.js:432 chỉ owner."
+ },
+ "DELETE /api/pos/settings/logo": {
+  "viec": "Xoá logo hoá đơn",
+  "doc": "KHỚP",
+  "chung_cu": "Máy chủ settings.js:299 checkPermission('manage_settings') + thân hàm chỉ chủ / quản lý. Màn: InvoiceSettings.jsx:914 — cùng cổng màn như trên.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Dòng mới — trước QUYEN-RA-1 đường không có cổng quyền (chủ quán duyệt khoá 06.12)."
+  }
  },
  "DELETE /api/pos/tiers/:id": {
   "viec": "Xoá một hạng thành viên (gõ PIN chủ quán)",
@@ -207,7 +228,11 @@
  "GET /api/pos/kho/mon/:id/trang-thai": {
   "viec": "Xem món đã bán được ở quầy chưa (màn sửa món)",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Máy chủ duongThe.js:50 checkPermission('manage_settings'). Client SanPham.jsx:39 tự gọi khi mở màn sửa món — màn gác bằng tab sp owner|manager (index.jsx:158), không xét manage_settings; lỗi bị nuốt (.catch → setTt(null), dòng trạng thái biến mất im lặng). Ảnh hưởng: quản lý chưa có manage_settings mở món không thấy dòng 'Đang bán / Chưa bán được' mà không báo gì; nhân viên có manage_settings không vào được màn."
+  "chung_cu": "Máy chủ duongThe.js:50 checkPermission('manage_settings'). Client SanPham.jsx:39 tự gọi khi mở màn sửa món — màn gác bằng tab sp owner|manager (index.jsx:158), không xét manage_settings; lỗi bị nuốt (.catch → setTt(null), dòng trạng thái biến mất im lặng). Ảnh hưởng: quản lý chưa có manage_settings mở món không thấy dòng 'Đang bán / Chưa bán được' mà không báo gì; nhân viên có manage_settings không vào được màn.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ kho/duongThe.js:50 sua_mon_gia. Màn: SanPham.jsx:40 trong DongTrangThai — :220 chỉ vẽ khi duocSua (không quyền: dòng chữ \"Bạn chỉ xem được\")."
+  }
  },
  "GET /api/pos/kho/nguyen-lieu": {
   "viec": "Xem danh sách nguyên liệu (nhân viên không thấy giá nhập)",
@@ -272,7 +297,11 @@
  "GET /api/pos/loyalty/tich-diem": {
   "viec": "Xem công tắc tích điểm theo món / gói / hạng thẻ",
   "doc": "KHỚP",
-  "chung_cu": "theCaiDat.js:6 loyalty→manage_settings; menu.js:55 'Điểm & quà' cùng quyền; Settings.jsx:1225 <TichDiem/>; TichDiem.jsx:25 → api.js:382; máy chủ loyalty.js:126 manage_settings."
+  "chung_cu": "theCaiDat.js:6 loyalty→manage_settings; menu.js:55 'Điểm & quà' cùng quyền; Settings.jsx:1225 <TichDiem/>; TichDiem.jsx:25 → api.js:382; máy chủ loyalty.js:126 manage_settings.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ loyalty.js:126 manage_promotions (Q5). Màn: TichDiem.jsx:25 trong thẻ loyalty (theCaiDat.js:5 → manage_promotions; Settings.jsx:1196)."
+  }
  },
  "GET /api/pos/man-khach/may": {
   "viec": "Xem danh sách màn khách (máy tính bảng) đã ghép",
@@ -292,7 +321,11 @@
  "GET /api/pos/products/nhom/ban-chay": {
   "viec": "Đếm món bán chạy 30 ngày để xếp thứ tự nhóm",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Nút 'Xếp theo bán chạy (30 ngày)' Kho/DanhSachMon.jsx:106 → xepBan :70-71, gác quanLy (owner|manager) + đang 'Sắp thứ tự' (:105), không xét manage_settings. Máy chủ products.js:297 manage_settings. Quản lý chưa tick 'Quản lý cài đặt' (mặc định) bấm 403; nhân viên có manage_settings không thấy nút."
+  "chung_cu": "Nút 'Xếp theo bán chạy (30 ngày)' Kho/DanhSachMon.jsx:106 → xepBan :70-71, gác quanLy (owner|manager) + đang 'Sắp thứ tự' (:105), không xét manage_settings. Máy chủ products.js:297 manage_settings. Quản lý chưa tick 'Quản lý cài đặt' (mặc định) bấm 403; nhân viên có manage_settings không thấy nút.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:297 sua_mon_gia. Màn: DanhSachMon.jsx:71, nút :106 \"Xếp theo bán chạy\" gác sapXep && duocSua (Kho › Món & công thức: DanhSachMon.jsx:25 duocSua = hasPermission('sua_mon_gia'))."
+  }
  },
  "GET /api/pos/quang-cao": {
   "viec": "Xem cài đặt quảng cáo trên App khách",
@@ -522,7 +555,11 @@
  "POST /api/pos/kho/mon": {
   "viec": "Thêm món mới (tên, nhóm, giá, công thức)",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Máy chủ duong.js:190 checkPermission('manage_settings'). Client DanhSachMon.jsx:103 nút '+ Thêm món' gác bằng quanLy (owner|manager), tab sp chỉ owner|manager (index.jsx:158) → Lưu SanPham.jsx:196 → chung.js:75. Ảnh hưởng: quản lý CHƯA được tick 'Quản lý cài đặt hệ thống' thấy nút, gõ xong bấm Lưu → 403; nhân viên ĐÃ được tick quyền đó thì máy chủ cho nhưng không thấy tab."
+  "chung_cu": "Máy chủ duong.js:190 checkPermission('manage_settings'). Client DanhSachMon.jsx:103 nút '+ Thêm món' gác bằng quanLy (owner|manager), tab sp chỉ owner|manager (index.jsx:158) → Lưu SanPham.jsx:196 → chung.js:75. Ảnh hưởng: quản lý CHƯA được tick 'Quản lý cài đặt hệ thống' thấy nút, gõ xong bấm Lưu → 403; nhân viên ĐÃ được tick quyền đó thì máy chủ cho nhưng không thấy tab.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ kho/duong.js:190 QUYEN_MON = sua_mon_gia (:178). Màn: chung.js:75 luuMonKemAnh — thanh Lưu \"kho-mon\" gác duocSua (Kho › sửa món: SanPham.jsx duocSua = useAuth().hasPermission('sua_mon_gia')); \"+ Thêm món\" DanhSachMon.jsx:103 gác duocSua."
+  }
  },
  "POST /api/pos/kho/nguyen-lieu": {
   "viec": "Thêm nguyên liệu mới, kèm số đang có sẵn",
@@ -652,22 +689,38 @@
  "POST /api/pos/packages": {
   "viec": "Thêm mẫu gói sản phẩm (thẻ Gói sản phẩm, đang tạm ngưng)",
   "doc": "KHỚP",
-  "chung_cu": "Script sót vì gọi bằng fetch qua pkgApi: Settings.jsx:185-190, savePkg :248,254, nút 'Thêm gói' :801 trong thẻ packages (:793). Thẻ packages gác QUYEN_THE 'manage_users' (theCaiDat.js:4) = đúng quyền máy chủ packages.js:50. Thẻ không có nút ở Quản lý (menu.js:51 cố ý) — chỉ mở bằng gõ /settings?the=packages."
+  "chung_cu": "Script sót vì gọi bằng fetch qua pkgApi: Settings.jsx:185-190, savePkg :248,254, nút 'Thêm gói' :801 trong thẻ packages (:793). Thẻ packages gác QUYEN_THE 'manage_users' (theCaiDat.js:4) = đúng quyền máy chủ packages.js:50. Thẻ không có nút ở Quản lý (menu.js:51 cố ý) — chỉ mở bằng gõ /settings?the=packages.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ packages.js:50 sua_khach. Màn: thẻ Gói (theCaiDat.js:4 packages → sua_khach); nút trong thẻ: Settings.jsx:250 (lưu) / :263 (xoá) / :268 (bật tắt)."
+  }
  },
  "POST /api/pos/products": {
   "viec": "Thêm món mới (đường cũ, không màn nào dùng)",
   "doc": "KHÔNG CÓ NÚT",
-  "chung_cu": "Hàm bọc productsApi.create (utils/api.js:421) không ai gọi (grep 'productsApi.create' = 0). Kho › Món & công thức thêm món qua POST /kho/mon (Kho/chung.js:75; máy chủ server/kho/duong.js:178 cùng cổng manage_settings) — mã chết. Lưu ý: đường /kho/mon cũng gác màn bằng owner|manager (Kho/index.jsx:158) như các mục products/nhom bên dưới."
+  "chung_cu": "Hàm bọc productsApi.create (utils/api.js:421) không ai gọi (grep 'productsApi.create' = 0). Kho › Món & công thức thêm món qua POST /kho/mon (Kho/chung.js:75; máy chủ server/kho/duong.js:178 cùng cổng manage_settings) — mã chết. Lưu ý: đường /kho/mon cũng gác màn bằng owner|manager (Kho/index.jsx:158) như các mục products/nhom bên dưới.",
+  "sau_va": {
+   "doc": "KHÔNG CÓ NÚT",
+   "chung_cu": "Máy chủ products.js:89 sua_mon_gia. Màn: api.js:421 productsApi.create không chỗ nào gọi (tạo món đi POST /kho/mon)."
+  }
  },
  "POST /api/pos/products/:id/chep-nhom": {
   "viec": "Chép topping và ghi chú nhanh của món cho cả nhóm",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Nút 'Chép topping & ghi chú cho cả nhóm' Kho/ToppingMon.jsx:76-80 → :53, trong màn sửa món Kho/SanPham.jsx:263, chỉ mở ở tab sp gác owner|manager (Kho/index.jsx:69,158), không xét manage_settings. Máy chủ products.js:116 manage_settings. Ảnh hưởng: quản lý CHƯA được tick 'Quản lý cài đặt' (mặc định chưa có — database.js:1079-1092 không gieo manage_settings cho manager) thấy nút, bấm 403; nhân viên được tick manage_settings có quyền nhưng không vào được Kho › Thiết lập."
+  "chung_cu": "Nút 'Chép topping & ghi chú cho cả nhóm' Kho/ToppingMon.jsx:76-80 → :53, trong màn sửa món Kho/SanPham.jsx:263, chỉ mở ở tab sp gác owner|manager (Kho/index.jsx:69,158), không xét manage_settings. Máy chủ products.js:116 manage_settings. Ảnh hưởng: quản lý CHƯA được tick 'Quản lý cài đặt' (mặc định chưa có — database.js:1079-1092 không gieo manage_settings cho manager) thấy nút, bấm 403; nhân viên được tick manage_settings có quyền nhưng không vào được Kho › Thiết lập.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:116 sua_mon_gia. Màn: ToppingMon.jsx:53, nút vẽ khi spId && tenNhom && duocSua (prop từ SanPham.jsx)."
+  }
  },
  "POST /api/pos/products/nhom": {
   "viec": "Tạo nhóm món mới (tab ở quầy và App)",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Hai nút: '+ Nhóm mới' → 'Lưu nhóm' Kho/DanhSachMon.jsx:104,118 → :63 (gác quanLy); '+ Tạo nhóm mới…' trong ô Nhóm của màn sửa món Kho/SanPham.jsx:229,234 → :210 (màn chỉ mở ở tab sp, Kho/index.jsx:158 quanLy). Không chỗ nào xét manage_settings; máy chủ products.js:318 manage_settings. Quản lý mặc định (chưa có manage_settings) bấm 403; nhân viên có manage_settings không thấy."
+  "chung_cu": "Hai nút: '+ Nhóm mới' → 'Lưu nhóm' Kho/DanhSachMon.jsx:104,118 → :63 (gác quanLy); '+ Tạo nhóm mới…' trong ô Nhóm của màn sửa món Kho/SanPham.jsx:229,234 → :210 (màn chỉ mở ở tab sp, Kho/index.jsx:158 quanLy). Không chỗ nào xét manage_settings; máy chủ products.js:318 manage_settings. Quản lý mặc định (chưa có manage_settings) bấm 403; nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:318 sua_mon_gia. Màn: DanhSachMon.jsx:63 (nút \"+ Nhóm mới\" :104 gác duocSua) và SanPham.jsx:212 (tuỳ chọn \"__moi\" gác duocSua)."
+  }
  },
  "POST /api/pos/refunds/:id/approve": {
   "viec": "Duyệt một yêu cầu hoàn tiền",
@@ -693,6 +746,15 @@
   "viec": "Thêm mẫu voucher",
   "doc": "LỆCH — có quyền mà không thấy nút",
   "chung_cu": "Nút '+ Thêm mẫu' → 'Lưu mẫu' CaiDat/MauVoucher.jsx:88,118 → :56, gác duocSua = manage_promotions (:26) — đúng quyền máy chủ rewards.js:38. Nhưng khối MauVoucher chỉ nằm trong thẻ loyalty (Settings.jsx:1227) gác 'manage_settings' (theCaiDat.js:5; menu.js:55). Quản lý mặc định có manage_promotions (database.js:1091) mà không có manage_settings → không mở được thẻ Điểm & quà, không thấy nút dù máy chủ cho."
+ },
+ "POST /api/pos/settings/logo": {
+  "viec": "Tải logo hoá đơn",
+  "doc": "KHỚP",
+  "chung_cu": "Máy chủ settings.js:245 checkPermission('manage_settings') + thân hàm chỉ chủ / quản lý. Màn: InvoiceSettings.jsx:747 — cả màn gác CanQuyen quyen=\"manage_settings\" (App.jsx) và nút menu \"In bill & tem\" manage_settings (menu.js:72).",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Dòng mới — trước QUYEN-RA-1 đường không có cổng quyền (chủ quán duyệt khoá 06.12)."
+  }
  },
  "POST /api/pos/signup-codes/:id/reset": {
   "viec": "Hoàn tác một lần nhận ưu đãi khách mới (xoá voucher chưa dùng)",
@@ -797,7 +859,11 @@
  "PUT /api/pos/kho/mon/:id": {
   "viec": "Lưu thay đổi một món (tên, giá, topping, công thức)",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Máy chủ duong.js:191 checkPermission('manage_settings') (phần công thức thêm: chỉ chủ quán, mon.js). Client SanPham.jsx:196 nút Lưu (ThanhLuu :266) trong màn sửa món, mở từ DanhSachMon.jsx:150 — gác bằng tab sp owner|manager (index.jsx:158), không xét manage_settings (DanhSachMon.jsx:25 chỉ dùng quyền này cho công tắc hiện quầy/App). Ảnh hưởng: quản lý chưa có manage_settings sửa được ô, Lưu → 403; nhân viên có manage_settings không thấy màn."
+  "chung_cu": "Máy chủ duong.js:191 checkPermission('manage_settings') (phần công thức thêm: chỉ chủ quán, mon.js). Client SanPham.jsx:196 nút Lưu (ThanhLuu :266) trong màn sửa món, mở từ DanhSachMon.jsx:150 — gác bằng tab sp owner|manager (index.jsx:158), không xét manage_settings (DanhSachMon.jsx:25 chỉ dùng quyền này cho công tắc hiện quầy/App). Ảnh hưởng: quản lý chưa có manage_settings sửa được ô, Lưu → 403; nhân viên có manage_settings không thấy màn.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ kho/duong.js:191 QUYEN_MON = sua_mon_gia; phần công thức vẫn chỉ chủ quán (403 CHI_CHU_QUAN). Màn: SanPham.jsx:198, thanh Lưu gác duocSua."
+  }
  },
  "PUT /api/pos/kho/nguong": {
   "viec": "Chọn nguyên liệu phải kiểm hằng ngày",
@@ -857,7 +923,11 @@
  "PUT /api/pos/packages/:id": {
   "viec": "Sửa hoặc bật/tắt mẫu gói sản phẩm",
   "doc": "KHỚP",
-  "chung_cu": "fetch qua pkgApi: Settings.jsx:248,254 (Sửa, nút :829-830) và togglePkg :266 (chữ 'Đang bán/Ngừng bán' :824). Thẻ packages gác 'manage_users' (theCaiDat.js:4) = máy chủ packages.js:76. Chỉ mở bằng URL /settings?the=packages."
+  "chung_cu": "fetch qua pkgApi: Settings.jsx:248,254 (Sửa, nút :829-830) và togglePkg :266 (chữ 'Đang bán/Ngừng bán' :824). Thẻ packages gác 'manage_users' (theCaiDat.js:4) = máy chủ packages.js:76. Chỉ mở bằng URL /settings?the=packages.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ packages.js:76 sua_khach. Màn: thẻ Gói (theCaiDat.js:4 packages → sua_khach); nút trong thẻ: Settings.jsx:250 (lưu) / :263 (xoá) / :268 (bật tắt)."
+  }
  },
  "PUT /api/pos/packages/customer-packages/:id/cancel": {
   "viec": "Kết thúc gói của khách, có thể hoàn tiền vào ví",
@@ -872,42 +942,74 @@
  "PUT /api/pos/products/:id": {
   "viec": "Sửa thông tin món (đường cũ, không màn nào dùng)",
   "doc": "KHÔNG CÓ NÚT",
-  "chung_cu": "Hàm bọc productsApi.update (utils/api.js:422) không ai gọi; Kho sửa món qua PUT /kho/mon/:id (Kho/SanPham.jsx:196; máy chủ kho/duong.js:178 manage_settings) — mã chết."
+  "chung_cu": "Hàm bọc productsApi.update (utils/api.js:422) không ai gọi; Kho sửa món qua PUT /kho/mon/:id (Kho/SanPham.jsx:196; máy chủ kho/duong.js:178 manage_settings) — mã chết.",
+  "sau_va": {
+   "doc": "KHÔNG CÓ NÚT",
+   "chung_cu": "Máy chủ products.js:99 sua_mon_gia. Màn: api.js:422 productsApi.update không chỗ nào gọi (lưu món đi PUT /kho/mon/:id)."
+  }
  },
  "PUT /api/pos/products/:id/anh": {
   "viec": "Gắn hoặc đổi ảnh món",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Script báo KHÔNG CÓ NÚT là sai (gọi qua api.request): nút 'Chọn / chụp ảnh / Đổi ảnh' Kho/SanPham.jsx:107-108 → :91, và ảnh kèm khi thêm món Kho/chung.js:78 (luuMonKemAnh, SanPham.jsx:196). Màn sửa món chỉ ở tab sp gác owner|manager (Kho/index.jsx:158), không xét manage_settings. Máy chủ products.js:421 manage_settings. Quản lý mặc định bấm 403 (khi thêm món kèm ảnh, bước tạo món POST /kho/mon cũng cùng cổng manage_settings — kho/duong.js:178 — nên 403 ngay từ bước đầu); nhân viên có manage_settings không thấy."
+  "chung_cu": "Script báo KHÔNG CÓ NÚT là sai (gọi qua api.request): nút 'Chọn / chụp ảnh / Đổi ảnh' Kho/SanPham.jsx:107-108 → :91, và ảnh kèm khi thêm món Kho/chung.js:78 (luuMonKemAnh, SanPham.jsx:196). Màn sửa món chỉ ở tab sp gác owner|manager (Kho/index.jsx:158), không xét manage_settings. Máy chủ products.js:421 manage_settings. Quản lý mặc định bấm 403 (khi thêm món kèm ảnh, bước tạo món POST /kho/mon cũng cùng cổng manage_settings — kho/duong.js:178 — nên 403 ngay từ bước đầu); nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:421 sua_mon_gia. Màn: SanPham.jsx:92 (AnhMonSua) và chung.js:78 (ảnh món mới) — khối ảnh gác duocSua (Kho › sửa món: SanPham.jsx duocSua = useAuth().hasPermission('sua_mon_gia'))."
+  }
  },
  "PUT /api/pos/products/batch/prices": {
   "viec": "Lưu giá bán hàng loạt và đánh dấu món đặc biệt",
   "doc": "LỆCH — có quyền mà không thấy nút",
-  "chung_cu": "Nút 'Lưu thay đổi' CaiDat/NhomGiaBan.jsx:87,92 → savePrices :56. Chỉ có ở Kho › Thiết lập › Giá bán: tab nhomgia gác owner|manager VÀ manage_settings (Kho/index.jsx:57,70,73,130,159). Máy chủ products.js:179 chỉ manage_settings, không xét vai. Quản lý/chủ quán: khớp. Lệch nhẹ: nhân viên (staff) được tick manage_settings có quyền nhưng không vào được Kho › Thiết lập."
+  "chung_cu": "Nút 'Lưu thay đổi' CaiDat/NhomGiaBan.jsx:87,92 → savePrices :56. Chỉ có ở Kho › Thiết lập › Giá bán: tab nhomgia gác owner|manager VÀ manage_settings (Kho/index.jsx:57,70,73,130,159). Máy chủ products.js:179 chỉ manage_settings, không xét vai. Quản lý/chủ quán: khớp. Lệch nhẹ: nhân viên (staff) được tick manage_settings có quyền nhưng không vào được Kho › Thiết lập.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:179 sua_mon_gia. Màn: NhomGiaBan.jsx:56, thẻ \"Giá bán\" Kho/index.jsx tab nhomgia → sua_mon_gia (:159 vẽ khi có quyền thẻ)."
+  }
  },
  "PUT /api/pos/products/nhom-thu-tu": {
   "viec": "Đổi thứ tự các nhóm món",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Nút ↑ ↓ nhóm Kho/DanhSachMon.jsx:142-145 và 'Xếp theo bán chạy' :106 → datThuTuNhom :64, gác quanLy + sapXep (nút 'Sắp thứ tự' :105 chỉ quanLy). Máy chủ products.js:335 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy."
+  "chung_cu": "Nút ↑ ↓ nhóm Kho/DanhSachMon.jsx:142-145 và 'Xếp theo bán chạy' :106 → datThuTuNhom :64, gác quanLy + sapXep (nút 'Sắp thứ tự' :105 chỉ quanLy). Máy chủ products.js:335 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:335 sua_mon_gia. Màn: DanhSachMon.jsx:64, nút \"Sắp thứ tự\" :105 gác duocSua."
+  }
  },
  "PUT /api/pos/products/nhom/:ma": {
   "viec": "Đổi tên nhóm, ẩn/hiện ở quầy hay App, % lệch cho phép",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Bốn chỗ gọi: công tắc 'Hiện ở quầy' / 'Hiện trên App' Kho/DanhSachMon.jsx:128-129 có gác thêm duocSua = manage_settings (:25) → khớp; nhưng nút 'Lưu nhóm' (đổi tên) DanhSachMon.jsx:118 → :62 chỉ gác quanLy (bút chì :140), và nút 'Lưu' % lệch Kho/DinhMuc.jsx:73 → :36 chỉ gác tab dm owner|manager (Kho/index.jsx:160). Máy chủ products.js:369 manage_settings. Quản lý mặc định thấy nút đổi tên / % lệch, bấm 403; nhân viên có manage_settings không thấy."
+  "chung_cu": "Bốn chỗ gọi: công tắc 'Hiện ở quầy' / 'Hiện trên App' Kho/DanhSachMon.jsx:128-129 có gác thêm duocSua = manage_settings (:25) → khớp; nhưng nút 'Lưu nhóm' (đổi tên) DanhSachMon.jsx:118 → :62 chỉ gác quanLy (bút chì :140), và nút 'Lưu' % lệch Kho/DinhMuc.jsx:73 → :36 chỉ gác tab dm owner|manager (Kho/index.jsx:160). Máy chủ products.js:369 manage_settings. Quản lý mặc định thấy nút đổi tên / % lệch, bấm 403; nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:369 sua_mon_gia. Màn: DanhSachMon.jsx:59-62 trong khối nhap && !nhap.coDinh (bút chì nhóm thường :140 gác duocSua; nhóm Topping cố định chỉ mở ToppingToiDa — PUT /settings) và DinhMuc.jsx:38 (nút Lưu :75 gác duocSuaLech = sua_mon_gia)."
+  }
  },
  "PUT /api/pos/products/nhom/:ma/thu-tu-mon": {
   "viec": "Đổi thứ tự món trong một nhóm",
   "doc": "LỆCH — cả hai",
-  "chung_cu": "Nút ↑ ↓ món Kho/DanhSachMon.jsx:154-157 → doiMon :78-82, chỉ hiện khi sapXep (bật bằng nút chỉ quanLy :105). Máy chủ products.js:352 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy."
+  "chung_cu": "Nút ↑ ↓ món Kho/DanhSachMon.jsx:154-157 → doiMon :78-82, chỉ hiện khi sapXep (bật bằng nút chỉ quanLy :105). Máy chủ products.js:352 manage_settings. Quản lý mặc định bấm 403; nhân viên có manage_settings không thấy.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:352 sua_mon_gia. Màn: DanhSachMon.jsx:82 (↑↓ món chỉ trong chế độ Sắp thứ tự — gác duocSua)."
+  }
  },
  "PUT /api/pos/products/price": {
   "viec": "Đổi giá một món (đường cũ, không màn nào dùng)",
   "doc": "KHÔNG CÓ NÚT",
-  "chung_cu": "Hàm bọc productsApi.updatePrice (utils/api.js:423) không ai gọi; giá sửa qua PUT /kho/mon/:id (Kho/SanPham.jsx:176,196) hoặc PUT /products/batch/prices (Giá bán) — mã chết."
+  "chung_cu": "Hàm bọc productsApi.updatePrice (utils/api.js:423) không ai gọi; giá sửa qua PUT /kho/mon/:id (Kho/SanPham.jsx:176,196) hoặc PUT /products/batch/prices (Giá bán) — mã chết.",
+  "sau_va": {
+   "doc": "KHÔNG CÓ NÚT",
+   "chung_cu": "Máy chủ products.js:135 sua_mon_gia. Không chỗ nào trong client/src gọi."
+  }
  },
  "PUT /api/pos/products/thong-tin": {
   "viec": "Sửa thông tin giới thiệu món (nhu cầu, công dụng, thành phần)",
   "doc": "LỆCH — có quyền mà không thấy nút",
-  "chung_cu": "Script không tìm thấy màn: FormThongTinMon (components/ThongTinMon.jsx:54,64) chỉ dùng ở CaiDat/NhomGiaBan.jsx:149-157 (nút 'Sửa/Nhập' cột Thông tin món) = Kho › Thiết lập › Giá bán, gác owner|manager + manage_settings (Kho/index.jsx:57,73,159). Máy chủ products.js:241 manage_settings không xét vai → nhân viên được tick manage_settings có quyền mà không thấy nút; quản lý/chủ quán khớp."
+  "chung_cu": "Script không tìm thấy màn: FormThongTinMon (components/ThongTinMon.jsx:54,64) chỉ dùng ở CaiDat/NhomGiaBan.jsx:149-157 (nút 'Sửa/Nhập' cột Thông tin món) = Kho › Thiết lập › Giá bán, gác owner|manager + manage_settings (Kho/index.jsx:57,73,159). Máy chủ products.js:241 manage_settings không xét vai → nhân viên được tick manage_settings có quyền mà không thấy nút; quản lý/chủ quán khớp.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ products.js:241 sua_mon_gia. Màn: ThongTinMon.jsx:64 FormThongTinMon chỉ trong NhomGiaBan.jsx:157 (thẻ nhomgia → sua_mon_gia)."
+  }
  },
  "PUT /api/pos/quang-cao": {
   "viec": "Lưu quảng cáo trên App khách (gõ PIN chủ quán)",
@@ -952,17 +1054,29 @@
  "PUT /api/pos/v2/customers/:phone/address": {
   "viec": "Sửa địa chỉ khách in trên hoá đơn (màn Khách)",
   "doc": "LỆCH — thấy nút bấm 403",
-  "chung_cu": "Máy chủ customers-v2.js:75 manage_users. Màn /customers không gác (App.jsx:78); nút 'Sửa thông tin' Customers.jsx:391 cho mọi người; ô địa chỉ :413 và nút 'Lưu thay đổi' :445 không kiểm quyền → handleSaveDetail :270 fetch trần PUT /address (script sót). manage_users mặc định TẮT cho quản lý và nhân viên (database.js:1071, :1085) → mọi người trừ chủ quán bấm Lưu đều 403 (thực tế dừng ngay ở bước /discount gọi trước, :264)."
+  "chung_cu": "Máy chủ customers-v2.js:75 manage_users. Màn /customers không gác (App.jsx:78); nút 'Sửa thông tin' Customers.jsx:391 cho mọi người; ô địa chỉ :413 và nút 'Lưu thay đổi' :445 không kiểm quyền → handleSaveDetail :270 fetch trần PUT /address (script sót). manage_users mặc định TẮT cho quản lý và nhân viên (database.js:1071, :1085) → mọi người trừ chủ quán bấm Lưu đều 403 (thực tế dừng ngay ở bước /discount gọi trước, :264).",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ customers-v2.js:75 sua_khach. Màn: Customers.jsx:270 trong handleSaveDetail — nút \"Lưu thay đổi\" :445 gác hasPermission('sua_khach')."
+  }
  },
  "PUT /api/pos/v2/customers/:phone/discount": {
   "viec": "Sửa ghi chú khách in trên hoá đơn (màn Khách)",
   "doc": "LỆCH — thấy nút bấm 403",
-  "chung_cu": "Máy chủ customers-v2.js:98 manage_users. Customers.jsx:408 ô ghi chú sửa được cho mọi người, :445 'Lưu thay đổi' → :264 customersV2Api.updateDiscount, không kiểm hasPermission. Ảnh hưởng: quản lý + nhân viên (manage_users mặc định 0) bấm → 403, mất luôn phần địa chỉ. Cùng panel, khối Hồ sơ (:401) lại gác đúng manage_users — hai khối một màn gác khác nhau."
+  "chung_cu": "Máy chủ customers-v2.js:98 manage_users. Customers.jsx:408 ô ghi chú sửa được cho mọi người, :445 'Lưu thay đổi' → :264 customersV2Api.updateDiscount, không kiểm hasPermission. Ảnh hưởng: quản lý + nhân viên (manage_users mặc định 0) bấm → 403, mất luôn phần địa chỉ. Cùng panel, khối Hồ sơ (:401) lại gác đúng manage_users — hai khối một màn gác khác nhau.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ customers-v2.js:98 sua_khach. Màn: Customers.jsx:264 (api.js:343) trong handleSaveDetail — nút :445 gác sua_khach."
+  }
  },
  "PUT /api/pos/v2/customers/:phone/ho-so": {
   "viec": "Sửa email, giới tính, thông tin xuất hoá đơn của khách",
   "doc": "KHỚP",
-  "chung_cu": "Customers.jsx:401 <HoSoKhach coQuyenSua={hasPermission('manage_users')}>; HoSoKhach.jsx:51 không quyền → chỉ xem, :75 nút 'Lưu hồ sơ' chỉ khi có quyền → :39 api.put; máy chủ customers-v2.js:177 manage_users."
+  "chung_cu": "Customers.jsx:401 <HoSoKhach coQuyenSua={hasPermission('manage_users')}>; HoSoKhach.jsx:51 không quyền → chỉ xem, :75 nút 'Lưu hồ sơ' chỉ khi có quyền → :39 api.put; máy chủ customers-v2.js:177 manage_users.",
+  "sau_va": {
+   "doc": "KHỚP",
+   "chung_cu": "Máy chủ customers-v2.js:177 sua_khach. Màn: HoSoKhach.jsx:39, ô sửa theo coQuyenSua = hasPermission('sua_khach') (Customers.jsx:401)."
+  }
  },
  "PUT /api/pos/v2/customers/:phone/ngay-sinh": {
   "viec": "Nhập ngày sinh khách lần đầu / sửa ngày sinh đã có",
