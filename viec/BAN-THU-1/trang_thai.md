@@ -19,10 +19,11 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
   `Kho/index.jsx` (đầu trang + thẻ ở Thiết lập › Cài đặt kho, nút chỉ chủ quán); `index.css` một lớp; build `client/dist`; đăng ký bài ở `kiem_tra_truoc_khi_giao.js`.
 - Ngân sách (đo lại sau vòng sửa 2, `git diff --numstat 911541f4^ HEAD -- server client/src`, cộng từng cột): máy chủ thêm 16 + 1 + 6 + 1 = **24**
   (banHang 16/−5, products 1/−1, settings 6/−1, giuCho 1/−1); giao diện thêm 3 + 2 + 58 + 3 = **66** (index.css, BanHangMoi, BanKhongKiemKho.jsx, Kho/index)
-  → **90** dòng thêm, ngân sách ~80, vượt ~12% (câu dặn, chung trạng thái, trạng thái "chưa đọc được"). Bài thử **398** dòng (`wc -l`), ngân sách ~250,
-  vượt ~60%: dựng component thật + hook giả ~55 dòng, dữ liệu / giả lập máy chủ ~90 dòng, ca của hai vòng soát (T02c, T13, T25–T27).
+  → **90** dòng thêm, ngân sách ~80, vượt ~12% (câu dặn, chung trạng thái, trạng thái "chưa đọc được"). Bài thử **424** dòng (`wc -l`, sau vòng sửa 4), ngân sách ~250,
+  vượt ~70%: dựng component thật + hook giả ~60 dòng, dữ liệu / giả lập máy chủ ~90 dòng, ca của ba vòng soát (T02c, T13, T25–T29).
+  Vòng sửa 4 không đổi mã máy chủ / giao diện (vẫn 90).
 
-## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 59 đạt · 0 hỏng; 33/33 BẮT)
+## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 61 đạt · 0 hỏng; 37/37 BẮT)
 | Chỗ vá | Đột biến |
 |---|---|
 | dangBanKhongKiem — giá trị mặc định / chỉ '1' | VS-mac-dinh-bat, VS-doc-truthy |
@@ -35,6 +36,7 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
 | dải + thẻ chung một trạng thái (vòng sửa 1) | VS-hai-trang-thai |
 | thẻ: lỗi PUT, trạng thái chưa biết (vòng sửa 2) | VS-nuot-loi-put, VS-mac-dinh-tat |
 | xoá đơn đi theo phiếu (orders.js không vá — canh đường song song) | VS-xoa-theo-cong-tac |
+| dải / thẻ: đọc lại mỗi 60 s, lỗi mạng giữ trạng thái (vòng sửa 4) | VS-bo-doc-lai, VS-nhip-sai, VS-loi-xoa-trang-thai, VS-loi-ve-tat |
 | giao diện | BV-dai-luon-an, VS-dai-doc-truthy, VS-sai-khoa, BV-bo-hoi-lai, VS-hoi-ca-khi-tat, VS-gui-dao-gia-tri, VS-nut-cho-moi-nguoi, BV-dai-ban-hang, BV-dai-kho, BV-the-kho, VS-the-quan-ly-co-nut |
 
 ## Câu hỏi
@@ -232,3 +234,117 @@ BÀI HỌC:
 - Nghi ngờ (c): ghi CHƯA KIỂM. (d): sửa câu. (e), (f): giữ như đã ghi.
 - Kết quả: thu_BANTHU1 gốc 911541f 19 đạt · 22 hỏng · 41 ca; HEAD eab87e42 59 đạt · 0 hỏng. Đột biến 33/33 BẮT (đối chứng 59/0).
   `npm test -- --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1 (cũ); dist KHỚP src.
+
+## Soát độc lập — vòng 3 (/ra-soat, agent general-purpose, nguyên văn)
+
+KHÔNG ĐẠT (vòng 3). Còn 3 lỗi, cả 3 đều NHẸ. Không lỗi nào đụng tiền, điểm, ví, bảo mật hay file Cấm. Phần máy chủ đúng phiếu.
+Theo LUAT §6.5, chỉ còn lỗi nhẹ thì làm luôn vòng sửa 4 trong phiếu, không cần hỏi chủ quán.
+
+Đã chạy lượt này (HEAD 8af666c9):
+- `node cong_cu/thu_BANTHU1.js`: 59 đạt · 0 hỏng.
+- Cùng bài trên cây gốc `goc/`: 19 đạt · 22 hỏng · 41 ca, khớp bang_chung_do.txt. Đã so `git show 911541f4:` với goc cho settings.js, banHang.js, orders.js: giống hệt.
+- `python3 viec/BAN-THU-1/dot_bien.py`: đối chứng 59/0, 33/33 BẮT.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1. Mục D báo "dist đã commit KHỚP với src hiện tại".
+- Tự dựng 3 đột biến trong scratchpad/r3:
+  - m1: SỐNG.
+  - m7: SỐNG.
+  - mh (đường huỷ đơn rẽ theo công tắc): BẮT ở T09, T11, T12, T13.
+
+Kiểm các lỗi đã sửa ở vòng 2:
+- Lỗi 1 (ngân sách): ĐÃ SỬA ĐÚNG. Numstat ra máy chủ 16+6+1+1 = 24, giao diện 3+2+58+3 = 66, tổng 90; bài thử 398 dòng. Khớp trang_thai.md:16-18.
+- Lỗi 2 (câu Phát hiện về màn sửa món): ĐÃ SỬA ĐÚNG.
+  - Đã đọc kho/mon.js:336 và :344: `ban_duoc` lấy từ `dong.sellable` của menuQuay.
+  - Đã đọc SanPham.jsx:47-48: lý do chỉ hiện khi `!ban_duoc`.
+- Lỗi 3 (nhánh PUT lỗi): ĐÃ SỬA ĐÚNG. Ca T26 ở thu_BANTHU1.js:358-366; đột biến VS-nuot-loi-put BẮT.
+- Nghi ngờ (a) xoá đơn: ĐÃ SỬA ĐÚNG. Ca T13 ×2 ở :312-322; đột biến VS-xoa-theo-cong-tac BẮT.
+- Nghi ngờ (b) trạng thái chưa biết: ĐÃ SỬA ĐÚNG. BanKhongKiemKho.jsx:19 khởi đầu `useState(null)`, :50 và :54 xử lý null. Ca T27 ở :331-335; đột biến VS-mac-dinh-tat BẮT.
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. client/src/pages/CaiDat/BanKhongKiemKho.jsx:12 và :24-25 (đọc lại định kỳ NHIP_DOC_MS) — chưa có ca nào khoá việc đọc lại.
+   - Chú thích :12 hứa: "bật / tắt ở máy khác thì dải tự hiện / tắt trong một phút".
+   - Tình huống cần nó (A4): chủ quán bật ở điện thoại, quầy đang mở sẵn màn Bán hàng. Dải vàng ở quầy chỉ hiện nhờ lượt đọc lại này.
+   - Đột biến m7: `const h = setInterval(doc, NHIP_DOC_MS);` → `const h = 0;`. Kết quả SỐNG (59 đạt · 0 hỏng).
+   - Cần một ca: đổi T.caiDat rồi gọi hàm định kỳ (setInterval giả) → dải đổi theo. Thêm đột biến "bỏ setInterval" vào dot_bien.py.
+   — K3 (nhánh không có ca, đột biến sống; cùng loại lỗi 3 vòng 2) — NHẸ
+2. client/src/pages/CaiDat/BanKhongKiemKho.jsx:22-23 — chú thích hứa "Đọc lỗi (mạng): giữ trạng thái đang có" nhưng không ca nào khoá.
+   - T21 (:326-330) và T27 (:331-335) chỉ thử lỗi ngay ở lượt đọc ĐẦU (lúc trạng thái còn null).
+   - Đột biến m1: `.catch((e) => console.warn(...))` → `.catch(() => setBat(null))`. Kết quả SỐNG (59/0).
+   - Hậu quả nếu sau này ai sửa vậy: công tắc đang BẬT, mạng chập một lần (Render ngủ dậy chậm) thì dải vàng biến mất tới lượt đọc kế (≤ 60 s). Đúng cái A4 "không quên công tắc" muốn tránh.
+   - Cần ca: đọc '1' thành công → lượt sau GET ném lỗi → dải vẫn hiện, thẻ vẫn "Đang BẬT".
+   — K3 (chú thích hứa hành vi nhánh lỗi mà không có ca) — NHẸ
+3. server/routes/products.js:50 (layMenuQuay, nguồn của /api/kh/menu) đổi hành vi cửa App mà không ghi gì về hợp đồng.
+   - HOP_DONG_API_KH.md:711-713 (v18) ghi "món chưa có công thức không hiện" trên GET /menu. Khi công tắc bật thì món đó hiện với con_hang: true.
+   - LUAT_XAY_APP §2: PR đổi "hàm tạo dữ liệu trả cho App KH" thì cùng PR sửa hợp đồng, tăng PHIEN_BAN (đang 36), ghi nhật ký.
+   - HOP_DONG_API_KH.md không nằm trong Phạm vi, nên không sửa được trong phiếu này. Nhưng trang_thai.md, ke_hoach.md, phieu.md không có dòng nào nhắc (grep "HOP_DONG|hợp đồng|PHIEN_BAN" trong viec/BAN-THU-1/*.md ra 0).
+   - Cần ít nhất một dòng Phát hiện để chat ghi nhật ký hợp đồng (vd v37, "công tắc tạm của chủ quán"). Dạng trường không đổi, App không phải sửa code.
+   — K4 (đường song song: tài liệu hợp đồng) / K6 (luật có sẵn) — NHẸ
+
+NGHI NGỜ:
+- server/kho/banHang.js:111: dấu `{ bo_qua_kho: true }` không ai đọc.
+  - orders.js:1213-1217 chỉ xét `kho.loi`. Chỉ bài thử T04b đọc dấu này.
+  - Phiếu A2 cho phép cách này, nhưng mục đích "để biết đơn bán lúc công tắc bật" không đạt được, và LUAT §3 dặn "không để code chết".
+  - Đã ghi Phát hiện (trang_thai.md:44-45). Không tính là lỗi.
+- banHang.js:143-149: tonMenu đọc docKhaNang (nặng) TRƯỚC khi xét công tắc, nên khi bật mỗi lần tải menu đều đọc thừa. Gọn hơn: xét công tắc trước, khi bật chỉ cần `SELECT id FROM pos_products WHERE is_active = 1`. Người làm đã giải trình ở vòng sửa 1; chấp nhận.
+- BanHangMoi.jsx:421/:426/:604: điện thoại hai trang. Mỗi lần chuyển giỏ → món, dải bị gỡ rồi dựng lại, nên trạng thái về null và GET /settings gọi lại; dải chớp tắt tới khi đọc xong. Nhỏ.
+- Kho/index.jsx:127 + :150: màn Kho có 2 thành phần, mỗi cái tự đọc GET /settings mỗi 60 s (đọc trùng). Nhỏ.
+- Đua đọc / ghi (soát vòng 2 nghi ngờ c): đã ghi CHƯA KIỂM, đúng.
+
+NGHIỆM THU:    6/6 mục có bằng chứng (A5 còn /soat-bao-mat và cong.js chay — "chưa tới", không tính thiếu) · mục thiếu: không có
+  A1 — có: T00–T02c ở thu_BANTHU1.js:209-238.
+       - Kiểm: mặc định tắt; 'true' vẫn tắt; nhân viên / quản lý gửi '1' và '0' → 403 CHI_CHU_QUAN; '2', 'true', '', '01' → 400; ca K5 quản lý lưu khoá khác → 200.
+       - Code: banHang.js:16-18 (MỘT hàm đọc), settings.js:162-165 (cổng chủ quán), :205-206 (chỉ nhận 0/1).
+       - Đột biến 6/6 BẮT.
+  A2 — có: T03–T10, T04b, T08 ở :245-286; T13 ở :312-322.
+       - Phủ: menu quầy + /api/kh/menu, POST /orders vượt tồn + chưa công thức, phiên giữ hàng + chốt, đơn App, kho không đổi, không phiếu bán, huỷ / xoá chéo bật-tắt, Việc hôm nay giữ nguyên.
+       - Code: banHang.js:98-99, :111, :146-149; products.js:50; giuCho.js:119; orders.js không đổi.
+       - Đột biến mh (tự dựng) BẮT ở T09.
+  A3 — có: T11–T12 ở :289-311, cộng --day-du PASS 183 (bài cũ KHO-3a, TOPPING, KHO-TOPPING-HIEN-1 xanh).
+  A4 — có: T20–T27 ở :324-385, dựng thành phần thật; T24 dò chuỗi trong mã nguồn. Khoảng hở: lỗi 1 và lỗi 2 ở trên.
+  A5 — có:
+       - Đỏ trên gốc: 19 đạt · 22 hỏng · 41 ca.
+       - Đột biến 33/33; dist KHỚP; --day-du xanh.
+       - /ra-soat: vòng 3 (lần này).
+       - /soat-bao-mat và cong.js chay: chưa tới.
+  A6 — 3 thao tác thử tay ghi ở trang_thai.md (mục "Thử tay"). Máy không kiểm được.
+
+CHƯA SOÁT ĐƯỢC:
+- Giao diện thật trên điện thoại / máy tính bảng; dải chớp khi chuyển trang ở bố cục hai trang. Mới đọc code, chưa dựng.
+- Turso thật; App tuquyduong.com (kho APP-KH đọc con_hang).
+- Phiên chờ trả vắt qua lúc tắt: chủ quán đã chọn cách 1, không tính là lỗi.
+- Đua đọc / ghi công tắc giữa hai máy.
+- /soat-bao-mat và tu_chay/cong.js chay: chưa tới.
+
+BÀI HỌC:
+- KHOÁ: thành phần có đọc định kỳ (setInterval) phải có ca "giá trị ở máy chủ đổi → sau một nhịp thì giao diện đổi" (đồng hồ / interval giả), cùng đột biến "bỏ setInterval".
+- KHOÁ: chú thích hứa hành vi nhánh lỗi ("giữ trạng thái đang có") phải có ca nhánh lỗi XẢY RA SAU một lượt thành công, không chỉ lỗi ở lượt đầu. Hai ca T21 / T27 chỉ phủ trạng thái khởi đầu.
+- KHOÁ (đề xuất cho kiem_tra_truoc_khi_giao.js): nhánh đổi server/routes/products.js (layMenuQuay / menuApp) hoặc routes/kh/* mà không đổi HOP_DONG_API_KH.md, cũng không có dòng "hợp đồng" trong viec/<MÃ>/trang_thai.md → cảnh báo.
+- NGUYÊN TẮC (K4, KHUON_LOI): đổi HÀNH VI (không chỉ dạng trường) của hàm tạo dữ liệu cho /api/kh → grep HOP_DONG_API_KH.md tìm câu mô tả hành vi cũ ("món chưa có công thức không hiện"); ngoài Phạm vi thì ghi Phát hiện để chat tăng PHIEN_BAN.
+```
+
+(Bản sao đột biến tự dựng của người soát: scratchpad/r3 — m1, m7, mh. Người soát không sửa file nào trong kho.)
+
+## Vòng sửa 4 (LUAT §6.5 — hết 3 vòng soát, chỉ còn lỗi NHẸ: làm luôn trong phiếu, không gọi agent soát nữa)
+- Lỗi 1 (K3): ca T28 — khung bài thử thay `setInterval` bằng bản GIẢ trong lúc chạy effect (ghi `{ fn, ms }`, `toi()` chạy một nhịp); máy chủ đổi '' → '1' → '0'
+  thì dải hiện → ẩn sau MỘT nhịp, và nhịp so BẰNG 60 000 ms. Đột biến VS-bo-doc-lai (= m7 người soát thấy SỐNG) + VS-nhip-sai (600 000) → BẮT.
+- Lỗi 2 (K3): ca T29 — đọc '1' thành công, lượt đọc SAU (dải + thẻ, đếm đúng 2 lượt GET lỗi) bị lỗi mạng → dải vẫn hiện, thẻ vẫn "Đang BẬT" + nút Tắt.
+  Đột biến VS-loi-xoa-trang-thai (= m1, `.catch(() => setBat(null))`) + VS-loi-ve-tat (`setBat(false)`) → BẮT.
+- Lỗi 3 (K4 / K6): thêm Phát hiện hợp đồng `/api/kh` (dưới). HOP_DONG_API_KH.md ngoài Phạm vi — không sửa.
+- Mã máy chủ / giao diện KHÔNG đổi ở vòng này (chỉ bài thử + đột biến + hồ sơ) → dist giữ nguyên.
+- Đỏ: hai ca mới nằm trong khối A4, trên gốc 911541f khối dừng ở T20 (chưa có thành phần) → bằng chứng đỏ là bốn đột biến trên (đúng lỗi cũ đưa trở lại).
+  Gốc chạy lại với bài hiện tại: 19 đạt · 22 hỏng · 41 ca (không đổi).
+- Kết quả: thu_BANTHU1 HEAD 61 đạt · 0 hỏng · 61 ca. Đột biến 37/37 BẮT (đối chứng 61/0).
+
+## Phát hiện (thêm sau soát vòng 3)
+- **Hợp đồng `/api/kh` (LUAT §2):** khi công tắc BẬT, `GET /api/kh/menu` (routes/kh/index.js:71 lọc `sellable`; :56 `con_hang: true` khi `khong_quan_kho`)
+  hiện cả món CHƯA có công thức, với `con_hang: true` — trái câu nhật ký v18 của HOP_DONG_API_KH.md ("món chưa có công thức không hiện"). Đặt đơn App lúc bật
+  cũng không trả `HET_HANG` / `MON_KHONG_BAN` cho các món đó. Dạng trường không đổi, App không phải sửa code. HOP_DONG_API_KH.md ngoài Phạm vi phiếu →
+  đề xuất chat ghi nhật ký v37 ("công tắc tạm của chủ quán `ban_khong_kiem_kho`: bật thì mọi món đang bán hiện, `con_hang: true`, đặt được dù kho thiếu")
+  + tăng PHIEN_BAN 36 → 37, và báo App KH bằng file nếu cần.
+- Dấu `{ bo_qua_kho: true }` của truKhoDon chưa ai đọc (orders.js chỉ xét `kho.loi`) — chỉ bài thử T04b dùng; muốn "biết đơn nào bán lúc bật" cần lưu dấu vào
+  đơn (đổi cấu trúc dữ liệu — việc sau, đã nêu ở Phát hiện vòng 1).
+- Điện thoại hai trang: mỗi lần chuyển giỏ → món, dải dựng lại, chớp tới khi GET /settings về; màn Kho có 2 thành phần cùng đọc mỗi 60 s (đọc trùng). Nhỏ —
+  việc sau nếu cần (đưa trạng thái lên cấp ứng dụng).
+
+SOÁT LẦN CUỐI: chat soát thay

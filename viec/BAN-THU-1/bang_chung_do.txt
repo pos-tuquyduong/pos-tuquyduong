@@ -50,4 +50,9 @@ Lệnh: node cong_cu/thu_BANTHU1.js   (thoát 1)
   Sau vá vòng 2 (HEAD eab87e42): BAN-THU-1: 59 đạt · 0 hỏng · tổng 59 ca. Đột biến: đối chứng 59 đạt · 0 hỏng; 33/33 BẮT (thêm VS-nuot-loi-put, VS-mac-dinh-tat,
   VS-xoa-theo-cong-tac).
 
-SỐ CA cong_cu/thu_BANTHU1.js: 59
+  Vòng sửa 4 (soát vòng 3: thêm T28 đọc lại định kỳ, T29 lỗi mạng sau lượt đọc được) — bản bài HIỆN TẠI (commit b55fae9c) chạy LẠI trên cây gốc 911541f:
+  khối A4 dừng ở ✗ T20 (chưa có thành phần) như trên — BAN-THU-1: 19 đạt · 22 hỏng · tổng 41 ca (thoát 1). Mã không đổi ở vòng này; đỏ của T28 / T29 là
+  đột biến đưa đúng lỗi cũ trở lại: VS-bo-doc-lai (m7) ✗ T28, VS-nhip-sai ✗ T28, VS-loi-xoa-trang-thai (m1) ✗ T29, VS-loi-ve-tat ✗ T29.
+  HEAD b55fae9c: BAN-THU-1: 61 đạt · 0 hỏng · tổng 61 ca. Đột biến: đối chứng 61 đạt · 0 hỏng; 37/37 BẮT.
+
+SỐ CA cong_cu/thu_BANTHU1.js: 61
