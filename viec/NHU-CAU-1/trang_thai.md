@@ -509,3 +509,78 @@ Mình đã soát bảo mật toàn bộ nhánh `viec/NHU-CAU-1` (diff `e8ce3df3^
 **Ngoài phạm vi soát:** bài thử (`cong_cu/thu_*.js`), hồ sơ (`viec/*`, `*.md`) và `client/dist`, theo đúng hướng dẫn.
 
 SOÁT BẢO MẬT: ĐẠT
+- Vòng sửa 4 (bổ sung, cùng khuôn lỗi 1 vòng 2 — nhật ký): dòng nhật ký "gỡ mã khỏi món khi xoá" (server/utils/nhuCau.js:103) chưa có đột biến; ca A2e2 cũ có thể
+  xanh nhờ dòng nhật ký của A3a3 (cùng cũ/mới — chưa đo bằng ca cũ). Siết A2e2: đếm ĐÚNG 3 dòng của lần xoá này (d1ba3eb8) + đột biến BV-XOA-NHAT-KY-MON (BẮT).
+  Chạy lại: --cay-goc 84eefd75 ra đúng số cũ (NHUCAU1 13 · 90), SỐ CA 146; toàn bộ đột biến TỔNG 103 · BẮT 103 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+## Báo cáo 7 mục
+Lời thường: việc NHU-CAU-1 đã làm xong phần máy. Nhu cầu món nay là dữ liệu chủ quán tự sửa ở Cài đặt quán › App khách hàng: thêm, đổi tên, đổi ảnh, ẩn, xoá và tick nhanh nhiều món
+một lần. App khách hàng nhận danh sách nhu cầu và nhãn "Mới" qua `/api/kh/menu` (hợp đồng v36). Bạn cần thử tay 3 thao tác ở mục CHƯA KIỂM cuối báo cáo.
+
+```
+VIỆC:        NHU-CAU-1 — Nhu cầu món là dữ liệu (bảng pos_nhu_cau, màn Cài đặt › App khách hàng, bảng tick nhanh, nhãn "Mới", /api/kh/menu v36)
+ĐÃ SỬA:      server/nang_cap/068_nhu_cau.js — bảng pos_nhu_cau + pos_anh_nhu_cau, gieo 6 mã cũ (đúng mã, ON CONFLICT DO NOTHING)
+             server/utils/nhuCau.js:59 luuDs · :93 xoa (gỡ mã khỏi mọi món + ảnh, một giao dịch) · :112 luuBang · :136 ghiAnh · :150 xoaAnh · :51 docCaiDat · :167 choApp
+               — mỗi lần ghi có nhật ký kho_nhat_ky_sua (:80, :87, :103, :107, :129, :146, :154)
+             server/routes/products.js:476-484 — 7 cửa /nhu-cau (ghi: chi_chu_quan; đọc: đăng nhập; ảnh: công khai, phiên bản + immutable)
+             server/routes/kh/index.js:41,54-63,177-180 — nhu_cau_ds[], data[].moi, nhu_cau[] chỉ mã đang hiện; bảng hỏng → menu vẫn 200
+             server/routes/settings.js:31,147-152 — so_ngay_mon_moi chỉ chủ quán, 0–365
+             server/routes/backup.js:82-83 — hai bảng mới trong sao lưu · server/utils/thongTinMon.js — kiểm mã theo bảng (bỏ mảng cứng)
+             client/src/pages/CaiDat/NhuCau.jsx (mới) · AppKhachHang.jsx (ô số ngày "Mới") · components/BieuTuongNhuCau.jsx (9 SVG) · components/ThongTinMon.jsx
+               (form Nhập + ⓘ quầy đọc bảng) · utils/api.js nhuCauApi · utils/thongTinMon.js (bỏ mã chép tay) · index.css .nc-* · client/dist build
+             HOP_DONG_API_KH.md — PHIEN_BAN 36 + nhật ký
+BÀI THỬ:     cong_cu/thu_NHUCAU1.js trên gốc 84eefd75 → ĐỎ 13 đạt · 90 hỏng (thoát 1); sau vá → XANH 146 · 0. Bài cũ sửa (danh sách trắng + moi, D1/E1):
+             thu_ANHMON1 79/1 → 80, thu_KH1 156/1 → 157, thu_KHAPI2 100/1 → 101, thu_KHSP1 41/2 → 43 (đỏ trên gốc → xanh). bang_chung_do.txt đủ SỐ CA.
+             Đột biến viec/NHU-CAU-1/dot_bien.py: 103 · BẮT 103 · SỐNG 0 (có đối chứng). npm test -- --day-du: PASS 179 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 cũ).
+ĐÃ RÀ K4:    grep "await nk(\|moNhatKy(tx" server/utils/nhuCau.js → 7 chỗ ghi nhật ký, mỗi chỗ một ca + một đột biến
+             grep "nhu_cau" chỗ GHI pos_products: 4 đường (PUT /thong-tin, luuBang, xoa, khôi phục sao lưu) — đã xử lý / ghi Phát hiện
+             grep "disabled={dang" client/src/pages/CaiDat/NhuCau.jsx → 16 chỗ: MỌI ô sửa khoá khi đang lưu (4 chỗ "state cũ sau await" hết bị ghi đè)
+             grep onClick/onChange data-viec NhuCau.jsx → 13 thao tác, mỗi thao tác có ca bấm + kiểm tác dụng
+CHƯA KIỂM:   - Hiển thị thật trên App tuquyduong.com (A9) — App KH làm phần hiển thị theo hợp đồng v36.
+             - Màu SVG đúng mẫu artifact; bố cục thẻ điện thoại (CSS theo cỡ màn); thu nhỏ ảnh bằng canvas — chỉ chạy trong trình duyệt.
+             - L6 khôi phục bản sao lưu CŨ (không có trang nhu cầu) — đọc code khoiPhuc.js:48, không có ca.
+             - Khung dựng màn (chayMan) dùng hook tối giản, không phải React thật.
+             - Ảnh gốc < 192 px giữ nguyên cỡ (App cần ≥ 192) — Phát hiện, chủ quán quyết.
+             - Gộp với nhánh XOA-MON-1 (bước 066, cột "đã xoá" món) — chat soát lúc gộp.
+             Thử tay (chủ quán, trên điện thoại): ① Cài đặt quán › App khách hàng → đổi "Bổ khí" thành "Bồi bổ", bấm ảnh tròn chọn biểu tượng khác, Lưu danh sách;
+             ② ở bảng tick bên dưới tick 3 món, bấm Lưu; ③ mở App tuquyduong.com thấy hàng nhu cầu mới + món mới có nhãn "Mới".
+GIT:         (xem dòng git log ngay dưới khối này)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+### Đếm nghiệm thu (mỗi mục một dòng)
+- A1 bảng dữ liệu + gieo 6 mã cũ + chuanThongTin theo bảng + không chép tay: A1a, A4c, A1b/A1b2/A1b3, A1c/A1c2/A1c3, A1d/A1d2, thu_KHSP1 D1 — CÓ.
+- A2 màn danh sách: A2h–A2h11, A2i–A2i5, A2j–A2j7 (hỏi trong màn, không confirm, Ẩn thay vì xoá, xoá dòng mới), máy chủ A2a–A2a5, A2b–A2d, A2e–A2e4, A2f, A2g–A2g9 — CÓ.
+- A3 bảng tick: A3a–A3a4, A3b/A3b2, A3d–A3d9, A3e–A3e7, A3f, A3g/L3/L3b, A3h, A3i–A3i3 (ô 40 px) — CÓ (bố cục điện thoại: CHƯA KIỂM, CSS).
+- A4 biểu tượng: A4a, A4b2–A4b4, A4c (9 mã theo duyệt kế hoạch) — CÓ (màu: CHƯA KIỂM).
+- A5 nhãn "Mới": A5a–A5c (ca kề mốc), A5d2, A5e–A5e3, L7, A5f/A5f2 — CÓ.
+- A6 hợp đồng /api/kh: A6a–A6g, A2g7, thu_HOPDONG_KH (trong npm test), danh sách trắng KH1/KHAPI2/ANHMON1/KHSP1 — CÓ.
+- A7 quyền + nhật ký: A7a/A7a2, A7d/A7d2, A7e–A7h2, A2e2, A3a2 — CÓ.
+- A8 bài đỏ gốc + chayMan + đột biến + npm test + build + --day-du + /ra-soat (3 vòng + vòng 4 chat soát thay) + /soat-bao-mat ĐẠT + cong.js chay — CÓ (cổng: dòng dưới).
+- A9 thử tay chủ quán — CHƯA (việc của chủ quán, 3 thao tác ở trên).
+
+## Bài học
+Sự cố của việc: soát 3 vòng đều KHÔNG ĐẠT vì lỗ bài thử (vòng 1: 5 lỗi; vòng 2: 14 đột biến tự chế SỐNG; vòng 3: 1 lỗi hành vi + 6 lỗ); bài cũ đỏ bất ngờ
+(ANHMON1 C2c, GIAODIEN5 E1b, HUONGDANPHA1 A3e — sửa ở code, K8); người gác chặn 33 lệnh (B-PHANTICH 12 · B-BIMAT-CHU 11 · B-CHUONGTRINH 7 · GIT 3); vượt
+ngân sách (code +34%, bài thử +82%).
+- KHOÁ 1 — "mỗi lời gọi ghi nhật ký có ca + đột biến xoá dòng đó": ĐÃ LÀM trong phiếu (7/7 chỗ, BV-NHAT-KY-*, BV-XOA-NHAT-KY-MON). Đề xuất toàn kho (phiếu HOC):
+  phép kiểm trong `kiem_tra_truoc_khi_giao.js` đếm `nk(`/`ghiNhatKy(` trong file `server/` đổi so với đột biến `*NHAT-KY*` của `viec/<MÃ>/dot_bien.py`; ca đỏ: thêm
+  một lời gọi nhật ký không đột biến.
+- KHOÁ 2 — "bài thử không có hai `k('<mã>` trùng mã": đề xuất phép kiểm toàn kho (`kiem_tra_truoc_khi_giao.js`, quét `cong_cu/thu_*.js` ĐỔI trong nhánh); ca đỏ: hai ca
+  cùng mã A3e3 như vòng 3. Không làm trong phiếu vì phép quét mọi bài thử vượt mục tiêu phiếu (LUAT §1.5) — trong phiếu đã đổi mã A3e6/A3e7.
+- KHOÁ 3 — "màn có nút Lưu bất đồng bộ phải có ca máy chủ treo": ĐÃ LÀM cho NhuCau.jsx (A3d8/A3d9/A2h11 + 4 đột biến). Đề xuất: khung `chayMan` dùng chung
+  (tách khỏi thu_NHUCAU1.js) có sẵn hàm "bấm không chờ" để bài sau dùng lại.
+- NGUYÊN TẮC 1 (K3, lặp 3 vòng) — đề xuất thêm vào KHUON_LOI.md K3: "Đã gây: NHU-CAU-1 — 3 vòng soát, mỗi vòng người soát tự phá 5–14 chỗ mà bài vẫn xanh.
+  Chặn: trước khi báo xong, liệt kê MỌI onClick / onChange của màn và MỌI lời gọi ghi (nhật ký, bảng) của hàm máy chủ; mỗi cái một ca BẤM / GỌI + kiểm tác dụng
+  + một đột biến gỡ nó." (KHUON_LOI.md ngoài Phạm vi — chat soát duyệt.)
+- NGUYÊN TẮC 2 (K3) — module giả trong khung dựng màn phải kèm ca dựng hàm THẬT (A3j4/A3j5 dựng `quenNhuCau` thật qua `.xuat`): đếm lời gọi stub không
+  chứng minh tác dụng. Đề xuất gộp vào K3 mục "bài thử một thành phần giao diện" (bổ sung 11.11).
+- NGUYÊN TẮC 3 (K4/K7) — giao diện: thao tác ghi có `await` rồi set state dựng từ biến state cũ → mọi ô sửa phải khoá trong lúc chờ (hoặc set theo hàm). Đề xuất
+  thêm vào K7 (lỗi kỹ thuật thường), ví dụ NhuCau.jsx luuBang vòng 3.
+- NGUYÊN TẮC 4 (K1) — số trong hợp đồng / chú thích đọc từ code thật (coDich không phóng ảnh nhỏ; "cùng tập menuKhach" sai): đã có trong K1 (TU-CHAY-6
+  "chú thích cũng là khẳng định") → không thêm mục, chỉ đề xuất ghi ví dụ NHU-CAU-1 vào dòng đó.
+- BỎ 1 — người gác chặn chữ TOKEN trong tên đột biến (đổi tên VS-ANH-DOC-CAN-DANG-NHAP): một lần, luật đã rõ.
+- BỎ 2 — bài cũ đỏ vì code (K8): đã sửa ở code đúng luật, không lặp.
+- BỎ 3 — vượt ngân sách: đã ghi lý do (vòng sửa 2), do soát đòi thêm ca — không phải lỗi quy trình.
+Dọn: lời dặn KHUON_LOI.md "bài thử một thành phần giao diện phải khoá nhánh vẽ" (bổ sung 11.11) nên gộp với NGUYÊN TẮC 1–2 thành một dòng (không vượt
+khuon_loi_toi_da).

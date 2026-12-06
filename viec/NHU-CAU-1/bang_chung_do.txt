@@ -69,7 +69,9 @@ NHU-CAU-1 — bằng chứng ĐỎ trên code GỐC (cây 84eefd75: chưa sửa 
    Trên code vòng 3 (bài cc36aff1, trước sửa code): thu_NHUCAU1.js 143 đạt · 3 hỏng — ✗ A2i5 (nút Bỏ ảnh chưa có nhãn thao tác), ✗ A3d8, ✗ A2h11 (ô sửa không khoá khi đang lưu).
    Các ca mới còn lại canh code ĐÃ ĐÚNG → giá trị chứng bằng 10 đột biến mới đều BẮT (TỔNG: 102 · BẮT 102 · SỐNG 0).
 
-== SỐ CA trên code ĐÃ VÁ vòng sửa 4 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75):
+   Bài đổi thêm ở d1ba3eb8 (A2e2 đếm đúng 3 dòng nhật ký gỡ món) → chạy lại --cay-goc 84eefd75: ra ĐÚNG các số trên (NHUCAU1 13 đạt · 90 hỏng, bốn bài kia như trên).
+
+== SỐ CA trên code ĐÃ VÁ vòng sửa 4 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75, HEAD d1ba3eb8):
 SỐ CA cong_cu/thu_ANHMON1.js: 80
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_KHAPI2.js: 101
