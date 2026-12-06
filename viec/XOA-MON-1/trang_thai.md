@@ -332,3 +332,69 @@ CHƯA KIỂM: mình chỉ đọc code, không chạy thử. Việc mount `authen
 (Phiên chính kiểm điểm "CHƯA KIỂM" của người soát: `grep -n "authenticate\|duongThe" server/kho/duong.js` → dòng 47 `router.use(authenticate, …)` đứng TRƯỚC dòng 109 `router.use(require('./duongThe')(loiGhi))` — đúng như suy ra. Ca A6 của bài thử cũng chạy thật: không token → 401.)
 
 SOÁT BẢO MẬT: ĐẠT
+
+### Sau vòng sửa 2 — kiểm chung
+- `node cong_cu/thu_XOAMON1.js` → 79 đạt · 0 hỏng · 79 ca · `python3 viec/XOA-MON-1/dot_bien.py` → 48 · BẮT 48 (đối chứng 79) · `thu_KHOMON1` 121/121.
+- Vòng sửa 2 chỉ đổi `server/` (không đổi `client/src/`) → dist giữ bản 933f6956 (build sau src cuối adcd27f2).
+- `npm test -- --day-du` lần 1 (chạy NỀN) → PASS 176 · FAIL 1: `thu_gia_lap` "data/ không đổi" — `data/pos_thu.db` đổi giờ lúc 06:18:40 giữa lần chạy.
+  Truy nguyên (K2): `thu_XOAMON1` không chạm tệp này (stat trước / sau như nhau); bộ kiểm chạy bài LẦN LƯỢT (`spawnSync`, hàm chayBaiThat) và cũng là hook Stop →
+  lúc mình kết thúc lượt, hook Stop chạy bộ kiểm THỨ HAI chồng lên bộ đang chạy nền; `thu_KHUI1` của bộ kia ghi `data/pos_thu.db`.
+  Chạy riêng `thu_gia_lap` 3/3 lần: 179 đạt · 0 hỏng. Chạy lại cả bộ ở TIỀN CẢNH (không gì chạy chồng): **`ĐẾM PASS 177 · FAIL 0 · CẢNH BÁO 1`**.
+
+## Báo cáo 7 mục
+```
+VIỆC:        XOA-MON-1 — xoá món (khôi phục được) · xoá nhóm kèm món
+ĐÃ SỬA:      server/nang_cap/066_xoa_mon.js (mới) — 3 cột da_xoa / xoa_luc / xoa_boi; bảng chưa có → bỏ qua
+             server/kho/mon.js — xoaMon / khoiPhucMon (một câu ghi có điều kiện chống bấm hai lần, gỡ topping, nhật ký); vị từ daXoa chặn ghiMon + ghiLuuMon
+               (409 MON_DA_XOA); trangThaiBan ?xoa=1 → so_don / thanh_phan_cua; ghiMonDuocThem bỏ qua món đã xoá; lời hỏi gỡ topping chỉ đếm món chưa xoá
+             server/routes/products.js — POST /:id/xoa · /:id/khoi-phuc (manage_settings, một giao dịch); DELETE /nhom/:ma?kem_mon=1 (một giao dịch);
+               thu-tu-mon và xoá nhóm chỉ đếm món chưa xoá; MA_NHOM_GOC dời về utils/topping.js
+             server/kho/duLieu.js — docSanPham lọc da_xoa + trả da_xoa (ngăn Món đã xoá) + nhom_mon.goc · server/kho/kiemKe.js — kiểm kê bỏ món đã xoá (Q1)
+             server/kho/duongThe.js — trang-thai đọc ?xoa=1 · server/utils/topping.js — MA_NHOM_GOC
+             client/src/pages/Kho/XoaMon.jsx (mới) — nút Xoá món + hỏi lại trong màn, ngăn Món đã xoá + Khôi phục
+             client/src/pages/Kho/{DanhSachMon,SanPham,KhoiCongThuc}.jsx, chung.js — gắn các phần trên; "Xoá nhóm và N món"; tên thành phần đã xoá
+             client/dist — build lại
+BÀI THỬ:     cong_cu/thu_XOAMON1.js chạy trên gốc 0e1561a0 → ĐỎ 52 ca (18 đạt · 52 hỏng · 70 ca, bang_chung_do.txt); sau vá → XANH 79/79.
+             Bài cũ sửa thường (đỏ trên gốc): thu_GONMENU1 B5d–f (79/79), thu_KHO1 D1 (81/81). Đột biến: 48 · BẮT 48 · SỐNG 0 (đối chứng xanh).
+             npm test -- --day-du: PASS 177 · FAIL 0 · CẢNH BÁO 1.
+ĐÃ RÀ K4:    grep "is_active" server/routes/products.js server/kho/ → chỉ ghiMon / taoMon / xoaMon ghi is_active, đã khoá ghiMon + ghiLuuMon;
+             grep "FROM pos_products" ở các đường đọc MỌI món (docSanPham, thu-tu-mon, DELETE /nhom, kiemKe, ghiMonDuocThem, monDungTopping) → 6 chỗ, đã xử lý hết;
+             grep "MA_NHOM_GOC" → 1 nguồn (utils/topping.js), 2 chỗ dùng. Đường giá SX / ảnh / PUT /kho/san-pham ghi được vào món đã xoá nhưng không ghi
+             is_active → ghi Phát hiện, không sửa.
+CHƯA KIỂM:   thử tay trên điện thoại (A7 — 3 thao tác ở ## Chưa kiểm); đơn cũ / báo cáo / tạo đơn với món đã xoá / quảng cáo / pha chế / chép nhóm chỉ
+             có căn cứ đọc code (không ca chạy); COUNT(DISTINCT) trên Turso thật; hai điện thoại cùng mở màn thật.
+GIT:         (xem dòng HEAD ĐÃ KIỂM cuối file; git log --oneline -2 in trong câu trả lời)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+## Đếm nghiệm thu (mỗi mục một dòng)
+- A0 bảng chỗ đọc / ghi món + cách xử lý → `ke_hoach.md` A0.1–A0.4 (dòng "món được thêm" sửa ở vòng 1) + ca A0d–A0g.
+- A1 bước 066 → A1a–b + BV-066-COT; bảng chưa có → `thu_KHAPI3` C4b / `thu_KHO2a` E6b xanh.
+- A2 xoá / khôi phục / chặn sửa → A2a–w, A6a–c, K5a–b; 409 MON_DA_XOA ở ghiMon + ghiLuuMon (A2l–n).
+- A3 món đã xoá biến khỏi mọi chỗ bán / chọn → A3a–j, Q1b–d; đơn cũ / báo cáo / tạo đơn: căn cứ đọc code (CHƯA KIỂM bằng ca).
+- A4 xoá nhóm kèm món một giao dịch → A4a–i (A4h/A4i trigger làm hỏng giữa chừng), VS-KEM-MON-HAI-GIAO-DICH.
+- A5 giao diện → A5a–s (dựng màn thật) + thu_GONMENU1 B5d–f.
+- A6 kiểm chung → thu_XOAMON1 79/79, 48 đột biến BẮT, npm test --day-du PASS 177, /ra-soat lần 2 ĐẠT (lỗi nhẹ đã sửa ở vòng 2), SOÁT BẢO MẬT: ĐẠT, cổng cong.js (dòng cuối).
+- A7 thử tay → CHƯA KIỂM (chủ quán).
+
+## Bài học
+Sự cố gom từ việc này: 18 lệnh bị người gác chặn (nhật ký người gác: B-PHANTICH 7, B-CD-VITRI 4, B-BIMAT-CHU 2, CC-LA, GIT-LENH, GIT-TUYCHON, RM-NHAP, B-CHUONGTRINH,
+cộng B-MANOI lúc ghi mục này — đều do mình viết lệnh ghép / redirect / worktree / heredoc nhắc tệp được bảo vệ; đã làm theo hướng dẫn, không lách); soát lần 1 bắt
+1 lỗi mất dữ liệu (K4) + 5 hồ sơ sai; soát lần 2 bắt 2 lỗi nhẹ + 3 hồ sơ; bộ kiểm đỏ lần đầu 4 mục (bước 066 trên kho thử, danh sách trắng cột, emoji); 2 lần đỏ oan
+khi chạy bài (A2h trỏ nhầm món, A5f regex dính chú thích); 1 ca xanh oan trên gốc (Q1c gửi trùng L); 1 lần chú thích `//` nuốt nửa dòng mã bài thử; 1 lần FAIL do
+hai bộ kiểm chạy chồng; vượt ngân sách (code +208 / −42 so với ~150, bài thử +523 so với ~250).
+
+- **KHOÁ** (đã làm, trong Phạm vi): ca A0d / A0e — đường ghi "danh sách đầy đủ" (`ghiMonDuocThem`) phải giữ nguyên phần tử màn KHÔNG thấy và bỏ qua id màn cũ còn gửi;
+  đột biến BV-DUOC-THEM-LOC-DA-XOA · BV-BO-QUA-ID-DA-XOA. Lý do: lỗi mất dữ liệu thật mà 70 ca ban đầu không bắt.
+- **KHOÁ** (đã làm): Q1c đổi để KHÔNG xanh oan trên gốc (gửi đủ dòng, không trùng) + đột biến VS-KIEM-KE-GUI-LECH — "một vị từ cho danh sách và dòng gửi lên"
+  thì mỗi vế một ca + một đột biến. Lý do: ca cũ chỉ khoá vế danh sách.
+- **KHOÁ** (đề xuất, ngoài Phạm vi — bộ kiểm / hook): hook Stop chạy bộ kiểm khi một bộ kiểm khác còn chạy nền → bộ kiểm chặn chạy chồng bằng tệp khoá
+  (vd `data/.dang_kiem` + pid; có rồi thì chờ hoặc báo "đang có lượt kiểm khác"). Ca đỏ: chạy hai bộ kiểm cùng lúc → hôm nay `thu_gia_lap` báo "data/ không đổi"
+  (06:18:40), lẽ ra phải báo rõ "chạy chồng".
+- **NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` K4, ngoài Phạm vi): "Lọc bớt một nguồn ĐỌC mà màn dùng để dựng danh sách gửi lên → grep mọi đường GHI nhận danh sách
+  đó và duyệt 'mọi dòng': phần tử màn không còn thấy sẽ bị coi là bỏ tick. Đã gây: XOA-MON-1 `docSanPham` ↔ `ghiMonDuocThem` gỡ topping khỏi món đã xoá."
+- **NGUYÊN TẮC** (đề xuất `KHUON_LOI.md` K7, ngoài Phạm vi): "Không để bộ kiểm chạy NỀN rồi kết thúc lượt — hook Stop chạy bộ thứ hai chồng lên, bài đo `data/`
+  đỏ oan. Chạy tiền cảnh (≤ 600 s) hoặc chờ thông báo xong rồi mới kết thúc lượt."
+- **BỎ**: chú thích `//` chèn giữa dòng nuốt nửa câu lệnh (một lần, bài sập ngay nên tự lộ). A2h trỏ nhầm id món (một lần, K2 truy nguyên đúng cách).
+  Hồ sơ sót câu / số cũ sau vòng sửa — đã có lời dặn ở `KHUON_LOI.md` "Bổ sung 11.11" ("Sau mỗi vòng sửa cập nhật lại MỌI số"), không thêm.
+- Dọn: không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này làm thừa.
