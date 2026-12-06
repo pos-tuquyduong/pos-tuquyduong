@@ -2,7 +2,7 @@
 // BAO-1b: báo qua thông báo chung; lỗi ô hiện dưới ô; form đang sửa có thanh "Có thay đổi chưa lưu".
 // CHỈ lưu cấu hình và hiển thị — áp ưu đãi vào đơn tại quầy là việc CT-1b. Máy chủ kiểm mọi giá trị (sai → 400, hiện nguyên lời báo).
 import { useEffect, useState } from 'react';
-import { Plus, Save, Pencil, Trash2, Power } from 'lucide-react';
+import { Plus, Save, Pencil, Trash2, Power, Gift } from 'lucide-react';
 import { chuongTrinhApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -91,32 +91,32 @@ export default function CaiDatChuongTrinh() {
   const o = { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 160px' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🎁 Chương trình</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…). Ở bước này POS chỉ <b>lưu</b> và cho App hiện “áp dụng tại quán” — chưa tự giảm giá vào đơn.
         Chương trình chỉ hiện trên App khi đang <b>bật</b> và nằm trong ngày bắt đầu – kết thúc.
       </p>
       <LoiO loi={loiO.tai && `Chưa tải được danh sách chương trình: ${loiO.tai}`} />
 
       {ds.map((c) => (
-        <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0', borderTop: '1px solid #eee' }}>
+        <div key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '0.6rem 0', borderTop: '1px solid var(--vien)' }}>
           <div style={{ flex: '1 1 260px' }}>
-            <b>{c.ten}</b> <span style={{ fontSize: 12, color: '#6b7280' }}>· {LOAI[c.loai]} · {c.dang_bat ? '🟢 đang bật' : '⚪ đang tắt'}</span>
+            <b>{c.ten}</b> <span style={{ fontSize: 12, color: 'var(--phu)' }}>· {LOAI[c.loai]} · {c.dang_bat ? 'đang bật' : 'đang tắt'}</span>
             {c.mo_ta && <div style={{ fontSize: 13 }}>{c.mo_ta}</div>}
-            <div style={{ fontSize: 12, color: '#6b7280' }}>{tomTat(c)}</div>
+            <div style={{ fontSize: 12, color: 'var(--phu)' }}>{tomTat(c)}</div>
           </div>
           <button className="btn btn-outline" onClick={() => batTat(c)} disabled={dangLuu} title={c.dang_bat ? 'Tắt' : 'Bật'}><Power size={14} /> {c.dang_bat ? 'Tắt' : 'Bật'}</button>
           <button className="btn btn-outline" onClick={() => mo(c)}><Pencil size={14} /> Sửa</button>
-          <button className="btn btn-outline" onClick={() => xoa(c)} disabled={dangLuu} style={choXoa === c.id ? { background: '#fee2e2', borderColor: '#ef4444' } : undefined}>
+          <button className="btn btn-outline" onClick={() => xoa(c)} disabled={dangLuu} style={choXoa === c.id ? { background: 'var(--do-nhat)', borderColor: 'var(--do)' } : undefined}>
             <Trash2 size={14} /> {choXoa === c.id ? 'Bấm lần nữa để xoá' : 'Xoá'}
           </button>
         </div>
       ))}
-      {!ds.length && !taiLoi && <div style={{ color: '#6b7280' }}>Chưa có chương trình nào.</div>}
+      {!ds.length && !taiLoi && <div style={{ color: 'var(--phu)' }}>Chưa có chương trình nào.</div>}
       {!form && <button className="btn btn-primary" style={{ marginTop: 8 }} onClick={() => mo(null)} disabled={taiLoi}><Plus size={14} /> Thêm chương trình</button>}
 
       {form && (
-        <div style={{ marginTop: 12, padding: 12, border: '1px solid #e5e7eb', borderRadius: 8 }}>
+        <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--vien)', borderRadius: 8 }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>{form.id ? 'Sửa chương trình' : 'Chương trình mới'}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <label style={o}>Tên<input className="input" maxLength={80} value={form.ten} onChange={(e) => sua('ten', e.target.value)} /><LoiO loi={loiO.ten} /></label>
@@ -152,9 +152,9 @@ export default function CaiDatChuongTrinh() {
         </div>
       )}
 
-      <div style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid #e5e7eb' }}>
+      <div style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid var(--vien)' }}>
         <div style={{ fontWeight: 600 }}>Ngày sinh khách — khoảng tuổi cho phép</div>
-        <p style={{ color: '#6b7280', fontSize: 13, margin: '4px 0 8px' }}>
+        <p style={{ color: 'var(--phu)', fontSize: 13, margin: '4px 0 8px' }}>
           Ngày sinh nhập một lần (khách tự nhập trên App hoặc nhân viên nhập ở màn Khách hàng); sau đó chỉ chủ quán sửa. Ngày nằm ngoài khoảng tuổi này bị từ chối.
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>

@@ -9,23 +9,20 @@ const banHang = require('./banHang');   // chỉ ĐỌC (Cấm sửa): monChuaSa
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const KHOA_SO_CA = 'kho_so_ca';
-const KHOA_QL_CHINH_TAY = 'kho_ql_chinh_tay';
 const TEN_LOAI_DB = { xong_viec: 'Xong việc', mo_lai: 'Mở lại việc', them_viec: 'Thêm việc phát sinh', pha_che: 'Pha chế', nhan_hang: 'Nhận hàng',
   phat_sinh: 'Phát sinh', giam_phieu_cho: 'Kiểm kê giảm phiếu pha chế chờ', kiem_ke: 'Chốt kiểm kê', nhan_ca: 'Nhận ca', chinh_tay: 'Chỉnh tồn tay', tu_choi_sau_chot: 'Phiếu chờ bị từ chối sau lần chốt', sua_phieu: 'Sửa phiếu',
-  doi_nhom: 'Đổi nhóm nguyên liệu' };   // KHO-THE-1 A6
+  doi_nhom: 'Đổi nhóm nguyên liệu',   // KHO-THE-1 A6 (dòng cũ trong CSDL — từ KHO-SUA-LOAT-1 đổi nhóm ghi trong dòng sua_nguyen_lieu)
+  sua_nguyen_lieu: 'Sửa nguyên liệu', sua_nha_cung_cap: 'Sửa nhà cung cấp' };   // KHO-SUA-LOAT-1 A4 / E2
 
-/** Cài đặt đọc phòng thủ (khoá kho_* chủ quán ghi được qua PUT /settings không kiểm giá trị): chỉ '2' là hai ca, chỉ '1' là quản lý được chỉnh tay. */
+/** Cài đặt đọc phòng thủ (khoá kho_* chủ quán ghi được qua PUT /settings không kiểm giá trị): chỉ '2' là hai ca. KHO-SUA-LOAT-1: quyền chỉnh tay → quyenKho.js. */
 async function docCaiDat(csdl) {
-  const r = new Map((await csdl.query('SELECT key, value FROM pos_settings WHERE key IN (?, ?)', [KHOA_SO_CA, KHOA_QL_CHINH_TAY])).map((x) => [x.key, String(x.value)]));
-  return { so_ca: r.get(KHOA_SO_CA) === '2' ? 2 : 1, ql_chinh_tay: r.get(KHOA_QL_CHINH_TAY) === '1' };
+  return { so_ca: String((await csdl.queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_SO_CA]))?.value) === '2' ? 2 : 1 };
 }
 
-async function luuCaiDat(tx, { soCa, qlChinhTay }, luc) {
-  for (const [khoa, gt] of [[KHOA_SO_CA, soCa], [KHOA_QL_CHINH_TAY, qlChinhTay]]) {
-    if (gt === undefined) continue;
-    await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
-      [khoa, String(gt), luc]);
-  }
+async function luuCaiDat(tx, { soCa }, luc) {
+  if (soCa === undefined) return;
+  await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at',
+    [KHOA_SO_CA, String(soCa), luc]);
 }
 
 const ghiDienBien = (tx, { luc, loai, chiTiet = null, nguoi, chuY = false, phieuId = null, viec = TEN_LOAI_DB[loai] }) => tx.run(`INSERT INTO kho_dien_bien

@@ -1,0 +1,23 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC c3b6011 (commit PHIEU, chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/LOGO-CHO-1/dot_bien.py --cay-goc c3b6011 --bai cong_cu/thu_LOGOCHO1.js     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC c3b6011 · cong_cu/thu_LOGOCHO1.js: thoát 1   (bài MỚI)
+   ✗ A1 hằng số HAN_CHO_LOGO_MS = 8000 (export, có tên)
+   ✗ A2 không truyền hạn · máy chủ treo → trả "" (không treo, không ném)  — {"treo":true,"ms":1002}      ← ĐÚNG hiện tượng chủ quán thấy (store_logo Pending mãi)
+   ✗ A2b hẹn giờ mặc định đúng 8000 ms — []
+   ✗ A2c yêu cầu bị HUỶ (signal.aborted) — [null]
+   ✗ B1 treo hẳn (không bao giờ trả lời) → "" ≤ hạn  — {"treo":true,"ms":1002}
+   ✗ B1b yêu cầu bị huỷ, gọi đúng đường store_logo kèm Bearer
+   ✗ B2 đã có đầu trả lời nhưng thân không về → "" ≤ hạn, đã huỷ  — {"treo":true,"ms":1001}
+   ✗ C2 cache cũ (≥ 24 giờ) + máy chủ treo → trả cache NGAY (refresh ngầm không bị huỷ)
+   ✗ C2b refresh ngầm bị huỷ đúng hạn, cache KHÔNG bị xoá
+   ✗ C3 cache có cấu hình nhưng không có logo + treo → ""  — {"treo":true,"ms":1000}
+   ✗ C4 quá hạn nhưng lúc chờ đã có logo trong cache → trả logo cache  — {"treo":true,"ms":1002}
+   ✗ D3 HTTP 500 mà thân JSON hợp lệ có logo → vẫn ""  — {"v":"LX"}
+   ✗ E2 xong thì dọn hẹn giờ hạn
+   ✗ F1 treo một lần, lần gọi sau vẫn thử lại → logo thật
+   ✗ G3b cache cũ, KHÔNG truyền hạn → refresh ngầm được làm mới  — [null,"MOI3"]      (ca thêm ở vòng sửa 1 sau soát: nhánh làm mới ngầm phải mang hạn mặc định)
+   TỔNG: 16 đạt · 15 hỏng
+   (16 ca xanh trên gốc là ca bảo vệ luồng cũ K5 / lỗi nhanh: 404, JSON hỏng, mạng đứt, không đăng nhập, cache mới, 200 + ghi cache, refresh ngầm… — phải GIỮ xanh sau vá.)
+
+SỐ CA cong_cu/thu_LOGOCHO1.js: 31

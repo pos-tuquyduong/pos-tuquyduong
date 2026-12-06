@@ -5,6 +5,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import InvoicePrint from '../../components/InvoicePrint';
+import GiftCardKhach from '../../components/GiftCardKhach';
 import { HoaDonTo } from '../../components/InvoicePreview';
 import { hoaDonApi } from '../../utils/api';
 import { danhSachTo, soToTuCaiDat } from '../../utils/hoaDon';
@@ -48,6 +49,12 @@ export default function ManKetThuc({ don, caiDatHoaDon, nhomTheoMa, daIn, onIn, 
       )}
       {successInfo.balanceUsed > 0 && (
         <div className="bh-ghi-chu-ngu">Trừ tài khoản {vnd(successInfo.balanceUsed)}{successInfo.balanceAfter !== undefined ? ` · còn ${vnd(successInfo.balanceAfter)}` : ''}</div>
+      )}
+      {don.gift && (   // QUA-TANG-1 · M2: mã của đơn (che giữa) + In phiếu — mã đầy đủ chỉ có trên tờ in
+        <div style={{ width: '100%', textAlign: 'left' }}>
+          <b>Gift card của đơn</b>
+          <GiftCardKhach orderId={order.id} khachLe={!order.customer_phone} />
+        </div>
       )}
       <div className="bh-chip-hang">
         {TAB.filter(([ma]) => !(ma === 'luu' && soTo === 1)).map(([ma, ten]) => (

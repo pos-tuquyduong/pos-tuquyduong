@@ -57,6 +57,12 @@ async function dungDuLieu(c) {
     return viDu ? goi(ai, 'POST', `/thanh-toan/phien/${p.phien.id}/chot`, {})
       : goi('chu', 'POST', `/thanh-toan/phien/${p.phien.id}/xac-nhan-tay`, { ly_do: 'Giả lập: khách chuyển khoản' });
   };
+  // DOI-DIEM-1 (Q2, chủ quán duyệt 03.12): nhân viên đổi quà ở quầy phải có PIN khách — khách có hồ sơ + PIN (đã có PIN → lỗi, bỏ qua).
+  c.doiQuaQuay = async (phone, rewardId) => {
+    await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [phone, 'Khách']);
+    await goi('chu', 'POST', '/thanh-toan/pin', { phone, pin: PIN, pin_lai: PIN });
+    return c.goi('nv', 'POST', '/loyalty/redeem', { phone, reward_id: rewardId, pin: PIN });
+  };
   c.taoDon = async (ten, body, ai = 'chu') => {
     const r = await donQuay(ai, body);
     if (!r.success) throw new Error(`không tạo được đơn "${ten}": HTTP ${r.status} ${r.error || ''}`);
@@ -377,7 +383,7 @@ const KICH_BAN = [
     }
     // Chuỗi sổ: dòng sau bắt đầu từ số dư dòng trước để lại, mỗi dòng after = before + amount.
     const dong = await c.db.query(`SELECT id, type, amount, balance_before, balance_after FROM pos_balance_transactions
-      WHERE customer_phone = ? AND type IN ('topup', 'purchase', 'refund', 'adjust', 'compensation') ORDER BY id`, [S]);
+      WHERE customer_phone = ? AND type IN ('topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card') ORDER BY id`, [S]);
     const gay = dong.filter((r, i) => Number(r.balance_after) !== Number(r.balance_before) + Number(r.amount)
       || Number(r.balance_before) !== (i ? Number(dong[i - 1].balance_after) : 0));
     c.mong('chuỗi sổ ví liền: before dòng sau = after dòng trước, after = before + amount', gay.length === 0,
@@ -434,11 +440,11 @@ const KICH_BAN = [
     const kh = { customer_phone: S, customer_name: 'Khách KB19' };
     const qua = await c.goi('chu', 'POST', '/rewards', { name: 'Quà KB19', points_cost: 3, discount_type: 'fixed', discount_value: 5000, valid_days: 30 });
     await c.taoDon('KB19 tích điểm', { ...kh, items: [c.mon(2)], payment_method: 'cash', cash_amount: 30000 });
-    const doi = await c.goi('nv', 'POST', '/loyalty/redeem', { phone: S, reward_id: qua.id });
+    const doi = await c.doiQuaQuay(S, qua.id);
     c.mong('tạo quà 200; tích 3 điểm rồi đổi quà 3 điểm → 200, còn 0 điểm', qua.status === 200 && doi.status === 200 && doi.data?.points_left === 0,
       `${c.ma(qua)} / ${c.ma(doi)} · còn ${doi.data?.points_left}`);
-    const lan2 = await c.goi('nv', 'POST', '/loyalty/redeem', { phone: S, reward_id: qua.id });
-    c.mong('đổi lần hai khi đã hết điểm → 400 (máy chủ không trả code)', lan2.status === 400, c.ma(lan2));
+    const lan2 = await c.doiQuaQuay(S, qua.id);
+    c.mong('đổi lần hai khi đã hết điểm → 400 KHONG_DU_DIEM', lan2.status === 400 && lan2.code === 'KHONG_DU_DIEM', c.ma(lan2));
     const ma = doi.data?.code;
     const v = await c.goi('nv', 'POST', '/discount-codes/validate', { code: ma, order_subtotal: 25000 });
     const b = await c.goi('nv', 'POST', '/orders', { ...kh, items: [c.mon(0)], discount_code: ma, payment_method: 'cash', cash_amount: 20000 });
@@ -656,7 +662,7 @@ const KICH_BAN = [
     const qua = await c.goi('chu', 'POST', '/rewards', { name: 'Quà KB29', points_cost: 3, discount_type: 'percent', discount_value: 50,
       max_discount: 7000, valid_days: 30 });
     await c.taoDon('KB29 tích điểm', { ...kh, items: [c.mon(2, 2)], payment_method: 'cash', cash_amount: 60000 });
-    const doi = () => c.goi('nv', 'POST', '/loyalty/redeem', { phone: kh.customer_phone, reward_id: qua.id });
+    const doi = () => c.doiQuaQuay(kh.customer_phone, qua.id);
     const d1 = await doi(), d2 = await doi();
     c.mong('tạo quà 50 % trần 7.000 → 200; tích 6 điểm, đổi 2 lần → 200, 200, còn 0 điểm', qua.status === 200 && d1.status === 200
       && d2.status === 200 && d2.data?.points_left === 0, `${c.ma(qua)} / ${c.ma(d1)} / ${c.ma(d2)} · còn ${d2.data?.points_left}`);
@@ -675,7 +681,7 @@ const KICH_BAN = [
     await c.taoDon('KB29 tích thêm', { ...kh, items: [c.mon(2, 2)], payment_method: 'cash', cash_amount: 60000 });
     const quaTran = (tran) => c.goi('chu', 'POST', '/rewards', { name: `Quà KB29 trần ${tran}`, points_cost: 3, discount_type: 'percent',
       discount_value: 50, max_discount: tran, valid_days: 30 });
-    const doiQua = (q) => c.goi('nv', 'POST', '/loyalty/redeem', { phone: kh.customer_phone, reward_id: q.id });
+    const doiQua = (q) => c.doiQuaQuay(kh.customer_phone, q.id);
     const q3 = await quaTran(7499), q4 = await quaTran(7501);
     const d3 = await doiQua(q3), d4 = await doiQua(q4);
     const [b3, r3] = await ban(c.mon(3), d3.data?.code, 7501);

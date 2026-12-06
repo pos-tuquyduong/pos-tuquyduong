@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { manKhachApi } from '../../utils/api';
 import ManThu from './ManThu';
+import ManChonVoucher from './ManChonVoucher';
 import TrangRanh from './TrangRanh';
 
 const NHIP_THU_MS = 1500;       // đang thu / vừa thu: ≤ 2 giây từ lúc quầy mở QR tới lúc màn khách hiện
@@ -14,6 +15,7 @@ const NHIP_LOI_MS = 5000;
 const NHIP_NOI_DUNG_MS = 60000;
 const SO_LAN_LOI_BAO = 3;       // hỏng liên tiếp bấy nhiêu lần mới báo "mất kết nối"
 const MA_MAT_QUYEN = ['KHOA_THU_HOI', 'KHOA_KHONG_HOP_LE'];
+const BAO_GIAY_MS = 3000;       // QUET-2: dải vàng khi chạm bị từ chối
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
 export default function ManChay({ khoa, onMatQuyen }) {
@@ -22,6 +24,18 @@ export default function ManChay({ khoa, onMatQuyen }) {
   const [soLoi, setSoLoi] = useState(0);
   const matQuyen = useRef(onMatQuyen);
   matQuyen.current = onMatQuyen;
+  const hoiNgay = useRef(() => {});
+  const [dang, setDang] = useState(null);      // QUET-2: thẻ đang chờ máy chủ trả lời
+  const [bao, setBao] = useState('');
+  const cham = async (id) => {
+    if (dang) return;
+    setDang(id);
+    try { await manKhachApi.chonVoucher(khoa, id); } catch (e) {
+      if (MA_MAT_QUYEN.includes(e.code)) { matQuyen.current(); return; }
+      setBao(e.message || 'Chưa đổi được — nhờ nhân viên'); setTimeout(() => setBao(''), BAO_GIAY_MS);
+    }
+    setDang(null); hoiNgay.current();          // lấy ngay bản mới (món, dòng giảm do máy chủ tính lại)
+  };
 
   useEffect(() => {
     let dung = false, h;
@@ -40,6 +54,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
       h = setTimeout(vong, cho);
     };
     vong();
+    hoiNgay.current = () => { if (!dung) { clearTimeout(h); vong(); } };
     return () => { dung = true; clearTimeout(h); };
   }, [khoa]);
 
@@ -62,6 +77,7 @@ export default function ManChay({ khoa, onMatQuyen }) {
     <>
       {soLoi >= SO_LAN_LOI_BAO && <div className="mk-vang">Mất kết nối — đang thử lại</div>}
       {tt?.che_do === 'thu' && <ManThu thu={tt.thu} nhanLuc={tt.nhanLuc} />}
+      {tt?.che_do === 'chon_voucher' && <ManChonVoucher cv={tt.chon_voucher} onCham={cham} dang={dang} bao={bao} />}
       {tt?.che_do === 'cam_on' && (
         <div className="mk-giua"><div className="mk-to">Cảm ơn quý khách</div><div className="mk-vua">Đã nhận {vnd(tt.cam_on.so_tien)}</div></div>
       )}

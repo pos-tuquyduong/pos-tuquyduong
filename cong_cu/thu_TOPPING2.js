@@ -439,12 +439,14 @@ async function main() {
         k('T56i tải số đã lưu THẤT BẠI → báo lỗi (không nuốt im lặng)', NH.loi === loiTruoc + 1, `loi ${loiTruoc} → ${NH.loi}`);
       }
     }
-    // GON-MENU-1 (chủ quán 30.11): tab Giá bán dời về Kho › Thiết lập › Nhóm & giá bán (CaiDat/NhomGiaBan.jsx) — ToppingToiDa đi theo, vẫn cạnh NhomMon, vẫn MỘT chỗ vẽ trong cả client
+    // GON-MENU-1 (chủ quán 30.11): ToppingToiDa dời về Kho › Thiết lập; GON-MENU-2 (chủ quán 01.12): nhóm món chỉ ở Món & công thức — ToppingToiDa đi theo vào bút chì nhóm Topping
+    // (Kho/DanhSachMon.jsx), vẫn MỘT chỗ vẽ trong cả client; tab Giá bán (NhomGiaBan.jsx) và Settings không còn
     const st = docTep('client', 'src', 'pages', 'Settings.jsx');
     const ng = docTep('client', 'src', 'pages', 'CaiDat', 'NhomGiaBan.jsx');
-    const thanNhomGia = ng.slice(ng.indexOf('<NhomMon'), ng.indexOf('Quản lý giá bán', ng.indexOf('<NhomMon')));   // từ bảng Nhóm món tới bảng giá
-    k('T53 NhomGiaBan.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> ngay SAU <NhomMon /> (Settings không còn)', /import ToppingToiDa from '\.\/ToppingToiDa'/.test(ng)
-      && thanNhomGia.length > 20 && /<ToppingToiDa\s*\/>/.test(thanNhomGia) && (ng.match(/<ToppingToiDa\b/g) || []).length === 1 && !/ToppingToiDa/.test(st));
+    const dsm = docTep('client', 'src', 'pages', 'Kho', 'DanhSachMon.jsx');
+    const khoiTopping = dsm.slice(dsm.indexOf('nhap?.coDinh &&'), dsm.indexOf('nhap && !nhap.coDinh'));   // khối của nhóm Topping cố định
+    k('T53 DanhSachMon.jsx nhập ToppingToiDa và vẽ <ToppingToiDa /> trong khối bút chì nhóm Topping (co_dinh); NhomGiaBan + Settings không còn', /import ToppingToiDa from '\.\.\/CaiDat\/ToppingToiDa'/.test(dsm)
+      && khoiTopping.length > 20 && /<ToppingToiDa\s*\/>/.test(khoiTopping) && (dsm.match(/<ToppingToiDa\b/g) || []).length === 1 && !/ToppingToiDa/.test(st) && !/ToppingToiDa/.test(ng));
     // Hằng số client khớp máy chủ (một nguồn sự thật — lệch là App và quầy cãi nhau)
     const TP = require(path.join(MAY_CHU, 'utils', 'topping.js'));
     const so2 = (tep, ten) => Number((docTep('client', 'src', 'pages', ...tep).match(new RegExp(`const ${ten}\\s*=\\s*(\\d+)`)) || [])[1]);

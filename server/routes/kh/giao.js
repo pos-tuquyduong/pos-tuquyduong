@@ -7,6 +7,7 @@
  * Trần lượt trong bộ nhớ (giuLuotBoNho của maKhach.js — chống quá tải / gọi Ahamove dồn, không phải khoá tiền): giữ lượt TRƯỚC khi gọi Ahamove,
  * theo khách VÀ theo IP thật (req.ip = ipKhach — DANG-NHAP-2). Câu trả là danh sách TRẮNG: không loại xe, không lời Ahamove; toạ độ chỉ `toa_do`
  * của báo phí (GIAO-TOA-DO-1 — điểm Ahamove tính km và gọi xe, đã kiểm khung VN, có thể null).
+ * GIAO-MA-TAI-1 A7: lỗi Ahamove trả cho App được ghi vào cảnh báo gộp 15 phút ở quầy (traLoi → gh.ghiLoiAhamove, khách = 'k<id>').
  */
 const { giuLuotBoNho, giuLuotMenu } = require('../../utils/maKhach');
 const { getNow } = require('../../utils/helpers');
@@ -21,7 +22,10 @@ const GIOI_GIAO = {
 };
 const giuLuot = (loai, req, tranKhach, tranIp, ms) => giuLuotBoNho(`giao_${loai}:k:${req.khach.id}`, tranKhach, ms)
   && giuLuotBoNho(`giao_${loai}:ip:${req.ip || ''}`, tranIp, ms);
-const traLoi = (res, kq) => res.status(kq.loi.status).json(kq.loi.body);   // lỗi của giaoHang.js: chỉ { error, code }
+const traLoi = (res, kq, nguon, khachId) => {   // lỗi của giaoHang.js: chỉ { error, code }
+  gh.ghiLoiAhamove(kq.loi, nguon, 'k' + khachId);   // GIAO-MA-TAI-1 A7: lỗi Ahamove của App vào cảnh báo gộp ở quầy (khách không có nút báo lỗi)
+  return res.status(kq.loi.status).json(kq.loi.body);
+};
 
 async function caiDat(req, res) {
   try {
@@ -39,7 +43,7 @@ async function diaChi(req, res) {
   try {
     if (!giuLuot('goi_y', req, GIOI_GIAO.GOI_Y_KHACH, GIOI_GIAO.GOI_Y_IP, GIOI_GIAO.GOI_Y_CUA_SO_MS)) return bao(res, 'QUA_NHIEU_LAN');
     const kq = await gh.goiY(req.query.q);
-    if (kq.loi) return traLoi(res, kq);
+    if (kq.loi) return traLoi(res, kq, 'goi_y', req.khach.id);
     res.json({ success: true, goi_y: kq.cach === 'goi_y', data: kq.goi_y.map((x) => ({ ma: x.ma, dia_chi: x.dia_chi })) });
   } catch (err) {
     loiMayChu(res, err, 'kh giao dia-chi');
@@ -51,9 +55,10 @@ async function baoPhi(req, res) {
     if (!giuLuot('bao_phi', req, GIOI_GIAO.BAO_PHI_KHACH, GIOI_GIAO.BAO_PHI_IP, GIOI_GIAO.BAO_PHI_CUA_SO_MS)) return bao(res, 'QUA_NHIEU_LAN');
     const b = req.body || {};
     const kq = await gh.taoBaoPhi({ dia_chi: b.dia_chi, ma_goi_y: b.ma_goi_y }, `app_kh:${req.khach.id}`, { khachId: req.khach.id });
-    if (kq.loi) return traLoi(res, kq);
+    if (kq.loi) return traLoi(res, kq, 'bao_phi', req.khach.id);
     res.json({ success: true, ma_bao_phi: kq.ma_bao_phi, phi: kq.phi, km: kq.km, het_han: kq.het_han, dia_chi: kq.dia_chi,
-      dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan, toa_do: kq.toa_do });
+      dia_chi_ahamove: kq.dia_chi_ahamove, can_xac_nhan: kq.can_xac_nhan, toa_do: kq.toa_do,
+      giam_ma_ahamove: kq.giam_aha });   // GIAO-MA-1 (hợp đồng v33): số đồng | null — số GIẢM NẾU đơn đủ ngưỡng (báo phí chưa biết giỏ); không bao giờ trả mã
   } catch (err) {
     loiMayChu(res, err, 'kh giao bao-phi');
   }

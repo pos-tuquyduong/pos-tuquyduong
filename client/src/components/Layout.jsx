@@ -18,14 +18,20 @@ import {
   Warehouse,
   LayoutGrid,
   Bell,
-  Clock
+  Clock,
+  Bike,
+  Monitor
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import logo from '../assets/logo_TQD_bieu_tuong.png';   // GIAO-DIEN-4: logo thương hiệu (cùng bản TheQr.jsx dùng)
 import { dungMenu, soDo } from '../pages/QuanLy/menu';
+import { useGhiDuongTruoc } from './NutLui';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
 // POS-DODNO-v1: goi qua lop chung, KHONG fetch tran (luat banh coc cua bo kiem)
-import { soNoApi } from '../utils/api';
+import { soNoApi, giaoHangApi } from '../utils/api';
 import { useDonApp, DaiDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, dải báo ở đầu trang, số đỏ ở menu
+import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
+import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
+const NHIP_CANH_BAO_AHA_MS = 30000;
 
 // GIAO-DIEN-4 C1: khẩu hiệu dưới logo — MỘT chỗ (để đóng gói cho quán khác chỉ sửa dòng này)
 const KHAU_HIEU = 'Đông Y Dưỡng Thể';
@@ -35,7 +41,7 @@ const TEN_VAI_TRO = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân
 export const tenVaiTro = (ma) => (ma && Object.prototype.hasOwnProperty.call(TEN_VAI_TRO, ma) ? TEN_VAI_TRO[ma] : ma || '');
 
 /** GIAO-DIEN-4b E2: ruột menu (logo + khẩu hiệu · các mục · người đăng nhập + Đăng xuất) — MỘT khối cho thanh bên máy tính và menu kéo ra trên điện thoại. */
-function NoiDungMenu({ navItems, user, donApp, dangXuat, chon, children }) {
+function NoiDungMenu({ navItems, user, donApp, dangXuat, chon, onHanhDong, children }) {
   return (
     <>
       <div className="sidebar-header">
@@ -46,6 +52,14 @@ function NoiDungMenu({ navItems, user, donApp, dangXuat, chon, children }) {
       {children}
       <nav className="sidebar-nav">
         {navItems.map((item) => {
+          if (item.hanhDong) {   // GIAO-DIEN-5 D4: mục LÀM việc (không đổi màn bằng đường dẫn)
+            return (
+              <button key={item.hanhDong} type="button" className="nav-item" onClick={() => { chon?.(); onHanhDong?.(item.hanhDong); }}>
+                <item.icon size={20} />
+                <span>{item.ten}</span>
+              </button>
+            );
+          }
           return (
             <NavLink
               key={item.to}
@@ -79,6 +93,7 @@ export default function Layout() {
   const { user, logout, hasPermission } = useAuth();
   const navigate = useNavigate();
   const donApp = useDonApp();
+  useGhiDuongTruoc();
 
   // ═══ POS-DODNO-v1 · LOP 2 + 3: dai bao viec ket, bam vao la doi ngay ═══
   // Gop hai lop vao MOT khoi: thay so va xu ly ngay tai cho, khong phai di
@@ -111,6 +126,18 @@ export default function Layout() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  // GIAO-MA-TAI-1 A7: thanh lỗi Ahamove — hỏi máy chủ theo nhịp CHỈ khi đang ở Bán hàng hoặc Giao hàng
+  const coThanhAha = location.pathname === '/' || location.pathname === '/giao-hang';
+  const [canhBaoAha, setCanhBaoAha] = useState(null);
+  useEffect(() => {
+    if (!coThanhAha) return undefined;
+    const xem = () => giaoHangApi.canhBao().then((r) => setCanhBaoAha(r.canh_bao ?? null))
+      .catch(() => setCanhBaoAha(null));   // hỏi không được: bỏ thanh (không giữ số cũ như số mới); không báo thêm — thanh hỏng không làm hỏng màn bán
+    xem();
+    const h = setInterval(xem, NHIP_CANH_BAO_AHA_MS);
+    return () => clearInterval(h);
+  }, [coThanhAha]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -125,11 +152,15 @@ export default function Layout() {
     { to: '/customers', icon: Users },
     { to: '/kho', icon: Warehouse },
     { to: '/quan-ly', icon: LayoutGrid },
+    { to: '/giao-hang', icon: Bike },
+    { to: 'man-khach', icon: Monitor },   // mục hành động của ngăn "Thêm"
   ];
-  const { mayTinh, dienThoai } = dungMenu(hasPermission);
-  const gan = (m) => ({ ...m, icon: bieuTuong.find((b) => b.to === m.to)?.icon || Menu });   // "Thêm" (to: null) dùng icon Menu
+  const { mayTinh, dienThoai, them } = dungMenu(hasPermission);
+  const gan = (m) => ({ ...m, icon: bieuTuong.find((b) => b.to === (m.to ?? m.hanhDong))?.icon || Menu });   // "Thêm" (to: null, không hanhDong) dùng icon Menu
   const navItems = mayTinh.map(gan);
   const bottomNavItems = dienThoai.map(gan);
+  const themItems = them.map(gan);   // GIAO-DIEN-5 D4: ngăn kéo điện thoại chỉ chứa mục không có ở thanh dưới; thanh bên máy tính giữ navItems
+  const lamHanhDong = (ma) => { if (ma === 'man-khach') navigate('/', { replace: location.pathname === '/', state: { moManKhach: Date.now() } }); };   // về Bán hàng + mở khung mã ghép (BanHangMoi đọc state)
 
   return (
     <div className="app-layout">
@@ -166,6 +197,8 @@ export default function Layout() {
       {/* Main Content */}
       <main className="main-content">
         <DaiDonApp tom={donApp} />
+        <ThanhTramIn />
+        {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         {/* POS-2 (POS-ERRHANDLING-v1) — lưới đỡ BÊN TRONG: một màn hình vỡ
             thì sidebar và bottom-nav vẫn còn, nhân viên chuyển sang tab khác
             bán tiếp được. key theo đường dẫn để mỗi lần chuyển tab là lưới đỡ
@@ -186,10 +219,10 @@ export default function Layout() {
           <NavLink
             key={item.to}
             to={item.to}
-            className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+            className={({ isActive }) => `bottom-nav-item${item.to === '/' ? ' bottom-nav-giua' : ''}${isActive ? ' active' : ''}`}
             end={item.to === '/'}
           >
-            <item.icon size={20} />
+            {item.to === '/' ? <span className="tron"><item.icon size={26} /></span> : <item.icon size={20} />}
             <span>{item.ten}</span>
           </NavLink>
         )))}
@@ -202,7 +235,7 @@ export default function Layout() {
             <button className="mobile-menu-dong" aria-label="Đóng menu" onClick={() => setMobileMenuOpen(false)}>
               <X size={24} />
             </button>
-            <NoiDungMenu navItems={navItems} user={user} donApp={donApp} dangXuat={handleLogout} chon={() => setMobileMenuOpen(false)} />
+            <NoiDungMenu navItems={themItems} user={user} donApp={donApp} dangXuat={handleLogout} chon={() => setMobileMenuOpen(false)} onHanhDong={lamHanhDong} />
           </div>
         </div>
       )}

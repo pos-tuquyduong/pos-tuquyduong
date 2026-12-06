@@ -28,16 +28,26 @@ export function useQuayManKhach() {
     if (!quayId.current || !phienId) return;
     manKhachApi.baoPhien(quayId.current, phienId).catch(() => {});
   }, []);
-  return { q, lamMoi, baoPhien };
+  // QUET-2: voucher đang chọn ở máy chủ. Trả { kq } | { loi } (máy chủ từ chối, có code) | { mang } (chưa có quầy / mất mạng — quầy làm tại chỗ).
+  const goi = useCallback(async (fn) => {
+    if (!quayId.current) return { mang: true };
+    try { return { kq: await fn(quayId.current) }; } catch (e) { return e.status ? { loi: e } : { mang: true }; }
+  }, []);
+  const baoGio = useCallback((than) => goi((id) => manKhachApi.baoGio(id, than)), [goi]);
+  const hoiVoucher = useCallback(() => goi((id) => manKhachApi.hoiVoucher(id)), [goi]);
+  const latVoucher = useCallback((ma) => goi((id) => manKhachApi.latVoucher(id, ma)), [goi]);
+  const chotVoucher = useCallback((chon) => goi((id) => manKhachApi.chotVoucher(id, chon)), [goi]);
+  return { q, lamMoi, baoPhien, baoGio, hoiVoucher, latVoucher, chotVoucher };
 }
 
-export default function MaGhep({ q, lamMoi }) {
+export default function MaGhep({ q, lamMoi, moKhi }) {
   const [mo, setMo] = useState(false);
   const soMay = q?.may?.length || 0;
+  useEffect(() => { if (moKhi) { setMo(true); lamMoi(); } }, [moKhi, lamMoi]);   // GIAO-DIEN-5 D4: menu "Thêm" › Màn khách mở sẵn khung mã ghép
   return (
-    <div style={{ position: 'relative' }}>
-      <button className="bh-nut-nho" onClick={() => { setMo((v) => !v); if (!mo) lamMoi(); }} aria-label="Ghép màn khách">
-        <Monitor size={16} /> Màn khách{soMay > 0 ? ` · ${soMay}` : ''}
+    <div style={{ position: 'relative', flex: 'none' }}>
+      <button className="bh-nut-bd" onClick={() => { setMo((v) => !v); if (!mo) lamMoi(); }} aria-label="Ghép màn khách">
+        <Monitor size={18} /><span>Màn khách</span>{soMay > 0 && <i className="bh-nut-bd-so">{soMay}</i>}
       </button>
       {mo && (
         <div className="bh-cai-dat">

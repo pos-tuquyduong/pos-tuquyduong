@@ -5,6 +5,7 @@
  * MỘT lần (lỗi máy in không tự in lại — nút "In tem" trong chi tiết, tờ in lại ghi "IN LẠI · LẦN n").
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Bike } from 'lucide-react';
 import { giaoHangApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { keuChuong } from '../../components/DonAppNoi';
@@ -12,6 +13,7 @@ import { taiLieuIn, inQuaIframe } from '../../components/InPhieu';
 import HopLyDo from './HopLyDo';
 import './giaoHang.css';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
+import NutLui from '../../components/NutLui';   // GIAO-DIEN-5
 
 const COT = [['moi', 'Mới'], ['dang_pha', 'Đang pha'], ['doi_tai_xe', 'Đợi tài xế'], ['dang_giao', 'Đang giao']];
 const HOI_MS = 15000;   // hỏi máy chủ — máy chủ so giờ (toi_gio, nhac, tim_lau), màn không dùng đồng hồ máy quầy
@@ -20,7 +22,7 @@ const gio = (luc) => (luc ? String(luc).slice(11, 16) : '');
 const thoat = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** GIAO-3 B1: hàng của chuyến giao lỗi đang / đã trả về quán (máy chủ đọc từ Ahamove). */
-const traHang = (c) => (c.tra_hang === 'da_ve' ? `📦 Hàng đã về quán${c.tra_hang_luc ? ' lúc ' + gio(c.tra_hang_luc) : ''}`
+const traHang = (c) => (c.tra_hang === 'da_ve' ? `Hàng đã về quán${c.tra_hang_luc ? ' lúc ' + gio(c.tra_hang_luc) : ''}`
   : c.tra_hang === 'dang_tra' ? '↩ Đang trả hàng về quán' : '');
 
 /** Nút chính của thẻ: { chu, viec } — viec null = không bấm được (chỉ báo). */
@@ -52,6 +54,7 @@ export default function GiaoHang() {
   const [tab, setTab] = useState('dang_pha');
   const [moThe, setMoThe] = useState(null);           // order_id đang xem chi tiết
   const [dang, setDang] = useState(false);
+  const [maAha, setMaAha] = useState(null);            // GIAO-MA-1: { con, sap_het } khi công tắc mã Ahamove bật
   const daKeu = useRef(new Set());
   const [hop, setHop] = useState(null);                // GIAO-3 E: hộp lý do đang mở { id, cau, xong }
   const soHop = useRef(0);
@@ -59,7 +62,7 @@ export default function GiaoHang() {
   const hoiLyDo = (cau) => new Promise((tra) => setHop({ id: ++soHop.current, cau, xong: (x) => { setHop(null); tra(x); } }));
 
   const tai = useCallback(async (docLai = false) => {   // docLai: nút "Tải lại" — máy chủ hỏi Ahamove ngay; hẹn 15 s thì không
-    try { setDs((await giaoHangApi.danhSach(docLai)).chuyen || []); setLoi(''); } catch (e) { setLoi('Không tải được danh sách giao: ' + e.message); }
+    try { const r = await giaoHangApi.danhSach(docLai); setDs(r.chuyen || []); setMaAha(r.ma_aha || null); setLoi(''); } catch (e) { setLoi('Không tải được danh sách giao: ' + e.message); }
   }, []);
   useEffect(() => {
     tai();
@@ -130,8 +133,9 @@ export default function GiaoHang() {
         <div className="gh-the-dau"><b>{c.code}{c.app && <span className="gh-nhan-app">App</span>}</b><span>{c.km} km</span></div>
         <div>{c.ten} · {c.so_mon} món</div>
         {c.goi_luc_goi_y && <div className="gh-phu">Gọi tài xế lúc {gio(c.goi_luc_goi_y)}</div>}
-        {c.tai_xe?.ten && <div className="gh-phu">🛵 {c.tai_xe.ten}{c.tai_xe.bien_so ? ` · ${c.tai_xe.bien_so}` : ''}</div>}
+        {c.tai_xe?.ten && <div className="gh-phu"><Bike className="ic" size="1em" /> {c.tai_xe.ten}{c.tai_xe.bien_so ? ` · ${c.tai_xe.bien_so}` : ''}</div>}
         {c.chenh > 0 && <div className="gh-phu">Quán bù {vnd(c.chenh)}</div>}
+        {c.giam_aha > 0 && <div className="gh-phu">{c.ma_hong ? (c.che_do_aha === 'quan_giu' ? 'Mã Ahamove không dùng được — khách đã trả đủ phí' : `Mã Ahamove không dùng được — quán bù phần mã ${vnd(c.giam_aha)}`) : c.che_do_aha === 'quan_giu' ? `Mã Ahamove: quán giữ ${vnd(c.giam_aha)}` : `Mã Ahamove −${vnd(c.giam_aha)} cho khách`}</div>}
         {c.loi && <div className="gh-loi">{c.loi}</div>}
         {traHang(c) && <div className="gh-phu">{traHang(c)}</div>}
         <button className="gh-nut" disabled={!nut.viec || dang} onClick={(e) => { e.stopPropagation(); lam(c, nut.viec); }}>{nut.chu}</button>
@@ -143,8 +147,9 @@ export default function GiaoHang() {
   const daPha = ct && ['dang_pha', 'chuyen_huy'].includes(ct.trang_thai);
   return (
     <div className="gh">
-      <div className="gh-dau"><h2>Giao hàng · Ahamove</h2><button className="gh-nut-phu" onClick={() => tai(true)}>Tải lại</button></div>
+      <div className="gh-dau"><div className="tieu-de-hang"><NutLui den="/" ten="Bán hàng" /><h2>Giao hàng · Ahamove</h2></div><button className="gh-nut-phu" onClick={() => tai(true)}>Tải lại</button></div>
       {loi && <div className="gh-loi gh-loi-to">{loi}</div>}
+      {maAha?.sap_het && <div className="gh-loi-to" style={{ background: '#fff4c2', color: '#6b5300', padding: '0.5rem 0.8rem', borderRadius: 8 }}>{maAha.con > 0 ? `Mã giảm phí Ahamove sắp hết — còn ${maAha.con}` : 'Mã giảm phí Ahamove đã hết'} · Cài đặt › Giao hàng để thêm mã</div>}
       <div className="gh-tab">
         {COT.map(([k, ten]) => <button key={k} className={`gh-tab-${k}${tab === k ? ' gh-chon' : ''}`} onClick={() => setTab(k)}>{ten} ({ds.filter((c) => c.cot === k).length})</button>)}
       </div>

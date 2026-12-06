@@ -12,6 +12,7 @@ import {
   Percent, DollarSign, Calendar, Tag, Copy, CheckCircle, Ticket
 } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 
 // GIO-VN-1: hạn mã so theo NGÀY giờ VN trên cột thật valid_from / valid_to (GET /discount-codes trả SELECT * pos_discount_codes) — cùng cách
 // máy chủ (discount-codes.js: getToday() so valid_from / valid_to), không theo đồng hồ điện thoại.
@@ -264,7 +265,7 @@ export default function DiscountCodes() {
   return (
     <>
       <header className="page-header">
-        <TieuDeMan icon={Ticket} ten="Mã chiết khấu" />
+        <div className="tieu-de-hang"><NutLui den="/quan-ly" ten="Quản lý" /><TieuDeMan icon={Ticket} ten="Mã chiết khấu" /></div>
         <button className="btn btn-primary" onClick={() => openModal()}>
           <Plus size={18} /> Tạo mã
         </button>
@@ -307,7 +308,7 @@ export default function DiscountCodes() {
         <div className="card mb-1">
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
-              <Search size={18} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+              <Search size={18} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--phu)' }} />
               <input
                 type="text"
                 className="input"
@@ -350,7 +351,7 @@ export default function DiscountCodes() {
               <tbody>
                 {filteredCodes.length === 0 ? (
                   <tr>
-                    <td colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
+                    <td colSpan="8" style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>
                       Không có mã chiết khấu nào
                     </td>
                   </tr>
@@ -360,11 +361,11 @@ export default function DiscountCodes() {
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                           <code style={{ 
-                            background: '#f1f5f9', 
+                            background: 'var(--kem)', 
                             padding: '0.25rem 0.5rem', 
                             borderRadius: '4px',
                             fontWeight: 'bold',
-                            color: '#3b82f6'
+                            color: 'var(--lam)'
                           }}>
                             {code.code}
                           </code>
@@ -375,7 +376,7 @@ export default function DiscountCodes() {
                               border: 'none', 
                               cursor: 'pointer',
                               padding: '0.25rem',
-                              color: copiedCode === code.code ? '#22c55e' : '#94a3b8'
+                              color: copiedCode === code.code ? 'var(--luc)' : 'var(--phu)'
                             }}
                             title="Copy mã"
                           >
@@ -392,7 +393,7 @@ export default function DiscountCodes() {
                           alignItems: 'center', 
                           gap: '0.25rem',
                           fontWeight: 'bold',
-                          color: '#dc2626'
+                          color: 'var(--do)'
                         }}>
                           {code.discount_type === 'percent' ? (
                             <><Percent size={14} /> {code.discount_value}%</>
@@ -401,7 +402,7 @@ export default function DiscountCodes() {
                           )}
                         </span>
                         {code.max_discount_amount && (
-                          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--phu)' }}>
                             Tối đa: {formatPrice(code.max_discount_amount)}
                           </div>
                         )}
@@ -412,7 +413,7 @@ export default function DiscountCodes() {
                             Đơn từ {formatPrice(code.min_order_amount)}
                           </span>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>Không</span>
+                          <span style={{ color: 'var(--phu)' }}>Không</span>
                         )}
                       </td>
                       <td style={{ fontSize: '0.85rem' }}>
@@ -421,13 +422,13 @@ export default function DiscountCodes() {
                             {formatDate(code.valid_from)} - {formatDate(code.valid_to)}
                           </>
                         ) : (
-                          <span style={{ color: '#94a3b8' }}>Không giới hạn</span>
+                          <span style={{ color: 'var(--phu)' }}>Không giới hạn</span>
                         )}
                       </td>
                       <td>
                         <span style={{ fontWeight: 'bold' }}>{code.used_count || 0}</span>
                         {code.usage_limit && (
-                          <span style={{ color: '#94a3b8' }}>/{code.usage_limit}</span>
+                          <span style={{ color: 'var(--phu)' }}>/{code.usage_limit}</span>
                         )}
                       </td>
                       <td>{getStatusBadge(code)}</td>
@@ -575,7 +576,7 @@ export default function DiscountCodes() {
                     placeholder="Không giới hạn"
                   />
                   {editingCode && editingCode.used_count > 0 && (
-                    <small style={{ color: '#94a3b8' }}>Đã dùng: {editingCode.used_count} lượt</small>
+                    <small style={{ color: 'var(--phu)' }}>Đã dùng: {editingCode.used_count} lượt</small>
                   )}
                 </div>
 

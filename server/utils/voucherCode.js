@@ -114,6 +114,7 @@ async function xetVoucherConDung(v, { phone, homNay, boPhienId = null } = {}) {
   const loiGoc = maBill ? (await kiemDonCuaMa(maBill)).loi : null;
   if (loiGoc) return ['MA_DON_GOC_KHONG_HOP_LE', loiGoc.error];
   if (Number(v.chinh_chu) && v.chu !== phone) return ['VOUCHER_CHINH_CHU', 'Voucher này chỉ dùng cho chủ tài khoản'];
+  if (v.trang_thai === 'hoan_diem') return ['VOUCHER_HET_HAN', 'Voucher đã hết hạn (điểm đã hoàn lại)'];   // DOI-DIEM-1: quá hạn chưa dùng → hoàn điểm
   if (v.trang_thai !== 'available' || (Number(v.usage_limit) > 0 && Number(v.used_count) >= Number(v.usage_limit))) return ['VOUCHER_DA_DUNG', 'Voucher đã được dùng'];
   const ngay = homNay || getNow().slice(0, 10);
   if ((v.valid_from && ngay < v.valid_from) || (v.valid_to && ngay > v.valid_to)) return ['VOUCHER_HET_HAN', 'Voucher đã hết hạn'];

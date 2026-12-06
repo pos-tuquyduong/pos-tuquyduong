@@ -138,6 +138,8 @@ async function main() {
   const taoPS = (ai, than, maGui) => goi(ai, 'POST', '/kho/phieu-phat-sinh', { ...than, ma_gui: maGui });
   const duyet = (ai, id) => goi(ai, 'POST', `/kho/phieu/${id}/duyet`);
   const caiDat = (ai, khoa, v) => goi(ai, 'PUT', '/settings', { settings: { [khoa]: v } });
+  // KHO-SUA-LOAT-1 B2 (chủ quán duyệt 02.12): "nhân viên xuất không cần duyệt" = quyền kho_xuat_khong_duyet ("Ai được làm gì"), không còn khoá pos_settings
+  const nvKhongDuyet = (v) => ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'kho_xuat_khong_duyet', ?)", [v]);
   const tonDoc = async () => goi('ql', 'GET', '/kho/ton');
   const ton = async (id) => Number(((await tonDoc()).nguyen_lieu || []).find((x) => x.id === id)?.ton);
   const tonTP = async (id) => Number(((await tonDoc()).thanh_pham || []).find((x) => x.san_pham_id === id)?.ton ?? 0);
@@ -343,7 +345,7 @@ async function main() {
   k('F5 từ chối phiếu phát sinh và đơn đặt hàng → huỷ, tồn không đổi', f5.every((r) => r.status === 200 && r.phieu?.trang_thai === 'huy') && bang(await tonTat(), f5t)
     && gan(await tonTP(s1), 0), f5.map(moTa).join(' | '));
   // nội bộ — hạn mức theo người / ngày
-  await caiDat('chu', 'kho_px_nv_can_duyet', '0');
+  await nvKhongDuyet(1);
   const d8 = [await caiDat('ql', 'kho_han_muc_noi_bo', '960'), await caiDat('chu', 'kho_han_muc_noi_bo', '-1'), await caiDat('chu', 'kho_han_muc_noi_bo', 'x')];
   k('D8 hạn mức nội bộ: quản lý đổi → 403; âm / chữ → 400', d8[0].status === 403 && d8[1].status === 400 && d8[2].status === 400, d8.map(moTa).join(' | '));
   await caiDat('chu', 'kho_han_muc_noi_bo', '1000');   // KHO-THE-1 1A: giá nhập theo lô mới nhất — Cam 31.000 × 0,01 = 310 + Kỷ tử 95.000 × 0,002 = 190 → 500 đ/ly; 2 ly = 1.000
@@ -371,7 +373,7 @@ async function main() {
   const psTruoc = await demPhieu('PS');
   const d13 = await taoPS('nv', { su_co: 'hong', muc: [{ san_pham_id: s1, luong: 999 }] }, 'g-d13');
   k('D13 thành phẩm không đủ lô để trừ → 409 KHONG_DU_TON, không ghi phiếu', d13.status === 409 && d13.code === 'KHONG_DU_TON' && (await demPhieu('PS')) === psTruoc, moTa(d13));
-  await caiDat('chu', 'kho_px_nv_can_duyet', '1');
+  await nvKhongDuyet(0);
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[E/F] bấm hai lần · số phiếu · giá · sửa / huỷ · đua');
@@ -480,13 +482,13 @@ async function main() {
   const f4b = await dua(() => taoDH('nv', { nguyen_lieu: [{ nguyen_lieu_id: n4, luong: 1 }] }, 'g-f4b'), (id) => duyet('ql', id), (id) => duyet('ql2', id));
   k('F4b hai quản lý duyệt cùng đơn song song → một 200, một 409', f4b.kq.filter((r) => r.status === 200).length === 1 && f4b.kq.some(thua) && f4b.tt === 'da_duyet',
     f4b.kq.map(moTa).join(' | '));
-  await caiDat('chu', 'kho_px_nv_can_duyet', '0');
+  await nvKhongDuyet(1);
   datGio('2026-11-09T07:00:00');
   await caiDat('chu', 'kho_han_muc_noi_bo', '500');
   const f3 = await Promise.all([nb('nv', 'g-f3a'), nb('nv', 'g-f3b')]);
   k('F3 hai phiếu nội bộ cùng người song song, mỗi phiếu 480 ≤ 500 nhưng cộng 960 > 500 → KHÔNG cả hai tự duyệt',
     f3.filter((r) => r.phieu?.trang_thai === 'da_duyet').length <= 1 && f3.every((r) => r.status === 200 || r.code === 'KHO_BAN'), f3.map((r) => r.phieu?.trang_thai || moTa(r)).join(' | '));
-  await caiDat('chu', 'kho_px_nv_can_duyet', '1');
+  await nvKhongDuyet(0);
   const f6t = await ton(n4);
   const f6 = await goi('chu', 'POST', `/kho/phieu/${pn1id}/huy`, { ly_do: 'Nhập nhầm nhà cung cấp' });
   k('F6 huỷ phiếu nhận mà lô đã bị trừ → tồn = Σ dòng còn hiệu lực (Gừng −0.6), không lỗi', f6.status === 200 && gan(await ton(n4), f6t - 0.6), moTa(f6));

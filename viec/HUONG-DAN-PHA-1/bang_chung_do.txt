@@ -1,0 +1,25 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC 854bb01 (chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/HUONG-DAN-PHA-1/dot_bien.py --cay-goc 854bb01     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC 854bb01 · cong_cu/thu_HUONGDANPHA1.js: thoát 1
+   ✗ A4a bảng kho_san_pham có cột cach_pha (TEXT)  — ["pos_product_id","kieu","nhom_id","sua_luc","han_ngay","cho_ban_thieu","me_ra","me_ghi"]
+   ✗ A4b sổ nâng cấp ghi bước 064_cach_pha  — undefined
+   ✗ A4c bước 064 chỉ THÊM qua themCot (không ALTER / DROP / DELETE thô)
+   ✗ A4d chạy lại bước 064 không hỏng, không đổi gì
+   ✗ A4f khôi phục tệp MỚI: trang nhận cột cach_pha, dữ liệu về đúng  — cot = ["pos_product_id","kieu","nhom_id","sua_luc"]
+   ✗ A1b GET /kho/san-pham: cach_pha là mảng ĐÚNG thứ tự 3 bước
+   ✗ A1c máy chủ trả giới hạn (20 bước × 200 ký tự) cho màn — một nguồn
+   ✗ A1d món chưa gõ cách pha → mảng rỗng (dữ liệu cũ chạy như hôm nay)
+   … (+33 dòng ✗ khác: A1 lưu / quyền / nhật ký, A2 GET /kho/cach-pha, A2 nút + ba màn, A1 màn sửa món)
+   TỔNG: 55 ca · 15 đạt · 40 hỏng
+   (15 ca xanh trên gốc là ca bảo vệ luồng hợp lệ K5 / phủ định — phải GIỮ xanh sau vá. Trên gốc, nhiều ca màn không chạy được vì tệp chưa có nên số ca ít hơn bản đã vá.)
+
+== CÂY GỐC 854bb01 · cong_cu/thu_KHOTHE1.js: thoát 1   (bài cũ sửa theo luật 6.7: danh sách ô 17 → 18 trường, vẫn so BẰNG)
+   ✗ T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 18 trường (không thiếu, không thừa)
+   TỔNG: 103 đạt · 1 hỏng
+
+== SAU KHI VÁ (HEAD nhánh): thu_HUONGDANPHA1.js 78 ca · 78 đạt · 0 hỏng · thu_KHOTHE1.js 104 đạt · 0 hỏng
+   Đột biến (python3 viec/HUONG-DAN-PHA-1/dot_bien.py): 71 đột biến · BẮT 71 · SỐNG 0 · HỎNG 0 · LẠC 0 (có ĐỐI CHỨNG xanh 78 ca đầu lượt)
+
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 78
+SỐ CA cong_cu/thu_KHOTHE1.js: 104

@@ -89,9 +89,10 @@ async function phanThuan() {
     if (fs.existsSync(path.join(SRC, p))) quet(path.join(SRC, p)); } return tat; })();
   k('A12 không file giao diện nào của đơn App / dải dùng `position: fixed`', caiDat === '', caiDat);
   k('A13 Layout.jsx gắn dải đơn App ở ĐẦU <main> (trước ErrorBoundary), không còn <DonAppNoi />', /<main className="main-content">\s*<DaiDonApp/.test(layout) && !/<DonAppNoi\s*\/>/.test(layout), 'main.content: ' + (/<main[^>]*>[\s\S]{0,120}/.exec(layout) || [''])[0].replace(/\s+/g, ' '));
-  k('A14 giữ nguyên chuông: DonAppNoi.jsx vẫn xuất keuChuong / mayOQuan / datMayOQuan / TIENG_CHUONG / AM_LUONG_MAC_DINH và hỏi /kh/don-app, cờ "Máy ở quán"',
-    ['keuChuong', 'mayOQuan', 'datMayOQuan', 'TIENG_CHUONG', 'AM_LUONG_MAC_DINH'].every((x) => new RegExp('export (const|function) ' + x).test(noi)) && /\/kh\/don-app/.test(noi) && /don_app_chuong_bat/.test(noi) && /KHOA_DA_THAY|don_app_da_thay/.test(noi));
-  k('A15 DonApp.jsx + CaiDatChuong.jsx vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/components\/DonAppNoi'/.test(SX('pages', 'DonApp.jsx')) && /from '\.\/DonAppNoi'/.test(SX('components', 'CaiDatChuong.jsx')));
+  // AM-THANH-1 (phiếu chủ quán 02.12): danh sách tiếng + khoá chuông do máy chủ trả → DonAppNoi hết TIENG_CHUONG / đọc /settings, thêm keuViec — LUAT §6.8: bài sửa thường (đỏ trên gốc: chưa có keuViec)
+  k('A14 giữ nguyên chuông: DonAppNoi.jsx vẫn xuất keuChuong / mayOQuan / datMayOQuan / AM_LUONG_MAC_DINH, thêm keuViec; hỏi /kh/don-app, cờ "Máy ở quán", kêu qua keuViec(\'don_app\')',
+    ['keuChuong', 'mayOQuan', 'datMayOQuan', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => new RegExp('export (const|function|async function) ' + x).test(noi)) && /\/kh\/don-app/.test(noi) && /keuViec\('don_app'\)/.test(noi) && /KHOA_DA_THAY|don_app_da_thay/.test(noi));
+  k('A15 DonApp.jsx + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/components\/DonAppNoi'/.test(SX('pages', 'DonApp.jsx')) && /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'CaiDat', 'AmThanh.jsx')));
   k('A16 dải có nút "Xem" mở /don-app, và trong luồng trang (không z-index nổi)', /Xem/.test(noi) && /['"]\/don-app['"]/.test(noi) && !/zIndex\s*:\s*9\d\d/.test(noi));
 
   // ═══ B · menu ══════════════════════════════════════════════════════════
@@ -105,8 +106,8 @@ async function phanThuan() {
     bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Khách hàng', 'Kho', 'Quản lý']));
   thu('B2 "Đơn App" đường dẫn /don-app, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5)', () =>
     menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn App')?.to === '/don-app' && ten(menu(quyen()).mayTinh).includes('Đơn App'));
-  thu('B3 thanh dưới điện thoại KHÔNG đổi (Bán hàng · Hôm nay · Đơn · Khách · Thêm); "Đơn App" vào bảng Thêm nhờ danh sách máy tính', () =>
-    bang(ten(menu(tatCa).dienThoai), ['Bán hàng', 'Hôm nay', 'Đơn', 'Khách', 'Thêm']));
+  thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); "Đơn App" vào bảng Thêm (danh sách THEM_DIEN_THOAI)', () =>
+    bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']) && ten(menu(tatCa).them).includes('Đơn App'));
   thu('B4 số đỏ: soDo("/don-app", {donApp: 3}) = 3; 0 hoặc thiếu → 0 (không hiện); mục khác luôn 0', () =>
     f(M, 'soDo')('/don-app', { donApp: 3 }) === 3 && f(M, 'soDo')('/don-app', { donApp: 0 }) === 0 && f(M, 'soDo')('/don-app', {}) === 0 && f(M, 'soDo')('/orders', { donApp: 3 }) === 0 && f(M, 'soDo')('/don-app', { donApp: 1 }) === 1);
   k('B5 Layout.jsx vẽ số đỏ từ soDo (nav + bảng Thêm)', /soDo\(/.test(layout) && /nav-badge/.test(layout));
@@ -117,14 +118,18 @@ async function phanThuan() {
   // GIAO-DIEN-2 (chủ quán duyệt 17.11): lưới đổi thành 6 nhóm; ô "Khách và tiền" tách — Khách ở nhóm Khách & thẻ, Hoàn tiền + Báo cáo / đối soát ở Tiền & báo cáo. Quyền từng lối giữ như cũ.
   const tuNut = (q) => luoi(q).flatMap((g) => g.nut).map((n) => n.to);
   // GON-MENU-1 (chủ quán duyệt 30.11): nút "Danh sách khách" bỏ khỏi lưới (đã có ở menu chính "Khách hàng") — D1–D5 đổi theo; Khách hàng vẫn vào được bằng menu chính + ô tìm.
-  thu('D1 đủ quyền: có lối Hoàn tiền (/refunds) · Báo cáo + Đối soát (/reports, /reports?tab=doisoat); /customers KHÔNG còn trong lưới', () => ['/refunds', '/reports', '/reports?tab=doisoat'].every((x) => tuNut(tatCa).includes(x)) && !tuNut(tatCa).includes('/customers'));
-  thu('D2 không quyền gì: Hoàn tiền + Báo cáo bị ẩn; Khách hàng (K5 — không đòi quyền) vẫn vào được bằng menu chính + ô tìm', () => !tuNut(quyen()).includes('/refunds') && !tuNut(quyen()).some((x) => x.startsWith('/reports'))
-    && M.dungMenu(quyen()).mayTinh.some((m) => m.to === '/customers') && M.timMuc('danh sách khách', quyen()).flatMap((g) => g.nut).some((n) => n.to === '/customers'));
-  thu('D3 chỉ approve_refund: /refunds (không /reports)', () => { const t = tuNut(quyen('approve_refund')); return t.includes('/refunds') && !t.some((x) => x.startsWith('/reports')); });
-  thu('D4 chỉ view_reports: /reports (không /refunds)', () => { const t = tuNut(quyen('view_reports')); return t.includes('/reports') && !t.includes('/refunds'); });
-  thu('D5 mọi đích còn trong lưới có lối: /discount-codes, /invoice-settings, /reports, /settings (qua ?the=); đủ 4 nhóm theo bộ quyền của bài (GON-MENU-1; /kho và /customers ở menu chính)', () => {
+  // GON-MENU-2 (chủ quán 01.12): khối "Tiền & báo cáo" bỏ khỏi lưới Quản lý — Báo cáo + Đối soát chỉ mở từ "Hôm nay" (/hom-nay), Hoàn tiền chỉ mở từ màn Đơn hàng (loiThem); D1–D5 đổi theo.
+  const loiHoan = (q) => (M.loiThem ? M.loiThem('orders', q) : []).map((l) => l.to);
+  const homNay = (q) => M.dungMenu(q).mayTinh.some((m) => m.to === '/hom-nay') && M.dungMenu(q).dienThoai.some((m) => m.to === '/hom-nay');
+  thu('D1 đủ quyền: lưới KHÔNG còn Hoàn tiền / Báo cáo / Đối soát / /customers; Hoàn tiền mở từ màn Đơn hàng (loiThem), Báo cáo + Đối soát từ "Hôm nay" (/hom-nay)', () => !tuNut(tatCa).some((x) => /^\/(refunds|reports|customers)/.test(x))
+    && loiHoan(tatCa).includes('/refunds') && homNay(tatCa));
+  thu('D2 không quyền gì: Hoàn tiền + Báo cáo bị ẩn ở mọi nơi; Khách hàng (K5 — không đòi quyền) vẫn vào được bằng menu chính; ô tìm không còn lối sang Khách hàng', () => loiHoan(quyen()).length === 0 && !homNay(quyen())
+    && M.dungMenu(quyen()).mayTinh.some((m) => m.to === '/customers') && M.timMuc('danh sách khách', quyen()).length === 0);
+  thu('D3 chỉ approve_refund: lưới trống; /refunds ở màn Đơn hàng (loiThem), không /hom-nay', () => luoi(quyen('approve_refund')).length === 0 && loiHoan(quyen('approve_refund')).includes('/refunds') && !homNay(quyen('approve_refund')));
+  thu('D4 chỉ view_reports: lưới trống; "Hôm nay" có (Báo cáo / Đối soát), không lối Hoàn tiền', () => luoi(quyen('view_reports')).length === 0 && homNay(quyen('view_reports')) && loiHoan(quyen('view_reports')).length === 0);
+  thu('D5 mọi đích còn trong lưới có lối: /discount-codes, /invoice-settings, /settings (qua ?the=); đủ 3 nhóm theo bộ quyền của bài (GON-MENU-2; /kho, /customers, /hom-nay ở menu chính)', () => {
     const t = tuNut(tatCa);
-    return ['/discount-codes', '/invoice-settings', '/reports'].every((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 4;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
+    return ['/discount-codes', '/invoice-settings'].every((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 3;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
   });
 
   // ═══ C · Số dư gộp vào Khách hàng ═══════════════════════════════════════

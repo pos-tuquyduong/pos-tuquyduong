@@ -7,7 +7,7 @@ const express = require('express');
 const { query, queryOne, beginTransaction, laLoiBan, traLoiKho } = require('../database');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow, normalizePhone } = require('../utils/helpers');
-const { thuongKhiTru, thuongKhiHoan } = require('../utils/viKhach');   // NAP-1: chia hai ngăn tiền nạp / thưởng nạp
+const { thuongKhiTru, thuongKhiHoan, phanKhiHoan, quaConHan, quaKhiTru } = require('../utils/viKhach');   // NAP-1: chia ngăn nạp / thưởng; VI-QUA-1: ngăn quà
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 
 const router = express.Router();
@@ -42,12 +42,13 @@ router.get('/:phone', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'SĐT không hợp lệ' });
     }
 
+    await chotQuaHetHanVi(phone);   // VI-QUA-1 (B1): quà hết hạn tự bớt khi đọc — ghi dòng sổ trước khi trả số
     let wallet = await queryOne('SELECT * FROM pos_wallets WHERE phone = ?', [phone]);
     if (!wallet) {
       wallet = { phone, balance: 0, total_topup: 0, total_spent: 0 };
     }
     const dang_giu = await dangGiu({ queryOne }, phone);   // P3: quầy / App hiện số KHẢ DỤNG
-    res.json({ ...wallet, dang_giu, kha_dung: Number(wallet.balance || 0) - dang_giu });
+    res.json({ ...wallet, dang_giu, kha_dung: await khaDungVi({ queryOne }, phone) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -67,6 +68,36 @@ async function dangGiu(q, phone, boQua = 0) {
 }
 
 /**
+ * VI-QUA-1 — số dùng được của ví = số dư − phần quà KHÔNG dùng được (hết hạn tại `luc`, hoặc `khongQua`: khoản không được trả bằng quà — đơn gói /
+ * thẻ / nạp, điều chỉnh âm) − phần đang giữ cho phiên (dangGiu, trừ phiên `boQua`). Dùng ở GET /:phone, App (soDuVi; VI-QUA-2: báo giá quaDungDuoc), kiểm đủ của
+ * orders.js, giữ ví của giuCho.js. Màn quầy (docKhach.js) chỉ bớt quà hết hạn bằng mẩu SQL sqlQuaHetHan — không trừ phần đang giữ, không khoá quà
+ * theo loại đơn (BanHang/tinh.js — ghi Phát hiện). ghiVi tự kiểm `khongAm` trên số đọc trong giao dịch (sau − giữ − quà bị khoá). `q` = database hoặc tx.
+ */
+async function khaDungVi(q, phone, { luc = getNow(), boQua = 0, khongQua = false } = {}) {
+  const w = await q.queryOne('SELECT balance, qua, qua_het_han FROM pos_wallets WHERE phone = ?', [phone]);
+  const quaKhong = khongQua || !quaConHan(w, luc) ? Number(w?.qua || 0) : 0;
+  return Number(w?.balance || 0) - quaKhong - (await dangGiu(q, phone, boQua));
+}
+
+/**
+ * VI-QUA-1 (B1) — quà hết hạn tại `luc` → MỘT khoản ghiVi loại 'qua_het_han' (−phần quà, toàn bộ thuộc ngăn quà, ghi chú "Quà chào mừng hết hạn").
+ * Trong giao dịch `tx` (khoá ghi độc quyền: đọc + bớt cùng giao dịch → không bớt hai lần); ghi QUA ghiVi như mọi khoản (E12: một chỗ ghi ví).
+ * Không cron: ghiVi gọi ở đầu (và cuối, nếu vừa trả quà vào ví), đường đọc gọi qua chotQuaHetHanVi. Chỉ THÊM dòng.
+ */
+async function chotQuaHetHan(tx, phone, luc) {
+  const w = await tx.queryOne('SELECT qua, qua_het_han FROM pos_wallets WHERE phone = ?', [phone]);
+  const qua = Number(w?.qua || 0);
+  if (!(qua > 0) || quaConHan(w, luc)) return;
+  await ghiVi(tx, { phone, loai: 'qua_het_han', soTien: -qua, qua: -qua, thuong: 0, cachTra: 'qua', ghiChu: 'Quà chào mừng hết hạn', nguoi: 'he_thong', luc });
+}
+
+/** Đường ĐỌC (GET ví, App): chỉ mở giao dịch ghi khi ví thật sự có quà đã hết hạn. */
+async function chotQuaHetHanVi(phone, luc = getNow()) {
+  const w = await queryOne('SELECT qua, qua_het_han FROM pos_wallets WHERE phone = ?', [phone]);
+  if (Number(w?.qua || 0) > 0 && !quaConHan(w, luc)) await trongGiaoDich((tx) => chotQuaHetHan(tx, phone, luc));
+}
+
+/**
  * P26b — CHỖ DUY NHẤT ghi pos_wallets (bộ kiểm E12 canh), trừ đối soát. Gọi BÊN TRONG giao dịch ghi (beginTransaction
  * là khoá ghi độc quyền): số dư trước/sau đọc trong giao dịch, cộng TƯƠNG ĐỐI, ví chưa có thì tạo, ghi dòng sổ cùng lúc.
  * Trước đây mỗi route đọc số dư NGOÀI giao dịch rồi `SET balance = ?` → hai người bấm gần nhau thì mất một khoản.
@@ -75,30 +106,43 @@ async function dangGiu(q, phone, boQua = 0) {
  * NAP-1: `thuong` = phần thưởng nạp của khoản này (chỉ đường bán gói nạp truyền). Không truyền → tự chia: trừ → theo tỷ lệ đang có;
  * cộng lại theo đơn (refund / compensation có orderId) → theo phần đã trừ của đơn; còn lại (nạp tay, điều chỉnh cộng) → 0 = tiền nạp.
  * Ngăn thưởng cộng TƯƠNG ĐỐI cùng câu với số dư, dòng sổ ghi phần thưởng — mọi chỗ gọi (cả packages.js, damages.js) đúng ngăn qua đây.
+ * VI-QUA-1: ngăn quà chia ở ĐÂY. Đầu hàm chốt quà hết hạn (chotQuaHetHan — khoản 'qua_het_han' cũng đi qua hàm này) → quà còn lại trong ví là quà dùng được. Trả đơn ('purchase') trừ quà
+ * TRƯỚC rồi phần còn lại theo luật nạp / thưởng; `khongQua` (đơn gói / thẻ / nạp — donKhongDungQua) và mọi khoản trừ KHÁC (điều chỉnh âm) không đụng
+ * quà, `khongAm` tính trên số không quà (quà không rút / đổi ra tiền — B6). Cộng lại theo đơn → phần quà theo tỷ lệ (phanKhiHoan), quà về ví đã hết hạn
+ * thì chốt hết hạn ngay (B4 "hết hạn thì thôi"). `qua` / `quaHetHan`: chỉ đường phát quà (quaChaoMung.js) truyền. Trả thêm `qua` = phần quà (có dấu).
  */
 async function ghiVi(tx, { phone, ten = null, loai, soTien, orderId = null, cachTra = 'cash', ghiChu = null, nguoi, luc = getNow(),
-  cot = null, soCot = 0, khongAm = false, thuong = null }) {
+  cot = null, soCot = 0, khongAm = false, thuong = null, khongQua = false, qua = null, quaHetHan = null }) {
+  if (loai !== 'qua_het_han') await chotQuaHetHan(tx, phone, luc);   // chính khoản hết hạn thì không chốt lại (gọi từ chotQuaHetHan)
   const w = await tx.queryOne('SELECT balance FROM pos_wallets WHERE phone = ?', [phone]);
+  const ngan = w ? await tx.queryOne('SELECT thuong, qua FROM pos_wallets WHERE phone = ?', [phone]) : null;
   const truoc = Number(w?.balance || 0);   // P26d (17): NULL đọc như 0 ở đây, và ghi về 0 ngay dưới — MỘT chỗ
   const sau = truoc + soTien;
+  const quaVi = Number(ngan?.qua || 0);
+  const khoaQua = soTien < 0 && (loai !== 'purchase' || khongQua) ? quaVi : 0;   // khoản trừ này không được lấy vào quà
   const giu = khongAm ? await dangGiu(tx, phone) : 0;   // P3: không tiêu vào phần đang giữ; lời báo đọc số KHẢ DỤNG
-  if (khongAm && sau - giu < 0) return { truoc, sau, thieu: true, khaDung: truoc - giu };
+  if (khongAm && sau - giu - khoaQua < 0) return { truoc, sau, thieu: true, khaDung: truoc - giu - khoaQua };
+  const hoanTheoDon = soTien > 0 && orderId && (loai === 'refund' || loai === 'compensation');
+  const phanQua = qua != null ? qua : soTien < 0 ? -(khoaQua ? 0 : quaKhiTru(quaVi, -soTien))
+    : hoanTheoDon ? await phanKhiHoan(tx, phone, orderId, soTien, 'qua') : 0;
   const phanThuong = thuong != null ? thuong
-    : soTien < 0 ? -thuongKhiTru(truoc, Number((await tx.queryOne('SELECT thuong FROM pos_wallets WHERE phone = ?', [phone]))?.thuong || 0), -soTien)
-      : orderId && (loai === 'refund' || loai === 'compensation') ? await thuongKhiHoan(tx, phone, orderId, soTien) : 0;
+    : soTien < 0 ? -thuongKhiTru(truoc - quaVi, Number(ngan?.thuong || 0), -soTien + phanQua)
+      : hoanTheoDon ? Math.min(await thuongKhiHoan(tx, phone, orderId, soTien), soTien - phanQua) : 0;
   if (w && w.balance == null) await tx.run('UPDATE pos_wallets SET balance = 0 WHERE phone = ? AND balance IS NULL', [phone]);
   const nap = cot === 'total_topup' ? soCot : 0, tieu = cot === 'total_spent' ? soCot : 0;
-  const u = await tx.run(`UPDATE pos_wallets SET balance = balance + ?, thuong = thuong + ?, total_topup = COALESCE(total_topup, 0) + ?,
-    total_spent = COALESCE(total_spent, 0) + ?, updated_at = ? WHERE phone = ?`, [soTien, phanThuong, nap, tieu, luc, phone]);
+  const u = await tx.run(`UPDATE pos_wallets SET balance = balance + ?, thuong = thuong + ?, qua = qua + ?, qua_het_han = COALESCE(?, qua_het_han),
+    total_topup = COALESCE(total_topup, 0) + ?, total_spent = COALESCE(total_spent, 0) + ?, updated_at = ? WHERE phone = ?`,
+  [soTien, phanThuong, phanQua, quaHetHan, nap, tieu, luc, phone]);
   if (!u.changes) {
     // P26d (18), chủ quán chốt Q2: ví TẠO LẠI lúc hoàn chưa ghi khoản chi nào → tổng chi 0, không âm. Ví đang có: cộng như cũ.
-    await tx.run(`INSERT INTO pos_wallets (phone, balance, thuong, total_topup, total_spent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [phone, soTien, phanThuong, nap, Math.max(0, tieu), luc, luc]);
+    await tx.run(`INSERT INTO pos_wallets (phone, balance, thuong, qua, qua_het_han, total_topup, total_spent, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, [phone, soTien, phanThuong, phanQua, quaHetHan, nap, Math.max(0, tieu), luc, luc]);
   }
-  const r = await tx.run(`INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, thuong, balance_before, balance_after,
-      order_id, payment_method, notes, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  [phone, ten, loai, soTien, phanThuong, truoc, sau, orderId, cachTra, ghiChu, nguoi, luc]);
-  return { truoc, sau, id: r.lastInsertRowid };
+  const r = await tx.run(`INSERT INTO pos_balance_transactions (customer_phone, customer_name, type, amount, thuong, qua, balance_before, balance_after,
+      order_id, payment_method, notes, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  [phone, ten, loai, soTien, phanThuong, phanQua, truoc, sau, orderId, cachTra, ghiChu, nguoi, luc]);
+  if (phanQua > 0 && qua == null) await chotQuaHetHan(tx, phone, luc);   // B4: quà trả về ví đã hết hạn → bớt ngay, sổ đủ dấu vết
+  return { truoc, sau, id: r.lastInsertRowid, qua: phanQua };
 }
 
 /**
@@ -249,8 +293,12 @@ router.get('/:phone/transactions', authenticate, async (req, res) => {
  * trong ví: cộng vào là ví được cộng khống. Loại MỚI mặc định KHÔNG tính —
  * muốn tính phải thêm vào đây, có chủ quán duyệt.
  */
+<<<<<<< HEAD
 // XOA-TK-1 (chủ quán Q1 01.12): 'xoa_tai_khoan' = khách tự xoá tài khoản — số dư bỏ (−số dư), ví về 0 (utils/xoaTaiKhoan.js).
 const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'xoa_tai_khoan'];
+=======
+const LOAI_TINH_VAO_VI = ['topup', 'purchase', 'refund', 'adjust', 'compensation', 'qua_chao_mung', 'qua_het_han', 'gift_card'];   // VI-QUA-1 (B1): hai loại quà · QUA-TANG-1: nhập gift card
+>>>>>>> origin/main
 const DK_LOAI_VI = `type IN (${LOAI_TINH_VAO_VI.map(() => '?').join(', ')})`;
 
 /**
@@ -262,23 +310,24 @@ async function reconcileWallet(phone) {
   // (số dư := tổng sổ) — chỗ duy nhất ngoài ghiVi được ghi pos_wallets (bộ kiểm E12).
   return trongGiaoDich(async (tx) => {
     const row = await tx.queryOne(
-      `SELECT COALESCE(SUM(amount), 0) AS ledger_sum, COALESCE(SUM(thuong), 0) AS thuong_sum FROM pos_balance_transactions
+      `SELECT COALESCE(SUM(amount), 0) AS ledger_sum, COALESCE(SUM(thuong), 0) AS thuong_sum, COALESCE(SUM(qua), 0) AS qua_sum FROM pos_balance_transactions
         WHERE customer_phone = ? AND ${DK_LOAI_VI}`,
       [phone, ...LOAI_TINH_VAO_VI]
     );
     const ledgerSum = row?.ledger_sum || 0;
     const thuongSum = Number(row?.thuong_sum || 0);   // NAP-1: ngăn thưởng := tổng phần thưởng của cùng các dòng
-    const wallet = await tx.queryOne('SELECT balance, thuong FROM pos_wallets WHERE phone = ?', [phone]);
+    const quaSum = Number(row?.qua_sum || 0);   // VI-QUA-1: ngăn quà := tổng phần quà của cùng các dòng (hạn giữ nguyên)
+    const wallet = await tx.queryOne('SELECT balance, thuong, qua FROM pos_wallets WHERE phone = ?', [phone]);
     const before = wallet ? wallet.balance : null;
     if (wallet) {
-      await tx.run(`UPDATE pos_wallets SET balance = ?, thuong = ?, updated_at = ? WHERE phone = ?`,
-        [ledgerSum, thuongSum, getNow(), phone]);
+      await tx.run(`UPDATE pos_wallets SET balance = ?, thuong = ?, qua = ?, updated_at = ? WHERE phone = ?`,
+        [ledgerSum, thuongSum, quaSum, getNow(), phone]);
     } else {
-      await tx.run(`INSERT INTO pos_wallets (phone, balance, thuong, total_topup, total_spent, created_at, updated_at) VALUES (?, ?, ?, 0, 0, ?, ?)`,
-        [phone, ledgerSum, thuongSum, getNow(), getNow()]);
+      await tx.run(`INSERT INTO pos_wallets (phone, balance, thuong, qua, total_topup, total_spent, created_at, updated_at) VALUES (?, ?, ?, ?, 0, 0, ?, ?)`,
+        [phone, ledgerSum, thuongSum, quaSum, getNow(), getNow()]);
     }
     return { phone, balance_before: before, balance_after: ledgerSum, ledger_sum: ledgerSum, thuong_before: wallet ? Number(wallet.thuong || 0) : null,
-      thuong_after: thuongSum };
+      thuong_after: thuongSum, qua_before: wallet ? Number(wallet.qua || 0) : null, qua_after: quaSum };
   });
 }
 
@@ -320,7 +369,7 @@ router.post('/reconcile-all', authenticate, checkPermission('adjust_balance'), a
         break;
       }
     }
-    const fixed = results.filter(r => r.balance_before !== r.balance_after || r.thuong_before !== r.thuong_after).length;
+    const fixed = results.filter(r => r.balance_before !== r.balance_after || r.thuong_before !== r.thuong_after || r.qua_before !== r.qua_after).length;
     if (dungO) {   // P26d (15), chủ quán chốt Q4: mỗi ví một giao dịch — ví trước đã ghi, báo đúng sự thật, không 409
       return res.status(500).json({ success: false, code: 'DOI_SOAT_DO_DANG', checked: results.length, fixed, results, dung_o: dungO,
         error: `Đã đối soát ${results.length}/${phones.length} ví, dừng ở ví ${dungO} — bấm lại để làm tiếp (đối soát chạy lại vô hại)` });
@@ -337,4 +386,6 @@ module.exports.loiGhi = loiGhi;
 module.exports.trongGiaoDich = trongGiaoDich;
 module.exports.ghiHoan = ghiHoan;
 module.exports.dangGiu = dangGiu;
+module.exports.khaDungVi = khaDungVi;
+module.exports.chotQuaHetHanVi = chotQuaHetHanVi;
 module.exports.LOAI_TINH_VAO_VI = LOAI_TINH_VAO_VI;   // NAP-1: sổ sách "quán đang giữ hộ" (doiSoat.js soSach) cộng đúng danh sách này

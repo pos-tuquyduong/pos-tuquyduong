@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bố trí POS điện thoại</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Serif:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bản thử cho chủ quán — lời thường, ít chữ, mỗi câu hỏi nằm ngay dưới hình.
+   IDEA: hai chiếc điện thoại đặt cạnh nhau như tờ bill giấy so với hộp sơn mài.
+   PICTURE: điện thoại "Đề xuất" bấm được (thanh dưới, nút Thêm mở menu phải); chọn đáp án là điện thoại đổi theo.
+   COLOUR and TYPE: đỏ sơn mài #9b1c1c, vàng #c9a24a, kem #f7efe2 — bộ màu POS hiện tại; Be Vietnam Pro, tên quán Noto Serif.
+   LAYOUT: một cột; mỗi khối = điện thoại + câu hỏi ngay dưới; máy tính thì hai điện thoại cạnh nhau. */
+:root{color-scheme:light dark;--bg:light-dark(#f4ece0,#1d1512);--ink:light-dark(#2a1d17,#f3e9dc);--mo:light-dark(#7a6a5f,#bfae9f);--the:light-dark(#fffaf2,#2a201b);--vien:light-dark(#e6d7c2,#4a3a31);--do:#9b1c1c;--do2:#7a1414;--vang:#c9a24a;--kem:#f7efe2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 6px}
+.mo{color:var(--mo)}
+.hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px;align-items:start;margin-top:20px}
+.cot>h2{text-align:center}
+/* ── điện thoại ── */
+.dt{width:min(100%,360px);height:720px;margin:10px auto 0;border-radius:40px;border:10px solid #1b1310;background:var(--kem);position:relative;overflow:hidden;color:#2a1d17;box-shadow:0 18px 40px -18px #0008}
+.gio{display:flex;justify-content:space-between;padding:10px 22px 4px;font-weight:700;font-size:14px}
+.cuon{position:absolute;top:34px;bottom:66px;left:0;right:0;overflow-y:auto;padding:0 10px 70px}
+.dau{display:flex;align-items:center;gap:8px;padding:6px 2px}
+.ten{font:700 16px "Noto Serif",serif;color:var(--do);white-space:nowrap}
+.dau .gian{flex:1}
+.nb{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid #e3d3bc;background:#fffaf2;border-radius:12px;width:58px;height:46px;justify-content:center;font-size:10px;white-space:nowrap;flex:none;color:#5a4636;position:relative;cursor:pointer}
+.nb svg{width:18px;height:18px}
+.so{position:absolute;top:-6px;right:-6px;background:var(--do);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-weight:700}
+.tim{display:flex;gap:8px;margin:6px 0 10px}
+.tim .o{flex:1;border:1.5px solid #e3d3bc;background:#fff;border-radius:12px;padding:10px 12px;color:#8a7868;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tim .q{border:1.5px solid #e3d3bc;background:#fff;border-radius:12px;width:46px;display:grid;place-items:center}
+.chip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chip span{flex:none;border:1.5px solid #e3d3bc;background:#fffaf2;border-radius:22px;padding:7px 14px;font-size:14px;font-weight:600}
+.chip .c{background:var(--do);color:#fff;border-color:var(--do)}
+.luoi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.mon{background:#fffaf2;border:1px solid #eadcc6;border-radius:16px;overflow:hidden}
+.mon .a{height:82px;background:#f1e2c4;display:grid;place-items:center;position:relative}
+.mon .a i{position:absolute;top:6px;left:6px;font:600 11px/1 "Be Vietnam Pro",system-ui,sans-serif;background:#fff;border-radius:10px;padding:4px 7px;color:#7a4a1a}
+.mon b{display:block;font-size:14px;padding:6px 10px 0}.mon em{display:block;font:700 13px/1.6 "Be Vietnam Pro",system-ui,sans-serif;color:var(--do);padding:0 10px 8px;font-style:normal}
+.mon.het{opacity:.5}.mon.het .a{background:#e9e2d8}
+.gio-hang{position:absolute;left:10px;right:10px;bottom:74px;background:var(--do2);color:#fff;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;font-weight:600;font-size:14px;box-shadow:0 8px 18px -8px #000a}
+/* thanh dưới */
+.duoi{position:absolute;left:0;right:0;bottom:0;height:66px;background:#fffaf2;border-top:1px solid #e6d7c2;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding-bottom:8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#6b5a4d;cursor:pointer;border:0;background:none;font-family:inherit}
+.tab svg{width:22px;height:22px}
+.tab.chon{color:var(--do);font-weight:700}
+.giua{position:relative}
+.giua .tron{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c23030,var(--do2));border:3px solid var(--vang);display:grid;place-items:center;color:#fff;margin-top:-26px;box-shadow:0 6px 14px -4px #7a1414aa}
+.giua .tron svg{width:26px;height:26px}
+.phang .giua .tron{width:auto;height:auto;margin:0;background:none;border:0;box-shadow:none;color:inherit}
+.phang .giua .tron svg{width:22px;height:22px}
+/* menu phải */
+.man{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .2s}
+.ngan{position:absolute;top:0;bottom:0;right:0;width:78%;background:linear-gradient(160deg,#b02424,#7a1414);color:#fbeedd;transform:translateX(100%);transition:transform .25s;padding:44px 16px 16px;display:flex;flex-direction:column}
+.mo-ngan .man{opacity:1;pointer-events:auto}.mo-ngan .ngan{transform:none}
+.ngan .x{position:absolute;top:40px;right:14px;font-size:26px;cursor:pointer;background:none;border:0;color:#fbeedd}
+.ngan .t{font:700 20px "Noto Serif",serif;text-align:center;color:#fff3d8}
+.ngan .k{font:italic 500 13px "Noto Serif",serif;text-align:center;color:var(--vang);border-bottom:1px solid #c9a24a66;padding-bottom:10px;margin-bottom:8px}
+.ngan a{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;font-size:16px;color:inherit;text-decoration:none}
+.ngan a svg{width:20px;height:20px;flex:none}
+.ngan a .so{position:static;margin-left:auto;background:var(--vang);color:#4a1010;font-size:12px;padding:1px 7px}
+.ngan .nhom{font-size:11px;color:#f0cf8a;margin:8px 10px 2px}
+.ngan .cuoi{margin-top:auto;border-top:1px solid #c9a24a66;padding-top:10px;font-size:14px}
+.ngan .cuoi b{font-size:16px}
+.ngan .dx{margin-top:8px;border:1px solid #f0cf8a99;border-radius:10px;text-align:center;padding:8px}
+/* hiện tại */
+.cu .hang3{display:flex;gap:6px;justify-content:flex-end;overflow:hidden;margin:4px -10px 6px 30px}
+.cu .hang3 span{flex:none;border:1px solid #e3d3bc;background:#fffaf2;border-radius:10px;padding:8px 10px;font-size:13px}
+.ghi{position:absolute;background:#fff3c4;color:#6b4b00;border:1.5px solid #d9a800;border-radius:10px;font-size:12px;padding:4px 8px;font-weight:600;box-shadow:0 4px 10px -4px #0005;max-width:170px;line-height:1.3}
+/* câu hỏi */
+.hoi{background:var(--the);border:1px solid var(--vien);border-radius:16px;padding:14px 16px;margin-top:14px}
+.hoi p{margin:0 0 8px;font-weight:600}
+.lc{display:flex;flex-direction:column;gap:8px}
+.lc button{text-align:left;font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1.5px solid var(--vien);border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer}
+.lc button.chon{border-color:var(--do);background:light-dark(#fbe9e4,#3a1d1a)}
+.lc button small{display:block;color:var(--mo);font-size:13px}
+.tom{position:sticky;bottom:0;background:var(--do);color:#fff;padding:12px max(5vw,16px);font-weight:600;text-align:center}
+.tom code{background:#fff2;border-radius:6px;padding:1px 6px}
+ul.nho{margin:6px 0 0;padding-left:20px}
+@media(prefers-reduced-motion:reduce){.ngan,.man{transition:none}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Bố trí lại POS trên điện thoại</h1>
+  <p class="mo">Bên trái: màn hiện tại (từ ảnh bạn chụp 14:27). Bên phải: đề xuất của mình. Điện thoại bên phải <b>bấm được</b>: bấm <b>Thêm</b> để mở menu bên phải. Mỗi câu hỏi nằm ngay dưới hình. Bạn bấm chọn đáp án thì điện thoại đổi theo.</p>
+
+  <div class="hai">
+    <div class="cot">
+      <h2>Hiện tại</h2>
+      <div class="dt cu" id="cu"></div>
+      <div class="hoi"><p>Mình thấy 4 chỗ chưa gọn:</p>
+        <ul class="nho">
+          <li>Ba nút trên cùng to, lệch phải, nút “Màn bán hàng” bị cắt.</li>
+          <li>Ô tìm khách bị cắt chữ (“… trống =”).</li>
+          <li>“Bán hàng” nằm sát mép trái, trong khi đây là việc làm nhiều nhất.</li>
+          <li>Menu “Thêm” lặp lại 4 mục đã có ở thanh dưới (Bán hàng, Hôm nay, Đơn, Khách).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="cot">
+      <h2>Đề xuất</h2>
+      <div class="dt" id="moi"></div>
+
+      <div class="hoi"><p>Câu 1 · Thanh dưới cùng: “Bán hàng” ở giữa</p>
+        <div class="lc" data-q="q1">
+          <button data-v="a">A · Nút tròn đỏ viền vàng, nổi lên ở giữa <small>Đề xuất: dễ thấy nhất, bấm trúng bằng ngón cái. Thứ tự: Hôm nay · Đơn · <b>Bán hàng</b> · Khách · Thêm</small></button>
+          <button data-v="b">B · Ở giữa nhưng phẳng như các nút khác <small>Cùng thứ tự, nhìn yên hơn</small></button>
+        </div>
+      </div>
+
+      <div class="hoi"><p>Câu 2 · Ba nút trên cùng (Giao hàng · Màn khách · Kiểu màn bán hàng)</p>
+        <div class="lc" data-q="q2">
+          <button data-v="a">A · Thu thành 3 nút nhỏ cùng hàng với tên quán <small>Đề xuất: “Giao hàng” vẫn một chạm, có số đơn đang giao. Không còn bị cắt.</small></button>
+          <button data-v="b">B · Chuyển cả 3 vào menu “Thêm” <small>Trên cùng chỉ còn tên quán và ô tìm khách. Giao hàng phải bấm 2 lần.</small></button>
+        </div>
+      </div>
+
+      <div class="hoi"><p>Câu 3 · Menu “Thêm” (mở từ mép phải)</p>
+        <div class="lc" data-q="q3">
+          <button data-v="a">A · Chỉ hiện mục chưa có ở thanh dưới <small>Đề xuất: Đơn App · Kho · Giao hàng · Màn khách · Quản lý, gọn một màn</small></button>
+          <button data-v="b">B · Giữ đủ mọi mục như hiện nay <small>Có cả Bán hàng, Hôm nay, Đơn, Khách (lặp với thanh dưới)</small></button>
+        </div>
+      </div>
+
+      <div class="hoi"><p>Giữ nguyên (không đổi)</p>
+        <ul class="nho">
+          <li>Màu đỏ / vàng / kem, menu đỏ sơn mài, chữ “Đông Y Dưỡng Thể”.</li>
+          <li>Máy tính và máy tính bảng ngang vẫn có thanh bên trái như cũ. Bố trí này chỉ đổi trên điện thoại.</li>
+          <li>Ô tìm khách ghi ngắn lại: “Tìm khách: SĐT hoặc tên”. Nút quét thẻ chỉ còn biểu tượng máy ảnh.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="tom" id="tom"></div>
+
+<script>
+{
+const I={
+ gio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 2h3l2.7 12.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>',
+ bd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M8 17V9M13 17V5M18 17v-6"/></svg>',
+ don:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+ khach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M22 21v-2a4 4 0 0 0-3-3.9"/></svg>',
+ them:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+ xe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM12 17.5V14l-3-3 4-3 2 3h2"/></svg>',
+ tv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+ cd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5a4636" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+ chuong:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>',
+ kho:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 8.4V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.4a2 2 0 0 1 1.2-1.8l8-3.2a2 2 0 0 1 1.6 0l8 3.2A2 2 0 0 1 22 8.4zM6 18h12M6 14h12"/></svg>',
+ ql:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>'
+};
+const ly=(c)=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M3 4h28l-3 36H6z" fill="#fff8" stroke="#fff" stroke-width="2"/><path d="M5 14h24l-2.3 24H7.3z" fill="${c}"/></svg>`;
+const MON=[["Còn 1","An Mi Lộ","50.000đ","#c98a3c"],["Còn 61","Cà Phê Đen","19.000đ","#5b3a24"],["Hết","Dưỡng Nhan Lộ","30.000đ","#b9a99a"],["Hết","Ngọc Thanh Lộ","35.000đ","#b9a99a"]];
+const luoi=MON.map(([t,n,g,c])=>`<div class="mon${t==='Hết'?' het':''}"><div class="a"><i>${t}</i>${ly(c)}</div><b>${n}</b><em>${g}</em></div>`).join('');
+const chip='<div class="chip"><span class="c">Tất cả</span><span>Nước ép</span><span>Trà</span><span>Nạp tiền</span><span>Thẻ</span><span>Topping</span></div>';
+const gio='<div class="gio"><span>14:27</span><span>●●● 48%</span></div>';
+
+document.getElementById('cu').innerHTML=gio+`<div class="cuon">
+ <div class="hang3"><span>🚲 Giao hàng</span><span>🖥 Màn khách</span><span>⚙ Màn bán hàng</span></div>
+ <div class="tim"><div class="o">Khách quen? Gõ SĐT / tên — trống =</div><div class="q" style="width:auto;padding:0 10px;font-size:13px">📷 Quét thẻ</div></div>
+ ${chip}<div class="luoi">${luoi}</div></div>
+ <div class="ghi" style="top:40px;left:8px">Bị cắt, lệch phải</div>
+ <div class="ghi" style="top:150px;right:8px">Chữ bị cắt</div>
+ <div class="ghi" style="bottom:74px;left:8px">Bán hàng ở mép trái</div>
+ <div class="duoi"><div class="tab chon">${I.gio}Bán hàng</div><div class="tab">${I.bd}Hôm nay</div><div class="tab">${I.don}Đơn</div><div class="tab">${I.khach}Khách</div><div class="tab">${I.them}Thêm</div></div>`;
+
+const C={q1:'a',q2:'a',q3:'a'};
+let tab='ban', moNgan=false;
+const moi=document.getElementById('moi');
+function ve(){
+ const dau = C.q2==='a'
+  ? `<div class="dau"><span class="ten">Tứ Quý Đường</span><span class="gian"></span>
+     <div class="nb">${I.xe}Giao<span class="so">2</span></div><div class="nb">${I.tv}Màn khách</div><div class="nb">${I.cd}Kiểu màn</div></div>`
+  : `<div class="dau"><span class="ten">Tứ Quý Đường</span></div>`;
+ const muc=[];
+ if(C.q3==='b') muc.push(['gio','Bán hàng'],['bd','Hôm nay'],['don','Đơn hàng']);
+ muc.push(['chuong','Đơn App',3]);
+ if(C.q3==='b') muc.push(['khach','Khách hàng']);
+ muc.push(['kho','Kho']);
+ if(C.q2==='b') muc.push(['xe','Giao hàng',2],['tv','Màn khách'],['cd','Kiểu màn bán hàng']);
+ else if(C.q3==='a') muc.push(['xe','Giao hàng',2],['tv','Màn khách']);
+ muc.push(['ql','Quản lý']);
+ const ngan=muc.map(([i,t,s])=>`<a href="#" onclick="return false">${I[i]}${t}${s?`<span class="so">${s}</span>`:''}</a>`).join('');
+ const tb=(k,ic,t)=>`<button class="tab${tab===k?' chon':''}" data-tab="${k}">${I[ic]}${t}</button>`;
+ moi.className='dt'+(moNgan?' mo-ngan':'')+(C.q1==='b'?' phang':'');
+ moi.innerHTML=gio+`<div class="cuon">${dau}
+  <div class="tim"><div class="o">Tìm khách: SĐT hoặc tên</div><div class="q">${I.cam}</div></div>
+  ${chip}<div class="luoi">${luoi}</div></div>
+  <div class="gio-hang"><span>2 món · 69.000đ</span><span>Thu tiền →</span></div>
+  <div class="duoi">${tb('hn','bd','Hôm nay')}${tb('don','don','Đơn')}
+   <button class="tab giua${tab==='ban'?' chon':''}" data-tab="ban"><span class="tron">${I.gio}</span>Bán hàng</button>
+   ${tb('kh','khach','Khách')}<button class="tab" data-tab="them">${I.them}Thêm</button></div>
+  <div class="man" data-dong="1"></div>
+  <div class="ngan"><button class="x" data-dong="1" aria-label="Đóng">×</button>
+   <div class="t">Tứ Quý Đường</div><div class="k">Đông Y Dưỡng Thể</div>${ngan}
+   <div class="cuoi"><b>Linh</b><br>Chủ quán<div class="dx">Đăng xuất</div></div></div>`;
+ document.getElementById('tom').innerHTML=`Bạn trả lời mình trong chat, ví dụ: <code>1${C.q1.toUpperCase()} 2${C.q2.toUpperCase()} 3${C.q3.toUpperCase()}</code> (đang chọn trên trang)`;
+ document.querySelectorAll('.lc').forEach(l=>l.querySelectorAll('button').forEach(b=>b.classList.toggle('chon',C[l.dataset.q]===b.dataset.v)));
+}
+moi.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tab]'), d=e.target.closest('[data-dong]');
+ if(d){moNgan=false;ve();return}
+ if(t){ if(t.dataset.tab==='them'){moNgan=true} else {tab=t.dataset.tab} ve(); }
+});
+document.querySelectorAll('.lc').forEach(l=>l.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;C[l.dataset.q]=b.dataset.v;ve()}));
+ve();
+}
+</script>
+</body>
+</html>

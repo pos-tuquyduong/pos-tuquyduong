@@ -15,12 +15,15 @@ import { useAuth } from '../contexts/AuthContext';
 import CapHang from '../components/CapHang';   // HANG-1: cấp hạng (chủ quán + PIN) + nhật ký hạng
 import MaDangNhapApp from '../components/MaDangNhapApp';
 import XoaMatKhauApp from '../components/XoaMatKhauApp';   // MATKHAU-1: xoá mật khẩu App (chủ quán / quản lý)
+import HoSoKhach from '../components/HoSoKhach';   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (ẩn tới khi chủ quán bật)
 import { chuanSdtQuay } from '../utils/maApp';   // QUAY-UI-1 C: cùng cách chuẩn hoá SĐT với quầy
 import ViKhach from '../components/ViKhach';   // GIAO-DIEN-1 C: khu Ví (thay màn Số dư cũ)
+import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1 · M3: nhập mã gift card + quà đã mua
 import MaAppSoMoi from '../components/MaAppSoMoi';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { Plus, X, RefreshCw, Users } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import DoiQua from '../components/DoiQua';   // DOI-DIEM-1: đổi quà ở quầy (khách nhập PIN) + quà chờ nhận
 
 // Màn rộng (≥ 1024px) vẽ hai cột; hẹp thì danh sách → chi tiết toàn màn.
 function useRong(truyVan) {
@@ -92,11 +95,7 @@ export default function Customers() {
   const [ngaySinh, setNgaySinh] = useState({ gia: '', lyDo: '', sua: false, loi: '', dangLuu: false });
 
   // LOY-2: đổi quà tại quầy (dùng chung API mà app KH sẽ gọi)
-  const [rewards, setRewards] = useState([]);
   const [vouchers, setVouchers] = useState([]);
-  const [redeeming, setRedeeming] = useState(false);
-  const [redeemResult, setRedeemResult] = useState(null);
-  const [showRedeem, setShowRedeem] = useState(false);
 
   // === TIER-1c / HANG-1: hạng thành viên hiện tại (hạng CAO NHẤT còn hạn). Mua thẻ qua màn Bán hàng; chủ quán cấp hạng "chỉ cấp" ở CapHang ===
   const [membershipStatus, setMembershipStatus] = useState(null);
@@ -214,9 +213,6 @@ export default function Customers() {
     setSelectedCustomer(customer);
     setPanel(null);
     setTab('don');
-    setShowRedeem(false);
-    setRedeemResult(null);
-    setRewards([]);
     setVouchers([]);
     setDonGan({ dang: !!customer.phone, ds: [], loi: '' });
     setNgaySinh({ gia: '', lyDo: '', sua: false, loi: '', dangLuu: false });
@@ -230,9 +226,7 @@ export default function Customers() {
     ordersApi.list({ customer_phone: sdt, limit: 10 })
       .then((r) => { if (dangTai.current === sdt) setDonGan({ dang: false, ds: r.orders || [], loi: '' }); })
       .catch((e) => { if (dangTai.current === sdt) setDonGan({ dang: false, ds: [], loi: e.message || 'Không tải được đơn' }); });
-    loyaltyApi('GET', `/api/pos/loyalty/vouchers/${encodeURIComponent(sdt)}`)
-      .then((v) => { if (dangTai.current === sdt && v.success) setVouchers(v.data || []); })
-      .catch(() => {});   // voucher chỉ để xem; lỗi tải thì tab hiện "chưa có" — đổi quà vẫn tải lại khi mở
+    taiVoucher(sdt);
   };
   // Hẹp: mở chi tiết = đẩy ?khach=<SĐT> vào lịch sử để nút Back của trình duyệt về danh sách
   const moKhach = (customer) => {
@@ -266,60 +260,17 @@ export default function Customers() {
     if (kh) chonKhach(kh);
   }, [khachUrl, loading]);
 
-  // ─── LOY-2: đổi quà tại quầy — dùng ĐÚNG 3 API mà app KH sẽ gọi (không viết logic riêng) ───
-  const loyaltyApi = async (method, url, body) => {
-    const token = localStorage.getItem('pos_token');
-    const opts = { method, headers: { 'Authorization': 'Bearer ' + token } };
-    if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-    const res = await fetch(url, opts);
-    return res.json();
-  };
-
-  const openRedeem = async () => {
-    if (!selectedCustomer?.phone) return;
-    setShowRedeem(true);
-    setRedeemResult(null);
-    try {
-      const ph = encodeURIComponent(selectedCustomer.phone);
-      const [r, v, p] = await Promise.all([
-        loyaltyApi('GET', '/api/pos/rewards?active=1'),
-        loyaltyApi('GET', `/api/pos/loyalty/vouchers/${ph}`),
-        loyaltyApi('GET', `/api/pos/loyalty/points/${ph}`),
-      ]);
-      // Báo lỗi THẬT — đừng để màn hình nói "chưa có quà" khi thực ra là lỗi tải.
-      if (!r.success) throw new Error(r.error || 'Không tải được kho quà');
-      setRewards(r.data || []);
-      if (v.success) setVouchers(v.data || []);
-      // Lấy điểm TƯƠI (số ở danh sách có thể cũ nếu khách vừa mua ở quầy khác).
-      if (p.success) setSelectedCustomer(prev => ({ ...prev, points: p.points }));
-    } catch (err) {
-      baoLoiTu('tải kho quà', err);
-      setShowRedeem(false);
-    }
-  };
-
-  const doRedeem = async (reward) => {
-    if (!selectedCustomer?.phone || redeeming) return;
-    if (!window.confirm(`Đổi ${reward.points_cost} điểm lấy "${reward.name}" cho khách ${selectedCustomer.phone}?`)) return;
-    setRedeeming(true);
-    try {
-      const data = await loyaltyApi('POST', '/api/pos/loyalty/redeem', {
-        phone: selectedCustomer.phone,
-        reward_id: reward.id,
-      });
-      if (!data.success) throw new Error(data.error || 'Đổi quà thất bại');
-      setRedeemResult(data.data);
-      // cập nhật điểm hiển thị ngay + tải lại ví
-      setSelectedCustomer(prev => ({ ...prev, points: data.data.points_left }));
-      const v = await loyaltyApi('GET', `/api/pos/loyalty/vouchers/${encodeURIComponent(selectedCustomer.phone)}`);
-      if (v.success) setVouchers(v.data || []);
-      baoXong(`Đã đổi quà "${reward.name}" cho khách ${selectedCustomer.phone}`);
-      await loadCustomers();
-    } catch (err) {
-      baoLoiTu('đổi quà', err);
-    } finally {
-      setRedeeming(false);
-    }
+  // Ví voucher của khách (tab Voucher). Chỉ để xem: lỗi tải thì tab hiện "chưa có". Câu trả về muộn của khách cũ bị bỏ (dangTai).
+  const taiVoucher = (sdt) => api.get(`/loyalty/vouchers/${encodeURIComponent(sdt)}`)
+    .then((v) => { if (dangTai.current === sdt) setVouchers(v.data || []); })
+    .catch(() => {});
+  // DOI-DIEM-1: đổi quà xong → điểm hiển thị + ví voucher + danh sách khách theo số máy chủ trả
+  const sauDoiQua = (diemCon) => {
+    const sdt = selectedCustomer?.phone;
+    if (!sdt) return;
+    if (diemCon !== undefined) setSelectedCustomer((prev) => (prev?.phone === sdt ? { ...prev, points: diemCon } : prev));
+    taiVoucher(sdt);
+    loadCustomers();
   };
 
   // Kiểm tra khách có SĐT không (để cho phép sửa ghi chú / địa chỉ)
@@ -457,6 +408,8 @@ export default function Customers() {
         <div style={o}><div style={nhanO}>Hạng</div><b>{chuHang}</b>{phuHang && <div style={{ fontSize: '0.72rem', color: hang?.status === 'expired' ? '#b91c1c' : '#64748b' }}>{phuHang}</div>}</div>
       </div>
 
+      {kh.phone && <DoiQua key={'qua-' + kh.phone} sdt={kh.phone} onDoi={sauDoiQua} />}   {/* DOI-DIEM-1 B4: quà chờ nhận hiện ngay ở hồ sơ */}
+
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: '0.75rem' }}>
         {kh.phone && nutPanel('nap', 'Nạp tiền')}
         {nutPanel('sua', 'Sửa thông tin')}
@@ -469,6 +422,7 @@ export default function Customers() {
         </div>
       )}
 
+      {panel === 'sua' && kh.id && kh.phone && <HoSoKhach key={'hs-' + kh.phone} sdt={kh.phone} coQuyenSua={hasPermission('manage_users')} />}
       {panel === 'sua' && (
         <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
           {canEditNote(kh) ? (
@@ -526,48 +480,6 @@ export default function Customers() {
 
       {panel === 'them' && (
         <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
-          {kh.phone && (
-            <button className="btn btn-outline" style={{ marginBottom: 8 }} onClick={() => (showRedeem ? setShowRedeem(false) : openRedeem())}>
-              {showRedeem ? 'Đóng đổi quà' : '🎫 Đổi quà'}
-            </button>
-          )}
-            {/* LOY-2: khu đổi quà tại quầy */}
-            {showRedeem && (
-              <div style={{ marginTop: '12px', padding: '10px', background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '8px' }}>
-                {redeemResult && (
-                  <div style={{ padding: '10px', background: '#dcfce7', border: '1px solid #86efac', borderRadius: '6px', marginBottom: '10px' }}>
-                    <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>✅ Mã voucher: {redeemResult.code}</div>
-                    <div style={{ fontSize: '0.85rem', color: '#166534', marginTop: '2px' }}>
-                      {redeemResult.reward_name} · hạn {redeemResult.expires_at} · đã trừ {redeemResult.points_spent} điểm, còn {redeemResult.points_left}
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: '#166534', marginTop: '4px' }}>
-                      Đọc mã này cho khách. Dùng được <b>1 lần</b> rồi hết hiệu lực — khách tặng ai cũng được.
-                    </div>
-                  </div>
-                )}
-
-                <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '6px' }}>Kho quà</div>
-                {rewards.length === 0 ? (
-                  <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>Chưa có quà. Thêm ở Cài đặt → 🎫 Kho quà.</div>
-                ) : rewards.map(r => {
-                  const enough = (selectedCustomer.points || 0) >= r.points_cost;
-                  return (
-                    <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #f3e8ff' }}>
-                      <div style={{ fontSize: '0.85rem' }}>
-                        {r.name}
-                        <span style={{ color: '#7c3aed', fontWeight: 600, marginLeft: '6px' }}>{r.points_cost} điểm</span>
-                      </div>
-                      <button className="btn btn-primary" style={{ padding: '4px 12px', fontSize: '0.78rem' }} disabled={!enough || redeeming}
-                        title={enough ? '' : 'Khách chưa đủ điểm'}
-                        onClick={() => doRedeem(r)}>
-                        {redeeming ? '...' : 'Đổi'}
-                      </button>
-                    </div>
-                  );
-                })}
-
-              </div>
-            )}
           {kh.phone && <MaDangNhapApp key={selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           {kh.phone && hasPermission('xoa_pin_khach') && <XoaMatKhauApp key={'mk-' + selectedCustomer.phone} sdt={selectedCustomer.phone} />}
           <CapHang sdt={kh.phone} coQuyen={hasPermission('cap_hang')} onDoi={() => loadMembershipStatus(kh.phone)} />
@@ -586,11 +498,13 @@ export default function Customers() {
       )}
 
       <div className="flex gap-1 mb-2">
-        {[['don', 'Đơn gần đây'], ['voucher', `Voucher (${vouchers.length})`]].map(([ma, ten]) => (
+        {[['don', 'Đơn gần đây'], ['voucher', `Voucher (${vouchers.length})`], ...(kh.phone ? [['gift', 'Gift card']] : [])].map(([ma, ten]) => (
           <button key={ma} className={`btn ${tab === ma ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab(ma)}>{ten}</button>
         ))}
       </div>
-      {tab === 'don' ? (
+      {tab === 'gift' && kh.phone ? (
+        <GiftCardKhach key={'gift-' + kh.phone} phone={kh.phone} onDaNhap={lamMoiKhach} />
+      ) : tab === 'don' ? (
         donGan.dang ? <div className="loading">Đang tải...</div>
           : donGan.loi ? <div className="alert alert-danger">Chưa tải được đơn: {donGan.loi}</div>
           : donGan.ds.length === 0 ? <div className="text-gray">Chưa có đơn nào.</div>

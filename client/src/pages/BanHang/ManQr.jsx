@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { thanhToanApi } from '../../utils/api';
+import { keuViec } from '../../components/DonAppNoi';   // AM-THANH-1: tiếng "tiền chuyển khoản đã về"
 import TheQr from '../../components/TheQr';   // GIAO-DIEN-1 F: thẻ QR thương hiệu dùng chung
 import { cauNhaPhien, choDongHoan, conLaiGiay, dinhDangDemNguoc, hanhDongPhien } from './tinh';
 
@@ -32,7 +33,7 @@ export default function ManQr({ phien, onXong, onNha }) {
       if (viec === 'doi' || daXong.current) return;
       if (viec !== 'xong' && choDongHoan(r.phien) && luotChoHoan.current++ < SO_LUOT_CHO_HOAN) return;   // dòng hoàn sắp ghi — hỏi lại lượt sau
       daXong.current = true;
-      if (viec === 'xong') onXong(r.phien.order?.id);
+      if (viec === 'xong') { keuViec('ck_ve'); onXong(r.phien.order?.id); }   // tiền về: kêu MỘT lần (daXong chặn lượt hỏi chồng)
       else onNha(cauNhaPhien(r.phien));   // KHO-3a B3c: hỏng vì hết hàng ≠ đã huỷ
     } catch { /* mạng chập chờn: hỏi lại lượt sau, không bỏ phiên */ }
   }, [phien.id, onXong, onNha]);

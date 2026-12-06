@@ -200,8 +200,11 @@ async function main() {
   const sDiem = sdtMoi();
   await db.run("INSERT INTO pos_point_transactions (customer_phone, type, points, reason, created_at) VALUES (?, 'earn', 10, 'thử DS1', ?)", [sDiem, '2026-11-04T09:00:00']);
   const qua = await goi('POST', '/rewards', { name: 'Quà DS1', points_cost: 3, discount_type: 'fixed', discount_value: 5000, valid_days: 30 });
-  const doiDiem = await goi('POST', '/loyalty/redeem', { phone: sDiem, reward_id: qua.id });
-  k('B0h đổi điểm lấy quà → 200', doiDiem.status === 200, moTa(doiDiem));
+  // DOI-DIEM-1: đổi ở quầy qua cửa mới, khách nhập PIN (nhân viên gọi /redeem cũ không PIN → 400 — chủ quán Q2 03.12)
+  await db.run('INSERT INTO pos_customers (phone, name) VALUES (?, ?) ON CONFLICT(phone) DO NOTHING', [sDiem, 'Khách DS1']);
+  await require(path.join(MAY_CHU, 'utils', 'pinKhach.js')).datPin(sDiem, '1357', '1357', { lanDau: true, viec: 'dat_quay', nguoi: 'thu' });
+  const doiDiem = await goi('POST', '/loyalty/doi-qua', { phone: sDiem, reward_id: qua.id, pin: '1357', ma_bam: 'ds1-b0h' });
+  k('B0h đổi điểm lấy quà ở quầy (khách nhập PIN) → 200', doiDiem.status === 200, moTa(doiDiem));
   const mgd = await muaGoi(sdtMoi(), goiA, { cash_amount: 300000 }, { items: [mon(0, 1, true)] });
   const diemMgd = await so('SELECT COALESCE(SUM(points), 0) FROM pos_point_transactions WHERE order_id = ?', [mgd.order?.id]);
   k('B0i mua gói rồi lấy ngay → 200', mgd.success, moTa(mgd));
@@ -562,6 +565,11 @@ async function main() {
     k('F3 tháng 01.2027: tiền mặt 425.000 · CK 50.000 · ví nạp 30.000, chi 0 · điểm cộng 350 trừ 300 (P24: huỷ đơn mua gói trừ lại 300) · nhắc kiểm kê kho',
       tp.tien_mat?.rong === 425000 && tp.chuyen_khoan?.rong === 50000 && tp.vi?.nap === 30000 && tp.vi?.chi === 0 && tp.diem?.cong === 350 && tp.diem?.tru === 300
         && typeof th.nhac_kho === 'string' && /kiểm kê kho/i.test(th.nhac_kho), JSON.stringify(tp));
+    // QUA-TANG-1 (D1): tổng hợp đối soát có khối gift card do MÁY CHỦ tính (một hàm giftCard.soLieu) — tháng không bán thẻ: mọi số 0, ba phép so khớp
+    const gc = tp.gift_card || {};
+    k('F3 (QUA-TANG-1 D1) tổng hợp tháng có khối gift_card: bán / đầu kỳ / chưa nhập 0 thẻ · 0đ; doi_chieu khop_tien, khop_vi, khop_phuong_trinh đều true',
+      gc.ban?.so_the === 0 && gc.ban?.khach_tra === 0 && gc.dau_ky?.so_the === 0 && gc.chua_nhap?.vao_tk === 0
+        && gc.doi_chieu?.khop_tien === true && gc.doi_chieu?.khop_vi === true && gc.doi_chieu?.khop_phuong_trinh === true, JSON.stringify(tp.gift_card));
     const idMe = Number((await db.run(`INSERT INTO pos_orders (code, subtotal, total, payment_method, balance_amount, parent_balance_amount, status, payment_status, created_at)
       VALUES ('DS_F3B', 9000, 9000, 'balance', 2000, 7000, 'completed', 'paid', '2027-01-20T10:00:00')`)).lastInsertRowid);
     const f3b = await ds('chu', 'thang', '2027-01-06');
@@ -717,11 +725,24 @@ async function main() {
     const giay2 = Number(process.hrtime.bigint() - t1) / 1e9;
     ghi.bat = false;
     // Trần TUYỆT ĐỐI (không tính từ lượt sạch — lượt sạch lỡ có lệch thì trần nới theo, K3): ~40 câu nền + lô 400 khoá tra ngày + lô 400 nhãn D2.
-    const tran = 50 + 2 * Math.ceil(N / 400);
+    // Nền 50 → 52 (chat bàn 45, 04.12): DOI-DIEM-1 và VI-QUA-1 mỗi việc thêm 1 câu CỐ ĐỊNH vào đối soát (lượt sạch 57 → 59) — ghép hai việc ra 68 > 66;
+    // không phải câu theo dòng (cùng 3000 dòng, mỗi nhánh riêng vẫn 66).
+    // Nền 52 → 53 (QUA-TANG-1, 05.12): tongHop thêm 1 câu CỐ ĐỊNH (giftCard.soLieu — đối soát gift card, D1); vẫn không câu theo dòng.
+    const tran = 53 + 2 * Math.ceil(N / 400);
     logGoc(`      H2: ${N} dòng lệch I8 → ${giay2.toFixed(2)} s · ${ghi.sql.length} câu SQL (sạch ${sach}, trần ${tran})`);
     k(`H2 cùng dữ liệu, ${N} dòng lệch I8: 200 trong < 10 s, đủ ${N} dòng đỏ, số câu SQL ≤ ${tran} (không một câu mỗi dòng)`,
       lech.status === 200 && giay2 < 10 && lech.so_luong?.do >= N && ghi.sql.length <= tran, `${moTa(lech)} · ${giay2.toFixed(2)} s · ${ghi.sql.length} câu · ${lech.so_luong?.do} đỏ`);
     await db.run('UPDATE pos_point_transactions SET points = 25 WHERE order_id >= ?', [dau]);
+  }
+
+  // H3 (VI-QUA-1, chat bàn 45 04.12): sổ sách tách ngăn quà chào mừng — giữ hộ = tiền nạp + thưởng nạp + quà; doanh thu thật = bán − thưởng − quà đã dùng.
+  // Gốc chưa có ngăn quà → hai trường quà không có → ĐỎ.
+  {
+    const ss = await require(path.join(MAY_CHU, 'utils', 'doiSoat.js')).soSach('2026-10-01', '2026-11-30');
+    const g = ss.giu_ho || {}, b = ss.ban_hang || {};
+    k('H3 sổ sách có ngăn quà chào mừng: giu_ho.tong = tien_nap + thuong_nap + qua_chao_mung; doanh_thu_that = tong_ban − thuong_nap_da_dung − qua_chao_mung_da_dung',
+      Number.isInteger(g.qua_chao_mung) && Number.isInteger(b.qua_chao_mung_da_dung) && g.tong === g.tien_nap + g.thuong_nap + g.qua_chao_mung
+      && b.doanh_thu_that === b.tong_ban - b.thuong_nap_da_dung - b.qua_chao_mung_da_dung, JSON.stringify({ g, b }));
   }
 
   sv.close();

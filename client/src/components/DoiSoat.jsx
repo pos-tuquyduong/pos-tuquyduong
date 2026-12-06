@@ -4,7 +4,7 @@
 // CK-NOIDUNG-1 (chủ quán Q1a 05.11): dòng CK "tiền về muộn" của phiên QUẦY có nút "Xác nhận tay → tạo đơn" (quyền xac_nhan_ck_tay + lý do) —
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
 import { useState, useEffect } from 'react';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Gift } from 'lucide-react';
 import { api, thanhToanApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
@@ -12,12 +12,12 @@ import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 const HAN_DOI_SOAT_MS = 60000;   // GIAO-3 D3: quá chừng này thôi chờ — báo người dùng bấm lại / chọn kỳ ngắn hơn (không treo "Đang đối soát…")
 const KIEU = [['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng']];
 const NHOM = [
-  ['do', 'LỆCH — cần xử lý', '#dc2626'],
-  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', '#d97706'],
-  ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', '#a16207'],
+  ['do', 'LỆCH — cần xử lý', 'var(--do)'],
+  ['can_xem', 'CẦN XEM — so với trạng thái hiện tại nên có thể oan', 'var(--vang-dam)'],
+  ['cu', 'LỆCH CŨ (trước bản vá) — không làm kết quả đỏ', 'var(--vang-dam)'],
 ];
 // GIAO-DIEN-4b: mỗi trạng thái két = [chữ, màu] — bỏ chấm 🟡🟢🔴 mà không mất tín hiệu màu
-const KET = { chua_dem: ['chưa đếm két', '#d97706'], chua_co_moc: ['chưa có số để lại của ngày trước để so', '#d97706'], khop: ['khớp', '#16a34a'], lech: ['LỆCH', '#dc2626'] };
+const KET = { chua_dem: ['chưa đếm két', 'var(--vang-dam)'], chua_co_moc: ['chưa có số để lại của ngày trước để so', 'var(--vang-dam)'], khop: ['khớp', 'var(--luc)'], lech: ['LỆCH', 'var(--do)'] };
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
 
@@ -87,7 +87,7 @@ export default function DoiSoat() {
   const theoSo = (c, ten) => c && (
     <div className="card mb-1">
       <b>{ten} theo sổ: {dong(c.rong)}</b>
-      <div style={{ fontSize: '0.85rem', color: '#555' }}>
+      <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
         bán {dong(c.ban)} + thu nợ {dong(c.thu_no)} + nạp ví {dong(c.nap_vi)} − trả ra {dong(c.tra_ra)}
       </div>
     </div>
@@ -106,15 +106,15 @@ export default function DoiSoat() {
         {kq && <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>Kỳ: {kq.tu === kq.den ? kq.tu : `${kq.tu} → ${kq.den}`} (giờ Việt Nam)</div>}
       </div>
 
-      {loi && <div className="card mb-1" style={{ color: '#dc2626' }}>{loi}</div>}
+      {loi && <div className="card mb-1" style={{ color: 'var(--do)' }}>{loi}</div>}
 
       {kq && (
         <>
-          <div className="card mb-1" style={{ borderLeft: `6px solid ${kq.ket_qua === 'XANH' ? '#16a34a' : '#dc2626'}` }}>
-            <b style={{ fontSize: '1.2rem', color: kq.ket_qua === 'XANH' ? '#16a34a' : '#dc2626' }}>
+          <div className="card mb-1" style={{ borderLeft: `6px solid ${kq.ket_qua === 'XANH' ? 'var(--luc)' : 'var(--do)'}` }}>
+            <b style={{ fontSize: '1.2rem', color: kq.ket_qua === 'XANH' ? 'var(--luc)' : 'var(--do)' }}>
               {kq.ket_qua === 'XANH' ? 'XANH — sổ sách khớp' : `ĐỎ — ${kq.so_luong.do} chỗ lệch`}
             </b>
-            <div style={{ fontSize: '0.85rem', color: '#555' }}>
+            <div style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>
               Chỉ báo, không tự sửa số. Cần xem {kq.so_luong.can_xem} · lệch cũ {kq.so_luong.cu}.
             </div>
           </div>
@@ -229,6 +229,7 @@ export default function DoiSoat() {
             <div className="card mb-1">   {/* VOUCHER-2 Q19 (chủ quán 13.11): số máy chủ tính — voucher trên đơn còn hoàn tất của kỳ */}
               <div>Tiền voucher đã giảm: <b>{dong(t.voucher.da_giam)}</b></div>
               <div>Giảm phí giao: <b>{dong(t.voucher.giam_phi_giao)}</b> (voucher giao hàng — quán bù)</div>
+              {t.gioi_thieu && <div>Voucher giới thiệu: đã phát <b>{t.gioi_thieu.da_phat}</b> · đã dùng <b>{t.gioi_thieu.da_dung}</b> (giảm {dong(t.gioi_thieu.tien_giam)})</div>}   {/* GIOI-THIEU-1 (D1) */}
             </div>
           )}
 
@@ -237,9 +238,31 @@ export default function DoiSoat() {
               <b>Giao hàng Ahamove · {t.giao.so_don} đơn</b>
               <div>Phí ship khách trả {dong(t.giao.phi_khach)} · phí Ahamove thật {dong(t.giao.phi_that)}</div>
               <div>Quán bù {dong(t.giao.quan_bu)} · quán dư {dong(t.giao.quan_du)} · phí huỷ chuyến (quán chịu) {dong(t.giao.phi_huy)}{t.giao.phi_huy_chua_ro > 0 && ` · ${t.giao.phi_huy_chua_ro} chuyến chưa rõ phí huỷ (máy đọc lại khi mở màn Giao hàng)`}</div>
+              {t.giao.ma_aha?.so_don > 0 && (
+                <div>Mã giảm phí Ahamove · {t.giao.ma_aha.so_don} đơn: khách được giảm {dong(t.giao.ma_aha.giam_khach)} · quán được Ahamove giảm {dong(t.giao.ma_aha.quan_duoc_giam)} · quán bù mã {dong(t.giao.ma_aha.quan_bu_ma)} (đã nằm trong "quán bù")</div>
+              )}
               {t.giao.don_huy.length > 0 && (
                 <div style={{ fontSize: '0.85rem' }}>Đơn giao huỷ: {t.giao.don_huy.map((d) => `${d.code}${d.do_da_pha === 'bo_di' ? ' (đồ bỏ đi — ghi hàng hỏng)' : d.do_da_pha === 'dung_lai' ? ' (đồ dùng lại)' : ''}${d.phi_huy ? ` · phí huỷ ${dong(d.phi_huy)}` : ''}`).join(' · ')}</div>
               )}
+            </div>
+          )}
+
+          {t?.gift_card && (t.gift_card.ban.so_the + t.gift_card.da_nhap.so_the + t.gift_card.chua_nhap.so_the + t.gift_card.het_han.so_the + t.gift_card.da_huy.so_the > 0) && (
+            <div className="card mb-1">   {/* QUA-TANG-1 · M4: gift card của kỳ — số do máy chủ tính (utils/giftCard.js soLieu) */}
+              <b><Gift className="ic" size="1em" /> Gift card</b>
+              <div>Chưa nhập đầu kỳ: {t.gift_card.dau_ky.so_the} thẻ · {dong(t.gift_card.dau_ky.vao_tk)} vào tài khoản</div>
+              <div>Bán: {t.gift_card.ban.so_the} thẻ · tiền thu <b>{dong(t.gift_card.ban.khach_tra)}</b> · vào tài khoản {dong(t.gift_card.ban.vao_tk)}</div>
+              <div>Đã nhập (tiền vào tài khoản khách): {t.gift_card.da_nhap.so_the} thẻ · {dong(t.gift_card.da_nhap.vao_tk)}</div>
+              <div>Chưa nhập — quán còn nợ: {t.gift_card.chua_nhap.so_the} thẻ · <b>{dong(t.gift_card.chua_nhap.vao_tk)}</b> vào tài khoản (khách đã trả {dong(t.gift_card.chua_nhap.khach_tra)})</div>
+              <div>Hết hạn không nhập: {t.gift_card.het_han.so_the} thẻ · {dong(t.gift_card.het_han.vao_tk)}</div>
+              <div>Đã huỷ (tiền phải hoàn tay): {t.gift_card.da_huy.so_the} thẻ · <b>{dong(t.gift_card.da_huy.khach_tra)}</b></div>
+              {(() => {   // soát vòng 1: đối chiếu với nguồn KHÁC bảng thẻ — tiền thật của đơn gift, sổ ví loại gift_card
+                const g = t.gift_card, d = g.doi_chieu;   // phép so do máy chủ tính (giftCard.soLieu khop_*) — màn chỉ hiện
+                const ds = [[`Tiền đơn gift thu ${dong(d.tien_don)} = bán ${dong(g.ban.khach_tra)}`, d.khop_tien],
+                  [`Sổ ví "Gift card" ${dong(d.vi_nhap)} = đã nhập ${dong(g.da_nhap.vao_tk)}`, d.khop_vi],
+                  [`Đầu kỳ + bán − nhập − hết hạn − huỷ = ${dong(d.cuoi_tinh)} = chưa nhập cuối kỳ ${dong(g.chua_nhap.vao_tk)}`, d.khop_phuong_trinh]];
+                return ds.map(([chu, khop]) => <div key={chu} style={{ fontSize: '0.85rem', color: khop ? 'var(--luc)' : 'var(--do)', fontWeight: khop ? 400 : 700 }}>{khop ? 'Khớp:' : 'LỆCH:'} {chu}</div>);
+              })()}
             </div>
           )}
 

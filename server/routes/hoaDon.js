@@ -13,6 +13,7 @@ const { tienTinhDiem } = require('../utils/diemThat');
 const { docDuLieuNhanDiem, tinhDiemNhanMa } = require('../utils/nhanDiem');
 const { docCauHinhNhanDiem } = require('./signup-codes');
 const { giaoTrenHoaDon } = require('../utils/giaoHang');   // GIAO-1
+const { demLanIn } = require('../utils/soHoaDonIn');        // P17: một chỗ đếm số lần in (trạm chốt số này vào lệnh in lại)
 
 const router = express.Router();
 
@@ -116,7 +117,7 @@ async function dungHoaDon(o) {
     .filter((v) => so(v.so_tien) > 0).map((v) => ({ ma: v.ma, so_tien: so(v.so_tien) }));
   const giamShip = so(o.giam_ship);
   const phiGiao = so(o.shipping_fee);
-  const soLan = so((await queryOne('SELECT COUNT(*) AS n FROM pos_invoice_logs WHERE order_id = ? AND is_deleted = 0', [o.id]))?.n);
+  const soLan = await demLanIn(o.id);
 
   return {
     quan: { ten: st.store_name || '', dia_chi: st.store_address || '', sdt: st.store_phone || '' },

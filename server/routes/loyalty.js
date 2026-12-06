@@ -1,6 +1,6 @@
 /**
  * POS System - Loyalty Routes (LOY-2b)
- * Đọc điểm · đọc ví voucher · đổi điểm lấy voucher.
+ * Đọc điểm · đọc ví voucher · đổi điểm lấy quà (DOI-DIEM-1: voucher hoặc hiện vật — utils/doiQua.js).
  *
  * NGUYÊN TẮC:
  * - POS là nguồn sự thật của điểm & voucher, khóa theo SĐT. App KH gọi thẳng 3 API này.
@@ -17,12 +17,12 @@
  */
 
 const express = require('express');
-const { query, queryOne, run, beginTransaction } = require('../database');
+const { query, run } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
-const { getNow, normalizePhone } = require('../utils/helpers');
-const { phatVoucher, mauTuQua } = require('../utils/voucherCode');   // VOUCHER-2: đổi điểm phát voucher qua hàm chung
+const { normalizePhone } = require('../utils/helpers');
+const { doiQua, dsQua, dsQuaDaDoi, giaoQua } = require('../utils/doiQua');   // DOI-DIEM-1: MỘT hàm đổi quà (phát voucher qua phatVoucher)
 // KH-API-1: số dư / lịch sử điểm + ví voucher dùng chung với /api/kh (cùng câu, cùng cách suy trạng thái).
-const { BALANCE_SQL, layDiemKhach, layVoucherKhach } = require('../utils/diemKhach');
+const { layDiemKhach, layVoucherKhach } = require('../utils/diemKhach');
 const { loiGhi } = require('./wallets');
 
 const router = express.Router();
@@ -63,76 +63,55 @@ router.get('/vouchers/:phone', authenticateServiceOrUser, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// POST /api/pos/loyalty/redeem — đổi điểm lấy voucher (NGUYÊN TỬ)
-// body: { phone, reward_id }
+// DOI-DIEM-1 — đổi quà: MỌI cửa gọi MỘT hàm utils/doiQua.js (không chép công thức). Mọi nhân viên được đổi (chủ quán 3a) — khách nhập PIN.
 // ─────────────────────────────────────────────────────────────────────────────
+const tra = (res, kq) => res.status(kq.status).json(kq.body);
+const loiMay = (res, err, noi) => { console.error(`${noi}:`, err && err.message); loiGhi(res, err); };   // kho bận → 409, khác → 500 không lộ lời nội bộ
+
+// POST /api/pos/loyalty/redeem — cửa CŨ (App cũ bằng khoá dịch vụ: không PIN; nhân viên: CẦN PIN khách — chủ quán Q2). Chỉ voucher. body: { phone, reward_id, pin? }
 router.post('/redeem', authenticateServiceOrUser, async (req, res) => {
   try {
     const phone = normalizePhone(req.body.phone);
     const rewardId = parseInt(req.body.reward_id, 10);
-    if (!phone) return res.status(400).json({ error: 'Thiếu số điện thoại khách' });
-    if (!Number.isFinite(rewardId)) return res.status(400).json({ error: 'Thiếu quà cần đổi' });
-
-    // ── Chuẩn bị NGOÀI transaction ──
-    const reward = await queryOne(
-      'SELECT * FROM pos_reward_catalog WHERE id = ? AND is_active = 1',
-      [rewardId],
-    );
-    if (!reward) return res.status(404).json({ error: 'Quà không tồn tại hoặc đã tắt' });
-
-    const cost = parseInt(reward.points_cost, 10);
-    if (!Number.isFinite(cost) || cost < 1) {
-      return res.status(400).json({ error: 'Quà cấu hình sai giá điểm' });
-    }
-
-    const now = getNow();
-
-    // ── Transaction: all-or-nothing ──
-    const tx = await beginTransaction();
-    try {
-      // Kiểm số dư BÊN TRONG tx để chặn đổi trùng khi bấm 2 lần cùng lúc.
-      const balRow = await tx.queryOne(BALANCE_SQL, [phone, now]);
-      const balance = balRow?.points || 0;
-      if (balance < cost) {
-        await tx.rollback();
-        return res.status(400).json({ error: `Không đủ điểm (có ${balance}, cần ${cost})` });
-      }
-
-      // 1) Trừ điểm — dòng redeem không có hạn (đã trừ là trừ vĩnh viễn).
-      const ptRes = await tx.run(
-        `INSERT INTO pos_point_transactions (
-           customer_phone, type, points, order_id, expires_at, reason, created_by, created_at
-         ) VALUES (?, 'redeem', ?, NULL, NULL, ?, ?, ?)`,
-        [phone, -cost, `Đổi quà: ${reward.name}`, req.user.username, now],
-      );
-      const pointTxId = Number(ptRes.lastInsertRowid);
-
-      // 2–3) VOUCHER-2: đẻ mã dùng-một-lần + ghi ví voucher qua MỘT hàm phát (cùng giao dịch); quà = mẫu "chia sẻ được", nguồn doi_diem.
-      const { code, grant_id: grantId, het_han: validTo } = await phatVoucher(tx, mauTuQua(reward), phone, 'doi_diem',
-        { reward_id: rewardId, point_tx_id: pointTxId, ghi_chu: `Đổi điểm: ${reward.name} (${phone})`, nguoi: req.user.username });
-
-      await tx.commit();
-
-      res.json({
-        success: true,
-        message: `Đã đổi ${cost} điểm lấy "${reward.name}"`,
-        data: {
-          code,
-          grant_id: grantId,
-          reward_name: reward.name,
-          discount_type: reward.discount_type,
-          discount_value: reward.discount_value,
-          expires_at: validTo,
-          points_spent: cost,
-          points_left: balance - cost,
-        },
-      });
-    } catch (txErr) {
-      await tx.rollback();
-      throw txErr;
-    }
+    if (!phone) return res.status(400).json({ error: 'Thiếu số điện thoại khách', code: 'SDT_KHONG_HOP_LE' });
+    if (!Number.isFinite(rewardId)) return res.status(400).json({ error: 'Thiếu quà cần đổi', code: 'QUA_KHONG_CO' });
+    tra(res, await doiQua({ phone, rewardId, pin: req.body.pin, canPin: req.user.role !== 'service', maBam: req.body.ma_bam, chiVoucher: true,
+      nguoi: req.user.username }));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMay(res, err, 'POST /loyalty/redeem');
+  }
+});
+
+// GET /api/pos/loyalty/qua/:phone — quà đổi được (đủ / chưa đủ điểm) + quà đã đổi của khách.
+router.get('/qua/:phone', authenticate, async (req, res) => {
+  try {
+    const phone = normalizePhone(req.params.phone);
+    if (!phone) return res.status(400).json({ error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
+    const { diem, data } = await dsQua(phone);
+    res.json({ success: true, phone, diem, data, da_doi: await dsQuaDaDoi(phone) });
+  } catch (err) {
+    loiMay(res, err, 'GET /loyalty/qua');
+  }
+});
+
+// POST /api/pos/loyalty/doi-qua — đổi ở quầy (voucher hoặc hiện vật), khách nhập PIN. body: { phone, reward_id, pin, ma_bam }
+router.post('/doi-qua', authenticate, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const phone = normalizePhone(b.phone);
+    if (!phone) return res.status(400).json({ error: 'Số điện thoại không hợp lệ', code: 'SDT_KHONG_HOP_LE' });
+    tra(res, await doiQua({ phone, rewardId: parseInt(b.reward_id, 10) || 0, pin: b.pin, canPin: true, maBam: b.ma_bam, nguoi: req.user.username }));
+  } catch (err) {
+    loiMay(res, err, 'POST /loyalty/doi-qua');
+  }
+});
+
+// POST /api/pos/loyalty/qua-da-doi/:id/giao — quầy bấm "Đã giao quà" (quà hiện vật).
+router.post('/qua-da-doi/:id/giao', authenticate, async (req, res) => {
+  try {
+    tra(res, await giaoQua(req.params.id, req.user.username));
+  } catch (err) {
+    loiMay(res, err, 'POST /loyalty/qua-da-doi/giao');
   }
 });
 

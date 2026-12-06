@@ -31,11 +31,11 @@ const tongDong = async (csdl, m, them = '', args = []) => Number((await csdl.que
   JOIN kho_phieu p ON p.id = d.phieu_id WHERE d.${cotCua(m)} = ? AND ((${duLieu.DA_DUYET}${m.san_pham_id ? ' AND d.lo_id IS NOT NULL' : ''})
   OR (p.trang_thai = 'cho_duyet' AND p.loai <> 'DH')) ${them}`, [maCua(m), ...args])).n);
 
-/** Thứ được kiểm hằng ngày: nguyên liệu đang dùng có tick + món làm sẵn. MỘT vị từ cho danh sách và cho dòng gửi lên (KHO_DONG_LA). */
+/** Thứ được kiểm hằng ngày: nguyên liệu đang dùng có tick + món làm sẵn chưa xoá. MỘT vị từ cho danh sách và cho dòng gửi lên (KHO_DONG_LA). */
 async function dsDuocKiem(csdl) {
   const nl = await csdl.query('SELECT id, ten, don_vi_luu, don_vi_hien, he_so_doi FROM kho_nguyen_lieu WHERE kiem_hang_ngay = 1 AND dang_dung = 1 ORDER BY ten');
   const sp = await csdl.query(`SELECT p.id, p.name AS ten FROM kho_san_pham s JOIN pos_products p ON p.id = s.pos_product_id WHERE s.kieu = 'lam_san'
-    ORDER BY p.sort_order, p.name`);
+    AND COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);   // XOA-MON-1 Q1: món đã xoá không vào kiểm kê hằng ngày (Tồn kho vẫn hiện lô còn)
   return [...sp.map((p) => ({ san_pham_id: Number(p.id), ten: p.ten, don_vi: 'phần', he_so_doi: 1 })),
     ...nl.map((n) => ({ nguyen_lieu_id: Number(n.id), ten: n.ten, don_vi: n.don_vi_hien || n.don_vi_luu, he_so_doi: n.he_so_doi || 1 }))];
 }
@@ -259,6 +259,55 @@ async function chinhTay(tx, { than, nguoi, luc, maGui, lyDo }) {
   return khongDoi ? { phieu_id: null, khong_doi: true } : { phieu_id: phieuId };   // Q11: không đổi → màn báo "Không có gì thay đổi"
 }
 
+/**
+ * KHO-SUA-LOAT-2 — chỉnh tồn tay NHIỀU nguyên liệu một lượt (bảng sửa loạt; quyền + lý do kiểm ở đường). chinhTay để nguyên; cùng gocCua / ghiKK:
+ * mốc kiểm MỘT lần cho cả lượt, MỘT phiếu KK (chỉ dòng chênh), MỘT Diễn biến, MỘT kho_chot (ảnh mọi dòng gửi — Q14). Lỗi dòng kèm `id`.
+ * maGui dò cả kho_phieu lẫn kho_chot (hai bảng đều UNIQUE): lượt đã ghi (cùng người) → { da_co }; mã của việc khác → 409.
+ */
+async function chinhTayLoat(tx, { dong, moc, mocLuc, nguoi, luc, maGui, lyDo }) {
+  const coId = (r, id) => ({ loi: [r.loi[0], { ...r.loi[1], id }] });
+  if (maGui) {
+    const c = await tx.queryOne('SELECT phieu_id, che_do, nguoi FROM kho_chot WHERE ma_gui = ?', [maGui]);
+    if (c && c.che_do === 'chinhtay' && c.nguoi === nguoi) return { phieu_id: c.phieu_id == null ? null : Number(c.phieu_id), da_co: true };
+    if (c || await tx.queryOne('SELECT 1 FROM kho_phieu WHERE ma_gui = ?', [maGui])) return loi(409, 'MA_GUI_TRUNG', 'Mã lần bấm đã dùng — tải lại màn');
+  }
+  if (!Array.isArray(dong) || !dong.length) return loi(400, 'DONG_SAI', 'Danh sách chỉnh tồn sai');
+  const doiSo = await quyCach.boDoi(tx, dong, (d) => Number(d?.nguyen_lieu_id) || null, 'thuc');
+  const ds = [];
+  for (const d of dong) {
+    const id = Number(d?.nguyen_lieu_id) || null;
+    if (!id || ds.some((x) => x.m.nguyen_lieu_id === id)) return coId(loi(400, 'DONG_SAI', 'Có dòng không phải nguyên liệu (hoặc gửi trùng) — tải lại'), id);
+    const s = doiSo(d);
+    if (s.loi) return coId(s, id);
+    const thuc = docSo(s.so);
+    const co = await tx.queryOne('SELECT ten FROM kho_nguyen_lieu WHERE id = ?', [id]);
+    if (thuc === undefined || !Number.isFinite(thuc) || thuc < 0) return coId(loi(400, 'KHO_SO_AM', `Số đang có thật phải là số ≥ 0${co ? ': ' + co.ten : ''}`), id);
+    if (!co) return coId(loi(404, 'KHONG_THAY', 'Không thấy nguyên liệu'), id);
+    ds.push({ m: { nguyen_lieu_id: id, san_pham_id: null, ten: co.ten }, thuc });
+  }
+  const mc = await kiemMoc(tx, moc, mocLuc, luc);
+  if (mc.loi) return mc;
+  for (const d of ds) {
+    const g = await gocCua(tx, d.m, mc.moc, mocLuc);
+    if (g.loi) return coId(g, d.m.nguyen_lieu_id);
+    Object.assign(d, { goc: g.goc, hien: g.hien, dc: d.thuc - g.goc });
+    if (g.hien + d.dc < -tinh.SAI_SO) return coId(loi(409, 'KHO_TON_DOI', `Tồn vừa đổi (${d.m.ten}) — tải lại`), d.m.nguyen_lieu_id);
+  }
+  const doi = ds.filter((d) => Math.abs(d.dc) > tinh.SAI_SO);
+  let phieuId = null;
+  if (doi.length) {
+    const r = await ghiKK(tx, doi.map((d) => ({ m: d.m, dc: d.dc, ghiChu: lyDo })), { nguoi, luc, lyDo, maGui, ghiChu: 'Chỉnh tồn tay' });
+    if (r.loi) return r;
+    phieuId = r.id;
+    await viec.ghiDienBien(tx, { luc, loai: 'chinh_tay', nguoi, chuY: true, phieuId,
+      chiTiet: `${doi.length} nguyên liệu: ${doi.map((d) => `${d.m.ten} ${gon(d.goc)} → ${gon(d.thuc)}`).join('; ')} (${lyDo})` });
+  }
+  await tx.run("INSERT INTO kho_chot (che_do, ngay, luc, nguoi, phieu_id, ghi_chu_chung, anh, ma_gui) VALUES ('chinhtay', ?, ?, ?, ?, ?, ?, ?)", [luc.slice(0, 10), luc,
+    nguoi, phieuId, lyDo, JSON.stringify(ds.map((d) => ({ nguyen_lieu_id: d.m.nguyen_lieu_id, ten: d.m.ten, chot: gon(d.hien + d.dc), thuc: gon(d.thuc), goc: gon(d.goc),
+      lech: gon(d.dc), ghi_chu: lyDo }))), maGui]);
+  return { phieu_id: phieuId, so_chinh: doi.length };
+}
+
 /** Q11: số máy chủ DÙNG khi chỉnh tay (gồm phiếu chờ — Q4) cho những thứ đang có phiếu chờ: [{ nguyen_lieu_id | san_pham_id, ton, cho }]. */
 async function tonKiemCoCho(csdl) {
   const ra = [];
@@ -271,4 +320,4 @@ async function tonKiemCoCho(csdl) {
   return ra;
 }
 
-module.exports = { docDanhSach, docMoc, luuKiem, chinhTay, tonKiemCoCho };
+module.exports = { docDanhSach, docMoc, luuKiem, chinhTay, chinhTayLoat, tonKiemCoCho };

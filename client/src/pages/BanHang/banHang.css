@@ -24,6 +24,11 @@
 .bh-tab-ic { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f3e3cf; color: var(--do-dam); font-style: normal; }
 .bh-tab.bh-chon { background: var(--bh-do); border-color: var(--bh-do); color: #fff; box-shadow: 0 3px 10px rgba(185,28,28,0.28); }
 .bh-tab.bh-chon .bh-tab-ic { background: rgba(255,253,248,0.92); }
+/* GIAO-DIEN-5 D2: hàng trên cùng — tên quán bên trái + 3 nút biểu tượng (biểu tượng trên, chữ 10 px dưới). Lớp riêng: .bh-nut-nho còn dùng ở KhungGiao / ManQr / ThuTien. */
+.bh-hang-quan { display: flex; align-items: center; gap: 6px; position: relative; }
+.bh-ten-quan { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-chu-dep); font-size: 1.15rem; color: var(--do); }
+.bh-nut-bd { position: relative; flex: none; width: 58px; height: 46px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; border: 1px solid var(--bh-vien); background: var(--giay); border-radius: 10px; font-size: 10px; line-height: 1.1; white-space: nowrap; cursor: pointer; }
+.bh-nut-bd-so { position: absolute; top: -6px; right: -6px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--do); color: #fff; font-size: 10px; font-style: normal; font-weight: 700; line-height: 16px; }
 .bh-nut-nho { border: 1px solid var(--bh-vien); background: #fff; border-radius: 8px; padding: 0.4rem 0.7rem; cursor: pointer; min-height: 40px; }
 
 .bh-luoi { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; align-content: start; padding-bottom: 0.5rem; }
@@ -111,7 +116,12 @@
   .bh-hang-tren { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .bh-hang-tren::-webkit-scrollbar { display: none; }
   .bh-hang-tren .bh-tab { flex: none; white-space: nowrap; }
-  .bh { height: calc(100dvh - 160px); height: calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }   /* chừa thanh điều hướng đáy của Layout + dải thanh giờ và thanh Home iPhone (GIAO-DIEN-4b E1) */
+  /* GIAO-DIEN-5 D6: chừa thanh điều hướng đáy MỘT lần, bằng biến --chua-duoi (index.css). .main-content cộng đúng phần chừa đó ở dưới → tổng = 100dvh, không còn dải trống cứng (trước: 160 px trừ HAI lần). Thanh giờ + thanh Home iPhone: GIAO-DIEN-4b E1. */
+  .bh { height: calc(100dvh - var(--chua-duoi)); height: calc(100dvh - var(--chua-duoi) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .bh { padding: 0 10px; }   /* GIAO-DIEN-5 B2: tên quán và thẻ món không dính mép màn */
+  .bh-an-dt { display: none; }   /* GIAO-DIEN-5 D3: nút quét thẻ chỉ còn biểu tượng máy ảnh */
+  .bh-nut-nho { min-height: 44px; }   /* GIAO-DIEN-5 B2: vùng chạm ≥ 44 px (Thêm món, Xoá hết, Thử lại, Đóng, Xác nhận tay…) */
+  .bh-khach-o .bh-nut-nho { min-width: 44px; min-height: 44px; }
 }
 /* GIAO-1: khung giao hàng trong giỏ */
 .bh-giao { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.4rem 0.9rem 0; }
@@ -131,3 +141,8 @@
 .bh-tp-con { color: #b45309; }
 .bh-tp-bot { min-width: 40px; min-height: 44px; border: 1.5px solid var(--bh-vien); border-radius: 8px; background: #fff; font-size: 1.2rem; cursor: pointer; }
 .bh-dong-tp { font-size: 0.8rem; color: var(--bh-xam); padding-left: 0.6rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+/* QUA-TANG-1: gift card — nhãn KM trên nút mệnh giá, dòng giỏ có − / + */
+.bh-nhan-km { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: #fef3c7; color: #92400e; vertical-align: middle; }
+.bh-dong-gift { cursor: default; }
+.bh-so-gift { display: flex; align-items: center; gap: 0.5rem; }
+.bh-so-gift .bh-nut-nho { min-width: 40px; font-size: 1.1rem; padding: 0.2rem 0.5rem; }

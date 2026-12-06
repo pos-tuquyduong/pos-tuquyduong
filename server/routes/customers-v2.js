@@ -13,6 +13,9 @@ const { datNgaySinh, thanLoi } = require("./chuong-trinh");   // CT-1a
 const { docKhach } = require("../utils/docKhach");
 const { taoKhach } = require("../utils/khachMoi");
 const { loiGhi } = require("./wallets");
+const hoSoKhach = require("../utils/hoSoKhach");   // HO-SO-2
+const gioiThieu = require("../utils/gioiThieu");   // GIOI-THIEU-1
+const { thanLoi: thanLoiKh } = require("./kh/loi");   // HO-SO-2: cùng mã + lời với App (EMAIL_SAI, GIOI_TINH_SAI, HOA_DON_*)
 
 const router = express.Router();
 
@@ -164,6 +167,44 @@ router.put("/:phone/ngay-sinh", authenticate, async (req, res, next) => {
   } catch (err) {
     console.error('Ngày sinh lỗi:', err.message);
     res.status(500).json({ success: false, error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' });
+  }
+});
+
+/**
+ * HO-SO-2 — email, giới tính, thông tin xuất hoá đơn (hàm chung utils/hoSoKhach.js với App KH). Xem: mọi nhân viên (như hồ sơ khách); sửa: quyền
+ * sửa khách đang có (manage_users — cùng cửa địa chỉ). Công tắc hoa_don_hien tắt → không trả `hoa_don`, gửi `hoa_don` → 400 HOA_DON_DANG_TAT.
+ * Khách chưa có → 404 (không tạo khách cho ba ô này).
+ */
+const traHoSo = async (res, phone) => {
+  const kh = await queryOne("SELECT email, gioi_tinh FROM pos_customers WHERE phone = ?", [phone]);
+  if (!kh) return res.status(404).json({ error: "Không tìm thấy khách hàng", code: "KHACH_KHONG_TON_TAI" });
+  const bat = await hoSoKhach.hoaDonBat();
+  res.json({ success: true, phone, email: kh.email ?? null, gioi_tinh: kh.gioi_tinh ?? null, hoa_don_hien: bat, ...(bat ? { hoa_don: await hoSoKhach.docHoaDon(phone) } : {}),
+    gioi_thieu: await gioiThieu.choQuay(phone) });   // GIOI-THIEU-1 (B3): chỉ xem — quầy không nhập người giới thiệu
+};
+router.get("/:phone/ho-so", authenticate, async (req, res) => {
+  try {
+    await traHoSo(res, normalizePhone(req.params.phone));
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+router.put("/:phone/ho-so", authenticate, checkPermission('manage_users'), async (req, res) => {
+  try {
+    const phone = normalizePhone(req.params.phone);
+    if (!(await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [phone]))) {
+      return res.status(404).json({ error: "Không tìm thấy khách hàng", code: "KHACH_KHONG_TON_TAI" });
+    }
+    const hs = await hoSoKhach.docThanHoSo(req.body || {});
+    if (hs.loi) { const t = thanLoiKh(hs.loi); return res.status(t.status).json(t.body); }
+    const cot = Object.keys(hs.cot);
+    if (cot.length) {
+      await run(`UPDATE pos_customers SET ${cot.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE phone = ?`, [...cot.map((c) => hs.cot[c]), getNow(), phone]);
+    }
+    if (hs.hoaDon !== undefined) await hoSoKhach.ghiHoaDon(phone, hs.hoaDon, req.user.username);
+    await traHoSo(res, phone);
+  } catch (err) {
+    loiGhi(res, err);
   }
 });
 

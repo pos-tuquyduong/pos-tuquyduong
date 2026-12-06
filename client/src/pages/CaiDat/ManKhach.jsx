@@ -2,7 +2,7 @@
 // Lưu ba khoá man_khach_* qua PUT /settings (máy chủ kiểm bằng utils/manKhach.kiemCaiDat — sai một khoá thì không ghi khoá nào).
 // BAO-1b: báo qua thông báo chung; lỗi ô dưới ô; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu"; lưu xong nạp lại số máy chủ giữ.
 import { useEffect, useState } from 'react';
-import { Save, Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { Save, Plus, Trash2, ArrowUp, ArrowDown, Monitor } from 'lucide-react';
 import { api, manKhachApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -19,11 +19,12 @@ export default function CaiDatManKhach() {
   const [trang, setTrang] = useState(MAC_DINH);
   const [diaChi, setDiaChi] = useState('');
   const [hienTen, setHienTen] = useState(false);
+  const [choChon, setChoChon] = useState(true);   // QUET-2: cho khách tự chọn voucher trên màn khách (thiếu dòng = bật)
   const [may, setMay] = useState([]);
   const [taiLoi, setTaiLoi] = useState(false);   // chưa nạp được cài đặt → KHÔNG cho Lưu (Lưu ghi đè cả danh sách)
   const [dangLuu, setDangLuu] = useState(false);
   const [loiO, setLoiO] = useState({});   // tai / giay{i} / diaChi / luu / may → câu lỗi hiện dưới chỗ đó
-  const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen });
+  const [coDoi, chup] = useThayDoi({ trang, diaChi, hienTen, choChon });
 
   const tai = async () => {
     try {
@@ -32,8 +33,9 @@ export default function CaiDatManKhach() {
       const trangMoi = Array.isArray(ds) ? ds : MAC_DINH;
       const diaChiMoi = s.man_khach_dia_chi_app || '';
       const hienTenMoi = s.man_khach_hien_ten === '1';
-      setTrang(trangMoi); setDiaChi(diaChiMoi); setHienTen(hienTenMoi);
-      chup({ trang: trangMoi, diaChi: diaChiMoi, hienTen: hienTenMoi });
+      const choChonMoi = s.man_khach_chon_voucher !== '0';
+      setTrang(trangMoi); setDiaChi(diaChiMoi); setHienTen(hienTenMoi); setChoChon(choChonMoi);
+      chup({ trang: trangMoi, diaChi: diaChiMoi, hienTen: hienTenMoi, choChon: choChonMoi });
       setTaiLoi(false); setLoiO({});
     } catch (e) { setTaiLoi(true); setLoiO({ tai: lyDoLoi(e) }); baoLoiTu('tải cài đặt màn khách', e); }
     try { setMay((await manKhachApi.danhSachMay()).may || []); } catch (e) { setLoiO((l) => ({ ...l, may: lyDoLoi(e) })); baoLoiTu('tải danh sách màn đã ghép', e); }
@@ -52,7 +54,7 @@ export default function CaiDatManKhach() {
     setDangLuu(true);
     try {
       const sach = trang.map((t) => ({ loai: t.loai, bat: !!t.bat, giay: Number(t.giay), ...(t.tieu_de ? { tieu_de: t.tieu_de } : {}), ...(t.noi_dung ? { noi_dung: t.noi_dung } : {}) }));
-      await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(sach), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0' } });
+      await api.put('/settings', { settings: { man_khach_trang: JSON.stringify(sach), man_khach_dia_chi_app: diaChi.trim(), man_khach_hien_ten: hienTen ? '1' : '0', man_khach_chon_voucher: choChon ? '1' : '0' } });
       baoXong(`Đã lưu màn khách (${trang.filter((t) => t.bat).length} trang đang bật) — màn khách cập nhật trong khoảng một phút`);
       await tai();
     } catch (e) { setLoiO({ luu: lyDoLoi(e) }); baoLoiTu('lưu màn khách', e); }
@@ -65,11 +67,11 @@ export default function CaiDatManKhach() {
     setDangLuu(false);
   };
 
-  const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid #eee', flexWrap: 'wrap' };
+  const hang = { display: 'flex', alignItems: 'center', gap: 8, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🖥️ Màn khách</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Monitor className="ic" size="1em" /> Màn khách</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Máy tính bảng quay về phía khách: lúc thu hiện mã QR + món + tổng; lúc rảnh chạy vòng các trang dưới đây. Ghép máy: mở trang <b>/man-khach</b> trên
         máy tính bảng, nhập mã ở nút “Màn khách” góc màn Bán hàng.
       </p>
@@ -108,6 +110,10 @@ export default function CaiDatManKhach() {
         <input type="checkbox" checked={hienTen} onChange={(e) => setHienTen(e.target.checked)} />
         Hiện tên khách trên màn khách lúc thu (chỉ khi nhân viên đã chọn khách; không bao giờ hiện số điện thoại, số dư, điểm)
       </label>
+      <label style={{ ...hang, fontWeight: 500 }}>
+        <input type="checkbox" checked={choChon} onChange={(e) => setChoChon(e.target.checked)} />
+        Cho khách tự chọn voucher trên màn khách (tắt: màn khách chỉ hiện voucher nhân viên đã áp)
+      </label>
       <div style={{ marginTop: '0.5rem' }}>
         <button className="btn btn-primary" onClick={luu} disabled={dangLuu || taiLoi}><Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}</button>
         <LoiO loi={loiO.luu} />
@@ -116,10 +122,10 @@ export default function CaiDatManKhach() {
 
       <div style={{ fontWeight: 600, marginTop: '1.5rem' }}>Màn khách đã ghép</div>
       <LoiO loi={loiO.may} />
-      {may.length === 0 && <div style={{ color: '#6b7280', padding: '0.5rem 0' }}>Chưa ghép màn nào.</div>}
+      {may.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa ghép màn nào.</div>}
       {may.map((m) => (
         <div key={m.id} style={hang}>
-          <div style={{ flex: 1 }}>{m.ten} <span style={{ color: '#6b7280', fontSize: 12 }}>· ghép lúc {String(m.tao_luc).replace('T', ' ')}</span></div>
+          <div style={{ flex: 1 }}>{m.ten} <span style={{ color: 'var(--phu)', fontSize: 12 }}>· ghép lúc {String(m.tao_luc).replace('T', ' ')}</span></div>
           <button className="btn btn-outline" disabled={dangLuu} onClick={() => thuHoi(m)}>Thu hồi</button>
         </div>
       ))}
