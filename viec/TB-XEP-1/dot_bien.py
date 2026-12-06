@@ -53,6 +53,8 @@ DOT_BIEN = [
   ('VS-the-bam-khong-bo-the', [(KHO, 'export function moThe(t, dieuHuong) { boThe(t.id); moToi(t, dieuHuong); }', 'export function moThe(t, dieuHuong) { moToi(t, dieuHuong); }', 1)], r'✗ B12 '),
   ('VS-the-bam-khong-mo-dung-cho', [(KHO, 'export function moToi(muc, dieuHuong) { if (muc?.toi) dieuHuong(muc.toi); }', 'export function moToi(muc, dieuHuong) { if (muc?.toi) dieuHuong("/"); }', 1)], r'✗ B12 '),
   ('VS-the-bam-khong-toi-van-mo', [(KHO, 'if (muc?.toi) dieuHuong(muc.toi);', 'dieuHuong(muc?.toi);', 1)], r'✗ B12 '),
+  ('BV-the-nut-chu-khong-noi-mo', [('client/src/components/ThongBao.jsx', 'onClick={() => mo(t)}', 'onClick={() => {}}', 1)], r'✗ G12b '),
+  ('VS-so-id-lay-phan-tu-cuoi', [(KHO, 'for (const x of so.ds) if (Number.isFinite(x?.id) && x.id > dem) dem = x.id;', 'if (so.ds.length && Number.isFinite(so.ds[so.ds.length - 1].id)) dem = Math.max(dem, so.ds[so.ds.length - 1].id);', 1)], r'✗ D10 '),
   ('BV-chuong-bam-dong-khong-mo', [('client/src/components/ThongBao.jsx', 'moToi(x, navigate);', '', 1)], r'✗ G12b '),
   # ── A1.1 dải trên cùng: chỉ MỘT + "(+n lỗi khác)" ──
   ('BV-dai-khong-dang-ky-vao-kho', [(KHO, 'export function dangKyDai(id, nang) { datDai(id, nang); return () => goDai(id); }', 'export function dangKyDai(id, nang) { return () => goDai(id); }', 1)], r'✗ C10 '),

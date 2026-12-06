@@ -235,7 +235,7 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     await sach_();
     const p = K.baoGoc({ loai: 'viec', tieuDe: 'thăm dò' });   // id đang đếm tới đâu (bộ đếm dùng chung)
     // sổ "của phiên trước" mang đúng những id mà bộ đếm của phiên mới sẽ cấp lại (p+1 … p+6): chưa đặt lại bộ đếm thì sẽ trùng
-    dong.set('thong_bao_lich_su', JSON.stringify({ ngay: '2026-12-06', ds: [1, 2, 3, 4, 5, 6].map((i) => ({ id: p + i, gio: '10:00', xem: false, toi: '', lyDo: '', loai: 'ship', tieuDe: 'cũ' + i })) }));
+    dong.set('thong_bao_lich_su', JSON.stringify({ ngay: '2026-12-06', ds: [3, 6, 1, 5, 2, 4].map((i) => ({ id: p + i, gio: '10:00', xem: false, toi: '', lyDo: '', loai: 'ship', tieuDe: 'cũ' + i })) }));
     K.napLichSu(); K.baoGoc({ loai: 'viec', tieuDe: 'mới 1' }); K.baoGoc({ loai: 'viec', tieuDe: 'mới 2' });
     const ids = K.layLichSu().map((x) => x.id);
     return (ids.length === 8 && new Set(ids).size === 8) || JSON.stringify(ids);
@@ -369,7 +369,7 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     /location\.pathname === '\/' \? 'app-layout o-ban-hang'/.test(lay) && /\.o-ban-hang\s*\{\s*--chuong-top:/.test(css) && /--cao-dai/.test(lay) && /var\(--cao-dai/.test(css)
     && /@media \(max-width: 768px\)[\s\S]*\.thong-bao-giua\s*\{\s*bottom: calc\(var\(--chua-duoi\) \+ 64px/.test(css));   // 64 = thanh "Xem giỏ" 48 + 16: báo thao tác nằm TRÊN thanh giỏ
   k('G12b ThongBao.jsx nối đúng hàm đã thử: DaiTren dùng dangKyDai trong useEffect; bấm thẻ → moThe; bấm dòng 🔔 → moToi (hành vi chạy thật ở B12 / C10 — đây chỉ khoá phần dây nối)',
-    /useEffect\(\(\) => dangKyDai\(id, nang\), \[id, nang\]\)/.test(tb) && /moThe\(t, navigate\)/.test(tb) && /moToi\(x, navigate\)/.test(tb) && !/navigate\(t\.toi\)|navigate\(x\.toi\)/.test(tb));
+    /useEffect\(\(\) => dangKyDai\(id, nang\), \[id, nang\]\)/.test(tb) && /moThe\(t, navigate\)/.test(tb) && /onClick=\{\(\) => mo\(t\)\}/.test(tb) && /moToi\(x, navigate\)/.test(tb) && !/navigate\(t\.toi\)|navigate\(x\.toi\)/.test(tb));
   k('G15 không fetch trần / alert( trong các tệp mới đổi', ![lay, noi, tram, aha, tb, SX('utils', 'shipBao.js'), SX('utils', 'donAppDai.js')].some((s) => /(^|[^.\w])(fetch|alert)\(/.test(s)));
   k('G16 kiem_tra_truoc_khi_giao.js chạy bài này', /chayBaiThat\('cong_cu\/thu_TBXEP1\.js'\)/.test(DOC('kiem_tra_truoc_khi_giao.js')));
 
