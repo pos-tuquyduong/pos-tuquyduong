@@ -60,9 +60,18 @@ NHU-CAU-1 — bằng chứng ĐỎ trên code GỐC (cây 84eefd75: chưa sửa 
    thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 13 đạt · 88 hỏng
    16 ca mới canh code ĐÃ ĐÚNG (không đổi hành vi) → giá trị chứng bằng 17 đột biến mới đều BẮT (TỔNG: 92 · BẮT 92 · SỐNG 0).
 
-== SỐ CA trên code ĐÃ VÁ vòng sửa 2 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75):
+== (đã thay bằng khối VÒNG SỬA 4 dưới) số ca vòng sửa 2: ANHMON1 80 · KH1 157 · KHAPI2 101 · KHSP1 43 · NHUCAU1 137
+
+== VÒNG SỬA 4 — bài đổi (cc36aff1, fe96ca14: +9 ca, đổi mã A3e2/A3e3 của màn → A3e6/A3e7) → CHẠY LẠI trên gốc 84eefd75 (cổng A16):
+   python3 viec/NHU-CAU-1/dot_bien.py --cay-goc 84eefd75
+   thu_ANHMON1.js: thoát 1 · 79 đạt · 1 hỏng · thu_KH1.js: thoát 1 · 156 đạt · 1 hỏng · thu_KHAPI2.js: thoát 1 · 100 đạt · 1 hỏng
+   thu_KHSP1.js: thoát 1 · 41 đạt · 2 hỏng · thu_NHUCAU1.js: thoát 1 · 13 đạt · 90 hỏng
+   Trên code vòng 3 (bài cc36aff1, trước sửa code): thu_NHUCAU1.js 143 đạt · 3 hỏng — ✗ A2i5 (nút Bỏ ảnh chưa có nhãn thao tác), ✗ A3d8, ✗ A2h11 (ô sửa không khoá khi đang lưu).
+   Các ca mới còn lại canh code ĐÃ ĐÚNG → giá trị chứng bằng 10 đột biến mới đều BẮT (TỔNG: 102 · BẮT 102 · SỐNG 0).
+
+== SỐ CA trên code ĐÃ VÁ vòng sửa 4 (python3 viec/NHU-CAU-1/dot_bien.py --so-ca 84eefd75):
 SỐ CA cong_cu/thu_ANHMON1.js: 80
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_KHAPI2.js: 101
 SỐ CA cong_cu/thu_KHSP1.js: 43
-SỐ CA cong_cu/thu_NHUCAU1.js: 137
+SỐ CA cong_cu/thu_NHUCAU1.js: 146

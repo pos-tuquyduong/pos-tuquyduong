@@ -444,3 +444,10 @@ Sửa đúng 7 lỗi lần soát 3 nêu. Bài thử trước (cc36aff1, fe96ca14
 - Nghi ngờ "hộp hỏi xoá đếm thiếu topping": ghi Phát hiện (dưới), không sửa — chưa đo topping gắn được nhu cầu ở quầy.
 - Phát hiện (vòng 3): `NhuCau.jsx` đếm "N món đang gắn" trên danh sách món của bảng tick (loại topping không giá bán riêng), còn xoá gỡ mã khỏi MỌI món.
   Nếu form Nhập gắn được nhu cầu cho topping thì hộp hỏi nói thiếu số món; hậu quả chỉ là con số trong câu hỏi, không đụng tiền.
+- Bằng chứng vòng sửa 4: `npm test -- --day-du` PASS 179 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 cũ), ✓ dist khớp src (build 1ec43241).
+  Đột biến: TỔNG 102 · BẮT 102 · SỐNG 0 · HỎNG 0 · LẠC 0 (bài xanh 146 · 0 trên code vá). Gốc 84eefd75: thu_NHUCAU1 13 đạt · 90 hỏng; SỐ CA thu_NHUCAU1 146.
+- Bảng chỗ vá → đột biến bổ sung: khoá ô khi đang lưu → BV-UI-KHOA-O-TICK, BV-UI-KHOA-O-TEN, BV-UI-KHOA-CHON-BIEU-TUONG, BV-UI-KHOA-AN-THAY-XOA;
+  quenNhuCau thật → BV-QUEN-NHU-CAU-THAT; không nhớ lỗi đọc → BV-NHO-LOI; Ẩn thay vì xoá → BV-UI-AN-THAY-XOA; Bỏ ảnh riêng → BV-UI-BO-ANH;
+  xoá dòng mới → VS-UI-XOA-DONG-MOI; cắt tên → VS-TEN-KHONG-CAT.
+
+SOÁT LẦN CUỐI: chat soát thay
