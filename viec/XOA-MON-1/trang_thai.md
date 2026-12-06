@@ -225,3 +225,8 @@ Căn cứ thay cho ca hứa (đọc trong lượt này):
 - Chép topping cả nhóm: `products.js` `/:id/chep-nhom` chỉ đọc / ghi món `is_active = 1` → món đã xoá không bị chép vào.
 - Quảng cáo: `quang-cao.js:141` kiểm "mã món tồn tại" không lọc → tạo quảng cáo trỏ món đã xoá vẫn được (như món ẩn hôm nay) — Q2 chốt không đụng quảng cáo → ghi Phát hiện.
 - `/kho/pha-che` (`phaChe.js:23`) chỉ đọc tên theo id của dòng phiếu — món đã xoá vẫn có tên.
+
+### Sau vòng sửa 1 — kiểm chung
+- `node cong_cu/thu_XOAMON1.js` → 76 đạt · 0 hỏng · 76 ca. `python3 viec/XOA-MON-1/dot_bien.py` → 45 đột biến · BẮT 45 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH 76).
+- `(cd client && npm run build)` sau sửa `client/src/` cuối (adcd27f2) → dist ở 933f6956.
+- `npm test -- --day-du` trên 933f6956 → `ĐẾM PASS 177 · FAIL 0 · CẢNH BÁO 1`.
