@@ -10,8 +10,9 @@
  *      một chặn có thật → đúng bất biến tương ứng lệch. Chuỗi đột biến không
  *      khớp đúng số lần → HỎNG (không bao giờ đếm là đạt — K3).
  *  E3  A1: từ chối khi có khoá thật / tên miền production; cho qua biến vô hại.
- *  A2  data/ không đổi (kể cả khi KHÔNG có data/), thư mục tạm dọn sạch kể cả
- *      khi giả lập sập.
+ *  A2  data/ CẠNH bản chép server/ của bài không đổi (kể cả khi không có data/) — DON-DEP-1 A4: không còn chụp data/ DÙNG CHUNG của kho (bài khác
+ *      dựng máy chủ thật ghi data/pos_thu.db cùng lúc → đỏ oan); thư mục tạm dọn sạch kể cả khi giả lập sập.
+ *  --chi-kiem-data  CHỈ chạy phép A2 trên bản chép (vài giây) — cho cong_cu/thu_DONDEP1.js.
  *  I2  không có đột biến máy chủ tự nhiên → thử câu SQL bằng kho dữ liệu tay.
  *  --chi-du-lieu-tay  CHỈ chạy I2 + LUOI-1 (vài giây) — dùng cho đột biến "nới phép" của bat_bien.js (viec/LUOI-1/dot_bien.py).
  *  LUOI-1  I7 mở rộng, I8 vế đổi điểm, I12–I17 trên kho dữ liệu tay: bộ SẠCH → 0 lệch (K5); mỗi ca lệch ĐÚNG MỘT
@@ -166,6 +167,7 @@ function banSao(ma, file, goc, thay, soLan) {
   const thu = path.join(TAM, 'dot_bien_' + ma.split(' ')[0]);
   fs.cpSync(path.join(GOC, 'server'), path.join(thu, 'server'), { recursive: true, dereference: true });
   fs.symlinkSync(path.join(GOC, 'node_modules'), path.join(thu, 'node_modules'));
+  if (!file) return { mayChu: path.join(thu, 'server') };   // DON-DEP-1 A4: bản chép SẠCH (không đột biến) cho kiemData — dùng chung phần chép an toàn ở trên
   const p = path.join(thu, 'server', file);
   // HOC-2b: server/ (hay file con) là liên kết về kho thật thì writeFileSync ghi XUYÊN vào code thật (đã xảy ra 08.10).
   if (!fs.realpathSync(p).startsWith(TAM + path.sep)) return { loi: `bản chép ${file} trỏ ra ngoài thư mục tạm — không ghi` };
@@ -191,6 +193,21 @@ const chayC3 = (khoi, goc, bai, thamSo) => new Promise((xong) => {
   w.on('error', (e) => xong({ chac: [], canh: [], loi: e.message }));
 });
 
+/** DON-DEP-1 A4 — giả lập không được ghi vào data/ cạnh server/ mà nó chạy trên. Chạy trên BẢN CHÉP server/ trong TAM: `../data` của bản chép là
+ *  thư mục RIÊNG, không tiến trình nào khác ghi vào. (Chụp data/ dùng chung của kho từng đỏ oan khi bài khác — thu_KHUI1, thu_DANGNHAP2… — dựng máy
+ *  chủ thật ghi data/pos_thu.db cùng lúc.) Giả lập thật chạy môi trường đã lọc (không REPL_ID / TURSO) nên ketNoiKho không chọn được data/. */
+async function kiemData() {
+  const { mayChu } = banSao('ban_sach');
+  const DATA = path.join(path.dirname(mayChu), 'data');
+  const chup = () => (fs.existsSync(DATA)
+    ? fs.readdirSync(DATA).sort().map((f) => `${f}:${fs.statSync(path.join(DATA, f)).mtimeMs}`).join('|') || '(data/ rỗng)'
+    : '(không có data/)');
+  const truoc = chup();
+  const r = await chayGL(['--may-chu', mayChu, '--den-kb', '0']);
+  k('giả lập chạy trên bản chép server/ (--den-kb 0) → thoát 0', r.status === 0, moTa(r));
+  k(`data/ của bản chép KHÔNG đổi (${truoc.slice(0, 40)})`, chup() === truoc, chup().slice(0, 80));
+}
+
 async function main() {
   console.log('\nTHỬ GIẢ LẬP QUẦY (TU-CHAY-4)');
   if (!fs.existsSync(CHAY)) {
@@ -198,11 +215,7 @@ async function main() {
     return ket();
   }
   if (process.argv.includes('--chi-du-lieu-tay')) return duLieuTay();
-  const DATA = path.join(GOC, 'data');
-  const chup = () => (fs.existsSync(DATA)
-    ? fs.readdirSync(DATA).sort().map((f) => `${f}:${fs.statSync(path.join(DATA, f)).mtimeMs}`).join('|') || '(data/ rỗng)'
-    : '(không có data/)');
-  const dataTruoc = chup();
+  if (process.argv.includes('--chi-kiem-data')) { await kiemData(); return ket(); }
   const rong = path.join(TAM, 'may_chu_rong');
   fs.mkdirSync(rong);
 
@@ -396,7 +409,7 @@ async function main() {
   k("D3 chayTheoDoi (cùng khuôn): đọc đúng 'Lượt'", d3b.ra === 'Lượt\n', JSON.stringify(d3b.ra));
   console.log('\n[A2] kho tạm, data/');
   k('máy chủ hỏng (--may-chu thư mục rỗng) → giả lập sập, thoát 2, dòng cuối là dòng SẬP', sap.status === 2 && SAP.test(cuoi(sap)), moTa(sap));
-  k(`data/ không đổi (${dataTruoc.slice(0, 40)})`, chup() === dataTruoc, chup().slice(0, 80));
+  await kiemData();
   const sot = fs.readdirSync(TAM).filter((f) => f.startsWith('gia_lap_'));
   k('mọi thư mục gia_lap_* đã xoá, kể cả lần sập', sot.length === 0, sot.join(', '));
   console.log('\n[E2] đột biến trên bản sao server/ — đúng bất biến phải lệch');

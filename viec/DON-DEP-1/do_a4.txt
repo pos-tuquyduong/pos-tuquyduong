@@ -1,0 +1,17 @@
+DON-DEP-1 A4 — số đo cong_cu/thu_gia_lap.js CHẠY RIÊNG (log gốc của "74,0 / 75,1 / 76,0 s" cũ được thay bằng đợt đo này)
+Điều kiện: máy mây một người dùng, KHÔNG chạy việc nào khác lúc đo; HEAD 6692f68f (đã có khoá kho thật ở cong_cu/gia_lap/chay.js).
+Lệnh (mỗi lần nối tiếp, đồng hồ bao ngoài tiến trình bài): node chay_3_lan.js cong_cu/thu_gia_lap.js 3   — công cụ đo nằm ở nháp, không trong kho
+
+lần 1: thoát 0 · 72.7 s · 180 đạt · 0 hỏng
+lần 2: thoát 0 · 72.2 s · 180 đạt · 0 hỏng
+lần 3: thoát 0 · 73.3 s · 180 đạt · 0 hỏng
+
+Hạn 120 s KHÔNG nới (K8). Ngưỡng cảnh báo 80 % = 96 s; trung bình 72,7 s = 61 % hạn.
+Số đo trước đó (04.12, trước khoá kho thật, ghi tay trong trang_thai.md): 74,0 · 75,1 · 76,0 s — khoá thêm vài dòng ở đầu file, không đổi thời gian đo được.
+Trong bộ kiểm npm test bài chạy cùng nhiều bài khác: 79,8 s (04.12) — vẫn dưới 96 s.
+
+§6.9 — BẢN GỐC của ba bài cũ (git show 1dde7908:<bài>) đặt vào cây MÃ MỚI (git archive HEAD → thư mục nháp, node_modules nối) rồi chạy riêng:
+  cong_cu/thu_gia_lap.js     thoát 0 · 71.6 s · 179 đạt · 0 hỏng   (gốc còn chup/dataTruoc, không có kiemData → đúng bản gốc)
+  cong_cu/thu_KHACHAPP1.js   thoát 0 · 1.6 s · 100/100 ca đạt · 0 hỏng
+  cong_cu/thu_KHO1.js        thoát 0 · 2.0 s · 81 đạt · 0 hỏng
+→ cả ba XANH trên mã mới ⇒ đúng là bài "sửa mà bản gốc vẫn xanh" (mục ## Bài thử cũ sửa của phiếu), không phải bài sửa thường. Ca ĐỎ trên mã gốc nằm ở bài MỚI thu_DONDEP1.js (bang_chung_do.txt).

@@ -1,0 +1,68 @@
+TB-XEP-1 — bằng chứng ĐỎ trên code gốc (06.12.2026)
+
+Gốc = 81756151 (= HEAD lúc mở việc: chưa có dòng code nào của việc này; chỉ khác bb4e4081 ở hồ sơ trong viec/TB-XEP-1/).
+Cách chạy: chép client/src, server/, kiem_tra_truoc_khi_giao.js, cong_cu/ của 81756151 ra thư mục nháp bằng `git archive 81756151 …`, rồi chạy bài MỚI trên đó:
+  node cong_cu/thu_TBXEP1.js --goc <thư mục nháp>
+(esbuild / react lấy từ client/node_modules của kho thật; bản chép không có node_modules.)
+
+── cong_cu/thu_TBXEP1.js (bài MỚI) — gốc: 6 đạt · 67 hỏng · tổng 73 ca · thoát 1 ──
+  Ca đỏ trên gốc: A1 A2 A3 A7 · B1–B11 · C1–C9 · D1–D9 · E1–E9 · F1–F11 · G1 G2 G4 G6 G7 G8 G9 G10 G11 G12 G13 G14 G14b G16.
+  Ca xanh trên gốc (6, ĐÚNG vì là hành vi giữ nguyên — đối chứng K5): A4 A5 A6 (đỏ đứng tới khi ×, xanh tự ẩn, tính lại giờ ẩn) · G3 G5 G15 (neo thanh Ahamove W9, chữ + nút thanh cũ, không fetch trần).
+  Mẫu dòng ✗ (gốc):
+  ✗ A1 TOI_DA = 1 (hộp giữa dưới)  — 3
+  ✗ A2 đỏ rồi xanh → còn đúng MỘT, là xanh (cái mới thay cái cũ)
+  ✗ B2 baoGoc đủ 4 loại trả id; loại lạ / thiếu đối số trả null …  — ném: K.baoGoc is not a function
+  ✗ C2 hai dải: nặng (3) hiện + "+1"; nhẹ (2) ẩn  — ném: K.datDai is not a function
+  ✗ D6 sang ngày VN khác thì sổ về rỗng — 23:59:59 VN (16:59:59Z) còn, 00:00:00 VN (17:00:00Z) rỗng …
+  ✗ F1 lần đầu (máy chưa có tập đã báo) chỉ ghi, KHÔNG báo dồn  — ném: S.suKienShip is not a function
+  ✗ G1 Layout: hết dải đơn App … gắn <DaiMang /> một lần
+  ✗ G11 route GET /giao-hang/trang-thai: có authenticate, CHỈ ĐỌC kho (SELECT pos_giao_chuyen) …
+
+SỐ CA cong_cu/thu_TBXEP1.js: 91
+(trên code ĐÃ VÁ, HEAD: 91 đạt · 0 hỏng — 85 sau Q3=c + 6 ca sau soát Q3=c (H8–H11, G18, G19); số ca 73 ở dòng đầu là bản chạy trên gốc lúc đầu — sau soát vòng 1 thêm 4 ca B12 · C10 · D10 · G12b, sau Q3=c thêm 8 ca: H1–H7 + G17; G14b đổi regex)
+
+── Vòng sửa 1 (sau soát độc lập vòng 1) — bốn ca thêm, chạy trên code TRƯỚC khi sửa (cây 724c02b7) → ĐỎ đúng bốn ca, xanh sau sửa ──
+  Lệnh: node cong_cu/thu_TBXEP1.js --goc <cây 724c02b7>  → 73 đạt · 4 hỏng:
+  ✗ B12 bấm thẻ (moThe): thẻ có `toi` → gọi navigate đúng đường dẫn VÀ thẻ mất …   (hàm moThe chưa có)
+  ✗ C10 dangKyDai (việc DaiTren làm trong useEffect): đăng ký vào kho; hàm trả về GỠ đúng dải đó …   (hàm dangKyDai chưa có)
+  ✗ D10 tải lại trang (bộ đếm id về 0, sổ nạp lại mang id cũ) rồi ghi thêm → MỌI id dòng sổ khác nhau (key React không trùng)   (lỗi THẬT: id trùng sau tải lại)
+  ✗ G12b ThongBao.jsx nối đúng hàm đã thử …
+  Sau sửa (HEAD): 77 đạt · 0 hỏng. (Lần viết đầu ca D10 dùng id 900001 — xanh oan trên bản chưa sửa vì bộ đếm không bao giờ tới đó; đã viết lại cho sổ mang ĐÚNG những id bộ đếm sẽ cấp lại, K3.)
+
+── Q3=c (chủ quán chọn viên ở thanh tiêu đề) — chín ca chạy trên code TRƯỚC khi làm (cây 8d5bc6b6, bản chép ở thư mục nháp) → ĐỎ ──
+  Lệnh: node cong_cu/thu_TBXEP1.js --goc <cây 8d5bc6b6>  → 76 đạt · 9 hỏng:
+  ✗ H1 chonVien: không thẻ → không viên   (hàm chonVien chưa có)
+  ✗ H2 chonVien: đơn App lên TRƯỚC dù cũ hơn; "+n" = số cái còn lại
+  ✗ H3 chonVien: chỉ ship + việc → cái MỚI nhất; app cũ + duyệt mới → duyệt
+  ✗ H4 viên: đơn App KHÔNG tự ẩn, ship tự ẩn sau 8 s — còn ở 7 999 ms, mất ở 8 000 ms
+  ✗ H5 laManBanHang: chỉ "/" là Bán hàng
+  ✗ H6 ThongBao ở Bán hàng ("/"): KHÔNG vẽ thẻ góc dù có 3 thẻ; báo giữa dưới vẫn hiện; màn khác vẫn thẻ góc
+  ✗ H7 Vien (thuần): đơn App → viên đỏ có chữ đầy đủ + "+2" + title; chỉ 1 thẻ → không "+n"
+  ✗ G14b (regex đổi sang vị từ laManBanHang) · ✗ G17 dây nối viên Bán hàng
+  Sau làm (HEAD): 85 đạt · 0 hỏng. Đột biến mới 13 (Q3=c) — một cái SỐNG ở lần chạy đầu (BV-vien-css-mat-xep-cho: G17 chỉ dò tiền tố `.bh-hang-quan[data-co-vien] .bh-ten-quan`, đổi tên thành `.bh-ten-quan-het` vẫn khớp) → siết G17 khớp NGUYÊN câu `{ order: -2; flex: 0 0 auto; }`, chạy lại BẮT.
+  Lần đầu `npm test` đỏ 1 ca ngoài việc: thu_BAO1a B2b đếm `return null` trong ThongBao.jsx === 1 — `Vien` thêm một cái → viết lại `Vien` bằng `the ? (…) : null` (không sửa bài thử cũ, K8).
+
+── Vòng sửa Q3=c (sau soát độc lập Q3=c) — sáu ca thêm, chạy trên code TRƯỚC khi sửa (cây c6e7f9f3) ──
+  Lệnh: node cong_cu/thu_TBXEP1.js --goc <cây c6e7f9f3>  → 85 đạt · 6 hỏng:
+  ✗ G18 viên đơn App ĐỎ / cần duyệt VÀNG: luật màu cùng độ đặc hiệu với luật nền, đứng sau nó …   (LỖI THẬT: `.vien-tb-app` (0,1,0) thua `.bh-hang-quan .vien-tb` (0,2,0) → viên đơn App màu kem, không đỏ; đo getComputedStyle trên dist: bg rgb(255,253,248))
+  ✗ G19 vùng bấm của viên: cao 40 px; nút chính và × kéo giãn   (LỖI NHẸ: nút chính cao 18 px, × 28 px — thẻ góc cũ 44 px)
+  ✗ H9 coChoVien · ✗ H10 ganDauVien · ✗ H11 bamChuongDangHien · ✗ G17   (hàm tách ra khỏi effect/onClick của VienBanHang chưa có — "đỏ vì hàm chưa có"; H8 (bấm thật nút của Vien) XANH trên cây trước: hành vi đã đúng, ca chỉ khoá lại — ghi thẳng, không đếm là ca đỏ)
+  Sau sửa (HEAD): 91 đạt · 0 hỏng. Đo thật sau sửa (Playwright, dist, 5 cỡ): bg rgb(254,242,242) · viền rgb(252,165,165) · chữ rgb(153,27,27); nút chính 38 px, × 38 px, "+n" 30 px; không đè nút nào (dePhai 0).
+  Đột biến thêm 19 (89 tổng), ĐỐI CHỨNG xanh, BẮT 89 · SỐNG 0 · LẠC 0 · HỎNG 0 (người soát tự thử 21 đột biến, 9 SỐNG → chuyển thành 19 đột biến trong dot_bien.py: màu viên ×3, vùng bấm ×3, ×/role ×4, portal đích, coChoVien, cleanup dấu, bấm 🔔 ×2, observe/disconnect ×2, ellipsis, flex).
+  Một ý của người soát (K4 nhẹ) KHÔNG làm: Layout.jsx:132, :194 còn tự so `'/'` — `thu_GIAODIEN5` D4k khoá nguyên chữ `replace: location.pathname === '/'`; đã thử gom về laManBanHang → `npm test` đỏ D4k → trả lại, ghi Phát hiện.
+
+── cong_cu/thu_BAO1a.js (bài CŨ sửa theo hành vi chủ quán duyệt — luật §6.8: bài sửa THƯỜNG, không phải "Bài thử cũ sửa") ──
+  1) Bản GỐC của bài chạy trên code MỚI (luật §6.9): 101 đạt · 9 hỏng — A2 A5 A6 A7 A9 A11 A12 A13 B7 đỏ
+     (giữa dưới nay chỉ MỘT thay vì 3; Layout import `ThongBao, { DaiMang, NutChuong }`) → đúng là bài đổi vì hành vi được duyệt, không phải bài cũ vẫn xanh.
+  2) Bản MỚI của bài chạy trên code GỐC: 104 đạt · 6 hỏng — ✗ A2 · A6 · A9 · A11 · A12 · A13 (các ca viết lại theo "chỉ MỘT"); trên code đã vá: 110 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_BAO1a.js: 110
+
+── cong_cu/thu_GIAODIEN1.js (bài CŨ sửa: dải đơn App → thẻ góc) ──
+  1) Bản GỐC của bài chạy trên code MỚI: 62 đạt · 6 hỏng — A4 A5 A9 A10 A13 A16 (thiếu hàm hienDai / chuDai; Layout không còn dải đơn App; DonAppNoi dùng baoGoc).
+  2) Bản MỚI của bài chạy trên code GỐC: 32 đạt · 8 hỏng — ✗ A4 · A5 · A9 · A10 · A13 · A16 (sáu ca viết lại) + F0 · E (hai dòng do bản chép không có node_modules — không phải ca của việc);
+     trên code đã vá: 68 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+
+── Đột biến (viec/TB-XEP-1/dot_bien.py): 89 đột biến (45 ban đầu + 10 sau soát vòng 1 + 2 sau vòng 2 + 13 Q3=c + 19 sau soát Q3=c), ĐỐI CHỨNG xanh, BẮT 89 · SỐNG 0 · LẠC 0 · HỎNG 0 — bảng "chỗ vá → đột biến" ở trang_thai.md. ──
+  (Lần chạy đầu 43/45: hai đột biến SỐNG — BV-the-chat-them-khi-trung (ca B10 chỉ đếm ở mốc 10 000 ms nên không thấy thẻ đôi) và BV-dai-mat-mang-khong-dang-ky
+   (G6 chỉ dò có chữ datMang( ở đâu đó) — đã siết B10 (ca ngay sau lần nhắc lại + 10 000 + 13 000 ms) và G6 (datMang(…, true) NGAY SAU câu kiểm MAT_KET_NOI); chạy lại → bắt cả hai.)

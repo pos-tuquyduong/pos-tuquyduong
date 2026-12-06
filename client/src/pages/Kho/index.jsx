@@ -37,7 +37,9 @@ import CaiDatKho from './CaiDatKho';
 import HaoHut from './HaoHut';   // HAO-HUT-1
 import TheNguyenLieu, { TEN_MAN } from './TheNguyenLieu';   // KHO-GON-2
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import NutLui from '../../components/NutLui';   // DT-LUI-1: ← ra khỏi Kho (điện thoại)
 import HopHoi from './HopHoi';
+import BanKhongKiemKho, { DaiBanKhongKiem } from '../CaiDat/BanKhongKiemKho';   // BAN-THU-1: dải vàng + công tắc (chỉ chủ quán có nút)
 import NhomGiaBan from '../CaiDat/NhomGiaBan';   // GON-MENU-1: thành phần dùng chung — Settings không còn bản nào
 import './kho.css';
 import './inPhieuKho.css';
@@ -120,9 +122,10 @@ export default function Kho() {
   return (
     <div>
       <header className="page-header">
-        <TieuDeMan icon={Package} ten="Quản lý kho" />
+        <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><TieuDeMan icon={Package} ten="Quản lý kho" /></div>
       </header>
       <div className="page-content">
+        <DaiBanKhongKiem />
         {!phieuMo && !ngan.length && (
           quanLy && laThietLap(tab)
             ? <div className="kho-tabs">
@@ -145,6 +148,7 @@ export default function Kho() {
         <div style={{ display: ngan.length || phieuMo ? 'none' : undefined }}>
         {tab === 'viec' && <ViecHomNay vaiTro={vaiTro} moTab={setTab} doiSoMoi={setSoMoi} moThe={moThe} lamMoi={lanDong} />}
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
+        {tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan={vaiTro === 'owner'} />}
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} moTab={doiTab} quanLy={quanLy} />}   {/* PHA-CHE-GON-1: "Đặt mức →" / "Thêm công thức →" (chỉ quản lý) */}
@@ -155,7 +159,7 @@ export default function Kho() {
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
         {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
         {tab === 'ncc' && quanLy && <NhaCungCap />}
-        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
+        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} hasPermission={hasPermission} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
         {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
         </div>

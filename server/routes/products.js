@@ -7,14 +7,15 @@
 
 const express = require('express');
 const { query, queryOne, run } = require('../database');
-const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
+const { authenticate, authenticateServiceOrUser, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
 const { trongGiaoDich, loiGhi } = require('./wallets');
 const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
-const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
-const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
+const { GIOI_HAN_ANH, GIOI_HAN_ANH_NGUYEN_LIEU, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
+const nhuCau = require('../utils/nhuCau');   // NHU-CAU-1: danh sách nhu cầu là dữ liệu
+const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 
 const router = express.Router();
@@ -47,7 +48,7 @@ async function layMenuQuay(category, cho) {
      WHERE p.is_active = 1${category ? ' AND p.category = ?' : ''} ORDER BY p.sort_order, p.name`,
     category ? [category] : []
   );
-  const kho = await tonMenu({ query, queryOne }, getNow());
+  const kho = await tonMenu({ query, queryOne }, getNow(), { theoCongTac: true });   // BAN-THU-1: công tắc "Bán không kiểm kho"
   const anhMon = await docAnhMon({ query });   // ANH-MON-1: đường dẫn ảnh (null nếu chưa có / kho ảnh hỏng)
   // TOPPING-1: topping của món = id trong topping_cho_mon CÒN là topping đang bán (bỏ cờ / ngừng bán → tự rơi khỏi danh sách).
   const dsTopping = new Set((await query('SELECT id FROM pos_products WHERE is_active = 1 AND la_topping = 1')).map((r) => Number(r.id)));
@@ -94,7 +95,7 @@ router.post('/', authenticate, checkPermission('manage_settings'), async (req, r
   } catch (err) { loiGhi(res, err); }
 });
 
-/** PUT /api/pos/products/:id — sửa tên, nhóm, đơn vị, thứ tự, đang bán, topping, ghi chú. Không có đường xoá cứng (món đã có đơn giữ lịch sử).
+/** PUT /api/pos/products/:id — sửa tên, nhóm, đơn vị, thứ tự, đang bán, topping, ghi chú. Không có đường xoá cứng (món đã có đơn giữ lịch sử) — XOA-MON-1 xoá MỀM ở dưới.
  *  Đổi nhóm làm topping RA / VÀO nhóm Topping khi đang dùng → 409 CAN_XAC_NHAN; gửi lại kèm xac_nhan_go: true (kho/mon.js ghiMon). */
 router.put('/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {
   const b = req.body || {};
@@ -127,6 +128,17 @@ router.post('/:id/chep-nhom', (req, res, next) => (/^\d+$/.test(req.params.id) ?
     res.json({ success: true, so_mon: kq.so_mon });
   } catch (err) { loiGhi(res, err); }
 });
+
+// XOA-MON-1: POST /:id/xoa · /:id/khoi-phuc — xoá MỀM / khôi phục món, cùng quyền với sửa món; luật ở kho/mon.js (xoá nhóm kèm món gọi CÙNG xoaMon).
+const viecMon = (lam) => [(req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {
+  try {
+    const kq = await trongGiaoDich((tx) => lam(tx, Number(req.params.id), { nguoi: req.user.username, luc: getNow() }));
+    if (kq.loi) return traLoi(res, kq.loi);
+    res.json({ success: true });
+  } catch (err) { loiGhi(res, err); }
+}];
+router.post('/:id/xoa', ...viecMon(mon.xoaMon));
+router.post('/:id/khoi-phuc', ...viecMon(mon.khoiPhucMon));
 
 /**
  * PUT /api/pos/products/price
@@ -245,7 +257,7 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
     if (!loai || typeof loai !== 'string' || ma === undefined || ma === null || ma === '') {
       return res.status(400).json({ error: 'Thiếu thông tin món', code: 'YEU_CAU_KHONG_HOP_LE' });
     }
-    const kq = chuanThongTin(b);
+    const kq = chuanThongTin(b, await nhuCau.dsMa({ query }));   // NHU-CAU-1: mã nhu cầu theo bảng (mã ẩn vẫn nhận — món giữ tick)
     if (kq.loi) return res.status(400).json({ error: LOI_THONG_TIN[kq.loi], code: kq.loi });
     const cot = Object.keys(kq.doi);
     if (!cot.length) return res.status(400).json({ error: LOI_THONG_TIN.YEU_CAU_KHONG_HOP_LE, code: 'YEU_CAU_KHONG_HOP_LE' });
@@ -266,16 +278,12 @@ router.put('/thong-tin', authenticate, checkPermission('manage_settings'), async
     }
     const hang = await queryOne('SELECT * FROM pos_products WHERE sx_product_type = ? AND sx_product_id = ?', [loai, ma]);
     res.json({ success: true, sx_product_type: loai, sx_product_id: ma, ...docThongTin(hang) });
-  } catch (err) {
-    console.error('PUT /products/thong-tin:', err.message);
-    res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
-  }
+  } catch (err) { loiGhi(res, err); }   // KHO-CHAM-1 (K4): câu ghi mất kết nối / quá hạn → 503 lời GHI
 });
 
 // ── NHOM-MON-1: nhóm món (pos_nhom_mon) — MỘT danh sách cho quầy, App KH, Kho. Mã nhóm = pos_products.category, KHÔNG đổi được; chỉ tên, thứ tự, hai công tắc. ──
-// Nhóm gốc: đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
+// Nhóm gốc (MA_NHOM_GOC, utils/topping.js): đường chép món từ SX (/price, /batch/prices, /thong-tin ở trên) gán đúng hai mã này → không xoá được (vẫn đổi tên được).
 // KHO-MON-1: nhóm CỐ ĐỊNH (MA_NHOM_CO_DINH = Topping) chặt hơn: không xoá / đổi tên / đổi mã / tắt công tắc → 409 NHOM_CO_DINH; chỉ đổi thứ tự + % lệch.
-const MA_NHOM_GOC = ['juice', 'tea'];
 const loiCoDinh = (res) => loiNhom(res, 409, 'NHOM_CO_DINH', 'Nhóm Topping là nhóm cố định — chỉ đổi được thứ tự và % lệch');
 const { soKhongAm } = require('../kho/tinh');   // một hàm với tồn tối thiểu của Kho
 const tenNhom = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].length <= 40 ? v.trim().replace(/\s+/g, ' ') : null);
@@ -347,14 +355,14 @@ router.put('/nhom-thu-tu', authenticate, checkPermission('manage_settings'), asy
   } catch (err) { loiGhi(res, err); }
 });
 
-// KHO-MON-1 C4: sắp thứ tự MÓN trong một nhóm — gửi ĐỦ mọi món của nhóm (cả món ẩn); thiếu / thừa / trùng → 400. Ghi sort_order 1..n (quầy / App
+// KHO-MON-1 C4: sắp thứ tự MÓN trong một nhóm — gửi ĐỦ mọi món CHƯA XOÁ của nhóm (cả món ẩn; XOA-MON-1: màn Kho không còn thấy món đã xoá); thiếu / thừa / trùng → 400. Ghi sort_order 1..n (quầy / App
 // xếp theo sort_order trước — layMenuQuay). Cùng khuôn /nhom-thu-tu.
 router.put('/nhom/:ma/thu-tu-mon', authenticate, checkPermission('manage_settings'), async (req, res) => {
   const id = (req.body || {}).id;
   if (!Array.isArray(id) || id.some((x) => !Number.isInteger(x))) return loiNhom(res, 400, 'YEU_CAU_KHONG_HOP_LE', 'Danh sách món không hợp lệ');
   try {
     const kq = await trongGiaoDich(async (tx) => {
-      const co = (await tx.query('SELECT id FROM pos_products WHERE category = ?', [req.params.ma])).map((r) => Number(r.id));
+      const co = (await tx.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [req.params.ma])).map((r) => Number(r.id));
       if (new Set(id).size !== id.length || id.length !== co.length || !id.every((x) => co.includes(x))) return { huy: true, sai: true };
       for (let i = 0; i < id.length; i++) await tx.run('UPDATE pos_products SET sort_order = ?, updated_at = ? WHERE id = ?', [i + 1, getNow(), id[i]]);
       return {};
@@ -391,15 +399,28 @@ router.put('/nhom/:ma', authenticate, checkPermission('manage_settings'), async 
   } catch (err) { loiGhi(res, err); }
 });
 
-// Xoá: chỉ nhóm không phải gốc và KHÔNG còn món nào (kể cả món đang ẩn). Điều kiện "không còn món" nằm ngay trong câu xoá — đua với việc gán món vào nhóm.
+// Xoá: chỉ nhóm không phải gốc / cố định. Không `kem_mon`: nhóm còn món CHƯA XOÁ (kể cả món ẩn) → 409. XOA-MON-1 `?kem_mon=1`: CÙNG giao dịch xoá mềm mọi món
+// chưa xoá của nhóm (mon.xoaMon) rồi xoá nhóm. Điều kiện "không còn món chưa xoá" nằm ngay trong câu xoá — món chen vào giữa chừng → huỷ cả giao dịch.
+// Món đã xoá giữ category = mã cũ: nhóm mất thì mã mồ côi = "Chưa xếp nhóm" ở mọi màn (DanhSachMon, layMenuQuay).
 router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const ma = req.params.ma;
     if (!(await nhomTheoMa({ queryOne }, ma))) return loiNhom(res, 404, 'NHOM_KHONG_CO', 'Không thấy nhóm này');
     if (MA_NHOM_CO_DINH.includes(ma)) return loiCoDinh(res);
     if (MA_NHOM_GOC.includes(ma)) return loiNhom(res, 409, 'NHOM_GOC', 'Nhóm gốc không xoá được — chỉ đổi tên hoặc tắt hiện');
-    const r = await run('DELETE FROM pos_nhom_mon WHERE ma = ? AND NOT EXISTS (SELECT 1 FROM pos_products WHERE category = ?)', [ma, ma]);
-    if (!r.changes) return loiNhom(res, 409, 'NHOM_CON_MON', 'Nhóm còn món — chuyển món sang nhóm khác trước');
+    const kq = await trongGiaoDich(async (tx) => {
+      if (req.query.kem_mon === '1') {
+        const ai = { nguoi: req.user.username, luc: getNow() };
+        for (const { id } of await tx.query('SELECT id FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0', [ma])) {
+          const x = await mon.xoaMon(tx, Number(id), ai);
+          if (x.loi) return x;
+        }
+      }
+      const r = await tx.run('DELETE FROM pos_nhom_mon WHERE ma = ? AND NOT EXISTS (SELECT 1 FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0)', [ma, ma]);
+      return r.changes ? {} : { huy: true, conMon: true };
+    });
+    if (kq.loi) return traLoi(res, kq.loi);
+    if (kq.conMon) return loiNhom(res, 409, 'NHOM_CON_MON', 'Nhóm còn món — chuyển món sang nhóm khác, hoặc xoá nhóm kèm món');
     res.json({ success: true });
   } catch (err) { loiGhi(res, err); }
 });
@@ -416,6 +437,16 @@ const nhanAnh = (req, res, next) => docThanAnh(req, res, (e) => {
   if (e.type === 'entity.too.large') return res.status(413).json({ error: `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH / 1024} KB) — chọn ảnh khác`, code: 'ANH_QUA_LON' });
   res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
 });
+// NHU-CAU-1: ảnh nhu cầu trần GIOI_HAN_ANH_NGUYEN_LIEU (23 KB — base64 vừa một ô Excel của sao lưu), cùng khuôn nhanAnh / kho/duongThe.js
+const docThanAnhNhuCau = express.raw({ type: () => true, limit: GIOI_HAN_ANH_NGUYEN_LIEU });
+const nhanAnhNhuCau = (req, res, next) => docThanAnhNhuCau(req, res, (e) => {
+  if (!e) return next();
+  if (e.type === 'entity.too.large') return res.status(413).json({ error: `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH_NGUYEN_LIEU / 1024} KB) — chọn ảnh khác`, code: 'ANH_QUA_LON' });
+  res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
+});
+/** Đường đọc ảnh CÔNG KHAI (ảnh món + ảnh nhu cầu): đúng byte, kiểu đã kiểm lúc ghi, nhớ lâu, nosniff; không có / phiên bản cũ → 404. */
+const guiAnh = (res, a) => (a ? res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'))
+  : res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' }));
 
 /** PUT /api/pos/products/:id/anh — thân = byte ảnh (JPEG / PNG / WebP thật). Tải lại = thay. */
 router.put('/:id/anh', soMon, authenticate, checkPermission('manage_settings'), nhanAnh, async (req, res) => {
@@ -443,16 +474,34 @@ router.delete('/:id/anh', soMon, authenticate, checkPermission('manage_settings'
 /** GET /api/pos/products/anh/:id/:phienBan — CÔNG KHAI (quầy, App KH, màn khách), không lộ gì ngoài byte ảnh. Phiên bản không khớp bản hiện tại → 404. */
 router.get('/anh/:id/:phienBan', async (req, res) => {
   const { id, phienBan } = req.params;
-  const khongCo = () => res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' });
-  if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return khongCo();
+  if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
   try {
-    const a = await queryOne('SELECT kieu, du_lieu FROM pos_anh_mon WHERE product_id = ? AND phien_ban = ?', [Number(id), phienBan]);
-    if (!a) return khongCo();
-    res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'));
-  } catch (err) {
-    console.error('GET /products/anh:', err.message);
-    res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
-  }
+    guiAnh(res, await queryOne('SELECT kieu, du_lieu FROM pos_anh_mon WHERE product_id = ? AND phien_ban = ?', [Number(id), phienBan]));
+  } catch (err) { loiMayChu(res, err, 'GET /products/anh'); }   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503 KHO_MAT_KET_NOI
+});
+
+// ── NHU-CAU-1: danh sách nhu cầu (pos_nhu_cau) — luật ở utils/nhuCau.js. Đọc: mọi người đăng nhập (ⓘ quầy, form Nhập, màn Cài đặt).
+// Ghi: CHỈ chủ quán (chi_chu_quan — không vai trò nào có, như thẻ App khách hàng), MỖI cửa tự kiểm; mỗi lần ghi MỘT giao dịch.
+const CHI_CHU = [authenticate, checkPermission('chi_chu_quan')];
+const ghiNhuCau = (lam) => async (req, res) => {
+  try {
+    const kq = await trongGiaoDich((tx) => lam(tx, req, req.user.username));
+    if (kq.loi) return res.status(kq.loi[0]).json({ error: kq.loi[2], code: kq.loi[1] });
+    res.json({ success: true, ...kq });
+  } catch (err) { loiGhi(res, err); }
+};
+router.get('/nhu-cau', authenticate, async (req, res) => {
+  try { res.json({ success: true, ...(await nhuCau.docCaiDat({ query })) }); } catch (err) { loiGhi(res, err); }
+});
+router.put('/nhu-cau', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.luuDs(tx, req.body?.ds, ai)));
+router.put('/nhu-cau/bang', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.luuBang(tx, req.body?.mon, ai)));
+router.delete('/nhu-cau/:ma', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.xoa(tx, req.params.ma, ai)));
+router.put('/nhu-cau/:ma/anh', ...CHI_CHU, nhanAnhNhuCau, ghiNhuCau((tx, req, ai) => nhuCau.ghiAnh(tx, req.params.ma, req.body, ai)));
+router.delete('/nhu-cau/:ma/anh', ...CHI_CHU, ghiNhuCau((tx, req, ai) => nhuCau.xoaAnh(tx, req.params.ma, ai)));
+router.get('/nhu-cau/anh/:ma/:phienBan', async (req, res) => {   // CÔNG KHAI (App KH) — cùng kiểm với ảnh món
+  const { ma, phienBan } = req.params;
+  if (!nhuCau.MAU_MA.test(ma) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
+  try { guiAnh(res, await nhuCau.docAnh({ queryOne }, ma, phienBan)); } catch (err) { loiGhi(res, err); }
 });
 
 module.exports = router;
