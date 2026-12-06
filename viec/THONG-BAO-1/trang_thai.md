@@ -380,7 +380,7 @@ Q5 — Máy KHÔNG ghép được main: người gác chặn ngay bước đầu
 - Bằng chứng đỏ trên gốc MỚI ed47b492 (cổng tính mốc merge-base main HEAD): thu_HOPDONG_KH 156 · 2 hỏng (phép v37 + nguồn mã thietBi.js); thu_THONGBAO1
   7 · 93 — ghi ở bang_chung_do.txt mục "VÒNG GHÉP MAIN", SỐ CA thu_HOPDONG_KH 135 → 167.
 - `node tu_chay/cong.js tinh . 095cfb3^ HEAD viec/THONG-BAO-1` (mốc theo skill = cha PHIEU) → 537 lý do: mọi tệp main mang vào qua hai commit ghép bị coi
-  là của việc này (A6 Phạm vi …). Với mốc = main ed47b492 (cổng PR so với main — tu_chay/cong.js:123 `merge-base base head`) → chỉ còn ✗ [A19] (đúng lúc này).
+  là của việc này (A6 Phạm vi …). Với mốc = main ed47b492 (cổng PR so với main — tu_chay/cong.js:124 `merge-base base head`) → chỉ còn ✗ [A19] (đúng lúc này).
   → Cổng của vòng này chạy với base `ed47b492` (đề xuất KHOÁ ở Bài học: skill dùng merge-base với main khi nhánh đã ghép main).
 
 ## Soát độc lập — vòng ghép, lần 1 (agent /ra-soat, HEAD d4c4cd1e, nguyên văn)
@@ -427,7 +427,8 @@ dòng so với main; K5 không luồng nào bị chặn oan; tiền không đụ
 1. bang_chung_do.txt: mục "VÒNG GHÉP MAIN ed47b492" — chạy bản HEAD của thu_HOPDONG_KH trên cây gốc ed47b492 → 156 đạt · 2 hỏng (✗ v37 …, ✗ thietBi.js 0 mã);
    thu_THONGBAO1 trên server/ ed47b492 → 7 · 93; `SỐ CA cong_cu/thu_HOPDONG_KH.js` 135 → 167; dòng đột biến thêm lần chạy sau ghép.
 2. BAO_APPKH.md: "hợp đồng v37 — số TẠM", mục "Ghi chú v37" (nhắc v27 nay là NGHI-LE-1), số tạm 37 + thứ tự lô. grep `v27` trong viec/THONG-BAO-1/BAO_APPKH.md,
-   ke_hoach.md, dot_bien.py, server/, cong_cu/thu_THONGBAO1.js → chỉ còn kh/index.js:429 (chú thích DANH-GIA-1 của main — không thuộc việc này).
+   ke_hoach.md, dot_bien.py, server/, cong_cu/thu_THONGBAO1.js → còn kh/index.js:429 (chú thích DANH-GIA-1 của main — không thuộc việc này) và BAO_APPKH.md:10, :21 (cố ý: "v27 của hợp
+   đồng nay là NGHI-LE-1", "viết v27 ngày 01.12" — chú giải lịch sử, đúng nội dung).
 3. trang_thai.md: tên bundle `index-DSXuIhMc.js`; kết quả sau ghép (mục "Kiểm sau gỡ xung đột" ở trên); nguồn số 047 ghi đúng (dải 044–049 của chủ quán +
    phiếu BUOC-KHOA-1 của chat).
 - Nghi ngờ → Phát hiện / CHƯA KIỂM:
@@ -435,5 +436,58 @@ dòng so với main; K5 không luồng nào bị chặn oan; tiền không đụ
     và khuôn mới của main (quay.js `danh-gia/nhat-ky`) dùng `chi_chu_quan`. Đổi là đổi hành vi đã duyệt (T26, BV-QUYEN-TRANG-THAI khoá) → không làm trong vòng
     ghép; chat gom cùng PH13 (settings.js khoá `tb_*` chỉ chủ quán) nếu muốn.
   - CHƯA KIỂM: kho thử Replit `data/pos_thu.db` — nếu nhánh này từng chạy ở Replit thì pos_nang_cap còn dòng 44 = '044_thong_bao' → bước 044_am_thanh của main
-    báo "đánh số lại" → đường kho trên Replit 503 (quầy vẫn mở; chay.js:55–58). Trước khi thử nhánh trên Replit: xoá dòng `so = 44 AND ten = '044_thong_bao'`
+    báo "đánh số lại" (chay.js:55–58) và DỪNG mọi bước sau, cả 045 / 047 / 049… (chay.js:66–68 `return { hong }`) → đường kho trên Replit 503,
+    quầy vẫn mở (database.js:22, :58). Trước khi thử nhánh trên Replit: xoá dòng `so = 44 AND ten = '044_thong_bao'`
     (bảng tb_* đã có, bước 047 CREATE IF NOT EXISTS chạy được). Production chưa từng chạy 044_thong_bao (nhánh chưa gộp) — không bị.
+
+## Soát độc lập — vòng ghép, lần 2 (agent /ra-soat, HEAD 67de05fe, trích nguyên các mục chính)
+```
+KHÔNG ĐẠT. Vòng sửa 1 (67de05fe) đã sửa đúng cả ba lỗi của soát lần 1, và code không đổi hành vi. Còn 3 lỗi NHẸ, đều ở hồ sơ, không làm cổng đỏ khi base = ed47b492. Mỗi lỗi sửa trong khoảng một dòng.
+
+LỖI TÌM ĐƯỢC:
+1. viec/THONG-BAO-1/trang_thai.md:383 — dẫn "tu_chay/cong.js:123 `merge-base base head`", nhưng dòng đúng là tu_chay/cong.js:124 (`const moc = git(thuMuc, 'merge-base', base, head)`). Dòng 123 là `rev-parse`. — K1 — NHẸ
+2. viec/THONG-BAO-1/trang_thai.md:429–430 — ghi rằng grep `v27` … "chỉ còn kh/index.js:429". Thật ra BAO_APPKH.md:10 và :21 vẫn có "v27". Đó là câu lịch sử cố ý, nội dung đúng, nhưng câu báo kết quả grep thì sai chữ. — K1 — NHẸ
+3. viec/THONG-BAO-1/bang_chung_do.txt:45–47 — vẫn khẳng định "`git diff da56a39 HEAD` cho sáu bài = rỗng", kèm sáu dòng SỐ CA "chạy trên HEAD ff236b9". Sau lần ghép ed47b492 câu này sai (main đã sửa chúng, vd 07ba2d35 PHA-CHE-GON-1, 28d23307 HUONG-DAN-PHA-1). Với base ed47b492 sáu bài không vào doGoc — chỉ thừa phần tử, không làm cổng đỏ. Nên xoá khối này hoặc ghi rõ "chỉ có hiệu lực với mốc 095cfb3^, số đã cũ sau ghép ed47b492". — K4 — NHẸ
+
+TRẢ LỜI TỪNG MỤC (tóm): K3 SỐ CA 138 / 167 mỗi bài đúng một dòng, bằng chứng đỏ gốc mới khớp tên phép v37 (thu_HOPDONG_KH.js:199); cong.js chay sẽ in CẢNH BÁO A16 C2 (không đỏ) vì số ca trên gốc khác head. K4 trong server/, cong_cu/thu_THONGBAO1.js, HOP_DONG_API_KH.md, client không còn số sai. K5 047_thong_bao.js chỉ khác chú thích. K1 đúng trừ cong.js:123; CHƯA KIỂM Replit trích chưa đủ (chỗ dừng thật chay.js:66–68, dừng mọi bước sau; "quầy vẫn mở, kho 503" ở database.js:22, :58). Tiền không đụng. P1 client không đổi sau e4f8b0c8, dist trỏ DSXuIhMc.
+
+NGHI NGỜ: A9 — "SOÁT BẢO MẬT: ĐẠT" cuối cùng có từ trước vòng ghép; /soat-bao-mat đang chạy lại là cần thiết. CHƯA KIỂM Replit nên nói thêm 045/047/049 cũng không chạy.
+NGHIỆM THU: 8/9 · thiếu A9 (chờ /soat-bao-mat + cong.js chay; HEAD ĐÃ KIỂM cuối còn dcbd170e).
+CHƯA SOÁT ĐƯỢC: không chạy bài thử / npm test / dot_bien / cong.js (theo dặn); data/pos_thu.db Replit; sáu số SỐ CA KHO/BAO1a ở HEAD; gửi thật APNs / Web Push.
+BÀI HỌC: KHOÁ — sau ghép main, liệt kê bài thử trong merge-base..HEAD và so với dòng SỐ CA; dòng SỐ CA của bài không còn trong diff thì `tinh` báo "dòng thừa".
+  NGUYÊN TẮC — trích số dòng tệp người khác thì `grep -n` lại lúc ghi. NGUYÊN TẮC — câu báo kết quả grep ghi đúng những gì grep in ra, kể cả chỗ cố ý giữ.
+```
+
+## Vòng sửa 2 của vòng ghép (theo soát lần 2 — ba lỗi NHẸ, chỉ hồ sơ; không đổi code)
+1. trang_thai.md: `tu_chay/cong.js:124` (grep -n lại: dòng 124 `const moc = git(thuMuc, 'merge-base', base, head)`).
+2. trang_thai.md: câu kết quả grep `v27` ghi đủ — còn kh/index.js:429 (main) và BAO_APPKH.md:10, :21 (cố ý, chú giải lịch sử).
+3. bang_chung_do.txt: khối sáu bài KHO-* / BAO1a ghi rõ LỊCH SỬ — chỉ có hiệu lực với mốc 095cfb3^, số đã cũ sau ghép ed47b492 (đã kiểm `git show --stat
+   07ba2d35 28d23307 -- cong_cu/`: đổi thu_KHOGON2, thu_KHOTHE1); cổng vòng ghép chạy base ed47b492 nên không so.
+- Nghi ngờ: CHƯA KIỂM Replit ghi thêm chỗ dừng thật (chay.js:66–68 — dừng cả 045 / 047 / 049…) và database.js:22, :58.
+
+## Soát bảo mật — vòng ghép (lần 3; agent độc lập chỉ đọc, `git diff ed47b492 HEAD -- server client/src package.json` + đọc chỗ gắn route,
+## backup.js, donApp.js, settings.js; tự lọc báo nhầm theo FALSE POSITIVE FILTERING — một agent làm cả bước 2 + 3)
+Số điểm nghi trước lọc: 10 · sau lọc (≥ 8): 0. Nguyên văn sau lọc (bảng (a) tóm điểm + lý do):
+
+> | # | Điểm nghi | Vị trí | Điểm |
+> |---|---|---|---|
+> | 1 | Khách A chiếm máy của khách B (ON CONFLICT chuyển chủ) | thietBi.js ghiMay | 3 — chuyển chủ là hành vi phiếu duyệt; phải biết token / endpoint bí mật của B; hậu quả chỉ là tin báo |
+> | 2 | SSRF qua endpoint Web Push | thietBi.js endpointHopLe / hostDay, thongBao.js guiWeb | 2 — chỉ https, không user/cổng, danh sách trắng đúng tên, redirect: 'manual' |
+> | 3 | Chèn đường dẫn `:path` APNs | thongBao.js guiApns | 1 — token ép hex 64–200 lúc ghi; bảng không khôi phục từ tệp |
+> | 4 | Sao lưu Excel lộ token / endpoint / khoá máy | backup.js:179 | 1 — boCot áp ở readTablePaged (backup.js:40), cả ba đường xuất qua docBang |
+> | 5 | Khôi phục ghi đè máy / khoá chống trùng | backup.js BANG_KHONG_KHOI_PHUC | 1 — cả tb_thiet_bi, tb_da_gui trong danh sách |
+> | 6 | Tin gửi nhầm người (c.phone = a.phone) | thongBao.js donXong | 2 — a.phone lấy từ token lúc đặt đơn (donApp.js:344) |
+> | 7 | Quyền manage_settings (không phải chủ quán) sửa câu tin | settings.js:139, ThongBaoKhach.jsx:34 | 3 — quyền đã giao; chữ thường của thông báo; làm cứng thêm → Phát hiện (PH13) |
+> | 8 | Lộ khoá APNs / VAPID qua log / câu trả lời | khoaThongBao.js canh, quay.js GET /thong-bao, thietBi.js khoaWeb | 1 — log chỉ TÊN biến; cửa chỉ true/false; khoá VAPID công khai |
+> | 9 | Gỡ máy người khác / dò id | thietBi.js go | 1 — WHERE id AND khach_id (req.khach); cùng 404 |
+> | 10 | p256dh độc làm web-push ném lỗi | thongBao.js guiWeb / guiDon | 1 — lỗi bắt ở guiDon → chayHang → donXong |
+>
+> ## (b) Báo cáo sau lọc
+> Không có lỗ hổng nào đạt ngưỡng tin cậy ≥ 8.
+> Đối chiếu tiền lệ của kho: không thêm webhook; không đụng tiền / giá / điểm; phân quyền theo phiên đạt (khách luôn từ req.khach); không thêm mã ngắn; không lộ khoá / token.
+>
+> ## (c) Chưa kiểm
+> Không chạy bài thử (chỉ đọc) · chưa đọc mã web-push 4.x generateRequestDetails (gửi thật dùng fetch redirect: 'manual' nên không phụ thuộc) · chưa đọc
+> kh/loi.js loiMayChu trong lượt này · chiếm tên miền con *.notify.windows.com (rủi ro của Microsoft) · không đọc bài thử / dist / hợp đồng (tài liệu).
+
+SOÁT BẢO MẬT: ĐẠT

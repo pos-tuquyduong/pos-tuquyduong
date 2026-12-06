@@ -42,6 +42,9 @@ Cách chạy gốc: `git archive da56a39` ra thư mục nháp <nháp>/goc (node_
 SỐ CA cong_cu/thu_THONGBAO1.js: 138
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 167
 
+== (LỊCH SỬ — chỉ có hiệu lực với mốc 095cfb3^ ở lượt 02.12; sau ghép main ed47b492 câu "git diff … = rỗng" và sáu số dưới đây ĐÃ CŨ: main sửa tiếp
+   các bài này (vd 07ba2d35 PHA-CHE-GON-1, 28d23307 HUONG-DAN-PHA-1). Cổng vòng ghép chạy với base = main ed47b492 → sáu bài không nằm trong diff,
+   dòng SỐ CA của chúng chỉ thừa, không được so.)
 == Sáu bài KHÔNG do việc này đổi — đổi bởi các commit của main (KHO-THE-1, KHO-DON-VI-1, KHO-GON-2, KHO-MON-1, BAO-1a, KHO-2b) đi vào nhánh qua commit
    ghép main cf79c39 (chat bàn 44 ghép, nằm SAU mốc PHIEU 095cfb3). `git diff da56a39 HEAD` cho sáu bài = rỗng. Cổng A16 đếm theo khoảng mốc → HEAD nên đòi
    SỐ CA; số dưới đây chạy trên HEAD ff236b9 (máy không có bằng chứng đỏ của chúng — bằng chứng nằm ở viec/ của từng việc gốc):
