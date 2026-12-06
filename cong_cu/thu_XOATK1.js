@@ -682,13 +682,13 @@ async function main() {
     await db.run(`INSERT INTO pos_khach_hoa_don (phone, ten_don_vi, ma_so_thue, dia_chi, email_nhan, sua_luc)
       VALUES (?, 'Cty Quàthử', '0312345678', 'Số 9 Phố Hoáđơn', 'hoadon.quathu@example.com', ?)`, [Q.sdt, t]);
     await db.run('INSERT INTO pos_gioi_thieu (nguoi_moi, duoc_moi, tao_luc) VALUES (?, ?, ?), (?, ?, ?)', ['0911222333', Q.sdt, t, Q.sdt, '0911222444', t]);
-    // phiếu quà hiện vật chưa nhận: một còn hạn, một ĐÃ quá hạn mà chưa hoàn (DOI-DIEM-1 hoàn điểm KHI ĐỌC)
+    // phiếu quà hiện vật chưa nhận: Q một phiếu còn hạn; QH một phiếu ĐÃ quá hạn mà chưa hoàn (DOI-DIEM-1 hoàn điểm KHI ĐỌC điểm — xem trước của Q đọc
+    // điểm nên phiếu quá hạn đặt ở QH: không ai đọc điểm của QH trước khi xoá)
     const qua = Number((await db.run(`INSERT INTO pos_reward_catalog (name, points_cost, discount_value, loai, con, created_at)
       VALUES ('Ly sứ thử', 10, 0, 'hien_vat', 3, ?)`, [t])).lastInsertRowid);
-    for (const [ma, hh] of [['QA-XTK1', mai.slice(0, 10)], ['QA-XTK2', '2000-01-01']]) {
-      await db.run(`INSERT INTO pos_doi_qua (customer_phone, reward_id, ten_qua, loai, diem, point_tx_id, ma, trang_thai, het_han, tao_luc)
-        VALUES (?, ?, 'Ly sứ thử', 'hien_vat', 10, 0, ?, 'chua_nhan', ?, ?)`, [Q.sdt, qua, ma, hh, t]);
-    }
+    const phieu = async (sdt, ma, hh) => db.run(`INSERT INTO pos_doi_qua (customer_phone, reward_id, ten_qua, loai, diem, point_tx_id, ma, trang_thai, het_han,
+      tao_luc) VALUES (?, ?, 'Ly sứ thử', 'hien_vat', 10, 0, ?, 'chua_nhan', ?, ?)`, [sdt, qua, ma, hh, t]);
+    await phieu(Q.sdt, 'QA-XTK1', mai.slice(0, 10));
     // gift card: Q mua một thẻ chưa nhập; Q đã nhập một thẻ người khác mua
     await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_sdt, mua_luc, het_han_nhap, nhap_sdt, nhap_luc)
       VALUES ('GCXTK0000001', 1, 'Thẻ thử', 100000, 100000, 0, ?, ?, ?, NULL, NULL), ('GCXTK0000002', 1, 'Thẻ thử', 50000, 50000, 0, '0911222555', ?, ?, ?, ?)`,
@@ -699,6 +699,7 @@ async function main() {
       await ghiVi(tx, { phone: QH.sdt, ten: QH.ten, loai: 'topup', soTien: 10000, cachTra: 'cash', nguoi: 'thu', cot: 'total_topup', soCot: 10000 });
       await ghiVi(tx, { phone: QH.sdt, ten: QH.ten, loai: 'qua_chao_mung', soTien: 20000, qua: 20000, thuong: 0, quaHetHan: homQua, cachTra: 'qua', nguoi: 'he_thong' });
     });
+    await phieu(QH.sdt, 'QA-XTK2', '2000-01-01');
     const x = await truoc(Q), toi = await goi('GET', '/kh/toi', undefined, { tk: Q.tk });
     k('X29a xem trước: qua_chao_mung = /toi.khach.qua_chao_mung = { so_tien 30.000, het_han } · so_du_vi = /toi = 80.000 (gồm thưởng + quà)',
       x.j.qua_chao_mung?.so_tien === 30000 && x.j.qua_chao_mung.het_han === mai && JSON.stringify(x.j.qua_chao_mung) === JSON.stringify(toi.j.khach?.qua_chao_mung)
@@ -718,9 +719,9 @@ async function main() {
       JSON.stringify(sh.slice(-2).map((d) => [d.type, d.amount, d.qua])) === JSON.stringify([['qua_het_han', -20000, -20000], ['xoa_tai_khoan', -10000, 0]])
       && wh?.balance === 0 && wh.qua === 0 && wh.thuong === 0, JSON.stringify([sh, wh]));
     const nk = await db.queryOne('SELECT so_du_bo, so_voucher FROM pos_xoa_tai_khoan WHERE khach_id = ?', [Q.id]);
-    const nkh = await db.queryOne('SELECT so_du_bo FROM pos_xoa_tai_khoan WHERE khach_id = ?', [QH.id]);
-    k('X29e nhật ký: Q so_du_bo 80.000 (gồm quà), so_voucher 2 (2 phiếu quà hiện vật chưa nhận); QH so_du_bo 10.000', nk?.so_du_bo === 80000 && nk.so_voucher === 2
-      && nkh?.so_du_bo === 10000, JSON.stringify([nk, nkh]));
+    const nkh = await db.queryOne('SELECT so_du_bo, so_voucher FROM pos_xoa_tai_khoan WHERE khach_id = ?', [QH.id]);
+    k('X29e nhật ký: Q so_du_bo 80.000 (gồm quà), so_voucher 1 (phiếu quà hiện vật chưa nhận); QH so_du_bo 10.000, so_voucher 1 (phiếu quá hạn chưa hoàn)',
+      nk?.so_du_bo === 80000 && nk.so_voucher === 1 && nkh?.so_du_bo === 10000 && nkh.so_voucher === 1, JSON.stringify([nk, nkh]));
     const ss = (await goi('GET', `/pos/reports/so-sach?tu=${homNayD}`, undefined, { tk: chu.tk })).j;
     const ds = (await goi('GET', `/pos/reports/doi-soat?kieu=ngay&ngay=${homNayD}`, undefined, { tk: chu.tk })).j;
     const g0 = ssT.giu_ho || {}, g1 = ss.giu_ho || {};
@@ -734,10 +735,11 @@ async function main() {
     // phiếu quà hiện vật: MẤT như voucher (không hoàn điểm), quà về kho như khi hoàn (DOI-DIEM-1 Q3)
     const ph = await db.query("SELECT ma, trang_thai, customer_phone FROM pos_doi_qua WHERE ma IN ('QA-XTK1', 'QA-XTK2') ORDER BY ma");
     const con = await db.queryOne('SELECT con FROM pos_reward_catalog WHERE id = ?', [qua]);
-    const n = await require(path.join(MAY_CHU, 'utils', 'doiQua.js')).hoanQuaHetHan(K);
-    const hoan = await db.queryOne("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE customer_phone = ? AND type = 'hoan_qua'", [K]);
-    k("X29h phiếu quà hiện vật chưa nhận (còn hạn + quá hạn) → 'huy', của K; quà về kho (còn 3 → 5); hoàn điểm quá hạn gọi sau đó: 0 lượt, không dòng hoan_qua",
-      JSON.stringify(ph) === JSON.stringify([{ ma: 'QA-XTK1', trang_thai: 'huy', customer_phone: K }, { ma: 'QA-XTK2', trang_thai: 'huy', customer_phone: K }])
+    const { hoanQuaHetHan } = require(path.join(MAY_CHU, 'utils', 'doiQua.js'));
+    const n = await hoanQuaHetHan(K) + await hoanQuaHetHan(KH2);
+    const hoan = await db.queryOne("SELECT COUNT(*) AS n FROM pos_point_transactions WHERE customer_phone IN (?, ?) AND type = 'hoan_qua'", [K, KH2]);
+    k("X29h phiếu quà hiện vật chưa nhận (Q còn hạn, QH quá hạn chưa hoàn) → 'huy', của K / KH2; quà về kho (còn 3 → 5); hoàn điểm quá hạn gọi sau đó: 0 lượt, không dòng hoan_qua",
+      JSON.stringify(ph) === JSON.stringify([{ ma: 'QA-XTK1', trang_thai: 'huy', customer_phone: K }, { ma: 'QA-XTK2', trang_thai: 'huy', customer_phone: KH2 }])
       && con?.con === 5 && n === 0 && Number(hoan.n) === 0, JSON.stringify([ph, con, n, hoan]));
     // ẩn danh bảng / cột mới; người khác giữ nguyên (K5)
     const kq = await khachId(Q.id);
