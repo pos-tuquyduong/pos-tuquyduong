@@ -481,3 +481,84 @@ Hạn: tối nay CN 06 (App KH chờ để gộp KH-IOS-WEB-2; nộp Apple T3 08
   **(b)** chủ quán mở ngoại lệ người gác cho phiên này (cho `git fetch origin main` + `git merge`) — đụng bộ khung đang đóng băng (LUAT §7), nên không đề xuất.
   **(c)** không ghép; gộp XOA-TK-1 sau khai trương — trễ hạn Apple (T3 08), không đề xuất.
   Bạn chỉ cần trả lời "a" (và nhờ chat ghép), hoặc chọn cách khác.
+
+**Q11 — ĐÃ TRẢ LỜI:** chủ quán / chat bàn 47 chọn (a) — chat ghép main ed47b492 (commit 07db21c7), máy gỡ xung đột + làm phần 2.
+
+## Phiên làm tiếp (tiep) — 06.12.2026 tối, sau Q11 = a
+- Bước 1: `git pull --ff-only origin viec/XOA-TK-1` → bde39174 → 07db21c7 (commit ghép của chat). `git log --oneline -3`:
+  ```
+  07db21c7 Ghep main ed47b492 vao viec/XOA-TK-1 — con xung dot, may go (chat ban 47)
+  bde39174 XOA-TK-1: vong ghep main — nguoi gac chan fetch/merge main, ghi Cau hoi Q11, dung
+  89192792 XOA-TK-1: chat ban 47 giao vong ghep main cho may (xung dot luat tien)
+  ```
+  Kho nông (shallow) làm `npm test` đỏ → `git fetch -q --unshallow origin viec/XOA-TK-1`.
+
+### Phần 1 — gỡ xung đột (commit 4ac3e2aa), giữ ĐỦ hai phía
+- `wallets.js` + `cong_cu/gia_lap/bat_bien.js`: LOAI_TINH_VAO_VI = 9 loại (topup, purchase, refund, adjust, compensation, qua_chao_mung, qua_het_han, gift_card,
+  xoa_tai_khoan); nhóm S `kiem_tra_truoc_khi_giao.js` mong đúng 9 loại (sửa danh sách trắng đúng dòng — LUAT §6.7). bat_bien khối 2: giữ phép hoan_qua của main + câu
+  `la` loại `earn, redeem, hoan_qua` + bỏ dòng expire của khách XOA-.
+- `backup.js`: BANG_KHONG_KHOI_PHUC giữ pos_xoa_tai_khoan + pos_goi_nap + 3 bảng gift card; khối `thieuTrangKhach` (XOA) đứng trước khối KHO-DON-VI-2 A3.
+- `settings.js`: giữ mọi cổng chỉ-chủ-quán (KHOA_XOA_TK, HO-SO-2, DANH-GIA-1, VI-QUA-1, GIOI-THIEU-1); phép 0/1 gồm KHOA_HOA_DON_HIEN + KHOA_XOA_TK; bỏ TIENG_CHUONG cũ
+  (thu_AMTHANH1 H3 đỏ vì nó).
+- `kh/loi.js`, `kh/index.js`: giữ cả hai (xoaTK + hoSoKhach; cửa xoá + cửa đánh giá).
+- `doiSoat.js`: DOI-SOAT-1 H2 khoá SỐ CÂU SQL → bỏ câu `xoa` riêng, gộp 5 câu con xoa_* vào câu voucher (`vc`), tham số 10 cặp [tu, den]; trả thêm `gift_card` của main.
+  H2 xanh, không đụng dòng khoá.
+- Bước nâng cấp **044 → 046**: main đã có 044_am_thanh (số bước là khoá chính pos_nang_cap — trùng số bị BỎ QUA im lặng). Đổi tên tệp + chú thích ở Settings.jsx,
+  backup.js, xoaTaiKhoan.js.
+- Hợp đồng: PHIEN_BAN **37** (tạm, sau v36 GIOI-THIEU-1), mọi "Ghi chú v27" của XOA → v37; `thu_HOPDONG_KH.js` ca v27 → v37. client/dist build lại.
+- Sau ghép đỏ: thu_AMTHANH1 H3 (TIENG_CHUONG), thu_GIAOLOI1 M3 (dist cũ), thu_HOPDONG_KH (v27) — đã sửa hết.
+
+### Phần 2 — K4 tiền / dữ liệu MỚI của main khi xoá tài khoản (commit 3623ff62; bài B7 9b5c9e26 · 5f008a44 · 5bbd8391)
+Bài viết TRƯỚC, chạy trên bản ghép CHƯA vá (4ac3e2aa) → **102 đạt · 9 hỏng** (X29a, c, d, e, f, g, h, i, j); sau vá → **111 / 111** (bang_chung_do.txt).
+| Thứ mới của main | Xử lý (nguyên tắc Q1–Q5: tiền / điểm MẤT, dữ liệu cá nhân ẩn danh) | Ca | Đột biến |
+|---|---|---|---|
+| Quà chào mừng còn hạn (VI-QUA-1, ngăn `qua` của ví) | MẤT cùng số dư: dòng `xoa_tai_khoan` mang đủ 3 ngăn (thuong, qua ghi rõ — ghiVi tự chia thì khoản trừ khác 'purchase' không lấy vào quà → ngăn quà KẸT, lỗi thật) | X29c, X29f | VS-DONG-XOA-TU-CHIA, VS-DONG-XOA-THIEU-QUA, VS-VI-UPDATE-THANG |
+| Quà đã hết hạn, sổ chưa chốt | `chotQuaHetHan` TRƯỚC khi đọc số dư (đọc trước → trừ cả phần đã hết hạn → ví ÂM −20.000, lỗi thật) | X29d | BV-CHOT-QUA |
+| Xem trước xoá | `qua_chao_mung` = quaCuaKhach (như /toi), đọc SAU soDuVi (chốt trước); trước đây null cứng | X29a | BV-XEM-TRUOC-QUA |
+| Phiếu quà hiện vật chưa nhận (DOI-DIEM-1) | MẤT như voucher → `huy`, quà về kho (con + 1), đếm vào so_voucher; phiếu đã nhận / đã hoàn điểm GIỮ (không trả kho lần hai). Phiếu quá hạn chưa hoàn KHÔNG còn hoàn điểm vào tài khoản đã xoá (lỗi thật: doiQua.js hoàn khi đọc) | X29e, X29h | BV-PHIEU-HUY, BV-QUA-VE-KHO, VS-PHIEU-DA-NHAN, VS-PHIEU-DA-HOAN, BV-AN-DANH-DOI-QUA |
+| Phiếu loại voucher của đổi điểm | đi theo voucher (pos_voucher_grants → `huy` có sẵn); vế `loai = 'hien_vat'` là thừa (phiếu voucher có trang_thai NULL — doiQua.js:150) → không đột biến riêng | — | — |
+| `hoan_qua` (dòng điểm) | ẩn danh cùng pos_point_transactions (đã có); bất biến B5 bat_bien giữ | X29j | (BV có sẵn VS-SOT-BANG-DIEM) |
+| Giới thiệu (GIOI-THIEU-1) | pos_gioi_thieu `duoc_moi` + `nguoi_moi` → XOA-id; `ma_gioi_thieu` xoá trắng (mã cũ không mời được nữa). **Hệ quả cần chủ quán quyết → Q13** | X29i, X29j | BV-AN-DANH-GIOI-THIEU, VS-GIOI-THIEU-MOT-COT, BV-COT-HO-SO |
+| Gift card (QUA-TANG-1) | `mua_sdt` + `nhap_sdt` → XOA-id, `huy_ly_do` (chữ tự do) thay SĐT; TRẠNG THÁI thẻ KHÔNG đổi — **chờ Q12** | X29i, X29j | BV-AN-DANH-GIFT, VS-GIFT-MOT-COT, BV-CHU-TU-DO-GIFT |
+| HO-SO-2 | `gioi_tinh` xoá trắng; pos_khach_hoa_don (mã số thuế, địa chỉ, email hoá đơn) XOÁ ở bảng thật, bản chép đổi SĐT | X29i, X29j | BV-COT-HO-SO, BV-HOA-DON |
+| DANH-GIA-1 | pos_danh_gia_moi chỉ có `khach_id` + `don_id` + giờ (063_danh_gia.js:9–16) — không SĐT / tên → GIỮ (khách_id trỏ hồ sơ đã ẩn danh) | X29j quét | — |
+| VI-QUA-1 dấu "đã nhận quà" | pos_qua_da_nhan = HMAC SĐT (061_qua_chao_mung.js:5) — GIỮ, đúng ý VI-QUA-1 "kể cả xoá rồi đăng ký lại" | — | — |
+
+**Đối soát "Số dư khách bỏ khi xoá" CÓ tính phần quà chào mừng còn hạn** (và thưởng nạp): = −Σ dòng sổ `xoa_tai_khoan`, dòng này mang đủ 3 ngăn. Quà đã hết hạn
+KHÔNG vào dòng này (đã thành dòng `qua_het_han` trước đó). X29g khoá: tăng đúng 90.000 = 80.000 của Q (40.000 tiền nạp + 10.000 thưởng + 30.000 quà còn hạn)
++ 10.000 của QH (quà 20.000 đã hết hạn KHÔNG tính); số dòng ĐỎ không tăng. Sổ giữ hộ giảm đúng từng ngăn (X29f).
+
+**Lỗi NHẸ soát lần 4 (xoaTaiKhoan.js cột id NaN)** — đã vá từ vòng sửa 3–4 (01.12): `idHong` trong `thieuTrangKhach`, ca X17i / X17j, đột biến BV-ID-HONG /
+VS-ID-HONG-SAU-RETURN — vẫn BẮT ở lần chạy dưới.
+
+### Đột biến — sửa neo + phần 2 (dot_bien.py 45045a93; cổng A17 / A18)
+Sau ghép, 6 neo LẠC vì chữ đổi (K4 TU-CHAY-5): BV-MA-DANG-NHAP, BV-SAO-LUU-MA (vòng lặp nay dùng `${sdt}`), VS-VI-UPDATE-THANG (dòng ghiVi thêm thuong/qua), BV-LOAI-VI
+(danh sách 9 loại), BV-CONG-TAC-01 (phép 0/1 thêm KHOA_HOA_DON_HIEN), BV-DONG-DOI-SOAT (`AS xoa_so_du`) → sửa neo, giữ nguyên ý. Thêm 16 đột biến B7.
+`python3 viec/XOA-TK-1/dot_bien.py` (68 tên, máy rảnh): ĐỐI CHỨNG xanh 111 đạt · 0 hỏng → **ĐỘT BIẾN XOA-TK-1: 68/68 bị bắt** (52 cũ vẫn BẮT sau
+ghép + 16 mới: BV-CHOT-QUA X29d · VS-DONG-XOA-TU-CHIA X29c · VS-DONG-XOA-THIEU-QUA X29c · BV-PHIEU-HUY X29e · BV-QUA-VE-KHO X29h · VS-PHIEU-DA-NHAN X29h ·
+VS-PHIEU-DA-HOAN X29h · BV-AN-DANH-DOI-QUA X29h · BV-AN-DANH-GIOI-THIEU X29i · VS-GIOI-THIEU-MOT-COT X29i · BV-AN-DANH-GIFT X29i · VS-GIFT-MOT-COT X29i ·
+BV-CHU-TU-DO-GIFT X29j · BV-COT-HO-SO X29i · BV-HOA-DON X29i · BV-XEM-TRUOC-QUA X29a).
+
+### Chưa làm (chờ trả lời Q12 / Q13 — chat bàn 47: "chỗ nào nguyên tắc cũ KHÔNG trả lời được → ## Câu hỏi + đề xuất, DỪNG")
+`/ra-soat`, `/soat-bao-mat`, `node tu_chay/cong.js chay`, HEAD ĐÃ KIỂM, báo cáo 7 mục. Đã chạy: `npm test` PASS 178 · FAIL 0 · CẢNH BÁO 1 (trước commit 3623ff62) · `--day-du` PASS 182 · FAIL 0 · CẢNH BÁO 1 (HEAD 45045a93, dist khớp src).
+
+## Câu hỏi
+- **Q12 — gift card người mua đã xoá tài khoản mà thẻ CHƯA ai nhập (QUA-TANG-1).** Thẻ là MÃ IN TRÊN GIẤY, ai cầm mã cũng nhập được (thường mua để tặng người
+  khác). Hiện máy chỉ đổi SĐT người mua / người nhập sang "đã xoá", thẻ VẪN DÙNG ĐƯỢC.
+  **(a) đề xuất — giữ thẻ dùng được:** tiền thẻ khách đã trả cho món quà tặng người khác; huỷ thì người được tặng cầm thẻ chết. Khách muốn lấy lại thì tự nhập trước
+  khi xoá. Màn xem trước KHÔNG cần báo thêm. **(b)** huỷ thẻ chưa nhập khi người mua xoá (như voucher) — người được tặng mất quà.
+  Phát hiện kèm (không sửa): trần "thẻ khuyến mãi / tháng" đếm theo `mua_sdt` (giftCard.js:102) → xoá rồi đăng ký lại thì trần về 0. Ca hiếm, giống Q10.
+- **Q13 — giới thiệu bạn (GIOI-THIEU-1) sau khi xoá tài khoản — cần thêm `server/utils/gioiThieu.js` vào Phạm vi.**
+  (1) **Ẩn danh mở lỗ "mời lại chính mình":** khách được mời → nhận voucher "bạn được mời" → xoá → đăng ký lại cùng SĐT với mã giới thiệu → lại được voucher, người mời
+  lại được thưởng khi đơn đầu xong. Lý do: chặn "mỗi SĐT chỉ được mời một lần" là UNIQUE `duoc_moi` (gioiThieu.js:85) + "chưa từng mua" `coDonChuaHuy` (khachMoi.js:39)
+  — cả hai so SĐT thật, mà xoá đã đổi SĐT thành XOA-id. Nếu KHÔNG ẩn danh pos_gioi_thieu thì lỗ đóng nhưng SĐT thật của khách đã xoá còn trong kho (trái Q1–Q5,
+  Apple 5.1.1). **Đề xuất:** ẩn danh như máy đang làm + lúc xoá ghi dấu HMAC của SĐT (khuôn pos_qua_da_nhan của VI-QUA-1, không lưu SĐT); `ghiKhiDangKy` bỏ qua nếu
+  SĐT đã có dấu. Một bước nâng cấp nhỏ (bảng dấu) + ~5 dòng gioiThieu.js + ca thử.
+  (2) **Người MỜI đã xoá:** bạn được mời mua đơn đầu sau đó → `chotDonDau` vẫn phát voucher "cảm ơn" cho "XOA-id" (gioiThieu.js:128) — voucher chết, Đối soát vẫn đếm.
+  **Đề xuất:** `chotDonDau` ghi `ket_qua = 'tat'` khi người mời là XOA- (không phát). ~1 dòng + ca thử.
+- **Q14 — màn xem trước xoá chưa báo phiếu quà hiện vật chưa nhận.** Phiếu này nay MẤT khi xoá (như voucher), nhưng `voucher_chua_dung` chỉ đếm dòng `/voucher`
+  (kh/index.js xem trước dùng layVoucherKhach) — khách không được báo trước. **Đề xuất:** thêm trường `qua_hien_vat_chua_nhan` (số phiếu) vào
+  `GET /toi/truoc-khi-xoa`, ghi trong Ghi chú v37 (v37 chưa phát hành, App KH chưa làm màn này) + ca thử. Hoặc: gộp số phiếu vào `voucher_chua_dung` (không đổi
+  hợp đồng nhưng số lệch với `/voucher`) — không đề xuất.
+  Nếu bạn muốn khoá ngay hôm nay để kịp nộp Apple: trả lời "Q12 a, Q13 + Q14 đồng ý đề xuất, thêm gioiThieu.js (+ bước nâng cấp 0xx) vào Phạm vi". Nếu muốn gộp trước,
+  làm Q13 sau: trả lời "Q13 để việc sau" — lỗ (1) chỉ mở khi công tắc giới thiệu BẬT.

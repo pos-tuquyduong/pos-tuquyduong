@@ -109,3 +109,24 @@ SỐ CA cong_cu/thu_KHODONVI1.js: 62
 SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+════════ VÒNG GHÉP MAIN (chat bàn 47, 06.12) — phần 2: mục B7 (X29a–j) trên bản GHÉP CHƯA VÁ → ĐỎ ════════
+Bản gốc = server/ + cong_cu/gia_lap/ của commit gỡ xung đột 4ac3e2aa (đã so cmp từng tệp với `git show 4ac3e2aa:<tệp>`), node_modules nối symlink.
+Bài = cong_cu/thu_XOATK1.js ở 5bbd8391. Lệnh: node cong_cu/thu_XOATK1.js --may-chu <gốc>/server
+  ✗ X29a xem trước: qua_chao_mung = /toi.khach.qua_chao_mung — [null, 80000, {"so_tien":30000,…}]          (xem trước trả null cứng)
+  ✗ X29c dòng xoa_tai_khoan của Q = −80.000 (thưởng −10.000, quà −30.000) — qua 0, ngăn quà KẸT 30.000      (ghiVi tự chia: khoaQua)
+  ✗ X29d QH: qua_het_han −20.000 TRƯỚC rồi xoa_tai_khoan −10.000 — đọc số dư trước khi chốt → ví ÂM −20.000
+  ✗ X29e nhật ký so_voucher (phiếu quà hiện vật chưa nhận không đếm)
+  ✗ X29f sổ giữ hộ: tổng 122.000 / tiền nạp 82.000 (không giảm đúng từng ngăn)
+  ✗ X29g Đối soát: "Số dư khách bỏ" không tăng đúng 90.000 và/hoặc thêm dòng ĐỎ (ví QH âm)
+  ✗ X29h phiếu quà hiện vật chưa nhận không huỷ, quà không về kho; phiếu quá hạn của khách đã xoá còn hoàn điểm được
+  ✗ X29i gioi_tinh / ma_gioi_thieu còn; pos_gioi_thieu, pos_gift_card còn SĐT thật; pos_khach_hoa_don còn
+  ✗ X29j quét toàn kho còn SĐT / tên / mã số thuế / email hoá đơn / mã giới thiệu / lý do huỷ gift card của Q
+XOA-TK-1: 102 đạt · 9 hỏng · tổng 111 ca
+
+════════ Trên code ĐÃ VÁ (3623ff62, bài 5bbd8391) → XANH ════════
+cong_cu/thu_XOATK1.js: 111 đạt · 0 hỏng · tổng 111 ca (B7 thêm X29a–X29j)
+cong_cu/thu_HOPDONG_KH.js: 163 đạt · 0 hỏng (ghép main: ca v27 → v37, chèn sau v36 GIOI-THIEU-1)
+
+SỐ CA cong_cu/thu_XOATK1.js: 111
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 163
