@@ -353,3 +353,9 @@ GIT:         9b511026 BAO-MAT-POS-3: bang chung — dong SO CA ghi du duong dan 
 BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài học
 
 HEAD ĐÃ KIỂM: 9b511026
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main bd520f9b không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: abd83665
