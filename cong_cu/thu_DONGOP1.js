@@ -277,9 +277,11 @@ async function main() {
   k('C6 đơn QUẦY giao: nguon "quay" + giao.buoc "dang_pha" + mốc nhận giờ', r(dQuayGiao).nguon === 'quay' && r(dQuayGiao).giao?.buoc === 'dang_pha' && r(dQuayGiao).giao?.moc?.nhan_luc === HOM_NAY + 'T10:02:00');
   k('C7 thẻ có tài xế: giao.tai_xe đủ tên · SĐT · biển số; mốc có xe', js(r(dCoXe).giao?.tai_xe) === js({ ten: 'Anh Xe', sdt: '0988777666', bien_so: '59A1-111.11' }) && r(dCoXe).giao?.moc?.co_xe_luc === HOM_NAY + 'T10:20:00' && r(dCoXe).giao?.buoc === 'co_tai_xe');
   k('C8 chưa tới bước có tài xế (tim_xe) → tai_xe null dù cột có chữ (như App)', r(dTimXe).giao?.buoc === 'tim_tai_xe' && r(dTimXe).giao?.tai_xe === null);
-  k('C9 khối giao CHỈ có danh sách trắng — không toạ độ, không phí thật', r(dCoXe).giao && !['lat', 'lng', 'phi_that', 'phi_khach', 'ma_ahamove', 'chenh'].some((x) => x in r(dCoXe).giao) && !js(r(dCoXe).giao).includes('12345'), js(Object.keys(r(dCoXe).giao || {})));
+  const khoa = (x) => js(Object.keys(x || {}).sort());
+  k('C9 khối giao CHỈ có danh sách trắng (buoc · dia_chi · loi · moc · sdt_nhan · tai_xe · ten_nhan; tài xế: ten · sdt · bien_so; mốc: 6 giờ) — không id chuyến, không toạ độ, không phí thật',
+    khoa(r(dCoXe).giao) === js(['buoc', 'dia_chi', 'loi', 'moc', 'sdt_nhan', 'tai_xe', 'ten_nhan']) && khoa(r(dCoXe).giao?.tai_xe) === js(['bien_so', 'sdt', 'ten'])
+    && khoa(r(dCoXe).giao?.moc) === js(['co_xe_luc', 'goi_luc', 'huy_luc', 'lay_hang_luc', 'nhan_luc', 'xong_luc']), khoa(r(dCoXe).giao));
   k('C10 cờ la_don_nap: đơn nạp = 1 (không là doanh thu), đơn thường = 0', Number(r(dNap).la_don_nap) === 1 && Number(r(dQuay).la_don_nap) === 0 && Number(r(dAppCho).la_don_nap) === 0);
-  k('C11 không có đơn mang từ hôm trước khi KHÔNG gửi cho_cu', ds.every((d) => !d.tu_truoc));
 
   // đơn của ngày trước
   const cAppCho = await ghiDon({ ngay: HOM_QUA, phone: '0911000005', app: { tien: '' } });
@@ -292,6 +294,8 @@ async function main() {
   const cGiaoDong = await ghiDon({ ngay: HOM_QUA, giao: { tt: 'da_dong' } });
   const cAppGiaoXong = await ghiDon({ ngay: HOM_QUA, phone: '0911000009', app: { tien: 'dang_lam' }, giao: { tt: 'xong', xe: true } });   // tien_trinh_quay dừng ở dang_lam mãi — thẻ đã Đã giao
   const cQuay = await ghiDon({ ngay: HOM_QUA });
+  const khongCho = await lay('date=' + HOM_NAY + '&limit=500');   // SAU khi hôm qua đã có đơn chưa xong — ca này mới thật sự thử "không gửi cho_cu thì không có đơn cũ"
+  k('C11 KHÔNG gửi cho_cu → không có đơn mang từ hôm trước dù hôm qua còn đơn chưa xong; danh sách y như trước', khongCho.length === ds.length && khongCho.every((d) => !d.tu_truoc), `${khongCho.length} / ${ds.length}`);
   const hn = await lay('date=' + HOM_NAY + '&limit=500&cho_cu=1');
   const co = (o) => hn.some((d) => d.id === o.oid);
   k('C12 cho_cu=1: đơn App CHƯA XONG của hôm qua (chờ quầy · đang làm) hiện ở "Hôm nay", đánh tu_truoc', co(cAppCho) && co(cAppLam) && hn.find((d) => d.id === cAppCho.oid)?.tu_truoc === true && hn.find((d) => d.id === cAppCho.oid)?.nguon === 'app');
