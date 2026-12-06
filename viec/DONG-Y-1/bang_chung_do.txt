@@ -58,7 +58,7 @@ Vòng sửa 4: rào T4c giữ mọi câu đọc chạm sổ (bản cuối 06bc52
 Cả ba bài cũ sửa đều ĐỎ trên gốc → bài sửa thường (LUAT §6.8 / §6.9), KHÔNG thuộc "## Bài thử cũ sửa".
 
 SỐ CA cong_cu/thu_DONGY1.js: 39
-SỐ CA cong_cu/thu_HOPDONG_KH.js: 160
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 171
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
 
@@ -75,3 +75,5 @@ thu_DONGY1 không đổi. Trên code đã ghép (HEAD 5569ed37): 39 · 0 · 160 
   thu_ANHMON2.js   trên gốc ed47b492 → 25 đạt · 1 hỏng
   ✗ E6 câu trả KHÔNG chứa pin_code / pin_sai / pin_khoa_den / chuỗi băm ($2…) / chính PIN; khoá khach chỉ thêm đúng co_pin so với trước (VI-QUA-1 thêm qua_chao_mung, HO-SO-2 thêm email, gioi_tinh, GIOI-THIEU-1 thêm gi
 SỐ CA ở trên đã chép lại theo code đã ghép (thu_HOPDONG_KH 128 → 160: +32 ca của main).
+
+# chat bàn 47 06.12 21:50: thu_HOPDONG_KH.js chạy lại trên HEAD sau ghép THONG-BAO-1 (v39) → 171 đạt · 0 hỏng (khối THONG-BAO v38 của main thêm 11 ca).
