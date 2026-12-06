@@ -75,6 +75,7 @@ async function chayMan(tep, tenXuat = 'default') {
     '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_NGUYEN_LIEU = {};',
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
     'react-dom': 'export const createPortal = (x) => x;',
+    '/components/ThongTinMon': 'export const quenNhuCau = () => { globalThis.__NC.goi.push(["quenNhuCau"]); };',
     react: 'module.exports = globalThis.__NC.R;', 'react/jsx-runtime': 'module.exports = globalThis.__NC.R;' };
   const khop = (p) => Object.keys(vo).find((kk) => kk === p || (/[/.]/.test(kk) && p.endsWith(kk)));
   const kq = await esbuild.build({
@@ -188,15 +189,16 @@ async function main() {
   let maMoi = null;
   await chay('A2', async () => {
     const goc6 = await dsHienTai();
-    const them = (ten, icon = 'leaf') => [...goc6, { ten, icon, hien: 1 }];
-    const r24 = await luuDs('chu', them('Ă'.repeat(24)));
+    const r24 = await luuDs('chu', [...goc6, { ten: 'Ă'.repeat(24), icon: 'leaf', hien: 0 }]);
     const ds = await dsCsdl();
     maMoi = ds.find((r) => !GIEO.some((g) => g[0] === r.ma))?.ma || null;
     k('A2a thêm tên 24 ký tự → 200, dòng mới thứ 7, mã mới dạng chữ không dấu', la(r24, 200) && ds.length === 7 && Number(ds[6].thu_tu) === 7 && /^[a-z0-9_]+$/.test(maMoi || ''), `${mt(r24)} ${js(ds[6])}`);
+    k('A2a4 dòng mới gửi hien 0 → lưu ĐÚNG là ẩn', Number(ds[6]?.hien) === 0, js(ds[6]));
+    k('A7f nhật ký: dòng "thêm" mang mã mới + người = chủ quán', (await nhatKy('nhu_cau')).some((d) => d.truong === 'them' && d.moi === maMoi && d.nguoi === chuQuan.username), js((await nhatKy('nhu_cau')).slice(-2)));
     const truoc = js(await dsCsdl());
     const hien7 = await dsHienTai();
     const them7 = (ten, icon = 'leaf') => [...hien7, { ten, icon, hien: 1 }];
-    const ca = [['tên 25 ký tự', them7('Ă'.repeat(25)), 'TEN_KHONG_HOP_LE'], ['tên rỗng', them7('   '), 'TEN_KHONG_HOP_LE'], ['biểu tượng lạ', them7('Tốt', 'star'), 'YEU_CAU_KHONG_HOP_LE'],
+    const ca = [['tên 25 ký tự', them7('Ă'.repeat(25)), 'TEN_KHONG_HOP_LE'], ['tên rỗng', them7('   '), 'TEN_KHONG_HOP_LE'], ['biểu tượng lạ', them7('Tốt', 'star'), 'YEU_CAU_KHONG_HOP_LE'], ['ẩn/hiện lạ (5)', [...hien7, { ten: 'Tốt', icon: 'leaf', hien: 5 }], 'YEU_CAU_KHONG_HOP_LE'],
       ['thiếu một mã cũ', (await dsHienTai()).slice(1), 'MA_KHONG_HOP_LE'], ['trùng mã (đủ số dòng, thiếu một mã)', [...(await dsHienTai()).slice(1), (await dsHienTai())[1]], 'MA_KHONG_HOP_LE'], ['thừa một dòng trùng', [...(await dsHienTai()), (await dsHienTai())[0]], 'MA_KHONG_HOP_LE'],
       ['mã lạ', [...(await dsHienTai()), { ma: 'khong_co', ten: 'X', icon: 'tea', hien: 1 }], 'MA_KHONG_HOP_LE'], ['không phải mảng', 'x', 'YEU_CAU_KHONG_HOP_LE']];
     for (const [ten, than, code] of ca) {
@@ -260,6 +262,9 @@ async function main() {
     k('A3b2 mọi lần bị từ chối KHÔNG món nào đổi (kể cả món đứng trước món lỗi)', js([await nhuCauMon(MON[902]), await nhuCauMon(MON[903])]) === truoc);
     const r2 = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon: [{ id: MON[902], nhu_cau: [] }] });
     k('A3a3 bỏ hết tick → cột về NULL', la(r2, 200) && (await mot('SELECT nhu_cau FROM pos_products WHERE id = ?', [MON[902]]))?.nhu_cau === null, mt(r2));
+    const nkTruoc = (await nhatKy('mon')).length;
+    const r3 = await goi('chu', 'PUT', '/pos/products/nhu-cau/bang', { mon: [{ id: MON[903], nhu_cau: await nhuCauMon(MON[903]) }, { id: MON[904], nhu_cau: ['tinh_tao', 'am_bung'] }] });
+    k('A3a4 món KHÔNG đổi bị bỏ qua: so_mon = 1, đúng 1 dòng nhật ký (món đổi)', la(r3, 200) && r3.j.so_mon === 1 && (await nhatKy('mon')).length - nkTruoc === 1 && bang(await nhuCauMon(MON[904]), ['tinh_tao', 'am_bung']), `${mt(r3)} ${js(r3.j)}`);
   });
 
   muc('[A2e] DELETE /pos/products/nhu-cau/:ma — gỡ mã khỏi MỌI món trong cùng giao dịch');
@@ -294,6 +299,8 @@ async function main() {
     const r1 = await tai('chu', png(2000), 'text/plain');
     const duong = r1.j.anh || '';
     k('A2g PNG thật (khai text/plain) → 200 + đường dẫn /api/pos/products/nhu-cau/anh/am_bung/<phiên bản>', la(r1, 200) && /^\/api\/pos\/products\/nhu-cau\/anh\/am_bung\/[0-9a-f]+$/.test(duong), `${mt(r1)} ${duong}`);
+    const nkAnh = (await nhatKy('nhu_cau')).filter((d) => d.truong === 'anh' && d.ten === 'Ấm bụng');
+    k('A7g nhật ký tải ảnh: dòng "anh" mang phiên bản mới + người = chủ quán', nkAnh.length === 1 && nkAnh[0].cu === null && nkAnh[0].moi === duong.split('/').pop() && nkAnh[0].nguoi === chuQuan.username, js(nkAnh));
     const d = await goi(null, 'GET', duong.replace(/^\/api/, ''));
     k('A2g2 đọc KHÔNG token → đúng byte, image/png, cache immutable, nosniff', d.status === 200 && d.buf.equals(png(2000)) && d.h.get('content-type') === 'image/png'
       && /immutable/.test(d.h.get('cache-control') || '') && d.h.get('x-content-type-options') === 'nosniff', `HTTP ${d.status} ${d.h.get('content-type')}`);
@@ -311,6 +318,11 @@ async function main() {
     k('A2g8 tải ảnh cho mã không có → 404 KHONG_THAY', la(r404, 404, 'KHONG_THAY'), mt(r404));
     const rX = await goi('chu', 'DELETE', '/pos/products/nhu-cau/am_bung/anh');
     k('A2g9 xoá ảnh → anh null ở danh sách', la(rX, 200) && (await docDs()).nhu_cau?.find((x) => x.ma === 'am_bung')?.anh === null, mt(rX));
+    const nkBo = (await nhatKy('nhu_cau')).filter((d) => d.truong === 'anh' && d.ten === 'Ấm bụng').pop();
+    k('A7h nhật ký bỏ ảnh: dòng "anh" cũ "có ảnh" → mới null, người = chủ quán', !!nkBo && nkBo.cu === 'có ảnh' && nkBo.moi === null && nkBo.nguoi === chuQuan.username, js(nkBo));
+    const soNk = (await nhatKy('nhu_cau')).length;
+    const rX2 = await goi('chu', 'DELETE', '/pos/products/nhu-cau/am_bung/anh');
+    k('A7h2 bỏ ảnh khi không có ảnh → 200, KHÔNG thêm dòng nhật ký', la(rX2, 200) && (await nhatKy('nhu_cau')).length === soNk, mt(rX2));
   });
 
   muc('[A7] Quyền — mọi cửa ghi CHỈ chủ quán (chi_chu_quan); đọc: mọi người đăng nhập');
@@ -330,6 +342,12 @@ async function main() {
     k('A7d2 không token → 401', (await goi(null, 'GET', '/pos/products/nhu-cau')).status === 401);
     const m = (rd.j.mon || []).find((x) => x.id === MON[904]);
     k('A3e2 danh sách món của bảng tick có cả món tắt bán (is_active 0) + mảng nhu_cau', !!m && Number(m.is_active) === 0 && Array.isArray(m.nhu_cau), js(m));
+    const tp = async (code, gia) => Number((await ghiDb('INSERT INTO pos_products (code, name, category, price, is_active, la_topping, gia_ban_rieng, created_at) VALUES (?, ?, ?, 5000, 1, 1, ?, ?)',
+      [code, code, 'topping', gia, getNow()])).lastInsertRowid);
+    const tpKhong = await tp('NC1_TP0', 0), tpCo = await tp('NC1_TP5', 5000);
+    const ids = ((await docDs()).mon || []).map((x) => x.id);
+    k('A3e3 bảng tick: topping KHÔNG giá bán riêng bị loại, topping CÓ giá bán riêng (App bán lẻ) vẫn có', !ids.includes(tpKhong) && ids.includes(tpCo), js({ tpKhong, tpCo, co: ids.filter((x) => [tpKhong, tpCo].includes(x)) }));
+    await ghiDb('DELETE FROM pos_products WHERE id IN (?, ?)', [tpKhong, tpCo]);
   });
 
   muc('[A5] Nhãn "Mới" — so_ngay_mon_moi (mặc định 7, 0 = tắt, chỉ chủ quán, 0–365)');
@@ -383,6 +401,11 @@ async function main() {
     const m = await monApp(MON[901]);
     k('A6b món gắn mã ẩn + mã rác → nhu_cau[] chỉ còn mã đang hiện', !!m && bang(m.nhu_cau, ['bo_khi']), js(m && m.nhu_cau));
     k('A6c món có moi kiểu boolean', !!m && typeof m.moi === 'boolean', js(m && m.moi));
+    await ghiDb('ALTER TABLE pos_nhu_cau RENAME TO pos_nhu_cau_hong');
+    let hong;
+    try { hong = await goi(null, 'GET', '/kh/menu'); } finally { await ghiDb('ALTER TABLE pos_nhu_cau_hong RENAME TO pos_nhu_cau'); }
+    const mh = (hong.j.data || []).find((x) => x.ma === 'juice_901');
+    k('A6g bảng nhu cầu hỏng → /api/kh/menu VẪN 200, món vẫn có, nhu_cau_ds [] và nhu_cau[] rỗng (CLAUDE.md §5.3)', la(hong, 200) && bang(hong.j.nhu_cau_ds, []) && !!mh && bang(mh.nhu_cau, []), `${mt(hong)} ${js(mh && mh.nhu_cau)}`);
     const quay = (await goi('nv', 'GET', '/pos/products')).j;
     const q = (Array.isArray(quay) ? quay : quay.data || []).find((x) => x.id === MON[901]);
     k('A6d quầy (GET /pos/products) giữ mã thô của món (gồm mã ẩn) — chỉ App lọc', !!q && bang(q.nhu_cau, ['bo_khi', 'ngu_ngon', 'ma_rac_khoi_phuc']), js(q && q.nhu_cau));
@@ -447,11 +470,16 @@ async function main() {
     k('A2h4 bấm Ẩn → nhãn thành Hiện', /Hiện/.test(nhan(0)), nhan(0));
     await M.bam(M.viec('them')[0]);
     k('A2h5 "+ Thêm nhu cầu" → thêm một dòng trống', M.tim((e) => e.props['data-dong-nc'] !== undefined).length === 4);
+    k('A2h8 còn dòng chưa có tên → nút "Lưu danh sách" KHOÁ', M.viec('luu-ds')[0]?.props.disabled === true, js(M.viec('luu-ds')[0]?.props.disabled));
     await M.bam(M.viec('ten')[3], { target: { value: 'Thanh lọc' } });
+    k('A2h9 điền tên xong → nút Lưu mở', M.viec('luu-ds')[0]?.props.disabled === false, js(M.viec('luu-ds')[0]?.props.disabled));
+    const quen = () => M.goi().filter((g) => g[0] === 'quenNhuCau').length;
+    const quen0 = quen();
     await M.bam(M.viec('luu-ds')[0]);
     const luu = M.goi().filter((g) => g[0] === 'nhuCau.luu');
     k('A2h6 Lưu danh sách gọi ĐÚNG MỘT yêu cầu mang cả 4 dòng theo thứ tự mới', luu.length === 1 && bang(luu[0][1].map((x) => x.ma ?? null), ['dep_da', 'ngu_ngon', 'am_bung', null])
       && luu[0][1][3].ten === 'Thanh lọc' && luu[0][1][0].hien === 0 && luu[0][1][1].hien === 1 && luu[0][1][3].hien === 1, js(luu.map((g) => g[1])));
+    k('A2h10 lưu danh sách xong → bỏ bản nhớ nhu cầu (quầy ⓘ / form Nhập đọc lại tên mới)', quen0 === 0 && quen() === 1, `${quen0} → ${quen()}`);
     // Hộp chọn ảnh
     await M.bam(M.viec('doi-anh')[0]);
     const bt = M.viec('chon-bieu-tuong');
@@ -466,6 +494,7 @@ async function main() {
     const d1 = M.tim((e) => e.props['data-dong-nc'] !== undefined)[0];
     k('A2i3 "Tải ảnh của bạn" → thu nhỏ rồi gửi ĐÚNG MỘT ảnh cho đúng mã, dòng đổi sang ảnh mới', ga.length === 1 && ga[0][1] === 'ngu_ngon' && ga[0][2]?.type === 'image/webp'
       && M.trong(d1, (e) => typeof e.type === 'function' && e.type.name === 'BieuTuongNhuCau' && e.props.anh === '/api/pos/products/nhu-cau/anh/ngu_ngon/def').length === 1, js(ga));
+    k('A2i4 tải ảnh xong → bỏ bản nhớ nhu cầu (ⓘ quầy thấy ảnh mới)', quen() === 2, String(quen()));
   });
 
   await chay('Màn xoá', async () => {
@@ -479,6 +508,17 @@ async function main() {
     await M.bam(M.viec('xac-nhan-xoa')[0]);
     const x = M.goi().filter((g) => g[0] === 'nhuCau.xoa');
     k('A2j3 xác nhận → ĐÚNG một DELETE đúng mã, dòng biến mất', x.length === 1 && x[0][1] === 'ngu_ngon' && !M.tim((e) => e.props['data-dong-nc'] === 'ngu_ngon').length, js(x));
+    k('A2j4 xoá xong → bỏ bản nhớ nhu cầu', M.goi().filter((g) => g[0] === 'quenNhuCau').length === 1);
+    // Đang tick dở thì xoá một nhu cầu: tick dở của mã đó bị dọn, món mất mã đó → Lưu KHÔNG gửi mã đã xoá (không 400, không mất tick dở).
+    const T = await (await chayMan(tepMan))({}, traMan(false));
+    const o = (id, ma) => T.viec('o-tick', (e) => e.props['data-mon-id'] === id && e.props['data-ma'] === ma)[0];
+    await T.bam(o(1, 'dep_da')); await T.bam(o(2, 'ngu_ngon'));
+    await T.bam(T.viec('xoa')[0]); await T.bam(T.viec('xac-nhan-xoa')[0]);
+    await T.bam(o(3, 'dep_da'));
+    await T.bam(T.viec('luu-bang')[0]);
+    const lb = T.goi().filter((g) => g[0] === 'nhuCau.luuBang');
+    const gui = lb[0] ? [...lb[0][1]].sort((a, b) => a.id - b.id).map((m) => [m.id, [...m.nhu_cau].sort()]) : null;
+    k('A2j5 tick dở + xoá "Ngủ ngon" → Lưu gửi ĐÚNG [món 1: dep_da], [món 3: rỗng] — không còn ngu_ngon', lb.length === 1 && bang(gui, [[1, ['dep_da']], [3, []]]), js(gui));
   });
 
   await chay('Màn bảng tick', async () => {
@@ -490,6 +530,7 @@ async function main() {
     const cot = M.tim((e) => e.props['data-cot'] !== undefined);
     k('A3e2 đầu cột đúng thứ tự, có biểu tượng nhỏ + tên', bang(cot.map((e) => e.props['data-cot']), ['ngu_ngon', 'dep_da', 'am_bung'])
       && cot.every((e) => M.trong(e, (x) => typeof x.type === 'function' && x.type.name === 'BieuTuongNhuCau').length === 1) &&/Ngủ ngon/.test(M.chu(cot[0])), js(cot.map((e) => M.chu(e))));
+    k('A3e5 cột của nhu cầu ĐANG ẨN mờ (lớp nc-an), cột đang hiện không', bang(cot.map((e) => /\bnc-an\b/.test(e.props.className || '')), [false, false, true]), js(cot.map((e) => e.props.className)));
     const quyO = [...doc(path.join(CLIENT, 'index.css')).matchAll(/\.nc-o \{([^}]*)\}/g)].map((x) => x[1]);
     k('A3i3 ô tick cao 40 px (máy tính: height, điện thoại: min-height) — phiếu A3', quyO.length === 2 && /(^|[^-])height: 40px/.test(quyO[0]) && /min-height: 40px/.test(quyO[1]), js(quyO));
     k('A3e3 không có cột / chữ thể chất trong bảng', !M.tim((e) => e.props['data-cot'] !== undefined && /th[ểe] ch[ấa]t/i.test(M.chu(e))).length && !/Thể chất/.test(M.chu({ props: { children: hang() } })));
