@@ -309,3 +309,14 @@ HEAD ĐÃ KIỂM: 3d52d7d2
   môi trường máy cát, y hệt main).
 - GỘP: tối CN 06.12, SAU XOA-TK-1 → THONG-BAO-1 → WALLET-1 và sau khi chat App KH báo "App đã gộp"; đánh lại PHIEN_BAN hợp đồng (27 tạm → 30) lúc đó → soát lại.
 HEAD ĐÃ KIỂM: 69b6312a
+
+## Chat POS bàn 47 — VÒNG GHÉP MAIN (06.12.2026 17:20) — máy làm
+Việc đã ĐẠT từ 01–02.12; main đã đi thêm ~5 ngày (hợp đồng /api/kh nay v36: VI-QUA-1/2, QUA-TANG-1 gift card, GIOI-THIEU-1, HO-SO-2, DANH-GIA-1, GIAO-MA-1…).
+Thử ghép có xung đột ở cửa /api/kh + backup + hợp đồng → máy làm vòng ghép (chat không tự ghép cửa khách):
+1. `git merge origin/main`, giữ ĐỦ cả hai phía (mọi cửa / trường / mã lỗi / bảng sao lưu của main + của việc này). Bài thử cũ khoá danh sách trường → sửa đúng dòng (§6.7), ghi SỐ CA.
+2. K4: đọc lại phần việc này đụng tới trên main mới (cửa mới của main có cần theo luật việc này không — vd đăng ký có `ma_gioi_thieu`, hồ sơ HO-SO-2, xoá tài khoản XOA-TK-1 đang ghép song song).
+   Chỗ nguyên tắc cũ không trả lời được → `## Câu hỏi` + đề xuất, DỪNG.
+3. Hợp đồng: ghi số TẠM trong nhánh (chat đánh lại lúc gộp, thứ tự lô: XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1). Build dist, `npm test`, `--day-du`, `/ra-soat`,
+   (`/soat-bao-mat` nếu phiếu có), `cong.js chay` ĐẠT, HEAD ĐÃ KIỂM, báo cáo, push, DỪNG.
+Hạn: tối CN 06 / sáng T2 07 (nộp Apple T3 08).
+
