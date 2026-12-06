@@ -412,3 +412,9 @@ HEAD ĐÃ KIỂM: c2bd4428
 - `cong_cu/thu_KHOTOPPINGHIEN1.js` (bài của việc đã gộp) SẬP sau ghép vì `SanPham.jsx` nay gọi `useAuth` mà bài chỉ giả `utils/api` không có `authApi`: thêm đúng một dòng giả
   `contexts/AuthContext` (không quyền xoá → màn như cũ). Không đổi ca nào: 44 đạt · 0 hỏng (bằng số ca trên main). `thu_XOAMON1.js` 79/79; 8 bài khác dựng SanPham đều xanh.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 0c234a2b không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 9ffb7a66
