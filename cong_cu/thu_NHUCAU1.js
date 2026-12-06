@@ -559,7 +559,8 @@ async function main() {
   });
 
   await chay('Quầy ⓘ', async () => {
-    const N = await chayMan(path.join(CLIENT, 'components', 'ThongTinMon.jsx'), 'NutThongTin');
+    globalThis.document = globalThis.document || { body: {} };   // createPortal(…, document.body) — react-dom giả trả nguyên cây
+    const N =await chayMan(path.join(CLIENT, 'components', 'ThongTinMon.jsx'), 'NutThongTin');
     const mon = { name: 'Trà gừng', nhu_cau: ['ngu_ngon', 'am_bung', 'ma_da_xoa'], the_chat: [] };
     const M = await N({ mon }, traMan(false));
     const nut = M.tim((e) => e.props.role === 'button' && /Thông tin/.test(e.props['aria-label'] || ''))[0];
