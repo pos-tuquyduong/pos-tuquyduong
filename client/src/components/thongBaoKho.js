@@ -1,9 +1,21 @@
 /**
- * BAO-1a — kho thông báo nổi (thuần JS, không React): mọi màn gọi baoXong / baoLoi, ThongBao.jsx vẽ.
- * Xanh tự ẩn sau TG_TU_AN ms; đỏ KHÔNG tự ẩn, chỉ đóng bằng nút ×. Tối đa TOI_DA thông báo xếp chồng.
+ * BAO-1a + TB-XEP-1 — kho thông báo (thuần JS, không React): mọi màn gọi baoXong / baoLoi / baoGoc, ThongBao.jsx vẽ. MỖI LOẠI MỘT CHỖ:
+ *  · giữa dưới — báo thao tác vừa làm (baoXong xanh tự ẩn TG_TU_AN ms; baoLoi đỏ đứng tới khi ×). CHỈ MỘT: cái mới thay cái cũ.
+ *  · góc phải trên — thẻ baoGoc (đơn App · ship · việc · duyệt): tối đa TOI_DA_THE thẻ hiện, dư thì "+n"; tự ẩn sau TG_THE_AN ms,
+ *    RIÊNG loại LOAI_GIU (đơn App, cần duyệt) đứng tới khi bấm.
+ *  · trên cùng — dải (trạm in, Ahamove, mất mạng): chỉ dải nặng nhất hiện, còn lại "(+n lỗi khác)".
+ *  · 🔔 — sổ HÔM NAY (giờ VN) của thẻ góc + lỗi đỏ, lưu theo máy; cái đã ẩn vẫn xem lại được.
  */
+import { ngayVN, hienGio } from '../utils/ngayVN.js';   // đuôi .js: bài thử nạp bằng Node ESM
+
 export const TG_TU_AN = 4000;
-export const TOI_DA = 3;
+export const TOI_DA = 1;   // giữa dưới: một cái
+export const TG_THE_AN = 8000;
+export const TOI_DA_THE = 3;
+export const TOI_DA_SO = 50;   // sổ 🔔 giữ tối đa ngần này dòng mỗi ngày
+export const LOAI_GOC = ['app', 'ship', 'viec', 'duyet'];
+const LOAI_GIU = ['app', 'duyet'];   // đứng tới khi bấm
+const KHOA_SO = 'thong_bao_lich_su';
 
 let ds = [];
 let dem = 0;
@@ -21,6 +33,13 @@ const phat = () => {
 export function dangKy(f) { nghe.add(f); return () => nghe.delete(f); }
 export function laySnapshot() { return ds; }
 
+const docMay = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const ghiMay = (k, v) => { try { localStorage.setItem(k, v); } catch { /* trình duyệt chặn / đầy — sổ vẫn đúng trong bộ nhớ */ } };
+let dongHo = () => new Date();
+/** Chỉ cho bài thử: đồng hồ giả để dựng ngày VN ≠ ngày UTC. */
+export function datDongHo(f) { dongHo = f; }
+
+// ── giữa dưới ──
 export function bo(id) {
   clearTimeout(hen.get(id)); hen.delete(id);
   ds = ds.filter((t) => t.id !== id);
@@ -35,13 +54,11 @@ function them(loai, tieuDe, lyDo) {
     return trung.id;
   }
   const id = ++dem;
-  ds = [...ds, { id, loai, tieuDe, lyDo: lyDo || '' }];
-  // Quá giới hạn: bỏ thông báo XANH cũ nhất trước (đã tự ẩn được); không còn xanh cũ thì bỏ cái cũ nhất. KHÔNG BAO GIỜ bỏ chính thông báo vừa thêm (thu tiền xong phải thấy "Đã thu…").
-  while (ds.length > TOI_DA) {
-    const cu = ds.find((t) => t.loai === 'xong' && t.id !== id) || ds[0];
-    clearTimeout(hen.get(cu.id)); hen.delete(cu.id); ds = ds.filter((t) => t !== cu);
-  }
+  // Chỗ giữa dưới chỉ có TOI_DA cái: cái mới thay cái cũ (lỗi đỏ bị thay vẫn xem lại được ở 🔔).
+  for (const cu of ds) { clearTimeout(hen.get(cu.id)); hen.delete(cu.id); }
+  ds = [{ id, loai, tieuDe, lyDo: lyDo || '' }].slice(0, TOI_DA);
   if (loai === 'xong') hen.set(id, setTimeout(() => bo(id), TG_TU_AN));
+  if (loai === 'loi') ghiSo({ loai: 'loi', tieuDe, lyDo: lyDo || '' });
   phat();
   return id;
 }
@@ -64,3 +81,106 @@ export function lyDoLoi(err) {
 
 /** Gọi ngắn khi bắt lỗi: baoLoiTu('lưu khách', err) → "Chưa lưu khách được" + lý do. */
 export const baoLoiTu = (viec, err) => baoLoi(`Chưa ${viec} được`, lyDoLoi(err));
+
+// ── 🔔 sổ hôm nay ──
+const SO_RONG = [];
+let so = { ngay: '', ds: [] };
+
+/** Đọc lại sổ từ bộ nhớ máy (chữ rác / thiếu → rỗng, không ném). */
+export function napLichSu() {
+  try {
+    const x = JSON.parse(docMay(KHOA_SO) || 'null');
+    so = x && typeof x.ngay === 'string' && Array.isArray(x.ds) ? x : { ngay: '', ds: [] };
+  } catch { so = { ngay: '', ds: [] }; }
+  phat();
+}
+napLichSu();
+
+/** Sổ HÔM NAY (giờ VN), mới nhất trên; sang ngày VN khác thì rỗng (không đọc giờ UTC / đồng hồ điện thoại trần). */
+export const layLichSu = () => (so.ngay === ngayVN(dongHo()) ? so.ds : SO_RONG);
+export const soChuaXem = () => layLichSu().filter((x) => !x.xem).length;
+
+function ghiSo(m) {
+  const hom = ngayVN(dongHo());
+  const cu = so.ngay === hom ? so.ds : [];
+  const gio = hienGio(dongHo(), { hour: '2-digit', minute: '2-digit' });
+  so = { ngay: hom, ds: [{ id: ++dem, gio, xem: false, toi: '', lyDo: '', ...m }, ...cu].slice(0, TOI_DA_SO) };
+  ghiMay(KHOA_SO, JSON.stringify(so));
+}
+
+export function danhDauDaXem() {
+  if (!soChuaXem()) return;
+  so = { ngay: so.ngay, ds: so.ds.map((x) => ({ ...x, xem: true })) };
+  ghiMay(KHOA_SO, JSON.stringify(so));
+  phat();
+}
+
+// ── góc phải trên: thẻ ──
+let the = [];   // mới nhất đứng đầu; gồm cả thẻ dư (chưa tới lượt hiện)
+
+export const layThe = () => the;
+export const theHien = (ds_) => ({ hien: ds_.slice(0, TOI_DA_THE), them: Math.max(0, ds_.length - TOI_DA_THE) });
+
+export function boThe(id) {
+  clearTimeout(hen.get('the' + id)); hen.delete('the' + id);
+  the = the.filter((t) => t.id !== id);
+  phat();
+}
+
+const henThe = (id) => { clearTimeout(hen.get('the' + id)); hen.set('the' + id, setTimeout(() => boThe(id), TG_THE_AN)); };
+
+/** Thẻ góc phải: baoGoc({ loai: 'app' | 'ship' | 'viec' | 'duyet', tieuDe, toi?: đường dẫn mở khi bấm, giu?: true = đứng tới khi bấm }).
+ *  Loại lạ / thiếu tiêu đề → null (không ném: nguồn báo hỏng không được làm hỏng màn). */
+export function baoGoc({ loai, tieuDe, toi, giu } = {}) {
+  const chu = String(tieuDe ?? '').trim();
+  if (!LOAI_GOC.includes(loai) || !chu) return null;
+  const giuMai = giu ?? LOAI_GIU.includes(loai);
+  const trung = the.find((t) => t.loai === loai && t.tieuDe === chu);
+  if (trung) { if (!giuMai) henThe(trung.id); return trung.id; }
+  const id = ++dem;
+  the = [{ id, loai, tieuDe: chu, toi: toi || '' }, ...the];
+  if (!giuMai) henThe(id);
+  ghiSo({ loai, tieuDe: chu, toi: toi || '' });
+  phat();
+  return id;
+}
+
+// ── trên cùng: dải ──
+let dai = { ds: [], moHet: false };   // ds: [{ id, nang }] theo thứ tự đăng ký
+
+export const layDai = () => dai;
+
+export function datDai(id, nang) {
+  const cu = dai.ds.find((d) => d.id === id);
+  if (cu && cu.nang === nang) return;   // cùng mức: không đổi tham chiếu (tránh vòng vẽ lại)
+  dai = { ...dai, ds: cu ? dai.ds.map((d) => (d.id === id ? { id, nang } : d)) : [...dai.ds, { id, nang }] };
+  phat();
+}
+
+export function goDai(id) {
+  if (!dai.ds.some((d) => d.id === id)) return;
+  const con = dai.ds.filter((d) => d.id !== id);
+  dai = { ds: con, moHet: dai.moHet && con.length > 1 };
+  phat();
+}
+
+export function bamMoHet() { dai = { ...dai, moHet: !dai.moHet }; phat(); }
+
+/** Dải `id` có hiện không? Chỉ dải nặng nhất (hoà → đăng ký trước); `them` = số dải còn lại, chỉ ghi ở dải đầu. Chưa đăng ký → hiện (vẽ một mình). */
+export function chonDai(d, id) {
+  const dau = d.ds.reduce((a, x) => (!a || x.nang > a.nang ? x : a), null);
+  if (!d.ds.some((x) => x.id === id)) return { hien: true, dau: false, them: 0 };
+  const laDau = dau.id === id;
+  return { hien: laDau || d.moHet, dau: laDau, them: laDau ? d.ds.length - 1 : 0 };
+}
+
+// ── mất mạng: nhiều nguồn (trình duyệt báo offline; lần hỏi trạm in lỗi MAT_KET_NOI) — hết khi MỌI nguồn hết ──
+const nguonMang = new Set();
+let mat = false;
+export const layMang = () => mat;
+export function datMang(nguon, co) {
+  if (co) nguonMang.add(nguon); else nguonMang.delete(nguon);
+  if (mat === nguonMang.size > 0) return;
+  mat = nguonMang.size > 0;
+  phat();
+}
