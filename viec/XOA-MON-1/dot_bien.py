@@ -53,6 +53,8 @@ DOT_BIEN = [
   ('VS-DEM-MOI-LAN', [(M, "...(xoa && { so_don:", "...(true && { so_don:", 1)], r'✗ A2w'),
   ('BV-XOA-QUERY-SV', [(DT, "req.query.xoa === '1'", "false", 1)], r'✗ A2[abc]'),
   # vòng sửa 1: nhóm gốc không mời Xoá nhóm
+  # vòng sửa 1 (soát lần 1): lưu "món được thêm" của topping bỏ qua món đã xoá
+  ('BV-DUOC-THEM-LOC-DA-XOA', [(M, "WHERE COALESCE(la_topping, 0) = 0 AND COALESCE(da_xoa, 0) = 0');", "WHERE COALESCE(la_topping, 0) = 0');", 1)], r'✗ A0d'),
   ('BV-NHOM-GOC-SV', [(DL, ", goc: MA_NHOM_GOC.includes(g.ma)", "", 1)], r'✗ A3j'),
   # ── A4 xoá nhóm ──
   ('BV-QUYEN-KEM-MON', [(PR, "router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), async", "router.delete('/nhom/:ma', authenticate, async", 1)], r'✗ A6d'),
