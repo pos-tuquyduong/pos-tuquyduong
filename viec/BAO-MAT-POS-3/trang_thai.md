@@ -29,7 +29,7 @@
   auth.js 2/2, kiem_tra 1/0) ≤ 120. Thử: thu_BAOMATPOS3 331 dòng + thu_BAOMATPOS1 4/4 → VƯỢT ~250 khoảng 85 dòng — do phần Câu 1 (Q1.x) và phần màn
   (M1–M8) chat thêm lúc duyệt + hai vòng sửa của soát.
 
-## Chỗ vá → đột biến (viec/BAO-MAT-POS-3/dot_bien.py — 40 đột biến sau vòng sửa 2, đối chứng 37/0 xanh, BẮT 40/40)
+## Chỗ vá → đột biến (viec/BAO-MAT-POS-3/dot_bien.py — 48 đột biến sau vòng sửa 4, đối chứng 42/0 xanh, BẮT 48/48)
 | Chỗ vá | Đột biến |
 |---|---|
 | users.js POST / — chanQuanTri(role) | BV-TAO-QUAN-TRI |
@@ -48,6 +48,10 @@
 | Settings.jsx anNutSua + nút Sửa (vòng sửa 1) | BV-AN-SUA-HAM · VS-AN-SUA-CA-DONG-MINH · BV-AN-SUA-DONG |
 | Settings.jsx hộp chọn vai trò — vaiTroChonDuoc + dòng vẽ (vòng sửa 2; thay 2 đột biến vòng 1 neo vào cách viết cũ) | BV-CHON-HAM · VS-CHON-BO-VAI-DANG-LUU · VS-CHON-THEO-GIA-TRI-DANG-CHON |
 | users.js vaiTroQuanTri — owner cố định (vòng sửa 2) | VS-BO-OWNER-CO-DINH |
+| Settings.jsx doiMatKhauCuaToi — kiểm trước khi gọi, lưu vé mới sau (vòng sửa 4) | BV-DOI-MK-KHONG-LUU-VE · VS-DOI-MK-LUU-VE-TRUOC-GOI · VS-DOI-MK-KHONG-SO-LAI · VS-DOI-MK-THIEU-CU-VAN-GOI · VS-DOI-MK-DAO-THAM-SO |
+| Settings.jsx doiMatKhauCuaToi — mặc định đi /auth/password (vòng sửa 4) | VS-DOI-MK-DUONG-QUAN-TRI |
+| Settings.jsx ô "Đổi mật khẩu của tôi" trong thẻ Nhân viên (vòng sửa 4) | BV-DOI-MK-O |
+| users.js lời báo 403 DUNG_DOI_MAT_KHAU_CUA_MINH chỉ tới ô có thật (vòng sửa 4) | BV-DOI-MK-LOI-BAO-CU |
 
 ## Câu hỏi
 **3. (MỚI — soát vòng 3, DỪNG chờ chủ quán) App không còn chỗ nào để TỰ đổi mật khẩu của mình.**
@@ -183,7 +187,8 @@ BÀI HỌC:
    của quản lý khác và của chủ quán **không còn nút nào**; ở dòng nhân viên thường vẫn đủ 4 nút.
 2. Vẫn tài khoản quản lý: bấm **Thêm nhân viên** → hộp "Vai trò" chỉ có **Staff**. Bấm **Sửa** ở dòng của mình → hộp có Staff + Manager, đang chọn Manager;
    đổi tên rồi Lưu → thành công.
-3. Đăng nhập **chủ quán** → cùng màn: ở dòng của mình không có Đổi mật khẩu / bật-tắt / Xoá (CHƯA có mục tự đổi mật khẩu — xem Câu hỏi 3);
+3. Đăng nhập **chủ quán** → cùng màn: ở dòng của mình không có Đổi mật khẩu / bật-tắt / Xoá; dưới bảng có ô **"Đổi mật khẩu của tôi"** — gõ mật khẩu cũ,
+   mật khẩu mới, gõ lại → bấm **Đổi mật khẩu** → báo "Đã đổi mật khẩu của bạn", máy KHÔNG bị đăng xuất; đăng xuất rồi đăng nhập bằng mật khẩu mới được (vòng sửa 4);
    dòng quản lý đủ nút; hộp "Vai trò" đủ Staff / Manager / Owner.
 
 ## Soát độc lập — vòng 3 (cuối; agent /ra-soat, nguyên văn phần kết luận)
@@ -240,3 +245,21 @@ BÀI HỌC:
 - Lưu ý song song: QUYEN-RA-1 (đang lập kế hoạch) sẽ sửa màn "Ai được làm gì" trong Settings.jsx — chỉ sửa đúng khối Nhân viên / ô đổi mật khẩu, chat ghép lúc gộp.
 → `/lam-viec BAO-MAT-POS-3 tiep` (Opus).
 
+## Vòng sửa 4 (chủ quán chọn A — 06.12, chat bàn 47 ghi ở commit 6b2e8be1)
+- Đối chiếu đầu phiên: hook mở phiên kéo bdd68da2 → 6b2e8be1. git log --oneline -3:
+  - 6b2e8be1 BAO-MAT-POS-3: chu quan chon A (o doi mat khau cua toi) — chat ban 47
+  - bdd68da2 BAO-MAT-POS-3: soat vong 3 — DUNG, Cau hoi 3 (app chua co o tu doi mat khau; de xuat A)
+  - 1cbc4251 BAO-MAT-POS-3 vong sua 2: ho so (bao cao soat 2, ngan sach do lai, ly do /login, bo kiem 170/0, thu tay)
+- Settings.jsx: hàm thuần `doiMatKhauCuaToi({ cu, moi, lai }, goi = authApi.changePassword, luuVe = (ve) => api.setToken(ve))` — thiếu mật khẩu cũ / mới
+  hoặc gõ lại lệch → trả câu lỗi, KHÔNG gọi máy chủ; gọi `PUT /auth/password`; có `token` thì lưu vé mới (phien_so tăng, vé cũ 401 — `auth.js:151`,
+  `utils/api.js:128`). Ô "Đổi mật khẩu của tôi" (3 ô + nút) dưới bảng nhân viên, TRONG thẻ Tài khoản nhân viên (ai vào được thẻ này đều thấy). Build dist.
+- Ba câu chỉ tới mục không có thật đã sửa: chú thích Settings.jsx (anNutTaiKhoan), lời báo 403 `users.js` → "ở ô \"Đổi mật khẩu của tôi\" (Cài đặt › Tài
+  khoản nhân viên, cần mật khẩu cũ)", bước 3 thử tay.
+- Bài thử D1–D5 (thu_BAOMATPOS3.js): D1 hàm với máy chủ giả (không gọi khi sai đầu vào, không lưu vé khi máy chủ lỗi) · D2 đi THẬT qua /auth/password
+  của máy chủ thử: gửi (cũ, mới) đúng thứ tự, vé mới dùng được, vé cũ 401, đăng nhập mật khẩu mới · D3 mặc định của hàm là authApi.changePassword +
+  api.setToken, nút gọi hàm · D4 ô nằm trong thẻ Nhân viên · D5 lời báo 403 / chú thích chỉ tới ô có thật. ĐỎ trước khi sửa (37 đạt · 5 hỏng) và trên
+  gốc fbc3065e (7 · 35) — bang_chung_do.txt. Sau sửa 42/0. SỐ CA 42.
+- Đột biến thêm 8 (bảng ở trên); sửa neo `TU` của BV-TU-DAT-LAI theo lời báo mới (lần chạy đầu HỎNG 1 — đổi câu mà quên neo, K4).
+  Chạy đủ: đối chứng 42/0 · TỔNG 48 · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- Bộ kiểm (chạy chờ, một mình, HEAD 681c51d4): `npm test -- --day-du` → PASS 170 · FAIL 0 · CẢNH BÁO 1; dist khớp src; thu_BAOMATPOS1 70/0.
+- Theo LUAT §6.5: vòng 4 xong không gọi agent /ra-soat nữa — chat soát thay. Tiếp: /soat-bao-mat (phiếu: có).
