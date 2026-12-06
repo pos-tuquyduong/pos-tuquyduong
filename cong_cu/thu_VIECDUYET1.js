@@ -132,6 +132,8 @@ async function main() {
   const tuChoi = (id, tk, lyDo) => goiGhi('POST', `/pos/viec/yeu-cau/${id}/tu-choi`, lyDo === undefined ? {} : { ly_do: lyDo }, tk);
   const lenhGift = (theId) => db.query("SELECT * FROM pos_lenh_in WHERE loai = 'gift' AND to_so = ? ORDER BY id", [theId]).catch(() => []);
   const yc = (id) => db.queryOne('SELECT * FROM pos_yeu_cau WHERE id = ?', [id]).catch(() => null);
+  // dựng ca: máy in đã in xong mọi lệnh gift của thẻ (khoá DANG_CHO_IN chặn xin lại khi lệnh còn chờ — soát 1 lỗi 6)
+  const inXongHet = (theId) => db.run("UPDATE pos_lenh_in SET trang_thai = 'da_in' WHERE loai = 'gift' AND to_so = ? AND trang_thai IN ('cho', 'dang_in')", [theId]);
   const lanIn = async (theId) => Number((await db.queryOne('SELECT lan_in FROM pos_gift_card WHERE id = ?', [theId])).lan_in);
   const datCaiDat = (caiDat, tk = tkChu, pin = PIN) => goi('PUT', '/pos/viec/cai-dat', { pin, cai_dat: caiDat }, tk);
   const PIN_CHU = { pin: PIN }, MK = { mat_khau: MK_QL };
@@ -310,6 +312,7 @@ async function main() {
     k('A3 "Xin in" thẻ người khác bán (chưa in) → lệnh lần 1, tờ không có "IN LẠI"', la(d2, 200) && Number(l2?.lan) === 1
       && !(P.toGiftCard ? P.toGiftCard({ ma_the: 'X', vao_tk: 1, het_han_nhap: '', link_qr: 'x', lan_in: Number(l2?.lan) }, 'Q') : 'IN LẠI').includes('IN LẠI'), moTa(d2));
     // thẻ bị nhập trong lúc yêu cầu chờ
+    await inXongHet(C3.id);
     const r3 = await xin(C3.id, tkNv2);
     await goi('POST', '/pos/gift-card/nhap', { ma: C3.ma, phone: K1 }, tkChu);
     const truoc3 = await lanIn(C3.id), lenh3 = (await lenhGift(C3.id)).length;
@@ -340,6 +343,7 @@ async function main() {
     const d2 = await duyet(moi.j.yeu_cau?.id, tkQl, MK);
     k('A3 còn hạn → duyệt 200', la(d2, 200), moTa(d2));
     await datCaiDat({ in_gift: { het_han_phut: 10 } });
+    await inXongHet(C1.id);
     const r10 = await xin(C1.id);
     const y10 = await yc(r10.j.yeu_cau?.id);
     k('A3 số phút ở Cài đặt việc: đổi 10 → yêu cầu mới hết hạn sau 10 phút', y10 && (Date.parse(y10.het_han + 'Z') - Date.parse(y10.xin_luc + 'Z')) / 60000 === 10, JSON.stringify(y10));
@@ -416,6 +420,7 @@ async function main() {
       lo.map((r) => r.url).join(', '));
     const bang = JSON.stringify(await db.query('SELECT * FROM pos_yeu_cau').catch(() => [])) + JSON.stringify(await H.danhSach());
     k('A8 bảng yêu cầu + danh sách Trạm in không chứa mã đầy đủ', bang.length > 10 && !ma.some((m) => bang.includes(m)));
+    await inXongHet(C6.id);
     const r = await xin(C6.id, tkNv1, { ly_do_ma: 'mat_phieu' });
     let cuoi = null;
     for (let i = 0; i < 6; i++) cuoi = await duyet(r.j.yeu_cau?.id, tkQl, { mat_khau: 'sai' });
