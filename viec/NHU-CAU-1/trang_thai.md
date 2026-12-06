@@ -584,3 +584,9 @@ ngân sách (code +34%, bài thử +82%).
 - BỎ 3 — vượt ngân sách: đã ghi lý do (vòng sửa 2), do soát đòi thêm ca — không phải lỗi quy trình.
 Dọn: lời dặn KHUON_LOI.md "bài thử một thành phần giao diện phải khoá nhánh vẽ" (bổ sung 11.11) nên gộp với NGUYÊN TẮC 1–2 thành một dòng (không vượt
 khuon_loi_toi_da).
+
+## Cổng
+`node tu_chay/cong.js chay . e8ce3df3^ HEAD viec/NHU-CAU-1` (cây sạch, HEAD d97962ac):
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: d97962ac
