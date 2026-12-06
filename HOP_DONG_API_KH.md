@@ -1,10 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 34
-NGAY: 2026-12-05
-DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 (routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
+PHIEN_BAN: 36
+NGAY: 2026-12-06
+DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1), utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -25,7 +25,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | Cửa | Token | Gửi | Trả (ngoài `success`) |
 |---|---|---|---|
 | `POST /dang-nhap/xin-ma` | không | `{ sdt }` | `lay_ma_tai_quay` (true = khách hỏi mã ở quầy) |
-| `POST /dang-nhap/xac-minh` | không | `{ sdt, ma, ten?, xung_ho?, dia_chi?, ma_gioi_thieu? }` (mã 6 số; `ma_gioi_thieu` v34 — xem "Ghi chú v34"; khách MỚI thiếu `ten` hoặc `xung_ho` → `CAN_TEN`; khách cũ: ba trường bị bỏ qua) — xem "Đăng ký 3 bước" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh }` (`email`, `gioi_tinh` v30) |
+| `POST /dang-nhap/xac-minh` | không | `{ sdt, ma, ten?, xung_ho?, dia_chi?, ma_gioi_thieu? }` (mã 6 số; `ma_gioi_thieu` v36 — xem "Ghi chú v36"; khách MỚI thiếu `ten` hoặc `xung_ho` → `CAN_TEN`; khách cũ: ba trường bị bỏ qua) — xem "Đăng ký 3 bước" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh }` (`email`, `gioi_tinh` v30) |
 | `POST /dang-nhap/mat-khau` | không | `{ sdt, mat_khau }` — xem "Ghi chú v22" | `token`, `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh }` (như xác minh) |
 | `GET /hang` | không | — | `data[] { id, ten, phan_tram, phan_tram_nhom_dac_biet, chi_cap, goi[] { so_thang, gia }, thu_bac, gia_the, thu_tu, quyen_loi[] }` — hạng đang bật, xếp theo `thu_bac` (v10 — xem "Ghi chú v10"; `quyen_loi` v13) |
 | `GET /gio-vang` | không | — | `dang_chay, bat_dau, ket_thuc, phan_tram, mon[]` (mã món = `ma` của `/menu`) — xem "Giờ vàng". **Không có suất** (POS không đếm suất) |
@@ -33,7 +33,10 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /chuong-trinh` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, mo_ta, loai, dang_bat }` — chương trình đặc biệt đang bật và trong thời gian chạy; xem "Ghi chú v9" |
 | `GET /quang-cao` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `bay_gio, data[] { id, chu_dai, tieu_de, phu, chu_nut, dich, ma_mon, tu_gio, den_gio, uu_tien }` — dải quảng cáo + banner Trang chủ hôm nay; xem "Ghi chú v16" |
 | `GET /goi-nap` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, tra, vao }` — gói nạp đang bật, thứ tự quầy; xem "Ghi chú v17" |
-| `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, qr, hang, so_du_vi, qua_chao_mung, co_mat_khau, co_pin, gioi_thieu, hoa_don? }` (`co_mat_khau` v22; `co_pin` v25 — xem "Ghi chú v25"; `email`, `gioi_tinh`, `hoa_don` v30 — xem "Ghi chú v30"; `qua_chao_mung` v32 — xem "Ghi chú v32"; `gioi_thieu` v34 — xem "Ghi chú v34") — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
+| `GET /gift-card` | không | — (không token: dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`, vượt → 429 `QUA_NHIEU_LAN`) | `menh_gia[] { ma, ten, khach_tra, vao_tk }` — mệnh giá gift card đang bán, thứ tự quầy; xem "Ghi chú v35" |
+| `GET /gift-card/da-mua` | có | — (SĐT từ token; tham số khác bị bỏ qua) | `data[] { ma_the, menh_gia, mua_luc, trang_thai, het_han_nhap }` — gift card CHÍNH khách đã mua; xem "Ghi chú v35" |
+| `POST /gift-card/nhap` | có | `{ ma }` (mã 12 ký tự — gõ thường / có gạch / khoảng trắng đều nhận — hoặc nguyên link QR `https://tuquyduong.com/nhanqua?ma=<mã>`; chuỗi ≤ 200 ký tự) | `vao_tk, so_du_vi, da_nhap_truoc` — xem "Ghi chú v35" |
+| `GET /toi` | có | — | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, qr, hang, so_du_vi, qua_chao_mung, co_mat_khau, co_pin, gioi_thieu, hoa_don? }` (`co_mat_khau` v22; `co_pin` v25 — xem "Ghi chú v25"; `email`, `gioi_tinh`, `hoa_don` v30 — xem "Ghi chú v30"; `qua_chao_mung` v32 — xem "Ghi chú v32"; `gioi_thieu` v36 — xem "Ghi chú v36") — `hang { id, ten, phan_tram, phan_tram_nhom_dac_biet, het_han } \| null` (hạng CAO NHẤT còn hạn; `het_han` null = không thời hạn — v10); `so_du_vi` xem dưới |
 | `PUT /toi` | có | `{ ten?, xung_ho?, dia_chi?, ngay_sinh?, email?, gioi_tinh?, hoa_don? }` — ít nhất một khoá; xem "Hồ sơ", "Ghi chú v9", "Ghi chú v30" | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, hoa_don? }` |
 | `POST /gia-han` | có | — | `token`, `het_han` — xem "Tự gia hạn" |
 | `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh }` — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19 |
@@ -44,13 +47,13 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `GET /voucher` | có | `?all=1` lấy cả mã đã dùng / hết hạn | `data[]`, `ma_khach_moi` — mỗi dòng `data[]` thêm `mo_ta`, `nguon`, `kieu` (v15): xem "Ghi chú v15" |
 | `GET /vi` | có | `?trang=N` (20 dòng / trang) | `trang`, `con_nua`, `qua_chao_mung`, `data[] { ngay, loai, so_tien, thuong, ma_don, ghi_chu }` — lịch sử tài khoản của chính khách; xem "Ghi chú v17", "Ghi chú v32" |
 | `GET /don` | có | `?trang=N` (20 đơn / trang) | `trang`, `con_nua`, `data[] { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao }` — `giao` (v23): "Ghi chú v23"; gồm cả đơn App chưa trả (v5); `kenh` … `giam` (v12): xem "Ghi chú v12"; `cach_tra` / `giu_vi` / `con_lai` (v6): xem "Ghi chú v6"; `so_hd`, `tien_ve_da_cong_vi`, `thong_bao_tien_ve` (v10): xem "Ghi chú v10"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): xem "Ghi chú v14" |
-| `GET /don/:ma` | có | — (`ma` = mã đơn App hoặc mã bill) | `don { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, mon[] { ma, ten, so_luong, don_gia, thanh_tien, ghi_chu, loai? }, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao, hoa_don[] { loai, trai, phai, dam, gach, ghi_chu } }` — `giao` (v23): "Ghi chú v23"; trường v6: xem "Ghi chú v6"; v10: "Ghi chú v10"; v12: "Ghi chú v12"; dòng thẻ (v13): "Ghi chú v13"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): "Ghi chú v14" |
-| `POST /gio/bao-gia` | có | `{ mon[] { ma, so_luong, ghi_chu? } \| { loai: "the", hang_id, so_thang, so_luong? } \| { loai: "nap", ma_goi, so_luong? }, ma_giam?, vouchers?, cach_nhan: "tai_quan" \| "giao", giao? { ma_bao_phi, ten, sdt, ghi_chu? } }` — giao: "Ghi chú v23"; xem "Đặt đơn", dòng thẻ: "Ghi chú v13", `vouchers`: "Ghi chú v15", dòng nạp: "Ghi chú v17" | `dong[] { ma, so_luong, don_gia, thanh_tien, topping? }` (`topping` v19 — "Ghi chú v19"; dòng thẻ thêm `loai, hang_id, so_thang`, `ma` null; dòng nạp thêm `loai, ma_goi`, `ma` null — v17), `tam_tinh, giam[] { loai, so_tien, ma? }, phi_giao, tong, ma_giam_loi, voucher_loi[] { ma, code, error }` |
-| `POST /don` | có | thân báo giá + `cach_tra`, `pin?`, `khoa_gui`, `tong_da_xem` — xem "Đặt đơn" | `ma_don, so_hd, tong, giu_vi, con_lai, tien_trinh, qr { chuoi, het_han } \| null, trung` |
+| `GET /don/:ma` | có | — (`ma` = mã đơn App hoặc mã bill) | `don { ma, so_hd, ngay, tong, da_tra, trang_thai, thanh_toan, tien_trinh, qr, tien_ve_cho_doi_soat, tien_ve_da_cong_vi, thong_bao_tien_ve, hoan_vao_tai_khoan, ly_do_huy, mon[] { ma, ten, so_luong, don_gia, thanh_tien, ghi_chu, loai? }, cach_tra, giu_vi, con_lai, kenh, cach_nhan, tra[] { cach, so_tien }, so_mon, mon_dau, giam, giao, tra_qua_chao_mung, hoa_don[] { loai, trai, phai, dam, gach, ghi_chu } }` — `tra_qua_chao_mung` (v34): "Ghi chú v34"; `giao` (v23): "Ghi chú v23"; trường v6: xem "Ghi chú v6"; v10: "Ghi chú v10"; v12: "Ghi chú v12"; dòng thẻ (v13): "Ghi chú v13"; `hoan_vao_tai_khoan`, `ly_do_huy` (v14): "Ghi chú v14" |
+| `POST /gio/bao-gia` | có | `{ mon[] { ma, so_luong, ghi_chu? } \| { loai: "the", hang_id, so_thang, so_luong? } \| { loai: "nap", ma_goi, so_luong? } \| { loai: "gift", ma_menh_gia, so_luong? }, ma_giam?, vouchers?, cach_nhan: "tai_quan" \| "giao", giao? { ma_bao_phi, ten, sdt, ghi_chu? } }` — giao: "Ghi chú v23"; xem "Đặt đơn", dòng thẻ: "Ghi chú v13", `vouchers`: "Ghi chú v15", dòng nạp: "Ghi chú v17", dòng gift: "Ghi chú v35" | `dong[] { ma, so_luong, don_gia, thanh_tien, topping? }` (`topping` v19 — "Ghi chú v19"; dòng thẻ thêm `loai, hang_id, so_thang`, `ma` null; dòng nạp thêm `loai, ma_goi`, `ma` null — v17; dòng gift thêm `loai, ma_menh_gia`, `ma` null — v35), `tam_tinh, giam[] { loai, so_tien, ma? }, phi_giao, tong, ma_giam_loi, voucher_loi[] { ma, code, error }, qua_chao_mung_dung_duoc` (v34 — "Ghi chú v34") |
+| `POST /don` | có | thân báo giá + `cach_tra`, `pin?`, `khoa_gui`, `tong_da_xem` — xem "Đặt đơn" | `ma_don, so_hd, tong, giu_vi, con_lai, tien_trinh, qr { chuoi, het_han } \| null, trung, tra_qua_chao_mung` (v34 — "Ghi chú v34") |
 | `POST /don/:ma/huy` | có | — (`ma` = mã đơn App) | `ma_don, tien_trinh` |
 | `GET /giao/cai-dat` | không | — (dùng chung trần ≤ 300 lần / phút mỗi IP với `/menu`) | `mo, dang_nhan, gio_nhan, km_toi_da, goi_y, chu_khong_hoan` — xem "Ghi chú v23" |
 | `GET /giao/dia-chi` | có | `?q=<chữ khách gõ>` (≥ 2 ký tự mới có gợi ý) | `goi_y` (true = có gợi ý Ahamove), `data[] { ma, dia_chi }` — xem "Ghi chú v23" |
-| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do` — xem "Ghi chú v23", "Ghi chú v26" |
+| `POST /giao/bao-phi` | có | `{ ma_goi_y }` (khi `goi_y` true) hoặc `{ dia_chi }` (chữ, 5–200 ký tự) | `ma_bao_phi, phi, km, het_han, dia_chi, dia_chi_ahamove, can_xac_nhan, toa_do, giam_ma_ahamove` — xem "Ghi chú v23", "Ghi chú v26", đoạn **Tiền** của mục Giao (v33) |
 | `POST /nhan-ma-bill` | có | `{ ma }` | kết quả nhận ưu đãi khách mới |
 | `POST /nhan-diem` | có | `{ ma }` | kết quả nhân điểm theo mã trên bill |
 | `PUT /pin` | có | `{ pin, pin_lai, pin_cu? }` (4 số) — ĐỔI PIN cần `pin_cu` hoặc vừa đăng nhập bằng mã (v22) | — |
@@ -58,6 +61,36 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `POST /danh-gia/mo` | có | — (khách luôn lấy từ token; không gửi SĐT / mã nào) | `link` — xem "Ghi chú v29" |
 | `POST /danh-gia/da-danh-gia` | có | — | — (thẻ đánh giá biến mất, không mời lại) |
 | `PUT /mat-khau` | có | `{ mat_khau_moi, mat_khau_cu? }` — xem "Ghi chú v22" | `token` (token MỚI — App thay ngay; mọi token cũ của khách hết hạn) |
+
+### Ghi chú v36 — Giới thiệu bạn bè (GIOI-THIEU-1, chủ quán 10.11; chat bàn 46 duyệt 05.12; chat bàn 47 ghép sau QUA-TANG-1 v35 → v36)
+- `POST /dang-nhap/xac-minh` nhận thêm `ma_gioi_thieu?` (chuỗi ≤ 16 ký tự, không phân biệt hoa / thường, khoảng trắng hai đầu bỏ qua). Chỉ có tác dụng khi
+  đây là đăng ký App LẦN ĐẦU của khách mới thật (hồ sơ tạo mới + SĐT chưa từng mua) và quán đang bật giới thiệu: khách nhận MỘT voucher theo mẫu quán chọn
+  (vào `GET /voucher`, `nguon` = `gioi_thieu`). Mã sai / của chính mình / khách cũ / quán tắt → **bỏ qua, KHÔNG báo lỗi** (chống dò mã) — đăng ký vẫn thành
+  công như không gửi mã. Không mã lỗi mới.
+- `GET /toi` thêm `khach.gioi_thieu`: `{ ma, da_moi, da_thuong_thang, tran_thang, bat }` — `ma` mã riêng của khách để chia sẻ (chuỗi 8 ký tự IN HOA; `null` khi
+  `bat` false), `da_moi` số người đã đăng ký bằng mã này, `da_thuong_thang` số lần khách được thưởng trong tháng này (giờ VN), `tran_thang` số lần thưởng tối đa
+  mỗi tháng, `bat` false → App ẩn mục giới thiệu. Người giới thiệu được thưởng (voucher, `nguon` = `gioi_thieu`) khi đơn ĐẦU có tiền thật của bạn hoàn tất —
+  máy chủ tự làm, App không gọi gì.
+
+### Ghi chú v35 — gift card: mua tặng, nhập mã vào tài khoản (QUA-TANG-1, chủ quán 05.12 Q1–Q8)
+- **Mua = MỘT dòng của đơn App** `{ loai: "gift", ma_menh_gia, so_luong? }` trong `mon[]` của `POST /gio/bao-gia` / `POST /don`; `ma_menh_gia` = `ma` của
+  `GET /gift-card` (số nguyên ≥ 1), `so_luong` bỏ (= 1) hoặc 1–10; khoá lạ / sai dạng → 400 `YEU_CAU_KHONG_HOP_LE`. Đi đúng đường bán gift card ở quầy.
+- **Đơn riêng, chỉ tiền thật** (như nạp — Ghi chú v17): thêm món / thẻ / nạp / dòng gift thứ hai → 400 `GIFT_KHONG_GOP`; mệnh giá không có / đang tắt →
+  400 `GIFT_KHONG_BAN`; `cach_tra` `vi` / `vi_qr` → 400 `GIFT_TRA_TIEN_THAT` (chỉ `qr`); mã giảm / voucher không áp; đơn gift KHÔNG tích điểm, không mã bill.
+  Thẻ khuyến mãi (`vao_tk` > `khach_tra`): mỗi khách mua tối đa N thẻ / tháng (Cài đặt POS, chưa cài = 0) → vượt 400 `GIFT_KM_HET_LUOT` (báo ngay ở báo giá).
+- **Báo giá:** dòng gift trong `dong[]` = `{ loai: "gift", ma_menh_gia, ma: null, so_luong, don_gia, thanh_tien }`; `giam[]` rỗng; `tong` = Σ "khách trả".
+- **Tiền về** → POS sinh mã (12 ký tự, hiện dạng `XXXX-XXXX-XXXX`), mã thuộc NGƯỜI MUA tới khi có người nhập; tiền KHÔNG vào ví người mua. Tiền QR về sau khi
+  đơn hết hạn: đơn chỉ-gift được tự chốt như đơn chỉ-nạp. `GET /don/:ma` dòng gift có `loai: "gift"`.
+- **`GET /gift-card/da-mua`:** `ma_the` đầy đủ khi `trang_thai` = `chua_nhap`; che giữa (`ABCD-****-WXYZ`) khi `da_nhap` / `het_han` / `da_huy`; `menh_gia` = số vào
+  tài khoản người nhận; `het_han_nhap` = hạn nhận mã (giờ VN — mặc định mua + 12 tháng; ĐÚNG mốc là đã hết). Mới nhất trước.
+- **`POST /gift-card/nhap`:** cộng `vao_tk` vào tài khoản CHÍNH khách (phần hơn "khách trả" của thẻ khuyến mãi vào ngăn thưởng, như thưởng nạp); mỗi mã nhập MỘT lần.
+  Lỗi: 404 `GIFT_KHONG_CO` · 409 `GIFT_DA_NHAP` · 409 `GIFT_DA_HUY` · 400 `GIFT_HET_HAN` · 429 `QUA_NHIEU_LAN` (5 lần sai / SĐT + IP, 20 lần sai / IP, khoá 15 phút).
+  **Nhập lại** mã CHÍNH khách đã nhập (bấm lại, mạng chập) → 200 `{ success, vao_tk, so_du_vi, da_nhap_truoc: true }`, tài khoản KHÔNG cộng lần hai, không tính là lần
+  sai; lần nhập đầu `da_nhap_truoc: false`. Mã người KHÁC đã nhập → 409 `GIFT_DA_NHAP`. QR trên phiếu in là link `https://tuquyduong.com/nhanqua?ma=<mã>` — gửi
+  nguyên link hay mã trần đều nhận (máy chủ lấy phần `ma`).
+- **`GET /vi`:** dòng nhập mã có `loai: "gift_card"`, `ghi_chu` "Nhập gift card", `ma_don` null, `so_tien` +.
+- **Mã mới:** `GIFT_KHONG_GOP` · `GIFT_KHONG_BAN` · `GIFT_TRA_TIEN_THAT` · `GIFT_KM_HET_LUOT` (400) · `GIFT_KHONG_CO` 404 · `GIFT_DA_NHAP` 409 ·
+  `GIFT_DA_HUY` 409 · `GIFT_HET_HAN` 400.
 
 ### Ghi chú v29 — mời đánh giá Google Maps (DANH-GIA-1, chủ quán 28.10 · 03.12; MẶC ĐỊNH TẮT — App làm ở việc KH-GOOGLE-1, khi chủ quán bật)
 - Công tắc, link Google, "mời sau N giờ" (mặc định 2), "mỗi khách tối đa 1 lần / N ngày" (mặc định 90) và câu mời do chủ quán cài ở POS (Quản lý › Đánh giá Google). App KHÔNG có cài đặt nào, KHÔNG đọc / trả lời đánh giá Google, KHÔNG tặng quà / điểm / voucher đổi đánh giá.
@@ -95,16 +128,6 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
   quá hạn: <tên>" — trong `GET /diem` `history`; loại dòng MỚI ở v31). Voucher đã hoàn: `GET /voucher?all=1` hiện `expired`, gõ lại mã → `VOUCHER_HET_HAN`. `het_han` = ngày cuối
   còn dùng / nhận được (`YYYY-MM-DD`). Hết hạn được xét mỗi lần đọc điểm / quà — không cần App làm gì.
 
-### Ghi chú v34 — Giới thiệu bạn bè (GIOI-THIEU-1, chủ quán 10.11; chat bàn 46 duyệt 05.12) — số v34 TẠM (v33 dành cho việc ghép trước)
-- `POST /dang-nhap/xac-minh` nhận thêm `ma_gioi_thieu?` (chuỗi ≤ 16 ký tự, không phân biệt hoa / thường, khoảng trắng hai đầu bỏ qua). Chỉ có tác dụng khi
-  đây là đăng ký App LẦN ĐẦU của khách mới thật (hồ sơ tạo mới + SĐT chưa từng mua) và quán đang bật giới thiệu: khách nhận MỘT voucher theo mẫu quán chọn
-  (vào `GET /voucher`, `nguon` = `gioi_thieu`). Mã sai / của chính mình / khách cũ / quán tắt → **bỏ qua, KHÔNG báo lỗi** (chống dò mã) — đăng ký vẫn thành
-  công như không gửi mã. Không mã lỗi mới.
-- `GET /toi` thêm `khach.gioi_thieu`: `{ ma, da_moi, da_thuong_thang, tran_thang, bat }` — `ma` mã riêng của khách để chia sẻ (chuỗi 8 ký tự IN HOA; `null` khi
-  `bat` false), `da_moi` số người đã đăng ký bằng mã này, `da_thuong_thang` số lần khách được thưởng trong tháng này (giờ VN), `tran_thang` số lần thưởng tối đa
-  mỗi tháng, `bat` false → App ẩn mục giới thiệu. Người giới thiệu được thưởng (voucher, `nguon` = `gioi_thieu`) khi đơn ĐẦU có tiền thật của bạn hoàn tất —
-  máy chủ tự làm, App không gọi gì.
-
 ### Ghi chú v32 — Quà chào mừng trong tài khoản (VI-QUA-1, hẹn QUA-1 của v7; chủ quán 01–02.11 + 03.12)
 - Quà chào mừng = tiền quán tặng vào tài khoản MỘT lần khi khách mới thật đăng ký App lần đầu (SĐT chưa từng mua; mỗi SĐT một lần, kể cả xoá tài
   khoản rồi đăng ký lại). Chủ quán bật / tắt, đặt số tiền + số ngày trong Cài đặt POS; mặc định TẮT. App không gọi cửa nào để nhận — POS tự cộng lúc
@@ -121,6 +144,18 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - `GET /vi` thêm `qua_chao_mung` (cùng giá trị `/toi`) ở cấp ngoài; `loai` thêm `qua_chao_mung` (ghi_chu "Quà chào mừng", `so_tien` +) và
   `qua_het_han` (ghi_chu "Quà chào mừng hết hạn", `so_tien` −). `thuong` của hai dòng này = 0.
 - Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App v23–v26 chạy nguyên (bỏ qua trường lạ, `loai` lạ hiện nguyên `ghi_chu`).
+### Ghi chú v34 — phần trả bằng Quà chào mừng ở báo giá và đơn (VI-QUA-2, thư App 04.12 mục 1.1 — bản hẹn 03.12 mục 2)
+- `POST /gio/bao-gia` thêm `qua_chao_mung_dung_duoc` (số nguyên đồng): phần quà chào mừng SẼ trừ NẾU khách trả bằng tài khoản (`cach_tra` `vi` / `vi_qr`)
+  = nhỏ hơn của (quà còn hạn) và (phần tài khoản sẽ giữ = nhỏ hơn của số dư khả dụng và `tong`). POS tính bằng CÙNG hàm trừ quà lúc chốt đơn. 0 khi:
+  không có quà còn hạn; giỏ có thẻ hoặc nạp (cả giỏ trộn món + thẻ / nạp); tài khoản đang giữ hết cho phiên khác. Ví không đủ trả cả đơn → số là phần
+  quà `vi_qr` sẽ giữ (`vi` sẽ báo `SO_DU_KHONG_DU` như cũ). Báo giá không giữ chỗ, không ghi gì. Thân lỗi `GIA_DA_DOI` (`bao_gia`) cũng có trường này.
+- Là ẢNH CHỤP lúc báo giá: `vi_qr` trừ lúc tiền QR về (trong hạn phiên) — quà hết hạn hoặc phiên khác chốt trước thì số trừ thật nhỏ hơn. Số đã trừ
+  thật đọc ở `tra_qua_chao_mung` của đơn.
+- `POST /don` (thành công, cả khi `trung: true`) và `GET /don/:ma` thêm `tra_qua_chao_mung` (số nguyên đồng) = phần đơn đã trả bằng quà. 0 khi không
+  dùng quà, và khi đơn App chưa có đơn thật (`vi_qr` / `qr` đang chờ — đọc lại `GET /don/:ma` sau khi trả). Đơn huỷ / hoàn: GIỮ số đã trừ lúc trả
+  (App hiện kèm `tien_trinh` `da_huy`; phần quà trả lại tài khoản theo "Ghi chú v32"). Đơn quầy (xem theo mã bill) có trừ tài khoản mẹ: số gồm cả quà
+  của tài khoản mẹ. Không có ở `GET /don` (danh sách).
+- Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App v32 chạy nguyên (bỏ qua trường lạ).
 ### Ghi chú v26 — toạ độ ghim của báo phí giao (GIAO-TOA-DO-1, thư App 01.12 câu 2)
 - `POST /giao/bao-phi` trả thêm `toa_do`: `{ lat, lng }` (số, độ thập phân) = ĐÚNG điểm Ahamove dùng tính `km` và cho tài xế tới khi gọi xe
   (cách gợi ý: toạ độ của gợi ý khách chọn; cách chữ: toạ độ Ahamove trả về khi báo phí). Dùng để App hiện "Xem chỗ ghim" (bản đồ) trước khi khách
@@ -158,6 +193,10 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **Trước khi đặt App PHẢI hiện `chu_khong_hoan`** (chủ quán 02.11: giao thất bại do người nhận → không hoàn; câu chủ quán sửa được ở Cài đặt).
 - **Tiền:** phí giao do MÁY CHỦ lấy từ báo phí — số phí App gửi (bất kỳ trường nào) bị bỏ qua. Báo giá: `phi_giao` = phí gốc; voucher ship (v15)
   nằm ở `giam[]` `voucher_ship`; mã giảm / hạng / giờ vàng chỉ giảm tiền món. `tong` = `tam_tinh` − Σ `giam` + `phi_giao` như mọi đơn.
+  **v33 — mã giảm phí Ahamove:** khi quán bật kho mã và đơn giao có tiền món ≥ ngưỡng, `giam[]` thêm MỘT dòng `{ loai: "ma_ahamove", so_tien }` (KHÔNG kèm mã — mã là
+  bí mật thương mại) đứng TRƯỚC `voucher_ship`; `phi_giao` vẫn là phí GỐC. Công tắc "Quán giữ" (khách trả đủ phí) → không có dòng này. `POST /giao/bao-phi` thêm
+  `giam_ma_ahamove` (số nguyên đồng | `null`) = số giảm NẾU đơn đủ ngưỡng (báo phí chưa biết giỏ — số thật của đơn là dòng `ma_ahamove` ở báo giá). Hết lượt mã
+  giữa chừng → 409 `MA_AHA_DA_HET` (tính phí giao lại).
   KHÔNG thu hộ: đơn giao chỉ trả trước bằng `qr` / `vi` / `vi_qr` (không có "trả khi nhận").
 - **Báo phí** (`ma_bao_phi`): của CHÍNH khách token, hết hạn sau 30 phút (`het_han`), dùng cho MỘT đơn. Báo phí của khách khác / của quầy / mã sai → 400
   `BAO_PHI_KHONG_HOP_LE`; quá hạn → `BAO_PHI_HET_HAN`; đã dùng (kể cả cho một đơn chưa trả rồi hết hạn) → `BAO_PHI_DA_DUNG` — cả ba: App gọi
@@ -352,7 +391,7 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   (chữ, có thể rỗng), `dam` (true = in đậm cả dòng), `gach` (chữ gạch ngang — giá gốc của món có giá hạng, còn lại rỗng), `ghi_chu` (ghi chú của món).
   `loai`: `canh_bao` (đơn huỷ / hoàn) · `ten_quan` · `dia_chi` · `so_bill` (trai = chữ "SỐ BILL", phai = số bill) · `nhan` · `gio` (trai = giờ, phai = nhân viên — RỖNG với đơn App, chủ quán 03.11)
   · `khach` (trai = nhãn, phai = tên) · `mon` (trai = "SL x tên", phai = thành tiền) · dòng tiền `gia_goc` `giam_hang` `giam_flash` `giam_ma` `voucher` (v15)
-  `phi_giao` `giam_ship` (v15) `tong`
+  `phi_giao` `ma_ahamove` (v33 — chỉ đơn giao có mã giảm phí Ahamove "cho khách"; trai = "Mã Ahamove", phai = "−x đ"; đứng giữa `phi_giao` và `giam_ship`) `giam_ship` (v15) `tong`
   · `tieu_de` (đầu mục THANH TOÁN / ĐIỂM THƯỞNG) · dòng trả `tu_tk` `tu_tk_me` `ck` `tm` `ghi_no` `dua_tra` `ma_gd` (v11: trai = "Mã GD", phai = mã giao dịch ngân hàng) · dòng điểm `diem_truoc` `diem_doi` `diem_cong`
   `diem_co` · `chan` (lời cảm ơn, chính sách, ghi chú). App bỏ qua `loai` lạ nhưng vẫn vẽ `trai` / `phai`. KHÔNG có QR, mã nhận điểm, SĐT. Đơn App chưa
   có đơn thật (đang chờ trả, hoặc huỷ TRƯỚC khi trả) hoặc máy chủ không dựng được tờ → `[]` (App tự vẽ từ `mon[]`).
@@ -388,7 +427,7 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
   chú khác nhau). Món không có / giá không hợp lệ → 400 `MON_KHONG_BAN` kèm `ma`; `con_hang: false` hoặc tổng SL vượt tồn đã biết → 400 `HET_HANG`
   kèm `ma` (tồn chưa rõ — `con_hang: null` — không chặn). `cach_nhan` là `tai_quan` hoặc `giao` (v23 — kèm `giao { … }`, xem "Ghi chú v23"); khác → `YEU_CAU_KHONG_HOP_LE`.
 - **Báo giá** (`POST /gio/bao-gia`, không ghi gì): máy chủ tính bằng CÙNG hàm của quầy. `dong[].don_gia` = giá gốc một ly, `thanh_tien` = `don_gia ×
-  so_luong`; `tam_tinh` = Σ `thanh_tien`; `giam[]` chỉ dòng > 0, `loai` ∈ `ma_giam` · `hang` · `gio_vang`; `phi_giao` = 0 khi nhận tại quán (giao: phí gốc của báo phí — v23);
+  so_luong`; `tam_tinh` = Σ `thanh_tien`; `giam[]` chỉ dòng > 0, `loai` ∈ `ma_giam` · `hang` · `gio_vang` · `ma_ahamove` (v33, chỉ đơn giao); `phi_giao` = 0 khi nhận tại quán (giao: phí gốc của báo phí — v23);
   `tong` = `tam_tinh` − Σ `giam` + `phi_giao`. Giờ vàng có món trong giỏ thì không giảm hạng (luật quầy). `ma_giam_loi` = `null` hoặc `{ code, error }`
   khi mã gửi kèm KHÔNG được áp: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` (hết hạn / hết lượt / chưa đủ tối thiểu / mã % lúc Giờ vàng) ·
   `MA_KHONG_CO_MON` (mã giảm một món mà giỏ không có món đó) · `MA_KHONG_LOI_HON` (giá hạng lợi hơn mã — `error` nói rõ). Mã không áp thì đơn đặt
@@ -479,9 +518,11 @@ Mật khẩu (v22): `MAT_KHAU_SAI` 400 · `MAT_KHAU_YEU` 400 · `MAT_KHAU_TRUNG_
 `PIN_DANG_KHOA` 423 · `DA_TRA_GOI_QUAN` 400 · `DON_KHONG_HOP_LE` 400 · `PAYOS_CHUA_CAU_HINH` 503 · `PAYOS_LOI` 502 · `QUA_NHIEU_LAN` 429 · `KHO_BAN` 409.
 Mua thẻ (v13): `NHIEU_THE` 400 · `HANG_CHI_CAP` 400 · `GOI_HANG_KHONG_BAN` 400 · `DA_CO_HANG_CAO_HON` 400.
 Nạp + chỉ tiền thật (v17): `THE_KHONG_TRA_VI` 400 · `NAP_KHONG_GOP` 400 · `NAP_CHI_TIEN_MAT_QR` 400 · `GOI_NAP_KHONG_CO` 400.
+Gift card (v35): `GIFT_KHONG_GOP` 400 · `GIFT_KHONG_BAN` 400 · `GIFT_TRA_TIEN_THAT` 400 · `GIFT_KM_HET_LUOT` 400 · `GIFT_KHONG_CO` 404 · `GIFT_DA_NHAP` 409 ·
+`GIFT_DA_HUY` 409 · `GIFT_HET_HAN` 400.
 Topping (v20): `TOPPING_KHONG_CHO_MON` 400 · `TOPPING_SO_PHAN` 400 · `TOPPING_KHONG_BAN_RIENG` 400.
 Giao (v23): `BAO_PHI_KHONG_HOP_LE` 400 · `BAO_PHI_DA_DUNG` 400 · `BAO_PHI_HET_HAN` 400 · `GIAO_THIEU_NGUOI_NHAN` 400 · `AHAMOVE_CHUA_CAI` 503 · `NGOAI_GIO_GIAO` 400 ·
-`CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502 · `AHAMOVE_KHOA_SAI` 502 (v28).
+`CHUA_CAI_DIEM_LAY` 409 · `DIA_CHI_PHAI_CHON_GOI_Y` 400 · `GOI_Y_KHONG_CO` 400 · `DIA_CHI_TRONG` 400 · `QUA_KHOANG_CACH` 400 · `AHAMOVE_PHI_0` 502 · `AHAMOVE_LOI` 502 · `AHAMOVE_KHOA_SAI` 502 (v28) · `MA_AHA_DA_HET` 409 (v33).
 `CHUA_GIAO` (v5) không còn trả từ v23.
 Trong `ma_giam_loi.code` của báo giá: `MA_KHONG_TON_TAI` · `MA_KHONG_AP_DUNG` · `MA_KHONG_CO_MON` · `MA_KHONG_LOI_HON` · `MA_KHONG_AP_MON_THUONG` (v15).
 Trong `voucher_loi[].code` của báo giá (v15): `VOUCHER_KHONG_TON_TAI` · `VOUCHER_CHINH_CHU` · `VOUCHER_DA_DUNG` · `VOUCHER_HET_HAN` · `VUOT_SO_VOUCHER` ·
@@ -536,7 +577,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 34,
+  "phien_ban": 36,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -556,18 +597,21 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "GET", "duong": "/qua-da-doi", "token": true, "tra": ["data[].id", "data[].ten", "data[].loai", "data[].diem", "data[].ma", "data[].het_han", "data[].tao_luc", "data[].nhan_luc", "data[].hoan_luc", "data[].trang_thai"] },
     { "pt": "GET", "duong": "/voucher", "token": true, "tra": ["data", "ma_khach_moi"] },
     { "pt": "GET", "duong": "/goi-nap", "token": false, "tra": ["data[].ma", "data[].ten", "data[].tra", "data[].vao"] },
+    { "pt": "GET", "duong": "/gift-card", "token": false, "tra": ["menh_gia[].ma", "menh_gia[].ten", "menh_gia[].khach_tra", "menh_gia[].vao_tk"] },
+    { "pt": "GET", "duong": "/gift-card/da-mua", "token": true, "tra": ["data[].ma_the", "data[].menh_gia", "data[].mua_luc", "data[].trang_thai", "data[].het_han_nhap"] },
+    { "pt": "POST", "duong": "/gift-card/nhap", "token": true, "tra": ["vao_tk", "so_du_vi", "da_nhap_truoc"] },
     { "pt": "GET", "duong": "/vi", "token": true, "tra": ["trang", "con_nua", "qua_chao_mung.so_tien", "qua_chao_mung.het_han", "data[].ngay", "data[].loai", "data[].so_tien", "data[].thuong", "data[].ma_don", "data[].ghi_chu"] },
     { "pt": "GET", "duong": "/don", "token": true, "tra": ["trang", "con_nua", "data[].ma", "data[].so_hd", "data[].ngay", "data[].tong", "data[].da_tra", "data[].trang_thai", "data[].thanh_toan", "data[].tien_trinh", "data[].qr", "data[].tien_ve_cho_doi_soat", "data[].tien_ve_da_cong_vi", "data[].thong_bao_tien_ve", "data[].hoan_vao_tai_khoan", "data[].ly_do_huy", "data[].cach_tra", "data[].giu_vi", "data[].con_lai", "data[].kenh", "data[].cach_nhan", "data[].tra", "data[].so_mon", "data[].mon_dau", "data[].giam", "data[].giao"] },
-    { "pt": "GET", "duong": "/don/:ma", "token": true, "tra": ["don.ma", "don.so_hd", "don.ngay", "don.tong", "don.da_tra", "don.trang_thai", "don.thanh_toan", "don.tien_trinh", "don.qr", "don.tien_ve_cho_doi_soat", "don.tien_ve_da_cong_vi", "don.thong_bao_tien_ve", "don.hoan_vao_tai_khoan", "don.ly_do_huy", "don.mon[].ma", "don.mon[].ten", "don.mon[].so_luong", "don.mon[].don_gia", "don.mon[].thanh_tien", "don.mon[].ghi_chu", "don.cach_tra", "don.giu_vi", "don.con_lai", "don.kenh", "don.cach_nhan", "don.tra", "don.so_mon", "don.mon_dau", "don.giam", "don.giao", "don.hoa_don[].loai", "don.hoa_don[].trai", "don.hoa_don[].phai", "don.hoa_don[].dam", "don.hoa_don[].gach", "don.hoa_don[].ghi_chu"] },
+    { "pt": "GET", "duong": "/don/:ma", "token": true, "tra": ["don.ma", "don.so_hd", "don.ngay", "don.tong", "don.da_tra", "don.trang_thai", "don.thanh_toan", "don.tien_trinh", "don.qr", "don.tien_ve_cho_doi_soat", "don.tien_ve_da_cong_vi", "don.thong_bao_tien_ve", "don.hoan_vao_tai_khoan", "don.ly_do_huy", "don.mon[].ma", "don.mon[].ten", "don.mon[].so_luong", "don.mon[].don_gia", "don.mon[].thanh_tien", "don.mon[].ghi_chu", "don.cach_tra", "don.giu_vi", "don.con_lai", "don.kenh", "don.cach_nhan", "don.tra", "don.so_mon", "don.mon_dau", "don.giam", "don.giao", "don.tra_qua_chao_mung", "don.hoa_don[].loai", "don.hoa_don[].trai", "don.hoa_don[].phai", "don.hoa_don[].dam", "don.hoa_don[].gach", "don.hoa_don[].ghi_chu"] },
     { "pt": "POST", "duong": "/nhan-ma-bill", "token": true, "tra": [] },
     { "pt": "POST", "duong": "/nhan-diem", "token": true, "tra": [] },
     { "pt": "PUT", "duong": "/pin", "token": true, "tra": [] },
-    { "pt": "POST", "duong": "/gio/bao-gia", "token": true, "tra": ["dong[].ma", "dong[].so_luong", "dong[].don_gia", "dong[].thanh_tien", "tam_tinh", "giam[].loai", "giam[].so_tien", "phi_giao", "tong", "ma_giam_loi", "voucher_loi"] },
-    { "pt": "POST", "duong": "/don", "token": true, "tra": ["ma_don", "so_hd", "tong", "giu_vi", "con_lai", "tien_trinh", "qr.chuoi", "qr.het_han", "trung"] },
+    { "pt": "POST", "duong": "/gio/bao-gia", "token": true, "tra": ["dong[].ma", "dong[].so_luong", "dong[].don_gia", "dong[].thanh_tien", "tam_tinh", "giam[].loai", "giam[].so_tien", "phi_giao", "tong", "ma_giam_loi", "voucher_loi", "qua_chao_mung_dung_duoc"] },
+    { "pt": "POST", "duong": "/don", "token": true, "tra": ["ma_don", "so_hd", "tong", "giu_vi", "con_lai", "tien_trinh", "qr.chuoi", "qr.het_han", "trung", "tra_qua_chao_mung"] },
     { "pt": "POST", "duong": "/don/:ma/huy", "token": true, "tra": ["ma_don", "tien_trinh"] },
     { "pt": "GET", "duong": "/giao/cai-dat", "token": false, "tra": ["mo", "dang_nhan", "gio_nhan", "km_toi_da", "goi_y", "chu_khong_hoan"] },
     { "pt": "GET", "duong": "/giao/dia-chi", "token": true, "tra": ["goi_y", "data"] },
-    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan", "toa_do"] },
+    { "pt": "POST", "duong": "/giao/bao-phi", "token": true, "tra": ["ma_bao_phi", "phi", "km", "het_han", "dia_chi", "dia_chi_ahamove", "can_xac_nhan", "toa_do", "giam_ma_ahamove"] },
     { "pt": "GET", "duong": "/danh-gia", "token": true, "tra": ["moi.link", "moi.cau_moi", "moi.moi_luc", "moi.het_han", "moi.da_mo"] },
     { "pt": "POST", "duong": "/danh-gia/mo", "token": true, "tra": ["link"] },
     { "pt": "POST", "duong": "/danh-gia/da-danh-gia", "token": true, "tra": [] },
@@ -589,10 +633,11 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     "CAN_TAO_TAI_KHOAN", "KHACH_DA_CO_TAI_KHOAN", "UU_DAI_CHUA_CO_MAU",
     "THE_KHONG_TRA_VI", "NAP_KHONG_GOP", "NAP_CHI_TIEN_MAT_QR", "GOI_NAP_KHONG_CO",
     "TOPPING_KHONG_CHO_MON", "TOPPING_SO_PHAN", "TOPPING_KHONG_BAN_RIENG",
-    "BAO_PHI_KHONG_HOP_LE", "BAO_PHI_DA_DUNG", "BAO_PHI_HET_HAN", "GIAO_THIEU_NGUOI_NHAN", "AHAMOVE_CHUA_CAI", "NGOAI_GIO_GIAO", "CHUA_CAI_DIEM_LAY",
+    "BAO_PHI_KHONG_HOP_LE", "BAO_PHI_DA_DUNG", "BAO_PHI_HET_HAN", "GIAO_THIEU_NGUOI_NHAN", "MA_AHA_DA_HET", "AHAMOVE_CHUA_CAI", "NGOAI_GIO_GIAO", "CHUA_CAI_DIEM_LAY",
     "DIA_CHI_PHAI_CHON_GOI_Y", "GOI_Y_KHONG_CO", "DIA_CHI_TRONG", "QUA_KHOANG_CACH", "AHAMOVE_PHI_0", "AHAMOVE_LOI", "AHAMOVE_KHOA_SAI",
     "MAT_KHAU_SAI", "MAT_KHAU_YEU", "MAT_KHAU_TRUNG_SDT", "CAN_MAT_KHAU_CU", "CAN_PIN_CU",
-    "QUA_KHONG_CO", "QUA_DOI_O_QUAY", "KHONG_DU_DIEM", "HET_QUA", "DA_DOI_ROI"]
+    "QUA_KHONG_CO", "QUA_DOI_O_QUAY", "KHONG_DU_DIEM", "HET_QUA", "DA_DOI_ROI",
+    "GIFT_KHONG_GOP", "GIFT_KHONG_BAN", "GIFT_TRA_TIEN_THAT", "GIFT_KM_HET_LUOT", "GIFT_KHONG_CO", "GIFT_DA_NHAP", "GIFT_DA_HUY", "GIFT_HET_HAN"]
 }
 ```
 <!-- HET HOP_DONG_MAY_DOC -->
@@ -700,6 +745,17 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v32 · 04.12.2026 · VI-QUA-1 (chat bàn 45 ghép sau DOI-DIEM-1 v31 → v32) (hẹn QUA-1 của v7, đúng tên đã hẹn): `GET /toi` thêm `khach.qua_chao_mung` (`{ so_tien, het_han }` | `null`), `so_du_vi` gồm quà
   chào mừng còn hạn; `GET /vi` thêm `qua_chao_mung` cấp ngoài + `loai` `qua_chao_mung` / `qua_het_han`. Chuyển QUA-1 khỏi "Đã hẹn". Không cửa mới, không mã lỗi mới,
   không xoá / đổi tên trường — App v23–v26 chạy nguyên. Xem "Ghi chú v32".
-- v34 · 05.12.2026 · GIOI-THIEU-1 (số TẠM — v33 dành cho việc ghép trước; chat đánh lại khi ghép): `POST /dang-nhap/xac-minh` nhận thêm `ma_gioi_thieu?` (sai → bỏ
+- v33 · 04.12.2026 · GIAO-MA-1 (kho mã giảm phí Ahamove; chat bàn 46 chốt v33 lúc gộp, sau VI-QUA-1 v32): `POST /giao/bao-phi` thêm `giam_ma_ahamove`
+  (số nguyên đồng | `null`; luôn có mặt); báo giá `POST /gio/bao-gia` — `giam[]` thêm `loai: "ma_ahamove"` (`so_tien`, KHÔNG có `ma`) đứng trước `voucher_ship`, chỉ đơn giao đủ
+  ngưỡng và công tắc "Cho khách"; mã lỗi MỚI `MA_AHA_DA_HET` 409 (lượt mã cuối vừa bị đơn khác lấy — `POST /don` / tạo phiên; App gọi `POST /giao/bao-phi` lại).
+  `phi_giao` giữ nghĩa phí GỐC; `tong` = `tam_tinh` − Σ `giam` + `phi_giao`. Không xoá / đổi tên trường — App v23–v32 chạy nguyên (dòng giảm lạ in nguyên `loai`).
+  Xem đoạn **Tiền** của mục Giao.
+  Xem đơn `GET /don/:ma`: `hoa_don[]` có thêm dòng `loai: "ma_ahamove"` (cùng hàm tờ in quầy; dòng `phi_giao` in phí GỐC); `POST /don` và `GET /don` giữ nguyên hình dạng (số `tong` / `giam` đã đúng).
+- v34 · 05.12.2026 · VI-QUA-2 (chat bàn 46 ghép sau GIAO-MA-1 v33 → v34; máy ghi tạm v35): `POST /gio/bao-gia` thêm `qua_chao_mung_dung_duoc`; `POST /don` và `GET /don/:ma` thêm
+  `tra_qua_chao_mung` (đúng tên bản hẹn 03.12 mục 2). Không cửa mới, không mã lỗi mới, không xoá / đổi tên trường — App v32 chạy nguyên. Xem "Ghi chú v34".
+- v35 · 05.12.2026 · QUA-TANG-1 (chat bàn 46 ghép sau VI-QUA-2 v34 → v35; máy ghi tạm v33): gift card — 3 cửa mới `GET /gift-card` (không token, chung lượt `/menu`), `GET /gift-card/da-mua`, `POST /gift-card/nhap` (token; SĐT từ
+  token); dòng giỏ mới `{ loai: "gift", ma_menh_gia, so_luong? }` trong `POST /gio/bao-gia` / `POST /don` (đơn riêng, chỉ `cach_tra: "qr"`); `GET /vi` thêm `loai`
+  `gift_card`; `GET /don/:ma` dòng gift `loai: "gift"`; 8 mã lỗi mới (`GIFT_*`); nhập lại mã của chính mình → 200 `da_nhap_truoc: true`; nhận link QR `…/nhanqua?ma=<mã>`. Không xoá / đổi tên trường — App v32 chạy nguyên. Xem "Ghi chú v35".
+- v36 · 06.12.2026 · GIOI-THIEU-1 (chat bàn 47 ghép sau QUA-TANG-1 v35 → v36; máy ghi tạm v34): `POST /dang-nhap/xac-minh` nhận thêm `ma_gioi_thieu?` (sai → bỏ
   qua, không mã lỗi); `GET /toi` thêm `khach.gioi_thieu { ma, da_moi, da_thuong_thang, tran_thang, bat }`. Không cửa mới, không mã lỗi mới, không xoá / đổi tên
-  trường — App cũ chạy nguyên. Xem "Ghi chú v34".
+  trường — App cũ chạy nguyên. Xem "Ghi chú v36".

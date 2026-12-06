@@ -1,0 +1,39 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC dd64334 (commit PHIEU: PHA-CHE-GON-1, chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/PHA-CHE-GON-1/dot_bien.py --cay-goc dd64334     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC dd64334 · cong_cu/thu_PHACHEGON1.js: thoát 1
+   ✗ B0 dựng pages/Kho/phaCheGon.js  — Build failed (tệp chưa có trên gốc → 5 nhóm ca phần tính không chạy được)
+   ✗ B1i ba nhóm có mặt: Cần làm · Đã đủ · Chưa làm được  — [false,false,false]
+   ✗ B1j "Cần làm" xếp cần làm giảm dần theo màn: 7 · 4 · 1 · 2  — []
+   ✗ B1k "Đã đủ" GẬP sẵn, "Chưa làm được" MỞ sẵn  — [null,null]
+   ✗ B3c mở màn tự điền ô số: 6 · 1 · 2 (nồi) · 20; KHÔNG còn ô tick (checkbox)  — ["6","6","6","6"]
+   ✗ B2a thẻ Trà đào: "Cần làm 6 phần" + thanh "Đang có 4 / Mức cần giữ 10" + "Kho đủ làm tối đa 10 phần"
+   ✗ B2b thẻ món nồi: ghi "nồi" và "= 20 phần"
+   ✗ B2c thẻ có nút "Công thức & cách pha" (mỗi thẻ cần làm một nút)
+   … (+21 dòng ✗ khác: B2d/e, B6e, nhóm B1p–B1r, B4h–j, B1s lọc nhóm, B5 Sổ cách pha, B4l–n hộp, CSS B2f/g, index B1t, F1)
+   TỔNG: 37 ca · 8 đạt · 29 hỏng
+   (8 ca xanh trên gốc là ca bảo vệ luồng hợp lệ K5: nút khoá khi thiếu / hết số, hộp CŨ không `bang` y như cũ, không `fetch` trần — phải GIỮ xanh sau vá.
+    Trên gốc 40 ca (77 − 37) không chạy được vì `phaCheGon.js` chưa có nên số ca ít hơn bản đã vá.)
+
+== CÂY GỐC dd64334 · cong_cu/thu_KHOGON2.js: thoát 1   (bài cũ sửa theo luật 6.8: hành vi Pha chế ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi — bỏ ô tick, thẻ món mới)
+   ✗ A1c tự điền số = can_lam khi mở màn (theo nồi: làm tròn LÊN), món chưa công thức không điền
+   ✗ A2k mỗi thẻ "Đang có … / Mức cần giữ …" + "tối đa", nút − / + quanh ô số
+   ✗ A3g dòng đỏ "Thiếu … — kho chỉ đủ làm" + chân "Thiếu: … (cần x, có y)" + nút "Xem phiếu & in" khoá khi thiếu / vượt
+   ✗ A4l món nồi: nhập theo NỒI, gửi so_phan = nồi × me_ra; tiêu đề hộp "… nồi = … phần (1 nồi ra n phần …)"
+   TỔNG: 91 đạt · 4 hỏng
+
+== CÂY GỐC dd64334 · cong_cu/thu_HUONGDANPHA1.js: thoát 1   (bài cũ sửa theo luật 6.8: Pha chế không còn NutCachPha trên thẻ — nút "Công thức & cách pha" mở HopCachPha)
+   ✗ A2p Kho › Pha chế: bấm "Công thức & cách pha" ở thẻ món 7 → hộp lấy ĐÚNG món theo id (3 bước)
+   ✗ A2p2 Kho › Pha chế: món 8 chưa có cách pha → vẫn mở hộp, mon.buoc rỗng (hộp ghi "Chưa có cách pha")
+   TỔNG: 79 ca · 77 đạt · 2 hỏng
+
+== SỐ CA trên code ĐÃ VÁ (lệnh: python3 viec/PHA-CHE-GON-1/dot_bien.py --so-ca dd64334) ==
+SỐ CA cong_cu/thu_PHACHEGON1.js: 77
+
+== Vòng sửa 1 (lỗi do soát độc lập báo): ba ca MỚI ĐỎ trên bản trước khi sửa (bản 59107fda, 74 ca), XANH sau sửa (77 ca) ==
+   ✗ B1d2 ô nhập đang RỖNG … thẻ ở nguyên nhóm 1  — [7,4,1,2]
+   ✗ B1u mount: "Vẫn làm thêm" rồi xoá ô số: thẻ VẪN ở Cần làm và ô số còn đó  — [[7,4,1,2],false]
+   ✗ B2h kho hết Đào (tối đa 0) mà ô số về 0: dòng kho ĐỎ "Kho chưa đủ làm phần nào"  — "…Kho đủ làm tối đa 0 phần…"
+   TỔNG khi đó: 77 ca · 74 đạt · 3 hỏng
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 79

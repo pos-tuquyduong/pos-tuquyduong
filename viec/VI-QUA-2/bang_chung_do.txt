@@ -1,0 +1,53 @@
+VI-QUA-2 — bằng chứng bài thử đỏ trên gốc (chạy 05.12.2026, bài HIỆN TẠI trên code gốc)
+
+Gốc = server/ của 94a6b4e5 (sau PHIEU duyệt 52d63a8b + các commit bài thử; CHƯA có quaKhiTru, qua_chao_mung_dung_duoc, tra_qua_chao_mung).
+Bản chép gốc: git archive 94a6b4e5 server cong_cu/gia_lap (thư mục nháp), node_modules nối symlink.
+
+── cong_cu/thu_VIQUA2.js (bài MỚI) ──
+Lệnh gốc: node cong_cu/thu_VIQUA2.js --may-chu <bản chép 94a6b4e5>/server
+
+[A1] POST /gio/bao-gia — qua_chao_mung_dung_duoc
+  ✗ B1 khách không ví / không quà → có trường, = 0 (số nguyên)  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":2,"don_gia":25000,"thanh_tien":50000}],"tam_tinh":50000,"giam":[],"phi_giao":0,"tong":50000,"ma_giam_loi":nul
+  ✗ B1b khách có tiền nạp, không quà → 0  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":2,"don_gia":25000,"thanh_tien":50000}],"tam_tinh":50000,"giam":[],"phi_giao":0,"tong":50000,"ma_giam_loi":nul
+  ✗ B2 quà 30.000 < tổng 50.000, nạp đủ: báo giá 30000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 30000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"A49SFQFSA","so_hd":"APP0001","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B3 quà 49.999 = tổng − 1: báo giá 49999 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 49999 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"A3ASD8YKZ","so_hd":"APP0002","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B4 quà 50.000 = tổng: báo giá 50000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 50000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"ASFRDCN4X","so_hd":"APP0003","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B5 quà 50.001 = tổng + 1 → chỉ trừ 50.000: báo giá 50000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 50000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"A7A7M5FTE","so_hd":"APP0004","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B5b chỉ có quà 60.000 (không nạp), tổng 50.000: báo giá 50000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 50000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"A36KQQXDA","so_hd":"APP0005","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B7 quà đúng mốc hạn (đã hết) → 0  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":2,"don_gia":25000,"thanh_tien":50000}],"tam_tinh":50000,"giam":[],"phi_giao":0,"tong":50000,"ma_giam_loi":nul
+  ✗ B7b quà hết hạn từ lâu → 0  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":2,"don_gia":25000,"thanh_tien":50000}],"tam_tinh":50000,"giam":[],"phi_giao":0,"tong":50000,"ma_giam_loi":nul
+  ✗ B8 giỏ chỉ thẻ (khách có quà) → 0  — HTTP 200 {"success":true,"dong":[{"loai":"the","hang_id":3,"so_thang":1,"ma":null,"so_luong":1,"don_gia":100000,"thanh_tien":100000}],"tam_tinh":100000,"giam":[],"phi_gi
+  ✗ B8b giỏ chỉ nạp (khách có quà) → 0  — HTTP 200 {"success":true,"dong":[{"loai":"nap","ma_goi":1,"ma":null,"so_luong":1,"don_gia":100000,"thanh_tien":100000}],"tam_tinh":100000,"giam":[],"phi_giao":0,"tong":1
+  ✗ B15 giỏ trộn món + thẻ → 0 (luật quà áp cả đơn)  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":1,"don_gia":25000,"thanh_tien":25000},{"loai":"the","hang_id":3,"so_thang":1,"ma":null,"so_luong":1,"don_gia"
+  ✗ B8c đối chứng: cùng khách, giỏ chỉ món 25.000 → 25.000  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":1,"don_gia":25000,"thanh_tien":25000}],"tam_tinh":25000,"giam":[],"phi_giao":0,"tong":25000,"ma_giam_loi":nul
+  ✗ B9 ví (chỉ quà 20.000) ít hơn tổng 50.000 → 20.000  — HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":2,"don_gia":25000,"thanh_tien":50000}],"tam_tinh":50000,"giam":[],"phi_giao":0,"tong":50000,"ma_giam_loi":nul
+  ✗ B9b POST /don vi_qr (chưa có đơn thật) → tra_qua_chao_mung = 0  — HTTP 200 {"success":true,"ma_don":"A94JARAWV","so_hd":"APP0006","tong":50000,"giu_vi":20000,"con_lai":30000,"tien_trinh":"cho_tra","qr":{"chuoi":"QR_GIA_6","het_han":"20
+  ✗ B9c QR về → qua_amount đơn thật 20.000 = số báo giá = GET /don/:ma  — webhook 200 · đơn 20000 · GET undefined
+  ✗ B9d phiên khác đang giữ 55.000 / 55.000 → khả dụng 0 → 0  — giữ 55000 · HTTP 200 {"success":true,"dong":[{"ma":"juice_1","so_luong":1,"don_gia":25000,"thanh_tien":25000}],"tam_tinh":25000,"giam":[],"phi_giao":0,"tong":25000,"ma_giam_loi":nul
+  ✗ B9e đối chứng: phiên QR thuần đang chờ không giữ ví → vẫn 30.000; đơn trả hết quà → báo giá sau = 0  — HTTP 200 {"success":true,"ma_don":"A6UHEW3XP","so_hd":"APP0009","tong":25000,"giu_vi":0,"con_lai":25000,"tien_trinh":"cho_tra","qr":{"chuoi":"QR_GIA_9","het_han":"2026-1 · undefined
+  ✗ B9f phiên khác giữ 60.000, nạp thêm 10.000 → khả dụng 10.000 → 10.000  — HTTP 200 {"success":true,"ma_don":"AGJ35AKXN","so_hd":"APP0010","tong":75000,"giu_vi":60000,"con_lai":15000,"tien_trinh":"cho_tra","qr":{"chuoi":"QR_GIA_10","het_han":"2 · undefined
+  ✗ B10 báo giá không ghi gì (ví, sổ ví, phiên, đơn trước = sau), báo hai lần cùng số  — 15/34/10/7/{"balance":130000,"thuong":0,"qua":30000,"qua_het_han":"2027-01-04T10:51:45"} → 15/34/10/7/{"balance":130000,"thuong":0,"qua":30000,"qua_het_han":"2027-01-04T10:51:45"}
+  ✓ B10b quà hết hạn: báo giá không ghi dòng sổ (không chốt hết hạn)
+
+[A2] POST /don, GET /don/:ma — tra_qua_chao_mung
+  ✗ B11 đơn trả tài khoản, không quà → POST = GET = 0  — HTTP 200 {"success":true,"ma_don":"A4SG2MJGD","so_hd":"APP0011","tong":25000,"giu_vi":25000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B11b đơn QR thuần (khách có quà) → không trừ quà, GET = 0  — webhook 200 · GET undefined
+  ✗ B11c xem theo mã bill → 0  — HTTP 200 {"success":true,"don":{"ma":"A5KFT57NJ","so_hd":"APP0012","ngay":"2026-12-05T10:51:46","tong":25000,"da_tra":25000,"trang_thai":"completed","thanh_toan":"paid",
+  ✗ B11d gửi lại cùng khoá → trung, cùng tra_qua_chao_mung 30.000  — HTTP 200 {"success":true,"ma_don":"AJWMZKFK4","so_hd":"APP0013","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false} · HTTP 200 {"success":true,"ma_don":"AJWMZKFK4","so_hd":"APP0013","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":true}
+  ✗ B12a (nền) đơn trả quà 30.000: báo giá 30000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 30000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"AB97NULFZ","so_hd":"APP0014","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B12 huỷ đơn → GET /don/:ma vẫn 30.000, tien_trinh da_huy  — HTTP 200 {"success":true,"message":"Đã hủy đơn hàng","hoan":{"tai_khoan":50000,"tien_mat":0}} · da_huy · undefined
+  ✗ B17a (nền) đơn trả quà 30.000: báo giá 30000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 30000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"AZA5JBR9Z","so_hd":"APP0015","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B17 duyệt hoàn đơn → GET /don/:ma vẫn 30.000  — HTTP 200 {"success":true,"refund_id":1,"message":"Đã tạo yêu cầu hoàn tiền, chờ admin duyệt"} · HTTP 200 {"success":true,"message":"Đã hoàn 50,000đ vào số dư","new_balance":130000,"tong_hoan":50000} · undefined
+
+[A4] hai đơn liên tiếp · khách khác
+  ✗ B13a đơn 1 (1 ly 25.000) lấy 25.000 quà: báo giá 25000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 25000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"AFW8WBEDG","so_hd":"APP0016","tong":25000,"giu_vi":25000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✗ B13b đơn 2 (2 ly) báo giá = quà còn 5.000 = số trừ thật: báo giá 5000 = qua_amount đơn thật = POST /don = GET /don/:ma  — báo giá undefined · đơn 5000 · POST undefined · GET undefined · HTTP 200 {"success":true,"ma_don":"AHEW34KNR","so_hd":"APP0017","tong":50000,"giu_vi":50000,"con_lai":0,"tien_trinh":"da_tra","qr":null,"trung":false}
+  ✓ B13c tổng quà hai đơn = quà gốc 30.000
+  ✗ B14 khách B đọc đơn A (mã App / mã bill) → 404 KHONG_THAY_DON, không lộ tra_qua_chao_mung  — HTTP 404 · KHONG_THAY_DON {"error":"Không tìm thấy đơn","code":"KHONG_THAY_DON"} · HTTP 404 · KHONG_THAY_DON {"error":"Không tìm thấy đơn","code":"KHONG_THAY_DON"}
+  ✗ B14b kiểu trường: số nguyên ở báo giá / POST / GET
+
+VI-QUA-2: 2 đạt · 32 hỏng
+
+Trên code ĐÃ VÁ (cây làm việc, b1a38a05): node cong_cu/thu_VIQUA2.js → VI-QUA-2: 34 đạt · 0 hỏng
+Hai ca xanh trên gốc (B10b, B13c) là ca đối chứng / bất biến — đường gốc vốn đúng; mọi ca có trường mới đều đỏ.
+SỐ CA cong_cu/thu_VIQUA2.js: 34

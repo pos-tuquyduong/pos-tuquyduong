@@ -224,10 +224,10 @@ async function main() {
   const inpPhieu = doc('client/src/components/InPhieu.jsx');
   k("D1 hoá đơn khách vẫn chỉ khổ nhiệt: KHO_BILL = 58mm · 80mm (KHÔNG thêm A4 / A5 cho hoá đơn khách)", bang(inPhieu.KHO_BILL, ['58mm', '80mm']));
   k('B2 khối Cài đặt in phiếu chỉ có A5 / A4 (không nhãn 80 mm)', !/80\s?mm/i.test(cd) && /A5/.test(cd) && /A4/.test(cd));
-  k('D1 khổ tem / phiếu pha chế sau thanh toán không đổi: KHO_TEM ["40x30"], KHO_PHIEU ["80mm","58mm"]', bang(inPhieu.KHO_TEM, ['40x30']) && bang(inPhieu.KHO_PHIEU, ['80mm', '58mm']));
-  k('D1 bộ in sau thanh toán mặc định không đổi: bill 80mm/1, tem 40x30/1, phiếu pha chế 80mm/1', (() => { const m = inPhieu.docBoIn({}); return m.bill.kho === '80mm' && m.bill.ban === 1 && m.tem.kho === '40x30' && m.pha_che.kho === '80mm' && m.pha_che.ban === 1 && m.tu_mo === false; })());
+  k('D1 khổ tem mặc định 50 × 30 × 2 (cài được — TRAM-IN-TEM-1), KHO_PHIEU ["80mm","58mm"] không đổi', bang(inPhieu.KHO_TEM_MAC_DINH, { rong: 50, cao: 30, khe: 2 }) && bang(inPhieu.KHO_PHIEU, ['80mm', '58mm']));
+  k('D1 bộ in sau thanh toán mặc định không đổi: bill 80mm/1, tem 50x30/1, phiếu pha chế 80mm/1', (() => { const m = inPhieu.docBoIn({}); return m.bill.kho === '80mm' && m.bill.ban === 1 && m.tem.kho === '50x30' && m.pha_che.kho === '80mm' && m.pha_che.ban === 1 && m.tu_mo === false; })());
   k("D2 hoá đơn 2 tờ HD-1 vẫn vẽ bằng HoaDonTo, tờ in lại giữ size={paperSize}", /export function HoaDonTo/.test(ipv) && /<HoaDonTo\b/.test(ip) && /size=\{paperSize\}/.test(ip));
-  k('D3 InPhieu.jsx (tem, phiếu pha chế) giữ KHO_GIAY a5 · a4 và taiLieuIn như cũ', /KHO_GIAY\s*=\s*\{[^}]*'40x30'[^}]*a5[^}]*a4/.test(inpPhieu) && /export function taiLieuIn/.test(inpPhieu) && /export function inQuaIframe/.test(inpPhieu));
+  k('D3 InPhieu.jsx (tem, phiếu pha chế) giữ KHO_GIAY a5 · a4 và taiLieuIn như cũ', /KHO_GIAY\s*=\s*\{[^}]*a5[^}]*a4/.test(inpPhieu) && /export function taiLieuIn/.test(inpPhieu) && /export function inQuaIframe/.test(inpPhieu));
   k('D4 nội dung phiếu kho không đổi: vẫn các khối A · Tổng cần lấy, B · Định lượng, C · Kết quả, chữ ký "Người lập"/"Người lấy hàng"', /A · Tổng cần lấy/.test(xemTho) && /B · Định lượng từng công thức/.test(xemTho) && /C · Kết quả/.test(xemTho)
     && /Người lấy hàng: ________ · Người pha: ________/.test(xemTho) && /Người lập: ________ · Người nhận \/ duyệt: ________/.test(xemTho));
   k('D4 màn xem phiếu vẫn là nơi DUY NHẤT gọi `/in` (đếm lần in) — khối cài đặt mới KHÔNG gọi', !/\/in`|\/in'/.test(cd) && /\/in`/.test(xem));

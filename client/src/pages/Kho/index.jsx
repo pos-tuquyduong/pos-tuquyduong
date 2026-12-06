@@ -147,7 +147,7 @@ export default function Kho() {
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
-        {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} />}
+        {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} moTab={doiTab} quanLy={quanLy} />}   {/* PHA-CHE-GON-1: "Đặt mức →" / "Thêm công thức →" (chỉ quản lý) */}
         {tab === 'nh' && <NhanHang key={lanDong} moPhieu={moPhieuTuDs} quanLy={quanLy} />}
         {tab === 'ps' && <PhatSinh key={lanDong} moPhieu={moPhieuTuDs} quanLy={quanLy} />}
         {tab === 'dh' && <DatHang key={lanDong} moPhieu={moPhieuTuDs} />}

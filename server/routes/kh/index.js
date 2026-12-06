@@ -32,6 +32,7 @@ const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoa
 const donApp = require('../../utils/donApp');
 const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
+const giftCard = require('./giftCard');   // QUA-TANG-1: cửa gift card (handler ở giftCard.js)
 const quangCao = require('../quang-cao');   // QC-APP-1: dòng quảng cáo hôm nay (cùng file với Cài đặt quầy)
 const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bật (cùng câu với quầy)
 const { lichSuVi } = require('../../utils/lichSuVi');
@@ -109,7 +110,7 @@ router.post('/dang-nhap/xac-minh', async (req, res) => {
     const b = req.body || {};
     const sdt = chuanSdt(b.sdt);
     if (!sdt) return bao(res, 'SDT_KHONG_HOP_LE');
-    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, maGioiThieu: b.ma_gioi_thieu });   // v34: mã sai → bỏ qua
+    const kq = await xacMinhMa(sdt, String(b.ma ?? ''), { ten: b.ten, xungHo: b.xung_ho, diaChi: b.dia_chi, maGioiThieu: b.ma_gioi_thieu });   // v36: mã sai → bỏ qua
     if (kq.loi) return bao(res, kq.loi);
     const kh = await queryOne('SELECT * FROM pos_customers WHERE id = ?', [kq.khachId]);
     res.json({ success: true, token: matKhau.tokenXacMinh(kh), khach: hoSo(kh) });
@@ -220,9 +221,15 @@ router.get('/quang-cao', async (req, res) => {
 
 // KH-MUA-2: cài đặt giao (không token, chung trần lượt / IP với /menu)
 router.get('/giao/cai-dat', giao.caiDat);
+// QUA-TANG-1: mệnh giá gift card (không token, chung trần lượt / IP với /menu)
+router.get('/gift-card', giftCard.menhGia);
 
 // ── Từ đây: token khách bắt buộc ──────────────────────────────────────────
 router.use(xacThucKhach);
+
+// QUA-TANG-1: quà đã mua + nhập mã (token khách — SĐT từ token)
+router.get('/gift-card/da-mua', giftCard.daMua);
+router.post('/gift-card/nhap', giftCard.nhap);
 
 // KH-MUA-2: gợi ý địa chỉ + báo phí giao (token khách; trần lượt theo khách + IP)
 router.get('/giao/dia-chi', giao.diaChi);
@@ -244,7 +251,7 @@ router.get('/toi', async (req, res) => {
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
-      co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone) }, phone) });   // v34 GIOI-THIEU-1
+      co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone) }, phone) });   // v36 GIOI-THIEU-1
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }

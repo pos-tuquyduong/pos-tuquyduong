@@ -143,7 +143,7 @@ async function chotDonDau(orderId) {
 
 const daMoi = async (phone) => Number((await csdl.queryOne('SELECT COUNT(*) AS n FROM pos_gioi_thieu WHERE nguoi_moi = ?', [phone])).n);
 
-/** App /toi — khách.gioi_thieu (5 khoá, hợp đồng v34). Tắt → ma null (không sinh mã). Bật mà khách chưa có mã → sinh ở đây (lệnh đọc có ghi — chủ ý:
+/** App /toi — khách.gioi_thieu (5 khoá, hợp đồng v36). Tắt → ma null (không sinh mã). Bật mà khách chưa có mã → sinh ở đây (lệnh đọc có ghi — chủ ý:
  *  mã chỉ sinh cho khách thật sự mở mục giới thiệu, không gieo cho mọi khách). choQuay cũng vậy. */
 async function choKhach(phone) {
   const cd = await docCaiDat();

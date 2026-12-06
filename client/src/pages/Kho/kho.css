@@ -56,8 +56,6 @@
 .kho-chan .btn { padding: 0.8rem 1.2rem; font-size: 1.05rem; }
 /* KHO-GON-2 — Pha chế / Nhận hàng / thẻ nguyên liệu trên điện thoại (bản thử 26–27.11): nút − / + ≥ 40 px, thanh nút chính dính đáy, không tràn ngang */
 .kho-pha-che, .kho-nhan, .kho-the-nl { overflow-x: hidden; }
-.kho-dong-mon { cursor: default; margin-bottom: 0.5rem; }
-.kho-ten-mon { flex: 1 1 8rem; text-align: left; font-weight: 600; }
 .kho-o-tick { width: 1.4rem; height: 1.4rem; flex: none; }
 .kho-so-nhap { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; }
 .kho-nut-so { min-width: 2.5rem; min-height: 2.5rem; padding: 0; font-size: 1.2rem; line-height: 1; }
@@ -97,8 +95,6 @@
 .kho-sap-nut { min-width: 2.25rem; min-height: 2.25rem; padding: 0; }
 @media (max-width: 420px) {
   .kho-lui-chu { display: none; }
-  .kho-dong-mon .kho-dong { flex-wrap: wrap; }
-  .kho-ten-mon { flex-basis: calc(100% - 2rem); }
   .kho-so-nhap { margin-left: auto; }
   .kho-nhan .kho-dong .input.kho-hep { flex: 1 1 5rem; }
 }
@@ -143,3 +139,25 @@
 .kho-cu { text-decoration: line-through; color: var(--phu); }
 .kho-hop.kho-hop-ly-do { max-width: 32rem; max-height: 90vh; overflow-y: auto; }
 .kho-ds-doi { max-height: 40vh; overflow-y: auto; padding-left: 1.1rem; margin: 0.25rem 0 0.75rem; }
+
+/* PHA-CHE-GON-1 — Kho › Pha chế: nhóm theo việc cần làm, thẻ món lưới (máy tính nhiều cột, điện thoại 1 cột), nút ≥ 44 px */
+.kho-pc-nhom { margin-bottom: 1rem; }
+.kho-pc-tieu { font-size: 1rem; font-weight: 700; margin: 0.25rem 0 0.5rem; cursor: pointer; }
+.kho-pc-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.6rem; }
+.kho-pc-the { cursor: default; display: flex; flex-direction: column; gap: 0.3rem; }
+.kho-pc-dau { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
+.kho-pc-ten { font-weight: 700; font-size: 1.05rem; }
+.kho-pc-nhan { font-size: 0.75rem; color: var(--phu); border: 1px solid var(--vien); border-radius: 999px; padding: 0 0.5rem; }
+.kho-pc-can { font-size: 1.3rem; font-weight: 700; color: var(--do); }
+.kho-pc-thanh { height: 0.45rem; border-radius: 999px; background: var(--vien); overflow: hidden; }
+.kho-pc-thanh > span { display: block; height: 100%; background: var(--luc); }
+.kho-pc-kho { font-size: 0.85rem; font-weight: 600; }
+.kho-pc-du { color: var(--luc); }
+.kho-pc-so-dong { margin-bottom: 0; }
+.kho-pc-the .kho-nut-so { min-width: 2.75rem; min-height: 2.75rem; }
+.kho-pc-the .kho-o-so { min-height: 2.75rem; }
+.kho-pc-nut { min-height: 2.75rem; }
+.kho-pc-ds { display: flex; flex-direction: column; gap: 0.4rem; }
+.kho-pc-hang { cursor: default; display: flex; flex-direction: row; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.kho-pc-hang .kho-pc-ten { flex: 1 1 8rem; font-size: 1rem; }
+.kho-pc-so { text-align: left; font: inherit; cursor: pointer; width: 100%; min-height: 2.75rem; }
