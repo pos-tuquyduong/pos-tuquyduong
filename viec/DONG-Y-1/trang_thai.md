@@ -344,3 +344,121 @@ Hạn: tối CN 06 / sáng T2 07 (nộp Apple T3 08).
 - Vòng ghép: người gác chặn `git fetch origin main` (GIT-KEO), `git merge` (GIT-LENH), `gh api` (B-CHUONGTRINH) → ghi `## Câu hỏi` Q3, DỪNG.
   Không đổi code; HEAD ĐÃ KIỂM cũ (69b6312a) vẫn đúng cho code hiện tại.
 - Stop hook: npm test đỏ 3 bài (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — `bad revision`, kho nông) → `git fetch -q --unshallow origin viec/DONG-Y-1` → npm test PASS 155 · FAIL 0 · CẢNH BÁO 1. Không đổi code.
+
+## Máy — vòng ghép main, bước 2–3 (06.12.2026, sau khi chat ghép ffbeef6a)
+### Bước 1 — đối chiếu
+- Nhánh `viec/DONG-Y-1`, cây sạch. HEAD `28ab6d89` · FETCH_HEAD `ffbeef6a` — HEAD là tổ tiên → `git pull --no-rebase --ff-only origin viec/DONG-Y-1`.
+- `git log --oneline -3` sau khi kéo:
+  ```
+  ffbeef6a Ghep main ed47b492 vao viec/DONG-Y-1 — con xung dot, may go (chat ban 47)
+  28ab6d89 DONG-Y-1: ghi npm test xanh sau khi tai them lich su (kho nong)
+  aff68602 DONG-Y-1: vong ghep main — nguoi gac chan fetch main / merge, ghi Cau hoi Q3, dung
+  ```
+- Q3 đã trả lời (chat bàn 47: "Q3 = đề xuất của máy" — chat ghép, máy gỡ xung đột + bước 2–3).
+
+### Gỡ xung đột (commit 5569ed37) — giữ ĐỦ hai phía
+- `server/utils/maKhach.js`: require cả `quaChaoMung` / `gioiThieu` (main) và `dongY`; `xacMinhMa(…, { ten, xungHo, diaChi, maGioiThieu, dongY })`;
+  trong giao dịch: `laMoi = !t.trung` rồi `if (laMoi) { phatQua; ghiKhiDangKy }` (cùng vị từ `!t.trung` của main — K4 "MỘT vị từ"), sau đó `ghiDongY` trước commit
+  → ghi sổ hỏng thì quà / giới thiệu cũng rollback.
+- `server/routes/kh/index.js`: require `hoSoKhach` + `dongY`; xac-minh truyền cả `ma_gioi_thieu` và `dong_y_chinh_sach`; `GET /toi` qua `themHoaDon` của main + `gioi_thieu`
+  + `dong_y_phien_ban`.
+- `server/routes/backup.js`: BACKUP_TABLES có cả `pos_kh_dong_y` và `pos_khach_hoa_don`; BANG_KHONG_KHOI_PHUC giữ `pos_kh_dong_y` (ghép êm).
+- `HOP_DONG_API_KH.md`: bản v36 của main + DONG-Y-1 đánh lại **v37 TẠM** (PHIEN_BAN, DOC_TU_CODE, bảng cửa xac-minh / `/toi` / `POST /toi/dong-y`, "Ghi chú v37"
+  đứng trước v36, "Đã hẹn" CHUA_DONG_Y, JSON máy đọc, nhật ký v37). Thứ tự lô khi gộp: XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1 — chat đánh lại số lúc đó.
+- Bài thử (LUAT §6.7, vẫn so BẰNG): `thu_KH1` E1 15 trường của main + `dong_y_phien_ban` = 16; `thu_ANHMON2` E6 danh sách trắng main + `dong_y_phien_ban`;
+  `thu_HOPDONG_KH` giữ ca v29 / v32 / v35 của main, ca DONG-Y-1 đổi v27 → v37 (biến riêng `thieuV37` / `ghiV37` — main đã dùng tên `thieuV27`).
+- Số bước: `ls server/nang_cap | cut -c1-3 | sort | uniq -d` rỗng; 048 vẫn trống trên main; `chay.js:56–66` chạy mọi bước chưa chạy, không theo thứ tự → 048 nằm
+  dưới 066 vẫn chạy.
+- K4 cửa mới của main: đường tạo khách App duy nhất vẫn là `xacMinhMa` (`maKhach.js:216` taoKhach); đường khác đều ở quầy (customers.js, customers-v2.js, registrations.js,
+  bước 020 / 022 → khách quầy = null, đúng chủ quán); `server/nd/duong.js:45` `/dang-nhap` là người soạn nội dung, không phải khách. Gift card, quà, đánh giá, mật khẩu,
+  PUT /toi HO-SO-2: không cần luật đồng ý khi CHUA_DONG_Y chưa bật.
+- `client/dist`: `(cd client && npm run build)` → không đổi tệp nào (khớp nguồn).
+
+### Bằng chứng + đột biến (commit 5d32ddd7)
+- Gốc mới = main `ed47b492` (cha thứ hai của ffbeef6a). Trên gốc: DONGY1 4 · 35 · HOPDONG_KH 156 · 1 · KH1 156 · 1 · ANHMON2 25 · 1 (`bang_chung_do.txt`, mục VÒNG GHÉP).
+  Trên code ghép: 39 · 0 · 160 · 0 · 157 · 0 · 26 · 0. `SỐ CA cong_cu/thu_HOPDONG_KH.js` 128 → 160 (ca sinh theo cửa của hợp đồng — +32 do cửa của main).
+- Neo đột biến đổi theo code ghép (tên KHÔNG đổi): VS-TRUNG-LA-MOI (`laMoi = !t.trung;   // DONG-Y-1`), VS-TOI-ID-TU-QUERY và BV-TOI (`}, phone) });` của themHoaDon),
+  VS-HOSO-CO-TRUONG (`gioi_tinh: kh.gioi_tinh ?? null });` — hoSo HO-SO-2).
+- `python3 viec/DONG-Y-1/dot_bien.py`: ĐỐI CHỨNG xanh 39 · 0; **19/19 BẮT** (đủ 19 tên như bảng cũ: BV-GHI-DANG-KY, VS-GHI-SAU-COMMIT, BV-KIEM-KIEU, VS-KIEM-SAU-LUOT,
+  VS-NGUON-DANG-KY, VS-TRUNG-LA-MOI, VS-NHAN-CHUOI, BV-CHAN-NHO-HON, VS-CHONG-GHI-DOI, VS-DOC-ROI-GHI, VS-DOC-ROI-GHI-2, VS-UPDATE-BANG, VS-DELETE-BANG,
+  VS-KHACH-TU-THAN, VS-TOI-ID-TU-QUERY, BV-TOI, VS-HOSO-CO-TRUONG, BV-SAO-LUU-KHOI-PHUC, BV-SAO-LUU-XUAT).
+- `npm test -- --day-du` (HEAD 5d32ddd7): PASS 183 · FAIL 0 · CẢNH BÁO 1 (`packages.js:196` route GET có lệnh ghi — có sẵn trên main, ngoài Phạm vi → Phát hiện).
+
+### Soát độc lập vòng ghép (/ra-soat)
+- Lần 1: agent kết thúc KHÔNG nộp báo cáo (không qua SubagentHandback); nhắn lại agent bị người gác chặn (CC-LA SendMessage) → khởi chạy lại (luật /ra-soat).
+- Lần 2 — báo cáo chép nguyên (bỏ thụt lề):
+```
+ĐẠT (còn 3 lỗi nhẹ, không cái nào đụng tiền / bảo mật)
+
+Nói ngắn: lần gỡ xung đột giữ đủ cả hai phía. Nhánh không làm mất cửa, trường, mã lỗi, bảng sao lưu hay ca thử nào của main hoặc của DONG-Y-1. Thứ tự ghi trong giao dịch đúng. `laMoi` cùng nghĩa với `!t.trung` của main. Mình tự chạy lại 3 bài: thu_DONGY1 39·0, thu_HOPDONG_KH 160·0, thu_KH1 157·0. Ba lỗi còn lại là chuyện chữ và hồ sơ, sửa vài dòng là xong.
+
+LỖI TÌM ĐƯỢC:
+- viec/DONG-Y-1/BAO_APPKH.md:9-17 — Chat bàn 45 dặn "ghi vào thư" (trang_thai.md:320): `dong_y_chinh_sach: null` là sai kiểu (SĐT mới nhận 400). Không đồng ý thì phải bỏ hẳn trường. Thư gửi App KH chưa có câu này: grep "null|bỏ hẳn" trong BAO_APPKH.md chỉ ra dòng 14-15, mà hai dòng đó nói về `/toi`. Hợp đồng thì có (HOP_DONG_API_KH.md, "Ghi chú v37": null nằm trong danh sách giá trị sai). Nếu App gửi `null` khi khách chưa tích, khách mới sẽ không đăng ký được. — K4/K5 (lời dặn chưa làm)
+- server/nang_cap/048_dong_y_chinh_sach.js:4 — chú thích "Số bước 045–047 để cho các nhánh chờ gộp" đã sai: 045 đã có (045_phien_nhan_vien.js, commit 44cfb86b, có trên nhánh từ trước vòng ghép). — K1 (chú thích là khẳng định)
+- viec/DONG-Y-1/trang_thai.md:336-346 — chưa có ghi chép nào của vòng ghép: không kết quả `npm test --day-du`, `cong.js chay`, HEAD ĐÃ KIỂM, `/soat-bao-mat`. Hai commit 5569ed37 và 5d32ddd7 không đụng trang_thai.md. Số liệu máy chạy hiện chỉ nằm trong lời giao việc và bang_chung_do.txt:65-77. — K6 (thiếu hồ sơ D4)
+
+NGHI NGỜ:
+- cong_cu/thu_HOPDONG_KH.js:378 sinh ca theo từng cửa trong khối JSON của hợp đồng. Hợp đồng là file PR sửa, nên số ca thay theo PR: chạy bài HEAD trên gốc ed47b492 ra 156+1 = 157 ca, trên HEAD ra 160. Đây là khuôn TU-CHAY-5 "số ca sinh từ nội dung file PR sửa", có sẵn từ main, không do việc này tạo ra. bang_chung_do.txt:61 ghi 160 = đúng số trên HEAD. Báo để chat biết khi so SỐ CA.
+- Dòng bảng cửa xac-minh (HOP_DONG_API_KH.md:28) vẫn ghi "khách cũ: ba trường bị bỏ qua", trong khi thân giờ có 5 trường tuỳ chọn. Riêng `dong_y_chinh_sach` của khách cũ không bị bỏ qua (ghi `dang_nhap`). Ghi chú v37 nói rõ, nhưng câu ở bảng dễ đọc nhầm. Chữ nhẹ.
+
+Soát theo thứ tự:
+1. K3. thu_DONGY1 trên gốc ed47b492 ra 4·35 (bang_chung_do.txt:70). Bốn ca xanh trên gốc đều là ca "phải KHÔNG X" (dòng 47). Bài kiểm hành vi thật qua máy chủ và kho thử, kể cả vắng mặt mẫu nguy hiểm: T1b quét UPDATE/DELETE/REPLACE/DROP (thu_DONGY1.js:284), T2c kiểm không tạo khách và không tốn lượt (:321). Ba bài cũ khoá danh sách trường vẫn so BẰNG: thu_KH1 E1 (16 trường, `bang(...)`), thu_ANHMON2 E6 (`=== '...dong_y_phien_ban...'`). Cả ba đỏ trên gốc (bang_chung_do.txt:71-76). Neo đột biến trong dot_bien.py:19-68 mình đã đối chiếu với code hiện tại: GHI khớp maKhach.js:227; cặp commit/return :228-229 và `giu.changes` :206 mỗi cái khớp đúng 1 lần (grep); `laMoi = !t.trung;   // DONG-Y-1` ở :218; BV-TOI và TOI-ID neo index.js:257; VS-HOSO neo `gioi_tinh: kh.gioi_tinh ?? null });` theo hoSo mới của main. BV-TOI sau khi thay vẫn là JS hợp lệ vì :256 kết thúc bằng chú thích dòng.
+2. K4. So `git diff ed47b492 HEAD` thì mọi dòng main bị đổi đều được thay bằng bản lớn hơn: HOP_DONG dòng 13/22/31/81 cũ, index.js xac-minh, thu_KH1 E1, thu_ANHMON2 E6. backup.js chỉ thêm (:130, :204). Không còn dấu xung đột (git grep rỗng). Phía DONG-Y-1: `git diff 28ab6d89 HEAD` của thu_DONGY1.js, dongY.js, 048 rỗng. Ghi chú v37 giống nguyên văn Ghi chú v27 cũ. maKhach.js:214-227: `laMoi` mặc định false và chỉ gán `!t.trung` trong nhánh `if (!khach)`, nên phatQua và ghiKhiDangKy chạy đúng điều kiện cũ của main (ed47b492 maKhach.js `if (!t.trung)` cùng chỗ). ghiDongY chạy sau hai hàm đó, trước commit, cùng `tx`: ghi sổ hỏng thì quà và giới thiệu cũng rollback. Cửa mới của main (gift-card, qua, danh-gia, mat-khau, PUT /toi HO-SO-2) không cần luật đồng ý vì CHUA_DONG_Y chưa bật. Khách đăng nhập mật khẩu đồng ý qua /toi/dong-y.
+3. K5. Các luồng qua điều kiện `dy` (maKhach.js:193-196, :227): App cũ không gửi → undefined, bỏ qua (T2b). SĐT mới hợp lệ (T2a). CAN_TEN rồi gửi lại (T2d, T2c). Khách cũ gửi sai → bỏ qua (T3b). Quầy tạo trùng → `dang_nhap` (T3f). Khách quầy tạo hộ → /toi null rồi đi cửa dong-y (T3d, T3e). Đăng nhập mật khẩu không đọc trường. Gửi kèm ma_gioi_thieu → độc lập. Không thấy chặn oan. Riêng `null` từ App thì xem lỗi 1.
+4. K1. Chú thích maKhach.js:175-176 và index.js:257, :263-264 khớp code. 048:4 sai như đã nêu.
+5. Đường tiền. Không có trường tiền nào từ client. phatQua (quà chào mừng) vẫn ở trong giao dịch, thứ tự không đổi.
+6. P1. Diff không có file nào trong client/ (17 file, không client/src, không dist).
+7. Nghiệm thu (đếm): A1 048 + T1a ✓ · A2 dongY.js + T1b ✓ · B1 maKhach.js:193-227 + T2/T3 ✓ · B2 index.js:257, hoSo không có trường (T5a) ✓ · B3 index.js:265-274 + T4a–T4f ✓ · B4 hợp đồng (bảng :28/:39/:41, Ghi chú v37, Đã hẹn :562-563, JSON :607-608, nhật ký v37, PHIEN_BAN 37) + thu_HOPDONG_KH 160·0 (mình tự chạy) ✓, nhưng thư BAO_APPKH thiếu câu null · C1 backup.js:130 + :204 + T6a ✓ (thu_SAOLUU2 D2c mình không tự chạy, chỉ có lời máy "npm test PASS 183") · D1 ✓ (bang_chung_do:70) · D2 ✓ theo lời máy, mình chỉ tự chạy KH1 và HOPDONG · D3 19/19 theo lời máy, neo mình đã đọc khớp · D4 ✗ chưa ghi trong trang_thai cho vòng ghép.
+8. Đơn giản. Không có chỗ thừa đáng kể. `dy` ba trạng thái (undefined | số | {loi}) ở maKhach.js:193 hơi gọn quá mức, nhưng dùng lại đúng mảng `.find(x => x && x.loi)` có sẵn — chấp nhận được.
+
+NGHIỆM THU:    10/11 mục có bằng chứng · mục thiếu: D4 (chưa ghi cong.js chay / --day-du / soát bảo mật / HEAD ĐÃ KIỂM của vòng ghép vào trang_thai.md). Ngoài ra B4 thiếu một câu trong thư App KH.
+
+CHƯA SOÁT ĐƯỢC: không chạy đột biến, `--day-du`, `cong.js chay`, thu_ANHMON2, thu_SAOLUU2, thu_MATKHAU1, thu_VIQUA1/GIOITHIEU1 (người gác và ngân sách lượt) — các kết quả đó là lời máy. Chưa kiểm hành vi trên Turso thật (INSERT…SELECT song song qua mạng). Không có ca thử nào đăng ký với cả `ma_gioi_thieu` và `dong_y_chinh_sach` trong một lần để xem quà, giới thiệu và sổ đồng ý cùng ghi đủ. Mình chỉ suy ra từ thứ tự code ở maKhach.js:219-227.
+
+BÀI HỌC:       NGUYÊN TẮC (K4): lời dặn "ghi vào thư" của chat là việc của vòng sau. Vòng ghép sửa file thư (BAO_APPKH.md) thì grep trang_thai tìm mọi "ghi vào thư" chưa làm. · KHOÁ (đề xuất, không sửa bộ kiểm): chú thích số bước "để trống cho nhánh khác" sẽ cũ sau mỗi lần ghép main. Đừng viết số bước trống vào chú thích. · NGUYÊN TẮC (K3): khi so SỐ CA gốc và HEAD của thu_HOPDONG_KH, nhớ rằng ca sinh theo cửa của hợp đồng (:378), nên lệch số là do cửa mới, không phải do bài đổi.
+```
+- Sửa theo soát (commit 90ca0286): lỗi 1 — `BAO_APPKH.md` thêm câu "Khách KHÔNG tích đồng ý → BỎ HẲN trường, đừng gửi `null`"; lỗi 2 — chú thích 048 bỏ câu số bước
+  045–047; nghi ngờ 2 — bảng cửa xac-minh ghi rõ "khách cũ: `ten`, `xung_ho`, `dia_chi` bị bỏ qua"; lỗi 3 — mục này. Lỗi nhẹ (chữ / hồ sơ, không tiền / bảo mật) →
+  máy sửa luôn (LUAT §6.5), không gọi agent soát lại. Nghi ngờ 1 (số ca HOPDONG_KH sinh theo cửa) — đúng, ghi để chat so SỐ CA.
+
+### Soát bảo mật vòng ghép (/soat-bao-mat, mốc ed47b492, HEAD 90ca0286)
+Trước lọc: 0 lỗ hổng · sau lọc: 0 (không cần bước lọc). Báo cáo chép nguyên (bỏ thụt lề):
+```
+# Soát bảo mật DONG-Y-1 (diff ed47b492..HEAD): không tìm thấy lỗ hổng
+
+Mình đã đọc hết `/tmp/claude-0/s/529805923629/scratchpad/diff_bao_mat.txt` (1128 dòng). Mình cũng đọc code thật trong lượt này ở `server/routes/kh/index.js` (thứ tự gắn middleware), `server/utils/maKhach.js:165-235` (`xacMinhMa`) và `server/middleware/khachAuth.js:41-44`.
+
+**Ba ứng viên mình đã xét rồi loại. Không cái nào đạt ngưỡng tin cậy ≥ 7.**
+
+1. **Cửa mới `POST /toi/dong-y` có cần đăng nhập không, và có ghi được cho người khác không?** Có cần đăng nhập, không ghi được cho người khác.
+   - Route nằm ở `index.js:265`, sau `router.use(xacThucKhach)` ở `index.js:230`, nên bắt buộc có token khách.
+   - Mã khách lấy từ `req.khach.id`. Middleware nạp giá trị này bằng `SELECT * FROM pos_customers WHERE id = ?` theo id trong token (`khachAuth.js:41-44`).
+   - Thân yêu cầu chỉ đọc `phien_ban`. Không có trường khách / SĐT nào lấy từ thân hay tham số, nên khách A không ghi hay đọc được sổ đồng ý của khách B.
+   - `GET /toi` (`index.js:243`) cũng đọc `docDongY` theo `req.khach.id`.
+
+2. **Kiểm `dong_y_chinh_sach` ở `xac-minh` có làm lộ thông tin để dò mã 6 số không?** Không.
+   - Lỗi `YEU_CAU_KHONG_HOP_LE` chỉ trả trong nhánh `if (dung && !khach)` (`maKhach.js:195-197`), tức là chỉ khi mã đã đúng.
+   - Mã sai vẫn đi tiếp tới câu giữ lượt `so_lan_thu + 1` rồi trả `MA_SAI`, nên vẫn tốn lượt như cũ.
+   - Kẻ đoán mã không học thêm được gì. Đây là cùng khuôn với `XUNG_HO_SAI` / `DIA_CHI_QUA_DAI` đã có từ trước.
+   - Việc ghi sổ (`ghiDongY(tx, kh.id, …)`) nằm trong giao dịch, sau khi đã chiếm mã có kiểm `changes`. Mã khách lấy từ hồ sơ của SĐT vừa xác minh, không lấy từ đầu vào.
+
+3. **Câu SQL, dữ liệu vào và sao lưu.**
+   - Mọi câu SQL mới trong `dongY.js` và bước 048 đều dùng tham số `?`, không ghép chuỗi đầu vào.
+   - `chuanPhienBan` chỉ nhận số nguyên thật trong khoảng 1–9999. Bảng có thêm `CHECK` cho `phien_ban` và `nguon`.
+   - Bảng `pos_kh_dong_y` chỉ chứa mã khách (không SĐT, không tên) và được thêm vào sao lưu. Sao lưu là chức năng quầy có sẵn, chỉ người có quyền dùng.
+   - Khôi phục bằng file bị chặn qua `BANG_KHONG_KHOI_PHUC`. Thay đổi này chỉ siết thêm, không mở thêm cửa.
+
+**Ghi chú ngoài phạm vi bảo mật (không xếp hạng):** bảng không có khoá ngoại tới `pos_customers`, theo đúng ý chủ quán (xoá tài khoản vẫn giữ dòng đồng ý). Nếu mã khách bị dùng lại sau khi xoá, khách mới có thể kế thừa dòng đồng ý của khách cũ. Mình chưa đọc xem `pos_customers` có dùng `AUTOINCREMENT` không. Đây là chuyện đúng đắn của bằng chứng đồng ý, không có đường khai thác, nên không tính là lỗ hổng.
+
+**Kết luận: không tìm thấy lỗ hổng (0 mục).**
+```
+Ghi chú máy: id khách dùng lại — đã có ở `## Phát hiện` (pos_customers id AUTOINCREMENT, phần khôi phục file kho khác).
+
+SOÁT BẢO MẬT: ĐẠT
+
+### Phát hiện (vòng ghép)
+- `--day-du` CẢNH BÁO 1: `server/routes/packages.js:196` route GET có lệnh ghi (thiếu `// GET-ghi:`) — có sẵn trên main ed47b492, việc này không đụng; ngoài Phạm vi.
+- `/lam-viec` bước 4 / 11.4 ghi mốc cổng `<mốc PHIEU>^` — sau khi nhánh đã ghép main, mốc đó là main CŨ nên diff kéo theo toàn bộ thay đổi của main. Vòng này chạy cổng
+  với base = main `ed47b492` (đúng mốc của PR). Đề xuất (ngoài Phạm vi, `tu_chay/` đóng băng): skill dùng mốc = cha thứ hai của commit ghép main mới nhất khi có.
+
+- `npm test -- --day-du` lại sau khi sửa theo soát (HEAD 90ca0286): PASS 183 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, như trên).
