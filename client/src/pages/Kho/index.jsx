@@ -155,7 +155,7 @@ export default function Kho() {
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
         {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
         {tab === 'ncc' && quanLy && <NhaCungCap />}
-        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
+        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} hasPermission={hasPermission} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
         {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
         </div>

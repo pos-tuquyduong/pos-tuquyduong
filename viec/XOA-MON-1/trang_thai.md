@@ -409,9 +409,9 @@ HEAD ĐÃ KIỂM: c2bd4428
 
 ## Ghép main (06.12.2026 — chat POS bàn 47)
 - Xung đột `client/src/pages/Kho/SanPham.jsx` (KHO-TOPPING-HIEN-1 bỏ điều kiện `chiTiet &&` quanh `ToppingMon`): giữ bản main + dòng `XoaMon` của việc này. Build lại dist.
-- `cong_cu/thu_KHOTOPPINGHIEN1.js` (bài của việc đã gộp) SẬP sau ghép vì `SanPham.jsx` nay gọi `useAuth` mà bài chỉ giả `utils/api` không có `authApi`: thêm đúng một dòng giả
-  `contexts/AuthContext` (không quyền xoá → màn như cũ). Không đổi ca nào: 44 đạt · 0 hỏng (bằng số ca trên main). `thu_XOAMON1.js` 79/79; 8 bài khác dựng SanPham đều xanh.
-
+- `cong_cu/thu_KHOTOPPINGHIEN1.js` (bài của việc đã gộp, dựng thẳng `SuaMon`) SẬP sau ghép vì `SanPham.jsx` gọi `useAuth`. Lần đầu chat thêm dòng giả vào bài đó → cổng A11 đỏ
+  (bài cũ đổi mà xanh trên gốc). Sửa đúng chỗ: bỏ `useAuth` khỏi `SanPham.jsx`; `Kho/index.jsx` (đã có `hasPermission`) truyền xuống `SanPham` → `SuaMon`, mặc định `() => false`.
+  Bài `thu_KHOTOPPINGHIEN1.js` để nguyên như main: 44/44 · `thu_XOAMON1.js` 79/79 · KHOMON1 121/121 · KHO2a 86/86.
 
 ## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
 - Soát diff (chat): đạt. Ghép main 0c234a2b không xung đột.

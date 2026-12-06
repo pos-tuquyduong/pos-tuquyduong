@@ -34,7 +34,6 @@ const GIA = {
     post: async (u, b) => { globalThis.__THU.goi.push(['POST', u, b]); return { id: 99 }; }, request: async () => ({}) };
     export const productsApi = { chepNhom: async () => ({ so_mon: 0 }) };`,
   'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {}; export const baoLoi = () => {};',
-  'contexts/AuthContext': 'export const useAuth = () => ({ hasPermission: () => false });',   // ghép XOA-MON-1 (chat bàn 47): SanPham đọc quyền xoá món — giả KHÔNG quyền, màn như cũ
   'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
   // khối giả: ghi lại props nhận được (tên → props lần vẽ gần nhất), không vẽ gì
   '/DanhSachMon': 'export default function DanhSachMon() { return null; }',
