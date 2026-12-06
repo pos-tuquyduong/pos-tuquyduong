@@ -298,3 +298,19 @@ bộ đếm [CHAM], gọn chú thích…).
 - Chủ quán hỏi nguyên nhân gốc lỗi chậm: việc **KHO-CHAM-1** đang tìm (hạn chờ mọi câu kho). Hạn của HAN-CHO-1 (20 s) giữ nguyên.
 → `/lam-viec HAN-CHO-1 tiep`. Hạn gộp 20:00 T2 07.
 
+
+## Vòng sửa 2 (sau soát lần 2 + chủ quán chọn A)
+| Lỗi soát lần 2 | Xử lý | Ca · đột biến |
+|---|---|---|
+| 1 NẶNG lời ghi quá hạn mời "thử lại" | `api.js` MỘT luật: `laLoiGhi(options)` (method ≠ GET) → `LOI_QUA_HAN.ghi` "Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại"; GET giữ "… thử lại sau". Áp cho `request`, `upload`, `fetchCoHan` (cùng `goiFetch`) | QG0 · QG1 (nạp ví, gửi đúng 1 lần) · QG2 (POST hàng hỏng) · BV-GHI-QUA-HAN-LOI-THU-LAI · VS-DOC-CUNG-LOI-GHI · VS-GHI-CHI-THEO-THAN |
+| 2 rollback treo không ca | giao dịch giả cho ROLLBACK đi qua luật thử | S3r · BV-ROLLBACK-HAN |
+| 3 "đang chờ k câu" đếm theo hạn | đếm `d.cho` trong `coHan` theo lời gọi GỐC (giảm khi kho thật trả lời / fetchKho huỷ), `doCau` chỉ đếm câu + ms | S8b · VS-DEM-CHO-THEO-HAN · `thu_DOISOATNHANH` A2 vẫn xanh (npm test) |
+| 4 M4 / M4b dò chuỗi | khung màn hình giả `react-router-dom` (`?the=flash`) → vẽ THẬT Settings › Giờ vàng, chỉ `/api/pos/products` treo / 503 | M4 (treo + 503) · BV-SETTINGS-SP · BV-SETTINGS-503-LANG-IM. Chỗ thứ hai (gói, modal) cùng `taiSP` / `loiSP` — không vẽ riêng |
+| 5 layByte hẹn giờ riêng | GIỮ: bài cũ `thu_AMTHANH1.js` G29 dò chữ AbortController / clearTimeout trong `layByte` — gỡ thì G29 đỏ, sửa bài cũ cần `## Bài thử cũ sửa` trong phiếu. Vô hại (DonAppNoi chỉ kêu Ding). Đề xuất gỡ khi chạm AM-THANH lần sau | — |
+| 6 chú thích dính dòng | gộp thành một chú thích (`giaoHangApi.danhSach`) | — |
+| K1 ke_hoach.md:59-60 | sửa câu "không ghi hai lần" → ghi rõ lỗi và cách chủ quán chọn A | — |
+
+Kết quả sau vòng 2: gốc 13 đạt · 40 hỏng, HEAD 66 · 0 (`bang_chung_do.txt`); `dot_bien.py` **47/47 BẮT** (đối chứng 66/0; lượt đầu 46/47 vì neo
+`VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI` còn chuỗi cũ — sửa neo, chạy riêng → BẮT).
+Tên đột biến thêm ở vòng 2 (tổng 47): BV-ROLLBACK-HAN, VS-DEM-CHO-THEO-HAN, BV-GHI-QUA-HAN-LOI-THU-LAI, VS-DOC-CUNG-LOI-GHI, VS-GHI-CHI-THEO-THAN.
+Ngoại lệ dò chuỗi còn lại: K7 (Settings khôi phục dùng hạn sao lưu) — phần hành vi do KQ7 giữ.

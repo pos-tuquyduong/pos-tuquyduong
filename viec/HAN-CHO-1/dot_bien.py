@@ -50,7 +50,7 @@ DOT_BIEN = [
   ('BV-QUAY', [(API, "  const hen = setTimeout(() => huy.abort(), han);\n  const rieng", "  const hen = null;\n  const rieng", 1)], r'✗ Q1 '),
   ('VS-QUAY-CHI-DAU', [(API, "    return await doc(await fetch(url, { ...options, signal: huy.signal }));",
                         "    const r = await fetch(url, { ...options, signal: huy.signal }); clearTimeout(hen); return await doc(r);", 1)], r'✗ Q3 '),
-  ('VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI', [(API, "    if (huy.signal.aborted) throw loiQuaHan();\n", "", 1)], r'✗ Q1 '),
+  ('VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI', [(API, "    if (huy.signal.aborted) throw loiQuaHan(laLoiGhi(options));\n", "", 1)], r'✗ Q1 '),
   ('VS-QUAY-BO-TIN-HIEU-RIENG', [(API, "  if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', theo, { once: true }); }\n", "", 1)], r'✗ KQ6 '),
   ('BV-GHI-QUA-HAN-LOI-THU-LAI', [(API, "throw loiQuaHan(laLoiGhi(options));", "throw loiQuaHan();", 1)], r'✗ QG1 '),
   ('VS-DOC-CUNG-LOI-GHI', [(API, "const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';", "const laLoiGhi = () => true;", 1)], r'✗ QG0 '),
