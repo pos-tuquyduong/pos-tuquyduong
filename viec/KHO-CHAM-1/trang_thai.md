@@ -154,3 +154,23 @@ BÀI HỌC:
 - LỖI 4: ke_hoach.md sửa trích dẫn → `@libsql/core/lib-cjs/config.js:90`.
 - NGHI NGỜ nâng cấp / tạo bảng 15 s → ghi CHƯA KIỂM + Phát hiện. HAN_KHO sửa được: giữ (bài thử cần rút hạn); chỉ database.js đọc nó, chỉ bài thử ghi — ghi
   Phát hiện. Câu song song trong giao dịch: chưa rà hết route — ghi CHƯA KIỂM. A3 / ca nhớ tạm: chuyển thành câu hỏi cho chat ở báo cáo (không dừng — phiếu "không chờ duyệt").
+
+## Kiểm (sau vòng sửa 1, HEAD c6e49df6 — code giống aa3c379b)
+- `node cong_cu/thu_KHOCHAM1.js` → KHO-CHAM-1: 35 đạt · 0 hỏng · tổng 35 ca (trên gốc: 4 đạt · 31 hỏng — `bang_chung_do.txt`).
+- `npm test` → ĐẾM PASS 178 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước: packages.js:196, không do việc này).
+- `npm test -- --day-du` → ĐẾM PASS 182 · FAIL 0 · CẢNH BÁO 1.
+- `python3 viec/KHO-CHAM-1/dot_bien.py` → ĐỐI CHỨNG XANH (kc1 35/0 · kn1 102/0 · dsn 39/0); TỔNG 33 · BẮT 33 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node tu_chay/cong.js chay` → chạy ở bước 11.4 (HEAD cuối, cây sạch); kết quả ghi ở cuối file.
+
+## CHƯA KIỂM
+- Turso thật và Render thật (bản Node trên Render) — không có địa chỉ / khoá ở máy này (đúng luật). Máy giả nói giao thức hrana v2 như Turso, đòi khoá như Turso.
+- Câu tạo bảng lúc mở máy và bước nâng cấp dữ liệu (`db.execute` trần) nay có trần 15 s mỗi câu (hạn dự phòng). Không có ca cho bước nâng cấp nặng > 15 s;
+  với cỡ dữ liệu hiện nay rủi ro thấp — ghi Phát hiện.
+- Câu gửi SONG SONG (Promise.all) trong cùng một giao dịch: chưa rà hết route.
+- chotPhien (client api.js tự gửi lại khi KHO_MAT_KET_NOI với 'co_ma'): cơ chế có từ KET-NOI-1, không đổi ở đây; giờ xảy ra thêm khi giao dịch quá hạn 15 s.
+- A3 (đọc theo khúc + nhớ tạm ảnh) KHÔNG làm: đo cho thấy ngưỡng là CỠ THÂN TRẢ LỜI 64 KiB, không phải ô lớn. Hai ca nhớ tạm ở A4 phụ thuộc A3 →
+  CÂU HỎI CHO CHAT xác nhận (không dừng — phiếu "không chờ duyệt").
+
+## Phát hiện thêm (vòng sửa 1)
+- `HAN_KHO` xuất ra dạng object sửa được (database.js) — chỉ database.js đọc, chỉ bài thử ghi (rút hạn cho nhanh). Giữ nguyên; nếu muốn khoá thì Object.freeze + bài thử tự dựng hạn.
+- Bước nâng cấp / tạo bảng lúc mở máy có trần 15 s mỗi câu (xem CHƯA KIỂM).
