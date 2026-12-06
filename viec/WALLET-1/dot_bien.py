@@ -69,6 +69,8 @@ DOT_BIEN = [
   ('VS-WALLET-CHI-CHU-QUAN-MOT-KHOA', [(S, CHU, "    if (Object.keys(settings).length === 1 && KHOA_THE_VI in settings && req.user.role !== 'owner') {\n", 1)],
     r'✗ A4 chỉ chủ quán: quản lý gửi the_vi_bat KÈM'),
   ('VS-WALLET-CHI-CHU-QUAN-CHAN-CHU', [(S, CHU, "    if (KHOA_THE_VI in settings) {\n", 1)], r'✗ A4 chủ quán bật công tắc qua PUT'),
+  # ── soát vòng 2 (vòng ghép): đủ khuôn hoa_don_hien — the_vi_bat chỉ nhận '0' / '1' ──
+  ('BV-WALLET-GIA-TRI-01', [(S, " || key === KHOA_THE_VI)", ")", 1)], r'✗ A4 chủ quán gửi the_vi_bat = "true"'),
 ]
 
 
