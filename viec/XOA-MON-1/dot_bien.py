@@ -54,7 +54,11 @@ DOT_BIEN = [
   ('BV-XOA-QUERY-SV', [(DT, "req.query.xoa === '1'", "false", 1)], r'✗ A2[abc]'),
   # vòng sửa 1: nhóm gốc không mời Xoá nhóm
   # vòng sửa 1 (soát lần 1): lưu "món được thêm" của topping bỏ qua món đã xoá
-  ('BV-DUOC-THEM-LOC-DA-XOA', [(M, "WHERE COALESCE(la_topping, 0) = 0 AND COALESCE(da_xoa, 0) = 0');", "WHERE COALESCE(la_topping, 0) = 0');", 1)], r'✗ A0d'),
+  ('BV-DUOC-THEM-LOC-DA-XOA', [(M, "const mon = tat.filter((p) => !daXoa(p));", "const mon = tat;", 1)], r'✗ A0d'),
+  # vòng sửa 2 (soát lần 2): màn cũ gửi id vừa xoá → bỏ qua; lời hỏi gỡ topping chỉ đếm món chưa xoá
+  ('BV-BO-QUA-ID-DA-XOA', [(M, "  ds = ds.filter((x) => !boQua.has(x));\n", "", 1)], r'✗ A0e'),
+  ('VS-HOI-DEM-CA-DA-XOA', [(M, "const hoi = dung.filter((p) => !daXoa(p));", "const hoi = dung;", 1)], r'✗ A0[fg]'),
+  ('BV-DA-XOA-COT-TOPPING', [(M, "topping_cho_mon, da_xoa FROM pos_products WHERE topping_cho_mon IS NOT NULL", "topping_cho_mon FROM pos_products WHERE topping_cho_mon IS NOT NULL", 1)], r'✗ A0[fg]'),
   ('BV-NHOM-GOC-SV', [(DL, ", goc: MA_NHOM_GOC.includes(g.ma)", "", 1)], r'✗ A3j'),
   # ── A4 xoá nhóm ──
   ('BV-QUYEN-KEM-MON', [(PR, "router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), async", "router.delete('/nhom/:ma', authenticate, async", 1)], r'✗ A6d'),

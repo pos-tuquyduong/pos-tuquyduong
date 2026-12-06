@@ -93,7 +93,7 @@ function kiemMon(b) {
 
 /** Món đang có topping `id` trong danh sách — đọc trong giao dịch. */
 async function monDungTopping(tx, id) {
-  return (await tx.query("SELECT id, name, topping_cho_mon FROM pos_products WHERE topping_cho_mon IS NOT NULL AND topping_cho_mon <> '[]'"))
+  return (await tx.query("SELECT id, name, topping_cho_mon, da_xoa FROM pos_products WHERE topping_cho_mon IS NOT NULL AND topping_cho_mon <> '[]'"))
     .filter((p) => docDs(p.topping_cho_mon).map(Number).includes(id));
 }
 /** Gỡ topping `id` khỏi danh sách của các món `dung` — trong giao dịch. ghiMon (topping ra khỏi nhóm) và xoaMon dùng CHUNG. */
@@ -120,8 +120,9 @@ async function ghiMon(tx, id, { doi: doiVao, dsTp, boTopping }, xacNhanGo = fals
   doi.la_topping = laTp;
   if (truocTp && !laTp) {   // B3: topping RA khỏi nhóm — gỡ khỏi các món đang thêm nó, sau khi người dùng xác nhận
     const dung = (await monDungTopping(tx, id)).filter((p) => Number(p.id) !== id);
-    if (dung.length && !xacNhanGo) {
-      return huy(loi(409, 'CAN_XAC_NHAN', `${cu.name} đang được thêm vào ${dung.length} món — vẫn chuyển thì gỡ khỏi các món đó`, { so_mon: dung.length, ten: dung.map((p) => p.name) }));
+    const hoi = dung.filter((p) => !daXoa(p));   // XOA-MON-1: chỉ hỏi về món chủ quán còn thấy; món đã xoá vẫn bị gỡ (topping không còn là topping)
+    if (hoi.length && !xacNhanGo) {
+      return huy(loi(409, 'CAN_XAC_NHAN', `${cu.name} đang được thêm vào ${hoi.length} món — vẫn chuyển thì gỡ khỏi các món đó`, { so_mon: hoi.length, ten: hoi.map((p) => p.name) }));
     }
     await goTopping(tx, dung, id);
   }
@@ -268,8 +269,12 @@ function kiemLuuMon(b, vaiTro, taoMoi) {
 async function ghiMonDuocThem(tx, id, ds) {
   const t = await tx.queryOne('SELECT category FROM pos_products WHERE id = ?', [id]);
   if (!t || !laToppingTheoNhom(t.category)) return huy(loi(400, 'YEU_CAU_KHONG_HOP_LE', '"Món được thêm topping này" chỉ dành cho món ở nhóm Topping'));
+  // XOA-MON-1: món đã xoá ngoài cuộc — màn không thấy nó thì không phải bỏ tick (khôi phục về nguyên); màn CŨ còn gửi id vừa xoá thì bỏ qua id đó
+  const tat = await tx.query('SELECT id, is_active, topping_cho_mon, da_xoa FROM pos_products WHERE COALESCE(la_topping, 0) = 0');
+  const mon = tat.filter((p) => !daXoa(p));
+  const boQua = new Set(tat.filter(daXoa).map((p) => Number(p.id)));
+  ds = ds.filter((x) => !boQua.has(x));
   const muon = new Set(ds);
-  const mon = await tx.query('SELECT id, is_active, topping_cho_mon FROM pos_products WHERE COALESCE(la_topping, 0) = 0 AND COALESCE(da_xoa, 0) = 0');   // XOA-MON-1: màn không thấy món đã xoá → không coi là bỏ tick (khôi phục về nguyên)
   const theoId = new Map(mon.map((p) => [Number(p.id), p]));
   // Mỗi id phải là món thường; món ĐÃ có topping này được giữ dù đang ẩn (dữ liệu cũ — K5); tick MỚI chỉ cho món đang bán.
   if (ds.some((x) => { const p = theoId.get(x); return !p || (!docDs(p.topping_cho_mon).map(Number).includes(id) && Number(p.is_active) !== 1); })) return huy(LOI_TOPPING);
