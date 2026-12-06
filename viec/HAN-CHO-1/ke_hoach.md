@@ -189,7 +189,7 @@ Hôm nay **mọi** màn đều có thể quay mãi khi máy chủ treo (không h
 | S9 | A1 tầng 2 | máy chủ Hrana GIẢ treo → fetch riêng bị huỷ sau `HTTP_MS`, ổ cắm đóng | ĐỎ |
 | Q6 | A3 | `ThuLai` gắn ở CapHang, DoiQua, Settings (SP), XemPhieu (ảnh): máy chủ treo → hiện "Thử lại" thay "Đang tải" (một ca / màn, gói esbuild) | ĐỎ |
 | L3 | A4 | hàm thu nhỏ logo: ảnh 1600×1200 → cạnh dài ≤ 400, ≤ 40 KB; ảnh nhỏ 200×100 không phóng | ĐỎ (chưa có) |
-| K7–K8 | A6 | phải KHÔNG bị chặn: ảnh App (`/api/kh` / quảng cáo) 200 KB lưu được; xuất / nhập Excel (`/sync/export`, khôi phục) chạy hết khi mỗi câu chậm 0,6×hạn | xanh cả hai |
+| K5, K8a–K8b | A6 | phải KHÔNG bị chặn: ảnh 200 KB (ảnh món / ảnh App) ghi rồi đọc lại đủ — K5, tầng kho; xuất toàn bộ `GET /export-all` (cùng hàm `dungTepSaoLuu` với cửa đêm `/tu-dong`) và khôi phục `POST /restore` theo route thật khi từng câu chậm 0,6×hạn — K8a / K8b (vòng soát 3; trước đó kế hoạch ghi nhầm "K7–K8": K7 của bài thử là ca khác — khôi phục ở quầy dùng hạn sao lưu) | xanh cả hai |
 Đột biến `viec/HAN-CHO-1/dot_bien.py` (~12; thêm `BV-HTTP` bỏ fetch riêng, `BV-THU-LAI` ThuLai luôn trả null): `BV-DOC` bỏ hạn đọc mặc định · `BV-GHI` · `BV-TX` bỏ hạn trong giao dịch · `VS-TX-KHONG-DONG` hạn mà không
 `close()` (S3 phải bắt: rollback treo) · `BV-KHOI-DONG` · `VS-DOC-GUI-LAI-GHI` câu ghi quá hạn bị gửi lại (S2) · `BV-QUAY` bỏ hạn goiFetch ·
 `VS-QUAY-CHI-DAU` hạn chỉ phủ dòng đầu, không phủ thân (Q3) · `BV-LOGO-CO` · `VS-LOGO-DOC-LAI`.
@@ -221,7 +221,7 @@ kiem_tra ~30, tầng 2 fetch riêng ~10) ≈ 230 + thử ~380 (máy chủ Hrana 
 ## 10. Agent phụ soát kế hoạch (4 câu) — đã soát, đã sửa vào kế hoạch
 1. Ngoài Phạm vi: không. Sửa: chỗ thu nhỏ ảnh của quầy là `client/src/pages/Kho/anh.js` (trong Phạm vi), không phải `server/utils/anhMon.js`.
 2. Ngắn hơn: không đáng kể; gợi ý `fetch` riêng của libsql → thêm thành tầng 2 (huỷ thật).
-3. Ca thiếu → đã thêm: S9, Q6 (4 màn ThuLai còn lại), L3 (thu nhỏ), K7–K8 (ảnh App, xuất / nhập Excel); A7 → mục 11.
+3. Ca thiếu → đã thêm: S9, Q6 (4 màn ThuLai còn lại), L3 (thu nhỏ — bỏ theo Q1), ảnh App = K5, xuất / nhập Excel = K8a / K8b (thêm ở vòng soát 3 — câu này trước ghi "K7–K8" mà bài chưa có); A7 → mục 11.
 4. Đường song song: `createClient(` chỉ 2 chỗ; `db.transaction` 1; quầy không có XMLHttpRequest / EventSource / sendBeacon; fetch ra ngoài của máy
    chủ (Ahamove, payOS) đã có `AbortSignal.timeout`. Sót → đã thêm: sao lưu đêm đọc dòng logo (mục 5, Phát hiện); gộp tín hiệu trong `goiFetch`.
    Sai sự thật đã sửa: `tx.close()` không gửi lệnh đóng khi yêu cầu còn treo; nhánh `query()` 1626 ném nguyên KHO_QUA_HAN với câu ghi; "18 < 20"
