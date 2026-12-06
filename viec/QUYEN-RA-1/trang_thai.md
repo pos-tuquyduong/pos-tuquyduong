@@ -221,3 +221,146 @@ VS-KHACH-SOT · VS-KHO-MON-SOT · VS-TICH-DIEM · BV-LOGO-POST · BV-LOGO-DELETE
 BV-DON-SU-CO · BV-GIAO-HANG · VS-MAU-VOUCHER · VS-SAN-PHAM · VS-NUT-MON · BV-DINH-MUC · VS-BACKUP-NUT · VS-USERS-DONG-CHU · VS-O-CHON-VAI ·
 VS-TEN-VAI · VS-KHONG-THE · BV-HANG-LUU · BV-LOYALTY-LUU · BV-NHOM-KM · VS-NHOM-O-TICH · VS-NHOM-QUYEN · VS-BAO-CAO · VS-CANQUYEN-MOT ·
 VS-GOI-XOA-SOT · VS-TRANG-THAI-MON · VS-THE-GIA-BAN · BV-CHEP-NHOM · VS-USERS-DS-CHI-CHU · VS-LOI-THE-DIEM · VS-PUT-QUYEN.
+
+## Soát độc lập lần 2 (`/ra-soat`, agent general-purpose, 06.12.2026) — chép nguyên văn
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví, bảo mật, không ra ngoài Phạm vi)
+
+Tóm tắt bằng lời thường: cả 4 lỗi của lần soát 1 đã sửa đúng. Bài thử đỏ trên bản gốc, xanh trên bản mới. 11 đột biến mới mình chạy lại đều bị bắt. Máy chủ gốc so với máy chủ mới (a8) và `--day-du` đều xanh. Còn 3 chỗ nhẹ đều thuộc loại "chữ / hồ sơ nói sai hoặc nói thiếu so với code". Chỗ đáng sửa nhất: vòng 1 tạo ra một phụ thuộc mới ở Kho › Giá bán, nhưng mô tả quyền trên màn "Ai được làm gì" chưa nói ra. Theo LUAT §6.5, các lỗi này đi vòng sửa nhẹ, không cần hỏi chủ quán.
+
+Lệnh đã chạy trong lượt này:
+- `node cong_cu/thu_QUYENRA1.js` → TỔNG 66 đạt · 0 hỏng.
+- `dot_bien.py --cay-goc 3848f804^ --bai cong_cu/thu_QUYENRA1.js --het` → trên cây gốc 12 đạt · 50 hỏng. Có V8a đỏ (`khoa:false`, gửi cả PUT /product-groups); T3e2 nằm trong danh sách hỏng ở `bang_chung_do.txt:59`.
+- `dot_bien.py` chạy 11 đột biến vòng 1:
+  - Nhóm 1: BV-NHOM-KM, VS-NHOM-O-TICH, VS-NHOM-QUYEN, VS-BAO-CAO, VS-CANQUYEN-MOT → 5/5 bị bắt.
+  - Nhóm 2: VS-GOI-XOA-SOT, VS-TRANG-THAI-MON, VS-THE-GIA-BAN, BV-CHEP-NHOM, VS-USERS-DS-CHI-CHU, VS-LOI-THE-DIEM → 6/6 bị bắt.
+  - Đối chứng xanh 66/0.
+- `a8.js` (bản sao server gốc → mới) → "A8 : ĐẠT — 0 khác · 0 ô 401 · 0 lệch bảng", 320 đường.
+- `node kiem_tra_truoc_khi_giao.js --day-du` → PASS 179 · FAIL 0 · CẢNH BÁO 1, thoát 0.
+- `ra_quyen.py` → "mọi checkPermission( … ĐỦ · Dòng chưa đọc tay: không còn".
+- Cây sạch trước và sau (`git status` rỗng).
+
+LỖI TÌM ĐƯỢC:
+
+1. `server/utils/danhSachQuyen.js:28` (sua_mon_gia) và `:40-41` (manage_settings), cùng `client/src/pages/CaiDat/NhomGiaBan.jsx:139` — K1 + K4, NHẸ.
+   - Đây là cùng khuôn với lỗi 3 lần 1 ("mô tả quyền viết từ grep MỌI chỗ"). Vòng 1 chỉ vá `topup_balance`, chưa rà các ô khác.
+   - Vòng 1 làm cột "Voucher KH mới" ở Kho › Giá bán cần thêm `manage_settings` (`NhomGiaBan.jsx:21, :78, :139`).
+   - Nhưng mô tả `sua_mon_gia` ghi gọn "Kho › Giá bán". Mô tả `manage_settings` không nhắc cột này, chỉ nhắc "Quà khách mới".
+   - Trên màn, nút bị khoá (`disabled`) mà không có chữ giải thích, kiểu chữ vẫn `cursor: 'pointer'`.
+   - Chủ quán tách hai ô sẽ thấy nút bấm không ăn, mà màn "Ai được làm gì" không cho biết vì sao.
+   - Mô tả `manage_settings` cũng còn thiếu các việc mà code thật gác bằng khoá này:
+     - In phiếu kho: `Kho/CaiDatKho.jsx:139`.
+     - Số phần topping tối đa: `CaiDat/ToppingToiDa.jsx:17`.
+     - Nút Lưu điểm thưởng: `Settings.jsx:1191`.
+     - Nút Lưu "Mã giảm & giá hạng": `Settings.jsx:1661`.
+     - Hai ô của Mẫu voucher: `MauVoucher.jsx:27`.
+   - Cách gọn:
+     - Thêm "(cột Voucher KH mới cần thêm Cài đặt quán)" vào mô tả `sua_mon_gia`.
+     - Thêm "Kho › Giá bán: cột Voucher KH mới · In phiếu kho · Topping tối đa · nút Lưu ở Điểm thưởng / Hạng / Mẫu voucher" vào mô tả `manage_settings`.
+     - Thêm `title` hoặc chữ nhỏ "Cần quyền Cài đặt quán" cho nút khi bị khoá.
+
+2. `server/routes/settings.js:117` — K1 + K4 (TU-CHAY-6), NHẸ.
+   - Vòng 1 viết lại chính khối chú thích này (dòng 111-116) để bỏ số dòng cứng của products.js. Nhưng dòng 117 cùng khối vẫn ghi "(auth.js:90)".
+   - Dòng chủ quán luôn qua thật ra nằm ở `server/middleware/auth.js:107`. Gốc cũng đã là :107, tức chú thích sai từ trước.
+   - LUAT §3: "không chú thích số dòng cứng". Sửa: bỏ ":90".
+
+3. `viec/QUYEN-RA-1/ke_hoach.md:232` (dòng L17) — K1 hồ sơ, NHẸ.
+   - Vẫn ghi tiền đề cũ "GET /reports/* (view_reports)", tức gác `/reports` bằng một khoá.
+   - Lỗi 2 lần 1 đã chứng minh tiền đề này sai. Code nay gác bằng `QUYEN_BAO_CAO` (`App.jsx:71`).
+   - `trang_thai.md` có ghi vòng sửa, nhưng bảng L17 trong kế hoạch chưa chú "đã đổi ở vòng sửa 1".
+
+Kiểm lại 4 lỗi cũ:
+
+- Lỗi 1 (Giá bán, một nút gọi hai đường thuộc hai khoá): ĐÚNG.
+  - `NhomGiaBan.jsx:21` `duocNhom = hasPermission('manage_settings')`; `:78` chỉ gọi `saveNhomKM` khi có `duocNhom`; `:139` ô tick khoá.
+  - `taiNhomKhachMoi` là GET `product-groups.js:23`, chỉ cần đăng nhập, nên tải vẫn được.
+  - `doc_tay.json:941-943` đã thêm `sau_va` đúng.
+  - V8a đỏ trên gốc, xanh sau vá. Ba đột biến đều bị bắt.
+
+- Lỗi 2 (`/reports`): ĐÚNG.
+  - `App.jsx:68` `[].concat(quyen).some(...)`; `:71` `QUYEN_BAO_CAO`; `:92` gác `/reports`.
+  - Các đường nạp thẻ Gói SP: `packages.js:193, :221` (chỉ cần đăng nhập), `:210, :243` (`refund_package`).
+
+- Lỗi 3 (mô tả `topup_balance`): ĐÚNG.
+  - Dòng `danhSachQuyen.js:22` khớp `wallets.js:199`, `gift-card.js:75`, `GiftCardKhach.jsx:25`.
+  - Nhưng cùng khuôn còn ở ô khác (xem lỗi 1 ở trên).
+
+- Lỗi 4 (chú thích / chữ lệch khoá): ĐÚNG ở `Customers.jsx:424`, `SanPham.jsx:79`, `settings.js:112-116`.
+  - Còn sót `settings.js:117` (lỗi 2 ở trên).
+  - Các chỗ ngoài Phạm vi đã ghi Phát hiện: `components/HoSoKhach.jsx:3` (`trang_thai.md:150`), `kho/cachPha.js:4`, `kho/mon.js:8, :245`.
+
+Trả lời 8 mục soát:
+
+1. K3 — bài thử có giá trị.
+   - V8a khoá cả ô khoá lẫn danh sách lệnh ghi, đỏ trên gốc (`thu_QUYENRA1.js:496-509`). V8b là ca K5.
+   - T3e / T3e2 / GONMENU2 B2g là phép dò chuỗi mã thật, không dò marker. Một marker suông không làm xanh được:
+     - VS-CANQUYEN-MOT (CanQuyen bỏ xử lý danh sách) → T3e bắt.
+     - VS-BAO-CAO (danh sách còn một khoá) → T3e2 bắt.
+
+2. K4 — đường song song.
+   - Mình rà theo NÚT mọi màn trong Phạm vi đụng ba khoá tách / đổi (`sua_khach` · `sua_mon_gia` · `manage_promotions`):
+     - Giá bán: đã vá.
+     - SuaMon `luu` / `luuMonKemAnh`: `/kho/mon` + `/products/:id/anh`, cả hai `sua_mon_gia`.
+     - DanhSachMon: mọi `/products/nhom*` là `sua_mon_gia`; ToppingToiDa tự gác `manage_settings`.
+     - DinhMuc: % lệch có gác riêng; hạn mức chỉ chủ quán.
+     - Khách › Lưu: `/discount` + `/address`, cả hai `sua_khach`.
+     - Settings › packages: chỉ đường `sua_khach`.
+     - Settings › signup: mọi đường `manage_settings`.
+     - Settings › loyalty: mỗi nút gác riêng (dòng 1191, `MauVoucher.jsx:27`, TichDiem, QuaChaoMung chỉ chủ quán).
+     - Settings › tiers: dòng 1661 gác riêng.
+     → 0 nút còn gọi hai khoá mà không gác.
+   - App.jsx có 4 route bọc CanQuyen:
+     - `/refunds`: mọi đường `approve_refund` (`refunds.js:89, 152, 202`).
+     - `/invoice-settings`: đều `manage_settings` hoặc chỉ chủ quán.
+     - `/hom-nay` gác `view_reports` dù cùng màn Reports. Khớp nút menu (`menu.js:11, :20`), không có lối nào khác dẫn tới. Chấp nhận được.
+     - `/reports`: đã vá.
+
+3. K5 — các luồng hợp lệ qua điều kiện mới đều không bị chặn:
+   - Chủ quán (`hasPermission` luôn đúng, `AuthContext.jsx:64`).
+   - Có `view_reports` → `/reports`, `/hom-nay`.
+   - Có `sua_khach` → link `Settings.jsx:821-822`.
+   - Có `refund_package` → gõ địa chỉ.
+   - Có `sua_mon_gia` mà không `manage_settings` → V8a; có cả hai → V8b.
+   - Không thấy luồng nào bị chặn oan.
+
+4. K1: xem lỗi 1–3.
+
+5. Đường tiền: vòng 1 không đổi máy chủ ngoài chú thích. Không trường tiền nào tin số màn hình gửi. 069 chỉ dùng INSERT OR IGNORE.
+
+6. P1: `client/src` không đổi sau commit build 6ab9720b (`git diff --stat 6ab9720b 7c3058c0` chỉ có `viec/`). `--day-du` thoát 0.
+
+7. Nghiệm thu: xem dòng NGHIỆM THU bên dưới.
+
+8. Đơn giản: không thấy phần thừa trong vòng 1. `CanQuyen` nhận danh sách và `duocNhom ? … : true` đều đã gọn.
+
+NGHI NGỜ:
+- `thu_QUYENRA1.js:509` V8b: tên ca nói "ô tick mở", nhưng máy chỉ kiểm `!caHai.khoa`. Nếu nút biến mất thì `khoa = false`, ca vẫn xanh. Nên kiểm thêm `tick && !tick.props.disabled`. Nhẹ, vì V8a cùng đường dựng đã cho thấy nút có mặt.
+- T3e / T3e2 so nguyên văn: một lần sửa giữ nguyên hành vi cũng sẽ làm chúng đỏ (giòn, K2). Không có ca dựng App.jsx thật cho người chỉ có `sua_khach` vào `/reports`.
+- Người chỉ có `sua_khach` hoặc `refund_package` mà không `view_reports` vào `/reports`:
+  - Các thẻ Hàng ngày / Chiết khấu / Đối soát vẫn hiện và báo 403 khi bấm (`Reports.jsx:26, 136-164`).
+  - Mô tả `sua_khach` trỏ "Cài đặt › Gói", nhưng thẻ này cố ý không có nút (`menu.js:48`).
+  - Có từ trước, nhẹ.
+- `Customers.jsx:409-417`: ô ghi chú / địa chỉ vẫn gõ được khi không có `sua_khach`. Đã ghi Phát hiện.
+
+NGHIỆM THU: 9/10 mục có bằng chứng · mục thiếu: A10 (một phần, chưa tới bước)
+- A1 ✓ — `ra_quyen.py` tự kiểm ĐỦ, 0 dòng chưa đọc tay; bảng ở `ke_hoach.md` §12.
+- A2 ✓ — T1a–T1i, G1a–G1d, V1a–V1d, V3c. Mô tả vẫn còn thiếu như lỗi 1.
+- A3 ✓ — T1d, G1f.
+- A4 ✓ — T1e, G1c.
+- A5 ✓ — G3a–G3e, T2c, T2d, đột biến VS-069-*, BV-069.
+- A6 ✓ — T3b–T3j, V6–V8, đã xử lý lệch Giá bán và `/reports`.
+- A7 ✓ — T2a, T2b, `kiem_tra_truoc_khi_giao.js:907`, đột biến VS-DS-THIEU-QUYEN, VS-DS-O-CHET.
+- A8 ✓ — mình chạy lại `a8.js`: ĐẠT, 320 đường. Không gồm nd / auth: việc này không đổi các đường đó, đã ghi CHƯA KIỂM.
+- A9 ✓ — `ke_hoach.md:271`.
+- A10 — `npm test`, build dist, `--day-du` đã có (PASS 179 · FAIL 0). Phần chưa tới bước, không tính lỗi bản vá: `/ra-soat` (đang ở bước này), `/soat-bao-mat`, `node tu_chay/cong.js chay`, thử tay của chủ quán.
+
+CHƯA SOÁT ĐƯỢC:
+- Bảng `pos_permissions` thật trên Turso: có ai chỉ có `sua_mon_gia` hoặc chỉ có `manage_settings` sau 069 không. Ngay sau nâng cấp hai ô bằng nhau, nên hôm nay chưa ai rơi vào lỗi 1.
+- Số bước 065–068 có trùng với nhánh khác đang mở không.
+- Giao diện thật trên điện thoại (nút khoá trông thế nào).
+- a8 không phủ `/api/nd/*` và `/api/pos/auth*`.
+
+BÀI HỌC:
+- NGUYÊN TẮC (K4, KHUON_LOI): "Sửa một lỗi mô tả / chú thích thì grep CẢ danh sách cùng loại (mọi `mo_ta` trong `danhSachQuyen.js`, mọi số dòng trong cùng khối chú thích), không chỉ dòng người soát chỉ ra." Lỗi 1 và 2 lần này đều là phần sót của lỗi 3 và 4 lần trước.
+- NGUYÊN TẮC (K1): "Bản vá thêm phụ thuộc quyền mới cho một nút (nút khoá theo khoá B trong màn gác bằng khoá A) thì CÙNG commit sửa mô tả của cả A và B, và thêm chữ giải thích trên nút khoá."
+- KHOÁ (đề xuất): một phép trong `thu_QUYENRA1` lấy mỗi file trong `CHO_MAN` có khoá X và đòi mô tả của X trong `danhSachQuyen.js` nhắc tới màn đó. Hoặc tối thiểu, phép tĩnh cấm `\w+\.js:\d+` trong chú thích các file nhánh đã sửa (khuôn E15).
+- BỎ: không có.

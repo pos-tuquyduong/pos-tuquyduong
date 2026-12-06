@@ -96,6 +96,14 @@ async function main() {
     && CC.some((x) => x.key === 'kho_chi_chu_quan' && x.nhom === 'Kho' && x.ten === 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán'), js(CC.map((x) => x.key)));
   k('T1h NGOAI_LE = [chi_chu_quan] (so BẰNG)', bang(NL, ['chi_chu_quan']), js(NL));
   k('T1i khoá không trùng (ô + dòng chữ)', new Set([...Q, ...CC].map((x) => x.key)).size === Q.length + CC.length);
+  // soát lần 2: mô tả viết từ grep MỌI chỗ màn dùng khoá (A2 "cho làm gì, ở màn nào") — mỗi việc dưới đây là một hasPermission('<khoá>') thật
+  const moTa = (key) => (Q.find((x) => x.key === key) || {}).mo_ta || '';
+  const tenCaiDat = (Q.find((x) => x.key === 'manage_settings') || {}).ten || '?';
+  const VIEC_CAI_DAT = ['Voucher KH mới', 'In phiếu kho', 'topping tối đa', 'Điểm thưởng', 'Hạng', 'Mẫu voucher', 'Cổng QR'];   // NhomGiaBan · CaiDatKho · ToppingToiDa · Settings ×2 · MauVoucher · QuanLy
+  k('T1j mô tả manage_settings nhắc mọi việc màn gác bằng nó (Kho › Giá bán cột Voucher KH mới, In phiếu kho, topping tối đa, nút Lưu Điểm thưởng / Hạng / Mẫu voucher, Cổng QR)',
+    VIEC_CAI_DAT.every((v) => moTa('manage_settings').includes(v)), js(VIEC_CAI_DAT.filter((v) => !moTa('manage_settings').includes(v))));
+  k('T1k mô tả sua_mon_gia nói cột "Voucher KH mới" ở Giá bán cần thêm ô "' + tenCaiDat + '" (một nút khoá theo khoá khác)',
+    /Voucher KH mới/.test(moTa('sua_mon_gia')) && moTa('sua_mon_gia').includes(tenCaiDat), moTa('sua_mon_gia'));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T2] Khoá chống quên (A7): máy chủ dùng ⊆ danh sách ∪ NGOAI_LE; mỗi ô có chỗ máy chủ kiểm');
@@ -501,12 +509,13 @@ async function thuMan(ap) {
       const tick = nutCo(cay, 'Voucher KH mới')[0];
       const luu = duyet(cay, (e) => e.type === 'button' && e.props.onClick && String(e.props.onClick.name) === 'luuTatCaThayDoi')[0];
       if (luu) await luu.props.onClick();
-      return { khoa: !!(tick && tick.props.disabled), ghi: [...globalThis.__QR.ghi].sort() };
+      return { co: !!tick, khoa: !!(tick && tick.props.disabled), title: tick ? String(tick.props.title || '') : '', ghi: [...globalThis.__QR.ghi].sort() };
     };
     const chiGia = await giaBan(['sua_mon_gia']), caHai = await giaBan(['sua_mon_gia', 'manage_settings']);
     k('V8a Giá bán — có sua_mon_gia, KHÔNG manage_settings: ô "Voucher KH mới" khoá; Lưu gửi giá, KHÔNG gửi PUT /product-groups (máy chủ 403)',
-      chiGia.khoa && bang(chiGia.ghi, [GIA]), js(chiGia));
-    k('V8b K5 có cả hai khoá: ô tick mở, Lưu gửi CẢ giá lẫn nhóm khách mới', !caHai.khoa && bang(caHai.ghi, [NHOM, GIA].sort()), js(caHai));
+      chiGia.co && chiGia.khoa && bang(chiGia.ghi, [GIA]), js(chiGia));
+    k('V8c ô "Voucher KH mới" khoá thì nói vì sao: chữ nổi có "Cài đặt quán" (soát lần 2 — nút bấm không ăn mà không lời)', chiGia.khoa && /Cài đặt quán/.test(chiGia.title), chiGia.title);
+    k('V8b K5 có cả hai khoá: ô tick CÓ và mở, Lưu gửi CẢ giá lẫn nhóm khách mới', caHai.co && !caHai.khoa && bang(caHai.ghi, [NHOM, GIA].sort()), js(caHai));
   }
 }
 
