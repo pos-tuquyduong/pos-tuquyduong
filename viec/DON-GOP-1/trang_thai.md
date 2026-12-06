@@ -44,3 +44,23 @@
 - Phát hiện `Orders.jsx` lọc theo sản phẩm hỏng từ trước: KHÔNG sửa trong việc này (ghi Phát hiện là đủ).
 → `/lam-viec DON-GOP-1 tiep` (Sonnet).
 
+## Bước 1 lần 2 — mở lại phiên (06.12.2026)
+- Kho nông → `git fetch -q --unshallow origin viec/DON-GOP-1` (chỉ tải lịch sử), rồi `git pull --ff-only`: `ef7d667b` → `d3a19d1d`. Log lúc mở lại: `d3a19d1d chat ban 47 tra loi Q1-Q3` · `5cb5d5ed PHIEU Pham vi` · `ef7d667b`.
+- Người gác chặn chạy trực tiếp `node cong_cu/thu_*.js` khi file bài thử còn sửa dở mà có cụm bí mật (`JWT_SECRET`) — commit bài thử trước rồi mới chạy (đã làm theo hướng dẫn của skill).
+- Stop hook môi trường không đòi `git config` / amend / rebase lần này.
+
+## Bảng "chỗ vá → đột biến" (viec/DON-GOP-1/dot_bien.py — 41 đột biến, chạy cả bộ: BẮT 41 · SỐNG 0 · HỎNG 0 · LẠC 0; đối chứng bản chưa đột biến XANH 67 đạt · 0 hỏng)
+Chạy: `python3 viec/DON-GOP-1/dot_bien.py` (từng tên: `… <tên>`; ca bắt = dòng `✗` ghi sau tên).
+| Chỗ vá | VS- (vá sai cách) | BV- (bỏ vá) |
+|---|---|---|
+| `donGop.js` bước App / giao | VS-buoc-app-doi-thu-tu (A1) · VS-buoc-giao-bo-tim-tai-xe (A2) · VS-nhan-giao-theo-tien-trinh (A11) · VS-cho-giao-loi-het-cho (A7) | BV-buoc-giao-tu-the (A3) |
+| `donGop.js` lọc · tổng · nút | VS-loc-app-bo-giao · VS-loc-quay-gom-app (A8) · VS-tong-cong-don-huy · VS-tong-cong-don-nap (A14) · VS-chu-nut-tam-dung-bo (A12) · VS-hanh-dong-co-nut-thu (A13) | BV-loc-bo-chi-cho (A10) · BV-tong-tu-truoc (A14) · BV-chu-nut-nhan-in (A12) |
+| `DanhSachDon.jsx` | VS-ui-dong-co-nut-thu (D4 — luật 3) · VS-ui-tong-cong-don-huy (D5) · VS-ui-chu-nut-nhan-cung (D3) | BV-ui-ghi-chu-tam-dung (D3) · BV-ui-bo-do-hang-cho (D2) · BV-ui-nut-nhan (D2) |
+| `PhanBuoc.jsx` | VS-ui-goi-tai-xe-sai-so · VS-ui-gio-buoc-lech (D10) | BV-ui-theo-doi-giao (D10) |
+| `Orders.jsx` nối việc | VS-orders-xong-goi-nham-buoc (D16) | BV-orders-xin-don-cho-cu (D16) |
+| `server/routes/orders.js` | VS-orders-cho-cu-luon-bat (C11) | BV-orders-bo-gan-thong-tin (C1) · BV-orders-bo-cho-cu (C12) |
+| `server/utils/donQuay.js` | VS-gan-cot-nap-luon-0 (C10) · VS-gan-tai-xe-som (C8) · VS-gan-lo-cot-the-giao (C9) · VS-cho-cu-lay-ca-xong (C14) · VS-cho-cu-giao-theo-tien-trinh (C15) · VS-cho-cu-the-da-dong-van-cho (C14) | BV-gan-bo-nguon-app (C2) · BV-gan-n-cong-1-truy-van (C20 — N+1) |
+| `menu.js` · `App.jsx` | VS-menu-ten-don-hang (B1) · VS-menu-them-con-don-app (B2) · VS-app-chuyen-huong-mat-loc (B4) | BV-so-do-van-o-don-app (B3) · BV-app-bo-chuyen-huong (B4) |
+Luồng hợp lệ phải KHÔNG bị chặn (K5) và ca giữ chúng: đơn quầy thường vẫn hiện (C1, K5a) · đơn đã xong / huỷ / thẻ đã đóng KHÔNG kéo sang hôm sau (C14, C15) · Nhận qua ĐÚNG route cũ, bấm trùng vẫn 409 (C21–C23) · khách A không lẫn B (C24, C25) · không đăng nhập vẫn 401 (C26) · gửi / không gửi `cho_cu` (C11, C17–C19).
+Hai đột biến đầu tiên chạy từng bị LẠC / SỐNG vì ca vá lỏng (C11 đo trước khi hôm qua có đơn chưa xong — vô hiệu; C9 chỉ chặn danh sách đen cột) → đã siết bài (C11 đo SAU khi có đơn cũ; C9 so BẰNG danh sách trắng), chạy lại BẮT.
+
