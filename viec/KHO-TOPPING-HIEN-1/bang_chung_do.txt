@@ -13,10 +13,11 @@ Lệnh: python3 viec/KHO-TOPPING-HIEN-1/dot_bien.py --cay-goc 4048317     (cách
    ✗ T3b mô tả nút KHÔNG còn "bán riêng" / "món được thêm" / "ghi chú nhanh"
    ✗ T3g / T3h / T3i / T3j nút gập VẪN còn khi món đã có topping / ghi chú nhanh / bán riêng / món được thêm (gốc mở sẵn cả khối)
    ✗ T3k bấm "Thêm chi tiết" → khối Topping đúng MỘT
+   ✗ T3l vị trí: khối Topping SAU Cách pha, TRƯỚC thanh Lưu (thêm ở vòng sửa 1 — gốc không vẽ khối Topping khi gập)
    ✗ A3: bài chạy hết mục (không có công tắc để bật bán riêng)
    ✗ T5b / T5c / T5h bỏ tick "Đang bán" → dòng "Lưu thì món ẩn khỏi quầy và App" (gốc không có dòng này)
    ✗ A5: bài chạy hết mục (không có công tắc / ô topping để thao tác)
-   TỔNG: 11 đạt · 19 hỏng
+   TỔNG: 11 đạt · 20 hỏng   (đo lại sau vòng sửa 1: 31 ca chạy được trên gốc; trên code đã vá 44 ca)
    (11 ca xanh trên gốc là ca bảo vệ luồng hợp lệ K5: T3a mô tả nút còn 4 thứ, T3c–T3f món làm sẵn / cho bán khi thiếu / đơn vị lạ vẫn mở sẵn đúng như cũ,
     T5a/T5d–T5g không nhắc oan, T2c. Các nhóm A1b, A3, A5 sập giữa chừng trên gốc vì màn gốc không có ô để thao tác — đỏ ở dòng "bài chạy hết mục".)
 
@@ -27,4 +28,4 @@ Lệnh: python3 viec/KHO-TOPPING-HIEN-1/dot_bien.py --cay-goc 4048317     (cách
 
 == SỐ CA trên code ĐÃ VÁ (lệnh: python3 viec/KHO-TOPPING-HIEN-1/dot_bien.py --so-ca 4048317) ==
 SỐ CA cong_cu/thu_KHOMON1.js: 121
-SỐ CA cong_cu/thu_KHOTOPPINGHIEN1.js: 43
+SỐ CA cong_cu/thu_KHOTOPPINGHIEN1.js: 44
