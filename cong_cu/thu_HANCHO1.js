@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HAN-CHO-1 — không lời gọi nào chờ mãi: máy chủ → kho (database.js) và quầy → máy chủ (utils/api.js), màn không quay mãi.
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S9, S9b, S9c, R1, R2, Q1–Q4, KQ7, T1, M1–M5, M4b, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S3r, S8b, S9, S9b, S9c, R1, R2, Q1–Q4, QG0–QG2, KQ7, T1, M1–M5, M4b, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
  *
  *  Khuôn thu_DOISOATNHANH.js + thu_GIAO3.js: database.js + libsql THẬT trên kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc để mỗi
  *  client (cả client thay mới) đi qua luật thử: 'treo' = không bao giờ trả lời. "Đồng hồ giả" = rút hạn: HAN_KHO ÷20 (database.js xuất ra),
@@ -52,7 +52,7 @@ const bocTx = (tx) => {
     return typeof l === 'number' ? ngu(l).then(lam) : lam();
   };
   return { execute: (c) => qua(String(c.sql || c), 'tx', () => tx.execute(c)), commit: () => qua('COMMIT', 'commit', () => tx.commit()),
-    rollback: () => (dong ? daDong() : ket ? doiDong() : tx.rollback()),
+    rollback: () => (dong ? daDong() : ket ? doiDong() : qua('ROLLBACK', 'rollback', () => tx.rollback())),
     close: () => { dong = true; tx.close(); cho.splice(0).forEach((loi) => loi(new Error('giao dịch đã đóng'))); }, get closed() { return dong || tx.closed; } };
 };
 require.cache[duongLib].exports = { ...lib, createClient: (c) => {
@@ -151,6 +151,12 @@ async function main() {
   const s5 = await doi(viecGd('thu_hc1_s5'), 6000);
   const s5n = await coDong('thu_hc1_s5%');
   k('S5 hai người cùng bấm: giao dịch ngay sau giao dịch bị đóng vẫn ghi được (khoá ghi đã nhả)', !s5.loi && !s5.treo && s5n === 2, `${mo(s5)} · ${s5n} dòng`);
+  datLai((sql, kieu) => (kieu === 'rollback' ? 'treo' : undefined));   // câu lỗi THƯỜNG (bảng không có) rồi ROLLBACK không trả lời
+  const s3r = await doi(viecGd('thu_hc1_s3r', (tx) => tx.run('INSERT INTO bang_khong_co_hc1 (x) VALUES (1)')));
+  datLai(() => undefined);
+  const s3rn = await doi(viecGd('thu_hc1_s3r_sau'), 3000);
+  k('S3r câu lỗi thường rồi ROLLBACK treo → route vẫn nhận lỗi gốc trong ≤ hạn ghi + 0,6 s, giao dịch sau ghi được (khoá nhả)',
+    !!s3r.loi && !s3r.treo && /bang_khong_co_hc1/.test(s3r.loi.message) && s3r.ms <= HAN.GHI_MS + 600 && !s3rn.loi && !s3rn.treo, `${mo(s3r)} · sau: ${mo(s3rn)}`);
   datLai((sql, kieu) => (kieu === 'commit' ? 'treo' : undefined));
   const s4 = await doi(viecGd('thu_hc1_s4'));
   k('S4 commit treo → KHO_MAT_KET_NOI "chưa biết đã ghi", ≤ hạn ghi + 0,6 s, commit gửi ĐÚNG 1 lần', s4.loi?.code === 'KHO_MAT_KET_NOI' && s4.loi.message === LOI_GHI
@@ -207,6 +213,8 @@ async function main() {
   await ngu(100);
   if (db.HAN_KHO) Object.assign(db.HAN_KHO, HAN);
   k('S8 yêu cầu quá hạn (> 2 s) in đúng MỘT dòng [CHAM] khi trả lời', s8.kq?.status === 503 && nhatKy.filter((l) => l.startsWith('[CHAM]')).length === 1, mo(s8) + ' · ' + J(nhatKy.filter((l) => l.startsWith('[CHAM]'))));
+  const cham8 = nhatKy.find((l) => l.startsWith('[CHAM]')) || '';
+  k('S8b dòng [CHAM] của yêu cầu trả 503 vì câu kho treo: "đang chờ 3 câu" (3 lần gửi còn treo ở kho — đếm theo lời gọi gốc, không theo hạn)', / · đang chờ 3 câu$/.test(cham8), J(cham8));
   datLai(() => undefined);
   sv.close();
 
@@ -249,6 +257,21 @@ async function main() {
   soYc = {};
   const q1b = await doi(A.api.post('/treo', { a: 1 }), 2500);
   k('Q1b api.post máy chủ treo → QUA_HAN, gửi 1 lần', q1b.loi?.code === 'QUA_HAN' && yc('/treo') === 1, `${mo(q1b)} · ${yc('/treo')}`);
+  // Chủ quán chọn A (06.12): lời GHI quá hạn nói "chưa biết đã ghi", KHÔNG "thử lại"; lời đọc giữ "thử lại" (K5)
+  k('QG0 api.get quá hạn → lời "… thử lại sau" (đọc: bấm lại an toàn)', q1.loi?.message === 'Máy chủ trả lời quá lâu — thử lại sau', J(q1.loi?.message));
+  {
+    const fetchCu = globalThis.fetch;
+    globalThis.fetch = (u, o) => fetchCu('/api/pos/treo', o);
+    soYc = {};
+    const qg1 = await doi(A.walletsApi.topup({ phone: '0901000001', amount: 100000, payment_method: 'cash' }), 2500);
+    await ngu(300);
+    const n1 = yc('/treo');   // đủ lâu sau quá hạn: một lần gửi lại (nếu có) đã kịp tới
+    const qg2 = typeof A.fetchCoHan === 'function' ? await doi(A.fetchCoHan('/api/pos/damages', { method: 'POST', body: '{}' }), 2500) : { treo: true, ms: 0 };
+    globalThis.fetch = fetchCu;
+    const ghi = (r) => r.loi?.code === 'QUA_HAN' && /chưa biết đã ghi/.test(r.loi.message) && !/thử lại/.test(r.loi.message);
+    k('QG1 nạp ví (walletsApi.topup, không mã chống trùng) quá hạn → QUA_HAN lời "chưa biết đã ghi", không "thử lại", gửi ĐÚNG 1 lần', ghi(qg1) && n1 === 1, `${mo(qg1)} · ${n1} yêu cầu`);
+    k('QG2 fetchCoHan POST (ghi hàng hỏng Orders.jsx) quá hạn → lời "chưa biết đã ghi"', ghi(qg2), mo(qg2));
+  }
   const q2 = await doi(A.api.upload('/treo', new FormData()), 2500);
   k('Q2 upload máy chủ treo → QUA_HAN trong ≤ hạn tải lên (rút) + 0,5 s', q2.loi?.code === 'QUA_HAN' && q2.ms <= 1100, mo(q2));
   const q2b = await doi(A.api.download('/treo', 'x.csv'), 5000);
