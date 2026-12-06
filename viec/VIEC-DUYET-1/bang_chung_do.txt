@@ -1,0 +1,77 @@
+# VIEC-DUYET-1 — bằng chứng đỏ
+# Lệnh: node cong_cu/thu_VIECDUYET1.js — trên code CHƯA vá (HEAD bc5e3b01: chỉ thêm bài thử; server/ + client/src/ = fa5e5356 = main 03362bc)
+# Kết quả: 7 đạt · 42 hỏng · tổng 49 ca, mã thoát 1. Các dòng ✗ (cắt 170 ký tự):
+  ✗ A3 nhân viên xin in lại thẻ đã in → 200, trạng thái "cho", 4 ký tự cuối  — HTTP 404
+  ✗ A3 bấm xin lần 2 (người khác) → cùng yêu cầu, MỘT dòng chờ  — HTTP 404
+  ✗ A3 hai người xin CÙNG LÚC một thẻ → một dòng chờ  — HTTP 404 / HTTP 404
+  ✗ A3 lý do lạ / "Khác" không ghi / ghi quá 100 ký tự → 400, không dòng nào  — HTTP 404 / HTTP 404 / HTTP 404
+  ✗ A3 thẻ đã nhập / đã huỷ → 409 GIFT_KHONG_IN_DUOC; thẻ không có → 404  — HTTP 404 / HTTP 404 / HTTP 404
+  ✗ A3 thẻ mình bán chưa in lần nào → 409 TU_IN_DUOC (tự bấm In phiếu như cũ)  — HTTP 404
+  ✗ A8 xin không đăng nhập → 401  — HTTP 404
+  ✗ A3 từ chối không lý do → 400, yêu cầu vẫn chờ  — HTTP 404
+  ✗ A2 nhân viên mở hộp → 403  — HTTP 404
+  ✗ A2 hộp của quản lý: thẻ gift có loại · ai xin · lúc · lý do · chờ bao lâu · 4 ký tự cuối  — {}
+  ✗ A2 hộp có phiếu kho chờ duyệt (đọc từ kho_phieu, không chép)
+  ✗ A4 nhân viên duyệt → 403  — HTTP 404
+  ✗ A4 quản lý gõ sai mật khẩu → 400 MAT_KHAU_SAI, yêu cầu vẫn chờ  — HTTP 404
+  ✗ A4 Cài đặt việc: quản lý sửa → 403; chủ quán sai PIN → 400  — HTTP 404 / HTTP 404
+  ✗ A4 chủ quán + PIN đổi "Chỉ chủ quán" → 200, đọc lại đúng  — HTTP 404 · {}
+  ✗ A7 loại "Chỉ chủ quán": số chờ của quản lý không có yêu cầu đó, của chủ quán có  — {} / {}
+  ✗ A4 quản lý duyệt loại "Chỉ chủ quán" → 403 CAN_CHU_QUAN (gọi thẳng route)  — HTTP 404
+  ✗ A7 trả "Quản lý hoặc chủ quán": số chờ của quản lý có yêu cầu  — {}
+  ✗ A4 quản lý duyệt (mật khẩu đúng) → 200; lần in +1; ĐÚNG một lệnh in gift, lần = lần in  — HTTP 404 · []
+  ✗ A4 bấm duyệt lần nữa → 409 DA_XU_LY, lời có tên người đã duyệt  — HTTP 404
+  ✗ A4 người xin tự duyệt yêu cầu của mình → 403 TU_DUYET  — HTTP 404
+  ✗ A4 hai lượt duyệt CÙNG LÚC → một 200 + một 409; lần in +1 đúng một lần; MỘT lệnh in  — HTTP 404 / HTTP 404
+  ✗ A4: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_yeu_cau
+  ✗ A3 trạm chưa in: thẻ báo "Đã duyệt · chờ máy in" ở hồ sơ khách và ở đơn  — undefined / undefined
+  ✗ A3 trạm nhận lệnh gift (máy bill), du_lieu có mã ĐẦY ĐỦ + lần in ≥ 2  — null
+  ✗ A3in: bài chạy hết mục  — Cannot read properties of null (reading 'du_lieu')
+  ✗ A3 mặc định hết hạn = xin_luc + 30 phút  — null
+  ✗ A3 mốc: còn 1 giây (29:59) → còn hạn; đúng mốc (30:00) / quá 1 giây (30:01) → hết
+  ✗ A3han: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_yeu_cau
+  ✗ A5 sổ in: dòng duyệt có ••••4 · lần n · lý do · người xin · người duyệt; dòng từ chối / hết hạn không có lần in  — []
+  ✗ A5: bài chạy hết mục  — Cannot read properties of undefined (reading 'slice')
+  ✗ A7 nhân viên: 200, không có id yêu cầu cần duyệt  — {}
+  ✗ A7 im lặng ngoài giờ: chỉ khi bật ô VÀ quán đang đóng
+  ✗ A7 tóm tắt có tiếng theo loại + cờ im  — {}
+  ✗ A1 máy tính: "Việc" (/viec) đứng ngay trước "Khách hàng"  — Bán hàng · Hôm nay · Đơn hàng · Đơn App · Khách hàng · Kho · Quản lý
+  ✗ A1 nhân viên (không quyền gì) vẫn có mục Việc; điện thoại: ngăn Thêm có "Việc & duyệt"
+  ✗ A1 số vàng: soDo("/viec") = số việc; 0 → 0; Đơn App giữ như cũ
+  ✗ A1 Kho link cũ "?muc=viec" → /viec (Kho vẫn mở được)
+  ✗ A8 mọi route /viec không đăng nhập → 401  — 404,404,404,404,404,404,404
+  ✗ A8 bảng yêu cầu + danh sách Trạm in không chứa mã đầy đủ
+  ✗ A8 quản lý sai mật khẩu liên tục → bị khoá 429 QUA_NHIEU_LAN (bộ đếm có sẵn)  — HTTP 404
+  ✗ A8 chủ quán sai PIN liên tục → 423 PIN_CHU_QUAN_KHOA (bộ đếm có sẵn); yêu cầu vẫn chờ  — HTTP 404
+VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
+# Chạy lại 06.12 với bài ở HEAD (bản cuối: A3 đọc du_lieu.gift.lan_in, VeTrang không đọc lenh.lan) trên cây gốc fa5e5356 (git archive vào nháp):
+#   node cong_cu/thu_VIECDUYET1.js --may-chu <nháp>/server --src <nháp>/client/src → cùng 42 dòng ✗ như trên, "7 đạt · 42 hỏng · tổng 49 ca"
+#   (tổng 49 < 69 vì 3 mục sập giữa chừng trên gốc — không có bảng pos_yeu_cau). Trên code đã vá: 69 đạt · 0 hỏng.
+
+# ── Bài thử CŨ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6.7 / §6.8 — bài sửa thường: đỏ trên gốc, xanh trên code mới) ──
+# A1: thêm mục "Việc" (máy tính, trước Khách hàng) + "Việc & duyệt" (ngăn Thêm); "Việc hôm nay" dời khỏi Kho; A4: thêm 3 việc âm thanh; index.js thêm 1 dòng gắn /api/pos/viec.
+# Chạy bản MỚI của từng bài trên cây gốc fa5e5356 (nháp; bài đọc client từ kho thật thì chép bài vào nháp rồi chạy ở đó):
+#   thu_BH2.js --goc <nháp>            → 97 đạt · 2 hỏng: ✗ F1 máy tính … Việc … | ✗ F3 nhân viên không có view_reports …
+#   thu_GIAODIEN1.js --goc <nháp>      → 67 đạt · 1 hỏng: ✗ B1 máy tính (đủ quyền): … Đơn App · Việc · Khách hàng …
+#   thu_GIAODIEN5.js --goc <nháp>      → 78 đạt · 3 hỏng: ✗ D1d thanh bên 8 mục | ✗ D4a menu Thêm có "Việc & duyệt" | ✗ D4c /viec
+#   thu_AMTHANH1.js --may-chu <nháp>/server → 151 đạt · 1 hỏng: ✗ E2 có đúng 6 việc (… duyet_gift, duyet_kho, viec_moi …)
+#   thu_NDAPI1.js --goc <nháp>         → 89 đạt · 1 hỏng: ✗ A2 index.js … thêm 27 (bài đòi 28)
+#   thu_KHO2a.js (chép vào nháp, chạy ở nháp) → 85 đạt · 1 hỏng: ✗ K2 màn Kho … tab đầu Pha chế
+#   thu_KHOGON1.js --may-chu <nháp>/server → 143 đạt · 2 hỏng: ✗ E2a Kho: tab đầu Pha chế … | ✗ B5f … số chưa xem hỏi ở mục Việc
+#   thu_KHOGON2.js --may-chu <nháp>/server → 94 đạt · 1 hỏng: ✗ D3d … lamMoi 3 chỗ
+#   thu_KHOMON1.js --may-chu <nháp>/server → 119 đạt · 2 hỏng · 121 ca: ✗ D1a hàng chính 6 tab | ✗ D1c huy hiệu Việc ở mục Việc
+#   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
+#   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
+
+SỐ CA cong_cu/thu_VIECDUYET1.js: 69
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
