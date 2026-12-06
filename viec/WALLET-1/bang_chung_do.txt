@@ -58,3 +58,19 @@ Bài (đã thêm ca) chạy trên code CHƯA vá lỗi này (commit cbe18918): 7
   ✗ A3 trạng thái: PASS_WWDR_PEM rác → da_cai false (cùng vị từ với cổng 503)  — {"success":true,"da_cai":true,"bat":false}
 Sau vá (0a8c3916): 72 đạt · 0 hỏng. Lỗi 2 (.p12 kèm chứng chỉ trung gian) và 3 (Cache-Control) code vốn đúng — khoá bằng ca mới + đột biến
 VS-WALLET-CHON-CHUNG-CHI-DAU / BV-WALLET-CACHE (đều BẮT; trước khi thêm ca cả hai SỐNG theo người soát).
+
+=== VÒNG GHÉP MAIN ed47b492 (06.12 tối) — thu_HOPDONG_KH.js đổi ca "v27" → "v37" (số tạm sau GIOI-THIEU-1 v36) ===
+Bài sửa thường (luật 6.9): bài MỚI trên code + hợp đồng GỐC (main ed47b492, chưa có WALLET-1) → ĐỎ:
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc ed47b492 HOPDONG
+  ✗ v37: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v37" + dòng nhật ký v37; "Đã hẹn" hết WALLET-1  — null
+  156 đạt · 1 hỏng
+GỐC ed47b492 · thu_HOPDONG_KH.js: thoát 1
+Bản CŨ của bài (456d0335, trước ghép) trên code HEAD → ĐỎ (không phải `## Bài thử cũ sửa`):
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --bai-cu 456d0335 HOPDONG   →  143 đạt · 12 hỏng, thoát 1; ca của việc này:
+  ✗ v27: khối máy đọc ghi GET /the-vi (…) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v27" + dòng nhật ký v27; "Đã hẹn" hết WALLET-1  — {"pt":"GET","duong":"/the-vi",…}
+  (11 dòng ✗ còn lại là cửa main mới thêm — qua_chao_mung, /qua, gift-card, danh-gia — bản cũ của bài chưa dựng dữ liệu cho chúng)
+thu_WALLET1.js không đổi trong vòng ghép (trùng từng dòng với 456d0335); chạy lại trên HEAD: 72 đạt · 0 hỏng.
+
+=== Số ca trên code ĐÃ VÁ, HEAD sau vòng ghép (dòng SAU CÙNG của mỗi bài là dòng cổng A16 đọc) ===
+SỐ CA cong_cu/thu_WALLET1.js: 72
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 160

@@ -1,6 +1,6 @@
 # Báo App iPhone — WALLET-1: cửa `GET /api/kh/the-vi` (thẻ hội viên trong Ví Apple)
 
-Từ: chat POS (máy làm WALLET-1) · Ngày: 01.12.2026 · Hợp đồng: `HOP_DONG_API_KH.md` **v27 tạm** (chat POS đánh lại số lúc gộp; nhánh `viec/WALLET-1`, chưa gộp trước tối CN 06.12).
+Từ: chat POS (máy làm WALLET-1) · Ngày: 01.12.2026 (số hợp đồng cập nhật 06.12 khi ghép main) · Hợp đồng: `HOP_DONG_API_KH.md` **v37 tạm** (viết v27 ngày 01.12 — số v27 nay là của NGHI-LE-1; chat POS đánh lại số lúc gộp theo lô XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1; nhánh `viec/WALLET-1`).
 Chủ quán chép file này cho chat App iPhone (trao đổi hai chat chỉ bằng file).
 
 ## Việc này là gì
@@ -26,4 +26,4 @@ Khách chưa có mã QR thì cửa này tự sinh bằng đúng hàm của `/toi
 
 ## Còn thiếu (chủ quán làm, không phải App)
 Chứng chỉ Apple Pass Type ID chưa có → cho tới khi chủ quán cài 5 biến ở Render (`PASS_CHUNG_CHI_P12`, `PASS_MAT_KHAU`, `PASS_TYPE_ID`, `PASS_TEAM_ID`, `PASS_WWDR_PEM`) rồi bật công tắc ở
-Quản lý › Cài đặt › "📱 App khách hàng", cửa trả 404 / 503 → App cứ ẨN nút. **Chưa thử được thẻ thật trong Ví iPhone** (chưa có chứng chỉ) — chỉ thử được cấu trúc, băm và chữ ký bằng chứng chỉ giả.
+Quản lý › Cài đặt › "App khách hàng", cửa trả 404 / 503 → App cứ ẨN nút. **Chưa thử được thẻ thật trong Ví iPhone** (chưa có chứng chỉ) — chỉ thử được cấu trúc, băm và chữ ký bằng chứng chỉ giả.

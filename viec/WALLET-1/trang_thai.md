@@ -1,5 +1,13 @@
 # WALLET-1 — trạng thái
 
+## Đối chiếu bản chụp (bước 1) — phiên làm tiếp 06.12 tối (sau khi chat ghép main)
+- Hook mở phiên kéo `456d0335 → 23678dc0`; nhánh `viec/WALLET-1`; `HEAD` = `FETCH_HEAD` = `23678dc0`; kho đủ lịch sử (không nông).
+- `git log --oneline -3`:
+  - `23678dc0 Ghep main ed47b492 vao viec/WALLET-1 — con xung dot, may go (chat ban 47)`
+  - `456d0335 WALLET-1: trang_thai — npm test xanh sau unshallow (3 bai do oan do kho nong)`
+  - `920ba64a WALLET-1: trang_thai — cau hoi 4: nguoi gac chan fetch/merge main (GIT-KEO, GIT-LENH), de xuat chat ghep chu roi may lam tiep — may dung`
+- Commit `PHIEU: WALLET-1` có (`63e0f7e`, `a5d2aa2`).
+
 ## Đối chiếu bản chụp (bước 1) — phiên làm tiếp 06.12 (vòng ghép main)
 - Nhánh `viec/WALLET-1`, cây sạch; `HEAD` = `FETCH_HEAD` = `ebe591d` (bằng nhau, không kéo).
 - `git log --oneline -3`:
@@ -20,6 +28,7 @@
 
 ## Câu hỏi
 ### Câu 4 (06.12, vòng ghép main — máy DỪNG ở bước 1 của lời giao chat bàn 47)
+**ĐÃ TRẢ LỜI (chat bàn 47, 06.12): câu 4 = (a)** — chat ghép main `ed47b492` (commit `23678dc0`), máy gỡ xung đột + làm bước 2–3. Xem `## Vòng ghép main ed47b492`.
 **Việc này là gì:** chat giao máy chạy `git merge origin/main` vào nhánh `viec/WALLET-1`. Người gác của bộ khung CHẶN cả hai lệnh, đúng luật đã cài:
 - `git fetch origin main` → `[GIT-KEO] … kéo nhánh chỉ đúng hai dạng: git fetch [-q] origin viec/<MÃ> và git pull --no-rebase --ff-only [-q] origin viec/<MÃ> … (merge, rebase vẫn cấm)`;
 - `git merge` → luật `GIT-LENH` (`tu_chay/nguoi_gac.js:60`: "merge, reset, rebase… bị cấm — gộp là việc của chủ quán") + `Bash(git merge *)` nằm trong danh sách cấm (`tu_chay/cai_dat.js:28`).
@@ -157,4 +166,50 @@ Thử ghép có xung đột ở cửa /api/kh + backup + hợp đồng → máy 
 3. Hợp đồng: ghi số TẠM trong nhánh (chat đánh lại lúc gộp, thứ tự lô: XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1). Build dist, `npm test`, `--day-du`, `/ra-soat`,
    (`/soat-bao-mat` nếu phiếu có), `cong.js chay` ĐẠT, HEAD ĐÃ KIỂM, báo cáo, push, DỪNG.
 Hạn: tối CN 06 / sáng T2 07 (nộp Apple T3 08).
+
+## Vòng ghép main ed47b492 (06.12 tối) — máy làm
+### Gỡ xung đột (commit `12373b89`, dist `49e33d8e`)
+Chat ghép để lại dấu xung đột ở 6 tệp + dist. Gỡ bằng Python, giữ ĐỦ hai phía (so `git diff ed47b492 HEAD`: chỉ 25 tệp của việc này, đều trong Phạm vi; mọi dòng của main còn nguyên):
+- `server/routes/kh/index.js`, `server/routes/kh/quay.js` — hai bên cùng thêm một dòng `require` (theVi ↔ doiQua / danhGia) → giữ cả hai.
+- `kiem_tra_truoc_khi_giao.js` — `chayBaiThat('cong_cu/thu_WALLET1.js')` + 14 dòng `chayBaiThat` của main → giữ cả hai.
+- `client/src/pages/CaiDat/AppKhachHang.jsx` — import gộp (`Smartphone` + `api` của main, `theViApi` của việc này); khối "Thẻ Ví Apple" đổi theo kiểu mới của main (màu `var(--phu)`,
+  biểu tượng `Smartphone` thay 📱); công tắc "Hiện thông tin xuất hoá đơn" (HO-SO-2) giữ ở ĐẦU thẻ đúng chỗ main đặt; tiêu đề khoá sao lưu của main + đường kẻ `var(--vien)`.
+- `HOP_DONG_API_KH.md` — số TẠM **v37** (main đã dùng v27 cho NGHI-LE-1, lên v36): PHIEN_BAN 37 · DOC_TU_CODE thêm `WALLET-1 (utils/theVi.js)` · dòng bảng cửa `GET /the-vi` trước `PUT /mat-khau` ·
+  "Ghi chú v37" đứng đầu các ghi chú · khối máy đọc `phien_ban: 37` + cửa `/the-vi` + `THE_VI_CHUA_CAI` cuối `ma_loi` (sau `GIFT_*` của main) · nhật ký `- v37 · 06.12.2026 · WALLET-1 (viết v27…; số v37 TẠM…)`
+  cuối nhật ký · "Mã lỗi" và "Đã hẹn" đổi v27 → v37. Ba chỗ v27 của NGHI-LE-1 giữ nguyên. Chat đánh lại số lúc gộp theo lô XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1.
+- `cong_cu/thu_HOPDONG_KH.js` — ca "v27" → "v37" (neo `### Ghi chú v37 — thẻ hội viên` + `^- v37 · …WALLET-1`, không xanh oan nhờ số v37 của việc khác).
+- `client/dist` — build lại: 1.132.172 B (main 1.130.554 B, +1,6 kB = khối thẻ Ví; 01.12 là +1,5 kB) — không phình (P2).
+
+### Rà K4 trên main mới (bước 2 của lời giao)
+- `git grep sinhQrKhongTrung|qr_code -- server`: sinh mã ở `helpers.js:65` (hàm), `khachMoi.js:27` (khách mới — đăng ký App kể cả có `ma_gioi_thieu` GIOI-THIEU-1 đi đường này, mã có tiền tố sẵn), `kh/index.js:243–254`
+  (`layQrKhach`, `/toi` dòng 258 và `/the-vi` dòng 274 cùng gọi); đọc ở `customers.js:307`. Không chỗ nào cần sửa.
+- HO-SO-2 (email, giới tính, hoá đơn vào `hoSo`): thẻ chỉ nhận `{ id, ten, qr }` (`index.js:274`) → không lọt. Ca "storeCard CHỈ một trường" của `thu_WALLET1.js` khoá điều này.
+- MATKHAU-1 (`pv` trong token): `/the-vi` (dòng 280) đứng sau `router.use(xacThucKhach)` (dòng 229), hàm này kiểm `pv` (`middleware/khachAuth.js:43`).
+- XOA-TK-1 chưa có trên main → xem Phát hiện (thẻ Ví tĩnh không thu hồi được).
+
+### Bằng chứng (HEAD `49e33d8e`)
+- `npm test -- --day-du`: PASS 183 · FAIL 0 · CẢNH BÁO 1.
+- `thu_WALLET1.js` 72 đạt · 0 hỏng; `thu_HOPDONG_KH.js` 160 đạt · 0 hỏng; trên main `ed47b492` (code + hợp đồng gốc): 156 đạt · 1 hỏng (ca v37) — `bang_chung_do.txt`.
+- `python3 viec/WALLET-1/dot_bien.py` trên mã đã ghép: TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0.
+
+### Soát độc lập (`/ra-soat`) vòng ghép — lần 1 (báo cáo, tóm nguyên nội dung)
+KHÔNG ĐẠT — mã và phần gỡ xung đột đúng; lỗi nằm ở hồ sơ giao nộp. Mọi lỗi NHẸ (không tiền / điểm / ví / lộ thông tin / ngoài Phạm vi).
+Lỗi: (1) `bang_chung_do.txt:46` còn `SỐ CA cong_cu/thu_HOPDONG_KH.js: 128` (head 160) + câu ca đỏ cũ "v27"; chưa ghi bằng chứng đỏ bản bài mới — cổng A16 sẽ đỏ (K1/K7). (2) `BAO_APPKH.md:3` còn "v27 tạm"
++ "📱 App khách hàng" (main đã bỏ emoji ở tên thẻ) (K4). (3) `trang_thai.md` chưa ghi vòng ghép (gỡ 6 tệp, K4, v27 → v37, SỐ CA).
+Nghi ngờ: công tắc `the_vi_bat` quản lý cũng đổi được (`settings.js` ngoài Phạm vi), trong khi main khoá chủ quán mọi công tắc App khách mới (`settings.js:162–185`); `GET /api/pos/kh/the-vi/trang-thai` chỉ `authenticate`
+· XOA-TK-1: thẻ tĩnh không thu hồi được — đề nghị XOA-TK-1 đặt `qr_code` NULL khi ẩn danh + ca "quét QR cũ sau khi xoá → 404" · bộ thử không đối chiếu ảnh thẻ với logo · `node-forge` không khai trong package.json (đã nêu hai vòng trước).
+K3 / K4 / K5 / tiền / P1: không lỗi (ca v37 neo chặt; layQrKhach là chỗ duy nhất; 6 luồng K5 xanh; không trường tiền; dist build sau src). Gỡ xung đột: 25 tệp phần riêng trước / sau ghép trùng danh sách,
+server / kiem_tra / api.js / package.json / thu_WALLET1.js trùng từng dòng; hợp đồng PHIEN_BAN = `phien_ban` = nhật ký cuối = 37, JSON hợp lệ, v27 của NGHI-LE-1 nguyên.
+Đơn giản: hai công tắc cùng thẻ làm hai kiểu (ô tick hoá đơn ↔ nút Bật / Tắt thẻ Ví) — không bắt buộc. Nghiệm thu 7/7 (A5/A6 bằng chứng cũ — lỗi 1).
+Bài học: KHOÁ thư báo App khớp số nhật ký · NGUYÊN TẮC chạy lại mọi bài + chép SỐ CA trước khi gọi soát · NGUYÊN TẮC K4 khi ghép: đối chiếu khuôn MỚI của main với phần của việc.
+**Xử lý (vòng sửa 1 của vòng ghép):** (1) `bang_chung_do.txt` thêm mục vòng ghép (ca đỏ v37 trên main, luật 6.9, SỐ CA 160 / 72); (2) `BAO_APPKH.md` v37 tạm + bỏ 📱; (3) mục này.
+Nghi ngờ công tắc chủ quán + XOA-TK-1 → `## Phát hiện (vòng ghép)` bên dưới (ngoài Phạm vi, không vá).
+
+## Phát hiện (vòng ghép)
+- **Công tắc thẻ Ví chưa "chỉ chủ quán"** — main (sau 01.12) khoá ở máy chủ từng công tắc App khách mới: `hoa_don_hien` (`settings.js:162`), `danh_gia_*` (:167), `qua_chao_mung_*` (:173), `gioi_thieu_*` (:185);
+  `the_vi_bat` thì quản lý (manager) vẫn đổi được qua `PUT /api/pos/settings` (thẻ Cài đặt chỉ chủ quán THẤY — `client/src/pages/CaiDat/theCaiDat.js:8` — nhưng máy chủ không chặn). Rủi ro thấp (bật lên thẻ chỉ có
+  tên + QR, vẫn cần chứng chỉ). **Đề xuất cho chủ quán / chat** (một dòng xác nhận): "chỉ chủ quán bật thẻ Ví" → mở Phạm vi `server/routes/settings.js`, thêm `the_vi_bat` vào khối chỉ chủ quán
+  (403 `CHI_CHU_QUAN`, cùng khuôn :162) + ca thử manager → 403 / owner → 200 + đột biến; cửa đọc `quay.js` `the-vi/trang-thai` giữ `authenticate` (chỉ hai cờ). Máy không tự mở Phạm vi.
+- **XOA-TK-1 ↔ thẻ Ví tĩnh** — thẻ không `webServiceURL` nên quán không thu hồi được thẻ đã nằm trong Ví (`server/utils/theVi.js`). Hợp đồng hẹn XOA-TK-1 "ẩn danh hoá, KHÔNG xoá sổ". Nếu ẩn danh mà giữ
+  `qr_code`, quầy quét thẻ cũ (`customers.js:307`) vẫn ra hồ sơ đã ẩn danh. Đề xuất (cho XOA-TK-1, gộp TRƯỚC WALLET-1 theo lô): đặt `qr_code` = NULL khi ẩn danh + ca "quét QR cũ sau xoá → không thấy khách".
 
