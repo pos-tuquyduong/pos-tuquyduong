@@ -336,4 +336,6 @@ Q5 — Máy KHÔNG ghép được main: người gác chặn ngay bước đầu
      đang đóng băng → cần chủ quán duyệt).
 - Hạn trưa T2 07.12 (App KH chờ tên trường): tên trường THONG-BAO-1 KHÔNG đổi khi ghép — đã chốt ở hợp đồng v27 tạm của nhánh và
   `viec/THONG-BAO-1/BAO_APPKH.md`; App KH có thể làm KH-TB-WEB theo đó ngay, chỉ số PHIEN_BAN đổi lúc gộp.
+- Stop hook báo `npm test` đỏ 3 bài (thu_BH2 G1 `bad revision 'cbbb809..HEAD'`, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — kho NÔNG như lượt 01.12 →
+  `git fetch -q --unshallow origin viec/THONG-BAO-1` (chỉ tải lịch sử) → `npm test` ở a89a91b: PASS 148 · FAIL 0 · CẢNH BÁO 1.
 
