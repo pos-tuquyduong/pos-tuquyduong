@@ -5,7 +5,7 @@
     python3 viec/LOGO-TAI-1/dot_bien.py --cay-goc <sha>       (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài)
     python3 viec/LOGO-TAI-1/dot_bien.py --so-ca <sha>         (in "SỐ CA <bài>: <N>" của mọi bài đổi, chạy trên cây hiện tại)
 
-Khuôn viec/LOGO-CHO-1/dot_bien.py: chép server/ + client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
+Khuôn viec/LOGO-CHO-1/dot_bien.py: chép server/ + client/src/ + kiem_tra_truoc_khi_giao.js ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
 khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy `node cong_cu/thu_LOGOTAI1.js --goc <bản sao>`.
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG. Không đụng cây thật, data/, Turso.
 """
@@ -74,6 +74,22 @@ DOT_BIEN = [
   ('VS-THU-LAI-DOI-CHON-LAI', [(IS, 'taiLogoLen(loiLogo.file, loiLogo.anh)', 'taiLogoLen(loiLogo.file)', 1)], r'✗ E2 "Thử lại" gửi lại ĐÚNG'),
   ('BV-FETCH-TRAN-XOA-LOGO', [(IS, 'await logoApi.xoa();', 'await fetch("/api/pos/settings/logo", { method: "DELETE" });', 1)], r'✗ E[12]'),
   ('VS-CON-CHAN-500KB-GOC', [(IS, 'if (file) taiLogoLen(file);', 'if (file && file.size > 500 * 1024) return;\n    if (file) taiLogoLen(file);', 1)], r'✗ A1 màn không còn chặn'),
+  # ── vòng sửa 1 (soát độc lập): hạn phủ cả thân, ca PNG cuối ảnh, Thử lại, ghi lệch, lỗi nội bộ, đăng ký bài ──
+  ('BV-READBODY-NGOAI-HAN', [(API, "      data = await readBody(response);\n    } catch (e) {\n      throw huy?.signal.aborted ? loiQuaHan() : e;\n    } finally {\n      clearTimeout(hen);\n    }\n", "    } catch (e) {\n      throw huy?.signal.aborted ? loiQuaHan() : e;\n    } finally {\n      clearTimeout(hen);\n    }\n    data = await readBody(response);\n", 1)], r'✗ A2 máy chủ trả ĐẦU rồi treo'),
+  ('VS-TRONG-SUOT-CHI-QUET-DAU', [(TN, 'for (let i = 3; i < rgba.length; i += 4)', 'for (let i = 3; i < Math.min(rgba.length, 8); i += 4)', 1)], r'✗ A1 điểm trong suốt chỉ ở CUỐI'),
+  ('VS-THU-LAI-NEN-LAI', [(TN, 'anh = anh || await thuNho(file);', 'anh = await thuNho(file);', 1)], r'✗ A2 "Thử lại" có ảnh đã thu nhỏ sẵn'),
+  ('VS-KIEM-LUU-CHI-SO-100', [(SV, 'Number(daLuu.n) !== base64.length', 'Number(daLuu.n) < 100', 1)], r'✗ A3 ghi LỆCH'),
+  ('VS-LOI-MULTER-LA-THANH-400', [(SV, "    next(err);\n  });", "    res.status(400).json({ success: false, error: err.message });\n  });", 1)], r'✗ K4 lỗi multer khác'),
+  ('BV-CATCH-POST-LO-LOI-NOI-BO', [(SV, "    console.error('Upload logo error:', err);\n    res.status(500).json(loiMayChuLogo(err));", "    console.error('Upload logo error:', err);\n    res.status(500).json({ success: false, error: err.message });", 1)], r'✗ A3 lỗi bất ngờ'),
+  ('VS-CATCH-MAT-KET-NOI-KHO', [(SV, "if (err && err.code === 'KHO_MAT_KET_NOI') return", 'if (false) return', 1)], r'✗ A3 mất kết nối kho'),
+  ('BV-BO-XOA-HOP-LOI-CU', [(IS, "    setLoiLogo(null);\n    try {\n      const r = await taiLogo", "    try {\n      const r = await taiLogo", 1)], r'✗ E2 taiLogoLen: gỡ hộp lỗi cũ'),
+  ('BV-THU-LAI-KHONG-TRUYEN-ANH', [(IS, 'logoApi.tai(blob), anh });', 'logoApi.tai(blob) });', 1)], r'✗ E2 "Thử lại" truyền ảnh'),
+  ('VS-HOP-LOI-ANH-NULL', [(IS, 'anh: r.blob ? { blob: r.blob, dataUrl: r.dataUrl } : null', 'anh: null', 1)], r'✗ E2 lỗi → hộp lỗi GIỮ ảnh'),
+  ('BV-BO-HIEN-ANH-SAU-TAI', [(IS, '      setLogo(r.dataUrl);\n', '', 1)], r'✗ E2 thành công → hiện ngay ảnh'),
+  ('BV-BO-BAO-XONG-LOGO', [(IS, '      baoXong("Đã tải logo lên");\n', '', 1)], r'✗ E2 thành công → hiện ngay ảnh'),
+  ('BV-BO-XOA-GIA-TRI-O-CHON-TEP', [(IS, '    e.target.value = "";\n', '', 1)], r'✗ E2 chọn lại CÙNG tệp'),
+  ('BV-CATCH-NGOAI-NUOT-LOI', [(IS, 'baoLoiTu("tải logo lên", err);', '', 1)], r'✗ E2 lỗi bất ngờ ngoài taiLogo'),
+  ('BV-HUY-DANG-KY-BAI-THU', [('kiem_tra_truoc_khi_giao.js', "chayBaiThat('cong_cu/thu_LOGOTAI1.js');", "", 1)], r'✗ K6 bài thử này được đăng ký'),
 ]
 
 
@@ -82,6 +98,7 @@ def ban_sao(thay):
   tmp = tempfile.mkdtemp(prefix='dotbien_logotai1_')
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
   shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'))
+  shutil.copy(os.path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), os.path.join(tmp, 'kiem_tra_truoc_khi_giao.js'))
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for f, goc, moi, n in thay:

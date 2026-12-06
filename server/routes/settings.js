@@ -63,6 +63,12 @@ const upload = multer({
 const LOGO_TOI_DA_BYTE = 60 * 1024;
 const LOI_LOGO_QUA_TO = { success: false, error: 'Logo quá lớn (tối đa 60 KB) — chọn ảnh đơn giản hơn.', code: 'LOGO_QUA_TO' };
 
+/** Lỗi máy chủ của logo: mất kết nối kho giữ câu tiếng Việt của kho; còn lại câu chung + code (không lộ lỗi nội bộ). */
+function loiMayChuLogo(err) {
+  if (err && err.code === 'KHO_MAT_KET_NOI') return { success: false, error: err.message, code: 'KHO_MAT_KET_NOI' };
+  return { success: false, error: 'Lỗi máy chủ khi xử lý logo — thử lại; vẫn lỗi thì báo chủ quán.', code: 'LOGO_LOI_MAY_CHU' };
+}
+
 /** Nhận tệp logo; lỗi nhận (quá 500 KB / sai loại) trả { error, code } thay vì "Internal server error" của bộ xử lý lỗi chung. */
 function nhanLogo(req, res, next) {
   upload.single('logo')(req, res, (err) => {
@@ -284,7 +290,7 @@ router.post('/logo', authenticate, nhanLogo, async (req, res) => {
 
     // Kiểm đã lưu: chỉ hỏi ĐỘ DÀI (không đọc lại cả dòng base64 qua mạng tới Turso — LOGO-TAI-1)
     const daLuu = await queryOne("SELECT length(value) AS n FROM pos_settings WHERE key = 'store_logo'");
-    if (!daLuu || daLuu.n !== base64.length) {
+    if (!daLuu || Number(daLuu.n) !== base64.length) {
       console.error('Logo save verification FAILED - độ dài trong DB không khớp sau khi ghi');
       return res.status(500).json({
         success: false,
@@ -303,7 +309,7 @@ router.post('/logo', authenticate, nhanLogo, async (req, res) => {
     });
   } catch (err) {
     console.error('Upload logo error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json(loiMayChuLogo(err));
   }
 });
 
@@ -326,7 +332,7 @@ router.delete('/logo', authenticate, async (req, res) => {
     res.json({ success: true, message: 'Đã xóa logo' });
   } catch (err) {
     console.error('Delete logo error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json(loiMayChuLogo(err));
   }
 });
 

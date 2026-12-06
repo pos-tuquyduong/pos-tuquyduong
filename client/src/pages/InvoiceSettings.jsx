@@ -715,7 +715,7 @@ export default function InvoiceSettings() {
     setDangTaiLogo(true);
     setLoiLogo(null);
     try {
-      const r = await taiLogo(file, { gui: (blob) => logoApi.tai(blob), ...(anh ? { thuNho: async () => anh } : {}) });
+      const r = await taiLogo(file, { gui: (blob) => logoApi.tai(blob), anh });
       if (!r.ok) {
         setLoiLogo({ lyDo: r.lyDo, file, anh: r.blob ? { blob: r.blob, dataUrl: r.dataUrl } : null });
         baoLoi("Chưa tải logo được", r.lyDo);

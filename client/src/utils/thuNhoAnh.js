@@ -69,10 +69,10 @@ export async function thuNhoAnh(file) {
  * Thu nhỏ rồi gửi. KHÔNG BAO GIỜ ném: trả { ok: true, dataUrl } hoặc { ok: false, lyDo } (lời thường để hiện + "Thử lại").
  * `gui(blob)` phải trả { success: true } — JSON hỏng / không success cũng là lỗi, không báo xong oan.
  */
-export async function taiLogo(file, { thuNho = thuNhoAnh, gui }) {
-  let anh;
+export async function taiLogo(file, { thuNho = thuNhoAnh, gui, anh: daCo }) {
+  let anh = daCo;   // "Thử lại": gửi lại ĐÚNG ảnh đã thu nhỏ, không đọc / nén lại
   try {
-    anh = await thuNho(file);
+    anh = anh || await thuNho(file);
   } catch (e) {
     return { ok: false, lyDo: e?.code === 'QUA_CHI_TIET' ? LOI_QUA_CHI_TIET : LOI_KHONG_DOC };
   }

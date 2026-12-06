@@ -99,6 +99,7 @@ async function main() {
     k('A1 mục tiêu MẶC ĐỊNH (không truyền đối số) = 40 KB: 40961 không đạt, bậc sau đạt', r && r.size === 1 && g.n === 2, JSON.stringify(r));
     const rgba = (...a) => Uint8ClampedArray.from(a.flat());
     k('A1 nền trong suốt: có một điểm alpha < 255 → true (ra PNG)', goi('coTrongSuot', rgba([10, 10, 10, 255], [1, 2, 3, 254], [9, 9, 9, 255])) === true && goi('coTrongSuot', rgba([0, 0, 0, 0])) === true);
+    k('A1 điểm trong suốt chỉ ở CUỐI ảnh (các điểm đầu đặc) vẫn nhận ra → PNG, không ra JPEG nền đen', goi('coTrongSuot', rgba(...Array.from({ length: 50 }, () => [5, 5, 5, 255]), [0, 0, 0, 10])) === true);
     k('A1 ảnh đặc (mọi alpha = 255) → false (ra JPEG) · ảnh rỗng → false', goi('coTrongSuot', rgba([10, 10, 10, 255], [1, 2, 3, 255])) === false && goi('coTrongSuot', rgba()) === false);
     k('A1 PNG trong suốt nén bằng cách thu cạnh (quality không có tác dụng với PNG): các bậc cạnh giảm dần, bậc đầu = 400', Array.isArray(T.BAC_CANH_PNG) && T.BAC_CANH_PNG[0] === 400 && T.BAC_CANH_PNG.length >= 2 && T.BAC_CANH_PNG.every((x, i, a) => i === 0 || x < a[i - 1]), JSON.stringify(T.BAC_CANH_PNG));
     k('A1 các bậc chất lượng JPEG giảm dần, ≥ 3 bậc, trong (0,1]', Array.isArray(T.BAC_CHAT_LUONG) && T.BAC_CHAT_LUONG.length >= 3 && T.BAC_CHAT_LUONG.every((x, i, a) => x > 0 && x <= 1 && (i === 0 || x < a[i - 1])), JSON.stringify(T.BAC_CHAT_LUONG));
@@ -119,6 +120,11 @@ async function main() {
     let nhan;
     r = await taiLogo({}, { thuNho: async () => anhGia, gui: async (b) => { nhan = b; return { success: true, message: 'ok' }; } });
     k('A2 thành công → ok:true + ảnh đã thu nhỏ để quầy hiện (không cần máy chủ trả base64); gửi ĐÚNG bản đã thu nhỏ', r.ok === true && r.dataUrl === anhGia.dataUrl && nhan === anhGia.blob, JSON.stringify(r));
+    {
+      let goiThuNho = 0, nhanLai;
+      r = await taiLogo({}, { thuNho: async () => { goiThuNho++; return { blob: { size: 9 }, dataUrl: 'x' }; }, anh: anhGia, gui: async (b) => { nhanLai = b; return { success: true }; } });
+      k('A2 "Thử lại" có ảnh đã thu nhỏ sẵn → KHÔNG đọc / nén lại (thuNho không được gọi), gửi ĐÚNG ảnh đó', r.ok === true && goiThuNho === 0 && nhanLai === anhGia.blob && r.dataUrl === anhGia.dataUrl, `${goiThuNho} · ${JSON.stringify(r)}`);
+    }
     r = await taiLogo({}, { thuNho: async () => anhGia, gui: async () => ({ error: 'HTTP 200 (phản hồi không phải JSON)', khong_json: true }) });
     k('A2 JSON hỏng (200 mà không phải JSON) → ok:false, lời không chứa "HTTP"', r.ok === false && !!r.lyDo && !/HTTP/.test(r.lyDo), JSON.stringify(r));
     r = await taiLogo({}, { thuNho: async () => anhGia, gui: async () => ({}) });
@@ -159,6 +165,7 @@ async function main() {
     const kieu = F.kieu;
     if (kieu === 'treo') return new Promise((_, tu) => { if (o.signal) o.signal.addEventListener('abort', () => tu(loiHuy())); });
     if (kieu === 'mang-dut') throw new TypeError('Failed to fetch');
+    if (kieu === 'than-treo') return { ok: true, status: 200, text: () => new Promise((_, tu) => { if (o.signal) o.signal.addEventListener('abort', () => tu(loiHuy())); }) };   // đã có đầu trả lời, thân không bao giờ về
     if (kieu === 'json-hong') return new Response('<html>oops</html>', { status: 200, headers: { 'content-type': 'text/html' } });
     if (kieu === '413') return new Response(JSON.stringify({ success: false, error: 'Logo quá lớn (tối đa 60 KB) — chọn ảnh nhỏ hơn.', code: 'LOGO_QUA_TO' }), { status: 413 });
     if (kieu === '500') return new Response(JSON.stringify({ success: false, error: 'Lỗi máy chủ' }), { status: 500 });
@@ -182,6 +189,8 @@ async function main() {
     k('A2 yêu cầu treo bị HUỶ thật (signal.aborted)', F.goi[0]?.signal?.aborted === true, String(F.goi[0]?.signal?.aborted));
     r = await ghepTai('treo', 80);
     k('A4a máy chủ giả không trả lời → taiLogo báo lỗi lời thường trong ≤ hạn (không treo)', r.ok === false && /quá lâu/.test(r.lyDo || '') && r.ms < 1000, `${JSON.stringify(r)}`);
+    r = await tai('than-treo', 80);
+    k('A2 máy chủ trả ĐẦU rồi treo giữa THÂN → vẫn QUA_HAN trong ≤ hạn (hạn phủ cả lúc đọc thân, không chỉ lúc gửi)', r.loi?.code === 'QUA_HAN' && r.ms < 1000, `${r.loi?.code} · ${r.ms} ms`);
     r = await ghepTai('json-hong', 80);
     k('A4b JSON hỏng (200 text/html) → taiLogo báo lỗi, không báo "xong"', r.ok === false && !!r.lyDo && !/HTTP/.test(r.lyDo), JSON.stringify(r));
     r = await ghepTai('413', 80);
@@ -221,10 +230,12 @@ async function main() {
     // Nghe MỌI câu SQL ở lớp thấp nhất (execute của client kho) — kể cả câu đọc trong route
     const client = db.getDb();
     const exe = client.execute.bind(client);
-    const S = { cau: [], nuotGhi: false };
+    const S = { cau: [], nuotGhi: false, catGhi: false, nem: null };
     client.execute = async (st) => {
       const sql = typeof st === 'string' ? st : st.sql;
       S.cau.push(sql);
+      if (S.nem && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) throw S.nem;
+      if (S.catGhi && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) return exe({ sql, args: [String(st.args[0]).slice(0, 300), ...st.args.slice(1)] });
       if (S.nuotGhi && /INSERT INTO pos_settings/i.test(sql) && /store_logo/.test(sql)) return { rows: [], columns: [], rowsAffected: 1, lastInsertRowid: 0n };
       return exe(st);
     };
@@ -241,9 +252,9 @@ async function main() {
     await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('nv_thu', 'x', 'NV', 'staff', 1)");
     const nv = await db.queryOne("SELECT id FROM pos_users WHERE username = 'nv_thu'");
     const tkNv = jwt.sign({ userId: nv.id }, KHOA_NV, { expiresIn: '1h' });
-    const guiLogo = async (token, byte, loai = 'image/png') => {
+    const guiLogo = async (token, byte, loai = 'image/png', truong = 'logo') => {
       const fd = new FormData();
-      fd.append('logo', new Blob([crypto.randomBytes(byte)], { type: loai }), 'logo.' + (loai.split('/')[1] || 'bin'));
+      fd.append(truong, new Blob([crypto.randomBytes(byte)], { type: loai }), 'logo.' + (loai.split('/')[1] || 'bin'));
       S.cau = [];
       const t0 = Date.now();
       const r = await fetch(goc + '/logo', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd });
@@ -277,6 +288,17 @@ async function main() {
     const mat = await guiLogo(tkChu, 5 * KB);
     S.nuotGhi = false;
     const docSauMat = await docLogo();
+    // ghi LỆCH (chỉ lưu 300 ký tự đầu, độ dài khác 0): không được báo xong
+    S.catGhi = true;
+    const cat = await guiLogo(tkChu, 5 * KB);
+    S.catGhi = false;
+    // lỗi bất ngờ ở kho: không lộ lỗi nội bộ, có code; mất kết nối kho giữ câu tiếng Việt của kho
+    S.nem = new Error('boom chi tiet noi bo xyz');
+    const nem = await guiLogo(tkChu, 5 * KB);
+    S.nem = Object.assign(new Error('Mất kết nối tới kho dữ liệu — thử lại'), { code: 'KHO_MAT_KET_NOI' });
+    const nemKho = await guiLogo(tkChu, 5 * KB);
+    S.nem = null;
+    const truongLa = await guiLogo(tkChu, 5 * KB, 'image/png', 'khac');   // multer: LIMIT_UNEXPECTED_FILE
     // DELETE
     await guiLogo(tkChu, 5 * KB);
     S.cau = [];
@@ -300,6 +322,10 @@ async function main() {
     k('A3 có kiểm đã lưu bằng SELECT length(value) (không mất bước kiểm)', tran.cau.some((c) => /SELECT\s+length\(\s*value\s*\)/i.test(c) && /store_logo/.test(c)), JSON.stringify(tran.cau.map((c) => c.slice(0, 60))));
     k('A3 KHÔNG trả base64 về: câu trả lời nhỏ (< 1 KB) và không có trường logo', tran.bytes < 1024 && !('logo' in (tran.j.data || {})), `${tran.bytes} byte · ${JSON.stringify(Object.keys(tran.j.data || {}))}`);
     k('A3 ghi MẤT (INSERT bị nuốt) → 500 code LOGO_KHONG_LUU, không báo thành công oan', mat.status === 500 && mat.j.code === 'LOGO_KHONG_LUU' && mat.j.success === false && docSauMat === '', `${mat.status} ${JSON.stringify(mat.j)} · ${docSauMat?.length}`);
+    k('A3 ghi LỆCH (độ dài khác nhưng không phải 0) → 500 LOGO_KHONG_LUU, không báo xong oan', cat.status === 500 && cat.j.code === 'LOGO_KHONG_LUU', `${cat.status} ${JSON.stringify(cat.j)}`);
+    k('A3 lỗi bất ngờ → 500 + code LOGO_LOI_MAY_CHU, KHÔNG lộ chữ lỗi nội bộ', nem.status === 500 && nem.j.code === 'LOGO_LOI_MAY_CHU' && !/boom|xyz/.test(JSON.stringify(nem.j)) && typeof nem.j.error === 'string', `${nem.status} ${JSON.stringify(nem.j)}`);
+    k('A3 mất kết nối kho → giữ code KHO_MAT_KET_NOI + câu tiếng Việt của kho (quầy báo đúng "mất kết nối")', nemKho.j.code === 'KHO_MAT_KET_NOI' && /Mất kết nối/.test(nemKho.j.error || ''), JSON.stringify(nemKho.j));
+    k('K4 lỗi multer khác (trường tệp lạ) KHÔNG bị nuốt thành 4xx của logo — chuyển cho bộ xử lý lỗi chung', truongLa.status === 500, `${truongLa.status} ${JSON.stringify(truongLa.j)}`);
     k('K5 GIF và JPEG vẫn nhận (200)', gif.status === 200 && jpg.status === 200, `${gif.status}/${jpg.status}`);
     k('K5 loại lạ (text/plain) bị chặn 400 LOGO_SAI_LOAI (lời có mã, không còn "Internal server error") và không đụng logo', lac.status === 400 && lac.j.code === 'LOGO_SAI_LOAI' && typeof lac.j.error === 'string' && docSauLac?.startsWith('data:image/jpeg;base64,'), `${lac.status} ${JSON.stringify(lac.j)}`);
     k('K5 tệp > 500 KB (trần multer cũ giữ nguyên) → 413 LOGO_QUA_TO, không đụng logo', to.status === 413 && to.j.code === 'LOGO_QUA_TO' && docSauTo === docSauLac, `${to.status} ${JSON.stringify(to.j)}`);
@@ -323,6 +349,13 @@ async function main() {
     k('E2 gỡ khoá trong finally (kể cả khi lỗi) — setDangTaiLogo(false) nằm trong khối finally', /finally\s*\{[^}]*setDangTaiLogo\(false\)/.test(m));
     k('E2 lỗi → hộp báo lỗi lời thường có nút "Thử lại" (state loiLogo)', /\[loiLogo,\s*setLoiLogo\]/.test(m) && /loiLogo\s*&&/.test(m) && /Thử lại/.test(m));
     k('E2 "Thử lại" gửi lại ĐÚNG ảnh đã thu nhỏ (không bắt chọn lại): hộp lỗi giữ ảnh', /taiLogoLen\(\s*loiLogo\.file,\s*loiLogo\.anh\s*\)/.test(m));
+    k('E2 taiLogoLen: gỡ hộp lỗi cũ TRƯỚC khi gửi lại (setLoiLogo(null) rồi mới gọi taiLogo)', /setLoiLogo\(null\);\s*try \{\s*const r = await taiLogo\(/.test(m));
+    k('E2 "Thử lại" truyền ảnh đã thu nhỏ vào taiLogo (anh) — không bắt đọc / nén lại', /taiLogo\(\s*file,\s*\{[^}]*\banh\b[^}]*\}\s*\)/.test(m));
+    k('E2 lỗi → hộp lỗi GIỮ ảnh đã thu nhỏ (anh: { blob, dataUrl }) để Thử lại dùng', /anh:\s*r\.blob\s*\?\s*\{\s*blob:\s*r\.blob,\s*dataUrl:\s*r\.dataUrl\s*\}\s*:\s*null/.test(m));
+    k('E2 thành công → hiện ngay ảnh đã thu nhỏ (setLogo(r.dataUrl)) + báo "Đã tải logo lên"', /setLogo\(r\.dataUrl\)/.test(m) && /baoXong\("Đã tải logo lên"\)/.test(m));
+    k('E2 chọn lại CÙNG tệp được: ô chọn tệp được xoá giá trị sau mỗi lần chọn (e.target.value = "")', /handleLogoUpload[\s\S]{0,200}e\.target\.value\s*=\s*""/.test(m));
+    k('E2 lỗi bất ngờ ngoài taiLogo cũng báo (catch có baoLoiTu "tải logo lên"), không nuốt', /catch \(err\) \{\s*baoLoiTu\("tải logo lên", err\)/.test(m));
+    k('K6 bài thử này được đăng ký chayBaiThat trong kiem_tra_truoc_khi_giao.js (npm test / --day-du chạy nó sau khi merge)', /chayBaiThat\('cong_cu\/thu_LOGOTAI1\.js'\)/.test(doc('kiem_tra_truoc_khi_giao.js')));
     k('A1 màn không còn chặn theo cỡ tệp GỐC 500 KB (ảnh gốc to vẫn thu nhỏ được)', !/file\.size\s*>\s*500\s*\*\s*1024/.test(m));
   }
 
