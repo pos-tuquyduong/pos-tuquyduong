@@ -338,4 +338,38 @@ Q5 — Máy KHÔNG ghép được main: người gác chặn ngay bước đầu
   `viec/THONG-BAO-1/BAO_APPKH.md`; App KH có thể làm KH-TB-WEB theo đó ngay, chỉ số PHIEN_BAN đổi lúc gộp.
 - Stop hook báo `npm test` đỏ 3 bài (thu_BH2 G1 `bad revision 'cbbb809..HEAD'`, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) — kho NÔNG như lượt 01.12 →
   `git fetch -q --unshallow origin viec/THONG-BAO-1` (chỉ tải lịch sử) → `npm test` ở a89a91b: PASS 148 · FAIL 0 · CẢNH BÁO 1.
+- Q5 đã trả lời (chat bàn 47): cách 1 — chat ghép main ed47b492 (commit c32b5fea, còn dấu xung đột), máy gỡ.
+
+## Bước 1 (lượt gỡ xung đột, `tiep`) — đối chiếu bản chụp (06.12.2026)
+- Hook mở phiên đã kéo 1be1c6b6 → c32b5fea. Nhánh viec/THONG-BAO-1 · cây sạch · HEAD c32b5fea · FETCH_HEAD c32b5fea → bằng nhau, không kéo. Kho không nông.
+- `git log --oneline -3`:
+  - c32b5fea Ghep main ed47b492 vao viec/THONG-BAO-1 — con xung dot, may go (chat ban 47)
+  - 1be1c6b6 THONG-BAO-1: ghi kho nong lam 3 bai cu do, unshallow, npm test xanh
+  - a89a91b8 THONG-BAO-1: vong ghep main — nguoi gac chan fetch main + merge, ghi Cau hoi Q5 + de xuat, DUNG
+
+## Vòng ghép main ed47b492 — gỡ xung đột (06.12.2026, commit 48808062)
+1. Giữ ĐỦ hai phía (không bỏ dòng nào của main):
+   - `server/routes/kh/index.js`: require `hoSoKhach` (HO-SO-2) + `thietBi`; ba cửa DANH-GIA-1 + ba cửa `/thiet-bi` (vẫn trước bắt-đường-lạ 404).
+   - `server/routes/kh/quay.js`: require `danhGia` + `thongBao` / `khoaThongBao`; cửa `GET /thong-bao` + `GET /danh-gia/nhat-ky`. Nút "Xong" (`doiBuoc`) không xung đột.
+   - `server/routes/backup.js`: danh sách bảng KHÔNG khôi phục = `tb_thiet_bi`, `tb_da_gui` + `pos_goi_nap` + ba bảng gift card QUA-TANG-1.
+   - `HOP_DONG_API_KH.md`: đầu tệp + khối máy đọc + nhật ký lấy bản main (v36) rồi thêm THONG-BAO-1; ba cửa `/thiet-bi` đứng sau ba cửa `/danh-gia`.
+   - `cong_cu/thu_HOPDONG_KH.js` (bài cũ khoá danh sách cửa — §6.7): giữ mọi phép của main + phép THONG-BAO-1; `:id` theo cửa (`/thiet-bi/:id` → máy vừa
+     đăng ký, `/qua/:id/doi` → quà mẫu); `tb_bat` cùng vòng cài đặt mẫu; ca lỗi dò thêm của cả hai; biến phép đổi tên `thieuTb` / `ghiTb` (main đã dùng `thieuV27`).
+   - `client/dist`: build lại từ src đã ghép (`index-BBbjYZEW.js`), không gỡ tay.
+2. Số bước nâng cấp: main có `044_am_thanh.js` → `044_thong_bao.js` trùng số (chay.js `kiemSoBuoc` chặn → kho 503). Đổi **047** — số chủ quán dành cho
+   THONG-BAO-1 (QUYET_DINH_CHU_QUAN.md 03.12 "Số bước đã dùng / dành: 044–049"; viec/BUOC-KHOA-1/phieu.md:9 "047 THONG-BAO-1"). Chú thích backup.js theo.
+3. Hợp đồng: số **TẠM v37** (main v36; chat đánh lại lúc gộp theo lô XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1). "Ghi chú v27" của việc này đổi
+   "Ghi chú v37" (v27 của main là NGHI-LE-1); tham chiếu bảng cửa + "Đã hẹn" theo. Tên trường / cửa / mã lỗi KHÔNG đổi.
+4. K4 trên main mới (đọc trong lượt này):
+   - `donApp.doiTienTrinh` (`server/utils/donApp.js:597–608`): bước 'xong' vẫn là UPDATE có điều kiện, trả `changes === 1` — chỗ móc tin không đổi nghĩa.
+   - Đăng ký có `ma_gioi_thieu` (`kh/index.js:114`) và HO-SO-2: không đụng máy nhận thông báo — không cần luật việc này.
+   - XOA-TK-1 CHƯA có trên main (grep `xoa-tai-khoan` trong server/ rỗng) → nối "xoá tài khoản xoá máy" vẫn là PH5, chat nối khi gộp.
+   - `registrations.js` (main thêm `pos_doi_qua` vào DAU_VET_KHACH — bảng theo SĐT): `tb_thiet_bi` theo khach_id, không thuộc danh sách đó; xoá khách quầy
+     để lại máy mồ côi vẫn là PH4.
+   - `settings.js:157–169`: main nay khoá ở máy chủ các công tắc chỉ-chủ-quán (kho_, hoá đơn, danh_gia_) → PH13 (`tb_*` chưa khoá) có khuôn sẵn để chat
+     thêm một khối `tb_` khi muốn (settings.js ngoài Phạm vi).
+5. Luật mới của main làm bài của việc này đỏ: `npm test -- --day-du` ở 48808062 → PASS 181 · FAIL 1 · CẢNH BÁO 1 — `thu_GIAODIEN5` E1a (5 mã màu hex
+   cứng) + E1b (emoji 🔔 ở tiêu đề) trong `CaiDat/ThongBaoKhach.jsx` (thẻ viết trước GIAO-DIEN-5). Sửa (e4f8b0c8): màu qua biến chung `var(--luc)` /
+   `var(--vang-dam)` / `var(--vien)` / `var(--phu)` (index.css:41–59), icon lucide `Bell` theo khuôn `AppKhachHang.jsx:51`; build lại dist →
+   `thu_GIAODIEN5` 81 đạt · 0 hỏng. Không đổi hành vi (chỉ màu chữ / icon).
 
