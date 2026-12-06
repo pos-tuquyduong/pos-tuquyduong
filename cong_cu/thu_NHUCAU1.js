@@ -197,7 +197,7 @@ async function main() {
     const hien7 = await dsHienTai();
     const them7 = (ten, icon = 'leaf') => [...hien7, { ten, icon, hien: 1 }];
     const ca = [['tên 25 ký tự', them7('Ă'.repeat(25)), 'TEN_KHONG_HOP_LE'], ['tên rỗng', them7('   '), 'TEN_KHONG_HOP_LE'], ['biểu tượng lạ', them7('Tốt', 'star'), 'YEU_CAU_KHONG_HOP_LE'],
-      ['thiếu một mã cũ', (await dsHienTai()).slice(1), 'MA_KHONG_HOP_LE'], ['trùng mã', [...(await dsHienTai()), (await dsHienTai())[0]], 'MA_KHONG_HOP_LE'],
+      ['thiếu một mã cũ', (await dsHienTai()).slice(1), 'MA_KHONG_HOP_LE'], ['trùng mã (đủ số dòng, thiếu một mã)', [...(await dsHienTai()).slice(1), (await dsHienTai())[1]], 'MA_KHONG_HOP_LE'], ['thừa một dòng trùng', [...(await dsHienTai()), (await dsHienTai())[0]], 'MA_KHONG_HOP_LE'],
       ['mã lạ', [...(await dsHienTai()), { ma: 'khong_co', ten: 'X', icon: 'tea', hien: 1 }], 'MA_KHONG_HOP_LE'], ['không phải mảng', 'x', 'YEU_CAU_KHONG_HOP_LE']];
     for (const [ten, than, code] of ca) {
       const r = await luuDs('chu', than);
@@ -346,6 +346,9 @@ async function main() {
     await ghiDb("UPDATE pos_settings SET value = '7' WHERE key = 'so_ngay_mon_moi'");
     await ghiDb('UPDATE pos_products SET created_at = ? WHERE id = ?', [truGiay(3600).replace('T', ' '), MON[903]]);
     k('A5d created_at dạng cũ "YYYY-MM-DD HH:MM:SS" (1 giờ trước) → moi true', (await moi(MON[903])) === true, js(await moi(MON[903])));
+    // Dạng cũ CÙNG NGÀY với mốc (7 ngày trước), 23:59:59 → luôn ≥ mốc (tất định): so chuỗi thô ' ' < 'T' sẽ ra false.
+    await ghiDb('UPDATE pos_products SET created_at = ? WHERE id = ?', [`${truGiay(7 * NGAY).slice(0, 10)} 23:59:59`, MON[903]]);
+    k('A5d3 dạng cũ cùng ngày với mốc, sau giờ mốc → moi true', (await moi(MON[903])) === true, js(await moi(MON[903])));
     await ghiDb('UPDATE pos_products SET created_at = NULL WHERE id = ?', [MON[903]]);
     k('A5d2 không có ngày tạo → false (không đoán)', (await moi(MON[903])) === false);
     const datCD = (ai, v, them = {}) => goi(ai, 'PUT', '/pos/settings', { settings: { so_ngay_mon_moi: v, ...them } });
