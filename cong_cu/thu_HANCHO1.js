@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HAN-CHO-1 — không lời gọi nào chờ mãi: máy chủ → kho (database.js) và quầy → máy chủ (utils/api.js), màn không quay mãi.
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S3r, S8b, S9, S9b, S9c, R1, R2, Q1–Q4, QG0–QG2, KQ7, T1, M1–M5, M4b, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S3r, S8b, S9, S9b, S9c, R1, R2, Q1–Q4, QG0–QG2, KQ7, T1, M1–M5, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
  *
  *  Khuôn thu_DOISOATNHANH.js + thu_GIAO3.js: database.js + libsql THẬT trên kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc để mỗi
  *  client (cả client thay mới) đi qua luật thử: 'treo' = không bao giờ trả lời. "Đồng hồ giả" = rút hạn: HAN_KHO ÷20 (database.js xuất ra),
@@ -343,12 +343,13 @@ async function main() {
     await thuMan('M3 InvoiceSettings (vụ 05.12, không có bộ nhớ tạm)' + kieu, ['pages', 'InvoiceSettings.jsx'], {}, '/api/pos/settings');
     await thuMan('M5 Kho/XemPhieu ảnh hoá đơn (trước: nuốt lỗi, "Đang tải ảnh…" mãi)' + kieu, ['pages', 'Kho', 'XemPhieu.jsx'],
       { p: { id: 1 }, anh: [{ id: 7 }], duocGan: false, daDoi() {} }, '/api/pos/kho/phieu/1/anh/7', undefined, 'AnhHoaDon');
+    // Settings › Giờ vàng: chỉ danh sách SP hỏng (các lời khác trả lời bình thường) — chỗ "Đang tải SP" của taiSP
+    globalThis.__HC1_TIM = 'the=flash';
+    globalThis.fetch = (u, o) => { const d = String(u).split('?')[0]; soYc[d] = (soYc[d] || 0) + 1;
+      return fetchGoc(d === '/api/pos/products' ? `http://127.0.0.1:${congQ}/${dich}` : `http://127.0.0.1:${congQ}${u}`, o); };
+    await thuMan('M4 Settings Giờ vàng (danh sách SP)' + kieu, ['pages', 'Settings.jsx'], {}, '/api/pos/products');
   }
   const src = (rel) => fs.readFileSync(path.join(SRC, ...rel), 'utf8');
-  k('M4 Settings.jsx: danh sách SP tải lỗi → <ThuLai …onThuLai={taiSP}> ở CẢ HAI chỗ "Đang tải SP" (gói 889 · flash 1635)',
-    (src(['pages', 'Settings.jsx']).match(/loiSP \? <ThuLai loi=\{loiSP\} onThuLai=\{taiSP\} \/>/g) || []).length === 2 && /\.catch\(\(e\) => \{ setLoiSP\(e\); throw e; \}\)/.test(src(['pages', 'Settings.jsx'])));
-  k('M4b Settings.jsx: máy chủ trả {error, code} (503 KHO_QUA_HAN — pkgApi không ném khi !ok) → taiSP coi là LỖI, không lặng im giữ "Đang tải SP"',
-    /pkgApi\('GET', '\/api\/pos\/products\?with_stock=true'\)\s*\.then\(\(data\) => \{ if \(!Array\.isArray\(data\)\) throw /.test(src(['pages', 'Settings.jsx'])));
   k('K7 khôi phục + xem trước khôi phục (quầy) dùng hạn sao lưu, không 20 s mặc định (khôi phục = một giao dịch, mỗi dòng một câu — khoiPhuc.js)',
     ['preview-restore', 'restore'].every((d) => new RegExp(`fetchCoHan\\('/api/pos/backup/${d}', \\{[\\s\\S]{0,200}?\\}, HAN_QUAY\\.SAO_LUU_MS\\)`).test(src(['pages', 'Settings.jsx']))));
 
@@ -375,7 +376,8 @@ function khungManHinh() {
     useEffect(fn, deps) { const s = slot(() => ({})); if (!s.da || khac(s.deps, deps)) { s.da = true; s.deps = deps; s.fn = fn; hien.fx.push(s); } } };
   R.default = R;
   globalThis.__HC1_REACT = R;
-  const VO = { AuthContext: 'module.exports = { useAuth: () => ({ hasPermission: () => true, user: { role: "owner", username: "chu" } }) };',
+  const VO = { AuthContext: 'module.exports = { useAuth: () => ({ hasPermission: () => true, isAdmin: true, user: { role: "owner", username: "chu" } }) };',
+    'react-router-dom': 'module.exports = { useSearchParams: () => [new URLSearchParams(globalThis.__HC1_TIM || ""), () => {}], Link: () => null, useNavigate: () => () => {} };',   // Settings ?the=
     thongBaoKho: 'const b = () => () => {}; module.exports = { baoXong: b(), baoLoi: b(), baoLoiTu: b(), lyDoLoi: (e) => (e && e.message) || "", dangKy: () => () => {}, laySnapshot: () => [], bo: () => {} };' };
   const tenNhap = (file, goi) => {
     const e = goi.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), ds = new Set();
@@ -390,7 +392,7 @@ function khungManHinh() {
   const vo = { name: 'hc1', setup(b) {
     b.onResolve({ filter: /\.(css|png|jpe?g|svg|gif|webp)$/ }, () => ({ path: 'css', namespace: 'hc1' }));
     b.onResolve({ filter: /^react(\/jsx-runtime|\/jsx-dev-runtime)?$/ }, () => ({ path: 'react', namespace: 'hc1' }));
-    b.onResolve({ filter: /(AuthContext|thongBaoKho(\.js)?)$/ }, (a) => ({ path: Object.keys(VO).find((x) => a.path.includes(x)), namespace: 'hc1' }));
+    b.onResolve({ filter: /(AuthContext|thongBaoKho(\.js)?|^react-router-dom)$/ }, (a) => ({ path: Object.keys(VO).find((x) => a.path.includes(x)), namespace: 'hc1' }));
     b.onResolve({ filter: /^[^./]/ }, (a) => ({ path: 'goi:' + tenNhap(a.importer, a.path).join(','), namespace: 'hc1' }));
     b.onLoad({ filter: /.*/, namespace: 'hc1' }, (a) => ({ loader: 'js', contents: a.path === 'css' ? '' : a.path === 'react' ? 'module.exports = globalThis.__HC1_REACT;'
       : a.path.startsWith('goi:') ? GOI_RONG(a.path.slice(4).split(',').filter(Boolean)) : VO[a.path] }));
