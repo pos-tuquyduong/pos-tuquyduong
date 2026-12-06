@@ -17,18 +17,21 @@ ed47b49 Merge pull request #165 from pos-tuquyduong/viec/DON-DEP-1
   `orders.js` KHÔNG đổi (truKhoDon tự đọc công tắc; huyPhieuBan đi theo phiếu của đơn).
 - Giao diện (6af7fe77): `CaiDat/BanKhongKiemKho.jsx` (dải vàng `DaiBanKhongKiem` + thẻ bật / tắt, hỏi lại khi bật), gắn ở `BanHang/BanHangMoi.jsx` (đầu cột món) và
   `Kho/index.jsx` (đầu trang + thẻ ở Thiết lập › Cài đặt kho, nút chỉ chủ quán); `index.css` một lớp; build `client/dist`; đăng ký bài ở `kiem_tra_truoc_khi_giao.js`.
-- Ngân sách: máy chủ +22 dòng, giao diện +57 dòng (gồm file thẻ 49 dòng) — ~79 / 80. Bài thử 290 dòng (ngân sách ~250: phần giao diện dựng component thật thêm ~45 dòng).
+- Ngân sách (đo lại sau vòng sửa 1, `git diff --numstat 911541f4^ HEAD`): máy chủ +27 / −8 (banHang 16/5, settings 6/1, products 1/1, giuCho 1/1);
+  giao diện +65 (BanKhongKiemKho.jsx 57, BanHangMoi 2, Kho/index 3, index.css 3) — ~92 dòng thêm, vượt ~80 khoảng 15% (câu dặn + chung trạng thái).
+  Bài thử 375 dòng (ngân sách ~250, vượt 50%): phần dựng component thật + hook giả ~55 dòng, dữ liệu / giả lập máy chủ ~90 dòng, ca soát vòng 1.
 
-## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 53 đạt · 0 hỏng; 28/28 BẮT)
+## Chỗ vá → đột biến (viec/BAN-THU-1/dot_bien.py — đối chứng 55 đạt · 0 hỏng; 30/30 BẮT)
 | Chỗ vá | Đột biến |
 |---|---|
 | dangBanKhongKiem — giá trị mặc định / chỉ '1' | VS-mac-dinh-bat, VS-doc-truthy |
-| settings.js cổng chủ quán | BV-bo-cong-chu-quan, VS-cong-cho-quan-ly |
+| settings.js cổng chủ quán | BV-bo-cong-chu-quan, VS-cong-cho-quan-ly, VS-cong-chi-chan-bat |
 | settings.js chỉ nhận 0 / 1 | BV-bo-kiem-0-1 |
 | tonMenu | BV-menu-bo-cong-tac, VS-menu-chi-mon-chua-san, VS-menu-mac-dinh-theo-cong-tac, BV-products-khong-truyen |
 | kiemDuHang | BV-kiem-bo-cong-tac, VS-kiem-mac-dinh-theo-cong-tac, BV-giu-cho-khong-truyen |
 | truKhoDon | BV-tru-kho-bo-cong-tac, VS-tru-kho-chi-bo-chan, VS-tru-kho-dau-sai |
 | câu dặn dưới công tắc (cách 1) | BV-bo-cau-dan, VS-cau-dan-sai |
+| dải + thẻ chung một trạng thái (vòng sửa 1) | VS-hai-trang-thai |
 | giao diện | BV-dai-luon-an, VS-dai-doc-truthy, VS-sai-khoa, BV-bo-hoi-lai, VS-hoi-ca-khi-tat, VS-gui-dao-gia-tri, VS-nut-cho-moi-nguoi, BV-dai-ban-hang, BV-dai-kho, BV-the-kho, VS-the-quan-ly-co-nut |
 
 ## Câu hỏi
@@ -110,3 +113,31 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4, KHUON_LOI): Một sự thật hiển thị ở hai thành phần CÙNG màn thì dùng chung một state, hoặc thành phần ghi tự cập nhật thành phần đọc. Hai hook đọc độc lập cùng màn thì hai chỗ lệch nhau tới lượt đọc lại kế tiếp. Bài thử dựng từng thành phần riêng không bắt được.
 - NGUYÊN TẮC (K1): Số ngân sách / số dòng trong trang_thai phải đo lại sau mỗi vòng sửa (đã có ở bổ sung 11.11 — lần này lặp lại).
 ```
+
+## Vòng sửa 1 (theo soát vòng 1)
+- Lỗi 1 (K3): thêm ca T02c "quản lý gửi '0' → 403 CHI_CHU_QUAN, khoá không ghi" + đột biến VS-cong-chi-chan-bat (cổng chỉ chặn '1' — đúng đột biến người soát
+  thấy SỐNG) → nay BẮT. Code cổng không đổi (đã chặn mọi giá trị). T02c đỏ trên gốc 911541f (HTTP 200).
+- Lỗi 2 (K4): `useCongTac` dùng chung một tập người nghe (`dangNghe` / `baoTatCa`, CaiDat/BanKhongKiemKho.jsx) — thẻ bấm Bật / Tắt thì dải CÙNG màn đổi ngay.
+  Ca T25 (dựng dải + thẻ cùng lúc, GET giả vẫn trả "tắt") đỏ trên bản trước khi sửa (2cde1715: 54 đạt · 1 hỏng) → xanh; đột biến VS-hai-trang-thai BẮT.
+- Lỗi 3 (K1): đo lại và sửa mọi con số ngân sách ở mục "Đã làm" (dòng "Ngân sách").
+- Kết quả: thu_BANTHU1 gốc 18 đạt · 21 hỏng · 39 ca; HEAD 5a729ec2 55 đạt · 0 hỏng. Đột biến 30/30 BẮT (đối chứng 55/0). `npm test -- --day-du`: PASS 183 · FAIL 0 ·
+  CẢNH BÁO 1 (cũ, packages.js:196); dist KHỚP src.
+- Nghi ngờ của người soát — xử lý: (a) tonMenu đọc docKhaNang trước khi xét công tắc: chỉ tốn khi BẬT (công tắc tạm), kết quả đúng — giữ, để code một đường;
+  (b) đọc cả GET /settings mỗi 60 s: GET /settings/:key trả 404 khi chưa có khoá → mỗi phút một lỗi trong console lúc tắt — giữ GET /settings; (c)–(e) ghi CHƯA KIỂM / Phát hiện dưới.
+
+## CHƯA KIỂM
+- Phiên chờ trả tạo lúc BẬT, tiền về sau khi TẮT → lưới hoàn tiền KHO-3a (thanh-toan.js:143 / :266) — chủ quán chọn cách 1, không có ca chạy thật.
+- Phiên 'cho' tạo lúc BẬT với món VƯỢT tồn, sau khi TẮT vẫn tính là phần đang giữ (banHang.js docKhaNang) → menu hiện 0 / HET_HANG đơn khác tới khi phiên hết hạn
+  (≤ 10 phút). Câu dặn "Tắt khi không có khách đang chờ quét QR" phủ ca này.
+- Hai người cùng bấm công tắc / đua đơn đúng lúc đổi công tắc: không thử (công tắc không ghi tiền).
+- Giao diện thật trên điện thoại / máy tính bảng, Turso thật, App tuquyduong.com (kho APP-KH đọc `con_hang`): không thử được ở đây.
+
+## Thử tay (chủ quán — A6)
+1. Kho › Thiết lập › Cài đặt kho → bấm **Bật** → "Có": dải vàng hiện ngay đầu màn Kho.
+2. Mở màn Bán hàng: dải vàng ở đầu cột món, mọi món sáng, bấm được; mở App tuquyduong.com thấy món sáng.
+3. Quay lại Cài đặt kho → **Tắt**: dải mất ngay, món chưa công thức lại mờ.
+
+## Phát hiện (thêm sau soát vòng 1)
+- Chưa có nhật ký bật / tắt (ai, lúc nào) — PUT /settings chỉ giữ `updated_at` lần cuối; chưa có quy tắc đối soát kho cho khoảng bật (tồn sẽ cao hơn thực tế sau
+  đợt bán thử). Đề xuất việc sau: nhật ký công tắc + gợi ý kiểm kê sau khi tắt.
+- Bố cục điện thoại hai trang: dải ở màn Bán hàng nằm trong cột món (BanHangMoi.jsx `cotMon`), sang trang giỏ thì không thấy dải.

@@ -38,4 +38,9 @@ Lệnh: node cong_cu/thu_BANTHU1.js   (thoát 1)
   gốc 911541f: cùng 20 dòng ✗ — BAN-THU-1: 18 đạt · 20 hỏng · tổng 38 ca (thoát 1; mục A4 dừng ở T20 nên T22b không in trên gốc).
   Sau vá (HEAD 573dffa5): BAN-THU-1: 53 đạt · 0 hỏng · tổng 53 ca. Đột biến: đối chứng 53 đạt · 0 hỏng; 28/28 BẮT (thêm BV-bo-cau-dan, VS-cau-dan-sai).
 
-SỐ CA cong_cu/thu_BANTHU1.js: 53
+  Vòng sửa 1 (soát vòng 1: thêm T02c quản lý gửi '0', T25 dải + thẻ chung trạng thái) — bản bài HIỆN TẠI (commit 2cde1715) chạy LẠI trên cây gốc 911541f:
+  20 dòng ✗ như trên + ✗ T02c quản lý gửi '0' (tắt) → 403 CHI_CHU_QUAN, khoá không ghi  — HTTP 200 — BAN-THU-1: 18 đạt · 21 hỏng · tổng 39 ca (thoát 1).
+  Trên HEAD trước khi sửa code vòng 1 (2cde1715): ✗ T25 cùng màn: bấm Bật ở thẻ → dải hiện ngay; bấm Tắt → dải ẩn ngay  — [null,null,null] — 54 đạt · 1 hỏng · 55 ca.
+  Sau vá vòng 1 (HEAD 5a729ec2): BAN-THU-1: 55 đạt · 0 hỏng · tổng 55 ca. Đột biến: đối chứng 55 đạt · 0 hỏng; 30/30 BẮT (thêm VS-cong-chi-chan-bat, VS-hai-trang-thai).
+
+SỐ CA cong_cu/thu_BANTHU1.js: 55
