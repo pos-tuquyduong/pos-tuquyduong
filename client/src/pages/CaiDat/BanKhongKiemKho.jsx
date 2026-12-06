@@ -16,7 +16,7 @@ const dangNghe = new Set();
 const baoTatCa = (v) => dangNghe.forEach((f) => f(v));
 
 function useCongTac() {
-  const [bat, setBat] = useState(false);
+  const [bat, setBat] = useState(null);   // null = chưa đọc được: thẻ không khẳng định bật / tắt, không có nút (soát vòng 2)
   useEffect(() => {
     dangNghe.add(setBat);
     // Đọc lỗi (mạng): giữ trạng thái đang có, lần sau đọc lại — dải nhắc không chặn bán, nên không bật thông báo lỗi giữa quầy.
@@ -47,10 +47,11 @@ export default function BanKhongKiemKho({ chuQuan }) {
     <div className="card" style={{ marginBottom: '1rem' }}>
       <div className="card-title">Bán không kiểm kho (tạm)</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0' }}>
-        {bat ? 'Đang BẬT: mọi món bán được, kho không bị trừ.' : 'Đang tắt: bán theo kho như thường.'} Dùng khi chưa nhập đủ công thức / hàng.
+        {bat === null ? 'Chưa đọc được trạng thái công tắc — tải lại trang để thử lại.' : bat ? 'Đang BẬT: mọi món bán được, kho không bị trừ.'
+          : 'Đang tắt: bán theo kho như thường.'} Dùng khi chưa nhập đủ công thức / hàng.
       </p>
       <p className="the-ban-khong-kiem-dan" style={{ fontSize: 13, fontWeight: 600, margin: '0 0 0.5rem' }}>{CAU_DAN}</p>
-      {chuQuan ? <button className={bat ? 'btn btn-primary' : 'btn btn-outline'} onClick={doi}>{bat ? 'Tắt' : 'Bật'}</button>
+      {bat === null ? null : chuQuan ? <button className={bat ? 'btn btn-primary' : 'btn btn-outline'} onClick={doi}>{bat ? 'Tắt' : 'Bật'}</button>
         : <p style={{ fontSize: 13, margin: 0 }}>Chỉ chủ quán bật / tắt.</p>}
     </div>
   );

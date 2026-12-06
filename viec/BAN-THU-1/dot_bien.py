@@ -53,7 +53,7 @@ DOT_BIEN = [
   ('BV-bo-hoi-lai', [(TC, 'if (!bat && !window.confirm(CAU_HOI_BAT)) return;', '', 1)], r'✗ T22 bấm Bật'),
   ('VS-hoi-ca-khi-tat', [(TC, 'if (!bat && !window.confirm(CAU_HOI_BAT))', 'if (!window.confirm(CAU_HOI_BAT))', 1)], r'✗ T23 bấm Tắt'),
   ('VS-gui-dao-gia-tri', [(TC, "[KHOA]: bat ? '0' : '1'", "[KHOA]: bat ? '1' : '0'", 1)], r'✗ T23 '),
-  ('VS-nut-cho-moi-nguoi', [(TC, '{chuQuan ? <button', '{true ? <button', 1)], r'✗ T24 quản lý'),
+  ('VS-nut-cho-moi-nguoi', [(TC, ': chuQuan ? <button', ': true ? <button', 1)], r'✗ T24 quản lý'),
   ('BV-bo-cau-dan', [(TC, '{CAU_DAN}</p>', '</p>', 1)], r'✗ T22b'),
   ('VS-cau-dan-sai', [(TC, 'Tắt khi không có khách đang chờ quét QR.', 'Tắt bất cứ lúc nào.', 1)], r'✗ T22b'),
   ('VS-hai-trang-thai', [(TC, '  return [bat, baoTatCa];', '  return [bat, setBat];', 1)], r'✗ T25'),
