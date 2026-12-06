@@ -35,9 +35,9 @@ async function luuCaiDat(tx, thay, nguoi, luc) {
 /** Ghi hết hạn các yêu cầu chờ đã quá mốc (để khoá "một thẻ một yêu cầu chờ" nhả ra, và hộp có dòng "hết hạn"). */
 const ghiHetHan = (csdl, luc) => csdl.run("UPDATE pos_yeu_cau SET trang_thai = 'het_han', xu_ly_luc = het_han WHERE trang_thai = 'cho' AND het_han <= ?", [luc]);
 
-/** Trạng thái lệnh trạm của lượt duyệt (cột phụ lenh_tt) → cho (chờ / đang in) · loi (lỗi / bỏ) · da_in | null. */
+/** Trạng thái lệnh trạm của lượt duyệt (cột phụ lenh_tt) → cho (chờ / đang in) · loi · da_in | null (bỏ: đã có tờ khác thay — không phải việc cần làm). */
 const LENH_TT = '(SELECT l.trang_thai FROM pos_lenh_in l WHERE l.id = pos_yeu_cau.lenh_in_id) AS lenh_tt';
-const lenhCua = (tt) => ({ cho: 'cho', dang_in: 'cho', loi: 'loi', da_in: 'da_in', in_tay: 'da_in', bo: 'loi' }[tt] || null);
+const lenhCua = (tt) => ({ cho: 'cho', dang_in: 'cho', loi: 'loi', da_in: 'da_in', in_tay: 'da_in' }[tt] || null);
 /** Thẻ còn lượt in đã duyệt mà máy chưa in (lệnh chờ / đang in) → true. Khoá "một thẻ một lượt in" theo THẺ ở máy chủ, không dựa vào ẩn nút. */
 const conLenhCho = async (csdl, theId) => !!(await csdl.queryOne(`SELECT 1 AS c FROM pos_yeu_cau y JOIN pos_lenh_in l ON l.id = y.lenh_in_id
   WHERE y.loai = 'in_gift' AND y.doi_tuong_id = ? AND l.trang_thai IN ('cho', 'dang_in') LIMIT 1`, [theId]));
@@ -125,6 +125,9 @@ async function ghiInThang(tx, the, nguoi, luc) {
     const x = await G.docTheXin(tx, t.id, nguoi, luc);
     await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, nguoi_xin, xin_luc, het_han, trang_thai, nguoi_xu_ly, xu_ly_luc, lan_in)
       VALUES ('in_gift', ?, ?, ?, 'chu_in_thang', ?, ?, ?, 'duyet', ?, ?, ?)`, [t.id, x?.mua_sdt || null, String(t.ma).slice(-4), nguoi, luc, luc, nguoi, luc, Number(t.lan_in)]);
+    // tờ chủ quán vừa in THAY lượt đã duyệt mà máy chưa in / in lỗi → bỏ lệnh trạm đó: không ra tờ thứ hai mang mã, không giữ khoá DANG_CHO_IN
+    await tx.run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'CHU_IN_THANG', xong_luc = ?, xu_ly_boi = ? WHERE loai = 'gift' AND to_so = ? AND trang_thai IN ('cho', 'loi')`,
+      [luc, nguoi, t.id]);
   }
 }
 
@@ -135,7 +138,7 @@ async function phieuKhoCho(csdl, { nguoi, vaiTro, cd, luc }) {
   return (await kho.dsChoDuyet(csdl)).map((p) => ({ ...p, cho_phut: tinh.choPhut(p.tao_luc, luc), duoc_duyet: duoc && p.nguoi_tao !== nguoi && (vaiTro === 'owner' || !p.can_chu_quan) }));
 }
 
-/** Hộp Cần duyệt (chủ / quản lý): yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay. */
+/** Hộp Cần duyệt (chủ / quản lý): yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay (+ lượt duyệt có lệnh in còn lỗi, ngày nào cũng hiện). */
 async function hop(csdl, { nguoi, vaiTro, luc }) {
   await ghiHetHan(csdl, luc);
   const cd = await docCaiDat(csdl);
@@ -146,7 +149,8 @@ async function hop(csdl, { nguoi, vaiTro, luc }) {
     the.push({ ...choMan(y, luc), the_trang_thai: t?.trang_thai || null, the_lan_in: Number(t?.lan_in || 0),
       duoc_duyet: y.nguoi_xin !== nguoi && tinh.duocDuyet(vaiTro, cd[y.loai]) });
   }
-  const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang' AND xu_ly_luc >= ?
+  const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang'
+    AND (xu_ly_luc >= ? OR lenh_in_id IN (SELECT id FROM pos_lenh_in WHERE trang_thai = 'loi'))   -- lệnh lỗi hiện tới khi có người xử lý, không chỉ trong ngày
     ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, luc.slice(0, 10) + 'T00:00:00']);
   return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc }),
     da_xu_ly: xong.map(({ lenh_tt: tt, ...y }) => ({ ...choMan(y, luc), lenh: lenhCua(tt) })) };   // lệnh gift lỗi: Trạm in không liệt kê (tờ mang mã) → người duyệt thấy ở đây
