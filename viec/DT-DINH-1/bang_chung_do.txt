@@ -1,0 +1,22 @@
+DT-DINH-1 — bằng chứng ĐỎ trên cây CHƯA VÁ (commit 4a08dbc, lệnh: python3 viec/DT-DINH-1/dot_bien.py --cay-goc 4a08dbc)
+Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 16 ca) chạy với --goc = cây 4a08dbc (dist + index.css + bộ kiểm của gốc)
+
+  ✗ A1a có luật position: fixed + height env(safe-area-inset-top)  — thấy 13 luật fixed, không luật nào cao env(safe-area-inset-top)
+  ✗ A1b top / left / right đều 0
+  ✗ A1c không đổi theo @media — mọi bề rộng cùng một luật (máy tính / Android env() = 0 → cao 0)
+  ✗ A1d nền = màu nền của quán: var(--kem), --kem = theme-color của index.html  — nền:  · --kem: #fef7ed · theme-color: #fef7ed
+  ✗ A1e nền ĐẶC: không transparent / rgba / hsla / alpha; không opacity < 1, filter, backdrop-filter
+  ✗ A1f pointer-events: none (bấm xuyên dải)
+  ✗ A1g dải là phần tử giả (::before / ::after) → phải có content, không thêm thành phần React
+  ✗ A2a z-index là số nguyên, lớn hơn MỌI z-index của nội dung trong trang (không fixed)  — z=NaN · lớn nhất bên dưới: 30
+  ✗ A2b z-index nhỏ hơn MỌI lớp phủ toàn màn (fixed + inset 0 …)  — z=NaN · thấp nhất: 50 (.kho-anh-to,.gh-nen) · 7 lớp
+  ✗ A2c z-index nhỏ hơn thanh dưới .bottom-nav  — z=NaN · .bottom-nav: 1000
+  ✗ A2d màn khách (.mk …) → body:has(.mk)::before { display: none }  — .mk: có · ẩn: không có luật
+  ✗ B1 kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_DTDINH1.js') (không bị comment)
+  ✗ B2 client/src/index.css cũng có luật dải (build không tụt hậu so với nguồn)
+SỐ CA: 16
+3 đạt · 13 hỏng
+
+Sau khi vá (cây HEAD của nhánh): 16 đạt · 0 hỏng; đột biến 28/28 BẮT (python3 viec/DT-DINH-1/dot_bien.py).
+
+SỐ CA thu_DTDINH1.js: 16
