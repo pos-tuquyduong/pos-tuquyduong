@@ -233,7 +233,8 @@ export default function Settings() {
     // Load products for checklist
     if (allProducts.length === 0) taiSP();
   };
-  const taiSP = () => { setLoiSP(null); return pkgApi('GET', '/api/pos/products?with_stock=true').then((data) => { if (Array.isArray(data)) setAllProducts(data); })
+  const taiSP = () => { setLoiSP(null); return pkgApi('GET', '/api/pos/products?with_stock=true')
+    .then((data) => { if (!Array.isArray(data)) throw Object.assign(new Error(data?.error || 'Chưa tải được danh sách sản phẩm'), { code: data?.code }); setAllProducts(data); })   // 503 KHO_QUA_HAN của máy chủ cũng là lỗi
     .catch((e) => { setLoiSP(e); throw e; }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e)); };
   // GOI-1 (Q1): gói có danh sách loại → Tổng SL SP = cộng SL các loại, không gõ tay (máy chủ cũng tự tính lại).
   const doiLoai = (items) => setPkgForm({ ...pkgForm, package_items: items, total_qty: items.length ? items.reduce((s, i) => s + (i.qty || 0), 0) : pkgForm.total_qty });
@@ -724,7 +725,7 @@ export default function Settings() {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
-      });
+      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: đọc cả tệp sao lưu
 
       const data = await res.json();
       if (data.success) {
@@ -753,7 +754,7 @@ export default function Settings() {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
-      });
+      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: khôi phục = một giao dịch mỗi dòng một câu (khoiPhuc.js) — cùng hạn với sao lưu, không 20 s
 
       const data = await res.json();
       if (data.success) {

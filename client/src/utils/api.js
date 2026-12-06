@@ -90,14 +90,17 @@ const loiQuaHan = () => Object.assign(new Error('Máy chủ trả lời quá lâ
 const nenGuiLai = (err, thuLai) => !!thuLai && (MA_GUI_LAI.includes(err?.code) || (thuLai === 'co_ma' && MA_GUI_LAI_CO_MA.includes(err?.code)));
 // HAN-CHO-1: MỌI lời gọi có hạn chờ (05.12: máy chủ không trả lời → màn quay mãi). Mỗi số một hằng có tên (chủ quán duyệt 06.12).
 export const HAN_QUAY = { MAC_DINH_MS: 20000, DAI_MS: 60000, SAO_LUU_MS: 300000 };   // DAI: tải lên, báo cáo, gọi Ahamove, phiên thanh toán
+const hanTheoThan = (body) => (body && typeof body !== 'string' ? HAN_QUAY.DAI_MS : HAN_QUAY.MAC_DINH_MS);   // MỘT luật: gửi tệp (FormData / Blob) → hạn tải lên
 /** MỘT chỗ gọi fetch (request / upload / download / layByte / fetchCoHan). han (ms) phủ CẢ lúc đọc thân (doc đọc trong hạn): hết hạn → QUA_HAN
  *  (không gửi lại — máy chủ có thể vẫn đang chạy). Không có trả lời → MAT_KET_NOI. Tín hiệu RIÊNG của nơi gọi (options.signal) nối tay vào bộ huỷ
- *  (không dùng AbortSignal.any — thiếu ở Edge / Safari cũ); nơi gọi tự huỷ thì nhận lại đúng lỗi gốc (AbortError). */
+ *  (không dùng AbortSignal.any — thiếu ở Edge / Safari cũ); nơi gọi tự huỷ thì nhận lại đúng lỗi gốc (AbortError — trước
+ *  HAN-CHO-1 là MAT_KET_NOI; nơi duy nhất truyền tín hiệu là layByte, DonAppNoi.jsx chỉ bắt rồi kêu Ding, không phân nhánh theo mã). */
 async function goiFetch(url, options, han, doc) {
   const huy = new AbortController();
   const hen = setTimeout(() => huy.abort(), han);
   const rieng = options.signal;
-  if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', () => huy.abort(), { once: true }); }
+  const theo = () => huy.abort();
+  if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', theo, { once: true }); }
   try {
     return await doc(await fetch(url, { ...options, signal: huy.signal }));
   } catch (e) {
@@ -106,10 +109,11 @@ async function goiFetch(url, options, han, doc) {
     throw e?.status !== undefined ? e : loiMatKetNoi();
   } finally {
     clearTimeout(hen);
+    rieng?.removeEventListener('abort', theo);
   }
 }
 /** HAN-CHO-1: lối cho các chỗ fetch cũ của màn — đọc HẾT thân trong hạn rồi trả Response mới (màn giữ nguyên res.ok / res.json() / res.blob()). */
-export const fetchCoHan = (url, options = {}, han = HAN_QUAY.MAC_DINH_MS) => goiFetch(url, options, han,
+export const fetchCoHan = (url, options = {}, han = hanTheoThan(options.body)) => goiFetch(url, options, han,
   async (r) => new Response(r.status === 204 ? null : await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }));
 const MA_TRANG_PROXY = [502, 503, 504, 520, 521, 522, 523, 524];   // trang lỗi (không JSON) của Render / Cloudflare đứng trước máy chủ
 
@@ -203,7 +207,7 @@ class ApiClient {
     const guiLai = thuLai !== undefined ? thuLai : (options.method || 'GET') === 'GET' ? 'mang' : false;
 
     // HAN-CHO-1: thân không phải chuỗi (Blob ảnh, tiếng) = tải lên → hạn dài
-    const hanGoi = han || (options.body && typeof options.body !== 'string' ? HAN_QUAY.DAI_MS : HAN_QUAY.MAC_DINH_MS);
+    const hanGoi = han || hanTheoThan(options.body);
     for (let lan = 0; ; lan++) {
       try {
         const { response, data } = await goiFetch(url, { ...options, headers }, hanGoi, async (r) => ({ response: r, data: await readBody(r) }));

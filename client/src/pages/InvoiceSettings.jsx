@@ -325,29 +325,16 @@ const SectionHeader = ({
 // API - 1 API DUY NHẤT + TIMEOUT (pattern giống Customers/Orders)
 // ═══════════════════════════════════════════════════════════════════════════
 const CACHE_KEY = "pos_invoice_settings_cache";
-const API_TIMEOUT = 10000; // 10 giây
 
 const api = {
   // Load TẤT CẢ settings trong 1 call
   loadAll: async () => {
     const token = localStorage.getItem("pos_token");
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
-
-    try {
-      const res = await fetchCoHan("/api/pos/settings", {
-        headers: { Authorization: "Bearer " + token },
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } catch (err) {
-      clearTimeout(timeoutId);
-      if (err.name === "AbortError")
-        throw new Error("Timeout - API không phản hồi");
-      throw err;
-    }
+    // HAN-CHO-1: hạn chờ do fetchCoHan lo (20 s, QUA_HAN). Bỏ hạn riêng 10 s — nó cắt TRƯỚC 503 KHO_QUA_HAN của máy chủ (18 s) và mất mã lỗi.
+    const res = await fetchCoHan("/api/pos/settings", { headers: { Authorization: "Bearer " + token } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { code: data.code });
+    return data;
   },
 
   saveConfig: async (config, boIn, chuHd) => {
