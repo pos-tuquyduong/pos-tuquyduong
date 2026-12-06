@@ -244,8 +244,8 @@ async function main() {
     const khoOk = await goi('POST', `/pos/kho/phieu/${PK}/duyet`, {}, tkQl);
     k('[K5] mặc định: quản lý duyệt phiếu kho như hôm nay → 200', la(khoOk, 200), moTa(khoOk));
     const am = await goi('GET', '/pos/am-thanh', undefined, tkNv1);
-    const viec = Object.fromEntries((am.j.viec || []).map((v) => [v.ma, v]));
-    k('A4 âm thanh: thêm việc duyet_gift (Chuông) + duyet_kho + viec_moi; Đơn App giữ khoá don_app_chuong_*', !!viec.duyet_gift && !!viec.duyet_kho && !!viec.viec_moi
+    const viec = Object.fromEntries((am.j.data?.viec || []).map((v) => [v.ma, v]));
+    k('A4 âm thanh: thêm việc duyet_gift (mặc định Chuông) + duyet_kho + viec_moi; Đơn App giữ khoá don_app_chuong_*', viec.duyet_gift?.tieng === 'chuong' && !!viec.duyet_kho && !!viec.viec_moi
       && viec.don_app?.khoa_bat === 'don_app_chuong_bat', JSON.stringify(Object.keys(viec)));
   });
 
