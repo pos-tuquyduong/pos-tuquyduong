@@ -1,0 +1,28 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC d5d25e0 (commit PHIEU, chưa có dòng code nào của việc) ==
+Lệnh: python3 viec/TRAM-2MAY-1/dot_bien.py --cay-goc d5d25e0     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC d5d25e0 · cong_cu/thu_P17.js: thoát 1   (bài CŨ sửa vì hành vi chủ quán duyệt đổi — luật 6.8: bản mới ĐỎ trên gốc, XANH trên code mới)
+   ✗ B1 kiểm hợp lệ: phiếu pha chế ở chế độ 2 máy → 200 (ra máy bill, TRAM-2MAY-1); loại lạ / rỗng → 400 LOAI_TO_SAI; …
+   ✗ B6 đơn App đã trả sau lúc bật trạm → tự vào hàng: bill (2 liên mặc định) + tem …; chế độ 2 máy có thêm phiếu pha chế (ra máy bill, TRAM-2MAY-1)
+   ✗ B8 đơn App mới + 4 lượt hỏi / xem cùng lúc → vào hàng đúng một lần (3 lệnh: bill, tem, phiếu pha chế — 2 máy, TRAM-2MAY-1)
+   ✗ B8b ba lượt nhận cùng lúc (máy bill: 2 bill + 2 phiếu pha chế đang chờ) → 3 lệnh khác nhau, không lệnh nào bị nhận hai lần  — [4,7,null]
+   ✗ B15b đang tạm dừng: đơn App KHÔNG được nhận …; so_app_cho = 3 (3 lệnh của đơn App chờ in: bill, tem, phiếu pha chế)
+   TỔNG: 103 đạt · 5 hỏng
+
+== CÂY GỐC d5d25e0 · cong_cu/thu_TRAM2MAY1.js: thoát 1   (bài MỚI)
+   ✗ A1 2 máy: quầy gửi bill + tem + phiếu pha chế → 200, ba lệnh bill,tem,pha_che  — HTTP 400 · KHONG_CO_MAY_PHA_CHE · Trạm in đang ở chế độ 2 máy — phiếu pha chế chưa có máy in
+   ✗ A2 máy bill sẵn sàng → nhận bill rồi PHIẾU PHA CHẾ, cả hai mang may = "bill"  — [null,null,null,null]
+   ✗ A3b máy tem sẵn sàng → nhận tem, may = "tem"  — {}
+   ✗ A4 đơn App ở 2 máy cũng có lệnh phiếu pha chế: bill,tem,pha_che  — bill,tem
+   ✗ A5 máy bill hết giấy: may_chan = [{ bill, het_giay, so 2 }] (một dòng theo MÁY)  — [[],[]]
+   ✗ A5b có giấy lại → lệnh nằm chờ được in (bill trước), không mất  — {}
+   ✗ A6 phiếu pha chế in lỗi trên máy bill → lệnh "loi"; trạm hỏi tiếp KHÔNG nhận lại nó  — [[],null]
+   ✗ A7 K5: 2 máy chỉ bill / chỉ tem / chỉ phiếu pha chế → 200 …  — HTTP 200 | HTTP 200 | HTTP 400 · KHONG_CO_MAY…
+   ✗ B4 đổi 3 → 2 máy khi còn phiếu pha chế chờ: máy bill nhận nó (may = "bill")
+   ✗ C1 màn Trạm in: dòng "Phiếu pha chế in ra máy bill" hiện CHỈ khi chọn 2 máy (cheDo === 2)
+   TỔNG: 9 đạt · 10 hỏng
+   (9 ca xanh trên gốc là ca bảo vệ luồng cũ — K5: A0, A3, B0, B1, B1b, B2, B3, B4b, C2 = 3 máy giữ nguyên; phải GIỮ xanh sau vá.)
+
+== TRÊN CODE ĐÃ VÁ (d9b9d187) ==
+SỐ CA cong_cu/thu_P17.js: 108
+SỐ CA cong_cu/thu_TRAM2MAY1.js: 19

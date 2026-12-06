@@ -6,12 +6,22 @@
  * Cài đặt ở pos_settings (seed ở database.js):
  *   gio_hd_lich             JSON { "2": { mo, dong } | { nghi: true }, …, "8": … } — thứ 2–7 = Thứ Hai–Thứ Bảy, 8 = Chủ nhật; '' = chưa cài
  *                           (mở cả ngày). dong < mo = qua nửa đêm (mở 18:00, đóng 02:00 → 01:00 hôm sau còn mở theo lịch hôm trước).
- *   gio_hd_ngay_nghi        JSON [{ ngay: 'YYYY-MM-DD', ly_do }] — nghỉ cả ngày (bỏ ca BẮT ĐẦU ngày đó)
+ *   gio_hd_ngay_nghi        JSON [{ ngay, ly_do } | { tu, den, ly_do }] — nghỉ cả ngày, hoặc từ ngày – đến ngày (gồm hai đầu); bỏ ca BẮT ĐẦU trong
+ *                           những ngày đó. Dòng cũ { ngay } = tu = den (NGHI-LE-1).
+ *   gio_hd_ngay_dac_biet    JSON [{ ngay, mo, dong, ly_do }] — một ngày mở / đóng khác lịch tuần (mở muộn, đóng sớm); nghỉ thắng đặc biệt
+ *   gio_hd_bao_truoc_ngay   kỳ nghỉ bắt đầu trong N ngày tới → /gio-hoat-dong trả `bao_nghi` (0 = tắt; mặc định 3; tối đa 30)
+ *   gio_hd_cau_bao_nghi     câu báo đó, `{tu}` `{den}` `{ly_do}` tự điền; rỗng = không báo
  *   gio_hd_thong_bao        câu ngoài giờ, `{gio_mo_lai}` tự điền giờ mở lại
  *   gio_hd_ngung_truoc_phut App ngừng nhận đơn trước giờ đóng N phút (mặc định 0)
  */
 const THU = [2, 3, 4, 5, 6, 7, 8];
-const KHOA = ['gio_hd_lich', 'gio_hd_ngay_nghi', 'gio_hd_thong_bao', 'gio_hd_ngung_truoc_phut'];
+const KHOA = ['gio_hd_lich', 'gio_hd_ngay_nghi', 'gio_hd_ngay_dac_biet', 'gio_hd_bao_truoc_ngay', 'gio_hd_cau_bao_nghi', 'gio_hd_thong_bao', 'gio_hd_ngung_truoc_phut'];
+const NGHI_TOI_DA_NGAY = 60;   // một dòng nghỉ "từ – đến" dài tối đa ngần này ngày (gồm hai đầu)
+const BAO_TRUOC_TOI_DA = 30;
+const BAO_TRUOC_MAC_DINH = 3;
+const CAU_BAO_NGHI_MAC_DINH = 'Quán nghỉ {ly_do} từ {tu} đến {den} — hẹn gặp lại!';
+/** Khoá thêm ở NGHI-LE-1 + giá trị seed (database.js lặp qua đây — một chỗ giữ mặc định). */
+const CAI_DAT_MOI = [['gio_hd_ngay_dac_biet', '[]'], ['gio_hd_bao_truoc_ngay', String(BAO_TRUOC_MAC_DINH)], ['gio_hd_cau_bao_nghi', CAU_BAO_NGHI_MAC_DINH]];
 const NGUNG_TOI_DA = 600;
 const SO_NGAY_DO = 400;   // tìm giờ mở lại tối đa ngần này ngày (nghỉ dài hơn → mo_lai_luc null)
 const CHUA_CO_LICH = '(chưa có lịch)';   // điền vào {gio_mo_lai} khi không tìm được giờ mở lại
@@ -24,6 +34,18 @@ const laNgay = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && co
 const thuCua = (ngay) => { const d = new Date(ms(ngay)).getUTCDay(); return d === 0 ? 8 : d + 1; };
 const truPhut = (gio, phut) => new Date(Date.parse(gio + 'Z') - phut * 60000).toISOString().slice(0, 19);
 const docJson = (s, macDinh) => { try { return JSON.parse(s); } catch { return macDinh; } };
+const docDanhSach = (s) => { const v = docJson(s || '[]', []); return Array.isArray(v) ? v : []; };
+const soNgay = (tu, den) => (ms(den) - ms(tu)) / 86400000 + 1;
+const ddMM = (ngay) => `${ngay.slice(8, 10)}/${ngay.slice(5, 7)}`;
+
+/** Dòng nghỉ → { tu, den, ly_do } (dòng cũ { ngay } → tu = den); không hợp lệ → null. MỘT hàm cho lúc đọc và lúc kiểm khi lưu. */
+function chuanHoaNghi(d) {
+  const tu = d && (d.ngay !== undefined ? d.ngay : d.tu), den = d && (d.ngay !== undefined ? d.ngay : d.den);
+  return laNgay(tu) && laNgay(den) && tu <= den && soNgay(tu, den) <= NGHI_TOI_DA_NGAY ? { tu, den, ly_do: typeof d.ly_do === 'string' ? d.ly_do : '' } : null;
+}
+const dongNghiHopLe = (d) => !!chuanHoaNghi(d) && typeof d.ly_do === 'string' && d.ly_do.length <= 200 && !(d.ngay !== undefined && (d.tu !== undefined || d.den !== undefined));
+/** Dòng đặc biệt đọc được (giờ HH:mm khác nhau, ngày có thật). */
+const dongDacBietDoc = (d) => !!d && laNgay(d.ngay) && !loiNgayLich({ mo: d.mo, dong: d.dong });
 
 /** Lỗi của một ô lịch / null. */
 function loiNgayLich(d) {
@@ -46,10 +68,18 @@ function kiemCaiDat(settings) {
     }
     if (key === 'gio_hd_ngay_nghi') {
       const ds = docJson(s, null);
-      if (!Array.isArray(ds) || !ds.every((d) => d && laNgay(d.ngay) && typeof d.ly_do === 'string' && d.ly_do.length <= 200)) {
-        return 'Ngày nghỉ phải là danh sách { ngay: YYYY-MM-DD có thật, ly_do ≤ 200 ký tự }';
+      if (!Array.isArray(ds) || !ds.every(dongNghiHopLe)) {
+        return `Ngày nghỉ phải là danh sách { ngay } hoặc { tu, den } (YYYY-MM-DD có thật, từ ≤ đến, tối đa ${NGHI_TOI_DA_NGAY} ngày một dòng) kèm ly_do ≤ 200 ký tự`;
       }
     }
+    if (key === 'gio_hd_ngay_dac_biet') {
+      const ds = docJson(s, null);
+      if (!Array.isArray(ds) || !ds.every((d) => dongDacBietDoc(d) && typeof d.ly_do === 'string' && d.ly_do.length <= 200) || new Set(ds.map((d) => d.ngay)).size !== ds.length) {
+        return 'Ngày giờ đặc biệt phải là danh sách { ngay có thật, mo, dong dạng HH:mm khác nhau, ly_do ≤ 200 ký tự }, mỗi ngày một dòng';
+      }
+    }
+    if (key === 'gio_hd_bao_truoc_ngay' && !(/^\d+$/.test(s) && Number(s) <= BAO_TRUOC_TOI_DA)) return `Số ngày báo trước phải từ 0 đến ${BAO_TRUOC_TOI_DA}`;
+    if (key === 'gio_hd_cau_bao_nghi' && s.length > 300) return 'Câu báo nghỉ tối đa 300 ký tự';
     if (key === 'gio_hd_thong_bao' && s.length > 300) return 'Câu thông báo tối đa 300 ký tự';
     if (key === 'gio_hd_ngung_truoc_phut' && !(/^\d+$/.test(s) && Number(s) <= NGUNG_TOI_DA)) return `Số phút ngừng nhận đơn phải từ 0 đến ${NGUNG_TOI_DA}`;
   }
@@ -59,19 +89,25 @@ function kiemCaiDat(settings) {
 /** Map khoá → giá trị (pos_settings) → cài đặt đã đọc. Dữ liệu hỏng (nhập tay) coi như chưa cài — quán không bị "đóng" oan. */
 function docCaiDat(m) {
   const lich = m.gio_hd_lich ? docJson(m.gio_hd_lich, null) : null;
-  const ngayNghi = docJson(m.gio_hd_ngay_nghi || '[]', []);
   const ngung = Number(m.gio_hd_ngung_truoc_phut);
+  const baoTruoc = /^\d+$/.test(m.gio_hd_bao_truoc_ngay) && Number(m.gio_hd_bao_truoc_ngay) <= BAO_TRUOC_TOI_DA ? Number(m.gio_hd_bao_truoc_ngay) : BAO_TRUOC_MAC_DINH;
   return {
     lich: lich && typeof lich === 'object' && THU.every((t) => !loiNgayLich(lich[t])) ? lich : null,
-    ngayNghi: Array.isArray(ngayNghi) ? ngayNghi.filter((d) => d && laNgay(d.ngay)) : [],
+    ngayNghi: docDanhSach(m.gio_hd_ngay_nghi).map(chuanHoaNghi).filter(Boolean),
+    ngayDacBiet: docDanhSach(m.gio_hd_ngay_dac_biet).filter(dongDacBietDoc),
+    baoTruocNgay: baoTruoc,
+    cauBaoNghi: typeof m.gio_hd_cau_bao_nghi === 'string' ? m.gio_hd_cau_bao_nghi : CAU_BAO_NGHI_MAC_DINH,
     thongBao: typeof m.gio_hd_thong_bao === 'string' ? m.gio_hd_thong_bao : '',
     ngungTruocPhut: Number.isInteger(ngung) && ngung > 0 ? ngung : 0,
   };
 }
 
-/** Ca mở BẮT ĐẦU trong ngày `ngay` → { mo, dong } giờ đầy đủ; nghỉ → null. Chưa cài lịch → cả ngày. */
+/** Ca mở BẮT ĐẦU trong ngày `ngay` → { mo, dong } giờ đầy đủ; nghỉ → null (nghỉ thắng ngày đặc biệt). Ngày đặc biệt thay lịch tuần
+ *  (đánh dấu dacBiet: có lịch hay không đều có hom_nay). Chưa cài lịch → cả ngày. */
 function caCuaNgay(ngay, cd) {
-  if (cd.ngayNghi.some((d) => d.ngay === ngay)) return null;
+  if (cd.ngayNghi.some((d) => d.tu <= ngay && ngay <= d.den)) return null;
+  const dacBiet = cd.ngayDacBiet.find((d) => d.ngay === ngay);
+  if (dacBiet) return { ...khungGio(ngay, dacBiet.mo, dacBiet.dong), dacBiet: true };
   if (!cd.lich) return { mo: `${ngay}T00:00:00`, dong: `${congNgay(ngay, 1)}T00:00:00` };
   const d = cd.lich[thuCua(ngay)];
   return d.nghi ? null : khungGio(ngay, d.mo, d.dong);
@@ -118,14 +154,43 @@ function dangMo(bayGio, cd) {
   return {
     dang_mo: !!ca,
     nhan_don: !!ca && bayGio < truPhut(dong, cd.ngungTruocPhut),
-    hom_nay: cd.lich && goc ? { mo: goc.mo, dong } : null,
+    hom_nay: goc && (cd.lich || goc.dacBiet) ? { mo: goc.mo, dong } : null,
     mo_lai_luc: moLai,
     thong_bao: ca ? '' : cd.thongBao.replace(/\{gio_mo_lai\}/g, moLai ? inGioMoLai(moLai, ngay) : CHUA_CO_LICH),
   };
 }
 
 /** 'HH:mm' nếu mở lại cùng ngày, không thì 'HH:mm DD/MM'. */
-const inGioMoLai = (gio, ngay) => gio.slice(11, 16) + (gio.slice(0, 10) === ngay ? '' : ` ${gio.slice(8, 10)}/${gio.slice(5, 7)}`);
+const inGioMoLai = (gio, ngay) => gio.slice(11, 16) + (gio.slice(0, 10) === ngay ? '' : ` ${ddMM(gio.slice(0, 10))}`);
+
+/** Kỳ nghỉ = dãy ngày nghỉ LIỀN NHAU: gộp các dòng chồng / sát nhau (dữ liệu cũ ở quầy là mỗi ngày một dòng { ngay } — Tết 7 ngày phải báo
+ *  "từ 28/01 đến 03/02", không phải 7 kỳ một ngày); lý do lấy của dòng đầu. Trả về xếp theo ngày bắt đầu. */
+function gopKyNghi(ds) {
+  const ky = [];
+  for (const d of [...ds].sort((a, b) => (a.tu < b.tu ? -1 : a.tu > b.tu ? 1 : 0))) {
+    const cuoi = ky[ky.length - 1];
+    if (cuoi && d.tu <= congNgay(cuoi.den, 1)) { if (d.den > cuoi.den) cuoi.den = d.den; } else ky.push({ ...d });
+  }
+  return ky;
+}
+
+/** Kỳ nghỉ BẮT ĐẦU sớm nhất trong 1…N ngày tới → câu báo đã điền; không có / N = 0 / câu rỗng → ''. Ngày bắt đầu = hôm nay (hay kỳ đã bắt đầu từ trước):
+ *  quán đã nghỉ, `thong_bao` ngoài giờ lo. Tính theo NGÀY, không theo giờ trong ngày. */
+function baoNghi(bayGio, cd) {
+  const hom = bayGio.slice(0, 10), han = congNgay(hom, cd.baoTruocNgay);
+  const ky = gopKyNghi(cd.ngayNghi).find((d) => d.tu > hom && d.tu <= han);
+  if (!ky) return '';
+  return cd.cauBaoNghi.replace(/\{tu\}/g, () => ddMM(ky.tu)).replace(/\{den\}/g, () => ddMM(ky.den)).replace(/\{ly_do\}/g, () => ky.ly_do).replace(/ {2,}/g, ' ').trim();
+}
+
+/** Các dòng nghỉ bung thành từng ngày từ hôm nay trở đi (dạng cũ { ngay, ly_do } mà App đang đọc), bỏ ngày trùng, xếp theo ngày. */
+function ngayNghiTuHomNay(hom, cd) {
+  const theoNgay = new Map();
+  for (const d of cd.ngayNghi) {
+    for (let ngay = d.tu > hom ? d.tu : hom; ngay <= d.den; ngay = congNgay(ngay, 1)) if (!theoNgay.has(ngay)) theoNgay.set(ngay, d.ly_do);
+  }
+  return [...theoNgay.keys()].sort().map((ngay) => ({ ngay, ly_do: theoNgay.get(ngay) }));
+}
 
 /** Thân câu trả lời GET /api/kh/gio-hoat-dong. */
 function traGioHoatDong(bayGio, cd) {
@@ -136,9 +201,9 @@ function traGioHoatDong(bayGio, cd) {
       const d = cd.lich && cd.lich[thu];
       return { thu, mo: d && !d.nghi ? d.mo : null, dong: d && !d.nghi ? d.dong : null, nghi: !!(d && d.nghi) };
     }),
-    ngay_nghi: cd.ngayNghi.filter((d) => d.ngay >= bayGio.slice(0, 10)).sort((a, b) => (a.ngay < b.ngay ? -1 : 1))
-      .map((d) => ({ ngay: d.ngay, ly_do: d.ly_do || '' })),
+    ngay_nghi: ngayNghiTuHomNay(bayGio.slice(0, 10), cd),
+    bao_nghi: baoNghi(bayGio, cd),
   };
 }
 
-module.exports = { thuCua, kiemCaiDat, docCaiDat, khungHangNgay, dangMo, traGioHoatDong };
+module.exports = { thuCua, kiemCaiDat, docCaiDat, khungHangNgay, dangMo, traGioHoatDong, CAI_DAT_MOI };

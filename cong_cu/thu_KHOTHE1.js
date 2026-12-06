@@ -158,7 +158,10 @@ async function main() {
   // ════════ A2 / A3 — sửa tại chỗ chỉ ghi ô có gửi; đơn vị khoá khi đã có dữ liệu ════════
   muc('A2 / A3 · sửa tại chỗ');
   await ghiDb("UPDATE kho_nguyen_lieu SET gia_nhap = 5000, ton_toi_thieu = 2, han_ngay = 3, ghi_chu = 'gc cũ', kiem_hang_ngay = 1 WHERE id = ?", [phen]);
-  const sTen = await goi('ql', 'PUT', `/kho/nguyen-lieu/${phen}`, { ten: 'Đường phèn vàng' });
+  // KHO-SUA-LOAT-1 (chủ quán duyệt 02.12): sửa cần quyền kho_sua_nguyen_lieu (quản lý: chủ quán tick) + lý do; thân = { thay_doi: { <ô>: { cu, moi } }, ly_do }
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'kho_sua_nguyen_lieu', 1)");
+  const suaNL = (ai, id, o) => goi(ai, 'PUT', `/kho/nguyen-lieu/${id}`, { thay_doi: Object.fromEntries(Object.entries(o).map(([k2, [cu, moi]]) => [k2, { cu, moi }])), ly_do: 'thử' });
+  const sTen = await suaNL('ql', phen, { ten: ['Đường phèn', 'Đường phèn vàng'] });
   const nPhen = await nl(phen);
   k('T5 PUT chỉ gửi tên → tên đổi; giá nhập, ngưỡng, hạn, ghi chú, kiểm hằng ngày, đơn vị GIỮ NGUYÊN (không ghi đè cả dòng)', sTen.status === 200
     && nPhen?.ten === 'Đường phèn vàng' && Number(nPhen?.gia_nhap) === 5000 && Number(nPhen?.ton_toi_thieu) === 2 && Number(nPhen?.han_ngay) === 3
@@ -166,16 +169,16 @@ async function main() {
   const cot = (await q("PRAGMA table_info('kho_nguyen_lieu')")).map((c) => c.name);
   k('T5b cột cũ còn đủ (gia_nhap, ton_toi_thieu, han_ngay, ghi_chu, don_vi_luu, don_vi_hien, he_so_doi)',
     ['gia_nhap', 'ton_toi_thieu', 'han_ngay', 'ghi_chu', 'don_vi_luu', 'don_vi_hien', 'he_so_doi'].every((c) => cot.includes(c)), js(cot));
-  const sNcc = await goi('ql', 'PUT', `/kho/nguyen-lieu/${dao}`, { nha_cung_cap_id: ncc2 });
-  const dvDung = await goi('ql', 'PUT', `/kho/nguyen-lieu/${dao}`, { don_vi: 'ml' });
-  const dvMoi = await goi('ql', 'PUT', `/kho/nguyen-lieu/${phen}`, { don_vi: 'ml' });
-  const nvSua = await goi('nv', 'PUT', `/kho/nguyen-lieu/${phen}`, { ten: 'NV sửa' });
+  const sNcc = await suaNL('ql', dao, { nha_cung_cap_id: [ncc1, ncc2] });
+  const dvDung = await suaNL('ql', dao, { don_vi: ['g', 'ml'] });
+  const dvMoi = await suaNL('ql', phen, { don_vi: ['g', 'ml'] });
+  const nvSua = await suaNL('nv', phen, { ten: ['Đường phèn vàng', 'NV sửa'] });
   k('T6a đổi nhà cung cấp tại chỗ → 200', sNcc.status === 200 && Number((await nl(dao))?.nha_cung_cap_id) === ncc2, moTa(sNcc));
   k('T6b đổi đơn vị khi ĐÃ có lô → 409 DON_VI_DA_DUNG, đơn vị giữ kg', dvDung.status === 409 && dvDung.code === 'DON_VI_DA_DUNG' && (await nl(dao))?.don_vi_luu === 'kg', moTa(dvDung));
   k('T6c đổi đơn vị khi chưa có lô / phiếu / công thức → lít / ml / 0,001', dvMoi.status === 200 && (await nl(phen))?.don_vi_luu === 'lít'
     && (await nl(phen))?.don_vi_hien === 'ml', moTa(dvMoi));
   k('T6d nhân viên sửa → 403', nvSua.status === 403, moTa(nvSua));
-  await goi('ql', 'PUT', `/kho/nguyen-lieu/${phen}`, { don_vi: 'g' });
+  await suaNL('ql', phen, { don_vi: ['ml', 'g'] });
 
   // ════════ A4 / A3 — nhập theo gói, giá theo gói → máy chủ quy về đ/kg; điền sẵn ════════
   muc('A4 · nhập trong thẻ — giá theo đơn vị đang chọn');
@@ -272,13 +275,14 @@ async function main() {
 
   // ════════ A6 — đổi nhóm ghi Diễn biến ════════
   muc('A6 · đổi nhóm');
-  const demDB = async () => q("SELECT chi_tiet, chu_y, nguoi FROM kho_dien_bien WHERE loai = 'doi_nhom' ORDER BY id");
-  await goi('ql', 'PUT', `/kho/nguyen-lieu/${dao}`, { nhom_id: nhom2 });
+  // KHO-SUA-LOAT-1 A4: đổi nhóm nằm trong MỘT dòng Diễn biến "sua_nguyen_lieu" của lượt sửa (giữ nội dung A6)
+  const demDB = async () => q("SELECT chi_tiet, chu_y, nguoi FROM kho_dien_bien WHERE loai IN ('doi_nhom', 'sua_nguyen_lieu') AND chi_tiet LIKE '%Đổi nhóm%' ORDER BY id");
+  await suaNL('ql', dao, { nhom_id: [nhom1, nhom2] });
   const db1 = await demDB();
-  k('T10a quản lý đổi nhóm Đào giao Topping thử → Rau thử: 1 dòng chú ý "Đổi nhóm Đào giao: Topping thử → Rau thử (hao hụt cho phép 3% → 5%)"', db1.length === 1
-    && Number(db1[0].chu_y) === 1 && db1[0].chi_tiet === 'Đổi nhóm Đào giao: Topping thử → Rau thử (hao hụt cho phép 3% → 5%)', js(db1));
-  await goi('chu', 'PUT', `/kho/nguyen-lieu/${dao}`, { nhom_id: nhom1 });
-  await goi('chu', 'PUT', `/kho/nguyen-lieu/${dao}`, { nhom_id: nhom1, ten: 'Đào giao' });
+  k('T10a quản lý đổi nhóm Đào giao Topping thử → Rau thử: 1 dòng chú ý có "Đổi nhóm Đào giao: Topping thử → Rau thử (hao hụt cho phép 3% → 5%)"', db1.length === 1
+    && Number(db1[0].chu_y) === 1 && db1[0].chi_tiet.includes('Đổi nhóm Đào giao: Topping thử → Rau thử (hao hụt cho phép 3% → 5%)'), js(db1));
+  await suaNL('chu', dao, { nhom_id: [nhom2, nhom1] });
+  await suaNL('chu', dao, { nhom_id: [nhom1, nhom1], ten: ['Đào giao', 'Đào giao'] });
   const db2 = await demDB();
   k('T10b chủ quán đổi lại → có dòng, KHÔNG chú ý; gửi nhóm như cũ → không thêm dòng', db2.length === 2 && Number(db2[1].chu_y) === 0, js(db2));
 
@@ -315,14 +319,15 @@ async function main() {
   const g1 = await goi('ql', 'POST', '/kho/nhom', { ten: 'Rau củ' });
   const g2 = await goi('ql', 'POST', '/kho/nhom', { ten: 'rau cu' });
   k('T13b nhóm "Rau củ" rồi "rau cu" → cùng id, 1 dòng', g1.status === 200 && Number(g2.id) === Number(g1.id), `${moTa(g1)} ${js(g2)}`);
-  const doiTrung = await goi('ql', 'PUT', `/kho/nha-cung-cap/${ncc2}`, { ten: 'co lan' });
+  const suaNcc = (id, o) => goi('ql', 'PUT', `/kho/nha-cung-cap/${id}`, { thay_doi: Object.fromEntries(Object.entries(o).map(([k2, [cu, moi]]) => [k2, { cu, moi }])), ly_do: 'thử' });
+  const doiTrung = await suaNcc(ncc2, { ten: ['Cô Hoa', 'co lan'] });   // KHO-SUA-LOAT-1 E2: sửa nhà cung cấp có lý do (thân { cu, moi })
   k('T13d đổi tên nhà cung cấp thành tên trùng KHÔNG DẤU với dòng khác ("Cô Hoa" → "co lan") → 409 TEN_TRUNG, tên giữ', doiTrung.status === 409 && doiTrung.code === 'TEN_TRUNG'
     && (await mot('SELECT ten FROM kho_nha_cung_cap WHERE id = ?', [ncc2]))?.ten === 'Cô Hoa', moTa(doiTrung));
-  const doiGiu = await goi('ql', 'PUT', `/kho/nha-cung-cap/${ncc2}`, { ten: 'Cô Hoa', sdt: '0909' });
+  const doiGiu = await suaNcc(ncc2, { ten: ['Cô Hoa', 'Cô Hoa'], sdt: [null, '0909'] });
   k('T13e (K5) sửa SĐT, giữ đúng tên của chính nó → 200', doiGiu.status === 200, moTa(doiGiu));
   // vòng soát 2 (lỗi 3): dữ liệu CŨ đã có hai dòng trùng không dấu (UNIQUE cũ chỉ so đúng chữ) → sửa SĐT dòng thứ hai, giữ tên → phải qua
   const cu2 = Number((await ghiDb("INSERT INTO kho_nha_cung_cap (ten) VALUES ('co hoa')"))?.lastInsertRowid);
-  const suaCu2 = await goi('ql', 'PUT', `/kho/nha-cung-cap/${cu2}`, { ten: 'co hoa', sdt: '0911' });
+  const suaCu2 = await suaNcc(cu2, { ten: ['co hoa', 'co hoa'], sdt: [null, '0911'] });
   k('T13f (K5 dữ liệu cũ) hai dòng trùng không dấu có sẵn ("Cô Hoa" · "co hoa") → sửa SĐT dòng "co hoa" giữ tên → 200', suaCu2.status === 200, moTa(suaCu2));
   const g3 = await goi('ql', 'POST', '/kho/nhom', { ten: 'Rau thơm' });
   k('T13c tên khác hẳn → tạo mới', g3.status === 200 && Number(g3.id) !== Number(g1.id) && !g3.da_co, js(g3));
@@ -397,8 +402,8 @@ async function main() {
   // vòng soát 1 (lỗi 1): chú thích dán giữa dòng nuốt han_ngay / me_ra của oCua → sửa công thức món làm sẵn xoá hạn + mẻ. Khoá ĐỦ danh sách trường (so BẰNG)
   let oLs = {}; try { oLs = chung.oCua({ id: 5, name: 'Chè', category: 'tea', kieu: 'lam_san', han_ngay: 3, me_ra: 10, me_ghi: '+ 5 L nước', cong_thuc: [] }, dlGia); } catch { /* sập */ }
   const KHOA_O = ['name', 'category', 'price', 'unit', 'is_active', 'kieu', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu', 'dong', 'co_tp', 'topping', 'ghi_chu_nhanh',
-    'ban_rieng', 'gia_ban_rieng', 'mon_duoc_them'];
-  k('T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 17 trường (không thiếu, không thừa)', oLs.han_ngay === '3' && oLs.me_ra === '10'
+    'ban_rieng', 'gia_ban_rieng', 'mon_duoc_them', 'cach_pha'];   // HUONG-DAN-PHA-1 thêm ô cach_pha (luật 6.7: sửa đúng danh sách, vẫn so BẰNG)
+  k('T16d oCua món làm sẵn giữ hạn 3 · mẻ 10 · ghi chú mẻ; danh sách ô ĐÚNG 18 trường (không thiếu, không thừa)', oLs.han_ngay === '3' && oLs.me_ra === '10'
     && oLs.me_ghi === '+ 5 L nước' && js(Object.keys(oLs).sort()) === js([...KHOA_O].sort()), js(oLs));
   let kieuTp = null, kieuGiu = null, kieuTra = null;
   try { kieuTp = chung.kieuSauDoiNhom(dlGia, 'topping', 'chua_dinh_luong'); kieuGiu = chung.kieuSauDoiNhom(dlGia, 'topping', 'lam_san'); kieuTra = chung.kieuSauDoiNhom(dlGia, 'tea', 'chua_dinh_luong'); } catch { /* chưa có */ }
@@ -502,7 +507,7 @@ async function main() {
   k('T20f nhân viên xoá ảnh → 403; quản lý xoá → GET 404', xNv.status === 403 && xQl.status === 200 && (await goi('nv', 'GET', duongAnh)).status === 404, `${moTa(xNv)} ${moTa(xQl)}`);
   const xoaNl = Number((await goi('ql', 'POST', '/kho/nguyen-lieu', { ten: 'Xoá kèm ảnh', don_vi: 'g' })).id);
   await goi('ql', 'PUT', `/kho/nguyen-lieu/${xoaNl}/anh`, PNG, 'image/png');
-  const xx = await goi('ql', 'DELETE', `/kho/nguyen-lieu/${xoaNl}`);
+  const xx = await goi('ql', 'DELETE', `/kho/nguyen-lieu/${xoaNl}`, { ly_do: 'thử' });
   k('T20g xoá hẳn nguyên liệu chưa dùng → ảnh của nó cũng đi (cùng giao dịch)', xx.status === 200 && !(await mot('SELECT 1 AS c FROM kho_anh_nguyen_lieu WHERE nguyen_lieu_id = ?', [xoaNl])));
   const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
   const khongXuat = (bk.match(/BANG_KHONG_XUAT_EXCEL\s*=\s*\[([^\]]*)\]/) || [, ''])[1];
@@ -518,12 +523,13 @@ async function main() {
   k('K5a POST thân cũ (máy chưa tải lại) → như hôm nay: đủ cột kể cả giá, hạn, ngưỡng', cu.status === 200 && Number(nCu?.gia_nhap) === 50000 && Number(nCu?.ton_toi_thieu) === 1
     && nCu?.don_vi_hien === 'g', moTa(cu));
   const putCu = await goi('ql', 'PUT', `/kho/nguyen-lieu/${Number(cu.id)}`, { ...nCu, ten: 'Thân cũ 2', gia_nhap: 51000 });
-  k('K5b PUT thân cũ đủ trường (đơn vị không đổi) → 200, ghi như hôm nay', putCu.status === 200 && Number((await nl(Number(cu.id)))?.gia_nhap) === 51000, moTa(putCu));
+  // KHO-SUA-LOAT-1 (chủ quán duyệt 02.12): sửa phải có lý do + "cũ → mới" — thân cũ (máy chưa tải lại) trả 400 rõ lời, KHÔNG ghi đè gì
+  k('K5b PUT thân cũ (không lý do, không "cũ → mới") → 400, giá giữ 50.000', putCu.status === 400 && Number((await nl(Number(cu.id)))?.gia_nhap) === 50000, moTa(putCu));
   const nhieu = await nhan('nv', [{ nguyen_lieu_id: tran, luong: 0.2, don_gia: 80000 }, { nguyen_lieu_id: loThu, luong: 0.1, don_gia: 2000 }]);
   k('K5c Nhận hàng nhiều dòng như cũ (đ/kg, không don_vi_gia) → 200', nhieu.status === 200, moTa(nhieu));
-  const ng = await goi('ql', 'PUT', '/kho/nguong', { nguyen_lieu: [{ id: tran, ton_toi_thieu: 3 }] });
-  await goi('ql', 'PUT', `/kho/nguyen-lieu/${tran}`, { ten: 'Trân châu đen' });
-  k('K5d ngưỡng đặt ở Cài đặt kho không bị sửa thẻ xoá', ng.status === 200 && Number((await nl(tran))?.ton_toi_thieu) === 3);
+  const ng = await suaNL('ql', tran, { ton_toi_thieu: [(await nl(tran))?.ton_toi_thieu ?? null, 3] });   // KHO-SUA-LOAT-1 A5: ngưỡng chỉ ở bảng sửa loạt
+  await suaNL('ql', tran, { ten: [(await nl(tran))?.ten, 'Trân châu đen'] });
+  k('K5d ngưỡng đặt ở bảng sửa loạt không bị sửa tên ở thẻ xoá', ng.status === 200 && Number((await nl(tran))?.ton_toi_thieu) === 3 && (await nl(tran))?.ten === 'Trân châu đen', moTa(ng));
 
   // ════════ Màn còn lại (dò) + bộ kiểm chạy bài này ════════
   muc('Màn · dò');

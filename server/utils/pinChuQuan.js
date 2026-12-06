@@ -11,6 +11,7 @@
 const bcrypt = require('bcryptjs');
 const { queryOne, run } = require('../database');
 const { getNow } = require('./helpers');
+const { soMatKhauNhanVien } = require('./gioiHanMatKhau');
 
 const PIN_SAI_TOI_DA = 5;
 const PIN_KHOA_PHUT = 15;
@@ -19,7 +20,6 @@ const GIO = "strftime('%Y-%m-%dT%H:%M:%S', ?, ?)";   // (now, '+15 minutes') →
 
 const LOI = {
   CHI_CHU_QUAN: [403, 'Chỉ tài khoản chủ quán đặt được PIN chủ quán'],
-  MAT_KHAU_SAI: [400, 'Mật khẩu đăng nhập không đúng'],
   PIN_CHU_QUAN_KHONG_HOP_LE: [400, 'PIN chủ quán phải từ 4 đến 6 chữ số'],
   PIN_KHONG_KHOP: [400, 'Hai lần nhập PIN không giống nhau'],
   CHUA_CO_PIN_CHU_QUAN: [400, 'Chưa đặt PIN chủ quán — chủ quán đặt ở Cài đặt → Hạng thành viên'],
@@ -33,12 +33,13 @@ async function coPinChuQuan() {
   return String((await docPin())?.pin_bam || '').startsWith('$2');
 }
 
-/** Đặt / đổi PIN — `user` là req.user. Đã có PIN → `pinCu` kiểm qua kiemPinChuQuan (tốn lượt, đang khoá thì 423) SAU phần kiểm dữ liệu.
- *  Đổi xong đặt lại bộ đếm (PIN cũ vừa đúng). */
+/** Đặt / đổi PIN — `user` là req.user. Mật khẩu đăng nhập so qua soMatKhauNhanVien (BAO-MAT-POS-1: chung bộ đếm 5 lần / 15 phút với
+ *  PUT /auth/password → MAT_KHAU_SAI 400 / QUA_NHIEU_LAN 429). Đã có PIN → `pinCu` kiểm qua kiemPinChuQuan (tốn lượt, đang khoá thì 423) SAU phần
+ *  kiểm dữ liệu. Đổi xong đặt lại bộ đếm PIN (PIN cũ vừa đúng). */
 async function datPinChuQuan(user, matKhau, pin, pinLai, pinCu) {
   if (user?.role !== 'owner') return loi('CHI_CHU_QUAN');
-  const u = await queryOne('SELECT password FROM pos_users WHERE id = ?', [user.id]);
-  if (!u || !bcrypt.compareSync(String(matKhau ?? ''), String(u.password || ''))) return loi('MAT_KHAU_SAI');
+  const so = await soMatKhauNhanVien(user.id, String(matKhau ?? ''));
+  if (so.loi) return so;
   if (!MAU_PIN.test(String(pin ?? ''))) return loi('PIN_CHU_QUAN_KHONG_HOP_LE');
   if (String(pin) !== String(pinLai ?? '')) return loi('PIN_KHONG_KHOP');
   if (await coPinChuQuan()) {

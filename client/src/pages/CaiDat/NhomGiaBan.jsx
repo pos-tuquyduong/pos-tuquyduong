@@ -1,14 +1,12 @@
-// GON-MENU-1 — Kho › Thiết lập › "Nhóm & giá bán": nội dung thẻ "Giá bán & nhóm món" trước đây ở Cài đặt (Settings.jsx), dời nguyên vẹn về đây
-// (MỘT thành phần, không còn bản ở Settings). Gồm: bảng Nhóm món (NHOM-MON-1), số phần tối đa mỗi topping (TOPPING-2), bảng "Quản lý giá bán" + MỘT nút lưu
-// cả giá lẫn tick voucher (POS-MOTNUTLUU-v1; BAO-1b: thanh "Có thay đổi chưa lưu"). Quyền giữ như cũ: sửa nhóm cần manage_settings (máy chủ kiểm lần nữa).
+// GON-MENU-1 — Kho › Thiết lập › "Giá bán" (GON-MENU-2 đổi tên; mã tab nhomgia giữ): bảng "Quản lý giá bán" + MỘT nút lưu cả giá lẫn tick voucher
+// (POS-MOTNUTLUU-v1; BAO-1b: thanh "Có thay đổi chưa lưu"), nhóm đặc biệt, món tặng khách mới. MỘT thành phần, không còn bản ở Settings.
+// GON-MENU-2: nhóm món (thêm / đổi tên / thứ tự / hiện quầy / hiện App) và số phần topping tối đa chỉ còn ở Kho › Món & công thức (DanhSachMon.jsx).
 import { useState, useEffect, Fragment } from 'react';
-import { Save, Plus, Trash2 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
-import { productsApi, api } from '../../utils/api';
+import { Save, CupSoda } from 'lucide-react';
+import { productsApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu } from '../../components/thongBaoKho.js';
 import ThanhLuu from '../../components/ThanhLuu';
 import { FormThongTinMon } from '../../components/ThongTinMon';
-import ToppingToiDa from './ToppingToiDa';
 import { khoaMon, taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './nhomKhachMoi';
 
 // Bản chụp lúc vừa tải xong / vừa lưu xong, để đếm dòng đã sửa (tick voucher không gắn dòng nào nên đếm riêng: có đổi tập hợp hay không).
@@ -18,7 +16,6 @@ const chup = (ds, nhom) => ({
 });
 
 export default function NhomGiaBan() {
-  const { hasPermission } = useAuth();
   const [products, setProducts] = useState([]);
   const [nhomKM, setNhomKM] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -84,9 +81,7 @@ export default function NhomGiaBan() {
   const soDoi = demThayDoi();
   return (
     <div className="card">
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>Giá sửa ở Kho › Sản phẩm; ở đây chỉnh nhóm đặc biệt và món tặng khách mới.</p>
-      <NhomMon duocSua={hasPermission('manage_settings')} />
-      <ToppingToiDa />
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.</p>
       <div className="flex flex-between mb-2">
         <div className="card-title" style={{ margin: 0 }}>Quản lý giá bán</div>
         <button className={`btn ${soDoi > 0 ? 'btn-primary' : 'btn-outline'}`} onClick={luuTatCaThayDoi} disabled={saving || soDoi === 0}
@@ -95,6 +90,7 @@ export default function NhomGiaBan() {
         </button>
       </div>
       <ThanhLuu id="gia-ban" coDoi={soDoi > 0} dangLuu={saving} onLuu={luuTatCaThayDoi} onBo={tai} />
+      <div style={{ overflowX: 'auto' }}>
       <table className="table">
         <thead>
           <tr>
@@ -104,7 +100,7 @@ export default function NhomGiaBan() {
             <th>Giá bán (VND)</th>
             <th>
               Áp dụng cho
-              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: '#9ca3af' }}>bấm để bật hoặc tắt</div>
+              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>bấm để bật hoặc tắt</div>
             </th>
             <th>Trạng thái</th>
             <th>Thông tin món</th>
@@ -115,20 +111,20 @@ export default function NhomGiaBan() {
             const khoa = khoaMon(p);
             const kieu = (bat) => ({
               fontSize: '0.75rem', padding: '3px 10px', borderRadius: 12, marginRight: 6, cursor: 'pointer',
-              background: bat ? '#fef3c7' : 'transparent', color: bat ? '#92400e' : '#9ca3af', border: bat ? 'none' : '1px dashed #d1d5db',
+              background: bat ? 'var(--vang-nhat)' : 'transparent', color: bat ? 'var(--vang-dam)' : 'var(--phu)', border: bat ? 'none' : '1px dashed var(--vien)',
             });
             const dacBiet = !!p.is_special_group;
             return (
               <Fragment key={khoa}>
                 <tr>
                   <td>
-                    <span style={{ marginRight: '0.25rem' }}>{p.icon || (p.category === 'tea' ? '🍵' : '🥤')}</span>
-                    <strong style={{ color: p.color || '#333' }}>{p.code}</strong>
+                    <span style={{ marginRight: '0.25rem' }}>{p.icon || <CupSoda className="ic" size="1em" />}</span>
+                    <strong style={{ color: p.color || 'var(--chu)' }}>{p.code}</strong>
                   </td>
                   <td>{p.name}</td>
                   <td>
-                    <span style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', background: p.category === 'tea' ? '#fffbeb' : '#f0fdf4',
-                      color: p.category === 'tea' ? '#f59e0b' : '#22c55e', fontSize: '0.85rem' }}>
+                    <span style={{ padding: '0.25rem 0.5rem', borderRadius: '4px', background: p.category === 'tea' ? 'var(--vang-nhat)' : 'var(--luc-nhat)',
+                      color: p.category === 'tea' ? 'var(--vang-dam)' : 'var(--luc)', fontSize: '0.85rem' }}>
                       {p.nhom_ten || p.category}
                     </span>
                   </td>
@@ -157,7 +153,7 @@ export default function NhomGiaBan() {
                   </td>
                 </tr>
                 {monMoThongTin === khoa && (
-                  <tr><td colSpan={7} style={{ background: '#f9fafb' }}>
+                  <tr><td colSpan={7} style={{ background: 'var(--kem)' }}>
                     <FormThongTinMon mon={p} onXong={(tt) => sua(khoa, tt)} />
                   </td></tr>
                 )}
@@ -166,75 +162,6 @@ export default function NhomGiaBan() {
           })}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-// NHOM-MON-1: MỘT danh sách nhóm cho quầy, App KH, Kho. Mã nhóm không đổi; chỉ tên, thứ tự, hai công tắc. Máy chủ chặn (409) xoá nhóm còn món / nhóm gốc.
-// GON-MENU-1 B5: nhóm CỐ ĐỊNH (Topping — máy chủ đánh dấu co_dinh) không có công tắc / sửa tên / xoá, chỉ chữ mờ "nhóm cố định"; vẫn Lên / Xuống (máy chủ cho phép).
-function NhomMon({ duocSua }) {
-  const [ds, setDs] = useState(null);
-  const [tenMoi, setTenMoi] = useState('');
-  const [suaMa, setSuaMa] = useState(null);
-  const [tenSua, setTenSua] = useState('');
-  const [xem, setXem] = useState([]);
-  const [dang, setDang] = useState(false);
-  const tai = async () => {
-    try {
-      const [n, x] = await Promise.all([api.get('/products/nhom'), api.get('/products/nhom/xem-truoc')]);
-      setDs(n.data || []); setXem(x.data || []);
-    } catch (e) { baoLoiTu('tải nhóm món', e); }
-  };
-  useEffect(() => { tai(); }, []);
-  const lam = async (viec, fn) => {
-    if (dang) return;
-    setDang(true);
-    try { await fn(); await tai(); } catch (e) { baoLoiTu(viec, e); } finally { setDang(false); }
-  };
-  const doiViTri = (i, d) => { const m = ds.map((g) => g.ma); [m[i], m[i + d]] = [m[i + d], m[i]]; return lam('đổi thứ tự', () => api.put('/products/nhom-thu-tu', { ma: m })); };
-  const nhomTrenApp = [...new Map(xem.map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
-  if (!ds) return null;
-  return (
-    <div className="card" style={{ marginBottom: '1rem', background: '#fafafa' }}>
-      <div className="card-title">Nhóm món</div>
-      <p style={{ fontSize: '0.85rem', color: '#666', margin: '0 0 0.5rem' }}>Tên và thứ tự ở đây đổi cho cả quầy, App khách hàng và Kho. Mã nhóm giữ nguyên nên ghi chú nhanh, voucher, đơn cũ không đổi.</p>
-      <table className="table">
-        <thead><tr><th>Nhóm</th><th>Hiện ở quầy</th><th>Hiện trên App</th>{duocSua && <th></th>}</tr></thead>
-        <tbody>
-          {ds.map((g, i) => (
-            <tr key={g.ma}>
-              <td>{suaMa === g.ma
-                ? <input className="input" value={tenSua} maxLength={40} onChange={(e) => setTenSua(e.target.value)} />
-                : <strong>{g.ten}</strong>}</td>
-              {g.co_dinh ? <td colSpan={2}><span className="kho-nho">nhóm cố định</span></td> : (<>
-                <td><input type="checkbox" checked={!!g.hien_quay} disabled={!duocSua || dang} onChange={(e) => lam('đổi hiện ở quầy', () => api.put(`/products/nhom/${g.ma}`, { hien_quay: e.target.checked ? 1 : 0 }))} /></td>
-                <td><input type="checkbox" checked={!!g.hien_app} disabled={!duocSua || dang} onChange={(e) => lam('đổi hiện trên App', () => api.put(`/products/nhom/${g.ma}`, { hien_app: e.target.checked ? 1 : 0 }))} /></td>
-              </>)}
-              {duocSua && (
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button className="btn btn-outline" disabled={dang || i === 0} onClick={() => doiViTri(i, -1)}>Lên</button>{' '}
-                  <button className="btn btn-outline" disabled={dang || i === ds.length - 1} onClick={() => doiViTri(i, 1)}>Xuống</button>{' '}
-                  {!g.co_dinh && (<>
-                    {suaMa === g.ma
-                      ? <button className="btn btn-primary" disabled={dang} onClick={() => lam('sửa tên nhóm', async () => { await api.put(`/products/nhom/${g.ma}`, { ten: tenSua }); setSuaMa(null); })}>Lưu tên</button>
-                      : <button className="btn btn-outline" disabled={dang} onClick={() => { setSuaMa(g.ma); setTenSua(g.ten); }}>Sửa tên</button>}{' '}
-                    <button className="btn btn-outline" disabled={dang} onClick={() => { if (window.confirm(`Xoá nhóm "${g.ten}"? Chỉ xoá được nhóm không còn món.`)) lam('xoá nhóm', () => api.delete(`/products/nhom/${g.ma}`)); }}><Trash2 size={14} /></button>
-                  </>)}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {duocSua && (
-        <div className="flex gap-1 mt-1">
-          <input className="input" placeholder="Tên nhóm mới" value={tenMoi} maxLength={40} onChange={(e) => setTenMoi(e.target.value)} />
-          <button className="btn btn-primary" disabled={dang || !tenMoi.trim()} onClick={() => lam('thêm nhóm', async () => { await api.post('/products/nhom', { ten: tenMoi }); setTenMoi(''); })}><Plus size={16} /> Thêm nhóm</button>
-        </div>
-      )}
-      <div style={{ marginTop: '0.75rem', fontSize: '0.85rem' }}>
-        <strong>Xem trước: khách thấy trên App</strong>
-        <div>{nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length} món)`).join(' · ') : 'Chưa có món nào hiện trên App'}</div>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { refundsApi } from '../utils/api';
 import { Check, X, Undo2 } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import { baoXong, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 
 export default function Refunds() {
@@ -41,7 +42,7 @@ export default function Refunds() {
   return (
     <>
       <header className="page-header">
-        <TieuDeMan icon={Undo2} ten="Yêu cầu hoàn tiền" />
+        <div className="tieu-de-hang"><NutLui den="/orders" ten="Đơn hàng" /><TieuDeMan icon={Undo2} ten="Yêu cầu hoàn tiền" /></div>   {/* mở từ Đơn hàng (GON-MENU-2 bỏ lối ở Quản lý) */}
         <span className="badge badge-warning">{pending.length} chờ duyệt</span>
       </header>
       <div className="page-content">

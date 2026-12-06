@@ -3,6 +3,7 @@
 // "Tối đa N voucher / đơn" là cài đặt voucher_toi_da (1–10). Sửa mẫu không đổi voucher đã phát.
 // Q2 (chủ quán 11.11): "Mẫu cho ưu đãi khách mới" = cài đặt signup_mau_voucher_id — mã in bill đổi ra MỘT voucher theo mẫu này (rỗng: chưa phát).
 import { useEffect, useState } from 'react';
+import { Ticket } from 'lucide-react';
 import { api } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
@@ -10,7 +11,7 @@ import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 const KIEU = [['tien', 'Giảm số tiền'], ['phan_tram', 'Giảm % (có trần)'], ['ship_tien', 'Giảm phí giao — số tiền'], ['ship_phan_tram', 'Giảm phí giao — % (có trần)']];
 const AP_DUNG = [['tat_ca', 'Tất cả món'], ['nhom', 'Nhóm món (mã nhóm)'], ['mon', 'Món chọn (mã món)']];
 const MOI = { ten: '', kieu: 'tien', gia_tri: '', tran: '', don_toi_thieu: '', ap_dung: 'tat_ca', ap_dung_ids: '', han_ngay: 30, chinh_chu: 0, bat: 1 };
-const O = { padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: 6, width: '100%' };
+const O = { padding: '0.4rem', border: '1px solid var(--vien)', borderRadius: 6, width: '100%' };
 const laPhanTram = (k) => k === 'phan_tram' || k === 'ship_phan_tram';
 
 // Form → thân gửi máy chủ (số nguyên; danh sách id gõ "1, 2" → [1, 2]). Máy chủ kiểm lại hết (kiemMau).
@@ -74,9 +75,9 @@ export default function MauVoucher() {
   const o = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? (e.target.checked ? 1 : 0) : e.target.value }));
 
   return (
-    <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #eee' }}>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>🎟️ Mẫu voucher</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 0.75rem' }}>
+    <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--vien)' }}>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}><Ticket className="ic" size="1em" /> Mẫu voucher</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Mỗi lần phát, máy sinh một mã riêng từ mẫu (hạn tính từ lúc phát). Voucher không giảm thẻ hạng, gói trả trước, nạp tiền. Sửa mẫu không đổi voucher đã
         phát.{duocSua ? '' : ' Bạn chỉ xem được — cần quyền "Quản lý khuyến mãi" để sửa.'}
       </p>
@@ -95,7 +96,7 @@ export default function MauVoucher() {
       </div>
 
       {form && (
-        <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '0.75rem', marginBottom: '0.75rem', display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+        <div style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '0.75rem', marginBottom: '0.75rem', display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
           <label>Tên hiển thị<input style={O} value={form.ten} onChange={o('ten')} /></label>
           <label>Kiểu<select style={O} value={form.kieu} onChange={o('kieu')}>{KIEU.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
           <label>{laPhanTram(form.kieu) ? 'Phần trăm giảm (%)' : 'Số tiền giảm (đ)'}<input style={O} type="number" min="1" value={form.gia_tri} onChange={o('gia_tri')} /></label>
@@ -111,7 +112,7 @@ export default function MauVoucher() {
           <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <input type="checkbox" checked={!!form.chinh_chu} onChange={o('chinh_chu')} /> Chỉ chính chủ (không tích = ai cầm mã cũng dùng)
           </label>
-          <div style={{ gridColumn: '1 / -1', background: '#f9fafb', padding: '0.5rem', borderRadius: 6 }}>Khách thấy: <b>{xem}</b></div>
+          <div style={{ gridColumn: '1 / -1', background: 'var(--kem)', padding: '0.5rem', borderRadius: 6 }}>Khách thấy: <b>{xem}</b></div>
           <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button className="btn btn-outline" onClick={() => setForm(null)} disabled={dangLuu}>Huỷ</button>
             <button className="btn btn-primary" onClick={luu} disabled={dangLuu}>{dangLuu ? 'Đang lưu...' : 'Lưu mẫu'}</button>
@@ -119,12 +120,12 @@ export default function MauVoucher() {
         </div>
       )}
 
-      {ds.length === 0 && <div style={{ color: '#9ca3af', fontSize: 13 }}>Chưa có mẫu nào.</div>}
+      {ds.length === 0 && <div style={{ color: 'var(--phu)', fontSize: 13 }}>Chưa có mẫu nào.</div>}
       {ds.map((m) => (
-        <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.45rem 0', borderTop: '1px solid #f3f4f6', opacity: m.bat ? 1 : 0.55 }}>
+        <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.45rem 0', borderTop: '1px solid var(--kem)', opacity: m.bat ? 1 : 0.55 }}>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>{m.ten}{m.chinh_chu ? ' · chỉ chính chủ' : ''}{m.bat ? '' : ' · đang tắt'}</div>
-            <div style={{ fontSize: 13, color: '#6b7280' }}>{m.mo_ta}</div>
+            <div style={{ fontSize: 13, color: 'var(--phu)' }}>{m.mo_ta}</div>
           </div>
           {duocSua && <button className="btn btn-outline" onClick={() => sua(m)}>Sửa</button>}
           {duocSua && <button className="btn btn-outline" onClick={() => batTat(m)}>{m.bat ? 'Tắt' : 'Bật'}</button>}

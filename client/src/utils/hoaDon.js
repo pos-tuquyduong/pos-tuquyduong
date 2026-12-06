@@ -156,6 +156,12 @@ const gioHienThi = (s) => {
 };
 
 /**
+ * "LẦN n" của MỌI tờ in lại (bill, tem, phiếu pha chế) ở MỌI đường (trình duyệt, trạm in, "In bằng máy này"): n = số lần đã in bill + 1,
+ * tối thiểu 2 (lần in lại đầu tiên là lần thứ hai). Một công thức — hai đường không được ra hai số khác nhau (luật 4 bản mẫu).
+ */
+export const soLanInLai = (hd) => Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
+
+/**
  * Một tờ hoá đơn. `lien`: 'khach' | 'luu'. `inLai`: true → thêm dòng "IN LẠI · LẦN n" (n = số lần đã in + 1, tối thiểu 2).
  * Trả { lien, nhan, dau, mon, tien[], thanh_toan[], diem[], ma_diem, chan[], in_lai, canh_bao }.
  * Mỗi dòng tiền / thanh toán / điểm: { khoa, ten, tien, dam }.
@@ -163,7 +169,7 @@ const gioHienThi = (s) => {
 export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {}) {
   const { chu, an } = docChu(settings);
   const khach = hd?.khach || {};
-  const lan = Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
+  const lan = soLanInLai(hd);
   const mau = {
     ten_khach: khach.la_khach_le === false && khach.ten ? khach.ten : 'quý khách',
     hang: khach.hang || '', phan_tram: khach.phan_tram ?? '', diem: hd?.ma_nhan_diem?.diem ?? '', gio: hd?.ma_nhan_diem?.han_gio ?? 24, lan,
@@ -184,7 +190,10 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   const giamMa = (tien.giam_ma || 0) - vc.reduce((s, v) => s + v.so_tien, 0);
   if (giamMa > 0 && hien('giam_ma')) dongTien.push(dong('giam_ma', '−' + dinhDangTien(giamMa)));
   if (hien('giam_ma')) vc.forEach((v) => dongTien.push({ khoa: 'voucher', ten: `Voucher ${v.ma}`, tien: '−' + dinhDangTien(v.so_tien), dam: false }));
-  if ((tien.phi_giao || 0) + giamShip > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien((tien.phi_giao || 0) + giamShip)));
+  // GIAO-MA-1 (chủ quán 05.12): mã giảm phí Ahamove (chế độ "cho khách") — phí giao in giá GỐC, dòng "Mã Ahamove −X", rồi "Giảm phí giao" của voucher ship (tính sau mã).
+  const giamAha = Math.max(0, Number(hd?.giao?.giam_aha) || 0);
+  if ((tien.phi_giao || 0) + giamShip + giamAha > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien((tien.phi_giao || 0) + giamShip + giamAha)));
+  if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: 'Mã Ahamove', tien: '−' + dinhDangTien(giamAha), dam: false });
   if (giamShip > 0 && hien('phi_giao')) dongTien.push({ khoa: 'giam_ship', ten: 'Giảm phí giao', tien: '−' + dinhDangTien(giamShip), dam: false });
   dongTien.push(dong('tong', dinhDangTien(tien.tong), true));
 

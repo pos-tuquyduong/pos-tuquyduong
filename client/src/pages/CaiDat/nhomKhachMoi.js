@@ -1,5 +1,5 @@
 // GON-MENU-1 — "nhóm sản phẩm khách mới" (món được áp voucher khách mới): MỘT chỗ tải / lưu / tick cho cả hai nơi dùng nó —
-// Kho › Thiết lập › Nhóm & giá bán (cột "Voucher KH mới") và thẻ "Quà khách mới" của Cài đặt (danh sách tick). Mỗi nơi tự giữ state của mình.
+// Kho › Thiết lập › Giá bán (cột "Voucher KH mới") và thẻ "Quà khách mới" của Cài đặt (danh sách tick). Mỗi nơi tự giữ state của mình.
 import { api } from '../../utils/api';
 
 const DUONG = '/product-groups/khach_moi/members';

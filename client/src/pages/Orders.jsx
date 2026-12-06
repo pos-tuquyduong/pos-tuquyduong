@@ -13,16 +13,19 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ordersApi, productsApi } from '../utils/api';
 import { getLogo } from '../utils/logoCache';
-import { Eye, Printer, X, Check, Banknote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown, AlertTriangle, Receipt, Landmark, Wallet, Clock, NotebookPen, CreditCard, ClipboardList, ShoppingCart, CalendarDays, Package } from 'lucide-react';
+import { Eye, Printer, X, Check, Banknote, Trash2, ChevronUp, ChevronDown, ChevronsUpDown, AlertTriangle, Receipt, Landmark, Wallet, Clock, NotebookPen, CreditCard, ClipboardList, ShoppingCart, CalendarDays, Package, Gift } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
+import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, khoangNgay, docGioVN, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
 
 const ID_NAP_TU = -2000000;   // QUAY-UI-1 D: dòng nạp có product_id ≤ số này (cùng dải máy chủ utils/viKhach.js)
 const laDonNap = (don) => (don?.items || []).some((i) => Number(i.product_id) <= ID_NAP_TU);
+const ID_GIFT_TU = -3000000;   // QUA-TANG-1: dòng gift card có product_id < số này (dải con của dải nạp — utils/viKhach.js)
+const laDonGift = (don) => (don?.items || []).some((i) => Number(i.product_id) < ID_GIFT_TU);
 
 export default function Orders() {
   const { user, hasPermission } = useAuth();
@@ -318,12 +321,12 @@ export default function Orders() {
 
   const getStatusBadge = (status) => {
     const styles = {
-      completed: { bg: '#dcfce7', color: '#166534', text: 'Hoàn thành' },
-      cancelled: { bg: '#fee2e2', color: '#dc2626', text: 'Đã hủy' },
-      refund_pending: { bg: '#fef3c7', color: '#b45309', text: 'Chờ hoàn tiền' },
-      refunded: { bg: '#dbeafe', color: '#1d4ed8', text: 'Đã hoàn tiền' }
+      completed: { bg: 'var(--luc-nhat)', color: 'var(--luc)', text: 'Hoàn thành' },
+      cancelled: { bg: 'var(--do-nhat)', color: 'var(--do)', text: 'Đã hủy' },
+      refund_pending: { bg: 'var(--vang-nhat)', color: 'var(--vang-dam)', text: 'Chờ hoàn tiền' },
+      refunded: { bg: 'var(--lam-nhat)', color: 'var(--lam)', text: 'Đã hoàn tiền' }
     };
-    const s = styles[status] || { bg: '#f1f5f9', color: '#64748b', text: status };
+    const s = styles[status] || { bg: 'var(--kem)', color: 'var(--phu)', text: status };
     return (
       <span style={{ 
         background: s.bg, color: s.color, 
@@ -336,11 +339,11 @@ export default function Orders() {
 
   const getPaymentStatusBadge = (status) => {
     const styles = {
-      paid: { bg: '#dcfce7', color: '#166534', text: 'Đã TT' },
-      pending: { bg: '#fef3c7', color: '#b45309', text: 'Chưa TT' },
-      partial: { bg: '#dbeafe', color: '#1d4ed8', text: 'TT một phần' }
+      paid: { bg: 'var(--luc-nhat)', color: 'var(--luc)', text: 'Đã TT' },
+      pending: { bg: 'var(--vang-nhat)', color: 'var(--vang-dam)', text: 'Chưa TT' },
+      partial: { bg: 'var(--lam-nhat)', color: 'var(--lam)', text: 'TT một phần' }
     };
-    const s = styles[status] || { bg: '#f1f5f9', color: '#64748b', text: status || 'N/A' };
+    const s = styles[status] || { bg: 'var(--kem)', color: 'var(--phu)', text: status || 'N/A' };
     return (
       <span style={{ 
         background: s.bg, color: s.color, 
@@ -454,24 +457,24 @@ export default function Orders() {
 
       {/* Custom date range */}
       {datePreset === 'custom' && (
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.5rem 1rem', background: '#fef7ed', borderBottom: '1px solid #fde8cd', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.85rem', color: '#B91C1C', fontWeight: 500 }}>Từ</span>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', padding: '0.5rem 1rem', background: 'var(--kem)', borderBottom: '1px solid var(--dat-nhat)', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.85rem', color: 'var(--do)', fontWeight: 500 }}>Từ</span>
           <input type="date" className="input" style={{ width: 'auto' }} value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
-          <span style={{ fontSize: '0.85rem', color: '#B91C1C', fontWeight: 500 }}>đến</span>
+          <span style={{ fontSize: '0.85rem', color: 'var(--do)', fontWeight: 500 }}>đến</span>
           <input type="date" className="input" style={{ width: 'auto' }} value={dateTo} onChange={e => setDateTo(e.target.value)} />
         </div>
       )}
 
       {/* Tab Switcher */}
-      <div style={{ display: 'flex', borderBottom: '2px solid #e5e7eb', marginBottom: '1rem' }}>
+      <div style={{ display: 'flex', borderBottom: '2px solid var(--vien)', marginBottom: '1rem' }}>
         {[
           { key: 'orders', label: <><ClipboardList className="ic" size="1em" /> Đơn hàng</> },
           { key: 'damages', label: <><AlertTriangle className="ic" size="1em" /> Lịch sử sự cố</> }
         ].map(tab => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{
             padding: '0.75rem 1.5rem', background: 'none', border: 'none',
-            borderBottom: activeTab === tab.key ? '2px solid #3b82f6' : '2px solid transparent',
-            marginBottom: '-2px', color: activeTab === tab.key ? '#3b82f6' : '#6b7280',
+            borderBottom: activeTab === tab.key ? '2px solid var(--lam)' : '2px solid transparent',
+            marginBottom: '-2px', color: activeTab === tab.key ? 'var(--lam)' : 'var(--phu)',
             fontWeight: activeTab === tab.key ? '600' : '400', cursor: 'pointer', fontSize: '1rem'
           }}>{tab.label}</button>
         ))}
@@ -513,9 +516,9 @@ export default function Orders() {
               style={{
                 padding: '0.4rem 0.8rem',
                 borderRadius: '16px',
-                border: filterStatus === f.key ? 'none' : '1px solid #ddd',
-                background: filterStatus === f.key ? '#3b82f6' : 'white',
-                color: filterStatus === f.key ? 'white' : '#333',
+                border: filterStatus === f.key ? 'none' : '1px solid var(--vien)',
+                background: filterStatus === f.key ? 'var(--lam)' : 'white',
+                color: filterStatus === f.key ? 'white' : 'var(--chu)',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
                 fontWeight: filterStatus === f.key ? '600' : '400'
@@ -530,16 +533,16 @@ export default function Orders() {
         <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <input type="text" placeholder="Tìm mã đơn, SĐT, tên..." value={searchCode}
             onChange={(e) => setSearchCode(e.target.value)}
-            style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.95rem', maxWidth: '250px' }}
+            style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid var(--vien)', fontSize: '0.95rem', maxWidth: '250px' }}
           />
           <select value={filterProduct} onChange={(e) => setFilterProduct(e.target.value)}
-            style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid #ddd', fontSize: '0.95rem', background: 'white' }}>
+            style={{ padding: '0.6rem 1rem', borderRadius: '8px', border: '1px solid var(--vien)', fontSize: '0.95rem', background: 'white' }}>
             <option value="">Tất cả SP</option>
             {productsList.map(p => <option key={p.code || p.unique_id} value={p.code}>{p.code} - {p.name}</option>)}
           </select>
           {(searchCode || filterProduct) && (
             <button onClick={() => { setSearchCode(''); setFilterProduct(''); }}
-              style={{ padding: '0.5rem 0.8rem', borderRadius: '6px', border: '1px solid #ddd', background: 'white', cursor: 'pointer' }}>
+              style={{ padding: '0.5rem 0.8rem', borderRadius: '6px', border: '1px solid var(--vien)', background: 'white', cursor: 'pointer' }}>
               <X className="ic" size="1em" /> Xóa lọc
             </button>
           )}
@@ -550,7 +553,7 @@ export default function Orders() {
           {loading ? (
             <div className="loading">Đang tải...</div>
           ) : orders.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>
+            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>
               Không có đơn hàng nào trong khoảng thời gian này
             </div>
           ) : (
@@ -611,11 +614,11 @@ export default function Orders() {
                       onClick={() => handleViewDetail(o)}
                     >
                       <td><strong>{o.code}</strong></td>
-                      <td>{isMultiDay ? <><span style={{ fontSize: '0.75rem', color: '#999' }}>{formatDateShort(o.created_at)}</span> {formatTime(o.created_at)}</> : formatTime(o.created_at)}</td>
+                      <td>{isMultiDay ? <><span style={{ fontSize: '0.75rem', color: 'var(--phu)' }}>{formatDateShort(o.created_at)}</span> {formatTime(o.created_at)}</> : formatTime(o.created_at)}</td>
                       <td>
                         <div>{o.customer_name || 'Khách lẻ'}</div>
                         {o.customer_phone && (
-                          <div style={{ fontSize: '0.8rem', color: '#666' }}>{o.customer_phone}</div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{o.customer_phone}</div>
                         )}
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 'bold' }}>
@@ -624,7 +627,7 @@ export default function Orders() {
                       <td style={{ textAlign: 'center' }}>
                         <span title={o.payment_method}>{getPaymentIcon(o.payment_method)}</span>
                         {o.debt_amount > 0 && (
-                          <div style={{ fontSize: '0.75rem', color: '#ea580c' }}>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--vang-dam)' }}>
                             Nợ: {formatPrice(o.debt_amount)}
                           </div>
                         )}
@@ -640,7 +643,7 @@ export default function Orders() {
                           <button
                             onClick={(e) => { e.stopPropagation(); handleViewDetail(o); }}
                             style={{
-                              background: '#3b82f6',
+                              background: 'var(--lam)',
                               color: 'white',
                               border: 'none',
                               borderRadius: '4px',
@@ -655,7 +658,7 @@ export default function Orders() {
                             <button
                               onClick={(e) => handleOpenDeleteModal(o, e)}
                               style={{
-                                background: '#ef4444',
+                                background: 'var(--do)',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '4px',
@@ -685,7 +688,7 @@ export default function Orders() {
           <div className="card">
             <h3 style={{ marginBottom: '1rem' }}><ClipboardList className="ic" size="1em" /> Lịch sử xử lý sự cố</h3>
             {loadingDamages ? <div className="loading">Đang tải...</div> 
-            : damages.length === 0 ? <div style={{ textAlign: 'center', padding: '2rem', color: '#666' }}>Chưa có sự cố nào</div>
+            : damages.length === 0 ? <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--phu)' }}>Chưa có sự cố nào</div>
             : (
               <div style={{ overflowX: 'auto' }}>
                 <table className="table">
@@ -741,8 +744,8 @@ export default function Orders() {
               justifyContent: 'space-between',
               alignItems: 'center',
               padding: '1rem 1.5rem',
-              borderBottom: '1px solid #e2e8f0',
-              background: '#f8fafc'
+              borderBottom: '1px solid var(--vien)',
+              background: 'var(--kem)'
             }}>
               <h2 style={{ margin: 0, fontSize: '1.25rem' }}>
                 <Package className="ic" size="1em" /> Đơn hàng #{selectedOrder.code}
@@ -759,34 +762,34 @@ export default function Orders() {
             <div style={{ flex: 1, overflow: 'auto', padding: '1.5rem' }}>
               {/* Thông tin chung */}
               <div style={{ 
-                background: '#f8fafc', 
+                background: 'var(--kem)', 
                 borderRadius: '8px', 
                 padding: '1rem',
                 marginBottom: '1rem'
               }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: '#666' }}>Thời gian</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Thời gian</div>
                     <div style={{ fontWeight: '500' }}>{formatDateTime(selectedOrder.created_at)}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: '#666' }}>Trạng thái</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Trạng thái</div>
                     <div>{getStatusBadge(selectedOrder.status)}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: '#666' }}>Khách hàng</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Khách hàng</div>
                     <div style={{ fontWeight: '500' }}>{selectedOrder.customer_name || 'Khách lẻ'}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: '#666' }}>SĐT</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>SĐT</div>
                     <div>{selectedOrder.customer_phone || '-'}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: '#666' }}>Nhân viên</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Nhân viên</div>
                     <div>{selectedOrder.created_by || '-'}</div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.8rem', color: '#666' }}>TT Thanh toán</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>TT Thanh toán</div>
                     <div>{getPaymentStatusBadge(selectedOrder.payment_status)}</div>
                   </div>
                 </div>
@@ -797,7 +800,7 @@ export default function Orders() {
                 <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><ShoppingCart className="ic" size="1em" /> Sản phẩm</h3>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                   <thead>
-                    <tr style={{ borderBottom: '2px solid #e2e8f0' }}>
+                    <tr style={{ borderBottom: '2px solid var(--vien)' }}>
                       <th style={{ textAlign: 'left', padding: '8px 4px' }}>Sản phẩm</th>
                       <th style={{ textAlign: 'center', padding: '8px 4px', width: '50px' }}>SL</th>
                       <th style={{ textAlign: 'right', padding: '8px 4px', width: '90px' }}>Đơn giá</th>
@@ -806,12 +809,12 @@ export default function Orders() {
                   </thead>
                   <tbody>
                     {(selectedOrder.items || []).map((item, idx) => (
-                      <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <tr key={idx} style={{ borderBottom: '1px solid var(--kem)' }}>
                         <td style={{ padding: '8px 4px' }}>
                           {item.dong_cha_id != null
-                            ? <div style={{ paddingLeft: '0.75rem', fontSize: '0.85rem', color: '#555' }}>+ {item.product_name}</div>   /* TOPPING-1: topping dưới ly */
+                            ? <div style={{ paddingLeft: '0.75rem', fontSize: '0.85rem', color: 'var(--phu)' }}>+ {item.product_name}</div>   /* TOPPING-1: topping dưới ly */
                             : <><div style={{ fontWeight: '500' }}>{item.product_code}</div>
-                              <div style={{ fontSize: '0.8rem', color: '#666' }}>{item.product_name}</div></>}
+                              <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{item.product_name}</div></>}
                         </td>
                         <td style={{ textAlign: 'center', padding: '8px 4px' }}>{item.quantity}</td>
                         <td style={{ textAlign: 'right', padding: '8px 4px' }}>{formatPrice(item.unit_price)}</td>
@@ -824,9 +827,16 @@ export default function Orders() {
                 </table>
               </div>
 
+              {laDonGift(selectedOrder) && (   // QUA-TANG-1 (chủ quán Q4): in lại phiếu cho thẻ CHƯA nhập — tờ in lại có "IN LẠI · LẦN n"
+                <div style={{ marginBottom: '1rem' }}>
+                  <h3 style={{ fontSize: '1rem', marginBottom: '0.5rem', marginTop: 0 }}><Gift className="ic" size="1em" /> Gift card của đơn</h3>
+                  <GiftCardKhach orderId={selectedOrder.id} />
+                </div>
+              )}
+
               {/* Thanh toán */}
               <div style={{ 
-                background: '#f0fdf4', 
+                background: 'var(--luc-nhat)', 
                 borderRadius: '8px', 
                 padding: '1rem'
               }}>
@@ -838,7 +848,7 @@ export default function Orders() {
                 </div>
                 
                 {selectedOrder.discount > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', color: '#dc2626' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', color: 'var(--do)' }}>
                     <span>Giảm giá:</span>
                     <span>-{formatPrice(selectedOrder.discount)}</span>
                   </div>
@@ -849,17 +859,17 @@ export default function Orders() {
                   justifyContent: 'space-between', 
                   fontWeight: 'bold',
                   fontSize: '1.1rem',
-                  borderTop: '2px solid #86efac',
+                  borderTop: '2px solid var(--luc-nhat)',
                   paddingTop: '8px',
                   marginTop: '8px',
                   marginBottom: '12px'
                 }}>
                   <span>Tổng cộng:</span>
-                  <span style={{ color: '#16a34a' }}>{formatPrice(selectedOrder.total)}</span>
+                  <span style={{ color: 'var(--luc)' }}>{formatPrice(selectedOrder.total)}</span>
                 </div>
 
                 {/* Chi tiết thanh toán */}
-                <div style={{ borderTop: '1px dashed #ccc', paddingTop: '12px' }}>
+                <div style={{ borderTop: '1px dashed var(--vien)', paddingTop: '12px' }}>
                   {selectedOrder.balance_amount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                       <span><Wallet className="ic" size="1em" /> Trừ số dư:</span>
@@ -881,7 +891,7 @@ export default function Orders() {
                     </div>
                   )}
                   {selectedOrder.ma_gd && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.85em', color: '#6b7280' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.85em', color: 'var(--phu)' }}>
                       <span>Mã GD ngân hàng:</span>
                       <span>{selectedOrder.ma_gd}</span>
                     </div>
@@ -893,9 +903,9 @@ export default function Orders() {
                       justifyContent: 'space-between', 
                       marginBottom: '4px',
                       padding: '8px',
-                      background: '#fef3c7',
+                      background: 'var(--vang-nhat)',
                       borderRadius: '6px',
-                      color: '#b45309',
+                      color: 'var(--vang-dam)',
                       fontWeight: 'bold'
                     }}>
                       <span><NotebookPen className="ic" size="1em" /> Còn nợ:</span>
@@ -917,7 +927,7 @@ export default function Orders() {
                 <div style={{ 
                   marginTop: '1rem', 
                   padding: '0.75rem', 
-                  background: '#fefce8', 
+                  background: 'var(--vang-nhat)', 
                   borderRadius: '8px',
                   fontSize: '0.9rem'
                 }}>
@@ -931,8 +941,8 @@ export default function Orders() {
               display: 'flex',
               gap: '0.5rem',
               padding: '1rem 1.5rem',
-              borderTop: '1px solid #e2e8f0',
-              background: '#f8fafc',
+              borderTop: '1px solid var(--vien)',
+              background: 'var(--kem)',
               flexWrap: 'wrap'
             }}>
               <button
@@ -941,7 +951,7 @@ export default function Orders() {
                   flex: 1,
                   minWidth: '100px',
                   padding: '0.75rem',
-                  background: '#f1f5f9',
+                  background: 'var(--kem)',
                   border: 'none',
                   borderRadius: '8px',
                   cursor: 'pointer',
@@ -959,7 +969,7 @@ export default function Orders() {
                     flex: 1,
                     minWidth: '140px',
                     padding: '0.75rem',
-                    background: '#f97316',
+                    background: 'var(--vang)',
                     color: 'white',
                     border: 'none',
                     borderRadius: '8px',
@@ -980,7 +990,7 @@ export default function Orders() {
               {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && (
                 <button onClick={() => openDamageModal(selectedOrder)} style={{
                   flex: 1, minWidth: '120px', padding: '0.75rem',
-                  background: '#fef3c7', color: '#b45309', border: '1px solid #f59e0b',
+                  background: 'var(--vang-nhat)', color: 'var(--vang-dam)', border: '1px solid var(--vang)',
                   borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
                 }}>
@@ -992,7 +1002,7 @@ export default function Orders() {
               {selectedOrder.status === 'completed' && !laDonNap(selectedOrder) && hienNutHuy(user, hasPermission, selectedOrder.created_at) && (
                 <button onClick={() => setHuyDon(selectedOrder)} style={{
                   flex: 1, minWidth: '120px', padding: '0.75rem',
-                  background: '#fef2f2', color: '#b91c1c', border: '1px solid #fecaca',
+                  background: 'var(--do-nhat)', color: 'var(--do)', border: '1px solid var(--do-nhat)',
                   borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
                 }}>
@@ -1006,7 +1016,7 @@ export default function Orders() {
                   flex: 1,
                   minWidth: '120px',
                   padding: '0.75rem',
-                  background: '#3b82f6',
+                  background: 'var(--lam)',
                   color: 'white',
                   border: 'none',
                   borderRadius: '8px',
@@ -1050,8 +1060,8 @@ export default function Orders() {
             {/* Header */}
             <div style={{
               padding: '1rem 1.5rem',
-              borderBottom: '1px solid #e2e8f0',
-              background: '#f97316',
+              borderBottom: '1px solid var(--vien)',
+              background: 'var(--vang)',
               color: 'white'
             }}>
               <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
@@ -1062,29 +1072,29 @@ export default function Orders() {
             {/* Content */}
             <div style={{ padding: '1.5rem' }}>
               <div style={{ 
-                background: '#f8fafc', 
+                background: 'var(--kem)', 
                 borderRadius: '8px', 
                 padding: '1rem',
                 marginBottom: '1rem',
                 textAlign: 'center'
               }}>
-                <div style={{ fontSize: '0.9rem', color: '#666', marginBottom: '4px' }}>
+                <div style={{ fontSize: '0.9rem', color: 'var(--phu)', marginBottom: '4px' }}>
                   Đơn hàng #{selectedOrder.code}
                 </div>
-                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#f97316' }}>
+                <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--vang-dam)' }}>
                   {formatPrice(selectedOrder.debt_amount)}
                 </div>
-                <div style={{ fontSize: '0.85rem', color: '#666', marginTop: '4px' }}>
+                <div style={{ fontSize: '0.85rem', color: 'var(--phu)', marginTop: '4px' }}>
                   Khách: {selectedOrder.customer_name || 'Khách lẻ'}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1rem', border: '2px solid #22c55e',
-                background: '#f0fdf4', borderRadius: '8px', fontWeight: 'bold' }}>
-                <Banknote size={24} color="#22c55e" /> Thu tiền mặt
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1rem', border: '2px solid var(--luc)',
+                background: 'var(--luc-nhat)', borderRadius: '8px', fontWeight: 'bold' }}>
+                <Banknote size={24} color="var(--luc)" /> Thu tiền mặt
               </div>
               {/* TIEN-KHOA-2: thu nợ chỉ tiền mặt — máy chủ trả 400 THU_NO_CK_PHAI_QR cho chuyển khoản */}
-              <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.5rem' }}>Thu nợ chuyển khoản phải qua QR — tạm thu tiền mặt</div>
+              <div style={{ fontSize: '0.85rem', color: 'var(--phu)', marginTop: '0.5rem' }}>Thu nợ chuyển khoản phải qua QR — tạm thu tiền mặt</div>
             </div>
 
             {/* Footer */}
@@ -1092,8 +1102,8 @@ export default function Orders() {
               display: 'flex',
               gap: '0.75rem',
               padding: '1rem 1.5rem',
-              borderTop: '1px solid #e2e8f0',
-              background: '#f8fafc'
+              borderTop: '1px solid var(--vien)',
+              background: 'var(--kem)'
             }}>
               <button
                 onClick={() => { setShowPayDebtModal(false); setShowDetailModal(true); }}
@@ -1101,7 +1111,7 @@ export default function Orders() {
                 style={{
                   flex: 1,
                   padding: '0.75rem',
-                  background: '#f1f5f9',
+                  background: 'var(--kem)',
                   border: 'none',
                   borderRadius: '8px',
                   cursor: 'pointer',
@@ -1116,7 +1126,7 @@ export default function Orders() {
                 style={{
                   flex: 2,
                   padding: '0.75rem',
-                  background: '#22c55e',
+                  background: 'var(--luc)',
                   color: 'white',
                   border: 'none',
                   borderRadius: '8px',
@@ -1141,29 +1151,29 @@ export default function Orders() {
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}
           onClick={() => setShowDeleteModal(false)}>
           <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', maxHeight: '90vh', overflow: 'auto' }}>
-            <div style={{ padding: '1rem', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '1rem', borderBottom: '1px solid var(--vien)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0 }}><Trash2 className="ic" size="1em" /> Xử lý đơn hàng #{deleteOrder.code}</h3>
               <button onClick={() => setShowDeleteModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
             </div>
             
             <div style={{ padding: '1rem' }}>
               {/* HUY-1: hộp này chỉ còn XOÁ HẲN (owner, K5 không đổi). Huỷ đơn có lý do + hoàn tiền: chi tiết đơn → "Huỷ đơn" (HopHuyDon). */}
-              <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '2px solid #ef4444', borderRadius: '8px', background: '#fee2e2' }}>
+              <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '2px solid var(--do)', borderRadius: '8px', background: 'var(--do-nhat)' }}>
                 <div style={{ fontWeight: '600' }}><Trash2 className="ic" size="1em" /> Xóa hẳn (không khôi phục)</div>
-                <div style={{ fontSize: '0.8rem', color: '#666' }}>Xóa vĩnh viễn khỏi hệ thống. Muốn huỷ đơn (giữ lịch sử, hoàn tiền cho khách):
+                <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Xóa vĩnh viễn khỏi hệ thống. Muốn huỷ đơn (giữ lịch sử, hoàn tiền cho khách):
                   mở chi tiết đơn → "Huỷ đơn".</div>
               </div>
 
               {/* Thông báo hoàn tiền/kho */}
               <div style={{ 
-                background: '#fef3c7', 
+                background: 'var(--vang-nhat)', 
                 padding: '0.75rem', 
                 borderRadius: '8px',
                 marginBottom: '1rem'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                  <AlertTriangle size={16} color="#b45309" />
-                  <strong style={{ color: '#b45309' }}>Sẽ thực hiện:</strong>
+                  <AlertTriangle size={16} color="var(--vang-dam)" />
+                  <strong style={{ color: 'var(--vang-dam)' }}>Sẽ thực hiện:</strong>
                 </div>
                 <ul style={{ margin: 0, paddingLeft: '1.5rem', fontSize: '0.9rem' }}>
                   {deleteOrder.balance_amount > 0 && (
@@ -1178,12 +1188,12 @@ export default function Orders() {
                 <button 
                   onClick={() => setShowDeleteModal(false)}
                   disabled={deleting}
-                  style={{ padding: '0.75rem 1.5rem', background: '#f1f5f9', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                  style={{ padding: '0.75rem 1.5rem', background: 'var(--kem)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
                 >
                   Đóng
                 </button>
                 <button 
-                  style={{ padding: '0.75rem 1.5rem', background: '#ef4444', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
+                  style={{ padding: '0.75rem 1.5rem', background: 'var(--do)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}
                   onClick={handleConfirmDelete}
                   disabled={deleting}
                 >
@@ -1219,7 +1229,7 @@ export default function Orders() {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', 
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
           <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', maxHeight: '90vh', overflow: 'auto' }}>
-            <div style={{ padding: '1rem', borderBottom: '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ padding: '1rem', borderBottom: '1px solid var(--vien)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0 }}><AlertTriangle className="ic" size="1em" /> Xử lý sự cố - {damageForm.order_code}</h3>
               <button onClick={() => setShowDamageModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
             </div>
@@ -1231,7 +1241,7 @@ export default function Orders() {
                   const item = damageForm.items?.find(i => i.product_code === e.target.value);
                   setDamageForm({ ...damageForm, product_code: e.target.value, max_qty: item?.quantity || 1, 
                     quantity: 1, refund_amount: giaDaTra(item) });
-                }} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ddd' }}>
+                }} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }}>
                   {(damageForm.items || []).map(item => (
                     <option key={item.product_code} value={item.product_code}>{item.product_code} - {item.product_name} (SL: {item.quantity})</option>
                   ))}
@@ -1245,13 +1255,13 @@ export default function Orders() {
                     const qty = Math.min(parseInt(e.target.value) || 1, damageForm.max_qty);
                     const item = damageForm.items?.find(i => i.product_code === damageForm.product_code);
                     setDamageForm({ ...damageForm, quantity: qty, refund_amount: giaDaTra(item) * qty });
-                  }} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ddd' }} />
+                  }} style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }} />
               </div>
               {/* Lý do */}
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Lý do *</label>
                 <select value={damageForm.reason} onChange={(e) => setDamageForm({ ...damageForm, reason: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ddd' }}>
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }}>
                   {Object.entries(DAMAGE_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </div>
@@ -1259,7 +1269,7 @@ export default function Orders() {
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Phương án xử lý *</label>
                 <select value={damageForm.action} onChange={(e) => setDamageForm({ ...damageForm, action: e.target.value })}
-                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ddd' }}>
+                  style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }}>
                   {Object.entries(DAMAGE_ACTIONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
               </div>
@@ -1269,19 +1279,19 @@ export default function Orders() {
                   <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Số tiền hoàn</label>
                   <input type="number" min="1" value={damageForm.refund_amount}
                     onChange={(e) => setDamageForm({ ...damageForm, refund_amount: parseInt(e.target.value) || 0 })}
-                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ddd' }} />
+                    style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)' }} />
                 </div>
               )}
               {/* Ghi chú */}
               <div style={{ marginBottom: '1rem' }}>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Ghi chú</label>
                 <textarea value={damageForm.reason_note} onChange={(e) => setDamageForm({ ...damageForm, reason_note: e.target.value })}
-                  rows={2} placeholder="Mô tả thêm..." style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #ddd', resize: 'vertical' }} />
+                  rows={2} placeholder="Mô tả thêm..." style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid var(--vien)', resize: 'vertical' }} />
               </div>
               {/* Buttons */}
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <button onClick={() => setShowDamageModal(false)} style={{ flex: 1, padding: '0.75rem', background: '#f1f5f9', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Hủy</button>
-                <button onClick={submitDamage} disabled={submittingDamage} style={{ flex: 1, padding: '0.75rem', background: '#f59e0b', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
+                <button onClick={() => setShowDamageModal(false)} style={{ flex: 1, padding: '0.75rem', background: 'var(--kem)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Hủy</button>
+                <button onClick={submitDamage} disabled={submittingDamage} style={{ flex: 1, padding: '0.75rem', background: 'var(--vang)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' }}>
                   {submittingDamage ? 'Đang xử lý...' : 'Xác nhận'}
                 </button>
               </div>

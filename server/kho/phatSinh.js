@@ -9,6 +9,7 @@
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const quyCach = require('./quyCach');   // KHO-DON-VI-1
+const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
 
 const loi = (http, code, error) => ({ loi: [http, { error, code }] });
 const khongDuTon = () => loi(409, 'KHONG_DU_TON', 'Thành phẩm không còn đủ trong kho — tải lại');
@@ -81,7 +82,7 @@ async function daDungNoiBo(tx, nguoi, ngay) {
   return tinh.tongTien(ds.map((d) => ({ so_luong: Number(d.so_luong), don_gia: Number(d.don_gia) })));
 }
 
-async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, maGui, luc, thayCho = null, lyDo = null, ep = false }) {
+async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, vaiTro, maGui, luc, thayCho = null, lyDo = null, ep = false }) {
   if (!tinh.SU_CO.includes(suCo)) return loi(400, 'SU_CO_SAI', 'Chọn chuyện gì xảy ra');
   if (suCo === 'khac' && !ghiChu) return loi(400, 'THIEU_GHI_CHU', 'Chuyện "khác" cần ghi rõ là chuyện gì');
   // Có lô thì lô quyết định món (màn sửa gửi kèm id nguyên liệu / món của lô) — bỏ hai khoá kia.
@@ -108,7 +109,7 @@ async function taoPhatSinh(tx, { suCo, muc, ghiChu, nguoi, quanLy, maGui, luc, t
   const tong = tinh.tongTien(r.dong.map((d) => ({ so_luong: d.luong, don_gia: d.don_gia })));
   const vuot = suCo === 'noi_bo' && !tinh.trongHanMuc(tong == null ? null : tong + await daDungNoiBo(tx, nguoi, luc.slice(0, 10)),
     await duLieu.docHanMuc(tx, duLieu.KHOA_HAN_MUC_NOI_BO));
-  const tuDuyet = ep || (!vuot && (quanLy || !(await duLieu.nvCanDuyet(tx))));
+  const tuDuyet = ep || (!vuot && (quanLy || await quyenKho.co(tx, vaiTro, quyenKho.XUAT_KHONG_DUYET)));   // KHO-SUA-LOAT-1 B2: quyền ở "Ai được làm gì"
   const id = await duLieu.themPhieu(tx, { loai: 'PS', tuDuyet, nguoi, luc, ghiChu, suCo, thayCho, lyDo, maGui });
   for (const d of r.dong) {
     await tx.run(`INSERT INTO kho_phieu_dong (phieu_id, nguyen_lieu_id, san_pham_id, lo_id, so_luong, don_gia, loai, cho_mon_id, nguoi, luc)

@@ -29,11 +29,31 @@
   .mk-the { width: min(78vw, 40vh); }
 }
 
+/* QUET-2: chọn voucher (trước lúc thu) — trái thẻ voucher, phải món + tạm tính (dùng lại .mk-thu / .mk-ds) */
+.mk-vc { display: flex; flex-direction: column; gap: 0.8rem; min-height: 0; max-height: 100%; }
+.mk-vc-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.8rem; overflow-y: auto; min-height: 0; }
+.mk-vc-the { min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; text-align: left; padding: 0.8rem 1rem; border-radius: 14px;
+  border: 2px solid #475569; background: #1e293b; color: #f8fafc; font-size: clamp(1rem, 2.6vmin, 1.5rem); font-family: inherit; }
+button.mk-vc-the { cursor: pointer; }
+.mk-vc-the:disabled { opacity: 0.4; }
+.mk-vc-chon { border-width: 4px; border-color: var(--vang); background: var(--do); font-weight: 700; }
+.mk-vc-co-loi { border-color: #f87171; }
+.mk-vc-loi { color: #fca5a5; font-size: 0.8em; }
+.mk-vc-dang { animation: mk-nhay 0.8s ease-in-out infinite alternate; }
+@keyframes mk-nhay { from { opacity: 1; } to { opacity: 0.55; } }
+.mk-vang-bao { position: absolute; top: 0.6rem; left: 50%; transform: translateX(-50%); background: #f59e0b; color: #1c1917; border-radius: 12px; padding: 0.5rem 1.2rem; font-weight: 700; z-index: 2; }
+
 /* trang lúc rảnh */
 .mk-trang { flex: 1; padding: 2.5rem; display: flex; flex-direction: column; gap: 1.2rem; min-height: 0; animation: mk-hien 0.6s ease; }
 @keyframes mk-hien { from { opacity: 0; } to { opacity: 1; } }
-.mk-menu { columns: 2 22rem; column-gap: 3rem; }
-.mk-menu .mk-dong { break-inside: avoid; }
-.mk-het { text-decoration: line-through; color: #64748b; }
-.mk-ten-het { font-size: 0.7em; background: #475569; border-radius: 6px; padding: 0 0.4rem; margin-left: 0.5rem; text-decoration: none; display: inline-block; }
+/* trang Thực đơn (MAN-KHACH-MENU-1): 8 ô / trang — ngang 4 × 2, dọc 2 × 4; chỉ dùng biến màu quán (index.css) */
+.mk-trang-menu .mk-to { color: var(--vang); }
+.mk-luoi { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(0.7rem, 2vmin, 1.4rem); }
+.mk-mon { display: flex; flex-direction: column; min-height: 0; background: var(--kem); border-radius: 16px; overflow: hidden; }
+.mk-mon-anh { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--dat-nhat); }
+.mk-mon-anh img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-mon-chu { font-family: var(--font-chu-dep); font-size: clamp(2.5rem, 12vmin, 6rem); font-weight: 800; color: var(--do); }
+.mk-mon-ten { padding: 0.5rem 0.8rem 0; color: var(--chu); font-size: clamp(1.2rem, 3.6vmin, 2.2rem); font-weight: 700; line-height: 1.2; min-height: 2.4em; box-sizing: content-box; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mk-mon-gia { padding: 0.2rem 0.8rem 0.7rem; color: var(--do); font-size: clamp(1.3rem, 4vmin, 2.4rem); font-weight: 800; }
+@media (orientation: portrait) { .mk-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }
 .mk-qr-app { width: min(55vw, 55vh); height: min(55vw, 55vh); background: #fff; border-radius: 16px; padding: 0.8rem; }

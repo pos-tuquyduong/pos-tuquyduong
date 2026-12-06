@@ -3,7 +3,7 @@
 // BAO-1b: báo qua thông báo chung; lỗi dưới nút Lưu; sửa mà chưa Lưu → thanh "Có thay đổi chưa lưu"; lưu xong nạp lại số máy chủ giữ.
 // Màn xem phiếu kho đọc lại bằng docInPhieuKho: nút khổ mặc định đứng đầu, vẫn đổi được khổ lúc in. Hoá đơn khách KHÔNG ở đây (chỉ khổ nhiệt).
 import { useState, useEffect } from 'react';
-import { Save } from 'lucide-react';
+import { Save, Printer } from 'lucide-react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
@@ -44,11 +44,11 @@ export default function InPhieu() {
   };
 
   if (!gia && !taiLoi) return <div className="loading">Đang tải...</div>;
-  const hang = { display: 'flex', alignItems: 'center', gap: 12, padding: '0.5rem 0', borderTop: '1px solid #eee', flexWrap: 'wrap' };
+  const hang = { display: 'flex', alignItems: 'center', gap: 12, padding: '0.5rem 0', borderTop: '1px solid var(--vien)', flexWrap: 'wrap' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}>🖨 In phiếu kho</div>
-      <p style={{ color: '#6b7280', fontSize: 13, margin: '0 0 1rem' }}>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Printer className="ic" size="1em" /> In phiếu kho</div>
+      <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Khổ giấy và số bản mặc định cho từng loại phiếu kho. Lúc in vẫn đổi được khổ. Áp cho cả quán. Hoá đơn khách chỉ in khổ nhiệt nên không nằm ở đây.
       </p>
       {gia && Object.entries(LOAI_PHIEU_KHO).map(([l, ten]) => (

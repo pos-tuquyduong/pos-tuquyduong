@@ -15,10 +15,27 @@
 const { AsyncLocalStorage } = require('async_hooks');   // KET-NOI-1 F1: đếm câu kho của từng yêu cầu
 const { createClient } = require('@libsql/client');
 const { cauHinhTurso } = require('./ketNoiKho'); // POS-KHOTHU-v2
+const { CAI_DAT_MOI: CAI_DAT_MOI_GIO_HD } = require('./utils/gioHoatDong');
 const { getNow } = require('./utils/helpers');   // GIO-VN-1: giờ ghi = giờ VN (cột DEFAULT CURRENT_TIMESTAMP là UTC — luôn truyền giờ)
 
 let db = null;
 let nangCapHong = null;   // KHO-1: '<NNN_ten>: <lỗi>' khi một bước nâng cấp hỏng — đường kho trả 503, quầy vẫn mở
+
+// DON-DEP-1 A3: ~40 câu `ALTER TABLE … ADD COLUMN` chạy MỖI lần khởi động, kho đã đủ cột thì mỗi câu là một chuyến mạng vô ích (Turso). Đọc
+// `PRAGMA table_info` MỘT lần mỗi bảng; cột đã có → ném NGAY đúng lỗi kho vẫn ném, nên try/catch và log ở chỗ gọi giữ nguyên. Cột chưa có,
+// câu không phải ADD COLUMN (RENAME…), bảng chưa có (tập cột rỗng) → chạy như cũ. Làm rỗng đầu mỗi initDatabase.
+let cotDaBiet = new Map();
+async function themCotNeuThieu(sql) {
+  const m = /^\s*ALTER TABLE (\w+) ADD COLUMN (\w+)/i.exec(sql);
+  if (!m) return db.execute(sql);
+  const bang = m[1], cot = m[2].toLowerCase();
+  if (!cotDaBiet.has(bang)) cotDaBiet.set(bang, new Set((await db.execute(`PRAGMA table_info(${bang})`)).rows.map((r) => String(r.name).toLowerCase())));
+  const co = cotDaBiet.get(bang);
+  if (co.has(cot)) throw new Error(`duplicate column name: ${m[2]}`);
+  const kq = await db.execute(sql);
+  co.add(cot);
+  return kq;
+}
 
 /**
  * Khởi tạo database - Kết nối Turso
@@ -28,6 +45,7 @@ async function initDatabase() {
   // KHÔNG tự đọc biến môi trường ở đây.
   const kn = cauHinhTurso();
   db = createClient(kn.cauHinh);
+  cotDaBiet = new Map();
 
   console.log(kn.laMayThu
     ? `⚠️  KHO THỬ cục bộ: ${kn.cauHinh.url} — KHÔNG phải dữ liệu thật`
@@ -167,7 +185,7 @@ async function createTables() {
   // TIER-2 (06.08.2026): cột đánh dấu "SP đặc biệt/phễu" (vd cà phê) — nhận % giảm hạng RIÊNG,
   // khác với % giảm hạng thường. Bảng cũ (đã tồn tại) chưa có cột này → thêm bằng ALTER.
   try {
-    await db.execute(`ALTER TABLE pos_products ADD COLUMN is_special_group INTEGER DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_products ADD COLUMN is_special_group INTEGER DEFAULT 0`);
   } catch (e) {
     // Cột đã tồn tại (bảng mới tạo đã có, hoặc đã ALTER trước đó) — bỏ qua
   }
@@ -176,7 +194,7 @@ async function createTables() {
   // lai dung van tay cu. Khong co cot nay thi khong dung lai duoc van tay,
   // va gui lai se tru kho LAN NUA.
   try {
-    await db.execute(`ALTER TABLE pos_stock_pending ADD COLUMN van_tay TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_stock_pending ADD COLUMN van_tay TEXT`);
   } catch (e) {
     // Cột đã tồn tại — bỏ qua
   }
@@ -185,12 +203,12 @@ async function createTables() {
   // Mat ket noi SX thi tra dung so nay kem gio, thay cho so 999 bia ra.
   // Chi ghi cho mon CO QUAN KHO va khi SX tra ve mot con so that.
   try {
-    await db.execute(`ALTER TABLE pos_products ADD COLUMN ton_gan_nhat INTEGER`);
+    await themCotNeuThieu(`ALTER TABLE pos_products ADD COLUMN ton_gan_nhat INTEGER`);
   } catch (e) {
     // Cot da ton tai — bo qua
   }
   try {
-    await db.execute(`ALTER TABLE pos_products ADD COLUMN ton_luc TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_products ADD COLUMN ton_luc TEXT`);
   } catch (e) {
     // Cot da ton tai — bo qua
   }
@@ -235,13 +253,13 @@ async function createTables() {
 
   // Thêm cột invoice_number vào pos_orders nếu chưa có
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN invoice_number TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN invoice_number TEXT`);
     console.log('✅ Đã thêm cột invoice_number vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại, bỏ qua
   }
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN flash_discount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN flash_discount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột flash_discount vào pos_orders (F2)');
   } catch (e) {
     // Cột đã tồn tại, bỏ qua
@@ -249,13 +267,13 @@ async function createTables() {
   // TIER-2 (07.08.2026): lưu lại giảm hạng + tên hạng lúc mua — để IN LẠI đơn cũ (reprint)
   // vẫn hiện đúng, không lệch với lúc mới tạo (giống hệt cách flash_discount đã làm).
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN tier_discount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN tier_discount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột tier_discount vào pos_orders (TIER-2)');
   } catch (e) {
     // Cột đã tồn tại, bỏ qua
   }
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN customer_tier TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN customer_tier TEXT`);
     console.log('✅ Đã thêm cột customer_tier vào pos_orders (TIER-2)');
   } catch (e) {
     // Cột đã tồn tại, bỏ qua
@@ -266,7 +284,7 @@ async function createTables() {
 
   // Thêm cột payment_status vào pos_orders
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN payment_status TEXT DEFAULT 'paid'`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN payment_status TEXT DEFAULT 'paid'`);
     console.log('✅ Đã thêm cột payment_status vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
@@ -274,7 +292,7 @@ async function createTables() {
 
   // Thêm cột debt_amount vào pos_orders (số tiền còn nợ)
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN debt_amount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN debt_amount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột debt_amount vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
@@ -282,7 +300,7 @@ async function createTables() {
 
   // Thêm cột due_date vào pos_orders (hạn thanh toán)
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN due_date DATETIME`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN due_date DATETIME`);
     console.log('✅ Đã thêm cột due_date vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
@@ -290,7 +308,7 @@ async function createTables() {
 
   // Thêm cột cash_amount vào pos_orders
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN cash_amount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN cash_amount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột cash_amount vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
@@ -298,7 +316,7 @@ async function createTables() {
 
   // Thêm cột transfer_amount vào pos_orders
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN transfer_amount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN transfer_amount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột transfer_amount vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
@@ -327,14 +345,14 @@ async function createTables() {
   // Hóa đơn (04.08.2026): cột hiển thị giá đã giảm Flash cho TỪNG món — CHỈ để in hóa đơn,
   // không ảnh hưởng cách tính subtotal/total thật (vẫn giữ nguyên logic cũ, giảm theo tổng).
   try {
-    await db.execute(`ALTER TABLE pos_order_items ADD COLUMN flash_unit_price REAL`);
+    await themCotNeuThieu(`ALTER TABLE pos_order_items ADD COLUMN flash_unit_price REAL`);
   } catch (e) {
     // Cột đã tồn tại (bảng mới tạo đã có, hoặc đã chạy ALTER trước đó) — bỏ qua
   }
   // TIER-2 (06.08.2026): tương tự flash_unit_price — giá đã giảm theo HẠNG cho TỪNG món,
   // chỉ để in hóa đơn đúng, không ảnh hưởng cách tính total thật.
   try {
-    await db.execute(`ALTER TABLE pos_order_items ADD COLUMN tier_unit_price REAL`);
+    await themCotNeuThieu(`ALTER TABLE pos_order_items ADD COLUMN tier_unit_price REAL`);
   } catch (e) {
     // Cột đã tồn tại — bỏ qua
   }
@@ -671,12 +689,12 @@ async function createTables() {
   // CHỈ THÊM CỘT, CHƯA CÓ GÌ ĐỌC 2 CỘT NÀY Ở orders.js — mọi voucher đang chạy (mã thường,
   // đổi điểm) không đổi hành vi, vì giá trị mặc định 'order' khớp đúng cách chúng đang hoạt động.
   try {
-    await db.execute(`ALTER TABLE pos_discount_codes ADD COLUMN discount_scope TEXT DEFAULT 'order'`);
+    await themCotNeuThieu(`ALTER TABLE pos_discount_codes ADD COLUMN discount_scope TEXT DEFAULT 'order'`);
   } catch (e) {
     // Cột đã tồn tại — bỏ qua
   }
   try {
-    await db.execute(`ALTER TABLE pos_discount_codes ADD COLUMN applicable_group_id INTEGER`);
+    await themCotNeuThieu(`ALTER TABLE pos_discount_codes ADD COLUMN applicable_group_id INTEGER`);
   } catch (e) {
     // Cột đã tồn tại — bỏ qua
   }
@@ -689,21 +707,21 @@ async function createTables() {
   // MIGRATION: Thêm trường chiết khấu vào pos_customers
   // ═══════════════════════════════════════════════════════════════════════════
   try {
-    await db.execute(`ALTER TABLE pos_customers ADD COLUMN discount_type TEXT DEFAULT 'percent'`);
+    await themCotNeuThieu(`ALTER TABLE pos_customers ADD COLUMN discount_type TEXT DEFAULT 'percent'`);
     console.log('✅ Đã thêm cột discount_type vào pos_customers');
   } catch (e) {
     // Cột đã tồn tại
   }
 
   try {
-    await db.execute(`ALTER TABLE pos_customers ADD COLUMN discount_value REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_customers ADD COLUMN discount_value REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột discount_value vào pos_customers');
   } catch (e) {
     // Cột đã tồn tại
   }
 
   try {
-    await db.execute(`ALTER TABLE pos_customers ADD COLUMN discount_note TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_customers ADD COLUMN discount_note TEXT`);
     console.log('✅ Đã thêm cột discount_note vào pos_customers');
   } catch (e) {
     // Cột đã tồn tại
@@ -711,7 +729,7 @@ async function createTables() {
 
   // MIGRATION: Thêm cột address vào pos_customers (cho hóa đơn)
   try {
-    await db.execute(`ALTER TABLE pos_customers ADD COLUMN address TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_customers ADD COLUMN address TEXT`);
     console.log('✅ Đã thêm cột address vào pos_customers');
   } catch (e) {
     // Cột đã tồn tại
@@ -721,35 +739,35 @@ async function createTables() {
   // MIGRATION: Thêm trường chiết khấu + shipping vào pos_orders
   // ═══════════════════════════════════════════════════════════════════════════
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN discount_type TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN discount_type TEXT`);
     console.log('✅ Đã thêm cột discount_type vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
   }
 
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN discount_value REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN discount_value REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột discount_value vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
   }
 
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN discount_amount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN discount_amount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột discount_amount vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
   }
 
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN discount_code TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN discount_code TEXT`);
     console.log('✅ Đã thêm cột discount_code vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
   }
 
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN shipping_fee REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN shipping_fee REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột shipping_fee vào pos_orders');
   } catch (e) {
     // Cột đã tồn tại
@@ -757,27 +775,27 @@ async function createTables() {
 
   // Migration: Thêm cột parent cho hoàn tiền mẹ khi hủy đơn
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN parent_phone TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN parent_phone TEXT`);
     console.log('✅ Đã thêm cột parent_phone vào pos_orders');
   } catch (e) {}
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN parent_balance_amount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN parent_balance_amount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột parent_balance_amount vào pos_orders');
   } catch (e) {}
 
   // MIGRATION: Tiền khách đưa + tiền thối (để in lại hóa đơn)
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN cash_received REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN cash_received REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột cash_received vào pos_orders');
   } catch (e) {}
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN change_amount REAL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN change_amount REAL DEFAULT 0`);
     console.log('✅ Đã thêm cột change_amount vào pos_orders');
   } catch (e) {}
 
   // MIGRATION: Đơn vị tính cho order items (để in hóa đơn)
   try {
-    await db.execute(`ALTER TABLE pos_order_items ADD COLUMN unit TEXT DEFAULT 'túi'`);
+    await themCotNeuThieu(`ALTER TABLE pos_order_items ADD COLUMN unit TEXT DEFAULT 'túi'`);
     console.log('✅ Đã thêm cột unit vào pos_order_items');
   } catch (e) {}
 
@@ -892,12 +910,12 @@ async function createTables() {
 
   // Migration: pos_orders thêm cột customer_package_id
   try {
-    await db.execute(`ALTER TABLE pos_orders ADD COLUMN customer_package_id INTEGER`);
+    await themCotNeuThieu(`ALTER TABLE pos_orders ADD COLUMN customer_package_id INTEGER`);
   } catch (e) { /* column already exists */ }
 
   // Migration: pos_packages thêm package_items + total_qty
-  try { await db.execute(`ALTER TABLE pos_packages ADD COLUMN total_qty INTEGER DEFAULT 0`); } catch (e) {}
-  try { await db.execute(`ALTER TABLE pos_packages ADD COLUMN package_items TEXT`); } catch (e) {}
+  try { await themCotNeuThieu(`ALTER TABLE pos_packages ADD COLUMN total_qty INTEGER DEFAULT 0`); } catch (e) {}
+  try { await themCotNeuThieu(`ALTER TABLE pos_packages ADD COLUMN package_items TEXT`); } catch (e) {}
 
   // Migration: Bỏ FK constraint trên pos_order_items.product_id (cho phép gói ảo)
   try {
@@ -922,7 +940,7 @@ async function createTables() {
         )`);
         await db.execute(`INSERT INTO pos_order_items_new SELECT id, order_id, product_id, product_code, product_name, quantity, unit_price, total_price, notes, unit, sx_finished_product_id FROM pos_order_items`);
         await db.execute(`DROP TABLE pos_order_items`);
-        await db.execute(`ALTER TABLE pos_order_items_new RENAME TO pos_order_items`);
+        await themCotNeuThieu(`ALTER TABLE pos_order_items_new RENAME TO pos_order_items`);
         await db.execute('COMMIT');
         console.log('✅ Migration complete: pos_order_items FK removed');
       } catch (migErr) {
@@ -1022,7 +1040,7 @@ async function createTables() {
   `);
   // P3: đếm PIN sai + khoá đến lúc nào (pin_code đã có từ đầu, nay lưu BĂM bcrypt).
   for (const cot of ['pin_sai INTEGER NOT NULL DEFAULT 0', 'pin_khoa_den TEXT']) {
-    try { await db.execute(`ALTER TABLE pos_customers ADD COLUMN ${cot}`); } catch (e) { /* cột đã có */ }
+    try { await themCotNeuThieu(`ALTER TABLE pos_customers ADD COLUMN ${cot}`); } catch (e) { /* cột đã có */ }
   }
 
   console.log('✅ Đã tạo tất cả các bảng');
@@ -1034,15 +1052,15 @@ async function createTables() {
 async function seedDefaultData() {
   const bcrypt = require('bcryptjs');
 
-  // Tạo admin mặc định
-  const adminExists = await query("SELECT COUNT(*) as count FROM pos_users WHERE username = 'admin'");
-  if (adminExists[0]?.count === 0) {
+  // BAO-MAT-POS-2: gieo tài khoản đầu CHỈ khi pos_users RỖNG cả bảng (máy mới tinh). Kho đã có người dùng (xoá / đổi tên admin) → không thêm gì.
+  const soNguoiDung = await query('SELECT COUNT(*) as count FROM pos_users');
+  if (soNguoiDung[0]?.count === 0) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);
     await run(`
       INSERT INTO pos_users (username, password, display_name, role, is_active, created_at)
       VALUES (?, ?, ?, ?, ?, ?)
     `, ['admin', hashedPassword, 'Owner', 'owner', 1, getNow()]);
-    console.log('✅ Đã tạo tài khoản admin mặc định (admin/admin123)');
+    console.log('✅ Kho chưa có người dùng — đã tạo tài khoản đầu tiên admin / admin123: đổi mật khẩu ngay');
   }
 
   // Tạo phân quyền mặc định
@@ -1118,7 +1136,7 @@ async function seedDefaultData() {
   }
   // KH-API-2: giờ hoạt động (server/utils/gioHoatDong.js) — lịch '' = chưa cài = mở cả ngày; không đè cài đặt đã có.
   for (const [khoa, v] of [['gio_hd_lich', ''], ['gio_hd_ngay_nghi', '[]'], ['gio_hd_thong_bao', 'Quán đang nghỉ — mở lại lúc {gio_mo_lai}'],
-    ['gio_hd_ngung_truoc_phut', '0']]) {
+    ['gio_hd_ngung_truoc_phut', '0'], ...CAI_DAT_MOI_GIO_HD]) {   // NGHI-LE-1: ngày giờ đặc biệt + báo trước N ngày + câu báo nghỉ (mặc định giữ ở gioHoatDong.js)
     await run(`INSERT OR IGNORE INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)`, [khoa, v, getNow()]);
   }
 
@@ -1306,7 +1324,7 @@ async function seedDefaultData() {
   // TIER-2 (06.08.2026): % giảm RIÊNG cho nhóm SP đặc biệt (vd cà phê) — khác % giảm thường.
   // Bảng cũ (đã tồn tại) chưa có cột này → thêm bằng ALTER.
   try {
-    await db.execute(`ALTER TABLE pos_membership_tiers ADD COLUMN special_discount_percent REAL NOT NULL DEFAULT 0`);
+    await themCotNeuThieu(`ALTER TABLE pos_membership_tiers ADD COLUMN special_discount_percent REAL NOT NULL DEFAULT 0`);
   } catch (e) {
     // Cột đã tồn tại — bỏ qua
   }
@@ -1314,7 +1332,7 @@ async function seedDefaultData() {
   // "giá bán thẻ hội viên" (owner quyết định: mua thẻ mới lên hạng, mua hàng thường chỉ tích điểm).
   // Bảng cũ (nếu đã tồn tại từ TIER-1a) còn cột min_spend → đổi tên, giữ nguyên giá trị owner đã chỉnh.
   try {
-    await db.execute(`ALTER TABLE pos_membership_tiers RENAME COLUMN min_spend TO card_price`);
+    await themCotNeuThieu(`ALTER TABLE pos_membership_tiers RENAME COLUMN min_spend TO card_price`);
     console.log('✅ TIER-1a-v2: đã đổi tên cột min_spend → card_price');
   } catch (e) {
     // Bảng mới tạo đã có sẵn card_price, hoặc đã đổi tên trước đó — bỏ qua
@@ -1430,10 +1448,10 @@ async function seedDefaultData() {
   // POS-NHANDIEM-v1: đánh dấu mã đã dùng để NHÂN ĐIỂM (khác với claimed_at
   // là đã dùng để đổi voucher — hai việc độc lập, bật/tắt riêng).
   try {
-    await db.execute(`ALTER TABLE pos_signup_codes ADD COLUMN diem_nhan_luc DATETIME`);
+    await themCotNeuThieu(`ALTER TABLE pos_signup_codes ADD COLUMN diem_nhan_luc DATETIME`);
   } catch (e) { /* cột đã tồn tại */ }
   try {
-    await db.execute(`ALTER TABLE pos_signup_codes ADD COLUMN diem_nhan_phone TEXT`);
+    await themCotNeuThieu(`ALTER TABLE pos_signup_codes ADD COLUMN diem_nhan_phone TEXT`);
   } catch (e) { /* cột đã tồn tại */ }
 
   // Cấu hình mặc định — chỉ chèn khi CHƯA có, không đè cấu hình owner đã đặt.
@@ -1469,12 +1487,17 @@ function getDb() {
   return db;
 }
 
+const { isDate, isUint8Array, isArrayBuffer } = require('util').types;
 /**
  * Chuẩn hóa tham số trước khi gắn vào câu lệnh SQL.
  * @libsql/client (Turso) chỉ chấp nhận: null, number, bigint, string, Uint8Array.
  * - undefined  -> null  (vd: PUT chỉ gửi 1 trường, các trường khác là undefined)
  * - true/false -> 1/0   (libsql không chấp nhận kiểu boolean)
  * Nhờ đó tránh lỗi "Unsupported type of value".
+ * BAO-MAT-POS-2: libsql (node_modules/@libsql/client/lib-cjs/sqlite3.js valueToSql) đổi ArrayBuffer / Date bằng instanceof + valueOf(), mọi thứ khác
+ * đưa THẲNG xuống mã máy — kiểu lạ ở đó làm SẬP CẢ TIẾN TRÌNH (SIGABRT, kho file — đo 03.12). Nên ở đây chỉ trả xuống đúng chuỗi · số · bigint ·
+ * null · Uint8Array (Buffer): Date → số mili-giây (ngày hỏng → null như cũ), ArrayBuffer → Uint8Array, nhận theo KIỂU THẬT (util.types, không
+ * instanceof — vật giả khuôn mẫu / Proxy). Còn lại → THAM_SO_SQL_SAI; route bắt như mọi lỗi CSDL (đa số trả 500 lời chung — `status` ít chỗ đọc).
  * @param {Array} params
  * @returns {Array}
  */
@@ -1483,7 +1506,10 @@ function sanitizeArgs(params = []) {
   return params.map(v => {
     if (v === undefined) return null;
     if (typeof v === 'boolean') return v ? 1 : 0;
-    return v;
+    if (v === null || ['string', 'number', 'bigint'].includes(typeof v) || isUint8Array(v)) return v;
+    if (isDate(v)) { const t = Date.prototype.getTime.call(v); return Number.isNaN(t) ? null : t; }
+    if (isArrayBuffer(v)) return new Uint8Array(v);
+    throw Object.assign(new Error('Dữ liệu gửi lên không hợp lệ'), { code: 'THAM_SO_SQL_SAI', status: 400 });
   });
 }
 

@@ -1,0 +1,135 @@
+DOI-DIEM-1 — bằng chứng đỏ trên GỐC 9835d23 (git archive server/ client/src/ cong_cu/ + bài thử của HEAD chép đè) — 03.12.2026
+Lệnh (trong cây gốc): node cong_cu/<bài>. Số ca ở head = dòng tổng khi chạy trên code đã vá.
+
+── cong_cu/thu_DOIDIEM1.js (bài MỚI)
+   GỐC: thoát 1 · 5 đạt · 60 hỏng · tổng 65
+   ✗ A1a tạo quà hiện vật "còn 2" (không trị giá giảm) → 200; kho quà ghi loai hien_vat, con 2  — HTTP 400 · Trị giá giảm phải > 0 · undefined
+   ✗ A1b (K5) tạo voucher KHÔNG gửi loai → 200, loai voucher, con null (quà cũ = voucher)  — HTTP 200 · {}
+   ✗ A1f ô "Còn" chỉ dấu cách / "0x10" → 400; chuỗi "4" (màn gửi) → 200  — HTTP 400 · Trị giá giảm phải > 0 / HTTP 400 · Trị giá giảm phải > 0 / HTTP 400 · Trị giá giảm phải > 0
+   ✗ A1d sửa "còn" 2 → 5 được; gửi loai khác KHÔNG đổi loại  — HTTP 404 · Không tìm thấy quà · null
+   ✗ A1g bật / tắt quà (không gửi "còn") trong lúc quầy vừa đổi 1 món → còn 4, KHÔNG dựng lại 5  — HTTP 404 · Không tìm thấy quà · còn -1 · chen CHƯA chạy
+   ✗ A1e voucher gửi kèm "còn" → con vẫn null (voucher không đếm)  — HTTP 200
+   ✗ B1a hiện vật + PIN đúng → 200, điểm 2000 → 1100, còn 2 → 1, phiếu chua_nhan có mã  — HTTP 404 · điểm 2000 · còn -1 · {}
+   ✗ B1b voucher + PIN đúng → 200, có mã voucher trong ví (nguồn doi_diem), phiếu loai voucher cùng mã, điểm 800  — HTTP 404 · {} · điểm 2000
+   ✗ B2a PIN sai → 400 PIN_SAI; thiếu PIN → 400 PIN_KHONG_HOP_LE; KHÔNG trừ điểm, KHÔNG trừ còn  — HTTP 404 / HTTP 404 · điểm 2000 · còn -1
+   ✗ B2b khách chưa đặt PIN → 400 CHUA_CO_PIN, điểm giữ 2000  — HTTP 404
+   ✗ B2c ngưỡng: 299 điểm đổi quà 300 → 400 KHONG_DU_DIEM (không dòng nào); đúng 300 → 200, còn 0  — HTTP 404 / HTTP 404 · điểm 300
+   ✗ B2d (2a) đổi 3 lần liền trong ngày, đủ điểm → cả 3 lần 200, điểm 0 (không trần / ngày)  — HTTP 404 / HTTP 404 / HTTP 404
+   ✗ B2e còn 1 → đổi 200 → còn 0; đổi tiếp 409 HET_QUA, điểm chỉ trừ một lần  — HTTP 404 / HTTP 404 · còn -1 · điểm 100
+   ✗ B2f (A1) quà hết (còn 0) biến khỏi danh sách đổi ở quầy và App; quà còn thì có  — HTTP 404 / HTTP 404 · KHONG_TIM_THAY · Không có chức năng này
+   ✗ B2g danh sách đổi: 90 điểm → voucher 300 du_diem false (mờ), loai / diem / doi_o đúng (hiện vật doi_o quay)  — {}
+   ✗ B2h quà đã tắt → 404 QUA_KHONG_CO, không trừ điểm  — HTTP 404
+   ✗ D1a bấm đôi (cùng ma_bam, song song) → đúng 1 lần 200 + 1 lần 409 DA_DOI_ROI; trừ 100 điểm MỘT lần, 1 voucher  — HTTP 404 / HTTP 404 · điểm 500
+   ✗ D1b gửi lại đúng ma_bam đó sau đó → 409 DA_DOI_ROI, điểm vẫn 400  — HTTP 404
+   ✗ D1c hai máy cùng đổi món còn 1 → 1 thành công, 1 HET_QUA; còn 0 (không âm); chỉ người thắng mất điểm  — HTTP 404 / HTTP 404 · còn -1
+   ✗ D1d một khách đủ điểm cho MỘT lượt, đổi 2 quà song song → 1 qua, 1 KHONG_DU_DIEM; số dư 20 (không âm)  — HTTP 404 / HTTP 404 · điểm 100
+   ✗ D1e hiện vật còn 2, khách thiếu điểm → 400 KHONG_DU_DIEM; còn VẪN 2, không phiếu, điểm 100  — HTTP 404 · còn -1 · điểm 100
+   ✗ D1f hai khách KHÁC nhau gửi cùng ma_bam → cả hai 200 (không DA_DOI_ROI oan), mỗi người trừ 10  — HTTP 404 / HTTP 404
+   ✗ K5a App cũ (khoá dịch vụ, KHÔNG PIN) đổi voucher → 200, trả code / grant_id / points_left như cũ, CÓ phiếu pos_doi_qua (đi qua hàm chung)  — HTTP 200 · {"code":"PSMVPS","grant_id":1,"reward_name":"Voucher redeem cũ","discount_type":"fixed","discount_value":1
+   ✗ Q2a nhân viên gọi /redeem cũ KHÔNG PIN → 400 PIN_KHONG_HOP_LE (không trừ); có PIN đúng → 200  — HTTP 200 / HTTP 200 · điểm 200
+   ✗ K5b /redeem cũ (chỉ voucher) đổi quà hiện vật → 403 QUA_DOI_O_QUAY, còn giữ 3  — HTTP 400 · Thiếu quà cần đổi
+   ✗ C1a GET /kh/qua → điểm 500, voucher doi_o app + mo_ta, hiện vật doi_o quay + con  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này · {}
+   ✗ B3a App đổi voucher KHÔNG gửi PIN → 200, có mã, điểm A 400  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này · undefined
+   ✗ B3b App đổi quà hiện vật → 403 QUA_DOI_O_QUAY, lời "Quà này đổi tại quầy"; không trừ điểm, còn 5  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này
+   ✗ C1b khách A gửi SĐT của B trong thân → đổi bằng điểm của A (A 300), B KHÔNG mất điểm (500), voucher vào ví A  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này · A 500 · B 500
+   ✗ C1c A xem "quà đã đổi" (kể cả gửi ?phone=B) → chỉ phiếu của A, KHÔNG lộ mã phiếu của B  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này · 0 phiếu
+   ✗ C1d không token / token sai → 401, không trừ điểm; cùng lúc token đúng thì đổi được (đối chứng)  — HTTP 401 · KH_TOKEN_SAI · Phiên đăng nhập không hợp lệ — đăng nhập lại / HTTP 401 · KH_TOKEN_SAI · Phiên đăng nhập không hợp lệ — đăng nhập lại / HTTP 404 · KH
+   ✗ C1e App bấm đôi (cùng ma_bam) → 1 lần 200, 1 lần DA_DOI_ROI  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này / HTTP 404 · KHONG_TIM_THAY · Không có chức năng này
+   ✗ B4a quầy (da_doi) + App (/kh/qua-da-doi) cùng thấy phiếu "cho_nhan", cùng mã  — {}
+   ✗ B4b "Đã giao quà" (nhân viên) → 200, da_nhan, ghi người giao; bấm lần 2 → 409 QUA_KHONG_GIAO_DUOC  — HTTP 404 / HTTP 404 · null
+   ✗ B4c App thấy "da_nhan" sau khi giao  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này
+   ✗ B4d phiếu đã quá hạn → giao 409 QUA_KHONG_GIAO_DUOC (đã hoàn điểm)  — HTTP 404
+   ✗ B4e phiếu voucher → giao 409 (chỉ quà hiện vật có "Đã giao")  — HTTP 404
+   ✗ B4g voucher ở "Quà đã đổi": chưa dùng → chua_dung · đã dùng → da_dung · quá hạn chưa dùng → hoan_diem; ví hiện mã hoàn là "expired"  — ,, · ví undefined
+   ✗ B5a voucher hết hạn ĐÚNG hôm nay (còn dùng được hết ngày) → CHƯA hoàn  — hoàn 0
+   ✗ B5b hết hạn hôm qua → đọc điểm thấy 1000 (một dòng hoan_qua +100, không hạn), voucher hoan_diem  — HTTP 200 · điểm 1000 · hoàn 0 · grant undefined
+   ✗ B5c đọc thêm 3 lần ở 3 cửa → vẫn MỘT dòng hoàn; ví App hiện voucher đó "expired" (không phải "used")  — hoàn 0 · undefined
+   ✗ B5d hiện vật chưa nhận quá hạn, BA lượt đọc song song → đúng MỘT dòng hoàn +200, còn +1 (Q3)  — hoàn 0 · điểm 1000 · còn -1 → -1
+   ✗ B5e hiện vật ĐÃ nhận / voucher ĐÃ dùng rồi quá hạn → KHÔNG hoàn  — hoàn 0
+   ✗ B5f (Q1) voucher trả về ví vì huỷ đơn: lúc huỷ KHÔNG hoàn; hết hạn sau đó chưa dùng → hoàn 100  — lúc huỷ 0 · sau hạn 0
+   ✗ B5g voucher quá hạn nhưng đang giữ cho phiên chuyển khoản → KHÔNG hoàn, voucher vẫn available  — hoàn 0
+   ✗ D1g điểm còn hạn 100 + điểm HẾT HẠN hôm qua 500, đổi quà 300 → 400 KHONG_DU_DIEM; không dòng redeem, không phiếu  — HTTP 404 · redeem 0
+   ✗ B2k điểm VỪA BẰNG giá quà (300/300) → du_diem true; đổi 200, còn 0 điểm  — undefined · HTTP 404
+   ✗ B2l hạn quà hiện vật theo valid_days của quà: 7 ngày → hết hạn 2026-12-11 (không mặc định 30)  — HTTP 404 · het_han undefined
+   ✗ C1f App khách A gửi ?phone= của B vào GET /kh/qua → vẫn điểm của A (70), không phải B (900)  — HTTP 404 · KHONG_TIM_THAY · Không có chức năng này · diem undefined
+   ✗ B5j A và B cùng có quà quá hạn: đọc điểm A → chỉ hoàn phiếu A (A 100), B chưa hoàn (B 60, phiếu B chưa hoan_luc)  — {"hA":0,"hB":0,"dA":100,"dB":100,"choB":"gốc chưa có bảng"}
+   ✗ B5k tới lượt đọc B → hoàn phiếu B cho B (B 100), A vẫn đúng một dòng hoàn  — B hoàn 0 · điểm B 100 · A hoàn 0
+   ✗ B4h giao quà đúng ngày cuối hạn → 200 da_nhan, không hoàn điểm  — HTTP 404
+   ✗ A1h PUT "Còn" "-1" / "1e2" / -2 → 400, còn VẪN 3; "7" → 200, còn 7  — HTTP 404 · Không tìm thấy quà / HTTP 404 · Không tìm thấy quà / HTTP 404 · Không tìm thấy quà / HTTP 404 · Không tìm thấy quà · còn giữa -1
+   ✗ Q4c dòng hoan_qua ghi sang SĐT khác SĐT phiếu → I8 báo đúng dòng đó  — #0 · dòng đổi điểm #30 (0952000024): -7 điểm, 0 quà trỏ tới, quà giá 0 điểm | loại dòng điểm lạ "hoan_qua": 1 dòng
+   ✗ Q4d dòng đổi quà HIỆN VẬT ghi sang SĐT khác SĐT phiếu → I8 báo đúng dòng đó  — #0 · dòng đổi điểm #30 (0952000024): -7 điểm, 0 quà trỏ tới, quà giá 0 điểm | loại dòng điểm lạ "hoan_qua": 1 dòng
+   ✗ A2a Kho quà: chọn Loại (voucher / hiện vật) + ô "Còn" + cột Loại, Còn
+   ✗ A2b ô trị giá giảm chỉ hiện khi quà KHÔNG phải hiện vật (nhánh vẽ theo loai)
+   ✗ B2i hộp đổi quà: khách nhập PIN bằng ManPin, gửi /loyalty/doi-qua (utils/api.js) kèm ma_bam
+   ✗ B4f "Quà chờ nhận" + "Đã giao quà" gọi /qua-da-doi/…/giao, vẽ TRƯỚC nhánh kho quà; <DoiQua đứng TRƯỚC panel "them" của hồ sơ
+   ✗ B2j màn Khách dùng DoiQua, KHÔNG còn gọi /loyalty/redeem không PIN
+   HEAD: thoát 0 · 65 ca
+
+── cong_cu/thu_HOPDONG_KH.js (sửa: v27 — 3 cửa quà + mã lỗi + NGUON_MA doiQua.js)
+   GỐC: thoát 2 · không in dòng tổng (sập)
+   ✗ server/utils/doiQua.js (const LOI = {…): 0 mã đều trong ma_loi  — không thấy mã nào — nguồn đổi chỗ?
+   ✖ Bài thử sập: SQLITE_ERROR: table pos_reward_catalog has no column named loai
+   HEAD: thoát 0 · 134 ca
+
+── cong_cu/thu_P24.js (sửa (LUAT §6.8, Q2): đổi quà qua PIN + ca B3)
+   GỐC: thoát 1 · 34 đạt · 1 hỏng
+   ✗ B3 (DOI-DIEM-1 Q2) nhân viên đổi quà không PIN khách → 400 PIN_KHONG_HOP_LE, 0 dòng redeem  — HTTP 200
+   HEAD: thoát 0 · 35 ca
+
+── cong_cu/thu_P26a.js (sửa (Q2): PIN + ca C8a)
+   GỐC: thoát 1 · 15 đạt · 2 hỏng
+   ✗ C8a (DOI-DIEM-1 Q2) /loyalty/redeem không PIN khách → 400, 0 voucher  — HTTP 200
+   ✗ C8 POST /loyalty/redeem → 200, grant_id là số, đúng dòng trong kho  — HTTP 200 · grant_id 602 · kho 601
+   HEAD: thoát 0 · 17 ca
+
+── cong_cu/thu_P26c.js (sửa (Q2): PIN + ca L10)
+   GỐC: thoát 1 · 159 đạt · 1 hỏng
+   ✗ L10 (DOI-DIEM-1 Q2) khách đủ 3 điểm, nhân viên đổi không PIN → 400 PIN_KHONG_HOP_LE, điểm vẫn 3  — HTTP 200 · điểm 0
+   HEAD: thoát 0 · 160 ca
+
+── cong_cu/thu_DOISOAT1.js (sửa (Q2): B0h đổi qua /loyalty/doi-qua + PIN)
+   GỐC: thoát 1 · 133 đạt · 1 hỏng
+   ✗ B0h đổi điểm lấy quà ở quầy (khách nhập PIN) → 200  — HTTP 404
+   ✓ A6 doiSoat.js nạp bat_bien.js LƯỜI (trong hàm, không ở đầu file): thiếu cong_cu/ chỉ hỏng màn Đối soát, không sập máy chủ; bản sao đột biến của giả lập chỉ chép server/
+   HEAD: thoát 0 · 134 ca
+
+── cong_cu/thu_VOUCHER2.js (sửa (Q2): B2 đổi qua /loyalty/doi-qua + PIN)
+   GỐC: thoát 1 · VOUCHER-2: 145 đạt · 1 hỏng
+   ✗ B2 đổi điểm vẫn trừ 200 điểm + đẻ mã 15.000 dùng 1 lần, hạn 20 ngày, grant nguon doi_diem, chia sẻ được  — HTTP 404 null
+   HEAD: thoát 0 · 146 ca
+
+── cong_cu/thu_BAO1a.js (sửa: khối đổi quà sang components/DoiQua.jsx (Customers 10 → 8, DoiQua ≥ 6))
+   GỐC: thoát 1 · 108 đạt · 2 hỏng
+   ✗ D2 components/DoiQua.jsx: gọi ≥ 6 lần  — chỉ 0 lời gọi
+   ✗ D2 components/DoiQua.jsx: nối ThongBao, không alert(
+   HEAD: thoát 0 · 110 ca
+
+── cong_cu/thu_GIAODIEN2.js (sửa: D3c dấu khối đổi quà doRedeem → <DoiQua)
+   GỐC: thoát 1 · 107 đạt · 2 hỏng
+   ✗ D3c không khối nào biến mất: ViKhach · CapHang · MaDangNhapApp · ngày sinh CT-1a (luuNgaySinh) · đổi quà (<DoiQua — DOI-DIEM-1) · ghi chú + địa chỉ (handleSaveDetail) · người thân
+   ✗ G3 có chayBaiThat('cong_cu/thu_GIAODIEN2.js')
+   HEAD: thoát 0 · 109 ca
+
+── cong_cu/thu_DOISOATNHANH.js (sửa (Q4): câu I8 'loại dòng điểm lạ' có 'hoan_qua')
+   GỐC: thoát 1 · DOISOAT-NHANH: 32 đạt · 7 hỏng
+   ✗ B1 → lỗi 503 DOI_SOAT_QUA_HAN "Đối soát quá lâu ở bước I8 — thử lại sau"  — "không lỗi"
+   ✗ B1 đọc lại đúng luật KET-NOI-1: câu treo gửi đúng 1 + 2 lần, chờ đủ mỗi lần (≥ 3 × hạn câu)  — 0 lần · 5 ms
+   ✗ B1 log "[DOISOAT] qua_han buoc I8 cau 0" (thứ tự câu trong lượt)  — []
+   ✗ B1 dừng ở bước treo: không gửi câu của bước sau (I9)  — 59
+   ✗ B1 câu treo LẦN ĐẦU rồi đọc lại được → kết quả đủ, không lỗi, có dòng [KET-NOI] thử lại  — []
+   ✗ D1 câu chậm 0,7 × hạn câu (ngay dưới) → kết quả đủ, gửi 1 lần, không DOI_SOAT_QUA_HAN  — 0
+   ✗ B4 api.js thật: 503 → lỗi mang lời máy chủ "Đối soát quá lâu ở bước I8 — thử lại sau", code DOI_SOAT_QUA_HAN, gửi đúng 1 lần (không tự gửi lại)  — undefined undefined undefined · 1 yêu cầu
+   HEAD: thoát 0 · 39 ca
+
+SỐ CA cong_cu/thu_DOIDIEM1.js: 65
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 144
+SỐ CA cong_cu/thu_P24.js: 35
+SỐ CA cong_cu/thu_P26a.js: 17
+SỐ CA cong_cu/thu_P26c.js: 160
+SỐ CA cong_cu/thu_DOISOAT1.js: 134
+SỐ CA cong_cu/thu_VOUCHER2.js: 146
+SỐ CA cong_cu/thu_BAO1a.js: 110
+SỐ CA cong_cu/thu_GIAODIEN2.js: 111
+SỐ CA cong_cu/thu_DOISOATNHANH.js: 39
+
+Chat bàn 45 (04.12): sau khi gộp main (#141–#145) hai bài chung thêm ca của việc khác — thu_HOPDONG_KH 134 → 144, thu_GIAODIEN2 109 → 111 (chạy lại trên head: 144 · 0, 111 · 0).

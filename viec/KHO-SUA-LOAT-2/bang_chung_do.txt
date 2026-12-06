@@ -1,0 +1,72 @@
+KHO-SUA-LOAT-2 — bằng chứng ĐỎ trên code gốc (chưa vá)
+
+Lệnh lần 1: node cong_cu/thu_KHOSUALOAT2.js trên cây làm việc khi server/ + client/src/ còn là gốc 35acbd90 (bài ở d199a35b) → 6 đạt · 44 hỏng (thoát 1)
+Bài đổi sau đó (79626217: đồng hồ đi tiếp sau T11, dựng window cho vẽ tĩnh) → CHẠY LẠI trên gốc (cổng A16):
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server   (git archive 35acbd90 server client/src)
+  → 7 đạt · 43 hỏng (thoát 1) — 7 ca xanh: S0, S0b, T18, T20a, K5a, V1b, F1 (F1 đọc bộ kiểm của cây hiện tại)
+
+Đỏ đúng lý do — máy chủ gốc bỏ qua `chinh_ton` (PUT /kho/nguyen-lieu chỉ gọi ghiNguyenLieu.sua):
+  ✗ T1 chủ quán một lượt: giá Táo 180.000 → 189.000 + "Đang có" Táo · Kỷ tử → 200, giá đổi, ĐÚNG một phiếu KK mới  — HTTP 200
+  ✗ T4 kg ↔ g: Táo 3 kg, gõ 2.000 g → dòng KK −1 (kg) · tồn còn 2  — []
+  ✗ T23 lượt CHỈ có "Đang có" (không thay_doi) → 200  — HTTP 400 · THAY_DOI_SAI · Không có dòng nào để sửa
+  ✗ T2 Kỷ tử gõ −1 (kèm ô giá + dòng Táo hợp lệ) → 400 KHO_SO_AM id = Kỷ tử; giá, tồn, phiếu, Diễn biến, kho_chot KHÔNG đổi  — HTTP 200[0,0,2,0,250000,3]
+  ✗ T15 quản lý KHÔNG được chỉnh tay (có quyền sửa) gửi "Đang có" + ô giá → 403 KHONG_CO_QUYEN, không ghi gì  — HTTP 200
+  ✗ T24 ma_gui đã dùng cho một phiếu nhận → 409 MA_GUI_TRUNG (không phải TEN_TRUNG), không ghi gì  — HTTP 400 · THAY_DOI_SAI
+  ✗ T20 gõ 700 g → chênh −0,1 kg (gốc 0,8 gồm phiếu chờ — Q4), KHÔNG −0,3 (bỏ phiếu chờ)  — HTTP 400 · THAY_DOI_SAI
+Màn gốc: cột "Đang có" chỉ là chữ, không ô "Chọn tất cả", tiêu đề "Tên" là chữ, chung.js chưa có mayGhi / daDoiTon / thanLuu / trangThaiChon / chonTatCa / sapTheoTen:
+  ✗ V1a có quyền chỉnh tay → cột "Đang có" là Ô GÕ (aria-label "Đang có Táo đỏ")
+  ✗ V7 ô tick "Chọn tất cả" nằm ở tiêu đề bảng  — <thead><tr><th class="kho-cot-ten">Tên</th>…
+  ✗ B1b bấm khi một phần → tick HẾT dòng hiện, id ẩn (9) giữ nguyên
+  ✗ C1b tiêu đề "Tên" là NÚT: za → ▼ · az → ▲ · null → không mũi tên  — <th class="kho-cot-ten">Tên</th>
+  ✗ F1 bộ kiểm chạy bài này
+
+Ca XANH cả trên gốc (ca canh K5 / dựng, không tính là ca đỏ): S0, S0b, T18 (lý do trống — gốc cũng 400 THIEU_LY_DO qua sua), T20a (dựng phiếu chờ),
+K5a (PUT không chinh_ton như KHO-SUA-LOAT-1), V1b (không quyền → chữ).
+
+Như cổng A11 (cả cây 35acbd90 + bài hiện tại): python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 6 đạt · 44 hỏng
+
+Trên code ĐÃ VÁ (HEAD sau commit code):  node cong_cu/thu_KHOSUALOAT2.js → 50 đạt · 0 hỏng
+
+══ Vòng sửa 1 (soát vòng 1 — 5 lỗi nhẹ) — bài thêm 8 ca (T25 T26 T27 K5d K5e V8a V8b V8c), T8/T23 đổi sang thân màn thật (thay_doi: []) ══
+Bài đổi ở 64fdc0d4, chạy TRƯỚC khi sửa code (server/ + client/src/ còn như eddb2493):
+  node cong_cu/thu_KHOSUALOAT2.js → 55 đạt · 3 hỏng (thoát 1) — đỏ đúng ba lỗi người soát nêu:
+  ✗ T27 ly_do là SỐ (123), chỉ "Đang có" → 400 THIEU_LY_DO như ô thông tin (một hàm kiểm lý do), không ghi gì  — HTTP 200
+  ✗ V8b sau "Áp 10 %" → ma_gui MỚI, thân có giá 198.000 (không bị máy chủ coi là bấm lại rồi bỏ qua giá)  — … "ma_gui":"418f2145-…" (cùng mã lần 1)
+  ✗ V8c thoát bảng sửa → bỏ chiều sắp theo tên (vào lại không còn mũi tên cũ)
+  (T25 / T26 / T23 / K5e / V8a xanh trên bản đó — phép đã có, chưa có ca: khoá bằng đột biến BV-HIEN-AM, BV-CHE-DO, VS-SUA-KHONG-MANG, VS-CHAN-NGUNG-DUNG, VS-MA-GUI-LUON-MOI)
+
+CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
+  python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 8 đạt · 50 hỏng (thoát 1)
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server → 9 đạt · 49 hỏng (thêm F1 xanh — đọc bộ kiểm của cây hiện tại)
+  Ca xanh trên gốc: S0, S0b, T18, T20a, K5d (ca canh: kiểm kê tối không bị chặn), T27 (gốc bỏ qua chinh_ton → ô thông tin đã đòi lý do chữ), K5a, V1b (+ F1 khi --may-chu)
+  Ca mới ĐỎ trên gốc: T23, T25, T26, K5e, V8a, V8b, V8c
+
+Trên code ĐÃ VÁ (e280e0d2):  node cong_cu/thu_KHOSUALOAT2.js → 58 đạt · 0 hỏng
+
+══ Vòng sửa 2 (soát vòng 2 — 6 lỗi nhẹ) — bài thêm V9a V9b V10 T28; C1c + V8c đổi từ dò chuỗi nguồn sang CHẠY NguyenLieu.jsx thật (chayMan) ══
+Bài đổi ở e80f4763 / 99102cd1, chạy TRƯỚC khi sửa code (server/ + client/src/ còn như 766952a3):
+  node cong_cu/thu_KHOSUALOAT2.js → 61 đạt · 1 hỏng (thoát 1) — đỏ đúng lỗi 5 của soát:
+  ✗ T28 "Đang có" kèm thay_doi SAI DẠNG (object, không phải mảng) → 400 THAY_DOI_SAI như đường cũ, tồn KHÔNG ghi  — HTTP 200
+  (V9a / V9b / V10 / C1c / V8c xanh trên bản đó — mã màn đúng, bài trước chưa khoá chỗ nối: khoá bằng VS-CHON-AN-MAN, VS-TC-AN-MAN, BV-ARIA-MIXED, BV-INDET,
+   VS-DV-LUU, VS-BAM-TEN, BV-SAP-TEN, BV-TEN-THOAT, BV-BO-MUI-TEN — đúng các đột biến người soát tự thêm và thấy SỐNG, nay BẮT)
+
+CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
+  python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 9 đạt · 53 hỏng (thoát 1)
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server → 10 đạt · 52 hỏng (thêm F1 xanh)
+  Ca xanh trên gốc: S0, S0b, T18, T20a, K5d, T27, T28 (gốc bỏ qua chinh_ton → đường cũ đã 400), K5a, V1b (+ F1 khi --may-chu)
+  Ca mới ĐỎ trên gốc: V9a, V9b, V10, C1c, V8c
+
+Trên code ĐÃ VÁ (8b29775b):  node cong_cu/thu_KHOSUALOAT2.js → 62 đạt · 0 hỏng
+
+══ Vòng sửa 4 — chat soát thay (soát vòng 3: 2 lỗi nhẹ, đều là lỗ bài thử; mã chạy thật KHÔNG đổi) — T11 đặt ba mốc giờ, thêm V11 ══
+Bài đổi ở e327725b. Mã server/ + client/src/ không đổi (vẫn như 8b29775b) → hai chỗ khoá bằng đột biến, đúng các đột biến người soát thấy SỐNG:
+  VS-GOC-GIO-LUU (= X5) → ✗ T11 · VS-KIEM-MOC (= X14) · BV-KIEM-PROP (= X15) · VS-KIEM-TON (= X16) → ✗ V11 — cả 4 BẮT; script của người soát 9/9 BẮT.
+
+CHẠY LẠI trên GỐC 35acbd90 (cổng A11 / A16) sau khi đổi bài:
+  python3 viec/KHO-SUA-LOAT-2/dot_bien.py --cay-goc 35acbd90 --bai cong_cu/thu_KHOSUALOAT2.js → TỔNG: 9 đạt · 54 hỏng (thoát 1)
+  node cong_cu/thu_KHOSUALOAT2.js --may-chu <nháp>/goc/server → 10 đạt · 53 hỏng — T11, V11 ĐỎ trên gốc:
+  ✗ T11 huỷ phiếu nhận Đường phèn sau lúc mở → 409 KHO_TON_DOI id = Đường phèn; Kỷ tử (dòng hợp lệ trước nó) + giá KHÔNG ghi
+  ✗ V11 NguyenLieu thật: kiem bảng sửa nhận = đúng 4 trường của /kho/ton (duoc_chinh_tay · ton_kiem gồm phiếu chờ · moc · moc_luc)
+
+Trên code ĐÃ VÁ (e327725b):  node cong_cu/thu_KHOSUALOAT2.js → 63 đạt · 0 hỏng
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63

@@ -5,12 +5,16 @@
  *   Không gắn canCauHinhKhach: chưa cài khoá ký token khách thì quầy vẫn xem đơn App.
  */
 const express = require('express');
-const { authenticate } = require('../../middleware/auth');
+const { authenticate, checkPermission } = require('../../middleware/auth');
 const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
 const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
+<<<<<<< HEAD
 const theVi = require('../../utils/theVi');
+=======
+const danhGia = require('../../utils/danhGia');
+>>>>>>> origin/main
 
 const router = express.Router();
 
@@ -53,5 +57,15 @@ const doiBuoc = (buoc) => async (req, res) => {
 };
 router.post('/don-app/:id/dang-lam', authenticate, doiBuoc('dang_lam'));
 router.post('/don-app/:id/xong', authenticate, doiBuoc('xong'));
+
+// DANH-GIA-1: nhật ký lời mời đánh giá Google — chỉ chủ quán (quyền chi_chu_quan: không vai trò nào có, chủ quán luôn qua).
+router.get('/danh-gia/nhat-ky', authenticate, checkPermission('chi_chu_quan'), async (req, res) => {
+  try {
+    const cd = await danhGia.docCaiDat();   // số đang áp (mặc định nếu chưa đặt) — màn quầy không chép cứng 2 / 90
+    res.json({ success: true, data: await danhGia.nhatKy(), cai_dat: { sau_gio: cd.sauGio, cach_ngay: cd.cachNgay, cau_moi_mac_dinh: danhGia.MAC_DINH.CAU_MOI } });
+  } catch (err) {
+    loiMayChu(res, err, 'danh-gia nhat-ky');
+  }
+});
 
 module.exports = router;

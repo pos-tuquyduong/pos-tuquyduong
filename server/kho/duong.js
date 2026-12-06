@@ -22,6 +22,7 @@ const { getNow, addDaysToDateString } = require('../utils/helpers');
 const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 const mon = require('./mon');   // KHO-MON-1
+const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const nhapHang = require('./nhapHang');
 const phatSinh = require('./phatSinh');
 const banHang = require('./banHang');   // KHO-3a
@@ -35,6 +36,7 @@ const quyCach = require('./quyCach');   // KHO-DON-VI-1
 const ghiNguyenLieu = require('./ghiNguyenLieu');   // KHO-THE-1
 const loNguyenLieu = require('./loNguyenLieu');   // KHO-THE-1
 const anhNguyenLieu = require('./anhNguyenLieu');   // KHO-THE-1
+const quyenKho = require('./quyenKho');   // KHO-SUA-LOAT-1
 
 const router = express.Router();
 const QUAN_LY = checkRole('owner', 'manager');
@@ -58,7 +60,8 @@ const doc = (lay) => async (req, res) => {
 // Giá nhập (giá vốn) chỉ cho chủ quán / quản lý — danh sách CHO PHÉP, cùng khuôn checkRole (vai trò lạ cũng không thấy).
 router.get('/nguyen-lieu', doc(async (req) => {   // KHO-DON-VI-1: quy cách (cả cái đã tắt) + tên còn thêm được — chỉ người sửa được
   const r = await duLieu.docNguyenLieu(csdl, anGia(req));
-  return anGia(req) ? r : { ...r, ...(await quyCach.choManNguyenLieu(csdl, r.nguyen_lieu)) };
+  const duocSua = await quyenKho.co(csdl, req.user.role, quyenKho.SUA_NGUYEN_LIEU);   // KHO-SUA-LOAT-1: màn ẩn / hiện nút sửa theo ĐÚNG luật máy chủ
+  return anGia(req) ? { ...r, duoc_sua: duocSua } : { ...r, ...(await quyCach.choManNguyenLieu(csdl, r.nguyen_lieu)), duoc_sua: duocSua };
 }));
 
 /** Ghi một giao dịch: lam(tx, luc) trả { loi } (rollback) hoặc dữ liệu trả về; trùng tên → 409 TEN_TRUNG. */
@@ -69,26 +72,43 @@ const ghiKho = (lam) => async (req, res) => {
     res.json({ success: true, ...kq });
   } catch (e) { loiGhiKho(res, e); }
 };
-// KHO-THE-1 A1: thêm nguyên liệu + "đang có sẵn" (phiếu nhận) MỘT giao dịch; A3: sửa CHỈ trường có gửi + A6 đổi nhóm ghi Diễn biến (ghiNguyenLieu.js).
+// KHO-THE-1 A1: thêm nguyên liệu + "đang có sẵn" (phiếu nhận) MỘT giao dịch — không hỏi lý do, mọi quản lý (chủ quán chốt 02.12 điểm 4).
 router.post('/nguyen-lieu', QUAN_LY, ghiKho((req, tx, luc) => ghiNguyenLieu.tao(tx, req.body || {}, { nguoi: req.user.username, luc })));
-router.put('/nguyen-lieu/:id', QUAN_LY, ghiKho((req, tx, luc) => ghiNguyenLieu.sua(tx, Number(req.params.id), req.body || {},
-  { nguoi: req.user.username, vaiTro: req.user.role, luc })));
 
-router.delete('/nguyen-lieu/:id', QUAN_LY, async (req, res) => {
-  try {
-    const id = Number(req.params.id);   // KHO-DON-VI-1: xoá + dọn quy cách trong MỘT giao dịch
-    if (await trongGiaoDich(async (tx) => ((await duLieu.xoaNguyenLieu(tx, id)).changes
-      ? (await quyCach.donMoCoi(tx, id), await anhNguyenLieu.donMoCoi(tx, id), true) : false))) return res.json({ success: true });   // KHO-THE-1: dọn cả ảnh
-    res.status(409).json({ error: 'Nguyên liệu đang nằm trong công thức hoặc phiếu kho — dùng "Ngừng dùng" thay vì xoá', code: 'NGUYEN_LIEU_DANG_DUNG' });
-  } catch (e) { loiGhi(res, e); }
-});
+// KHO-SUA-LOAT-1: MỌI lần sửa / xoá nguyên liệu và nhà cung cấp qua ghiNguyenLieu.sua / .xoa (quyền kho_sua_nguyen_lieu + lý do + nhật ký, trong hàm).
+// Sửa loạt: { thay_doi: [{ id, <trường>: { cu, moi } }], ly_do } · sửa một (thẻ / màn NCC): /:id với { thay_doi: { <trường>: { cu, moi } }, ly_do }.
+const ai = (req, luc) => ({ nguoi: req.user.username, vaiTro: req.user.role, luc, lyDo: req.body?.ly_do });
+const motDong = (req) => [{ ...(req.body?.thay_doi && typeof req.body.thay_doi === 'object' && !Array.isArray(req.body.thay_doi) ? req.body.thay_doi : {}),
+  id: Number(req.params.id) }];
+const suaQua = (doiTuong, mot) => ghiKho((req, tx, luc) => ghiNguyenLieu.sua(tx, { doiTuong, ...ai(req, luc), thayDoi: mot ? motDong(req) : req.body?.thay_doi }));
+const xoaQua = (doiTuong) => ghiKho((req, tx, luc) => ghiNguyenLieu.xoa(tx, { doiTuong, id: Number(req.params.id), ...ai(req, luc) }));
+const nhatKyQua = (doiTuong) => doc((req) => ghiNguyenLieu.nhatKy(csdl, doiTuong, Number(req.params.id), { anGia: anGia(req), truoc: req.query.truoc || null }));
+// KHO-SUA-LOAT-2: thân có `chinh_ton` (cột "Đang có") → chỉnh tồn (quyền kho_chinh_tay + lý do) rồi ô thông tin, CÙNG giao dịch; không có → y như KHO-SUA-LOAT-1.
+router.put('/nguyen-lieu', QUAN_LY, ghiKho(async (req, tx, luc) => {
+  const b = req.body || {};
+  if (b.chinh_ton == null) return ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
+  if (!(await duocChinhTay(tx, req))) return CHUA_CHO_CHINH_TAY;
+  const ld = ghiNguyenLieu.kiemLyDo(b.ly_do);   // CÙNG luật lý do với ô thông tin
+  if (ld.loi) return ld;
+  const t = await kiemKe.chinhTayLoat(tx, { dong: b.chinh_ton, moc: b.moc, mocLuc: b.moc_luc, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: ld.lyDo });
+  if (t.loi || t.da_co || b.thay_doi == null || (Array.isArray(b.thay_doi) && !b.thay_doi.length)) return t;   // sai dạng → sua trả 400 như đường cũ
+  const s = await ghiNguyenLieu.sua(tx, { doiTuong: 'nguyen_lieu', ...ai(req, luc), thayDoi: b.thay_doi });
+  return s.loi ? s : { ...s, ...t };
+}));
+router.put('/nguyen-lieu/:id', QUAN_LY, suaQua('nguyen_lieu', true));
+router.delete('/nguyen-lieu/:id', QUAN_LY, xoaQua('nguyen_lieu'));
+router.get('/nguyen-lieu/:id/nhat-ky', NHAN_VIEN, nhatKyQua('nguyen_lieu'));   // D2: nhân viên xem được thẻ — dòng giá bị bỏ (anGia)
+router.get('/nha-cung-cap', QUAN_LY, doc(async (req) => ({ nha_cung_cap: await ghiNguyenLieu.dsNhaCungCap(csdl),   // E1: kèm số nguyên liệu hay mua, số lô đã nhập
+  duoc_sua: await quyenKho.co(csdl, req.user.role, quyenKho.SUA_NGUYEN_LIEU) })));
+router.put('/nha-cung-cap/:id', QUAN_LY, suaQua('nha_cung_cap', true));
+router.delete('/nha-cung-cap/:id', QUAN_LY, xoaQua('nha_cung_cap'));
+router.get('/nha-cung-cap/:id/nhat-ky', QUAN_LY, nhatKyQua('nha_cung_cap'));
 
 router.use(require('./duongQuyCach')(loiGhiKho));   // KHO-DON-VI-1: /quy-cach (chủ quán / quản lý)
 router.use(require('./duongHaoHut')(loiGhiKho));   // HAO-HUT-1: /hao-hut (đổi % chỉ chủ quán; xem: chủ / quản lý)
 router.use(require('./duongThe')(loiGhi));   // KHO-THE-1: ảnh nguyên liệu, trạng thái món
 
-// ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn thêm / sửa ──
-const { soKhongAm } = tinh;
+// ── Nhóm nguyên liệu, nhà cung cấp: cùng một khuôn THÊM; SỬA chỉ còn nhóm (nhà cung cấp sửa qua ghiNguyenLieu.sua ở trên — KHO-SUA-LOAT-1 E2) ──
 for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_tu']], ['nha-cung-cap', 'kho_nha_cung_cap', ['ten', 'sdt', 'ghi_chu', 'dang_dung']]]) {
   const giaTri = (b) => cot.map((c) => (c === 'ten' ? String(b.ten ?? '').trim() : b[c] ?? (c === 'dang_dung' ? 1 : c === 'thu_tu' ? 0 : null)));
   // KHO-THE-1 B3 / B4: tên trùng KHÔNG DẤU, không hoa → trả dòng có sẵn (da_co), không thêm dòng thứ hai
@@ -99,7 +119,7 @@ for (const [duong, bang, cot] of [['nhom', 'kho_nhom_nguyen_lieu', ['ten', 'thu_
       if (co) return { id: co, da_co: true };
       return { id: Number((await tx.run(`INSERT INTO ${bang} (${cot.join(', ')}) VALUES (${cot.map(() => '?').join(', ')})`, v)).lastInsertRowid) };
     }));
-  router.put(`/${duong}/:id`, QUAN_LY, async (req, res) => {
+  if (duong === 'nhom') router.put(`/${duong}/:id`, QUAN_LY, async (req, res) => {
     const v = giaTri(req.body || {});
     if (!v[0]) return res.status(400).json({ error: 'Chưa nhập tên', code: 'THIEU_TEN' });
     try {
@@ -160,11 +180,13 @@ const luuMon = (taoMoi) => async (req, res) => {
   const p = mon.kiemLuuMon(req.body || {}, req.user.role, taoMoi);
   if (p.loi) return res.status(p.loi[0]).json(p.loi[1]);
   try {
-    const kq = await trongGiaoDich((tx) => mon.ghiLuuMon(tx, taoMoi ? null : Number(req.params.id), p));
+    const kq = await trongGiaoDich((tx) => mon.ghiLuuMon(tx, taoMoi ? null : Number(req.params.id), p, req.user.username));
     if (kq.loi) return res.status(kq.loi[0]).json(kq.loi[1]);
     res.json({ success: true, id: kq.id });
   } catch (e) { loiGhiKho(res, e); }
 };
+// HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng manage_settings)
+router.get('/cach-pha', NHAN_VIEN, doc(() => cachPha.docTatCa(csdl)));
 router.post('/mon', QUYEN_MON, luuMon(true));
 router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, luuMon(false));
 
@@ -237,14 +259,14 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
   } catch (e) { loiGhi(res, e); }
 });
 
-// Nhân viên tạo → chờ duyệt (trừ khi chủ quán tắt công tắc); quản lý / chủ → tự duyệt. Cùng ma_gui (bấm hai lần) → trả phiếu đã tạo.
+// Nhân viên tạo → chờ duyệt (trừ khi có quyền kho_xuat_khong_duyet — "Ai được làm gì"); quản lý / chủ → tự duyệt. Cùng ma_gui (bấm hai lần) → trả phiếu đã tạo.
 const maGuiCua = (req) => (req.body?.ma_gui ? String(req.body.ma_gui).slice(0, 80) : null);
 const timMaGui = async (req) => (maGuiCua(req) ? Number((await csdl.queryOne('SELECT id FROM kho_phieu WHERE ma_gui = ?', [maGuiCua(req)]))?.id) || null : null);
 /** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). */
 const kemDienBien = async (req, tx, luc, r) => { if (!r.loi) await viec.sauTaoPhieu(tx, r.id, req.user.username, luc); return r; };
 router.post('/phieu-xuat', NHAN_VIEN, (req, res, next) => (monHopLe(req.body?.mon) ? next() : soPhanSai(res)), ghiPhieu(async (req, tx, luc) => kemDienBien(req, tx, luc,
   await duLieu.taoPhieuXuat(tx, { mon: monHopLe(req.body.mon), nguoi: req.user.username, maGui: maGuiCua(req), luc, lucLam: luc,
-    tuDuyet: VAI_QUAN_LY.includes(req.user.role) || !(await duLieu.nvCanDuyet(tx)), chanThieu: true })), timMaGui));   // KHO-GON-2 Q1
+    tuDuyet: VAI_QUAN_LY.includes(req.user.role) || await quyenKho.co(tx, req.user.role, quyenKho.XUAT_KHONG_DUYET), chanThieu: true })), timMaGui));   // KHO-GON-2 Q1 · KHO-SUA-LOAT-1 B2
 
 // ── KHO-2b: đặt hàng · nhận hàng · phát sinh. THAN: thân yêu cầu → đối số hàm tạo — MỘT chỗ cho tạo và sửa. ──
 const soId = (x) => (Number(x) > 0 ? Number(x) : null);
@@ -399,8 +421,9 @@ router.get('/ton', NHAN_VIEN, doc(async (req) => {
 }));
 
 // ═════════════════════════════ KHO-GON-1 — việc hôm nay · kiểm kê · bàn giao · chỉnh tay · diễn biến ═════════════════════════════
-/** Chỉnh tồn tay: chủ quán luôn; quản lý chỉ khi chủ quán bật công tắc; còn lại không. */
-const duocChinhTay = async (csdl2, req) => req.user.role === 'owner' || (req.user.role === 'manager' && (await viec.docCaiDat(csdl2)).ql_chinh_tay);
+/** Chỉnh tồn tay: quyền kho_chinh_tay ("Ai được làm gì"; chủ quán luôn, nhân viên không bao giờ — quyenKho.js). */
+const duocChinhTay = (csdl2, req) => quyenKho.co(csdl2, req.user.role, quyenKho.CHINH_TAY);
+const CHUA_CHO_CHINH_TAY = Object.freeze({ loi: [403, { error: 'Chủ quán chưa cho bạn chỉnh tồn tay (Quản lý › Ai được làm gì)', code: 'KHONG_CO_QUYEN' }] });   // /chinh-tay + bảng sửa
 const caCua = (req) => (tinh.CA.includes(req.body?.ca) ? req.body.ca : null);
 const idCua = (req) => Number(req.params.id);
 const CHE_DO = ['kiemke', 'bangiao'];
@@ -418,29 +441,27 @@ router.post('/viec-mau/:id/len', QUAN_LY, ghiVaTra((req, tx) => viec.doiThuTu(tx
 router.post('/viec-mau/:id/xuong', QUAN_LY, ghiVaTra((req, tx) => viec.doiThuTu(tx, idCua(req), 1)));
 router.delete('/viec-mau/:id', QUAN_LY, ghiVaTra((req, tx) => viec.xoaMau(tx, idCua(req))));
 
-// KHO-GON-2 E2: kèm công tắc "nhân viên xuất kho cần duyệt" (khoá kho_px_nv_can_duyet — đổi qua PUT /settings, chỉ chủ quán) cho màn Cài đặt kho
-router.get('/cai-dat-viec', QUAN_LY, doc(async () => ({ ...(await viec.docCaiDat(csdl)), nv_can_duyet: await duLieu.nvCanDuyet(csdl) })));
-// Số ca · cho quản lý chỉnh tay: chỉ chủ quán (Q2 — cùng luật 29.10 "cài đặt kho chỉ chủ quán"). Không gửi = giữ.
+router.get('/cai-dat-viec', QUAN_LY, doc(() => viec.docCaiDat(csdl)));
+// Số ca: chỉ chủ quán (Q2 — cùng luật 29.10 "cài đặt kho chỉ chủ quán"). Không gửi = giữ. KHO-SUA-LOAT-1 B2: quyền chỉnh tay / xuất không duyệt ở "Ai được làm gì".
 router.put('/cai-dat-viec', CHU_QUAN, ghiVaTra(async (req, tx, luc) => {
   const b = req.body || {};
+  if ('ql_chinh_tay' in b) return { loi: [400, { error: 'Quyền chỉnh tồn tay ở Quản lý › Ai được làm gì', code: 'QUYEN_O_PHAN_QUYEN' }] };
   const soCa = 'so_ca' in b ? [1, 2].find((x) => x === Number(b.so_ca)) : undefined;
-  const ql = 'ql_chinh_tay' in b ? [0, 1].find((x) => x === Number(b.ql_chinh_tay)) : undefined;
-  if (('so_ca' in b && soCa === undefined) || ('ql_chinh_tay' in b && ql === undefined)) {
-    return { loi: [400, { error: 'Số ca là 1 hoặc 2; cho quản lý chỉnh tay là 0 hoặc 1', code: 'CAI_DAT_KHONG_HOP_LE' }] };
-  }
-  await viec.luuCaiDat(tx, { soCa, qlChinhTay: ql }, luc);
+  if ('so_ca' in b && soCa === undefined) return { loi: [400, { error: 'Số ca là 1 hoặc 2', code: 'CAI_DAT_KHONG_HOP_LE' }] };
+  await viec.luuCaiDat(tx, { soCa }, luc);
   return {};
 }));
-// Ngưỡng cảnh báo + "Kiểm hằng ngày": CHỈ hai cột này (PUT /nguyen-lieu ghi đè cả dòng — không thêm cột mới vào đó).
+// "Kiểm hằng ngày" từng nguyên liệu (Cài đặt kho). KHO-SUA-LOAT-1 A5: ngưỡng "báo sắp hết" CHỈ sửa ở bảng sửa loạt (ghiNguyenLieu.sua, có lý do)
+// → gửi ton_toi_thieu ở đây = 400 (không còn đường ghi ngưỡng thứ hai).
 router.put('/nguong', QUAN_LY, ghiVaTra(async (req, tx) => {
   const ds = Array.isArray(req.body?.nguyen_lieu) ? req.body.nguyen_lieu : null;
-  const sai = !ds || ds.some((d) => !(Number(d?.id) > 0) || ('ton_toi_thieu' in d && d.ton_toi_thieu !== null && d.ton_toi_thieu !== '' && soKhongAm(d.ton_toi_thieu) === null)
-    || ('kiem_hang_ngay' in d && ![0, 1].includes(Number(d.kiem_hang_ngay))));
-  if (sai) return { loi: [400, { error: 'Ngưỡng là số ≥ 0 hoặc trống; kiểm hằng ngày là 0 hoặc 1', code: 'NGUONG_SAI' }] };
-  for (const d of ds) {
-    if ('ton_toi_thieu' in d) await tx.run('UPDATE kho_nguyen_lieu SET ton_toi_thieu = ? WHERE id = ?', [soKhongAm(d.ton_toi_thieu), Number(d.id)]);
-    if ('kiem_hang_ngay' in d) await tx.run('UPDATE kho_nguyen_lieu SET kiem_hang_ngay = ? WHERE id = ?', [Number(d.kiem_hang_ngay), Number(d.id)]);
+  if (ds && ds.some((d) => d && typeof d === 'object' && 'ton_toi_thieu' in d)) {
+    return { loi: [400, { error: 'Ngưỡng "báo sắp hết" sửa ở Nguyên liệu › Sửa hàng loạt (có lý do)', code: 'NGUONG_O_BANG_SUA' }] };
   }
+  if (!ds || ds.some((d) => !(Number(d?.id) > 0) || ![0, 1].includes(Number(d.kiem_hang_ngay)))) {
+    return { loi: [400, { error: 'Kiểm hằng ngày là 0 hoặc 1', code: 'NGUONG_SAI' }] };
+  }
+  for (const d of ds) await tx.run('UPDATE kho_nguyen_lieu SET kiem_hang_ngay = ? WHERE id = ?', [Number(d.kiem_hang_ngay), Number(d.id)]);
   return {};
 }));
 
@@ -455,7 +476,7 @@ router.post('/kiem-ke', NHAN_VIEN, ghiVaTra(async (req, tx, luc) => {
   return r.loi || req.body.che_do !== 'kiemke' || VAI_QUAN_LY.includes(req.user.role) ? r : { chot_id: r.chot_id, da_chot: true };
 }));
 router.post('/chinh-tay', QUAN_LY, (req, res, next) => (lyDoCua(req) ? next() : thieuLyDo(res)), ghiVaTra(async (req, tx, luc) => {
-  if (!(await duocChinhTay(tx, req))) return { loi: [403, { error: 'Chủ quán chưa cho quản lý chỉnh tồn tay', code: 'CHI_CHU_QUAN' }] };
+  if (!(await duocChinhTay(tx, req))) return CHUA_CHO_CHINH_TAY;
   return kiemKe.chinhTay(tx, { than: req.body, nguoi: req.user.username, luc, maGui: maGuiCua(req), lyDo: lyDoCua(req) });
 }));
 

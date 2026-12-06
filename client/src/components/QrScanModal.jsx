@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import jsQR from 'jsqr';
+import { X } from 'lucide-react';
 
 /**
  * A5: Modal quét QR bằng camera — Quét thẻ thành viên ở màn Bán hàng (BanHang/ThanhKhach.jsx, P15-QR).
@@ -135,7 +136,7 @@ export default function QrScanModal({ onResult, onClose, tieuDe = 'Quét mã QR'
             }}
             aria-label="Đóng"
           >
-            ✕
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -164,7 +165,7 @@ export default function QrScanModal({ onResult, onClose, tieuDe = 'Quét mã QR'
         )}
         {loiQuet && (
           <div style={{ margin: '0.75rem', padding: '0.5rem 0.75rem', borderRadius: '8px', background: '#fef2f2', color: '#991b1b', fontSize: '0.8rem' }}>
-            ✗ {loiQuet}
+            <X className="ic" size="1em" aria-hidden="true" /> {loiQuet}
           </div>
         )}
         <canvas ref={canvasRef} style={{ display: 'none' }} />

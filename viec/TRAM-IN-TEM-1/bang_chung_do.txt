@@ -1,0 +1,51 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC d1918172 (commit PHIEU, chưa có dòng code nào của việc; code = eb5eab8c) ==
+Lệnh: python3 viec/TRAM-IN-TEM-1/dot_bien.py --cay-goc d1918172     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+
+== CÂY GỐC d1918172 · cong_cu/thu_TRAMINTEM1.js: thoát 1   (bài MỚI)
+   ✗ C1 mặc định chủ quán chốt: 50 × 30, khe 2
+   ✗ C2 thiếu khoá: tem rong 50 · cao 30 · khe 2 · kho "50x30"  — {"bat":true,"ban":1,"kho":"40x30"}
+   ✗ C5 khổ đã cài 60 × 40 × 3 đọc ra đúng; kho = "60x40"  — {"bat":true,"ban":1,"kho":"40x30"}
+   ✗ C6 dữ liệu cũ (tem.kho "40x30", không rong/cao/khe) → 50 × 30 × 2
+   ✗ C9 rong = 19 → 50 (và 20 · 21 · 109 · 110 · 111; cao 14…101; khe -1…11)
+   ✗ K1…K8 kiemKhoTem chưa có ("CHUA_CO_HAM")
+   ✗ T1 ảnh 400 × 240, khe 2 → SIZE 50 mm,30 mm  — "SIZE 40 mm,30 mm\r\nGAP 2 mm,0 mm …"
+   ✗ T2 ảnh 480 × 320, khe 3 → SIZE 60 mm,40 mm  — "SIZE 40 mm,30 mm\r\nGAP 2 mm,0 mm …"
+   ✗ S1 client/src không còn 40x30 · 40mm · 29.5 · temRong · temCao  — ["client/src/components/InPhieu.jsx","client/src/pages/TramIn/VeTrang.jsx","client/src/utils/inPhieu.js"]
+   ✗ S2 tram_in (trừ bài thử) không còn số cứng 40 × 30  — ["tram_in/may_in.js"]
+   ✗ A3b dungTem với cfg KHÔNG có mục tem → không ném (ca thêm sau khi thu_KHTHE1 đỏ — lời gọi cũ { khong_pha }; đỏ cả trên code đã vá lần 1)
+   TỔNG: 9 đạt · 61 hỏng
+   (9 ca xanh trên gốc là ca bảo vệ luồng cũ K5: T3 không truyền khe → GAP 2, T5/T7, A4/A5, C3 …; phải GIỮ xanh sau vá.)
+
+== CÂY GỐC d1918172 · tram_in/thu_tram.js: thoát 1   (bài CŨ sửa vì hành vi chủ quán duyệt đổi — luật 6.8, bản mới đỏ trên gốc)
+   ✗ M6 tem TSPL: SIZE 50×30 mm (mặc định), BITMAP 50 byte × 240 hàng, kết thúc PRINT 1,1
+   ✗ E5 máy tem nhận ĐÚNG MỘT lệnh, mỗi ly một tem 50 byte × 240 hàng (khổ mặc định 50 × 30), tem có chữ
+   ✗ E13 khổ cài 60 × 40 khe 3 → mỗi ly một tem SIZE 60 mm,40 mm · GAP 3 mm · ảnh 60 byte × 320 hàng (480 × 320 chấm), tem có chữ  (ca mới — trình duyệt thật + máy in giả)
+   TỔNG: 29 đạt · 3 hỏng
+
+== CÂY GỐC d1918172 · cong_cu/thu_P16.js: thoát 1   (bài CŨ sửa — khoá khổ tem mới)
+   ✗ C24 không truyền gì: khổ bill 80mm · tem 50x30 · phiếu 80mm  — ["80mm","40x30","80mm"]
+   ✗ C25 khổ phiếu chỉ nhận khổ của phiếu (a5 → về mặc định 80mm), tem không nhận khổ bill
+   ✗ D8 khổ: tem 50x30, phiếu 80mm, bill theo invoice_default_size
+   TỔNG: 87 đạt · 3 hỏng
+
+== CÂY GỐC d1918172 · cong_cu/thu_KHOIN1.js: thoát 1   (bài CŨ sửa — khoá khổ tem mới)
+   ✗ D1 khổ tem mặc định 50 × 30 × 2 (cài được — TRAM-IN-TEM-1), KHO_PHIEU ["80mm","58mm"] không đổi
+   ✗ D1 bộ in sau thanh toán mặc định không đổi: bill 80mm/1, tem 50x30/1, phiếu pha chế 80mm/1
+   TỔNG: 67 đạt · 2 hỏng   (D3 chỉ bỏ ràng buộc '40x30' khỏi mẫu KHO_GIAY — vẫn xanh trên gốc, không phải ca đỏ)
+
+== CÂY GỐC d1918172 · cong_cu/thu_KHQUAY2.js: thoát 1   (bài CŨ sửa — khoá khổ tem mới)
+   ✗ C1 khổ phiếu pha chế giữ nguyên ['80mm','58mm'], khổ tem mặc định 50 × 30 × 2 (TRAM-IN-TEM-1)
+   ✗ C1 khổ phiếu pha chế / tem mặc định ('80mm' / '50x30')
+   ✗ C1 phiếu pha chế chọn 58mm vẫn được; tem lạ → 50x30
+   TỔNG: 52 đạt · 3 hỏng
+
+== Bản GỐC của bài cũ chạy trên code MỚI (luật §6.9): thu_P16 ✗ C24 C25 D8 · thu_KHOIN1 ✗ D1 ×2 D3 · thu_KHQUAY2 ✗ C1 ×2 — ĐỎ → là bài sửa thường, KHÔNG phải "Bài thử cũ sửa".
+
+== SAU KHI VÁ (HEAD nhánh): thu_TRAMINTEM1.js 70 ca · 70 đạt · 0 hỏng · tram_in/thu_tram.js 32 đạt · 0 hỏng · thu_P16.js 90 · thu_KHOIN1.js 69 · thu_KHQUAY2.js 55 — đều 0 hỏng
+   Đột biến (python3 viec/TRAM-IN-TEM-1/dot_bien.py): 52 đột biến · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0 (có ĐỐI CHỨNG xanh 70 ca đầu lượt)
+
+SỐ CA cong_cu/thu_KHOIN1.js: 69
+SỐ CA cong_cu/thu_KHQUAY2.js: 55
+SỐ CA cong_cu/thu_P16.js: 90
+SỐ CA cong_cu/thu_TRAMINTEM1.js: 70
+SỐ CA tram_in/thu_tram.js: 32

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sửa nguyên liệu và mã ship</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: bản thử màn POS để chủ quán bấm thử rồi chọn
+   IDEA màn Kho thật của POS Tứ Quý Đường (sơn mài + bill giấy)
+   PICTURE chính màn POS mô phỏng, bấm được
+   COLOUR đỏ sơn mài, vàng kim, kem (bộ màu POS chủ quán giữ)
+   TYPE Be Vietnam Pro
+   LAYOUT tab màn trên cùng; màn mô phỏng; câu hỏi ngay dưới màn */
+:root{color-scheme:light dark;--bg:light-dark(#fbf4e6,#1b1210);--paper:light-dark(#fffdf8,#261a17);--ink:light-dark(#2a1a14,#f5eadb);--mute:light-dark(#7a6455,#c3ad9b);--red:light-dark(#8f1d1d,#e0615a);--redbg:light-dark(#8f1d1d,#5e1615);--gold:light-dark(#b8862a,#e2b555);--line:light-dark(#e6d6bb,#45332c);--hi:light-dark(#fff1b8,#5a4a12);--orange:light-dark(#c25a00,#f0a050);--ok:light-dark(#2f6b3a,#7cc98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--redbg);color:#fff;padding:20px max(4vw,16px) 0}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0 0 14px;color:#f3dcc4;max-width:70ch}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+nav button{flex:none;border:0;border-radius:10px 10px 0 0;padding:10px 14px;font:600 15px "Be Vietnam Pro",sans-serif;background:#ffffff22;color:#fff;cursor:pointer;min-height:44px}
+nav button.on{background:var(--bg);color:var(--red)}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.man{display:none}.man.on{display:block}
+.khung{background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--line);overflow:hidden}
+.thanh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--gold) 10%,var(--paper))}
+.thanh b{font-size:17px;margin-right:auto}
+.btn{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:8px 12px;font:500 15px "Be Vietnam Pro",sans-serif;min-height:40px;cursor:pointer}
+.btn.chinh{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+th{background:color-mix(in srgb,var(--gold) 16%,var(--paper));font-weight:600;position:sticky;top:0}
+td:first-child,th:first-child{position:sticky;left:0;background:var(--paper);z-index:1}
+th:first-child{background:color-mix(in srgb,var(--gold) 16%,var(--paper))}
+td input,td select{font:15px "Be Vietnam Pro",sans-serif;border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:transparent;color:var(--ink);width:100%}
+td input.so{text-align:right;width:8.5em}
+td input.ngan{width:5em;text-align:right}
+td.doi input,td.doi select{background:var(--hi);border-color:var(--gold)}
+td.ton{color:var(--mute)}
+.cong{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.cong input{width:5em;font:16px "Be Vietnam Pro";padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+.dem{margin-right:auto;color:var(--mute)}
+.phu{font-size:14px;color:var(--mute);margin:8px 12px}
+.hoi{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:10px;padding:12px 14px}
+.hoi h3{margin:0 0 4px;font-size:16px}
+.hoi p{margin:0 0 8px;font-size:15px;color:var(--mute)}
+.hoi label{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:8px;cursor:pointer;font-size:15px}
+.hoi label:hover{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.hoi input{margin-top:4px;width:18px;height:18px;flex:none}
+.de{color:var(--ok);font-weight:600}
+.chot{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--ok) 10%,var(--paper));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));font-size:15px}
+.lop{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:9;padding:16px}
+.lop.on{display:flex}
+.to{background:var(--paper);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:16px}
+.to h3{margin:0 0 8px}
+.to ul{padding-left:18px;margin:6px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer;font-size:14px;background:var(--paper);color:var(--ink)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:#2a1a14}
+textarea{width:100%;font:16px "Be Vietnam Pro";border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--paper);color:var(--ink);min-height:64px}
+.bao{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:10;max-width:92vw}
+.the{padding:14px;display:grid;gap:10px}
+.dong{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:6px 0;flex-wrap:wrap}
+.dong span:first-child{color:var(--mute)}
+.nk{padding:6px 12px}
+.nk div{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.nk div.cam{border-left:4px solid var(--orange);padding-left:8px;background:color-mix(in srgb,var(--orange) 8%,transparent)}
+.nk small{color:var(--mute);display:block}
+.cot2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.cong-tac{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-bottom:1px solid var(--line)}
+.sw{width:50px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;border:0;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--ok)}.sw.on::after{left:25px}
+.bill{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:var(--paper);border:1px dashed var(--line);padding:12px;border-radius:6px}
+.bill .r{display:flex;justify-content:space-between;gap:8px}
+.bill .g{color:var(--ok)}
+.co{font-size:15px;background:color-mix(in srgb,var(--gold) 12%,var(--paper));border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:16px}
+.co ul{margin:6px 0 0;padding-left:18px}
+#ketqua{white-space:pre-wrap;font-size:14px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.sw::after{transition:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:5px 4px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Sửa nguyên liệu hàng loạt · Mã ship Ahamove tự động</h1>
+<p>Bản 2 (01.12, theo góp ý 10:34). Số liệu là ví dụ. Câu đã chốt ghi "Đã chốt"; còn 4 câu mới (N1, P1, P2, M1) đã chọn sẵn đề xuất — đổi chỗ không đồng ý rồi bấm "Chép câu trả lời".</p>
+<nav id="tab">
+<button data-m="m1" class="on">1 · Bảng sửa loạt</button>
+<button data-m="m2">2 · Thẻ nguyên liệu</button>
+<button data-m="m7">3 · Nhà cung cấp</button>
+<button data-m="m3">4 · Diễn biến</button>
+<button data-m="m4">5 · Ai được làm gì</button>
+<button data-m="m5">6 · Mã ship Ahamove</button>
+<button data-m="m6">Chép câu trả lời</button>
+</nav>
+</header>
+<main>
+
+<section class="man on" id="m1">
+<div class="khung">
+<div class="thanh"><b>Kho › Thiết lập › Nguyên liệu</b>
+<select class="btn" id="locNhom" aria-label="Lọc nhóm"><option value="">Mọi nhóm</option><option>Rau củ quả</option><option>Dược liệu</option><option>Pha chế</option></select>
+<button class="btn chinh" id="batSua">✎ Sửa hàng loạt</button></div>
+<div class="scroll"><table id="bang"></table></div>
+<div class="cong" id="congCu" hidden>
+<span class="dem" id="dem">Chưa sửa ô nào</span>
+<span>Giá các dòng đã tick</span><input id="pt" type="number" value="5" step="1" aria-label="Phần trăm"><span>%</span>
+<button class="btn" id="apPt">Áp</button>
+<button class="btn" id="boHet">Bỏ hết</button>
+<button class="btn chinh" id="xemLai" disabled>Xem lại &amp; lưu</button>
+</div>
+<p class="phu" id="goiY">Bấm "Sửa hàng loạt": các ô thành ô gõ, ô đã sửa tô vàng. Tick nhiều dòng rồi "Áp %" để tăng / giảm giá cả loạt (vd +5% khi nhà cung cấp lên giá). Cột "Đang có" chỉ xem.</p>
+</div>
+
+<p class="chot">✓ Đã chốt Q1 — "Đang có" không sửa trong bảng; tồn chỉ đổi qua phiếu / kiểm kê / chỉnh tồn tay.</p>
+
+<p class="chot">✓ Đã chốt Q2 — sửa "giá hiện hành"; lô đã nhập giữ giá lúc mua.</p>
+
+<p class="chot">✓ Đã chốt Q3 — một lý do cho cả lượt lưu, nhật ký ghi từng ô cũ → mới.</p>
+
+<p class="chot">✓ Đã chốt Q4 — không có cột đơn vị.</p>
+
+<p class="chot">✓ Đã chốt Q7 — bảng trong POS, cuộn ngang, cột Tên đứng yên.</p>
+</section>
+
+<section class="man" id="m2">
+<div class="khung" style="max-width:640px"><div class="thanh"><b>Thẻ · Táo đỏ</b><button class="btn" id="butChi">✎ Sửa</button></div>
+<div class="the" id="the"></div>
+<div class="thanh" style="border-top:1px solid var(--line)"><b>Lô &amp; nhập / xuất</b><span style="color:var(--mute);font-size:14px">(việc KHO-THE-1)</span></div>
+<div class="nk"><div>Lô số 2 · nhập 28.11 · còn 700 / 1.000 g · 180.000 đ/kg · Lãn Ông<small>hạn 27.05.2027 · Chủ quán nhập</small></div><div>Lô số 1 · nhập 15.11 · còn 500 / 1.000 g · 175.000 đ/kg · Lãn Ông</div></div>
+<div class="thanh" style="border-top:1px solid var(--line)"><b>Nhật ký sửa của Táo đỏ</b></div>
+<div class="nk" id="lsThe"></div></div>
+<p class="phu">Nhật ký sửa nằm NGAY TRONG thẻ của từng nguyên liệu (ai sửa, lúc nào, lý do, ô nào cũ → mới) — sửa từ thẻ hay từ bảng đều hiện ở đây. Bấm ✎ Sửa, đổi giá, Lưu để thấy dòng mới.</p>
+<p class="chot">✓ Đã chốt Q6 — sửa ở thẻ và ở bảng chung một đường: lý do + nhật ký.</p>
+</section>
+
+<section class="man" id="m7">
+<div class="khung"><div class="thanh"><b>Kho › Thiết lập › Nhà cung cấp</b><button class="btn chinh" id="themNcc">＋ Thêm</button></div>
+<div class="scroll"><table id="bangNcc"></table></div>
+<p class="phu">Ba chỗ chạm tới nhà cung cấp: (1) lúc nhập lô — chọn trong danh sách hoặc "＋ Thêm" (gõ tên, SĐT nếu có) ngay ở thẻ / Nhận hàng; (2) cột "Nhà cung cấp" trong bảng sửa loạt = nơi hay mua của nguyên liệu; (3) màn này — sửa tên, SĐT, ghi chú, ngừng dùng. Đã có lô của nhà cung cấp thì không xoá được, chỉ "Ngừng dùng" (lịch sử lô giữ nguyên tên).</p>
+</div>
+<div class="hoi" data-q="N1"><h3>N1 · Sửa nhà cung cấp có hỏi lý do + ghi nhật ký không?</h3>
+<label><input type="radio" name="N1" value="A" checked><span><span class="de">Đề xuất A</span> — Có, như nguyên liệu: sửa tên / SĐT / ngừng dùng phải có lý do, ghi Diễn biến. Thêm mới thì không hỏi.</span></label>
+<label><input type="radio" name="N1" value="B"><span>B — Không cần, sửa tự do.</span></label></div>
+</section>
+
+<section class="man" id="m3">
+<div class="khung"><div class="thanh"><b>Kho › Diễn biến hôm nay</b></div><div class="nk" id="dienBien"></div></div>
+<p class="phu">Dòng cam = quản lý sửa (chủ quán cần để ý). Chủ quán sửa thì dòng thường. Mỗi ô đổi một dòng, gom theo lượt lưu, có lý do.</p>
+</section>
+
+<section class="man" id="m4">
+<div class="khung"><div class="thanh"><b>Quản lý › Ai được làm gì</b><span style="color:var(--mute);font-size:14px">trang phân quyền đã có — thêm nhóm Kho</span></div>
+<div class="scroll"><table id="bangQuyen"></table></div>
+<p class="phu">Chủ quán luôn được mọi quyền. Hai công tắc cũ ở Cài đặt kho chuyển về đây, giữ nguyên lựa chọn đang có. Những việc CHỈ chủ quán (sửa công thức, % hao hụt, sửa / huỷ phiếu) ghi rõ, không có ô tick.</p>
+</div>
+<div class="hoi" data-q="P1"><h3>P1 · Chuyển công tắc cũ của Cài đặt kho về "Ai được làm gì"?</h3>
+<label><input type="radio" name="P1" value="A" checked><span><span class="de">Đề xuất A</span> — Có: "Quản lý được chỉnh tồn tay" và "Nhân viên xuất kho không cần duyệt" thành 2 dòng quyền; máy chép đúng lựa chọn hiện tại; Cài đặt kho bỏ 2 công tắc đó.</span></label>
+<label><input type="radio" name="P1" value="B"><span>B — Chỉ quyền MỚI vào "Ai được làm gì", công tắc cũ để nguyên ở Cài đặt kho.</span></label></div>
+<div class="hoi" data-q="P2"><h3>P2 · Ai được tick các quyền này?</h3>
+<p>Hôm nay ai có quyền "Quản lý phân quyền" là sửa được trang này (mặc định chỉ chủ quán). Việc BAO-MAT-POS-1 (chưa viết phiếu) định khoá: chỉ chủ quán lưu được.</p>
+<label><input type="radio" name="P2" value="A" checked><span><span class="de">Đề xuất A</span> — Chỉ chủ quán lưu "Ai được làm gì" (khoá ở máy chủ, làm trong BAO-MAT-POS-1, gộp trước việc này).</span></label>
+<label><input type="radio" name="P2" value="B"><span>B — Giữ như hôm nay (ai được giao quyền "Quản lý phân quyền" cũng sửa được).</span></label></div>
+</section>
+
+<section class="man" id="m5">
+<div class="cot2">
+<div class="khung"><div class="thanh"><b>Cài đặt › Giao hàng Ahamove</b><span style="color:var(--mute);font-size:14px">màn đã có</span></div>
+<div class="the" style="opacity:.55;padding-bottom:0"><div class="dong"><span>Khoảng cách giao tối đa</span><span>10 km</span></div><div class="dong"><span>Giờ nhận đơn giao · Loại xe · SĐT quán</span><span>…</span></div></div>
+<div class="thanh" style="border-top:1px solid var(--line)"><b>＋ Khối mới: Mã khuyến mãi Ahamove</b></div>
+<div class="the">
+<div class="dong"><span>Kiểu</span><span>Một mã dùng nhiều lượt · <u>Danh sách mã dùng 1 lần</u></span></div>
+<div class="dong"><span>Mã</span><span>AHAKM (còn 38/50 lượt) · hạn 31.12</span></div>
+<div class="dong"><span><b>Tự gắn khi tiền món từ</b></span><span><b>150.000 đ</b></span></div>
+<div class="dong"><span>Phần Ahamove giảm</span><span>Cho khách (chốt 09.11)</span></div>
+<div class="dong"><span>Sắp hết mã</span><span>Báo khi còn ≤ 5 lượt</span></div>
+</div></div>
+<div class="khung"><div class="thanh"><b>Quầy · đơn giao 180.000 đ</b></div>
+<div class="the"><div class="bill">
+<div class="r"><span>Tiền món</span><span>180.000</span></div>
+<div class="r"><span>Phí giao Ahamove 3,3 km</span><span>25.000</span></div>
+<div class="r g"><span>Mã Ahamove AHAKM (đơn từ 150k)</span><span>−10.000</span></div>
+<div class="r"><b>Khách trả</b><b>195.000</b></div></div>
+<p class="phu" style="margin:0">Đơn dưới 150.000 đ: không có dòng mã, phí giao giữ nguyên. App KH hiện y hệt.</p></div></div>
+</div>
+<div class="co"><b>"Phần đã có" bạn nhớ:</b> Cài đặt › <b>Mẫu voucher</b> có kiểu "Giảm phí giao" + ô "Đơn tối thiểu". Đó là voucher của QUÁN (quán tự bù tiền ship), phát cho khách qua quà khách mới / giới thiệu / đổi điểm — không tự áp khi đơn đạt mức, và không dùng mã của Ahamove. Mã Ahamove là Ahamove giảm (quán không mất tiền), nên đặt ở màn Giao hàng; "đơn tối thiểu" tính CÙNG một cách với Mẫu voucher (một hàm chung).</div>
+<div class="co"><b>Đã rà hệ thống — đang có gì:</b>
+<ul>
+<li>Ahamove nhận "mã khuyến mãi" ngay lúc báo phí và lúc gọi xe (tài liệu Ahamove: ô <code>promo_code</code>); bản thử có sẵn mã để thử (AHAKM giảm 10.000 đ).</li>
+<li>POS CHƯA gửi mã nào cho Ahamove (đã đọc server/utils/ahamove.js: báo phí và gọi xe chưa có ô mã).</li>
+<li>Luật đã chốt 09.11 (việc GIAO-MA-1, chưa làm): công tắc "phần giảm cho khách / quán giữ"; trừ mã Ahamove trước rồi mới tới voucher ship; mã hỏng lúc gọi xe → khách không trả thêm, quán bù, Đối soát ghi; kho mã hai kiểu; giữ mã cho đơn đang thanh toán; sắp hết thì nhắc.</li>
+<li>Voucher ship của QUÁN đã có (mẫu voucher "giảm phí giao", có "đơn tối thiểu") — nhưng đó là quán tự bù tiền, không phải mã Ahamove.</li>
+<li>Việc mới của bạn chỉ thêm MỘT điều kiện vào GIAO-MA-1: "tự gắn khi tiền món từ X đ".</li>
+</ul></div>
+<div class="hoi" data-q="M1"><h3>M1 · Đặt cài đặt mã Ahamove ở đâu?</h3>
+<label><input type="radio" name="M1" value="A" checked><span><span class="de">Đề xuất A</span> — Một khối mới trong Cài đặt › Giao hàng Ahamove (màn đã có), như hình bên trên.</span></label>
+<label><input type="radio" name="M1" value="B"><span>B — Thêm một kiểu "Mã Ahamove" vào Mẫu voucher.</span></label></div>
+<p class="chot">✓ Đã chốt Q8 — máy tự gắn mã vào chính đơn giao đạt mức.</p>
+<p class="chot">✓ Đã chốt Q9 — tính trên tiền món khách thật trả (chưa tính phí giao).</p>
+<p class="chot">✓ Đã chốt Q10 — làm sau khai trương.</p>
+</section>
+
+<section class="man" id="m6">
+<div class="khung"><div class="the">
+<p style="margin:0">Bấm nút, rồi dán đoạn chữ vào chat POS.</p>
+<button class="btn chinh" id="chep">Chép câu trả lời</button>
+<div id="ketqua"></div></div></div>
+</section>
+</main>
+
+<div class="lop" id="lop"><div class="to">
+<h3 id="toTen">Xem lại thay đổi</h3>
+<ul id="dsDoi"></ul>
+<div><b>Lý do (bắt buộc)</b></div>
+<div id="chipLD"></div>
+<textarea id="lyDo" placeholder="Gõ lý do…"></textarea>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" id="huy">Quay lại</button><button class="btn chinh" id="luu" disabled>Lưu</button></div>
+</div></div>
+<div class="bao" id="bao"></div>
+
+<script>
+{
+const NL=[
+{id:1,ten:'Táo đỏ',nhom:'Dược liệu',ncc:'Lãn Ông',gia:180000,han:180,nguong:500,ton:'1.200 g',dung:true},
+{id:2,ten:'Kỷ tử',nhom:'Dược liệu',ncc:'Lãn Ông',gia:240000,han:180,nguong:300,ton:'800 g',dung:true},
+{id:3,ten:'Cà rốt',nhom:'Rau củ quả',ncc:'Chợ Mơ',gia:22000,han:5,nguong:2000,ton:'3.500 g',dung:true},
+{id:4,ten:'Cần tây',nhom:'Rau củ quả',ncc:'Chợ Mơ',gia:35000,han:4,nguong:1500,ton:'900 g',dung:true},
+{id:5,ten:'Táo tươi',nhom:'Rau củ quả',ncc:'Chợ Mơ',gia:45000,han:10,nguong:3000,ton:'4.000 g',dung:true},
+{id:6,ten:'Cà phê hạt',nhom:'Pha chế',ncc:'Cầu Đất',gia:320000,han:90,nguong:1000,ton:'2.000 g',dung:true},
+{id:7,ten:'Đường phèn',nhom:'Pha chế',ncc:'Chợ Mơ',gia:38000,han:365,nguong:1000,ton:'1.500 g',dung:false}];
+const NHOM=['Dược liệu','Rau củ quả','Pha chế'],NCC=['Lãn Ông','Chợ Mơ','Cầu Đất'];
+const COT=[['nhom','Nhóm'],['ncc','Nhà cung cấp'],['gia','Giá hiện hành (đ/kg)'],['han','Hạn dùng (ngày)'],['nguong','Báo sắp hết dưới (g)'],['dung','Đang dùng']];
+const goc=JSON.parse(JSON.stringify(NL));
+let sua=false,chon=new Set(),che='loat';
+const $=(s)=>document.querySelector(s);
+const tien=(n)=>Number(n).toLocaleString('vi-VN');
+const hien=(k,v)=>k==='gia'?tien(v)+' đ':k==='dung'?(v?'Có':'Ẩn'):k==='han'?v+' ngày':k==='nguong'?tien(v)+' g':v;
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function doiCua(){const ds=[];NL.forEach((n,i)=>{const g=goc[i];if(n.ten!==g.ten)ds.push([n,'ten','Tên',g.ten,n.ten]);COT.forEach(([k,t])=>{if(n[k]!==g[k])ds.push([n,k,t,g[k],n[k]])})});return ds}
+function ve(){
+  const loc=$('#locNhom').value;
+  let h='<thead><tr><th>'+(sua?'☐ ':'')+'Tên</th>'+COT.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>Đang có</th></tr></thead><tbody>';
+  NL.filter(n=>!loc||n.nhom===loc).forEach(n=>{
+    const g=goc.find(x=>x.id===n.id),d=(k)=>n[k]!==g[k]?' class="doi"':'';
+    if(!sua){h+='<tr><td>'+esc(n.ten)+'</td>'+COT.map(([k])=>'<td>'+esc(hien(k,n[k]))+'</td>').join('')+'<td class="ton">'+n.ton+'</td></tr>';return}
+    h+='<tr><td'+d('ten')+'><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-c="'+n.id+'" '+(chon.has(n.id)?'checked':'')+' style="width:18px;height:18px"><input data-id="'+n.id+'" data-k="ten" value="'+esc(n.ten)+'" style="width:9em"></label></td>'
+     +'<td'+d('nhom')+'><select data-id="'+n.id+'" data-k="nhom">'+NHOM.map(x=>'<option'+(x===n.nhom?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'
+     +'<td'+d('ncc')+'><select data-id="'+n.id+'" data-k="ncc">'+NCC.map(x=>'<option'+(x===n.ncc?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'
+     +'<td'+d('gia')+'><input class="so" type="number" step="1000" data-id="'+n.id+'" data-k="gia" value="'+n.gia+'"></td>'
+     +'<td'+d('han')+'><input class="ngan" type="number" data-id="'+n.id+'" data-k="han" value="'+n.han+'"></td>'
+     +'<td'+d('nguong')+'><input class="so" type="number" step="100" data-id="'+n.id+'" data-k="nguong" value="'+n.nguong+'"></td>'
+     +'<td'+d('dung')+'><select data-id="'+n.id+'" data-k="dung"><option value="1"'+(n.dung?' selected':'')+'>Có</option><option value="0"'+(!n.dung?' selected':'')+'>Ẩn</option></select></td>'
+     +'<td class="ton">'+n.ton+'</td></tr>'});
+  $('#bang').innerHTML=h+'</tbody>';
+  const ds=doiCua(),soNL=new Set(ds.map(x=>x[0].id)).size;
+  $('#dem').textContent=ds.length?('Đã sửa '+ds.length+' ô trên '+soNL+' nguyên liệu'):'Chưa sửa ô nào';
+  $('#xemLai').disabled=!ds.length;$('#congCu').hidden=!sua;$('#batSua').textContent=sua?'Xong (thoát bảng)':'✎ Sửa hàng loạt';
+}
+$('#bang').addEventListener('change',(e)=>{
+  const t=e.target;if(t.dataset.c){t.checked?chon.add(+t.dataset.c):chon.delete(+t.dataset.c);return}
+  const n=NL.find(x=>x.id===+t.dataset.id);if(!n)return;const k=t.dataset.k;
+  n[k]=k==='dung'?t.value==='1':['gia','han','nguong'].includes(k)?Math.max(0,Math.round(+t.value||0)):t.value.trim()||n[k];ve()});
+$('#batSua').onclick=()=>{sua=!sua;ve()};
+$('#locNhom').onchange=ve;
+$('#apPt').onclick=()=>{const p=+$('#pt').value||0;if(!chon.size){baoNhanh('Tick ít nhất một dòng trước');return}
+  NL.forEach(n=>{if(chon.has(n.id))n.gia=Math.round(n.gia*(1+p/100)/1000)*1000});ve()};
+$('#boHet').onclick=()=>{goc.forEach((g,i)=>Object.assign(NL[i],JSON.parse(JSON.stringify(g))));chon.clear();ve()};
+const LD=['Nhà cung cấp đổi giá','Đổi nhà cung cấp','Sửa nhập nhầm','Xếp lại nhóm'];
+$('#chipLD').innerHTML=LD.map(x=>'<span class="chip" role="button" tabindex="0">'+x+'</span>').join('');
+$('#chipLD').onclick=(e)=>{if(!e.target.classList.contains('chip'))return;document.querySelectorAll('#chipLD .chip').forEach(c=>c.classList.remove('on'));e.target.classList.add('on');$('#lyDo').value=e.target.textContent;$('#luu').disabled=false};
+$('#lyDo').oninput=()=>{$('#luu').disabled=!$('#lyDo').value.trim()};
+function moXemLai(ten,ds){$('#toTen').textContent=ten;$('#dsDoi').innerHTML=ds.map(([n,k,t,a,b])=>'<li><b>'+esc(n.ten)+'</b> · '+t+': '+esc(hien(k,a))+' → <b>'+esc(hien(k,b))+'</b></li>').join('');$('#lyDo').value='';$('#luu').disabled=true;document.querySelectorAll('#chipLD .chip').forEach(c=>c.classList.remove('on'));$('#lop').classList.add('on')}
+$('#xemLai').onclick=()=>{che='loat';moXemLai('Xem lại '+doiCua().length+' thay đổi',doiCua())};
+$('#huy').onclick=()=>$('#lop').classList.remove('on');
+const NHATKY=[{luc:'08:12',ai:'Quản lý Hà',cam:true,ds:['Cà rốt · Giá hiện hành 20.000 → 22.000 đ'],ld:'Nhà cung cấp đổi giá'},{luc:'07:40',ai:'Chủ quán',cam:false,ds:['Cần tây · Báo sắp hết dưới 1.000 → 1.500 g'],ld:'Mùa mưa hao nhiều'}];
+$('#luu').onclick=()=>{
+  if(che==='ncc'){$('#lop').classList.remove('on');NHATKY.unshift({luc:'bây giờ',ai:'Chủ quán',cam:false,ds:['Nhà cung cấp Chợ Mơ · SĐT — → 0987 000 111'],ld:$('#lyDo').value.trim()});veNK();baoNhanh('Đã lưu · đã ghi nhật ký');return}
+  const ds=che==='loat'?doiCua():doiThe();
+  NHATKY.unshift({luc:'bây giờ',ai:'Chủ quán',cam:false,ds:ds.map(([n,k,t,a,b])=>n.ten+' · '+t+' '+hien(k,a)+' → '+hien(k,b)),ld:$('#lyDo').value.trim()});
+  ds.forEach(([n,k])=>{const g=goc.find(x=>x.id===n.id);g[k]=n[k]});
+  if(che==='the')theSua=false;
+  $('#lop').classList.remove('on');chon.clear();ve();veThe();veNK();baoNhanh('Đã lưu '+ds.length+' thay đổi · đã ghi nhật ký')};
+function baoNhanh(s){const b=$('#bao');b.textContent=s;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>b.style.display='none',2600)}
+let theSua=false;const T=NL[0];
+function doiThe(){const g=goc[0],ds=[];if(T.ten!==g.ten)ds.push([T,'ten','Tên',g.ten,T.ten]);COT.forEach(([k,t])=>{if(T[k]!==g[k])ds.push([T,k,t,g[k],T[k]])});return ds}
+function veThe(){
+  const o=$('#the');
+  if(!theSua){o.innerHTML='<div class="dong"><span>Đang có</span><b style="font-size:22px">'+T.ton+'</b></div>'+[['ten','Tên'],...COT].map(([k,t])=>'<div class="dong"><span>'+t+'</span><span>'+esc(hien(k,T[k]))+'</span></div>').join('');$('#butChi').textContent='✎ Sửa';return}
+  o.innerHTML='<div class="dong"><span>Giá hiện hành (đ/kg)</span><input id="theGia" type="number" step="1000" value="'+T.gia+'" style="width:9em;font:16px Be Vietnam Pro;padding:6px"></div><div class="dong"><span>Nhà cung cấp</span><select id="theNcc" style="font:16px Be Vietnam Pro;padding:6px">'+NCC.map(x=>'<option'+(x===T.ncc?' selected':'')+'>'+x+'</option>').join('')+'</select></div><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" id="theHuy">Huỷ</button><button class="btn chinh" id="theLuu">Lưu…</button></div>';
+  $('#butChi').textContent='Đang sửa';
+  $('#theGia').onchange=(e)=>{T.gia=Math.max(0,Math.round(+e.target.value||0))};
+  $('#theNcc').onchange=(e)=>{T.ncc=e.target.value};
+  $('#theHuy').onclick=()=>{Object.assign(T,JSON.parse(JSON.stringify(goc[0])));theSua=false;veThe()};
+  $('#theLuu').onclick=()=>{const ds=doiThe();if(!ds.length){theSua=false;veThe();return}che='the';moXemLai('Lưu sửa Táo đỏ',ds)};
+}
+$('#butChi').onclick=()=>{theSua=true;veThe()};
+function veNK(){
+  const h=NHATKY.map(x=>'<div class="'+(x.cam?'cam':'')+'"><b>'+x.ai+'</b> sửa nguyên liệu · '+x.luc+'<small>Lý do: '+esc(x.ld)+'</small>'+x.ds.map(d=>'<small>'+esc(d)+'</small>').join('')+'</div>').join('');
+  $('#dienBien').innerHTML=h;
+  const t=NHATKY.filter(x=>x.ds.some(d=>d.startsWith('Táo đỏ')));
+  $('#lsThe').innerHTML=t.length?t.map(x=>'<div><b>'+x.ai+'</b> · '+x.luc+'<small>Lý do: '+esc(x.ld)+'</small>'+x.ds.filter(d=>d.startsWith('Táo đỏ')).map(d=>'<small>'+esc(d)+'</small>').join('')+'</div>').join(''):'<div><small>Chưa sửa lần nào. Bấm ✎ Sửa, đổi giá rồi Lưu để thấy.</small></div>';
+}
+document.querySelectorAll('.sw').forEach(s=>s.onclick=()=>s.classList.toggle('on'));
+document.querySelectorAll('#tab button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tab button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.man').forEach(m=>m.classList.toggle('on',m.id===b.dataset.m));
+  if(b.dataset.m==='m6')veKQ();window.scrollTo(0,0)});
+const TEN={N1:'Sửa nhà cung cấp hỏi lý do',P1:'Chuyển công tắc cũ về Ai được làm gì',P2:'Chỉ chủ quán lưu phân quyền',M1:'Chỗ cài mã Ahamove'};
+function veKQ(){
+  const ra=['KHO-SUA-LOAT-1 (sửa nguyên liệu):'];
+  ['N1','P1','P2'].forEach(q=>ra.push('  '+q+' '+TEN[q]+': '+(document.querySelector('input[name='+q+']:checked')||{}).value));
+  ra.push('GIAO-MA-1 (mã ship Ahamove):');
+  ['M1'].forEach(q=>ra.push('  '+q+' '+TEN[q]+': '+(document.querySelector('input[name='+q+']:checked')||{}).value));
+  $('#ketqua').textContent=ra.join('\n');return ra.join('\n')}
+$('#chep').onclick=async()=>{const s=veKQ();try{await navigator.clipboard.writeText(s);baoNhanh('Đã chép — dán vào chat POS')}catch(e){baoNhanh('Không chép được — bôi đen đoạn bên dưới rồi chép tay')}};
+const DSNCC=[{ten:'Lãn Ông',sdt:'0912 345 678',nl:2,lo:3,dung:true},{ten:'Chợ Mơ',sdt:'',nl:4,lo:9,dung:true},{ten:'Cầu Đất',sdt:'0263 555 0123',nl:1,lo:1,dung:true},{ten:'Đại lý Bình An',sdt:'',nl:0,lo:0,dung:false}];
+$('#bangNcc').innerHTML='<thead><tr><th>Tên</th><th>SĐT</th><th>Nguyên liệu hay mua</th><th>Số lô đã nhập</th><th>Trạng thái</th><th></th></tr></thead><tbody>'+DSNCC.map(n=>'<tr><td>'+n.ten+'</td><td>'+(n.sdt||'—')+'</td><td>'+n.nl+'</td><td>'+n.lo+'</td><td>'+(n.dung?'Đang dùng':'<span style="color:var(--mute)">Ngừng dùng</span>')+'</td><td><button class="btn" data-ncc>✎ Sửa</button></td></tr>').join('')+'</tbody>';
+$('#bangNcc').onclick=(e)=>{if(e.target.dataset.ncc===undefined)return;che='ncc';moXemLai('Sửa nhà cung cấp',[]);$('#dsDoi').innerHTML='<li>Ví dụ: SĐT Chợ Mơ — → 0987 000 111</li>'};
+$('#themNcc').onclick=()=>baoNhanh('＋ Thêm: gõ tên (bắt buộc), SĐT (nếu có) — không hỏi lý do');
+const QUYEN=[['Xem tồn kho, nhận hàng','✓','✓'],['Sửa thông tin nguyên liệu & nhà cung cấp (mới)','☐','—'],['Chỉnh tồn tay (từ Cài đặt kho)','☐','—'],['Xuất kho không cần duyệt (từ Cài đặt kho)','✓ luôn','☐'],['Sửa công thức món · % hao hụt · sửa / huỷ phiếu','chỉ chủ quán','chỉ chủ quán']];
+$('#bangQuyen').innerHTML='<thead><tr><th>Nhóm Kho</th><th>Quản lý</th><th>Nhân viên</th></tr></thead><tbody>'+QUYEN.map(q=>'<tr><td style="white-space:normal">'+q[0]+'</td>'+[q[1],q[2]].map(v=>v==='☐'?'<td><input type="checkbox" style="width:20px;height:20px" aria-label="quyền"></td>':'<td style="color:var(--mute)">'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ve();veThe();veNK();
+}
+</script>
+</body>
+</html>

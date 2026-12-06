@@ -1,0 +1,2281 @@
+{
+ "man": [
+  {
+   "tep": "ban_hang",
+   "duong": "/",
+   "ten": "360",
+   "rong": 360,
+   "sw": 360,
+   "tran": [],
+   "nho": 0,
+   "den": "/",
+   "loi": []
+  },
+  {
+   "tep": "ban_hang",
+   "duong": "/",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 3,
+   "den": "/",
+   "loi": []
+  },
+  {
+   "tep": "khach_hang",
+   "duong": "/customers",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 9,
+   "den": "/customers",
+   "loi": []
+  },
+  {
+   "tep": "don_hang",
+   "duong": "/orders",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 14,
+   "den": "/orders",
+   "loi": []
+  },
+  {
+   "tep": "bao_cao",
+   "duong": "/reports",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 6,
+   "den": "/reports",
+   "loi": []
+  },
+  {
+   "tep": "hom_nay",
+   "duong": "/hom-nay",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 6,
+   "den": "/hom-nay",
+   "loi": []
+  },
+  {
+   "tep": "ma_giam_gia",
+   "duong": "/discount-codes",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "table.table",
+    "thead",
+    "tr",
+    "th"
+   ],
+   "nho": 6,
+   "den": "/discount-codes",
+   "loi": []
+  },
+  {
+   "tep": "hoan_tien",
+   "duong": "/refunds",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 0,
+   "den": "/refunds",
+   "loi": []
+  },
+  {
+   "tep": "mau_hoa_don",
+   "duong": "/invoice-settings",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 113,
+   "den": "/invoice-settings",
+   "loi": []
+  },
+  {
+   "tep": "quan_ly",
+   "duong": "/quan-ly",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 2,
+   "den": "/quan-ly",
+   "loi": []
+  },
+  {
+   "tep": "don_thu",
+   "duong": "/don-thu",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 2,
+   "den": "/don-thu",
+   "loi": []
+  },
+  {
+   "tep": "don_app",
+   "duong": "/don-app",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 2,
+   "den": "/don-app",
+   "loi": []
+  },
+  {
+   "tep": "giao_hang",
+   "duong": "/giao-hang",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 1,
+   "den": "/giao-hang",
+   "loi": []
+  },
+  {
+   "tep": "man_khach",
+   "duong": "/man-khach",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 0,
+   "den": "/man-khach",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_packages",
+   "duong": "/settings?the=packages",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 2,
+   "den": "/settings?the=packages",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_goiNap",
+   "duong": "/settings?the=goiNap",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 2,
+   "den": "/settings?the=goiNap",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_users",
+   "duong": "/settings?the=users",
+   "ten": "390",
+   "rong": 390,
+   "sw": 625,
+   "tran": [
+    "table.table",
+    "thead",
+    "tr",
+    "th"
+   ],
+   "nho": 6,
+   "den": "/settings?the=users",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_permissions",
+   "duong": "/settings?the=permissions",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 40,
+   "den": "/settings?the=permissions",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_backup",
+   "duong": "/settings?the=backup",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "table.table",
+    "thead",
+    "tr",
+    "th"
+   ],
+   "nho": 78,
+   "den": "/settings?the=backup",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_loyalty",
+   "duong": "/settings?the=loyalty",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 19,
+   "den": "/settings?the=loyalty",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_rewards",
+   "duong": "/settings?the=rewards",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 9,
+   "den": "/settings?the=rewards",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_signup",
+   "duong": "/settings?the=signup",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 17,
+   "den": "/settings?the=signup",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_flash",
+   "duong": "/settings?the=flash",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 6,
+   "den": "/settings?the=flash",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_tiers",
+   "duong": "/settings?the=tiers",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 19,
+   "den": "/settings?the=tiers",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_gioHoatDong",
+   "duong": "/settings?the=gioHoatDong",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=gioHoatDong",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_manKhach",
+   "duong": "/settings?the=manKhach",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 24,
+   "den": "/settings?the=manKhach",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_chuongTrinh",
+   "duong": "/settings?the=chuongTrinh",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=chuongTrinh",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_giaoHang",
+   "duong": "/settings?the=giaoHang",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=giaoHang",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_quangCao",
+   "duong": "/settings?the=quangCao",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 4,
+   "den": "/settings?the=quangCao",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_appKh",
+   "duong": "/settings?the=appKh",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 3,
+   "den": "/settings?the=appKh",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_pin",
+   "duong": "/settings?the=pin",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [],
+   "nho": 5,
+   "den": "/settings?the=pin",
+   "loi": []
+  },
+  {
+   "tep": "kho_viec",
+   "duong": "/kho?muc=viec",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 12,
+   "den": "/kho?muc=viec",
+   "loi": []
+  },
+  {
+   "tep": "kho_pc",
+   "duong": "/kho?muc=pc",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 10,
+   "den": "/kho?muc=pc",
+   "loi": []
+  },
+  {
+   "tep": "kho_ton",
+   "duong": "/kho?muc=ton",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 13,
+   "den": "/kho?muc=ton",
+   "loi": []
+  },
+  {
+   "tep": "kho_nh",
+   "duong": "/kho?muc=nh",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 8,
+   "den": "/kho?muc=nh",
+   "loi": []
+  },
+  {
+   "tep": "kho_ps",
+   "duong": "/kho?muc=ps",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 8,
+   "den": "/kho?muc=ps",
+   "loi": []
+  },
+  {
+   "tep": "kho_dh",
+   "duong": "/kho?muc=dh",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 15,
+   "den": "/kho?muc=dh",
+   "loi": []
+  },
+  {
+   "tep": "kho_phieu",
+   "duong": "/kho?muc=phieu",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "svg",
+    "path",
+    "circle"
+   ],
+   "nho": 13,
+   "den": "/kho?muc=phieu",
+   "loi": []
+  },
+  {
+   "tep": "kho_sp",
+   "duong": "/kho?muc=sp",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab"
+   ],
+   "nho": 15,
+   "den": "/kho?muc=sp",
+   "loi": []
+  },
+  {
+   "tep": "kho_nhomgia",
+   "duong": "/kho?muc=nhomgia",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab",
+    "table.table",
+    "thead",
+    "tr"
+   ],
+   "nho": 40,
+   "den": "/kho?muc=nhomgia",
+   "loi": []
+  },
+  {
+   "tep": "kho_nl",
+   "duong": "/kho?muc=nl",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab"
+   ],
+   "nho": 12,
+   "den": "/kho?muc=nl",
+   "loi": []
+  },
+  {
+   "tep": "kho_dm",
+   "duong": "/kho?muc=dm",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab"
+   ],
+   "nho": 18,
+   "den": "/kho?muc=dm",
+   "loi": []
+  },
+  {
+   "tep": "kho_haohut",
+   "duong": "/kho?muc=haohut",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab"
+   ],
+   "nho": 12,
+   "den": "/kho?muc=haohut",
+   "loi": []
+  },
+  {
+   "tep": "kho_caidat",
+   "duong": "/kho?muc=caidat",
+   "ten": "390",
+   "rong": 390,
+   "sw": 390,
+   "tran": [
+    "button.kho-tab"
+   ],
+   "nho": 37,
+   "den": "/kho?muc=caidat",
+   "loi": []
+  },
+  {
+   "tep": "ban_hang",
+   "duong": "/",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 4,
+   "den": "/",
+   "loi": []
+  },
+  {
+   "tep": "khach_hang",
+   "duong": "/customers",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 9,
+   "den": "/customers",
+   "loi": []
+  },
+  {
+   "tep": "don_hang",
+   "duong": "/orders",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 14,
+   "den": "/orders",
+   "loi": []
+  },
+  {
+   "tep": "bao_cao",
+   "duong": "/reports",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 1,
+   "den": "/reports",
+   "loi": []
+  },
+  {
+   "tep": "hom_nay",
+   "duong": "/hom-nay",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 1,
+   "den": "/hom-nay",
+   "loi": []
+  },
+  {
+   "tep": "ma_giam_gia",
+   "duong": "/discount-codes",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 6,
+   "den": "/discount-codes",
+   "loi": []
+  },
+  {
+   "tep": "hoan_tien",
+   "duong": "/refunds",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 0,
+   "den": "/refunds",
+   "loi": []
+  },
+  {
+   "tep": "mau_hoa_don",
+   "duong": "/invoice-settings",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 113,
+   "den": "/invoice-settings",
+   "loi": []
+  },
+  {
+   "tep": "quan_ly",
+   "duong": "/quan-ly",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 13,
+   "den": "/quan-ly",
+   "loi": []
+  },
+  {
+   "tep": "don_thu",
+   "duong": "/don-thu",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 2,
+   "den": "/don-thu",
+   "loi": []
+  },
+  {
+   "tep": "don_app",
+   "duong": "/don-app",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 2,
+   "den": "/don-app",
+   "loi": []
+  },
+  {
+   "tep": "giao_hang",
+   "duong": "/giao-hang",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 1,
+   "den": "/giao-hang",
+   "loi": []
+  },
+  {
+   "tep": "man_khach",
+   "duong": "/man-khach",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 0,
+   "den": "/man-khach",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_packages",
+   "duong": "/settings?the=packages",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 2,
+   "den": "/settings?the=packages",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_goiNap",
+   "duong": "/settings?the=goiNap",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 2,
+   "den": "/settings?the=goiNap",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_users",
+   "duong": "/settings?the=users",
+   "ten": "820",
+   "rong": 820,
+   "sw": 861,
+   "tran": [
+    "table.table",
+    "thead",
+    "tr",
+    "th"
+   ],
+   "nho": 6,
+   "den": "/settings?the=users",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_permissions",
+   "duong": "/settings?the=permissions",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 40,
+   "den": "/settings?the=permissions",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_backup",
+   "duong": "/settings?the=backup",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 78,
+   "den": "/settings?the=backup",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_loyalty",
+   "duong": "/settings?the=loyalty",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 19,
+   "den": "/settings?the=loyalty",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_rewards",
+   "duong": "/settings?the=rewards",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 9,
+   "den": "/settings?the=rewards",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_signup",
+   "duong": "/settings?the=signup",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 17,
+   "den": "/settings?the=signup",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_flash",
+   "duong": "/settings?the=flash",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 6,
+   "den": "/settings?the=flash",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_tiers",
+   "duong": "/settings?the=tiers",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 19,
+   "den": "/settings?the=tiers",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_gioHoatDong",
+   "duong": "/settings?the=gioHoatDong",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 10,
+   "den": "/settings?the=gioHoatDong",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_manKhach",
+   "duong": "/settings?the=manKhach",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 24,
+   "den": "/settings?the=manKhach",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_chuongTrinh",
+   "duong": "/settings?the=chuongTrinh",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=chuongTrinh",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_giaoHang",
+   "duong": "/settings?the=giaoHang",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=giaoHang",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_quangCao",
+   "duong": "/settings?the=quangCao",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 4,
+   "den": "/settings?the=quangCao",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_appKh",
+   "duong": "/settings?the=appKh",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 3,
+   "den": "/settings?the=appKh",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_pin",
+   "duong": "/settings?the=pin",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 5,
+   "den": "/settings?the=pin",
+   "loi": []
+  },
+  {
+   "tep": "kho_viec",
+   "duong": "/kho?muc=viec",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 12,
+   "den": "/kho?muc=viec",
+   "loi": []
+  },
+  {
+   "tep": "kho_pc",
+   "duong": "/kho?muc=pc",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 10,
+   "den": "/kho?muc=pc",
+   "loi": []
+  },
+  {
+   "tep": "kho_ton",
+   "duong": "/kho?muc=ton",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 13,
+   "den": "/kho?muc=ton",
+   "loi": []
+  },
+  {
+   "tep": "kho_nh",
+   "duong": "/kho?muc=nh",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 8,
+   "den": "/kho?muc=nh",
+   "loi": []
+  },
+  {
+   "tep": "kho_ps",
+   "duong": "/kho?muc=ps",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 8,
+   "den": "/kho?muc=ps",
+   "loi": []
+  },
+  {
+   "tep": "kho_dh",
+   "duong": "/kho?muc=dh",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 15,
+   "den": "/kho?muc=dh",
+   "loi": []
+  },
+  {
+   "tep": "kho_phieu",
+   "duong": "/kho?muc=phieu",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 13,
+   "den": "/kho?muc=phieu",
+   "loi": []
+  },
+  {
+   "tep": "kho_sp",
+   "duong": "/kho?muc=sp",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 15,
+   "den": "/kho?muc=sp",
+   "loi": []
+  },
+  {
+   "tep": "kho_nhomgia",
+   "duong": "/kho?muc=nhomgia",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [
+    "table.table",
+    "thead",
+    "tr",
+    "th"
+   ],
+   "nho": 40,
+   "den": "/kho?muc=nhomgia",
+   "loi": []
+  },
+  {
+   "tep": "kho_nl",
+   "duong": "/kho?muc=nl",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 12,
+   "den": "/kho?muc=nl",
+   "loi": []
+  },
+  {
+   "tep": "kho_dm",
+   "duong": "/kho?muc=dm",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 18,
+   "den": "/kho?muc=dm",
+   "loi": []
+  },
+  {
+   "tep": "kho_haohut",
+   "duong": "/kho?muc=haohut",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 12,
+   "den": "/kho?muc=haohut",
+   "loi": []
+  },
+  {
+   "tep": "kho_caidat",
+   "duong": "/kho?muc=caidat",
+   "ten": "820",
+   "rong": 820,
+   "sw": 820,
+   "tran": [],
+   "nho": 37,
+   "den": "/kho?muc=caidat",
+   "loi": []
+  },
+  {
+   "tep": "ban_hang",
+   "duong": "/",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 4,
+   "den": "/",
+   "loi": []
+  },
+  {
+   "tep": "khach_hang",
+   "duong": "/customers",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 9,
+   "den": "/customers",
+   "loi": []
+  },
+  {
+   "tep": "don_hang",
+   "duong": "/orders",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 14,
+   "den": "/orders",
+   "loi": []
+  },
+  {
+   "tep": "bao_cao",
+   "duong": "/reports",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 6,
+   "den": "/reports",
+   "loi": []
+  },
+  {
+   "tep": "hom_nay",
+   "duong": "/hom-nay",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 6,
+   "den": "/hom-nay",
+   "loi": []
+  },
+  {
+   "tep": "ma_giam_gia",
+   "duong": "/discount-codes",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 6,
+   "den": "/discount-codes",
+   "loi": []
+  },
+  {
+   "tep": "hoan_tien",
+   "duong": "/refunds",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 0,
+   "den": "/refunds",
+   "loi": []
+  },
+  {
+   "tep": "mau_hoa_don",
+   "duong": "/invoice-settings",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 113,
+   "den": "/invoice-settings",
+   "loi": []
+  },
+  {
+   "tep": "quan_ly",
+   "duong": "/quan-ly",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 18,
+   "den": "/quan-ly",
+   "loi": []
+  },
+  {
+   "tep": "don_thu",
+   "duong": "/don-thu",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 2,
+   "den": "/don-thu",
+   "loi": []
+  },
+  {
+   "tep": "don_app",
+   "duong": "/don-app",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 2,
+   "den": "/don-app",
+   "loi": []
+  },
+  {
+   "tep": "giao_hang",
+   "duong": "/giao-hang",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 1,
+   "den": "/giao-hang",
+   "loi": []
+  },
+  {
+   "tep": "man_khach",
+   "duong": "/man-khach",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 0,
+   "den": "/man-khach",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_packages",
+   "duong": "/settings?the=packages",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 2,
+   "den": "/settings?the=packages",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_goiNap",
+   "duong": "/settings?the=goiNap",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 2,
+   "den": "/settings?the=goiNap",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_users",
+   "duong": "/settings?the=users",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 6,
+   "den": "/settings?the=users",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_permissions",
+   "duong": "/settings?the=permissions",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 40,
+   "den": "/settings?the=permissions",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_backup",
+   "duong": "/settings?the=backup",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 78,
+   "den": "/settings?the=backup",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_loyalty",
+   "duong": "/settings?the=loyalty",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 19,
+   "den": "/settings?the=loyalty",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_rewards",
+   "duong": "/settings?the=rewards",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 9,
+   "den": "/settings?the=rewards",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_signup",
+   "duong": "/settings?the=signup",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 17,
+   "den": "/settings?the=signup",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_flash",
+   "duong": "/settings?the=flash",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 6,
+   "den": "/settings?the=flash",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_tiers",
+   "duong": "/settings?the=tiers",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 19,
+   "den": "/settings?the=tiers",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_gioHoatDong",
+   "duong": "/settings?the=gioHoatDong",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=gioHoatDong",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_manKhach",
+   "duong": "/settings?the=manKhach",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 23,
+   "den": "/settings?the=manKhach",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_chuongTrinh",
+   "duong": "/settings?the=chuongTrinh",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=chuongTrinh",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_giaoHang",
+   "duong": "/settings?the=giaoHang",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 11,
+   "den": "/settings?the=giaoHang",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_quangCao",
+   "duong": "/settings?the=quangCao",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 4,
+   "den": "/settings?the=quangCao",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_appKh",
+   "duong": "/settings?the=appKh",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 3,
+   "den": "/settings?the=appKh",
+   "loi": []
+  },
+  {
+   "tep": "cai_dat_pin",
+   "duong": "/settings?the=pin",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 5,
+   "den": "/settings?the=pin",
+   "loi": []
+  },
+  {
+   "tep": "kho_viec",
+   "duong": "/kho?muc=viec",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 12,
+   "den": "/kho?muc=viec",
+   "loi": []
+  },
+  {
+   "tep": "kho_pc",
+   "duong": "/kho?muc=pc",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 10,
+   "den": "/kho?muc=pc",
+   "loi": []
+  },
+  {
+   "tep": "kho_ton",
+   "duong": "/kho?muc=ton",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 13,
+   "den": "/kho?muc=ton",
+   "loi": []
+  },
+  {
+   "tep": "kho_nh",
+   "duong": "/kho?muc=nh",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 8,
+   "den": "/kho?muc=nh",
+   "loi": []
+  },
+  {
+   "tep": "kho_ps",
+   "duong": "/kho?muc=ps",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 8,
+   "den": "/kho?muc=ps",
+   "loi": []
+  },
+  {
+   "tep": "kho_dh",
+   "duong": "/kho?muc=dh",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 15,
+   "den": "/kho?muc=dh",
+   "loi": []
+  },
+  {
+   "tep": "kho_phieu",
+   "duong": "/kho?muc=phieu",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 13,
+   "den": "/kho?muc=phieu",
+   "loi": []
+  },
+  {
+   "tep": "kho_sp",
+   "duong": "/kho?muc=sp",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 15,
+   "den": "/kho?muc=sp",
+   "loi": []
+  },
+  {
+   "tep": "kho_nhomgia",
+   "duong": "/kho?muc=nhomgia",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 40,
+   "den": "/kho?muc=nhomgia",
+   "loi": []
+  },
+  {
+   "tep": "kho_nl",
+   "duong": "/kho?muc=nl",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 12,
+   "den": "/kho?muc=nl",
+   "loi": []
+  },
+  {
+   "tep": "kho_dm",
+   "duong": "/kho?muc=dm",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 18,
+   "den": "/kho?muc=dm",
+   "loi": []
+  },
+  {
+   "tep": "kho_haohut",
+   "duong": "/kho?muc=haohut",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 12,
+   "den": "/kho?muc=haohut",
+   "loi": []
+  },
+  {
+   "tep": "kho_caidat",
+   "duong": "/kho?muc=caidat",
+   "ten": "1280",
+   "rong": 1280,
+   "sw": 1280,
+   "tran": [],
+   "nho": 37,
+   "den": "/kho?muc=caidat",
+   "loi": []
+  }
+ ],
+ "thuTay": [
+  {
+   "ten": "/ → truoc_ban_hang_360.png · scrollWidth 360 / 360",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/ → truoc_ban_hang_390.png · scrollWidth 390 / 390 · chạm<44px: 3",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/customers → truoc_khach_hang_390.png · scrollWidth 390 / 390 · chạm<44px: 9",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/orders → truoc_don_hang_390.png · scrollWidth 390 / 390 · chạm<44px: 14",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/reports → truoc_bao_cao_390.png · scrollWidth 390 / 390 · chạm<44px: 6",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/hom-nay → truoc_hom_nay_390.png · scrollWidth 390 / 390 · chạm<44px: 6",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/discount-codes → truoc_ma_giam_gia_390.png · scrollWidth 390 / 390 · chạm<44px: 6",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/refunds → truoc_hoan_tien_390.png · scrollWidth 390 / 390",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/invoice-settings → truoc_mau_hoa_don_390.png · scrollWidth 390 / 390 · chạm<44px: 113",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/quan-ly → truoc_quan_ly_390.png · scrollWidth 390 / 390 · chạm<44px: 2",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/don-thu → truoc_don_thu_390.png · scrollWidth 390 / 390 · chạm<44px: 2",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/don-app → truoc_don_app_390.png · scrollWidth 390 / 390 · chạm<44px: 2",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/giao-hang → truoc_giao_hang_390.png · scrollWidth 390 / 390 · chạm<44px: 1",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/man-khach → truoc_man_khach_390.png · scrollWidth 390 / 390",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=packages → truoc_cai_dat_packages_390.png · scrollWidth 390 / 390 · chạm<44px: 2",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=goiNap → truoc_cai_dat_goiNap_390.png · scrollWidth 390 / 390 · chạm<44px: 2",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=users → truoc_cai_dat_users_390.png · scrollWidth 625 / 390 TRÀN: table.table,thead,tr,th · chạm<44px: 6",
+   "dung": false,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=permissions → truoc_cai_dat_permissions_390.png · scrollWidth 390 / 390 · chạm<44px: 40",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=backup → truoc_cai_dat_backup_390.png · scrollWidth 390 / 390 · chạm<44px: 78",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=loyalty → truoc_cai_dat_loyalty_390.png · scrollWidth 390 / 390 · chạm<44px: 19",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=rewards → truoc_cai_dat_rewards_390.png · scrollWidth 390 / 390 · chạm<44px: 9",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=signup → truoc_cai_dat_signup_390.png · scrollWidth 390 / 390 · chạm<44px: 17",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=flash → truoc_cai_dat_flash_390.png · scrollWidth 390 / 390 · chạm<44px: 6",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=tiers → truoc_cai_dat_tiers_390.png · scrollWidth 390 / 390 · chạm<44px: 19",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=gioHoatDong → truoc_cai_dat_gioHoatDong_390.png · scrollWidth 390 / 390 · chạm<44px: 11",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=manKhach → truoc_cai_dat_manKhach_390.png · scrollWidth 390 / 390 · chạm<44px: 24",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=chuongTrinh → truoc_cai_dat_chuongTrinh_390.png · scrollWidth 390 / 390 · chạm<44px: 11",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=giaoHang → truoc_cai_dat_giaoHang_390.png · scrollWidth 390 / 390 · chạm<44px: 11",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=quangCao → truoc_cai_dat_quangCao_390.png · scrollWidth 390 / 390 · chạm<44px: 4",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=appKh → truoc_cai_dat_appKh_390.png · scrollWidth 390 / 390 · chạm<44px: 3",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=pin → truoc_cai_dat_pin_390.png · scrollWidth 390 / 390 · chạm<44px: 5",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=viec → truoc_kho_viec_390.png · scrollWidth 390 / 390 · chạm<44px: 12",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=pc → truoc_kho_pc_390.png · scrollWidth 390 / 390 · chạm<44px: 10",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=ton → truoc_kho_ton_390.png · scrollWidth 390 / 390 · chạm<44px: 13",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nh → truoc_kho_nh_390.png · scrollWidth 390 / 390 · chạm<44px: 8",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=ps → truoc_kho_ps_390.png · scrollWidth 390 / 390 · chạm<44px: 8",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=dh → truoc_kho_dh_390.png · scrollWidth 390 / 390 · chạm<44px: 15",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=phieu → truoc_kho_phieu_390.png · scrollWidth 390 / 390 · chạm<44px: 13",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=sp → truoc_kho_sp_390.png · scrollWidth 390 / 390 · chạm<44px: 15",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nhomgia → truoc_kho_nhomgia_390.png · scrollWidth 390 / 390 · chạm<44px: 40",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nl → truoc_kho_nl_390.png · scrollWidth 390 / 390 · chạm<44px: 12",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=dm → truoc_kho_dm_390.png · scrollWidth 390 / 390 · chạm<44px: 18",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=haohut → truoc_kho_haohut_390.png · scrollWidth 390 / 390 · chạm<44px: 12",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=caidat → truoc_kho_caidat_390.png · scrollWidth 390 / 390 · chạm<44px: 37",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/ → truoc_ban_hang_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/customers → truoc_khach_hang_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/orders → truoc_don_hang_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/reports → truoc_bao_cao_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/hom-nay → truoc_hom_nay_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/discount-codes → truoc_ma_giam_gia_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/refunds → truoc_hoan_tien_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/invoice-settings → truoc_mau_hoa_don_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/quan-ly → truoc_quan_ly_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/don-thu → truoc_don_thu_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/don-app → truoc_don_app_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/giao-hang → truoc_giao_hang_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/man-khach → truoc_man_khach_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=packages → truoc_cai_dat_packages_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=goiNap → truoc_cai_dat_goiNap_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=users → truoc_cai_dat_users_820.png · scrollWidth 861 / 820 TRÀN: table.table,thead,tr,th",
+   "dung": false,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=permissions → truoc_cai_dat_permissions_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=backup → truoc_cai_dat_backup_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=loyalty → truoc_cai_dat_loyalty_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=rewards → truoc_cai_dat_rewards_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=signup → truoc_cai_dat_signup_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=flash → truoc_cai_dat_flash_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=tiers → truoc_cai_dat_tiers_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=gioHoatDong → truoc_cai_dat_gioHoatDong_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=manKhach → truoc_cai_dat_manKhach_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=chuongTrinh → truoc_cai_dat_chuongTrinh_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=giaoHang → truoc_cai_dat_giaoHang_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=quangCao → truoc_cai_dat_quangCao_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=appKh → truoc_cai_dat_appKh_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=pin → truoc_cai_dat_pin_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=viec → truoc_kho_viec_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=pc → truoc_kho_pc_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=ton → truoc_kho_ton_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nh → truoc_kho_nh_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=ps → truoc_kho_ps_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=dh → truoc_kho_dh_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=phieu → truoc_kho_phieu_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=sp → truoc_kho_sp_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nhomgia → truoc_kho_nhomgia_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nl → truoc_kho_nl_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=dm → truoc_kho_dm_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=haohut → truoc_kho_haohut_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=caidat → truoc_kho_caidat_820.png · scrollWidth 820 / 820",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/ → truoc_ban_hang_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/customers → truoc_khach_hang_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/orders → truoc_don_hang_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/reports → truoc_bao_cao_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/hom-nay → truoc_hom_nay_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/discount-codes → truoc_ma_giam_gia_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/refunds → truoc_hoan_tien_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/invoice-settings → truoc_mau_hoa_don_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/quan-ly → truoc_quan_ly_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/don-thu → truoc_don_thu_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/don-app → truoc_don_app_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/giao-hang → truoc_giao_hang_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/man-khach → truoc_man_khach_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=packages → truoc_cai_dat_packages_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=goiNap → truoc_cai_dat_goiNap_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=users → truoc_cai_dat_users_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=permissions → truoc_cai_dat_permissions_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=backup → truoc_cai_dat_backup_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=loyalty → truoc_cai_dat_loyalty_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=rewards → truoc_cai_dat_rewards_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=signup → truoc_cai_dat_signup_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=flash → truoc_cai_dat_flash_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=tiers → truoc_cai_dat_tiers_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=gioHoatDong → truoc_cai_dat_gioHoatDong_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=manKhach → truoc_cai_dat_manKhach_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=chuongTrinh → truoc_cai_dat_chuongTrinh_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=giaoHang → truoc_cai_dat_giaoHang_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=quangCao → truoc_cai_dat_quangCao_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=appKh → truoc_cai_dat_appKh_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/settings?the=pin → truoc_cai_dat_pin_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=viec → truoc_kho_viec_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=pc → truoc_kho_pc_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=ton → truoc_kho_ton_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nh → truoc_kho_nh_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=ps → truoc_kho_ps_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=dh → truoc_kho_dh_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=phieu → truoc_kho_phieu_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=sp → truoc_kho_sp_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nhomgia → truoc_kho_nhomgia_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=nl → truoc_kho_nl_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=dm → truoc_kho_dm_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=haohut → truoc_kho_haohut_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "/kho?muc=caidat → truoc_kho_caidat_1280.png · scrollWidth 1280 / 1280",
+   "dung": true,
+   "them": ""
+  },
+  {
+   "ten": "D6 390: giỏ trống — đáy vùng bán hàng cách mép trên thanh dưới đúng phần nhô nút tròn (26 ± 4), không dải trống",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 390: trang không cuộn thừa (≤ 1 px) ở màn Bán hàng",
+   "dung": true,
+   "them": "cuộn thừa 0"
+  },
+  {
+   "ten": "D6 390: cuộn tới món cuối — món cuối nằm trong vùng món (không bị cắt / bị nút tròn che)",
+   "dung": true,
+   "them": "{\"n\":8,\"cuoiBottom\":676,\"luoiBottom\":684,\"cuonDuoc\":true}"
+  },
+  {
+   "ten": "D6 390: giỏ có món — gap = phần nhô (26 ± 4)",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 390: trang giỏ — gap = phần nhô (26 ± 4)",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 390: có khung giao — gap = phần nhô (26 ± 4)",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 390: /orders — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 715.890625 · nav.top 771"
+  },
+  {
+   "ten": "D6 390: /customers — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 483.921875 · nav.top 771"
+  },
+  {
+   "ten": "D6 390: /hom-nay — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 633.15625 · nav.top 771"
+  },
+  {
+   "ten": "D6 390: /kho — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 699.828125 · nav.top 771"
+  },
+  {
+   "ten": "D6 390: /don-app — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 168.1875 · nav.top 771"
+  },
+  {
+   "ten": "D6 390: /quan-ly — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": false,
+   "them": "cuối 764.3125 · nav.top 771"
+  },
+  {
+   "ten": "D6 360: giỏ trống — đáy vùng bán hàng cách mép trên thanh dưới đúng phần nhô nút tròn (26 ± 4), không dải trống",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 360: trang không cuộn thừa (≤ 1 px) ở màn Bán hàng",
+   "dung": true,
+   "them": "cuộn thừa 0"
+  },
+  {
+   "ten": "D6 360: cuộn tới món cuối — món cuối nằm trong vùng món (không bị cắt / bị nút tròn che)",
+   "dung": true,
+   "them": "{\"n\":8,\"cuoiBottom\":571.78125,\"luoiBottom\":580,\"cuonDuoc\":true}"
+  },
+  {
+   "ten": "D6 360: giỏ có món — gap = phần nhô (26 ± 4)",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 360: trang giỏ — gap = phần nhô (26 ± 4)",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 360: có khung giao — gap = phần nhô (26 ± 4)",
+   "dung": false,
+   "them": "gap 87"
+  },
+  {
+   "ten": "D6 360: /orders — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": false,
+   "them": "cuối 659.890625 · nav.top 667"
+  },
+  {
+   "ten": "D6 360: /customers — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 483.921875 · nav.top 667"
+  },
+  {
+   "ten": "D6 360: /hom-nay — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": false,
+   "them": "cuối 648.15625 · nav.top 667"
+  },
+  {
+   "ten": "D6 360: /kho — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": false,
+   "them": "cuối 659.828125 · nav.top 667"
+  },
+  {
+   "ten": "D6 360: /don-app — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": true,
+   "them": "cuối 168.1875 · nav.top 667"
+  },
+  {
+   "ten": "D6 360: /quan-ly — cuộn hết: khối cuối cách mép trên thanh dưới ≥ phần nhô (26), không bị nút tròn che",
+   "dung": false,
+   "them": "cuối 660.3125 · nav.top 667"
+  }
+ ]
+}

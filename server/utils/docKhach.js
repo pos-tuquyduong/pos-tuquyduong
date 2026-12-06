@@ -8,13 +8,16 @@
 const { query } = require('../database');
 const { getNow } = require('./helpers');
 const { hangNhieuKhach } = require('./membershipStatus');
+const { sqlQuaHetHan } = require('./viKhach');
 
 const theoSdt = (ds, khoa = 'phone') => Object.fromEntries(ds.map((d) => [d[khoa], d]));
 
 async function docKhach({ dangKy = 'cho' } = {}) {
   const khach = await query('SELECT * FROM pos_customers ORDER BY id');
   const dk = await query(`SELECT * FROM pos_registrations${dangKy === 'cho' ? " WHERE status = 'pending'" : ''} ORDER BY id`);
-  const vi = theoSdt(await query('SELECT phone, balance, total_topup, total_spent FROM pos_wallets'));
+  // VI-QUA-1: `balance` trả quầy = số dùng được (bớt quà đã hết hạn mà chưa ghi dòng sổ) — màn Bán hàng đề nghị số trừ ví từ số này (BanHang/tinh.js chiaTra).
+  const vi = theoSdt(await query(`SELECT phone, balance - CASE WHEN qua > 0 AND ${sqlQuaHetHan()} THEN qua ELSE 0 END AS balance,
+    total_topup, total_spent FROM pos_wallets`, [getNow()]));
   const diem = theoSdt(await query(`SELECT customer_phone, COALESCE(SUM(points), 0) AS points FROM pos_point_transactions
     WHERE expires_at IS NULL OR expires_at > ? GROUP BY customer_phone`, [getNow()]), 'customer_phone');
   const hang = await hangNhieuKhach(query, getNow);

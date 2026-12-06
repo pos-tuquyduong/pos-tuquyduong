@@ -37,7 +37,8 @@ const MAN_DA_RA = {
   'pages/Orders.jsx': 10,
   'pages/Refunds.jsx': 4,
   'components/InvoicePrint.jsx': 2,
-  'pages/Customers.jsx': 10,
+  'pages/Customers.jsx': 8,   // DOI-DIEM-1: khối đổi quà (2 lời gọi) chuyển sang components/DoiQua.jsx
+  'components/DoiQua.jsx': 6,   // DOI-DIEM-1: tải kho quà · đổi xong / đã ghi rồi / lỗi đổi · giao xong / lỗi giao
   'pages/DonApp.jsx': 3,
   'pages/DonThu.jsx': 5,
   'pages/DiscountCodes.jsx': 11,
@@ -52,8 +53,10 @@ const MAN_DA_RA = {
   'components/Layout.jsx': 2,
   'pages/Kho/DatHang.jsx': 2,
   'pages/Kho/DinhMuc.jsx': 2,
-  'pages/Kho/NguyenLieu.jsx': 2,   // KHO-THE-1: thêm / sửa / xoá chuyển vào thẻ — còn Nhóm & nhà cung cấp
+  'pages/Kho/NguyenLieu.jsx': 2,   // KHO-THE-1: thêm / sửa / xoá chuyển vào thẻ — còn Nhóm nguyên liệu (KHO-SUA-LOAT-1: nhà cung cấp sang NhaCungCap.jsx)
   'pages/Kho/TheNguyenLieu.jsx': 9,   // KHO-THE-1: thêm · sửa tại chỗ · ngừng dùng · xoá · nhập lô · xuất (mỗi nút một cặp xong / lỗi)
+  'pages/Kho/NhaCungCap.jsx': 4,   // KHO-SUA-LOAT-1: thêm · sửa / ngừng / xoá (hộp lý do)
+  'pages/Kho/SuaLoat.jsx': 2,   // KHO-SUA-LOAT-1: Lưu bảng sửa loạt
   'pages/Kho/NhanHang.jsx': 2,
   'pages/Kho/PhaChe.jsx': 2,
   'pages/Kho/PhatSinh.jsx': 2,
@@ -64,8 +67,10 @@ const MAN_DA_RA = {
 const KHOA_NUT = {   // file → [cờ, số chỗ disabled={…cờ…} tối thiểu = số nút ghi hiện có]
   'pages/DiscountCodes.jsx': ['dangXuLy', 2],
   'pages/Reports.jsx': ['dangKetThuc', 1],
-  'pages/Kho/DinhMuc.jsx': ['dang', 4],
-  'pages/Kho/NguyenLieu.jsx': ['dangGhi', 1],   // KHO-THE-1: còn nút Thêm của Nhóm & nhà cung cấp
+  'pages/Kho/DinhMuc.jsx': ['dang', 3],   // KHO-SUA-LOAT-1 B2: công tắc xuất kho rời màn này (về "Ai được làm gì") — còn 3 nút Lưu
+  'pages/Kho/NhaCungCap.jsx': ['dang', 4],   // KHO-SUA-LOAT-1: Thêm · Lưu · Ngừng dùng · Xoá hẳn
+  'pages/Kho/HopLyDo.jsx': ['dang', 2],   // KHO-SUA-LOAT-1: Quay lại · Lưu
+  'pages/Kho/NguyenLieu.jsx': ['dangGhi', 1],   // KHO-THE-1: còn nút Thêm của Nhóm nguyên liệu
   'pages/Kho/TheNguyenLieu.jsx': ['dang', 6],   // KHO-THE-1: Lưu (thêm) · Lưu / Ngừng dùng / Xoá hẳn (sửa) · Ghi xuất · Lưu lô mới
   'pages/Kho/SanPham.jsx': ['dang', 1],
   'pages/Orders.jsx': ['deleting', 2],
@@ -186,6 +191,8 @@ function duyet(thuMuc, ra = []) {
 
   // KHO-MON-1 E (chủ quán 29.11): màn Nhập từ SX bỏ hẳn — dòng của nó rời danh sách rà; file không được quay lại
   k('D2z pages/Kho/NhapSx.jsx đã bỏ (Nhập từ SX) — không còn trong client/src', !fs.existsSync(path.join(SRC, 'pages', 'Kho', 'NhapSx.jsx')));
+  // KHO-SUA-LOAT-1 B2 (chủ quán duyệt 02.12): công tắc "Nhân viên xuất kho không cần duyệt" rời Định mức → số nút khoá ở D4 còn 3, không phải gỡ nhầm nút
+  k('D2y pages/Kho/DinhMuc.jsx không còn công tắc xuất kho (dời về "Ai được làm gì")', !/kho_px_nv_can_duyet|nv_can_duyet/.test(SX('pages', 'Kho', 'DinhMuc.jsx')));
 
   muc('D · nút đang xử lý mờ + không bấm hai lần');
   k('D3 CSS: .btn:disabled mờ đi', /\.btn:disabled[^{]*\{[^}]*opacity:\s*0?\.\d+/.test(css));
