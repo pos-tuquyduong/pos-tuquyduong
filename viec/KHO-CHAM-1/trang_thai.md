@@ -70,7 +70,8 @@ Phép đo (máy này Node v22.23.5; script nháp, không trong kho):
 | products.js PUT /thong-tin → `loiGhi` (wallets.js) (K4) | BV-route-thong-tin | T14 |
 | kho/duong.js 5 catch đọc → `loiMayChu` (vòng sửa 1 bỏ `loiDoc` tự viết) | BV-loi-doc-anh-phieu, BV-loi-doc-helper-doc, BV-loi-doc-phieu, BV-loi-doc-trien-khai, BV-loi-doc-the | T11, T13 ×4 |
 
-Kết quả (sau vòng sửa 2, lượt đầy đủ): TỔNG 35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0. Vòng sửa 1 bỏ BV-loi-doc-kho (hàm `loiDoc` không còn), thêm VS-bo-header,
+Kết quả (sau vòng sửa 2, lượt đầy đủ): TỔNG 35 đột biến · BẮT 35 · SỐNG 0 · HỎNG 0 · LẠC 0. Sau khi thêm N5 / N6: lượt đầy đủ 34 BẮT · 1 LẠC
+(VS-bo-header làm bài SẬP ở câu dọn của N6 — 401 ném ra) → dọn qua coHanNgoai (96f62103) → chạy riêng VS-bo-header: BẮT ở T15. Tổng 35/35 BẮT. Vòng sửa 1 bỏ BV-loi-doc-kho (hàm `loiDoc` không còn), thêm VS-bo-header,
 VS-status-200; vòng sửa 2 thêm VS-ghi-query-han-doc, VS-han-du-phong-doc.
 
 ## Phát hiện (ngoài Phạm vi — không sửa)
@@ -330,3 +331,8 @@ nd_anh / nd_ban, sao lưu đêm — không phải sửa từng tệp. Render gó
    ĐỀ XUẤT: đọc `duLieuVe` TRƯỚC câu ghi 'dang_in' (chưa in gì nên không trái luật thiết kế 5 "máy báo lỗi thì KHÔNG tự in lại"). Cần chat mở Phạm vi
    `server/utils/hangDoiIn.js` (+ bài thử) — việc nhỏ, không đụng tiền.
 3. Nhanh nhất cho quầy đang không in được: GỘP nhánh này (sửa gốc ở database.js) — log [CHAM] sau gộp có thêm "trả lời lớn nhất <n> B" để chat đối chiếu.
+
+## Kiểm (sau ca N5 / N6, HEAD 96f62103)
+- `node cong_cu/thu_KHOCHAM1.js` → 37 đạt · 0 hỏng · tổng 37 ca; trên gốc 5 đạt · 32 hỏng (`bang_chung_do.txt`, chạy lại sau 96f62103).
+- Đột biến: ĐỐI CHỨNG XANH (kc1 37/0 · kn1 102/0 · dsn 39/0); 35/35 BẮT (xem bảng).
+- `npm test` → ĐẾM PASS 178 · FAIL 0 · CẢNH BÁO 1. `npm test -- --day-du` → ĐẾM PASS 182 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có từ trước: packages.js:196).
