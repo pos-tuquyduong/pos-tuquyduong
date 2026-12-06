@@ -320,6 +320,50 @@ async function main() {
       /\.filter\(\(\[v\]\) => vaiTroChonDuoc\(v, isAdmin, editingUser\?\.role\)\)/.test(s) && !/<option value="(manager|owner)"/.test(s));
   }
 
+  // ═══ Vòng sửa 4 (chủ quán chọn A, 06.12) — ô "Đổi mật khẩu của tôi" đi đường /auth/password ═══
+  muc('D — ô "Đổi mật khẩu của tôi": màn có chỗ gọi /auth/password, lưu vé mới');
+  {
+    const m = await dungManCaiDat();
+    const doi = m.doiMatKhauCuaToi;
+    const s = doc('client/src/pages/Settings.jsx');
+    let goiLan = [], luu = [];
+    const gia = (kq) => async (...a) => { goiLan.push(a); if (kq instanceof Error) throw kq; return kq; };
+    const chay = async (o, goi) => { goiLan = []; luu = []; let loi; try { loi = await doi(o, goi, (v) => luu.push(v)); } catch (e) { loi = 'NÉM ' + e.message; } return [loi, goiLan.length, luu.length]; };
+    const kq = typeof doi === 'function' ? [
+      await chay({ cu: 'a', moi: 'b12345', lai: 'b12346' }, gia({ token: 'v' })),
+      await chay({ cu: '', moi: 'b12345', lai: 'b12345' }, gia({ token: 'v' })),
+      await chay({ cu: 'a', moi: '', lai: '' }, gia({ token: 'v' })),
+      await chay({ cu: 'a', moi: 'b12345', lai: 'b12345' }, gia(new Error('MAT_KHAU_SAI'))),
+    ] : [m.loi || 'không có doiMatKhauCuaToi'];
+    const dung = kq.length === 4 && typeof kq[0][0] === 'string' && kq[0][1] === 0 && typeof kq[1][0] === 'string' && kq[1][1] === 0
+      && typeof kq[2][0] === 'string' && kq[2][1] === 0 && kq[3][0] === 'NÉM MAT_KHAU_SAI' && kq[3][2] === 0;
+    ca('D1 doiMatKhauCuaToi: gõ lại lệch / thiếu mật khẩu cũ / thiếu mật khẩu mới → trả lời ngay, KHÔNG gọi máy chủ; máy chủ báo lỗi → ném ra, KHÔNG lưu vé', dung, kq);
+
+    // D2: đi THẬT qua /auth/password của máy chủ thử (người đăng nhập: chủ quán phụ chu3)
+    id.chu3 = await tao('chu3', 'owner');
+    const veCu = await ve(id.chu3);
+    let veMoi = null, thamSo = null;
+    const goiThat = async (cu, moi) => { thamSo = [cu, moi]; const r = await goi('PUT', '/api/pos/auth/password', veCu, { current_password: cu, new_password: moi }); if (r.status !== 200) throw new Error(r.j.code || String(r.status)); return r.j; };
+    let loi2;
+    try { loi2 = typeof doi === 'function' ? await doi({ cu: 'chu3_mk', moi: 'chu3_moi1', lai: 'chu3_moi1' }, goiThat, (v) => { veMoi = v; }) : 'không có hàm'; } catch (e) { loi2 = 'NÉM ' + e.message; }
+    const meMoi = veMoi ? await goi('GET', '/api/pos/auth/me', veMoi) : { status: 0, j: {} };
+    const meCu = await goi('GET', '/api/pos/auth/me', veCu);
+    const dn = await goi('POST', '/api/pos/auth/login', null, { username: 'chu3', password: 'chu3_moi1' });
+    ca('D2 K5 chủ quán đổi mật khẩu của mình qua ô mới → /auth/password 200, gửi (cũ, mới) đúng thứ tự, vé MỚI được lưu và dùng được, vé cũ 401, đăng nhập mật khẩu mới được',
+      loi2 === null && JSON.stringify(thamSo) === JSON.stringify(['chu3_mk', 'chu3_moi1']) && meMoi.status === 200 && meCu.status === 401 && dn.status === 200,
+      [loi2, thamSo, tt(meMoi), tt(meCu), tt(dn)]);
+
+    // D3: màn thật sự gọi tới — mặc định của hàm là authApi.changePassword + api.setToken, ô nằm trong thẻ Nhân viên và nút gọi hàm
+    ca('D3 Settings.jsx: doiMatKhauCuaToi mặc định gọi authApi.changePassword và api.setToken; nhập authApi; nút "Đổi mật khẩu của tôi" gọi doiMatKhauCuaToi(',
+      /export async function doiMatKhauCuaToi\([^)]*goi = authApi\.changePassword, luuVe = \(ve\) => api\.setToken\(ve\)\)/.test(s)
+        && /import \{[^}]*\bauthApi\b[^}]*\} from '\.\.\/utils\/api';/.test(s)
+        && (s.match(/await doiMatKhauCuaToi\(/g) || []).length === 1 && />Đổi mật khẩu của tôi</.test(s));
+    const thanTab = (s.split("tab === 'users' ? (")[1] || '').split(") : tab === ")[0];
+    ca('D4 ô "Đổi mật khẩu của tôi" nằm TRONG thẻ Tài khoản nhân viên (người vào được thẻ này đều thấy)', thanTab.includes('Đổi mật khẩu của tôi') && thanTab.includes('doiMatKhauMinh'));
+    ca('D5 lời báo 403 DUNG_DOI_MAT_KHAU_CUA_MINH và chú thích màn chỉ tới ô có thật ("Đổi mật khẩu của tôi")',
+      /DUNG_DOI_MAT_KHAU_CUA_MINH', '[^']*"Đổi mật khẩu của tôi"/.test(doc('server/routes/users.js')) && !/ở mục "Đổi mật khẩu"/.test(s + doc('server/routes/users.js')));
+  }
+
   muc('I — nối vào bộ kiểm');
   ca('I1 bộ kiểm chạy bài này', /chayBaiThat\('cong_cu\/thu_BAOMATPOS3\.js'\)/.test(doc('kiem_tra_truoc_khi_giao.js')));
 
