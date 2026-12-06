@@ -6,7 +6,7 @@
 // =====================================================
 
 const express = require('express');
-const { query, queryOne, run } = require('../database');
+const { query, queryOne, run, traLoiKho } = require('../database');
 const { authenticate, authenticateServiceOrUser, checkPermission } = require('../middleware/auth');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const { COT_THONG_TIN, chuanThongTin, docThongTin } = require('../utils/thongTinMon');
@@ -473,6 +473,7 @@ router.get('/anh/:id/:phienBan', async (req, res) => {
     if (!a) return khongCo();
     res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'));
   } catch (err) {
+    if (traLoiKho(res, err)) return;   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503 KHO_MAT_KET_NOI
     console.error('GET /products/anh:', err.message);
     res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
   }

@@ -219,8 +219,9 @@ async function main() {
   datLai((sql) => (/thu_kc1_duoi/.test(sql) ? DOC - 120 : undefined));
   let q = await coHanNgoai(D.query("SELECT 'thu_kc1_duoi' AS x"));
   k('T2 (K5) câu đọc chậm ngay DƯỚI hạn → ra kết quả, gửi 1 lần', q.kq?.[0]?.x === 'thu_kc1_duoi' && soGui(/thu_kc1_duoi/) === 1, q.treo ? 'TREO' : J(q.loi?.message || soGui(/thu_kc1_duoi/)));
-  datLai((sql, lan) => (/thu_kc1_tren/.test(sql) && lan === 1 ? DOC + 150 : undefined));
+  imLang(); datLai((sql, lan) => (/thu_kc1_tren/.test(sql) && lan === 1 ? DOC + 150 : undefined));
   q = await coHanNgoai(D.query("SELECT 'thu_kc1_tren' AS x"));
+  noiLai();
   k('T2 câu đọc chậm ngay TRÊN hạn ở lần 1 → đọc lại, ra kết quả, gửi 2 lần', q.kq?.[0]?.x === 'thu_kc1_tren' && soGui(/thu_kc1_tren/) === 2, q.treo ? 'TREO' : J(q.loi?.message || soGui(/thu_kc1_tren/)));
 
   imLang(); datLai((sql) => (/thu_kc1_ghi/.test(sql) ? 'treo' : undefined));
@@ -249,6 +250,7 @@ async function main() {
   k('T8 laLoiMang: TypeError "terminated" cause UND_ERR_SOCKET → mạng; TypeError lạ không mã → KHÔNG', L(loiUndici('terminated', 'UND_ERR_SOCKET')) && !L(new TypeError('x is not a function')));
 
   M.http = false;
+  imLang();   // dòng [KET-NOI] của ca giao dịch vào nhật ký (dòng ✓ / ✗ in thẳng)
   M.treoTx = /thu_kc1_tx1/;
   t0 = Date.now();
   let tx = await D.beginTransaction();

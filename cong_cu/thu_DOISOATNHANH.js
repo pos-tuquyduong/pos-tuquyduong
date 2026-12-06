@@ -227,7 +227,7 @@ async function main() {
   datLai((sql) => (/thu_dsn_a2/.test(sql) ? 'treo' : undefined));
   await goiBo('/api/thu/treo', 2200);
   await ngu(150);
-  const MAU_CHAM = /^\[CHAM\] GET (\S+) · (\d+) ms · kho (\d+) câu \/ (\d+) ms · ngoài (\d+) ms · đang chờ (\d+) câu$/;
+  const MAU_CHAM = /^\[CHAM\] GET (\S+) · (\d+) ms · kho (\d+) câu \/ (\d+) ms · ngoài (\d+) ms · đang chờ (\d+) câu · trả lời lớn nhất (\d+) B$/;
   let cham = nhatKy.filter((l) => l.startsWith('[CHAM]'));
   let m = MAU_CHAM.exec(cham[0] || '');
   k('A2 câu kho không trả lời, khách bỏ ở 2,2 s → MỘT dòng [CHAM] "… kho 0 câu / 0 ms · ngoài 0 ms · đang chờ 1 câu"', cham.length === 1 && !!m && m[3] === '0' && m[6] === '1', J(cham));
