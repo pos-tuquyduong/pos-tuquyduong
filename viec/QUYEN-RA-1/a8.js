@@ -26,6 +26,11 @@ const CAU_HINH = ['moi', 'bat_het', 'tat_het', 'chi_users', 'chi_settings'];
 // Khác biệt chủ quán DUYỆT (06.12): Q5 xem cài đặt tích điểm theo manage_promotions; logo hoá đơn gác manage_settings.
 const DUYET = new Set(['GET /api/pos/loyalty/tich-diem', 'POST /api/pos/settings/logo', 'DELETE /api/pos/settings/logo']);
 const HET_GIO = 6000;
+// Mọi khoá quyền của code GỐC (users.js GET allPermissions + khoá kho / nd / ô chết) — cấu hình đặt ĐỦ cho cả hai vai
+const KHOA_CU = ['view_customer_balance', 'topup_balance', 'adjust_balance', 'view_reports', 'manage_products', 'manage_users', 'approve_refund',
+  'export_data', 'import_data', 'cancel_order', 'view_all_orders', 'manage_promotions', 'manage_permissions', 'manage_settings', 'manage_orders',
+  'refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
+  'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap'];
 
 // ───────────────────────── tiến trình CON: một máy chủ, một kho, một vai ─────────────────────────
 async function con() {
@@ -36,11 +41,12 @@ async function con() {
   const db = require(path.join(sv, 'database.js'));
   if (cheDo === 'gieo') {   // chỉ dựng kho bằng code GỐC rồi đặt cấu hình quyền
     await db.initDatabase();
-    const dat = (sql, ts) => db.run(`UPDATE pos_permissions SET allowed = ${sql} WHERE role IN ('manager', 'staff')`, ts || []);
-    if (cauHinh === 'bat_het') await dat('1');
-    if (cauHinh === 'tat_het') await dat('0');
-    if (cauHinh === 'chi_users') await dat("CASE WHEN permission = 'manage_users' THEN 1 ELSE 0 END");
-    if (cauHinh === 'chi_settings') await dat("CASE WHEN permission = 'manage_settings' THEN 1 ELSE 0 END");
+    // ĐỦ dòng cho mọi khoá cũ (kho gốc không gieo sẵn manage_settings / manage_orders / nd_* … — chỉ có khi chủ quán tick)
+    const bat = (k) => (cauHinh === 'bat_het' ? 1 : cauHinh === 'chi_users' ? Number(k === 'manage_users') : cauHinh === 'chi_settings' ? Number(k === 'manage_settings') : 0);
+    for (const k of KHOA_CU) for (const r of ['manager', 'staff']) {
+      await db.run(`INSERT INTO pos_permissions (role, permission, allowed, created_at) VALUES (?, ?, ?, '2026-12-06T00:00:00')
+        ON CONFLICT(role, permission) DO UPDATE SET allowed = excluded.allowed`, [r, k, bat(k)]);
+    }
     process.stdout.write(JSON.stringify({ ok: true }) + '\n');
     process.exit(0);
   }
@@ -48,10 +54,12 @@ async function con() {
   console.log = () => {}; console.warn = () => {}; console.info = () => {};
   require(path.join(sv, 'index.js'));
   const goc = `http://127.0.0.1:${cong}/api/pos`;
-  for (let i = 0; i < 200; i++) {
-    try { if ((await fetch(goc + '/health')).ok) break; } catch { /* chưa lên */ }
-    await new Promise((ok) => setTimeout(ok, 100));
+  let len = false;
+  for (let i = 0; i < 300 && !len; i++) {
+    try { len = (await fetch(goc + '/health')).ok; } catch { /* chưa lên */ }
+    if (!len) await new Promise((ok) => setTimeout(ok, 100));
   }
+  if (!len) throw new Error(`máy chủ ${sv} không lên ở cổng ${cong} sau 30 s`);
   const bang = await db.query("SELECT role, permission, allowed FROM pos_permissions WHERE role IN ('manager', 'staff') ORDER BY role, permission");
   await db.run('INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)', ['a8_' + vai, 'x', 'a8', vai]);
   const u = await db.queryOne('SELECT id FROM pos_users WHERE username = ?', ['a8_' + vai]);
