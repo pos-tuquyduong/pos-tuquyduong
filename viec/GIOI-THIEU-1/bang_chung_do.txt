@@ -1,0 +1,65 @@
+# GIOI-THIEU-1 — bằng chứng đỏ (05.12.2026)
+
+SỐ CA cong_cu/thu_GIOITHIEU1.js: 50
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+
+## node cong_cu/thu_GIOITHIEU1.js trên code GỐC (HEAD 8615f3c0 = chỉ thêm bài thử; server/ y nguyên ea3f0db1)
+## Chạy lại sau khi thêm ca D1c (cổng A16): python3 viec/GIOI-THIEU-1/chay_goc.py cong_cu/thu_GIOITHIEU1.js → cùng kết quả 2 đạt · 23 hỏng
+## (D1c nằm trong khối D1 — khối sập ngay trên gốc vì doiSoat.tongHop chưa xuất)
+[M]
+  ✗ M1 pos_customers.ma_gioi_thieu + bảng pos_gioi_thieu (nguoi_moi, duoc_moi, don_id, chot_luc, ket_qua)
+  ✗ M2 chạy lại bộ nâng cấp → không hỏng, bước 055 một lần  — {"hong":null}
+  ✗ M3 pos_gioi_thieu trong BACKUP_TABLES và BANG_KHONG_KHOI_PHUC (file cũ không xoá được dấu "đã chốt")
+[A1]
+  ✗ A1a chưa cài gì → /toi.gioi_thieu.bat false, tran_thang 10 (mặc định), ma null
+  ✗ A1b bật thiếu mẫu / mẫu đang tắt / mẫu không có / công tắc "2" / mẫu chữ → 400 CAI_DAT_KHONG_HOP_LE, chưa bật  — HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200 | HTTP 200
+  ✗ A1c trần 0 / 1.5 / abc / 1000 / -1 → 400; 999, 1 và rỗng (về mặc định) → 200  — HTTP 200 ×8
+  ✗ A1d quản lý (có quyền sửa cài đặt — đối chứng voucher_toi_da 200) đổi khoá gioi_thieu_* → 403 CHI_CHU_QUAN, không ghi  — HTTP 200 | HTTP 200 | HTTP 200
+  ✗ A1e chủ quán bật + hai mẫu đang bật → 200; /toi.gioi_thieu.bat true  — HTTP 200
+[A2]
+  ✗ A2a mã 8 ký tự …  — undefined · undefined · undefined
+  ✗ A2 (bài sập giữa chừng)  — SQLITE_ERROR: no such column: ma_gioi_thieu
+[B1]
+  ✗ B1a mã hợp lệ → 200 + token; MỘT quan hệ …  — HTTP 200 · null
+  ✗ B1 (bài sập giữa chừng)  — Cannot read properties of undefined (reading 'toLowerCase')
+[B2]
+  ✗ B2a đơn đầu tiền mặt → người giới thiệu MỘT voucher …  — HTTP 200 · null
+  ✗ B2b đơn thứ hai → không thưởng lại (vẫn 1)
+  ✓ B2c đơn trả trọn bằng quà (tiền thật 0) + đơn chỉ nạp → CHƯA chốt, chưa thưởng   (ca "phải KHÔNG X" — đột biến VS-tien-that-tinh-qua / VS-bo-dieu-kien-co-mon canh)
+  ✗ B2d đơn sau có tiền mặt → chốt đúng đơn đó, thưởng 1
+  ✗ B2e trần 3: lần 1–3 da_phat, lần 4 vuot_tran …  — ,,,
+  ✗ B2 (bài sập giữa chừng)  — SQLITE_ERROR: no such table: pos_gioi_thieu
+[B3]
+  ✗ B3a hồ sơ người được mời → gioi_thieu.duoc_moi_boi …
+  ✗ B3b hồ sơ người giới thiệu → da_moi 2 …
+  ✓ B3c không route nào ghi quan hệ / mã giới thiệu   (khoá hồi quy "quầy không nhập" — xanh cả gốc là đúng nghĩa)
+[C1]
+  ✗ C1a khoá ĐÚNG { ma, da_moi, da_thuong_thang, tran_thang, bat }  — {}
+  ✗ C1b số liệu …  — {}
+  ✗ C1c công tắc tắt → bat false, ma null
+[D1]
+  ✗ D1 (bài sập giữa chừng)  — doiSoat.tongHop is not a function
+
+  2 đạt · 23 hỏng
+
+## python3 viec/GIOI-THIEU-1/chay_goc.py cong_cu/thu_KH1.js cong_cu/thu_ANHMON2.js (bài cũ sửa danh sách trắng /toi — LUAT §6.7)
+== cong_cu/thu_KH1.js trên server/ GỐC ea3f0db1 (thoát 1)
+  ✗ E1 GET /toi → 200, đúng 15 trường co_mat_khau · co_pin · dia_chi · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · xung_ho …
+  156 đạt · 1 hỏng
+== cong_cu/thu_ANHMON2.js trên server/ GỐC ea3f0db1 (thoát 1)
+  ✗ E6 câu trả KHÔNG chứa pin_code / … (GIOI-THIEU-1 thêm gioi_thieu)  — sdt,ten,ngay_tao,xung_ho,dia_chi
+  25 đạt · 1 hỏng
+
+## Soát vòng 1 (05.12) — thêm B1k, B2o, B2p, B2q, C1d (43 → 48 ca). Chạy lại trên gốc (cổng A16):
+## python3 viec/GIOI-THIEU-1/chay_goc.py cong_cu/thu_GIOITHIEU1.js → 2 đạt · 24 hỏng (thêm ✗ C1d; B1k nằm trong khối B1, B2o/B2p/B2q trong khối B2 — hai khối
+## sập ngay trên gốc: "no such column: ma_gioi_thieu" / "no such table: pos_gioi_thieu").
+  ✗ C1d khách B gọi /toi (kèm SĐT của A trong tham số) → số của B (da_moi 0, mã của B), không phải của A  — {}
+  ✗ B1 (bài sập giữa chừng)  — Cannot read properties of undefined (reading 'toLowerCase')
+  ✗ B2 (bài sập giữa chừng)  — SQLITE_ERROR: no such table: pos_gioi_thieu
+  2 đạt · 24 hỏng
+## Lỗi cũ của chính bản vá (SQL chép công thức tiền thật, không trừ phí giao) — đột biến VS-tinh-phi-giao đưa đúng lỗi đó trở lại → ✗ B2q (bị bắt).
+
+## Soát vòng 2 (05.12) — thêm B2r, B2s (48 → 50 ca). chay_goc.py trên gốc → 3 đạt · 24 hỏng. B2s ("đơn sau của khách đã chốt không mở thêm giao dịch")
+## là ca "phải KHÔNG X" → XANH trên gốc là đúng nghĩa (gốc không có giao dịch chốt nào); đột biến VS-do-som-khong-loc đỏ nó. B2r nằm trong khối B2 (sập trên gốc);
+## đột biến VS-quen-null-tien-hang-diem đỏ nó.
