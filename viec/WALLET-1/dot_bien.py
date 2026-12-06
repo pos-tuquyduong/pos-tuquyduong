@@ -14,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 T, I, L, Q = 'server/utils/theVi.js', 'server/routes/kh/index.js', 'server/routes/kh/loi.js', 'server/routes/kh/quay.js'
+S = 'server/routes/settings.js'
+CHU = "    if (KHOA_THE_VI in settings && req.user.role !== 'owner') {\n"
 CUA = "    const tep = theVi.dungThe({ id: req.khach.id, ten: req.khach.name, qr: await layQrKhach(req.khach.id) }, cc);"
 THU_TU = ("    const cc = theVi.docChungChi();\n    if (!cc) return bao(res, 'THE_VI_CHUA_CAI');\n"
           "    if (!theVi.giuLuotTheVi(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');\n")
@@ -58,6 +60,15 @@ DOT_BIEN = [
   ('BV-WALLET-QUAY-DANG-NHAP', [(Q, "router.get('/the-vi/trang-thai', authenticate, async", "router.get('/the-vi/trang-thai', async", 1)], r'✗ A3 trạng thái: không token'),
   ('VS-WALLET-TRANG-THAI-LO-CHUNG-CHI', [(Q, "da_cai: theVi.daCai(),", "da_cai: theVi.daCai(), chung_chi: theVi.docChungChi(),", 1)], r'✗ A3 trạng thái KHÔNG trả'),
   ('VS-WALLET-DA-CAI-CHI-BIEN', [(T, "const daCai = () => docChungChi() !== null;", "const daCai = () => !!process.env.PASS_CHUNG_CHI_P12;", 1)], r'✗ A3 trạng thái: (thiếu một biến|mật khẩu)'),
+  # ── vòng ghép 06.12: công tắc the_vi_bat CHỈ chủ quán đổi (settings.js) ──
+  ('BV-WALLET-CHI-CHU-QUAN', [(S, CHU + "      return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });\n    }\n", "", 1)],
+    r'✗ A4 chỉ chủ quán: quản lý BẬT'),
+  ('VS-WALLET-CHI-CHU-QUAN-CHI-KHI-BAT', [(S, CHU, "    if (KHOA_THE_VI in settings && String(settings[KHOA_THE_VI]) === '1' && req.user.role !== 'owner') {\n", 1)],
+    r'✗ A4 chỉ chủ quán: quản lý TẮT'),
+  ('VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF', [(S, CHU, "    if (KHOA_THE_VI in settings && req.user.role === 'staff') {\n", 1)], r'✗ A4 chỉ chủ quán: quản lý BẬT'),
+  ('VS-WALLET-CHI-CHU-QUAN-MOT-KHOA', [(S, CHU, "    if (Object.keys(settings).length === 1 && KHOA_THE_VI in settings && req.user.role !== 'owner') {\n", 1)],
+    r'✗ A4 chỉ chủ quán: quản lý gửi the_vi_bat KÈM'),
+  ('VS-WALLET-CHI-CHU-QUAN-CHAN-CHU', [(S, CHU, "    if (KHOA_THE_VI in settings) {\n", 1)], r'✗ A4 chủ quán bật công tắc qua PUT'),
 ]
 
 
