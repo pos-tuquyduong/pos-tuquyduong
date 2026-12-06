@@ -1547,8 +1547,7 @@ function nemLoiGhi(err) {
 }
 async function doCau(lam) {
   const d = doDo.getStore(), t = Date.now();
-  if (d) d.cho++;   // DOISOAT-NHANH A2: câu đã gửi mà CHƯA trả lời (bớt trong finally — cả khi câu ném lỗi)
-  try { return await lam(); } finally { if (d) { d.cau++; d.cho--; d.khoMs += Date.now() - t; } }
+  try { return await lam(); } finally { if (d) { d.cau++; d.khoMs += Date.now() - t; } }   // d.cho đếm ở coHan (HAN-CHO-1)
 }
 
 /** Trả 503 KHO_MAT_KET_NOI / KHO_QUA_HAN nếu err là lỗi kho đã đổi dạng (loiGhi, bắt lỗi cuối index.js). Trả true khi đã trả lời. */
@@ -1601,6 +1600,8 @@ const hanGhi = () => (dangKhoiDong ? HAN_KHO.KHOI_DONG_MS : HAN_KHO.GHI_MS);
 const loiQuaHan = () => Object.assign(new Error('Câu đọc quá hạn'), { code: 'KHO_QUA_HAN' });   // hạn RIÊNG (Đối soát) — nơi gọi tự xử
 const loiCham = () => Object.assign(new Error(LOI_KHO.cham), { code: 'KHO_QUA_HAN', status: 503 });   // hạn mặc định → 503 cho người dùng
 function coHan(viec, ms) {
+  const d = doDo.getStore();   // DOISOAT-NHANH A2: "đang chờ k câu" = yêu cầu tới kho đã gửi mà KHO chưa trả lời — đếm theo lời gọi GỐC, không theo hạn:
+  if (d) { d.cho++; const bot = () => { d.cho--; }; Promise.resolve(viec).then(bot, bot); }   // quá hạn mà yêu cầu HTTP còn treo (tới fetchKho) vẫn tính
   let hen;
   return Promise.race([viec, new Promise((_, loi) => { hen = setTimeout(() => loi(loiQuaHan()), ms); })]).finally(() => clearTimeout(hen));
 }
