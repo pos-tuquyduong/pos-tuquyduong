@@ -544,3 +544,9 @@ GIT (git log --oneline -2 lúc ghi báo cáo):
 1d1baaf5 KHO-CHAM-1: bằng chứng đỏ chạy lại sau vòng sửa 4
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 974ca490
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 7129559f không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: bb7229b1
