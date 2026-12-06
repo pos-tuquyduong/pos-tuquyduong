@@ -97,13 +97,13 @@ async function main() {
   k('T1h NGOAI_LE = [chi_chu_quan] (so BẰNG)', bang(NL, ['chi_chu_quan']), js(NL));
   k('T1i khoá không trùng (ô + dòng chữ)', new Set([...Q, ...CC].map((x) => x.key)).size === Q.length + CC.length);
   // soát lần 2: mô tả viết từ grep MỌI chỗ màn dùng khoá (A2 "cho làm gì, ở màn nào") — mỗi việc dưới đây là một hasPermission('<khoá>') thật
-  const moTa = (key) => (Q.find((x) => x.key === key) || {}).mo_ta || '';
+  const moTaO = (key) => (Q.find((x) => x.key === key) || {}).mo_ta || '';
   const tenCaiDat = (Q.find((x) => x.key === 'manage_settings') || {}).ten || '?';
   const VIEC_CAI_DAT = ['Voucher KH mới', 'In phiếu kho', 'topping tối đa', 'Điểm thưởng', 'Hạng', 'Mẫu voucher', 'Cổng QR'];   // NhomGiaBan · CaiDatKho · ToppingToiDa · Settings ×2 · MauVoucher · QuanLy
   k('T1j mô tả manage_settings nhắc mọi việc màn gác bằng nó (Kho › Giá bán cột Voucher KH mới, In phiếu kho, topping tối đa, nút Lưu Điểm thưởng / Hạng / Mẫu voucher, Cổng QR)',
-    VIEC_CAI_DAT.every((v) => moTa('manage_settings').includes(v)), js(VIEC_CAI_DAT.filter((v) => !moTa('manage_settings').includes(v))));
+    VIEC_CAI_DAT.every((v) => moTaO('manage_settings').includes(v)), js(VIEC_CAI_DAT.filter((v) => !moTaO('manage_settings').includes(v))));
   k('T1k mô tả sua_mon_gia nói cột "Voucher KH mới" ở Giá bán cần thêm ô "' + tenCaiDat + '" (một nút khoá theo khoá khác)',
-    /Voucher KH mới/.test(moTa('sua_mon_gia')) && moTa('sua_mon_gia').includes(tenCaiDat), moTa('sua_mon_gia'));
+    /Voucher KH mới/.test(moTaO('sua_mon_gia')) && moTaO('sua_mon_gia').includes(tenCaiDat), moTaO('sua_mon_gia'));
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T2] Khoá chống quên (A7): máy chủ dùng ⊆ danh sách ∪ NGOAI_LE; mỗi ô có chỗ máy chủ kiểm');
