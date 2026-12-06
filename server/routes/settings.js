@@ -240,9 +240,9 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
 
 // ═══════════════════════════════════════════════════════════════════════════
 // POST /api/pos/settings/logo - Upload logo cửa hàng
-// Lưu dạng base64 trong database
+// Lưu dạng base64 trong database. QUYEN-RA-1: cổng manage_settings như PUT /settings, kiểm TRƯỚC khi nhận tệp.
 // ═══════════════════════════════════════════════════════════════════════════
-router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
+router.post('/logo', authenticate, checkPermission('manage_settings'), upload.single('logo'), async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {
@@ -294,9 +294,9 @@ router.post('/logo', authenticate, upload.single('logo'), async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DELETE /api/pos/settings/logo - Xóa logo
+// DELETE /api/pos/settings/logo - Xóa logo. QUYEN-RA-1: cổng manage_settings như PUT /settings.
 // ═══════════════════════════════════════════════════════════════════════════
-router.delete('/logo', authenticate, async (req, res) => {
+router.delete('/logo', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {
