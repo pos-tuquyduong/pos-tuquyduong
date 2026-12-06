@@ -229,7 +229,7 @@ async function main() {
   const camK8a = soGui(BANG_CHAM);
   k('K8a GET /export-all: ≥ 4 câu đọc, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → 200 tệp xlsx, không câu nào gửi lại quá hạn',
     k8a.kq?.status === 200 && /spreadsheetml/.test(k8a.kq.kieu) && k8a.kq.buf.subarray(0, 2).toString() === 'PK' && camK8a >= 4 && k8a.ms > HAN.DOC_TONG_MS,
-    k8a.treo ? mo(k8a) : `${k8a.kq?.status} ${k8a.kq?.kieu} · ${camK8a} câu chậm · ${k8a.ms} ms`);
+    k8a.treo ? mo(k8a) : `${k8a.kq?.status} ${k8a.kq?.kieu} · ${camK8a} câu chậm · ${k8a.ms} ms ${J(nhatKy.filter((l) => /LOI/.test(l)).slice(-1))}`);
   if (k8a.kq?.status === 200) {
     const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
     const wb = XLSX.read(k8a.kq.buf, { type: 'buffer' });
