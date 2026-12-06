@@ -21,6 +21,7 @@ const GOC = path.join(__dirname, '..');
 const SRC = path.join(GOC, 'client', 'src');
 const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_hc1_'));
 const FILE_KHO = path.join(THU_MUC, 'kho.db');
+process.on('exit', () => { try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* đã dọn */ } });   // bài chạy trong npm test mỗi ngày — không để lại thu_hc1_* trong thư mục tạm
 const duongKN = require.resolve(path.join(GOC, 'server', 'ketNoiKho.js'));
 require.cache[duongKN] = { id: duongKN, filename: duongKN, loaded: true,
   exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO } };
