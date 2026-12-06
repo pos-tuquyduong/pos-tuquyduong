@@ -262,7 +262,8 @@ HEAD ĐÃ KIỂM: ae801858
 ## CỔNG (vòng sửa 2, ở HEAD `b7384e66`, cây sạch)
 - `npm test`: PASS 166 · FAIL 0 · CẢNH BÁO 1. `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 170 · FAIL 0 · CẢNH BÁO 1.
 - `node tu_chay/cong.js chay . 1dde79081e51^ HEAD viec/DON-DEP-1` → `✓ CỔNG CHẠY ĐẠT` (ba dòng `· miễn A11`).
-- `node tu_chay/cong.js tinh . 1dde79081e51^ HEAD viec/DON-DEP-1` (có dòng HEAD ĐÃ KIỂM ở cuối): (ghi ngay dưới sau khi chạy)
+- `node tu_chay/cong.js tinh . 1dde79081e51^ HEAD viec/DON-DEP-1` (có dòng HEAD ĐÃ KIỂM ở cuối): CHỈ MỘT dòng ✗, NGUYÊN VĂN: `✗ [A7] viec/DON-DEP-1/phieu.md / viec/DON-DEP-1/bien_ban_soat.json đổi ở commit 7bcd9c8 "DON-DEP-1: chat ban 47 tra loi Cau hoi 2 (Pham vi them cong_cu/gia_lap/chay.js, giu 41303f7e)" — chỉ commit "PHIEU: DON-DEP-1" của chủ quán được sửa phiếu` · `✗ CỔNG ĐỎ (TĨNH) — 1 lý do`. A6 (chat đã thêm đúng tên), A17, A19 xanh.
+  **Câu hỏi 3 (chờ chat bàn 47 / chủ quán — KHÔNG phải lỗi mã):** commit `7bcd9c80` của chat sửa file phiếu nhưng tiêu đề không mở đầu `PHIEU: DON-DEP-1`, nên cổng A7 đỏ. Máy không sửa phiếu, không `--amend` / `rebase` (luật skill) nên không tự gỡ được. Đề xuất để chat chỉ cần xác nhận: chủ quán / chat quyết cách hợp thức hoá (vd. một commit `PHIEU: DON-DEP-1 — hợp thức hoá 7bcd9c80` đứng sau, hoặc chủ quán chấp nhận riêng dòng A7 này). Mọi phép khác của cổng (chạy: ✓ ĐẠT; tĩnh: chỉ A7) đã xanh.
 
 ## Bài học (vòng sửa 2)
 - **KHOÁ (đã làm)** — H8 (`--may-chu` thiếu giá trị) + H13 (`--kho` đã có `kho.db`): ca viết trước, ĐỎ trên `chay.js` của `7bcd9c80`, XANH sau khi vá; mỗi ca có một đột biến (`VS-may-chu-thieu-gia-tri-nem-loi`, `BV-bo-kiem-kho-db-co-san`). Tổng 32 ca / 22 đột biến.
