@@ -49,7 +49,7 @@ module.exports = (loiGhi) => {
 
   router.get('/mon/:id/trang-thai', checkPermission('sua_mon_gia'), soId, async (req, res) => {
     try {
-      const r = await mon.trangThaiBan(csdl, Number(req.params.id));
+      const r = await mon.trangThaiBan(csdl, Number(req.params.id), req.query.xoa === '1');   // XOA-MON-1: ?xoa=1 = hộp hỏi Xoá món
       if (!r) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });
       res.json(r);
     } catch (e) { console.error('Lỗi đọc trạng thái món:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }

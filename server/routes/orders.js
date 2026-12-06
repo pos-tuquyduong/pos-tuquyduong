@@ -44,6 +44,7 @@ const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
 const { tienTinhDiem, tienHangDiem, batDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
+const { chotDonDau } = require("../utils/gioiThieu"); // GIOI-THIEU-1: thưởng người giới thiệu khi đơn đầu hoàn tất — sau giao dịch đơn, không bao giờ ném
 
 // P22-23: MỘT công thức điểm cho đơn thu đủ lúc tạo (POST /) và lúc thu đủ nợ (pay-debt) — đọc cài đặt LÚC GỌI.
 // Trả { diem, han } hoặc null (tắt / cài sai / 0 điểm). Hạn 'quarter' = đầu quý tương ứng năm sau; khác → null (không hết hạn).
@@ -1387,6 +1388,7 @@ async function taoDonGoc(req, res, phien = null) {
     }
 
     // ========== SAU TRANSACTION: Các thao tác không quan trọng ==========
+    if (phone) await chotDonDau(orderId);   // GIOI-THIEU-1 (B2): đơn đầu hoàn tất của người được mời → thưởng người giới thiệu (giao dịch riêng, lỗi chỉ log)
 
     // Tạo registration cho khách mới (không quan trọng, lỗi không ảnh hưởng đơn)
     if (is_new_customer && phone && customer_name) {
@@ -1720,6 +1722,7 @@ router.post("/:id/pay-debt", authenticate, async (req, res) => {
       await tx.rollback();
       throw txErr;
     }
+    if (newPaymentStatus === "paid") await chotDonDau(Number(id));   // GIOI-THIEU-1 (B2, K4): đơn nợ cũ thu đủ = hoàn tất
 
     res.json({
       success: true,

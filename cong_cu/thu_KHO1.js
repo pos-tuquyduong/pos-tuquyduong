@@ -160,9 +160,11 @@ async function main() {
   const soCanCo = tepNNN.filter((f) => !coTruoc(f)).map((f) => Number(f.slice(0, 3)));
   const tepTruoc = tepNNN.filter(coTruoc);
   const soBuoc = soCanCo.length;
+  // DON-DEP-1 A1: trùng số / tên sai mẫu do hàm của BUOC-KHOA-1 kiểm (tập `tepNNN` ở trên chỉ để LẤY danh sách bước cần có).
+  const loiSoBuoc = tepNNN.length ? nap('nang_cap/chay.js').kiemSoBuoc(fs.readdirSync(path.join(MAY_CHU, 'nang_cap'))) : [];
   const tapSo = (ds) => JSON.stringify(ds.map((r) => Number(r.so)).sort((a, b) => a - b));
-  k('B1 khởi động lần 1: pos_nang_cap đủ mọi bước không HOÃN được, bước 1 là 001_kho', soBuoc >= 1 && nc1.length === soBuoc
-    && tapSo(nc1) === JSON.stringify(soCanCo) && Number(nc1[0].so) === 1 && nc1[0].ten === '001_kho', JSON.stringify(nc1));
+  k('B1 khởi động lần 1: pos_nang_cap đủ mọi bước không HOÃN được, bước 1 là 001_kho; không trùng số / sai mẫu', soBuoc >= 1 && !loiSoBuoc.length && nc1.length === soBuoc
+    && tapSo(nc1) === JSON.stringify(soCanCo) && Number(nc1[0].so) === 1 && nc1[0].ten === '001_kho', loiSoBuoc.join(' · ') || JSON.stringify(nc1));
   // Danh sách miễn HOÃN CỐ ĐỊNH, có tên — bước mới lỡ thêm `truoc` thì ĐỎ ở đây (không tự được miễn).
   k('B1c bước có truoc ĐÚNG [020_chep_khach_sx.js] và nó KHÔNG có dòng pos_nang_cap khi SX không cấu hình',
     JSON.stringify(tepTruoc) === JSON.stringify(['020_chep_khach_sx.js']) && !nc1.some((r) => tepTruoc.some((f) => Number(f.slice(0, 3)) === Number(r.so))),
@@ -239,7 +241,7 @@ async function main() {
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[D/K] một món một dòng — pos_products và menu không đổi');
-  const COT_SP = 'id,code,name,category,price,unit,description,image_url,is_active,sort_order,sx_product_type,sx_product_id,is_special_group,created_at,updated_at,ton_gan_nhat,ton_luc,nhu_cau,the_chat,mo_ta,cong_dung,thanh_phan,tich_diem,la_topping,gia_ban_rieng,ghi_chu_nhanh,topping_cho_mon';   // DIEM-MON-1 (LUAT §6.7): bước 024 thêm tich_diem; TOPPING-1: bước 036 thêm 4 cột
+  const COT_SP = 'id,code,name,category,price,unit,description,image_url,is_active,sort_order,sx_product_type,sx_product_id,is_special_group,created_at,updated_at,ton_gan_nhat,ton_luc,nhu_cau,the_chat,mo_ta,cong_dung,thanh_phan,tich_diem,la_topping,gia_ban_rieng,ghi_chu_nhanh,topping_cho_mon,da_xoa,xoa_luc,xoa_boi';   // DIEM-MON-1 (LUAT §6.7): bước 024 thêm tich_diem; TOPPING-1: bước 036 thêm 4 cột; XOA-MON-1: bước 066 thêm 3 cột
   k('D1 pos_products KHÔNG thêm cột', (await q('PRAGMA table_info(pos_products)')).map((c) => c.name).join(',') === COT_SP);
   await ghiDb("UPDATE pos_products SET price = 25000 WHERE code IN ('CT1', 'CT2')");
   const { layMenuQuay } = require(path.join(MAY_CHU, 'routes', 'products.js'));

@@ -438,7 +438,7 @@ async function main() {
   await chay('E1', async () => {
     const r = await goi('GET', '/kh/toi', undefined, { tk: A.tk });
     const khoa = Object.keys(r.j.khach || {}).sort();
-    k('E1 GET /toi → 200, đúng 14 trường co_mat_khau · co_pin · dia_chi · email · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1, HO-SO-2 — hoa_don chỉ khi công tắc bật, VI-QUA-1)', la(r, 200) && bang(khoa, ['co_mat_khau', 'co_pin', 'dia_chi', 'email', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt', 'so_du_vi', 'ten', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
+    k('E1 GET /toi → 200, đúng 15 trường co_mat_khau · co_pin · dia_chi · email · gioi_thieu · gioi_tinh · hang · ngay_sinh · ngay_tao · qr · qua_chao_mung · sdt · so_du_vi · ten · xung_ho (P15-QR, KH-API-2, KH-API-3, MATKHAU-1, HO-SO-2 — hoa_don chỉ khi công tắc bật, VI-QUA-1, GIOI-THIEU-1)', la(r, 200) && bang(khoa, ['co_mat_khau', 'co_pin', 'dia_chi', 'email', 'gioi_thieu', 'gioi_tinh', 'hang', 'ngay_sinh', 'ngay_tao', 'qr', 'qua_chao_mung', 'sdt', 'so_du_vi', 'ten', 'xung_ho']) && r.j.khach.sdt === A.sdt, `${moTa(r)} · ${khoa}`);
     const rB = await goi('GET', '/kh/toi', undefined, { tk: B.tk });
     const lech = await goi('GET', `/kh/toi?sdt=${B.sdt}&phone=${B.sdt}`, undefined, { tk: A.tk });
     const qA = (r.j.khach || {}).qr, qB = (rB.j.khach || {}).qr;
@@ -526,7 +526,7 @@ async function main() {
     const giaMoi = await db.query('SELECT * FROM pos_products WHERE is_active = 1');
     const r = await goi('GET', '/kh/menu', undefined, { tk: A.tk });
     const data = r.j.data || [];
-    const KHOA = ['anh', 'con_hang', 'cong_dung', 'ghi_chu_nhanh', 'gia', 'gia_hang', 'ma', 'mo_ta', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping'];   // TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHOM-MON-1: nhom_ten, nhom_thu_tu
+    const KHOA = ['anh', 'con_hang', 'cong_dung', 'ghi_chu_nhanh', 'gia', 'gia_hang', 'ma', 'mo_ta', 'moi', 'nhom', 'nhom_ten', 'nhom_thu_tu', 'nhu_cau', 'ten', 'thanh_phan', 'the_chat', 'ton_cu', 'ton_luc', 'topping'];   // TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHOM-MON-1: nhom_ten, nhom_thu_tu · NHU-CAU-1: moi
     k('E5 mỗi món ĐÚNG bộ khoá danh sách trắng', la(r, 200) && data.length > 0 && data.every((x) => bang(Object.keys(x).sort(), KHOA)), data[0] ? Object.keys(data[0]).join(',') : moTa(r));
     const theo = (id) => { const p = giaMoi.find((x) => x.id === id); return data.find((x) => x.ma === `${p.sx_product_type}_${p.sx_product_id}`); };
     k('E5 menu có món giá > 0, KHÔNG có món giá 0', !!theo(ds[1].id) && !theo(ds[3].id));

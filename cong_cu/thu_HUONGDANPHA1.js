@@ -78,6 +78,7 @@ async function chayMan(tep, voThem = {}, tenXuat = 'default') {
   const vo = { 'utils/api': 'export const api = { get: async (u) => globalThis.__HD.tra(u), post: async () => ({}) }; export const ordersApi = {};',
     'thongBaoKho.js': 'export const baoXong = () => {}; export const baoLoiTu = () => {}; export const baoLoi = () => {};',
     '/DonAppNoi': 'export const mayOQuan = () => false; export const datMayOQuan = () => {}; export const keuViec = async () => {};',
+    '/NutLui': 'export default function NutLui() { return null; }',   // DT-LUI-1: DonApp có nút ← (NutLui kéo react-router, bộ hook tối giản không có createContext)
     '/HopHuyDon': 'export const hienNutHuy = () => false; export default function HopHuyDon() { return null; }',
     'contexts/AuthContext': 'export const useAuth = () => ({ user: { role: "owner" }, hasPermission: () => true });',
     'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
@@ -377,6 +378,8 @@ async function main() {
       const nut = man.nut();
       man.nut(); man.nut();   // vẽ lại nhiều lần (như mỗi lượt poll) — không tải lại
       k('A2o DonApp (thẻ đơn CHỜ PHA): đơn da_tra + dang_lam: mỗi dòng món một nút, đúng 2 nút có món (id 7); đơn đã XONG / đã HUỶ và món không có cách pha → mon rỗng', nut.length === 5 && nut.filter((p) => p.mon?.id === 7).length === 2 && nut.filter((p) => p.mon).length === 2, js(nut.map((p) => p.mon?.id)));
+      const nutLui = man.tim(man.laCon('NutLui'));
+      k('A2o2 DT-LUI-1: DonApp dựng ĐÚNG MỘT nút ← (NutLui) với veTruoc, về Bán hàng khi không có màn trước', nutLui.length === 1 && nutLui[0].props.veTruoc === true && nutLui[0].props.den === '/', String(nutLui.length));
       k('A2s danh sách cách pha tải ĐÚNG 1 lần dù vẽ lại nhiều lần', soLanTai === 1, String(soLanTai));
       let roi = 0; const batRoi = () => { roi++; }; process.on('unhandledRejection', batRoi);   // lỗi mạng bị bỏ rơi = lời hứa rơi không ai bắt
       const loi = await donApp({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));

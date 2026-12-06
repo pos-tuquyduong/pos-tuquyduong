@@ -2,6 +2,7 @@
  * HO-SO-2 — khối "Hồ sơ" trong chi tiết khách (Customers.jsx): email, giới tính, thông tin xuất hoá đơn.
  * Xem: mọi nhân viên. Sửa: người có quyền sửa khách (manage_users — máy chủ kiểm quyền thật). Thông tin xuất hoá đơn CHỈ hiện khi chủ quán bật
  * công tắc ở Cài đặt › App khách hàng (máy chủ tắt thì không trả, không nhận). Khách tự sửa cùng các ô này trên App — một nguồn.
+ * GIOI-THIEU-1: dòng 🤝 mã giới thiệu · được giới thiệu bởi · đã giới thiệu — chỉ xem, quầy không nhập người giới thiệu.
  */
 import { useEffect, useState } from 'react';
 import { api } from '../utils/api';
@@ -45,9 +46,19 @@ export default function HoSoKhach({ sdt, coQuyenSua }) {
 
   if (!hs) return <LoiO loi={loi} />;
   const o = { marginBottom: '0.5rem' };
+  const gt = hs.gioi_thieu;   // GIOI-THIEU-1 — chỉ xem; công tắc tắt → ma null (không hiện mã), vẫn hiện số liệu nếu có
+  const anSdt = (p) => (p && p.length > 7 ? `${p.slice(0, 4)}…${p.slice(-3)}` : p || '');
+  const dongGioiThieu = gt && (gt.ma || gt.duoc_moi_boi || gt.da_moi > 0) && (
+    <div style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>
+      🤝 {gt.ma && <>Mã giới thiệu: <b style={{ letterSpacing: 1 }}>{gt.ma}</b> · </>}
+      Được giới thiệu bởi: <b>{gt.duoc_moi_boi ? `${gt.duoc_moi_boi.ten || 'Khách'} (${anSdt(gt.duoc_moi_boi.sdt)})` : '—'}</b>
+      {' · '}Đã giới thiệu: <b>{gt.da_moi || 0} người</b>
+    </div>
+  );
   const ten = GIOI_TINH.find(([m]) => m === (hs.gioi_tinh || ''))?.[1] ?? hs.gioi_tinh;   // giá trị lạ (khôi phục sao lưu) → hiện nguyên, không sập
   return (
     <div style={{ padding: '0.75rem', background: '#f8fafc', borderRadius: 8, marginBottom: '0.75rem' }}>
+      {dongGioiThieu}
       {!coQuyenSua ? (
         <div style={{ fontSize: '0.9rem' }}>
           <div>✉️ Email: <b>{hs.email || '—'}</b> · Giới tính: <b>{ten}</b></div>

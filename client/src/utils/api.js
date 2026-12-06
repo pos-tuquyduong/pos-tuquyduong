@@ -241,18 +241,28 @@ class ApiClient {
     return this.request(endpoint, data === undefined ? { method: 'DELETE' } : { method: 'DELETE', body: JSON.stringify(data) });
   }
 
-  async upload(endpoint, formData) {
+  /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). Không truyền = không hạn (hành vi cũ, syncApi.import). */
+  async upload(endpoint, formData, { han } = {}) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
 
-    const response = await goiFetch(url, {
-      method: 'POST',
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-      body: formData
-    });
-
-    // POS-1 — upload đi qua CÙNG bộ phân loại với request().
-    const data = await readBody(response);
+    const huy = han ? new AbortController() : null;
+    const hen = huy && setTimeout(() => huy.abort(), han);
+    let response, data;
+    try {
+      response = await goiFetch(url, {
+        method: 'POST',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+        body: formData,
+        ...(huy ? { signal: huy.signal } : {})
+      });
+      // POS-1 — upload đi qua CÙNG bộ phân loại với request().
+      data = await readBody(response);
+    } catch (e) {
+      throw huy?.signal.aborted ? loiQuaHan() : e;
+    } finally {
+      clearTimeout(hen);
+    }
     if (!response.ok) {
       this.raiseForStatus(response, data);
     }
@@ -268,6 +278,17 @@ class ApiClient {
       if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
       return await response.arrayBuffer();
     } finally { clearTimeout(hen); }
+  }
+
+  /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi → ném Error; quá HAN_TAI_BYTE_MS (kể cả đứt giữa thân ảnh) → QUA_HAN, lời tiếng Việt. */
+  async taiTep(duong) {
+    const huy = new AbortController();
+    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
+    try {
+      const response = await goiFetch(duong, { signal: huy.signal });
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+      return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
+    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }
   }
 
   async download(endpoint, filename) {
@@ -362,6 +383,17 @@ export const goiNapApi = {
   sua: (id, d) => api.put(`/goi-nap/${id}`, d)
 };
 
+// LOGO-TAI-1: logo cửa hàng — tải / xoá CÓ hạn (không bao giờ treo im lặng). Ảnh đã thu nhỏ ở máy (utils/thuNhoAnh.js), máy chủ không trả ảnh về.
+export const HAN_LOGO_MS = 20000;
+export const logoApi = {
+  tai: (blob, han = HAN_LOGO_MS) => {
+    const f = new FormData();
+    f.append('logo', blob, blob.type === 'image/png' ? 'logo.png' : 'logo.jpg');
+    return api.upload('/settings/logo', f, { han });
+  },
+  xoa: (han = HAN_LOGO_MS) => api.request('/settings/logo', { method: 'DELETE', han })
+};
+
 // QUA-TANG-1: gift card — mệnh giá (quầy đọc mệnh giá bật; Cài đặt đọc tất cả), cài đặt, nhập mã vào ví khách, thẻ theo khách / đơn, in phiếu, huỷ mã.
 // Thêm / sửa / cài đặt / huỷ: chủ quán + PIN (máy chủ chặn). Bán KHÔNG ở đây — POST /orders thân `gift_card`.
 export const giftCardApi = {
@@ -425,6 +457,17 @@ export const productsApi = {
   updatePricesBatch: (products) => api.put('/products/batch/prices', { products }),
   updateThongTin: (data) => api.put('/products/thong-tin', data),
   chepNhom: (id) => api.post(`/products/${id}/chep-nhom`, {})   // TOPPING-1: chép topping + ghi chú nhanh cho cả nhóm
+};
+
+// NHU-CAU-1 · danh sách nhu cầu (đọc: mọi người đăng nhập; ghi: chỉ chủ quán — máy chủ kiểm)
+const duongNc = (ma) => `/products/nhu-cau/${encodeURIComponent(ma)}`;
+export const nhuCauApi = {
+  doc: () => api.get('/products/nhu-cau'),   // { nhu_cau[], mon[] }
+  luu: (ds) => api.put('/products/nhu-cau', { ds }),   // CẢ danh sách theo thứ tự; dòng không ma = thêm
+  luuBang: (mon) => api.put('/products/nhu-cau/bang', { mon }),   // bảng tick: [{ id, nhu_cau[] }] — một yêu cầu
+  xoa: (ma) => api.delete(duongNc(ma)),
+  guiAnh: (ma, khoi) => api.request(`${duongNc(ma)}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  xoaAnh: (ma) => api.delete(`${duongNc(ma)}/anh`),
 };
 
 // POS-DODNO-v1 · So no kho
@@ -616,5 +659,8 @@ export const quangCaoApi = {
   ds: () => api.get('/quang-cao'),
   luu: (body) => api.put('/quang-cao', body)
 };
+
+// THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).
+// Công tắc + câu chữ lưu qua PUT /settings (tb_bat, tb_tieu_de, tb_noi_dung).
 
 export default api;

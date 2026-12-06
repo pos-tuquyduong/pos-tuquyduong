@@ -43,7 +43,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const COT_MOI = ['nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan'];
 const KHOA_MENU_CU = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc'];
-const KHOA_MENU_MOI = [...KHOA_MENU_CU, ...COT_MOI, 'nhom_ten', 'nhom_thu_tu', 'anh', 'ghi_chu_nhanh', 'topping'].sort();   // NHOM-MON-1: + nhom_ten, nhom_thu_tu (v19) · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping
+const KHOA_MENU_MOI = [...KHOA_MENU_CU, ...COT_MOI, 'nhom_ten', 'nhom_thu_tu', 'anh', 'ghi_chu_nhanh', 'topping', 'moi'].sort();   // NHOM-MON-1: + nhom_ten, nhom_thu_tu (v19) · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHU-CAU-1: moi
 
 async function main() {
   imLang();
@@ -218,7 +218,7 @@ async function main() {
       const kh = nguon.match(new RegExp(`${ten}\\s*=\\s*\\[([\\s\\S]*?)\\];`));
       return kh ? [...kh[1].matchAll(/ma:\s*'([a-z_]+)'/g)].map((x) => x[1]) : null;
     };
-    k('D1 NHU_CAU của giao diện = máy chủ (cùng mã, cùng thứ tự)', bang(lay('NHU_CAU'), may.NHU_CAU), JSON.stringify(lay('NHU_CAU')));
+    k('D1 NHU_CAU không còn chép tay ở giao diện lẫn máy chủ (NHU-CAU-1: danh sách là dữ liệu bảng pos_nhu_cau)', lay('NHU_CAU') === null && may.NHU_CAU === undefined, JSON.stringify(lay('NHU_CAU')));
     k('D2 THE_CHAT của giao diện = máy chủ (cùng mã, cùng thứ tự)', bang(lay('THE_CHAT'), may.THE_CHAT), JSON.stringify(lay('THE_CHAT')));
     const gh = (nguon.match(/GIOI_HAN\s*=\s*\{([^}]*)\}/) || [])[1] || '';
     const doc = (ten) => Number((gh.match(new RegExp(`${ten}:\\s*(\\d+)`)) || [])[1]);
@@ -231,7 +231,7 @@ async function main() {
     const hd = nguonSX('HOP_DONG_API_KH.md');
     const khoi = JSON.parse(hd.match(/<!-- HOP_DONG_MAY_DOC -->\s*```json\n([\s\S]*?)```/)[1]);
     const cua = khoi.cua.find((c) => c.pt === 'GET' && c.duong === '/menu');
-    const truong = [...new Set(cua.tra.map((t) => t.replace(/^data\[\]\./, '').split('[]')[0].split('.')[0]))].sort();
+    const truong = [...new Set(cua.tra.filter((t) => t.startsWith('data[].')).map((t) => t.replace(/^data\[\]\./, '').split('[]')[0].split('.')[0]))].sort();
     const m = await monTrongMenu('juice_801');
     k('E1 mọi trường mà /menu trả ra đều có trong hợp đồng, và ngược lại (cùng bộ khoá)', !!cua && !!m && bang(truong, Object.keys(m).sort()), `${truong.join(',')} ≠ ${Object.keys(m || {}).sort().join(',')}`);
     const dau = Number((hd.match(/^PHIEN_BAN:\s*(\d+)/m) || [])[1]);
