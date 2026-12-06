@@ -26,6 +26,8 @@ DOT_BIEN = [
   ('BV-bo-cong-chu-quan', [(ST, "if (KHOA_BAN_KHONG_KIEM in settings && req.user.role !== 'owner')", "if (false && KHOA_BAN_KHONG_KIEM in settings)", 1)], r'✗ T02 quản lý'),
   ('VS-cong-cho-quan-ly', [(ST, "if (KHOA_BAN_KHONG_KIEM in settings && req.user.role !== 'owner')",
     "if (KHOA_BAN_KHONG_KIEM in settings && !['owner', 'manager'].includes(req.user.role))", 1)], r'✗ T02 quản lý'),
+  ('VS-cong-chi-chan-bat', [(ST, "if (KHOA_BAN_KHONG_KIEM in settings && req.user.role !== 'owner')",
+    "if (String(settings[KHOA_BAN_KHONG_KIEM]) === '1' && req.user.role !== 'owner')", 1)], r'✗ T02c'),
   ('BV-bo-kiem-0-1', [(ST, '|| key === KHOA_HOA_DON_HIEN || key === KHOA_BAN_KHONG_KIEM)', '|| key === KHOA_HOA_DON_HIEN)', 1)], r'✗ T02 chủ quán gửi'),
   # ── A2: tonMenu ──
   ('BV-menu-bo-cong-tac', [(BH, '  if (theoCongTac && await dangBanKhongKiem(csdl)) {\n', '  if (false) {\n', 1)], r'✗ T03 '),
@@ -53,6 +55,7 @@ DOT_BIEN = [
   ('VS-nut-cho-moi-nguoi', [(TC, '{chuQuan ? <button', '{true ? <button', 1)], r'✗ T24 quản lý'),
   ('BV-bo-cau-dan', [(TC, '{CAU_DAN}</p>', '</p>', 1)], r'✗ T22b'),
   ('VS-cau-dan-sai', [(TC, 'Tắt khi không có khách đang chờ quét QR.', 'Tắt bất cứ lúc nào.', 1)], r'✗ T22b'),
+  ('VS-hai-trang-thai', [(TC, '  return [bat, baoTatCa];', '  return [bat, setBat];', 1)], r'✗ T25'),
   ('BV-dai-ban-hang', [(BM, '      <DaiBanKhongKiem />\n      <ThanhKhach', '      <ThanhKhach', 1)], r'✗ T24 màn Bán hàng'),
   ('BV-dai-kho', [(KI, '        <DaiBanKhongKiem />\n        {!phieuMo', '        {!phieuMo', 1)], r'✗ T24 màn Kho'),
   ('BV-the-kho', [(KI, "        {tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan={vaiTro === 'owner'} />}\n", '', 1)], r'✗ T24 màn Kho'),

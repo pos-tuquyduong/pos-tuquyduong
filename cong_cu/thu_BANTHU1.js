@@ -223,6 +223,8 @@ async function main() {
     const ql = await doiCT('ql', '1');
     k('T02 nhân viên đổi khoá → 403', nv.status === 403, moTa(nv));
     k('T02 quản lý đổi khoá → 403 CHI_CHU_QUAN', la(ql, 403, 'CHI_CHU_QUAN'), moTa(ql));
+    const ql0 = await doiCT('ql', '0');   // soát vòng 1: cổng chặn MỌI giá trị (tắt cũng chỉ chủ quán), không chỉ '1'
+    k("T02c quản lý gửi '0' (tắt) → 403 CHI_CHU_QUAN, khoá không ghi", la(ql0, 403, 'CHI_CHU_QUAN') && (await congTac()) === undefined, moTa(ql0));
     await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 1)");
     const nvq = await doiCT('nvq', '1');
     await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
@@ -343,6 +345,16 @@ async function main() {
     await the.bam(/^Tắt/);
     k("T23 bấm Tắt → KHÔNG hỏi, PUT { ban_khong_kiem_kho: '0' }", T.hoi.length === 0
       && JSON.stringify(T.goi.filter((g) => g[0] === 'PUT')) === JSON.stringify([['PUT', '/settings', { settings: { [KHOA_CT]: '0' } }]]), JSON.stringify(T.goi));
+    // T25 (soát vòng 1): dải và thẻ CÙNG màn Kho dùng chung một trạng thái — bấm ở thẻ thì dải đổi NGAY, không chờ lượt đọc lại (GET giả vẫn trả 'tắt')
+    T.caiDat = {}; T.dongY = true;
+    const dai = await lam(M.DaiBanKhongKiem);
+    const the2 = await lam(M.default, { chuQuan: true });
+    const truocBat = dai.xem().cay;
+    await the2.bam(/^Bật/);
+    const sauBat = dai.xem().cay;
+    await the2.bam(/^Tắt/);
+    k('T25 cùng màn: bấm Bật ở thẻ → dải hiện ngay; bấm Tắt → dải ẩn ngay', truocBat === null && sauBat?.props?.className === 'dai-ban-khong-kiem' && dai.xem().cay === null,
+      JSON.stringify([truocBat, sauBat?.props?.className, dai.xem().cay]));
     const ql = (await lam(M.default, { chuQuan: false })).xem();
     k('T22b thẻ của quản lý cũng có câu dặn', duyet1(ql.cay, 'the-ban-khong-kiem-dan') === 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.', ql.chu);
     k('T24 quản lý: không có nút bật / tắt, có chữ "Chỉ chủ quán"', ql.nut.length === 0 && /Chỉ chủ quán/.test(ql.chu), ql.chu);
