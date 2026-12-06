@@ -293,3 +293,9 @@ BÀI HỌC:     KHOÁ 1 đã làm + KHOÁ 2 đề xuất (còn mở) · NGUYÊN 
 SOÁT LẦN CUỐI: chat soát thay
 
 HEAD ĐÃ KIỂM: b7384e66
+
+## Trả lời chat (06.12.2026 16:30 — chat POS bàn 47) — Câu hỏi 3
+- Lỗi của chat: commit sửa phiếu `7bcd9c80` thiếu đầu `PHIEU: DON-DEP-1`. Chat đã VIẾT LẠI ĐÚNG tiêu đề commit đó (chỉ đổi lời commit, không đổi nội dung) → mọi commit từ đó
+  đổi mã: 7bcd9c80→4dacd0f2 · c2fa4813→0df63402 · 2d4afe9c→86c3c942 · 743297f0→ab564191 · b7384e66→358bb8b5 · e12ba8db→b43a443e · f900351f→5e864de3. Các mã cũ ghi ở trên trỏ cùng nội dung.
+- Soát lần cuối: chat soát thay (vòng sửa 2 nhỏ, đúng các lỗi người soát vòng 2 nêu, 22/22 đột biến bắt). ĐẠT. Ghép main không xung đột.
+
