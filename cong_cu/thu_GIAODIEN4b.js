@@ -90,7 +90,7 @@ function dung(noiDung) {   // dựng module thật bằng esbuild (thư viện l
 }
 
 const FILE_KHO = (() => { try { return fs.readdirSync(path.join(GOC, 'client', 'src', 'pages', 'Kho')).filter((f) => /\.(jsx|js)$/.test(f)).sort().map((f) => ['pages', 'Kho', f]); } catch { return []; } })();
-const FILE_C = [['pages', 'Orders.jsx'], ['pages', 'Reports.jsx'], ['pages', 'DonApp.jsx'], ['components', 'DoiSoat.jsx'], ['components', 'ViKhach.jsx'], ['components', 'SoSach.jsx'], ['components', 'Layout.jsx']];
+const FILE_C = [['pages', 'Orders.jsx'], ['pages', 'Reports.jsx'], ['pages', 'Orders', 'ThanhDonApp.jsx'], ['components', 'DoiSoat.jsx'], ['components', 'ViKhach.jsx'], ['components', 'SoSach.jsx'], ['components', 'Layout.jsx']];
 
 async function main() {
   const css = DOCCL('index.css'), luat = phanTich(css), G = (c, t, w) => giaTri(luat, c, t, w);
@@ -172,22 +172,22 @@ async function main() {
   muc('C · các màn hay dùng hết emoji, chữ trên nút giữ nguyên');
   const emojiC = [];
   for (const f of FILE_C) for (const d of emojiTrongMa(DOCCL(...f))) emojiC.push(`${f[1]}: ${d}`);
-  k('C1a không emoji / ký hiệu trong mã của Orders · Reports · DonApp · DoiSoat · ViKhach · SoSach · Layout', emojiC.length === 0, `${emojiC.length} dòng, vd: ${emojiC.slice(0, 3).join(' ‖ ')}`);
+  k('C1a không emoji / ký hiệu trong mã của Orders · Reports · Orders/ThanhDonApp (DON-GOP-1, thay DonApp) · DoiSoat · ViKhach · SoSach · Layout', emojiC.length === 0, `${emojiC.length} dòng, vd: ${emojiC.slice(0, 3).join(' ‖ ')}`);
   const thieuImport = [];
   for (const f of FILE_C.concat(FILE_KHO.filter((x) => /\.jsx$/.test(x[2])))) {
     const src = DOCCL(...f), imp = (src.match(/import \{([^}]*)\} from 'lucide-react'/) || [, ''])[1].split(',').map((x) => x.trim());
     for (const m of src.matchAll(/<([A-Z][A-Za-z0-9]*) [^>]*className="ic"/g)) if (!imp.includes(m[1])) thieuImport.push(`${f[f.length - 1]}: ${m[1]}`);
   }
   k('C1b MỌI icon vẽ bằng <Xxx className="ic" …> đã import từ lucide-react (quên import = build vẫn qua nhưng TRẮNG màn lúc chạy)', thieuImport.length === 0, thieuImport.join(' ‖ '));
-  const CHU_NUT = [['pages/Orders.jsx', ['Xác nhận thanh toán nợ', 'Xác nhận đã thanh toán', 'Xóa lọc', 'Xóa hẳn', 'Đã TT', 'Chưa TT', 'Tất cả SP']],
-    ['pages/DonApp.jsx', ['Huỷ đơn']], ['pages/Kho/NhanHang.jsx', ['Nhận đủ tất cả', 'Mua lẻ (không có đơn)', 'Chụp hoá đơn']], ['pages/Kho/XemPhieu.jsx', ['Đúng chuẩn']],
+  const CHU_NUT = [['pages/Orders.jsx', ['Xác nhận thanh toán nợ', 'Xác nhận đã thanh toán', 'Xóa hẳn', 'Đã TT', 'Chưa TT', 'Huỷ đơn']],   // DON-GOP-1: bỏ 'Xóa lọc' / 'Tất cả SP' (danh sách gộp không còn lọc theo sản phẩm); 'Huỷ đơn' của DonApp.jsx nay ở chi tiết đơn
+     ['pages/Kho/NhanHang.jsx', ['Nhận đủ tất cả', 'Mua lẻ (không có đơn)', 'Chụp hoá đơn']], ['pages/Kho/XemPhieu.jsx', ['Đúng chuẩn']],
     ['pages/Reports.jsx', ['Gói SP', 'Đối soát', 'Sổ sách', 'Lâu chưa lấy']], ['components/ViKhach.jsx', ['Nạp tay (thử)', 'Điều chỉnh số dư', 'Lịch sử ví']]];
   const thieu = [];
   for (const [f, ds] of CHU_NUT) for (const c of ds) if (!DOCCL(...f.split('/')).includes(c)) thieu.push(`${f}: ${c}`);
   k('C1c chữ trên nút / nhãn giữ nguyên (chỉ bỏ emoji đứng trước)', thieu.length === 0, thieu.join(' ‖ '));
-  const ord = DOCCL('pages', 'Orders.jsx');
-  k('C1d bộ lọc đơn giữ đủ 5 nhóm với key không đổi (all / paid / pending / partial / cancelled) — chỉ đổi cách vẽ nhãn "Đã TT"', ['all', 'paid', 'pending', 'partial', 'cancelled'].every((x) => ord.includes(`key: '${x}'`)) && /payment_status === 'paid' && o\.status !== 'cancelled'/.test(ord));
-  k('C1e Orders: getPaymentIcon trả icon (không chuỗi emoji) và vẫn có đủ 6 nhánh cash / transfer / balance / cho_thu / debt / mặc định', /getPaymentIcon/.test(ord) && ['cash', 'transfer', 'balance', 'cho_thu', 'debt'].every((x) => new RegExp(`case '${x}': return <`).test(ord)) && /default: return </.test(ord));
+  const ord = DOCCL('pages', 'Orders.jsx'), dsd = DOCCL('pages', 'Orders', 'DanhSachDon.jsx');
+  k('C1d bộ lọc đơn (DON-GOP-1) đủ 4 nút nguồn tatca / quay / app / giao — thay năm nhóm theo trạng thái thanh toán', ['tatca', 'quay', 'app', 'giao'].every((x) => dsd.includes(`['${x}', `)) && !/key: 'partial'/.test(ord));
+  k('C1e Orders: chi tiết đơn vẫn vẽ dòng Tiền mặt / Chuyển khoản bằng icon lucide (không chuỗi emoji); danh sách gộp bỏ cột icon cách trả', /<Banknote className="ic"/.test(ord) && /<Landmark className="ic"/.test(ord) && !/getPaymentIcon/.test(ord));
   const ds = DOCCL('components', 'DoiSoat.jsx');
   k('C1f DoiSoat: tín hiệu màu không mất khi bỏ chấm 🔴🟡🟢 — bảng KET mang cả chữ lẫn màu (`[chữ, màu]`) và chỗ vẽ dùng màu đó', /const KET = \{[^}]*\[/.test(ds) && /KET\[[^\]]+\](?: \|\| \[\])?\)?\[1\]/.test(ds));
 

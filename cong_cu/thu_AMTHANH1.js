@@ -546,8 +546,8 @@ async function main() {
     const st = docCl('pages/Settings.jsx');
     k('G12 Settings.jsx: thẻ gioHoatDong không còn CaiDatChuong; có nhánh amThanh → <AmThanh />', !/CaiDatChuong\b/.test(st) && /tab === 'amThanh'/.test(st) && /<AmThanh\s*\/>/.test(st));
     k('G13 Settings.jsx: màn Sao lưu có câu "Tiếng của quán không nằm trong sao lưu — mất thì tải lại"', /Tiếng của quán không nằm trong sao lưu — mất thì tải lại/.test(st));
-    const dc = docCl('pages/DonApp.jsx');
-    k('G14 DonApp.jsx: nút thử chuông gọi keuViec(\'don_app\', { thu: true }) — không tự đọc /settings nữa', /keuViec\('don_app', \{ thu: true \}\)/.test(dc) && !/don_app_chuong_/.test(dc));
+    const dc = docCl('pages/Orders/ThanhDonApp.jsx');
+    k('G14 Orders/ThanhDonApp.jsx (DON-GOP-1: thay DonApp.jsx): nút thử chuông gọi keuViec(\'don_app\', { thu: true }) — không tự đọc /settings nữa', /keuViec\('don_app', \{ thu: true \}\)/.test(dc) && !/don_app_chuong_/.test(dc));
     const dn = docCl('components/DonAppNoi.jsx');
     k('G15 useDonApp kêu qua keuViec(\'don_app\') và GIỮ điều kiện mayOQuan() + chỉ đơn MỚI đã trả (da_tra / vao_vi)', /keuViec\('don_app'\)/.test(dn) && /!mayOQuan\(\)/.test(dn) && /da_tra/.test(dn) && /vao_vi/.test(dn));
 

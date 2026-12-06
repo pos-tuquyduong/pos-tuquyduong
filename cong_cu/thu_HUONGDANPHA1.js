@@ -370,19 +370,31 @@ async function main() {
     k('A2r BanHangMoi (màn cha của khung): tải MỘT lần ở cấp màn và đưa đúng món theo id vào khung', (quayMan.match(/useCachPha\(\)/g) || []).length === 1
       && /const cachPha = useCachPha\(\);/.test(quayMan) && /<KhungChonMon[\s\S]{0,500}?cachPha=\{cachPha\.theoId\(khung\.sp\.id\)\}/.test(quayMan)
       && /import \{ useCachPha \} from '..\/..\/components\/useCachPha'/.test(quayMan));
-    const donApp = await dungMan('pages/DonApp.jsx');
-    if (donApp) {
-      soLanTai = 0;
-      const man = await donApp({}, traCachPha);
-      const nut = man.nut();
-      man.nut(); man.nut();   // vẽ lại nhiều lần (như mỗi lượt poll) — không tải lại
-      k('A2o DonApp (thẻ đơn CHỜ PHA): đơn da_tra + dang_lam: mỗi dòng món một nút, đúng 2 nút có món (id 7); đơn đã XONG / đã HUỶ và món không có cách pha → mon rỗng', nut.length === 5 && nut.filter((p) => p.mon?.id === 7).length === 2 && nut.filter((p) => p.mon).length === 2, js(nut.map((p) => p.mon?.id)));
-      k('A2s danh sách cách pha tải ĐÚNG 1 lần dù vẽ lại nhiều lần', soLanTai === 1, String(soLanTai));
+    // DON-GOP-1: màn Đơn App gộp vào mục Đơn — nút Cách pha nằm ở chi tiết đơn (Orders/NutCachPhaDon.jsx), màn cha Orders.jsx tải MỘT lần rồi đưa vào
+    const nutDon = await dungMan('pages/Orders/NutCachPhaDon.jsx');
+    const ordersMan = doc(path.join(CLIENT, 'pages', 'Orders.jsx')), nutDonSrc = doc(path.join(CLIENT, 'pages', 'Orders', 'NutCachPhaDon.jsx'));
+    if (nutDon) {
+      const cachPha = { theoTen: (t) => (t === 'Trà đào HDP1' ? MON : null) };   // giả của useCachPha() — màn cha đưa vào
+      const ve = async (don, ten) => (await nutDon({ don, ten, cachPha }, traCachPha)).nut()[0];
+      const dsCa = [   // 6 ca: App chờ (''), App đang làm, App chờ + món không có cách pha, App xong, App huỷ, đơn quầy
+        [{ nguon: 'app', status: 'completed', tien_trinh_quay: '' }, 'Trà đào HDP1'], [{ nguon: 'app', status: 'completed', tien_trinh_quay: 'dang_lam' }, 'Trà đào HDP1'],
+        [{ nguon: 'app', status: 'completed', tien_trinh_quay: '' }, 'Món không có cách pha'], [{ nguon: 'app', status: 'completed', tien_trinh_quay: 'xong' }, 'Trà đào HDP1'],
+        [{ nguon: 'app', status: 'cancelled', tien_trinh_quay: '' }, 'Trà đào HDP1'], [{ nguon: 'quay', status: 'completed', payment_status: 'pending' }, 'Trà đào HDP1']];
+      const nut = [];
+      for (const [d, t] of dsCa) nut.push(await ve(d, t));
+      k('A2o Orders/NutCachPhaDon (đơn App CHỜ PHA: chưa nhận / đang làm): mỗi dòng món một nút, đúng 2 nút có món (id 7); đơn đã XONG / đã HUỶ / đơn quầy / món không có cách pha → mon rỗng', nut.length === 6 && nut.filter((p) => p?.mon?.id === 7).length === 2 && nut.filter((p) => p?.mon).length === 2, js(nut.map((p) => p?.mon?.id)));
+      const giaoApp = await ve({ nguon: 'app', status: 'completed', tien_trinh_quay: 'dang_lam', giao: { buoc: 'da_giao' } }, 'Trà đào HDP1');
+      k('A2o2 đơn App GIAO đã "Đã giao" (tien_trinh_quay kẹt ở dang_lam) → KHÔNG còn nút (bước lấy từ thẻ giao, không từ tien_trinh_quay)', !giaoApp?.mon, js(giaoApp?.mon?.id));
+    }
+    k('A2s Orders.jsx tải cách pha ĐÚNG MỘT lần ở cấp màn và đưa vào nút; nút KHÔNG tự tải (không nhập useCachPha / utils/api)', (ordersMan.match(/useCachPha\(\)/g) || []).length === 1
+      && /const cachPha = useCachPha\(\);/.test(ordersMan) && /<NutCachPhaDon[^>]*cachPha=\{cachPha\}/.test(ordersMan) && !/useCachPha|utils\/api/.test(nutDonSrc));
+    const hookLoi = await dungMan('components/useCachPha.js', 'useCachPha');
+    if (hookLoi) {
       let roi = 0; const batRoi = () => { roi++; }; process.on('unhandledRejection', batRoi);   // lỗi mạng bị bỏ rơi = lời hứa rơi không ai bắt
-      const loi = await donApp({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));
+      const h = await hookLoi({}, (u) => { if (/cach-pha/.test(u)) throw new Error('mạng'); return traCachPha(u); }).catch((e) => ({ loi: e.message }));
       await new Promise((ok) => setTimeout(ok, 30)); process.off('unhandledRejection', batRoi);
-      const nutLoi = loi.nut ? loi.nut() : null;
-      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (đơn vẫn hiện, chỉ không có nút)', Array.isArray(nutLoi) && nutLoi.length === 5 && nutLoi.every((p) => !p.mon) && roi === 0, js(loi.loi || nutLoi) + ' · lời hứa rơi: ' + roi);
+      const v = h.val ? h.val() : null;
+      k('A2n lỗi mạng khi tải cách pha KHÔNG làm sập màn (hook trả danh sách rỗng, theoTen → null = không nút)', !h.loi && v && v.theoTen('Trà đào HDP1') === null && roi === 0, js(h.loi || v?.ds) + ' · lời hứa rơi: ' + roi);
     }
     const pha = await dungMan('pages/Kho/PhaChe.jsx');
     if (pha) {
