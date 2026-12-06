@@ -5,7 +5,7 @@
 // gọi ĐÚNG cửa xác nhận tay của quầy; máy chủ tự tính lại giá, trừ lại ví, đơn nhận lại số hoá đơn đã giữ. Màn này vẫn không sửa số nào.
 import { useState, useEffect } from 'react';
 import { ClipboardList, Gift } from 'lucide-react';
-import { api, thanhToanApi } from '../utils/api';
+import { api, thanhToanApi, viecApi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { baoXong, baoLoi, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
 
@@ -21,8 +21,29 @@ const KET = { chua_dem: ['chưa đếm két', 'var(--vang-dam)'], chua_co_moc: [
 const dong = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const soNguyen = (v) => (/^\s*\d+\s*$/.test(String(v)) ? Number(String(v).trim()) : null);
 
+/** VIEC-DUYET-1 A5: sổ in lại gift card trong kỳ (mọi thẻ — kể cả khách lẻ không có hồ sơ) — chỉ ••••4 cuối, không đụng tiền. Tải khi mở. */
+function SoInKy({ tu, den }) {
+  const [ds, setDs] = useState(null);
+  const tai = async (ev) => {
+    if (!ev.currentTarget.open || ds) return;
+    try { setDs((await viecApi.soIn({ tu, den })).data || []); } catch (e) { baoLoiTu('tải sổ in gift card', e); }
+  };
+  return (
+    <details className="card mb-1" onToggle={tai}>
+      <summary><Gift className="ic" size="1em" /> Sổ in lại gift card trong kỳ{ds ? ` (${ds.length})` : ''}</summary>
+      <div style={{ fontSize: '0.85rem' }}>
+        {ds && ds.length === 0 && <div>Không có lượt xin in / in lại nào.</div>}
+        {(ds || []).map((y) => (
+          <div key={y.id}>{y.xin_luc.slice(0, 16).replace('T', ' ')} · ••••{y.ma_cuoi}{y.lan_in ? ` · lần ${y.lan_in}` : ''} · {y.ly_do} · {y.khach_sdt || 'khách lẻ'}
+            {y.ly_do_ma !== 'chu_in_thang' && ` · ${y.nguoi_xin} xin`} · {y.trang_thai === 'cho' ? 'đang chờ' : y.trang_thai === 'het_han' ? 'hết hạn' : `${y.nguoi_xu_ly} ${y.trang_thai === 'duyet' ? 'duyệt' : 'từ chối'}`}</div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 export default function DoiSoat() {
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   const duocGhi = hasPermission('view_reports');   // máy chủ kiểm quyền thật; đây chỉ ẩn nút
   const [kieu, setKieu] = useState('ngay');
   const [ngay, setNgay] = useState('');
@@ -257,6 +278,8 @@ export default function DoiSoat() {
               })()}
             </div>
           )}
+
+          {(user?.role === 'owner' || user?.role === 'manager') && kq.tu && kq.den && <SoInKy key={`${kq.tu}|${kq.den}`} tu={kq.tu} den={kq.den} />}
 
           <details className="card mb-1">
             <summary>Các phép đã chạy ({kq.bat_bien.length})</summary>
