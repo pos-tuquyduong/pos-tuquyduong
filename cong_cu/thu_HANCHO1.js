@@ -3,7 +3,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HAN-CHO-1 — không lời gọi nào chờ mãi: máy chủ → kho (database.js) và quầy → máy chủ (utils/api.js), màn không quay mãi.
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S3r, S8b, S9, S9b, S9c, R1, R2, Q1–Q4, QG0–QG2, KQ7, T1, M1–M5, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S3r, S8b, S9, S9b, S9c, R1, R2, Q1–Q4, QG0–QG4, KQ7, T1, M1–M5, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
  *
  *  Khuôn thu_DOISOATNHANH.js + thu_GIAO3.js: database.js + libsql THẬT trên kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc để mỗi
  *  client (cả client thay mới) đi qua luật thử: 'treo' = không bao giờ trả lời. "Đồng hồ giả" = rút hạn: HAN_KHO ÷20 (database.js xuất ra),
