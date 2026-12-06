@@ -2,7 +2,7 @@
  * KHO-MON-1 C7 · B5 — khối topping của màn sửa món (chỉ vẽ; dữ liệu đi theo nút Lưu chung của SanPham.jsx — máy chủ kiểm ở kho/mon.js).
  *  - Món thường: công tắc "Cho thêm topping" (tắt = chip mờ, lưu danh sách rỗng) → tick topping; "Ghi chú nhanh" ở cuối; nút chép cho cả nhóm (hỏi trước,
  *    chép dữ liệu ĐÃ LƯU — đang có thay đổi thì lưu trước).
- *  - Món ở nhóm Topping: giá thêm vào ly (ô giá ở Thông tin bán), công tắc "Bán riêng như một món", "Món được thêm topping này" (tick = topping_cho_mon của
+ *  - Món ở nhóm Topping: giá thêm vào ly (ô giá ở Thông tin bán), công tắc "Bán riêng trong nhóm Topping", "Món được thêm topping này" (tick = topping_cho_mon của
  *    từng món đó — cùng dữ liệu với công tắc ở từng món). Topping không có ghi chú nhanh.
  */
 import { useState } from 'react';
@@ -32,11 +32,12 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         <div className="kho-nho">Thêm vào ly: khách chọn trong khung chọn món, cộng {f.price === '' ? '(chưa có giá)' : vnd(f.price)} mỗi phần. Kho trừ theo công thức.</div>
         <label className="kho-cong-tac">
           <input type="checkbox" checked={f.ban_rieng} onChange={(e) => doi({ ban_rieng: e.target.checked })} />
-          <span><b>Bán riêng như một món</b><small>Hiện ở tab Topping của màn Bán hàng và App, giá riêng</small></span>
+          <span><b>Bán riêng trong nhóm Topping</b><small>Khách mua lẻ món này ở tab Topping (quầy và App), không cần kèm ly</small></span>
         </label>
         {f.ban_rieng && (
           <div className="kho-form"><label>Giá bán riêng (đồng / phần)
-            <input className="input" type="number" min="1000" step="1000" inputMode="numeric" value={f.gia_ban_rieng} onChange={(e) => doi({ gia_ban_rieng: e.target.value })} /></label></div>
+            <input className="input" type="number" min="1000" step="1000" inputMode="numeric" value={f.gia_ban_rieng} onChange={(e) => doi({ gia_ban_rieng: e.target.value })} /></label>
+            {!(Number(f.gia_ban_rieng) > 0) && <div className="kho-nho" style={{ color: 'var(--do-dam)' }}>Nhập giá thì món mới hiện ở tab Topping quầy và App</div>}</div>
         )}
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Món được thêm topping này (tick ở đây hay ở từng món đều như nhau)</div>
         <div className="kho-chip-hang">
@@ -54,14 +55,14 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
   };
   return (
     <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
-      <h3 className="card-title">Topping</h3>
+      <h3 className="card-title">Topping của món này</h3>
       <label className="kho-cong-tac">
         <input type="checkbox" checked={f.co_tp} onChange={(e) => doi({ co_tp: e.target.checked })} />
         <span><b>Cho thêm topping</b><small>{f.co_tp ? 'Tick những topping khách được chọn cho món này' : 'Bật để chọn topping cho món này'}</small></span>
       </label>
       <div className="kho-chip-hang">
         {dsTopping.map((p) => chip('topping', p, !f.co_tp))}
-        {!dsTopping.length && <span className="kho-nho">Chưa có topping — tạo món ở nhóm Topping.</span>}
+        {!dsTopping.length && <span className="kho-nho">Chưa có topping — thêm món vào nhóm Topping ở đây</span>}
       </div>
       {f.co_tp && !f.topping.length && <div className="kho-nho kho-thieu" style={{ marginTop: '0.5rem' }}>Chưa tick topping nào — khách sẽ chưa thấy topping.</div>}
       <h3 className="card-title" style={{ marginTop: '1rem' }}>Ghi chú nhanh</h3>
