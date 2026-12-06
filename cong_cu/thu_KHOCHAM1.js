@@ -79,7 +79,8 @@ async function main() {
       const than = JSON.parse(Buffer.concat(b).toString() || '{}');
       const ex = (than.requests || []).find((r) => r.type === 'execute');
       const sql = ex ? ex.stmt.sql : '';
-      const ghi = { sql, luc: Date.now(), dong: null };
+      const coDong = (than.requests || []).some((r) => r.type === 'close');
+      const ghi = { sql, luc: Date.now(), dong: null, chiDong: coDong && !ex };
       S.gui.push(ghi);
       res.on('close', () => { if (!res.writableEnded) ghi.dong = Date.now(); });
       const l = S.luat(sql, S.gui.filter((x) => x.sql === sql).length);
@@ -96,7 +97,8 @@ async function main() {
             last_insert_rowid: kq.lastInsertRowid == null ? null : String(kq.lastInsertRowid) } } });
         } catch (e) { results.push({ type: 'error', error: { message: e.message, code: e.code } }); }
       }
-      const out = Buffer.from(JSON.stringify({ baton: null, base_url: null, results }));
+      // luồng còn mở (chưa có lệnh đóng) → trả baton như Turso: hrana giữ luồng, gửi lệnh đóng khi luồng hỏng
+      const out = Buffer.from(JSON.stringify({ baton: coDong ? null : 'baton_' + S.gui.length, base_url: null, results }));
       if (l === 'dut') {   // đứt giữa thân: gửi nửa rồi cắt kết nối
         res.writeHead(200, { 'content-type': 'application/json', 'content-length': out.length });
         res.write(out.subarray(0, out.length >> 1));
@@ -115,8 +117,8 @@ async function main() {
   // ── Client kho của database.js: execute → qua HTTP (M.http); giao dịch ở kho file, câu / commit treo theo cờ ──
   const c = D.getDb();
   const exeFile = c.execute.bind(c), txGoc = c.transaction.bind(c);
-  const M = { http: false, treoTx: null, treoCommit: false };
-  c.execute = (st) => (M.http ? httpKho.execute(st) : exeFile(st));
+  const M = { http: false, treoTx: null, treoCommit: false, ham: null };
+  c.execute = (st) => (M.ham ? M.ham(st) : M.http ? httpKho.execute(st) : exeFile(st));
   c.transaction = async (...a) => {
     const t = await txGoc(...a);
     const te = t.execute.bind(t), tc = t.commit.bind(t);
@@ -276,6 +278,20 @@ async function main() {
   ms = Date.now() - t0;
   k('T9 lời gọi kho NGOÀI query/run (client.execute trần — như tạo bảng / rollback) treo → vẫn kết thúc ≤ hạn ghi + 300 ms', !!q.loi && ms <= GHI + 300,
     q.treo ? 'TREO' : `${q.loi ? q.loi.name : 'ra kết quả'} · ${ms} ms`);
+  // T12: luồng hrana có baton (như giao dịch Turso), câu thứ hai treo → huỷ → hrana gửi lệnh ĐÓNG luồng từ ngữ cảnh yêu cầu vừa huỷ;
+  // lệnh đóng phải TỚI máy (Turso trả khoá ghi), không được mang lại tín hiệu đã huỷ.
+  const hrana = require(require.resolve('@libsql/hrana-client', { paths: [MAY_CHU] }));
+  const hc = hrana.openHttp(URL_GIA, undefined, cfgDb.fetch);
+  M.ham = async () => { const st = hc.openStream(); await st.query("SELECT 'thu_kc1_mo' AS x"); return st.query("SELECT 'thu_kc1_baton' AS x"); };
+  imLang(); datLai((sql) => (/thu_kc1_baton/.test(sql) ? 'treo' : undefined));
+  q = await coHanNgoai(D.query("SELECT 'thu_kc1_baton_ngoai' AS x"));
+  await ngu(200);
+  noiLai();
+  M.ham = null;
+  const dongLuong = S.gui.filter((x) => x.chiDong).length;
+  k('T12 luồng có baton, câu treo bị huỷ → 503 lời ĐỌC và lệnh ĐÓNG luồng tới được máy (mỗi lần gửi một lệnh đóng: 2)', q.loi?.code === 'KHO_MAT_KET_NOI'
+    && soGui(/thu_kc1_baton/) === 2 && dongLuong === 2, q.treo ? 'TREO' : `${q.loi?.code} · gửi ${soGui(/thu_kc1_baton/)} · lệnh đóng tới máy ${dongLuong}`);
+
   datLai();
   if (D.HAN_KHO) D.HAN_KHO.doc = 0;
   imLang();
