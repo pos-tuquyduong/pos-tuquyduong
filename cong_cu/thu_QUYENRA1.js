@@ -45,6 +45,7 @@ const NHOM_CHOT = ['Bán hàng & đơn', 'Khách & thẻ', 'Tiền & ví', 'Khuy
 const KHOA_CHOT = ['cancel_order', 'approve_refund', 'manage_orders', 'sua_khach', 'sua_ngay_sinh', 'cap_hang', 'xoa_pin_khach', 'topup_balance', 'adjust_balance',
   'xac_nhan_ck_tay', 'refund_package', 'manage_products', 'manage_promotions', 'sua_mon_gia', 'kho_sua_nguyen_lieu', 'kho_chinh_tay', 'kho_xuat_khong_duyet',
   'nd_xem', 'nd_sua', 'nd_cap_nhat', 'nd_xuat_nhap', 'view_reports', 'export_data', 'manage_users', 'manage_permissions', 'manage_settings'];
+const CHI_CHU_SO = 6;   // dòng chữ "chỉ chủ quán": đơn · tiền · kho · app · sao lưu · cài đặt
 const NAM_MOI = ['refund_package', 'xac_nhan_ck_tay', 'xoa_pin_khach', 'cap_hang', 'sua_ngay_sinh'];   // A3
 const O_CHET = ['view_all_orders', 'import_data', 'view_customer_balance'];   // A4 (+ Q2 b)
 const NGOAI_LE_CLIENT = { view_customer_balance: ['components/ViKhach.jsx'] };   // màn ngoài Phạm vi còn đọc — Phát hiện; luôn đúng vì dòng CSDL giữ (Q2 b)
@@ -90,7 +91,7 @@ async function main() {
   const loiDong = Q.filter((x) => !N.includes(x.nhom) || !String(x.ten || '').trim() || !String(x.mo_ta || '').trim()
     || ![0, 1].includes(x.mac_dinh?.manager) || ![0, 1].includes(x.mac_dinh?.staff) || /\b(Owner|Manager|Staff|Export|Import|admin)\b/i.test(x.ten + ' ' + x.mo_ta)).map((x) => x.key);
   k('T1f mỗi ô: nhóm ∈ 9 nhóm, có tên + mô tả (tiếng Việt, không Owner / Manager / Staff / Export / Import / admin), mac_dinh 0 | 1 cho 2 vai', Q.length > 0 && !loiDong.length, js(loiDong));
-  k('T1g dòng chỉ-chủ-quán: có key, nhóm ∈ 9 nhóm, chữ có "chỉ chủ quán"; dòng Kho giữ NGUYÊN chữ (bài S21c)', CC.length > 0 && CC.every((x) => x.key && N.includes(x.nhom) && /chỉ chủ quán/.test(x.ten))
+  k('T1g dòng chỉ-chủ-quán: có key, nhóm ∈ 9 nhóm, chữ có "chỉ chủ quán"; dòng Kho giữ NGUYÊN chữ (bài S21c)', CC.length === CHI_CHU_SO && CC.every((x) => x.key && N.includes(x.nhom) && /chỉ chủ quán/.test(x.ten))
     && CC.some((x) => x.key === 'kho_chi_chu_quan' && x.nhom === 'Kho' && x.ten === 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán'), js(CC.map((x) => x.key)));
   k('T1h NGOAI_LE = [chi_chu_quan] (so BẰNG)', bang(NL, ['chi_chu_quan']), js(NL));
   k('T1i khoá không trùng (ô + dòng chữ)', new Set([...Q, ...CC].map((x) => x.key)).size === Q.length + CC.length);
@@ -411,7 +412,7 @@ async function thuMan(ap) {
     k('V1b có đủ 9 tiêu đề nhóm, mỗi ô có tên + mô tả trên màn', ap.length > 0 && NHOM_CHOT.every((n) => chu.includes(n)) && ap.filter((p) => !p.chi_chu).every((p) => chu.includes(p.label) && chu.includes(p.mo_ta)));
     k('V1c chữ tiếng Việt: "Chủ quán luôn làm được mọi việc", nhãn vai Quản lý / Nhân viên; KHÔNG Owner / Manager / Staff', /Chủ quán luôn làm được mọi việc/.test(chu) && /Quản lý/.test(chu) && /Nhân viên/.test(chu)
       && !/\b(Owner|Manager|Staff)\b/.test(chu), chu.slice(0, 160));
-    k('V1d dòng chỉ-chủ-quán vẽ thành chữ (không ô)', ap.filter((p) => p.chi_chu).every((p) => chu.includes(p.label)));
+    k('V1d dòng chỉ-chủ-quán vẽ thành chữ (không ô)', ap.filter((p) => p.chi_chu).length === CHI_CHU_SO && ap.filter((p) => p.chi_chu).every((p) => chu.includes(p.label)));
 
     // Sao lưu (L3)
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ tables: [{ name: 'pos_users', label: 'Nhân viên', count: 2 }], totalRows: 2 }) });
