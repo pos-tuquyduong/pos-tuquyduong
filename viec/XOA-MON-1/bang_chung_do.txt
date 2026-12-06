@@ -21,6 +21,11 @@ Lệnh: python3 viec/XOA-MON-1/dot_bien.py --cay-goc 0e1561a0     (cách cổng 
    ✗ B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)
    TỔNG: 76 đạt · 3 hỏng
 
+== CÂY GỐC 0e1561a0 · cong_cu/thu_KHO1.js: thoát 1   (danh sách trắng cột pos_products — LUAT 6.7: thêm đúng 3 cột bước 066, vẫn so BẰNG)
+   ✗ D1 pos_products KHÔNG thêm cột
+   TỔNG: 80 đạt · 1 hỏng
+
 == SỐ CA trên code ĐÃ VÁ (lệnh: python3 viec/XOA-MON-1/dot_bien.py --so-ca 0e1561a0) ==
 SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_KHO1.js: 81
 SỐ CA cong_cu/thu_XOAMON1.js: 70
