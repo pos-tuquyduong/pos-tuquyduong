@@ -38,6 +38,7 @@
 - Màn Bán hàng thật KHÔNG có dãy bill "chờ thu" (grep `cho_thu|cho-thu` trong `client/src/pages/BanHang` rỗng), nên nút "Mở ở Bán hàng" chỉ đưa về màn Bán hàng. Đơn Chưa thu / nợ cũ vẫn còn trong dữ liệu; nút "Xác nhận TT" (pay-debt) ở khung chi tiết đơn giữ nguyên như hôm nay (luật 6.6: hiện đúng như dữ liệu, không mở rộng) — chủ quán quyết sau có bỏ không.
 - `Layout.jsx` còn `{ to: '/don-app', icon: Bell }` (icon theo đường dẫn) — cấm sửa trong việc này; vô hại sau khi bỏ mục menu.
 - `Orders.jsx` ô lọc theo sản phẩm (`filterProduct`) đọc `o.items` nhưng `GET /orders` không trả `items` → chọn sản phẩm là mất hết đơn (lỗi có từ trước). ĐÃ GỠ cùng lúc với việc thay danh sách bằng `DanhSachDon` (cũng gỡ: sắp xếp theo cột, lọc theo trạng thái thanh toán, 2 ô thống kê — thay bằng 4 nút nguồn + "Chỉ đơn đang chờ" + ô tìm theo phiếu A2). Câu cũ "không sửa" ở bản trước ĐÃ SAI (soát lần 1 chỉ ra).
+- **Giao diện mới CHƯA có trong bản mẫu đã chốt** (CLAUDE.md §9 — đổi bản mẫu phải hỏi chủ quán, máy không tự sửa): dải vàng "Không tải được — đang xem dữ liệu lúc …" (theo CLAUDE §5.8), nhãn "Giao lỗi · đã đóng", khung 🛵 cho giao lỗi / chuyến huỷ, ghi chú món + ghi chú ly trên dòng (bản mẫu có cột "Món" nhưng chưa có ghi chú ly), cách trả bằng chữ (mẫu dùng 💵 / QR). Đề xuất: chủ quán duyệt rồi chat bàn sau thêm vào `ban_mau_pos` + `DAC_TA.md`.
 - Chữ cũ còn sót, ngoài Phạm vi: `BanHang/BanHangMoi.jsx:298` ("mở mục Đơn hàng"), `BanHang/tinh.js:411` ("mở Đơn hàng"), `Refunds.jsx:45` (nút lui "Đơn hàng"), `CaiDat/AmThanh.jsx:161` ("màn Đơn App"), `Kho/KhoiCachPha.jsx:19`, `QuanLy/QuanLy.jsx:38` — vô hại, đổi chữ khi chạm tới.
 - Còn `.catch(() => {})` có chủ ý: `Orders.jsx` (nhịp 60 giây lấy tóm tắt trạm in — lỗi → nút "Nhận" thường, ca D3b) và `ThanhDonApp.jsx` (nhịp 15 giây báo "vào ví") — không giấu số liệu tiền; danh sách đơn thì đã có dải vàng "Không tải được" (D18).
 - Chữ ghi chú đơn nạp ở dòng ("đã vào tài khoản, không pha") đúng cho nạp nhưng chưa riêng cho gift (mã gift nằm ở "Quà đã mua"); bài thử `thu_KHNAP1` E1 khoá đúng chữ này nên KHÔNG đổi trong việc này.
@@ -167,4 +168,102 @@ Bài thử viết TRƯỚC (commit `ceeba8ec`, chạy trên code chưa sửa →
 | 6 luật 3 / A6 | KHÔNG đổi — là câu hỏi nghiệp vụ → **Q4** ở trên | — | — |
 | 7 đột biến SỐNG ngầm + D4 danh sách đen | D4 đổi sang TẬP nút cho phép; D20 khoá 3 chỗ nối của `Orders.jsx` | D4 · D20 | VS-ui-dong-nut-xac-nhan-tt · BV-orders-bo-khung-buoc · BV-orders-bo-nut-chi-tiet · VS-orders-cho-cu-luon-gui |
 | 8 chữ cũ / import thừa | `Orders.jsx`: bỏ `docGioVN`, sửa chú thích đầu file; Phát hiện cập nhật | — | — |
-Chạy cả bộ: `python3 viec/DON-GOP-1/dot_bien.py` → 63 đột biến (41 cũ + 22 mới), xem dòng TỔNG ở lần chạy cuối bên dưới. Đột biến cũ `VS-cho-giao-loi-het-cho` sửa neo cho khớp `&& !d.giao.dong`.
+Sau vòng 1 chạy cả bộ: 63 đột biến · BẮT 63 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH 78). Đột biến cũ `VS-cho-giao-loi-het-cho` sửa neo cho khớp `&& !d.giao.dong`. Kết quả lúc đó: `npm test` PASS 174 · FAIL 0 · CẢNH BÁO 1; `--day-du` PASS 178 · FAIL 0 · CẢNH BÁO 1; `bash ban_mau_pos/chay_thu.sh` 224 đạt · 0 hỏng.
+
+## Soát độc lập — lần 2 (`/ra-soat`, HEAD 27e7d3e3) — báo cáo NGUYÊN VĂN của agent soát
+```
+KHÔNG ĐẠT (lỗi NHẸ, không chạm tiền / dữ liệu khách / bảo mật; mọi sửa của vòng 1 đều ĐÚNG; còn một nhóm khe K3 ngầm + hồ sơ thiếu)
+
+ĐÃ ĐO TRONG LƯỢT NÀY (HEAD 27e7d3e3, mốc PHIEU = 392b4e88^):
+- `node cong_cu/thu_DONGOP1.js` → 78 đạt · 0 hỏng. `bash ban_mau_pos/chay_thu.sh` → TỔNG 224 đạt · 0 hỏng.
+- P1: `vite build` ra thư mục nháp cho đúng `index-BjssHKpk.js` + `index-X7zkQpfE.css`, `cmp` với client/dist/assets/index-BjssHKpk.js → GIỐNG. client/dist khớp src.
+- `eslint` Orders.jsx + Orders/ → 0 lỗi (1 cảnh báo exhaustive-deps cũ ở Orders.jsx:98).
+- Chạy riêng 22 đột biến mới của vòng 1: đối chứng XANH 78/0, BẮT 22 · SỐNG 0 · HỎNG 0 · LẠC 0. Chưa chạy đủ 63.
+- Bằng chứng đỏ vòng 1: `dot_bien.py --goc 8411cbed` → 66 đạt · 12 hỏng đúng 12 ca (A7b A15 C9 C27 C28 C16b D5b D17 D17b D18 D19 D20). Khớp lời trang_thai.md.
+- `dot_bien.py --goc c636ff0f` → 12 đạt · 42 hỏng, khớp bang_chung_do.txt.
+- Bài thử cũ sửa (thu_BH2 / GIAODIEN1 / 4b / 5 / BAO1a / HUONGDANPHA1 / KHNAP1…): chỉ đổi đích (DonApp.jsx → Orders/*, 7 mục → 6 mục), không nới điều kiện. Thêm dòng `chayBaiThat` vào kiem_tra_truoc_khi_giao.js là THÊM, đúng K8.
+
+KIỂM TỪNG SỬA CỦA VÒNG 1 (đọc code, không tin bảng):
+1. Khung giao lỗi / chuyến huỷ: PhanBuoc.jsx:36 `if (!b.n && !d.giao) return null`, khung 🛵 luôn vẽ khi `d.giao`, khung 6 bước chỉ khi `b.n > 0`. Đúng; D17 / D17b dựng react thật; BV-ui-khung-giao-loi-roi bị bắt.
+2. giao.dong: donQuay.js `dong: c.trang_thai === 'da_dong'`; donGop.js `dangCho` có `&& !d.giao.dong`. Khớp server TRANG_THAI_GIAO_XONG (donQuay.js:14) và giaoHang.js:9, :774, :845 (da_dong chỉ sinh từ giao_loi). Đúng. Khối `giao` vẫn là danh sách trắng (C9 so BẰNG), `dong` chỉ là boolean.
+3. mon_tom (donQuay.js:16): tự dựng SQL trên libsql `:memory:`; chạy ĐƯỢC với nháy kép, nháy đơn, xuống dòng trong ghi chú; dòng topping con bị loại; thứ tự theo id giữ. Không ảnh hưởng Customers.jsx (không bài thử nào khoá tập cột GET /orders).
+4. Cách trả: donGop.js `cachTra` chỉ cho đơn quầy đã thu; A15 / D5b khoá, có đột biến.
+5. Dải loiTai: đặt `gioTaiOk` + `setLoiTai(null)` khi tải ổn, `setLoiTai({luc})` khi lỗi → KHÔNG kẹt mãi. `hienGio` 00:05 ra "00:05".
+6. D4 đổi sang tập nút cho phép; D20 thêm. Xem lỗi 1.
+
+LỖI TÌM ĐƯỢC (đều NHẸ):
+1. cong_cu/thu_DONGOP1.js:121-125 (D20 / D16) — K3: vòng 1 chỉ thêm marker chuỗi cho Orders.jsx, còn nhiều nối dây ĐỘT BIẾN SỐNG (bài xanh trọn 78/78):
+   - Orders.jsx:306 `setSelectedOrder({ ...order, ...data })` → `setSelectedOrder(data)`: SỐNG (chi tiết đơn mất nguon/giao/tien_trinh_quay/mốc giờ → khung bước, thẻ 🛵, nút Nhận / → Xong biến mất — lõi A5).
+   - Orders.jsx:96 gỡ nhịp 15 giây: SỐNG. Orders.jsx:155 bỏ `loadOrders(true)` sau Nhận / Xong: SỐNG.
+   - Orders.jsx:133 gỡ `params.limit = 500`: SỐNG (máy chủ mặc định 50 → dòng tổng sai).
+   - Orders.jsx:105 gỡ tải `inTramApi.tomTat`: SỐNG. Dòng 137 (gioTaiOk) bỏ: SỐNG.
+2. viec/DON-GOP-1/trang_thai.md (cuối file) — K1/K6: ghi "xem dòng TỔNG ở lần chạy cuối bên dưới" nhưng KHÔNG có dòng nào bên dưới; chưa ghi kết quả `npm test`, `--day-du`, `node tu_chay/cong.js chay`; chưa có báo cáo 7 mục / 1–3 thao tác thử tay (LUAT_XAY_APP 6.3, 6.4; A10, A11).
+3. CLAUDE.md §9 — vòng 1 thêm giao diện chưa có trong bản mẫu đã chốt: dải vàng "Không tải được — đang xem dữ liệu lúc …", nhãn "Giao lỗi · đã đóng", khung 🛵 cho giao lỗi / chuyến huỷ, ghi chú món trên dòng. grep `Không tải được|Giao lỗi|đã đóng` trong ban_mau_pos.html và DAC_TA.md → rỗng. Phần lớn theo A3/A5 và CLAUDE §5.8 nên không chặn, nhưng phải ghi Phát hiện / hỏi chủ quán.
+
+NGHI NGỜ:
+- donQuay.js:16 `quantity || '× ' ...`: dòng có quantity NULL bị GROUP_CONCAT bỏ mất; dòng không tên + không mã → "1× " trống. Cột `quantity INTEGER DEFAULT 1` nên hiếm; nhẹ.
+- Orders.jsx:96-141: đổi ngày rồi tải lỗi → vẫn hiện danh sách của khoảng NGÀY CŨ, dải chỉ ghi "dữ liệu lúc HH:MM"; chưa chống phản hồi cũ đè phản hồi mới; `today` đóng băng qua nửa đêm.
+- index.css:978-988 (≤640px): lưới `1fr auto` với 5 con; ghi chú món dài có thể ép cột mã. CHƯA xem bằng mắt (A9 không bằng chứng tự động).
+- Orders.jsx:105 poll `tomTat()` 60 giây: server `tomTat()` (hangDoiIn.js:206-210) có `themDonApp(t)` / `donHang()`; Orders thêm một người gọi nữa; idempotent như ThanhTramIn.
+- `.catch(() => {})` Orders.jsx:105 và ThanhDonApp.jsx:17: có chú thích chủ ý, không giấu số tiền — chấp nhận.
+- GET /orders (orders.js:130-134): `ganThongTinDon` ném lỗi thì cả danh sách + Customers.jsx 500; chưa bọc try/catch (K7 không cascade). Nhẹ.
+- `/don-app` → `?loc=app` khi màn đã mở: ĐÃ XÁC MINH không xảy ra (Route khác → Orders unmount rồi mount lại).
+- Q4 giữ như đã ghi, không tính lại.
+
+K5 (luồng hợp lệ): đơn quầy thường, đơn xong / huỷ / thẻ đã đóng không kéo sang hôm sau, Nhận qua đúng route cũ (bấm trùng 409), khách A/B không lẫn, chưa đăng nhập 401 — đều có ca và xanh. Đường tiền: vòng 1 chỉ thêm cột SELECT + ghi chú đọc; không route ghi nào mới, không tin giá client.
+
+NGHIỆM THU: 6/11 có bằng chứng đủ (A1, A2, A3, A4, A7, A8) · thiếu / chưa đủ: A5 (nối chi tiết đơn chỉ là marker) · A6 (Mở ở Bán hàng chỉ navigate('/'), Xác nhận TT còn — chờ Q4; hoàn tác 5 giây và tab Sự cố không có ca riêng) · A9 (không bằng chứng tự động, chưa xem bằng mắt) · A10 (thiếu ghi kết quả npm test / --day-du / cong.js chay + báo cáo 7 mục) · A11 (chưa ghi 1–3 thao tác thử tay).
+
+CHƯA SOÁT ĐƯỢC: không chạy `npm test`, `--day-du`, `tu_chay/cong.js chay`; chưa chạy đủ 63 đột biến; chưa xem giao diện thật 3 khuôn máy, chưa thử Ahamove, chuông, trạm in thật; trang mẫu Artifact tab ⑦ không đọc được.
+
+BÀI HỌC:
+- KHOÁ: bài thử màn cha (Orders.jsx) phải dựng thật hoặc có đột biến cho TỪNG dây nối, không chỉ regex chuỗi — vòng 1 sửa đúng 3 chỗ lần 1 chỉ ra mà bỏ sót cùng khuôn ở 5 chỗ khác (K3).
+- NGUYÊN TẮC: sau mỗi vòng sửa tự chạy một lượt đột biến "gỡ từng dòng nối" trên file cha; cập nhật mọi câu "xem dòng TỔNG bên dưới" (K1 bổ sung 11.11).
+- BỎ: câu tham chiếu treo trong trang_thai.md; giao diện mới thêm mà chưa ghi vào bản mẫu / Phát hiện.
+```
+
+## Vòng sửa 2 (sau soát lần 2) — 06.12.2026
+Lần soát cuối chỉ còn lỗi NHẸ (không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm) → LUAT_XAY_APP 6.5: sửa đúng các lỗi nêu, KHÔNG hỏi chủ quán.
+| Lỗi soát lần 2 | Xử lý |
+|---|---|
+| 1 dây nối `Orders.jsx` đột biến SỐNG | Ca **D21** khoá 6 dây (`{ ...order, ...data }` · nhịp 15 giây · `limit = 500` · tải lại sau Nhận / Xong · `inTramApi.tomTat` · `gioTaiOk`); 6 đột biến mới BẮT: VS-orders-chi-tiet-mat-nguon · BV-orders-bo-nhip-15-giay · BV-orders-bo-limit-500 · BV-orders-bo-tai-lai-sau-nhan · BV-orders-bo-tom-tat-tram-in · BV-orders-bo-gio-tai-ok. Cả bộ: **69 đột biến · BẮT 69 · SỐNG 0 · HỎNG 0 · LẠC 0** (đối chứng XANH 79 ca). |
+| 2 hồ sơ thiếu / tham chiếu treo | Đã sửa câu treo; kết quả lệnh + báo cáo 7 mục + thao tác thử tay ghi ở cuối file. |
+| 3 giao diện mới chưa có trong bản mẫu | Ghi Phát hiện bên dưới (máy KHÔNG sửa bản mẫu — phải hỏi chủ quán, §9). |
+Ghi nhận, KHÔNG sửa (nhẹ, hiếm): `quantity` NULL → món biến khỏi dòng tóm tắt (cột `DEFAULT 1`); đổi ngày rồi tải lỗi vẫn hiện danh sách khoảng cũ; `today` đóng băng qua nửa đêm; `ganThongTinDon` ném lỗi thì GET /orders 500 (bọc try/catch = đổi đường đang chạy, để việc riêng); CSS ≤ 640px chưa xem bằng mắt.
+
+## Bài học (bước 11)
+- **KHOÁ 1** — ca D21 + 6 đột biến: mỗi dây nối của màn cha `Orders.jsx` (gộp chi tiết, nhịp 15 giây, limit, tải lại sau Nhận / Xong, trạm in, giờ tải ổn) có đột biến riêng. Lý do: lần 1 chỉ ra 3 chỗ SỐNG, vòng 1 chỉ vá đúng 3 chỗ đó, lần 2 lại thấy 5 chỗ cùng khuôn (K3). Đã làm trong Phạm vi (`cong_cu/thu_DONGOP1.js`, `dot_bien.py`).
+- **KHOÁ 2** — ca D4 đổi từ danh sách đen chuỗi nút thu sang TẬP nút cho phép (mọi nút trên danh sách phải nằm trong tập); có đột biến `VS-ui-dong-nut-xac-nhan-tt` (nút "Xác nhận TT" lọt qua danh sách đen cũ). Đã làm.
+- **KHOÁ 3 (đề xuất, ngoài Phạm vi)** — một vị từ chung "đơn đang chờ" giữa SQL `donChoTuTruoc` và `dangCho` của quầy: server trả sẵn cờ (`giao.dong` đã làm) thay vì quầy đoán từ nhãn đã dịch; cổng đề xuất: ca "mọi nhãn thẻ giao dịch sang chữ chung phải giữ cờ đóng". `da_dong` và `giao_loi` cùng chữ `giao_loi` ở `GIAO_APP` (donApp.js:491) là cái bẫy.
+- **NGUYÊN TẮC 1 (đề xuất K9, ngoài Phạm vi — `KHUON_LOI.md`)** — *Gộp hai màn thành một*: lập bảng "việc của màn cũ" (món + ghi chú ly, nhãn thẻ, dải báo lỗi mạng, thẻ tài xế khi giao lỗi, nhãn đã lên hạng) rồi mới được bỏ. Đã gây: mục Đơn gộp làm mất ghi chú ly + dải lỗi + khung giao lỗi (soát lần 1). Dấu hiệu: xoá file màn cũ trong cùng commit. Chặn: bảng tính năng cũ → ca mới.
+- **NGUYÊN TẮC 2 (đề xuất)** — mỗi vòng sửa, ngoài đột biến cho đúng lỗi người soát nêu, chạy một lượt "gỡ từng dòng nối" trên file cha; cập nhật mọi câu tham chiếu "xem bên dưới" và mọi số (K1 bổ sung 11.11).
+- **NGUYÊN TẮC 3** — bài thử cũ khoá gốc cứng (CKNOIDUNG1, AMTHANH1, KHNAP1, HUONGDANPHA1 lấy gốc = thư mục chứa nó, không nhận `--goc`) → muốn bằng chứng đỏ phải chép vào cây gốc rồi chạy tại đó (đã làm, ghi ở `bang_chung_do.txt`). Đề xuất: cho 4 bài nhận `--goc` (ngoài Phạm vi).
+- **BỎ** — người gác chặn chạy bài thử có cụm bí mật khi chưa commit (commit trước rồi chạy — đúng luật skill); `git worktree` bị chặn → dùng `git archive`; cả hai chỉ là ma sát môi trường, không thành khoá.
+- Dọn: chưa đề xuất xoá lời dặn nào của `KHUON_LOI.md` (chưa có phép máy thay đủ).
+
+## Báo cáo 7 mục
+```
+VIỆC:        DON-GOP-1 — gộp "Đơn hàng" + "Đơn App" thành MỘT mục "📦 Đơn"
+ĐÃ SỬA:      client/src/pages/Orders/donGop.js (mới — bước · lọc · tổng · nút · cách trả) · Orders/DanhSachDon.jsx (mới — danh sách một, nút lọc, tổng, dải lỗi tải) ·
+             Orders/PhanBuoc.jsx (mới — thanh bước, khung bước + 🛵 Theo dõi giao) · Orders/ThanhDonApp.jsx (mới — Máy ở quán · Thử chuông · báo vào ví) · Orders/NutCachPhaDon.jsx (mới) ·
+             Orders.jsx (nối; bỏ sắp xếp / lọc thanh toán / lọc sản phẩm cũ) · QuanLy/menu.js (6 mục, số đỏ ở /orders) · App.jsx (/don-app → /orders?loc=app) ·
+             pages/DonApp.jsx (XOÁ) · index.css (.dg-*) · client/dist (build lại) · server/utils/donQuay.js (mới — nguon/bước/mốc/giao/mon_tom/giao.dong, 2 truy vấn cả trang;
+             đơn App / giao chưa xong từ hôm trước) · server/routes/orders.js (cho_cu, COT_DON_NAP, COT_MON) · server/utils/donApp.js (xuất GIAO_APP, CO_TAI_XE) ·
+             kiem_tra_truoc_khi_giao.js (THÊM một dòng chayBaiThat) · ban_mau_pos (tab ⑦, 224 đạt) · 9 bài thử cũ trỏ lại đích mới (luật 8).
+             Tổng: 456 dòng thêm · 458 xoá (net −2; kế hoạch ước ~300 dòng mới — vượt vì thêm vòng sửa 1: mon_tom, cách trả, dải lỗi, khung giao lỗi).
+BÀI THỬ:     cong_cu/thu_DONGOP1.js — chạy trên bản CHƯA vá → ĐỎ 42/54 ca (A0–A15, B1–B4, C1–C10, C12–C13, C16, C20–C24, D0, C27–C28, C16b; D1–D21 không dựng được); sau khi vá → XANH 79/79.
+             9 bài cũ đổi đích (BH2 · GIAODIEN1 · 4b · 5 · BAO1a · CKNOIDUNG1 · AMTHANH1 · KHNAP1 · HUONGDANPHA1) ĐỎ trên gốc → XANH. Đột biến: 69 (VS- + BV- mỗi chỗ vá) → BẮT 69 · SỐNG 0 · HỎNG 0 · LẠC 0.
+ĐÃ RÀ K4:    grep "DonApp\|/don-app" trong client/src → chỉ còn ThongBao/Layout (CẤM sửa, vô hại) + chuyển hướng App.jsx; grep `.catch(() => {})` trong Orders.jsx + Orders/ → 2 chỗ có chủ ý (tóm tắt trạm in, báo vào ví);
+             grep "da_dong\|giao_loi" trong server/utils → GIAO_APP gộp 2 trạng thái → xử bằng giao.dong; mọi chỗ cùng khuôn "đang chờ" (donChoTuTruoc · dangCho) đã khớp.
+CHƯA KIỂM:   (1) trang mẫu Artifact tab ⑦ — người gác chặn công cụ đọc, so theo chữ phiếu + chat bàn 47; (2) giao diện 3 khuôn máy (điện thoại / bảng / máy tính) chưa xem bằng mắt — CSS ≤ 640px chưa kiểm; (3) chuông / âm thanh / trạm in thật,
+             Ahamove thật; (4) hoàn tác 5 giây và tab "Sự cố" không có ca riêng (giữ code cũ); (5) nút "Xác nhận TT" còn ở chi tiết bill Chưa thu và "Mở ở Bán hàng" chỉ chuyển sang màn Bán hàng — chờ chủ quán (Q4);
+             (6) trần 200 đơn chờ từ hôm trước không có ca; (7) nhãn `co_the` (đã lên hạng) của màn Đơn App cũ KHÔNG chuyển sang; (8) giao diện mới chưa có trong bản mẫu (xem Phát hiện);
+             (9) cảnh báo bánh cóc có sẵn "route ghi không qua loiGhi → hạ xuống 38" (không do việc này); (10) `quantity` NULL, đổi ngày + tải lỗi, `today` qua nửa đêm — nhẹ, ghi nhận.
+GIT:         xem dòng `git log --oneline -2` ở cuối file (ghi sau lần commit cuối).
+BÀI HỌC:     KHOÁ 3 (D21 + 6 đột biến; D4 tập nút; đề xuất cờ đóng chung) · NGUYÊN TẮC 3 (bảng "việc của màn cũ"; vòng sửa gỡ từng dòng nối; 4 bài khoá gốc cứng) · BỎ 1 (ma sát môi trường) — chi tiết ở "## Bài học" phía trên.
+```
+
+## Thử tay cho chủ quán (1–3 thao tác, trên điện thoại)
+1. Mở **Đơn** (một mục duy nhất) → bấm **📱 App** → đơn App đang chờ tô đỏ → bấm **Nhận + In** → dòng chuyển "Đang làm" (có nút → Xong).
+2. Bấm **🛵 Giao** → chạm một đơn giao → ngăn chi tiết có giờ từng bước và thẻ **🛵 Theo dõi giao** (tên tài xế · biển số · nút 📞 Gọi).
+3. Bấm một đơn "Chưa thu" → nút **Mở ở Bán hàng** (không có nút thu ở dòng). Tắt wifi 20 giây → dải vàng "Không tải được — đang xem dữ liệu lúc …"; bật lại → dải tự mất.

@@ -7,7 +7,7 @@
 # Luật 8 (LUAT_XAY_APP mục 6.8): bài CŨ đổi vì hành vi đã được chủ quán duyệt đổi (gộp Đơn hàng + Đơn App) là bài SỬA thường —
 # bản mới ĐỎ trên code gốc, XANH trên code mới. Không ghi vào "Bài thử cũ sửa".
 
-## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 42 hỏng (54 ca chạy; D0 không dựng được trên gốc nên D1–D20 không chạy, trên bản vá đủ 78 ca) — chạy lại 06.12 sau vòng sửa 1
+## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 42 hỏng (54 ca chạy; D0 không dựng được trên gốc nên D1–D20 không chạy, trên bản vá đủ 79 ca) — chạy lại 06.12 sau vòng sửa 1
   ✗ A0 nạp được pages/Orders/donGop.js  — Cannot find module '…/goc/client/src/pages/Orders/donGop.js'
   ✗ A1 · A2 · A3 · A4 · A5 · A6 (bước App / giao / quầy / huỷ) · A7 · A7b (đang chờ + thẻ đã đóng) · A8 · A9 · A10 (lọc · đếm · tìm) · A11 (nút Nhận) · A12 (chữ nút) · A13 (hành động, không "thu") · A14 (tổng) · A15 (cách trả)  — thiếu hàm (buocCua · dangCho · locDon · demLoc · choNhan · chuNutNhan · hanhDong · tongHien · cachTra)
   ✗ B1 · B2 · B3 · B4 (menu một mục "Đơn", số đỏ ở /orders, /don-app chuyển về /orders?loc=app)  — menu.js / App.jsx của gốc còn "Đơn hàng" + "Đơn App"
@@ -19,7 +19,7 @@
   ✗ C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay 10 đơn (không N+1)  — -1 / -1
   ✗ C21 · C23 (Nhận qua route cũ → đọc ra "dang_lam" / thẻ giao dang_pha) · C24 (lọc theo SĐT khách A không lẫn khách B)
   (còn ✓ trên gốc — luồng hợp lệ K5 giữ nguyên: C11 · C14 · C15 · C17 · C18 · C19 · C22 · C25 · C26 · K5a · K5b)
-SỐ CA cong_cu/thu_DONGOP1.js: 78
+SỐ CA cong_cu/thu_DONGOP1.js: 79
 
 ## node cong_cu/thu_BH2.js --goc <gốc> — thoát 1 — 96 đạt · 3 hỏng
   ✗ F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục)
