@@ -260,3 +260,187 @@ NGÂN SÁCH (phiếu: ~450 code + ~350 thử, vượt 30% nói lý do): code `gi
 bài thử `-- cong_cu kiem_tra_truoc_khi_giao.js` = +638 / −7 (+82% so 350). Lý do: (a) code — 7 cửa riêng (danh sách, bảng tick, xoá, ảnh tải / bỏ / đọc công khai)
 + màn Cài đặt có cả danh sách lẫn bảng tick và bố cục điện thoại; 9 hình SVG vẽ tay (~40 dòng); (b) bài thử — khung dựng màn React thật (`chayMan`) cho 4 màn,
 và hai vòng soát đòi thêm ca nhật ký / nhánh hỏng / giao diện (≈ +170 dòng sau vòng 1–2). Không có phần nào trùng lặp để cắt mà không mất ca nghiệm thu.
+
+
+## Soát độc lập — vòng 3 (`/ra-soat`, agent độc lập, HEAD 6d4f6ddc) — chép nguyên văn
+Mình đã soát vòng 3. Cả 8 lỗi của vòng 2 đã được sửa đúng và đủ. Phía máy chủ, hợp đồng và đường tiền không có lỗi. Bộ kiểm đầy đủ xanh, và 92/92 đột biến đều bị bắt (mình chạy lại toàn bộ). Nhưng mình tìm ra một lỗi hành vi thật ở màn Cài đặt: chủ quán tick thêm ô trong lúc máy đang lưu thì tick đó mất im lặng. Thêm vào đó là 6 lỗ bài thử, mình tự phá thử code ở các chỗ này mà bài vẫn xanh. Mọi lỗi đều NHẸ: không đụng tiền, điểm hay ví, không lộ thông tin, không ra ngoài Phạm vi. Theo LUAT §6.5, phiên chính tự làm luôn vòng sửa 4, không cần hỏi chủ quán.
+
+```
+KHÔNG ĐẠT — mọi lỗi đều NHẸ (không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm) → LUAT §6.5: vòng sửa 4 do máy tự làm.
+```
+
+**(a) Kiểm 8 lỗi vòng 2: cả 8 đã sửa đúng và đủ**
+1. **Nhật ký thêm và ảnh:** đã có ca A7f (thu_NHUCAU1.js:234), A7g (:302), A7h, A7h2 (:316-321). Bốn đột biến BV-NHAT-KY-THEM, BV-NHAT-KY-ANH, BV-NHAT-KY-BO-ANH, VS-NHAT-KY-BO-ANH-LUON đều BẮT.
+2. **Menu không chết khi bảng nhu cầu hỏng:** có ca A6g (:420-424). Ca này đổi tên bảng `pos_nhu_cau`, `/api/kh/menu` vẫn 200. Code ở server/utils/nhuCau.js:169. BV-MENU-SONG BẮT.
+3. **Màn Cài đặt:**
+   - A2j5 khoá việc dọn tick dở và sửa `mon` sau khi xoá (NhuCau.jsx:65-66).
+   - A2h8, A2h9 khoá nút Lưu khi còn dòng chưa có tên (:154).
+   - A3e5 khoá cột của nhu cầu ẩn (:172).
+   - A2h10, A2i4, A2j4 kiểm có gọi `quenNhuCau`.
+   - Bảy đột biến tương ứng đều BẮT.
+4. **Kiểm đầu vào máy chủ:** A2a2 với `hien: 5`, A2a4, A3e3 (topping), A3a4 (món không đổi) đã có. VS-HIEN-BAT-KY, VS-MOI-HIEN-1, BV-LOC-TOPPING, VS-LOC-TOPPING-HET, VS-BANG-GHI-KHONG-DOI đều BẮT.
+5. **L6 → CHƯA KIỂM:** đã ghi (trang_thai.md:255-257). Mình đọc lại server/utils/khoiPhuc.js:48: trang trống thì bỏ qua (`TRANG_TRONG`), không xoá bảng. Đúng như trang_thai.md viết.
+6. **Ngân sách:** đã ghi, có lý do (trang_thai.md:259-262). Mình chạy lại `git diff --shortstat`: code +605/−43, bài thử +638/−7, khớp số đã ghi.
+7. **Câu hợp đồng về cỡ ảnh:** đã sửa thành "cạnh ≤ 320 px, ảnh nhỏ hơn giữ nguyên". Khớp `coDich` ở client/src/pages/Kho/anh.js:27.
+8. **Chú thích `docCaiDat`:** đã sửa (nhuCau.js:48), khớp câu truy vấn ở :52-53.
+
+**Đã chạy lại trong lượt này**
+- `npm test -- --day-du`: PASS 179 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ `packages.js:196`). Dòng "dist đã commit KHỚP với src hiện tại" có ✓.
+- `dot_bien.py` chạy hết: ĐỐI CHỨNG xanh 137 · 0; 92 đột biến, BẮT 92, SỐNG 0, HỎNG 0, LẠC 0.
+- `--cay-goc 84eefd75`:
+
+| Bài | Thoát | Kết quả |
+|---|---|---|
+| thu_NHUCAU1 | 1 | 13 đạt · 88 hỏng |
+| thu_ANHMON1 | 1 | 79 đạt · 1 hỏng |
+| thu_KH1 | 1 | 156 đạt · 1 hỏng |
+| thu_KHAPI2 | 1 | 100 đạt · 1 hỏng |
+| thu_KHSP1 | 1 | 41 đạt · 2 hỏng |
+
+Cả năm bài khớp `bang_chung_do.txt`.
+
+---
+
+**LỖI TÌM ĐƯỢC**
+
+1. **client/src/pages/CaiDat/NhuCau.jsx:88-92 (`luuBang`) + :183-184 (ô tick) — NHẸ — K4 + K7**
+   - **Lỗi:** tick bấm trong lúc "Lưu" đang chờ máy chủ bị mất im lặng. Ô tick không có `disabled={dang}`. Sau khi máy chủ trả lời, `luuBang` gọi `setDoi({})` (:91) và `setMon(mon.map(...doi...))` (:90) bằng `doi` và `mon` của lúc bấm, nên tick mới bị xoá. Tick đó không được gửi, chấm vàng biến mất, mà màn vẫn báo "Đã lưu".
+   - **Đã đo** bằng kịch bản nháp dùng chính khung `chayMan` của bài (/tmp/claude-0/s/830115395395/scratchpad/thu_cu.js). Bấm Lưu, trong lúc chờ tick món 2 / ngu_ngon, rồi cho máy chủ trả lời. Kết quả:
+     - chấm vàng món 2 = 0;
+     - `aria-pressed` = false;
+     - `luuBang` chỉ gửi 1 lần: `[{"id":1,"nhu_cau":["dep_da"]}]`.
+   - **Cùng khuôn (K4):**
+     - `luuDs` :55-58 — ô tên (:109) không khoá. Gõ "Đẹp da mới" trong lúc chờ, sau khi lưu ô quay về "Đẹp da" (đã đo).
+     - `xacNhanXoa` :64 — `setDs(bo(ds))` dùng `ds` cũ.
+     - `doiAnh` :51 — gọi sau `await` ở `taiAnh` và `boAnh`.
+   - **Cách gọn:** khoá ô tick, ô tên, nút Ẩn/Hiện và ↑↓ bằng `disabled={dang}`, hoặc dùng `setX((cu) => …)`. Thêm ca "lưu treo → ô khoá / tick còn" và một đột biến bỏ phần khoá.
+
+2. **client/src/components/ThongTinMon.jsx:22 (`quenNhuCau` thật) + :20 (`hua = null` khi lỗi) — NHẸ — K3**
+   - Khung `chayMan` thay ThongTinMon bằng module giả (thu_NHUCAU1.js:78). A2h10, A2i4, A2j4 chỉ đếm số lần gọi module giả, không kiểm tác dụng thật.
+   - Đột biến tự chế, cả hai SỐNG (bài xanh trọn):
+     - S1: `quenNhuCau = () => {}`.
+     - S5: bỏ `hua = null` trong `.catch`.
+   - trang_thai.md:98 khẳng định "đổi ở Cài đặt cùng trang thì quên ngay (`quenNhuCau`)". Code đúng, nhưng không ca nào khoá hành vi này.
+   - **Ca gọn:** dựng `NutThongTin`, bấm ⓘ (1 lần đọc), gọi `quenNhuCau()`, bấm lại → phải có 2 lần đọc.
+
+3. **NhuCau.jsx:121 — nút "Ẩn thay vì xoá" — NHẸ — K3**
+   - A2j chỉ kiểm nút có mặt.
+   - Đột biến S12 (bấm chỉ đóng hộp hỏi, không ẩn) SỐNG.
+   - Phiếu A2 hứa gợi ý "Ẩn" để giữ tick, nên nút phải thật sự ẩn.
+
+4. **NhuCau.jsx:81, :145 — "Bỏ ảnh riêng" — NHẸ — K3**
+   - Không ca nào bấm nút này.
+   - Đột biến S11 (không gọi `nhuCauApi.xoaAnh`, chỉ đổi trên màn) SỐNG.
+   - Hậu quả nếu hỏng: màn hiện biểu tượng, nhưng App vẫn hiện ảnh cũ.
+
+5. **NhuCau.jsx:114 — Xoá dòng MỚI chưa lưu (chỉ bỏ ở màn) — NHẸ — K3**
+   - Đột biến S13 (mở hộp hỏi rồi gọi DELETE với mã `null`) SỐNG.
+
+6. **server/utils/nhuCau.js:25 (`chuanTen` trả chuỗi đã trim) — NHẸ — K3**
+   - Đột biến S3 (trả chuỗi thô `t`) SỐNG.
+   - Hậu quả: gọi API thẳng thì tên có dấu cách đầu/cuối được lưu. Tên hơn 24 ký tự cũng lọt qua trần nếu phần thừa là dấu cách, rồi ra `/api/kh/menu`.
+   - Màn quầy tự trim nên ít gặp.
+   - **Ca:** gửi `"  Ngủ ngon  "` → CSDL lưu `"Ngủ ngon"`.
+
+7. **cong_cu/thu_NHUCAU1.js:344 và :531 (hai ca cùng mã A3e2), :349 và :536 (hai ca cùng mã A3e3) — NHẸ — K3 (neo đột biến phải ngắn và riêng)**
+   - Mẫu `✗ A3e3 ` của BV-LOC-TOPPING và VS-LOC-TOPPING-HET khớp được cả ca "không có cột thể chất".
+   - Hiện tại đột biến bắt đúng ca (mình đã xem dòng ✗), nhưng neo không riêng.
+   - **Cách sửa:** đổi tên hai ca đứng sau thành A3e6 / A3e7, và đổi mẫu tương ứng.
+
+Đột biến tự chế khác cũng SỐNG, nhưng chỉ là tiện ích giao diện, không đáng thành lỗi:
+- S2: nút "Lưu danh sách" mở cả khi không có gì đổi.
+- S4: nút Lưu số ngày mở cả khi ô sai.
+- S6: `updated_at` của bảng tick không được ghi.
+- S8: số ngày nhận chuỗi `0007`.
+- S10: bỏ cờ `song` ở form Nhập.
+
+Hai đột biến tự chế BẮT: S7 (413 → 400), S9 (bỏ nút Ẩn trong hộp hỏi), S14 (`so_mon` = 0). Mọi đột biến tự chế chạy bằng hàm `chay()` của `dot_bien.py` (bản chép ra thư mục tạm, có đối chứng). Script ở /tmp/claude-0/s/830115395395/scratchpad/dot_bien_soat3.py và /tmp/claude-0/s/830115395395/scratchpad/dot_bien_soat3b.py. Không sửa file nào trong kho.
+
+---
+
+**NGHI NGỜ**
+- **Hộp hỏi xoá có thể nói thiếu số món.** NhuCau.jsx:50 đếm "N món đang gắn" trên danh sách của `docCaiDat`, mà danh sách này loại topping không có giá bán riêng (nhuCau.js:53). Còn `xoa` gỡ mã khỏi MỌI món (:98), kể cả topping gắn qua form Nhập. Chưa đo xem topping có thật sự gắn được nhu cầu ở quầy không.
+- **068 không gieo lại mã đã xoá — trừ khi chạy lại bước.** server/nang_cap/068_nhu_cau.js:4 ghi "chạy lại không đổi gì". Đúng khi bảng còn nguyên. Nếu chủ quán đã xoá một mã gieo sẵn mà bước 068 bị chạy lại (mất dấu `pos_nang_cap`), mã đó quay lại. Thực tế sổ nâng cấp không khôi phục từ file (khoiPhuc.js:41), nên khó xảy ra.
+- **Thẻ ⓘ ở quầy tải thừa.** `GET /nhu-cau` trả cả danh sách món cho ⓘ quầy (đã ghi ở vòng 1 và 2, chủ ý giữ).
+- **Phát hiện cũ, chỉ ghi lại để chat soát lúc gộp:** đua giữa `PUT /thong-tin` và xoá nhu cầu; form Nhập không có nhật ký; gộp với XOA-MON-1.
+
+---
+
+**Trả lời theo 8 mục**
+
+1. **K3:**
+   - Bài đỏ trên gốc: `--cay-goc 84eefd75` cho thu_NHUCAU1 thoát 1, 13 đạt · 88 hỏng.
+   - Bài kiểm VẮNG mặt mẫu nguy hiểm (A1d, A1d2, KHSP1 D1), không dựa vào marker suông.
+   - Đột biến chính thức 92/92 BẮT, có đối chứng.
+   - Lỗ còn lại: mục 2–7 ở trên.
+2. **K4:**
+   - Ghi `pos_products.nhu_cau`: 4 đường (`PUT /thong-tin` products.js:249, `luuBang` nhuCau.js:128, `xoa` :102, khôi phục sao lưu). `grep nhu_cau server/` không thấy chỗ ghi nào khác; `kho/` không có.
+   - `monKhach` / `menuKhach`: chỉ có 1 chỗ gọi (kh/index.js:180), đã truyền `nc`.
+   - `chuanThongTin`: chỉ có 1 chỗ gọi (products.js:249), đã truyền mã.
+   - Khuôn "dùng state cũ sau await" ở NhuCau.jsx: 4 chỗ (:51, :58, :64-66, :90-91). Chưa chỗ nào được xử lý (mục 1).
+3. **K5:**
+   - Các luồng đều có ca và đều xanh: L1 và L2 (A1c, L2), L3 (A3g/L3), L4 (A6a, A2g2), L5 (A7d), L7, L8, mã ẩn (A1c2), mã rác (A3i2), ảnh đúng 23 KB (A2g5), PUT /settings cho số ngày 0 và 365 (A5e3).
+   - L6: đọc code, khoiPhuc.js:48 bỏ qua trang trống, không xoá bảng.
+   - Không thấy luồng hợp lệ nào bị chặn oan.
+4. **K1:**
+   - trang_thai.md:98 khẳng định hành vi `quenNhuCau` mà không ca nào khoá (mục 2).
+   - ke_hoach.md còn ghi "8 mã biểu tượng" và khoá `ma`. Đây là hồ sơ cũ, bản duyệt (trang_thai.md:30-33) đã đổi thành 9 mã và `id`; code theo bản duyệt.
+   - Các câu khác mình đối chiếu đều đúng code: hợp đồng v36 khớp CACHE_ANH (anhMon.js:12), 23 KB (anhMon.js:9), `coDich` (anh.js:27); khoiPhuc.js:48; số ngân sách.
+5. **Đường tiền:** không route tiền, giá hay đơn nào đổi. `/menu` vẫn lấy giá từ `layMenuQuay`. Nhóm E của bộ kiểm xanh.
+6. **P1:** `--day-du` có ✓ "dist đã commit KHỚP với src hiện tại".
+7. **Nghiệm thu:** xem dòng dưới.
+8. **Đơn giản:**
+   - products.js 494 dòng, sát ngưỡng ~500 — đã ghi Phát hiện; tách khi phiếu cho thêm `server/routes/nhuCau.js`.
+   - Sửa mục 1 cách gọn nhất là một cờ `disabled={dang}` cho các ô sửa, không cần thêm logic gộp trạng thái.
+   - Ngoài ra không thấy chỗ nào rườm rà. Gom `guiAnh` (products.js:428) dùng lại cho cả ảnh món là đơn giản hơn trước.
+
+---
+
+```
+NGHIỆM THU:    38/42 mục có bằng chứng · mục thiếu: không có
+               · 4 mục chưa tới bước: A8 /ra-soat ĐẠT, A8 /soat-bao-mat, A8 cong.js chay ĐẠT, A9 chủ quán thử tay
+```
+- A1 5/5: A1a, A1b/A1b2/A1b3, A1c/A1c3, A1d/A1d2/KHSP1 D1, A2g4 / A2i3 (thu nhỏ bằng canvas: CHƯA KIỂM, ghi ở kế hoạch).
+- A2 9/9: A2h2, A2i/A2i2/A2i3, A2h, A2h3/A2h4, A2j/A2j2, A2e/A2f, A2h5/A2h6, A2b. Nút "Ẩn thay vì xoá" có mặt nhưng chưa kiểm tác dụng (lỗi 3).
+- A3 10/10: A3e, A3e2, A3i3, A3e4, A3d2/A3d3, A3d4/A3a/A3b2, A3d6, A3d5/A3d7, A3f (bố cục điện thoại: CSS, CHƯA KIỂM), A3e3 thể chất, A3g.
+- A4 1/1: A4a/A4b2/A4b3/A4c. Màu SVG: CHƯA KIỂM.
+- A5 2/2: A5a–A5c, A5f.
+- A6 5/5: A6a, A6a2, A6b, A6c, A2g2, A6e/A6f, thu_HOPDONG_KH và các danh sách trắng KH1/KHAPI2.
+- A7 2/2: A7a/A7a2, A7e/A7f/A7g/A7h/A2e2/A3a2.
+- A8 4/7: bài đỏ trên gốc, `chayMan`, đột biến 92/92, npm test + build + `--day-du`.
+
+```
+CHƯA SOÁT ĐƯỢC: không chạy node tu_chay/cong.js chay (sợ ghi trạng thái); chưa có /soat-bao-mat (ảnh tải lên)
+                · không mở trình duyệt / điện thoại (CSS 40 px, thẻ điện thoại, canvas thu nhỏ ảnh, màu SVG)
+                · không xem App KH thật · không kéo được main / XOA-MON-1 để soát xung đột số bước và cột xoá món
+                · lỗi 1 đo trên khung chayMan (hook tối giản), chưa đo trên React thật — nhưng cơ chế (setDoi({}) sau await, ô không khoá) đọc thẳng từ code
+```
+
+```
+BÀI HỌC:
+```
+- **KHOÁ:** mọi màn có nút "Lưu" bất đồng bộ cần một ca "máy chủ treo, người dùng sửa tiếp" — sửa đó phải bị khoá hoặc được giữ, không được mất im lặng. Có thể thêm phép tĩnh: trong hàm `async` có `await`, `setX(<giá trị dựng từ biến state>)` đứng sau `await` thì cảnh báo.
+- **KHOÁ:** module giả trong khung `chayMan` (`/components/ThongTinMon`) phải đi kèm ca dựng hàm THẬT ở chỗ khác. Đếm lời gọi stub không chứng minh tác dụng (lỗi 2).
+- **KHOÁ:** người gác hoặc bộ kiểm chặn hai lời gọi `k('<mã>` trùng mã ca trong một bài thử (lỗi 7) — neo đột biến cần mã riêng.
+- **NGUYÊN TẮC (K3, lặp lần 3):** mỗi nút có `onClick` mà phiếu nhắc tới ("Ẩn thay vì xoá", "Bỏ ảnh riêng", xoá dòng mới) phải có một ca BẤM nó và kiểm tác dụng, không chỉ kiểm nút có mặt. Trước khi báo xong, liệt kê `onClick` của màn và đối chiếu từng cái với ca thử.
+- **NGUYÊN TẮC (K4):** hàm chuẩn hoá đầu vào (trim, `Number`) là hành vi — cần ca gửi giá trị chưa chuẩn hoá và kiểm giá trị đã lưu (lỗi 6).
+
+## Vòng sửa 4 (LUAT §6.5 — hết 3 vòng soát, lần cuối chỉ còn lỗi NHẸ: làm ngay trong phiếu, không gọi agent soát nữa)
+Sửa đúng 7 lỗi lần soát 3 nêu. Bài thử trước (cc36aff1, fe96ca14), code sau (5b02dd9e, build 1ec43241), đột biến d064f9f9.
+1. Sửa lúc đang lưu bị mất im lặng (K4 + K7) → `NhuCau.jsx`: MỌI ô sửa khoá bằng `disabled={dang}` (ô tick, ô tên, Ẩn/Hiện, ↑↓, Xoá, Thêm, ảnh tròn,
+   hộp chọn biểu tượng, "Ẩn thay vì xoá"; nút Lưu / Xoá hẳn / tải ảnh / bỏ ảnh đã khoá từ trước). Trong lúc chờ không gì đổi được → bốn chỗ "state cũ sau
+   await" (:51, :58, :64-66, :90-91) không còn ghi đè được gì. Ca A3d8 (Lưu bảng tick treo → mọi ô khoá), A3d9 (xong → mở), A2h11 (Lưu danh sách treo →
+   khoá cả hộp chọn ảnh + "Ẩn thay vì xoá") — A3d8, A2h11 ĐỎ trên code vòng 3. Đột biến BV-UI-KHOA-O-TICK, BV-UI-KHOA-O-TEN, BV-UI-KHOA-CHON-BIEU-TUONG,
+   BV-UI-KHOA-AN-THAY-XOA.
+2. `quenNhuCau` / `hua = null` THẬT: khung `chayMan` nay lộ export có tên của CHÍNH bản dựng (`.xuat`). A3j4 gọi `quenNhuCau()` thật → bấm ⓘ đọc lại;
+   A3j5 lần đọc đầu hỏng mạng → bấm lại đọc lại, hiện đúng tên. Đột biến BV-QUEN-NHU-CAU-THAT, BV-NHO-LOI (S1, S5 của người soát).
+3. "Ẩn thay vì xoá": A2j6 bấm → dòng thành ẩn, hộp đóng, không DELETE. Đột biến BV-UI-AN-THAY-XOA (S12).
+4. "Bỏ ảnh riêng": nút thêm `data-viec="bo-anh"`; A2i5 bấm → gọi xoá ảnh đúng mã, dòng về biểu tượng, bỏ bản nhớ (ĐỎ trên code vòng 3 — nút chưa có nhãn
+   thao tác). Đột biến BV-UI-BO-ANH (S11).
+5. Xoá dòng MỚI chưa lưu: A2j7 → dòng biến mất, không hộp hỏi, không DELETE. Đột biến VS-UI-XOA-DONG-MOI (S13).
+6. Cắt tên: A2a5 gửi "  Tỉnh táo  " → lưu "Tỉnh táo", không thêm nhật ký. Đột biến VS-TEN-KHONG-CAT (S3).
+7. Mã ca trùng: hai ca màn đổi thành A3e6 (đầu cột) / A3e7 (không cột thể chất) — `✗ A3e3 ` của BV-LOC-TOPPING / VS-LOC-TOPPING-HET nay chỉ khớp một ca.
+- S2, S4, S6, S8, S10 (người soát xếp "tiện ích, không đáng thành lỗi") — không sửa.
+- Nghi ngờ "hộp hỏi xoá đếm thiếu topping": ghi Phát hiện (dưới), không sửa — chưa đo topping gắn được nhu cầu ở quầy.
+- Phát hiện (vòng 3): `NhuCau.jsx` đếm "N món đang gắn" trên danh sách món của bảng tick (loại topping không giá bán riêng), còn xoá gỡ mã khỏi MỌI món.
+  Nếu form Nhập gắn được nhu cầu cho topping thì hộp hỏi nói thiếu số món; hậu quả chỉ là con số trong câu hỏi, không đụng tiền.
