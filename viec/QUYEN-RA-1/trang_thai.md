@@ -25,3 +25,20 @@
 
 ## Phát hiện
 Ở `ke_hoach.md` mục 8 (gồm đề xuất luật A9).
+
+## Duyệt kế hoạch (06.12.2026 15:55 — chủ quán duyệt qua chat POS bàn 47)
+- **Bảng rà A1: ĐẠT.** Kế hoạch ĐẠT, làm theo các đề xuất của máy:
+- Q1 **CÓ** — tách như A5 (2 quyền mới "Sửa thông tin khách & mẫu gói", "Sửa món, giá, nhóm món"; "Quản lý sản phẩm" đổi nhãn "Gift card & gói nạp (xem)"); bước 069
+  chép giá trị cũ — không ai đổi quyền lúc nâng cấp. Mẫu gói theo sửa khách như máy đề xuất.
+- Q2 **(b)** — bỏ ô "Xem số dư khách".
+- Q3 **theo máy chủ** — sửa nút cho khớp chặn thật, không nới chặn nào; 6c để việc sau (Phát hiện).
+- Q4 **thêm** 7 file — chat đã ghi vào `## Phạm vi` của phiếu (đúng tên). Lưu ý: XOA-MON-1 (đang gộp) đổi `Kho/SanPham.jsx` + `Kho/index.jsx`: quyền xoá món truyền
+  `hasPermission` từ `index.jsx` xuống `SanPham` → `SuaMon` (`duocXoa = hasPermission('manage_settings')`). Khi tách quyền "Sửa món, giá, nhóm món", dòng này đổi theo
+  khoá mới (máy chủ `POST /products/:id/xoa` cũng vậy). Chat ghép lúc gộp nếu chạm.
+- Q5 **đồng ý** — "Điểm & quà" một quyền manage_promotions (GET `/loyalty/tich-diem` đổi sang manage_promotions; nút trong thẻ gọi `PUT /settings` giữ manage_settings).
+- Q6 **giữ luật** — mô tả ô ghi "Lưu cài đặt chung: chỉ Quản lý dù Nhân viên được tick".
+- **THÊM (chủ quán chọn "khoá trong việc này"):** `settings.js` POST và DELETE `/settings/logo` gác `checkPermission('manage_settings')` như `PUT /settings`
+  (+ nút đổi / xoá logo ở màn ẩn khi không quyền). Ca thử: nhân viên không quyền → 403; quản lý / có quyền → 200 (K5); đột biến bỏ gác từng đường (POST, DELETE).
+- Phát hiện khác (A9, `users.js` PUT permissions, `auth.js:100`, kho nông) để việc sau — chat ghi sổ.
+→ `/lam-viec QUYEN-RA-1 tiep` (Opus).
+

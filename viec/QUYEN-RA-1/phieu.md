@@ -53,6 +53,13 @@
 - Không đổi luật Kho theo vai trò (quyenKho.js LUON / KHONG_BAO_GIO), không đổi luật "chỉ chủ quán" đang có — chỉ HIỆN chúng thành dòng chữ. Không đổi PIN, đăng nhập, hợp đồng /api/kh.
 
 ## Phạm vi
+- client/src/pages/Customers.jsx
+- client/src/pages/Orders.jsx
+- client/src/App.jsx
+- client/src/pages/Kho/DanhSachMon.jsx
+- client/src/pages/Kho/SanPham.jsx
+- client/src/pages/Kho/ToppingMon.jsx
+- client/src/pages/Kho/DinhMuc.jsx
 - viec/QUYEN-RA-1/**
 - server/nang_cap/069_*.js
 - server/utils/danhSachQuyen.js
