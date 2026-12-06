@@ -259,21 +259,21 @@ async function main() {
     k('T04 kho KHÔNG đổi (mọi dòng phiếu, số phiếu)', (await anhKho()) === truoc);
     k('T04 không có phiếu bán cho đơn', donBat && (await phieuBanCua(donBat)).length === 0);
     const tp = await goi('chu', 'POST', '/pos/thanh-toan/phien', { cach: 'tien_mat', don: { items: [mon(spChua, 1), mon(spLS, 4)] } });
-    k('T05 tạo phiên quầy (giữ hàng) món chưa công thức + vượt tồn → 200', la(tp, 200) && !!tp.j.id, moTa(tp));
-    const ch = await goi('chu', 'POST', `/pos/thanh-toan/phien/${tp.j.id}/chot`, {});
-    const dPhien = (await mot('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [tp.j.id]))?.order_id;
+    k('T05 tạo phiên quầy (giữ hàng) món chưa công thức + vượt tồn → 200', la(tp, 200) && !!tp.j.phien?.id, moTa(tp));
+    const ch = await goi('chu', 'POST', `/pos/thanh-toan/phien/${tp.j.phien?.id}/chot`, {});
+    const dPhien = (await mot('SELECT order_id FROM pos_phien_thanh_toan WHERE id = ?', [tp.j.phien?.id]))?.order_id;
     k('T05 chốt phiên → có đơn, kho không đổi, không phiếu bán', la(ch, 200) && !!dPhien && (await anhKho()) === truoc && (await phieuBanCua(dPhien)).length === 0,
       `${moTa(ch)} · đơn ${dPhien}`);
     const ap = await datApp([{ ma: maCua(spChua), so_luong: 1 }]);
     k('T06 App báo giá + đặt đơn món chưa công thức → 200', la(ap, 200), moTa(ap));
     const h = await huyDon(donBat);
     k('T07 huỷ đơn bán lúc bật → 200, kho không đổi', la(h, 200) && (await anhKho()) === truoc, moTa(h));
-    const hTat = await huyDon(donTat);
-    k('T09 đơn bán lúc TẮT, huỷ lúc BẬT → trả kho đúng lô (1 → 2), phiếu huy', la(hTat, 200) && loSauTat === 1 && (await conLo(loLS)) === 2
-      && (await phieuBanCua(donTat))[0]?.trang_thai === 'huy', `${moTa(hTat)} · lô ${loSauTat} → ${await conLo(loLS)}`);
     const tk = typeof banHang.dangBanKhongKiem === 'function' ? await banHang.truKhoDon(db, { orderId: 987654, items: [mon(spLS, 1)], nguoi: 'thu', luc: getNow() }) : null;
     k('T04b truKhoDon lúc bật trả dấu { bo_qua_kho: true }, không phiếu', JSON.stringify(tk) === '{"bo_qua_kho":true}' && (await phieuBanCua(987654)).length === 0
       && (await anhKho()) === truoc, JSON.stringify(tk));
+    const hTat = await huyDon(donTat);
+    k('T09 đơn bán lúc TẮT, huỷ lúc BẬT → trả kho đúng lô (1 → 2), phiếu huy', la(hTat, 200) && loSauTat === 1 && (await conLo(loLS)) === 2
+      && (await phieuBanCua(donTat))[0]?.trang_thai === 'huy', `${moTa(hTat)} · lô ${loSauTat} → ${await conLo(loLS)}`);
     const mcs = await goi('chu', 'GET', '/pos/kho/mon-chua-san');
     k('T08 bật: Kho › món chưa sẵn sàng vẫn nhắc món chưa công thức', (mcs.j.mon || []).some((m) => m.san_pham_id === spChua.id), moTa(mcs));
     const tm = await banHang.tonMenu(db, getNow());
@@ -320,7 +320,10 @@ async function main() {
       k(`T21 ${ten} → không có dải`, (await lam(M.DaiBanKhongKiem)).xem().cay === null);
     }
     T.caiDat = { [KHOA_CT]: '1' }; T.loiGet = true;
-    k('T21 đọc cài đặt lỗi → không vẽ dải, không sập', (await lam(M.DaiBanKhongKiem)).xem().cay === null);
+    imLang();
+    const dLoi = (await lam(M.DaiBanKhongKiem)).xem().cay;
+    noiLai();
+    k('T21 đọc cài đặt lỗi → không vẽ dải, không sập', dLoi === null);
     T.loiGet = false;
     T.caiDat = {}; T.goi = []; T.hoi = []; T.dongY = false;
     const the = await lam(M.default, { chuQuan: true });
