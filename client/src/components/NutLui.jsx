@@ -12,8 +12,8 @@ let duongTruoc = null;   // đường dẫn + ?query của màn đứng ngay tr�
 
 const boGachCuoi = (d) => { const s = String(d ?? '').split('?')[0]; return s.length > 1 ? s.replace(/\/+$/, '') : s; };   // bỏ ?query: Đơn hàng lọc theo mã › Hoàn tiền › ← vẫn lùi về đúng đơn đã lọc
 
-/** -1 = lùi một bước; chuỗi = đi tới đường dẫn đó. Hàm thuần (bài thử dựng thật). */
-export const quyetDinhLui = (truoc, den) => (truoc && boGachCuoi(truoc) === boGachCuoi(den) ? -1 : den);
+/** -1 = lùi một bước; chuỗi = đi tới đường dẫn đó. Hàm thuần (bài thử dựng thật). `veTruoc` (DT-LUI-1): màn mở từ nơi nào cũng được (ngăn Thêm) → có màn trước là lùi, không có (mở bằng đường dẫn / tải lại) mới đi tới `den`. */
+export const quyetDinhLui = (truoc, den, veTruoc = false) => (truoc && (veTruoc || boGachCuoi(truoc) === boGachCuoi(den)) ? -1 : den);
 
 /** Layout gọi MỘT lần: ghi lại đường dẫn của màn trước mỗi khi đổi màn. */
 export function useGhiDuongTruoc() {
@@ -22,11 +22,11 @@ export function useGhiDuongTruoc() {
   useEffect(() => { duongTruoc = hienTai.current; hienTai.current = pathname + search; }, [pathname, search]);
 }
 
-export default function NutLui({ den, ten }) {
+export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false }) {   // chiDienThoai: máy tính đã có lối ở thanh trái → chỉ hiện ở ≤ 768 px
   const navigate = useNavigate();
-  const ve = () => navigate(quyetDinhLui(duongTruoc, den));   // navigate(-1) hoặc navigate('/đích')
+  const ve = () => navigate(quyetDinhLui(duongTruoc, den, veTruoc));   // navigate(-1) hoặc navigate('/đích')
   return (
-    <button type="button" className="nut-lui" onClick={ve} aria-label={`Quay lại ${ten}`}>
+    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={ve} aria-label={`Quay lại ${ten}`}>
       <ArrowLeft size={20} aria-hidden="true" />
       <span className="nut-lui-chu">{ten}</span>
     </button>

@@ -9,6 +9,10 @@ import { hienNgayGio } from '../../utils/ngayVN';
 import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
+import ThongBaoKhach from './ThongBaoKhach';   // THONG-BAO-1: công tắc + câu tin "Đơn đã sẵn sàng"
+import NhuCau from './NhuCau';   // NHU-CAU-1: danh sách nhu cầu + bảng tick
+
+const SO_NGAY_MAC_DINH = '7';   // NHU-CAU-1: nhãn "Mới" khi chưa cài — cùng số máy chủ (server/utils/nhuCau.js SO_NGAY_MAC_DINH)
 
 export default function AppKhachHang() {
   const [ds, setDs] = useState([]);
@@ -17,6 +21,7 @@ export default function AppKhachHang() {
   const [taiLoi, setTaiLoi] = useState('');
   const [hoiPin, setHoiPin] = useState(null);   // null = đóng; { tieuDe, ten, viec(pin) }
   const [hoaDon, setHoaDon] = useState(null);   // HO-SO-2: true / false — null = chưa tải
+  const [soNgay, setSoNgay] = useState(null);   // NHU-CAU-1: chuỗi số ngày nhãn "Mới" — null = chưa tải
 
   const tai = async () => {
     try { setDs((await ndKhoaApi.ds()).data || []); setTaiLoi(''); } catch (e) { setTaiLoi(lyDoLoi(e)); baoLoiTu('tải danh sách khoá sao lưu', e); }
@@ -25,7 +30,13 @@ export default function AppKhachHang() {
     tai();
     api.get('/settings/hoa_don_hien').then((r) => setHoaDon(r.data?.value === '1')).catch((e) => (e.status === 404 ? setHoaDon(false)   // chưa có dòng cài đặt = tắt (như hoaDonBat máy chủ)
       : baoLoiTu('tải công tắc xuất hoá đơn', e)));   // lỗi mạng / máy → ẩn công tắc, không vẽ "tắt" sai
+    api.get('/settings/so_ngay_mon_moi').then((r) => setSoNgay(String(r.data?.value ?? SO_NGAY_MAC_DINH)))
+      .catch((e) => (e.status === 404 ? setSoNgay(SO_NGAY_MAC_DINH) : baoLoiTu('tải số ngày nhãn "Mới"', e)));
   }, []);
+  const luuSoNgay = async () => {
+    try { await api.put('/settings', { settings: { so_ngay_mon_moi: soNgay.trim() } }); baoXong(soNgay.trim() === '0' ? 'Đã tắt nhãn "Mới"' : `Món tạo trong ${soNgay.trim()} ngày có nhãn "Mới"`); }
+    catch (e) { baoLoiTu('lưu số ngày nhãn "Mới"', e); }
+  };
   const doiHoaDon = async (bat) => {
     try { await api.put('/settings', { settings: { hoa_don_hien: bat ? '1' : '0' } }); setHoaDon(bat); baoXong(bat ? 'Đã bật thông tin xuất hoá đơn' : 'Đã tắt thông tin xuất hoá đơn'); }
     catch (e) { baoLoiTu('đổi công tắc xuất hoá đơn', e); }
@@ -74,7 +85,18 @@ export default function AppKhachHang() {
         <input className="form-input" value={ten} maxLength={60} onChange={(e) => setTen(e.target.value)} placeholder="Tên khoá" aria-label="Tên khoá" />
         <button className="btn btn-primary" disabled={!ten.trim()} onClick={tao}><Plus size={16} /> Tạo khoá</button>
       </div>
+      {soNgay !== null && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: '1.5rem' }}>
+          <span>Nhãn <b>&quot;Mới&quot;</b> ở App cho món tạo trong</span>
+          <input className="form-input" type="number" min={0} max={365} step={1} style={{ width: 90 }} data-viec="so-ngay" value={soNgay}
+            aria-label="Số ngày nhãn Mới" onChange={(e) => setSoNgay(e.target.value)} />
+          <span>ngày (0 = tắt)</span>
+          <button type="button" className="btn btn-primary" data-viec="luu-so-ngay" disabled={!/^\d+$/.test(soNgay.trim())} onClick={luuSoNgay}>Lưu</button>
+        </div>
+      )}
+      <NhuCau />
       <HoiPin mo={!!hoiPin} tieuDe={hoiPin?.tieuDe} chay={(p) => hoiPin.viec(p)} ten={hoiPin?.ten} loiKhac={(e) => baoLoiTu(hoiPin.ten, e)} dong={() => setHoiPin(null)} />
+      <ThongBaoKhach />
     </div>
   );
 }

@@ -280,6 +280,17 @@ class ApiClient {
     } finally { clearTimeout(hen); }
   }
 
+  /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi → ném Error; quá HAN_TAI_BYTE_MS (kể cả đứt giữa thân ảnh) → QUA_HAN, lời tiếng Việt. */
+  async taiTep(duong) {
+    const huy = new AbortController();
+    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
+    try {
+      const response = await goiFetch(duong, { signal: huy.signal });
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+      return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
+    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }
+  }
+
   async download(endpoint, filename) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
@@ -449,6 +460,17 @@ export const productsApi = {
   chepNhom: (id) => api.post(`/products/${id}/chep-nhom`, {})   // TOPPING-1: chép topping + ghi chú nhanh cho cả nhóm
 };
 
+// NHU-CAU-1 · danh sách nhu cầu (đọc: mọi người đăng nhập; ghi: chỉ chủ quán — máy chủ kiểm)
+const duongNc = (ma) => `/products/nhu-cau/${encodeURIComponent(ma)}`;
+export const nhuCauApi = {
+  doc: () => api.get('/products/nhu-cau'),   // { nhu_cau[], mon[] }
+  luu: (ds) => api.put('/products/nhu-cau', { ds }),   // CẢ danh sách theo thứ tự; dòng không ma = thêm
+  luuBang: (mon) => api.put('/products/nhu-cau/bang', { mon }),   // bảng tick: [{ id, nhu_cau[] }] — một yêu cầu
+  xoa: (ma) => api.delete(duongNc(ma)),
+  guiAnh: (ma, khoi) => api.request(`${duongNc(ma)}/anh`, { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  xoaAnh: (ma) => api.delete(`${duongNc(ma)}/anh`),
+};
+
 // POS-DODNO-v1 · So no kho
 export const soNoApi = {
   xem: () => api.get('/so-no'),
@@ -506,6 +528,7 @@ export const giaoHangApi = {
   diemLay: (data) => api.post('/giao-hang/diem-lay', data),
   baoPhi: (data) => api.post('/giao-hang/bao-phi', data),
   danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay
+  trangThai: () => api.get('/giao-hang/trang-thai'),   // TB-XEP-1 A3: CHỈ ĐỌC — trạng thái các chuyến gần đây → { chuyen: [{ id, code, trang_thai, tai_xe_ten }] }
   canhBao: () => api.get('/giao-hang/canh-bao'),   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp 15 phút → { canh_bao: null | {...} }
   nhan: (id) => api.post(`/giao-hang/${id}/nhan`, {}),
   goiXe: (id, loaiXe, tu) => api.post(`/giao-hang/${id}/goi-xe`, { ...(loaiXe ? { loai_xe: loaiXe } : {}), tu }),   // tu: trạng thái thẻ màn đang thấy
@@ -638,5 +661,8 @@ export const quangCaoApi = {
   ds: () => api.get('/quang-cao'),
   luu: (body) => api.put('/quang-cao', body)
 };
+
+// THONG-BAO-1 · thẻ "Gửi thông báo cho khách": khoá APNs / Web Push đã cài chưa + câu mặc định (giá trị khoá không bao giờ trả ra).
+// Công tắc + câu chữ lưu qua PUT /settings (tb_bat, tb_tieu_de, tb_noi_dung).
 
 export default api;
