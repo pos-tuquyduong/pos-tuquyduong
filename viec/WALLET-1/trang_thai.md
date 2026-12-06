@@ -27,7 +27,7 @@
 - Commit `PHIEU: WALLET-1` có (`63e0f7e`, `a5d2aa2`). Hook mở phiên chạy `npm ci` xong → `node_modules/passkit-generator` 3.7.0 có sẵn (người gác không bị chạm).
 
 ## Câu hỏi
-### Câu 5 (06.12 tối, vòng ghép — máy DỪNG: cổng `cong.js chay` còn hai ✗ [A11] do BÀI CỦA MAIN, ngoài Phạm vi)
+### Câu 5 (06.12 tối, vòng ghép — máy DỪNG: cổng `cong.js chay` còn hai ✗ [A11] do BÀI CỦA MAIN, ngoài Phạm vi) — ĐÃ TRẢ LỜI (chat bàn 47, 51f74375: mốc cổng `ed47b492`; đồng ý chỉ chủ quán bật thẻ Ví — máy đã làm, xem `## Vòng vá "chỉ chủ quán"`)
 **Việc này là gì:** phần của WALLET-1 sau ghép đã xanh hết (`npm test --day-du` 183 · 0 hỏng; `/ra-soat` lỗi nhẹ đã sửa; `/soat-bao-mat` 0 lỗ hổng; 72 dòng `SỐ CA` cho bài main mang vào).
 Cổng còn đúng hai dòng đỏ, cả hai đến từ bài thử của việc KHÁC trên main (lần ghép kéo vào khoảng `<mốc>^..HEAD`), nguyên văn:
 ```
@@ -78,7 +78,7 @@ Câu 1–3 (phiên trước): Không còn. Ba câu của phiên trước (thư v
 - **`viec/WALLET-1/BAO_APPKH.md`:** thư báo App iPhone (chủ quán chuyển — không tạo `BAO_APPKH.md` ở gốc, đúng câu 3).
 - **`kiem_tra_truoc_khi_giao.js`:** THÊM một dòng `chayBaiThat('cong_cu/thu_WALLET1.js')` (không bớt / nới phép nào — K8).
 
-## Bảng "chỗ vá → đột biến" (`viec/WALLET-1/dot_bien.py`, chạy: 30/30 BẮT · đối chứng XANH 72 đạt · 0 hỏng — sau vòng sửa 1)
+## Bảng "chỗ vá → đột biến" (`viec/WALLET-1/dot_bien.py`, chạy: 37/37 BẮT · đối chứng XANH 84 đạt · 0 hỏng — HEAD 4d37cb5c, sau soát lần 2 của vòng ghép)
 | Chỗ vá | Đột biến (VS = vá sai · BV = bỏ vá) | Ca bắt |
 |---|---|---|
 | manifest băm sau khi ảnh đã cố định | `VS-WALLET-ANH-SAU-BAM` (đổi một byte ảnh sau khi băm) | A2/A6 manifest băm |
@@ -96,6 +96,8 @@ Câu 1–3 (phiên trước): Không còn. Ba câu của phiên trước (thư v
 | chứng chỉ đọc ở MỘT module | `VS-WALLET-ENV-HAI-CHO` | A3 mọi biến chỉ ở một file |
 | vòng sửa 1 (đưa ĐÚNG lỗi người soát trở lại) | `VS-WALLET-WWDR-KHONG-KIEM` · `VS-WALLET-CHON-CHUNG-CHI-DAU` · `BV-WALLET-CACHE` · `BV-WALLET-TEN-TEP` · `VS-WALLET-TRUONG-LA` | A3 WWDR rác · K5 .p12 kèm trung gian · A1 Cache-Control · A1 Content-Disposition · A1/A6 storeCard chỉ 1 trường |
 | cửa nhân viên | `BV-WALLET-QUAY-DANG-NHAP` · `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` · `VS-WALLET-DA-CAI-CHI-BIEN` | A3 trạng thái (3 ca) |
+| vòng ghép · công tắc chỉ chủ quán (`settings.js`, Câu 5) | `BV-WALLET-CHI-CHU-QUAN` · `VS-WALLET-CHI-CHU-QUAN-CHI-KHI-BAT` · `VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF` · `VS-WALLET-CHI-CHU-QUAN-MOT-KHOA` · `VS-WALLET-CHI-CHU-QUAN-CHAN-CHU` | A4 quản lý BẬT · quản lý TẮT · quản lý BẬT · quản lý gửi KÈM khoá khác · chủ quán bật (K5) |
+| vòng ghép · công tắc chỉ nhận '0' / '1' (`khoaSai`, soát lần 2) | `BV-WALLET-GIA-TRI-01` (bỏ vế `\|\| key === KHOA_THE_VI`) | A4 chủ quán gửi `"true"` → 400 |
 
 Lần chạy đầu `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` SỐNG → lỗi ở BÀI THỬ (ca "không lộ chứng chỉ" chạy lúc mật khẩu đang sai nên không có gì để lộ, K3) → sửa bài chạy với chứng chỉ ĐÚNG, chạy lại: 25/25.
 
@@ -107,7 +109,7 @@ Lần chạy đầu `VS-WALLET-TRANG-THAI-LO-CHUNG-CHI` SỐNG → lỗi ở BÀ
 - Hook pre-commit / mở phiên chạy lệnh nặng (`npm ci`) — không ảnh hưởng.
 - **A6 của cổng tĩnh (`cong.js tinh`)** liệt kê ~50 file ngoài Phạm vi (`server/kho/**`, `viec/KHO-THE-1/**`, …): do bản ghép main `76b0aea` của chat nằm trong khoảng `<mốc>^..HEAD`, KHÔNG phải file việc này sửa
   (`git diff --name-only a5d2aa2 HEAD` chỉ có file trong Phạm vi). Chat xử lý khi gộp.
-- `the_vi_bat` ghi qua `PUT /api/pos/settings` (settings.js — ngoài Phạm vi): giá trị lạ như `'true'` không bị từ chối, chỉ làm công tắc im lặng TẮT (chỉ `'1'` bật); giao diện luôn ghi `'1'`/`'0'` nên không gặp. Quản lý (manager) cũng bật / tắt được, không chỉ chủ quán.
+- ~~`the_vi_bat` ghi qua `PUT /api/pos/settings`: giá trị lạ như `'true'` không bị từ chối; quản lý cũng bật / tắt được~~ — **ĐÃ VÁ ở vòng ghép** (Câu 5 mở Phạm vi `settings.js`): chỉ chủ quán đổi (`settings.js:167`, `e9a6b4ea`) + chỉ nhận `'0'`/`'1'` (`khoaSai` `settings.js:205`, `60fe6cc7`).
 - `docChungChi()` (mở `.p12` bằng forge thuần JS, ~15 ms) chạy TRƯỚC hạn mức lượt: khách đăng nhập spam vẫn tốn CPU dù bị 429 — rủi ro thấp (chỉ khi công tắc bật), chưa đo nên không tối ưu; nếu cần thì ghi nhớ theo chuỗi biến môi trường.
 - `node-forge` là thư viện con của passkit-generator (không khai trong package.json — phiếu cấm thư viện thứ hai). `npm ci` theo lock luôn có; nếu passkit đổi dependency thì phải khai riêng.
 - Tách `layQrKhach` ra khỏi `/toi` chạm vùng "KHÔNG đổi /toi" của phiếu Cấm: thân hàm giữ nguyên chữ, chỉ `req.khach.id` → tham số; mọi bài thử cũ của /toi vẫn xanh (npm test). Là cách duy nhất để A1 "dùng cùng hàm sinh qr, không viết hàm thứ hai".
@@ -225,7 +227,7 @@ Bài học: KHOÁ thư báo App khớp số nhật ký · NGUYÊN TẮC chạy l
 Nghi ngờ công tắc chủ quán + XOA-TK-1 → `## Phát hiện (vòng ghép)` bên dưới (ngoài Phạm vi, không vá).
 
 ## Phát hiện (vòng ghép)
-- **Công tắc thẻ Ví chưa "chỉ chủ quán"** — main (sau 01.12) khoá ở máy chủ từng công tắc App khách mới: `hoa_don_hien` (`settings.js:162`), `danh_gia_*` (:167), `qua_chao_mung_*` (:173), `gioi_thieu_*` (:185);
+- ~~**Công tắc thẻ Ví chưa "chỉ chủ quán"**~~ — **ĐÃ VÁ** (chat đồng ý ở Câu 5; `settings.js:167` + `:205`, xem `## Vòng vá "chỉ chủ quán"`). Nguyên văn lúc ghi (số dòng TRƯỚC khi chèn; nay `hoa_don_hien` :163, `danh_gia_*` :172, `qua_chao_mung_*` :178, `gioi_thieu_*` :190): main (sau 01.12) khoá ở máy chủ từng công tắc App khách mới: `hoa_don_hien` (`settings.js:162`), `danh_gia_*` (:167), `qua_chao_mung_*` (:173), `gioi_thieu_*` (:185);
   `the_vi_bat` thì quản lý (manager) vẫn đổi được qua `PUT /api/pos/settings` (thẻ Cài đặt chỉ chủ quán THẤY — `client/src/pages/CaiDat/theCaiDat.js:8` — nhưng máy chủ không chặn). Rủi ro thấp (bật lên thẻ chỉ có
   tên + QR, vẫn cần chứng chỉ). **Đề xuất cho chủ quán / chat** (một dòng xác nhận): "chỉ chủ quán bật thẻ Ví" → mở Phạm vi `server/routes/settings.js`, thêm `the_vi_bat` vào khối chỉ chủ quán
   (403 `CHI_CHU_QUAN`, cùng khuôn :162) + ca thử manager → 403 / owner → 200 + đột biến; cửa đọc `quay.js` `the-vi/trang-thai` giữ `authenticate` (chỉ hai cờ). Máy không tự mở Phạm vi.
@@ -256,4 +258,56 @@ SOÁT BẢO MẬT: ĐẠT
 - (kèm) **Đồng ý** "chỉ chủ quán bật thẻ Ví": đã thêm `server/routes/settings.js` vào Phạm vi (commit PHIEU). Máy thêm `the_vi_bat` vào khối chỉ chủ quán (403 `CHI_CHU_QUAN`)
   + ca thử (nhân viên / quản lý → 403; chủ quán → 200 — K5) + đột biến.
 → `/lam-viec WALLET-1 tiep`.
+
+## Vòng vá "chỉ chủ quán" (06.12 tối, sau Câu 5) — máy làm
+- **`server/routes/settings.js`** (Phạm vi mở ở PHIEU `f0f0c812`), chép ĐỦ khuôn `hoa_don_hien` của HO-SO-2:
+  - :20 `const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi')` — tên khoá ở MỘT chỗ (`theVi.js:17`, export thêm `KHOA_BAT`).
+  - :167 cổng vai trò: có `the_vi_bat` mà không phải chủ quán → 403 `CHI_CHU_QUAN`, đứng TRƯỚC mọi câu ghi (commit `e9a6b4ea`).
+  - :205 `khoaSai` thêm `|| key === KHOA_THE_VI`: giá trị khác `'0'`/`'1'` → 400 `CAI_DAT_KHONG_HOP_LE`, không khoá nào được ghi (commit `60fe6cc7`, soát lần 2 lỗi 1).
+- **`cong_cu/thu_WALLET1.js`** thêm 12 ca (7 ở `a0c6e3d7` + 5 ở `5ecfa160`): đối chứng quản lý đổi `voucher_toi_da` → 200 · quản lý BẬT / TẮT / gửi KÈM khoá khác → 403, không ghi · chủ quán bật / tắt → 200 (K5) ·
+  nhân viên → 403 `PERMISSION_DENIED` (ca CANH: cổng chung `manage_settings` chặn trước — kiểm đúng mã của cổng đó, không tính vào bằng chứng đỏ) · chủ quán gửi `'true'`, `''`, `'on'`, `'2'` → 400 ·
+  gửi `the_vi_bat: 'true'` KÈM `voucher_toi_da` → 400, cả hai khoá giữ nguyên.
+- **Bằng chứng đỏ** (`bang_chung_do.txt`): `--goc a0c6e3d7` → 75 · 4 (3 ca quản lý thật + ca nhân viên đỏ do ca trước); `--goc 5ecfa160` → 79 · 5 (đúng 5 ca giá trị lạ); `--goc ed47b492` → 11 · 73.
+  Sau vá: **84 đạt · 0 hỏng**. `SỐ CA cong_cu/thu_WALLET1.js: 84`; dòng SỐ CA cũ (72, 128, 101, 62) đổi sang "số ca CŨ" để hồ sơ không còn hai số.
+- **`dot_bien.py`**: 6 đột biến mới (bảng trên) — `TỔNG 37 · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0`, đối chứng XANH 84 · 0 (HEAD `4d37cb5c`).
+- Cửa đọc `GET /api/pos/kh/the-vi/trang-thai` (`quay.js`) giữ `authenticate` (chỉ hai cờ, chat đồng ý).
+- **Cho chat ghi sổ:** chủ quán chốt 06.12 "chỉ chủ quán bật / tắt thẻ Ví Apple" — chat ghi vào `QUYET_DINH_CHU_QUAN.md` (máy không sửa sổ này).
+
+### Soát độc lập (`/ra-soat`) vòng ghép — lần 2 (HEAD 263e12cd) — báo cáo NGUYÊN VĂN
+> KHÔNG ĐẠT. Mọi lỗi đều NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không ra ngoài Phạm vi. Mã vá ở settings.js đúng, bài thử và đột biến có giá trị. Lỗi nằm ở hồ sơ, và ở nửa khuôn hoa_don_hien chưa chép (kiểm giá trị 0/1).
+>
+> Mình đã chạy (chỉ đọc, không sửa file nào):
+> - `python3 viec/WALLET-1/dot_bien.py` với 5 đột biến mới: đối chứng XANH 79 đạt · 0 hỏng. Cả 5 BẮT, mỗi đột biến khớp đúng ca của nó.
+> - `dot_bien.py --goc a0c6e3d7 WALLET1` (server chưa vá) → 75 đạt · 4 hỏng, thoát 1.
+> - `dot_bien.py --goc ed47b492 WALLET1` (mốc cổng) → 11 đạt · 68 hỏng, tổng 79 ca, khớp `SỐ CA` 79.
+> - `node cong_cu/thu_HOPDONG_KH.js` → 160 đạt · 0 hỏng, khớp `SỐ CA` 160.
+>
+> LỖI TÌM ĐƯỢC:
+> 1. **server/routes/settings.js:167 và :205** — Chỉ chép NỬA khuôn hoa_don_hien. hoa_don_hien có hai phần: cổng chỉ chủ quán (:163) và kiểm giá trị 0/1 trong `khoaSai` (:205 `|| key === KHOA_HOA_DON_HIEN`). `the_vi_bat` chỉ có phần cổng (:167).
+>    Hậu quả: chủ quán gửi `'true'` / `'on'` / `''` vẫn nhận 200, nhưng công tắc lặng lẽ TẮT (theVi.js:46 so `=== '1'`). Lý do để ngoài ("settings.js ngoài Phạm vi", trang_thai.md:110) nay không còn.
+>    Cách sửa: thêm `|| key === KHOA_THE_VI` vào vị từ :205, một ca `'true'` → 400, một đột biến bỏ vế đó. Giao diện luôn gửi '1'/'0' (client/src/utils/api.js:625), nên không gặp ở quầy. Khuôn K4 — NHẸ.
+> 2. **viec/WALLET-1/trang_thai.md:229 và :110** — Phát hiện còn ghi "quản lý (manager) vẫn đổi được / cũng bật / tắt được" — nay SAI sau e9a6b4ea. Số dòng settings.js trích ở :228 đã trôi: :162→163, :167→172, :173→178, :185→190. Khuôn K1 — NHẸ.
+> 3. **trang_thai.md** — Chưa ghi gì về vòng vá settings.js: 7 ca, 5 đột biến, 79 / 36/36 / npm test 183, HEAD. Bảng đột biến (:81) vẫn ghi "30/30 BẮT · 72 đạt", thiếu 5 dòng `*-CHI-CHU-QUAN`.
+>    `### Câu 5` (:30) vẫn ghi "máy DỪNG", chưa có dấu "ĐÃ TRẢ LỜI". Số npm test --day-du chưa có dòng nào cho HEAD 263e12cd. Khuôn K1/K7 — NHẸ.
+> 4. **cong_cu/thu_WALLET1.js:365–366** (ca "nhân viên (staff) đổi the_vi_bat → 403") — Ca này không thử phép mới. Staff bị `checkPermission` chặn (PERMISSION_DENIED), mà ca chỉ kiểm `status === 403`, không kiểm `code`.
+>    Trên bản chưa vá nó đỏ chỉ vì ca "quản lý TẮT" ngay trước đã ghi '0'. Bằng chứng đỏ thật là 3 ca, không phải 4. Đột biến `VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF` bị bắt bởi ca QUẢN LÝ. Không sai hành vi, chỉ thừa. Khuôn K3 — NHẸ.
+>
+> NGHI NGỜ: bang_chung_do.txt dòng `SỐ CA … 128` (:46) và `… 72` (:45, :75) vẫn nằm trước 160 / 79 — cổng đọc dòng SAU CÙNG nên không đỏ, người đọc thấy hai số mâu thuẫn · câu "thu_WALLET1.js đỏ trên ed47b492"
+> không kèm dòng tổng (11 · 68) · client/src/utils/api.js:622 chú thích còn "📱 App khách hàng" (main cũng còn, không tính lỗi; sửa thì phải build lại) · settings.js:20 nạp cả theVi.js chỉ để lấy một chuỗi
+> (không vòng phụ thuộc, không tác dụng phụ lúc nạp, lúc chạy không tốn thêm vì kh/index.js:33 đã nạp; HO-SO-2 cũng làm kiểu này).
+>
+> 8 mục: K3 bài đỏ trên server chưa vá 75 · 4, kiểm HÀNH VI (status, code, giá trị CSDL), có đối chứng, 5 đột biến neo đúng ca — chỉ có lỗi 4 · K4 chỉ 1 đường ghi the_vi_bat (PUT /settings); 13 đường ghi
+> pos_settings khác đều khoá cố định; cổng :167 đứng trước mọi câu ghi — còn đúng lỗi 1 · K5 chủ quán bật / tắt qua theViApi.bat → qua; quản lý đổi khoá khác → qua; mọi màn khác chỉ gửi khoá riêng — không chặn oan ·
+> K1 lỗi 2 và 3 · Tiền: không trường tiền · P1: từ 49e33d8e không đụng client/src · Đơn giản: cổng :167 có thể gộp với :163, tách để lời báo riêng cũng hợp lý.
+> NGHIỆM THU: 7/7 mục có bằng chứng (A7: số npm test của HEAD 263e12cd chưa ghi — lỗi 3).
+> CHƯA SOÁT ĐƯỢC: không chạy npm test / --day-du, không chạy đủ 36 đột biến, không chạy cổng, không xem giao diện trên điện thoại, chưa đọc QUYET_DINH_CHU_QUAN.md về quyết định 06.12.
+> BÀI HỌC: KHOÁ thêm khoá vào nhóm "chỉ chủ quán" thì chép ĐỦ khuôn (cổng vai trò + `khoaSai`), mỗi vế một ca + một đột biến · NGUYÊN TẮC sửa mã làm một Phát hiện cũ hết đúng thì cùng commit gạch câu
+> đó + mọi số dòng trích của file vừa chèn · NGUYÊN TẮC ca "phải bị chặn" của vai trò đã bị cổng khác chặn sẵn thì kiểm `code`, không đếm vào bằng chứng đỏ.
+
+**Xử lý (vòng sửa 2 của vòng ghép — mọi lỗi NHẸ, máy tự làm theo LUAT §6.5):**
+1. `settings.js:205` thêm `|| key === KHOA_THE_VI` (`60fe6cc7`) + 5 ca giá trị lạ (`5ecfa160`, đỏ trên gốc 79 · 5) + đột biến `BV-WALLET-GIA-TRI-01` (`4d37cb5c`, BẮT).
+2. Gạch hai câu Phát hiện cũ (01.12 và vòng ghép), ghi số dòng mới 163 / 172 / 178 / 190.
+3. Mục này + bảng đột biến 37/37 · 84 + Câu 5 ĐÃ TRẢ LỜI + bằng chứng `--day-du` bên dưới.
+4. Ca nhân viên kiểm `code === 'PERMISSION_DENIED'`, ghi là ca CANH; bằng chứng đỏ thật ghi 3 ca (`bang_chung_do.txt`).
+Nghi ngờ: SỐ CA cũ đổi thành "số ca CŨ" (không còn hai số) + dòng tổng 11 · 73 trên `ed47b492` (bài nay 84 ca). Chú thích 📱 ở `api.js` và nạp `theVi.js` trong settings.js: GIỮ (main cùng kiểu; đổi `client/src` phải build lại dist — không đáng cho một chú thích).
 
