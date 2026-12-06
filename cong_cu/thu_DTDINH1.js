@@ -70,6 +70,12 @@ function main() {
   const la = !!d && d.chon.some((c) => /:{1,2}(before|after)$/.test(c));
   k('A1g dải là phần tử giả (::before / ::after) → phải có content, không thêm thành phần React', !!d && la && d.khai.has('content'), d && `chọn: ${d.chon.join(',')} · content: ${d.khai.get('content')}`);
 
+  const KHAI_DAI = ['content', 'position', 'top', 'left', 'right', 'height', 'background', 'pointer-events', 'z-index'];
+  k('A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng): không display / visibility / transform / margin / width / clip-path / mix-blend-mode làm dải tàng hình', !!d && [...d.khai.keys()].sort().join() === [...KHAI_DAI].sort().join(), d && [...d.khai.keys()].join(','));
+  const giaBody = luat.filter((r) => r.chon.some((c) => /\bbody\b[^,]*:{1,2}(before|after)$/.test(c)));
+  const luatMk = giaBody.filter((r) => r !== d);
+  k('A1i cascade: đúng HAI luật nhắm phần tử giả của body — dải + `body:has(.mk):before { display: none }` (không luật nào đè sau lưng, không luật ẩn rộng hơn .mk)', giaBody.length === 2 && luatMk.length === 1 && luatMk[0].chon.join() === 'body:has(.mk):before' && [...luatMk[0].khai].join() === 'display,none', giaBody.map((r) => `${r.chon.join('+')}{${[...r.khai.keys()].join(',')}}`).join(' | '));
+
   muc('A2 · thứ tự lớp: trên nội dung + giỏ hàng, dưới hộp thoại / lớp phủ');
   const zNum = (r) => Number(r.khai.get('z-index'));
   const z = d ? zNum(d) : NaN;

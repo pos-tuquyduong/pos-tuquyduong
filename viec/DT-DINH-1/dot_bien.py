@@ -39,7 +39,15 @@ DOT_BIEN = [
   ('VS-CHI-O-DIEN-THOAI', [('CSS', DAI, MED(DAI), 1)], r'✗ A1c '),
   ('VS-THIEU-CONTENT', D('content:"";', ''), r'✗ A1g '),
   ('VS-THIEU-POINTER-EVENTS', D('pointer-events:none;', ''), r'✗ A1f '),
-  ('VS-Z-DUOI-NOI-DUNG', D('z-index:40', 'z-index:5'), r'✗ A2a '),
+  # ── làm dải TÀNG HÌNH bằng cách khác (người soát vòng 1 dựng 19 cách, 11 lọt): khai báo thêm trong luật dải → A1h; luật đè sau lưng / luật ẩn rộng → A1i ──
+  *[(f'VS-TANG-HINH-{t}', D('pointer-events', x + ';pointer-events'), r'✗ A1h ') for t, x in [
+      ('DISPLAY-NONE', 'display:none'), ('VISIBILITY', 'visibility:hidden'), ('TRANSFORM', 'transform:translateY(-100%)'), ('MARGIN-TOP', 'margin-top:-50px'),
+      ('WIDTH-0', 'width:0'), ('CLIP-PATH', 'clip-path:inset(100%)'), ('MIX-BLEND', 'mix-blend-mode:multiply')]],
+  *[(f'VS-LUAT-DE-SAU-LUNG-{t}', [('CSS', DAI, DAI + 'body:before{' + x + '}', 1)], r'✗ A1i ') for t, x in [
+      ('DISPLAY-NONE', 'display:none'), ('HEIGHT-0', 'height:0'), ('NEN-TRONG-SUOT', 'background:transparent'), ('Z-5', 'z-index:5')]],
+  ('VS-MK-AN-RONG-QUA', [('CSS', MK, 'body:has(div):before{display:none}' + MK, 1)], r'✗ A1i '),
+  ('VS-MK-THEM-KHAI-BAO', [('CSS', MK, MK.replace('display:none', 'display:none;height:0'), 1)], r'✗ A1i '),
+  ('VS-Z-DUOI-NOI-DUNG',D('z-index:40', 'z-index:5'), r'✗ A2a '),
   ('VS-Z-NGANG-NOI-DUNG-30', D('z-index:40', 'z-index:30'), r'✗ A2a '),
   ('VS-Z-KHONG-PHAI-SO', D('z-index:40', 'z-index:auto'), r'✗ A2a '),
   ('VS-Z-NGANG-LOP-PHU-NHO-50', D('z-index:40', 'z-index:50'), r'✗ A2b '),

@@ -5,8 +5,8 @@ Phiếu không chờ duyệt kế hoạch → làm thẳng. Nguồn sự thật:
 ## Đã đọc (K1)
 - `client/index.html:12` theme-color #FEF7ED · `:20` status-bar-style black-translucent (KHÔNG đổi).
 - `client/src/index.css:46` `--kem: #fef7ed` · `:76-79` `body { padding-top: env(safe-area-inset-top) … }` (giữ nguyên).
-- z-index hiện có trong index.css: nội dung 0–10 · giỏ hàng điện thoại `.sales-layout > div.cart-panel` 100 (:762) · `.modal-overlay` 1000 (:571) ·
-  `.bottom-nav` 1000 (:802) · `.mobile-menu-overlay` 2000 (:846) · `.thanh-luu` 9000 · `.hoi-pin-nen` 9500 · `.thong-bao-khung` 10000.
+- z-index hiện có trong index.css: nội dung 0–10 · giỏ hàng điện thoại `.sales-layout > div.cart-panel` 100 · `.modal-overlay` 1000 ·
+  `.bottom-nav` 1000 · `.mobile-menu-overlay` 2000 (số dòng ở commit 4a08dbc đã trôi sau bản vá — tìm lại bằng grep `z-index` trong index.css) · `.thanh-luu` 9000 · `.hoi-pin-nen` 9500 · `.thong-bao-khung` 10000.
   Hộp thoại nội dòng (JSX): 1000 · 1100 · 1200 · 1300. Thanh trạm in không có z-index (cuộn theo trang).
 
 ## Phần 1 — dải che vùng tai thỏ

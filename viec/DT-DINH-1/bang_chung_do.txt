@@ -1,5 +1,5 @@
 DT-DINH-1 — bằng chứng ĐỎ trên cây CHƯA VÁ (commit 4a08dbc, lệnh: python3 viec/DT-DINH-1/dot_bien.py --cay-goc 4a08dbc)
-Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 16 ca) chạy với --goc = cây 4a08dbc (dist + index.css + bộ kiểm của gốc)
+Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 18 ca — vòng sửa 1 thêm A1h, A1i) chạy với --goc = cây 4a08dbc (dist + index.css + bộ kiểm của gốc)
 
   ✗ A1a có luật position: fixed + height env(safe-area-inset-top)  — thấy 13 luật fixed, không luật nào cao env(safe-area-inset-top)
   ✗ A1b top / left / right đều 0
@@ -8,15 +8,18 @@ Bài thử: cong_cu/thu_DTDINH1.js (phiên bản cuối, 16 ca) chạy với --g
   ✗ A1e nền ĐẶC: không transparent / rgba / hsla / alpha; không opacity < 1, filter, backdrop-filter
   ✗ A1f pointer-events: none (bấm xuyên dải)
   ✗ A1g dải là phần tử giả (::before / ::after) → phải có content, không thêm thành phần React
+  ✗ A1h luật dải chỉ có ĐÚNG 9 khai báo (so bằng): không display / visibility / transform / margin / width / clip-path / mix-blend-mode làm dải tàng hình
+  ✗ A1i cascade: đúng HAI luật nhắm phần tử giả của body — dải + `body:has(.mk):before { display: none }` (không luật nào đè sau lưng, không luật ẩn rộng hơn .mk)
   ✗ A2a z-index là số nguyên, lớn hơn MỌI z-index của nội dung trong trang (không fixed)  — z=NaN · lớn nhất bên dưới: 30
   ✗ A2b z-index nhỏ hơn MỌI lớp phủ toàn màn (fixed + inset 0 …)  — z=NaN · thấp nhất: 50 (.kho-anh-to,.gh-nen) · 7 lớp
   ✗ A2c z-index nhỏ hơn thanh dưới .bottom-nav  — z=NaN · .bottom-nav: 1000
   ✗ A2d màn khách (.mk …) → body:has(.mk)::before { display: none }  — .mk: có · ẩn: không có luật
   ✗ B1 kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_DTDINH1.js') (không bị comment)
   ✗ B2 client/src/index.css cũng có luật dải (build không tụt hậu so với nguồn)
-SỐ CA: 16
-3 đạt · 13 hỏng
+SỐ CA: 18
+3 đạt · 15 hỏng
 
-Sau khi vá (cây HEAD của nhánh): 16 đạt · 0 hỏng; đột biến 28/28 BẮT (python3 viec/DT-DINH-1/dot_bien.py).
+Sau khi vá (cây HEAD của nhánh): 18 đạt · 0 hỏng; đột biến 41/41 BẮT (python3 viec/DT-DINH-1/dot_bien.py).
+(Vòng 1 người soát dựng 19 đột biến "làm dải tàng hình bằng cách khác": 11 lọt bài thử 16 ca → thêm A1h + A1i + 13 đột biến vào dot_bien.py → hết lọt.)
 
-SỐ CA thu_DTDINH1.js: 16
+SỐ CA thu_DTDINH1.js: 18
