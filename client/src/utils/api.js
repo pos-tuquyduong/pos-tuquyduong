@@ -85,7 +85,11 @@ const MA_GUI_LAI = ['MAT_KET_NOI', 'KHO_MAT_KET_NOI'];      // lỗi mạng: GET
 const MA_GUI_LAI_CO_MA = ['DANG_XU_LY', 'KHO_BAN'];         // thêm cho lời gọi mang mã lượt bấm (máy chủ chưa ghi / trả đúng bản đã ghi)
 const loiMatKetNoi = () => Object.assign(new Error(LOI_MAT_KET_NOI), { status: 0, code: 'MAT_KET_NOI' });
 // GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo do màn gọi tự đặt.
-const loiQuaHan = () => Object.assign(new Error('Máy chủ trả lời quá lâu — thử lại sau'), { status: 0, code: 'QUA_HAN' });
+// HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (nạp ví không có mã chống trùng — việc CHONG-TRUNG-1)
+// → KHÔNG mời "thử lại", nói rõ chưa biết đã ghi. GET quá hạn giữ lời cũ.
+const LOI_QUA_HAN = { doc: 'Máy chủ trả lời quá lâu — thử lại sau', ghi: 'Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại' };
+const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';
+const loiQuaHan = (ghi) => Object.assign(new Error(ghi ? LOI_QUA_HAN.ghi : LOI_QUA_HAN.doc), { status: 0, code: 'QUA_HAN' });
 /** Gửi lại không? thuLai: 'mang' (chỉ lỗi mạng) · 'co_ma' (thêm DANG_XU_LY / KHO_BAN). */
 const nenGuiLai = (err, thuLai) => !!thuLai && (MA_GUI_LAI.includes(err?.code) || (thuLai === 'co_ma' && MA_GUI_LAI_CO_MA.includes(err?.code)));
 // HAN-CHO-1: MỌI lời gọi có hạn chờ (05.12: máy chủ không trả lời → màn quay mãi). Mỗi số một hằng có tên (chủ quán duyệt 06.12).
@@ -105,7 +109,7 @@ async function goiFetch(url, options, han, doc) {
     return await doc(await fetch(url, { ...options, signal: huy.signal }));
   } catch (e) {
     if (rieng?.aborted) throw e;
-    if (huy.signal.aborted) throw loiQuaHan();
+    if (huy.signal.aborted) throw loiQuaHan(laLoiGhi(options));
     throw e?.status !== undefined ? e : loiMatKetNoi();
   } finally {
     clearTimeout(hen);
@@ -492,7 +496,7 @@ export const giaoHangApi = {
   diaChi: (q) => api.get(`/giao-hang/dia-chi?q=${encodeURIComponent(q)}`, DAI),   // HAN-CHO-1: các lời gọi máy chủ hỏi Ahamove — hạn dài
   diemLay: (data) => api.post('/giao-hang/diem-lay', data),
   baoPhi: (data) => api.post('/giao-hang/bao-phi', data, DAI),
-  danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // máy chủ đọc chuyến song song, mỗi lời ≤ 8 s → hạn mặc định đủ   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay
+  danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay; hạn mặc định (máy chủ đọc chuyến song song, mỗi lời ≤ 8 s)
   canhBao: () => api.get('/giao-hang/canh-bao'),   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp 15 phút → { canh_bao: null | {...} }
   nhan: (id) => api.post(`/giao-hang/${id}/nhan`, {}),
   goiXe: (id, loaiXe, tu) => api.post(`/giao-hang/${id}/goi-xe`, { ...(loaiXe ? { loai_xe: loaiXe } : {}), tu }, DAI),   // tu: trạng thái thẻ màn đang thấy
