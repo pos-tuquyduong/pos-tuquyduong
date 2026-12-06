@@ -229,7 +229,7 @@ async function main() {
   k('N6 logo 80 KB (câu settings của trạm in) · BLOB 500 KB · chữ 1 MB qua client kho → đủ byte, không treo',
     !!logoDoc && bam(logoDoc.value) === bam(LOGO) && blob.kq?.[0]?.b?.byteLength === 512000 && chu1mb.kq?.[0]?.s?.length === 1048576,
     `logo ${st.treo ? 'TREO' : logoDoc?.value?.length} · blob ${blob.treo ? 'TREO' : blob.kq?.[0]?.b?.byteLength} · 1 MB ${chu1mb.treo ? 'TREO' : chu1mb.kq?.[0]?.s?.length}`);
-  await D.run("DELETE FROM pos_settings WHERE key = 'store_logo'");
+  await coHanNgoai(D.run("DELETE FROM pos_settings WHERE key = 'store_logo'"));   // dọn không được ném (đột biến bỏ header → 401) — bài sập ≠ BẮT
 
   // ═════════════════════════════════════════════════════════════════════════
   muc('[T] A2 — mọi câu kho có hạn; quá hạn huỷ thật; đọc lại 1 lần; ghi không gửi lại');
