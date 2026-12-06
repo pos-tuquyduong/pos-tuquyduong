@@ -82,8 +82,13 @@ DOT_BIEN = [
    r'✗ A3 \(soát 2\) chủ quán in thẳng'),
   ('VS-IN-THANG-CHI-LOI', [(D, "AND to_so = ? AND trang_thai IN ('cho', 'loi')`", "AND to_so = ? AND trang_thai IN ('loi')`", 1)], r'✗ A3 \(soát 2\) chủ quán in thẳng'),
   ('VS-BO-LA-LOI', [(D, "in_tay: 'da_in' }[tt] || null);", "in_tay: 'da_in', bo: 'loi' }[tt] || null);", 1)], r'✗ A3 \(soát 2\) lệnh đã bỏ'),
-  ('BV-LENH-LOI-HOM-TRUOC', [(D, " OR lenh_in_id IN (SELECT id FROM pos_lenh_in WHERE trang_thai = 'loi'))", ")", 1)], r'✗ A3 \(soát 2\) lệnh gift lỗi của lượt duyệt hôm qua'),
+  ('BV-LENH-LOI-HOM-TRUOC', [(D, "AND (xu_ly_luc >= ? OR lenh_in_id IN (", "AND (xu_ly_luc >= ? OR 0 AND lenh_in_id IN (", 1)], r'✗ A3 \(soát 2\) lệnh gift lỗi của lượt duyệt hôm qua'),
   ('BV-KHO-DUYET-DUOC', [(KX, "'cho_duyet' && quanLy && duyetDuoc && p.nguoi_tao", "'cho_duyet' && quanLy && p.nguoi_tao", 1)], r'✗ A4 \(soát 2\) Kho'),
+  # ── soát 3: mỗi vế của câu bỏ lệnh khi in thẳng (loai · to_so · trang_thai); lệnh lỗi chỉ hiện khi thẻ còn in được ──
+  ('VS-IN-THANG-CHI-CHO', [(D, "AND to_so = ? AND trang_thai IN ('cho', 'loi')`", "AND to_so = ? AND trang_thai IN ('cho')`", 1)], r'✗ A3 \(soát 3\) in thẳng thẻ C1'),
+  ('VS-IN-THANG-MOI-THE', [(D, "WHERE loai = 'gift' AND to_so = ? AND trang_thai IN", "WHERE loai = 'gift' AND ? IS NOT NULL AND trang_thai IN", 1)], r'✗ A3 \(soát 3\) in thẳng thẻ C1'),
+  ('VS-IN-THANG-MOI-LOAI', [(D, "WHERE loai = 'gift' AND to_so = ? AND trang_thai IN", "WHERE to_so = ? AND trang_thai IN", 1)], r'✗ A3 \(soát 3\) in thẳng thẻ C1'),
+  ('BV-LOI-CHI-THE-IN-DUOC', [(D, " AND (${G.sqlTrangThai}) = 'chua_nhap'))", "))", 1)], r'✗ A3 \(soát 3\) thẻ đã huỷ'),
   ('BV-MENU-VIEC', [(M, "{ to: '/viec', ten: 'Việc' },", '', 1)], r'✗ A1 máy tính'),
 ]
 

@@ -66,6 +66,13 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #     (+ 2 dòng ✗ "tờ vẽ từ du_lieu" / "Xin in thẻ người khác bán" — do bản chép nháp KHÔNG có client/node_modules nên phieuGiftCard.js → veQr.js không nạp
 #      được; lỗi môi trường bản chép (K2), cùng hai ca này xanh trong mọi bản sao của dot_bien.py và trên HEAD)
 #   Trên code đã vá vòng 2: 79 đạt · 0 hỏng.
+# Vòng sửa 4 sau /ra-soat lần 3 (06.12, LUAT §6.5 — chỉ lỗi nhẹ) — thêm 2 ca "(soát 3)" (877b0c64). Chạy trên code vòng 2 (2aee66ed, git archive vào nháp v2):
+#   → 80 đạt · 1 hỏng · tổng 81 ca:
+#     ✗ A3 (soát 3) thẻ đã huỷ → lệnh lỗi hôm qua của nó thôi hiện ở hộp  — [[5,"cho"],[3,"cho"],[1,"da_in"],[6,"loi"]]
+#   Ca "(soát 3) in thẳng thẻ C1 … mỗi vế" XANH trên vòng 2 là đúng: code vòng 2 đúng, lỗi soát 3 số 2 là BÀI để lọt đột biến từng vế (K3). Bằng chứng của ca này
+#   = ba đột biến soát 3 SỐNG trước khi có ca (người soát chạy trên bản chép: 79·0) và BẮT sau: VS-IN-THANG-CHI-CHO (loi · …), VS-IN-THANG-MOI-THE (gift:bo),
+#   VS-IN-THANG-MOI-LOAI (tem:bo).
+#   Trên code đã vá vòng 4: 81 đạt · 0 hỏng.
 
 # ── Bài thử CŨ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6.7 / §6.8 — bài sửa thường: đỏ trên gốc, xanh trên code mới) ──
 # A1: thêm mục "Việc" (máy tính, trước Khách hàng) + "Việc & duyệt" (ngăn Thêm); "Việc hôm nay" dời khỏi Kho; A4: thêm 3 việc âm thanh; index.js thêm 1 dòng gắn /api/pos/viec.
@@ -82,7 +89,7 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
 #   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
 
-SỐ CA cong_cu/thu_VIECDUYET1.js: 79
+SỐ CA cong_cu/thu_VIECDUYET1.js: 81
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
