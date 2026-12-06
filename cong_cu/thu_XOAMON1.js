@@ -370,6 +370,18 @@ async function main() {
     k('A4g nhóm gốc juice kem_mon=1 → 409 NHOM_GOC', la(rj, 409, 'NHOM_GOC'), moTa(rj));
   });
 
+  muc('[A0.4] Lưu "món được thêm" của topping KHÔNG đụng món đã xoá (màn không còn thấy món đã xoá → không được coi là bỏ tick)');
+  await thu('A0-duoc-them', async () => {
+    const T3 = await taoMon('Đậu XM1', 'topping', 5000); await congThuc(T3);
+    const M1 = await taoMon('Trà M1 XM1'), M2 = await taoMon('Trà M2 XM1');
+    for (const m of [M1, M2]) await goi('chu', 'PUT', `/pos/products/${m}`, { topping_cho_mon: [T3] });
+    await xoa('chu', M2);
+    const truoc = await dsTp(M2);
+    const r = await goi('chu', 'PUT', `/pos/kho/mon/${T3}`, { mon_duoc_them: [M1] });
+    k('A0d topping Đậu: lưu "món được thêm" = [M1] (màn không thấy M2 đã xoá) → 200; M1 giữ Đậu; M2 ĐÃ XOÁ vẫn còn Đậu (khôi phục về nguyên)',
+      r.status === 200 && js(truoc) === js([T3]) && js(await dsTp(M1)) === js([T3]) && js(await dsTp(M2)) === js([T3]), `${moTa(r)} · M1 ${js(await dsTp(M1))} · M2 ${js(await dsTp(M2))}`);
+  });
+
   muc('[A4] Xoá nhóm kèm món là MỘT giao dịch (TRIGGER làm hỏng giữa chừng)');
   await thu('A4-gd', async () => {
     const Z = await taoNhom('Nhóm Z XM1');
