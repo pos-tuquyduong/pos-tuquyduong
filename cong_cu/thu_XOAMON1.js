@@ -173,6 +173,7 @@ async function main() {
   const E = await taoMon('Trà E XM1'); await congThuc(E);
   const L = await taoMon('Cốt L XM1'); await congThuc(L, 'lam_san');
   const P = await taoMon('Trà P XM1'); await congThuc(P, 'pha_tai_cho', [{ thanh_phan_id: L, luong: 1 }]);
+  const P2 = await taoMon('Trà P2 XM1'); await congThuc(P2, 'pha_tai_cho', [{ thanh_phan_id: L, luong: 1 }]);   // món ĐÃ XOÁ dùng L → không tính (A2b)
   const loL = Number((await ghiDb('INSERT INTO kho_lo (san_pham_id, so_luong, han_dung, phieu_id, tao_luc) VALUES (?, 10, NULL, ?, ?)', [L, pn, getNow()])).lastInsertRowid);
   await ghiDb("INSERT INTO kho_phieu_dong (phieu_id, san_pham_id, lo_id, so_luong, loai) VALUES (?, ?, ?, 10, 'thanh_pham')", [pn, L, loL]);   // L còn lô → có trong kiểm kê (Q1a)
   for (const m of [B, C]) await goi('chu', 'PUT', `/pos/products/${m}`, { topping_cho_mon: [T] });
@@ -198,8 +199,9 @@ async function main() {
   await thu('A2-tt', async () => {
     const t = await goi('chu', 'GET', `/pos/kho/mon/${A}/trang-thai`);
     k('A2a so_don = 2 (2 đơn, đơn 1 có hai dòng cùng món — đếm ĐƠN, không đếm dòng)', t.j.so_don === 2, js(t.j.so_don));
+    await xoa('chu', P2);
     const tl = await goi('chu', 'GET', `/pos/kho/mon/${L}/trang-thai`);
-    k('A2b món làm sẵn L: thanh_phan_cua = ["Trà P XM1"]', js(tl.j.thanh_phan_cua) === js(['Trà P XM1']), js(tl.j.thanh_phan_cua));
+    k('A2b món làm sẵn L: thanh_phan_cua = ["Trà P XM1"] (Trà P2 cũng dùng L nhưng ĐÃ XOÁ → không kể)', js(tl.j.thanh_phan_cua) === js(['Trà P XM1']), js(tl.j.thanh_phan_cua));
     k('A2c món không là thành phần của ai: thanh_phan_cua = []', js(t.j.thanh_phan_cua) === '[]', js(t.j.thanh_phan_cua));
   });
 
