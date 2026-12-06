@@ -84,7 +84,7 @@ const CHO_GUI_LAI_MS = [500, 1500];                         // chờ trước l�
 const MA_GUI_LAI = ['MAT_KET_NOI', 'KHO_MAT_KET_NOI'];      // lỗi mạng: GET và lời gọi đọc được gửi lại
 const MA_GUI_LAI_CO_MA = ['DANG_XU_LY', 'KHO_BAN'];         // thêm cho lời gọi mang mã lượt bấm (máy chủ chưa ghi / trả đúng bản đã ghi)
 const loiMatKetNoi = () => Object.assign(new Error(LOI_MAT_KET_NOI), { status: 0, code: 'MAT_KET_NOI' });
-// GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo do màn gọi tự đặt.
+// GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo đặt ở LOI_QUA_HAN ngay dưới.
 // HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (nạp ví không có mã chống trùng — việc CHONG-TRUNG-1)
 // → KHÔNG mời "thử lại", nói rõ chưa biết đã ghi. GET quá hạn giữ lời cũ.
 const LOI_QUA_HAN = { doc: 'Máy chủ trả lời quá lâu — thử lại sau', ghi: 'Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại' };
