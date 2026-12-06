@@ -280,6 +280,17 @@ class ApiClient {
     } finally { clearTimeout(hen); }
   }
 
+  /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi / quá HAN_TAI_BYTE_MS → ném Error. */
+  async taiTep(duong) {
+    const huy = new AbortController();
+    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
+    try {
+      const response = await goiFetch(duong, { signal: huy.signal });
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+      return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
+    } finally { clearTimeout(hen); }
+  }
+
   async download(endpoint, filename) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();

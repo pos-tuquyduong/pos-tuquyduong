@@ -21,7 +21,7 @@ import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
 import XoaMon from './XoaMon';   // XOA-MON-1
-import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
@@ -81,6 +81,7 @@ function AnhMonSua({ sp, onDoi }) {
   const [anh, setAnh] = useState(sp.anh || null);
   const [co, setCo] = useState(null);
   const [dang, setDang] = useState(false);
+  const [dangTaiVe, setDangTaiVe] = useState(false);   // ANH-TAI-1
   const chon = async (e) => {
     const tep = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -100,6 +101,12 @@ function AnhMonSua({ sp, onDoi }) {
     try { await api.delete(`/products/${sp.id}/anh`); setAnh(null); setCo(null); onDoi(); baoXong(`Đã xoá ảnh ${sp.name}`); }
     catch (err) { baoLoiTu('xoá ảnh', err); } finally { setDang(false); }
   };
+  const taiVe = async () => {   // ANH-TAI-1: chỉ đọc — tải bản POS đang lưu về máy
+    if (dangTaiVe) return;
+    setDangTaiVe(true);
+    try { const { blob, kieu } = await api.taiTep(anh); luuAnhVe(blob, kieu, sp.name); } catch (err) { baoLoiTu('tải ảnh về', err); } finally { setDangTaiVe(false); }
+  };
+  const GHI_CHU_TAI = `Bản POS đang lưu (tối đa ${CO_ANH}×${CO_ANH})`;
   return (
     <div className="kho-hang" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
       <span style={{ width: 72, height: 72, borderRadius: 12, background: 'var(--vien)', overflow: 'hidden', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -108,6 +115,8 @@ function AnhMonSua({ sp, onDoi }) {
       <label className="btn btn-outline">{dang ? 'Đang tải…' : anh ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}
         <input type="file" disabled={dang} accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
+      {anh && <button className="btn btn-outline" disabled={dangTaiVe} title={GHI_CHU_TAI} onClick={taiVe}>{dangTaiVe ? 'Đang tải…' : 'Tải ảnh về'}</button>}
+      {anh && <span className="kho-nho">{GHI_CHU_TAI}</span>}
       <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );
