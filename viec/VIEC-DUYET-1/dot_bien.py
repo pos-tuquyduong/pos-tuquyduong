@@ -64,8 +64,18 @@ DOT_BIEN = [
   ('VS-LAN-IN-TRAM', [(H, 'gift: { ...gift, lan_in: lan }', 'gift', 1)], r'✗ A3 tờ vẽ từ du_lieu'),
   ('BV-VE-GIFT', [(VT, "  if (lenh.loai === 'gift') {", '  if (false) {', 1)], r'✗ A3 trang vẽ của trạm'),
   # ── sổ in: chủ quán in thẳng (Q6) ──
-  ('BV-SO-IN-THANG', [(RG, 'if (!r.loi && coPin) await V.ghiInThang', 'if (false) await V.ghiInThang', 1)], r'✗ \[K5\] chủ quán đứng ở quầy'),
+  ('BV-SO-IN-THANG', [(RG, 'if (!r.loi && coPin && !csdl.layNangCapHong()) await V.ghiInThang', 'if (false) await V.ghiInThang', 1)], r'✗ \[K5\] chủ quán đứng ở quầy'),
   # ── menu ──
+  # ── soát 1: một thẻ một lượt in đang chờ máy; dòng mới nhất quyết định thẻ báo gì; lệnh lỗi hiện ở hộp; phiếu kho có "chờ bao lâu" ──
+  ('BV-DANG-CHO-IN', [(D, "  if (await conLenhCho(tx, theId)) return loi(409, 'DANG_CHO_IN',", "  if (false) return loi(409, 'DANG_CHO_IN',", 1)],
+   r'✗ A3 \(soát 1\) thẻ đang có lệnh in chờ máy'),
+  ('VS-DANG-CHO-IN-CA-LOI', [(D, "l.trang_thai IN ('cho', 'dang_in') LIMIT 1", "l.trang_thai IN ('cho', 'dang_in', 'loi') LIMIT 1", 1)],
+   r'✗ \[K5\] \(soát 1\) lệnh lỗi → xin lại'),
+  ('VS-CHO-THE-KHONG-XOA', [(D, "? { id: Number(y.id), trang_thai: y.trang_thai, lenh: lenhCua(y.lenh_tt) } : null;", "? { id: Number(y.id), trang_thai: y.trang_thai, lenh: lenhCua(y.lenh_tt) } : m.yeu_cau;", 1)],
+   r'✗ A3 \(soát 1\) yêu cầu MỚI NHẤT bị từ chối'),
+  ('BV-LENH-DA-XU-LY', [(D, "({ ...choMan(y, luc), lenh: lenhCua(tt) })", "({ ...choMan(y, luc) })", 1)],
+   r'✗ A3 \(soát 1\) ("Đã xử lý hôm nay"|lệnh gift báo lỗi)'),
+  ('BV-CHO-PHUT-KHO', [(D, "({ ...p, cho_phut: tinh.choPhut(p.tao_luc, luc), duoc_duyet:", "({ ...p, duoc_duyet:", 1)], r'✗ A2 \(soát 1\)'),
   ('BV-MENU-VIEC', [(M, "{ to: '/viec', ten: 'Việc' },", '', 1)], r'✗ A1 máy tính'),
 ]
 

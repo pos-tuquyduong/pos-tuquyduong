@@ -47,6 +47,16 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 # Chạy lại 06.12 với bài ở HEAD (bản cuối: A3 đọc du_lieu.gift.lan_in, VeTrang không đọc lenh.lan) trên cây gốc fa5e5356 (git archive vào nháp):
 #   node cong_cu/thu_VIECDUYET1.js --may-chu <nháp>/server --src <nháp>/client/src → cùng 42 dòng ✗ như trên, "7 đạt · 42 hỏng · tổng 49 ca"
 #   (tổng 49 < 69 vì 3 mục sập giữa chừng trên gốc — không có bảng pos_yeu_cau). Trên code đã vá: 69 đạt · 0 hỏng.
+# Vòng sửa 1 sau /ra-soat lần 1 (06.12) — thêm 6 ca "(soát 1)" (d85fe45f) + dựng ca cho máy in xong trước khi xin lại (147f91f6):
+#   trên code vòng 0 (HEAD d85fe45f, CHƯA vá vòng 1) → 70 đạt · 5 hỏng · tổng 75 ca:
+#     ✗ A2 (soát 1) thẻ phiếu kho cũng có "chờ bao lâu" (cho_phut)
+#     ✗ A3 (soát 1) thẻ đang có lệnh in chờ máy → xin lại 409 DANG_CHO_IN — HTTP 200
+#     ✗ A3 (soát 1) "Đã xử lý hôm nay" báo trạng thái lệnh in của lượt duyệt: chờ máy in
+#     ✗ A3 (soát 1) lệnh gift báo lỗi → "Đã xử lý hôm nay" và thẻ báo máy in lỗi
+#     ✗ A3 (soát 1) yêu cầu MỚI NHẤT bị từ chối → thẻ không còn báo "máy in lỗi" của lượt cũ
+#   trên cây gốc fa5e5356 (nháp) → 7 đạt · 45 hỏng · tổng 52 ca (mục sập giữa chừng: không có bảng pos_yeu_cau); có ✗ A2 (soát 1) cho_phut,
+#     ✗ A3 (soát 1) DANG_CHO_IN — HTTP 404, ✗ A3 (soát 1) "Đã xử lý hôm nay".
+#   Trên code đã vá vòng 1: 75 đạt · 0 hỏng.
 
 # ── Bài thử CŨ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6.7 / §6.8 — bài sửa thường: đỏ trên gốc, xanh trên code mới) ──
 # A1: thêm mục "Việc" (máy tính, trước Khách hàng) + "Việc & duyệt" (ngăn Thêm); "Việc hôm nay" dời khỏi Kho; A4: thêm 3 việc âm thanh; index.js thêm 1 dòng gắn /api/pos/viec.
@@ -63,7 +73,7 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
 #   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
 
-SỐ CA cong_cu/thu_VIECDUYET1.js: 69
+SỐ CA cong_cu/thu_VIECDUYET1.js: 75
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81

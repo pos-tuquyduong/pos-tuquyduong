@@ -131,3 +131,37 @@ BÀI HỌC:
 - BỎ: không dời chú thích sang dòng khác để giữ số dòng cho bài thử cũ — sửa bài thử theo hành vi.
 ```
 
+## Vòng sửa 1 (sau soát lần 1, 06.12.2026)
+| Lỗi soát | Sửa | Ca thử (đỏ trên code vòng 0 — bang_chung_do.txt) | Đột biến |
+|---|---|---|---|
+| 1 VeTrang ngoài Phạm vi | máy KHÔNG sửa phiếu → `## Câu hỏi (vòng sửa 1)` | — (cổng A6) | — |
+| 2 chú thích index.js | dòng gift-card giữ nguyên chú thích gốc; dòng /viec có chú thích riêng | NDAPI1 A2 (28 dòng) | — |
+| 3 choThe không xoá | `server/viec/duLieu.js` choThe: dòng MỚI NHẤT quyết định — cho / duyệt (không chu_in_thang) → hiện, còn lại → null | A3 (soát 1) yêu cầu MỚI NHẤT bị từ chối | VS-CHO-THE-KHONG-XOA |
+| 4 lệnh gift lỗi bị giấu | hop `da_xu_ly[].lenh` (cho / loi / da_in, cùng cột phụ `LENH_TT` với choThe); HopDuyet "Đã xử lý hôm nay" hiện "máy in lỗi — nhân viên xin in lại" màu đỏ | A3 (soát 1) "Đã xử lý hôm nay"…; lệnh gift báo lỗi → hộp + thẻ | BV-LENH-DA-XU-LY |
+| 5 PIN không giữ âm thanh | CaiDatViec: chỉ hỏi PIN khi phần duyệt đổi; chỉ đổi âm thanh → lưu thẳng (luật màn Âm thanh: manage_settings, không PIN); sửa chú thích đầu file | CHƯA KIỂM bằng bài thử (giao diện) — thử tay | — |
+| 6 xin trùng khi lệnh còn chờ | xinIn: thẻ có lệnh in đã duyệt đang cho / dang_in → 409 DANG_CHO_IN (khoá theo THẺ ở máy chủ); lệnh lỗi vẫn xin lại được (K5) | A3 (soát 1) DANG_CHO_IN; [K5] (soát 1) lệnh lỗi → xin lại 200 | BV-DANG-CHO-IN · VS-DANG-CHO-IN-CA-LOI |
+| 7 VeTrang chỉ dò chuỗi | giữ (cùng cách P17 với trang vẽ trạm; tờ gift được thử thật qua `toGiftCard(L.du_lieu.gift)`) — ghi CHƯA KIỂM: nhánh gift của `dungTaiLieu` không chạy trong bài | — | BV-VE-GIFT (dò chuỗi) |
+| A2 thiếu "chờ bao lâu" phiếu kho | phieuKhoCho thêm `cho_phut`; HopDuyet hiện "· chờ n phút" | A2 (soát 1) cho_phut | BV-CHO-PHUT-KHO |
+| Nghi ngờ 067 hỏng | gift-card.js: `kemSoIn` trả nguyên danh sách, `ghiInThang` bỏ qua khi `layNangCapHong()` → khối gift card + "In lại (PIN)" chạy như trước | CHƯA KIỂM (bài không dựng được 067 hỏng) | BV-SO-IN-THANG (neo mới) |
+
+- Bài thử: dựng ca `inXongHet(theId)` trước 3 chỗ xin lại thẻ còn lệnh chờ (C3 nhập, C1 đổi 10 phút, C6 khoá sai mật khẩu) — khoá mới chặn đúng, không phải chặn oan
+  (luồng thật: máy in xong thì lệnh `da_in`). 75 đạt · 0 hỏng.
+- Đột biến: đối chứng 75 · 0; **30/30 bị bắt** (thêm BV-DANG-CHO-IN · VS-DANG-CHO-IN-CA-LOI · VS-CHO-THE-KHONG-XOA · BV-LENH-DA-XU-LY · BV-CHO-PHUT-KHO).
+- Tên đột biến (đủ, 30): VS-DUYET-BO-DIEU-KIEN-CHO · BV-DUYET-KHONG-KIEM-CHANGES · VS-QUYEN-QL-DUYET-CHU · BV-TU-DUYET · BV-PIN-DUYET · VS-NHAN-VIEN-DUYET ·
+  VS-DUYET-BO-LUAT-THE · VS-TRA-MA-DAY-DU · BV-UNIQUE-CHO · BV-XIN-THE-HONG · VS-MA-CUOI · BV-HET-HAN-CAI-DAT · VS-HET-HAN-LON-HON · VS-DE-BIET-LUON · BV-IM-LANG ·
+  BV-AM-DUYET-GIFT · BV-KHO-CAI-DAT-CHU · BV-INLAI-GIFT-TRAM · VS-QUAY-GUI-GIFT · BV-INTAY-GIFT · BV-DANH-SACH-GIFT · VS-LAN-IN-TRAM · BV-VE-GIFT · BV-SO-IN-THANG ·
+  BV-DANG-CHO-IN · VS-DANG-CHO-IN-CA-LOI · VS-CHO-THE-KHONG-XOA · BV-LENH-DA-XU-LY · BV-CHO-PHUT-KHO · BV-MENU-VIEC.
+
+## Câu hỏi (vòng sửa 1)
+1. **Phạm vi (cổng A6):** chat đã cho sửa `client/src/pages/TramIn/VeTrang.jsx` ở Q2 nhưng mục `## Phạm vi` của phiếu chưa có dòng đó → cổng báo ✗ [A6].
+   Đề xuất: chat thêm một dòng `client/src/pages/TramIn/VeTrang.jsx` vào Phạm vi của phiếu (máy không sửa phiếu).
+2. **Phiếu kho "Chỉ chủ quán" lúc tạo:** `server/kho/duong.js` để quản lý tạo phiếu PS / DH trong hạn mức là tự duyệt luôn (không qua hộp). Khi chủ quán chọn
+   "Phiếu kho → Chỉ chủ quán", có muốn chặn luôn kiểu tự duyệt lúc tạo không (phiếu của quản lý sẽ nằm chờ chủ quán)? Đề xuất của mình: CÓ — nhưng đây là
+   đổi cách quầy làm việc nên mình không tự làm; nếu đồng ý thì mở thành việc nhỏ sau (đụng đường tạo phiếu kho).
+
+## Phát hiện (vòng sửa 1)
+- Nhân viên gọi thẳng POST /viec/yeu-cau với gift_id bất kỳ thấy SĐT người mua + 4 ký tự cuối trong phản hồi (không lộ mã đầy đủ) — để /soat-bao-mat xét.
+- ViecNoi ghi id "đã thấy" ngay khi hỏi → tải lại trang thì dải "n yêu cầu mới" mất dù chưa bấm (số vàng trên menu vẫn còn). Nhẹ, để sau.
+- `viec_moi` ("Việc được giao") đã có khoá âm thanh nhưng chưa có nơi phát tiếng — chờ A6 đợt 2.
+- `HopXinIn.jsx` (maxLength 100) và danh sách tiếng của `CaiDatViec.jsx` chép giới hạn của máy chủ — máy chủ vẫn kiểm lại (400), lệch chỉ làm lời báo kém đẹp.
+
