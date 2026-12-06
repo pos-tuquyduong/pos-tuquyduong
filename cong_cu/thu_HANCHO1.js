@@ -125,7 +125,8 @@ async function main() {
   const s3n = await doi(coDong('thu_hc1_s3%'));
   k('S3 giao dịch bị đóng → kho KHÔNG có dòng nào của nó (câu 1 đã chạy cũng bị huỷ)', s3n.kq === 0, mo(s3n) + ' · ' + J(s3n.kq));
   const s5 = await doi(viecGd('thu_hc1_s5'), 6000);
-  k('S5 hai người cùng bấm: giao dịch ngay sau giao dịch bị đóng vẫn ghi được (khoá ghi đã nhả)', !!s5.kq && (await coDong('thu_hc1_s5%')) === 2, mo(s5));
+  const s5n = await coDong('thu_hc1_s5%');
+  k('S5 hai người cùng bấm: giao dịch ngay sau giao dịch bị đóng vẫn ghi được (khoá ghi đã nhả)', !s5.loi && !s5.treo && s5n === 2, `${mo(s5)} · ${s5n} dòng`);
   datLai((sql, kieu) => (kieu === 'commit' ? 'treo' : undefined));
   const s4 = await doi(viecGd('thu_hc1_s4'));
   k('S4 commit treo → KHO_MAT_KET_NOI "chưa biết đã ghi", ≤ hạn ghi + 0,6 s, commit gửi ĐÚNG 1 lần', s4.loi?.code === 'KHO_MAT_KET_NOI' && s4.loi.message === LOI_GHI
