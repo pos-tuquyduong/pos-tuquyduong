@@ -56,6 +56,8 @@ DOT_BIEN = [
     "  const kq = await H.quayGuiThu", 1)], r'✗ T0 '),
   ('VS-22-thu-khong-xac-thuc', [(R, "router.post('/thu', authenticate,", "router.post('/thu',", 1)], r'✗ Q1 '),
   ('VS-23-thu-chi-chu-quan', [(R, "router.post('/thu', authenticate, lam(", "router.post('/thu', authenticate, chiChuQuan, lam(", 1)], r'✗ Q2 '),
+  ('VS-33-in-lai-thu-bao-200-khong-lenh', [(H, "  if (!moi && l.nguon === 'thu') return { loi: DANG_CHO_THU };", "", 1)], r'✗ K7 '),
+  ('VS-34-thu-bi-giu-nhu-lenh-app', [(H, "AND (? = 0 OR l.nguon <> 'app')\n      ORDER BY", "AND (? = 0 OR l.nguon NOT IN ('app', 'thu'))\n      ORDER BY", 1)], r'✗ K6 '),
   # ── quầy (chỉ ca TĨNH [C] bắt) ──
   ('BV-24-bo-api-thu', [(API, "  thu: (loai) => api.post('/in/thu', { loai }),   // IN-THU-1: in thử một loại tờ — không tạo đơn\n", "", 1)], r'✗ C1 '),
   ('VS-25-viet-cung-ba-loai', [(TRAM, "Object.keys(TEN_LOAI).map((loai) =>", "['bill', 'tem', 'pha_che'].map((loai) =>", 1)], r'✗ C2 '),
@@ -65,6 +67,7 @@ DOT_BIEN = [
   ('VS-29-xemphieu-van-dem-lan-in', [(XEM, "onClick={() => (mau ? setKho(k) : inRa(k))}", "onClick={() => inRa(k)}", 1)], r'✗ C5 '),
   ('BV-30-xemphieu-bo-css-in', [(XEM, "import './inPhieuKho.css';", "import './khongCo.css';", 1)], r'✗ C5 '),
   ('BV-31-cai-dat-khong-dung-phieu-mau', [(CD, "<XemPhieu id={0} mau={PHIEU_MAU}", "<XemPhieu id={0}", 1)], r'✗ C6 '),
+  ('BV-35-thieu-nhan-thu-qua-han', [(TRAM, ", THU_QUA_HAN: 'tờ in thử chờ quá 5 phút — đã bỏ, bấm In thử lại'", "", 1)], r'✗ C9 '),
   ('VS-32-phieu-mau-het-chu-in-thu', [(INP, "so_phieu: 'IN THỬ — KHÔNG PHẢI PHIẾU'", "so_phieu: 'PX-0001'", 1)], r'✗ C7 '),
 ]
 
