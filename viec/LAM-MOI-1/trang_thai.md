@@ -209,3 +209,7 @@ Sự cố của việc này: (a) bài thử treo → Node thoát 0 không dòng 
 **Dọn:** không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mới có phép kiểm làm thay. Lời dặn "sau mỗi vòng sửa cập nhật lại MỌI số trong báo cáo" (KHUON_LOI K1, bổ sung 11.11) vẫn bị phạm ở vòng sửa 1 (soát lần 2 lỗi 2) — đề xuất KHOÁ ngoài Phạm vi: một phép kiểm dò số `N đạt` / số đột biến trong `trang_thai.md` so với `dot_bien.py --liet-ke` và dòng `SỐ CA` (file: tu_chay/cong.js hoặc kiem_tra_truoc_khi_giao.js, ca đỏ: trang_thai.md ghi 32 trong khi dot_bien.py liệt kê 36).
 
 HEAD ĐÃ KIỂM: 668b66af
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: b3582709
