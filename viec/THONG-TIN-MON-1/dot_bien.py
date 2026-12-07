@@ -39,11 +39,14 @@ DOT_BIEN = [
   ('VS-TRAN-2001', [(TM, "gioi_thieu: 2000, youtube: 300 };", "gioi_thieu: 2001, youtube: 300 };", 1)], r'✗ B3b '),
   ('VS-TRAN-YT-301', [(TM, "gioi_thieu: 2000, youtube: 300 };", "gioi_thieu: 2000, youtube: 301 };", 1)], r'✗ B4b '),
   ('BV-CRLF', [(TM, "let chu = v.replace(/\\r\\n?/g, '\\n').trim();", "let chu = v.trim();", 1)], r'✗ B(2|3c) '),
+  ('VS-CRLF-CHI-GT', [(TM, "let chu = v.replace(/\\r\\n?/g, '\\n').trim();", "let chu = (cot === 'gioi_thieu' ? v.replace(/\\r\\n?/g, '\\n') : v).trim();", 1)], r'✗ B2b '),   # soát lần 2
+  ('VS-DEM-THO', [(TM, "if (demKyTu(chu) > GIOI_HAN[cot])", "if (demKyTu(v.replace(/\\r\\n?/g, '\\n').trim()) > GIOI_HAN[cot])", 1)], r'✗ B4[cd] '),   # soát lần 2: đếm chuỗi thô thay vì dạng chuẩn
   ('VS-CRLF-CHI-RN', [(TM, "let chu = v.replace(/\\r\\n?/g, '\\n').trim();", "let chu = v.replace(/\\r\\n/g, '\\n').trim();", 1)], r'✗ B2 '),
   ('VS-YT-KHONG-CAT', [(TM, "!(chu = linkYoutube(chu))", "!(chu = linkYoutube(v))", 1)], r'✗ B1 '),
   ('BV-DOC', [(TM, "    gioi_thieu: h.gioi_thieu || null, youtube: h.youtube || null,\n", "", 1)], r'✗ B1 '),
   ('BV-COT-THONG-TIN', [(TM, "'thanh_phan', 'gioi_thieu', 'youtube'];", "'thanh_phan'];", 1)], r'✗ B10b '),
   # ── cửa đọc GET /:id/thong-tin ──
+  ('BV-GET-CHON-KHOA', [(P, "res.json({ success: true, id: h.id, sx_product_type: h.sx_product_type, sx_product_id: h.sx_product_id, name: h.name, code: h.code, ...docThongTin(h) });", "res.json({ success: true, ...h, ...docThongTin(h) });", 1)], r'✗ B11d '),   # soát lần 2
   ('BV-GET-DOC', [(P, "router.get('/:id/thong-tin', soMon,", "router.get('/:id/thong-tin-cu', soMon,", 1)], r'✗ B11 '),
   ('VS-GET-CAN-QUYEN', [(P, "router.get('/:id/thong-tin', soMon, authenticate, async", "router.get('/:id/thong-tin', soMon, authenticate, checkPermission('sua_mon_gia'), async", 1)], r'✗ B11b '),
   ('BV-GET-DANG-NHAP', [(P, "router.get('/:id/thong-tin', soMon, authenticate, async", "router.get('/:id/thong-tin', soMon, async", 1)], r'✗ B11c '),
