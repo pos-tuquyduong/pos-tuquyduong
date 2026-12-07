@@ -260,6 +260,8 @@ async function layQrKhach(khachId) {
   }
   return qr;
 }
+// WALLET-2: khach.the_vi = CÙNG vị từ của cửa /the-vi (theViDungDuoc) — không tốn lượt tải, không dựng thẻ. Lỗi đọc cài đặt → false (ghi log), /toi vẫn 200.
+const coTheVi = () => theVi.theViDungDuoc().then((t) => !!t.cc, (err) => { console.error('[kh toi] the_vi:', err.message); return false; });
 router.get('/toi', async (req, res) => {
   try {
     const qr = await layQrKhach(req.khach.id);
@@ -267,7 +269,8 @@ router.get('/toi', async (req, res) => {
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
       co_pin: laBam(req.khach.pin_code), gioi_thieu: await gioiThieu.choKhach(phone),   // v36 GIOI-THIEU-1
-      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) }, phone) });   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
+      dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id),   // DONG-Y-1: số bản Chính sách riêng tư lớn nhất đã đồng ý | null
+      the_vi: await coTheVi() }, phone) });   // v44 WALLET-2
   } catch (err) {
     loiMayChu(res, err, 'kh toi');
   }
@@ -290,9 +293,8 @@ router.post('/toi/dong-y', async (req, res) => {
 // chứng chỉ (chưa cài → 503) → hạn mức lượt (chỉ lượt đã qua hai cổng trên mới đếm) → mã QR bằng ĐÚNG hàm của /toi. Khách lấy từ token, không từ tham số.
 async function cuaTheVi(req, res) {
   try {
-    if (!(await theVi.theViBat())) return bao(res, 'KHONG_TIM_THAY');
-    const cc = theVi.docChungChi();
-    if (!cc) return bao(res, 'THE_VI_CHUA_CAI');
+    const { cc, loi } = await theVi.theViDungDuoc();   // WALLET-2: cùng vị từ với /toi.the_vi — tắt → 404, chưa cài → 503
+    if (loi) return bao(res, loi);
     if (!theVi.giuLuotTheVi(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');
     const tep = theVi.dungThe({ id: req.khach.id, ten: req.khach.name, qr: await layQrKhach(req.khach.id) }, cc);
     res.set({ 'Content-Type': 'application/vnd.apple.pkpass', 'Content-Disposition': 'attachment; filename="tuquyduong.pkpass"', 'Cache-Control': 'no-store' }).send(tep);

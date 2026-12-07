@@ -44,7 +44,14 @@ function docChungChi() {
 
 const daCai = () => docChungChi() !== null;
 const theViBat = async () => (await queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_BAT]))?.value === '1';
-const giuLuotTheVi = (khachId) => giuLuotBoNho(`the_vi:${khachId}`, GIOI_HAN.LUOT_KHACH_GIO, GIOI_HAN.CUA_SO_MS);
+// WALLET-2: MỘT vị từ "thẻ Ví dùng được" cho cửa /the-vi (404 / 503) và /toi (khach.the_vi). Công tắc xét TRƯỚC (tắt → không đọc chứng chỉ);
+// bật → đọc chứng chỉ MỘT lần, trả kèm để /the-vi ký thẻ không đọc lại. → { cc } | { loi: 'KHONG_TIM_THAY' | 'THE_VI_CHUA_CAI' }
+async function theViDungDuoc() {
+  if (!(await theViBat())) return { loi: 'KHONG_TIM_THAY' };
+  const cc = docChungChi();
+  return cc ? { cc } : { loi: 'THE_VI_CHUA_CAI' };
+}
+const giuLuotTheVi = (khachId) =>giuLuotBoNho(`the_vi:${khachId}`, GIOI_HAN.LUOT_KHACH_GIO, GIOI_HAN.CUA_SO_MS);
 
 /** Tệp .pkpass (Buffer) của một khách: `qr` PHẢI là mã đã đọc / sinh bằng đúng hàm của /toi (routes/kh/index.js layQrKhach). */
 function dungThe({ id, ten, qr }, cc) {
@@ -60,4 +67,4 @@ function dungThe({ id, ten, qr }, cc) {
   return pass.getAsBuffer();
 }
 
-module.exports = { KHOA_BAT, docChungChi, daCai, theViBat, giuLuotTheVi, dungThe };   // KHOA_BAT: settings.js khoá chỉ chủ quán đổi
+module.exports = { KHOA_BAT, docChungChi, daCai, theViBat, theViDungDuoc, giuLuotTheVi, dungThe };   // KHOA_BAT: settings.js khoá chỉ chủ quán đổi
