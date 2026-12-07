@@ -413,3 +413,9 @@ HEAD ĐÃ KIỂM: f1d6e549
 ## Chat soát thay + gộp (07.12.2026 09:10 — chat POS bàn 47)
 - Đọc bản gỡ xung đột của máy (index.css giữ 4 khối, kiem_tra 5 dòng chayBaiThat, DTLUI1 51 → 47 vì Đơn App gộp vào Đơn, xoá DonApp.jsx): đúng ý phiếu, không thêm hành vi. ĐẠT.
 - Ghép main 46d4c0dd (DT-DINH-1) — chỉ client/dist, build lại. Máy chat: DONGOP1 80/80 · BH2 100/100 · DTLUI1 47/47 · BAO1a 110/110 · AMTHANH1 152/152 · CKNOIDUNG1 113/113.
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 2706a628 không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 07f3fc0d
