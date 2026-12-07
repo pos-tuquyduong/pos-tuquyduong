@@ -52,3 +52,94 @@ Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau,
 - Mã rút gọn chỉ toàn chữ số thuộc bộ chữ (vd "2345+84") là Plus Code hợp lệ về hình thức → sẽ được xếp lên đầu nếu khách ghi kiểu đó; số điện thoại thường
   ("+84 …", "0912+84 …" — có 0/1) không bị nhận (U7b, U7c).
 - Có ≥ 2 mã khác nhau → trả nguyên văn (không đoán) theo phiếu A1.
+
+## Bước 6 — kiểm (lần 1, ở 1a89933)
+- `npm test -- --day-du`: PASS 198 · FAIL 3 · CẢNH BÁO 1. Ba bài đỏ (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) đều vì kho NÔNG (`fatal: bad revision
+  'cbbb809..HEAD'`) → `git fetch -q --unshallow origin viec/GIAO-MA-DAU-1` (chỉ thêm lịch sử) → chạy lại sau vòng sửa 1. thu_GIAOMADAU1 xanh.
+
+## Soát độc lập — /ra-soat vòng 1 (agent general-purpose, mốc 6e43873, HEAD 1a89933) — chép nguyên
+KHÔNG ĐẠT (mọi lỗi đều NHẸ: không đụng tiền, điểm, ví hay bảo mật, sửa được ngay trong vòng sửa này)
+
+Tóm tắt dễ hiểu: Hàm đưa mã vị trí lên đầu chạy đúng với mọi ca phiếu đòi. Mình chạy lại bài thử: 34 đạt, 0 hỏng. Chạy bộ đột biến: 17/17 bị bắt, bản đối chứng xanh. Bằng chứng đỏ trên gốc có thật: 3 đạt, 31 hỏng. Tuy vậy bài thử còn để lọt 3 quy tắc dọn chữ của hàm: mình tự cài 3 đột biến, cả 3 sống. Hai ca màn quầy (M1, M2) còn có thể xanh nhờ một "marker suông" nằm trong chú thích.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/maViTri.js:18 `.replace(/ ,/g, ',')`: không ca nào khoá, không đột biến nào phủ. Mình bỏ đúng đoạn này rồi chạy lại mọi đầu vào U/T của bài thử: kết quả GIỐNG HỆT bản gốc (scratch mut.js). Ca lộ lỗi là "Số 8 7PG7XRXQ+RC, Trường Chinh, Hà Nội": bản gốc ra "7PG7XRXQ+RC, Số 8, Trường Chinh, Hà Nội", bản đột biến ra "7PG7XRXQ+RC, Số 8 , Trường Chinh, Hà Nội". Còn sót khoảng trắng thừa ngay chỗ mã cũ đứng, đúng thứ A1 cấm. Thuộc K3: một quy tắc không có đột biến.
+2. server/utils/maViTri.js:19 nhánh `conLai ? \`${ma}, ${conLai}\` : ma`: đột biến "luôn `${ma}, ${conLai}`" SỐNG trước mọi đầu vào U/T. Với đầu vào ", 7PG7XRXQ+RC" nó trả "7PG7XRXQ+RC, " có phẩy cuối, phiếu A1 cấm. Thuộc K3.
+3. server/utils/maViTri.js:17 vế `tim.length === 1 &&`: đột biến bỏ vế này SỐNG (scratch mut2.js). Với "7PG7XRXQ+RC, Số 8 …, 7pg7xrxq+rc" (mã ở đầu và lặp lại ở cuối), bản đột biến giữ nguyên bản sao chữ thường ở cuối. U8b chỉ thử trường hợp mã lặp mà KHÔNG đứng đầu. Thuộc K3.
+   → Bảng "Chỗ vá → đột biến" ở trang_thai.md:111-125 viết "17/17 BẮT" như đã phủ mọi phép của hàm. Thật ra 3 phép trên chưa có ca, chưa có đột biến.
+4. cong_cu/thu_GIAOMADAU1.js:113-117 (M1, M2): chỉ dò chuỗi bằng `nguon.includes(...)` trên nguồn KHÔNG bỏ chú thích. Viết dòng gợi ý, hoặc dòng `if (r.can_xac_nhan) { setChu(r.dia_chi); … }`, vào trong `{/* */}` hay `//` rồi giữ code cũ thì M1/M2 vẫn xanh: marker suông. Khuôn có sẵn trong kho: thu_GIAOMATAI1.js:475 bỏ chú thích bằng `boCT` trước khi dò, và đoạn 446-459 dựng thành phần bằng esbuild rồi vẽ ra. Thuộc K3, bài học BAO-1a: "khoá nhánh vẽ, không chỉ dò chuỗi". Thêm M3 (dist có chữ gợi ý, :120) cũng không cho biết `setChu` đã vào dist; việc đó còn chờ `--day-du` so băm.
+5. viec/GIAO-MA-DAU-1/ke_hoach.md:43 vẫn ghi "7PG7XRXQ+RCX" là ví dụ "dính chữ → không nhận". Câu này sai: RCX là đuôi 3 ký tự hợp lệ. trang_thai.md:104 đã ghi đổi bài thử sang "RCA", nhưng kế hoạch chưa sửa theo. Thuộc K1/K4: hồ sơ lệch code.
+
+NGHI NGỜ:
+- giaoHang.js:268-269 kiểm độ dài SAU khi xếp (phiếu A2 bắt vậy). Hậu quả: địa chỉ 199-200 ký tự có mã ở cuối, không có dấu phẩy, trước đây được nhận thì nay bị 400 DIA_CHI_TRONG với lời "Nhập địa chỉ giao (số nhà…)", dễ làm người dùng hiểu sai (ca T3c). Ngược lại, chữ dài hơn 200 nhưng có ", ," được dọn có thể lọt qua. HOP_DONG_API_KH.md:57 ghi "`dia_chi` (chữ, 5–200 ký tự)". Ca rất hiếm, nhưng là hành vi /api/kh lệch chữ hợp đồng, nên báo chủ quán thay vì tự quyết.
+- maViTri.js:18 dọn phẩy và khoảng trắng trên CẢ chuỗi, không chỉ chỗ mã cũ đứng: "Số 8 , ngõ 74, Hà Nội, MÃ" ra "MÃ, Số 8, ngõ 74, Hà Nội". Các dấu khác không được dọn: "(MÃ)" để lại "( )", "Hà Nội. MÃ" ra "Hà Nội.", "Mã: MÃ, …" ra "MÃ, Mã:, …", "…Hà Nội MÃ; gọi trước" ra "Hà Nội ; gọi trước" (scratch probe.js). Không hại tiền; Ahamove có thể bỏ qua. Cách gọn hơn: thay mỗi lần gặp mã cùng dấu phân cách hai bên (`\s*,?\s*MÃ\s*,?\s*`) bằng một dấu tách, rồi cắt ", " ở hai đầu. Như vậy chỉ đụng đúng chỗ mã và bớt được 3 lệnh replace.
+- maViTri.js:7-8: lookbehind `[\p{L}\p{N}+]` không tính dấu thanh viết rời (`\p{M}`, chữ dạng NFD). Ví dụ "Hué" dính sát "7PG7XRXQ+RC" vẫn bị nhận là mã đứng riêng, nên chú thích "tính cả chữ có dấu" chỉ đúng với chữ NFC. Ít gặp; sửa bằng cách thêm `\p{M}`.
+- KhungGiao.jsx:72 `!ahamove?.goi_y` cho kết quả đúng khi `ahamove === null`, tức lúc cài đặt chưa tải xong (:29), và cả khi chưa cài Ahamove. Hệ quả: dòng gợi ý chớp lên ở cách 1 trong lúc tải. Gọn mà đúng hơn: `ahamove && !ahamove.goi_y`.
+- KhungGiao.jsx:52 `setChu(r.dia_chi)`: nếu nhân viên sửa ô địa chỉ trong lúc đang hỏi Ahamove (nút bị khoá nhưng ô thì không), chữ vừa gõ bị ghi đè mà không báo. Đua dữ liệu kiểu này đã có từ trước (setCho), nay chỉ rõ hơn.
+- Mã rút gọn toàn chữ số thuộc bộ chữ bị nhận nhầm: "Ngõ 2345+67, Hà Nội" ra "2345+67, Ngõ, Hà Nội". Đã ghi Phát hiện ở trang_thai.md:136; hiếm gặp.
+
+Trả lời từng mục soát:
+1. K3: bài thử đỏ trên gốc (bang_chung_do.txt: 3 đạt, 31 hỏng; gốc lấy bằng git archive 6e43873). Các ca U/T so BẰNG đầu ra cụ thể, kể cả ca "không đổi" (U7, U7b, U7c, U8, U10x, U11x); đó là kiểm sự vắng mặt của hành vi sai, không chỉ kiểm marker. Phần máy chủ không xanh được nhờ marker suông. Lỗ còn lại: M1/M2 (lỗi 4) và 3 đột biến sống (lỗi 1-3).
+2. K4: hàm `phanGiaiDiaChi` có 2 chỗ gọi, giaoHang.js:299 (datDiemLay) và :324 (taoBaoPhi), cả hai đều qua hàm mới. Ahamove nhận địa chỉ ở 3 chỗ: :204 (thuMa, dùng cùng `d`), :326, :603 (goiXe, đọc `c.dia_chi` đã lưu). Câu ghi địa chỉ chỉ có 2 (:338 INSERT pos_giao_bao_phi, :412 INSERT pos_giao_chuyen chép từ `bp.dia_chi`). Phía quầy, chỉ KhungGiao.jsx và CaiDat/GiaoHang.jsx gọi giaoHangApi với địa chỉ. Không sót đường nào. Điểm lấy đã lưu từ trước bản vá thì chỉ được xếp lại khi lưu lại (trang_thai.md:132 đã ghi).
+3. K5: đã liệt kê luồng hợp lệ: không có mã (T2, U7); số điện thoại +84 (U7b, U7c); cách 1 (T4, nhánh coGoiY ở :263 return trước :268); mã đã ở đầu (U6, U6b); dữ liệu cũ (goiXe không chạy lại hàm). Luồng bị chặn oan duy nhất là địa chỉ dài 199-200 ký tự (xem NGHI NGỜ).
+4. K1: các số dòng trong ke_hoach/trang_thai khớp base 3cc50d8 (HEAD lệch +1 vì thêm require); routes/giao-hang.js:32-33, kh/giao.js:57, thu_HOPDONG_KH.js:85, thu_GIAOLOI1.js:266-268, BAO_PHI_HAN_PHUT=30 (:36) đều đúng. Còn sai: ke_hoach.md:43 (lỗi 5), chú thích maViTri.js:7 về chữ có dấu (đúng một phần).
+5. Đường tiền: không trường tiền nào đổi. Phí vẫn lấy từ `aha.baoPhi` (:326); quầy chỉ gửi `ma_bao_phi`. P3/P4 không bị đụng.
+6. P1: KhungGiao.jsx và dist nằm cùng commit aac15eb; index.html trỏ index-BYLrdbp4.js; bundle có chữ gợi ý và có `can_xac_nhan?(C(F.dia_chi),A(F))`. Còn chờ `--day-du` so băm.
+7. Nghiệm thu: xem dòng dưới.
+8. Đơn giản: maViTri.js:18 có 5 lệnh replace nối nhau và đụng cả phần chữ không liên quan tới mã (xem NGHI NGỜ, có cách gọn hơn). thu_GIAOMADAU1.js:91 `dem` khai biến `s` chỉ để trả về ngay, thừa. Không có gì lan ra ngoài Phạm vi; datDiemLay được chuẩn hoá theo đã ghi Phát hiện.
+
+NGHIỆM THU: 5/5 mục có bằng chứng, mấy bước sau ở trạng thái chờ:
+- A1 có bằng chứng: maViTri.js:5 (BO_CHU_MA có tên), :8, :11-20; ca U1-U12b. Thiếu một phần: 3 phép dọn chữ chưa có ca khoá (lỗi 1-3).
+- A2 có bằng chứng: giaoHang.js:268; T1 (gửi = lưu = trả), T2, T3c, T4. Tạo chuyến và gọi lại xe chỉ có bằng chứng đọc code (:412 chép bp.dia_chi → :511 → :603), chưa có ca chạy (ke_hoach.md:79 đã ghi CHƯA KIỂM). /api/kh giữ nguyên dạng trả (kh/giao.js:59-60).
+- A3 có bằng chứng: KhungGiao.jsx:72; M1, M3. Bề rộng 390 px chưa đo (đầu bài thử, :10-11, tự nói vậy).
+- A4 có bằng chứng: đỏ trên gốc (bang_chung_do.txt); BV-goi-ham và VS-noi-bo-chu (+84) đều BẮT (mình chạy lại 17/17). Chỉ U1 lấy từ thư thử thật; U2, U3 do máy tự dựng vì thư không có trong kho (trang_thai.md:130). `npm test`, `--day-du`, `cong.js chay`: CHỜ phiên chính; `/ra-soat`: bản này.
+- A5 có bằng chứng: thao tác thử tay ở ke_hoach.md:82-84; chủ quán chưa thử: CHỜ.
+- Thiếu thật: chưa có. Lỗ của A1/A4 nằm ở mục LỖI 1-4.
+
+CHƯA SOÁT ĐƯỢC: Ahamove thật có theo mã đứng đầu hay không (chỉ có thư thử, không có trong kho). Giao diện thật trên điện thoại 390 px. Bản dist có khớp băm với src không (`--day-du`). `npm test` và `cong.js chay` (bị dặn không chạy). Hành vi App KH khi nhận `dia_chi` đã xếp lại.
+
+BÀI HỌC:
+- KHOÁ (bài thử): mỗi lệnh replace hoặc mỗi nhánh trong một hàm chuẩn hoá chữ phải có một đột biến riêng. Lần này 3 phép của maViTri.js:17-19 không có đột biến mà bảng vẫn ghi đủ 17/17. Bài thử nên thêm 3 ca: "Số 8 MÃ, Trường Chinh" → không còn " ,"; ", MÃ" → "MÃ"; "MÃ, DC, mã" → "MÃ, DC". Kèm 3 đột biến tương ứng.
+- KHOÁ (bài thử giao diện): ca dò chuỗi trong .jsx phải bỏ chú thích trước khi dò (khuôn `boCT` của thu_GIAOMATAI1.js:475), hoặc dựng và vẽ thành phần ra, kèm đột biến "đưa dòng vào chú thích".
+- NGUYÊN TẮC (KHUON_LOI K3): bảng "chỗ vá → đột biến" phải liệt kê theo TỪNG PHÉP của hàm (mỗi replace, mỗi điều kiện), không theo tên ca thử. Nếu không, những phép không có tên ca sẽ lọt ra ngoài bảng.
+- NGUYÊN TẮC (K5): khi một phép chuẩn hoá chạy TRƯỚC phép kiểm độ dài đã ghi trong hợp đồng, phải ghi ra ca ở ranh giới (chữ gốc 200 → sau xếp 201) và hỏi chủ quán. Chọn im lặng là đổi hợp đồng ngầm.
+
+## Vòng sửa 1 (theo /ra-soat vòng 1)
+- Lỗi 1–3 + NGHI NGỜ "dọn cả chuỗi": maViTri.js dòng dọn chữ viết lại — `QUANH_MA` (mã + khoảng trắng / phẩy SÁT hai bên) thay bằng ", " nếu có phẩy, " "
+  nếu không, rồi cắt khoảng trắng / phẩy hai đầu. Chỉ đụng đúng chỗ mã đứng (2 replace thay 5). Ca mới: U4d ("Số 8 MÃ, Trường Chinh" → không " ,"),
+  U4e (", MÃ" → "MÃ"), U4f (" ," ở chỗ khác giữ nguyên), U6c (mã đầu + lặp cuối → một mã). Đột biến mới: VS-khong-quanh, VS-phay-mat, VS-phay-them,
+  VS-luon-phay, VS-don-toan-chuoi, VS-dau-mot-lan (VS-phay-thua cũ bỏ — dòng nó neo đã viết lại; VS-phay-cuoi neo lại dòng mới).
+- NGHI NGỜ \p{M}: thêm `\p{M}` vào hai phía "không dính" — ca U10d (NFD "Hué" sát mã), đột biến VS-dau-thanh-roi.
+- Lỗi 4: M1/M2 bỏ chú thích trước khi dò (khuôn boCT); đột biến VS-goi-y-chu-thich, VS-setChu-chu-thich (dòng mới nằm trong chú thích, code cũ giữ) → BẮT.
+- NGHI NGỜ KhungGiao.jsx:72: đổi `!ahamove?.goi_y` → `ahamove && !ahamove.goi_y` (không chớp gợi ý lúc chưa tải cài đặt); đột biến VS-goi-y-chua-tai. Build dist lại.
+- Lỗi 5: ke_hoach.md "RCX" → "RCA" (ghi rõ RCX hợp lệ).
+- Gọn: thu_GIAOMADAU1.js `dem` bỏ biến thừa.
+- Không đổi (ghi Phát hiện): kiểm độ dài SAU khi xếp — phiếu A2 bắt đúng thứ tự này; `setChu` ghi đè chữ nhân viên gõ trong lúc chờ Ahamove (đua sẵn có như setCho).
+- Bài thử: gốc 6e43873 3 đạt · 36 hỏng → vá 39 đạt · 0 hỏng (`SỐ CA cong_cu/thu_GIAOMADAU1.js: 39`). Đột biến: đối chứng XANH 39 đạt · 26/26 BẮT.
+
+### Chỗ vá → đột biến (sau vòng sửa 1 — theo TỪNG PHÉP của hàm)
+| Chỗ vá / phép | Đột biến | Ca bắt |
+|---|---|---|
+| giaoHang.js phanGiaiDiaChi gọi maViTriLenDau | BV-goi-ham | T1 |
+| giaoHang.js gọi TRƯỚC kiểm độ dài | VS-kiem-truoc | T3c |
+| maViTri.js BO_CHU_MA | VS-noi-bo-chu | U7c +84 |
+| maViTri.js `cacMa.size !== 1` | VS-hai-ma-lay-dau | U8 |
+| maViTri.js không dính phía trước / sau / chữ có dấu / dấu thanh rời | VS-dinh-truoc · VS-dinh-sau · VS-dinh-chu-co-dau · VS-dau-thanh-roi | U10 · U10b · U10c · U10d |
+| maViTri.js độ dài `{8}|{4,6}` / `{2,3}` | VS-do-dai-7 · VS-duoi-4 | U11 · U11b |
+| maViTri.js replace QUANH_MA (chỉ quanh mã) | VS-khong-quanh · VS-don-toan-chuoi | U4 · U4f |
+| maViTri.js giữ MỘT phẩy nếu có / khoảng trắng nếu không | VS-phay-mat · VS-phay-them | U4d · U4b |
+| maViTri.js cắt khoảng trắng / phẩy hai đầu | VS-phay-cuoi | U4c |
+| maViTri.js `conLai ? … : ma` | VS-luon-phay | U4e |
+| maViTri.js in hoa | VS-hoa-thuong | U5 |
+| maViTri.js mã đã đầu (một lần) → chỉ in hoa | VS-dau-them-phay · VS-dau-mot-lan | U6b · U6c |
+| maViTri.js không phải chuỗi | VS-khong-chuoi | U12 |
+| KhungGiao.jsx dòng gợi ý chỉ cách 2 đã tải | BV-goi-y-quay · VS-goi-y-ca-cach-1 · VS-goi-y-chua-tai · VS-goi-y-chu-thich | M1 |
+| KhungGiao.jsx setChu(r.dia_chi) | BV-setChu · VS-setChu-chu-thich | M2 |
+
+Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau, VS-dinh-truoc, VS-dinh-sau, VS-dinh-chu-co-dau, VS-dau-thanh-roi, VS-do-dai-7, VS-duoi-4, VS-khong-quanh, VS-phay-mat, VS-phay-them, VS-phay-cuoi, VS-luon-phay, VS-don-toan-chuoi, VS-hoa-thuong, VS-dau-them-phay, VS-dau-mot-lan, VS-khong-chuoi, BV-goi-y-quay, VS-goi-y-ca-cach-1, VS-goi-y-chua-tai, VS-goi-y-chu-thich, BV-setChu, VS-setChu-chu-thich.
+
+### Phát hiện thêm (vòng sửa 1)
+- Kiểm độ dài 5–200 chạy SAU khi xếp (phiếu A2 chốt thứ tự): chữ 200 ký tự có mã ĐỨNG GIỮA / CUỐI mà KHÔNG có phẩy quanh mã thành 201 → 400
+  DIA_CHI_TRONG "Nhập địa chỉ giao…" (ca T3c), trong khi HOP_DONG_API_KH.md:57 ghi "dia_chi (chữ, 5–200 ký tự)". Chỉ xảy ra ở 199–200 ký tự + mã không
+  phẩy; chủ quán muốn khác (vd kiểm trên chữ gốc, cho lưu 201) thì báo — máy giữ đúng phiếu.
+- KhungGiao.jsx: `setChu(r.dia_chi)` ghi đè chữ nhân viên gõ trong lúc đang hỏi Ahamove (ô không khoá khi đang tính — đã có từ trước với setCho).

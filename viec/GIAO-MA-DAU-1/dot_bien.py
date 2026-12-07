@@ -19,7 +19,9 @@ CHEP = ['server', 'client/src', 'client/dist']
 GOI = "  const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\\s+/g, ' ') : '');"
 THO = "  const t = typeof chu === 'string' ? chu.trim().replace(/\\s+/g, ' ') : '';"
 TRA = "  return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };"
-GOI_Y = '            {!ahamove?.goi_y && <div className="bh-ghi-chu-ngu">'
+GOI_Y = '            {ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">'
+TRUOC = '(?<![\\\\p{L}\\\\p{M}\\\\p{N}+])'
+SAU = '(?![\\\\p{L}\\\\p{M}\\\\p{N}+])'
 SETCHU = "      if (r.can_xac_nhan) { setChu(r.dia_chi); setCho(r); } else gan(r);"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
@@ -28,19 +30,30 @@ DOT_BIEN = [
   ('VS-kiem-truoc', [(GH, GOI, THO, 1), (GH, TRA, TRA.replace('dia_chi: t,', 'dia_chi: maViTriLenDau(t),'), 1)], r'✗ T3c 200 ký tự'),
   ('VS-noi-bo-chu', [(MV, "const BO_CHU_MA = '23456789CFGHJMPQRVWX';", "const BO_CHU_MA = '0123456789CFGHJMPQRVWX';", 1)], r'✗ U7c \+84'),
   ('VS-hai-ma-lay-dau', [(MV, "if (cacMa.size !== 1) return chu;", "if (cacMa.size === 0) return chu;", 1)], r'✗ U8 hai mã'),
-  ('VS-dinh-truoc', [(MV, "(?<![\\\\p{L}\\\\p{N}+])", '', 1)], r'✗ U10 dính chữ trước'),
-  ('VS-dinh-sau', [(MV, "(?![\\\\p{L}\\\\p{N}+])", '', 1)], r'✗ U10b dính chữ sau'),
-  ('VS-dinh-chu-co-dau', [(MV, "(?<![\\\\p{L}\\\\p{N}+])", "(?<![A-Za-z0-9+])", 1)], r'✗ U10c dính chữ có dấu'),
+  ('VS-dinh-truoc', [(MV, TRUOC, '', 1)], r'✗ U10 dính chữ trước'),
+  ('VS-dinh-sau', [(MV, SAU, '', 1)], r'✗ U10b dính chữ sau'),
+  ('VS-dinh-chu-co-dau', [(MV, TRUOC, "(?<![A-Za-z0-9+])", 1)], r'✗ U10c dính chữ có dấu'),
+  ('VS-dau-thanh-roi', [(MV, TRUOC, TRUOC.replace('\\\\p{M}', ''), 1)], r'✗ U10d dính dấu thanh'),
   ('VS-do-dai-7', [(MV, "{4,6})", "{4,7})", 1)], r'✗ U11 7 ký tự'),
   ('VS-duoi-4', [(MV, "{2,3}(?!", "{2,4}(?!", 1)], r'✗ U11b 4 ký tự'),
-  ('VS-phay-thua', [(MV, ".replace(/,(?: ?,)+/g, ',')", '', 1)], r'✗ U4 mã giữa, phẩy hai bên'),
-  ('VS-phay-cuoi', [(MV, ".replace(/^[ ,]+|[ ,]+$/g, '')", ".trim()", 1)], r'✗ U4c'),
+  # vòng sửa 1 (soát: 3 phép dọn chữ chưa có ca) — mỗi phép của dòng dọn chữ một đột biến
+  ('VS-khong-quanh', [(MV, "chu.replace(QUANH_MA,", "chu.replace(MAU_MA,", 1)], r'✗ U4 mã giữa, phẩy hai bên'),
+  ('VS-phay-mat', [(MV, "(m) => (m.includes(',') ? ', ' : ' ')", "() => ' '", 1)], r'✗ U4d'),
+  ('VS-phay-them', [(MV, "(m) => (m.includes(',') ? ', ' : ' ')", "() => ', '", 1)], r'✗ U4b'),
+  ('VS-phay-cuoi', [(MV, ".replace(/^[\\s,]+|[\\s,]+$/g, '')", ".trim()", 1)], r'✗ U4c'),
+  ('VS-luon-phay', [(MV, "return conLai ? `${ma}, ${conLai}` : ma;", "return `${ma}, ${conLai}`;", 1)], r'✗ U4e'),
+  ('VS-don-toan-chuoi', [(MV, ".replace(/^[\\s,]+|[\\s,]+$/g, '')", ".replace(/\\s+,/g, ',').replace(/^[\\s,]+|[\\s,]+$/g, '')", 1)], r'✗ U4f'),
   ('VS-hoa-thuong', [(MV, "m[0].toUpperCase()", "m[0]", 1)], r'✗ U5 mã chữ thường'),
   ('VS-dau-them-phay', [(MV, "  if (tim.length === 1 && tim[0].index === 0) return ma + chu.slice(tim[0][0].length);\n", '', 1)], r'✗ U6b'),
+  ('VS-dau-mot-lan', [(MV, "if (tim.length === 1 && tim[0].index === 0)", "if (tim[0].index === 0)", 1)], r'✗ U6c'),
   ('VS-khong-chuoi', [(MV, "  if (typeof chu !== 'string') return chu;\n", '', 1)], r'✗ U12 không phải chuỗi'),
   ('BV-goi-y-quay', [(KG, GOI_Y, '            {false && <div className="bh-ghi-chu-ngu">', 1)], r'✗ M1'),
   ('VS-goi-y-ca-cach-1', [(KG, GOI_Y, '            {<div className="bh-ghi-chu-ngu">', 1)], r'✗ M1'),
+  ('VS-goi-y-chua-tai', [(KG, GOI_Y, '            {!ahamove?.goi_y && <div className="bh-ghi-chu-ngu">', 1)], r'✗ M1'),
+  ('VS-goi-y-chu-thich', [(KG, GOI_Y, '            {/* ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">', 1),
+    (KG, 'máy tự xếp lên đầu</div>}', 'máy tự xếp lên đầu</div> */}', 1)], r'✗ M1'),
   ('BV-setChu', [(KG, SETCHU, "      if (r.can_xac_nhan) setCho(r); else gan(r);", 1)], r'✗ M2'),
+  ('VS-setChu-chu-thich', [(KG, SETCHU, "      // " + SETCHU.strip() + "\n      if (r.can_xac_nhan) setCho(r); else gan(r);", 1)], r'✗ M2'),
 ]
 
 

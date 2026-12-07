@@ -63,9 +63,13 @@ async function main() {
   U('U4 mã giữa, phẩy hai bên (không để ", ,")', `Số 8, ${MA}, Trường Chinh, Hà Nội`, `${MA}, Số 8, Trường Chinh, Hà Nội`);
   U('U4b mã giữa không phẩy', `Số 8 ${MA} Trường Chinh, Hà Nội`, `${MA}, Số 8 Trường Chinh, Hà Nội`);
   U('U4c mã cuối có phẩy cuối (không để phẩy cuối)', `${DC}, ${MA},`, `${MA}, ${DC}`);
+  U('U4d mã giữa, phẩy chỉ phía sau (không để " ,")', `Số 8 ${MA}, Trường Chinh, Hà Nội`, `${MA}, Số 8, Trường Chinh, Hà Nội`);
+  U('U4e chỉ có phẩy + mã → chỉ mã (không phẩy cuối)', `, ${MA}`, MA);
+  U('U4f chỉ dọn ĐÚNG chỗ mã — " ," ở chỗ khác giữ nguyên', `Số 8 , ngõ 74, Hà Nội, ${MA}`, `${MA}, Số 8 , ngõ 74, Hà Nội`);
   U('U5 mã chữ thường → in hoa lên đầu', `${DC}, 7pg7xrxq+rc`, `${MA}, ${DC}`);
   U('U6 mã đã đầu → không đổi', `${MA}, ${DC}`, `${MA}, ${DC}`);
   U('U6b mã đầu chữ thường, không phẩy → chỉ in hoa, phần sau giữ nguyên', `7pg7xrxq+rc ${DC}`, `${MA} ${DC}`);
+  U('U6c mã ở đầu VÀ lặp lại ở cuối → một mã ở đầu', `${MA}, ${DC}, ${MA.toLowerCase()}`, `${MA}, ${DC}`);
   U('U7 không mã → nguyên văn ("12/34")', 'Số 8 ngõ 12/34 Trường Chinh, Hà Nội', 'Số 8 ngõ 12/34 Trường Chinh, Hà Nội');
   U('U7b số điện thoại +84 → nguyên văn', `${DC}, gọi +84 912 345 678`, `${DC}, gọi +84 912 345 678`);
   U('U7c +84 có số trước dấu + → nguyên văn', `${DC}, ĐT 0912+84 345 678`, `${DC}, ĐT 0912+84 345 678`);
@@ -77,6 +81,7 @@ async function main() {
   U('U10 dính chữ trước → không nhận', `${DC}, A${MA}`, `${DC}, A${MA}`);
   U('U10b dính chữ sau (A ngoài bộ chữ; RCX là đuôi 3 ký tự hợp lệ) → không nhận', `${DC}, ${MA}A`, `${DC}, ${MA}A`);
   U('U10c dính chữ có dấu → không nhận', `${DC}, đ${MA}`, `${DC}, đ${MA}`);
+  U('U10d dính dấu thanh viết rời (NFD "Hué") → không nhận', `${DC}, Hue\u0301${MA}`, `${DC}, Hue\u0301${MA}`);
   U('U11 7 ký tự trước dấu + → không nhận', `${DC}, PG7XRXQ+RC`, `${DC}, PG7XRXQ+RC`);
   U('U11b 4 ký tự sau dấu + → không nhận', `${DC}, ${MA}2F`, `${DC}, ${MA}2F`);
   U('U12 không phải chuỗi → trả nguyên', undefined, undefined);
@@ -88,7 +93,7 @@ async function main() {
   k(`T1 mã cuối → gửi Ahamove = lưu pos_giao_bao_phi = trả ra = "${MA}, ${DC}"`, x.gui.length === 1 && x.gui[0] === `${MA}, ${DC}` && x.luu === x.gui[0] && x.r.dia_chi === x.gui[0], J(x));
   x = await bao(`  ${DC}  `);
   k('T2 không mã → gửi / lưu / trả đúng chữ cũ (chỉ gộp khoảng trắng)', x.gui[0] === DC && x.luu === DC && x.r.dia_chi === DC, J(x));
-  const dem = (n, duoi) => { const s = `${DC} `.padEnd(n - duoi.length, 'x') + duoi; return s; };
+  const dem = (n, duoi) => `${DC} `.padEnd(n - duoi.length, 'x') + duoi;
   const d200 = dem(200, `, ${MA}`);
   x = await bao(d200);
   k('T3 200 ký tự, mã cuối có phẩy → nhận, lưu 200 ký tự, mã ở đầu', d200.length === 200 && x.luu?.length === 200 && x.luu.startsWith(`${MA}, `) && x.gui[0] === x.luu, J({ dai: x.luu?.length, loi: x.r.loi }));
@@ -110,10 +115,12 @@ async function main() {
 
   ra(`\n${C.dam}M — màn quầy${C.het}`);
   const GOI_Y = 'Có mã vị trí (vd 7PG7XRXQ+RC) thì dán vào đâu cũng được — máy tự xếp lên đầu';
-  const nguon = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'KhungGiao.jsx'), 'utf8');
-  k('M1 KhungGiao.jsx: dòng gợi ý đúng chữ, CHỈ cách 2 (!ahamove?.goi_y), lớp chữ nhỏ bh-ghi-chu-ngu',
-    nguon.includes(`{!ahamove?.goi_y && <div className="bh-ghi-chu-ngu">${GOI_Y}</div>}`) && nguon.split(GOI_Y).length === 2);
-  k('M2 Tính phí cách 2 xong: ô địa chỉ hiện chữ máy chủ đã xếp (setChu(r.dia_chi) trong nhánh can_xac_nhan)',
+  // bỏ chú thích trước khi dò (khuôn boCT — thu_GIAOMATAI1): dòng nằm trong {/* */} hay // không được tính là có
+  const boCT = (x) => x.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  const nguon = boCT(fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'KhungGiao.jsx'), 'utf8'));
+  k('M1 KhungGiao.jsx (bỏ chú thích): dòng gợi ý đúng chữ, CHỈ cách 2 đã tải cài đặt (ahamove && !ahamove.goi_y), lớp chữ nhỏ bh-ghi-chu-ngu',
+    nguon.includes(`{ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">${GOI_Y}</div>}`) && nguon.split(GOI_Y).length === 2);
+  k('M2 (bỏ chú thích) Tính phí cách 2 xong: ô địa chỉ hiện chữ máy chủ đã xếp (setChu(r.dia_chi) trong nhánh can_xac_nhan)',
     nguon.includes('if (r.can_xac_nhan) { setChu(r.dia_chi); setCho(r); } else gan(r);'));
   const thuMucDist = path.join(GOC, 'client', 'dist', 'assets');
   const js = fs.readdirSync(thuMucDist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(thuMucDist, f), 'utf8')).join('\n');

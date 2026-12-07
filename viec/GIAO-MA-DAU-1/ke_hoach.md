@@ -40,7 +40,7 @@ Hàm (require thẳng; thiếu file → mỗi ca ✗, không sập):
 | U7 không mã → nguyên văn: "Số 8 ngõ 12/34 …", "+84 912 345 678", "0912+84 345 678" (ca +84 cho đột biến nới bộ chữ) | A1, A4 |
 | U8 hai mã khác nhau → nguyên văn; U8b cùng mã hai lần → một mã ở đầu | A1 |
 | U9 mã rút gọn "XRXQ+RC Hà Nội" (đã đầu) + rút gọn ở cuối → lên đầu | A1 |
-| U10 dính chữ (vd "A7PG7XRXQ+RC", "7PG7XRXQ+RCX", chữ có dấu sát mã) → không nhận | A1 "đứng riêng" |
+| U10 dính chữ (vd "A7PG7XRXQ+RC", "7PG7XRXQ+RCA" — "RCX" là đuôi 3 ký tự HỢP LỆ, sửa sau khi chạy, chữ có dấu sát mã) → không nhận | A1 "đứng riêng" |
 | U11 7 ký tự trước `+` → không nhận (không phải độ dài Plus Code) | A1 |
 | U12 không phải chuỗi (undefined / số) → trả nguyên | A1 |
 Qua `taoBaoPhi` thật với database + ahamove GIẢ trong require.cache (không mạng, không CSDL thật):
