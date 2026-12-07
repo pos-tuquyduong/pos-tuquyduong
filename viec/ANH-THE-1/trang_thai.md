@@ -178,3 +178,11 @@ A5 bài thử đỏ / đột biến / cổng    — bang_chung_do.txt, dot_bien.
 A6 thử tay                          — THIẾU (chờ chủ quán; 3 thao tác ở trên)
 A7 ảnh nhóm món                     — máy chủ + tab Bán hàng ĐẠT (A7a–A7h); ô tải ảnh trong Kho THIẾU (Câu hỏi 2)
 ```
+
+## Cổng PR (`node tu_chay/cong.js chay . 229e0bea^ HEAD viec/ANH-THE-1`, đứng ở 4d1fd267, cây sạch)
+· CẢNH BÁO A16: `cong_cu/thu_ANHTHE1.js` chạy trên gốc in 24 ca ≠ 181 ca ở head — bài dừng sớm trên gốc (không có bảng `pos_anh_the`, 6 đạt · 18 hỏng) nên cảnh báo này bình thường; số ca 181 đã ghi ở `bang_chung_do.txt`.
+✓ CỔNG CHẠY ĐẠT
+SOÁT LẦN CUỐI: /ra-soat vòng 1 (5 lỗi) và vòng 2 (chỉ lỗi nhẹ) đã sửa ở vòng sửa 1 và 2; vòng soát thứ 3 chưa chạy — chat soát thay nếu muốn.
+GIT: xem `git log --oneline -2` ở lượt đẩy cuối.
+
+HEAD ĐÃ KIỂM: 4d1fd267
