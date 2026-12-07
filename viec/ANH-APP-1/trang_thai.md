@@ -24,6 +24,9 @@
 | `server/utils/anhThe.js` — anhOCoDinh | BV-ANH-O-CO-DINH |
 | `server/routes/products.js` — gan 'o', GET /nhom o_co_dinh | BV-O-GAN, BV-NHOM-O-CO-DINH |
 | `server/routes/rewards.js` — gan 'qua', GET / kèm anh, DELETE xoá ảnh cùng giao dịch | BV-QUA-GAN, BV-REWARDS-DS-ANH, BV-XOA-QUA-ANH, VS-XOA-QUA-NGOAI-GD, VS-TAT-QUA-CUNG-XOA-ANH |
+| `server/routes/rewards.js` — DELETE mã không phải số → 404 (vòng sửa 1) | BV-XOA-QUA-MA-LA |
+| `server/utils/anhThe.js` — đọc công khai: kiểu thật + nhớ lâu + nosniff (ca B2b/B3b nay kiểm header thật — vòng sửa 1) | VS-ANH-CACHE-NGAN |
+| `client/src/pages/Settings.jsx` — hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá (vòng sửa 1) | BV-HOI-AN-QUA-ANH |
 | `server/routes/backup.js` — BANG_KHONG_XUAT_EXCEL | BV-SAO-LUU-MIEN |
 | `server/routes/kh/index.js` — /hang anh | BV-HANG-ANH, VS-HANG-LOAI-SAI |
 | `server/routes/kh/index.js` — /goi-nap anh | BV-GOINAP-ANH |
@@ -52,8 +55,12 @@
 3. Zalo / email quán: POS chưa có ô nhập — `/quan` trả `null` (phiếu: để việc sau).
 4. Thêm bảng `pos_anh_the_them` vào `BANG_KHONG_XUAT_EXCEL` (`server/routes/backup.js`): cùng lý do và cùng khuôn chủ quán đã duyệt cho `pos_anh_the` (ANH-THE-1,
    07.12 cách 1) — ảnh vượt ô Excel; mất thì tải lại. Chú thích backup.js ghi bảng mới phải nêu lý do — đã ghi. Chủ quán xác nhận lại khi duyệt.
-5. "Xoá quà" ở Kho quà là ẩn mềm (is_active = 0) — ảnh xoá cùng giao dịch theo phiếu. Nút bật / tắt (PUT is_active) GIỮ ảnh (tắt tạm rồi bật lại còn ảnh) — chủ ý,
-   có ca B3f + đột biến VS-TAT-QUA-CUNG-XOA-ANH.
+5. **Cần chủ quán xem lại (người soát vòng 1 nêu):** "Xoá quà" (thùng rác) ở Kho quà thật ra chỉ ẨN mềm (`is_active = 0`, `server/routes/rewards.js` DELETE) —
+   quà vẫn nằm trong danh sách với chữ "Đã tắt" và bật lại được, giống hệt nút bật / tắt. Phiếu A3 ghi "xoá quà → xoá ảnh cùng giao dịch như nhóm" nên máy làm
+   đúng phiếu: ẩn quà thì ảnh mất, bật lại thì phải tải ảnh lại (không đụng tiền / điểm). Máy thêm câu báo trong hộp hỏi (`Settings.jsx` deleteReward: "Ảnh
+   của quà cũng bị xoá — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm)") + ca B5p2. Nút bật / tắt (PUT is_active) GIỮ ảnh — ca B3f + VS-TAT-QUA-CUNG-XOA-ANH.
+   **Đề xuất của máy:** nếu bạn muốn ẩn quà mà vẫn giữ ảnh, việc sau chỉ cần bỏ một dòng `xoaTheoMa(tx, 'qua', id)` (+ sửa ca B3g) — vì quà không bao giờ bị
+   xoá cứng nên không có ảnh "mồ côi" cần dọn.
 6. Chưa có `anh` (phiếu không đòi): mệnh giá gift card trên App (`/gift-card`), `/qua-da-doi`, `hang` trong `/toi`; tab Gift card ở màn Bán hàng vẫn chữ trần.
 7. Neo đột biến của `viec/ANH-THE-1/dot_bien.py` trỏ câu SQL cũ của anhThe.js (nay viết bằng `${B}`) — bộ đột biến của việc cũ, không chạy trong cổng việc này.
 
@@ -63,3 +70,25 @@
    Món & công thức, ô Thẻ thành viên ở Hạng thành viên.)
 3. Quản lý › Khách & thẻ › Điểm & quà › thẻ Kho quà → bấm ô ảnh trước tên một quà → chọn ảnh → ảnh hiện ở dòng quà. Mở trên trình duyệt
    `https://www.pos-tuquyduong.io.vn/api/kh/quan` → thấy tên / địa chỉ / SĐT quán (Zalo, email = null).
+
+## Soát độc lập (/ra-soat) — vòng 1: KHÔNG ĐẠT (gần đạt — không lỗi tiền / bảo mật)
+Báo cáo của agent soát (chép nguyên văn phần kết luận và lỗi):
+```
+KHÔNG ĐẠT (nghiêng về gần đạt: chưa thấy lỗi tiền hay bảo mật. Còn một chỗ hành vi chủ quán cần quyết, một ca thử có tên nói sai so với cái nó thật sự kiểm, A5 chưa đủ bằng chứng, và vài chỗ có thể làm gọn/nhanh hơn)
+LỖI TÌM ĐƯỢC:
+- server/routes/rewards.js:150-162 cùng client/src/pages/Settings.jsx:505-512 và 1606-1610 — "Xoá quà" thật ra chỉ là ẩn mềm; DELETE giờ xoá luôn ảnh, luồng "ẩn rồi bật lại" mất ảnh âm thầm. K5 + K1 (giả định của phiếu sai). Đề xuất cho chủ quán: không xoá ảnh khi ẩn quà. Chỗ cần chủ quán quyết, không tự sửa.
+- cong_cu/thu_ANHAPP1.js:234 (ca B2b) — tên ca nói "đúng byte, đúng kiểu, nhớ lâu" nhưng `/max-age/.test(String(g1.j.code || '') + '') === false` luôn đúng. K3.
+- server/routes/rewards.js:155 qua server/utils/anhThe.js:96 — DELETE /rewards/abc giờ trả 500 (NaN vào libsql), trước là 200 không làm gì. K5 (nhẹ).
+NGHI NGỜ: hồ sơ ghi nhom_ds "cùng thứ tự tab ở quầy" — ở quầy Topping luôn đứng sau (K1 nhẹ) · /menu thêm 3 lượt hỏi nối tiếp sau Promise.all · CẢNH BÁO 1 của npm test chưa rõ · 4 ca thu_ANHAPP1 xanh trên gốc chưa rõ là ca nào.
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: A5 (một phần — chưa ghi kết quả bộ 49 đột biến, npm test / --day-du vào trang_thai.md)
+ĐƠN GIẢN: /menu đưa câu đọc nhóm + anhOCoDinh vào Promise.all · rewards.js dùng trongGiaoDich của wallets.js · DanhSachMon gọi GET /products/nhom hai lần · /quan SQL thẳng · bài thử 481 dòng vượt ngân sách ~300.
+BÀI HỌC: KHOÁ ca có tên hứa "kiểu / nhớ lâu" mà không đọc headers · NGUYÊN TẮC: phiếu chép khuôn "xoá đối tượng → xoá dữ liệu phụ" phải đọc xoá CỨNG hay MỀM · NGUYÊN TẮC: thêm trường vào /menu thì câu đọc nằm trong Promise.all sẵn có.
+```
+### Vòng sửa 1 — đã làm
+- Ẩn quà xoá ảnh: GIỮ đúng phiếu A3 (không tự quyết thay chủ quán); hộp hỏi báo rõ ảnh mất + cách giữ ảnh (B5p2, BV-HOI-AN-QUA-ANH); đề xuất ở Phát hiện 5.
+- B2b / B3b: hàm `goi` trả header; ca so BẰNG `Content-Type` thật, `Cache-Control` = `public, max-age=31536000, immutable`, `nosniff` (đột biến VS-ANH-CACHE-NGAN BẮT).
+- DELETE /rewards/<mã không phải số> → 404 `KHONG_TIM_THAY` (B3h2, BV-XOA-QUA-MA-LA); giao dịch dùng `trongGiaoDich` của wallets.js (B3i sửa theo).
+- /menu: câu đọc nhóm + ảnh (`dsNhomAnh`) và `anhOCoDinh` vào CÙNG Promise.all; lọc nhóm có món sau. /quan: SQL viết thẳng ba khoá.
+- Hợp đồng v43 + thư App: bỏ câu "cùng thứ tự tab ở quầy", ghi đúng: xếp `thu_tu` (thứ tự chủ quán sắp ở Kho › Món & công thức; ở quầy Topping luôn đứng sau).
+- Không làm: DanhSachMon gọi GET /products/nhom hai lần (OAnhCoDinh tự đọc để dùng chung ở 3 màn — đổi thì phải truyền ảnh qua 3 màn, nhiều dòng hơn; lời gọi
+  chỉ khi mở màn Kho, không phải đường nóng). Bài thử vượt ngân sách dòng: ghi lại, không cắt ca.
