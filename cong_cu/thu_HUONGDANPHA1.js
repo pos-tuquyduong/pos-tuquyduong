@@ -133,7 +133,7 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_hdp1', 'manager'], ['nv', 'nv_hdp1', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  const quyen = (vai, duoc) => ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', [vai, 'manage_settings', duoc ? 1 : 0]);
+  const quyen = (vai, duoc) => ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', [vai, 'sua_mon_gia', duoc ? 1 : 0]);   // QUYEN-RA-1: sửa món theo sua_mon_gia
   await quyen('manager', true); await quyen('staff', false);
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body) => {
@@ -237,7 +237,7 @@ async function main() {
   muc('A1 · quyền (không thêm quyền mới) + không đụng công thức');
   await chay('A1q', async () => {
     const ql = await goi('ql', 'PUT', `/kho/mon/${idB}`, { cach_pha: ['Đổ trà', 'Lắc'] });
-    k('A1n K5: QUẢN LÝ có quyền sửa món (manage_settings) lưu cách pha được dù KHÔNG phải chủ quán', la(ql, 200) && js((await dsTrongKho('chu', idB)).cach_pha) === js(['Đổ trà', 'Lắc']), moTa(ql));
+    k('A1n K5: QUẢN LÝ có quyền sửa món (sua_mon_gia) lưu cách pha được dù KHÔNG phải chủ quán', la(ql, 200) && js((await dsTrongKho('chu', idB)).cach_pha) === js(['Đổ trà', 'Lắc']), moTa(ql));
     const nv = await goi('nv', 'PUT', `/kho/mon/${idB}`, { cach_pha: ['Phá'] });
     k('A1o nhân viên KHÔNG có quyền sửa món → 403 PERMISSION_DENIED, không ghi', la(nv, 403, 'PERMISSION_DENIED') && js((await dsTrongKho('chu', idB)).cach_pha) === js(['Đổ trà', 'Lắc']), moTa(nv));
     await quyen('manager', false);

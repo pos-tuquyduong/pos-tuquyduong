@@ -56,7 +56,7 @@ const TAB_CHINH = [
 ];
 const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
-  { ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
+  { ma: 'nhomgia', ten: 'Giá bán', quyen: 'sua_mon_gia' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
   { ma: 'nl', ten: 'Nguyên liệu' },
   { ma: 'ncc', ten: 'Nhà cung cấp' },   // KHO-SUA-LOAT-1 E0: ngay sau Nguyên liệu
   { ma: 'dm', ten: 'Định mức' },
@@ -69,7 +69,7 @@ export default function Kho() {
   const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
-  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: manage_settings như thẻ cũ)
+  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: sua_mon_gia — QUYEN-RA-1)
   // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Việc hôm nay
   const [timKiem] = useSearchParams();
   const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
@@ -161,7 +161,7 @@ export default function Kho() {
         {tab === 'ncc' && quanLy && <NhaCungCap />}
         {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} hasPermission={hasPermission} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
-        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
+        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} hasPermission={hasPermission} />}
         </div>
       </div>
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />

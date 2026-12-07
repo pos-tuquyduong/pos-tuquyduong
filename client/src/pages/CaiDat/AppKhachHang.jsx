@@ -1,6 +1,6 @@
 // ND-API-1 (Q-D) — thẻ Cài đặt "📱 App khách hàng", CHỈ chủ quán: khoá sao lưu CHỈ ĐỌC cho tác vụ đêm của App KH (chỉ gọi được tải tệp Xuất
 // nội dung App, không sửa / không xem gì khác). Tạo / thu hồi hỏi PIN chủ quán; khoá hiện ĐÚNG MỘT lần sau khi tạo (máy chủ chỉ giữ băm).
-// Ai được sửa nội dung App: tick ở thẻ Phân quyền, nhóm "App khách hàng — nội dung".
+// Ai được sửa nội dung App: tick ở Quản lý › Ai được làm gì, nhóm "App khách hàng".
 // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" (mặc định tắt; máy chủ chỉ cho chủ quán đổi).
 import { useEffect, useState } from 'react';
 import { Plus, Copy, Ban, Smartphone } from 'lucide-react';
@@ -61,7 +61,7 @@ export default function AppKhachHang() {
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Smartphone className="ic" size="1em" /> App khách hàng — khoá sao lưu nội dung</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Khoá này cho tác vụ tự động của App mỗi đêm tải một bản sao nội dung App (chữ, ảnh, phiên bản) cất sang chỗ thứ hai. Khoá CHỈ tải được bản sao —
-        không sửa, không xem gì khác. Ai được sửa nội dung App: thẻ Phân quyền, nhóm "App khách hàng — nội dung".
+        không sửa, không xem gì khác. Ai được sửa nội dung App: Quản lý › Ai được làm gì, nhóm "App khách hàng".
       </p>
       <LoiO loi={taiLoi && `Chưa tải được danh sách khoá: ${taiLoi}`} />
       {khoaMoi && (

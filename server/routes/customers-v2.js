@@ -73,7 +73,7 @@ router.get("/", authenticate, async (req, res) => {
  * PUT /api/pos/v2/customers/:phone/address
  * Cập nhật địa chỉ khách hàng
  */
-router.put("/:phone/address", authenticate, checkPermission('manage_users'), async (req, res) => {
+router.put("/:phone/address", authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
     if (!phone) {
@@ -96,7 +96,7 @@ router.put("/:phone/address", authenticate, checkPermission('manage_users'), asy
  * KHACH-CK-1: chỉ còn ghi "Ghi chú khách" (cột discount_note, in trên hoá đơn) — đường màn Khách hàng dùng. Chiết khấu riêng từng
  * khách đã bỏ (chủ quán 29.10) → mức > 0 trả 400 CHIET_KHAU_RIENG_DA_BO (cùng câu, cùng mã với customers.js); mức luôn ghi 0.
  */
-router.put("/:phone/discount", authenticate, checkPermission('manage_users'), async (req, res) => {
+router.put("/:phone/discount", authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
     if (!phone) {
@@ -159,7 +159,7 @@ router.put("/:phone/ngay-sinh", authenticate, async (req, res, next) => {
 
 /**
  * HO-SO-2 — email, giới tính, thông tin xuất hoá đơn (hàm chung utils/hoSoKhach.js với App KH). Xem: mọi nhân viên (như hồ sơ khách); sửa: quyền
- * sửa khách đang có (manage_users — cùng cửa địa chỉ). Công tắc hoa_don_hien tắt → không trả `hoa_don`, gửi `hoa_don` → 400 HOA_DON_DANG_TAT.
+ * sửa khách đang có (sua_khach — cùng cửa địa chỉ; QUYEN-RA-1 tách khỏi manage_users). Công tắc hoa_don_hien tắt → không trả `hoa_don`, gửi `hoa_don` → 400 HOA_DON_DANG_TAT.
  * Khách chưa có → 404 (không tạo khách cho ba ô này).
  */
 const traHoSo = async (res, phone) => {
@@ -176,7 +176,7 @@ router.get("/:phone/ho-so", authenticate, async (req, res) => {
     loiGhi(res, err);
   }
 });
-router.put("/:phone/ho-so", authenticate, checkPermission('manage_users'), async (req, res) => {
+router.put("/:phone/ho-so", authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const phone = normalizePhone(req.params.phone);
     if (!(await queryOne("SELECT id FROM pos_customers WHERE phone = ?", [phone]))) {

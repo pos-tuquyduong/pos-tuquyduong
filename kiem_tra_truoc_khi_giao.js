@@ -913,6 +913,7 @@ chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài đ�
 chayBaiThat('cong_cu/thu_LOGOTAI1.js');   // LOGO-TAI-1: thu nhỏ logo ở máy (400 px · 40 KB), tải có hạn 20 giây qua api.js, không bao giờ im lặng, máy chủ trần 60 KB + không đọc lại cả dòng
 chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
 chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
+chayBaiThat('cong_cu/thu_QUYENRA1.js');   // QUYEN-RA-1: danh sách quyền MỘT nguồn (danhSachQuyen.js) — khoá máy chủ / màn ⊆ danh sách, ô không chết, bước 069 chép quyền, nút khớp cổng máy chủ
 chayBaiThat('cong_cu/thu_PHACHEGON1.js');   // PHA-CHE-GON-1: Kho › Pha chế theo việc cần làm, công thức & cách pha nhân theo số phần, Sổ cách pha
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
 chayBaiThat('cong_cu/thu_DONGOP1.js');   // DON-GOP-1: 📦 Đơn = đơn quầy + đơn App + đơn giao một danh sách (GET /orders gắn nguồn / bước / giao ≤ 2 truy vấn, lọc, tổng, nút Nhận, /don-app chuyển hướng, không nút thu)

@@ -134,10 +134,10 @@ router.get('/:key', authenticate, async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════
 // POS-ANTOAN-v1: duong nay truoc day chi co `authenticate` — BAT KY nhan vien
 // nao dang nhap deu sua duoc MOI cau hinh: ty le tich diem, he so nhan diem,
-// cau hinh hoa don, flash sale. Cac duong cai dat khac deu da kiem quyen nay
-// (products.js:141,188,239 · product-groups.js:43 · signup-codes.js:385),
-// rieng duong nay bi sot.
-// Chu quan (role 'owner') LUON qua duoc (auth.js:90) nen khong lo bi chan nham.
+// cau hinh hoa don, flash sale. Cac duong cai dat khac deu kiem quyen
+// (product-groups.js, signup-codes.js: manage_settings; mon / gia trong
+// products.js: sua_mon_gia tu QUYEN-RA-1), rieng duong nay bi sot.
+// Chu quan (role 'owner') LUON qua duoc (checkPermission trong middleware/auth.js) nen khong lo bi chan nham.
 router.put('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const { settings } = req.body;
@@ -282,9 +282,9 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
 
 // ═══════════════════════════════════════════════════════════════════════════
 // POST /api/pos/settings/logo - Upload logo cửa hàng
-// Lưu dạng base64 trong database
+// Lưu dạng base64 trong database. QUYEN-RA-1: cổng manage_settings như PUT /settings, kiểm TRƯỚC khi nhận tệp.
 // ═══════════════════════════════════════════════════════════════════════════
-router.post('/logo', authenticate, nhanLogo, async (req, res) => {
+router.post('/logo', authenticate, checkPermission('manage_settings'), nhanLogo, async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {
@@ -336,9 +336,9 @@ router.post('/logo', authenticate, nhanLogo, async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DELETE /api/pos/settings/logo - Xóa logo
+// DELETE /api/pos/settings/logo - Xóa logo. QUYEN-RA-1: cổng manage_settings như PUT /settings.
 // ═══════════════════════════════════════════════════════════════════════════
-router.delete('/logo', authenticate, async (req, res) => {
+router.delete('/logo', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {

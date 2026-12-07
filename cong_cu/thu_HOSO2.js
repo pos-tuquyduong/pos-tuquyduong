@@ -181,18 +181,19 @@ async function main() {
   });
 
   // ═════════════════════════════════════════════════════════════════════════
-  muc('[B1q] Quầy: xem + sửa email / giới tính theo quyền sửa khách (manage_users)');
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): quyền sửa khách tách khỏi manage_users thành sua_khach ("Sửa thông tin khách & mẫu gói")
+  muc('[B1q] Quầy: xem + sửa email / giới tính theo quyền sửa khách (sua_khach)');
   await chay('B1q', async () => {
-    await choQuyen('manager', 'manage_users', 0);
+    await choQuyen('manager', 'sua_khach', 0);
     let r = await suaQuay(A.sdt, { email: 'quay@thu.vn' }, tkNv);
-    k('T7 nhân viên (không manage_users) PUT ho-so → 403, không ghi', la(r, 403) && (await khach(A.sdt)).email === null, moTa(r));
+    k('T7 nhân viên (không sua_khach) PUT ho-so → 403, không ghi', la(r, 403) && (await khach(A.sdt)).email === null, moTa(r));
     r = await suaQuay(A.sdt, { email: 'quay@thu.vn' }, tkQl);
-    k('T7 quản lý CHƯA được cấp manage_users (mặc định) → 403', la(r, 403), moTa(r));
+    k('T7 quản lý CHƯA được cấp sua_khach (mặc định) → 403', la(r, 403), moTa(r));
     r = await suaQuay(A.sdt, { email: 'Quay@Thu.vn', gioi_tinh: 'nam' }, tkChu);
     k('T7 chủ quán → 200, lưu email chữ thường + giới tính', la(r, 200) && (await khach(A.sdt)).email === 'quay@thu.vn' && (await khach(A.sdt)).gioi_tinh === 'nam', moTa(r));
-    await choQuyen('manager', 'manage_users', 1);
+    await choQuyen('manager', 'sua_khach', 1);
     r = await suaQuay(A.sdt, { gioi_tinh: 'khac' }, tkQl);
-    k('T7 quản lý ĐÃ được cấp manage_users → 200', la(r, 200) && (await khach(A.sdt)).gioi_tinh === 'khac', moTa(r));
+    k('T7 quản lý ĐÃ được cấp sua_khach → 200', la(r, 200) && (await khach(A.sdt)).gioi_tinh === 'khac', moTa(r));
     r = await suaQuay(A.sdt, { email: 'a b@c.d' }, tkChu);
     k('T8 quầy email sai → 400 EMAIL_SAI (cùng hàm với App), không ghi', la(r, 400, 'EMAIL_SAI') && (await khach(A.sdt)).email === 'quay@thu.vn', moTa(r));
     r = await suaQuay(A.sdt, { gioi_tinh: 'x' }, tkChu);
@@ -252,10 +253,10 @@ async function main() {
     r = await suaToi(B.tk, { hoa_don: null });
     k('T14 hoa_don null → xoá dòng', la(r, 200) && (await dongHd(B.sdt)).length === 0 && (await toi(B.tk)).j.khach.hoa_don === null, moTa(r));
 
-    await choQuyen('manager', 'manage_users', 1);
+    await choQuyen('manager', 'sua_khach', 1);
     r = await suaQuay(B.sdt, { hoa_don: HD }, tkQl);
     const q = await hoSoQuay(B.sdt, tkNv);
-    k('T15 bật: quản lý (manage_users) PUT hoa_don → 200; nhân viên GET ho-so thấy hoa_don + hoa_don_hien true', la(r, 200) && q.j.hoa_don_hien === true && bang(q.j.hoa_don, HD), JSON.stringify(q.j));
+    k('T15 bật: quản lý (sua_khach) PUT hoa_don → 200; nhân viên GET ho-so thấy hoa_don + hoa_don_hien true', la(r, 200) && q.j.hoa_don_hien === true && bang(q.j.hoa_don, HD), JSON.stringify(q.j));
     r = await suaQuay(B.sdt, { hoa_don: HD }, tkNv);
     k('T15 bật: nhân viên PUT hoa_don → 403', la(r, 403), moTa(r));
     r = await suaToi(B.tk, { ten: 'Khách Hồ Sơ' });
