@@ -241,13 +241,14 @@ const tenHopLe = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].leng
 
 const LOI_THONG_TIN = {
   MA_KHONG_HOP_LE: 'Nhu cầu hoặc thể chất có mã không hợp lệ',
-  QUA_DAI: 'Mô tả, công dụng hoặc thành phần dài quá giới hạn',
+  QUA_DAI: 'Mô tả, công dụng, thành phần, giới thiệu hoặc link video dài quá giới hạn',
+  YOUTUBE_SAI: 'Link video phải là link https của YouTube (youtube.com hoặc youtu.be)',   // THONG-TIN-MON-1
   YEU_CAU_KHONG_HOP_LE: 'Thông tin món không hợp lệ',
 };
 
 /**
  * PUT /api/pos/products/thong-tin  (KH-SP-1)
- * Ghi thông tin ngắn của món: nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan — trường nào có khoá thì ghi, rỗng = xoá.
+ * Ghi thông tin món cho khách: nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube (THONG-TIN-MON-1) — trường nào có khoá thì ghi, rỗng = xoá.
  * Món chưa có hàng trong pos_products (chưa đặt giá) vẫn nhập được: tạo hàng giá 0 (chưa bán được, như đồng bộ SX), mang `name` / `code` gửi kèm.
  */
 router.put('/thong-tin', authenticate, checkPermission('sua_mon_gia'), async (req, res) => {
@@ -447,6 +448,16 @@ const nhanAnhNhuCau = (req, res, next) => docThanAnhNhuCau(req, res, (e) => {
 /** Đường đọc ảnh CÔNG KHAI (ảnh món + ảnh nhu cầu): đúng byte, kiểu đã kiểm lúc ghi, nhớ lâu, nosniff; không có / phiên bản cũ → 404. */
 const guiAnh = (res, a) => (a ? res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'))
   : res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' }));
+
+/** GET /api/pos/products/:id/thong-tin (THONG-TIN-MON-1) — khối "Thông tin cho khách (App)" ở Kho đọc theo id, cả món tắt bán. Đọc: ai đăng nhập cũng được
+ *  (như GET /nhu-cau); ghi vẫn là PUT /thong-tin (sua_mon_gia). */
+router.get('/:id/thong-tin', soMon, authenticate, async (req, res) => {
+  try {
+    const h = await queryOne('SELECT * FROM pos_products WHERE id = ?', [Number(req.params.id)]);
+    if (!h) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });
+    res.json({ success: true, id: h.id, sx_product_type: h.sx_product_type, sx_product_id: h.sx_product_id, name: h.name, code: h.code, ...docThongTin(h) });
+  } catch (err) { loiMayChu(res, err, 'GET /products/:id/thong-tin'); }
+});
 
 /** PUT /api/pos/products/:id/anh — thân = byte ảnh (JPEG / PNG / WebP thật). Tải lại = thay. */
 router.put('/:id/anh', soMon, authenticate, checkPermission('sua_mon_gia'), nhanAnh, async (req, res) => {
