@@ -1,0 +1,37 @@
+ANH-THE-1 — bằng chứng ĐỎ trên code gốc (commit 61ff649b = phiếu có A7) + số ca trên code đã vá
+Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc 61ff649b   (cây gốc + bài thử HIỆN TẠI, như cổng A11)
+
+== CÂY GỐC 61ff649b · cong_cu/thu_ANHMON1.js: thoát 1
+   ✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL
+   TỔNG: 79 đạt · 1 hỏng
+== CÂY GỐC 61ff649b · cong_cu/thu_ANHTHE1.js: thoát 1
+   ✗ A1a pos_anh_the có đúng 7 cột: loai, ma, kieu, du_lieu, co, phien_ban, sua_luc  — []
+   ✗ A1b khoá chính là (loai, ma) — một ảnh / mục  — []
+   ✗ A1: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_anh_the
+   ✗ A2-nap: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_anh_the
+   ✗ A2-gift: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_anh_the
+   ✗ A2-hang: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_anh_the
+   ✗ A2-nhom: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_anh_the
+   ✗ B1 mỗi danh sách có MỘT câu đọc pos_anh_the (cả 4 loại dùng), không câu nào đọc du_lieu  — 0 câu · 0 đọc du_lieu
+   … (+9 dòng)
+   TỔNG: 6 đạt · 16 hỏng
+== CÂY GỐC 61ff649b · cong_cu/thu_KHOGON2.js: thoát 1
+   ✗ B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL (có lý do), không trong BACKUP_TABLES
+   TỔNG: 94 đạt · 1 hỏng
+== CÂY GỐC 61ff649b · cong_cu/thu_NHUCAU1.js: thoát 1
+   ✗ SL2 BANG_KHONG_XUAT_EXCEL không đổi (ảnh nhu cầu nằm trong sao lưu)
+   TỔNG: 145 đạt · 1 hỏng
+== CÂY GỐC 61ff649b · cong_cu/thu_SAOLUU2.js: thoát 1
+   ✗ D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh, pos_anh_the] (không nới thêm bảng khác)  — ["pos_anh_mon","kho_anh_phieu","pos_am_thanh"]
+   ✗ D2f bỏ pos_anh_mon khỏi danh sách miễn → phép chốt BẮT (thiếu đúng pos_anh_mon)
+   ✗ D2g danh sách miễn chỉ còn trong dòng CHÚ THÍCH → phép chốt BẮT
+   ✗ D2h bảng mới KHÁC (không có trong danh sách miễn) thiếu → vẫn BẮT, dù danh sách miễn có mặt
+   TỔNG: 36 đạt · 4 hỏng
+
+Bốn bài cũ (thu_ANHMON1 / KHOGON2 / NHUCAU1 / SAOLUU2) đổi vì chủ quán DUYỆT 4 bảng (07.12 cách 1) → bài sửa thường, đỏ trên gốc (LUAT_XAY_APP §6.8).
+
+SỐ CA cong_cu/thu_ANHMON1.js: 80
+SỐ CA cong_cu/thu_ANHTHE1.js: 163
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_NHUCAU1.js: 146
+SỐ CA cong_cu/thu_SAOLUU2.js: 40
