@@ -79,13 +79,16 @@ function docArp(tep) {
   return new Promise((xong) => execFile('arp', ['-a'], { timeout: 5000, windowsHide: true }, (e, ra) => xong(phanTichArp(e ? '' : ra))));
 }
 
-/** MỘT lần dò dải `mang` + đọc ARP cho mọi MAC đang tìm → Map MAC → IP trong dải; bỏ IP cũ `uuTien` (mục ARP cũ còn sót trên Windows). */
+/**
+ * MỘT lần dò dải `mang` + đọc ARP cho mọi MAC đang tìm → Map MAC → IP trong dải. `uuTien[i]` = IP cũ của máy `dsMac[i]`: bỏ IP cũ của CHÍNH máy đó
+ * (mục ARP cũ còn sót trên Windows); IP cũ của máy khác vẫn nhận (dây chuyền: bill .4 → .11 khi tem .11 → .12).
+ */
 async function timTheoMac(dsMac, { mang, cong, docArp: doc, uuTien = [] }) {
   const ds = daiDo(mang, uuTien);
   await goNhieu(ds, cong);
   const trong = new Set(ds);
   const ra = new Map();
-  for (const [ip, m] of await doc()) if (dsMac.includes(m) && trong.has(ip) && !uuTien.includes(ip) && !ra.has(m)) ra.set(m, ip);
+  for (const [ip, m] of await doc()) if (dsMac.includes(m) && trong.has(ip) && uuTien[dsMac.indexOf(m)] !== ip && !ra.has(m)) ra.set(m, ip);
   return ra;
 }
 

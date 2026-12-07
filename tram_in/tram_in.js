@@ -75,8 +75,9 @@ let docArpLuc = -Infinity;
 
 /**
  * Hỏi trạng thái + cặp IP / MAC để báo POS (dia_chi: CHỈ máy in của trạm, `tu` = IP POS đang lưu — POS so trước khi ghi).
- * Mất kết nối đủ lượt mà đã học MAC → dò dải mạng của máy (T.nenDo), thấy → hỏi lại ở IP mới và báo ngay trong lượt này: POS trả IP mới cùng lệnh.
- * Trạm mới bật / máy đổi mạng: bộ đếm bắt đầu ở MAT_LIEN_TIEP − 1 → lượt mất đầu tiên dò luôn (A3).
+ * Mất kết nối đủ lượt mà đã học MAC → dò dải mạng của máy (T.nenDo), thấy → báo IP mới; máy đó VẪN báo mất trong lượt này (POS có thể từ chối IP mới
+ * — chưa nhận thì không được giao lệnh vào IP cũ). POS nhận → cau_hinh mang IP mới, motVong hỏi lại NGAY.
+ * Trạm mới bật / máy đổi mạng: bộ đếm bắt đầu ở MAT_LIEN_TIEP − 1 → lượt mất đầu tiên dò luôn (A3); đổi mạng đặt lại khung DO_LAI_MS.
  */
 async function hoiMay() {
   const may = {};
@@ -89,7 +90,7 @@ async function hoiMay() {
   for (const k of cacMay()) {
     if (!cauHinh.ip?.[k]) continue;
     const s = (theoMay[k] ||= { mat: T.MAT_LIEN_TIEP - 1, doLuc: -Infinity });
-    if (doiMang) s.mat = Math.max(s.mat, T.MAT_LIEN_TIEP - 1);
+    if (doiMang) { s.mat = Math.max(s.mat, T.MAT_LIEN_TIEP - 1); s.doLuc = -Infinity; }
     s.mat = may[k] === 'mat_ket_noi' ? s.mat + 1 : 0;
     if (!T.nenDo({ coMac: cauHinh.mac?.[k], mat: s.mat, doLuc: s.doLuc, bayGio: Date.now() })) continue;
     s.doLuc = Date.now();
@@ -100,7 +101,6 @@ async function hoiMay() {
   for (const k of canDo) {
     const moi = thay.get(cauHinh.mac[k]);
     if (!moi) continue;
-    may[k] = await M.hoiTrangThai(k, moi, CONG_MAY);
     dia_chi[k] = { ip: moi, mac: cauHinh.mac[k], tu: cauHinh.ip[k] };
     theoMay[k].mat = 0;
   }
@@ -138,7 +138,8 @@ async function motVong() {
   if (r.j.cau_hinh) cauHinh = r.j.cau_hinh;
   ghiTrangThai({ tram: 'chay', may });
   const lenh = r.j.lenh;
-  if (!lenh) return false;
+  if (!lenh) return Object.values(dia_chi).some((d) => d.ip !== d.tu);   // vừa báo IP mới → hỏi lại ngay ở IP POS trả về
+
   const kq = await inLenh(lenh);
   // Báo kết quả: mạng chập / máy chủ lỗi (0, 5xx) → gọi lại vài lần (an toàn: máy chủ chỉ ghi khi lệnh còn "đang in"). Vẫn hỏng → lệnh quá giờ
   // thành LỖI ở máy chủ (DANG_IN_TOI_DA_GIAY), nhân viên quyết in lại — không bao giờ tự in lại.
