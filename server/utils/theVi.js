@@ -43,8 +43,8 @@ function moChungChi() {
   }
 }
 
-// WALLET-2: GET /toi (cửa App gọi nhiều nhất) cần biết chứng chỉ dùng được, mà mở .p12 bằng forge chạy ĐỒNG BỘ 10–20 ms (chặn cả quầy). Nhớ MỘT kết quả
-// theo băm của ĐÚNG 5 biến: đổi biến → mở lại. Chỉ giữ băm (không giữ thêm bản sao chứng chỉ / mật khẩu), trong bộ nhớ tiến trình.
+// WALLET-2: GET /toi (cửa App gọi nhiều nhất) cần biết chứng chỉ dùng được, mà mở .p12 bằng forge chạy ĐỒNG BỘ ~10–25 ms (chặn cả quầy). Nhớ MỘT kết quả
+// theo băm của ĐÚNG 5 biến: đổi biến → mở lại. Giữ băm 5 biến (không giữ mật khẩu) + chứng chỉ đã mở, trong bộ nhớ tiến trình — không ghi log, không trả ra.
 const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', 'PASS_TYPE_ID', 'PASS_TEAM_ID', 'PASS_WWDR_PEM'];
 let daNho = { bam: null, cc: null };
 function docChungChi() {
