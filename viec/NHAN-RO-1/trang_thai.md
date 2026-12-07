@@ -10,29 +10,37 @@
 - Không thấy đổi model giữa phiên. Stop hook không đòi git config / amend.
 
 ## Bảng trước / sau (A3) — chat gửi chủ quán duyệt nhanh
+"web" = trang món trên web / App Tứ Quý Đường (tuquyduong.com) — một cách gọi trong mọi file đã sửa (vòng sửa 1).
+
 | Màn | Chữ cũ | Chữ mới | Lý do |
 |---|---|---|---|
 | Kho › Món & công thức › <món> (tiêu đề khối, cả nút gập) | Thông tin cho khách (App) | **Mô tả hiển thị trên web** | chủ quán 07.12 20:25 |
-| ⟶ dòng nhỏ dưới tiêu đề (mới) | — | Khách xem ở trang món trên web / App Tứ Quý Đường (tuquyduong.com). | nói rõ hiện ở đâu (A1) |
+| ⟶ dòng nhỏ dưới tiêu đề (mới, cả khi khối đang gập) | — | Khách xem ở trang món trên web / App Tứ Quý Đường (tuquyduong.com). | nói rõ hiện ở đâu (A1) |
 | ⟶ món chưa lưu | Lưu món trước — rồi mở lại món để nhập mô tả, giới thiệu, video cho App. | Lưu món trước — rồi mở lại món để nhập mô tả hiển thị trên web. | cùng tên mới |
 | ⟶ lời báo lỗi khi mở khối | …tải thông tin cho khách… | …tải mô tả hiển thị trên web… | cùng tên mới |
-| ⟶ ô Mô tả ngắn / Thành phần / Công dụng / Hợp thể chất (dòng gợi ý mới) | — | Hiện trên web + thẻ ⓘ ở quầy | thẻ ⓘ quầy vẽ đúng 5 thứ này (`ThongTinMon.jsx` NutThongTin); web: hợp đồng v4 |
+| ⟶ ô Mô tả ngắn / Thành phần / Công dụng / Hợp thể chất (dòng gợi ý mới) | — | Hiện trên web + thẻ ⓘ ở quầy | thẻ ⓘ quầy vẽ đúng 5 thứ này (`ThongTinMon.jsx:47-49` NutThongTin); web: hợp đồng v4 |
 | ⟶ ô Nhu cầu (dòng gợi ý mới) | — | Khách lọc món theo nhu cầu trên web + thẻ ⓘ ở quầy | câu đã có sẵn ở Cài đặt › Nhu cầu (NHU-CAU-1) |
 | ⟶ ô Giới thiệu dài (dòng gợi ý mới) | — | Chỉ trên web — đoạn giới thiệu, giữ xuống dòng | hợp đồng v42; thẻ ⓘ không hiện |
 | ⟶ ô Link video YouTube (dòng gợi ý mới) | — | Chỉ trên web — nút xem video | hợp đồng v42 ("nút xem video") |
 | ⟶ nút nhu cầu đang ẩn | Đêm (ẩn ở App) | Đêm (đang ẩn trên web) | cùng cách gọi "web" |
 | Kho › Giá bán (dòng chỉ đường) | Thông tin cho khách sửa ở Kho › … › <món>. | Mô tả hiển thị trên web sửa ở Kho › … › <món>. | tên mới |
 | Kho › Món › ô ảnh (dòng nhỏ mới, món mới + món đã lưu) | — | Ảnh hiện ở quầy và trên web | nhập thứ khách thấy (ảnh) |
+| ⟶ ô Nhóm | Nhóm (tab ở màn Bán hàng và App) | Nhóm (tab ở màn Bán hàng và web) | một cách gọi trong file |
+| ⟶ công tắc Đang bán / dòng nhắc khi tắt | Tắt = ẩn khỏi quầy và App · Lưu thì món ẩn khỏi quầy và App | …quầy và web | một cách gọi trong file |
 | Kho › Món › Cách pha | Cách pha | Cách pha — chỉ nhân viên thấy | không ra `/api/kh/menu` |
 | Kho › Món › Ghi chú nhanh | Ghi chú nhanh | Ghi chú nhanh — nút chọn khi gọi món (quầy và web) | `/menu` có `ghi_chu_nhanh` (v20) + khung chọn món quầy |
-| Kho › Thiết lập › thẻ Topping (ToppingToiDa) | Topping | Topping — số phần tối đa mỗi ly | tiêu đề một chữ không nói làm gì |
+| ⟶ Bán riêng trong nhóm Topping (chú thích + dòng nhắc giá) | (quầy và App) · tab Topping quầy và App | (quầy và web) · tab Topping quầy và web | một cách gọi trong file |
+| Kho › Thiết lập › thẻ Topping (ToppingToiDa) | Topping · Áp cho cả quầy lẫn App khách. | Topping — số phần tối đa mỗi ly · Áp cho cả quầy lẫn web khách. | tiêu đề một chữ không nói làm gì |
 | Cài đặt › App khách hàng › Nhu cầu | Nhu cầu món — App khách lọc món theo các nhu cầu này | Nhu cầu món — khách lọc món theo nhu cầu trên web | gọi "web" như chủ quán |
-| ⟶ bảng tick | Gắn nhu cầu cho món | Gắn nhu cầu cho món — hiển thị trên web | nói rõ hiện ở đâu |
+| ⟶ bảng tick | Gắn nhu cầu cho món | Gắn nhu cầu cho món — hiển thị trên web + thẻ ⓘ ở quầy | cùng câu với ô Nhu cầu ở Kho (soát lần 1) |
+| ⟶ dòng nhắc Ẩn / ảnh riêng | Muốn App tạm không hiện… · (App hiện ảnh này) | Muốn web tạm không hiện… · (web hiện ảnh này) | một cách gọi trong file |
 | Cài đặt › Chương trình | Chương trình | Chương trình đặc biệt — hiển thị trên web | App hiện "áp dụng tại quán" |
-| Cài đặt › Điểm & quà › Điểm thưởng (câu mô tả) | Các con số dưới đây lưu trong cài đặt, không nằm trong code. | Khách có số điện thoại được cộng điểm khi mua, dùng điểm đổi quà ở thẻ Kho quà. | câu cũ là chữ kỹ thuật, không nói mục đích |
+| ⟶ mô tả, điều kiện, ô Mô tả ngắn, ngày sinh | cho App hiện · chỉ hiện trên App · cả khi mua App · (hiện trên App) · tự nhập trên App | …web | một cách gọi trong file |
+| Cài đặt › Điểm & quà › Điểm thưởng (câu mô tả) | Các con số dưới đây lưu trong cài đặt, không nằm trong code. | Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. | câu cũ là chữ kỹ thuật; chỉ nói mục đích, không nêu luật điểm (soát lần 1); "đổi ở quầy hoặc trên web" theo chính file `Settings.jsx` thẻ Kho quà ("trên App hoặc ở quầy") |
 
 Câu "Chỉnh xong bấm Lưu là áp dụng ngay." giữ nguyên. Xem 390 px: dựng khối thật (React + index.css) bằng Chromium ở 390 px — bề ngang trang 390,
-không phần tử nào tràn (script nháp, không vào kho).
+không phần tử nào tràn; `.card-title` không đặt `nowrap` nên tiêu đề dài tự xuống dòng (script nháp, không vào kho).
+Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử chữ (`git diff 7a14f9c2^ HEAD -- client/src`), không đổi điều kiện, state, lời gọi API.
 
 ## Đề xuất cho màn đã chốt (KHÔNG sửa — chat hỏi chủ quán)
 1. In bill & tem (`InvoiceSettings.jsx`): tiêu đề khối tiếng Anh "HEADER", "FOOTER" → "Đầu bill — in trên bill", "Cuối bill — in trên bill";
@@ -44,15 +52,19 @@ không phần tử nào tràn (script nháp, không vào kho).
 - `client/src/utils/thongTinMon.js:4` chú thích còn gọi khối là "Thông tin cho khách (App)" (`client/src/utils/` ngoài Phạm vi).
 - `HOP_DONG_API_KH.md` Ghi chú v4 và v42 còn ghi chỗ nhập là "Thông tin cho khách (App)" — Cấm sửa trong phiếu; chat sửa ở lần ghi hợp đồng kế tiếp (thư A5 đã báo App KH).
 - Nút trang Quản lý "Chương trình", "Quảng cáo trên App" (`QuanLy/menu.js`) chưa đổi — hai bài cũ khoá tên (`thu_CT1a.js:449`, `thu_GIAODIEN2.js:40`); đổi thì làm việc sau.
-- `CaiDat/NhuCau.jsx` còn vài câu gọi "App" ("Muốn App tạm không hiện…", "(App hiện ảnh này)") — nghĩa vẫn đúng, để nguyên.
+- `Settings.jsx` còn 17 chỗ chữ "App" ở các thẻ khác (App khách hàng, Kho quà…) — chỉ sửa câu Điểm thưởng; đổi cả file "App → web" là việc riêng, cần chủ quán chốt tên tab "App khách hàng".
 - Ô Nhu cầu khi KHÔNG tải được danh sách (dòng báo lỗi trong form) không có dòng gợi ý — trạng thái lỗi, để nguyên.
+- (Đã xử lý ở vòng sửa 1: NhuCau / ToppingMon / ChuongTrinh / ToppingToiDa / SanPham — không còn chữ "App" trên màn, khoá bằng N8.)
 
 ## Bài thử · đột biến
-- `cong_cu/thu_NHANRO1.js` (mới, 27 ca, không dùng trình duyệt — số ca như nhau có / không Chromium). Gốc 37a7d676: 0 đạt · 27 hỏng (cây archive) /
-  1 đạt · 26 hỏng (kho thật, chỉ N7 xanh). HEAD: 27 đạt · 0 hỏng. Đăng ký ở `kiem_tra_truoc_khi_giao.js` sau dòng THONGTINMON1.
+- `cong_cu/thu_NHANRO1.js` (mới, **33 ca**, không dùng trình duyệt — số ca như nhau có / không Chromium). Gốc 37a7d676 (cây archive): 0 đạt · 33 hỏng.
+  HEAD: 33 đạt · 0 hỏng. Đăng ký ở `kiem_tra_truoc_khi_giao.js` sau dòng THONGTINMON1.
+  N6 dò chuỗi SAU khi bỏ chú thích; N7a so NỘI DUNG file màn chốt với cha của commit `PHIEU: NHAN-RO-1` (không lọc theo tiêu đề commit);
+  N7b khoá đoạn thẻ ⓘ NutThongTin trong file dùng chung; N8 × 5 không còn chữ "App" trên màn ở 5 file A2.
 - `cong_cu/thu_THONGTINMON1.js` sửa ĐÚNG 3 dòng khoá chữ cũ (bộ chọn tiêu đề, tên ca D4b, D6b) — hành vi chủ quán đã duyệt đổi → bài sửa thường (LUAT §6 mục 8):
-  gốc 81 đạt · 2 hỏng (D4b, D6b), HEAD 87 đạt · 0 hỏng. Sửa bằng script Python trong nháp; người gác chỉ cho chạy bài này qua `npm test` / cây archive.
-- `viec/NHAN-RO-1/dot_bien.py`: ĐỐI CHỨNG xanh · 27 đạt · 0 hỏng; **24/24 BẮT**.
+  gốc 81 đạt · 2 hỏng (D4b, D6b), HEAD 87 đạt · 0 hỏng. Người gác chỉ cho chạy bài này qua `npm test` / `dot_bien.py --cay-goc HEAD --bai`.
+- `cong_cu/thu_KHOTOPPINGHIEN1.js` (vòng sửa 1) sửa ĐÚNG 3 dòng khoá chữ "quầy và App" + tên ca T5b: gốc 39 đạt · 8 hỏng, HEAD 47 đạt · 0 hỏng.
+- `viec/NHAN-RO-1/dot_bien.py`: ĐỐI CHỨNG xanh · 33 đạt · 0 hỏng; **35/35 BẮT**. Bằng chứng: `bang_chung_do.txt`.
 
 | Chỗ vá | Đột biến |
 |---|---|
@@ -67,11 +79,13 @@ không phần tử nào tràn (script nháp, không vào kho).
 | Dòng chỉ đường Giá bán | BV-NHOMGIA |
 | Cách pha | BV-CACH-PHA |
 | Ghi chú nhanh | BV-GHI-CHU-NHANH |
-| Ô ảnh (món mới / món đã lưu) | BV-ANH-MON-MOI, BV-ANH-MON-SUA |
+| Ô ảnh (món mới / món đã lưu) | BV-ANH-MON-MOI, BV-ANH-MON-SUA, VS-ANH-CHU-THICH |
 | Topping tối đa | BV-TOPPING-TOI-DA |
-| Nhu cầu (2 tiêu đề) | BV-NHU-CAU-TIEU-DE, BV-GAN-NHU-CAU |
+| Nhu cầu (2 tiêu đề) | BV-NHU-CAU-TIEU-DE, BV-GAN-NHU-CAU, VS-GAN-NHU-CAU-THIEU-QUAY |
 | Chương trình | BV-CHUONG-TRINH |
-| Điểm thưởng | BV-DIEM-THUONG |
+| Điểm thưởng | BV-DIEM-THUONG, VS-DIEM-CAU-CU-SAI-CHO, VS-DIEM-CHU-THICH |
+| Một cách gọi "web" trong file đã sửa (N8) | BV-WEB-TOPPING-BAN-RIENG, BV-WEB-SANPHAM-DANG-BAN, BV-WEB-TOPPING-TOI-DA, BV-WEB-NHU-CAU-AN, BV-WEB-CHUONG-TRINH-MO-TA |
+| Không đụng màn đã chốt (N7a, N7b) | VS-SUA-MAN-CHOT, VS-NUT-THONG-TIN-DOI-CHU |
 
 ## Soát kế hoạch (agent chỉ đọc)
 Không ra ngoài Phạm vi, không đụng màn đã chốt (NutThongTin giữ nguyên chữ). Nêu: A5 chưa có thư (nay đã viết), bảng A3 chưa ghi (nay đã ghi);
@@ -132,3 +146,19 @@ BÀI HỌC:
 - KHOÁ: phép "không đụng màn đã chốt" phải so theo diff với mốc (`git diff mốc..HEAD`), không theo tiêu đề commit, và phải có một đột biến làm nó đỏ đúng lý do. Danh sách màn đã chốt phải gồm cả THÀNH PHẦN của màn chốt nằm trong file dùng chung (NutThongTin trong ThongTinMon.jsx).
 - NGUYÊN TẮC (K4): đổi cách gọi một khái niệm (App → web) thì grep chữ cũ trong MỌI file vừa sửa và báo số chỗ còn lại. Không để cùng một thẻ hay một file nói hai cách.
 - NGUYÊN TẮC (K1): việc "chỉ đổi chữ" mà câu mới mô tả LUẬT nghiệp vụ (điểm, tiền) thì vẫn cần file:dòng, hoặc chỉ nói mục đích và không nêu luật.
+
+## Vòng sửa 1 (theo soát lần 1)
+| Lỗi soát nêu | Đã sửa | Khoá bằng |
+|---|---|---|
+| N6 dò chuỗi file thô, chữ mới đưa vào chú thích vẫn xanh | `thu_NHANRO1.js`: `boChuThich()` trước khi đếm N5/N6/N8 (chỉ nhận `/*` sau đầu dòng / khoảng trắng / `{ ( ; ,` — `accept="image/*"` không bị coi là chú thích) | VS-ANH-CHU-THICH, VS-DIEM-CHU-THICH |
+| N7 thiếu NutThongTin, lọc theo tiêu đề commit, chưa từng đỏ đúng lý do | N7a so nội dung (`git hash-object` ↔ `git ls-tree` của cha commit PHIEU) mọi file màn chốt + `ban_mau_pos/`; N7b khoá đoạn NutThongTin của `ThongTinMon.jsx` | VS-SUA-MAN-CHOT, VS-NUT-THONG-TIN-DOI-CHU |
+| Lẫn App / web trong cùng file (ToppingMon, ChuongTrinh, NhuCau, ToppingToiDa; thêm SanPham tự rà) | 13 câu "App" → "web" ở 5 file (bảng A3) | N8 × 5; BV-WEB-* (5) |
+| Câu Điểm thưởng nói sai chỗ đổi quà, nêu luật điểm không dẫn chứng | "Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà." | BV-DIEM-THUONG, VS-DIEM-CAU-CU-SAI-CHO |
+| Gắn nhu cầu (Cài đặt) nói khác ô Nhu cầu ở Kho | "— hiển thị trên web + thẻ ⓘ ở quầy" | VS-GAN-NHU-CAU-THIEU-QUAY |
+| `goiY` vẽ `<div>` trong `<label>`; tên hằng `QUAY` dễ đọc nhầm | `<span style={{display:'block'}}>`; đổi tên `WEB_QUAY` | N3 × 7 (gợi ý nằm trong phần tử `data-o`) |
+| Bài cũ KHOTOPPINGHIEN1 khoá chữ "quầy và App" | sửa 3 dòng + tên ca T5b (tên ca nói "App" mà máy kiểm "web" — K3) | SỐ CA 47; đỏ trên gốc 39 · 8 |
+
+Kiểm sau vòng sửa 1 (HEAD 802db7f6): `node cong_cu/thu_NHANRO1.js` 33 đạt · 0 hỏng · `dot_bien.py` 35/35 BẮT, đối chứng xanh.
+Máy mây KHÔNG cài hook trước commit (CLAUDE.md tầng 3) → `npm test` chạy tay trong `--day-du`. `--day-du`: lần 1 (máy đang bận chạy song song với người soát) — `thu_DONHOP1` D5 [360px]
+hỏng một lần (giá trị -1 = chưa tìm thấy phần tử); chạy riêng bài đó xanh cả 4 khổ; việc này không đụng file của DONHOP1 → lỗi thất thường do máy bận.
+Chạy lại `--day-du` khi máy rảnh: kết quả ghi ở mục kế tiếp.
