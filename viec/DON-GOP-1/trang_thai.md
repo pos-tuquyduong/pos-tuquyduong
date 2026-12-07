@@ -342,3 +342,70 @@ BÀI HỌC
 - Phiếu `## Soát bảo mật` (phieu.md:77-78) ghi "không" → bỏ bước 8b; việc không đổi quyền, tiền, hợp đồng `/api/kh`.
 
 HEAD ĐÃ KIỂM: d27c391e
+
+## Làm tiếp 07.12.2026 — gỡ xung đột ghép main 872e600e (chat bàn 47 ghép = 4be7bb84)
+Bước 1.3–1.4 (đối chiếu bản chụp): HEAD `4be7bb8` = FETCH_HEAD `4be7bb84` (bằng nhau). `git log --oneline -3` lúc mở:
+```
+4be7bb8 Ghep main 872e600e vao viec/DON-GOP-1 — con xung dot, may go: client/src/index.css client/src/pages/DonApp.jsx cong_cu/thu_GIAODIEN1.js cong_cu/thu_HUONGDANPHA1.js kiem_tra_truoc_khi_giao.js  (+ client/dist: build lai)
+872e600 Merge pull request #171 from pos-tuquyduong/viec/TB-XEP-1
+ffcea10 Merge pull request #173 from pos-tuquyduong/viec/KHO-CHAM-1
+```
+Kho mở ở dạng NÔNG (`.git/shallow`) → ba bài cần lịch sử git (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) báo ĐỎ "không đo được"; `git fetch -q --unshallow origin viec/DON-GOP-1` (chỉ tải lịch sử) → cả ba XANH (100 · 40 · 90 ca), không sửa file nào.
+
+### Cách gỡ (mỗi file) — giữ cả hai phía
+| File | Xử lý |
+|---|---|
+| `client/src/index.css` | giữ khối `.dg-*` (DON-GOP-1) + `.nc-*` (NHU-CAU-1) + `@media (pointer: coarse)` (DT-LUI-1) + `.dai-ban-khong-kiem` (BAN-THU-1) |
+| `kiem_tra_truoc_khi_giao.js` | giữ `chayBaiThat('cong_cu/thu_DONGOP1.js')` + 4 dòng của main (KHODONVI2 · KHOTOPPINGHIEN1 · BANTHU1 · NHUCAU1) |
+| `cong_cu/thu_GIAODIEN1.js` | A15 của DON-GOP-1 (ThanhDonApp.jsx thay DonApp.jsx) + A16 của TB-XEP-1 (thẻ góc phải `baoGoc`; A16 cũ "nút Xem" đã lỗi thời vì dải bị gỡ) |
+| `cong_cu/thu_HUONGDANPHA1.js` | giữ phía DON-GOP-1 (nút Cách pha ở `Orders/NutCachPhaDon.jsx`); A2o2 của DT-LUI-1 (nút ← trên DonApp) không còn đối tượng |
+| `client/src/pages/DonApp.jsx` | xoá (main sửa nó thêm nút ←, DON-GOP-1 đã xoá — `thu_DONGOP1` B4 đòi không còn file) |
+| `cong_cu/thu_DTLUI1.js` | bài của DT-LUI-1 đòi ← ở màn Đơn App → ĐỎ 5 ca trên cây đã ghép (46 đạt · 5 hỏng / 51 ca). Sửa: `/don-app` xếp `chuyen`, bỏ dòng Đơn App ở MAN_MOI + A2c, A1c đòi ngăn "Thêm" không còn /don-app, A1e "6 + 4". Sau sửa 47 đạt · 0 hỏng. LUAT 6.8: bài sửa thường (đỏ trên cây ghép, xanh sau) — ghi `SỐ CA cong_cu/thu_DTLUI1.js: 47` ở `bang_chung_do.txt` |
+| `client/dist/` | `(cd client && npm run build)` — `index.html` hết dấu xung đột, bản build mới `index--PV15SqN.js` + `index-BoYJG2Yl.css` |
+`grep -nE '^(<<<<<<<|=======|>>>>>>>)'` toàn kho (trừ dist) → 0; dist → 0.
+
+### SỐ CA đổi sau ghép
+| Bài | Trước | Sau |
+|---|---|---|
+| thu_DTLUI1.js | 51 (5 hỏng trên cây ghép) | 47 · 0 hỏng (bớt 3 ca A2 Đơn App + A2c; A1c / A1e sửa tại chỗ) |
+| thu_GIAODIEN1.js | 68 | 68 · 0 hỏng (không đổi) |
+| thu_HUONGDANPHA1.js | 80 | 80 · 0 hỏng (không đổi) |
+| thu_DONGOP1.js | 80 | 80 · 0 hỏng |
+| thu_GIAODIEN5.js | 81 | 81 · 0 hỏng |
+| thu_BH2 · SAOLUUDEM1 · NDAPI1 | — | 100 · 40 · 90 · 0 hỏng (sau unshallow) |
+
+### Kết quả kiểm (07.12.2026, HEAD sạch `f1d6e549`, mốc `872e600e`)
+- `npm test`: PASS 187 · FAIL 0 · CẢNH BÁO 1 (bánh cóc có sẵn).
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 191 · FAIL 0 · CẢNH BÁO 1.
+- `bash ban_mau_pos/chay_thu.sh`: 224 đạt · 0 hỏng.
+- `python3 viec/DON-GOP-1/dot_bien.py`: 73 đột biến · BẮT 73 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node tu_chay/cong.js chay . 872e600e HEAD viec/DON-GOP-1`: CẢNH BÁO A16 ×3 (thu_BH2 99 ≠ 100, thu_DONGOP1 54 ≠ 80, thu_HUONGDANPHA1 79 ≠ 80 — bài dừng sớm trên gốc, bằng chứng đỏ đã ghi như trước) ✓ CỔNG CHẠY ĐẠT
+- Phiếu `## Soát bảo mật`: không → bỏ bước 8b. Soát độc lập: giữ nguyên "SOÁT LẦN CUỐI: chat soát thay" (việc này chỉ gỡ xung đột ghép, không thêm hành vi).
+
+## Phát hiện (07.12.2026, ngoài Phạm vi — không sửa)
+- `python3 viec/HOC-2b/kiem_neo.py` có neo HỎNG KHÔNG do việc này (các file nhánh này không đổi so với main 872e600e): `server/routes/wallets.js` (K1-bo-409-* khớp 4, cần 5), `server/routes/refunds.js` (HOC-2b VS-q9-* / BV-q9-*), `tu_chay/PHIEN_BAN` (VS-E3-phien-ban-cu), `cong_cu/gia_lap/bat_bien.js` (TU-CHAY-4 E4a · S3), `kiem_tra_truoc_khi_giao.js` neo `chayBaiThat('tu_chay/thu_cong.js');` (HOC-2b VS-C3). Đề xuất: chat soát xem main đã lệch neo từ việc nào.
+- Bảy bộ đột biến của việc khác còn neo `pages/DonApp.jsx` (nay xoá, khớp 0 lần → LẠC): `viec/DT-LUI-1`, `AM-THANH-1`, `CK-NOIDUNG-1`, `GIAO-DIEN-5`, `HUONG-DAN-PHA-1`, `KH-NAP-1`, `GIAO-DIEN-4b` `/dot_bien.py`. Không bộ nào nằm trong `kiem_neo.py` nên cổng không bắt. Đề xuất: gỡ / ghi "đã lỗi thời" khi chạm tới từng việc.
+- `cong_cu/thu_HUONGDANPHA1.js:81` còn stub `'/NutLui'` do DT-LUI-1 thêm cho DonApp.jsx — nay không ai nhập NutLui trong các màn bài này dựng; vô hại, dọn khi chạm tới.
+
+## Báo cáo 7 mục (gỡ xung đột ghép main — 07.12.2026)
+```
+VIỆC:        DON-GOP-1 — Một mục "📦 Đơn": đơn quầy + đơn App + đơn giao (làm tiếp: gỡ xung đột ghép main 872e600e)
+ĐÃ SỬA:      client/src/index.css (giữ 4 khối) · kiem_tra_truoc_khi_giao.js:917-922 (giữ 5 dòng chayBaiThat) · cong_cu/thu_GIAODIEN1.js:97-99 (A15 + A16) ·
+             cong_cu/thu_HUONGDANPHA1.js:374 (phía DON-GOP-1) · cong_cu/thu_DTLUI1.js (Đơn App gộp vào Đơn: 51 → 47 ca) · xoá client/src/pages/DonApp.jsx · build lại client/dist
+BÀI THỬ:     chạy trên cây ghép CHƯA sửa → ĐỎ: thu_DTLUI1 5/51 hỏng (A1c, A2 ×3, A2c); thu_BH2 · SAOLUUDEM1 · NDAPI1 đỏ vì kho nông (xanh sau unshallow, không sửa file);
+             sau khi sửa → XANH: npm test 187/0 · --day-du 191/0 · bản mẫu 224/0 · đột biến 73 BẮT/73 · cong.js chay ĐẠT
+ĐÃ RÀ K4:    grep "pages/DonApp.jsx" trong viec/*/dot_bien.py → 7 bộ (ghi Phát hiện); grep trong cong_cu/thu_*.js → thu_DTLUI1 (đã sửa), thu_GIAODIEN5 FILE_E
+             (đọc file thiếu → chuỗi rỗng, vẫn xanh 81 ca), thu_HUONGDANPHA1 (phía DON-GOP-1 giữ); dấu xung đột toàn kho → 0
+CHƯA KIỂM:   (1) không thử tay trên điện thoại (A11 chủ quán thử); (2) 7 bộ đột biến việc khác lạc neo DonApp.jsx — cổng không bắt, chưa chạy lại chúng;
+             (3) neo HỎNG ở wallets.js / refunds.js / PHIEN_BAN / bat_bien.js có sẵn trên main — chưa tìm nguyên nhân; (4) bước "Máy ở quán" / chuông thật ở trình duyệt chưa chạy lại sau ghép
+             (chỉ bài tĩnh + dựng giả); (5) thu_DTLUI1 sửa theo ý chủ quán đã duyệt gộp Đơn App — nếu muốn giữ nút ← ở /orders?loc=app thì cần quyết thêm
+GIT:         f1d6e549 DON-GOP-1: bang_chung_do — bai thu_DTLUI1 sua ... · 03d59064 DON-GOP-1: go xung dot ghep main 872e600e ...  (đã push; HEAD ĐÃ KIỂM bên dưới)
+BÀI HỌC:     KHOÁ 1 (đề xuất, ngoài Phạm vi) · NGUYÊN TẮC 1 (đề xuất) · BỎ 1
+```
+
+## Bài học (gỡ xung đột ghép, 07.12.2026)
+1. **KHOÁ (đề xuất, ngoài Phạm vi `tu_chay/`, hook mở phiên):** phiên mở từ bản chụp NÔNG làm 3 bài đo lịch sử git đỏ oan ("không đo được"), người chạy mất thời gian truy nguyên. Đề xuất: hook mở phiên / `skill_lam_viec.md` bước 1.3 chạy `git fetch -q --unshallow` khi `git rev-parse --is-shallow-repository` = `true`, và bộ kiểm in "kho nông" thay vì ✗ từng bài. Ca đỏ trước: mở bản nông → `npm test` 184/3 FAIL (đã thấy ở lượt này).
+2. **NGUYÊN TẮC (đề xuất K4, ngoài Phạm vi `KHUON_LOI.md`):** ghép main vào nhánh đã XOÁ/ĐỔI TÊN một màn → trước khi báo xong, grep tên file đó khắp `cong_cu/thu_*.js` VÀ `viec/*/dot_bien.py` — việc khác của main bám vào màn cũ (DT-LUI-1 đòi nút ← trên DonApp.jsx; 7 bộ đột biến lạc neo). Đã gây: `thu_DTLUI1` đỏ 5 ca sau ghép, git không báo xung đột vì 2 bên không sửa cùng dòng.
+3. **BỎ:** dấu xung đột còn nằm trong `client/dist/index.html` sau ghép — chỉ một lần, build lại là hết.
+
+HEAD ĐÃ KIỂM: f1d6e549
