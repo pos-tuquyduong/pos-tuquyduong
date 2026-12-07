@@ -258,3 +258,9 @@ NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, máy không t
 BỎ:
 1. Kho nông làm 3 bài cũ đỏ oan (bad revision) — đã có hướng dẫn `git fetch --unshallow` ở skill bước 1.3; chỉ cần nhớ chạy trước `npm test`.
 2. D9 đỏ vì Chromium nuốt cú chạm sau một cú vuốt — đặc tính trình duyệt, đã ghi Phát hiện, D8 dừng tay 200 ms.
+
+## Cổng
+`node tu_chay/cong.js chay . c5d6f058 HEAD viec/CHUONG-KEO-1` (cây sạch, HEAD ff3dfa6e):
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: ff3dfa6e
