@@ -16,13 +16,16 @@ BAI = 'cong_cu/thu_LAMMOI1.js'
 HK = 'client/src/utils/lamMoiKhiQuayLai.js'
 BM = 'client/src/pages/BanHang/BanHangMoi.jsx'
 TC = 'client/src/pages/CaiDat/BanKhongKiemKho.jsx'
-KIEM_AN = "if (dangTai || trang?.visibilityState === 'hidden') return;"
-BAO_LOI = "if (!ngam && conHan()) baoLoi(e);"
+KHOA_TAI = "(batDau && Date.now() - batDau < nhipMs * HE_SO_HAN_TAI)"
+KIEM_AN = "if (" + KHOA_TAI + " || trang?.visibilityState === 'hidden') return;"
+RA_CO = " finally { if (luot === ma) batDau = 0; }"
+BAO_LOI = "if (!ngam && luot === moiNhat) baoLoi(e);"
+GHI_KHOA = "      if (luot !== moiNhat) return;\n      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n      datDs(ds);\n"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
   # ── hook: khi nào gọi ──
-  ('VS-bo-kiem-tab-an', [(HK, KIEM_AN, "if (dangTai) return;", 1)], r'✗ H2|✗ B2'),
+  ('VS-bo-kiem-tab-an', [(HK, KIEM_AN, "if (" + KHOA_TAI + ") return;", 1)], r'✗ H2|✗ B2'),
   ('BV-bo-chan-goi-chong', [(HK, KIEM_AN, "if (trang?.visibilityState === 'hidden') return;", 1)], r'✗ H4'),
   ('BV-bo-nghe-visibilitychange', [(HK, "    trang?.addEventListener?.('visibilitychange', chay);\n", '', 1)], r'✗ H1|✗ B1'),
   ('BV-bo-nghe-focus', [(HK, "    cuaSo?.addEventListener?.('focus', chay);\n", '', 1)], r'✗ H1|✗ B3'),
@@ -34,16 +37,21 @@ DOT_BIEN = [
   ('VS-quen-go-visibilitychange', [(HK, "trang?.removeEventListener?.('visibilitychange', chay); ", '', 1)], r'✗ H5|✗ B5'),
   ('VS-quen-go-focus', [(HK, "cuaSo?.removeEventListener?.('focus', chay); ", '', 1)], r'✗ H5|✗ B5'),
   ('VS-khong-dung-lai-khi-doi-ham', [(HK, '}, [lamMoi, nhipMs]);', '}, []);', 1)], r'✗ H7'),
-  # ── hook: lỗi không kẹt ──
-  ('VS-ket-co-dang-tai', [(HK, ' finally { dangTai = false; }', '', 1)], r'✗ H4|✗ H6'),
-  # ── napDanhSach: so nội dung, lỗi ngầm, bản về muộn ──
-  ('VS-luon-coi-la-doi', [(HK, "if (khoa === khoaCu) return khoaCu;\n", '', 1)], r'✗ D2'),
-  ('VS-so-theo-so-luong-mon', [(HK, 'const khoa = JSON.stringify(ds);', 'const khoa = String(ds.length);', 1)], r'✗ D3'),
-  ('VS-loi-ngam-van-bao', [(HK, BAO_LOI, "if (conHan()) baoLoi(e);", 1)], r'✗ D4'),
+  # ── hook: lỗi / treo không kẹt, lượt cũ không mở khoá lượt mới ──
+  ('VS-ket-co-dang-tai', [(HK, RA_CO, '', 1)], r'✗ H4|✗ H6'),
+  ('VS-khong-het-han-tai', [(HK, KHOA_TAI, 'batDau', 1)], r'✗ H8'),
+  ('VS-het-han-qua-ngan', [(HK, 'HE_SO_HAN_TAI = 2;', 'HE_SO_HAN_TAI = 1;', 1)], r'✗ H8'),
+  ('VS-het-han-qua-dai', [(HK, 'HE_SO_HAN_TAI = 2;', 'HE_SO_HAN_TAI = 3;', 1)], r'✗ H8'),
+  ('VS-luot-cu-mo-khoa-luot-moi', [(HK, RA_CO, ' finally { batDau = 0; }', 1)], r'✗ H9'),
+  # ── taoBoNap: so nội dung, lỗi ngầm, bản về muộn, khoá không lùi ──
+  ('VS-luon-coi-la-doi', [(HK, "      if (moi === khoa) return;\n", '', 1)], r'✗ D2'),
+  ('VS-so-theo-so-luong-mon', [(HK, 'const moi = JSON.stringify(ds);', 'const moi = String(ds.length);', 1)], r'✗ D3'),
+  ('VS-loi-ngam-van-bao', [(HK, BAO_LOI, "if (luot === moiNhat) baoLoi(e);", 1)], r'✗ D4'),
   ('VS-loi-dau-khong-bao', [(HK, BAO_LOI, "if (false) baoLoi(e);", 1)], r'✗ D5'),
-  ('BV-bo-ban-ve-muon', [(HK, "    if (!conHan()) return khoaCu;\n", '', 1)], r'✗ D6'),
+  ('VS-ngam-mac-dinh-true', [(HK, 'async (ngam = false)', 'async (ngam = true)', 1)], r'✗ D5'),
+  ('BV-bo-ban-ve-muon', [(HK, "      if (luot !== moiNhat) return;\n", '', 1)], r'✗ D6'),
   ('VS-loi-muon-van-bao', [(HK, BAO_LOI, "if (!ngam) baoLoi(e);", 1)], r'✗ D8'),
-  ('VS-mac-dinh-luon-het-han', [(HK, 'conHan = () => true', 'conHan = () => false', 1)], r'✗ D1|✗ D7'),
+  ('VS-ghi-khoa-luot-bo', [(HK, GHI_KHOA, "      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n      if (luot !== moiNhat) return;\n      datDs(ds);\n", 1)], r'✗ D9'),   # đúng LỖI CŨ lần soát 1: lượt bị bỏ vẫn ghi khoá
   # ── dải vàng ──
   ('BV-dai-bo-hook', [(TC, "  useLamMoiKhiQuayLai(doc);", '', 1)], r'✗ B1|✗ W8'),
   ('VS-dai-nhip-rieng', [(TC, "  useLamMoiKhiQuayLai(doc);", "  useEffect(() => { const h = setInterval(doc, 60000); return () => clearInterval(h); }, []);", 1)], r'✗ B1|✗ W7|✗ W8'),
@@ -53,9 +61,10 @@ DOT_BIEN = [
   ('VS-bm-lam-moi-co-bao-loi', [(BM, 'Promise.all([napSanPham(true), napFlash()])', 'Promise.all([napSanPham(), napFlash()])', 1)], r'✗ W4'),
   ('VS-bm-flash-nhip-rieng', [(BM, "  }, [napSanPham, napFlash]);\n  const lamMoiNgam", "    const h = setInterval(napFlash, 60000);\n    return () => clearInterval(h);\n  }, [napSanPham, napFlash]);\n  const lamMoiNgam", 1)], r'✗ W4|✗ W7'),
   ('BV-bm-khong-datsp', [(BM, 'datDs: setSp,', 'datDs: () => {},', 1)], r'✗ W2'),
-  ('VS-bm-luon-set-lai', [(BM, 'khoaCu: khoaSp.current,', "khoaCu: '',", 1)], r'✗ W2'),
-  ('BV-bm-bo-luot', [(BM, 'conHan: () => luot === luotSp.current', 'conHan: () => true', 1)], r'✗ W2'),
-  ('VS-bm-lam-moi-xoa-gio', [(BM, 'const luot = ++luotSp.current;', 'const luot = ++luotSp.current; setGio([]);', 1)], r'✗ W3'),
+  ('BV-bm-bo-nap-qua-bo', [(BM, "  const napSanPham = useCallback((ngam = false) => boNapSp.current(ngam), []);",
+    "  const napSanPham = useCallback(async () => { setSp(await productsApi.list({ with_stock: 'true' })); }, []);", 1)], r'✗ W2'),
+  ('VS-bm-lam-moi-xoa-gio', [(BM, "const napSanPham = useCallback((ngam = false) => boNapSp.current(ngam), []);",
+    "const napSanPham = useCallback((ngam = false) => { setGio([]); return boNapSp.current(ngam); }, []);", 1)], r'✗ W2|✗ W3'),
   ('VS-bm-lan-dau-ngam', [(BM, "    napSanPham();\n    napFlash();", "    napSanPham(true);\n    napFlash();", 1)], r'✗ W5'),
   ('VS-bm-hoan-tat-khong-lam-moi-ngam', [(BM, 'setGiao(null); napSanPham(true);', 'setGiao(null); napSanPham();', 1)], r'✗ W6'),
   ('BV-bm-hoan-tat-khong-lam-moi', [(BM, 'setGiao(null); napSanPham(true);', 'setGiao(null);', 1)], r'✗ W6'),

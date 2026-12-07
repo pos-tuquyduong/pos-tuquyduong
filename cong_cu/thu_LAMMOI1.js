@@ -92,8 +92,8 @@ async function main() {
   // ═══ H · hook useLamMoiKhiQuayLai ═══
   muc('H · hook useLamMoiKhiQuayLai — gọi khi trang hiện lại + theo nhịp, dọn khi rời màn');
   const D = await dung(TEP_HOOK);
-  k('H0 dựng được client/src/utils/lamMoiKhiQuayLai.js, xuất useLamMoiKhiQuayLai · napDanhSach · CHU_KY_LAM_MOI_MS',
-    !!D && typeof D.M.useLamMoiKhiQuayLai === 'function' && typeof D.M.napDanhSach === 'function' && D.M.CHU_KY_LAM_MOI_MS === 60000,
+  k('H0 dựng được client/src/utils/lamMoiKhiQuayLai.js, xuất useLamMoiKhiQuayLai · taoBoNap · CHU_KY_LAM_MOI_MS',
+    !!D && typeof D.M.useLamMoiKhiQuayLai === 'function' && typeof D.M.taoBoNap === 'function' && D.M.CHU_KY_LAM_MOI_MS === 60000,
     D ? Object.keys(D.M).join(',') : 'chưa có file');
   if (D) {
     const { M } = D;
@@ -157,36 +157,75 @@ async function main() {
       k('H7 đổi hàm gọi → hẹn giờ cũ gỡ, còn đúng 1, và nhịp gọi hàm MỚI (a=0, b=1)', nhipDangChay().length === 1 && a === 0 && b === 1 && taiLieu.nghe('visibilitychange') === 1, JSON.stringify([nhipDangChay().length, a, b, taiLieu.nghe('visibilitychange')]));
       g.huy(); traMoiTruong(); }
 
-    // ═══ D · napDanhSach — so nội dung, lỗi ngầm, bản về muộn ═══
-    muc('D · napDanhSach — chỉ cập nhật khi nội dung đổi; lỗi ngầm không báo; bản về muộn bỏ');
-    const chay = async (o) => { const ra = { ds: [], loi: [] };
-      const khoa = await M.napDanhSach({ lay: o.lay, khoaCu: o.khoaCu ?? '', datDs: (d) => ra.ds.push(d), baoLoi: (e) => ra.loi.push(e.message), ngam: !!o.ngam, conHan: o.conHan });
-      return { ...ra, khoa }; };
+    // H8 — lỗi soát lần 1: lời gọi TREO MÃI không được khoá màn vĩnh viễn (cờ đang tải hết hạn sau 2 nhịp)
+    { const dnGoc = Date.now; let t = 1e12; Date.now = () => t;
+      try {
+        const { g, dem } = await may(() => new Promise(() => {}));
+        taiLieu.phat('visibilitychange'); await xong(); const luc0 = dem.n;
+        t += 119999; taiLieu.phat('visibilitychange'); await xong(); const truocHan = dem.n;
+        t += 2; taiLieu.phat('visibilitychange'); await xong();
+        k('H8 lời gọi treo mãi: ngay trước hạn (2 × 60 000 ms − 1) vẫn bỏ lượt (1); qua hạn → gọi lại được (2)', luc0 === 1 && truocHan === 1 && dem.n === 2, JSON.stringify([luc0, truocHan, dem.n]));
+        g.huy();
+      } finally { Date.now = dnGoc; traMoiTruong(); } }
+
+    // H9 — lượt treo cũ về MUỘN (sau khi lượt mới đã bắt đầu) không được mở khoá lượt mới đang tải
+    { const dnGoc = Date.now; let t = 1e12; Date.now = () => t;
+      try {
+        let lan = 0, xongA, xongB; const pa = new Promise((ok) => { xongA = ok; }), pb = new Promise((ok) => { xongB = ok; });
+        const { g, dem } = await may(() => (++lan === 1 ? pa : pb));
+        taiLieu.phat('visibilitychange'); await xong();                      // lượt 1: treo
+        t += 120001; taiLieu.phat('visibilitychange'); await xong();         // quá hạn → lượt 2 bắt đầu (treo, đang tải)
+        xongA(); await xong(); taiLieu.phat('visibilitychange'); await xong();   // lượt 1 xong muộn; lượt 2 CHƯA xong → không gọi chồng
+        const khiCu = dem.n;
+        xongB(); await xong(); taiLieu.phat('visibilitychange'); await xong();   // lượt 2 xong → gọi được
+        k('H9 lượt treo cũ xong muộn không mở khoá lượt mới: gọi 2 lần rồi đứng (2); lượt mới xong → gọi tiếp (3)', khiCu === 2 && dem.n === 3, JSON.stringify([khiCu, dem.n]));
+        g.huy();
+      } finally { Date.now = dnGoc; traMoiTruong(); } }
+
+    // ═══ D · taoBoNap — bộ nạp danh sách: so nội dung, lỗi ngầm, bản về muộn, trạng thái chỉ do lượt còn hạn ghi ═══
+    muc('D · taoBoNap — chỉ cập nhật khi nội dung đổi; lỗi ngầm không báo; bản về muộn bỏ; khoá không lùi');
+    const treo = () => { let ok, loi; const p = new Promise((a, b) => { ok = a; loi = b; }); return { p, ok, loi }; };
+    const lap = (lay0) => { const ra = { ds: [], loi: [], lay: lay0 };
+      return { ra, nap: M.taoBoNap({ lay: () => ra.lay(), datDs: (x) => ra.ds.push(x), baoLoi: (e) => ra.loi.push(e.message) }) }; };
     const ds1 = [san(1), san(2)];
-    const lan1 = await chay({ lay: async () => ds1 });
-    k('D1 lần đầu (khoá cũ rỗng, 2 món) → datDs 1 lần với đúng danh sách, trả khoá khác rỗng', lan1.ds.length === 1 && lan1.ds[0] === ds1 && lan1.khoa !== '', JSON.stringify([lan1.ds.length, lan1.khoa.length]));
-    const giong = await chay({ lay: async () => JSON.parse(JSON.stringify(ds1)), khoaCu: lan1.khoa });
-    k('D2 cùng nội dung (bản sao khác đối tượng) → KHÔNG datDs, khoá giữ nguyên', giong.ds.length === 0 && giong.khoa === lan1.khoa, JSON.stringify([giong.ds.length]));
-    const doiTon = await chay({ lay: async () => [san(1), { ...san(2), stock_quantity: 0 }], khoaCu: lan1.khoa });
-    k('D3 món 2 còn 5 → hết (stock_quantity 0) → datDs 1 lần, khoá đổi', doiTon.ds.length === 1 && doiTon.khoa !== lan1.khoa, JSON.stringify([doiTon.ds.length]));
-    const doiCongTac = await chay({ lay: async () => [san(1), { ...san(2), khong_quan_kho: 1 }], khoaCu: lan1.khoa });
-    k('D3b công tắc / cờ khong_quan_kho 0 → 1 → datDs 1 lần', doiCongTac.ds.length === 1, JSON.stringify([doiCongTac.ds.length]));
-    const doiGia = await chay({ lay: async () => [san(1), { ...san(2), price: 30000 }], khoaCu: lan1.khoa });
-    k('D3c giá 25000 → 30000 → datDs 1 lần', doiGia.ds.length === 1, JSON.stringify([doiGia.ds.length]));
-    const rong = await chay({ lay: async () => [], khoaCu: lan1.khoa });
-    k('D3d danh sách rút còn rỗng (khác bản cũ có 2 món) → datDs 1 lần với []', rong.ds.length === 1 && rong.ds[0].length === 0, JSON.stringify([rong.ds.length]));
-    const loiNgam = await chay({ lay: async () => { throw new Error('mạng hỏng (thử)'); }, khoaCu: lan1.khoa, ngam: true });
-    k('D4 lỗi lúc làm mới ngầm → không baoLoi, không datDs, khoá cũ giữ nguyên (danh sách cũ còn)', loiNgam.loi.length === 0 && loiNgam.ds.length === 0 && loiNgam.khoa === lan1.khoa, JSON.stringify([loiNgam.loi, loiNgam.ds.length]));
-    const loiDau = await chay({ lay: async () => { throw new Error('mạng hỏng (thử)'); }, ngam: false });
-    k('D5 lỗi lần tải đầu (không ngầm) → baoLoi đúng 1 lần với lời lỗi, không datDs', loiDau.loi.length === 1 && loiDau.loi[0] === 'mạng hỏng (thử)' && loiDau.ds.length === 0, JSON.stringify(loiDau.loi));
-    const muon = await chay({ lay: async () => [san(9)], khoaCu: lan1.khoa, conHan: () => false });
-    k('D6 bản về muộn (có lượt mới hơn, conHan false) → bỏ: không datDs, khoá cũ giữ', muon.ds.length === 0 && muon.khoa === lan1.khoa, JSON.stringify([muon.ds.length]));
-    const conHan = await chay({ lay: async () => [san(9)], khoaCu: lan1.khoa, conHan: () => true });
-    k('D7 còn hiệu lực (conHan true) → cập nhật bình thường (K5: không chặn oan)', conHan.ds.length === 1, JSON.stringify([conHan.ds.length]));
-    const loiMuon = await chay({ lay: async () => { throw new Error('x'); }, ngam: false, conHan: () => false });
-    k('D8 lỗi lần đầu nhưng đã có lượt mới hơn → không báo lỗi của lượt cũ', loiMuon.loi.length === 0, JSON.stringify(loiMuon.loi));
+    const A = [san(1), san(2)], B = [san(1), { ...san(2), stock_quantity: 0 }];
+    const b1 = lap(async () => ds1);
+    await b1.nap();
+    k('D1 lần đầu (2 món) → datDs 1 lần với đúng danh sách', b1.ra.ds.length === 1 && b1.ra.ds[0] === ds1, JSON.stringify([b1.ra.ds.length]));
+    b1.ra.lay = async () => JSON.parse(JSON.stringify(ds1)); await b1.nap(true);
+    k('D2 cùng nội dung (bản sao khác đối tượng) → KHÔNG datDs thêm (vẫn 1)', b1.ra.ds.length === 1, JSON.stringify([b1.ra.ds.length]));
+    b1.ra.lay = async () => B; await b1.nap(true);
+    k('D3 món 2 còn 5 → hết (stock_quantity 0) → datDs thêm 1 lần (2)', b1.ra.ds.length === 2 && b1.ra.ds[1] === B, JSON.stringify([b1.ra.ds.length]));
+    b1.ra.lay = async () => [san(1), { ...san(2), stock_quantity: 0, khong_quan_kho: 1 }]; await b1.nap(true);
+    k('D3b cờ khong_quan_kho 0 → 1 → datDs thêm 1 lần (3)', b1.ra.ds.length === 3, JSON.stringify([b1.ra.ds.length]));
+    b1.ra.lay = async () => [san(1), { ...san(2), stock_quantity: 0, khong_quan_kho: 1, price: 30000 }]; await b1.nap(true);
+    k('D3c giá 25000 → 30000 → datDs thêm 1 lần (4)', b1.ra.ds.length === 4, JSON.stringify([b1.ra.ds.length]));
+    b1.ra.lay = async () => []; await b1.nap(true);
+    k('D3d danh sách rút còn rỗng (khác bản cũ có 2 món) → datDs thêm 1 lần với [] (5)', b1.ra.ds.length === 5 && b1.ra.ds[4].length === 0, JSON.stringify([b1.ra.ds.length]));
+    b1.ra.lay = async () => { throw new Error('mạng hỏng (thử)'); }; await b1.nap(true);
+    const saiLoi = b1.ra.ds.length; b1.ra.lay = async () => []; await b1.nap(true);
+    k('D4 lỗi lúc làm mới ngầm → không baoLoi, không datDs; sau đó dữ liệu giống bản trước → vẫn không datDs (khoá giữ)', b1.ra.loi.length === 0 && saiLoi === 5 && b1.ra.ds.length === 5, JSON.stringify([b1.ra.loi, saiLoi, b1.ra.ds.length]));
+    const b2 = lap(async () => { throw new Error('mạng hỏng (thử)'); });
+    await b2.nap();   // không đối số = lần tải đầu: màn gọi napSanPham() trần và PHẢI báo lỗi (giá trị mặc định là hành vi)
+    k('D5 lỗi lần tải đầu (không ngầm, gọi không đối số) → baoLoi đúng 1 lần với lời lỗi, không datDs', b2.ra.loi.length === 1 && b2.ra.loi[0] === 'mạng hỏng (thử)' && b2.ra.ds.length === 0, JSON.stringify(b2.ra.loi));
+    // D6 — hai lượt chồng: lượt 1 chậm, lượt 2 nhanh; bản chậm về sau phải bị bỏ
+    const b3 = lap(async () => A); await b3.nap(true);
+    const cham = treo(); b3.ra.lay = () => cham.p; const l1 = b3.nap(true);
+    b3.ra.lay = async () => B; await b3.nap(true);
+    cham.ok(A); await l1;
+    k('D6 bản về muộn (lượt 1 chậm về SAU lượt 2) → bỏ: danh sách vẫn là B, tổng datDs 2 (A rồi B)', b3.ra.ds.length === 2 && b3.ra.ds[1] === B, JSON.stringify([b3.ra.ds.length, b3.ra.ds[1] === B]));
+    // D9 — lỗi soát lần 1: sau D6, dữ liệu thật QUAY VỀ A → phải datDs (khoá không được lùi về A khi hiển thị B)
+    b3.ra.lay = async () => JSON.parse(JSON.stringify(A)); await b3.nap(true);
+    k('D9 sau D6 dữ liệu quay lại A (nhập lại kho / tắt công tắc) → datDs thêm 1 lần (3) với đúng A — không kẹt ở B', b3.ra.ds.length === 3 && JSON.stringify(b3.ra.ds[2]) === JSON.stringify(A), JSON.stringify([b3.ra.ds.length]));
+    // D7 — K5: hai lượt TUẦN TỰ (không chồng) đều được nhận
+    const b4 = lap(async () => A); await b4.nap(true); b4.ra.lay = async () => B; await b4.nap(true);
+    k('D7 hai lượt tuần tự khác nội dung → cả hai datDs (2): không chặn oan luồng bình thường', b4.ra.ds.length === 2, JSON.stringify([b4.ra.ds.length]));
+    // D8 — lỗi của lượt cũ khi đã có lượt mới hơn → không báo
+    const b5 = lap(null); const treoLoi = treo(); b5.ra.lay = () => treoLoi.p; const l5 = b5.nap(false);
+    b5.ra.lay = async () => A; await b5.nap(true); treoLoi.loi(new Error('lượt cũ lỗi muộn')); await l5;
+    k('D8 lỗi lần đầu về muộn khi đã có lượt mới hơn → không báo lỗi của lượt cũ, danh sách của lượt mới còn', b5.ra.loi.length === 0 && b5.ra.ds.length === 1, JSON.stringify([b5.ra.loi, b5.ra.ds.length]));
   } else {
-    for (const ten of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7']) k(`${ten} (chưa có file hook để thử)`, false);
+    for (const ten of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']) k(`${ten} (chưa có file hook để thử)`, false);
   }
 
   // ═══ B · dải vàng dùng hook thật (CaiDat/BanKhongKiemKho.jsx dựng thật) ═══
@@ -223,14 +262,15 @@ async function main() {
   const bh = doc('pages', 'BanHang', 'BanHangMoi.jsx');
   const dai = doc('pages', 'CaiDat', 'BanKhongKiemKho.jsx');
   const khoi = (nguon, dau, cuoi) => { const a = nguon.indexOf(dau); if (a < 0) return ''; const b = nguon.indexOf(cuoi, a + dau.length); return b < 0 ? nguon.slice(a) : nguon.slice(a, b); };
-  const kNap = khoi(bh, 'const napSanPham = useCallback(', 'const napFlash = useCallback(');
+  const kNap = khoi(bh, 'const boNapSp = useRef(', 'const napFlash = useCallback(');
   const kFlash = khoi(bh, 'const napFlash = useCallback(', 'const datLaiCach');
   const kHoanTat = khoi(bh, 'const hoanTat = async (', 'hoanTatRef.current = hoanTat');
-  k('W1 BanHangMoi nhập useLamMoiKhiQuayLai + napDanhSach từ utils/lamMoiKhiQuayLai và gọi hook với một hàm đã nhớ (lamMoiNgam)',
-    /import \{[^}]*\buseLamMoiKhiQuayLai\b[^}]*\bnapDanhSach\b[^}]*\} from '\.\.\/\.\.\/utils\/lamMoiKhiQuayLai'|import \{[^}]*\bnapDanhSach\b[^}]*\buseLamMoiKhiQuayLai\b[^}]*\} from '\.\.\/\.\.\/utils\/lamMoiKhiQuayLai'/.test(bh)
+  k('W1 BanHangMoi nhập useLamMoiKhiQuayLai + taoBoNap từ utils/lamMoiKhiQuayLai và gọi hook với một hàm đã nhớ (lamMoiNgam)',
+    /import \{[^}]*\buseLamMoiKhiQuayLai\b[^}]*\btaoBoNap\b[^}]*\} from '\.\.\/\.\.\/utils\/lamMoiKhiQuayLai'|import \{[^}]*\btaoBoNap\b[^}]*\buseLamMoiKhiQuayLai\b[^}]*\} from '\.\.\/\.\.\/utils\/lamMoiKhiQuayLai'/.test(bh)
     && /useLamMoiKhiQuayLai\(lamMoiNgam\)/.test(bh));
-  k('W2 napSanPham đi qua napDanhSach: so với khoá lần trước (khoaCu: khoaSp.current), nhận cờ ngầm, bỏ bản về muộn (luot === luotSp.current); không còn setSp(await …) trực tiếp',
-    /khoaSp\.current = await napDanhSach\(/.test(kNap) && /khoaCu: khoaSp\.current/.test(kNap) && /datDs: setSp\b/.test(kNap) && /\bngam\b/.test(kNap) && /conHan: \(\) => luot === luotSp\.current/.test(kNap) && !/setSp\(\s*await/.test(kNap), kNap.slice(0, 200));
+  k('W2 napSanPham đi qua MỘT bộ nạp taoBoNap (khoá + lượt nằm trong bộ nạp, không ref rời): lấy món có tồn, datDs: setSp, napSanPham(ngam) gọi bộ nạp; không còn setSp(await …) / khoaSp / luotSp',
+    /boNapSp\.current = taoBoNap\(/.test(kNap) && /lay: \(\) => productsApi\.list\(\{ with_stock: 'true' \}\)/.test(kNap) && /datDs: setSp\b/.test(kNap) && /boNapSp\.current\(ngam\)/.test(kNap)
+    && !/setSp\(\s*await/.test(kNap) && !/khoaSp|luotSp/.test(kNap), kNap.slice(0, 200));
   k('W3 napSanPham KHÔNG đụng giỏ / khách / ô tìm (A3: món trong giỏ không tự xoá) — không có setGio · setKhach · setTim · setNhom', kNap.length > 0 && !/\b(setGio|setKhach|setTim|setNhom|setLoi\(\s*''\s*\))/.test(kNap), kNap.slice(0, 200));
   k('W4 MỘT bộ hẹn giờ: không còn setInterval(napFlash …) / CHU_KY_FLASH_MS; hàm làm mới ngầm gọi CẢ napSanPham(true) lẫn napFlash()',
     !/setInterval\(\s*napFlash/.test(bh) && !/CHU_KY_FLASH_MS/.test(bh) && /const lamMoiNgam = useCallback\([^\n]*napSanPham\(true\)[^\n]*napFlash\(\)/.test(bh), 'thiếu lamMoiNgam / còn nhịp Flash riêng');
