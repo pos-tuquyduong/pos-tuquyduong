@@ -571,3 +571,60 @@ Mốc theo lệnh skill (`2c017892^`) đỏ 18 dòng, đều `✗ [A16] … thi�
 thu_QUATANG1, thu_QUET2, thu_QUET2b, thu_TRAM2MAY1, thu_TRAMKHOA1, thu_VIQUA2, tu_thu/thu_tu_thu) — không phải bài của việc này.
 
 HEAD ĐÃ KIỂM: c092ffac
+
+
+## Làm tiếp 07.12.2026 — gỡ xung đột ghép main 4304155b (chat POS bàn 48 ghép = 4e689012)
+Bước 1: nhánh viec/HAN-CHO-1, cây sạch · HEAD 4e689012 · FETCH_HEAD 4e689012 — bằng nhau, không kéo. Kho nông → `git fetch -q --unshallow` (bộ kiểm đọc lịch sử:
+BH2 G1, SAOLUUDEM1 B3, NDAPI1 A2 đỏ oan khi nông — như 05.12). `git log --oneline -3`:
+  - 4e689012 Ghep main 4304155b vao viec/HAN-CHO-1 — con xung dot, may go: client/src/pages/InvoiceSettings.jsx client/src/pages/Orders.jsx client/src/pages/Settings.jsx client/src/utils/api.js kiem_tra_truoc_khi_giao.js server/database.js (+ client/dist: build lai)
+  - 4304155b Merge pull request #179 from pos-tuquyduong/viec/LAM-MOI-1
+  - bad7c810 LAM-MOI-1: chat ban 48 — HEAD DA KIEM b3582709
+
+### Gỡ theo luật "một quy tắc — một hàm" (chủ quán / chat dặn: cơ chế hạn kho của MAIN là gốc duy nhất)
+| File | Cách gỡ |
+|---|---|
+| server/database.js | Lấy NGUYÊN bản main (KHO-CHAM-1 fetchKho / coHan huỷ thật / chayKho + DON-DEP-1 themCotNeuThieu). BỎ toàn bộ phần máy chủ của việc: lối `db` bọc `ketNoi`, `bocGiaoDich` (tx.close), `dangKhoiDong` + hạn khởi động, `LOI_KHO.cham` + 503 `KHO_QUA_HAN`, `fetchKho` bản node-fetch, đếm "đang chờ" ở coHan. `git diff 4304155b HEAD -- server` = rỗng |
+| client/src/utils/api.js | Giữ `goiFetch` có hạn mặc định của việc (20 s · 60 s · 5 phút). `upload(…, { han })` của LOGO-TAI-1 đi `goiFetch` với `han \|\| HAN_QUAY.DAI_MS` (một bộ hẹn giờ — LOGOTAI1 "2 hẹn giờ 20000" giữ đúng). `taiTep` (ANH-TAI-1) đổi sang `goiFetch(duong, {}, HAN_TAI_BYTE_MS, …)` — hạn phủ cả lúc đọc thân, lời QUA_HAN như main. `giaoHangApi`: giữ `DAI` của việc + `trangThai` của main |
+| Settings.jsx · InvoiceSettings.jsx · Orders.jsx | Chỉ xung đột dòng import: gộp tên hai bên (Orders: khuôn DON-GOP-1 của main + `fetchCoHan`; bỏ `productsApi` không còn dùng). InvoiceSettings: `fetchCoHan` + `logoApi` / `taiLogo` của LOGO-TAI-1 |
+| ThuLai.jsx · BanHang/tinh.js | Bỏ mã `KHO_QUA_HAN` (máy chủ main không trả mã này nữa — code chết). Quầy quá hạn `QUA_HAN` giữ nguyên hành vi đã duyệt (Q2 / chọn A) |
+| kiem_tra_truoc_khi_giao.js | `NGUONG_FETCH` 17 (main) / 3 (việc) → **1** (đếm thật: còn `logoCache.js`). C2 phía máy chủ VIẾT LẠI trỏ vào lối có hạn của main: createClient chỉ trong `taoKetNoi` (fetch: fetchKho); `fetchKho` luôn gửi tín hiệu (`tin` hoặc `AbortSignal.timeout`); `coHan` huỷ (`huy.abort()`, `tinHieuKho.run`); mọi execute / commit trong query, run, beginTransaction qua `chayKho`. C2 phía quầy giữ |
+| client/dist | build lại |
+
+### Bài thử theo cơ chế main
+- `cong_cu/thu_HANCHO1.js`: BỎ ca máy chủ trùng `thu_KHOCHAM1.js` / gắn với code đã bỏ (S1–S5, S1c, S3r, S6, S8, S8b, S9–S9c, R1, R2). THÊM ca C2 chạy NGUYÊN khối C2 của bộ kiểm trên cây
+  đang thử (một quy tắc một chỗ — đột biến database.js của main phải làm nó đỏ). K3 đổi: câu khởi động chậm 0,6 × hạn mỗi câu (main không còn hạn khởi động riêng).
+  Ca màn "máy chủ trả 503" nay là `KHO_MAT_KET_NOI` lời "Mất kết nối máy chủ — thử lại sau vài giây" (màn hiện lời máy chủ + nút Thử lại). T1 bỏ `KHO_QUA_HAN`.
+  Gốc main 4304155b **14 đạt · 26 hỏng** → HEAD **54 · 0** (SỐ CA 70 → 54).
+- Bài cũ của main bị bản vá chặn (bản gốc chạy trên code mới ĐỎ — sửa thường, không thuộc "Bài thử cũ sửa"):
+  - `cong_cu/thu_LOGOTAI1.js` E1: "InvoiceSettings còn đúng 2 fetch( trần" → "hết fetch( trần" (loadAll / saveConfig đi fetchCoHan). Gốc 88 · 1 → HEAD 89 · 0 (SỐ CA 89).
+  - `cong_cu/thu_QUYENRA1.js`: bản giả `utils/api` thêm `fetchCoHan` (ghi đường, chuyển sang fetch giả) + `HAN_QUAY`; fetch giả trả `Response` thật; THÊM V2c (màn Sao lưu
+    đọc /backup/info qua fetchCoHan). Gốc 76 · 1 → HEAD 77 · 0 (SỐ CA 77).
+- `thu_KHOCHAM1.js` (main) không đổi — chạy trong npm test.
+
+### Chỗ vá → đột biến (`viec/HAN-CHO-1/dot_bien.py`, **36/36 BẮT**, đối chứng 54/0)
+Bỏ 21 đột biến nhắm code máy chủ cũ của việc (đã bỏ) và BV-TINH-KHO-QUA-HAN, BV-HTTP-CLIENT, VS-DOC-HAN-CA-YEU-CAU, VS-TX-HAN-CA-GIAO-DICH. BV-UPLOAD-HAN, BV-TINH-QUA-HAN đổi neo.
+| Chỗ vá | Đột biến | Ca bắt |
+|---|---|---|
+| C2 phía máy chủ (lối có hạn của main) | BV-C2-FETCHKHO-KHONG-HAN · BV-C2-CLIENT-KHONG-FETCHKHO · VS-C2-COHAN-KHONG-HUY · BV-C2-QUERY-KHONG-HAN · BV-C2-RUN-KHONG-HAN · VS-C2-COMMIT-KHONG-HAN · VS-C2-CAU-DAU-GIAO-DICH-KHONG-HAN | C2 database.js |
+| C2 phía quầy (một fetch) | VS-C2-FETCH-TRAN-API | C2 api.js |
+| api.js `goiFetch` / `fetchCoHan` / hạn dài | BV-QUAY · VS-QUAY-CHI-DAU · VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI · VS-QUAY-BO-TIN-HIEU-RIENG · BV-GHI-QUA-HAN-LOI-THU-LAI · VS-DOC-CUNG-LOI-GHI · VS-GHI-CHI-THEO-THAN · VS-GHI-CHI-POST · BV-FETCHCOHAN-DOC-THAN · VS-TAI-LEN-HAN-NGAN · VS-FETCHCOHAN-TEP-HAN-NGAN · BV-HAN-DAI-LUONG-DAI · BV-UPLOAD-HAN · BV-DOWNLOAD-HAN | Q1 · Q3 · Q1 · KQ6 · QG1 · QG0 · QG3 · QG3 · Q3b · KQ2 · KQ7 · KQ3 · Q2 · Q2b |
+| tinh.js quá hạn = chưa biết | BV-TINH-QUA-HAN | T1 |
+| ThuLai + 5 màn | VS-THU-LAI-KHONG-CHAM · VS-THU-LAI-NULL · VS-THU-LAI-NUT-CHET · BV-CAPHANG · BV-DOIQUA · BV-INVOICE · BV-INVOICE-FETCH · VS-INVOICE-503-MAT-MA · BV-SETTINGS-503-LANG-IM · BV-KHOI-PHUC-HAN · BV-XEM-TRUOC-KHOI-PHUC-HAN · BV-SETTINGS-SP · BV-XEMPHIEU-ANH | M1 · M1 · M1 · M1 · M2 · M3 · M3 · M3 503 · M4 503 · K7 · K7 · M4 · M5 |
+
+Tên đột biến (đủ 36): BV-C2-FETCHKHO-KHONG-HAN, BV-C2-CLIENT-KHONG-FETCHKHO, VS-C2-COHAN-KHONG-HUY, BV-C2-QUERY-KHONG-HAN, BV-C2-RUN-KHONG-HAN, VS-C2-COMMIT-KHONG-HAN,
+VS-C2-CAU-DAU-GIAO-DICH-KHONG-HAN, VS-C2-FETCH-TRAN-API, BV-QUAY, VS-QUAY-CHI-DAU, VS-QUAY-QUA-HAN-THANH-MAT-KET-NOI, VS-QUAY-BO-TIN-HIEU-RIENG, BV-GHI-QUA-HAN-LOI-THU-LAI,
+VS-DOC-CUNG-LOI-GHI, VS-GHI-CHI-THEO-THAN, VS-GHI-CHI-POST, BV-FETCHCOHAN-DOC-THAN, VS-TAI-LEN-HAN-NGAN, VS-FETCHCOHAN-TEP-HAN-NGAN, BV-HAN-DAI-LUONG-DAI, BV-UPLOAD-HAN,
+BV-DOWNLOAD-HAN, BV-TINH-QUA-HAN, VS-THU-LAI-KHONG-CHAM, VS-THU-LAI-NULL, VS-THU-LAI-NUT-CHET, BV-CAPHANG, BV-DOIQUA, BV-INVOICE, BV-INVOICE-FETCH, VS-INVOICE-503-MAT-MA,
+BV-SETTINGS-503-LANG-IM, BV-KHOI-PHUC-HAN, BV-XEM-TRUOC-KHOI-PHUC-HAN, BV-SETTINGS-SP, BV-XEMPHIEU-ANH.
+
+### Phát hiện (đợt ghép main)
+- **Hằng số hạn hai bên khác → dùng số của main** (chat dặn): việc này có đọc 10 s/lần · 18 s cả câu · ghi 15 s · khởi động 120 s · thêm HTTP 5 s; main (KHO-CHAM-1) có
+  `HAN_KHO = { doc: 9000, ghi: 15000 }` (đọc lại 1 lần → cả câu ≤ 18,2 s), KHÔNG có hạn khởi động riêng. Hệ quả: chủ quán đã duyệt "khởi động 120 s" (Q3 06.12) nay không còn —
+  một bước nâng cấp lúc khởi động có câu ghi > 15 s hoặc câu đọc > 9 s (×2) trên Turso sẽ hỏng bước đó (`nangCapHong` → đường kho 503, quầy vẫn mở). Cần thì bước nặng
+  truyền `han` riêng cho `query` (đã có tham số) — việc sau, ngoài Phạm vi đợt gỡ.
+- Kho quá hạn tới quầy nay là 503 `KHO_MAT_KET_NOI` lời "Mất kết nối máy chủ — thử lại sau vài giây" (đọc) / "… chưa biết đã ghi chưa…" (ghi) — không còn lời riêng
+  "Kho dữ liệu trả lời quá lâu" / mã `KHO_QUA_HAN` của việc. Màn "Thử lại" hiện lời máy chủ (quầy tự quá hạn mới hiện "Máy chủ chậm").
+- Giao dịch quá hạn: main không `tx.close()` như bản của việc — dựa vào huỷ fetch thật (hrana đóng luồng, thu_KHOCHAM1 T12). Kho file (Replit) chỉ thôi chờ.
+- `api.upload` không truyền `han` (syncApi.import): main = không hạn; nay 60 s (`HAN_QUAY.DAI_MS`, Q3 "tải lên 60 s"). Tệp nhập rất lớn > 60 s sẽ báo QUA_HAN "chưa biết đã
+  ghi" — chưa đo trên Turso thật.
+- Không chạy lại `/soat-bao-mat`: đợt này chỉ BỚT code máy chủ (về đúng bản main) và gộp nhập; phần quầy là tập con đã soát 06.12 (+ `taiTep` / `upload` đổi lối hẹn giờ).
