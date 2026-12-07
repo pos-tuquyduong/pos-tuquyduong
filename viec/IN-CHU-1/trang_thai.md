@@ -126,3 +126,7 @@ BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài 
 ```
 
 HEAD ĐÃ KIỂM: e9a680e0
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 30903e69
