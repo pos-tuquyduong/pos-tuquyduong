@@ -195,3 +195,11 @@ Bản GỐC (trước khi vá, bản lưu ở nháp) chạy trên code đã ghé
   TỔNG: 145 đạt · 1 hỏng
 Sau khi thêm đúng một dòng `theViApi` vào api giả (thu_NHUCAU1.js, commit abdcaf2e): TỔNG: 147 đạt · 0 hỏng.
 SỐ CA cong_cu/thu_NHUCAU1.js: 147
+
+=== Vòng ghép main b121eaed — vòng 2 (07.12): cổng `chay` đòi ca ĐỎ trên code gốc + số ca hợp đồng ===
+Cổng A11 báo: thu_NHUCAU1.js sau khi chỉ thêm `theViApi` vào api giả vẫn XANH trên code gốc b121eaed (code gốc chưa có mục "Thẻ Ví Apple" nên không import theViApi) → phải có ca ĐỎ trên gốc.
+Thêm đúng MỘT ca: A5g "thẻ App khách hàng có mục 'Thẻ Ví Apple: chưa cài' (đọc qua theViApi.trangThai) + nút Bật" (thu_NHUCAU1.js, commit c96cc2e5): trên code gốc không có mục này → ĐỎ; trên code đã vá → XANH.
+Chạy trên code đã vá: TỔNG: 148 đạt · 0 hỏng (147 + A5g). Chạy lại cổng ở HEAD: xem trang_thai.md.
+SỐ CA cong_cu/thu_NHUCAU1.js: 148
+Số ca của bài hợp đồng ĐỔI vì ghép main (160 → 182: main thêm ca v37–v40; khối WALLET vẫn 1 ca v41) — chạy lại ở HEAD:
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 182
