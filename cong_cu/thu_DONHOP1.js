@@ -286,6 +286,8 @@ async function doThat() {
         await tr.getByRole('button', { name: 'Đóng', exact: true }).first().click();
 
         // Xoá hẳn (chủ quán) đơn đã gọi xe → lời lỗi + nút Mở Huỷ đơn TRONG hộp
+        // (khối riêng: trên code gốc nút chưa có thì D6–D8 dừng, nhưng D10 / D11 vẫn phải đo được — bằng chứng đỏ riêng cho mỗi ca)
+        try {
         await tr.goto(goc + '/orders');
         await tr.getByPlaceholder(/Tìm mã đơn/).fill(dAha.code);
         await tr.getByTitle('Xóa hẳn đơn').first().click();
@@ -301,6 +303,7 @@ async function doThat() {
         await hopXoa.getByRole('button', { name: 'Mở Huỷ đơn' }).last().click();
         await tr.getByText(`Huỷ đơn ${dAha.code} — lý do (bắt buộc)`).waitFor();
         ghi(true, `D8 ${nhan} bấm "Mở Huỷ đơn" → mở hộp Huỷ đơn đúng đơn ${dAha.code}`);
+        } catch (e) { ghi(false, `D0b ${nhan} D6–D8 dừng giữa chừng (hộp Xoá hẳn)`, String(e.message).split('\n')[0].slice(0, 260)); }
         // Xử lý sự cố (hộp thứ ba của Orders.jsx): nút cuối thấy được, không bị thanh dưới che
         await moDon(dAha);
         await hop.getByRole('button', { name: 'Xử lý sự cố' }).click();
