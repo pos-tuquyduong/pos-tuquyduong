@@ -76,3 +76,59 @@ không phần tử nào tràn (script nháp, không vào kho).
 ## Soát kế hoạch (agent chỉ đọc)
 Không ra ngoài Phạm vi, không đụng màn đã chốt (NutThongTin giữ nguyên chữ). Nêu: A5 chưa có thư (nay đã viết), bảng A3 chưa ghi (nay đã ghi);
 "lọc món theo nhu cầu" và "hiện trên web" của thể chất / thành phần / công dụng chỉ dựa hợp đồng + câu sẵn có → ghi CHƯA KIỂM, thư A5 nhờ App KH báo lại nếu sai.
+
+## Soát độc lập — lần 1 (/ra-soat, agent general-purpose) — chép nguyên văn
+KHÔNG ĐẠT
+
+Tóm tắt: việc này chỉ đổi chữ trên màn. Nó không đụng server, tiền, quyền hay màn bản mẫu đã chốt (đã kiểm bằng `git diff --name-only`, không file nào ngoài Phạm vi). Bài thử ĐỎ thật trên gốc, 24/24 đột biến của máy đều BẮT, và dist chứa đủ chữ mới, không còn chữ cũ. Mình vẫn chấm KHÔNG ĐẠT vì: (a) có 4 đột biến của người soát mà bài thử để SỐNG, và phép N7 chưa từng đỏ đúng lý do; (b) trong cùng file còn chỗ gọi lẫn "web" và "App"; (c) câu Điểm thưởng mới nói chỗ đổi quà chưa đúng; (d) A4 chưa có bằng chứng `npm test`, `--day-du`, `cong.js chay`. Mọi lỗi đều NHẸ (không tiền, không điểm thật, không bảo mật) nên làm được vòng sửa trong phiếu.
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_NHANRO1.js:127-131 (N6) — **K3**: 8 file của bảng A3 (SanPham, KhoiCachPha, ToppingMon, ToppingToiDa, NhuCau, ChuongTrinh, Settings, NhomGiaBan) chỉ được dò chuỗi trong file thô. Bài không bỏ chú thích và không vẽ màn. Mình cài thử trong bản chép ở nháp (script `/tmp/claude-0/s/860541977275/scratchpad/dotbien_soat.py`), cả 3 đột biến dưới đây SỐNG với 27 đạt · 0 hỏng:
+  - `SP-COMMENT`: đưa 2 dòng "Ảnh hiện ở quầy và trên web" vào `{/* */}`. Bài vẫn đếm đủ ×2, vì ca này có `cu = null` nên không kiểm chữ cũ.
+  - `DIEM-COMMENT`: đưa câu Điểm thưởng mới vào chú thích.
+  - `TOPPING-DEAD`: bọc tiêu đề mới trong `{false && …}` rồi vẽ "Tp".
+
+  Đây đúng lỗi KHUON_LOI bổ sung 11.11 (BAO-1a): "phải khoá nhánh vẽ, không chỉ dò chuỗi". `dot_bien.py:42-51` chỉ có BV kiểu "trả chữ cũ", không có VS kiểu "chú thích hoá" hay "không vẽ". Cách vá ít nhất: chạy `boChuThich()` (đã có ở dòng 23) trên `s` trước khi đếm ở N6, và thêm 2 đột biến SP-COMMENT, DIEM-COMMENT.
+- cong_cu/thu_NHANRO1.js:46-48, 134-137 (N7) — **K3**, có hai lỗ:
+  - Danh sách `DA_CHOT` không có `client/src/components/ThongTinMon.jsx`. Nhưng `NutThongTin` (dòng 24-56 của file đó) là thẻ ⓘ của màn Bán hàng đã chốt, chỉ được gọi ở `BanHangMoi.jsx:505`. Đột biến `NUT-THONG-TIN-DOI-CHU` (đổi `ten="Thể chất hợp"`) SỐNG. Nghiệm thu A4 "không file bản mẫu đã chốt nào bị đổi" vì vậy chỉ được phủ một phần.
+  - N7 chưa từng ĐỎ đúng lý do. Trên cây gốc nó đỏ vì "fatal: not a git repository", trên kho thật lúc gốc nó xanh, và `dot_bien.py` không có đột biến nào cho N7.
+
+  Ngoài ra N7 lọc theo tiêu đề commit (`--grep=^NHAN-RO-1`), không so với gốc như phiếu viết, nên commit mang tiền tố khác thì lọt. Bài này được đăng ký vĩnh viễn ở `kiem_tra_truoc_khi_giao.js:964`, nên `npm test` chạy ở nơi không có `.git` sẽ đỏ.
+- client/src/pages/Kho/ToppingMon.jsx:68 so với :35 và :40 — **K4**, cùng file cách nhau khoảng 30 dòng: tiêu đề mới ghi "(quầy và web)" nhưng dòng 35 ghi "(quầy và App)", dòng 40 ghi "tab Topping quầy và App".
+  - Lỗi cùng dạng ở CaiDat/ChuongTrinh.jsx: tiêu đề :94 "hiển thị trên web", nhưng ngay dưới :96-97 ghi "cho App hiện…", "chỉ hiện trên App", và ô :126 ghi "Mô tả ngắn (hiện trên App)".
+  - CaiDat/NhuCau.jsx: :100 và :158 ghi "web", nhưng :119 ghi "Muốn App tạm không hiện thì chọn Ẩn", :131 ghi "(App hiện ảnh này)". Trong khi đó form Kho lại gọi đúng trạng thái này là "(đang ẩn trên web)" (`ThongTinMon.jsx:111`).
+  - CaiDat/ToppingToiDa.jsx:41 ghi "App khách" dưới tiêu đề mới.
+
+  Tổng cộng 8 chỗ "App" còn lại trong 4 file đã sửa. Phần Phát hiện của trang_thai chỉ nêu NhuCau, bỏ sót ToppingMon, ChuongTrinh và ToppingToiDa.
+- client/src/pages/Settings.jsx:1207 — **K1**: câu mới "…dùng điểm đổi quà ở thẻ Kho quà" sai chỗ. Thẻ Kho quà là nơi chủ quán CÀI danh sách quà. Khách đổi quà "trên App hoặc ở quầy" (chính file này, :1498). Vế "Khách có số điện thoại được cộng điểm khi mua" là luật điểm viết gọn mà không có file:dòng dẫn chứng trong trang_thai. Luật thật: chỉ tính trên tiền trả thật, chỉ dòng bật điểm, đơn nạp không tích (`server/utils/diemThat.js:2-4`, `:21`, `:44`); khách chưa có SĐT vẫn nhận được điểm qua mã bill (Settings.jsx thẻ "Nhân điểm từ mã bill"). Nên đổi thành câu chỉ nói mục đích, không nêu luật, ví dụ "Cách cộng điểm cho khách — khách đổi quà ở quầy / trên App".
+- client/src/pages/CaiDat/NhuCau.jsx:158 so với client/src/components/ThongTinMon.jsx:71 — **K4 nhẹ**: cùng dữ liệu (nhu cầu gắn cho món) mà hai màn nói khác nhau. Một bên ghi "hiển thị trên web", bên kia ghi "trên web + thẻ ⓘ ở quầy". Thẻ ⓘ ở quầy có vẽ nhu cầu (`ThongTinMon.jsx:47`).
+
+NGHI NGỜ:
+- Dòng gợi ý "Khách lọc món theo nhu cầu trên web" (`ThongTinMon.jsx:71`): HOP_DONG_API_KH.md Ghi chú v37 (dòng 145-155) không nói App LỌC món, chỉ nói "App ẩn khối". Câu này dựa vào câu cũ của NHU-CAU-1 và gợi ý của phiếu. trang_thai:78 đã ghi CHƯA KIỂM và thư A5 đã nhờ App KH xác nhận, nên mình không tính là lỗi.
+- "Hiện trên web" cho thành phần, công dụng, thể chất chỉ dựa vào hợp đồng v4 (dòng 508-514). `server/routes/kh/index.js:66` có trả các trường đó, nhưng App có vẽ ra hay không thì chưa kiểm được.
+- Phép xem ở 390 px (trang_thai:34) chạy bằng script nháp không vào kho và chỉ nói "dựng khối". Không rõ đã xem các tiêu đề dài mới như ToppingMon:68 và ChuongTrinh:94 chưa.
+- `ThongTinMon.jsx:73`: `goiY` vẽ `<div>` bên trong `<label>` (dòng 115-117, 131-133). Đó là HTML không đúng chuẩn (label chỉ được chứa phần tử dạng chữ), nên dùng `<span style={{display:'block'}}>`. Tên hằng `QUAY` (:70) thực ra mang nghĩa "web + quầy", dễ đọc nhầm.
+
+NGHIỆM THU: 3/5 mục có đủ bằng chứng · mục thiếu: A2 (một phần), A4 (một phần).
+- A1 — CÓ: N1a, N1b, N2a-c, N3×7, N4 (thu_NHANRO1.js:91-116), N6 NhomGiaBan, THONGTINMON1 D6b. Mình đã chạy lại: đỏ trên gốc (0 đạt · 27 hỏng), xanh ở HEAD (27 đạt · 0 hỏng).
+- A2 — MỘT PHẦN: chữ đã sửa, nhưng còn lẫn App/web trong cùng file (xem LỖI), và chưa có bằng chứng 390 px kiểm lại được.
+- A3 — CÓ: bảng ở trang_thai:12-32. Bài cũ THONGTINMON1 sửa đúng 3 dòng, có ghi SỐ CA 87, gốc đỏ 81 đạt · 2 hỏng (mình đã chạy lại).
+- A4 — MỘT PHẦN:
+  - Đỏ trên gốc và chữ cũ đã hết: có (N5a, N5b, N6).
+  - "Không file bản mẫu đã chốt nào bị đổi": N7 bỏ sót NutThongTin và chưa từng đỏ đúng lý do.
+  - `npm test`, `--day-du`, `cong.js chay`, dòng "HEAD ĐÃ KIỂM": trang_thai chưa có kết quả nào.
+- A5 — CÓ: viec/NHAN-RO-1/TRA_LOI_APPKH.md:6 ghi đúng đường dẫn và tên mới.
+- Đường tiền: không đổi (không file server/ nào trong diff).
+- P1: dist được build ở f2f94830, sau commit src cuối ce2e7bd9; không commit nào sau đó đụng `client/src`. Bundle index-DF44TdQy.js chứa đủ 10 chuỗi mới, không còn "Thông tin cho khách (App)" và "ẩn ở App".
+
+CHƯA SOÁT ĐƯỢC:
+- Kết quả `node kiem_tra_truoc_khi_giao.js --day-du`: đã chạy, quá 10 phút nên bị đẩy ra nền. Đến lúc nộp báo cáo file kết quả vẫn rỗng. Người gác chặn `until`, `npx` nên mình không chờ được và không build lại dist để so băm.
+- `cong.js chay`: chưa chạy.
+- Giao diện thật ở 390 px: chưa xem.
+- App KH (tuquyduong.com) có thật sự vẽ thành phần / công dụng / thể chất và có lọc theo nhu cầu không: không kiểm được từ kho POS.
+
+BÀI HỌC:
+- KHOÁ: bài thử chữ trên màn mà dùng dò chuỗi phải bỏ chú thích trước khi đếm, và bộ đột biến phải có ca "chú thích hoá chữ mới" cho mỗi ca dò chuỗi. Nên thành phép của người gác hoặc mẫu chung cho `thu_*` dạng chữ.
+- KHOÁ: phép "không đụng màn đã chốt" phải so theo diff với mốc (`git diff mốc..HEAD`), không theo tiêu đề commit, và phải có một đột biến làm nó đỏ đúng lý do. Danh sách màn đã chốt phải gồm cả THÀNH PHẦN của màn chốt nằm trong file dùng chung (NutThongTin trong ThongTinMon.jsx).
+- NGUYÊN TẮC (K4): đổi cách gọi một khái niệm (App → web) thì grep chữ cũ trong MỌI file vừa sửa và báo số chỗ còn lại. Không để cùng một thẻ hay một file nói hai cách.
+- NGUYÊN TẮC (K1): việc "chỉ đổi chữ" mà câu mới mô tả LUẬT nghiệp vụ (điểm, tiền) thì vẫn cần file:dòng, hoặc chỉ nói mục đích và không nêu luật.
