@@ -106,7 +106,8 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - Mỗi món của `GET /menu` thêm `gioi_thieu` (chữ, ≤ 2000 ký tự, CÓ xuống dòng — POS lưu `\n`, không HTML; App hiện giữ xuống dòng, không tự dịch
   thẻ / markdown) và `youtube` (link video, ≤ 300 ký tự). Chưa nhập → `null` (khoá luôn có mặt). Không xoá / đổi tên trường nào — App v41 chạy nguyên.
 - `youtube` luôn là link `https://` có tên máy ĐÚNG BẰNG một trong `youtube.com` · `www.youtube.com` · `m.youtube.com` · `youtu.be` (không cổng, không
-  tên người dùng, không khoảng trắng) — POS kiểm lúc ghi. POS KHÔNG đọc mã video: App tự lấy mã từ các dạng `youtu.be/<mã>`, `/watch?v=<mã>`,
+  tên người dùng, không khoảng trắng) — POS kiểm lúc ghi và lưu DẠNG CHUẨN của trình duyệt (`URL.href`: tên máy chữ thường, đủ `https://`, ký tự lạ như
+  `"` `<` `>` đã mã hoá `%22` `%3C` `%3E`; App vẫn thoát ký tự khi đưa vào HTML). POS KHÔNG đọc mã video: App tự lấy mã từ các dạng `youtu.be/<mã>`, `/watch?v=<mã>`,
   `/shorts/<mã>`, `/live/<mã>`; dạng App không đọc được → App ẩn nút xem video (đừng báo lỗi).
 - Chủ quán nhập MỌI thông tin món cho khách ở MỘT chỗ: Kho › Thiết lập › Món & công thức › <món> › khối "Thông tin cho khách (App)" (mô tả ngắn, thành
   phần, công dụng, nhu cầu, hợp thể chất, giới thiệu dài, link video). App KH chỉ đọc (giới thiệu dài + video trước nhập ở `/admin` của App — từ v42 nhập ở POS, theo chủ quán 07.12 15:51).
