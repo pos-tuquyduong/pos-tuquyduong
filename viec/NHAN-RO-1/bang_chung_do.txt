@@ -1,4 +1,4 @@
-NHAN-RO-1 — bằng chứng ĐỎ trên gốc (cập nhật sau vòng sửa 1)
+NHAN-RO-1 — bằng chứng ĐỎ trên gốc (cập nhật sau vòng sửa 2)
 Lệnh: python3 viec/NHAN-RO-1/dot_bien.py --cay-goc 7a14f9c2^ --het   (cả cây cha của commit PHIEU = 37a7d676 + bài thử HIỆN TẠI, như cổng A11)
 
 == CÂY GỐC 7a14f9c2^ · cong_cu/thu_NHANRO1.js: thoát 1
@@ -11,34 +11,23 @@ Lệnh: python3 viec/NHAN-RO-1/dot_bien.py --cay-goc 7a14f9c2^ --het   (cả câ
    ✗ N4 nhu cầu đang ẩn ghi "Đêm (đang ẩn trên web)"  — ["Đêm (ẩn ở App)"]
    ✗ N5a "Thông tin cho khách (App)" không còn ở client/src (ngoài chú thích)  — ["pages/Kho/ThongTinKhach.jsx"]
    ✗ N5b "(ẩn ở App)" không còn ở client/src (ngoài chú thích)  — ["components/ThongTinMon.jsx"]
-   ✗ N6 × 11 (ThongTinKhach ×2, NhomGiaBan, KhoiCachPha, ToppingMon, SanPham ×2 ảnh, ToppingToiDa, NhuCau ×2, ChuongTrinh, Settings): chữ mới 0 lần / chữ cũ còn
-   ✗ N8 ToppingMon / SanPham / ToppingToiDa / NhuCau / ChuongTrinh: còn chữ "App" trên màn (5 ca)
-   ✗ N7a, N7b: cây archive không có .git → "không thấy commit PHIEU" (không phải lý do của phép; trên kho thật gốc N7 xanh — chưa đụng màn chốt).
-      N7 đỏ ĐÚNG lý do bằng đột biến: VS-SUA-MAN-CHOT (✗ N7a …["client/src/pages/BanHang/tinh.js"]), VS-NUT-THONG-TIN-DOI-CHU (✗ N7b đoạn NutThongTin đã khác gốc).
-   TỔNG: 0 đạt · 33 hỏng
+   ✗ N6 × 10 (ThongTinKhach ×2, NhomGiaBan, KhoiCachPha, ToppingMon, SanPham ×2 ảnh, ToppingToiDa, NhuCau "Gắn nhu cầu", ChuongTrinh, Settings): chữ mới 0 lần / chữ cũ còn
+   ✓ N8 × 5 (màn gọi "App" không có chữ "web") — xanh trên gốc (gốc chưa lẫn "web"); đỏ đúng lý do bằng 5 đột biến VS-WEB-* (đưa lại lỗi vòng sửa 1)
+   ✓ N7a, N7b — cây archive không có .git → "bỏ qua N7a, N7b: không thấy commit PHIEU / NHAN-RO-1 trong lịch sử" (soát lần 2: không đỏ oan nơi không có lịch sử).
+      N7 đỏ ĐÚNG lý do bằng đột biến: VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-HO-SO-KHACH (✗ N7a …["client/src/…"]), VS-NUT-THONG-TIN-DOI-CHU (✗ N7b đoạn NutThongTin đã khác gốc).
+   TỔNG: 7 đạt · 25 hỏng
 
 == CÂY GỐC 7a14f9c2^ · cong_cu/thu_THONGTINMON1.js (bài cũ, sửa đúng các dòng khoá chữ cũ — LUAT §6 mục 8): thoát 1
    ✗ D4b món đã lưu: khối GẬP sẵn có tiêu đề "Mô tả hiển thị trên web" (NHAN-RO-1), chưa đọc máy chủ  — []
    ✗ D6b thay bằng một dòng chữ "Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › <món>" (NHAN-RO-1)
    TỔNG: 81 đạt · 2 hỏng
 
-== CÂY GỐC 7a14f9c2^ · cong_cu/thu_KHOTOPPINGHIEN1.js (bài cũ, vòng sửa 1: 3 dòng khoá chữ "quầy và App" → "quầy và web" + tên ca T5b): thoát 1
-   ✗ T2b chú thích "Khách mua lẻ món này ở tab Topping (quầy và web), không cần kèm ly"
-   ✗ T4a bật bán riêng, giá trống → có dòng nhắc
-   ✗ T4b giá bán riêng 0 → có dòng nhắc
-   ✗ T4f xoá giá → dòng nhắc quay lại
-   ✗ T4g dòng nhắc dùng lớp đỏ có sẵn kho-loi (kho.css), không style trực tiếp
-   ✗ T5b bỏ tick "Đang bán" → có dòng "Lưu thì món ẩn khỏi quầy và …"
-   ✗ T5c dòng nhắc dùng lớp cam có sẵn (kho-thieu)
-   ✗ T5h món nhóm Topping đã lưu đang bán, bỏ tick → có dòng nhắc (cùng luật mọi món)
-   TỔNG: 39 đạt · 8 hỏng
+cong_cu/thu_KHOTOPPINGHIEN1.js: vòng sửa 2 trả về NGUYÊN bản gốc (git diff 7a14f9c2^ rỗng) — các màn giữ chữ "quầy và App" — không còn là bài đổi.
 
-Trên code đã vá (HEAD sau vòng sửa 1):
-   node cong_cu/thu_NHANRO1.js → TỔNG: 33 đạt · 0 hỏng
-   python3 viec/NHAN-RO-1/dot_bien.py --cay-goc HEAD --bai cong_cu/thu_THONGTINMON1.js → TỔNG: 87 đạt · 0 hỏng
-   node cong_cu/thu_KHOTOPPINGHIEN1.js → 47 đạt · 0 hỏng
-   python3 viec/NHAN-RO-1/dot_bien.py → ĐỐI CHỨNG XANH · 33 đạt · 0 hỏng; 35/35 đột biến BẮT
+Trên code đã vá (HEAD vòng sửa 2):
+   python3 viec/NHAN-RO-1/dot_bien.py --cay-goc HEAD --het → thu_NHANRO1.js TỔNG: 32 đạt · 0 hỏng (cây không .git: N7 bỏ qua); thu_THONGTINMON1.js TỔNG: 87 đạt · 0 hỏng
+   node cong_cu/thu_NHANRO1.js (kho thật, nhánh viec/NHAN-RO-1, N7 chạy thật) → TỔNG: 32 đạt · 0 hỏng
+   python3 viec/NHAN-RO-1/dot_bien.py → ĐỐI CHỨNG XANH · 32 đạt · 0 hỏng; 40/40 đột biến BẮT
 
-SỐ CA cong_cu/thu_NHANRO1.js: 33
+SỐ CA cong_cu/thu_NHANRO1.js: 32
 SỐ CA cong_cu/thu_THONGTINMON1.js: 87
-SỐ CA cong_cu/thu_KHOTOPPINGHIEN1.js: 47
