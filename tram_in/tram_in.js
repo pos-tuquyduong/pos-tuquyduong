@@ -1,14 +1,18 @@
 /**
  * P17 — chương trình trạm in (chạy ẩn trên máy Windows ở quầy, khay.ps1 khởi động).
  *   node tram_in.js <địa chỉ POS> <thư mục dữ liệu>     — khoá trạm đọc từ dòng đầu của stdin (khay.ps1 giải DPAPI rồi đưa vào).
- *   Cờ CHỈ cho bài thử (tram_in/thu_tram.js): --cong-may=<cổng> --edge=<đường dẫn trình duyệt> --khong-hop-cat
- * Vòng lặp: hỏi trạng thái từng máy in → POST /api/pos/in/may/nhan (báo trạng thái + nhận MỘT lệnh) → vẽ (ve.js) → in (may_in.js)
+ *   Cờ CHỈ cho bài thử (tram_in/thu_tram.js, cong_cu/thu_TRAMMAC1.js): --cong-may=<cổng> --edge=<đường dẫn trình duyệt> --khong-hop-cat
+ *   --arp=<tệp bảng ARP thay `arp -a`> --mang=<tệp cidr mạng của máy thay os.networkInterfaces()>
+ * Vòng lặp: hỏi trạng thái từng máy in (mất kết nối mà đã học MAC → dò lại theo MAC, tim_may.js — TRAM-MAC-1) → POST /api/pos/in/may/nhan
+ * (báo trạng thái + cặp IP / MAC máy in + nhận MỘT lệnh) → vẽ (ve.js) → in (may_in.js)
  * → POST /may/xong/:id. CHỈ gọi ra ngoài, không mở cổng nào. In lỗi → báo lỗi, KHÔNG tự in lại (luật 5 bản mẫu).
  * Trạng thái cho khay: <thư mục dữ liệu>/trang_thai.json.
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const M = require('./may_in');
+const T = require('./tim_may');
 const V = require('./ve');
 
 const NHIP_TOI_DA_GIAY = 15;          // A3: báo trạng thái ít nhất 15 giây một lần
@@ -20,11 +24,14 @@ const CHO_SAU_IN_MS = 1500;           // in xong chờ chút rồi hỏi lại m
 // chuyển lệnh thành LỖI dù giấy có thể đã ra (người xem máy rồi mới bấm In lại — không tự in lại); lần báo sau nhận 409 — dừng.
 const BAO_XONG_SO_LAN = 3;
 const BAO_XONG_CHO_MS = 2000;
+const DOC_ARP_MS = 60000;              // máy in đang trả lời: đọc ARP (học MAC / phát hiện máy khác ở IP đó) không dày hơn
 
 const [pos, thuMuc] = [String(process.argv[2] || '').replace(/\/+$/, ''), process.argv[3]];
 const co = (ten) => process.argv.slice(4).find((a) => a.startsWith(`--${ten}=`))?.slice(ten.length + 3);
 const CONG_MAY = Number(co('cong-may')) || M.CONG;
 const TUY_EDGE = { exe: co('edge') || null, khongHopCat: process.argv.includes('--khong-hop-cat') };
+const TEP_ARP = co('arp');
+const TEP_MANG = co('mang');
 if (!/^https?:\/\/[^\s/]+$/.test(pos) || !thuMuc) {
   console.error('Cách chạy: node tram_in.js <https://địa-chỉ-POS> <thư mục dữ liệu>  (khoá trạm qua stdin)');
   process.exit(2);
@@ -59,10 +66,46 @@ async function goiPos(duong, than) {
 }
 
 const cacMay = () => (Number(cauHinh.che_do) === 3 ? ['bill', 'tem', 'pc'] : ['bill', 'tem']);
+const docArp = () => T.docArp(TEP_ARP);
+const mangMay = () => (TEP_MANG ? (fs.existsSync(TEP_MANG) ? fs.readFileSync(TEP_MANG, 'utf8').split(/\s+/).filter(Boolean) : [])
+  : T.mangNoiBo(os.networkInterfaces()));
+const theoMay = {};   // máy → { mat: số lượt mất liên tiếp ở IP đang lưu, doLuc: lần dò cuối }
+let kyMang = null;
+let docArpLuc = -Infinity;
+
+/**
+ * Hỏi trạng thái + cặp IP / MAC để báo POS (dia_chi: CHỈ máy in của trạm, `tu` = IP POS đang lưu — POS so trước khi ghi).
+ * Mất kết nối đủ lượt mà đã học MAC → dò dải mạng của máy (T.nenDo), thấy → hỏi lại ở IP mới và báo ngay trong lượt này: POS trả IP mới cùng lệnh.
+ * Trạm mới bật / máy đổi mạng: bộ đếm bắt đầu ở MAT_LIEN_TIEP − 1 → lượt mất đầu tiên dò luôn (A3).
+ */
 async function hoiMay() {
   const may = {};
+  const dia_chi = {};
+  const mang = mangMay();
+  const doiMang = mang.join() !== kyMang;
+  kyMang = mang.join();
   await Promise.all(cacMay().map(async (k) => { may[k] = await M.hoiTrangThai(k, cauHinh.ip?.[k], CONG_MAY); }));
-  return may;
+  for (const k of cacMay()) {
+    const ip = cauHinh.ip?.[k];
+    if (!ip) continue;
+    const s = (theoMay[k] ||= { mat: T.MAT_LIEN_TIEP - 1, doLuc: -Infinity });
+    if (doiMang) s.mat = Math.max(s.mat, T.MAT_LIEN_TIEP - 1);
+    s.mat = may[k] === 'mat_ket_noi' ? s.mat + 1 : 0;
+    if (!T.nenDo({ coMac: cauHinh.mac?.[k], mat: s.mat, doLuc: s.doLuc, bayGio: Date.now() })) continue;
+    s.doLuc = Date.now();
+    const moi = await T.timTheoMac(cauHinh.mac[k], { mang, cong: CONG_MAY, docArp });
+    if (!moi || moi === ip) continue;
+    may[k] = await M.hoiTrangThai(k, moi, CONG_MAY);
+    dia_chi[k] = { ip: moi, mac: cauHinh.mac[k], tu: ip };
+    s.mat = 0;
+  }
+  const traLoi = cacMay().filter((k) => cauHinh.ip?.[k] && may[k] !== 'mat_ket_noi' && !dia_chi[k]);
+  if (traLoi.length && Date.now() - docArpLuc >= DOC_ARP_MS) {
+    docArpLuc = Date.now();
+    const bang = await docArp();
+    for (const k of traLoi) if (bang.has(cauHinh.ip[k])) dia_chi[k] = { ip: cauHinh.ip[k], mac: bang.get(cauHinh.ip[k]), tu: cauHinh.ip[k] };
+  }
+  return { may, dia_chi };
 }
 
 async function inLenh(lenh) {
@@ -83,8 +126,8 @@ async function inLenh(lenh) {
 
 /** Một vòng. true = vừa in một lệnh (hỏi tiếp ngay, không chờ nhịp). */
 async function motVong() {
-  const may = await hoiMay();
-  const r = await goiPos('/may/nhan', { may });
+  const { may, dia_chi } = await hoiMay();
+  const r = await goiPos('/may/nhan', { may, dia_chi });
   if (r.ma === 401) { ghiTrangThai({ tram: 'khoa_sai', may }); return false; }
   if (r.ma !== 200) { ghiTrangThai({ tram: 'mat_mang', may }); return false; }
   if (r.j.cau_hinh) cauHinh = r.j.cau_hinh;
