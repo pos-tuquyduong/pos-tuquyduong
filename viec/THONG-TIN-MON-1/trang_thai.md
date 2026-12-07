@@ -412,3 +412,7 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài 
 - Dọn (11.3): không đề xuất xoá lời dặn nào lần này.
 
 HEAD ĐÃ KIỂM: e8d5168a
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 3c693ecf
