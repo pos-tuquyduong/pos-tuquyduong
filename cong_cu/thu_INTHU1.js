@@ -333,6 +333,10 @@ async function main() {
     const m = P.PHIEU_MAU;
     k('C7 PHIEU_MAU: đúng dạng phiếu kho (phieu / tong / theo_mon), tên có chữ IN THỬ, đã duyệt (để hiện nút in), loại PX', !!m && /IN THỬ/.test(m.phieu?.so_phieu || '') && m.phieu?.trang_thai === 'da_duyet' && m.phieu?.loai === 'PX'
       && Array.isArray(m.tong) && m.tong.length > 0 && Array.isArray(m.theo_mon) && m.theo_mon.length > 0 && !('id' in m.phieu && m.phieu.id > 0), JSON.stringify(m)?.slice(0, 160));
+    // chủ quán 07.12: "In bằng máy này" là đường xử lý KHẨN CẤP → xanh lá, lấy từ biến màu thành công của index.css (không mã màu cứng)
+    const nutMay = tram.split('\n').filter((d) => />In bằng máy này<\/button>/.test(d));
+    k('C10 nút "In bằng máy này" (đúng một nút) tô bằng biến màu thành công var(--success) có sẵn trong index.css, KHÔNG mã màu cứng',
+      nutMay.length === 1 && /background: 'var\(--success\)'/.test(nutMay[0]) && !/#[0-9a-fA-F]{3,8}\b/.test(nutMay[0]) && /--success:\s*#/.test(doc('client', 'src', 'index.css')), nutMay.map((d) => d.trim().slice(0, 120)).join(' | '));
     const maLoi = [...doc('server', 'utils', 'hangDoiIn.js').matchAll(/ma_loi = '([A-Z_]+)'/g)].map((x) => x[1]);
     k('C9 MỌI mã lỗi hàng đợi gán trong hangDoiIn.js (MAT_KET_NOI, DON_DA_XOA, THU_QUA_HAN…) có nhãn tiếng Việt ở TEN_LOI của màn Trạm in', maLoi.length >= 3 && maLoi.every((m) => new RegExp(`\\b${m}:`).test(tram)), maLoi.join());
     k('C8 không thêm fetch trần ở các file IN-THU-1 đụng tới', ![tram, ve, xem, cd, inp].some((s) => /\bfetch\(/.test(s)));
