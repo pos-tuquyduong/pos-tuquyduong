@@ -1204,7 +1204,7 @@ export default function Settings() {
             <>
               <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Điểm thưởng</div>
               <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.
+                Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>

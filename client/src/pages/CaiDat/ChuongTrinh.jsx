@@ -20,7 +20,7 @@ const tomTat = (c) => {
   if (c.mien_so_mon > 0) u.push(`miễn ${c.mien_so_mon} món${c.mien_gia_toi_da ? ` (tối đa ${c.mien_gia_toi_da.toLocaleString('vi-VN')}đ/món)` : ''}`);
   if (c.giam_ca_don_pt > 0) u.push(`giảm ${c.giam_ca_don_pt}% cả đơn`);
   if (c.giam_con_lai_pt > 0) u.push(`giảm ${c.giam_con_lai_pt}% phần còn lại`);
-  const dk = [c.chi_tai_quan ? 'chỉ tại quán' : 'cả khi mua trên web', c.can_xem_giay_to ? 'phải xem giấy tờ' : null, `${c.gioi_han_so} lần ${KY[c.gioi_han_ky]}`].filter(Boolean);
+  const dk = [c.chi_tai_quan ? 'chỉ tại quán' : 'cả khi mua App', c.can_xem_giay_to ? 'phải xem giấy tờ' : null, `${c.gioi_han_so} lần ${KY[c.gioi_han_ky]}`].filter(Boolean);
   const han = c.bat_dau || c.ket_thuc ? ` · chạy ${c.bat_dau || '…'} → ${c.ket_thuc || '…'}` : '';
   return `${u.join(' + ')} · ${dk.join(', ')}${han}`;
 };
@@ -91,10 +91,10 @@ export default function CaiDatChuongTrinh() {
   const o = { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 160px' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình đặc biệt — hiển thị trên web</div>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình đặc biệt — hiển thị trên App</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-        Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…). Ở bước này POS chỉ <b>lưu</b> và cho web hiện “áp dụng tại quán” — chưa tự giảm giá vào đơn.
-        Chương trình chỉ hiện trên web khi đang <b>bật</b> và nằm trong ngày bắt đầu – kết thúc.
+        Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…). Ở bước này POS chỉ <b>lưu</b> và cho App hiện “áp dụng tại quán” — chưa tự giảm giá vào đơn.
+        Chương trình chỉ hiện trên App khi đang <b>bật</b> và nằm trong ngày bắt đầu – kết thúc.
       </p>
       <LoiO loi={loiO.tai && `Chưa tải được danh sách chương trình: ${loiO.tai}`} />
 
@@ -123,7 +123,7 @@ export default function CaiDatChuongTrinh() {
             <label style={o}>Loại
               <select className="input" value={form.loai} onChange={(e) => sua('loai', e.target.value)}>{Object.entries(LOAI).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
             </label>
-            <label style={{ ...o, flexBasis: '100%' }}>Mô tả ngắn (hiện trên web)<input className="input" maxLength={200} value={form.mo_ta} onChange={(e) => sua('mo_ta', e.target.value)} /></label>
+            <label style={{ ...o, flexBasis: '100%' }}>Mô tả ngắn (hiện trên App)<input className="input" maxLength={200} value={form.mo_ta} onChange={(e) => sua('mo_ta', e.target.value)} /></label>
           </div>
           <div style={{ fontWeight: 500, margin: '10px 0 4px' }}>Ưu đãi (điền ít nhất một)</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -155,7 +155,7 @@ export default function CaiDatChuongTrinh() {
       <div style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid var(--vien)' }}>
         <div style={{ fontWeight: 600 }}>Ngày sinh khách — khoảng tuổi cho phép</div>
         <p style={{ color: 'var(--phu)', fontSize: 13, margin: '4px 0 8px' }}>
-          Ngày sinh nhập một lần (khách tự nhập trên web hoặc nhân viên nhập ở màn Khách hàng); sau đó chỉ chủ quán sửa. Ngày nằm ngoài khoảng tuổi này bị từ chối.
+          Ngày sinh nhập một lần (khách tự nhập trên App hoặc nhân viên nhập ở màn Khách hàng); sau đó chỉ chủ quán sửa. Ngày nằm ngoài khoảng tuổi này bị từ chối.
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <label style={o}>Từ (tuổi)<input type="number" className="input" min={0} max={150} value={tuoi.toi_thieu} onChange={(e) => setTuoi({ ...tuoi, toi_thieu: e.target.value })} /></label>

@@ -38,7 +38,7 @@ export default function ToppingToiDa() {
         {duocSua && <button className="btn btn-outline" onClick={luu}>Lưu</button>}
       </div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.5rem 0 0' }}>
-        Áp cho cả quầy lẫn web khách. Đổi số không đổi đơn đã bán.{duocSua ? '' : ' Bạn chỉ xem được.'}
+        Áp cho cả quầy lẫn App khách. Đổi số không đổi đơn đã bán.{duocSua ? '' : ' Bạn chỉ xem được.'}
       </p>
     </div>
   );

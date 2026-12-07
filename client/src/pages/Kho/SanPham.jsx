@@ -73,7 +73,7 @@ function AnhMonMoi({ onGiu }) {
       <span className="kho-o-anh">{xem ? <img src={xem} alt="" width={64} height={64} /> : <span className="kho-nho">Chưa có</span>}</span>
       <label className="btn btn-outline">{xem ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}<input type="file" accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {xem && <button type="button" className="btn btn-outline" onClick={() => { setXem(null); onGiu(null); }}>Bỏ ảnh</button>}
-      <span className="kho-nho">Ảnh hiện ở quầy và trên web</span>
+      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
     </div>
   );
 }
@@ -119,7 +119,7 @@ function AnhMonSua({ sp, onDoi }) {
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
       {anh && <button className="btn btn-outline" disabled={dangTaiVe} title={GHI_CHU_TAI} onClick={taiVe}>{dangTaiVe ? 'Đang tải…' : 'Tải ảnh về'}</button>}
       {anh && <span className="kho-nho">{GHI_CHU_TAI}</span>}
-      <span className="kho-nho">Ảnh hiện ở quầy và trên web</span>
+      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
       <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );
@@ -238,7 +238,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
         {duocSua && (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />)}
         <div className="kho-form">
           <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
-          <label>Nhóm (tab ở màn Bán hàng và web)
+          <label>Nhóm (tab ở màn Bán hàng và App)
             <select className="input" id="kho-o-nhom" value={f.category} onChange={(e) => (e.target.value === '__moi' ? setNhomMoi('') : doiNhom(e.target.value))}>
               {!f.category && <option value="">— chọn nhóm —</option>}
               {dl.nhom_mon.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
@@ -270,9 +270,9 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
         </>}
         <label className="kho-cong-tac" id="kho-o-dang-ban">
           <input type="checkbox" checked={f.is_active} onChange={(e) => doi({ is_active: e.target.checked })} />
-          <span><b>Đang bán</b><small>Tắt = ẩn khỏi quầy và web</small></span>
+          <span><b>Đang bán</b><small>Tắt = ẩn khỏi quầy và App</small></span>
         </label>
-        {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và web</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
+        {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
       </div>
       <ThongTinKhach sp={sp} duocSua={duocSua} />
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} monDaXoa={dl.da_xoa} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
