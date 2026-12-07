@@ -25,23 +25,24 @@ export function useLamMoiKhiQuayLai(lamMoi, nhipMs = CHU_KY_LAM_MOI_MS) {
 }
 
 /**
- * Bộ nạp một danh sách hiển thị (món quầy). Khoá nội dung + số lượt nằm TRONG bộ nạp; chỉ lượt MỚI NHẤT mới được ghi (bản về muộn của lượt cũ bỏ hẳn,
- * không đụng khoá). Chỉ gọi `datDs` khi nội dung ĐỔI so với lần đã hiện (không giật màn). `nap(ngam)`: ngam = true → lỗi giữ danh sách cũ, không báo;
- * không ngầm (lần tải đầu) → `baoLoi`.
+ * Bộ nạp một danh sách hiển thị (món quầy). Khoá nội dung + số lượt nằm TRONG bộ nạp. Bản về muộn chỉ bỏ khi một lượt MỚI HƠN đã GHI THÀNH CÔNG
+ * (`daGhi`) — lượt mới hơn còn bay hoặc lỗi thì lượt cũ hợp lệ vẫn được hiện. Chỉ gọi `datDs` khi nội dung ĐỔI so với lần đã hiện (không giật màn).
+ * `nap(ngam)`: ngam = true → lỗi giữ danh sách cũ, không báo; không ngầm (lần tải đầu) → `baoLoi` (trừ khi lượt mới hơn đã ghi).
  */
 export function taoBoNap({ lay, datDs, baoLoi }) {
-  let khoa = '', moiNhat = 0;
+  let khoa = '', soLuot = 0, daGhi = 0;
   return async (ngam = false) => {
-    const luot = ++moiNhat;
+    const luot = ++soLuot;
     try {
       const ds = await lay();
-      if (luot !== moiNhat) return;
+      if (luot < daGhi) return;
+      daGhi = luot;
       const moi = JSON.stringify(ds);
       if (moi === khoa) return;
       khoa = moi;
       datDs(ds);
     } catch (e) {
-      if (!ngam && luot === moiNhat) baoLoi(e);
+      if (!ngam && luot > daGhi) baoLoi(e);
     }
   };
 }
