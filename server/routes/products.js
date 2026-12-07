@@ -67,7 +67,7 @@ async function layMenuQuay(category, cho) {
       nhom_thu_tu: p.nhom_thu_tu ?? THU_TU_CHUA_NHOM,
       nhom_hien_quay: Number(p.nhom_hien_quay),
       nhom_hien_app: Number(p.nhom_hien_app),
-      ...docThongTin(p), // KH-SP-1: thông tin ngắn của món
+      ...docThongTin(p), // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách (cả giới thiệu dài, link video)
       stock_quantity: k.stock_quantity,
       khong_quan_kho: k.khong_quan_kho,
       chua_cong_thuc: k.chua_cong_thuc,
