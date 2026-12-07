@@ -677,3 +677,7 @@ Người gác chặn trong đợt: `git checkout <sha> -- file` [GIT-CHECKOUT] �
 bài có cụm bí mật trước khi commit; chạy script nối sau lệnh khác — đều làm theo hướng dẫn.
 
 HEAD ĐÃ KIỂM: 8e608424
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 006319a5
