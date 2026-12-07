@@ -128,12 +128,13 @@ async function main() {
   const db = require(path.join(MAY_CHU, 'database.js'));
   await db.initDatabase();
   const sqlDoc = [];
-  const dieu = { gay: false };
+  const dieu = { gay: false, loiLa: null };
   for (const ten of ['query', 'queryOne']) {
     const g = db[ten];
     db[ten] = (sql, ...a) => {
       sqlDoc.push(String(sql));
       if (dieu.gay && /pos_anh_the/.test(String(sql))) return Promise.reject(Object.assign(new Error('mất mạng'), { code: 'KHO_MAT_KET_NOI', status: 503 }));
+      if (dieu.loiLa && dieu.loiLa.test(String(sql))) return Promise.reject(new Error('LOI_NOI_BO_bi_mat_xyz'));   // lỗi lạ có lời máy — không được lộ ra
       return g(sql, ...a);
     };
   }
@@ -285,6 +286,10 @@ async function main() {
     const ds = (await goi('GET', '/api/pos/rewards', { tk: tk.nhan_vien })).j.data || [];
     const tim = (id) => ds.find((x) => x.id === id);
     k('B3d GET /rewards (màn Kho quà): quà có ảnh → anh đúng đường; quà chưa ảnh → anh null', tim(q1)?.anh === DUONG_QUA(q1, phienBan(A1)) && tim(q2) && tim(q2).anh === null, js([tim(q1)?.anh, tim(q2)?.anh]));
+    dieu.loiLa = /FROM pos_reward_catalog/;
+    const dsLoi = await goi('GET', '/api/pos/rewards', { tk: tk.nhan_vien });
+    dieu.loiLa = null;
+    k('B3d2 GET /rewards kho lỗi lạ → 500 LOI_MAY_CHU, KHÔNG lộ lời máy (LUAT §4)', la(dsLoi, 500, 'LOI_MAY_CHU') && !dsLoi.buf.toString('utf8').includes('xyz'), `${moTa(dsLoi)} ${dsLoi.buf.toString('utf8').slice(0, 80)}`);
     const cheo = await goi('GET', DUONG_QUA(1, phienBan(jpeg(4000, 'o2_tat_ca'))));
     k('B3e chéo loại: ảnh ô Tất cả (o, id 1) KHÔNG đọc được qua đường quà id 1', la(cheo, 404, 'ANH_KHONG_CO'), moTa(cheo));
     const tat = await goi('PUT', `/api/pos/rewards/${q3}`, { tk: tkChu, kieu: 'application/json', than: JSON.stringify({ is_active: 0 }) });
@@ -461,8 +466,15 @@ async function main() {
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
     k('B5p Cài đặt › Kho quà: mỗi dòng quà một <OAnhThe loai="qua" ma={r.id} anh={r.anh}>, chỉ chủ quán sửa, đổi xong cập nhật dòng',
       /<OAnhThe api=\{anhTheApi\} loai="qua" ma=\{r\.id\} anh=\{r\.anh\} ten=\{r\.name\} laChu=\{toi\?\.role === 'owner'\}/.test(st) && /onDoi=\{\(a\) => setRewards\(\(ds\) => ds\.map\(\(x\) => \(x\.id === r\.id \? \{ \.\.\.x, anh: a \} : x\)\)\)\}/.test(st));
-    k('B5p2 hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá khi quà có ảnh (chỉ khi có ảnh) và chỉ cách giữ ảnh (nút bật / tắt)',
-      /window\.confirm\(`Ẩn quà "\$\{r\.name\}"\?\$\{r\.anh \? ' Ảnh của quà cũng bị xoá — muốn giữ ảnh thì bấm nút "Đang bật" \(tắt tạm\)\.' : ''\}`\)/.test(st));
+    // CHẠY đúng đối số window.confirm(...) của deleteReward với ba trạng thái quà
+    const iHoi = st.indexOf('window.confirm(', st.indexOf('const deleteReward'));
+    let cauHoi = '';
+    if (iHoi >= 0) { let sau = 0; for (let i = iHoi + 'window.confirm'.length; i < st.length; i++) { if (st[i] === '(') sau++; else if (st[i] === ')' && --sau === 0) { cauHoi = st.slice(iHoi + 'window.confirm('.length, i); break; } } }
+    const hoi = (r) => { try { return new Function('r', `return ${cauHoi};`)(r); } catch (e) { return String(e); } };
+    const hoiBat = hoi({ name: 'Ly sứ', anh: '/a', is_active: 1 }), hoiTat = hoi({ name: 'Ly sứ', anh: '/a', is_active: 0 }), hoiKhong = hoi({ name: 'Ly sứ', anh: null, is_active: 1 });
+    k('B5p2 hộp hỏi "Ẩn quà": có ảnh + đang bật → báo mất ảnh + chỉ nút "Đang bật"; có ảnh + ĐÃ tắt → chỉ báo mất ảnh (không chỉ tới nút không có); không ảnh → như cũ',
+      hoiBat === 'Ẩn quà "Ly sứ"? Ảnh của quà cũng bị xoá — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm).' && hoiTat === 'Ẩn quà "Ly sứ"? Ảnh của quà cũng bị xoá.'
+      && hoiKhong === 'Ẩn quà "Ly sứ"?', js([hoiBat, hoiTat, hoiKhong]));
     const api = doc(path.join(CLIENT, 'utils', 'api.js'));
     k('B5q api.js: đường ghi loại o (/products/o/<mã>/anh) + qua (/rewards/<id>/anh); oCoDinh đọc o_co_dinh của /products/nhom',
       /o: \(ma\) => `\/products\/o\/\$\{ma\}\/anh`/.test(api) && /qua: \(ma\) => `\/rewards\/\$\{ma\}\/anh`/.test(api) && /oCoDinh: \(\) => api\.get\('\/products\/nhom'\)\.then\(\(r\) => r\.o_co_dinh \|\| \{\}\)/.test(api));
