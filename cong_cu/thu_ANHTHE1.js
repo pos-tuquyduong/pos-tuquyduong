@@ -399,7 +399,8 @@ async function main() {
       api.includes('tai: async') && /thuNhoAnh\([^)]*ANH_MON\)/.test(thanTai) && /anhTheApi\.gui\(/.test(thanTai) && !/\b1000\b/.test(khongChu(thanTai)) && /api\.tai\(/.test(nguon) && !/\b1000\b/.test(khongChu(nguon)));
     k('A3z AnhMon.jsx KHÔNG nhập utils/api / Kho/anh (các bài thử cũ dựng riêng nó bằng esbuild — nhập vào là vỡ ÂM THẦM); api do màn cha đưa vào', !/from '[^']*(utils\/api|Kho\/anh)'/.test(nguon));
     k('A3e api.js có anhTheApi: PUT thân thô + DELETE cho 4 loại (/goi-nap, /gift-card/menh-gia, /tiers, /products/nhom)',
-      /export const anhTheApi/.test(api) && ['/goi-nap/', '/gift-card/menh-gia/', '/tiers/', '/products/nhom/'].every((p) => api.slice(api.indexOf('export const anhTheApi') - 700, api.indexOf('export const anhTheApi') + 900).includes(p)));
+      /export const anhTheApi/.test(api) && ['/goi-nap/', '/gift-card/menh-gia/', '/tiers/', '/products/nhom/'].every((p) => api.slice(api.indexOf('export const anhTheApi') - 700, api.indexOf('export const anhTheApi') + 900).includes(p))
+      && /gui: [^\n]*method: 'PUT'[^\n]*body: khoi/.test(api) && /xoa: [^\n]*api\.delete\(DUONG_ANH_THE\[loai\]\(ma\)\)/.test(api));
 
     // Ba màn Cài đặt — dựng thật: mỗi dòng một <OAnhThe> đúng loại / mã / ảnh; chỉ chủ quán sửa; đổi xong dòng cập nhật
     const MAN = [
