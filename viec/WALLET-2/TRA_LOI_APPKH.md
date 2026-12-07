@@ -11,11 +11,11 @@ Trả lời thư `YEU_CAU_APPKH_GUI_POS_07122026g.md` (21:55). Chủ quán 21:50
 |---|---|---|
 | `khach.the_vi` | `true` \| `false` (LUÔN có) | `true` khi và chỉ khi công tắc "Thẻ hội viên trong Ví Apple" (POS: Cài đặt › App khách hàng) **BẬT** **và** quán đã cài chứng chỉ Apple dùng được. |
 
-- `true` đúng lúc `GET /api/kh/the-vi` trả tệp `.pkpass` (200). POS dùng MỘT hàm cho cả hai nên không lệch nhau:
+- `true` nghĩa là khi đó `GET /api/kh/the-vi` KHÔNG trả 404 / 503 (vẫn có thể 429 khi hết lượt — mục 3). POS dùng MỘT hàm cho cả hai nên không lệch nhau:
   - công tắc tắt → `false` (và `/the-vi` trả 404 `KHONG_TIM_THAY`);
   - bật mà chưa cài / chứng chỉ hỏng → `false` (và `/the-vi` trả 503 `THE_VI_CHUA_CAI`).
 - POS đọc cài đặt bị lỗi → `false`; `/toi` vẫn trả bình thường.
-- Đọc `/toi` KHÔNG tốn lượt tải thẻ (giới hạn 10 lần / khách / giờ chỉ tính lượt gọi `/the-vi`).
+- Đọc `/toi` KHÔNG tốn lượt tải thẻ (giới hạn 10 lần / khách / giờ chỉ tính lượt gọi `/the-vi`). POS nhớ kết quả kiểm chứng chỉ nên `/toi` không chậm thêm.
 
 ## 3. App nên làm
 - `khach.the_vi === true` → hiện nút "Thêm vào Ví Apple"; `false` (hoặc thiếu trường — POS bản cũ) → ẩn nút. Không cần gọi thử `/the-vi` để biết.

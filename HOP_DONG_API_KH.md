@@ -73,7 +73,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 
 ### Ghi chú v44 — `khach.the_vi`: thẻ Ví Apple dùng được chưa (WALLET-2, thư App KH 07.12g; chủ quán 07.12 21:50 đưa thẻ Ví vào bản App iPhone đầu tiên; đứng sau v43 ANH-APP-1)
 - `GET /toi` thêm `khach.the_vi` (LUÔN có, `true` | `false`): `true` khi và chỉ khi công tắc "Thẻ hội viên trong Ví Apple" (Cài đặt › App khách hàng) BẬT **và** quán
-  đã cài chứng chỉ Apple dùng được — đúng lúc `GET /the-vi` trả tệp `.pkpass` (200). Công tắc tắt → `false` (khi đó `/the-vi` trả 404); bật mà chưa cài → `false` (`/the-vi` 503).
+  đã cài chứng chỉ Apple dùng được — tức khi đó `GET /the-vi` KHÔNG trả 404 / 503 (vẫn có thể 429 khi hết lượt). Công tắc tắt → `false` (khi đó `/the-vi` trả 404); bật mà chưa cài → `false` (`/the-vi` 503).
   POS dùng MỘT hàm cho cả hai (`theViDungDuoc`) nên trường này và cửa `/the-vi` không lệch nhau. App dùng để ẩn / hiện nút "Thêm vào Ví Apple" mà không phải gọi thử `/the-vi`.
 - Đọc `/toi` KHÔNG tốn lượt tải thẻ (vẫn ≤ 10 lần / khách / giờ, chỉ tính lượt gọi `/the-vi`). POS đọc cài đặt hỏng → `false` (`/toi` vẫn trả bình thường).
 - `the_vi` không nói thẻ còn tải được trong giờ này: lượt thứ 11 vẫn 429 `QUA_NHIEU_LAN` — App vẫn xử lý lỗi của `/the-vi` như v41.
