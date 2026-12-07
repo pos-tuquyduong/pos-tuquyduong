@@ -35,6 +35,7 @@ DOT_BIEN = [
   ('VS-giao-thieu-phi-tinh-0', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao ? (than.giao.phi || 0) : 0;', 1)], r'✗ B giao có nhưng thiếu phi'),
   ('VS-so-le-van-nhan', [(D, PHI, 'const nguyen = Number.isFinite, phi = than.giao ? than.giao.phi : 0;', 1)], r'✗ B giao\.phi lẻ'),
   ('BV-bo-kiem-topping-hong', [(D, TP_KIEM, 'if (!nguyen(d.thanh_tien)) return null;', 1)], r'✗ B thanh_tien của topping hỏng'),
+  ('BV-bo-kiem-thanh-tien-ly', [(D, TP_KIEM, 'if (!tp.every((t) => nguyen(t.thanh_tien))) return null;', 1)], r'✗ B thanh_tien hỏng'),
   ('VS-thieu-giao-thanh-null', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao.phi;', 1)], r'✗ B0 '),
 ]
 
