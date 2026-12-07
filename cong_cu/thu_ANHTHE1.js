@@ -108,7 +108,7 @@ async function veThat() {
   return x;
 }
 /** Màn Cài đặt dựng với bộ hook tối giản: không bung component con → tìm phần tử theo tên hàm (OAnhThe) rồi đọc props. */
-async function chayMan(tep) {
+async function chayMan(tep, xuat = 'default') {
   const H = { s: [], i: 0, fx: [] };
   const slot = (dau) => { const i = H.i++; if (!(i in H.s)) H.s[i] = dau(); return H.s[i]; };
   const khac = (a, b) => !a || !b || a.length !== b.length || a.some((x, i) => !Object.is(x, b[i]));
@@ -121,15 +121,15 @@ async function chayMan(tep) {
   globalThis.__AT.R = R;
   const vo = { ...VO_CHUNG, 'lucide-react': 'module.exports = new Proxy({}, { get: (_, n) => (n === "__esModule" ? false : function Icon() { return null; }) });',
     react: 'module.exports = globalThis.__AT.R;', 'react/jsx-runtime': 'module.exports = globalThis.__AT.R;' };
-  const mo = await dung(`export { default } from ${js(tep)};`, vo);
+  const mo = await dung(`export { ${xuat} as default } from ${js(tep)};`, vo);
   const cho = () => new Promise((xong) => setTimeout(xong, 20));
   const duyet = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyet(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyet(x.props.children, f, ra); } return ra; };
-  return async (tra, user) => {
+  return async (tra, user, props = {}) => {
     H.s = []; H.fx = [];
     Object.assign(globalThis.__AT, { goi: [], bao: [], tra, user });
-    const ve = () => { H.i = 0; const c = mo.default({}); for (const fn of H.fx.splice(0)) fn(); return c; };
+    const ve = () => { H.i = 0; const c = mo.default(props); for (const fn of H.fx.splice(0)) fn(); return c; };
     ve(); await cho();
-    return { o: () => duyet(ve(), (e) => typeof e.type === 'function' && e.type.name === 'OAnhThe'), cho, goi: () => globalThis.__AT.goi };
+    return { o: () => duyet(ve(), (e) => typeof e.type === 'function' && e.type.name === 'OAnhThe'), cay: ve, cho, goi: () => globalThis.__AT.goi };
   };
 }
 
@@ -235,6 +235,8 @@ async function main() {
       const t = L.loai;
       const A = png(3000, `a_${t}`), B = jpeg(4000, `b_${t}`);
       const pbA = phienBan(A), pbB = phienBan(B);
+      // Dòng canh: mỗi loại KHÁC có sẵn một ảnh cùng id — câu đọc / xoá quên `loai` sẽ lộ ra (danh sách hiện nhầm ảnh, xoá lan sang loại khác).
+      for (const M of LOAI.filter((x) => x.loai !== t)) await db.run("INSERT INTO pos_anh_the (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, 'image/png', 'eA==', 1, 'cafe00000000', '2026-12-07T00:00:00')", [M.loai, ID]);
       const chua = await dsLoai(L, L.ds[0]);
       k(`A2a ${t}: chưa ảnh → danh sách trả \`anh\`: null (khoá có mặt)`, chua && 'anh' in chua && chua.anh === null, js(chua && chua.anh));
       // — ghi —
@@ -249,8 +251,9 @@ async function main() {
       const gDai = await goi('GET', duongDoc(L, ID, pbA + '0'));
       const gNgan = await goi('GET', duongDoc(L, ID, pbA.slice(0, 8)));
       k(`A2d ${t}: phiên bản lệch → 404 (kể cả dài hơn / ngắn hơn / là tiền tố — chuỗi nằm GIỮA)`, la(gs, 404, 'ANH_KHONG_CO') && la(gDai, 404) && la(gNgan, 404), `${gs.status}/${gDai.status}/${gNgan.status}`);
+      const nDoc = sqlDoc.length;
       const gChu = await goi('GET', duongDoc(L, ID, 'khong-phai-hex'));
-      k(`A2e ${t}: phiên bản không phải hex → 404 (không chạm kho)`, la(gChu, 404));
+      k(`A2e ${t}: phiên bản không phải hex → 404 (không chạm kho)`, la(gChu, 404) && !sqlDoc.slice(nDoc).some((q) => /pos_anh_the/.test(q)), `${gChu.status} · ${sqlDoc.length - nDoc} câu đọc`);
       for (const M of LOAI.filter((x) => x.loai !== t)) {
         const gc = await goi('GET', duongDoc(M, ID, pbA));
         k(`A2f ${t}: đọc qua cửa của loại "${M.loai}" cùng id → 404 (không lộ chéo loại)`, la(gc, 404), moTa(gc));
@@ -294,6 +297,9 @@ async function main() {
       const lx = await dsLoai(L, L.ds[0]);
       const rx2 = await xoa(L);
       k(`A2o ${t}: DELETE → 200; đọc lại 404; danh sách \`anh\` về null; xoá lặp vẫn 200`, la(rx, 200) && la(sauXoa, 404) && lx.anh === null && la(rx2, 200) && (await soHang(t, ID)) === 0, `${moTa(rx)} ${sauXoa.status} ${js(lx && lx.anh)}`);
+      const conLai = await Promise.all(LOAI.filter((x) => x.loai !== t).map((M) => soHang(M.loai, ID)));
+      k(`A2o2 ${t}: xoá ảnh của "${t}" KHÔNG đụng ảnh các loại khác cùng id (còn nguyên ${LOAI.length - 1} dòng)`, conLai.every((n) => n === 1), js(conLai));
+      await db.run('DELETE FROM pos_anh_the WHERE ma = ?', [ID]);   // dọn dòng canh
     });
   }
 
@@ -412,6 +418,24 @@ async function main() {
       const khac = await (await chayMan(path.join(CLIENT, 'pages', 'CaiDat', m.tep)))(m.tra, { role: 'manager' });
       const ok = khac.o();
       k(`A3h ${m.tep}: quản lý / nhân viên — ô ảnh chỉ xem (laChu = false)`, ok.length === 2 && ok.every((e) => e.props.laChu === false), js(ok.map((e) => e.props.laChu)));
+    }
+
+    // Ô ảnh tự nó: chọn tệp → api.tai(loai, ma, tệp) → onDoi(đường dẫn mới); Xoá ảnh → api.xoa(loai, ma) → onDoi(null); lỗi → báo lỗi, KHÔNG đổi ảnh
+    for (const loai of ['nap', 'gift', 'hang', 'nhom']) {
+      const goiApi = []; const doi = []; let hong = false;
+      const apiGia = { tai: async (...a) => { goiApi.push(['tai', ...a]); if (hong) throw new Error('mất mạng'); return { anh: '/a/moi' }; }, xoa: async (...a) => { goiApi.push(['xoa', ...a]); if (hong) throw new Error('mất mạng'); return {}; } };
+      const man = await (await chayMan(tepAnh, 'OAnhThe'))(() => null, {}, { api: apiGia, loai, ma: 7, anh: '/a/cu', ten: 'Gói thử', laChu: true, onDoi: (a) => doi.push(a) });
+      const tim = (f) => { const x = man.cay(); return (function duyet(n, ra) { if (Array.isArray(n)) n.forEach((y) => duyet(y, ra)); else if (n && typeof n === 'object' && n.props) { if (f(n)) ra.push(n); duyet(n.props.children, ra); } return ra; })(x, [])[0]; };
+      const nut = () => tim((e) => e.type === 'button' && e.props.children === 'Xoá ảnh'), chon = () => tim((e) => e.type === 'input' && e.props.type === 'file');
+      const tep = { name: 'a.png' };
+      await chon().props.onChange({ target: { files: [tep], value: 'x' } }); await man.cho();
+      k(`A3i ô ảnh ${loai}: chọn tệp → api.tai("${loai}", 7, tệp) đúng MỘT lần, rồi onDoi(đường dẫn máy chủ trả)`, js(goiApi) === js([['tai', loai, 7, tep]]) && js(doi) === js(['/a/moi']), js([goiApi, doi]));
+      await nut().props.onClick(); await man.cho();
+      k(`A3j ô ảnh ${loai}: bấm Xoá ảnh → api.xoa("${loai}", 7) đúng MỘT lần, rồi onDoi(null)`, js(goiApi.slice(1)) === js([['xoa', loai, 7]]) && js(doi) === js(['/a/moi', null]), js([goiApi, doi]));
+      hong = true; goiApi.length = 0; doi.length = 0; globalThis.__AT.bao.length = 0;
+      await chon().props.onChange({ target: { files: [tep], value: 'x' } }); await man.cho();
+      await nut().props.onClick(); await man.cho();
+      k(`A3k ô ảnh ${loai}: máy chủ lỗi → báo lỗi 2 lần, KHÔNG gọi onDoi (ảnh trên màn không đổi oan)`, doi.length === 0 && globalThis.__AT.bao.filter((b) => b[0] === 'loi').length === 2, js([doi, globalThis.__AT.bao]));
     }
 
     // Màn Bán hàng (tệp quá lớn để dựng — khoá nhánh vẽ bằng mẫu nguồn, mỗi nhóm một mẫu riêng)
