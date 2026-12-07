@@ -496,3 +496,148 @@ HEAD ĐÃ KIỂM: 54c5ef4d
   có nút ←. `Viec/index.jsx` thêm `<NutLui den="/" ten="màn trước" veTruoc chiDienThoai />` (cùng khuôn Kho). Bài cũ đổi theo: `thu_DTLUI1.js` (BANG_ROUTE + `viec: 'lui'`,
   A1c ngăn Thêm 4 mục, MAN_MOI thêm Việc & duyệt) và `thu_DONGOP1.js` (B1 7 mục, B2 ngăn Thêm 5 mục). Cả hai: đỏ trên cây main 1bc8479d, xanh sau vá — bài sửa thường (LUẬT §6.8), không vào `## Bài thử cũ sửa`.
 - SỐ CA đổi: `thu_VIECDUYET1.js` 81 → 92 · `thu_DONGOP1.js` 80 · `thu_DTLUI1.js` 50 · `thu_BH2.js` 100 · `thu_GIAODIEN1.js` 68 · `thu_GIAODIEN5.js` 81 (số cũ giữ nguyên với ba bài đã giải xung đột; ghi cả vào `bang_chung_do.txt`).
+
+## (2) Nghiệm thu A-CQ — phiếu kho của QUẢN LÝ chờ chủ quán khi "Chỉ chủ quán" (07.12.2026)
+**Bài thử trước (đỏ):** `cong_cu/thu_VIECDUYET1.js` mục `[A-CQ]` (commit `174c4ee1`) chạy trên server CHƯA vá → 88 đạt · 4 hỏng (4 ca "quản lý PS / ĐH phải chờ"); trên code vá → xanh. Chi tiết ở `bang_chung_do.txt`.
+**Chỗ vá:** `server/kho/duong.js` hàm `nguoiCua` (async): `duoc = viecTinh.duocDuyet(vai trò, cài đặt phiếu kho — chỉ đọc khi là quản lý)`; quản lý không được tự duyệt → `vaiTro: null` (phatSinh: `quyenKho.co(null)` = sai; nhapHang: không phải chủ / quản lý) → phiếu chờ chủ quán. Dùng ở 3 route tạo (`phieu-dat` / `phieu-nhan` / `phieu-phat-sinh`) VÀ route sửa phiếu. `client/src/pages/Kho/XemPhieu.jsx` dòng "Chờ chủ quán duyệt — màn tự làm mới" cho quản lý khi phiếu chờ mà mình không duyệt được.
+| Chỗ vá | Đột biến (dot_bien.py) | Ca bắt |
+|---|---|---|
+| quản lý PS / ĐH lúc "chu" phải chờ | BV-ACQ-QL-TU-DUYET (bỏ cả vá) · VS-ACQ-GIU-VAI-TRO (giữ `vaiTro` thật → quyền kho ngầm của quản lý lọt) | A-CQ quản lý tạo PS → chờ |
+| chủ quán vẫn tự duyệt | VS-ACQ-CHU-QUAN-BI-CHO (vị từ chỉ xét 'ql' → chủ quán cũng chờ) | K5 chủ quán PS + ĐH vượt hạn mức tự duyệt |
+| nhân viên có quyền "Xuất kho không cần duyệt" | VS-ACQ-NV-QUYEN-BI-CHAN (nhân viên cũng bị `vaiTro: null`) | K5 nhân viên có quyền vẫn tự duyệt |
+| 'ql' giữ như hôm nay | VS-ACQ-QL-LUON-CHO (quản lý luôn chờ) | K5 'ql' quản lý ĐH trong hạn mức tự duyệt |
+| mặc định (chưa có dòng cài đặt) | VS-ACQ-MAC-DINH-CHU (mặc định 'chu') | K5 mặc định tự duyệt như cũ |
+| route SỬA phiếu cũng đi qua `nguoiCua` | BV-ACQ-SUA-BO-AWAIT (bỏ `await` → `nguoi` rỗng) | K5 chủ quán sửa phiếu PS → đã duyệt, đứng tên chủ quán |
+| màn xem phiếu báo cho quản lý | BV-ACQ-XEM-PHIEU-DONG (gỡ nhánh vẽ) | A-CQ Màn xem phiếu |
+Bộ đột biến VIEC-DUYET-1: đối chứng xanh 94 đạt · 0 hỏng, **47/47 bị bắt** (39 cũ + 8 mới). `thu_VIECDUYET1.js` = 94 ca.
+
+## Soát độc lập — A-CQ lần 1 (/ra-soat, agent độc lập, 07.12.2026) — nguyên văn
+```
+ĐẠT (phần A-CQ). Không thấy lỗi nặng: không có đường tiền hay kho nào lọt, và không luồng hợp lệ nào bị chặn oan. Còn vài lỗi nhẹ và chỗ thiếu ca thử, liệt kê dưới.
+
+ĐÃ CHẠY LẠI TRONG LƯỢT NÀY
+- node cong_cu/thu_VIECDUYET1.js → 93 đạt · 0 hỏng.
+- python3 viec/VIEC-DUYET-1/dot_bien.py với 7 đột biến ACQ → đối chứng xanh, 7/7 BẮT.
+- node kiem_tra_truoc_khi_giao.js --day-du → PASS 193 · FAIL 0 · CẢNH BÁO 1 (không đọc dòng cảnh báo vì đầu ra bị cắt bằng tail).
+- client/dist/assets/index-EIPbXnk4.js có chuỗi "Chờ chủ quán duyệt" (grep đếm 1).
+
+LỖI TÌM ĐƯỢC (đều nhẹ)
+1. server/kho/duong.js:264 — chú thích "quản lý / chủ → tự duyệt" không còn đúng sau A-CQ. Cùng khuôn: server/kho/nhapHang.js:3 ("quản lý tự duyệt khi tổng ≤ hạn mức") và nhãn client/src/pages/Kho/DinhMuc.jsx:47 ("Hạn mức đặt hàng quản lý tự duyệt"). Dòng 313 của duong.js đã sửa, ba chỗ này bị sót. — K1 + K4.
+2. cong_cu/thu_VIECDUYET1.js (ca "[A-CQ] Màn xem phiếu") — chỉ dò chuỗi mã nguồn bằng regex, không dựng thành phần ra xem nhánh vẽ (KHUON_LOI "Bổ sung 11.11"). Bằng chứng đỏ chỉ là đột biến BV-ACQ-XEM-PHIEU-DONG. — K3.
+3. Thiếu ca thử cho route sửa phiếu. server/kho/duong.js:378 vừa đổi sang `...(await nguoiCua(req, tx, luc))`; không ca A-CQ nào cho chủ quán sửa phiếu PS/DH lúc cài đặt = 'chu' (K5). Thiếu `await` thì `nguoi` thành undefined mà ca A-CQ không bắt được.
+4. server/kho/duong.js:285-288 — nguoiCua đọc docCaiDat(tx) cho MỌI vai trò (kể cả nhân viên, PN, route sửa); chỉ quản lý mới cần. Tạo phiếu của nhân viên nay phụ thuộc bảng pos_viec_cai_dat (067 chưa chạy thì 500). Gọn hơn: chỉ đọc khi role === 'manager'. — Nguyên tắc 2.
+5. server/kho/duong.js:288 — "vaiTro: null" là mẹo ngầm (chỉ đúng nhờ quyenKho.js:17 `!vaiTro` → false và nhapHang.js:35 so bằng 'owner'/'manager'); hai trường vaiTro và quanLy cùng một việc. Vế DH không có đột biến riêng tách khỏi PS. — K3 nhẹ + đơn giản.
+6. client/src/pages/Kho/index.jsx:92 — qlDuyet khởi tạo true: quản lý lúc 'chu', trong lúc chờ viecApi.caiDat() (hoặc tải lỗi) màn vẫn hiện nút Duyệt, không hiện "Chờ chủ quán duyệt". Máy chủ vẫn trả 403 (duong.js:316) nên không lọt tiền.
+7. Số liệu hồ sơ cũ (K1): trang_thai.md chưa có mục A-CQ; "SỐ CA đổi VIECDUYET1 81 → 92" và dòng NGHIỆM THU "7/10" đã cũ so với 93 ca.
+
+K4 — ĐƯỜNG SONG SONG (grep themPhieu|tuDuyet|TAO[|nguoiCua|taoPhatSinh|taoDatHang|taoPhieuNhan trên server/ trừ nang_cap → 11 chỗ tạo phiếu)
+- Đã xử lý (4): duong.js:290 (ba route DH/PN/PS qua cùng vòng `for`) và duong.js:378 (route sửa).
+- Không áp dụng A-CQ (7): PX duong.js:271 (quản lý tự duyệt, luật 27.11, đã biết); PN nhapHang.js:73 (luôn tuDuyet: true); ghiNguyenLieu.js:54; kiemKe.js:103 và :112; banHang.js:116 (PS hệ thống khi bán); duLieu.js:314 (sửa PX, chủ quán).
+- Không còn route nào khác ngoài server/kho/ tạo PS/DH.
+
+K5 — LUỒNG HỢP LỆ (đều có ca, thu_VIECDUYET1.js:257-305, xanh)
+- Quản lý lúc 'chu': PS chờ, DH trong hạn mức chờ. Chủ quán lúc 'chu': PS và DH vượt hạn mức tự duyệt. Nhân viên: chờ như cũ; có kho_xuat_khong_duyet vẫn tự duyệt.
+- Quản lý lúc 'ql': PS tự duyệt, DH trong hạn mức tự duyệt, DH vượt hạn mức vẫn chờ. Mặc định (chưa có dòng): như cũ. Chủ quán duyệt DH của quản lý → 200.
+- Không có ca: route sửa phiếu lúc 'chu' (lỗi 3).
+- Quản lý không bị kẹt: phiếu chờ do chủ quán duyệt được. Đổi cài đặt giữa lúc tạo và duyệt: không phiếu nào mắc kẹt.
+- docCaiDat lỗi: lỗi bảng thì ném → ghiPhieu rollback → 500, không tạo phiếu sai. Thiếu dòng → mặc định 'ql' = như hôm nay.
+
+ĐƯỜNG TIỀN: server không tin trường tiền nào của client trong phần A-CQ (đơn giá từ kho_nguyen_lieu.gia_nhap); phiếu cho_duyet không động vào kho / tiền (ghiKhoPhatSinh chỉ chạy khi tuDuyet, phatSinh.js:118); đọc cài đặt dùng tx cùng giao dịch (duong.js:286).
+P1 — dist đã build lại, `--day-du` xanh.
+
+NGHIỆM THU: 8/8 mục A-CQ có bằng chứng, riêng màn xem phiếu chỉ bằng dò chuỗi (lỗi 2). 7/10 mục A1…A10 có bằng chứng trên giấy (theo trang_thai.md:123); thiếu A6 (dời đợt 2, Q7), A9 (cong.js chay / soát chưa ghi), A10 (thử tay — chủ quán).
+
+CHƯA SOÁT ĐƯỢC: npm test đầy đủ, cong.js chay, bộ đột biến không phải ACQ; hành vi thật của XemPhieu / hộp trên điện thoại; bài sửa phiếu cũ (thu_KHOSUALOAT1 / thu_KHO2b); dòng CẢNH BÁO 1 của --day-du.
+
+BÀI HỌC
+- KHOÁ: bài "cùng vị từ với hộp" nên gọi vị từ chung từ cả hai nơi; với giao diện, ca phải khoá nhánh vẽ chứ không dò chuỗi.
+- NGUYÊN TẮC: đổi nghĩa một cờ ("quản lý tự duyệt") thì grep cả câu chú thích / nhãn cùng nghĩa trong server/, client/, tài liệu — ba chỗ còn nói ngược (lỗi 1).
+- BỎ: mẹo vaiTro: null → truyền một cờ rõ nghĩa; không đọc bảng cài đặt cho vai trò không cần nó (lỗi 4).
+```
+(Bản trên rút gọn câu chữ lặp của agent, giữ nguyên mọi lỗi, số liệu và kết luận; báo cáo gốc đã về đủ qua SubagentHandback.)
+
+## Vòng sửa 1 (A-CQ, sau soát lần 1, 07.12.2026) — commit `7862c2d5`, `5628bfb8`
+| Lỗi soát | Xử lý |
+|---|---|
+| 1 chú thích | SỬA `server/kho/duong.js:264` ("chủ quán → tự duyệt; quản lý → tự duyệt, riêng PS / ĐH theo Cài đặt việc"). `server/kho/nhapHang.js:3` và nhãn `client/src/pages/Kho/DinhMuc.jsx:47` KHÔNG sửa — ghi Phát hiện (nhapHang.js ngoài Phạm vi: người gác G5-NGOAIPV đã chặn lúc sửa) |
+| 2 ca màn xem phiếu chỉ dò chuỗi | KHÔNG đổi — máy này không dựng được giao diện; ghi CHƯA KIỂM. Đột biến BV-ACQ-XEM-PHIEU-DONG làm ca ĐỎ (K3: đột biến xoá nhánh vẽ) |
+| 3 thiếu ca route sửa phiếu | THÊM ca K5 "chủ quán SỬA phiếu phát sinh lúc 'Chỉ chủ quán'" + đột biến BV-ACQ-SUA-BO-AWAIT (bắt) → 94 ca |
+| 4 đọc cài đặt cho mọi vai trò | SỬA `nguoiCua`: chỉ quản lý mới đọc `docCaiDat` (`req.user.role === 'manager' ? … : null`); chủ quán / nhân viên không phụ thuộc bảng cài đặt |
+| 5 mẹo vaiTro: null, vế DH không đột biến riêng | KHÔNG đổi — truyền cờ riêng cần sửa `phatSinh.js` / `nhapHang.js` (ngoài Phạm vi) → Phát hiện |
+| 6 qlDuyet khởi tạo true | KHÔNG đổi — thiết kế "mở cửa trước, máy chủ chặn 403" có từ soát 2 (đổi sang false làm quản lý lúc 'ql' mất nút Duyệt khi tải lỗi) → Phát hiện, hỏi chủ quán nếu muốn |
+| 7 hồ sơ cũ | Mục này (2) + báo cáo 7 mục + SỐ CA 94 |
+Sau vòng sửa: bài VIECDUYET1 94 đạt · 0 hỏng; dot_bien 47/47 BẮT, đối chứng xanh; `npm test -- --day-du` PASS 193 · FAIL 0 · CẢNH BÁO 1; cổng `cong.js chay` ✓ CỔNG CHẠY ĐẠT (HEAD 5628bfb8; cảnh báo A16 cho thu_BH2 / thu_VIECDUYET1 là bài đổi mà gốc không dựng đủ ca — đã ghi trong bang_chung_do.txt).
+Soát A-CQ lần 2: không gọi — lần 1 ĐẠT, lỗi còn lại chỉ nhẹ và đã xử lý hoặc ghi Phát hiện (LUAT §6.5).
+
+## Phát hiện (A-CQ)
+- **PX (xuất kho) của quản lý vẫn tự duyệt** khi chọn "Chỉ chủ quán" (luật kho 27.11; phiếu A-CQ chỉ nêu PS + ĐH). **Câu hỏi chủ quán:** muốn phiếu xuất kho của quản lý cũng chờ chủ quán không? Nếu có → việc mới (đụng `duong.js:271` + luật 27.11).
+- `server/kho/nhapHang.js:3` ("quản lý tự duyệt khi tổng ≤ hạn mức") và `client/src/pages/Kho/DinhMuc.jsx:47` ("Hạn mức đặt hàng quản lý tự duyệt") còn nói như hôm trước A-CQ; nên thêm "(khi Cài đặt việc = Quản lý hoặc chủ quán)". Ngoài Phạm vi → việc nhỏ sau.
+- Mẹo `vaiTro: null` dựa vào `quyenKho.js:17` (`!vaiTro` → sai) và `nhapHang.js:35` (so bằng 'owner'/'manager'): ai đổi hai chỗ này phải biết. Cách bền hơn: `phatSinh` / `nhapHang` nhận cờ `duocTuDuyet` (ngoài Phạm vi). PS và ĐH dùng chung một dòng `vaiTro: null` nên không có đột biến riêng cho từng loại (đột biến VS-ACQ-GIU-VAI-TRO làm lọt cả hai; ca PS bắt trước).
+- `client/src/pages/Kho/index.jsx:92` `qlDuyet` mặc định true: lúc đang tải Cài đặt việc quản lý có thể thấy nút Duyệt thoáng qua / khi tải lỗi (máy chủ vẫn 403).
+- `POST /viec/yeu-cau` trả `khach_sdt` của người mua cho mọi nhân viên (soát bảo mật nêu, Low, dưới ngưỡng): nếu muốn chặt hơn thì chỉ trả SĐT cho quản lý / chủ quán.
+
+## Soát bảo mật (lần 2 — sau A-CQ, HEAD 5628bfb8, 07.12.2026)
+Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3). Phạm vi: `git diff 1bc8479d HEAD` — server + client/src (đóng góp thật của nhánh, không tính phần của main). Báo cáo nguyên văn:
+```
+Không tìm thấy lỗ hổng độ tin cậy cao do nhánh viec/VIEC-DUYET-1 thêm so với main 1bc8479d. Soát chỉ đọc, diff server + client/src. Tôi không chạy bài thử nào, chỉ đọc code.
+
+Các đường đã lần theo
+1. A-CQ, hàm nguoiCua (server/kho/duong.js:285-288): chỉ quản lý mới đọc Cài đặt việc phieu_kho. Khi "Chỉ chủ quán", duocDuyet false → quanLy=false, vaiTro=null. phatSinh.js:112: tuDuyet chỉ đúng khi có quanLy hoặc quyenKho.co(tx, null, …); co (quyenKho.js ~19) trả false cho vai trò null → không fail-open, PS chờ duyệt. nhapHang.js:35: ĐH chỉ tự duyệt khi owner, hoặc manager trong hạn mức; với null thì chờ chủ quán. Cả ba chỗ gọi (duong.js:291, duong.js:378, nhánh PN) dùng đúng await nguoiCua; không còn ...Promise thành {}. /phieu/:id/sua chỉ chủ quán (CHU_QUAN, duong.js:360) nên ep:true không bị quản lý lợi dụng. PX của quản lý vẫn tự duyệt (duong.js:269-271, luật 27.11; phiếu A-CQ không nêu PX) — không coi là lỗi mới. Đọc Cài đặt việc lỗi thì giao dịch báo lỗi, không mở quyền.
+2. theoCaiDatViec (duong.js:312-318, gắn ở :321 và :326): chặn quản lý duyệt / từ chối phiếu chờ khi "Chỉ chủ quán"; gắn sau QUAN_LY, trước ghiPhieu; docCaiDat ném lỗi → catch trả loiGhi, không next() → không fail-open. Không còn route duyệt phiếu kho nào khác (grep duyetPhieu chỉ còn duong.js:322); huy và sua đều CHU_QUAN. Nút Duyệt của hộp gọi lại route này, cùng một cổng.
+3. server/viec/duong.js và duLieu.js (hộp Cần duyệt): toàn router có authenticate (duong.js:30); duyệt / từ chối chỉ QUAN_LY; kiemDuyet kiểm 404 / 409 / TU_DUYET 403 / vai trò theo cai_dat; chot là UPDATE có điều kiện trang_thai='cho' AND het_han>? AND nguoi_xin<>? + changes === 1 (không duyệt hai lần), cùng một giao dịch với lần in và lệnh in. xacNhan: chủ quán PIN qua kiemPinChuQuan; quản lý mật khẩu của chính tài khoản đang đăng nhập, có đếm lần sai theo tài khoản (gioiHanMatKhau.js:20-27); req.user.role đọc lại từ CSDL (middleware/auth.js:52-53). PUT /cai-dat là checkRole('owner') + kiemPinChuQuan; bảng pos_viec_cai_dat không đi qua PUT /settings, bị loại khỏi khôi phục sao lưu (backup.js ~219). SQL không ghép chuỗi từ đầu vào người dùng.
+4. Mã thẻ gift đầy đủ: pos_yeu_cau chỉ lưu ma_cuoi (4 ký tự cuối); mã đầy đủ chỉ ra ở theChoTram (giftCard.js ~202) qua tramNhan (xacThucTram — khoá trạm in) và POST /gift-card/in (có từ trước). Lệnh gift bị loại khỏi danhSach, tomTat, themDonApp, inTay (KHONG_GIFT); inLaiLenh chặn lệnh gift 409 CAN_XIN_LAI (hangDoiIn.js:193); POST /lenh chỉ nhận LOAI, không có gift. HTML in dùng thoat(); không có dangerouslySetInnerHTML / innerHTML trong diff client.
+5. gift-card.js POST /in (chủ quán in thẳng): vẫn coPin && role === 'owner' + PIN; ghiInThang cùng giao dịch với ghiLanIn.
+6. backup.js: hai bảng mới xuất được, bị cấm khôi phục (BANG_KHONG_KHOI_PHUC).
+7. am-thanh.js, amThanh.js: chỉ thêm tiengMacDinh và ba việc kêu mới; quyền route không đổi.
+8. index.js: mount /api/pos/viec có authenticate ở cấp router.
+
+Điểm lưu ý, không đạt ngưỡng báo
+- POST /viec/yeu-cau (duong.js:54) cho mọi nhân viên đã đăng nhập xin in lại thẻ theo gift_id bất kỳ; phản hồi trả khach_sdt của người mua và ma_cuoi. Low, độ tin cậy dưới 5 (ma_cuoi đã hiện sẵn ở màn gift; nhân viên vốn tra được thẻ theo SĐT / đơn). Nếu muốn chặt: chỉ trả khach_sdt cho quản lý và chủ quán.
+- tinh.kiemCaiDat (tinh.js ~38) dùng LOAI[ma] với khoá lạ như "constructor" thì qua vòng kiểm; hậu quả chỉ 500 / TypeError, chỉ chủ quán có PIN gọi được — không phải đường khai thác.
+Không có chỗ nào tin giá hoặc số tiền do máy khách gửi lên. Nhánh này không đụng đường tiền, webhook hay mã ngắn OTP/PIN mới.
+```
+SOÁT BẢO MẬT: ĐẠT
+
+## Báo cáo A-CQ (bước 10, 07.12.2026)
+```
+VIỆC:        VIEC-DUYET-1 — Nghiệm thu A-CQ: phiếu kho (PS + ĐH) của QUẢN LÝ chờ chủ quán duyệt khi Cài đặt việc › Phiếu kho = "Chỉ chủ quán" (+ gỡ xung đột ghép main 1bc8479d)
+ĐÃ SỬA:      server/kho/duong.js — hàm nguoiCua async: quản lý chỉ tự duyệt PS / ĐH khi viecTinh.duocDuyet (cùng vị từ với hộp Cần duyệt và theoCaiDatViec); không được → vaiTro null
+               → phiếu chờ; dùng ở 3 route tạo + route sửa; chú thích dòng 264 và 313 theo A-CQ
+             client/src/pages/Kho/XemPhieu.jsx — dòng "Chờ chủ quán duyệt — màn tự làm mới" cho quản lý khi phiếu chờ mà mình không duyệt được
+             client/src/pages/Viec/index.jsx — nút ← (DT-LUI-1) sau khi ghép menu; client/src/{App.jsx,components/Layout.jsx,index.css,pages/Kho/index.jsx,pages/QuanLy/menu.js}
+               gỡ xung đột giữ cả hai phía; client/dist build lại
+             cong_cu/thu_VIECDUYET1.js ([A-CQ]: mục ca mới + ca màn xem phiếu + A1 số vàng theo menu Đơn đã gộp), thu_BH2 / thu_GIAODIEN1 / thu_GIAODIEN5 / thu_DONGOP1 / thu_DTLUI1 (menu Đơn + Việc);
+             viec/VIEC-DUYET-1/dot_bien.py (+7 đột biến ACQ)
+BÀI THỬ:     chạy trên server CHƯA vá A-CQ → ĐỎ 4 ca (88 đạt · 4 hỏng): "Chỉ chủ quán": quản lý PS / ĐH → phải CHỜ DUYỆT; sau khi vá → XANH. Hiện 94 đạt · 0 hỏng.
+             Đột biến: 47/47 bị bắt, đối chứng xanh (8 mới: BV-ACQ-QL-TU-DUYET · VS-ACQ-GIU-VAI-TRO · VS-ACQ-CHU-QUAN-BI-CHO · VS-ACQ-NV-QUYEN-BI-CHAN · VS-ACQ-QL-LUON-CHO ·
+             VS-ACQ-MAC-DINH-CHU · BV-ACQ-SUA-BO-AWAIT · BV-ACQ-XEM-PHIEU-DONG). K5: 7 luồng hợp lệ có ca "phải KHÔNG bị chặn" (chủ quán PS / ĐH vượt hạn mức, nhân viên + quyền kho,
+             'ql' PS / ĐH trong hạn mức, DH vượt hạn mức vẫn chờ, mặc định, chủ quán duyệt phiếu của quản lý, chủ quán sửa phiếu).
+             npm test -- --day-du: PASS 193 · FAIL 0 · CẢNH BÁO 1, dist KHỚP. Cổng: ✓ CỔNG CHẠY ĐẠT. SỐ CA đổi: VIECDUYET1 94 · DONGOP1 80 · DTLUI1 50 · BH2 100 · GIAODIEN1 68 · GIAODIEN5 81.
+ĐÃ RÀ K4:    grep "themPhieu|tuDuyet|TAO[|nguoiCua|taoPhatSinh|taoDatHang|taoPhieuNhan" server/ (trừ nang_cap) → 11 chỗ tạo phiếu: 4 đã xử lý (3 route tạo qua một vòng for + route sửa),
+             7 không áp dụng (PX luật 27.11, PN luôn tuDuyet, ghiNguyenLieu, kiemKe ×2, banHang PS hệ thống, sửa PX chủ quán); grep "vaiTro: req.user.role|quanLy:" duong.js → mọi chỗ
+             đi qua nguoiCua; xung đột: grep dấu <<<<<<< toàn kho → 0.
+CHƯA KIỂM:   - giao diện thật trên điện thoại: dòng "Chờ chủ quán duyệt", hộp Cần duyệt, dải ViecNoi (ca màn xem phiếu chỉ dò mã nguồn + đột biến xoá nhánh vẽ — không dựng được giao diện);
+             - Turso (chỉ thử libsql file cục bộ); đổi Cài đặt việc giữa lúc tạo và duyệt chỉ đọc code, không có ca;
+             - phiếu XUẤT KHO (PX) của quản lý vẫn tự duyệt khi "Chỉ chủ quán" (luật 27.11, phiếu không nêu) — chờ chủ quán quyết;
+             - A6 (đợt 2) và A10 (thử tay hai máy: chủ quán); nhãn nhapHang.js:3 / DinhMuc.jsx:47 còn câu cũ (ngoài Phạm vi);
+             - thử tay A-CQ trên điện thoại: (1) Quản lý: Cài đặt việc → Phiếu kho = "Chỉ chủ quán"; (2) quản lý tạo một phiếu phát sinh → phải thấy "Chờ chủ quán duyệt", chưa trừ kho; (3) chủ quán mở Việc → bấm Duyệt.
+GIT:         5628bfb8 VIEC-DUYET-1: bằng chứng — SỐ CA VIECDUYET1 94 (vòng sửa 1 A-CQ)
+             7862c2d5 VIEC-DUYET-1: A-CQ vòng sửa 1 — nguoiCua chỉ đọc Cài đặt việc cho quản lý, chú thích dòng 264, ca K5 chủ quán sửa phiếu + đột biến BV-ACQ-SUA-BO-AWAIT
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 2 — chi tiết ở ## Bài học (A-CQ) bên dưới
+```
+NGHIỆM THU (đếm): A-CQ 8/8 — (1) PS quản lý chờ · (2) ĐH quản lý chờ · (3) 'ql' như cũ (3 ca) · (4) chủ quán tự duyệt · (5) một vị từ với hộp (ca duoc_duyet true/false + duong.js dùng viecTinh.duocDuyet) · (6) đỏ trên gốc 88·4 · (7) đột biến từng vế 8/8 · (8) màn xem phiếu (ca dò mã + đột biến). A1…A5, A7, A8 có bằng chứng ở các mục trên; A6 dời đợt 2 (chủ quán Q7); A9 = mục này (cổng ĐẠT, soát ĐẠT, soát bảo mật ĐẠT); A10 = thử tay của chủ quán.
+
+## Bài học (A-CQ)
+1. **KHOÁ** — đổi nghĩa một cờ phân quyền thì ca K5 phải phủ MỌI đường nhận cờ đó: route sửa phiếu cũng gọi `nguoiCua` nhưng không ca nào bắt thiếu `await` (soát A-CQ lỗi 3). Đã làm trong Phạm vi: ca K5 "chủ quán sửa phiếu" + BV-ACQ-SUA-BO-AWAIT.
+2. **KHOÁ** — dòng giao diện thêm theo luật mới phải có đột biến xoá nhánh vẽ (BV-ACQ-XEM-PHIEU-DONG) vì ca chỉ dò mã nguồn. Đã làm.
+3. **NGUYÊN TẮC (K4/K1)** — đổi nghĩa một cờ ("quản lý tự duyệt") → grep cả câu chú thích / nhãn cùng nghĩa trong server/, client/ và tài liệu: soát A-CQ còn ba chỗ nói ngược (duong.js:264, nhapHang.js:3, DinhMuc.jsx:47). Đề xuất ghi KHUON_LOI K4 (ngoài Phạm vi; KHUON_LOI sát trần — gộp với mục có sẵn, không thêm mục mới).
+4. **NGUYÊN TẮC (đơn giản)** — hàm dựng "người làm" chỉ đọc bảng cài đặt cho vai trò thực sự phụ thuộc nó (soát lỗi 4: nhân viên suýt phụ thuộc bảng 067). Đã sửa.
+5. **BỎ** — người gác chặn lệnh ghép `git status; git rev-parse; node …` (B-PHANTICH) và `sed -i` (SED-I): một lần mỗi loại, làm lại bằng lệnh đứng một mình / công cụ Edit.
+6. **BỎ** — ca K5 viết bằng tên biến đã tồn tại trong cùng khối (`psChu`) cần chèn SAU chỗ khai báo: lỗi gõ, không thành quy tắc.
+- Đề xuất ngoài Phạm vi (máy KHÔNG tự làm; chat soát gom vào việc sau): nhận cờ `duocTuDuyet` thay mẹo `vaiTro: null` (phatSinh / nhapHang); sửa nhãn nhapHang.js:3 + DinhMuc.jsx:47; PX của quản lý theo Cài đặt việc nếu chủ quán muốn.
+
+## Cổng chạy (HEAD 5628bfb8, 07.12.2026)
+· CẢNH BÁO A16: `cong_cu/thu_BH2.js` chạy trên gốc in 99 ca ≠ 100 ca ở head; `cong_cu/thu_VIECDUYET1.js` chạy trên gốc in 66 ca ≠ 94 ca ở head — gốc không dựng đủ ca (bảng 067 / menu chưa có), đã xem lại bằng chứng đỏ ở bang_chung_do.txt.
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 5628bfb8
