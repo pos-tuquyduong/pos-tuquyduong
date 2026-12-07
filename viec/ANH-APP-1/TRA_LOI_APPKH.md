@@ -34,13 +34,13 @@ Chỉ tài khoản **chủ quán** tải / đổi / xoá ảnh được; quản 
 
 | Ảnh trên App | Đường đi trên POS | Bấm gì |
 |---|---|---|
-| Ô "Tất cả" (`o_co_dinh.tat_ca`) | **Kho › Thiết lập › Món & công thức** | ô ảnh "Ảnh ô "Tất cả" ở màn Bán hàng" ngay dưới hàng nút |
-| Ảnh từng nhóm món (`nhom_ds[].anh`), kể cả nhóm **Topping** | **Kho › Thiết lập › Món & công thức** | bấm bút chì ✎ cạnh tên nhóm → ô ảnh nhóm |
-| Ô "Nạp tiền" (`o_co_dinh.nap`) | **Quản lý › Khách & thẻ › Gói nạp tiền** | ô ảnh "Ảnh ô "Nạp tiền" ở màn Bán hàng" đầu thẻ |
+| Ô "Tất cả" (`o_co_dinh.tat_ca`) | **Kho › Thiết lập › Món & công thức** | ô ảnh "Ảnh ô Tất cả — hiện ở thanh nhóm màn Bán hàng và trên web" ngay dưới hàng nút |
+| Ảnh từng nhóm món (`nhom_ds[].anh`), kể cả nhóm **Topping** | **Kho › Thiết lập › Món & công thức** | bấm bút chì ✎ cạnh tên nhóm → ô ảnh nhóm (nhóm Topping: dòng "Ảnh nhóm Topping — hiện ở thanh nhóm màn Bán hàng và trên web") |
+| Ô "Nạp tiền" (`o_co_dinh.nap`) | **Quản lý › Khách & thẻ › Gói nạp tiền** | ô ảnh "Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web" đầu thẻ |
 | Ảnh từng gói nạp (`/goi-nap` `anh`) | **Quản lý › Khách & thẻ › Gói nạp tiền** | ô ảnh trên mỗi dòng gói |
-| Ô "Thẻ thành viên" (`o_co_dinh.the`) | **Quản lý › Khách & thẻ › Hạng thành viên** | ô ảnh "Ảnh ô "Thẻ thành viên" ở màn Bán hàng" đầu thẻ |
+| Ô "Thẻ thành viên" (`o_co_dinh.the`) | **Quản lý › Khách & thẻ › Hạng thành viên** | ô ảnh "Ảnh ô Thẻ thành viên — hiện ở thanh nhóm màn Bán hàng và trên web" đầu thẻ |
 | Ảnh từng hạng thẻ (`/hang` `anh`) | **Quản lý › Khách & thẻ › Hạng thành viên** | ô ảnh trên mỗi thẻ hạng |
-| Ảnh từng quà đổi điểm (`/qua` `anh`) | **Quản lý › Khách & thẻ › Điểm & quà › thẻ "Kho quà"** | ô ảnh trước tên mỗi quà |
+| Ảnh từng quà đổi điểm (`/qua` `anh`) | **Quản lý › Khách & thẻ › Điểm & quà › thẻ "Kho quà"** | ô ảnh tròn trước tên mỗi quà (trên bảng có dòng "Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web") |
 | Tên / địa chỉ / SĐT quán (`/quan`) | chưa có ô sửa trên POS (mục 2) | — |
 
 ## 4. App cần làm gì

@@ -1565,6 +1565,7 @@ export default function Settings() {
                 <p style={{ color: 'var(--phu)', fontSize: 13 }}>Chưa có quà nào. Thêm ở trên.</p>
               ) : (
                 <div className="table-responsive">
+                <div className="kho-nho" style={{ margin: '0 0 0.5rem' }}>Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web</div>{/* ANH-APP-1: nói rõ ảnh hiện ở đâu */}
                 <table className="table" style={{ width: '100%', fontSize: 13 }}>
                   <thead>
                     <tr style={{ color: 'var(--phu)', textAlign: 'left' }}>

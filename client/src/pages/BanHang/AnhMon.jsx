@@ -114,7 +114,7 @@ export function OAnhCoDinh({ api, ma, ten, laChu }) {
   if (anh === undefined) return null;
   return (
     <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>
-      Ảnh ô "{ten}" ở màn Bán hàng: <OAnhThe api={api} loai="o" ma={ma} anh={anh} ten={`ô ${ten}`} laChu={laChu} onDoi={setAnh} />
+      Ảnh ô {ten} — hiện ở thanh nhóm màn Bán hàng và trên web <OAnhThe api={api} loai="o" ma={ma} anh={anh} ten={`ô ${ten}`} laChu={laChu} onDoi={setAnh} />
     </div>
   );
 }

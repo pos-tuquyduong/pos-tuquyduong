@@ -118,7 +118,8 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
       {quanLy && <OAnhCoDinh api={anhTheApi} ma="tat_ca" ten="Tất cả" laChu={user?.role === 'owner'} />}{/* ANH-APP-1: ô "Tất cả" đứng đầu hàng tab nhóm */}
       {nhap?.coDinh && (
         <div style={{ marginTop: '0.5rem' }}>
-          {oAnhNhom}{/* ANH-APP-1 (A1): nhóm cố định (Topping) cũng gắn được ảnh — trước đây khối này không có ô ảnh */}
+          {nhomSua && <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>
+            Ảnh nhóm {nhomSua.ten} — hiện ở thanh nhóm màn Bán hàng và trên web {oAnhNhom}</div>}{/* ANH-APP-1 (A1): nhóm cố định (Topping) cũng gắn được ảnh — trước đây khối này không có ô ảnh */}
           <ToppingToiDa />
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Đóng</button>
         </div>

@@ -71,7 +71,7 @@
 
 ## A7 — chủ quán thử tay trên điện thoại (đăng nhập tài khoản chủ quán)
 1. Kho › Thiết lập › Món & công thức → bấm ✎ cạnh nhóm **Topping** → bấm ô ảnh, chọn một ảnh → mở màn Bán hàng: tab **Topping** có ảnh nhỏ trước chữ.
-2. Quản lý › Khách & thẻ › Gói nạp tiền → ô "Ảnh ô "Nạp tiền" ở màn Bán hàng" → chọn ảnh → màn Bán hàng: tab **Nạp tiền** có ảnh. (Làm tương tự ô Tất cả ở
+2. Quản lý › Khách & thẻ › Gói nạp tiền → ô "Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web" → chọn ảnh → màn Bán hàng: tab **Nạp tiền** có ảnh. (Làm tương tự ô Tất cả ở
    Món & công thức, ô Thẻ thành viên ở Hạng thành viên.)
 3. Quản lý › Khách & thẻ › Điểm & quà › thẻ Kho quà → bấm ô ảnh trước tên một quà → chọn ảnh → ảnh hiện ở dòng quà. Mở trên trình duyệt
    `https://www.pos-tuquyduong.io.vn/api/kh/quan` → thấy tên / địa chỉ / SĐT quán (Zalo, email = null).
