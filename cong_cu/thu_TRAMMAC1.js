@@ -9,7 +9,8 @@
  *  [S] máy chủ THẬT (server/index.js) trên kho TẠM; trạm giả gọi /may/nhan bằng khoá trạm. Số mong đợi viết TAY.
  *  [E] trạm THẬT (tram_in.js) + POS giả + máy in giả trên 127.0.0.x (cùng cổng, dời địa chỉ) + bảng ARP tệp (--arp) + giao diện giả (--mang)
  *      + trình duyệt thật (Chromium của máy mây). Không có Chromium → [E] ghi CHƯA KIỂM (không đếm là đạt).
- *  [C] màn Trạm in (dò JSX).
+ *  [R] máy chủ trong tiến trình (hangDoiIn thật + kho tệp tạm): chen một lần ghi giữa câu đọc và câu ghi → khoá chống đua.
+ *  [C] màn Trạm in (dựng MayInMac.jsx thật bằng esbuild + React).
  *  CHƯA KIỂM ở đây: `arp -a` thật của Windows + mạng quán thật (chủ quán thử tay — trang_thai.md).
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -153,7 +154,11 @@ async function phanU() {
   const r4 = await tim([['127.0.0.3', MAC], ['127.0.0.5', MAC]], [MAC], ['127.0.0.3']);
   k('U5b mục ARP cũ (IP cũ → MAC máy in) đứng TRƯỚC IP mới → vẫn trả IP mới (bỏ IP đang lưu)', r4[MAC] === '127.0.0.5', JSON.stringify(r4));
   const r5 = await tim([['127.0.0.3', MAC2], ['127.0.0.5', MAC]], [MAC, MAC2]);
+  // dây chuyền: bill .3 → .5, tem .5 → .6 cùng lượt; mục cũ của chính máy (.3 → bill, .5 → tem) vẫn bị bỏ
+  const r6 = await tim([['127.0.0.3', MAC], ['127.0.0.5', MAC], ['127.0.0.6', MAC2]], [MAC, MAC2], ['127.0.0.3', '127.0.0.5']);
   sv.close();
+  k('U5d chỉ bỏ IP cũ của CHÍNH máy có MAC đó: bill tìm thấy ở IP cũ của tem (dây chuyền) · tem ở IP mới; mục cũ .3 của bill (đứng trước) vẫn bỏ',
+    r6[MAC] === '127.0.0.5' && r6[MAC2] === '127.0.0.6', JSON.stringify(r6));
   k('U5c MỘT lần dò tìm cùng lúc nhiều máy (bill + tem mất cùng lượt)', r5[MAC] === '127.0.0.5' && r5[MAC2] === '127.0.0.3', JSON.stringify(r5));
   const tinh = doc(path.join(TRAM, 'tim_may.js'));
   k('U7 tim_may.js KHÔNG mở cổng nghe (không createServer / .listen()', !!tinh && !/createServer|\.listen\(/.test(tinh));
@@ -365,6 +370,7 @@ async function phanE() {
   const xong = [];
   const hang = [];
   const loai = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  let tuChoi = false;   // POS từ chối mọi báo địa chỉ (như máy chủ thật khi máy còn cảnh báo / chủ quán vừa sửa tay / lỗi kho)
   let chan = null;   // giữ MỘT lượt trả lời /may/nhan: trạm đứng chờ → đổi mạng / dời máy in đúng giữa hai lượt hỏi (không đua nhịp)
   const giuMotLuot = async (viec) => {
     let den, mo;
@@ -385,7 +391,7 @@ async function phanE() {
         if (req.url === '/api/pos/in/may/nhan') {
           nhan.push({ luc: Date.now(), may: b.may || {}, dia_chi: b.dia_chi || null });
           const d = b.dia_chi?.bill;
-          if (d && d.tu === cau.ip.bill) {
+          if (d && d.tu === cau.ip.bill && !tuChoi) {
             if (d.ip === cau.ip.bill && !cau.mac.bill) cau = { ...cau, mac: { bill: d.mac } };
             else if (d.ip !== cau.ip.bill && d.mac === cau.mac.bill) cau = { ...cau, ip: { ...cau.ip, bill: d.ip } };
           }
@@ -418,10 +424,15 @@ async function phanE() {
     return { p, loi: () => loi };
   };
   const tatTram = async (t) => { t.p.kill('SIGTERM'); await doi(() => t.p.exitCode !== null || t.p.signalCode !== null, 5000); };
-  /** Số lượt báo mất kết nối máy bill liền trước lượt đầu tiên máy bill sẵn sàng ở `ip` (tính từ lượt thứ `tu`). */
+  /** Lượt (tính từ lượt thứ `tu`) trạm báo POS máy bill ĐỔI sang `ip` — và số thứ tự của nó trong `nhan`. */
+  const luotDoi = (tu, ip) => {
+    const i = nhan.slice(tu).findIndex((x) => x.dia_chi?.bill?.ip === ip && x.dia_chi.bill.tu !== ip);
+    return i < 0 ? -1 : tu + i;
+  };
+  /** Số lượt báo mất kết nối máy bill liền trước lượt báo đổi sang `ip` (tính từ lượt thứ `tu`). */
   const matTruoc = (tu, ip) => {
     const ds = nhan.slice(tu);
-    const i = ds.findIndex((x) => x.may.bill === 'san_sang' && x.dia_chi?.bill?.ip === ip);
+    const i = luotDoi(tu, ip) - tu;
     if (i < 0) return -1;
     let n = 0;
     for (let j = i - 1; j >= 0 && ds[j].may.bill === 'mat_ket_noi'; j--) n++;
@@ -430,6 +441,7 @@ async function phanE() {
 
   let may4 = await mayGia('127.0.0.4', 0);
   let may11 = null;
+  let may12 = null;
   let chung = null;
   try {
     viet([['127.0.0.1', 'a0-b1-c2-d3-e4-f5'], ['127.0.0.4', '6c-c1-47-55-0d-54']]);
@@ -456,9 +468,41 @@ async function phanE() {
     await doi(() => xong.some((x) => x.id === 2), 40000);
     k('E2 máy in dời .4 → .11 giữa chừng → trạm tìm lại theo MAC, POS nhận IP mới, lệnh kế in ra ở máy MỚI (đúng một lần)', xong.find((x) => x.id === 2)?.ok === true
       && cau.ip.bill === '127.0.0.11' && may11.lenh.length === 1 && may4.lenh.length === 1, JSON.stringify([xong, cau.ip, may11.lenh.length]) + t1.loi());
-    k('E2b tìm lại ở lượt mất thứ MAT_LIEN_TIEP = 2: đúng 1 lượt báo mất trước lượt báo sẵn sàng ở IP mới (lượt mất đầu không dò)', matTruoc(moc, '127.0.0.11') === 1,
+    k('E2b tìm lại ở lượt mất thứ MAT_LIEN_TIEP = 2: đúng 1 lượt báo mất trước lượt báo đổi IP (lượt mất đầu không dò)', matTruoc(moc, '127.0.0.11') === 1,
       JSON.stringify(nhan.slice(moc).map((x) => x.may.bill)));
+    const i2 = luotDoi(moc, '127.0.0.11');
+    k('E2c lượt báo đổi IP: máy bill vẫn báo MẤT (POS chưa nhận IP mới thì không được giao lệnh) · POS nhận → trạm hỏi lại NGAY (< 600 ms, nhịp 1 s) và sẵn sàng ở IP mới',
+      i2 > 0 && nhan[i2].may.bill === 'mat_ket_noi' && nhan[i2 + 1]?.may.bill === 'san_sang' && nhan[i2 + 1].luc - nhan[i2].luc < 600,
+      JSON.stringify(nhan.slice(Math.max(i2, 0), i2 + 2).map((x) => [x.may.bill, x.luc - nhan[i2].luc])));
+
     await tatTram(t1);
+
+    // POS TỪ CHỐI IP mới (máy còn cảnh báo / chủ quán vừa sửa tay / lỗi kho) đúng lúc có lệnh chờ → lệnh nằm CHỜ, không in vào IP cũ, không thành lỗi
+    // (trạm mới bật: lần dò ở E2 vừa dùng khung DO_LAI_MS)
+    const moc6a = nhan.length;
+    const t6 = chayTram();
+    await doi(() => nhan.slice(moc6a).some((x) => x.may.bill === 'san_sang'), 20000);
+    tuChoi = true;
+    await giuMotLuot(async () => {
+      await may11.dong();
+      may12 = await mayGia('127.0.0.12', may4.cong);
+      viet([['127.0.0.12', '6c-c1-47-55-0d-54']]);
+    });
+    const moc6 = nhan.length;
+    await doi(() => nhan.slice(moc6).some((x) => x.may.bill === 'mat_ket_noi'), 10000);
+    hang.push(lenhBill(3));   // sau lượt bị giữ (lượt đó hỏi lúc máy còn ở .11 — sẵn sàng)
+    await doi(() => luotDoi(moc6, '127.0.0.12') >= 0, 20000);
+    const moc6b = nhan.length;
+    await doi(() => nhan.length >= moc6b + 2, 10000);
+    k('E6 POS từ chối IP mới .12 khi có lệnh chờ → trạm không báo sẵn sàng ở IP POS chưa nhận → lệnh 3 vẫn CHỜ (không gửi vào IP cũ .11, không thành lỗi)',
+      luotDoi(moc6, '127.0.0.12') >= 0 && !xong.some((x) => x.id === 3) && hang.length === 1 && may12.lenh.length === 0 && cau.ip.bill === '127.0.0.11',
+      JSON.stringify([xong.filter((x) => x.id === 3), hang.length, nhan.slice(moc6).map((x) => x.may.bill)]) + t6.loi());
+    await tatTram(t6);
+    tuChoi = false;
+    hang.length = 0;
+    await may12.dong();
+    may11 = await mayGia('127.0.0.11', may4.cong);
+    viet([['127.0.0.11', '6c-c1-47-55-0d-54']]);
 
     // A3: bật trạm khi máy in ĐÃ ở IP mới mà POS còn lưu IP cũ → dò ngay vòng đầu có cấu hình
     cau = { ...cau, ip: { bill: '127.0.0.4' } };
@@ -485,13 +529,27 @@ async function phanE() {
     });
     const moc5b = nhan.length;
     await doi(() => cau.ip.bill === '127.0.0.11' && nhan.slice(moc5b).some((x) => x.may.bill === 'san_sang'), 20000);
-    k('E5 máy Dell đổi mạng + máy in đổi IP → dò ngay ở lượt mất đầu tiên (0 lượt báo mất trước lượt sẵn sàng ở IP mới)',
+    k('E5 máy Dell đổi mạng + máy in đổi IP → dò ngay ở lượt mất đầu tiên (0 lượt báo mất trước lượt báo đổi IP)',
       cau.ip.bill === '127.0.0.11' && matTruoc(moc5b, '127.0.0.11') === 0, JSON.stringify(nhan.slice(moc5).map((x) => x.may.bill)) + t5.loi());
-    await tatTram(t5);
+
+    // Máy Dell MẤT mạng một lượt (rút dây / modem khởi động lại: không còn card mạng nội bộ) rồi có mạng mới → dò ngay khi có mạng,
+    // lần dò trên dải rỗng không được dùng hết khung DO_LAI_MS (cùng trạm t5: lần dò ở E5 vừa xong)
+    await giuMotLuot(async () => {
+      await may11.dong();
+      may4 = await mayGia('127.0.0.4', may4.cong);
+      viet([['127.0.0.4', '6c-c1-47-55-0d-54']]);
+      fs.writeFileSync(tepMang, '');
+    });
+    const moc5c = nhan.length;
+    await doi(() => nhan.length >= moc5c + 2, 10000);
     fs.writeFileSync(tepMang, '127.0.0.2/24\n');
+    await doi(() => cau.ip.bill === '127.0.0.4', 8000);
+    k('E5b máy Dell mất mạng một lượt rồi có mạng mới → dò ngay khi có mạng (đổi mạng đặt lại khung 60 s: không chờ sau lần dò trên dải rỗng / mạng cũ)', cau.ip.bill === '127.0.0.4',
+      JSON.stringify([cau.ip, nhan.slice(moc5c).map((x) => x.may.bill)]) + t5.loi());
+    await tatTram(t5);
 
     // Trần dò: máy in tắt hẳn; máy chứng nghe trong dải (MAC khác) đếm số lần bị dò
-    await may11.dong();
+    for (const s of [may4, may11]) if (s) await s.dong();
     may11 = null;
     let soDo = 0;
     chung = await new Promise((r, loi) => { const s = net.createServer((c) => { soDo++; c.destroy(); }); s.on('error', loi); s.listen(may4.cong, '127.0.0.200', () => r(s)); });
@@ -506,9 +564,53 @@ async function phanE() {
   } finally {
     for (const p of tram) { try { p.kill('SIGKILL'); } catch { /* đã tắt */ } }
     pos.close();
-    for (const s of [may4, may11]) if (s) s.sv.close();
+    for (const s of [may4, may11, may12]) if (s) s.sv.close();
     if (chung) chung.close();
   }
+}
+
+// ═══ R · đua trong máy chủ: chen MỘT lần ghi đúng GIỮA câu đọc và câu ghi của hocDiaChi (nạp hangDoiIn thật, kho tệp tạm) ═══
+async function phanR() {
+  muc('[R] Đua: chủ quán Lưu / một lượt báo khác chen giữa lúc POS đọc và ghi địa chỉ (câu ghi có điều kiện ip + mac)');
+  const FILE = path.join(THU_MUC, 'kho_dua.db');
+  const kn = require.resolve(path.join(SV, 'ketNoiKho.js'));
+  require.cache[kn] = { id: kn, filename: kn, loaded: true,
+    exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE } }), diaChiSX: () => '', FILE_THU: FILE } };
+  const db = require(path.join(SV, 'database.js'));
+  const im = [console.log, console.error, console.warn];
+  console.log = console.error = console.warn = () => {};
+  try { await db.initDatabase(); } finally { [console.log, console.error, console.warn] = im; }
+  const docGoc = db.queryOne;
+  let chen = null;
+  db.queryOne = async (sql, ts) => {
+    const r = await docGoc(sql, ts);
+    if (chen && /SELECT ip, mac FROM pos_tram_in/.test(sql)) { const c = chen; chen = null; await c(); }
+    return r;
+  };
+  const H = require(path.join(SV, 'utils', 'hangDoiIn.js'));
+  const datLai = async (mac) => { await H.luuCauHinh(2, { bill: '192.168.1.4' }); await db.run('UPDATE pos_tram_in SET mac = ? WHERE id = 1', [JSON.stringify(mac)]); };
+  const bao = { bill: { ip: '192.168.1.11', mac: MAC, tu: '192.168.1.4' } };
+  const doc2 = async () => { const r = await docGoc('SELECT ip, mac FROM pos_tram_in WHERE id = 1'); return [JSON.parse(r.ip), JSON.parse(r.mac)]; };
+
+  await datLai({ bill: { mac: MAC } });
+  await H.tramNhan({}, bao);
+  const [ip0, mac0] = await doc2();
+  k('R0 đối chứng: không ai chen → IP mới .11 được nhận, có doi', ip0.bill === '192.168.1.11' && mac0.bill?.doi?.moi === '192.168.1.11', JSON.stringify([ip0, mac0]));
+
+  await datLai({ bill: { mac: MAC } });
+  chen = () => H.luuCauHinh(2, { bill: '192.168.1.20' });
+  await H.tramNhan({}, bao);
+  const [ip1, mac1] = await doc2();
+  k('R1 chủ quán Lưu IP .20 chen giữa lúc POS đọc và ghi → sửa tay thắng (ip .20, MAC giữ, không doi)', chen === null && ip1.bill === '192.168.1.20'
+    && mac1.bill?.mac === MAC && !mac1.bill?.doi, JSON.stringify([ip1, mac1]));
+
+  await datLai({ bill: { mac: MAC } });
+  const canh = { mac: MAC2, ip: '192.168.1.4', luc: '2026-12-07T09:00:00' };
+  chen = () => db.run('UPDATE pos_tram_in SET mac = ? WHERE id = 1', [JSON.stringify({ bill: { mac: MAC, canh } })]);
+  await H.tramNhan({}, bao);
+  const [ip2, mac2] = await doc2();
+  k('R2 cảnh báo MAC khác được ghi chen giữa (IP không đổi) → KHÔNG tự đổi IP, cảnh báo còn nguyên', chen === null && ip2.bill === '192.168.1.4'
+    && mac2.bill?.canh?.mac === MAC2 && !mac2.bill?.doi, JSON.stringify([ip2, mac2]));
 }
 
 // ═══ C · màn Trạm in ═══
@@ -560,6 +662,7 @@ async function main() {
   await doan('U', phanU);
   await doan('S', phanS);
   await doan('E', phanE);
+  await doan('R', phanR);
   await doan('C', phanC);
 }
 
