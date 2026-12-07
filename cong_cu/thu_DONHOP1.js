@@ -201,7 +201,7 @@ async function doThat() {
     const dGiao = await tao('đơn giao', { cash_amount: gia + ship, shipping_fee: ship });
     const dLe = await may.ctx.taoDon('đơn không giao', { items: [may.ctx.mon(1, 1)], payment_method: 'cash', cash_amount: gia }, 'nv');
     const dAha = await tao('đơn mã Ahamove, đã gọi xe', { cash_amount: gia + ship, shipping_fee: ship });
-    await may.db.run('UPDATE pos_orders SET giam_ship = 5000, giam_aha = 3000 WHERE id = ?', [dAha.id]);
+    await may.db.run('UPDATE pos_orders SET giam_ship = 5000 WHERE id = ?', [dAha.id]);
     await may.db.run(`INSERT INTO pos_giao_chuyen (order_id, ten_nhan, sdt_nhan, dia_chi, loai_xe, trang_thai, ma_ahamove, phi_khach, tao_luc, che_do_aha, giam_aha)
       VALUES (?, 'Khách thử', '0900000000', '1 Đường thử', 'bike', 'da_giao', 'AHA-THU-1', ?, '2026-12-07T09:00:00', 'cho_khach', 3000)`, [dAha.id, ship]);
 
