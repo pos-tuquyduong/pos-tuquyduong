@@ -1,5 +1,5 @@
-DON-HOP-1 — bằng chứng ĐỎ: `node cong_cu/thu_DONHOP1.js` (bản bài thử cuối, sau vòng sửa 1) chạy trên CÂY CODE CHƯA VÁ = `git archive 54f7fcb` (mốc PHIEU) chép ra thư mục nháp + bài thử mới. Phần A/B/C/E có SỐ CA; phần D là Chromium thật trên kho tạm (ngoài SỐ CA): ba bề rộng điện thoại 360 / 390 / 430 đỏ; 800 px thanh dưới ẩn nên D1/D2/D10/D11 xanh đúng. Chỉ giữ dòng đỏ và dòng tổng (cắt 230 ký tự mỗi dòng).
-Ngày 07.12.2026. Trên code gốc: 5 đạt · 36 hỏng (phần D: 34 ca đỏ, 19 ca xanh). Năm ca xanh trên gốc là A0 (có file css) và bốn ca K5 đối chứng A1b · C3 · C3b · C3c (nội dung trang vẫn dưới thanh dưới; tờ in cũ vẫn ra đúng) — phải xanh cả trước lẫn sau khi vá.
+DON-HOP-1 — bằng chứng ĐỎ: `node cong_cu/thu_DONHOP1.js` (bản bài thử cuối, sau vòng sửa 2) chạy trên CÂY CODE CHƯA VÁ = `git archive 54f7fcb` (mốc PHIEU) chép ra thư mục nháp + bài thử mới. Phần A/B/C/E có SỐ CA; phần D là Chromium thật trên kho tạm (ngoài SỐ CA): ba bề rộng điện thoại 360 / 390 / 430 đỏ; 800 px thanh dưới ẩn nên D1/D2/D10/D11 xanh đúng. Chỉ giữ dòng đỏ và dòng tổng (cắt 230 ký tự mỗi dòng).
+Ngày 07.12.2026. Trên code gốc: 5 đạt · 40 hỏng (phần D: 34 ca đỏ, 19 ca xanh). Năm ca xanh trên gốc là A0 (có file css) và bốn ca K5 đối chứng A1b · C3 · C3b · C3c (nội dung trang vẫn dưới thanh dưới; tờ in cũ vẫn ra đúng) — phải xanh cả trước lẫn sau khi vá.
 
   ✗ A1a thanh dưới (.bottom-nav) z-index NHỎ HƠN MỌI lớp phủ toàn màn trong CSS đã build (hộp thường 1000, hộp Kho 50 / 60, Giao hàng 50 …) — hộp nổi nằm trên thanh dưới  — .bottom-nav=100
   ✗ A1c thanh dưới z-index nhỏ hơn MỌI lớp phủ toàn màn style trực tiếp trong client/src/**/*.jsx (Orders · Settings · TramIn · QrScanModal · ThongTinMon · HopHuyDon · InvoicePrint …)  — thanh dưới
@@ -22,6 +22,10 @@ Ngày 07.12.2026. Trên code gốc: 5 đạt · 36 hỏng (phần D: 34 ca đỏ
   ✗ B3b bấm nút → đóng hộp Xoá hẳn và mở hộp Huỷ đơn CỦA ĐƠN ĐÓ (setHuyDon(deleteOrder) — cùng HopHuyDon với nút chi tiết)
   ✗ B3c MỖI nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi) gắn onClick={moHuyTuHopXoa} — nút không gắn thì bấm không ra gì  — số nút: 0 · gắn moHuyTuHopXoa: 0
   ✗ B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)  — ; setShowDeleteModal(false); baoXong(`Đã xóa đơn ${deleteOrder.code}`); setD
+  ✗ B4b lời lỗi: setLoiXoa nhận ĐÚNG lyDoLoi(err) (không chuỗi rỗng), hiển thị {loiXoa} trong khung lỗi, và mở hộp Xoá hẳn thì xoá lời lỗi cũ (setLoiXoa('') — không hiện lại ở đơn kh�
+  ✗ B3d nút ở khung Xoá hẳn ẩn khi đang có lời lỗi (đúng MỘT nút có `!loiXoa` — không hiện hai nút "Mở Huỷ đơn")
+  ✗ B1c nút Huỷ của chi tiết đơn: bọc `huyDuoc(selectedOrder)` và mở hộp Huỷ đơn CỦA đơn đang xem (setHuyDon(selectedOrder)) — không lẫn với deleteOrder của hộp Xoá hẳn
+  ✗ C5f chi tiết đơn nạp phí giao ĐÚNG đơn: xoá số cũ (setPhiGiao(null)), gọi hoaDonApi.lay(order.id), ghi { id: order.id, ...phiGiaoCuaHoaDon(…) }  — xoá số cũ: false · lay(order.id): false · id ghi: 
   ✗ C0 utils/hoaDon.js nạp được và xuất phiGiaoCuaHoaDon  — thiếu hàm phiGiaoCuaHoaDon
   ✗ C1a đơn giao thường: khách trả 16.000 → gốc 16.000, không mã, không giảm ship  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
   ✗ C1b đơn mã Ahamove + voucher ship: khách trả 16.000 + giảm ship 5.000 + mã Ahamove 3.000 → gốc 24.000  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
@@ -37,7 +41,7 @@ Ngày 07.12.2026. Trên code gốc: 5 đạt · 36 hỏng (phần D: 34 ca đỏ
   ✗ C5d ba dòng hiển thị đúng trường + đúng dấu: "Phí giao:" +phiGiao.goc · "Mã Ahamove:" −phiGiao.giamAha · "Giảm phí giao:" −phiGiao.giamShip  — Phí giao: false · Mã Ahamove: false · Giảm phí 
   ✗ C5e mỗi điều kiện "> 0" bọc đúng dòng của nó: goc → "Phí giao:" · giamAha → "Mã Ahamove:" · giamShip → "Giảm phí giao:"  — goc: false · giamAha: false · giamShip: false
   ✗ E1 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH) — bài không chạy thì không canh gì
-✗ 5 đạt · 36 hỏng
+✗ 5 đạt · 40 hỏng
   ✗ D1 [360px] hộp chi tiết: nút cuối "In lại" thấy được, KHÔNG bị thanh dưới che (đáy 725 ≤ 780)  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
   ✗ D2 [360px] nút "Huỷ đơn" (chủ quán, đơn hoàn tất) thấy được, không bị che  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
   ✗ D3 [360px] đơn giao 19.000 + 16.000: có dòng "Phí giao" 16.000đ  — số dòng: 0
@@ -73,4 +77,4 @@ Ngày 07.12.2026. Trên code gốc: 5 đạt · 36 hỏng (phần D: 34 ca đỏ
   ✗ D6 [800px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
   ✗ D0b [800px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
 
-SỐ CA cong_cu/thu_DONHOP1.js: 41 (đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 41 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA)
+SỐ CA cong_cu/thu_DONHOP1.js: 45 (đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 45 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA)

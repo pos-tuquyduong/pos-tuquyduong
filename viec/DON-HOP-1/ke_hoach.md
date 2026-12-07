@@ -28,7 +28,7 @@ Việc thường (giao diện) — phiếu ghi "không chờ duyệt". Mọi dò
 
 ### A1 — hộp nổi nằm TRÊN thanh dưới (index.css + Orders.jsx)
 - **A (chọn):** hạ `.bottom-nav` z-index 1000 → **45** (MỘT chỗ; bản đầu ghi 999 — đổi theo chat bàn 47 vì 999 vẫn đè hộp Kho / Giao hàng z 50 / 60). Mọi lớp phủ z ≥ 50 (`.modal-overlay` + hộp riêng + Kho + Giao hàng) tự nằm trên; `.cart-panel` z 100 là luật chết (không lớp nào dùng nó trong `.jsx`) nên không còn gì đè lên thanh dưới. +`.modal` thêm `max-height: 90dvh` sau dòng `90vh` (dự phòng); thêm lớp `.hop-vua-man { max-height: 90vh; max-height: 90dvh }` cho 3 hộp của Orders.jsx (style trực tiếp không lặp khoá được) — bỏ `maxHeight: '90vh'` trực tiếp. ~8 dòng. Rủi ro: nhỏ (thanh dưới vẫn trên giỏ + mọi nội dung ≤ 100).
-- B: nâng z-index từng lớp phủ lên 1050 — sửa 7 chỗ, có chỗ ngoài Phạm vi (Settings, TramIn, QrScan). Nhiều dòng hơn, bỏ.
+- B: nâng z-index từng lớp phủ lên 1050 — sửa 6 chỗ, có chỗ ngoài Phạm vi (Settings, TramIn, QrScan). Nhiều dòng hơn, bỏ.
 - B': chừa đáy `calc(var(--cao-thanh-duoi)+…)` cho `.modal-overlay` — hộp bị cắt và vẫn thấy thanh dưới giữa màn; không chữa 6 hộp riêng. Bỏ.
 
 ### A2 — nút "Mở Huỷ đơn" (Orders.jsx)
@@ -45,16 +45,16 @@ Tổng ước: ~55 dòng code (ngân sách ~80) + bài thử ~200 dòng.
 
 | Nghiệm thu | Ca |
 |---|---|
-| A1 | A1a thanh dưới z < `.modal-overlay` (CSS đã build) · A1b thanh dưới z > giỏ `.cart-panel` và > mọi nội dung trong trang (K5: giỏ + nút tròn không đổi chỗ) · A1c thanh dưới z < zIndex của mọi lớp phủ style trực tiếp ở Orders.jsx · A1d `.modal` / `.hop-vua-man` khai `90vh` rồi `90dvh` SAU (dự phòng đúng thứ tự) · A1e Orders.jsx không còn `maxHeight: '90vh'` trực tiếp · A1f (Chromium, kho tạm, 360/390/430/800 px) điểm giữa đáy hộp chi tiết + hàng nút cuối KHÔNG bị `.bottom-nav` che (`elementFromPoint`), đáy hộp ≤ khung nhìn; ảnh chụp |
+| A1 | (tên ca THẬT trong bài thử cuối) A1a thanh dưới z < MỌI lớp phủ toàn màn trong CSS đã build · A1b (K5) thanh dưới vẫn trên nội dung thường: không luật z-index sống nào ≥ thanh dưới trừ lớp nổi khai tên (thông báo / chuông / thanh lưu ≥ 9000); `.cart-panel` z 100 là luật chết · A1c thanh dưới z < mọi lớp phủ style trực tiếp trong mọi `.jsx` · A1d `.modal` khai `90vh` rồi `90dvh` SAU · A1e `.hop-vua-man` khai `90vh` rồi `90dvh` SAU · A1f Orders.jsx không còn `maxHeight: '90vh'` trực tiếp, ba hộp dùng `hop-vua-man` · A1g thứ tự lớp 40 < nav < 1000 < 9500 < 10000 · (Chromium, kho tạm, 360/390/430/800 px) D1/D1b/D2/D10 nút cuối các hộp KHÔNG bị `.bottom-nav` che (`elementFromPoint`), D11 lớp Kho / Giao hàng phủ cả đáy, D9 K5 nút tròn bấm được; ảnh chụp |
 | A2 | B1 đúng MỘT chỗ gọi `hienNutHuy(` ở thân màn (không chép) · B2 vị từ `huyDuoc` chạy thật (trích từ nguồn, nạp bằng `Function`): người huỷ được → true (K5: quản lý cùng ngày, chủ quán đơn cũ, dòng danh sách đơn thường) · không được → false (không quyền, quản lý đơn hôm trước, đơn đã huỷ, đơn nạp theo `items` VÀ theo `la_don_nap`) · B3 hộp Xoá hẳn có nút "Mở Huỷ đơn" bọc `huyDuoc(deleteOrder)`, bấm → `setHuyDon(deleteOrder)` + đóng hộp · B4 lỗi `DON_GIAO_DA_GOI_XE` → `setLoiXoa`, khung lỗi trong hộp có nút cùng bọc · B5 (Chromium) mở hộp "Xoá hẳn" của đơn (chủ quán) → thấy nút → bấm → thấy hộp "Huỷ đơn <mã> — lý do" |
 | A3 | C1 `phiGiaoCuaHoaDon` số TÍNH TAY: hd {phi_giao 16.000} → goc 16.000, 0, 0 · hd {phi_giao 16.000, giam_ship 5.000, giao.giam_aha 3.000} → goc 24.000, aha 3.000, ship 5.000 · không giao → 0 · C2 các dòng + Tổng: 19.000 + 16.000 = 35.000; đơn mã Ahamove 40.000 + 24.000 − 3.000 − 5.000 = 56.000 (cộng đúng `tien.tong`) · C3 `dungHoaDon` vẫn ra y dòng cũ (đối chiếu số tính tay: dòng Phí giao gốc, Mã Ahamove, Giảm phí giao) · C4 `dungHoaDon` gọi `phiGiaoCuaHoaDon` (một hàm — không còn `giam_aha` đọc ở chỗ khác trong hoaDon.js) · C5 Orders.jsx dựng dòng từ `phiGiaoCuaHoaDon` + `hoaDonApi.lay` · C6 (Chromium) đơn 19.000 + phí giao 16.000 trên kho tạm → hộp chi tiết có dòng "Phí giao" 16.000đ, Tổng 35.000đ; đơn không giao → không dòng "Phí giao" |
 | Bài cũ | `thu_DTDINH1` (A2a-c), `thu_DONGOP1`, `thu_HUY1`… chạy lại, phải xanh |
 
-Đột biến (`dot_bien.py`): mỗi chỗ vá một `VS-` và một `BV-` (vd BV-nav-lai-1000, VS-nav-1100-de-gio, VS-bo-dvh, BV-bo-nut-mo-huy, VS-nut-mo-huy-khong-vi-tu, VS-vi-tu-thieu-la-don-nap, BV-bo-dong-phi-giao, VS-phi-giao-khong-cong-giam-aha, VS-phi-giao-chep-cong-thuc…). Đối chứng xanh trước.
+Đột biến (`dot_bien.py`): mỗi chỗ vá một `VS-` và một `BV-` (tên thật, đủ danh sách ở `dot_bien.py` và bảng ở `trang_thai.md`: vd BV-nav-lai-1000, VS-nav-1001-tren-hop, BV-bo-dvh-modal, BV-bo-nut-mo-huy-khung-xoa, VS-vi-tu-bo-don-nap, BV-dong-phi-luon-hien, VS-phi-goc-thieu-giam-aha, BV-dung-hoa-don-tu-tinh-lai…). Đối chứng xanh trước.
 
 ## Đường song song cần canh (K4)
 
-- Mọi lớp phủ z-index 1000 (7 chỗ ở bảng trên) — hạ thanh dưới sửa tất cả cùng lúc, không vá từng hộp.
+- Mọi lớp phủ z-index 1000 (6 chỗ ở bảng trên) — hạ thanh dưới sửa tất cả cùng lúc, không vá từng hộp.
 - Lớp phủ z 50 / 60 (giao hàng, kho) — hết bị che nhờ nav 45; ca D11 chèn đúng lớp thật rồi đo.
 - Hai nơi mở `HopHuyDon`: nút chi tiết (699) + nút trong hộp xoá — cùng `huyDuoc`.
 - Hai nơi dựng dòng phí giao: tờ in (`dungHoaDon`) + chi tiết đơn — cùng `phiGiaoCuaHoaDon`.
