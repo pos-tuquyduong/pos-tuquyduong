@@ -51,7 +51,7 @@ const TRAN = { mo_ta: 160, cong_dung: 160, thanh_phan: 200, gioi_thieu: 2000, yo
 const LINK_DUNG = ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtube.com/watch?v=abc&t=10s',
   'https://www.youtube.com/shorts/Ab_c-12', 'https://www.youtube.com/live/Xy12?si=k', 'https://m.youtube.com/watch?v=abc'];
 const LINK_SAI = [['http', 'http://www.youtube.com/watch?v=abc'], ['đuôi lạ', 'https://youtube.com.evil.vn/watch?v=abc'], ['javascript', 'javascript:alert(1)'],
-  ['userinfo', 'https://youtube.com@evil.vn/watch?v=abc'], ['cổng', 'https://www.youtube.com:8443/watch?v=abc'], ['tên miền khác', 'https://evil.vn/youtube.com/watch'],
+  ['userinfo', 'https://youtube.com@evil.vn/watch?v=abc'], ['userinfo trên youtube', 'https://a:b@www.youtube.com/watch?v=abc'], ['cổng', 'https://www.youtube.com:8443/watch?v=abc'], ['tên miền khác', 'https://evil.vn/youtube.com/watch'],
   ['tên miền con khác', 'https://music.youtube.com/watch?v=abc'], ['khoảng trắng giữa', 'https://youtu.be/ab c'], ['gạch ngược', 'https://youtu.be\\@evil.vn/abc'],
   ['không giao thức', 'youtube.com/watch?v=abc'], ['data', 'data:text/html,<b>x</b>'], ['tên miền chứa youtube', 'https://notyoutube.com/watch?v=abc']];
 const THU_TU_FORM = ['mo_ta', 'thanh_phan', 'cong_dung', 'nhu_cau', 'the_chat', 'gioi_thieu', 'youtube'];
