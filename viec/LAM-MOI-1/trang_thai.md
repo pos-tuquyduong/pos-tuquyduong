@@ -157,3 +157,55 @@ BÀI HỌC:
 - NGUYÊN TẮC (K3): với mỗi biến trạng thái dùng làm chốt bỏ lượt (`daGhi`), liệt kê MỌI nhánh trả sớm đứng trước/sau câu gán (đổi nội dung / trùng nội dung / bỏ) và dựng đột biến "dời câu gán qua nhánh" cho từng nhánh; đột biến chỉ "xoá câu gán" không phủ được vị trí của câu gán.
 ```
 Hết 3 vòng soát; lần soát cuối chỉ còn lỗi NHẸ (bài thử thiếu ca, mã đúng; không tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm) → theo LUAT_XAY_APP mục 6.5: vòng sửa 4 ngay, chỉ đúng lỗi 1 (ca D13 + đột biến VS-da-ghi-chi-khi-doi), không gọi agent soát nữa.
+
+## Kết quả cổng và kiểm cuối (HEAD 668b66af, cây sạch)
+- `node tu_chay/cong.js chay . f95a506^ HEAD viec/LAM-MOI-1`:
+  ```
+  · CẢNH BÁO A16: `cong_cu/thu_LAMMOI1.js` chạy trên gốc in 33 ca ≠ 41 ca ở head — bài dừng sớm trên gốc thì bỏ qua; …
+  ✓ CỔNG CHẠY ĐẠT
+  ```
+  (Cảnh báo A16 giải thích: trên gốc chưa có file hook nên nhiều ca H/D/B không chạy — bài đỏ đúng ý, không phải bài hỏng; `bang_chung_do.txt` đã ghi cả hai số.)
+- `npm test`: PASS 187 · FAIL 0 · CẢNH BÁO 1 (sau vòng sửa 2; vòng sửa 4 chỉ đổi bài thử + `dot_bien.py`). `npm test -- --day-du` ở HEAD cuối: PASS 191 · FAIL 0 · CẢNH BÁO 1.
+- `dot_bien.py`: 40/40 BẮT · SỐNG 0 · LẠC 0 · HỎNG 0 (đối chứng 41 đạt).
+- Soát bảo mật: phiếu ghi `không` → bỏ qua bước 8b.
+
+## Thử tay cho chủ quán (A5) — 3 thao tác trên điện thoại
+1. Mở màn Bán hàng ở điện thoại, để nguyên. Trên máy khác vào Kho › Thiết lập › Cài đặt kho, bấm Bật "Bán không kiểm kho" → trong ≤ 1 phút (hoặc ngay khi bạn chuyển sang app khác rồi quay lại điện thoại), dải vàng hiện và món hết hàng sáng lên, không cần tải lại trang.
+2. Trên máy khác bấm Tắt công tắc → quay lại điện thoại (hoặc đợi ≤ 1 phút): dải vàng mất, món hết hàng mờ lại. Giỏ, khách, ô tìm, món đang chọn vẫn nguyên.
+3. Bỏ một món vừa hết hàng vào giỏ trước khi tắt công tắc, rồi tắt: món vẫn nằm trong giỏ (không tự xoá); khi bấm thu, máy chủ báo đúng món hết — đây là chủ ý.
+
+## Báo cáo 7 mục (CLAUDE.md §7)
+```
+VIỆC:        LAM-MOI-1 — Màn Bán hàng tự làm mới món còn / hết (không phải bấm tải lại)
+ĐÃ SỬA:      client/src/utils/lamMoiKhiQuayLai.js (file mới) :10 useLamMoiKhiQuayLai (visibilitychange + focus + MỘT nhịp 60 000 ms, tab ẩn không gọi, đang tải bỏ lượt có hạn 2 nhịp, dọn khi rời màn), :32 taoBoNap (so nội dung, lỗi ngầm không báo, lượt cũ về muộn bỏ khi lượt mới hơn đã GHI)
+             client/src/pages/BanHang/BanHangMoi.jsx:28,104–107 bộ nạp món, :121–122 một nhịp cho món + Flash (bỏ CHU_KY_FLASH_MS + setInterval riêng), :316 đơn xong làm mới ngầm
+             client/src/pages/CaiDat/BanKhongKiemKho.jsx:6,19,28 dải vàng dùng cùng hook (bỏ NHIP_DOC_MS + setInterval riêng)
+             kiem_tra_truoc_khi_giao.js:919 đăng ký bài thử; client/dist (build lại: index-Yhm0IIEG.js)
+BÀI THỬ:     cong_cu/thu_LAMMOI1.js — trên gốc f95a506 → ĐỎ 2 đạt · 31 hỏng (33 ca); sau khi vá → XANH 41 đạt · 0 hỏng. 40 đột biến VS-/BV- đều BẮT (viec/LAM-MOI-1/dot_bien.py). Ba lần soát tìm 4 lỗi (khoá lùi, cờ tải không hạn, bỏ lượt hợp lệ khi lượt mới lỗi, thiếu ca "lượt trùng") — mỗi lỗi có ca đỏ + đột biến đưa NGUYÊN lỗi cũ trở lại (bang_chung_do.txt mục 2–4). npm test 187/0, --day-du 191/0, cong.js chay ĐẠT.
+ĐÃ RÀ K4:    grep "setInterval|visibilitychange|napSanPham|useCongTac|DaiBanKhongKiem|with_stock|CHU_KY_FLASH_MS|NHIP_DOC_MS" trong client/src → chỉ BanHangMoi + BanKhongKiemKho dùng hook mới; with_stock còn ở Settings.jsx là màn khác (không phải lưới bán); setInterval còn lại (Layout, DonApp…) là việc khác ngoài Phạm vi; không còn CHU_KY_FLASH_MS / NHIP_DOC_MS. Màn Kho có 2 chỗ dùng dải (đọc /settings 2 lần khi quay lại tab) — đã ghi Phát hiện.
+CHƯA KIỂM:   (1) Màn BanHangMoi vẽ thật: bộ kiểm không dựng được (quá nhiều phụ thuộc) → phần nối dây ở màn (W1–W9) kiểm bằng dò đúng khối + 37 đột biến; A3 "giỏ không tự xoá" chỉ khoá bằng W3 + việc napSanPham chỉ gọi setSp, không có ca hành vi. (2) Hành vi thật trên điện thoại khi đưa nền / tab ẩn — chỉ chủ quán thử tay (A5, ba thao tác ở trên). (3) Dòng đỏ "Không thể tải danh sách sản phẩm…" từ lần tải đầu lỗi không tự mất khi nhịp sau tải được (phải bấm Đóng) — ghi Phát hiện, chưa sửa (chỉ giao diện). (4) Nghi ngờ nhẹ ghi ở Phát hiện: đồng hồ lùi (NTP) khi có lượt treo, hạn 2 nhịp, focus dồn dập, lượt đọc công tắc cũ ghi đè khi bật công tắc. (5) viec/BAN-THU-1/dot_bien.py dò chuỗi cũ trong BanKhongKiemKho.jsx sẽ HỎNG nếu chạy lại (ngoài Phạm vi). (6) Soát lần 3 vẫn KHÔNG ĐẠT (lỗi nhẹ ở bài thử) → đã sửa ở vòng sửa 4 theo LUAT_XAY_APP 6.5, KHÔNG có lần soát thứ 4 — chat soát thay xem lại.
+GIT:         668b66af LAM-MOI-1: vòng sửa 4 — ca D13 … / 5ae05798 LAM-MOI-1: trạng thái — báo cáo soát lần 3
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 đề xuất · BỎ 2 — chi tiết ở ## Bài học bên dưới
+```
+
+SOÁT LẦN CUỐI: chat soát thay
+
+## Bài học (bước 11)
+Sự cố của việc này: (a) bài thử treo → Node thoát 0 không dòng tổng, `dot_bien.py` ghi SỐNG oan; (b) soát lần 1: khoá lùi + cờ tải không hạn; (c) soát lần 2: bỏ lượt hợp lệ khi lượt mới lỗi + số liệu hồ sơ lệch; (d) soát lần 3: ca thiếu khoá nhánh "lượt trùng nội dung"; (e) người gác chặn lệnh gộp `;` / `&&` / chuyển hướng `>` nhiều lần (B-PHANTICH, SED-I, B-DICHCHU, B-BIMAT-CHU) — đổi sang lệnh đơn, Edit/Write, script nháp; (f) kho nông làm 3 bài đỏ vì thiếu lịch sử git.
+
+**KHOÁ** (đã làm — file trong Phạm vi):
+1. Bài thử không bao giờ "thoát 0 không dòng tổng": `thu_LAMMOI1.js` tự báo hỏng (thoát 3) nếu chạy không tới cuối; `dot_bien.py` coi "thoát 0 không dòng tổng" là LẠC, không SỐNG. (ca đỏ: `BV-bo-chan-goi-chong` làm bài treo.)
+2. Hạn của cờ chống chồng khoá bằng cặp ca "ngay trước / ngay sau ngưỡng" H8 + đột biến VS-het-han-qua-ngan / VS-het-han-qua-dai; lượt treo cũ không mở khoá lượt mới: H9 + VS-luot-cu-mo-khoa-luot-moi.
+3. Bộ nạp danh sách khoá bằng 13 ca D + đột biến đưa NGUYÊN từng lỗi cũ trở lại (VS-ghi-khoa-luot-bo, VS-bo-theo-luot-bat-dau, VS-loi-theo-luot-bat-dau, VS-da-ghi-chi-khi-doi).
+4. Giá trị mặc định là hành vi: D5 gọi KHÔNG đối số (lần tải đầu phải báo lỗi) + VS-ngam-mac-dinh-true.
+
+**NGUYÊN TẮC** (ngoài Phạm vi — đề xuất, chat soát duyệt, gom vào `HOC-<n>`; KHÔNG tự sửa `KHUON_LOI.md`):
+1. K5: chốt "chỉ lượt mới nhất ghi" phải so với lượt đã GHI THÀNH CÔNG (`daGhi`), không với lượt đã BẮT ĐẦU; lượt bị bỏ chỉ vì có lượt mới hơn thì lượt mới hơn đó phải thật sự đã ghi, và nhánh "trùng nội dung" cũng tính là đã ghi. Ví dụ thật: soát lần 2 (KB1–KB3), lần 3 (D13).
+2. K5/K3: chốt chống chồng kiểu cờ "đang tải" phải có hạn thời gian hoặc lời gọi phải có `han` (utils/api.js `request` không hạn mặc định → điện thoại đưa nền có thể treo mãi); ca thử cặp "ngay trước / ngay sau ngưỡng" + ca lượt treo cũ về muộn.
+3. K3: với mỗi biến trạng thái làm chốt bỏ lượt, liệt kê MỌI nhánh trả sớm trước/sau câu gán và dựng đột biến "dời câu gán qua nhánh" cho từng nhánh — đột biến "xoá câu gán" không phủ được vị trí câu gán; bài thử async không `await` kết quả của nhịp / sự kiện mà bài đang cố làm treo.
+
+**BỎ** (một lần): (1) kho nông 3 bài đỏ do thiếu lịch sử git → `git fetch --unshallow` (hook mở phiên đã lo, môi trường). (2) Lệnh bị người gác chặn do cú pháp (gộp `;`, `>`, `sed -i`, `$S`) → môi trường, không phải lỗi mã.
+
+**Dọn:** không có lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mới có phép kiểm làm thay. Lời dặn "sau mỗi vòng sửa cập nhật lại MỌI số trong báo cáo" (KHUON_LOI K1, bổ sung 11.11) vẫn bị phạm ở vòng sửa 1 (soát lần 2 lỗi 2) — đề xuất KHOÁ ngoài Phạm vi: một phép kiểm dò số `N đạt` / số đột biến trong `trang_thai.md` so với `dot_bien.py --liet-ke` và dòng `SỐ CA` (file: tu_chay/cong.js hoặc kiem_tra_truoc_khi_giao.js, ca đỏ: trang_thai.md ghi 32 trong khi dot_bien.py liệt kê 36).
+
+HEAD ĐÃ KIỂM: 668b66af
