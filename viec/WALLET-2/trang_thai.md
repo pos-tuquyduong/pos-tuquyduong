@@ -213,3 +213,86 @@ BÀI HỌC:
   Lý lẽ: mọi giá trị mới trong T5c khác nghĩa cả SAU khi trim (P12 / WWDR rác, mật khẩu khác, typeId / teamId khác) và mọi phép kiểm đọc hậu quả
   (the_vi, cc.typeId, cc.teamId), không đếm lần mở .p12 — nên bản băm-sau-chuẩn-hoá cho cùng kết quả. Ghi ở CHƯA KIỂM.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Kiểm cuối (HEAD 83917c69, sau vòng sửa 3)
+- `node kiem_tra_truoc_khi_giao.js --day-du` (gồm toàn bộ `npm test` + so băm dist):
+```
+  ! route GET có lệnh ghi (1)  — packages.js:196 — đổi method, hoặc ghi `// GET-ghi: <lý do>` ngay trên lệnh
+  ✓ bài chạy thật cong_cu/thu_WALLET2.js xanh (2.1 s)
+  ✓ bài chạy thật cong_cu/thu_WALLET1.js xanh (2.4 s)
+  ĐẾM (không đoán):  PASS 206  ·  FAIL 0  ·  CẢNH BÁO 1
+  Tổng phép kiểm:    206
+  ✓ Qua hết. Vẫn phải tự đọc mục G trong CHECKLIST_CODE.md —
+```
+  (cảnh báo packages.js:196 có từ trước — mục Phát hiện.)
+- `python3 viec/WALLET-2/dot_bien.py`: đối chứng XANH (thu_WALLET1 84/0 · thu_WALLET2 35/0) · TỔNG 24 đột biến · BẮT 24 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `python3 viec/WALLET-2/dot_bien.py --cay-goc 057cea6`: thu_WALLET2 7/28 · thu_KH1 156/1 · thu_ANHMON2 25/1 · thu_THONGTINMON1 87/1 (bang_chung_do.txt).
+
+## Nghiệm thu — đếm đủ 5/5
+- A1 MỘT hàm: `server/utils/theVi.js:60-64` theViDungDuoc (công tắc trước → 404, rồi chứng chỉ → 503); dùng ở `server/routes/kh/index.js:264` (/toi) và `:296`
+  (/the-vi). Bằng chứng: T1 (kiểm tĩnh hai thân route không tự gọi theViBat / docChungChi / daCai), T4 (/the-vi 404 / 404 / 404 / 503 / 200 như trước),
+  VS-WALLET2-DAO-THU-TU, VS-WALLET2-DOC-HAI-LAN, BV-WALLET2-CUA-HAM-CHUNG; "không đọc chứng chỉ hai lần thừa": T5 (tắt → 0 lần; bật → /toi + /the-vi tổng 1 lần),
+  T6 (10 lần /toi → 0 lần), BV-WALLET2-NHO, T5c (đổi biến → đọc lại, 5 biến × hậu quả), VS-WALLET2-NHO-MAI, VS-WALLET2-NHO-THIEU-* ×5.
+- A2 `the_vi` luôn có, boolean, không tốn lượt, không tải tệp, lỗi cài đặt → false: `index.js:264`, `:273`. Bằng chứng: T2 (5 trạng thái, so `=== true/false`),
+  T6 (10 lần /toi rồi /the-vi vẫn 200; 0 lần dungThe), T7 (đọc cài đặt ném → 200, false; đối chứng hết lỗi → true), VS-WALLET2-CHUOI, VS-WALLET2-TOI-TON-LUOT,
+  VS-WALLET2-TOI-DUNG-THE, BV-WALLET2-BAT-LOI.
+- A3 hợp đồng v44: `HOP_DONG_API_KH.md:3` PHIEN_BAN 44, `:39` bảng /toi, `:74` Ghi chú v44, `:665` khối máy đọc, nhật ký dòng `- v44 ·`. Bằng chứng: T9,
+  thu_HOPDONG_KH xanh trong --day-du, BV-WALLET2-HD-MAY-DOC / -PHIEN-BAN / -GHI-CHU; /the-vi không đổi (T4 + thu_WALLET1 84/0); không mã lỗi mới (diff
+  `server/routes/kh/loi.js` rỗng).
+- A4 bài thử: đỏ trên gốc 4 bài + SỐ CA (bang_chung_do.txt); bảng chân lý T2; /the-vi 404/503/200 T4; /toi không token → 401 T3; danh sách khoá T8 + thu_KH1 E1 +
+  thu_ANHMON2 E6; đột biến VS + BV 24/24 (bỏ vế bật: VS-WALLET2-BO-VE-BAT, VS-WALLET2-HAM-BO-VE-BAT; bỏ vế cài: VS-WALLET2-BO-VE-CAI, VS-WALLET2-HAM-BO-VE-CAI;
+  đảo 404/503: VS-WALLET2-DAO-THU-TU); npm test + --day-du ở trên; /ra-soat 3 vòng ĐẠT; cong.js chay ở dưới.
+- A5 thư App KH: `viec/WALLET-2/TRA_LOI_APPKH.md`.
+
+## Báo cáo 7 mục
+```
+VIỆC:        WALLET-2 — GET /api/kh/toi thêm khach.the_vi (thẻ Ví Apple dùng được chưa), hợp đồng v44
+ĐÃ SỬA:      server/utils/theVi.js:46-64 — moChungChi (thân cũ) + docChungChi nhớ theo băm 5 biến + theViDungDuoc (MỘT vị từ: tắt → KHONG_TIM_THAY,
+             chưa cài → THE_VI_CHUA_CAI, được → { cc })
+             server/routes/kh/index.js:263-264, :273 — coTheVi(): /toi trả the_vi (lỗi đọc cài đặt → false, ghi log); :296 — cuaTheVi dùng theViDungDuoc (404 trước 503, như cũ)
+             HOP_DONG_API_KH.md — PHIEN_BAN 44, bảng /toi, Ghi chú v44, khối máy đọc, nhật ký v44
+             cong_cu/thu_WALLET2.js (mới, 35 ca) · thu_KH1.js E1 · thu_ANHMON2.js E6 (danh sách trắng + the_vi, LUAT §6.7) · thu_THONGTINMON1.js C5 ≥ 42 + C5b
+             (LUAT §6.8) · kiem_tra_truoc_khi_giao.js:940 đăng ký thu_WALLET2 (chỉ THÊM)
+BÀI THỬ:     chạy trên cây gốc 057cea6 → ĐỎ: thu_WALLET2 7 đạt · 28 hỏng (T1, T2, T5, T5c, T6, T7, T8, T9 — the_vi undefined), thu_KH1 E1, thu_ANHMON2 E6,
+             thu_THONGTINMON1 C5b; sau khi vá → XANH (35/0, 157/0, 26/0, 88/0); đột biến 24 BẮT / 24, đối chứng xanh
+ĐÃ RÀ K4:    grep "theViBat|docChungChi|daCai|theViDungDuoc" trong server/ → chỗ gọi: routes/kh/index.js:264, :296 (/toi, /the-vi — qua theViDungDuoc),
+             routes/kh/quay.js:43 (daCai + theViBat cho màn Cài đặt quầy — cùng docChungChi đã nhớ; ahamove.daCai là module khác); grep "PASS_CHUNG_CHI_P12|PASS_MAT_KHAU"
+             → chỉ utils/theVi.js đọc biến. grep "the_vi" trong cong_cu/ → mọi bài khoá danh sách trắng /toi (thu_KH1 E1, thu_ANHMON2 E6) đã thêm; thu_THONGTINMON1 C5
+             khoá cứng PHIEN_BAN 42 đã sửa
+CHƯA KIỂM:   - Chứng chỉ Apple THẬT trên Render: chỉ thử bằng chứng chỉ giả tự ký (node-forge); thời gian mở .p12 thật và độ trễ Turso chưa đo.
+             - iPhone thật: App KH chưa dùng trường này; thư A5 gửi qua chủ quán.
+             - Phép thử "bản băm giá trị đã chuẩn hoá không làm T5c đỏ" (người soát vòng 3 gợi ý): lệnh dựng bản sao server ở nháp bị từ chối quyền — chỉ có lý lẽ
+               (mọi giá trị mới khác nghĩa cả sau trim, mọi phép kiểm đọc hậu quả).
+             - Số tiến trình trên Render chưa kiểm: phần nhớ nằm trong bộ nhớ từng tiến trình Node (mỗi tiến trình nhớ riêng — chỉ thêm một lần mở .p12, kết quả
+               không sai); băm 5 biến nên đổi biến mà không khởi động lại vẫn đọc lại.
+             - PUT /toi và xác minh không trả the_vi (đúng phiếu, ghi trong hợp đồng + thư App KH).
+             - Soát lần cuối do chat soát thay (LUAT §6.5, sau 3 vòng).
+GIT:         xem dòng HEAD ĐÃ KIỂM cuối file; git log --oneline -2 trong câu trả lời cuối
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+1. **NGUYÊN TẮC (K1/K3 · đo chi phí trước khi đặt vị từ lên cửa nóng)** — Đã gây: bản đầu cho /toi (cửa App gọi nhiều nhất) mở .p12 mỗi lần, forge chạy ĐỒNG BỘ
+   11–23 ms chặn cả quầy; người soát vòng 1 đo ra, máy không đo. Dấu hiệu: dời một phép "chỉ chạy khi khách bấm tải" sang cửa gọi mỗi lần mở App. Chặn: gắn
+   vị từ có sẵn vào cửa mới thì ĐO một lần (thời gian + đồng bộ hay không) trước khi viết kế hoạch; tốn → nhớ + bài thử đếm số lần. Đề xuất thêm vào
+   KHUON_LOI.md K1 (ngoài Phạm vi — chỉ đề xuất).
+2. **NGUYÊN TẮC (K3 · phần nhớ N thành phần)** — Đã gây: vòng 1 nhớ theo 5 biến mà bài chỉ đổi mật khẩu (1/5 — bỏ 4 biến khỏi băm vẫn xanh); vòng 2 đổi bằng
+   thêm khoảng trắng mà hàm đã trim → khoá CÁCH LÀM, một bản code đúng (băm sau chuẩn hoá) bị báo đỏ. Chặn: phần nhớ / băm theo N thành phần → N ca, mỗi ca đổi
+   RIÊNG một thành phần sang giá trị KHÁC VỀ NGHĨA (qua được mọi chuẩn hoá) và kiểm HẬU QUẢ, không đếm số lần gọi; N đột biến "bỏ thành phần i khỏi khoá".
+   Đề xuất KHUON_LOI.md K3.
+3. **KHOÁ (làm luôn, trong Phạm vi)** — T5c viết lại theo bài 2 + 5 đột biến VS-WALLET2-NHO-THIEU-* (BẮT 5/5).
+4. **NGUYÊN TẮC (K1 · chú thích / thư / hợp đồng là khẳng định)** — Đã gây: chú thích "không giữ bản sao" (thật ra giữ chứng chỉ đã mở), thư "không chậm thêm"
+   (thật ra thêm một lần đọc cài đặt), "10–20 ms" (đo 11–23). Chặn: lời hứa hiệu năng / bảo mật trong chú thích, thư, hợp đồng phải kể HẾT việc cửa làm thêm
+   và dẫn số đo; KHUON_LOI.md K1 đã có "chú thích là khẳng định" — đề xuất thêm ví dụ này, không mở mục mới.
+5. **KHOÁ (đề xuất, ngoài Phạm vi)** — bài cũ khoá cứng `PHIEN_BAN: 42` (thu_THONGTINMON1 C5) đỏ ngay khi việc sau tăng số. Đề xuất phép kiểm THÊM trong
+   kiem_tra_truoc_khi_giao.js: grep `cong_cu/thu_*.js` tìm so BẰNG một số PHIEN_BAN cứng → cảnh báo; ca đỏ: chính dòng C5 cũ.
+6. **NGUYÊN TẮC (ghi chép)** — vòng sửa 2 không trả lời nghi ngờ 3 của lần soát trước. Chặn: mục "Vòng sửa n" trả lời TỪNG dòng LỖI + NGHI NGỜ (làm / không +
+   lý do). Đề xuất đưa vào bước 8 của skill lam-viec (tu_chay/skill_lam_viec.md — ngoài Phạm vi).
+7. **BỎ** — công cụ Edit từng làm mất dấu cách (`=>giuLuotBoNho`) một lần; thấy nhờ đọc diff, vòng 3 so từng byte (cmp) khối mới. Một lần, chưa lặp.
+8. **BỎ** — bài thử mới SẬP (thoát 2) trên cây gốc vì gọi hàm gốc chưa có; thấy ngay ở `--cay-goc`, rào bằng `theVi.theViDungDuoc ? … : undefined`.
+   Cổng A11 + dot_bien `--cay-goc` đã là phép máy; chỉ ghi để nhớ.
+- Người gác chặn trong việc này (`.tu_chay_nhat_ky.jsonl`): B-PHANTICH ~10 (pipe sed / heredoc / script không đứng một mình / `$'…'` — đã tách lệnh), B-BIMAT-CHU 4
+  (chạy bài có cụm bí mật khi chưa commit — commit trước), B-DICHCHU 2 (đích ghi là biến), B-CD-VITRI 2, SED-I 1, B-CHUONGTRINH 1 (until), B-MANOI 1 (script ghi
+  báo cáo nhắc tên file được bảo vệ — chuyển sang ghi bằng Edit). Đều do lệnh của máy, làm theo hướng dẫn; không lách. Một lệnh dựng bản sao server ở nháp bị từ
+  chối quyền (ghi ở CHƯA KIỂM).
+- Stop hook: không đòi git config / amend / rebase trong việc này.
