@@ -143,7 +143,7 @@ export default function TramIn() {
           {donCho.map((l) => (
             <div key={l.order_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
               <span>{l.code || `#${l.order_id}`}{l.nguon === 'app' ? ' · App' : ''}</span>
-              <button style={nut('#64748b')} disabled={ban} onClick={() => inBangMayNay(l.order_id)}>In bằng máy này</button>
+              <button style={{ ...nut(), background: 'var(--success)' }} disabled={ban} onClick={() => inBangMayNay(l.order_id)}>In bằng máy này</button>
             </div>
           ))}
         </div>
