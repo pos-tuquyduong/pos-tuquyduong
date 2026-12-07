@@ -57,6 +57,8 @@ DOT_BIEN = [
   ('VS-khong-theo-tay', [(CK, "if (l.keo) doiDangKeo({ trai: l.trai + l.dx, tren: l.tren + l.dy });", "if (l.keo) doiDangKeo({ trai: l.trai, tren: l.tren });", 1)], r'✗ K3 '),
   # ── nhánh vẽ (ThongBao.jsx + kieuNut) ──
   ('VS-them-dang-keo', [(CK, "if (dangKeo) return { style:", "if (dangKeo) return { 'data-dang-keo': '', style:", 1)], r'✗ P4 '),
+  # vòng sửa 2 (ra-soát vòng 2: bỏ setPointerCapture chỉ ca Chromium bắt)
+  ('BV-giu-con-tro', [(CK, "      e.currentTarget.setPointerCapture?.(e.pointerId);\n", "", 1)], r'✗ K11 '),
   ('BV-ve-luon-rong', [(CK, "return vt ? { 'data-phia': vt.phia, style: { '--chuong-y': `${vt.y}px` } } : {};", "return {};", 1)], r'✗ V1 '),
   ('BV-khung-khong-gan', [(TB, " {...kieuNut(vt, dangKeo)}>", ">", 1)], r'✗ V1 '),
   ('VS-keoDuoc-mac-dinh-bat', [(TB, "keoDuoc = false }", "keoDuoc = true }", 1)], r'✗ V3 '),

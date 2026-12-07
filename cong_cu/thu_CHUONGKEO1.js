@@ -132,6 +132,10 @@ async function main() {
   thu('K10b kéo bằng CHUỘT rồi click thật (detail 1) → bỏ cú bấm; click lập trình ngay sau đó → mở', () => {
     datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); return bang([t.boBam(BAM), t.boBam(LAP_TRINH)], [true, false]);
   });
+  thu('K11 bắt đầu lượt thì giữ con trỏ (setPointerCapture đúng pointerId) — tay lướt nhanh ra ngoài nút vẫn kéo tiếp; chuột phải không giữ', () => {
+    const giu = []; const e = (nut, id) => ({ ...ev(360, 120, nut), pointerId: id, currentTarget: { getBoundingClientRect: () => RECT, setPointerCapture: (x) => giu.push(x) } });
+    const { t } = lam(); t.xuong(e(0, 7)); t.tha(); t.xuong(e(2, 9)); return bang(giu, [7]);
+  });
   thu('K7 chuột di khi chưa bấm / sau khi thả: không dời nút; chuột phải (button 2) không bắt đầu lượt', () => {
     datVT(); const { t, ghi } = lam(); t.di(ev(10, 10)); t.xuong(ev(360, 120)); t.tha(); t.di(ev(10, 10));
     t.xuong(ev(360, 120, 2)); t.di(ev(10, 10)); t.tha(); return bang([ghi.dang, ghi.vt, t.boBam(BAM)], [[], [], false]);

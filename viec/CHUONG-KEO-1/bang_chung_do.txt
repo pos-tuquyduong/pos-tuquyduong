@@ -2,9 +2,9 @@
 # Code gốc = commit PHIEU 0dac39e lấy bằng `git archive 0dac39e client/src client/dist kiem_tra_truoc_khi_giao.js` vào nháp;
 # bài thử cong_cu/thu_CHUONGKEO1.js bản HIỆN TẠI chạy bằng `node cong_cu/thu_CHUONGKEO1.js --goc <nháp>/goc` (07.12.2026). Dòng dài cắt ở 200 ký tự.
 # Lịch sử: lần đầu (bài ở 70b750bd) gốc 3 đạt · 30 hỏng, vá 33 · 0. Vòng sửa 1 (ra-soát: .click() của nút "+n" sau khi kéo bằng ngón tay bị nuốt; code chết
-# data-dang-keo) thêm P4, K10, K10b, D8b → chạy lại dưới đây.
+# data-dang-keo) thêm P4, K10, K10b, D8b → gốc 3 · 33, SỐ CA 36. Vòng sửa 2 (ra-soát vòng 2: setPointerCapture chỉ ca Chromium bắt) thêm K11 → chạy lại dưới đây.
 
-## node cong_cu/thu_CHUONGKEO1.js --goc <gốc 0dac39e> — thoát 1 (bài sau vòng sửa 1)
+## node cong_cu/thu_CHUONGKEO1.js --goc <gốc 0dac39e> — thoát 1 (bài sau vòng sửa 2)
   ✗ P1 hằng có tên: NGUONG_KEO = 8, CO_NUT = 44 (so BẰNG — hằng tất định)  — [null,null] ≠ [8,44]
   ✗ P1b laKeo: … — ném: C.laKeo is not a function
   ✗ P2 thaNut hít mép theo TÂM nút … — ném: C.thaNut is not a function
@@ -24,6 +24,7 @@
   ✗ K6 không có lượt chạm (bàn phím / bamChuongDangHien gọi .click()) → boBam() = false  — ném: C.taoKeo is not a function
   ✗ K10 kéo bằng NGÓN TAY (trình duyệt KHÔNG phát click) rồi nút "+n" gọi .click() / phím Enter (detail 0) → vẫn mở sổ … — ném: C.taoKeo is not a function
   ✗ K10b kéo bằng CHUỘT rồi click thật (detail 1) → bỏ cú bấm; click lập trình ngay sau đó → mở  — ném: C.taoKeo is not a function
+  ✗ K11 bắt đầu lượt thì giữ con trỏ (setPointerCapture đúng pointerId) — tay lướt nhanh ra ngoài nút vẫn kéo tiếp; chuột phải không giữ  — ném: C.taoKeo is not
   ✗ K7 chuột di khi chưa bấm / sau khi thả … — ném: C.taoKeo is not a function
   ✗ K8 thả hai lần (pointerup rồi pointercancel) → ghi MỘT lần  — ném: C.taoKeo is not a function
   ✗ K9 pointercancel giữa chừng khi CHƯA quá ngưỡng → không dời, không ghi  — ném: C.taoKeo is not a function
@@ -44,10 +45,10 @@
 D · Chromium — NGOÀI dòng tổng
   ✓ D1 · ✓ D2 · ✗ D3 · ✗ D4 · ✗ D5 · ✗ D6 · ✓ D7 (gốc: nút chưa từng dời nên xanh) · ✗ D8 (cuộn 231) · ✓ D8b (gốc không có dấu kéo nên .click() mở) · ✗ D9
   phần D (Chromium) — 4/10 đạt · ✗ 6 ca D hỏng → bài thoát 1
-SỐ CA: 36
-3 đạt · 33 hỏng
+SỐ CA: 37
+3 đạt · 34 hỏng
 
-## Vòng sửa 1 — cùng bài trên code TRƯỚC vòng sửa 1 (b14a8c07, đã có tính năng kéo) — thoát 1
+## Vòng sửa 1 — bài vòng 1 (36 ca) trên code TRƯỚC vòng sửa 1 (b14a8c07, đã có tính năng kéo) — thoát 1
   ✗ P4 kieuNut … (không thuộc tính thừa)  — [{},{"data-phia":"trai","style":{"--chuong-y":"300px"}},{"data-dang-keo":"","style":…}] (code chết data-dang-keo)
   ✗ K10 kéo bằng NGÓN TAY (trình duyệt KHÔNG phát click) rồi nút "+n" gọi .click() / phím Enter (detail 0) → vẫn mở sổ …  — [true,false] ≠ [false,false]
   ✗ S1b nút chuông nối đủ 4 sự kiện pointer + onClick hỏi boBam() trước khi mở sổ  — (onClick chưa truyền e)
@@ -55,6 +56,7 @@ SỐ CA: 36
   phần D (Chromium) — 9/10 đạt · ✗ 1 ca D hỏng
 SỐ CA: 36 · 33 đạt · 3 hỏng
 
-## Trên code ĐÃ VÁ (sau vòng sửa 1): 36 đạt · 0 hỏng · phần D 10/10 · thoát 0
-## Không có Chromium (PLAYWRIGHT_BROWSERS_PATH trỏ thư mục rỗng, qua tệp bọc trong nháp): "⚠ CHƯA KIỂM … phần D bị bỏ" · SỐ CA: 36 · 36 đạt · 0 hỏng — BẰNG nhau.
-SỐ CA cong_cu/thu_CHUONGKEO1.js: 36
+## Vòng sửa 2 — K11 khoá hành vi ĐÃ CÓ (giữ con trỏ): xanh trên code đã vá, đỏ trên gốc (dòng K11 ở trên); đột biến BV-giu-con-tro bắt.
+## Trên code ĐÃ VÁ (HEAD sau vòng sửa 2): 37 đạt · 0 hỏng · phần D 10/10 · thoát 0
+## Không có Chromium (PLAYWRIGHT_BROWSERS_PATH trỏ thư mục rỗng, qua tệp bọc trong nháp): "⚠ CHƯA KIỂM … phần D bị bỏ" · SỐ CA: 37 · 37 đạt · 0 hỏng — BẰNG nhau.
+SỐ CA cong_cu/thu_CHUONGKEO1.js: 37
