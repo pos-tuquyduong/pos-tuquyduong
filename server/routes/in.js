@@ -85,6 +85,12 @@ router.post('/lenh', authenticate, lam(async (req, res) => {
   const kq = await H.quayGuiIn(id, { loai: b.loai, soLien: b.so_lien, tem: b.tem, inLai: b.in_lai === true }, nguoi(req));
   return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
 }));
+// IN-THU-1: "In thử <loại>" — cùng cổng với mọi cửa nhân viên của màn Trạm in; lệnh thử không đơn, không tiền (utils/hangDoiIn.js quayGuiThu).
+router.post('/thu', authenticate, lam(async (req, res) => {
+  if (!(await H.docTram()).ma_bam) return res.status(409).json({ error: 'Chưa bật trạm in — in qua trình duyệt', code: 'TRAM_CHUA_BAT' });
+  const kq = await H.quayGuiThu(req.body?.loai, nguoi(req));
+  return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
+}));
 router.post('/lenh/:id/in-lai', authenticate, lam(async (req, res) => {
   const id = soId(req.params.id);
   if (!id) return res.status(404).json({ error: 'Không tìm thấy lệnh in', code: 'KHONG_THAY_LENH' });
