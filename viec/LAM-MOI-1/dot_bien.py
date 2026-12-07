@@ -51,6 +51,8 @@ DOT_BIEN = [
   ('VS-ngam-mac-dinh-true', [(HK, 'async (ngam = false)', 'async (ngam = true)', 1)], r'✗ D5'),
   ('BV-bo-ban-ve-muon', [(HK, "      if (luot < daGhi) return;\n", '', 1)], r'✗ D6'),
   ('VS-quen-dat-da-ghi', [(HK, "      daGhi = luot;\n", '', 1)], r'✗ D6'),
+  ('VS-da-ghi-chi-khi-doi', [(HK, "      daGhi = luot;\n      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n",
+    "      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      daGhi = luot;\n      khoa = moi;\n", 1)], r'✗ D13'),   # lỗi lần soát 3: daGhi chỉ tăng khi nội dung đổi
   ('VS-bo-theo-luot-bat-dau', [(HK, "if (luot < daGhi) return;", "if (luot !== soLuot) return;", 1)], r'✗ D10|✗ D11'),   # đúng LỖI CŨ lần soát 2: so với lượt đã BẮT ĐẦU
   ('VS-loi-theo-luot-bat-dau', [(HK, "luot > daGhi) baoLoi(e);", "luot === soLuot) baoLoi(e);", 1)], r'✗ D12'),
   ('VS-loi-muon-van-bao', [(HK, BAO_LOI, "if (!ngam) baoLoi(e);", 1)], r'✗ D8'),

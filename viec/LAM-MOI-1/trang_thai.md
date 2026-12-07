@@ -14,7 +14,7 @@ ffcea10 Merge pull request #173 from pos-tuquyduong/viec/KHO-CHAM-1
 - Bài thử treo: bản đầu `toiNhip` đợi kết quả nhịp → đột biến `BV-bo-chan-goi-chong` làm bài treo, Node thoát 0 không dòng tổng, `dot_bien.py` ghi SỐNG oan. Sửa: bài không đợi nhịp + tự báo hỏng nếu chạy không tới cuối (thoát 3); `dot_bien.py` coi "thoát 0 không dòng tổng" là LẠC.
 - Kho nông (shallow): `thu_BH2`, `thu_SAOLUUDEM1`, `thu_NDAPI1` đỏ vì thiếu lịch sử git (không liên quan việc) → `git fetch --unshallow origin viec/LAM-MOI-1` (chỉ tải lịch sử) rồi xanh.
 
-## Bảng chỗ vá → đột biến (`python3 viec/LAM-MOI-1/dot_bien.py` → 39/39 BẮT · SỐNG 0 · LẠC 0 · HỎNG 0; đối chứng 40 đạt) — số liệu SAU vòng sửa 2
+## Bảng chỗ vá → đột biến (`python3 viec/LAM-MOI-1/dot_bien.py` → 40/40 BẮT · SỐNG 0 · LẠC 0 · HỎNG 0; đối chứng 41 đạt) — số liệu SAU vòng sửa 4
 | Chỗ vá | Đột biến |
 |---|---|
 | hook: bỏ qua khi tab ẩn | VS-bo-kiem-tab-an |
@@ -28,15 +28,16 @@ ffcea10 Merge pull request #173 from pos-tuquyduong/viec/KHO-CHAM-1
 | taoBoNap: bản về muộn bỏ khi lượt MỚI HƠN đã GHI (`daGhi`) | BV-bo-ban-ve-muon · VS-quen-dat-da-ghi · VS-loi-muon-van-bao |
 | taoBoNap: lỗi cũ lần soát 1 (khoá ghi bởi lượt bị bỏ) trở lại | VS-ghi-khoa-luot-bo |
 | taoBoNap: lỗi cũ lần soát 2 (so với lượt đã BẮT ĐẦU) trở lại | VS-bo-theo-luot-bat-dau · VS-loi-theo-luot-bat-dau |
+| taoBoNap: lượt TRÙNG nội dung vẫn tính đã ghi (lỗ lần soát 3) | VS-da-ghi-chi-khi-doi |
 | dải vàng dùng hook | BV-dai-bo-hook · VS-dai-nhip-rieng |
 | BanHangMoi: gắn hook, một nhịp cho món + Flash | BV-bm-bo-hook · VS-bm-thieu-flash · VS-bm-lam-moi-co-bao-loi · VS-bm-flash-nhip-rieng |
 | BanHangMoi: napSanPham qua MỘT bộ nạp / không đụng giỏ | BV-bm-khong-datsp · BV-bm-bo-nap-qua-bo · VS-bm-lam-moi-xoa-gio |
 | BanHangMoi: lần đầu báo lỗi, đơn xong làm mới ngầm | VS-bm-lan-dau-ngam · VS-bm-hoan-tat-khong-lam-moi-ngam · BV-bm-hoan-tat-khong-lam-moi |
 
-Tên đột biến (đủ 39): VS-bo-kiem-tab-an, BV-bo-chan-goi-chong, BV-bo-nghe-visibilitychange, BV-bo-nghe-focus, VS-nhip-sai, VS-nhip-bo-doi-so, VS-hang-so-nhip-sai, BV-bo-don-nhip, VS-quen-go-visibilitychange, VS-quen-go-focus, VS-khong-dung-lai-khi-doi-ham, VS-ket-co-dang-tai, VS-khong-het-han-tai, VS-het-han-qua-ngan, VS-het-han-qua-dai, VS-luot-cu-mo-khoa-luot-moi, VS-luon-coi-la-doi, VS-so-theo-so-luong-mon, VS-loi-ngam-van-bao, VS-loi-dau-khong-bao, VS-ngam-mac-dinh-true, BV-bo-ban-ve-muon, VS-quen-dat-da-ghi, VS-bo-theo-luot-bat-dau, VS-loi-theo-luot-bat-dau, VS-loi-muon-van-bao, VS-ghi-khoa-luot-bo, BV-dai-bo-hook, VS-dai-nhip-rieng, BV-bm-bo-hook, VS-bm-thieu-flash, VS-bm-lam-moi-co-bao-loi, VS-bm-flash-nhip-rieng, BV-bm-khong-datsp, BV-bm-bo-nap-qua-bo, VS-bm-lam-moi-xoa-gio, VS-bm-lan-dau-ngam, VS-bm-hoan-tat-khong-lam-moi-ngam, BV-bm-hoan-tat-khong-lam-moi.
+Tên đột biến (đủ 40): VS-bo-kiem-tab-an, BV-bo-chan-goi-chong, BV-bo-nghe-visibilitychange, BV-bo-nghe-focus, VS-nhip-sai, VS-nhip-bo-doi-so, VS-hang-so-nhip-sai, BV-bo-don-nhip, VS-quen-go-visibilitychange, VS-quen-go-focus, VS-khong-dung-lai-khi-doi-ham, VS-ket-co-dang-tai, VS-khong-het-han-tai, VS-het-han-qua-ngan, VS-het-han-qua-dai, VS-luot-cu-mo-khoa-luot-moi, VS-luon-coi-la-doi, VS-so-theo-so-luong-mon, VS-loi-ngam-van-bao, VS-loi-dau-khong-bao, VS-ngam-mac-dinh-true, BV-bo-ban-ve-muon, VS-quen-dat-da-ghi, VS-bo-theo-luot-bat-dau, VS-loi-theo-luot-bat-dau, VS-da-ghi-chi-khi-doi, VS-loi-muon-van-bao, VS-ghi-khoa-luot-bo, BV-dai-bo-hook, VS-dai-nhip-rieng, BV-bm-bo-hook, VS-bm-thieu-flash, VS-bm-lam-moi-co-bao-loi, VS-bm-flash-nhip-rieng, BV-bm-khong-datsp, BV-bm-bo-nap-qua-bo, VS-bm-lam-moi-xoa-gio, VS-bm-lan-dau-ngam, VS-bm-hoan-tat-khong-lam-moi-ngam, BV-bm-hoan-tat-khong-lam-moi.
 
-## Kết quả kiểm (sau vòng sửa 2, commit 19af805b)
-- `node cong_cu/thu_LAMMOI1.js`: gốc 2 đạt · 30 hỏng (ĐỎ, 32 ca); đã vá 40 đạt · 0 hỏng (40 ca). `SỐ CA cong_cu/thu_LAMMOI1.js: 40` trong `bang_chung_do.txt`.
+## Kết quả kiểm (sau vòng sửa 4 — số liệu cuối)
+- `node cong_cu/thu_LAMMOI1.js`: gốc 2 đạt · 31 hỏng (ĐỎ, 33 ca); đã vá 41 đạt · 0 hỏng (41 ca). `SỐ CA cong_cu/thu_LAMMOI1.js: 41` trong `bang_chung_do.txt`.
 - `npm test`: PASS 187 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn từ trước). `npm test -- --day-du`: PASS 191 · FAIL 0. Build dist: `index-Yhm0IIEG.js`.
 - Hai lỗi lần soát 1 và một lỗi lần soát 2 đều có ca đỏ + đột biến đưa NGUYÊN lỗi cũ trở lại (xem `bang_chung_do.txt` mục 2–3).
 

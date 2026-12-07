@@ -240,8 +240,14 @@ async function main() {
     b8.ra.lay = async () => { throw new Error('nhịp lỗi (thử)'); }; await b8.nap(true);
     dauLoi.loi(new Error('tải đầu lỗi (thử)')); await l8;
     k('D12 lần tải đầu lỗi + lượt ngầm cũng lỗi (chưa lượt nào ghi) → baoLoi đúng 1 lần với lỗi của lần tải đầu', b8.ra.loi.length === 1 && b8.ra.loi[0] === 'tải đầu lỗi (thử)' && b8.ra.ds.length === 0, JSON.stringify(b8.ra.loi));
+    // D13 — lỗi soát lần 3: lượt mới hơn TRÙNG nội dung đang hiện vẫn tính là đã ghi (daGhi tăng) → lượt cũ chậm có nội dung khác về sau bị bỏ
+    const b9 = lap(async () => A); await b9.nap();
+    const chamX = treo(); b9.ra.lay = () => chamX.p; const l9 = b9.nap(true);
+    b9.ra.lay = async () => JSON.parse(JSON.stringify(A)); await b9.nap(true);
+    chamX.ok(B); await l9;
+    k('D13 lượt 2 chậm (nội dung B) về SAU lượt 3 nhanh trùng nội dung đang hiện (A) → B bị bỏ: datDs vẫn 1 lần (A), không báo lỗi', b9.ra.ds.length === 1 && b9.ra.ds[0] === A && b9.ra.loi.length === 0, JSON.stringify([b9.ra.ds.length, b9.ra.loi]));
   } else {
-    for (const ten of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12']) k(`${ten} (chưa có file hook để thử)`, false);
+    for (const ten of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13']) k(`${ten} (chưa có file hook để thử)`, false);
   }
 
   // ═══ B · dải vàng dùng hook thật (CaiDat/BanKhongKiemKho.jsx dựng thật) ═══
