@@ -61,7 +61,7 @@ DOT_BIEN = [
   # ── A3: công tắc ──
   ('BV-CONG-TAC', [(IX, "    if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');\n", '', 2)], r'✗ X6a '),
   ('BV-CHI-CHU-QUAN', [(ST, "if (KHOA_XOA_TK in settings && req.user.role !== 'owner') {", 'if (false) {', 1)], r'✗ X7a '),
-  ('BV-CONG-TAC-01', [(ST, "key === KHOA_HOA_DON_HIEN\n      || key === KHOA_XOA_TK)", "key === KHOA_HOA_DON_HIEN)", 1)], r'✗ X7b '),
+  ('BV-CONG-TAC-01', [(ST, "key === KHOA_HOA_DON_HIEN\n      || key === KHOA_BAN_KHONG_KIEM || key === KHOA_XOA_TK)", "key === KHOA_HOA_DON_HIEN\n      || key === KHOA_BAN_KHONG_KIEM)", 1)], r'✗ X7b '),
   # ── B4: Đối soát ──
   ('VS-THUC-THU', [(DS, "WHERE type = 'topup' AND order_id IS NULL AND COALESCE(payment_method, 'cash') = ?",
                     "WHERE type IN ('topup', 'xoa_tai_khoan') AND order_id IS NULL AND COALESCE(payment_method, 'cash') = ?", 1)], r'✗ X14[de] '),
