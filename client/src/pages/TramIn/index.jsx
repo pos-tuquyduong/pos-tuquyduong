@@ -17,7 +17,7 @@ import { docBoIn } from '../../utils/inPhieu';
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
 const TEN_TT = { cho: 'Chờ in', dang_in: 'Đang in', loi: 'LỖI', da_in: 'Đã in', in_tay: 'In bằng máy quầy', bo: 'Đã in lại / bỏ' };
-const TEN_LOI = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'máy báo lỗi', mat_ket_noi: 'mất kết nối', MAT_KET_NOI: 'trạm mất kết nối khi đang in', DON_DA_XOA: 'đơn đã xoá', THU_QUA_HAN: 'tờ in thử chờ quá 5 phút — đã bỏ, bấm In thử lại' };
+const TEN_LOI = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'máy báo lỗi', mat_ket_noi: 'mất kết nối', MAT_KET_NOI: 'trạm mất kết nối khi đang in', DON_DA_XOA: 'đơn đã xoá', THU_QUA_HAN: 'tờ in thử chờ quá lâu — đã bỏ, bấm In thử lại' };
 const TEN_MAY = { bill: 'Máy bill', tem: 'Máy tem', pc: 'Máy phiếu pha chế' };
 const MAU_TT = { loi: '#dc2626', cho: '#ca8a04', dang_in: '#2563eb' };
 
