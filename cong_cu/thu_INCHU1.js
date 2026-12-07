@@ -42,6 +42,7 @@ async function dungSectionHeader() {
     } }],
   });
   const mo = { exports: {} };
+  globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };   // vài module đọc localStorage lúc nạp
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
   return mo.exports.ve;
 }
