@@ -644,7 +644,8 @@ function kiemYml(t) {
   if (JSON.stringify(Object.keys(jobs)) !== '["cong","cong-chay"]') L('B4', 'đúng hai job cong, cong-chay: ' + Object.keys(jobs));
   for (const [ten, job] of Object.entries(jobs)) {
     if (!/^ {4}runs-on: ubuntu-24\.04\s*$/m.test(job)) L('Q3', ten + ': runs-on ubuntu-24.04');
-    if (!/^ {4}timeout-minutes: 20\s*$/m.test(job)) L('Q3', ten + ': timeout-minutes 20');
+    const phut = ten === 'cong-chay' ? 30 : 20;   // KHUNG-GIO-1 (chủ quán cho phép 07.12): cong-chay chạy đủ bài thử 19–20+ phút → 30; cong (tĩnh, < 1 phút) giữ 20
+    if (!new RegExp(`^ {4}timeout-minutes: ${phut}\\s*$`, 'm').test(job)) L('Q3', ten + ': timeout-minutes ' + phut);
     if (/^ {4}(if|needs|continue-on-error|strategy):/m.test(job)) L('B4', ten + ': không if / needs / continue-on-error ở mức job');
     const b = cacBuoc(job);
     const cua = b[0] && chayCua(b[0]);
@@ -691,7 +692,7 @@ function baiYml() {
     ['    runs-on: ubuntu-24.04\n', '    runs-on: ubuntu-24.04\n    if: false\n', 'B4'],
     ['  cong-chay:', '  cong-khac:', 'B4'],
     [/ {6}- name: Chặn PR từ fork[\s\S]*?(?= {6}- name:)/, '', 'A15'],
-    ['runs-on: ubuntu-24.04', 'runs-on: ubuntu-latest', 'Q3'], ['timeout-minutes: 20', 'timeout-minutes: 60', 'Q3'],
+    ['runs-on: ubuntu-24.04', 'runs-on: ubuntu-latest', 'Q3'], ['timeout-minutes: 20', 'timeout-minutes: 60', 'Q3'], ['timeout-minutes: 30', 'timeout-minutes: 60', 'Q3'], ['timeout-minutes: 30', 'timeout-minutes: 20', 'Q3'],
     ['node-version: 22', 'node-version: 20', 'Q3'],
     ['"$NHANH"', '"${{ github.event.pull_request.head.ref }}"', 'B-CHEN|B2'],
   ];
