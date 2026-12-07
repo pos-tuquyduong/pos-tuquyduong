@@ -54,6 +54,10 @@ const LINK_SAI = [['http', 'http://www.youtube.com/watch?v=abc'], ['đuôi lạ'
   ['userinfo', 'https://youtube.com@evil.vn/watch?v=abc'], ['userinfo trên youtube', 'https://a:b@www.youtube.com/watch?v=abc'], ['cổng', 'https://www.youtube.com:8443/watch?v=abc'], ['tên miền khác', 'https://evil.vn/youtube.com/watch'],
   ['tên miền con khác', 'https://music.youtube.com/watch?v=abc'], ['khoảng trắng giữa', 'https://youtu.be/ab c'], ['gạch ngược', 'https://youtu.be\\@evil.vn/abc'],
   ['không giao thức', 'youtube.com/watch?v=abc'], ['data', 'data:text/html,<b>x</b>'], ['tên miền chứa youtube', 'https://notyoutube.com/watch?v=abc']];
+// Soát lần 1: dạng `new URL` tự sửa giùm → máy chủ lưu DẠNG CHUẨN (u.href) để lời hợp đồng "luôn https://, tên máy đúng bằng, không ký tự thô" đúng.
+const LINK_CHUAN = [['chữ hoa', 'HTTPS://WWW.YOUTUBE.COM/watch?v=a', 'https://www.youtube.com/watch?v=a'], ['thiếu //', 'https:youtube.com/watch?v=a', 'https://youtube.com/watch?v=a'],
+  ['ba gạch', 'https:///www.youtube.com/watch?v=a', 'https://www.youtube.com/watch?v=a'],
+  ['ký tự " < >', 'https://youtu.be/a"><svg/onload=alert(1)>', 'https://youtu.be/a%22%3E%3Csvg/onload=alert(1)%3E']];
 const THU_TU_FORM = ['mo_ta', 'thanh_phan', 'cong_dung', 'nhu_cau', 'the_chat', 'gioi_thieu', 'youtube'];
 
 // ── Màn dựng với bộ hook tối giản (khuôn chayMan thu_NHUCAU1.js) — api giả ghi lại MỌI lần gọi vào __TT.goi ─────────────────────────────────────────
@@ -210,6 +214,11 @@ async function main() {
       const r = await ghi({ youtube: l });
       k(`B6 link sai (${ten}) → 400 YOUTUBE_SAI, không ghi`, la(r, 400, 'YOUTUBE_SAI') && (await hang()).youtube === truoc, mt(r));
     }
+    for (const [ten, vao, ra] of LINK_CHUAN) {
+      const r = await ghi({ youtube: vao });
+      const luu = (await hang()).youtube;
+      k(`B5b link dạng lạ (${ten}) → lưu DẠNG CHUẨN ${ra}`, la(r, 200) && luu === ra && r.j.youtube === ra && /^https:\/\//.test(luu) && !/["<>\s]/.test(luu), `${mt(r)} ${js(luu)}`);
+    }
     const ySo = await ghi({ youtube: ['https://youtu.be/a'] });
     k('B6b link không phải chữ → 400 YEU_CAU_KHONG_HOP_LE', la(ySo, 400, 'YEU_CAU_KHONG_HOP_LE'), mt(ySo));
     const ghep = await ghi({ mo_ta: 'Đổi cùng lúc', youtube: 'http://youtu.be/x' });
@@ -308,6 +317,10 @@ async function main() {
     k('D2 Lưu → MỘT updateThongTin gửi gioi_thieu + youtube + khoá món', !!g && g[1].gioi_thieu === 'Mới\ndòng 2' && g[1].youtube === 'https://youtu.be/moi' && g[1].sx_product_id === 5 && g[1].sx_product_type === 'juice'
       && M.goi().filter((x) => x[0] === 'updateThongTin').length === 1, js(g && g[1]));
     k('D2b lưu xong báo bằng baoXong', M.bao().some((b) => b[0] === 'xong'), js(M.bao()));
+    const nhan = [];
+    const O = await F({ mon, onXong: (tt) => nhan.push(tt) }, tra);
+    await O.bam(O.tim((e) => e.type === 'button' && O.chu(e) === 'Lưu thông tin món')[0]);
+    k('D2e lưu xong → onXong nhận gioi_thieu + youtube của MÁY CHỦ (khối cha giữ bản mới)', nhan.length === 1 && nhan[0].gioi_thieu === 'GT' && nhan[0].youtube === 'https://youtu.be/x', js(nhan));
     const qua = await F({ mon: { ...mon, gioi_thieu: dai(2001) } }, tra);
     const nutQua = qua.tim((e) => e.type === 'button' && qua.chu(e) === 'Lưu thông tin món')[0];
     k('D2c giới thiệu quá 2000 → nút Lưu khoá', !!nutQua && nutQua.props.disabled === true, nutQua && js(nutQua.props.disabled));
@@ -339,6 +352,13 @@ async function main() {
     const f = form(M)[0];
     k('D4c mở khối → đọc productsApi.thongTin(7) MỘT lần rồi vẽ FormThongTinMon với dữ liệu máy chủ, sửa được', bang(M.goi(), [['thongTin', 7]]) && !!f && f.props.mon.youtube === 'https://youtu.be/k'
       && f.props.mon.sx_product_id === 7 && !f.props.chiXem, js([M.goi(), f && f.props.mon, f && f.props.chiXem]));
+    f.props.onXong({ gioi_thieu: 'GT mới', youtube: 'https://youtu.be/moi' });
+    await cho();
+    await M.bam(tieuDe(M).find((e) => e.type === 'button'));   // đóng
+    await M.bam(tieuDe(M).find((e) => e.type === 'button'));   // mở lại
+    const f2 = form(M)[0];
+    k('D4f lưu → đóng → mở lại: form dựng từ bản VỪA LƯU (không hiện link cũ — lưu lần sau sẽ ghi đè), không đọc lại máy chủ', !!f2 && f2.props.mon.youtube === 'https://youtu.be/moi'
+      && f2.props.mon.gioi_thieu === 'GT mới' && f2.props.mon.sx_product_id === 7 && M.goi().length === 1, js([f2 && f2.props.mon, M.goi().length]));
     const X = await K({ sp: { id: 7, name: 'Trà gừng' }, duocSua: false }, traMon);
     await X.bam(tieuDe(X).find((e) => e.type === 'button'));
     const fx = form(X)[0];
