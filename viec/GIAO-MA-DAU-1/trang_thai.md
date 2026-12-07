@@ -345,3 +345,79 @@ BÀI HỌC:
 Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau, VS-dinh-truoc, VS-dinh-sau, VS-dinh-chu-co-dau, VS-dau-thanh-roi, VS-do-dai-7, VS-duoi-4, VS-khong-quanh, VS-phay-mat, VS-phay-them, VS-phay-cuoi, VS-luon-phay, VS-don-toan-chuoi, VS-hoa-thuong, VS-dau-them-phay, VS-dau-mot-lan, VS-khong-chuoi, BV-tran, VS-tran-bang, VS-tran-qua-rong, VS-ma-sat, VS-truoc-bo-cong, VS-sau-bo-cong, VS-rut-gon-3, VS-duoi-1, VS-duoi-2, VS-sau-bo-M, VS-day-du-9, VS-cong-bat-ky, VS-dau-index, BV-goi-y-quay, VS-goi-y-ca-cach-1, VS-goi-y-chua-tai, VS-goi-y-chu-thich, VS-goi-y-trong-nhanh-goiY, VS-tra-null, BV-setChu, VS-setChu-chu-thich, VS-bo-chu-hep-8, VS-bo-chu-hep-3, VS-bo-chu-hep-W.
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Bước 6 / 11.4 — kiểm cuối ở HEAD c809f6c1 (cây sạch)
+- `npm test -- --day-du`: PASS 201 · FAIL 0 · CẢNH BÁO 1 (dòng cảnh báo không lọt bộ lọc grep của mình — CHƯA ĐỌC nội dung; các việc trước ghi cảnh báo sẵn
+  `route GET có lệnh ghi (1) — packages.js:196`, file việc này không đụng). thu_GIAOMADAU1 xanh trong bộ kiểm.
+- `node tu_chay/cong.js chay . 3cc50d8b HEAD viec/GIAO-MA-DAU-1` (3cc50d8b = cha commit PHIEU 6e43873):
+✓ CỔNG CHẠY ĐẠT
+- Stop hook đỏ `thu_DONHOP1.js` D5 lần 2 (430 px) khi cổng đang chạy song song; chạy RIÊNG 3 lần liền: 45 đạt · 0 hỏng ×3. grep "KhungGiao|maViTri|phanGiaiDiaChi|
+  ghi-chu-ngu" trong thu_DONHOP1.js: 0 chỗ — không dính việc này (Phát hiện).
+
+### Phát hiện thêm (kiểm cuối)
+- cong_cu/thu_DONHOP1.js D5 (màn 430 / 800 px, đơn mã Ahamove, đọc "-1 3000 5000 35000" = không thấy ô Phí giao) đỏ 2 lần khi máy chạy chồng (bộ kiểm + agent
+  soát / cổng), xanh 4/4 khi chạy riêng. Ca giao diện chờ phần tử chưa đủ lâu khi máy nặng — ngoài Phạm vi, không sửa.
+
+## Bài học
+Sự cố của việc: (a) bài thử tự sai 2 chỗ trước khi vá (loi.code vs loi.body.code; "RCX" là đuôi hợp lệ); (b) người gác chặn phiên chính 7 lần (B-PHANTICH ×4:
+nối lệnh chạy script sau python / ghi file; B-TENCHU: `$(ls …)`; B-CD-VITRI: `git archive | head`; B-CHUONGTRINH: `until`) — đều làm lại đúng dạng; (c) soát
+độc lập 4 vòng: vòng 1 (3 phép dọn chữ không ca, M1/M2 marker suông), vòng 2 (NẶNG: biểu thức chậm theo bình phương chạy trên chữ chưa giới hạn — do chính bản vá
+dời hàm lên trước kiểm độ dài; mã lặp sát nhau; 5 ký hiệu regex), vòng 3 (3 ký hiệu regex + ranh index, nhánh vẽ chưa khoá, hằng đặt sai chỗ), vòng 4 (bộ chữ
+chỉ khoá chiều nới); (d) kho nông làm 3 bài đỏ oan (unshallow); (e) thu_DONHOP1 D5 chập chờn khi máy nặng.
+
+- **KHOÁ (đã làm, trong Phạm vi):** thu_GIAOMADAU1 — U13a/U13b + T6 (chữ dài: không chạy biểu thức, 400 tất định) kèm BV-tran / VS-tran-bang / VS-tran-qua-rong;
+  M4a–M4d vẽ thật KhungGiao (khoá nhánh vẽ, VS-tra-null / VS-goi-y-trong-nhanh-goiY); U9e/U9f phủ đủ 20 chữ + 3 đột biến thu hẹp. Đỏ trên gốc: bang_chung_do.txt.
+- **KHOÁ (đề xuất, ngoài Phạm vi — `tu_chay/`):** công cụ `tu_chay/phu_regex.py <file> <tên hằng>`: tách một regex / hằng tập ký tự thành danh sách phần tử
+  phải phủ (mỗi lượng từ × 2 cận, mỗi phần tử trong lookaround, mỗi phần tử tập × 2 chiều nới / thu hẹp) rồi kiểm `dot_bien.py` của việc có ≥ 1 đột biến neo
+  vào từng phần tử. Ca đỏ: dot_bien.py của việc này ở commit e2a22f9c (thiếu chiều thu hẹp BO_CHU_MA) → công cụ phải báo thiếu. Lý do: bảng viết tay thiếu
+  cả 4 vòng (3 → 5 → 3 → 3 phần tử).
+- **NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi):** K4 · "Dời một phép chuẩn hoá chữ lên TRƯỚC phép kiểm độ dài = mở bề mặt tấn công. Đã gây:
+  GIAO-MA-DAU-1 vòng 2 — `[\s,]*MÃ[\s,]*` cờ g chạy trên thân 5 MB, 20 k ký tự treo 2,2 s (Node một luồng → cả quầy treo), cửa /api/kh mở cho mọi khách.
+  Dấu hiệu: regex có lượng từ `*`/`+` ở đầu + cờ g, chạy trên req.body. Chặn: chặn độ dài TRƯỚC mọi regex trên chữ người dùng; ca 'chữ rất dài → kết quả
+  tất định' + đột biến bỏ chặn." (Phiếu ghi "Soát bảo mật: không" vẫn phải xét điều này khi đầu vào đến từ /api/kh.)
+- **NGUYÊN TẮC (đề xuất, gộp vào K3 có sẵn — ngoài Phạm vi):** "Hằng 'tập cho phép' (bộ chữ, danh sách) cần đột biến HAI chiều: nới (ca phải KHÔNG nhận) và
+  thu hẹp (ca dương chép tay phủ MỌI phần tử). Đã gây: GIAO-MA-DAU-1 — bỏ '8' khỏi bộ chữ Plus Code vẫn xanh trọn tới vòng soát 4." Gộp vào dòng "so bằng /
+  NGƯỠNG" của K3 để không vượt khuon_loi_toi_da.
+- **NGUYÊN TẮC (đã có — BAO-1a, không thêm):** dò chuỗi .jsx phải bỏ chú thích và khoá nhánh vẽ; việc này nhắc lại bằng ví dụ thật (marker trong `{/* */}`
+  làm M1/M2 xanh oan) — đề xuất ghi thêm cách vẽ tĩnh khi state đến từ useEffect: thay useState đầu tiên trong bản dựng esbuild (thu_GIAOMADAU1 M4).
+- **BỎ:** bài thử đọc `loi.code` thay `loi.body.code` (một lần, bắt ngay trên gốc — K2 đã có); "RCX" tưởng dính chữ (hiểu sai định dạng một lần); kho nông
+  (bước 1.3 của /lam-viec đã có lệnh unshallow, chỉ là phiên mở ở kho nông mà bước 1 không lệch hai phía nên không chạy); người gác chặn (mỗi lần đọc lý do,
+  làm lại đúng — không phải lỗ).
+- **Dọn:** không thấy lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này có phép kiểm làm thay.
+
+## Báo cáo 7 mục
+```
+VIỆC:        GIAO-MA-DAU-1 — Máy chủ TỰ đưa mã vị trí (Plus Code) lên ĐẦU địa chỉ giao trước khi hỏi Ahamove
+ĐÃ SỬA:      server/utils/maViTri.js (mới, 26 dòng) — maViTriLenDau: bộ chữ BO_CHU_MA có tên; mã 8 hoặc 4–6 + "+" + 2–3, không dính chữ / dấu thanh / số / "+";
+               đúng MỘT mã (kể cả lặp) → "<MÃ IN HOA>, <phần còn lại>", chỉ dọn phẩy / khoảng trắng QUANH mã; mã đã đầu → chỉ in hoa; không mã / ≥ 2 mã /
+               dài quá CHU_TOI_DA (300) → nguyên văn.
+             server/utils/giaoHang.js:18, :268 — require + phanGiaiDiaChi (cách 2) gọi maViTriLenDau TRƯỚC kiểm 5–200 → lưu / trả / gửi Ahamove cùng một chuỗi
+               (quầy + App + điểm lấy). Cách 1, /api/kh dạng trả, luật phí: không đổi.
+             client/src/pages/BanHang/KhungGiao.jsx:52, :72 — Tính phí cách 2 xong ô địa chỉ hiện chữ máy chủ đã xếp; dòng gợi ý "Có mã vị trí (vd 7PG7XRXQ+RC) thì
+               dán vào đâu cũng được — máy tự xếp lên đầu" chỉ khi cách 2 đã tải cài đặt. client/dist build lại (index-B_qReacZ.js).
+             kiem_tra_truoc_khi_giao.js — +1 dòng chayBaiThat('cong_cu/thu_GIAOMADAU1.js').
+BÀI THỬ:     cong_cu/thu_GIAOMADAU1.js chạy trên gốc 6e43873 → ĐỎ 7 đạt · 52 hỏng (U1–U13b hàm chưa có, T1/T3/T3c/T5 chuỗi gửi Ahamove còn mã cuối, M1/M2/M3/M4a
+               chưa có gợi ý); sau khi vá → XANH 59 đạt · 0 hỏng. Đột biến viec/GIAO-MA-DAU-1/dot_bien.py: đối chứng XANH 59 · 44/44 BẮT (có BV-goi-ham, VS-noi-bo-chu
+               phiếu đòi). npm test --day-du PASS 201 · FAIL 0 · CẢNH BÁO 1; cong.js chay ĐẠT.
+ĐÃ RÀ K4:    grep "aha\.\w*(" trong giaoHang.js → chữ địa chỉ tới Ahamove ở 3 chỗ (:204 thuMa, :326 taoBaoPhi, :603 goiXe) đều lấy từ phanGiaiDiaChi (2 chỗ gọi:
+               datDiemLay :299, taoBaoPhi :324) hoặc chuỗi đã lưu (:412 chép bp.dia_chi); grep "phanGiaiDiaChi" server/ → 1 định nghĩa + 2 chỗ gọi + 1 bài hợp
+               đồng (chỉ quét mã lỗi). Ô địa chỉ quầy: grep "dia_chi" pages/*.jsx → KhungGiao (đã sửa) + CaiDat/GiaoHang (điểm lấy, đi chung qua máy chủ). Đã xử lý hết.
+CHƯA KIỂM:   Ahamove THẬT có theo mã đứng đầu (kể cả mã rút gọn bị tách khỏi tên nơi) — chỉ có thư thử 07.12, thư KHÔNG có trong kho (U2, U3 máy tự dựng);
+             bấm Tính phí thật trên quầy (setChu chỉ dò nguồn; vẽ tĩnh không chạy useEffect / click); màn 390 px trên điện thoại; bản thử / bản thật đang cách 1
+             hay cách 2 (cách 1 thì hàm không chạy); tạo chuyến / gọi lại xe chỉ đọc code (:412 → :511 → :603) + thu_GIAO1, không có ca chạy riêng; App KH hiển
+             thị dia_chi đã xếp; nội dung dòng CẢNH BÁO 1 của bộ kiểm (chưa đọc).
+GIT:         c809f6c1 GIAO-MA-DAU-1: vong sua 4 (chat soat thay) — ca phu du 20 chu bo chu Plus Code, dot bien 44/44 BAT, bao cao soat cuoi
+             e2a22f9c GIAO-MA-DAU-1: vong sua 3 — bai thu 57 ca (ve that KhungGiao), dot bien 41/41 BAT, bao cao soat vong 3
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 4 — chi tiết ở ## Bài học của trang_thai.md (bước 11 /lam-viec)
+```
+
+### Nghiệm thu — đếm từng mục
+- A1 hàm thuần một chỗ, bộ chữ có tên, mã đầy đủ / rút gọn, hoa thường, đứng riêng, một mã → lên đầu không ", ," / phẩy cuối, đã đầu → giữ, không mã / ≥ 2 mã →
+  nguyên văn: maViTri.js + U1–U13b (U8 hai mã; Phát hiện ghi ≥ 2 mã). ✓
+- A2 gọi trước kiểm độ dài, lưu = trả = gửi Ahamove, cách 1 / /api/kh không đổi: giaoHang.js:268–269 + T1, T3/T3b/T3c, T4, T5, T6. ✓ (tạo chuyến / gọi lại xe:
+  CHƯA KIỂM chạy riêng — đọc code + thu_GIAO1.)
+- A3 dòng gợi ý ở ô địa chỉ quầy: KhungGiao.jsx:72 + M1, M3, M4a–M4d. ✓ (390 px: CHƯA KIỂM.)
+- A4 bài thử đỏ trên gốc + đủ các ca phiếu kê + đột biến VS (nới bộ chữ → U7c +84) / BV (bỏ gọi hàm → T1) + npm test / --day-du / /ra-soat / cong.js chay:
+  bang_chung_do.txt (7 · 52 → 59 · 0), dot_bien.py 44/44, PASS 201 · FAIL 0, soát 4 vòng (lần cuối chat soát thay), ✓ CỔNG CHẠY ĐẠT. ✓
+- A5 thao tác thử tay: ke_hoach.md mục 8 (bước 1–3, chỉ khi cách 2). Chờ chủ quán thử.
+HEAD ĐÃ KIỂM: c809f6c1
