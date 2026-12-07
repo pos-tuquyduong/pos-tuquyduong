@@ -302,3 +302,7 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài 
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 7038cf06
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: a92bcc6c
