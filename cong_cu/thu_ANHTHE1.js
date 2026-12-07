@@ -391,7 +391,7 @@ async function main() {
     const thanTai = api.slice(api.indexOf('tai: async'), api.indexOf('tai: async') + 400);
     k('A3d anhTheApi.tai thu nhỏ bằng thuNhoAnh(…, ANH_MON) (1000 × 1000 như ảnh món, không tự chép cỡ) rồi gửi qua gui; ô ảnh gọi api.tai',
       api.includes('tai: async') && /thuNhoAnh\([^)]*ANH_MON\)/.test(thanTai) && /anhTheApi\.gui\(/.test(thanTai) && !/\b1000\b/.test(khongChu(thanTai)) && /api\.tai\(/.test(nguon) && !/\b1000\b/.test(khongChu(nguon)));
-    k('A3f AnhMon.jsx KHÔNG nhập utils/api / Kho/anh (các bài thử cũ dựng riêng nó bằng esbuild — nhập vào là vỡ ÂM THẦM); api do màn cha đưa vào', !/from '[^']*(utils\/api|Kho\/anh)'/.test(nguon));
+    k('A3z AnhMon.jsx KHÔNG nhập utils/api / Kho/anh (các bài thử cũ dựng riêng nó bằng esbuild — nhập vào là vỡ ÂM THẦM); api do màn cha đưa vào', !/from '[^']*(utils\/api|Kho\/anh)'/.test(nguon));
     k('A3e api.js có anhTheApi: PUT thân thô + DELETE cho 4 loại (/goi-nap, /gift-card/menh-gia, /tiers, /products/nhom)',
       /export const anhTheApi/.test(api) && ['/goi-nap/', '/gift-card/menh-gia/', '/tiers/', '/products/nhom/'].every((p) => api.slice(api.indexOf('export const anhTheApi') - 700, api.indexOf('export const anhTheApi') + 900).includes(p)));
 
