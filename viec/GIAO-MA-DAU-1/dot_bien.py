@@ -71,6 +71,10 @@ DOT_BIEN = [
   ('VS-dau-index', [(MV, "tim[0].index === 0", "tim[0].index <= 1", 1)], r'✗ U6d'),
   ('VS-goi-y-trong-nhanh-goiY', [(KG, '            {ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">', '            {goiY.length > 0 && ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">', 1)], r'✗ M4a'),
   ('VS-tra-null', [(KG, '  return (\n    <div className="bh-chan-gio">', '  if (bat) return null;\n  return (\n    <div className="bh-chan-gio">', 1)], r'✗ M4a'),
+  # vòng sửa 4 (soát cuối: bộ chữ chỉ khoá chiều NỚI) — thu hẹp bộ chữ
+  ('VS-bo-chu-hep-8', [(MV, "const BO_CHU_MA = '23456789CFGHJMPQRVWX';", "const BO_CHU_MA = '2345679CFGHJMPQRVWX';", 1)], r'✗ U9e'),
+  ('VS-bo-chu-hep-3', [(MV, "const BO_CHU_MA = '23456789CFGHJMPQRVWX';", "const BO_CHU_MA = '2456789CFGHJMPQRVWX';", 1)], r'✗ U9e'),
+  ('VS-bo-chu-hep-W', [(MV, "const BO_CHU_MA = '23456789CFGHJMPQRVWX';", "const BO_CHU_MA = '23456789CFGHJMPQRVX';", 1)], r'✗ U9f'),
 ]
 
 

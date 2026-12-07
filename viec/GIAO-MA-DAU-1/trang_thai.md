@@ -307,3 +307,41 @@ BÀI HỌC:
 | KhungGiao.jsx setChu(r.dia_chi) | BV-setChu · VS-setChu-chu-thich | M2 |
 
 Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau, VS-dinh-truoc, VS-dinh-sau, VS-dinh-chu-co-dau, VS-dau-thanh-roi, VS-do-dai-7, VS-duoi-4, VS-khong-quanh, VS-phay-mat, VS-phay-them, VS-phay-cuoi, VS-luon-phay, VS-don-toan-chuoi, VS-hoa-thuong, VS-dau-them-phay, VS-dau-mot-lan, VS-khong-chuoi, BV-tran, VS-tran-bang, VS-tran-qua-rong, VS-ma-sat, VS-truoc-bo-cong, VS-sau-bo-cong, VS-rut-gon-3, VS-duoi-1, VS-duoi-2, VS-sau-bo-M, VS-day-du-9, VS-cong-bat-ky, VS-dau-index, BV-goi-y-quay, VS-goi-y-ca-cach-1, VS-goi-y-chua-tai, VS-goi-y-chu-thich, VS-goi-y-trong-nhanh-goiY, VS-tra-null, BV-setChu, VS-setChu-chu-thich.
+
+## Soát độc lập — /ra-soat vòng 4 = LẦN SOÁT CUỐI (agent general-purpose, mốc 6e43873, HEAD e2a22f9c) — chép nguyên phần kết luận
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví hay bảo mật, không ra ngoài Phạm vi, không chạm file Cấm)
+
+Tóm tắt dễ hiểu: Bốn lỗi vòng 3 đã được sửa đúng. Mình chạy lại thì bài thử ra 57 đạt · 0 hỏng, bộ đột biến 41/41 BẮT (đối chứng xanh 57 đạt), và trên cây gốc 6e43873^ tự dựng lại (git archive) bài vẫn ĐỎ: 7 đạt · 50 hỏng, khớp bang_chung_do.txt:73. Mình tự cài thêm 20 đột biến, 17 cái bị bắt. 3 cái còn sống, cùng một lỗ: bài thử chỉ khoá trường hợp NỚI bộ chữ Plus Code, chưa khoá trường hợp THU HẸP. Bỏ chữ "8" (hoặc "3", "4") khỏi `BO_CHU_MA` thì bài vẫn xanh trọn, trong khi mã thật chứa chữ đó sẽ không được xếp lên đầu nữa. Theo LUAT §6.5, phần này máy tự làm vòng sửa 4, không cần hỏi chủ quán.
+
+Kiểm từng lỗi vòng 3: Lỗi 1 ĐÃ SỬA (U10g, U11e, U11f; VS-sau-bo-M, VS-day-du-9, VS-cong-bat-ky BẮT). Lỗi 2 ĐÃ SỬA (M4a–M4d vẽ thật; VS-goi-y-trong-nhanh-goiY, VS-tra-null BẮT M4a; M2 dò chuỗi đã ghi CHƯA KIỂM). Lỗi 3 ĐÃ SỬA (U6d, VS-dau-index). Lỗi 4 ĐÃ SỬA. Nghi ngờ vòng 3 đã xử lý (CHU_TOI_DA = 300 riêng; giaoHang.js:269 giữ `> 200` như gốc; bỏ xuất thừa; T6 bỏ ngưỡng thời gian).
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/maViTri.js:5 `BO_CHU_MA`: chỉ có đột biến theo chiều NỚI (VS-noi-bo-chu → U7c). Chiều THU HẸP chưa có ca nào khoá. X-bo-3, X-bo-4, X-bo-8 (bỏ một chữ khỏi bộ chữ) SỐNG cả 3 — các mã trong bài thử không chứa 3, 4, 8. Hậu quả nếu ai sửa nhầm hằng: mọi mã thật có chữ đó lặng lẽ không được xếp lên đầu. Bảng ghi `BO_CHU_MA | VS-noi-bo-chu | U7c` như đã phủ hằng — lần thứ 4 liên tiếp cùng khuôn "bảng tự nhận đủ ký hiệu". Cách sửa: thêm 1–2 ca mã cuối → lên đầu, chép tay mã phủ đủ 20 chữ (vd "23456789+CF", "GHJMPQRV+WX", có cả chữ thường). Không SINH ca từ `BO_CHU_MA` (TU-CHAY-5). Kèm đột biến VS-bo-chu-hep. K3 + K1. NHẸ.
+2. cong_cu/thu_GIAOMADAU1.js:7 và :11: chú thích đầu bài đã cũ ("M màn quầy KhungGiao.jsx (nguồn + dist)", "màn quầy chỉ đọc chữ nguồn + dist") — từ vòng sửa 3 bài đã vẽ thật (M4). ke_hoach.md:54 "Màn quầy (đọc nguồn + dist)" cũng lệch. K1/K4. NHẸ.
+
+NGHI NGỜ:
+- Mã rút gọn bị tách khỏi tên địa phương đi kèm: "Số 8 ngõ 74, XRXQ+RC Đống Đa, Hà Nội" ra "XRXQ+RC, Số 8 ngõ 74, Đống Đa, Hà Nội". Mã rút gọn cần tên địa phương đứng cạnh; Ahamove có hiểu bản đã tách hay không thì không kiểm được ở đây. Nên đưa vào thao tác thử tay A5.
+- Số nhà / số phòng có "+" bị nhận nhầm là mã rút gọn ("Phòng 2222+33" → "2222+33, Phòng"; "Số 8 ngõ 2345+678 Hà Nội" → "2345+678, Số 8 ngõ Hà Nội") — đúng chữ phiếu A1 ("4–6"), đã ở Phát hiện.
+- Rác quanh dấu khác ("(MÃ)" → "( )", "MÃ." → " .", "https://plus.codes/MÃ" → "…/"; "MÃ,, Số 8" mã đã đầu giữ ",,") — đúng phiếu, đã ở Phát hiện.
+- T3c ranh 200 ký tự vs HOP_DONG_API_KH.md:57 — phiếu A2 chốt, đã ở Phát hiện, cần chủ quán quyết.
+- M4 phụ thuộc thứ tự hook (đổi thì đỏ, không xanh oan; đã ghi chú) — chấp nhận được.
+
+(8 mục: K3 41/41 + 17/20 đột biến tự dựng BẮT; K4 0 chỗ chưa xử lý; K5 chặn oan duy nhất T3c; K1 lỗi 2; tiền không đổi; P1 dist khớp src, 1.167.275 vs 1.167.091 byte, không phình; đơn giản: không cần gọt. NGHIỆM THU 5/5 có bằng chứng, lỗ A1/A4 = lỗi 1. CHƯA SOÁT ĐƯỢC: Ahamove thật (kể cả mã rút gọn tách tên địa phương), 390 px, cách 1/2 ở bản thử, so băm / npm test / cong.js trên HEAD.)
+
+BÀI HỌC:
+- KHOÁ (K3): mỗi hằng "tập cho phép" (bộ chữ, danh sách mã) cần đột biến theo CẢ HAI chiều: nới (thêm phần tử lạ → ca phải không nhận) và thu hẹp (bỏ từng phần tử → ca phải vẫn nhận). Ca dương phải phủ mọi phần tử của tập bằng dữ liệu chép tay, không sinh từ hằng.
+- NGUYÊN TẮC (K3/K1): bảng "chỗ vá → đột biến" đã thiếu ở cả 4 vòng (3 → 5 → 3 → 3 chỗ). Nên để máy SINH danh sách phần tử cần phủ từ chính regex / hằng, rồi kiểm mỗi phần tử có ít nhất một đột biến trong dot_bien.py.
+- NGUYÊN TẮC (TU-CHAY-6): đổi cách bài thử kiểm (dò chuỗi → vẽ thật) thì sửa luôn chú thích GIỚI HẠN ở đầu bài và mục tương ứng trong kế hoạch.
+
+## Vòng sửa 4 (LUAT §6.5 — hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ → máy làm luôn, không gọi agent soát nữa)
+- Lỗi 1: ca U9e (`23456789+CF` — chữ số 2…9 + C F) · U9f (`ghjmpqrv+wx` chữ thường — G H J M P Q R V W X), chép tay phủ ĐỦ 20 chữ của bộ chữ (không sinh từ
+  BO_CHU_MA). Đột biến thu hẹp VS-bo-chu-hep-8 · VS-bo-chu-hep-3 (→ U9e) · VS-bo-chu-hep-W (→ U9f).
+- Lỗi 2: chú thích đầu thu_GIAOMADAU1.js (M = dò nguồn bỏ chú thích + dist + M4 vẽ thật; GIỚI HẠN: vẽ tĩnh, setChu chỉ dò nguồn); ke_hoach.md mục "Màn quầy".
+- NGHI NGỜ mã rút gọn tách tên nơi: thêm bước 3 vào thao tác thử tay A5 (ke_hoach.md mục 8) — máy không kiểm được Ahamove thật.
+- Không đổi code chạy thật (server/, client/src/) ở vòng này.
+- Bài thử: gốc 6e43873 7 đạt · 52 hỏng → vá 59 đạt · 0 hỏng (`SỐ CA cong_cu/thu_GIAOMADAU1.js: 59`). Đột biến: đối chứng XANH 59 đạt · 44/44 BẮT.
+- Bảng "chỗ vá → đột biến" = bảng sau vòng sửa 3, thêm dòng: `maViTri.js BO_CHU_MA thu hẹp | VS-bo-chu-hep-8 · VS-bo-chu-hep-3 · VS-bo-chu-hep-W | U9e · U9e · U9f`.
+
+Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau, VS-dinh-truoc, VS-dinh-sau, VS-dinh-chu-co-dau, VS-dau-thanh-roi, VS-do-dai-7, VS-duoi-4, VS-khong-quanh, VS-phay-mat, VS-phay-them, VS-phay-cuoi, VS-luon-phay, VS-don-toan-chuoi, VS-hoa-thuong, VS-dau-them-phay, VS-dau-mot-lan, VS-khong-chuoi, BV-tran, VS-tran-bang, VS-tran-qua-rong, VS-ma-sat, VS-truoc-bo-cong, VS-sau-bo-cong, VS-rut-gon-3, VS-duoi-1, VS-duoi-2, VS-sau-bo-M, VS-day-du-9, VS-cong-bat-ky, VS-dau-index, BV-goi-y-quay, VS-goi-y-ca-cach-1, VS-goi-y-chua-tai, VS-goi-y-chu-thich, VS-goi-y-trong-nhanh-goiY, VS-tra-null, BV-setChu, VS-setChu-chu-thich, VS-bo-chu-hep-8, VS-bo-chu-hep-3, VS-bo-chu-hep-W.
+
+SOÁT LẦN CUỐI: chat soát thay

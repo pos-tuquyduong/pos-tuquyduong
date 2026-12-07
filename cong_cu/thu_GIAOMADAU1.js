@@ -4,11 +4,11 @@
  *  THỬ GIAO-MA-DAU-1 — máy chủ TỰ đưa mã vị trí (Plus Code) lên ĐẦU chữ địa chỉ giao (cách 2) trước khi hỏi Ahamove (chủ quán 07.12 17:06):
  *   U  hàm thuần server/utils/maViTri.js `maViTriLenDau` — mã cuối / giữa / chữ thường / đã đầu / không mã / hai mã / mã rút gọn / dính chữ.
  *   T  qua taoBaoPhi + datDiemLay THẬT (server/utils/giaoHang.js) với database + ahamove GIẢ trong require.cache: chuỗi gửi Ahamove = chuỗi lưu = chuỗi trả.
- *   M  màn quầy KhungGiao.jsx (nguồn + dist): dòng gợi ý (chỉ cách 2), ô địa chỉ hiện chữ máy chủ đã xếp sau Tính phí.
+ *   M  màn quầy KhungGiao.jsx: M1/M2 dò nguồn đã bỏ chú thích (dòng gợi ý; setChu sau Tính phí), M3 dist, M4 VẼ THẬT (esbuild + renderToStaticMarkup) dòng gợi ý.
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ.   Chạy ở GỐC kho POS:   node cong_cu/thu_GIAOMADAU1.js
  *  GIỚI HẠN: không gọi Ahamove thật (không biết Ahamove có theo mã hay không — đó là thư thử 07.12); không CSDL thật (câu INSERT chỉ đọc tham số);
- *  màn quầy chỉ đọc chữ nguồn + dist (không đo pixel / điện thoại thật).
+ *  màn quầy: vẽ tĩnh (không bấm Tính phí thật — setChu chỉ dò nguồn; không đo pixel / điện thoại thật).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -85,6 +85,9 @@ async function main() {
   U('U10b dính chữ sau (A ngoài bộ chữ; RCX là đuôi 3 ký tự hợp lệ) → không nhận', `${DC}, ${MA}A`, `${DC}, ${MA}A`);
   U('U10c dính chữ có dấu → không nhận', `${DC}, đ${MA}`, `${DC}, đ${MA}`);
   U('U10d dính dấu thanh viết rời (NFD "Hué") → không nhận', `${DC}, Hue\u0301${MA}`, `${DC}, Hue\u0301${MA}`);
+  // vòng sửa 4 (soát cuối: bộ chữ chỉ khoá chiều NỚI) — hai mã chép tay phủ ĐỦ 20 chữ của bộ chữ Plus Code (không sinh từ BO_CHU_MA — TU-CHAY-5)
+  U('U9e mã phủ 2 3 4 5 6 7 8 9 + C F ở cuối → lên đầu', `${DC}, 23456789+CF`, `23456789+CF, ${DC}`);
+  U('U9f mã phủ G H J M P Q R V + W X (chữ thường) ở cuối → lên đầu, in hoa', `${DC}, ghjmpqrv+wx`, `GHJMPQRV+WX, ${DC}`);
   U('U9d mã 11 ký tự (đuôi 3) ở cuối → lên đầu', `${DC}, 7PG7XRXQ+RCX`, `7PG7XRXQ+RCX, ${DC}`);
   U('U10e dấu + sát phía trước → không nhận', `${DC}, +${MA}`, `${DC}, +${MA}`);
   U('U10f dấu + sát phía sau → không nhận', `${DC}, ${MA}+`, `${DC}, ${MA}+`);

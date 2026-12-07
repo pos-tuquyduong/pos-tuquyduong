@@ -51,7 +51,7 @@ Qua `taoBaoPhi` thật với database + ahamove GIẢ trong require.cache (khôn
 | T3 200 ký tự có mã cuối (", MÃ") → nhận, lưu ≤ 200; T3b chữ 201 → 400 DIA_CHI_TRONG như cũ | A4 "≤ 200" |
 | T4 cách 1 (coGoiY) → hàm chuẩn hoá KHÔNG chạy trên chữ (giữ đường mã gợi ý) | A2 "không đổi cách 1" |
 | T5 `datDiemLay` mã cuối → điểm lấy lưu mã ở đầu (đường song song) | K4 |
-Màn quầy (đọc nguồn + dist):
+Màn quầy (dự kiến ban đầu: đọc nguồn + dist; từ vòng sửa 3 thêm M4 vẽ thật — xem dòng "Ca thêm sau soát"):
 | M1 KhungGiao.jsx có dòng gợi ý đúng chữ, chỉ khi `ahamove && !ahamove.goi_y` (bỏ chú thích trước khi dò — vòng sửa 1); M2 nhánh `can_xac_nhan` gọi `setChu(r.dia_chi)`; M3 dist có chữ gợi ý | A3, A5 |
 Gọi lại xe / tạo chuyến dùng `pos_giao_chuyen.dia_chi` chép từ dòng báo phí (:411) — đã khoá bởi thu_GIAO1 (chép nguyên `bp.dia_chi`); T1 khoá chuỗi lưu.
 Ca thêm sau soát (danh sách đầy đủ + đột biến ở trang_thai.md): vòng 1 U4d/U4e/U4f/U6c/U10d; vòng 2 U4g/U4h/U9d/U10e/U10f/U11c/U11d/U13a/U13b/T6;
@@ -86,3 +86,5 @@ Máy chủ ~27 dòng (maViTri.js ~25 + giaoHang.js 2), quầy ~4 dòng, bài th�
 (Chỉ khi Cài đặt › Giao hàng đang ở cách 2 — chưa có khoá gợi ý Ahamove; cách 1 chọn gợi ý thì hàm này không chạy.)
 1. Bán hàng → Giao hàng · Ahamove → ô địa chỉ gõ `Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC` (thấy dòng gợi ý nhỏ dưới ô).
 2. Bấm Tính phí → ô địa chỉ đổi thành `7PG7XRXQ+RC, Số 8 ngách …`; km trong "Cách quán X km" khớp chỗ mã chỉ (không phải 1,76 / 8,19 km như thư thử).
+3. (Thêm nếu tiện — soát cuối: mã RÚT GỌN có tên nơi đi kèm, vd `Số 8 ngõ 74, XRXQ+RC Đống Đa, Hà Nội` → máy xếp `XRXQ+RC, Số 8 ngõ 74, Đống Đa, Hà Nội`:
+ xem Ahamove còn hiểu đúng chỗ không. Máy không kiểm được.)
