@@ -1,5 +1,5 @@
 /**
- * KH-SP-1 — thông tin NGẮN của món (nhu cầu, thể chất hợp, mô tả, công dụng, thành phần): kiểm đầu vào + đọc ra.
+ * KH-SP-1 — thông tin món cho khách (nhu cầu, thể chất hợp, mô tả, công dụng, thành phần; THONG-TIN-MON-1: giới thiệu dài, link YouTube): kiểm đầu vào + đọc ra.
  * THE_CHAT cố định; bản sao cho giao diện ở client/src/utils/thongTinMon.js phải GIỐNG (bài thử cong_cu/thu_KHSP1.js so nguồn).
  * NHU-CAU-1: mã nhu cầu là DỮ LIỆU (bảng pos_nhu_cau — utils/nhuCau.js); chỗ gọi đọc danh sách mã rồi truyền vào chuanThongTin.
  * Thuần: không đụng CSDL. Cột pos_products: nhu_cau, the_chat (chuỗi JSON mảng mã), mo_ta, cong_dung, thanh_phan (chữ).
@@ -12,12 +12,14 @@ const TEN_MIEN_YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'yo
 
 const demKyTu = (s) => [...s].length;
 
-/** Link video của món: https, host ĐÚNG BẰNG một tên trong TEN_MIEN_YOUTUBE; không userinfo / cổng / khoảng trắng / gạch ngược (khuôn laLinkGoogle — utils/danhGia.js). */
-function laLinkYoutube(s) {
-  if (/[\s\\]/.test(s)) return false;
+/** Link video của món → DẠNG CHUẨN (u.href: chữ thường, đủ "https://", ký tự lạ đã mã hoá) hoặc null. https, host ĐÚNG BẰNG một tên trong
+ *  TEN_MIEN_YOUTUBE; không userinfo / cổng / khoảng trắng / gạch ngược (khuôn laLinkGoogle — utils/danhGia.js). Lưu href chứ không lưu chuỗi gõ:
+ *  `new URL` tự sửa giùm "HTTPS:", "https:youtube.com", dấu " < > — lưu thô thì lời hợp đồng v42 "luôn https://…" sai (soát lần 1). */
+function linkYoutube(s) {
+  if (/[\s\\]/.test(s)) return null;
   let u;
-  try { u = new URL(s); } catch { return false; }
-  return u.protocol === 'https:' && !u.username && !u.password && !u.port && TEN_MIEN_YOUTUBE.includes(u.hostname);
+  try { u = new URL(s); } catch { return null; }
+  return u.protocol === 'https:' && !u.username && !u.password && !u.port && TEN_MIEN_YOUTUBE.includes(u.hostname) ? u.href : null;
 }
 
 /**
@@ -42,9 +44,9 @@ function chuanThongTin(b, maNhuCau = []) {
     const v = b[cot];
     if (v === null || v === undefined) { doi[cot] = null; continue; }
     if (typeof v !== 'string') return { loi: 'YEU_CAU_KHONG_HOP_LE' };
-    const chu = v.replace(/\r\n?/g, '\n').trim();   // gioi_thieu nhiều dòng: giữ xuống dòng, một kiểu \n
-    if (demKyTu(chu) > GIOI_HAN[cot]) return { loi: 'QUA_DAI' };
-    if (cot === 'youtube' && chu && !laLinkYoutube(chu)) return { loi: 'YOUTUBE_SAI' };
+    let chu = v.replace(/\r\n?/g, '\n').trim();   // gioi_thieu nhiều dòng: giữ xuống dòng, một kiểu \n
+    if (cot === 'youtube' && chu && !(chu = linkYoutube(chu))) return { loi: 'YOUTUBE_SAI' };
+    if (demKyTu(chu) > GIOI_HAN[cot]) return { loi: 'QUA_DAI' };   // link: đếm trên dạng chuẩn — chính chuỗi được lưu
     doi[cot] = chu || null;
   }
   return { doi };
