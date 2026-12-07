@@ -80,7 +80,7 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
   cũ trả 404. Kho ảnh của POS hỏng → `anh` null, danh sách vẫn trả bình thường. Ảnh ≤ 200 KB, JPEG / PNG / WebP.
 - **`GET /menu`** thêm cấp ngoài:
   - `nhom_ds[] { ma, ten, anh, thu_tu }` — các nhóm món của POS có ít nhất một món trong `data[]` (nhóm `topping` có mặt khi có topping bán riêng),
-    xếp theo `thu_tu` (cùng thứ tự tab ở quầy). `ma` = `data[].nhom`. Nhóm mới thêm ở POS tự có; nhóm tắt "hiện trên App" hoặc hết món tự mất.
+    xếp theo `thu_tu` (thứ tự nhóm chủ quán sắp ở Kho › Món & công thức; ở quầy tab Topping luôn đứng sau các nhóm — App tự chọn chỗ đặt). `ma` = `data[].nhom`. Nhóm mới thêm ở POS tự có; nhóm tắt "hiện trên App" hoặc hết món tự mất.
   - `o_co_dinh { tat_ca, nap, the }` — ảnh ba ô cố định (ô "Tất cả", ô "Nạp tiền", ô "Thẻ thành viên"), mỗi khoá là `anh` hoặc `null`.
 - **`GET /hang`** mỗi hạng thêm `anh`; **`GET /goi-nap`** mỗi gói thêm `anh`; **`GET /qua`** mỗi quà thêm `anh`.
 - **`GET /quan`** (mới, không token): `ten`, `dia_chi`, `dien_thoai` lấy từ thông tin cửa hàng của POS (khoá `store_name` / `store_address` / `store_phone`),

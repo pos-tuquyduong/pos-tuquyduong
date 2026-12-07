@@ -14,7 +14,7 @@ Kho ảnh POS trục trặc → `anh` null, danh sách vẫn trả bình thườ
 
 | Cửa | Thêm | Ghi chú |
 |---|---|---|
-| `GET /menu` | cấp ngoài `nhom_ds[] { ma, ten, anh, thu_tu }` | nhóm có ít nhất một món trong `data[]`, xếp theo `thu_tu` (đúng thứ tự tab ở quầy); `ma` = `data[].nhom`. Có nhóm `topping` khi quán bán topping riêng. Nhóm mới ở POS tự có; nhóm tắt "Hiện trên App" hoặc hết món tự mất. |
+| `GET /menu` | cấp ngoài `nhom_ds[] { ma, ten, anh, thu_tu }` | nhóm có ít nhất một món trong `data[]`, xếp theo `thu_tu` (thứ tự nhóm chủ quán sắp ở Kho › Món & công thức; ở quầy tab Topping luôn đứng sau các nhóm — App tự chọn chỗ đặt); `ma` = `data[].nhom`. Có nhóm `topping` khi quán bán topping riêng. Nhóm mới ở POS tự có; nhóm tắt "Hiện trên App" hoặc hết món tự mất. |
 | `GET /menu` | cấp ngoài `o_co_dinh { tat_ca, nap, the }` | ảnh 3 ô cố định: ô "Tất cả", ô "Nạp tiền", ô "Thẻ thành viên" — mỗi khoá là `anh` hoặc `null` |
 | `GET /hang` | `data[].anh` | ảnh từng hạng thẻ |
 | `GET /goi-nap` | `data[].anh` | ảnh từng gói nạp |

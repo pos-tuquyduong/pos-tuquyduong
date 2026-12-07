@@ -180,23 +180,23 @@ router.get('/gio-hoat-dong', async (req, res) => {
 router.get('/menu', tuyChonKhach, async (req, res) => {
   try {
     if (!req.khach && !giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const [mon, dsHang, the, toiDaPhan, nc] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne),
-      nhuCau.choApp({ query, queryOne })]);
+    const [mon, dsHang, the, toiDaPhan, nc, nhom, oCoDinh] = await Promise.all([menuApp(), hangDangBat(), req.khach && theCuaKhach(req.khach.phone), docToiDaPhan(queryOne),
+      nhuCau.choApp({ query, queryOne }), dsNhomAnh(), anhThe.anhOCoDinh({ query })]);   // ANH-APP-1: nhóm + ảnh đọc CÙNG lượt (không nối tiếp)
     // Hạng đã tắt mà khách còn thẻ: quầy vẫn giảm (orders.js không lọc is_active) → giá hạng đó cũng hiện cho chính khách này.
     if (the && !dsHang.some((h) => h.id === the.h.id)) dsHang.push(the.h);
     const data = menuKhach(mon, dsHang, nc);
+    const coMon = new Set(data.map((d) => d.nhom));   // ANH-APP-1: chỉ nhóm có ít nhất một món trong data[] — thêm / ẩn / hết món ở POS là App tự theo
     res.json({ success: true, data, topping_toi_da_phan: toiDaPhan, nhu_cau_ds: nc.ds,   // NHU-CAU-1
-      nhom_ds: await nhomCoMon(data), o_co_dinh: await anhThe.anhOCoDinh({ query }) });   // ANH-APP-1
+      nhom_ds: nhom.filter((g) => coMon.has(g.ma)), o_co_dinh: oCoDinh });   // ANH-APP-1
   } catch (err) {
     loiMayChu(res, err, 'kh menu');
   }
 });
 
-// ANH-APP-1: nhóm (bảng pos_nhom_mon, thứ tự quầy) có ít nhất một món trong data[] của /menu — thêm / ẩn / hết món ở POS là App tự theo.
-async function nhomCoMon(data) {
-  const co = new Set(data.map((d) => d.nhom));
-  const ds = (await query('SELECT id, ma, ten, thu_tu FROM pos_nhom_mon ORDER BY thu_tu, id')).filter((g) => co.has(g.ma));
-  return (await anhThe.kemAnh({ query }, 'nhom', ds)).map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
+// ANH-APP-1: mọi nhóm (bảng pos_nhom_mon, xếp thu_tu) kèm ảnh, đúng 4 khoá cho App — /menu lọc còn nhóm có món.
+async function dsNhomAnh() {
+  const ds = await anhThe.kemAnh({ query }, 'nhom', await query('SELECT id, ma, ten, thu_tu FROM pos_nhom_mon ORDER BY thu_tu, id'));
+  return ds.map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
 }
 
 // ANH-APP-1: thông tin quán (khoá store_* — chưa có ô sửa trên màn POS; chữ ở In bill & tem là bản riêng của tờ in). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
@@ -204,8 +204,8 @@ const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'st
 router.get('/quan', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN (${Object.values(KHOA_QUAN).map(() => '?').join(', ')})`,
-      Object.values(KHOA_QUAN))).map((r) => [r.key, String(r.value ?? '').trim() || null]));
+    const cai = Object.fromEntries((await query("SELECT key, value FROM pos_settings WHERE key IN ('store_name', 'store_address', 'store_phone')"))
+      .map((r) => [r.key, String(r.value ?? '').trim() || null]));
     res.json({ success: true, ...Object.fromEntries(Object.entries(KHOA_QUAN).map(([t, kk]) => [t, cai[kk] ?? null])), zalo: null, email: null });
   } catch (err) {
     loiMayChu(res, err, 'kh quan');
