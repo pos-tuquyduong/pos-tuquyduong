@@ -1,7 +1,8 @@
 /**
  * KH-SP-1 — thông tin ngắn của món. Hai phần dùng chung:
  *  - NutThongTin: dấu ⓘ + thẻ xem ở màn Bán hàng (cũ VÀ mới). Món không có thông tin thì không vẽ gì; chạm ⓘ không thêm món vào giỏ.
- *  - FormThongTinMon: ô nhập ở Cài đặt → Sản phẩm (nút bấm nhu cầu / thể chất, 3 ô chữ có đếm ký tự còn lại, lưu một lần).
+ *  - FormThongTinMon: khối "Thông tin cho khách (App)" của trang món Kho (Kho/ThongTinKhach.jsx — MỘT chỗ sửa, THONG-TIN-MON-1): mô tả ngắn, thành phần,
+ *    công dụng, nhu cầu, hợp thể chất, giới thiệu dài (nhiều dòng), link video YouTube; đếm ký tự còn lại, lưu một lần. chiXem: không quyền → ô khoá, không nút Lưu.
  * Mã + giới hạn: utils/thongTinMon.js (giống máy chủ). Tiền / luồng bán không đi qua đây.
  * NHU-CAU-1: danh sách nhu cầu đọc từ máy chủ (nhuCauApi.doc) — quầy đọc một lần khi mở thẻ ⓘ đầu tiên (giữ trong trang, Cài đặt sửa xong thì quenNhuCau);
  * form Nhập đọc mới mỗi lần mở.
@@ -63,11 +64,15 @@ const nutChon = (bat) => ({
   background: bat ? '#dcfce7' : 'transparent', color: bat ? '#166534' : '#6b7280', border: bat ? '1px solid #86efac' : '1px dashed #d1d5db',
 });
 
-/** mon: một dòng của productsApi.list (có sx_product_type / sx_product_id). onXong(thongTinMoi) sau khi lưu thành công. */
-export function FormThongTinMon({ mon, onXong }) {
+/** Ô chữ của form theo thứ tự phiếu THONG-TIN-MON-1 (nhu cầu + thể chất xen giữa — xem thân form). Giới hạn: GIOI_HAN (= máy chủ). */
+const O_CHU = { mo_ta: 'Mô tả ngắn', thanh_phan: 'Thành phần', cong_dung: 'Công dụng', gioi_thieu: 'Giới thiệu dài' };
+
+/** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube }.
+ *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. */
+export function FormThongTinMon({ mon, onXong, chiXem = false }) {
   const [nhuCau, setNhuCau] = useState(mon.nhu_cau || []);
   const [theChat, setTheChat] = useState(mon.the_chat || []);
-  const [chu, setChu] = useState({ mo_ta: mon.mo_ta || '', cong_dung: mon.cong_dung || '', thanh_phan: mon.thanh_phan || '' });
+  const [chu, setChu] = useState(Object.fromEntries([...Object.keys(O_CHU), 'youtube'].map((cot) => [cot, mon[cot] || ''])));
   const [dangLuu, setDangLuu] = useState(false);
   const [dsNc, setDsNc] = useState(null);   // danh sách nhu cầu (cả nhu cầu đang ẩn) — null = chưa tải được
 
@@ -77,6 +82,7 @@ export function FormThongTinMon({ mon, onXong }) {
     return () => { song = false; };
   }, []);
 
+  const conLai = (cot) => GIOI_HAN[cot] - demKyTu(chu[cot].trim());
   const bat = (ds, set, ma) => { set(ds.includes(ma) ? ds.filter((x) => x !== ma) : [...ds, ma]); };
   const luu = async () => {
     setDangLuu(true);
@@ -85,36 +91,46 @@ export function FormThongTinMon({ mon, onXong }) {
     try {
       const kq = await productsApi.updateThongTin({ sx_product_type: mon.sx_product_type, sx_product_id: mon.sx_product_id, name: mon.name, code: mon.code, ...nc, the_chat: theChat, ...chu });
       baoXong(`Đã lưu thông tin món ${mon.name}`);
-      onXong?.({ nhu_cau: kq.nhu_cau, the_chat: kq.the_chat, mo_ta: kq.mo_ta, cong_dung: kq.cong_dung, thanh_phan: kq.thanh_phan });
+      onXong?.({ nhu_cau: kq.nhu_cau, the_chat: kq.the_chat, mo_ta: kq.mo_ta, cong_dung: kq.cong_dung, thanh_phan: kq.thanh_phan, gioi_thieu: kq.gioi_thieu, youtube: kq.youtube });
     } catch (e) {
-      baoLoiTu('lưu thông tin món', e);
+      baoLoiTu('lưu thông tin món', e);   // YOUTUBE_SAI / QUA_DAI: lời của máy chủ
     } finally {
       setDangLuu(false);
     }
   };
-  const nhomNut = (tieuDe, ds, chon, set) => (
-    <div style={{ marginBottom: 6 }}>
+  const nhomNut = (o, tieuDe, ds, chon, set) => (
+    <div data-o={o} style={{ marginBottom: 6 }}>
       <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 4 }}>{tieuDe}</div>
-      {ds.map((x) => <button key={x.ma} type="button" data-ma={x.ma} style={nutChon(chon.includes(x.ma))} onClick={() => bat(chon, set, x.ma)}>
+      {ds.map((x) => <button key={x.ma} type="button" data-ma={x.ma} disabled={chiXem} style={nutChon(chon.includes(x.ma))} onClick={() => bat(chon, set, x.ma)}>
         {x.ten}{x.hien === 0 ? ' (ẩn ở App)' : ''}</button>)}
     </div>
   );
+  const oChu = (cot, rows = 2) => (
+    <label data-o={cot} style={{ display: 'block', marginBottom: 6 }}>
+      <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>{O_CHU[cot]} — còn {conLai(cot)} ký tự</span>
+      <textarea className="input" rows={rows} style={{ width: '100%' }} value={chu[cot]} disabled={chiXem}
+        onChange={(e) => setChu({ ...chu, [cot]: e.target.value })} />
+    </label>
+  );
   return (
     <div style={{ padding: '0.5rem 0.25rem' }}>
-      {dsNc ? nhomNut('Nhu cầu', dsNc, nhuCau, setNhuCau)
-        : <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 6 }}>Nhu cầu: chưa tải được danh sách — lưu lúc này giữ nguyên nhu cầu cũ của món.</div>}
-      {nhomNut('Thể chất hợp', THE_CHAT, theChat, setTheChat)}
-      {CHU.map(([cot, ten]) => (
-        <label key={cot} style={{ display: 'block', marginBottom: 6 }}>
-          <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>{ten} — còn {GIOI_HAN[cot] - demKyTu(chu[cot].trim())} ký tự</span>
-          <textarea className="input" rows={2} style={{ width: '100%' }} value={chu[cot]}
-            onChange={(e) => setChu({ ...chu, [cot]: e.target.value })} />
-        </label>
-      ))}
-      <button type="button" className="btn btn-primary" onClick={luu}
-        disabled={dangLuu || CHU.some(([cot]) => demKyTu(chu[cot].trim()) > GIOI_HAN[cot])}>
-        {dangLuu ? 'Đang lưu...' : 'Lưu thông tin món'}
-      </button>
+      {oChu('mo_ta')}
+      {oChu('thanh_phan')}
+      {oChu('cong_dung')}
+      {dsNc ? nhomNut('nhu_cau', 'Nhu cầu', dsNc, nhuCau, setNhuCau)
+        : <div data-o="nhu_cau" style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 6 }}>Nhu cầu: chưa tải được danh sách — lưu lúc này giữ nguyên nhu cầu cũ của món.</div>}
+      {nhomNut('the_chat', 'Hợp thể chất', THE_CHAT, theChat, setTheChat)}
+      {oChu('gioi_thieu', 6)}
+      <label data-o="youtube" style={{ display: 'block', marginBottom: 6 }}>
+        <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>Link video YouTube</span>
+        <input className="input" type="url" inputMode="url" style={{ width: '100%' }} placeholder="Dán link YouTube của món (youtube.com hoặc youtu.be)"
+          value={chu.youtube} disabled={chiXem} onChange={(e) => setChu({ ...chu, youtube: e.target.value })} />
+      </label>
+      {!chiXem && (
+        <button type="button" className="btn btn-primary" onClick={luu} disabled={dangLuu || Object.keys(chu).some((cot) => conLai(cot) < 0)}>
+          {dangLuu ? 'Đang lưu...' : 'Lưu thông tin món'}
+        </button>
+      )}
     </div>
   );
 }
