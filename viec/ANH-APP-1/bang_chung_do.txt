@@ -9,10 +9,11 @@ Lệnh: python3 viec/ANH-APP-1/dot_bien.py --cay-goc 21301d1   (dựng cây gố
    ✗ B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 5 bảng (thêm pos_anh_the_them) — so BẰNG
    ✗ B1f lý do ghi cạnh (dòng chú thích nhắc pos_anh_the_them + Excel)
    ✗ B2a tat_ca: chủ quán tải ảnh → 200, anh = /api/pos/products/o/anh/1/6e049c5cc6ba  — HTTP 404 undefined
-   ✗ B2b tat_ca: đọc công khai (không token) → đúng byte, đúng kiểu, nhớ lâu  — HTTP 404
+   ✗ B2b tat_ca: đọc công khai (không token) → đúng byte, đúng kiểu, nhớ lâu  — HTTP 404 text/html; charset=utf-8 · null · nosniff
    ✗ B2c tat_ca: đổi ảnh → phiên bản đổi, đường cũ 404  — HTTP 404 · cũ HTTP 404
-   … (+47 dòng)
-   TỔNG: TỔNG: 4 đạt · 54 hỏng
+   … (+48 dòng)
+   TỔNG: TỔNG: 4 đạt · 55 hỏng
+   (vòng sửa 1 — bài đổi sau lần ghi đầu: chạy lại trên gốc bằng `--cay-goc 21301d1 --bai cong_cu/thu_ANHAPP1.js`, kết quả trên)
 == CÂY GỐC 21301d1 · cong_cu/thu_ANHMON1.js: thoát 1
    ✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL
    80 đạt · 1 hỏng
@@ -60,7 +61,7 @@ Lệnh: python3 viec/ANH-APP-1/dot_bien.py --cay-goc 21301d1   (dựng cây gố
    TỔNG: 36 đạt · 4 hỏng
 
 Số ca trên code đã vá (HEAD):
-SỐ CA cong_cu/thu_ANHAPP1.js: 81
+SỐ CA cong_cu/thu_ANHAPP1.js: 83
 SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_ANHTHE1.js: 187
 SỐ CA cong_cu/thu_HANG1.js: 145
