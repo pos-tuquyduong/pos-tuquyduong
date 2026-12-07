@@ -182,10 +182,12 @@ async function main() {
       return JSON.stringify(r);
     };
     const truoc = await dem();
-    for (const loai of LOAI) { await thu(loai); const t = (await nhan()).j.lenh; if (t) await xong(t.id, true); }
+    const trangThaiXong = [];
+    for (const loai of LOAI) { await thu(loai); const t = (await nhan()).j.lenh; if (t) trangThaiXong.push((await xong(t.id, true)).status); }
     const sau = await dem();
     const dsDon = await A.goi('GET', '/api/pos/orders', { ve: A.vePos });
-    k('N1 3 lệnh thử in xong (bill ghi OK): số dòng pos_orders / món / nhật ký hoá đơn / ví / điểm / gói / kho chờ / sổ đơn / hoàn tiền / lệnh in của đơn thật + "IN LẠI" của đơn thật KHÔNG đổi', truoc === sau, `${truoc} → ${sau}`);
+    k('N1 3 lệnh thử in xong (bill ghi OK): số dòng pos_orders / món / nhật ký hoá đơn / ví / điểm / gói / kho chờ / sổ đơn / hoàn tiền / lệnh in của đơn thật + "IN LẠI" của đơn thật KHÔNG đổi; trạm báo xong → 200 cả ba (không 500 vì ghi nhật ký hoá đơn của đơn không có)',
+      truoc === sau && trangThaiXong.join() === '200,200,200', `${truoc} → ${sau} | ${trangThaiXong}`);
     k('N2 Lịch sử đơn (GET /orders) không có đơn nào của lệnh thử; lệnh thử không gắn đơn nào trong pos_orders', dsDon.status === 200 && !/IN[- ]TH/i.test(dsDon.b)
       && Number((await A.q("SELECT COUNT(*) AS n FROM pos_lenh_in l JOIN pos_orders o ON o.id = l.order_id WHERE l.nguon = 'thu'"))[0].n) === 0, moTa(dsDon));
   });
@@ -300,8 +302,9 @@ async function main() {
     k('C3 màn Trạm in: lệnh thử hiện "In thử" thay mã đơn; không mời "In bằng máy này" cho lệnh thử (đơn 0 không có)', /nguon === 'thu'[^\n]{0,80}In thử/.test(tram) && /nguon !== 'thu'/.test(tram), '');
     k('C4 trang vẽ: lệnh thử (du_lieu.thu) → chữ IN THỬ cho bill (khung đầu mỗi liên), tem (dòng đầu `dau`), phiếu pha chế (dòng mã tờ `ma`)',
       /d\.thu === true/.test(ve) && ve.includes(`const CHU_IN_THU = '${CHU}'`) && /class="lien">\$\{khung\}/.test(ve) && /\.dau = CHU_IN_THU/.test(ve) && /\.ma = CHU_IN_THU/.test(ve));
-    k('C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho', /\bmau\b/.test(xem) && /mau\s*\|\|\s*await ghi\(|if\s*\(mau\)|mau\s*\?/.test(xem) && /import '\.\/inPhieuKho\.css'/.test(xem));
-    k('C6 Cài đặt › In phiếu: hai nút "In thử A5" / "In thử A4", vẽ bằng XemPhieu (không chép khuôn) với PHIEU_MAU', /XemPhieu/.test(cd) && /PHIEU_MAU/.test(cd) && /In thử/.test(cd + xem));
+    k('C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho', /\bmau\b/.test(xem) && /if \(mau \|\| await ghi\(\(\) => api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)\)\)/.test(xem) && /import '\.\/inPhieuKho\.css'/.test(xem)
+      && /const lui = mau \? null/.test(xem));
+    k('C6 Cài đặt › In phiếu: hai nút "In thử A5" / "In thử A4", vẽ bằng XemPhieu (không chép khuôn) với PHIEU_MAU', /<XemPhieu [^>]*\bmau=\{PHIEU_MAU\}/.test(cd) && /NHAN_NUT_THU = \{ a5: 'In thử A5', a4: 'In thử A4' \}/.test(xem));
     const P = await import(pathToFileURL(path.join(CS, 'utils', 'inPhieu.js')).href);
     const m = P.PHIEU_MAU;
     k('C7 PHIEU_MAU: đúng dạng phiếu kho (phieu / tong / theo_mon), tên có chữ IN THỬ, đã duyệt (để hiện nút in), loại PX', !!m && /IN THỬ/.test(m.phieu?.so_phieu || '') && m.phieu?.trang_thai === 'da_duyet' && m.phieu?.loai === 'PX'
@@ -343,6 +346,27 @@ async function main() {
         k(`V ${loai}: MỌI tờ thử có "${CHU}" TRONG vùng tờ, ở 200 ký tự đầu; tờ đơn thật không có chữ IN THỬ`, r.so >= 1 && r.to.length === r.so && r.to.every((x) => x.replace(/\s+/g, ' ').slice(0, 200).includes(CHU))
           && rThat.to.length >= 1 && rThat.to.every((x) => !/IN THỬ/.test(x)), JSON.stringify([r.so, r.to.map((x) => x.slice(0, 60)), rThat.to.length]));
       }
+      // A4: Kho › Cài đặt › In phiếu — "In thử A5 / A4" mở hộp in với phiếu mẫu, KHÔNG gọi POST /kho/phieu/:id/in (không đếm lần in)
+      const ngc = await trinhDuyet.newContext();
+      await ngc.addInitScript((t) => { localStorage.setItem('pos_token', t); window.__inSo = 0; window.print = () => { window.__inSo++; }; }, A.vePos);
+      const m = await ngc.newPage();
+      const loiTrang = [];
+      const goiIn = [];
+      m.on('pageerror', (e) => loiTrang.push(String(e).slice(0, 120)));
+      m.on('request', (r) => { if (/\/kho\/phieu\/[^/]+\/in$/.test(r.url())) goiIn.push(r.method()); });
+      await m.goto(`http://127.0.0.1:${A.cong}/kho`);
+      for (const ten of ['Cài đặt', 'In phiếu']) {
+        const nut = m.getByRole('button', { name: new RegExp(ten) }).first();
+        await nut.waitFor({ timeout: 8000 }).catch(() => {});
+        if (await nut.count()) { await nut.click(); await m.waitForTimeout(800); }
+      }
+      const chu = (await m.innerText('body')).replace(/\s+/g, ' ');
+      const nutA5 = m.getByRole('button', { name: /In thử A5/ }).first();
+      const co = (await nutA5.count()) > 0 && (await m.getByRole('button', { name: /In thử A4/ }).count()) > 0;
+      if (co) { await nutA5.click(); await m.waitForTimeout(800); }
+      const daIn = await m.evaluate(() => window.__inSo);
+      k('V4 Kho › Cài đặt › In phiếu: có "In thử A5" + "In thử A4" và chữ IN THỬ của phiếu mẫu; bấm A5 → hộp in mở đúng 1 lần; KHÔNG gọi POST /in; trang không lỗi',
+        co && /IN THỬ — KHÔNG PHẢI PHIẾU/.test(chu) && daIn === 1 && goiIn.length === 0 && loiTrang.length === 0, `${co} ${daIn} ${goiIn} ${loiTrang} | ${chu.slice(0, 200)}`);
     } finally { await trinhDuyet.close(); }
   });
 }
