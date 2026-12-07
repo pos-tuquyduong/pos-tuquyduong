@@ -102,7 +102,6 @@ async function hoiMay() {
     const moi = thay.get(cauHinh.mac[k]);
     if (!moi) continue;
     dia_chi[k] = { ip: moi, mac: cauHinh.mac[k], tu: cauHinh.ip[k] };
-    theoMay[k].mat = 0;
   }
   const traLoi = cacMay().filter((k) => cauHinh.ip?.[k] && may[k] !== 'mat_ket_noi' && !dia_chi[k]);
   if (traLoi.length && Date.now() - docArpLuc >= DOC_ARP_MS) {
@@ -129,7 +128,7 @@ async function inLenh(lenh) {
   }
 }
 
-/** Một vòng. true = vừa in một lệnh (hỏi tiếp ngay, không chờ nhịp). */
+/** Một vòng. true = vừa in một lệnh hoặc vừa báo IP mới của máy in (hỏi tiếp ngay, không chờ nhịp); false = chờ nhịp. */
 async function motVong() {
   const { may, dia_chi } = await hoiMay();
   const r = await goiPos('/may/nhan', { may, dia_chi });
@@ -152,9 +151,9 @@ async function motVong() {
 
 async function chay() {
   for (;;) {
-    let vuaIn = false;
-    try { vuaIn = await motVong(); } catch (e) { ghiTrangThai({ loi_cuoi: String(e.message).slice(0, 200) }); }
-    if (!vuaIn) await ngu(nhipMs());
+    let hoiNgay = false;
+    try { hoiNgay = await motVong(); } catch (e) { ghiTrangThai({ loi_cuoi: String(e.message).slice(0, 200) }); }
+    if (!hoiNgay) await ngu(nhipMs());
   }
 }
 
