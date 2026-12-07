@@ -40,3 +40,26 @@
 | `client/src/pages/Kho/DanhSachMon.jsx` — ô Tất cả + ô ảnh nhóm cố định Topping | VS-KHO-O-MOI-NGUOI-SUA, BV-KHO-TOPPING-ANH, VS-KHO-TOPPING-LOAI-O |
 | `client/src/pages/Settings.jsx` — ô ảnh quà ở Kho quà | BV-SETTINGS-QUA |
 | `client/src/utils/api.js` — đường ghi o / qua + oCoDinh | BV-API-O |
+
+## Phát hiện (ngoài phạm vi / chờ chủ quán — KHÔNG sửa trong việc này)
+1. **Thông tin quán của `/quan` chưa có chỗ sửa trên màn POS.** `store_name` / `store_address` / `store_phone` chỉ được gieo một lần (`server/database.js:1173-1175`,
+   khi pos_settings rỗng); không màn nào ghi lại ba khoá này (grep `store_name` trong `client/src`: chỉ đọc). "In bill & tem" lưu chữ tên quán / địa chỉ vào
+   `invoice_chu_ten_quan` / `invoice_chu_dia_chi` (`client/src/pages/InvoiceSettings.jsx` `chuHdThanhCaiDat`, `client/src/utils/hoaDon.js:47,60`) — bản riêng của
+   tờ in, địa chỉ + SĐT gộp một dòng. Theo phiếu, `/quan` đọc đúng store_* (đã ghi rõ trong hợp đồng v43 + thư App). Đề xuất việc sau: ô "Thông tin quán" ở
+   Quản lý › Cài đặt quán (tên, địa chỉ, SĐT, Zalo, email) ghi store_* — `/quan` tự có, không đổi hợp đồng.
+2. **Giá trị gieo `store_name` = "TÚ QUÝ ĐƯỜNG"** (thiếu dấu móc: "TÚ" thay vì "TỨ") ở `server/database.js:1173`. Nếu production còn giá trị gieo này, App sẽ hiện
+   sai tên quán từ `/quan`. Chủ quán kiểm trên production; sửa giá trị là việc của ô sửa ở mục 1 (máy không sửa dữ liệu thật).
+3. Zalo / email quán: POS chưa có ô nhập — `/quan` trả `null` (phiếu: để việc sau).
+4. Thêm bảng `pos_anh_the_them` vào `BANG_KHONG_XUAT_EXCEL` (`server/routes/backup.js`): cùng lý do và cùng khuôn chủ quán đã duyệt cho `pos_anh_the` (ANH-THE-1,
+   07.12 cách 1) — ảnh vượt ô Excel; mất thì tải lại. Chú thích backup.js ghi bảng mới phải nêu lý do — đã ghi. Chủ quán xác nhận lại khi duyệt.
+5. "Xoá quà" ở Kho quà là ẩn mềm (is_active = 0) — ảnh xoá cùng giao dịch theo phiếu. Nút bật / tắt (PUT is_active) GIỮ ảnh (tắt tạm rồi bật lại còn ảnh) — chủ ý,
+   có ca B3f + đột biến VS-TAT-QUA-CUNG-XOA-ANH.
+6. Chưa có `anh` (phiếu không đòi): mệnh giá gift card trên App (`/gift-card`), `/qua-da-doi`, `hang` trong `/toi`; tab Gift card ở màn Bán hàng vẫn chữ trần.
+7. Neo đột biến của `viec/ANH-THE-1/dot_bien.py` trỏ câu SQL cũ của anhThe.js (nay viết bằng `${B}`) — bộ đột biến của việc cũ, không chạy trong cổng việc này.
+
+## A7 — chủ quán thử tay trên điện thoại (đăng nhập tài khoản chủ quán)
+1. Kho › Thiết lập › Món & công thức → bấm ✎ cạnh nhóm **Topping** → bấm ô ảnh, chọn một ảnh → mở màn Bán hàng: tab **Topping** có ảnh nhỏ trước chữ.
+2. Quản lý › Khách & thẻ › Gói nạp tiền → ô "Ảnh ô "Nạp tiền" ở màn Bán hàng" → chọn ảnh → màn Bán hàng: tab **Nạp tiền** có ảnh. (Làm tương tự ô Tất cả ở
+   Món & công thức, ô Thẻ thành viên ở Hạng thành viên.)
+3. Quản lý › Khách & thẻ › Điểm & quà › thẻ Kho quà → bấm ô ảnh trước tên một quà → chọn ảnh → ảnh hiện ở dòng quà. Mở trên trình duyệt
+   `https://www.pos-tuquyduong.io.vn/api/kh/quan` → thấy tên / địa chỉ / SĐT quán (Zalo, email = null).
