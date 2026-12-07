@@ -77,3 +77,11 @@ SỐ CA cong_cu/thu_HUONGDANPHA1.js: 80
 SỐ CA cong_cu/thu_TIENKHOA2.js: 29
 ## thu_GIAODIEN4b (C1c bỏ 2 nhãn của cửa sổ thu nợ) và thu_BAO1a (D2 Orders.jsx 12 → 9 lời gọi): đã ĐỎ trên gốc ở các dòng ghi phía trên (C1d · C1e / D2 ThanhDonApp · D4); số ca không đổi.
 ## cong_cu/thu_DONGOP1.js — D22 (khung chi tiết đơn không còn nút thu): ĐỎ trước khi gỡ (79 đạt · 1 hỏng, commit e2b0a304) → XANH sau.
+## cong_cu/thu_DTLUI1.js (ghép main 872e600e, 07.12.2026) — bài của DT-LUI-1 (main) đòi nút ← ở màn Đơn App; DON-GOP-1 gộp màn đó vào Đơn (chủ quán duyệt, LUAT 6.8: bài SỬA thường). Bản cũ chạy trên cây đã ghép (DonApp.jsx xoá) — ĐỎ 46 đạt · 5 hỏng / 51 ca:
+  ✗ A1c mọi mục ngăn "Thêm" có route CÓ màn con có ←  — /kho /giao-hang /quan-ly
+  ✗ A2 Đơn App: có <NutLui den=… ten=… veTruoc> và import NutLui  — 0 nút
+  ✗ A2 Đơn App: MỌI nút có den="/"
+  ✗ A2 Đơn App: có chiDienThoai
+  ✗ A2c Đơn App: ← cùng hàng với tiêu đề "Đơn App" (tieu-de-hang)
+  Sửa: '/don-app' xếp 'chuyen' (chỉ còn <Navigate>), bỏ dòng Đơn App khỏi MAN_MOI + A2c, A1c đòi ngăn "Thêm" KHÔNG còn /don-app (3 mục), A1e "6 + 4" → sau sửa 47 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_DTLUI1.js: 47
