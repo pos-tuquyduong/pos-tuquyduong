@@ -150,3 +150,11 @@ nên cổng chỉ đọc được đoạn cụt `{t}` — luật phiếu đã gh
 
 Bài học thêm (vào ## Bài học): KHOÁ — ca đo bằng môi trường TUỲ CHỌN (trình duyệt) không vào số ca; đối chứng "số ca thiếu / có trình duyệt bằng nhau" (đã làm, K7); BỎ — tên đột biến sinh bằng vòng lặp: cổng A17 đã khoá sẵn,
 chỉ mình đọc sót luật phiếu; NGUYÊN TẮC (đề xuất KHUON_LOI.md, K3): khi viết bài thử có ca đo bằng thứ không chắc có ở máy cổng, tự chạy bài trong môi trường tối thiểu như máy cổng (không Chromium) và so `SỐ CA` TRƯỚC khi ghi `bang_chung_do.txt`.
+
+Kiểm cuối của phiên tiếp, ở HEAD `b2e129c7` (cây sạch, sau lần kiểm này chỉ còn commit ghi dòng này):
+- `node tu_chay/cong.js chay . 872e600e HEAD viec/DT-DINH-1` khi ẩn Chromium (môi trường tối thiểu, thư mục trình duyệt rỗng — giống máy GitHub): `✓ CỔNG CHẠY ĐẠT`.
+- cùng lệnh, môi trường thường (có Chromium): `✓ CỔNG CHẠY ĐẠT`.
+- `node kiem_tra_truoc_khi_giao.js --day-du`: dist khớp src (sau commit ghép main của chat) · PASS 191 · FAIL 0 · CẢNH BÁO 1 (có sẵn). `npm test` (trước khi commit mã cuối `1d3a2587`): PASS 187 · FAIL 0.
+- Mã ngoài `viec/DT-DINH-1/` đổi lần cuối ở `1d3a2587` (cong_cu/thu_DTDINH1.js); từ đó tới HEAD chỉ đổi file trong `viec/DT-DINH-1/`.
+
+HEAD ĐÃ KIỂM: b2e129c7
