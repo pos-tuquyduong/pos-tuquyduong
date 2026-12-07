@@ -110,7 +110,7 @@ function thanSua(dl, sua) {
 }
 
 /** `mau` (IN-THU-1): phiếu mẫu có sẵn (utils/inPhieu.js PHIEU_MAU) — không tải, không gọi POST /in (không đếm lần in), chỉ có nút In thử. */
-export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong, mau }) {
+export default function XemPhieu({ id, vaiTro, duyetDuoc = true, tenDangNhap, moPhieu, dong, mau }) {
   const [dl, setDl] = useState(null);
   const [loi, setLoi] = useState('');
   const [dangGhi, setDangGhi] = useState(false);
@@ -263,7 +263,8 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong, mau }
       )}
       <div className="kho-hang kho-khong-in" style={{ marginTop: '1rem' }}>
         {p.trang_thai === 'cho_duyet' && !quanLy && <span className="kho-thieu">Chờ quản lý duyệt — màn tự làm mới</span>}
-        {p.trang_thai === 'cho_duyet' && quanLy && p.nguoi_tao !== tenDangNhap && (!p.can_chu_quan || chuQuan) && (
+        {p.trang_thai === 'cho_duyet' && quanLy && !duyetDuoc && <span className="kho-thieu">Chờ chủ quán duyệt — màn tự làm mới</span>}   {/* VIEC-DUYET-1 A-CQ: Cài đặt việc "Chỉ chủ quán" */}
+        {p.trang_thai === 'cho_duyet' && quanLy && duyetDuoc && p.nguoi_tao !== tenDangNhap && (!p.can_chu_quan || chuQuan) && (
           <>
             <button className="btn btn-primary" disabled={dangGhi} onClick={() => ghi(() => api.post(`/kho/phieu/${id}/duyet`), 'duyệt phiếu', 'Đã duyệt phiếu')}>Duyệt</button>
             <button className="btn btn-outline" disabled={dangGhi} onClick={tuChoi}>Từ chối</button>

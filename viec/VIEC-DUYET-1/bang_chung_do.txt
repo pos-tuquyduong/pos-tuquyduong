@@ -1,0 +1,122 @@
+# VIEC-DUYET-1 — bằng chứng đỏ
+# Lệnh: node cong_cu/thu_VIECDUYET1.js — trên code CHƯA vá (HEAD bc5e3b01: chỉ thêm bài thử; server/ + client/src/ = fa5e5356 = main 03362bc)
+# Kết quả: 7 đạt · 42 hỏng · tổng 49 ca, mã thoát 1. Các dòng ✗ (cắt 170 ký tự):
+  ✗ A3 nhân viên xin in lại thẻ đã in → 200, trạng thái "cho", 4 ký tự cuối  — HTTP 404
+  ✗ A3 bấm xin lần 2 (người khác) → cùng yêu cầu, MỘT dòng chờ  — HTTP 404
+  ✗ A3 hai người xin CÙNG LÚC một thẻ → một dòng chờ  — HTTP 404 / HTTP 404
+  ✗ A3 lý do lạ / "Khác" không ghi / ghi quá 100 ký tự → 400, không dòng nào  — HTTP 404 / HTTP 404 / HTTP 404
+  ✗ A3 thẻ đã nhập / đã huỷ → 409 GIFT_KHONG_IN_DUOC; thẻ không có → 404  — HTTP 404 / HTTP 404 / HTTP 404
+  ✗ A3 thẻ mình bán chưa in lần nào → 409 TU_IN_DUOC (tự bấm In phiếu như cũ)  — HTTP 404
+  ✗ A8 xin không đăng nhập → 401  — HTTP 404
+  ✗ A3 từ chối không lý do → 400, yêu cầu vẫn chờ  — HTTP 404
+  ✗ A2 nhân viên mở hộp → 403  — HTTP 404
+  ✗ A2 hộp của quản lý: thẻ gift có loại · ai xin · lúc · lý do · chờ bao lâu · 4 ký tự cuối  — {}
+  ✗ A2 hộp có phiếu kho chờ duyệt (đọc từ kho_phieu, không chép)
+  ✗ A4 nhân viên duyệt → 403  — HTTP 404
+  ✗ A4 quản lý gõ sai mật khẩu → 400 MAT_KHAU_SAI, yêu cầu vẫn chờ  — HTTP 404
+  ✗ A4 Cài đặt việc: quản lý sửa → 403; chủ quán sai PIN → 400  — HTTP 404 / HTTP 404
+  ✗ A4 chủ quán + PIN đổi "Chỉ chủ quán" → 200, đọc lại đúng  — HTTP 404 · {}
+  ✗ A7 loại "Chỉ chủ quán": số chờ của quản lý không có yêu cầu đó, của chủ quán có  — {} / {}
+  ✗ A4 quản lý duyệt loại "Chỉ chủ quán" → 403 CAN_CHU_QUAN (gọi thẳng route)  — HTTP 404
+  ✗ A7 trả "Quản lý hoặc chủ quán": số chờ của quản lý có yêu cầu  — {}
+  ✗ A4 quản lý duyệt (mật khẩu đúng) → 200; lần in +1; ĐÚNG một lệnh in gift, lần = lần in  — HTTP 404 · []
+  ✗ A4 bấm duyệt lần nữa → 409 DA_XU_LY, lời có tên người đã duyệt  — HTTP 404
+  ✗ A4 người xin tự duyệt yêu cầu của mình → 403 TU_DUYET  — HTTP 404
+  ✗ A4 hai lượt duyệt CÙNG LÚC → một 200 + một 409; lần in +1 đúng một lần; MỘT lệnh in  — HTTP 404 / HTTP 404
+  ✗ A4: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_yeu_cau
+  ✗ A3 trạm chưa in: thẻ báo "Đã duyệt · chờ máy in" ở hồ sơ khách và ở đơn  — undefined / undefined
+  ✗ A3 trạm nhận lệnh gift (máy bill), du_lieu có mã ĐẦY ĐỦ + lần in ≥ 2  — null
+  ✗ A3in: bài chạy hết mục  — Cannot read properties of null (reading 'du_lieu')
+  ✗ A3 mặc định hết hạn = xin_luc + 30 phút  — null
+  ✗ A3 mốc: còn 1 giây (29:59) → còn hạn; đúng mốc (30:00) / quá 1 giây (30:01) → hết
+  ✗ A3han: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_yeu_cau
+  ✗ A5 sổ in: dòng duyệt có ••••4 · lần n · lý do · người xin · người duyệt; dòng từ chối / hết hạn không có lần in  — []
+  ✗ A5: bài chạy hết mục  — Cannot read properties of undefined (reading 'slice')
+  ✗ A7 nhân viên: 200, không có id yêu cầu cần duyệt  — {}
+  ✗ A7 im lặng ngoài giờ: chỉ khi bật ô VÀ quán đang đóng
+  ✗ A7 tóm tắt có tiếng theo loại + cờ im  — {}
+  ✗ A1 máy tính: "Việc" (/viec) đứng ngay trước "Khách hàng"  — Bán hàng · Hôm nay · Đơn hàng · Đơn App · Khách hàng · Kho · Quản lý
+  ✗ A1 nhân viên (không quyền gì) vẫn có mục Việc; điện thoại: ngăn Thêm có "Việc & duyệt"
+  ✗ A1 số vàng: soDo("/viec") = số việc; 0 → 0; Đơn App giữ như cũ
+  ✗ A1 Kho link cũ "?muc=viec" → /viec (Kho vẫn mở được)
+  ✗ A8 mọi route /viec không đăng nhập → 401  — 404,404,404,404,404,404,404
+  ✗ A8 bảng yêu cầu + danh sách Trạm in không chứa mã đầy đủ
+  ✗ A8 quản lý sai mật khẩu liên tục → bị khoá 429 QUA_NHIEU_LAN (bộ đếm có sẵn)  — HTTP 404
+  ✗ A8 chủ quán sai PIN liên tục → 423 PIN_CHU_QUAN_KHOA (bộ đếm có sẵn); yêu cầu vẫn chờ  — HTTP 404
+VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
+# Chạy lại 06.12 với bài ở HEAD (bản cuối: A3 đọc du_lieu.gift.lan_in, VeTrang không đọc lenh.lan) trên cây gốc fa5e5356 (git archive vào nháp):
+#   node cong_cu/thu_VIECDUYET1.js --may-chu <nháp>/server --src <nháp>/client/src → cùng 42 dòng ✗ như trên, "7 đạt · 42 hỏng · tổng 49 ca"
+#   (tổng 49 < 69 vì 3 mục sập giữa chừng trên gốc — không có bảng pos_yeu_cau). Trên code đã vá: 69 đạt · 0 hỏng.
+# Vòng sửa 1 sau /ra-soat lần 1 (06.12) — thêm 6 ca "(soát 1)" (d85fe45f) + dựng ca cho máy in xong trước khi xin lại (147f91f6):
+#   trên code vòng 0 (HEAD d85fe45f, CHƯA vá vòng 1) → 70 đạt · 5 hỏng · tổng 75 ca:
+#     ✗ A2 (soát 1) thẻ phiếu kho cũng có "chờ bao lâu" (cho_phut)
+#     ✗ A3 (soát 1) thẻ đang có lệnh in chờ máy → xin lại 409 DANG_CHO_IN — HTTP 200
+#     ✗ A3 (soát 1) "Đã xử lý hôm nay" báo trạng thái lệnh in của lượt duyệt: chờ máy in
+#     ✗ A3 (soát 1) lệnh gift báo lỗi → "Đã xử lý hôm nay" và thẻ báo máy in lỗi
+#     ✗ A3 (soát 1) yêu cầu MỚI NHẤT bị từ chối → thẻ không còn báo "máy in lỗi" của lượt cũ
+#   trên cây gốc fa5e5356 (nháp) → 7 đạt · 45 hỏng · tổng 52 ca (mục sập giữa chừng: không có bảng pos_yeu_cau); có ✗ A2 (soát 1) cho_phut,
+#     ✗ A3 (soát 1) DANG_CHO_IN — HTTP 404, ✗ A3 (soát 1) "Đã xử lý hôm nay".
+#   Trên code đã vá vòng 1: 75 đạt · 0 hỏng.
+# Vòng sửa 2 sau /ra-soat lần 2 (06.12) — thêm 4 ca "(soát 2)" (e1cfa2a5). Chạy trên code vòng 1 (342f1e18, git archive vào nháp v1):
+#   node cong_cu/thu_VIECDUYET1.js --may-chu <nháp v1>/server --src <nháp v1>/client/src → 73 đạt · 6 hỏng · tổng 79 ca:
+#     ✗ A3 (soát 2) lệnh gift lỗi của lượt duyệt hôm qua vẫn hiện ở hộp  — [[3,"cho"],[5,"cho"],[1,"da_in"]]
+#     ✗ A3 (soát 2) chủ quán in thẳng lúc lệnh duyệt còn chờ máy → lệnh đó bỏ, xin lại 200 (không 409 DANG_CHO_IN)  — HTTP 200 · cho → cho · HTTP 409 · DANG_CHO_IN
+#     ✗ A3 (soát 2) lệnh đã bỏ (có tờ khác thay) không báo "máy in lỗi" ở hộp  — … "lenh":"cho"
+#     ✗ A4 (soát 2) Kho: quản lý duyệt phiếu chỉ khi Cài đặt việc "Phiếu kho" = Quản lý hoặc chủ quán (nút Duyệt + số phiếu chờ)
+#     (+ 2 dòng ✗ "tờ vẽ từ du_lieu" / "Xin in thẻ người khác bán" — do bản chép nháp KHÔNG có client/node_modules nên phieuGiftCard.js → veQr.js không nạp
+#      được; lỗi môi trường bản chép (K2), cùng hai ca này xanh trong mọi bản sao của dot_bien.py và trên HEAD)
+#   Trên code đã vá vòng 2: 79 đạt · 0 hỏng.
+# Vòng sửa 4 sau /ra-soat lần 3 (06.12, LUAT §6.5 — chỉ lỗi nhẹ) — thêm 2 ca "(soát 3)" (877b0c64). Chạy trên code vòng 2 (2aee66ed, git archive vào nháp v2):
+#   → 80 đạt · 1 hỏng · tổng 81 ca:
+#     ✗ A3 (soát 3) thẻ đã huỷ → lệnh lỗi hôm qua của nó thôi hiện ở hộp  — [[5,"cho"],[3,"cho"],[1,"da_in"],[6,"loi"]]
+#   Ca "(soát 3) in thẳng thẻ C1 … mỗi vế" XANH trên vòng 2 là đúng: code vòng 2 đúng, lỗi soát 3 số 2 là BÀI để lọt đột biến từng vế (K3). Bằng chứng của ca này
+#   = ba đột biến soát 3 SỐNG trước khi có ca (người soát chạy trên bản chép: 79·0) và BẮT sau: VS-IN-THANG-CHI-CHO (loi · …), VS-IN-THANG-MOI-THE (gift:bo),
+#   VS-IN-THANG-MOI-LOAI (tem:bo).
+#   Trên code đã vá vòng 4: 81 đạt · 0 hỏng.
+
+# ── A-CQ (07.12, chủ quán duyệt: phiếu kho của QUẢN LÝ chờ chủ quán khi Cài đặt việc › Phiếu kho = "Chỉ chủ quán") — thêm 11 ca [A-CQ] / [K5] ──
+# Chạy bài MỚI (72d4d917) trên server/ CHƯA vá A-CQ (git archive HEAD server → nháp, --may-chu <nháp>/server) → 88 đạt · 4 hỏng · tổng 92 ca:
+#   ✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu PHÁT SINH → 200, phiếu CHỜ DUYỆT (không tự duyệt)  — HTTP 200 · da_duyet
+#   ✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu ĐẶT HÀNG trong hạn mức → 200, phiếu CHỜ DUYỆT  — HTTP 200 · da_duyet
+#   ✗ A-CQ phiếu của quản lý nằm ở hộp Cần duyệt: chủ quán bấm Duyệt được, chính quản lý KHÔNG (cùng vị từ duocDuyet với lúc tạo)  — {}
+#   ✗ [K5] "Chỉ chủ quán": chủ quán duyệt phiếu ĐH của quản lý → 200 …  — HTTP 409 · PHIEU_DA_XU_LY (hệ quả của hai ca đầu: phiếu đã bị tự duyệt)
+#   Các ca K5 còn lại XANH trên gốc là đúng (luồng cũ: nhân viên chờ · chủ quán tự duyệt · "Quản lý hoặc chủ quán" · mặc định · nhân viên có quyền kho) — bằng chứng
+#   của chúng là 6 đột biến BV/VS-ACQ-* BẮT (dot_bien.py). Trên code đã vá: 92 đạt · 0 hỏng.
+# Cây ghép main 1bc8479d: các bài cũ lệch vì menu có "Việc" + màn Việc cần nút ← (DT-LUI-1) — bài sửa thường: đỏ trên cây main, xanh trên code mới (bản chép main trong nháp,
+#   --goc <nháp>; hai dòng ✗ "Da kiem_tra…" / "B4 viewport" là do bản chép nháp thiếu kiem_tra_truoc_khi_giao.js + client/index.html — lỗi môi trường bản chép, K2):
+#   thu_DONGOP1.js → 78 đạt · 2 hỏng: ✗ B1 máy tính … Việc … | ✗ B2 điện thoại … ngăn "Thêm" … Việc & duyệt …   (xanh sau vá: 80 đạt · 0)
+#   thu_DTLUI1.js  → 44 đạt · 6 hỏng: ✗ A1c ngăn "Thêm" … Việc · Kho · Giao hàng · Quản lý | ✗ A2 Việc & duyệt: có <NutLui … veTruoc> (0 nút) | ✗ A2 … den="/" | ✗ A2 … chiDienThoai   (xanh sau vá: 50 đạt · 0)
+#   thu_BH2.js · thu_GIAODIEN1.js · thu_GIAODIEN5.js (đã giải xung đột: giữ "Đơn" của DON-GOP-1 + "Việc") → đỏ trên main ở F1 / F3 · B1 / B4 · D1d / D4a / D4c; xanh sau vá (100 · 68 · 81 ca, 0 hỏng).
+
+# ── Bài thử CŨ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6.7 / §6.8 — bài sửa thường: đỏ trên gốc, xanh trên code mới) ──
+# A1: thêm mục "Việc" (máy tính, trước Khách hàng) + "Việc & duyệt" (ngăn Thêm); "Việc hôm nay" dời khỏi Kho; A4: thêm 3 việc âm thanh; index.js thêm 1 dòng gắn /api/pos/viec.
+# Chạy bản MỚI của từng bài trên cây gốc fa5e5356 (nháp; bài đọc client từ kho thật thì chép bài vào nháp rồi chạy ở đó):
+#   thu_BH2.js --goc <nháp>            → 97 đạt · 2 hỏng: ✗ F1 máy tính … Việc … | ✗ F3 nhân viên không có view_reports …
+#   thu_GIAODIEN1.js --goc <nháp>      → 67 đạt · 1 hỏng: ✗ B1 máy tính (đủ quyền): … Đơn App · Việc · Khách hàng …
+#   thu_GIAODIEN5.js --goc <nháp>      → 78 đạt · 3 hỏng: ✗ D1d thanh bên 8 mục | ✗ D4a menu Thêm có "Việc & duyệt" | ✗ D4c /viec
+#   thu_AMTHANH1.js --may-chu <nháp>/server → 151 đạt · 1 hỏng: ✗ E2 có đúng 6 việc (… duyet_gift, duyet_kho, viec_moi …)
+#   thu_NDAPI1.js --goc <nháp>         → 89 đạt · 1 hỏng: ✗ A2 index.js … thêm 27 (bài đòi 28)
+#   thu_KHO2a.js (chép vào nháp, chạy ở nháp) → 85 đạt · 1 hỏng: ✗ K2 màn Kho … tab đầu Pha chế
+#   thu_KHOGON1.js --may-chu <nháp>/server → 143 đạt · 2 hỏng: ✗ E2a Kho: tab đầu Pha chế … | ✗ B5f … số chưa xem hỏi ở mục Việc
+#   thu_KHOGON2.js --may-chu <nháp>/server → 94 đạt · 1 hỏng: ✗ D3d … lamMoi 3 chỗ
+#   thu_KHOMON1.js --may-chu <nháp>/server → 119 đạt · 2 hỏng · 121 ca: ✗ D1a hàng chính 6 tab | ✗ D1c huy hiệu Việc ở mục Việc
+#   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
+#   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
+
+SỐ CA cong_cu/thu_VIECDUYET1.js: 94
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DONGOP1.js: 80
+SỐ CA cong_cu/thu_DTLUI1.js: 50
+# (vòng cuối A-CQ) Thêm ca '[A-CQ] Màn xem phiếu: quản lý thấy dòng Chờ chủ quán duyệt' → bài VIECDUYET1 tổng 93 ca.
+#   ĐỎ khi gỡ dòng: đột biến BV-ACQ-XEM-PHIEU-DONG → bài đỏ đúng ca này; 46/46 đột biến bắt; đối chứng xanh 93 đạt · 0 hỏng.
+# (vòng sửa 1 sau /ra-soat A-CQ) Thêm ca K5 'chủ quán SỬA phiếu phát sinh lúc Chỉ chủ quán' → VIECDUYET1 tổng 94 ca; đột biến BV-ACQ-SUA-BO-AWAIT (bỏ await ở route sửa) → bài ĐỎ đúng ca này; 47/47 đột biến bắt; đối chứng xanh 94 đạt · 0 hỏng.

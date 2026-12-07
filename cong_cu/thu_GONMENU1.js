@@ -114,8 +114,8 @@ async function phanClient() {
   const mang = (ten) => (idx.match(new RegExp('const ' + ten + ' = \\[([\\s\\S]*?)\\];')) || [])[1] || '';
   const tenTab = (m) => [...m.matchAll(/ten: '([^']*)'/g)].map((x) => x[1]);
   const maTab = (m) => [...m.matchAll(/ma: '([^']*)'/g)].map((x) => x[1]);
-  k('B4 hàng chính Kho: Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu (rồi nút Thiết lập)',
-    js(tenTab(mang('TAB_CHINH'))) === js(['Việc hôm nay', 'Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']) && /Thiết lập<\/button>/.test(idx), js(tenTab(mang('TAB_CHINH'))));
+  k('B4 hàng chính Kho: Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu (rồi nút Thiết lập; VIEC-DUYET-1: Việc hôm nay dời sang mục Việc)',
+    js(tenTab(mang('TAB_CHINH'))) === js(['Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']) && /Thiết lập<\/button>/.test(idx), js(tenTab(mang('TAB_CHINH'))));
   k('B1a Thiết lập: "Giá bán" (nhomgia; GON-MENU-2 đổi tên) ngay SAU "Món & công thức" (sp), trước Nguyên liệu',
     js(maTab(mang('TAB_THIET_LAP')).slice(0, 3)) === js(['sp', 'nhomgia', 'nl']) && tenTab(mang('TAB_THIET_LAP'))[1] === 'Giá bán', js(maTab(mang('TAB_THIET_LAP'))));
   k('B1b tab nhomgia đòi quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá) và hàng tab lọc theo quyền đó',
@@ -139,9 +139,9 @@ async function phanClient() {
   k('B2c Settings.jsx hết thẻ inPhieu: không import InPhieu, không tab === \'inPhieu\', không khoá inPhieu trong TAB_PERMISSION / NHOM_THE', !/InPhieu|'inPhieu'|inPhieu:/.test(st), js(st.match(/InPhieu|'inPhieu'|inPhieu:/g)));
   k('B3c App.jsx: route settings tự chuyển thẻ cũ bằng duongMoiCuaThe (Navigate replace), thẻ khác vẫn mở Settings',
     /import \{[^}]*\bduongMoiCuaThe\b[^}]*\} from '\.\/pages\/QuanLy\/menu'/.test(app) && /duongMoiCuaThe\(/.test(app) && /<Navigate to=\{[^}]*\} replace \/>[\s\S]{0,80}<Settings \/>/.test(app) && /path="settings" element=\{<CaiDat\b/.test(app));
-  k('B3d Kho chọn tab đầu theo ?muc= (useSearchParams, get(\'muc\')), chỉ nhận mã tab CÓ THẬT; tab Thiết lập chỉ khi chủ / quản lý',
-    /useSearchParams/.test(idx) && /const hopLe = \(ma\) => TAB_CHINH\.some\(\(t\) => t\.ma === ma\) \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx)
-    && /useState\(\(\) => \(hopLe\(timKiem\.get\('muc'\)\) \? timKiem\.get\('muc'\) : 'viec'\)\)/.test(idx));
+  k('B3d Kho chọn tab đầu theo ?muc= (useSearchParams, get(\'muc\')), chỉ nhận mã tab CÓ THẬT (+ kk / bg từ nút "Làm" của mục Việc — VIEC-DUYET-1); tab Thiết lập chỉ khi chủ / quản lý; mã lạ → Pha chế',
+    /useSearchParams/.test(idx) && /const hopLe = \(ma\) => TAB_CHINH\.some\(\(t\) => t\.ma === ma\) \|\| ma === 'kk' \|\| ma === 'bg' \|\| \(quanLy && TAB_THIET_LAP\.some\(\(t\) => t\.ma === ma && duoc\(t\)\)\)/.test(idx)
+    && /useState\(\(\) => \(hopLe\(timKiem\.get\('muc'\)\) \? timKiem\.get\('muc'\) : 'pc'\)\)/.test(idx));
   const hasOwnMoi = tatCa.filter(([, s]) => /Object\.hasOwn\b/.test(s)).map(([p]) => p);
   k('B3f client/src không dùng Object.hasOwn (Safari < 15.4 / Chrome < 93 ném TypeError — duongMoiCuaThe bọc MỌI trang /settings; luật R8 của GIAODIEN-4)', hasOwnMoi.length === 0, js(hasOwnMoi));
   const conLoiCu = tatCa.filter(([, s]) => /the=products|the=inPhieu/.test(s)).map(([p]) => p);

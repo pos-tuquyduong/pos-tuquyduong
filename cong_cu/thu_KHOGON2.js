@@ -446,8 +446,8 @@ async function main() {
     /ngan/.test(idx) && /←/.test(idx) && /' › '/.test(idx) && /display: ngan\.length \|\| phieuMo \? 'none'/.test(idx) && /TheNguyenLieu/.test(idx)
     && !/!phieuMo && tab ===/.test(idx) && !/!phieuMo && \(tab ===/.test(idx));
   const dsp = doc(path.join(kd, 'DsPhieu.jsx'));
-  k('D3d đóng phiếu / thẻ → màn ghi phiếu dựng lại (key lanDong), Danh sách phiếu · Tồn kho · Nguyên liệu · Việc hôm nay tải lại mà GIỮ bộ lọc',
-    (idx.match(/key=\{lanDong\} moPhieu=\{moPhieuTuDs\}/g) || []).length === 4 && (idx.match(/lamMoi=\{lanDong\}/g) || []).length === 4 && /\[loc, lamMoi\]/.test(dsp)
+  k('D3d đóng phiếu / thẻ → màn ghi phiếu dựng lại (key lanDong), Danh sách phiếu · Tồn kho · Nguyên liệu tải lại mà GIỮ bộ lọc (Việc hôm nay dời sang mục Việc — VIEC-DUYET-1)',
+    (idx.match(/key=\{lanDong\} moPhieu=\{moPhieuTuDs\}/g) || []).length === 4 && (idx.match(/lamMoi=\{lanDong\}/g) || []).length === 3 && /\[loc, lamMoi\]/.test(dsp)
     && ['TonKho', 'NguyenLieu', 'ViecHomNay'].every((f) => /\[lamMoi\]\);/.test(doc(path.join(kd, f + '.jsx')))) && /if \(ngan\.length === 1\) setLanDong/.test(idx));
   k('D3e vị trí cuộn: nhớ lúc mở phiếu / thẻ từ danh sách, mở thì lên đầu, đóng thì trả lại', /cuon\.current = window\.scrollY/.test(idx)
     && /window\.scrollTo\(0, cuon\.current\)/.test(idx) && /if \(dangMo\) window\.scrollTo\(0, 0\)/.test(idx));

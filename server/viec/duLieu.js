@@ -1,0 +1,202 @@
+/**
+ * VIEC-DUYET-1 — đọc / ghi CSDL của mục Việc: yêu cầu xin quyết (pos_yeu_cau — hôm nay loại in_gift), cài đặt việc (pos_viec_cai_dat), sổ in của thẻ.
+ * Hàm nhận `csdl` = module database hoặc giao dịch (cùng query / queryOne / run). Luật gift card (trạng thái thẻ, ghi lần in) GỌI utils/giftCard.js; lệnh in
+ * GỌI utils/hangDoiIn.js; phiếu kho chờ duyệt ĐỌC qua kho/duLieu.js — không chép luật.
+ * Mã gift đầy đủ không bao giờ ra khỏi đây: yêu cầu chỉ mang ma_cuoi (4 ký tự cuối).
+ */
+const tinh = require('./tinh');
+const G = require('../utils/giftCard');
+const H = require('../utils/hangDoiIn');
+const kho = require('../kho/duLieu');
+
+const loi = (http, code, error) => ({ loi: [http, code, error] });
+const gioPhut = (luc) => (luc ? `${luc.slice(11, 16)} ${luc.slice(8, 10)}/${luc.slice(5, 7)}` : '');
+/** Trạng thái THẬT lúc xét — dòng 'cho' quá hạn đọc là het_han dù chưa ai ghi (một dấu ? = lúc xét). */
+const TT = "CASE WHEN trang_thai = 'cho' AND het_han <= ? THEN 'het_han' ELSE trang_thai END";
+const COT = `id, loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han, ${TT} AS trang_thai, nguoi_xu_ly, xu_ly_luc,
+  ly_do_tu_choi, lan_in, lenh_in_id`;
+
+async function docCaiDat(csdl) {
+  return tinh.gopCaiDat(await csdl.query('SELECT * FROM pos_viec_cai_dat'));
+}
+
+/** Ghi phần cài đặt đã kiểm (tinh.kiemCaiDat) — gộp lên dòng hiện có. */
+async function luuCaiDat(tx, thay, nguoi, luc) {
+  const cu = await docCaiDat(tx);
+  for (const [ma, t] of Object.entries(thay)) {
+    const m = { ...cu[ma], ...t };
+    await tx.run(`INSERT INTO pos_viec_cai_dat (loai, ai_duyet, de_biet, het_han_phut, im_ngoai_gio, sua_boi, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(loai) DO UPDATE SET ai_duyet = excluded.ai_duyet, de_biet = excluded.de_biet, het_han_phut = excluded.het_han_phut,
+      im_ngoai_gio = excluded.im_ngoai_gio, sua_boi = excluded.sua_boi, sua_luc = excluded.sua_luc`,
+    [ma, m.ai_duyet, m.de_biet, m.het_han_phut, m.im_ngoai_gio, nguoi, luc]);
+  }
+}
+
+/** Ghi hết hạn các yêu cầu chờ đã quá mốc (để khoá "một thẻ một yêu cầu chờ" nhả ra, và hộp có dòng "hết hạn"). */
+const ghiHetHan = (csdl, luc) => csdl.run("UPDATE pos_yeu_cau SET trang_thai = 'het_han', xu_ly_luc = het_han WHERE trang_thai = 'cho' AND het_han <= ?", [luc]);
+
+/** Trạng thái lệnh trạm của lượt duyệt (cột phụ lenh_tt) → cho (chờ / đang in) · loi · da_in | null (bỏ: đã có tờ khác thay — không phải việc cần làm). */
+const LENH_TT = '(SELECT l.trang_thai FROM pos_lenh_in l WHERE l.id = pos_yeu_cau.lenh_in_id) AS lenh_tt';
+const lenhCua = (tt) => ({ cho: 'cho', dang_in: 'cho', loi: 'loi', da_in: 'da_in', in_tay: 'da_in' }[tt] || null);
+/** Thẻ còn lượt in đã duyệt mà máy chưa in (lệnh chờ / đang in) → true. Khoá "một thẻ một lượt in" theo THẺ ở máy chủ, không dựa vào ẩn nút. */
+const conLenhCho = async (csdl, theId) => !!(await csdl.queryOne(`SELECT 1 AS c FROM pos_yeu_cau y JOIN pos_lenh_in l ON l.id = y.lenh_in_id
+  WHERE y.loai = 'in_gift' AND y.doi_tuong_id = ? AND l.trang_thai IN ('cho', 'dang_in') LIMIT 1`, [theId]));
+
+const docYeuCau = (csdl, id, luc) => csdl.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE id = ?`, [luc, id]);
+/** Dòng cho màn: thêm lời lý do + số phút đã chờ. */
+const choMan = (y, luc) => ({ ...y, ly_do: tinh.tenLyDo(y), ly_do_ghi: y.ly_do, ten_loai: tinh.LOAI[y.loai]?.ten || y.loai,
+  cho_phut: tinh.choPhut(y.xin_luc, luc), lan_in: y.lan_in == null ? null : Number(y.lan_in) });
+
+/**
+ * Xin in / in lại phiếu gift card. Thẻ phải chưa nhập · chưa huỷ · còn hạn (cùng luật ghiLanIn); thẻ mà người xin đang được TỰ in lần đầu → 409 TU_IN_DUOC.
+ * Một thẻ một yêu cầu chờ: INSERT … ON CONFLICT DO NOTHING trên khoá ux_yeu_cau_cho, rồi đọc lại yêu cầu đang chờ (bấm lần hai / hai người cùng xin).
+ */
+async function xinIn(tx, { theId, lyDoMa, lyDo, nguoi, luc }) {
+  const ld = tinh.kiemLyDo(lyDoMa, lyDo);
+  if (ld.loi) return loi(400, 'YEU_CAU_KHONG_HOP_LE', ld.loi);
+  const t = await G.docTheXin(tx, theId, nguoi, luc);
+  if (!t) return loi(404, 'GIFT_KHONG_CO', 'Không có thẻ gift card này');
+  if (t.trang_thai !== 'chua_nhap') return loi(409, 'GIFT_KHONG_IN_DUOC', 'Chỉ in mã chưa nhập, chưa huỷ, còn hạn');
+  if (Number(t.in_lan_dau) === 1) return loi(409, 'TU_IN_DUOC', 'Thẻ do bạn bán, chưa in lần nào — bấm "In phiếu" như cũ, không cần xin');
+  if (await conLenhCho(tx, theId)) return loi(409, 'DANG_CHO_IN', 'Phiếu của thẻ này đã được duyệt và đang chờ máy in ở quầy — bật trạm in, không cần xin lại');
+  await ghiHetHan(tx, luc);
+  const phut = (await docCaiDat(tx)).in_gift.het_han_phut;
+  const r = await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, ly_do, nguoi_xin, xin_luc, het_han)
+    VALUES ('in_gift', ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+  [theId, t.mua_sdt || null, t.ma.slice(-4), ld.ly_do_ma, ld.ly_do, nguoi, luc, tinh.congPhut(luc, phut)]);
+  const y = await tx.queryOne(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id = ? AND trang_thai = 'cho'`, [luc, theId]);
+  return { yeu_cau: choMan(y, luc), moi: r.changes === 1 };
+}
+
+/**
+ * Kiểm một yêu cầu trước khi duyệt / từ chối (đọc NGOÀI giao dịch để khỏi tốn lượt PIN, và lại TRONG giao dịch): không có → 404; đã xử lý → 409 DA_XU_LY
+ * (kèm ai, lúc nào); quá hạn → 409 YEU_CAU_HET_HAN; chính người xin → 403 TU_DUYET; vai trò không được duyệt loại này theo cài đặt → 403.
+ */
+async function kiemDuyet(csdl, { id, nguoi, vaiTro, luc }) {
+  const y = await docYeuCau(csdl, id, luc);
+  if (!y) return loi(404, 'KHONG_THAY', 'Không thấy yêu cầu');
+  if (y.trang_thai === 'het_han') return loi(409, 'YEU_CAU_HET_HAN', 'Yêu cầu đã hết hạn — nhân viên xin lại nếu còn cần');
+  if (y.trang_thai !== 'cho') {
+    const viec = y.trang_thai === 'duyet' ? 'duyệt' : 'từ chối';
+    return loi(409, 'DA_XU_LY', `${y.nguoi_xu_ly} đã ${viec} lúc ${gioPhut(y.xu_ly_luc)}`);
+  }
+  if (y.nguoi_xin === nguoi) return loi(403, 'TU_DUYET', 'Người xin không tự duyệt / từ chối yêu cầu của mình — nhờ người khác');
+  if (!tinh.duocDuyet(vaiTro, (await docCaiDat(csdl))[y.loai])) {
+    return vaiTro === 'manager' ? loi(403, 'CAN_CHU_QUAN', 'Loại này chỉ chủ quán duyệt (Cài đặt việc)') : loi(403, 'KHONG_CO_QUYEN', 'Bạn không duyệt được yêu cầu này');
+  }
+  return { y };
+}
+
+/** Câu chốt có điều kiện: chỉ dòng còn chờ, còn hạn, không phải của người bấm — hai người cùng bấm chỉ một lần ghi. Thua đua → lỗi đúng tình huống. */
+async function chot(tx, { id, nguoi, vaiTro, luc }, dat, them = []) {
+  const u = await tx.run(`UPDATE pos_yeu_cau SET ${dat}, nguoi_xu_ly = ?, xu_ly_luc = ? WHERE id = ? AND trang_thai = 'cho' AND het_han > ? AND nguoi_xin <> ?`,
+    [...them, nguoi, luc, id, luc, nguoi]);
+  return u.changes === 1 ? null : (await kiemDuyet(tx, { id, nguoi, vaiTro, luc })).loi || loi(409, 'DA_XU_LY', 'Yêu cầu đã được xử lý — tải lại');
+}
+
+/**
+ * Duyệt xin in gift card — MỘT giao dịch: kiểm lại → chốt yêu cầu → ghiLanIn (luật thẻ của giftCard: chưa nhập · chưa huỷ · còn hạn; quyền đã kiểm ở đây
+ * nên đi nhánh có PIN chủ quán) → lệnh trạm in. Bất kỳ bước nào hỏng → rollback cả ba. Không trả mã.
+ */
+async function duyet(tx, ai) {
+  const k = await kiemDuyet(tx, ai);
+  if (k.loi) return k;
+  const l = await chot(tx, ai, "trang_thai = 'duyet'");
+  if (l) return l;
+  const t = await G.docTheXin(tx, k.y.doi_tuong_id, ai.nguoi, ai.luc);
+  const kq = await G.ghiLanIn(tx, [k.y.doi_tuong_id], { orderId: t.order_id, nguoi: ai.nguoi, chuQuanPin: true }, ai.luc);
+  if (kq.loi) return kq;
+  const lan = Number(kq[0].lan_in);
+  const lenh = await H.themLenhGift(tx, { orderId: Number(t.order_id), theId: Number(t.id), lan, nguoi: ai.nguoi });
+  await tx.run('UPDATE pos_yeu_cau SET lan_in = ?, lenh_in_id = ? WHERE id = ?', [lan, lenh, ai.id]);
+  return { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc) };
+}
+
+async function tuChoi(tx, ai, lyDo) {
+  const k = await kiemDuyet(tx, ai);
+  if (k.loi) return k;
+  const l = await chot(tx, ai, "trang_thai = 'tu_choi', ly_do_tu_choi = ?", [lyDo]);
+  return l || { yeu_cau: choMan(await docYeuCau(tx, ai.id, ai.luc), ai.luc) };
+}
+
+/** Q6: chủ quán in thẳng có PIN (POST /gift-card/in) — một dòng sổ in mỗi thẻ, trạng thái duyet ngay (CÙNG giao dịch ghi lần in). */
+async function ghiInThang(tx, the, nguoi, luc) {
+  for (const t of the) {
+    const x = await G.docTheXin(tx, t.id, nguoi, luc);
+    await tx.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, khach_sdt, ma_cuoi, ly_do_ma, nguoi_xin, xin_luc, het_han, trang_thai, nguoi_xu_ly, xu_ly_luc, lan_in)
+      VALUES ('in_gift', ?, ?, ?, 'chu_in_thang', ?, ?, ?, 'duyet', ?, ?, ?)`, [t.id, x?.mua_sdt || null, String(t.ma).slice(-4), nguoi, luc, luc, nguoi, luc, Number(t.lan_in)]);
+    // tờ chủ quán vừa in THAY lượt đã duyệt mà máy chưa in / in lỗi → bỏ lệnh trạm đó: không ra tờ thứ hai mang mã, không giữ khoá DANG_CHO_IN
+    await tx.run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'CHU_IN_THANG', xong_luc = ?, xu_ly_boi = ? WHERE loai = 'gift' AND to_so = ? AND trang_thai IN ('cho', 'loi')`,
+      [luc, nguoi, t.id]);
+  }
+}
+
+/** Phiếu kho chờ duyệt (đọc qua kho/duLieu) + cờ `duoc_duyet` của người xem — cùng luật nút Duyệt của Kho: không phải người tạo, DH vượt hạn mức
+ *  chỉ chủ quán, và Cài đặt việc của loại phiếu kho. */
+async function phieuKhoCho(csdl, { nguoi, vaiTro, cd, luc }) {
+  const duoc = tinh.duocDuyet(vaiTro, cd);
+  return (await kho.dsChoDuyet(csdl)).map((p) => ({ ...p, cho_phut: tinh.choPhut(p.tao_luc, luc), duoc_duyet: duoc && p.nguoi_tao !== nguoi && (vaiTro === 'owner' || !p.can_chu_quan) }));
+}
+
+/** Hộp Cần duyệt (chủ / quản lý): yêu cầu chờ · phiếu kho chờ · đã xử lý hôm nay (+ lượt duyệt có lệnh in còn lỗi, ngày nào cũng hiện). */
+async function hop(csdl, { nguoi, vaiTro, luc }) {
+  await ghiHetHan(csdl, luc);
+  const cd = await docCaiDat(csdl);
+  const cho = await csdl.query(`SELECT ${COT} FROM pos_yeu_cau WHERE trang_thai = 'cho' ORDER BY id`, [luc]);
+  const the = [];
+  for (const y of cho) {
+    const t = await G.docTheXin(csdl, y.doi_tuong_id, nguoi, luc);
+    the.push({ ...choMan(y, luc), the_trang_thai: t?.trang_thai || null, the_lan_in: Number(t?.lan_in || 0),
+      duoc_duyet: y.nguoi_xin !== nguoi && tinh.duocDuyet(vaiTro, cd[y.loai]) });
+  }
+  const xong = await csdl.query(`SELECT ${COT}, ${LENH_TT} FROM pos_yeu_cau WHERE trang_thai <> 'cho' AND ly_do_ma <> 'chu_in_thang'
+    AND (xu_ly_luc >= ? OR lenh_in_id IN (SELECT l.id FROM pos_lenh_in l JOIN pos_gift_card g ON g.id = l.to_so
+      WHERE l.trang_thai = 'loi' AND (${G.sqlTrangThai}) = 'chua_nhap'))   -- lệnh lỗi của thẻ CÒN in được hiện tới khi có người xin lại / in thẳng (thẻ nhập / huỷ / hết hạn → thôi, như mọi dòng khác)
+    ORDER BY xu_ly_luc DESC, id DESC LIMIT 50`, [luc, luc.slice(0, 10) + 'T00:00:00', luc]);
+  return { cho: the, phieu_kho: await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc }),
+    da_xu_ly: xong.map(({ lenh_tt: tt, ...y }) => ({ ...choMan(y, luc), lenh: lenhCua(tt) })) };   // lệnh gift lỗi: Trạm in không liệt kê (tờ mang mã) → người duyệt thấy ở đây
+}
+
+/**
+ * Tóm tắt cho nhịp hỏi ở MỌI máy: id yêu cầu + phiếu kho mà NGƯỜI HỎI duyệt được (máy kêu khi thấy id mới), tiếng theo loại, cờ im lặng ngoài giờ,
+ * và (chủ quán) thẻ "ℹ … đã duyệt" hôm nay của loại bật "để biết". Nhân viên: không có gì để duyệt.
+ */
+async function tomTat(csdl, { nguoi, vaiTro, luc, dangMo }) {
+  const cd = await docCaiDat(csdl);
+  const am = Object.fromEntries(Object.entries(tinh.LOAI).map(([ma, l]) => [ma, l.am]));
+  const im = Object.fromEntries(Object.entries(cd).map(([ma, c]) => [ma, tinh.imLang(c, dangMo)]));
+  if (vaiTro !== 'owner' && vaiTro !== 'manager') return { so: 0, cho_ids: [], phieu_ids: [], de_biet: [], am, im };
+  const cho = tinh.duocDuyet(vaiTro, cd.in_gift)
+    ? (await csdl.query("SELECT id FROM pos_yeu_cau WHERE loai = 'in_gift' AND trang_thai = 'cho' AND het_han > ? AND nguoi_xin <> ? ORDER BY id", [luc, nguoi])).map((r) => Number(r.id))
+    : [];
+  const phieu = (await phieuKhoCho(csdl, { nguoi, vaiTro, cd: cd.phieu_kho, luc })).filter((p) => p.duoc_duyet).map((p) => Number(p.id));
+  const deBiet = vaiTro === 'owner' && cd.in_gift.de_biet === 1
+    ? await csdl.query(`SELECT id, ma_cuoi, nguoi_xu_ly, xu_ly_luc, lan_in FROM pos_yeu_cau WHERE loai = 'in_gift' AND trang_thai = 'duyet' AND ly_do_ma <> 'chu_in_thang'
+      AND nguoi_xu_ly <> ? AND xu_ly_luc >= ? ORDER BY id`, [nguoi, luc.slice(0, 10) + 'T00:00:00'])
+    : [];
+  return { so: cho.length + phieu.length, cho_ids: cho, phieu_ids: phieu, de_biet: deBiet.map((d) => ({ ...d, id: Number(d.id) })), am, im };
+}
+
+/** Sổ in: theo thẻ (`theId`), theo khách (`sdt`) hoặc theo kỳ [tu, den] (YYYY-MM-DD). Không mã đầy đủ. */
+async function soIn(csdl, { theId, sdt, tu, den, luc }) {
+  const [dk, p] = theId ? ['doi_tuong_id = ?', [theId]] : sdt ? ['khach_sdt = ?', [sdt]] : ['substr(xin_luc, 1, 10) BETWEEN ? AND ?', [tu, den]];
+  return (await csdl.query(`SELECT ${COT} FROM pos_yeu_cau WHERE loai = 'in_gift' AND ${dk} ORDER BY id`, [luc, ...p])).map((y) => choMan(y, luc));
+}
+
+/** Cho khối gift card của hồ sơ khách / đơn: mỗi thẻ → { so_in: [...], yeu_cau: { id, trang_thai, lenh } | null } (yêu cầu gần nhất còn đáng hiện). */
+async function choThe(csdl, ids, luc) {
+  if (!ids.length) return new Map();
+  const ds = await csdl.query(`SELECT ${COT}, ${LENH_TT}
+    FROM pos_yeu_cau WHERE loai = 'in_gift' AND doi_tuong_id IN (${ids.map(() => '?').join(',')}) ORDER BY id`, [luc, ...ids]);
+  const kq = new Map(ids.map((id) => [Number(id), { so_in: [], yeu_cau: null }]));
+  for (const y of ds) {
+    const m = kq.get(Number(y.doi_tuong_id));
+    m.so_in.push(choMan(y, luc));
+    // dòng MỚI NHẤT quyết định (thứ tự id): chủ quán in thẳng / từ chối / hết hạn sau một lệnh lỗi → thôi báo trạng thái cũ
+    m.yeu_cau = y.trang_thai === 'cho' || (y.trang_thai === 'duyet' && y.ly_do_ma !== 'chu_in_thang')
+      ? { id: Number(y.id), trang_thai: y.trang_thai, lenh: lenhCua(y.lenh_tt) } : null;
+  }
+  return kq;
+}
+
+module.exports = { docCaiDat, luuCaiDat, xinIn, kiemDuyet, duyet, tuChoi, ghiInThang, hop, tomTat, soIn, choThe };

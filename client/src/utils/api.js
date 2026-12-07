@@ -573,6 +573,18 @@ export const inTramApi = {
   taiBoCai: () => api.download('/in/bo-cai', 'cai_tram_in.cmd'),
 };
 
+// VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
+export const viecApi = {
+  xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  hop: () => api.get('/viec/hop'),
+  duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
+  tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),
+  tomTat: () => api.get('/viec/tom-tat'),
+  caiDat: () => api.get('/viec/cai-dat'),
+  luuCaiDat: (caiDat, pin) => api.put('/viec/cai-dat', { cai_dat: caiDat, pin }),
+  soIn: (loc) => api.get(`/viec/so-in?${new URLSearchParams(loc)}`),   // { gift_id } | { phone } | { tu, den }
+};
+
 // Refunds API
 export const refundsApi = {
   list: (params = {}) => {
