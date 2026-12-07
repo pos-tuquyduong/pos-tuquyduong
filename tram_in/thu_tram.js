@@ -100,8 +100,8 @@ async function main() {
 
   // ═══ T · tĩnh ═══
   muc('[T] Tĩnh: chỉ gọi ra ngoài, nhịp báo, bộ cài');
-  const tep = ['tram_in.js', 've.js', 'may_in.js', 'tim_may.js'].map((t) => fs.readFileSync(path.join(__dirname, t), 'utf8'));
-  k('T1 trạm KHÔNG mở cổng nào (không createServer / listen / remote-debugging-port)', tep.every((s) => !/createServer|\.listen\(|remote-debugging-port/.test(s))
+  const tep = ['tram_in.js', 've.js', 'may_in.js', 'tim_may.js'].map((t) => (fs.existsSync(path.join(__dirname, t)) ? fs.readFileSync(path.join(__dirname, t), 'utf8') : ''));
+  k('T1 trạm (đủ 4 tệp mã) KHÔNG mở cổng nào (không createServer / listen / remote-debugging-port)', tep.every((s) => s && !/createServer|\.listen\(|remote-debugging-port/.test(s))
     && /--remote-debugging-pipe/.test(tep[1]));
   const nhip = /const NHIP_TOI_DA_GIAY = (\d+);/.exec(tep[0]);
   k('T2 nhịp báo trạng thái tối đa 15 giây (A3) và mọi nhịp đều bị kẹp bởi hằng này', nhip && Number(nhip[1]) <= 15
