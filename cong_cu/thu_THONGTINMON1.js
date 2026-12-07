@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *  THỬ THONG-TIN-MON-1 — giới thiệu dài + link YouTube của món; khối "Thông tin cho khách (App)" trong trang món Kho (hợp đồng /api/kh v42)
+ *  THỬ THONG-TIN-MON-1 — giới thiệu dài + link YouTube của món; khối "Mô tả hiển thị trên web" (NHAN-RO-1; trước là "Thông tin cho khách (App)") trong trang món Kho (hợp đồng /api/kh v42)
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có 2 cột, PUT chưa nhận 2 trường, /menu chưa trả, chưa có khối Kho, form còn ở trang Giá bán).
  *
@@ -359,14 +359,14 @@ async function main() {
     k('D4 có tệp client/src/pages/Kho/ThongTinKhach.jsx', fs.existsSync(tep));
     if (!fs.existsSync(tep)) return;
     const K = await chayMan(tep, 'default', { '/components/ThongTinMon': 'export function FormThongTinMon() { return null; }' });
-    const tieuDe = (M) => M.tim((e) => /Thông tin cho khách \(App\)/.test(M.chu(e)) && (e.type === 'button' || /^h\d$/.test(e.type)));
+    const tieuDe = (M) => M.tim((e) => /Mô tả hiển thị trên web/.test(M.chu(e)) && (e.type === 'button' || /^h\d$/.test(e.type)));
     const form = (M) => M.tim((e) => typeof e.type === 'function' && e.type.name === 'FormThongTinMon');
     const moi = await K({ sp: null, duocSua: true }, async () => ({}));
     k('D4a món CHƯA lưu (Thêm món) → báo "Lưu món trước", không form, không gọi máy chủ', /Lưu món trước/.test(moi.chu({ props: { children: moi.ve() } })) && form(moi).length === 0 && moi.goi().length === 0, js(moi.goi()));
     const traMon = async (ten, id) => (ten === 'thongTin' ? { success: true, sx_product_type: 'pos', sx_product_id: id, name: 'Trà gừng', code: `POS${id}`, nhu_cau: [], the_chat: [], gioi_thieu: 'GT', youtube: 'https://youtu.be/k' } : {});
     const M = await K({ sp: { id: 7, name: 'Trà gừng' }, duocSua: true }, traMon);
     const nut = tieuDe(M).find((e) => e.type === 'button');
-    k('D4b món đã lưu: khối GẬP sẵn có tiêu đề "Thông tin cho khách (App)", chưa đọc máy chủ', !!nut && form(M).length === 0 && M.goi().length === 0, js(M.goi()));
+    k('D4b món đã lưu: khối GẬP sẵn có tiêu đề "Mô tả hiển thị trên web" (NHAN-RO-1), chưa đọc máy chủ', !!nut && form(M).length === 0 && M.goi().length === 0, js(M.goi()));
     if (!nut) return;
     await M.bam(nut);
     const f = form(M)[0];
@@ -398,7 +398,7 @@ async function main() {
       && iBan > 0 && iKhoi > iBan && iKhoi < iCt && (giua.match(/<div className="card"/g) || []).length === 0, js([iBan, iKhoi, iCt]));
     const ng = doc(path.join(CLIENT, 'pages', 'CaiDat', 'NhomGiaBan.jsx'));
     k('D6 trang Giá bán (NhomGiaBan.jsx) KHÔNG còn form / ô nhập thông tin món', ng.length > 0 && !/FormThongTinMon/.test(ng) && !/monMoThongTin/.test(ng) && !/updateThongTin/.test(ng) && !/<textarea/.test(ng), '');
-    k('D6b thay bằng một dòng chữ "Thông tin cho khách sửa ở Kho › Thiết lập › Món & công thức › <món>"', /Thông tin cho khách sửa ở Kho › Thiết lập › Món &(amp;)? công thức ›/.test(ng));
+    k('D6b thay bằng một dòng chữ "Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › <món>" (NHAN-RO-1)', /Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món &(amp;)? công thức ›/.test(ng));
     const ds = [];
     const quet = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) quet(p); else if (/\.jsx?$/.test(f.name) && /<FormThongTinMon\b/.test(doc(p))) ds.push(path.relative(CLIENT, p)); } };
     quet(CLIENT);

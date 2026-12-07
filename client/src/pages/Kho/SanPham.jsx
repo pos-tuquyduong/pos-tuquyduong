@@ -21,7 +21,7 @@ import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
 import XoaMon from './XoaMon';   // XOA-MON-1
-import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: thông tin cho khách (App) — MỘT chỗ sửa
+import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
@@ -73,6 +73,7 @@ function AnhMonMoi({ onGiu }) {
       <span className="kho-o-anh">{xem ? <img src={xem} alt="" width={64} height={64} /> : <span className="kho-nho">Chưa có</span>}</span>
       <label className="btn btn-outline">{xem ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}<input type="file" accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {xem && <button type="button" className="btn btn-outline" onClick={() => { setXem(null); onGiu(null); }}>Bỏ ảnh</button>}
+      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
     </div>
   );
 }
@@ -118,6 +119,7 @@ function AnhMonSua({ sp, onDoi }) {
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
       {anh && <button className="btn btn-outline" disabled={dangTaiVe} title={GHI_CHU_TAI} onClick={taiVe}>{dangTaiVe ? 'Đang tải…' : 'Tải ảnh về'}</button>}
       {anh && <span className="kho-nho">{GHI_CHU_TAI}</span>}
+      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
       <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );

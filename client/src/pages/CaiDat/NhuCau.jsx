@@ -155,7 +155,7 @@ export default function NhuCau() {
         {dsDoi && <span className="nc-phu">{tenSai ? 'Còn dòng chưa có tên' : 'Có thay đổi chưa lưu'}</span>}
       </div>
 
-      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món</div>
+      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
         <input className="form-input" style={{ maxWidth: 260 }} data-viec="tim" value={tim} placeholder="Tìm món" aria-label="Tìm món" onChange={(e) => setTim(e.target.value)} />
         {monDoi.length > 0 && (

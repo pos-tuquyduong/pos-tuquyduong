@@ -11,7 +11,7 @@ export default function KhoiCachPha({ f, doi, gioiHan }) {
   const quaDai = dai != null && buoc.some((b) => [...b].length > dai);
   return (
     <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }} id="kho-o-cach-pha">
-      <h3 className="card-title">Cách pha</h3>
+      <h3 className="card-title">Cách pha — chỉ nhân viên thấy</h3>
       <textarea className="input" rows={Math.min(10, Math.max(4, buoc.length + 1))} value={f.cach_pha} onChange={(e) => doi({ cach_pha: e.target.value })}
         aria-label="Cách pha" placeholder={'Mỗi dòng một bước, ví dụ:\nCho đá vào ly\nĐổ 150 ml trà'} />
       <div className={quaNhieu || quaDai ? 'kho-thieu' : 'kho-nho'}>
