@@ -13,6 +13,9 @@ const tinh = require('./tinh');
 const duLieu = require('./duLieu');
 
 const SU_CO_BAN = 'ban_hang';
+// BAN-THU-1: công tắc tạm của chủ quán "Bán không kiểm kho" — MỘT chỗ đọc. Chỉ '1' là bật; không có khoá / giá trị khác = tắt (như hôm nay).
+const KHOA_BAN_KHONG_KIEM = 'ban_khong_kiem_kho';
+const dangBanKhongKiem = async (csdl) => (await csdl.queryOne('SELECT value FROM pos_settings WHERE key = ?', [KHOA_BAN_KHONG_KIEM]))?.value === '1';
 const LO_FEFO = 'han_dung IS NULL, han_dung, id';
 const ma = (p) => `${p.sx_product_type}_${p.sx_product_id}`;
 const cong = (m, khoa, so) => m.set(khoa, (m.get(khoa) || 0) + so);
@@ -90,8 +93,10 @@ async function xetDu(csdl, items, ctx) {
   return null;
 }
 
-/** Kiểm đủ hàng cho items TRONG giao dịch ghi: tạo phiên (giuCho) — tồn − phần đang giữ của các phiên khác ≥ cần. */
-const kiemDuHang = async (csdl, items, { bayGio }) => xetDu(csdl, items, await docKhaNang(csdl, { bayGio }));
+/** Kiểm đủ hàng cho items TRONG giao dịch ghi: tạo phiên (giuCho) — tồn − phần đang giữ của các phiên khác ≥ cần.
+ *  theoCongTac (BAN-THU-1, mặc định tắt — Việc hôm nay gọi không tham số, giữ nguyên): công tắc bật → không chặn. */
+const kiemDuHang = async (csdl, items, { bayGio, theoCongTac = false }) => (theoCongTac && await dangBanKhongKiem(csdl) ? null
+  : xetDu(csdl, items, await docKhaNang(csdl, { bayGio })));
 
 /**
  * Trừ kho cho đơn VỪA ghi — TRONG giao dịch đơn (taoDonGoc). items = orderItems (product_id > 0 = món thật; gói / thẻ / nạp âm → bỏ).
@@ -103,6 +108,7 @@ const kiemDuHang = async (csdl, items, { bayGio }) => xetDu(csdl, items, await d
 async function truKhoDon(tx, { orderId, items, nguoi, luc }) {
   const that = (items || []).filter((i) => Number(i.product_id) > 0).map((i) => ({ product_id: i.product_id, quantity: i.quantity }));
   if (!that.length) return {};
+  if (await dangBanKhongKiem(tx)) return { bo_qua_kho: true };   // BAN-THU-1: bán lúc công tắc bật — không phiếu bán, không trừ; huỷ sau này không có gì để trả
   const ctx = await docKhaNang(tx, { bayGio: luc });
   const thieu = await xetDu(tx, that, ctx);
   if (thieu) return { loi: thieu };
@@ -132,10 +138,15 @@ async function huyPhieuBan(tx, orderId, { doDaPha = null, nguoi, luc, lyDo }) {
     [lyDo, nguoi, luc, orderId, SU_CO_BAN]);
 }
 
-/** Số trên menu cho từng món (id → { stock_quantity, khong_quan_kho, chua_cong_thuc }). Pha tại chỗ: số phần pha được từ nguyên liệu còn bán được. */
-async function tonMenu(csdl, bayGio) {
+/** Số trên menu cho từng món (id → { stock_quantity, khong_quan_kho, chua_cong_thuc }). Pha tại chỗ: số phần pha được từ nguyên liệu còn bán được.
+ *  theoCongTac (BAN-THU-1, mặc định tắt — Việc hôm nay gọi không tham số): công tắc bật → mọi món đang bán "không quản kho", bán được. */
+async function tonMenu(csdl, bayGio, { theoCongTac = false } = {}) {
   const ctx = await docKhaNang(csdl, { bayGio });
   const ra = new Map();
+  if (theoCongTac && await dangBanKhongKiem(csdl)) {
+    for (const p of ctx.mon) ra.set(p.id, { stock_quantity: null, khong_quan_kho: true, chua_cong_thuc: false });
+    return ra;
+  }
   const nguyen = (x) => Math.max(0, Math.floor(x + tinh.SAI_SO));
   for (const p of ctx.mon) {
     if (chuaSan(p, ctx.bang)) { ra.set(p.id, { stock_quantity: null, khong_quan_kho: false, chua_cong_thuc: true }); continue; }
@@ -163,4 +174,4 @@ async function monChuaSan(csdl, bayGio) {
   return { mon, so: mon.length };
 }
 
-module.exports = { SU_CO_BAN, chuaSan, timMon, kiemDuHang, truKhoDon, huyPhieuBan, tonMenu, monChuaSan };
+module.exports = { SU_CO_BAN, KHOA_BAN_KHONG_KIEM, dangBanKhongKiem, chuaSan, timMon, kiemDuHang, truKhoDon, huyPhieuBan, tonMenu, monChuaSan };

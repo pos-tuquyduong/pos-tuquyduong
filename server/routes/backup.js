@@ -129,6 +129,7 @@ const BACKUP_TABLES = [
   { name: 'pos_tram_in', label: 'Trạm in - Cấu hình', key: 'id', boCot: ['ma_bam'] },   // P17 (bước 059): KHÔNG xuất băm khoá trạm
   { name: 'pos_chuong_trinh', label: 'Chương trình đặc biệt', key: 'id' },   // CT-1a (bước 017): cấu hình chương trình
   { name: 'pos_ngay_sinh_sua', label: 'Sổ sửa ngày sinh', key: 'id' },   // CT-1a (bước 017): sổ chỉ-thêm — không khôi phục bằng file
+  { name: 'pos_kh_dong_y', label: 'Sổ đồng ý chính sách App', key: 'id' },   // DONG-Y-1 (bước 048): bằng chứng đồng ý — sổ chỉ-thêm, không khôi phục bằng file
   { name: 'pos_khach_hoa_don', label: 'Khách - Thông tin hoá đơn', key: 'phone' },   // HO-SO-2 (bước 062)
   { name: 'pos_giao_bao_phi', label: 'Giao hàng - Báo phí', key: 'id' },   // GIAO-1 (bước 021) — không chứa khoá Ahamove
   { name: 'pos_giao_chuyen', label: 'Giao hàng - Chuyến', key: 'id' },
@@ -205,6 +206,7 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_man_khach_quay', 'pos_man_khach_may',   // MANKHACH-1: ghép máy — khôi phục file cũ làm sống lại màn khách đã thu hồi
   'pos_lenh_in', 'pos_tram_in',   // P17: file cũ làm sống lại lệnh 'cho' → trạm in lại tờ đã in (trái luật 5); khoá trạm không đi qua file
   'pos_ngay_sinh_sua',   // CT-1a: sổ sửa ngày sinh chỉ-thêm — ghi đè bằng file cũ làm mất dấu ai đã sửa
+  'pos_kh_dong_y',   // DONG-Y-1: sổ đồng ý Chính sách riêng tư chỉ-thêm — file cũ không được xoá / ghi đè bằng chứng
   'pos_giao_bao_phi', 'pos_giao_chuyen', 'pos_giao_tin',   // GIAO-1: phí ship / phí Ahamove / chống xử lý tin lặp — sổ tiền
   'pos_ma_ahamove', 'pos_ma_ahamove_dung',   // GIAO-MA-1: file cũ làm sống lại mã đã dùng hết / đã hỏng — không ghi đè
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
