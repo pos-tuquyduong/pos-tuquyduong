@@ -627,6 +627,11 @@ async function main() {
     await M.bam(M.viec('luu-so-ngay')[0]);
     const g = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
     k('A5f2 đổi 10 rồi Lưu → gửi { so_ngay_mon_moi: "10" }', g.length === 1 && g[0][2]?.settings?.so_ngay_mon_moi === '10', js(g));
+    // WALLET-1 (ghép main b121eaed): thẻ cùng màn có mục "Thẻ Ví Apple" — trạng thái đọc qua theViApi (api giả: chưa cài chứng chỉ, công tắc tắt). ĐỎ trên code gốc b121eaed (chưa có mục này).
+    await cho();
+    const theVi = M.tim((e) => e.type === 'b' && /Thẻ Ví Apple: chưa cài/.test(M.chu(e)));
+    k('A5g thẻ App khách hàng có mục "Thẻ Ví Apple: chưa cài" (đọc qua theViApi.trangThai) + nút Bật', theVi.length === 1
+      && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
   });
 
   await chay('Form Nhập', async () => {
