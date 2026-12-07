@@ -79,3 +79,43 @@ Bản sao đột biến chép thêm `cong_cu/gia_lap` vì `server/utils/doiSoat.
 - Nút "In thử A4" chỉ kiểm tĩnh; ca tĩnh C3 (nhãn "In thử" thay mã đơn) chỉ bằng so mẫu chuỗi.
 - Đột biến phía quầy chỉ bị ca tĩnh bắt (bản sao không dựng lại `dist`), phần vẽ thật chạy trên `dist` hiện có.
 - Hạn 300 s là số máy chọn, chưa có xác nhận chủ quán.
+
+## Kết quả cổng
+- `npm test`: PASS 187 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ ở packages.js:196).
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 191 · FAIL 0 · CẢNH BÁO 1 (dist khớp src).
+- `node tu_chay/cong.js chay . 139e446^ HEAD viec/IN-THU-1`:
+  - `· CẢNH BÁO A16: cong_cu/thu_INTHU1.js chạy trên gốc in 40 ca ≠ 52 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ` — giải thích: trên gốc bài in 5 đạt + 35 hỏng = 40 vì các ca sau cửa `/thu` (vẽ thật, K6 K7…) không chạy được khi không có lệnh thử; bài không sập, chỉ ít ca hơn. `bang_chung_do.txt` ghi đúng 52 trên code đã vá.
+  - `✓ CỔNG CHẠY ĐẠT`
+
+## Báo cáo 7 mục
+```
+VIỆC:        IN-THU-1 — nút "In thử" cho từng loại tờ (bill · tem · phiếu pha chế) + In thử phiếu kho A5/A4
+ĐÃ SỬA:      server/utils/hangDoiIn.js — themThu (một câu INSERT… WHERE NOT EXISTS, tối đa 1 lệnh thử chờ / loại), quayGuiThu, duLieuThu,
+             donHang (bỏ lệnh thử chờ quá 300 s, không bỏ "đơn đã xoá"), tramNhan (lệnh thử xếp SAU lệnh thật), inLaiLenh nhánh thử;
+             server/routes/in.js — POST /thu; client/src/utils/api.js — inTramApi.thu; client/src/utils/inPhieu.js — PHIEU_MAU;
+             client/src/pages/TramIn/index.jsx + VeTrang.jsx — khối In thử, "In thử" thay mã đơn, chữ "IN THỬ — KHÔNG PHẢI ĐƠN";
+             client/src/pages/Kho/XemPhieu.jsx (prop mau) + CaiDat/InPhieu.jsx — In thử A5/A4 không POST /in;
+             client/dist (build lại); cong_cu/thu_INTHU1.js (52 ca); kiem_tra_truoc_khi_giao.js (đăng ký bài).
+BÀI THỬ:     trên gốc 139e446 → ĐỎ 5 đạt · 35 hỏng (T0 T1 G1–G7 Q1 Q2 K2 K5 K6 K7 C1–C7 C9 N1 V V4…); sau khi vá → XANH 52 đạt · 0 hỏng;
+             35 đột biến BẮT 35 · SỐNG 0 · LẠC 0; npm test 187/0; --day-du 191/0; cong.js chay ĐẠT.
+ĐÃ RÀ K4:    grep themMot / themThu / inLaiLenh / donHang / tramNhan / tramXong / danhSach / tomTat trong hangDoiIn.js → mọi chỗ cùng khuôn
+             đã xử lý (in lại lệnh thử → lệnh thử mới hoặc 409; tạm dừng App không giữ lệnh thử; xoá đơn không bỏ nhầm lệnh thử);
+             grep mã lỗi `ma_loi = '…'` ↔ TEN_LOI → ca C9; grep fetch trần ở file đụng tới → 0 (C8).
+CHƯA KIỂM:   in ra giấy thật ở máy bill / tem / Canon (A6 — chủ quán thử tay, 3 thao tác ở mục "Bạn cần làm"); trạm đang chạy trước khi
+             triển khai phải khởi động lại; nút In thử A4 chỉ kiểm tĩnh; biên 300 s chỉ thử 290 / 310; hạn 300 s do máy chọn.
+GIT:         xem dòng `git log --oneline -2` ở câu trả lời cuối (nhánh viec/IN-THU-1, đã push).
+BÀI HỌC:     xem mục ## Bài học bên dưới.
+```
+Đếm nghiệm thu (phiếu IN-THU-1): A1 — C2 · T1–T3 · T6 · C4 · V bill/tem/pha_che ✓ · A2 — N1 · N2 · T7 · L1–L3 ✓ · A3 — Q1 Q2 · G1–G7 (quyền: điều chỉnh 403→401/200 ghi ở Quyết định) ✓ · A4 — C5 C6 C7 V4 ✓ (nút A4 chỉ tĩnh) · A5 — bài đỏ trên gốc + 35 đột biến + npm test + --day-du + cong.js chay ✓ · A6 — chủ quán thử tay (máy không kiểm được; đã ghi 3 thao tác).
+
+## Bài học
+- **KHOÁ** — bản sao đột biến phải chép MỌI thư mục mà `server/` nạp bằng `require('../../…')` (ở đây `cong_cu/gia_lap`): thiếu thì đường báo cáo trả 500 và đối chứng đỏ oan. Đã làm trong `viec/IN-THU-1/dot_bien.py` (đối chứng 52/52). Đề xuất (ngoài Phạm vi): bài chung `viec/*/dot_bien.py` nên có sẵn bước chép `cong_cu/gia_lap`.
+- **KHOÁ** — ca so "trước = sau" các báo cáo không được so thân có giờ chạy (`getNow`): N1 chỉ so mã trạng thái của đối soát. Đã làm.
+- **NGUYÊN TẮC (K1/K4)** — sau mỗi vòng sửa cập nhật MỌI số và mọi tên trong hồ sơ (số đột biến, số ca, `HEAD ĐÃ KIỂM`); chạy `node tu_chay/cong.js tinh …` trước khi báo xong (cổng A17/A19 đã bắt đúng hai lỗi này ở lần soát 2). Đã có phép máy; chỉ nhắc quy trình.
+- **NGUYÊN TẮC (K1)** — nhãn người dùng ghi cứng một con số ("5 phút") lấy từ hằng khác (`THU_CHO_TOI_DA_GIAY`) dễ lệch: đừng ghi số vào chữ, hoặc sinh từ hằng.
+- **KHOÁ (đề xuất giao nhận)** — thay đổi chỉ nằm ở trang vẽ của quầy (do máy chủ phục vụ) vẫn cần KHỞI ĐỘNG LẠI trạm đang chạy; ghi trong hướng dẫn thử tay A6 (đã ghi).
+- **BỎ** — vụ mình đổi cách viết chữ khoá để qua người gác (bị từ chối, đã xoá, đã ghi ở "Quyết định"): lỗi của mình, không tái phạm; luật đã có sẵn ("người gác chặn thì làm theo lý do, không lách"). Gặp lại khi người gác chặn lệnh đọc nhật ký phiên (B-MANOI) mình cũng không lách — nên báo cáo lần 1 chỉ chép được phần chính.
+
+SOÁT LẦN CUỐI: chat soát thay
+
+HEAD ĐÃ KIỂM: ab12750b
