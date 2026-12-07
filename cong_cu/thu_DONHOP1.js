@@ -232,10 +232,12 @@ async function doThat() {
         const chamDay = async (loc) => {
           await loc.scrollIntoViewIfNeeded();
           return loc.evaluate((e) => {
-            const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-            const t = document.elementFromPoint(x, y);
+            const b = e.getBoundingClientRect();
+            // 6 điểm: giữa + SÁT ĐÁY nút (bottom − 3 px) ở trái / giữa / phải — thanh dưới che nửa nút vẫn đỏ
+            const diem = [[b.left + b.width / 2, b.top + b.height / 2], ...[0.15, 0.5, 0.85].map((f) => [b.left + b.width * f, b.bottom - 3]), ...[0.15, 0.85].map((f) => [b.left + b.width * f, b.top + b.height / 2])];
+            const thay = diem.map(([x, y]) => document.elementFromPoint(x, y));
             const nav = document.querySelector('.bottom-nav');
-            return { bao: !!t && (t === e || e.contains(t)), duoiNav: !!t && !!t.closest('.bottom-nav'), duoi: b.bottom, cao: window.innerHeight,
+            return { bao: thay.every((t) => !!t && (t === e || e.contains(t))), duoiNav: thay.some((t) => !!t && !!t.closest('.bottom-nav')), duoi: b.bottom, cao: window.innerHeight,
               nav: nav ? getComputedStyle(nav).display : 'khong-co' };
           });
         };
