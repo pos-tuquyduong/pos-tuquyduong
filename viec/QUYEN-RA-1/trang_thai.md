@@ -744,3 +744,9 @@ Phiên máy mới mở từ bản chụp cũ (3848f80) không chuyển được 
 - Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 77bedcec
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 872e600e không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: f6fce96a
