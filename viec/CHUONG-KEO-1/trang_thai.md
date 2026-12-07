@@ -203,3 +203,58 @@ Chỉ đúng các lỗi lần soát nêu, KHÔNG đổi code chạy thật (clie
 - Bài thử: gốc 3 · 37 (4 ca mới đều ✗ trên gốc), HEAD 40 · 0, Chromium 11/11, không Chromium SỐ CA 40. Đột biến: đối chứng XANH 40 · 0 · TỔNG 48 · BẮT 48 (mọi BẮT là ca tất định).
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Kiểm cuối (sau vòng sửa 4)
+- `npm test -- --day-du` trên dde6466b (code client/src, dist, bài thử như HEAD; commit sau chỉ đổi trang_thai.md): `✓ bài chạy thật cong_cu/thu_CHUONGKEO1.js xanh (2.4 s)` ·
+  `ĐẾM (không đoán):  PASS 205  ·  FAIL 0  ·  CẢNH BÁO 1` — cảnh báo `! route GET có lệnh ghi (1) — packages.js:196` (máy chủ, có sẵn trên main, ngoài việc này).
+- `git diff --numstat c5d6f058 HEAD`: chuongKeo.js +65 · ThongBao.jsx +10/−5 · index.css +6/−1 · Layout.jsx +1/−1 · kiem_tra_truoc_khi_giao.js +1 ·
+  cong_cu/thu_CHUONGKEO1.js +271 · viec/CHUONG-KEO-1/dot_bien.py +166.
+- Cổng `node tu_chay/cong.js chay . c5d6f058 HEAD viec/CHUONG-KEO-1`: kết quả ghi ngay dưới mục Bài học (chạy khi cây sạch ở HEAD).
+
+## Nghiệm thu — đếm đủ
+- A1 kéo / hít mép / giữ độ cao / ngưỡng 8 px / kéo xong không mở sổ / chạm nhẹ mở sổ: P1–P4, K1–K12, K10b, S1b, S1c, S3 (touch-action) · Chromium D2, D3a, D3, D6, D8, D8b, D9 — CÓ.
+- A2 nhớ vị trí (localStorage, try/catch) / dữ liệu lạ → chỗ mặc định / xoay màn kẹp lại / không gửi máy chủ / không thêm nút: L1–L5, V1, V2, V4, S3 (100vh → 100dvh), S5 · Chromium D1, D4, D7 — CÓ.
+- A3 sổ đọc trọn ở 390 px khi nút ở trái lẫn phải: V5, V6, S4 · Chromium D5 — CÓ.
+- A4 máy tính không đổi: V3, S1 (thanh trái không keoDuoc), S2 (luật mới chỉ trong @media ≤ 768) — CÓ.
+- A5 đỏ trên gốc + Chromium tính riêng + SỐ CA bằng nhau khi không Chromium: bang_chung_do.txt (gốc 3 · 37, SỐ CA 40; không Chromium SỐ CA 40 · 40 · 0); dot_bien.py 48/48 BẮT; S7 nối vào bộ kiểm — CÓ.
+- A6 thử tay trên iPhone: mục "Thử tay" dưới đây — CÓ (chủ quán làm).
+
+## Thử tay cho chủ quán (A6) — iPhone, mở pos-tuquyduong.io.vn sau khi Merge
+1. Ở màn bất kỳ (không phải Bán hàng): **chạm giữ nút 🔔 rồi kéo** sang mép trái, khoảng giữa màn, thả tay. Nút phải dính sát mép trái, giữ đúng độ cao đó, và
+   **sổ thông báo KHÔNG mở**. Tải lại trang → nút vẫn ở chỗ cũ. Kéo lên sát tai thỏ / xuống sát thanh dưới → nút không chui vào tai thỏ hay che thanh dưới.
+2. **Chạm nhẹ** vào nút → sổ thông báo mở, đọc được trọn trong màn (cả khi nút ở trái lẫn phải). Ở màn Bán hàng, ngay sau khi kéo nút, bấm "+n" trên thanh báo → sổ vẫn mở.
+   Để ý thêm: chạm giữ lâu có hiện menu chép / chọn chữ không; thẻ thông báo ở góc phải có đè lên nút không. Thấy thì chụp màn hình gửi chat.
+
+## Báo cáo
+```
+VIỆC:        CHUONG-KEO-1 — nút 🔔 nổi trên điện thoại kéo đi được, hít mép, nhớ vị trí
+ĐÃ SỬA:      client/src/components/chuongKeo.js (mới, 65 dòng) — hằng NGUONG_KEO/CO_NUT/KHOA_VI_TRI, laKeo, thaNut, docViTri/ghiViTri (try/catch), taoKeo, kieuNut
+             client/src/components/ThongBao.jsx — NutChuong thêm prop keoDuoc, 4 sự kiện pointer, onClick hỏi boBam(e), sổ mang data-phia
+             client/src/components/Layout.jsx:205 — <NutChuong lop="chuong-noi" keoDuoc /> (thanh trái máy tính :208 không đổi)
+             client/src/index.css (@media ≤ 768) — touch-action none; .chuong-noi[data-phia] top clamp theo tai thỏ / thanh dưới (vh rồi dvh); trái/phải; sổ theo phía
+             client/dist/ — build lại · kiem_tra_truoc_khi_giao.js:561 — chayBaiThat('cong_cu/thu_CHUONGKEO1.js')
+BÀI THỬ:     cong_cu/thu_CHUONGKEO1.js trên gốc 0dac39e → ĐỎ 3 đạt · 37 hỏng (P1…S7, D 4/11); sau vá → XANH 40 · 0, D 11/11; không Chromium SỐ CA 40 · 40 · 0.
+             Đột biến dot_bien.py: đối chứng XANH 40 · 0 · TỔNG 48 · BẮT 48 (mọi BẮT là ca tất định, không ca D).
+ĐÃ RÀ K4:    grep "NutChuong" trong client/src → 2 chỗ vẽ (Layout 205 / 208): chỉ nút nổi kéo. grep "chuong-ds" trong index.css → luật máy tính + điện thoại:
+             chỉ thêm [data-phia] trong @media. grep "chuong-nut" → bamChuongDangHien (thongBaoKho.js) gọi .click() detail 0 → vẫn mở (K6, K10, D8b).
+CHƯA KIỂM:   Safari iPhone thật: click sau kéo bằng ngón, e.detail, env(safe-area) ở tai thỏ, menu chạm giữ, thẻ góc đè nút, cú chạm sau một cú vuốt (Chromium nuốt);
+             phím Enter thật (chỉ suy từ detail 0); hai ngón cùng lúc (không kiểm pointerId — Phát hiện); cổng GitHub không có Chromium nên phần D chỉ chạy trên máy này.
+GIT:         (dòng git log --oneline -2 ghi ở câu trả lời cuối phiên — commit này là một trong hai)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 3 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+KHOÁ (trong Phạm vi — đã làm):
+1. Nhánh vẽ "đang kéo" và dây nối ở chỗ gọi (`kieuNut(vt, dangKeo)`, `taoKeo(setDangKeo, setVt)`, `docViTri()`) chỉ ca Chromium bắt → ca tất định S1c + đột biến
+   VS-goi-kieuNut-null / VS-taoKeo-khong-nho / VS-taoKeo-dao (ra-soát vòng 3).
+2. Biên y = 0 phải đi khứ hồi thaNut → ghiViTri → docViTri → ca L5 + VS-y-0-bi-bo.
+3. `.click()` lập trình sau lượt kéo bằng ngón tay bị nuốt (ra-soát vòng 1) → K10, K10b, D8b + BV-detail / VS-detail-*.
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, máy không tự sửa):
+1. K3 — thành phần giao diện: đột biến phải gồm loại "đổi đối số ở CHỖ GỌI", không chỉ sửa hàm thuần (vụ này: 5 đột biến sống ở cổng sau 2 vòng soát).
+   Khi phần trình duyệt nằm ngoài dòng tổng (cổng không có Chromium), mỗi chỗ vá phải có ít nhất một ca TẤT ĐỊNH bắt.
+2. K3 — giá trị biên hàm GHI sinh ra (kẹp về 0) phải là ca của hàm ĐỌC (`>= 0`): ca khứ hồi ghi → đọc.
+3. K5 — cờ "vừa kéo" dính tới cú click kế tiếp phải phân biệt click do con trỏ thật (detail ≥ 1) với click lập trình / bàn phím (detail 0); liệt kê mọi
+   nguồn click của nút (ở đây: ngón tay, chuột, `.click()` của "+n", Enter).
+BỎ:
+1. Kho nông làm 3 bài cũ đỏ oan (bad revision) — đã có hướng dẫn `git fetch --unshallow` ở skill bước 1.3; chỉ cần nhớ chạy trước `npm test`.
+2. D9 đỏ vì Chromium nuốt cú chạm sau một cú vuốt — đặc tính trình duyệt, đã ghi Phát hiện, D8 dừng tay 200 ms.
