@@ -121,6 +121,9 @@ async function chayMan(tep, xuat = 'default') {
   };
 }
 
+/** Chữ của một cây phần tử (chuỗi / số nối lại; phần tử con thì đi vào children — component con không bung). */
+const chuCay = (x) => (Array.isArray(x) ? x.map(chuCay).join('') : typeof x === 'string' || typeof x === 'number' ? String(x) : x && x.props ? chuCay(x.props.children) : '');
+
 async function main() {
   imLang();
   const express = require(path.join(GOC, 'node_modules', 'express'));
@@ -429,6 +432,9 @@ async function main() {
     const m3 = await mo(new Error('mất mạng'), 'tat_ca');
     o = m3.tim('OAnhThe');
     k('B5n đọc ảnh lỗi → ô vẫn hiện, anh null (không treo, không ảnh cũ bịa)', o.length === 1 && o[0].props.anh === null, js(o.map((e) => e.props.anh)));
+    // Chủ quán 20:25 (chat bàn 48): nhãn ô ảnh mới nói rõ ảnh HIỆN Ở ĐÂU — chữ thật của cây vẽ (không dò nguồn)
+    const nhanO = chuCay(m1.cay()).trim();
+    k('B5t nhãn ô cố định nói rõ ảnh hiện ở đâu: "Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web"', nhanO === 'Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web', js(nhanO));
 
     // Ba màn Cài đặt / Kho: mỗi màn MỘT OAnhCoDinh đúng mã ô; chủ quán sửa, người khác xem
     const MAN = [
@@ -461,6 +467,8 @@ async function main() {
       k(`B5s Kho › Món & công thức (${role}): bấm ✎ nhóm cố định Topping → MỘT ô ảnh loại "nhom" mã "topping", ảnh hiện tại, laChu = ${laChu}`,
         truoc === 0 && nut.length === 1 && o2.length === 1 && o2[0].props.loai === 'nhom' && o2[0].props.ma === 'topping' && o2[0].props.anh === URL_TOP && o2[0].props.laChu === laChu,
         js([truoc, nut.length, o2.map((e) => [e.props.loai, e.props.ma, e.props.anh, e.props.laChu])]));
+      const nhanTop = duyetCay(man.cay(), (e) => e.type === 'div' && chuCay(e.props.children).startsWith('Ảnh nhóm')).map((e) => chuCay(e.props.children).trim());
+      k(`B5u (${role}) nhãn ô ảnh nhóm Topping nói rõ ảnh hiện ở đâu, đứng cùng ô ảnh`, js(nhanTop) === js(['Ảnh nhóm Topping — hiện ở thanh nhóm màn Bán hàng và trên web']), js(nhanTop));
     }
     // Kho quà (Settings.jsx — tệp lớn: khoá bằng mẫu nguồn) + api.js
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
@@ -475,6 +483,9 @@ async function main() {
     k('B5p2 hộp hỏi "Ẩn quà": có ảnh + đang bật → báo mất ảnh + chỉ nút "Đang bật"; có ảnh + ĐÃ tắt → chỉ báo mất ảnh (không chỉ tới nút không có); không ảnh → như cũ',
       hoiBat === 'Ẩn quà "Ly sứ"? Ảnh của quà cũng bị xoá — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm).' && hoiTat === 'Ẩn quà "Ly sứ"? Ảnh của quà cũng bị xoá.'
       && hoiKhong === 'Ẩn quà "Ly sứ"?', js([hoiBat, hoiTat, hoiKhong]));
+    k('B5v Kho quà: dòng nhãn ngay trên bảng quà nói rõ ảnh quà hiện ở đâu (một lần, trước <table>)',
+      (st.match(/Ảnh quà \(ô tròn trước tên\) — khách thấy trong mục Đổi quà trên web/g) || []).length === 1
+      && /<div className="kho-nho"[^>]*>Ảnh quà \(ô tròn trước tên\) — khách thấy trong mục Đổi quà trên web<\/div>[^\n]*\n\s*<table className="table"/.test(st));
     const api = doc(path.join(CLIENT, 'utils', 'api.js'));
     k('B5q api.js: đường ghi loại o (/products/o/<mã>/anh) + qua (/rewards/<id>/anh); oCoDinh đọc o_co_dinh của /products/nhom',
       /o: \(ma\) => `\/products\/o\/\$\{ma\}\/anh`/.test(api) && /qua: \(ma\) => `\/rewards\/\$\{ma\}\/anh`/.test(api) && /oCoDinh: \(\) => api\.get\('\/products\/nhom'\)\.then\(\(r\) => r\.o_co_dinh \|\| \{\}\)/.test(api));
