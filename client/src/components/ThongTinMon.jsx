@@ -1,5 +1,5 @@
 /**
- * KH-SP-1 — thông tin ngắn của món. Hai phần dùng chung:
+ * KH-SP-1 · THONG-TIN-MON-1 — thông tin món cho khách. Hai phần dùng chung:
  *  - NutThongTin: dấu ⓘ + thẻ xem ở màn Bán hàng (cũ VÀ mới). Món không có thông tin thì không vẽ gì; chạm ⓘ không thêm món vào giỏ.
  *  - FormThongTinMon: khối "Thông tin cho khách (App)" của trang món Kho (Kho/ThongTinKhach.jsx — MỘT chỗ sửa, THONG-TIN-MON-1): mô tả ngắn, thành phần,
  *    công dụng, nhu cầu, hợp thể chất, giới thiệu dài (nhiều dòng), link video YouTube; đếm ký tự còn lại, lưu một lần. chiXem: không quyền → ô khoá, không nút Lưu.
