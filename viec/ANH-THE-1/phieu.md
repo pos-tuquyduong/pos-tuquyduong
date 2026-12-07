@@ -39,6 +39,9 @@
   (`HinhLy`), không có → giữ hình ly như hôm nay. Ca thử A5 phủ cả loại 'nhom' (+ xoá nhóm có ảnh → ảnh đi theo / không mồ côi: chọn một, ghi lý do).
   LƯU Ý chồng chéo: QUYEN-RA-1 đang sửa client/src/pages/Kho/SanPham.jsx — chỉ thêm ô ảnh trong hộp sửa nhóm, không đổi phần khác của file.
 
+- Trả lời Câu hỏi 2 (chat bàn 47, 07.12 14:45): ĐỒNG Ý phương án 2 — ô ảnh nhóm ở DanhSachMon.jsx (thêm vào Phạm vi), màn đọc `anh` từ GET /products/nhom
+  (đã có `anh` ở A7). Main đã có QUYEN-RA-1 (DanhSachMon / SanPham đổi quyền sua_mon_gia — giữ nguyên, chỉ thêm ô ảnh).
+
 ## KHÔNG làm
 - Không đưa ảnh ra App KH (`/api/kh`) trong việc này — muốn thì việc sau (đổi hợp đồng). Ghi Phát hiện.
 - Không đổi giá / luật bán / đơn của ba nhóm. Không đổi bản mẫu ban_mau_pos (chỉ thêm ảnh vào thẻ có sẵn — nếu bộ thử bản mẫu đòi sửa, ghi Câu hỏi).
@@ -56,6 +59,7 @@
 - server/utils/giftCard.js
 - server/routes/products.js
 - client/src/pages/Kho/SanPham.jsx
+- client/src/pages/Kho/DanhSachMon.jsx
 - client/src/pages/Kho/chung.js
 - client/src/pages/CaiDat/GoiNap.jsx
 - client/src/pages/CaiDat/GiftCard.jsx
