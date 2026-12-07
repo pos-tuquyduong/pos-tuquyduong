@@ -558,6 +558,7 @@ chayBaiThat('cong_cu/thu_KHNAP1.js');   // KH-NAP-1: nạp trên App (dòng nạ
 chayBaiThat('cong_cu/thu_VIQUA2.js');   // VI-QUA-2: /api/kh báo phần trả bằng Quà chào mừng — báo giá qua_chao_mung_dung_duoc = số đơn thật trừ, đơn tra_qua_chao_mung
 chayBaiThat('cong_cu/thu_BAO1a.js');   // BAO-1a: thông báo nổi chung (xanh tự ẩn, đỏ có nút đóng), bánh cóc alert(, nút ghi khoá khi đang xử lý
 chayBaiThat('cong_cu/thu_TBXEP1.js');   // TB-XEP-1: thông báo mỗi loại một chỗ (giữa dưới chỉ 1 · thẻ góc ≤ 3 + "+n" · dải trên cùng 1 + "(+n)" · 🔔 sổ hôm nay), đơn App → thẻ, ship → thẻ
+chayBaiThat('cong_cu/thu_CHUONGKEO1.js');   // CHUONG-KEO-1: nút 🔔 nổi điện thoại kéo được (chạm nhẹ vẫn mở sổ), hít mép, nhớ chỗ trên máy; phần Chromium ngoài dòng tổng
 chayBaiThat('cong_cu/thu_KETNOI1.js');   // KET-NOI-1: đọc tự thử lại khi rớt kết nối kho, mã lượt bấm thu tiền (một phiên / một đơn), lỗi mạng 503 dễ hiểu, đo chậm
 chayBaiThat('cong_cu/thu_KHOCHAM1.js');   // KHO-CHAM-1: trả lời kho > 64 KiB không treo (fetch Node), hạn mọi câu kho + huỷ thật, 503 đúng lời đọc / ghi, [CHAM] cỡ trả lời
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
