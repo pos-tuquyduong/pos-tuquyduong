@@ -150,6 +150,13 @@ async function main() {
   k('v41: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v41" + dòng nhật ký v41; PHIEN_BAN ≥ 41; "Đã hẹn" hết WALLET-1',
     cuaTheVi?.token === true && cuaTheVi?.tep === 'application/vnd.apple.pkpass' && (cuaTheVi?.tra || []).length === 0 && HD.ma_loi.includes('THE_VI_CHUA_CAI')
     && /### Ghi chú v41 — thẻ hội viên/.test(md) && /^- v41 · [^\n]*WALLET-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 41 && !/WALLET-1 — thẻ hội viên/.test(cat(md, '## Đã hẹn', '## Phần máy đọc')), JSON.stringify(cuaTheVi || null));
+  // v43 (ANH-APP-1): `anh` ở /hang, /goi-nap, /qua; /menu thêm nhom_ds[] + o_co_dinh; cửa mới GET /quan (token: false, 5 trường); "Ghi chú v43" mang NGUYÊN TẮC
+  // chủ quán ("App tự thấy, KHÔNG cần App sửa code"); dòng nhật ký v43 ANH-APP-1; PHIEN_BAN ≥ 43. ĐỎ trên hợp đồng gốc (v41).
+  const thieuV43 = [['/hang', 'data[].anh'], ['/goi-nap', 'data[].anh'], ['/qua', 'data[].anh'], ...['ma', 'ten', 'anh', 'thu_tu'].map((f) => ['/menu', 'nhom_ds[].' + f]),
+    ...['tat_ca', 'nap', 'the'].map((f) => ['/menu', 'o_co_dinh.' + f]), ...['ten', 'dia_chi', 'dien_thoai', 'zalo', 'email'].map((f) => ['/quan', f])].filter(([d, f]) => !traCua(d).includes(f));
+  k('v43: khối máy đọc ghi anh (/hang, /goi-nap, /qua), nhom_ds[] + o_co_dinh (/menu), GET /quan token: false 5 trường; "Ghi chú v43" có NGUYÊN TẮC chủ quán; nhật ký v43 ANH-APP-1; PHIEN_BAN ≥ 43',
+    thieuV43.length === 0 && HD.cua.find((c) => c.duong === '/quan')?.token === false && /### Ghi chú v43 — [^\n]*\n\*\*NGUYÊN TẮC[^\n]*KHÔNG cần App sửa code/.test(md)
+    && /^- v43 · [^\n]*ANH-APP-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 43, thieuV43.map((x) => x.join(' ')).join(', '));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };

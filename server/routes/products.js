@@ -296,8 +296,11 @@ const tenNhomTrung = async (csdl, ten, boMa = '') => !!(await csdl.queryOne('SEL
 // Danh sách đúng thứ tự — mọi người đăng nhập đọc được (quầy vẽ tab, Kho vẽ ô chọn).
 router.get('/nhom', authenticate, async (req, res) => {
   try {
-    const ds = await anhThe.kemAnh({ query }, 'nhom', await query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'));   // ANH-THE-1: `anh` (không lộ id)
-    res.json({ success: true, data: ds.map(({ id, ...g }) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })) });   // GON-MENU-1 B5: màn không chép mã nhóm cố định
+    const [ds, oCoDinh] = await Promise.all([   // ANH-APP-1: nhóm và ảnh ô cố định đọc CÙNG lượt
+      query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id').then((r) => anhThe.kemAnh({ query }, 'nhom', r)),   // ANH-THE-1: `anh` (không lộ id)
+      anhThe.anhOCoDinh({ query })]);   // ANH-APP-1: ảnh ô Tất cả · Nạp tiền · Thẻ thành viên (màn Bán hàng vẽ, Cài đặt sửa)
+    res.json({ success: true, data: ds.map(({ id, ...g }) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })),   // GON-MENU-1 B5: màn không chép mã nhóm cố định
+      o_co_dinh: oCoDinh });
   } catch (err) { loiGhi(res, err); }
 });
 
@@ -518,6 +521,7 @@ router.get('/nhu-cau/anh/:ma/:phienBan', async (req, res) => {   // CÔNG KHAI (
   try { guiAnh(res, await nhuCau.docAnh({ queryOne }, ma, phienBan)); } catch (err) { loiGhi(res, err); }
 });
 
+anhThe.gan(router, 'o', { db: { queryOne, run }, loiGhi });   // ANH-APP-1: PUT / DELETE /o/:ma/anh (chủ quán; ma = tat_ca | nap | the) + GET công khai /o/anh/:id/:phienBan
 anhThe.gan(router, 'nhom', { db: { queryOne, run }, loiGhi });   // ANH-THE-1: PUT / DELETE /nhom/:ma/anh (chủ quán) + GET công khai /nhom/anh/:id/:phienBan
 
 module.exports = router;

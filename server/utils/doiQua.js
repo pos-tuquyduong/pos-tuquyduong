@@ -14,6 +14,7 @@ const { getNow, addDaysToDateString } = require('./helpers');
 const { phatVoucher, mauTuQua, moTaVoucher, generateVoucherCode, voucherDangGiu } = require('./voucherCode');
 const { kiemPin } = require('./pinKhach');
 const { BALANCE_SQL } = require('./diemKhach');
+const { kemAnh } = require('./anhThe');   // ANH-APP-1: `anh` của quà (quầy + App cùng hàm)
 
 const LOAI_QUA = ['voucher', 'hien_vat'];
 const TIEN_TO_PHIEU = 'QA-';
@@ -76,10 +77,10 @@ async function dsQua(phone) {
     ORDER BY points_cost ASC, id ASC`);
   return {
     diem,
-    data: qua.map((q) => ({
+    data: await kemAnh({ query }, 'qua', qua.map((q) => ({
       id: q.id, ten: q.name, loai: q.loai, diem: Number(q.points_cost), du_diem: diem >= Number(q.points_cost),
       con: laHienVat(q) ? Number(q.con) : null, mo_ta: laHienVat(q) ? null : moTaVoucher(mauTuQua(q)), doi_o: laHienVat(q) ? 'quay' : 'app',
-    })),
+    }))),
   };
 }
 
