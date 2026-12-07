@@ -4,13 +4,14 @@
 // BAO-1b: bấm Lưu / Bật / Tắt thì HỎI PIN (ô nổi); lỗi ô hiện dưới ô; báo qua thông báo chung; form đang sửa có thanh "Có thay đổi chưa lưu".
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Power, CreditCard } from 'lucide-react';
-import { goiNapApi } from '../../utils/api';
+import { goiNapApi, anhTheApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import HoiPin from '../../components/HoiPin';
 import useThayDoi from '../../components/useThayDoi';
+import { OAnhThe } from '../BanHang/AnhMon';   // ANH-THE-1
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TRONG = { ten: '', khach_tra: '', vao_tk: '', thu_tu: 0 };
@@ -31,6 +32,7 @@ export default function GoiNap() {
     try { setDs(await goiNapApi.tatCa()); setTaiLoi(''); } catch (e) { setTaiLoi(lyDoLoi(e)); baoLoiTu('tải danh sách gói nạp', e); }
   };
   useEffect(() => { tai(); }, []);
+  const doiAnh = (id, anh) => setDs((d) => d.map((g) => (g.id === id ? { ...g, anh } : g)));   // ANH-THE-1: ảnh đã lưu ở máy chủ — không phải "thay đổi chưa lưu"
 
   const moForm = (f) => { setForm(f); chup(f); setLoiO({}); setLoiLuu(''); };
   const sua = (truong, v) => setForm((cu) => ({ ...cu, [truong]: v }));
@@ -68,6 +70,7 @@ export default function GoiNap() {
       {ds.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa có gói nạp nào.</div>}
       {ds.map((g) => (
         <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid var(--vien)', opacity: g.is_active ? 1 : 0.5 }}>
+          <OAnhThe api={anhTheApi} loai="nap" ma={g.id} anh={g.anh} ten={g.ten} laChu={laChu} onDoi={(a) => doiAnh(g.id, a)} />
           <div style={{ flex: 1 }}>
             <b>{g.ten}</b>{!g.is_active && ' · đang tắt'}
             <div style={{ fontSize: 13, color: 'var(--phu)' }}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} (thưởng {vnd(g.vao_tk - g.khach_tra)})</div>

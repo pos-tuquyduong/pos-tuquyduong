@@ -8,6 +8,8 @@
  */
 const express = require('express');
 const { authenticate, checkPermission } = require('../middleware/auth');
+const { query, queryOne, run } = require('../database');
+const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh mệnh giá — luật MỘT chỗ
 const { normalizePhone } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { loiGhi } = require('./wallets');
@@ -29,11 +31,11 @@ const choQuay = (ds) => ds.map(({ ma, ...t }) => ({ ...t, ma_the: G.hienMa(ma, t
 const bat = (x, cu) => (x === undefined ? cu : (x === 1 || x === true ? 1 : 0));   // chỉ 1 / true là bật — "0", chuỗi lạ → tắt (an toàn)
 
 router.get('/menh-gia', authenticate, async (req, res) => {
-  try { res.json({ data: await G.menhGiaBat() }); } catch (err) { loiGhi(res, err); }
+  try { res.json({ data: await anhThe.kemAnh({ query }, 'gift', await G.menhGiaBat()) }); } catch (err) { loiGhi(res, err); }
 });
 
 router.get('/menh-gia/tat-ca', authenticate, checkPermission('manage_products'), async (req, res) => {
-  try { res.json({ data: await G.tatCaMenhGia() }); } catch (err) { loiGhi(res, err); }
+  try { res.json({ data: await anhThe.kemAnh({ query }, 'gift', await G.tatCaMenhGia()) }); } catch (err) { loiGhi(res, err); }
 });
 
 /** Thêm (không :id) / sửa một mệnh giá — chủ quán + PIN. */
@@ -134,5 +136,7 @@ router.post('/:id/huy', authenticate, chiChuQuan, async (req, res) => {
     return loiGhi(res, err);
   }
 });
+
+anhThe.gan(router, 'gift', { db: { queryOne, run }, loiGhi });   // ANH-THE-1: PUT / DELETE /menh-gia/:ma/anh (chủ quán) + GET công khai /menh-gia/anh/:id/:phienBan
 
 module.exports = router;
