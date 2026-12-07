@@ -22,7 +22,7 @@ Ngày 07.12.2026. Trên code gốc: 5 đạt · 40 hỏng (phần D: 34 ca đỏ
   ✗ B3b bấm nút → đóng hộp Xoá hẳn và mở hộp Huỷ đơn CỦA ĐƠN ĐÓ (setHuyDon(deleteOrder) — cùng HopHuyDon với nút chi tiết)
   ✗ B3c MỖI nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi) gắn onClick={moHuyTuHopXoa} — nút không gắn thì bấm không ra gì  — số nút: 0 · gắn moHuyTuHopXoa: 0
   ✗ B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)  — ; setShowDeleteModal(false); baoXong(`Đã xóa đơn ${deleteOrder.code}`); setD
-  ✗ B4b lời lỗi: setLoiXoa nhận ĐÚNG lyDoLoi(err) (không chuỗi rỗng), hiển thị {loiXoa} trong khung lỗi, và mở hộp Xoá hẳn thì xoá lời lỗi cũ (setLoiXoa('') — không hiện lại ở đơn kh�
+  ✗ B4b lời lỗi: setLoiXoa nhận ĐÚNG lyDoLoi(err) (không chuỗi rỗng), hiển thị {loiXoa} trong khung lỗi, và mở hộp Xoá hẳn thì xoá lời lỗi cũ (setLoiXoa('') — không hiện lại ở đơn kh
   ✗ B3d nút ở khung Xoá hẳn ẩn khi đang có lời lỗi (đúng MỘT nút có `!loiXoa` — không hiện hai nút "Mở Huỷ đơn")
   ✗ B1c nút Huỷ của chi tiết đơn: bọc `huyDuoc(selectedOrder)` và mở hộp Huỷ đơn CỦA đơn đang xem (setHuyDon(selectedOrder)) — không lẫn với deleteOrder của hộp Xoá hẳn
   ✗ C5f chi tiết đơn nạp phí giao ĐÚNG đơn: xoá số cũ (setPhiGiao(null)), gọi hoaDonApi.lay(order.id), ghi { id: order.id, ...phiGiaoCuaHoaDon(…) }  — xoá số cũ: false · lay(order.id): false · id ghi: 
@@ -77,4 +77,5 @@ Ngày 07.12.2026. Trên code gốc: 5 đạt · 40 hỏng (phần D: 34 ca đỏ
   ✗ D6 [800px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
   ✗ D0b [800px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
 
-SỐ CA cong_cu/thu_DONHOP1.js: 45 (đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 45 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA)
+(Số ca đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 45 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA.)
+SỐ CA cong_cu/thu_DONHOP1.js: 45
