@@ -30,6 +30,7 @@ DOT_BIEN = [
   ('VS-YT-HTTP', [(TM, "u.protocol === 'https:'", "/^https?:$/.test(u.protocol)", 1)], r'✗ B6 link sai \(http\)'),
   ('VS-YT-DAU-TEN-MIEN', [(TM, "TEN_MIEN_YOUTUBE.includes(u.hostname)", "TEN_MIEN_YOUTUBE.some((t) => u.hostname.startsWith(t))", 1)], r'✗ B6 link sai \(đuôi lạ\)'),
   ('VS-YT-DUOI-TEN-MIEN', [(TM, "TEN_MIEN_YOUTUBE.includes(u.hostname)", "(u.hostname.endsWith('youtube.com') || u.hostname === 'youtu.be')", 1)], r'✗ B6 link sai \(tên miền con khác\)'),
+  ('BV-YT-PASSWORD', [(TM, "!u.username && !u.password && ", "!u.username && ", 1)], r'✗ B6 link sai \(chỉ mật khẩu\)'),   # soát lần 3
   ('BV-YT-USERINFO', [(TM, "!u.username && !u.password && ", "", 1)], r'✗ B6 link sai \(userinfo trên youtube\)'),
   ('BV-YT-CONG', [(TM, " && !u.port && ", " && ", 1)], r'✗ B6 link sai \(cổng\)'),
   ('BV-YT-KHOANG-TRANG', [(TM, r"if (/[\s\\]/.test(s)) return null;", r"if (/[\\]/.test(s)) return null;", 1)], r'✗ B6 link sai \(khoảng trắng giữa\)'),
@@ -60,6 +61,7 @@ DOT_BIEN = [
   ('BV-FORM-GIOI-THIEU', [(F, "      {oChu('gioi_thieu', 6)}\n", "", 1)], r'✗ D1 '),
   ('VS-FORM-MOT-DONG', [(F, "{oChu('gioi_thieu', 6)}", "{oChu('gioi_thieu')}", 1)], r'✗ D1b '),
   ('VS-FORM-GUI-THIEU', [(F, "...nc, the_chat: theChat, ...chu });", "...nc, the_chat: theChat, mo_ta: chu.mo_ta, cong_dung: chu.cong_dung, thanh_phan: chu.thanh_phan });", 1)], r'✗ D2 '),
+  ('BV-NUT-LUU-YT', [(F, "disabled={dangLuu || Object.keys(chu).some((cot) => conLai(cot) < 0)}", "disabled={dangLuu || Object.keys(chu).filter((cot) => cot !== 'youtube').some((cot) => conLai(cot) < 0)}", 1)], r'✗ D2f '),   # soát lần 3
   ('BV-FORM-KHOA-QUA', [(F, "disabled={dangLuu || Object.keys(chu).some((cot) => conLai(cot) < 0)}", "disabled={dangLuu}", 1)], r'✗ D2c '),
   ('VS-CHIXEM-NUT', [(F, "      {!chiXem && (\n", "      {(\n", 1)], r'✗ D3 '),
   ('BV-CHIXEM-O', [(F, "value={chu[cot]} disabled={chiXem}", "value={chu[cot]}", 1)], r'✗ D3 '),
