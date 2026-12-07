@@ -12,6 +12,7 @@
 ## Bảng trước / sau (A3) — chat gửi chủ quán duyệt nhanh
 Vòng sửa 2 (soát lần 2): **một màn một cách gọi**. Khối chủ quán đặt tên dùng "web", và dòng nhỏ của khối nói rõ web = App Tứ Quý Đường.
 Các màn khác vẫn gọi "App" như trước (Kho › Món & công thức, Cài đặt › App khách hàng, Chương trình), nên chữ mới thêm ở đó cũng gọi "App".
+Riêng trang sửa một món (SanPham) CỐ Ý có cả hai: phần của trang gọi "App", khối chủ quán đặt tên gọi "trên web", dòng nhỏ của khối nối web = App (soát lần 3).
 Đặt MỘT tên cho mọi màn là việc chủ quán chốt (xem Phát hiện).
 
 | Màn | Chữ cũ | Chữ mới | Lý do |
@@ -29,13 +30,14 @@ Các màn khác vẫn gọi "App" như trước (Kho › Món & công thức, C�
 | Kho › Món & công thức › <món> › ô ảnh (dòng nhỏ mới, món mới + món đã lưu) | — | Ảnh hiện ở quầy và trên App | màn này gọi "App" (Nhóm "tab ở màn Bán hàng và App", "Tắt = ẩn khỏi quầy và App") |
 | Kho › Món & công thức › <món> › Cách pha | Cách pha | Cách pha — chỉ nhân viên thấy | không ra `/api/kh/menu` (`server/kho/cachPha.js:4-5`) |
 | Kho › Món & công thức › <món> › Ghi chú nhanh | Ghi chú nhanh | Ghi chú nhanh — nút chọn khi gọi món (quầy và App) | `/menu` có `ghi_chu_nhanh` (v20) + khung chọn món quầy; cùng file ghi "(quầy và App)" |
-| Kho › Món & công thức › bút chì nhóm Topping (ToppingToiDa, `DanhSachMon.jsx:116-118`) | Topping | Topping — số phần tối đa mỗi ly | tiêu đề một chữ không nói làm gì |
+| Kho › Món & công thức › bút chì nhóm Topping (ToppingToiDa, `DanhSachMon.jsx:116-118`) | Topping | Topping — số phần tối đa mỗi loại / ly | tiêu đề một chữ không nói làm gì; giới hạn là MỖI LOẠI topping trong một ly (`server/utils/topping.js:69`, nhãn ngay dưới "mỗi topping / ly") — soát lần 3 |
 | Cài đặt › App khách hàng › Nhu cầu › bảng tick | Gắn nhu cầu cho món | Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy | thẻ ⓘ quầy có vẽ nhu cầu (`ThongTinMon.jsx:47`); cùng màn gọi "App" |
 | Cài đặt › Chương trình | Chương trình | Chương trình đặc biệt — hiển thị trên App | App hiện "áp dụng tại quán"; cùng màn gọi "App" |
 | Cài đặt › Điểm & quà › Điểm thưởng (câu mô tả) | Các con số dưới đây lưu trong cài đặt, không nằm trong code. | Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. | câu cũ là chữ kỹ thuật; câu mới chỉ nói thẻ này dùng làm gì (thẻ có cộng điểm + "Hạn điểm"), không nêu luật điểm, không nêu nơi đổi quà (soát lần 1, 2) |
 
-Câu "Chỉnh xong bấm Lưu là áp dụng ngay." giữ nguyên. Xem 390 px: dựng khối thật (React + index.css) bằng Chromium ở 390 px — bề ngang trang 390,
-không phần tử nào tràn; `.card-title` không đặt `nowrap` nên tiêu đề dài tự xuống dòng (script nháp, không vào kho — xem CHƯA KIỂM).
+Câu "Chỉnh xong bấm Lưu là áp dụng ngay." giữ nguyên. Xem 390 px bằng Chromium, hai phép (script nháp, không vào kho — xem CHƯA KIỂM): (1) `xem390/dung.js` dựng khối ThongTinKhach bằng React thật + `index.css`
+(api giả); (2) `xem390/tieu_de.js` chép các thẻ tiêu đề / dòng nhỏ mới vào HTML TĨNH với `index.css` + `kho.css` thật (không dựng React). Cả hai: bề ngang trang 390,
+không phần tử nào tràn; `.card-title` không đặt `nowrap` nên tiêu đề dài tự xuống dòng.
 Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử chữ (`git diff 7a14f9c2^ HEAD -- client/src`), không đổi điều kiện, state, lời gọi API.
 
 ## Đề xuất cho màn đã chốt (KHÔNG sửa — chat hỏi chủ quán)
@@ -56,19 +58,25 @@ Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử ch
   bài vẫn xanh trên gốc, nên cần phiếu có mục `## Bài thử cũ sửa`. Để việc sau.
 - Nút trang Quản lý "Chương trình", "Quảng cáo trên App" (`QuanLy/menu.js`) chưa đổi — hai bài cũ khoá tên (`thu_CT1a.js:449`, `thu_GIAODIEN2.js:40`).
 - Ô Nhu cầu khi KHÔNG tải được danh sách (dòng báo lỗi trong form) không có dòng gợi ý — trạng thái lỗi, để nguyên.
+- Bài mới khoá quy ước "file gọi App không có chữ web" bằng N8 (`thu_NHANRO1.js`). Khi chủ quán chốt một tên và làm việc đổi tên, việc đó phải sửa N8 như bài sửa thường.
+- `npm test` có 1 cảnh báo có sẵn từ trước: `route GET có lệnh ghi (1) — packages.js:196` (`server/` — Cấm, không đụng trong việc này).
 
-## Bài thử · đột biến (sau vòng sửa 2)
+## Bài thử · đột biến (sau vòng sửa 3)
 - `cong_cu/thu_NHANRO1.js` (mới, **32 ca**, không dùng trình duyệt — số ca như nhau có / không Chromium). Gốc 37a7d676 (cây archive): 7 đạt · 25 hỏng.
   HEAD: 32 đạt · 0 hỏng. Đăng ký ở `kiem_tra_truoc_khi_giao.js` sau dòng THONGTINMON1.
-  - N6: dò chuỗi SAU khi bỏ chú thích. Chữ nằm trong nhánh không bao giờ vẽ (`{false && …}`, `{0 && …}`, mọi ngoặc bao ngoài) không được đếm.
-  - N8 × 5: màn gọi "App" thì không có chữ "web".
-  - N7a: so NỘI DUNG file màn chốt + thành phần dùng chung (HopHuyDon, InPhieu, HoSoKhach, ViKhach, DoiQua) với cha commit PHIEU.
-  - N7b: khoá đoạn NutThongTin.
-  - Cách tìm commit: theo dòng tiêu đề, mã có ranh giới (`NHAN-RO-1b` không khớp). Không có lịch sử (cây không .git, kho nông) thì in "bỏ qua N7a, N7b" và không đỏ.
-- `cong_cu/thu_THONGTINMON1.js` sửa ĐÚNG 3 dòng khoá chữ cũ (bộ chọn tiêu đề, tên ca D4b, D6b). Đây là hành vi chủ quán đã duyệt đổi → bài sửa thường (LUAT §6 mục 8).
-  Gốc 81 đạt · 2 hỏng (D4b, D6b), HEAD 87 đạt · 0 hỏng. Người gác chỉ cho chạy bài này qua `npm test` / `dot_bien.py --cay-goc HEAD --bai`.
-- `cong_cu/thu_KHOTOPPINGHIEN1.js`: vòng sửa 2 trả về NGUYÊN gốc (`git diff 7a14f9c2^ HEAD -- cong_cu/thu_KHOTOPPINGHIEN1.js` rỗng).
-- `viec/NHAN-RO-1/dot_bien.py`: ĐỐI CHỨNG xanh · 32 đạt · 0 hỏng; **40/40 BẮT**. Bằng chứng: `bang_chung_do.txt`.
+  - N1–N4: dựng thật khối ThongTinKhach + FormThongTinMon (khuôn `chayMan`).
+  - N9a, N9b: dựng thật ToppingToiDa và KhoiCachPha, so chữ của tiêu đề VẼ RA (vòng sửa 3 — bắt cả `return null`, ba ngôi, `!1`).
+  - N6 × 8: dò chuỗi cho phần còn lại (ThongTinKhach ×2, NhomGiaBan, ToppingMon, SanPham, NhuCau, ChuongTrinh, Settings). Bỏ chú thích; chữ trong `{false|0|null|undefined && …}` không đếm.
+    Giới hạn: dò chuỗi không bắt chữ nằm trong biến không bao giờ trả ra hay nhánh điều kiện khác — xem CHƯA KIỂM.
+  - N8 × 5: file vốn gọi "App" không có chữ "web" (dò theo FILE; trang sửa món SanPham cố ý có cả khối "trên web" của chủ quán).
+  - N7a: DANH SÁCH TRẮNG — trong `client/src` + `ban_mau_pos/` chỉ 10 file của việc được khác cha commit PHIEU.
+  - N7b: đoạn thẻ ⓘ NutThongTin y hệt gốc.
+  - N7 chỉ chạy trên nhánh `viec/NHAN-RO-1` (kể cả cổng PR: `GITHUB_HEAD_REF`). Trên nhánh mà thiếu lịch sử → ĐỎ "git fetch --unshallow". Ngoài nhánh → bỏ qua, in rõ.
+- `cong_cu/thu_THONGTINMON1.js` sửa ĐÚNG 3 dòng khoá chữ cũ (bộ chọn tiêu đề, tên ca D4b, D6b) + chú thích đầu file (vòng sửa 3, không đổi ca). Hành vi chủ quán đã duyệt đổi
+  → bài sửa thường (LUAT §6 mục 8). Gốc 81 đạt · 2 hỏng (D4b, D6b), HEAD 87 đạt · 0 hỏng.
+- `cong_cu/thu_KHOTOPPINGHIEN1.js`: NGUYÊN gốc (vòng sửa 2 trả về).
+- `viec/NHAN-RO-1/dot_bien.py`: ĐỐI CHỨNG xanh · 32 đạt · 0 hỏng; **45/45 BẮT**. `--cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-ci` (giả cổng PR, cây không lịch sử):
+  30 đạt · 2 hỏng ở N7a ("trên nhánh việc mà không thấy commit PHIEU…") và N7b — chế độ "trên nhánh thiếu lịch sử" đỏ đúng lý do. Bằng chứng: `bang_chung_do.txt`.
 
 | Chỗ vá | Đột biến |
 |---|---|
@@ -81,15 +89,15 @@ Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử ch
 | Gợi ý ô chữ / nhóm nút / YouTube | BV-GOI-Y-O-CHU, BV-GOI-Y-NHOM, BV-GOI-Y-YOUTUBE, VS-GOI-Y-GIOI-THIEU-CO-QUAY, VS-GOI-Y-NGOAI-O |
 | Nhu cầu đang ẩn | BV-AN-TREN-WEB |
 | Dòng chỉ đường Giá bán | BV-NHOMGIA |
-| Cách pha | BV-CACH-PHA |
+| Cách pha | BV-CACH-PHA, VS-CACH-PHA-PHU-DINH |
 | Ghi chú nhanh | BV-GHI-CHU-NHANH |
 | Ô ảnh (món mới / món đã lưu) | BV-ANH-MON-MOI, BV-ANH-MON-SUA, VS-ANH-CHU-THICH, VS-ANH-DEAD |
-| Topping tối đa | BV-TOPPING-TOI-DA, VS-TOPPING-DEAD |
+| Topping tối đa | BV-TOPPING-TOI-DA, VS-TOPPING-NGHIA-CU, VS-TOPPING-DEAD, VS-TOPPING-TRA-NULL, VS-TOPPING-BA-NGOI |
 | Gắn nhu cầu | BV-GAN-NHU-CAU, VS-GAN-NHU-CAU-THIEU-QUAY |
 | Chương trình | BV-CHUONG-TRINH |
 | Điểm thưởng | BV-DIEM-THUONG, VS-DIEM-CAU-CU-SAI-CHO, VS-DIEM-NOI-DOI-QUA, VS-DIEM-CHU-THICH, VS-DIEM-DEAD |
-| Một màn một cách gọi (N8) | VS-WEB-TOPPING-BAN-RIENG, VS-WEB-SANPHAM-DANG-BAN, VS-WEB-TOPPING-TOI-DA, VS-WEB-NHU-CAU-AN, VS-WEB-CHUONG-TRINH-MO-TA |
-| Không đụng màn đã chốt (N7a, N7b) | VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-HO-SO-KHACH, VS-NUT-THONG-TIN-DOI-CHU |
+| Một cách gọi trong file gọi "App" (N8) | VS-WEB-TOPPING-BAN-RIENG, VS-WEB-SANPHAM-DANG-BAN, VS-WEB-TOPPING-TOI-DA, VS-WEB-NHU-CAU-AN, VS-WEB-CHUONG-TRINH-MO-TA |
+| Không đụng màn đã chốt (N7a danh sách trắng, N7b) | VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-GIFTCARD, VS-SUA-HO-SO-KHACH, VS-NUT-THONG-TIN-DOI-CHU |
 
 ## Soát kế hoạch (agent chỉ đọc)
 Không ra ngoài Phạm vi, không đụng màn đã chốt (NutThongTin giữ nguyên chữ). Nêu: A5 chưa có thư (nay đã viết), bảng A3 chưa ghi (nay đã ghi);
@@ -309,3 +317,164 @@ Kiểm sau vòng sửa 2 (code ở 85bea402; b628548a chỉ đổi `viec/NHAN-RO
 - Xem 390 px (Chromium, `index.css` + `kho.css` thật; chữ lấy từ dòng code hiện có, không gõ lại; script nháp `xem390/tieu_de.js`): bề ngang trang 390,
   không phần tử nào tràn. "Ghi chú nhanh — … (quầy và App)" và "Gắn nhu cầu cho món — … thẻ ⓘ ở quầy" xuống 2 dòng; các tiêu đề khác 1 dòng.
   Đây là dựng lại thẻ tiêu đề, chưa phải màn thật đầy đủ (CHƯA KIỂM: điện thoại thật).
+
+## Soát độc lập — lần 3 (/ra-soat, agent general-purpose) — chép nguyên văn
+KHÔNG ĐẠT (mọi lỗi đều NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không file Cấm, không ra ngoài Phạm vi. Theo LUAT §6.5, phiên chính tự làm vòng sửa 4.)
+
+Tóm tắt bằng lời thường:
+- Việc này vẫn chỉ đổi chữ. Cả 10 lỗi lần 2 nêu đều đã xử lý, và đa số xử lý đúng.
+- Mình chạy lại và ra đúng số phiên chính đã ghi:
+  - `thu_NHANRO1.js` trên HEAD: 32 đạt · 0 hỏng.
+  - `dot_bien.py`: đối chứng xanh, 40/40 đột biến bị BẮT.
+  - Cây gốc `7a14f9c2^`: NHANRO1 7 · 25, THONGTINMON1 81 · 2.
+  - `--cay-goc HEAD`: 32 · 0 và 87 · 0.
+- Còn 3 chỗ bài thử bị lọt, mình cài thử đột biến và chúng SỐNG:
+  - Chữ mới vẫn có trong file nhưng không được vẽ ra màn.
+  - Danh sách màn đã chốt vẫn liệt kê tay nên thiếu file (lỗi cùng dạng lần thứ 3).
+  - Phép N7 âm thầm bỏ qua ngay trên nhánh việc khi kho nông.
+- Ngoài ra có 1 tiêu đề mới nói sai nghĩa (Topping) và 1 câu khẳng định quá lời ("một màn một cách gọi").
+
+Về hướng "một màn một cách gọi": hướng này ĐÚNG phiếu.
+- Phiếu dòng 4–8 cho phép cả "hiển thị trên web" lẫn "khách thấy trong App". Dòng 8 nói rõ App KH chính là web.
+- Chủ quán chỉ đặt tên cho khối, và dòng nhỏ `ThongTinKhach.jsx:11` nối được hai cách gọi ("trên web / App Tứ Quý Đường").
+- Ở Kho › Món & công thức (`DanhSachMon.jsx:108,124,143`) và Cài đặt › App khách hàng (`ToppingToiDa.jsx:41`, `NhuCau.jsx:100,119,131`) nay chỉ còn "App". Lỗi 2 của lần 2 đã hết ở hai màn này.
+- Riêng trang sửa một món vẫn có cả hai cách gọi (xem lỗi 4).
+
+LỖI TÌM ĐƯỢC:
+1. `cong_cu/thu_NHANRO1.js:27-34,144-148` (N6) — K3 — NHẸ. Lỗi lần 1 và lần 2 mới vá được một phần.
+   - `nhanhChet` chỉ nhận đúng dạng `{false|0|null|undefined && …}`. KHUON_LOI (bổ sung 11.11, BAO-1a) đòi đột biến kiểu "luôn trả null".
+   - Mình chép `client/src` ra nháp `/tmp/claude-0/s/860541977275/scratchpad/s3/m1`, cài đột biến bằng `/tmp/claude-0/s/860541977275/scratchpad/s3/dot.py`, rồi chạy `--may-chu`. Cả 4 đột biến SỐNG, đều 32 đạt · 0 hỏng:
+     - `TRA-NULL`: thêm `if (true) return null;` ngay trước `return (` của `ToppingToiDa.jsx:31`.
+     - `BA-NGOI`: `{false ? <tiêu đề mới> : <div>Tp</div>}`.
+     - `PHU-DINH`: `{!1 && <h3>Cách pha — chỉ nhân viên thấy</h3>}<h3>Cp</h3>` ở `KhoiCachPha.jsx:14`.
+     - `BIEN-THUA`: câu Điểm thưởng nằm trong một biến không bao giờ được trả ra.
+   - Cách gọn: dựng `ToppingToiDa` và `KhoiCachPha` bằng `chayMan` (đã có ở dòng 68, và đã dùng cho ThongTinKhach). Hai thành phần này nhỏ. Rồi so chữ của phần tử thật như N1 và N2. Chỉ giữ dò chuỗi cho Settings.jsx và SanPham.jsx, ghi rõ giới hạn đó. Thêm đột biến VS-…-TRA-NULL.
+
+2. `cong_cu/thu_NHANRO1.js:60-65` (DA_CHOT của N7a) — K3/K4 — NHẸ. Cùng dạng lỗ lần 1 (NutThongTin) và lần 2 (HopHuyDon…), đây là lần thứ 3.
+   - Danh sách vẫn liệt kê tay. Mình dựng đồ thị import từ các màn chốt (`/tmp/claude-0/s/860541977275/scratchpad/s3/do_thi.py`). Còn ít nhất các thành phần riêng của màn chốt sau chưa có trong danh sách:
+     - `components/GiftCardKhach.jsx`: dùng ở `BanHang/ManKetThuc.jsx:8`, `Customers.jsx:21`, `Orders.jsx:24`.
+     - `components/CachPha.jsx`: dùng ở `BanHang/KhungChonMon.jsx:9`.
+     - `components/TheQr.jsx`: dùng ở `BanHang/ManQr.jsx:10`, `ManKhach/ManThu.jsx:6`.
+     - `components/CapHang.jsx` và `components/MaAppSoMoi.jsx`: dùng ở `Customers.jsx:15,22`.
+     - `components/useCachPha.js`: dùng ở `BanHangMoi.jsx:26`.
+   - Đột biến `SUA-GIFTCARD` (sửa dòng đầu GiftCardKhach.jsx) SỐNG: N7a ✓, 32 · 0.
+   - Đối chứng `DOI-CHUNG-INPHIEU` (sửa InPhieu, file có trong danh sách) BẮT: 31 · 1. Vậy khung thử của mình đúng.
+   - Code của việc KHÔNG đụng các file này (`git diff --name-only 7a14f9c2^ HEAD` chỉ có 10 file src). Đây là lỗ của phép canh, không phải vi phạm.
+   - Cách gọn và đủ: thay danh sách đen bằng danh sách TRẮNG. Trong `client/src` và `ban_mau_pos`, chỉ 10 file của việc được khác gốc (dùng lại khối `ls-tree` + `hash-object` ở dòng 171-179, nhưng quét cả `client/src`). Giữ N7b cho đoạn NutThongTin.
+
+3. `cong_cu/thu_NHANRO1.js:163-166,182-187` (N7) — K3/K5 — NHẸ.
+   - (a) Ngay trên nhánh `viec/NHAN-RO-1`, nếu kho nông thì không thấy commit PHIEU (`!A`). Khi đó `boQua` = true, N7a và N7b in ✓ "BỎ QUA" và vẫn tính vào "32 đạt". Phiên đầu của việc này đã gặp kho nông (trang_thai bước 1).
+     - Trên nhánh việc, thiếu lịch sử phải là ĐỎ kèm lời "git fetch --unshallow". Chỉ được bỏ qua khi KHÔNG ở nhánh việc.
+   - (b) Cổng PR chạy `npm test` ở checkout tách rời: `cong.yml:74` `ref: head.sha`, và `tu_chay/cong.js:321` chạy trong thư mục đó. Lúc ấy `git branch --show-current` rỗng, nên N7 so `A..B` với B là commit cuối có tiêu đề `NHAN-RO-1…`, không so HEAD.
+     - Một commit trên nhánh mà tiêu đề khác (vd chat ghi "SO: …") sửa màn chốt sẽ lọt ở cổng.
+     - Nhánh B này chưa từng được cho ĐỎ: mọi đột biến N7 chạy ở chế độ trên nhánh (`dot_bien.py:69-73`).
+   - Cách gọn (lần 2 đã gợi ý):
+     - Coi là "trên nhánh" cả khi `process.env.GITHUB_HEAD_REF === 'viec/NHAN-RO-1'`.
+     - Khi không ở nhánh việc thì in "bỏ qua N7 (đã gộp)" và bỏ hẳn nhánh B (dòng 164, 169, 186).
+
+4. `cong_cu/thu_NHANRO1.js:55-57` và `viec/NHAN-RO-1/trang_thai.md:13-15` cùng bảng A3, dòng ô ảnh ("màn này gọi App") — K1 — NHẸ.
+   - Chú thích bài thử ghi SanPham.jsx là màn gọi "App", "không có 'web' trên màn". Nhưng trang món `SanPham.jsx` vẽ cả hai cách gọi:
+     - Gọi "App": `:76`, `:122` "Ảnh hiện ở quầy và trên App" (chữ MỚI của máy), `:241`, `:273`, và `ToppingMon` ở `:282` (`ToppingMon.jsx:68` "(quầy và App)", chữ mới).
+     - Gọi "web": khối `ThongTinKhach` ở `:277`, với "Mô tả hiển thị trên web", "Hiện trên web + thẻ ⓘ ở quầy", "(đang ẩn trên web)".
+   - N8 chỉ dò theo FILE nên vẫn xanh. Lần 2 dặn rà theo MÀN, kể cả thành phần lồng trong màn.
+   - Có dòng nối `DONG_NHO` nên chủ quán vẫn hiểu được. Không cần đổi code. Chỉ cần sửa câu khẳng định: trang món cố ý có cả hai cách gọi, dòng nhỏ nối web = App. Ghi vào Phát hiện "một tên".
+
+5. `client/src/pages/CaiDat/ToppingToiDa.jsx:33` — K1 (chữ mới nói sai nghĩa) — NHẸ.
+   - Tiêu đề "Topping — số phần tối đa mỗi ly" đọc thành giới hạn TỔNG số phần topping trong một ly.
+   - Luật thật là MỖI LOẠI topping trong một ly:
+     - `server/utils/topping.js:10,37` "số phần tối đa mỗi topping / ly".
+     - `:69` "mỗi topping từ 1 tới ${toiDa} phần một ly".
+     - Ngay nhãn dưới, `ToppingToiDa.jsx:35`, ghi "mỗi topping / ly".
+   - Gọn: "Topping — số phần tối đa mỗi loại / ly". Sửa kèm `BANG` (`thu_NHANRO1.js:50`), `dot_bien.py:20,48`, bảng A3.
+
+6. `cong_cu/thu_THONGTINMON1.js:4` — K4 (chú thích) — NHẸ.
+   - File này đã sửa trong việc, nhưng dòng đầu vẫn gọi khối là "Thông tin cho khách (App)".
+   - Mục Phát hiện có nêu `thongTinMon.js:4`, `products.js:455`, `thu_KHOTOPPINGHIEN1.js:264`, nhưng sót dòng này. Sửa chú thích thì không đổi ca nào.
+
+7. `viec/NHAN-RO-1/trang_thai.md:37` — K1 — NHẸ.
+   - Dòng này còn câu cũ "dựng khối thật (React + index.css)". Dòng `:309` lại ghi "dựng lại thẻ tiêu đề, chưa phải màn thật đầy đủ". Script nháp `xem390/tieu_de.js` mình đọc được: nó chép từng dòng chữ vào thẻ HTML tĩnh, không dựng React.
+   - Lần 2 (NGHIỆM THU A2) nêu "Không có danh sách các thẻ Cài đặt đã rà mà để nguyên". Bảng Vòng sửa 2 không có dòng trả lời. Ví dụ các thẻ Flash sale (`Settings.jsx:1619`) và Template gói sản phẩm (`:851`) không thấy ghi là đã xem.
+
+NGHI NGỜ:
+- N8 (`thu_NHANRO1.js:150-153`) khoá VĨNH VIỄN trong `npm test` một quy ước còn chờ chủ quán chốt ("App" hay "web").
+  - Việc sau thêm chữ "trang web" chính đáng vào NhuCau, ChuongTrinh, SanPham, ToppingMon hay ToppingToiDa sẽ bị đỏ.
+  - Chấp nhận được nếu Phát hiện "một tên" nói rõ việc đổi tên sau phải sửa N8 (bài sửa thường).
+- Nếu nhánh việc được cập nhật từ main (nút "Update branch") sau khi việc khác đã sửa màn chốt, N7a sẽ đỏ oan ở cả hai chế độ. Kho này cấm `git merge`, và mình không thấy commit dạng "Merge branch main into viec/…" nào. Rủi ro thấp.
+- Khi bỏ qua, N7a và N7b in ✓ và được đếm vào "đạt" (`:183`, `:187`). Như vậy giữ được SỐ CA cố định cho A16, nhưng "bỏ qua" lại trông như "đạt".
+- "Khách lọc món theo nhu cầu trên web" (`ThongTinMon.jsx:71`) vẫn chỉ dựa vào câu cũ `NhuCau.jsx:100`. Đã ghi CHƯA KIỂM và nhờ App KH trong thư, không tính lỗi.
+
+Kiểm theo đúng thứ tự:
+1. K3:
+   - Đỏ trên gốc: có, 7 · 25 do mình chạy lại. Bảy ca xanh trên gốc gồm N8×5 (gốc chưa có "web") và N7×2 (bỏ qua, cây không có .git).
+   - Chú thích bị bỏ trước khi dò (`:24`): có. Nhánh `{false && …}`: có.
+   - Lọt: return null, ba ngôi, `!1` (lỗi 1).
+   - N7 đỏ đúng lý do bằng 4 đột biến, nhưng chỉ ở chế độ trên nhánh (lỗi 3). Không đỏ oan ở cây không có .git: đúng (`--cay-goc HEAD` 32 · 0).
+2. K4:
+   - "Thông tin cho khách" trong `client/src`: chỉ còn trong chú thích (`ThongTinKhach.jsx:2`, `utils/thongTinMon.js:4`). Ngoài `client/src`: `thu_THONGTINMON1.js:4` (chưa nêu), `thu_KHOTOPPINGHIEN1.js:264`, `products.js:455`, `HOP_DONG_API_KH.md:123,510` (đã nêu ở Phát hiện).
+   - Chữ "web" trong màn gọi "App": 5 file của N8 sạch. Trang món có hai cách gọi (lỗi 4). Bundle không còn "quầy và web", "lẫn web khách", "Muốn web tạm", "hiện trên web)".
+3. K5:
+   - Diff `client/src` không đổi điều kiện, state hay lời gọi API. `ThongTinMon.jsx:108-109` chỉ dời `marginBottom`. `ThongTinKhach.jsx:34` thêm dòng nhỏ luôn vẽ khi có `sp`.
+   - Ranh giới mã việc: mình thử regex dòng 159. "NHAN-RO-1b" và "NHAN-RO-10" không khớp; "NHAN-RO-1: …" và "NHAN-RO-1 —" khớp.
+   - Sau khi gộp main (main chỉ có commit merge, `git log --first-parent`), nhánh B vẫn tìm được commit của việc nên không đỏ oan. CI tách rời: xanh, nhưng phép yếu (lỗi 3b). Kho nông: bỏ qua.
+4. K1: lỗi 4, 5, 7. Còn lại đúng:
+   - Câu Điểm thưởng: thẻ có "Bật tích điểm", "Bao nhiêu tiền = 1 điểm", "Hạn điểm" (`Settings.jsx:1209-1245`); thẻ "Kho quà" có thật (`:838`).
+   - "Cách pha — chỉ nhân viên thấy": `server/kho/cachPha.js:5`; `server/routes/kh/` không có `cach_pha`.
+   - Ảnh và ghi chú nhanh ra App: `server/routes/kh/index.js:66,68`. Nhu cầu ẩn không ra App: `nc.loc` ở `:66`.
+   - Thư A5 ghi `PHIEN_BAN` 42: khớp `HOP_DONG_API_KH.md:3`.
+   - `bang_chung_do.txt`: khớp số mình chạy.
+5. Đường tiền: không có file `server/` nào trong diff. P3/P4 không liên quan. `Settings.jsx` chỉ đổi một câu chữ.
+6. P1:
+   - Commit `client/src` cuối là f61243f2; dist build sau đó ở 4bba2baf. Các commit 85bea402, b628548a, 7fc8c95d không đụng src.
+   - Bundle `index-CFxbK4vt.js` chứa đủ 22 chuỗi mình dò, gồm 17 chuỗi mới và các câu "App" đã trả về. 11 chuỗi cũ hoặc chuỗi lỗi vòng 1 đều bằng 0.
+   - So băm dist với src: dựa vào `--day-du` PASS của phiên chính, mình không build lại.
+7. Nghiệm thu: xem dòng NGHIỆM THU dưới.
+8. Đơn giản:
+   - N7 (`:155-187`, ~33 dòng, 3 chế độ, danh sách tay): thay bằng danh sách trắng 10 file + chỉ chạy trên nhánh việc (lỗi 2, 3). Bài vừa gọn hơn vừa đủ.
+   - `nhanhChet` (`:27-34`) là dò theo mẫu, đụng đâu vá đó: dựng thành phần nhỏ bằng `chayMan` thay cho dò mẫu (lỗi 1).
+
+NGHIỆM THU: 3/5 mục có đủ bằng chứng · mục thiếu: A2 (một phần), A4 (một phần)
+- A1 — CÓ:
+  - Ca thử N1a-b, N2a-c, N3×7, N4, N6 NhomGiaBan, THONGTINMON1 D4b/D6b: đỏ trên gốc, xanh ở HEAD (mình chạy lại).
+  - Gợi ý từng ô khớp dữ liệu máy chủ (`kh/index.js:66-67`).
+- A2 — MỘT PHẦN: bảng A3 có, N6/N8 có. Nhưng tiêu đề Topping sai nghĩa (lỗi 5), trang món còn hai cách gọi mà ghi là một (lỗi 4), chưa có danh sách thẻ đã rà mà để nguyên, và xem 390 px chỉ là thẻ HTML tĩnh dựng ở nháp (lỗi 7).
+- A3 — CÓ: bảng ở `trang_thai.md:17-35`. Dòng `SỐ CA` 32 và 87 trong `bang_chung_do.txt` khớp số mình chạy (THONGTINMON1 gốc 81 · 2). KHOTOPPINGHIEN1 trả về nguyên gốc, đúng LUAT §6.9.
+- A4 — MỘT PHẦN:
+  - Đỏ trên gốc, chữ cũ hết, dist đã build: CÓ.
+  - "Không file màn chốt nào bị đổi" đúng trên thực tế, nhưng phép N7 còn lỗ (lỗi 2, 3). Lỗ nhánh không vẽ vẫn còn (lỗi 1).
+  - `npm test` / `--day-du`: theo phiên chính (PASS 206/202), mình không chạy.
+  - `cong.js chay` và `HEAD ĐÃ KIỂM`: chờ phiên chính.
+- A5 — CÓ: `TRA_LOI_APPKH.md:7` ghi đúng đường và tên mới; mục "Nhờ App KH" nhờ báo lại nếu gợi ý sai.
+
+CHƯA SOÁT ĐƯỢC:
+- Người gác chặn `git clone`, nên mình không dựng được kho nông hay HEAD tách rời để cho N7 chạy thật ở chế độ bỏ qua trên nhánh và chế độ B. Lỗi 3 kết luận từ đọc code (`thu_NHANRO1.js:158-169`, `cong.yml:74`, `cong.js:321`), chưa đo.
+- `npm test`, `--day-du`, so băm dist, `cong.js chay`: không chạy, theo lời dặn.
+- Giao diện thật ở 390 px trên điện thoại: chưa xem.
+- App KH có thật vẽ thành phần, công dụng, thể chất và có lọc theo nhu cầu không: không kiểm được từ kho POS.
+- Chạy chung `--cay-goc HEAD` với `--liet-ke` trong một lệnh bị người gác chặn. Mình tách thành từng lệnh, không lách.
+
+BÀI HỌC:
+- KHOÁ: phép "không đụng màn đã chốt" dùng DANH SÁCH TRẮNG (chỉ các file của việc được khác gốc), không dùng danh sách đen liệt kê tay. Ba lần soát đều tìm thêm thành phần dùng chung bị sót (NutThongTin → HopHuyDon/InPhieu… → GiftCardKhach/CachPha/TheQr/CapHang).
+- KHOÁ: phép dựa vào lịch sử git phải ĐỎ trên chính nhánh việc khi thiếu lịch sử. Chỉ được bỏ qua ngoài nhánh việc. Nhận diện "đang ở nhánh việc" phải tính cả CI tách rời (`GITHUB_HEAD_REF`). Mỗi chế độ của phép phải có một đột biến làm nó đỏ.
+- NGUYÊN TẮC (K3): bài thử chữ trên màn thì DỰNG thành phần (`chayMan`) cho mọi file vẽ được. Dò mẫu nhánh chết (`{false && …}`) là đụng đâu vá đó, và đột biến "luôn trả null" luôn lọt.
+- NGUYÊN TẮC (K1): tiêu đề mới thêm "mục đích" phải trích đúng luật của nó (`topping.js:69` "mỗi topping"). Rút gọn mà bỏ chủ ngữ là đổi nghĩa.
+- NGUYÊN TẮC (K4): câu "một màn một cách gọi" phải kiểm theo màn chủ quán nhìn thấy (SanPham gồm cả ThongTinKhach và ToppingMon), không theo từng file.
+
+Ghi của phiên chính: dòng đầu báo cáo nói "phiên chính tự làm vòng sửa 4" — đếm lại thì đây mới là lần soát thứ 3 sau 2 vòng sửa; luật cho tối đa 3 vòng sửa (`/lam-viec` bước 8) nên đây là **vòng sửa 3**, sau đó soát lần 4.
+
+## Vòng sửa 3 (theo soát lần 3)
+| Lỗi soát nêu | Đã sửa | Khoá bằng |
+|---|---|---|
+| 1. Nhánh không vẽ dạng khác (`return null`, ba ngôi, `!1`) lọt dò chuỗi | DỰNG thật ToppingToiDa và KhoiCachPha bằng `chayMan` (N9a, N9b) thay 2 dòng dò chuỗi; số ca giữ 32 | VS-TOPPING-TRA-NULL, VS-TOPPING-BA-NGOI, VS-CACH-PHA-PHU-DINH (+ VS-TOPPING-DEAD, BV-TOPPING-TOI-DA, BV-CACH-PHA nay bắt ở N9). Câu Điểm thưởng (`Settings.jsx`, file ~2000 dòng) vẫn dò chuỗi → "biến thừa" ghi CHƯA KIỂM |
+| 2. Danh sách màn chốt liệt kê tay, sót lần 3 | N7a đổi sang DANH SÁCH TRẮNG: trong `client/src` + `ban_mau_pos/` chỉ 10 file của việc được khác gốc | VS-SUA-GIFTCARD (đúng đột biến người soát) + 4 đột biến N7 cũ |
+| 3a. Trên nhánh việc mà kho nông → âm thầm bỏ qua | Trên nhánh việc thiếu commit PHIEU → ĐỎ kèm "git fetch --unshallow origin viec/NHAN-RO-1" | `dot_bien.py --cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-ci`: 30 · 2, ✗ N7a "trên nhánh việc mà không thấy commit…" |
+| 3b. Cổng PR (HEAD tách rời) so A..B yếu | "Trên nhánh" tính cả `GITHUB_HEAD_REF === 'viec/NHAN-RO-1'`; bỏ hẳn nhánh B; ngoài nhánh việc → bỏ qua, in rõ | như 3a (giả cổng PR); chế độ đầy đủ ở cổng thật chưa chạy được ở đây → CHƯA KIỂM |
+| 4. "Một màn một cách gọi" nói quá với trang món | Chú thích bài thử + bảng A3 ghi rõ: trang sửa món CỐ Ý có cả khối "trên web" của chủ quán, dòng nhỏ nối web = App; N8 dò theo FILE | — |
+| 5. Tiêu đề Topping sai nghĩa | "Topping — số phần tối đa mỗi loại / ly" (`server/utils/topping.js:69` "mỗi topping") | N9a; VS-TOPPING-NGHIA-CU (đúng lỗi cũ); bài đỏ trước khi sửa: 31 · 1 ✗ N9a ["Topping — số phần tối đa mỗi ly"] |
+| 6. `thu_THONGTINMON1.js:4` còn tên cũ | Chú thích: khối "Mô tả hiển thị trên web" (NHAN-RO-1; trước là "Thông tin cho khách (App)") — không đổi ca | — |
+| 7. Câu 390 px nói "dựng khối thật"; thiếu danh sách thẻ Cài đặt để nguyên | Sửa câu: phép 390 px đầu dựng khối ThongTinKhach bằng React thật (`xem390/dung.js`); phép sau chép các thẻ tiêu đề vào HTML tĩnh với CSS thật (`xem390/tieu_de.js`). Thêm danh sách thẻ để nguyên ở dưới | — |
+| Nghi ngờ: N8 khoá quy ước chờ chốt | Phát hiện "một tên": việc đổi tên sau phải sửa N8 (bài sửa thường) | — |
+
+Thẻ Cài đặt KHÔNG đổi chữ trong việc này (`Settings.jsx:84-86` TEN_THE): Gói sản phẩm (tạm ngưng), Gói nạp tiền, Tài khoản nhân viên, Ai được làm gì,
+Sao lưu, Kho quà, Quà khách mới, Giờ vàng, Hạng thành viên, Giờ mở cửa, Âm thanh, Màn khách (màn đã chốt), Giao hàng, Quảng cáo trên App, PIN chủ quán,
+Đánh giá Google. Kế hoạch Phần 2 (`ke_hoach.md`) chỉ chọn các chỗ ở bảng A3. Mình KHÔNG ghi lại lý do để nguyên cho từng thẻ, nên phần này ghi CHƯA KIỂM.
+Chủ quán thử tay mà thấy thẻ nào khó hiểu thì ghi cho việc sau.

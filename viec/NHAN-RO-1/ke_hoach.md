@@ -24,10 +24,10 @@ Kho › món: Cách pha · Ghi chú nhanh · ô ảnh; Cài đặt: Topping · N
 | A1 tiêu đề + dòng nhỏ | N1a, N1b (món chưa lưu), N2a, N2b (gập), N2c (mở) |
 | A1 gợi ý mỗi ô | N3 × 7 ô (gợi ý nằm TRONG ô `data-o`), N4 nhu cầu ẩn "(đang ẩn trên web)" |
 | A1 dòng chỉ đường NhomGiaBan | N6 NhomGiaBan + bài cũ `thu_THONGTINMON1.js` D6b (sửa đúng dòng khoá chữ cũ — LUAT §6 mục 8) |
-| A2/A3 mỗi chữ mới đúng file, chữ cũ hết (bỏ chú thích; chữ trong nhánh `{false && …}` không tính — soát lần 1, 2) | N6 × 10 |
+| A2/A3 mỗi chữ mới đúng file, chữ cũ hết (bỏ chú thích; chữ trong nhánh `{false && …}` không tính — soát lần 1, 2) | N6 × 8 (dò chuỗi) + N9a, N9b (DỰNG thật ToppingToiDa, KhoiCachPha — soát lần 3) |
 | A2 một màn một cách gọi: màn vốn gọi "App" không lẫn "web" (soát lần 2) | N8 × 5 |
 | A4 chữ cũ không còn (trừ chú thích) | N5a, N5b |
-| A4 không đụng màn đã chốt | N7a so NỘI DUNG file màn chốt + thành phần dùng chung (HopHuyDon, InPhieu, HoSoKhach, ViKhach, DoiQua) với cha commit PHIEU; N7b đoạn NutThongTin. Không có lịch sử (cây không .git / kho nông) → bỏ qua, nói rõ |
+| A4 không đụng màn đã chốt | N7a DANH SÁCH TRẮNG: trong client/src + ban_mau_pos chỉ 10 file của việc khác cha commit PHIEU; N7b đoạn NutThongTin. Chỉ chạy trên nhánh việc (cả cổng PR: GITHUB_HEAD_REF); trên nhánh thiếu lịch sử → ĐỎ; ngoài nhánh → bỏ qua, nói rõ (soát lần 3) |
 | A3 bài cũ khoá chữ cũ | `thu_THONGTINMON1.js` D4b (+ bộ chọn tiêu đề), D6b |
 Đường song song (K4): chữ cũ còn ở chú thích `utils/thongTinMon.js` (ngoài Phạm vi `client/src/utils/` → Phát hiện), `SanPham.jsx` import (đã sửa chú thích).
 Vòng sửa 2 (soát lần 2): chữ mới theo cách gọi SẴN CÓ của màn ("App" ở Kho món / Cài đặt App khách hàng / Chương trình); chỉ khối chủ quán đặt tên

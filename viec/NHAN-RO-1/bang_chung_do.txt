@@ -1,4 +1,4 @@
-NHAN-RO-1 — bằng chứng ĐỎ trên gốc (cập nhật sau vòng sửa 2)
+NHAN-RO-1 — bằng chứng ĐỎ trên gốc (cập nhật sau vòng sửa 3)
 Lệnh: python3 viec/NHAN-RO-1/dot_bien.py --cay-goc 7a14f9c2^ --het   (cả cây cha của commit PHIEU = 37a7d676 + bài thử HIỆN TẠI, như cổng A11)
 
 == CÂY GỐC 7a14f9c2^ · cong_cu/thu_NHANRO1.js: thoát 1
@@ -9,12 +9,18 @@ Lệnh: python3 viec/NHAN-RO-1/dot_bien.py --cay-goc 7a14f9c2^ --het   (cả câ
    ✗ N2c mở khối: nút đổi sang "Mô tả hiển thị trên web ▾", dòng nhỏ còn
    ✗ N3 ô mo_ta / thanh_phan / cong_dung / nhu_cau / the_chat / gioi_thieu / youtube: chưa có dòng gợi ý (7 ca)
    ✗ N4 nhu cầu đang ẩn ghi "Đêm (đang ẩn trên web)"  — ["Đêm (ẩn ở App)"]
+   ✗ N9a Topping (bút chì nhóm Topping): MỘT tiêu đề vẽ ra đúng bằng "Topping — số phần tối đa mỗi loại / ly"  — ["Topping"]
+   ✗ N9b Cách pha (trang món): MỘT tiêu đề vẽ ra đúng bằng "Cách pha — chỉ nhân viên thấy"  — ["Cách pha"]
    ✗ N5a "Thông tin cho khách (App)" không còn ở client/src (ngoài chú thích)  — ["pages/Kho/ThongTinKhach.jsx"]
    ✗ N5b "(ẩn ở App)" không còn ở client/src (ngoài chú thích)  — ["components/ThongTinMon.jsx"]
-   ✗ N6 × 10 (ThongTinKhach ×2, NhomGiaBan, KhoiCachPha, ToppingMon, SanPham ×2 ảnh, ToppingToiDa, NhuCau "Gắn nhu cầu", ChuongTrinh, Settings): chữ mới 0 lần / chữ cũ còn
+   ✗ N6 × 8 (ThongTinKhach ×2, NhomGiaBan, ToppingMon, SanPham ×2 ảnh, NhuCau "Gắn nhu cầu", ChuongTrinh, Settings): chữ mới 0 lần / chữ cũ còn
    ✓ N8 × 5 (màn gọi "App" không có chữ "web") — xanh trên gốc (gốc chưa lẫn "web"); đỏ đúng lý do bằng 5 đột biến VS-WEB-* (đưa lại lỗi vòng sửa 1)
-   ✓ N7a, N7b — cây archive không có .git → "bỏ qua N7a, N7b: không thấy commit PHIEU / NHAN-RO-1 trong lịch sử" (soát lần 2: không đỏ oan nơi không có lịch sử).
-      N7 đỏ ĐÚNG lý do bằng đột biến: VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-HO-SO-KHACH (✗ N7a …["client/src/…"]), VS-NUT-THONG-TIN-DOI-CHU (✗ N7b đoạn NutThongTin đã khác gốc).
+   ✓ N7a, N7b — cây archive không có .git, không ở nhánh việc → "bỏ qua N7a, N7b: không ở nhánh viec/NHAN-RO-1" (không đỏ oan ngoài nhánh việc).
+      N7 đỏ ĐÚNG lý do bằng đột biến: VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-GIFTCARD, VS-SUA-HO-SO-KHACH (✗ N7a …["client/src/…"]), VS-NUT-THONG-TIN-DOI-CHU (✗ N7b).
+      Trên nhánh việc mà thiếu lịch sử (giả cổng PR, vòng sửa 3): python3 viec/NHAN-RO-1/dot_bien.py --cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-ci --het
+        ✗ N7a … — trên nhánh việc mà không thấy commit "PHIEU: NHAN-RO-1" — kho nông? git fetch …
+        ✗ N7b … — không đọc được bản gốc
+        TỔNG: 30 đạt · 2 hỏng
    TỔNG: 7 đạt · 25 hỏng
 
 == CÂY GỐC 7a14f9c2^ · cong_cu/thu_THONGTINMON1.js (bài cũ, sửa đúng các dòng khoá chữ cũ — LUAT §6 mục 8): thoát 1
@@ -24,10 +30,11 @@ Lệnh: python3 viec/NHAN-RO-1/dot_bien.py --cay-goc 7a14f9c2^ --het   (cả câ
 
 cong_cu/thu_KHOTOPPINGHIEN1.js: vòng sửa 2 trả về NGUYÊN bản gốc (git diff 7a14f9c2^ rỗng) — các màn giữ chữ "quầy và App" — không còn là bài đổi.
 
-Trên code đã vá (HEAD vòng sửa 2):
+Trên code đã vá (HEAD vòng sửa 3):
    python3 viec/NHAN-RO-1/dot_bien.py --cay-goc HEAD --het → thu_NHANRO1.js TỔNG: 32 đạt · 0 hỏng (cây không .git: N7 bỏ qua); thu_THONGTINMON1.js TỔNG: 87 đạt · 0 hỏng
    node cong_cu/thu_NHANRO1.js (kho thật, nhánh viec/NHAN-RO-1, N7 chạy thật) → TỔNG: 32 đạt · 0 hỏng
-   python3 viec/NHAN-RO-1/dot_bien.py → ĐỐI CHỨNG XANH · 32 đạt · 0 hỏng; 40/40 đột biến BẮT
+   Vòng sửa 3, trước khi sửa tiêu đề Topping: node cong_cu/thu_NHANRO1.js → ✗ N9a … — ["Topping — số phần tối đa mỗi ly"] · TỔNG: 31 đạt · 1 hỏng
+   python3 viec/NHAN-RO-1/dot_bien.py → ĐỐI CHỨNG XANH · 32 đạt · 0 hỏng; 45/45 đột biến BẮT
 
 SỐ CA cong_cu/thu_NHANRO1.js: 32
 SỐ CA cong_cu/thu_THONGTINMON1.js: 87
