@@ -95,6 +95,9 @@ DOT_BIEN = [
   ('VS-UI-BH-BAN-DO-KHOA-TEN', [(BH, "map((g) => [g.ma, g.anh])", "map((g) => [g.ten, g.anh])", 1)], r'✗ A7h '),
   ('VS-UI-BH-BAN-DO-BO-LOC', [(BH, "(r.data || []).filter((g) => g.anh).map(", "(r.data || []).map(", 1)], r'✗ A7h '),
   ('VS-UI-BH-BAN-DO-CAT-RONG', [(BH, ".filter((g) => g.anh).map((g) => [g.ma", ".filter((g) => g.anh).slice(0, 0).map((g) => [g.ma", 1)], r'✗ A7h '),
+  # ── Vòng sửa 2 (soát /ra-soat vòng 2: lỗi nhẹ K3) ──
+  ('BV-GHI-LOI-TU-CHE', [(U, "} catch (err) { loiGhi(res, err); }", "} catch (err) { res.status(500).json({ error: err.message }); }", 2)], r'✗ B5 '),
+  ('VS-UI-HANG-XOA-ANH-HIEN-LAI', [(CHT, "h.id in anhDoi ? anhDoi[h.id] : h.anh", "anhDoi[h.id] ?? h.anh", 1)], r'✗ A3g2 HangThe'),
 ]
 
 
