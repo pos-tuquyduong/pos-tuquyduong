@@ -141,7 +141,7 @@ async function main() {
   await db.initDatabase();
   // Dò câu SQL của MỌI câu đọc (đặt TRƯỚC khi nạp route — route lấy hàm lúc nạp) + công tắc giả lỗi kho cho câu đọc ảnh.
   const sqlDoc = [];
-  const dieu = { gay: false };
+  const dieu = { gay: false, chung: false };
   for (const ten of ['query', 'queryOne']) {
     const g = db[ten];
     db[ten] = (sql, ...a) => {
@@ -151,7 +151,7 @@ async function main() {
     };
   }
   const chayG = db.run;   // câu GHI ảnh cũng giả lỗi kho được (đường PUT / DELETE → loiGhi)
-  db.run = (sql, ...a) => (dieu.gay && /pos_anh_the/.test(String(sql)) ? Promise.reject(Object.assign(new Error('mất mạng nội bộ'), { code: 'KHO_MAT_KET_NOI', status: 503 })) : chayG(sql, ...a));
+  db.run = (sql, ...a) => (dieu.gay && /pos_anh_the/.test(String(sql)) ? Promise.reject(dieu.chung ? new Error('chi tiết nội bộ bí mật') : Object.assign(new Error('mất mạng'), { code: 'KHO_MAT_KET_NOI', status: 503 })) : chayG(sql, ...a));
   const R = (f) => path.join(MAY_CHU, 'routes', f);
   const app = express();
   app.use(express.json({ limit: '5mb' }));
@@ -324,11 +324,13 @@ async function main() {
     k('B3 kho mất kết nối khi đọc ảnh → 503 KHO_MAT_KET_NOI (không lộ lời máy)', la(gl, 503, 'KHO_MAT_KET_NOI'), moTa(gl));
     k('B4 kho ảnh hỏng → danh sách VẪN 200, `anh` null (menu / màn Bán hàng không được chết vì ảnh)', dsLoi.every((d) => d.s === 200 && d.x && d.x.anh === null), js(dsLoi.map((d) => d.s)));
     dieu.gay = true;
-    const ghiLoi = [];
+    const ghiLoi = [], ghiChung = [];
     for (const L of LOAI) ghiLoi.push([await tai(L, png(3000, `loi_${L.loai}`)), await xoa(L)]);
-    dieu.gay = false;
-    k('B5 kho mất kết nối lúc GHI ảnh (PUT và DELETE, 4 loại) → 503 KHO_MAT_KET_NOI, không lộ lời lỗi máy (loiGhi, không tự chế 500)',
-      ghiLoi.every(([p, d]) => la(p, 503, 'KHO_MAT_KET_NOI') && la(d, 503, 'KHO_MAT_KET_NOI') && !/nội bộ/.test(JSON.stringify(p.j) + JSON.stringify(d.j))), js(ghiLoi.map(([p, d]) => [p.status, d.status])));
+    dieu.chung = true;
+    for (const L of LOAI) ghiChung.push([await tai(L, png(3000, `chung_${L.loai}`)), await xoa(L)]);
+    dieu.gay = false; dieu.chung = false;
+    k('B5 kho mất kết nối lúc GHI ảnh (PUT và DELETE, 4 loại) → 503 KHO_MAT_KET_NOI (loiGhi — không tự chế 500)', ghiLoi.every(([p, d]) => la(p, 503, 'KHO_MAT_KET_NOI') && la(d, 503, 'KHO_MAT_KET_NOI')), js(ghiLoi.map(([p, d]) => [p.status, d.status])));
+    k('B5b lỗi lạ lúc GHI ảnh → 500 LOI_MAY_CHU, KHÔNG lộ lời lỗi máy (không `err.message` ra ngoài)', ghiChung.every(([p, d]) => la(p, 500, 'LOI_MAY_CHU') && la(d, 500, 'LOI_MAY_CHU') && !/bí mật|chi tiết/.test(JSON.stringify(p.j) + JSON.stringify(d.j))), js(ghiChung.map(([p, d]) => [p.status, d.status, p.j.error])));
     for (const L of LOAI) await xoa(L);
   });
 
