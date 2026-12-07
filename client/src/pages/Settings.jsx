@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
@@ -27,6 +27,7 @@ import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đánh giá Google (chỉ chủ quán)
+import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
@@ -1580,7 +1581,12 @@ export default function Settings() {
                   <tbody>
                     {rewards.map(r => (
                       <tr key={r.id} style={{ borderTop: '1px solid var(--vien)', opacity: r.is_active ? 1 : 0.5 }}>
-                        <td style={{ padding: '8px' }}>{r.name}</td>
+                        <td style={{ padding: '8px' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <OAnhThe api={anhTheApi} loai="qua" ma={r.id} anh={r.anh} ten={r.name} laChu={toi?.role === 'owner'}
+                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} />{r.name}
+                          </span>
+                        </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
                         <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
                         <td style={{ padding: '8px' }}>

@@ -18,7 +18,7 @@ import ManPin from './ManPin';
 import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
-import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
+import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe, NutTab } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
 import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
@@ -56,6 +56,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const [sp, setSp] = useState([]);
   const [dsGoiNap, setDsGoiNap] = useState([]);
   const [anhNhom, setAnhNhom] = useState({});             // ANH-THE-1: mã nhóm → đường dẫn ảnh nhóm (chưa có → tab giữ hình ly)
+  const [anhO, setAnhO] = useState({});                   // ANH-APP-1: ảnh ô Tất cả · Nạp tiền · Thẻ thành viên (chưa có → biểu tượng / chữ cũ)
   const [dsGift, setDsGift] = useState([]);                 // QUA-TANG-1: mệnh giá gift card đang bật
   const [nhom, setNhom] = useState('all');
   const [gio, setGio] = useState([]);
@@ -115,7 +116,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     napFlash();
     api.get('/tiers').then((r) => { if (r.success) setDsHang(r.data.tiers || []); }).catch(() => {});
     goiNapApi.danhSach().then((r) => setDsGoiNap(Array.isArray(r) ? r : [])).catch(() => {});   // không tải được: chỉ không hiện nhóm Nạp tiền
-    api.get('/products/nhom').then((r) => setAnhNhom(Object.fromEntries((r.data || []).filter((g) => g.anh).map((g) => [g.ma, g.anh])))).catch(() => {});   // ANH-THE-1: không tải được → tab giữ hình ly
+    api.get('/products/nhom').then((r) => { setAnhNhom(Object.fromEntries((r.data || []).filter((g) => g.anh).map((g) => [g.ma, g.anh]))); setAnhO(r.o_co_dinh || {}); }).catch(() => {});   // ANH-THE-1 + ANH-APP-1: không tải được → tab giữ hình ly / chữ
     api.get('/gift-card/menh-gia').then((r) => setDsGift(r.data || [])).catch(() => {});   // QUA-TANG-1: không tải được → chỉ không hiện nhóm Gift card
     getLogo().then((logo) => { if (logo) setCaiDatHoaDon((c) => ({ ...c, store_logo: logo })); }).catch(() => {});
     api.get('/settings').then((r) => { if (r.success && r.data) setCaiDatHoaDon((c) => ({ ...c, ...r.data })); }).catch(() => {});
@@ -430,12 +431,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       <ThanhKhach khach={khach} hang={hang} onChon={chonKhach} onBo={boKhach} />
       <div className="bh-hang-tren">
         {['all', ...dsNhom].map((n) => (
-          <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <LayoutGrid size={16} /> : <AnhTab anh={anhNhom[n]}><HinhLy nhom={n} kich={18} /></AnhTab>}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
+          <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <AnhTab anh={anhO.tat_ca}><LayoutGrid size={16} /></AnhTab> : <AnhTab anh={anhNhom[n]}><HinhLy nhom={n} kich={18} /></AnhTab>}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
         ))}
-        {dsRieng.length > 0 && <button className={`bh-tab${nhom === NHOM_TOPPING ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_TOPPING)}>Topping</button>}
-        {dsGoiNap.length > 0 && <button className={`bh-tab${nhom === NHOM_NAP ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</button>}
+        {/* ANH-APP-1 (A1): tab Topping không phải tab nhóm (mã NHOM_TOPPING riêng) → vẽ ảnh nhóm theo mã nhóm THẬT của topping bán riêng */}
+        {dsRieng.length > 0 && <NutTab chon={nhom === NHOM_TOPPING} anh={anhNhom[dsRieng[0].category]} onClick={() => setNhom(NHOM_TOPPING)}>Topping</NutTab>}
+        {dsGoiNap.length > 0 && <NutTab chon={nhom === NHOM_NAP} anh={anhO.nap} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</NutTab>}
         {dsGift.length > 0 && <button className={`bh-tab${nhom === NHOM_GIFT ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_GIFT)}>Gift card</button>}
-        {(dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <button className={`bh-tab${nhom === NHOM_THE ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</button>}
+        {(dsGoiThe(dsHang).length > 0 || hangChiCap(dsHang).length > 0) && <NutTab chon={nhom === NHOM_THE} anh={anhO.the} onClick={() => setNhom(NHOM_THE)}>Thẻ thành viên</NutTab>}
       </div>
       <div className={`bh-luoi${xong && !daIn ? ' bh-khoa' : ''}`}>
         {nhom === NHOM_NAP && dsGoiNap.map((g) => (

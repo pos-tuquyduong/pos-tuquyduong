@@ -4,7 +4,7 @@
  * GIAO-DIEN-4 D2: chưa có ảnh / ảnh lỗi → HÌNH LY vẽ (ly, nước, đá, bóng) — màu nước + nền theo NHÓM món (`nhom` = mã nhóm của món, vd tea / coffee / juice).
  * Không thêm cột CSDL: bảng màu nằm ngay dưới, MỘT chỗ; nhóm lạ / không truyền nhóm → màu mặc định.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Wallet, Gift, CreditCard } from 'lucide-react';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 
@@ -51,7 +51,7 @@ export default function AnhMon({ anh, nhom, kich = 44, bieuTuong }) {   // ANH-T
 }
 
 // ── ANH-THE-1: ảnh của gói Nạp tiền · mệnh giá Gift card · hạng thẻ · nhóm món (bảng pos_anh_the; luật ở server/utils/anhThe.js) ──
-const BIEU_TUONG_THE = { nap: Wallet, gift: Gift, hang: CreditCard };
+const BIEU_TUONG_THE = { nap: Wallet, gift: Gift, hang: CreditCard, qua: Gift };   // ANH-APP-1: quà đổi điểm
 /** Hình mặc định khi chưa có ảnh: ví (nạp tiền) · quà (gift) · thẻ (hạng) — không để ô xám trống. */
 export function BieuTuongThe({ loai, co = 40 }) {
   const Hinh = BIEU_TUONG_THE[loai] || CreditCard;
@@ -64,10 +64,19 @@ export function AnhTab({ anh, children }) {
   return anh && hong !== anh ? <img className="bh-tab-anh" src={anh} alt="" width={28} height={28} loading="lazy" onError={() => setHong(anh)} /> : children;
 }
 
+/** ANH-APP-1: tab chữ của màn Bán hàng (Topping · Nạp tiền · Thẻ thành viên): có ảnh → ô ảnh nhỏ trước chữ như tab nhóm; chưa ảnh → đúng nút chữ cũ. */
+export function NutTab({ chon, anh, onClick, children }) {
+  return (
+    <button className={`bh-tab${anh ? ' bh-tab-co-ic' : ''}${chon ? ' bh-chon' : ''}`} onClick={onClick}>
+      {anh && <i className="bh-tab-ic"><AnhTab anh={anh} /></i>}{children}
+    </button>
+  );
+}
+
 /**
  * Ô ảnh tròn ở màn Cài đặt (khuôn `.nc-anh-tron` của NHU-CAU-1): chủ quán bấm → chọn ảnh → `api.tai` (thu nhỏ ở máy như ảnh món rồi gửi máy chủ);
  * có ảnh thì có nút Xoá ảnh (`api.xoa`). Người khác chỉ xem. `api` = anhTheApi của utils/api (màn cha đưa vào — file này KHÔNG nhập utils/api để các bài thử dựng riêng nó vẫn chạy).
- * `loai` = nap | gift | hang | nhom; `ma` = id (nhóm: mã nhóm). onDoi(đường dẫn mới | null).
+ * `loai` = nap | gift | hang | nhom | o | qua; `ma` = id (nhóm: mã nhóm; ô cố định: tat_ca | nap | the). onDoi(đường dẫn mới | null).
  */
 export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi }) {
   const [dang, setDang] = useState(false);
@@ -95,5 +104,17 @@ export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi }) {
         : <span className="nc-anh-tron" style={{ cursor: 'default' }}>{hinh}</span>}
       {laChu && anh && <button type="button" className="btn btn-outline nc-nho" disabled={dang} onClick={bo}>Xoá ảnh</button>}
     </span>
+  );
+}
+
+/** ANH-APP-1: ảnh một ô cố định màn Bán hàng (`ma` = tat_ca | nap | the) — tự đọc ảnh hiện tại (`api.oCoDinh`), sửa qua OAnhThe loại "o". Đọc lỗi → chưa ảnh. */
+export function OAnhCoDinh({ api, ma, ten, laChu }) {
+  const [anh, setAnh] = useState(undefined);
+  useEffect(() => { api.oCoDinh().then((o) => setAnh(o[ma] ?? null), () => setAnh(null)); }, [api, ma]);
+  if (anh === undefined) return null;
+  return (
+    <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>
+      Ảnh ô "{ten}" ở màn Bán hàng: <OAnhThe api={api} loai="o" ma={ma} anh={anh} ten={`ô ${ten}`} laChu={laChu} onDoi={setAnh} />
+    </div>
   );
 }

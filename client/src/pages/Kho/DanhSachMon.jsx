@@ -14,7 +14,7 @@ import { Check, Pencil, TriangleAlert } from 'lucide-react';
 import { api, anhTheApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import AnhMon, { OAnhThe } from '../BanHang/AnhMon';
+import AnhMon, { OAnhThe, OAnhCoDinh } from '../BanHang/AnhMon';
 import ToppingToiDa from '../CaiDat/ToppingToiDa';
 import { boDau, monNhom, soMonNhom, xepBanChay } from './chung';
 import { MonDaXoa } from './XoaMon';   // XOA-MON-1
@@ -113,6 +113,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
         {duocSua && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
         {sapXep && duocSua && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
       </div>
+      {quanLy && <OAnhCoDinh api={anhTheApi} ma="tat_ca" ten="Tất cả" laChu={user?.role === 'owner'} />}{/* ANH-APP-1: ô "Tất cả" đứng đầu hàng tab nhóm */}
       {nhap?.coDinh && (
         <div style={{ marginTop: '0.5rem' }}>
           <ToppingToiDa />
