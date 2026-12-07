@@ -88,6 +88,7 @@ DOT_BIEN = [
   ('BV-GHI-LAN-DO', [(TT, "    s.doLuc = Date.now();\n", "", 1)], r'✗ E4 '),
   ('VS-BAO-SAN-SANG-IP-CHUA-NHAN', [(TT, "    dia_chi[k] = { ip: moi,", "    may[k] = await M.hoiTrangThai(k, moi, CONG_MAY);\n    dia_chi[k] = { ip: moi,", 1)], r'✗ (E2c|E6) '),
   ('BV-HOI-LAI-NGAY', [(TT, "  if (!lenh) return Object.values(dia_chi).some((d) => d.ip !== d.tu);", "  if (!lenh) return false;", 1)], r'✗ E2c '),
+  ('VS-HOI-DON-DAP', [(TT, "  if (!lenh) return Object.values(dia_chi).some((d) => d.ip !== d.tu);", "  if (!lenh) return true;", 1)], r'✗ E4b '),
   ('VS-BAO-TU-SAI', [(TT, "{ ip: moi, mac: cauHinh.mac[k], tu: cauHinh.ip[k] }", "{ ip: moi, mac: cauHinh.mac[k], tu: moi }", 1)], r'✗ E2 '),
   ('BV-BAO-DIA-CHI', [(TT, "goiPos('/may/nhan', { may, dia_chi })", "goiPos('/may/nhan', { may })", 1)], r'✗ E1 '),
   ('BV-DOC-ARP-HOC', [(TT, "if (traLoi.length && Date.now() - docArpLuc >= DOC_ARP_MS) {", "if (false) {", 1)], r'✗ E1 '),
