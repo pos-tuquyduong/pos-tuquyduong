@@ -35,6 +35,26 @@ const TEN_VAI = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân vi�
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
 
+// XOA-TK-1 (A3): công tắc "Cho khách tự xoá tài khoản trên App" — thẻ App khách hàng (chỉ chủ quán; máy chủ cũng chỉ cho chủ quán đổi khoá này).
+// Thiếu khoá = BẬT (bước 046 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
+function CongTacXoaTK() {
+  const [bat, setBat] = useState(null);
+  useEffect(() => {
+    api.get('/settings').then((r) => setBat((r.data || {}).kh_cho_xoa_tai_khoan !== '0')).catch((e) => baoLoiTu('tải công tắc xoá tài khoản', e));
+  }, []);
+  const doi = async () => {
+    try { await api.put('/settings', { settings: { kh_cho_xoa_tai_khoan: bat ? '0' : '1' } }); setBat(!bat); baoXong(bat ? 'Đã tắt — App ẩn nút xoá tài khoản' : 'Đã bật'); }
+    catch (e) { baoLoiTu('đổi công tắc xoá tài khoản', e); }
+  };
+  if (bat === null) return null;
+  return (
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: '1rem' }}>
+      <input type="checkbox" checked={bat} onChange={doi} />
+      <span><b>Cho khách tự xoá tài khoản trên App</b> — số dư, điểm, voucher, gói, thẻ của khách MẤT, không hoàn; sổ sách giữ ẩn danh (Apple bắt buộc có nút này).</span>
+    </label>
+  );
+}
+
 /** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở ô "Đổi mật khẩu của tôi" dưới bảng, cần mật khẩu cũ) và ở dòng
  *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
 export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
@@ -824,6 +844,7 @@ export default function Settings() {
         )}
 
         <div className="card">
+          {!loading && tab === 'appKh' && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
           {loading ? <div className="loading">Đang tải...</div> : !tab ? <div style={{ color: 'var(--phu)' }}>Bạn chưa được giao việc nào ở đây.</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>

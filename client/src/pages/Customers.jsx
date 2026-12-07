@@ -41,8 +41,31 @@ function useRong(truyVan) {
 const ddmm = (iso) => (iso ? `${String(iso).slice(8, 10)}/${String(iso).slice(5, 7)}` : '');
 const nhanDon = { cancelled: 'Đã huỷ', refunded: 'Đã hoàn' };
 
+// XOA-TK-1 (B5a): khách đã tự xoá tài khoản trên App — chỉ chủ quán. Nhật ký không có SĐT / tên (đơn cũ hiện "Khách đã xoá #id").
+function KhachDaXoa() {
+  const [mo, setMo] = useState(false);
+  const [ds, setDs] = useState(null);
+  const bam = async () => {
+    setMo(!mo);
+    if (ds) return;
+    try { setDs((await customersV2Api.daXoa()).data || []); } catch (e) { setMo(false); baoLoiTu('tải danh sách khách đã xoá', e); }
+  };
+  return (
+    <div style={{ marginTop: '0.75rem' }}>
+      <button type="button" className="btn btn-outline" onClick={bam}>🗑️ Khách đã tự xoá tài khoản</button>
+      {mo && ds && (ds.length === 0 ? <div className="text-sm text-gray" style={{ marginTop: 6 }}>Chưa có khách nào tự xoá tài khoản.</div>
+        : ds.map((x) => (
+          <div key={x.khach_id} className="text-sm" style={{ padding: '0.4rem 0', borderBottom: '1px solid #f1f5f9' }}>
+            <b>Khách đã xoá #{x.khach_id}</b> · {hienNgayGio(x.luc)} · số dư bỏ {Number(x.so_du_bo).toLocaleString('vi-VN')}đ · {x.diem_bo} điểm · {x.so_voucher} voucher
+            · {x.so_goi} gói · {x.so_the} thẻ
+          </div>
+        )))}
+    </div>
+  );
+}
+
 export default function Customers() {
-  const { hasPermission } = useAuth();
+  const { hasPermission, isAdmin } = useAuth();
   const [customers, setCustomers] = useState([]);
   const [tongGui, setTongGui] = useState(0);   // GIAO-DIEN-1: tổng khách đang gửi quán
   const [loading, setLoading] = useState(true);
@@ -369,6 +392,7 @@ export default function Customers() {
           })}
         </div>
       )}
+      {isAdmin && <KhachDaXoa />}
     </div>
   );
 

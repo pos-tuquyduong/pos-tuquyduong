@@ -1,0 +1,148 @@
+XOA-TK-1 — bằng chứng ĐỎ trên code gốc (nhánh viec/XOA-TK-1 9da1a55, trước mọi dòng vá) · 01.12.2026
+
+Cách chạy bản gốc: `git archive 9da1a55 server client/src` ra thư mục nháp (+ node_modules nối symlink), rồi
+  node cong_cu/thu_XOATK1.js --may-chu <nháp>/server
+Bài thử hợp đồng (không có --may-chu): bản nháp = 9da1a55 (server, cong_cu, client/src) + chép đè HOP_DONG_API_KH.md và cong_cu/thu_HOPDONG_KH.js MỚI, chạy
+  node <nháp>/cong_cu/thu_HOPDONG_KH.js
+
+════════ cong_cu/thu_XOATK1.js (bản cuối, 8fd334b4) trên GỐC 9da1a55 → ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca (4 mục sập giữa chừng vì chưa có bảng / file) ════════
+  Chạy lại sau khi thêm 5 ca cho đột biến sống (X7a0, X11f, X13g, X16 tiền đề, X17b): thêm dòng đỏ
+  ✗ X11f đơn người khác mà A là ví mẹ: tên + SĐT người mua GIỮ, chỉ ví mẹ đổi sang K  — {"customer_phone":"0900111222","customer_name":"Bé Hai Riêng","parent_phone":"0952000001"}
+  (X13g, X7a0 xanh trên gốc vì gốc không kết thúc gói / không có khoá công tắc — chúng là ca K5 "phải KHÔNG bị chặn"; X16, X17b nằm trong mục B5 sập trên gốc.)
+  Lần chạy đầu (bản c0680b84 / a3212af0): 18 đạt · 62 hỏng · tổng 80 ca — các dòng dưới:
+  ✗ N1 có bảng pos_xoa_tai_khoan (bước *_xoa_tai_khoan.js đã ghi pos_nang_cap), KHÔNG cột SĐT / tên  —  ·
+  ✗ N2 công tắc kh_cho_xoa_tai_khoan = '1' sau nâng cấp  — null
+  ✗ X1a 200, đủ 8 trường hợp đồng (so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the, goi_tra_truoc_con, don_dang_lam, chan)  — HTTP 404 · KHONG_TIM_THAY {"error":"Không có chức năng này","code":"KHONG_TIM_THAY"}
+  ✗ X1b so_du_vi = /toi.so_du_vi = 60.000 (gồm thưởng nạp)  — undefined / 60000
+  ✗ X1c diem = /diem.points = 25 (điểm hết hạn không tính)  — undefined / 25
+  ✗ X1d voucher_chua_dung = số voucher /voucher (≥ 1)  — undefined / 1
+  ✗ X1e the = { hang_ten, het_han } khớp /toi.hang (không thời hạn → null)
+  ✗ X1f goi_tra_truoc_con = [{ ten: "Gói Xoá Thử", con_lai: 7 }]
+  ✗ X1g qua_chao_mung null · don_dang_lam 0 · chan null (không còn việc, không gia đình)  — {}
+  ✗ X2 thiếu xac_nhan → 400 XAC_NHAN_SAI  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X2 xac_nhan "xoa" (chữ thường) → 400 XAC_NHAN_SAI  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X2 xac_nhan true → 400 XAC_NHAN_SAI  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X2 thân rỗng → 400 XAC_NHAN_SAI  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X3a có mật khẩu, gửi sai → 400 MAT_KHAU_SAI, đếm 1 lượt sai (SĐT)  — HTTP 404 · KHONG_TIM_THAY · đếm 0
+  ✗ X3b có mật khẩu mà chỉ gửi mã → 400 MAT_KHAU_SAI (bắt buộc mật khẩu), đếm 2  — HTTP 404 · KHONG_TIM_THAY · đếm 0
+  ✗ X3c sau 5 lần sai, lần 6 (dù đúng) → 429 QUA_NHIEU_LAN, khách còn nguyên  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X3d 20 lần sai cùng IP → xoá từ IP đó 429 QUA_NHIEU_LAN (trần IP của đăng nhập)  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X4a không mật khẩu, chưa xin mã → 400 MA_HET_HAN  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X4b mã sai → 400 MA_SAI, mã đã tốn 1 lượt thử  — HTTP 404 · KHONG_TIM_THAY · lượt 0
+  ✗ X4d 10 lượt sai mã App trong giờ → 429 QUA_NHIEU_LAN (cùng hàm xác minh của đăng nhập), khách còn  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X5a khách không mật khẩu + mã đúng → 200 { da_xoa: true }  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X5b khách đó thành XOA-<id>  — 0952000004
+  ✗ X7b chủ quán gửi giá trị lạ '2' → 400, không ghi  — HTTP 200
+  ✗ X6c bật lại → 200  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X8a phiên thanh toán đang chờ → 409 CON_DON_DANG_LAM, xem trước chan = CON_DON_DANG_LAM, băm toàn CSDL không đổi  — HTTP 404 · KHONG_TIM_THAY · chan undefined
+  ✗ X8a2 xem trước don_dang_lam = 1  — undefined
+  ✗ X8b đơn App đã trả, quầy đang làm → 409 CON_DON_DANG_LAM, xem trước chan = CON_DON_DANG_LAM, băm toàn CSDL không đổi  — HTTP 404 · KHONG_TIM_THAY · chan undefined
+  ✗ X8c chuyến giao đang giao → 409 CON_DON_DANG_LAM, xem trước chan = CON_DON_DANG_LAM, băm toàn CSDL không đổi  — HTTP 404 · KHONG_TIM_THAY · chan undefined
+  ✗ X27 yêu cầu hoàn đang chờ duyệt → 409 CON_DON_DANG_LAM, xem trước chan = CON_DON_DANG_LAM, băm toàn CSDL không đổi  — HTTP 404 · KHONG_TIM_THAY · chan undefined
+  ✗ B1: bài chạy hết mục  — Cannot find module '<nháp>/goc/server/utils/xoaTaiKhoan.js'
+  ✗ X5c khách A có mật khẩu + mật khẩu đúng → 200 { da_xoa: true }  — HTTP 404 · KHONG_TIM_THAY
+  ✗ X20 thân mang SĐT / id khách khác: chỉ A bị xoá, khách khác nguyên vẹn (hàng khách + ví)
+  ✗ X11a pos_customers: phone XOA-<id>, tên "Khách đã xoá #<id>", địa chỉ / ngày sinh / email / ghi chú / mật khẩu / PIN / QR trống  — {"id":1,"phone":"0952000001","name":"Nguyễn Thị Xoáthử",…}
+  ✗ X11b quét MỌI bảng / cột (cả _sao_luu_*): không còn SĐT, tên, địa chỉ, ngày sinh, email, ghi chú giao, mã QR cũ của A  — _sao_luu_004_pos_customers.phone: 0952000001 (1) | _sao_luu_004_pos_customers.name: Nguyễn Thị Xoáthử (1) | …
+  ✗ X11c quét mã thành viên cũ ở quầy → không ra khách (404)  — HTTP 200
+  ✗ X11d chuyến giao: người nhận / SĐT / địa chỉ / toạ độ / ghi chú trống; phí, km, trạng thái GIỮ  — {"ten_nhan":"Nguyễn Thị Xoáthử","sdt_nhan":"0952000001",…}
+  ✗ X11e mã đăng nhập + lượt thử của SĐT cũ đã xoá
+  ✗ X13a đúng MỘT dòng sổ ví xoa_tai_khoan = −60.000 (thưởng −10.000), của K, ghi chú "khách tự xoá tài khoản"  — []
+  ✗ X13b ví K: số dư 0, thưởng 0  — null
+  ✗ X13d voucher chưa dùng → 'huy'; voucher đã dùng giữ 'used'  — []
+  ✗ X13e gói còn 7 lượt → 'cancelled', ghi chú có lý do, KHÔNG dòng hoàn nào  — active · mua cho 0952000001
+  ✗ B2: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_xoa_tai_khoan
+  ✗ X14a ngày: tien.xoa_tk.so_du_bo = 60.000 = Σ dòng xoa_tai_khoan của ngày (A 60.000; D, G số dư 0 → không dòng)
+  ✗ X14b ngày: so_khach 3 (D, G, A), diem_bo 25, so_goi 1, gia_tri_goi 70.000
+  ✗ X14c tháng: cùng dòng (60.000, 3 khách)
+  ✗ X14e Thực thu (so-sach tien_vao) + bán hàng trước = sau; giữ hộ giảm đúng 60.000
+  ✗ X14g Đối soát ngày cũ (hôm qua): xoa_tk toàn 0
+  ✗ X24 đơn cũ của A mở được ở quầy (200), tên "Khách đã xoá #id", tổng không đổi  — 200 {"customer_name":"Nguyễn Thị Xoáthử",…}
+  ✗ B4: bài chạy hết mục  — Cannot read properties of null (reading 'balance')
+  ✗ X28 điểm (+80 hạn 5 ngày, −50 không hạn): xoá 200; tổng còn hạn = 0 hôm nay và = 0 sau khi hạn qua  — HTTP 404 · KHONG_TIM_THAY · 0 / 0
+  ✗ B3b: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_xoa_tai_khoan
+  ✗ X21: bài chạy hết mục  — SQLITE_ERROR: no such table: pos_xoa_tai_khoan
+  ✗ X25a chủ quán xem "Khách đã xoá" → 200, có A, không SĐT / tên  — HTTP 404
+  ✗ X25b quản lý / nhân viên → 403  — HTTP 404 · HTTP 404
+  ✗ X17 file có "Đăng ký mới" mà thiếu "Khách hàng" → 400 KHOI_PHUC_THIEU_KHACH, không ghi gì  — HTTP 200
+  ✗ X16a khôi phục file cũ (Khách hàng + Đăng ký) → 200, quét toàn CSDL KHÔNG còn SĐT / tên / địa chỉ cũ của A  — HTTP 200 · _sao_luu_004_pos_customers.phone: 0952000001 (1) | …
+  ✗ X16b dòng A khôi phục thành XOA-<id>, tên ẩn danh
+  ✗ X16c token cũ của A vẫn 401 sau khôi phục (số phiên không lùi)  — HTTP 200
+  ✗ X18a đăng ký lại SĐT cũ → 200, khách MỚI (id khác A, tên mới)  — HTTP 200
+  ✗ X18b khách mới: so_du_vi 0, không đơn, không lịch sử ví, điểm 0, không voucher, không hạng  — [60000,2,1,25,1,{"id":1,"ten":"Vàng",…}]
+  ✗ X18c (K5) khôi phục file cũ lần nữa: ví + sổ của khách mới cùng SĐT không bị đổi sang XOA- (7.000, 1 dòng)  — HTTP 200 · {"balance":67000} · 2
+  ✗ X22a preflight /api/nd từ capacitor://localhost → Access-Control-Allow-Origin = capacitor://localhost  — 204 undefined
+XOA-TK-1: 18 đạt · 62 hỏng · tổng 80 ca
+
+════════ cong_cu/thu_HOPDONG_KH.js (bản mới + hợp đồng v27) trên GỐC 9da1a55 → ĐỎ ════════
+  ✗ mọi cửa hợp đồng có route (30)  — GET /toi/truoc-khi-xoa, POST /toi/xoa-tai-khoan
+  ✗ GET /toi/truoc-khi-xoa → 200, đủ 9 trường  — HTTP 404 · KHONG_TIM_THAY · thiếu so_du_vi, qua_chao_mung, diem, voucher_chua_dung, the.hang_ten, the.het_han, goi_tra_truoc_con, don_dang_lam, chan
+  ✗ POST /toi/xoa-tai-khoan → 200, đủ 1 trường  — HTTP 404 · KHONG_TIM_THAY · thiếu da_xoa
+  127 đạt · 3 hỏng
+
+════════ Vòng sửa 1 (bài a992dbb4) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca (ca mới nằm trong hai mục B1, B5 sập trên gốc) ════════
+
+════════ Vòng sửa 2 (bài 2d23f96f) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca (ca mới trong mục B5 sập trên gốc) ════════
+
+════════ Vòng sửa 3 (bài d87cfbd9) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca ════════
+
+════════ Vòng sửa 4 (bài faa882cc) trên GỐC 9da1a55 → vẫn ĐỎ: 19 đạt · 61 hỏng · tổng 80 ca ════════
+
+════════ Trên code ĐÃ VÁ (nhánh viec/XOA-TK-1) → XANH ════════
+cong_cu/thu_XOATK1.js: 101 đạt · 0 hỏng · tổng 101 ca (vòng sửa 1 thêm X8b2, X16e, X17c, X17d, X17e; vòng 2 thêm X17f, X17g, X17h; vòng 3 X17i; vòng 4 X17j — bài faa882cc)
+cong_cu/thu_HOPDONG_KH.js: 131 đạt · 0 hỏng (bài 08b5d43b, thêm ca v27)
+
+SỐ CA cong_cu/thu_XOATK1.js: 101
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 131
+
+════════ Cổng (bước 11.4) lần 1 ĐỎ A11 + A16 → bổ sung ════════
+A11 — cổng chạy bài MỚI trên cây GỐC 5b6a434^ (hợp đồng v26 của gốc) → bài hợp đồng không hỏi tới hai cửa mới → xanh. LUAT §6.9: bản GỐC của bài chạy trên code mới
+ĐỎ (gọi POST /toi/xoa-tai-khoan không thân → 400 XAC_NHAN_SAI) → bài sửa thường → thêm ca "v27" (khuôn ca v23 / v25 có sẵn). Bản nháp = git archive 5b6a434^
+(server, cong_cu, client/src, HOP_DONG_API_KH.md) + chép đè cong_cu/thu_HOPDONG_KH.js MỚI:
+  ✗ v27: cửa GET /toi/truoc-khi-xoa + POST /toi/xoa-tai-khoan (token) có trong khối máy đọc; ma_loi có XAC_NHAN_SAI / CON_DON_DANG_LAM / TK_GIA_DINH; "Ghi chú v27" nhắc xac_nhan, mat_khau, ma, chan; nhật ký có dòng v27; PHIEN_BAN ≥ 27  — thiếu cửa: GET /toi/truoc-khi-xoa, POST /toi/xoa-tai-khoan · v26
+  124 đạt · 1 hỏng
+A16 — sáu bài dưới thuộc KHO-THE-1, vào nhánh qua commit GHÉP main d6d7521 (chat bàn 44) nằm trong khoảng mốc 5b6a434^..HEAD; bằng chứng đỏ của chúng ở
+viec/KHO-THE-1/bang_chung_do.txt. Số ca đo lại trên HEAD nhánh này (khớp số KHO-THE-1 ghi):
+SỐ CA cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_KHO2b.js: 79
+SỐ CA cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+════════ VÒNG GHÉP MAIN (chat bàn 47, 06.12) — phần 2: mục B7 (X29a–j) trên bản GHÉP CHƯA VÁ → ĐỎ ════════
+Bản gốc = server/ + cong_cu/gia_lap/ của commit gỡ xung đột 4ac3e2aa (đã so cmp từng tệp với `git show 4ac3e2aa:<tệp>`), node_modules nối symlink.
+Bài = cong_cu/thu_XOATK1.js ở 5bbd8391. Lệnh: node cong_cu/thu_XOATK1.js --may-chu <gốc>/server
+  ✗ X29a xem trước: qua_chao_mung = /toi.khach.qua_chao_mung — [null, 80000, {"so_tien":30000,…}]          (xem trước trả null cứng)
+  ✗ X29c dòng xoa_tai_khoan của Q = −80.000 (thưởng −10.000, quà −30.000) — qua 0, ngăn quà KẸT 30.000      (ghiVi tự chia: khoaQua)
+  ✗ X29d QH: qua_het_han −20.000 TRƯỚC rồi xoa_tai_khoan −10.000 — đọc số dư trước khi chốt → ví ÂM −20.000
+  ✗ X29e nhật ký so_voucher (phiếu quà hiện vật chưa nhận không đếm)
+  ✗ X29f sổ giữ hộ: tổng 122.000 / tiền nạp 82.000 (không giảm đúng từng ngăn)
+  ✗ X29g Đối soát: "Số dư khách bỏ" không tăng đúng 90.000 và/hoặc thêm dòng ĐỎ (ví QH âm)
+  ✗ X29h phiếu quà hiện vật chưa nhận không huỷ, quà không về kho; phiếu quá hạn của khách đã xoá còn hoàn điểm được
+  ✗ X29i gioi_tinh / ma_gioi_thieu còn; pos_gioi_thieu, pos_gift_card còn SĐT thật; pos_khach_hoa_don còn
+  ✗ X29j quét toàn kho còn SĐT / tên / mã số thuế / email hoá đơn / mã giới thiệu / lý do huỷ gift card của Q
+XOA-TK-1: 102 đạt · 9 hỏng · tổng 111 ca
+
+════════ Trên code ĐÃ VÁ (3623ff62, bài 5bbd8391) → XANH ════════
+cong_cu/thu_XOATK1.js: 111 đạt · 0 hỏng · tổng 111 ca (B7 thêm X29a–X29j)
+cong_cu/thu_HOPDONG_KH.js: 163 đạt · 0 hỏng (ghép main: ca v27 → v37, chèn sau v36 GIOI-THIEU-1)
+
+SỐ CA cong_cu/thu_XOATK1.js: 111
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 163
+
+════════ Ghép main 872e600e (chat bàn 47, commit 31dde94c) — gỡ xung đột, hợp đồng v40 (06–07.12.2026) ════════
+Trên bản ghép CHƯA gỡ (31dde94c) — ĐỎ, không chạy nổi (đọc bằng git show + grep; người gác cấm git worktree nên không dựng bản sao):
+  git show 31dde94c:cong_cu/thu_HOPDONG_KH.js | grep -c "const ghiV37 =" → 2   (khai báo hai lần = SyntaxError, bài không khởi động)
+  git show 31dde94c:HOP_DONG_API_KH.md        | grep -c "^<<<<<<< "     → 5   (khối máy đọc JSON hỏng; PHIEN_BAN 2 giá trị)
+  git show 31dde94c:server/routes/settings.js | grep -c "^<<<<<<< "     → 2   (SyntaxError → máy chủ không lên → thu_XOATK1 không chạy được)
+  git show 31dde94c:server/routes/backup.js   | grep -c "^<<<<<<< "     → 1
+  git show 31dde94c:client/src/pages/Settings.jsx | grep -c "^<<<<<<< " → 1   (build dist hỏng)
+Sau gỡ (3e319f39 + 33ff6331) → XANH:
+cong_cu/thu_HOPDONG_KH.js: 178 đạt · 0 hỏng (ghép main: khối XOA v37 → v40, sau DONG-Y-1 v39; thêm ca của v38 / v39 / NHU-CAU-1 từ main)
+cong_cu/thu_XOATK1.js: 111 đạt · 0 hỏng (không đổi bài)
+cong_cu/thu_DONGY1.js: 39 đạt · 0 hỏng (bài của main, không đổi)
+cong_cu/thu_SAOLUU2.js: 40 đạt · 0 hỏng (bài của main, không đổi)
+
+SỐ CA cong_cu/thu_XOATK1.js: 111
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 178
