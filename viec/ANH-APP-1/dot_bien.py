@@ -169,6 +169,9 @@ def chay_cay_goc(sha, bai):
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
     for l in dong[:8]: print('   ' + l[:200])
     if len(dong) > 8: print(f'   … (+{len(dong) - 8} dòng)')
+    if '--in-het' in sys.argv:   # in MỌI dòng ✓ / ✗ / [khối] trên gốc — soát ca xanh trên gốc là ca "phải KHÔNG đổi", và khối nào dừng sớm
+      for l in ra.splitlines():
+        if '✓' in l or '✗' in l or l.strip().startswith('['): print('   GỐC: ' + l.strip()[:160])
     tong = [l.strip() for l in ra.splitlines() if 'đạt ·' in l]
     print('   TỔNG: ' + (tong[-1] if tong else 'không có dòng tổng'))
   except subprocess.TimeoutExpired:
