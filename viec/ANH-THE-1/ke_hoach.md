@@ -30,3 +30,11 @@ DELETE /tiers/:id, PUT/DELETE /nhom/:ma, GET /nhom/ban-chay vẫn chạy; App KH
 trên cả 4, đột biến phá từng vế.
 ## Ngân sách
 Code ~190 dòng (máy chủ ~95, giao diện ~95) — đúng ~180 của phiếu; thử >250 (4 loại × 3 vế + render): ghi lý do ở báo cáo.
+## Phần 4 — Ô ảnh nhóm ở Kho (A7, Câu hỏi 2 đã trả: phương án 2 — chat bàn 47, 07.12 14:45)
+- **A (chọn). Chỉ `Kho/DanhSachMon.jsx`:** màn đọc thêm `GET /products/nhom` (đã có `anh`), dựng bản đồ mã nhóm → ảnh bằng ĐÚNG biểu thức của `BanHangMoi.jsx`
+  (khoá = mã, chỉ nhóm có ảnh); tải lại mỗi khi `dl` đổi. Hộp sửa nhóm (nhóm ĐÃ có — `nhomSua`) có MỘT `<OAnhThe api={anhTheApi} loai="nhom" ma={mã}>` (dùng lại
+  ô ảnh của 3 màn Cài đặt), `laChu = user?.role === 'owner'` (cùng khuôn HangThe), đổi xong cập nhật bản đồ. Nhóm mới (chưa có mã) → không ô ảnh. ~8 dòng.
+- **B. Thêm `anh` vào `/kho` (`server/kho/duLieu.js:69`)** — ngoài Phạm vi, và nguồn nhóm thứ hai sẽ phải kèm ảnh mãi. Loại.
+- Ca thử (thu_ANHTHE1, dựng thật bằng bộ hook giả `chayMan`): A7i chủ quán mở ✎ nhóm có ảnh → đúng một ô ảnh `nhom`, mã nhóm, đúng ảnh, `laChu` · A7j nhóm không ảnh
+  → ảnh null · A7k đổi / xoá ảnh → ô đổi theo, nhóm khác giữ · A7l quản lý → chỉ xem · A7m "+ Nhóm mới" → không ô ảnh · A7n màn gọi `GET /products/nhom`.
+  K5: các bài cũ dựng `DanhSachMon` (thu_KHOMON1, GONMENU1/2, QUYENRA1, XOAMON1, TOPPING2, KHOTOPPINGHIEN1) phải vẫn xanh — lời gọi mới có `.catch`.

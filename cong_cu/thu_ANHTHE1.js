@@ -469,6 +469,38 @@ async function main() {
     if (iBd >= 0) { let sau = 0; for (let i = iBd + 'setAnhNhom'.length; i < bh.length; i++) { if (bh[i] === '(') sau++; else if (bh[i] === ')' && --sau === 0) { bieuThuc = bh.slice(iBd + 'setAnhNhom('.length, i); break; } } }
     let banDo = null; try { banDo = bieuThuc && new Function('r', `return ${bieuThuc};`)({ data: [{ ma: 'tea', ten: 'Trà', anh: '/a/tea' }, { ma: 'coffee', ten: 'Cà phê', anh: null }, { ma: 'juice', ten: 'Nước ép', anh: '/a/juice' }] }); } catch (e) { banDo = String(e); }
     k('A7h bản đồ ảnh nhóm ở Bán hàng: khoá = MÃ nhóm, chỉ nhóm CÓ ảnh (nhóm không ảnh vắng mặt → tab giữ hình ly)', js(banDo) === js({ tea: '/a/tea', juice: '/a/juice' }), js(banDo));
+
+    // A7i–A7n: ô ảnh nhóm trong hộp sửa nhóm của Kho › Món & công thức (DanhSachMon.jsx) — dựng thật bằng bộ hook giả; ảnh đọc từ GET /products/nhom
+    const dlKho = { nhom_mon: [{ id: 1, ma: 'nm_tra', ten: 'Trà', thu_tu: 1, hien_quay: 1, hien_app: 1, co_dinh: false, goc: false },
+      { id: 2, ma: 'nm_ep', ten: 'Nước ép', thu_tu: 2, hien_quay: 1, hien_app: 1, co_dinh: false, goc: false }], san_pham: [], da_xoa: [] };
+    const traKho = (ten, u) => Promise.resolve(ten !== 'get' ? {} : u === '/products/nhom' ? { data: [{ ma: 'nm_tra', ten: 'Trà', anh: '/a/tra' }, { ma: 'nm_ep', ten: 'Nước ép', anh: null }] }
+      : u === '/kho/mon-chua-san' ? { mon: [], so: 0 } : u === '/products/nhom/xem-truoc' ? { data: [] } : {});
+    const moKho = async (role) => (await chayMan(path.join(CLIENT, 'pages', 'Kho', 'DanhSachMon.jsx')))(traKho, { role }, { dl: dlKho, quanLy: true, onMo: () => {}, onThem: () => {}, tai: () => {} });
+    const timK = (cay, f) => (function duyet(n, ra) { if (Array.isArray(n)) n.forEach((y) => duyet(y, ra)); else if (n && typeof n === 'object' && n.props) { if (f(n)) ra.push(n); duyet(n.props.children, ra); } return ra; })(cay, []);
+    const bamK = (man, nhan) => { const b = timK(man.cay(), (e) => e.type === 'button' && (e.props['aria-label'] === nhan || e.props.children === nhan))[0]; if (b) b.props.onClick(); return !!b; };
+    const kho = await moKho('owner');
+    k('A7n màn Kho đọc ảnh nhóm từ GET /products/nhom (nguồn có `anh`; /kho không có)', kho.goi().some((g) => g[0] === 'get' && g[1] === '/products/nhom'), js(kho.goi()));
+    const dongK = !kho.o().length;
+    bamK(kho, 'Sửa nhóm Trà');
+    let oK = kho.o();
+    k('A7i chủ quán mở ✎ nhóm có ảnh → đúng MỘT ô ảnh loại "nhom", mã = MÃ nhóm, đúng ảnh, sửa được (chưa mở hộp → không ô nào)',
+      dongK && oK.length === 1 && oK[0].props.loai === 'nhom' && oK[0].props.ma === 'nm_tra' && oK[0].props.anh === '/a/tra' && oK[0].props.laChu === true && oK[0].props.api && typeof oK[0].props.api.tai === 'function',
+      js(oK.map((e) => [e.props.loai, e.props.ma, e.props.anh, e.props.laChu])));
+    bamK(kho, 'Huỷ'); bamK(kho, 'Sửa nhóm Nước ép'); oK = kho.o();
+    k('A7j nhóm CHƯA có ảnh → ô ảnh null (hình ly mặc định), mã đúng nhóm đang sửa', oK.length === 1 && oK[0].props.ma === 'nm_ep' && oK[0].props.anh === null, js(oK.map((e) => [e.props.ma, e.props.anh])));
+    if (oK[0]) { oK[0].props.onDoi('/a/ep-moi'); await kho.cho(); }
+    oK = kho.o(); const sauDoi = oK[0] && oK[0].props.anh;
+    bamK(kho, 'Huỷ'); bamK(kho, 'Sửa nhóm Trà'); oK = kho.o(); const traGiu = oK[0] && oK[0].props.anh;
+    if (oK[0]) { oK[0].props.onDoi(null); await kho.cho(); }
+    oK = kho.o(); const traXoa = oK[0] ? oK[0].props.anh : 'không ô';
+    bamK(kho, 'Huỷ'); bamK(kho, 'Sửa nhóm Nước ép'); oK = kho.o(); const epGiu = oK[0] && oK[0].props.anh;
+    k('A7k đổi ảnh xong ô đổi theo, nhóm khác giữ ảnh; xoá ảnh → null (ảnh cũ KHÔNG hiện lại)', sauDoi === '/a/ep-moi' && traGiu === '/a/tra' && traXoa === null && epGiu === '/a/ep-moi', js([sauDoi, traGiu, traXoa, epGiu]));
+    const khoQl = await moKho('manager');
+    bamK(khoQl, 'Sửa nhóm Trà'); oK = khoQl.o();
+    k('A7l quản lý (có quyền sửa món) mở ✎ → ô ảnh nhóm CHỈ XEM (laChu = false), vẫn thấy ảnh', oK.length === 1 && oK[0].props.laChu === false && oK[0].props.anh === '/a/tra', js(oK.map((e) => [e.props.laChu, e.props.anh])));
+    const khoMoi = await moKho('owner');
+    const coNut = bamK(khoMoi, '+ Nhóm mới');
+    k('A7m "+ Nhóm mới" (nhóm chưa có mã) → KHÔNG ô ảnh (chưa có gì để gắn ảnh)', coNut && khoMoi.o().length === 0 && timK(khoMoi.cay(), (e) => e.type === 'button' && e.props.children === 'Huỷ').length === 1, js(khoMoi.o().length));
   });
 
   ket();

@@ -186,3 +186,14 @@ SOÁT LẦN CUỐI: /ra-soat vòng 1 (5 lỗi) và vòng 2 (chỉ lỗi nhẹ) �
 GIT: xem `git log --oneline -2` ở lượt đẩy cuối.
 
 HEAD ĐÃ KIỂM: 4d1fd267
+
+## Làm tiếp 07.12 — phần ô ảnh nhóm ở Kho (A7, Câu hỏi 2 đã trả: phương án 2)
+- Đối chiếu bản chụp: nhánh `viec/ANH-THE-1`, cây sạch; HEAD `d853ff5` = FETCH_HEAD `d853ff5` (hook mở phiên đã kéo `229e0be → d853ff5`). Ba dòng log:
+  ```
+  d853ff5 ANH-THE-1: chat ban 48 build lai client/dist sau ghep main b121eaed (het dau xung dot)
+  8d9da01 Ghep main b121eaed vao viec/ANH-THE-1 — con xung dot, may go:  (+ client/dist: build lai)
+  97091d3 PHIEU: ANH-THE-1 — them DanhSachMon.jsx vao Pham vi, tra loi Cau hoi 2 (phuong an 2)
+  ```
+- Đã đọc: `client/src/pages/Kho/DanhSachMon.jsx:117-138` (hộp sửa nhóm, `nhomSua` dòng 59, nhóm lấy từ `dl.nhom_mon` dòng 43 — không có `anh`);
+  `server/routes/products.js:296-301` (`GET /products/nhom` trả `ma` + `anh`, không `id`); `BanHangMoi.jsx:117` (biểu thức dựng bản đồ ảnh nhóm — chép đúng khuôn);
+  `AnhMon.jsx:72-99` (`OAnhThe`); `HangThe.jsx:115` (khuôn ô ảnh: `laChu = user?.role === 'owner'`).
