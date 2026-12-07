@@ -421,3 +421,7 @@ BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 3 · BỎ 4 — chi tiết ở ## Bài 
   bang_chung_do.txt (7 · 52 → 59 · 0), dot_bien.py 44/44, PASS 201 · FAIL 0, soát 4 vòng (lần cuối chat soát thay), ✓ CỔNG CHẠY ĐẠT. ✓
 - A5 thao tác thử tay: ke_hoach.md mục 8 (bước 1–3, chỉ khi cách 2). Chờ chủ quán thử.
 HEAD ĐÃ KIỂM: c809f6c1
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 1a4161f2
