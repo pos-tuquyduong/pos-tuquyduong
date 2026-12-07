@@ -77,7 +77,7 @@ const VO_CHUNG = {
     export const goiNapApi = { tatCa: g('goiNap.tatCa'), them: g('goiNap.them'), sua: g('goiNap.sua') };
     export const giftCardApi = { tatCa: g('gift.tatCa'), caiDat: g('gift.caiDat'), them: g('gift.them'), sua: g('gift.sua'), luuCaiDat: g('gift.luuCaiDat') };
     export const hangApi = { ds: g('hang.ds'), luu: g('hang.luu'), xoa: g('hang.xoa') };
-    export const anhTheApi = { gui: g('anhThe.gui'), xoa: g('anhThe.xoa') };`,
+    export const anhTheApi = { gui: g('anhThe.gui'), tai: g('anhThe.tai'), xoa: g('anhThe.xoa') };`,
   '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_MON = { canh: 1000 };',
   'thongBaoKho.js': 'export const baoXong = (t) => globalThis.__AT.bao.push(["xong", t]); export const baoLoiTu = (t, e) => globalThis.__AT.bao.push(["loi", t, e && e.message]); export const baoLoi = (t) => globalThis.__AT.bao.push(["loi", t]); export const lyDoLoi = (e) => (e && e.message) || "lỗi";',
   '/contexts/AuthContext': 'export const useAuth = () => ({ user: globalThis.__AT.user, hasPermission: () => true });',
@@ -386,8 +386,12 @@ async function main() {
     k('A4d món KHÔNG truyền biểu tượng → vẫn hình ly như cũ (mặc định không đổi)', /<ellipse/.test(am3) && !/<img/.test(am3), am3.slice(0, 120));
     const tab1 = T.ve('AnhTab', { anh: '/api/pos/products/nhom/anh/3/0123456789ab', children: '[[LY]]' }), tab2 = T.ve('AnhTab', { anh: null, children: '[[LY]]' });
     k('A7f tab nhóm: có ảnh → <img>; không ảnh → hình ly như hôm nay', /<img[^>]+src="\/api\/pos\/products\/nhom\/anh\/3\/0123456789ab"/.test(tab1) && !/\[\[LY\]\]/.test(tab1) && /\[\[LY\]\]/.test(tab2) && !/<img/.test(tab2), `${tab1.slice(0, 80)} || ${tab2.slice(0, 50)}`);
-    k('A3d AnhMon.jsx gửi ảnh qua anhTheApi + thu nhỏ bằng thuNhoAnh(…, ANH_MON) (1000 × 1000 như ảnh món) — không tự chép cỡ', /anhTheApi\.gui\(/.test(nguon) && /thuNhoAnh\([^)]*ANH_MON\)/.test(nguon) && !/\b1000\b/.test(nguon.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')));
     const api = doc(path.join(CLIENT, 'utils', 'api.js'));
+    const khongChu = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    const thanTai = api.slice(api.indexOf('tai: async'), api.indexOf('tai: async') + 400);
+    k('A3d anhTheApi.tai thu nhỏ bằng thuNhoAnh(…, ANH_MON) (1000 × 1000 như ảnh món, không tự chép cỡ) rồi gửi qua gui; ô ảnh gọi api.tai',
+      api.includes('tai: async') && /thuNhoAnh\([^)]*ANH_MON\)/.test(thanTai) && /anhTheApi\.gui\(/.test(thanTai) && !/\b1000\b/.test(khongChu(thanTai)) && /api\.tai\(/.test(nguon) && !/\b1000\b/.test(khongChu(nguon)));
+    k('A3f AnhMon.jsx KHÔNG nhập utils/api / Kho/anh (các bài thử cũ dựng riêng nó bằng esbuild — nhập vào là vỡ ÂM THẦM); api do màn cha đưa vào', !/from '[^']*(utils\/api|Kho\/anh)'/.test(nguon));
     k('A3e api.js có anhTheApi: PUT thân thô + DELETE cho 4 loại (/goi-nap, /gift-card/menh-gia, /tiers, /products/nhom)',
       /export const anhTheApi/.test(api) && ['/goi-nap/', '/gift-card/menh-gia/', '/tiers/', '/products/nhom/'].every((p) => api.slice(api.indexOf('export const anhTheApi') - 700, api.indexOf('export const anhTheApi') + 900).includes(p)));
 
