@@ -120,7 +120,7 @@ async function main() {
   k('D2g danh sách miễn chỉ còn trong dòng CHÚ THÍCH → phép chốt BẮT',
     JSON.stringify(bangThieu(nguonBang, backupSrc.replace("const BANG_KHONG_XUAT_EXCEL", "// const BANG_KHONG_XUAT_EXCEL")).thieu.sort()) === '["kho_anh_phieu","pos_am_thanh","pos_anh_mon","pos_anh_the","pos_anh_the_them"]');
   k('D2h bảng mới KHÁC (không có trong danh sách miễn) thiếu → vẫn BẮT, dù danh sách miễn có mặt',
-    JSON.stringify(bangThieu([...nguonBang, '`CREATE TABLE IF NOT EXISTS bang_moi_thu (id INTEGER)`'], backupSrc).thieu) === '["bang_moi_thu"]' && thuc.mien.length === 4);
+    JSON.stringify(bangThieu([...nguonBang, '`CREATE TABLE IF NOT EXISTS bang_moi_thu (id INTEGER)`'], backupSrc).thieu) === '["bang_moi_thu"]' && thuc.mien.length === 5);   // ANH-APP-1: 5 bảng miễn (LUAT §6.7)
   k('D2a phép chốt BẮT được bảng bị bỏ khỏi BACKUP_TABLES (bản sao backup.js không có kho_lo)',
     JSON.stringify(bangThieu(nguonBang, backupSrc.replace(/\{ name: 'kho_lo'[^}]*\},?/, '')).thieu) === '["kho_lo"]');
   k('D2b phép chốt BẮT được bảng mới ở một bước nâng cấp quên thêm vào sao lưu (file nháp 999 trong bộ nhớ, không ghi vào kho)',
