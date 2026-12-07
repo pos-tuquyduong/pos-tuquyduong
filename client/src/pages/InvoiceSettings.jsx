@@ -287,8 +287,8 @@ const SectionHeader = ({
   <div className="section-header" onClick={() => onToggle(id)}>
     <div className="section-title">
       {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-      {/* IN-CHU-1: đuôi " — in trên bill" không gãy dòng — hẹp (390 px, 4 nút căn) thì xuống dòng ở dấu "—" */}
-      <span>{title.split(" — ")[0]}{title.includes(" — ") && <span style={{ whiteSpace: "nowrap" }}> — {title.split(" — ")[1]}</span>}</span>
+      {/* IN-CHU-1: đuôi "— in trên bill" không gãy dòng; dấu cách trước "—" để NGOÀI span = chỗ xuống dòng khi hẹp (390 px, 4 nút căn) */}
+      <span>{title.split(" — ")[0]}{title.includes(" — ") && <> <span style={{ whiteSpace: "nowrap" }}>— {title.split(" — ")[1]}</span></>}</span>
     </div>
     {alignable && expanded && (
       <div className="align-buttons" onClick={(e) => e.stopPropagation()}>
