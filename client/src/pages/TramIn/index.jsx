@@ -13,6 +13,7 @@ import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import { dangInLai, lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
+import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
@@ -196,13 +197,11 @@ function CaiTram({ tai }) {
     tai();
   };
   if (!t) return null;
-  const gio = (luc) => `${String(luc).slice(11, 16)} ${String(luc).slice(8, 10)}/${String(luc).slice(5, 7)}`;
-  const oIp = (k, nhan, m = t.mac?.[k]) => (
+  const oIp = (k, nhan) => (
     <label style={{ display: 'block', marginTop: 6 }}>{nhan}{' '}
       <input value={ip[k] || ''} placeholder="192.168.1.87" inputMode="decimal" style={{ padding: 6, width: 160 }}
         onChange={(e) => setIp((x) => ({ ...x, [k]: e.target.value.trim() }))} />
-      {m?.mac && <div style={{ fontSize: 12, color: '#64748b' }}>MAC {m.mac}{m.doi ? ` · tự đổi ${m.doi.cu} → ${m.doi.moi} lúc ${gio(m.doi.luc)}` : ''}</div>}
-      {m?.canh && <div style={{ fontSize: 12, color: '#dc2626' }}>⚠ Máy khác (MAC {m.canh.mac}) đang ở {m.canh.ip} — thay máy in thì xoá ô, Lưu, nhập lại</div>}
+      <MacMayIn m={t.mac?.[k]} />
     </label>
   );
 
@@ -220,8 +219,7 @@ function CaiTram({ tai }) {
       {cheDo === 3 && oIp('pc', 'Địa chỉ máy phiếu pha chế:')}
       {khoTem && <div style={{ marginTop: 8, fontSize: 14 }}>Khổ tem: {khoTem.rong} × {khoTem.cao} mm · sửa ở <Link to="/invoice-settings">Cài đặt hoá đơn</Link></div>}
       <button style={{ ...nut(), marginTop: 8 }} disabled={ban} onClick={() => lam(async () => {
-        const moi = (await inTramApi.tram()).data.ip || {};
-        await inTramApi.luuTram(cheDo, Object.fromEntries(['bill', 'tem', 'pc'].map((x) => [x, (ip[x] || '') !== (goc[x] || '') ? ip[x] : moi[x]])));
+        await inTramApi.luuTram(cheDo, gopIpKhiLuu(ip, goc, (await inTramApi.tram()).data.ip || {}));
       }, 'Đã lưu cài đặt máy in')}>Lưu</button>
 
       <div style={{ marginTop: 14, borderTop: '1px solid #e2e8f0', paddingTop: 10 }}>
