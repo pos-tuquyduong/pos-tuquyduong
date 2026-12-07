@@ -17,7 +17,7 @@
   VS-WALLET2-DEM-LUOT-TRUOC giữ thứ tự 503 → 429 (chạy bằng thu_WALLET1 [F]). Ý "gộp vào thu_WALLET1 cho ngắn" không làm: bài riêng rõ hơn, phần dựng chứng
   chỉ giả chép lại ~20 dòng.
 
-## Chỗ vá → đột biến (viec/WALLET-2/dot_bien.py — 24 BẮT / 24 sau vòng sửa 2 (vòng sửa 1: 20/20; trước: 17/17), đối chứng xanh: thu_WALLET1 84/0 · thu_WALLET2 36/0)
+## Chỗ vá → đột biến (viec/WALLET-2/dot_bien.py — 24 BẮT / 24 sau vòng sửa 3 (vòng sửa 2: 24/24; vòng sửa 1: 20/20; trước: 17/17), đối chứng xanh: thu_WALLET1 84/0 · thu_WALLET2 35/0)
 | Chỗ vá | Đột biến |
 |---|---|
 | server/utils/theVi.js — theViDungDuoc (vế công tắc, vế chứng chỉ, thứ tự, đọc khi tắt) | VS-WALLET2-HAM-BO-VE-BAT · VS-WALLET2-HAM-BO-VE-CAI · VS-WALLET2-DAO-THU-TU · VS-WALLET2-DOC-KHI-TAT |
@@ -27,7 +27,7 @@
 | HOP_DONG_API_KH.md — v44 | BV-WALLET2-HD-MAY-DOC · BV-WALLET2-HD-PHIEN-BAN · BV-WALLET2-HD-GHI-CHU |
 
 ## Bài thử
-- Mới: `cong_cu/thu_WALLET2.js` (36 ca sau vòng sửa 2; không dùng Chromium — số ca cố định), đăng ký ở `kiem_tra_truoc_khi_giao.js` (chayBaiThat, trước thu_WALLET1).
+- Mới: `cong_cu/thu_WALLET2.js` (35 ca sau vòng sửa 3; không dùng Chromium — số ca cố định), đăng ký ở `kiem_tra_truoc_khi_giao.js` (chayBaiThat, trước thu_WALLET1).
 - Sửa (danh sách trắng khoá /toi, LUAT §6.7): `cong_cu/thu_KH1.js` E1 (16 → 17 khoá), `cong_cu/thu_ANHMON2.js` E6.
 - Sửa (LUAT §6.8–6.9): `cong_cu/thu_THONGTINMON1.js` C5 khoá cứng `PHIEN_BAN: 42` → đỏ trên code mới (44) trong `npm test` → bài sửa thường: C5 so ≥ 42
   (như thu_HOPDONG_KH), thêm C5b (v44 không đụng /menu của v42) — đỏ trên gốc.
@@ -206,3 +206,10 @@ BÀI HỌC:
   xét trước), daNho.bam ban đầu null → hàng nào đứng đầu cũng ra đúng 1 lần mở (người soát vòng 3 tự kiểm).
 - Nghi ngờ (ngân sách thử): phiếu ~120 dòng, thực tế thu_WALLET2 ~240 dòng — phần lớn do hai vòng sửa thêm ca phần nhớ (soát đòi) + khung chứng chỉ giả chép từ WALLET1.
 - Nghi ngờ (PUT /toi không trả the_vi): đúng phiếu (chỉ /toi); thư App KH §3 đã ghi; không đổi.
+- Kết quả vòng sửa 3: T5c viết lại (thu_WALLET2 35 đạt · 0 hỏng trên HEAD; trên cây gốc 057cea6 7 đạt · 28 hỏng, thoát 1). Bản đầu (b6c0f6c4) SẬP trên gốc
+  (thoát 2 — gốc chưa có `theViDungDuoc`, lời gọi ném) → thêm phép rào (f76f2787), nay đỏ có kết luận. Mẫu VS-WALLET2-NHO-THIEU-MAT-KHAU chỉ còn
+  `✗ T5c đổi RIÊNG PASS_MAT_KHAU`. Đột biến: 24 BẮT / 24 (đối chứng W1 84/0 · W2 35/0). SỐ CA thu_WALLET2 36 → 35 (bang_chung_do.txt).
+- Phép thử của người soát ("bản băm giá trị đã chuẩn hoá không được làm bài đỏ") — CHƯA chạy được: lệnh dựng bản sao server ở nháp bị từ chối quyền.
+  Lý lẽ: mọi giá trị mới trong T5c khác nghĩa cả SAU khi trim (P12 / WWDR rác, mật khẩu khác, typeId / teamId khác) và mọi phép kiểm đọc hậu quả
+  (the_vi, cc.typeId, cc.teamId), không đếm lần mở .p12 — nên bản băm-sau-chuẩn-hoá cho cùng kết quả. Ghi ở CHƯA KIỂM.
+SOÁT LẦN CUỐI: chat soát thay
