@@ -21,6 +21,7 @@ import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
 import XoaMon from './XoaMon';   // XOA-MON-1
+import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: thông tin cho khách (App) — MỘT chỗ sửa
 import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
@@ -271,6 +272,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
         </label>
         {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
       </div>
+      <ThongTinKhach sp={sp} duocSua={duocSua} />
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} monDaXoa={dl.da_xoa} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
       <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
