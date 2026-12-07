@@ -56,7 +56,7 @@ DOT_BIEN = [
   ('BV-QUAN', [(KH, "router.get('/quan', async", "router.get('/quan-cu', async", 1)], r'✗ B4j '),
   ('VS-QUAN-RONG', [(KH, "String(r.value ?? '').trim() || null", "String(r.value ?? '').trim()", 1)], r'✗ B4k '),
   ('VS-QUAN-KHONG-CAT', [(KH, "String(r.value ?? '').trim() || null", "String(r.value ?? '') || null", 1)], r'✗ B4k '),
-  ('BV-QUAN-TRAN', [(KH, "    if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');\n    const cai =", "    const cai =", 1)], r'✗ B4n '),
+  ('BV-QUAN-TRAN', [(KH, "    if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');\n    const khoa = Object.values(KHOA_QUAN);", "    const khoa = Object.values(KHOA_QUAN);", 1)], r'✗ B4n '),
   ('BV-QUA-ANH', [(DQ, "data: await kemAnh({ query }, 'qua', qua.map(", "data: await ((a, b, x) => x)({ query }, 'qua', qua.map(", 1)], r'✗ B4i '),
   # ── Bước 074 · sao lưu ──
   ('BV-074-BANG', [(MG, "CREATE TABLE IF NOT EXISTS pos_anh_the_them (", "CREATE TABLE IF NOT EXISTS pos_anh_the_khac (", 1)], r'✗ B1a '),
