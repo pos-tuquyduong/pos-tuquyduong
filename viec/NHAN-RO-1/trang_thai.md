@@ -681,3 +681,7 @@ Sự cố gom từ việc này: 4 lần soát (3 vòng sửa + vòng 4 chat soá
 Dọn: chưa thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này có phép máy làm thay.
 
 HEAD ĐÃ KIỂM: a97118c1
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: bcaee165
