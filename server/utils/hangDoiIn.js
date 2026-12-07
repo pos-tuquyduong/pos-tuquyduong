@@ -123,18 +123,19 @@ async function duLieuVe(orderId) {
   return { order: { ...o, items }, hoa_don: await dungHoaDon(o), settings, nhom };
 }
 
-const ipNoiBo = (ip) => net.isIPv4(String(ip)) && NOI_BO.test(ip);
-/** MAC một máy thật: dạng chuẩn trạm gửi (HOA, hai chấm), không 00…, không quảng bá / multicast (bit thấp của byte đầu). */
-const macHopLe = (m) => /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(String(m)) && m !== '00:00:00:00:00:00' && !(parseInt(m, 16) & 1);
+const ipNoiBo = (ip) => typeof ip === 'string' && net.isIPv4(ip) && NOI_BO.test(ip);
+/** MAC một máy thật: chuỗi dạng chuẩn trạm gửi (HOA, hai chấm), không 00…, không quảng bá / multicast (bit thấp của byte đầu). */
+const macHopLe = (m) => typeof m === 'string' && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(m) && m !== '00:00:00:00:00:00' && !(parseInt(m, 16) & 1);
 
 /**
  * TRAM-MAC-1 — trạm báo `dia_chi` = { bill: { ip, mac, tu } } (tu = IP POS đang lưu mà trạm dựa vào). Từng máy:
  *   ip nội bộ + MAC hợp lệ + tu = IP đang lưu (sửa tay sau lúc trạm hỏi → bỏ) mới xét; cùng IP: chưa có MAC → HỌC; MAC khác → cảnh báo `canh`, KHÔNG đè;
- *   IP khác + MAC trùng → ĐỔI IP (máy khác đang cùng IP cũ — cùng một máy thật, vd pc = bill — đổi theo), ghi `doi`.
+ *   IP khác + MAC trùng → ĐỔI IP (máy khác đang cùng IP cũ — cùng một máy thật, vd pc = bill — đổi theo), ghi `doi`. KHÔNG tự đổi khi máy còn cảnh báo
+ *   `canh` (chủ quán vừa đổi vai / thay máy) hoặc IP mới đang là IP lưu của máy KHÁC MAC — để chủ quán sửa tay.
  * Ghi một câu có điều kiện ip + mac như lúc đọc: đua với PUT /tram thì sửa tay thắng.
  */
 async function hocDiaChi(bao) {
-  if (!bao || typeof bao !== 'object') return;
+  if (!bao || typeof bao !== 'object' || !Object.keys(bao).length) return;
   const r = await queryOne('SELECT ip, mac FROM pos_tram_in WHERE id = 1');
   if (!r) return;
   const ip = docJson(r.ip, {});
@@ -149,7 +150,7 @@ async function hocDiaChi(bao) {
       else if (m.mac === b.mac) { if (!m.canh) continue; delete m.canh; }
       else if (m.canh?.mac === b.mac) continue;
       else m.canh = { mac: b.mac, ip: b.ip, luc: getNow() };
-    } else if (m.mac === b.mac) {
+    } else if (m.mac === b.mac && !m.canh && !Object.keys(ip).some((x) => ip[x] === b.ip && mac[x]?.mac !== b.mac)) {
       const cu = ip[k];
       for (const x of Object.keys(ip)) if (ip[x] === cu) ip[x] = b.ip;
       m.doi = { cu, moi: b.ip, luc: getNow() };
@@ -161,11 +162,12 @@ async function hocDiaChi(bao) {
 }
 
 /**
- * Trạm hỏi việc + báo trạng thái máy (một yêu cầu — A3). `may` = { bill: 'san_sang' | … }. Trả cấu hình + MỘT lệnh (hoặc null) cho máy đang sẵn
+ * Trạm hỏi việc + báo trạng thái máy (một yêu cầu — A3). `may` = { bill: 'san_sang' | … }; `diaChi` = cặp IP / MAC máy in (hocDiaChi — lỗi chỉ ghi log,
+ * không chặn in: việc phụ không kéo đổ đường chính). Trả cấu hình + MỘT lệnh (hoặc null) cho máy đang sẵn
  * sàng. Nhận bằng câu ghi có điều kiện trang_thai = 'cho' + kiểm changes — hai lượt hỏi cùng lúc không nhận trùng lệnh.
  */
 async function tramNhan(may, diaChi) {
-  await hocDiaChi(diaChi);
+  try { await hocDiaChi(diaChi); } catch (e) { console.error('In TRAM-MAC-1 học địa chỉ:', e.message); }
   const trang = {};
   for (const k of Object.values(MAY_CUA)) if (TT_MAY.includes(may?.[k])) trang[k] = may[k];
   await run('UPDATE pos_tram_in SET may = ?, bao_luc = ? WHERE id = 1', [JSON.stringify(trang), getNow()]);
