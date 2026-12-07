@@ -1,0 +1,43 @@
+THONG-TIN-MON-1 — bằng chứng ĐỎ trên code GỐC (cây af91d90 = main 4304155b + phiếu: chưa sửa server/ client/ HOP_DONG_API_KH.md; bài thử bản cuối ở 32a5afaf)
+Lệnh: python3 viec/THONG-TIN-MON-1/dot_bien.py --cay-goc af91d90   (khuôn cổng A11: git archive cây gốc + chép đè bài thử hiện tại)
+
+== CÂY GỐC af91d90 · cong_cu/thu_THONGTINMON1.js (bài MỚI): thoát 1 — TỔNG: 3 đạt · 62 hỏng
+   ✗ A1 pos_products có gioi_thieu TEXT và youtube TEXT  — []
+   ✗ A2 pos_nang_cap ghi bước 73 (tệp 073_*)  — 66:066_xoa_mon 68:068_nhu_cau 69:069_tach_quyen
+   ✗ A2b đúng MỘT tệp 073_*.js  — []
+   ✗ B1 ghi hai trường → 200, câu trả lời có hai trường  — HTTP 400 · YEU_CAU_KHONG_HOP_LE [null,null]
+   ✗ B2 \r\n và \r → \n, xuống dòng (cả dòng trống) giữ, cắt khoảng trắng hai đầu; link cắt khoảng trắng  — [null,null]
+   ✗ B3 giới thiệu 2000 ký tự ngoài BMP → 200  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
+   ✗ B3b giới thiệu 2001 ký tự → 400 QUA_DAI, không ghi  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
+   ✗ B3c 1000 + \r\n + 999 (2001 ký tự thô, 2000 sau chuẩn hoá) → 200  — HTTP 400 · YEU_CAU_KHONG_HOP_LE
+   … (+55 dòng ✗: B4–B11, C1–C9, D1–D8 — lần chạy tay đầu tiên trên gốc, trước khi vá, cùng kết quả: B6 mọi link sai trả YEU_CAU_KHONG_HOP_LE thay
+     vì YOUTUBE_SAI, B11 404, C2/C3 /menu thiếu 2 khoá, C5 PHIEN_BAN 40, D1 form không có data-o, D4 chưa có ThongTinKhach.jsx, D6c FormThongTinMon
+     còn ở pages/CaiDat/NhomGiaBan.jsx, D7 GIOI_HAN giao diện 3 khoá, D8 chưa có productsApi.thongTin)
+
+== CÂY GỐC af91d90 · cong_cu/thu_KHSP1.js (bài SỬA — danh sách trắng /menu, LUAT §6.7): thoát 1 — 43 đạt · 1 hỏng
+   ✗ C3 mỗi món ĐÚNG bộ khoá: 8 cũ + 5 mới + anh, không trường nào khác  — ma,ten,nhom,…,ghi_chu_nh…
+== CÂY GỐC af91d90 · cong_cu/thu_ANHMON1.js (bài SỬA — danh sách trắng /menu): thoát 1 — 80 đạt · 1 hỏng
+   ✗ F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (21 khoá: hợp đồng v21 + moi của NHU-CAU-1 + gioi_thieu, youtube của THONG-TIN-MON-1)
+== CÂY GỐC af91d90 · cong_cu/thu_KH1.js (bài SỬA — danh sách trắng /menu): thoát 1 — 156 đạt · 1 hỏng
+   ✗ E5 mỗi món ĐÚNG bộ khoá danh sách trắng
+== CÂY GỐC af91d90 · cong_cu/thu_KHAPI2.js (bài SỬA — danh sách trắng /menu): thoát 1 — 100 đạt · 1 hỏng
+   ✗ E3 trường cũ y nguyên (ma, ten, nhom, gia, con_hang, ton_cu, ton_luc)
+== CÂY GỐC af91d90 · cong_cu/thu_KHO1.js (bài SỬA — danh sách trắng cột pos_products): thoát 1 — 80 đạt · 1 hỏng
+   ✗ D1 pos_products KHÔNG thêm cột
+== CÂY GỐC af91d90 · cong_cu/thu_KHOTOPPINGHIEN1.js (bài SỬA — bộ giả thêm khối ThongTinKhach + ca T7 mới): thoát 1 — 44 đạt · 3 hỏng
+   ✗ T7a món đã lưu: SuaMon vẽ ThongTinKhach với sp = món đang sửa, duocSua = true
+   ✗ T7b không có quyền sửa món → duocSua false (khối chỉ xem)
+   ✗ T7c "Thêm món" (chưa lưu) → sp null (khối báo lưu món trước)
+   (Bản GỐC của bài này chạy trên code MỚI: SẬP — "No matching export in vo:utils/api for import nhuCauApi" vì SanPham.jsx nay nhập khối mới →
+    không phải "Bài thử cũ sửa" (LUAT §6.9); bản sửa có ca T7 đỏ trên gốc.)
+
+== SỐ CA trên code ĐÃ VÁ (python3 viec/THONG-TIN-MON-1/dot_bien.py --so-ca af91d90, HEAD 32a5afaf):
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHO1.js: 81
+SỐ CA cong_cu/thu_KHOTOPPINGHIEN1.js: 47
+SỐ CA cong_cu/thu_KHSP1.js: 44
+SỐ CA cong_cu/thu_THONGTINMON1.js: 75
+
+== ĐỘT BIẾN (python3 viec/THONG-TIN-MON-1/dot_bien.py): ĐỐI CHỨNG XANH 75 · 0 — TỔNG: 42 đột biến · BẮT 42 · SỐNG 0 · HỎNG 0 · LẠC 0
