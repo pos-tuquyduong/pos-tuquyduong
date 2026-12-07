@@ -68,6 +68,8 @@ DOT_BIEN = [
   ('BV-30-xemphieu-bo-css-in', [(XEM, "import './inPhieuKho.css';", "import './khongCo.css';", 1)], r'✗ C5 '),
   ('BV-31-cai-dat-khong-dung-phieu-mau', [(CD, "<XemPhieu id={0} mau={PHIEU_MAU}", "<XemPhieu id={0}", 1)], r'✗ C6 '),
   ('BV-35-thieu-nhan-thu-qua-han', [(TRAM, ", THU_QUA_HAN: 'tờ in thử chờ quá lâu — đã bỏ, bấm In thử lại'", "", 1)], r'✗ C9 '),
+  ('BV-36-nut-may-nay-het-xanh', [(TRAM, "style={{ ...nut(), background: 'var(--success)' }} disabled={ban} onClick={() => inBangMayNay", "style={nut('#64748b')} disabled={ban} onClick={() => inBangMayNay", 1)], r'✗ C10 '),
+  ('VS-37-nut-may-nay-ma-mau-cung', [(TRAM, "style={{ ...nut(), background: 'var(--success)' }} disabled={ban} onClick={() => inBangMayNay", "style={nut('#059669')} disabled={ban} onClick={() => inBangMayNay", 1)], r'✗ C10 '),
   ('VS-32-phieu-mau-het-chu-in-thu', [(INP, "so_phieu: 'IN THỬ — KHÔNG PHẢI PHIẾU'", "so_phieu: 'PX-0001'", 1)], r'✗ C7 '),
 ]
 
