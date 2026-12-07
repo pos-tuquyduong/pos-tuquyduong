@@ -43,3 +43,20 @@ Ngoài ra (không chặn, ghi để chat soát biết):
 
 ## Tiến độ
 - Bước 1–2 xong. Chưa viết kế hoạch / bài thử / code (chờ trả lời câu hỏi trên, vì nó quyết định trần ảnh, danh sách bảng sao lưu và ba bài thử cũ phải sửa).
+
+## Làm tiếp 07.12 (chủ quán đã trả lời Câu hỏi A1)
+- Đối chiếu lại bản chụp: HEAD `61ff649b` = FETCH_HEAD `61ff649b` (hook mở phiên đã kéo `4d8f93d4 → 61ff649b`, phiếu thêm A7). Ba dòng log:
+  ```
+  61ff649b PHIEU: ANH-THE-1 — them anh nhom mon (chu quan 07.12)
+  4d8f93d4 ANH-THE-1: ghi Cau hoi — A1 mau thuan (anh 200 KB vs BACKUP_TABLES), dung cho chu quan chon
+  229e0bea PHIEU: ANH-THE-1 — anh cho Nap tien, Gift card, The thanh vien (chat ban 47)
+  ```
+- Câu hỏi A1 — chủ quán chọn CÁCH 1: ảnh 200 KB (GIOI_HAN_ANH), thu 1000×1000, `pos_anh_the` vào `BANG_KHONG_XUAT_EXCEL` (lý do ghi cạnh), sửa đúng dòng danh sách 3 → 4 bảng ở `thu_SAOLUU2.js` / `thu_NHUCAU1.js` / `thu_KHOGON2.js` (vẫn so BẰNG; bài sửa thường §6.8, ca đỏ trên gốc — KHÔNG ghi vào `## Bài thử cũ sửa`).
+
+## Câu hỏi 2 — A7 trỏ sai file (Phạm vi thiếu `client/src/pages/Kho/DanhSachMon.jsx`)
+Phiếu A7 bảo "ô ảnh ở hộp sửa nhóm của Kho › Món & công thức (nút ✎), đọc code tìm đúng hộp sửa nhóm", và Phạm vi ghi `SanPham.jsx` + `Kho/chung.js`. Đã đọc code:
+- Nút ✎ "Sửa nhóm" và hộp sửa nhóm (đổi tên / ẩn hiện quầy · App / xoá nhóm) nằm ở **`client/src/pages/Kho/DanhSachMon.jsx`**: nút ✎ dòng 147 (`aria-label={`Sửa nhóm …`}` → `setNhap`), hộp sửa dòng 117–133 (`nhap && !nhap.coDinh`).
+- `SanPham.jsx` chỉ có ô chọn nhóm của MỘT món + "Tạo nhóm mới" (dòng 238–248) — không phải hộp sửa nhóm; `chung.js` không có hộp nào.
+- `DanhSachMon.jsx` KHÔNG có trong `## Phạm vi` → máy không sửa (luật cứng).
+
+Đề xuất: chủ quán / chat thêm `client/src/pages/Kho/DanhSachMon.jsx` vào Phạm vi (chỉ thêm ô ảnh trong hộp sửa nhóm, không đổi phần khác). Trong lúc chờ: máy làm HẾT phần không cần file đó (A1–A6, máy chủ + màn Bán hàng của A7: `GET /products/nhom` trả `anh`, PUT/DELETE/GET ảnh nhóm, tab nhóm dùng ảnh) — chỉ phần ô tải ảnh trong hộp sửa nhóm còn thiếu. Ngay khi Phạm vi có file đó thì làm tiếp, không cần hỏi lại.
