@@ -51,7 +51,7 @@ async function theViDungDuoc() {
   const cc = docChungChi();
   return cc ? { cc } : { loi: 'THE_VI_CHUA_CAI' };
 }
-const giuLuotTheVi = (khachId) =>giuLuotBoNho(`the_vi:${khachId}`, GIOI_HAN.LUOT_KHACH_GIO, GIOI_HAN.CUA_SO_MS);
+const giuLuotTheVi = (khachId) => giuLuotBoNho(`the_vi:${khachId}`, GIOI_HAN.LUOT_KHACH_GIO, GIOI_HAN.CUA_SO_MS);
 
 /** Tệp .pkpass (Buffer) của một khách: `qr` PHẢI là mã đã đọc / sinh bằng đúng hàm của /toi (routes/kh/index.js layQrKhach). */
 function dungThe({ id, ten, qr }, cc) {
