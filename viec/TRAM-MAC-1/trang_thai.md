@@ -402,6 +402,8 @@ Chỉ sửa đúng 5 lỗi lần soát cuối nêu; không gọi agent soát n�
     bản vá chỉ thêm cảnh báo đỏ ở màn Trạm in. Ghi trong Hướng dẫn chủ quán. [E] chỉ thử chế độ 2 (chế độ 3 thử ở [S] S6 phía máy chủ).
   - Ca thời gian E2c (< 600 ms) / E4b (≥ 800 ms) chạy trong bộ đột biến 3 luồng có Chromium (K3: ca thời gian không chạy chung đợt nặng) — các lần chạy
     tới giờ không đỏ oan; đỏ oan thì chạy riêng tên đó.
+- Kiểm sau vòng sửa 4: bài thử 64 đạt · 0 hỏng; đột biến chạy lại hết: TỔNG 71 · BẮT 71 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 64 · 0);
+  `npm test -- --day-du`: PASS 194 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ packages.js:196).
 
 ## Soát bảo mật
 /soat-bao-mat (bước 8b): MỘT subagent độc lập chỉ đọc, lời nhắc /security-review của Anthropic + Tiền lệ của kho. Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc). Báo cáo chép nguyên văn (chỉ hạ tiêu đề một bậc):
@@ -445,3 +447,89 @@ Mình không tìm thấy lỗ hổng nào ở mức tin cậy ≥ 7/10. Mình ch
 Mô hình vẫn tin mạng LAN như trước. Một thiết bị trong mạng quán giả MAC của máy in có thể hứng bản in sau khi máy in đổi IP. Nhưng trước nhánh này, chiếm IP cũ cũng đã cho kết quả tương tự, nên đây không phải bề mặt tấn công mới. Mình chỉ ghi để chủ quán biết.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Bài học
+Gom sự cố (bước 11.1):
+- Người gác chặn 25 lệnh (`.tu_chay_nhat_ky.jsonl`): B-PHANTICH 9 (ghép python / grep / tail sau lệnh chạy script, `node --check` sau `&&`),
+  B-BIMAT-CHU 5 (heredoc / python ghi trạng thái hoặc bài thử có chữ khoá; chạy bài thử chưa commit), B-CHUONGTRINH 5 (`xargs`, `for`, `until`),
+  B-CD-VITRI 2, B-MANOI 1, B-DICHCHU 1, SED-I 1, CC-LA 1 (SendMessage — gọi soát vòng 2 bằng agent MỚI).
+- Bài đỏ bất ngờ: kho nông làm 3 bài cũ đỏ (`bad revision`) → `git fetch --unshallow`; thu_tram.js đỏ trên gốc bằng SẬP (thiếu tệp) chứ không bằng phép.
+- Lỗi agent soát bắt: vòng 1 (4 lỗi: card ảo chiếm dải, kiểu chuỗi, đổi vai tự đổi, bài thử dò chuỗi), vòng 2 (1 NẶNG: POS từ chối IP mới mà trạm vẫn
+  báo sẵn sàng → in vào IP cũ — do luật chặn vòng 1 thêm mà không xét lại thiết kế "cùng lượt"; 4 nhẹ), vòng 3 (5 nhẹ — vòng sửa 4 chat soát thay).
+- Vượt ngân sách: bài thử 673 dòng / ~350.
+
+Xếp ngăn (bước 11.2):
+- KHOÁ (đã làm trong Phạm vi): ca "POS từ chối địa chỉ mới → lệnh không bị giao" (E6) + "lượt báo đổi vẫn báo mất" (E2c); ca chen giữa đọc / ghi bằng
+  `require.cache` (R0–R2) + 3 đột biến gỡ khoá; giá trị trả về điều khiển ngủ / lặp có ca HAI phía (E2c hỏi ngay · E4b chờ đủ nhịp) + đột biến "luôn true";
+  ca "đổi mạng đi qua mất mạng" (E5b); ca dây chuyền (U5d); ca "sai KIỂU" ở cổng nhận dữ liệu trạm (S4e).
+- KHOÁ (đề xuất, ngoài Phạm vi — chat soát duyệt): `tu_chay` người gác báo rõ hơn khi chặn `node --check <bài có chữ khoá>` (hiện B-PHANTICH / B-BIMAT-CHU
+  lẫn nhau) — đề xuất thêm vào `tu_chay/skill_lam_viec.md` một dòng "kiểm cú pháp bài có chữ khoá: commit rồi chạy bài, không `node --check`".
+- NGUYÊN TẮC (đề xuất KHUON_LOI.md — ngoài Phạm vi, không tự sửa):
+  - K5 · Thêm một luật TỪ CHỐI ở máy chủ → rà mọi chỗ máy khách đã giả định "được nhận" (TRAM-MAC-1: trạm báo sẵn sàng ở IP mới cùng lượt; POS từ chối
+    thì lệnh vào IP cũ thành lỗi — soát vòng 2). Tự sửa cấu hình theo định danh (MAC) phải liệt kê ca hoán đổi / dây chuyền giữa thiết bị cùng loại.
+  - K3 · Đặt lại một khung giới hạn tần suất theo sự kiện (đổi mạng) → hỏi "sự kiện lặp liên tục thì sao", ghi trần; mọi khung thời gian có ca "khung vừa
+    bị dùng hết lúc không có gì để làm" (E5b).
+  - K1 · "Không dựng tất định được" chỉ được ghi sau khi tìm khuôn sẵn trong kho (10+ bài `require.cache` chen giữa đọc / ghi) — vòng 1 ghi sai.
+  - K1 · Máy Windows thật có card ảo (WSL / Hyper-V / VPN): "mạng của máy = mạng quán" là giả định; dò ARP phải phân biệt mục còn sống với mục cũ.
+- BỎ: kho nông `bad revision` (môi trường, bước 1.3 đã có `--unshallow`); `sed -i`, `until`, SendMessage bị chặn — luật người gác đã ghi rõ, làm theo.
+- Dọn (11.3): không đề xuất xoá lời dặn nào.
+
+## Báo cáo 7 mục
+```
+VIỆC:        TRAM-MAC-1 — Trạm in tự tìm máy in theo MAC khi số IP đổi
+ĐÃ SỬA:      tram_in/tim_may.js (mới) — phân tích ARP, dải dò theo mặt nạ thật (trần 1.024, mạng chứa IP cũ trước), thử nối song song ≤ 64, timTheoMac, nenDo
+             tram_in/tram_in.js hoiMay / motVong — học MAC (đọc ARP ≤ 1 lần / 60 s), mất ≥ 2 lượt (bật lên / đổi mạng: lượt đầu) → dò ≤ 1 lần / 60 s / máy,
+               báo { ip, mac, tu }; lượt báo đổi máy vẫn báo mất, POS nhận → hỏi lại ngay
+             tram_in/cai_tram_in.cmd + server/routes/in.js TEP_TRAM — tải thêm tim_may.js; /may/nhan chuyển dia_chi; GET /tram trả mac
+             server/utils/hangDoiIn.js hocDiaChi / tramNhan / luuCauHinh — học MAC, cảnh báo MAC khác, đổi IP chỉ khi IP nội bộ + MAC trùng + tu = IP lưu +
+               không cảnh báo + IP không của máy khác; pc cùng IP đổi theo; ghi doi; câu ghi có điều kiện ip + mac; lỗi học chỉ ghi log; PUT giữ MAC
+             server/nang_cap/072_mac_may_in.js — cột mac (chỉ THÊM)
+             client/src/pages/TramIn/MayInMac.jsx (mới) + index.jsx — MAC / tự đổi / cảnh báo dưới ô IP, Lưu không ghi ngược IP trạm vừa đổi; client/dist build lại
+             kiem_tra_truoc_khi_giao.js — chạy thêm cong_cu/thu_TRAMMAC1.js
+BÀI THỬ:     cong_cu/thu_TRAMMAC1.js trên gốc eddf2236 → ĐỎ 3 đạt · 25 hỏng; trước vòng sửa 1 → 39 · 8; trước vòng sửa 2 → 59 · 4 (U5d, E2c, E6, E5b);
+             sau vá → XANH 64 đạt · 0 hỏng. tram_in/thu_tram.js trên gốc → ĐỎ 30 · 2 (T1, T4); sau vá → 32 · 0.
+             Đột biến: 71 đột biến · BẮT 71 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng XANH 64 · 0). npm test -- --day-du: PASS 194 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ packages.js:196, không thuộc việc này).
+ĐÃ RÀ K4:    grep "pos_tram_in" server/ → hangDoiIn.js (docTram, tramNhan, hocDiaChi, luuCauHinh), khoaTramIn.js (chỉ ma_bam), backup.js:131/209 — chỉ
+             hocDiaChi + luuCauHinh ghi ip / mac, cả hai đã xét (khoá đua, giữ MAC); grep "cauHinh.ip" tram_in/tram_in.js → mọi chỗ hỏi / gửi đều ở IP POS đang
+             lưu (chỗ hỏi ở IP mới đã gỡ, vòng 2); grep "typeof ip[k] === 'string'" in.js PUT ↔ ipNoiBo / macHopLe kiểm kiểu như PUT (vòng 1).
+CHƯA KIỂM:   `arp -a` THẬT trên Windows (dạng dòng, mục Stale / Unreachable còn bao lâu — trạm có thể đổi sang IP đã chết rồi đổi lại sau 60 s);
+             thời gian nối thật tới IP trống trên Windows (CHO_DO_MS 700 ms chưa đo); máy Dell thật có card ảo / VPN / dây chập chờn không;
+             máy in thật (ESC/POS bill / pc, TSPL tem) trả lời câu hỏi trạng thái của nhau ra sao; màn Trạm in ở 390 px (chủ quán thử tay);
+             trạm thật nối máy chủ POS thật (bài [E] dùng POS giả; luật POS thử riêng ở [S] máy chủ thật và [R]); chế độ 3 ở phía trạm ([E] chỉ chế độ 2).
+GIT:         403d7d77 TRAM-MAC-1: soát bảo mật — ĐẠT (0 lỗ hổng)
+             edb8b58a TRAM-MAC-1: bang_chung_do — vòng sửa 4, SỐ CA 64
+             (cộng các commit ghi trang_thai sau đó — xem dòng HEAD ĐÃ KIỂM)
+BÀI HỌC:     KHOÁ 6 (làm trong Phạm vi) + 1 đề xuất · NGUYÊN TẮC 4 (đề xuất KHUON_LOI.md) · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm đủ:
+- A1 tự học MAC: U1, U1b, U2, U2b (ARP hai dạng, dòng rác, MAC 00 / quảng bá / multicast) · E1 (trạm thật báo { ip, mac HOA, tu }) · S1 (POS học) ·
+  S2, S2b (MAC khác → cảnh báo, không đè; hết cảnh báo) · S4d · C3 (cảnh báo đỏ trên màn). ✓
+- A2 tự tìm lại: U3–U3h (dải theo mặt nạ thật /24 /23 /22 /16, trần 1.024, card ảo), U4–U4e (nenDo: 2 lượt, 60 s, chưa MAC → không), U5–U5d, U6 (64 song song) ·
+  E2, E2b, E2c (dời IP → tìm lại, lệnh kế in ở máy mới, hỏi lại ngay) · E4, E4b (trần dò 1 lần / 60 s, MAC khác trong dải không nhận, chờ đủ nhịp) · E6. ✓
+- A3 bật lên là chạy: E3 (khởi động), E5 (đổi mạng), E5b (mất mạng rồi có mạng mới). ✓
+- A4 POS nhận an toàn: S5 (401) · S4, S4b, S4e (IP nội bộ, ca ngay trên / dưới, sai kiểu) · S3 (MAC khác) · S6 (chế độ 2 / 3: pc theo bill) · S2c (doi lúc giờ VN) ·
+  S7, S7b, S7c (sửa tay thắng, MAC giữ, ô trống quên MAC) · S8, S8b (không tự đổi khi cảnh báo / IP của máy khác) · S9 (lỗi học không chặn in) · R0–R2 (đua) ·
+  D1 (bước 072 chỉ THÊM). ✓
+- A5 màn Trạm in: C1–C3, C6 (vẽ MayInMac.jsx thật), C4 (không thêm nút — 10 nút như cũ), C7 (gắn vào màn); 390 px: chủ quán thử tay (CHƯA KIỂM). ✓ (trừ 390 px)
+- A6: bài đỏ trên gốc (bang_chung_do.txt) · đột biến VS + BV mỗi chỗ chặn (bảng "Chỗ vá → đột biến") · npm test / --day-du · /ra-soat 3 vòng + vòng 4 chat soát
+  thay · /soat-bao-mat ĐẠT · cong.js chay (dưới). ✓
+- A7: mục "Hướng dẫn chủ quán" dưới. ✓
+
+SOÁT LẦN CUỐI: chat soát thay
+
+CỔNG: (chạy sau commit này — kết quả ghi ngay dưới)
+
+## Hướng dẫn chủ quán
+Việc này là gì: từ bản mới, khi modem cấp số IP khác cho máy in (như chiều 07.12 máy BILL đổi từ .4 sang .11), trạm in trên máy Dell tự tìm lại máy in
+theo "số khung" (MAC) của nó trong khoảng nửa phút, bạn không phải sửa tay nữa. Bạn chỉ cần cài lại trạm in MỘT lần:
+
+1. Chờ bản mới lên quầy (sau khi bạn bấm Merge nhánh này, Render tự cập nhật vài phút).
+2. Trên máy Dell: bấm chuột phải vào chấm "Trạm in" ở góc phải dưới màn hình (cạnh đồng hồ) → chọn "Tat tram in".
+3. Vẫn trên máy Dell, mở trình duyệt vào POS → màn "Trạm in" → bấm "Tải bộ cài trạm in (Windows)".
+4. Mở thư mục Tải về, bấm đúp tệp `cai_tram_in.cmd`. Windows có hỏi thì bấm "Thêm thông tin" → "Vẫn chạy". Bộ cài KHÔNG hỏi lại khoá trạm (dùng khoá cũ).
+5. Chờ dòng "Xong", chấm Trạm in ở góc màn hình chuyển xanh.
+6. In thử một đơn. Khoảng 1 phút sau, mở màn Trạm in: dưới ô IP máy bill (và máy tem) hiện một dòng chữ nhỏ "MAC 6C:C1:…" — trạm đã học xong máy in.
+7. Từ giờ máy in đổi IP thì trạm tự đổi theo; màn Trạm in ghi "tự đổi … → … lúc …". Nhớ: máy in và máy Dell phải cắm chung modem / bộ chia của quán.
+   Ba trường hợp vẫn phải sửa tay ở màn Trạm in: (a) thay máy in mới hoặc đổi vai hai máy — màn hiện dòng đỏ "⚠ Máy khác…" → xoá trống ô IP đó, bấm Lưu,
+   rồi nhập IP mới, Lưu lại; (b) hai máy in đổi chỗ IP cho nhau cùng lúc; (c) chế độ 3 máy mà máy pha chế lấy đúng IP cũ của máy bill.
