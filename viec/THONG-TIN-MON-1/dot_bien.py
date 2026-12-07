@@ -2,7 +2,7 @@
 """THONG-TIN-MON-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
     python3 viec/THONG-TIN-MON-1/dot_bien.py [tên...]             (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/THONG-TIN-MON-1/dot_bien.py --liet-ke             (chỉ in danh sách)
-    python3 viec/THONG-TIN-MON-1/dot_bien.py --cay-goc <sha>       (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài)
+    python3 viec/THONG-TIN-MON-1/dot_bien.py --cay-goc <sha>       (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài; --het in mọi dòng ✗)
     python3 viec/THONG-TIN-MON-1/dot_bien.py --so-ca <sha>         (in "SỐ CA <bài>: <N>" của mọi bài đổi, chạy trên cây hiện tại)
 
 Khuôn viec/NHU-CAU-1/dot_bien.py: chép server/, client/src/ và HOP_DONG_API_KH.md ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay
@@ -32,14 +32,14 @@ DOT_BIEN = [
   ('VS-YT-DUOI-TEN-MIEN', [(TM, "TEN_MIEN_YOUTUBE.includes(u.hostname)", "(u.hostname.endsWith('youtube.com') || u.hostname === 'youtu.be')", 1)], r'✗ B6 link sai \(tên miền con khác\)'),
   ('BV-YT-USERINFO', [(TM, "!u.username && !u.password && ", "", 1)], r'✗ B6 link sai \(userinfo trên youtube\)'),
   ('BV-YT-CONG', [(TM, " && !u.port && ", " && ", 1)], r'✗ B6 link sai \(cổng\)'),
-  ('BV-YT-KHOANG-TRANG', [(TM, r"if (/[\s\\]/.test(s)) return false;", r"if (/[\\]/.test(s)) return false;", 1)], r'✗ B6 link sai \(khoảng trắng giữa\)'),
-  ('BV-YT-GACH-NGUOC', [(TM, r"if (/[\s\\]/.test(s)) return false;", r"if (/[\s]/.test(s)) return false;", 1)], r'✗ B6 link sai \(gạch ngược\)'),
+  ('BV-YT-KHOANG-TRANG', [(TM, r"if (/[\s\\]/.test(s)) return null;", r"if (/[\\]/.test(s)) return null;", 1)], r'✗ B6 link sai \(khoảng trắng giữa\)'),
+  ('BV-YT-GACH-NGUOC', [(TM, r"if (/[\s\\]/.test(s)) return null;", r"if (/[\s]/.test(s)) return null;", 1)], r'✗ B6 link sai \(gạch ngược\)'),
   ('VS-DEM-NGUONG', [(TM, "if (demKyTu(chu) > GIOI_HAN[cot]) return { loi: 'QUA_DAI' };", "if (demKyTu(chu) >= GIOI_HAN[cot]) return { loi: 'QUA_DAI' };", 1)], r'✗ B3 '),
   ('VS-DEM-LENGTH', [(TM, "if (demKyTu(chu) > GIOI_HAN[cot]) return { loi: 'QUA_DAI' };", "if (chu.length > GIOI_HAN[cot]) return { loi: 'QUA_DAI' };", 1)], r'✗ B3 giới thiệu 2000 ký tự ngoài BMP'),
   ('VS-TRAN-2001', [(TM, "gioi_thieu: 2000, youtube: 300 };", "gioi_thieu: 2001, youtube: 300 };", 1)], r'✗ B3b '),
   ('VS-TRAN-YT-301', [(TM, "gioi_thieu: 2000, youtube: 300 };", "gioi_thieu: 2000, youtube: 301 };", 1)], r'✗ B4b '),
-  ('BV-CRLF', [(TM, "const chu = v.replace(/\\r\\n?/g, '\\n').trim();", "const chu = v.trim();", 1)], r'✗ B(2|3c) '),
-  ('VS-CRLF-CHI-RN', [(TM, "const chu = v.replace(/\\r\\n?/g, '\\n').trim();", "const chu = v.replace(/\\r\\n/g, '\\n').trim();", 1)], r'✗ B2 '),
+  ('BV-CRLF', [(TM, "let chu = v.replace(/\\r\\n?/g, '\\n').trim();", "let chu = v.trim();", 1)], r'✗ B(2|3c) '),
+  ('VS-CRLF-CHI-RN', [(TM, "let chu = v.replace(/\\r\\n?/g, '\\n').trim();", "let chu = v.replace(/\\r\\n/g, '\\n').trim();", 1)], r'✗ B2 '),
   ('VS-YT-KHONG-CAT', [(TM, "!(chu = linkYoutube(chu))", "!(chu = linkYoutube(v))", 1)], r'✗ B1 '),
   ('BV-DOC', [(TM, "    gioi_thieu: h.gioi_thieu || null, youtube: h.youtube || null,\n", "", 1)], r'✗ B1 '),
   ('BV-COT-THONG-TIN', [(TM, "'thanh_phan', 'gioi_thieu', 'youtube'];", "'thanh_phan'];", 1)], r'✗ B10b '),
@@ -159,8 +159,9 @@ def chay_cay_goc(sha, bai):
     ra = sach(((r.stdout or '') + (r.stderr or '')).strip())
     dong = [l.strip() for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l.lower() or 'Cannot find module' in l]
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
-    for l in dong[:8]: print('   ' + l[:200])
-    if len(dong) > 8: print(f'   … (+{len(dong) - 8} dòng)')
+    toi = len(dong) if '--het' in sys.argv else 8   # --het: in mọi dòng ✗ (đối chiếu từng ca đỏ)
+    for l in dong[:toi]: print('   ' + l[:200])
+    if len(dong) > toi: print(f'   … (+{len(dong) - toi} dòng)')
     tong = [l.strip() for l in ra.splitlines() if 'đạt ·' in l]
     print('   TỔNG: ' + (tong[-1] if tong else 'không có dòng tổng'))
   except subprocess.TimeoutExpired:
