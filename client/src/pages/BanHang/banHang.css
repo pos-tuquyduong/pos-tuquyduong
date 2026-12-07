@@ -21,6 +21,7 @@
 .bh-hang-tren { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
 .bh-tab { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--vien); background: var(--giay); border-radius: 999px; padding: 0.5rem 1rem; font-weight: 500; cursor: pointer; min-height: 44px; }
 .bh-tab-co-ic { padding-left: 0.5rem; }
+.bh-tab-ic .bh-tab-anh { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }   /* ANH-THE-1: ảnh nhóm thay hình ly */
 .bh-tab-ic { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #f3e3cf; color: var(--do-dam); font-style: normal; }
 .bh-tab.bh-chon { background: var(--bh-do); border-color: var(--bh-do); color: #fff; box-shadow: 0 3px 10px rgba(185,28,28,0.28); }
 .bh-tab.bh-chon .bh-tab-ic { background: rgba(255,253,248,0.92); }

@@ -69,7 +69,8 @@ async function chayMan(tep, tenXuat = 'default') {
     export const api = { get: g('get'), put: g('put'), post: g('post'), delete: g('delete'), request: g('request') };
     export const nhuCauApi = new Proxy({}, { get: (_, ten) => g('nhuCau.' + String(ten)) });
     export const productsApi = { updateThongTin: g('updateThongTin') };
-    export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };`;
+    export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };
+    export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };`;
   const vo = { 'utils/api': apiGia,
     'thongBaoKho.js': 'export const baoXong = (t) => globalThis.__NC.bao.push(["xong", t]); export const baoLoiTu = (t, e) => globalThis.__NC.bao.push(["loi", t, e && e.message]); export const baoLoi = (t) => globalThis.__NC.bao.push(["loi", t]); export const lyDoLoi = (e) => (e && e.message) || "lỗi";',
     '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_NGUYEN_LIEU = {};',
@@ -132,6 +133,8 @@ async function main() {
   }
   await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['manager', 'manage_settings', 1]);
   await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['staff', 'manage_settings', 0]);
+  await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['manager', 'sua_mon_gia', 1]);   // QUYEN-RA-1: sửa món & giá = quyền riêng (069 chép từ manage_settings)
+  await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['staff', 'sua_mon_gia', 0]);
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' })]));
   const goi = async (ai, method, url, body, kieu) => {
     const headers = {};
@@ -232,8 +235,12 @@ async function main() {
   muc('[A1c] PUT /thong-tin (Kho › Giá bán › Nhập) kiểm mã theo BẢNG');
   await chay('A1c', async () => {
     const ghi = (ai, nhuCau, id = 902) => goi(ai, 'PUT', '/pos/products/thong-tin', { sx_product_type: 'juice', sx_product_id: id, nhu_cau: nhuCau });
+    await ghiDb('UPDATE pos_permissions SET allowed = 0 WHERE role = ? AND permission = ?', ['manager', 'sua_mon_gia']);
+    const r0 = await ghi('ql', ['dep_da']);
+    await ghiDb('UPDATE pos_permissions SET allowed = 1 WHERE role = ? AND permission = ?', ['manager', 'sua_mon_gia']);
+    k('A1c0 QUYEN-RA-1: quản lý có manage_settings nhưng KHÔNG sua_mon_gia → 403 (form Nhập thuộc "Sửa món & giá")', r0.status === 403, mt(r0));
     const r1 = await ghi('ql', maMoi ? [maMoi, 'dep_da'] : ['x']);
-    k('A1c mã vừa THÊM nhận được (quản lý có manage_settings — L1 quyền form cũ giữ)', la(r1, 200) && bang(r1.j.nhu_cau, [maMoi, 'dep_da']), mt(r1));
+    k('A1c mã vừa THÊM nhận được (quản lý có sua_mon_gia — QUYEN-RA-1)', la(r1, 200) && bang(r1.j.nhu_cau, [maMoi, 'dep_da']), mt(r1));
     const r2 = await ghi('ql', ['ngu_ngon']);
     k('A1c2 mã ĐANG ẨN vẫn nhận (giữ tick)', la(r2, 200), mt(r2));
     const r3 = await ghi('ql', ['khong_co_ma_nay']);
@@ -620,6 +627,11 @@ async function main() {
     await M.bam(M.viec('luu-so-ngay')[0]);
     const g = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
     k('A5f2 đổi 10 rồi Lưu → gửi { so_ngay_mon_moi: "10" }', g.length === 1 && g[0][2]?.settings?.so_ngay_mon_moi === '10', js(g));
+    // WALLET-1 (ghép main b121eaed): thẻ cùng màn có mục "Thẻ Ví Apple" — trạng thái đọc qua theViApi (api giả: chưa cài chứng chỉ, công tắc tắt). ĐỎ trên code gốc b121eaed (chưa có mục này).
+    await cho();
+    const theVi = M.tim((e) => e.type === 'b' && /Thẻ Ví Apple: chưa cài/.test(M.chu(e)));
+    k('A5g thẻ App khách hàng có mục "Thẻ Ví Apple: chưa cài" (đọc qua theViApi.trangThai) + nút Bật', theVi.length === 1
+      && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
   });
 
   await chay('Form Nhập', async () => {
@@ -679,7 +691,7 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const iNc = bk.search(/name:\s*'pos_nhu_cau'/), iAnh = bk.search(/name:\s*'pos_anh_nhu_cau'/);
     k('SL1 pos_nhu_cau và pos_anh_nhu_cau trong BACKUP_TABLES, bảng nhu cầu đứng trước', iNc > 0 && iAnh > iNc);
-    k('SL2 BANG_KHONG_XUAT_EXCEL không đổi (ảnh nhu cầu nằm trong sao lưu)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh'\];/.test(bk));
+    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 4 bảng (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the'\];/.test(bk));
   });
 
   sv.close();

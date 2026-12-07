@@ -78,8 +78,9 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_km1', 'manager'], ['nv', 'nv_km1', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): sửa món theo quyền mới sua_mon_gia (tách khỏi manage_settings)
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 0)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body) => {
     imLang();
@@ -256,7 +257,7 @@ async function main() {
     const ql2 = await goi('ql', 'PUT', `/pos/kho/mon/${TRA}`, { name: 'Trà Sen QL', price: 32000, is_active: 1 });
     k('C2c quản lý gửi tên + giá (không công thức) → 200, đổi đúng — K5', la(ql2, 200) && (await sp(TRA)).name === 'Trà Sen QL' && Number((await sp(TRA)).price) === 32000, moTa(ql2));
     const nv = await goi('nv', 'PUT', `/pos/kho/mon/${TRA}`, { name: 'NV' });
-    k('C2d nhân viên (không manage_settings) → 403', nv.status === 403 && (await sp(TRA)).name === 'Trà Sen QL', moTa(nv));
+    k('C2d nhân viên (không sua_mon_gia) → 403', nv.status === 403 && (await sp(TRA)).name === 'Trà Sen QL', moTa(nv));
     const du = await goi('chu', 'PUT', `/pos/kho/mon/${TRA}`, { name: 'Trà Sen Đủ', category: 'juice', price: 41000, unit: 'chai', is_active: 1,
       kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: nlDuong, luong: 0.03 }], han_ngay: 4, me_ra: 10, me_ghi: '+ 2 L nước',
       topping_cho_mon: [T2], ghi_chu_nhanh: ['Ít ngọt', 'Nóng'] });
@@ -502,11 +503,12 @@ async function main() {
     const tabs = (idx.match(/const TAB_CHINH = \[([\s\S]*?)\];/) || [])[1] || '';
     const con = (idx.match(/const TAB_THIET_LAP = \[([\s\S]*?)\];/) || [])[1] || '';
     const ten = (s) => [...s.matchAll(/ten: '([^']+)'/g)].map((m) => m[1]);
-    k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A): Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Việc hôm nay', 'Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
+    k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A; VIEC-DUYET-1: Việc hôm nay dời sang mục Việc): Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
     k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Giá bán (GON-MENU-1; GON-MENU-2 đổi tên) · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Giá bán', 'Nguyên liệu', 'Nhà cung cấp', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
       && /quanLy && [^\n]*> Thiết lập<\/button>/.test(idx), js(ten(con)));
-    k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu / Việc giữ', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
-      && /choDuyet\.length > 0/.test(idx) && /soMoi > 0/.test(idx));
+    const viecIdx = docTep('client', 'src', 'pages', 'Viec', 'index.jsx');   // VIEC-DUYET-1: huy hiệu Việc đi cùng tab Việc hôm nay sang mục Việc
+    k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu giữ ở Kho, huy hiệu Việc ở mục Việc', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
+      && /choDuyet\.length > 0/.test(idx) && !/soMoi > 0/.test(idx) && /soMoi > 0/.test(viecIdx));
     k('D1d đổi tab khi còn thay đổi chưa lưu → hỏi (coChuaLuu) bằng hộp trong màn', /coChuaLuu\(\)/.test(idx) && /<HopHoi\b/.test(idx));
     const spx = kho('SanPham.jsx');
     k('C1a thanh trên: ThanhLui "Món & công thức" + đường dẫn "Kho › Thiết lập › Món & công thức ›"', /<ThanhLui\b/.test(spx) && /Món & công thức/.test(spx) && /Kho › Thiết lập › Món & công thức ›/.test(spx));

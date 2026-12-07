@@ -12,6 +12,7 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { query } = require('../database');
 const { getNow, getToday } = require('../utils/helpers');
 const { docTrang, lapKeHoach, thucHien } = require('../utils/khoiPhuc');
+const { thieuTrangKhach, chayLaiAnDanh } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: ẩn danh lại khách đã xoá sau khôi phục
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ câu nội bộ
 const { chiaPhan } = require('../utils/donThu');
 const khoaTuDong = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: khoá sao lưu tự động (một dòng pos_settings)
@@ -71,6 +72,7 @@ const BACKUP_TABLES = [
   { name: 'pos_refund_requests', label: 'Yêu cầu hoàn tiền', key: 'id' },
   { name: 'pos_promotions', label: 'Khuyến mãi', key: 'id' },
   { name: 'pos_settings', label: 'Cài đặt', key: 'key' },
+  { name: 'pos_xoa_tai_khoan', label: 'Khách tự xoá tài khoản', key: 'id' },   // XOA-TK-1 (bước 046): nhật ký xoá — sao lưu được, KHÔNG khôi phục
   // Thêm 09.08.2026 — 4 bảng của tính năng "Ưu đãi khách mới" (Bước 1-4), trước đây
   // chưa có trong backup nên toàn bộ dữ liệu SĐT đã claim KHÔNG được sao lưu.
   { name: 'pos_signup_codes', label: 'Mã ưu đãi khách mới', key: 'id' },
@@ -79,6 +81,8 @@ const BACKUP_TABLES = [
   { name: 'pos_gift_card_menh_gia', label: 'Mệnh giá gift card', key: 'id' },   // QUA-TANG-1: xuất được, KHÔNG khôi phục (như gói nạp)
   { name: 'pos_gift_card_cai_dat', label: 'Cài đặt gift card', key: 'id' },
   { name: 'pos_gift_card', label: 'Gift card đã bán', key: 'id' },
+  { name: 'pos_yeu_cau', label: 'Yêu cầu duyệt · sổ in gift card', key: 'id' },   // VIEC-DUYET-1: xuất được, KHÔNG khôi phục
+  { name: 'pos_viec_cai_dat', label: 'Cài đặt việc', key: 'loai' },
   { name: 'pos_product_groups', label: 'Nhóm sản phẩm', key: 'id' },
   { name: 'pos_nhom_mon', label: 'Nhóm món', key: 'id' },   // NHOM-MON-1
   { name: 'pos_nhu_cau', label: 'Nhu cầu món', key: 'id' },   // NHU-CAU-1 (bảng mã — đứng trước bảng ảnh)
@@ -187,7 +191,8 @@ const BACKUP_TABLES = [
 // Ảnh chỉ nằm trong CSDL (Turso) — sao lưu ảnh riêng là việc khác (Phát hiện ANH-MON-1).
 // kho_anh_phieu (KHO-GON-2, chủ quán duyệt 28.11 Q3): ảnh hoá đơn phiếu nhận ≤ 400 KB base64 — vượt ô Excel 32.767 ký tự, cùng lý do pos_anh_mon.
 // pos_am_thanh (AM-THANH-1, phiếu 02.12 A5): tiếng báo ≤ 100 KB base64 — vượt ô Excel. Đã đọc backup.js: không có đường gửi tệp nhị phân, nên cùng khuôn ảnh món; mất thì tải lại.
-const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh'];
+// pos_anh_the (ANH-THE-1, chủ quán duyệt 07.12 cách 1): ảnh gói nạp / gift / hạng / nhóm ≤ 200 KB base64 — vượt ô Excel, cùng lý do pos_anh_mon; mất thì tải lại.
+const BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the'];
 const TRANG_ND = 'Nội dung App (JSON)';
 const BANG_KHOI_PHUC = BACKUP_TABLES.filter((t) => !t.nd);   // một chỗ lọc cho xem trước + khôi phục: trang mang nhãn bảng nd_* cũng không vào nd_*
 
@@ -212,9 +217,11 @@ const BANG_KHONG_KHOI_PHUC = ['pos_wallets', 'pos_orders', 'pos_order_items', 'p
   'pos_pin_chu_quan',   // HANG-1: file cũ không được đặt lại PIN chủ quán / gỡ khoá sai PIN — quên PIN: chủ quán nhờ chat soạn cách xoá PIN (không có nút)
   'pos_membership_tiers',   // HANG-1 câu 4a (chủ quán 05.11): % giảm, gói, cách có hạng chỉ sửa ở Cài đặt có PIN chủ quán — file không vượt PIN
   'pos_hoan_tien_mat',   // HUY-1: tiền mặt ra két — sổ tiền, file cũ không ghi đè
+  'pos_xoa_tai_khoan',   // XOA-TK-1: file cũ ghi đè nhật ký xoá = SĐT khách đã xoá không bao giờ được ẩn danh lại
   'tb_thiet_bi', 'tb_da_gui',   // THONG-BAO-1: tệp không mang token máy (khôi phục = máy vô dụng); khôi phục tin đã gửi làm lệch khoá chống trùng
   'pos_goi_nap',   // NAP-1 (chủ quán 06.11): gói nạp chỉ chủ quán + PIN sửa — file cũ không vượt PIN (gói "trả ít → vào nhiều" là lối tạo tiền ví)
-  'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card'];   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
+  'pos_gift_card_menh_gia', 'pos_gift_card_cai_dat', 'pos_gift_card',   // QUA-TANG-1: mệnh giá / trần là lối tạo tiền ví; thẻ là tiền khách đã trả
+  'pos_yeu_cau', 'pos_viec_cai_dat'];   // VIEC-DUYET-1: file cũ làm sống lại yêu cầu 'cho' (duyệt lại → in mã lần nữa) / mở quyền "Chỉ chủ quán" không qua PIN
 
 /** Trang _Metadata của mọi file sao lưu — backup_date giờ VN dạng T: khôi phục nhận ra file MỚI (GIO-VN-1), không đổi giờ. */
 function themTrangMeta(wb, bang) {
@@ -495,6 +502,17 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
     // GIO-VN-1: file ghi từ GIO-VN-1 (themTrangMeta) mang backup_date giờ VN `YYYY-MM-DDTHH:mm:ss`; file cũ (toISOString đuôi Z, hoặc xuất một
     // bảng trước đây không có _Metadata) → đổi giờ cũ như bước 012.
     const ngaySao = wb.Sheets._Metadata ? String(docTrang(wb.Sheets._Metadata)[0]?.backup_date ?? '') : '';
+    // XOA-TK-1 (chủ quán Q5): có khách đã xoá mà file mang trang dữ liệu khách nhưng trang Khách hàng thiếu (hoặc thiếu dòng khách đã xoá) → không biết SĐT
+    // cũ để ẩn danh lại → chặn TRƯỚC khi ghi, nêu đúng tên các trang.
+    const lam = keHoach.filter((m) => m.status === 'se_khoi_phuc');
+    const chan = await thieuTrangKhach(lam.map((m) => m.table), new Set((lam.find((m) => m.table === 'pos_customers')?.dong || []).map((d) => Number(d.id))));
+    if (chan) {
+      const trang = lam.filter((m) => chan.bang.includes(m.table)).map((m) => `"${m.sheet}"`).join(', ');
+      return res.status(400).json({ code: 'KHOI_PHUC_THIEU_KHACH', bang: chan.bang,
+        error: chan.ly_do === 'id_hong'
+          ? 'Trang "Khách hàng" có dòng không đọc được mã khách (cột id trống / sai / thiếu) — quán có khách đã tự xoá tài khoản nên máy cần đúng mã để ẩn danh lại. Dùng file sao lưu máy xuất (không sửa cột id) rồi khôi phục lại'
+          : `Trang ${trang} có dữ liệu khách, nhưng trang "Khách hàng" của file thiếu (hoặc thiếu khách đã tự xoá tài khoản) — máy không ẩn danh lại được. Bỏ các trang đó khỏi file rồi khôi phục lại` });
+    }
     // KHO-DON-VI-2 A3: bản sao lưu ghi TRƯỚC lúc bước 065 chạy (không ngày / ngày cũ hơn) → nguyên liệu kg / lít hiện trống / = lưu, hệ số 1 → hiện g / ml,
     // 0,001 — CÙNG hàm bước 065, cùng lần chèn. Bản ghi sau 065 khôi phục y nguyên. Tệp thiếu cột hiện / hệ số → thêm cột (khuôn pos_settings trên).
     const trangNL = keHoach.find((m) => m.table === 'kho_nguyen_lieu' && m.status === 'se_khoi_phuc');
@@ -504,7 +522,8 @@ router.post('/restore', authenticate, upload.single('file'), async (req, res) =>
       for (const d of trangNL.dong) Object.assign(d, hienChuan(d) || {});
     }
     try {
-      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao) });
+      // XOA-TK-1: khách đã tự xoá mà file cũ còn SĐT thật → ẩn danh lại trong CÙNG giao dịch khôi phục
+      await thucHien(keHoach, { banCu: !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(ngaySao), sauKhi: chayLaiAnDanh });
     } catch (err) {
       if (!err.loiDong) return loiGhi(res, err);
       const { bang, trang, dong, ly_do } = err.loiDong;

@@ -1,6 +1,6 @@
 /**
  * KHO-THE-1 — đường của thẻ nguyên liệu tách khỏi duong.js (file đó sát 500 dòng). Mount trong duong.js SAU authenticate + cổng nâng cấp hỏng, TRƯỚC
- * "đường lạ → 403". Quyền: ảnh — gắn / xoá chủ / quản lý (kiểm TRƯỚC khi đọc byte), xem mọi vai trò (nhận diện); trạng thái món — manage_settings như sửa món.
+ * "đường lạ → 403". Quyền: ảnh — gắn / xoá chủ / quản lý (kiểm TRƯỚC khi đọc byte), xem mọi vai trò (nhận diện); trạng thái món — sua_mon_gia như sửa món.
  */
 const express = require('express');
 const csdl = require('../database');
@@ -47,7 +47,7 @@ module.exports = (loiGhi) => {
     } catch (e) { console.error('Lỗi đọc ảnh nguyên liệu:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
   });
 
-  router.get('/mon/:id/trang-thai', checkPermission('manage_settings'), soId, async (req, res) => {
+  router.get('/mon/:id/trang-thai', checkPermission('sua_mon_gia'), soId, async (req, res) => {
     try {
       const r = await mon.trangThaiBan(csdl, Number(req.params.id), req.query.xoa === '1');   // XOA-MON-1: ?xoa=1 = hộp hỏi Xoá món
       if (!r) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });

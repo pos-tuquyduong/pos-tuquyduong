@@ -409,7 +409,8 @@ export function hanhDongPhien(trangThai) {
 // ── KET-NOI-1: mất kết nối khi thu / khi hỏi giá ─────────────────────────────
 /** B5 — MỘT chỗ dựng câu: hết lượt gửi lại mà vẫn không biết máy chủ đã ghi chưa. */
 export const CAU_CHUA_BIET_DON = 'Mất kết nối — chưa biết đơn đã ghi chưa. Đừng thu lại: mở Đơn hàng kiểm đơn mới nhất.';
-const laMatKetNoi = (e) => ['MAT_KET_NOI', 'KHO_MAT_KET_NOI'].includes(e?.code);   // api.js đã gửi lại hết lượt
+// HAN-CHO-1: quầy quá hạn (QUA_HAN) cũng là "không biết máy chủ đã ghi chưa" — không để bấm thu lần hai (kho quá hạn tới quầy là KHO_MAT_KET_NOI)
+const laMatKetNoi = (e) => ['MAT_KET_NOI', 'KHO_MAT_KET_NOI', 'QUA_HAN'].includes(e?.code);   // api.js đã gửi lại hết lượt
 // Tạo phiên hỏng mà máy chủ có thể đã ghi: mất kết nối, hoặc phiên QR còn đang tạo (DANG_XU_LY hết lượt — bấm lại ra mã mới = phiên thứ hai).
 const chuaBietDaGhi = (e) => laMatKetNoi(e) || e?.code === 'DANG_XU_LY';
 /** E2: lời dưới giỏ khi hỏi giá hỏng — mất kết nối thì câu ngắn (không chữ kỹ thuật); lỗi nghiệp vụ giữ lời máy chủ. */

@@ -144,6 +144,12 @@ async function main() {
   k('v17: khối máy đọc ghi đủ /goi-nap (token: false, 4 trường) + /vi (token: true, 8 trường); có mục "Ghi chú v17" + dòng nhật ký v17',
     thieuV17.length === 0 && HD.cua.find((c) => c.duong === '/goi-nap')?.token === false && HD.cua.find((c) => c.duong === '/vi')?.token === true
     && /### Ghi chú v17/.test(md) && /^- v17 ·/m.test(cat(md, '## Nhật ký')), thieuV17.map((x) => x.join(' ')).join(', '));
+  // v41 (WALLET-1 — viết v27, máy ghi tạm v37; chat bàn 47 gộp sau XOA-TK-1 v40 → v41): cửa trả TỆP — khối máy đọc ghi `GET /the-vi` (token: true, tep = kiểu .pkpass, tra rỗng), mã THE_VI_CHUA_CAI trong ma_loi,
+  // có mục "Ghi chú v41" + dòng nhật ký v41 + PHIEN_BAN ≥ 41, và WALLET-1 không còn ở "Đã hẹn". ĐỎ trên hợp đồng gốc (v40 chưa có cửa này).
+  const cuaTheVi = HD.cua.find((c) => c.pt === 'GET' && c.duong === '/the-vi');
+  k('v41: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v41" + dòng nhật ký v41; PHIEN_BAN ≥ 41; "Đã hẹn" hết WALLET-1',
+    cuaTheVi?.token === true && cuaTheVi?.tep === 'application/vnd.apple.pkpass' && (cuaTheVi?.tra || []).length === 0 && HD.ma_loi.includes('THE_VI_CHUA_CAI')
+    && /### Ghi chú v41 — thẻ hội viên/.test(md) && /^- v41 · [^\n]*WALLET-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 41 && !/WALLET-1 — thẻ hội viên/.test(cat(md, '## Đã hẹn', '## Phần máy đọc')), JSON.stringify(cuaTheVi || null));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -162,6 +168,13 @@ async function main() {
   k('v25: /toi ghi khach.co_pin (khối máy đọc + dòng bảng chữ) và KHÔNG ghi pin_code / băm; nhật ký có dòng v25; PHIEN_BAN ≥ 25',
     traCua('/toi').includes('khach.co_pin') && dongToi.includes('co_pin') && !traCua('/toi').some((d) => /pin_code|pin_sai|pin_khoa/.test(d)) && /^- v25 ·/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 25,
     `${traCua('/toi').includes('khach.co_pin')} · ${dongToi.includes('co_pin')} · v${HD.phien_ban}`);
+  // v40 (XOA-TK-1 — viết v27, máy ghép tạm v37, chat bàn 47 gộp sau DONG-Y-1 v39 → v40): hai cửa xoá tài khoản đúng tên chốt + 3 mã lỗi + "Ghi chú v40" + nhật ký; mục "Đã hẹn" không còn khối XOA-TK-1 chi tiết
+  const ghiV40 = cat(md, '### Ghi chú v40', '### Ghi chú v39');
+  const cuaV40 = ['GET /toi/truoc-khi-xoa', 'POST /toi/xoa-tai-khoan'].filter((c) => !HD.cua.some((x) => `${x.pt} ${x.duong}` === c && x.token === true));
+  k('v40: cửa GET /toi/truoc-khi-xoa + POST /toi/xoa-tai-khoan (token) có trong khối máy đọc; ma_loi có XAC_NHAN_SAI / CON_DON_DANG_LAM / TK_GIA_DINH; "Ghi chú v40" nhắc'
+    + ' xac_nhan, mat_khau, ma, chan; nhật ký có dòng v40; PHIEN_BAN ≥ 40',
+  !cuaV40.length && ['XAC_NHAN_SAI', 'CON_DON_DANG_LAM', 'TK_GIA_DINH'].every((m) => MA.has(m)) && ['`xac_nhan`', '`mat_khau`', '`ma`', '`chan`'].every((f) => ghiV40.includes(f))
+    && /^- v40 · [^\n]*XOA-TK-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 40, `thiếu cửa: ${cuaV40.join(', ') || '—'} · v${HD.phien_ban}`);
   k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
     ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
     `${ghiV25.length} · ${ghiV21.length}`);
@@ -341,6 +354,14 @@ async function main() {
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
+    'POST /toi/xoa-tai-khoan': () => ({ xac_nhan: 'XOA', mat_khau: MAT_KHAU_MAU }),   // v40 (XOA-TK-1): xoá khách RIÊNG (khachXoa) — khách mẫu còn cho [I3]
+  };
+  // v40: khách bỏ đi cho cửa xoá — đăng ký bằng mã App (gửi giả), đặt cùng mật khẩu mẫu → token mới
+  const SDT_XOA = '0936123457';
+  const khachXoa = async () => {
+    await goi('POST', '/kh/dang-nhap/xin-ma', { sdt: SDT_XOA });
+    const t = (await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: SDT_XOA, ma: guiMa.layMaGiaCuoi()?.ma, ten: 'Khách xoá mẫu', xung_ho: 'anh' })).j.token;
+    return (await goi('PUT', '/kh/mat-khau', { mat_khau_moi: MAT_KHAU_MAU }, t)).j.token;
   };
   const coDuong = (o, phan) => {
     if (!phan.length) return true;
@@ -391,13 +412,21 @@ async function main() {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
     const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : idQua || 0));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
-    const r = await goi(c.pt, url, than, c.token ? tk : null);
+    const tkCua = ten(c) === 'POST /toi/xoa-tai-khoan' ? await khachXoa() : tk;   // v27: cửa xoá dùng khách RIÊNG
+    const r = await goi(c.pt, url, than, c.token ? tkCua : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
     if (ten(c) === 'POST /thiet-bi') idThietBi = r.j.id || null;   // v37: DELETE /thiet-bi/:id gỡ đúng máy vừa đăng ký
     if (ten(c) === 'PUT /mat-khau' && r.j.token) tk = r.j.token;   // v22: đặt mật khẩu → mọi token cũ 401, dùng token mới cho các lượt sau
     if (ten(c) === 'POST /nhan-ma-bill') {   // v15 (VOUCHER-2 Q2): data.voucher_code = mã MỚI trong ví (không còn là mã in bill) + data.mo_ta
       k('nhan-ma-bill v15: data.voucher_code là mã MỚI (≠ mã in bill) + data.mo_ta là chuỗi', !!r.j.data?.voucher_code && r.j.data.voucher_code !== maBill
         && typeof r.j.data?.mo_ta === 'string', JSON.stringify(r.j.data || null));
+    }
+    if (c.tep) {   // WALLET-1 (v41): cửa trả TỆP, không JSON — công tắc mặc định TẮT nên ở đây là 404 KHONG_TIM_THAY; tệp thật + chữ ký thử ở cong_cu/thu_WALLET1.js
+      k(`${ten(c)} cửa trả tệp: khối máy đọc ghi \`tep\` là kiểu nội dung (chuỗi) + \`tra\` rỗng`, typeof c.tep === 'string' && /^[a-z]+\/[a-z.+-]+$/.test(c.tep) && (c.tra || []).length === 0);
+      k(`${ten(c)} công tắc mặc định TẮT → 404 KHONG_TIM_THAY`, r.status === 404 && r.j.code === 'KHONG_TIM_THAY', `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`);
+      const ktTep = await goi(c.pt, url, than);
+      k(`${ten(c)} không token → 401 KH_TOKEN_SAI`, ktTep.status === 401 && ktTep.j.code === 'KH_TOKEN_SAI', `HTTP ${ktTep.status}`);
+      continue;
     }
     const thieu = (c.tra || []).filter((d) => !coDuong(r.j, d.split('.')));
     k(`${ten(c)} → 200, đủ ${(c.tra || []).length} trường`, r.status === 200 && r.j.success === true && thieu.length === 0,

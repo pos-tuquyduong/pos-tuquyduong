@@ -84,18 +84,41 @@ const CHO_GUI_LAI_MS = [500, 1500];                         // chờ trước l�
 const MA_GUI_LAI = ['MAT_KET_NOI', 'KHO_MAT_KET_NOI'];      // lỗi mạng: GET và lời gọi đọc được gửi lại
 const MA_GUI_LAI_CO_MA = ['DANG_XU_LY', 'KHO_BAN'];         // thêm cho lời gọi mang mã lượt bấm (máy chủ chưa ghi / trả đúng bản đã ghi)
 const loiMatKetNoi = () => Object.assign(new Error(LOI_MAT_KET_NOI), { status: 0, code: 'MAT_KET_NOI' });
-// GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo do màn gọi tự đặt.
-const loiQuaHan = () => Object.assign(new Error('Máy chủ trả lời quá lâu — thử lại sau'), { status: 0, code: 'QUA_HAN' });
+// GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo đặt ở LOI_QUA_HAN ngay dưới.
+// HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (nạp ví không có mã chống trùng — việc CHONG-TRUNG-1)
+// → KHÔNG mời "thử lại", nói rõ chưa biết đã ghi. GET quá hạn giữ lời cũ.
+const LOI_QUA_HAN = { doc: 'Máy chủ trả lời quá lâu — thử lại sau', ghi: 'Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại' };
+const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';
+const loiQuaHan = (ghi) => Object.assign(new Error(ghi ? LOI_QUA_HAN.ghi : LOI_QUA_HAN.doc), { status: 0, code: 'QUA_HAN' });
 /** Gửi lại không? thuLai: 'mang' (chỉ lỗi mạng) · 'co_ma' (thêm DANG_XU_LY / KHO_BAN). */
 const nenGuiLai = (err, thuLai) => !!thuLai && (MA_GUI_LAI.includes(err?.code) || (thuLai === 'co_ma' && MA_GUI_LAI_CO_MA.includes(err?.code)));
-/** MỘT chỗ gọi fetch (request / upload / download): không có trả lời → MAT_KET_NOI, lời tiếng Việt. */
-async function goiFetch(url, options) {
+// HAN-CHO-1: MỌI lời gọi có hạn chờ (05.12: máy chủ không trả lời → màn quay mãi). Mỗi số một hằng có tên (chủ quán duyệt 06.12).
+export const HAN_QUAY = { MAC_DINH_MS: 20000, DAI_MS: 60000, SAO_LUU_MS: 300000 };   // DAI: tải lên, báo cáo, gọi Ahamove, phiên thanh toán
+const hanTheoThan = (body) => (body && typeof body !== 'string' ? HAN_QUAY.DAI_MS : HAN_QUAY.MAC_DINH_MS);   // MỘT luật: gửi tệp (FormData / Blob) → hạn tải lên
+/** MỘT chỗ gọi fetch (request / upload / download / layByte / fetchCoHan). han (ms) phủ CẢ lúc đọc thân (doc đọc trong hạn): hết hạn → QUA_HAN
+ *  (không gửi lại — máy chủ có thể vẫn đang chạy). Không có trả lời → MAT_KET_NOI. Tín hiệu RIÊNG của nơi gọi (options.signal) nối tay vào bộ huỷ
+ *  (không dùng AbortSignal.any — thiếu ở Edge / Safari cũ); nơi gọi tự huỷ thì nhận lại đúng lỗi gốc (AbortError — trước
+ *  HAN-CHO-1 là MAT_KET_NOI; nơi duy nhất truyền tín hiệu là layByte, DonAppNoi.jsx chỉ bắt rồi kêu Ding, không phân nhánh theo mã). */
+async function goiFetch(url, options, han, doc) {
+  const huy = new AbortController();
+  const hen = setTimeout(() => huy.abort(), han);
+  const rieng = options.signal;
+  const theo = () => huy.abort();
+  if (rieng) { if (rieng.aborted) huy.abort(); else rieng.addEventListener('abort', theo, { once: true }); }
   try {
-    return await fetch(url, options);
-  } catch {
-    throw loiMatKetNoi();   // lời gọi có hạn (signal) bị huỷ: request đổi sang QUA_HAN theo signal.aborted
+    return await doc(await fetch(url, { ...options, signal: huy.signal }));
+  } catch (e) {
+    if (rieng?.aborted) throw e;
+    if (huy.signal.aborted) throw loiQuaHan(laLoiGhi(options));
+    throw e?.status !== undefined ? e : loiMatKetNoi();
+  } finally {
+    clearTimeout(hen);
+    rieng?.removeEventListener('abort', theo);
   }
 }
+/** HAN-CHO-1: lối cho các chỗ fetch cũ của màn — đọc HẾT thân trong hạn rồi trả Response mới (màn giữ nguyên res.ok / res.json() / res.blob()). */
+export const fetchCoHan = (url, options = {}, han = hanTheoThan(options.body)) => goiFetch(url, options, han,
+  async (r) => new Response(r.status === 204 ? null : await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }));
 const MA_TRANG_PROXY = [502, 503, 504, 520, 521, 522, 523, 524];   // trang lỗi (không JSON) của Render / Cloudflare đứng trước máy chủ
 
 /** Dựng Error mang theo status + code để nơi gọi phân nhánh được nếu cần. */
@@ -187,19 +210,11 @@ class ApiClient {
     }
     const guiLai = thuLai !== undefined ? thuLai : (options.method || 'GET') === 'GET' ? 'mang' : false;
 
+    // HAN-CHO-1: thân không phải chuỗi (Blob ảnh, tiếng) = tải lên → hạn dài
+    const hanGoi = han || hanTheoThan(options.body);
     for (let lan = 0; ; lan++) {
-      const huy = han ? new AbortController() : null;
-      const hen = huy && setTimeout(() => huy.abort(), han);
       try {
-        let response, data;
-        try {
-          response = await goiFetch(url, { ...options, headers, ...(huy ? { signal: huy.signal } : {}) });
-          data = await readBody(response);
-        } catch (e) {
-          throw huy?.signal.aborted ? loiQuaHan() : e;
-        } finally {
-          clearTimeout(hen);
-        }
+        const { response, data } = await goiFetch(url, { ...options, headers }, hanGoi, async (r) => ({ response: r, data: await readBody(r) }));
 
         if (!response.ok) {
           this.raiseForStatus(response, data);
@@ -241,28 +256,18 @@ class ApiClient {
     return this.request(endpoint, data === undefined ? { method: 'DELETE' } : { method: 'DELETE', body: JSON.stringify(data) });
   }
 
-  /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). Không truyền = không hạn (hành vi cũ, syncApi.import). */
+  /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). HAN-CHO-1: không truyền = HAN_QUAY.DAI_MS (syncApi.import). */
   async upload(endpoint, formData, { han } = {}) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
 
-    const huy = han ? new AbortController() : null;
-    const hen = huy && setTimeout(() => huy.abort(), han);
-    let response, data;
-    try {
-      response = await goiFetch(url, {
-        method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        body: formData,
-        ...(huy ? { signal: huy.signal } : {})
-      });
-      // POS-1 — upload đi qua CÙNG bộ phân loại với request().
-      data = await readBody(response);
-    } catch (e) {
-      throw huy?.signal.aborted ? loiQuaHan() : e;
-    } finally {
-      clearTimeout(hen);
-    }
+    const { response, data } = await goiFetch(url, {
+      method: 'POST',
+      headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      body: formData
+    }, han || HAN_QUAY.DAI_MS, async (r) => ({ response: r, data: await readBody(r) }));
+
+    // POS-1 — upload đi qua CÙNG bộ phân loại với request().
     if (!response.ok) {
       this.raiseForStatus(response, data);
     }
@@ -274,7 +279,7 @@ class ApiClient {
     const huy = new AbortController();
     const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
     try {
-      const response = await goiFetch(duong, { signal: huy.signal });
+      const response = await goiFetch(duong, { signal: huy.signal }, HAN_TAI_BYTE_MS, (r) => r);
       if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
       return await response.arrayBuffer();
     } finally { clearTimeout(hen); }
@@ -282,31 +287,26 @@ class ApiClient {
 
   /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi → ném Error; quá HAN_TAI_BYTE_MS (kể cả đứt giữa thân ảnh) → QUA_HAN, lời tiếng Việt. */
   async taiTep(duong) {
-    const huy = new AbortController();
-    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
-    try {
-      const response = await goiFetch(duong, { signal: huy.signal });
-      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
-      return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
-    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }
+    return goiFetch(duong, {}, HAN_TAI_BYTE_MS, async (r) => {   // HAN-CHO-1: hạn của goiFetch phủ cả lúc đọc thân ảnh
+      if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
+      return { blob: await r.blob(), kieu: String(r.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
+    });
   }
 
   async download(endpoint, filename) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
 
-    const response = await goiFetch(url, {
+    const { response, data, blob } = await goiFetch(url, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    });
+    }, HAN_QUAY.SAO_LUU_MS, async (r) => (r.ok ? { response: r, blob: await r.blob() } : { response: r, data: await readBody(r) }));
 
     // POS-1 — download đi qua CÙNG bộ phân loại. Trước đây hết phiên khi bấm
     // "Xuất CSV" chỉ hiện "Không có token xác thực" rồi kẹt tại chỗ.
     if (!response.ok) {
-      const data = await readBody(response);
       this.raiseForStatus(response, data);
     }
 
-    const blob = await response.blob();
     const downloadUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = downloadUrl;
@@ -319,6 +319,7 @@ class ApiClient {
 }
 
 export const api = new ApiClient();
+const DAI = { han: HAN_QUAY.DAI_MS };   // HAN-CHO-1: lời gọi hợp lệ dài (báo cáo theo kỳ, Ahamove, phiên thanh toán)
 
 // Auth API
 export const authApi = {
@@ -363,7 +364,8 @@ export const customersV2Api = {
   // Phase B: Cập nhật chiết khấu mặc định cho khách
   updateDiscount: (phone, data) => api.put(`/v2/customers/${phone}/discount`, data),
   // CT-1a: ngày sinh nhập MỘT lần; đã có thì chỉ người có quyền sua_ngay_sinh sửa (bắt lý do)
-  datNgaySinh: (phone, ngaySinh, lyDo) => api.put(`/v2/customers/${encodeURIComponent(phone)}/ngay-sinh`, { ngay_sinh: ngaySinh, ly_do: lyDo || undefined })
+  datNgaySinh: (phone, ngaySinh, lyDo) => api.put(`/v2/customers/${encodeURIComponent(phone)}/ngay-sinh`, { ngay_sinh: ngaySinh, ly_do: lyDo || undefined }),
+  daXoa: () => api.get('/v2/customers/da-xoa'),   // XOA-TK-1: khách tự xoá tài khoản trên App (chỉ chủ quán)
 };
 
 // CT-1a · Cài đặt "Chương trình" (quyền manage_promotions) — chỉ lưu cấu hình; áp tại quầy là CT-1b
@@ -407,6 +409,21 @@ export const giftCardApi = {
   cuaDon: (orderId) => api.get(`/gift-card/don/${encodeURIComponent(orderId)}`),
   inPhieu: (ids, ngu) => api.post('/gift-card/in', { ids, ...ngu }),   // ngu = { order_id } | { phone } — máy chủ chỉ in thẻ thuộc đúng đơn / khách
   huy: (id, lyDo, pin) => api.post(`/gift-card/${id}/huy`, { ly_do: lyDo, pin })
+};
+
+// ANH-THE-1: ảnh gói Nạp tiền / mệnh giá Gift card / hạng thẻ / nhóm món — MỘT khuôn; ghi CHỈ chủ quán (máy chủ chặn); ảnh đọc qua đường dẫn `anh` trong danh sách.
+const DUONG_ANH_THE = { nap: (ma) => `/goi-nap/${ma}/anh`, gift: (ma) => `/gift-card/menh-gia/${ma}/anh`, hang: (ma) => `/tiers/${ma}/anh`,
+  nhom: (ma) => `/products/nhom/${encodeURIComponent(ma)}/anh` };
+export const anhTheApi = {
+  gui: (loai, ma, khoi) => api.request(DUONG_ANH_THE[loai](ma), { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  // thu nhỏ ở máy như ảnh món (cùng ANH_MON) rồi gửi — nhập lười để AnhMon.jsx không kéo Kho/anh vào bó của nó
+  tai: async (loai, ma, tep) => {
+    const { thuNhoAnh, ANH_MON } = await import('../pages/Kho/anh');
+    const khoi = await thuNhoAnh(tep, ANH_MON);
+    if (!khoi) throw new Error('Máy không thu nhỏ được ảnh này — chọn ảnh khác');
+    return anhTheApi.gui(loai, ma, khoi);
+  },
+  xoa: (loai, ma) => api.delete(DUONG_ANH_THE[loai](ma))
 };
 
 // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng (Cài đặt → Điểm thưởng; đổi cần quyền manage_promotions)
@@ -493,9 +510,9 @@ export const ordersApi = {
 // BH-2 · Phiên thanh toán (P3): giữ tiền tài khoản → chốt (tiền mặt / tài khoản) hoặc QR payOS tự xác nhận
 export const thanhToanApi = {
   // KET-NOI-1 B3: tạo / chốt phiên mang mã lượt bấm (thân có ma_gui · id phiên) → gửi lại NGUYÊN yêu cầu khi rớt mạng / máy chủ đang làm
-  taoPhien: (data) => api.post('/thanh-toan/phien', data, { thuLai: 'co_ma' }),
+  taoPhien: (data) => api.post('/thanh-toan/phien', data, { thuLai: 'co_ma', ...DAI }),   // HAN-CHO-1: có thể gọi payOS (≤ 10 s) + giao dịch
   hoiPhien: (id) => api.get(`/thanh-toan/phien/${id}`),
-  chotPhien: (id, data = {}) => api.post(`/thanh-toan/phien/${id}/chot`, data, { thuLai: 'co_ma' }),
+  chotPhien: (id, data = {}) => api.post(`/thanh-toan/phien/${id}/chot`, data, { thuLai: 'co_ma', ...DAI }),
   huyPhien: (id) => api.post(`/thanh-toan/phien/${id}/huy`, {}),
   xacNhanTay: (id, lyDo) => api.post(`/thanh-toan/phien/${id}/xac-nhan-tay`, { ly_do: lyDo }),
   datPin: (phone, pin, pinLai) => api.post('/thanh-toan/pin', { phone, pin, pin_lai: pinLai })
@@ -523,15 +540,15 @@ export const manKhachApi = {
 // GIAO-1 · Giao hàng Ahamove: máy chủ hỏi Ahamove (khoá không ra trình duyệt); huỷ đơn giao đi qua ordersApi.huyGiao (cùng đường huỷ)
 export const giaoHangApi = {
   caiDat: () => api.get('/giao-hang/cai-dat'),
-  diaChi: (q) => api.get(`/giao-hang/dia-chi?q=${encodeURIComponent(q)}`),
+  diaChi: (q) => api.get(`/giao-hang/dia-chi?q=${encodeURIComponent(q)}`, DAI),   // HAN-CHO-1: các lời gọi máy chủ hỏi Ahamove — hạn dài
   diemLay: (data) => api.post('/giao-hang/diem-lay', data),
-  baoPhi: (data) => api.post('/giao-hang/bao-phi', data),
-  danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay
+  baoPhi: (data) => api.post('/giao-hang/bao-phi', data, DAI),
+  danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay; hạn mặc định (máy chủ đọc chuyến song song, mỗi lời ≤ 8 s)
   trangThai: () => api.get('/giao-hang/trang-thai'),   // TB-XEP-1 A3: CHỈ ĐỌC — trạng thái các chuyến gần đây → { chuyen: [{ id, code, trang_thai, tai_xe_ten }] }
   canhBao: () => api.get('/giao-hang/canh-bao'),   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp 15 phút → { canh_bao: null | {...} }
   nhan: (id) => api.post(`/giao-hang/${id}/nhan`, {}),
-  goiXe: (id, loaiXe, tu) => api.post(`/giao-hang/${id}/goi-xe`, { ...(loaiXe ? { loai_xe: loaiXe } : {}), tu }),   // tu: trạng thái thẻ màn đang thấy
-  huyChuyen: (id, lyDo) => api.post(`/giao-hang/${id}/huy-chuyen`, { ly_do: lyDo }),
+  goiXe: (id, loaiXe, tu) => api.post(`/giao-hang/${id}/goi-xe`, { ...(loaiXe ? { loai_xe: loaiXe } : {}), tu }, DAI),   // tu: trạng thái thẻ màn đang thấy
+  huyChuyen: (id, lyDo) => api.post(`/giao-hang/${id}/huy-chuyen`, { ly_do: lyDo }, DAI),
   inTem: (id, lai = false) => api.post(`/giao-hang/${id}/in-tem`, { lai }),
   dongThe: (id, lyDo) => api.post(`/giao-hang/${id}/dong-the`, { ly_do: lyDo }),
   huyDon: (id, lyDo, doDaPha) => api.put(`/orders/${id}/cancel`, { reason: lyDo, ...(doDaPha ? { do_da_pha: doDaPha } : {}) }),
@@ -545,6 +562,7 @@ export const inTramApi = {
   tomTat: () => api.get('/in/tom-tat'),
   ds: () => api.get('/in/lenh'),
   gui: (body) => api.post('/in/lenh', body),   // { order_id, loai[], so_lien, tem[], in_lai }
+  thu: (loai) => api.post('/in/thu', { loai }),   // IN-THU-1: in thử một loại tờ — không tạo đơn
   inLai: (id) => api.post(`/in/lenh/${id}/in-lai`, {}),
   inTay: (orderId, lenhIds) => api.post('/in/in-tay', { order_id: orderId, lenh_ids: lenhIds }),   // đúng các lệnh đã in bằng máy này
   tamDungApp: (tamDung) => api.post('/in/tam-dung-app', { tam_dung: tamDung }),
@@ -553,6 +571,18 @@ export const inTramApi = {
   taoKhoa: (pin) => api.post('/in/tram/khoa', { pin }),
   thuHoiKhoa: (pin) => api.post('/in/tram/khoa/thu-hoi', { pin }),
   taiBoCai: () => api.download('/in/bo-cai', 'cai_tram_in.cmd'),
+};
+
+// VIEC-DUYET-1 · mục Việc: hộp Cần duyệt, xin in gift card, Cài đặt việc, sổ in (máy chủ kiểm quyền theo loại MỖI lần)
+export const viecApi = {
+  xinIn: (giftId, lyDoMa, lyDo) => api.post('/viec/yeu-cau', { gift_id: giftId, ly_do_ma: lyDoMa, ly_do: lyDo }),
+  hop: () => api.get('/viec/hop'),
+  duyet: (id, xacNhan) => api.post(`/viec/yeu-cau/${id}/duyet`, xacNhan),   // { pin } (chủ quán) | { mat_khau } (quản lý)
+  tuChoi: (id, lyDo) => api.post(`/viec/yeu-cau/${id}/tu-choi`, { ly_do: lyDo }),
+  tomTat: () => api.get('/viec/tom-tat'),
+  caiDat: () => api.get('/viec/cai-dat'),
+  luuCaiDat: (caiDat, pin) => api.put('/viec/cai-dat', { cai_dat: caiDat, pin }),
+  soIn: (loc) => api.get(`/viec/so-in?${new URLSearchParams(loc)}`),   // { gift_id } | { phone } | { tu, den }
 };
 
 // Refunds API
@@ -589,25 +619,25 @@ export const syncApi = {
 
 // Reports API
 export const reportsApi = {
-  daily: (date) => api.get(`/reports/daily${date ? '?date=' + date : ''}`),
+  daily: (date) => api.get(`/reports/daily${date ? '?date=' + date : ''}`, DAI),
   sales: (from, to, group_by = 'day') => 
-    api.get(`/reports/sales?from=${from}&to=${to}&group_by=${group_by}`),
+    api.get(`/reports/sales?from=${from}&to=${to}&group_by=${group_by}`, DAI),
   products: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return api.get(`/reports/products${query ? '?' + query : ''}`);
+    return api.get(`/reports/products${query ? '?' + query : ''}`, DAI);
   },
-  balance: () => api.get('/reports/balance'),
+  balance: () => api.get('/reports/balance', DAI),
   staff: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return api.get(`/reports/staff${query ? '?' + query : ''}`);
+    return api.get(`/reports/staff${query ? '?' + query : ''}`, DAI);
   },
   // Phase B: Báo cáo chiết khấu + shipping
   discounts: (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    return api.get(`/reports/discounts${query ? '?' + query : ''}`);
+    return api.get(`/reports/discounts${query ? '?' + query : ''}`, DAI);
   },
   // NAP-1: sổ sách tiền nạp (tiền thật vào quán · bán hàng trừ thưởng nạp đã dùng · quán đang giữ hộ khách)
-  soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`)
+  soSach: (tu, den) => api.get(`/reports/so-sach?tu=${tu}&den=${den}`, DAI)
 };
 
 // Discount Codes API - Phase B
@@ -640,6 +670,12 @@ export const ndKhoaApi = {
   ds: () => api.get('/nd-khoa-sao-luu'),
   tao: (ten, pin) => api.post('/nd-khoa-sao-luu', { ten, pin }),
   thuHoi: (id, pin) => api.post(`/nd-khoa-sao-luu/${id}/thu-hoi`, { pin })
+};
+
+// WALLET-1: thẻ Cài đặt "📱 App khách hàng" › Thẻ Ví Apple — trạng thái (chứng chỉ đã cài chưa, công tắc) + bật / tắt (khoá the_vi_bat của Cài đặt có sẵn)
+export const theViApi = {
+  trangThai: () => api.get('/kh/the-vi/trang-thai'),
+  bat: (bat) => api.put('/settings', { settings: { the_vi_bat: bat ? '1' : '0' } })
 };
 
 // HANG-1 · Hạng thẻ: cài đặt hạng + gói, PIN chủ quán, cấp / thu hồi hạng chỉ cấp (chủ quán + PIN), nhật ký hạng của khách

@@ -18,13 +18,14 @@ import ManPin from './ManPin';
 import ManQr from './ManQr';
 import KhungGiao from './KhungGiao';
 import ChipVoucher from './ChipVoucher';
-import AnhMon, { HinhLy, mauNhom } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
+import AnhMon, { HinhLy, mauNhom, AnhTab, BieuTuongThe } from './AnhMon';   // ANH-MON-1 + GIAO-DIEN-4 (hình ly theo nhóm)
 import MaGhepManKhach, { useQuayManKhach } from '../ManKhach/MaGhep';
 import { CACH_TRA_MAC_DINH, CAU_CHUA_BIET_DON, boVoucherLoi, chiaTra, coGia, coSoMayChu, coTuyChon, khoaGop, nhanTon, soDongMayChu, tpCanTrongGio, dongThe, dsGoiThe, giaHang, hangChiCap, khoaTinh, kiemTraNap, thanBaoGio, canChotVoucher, xetChotVoucher, NHIP_HOI_VC_MS, latQuaMayChu, xetLatVoucher, xetHoiNhip, nhanTraLoi, kiemTraThe, kiemTraThem, layGoiNap, layThe, loiTinhGia, phanTramHang, tachTrang, thanPhien, thanTinhThu, tinhGio, viTriMayChu, xuLyLoiPin, xuLyThuHong, chamGift, doiSoGift, layDonRieng, layGift } from './tinh';
 import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh mã lượt bấm của Kho
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
 import { DaiBanKhongKiem } from '../CaiDat/BanKhongKiemKho';   // BAN-THU-1: dải vàng khi chủ quán bật "Bán không kiểm kho"
+import { taoBoNap, useLamMoiKhiQuayLai } from '../../utils/lamMoiKhiQuayLai';   // LAM-MOI-1: món còn / hết + Flash tự làm mới
 import './banHang.css';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -33,7 +34,6 @@ const NHOM_NAP = 'nap';                                     // NAP-1: nhóm "N�
 const NHOM_GIFT = 'gift';                                   // QUA-TANG-1: nhóm "Gift card" (mệnh giá bật, đơn riêng, chỉ tiền mặt / QR)
 const NHOM_TOPPING = 'topping_rieng';                       // TOPPING-1: tab "Topping" — topping có giá bán riêng
 const ID_NAP_TU = -2000000;                                 // khoá dòng giỏ của gói nạp — cùng dải máy chủ dùng (utils/viKhach.js)
-const CHU_KY_FLASH_MS = 60000;                              // làm mới Flash mỗi 60 giây
 const DO_TRE_TINH_MS = 250;                                 // gom các lần chạm liên tiếp thành một lần hỏi máy chủ
 const NHAN_KIEU = { tudong: 'Tự động', dienthoai: 'Điện thoại', maytinhbang: 'Máy tính bảng' };
 const CACH_DON = { tien_mat: 'cash', chuyen_khoan: 'transfer', tai_khoan: 'balance' };   // cách trên màn → payment_method của đơn
@@ -55,6 +55,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
 
   const [sp, setSp] = useState([]);
   const [dsGoiNap, setDsGoiNap] = useState([]);
+  const [anhNhom, setAnhNhom] = useState({});             // ANH-THE-1: mã nhóm → đường dẫn ảnh nhóm (chưa có → tab giữ hình ly)
   const [dsGift, setDsGift] = useState([]);                 // QUA-TANG-1: mệnh giá gift card đang bật
   const [nhom, setNhom] = useState('all');
   const [gio, setGio] = useState([]);
@@ -101,9 +102,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const baoManKhach = manKhach.baoPhien;
   useEffect(() => { if (qr?.id) baoManKhach(qr.id); }, [qr?.id, baoManKhach]);
 
-  const napSanPham = useCallback(async () => {
-    try { setSp(await productsApi.list({ with_stock: 'true' })); } catch (e) { setLoi('Không thể tải danh sách sản phẩm: ' + e.message); }
-  }, []);
+  const boNapSp = useRef(null);                             // LAM-MOI-1: bộ nạp món — chỉ setSp khi nội dung đổi, lượt cũ về muộn bỏ, lỗi ngầm không báo
+  if (!boNapSp.current) boNapSp.current = taoBoNap({ lay: () => productsApi.list({ with_stock: 'true' }), datDs: setSp,
+    baoLoi: (e) => setLoi('Không thể tải danh sách sản phẩm: ' + e.message) });
+  const napSanPham = useCallback((ngam = false) => boNapSp.current(ngam), []);   // ngam = true: làm mới ngầm (chỉ lần tải đầu báo lỗi)
   const napFlash = useCallback(async () => {
     try { const r = await api.get('/flash'); if (r.success) setFlash(r.data); } catch { /* lỗi mạng: coi như không có Flash, không chặn bán */ }
   }, []);
@@ -113,12 +115,13 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     napFlash();
     api.get('/tiers').then((r) => { if (r.success) setDsHang(r.data.tiers || []); }).catch(() => {});
     goiNapApi.danhSach().then((r) => setDsGoiNap(Array.isArray(r) ? r : [])).catch(() => {});   // không tải được: chỉ không hiện nhóm Nạp tiền
+    api.get('/products/nhom').then((r) => setAnhNhom(Object.fromEntries((r.data || []).filter((g) => g.anh).map((g) => [g.ma, g.anh])))).catch(() => {});   // ANH-THE-1: không tải được → tab giữ hình ly
     api.get('/gift-card/menh-gia').then((r) => setDsGift(r.data || [])).catch(() => {});   // QUA-TANG-1: không tải được → chỉ không hiện nhóm Gift card
     getLogo().then((logo) => { if (logo) setCaiDatHoaDon((c) => ({ ...c, store_logo: logo })); }).catch(() => {});
     api.get('/settings').then((r) => { if (r.success && r.data) setCaiDatHoaDon((c) => ({ ...c, ...r.data })); }).catch(() => {});
-    const h = setInterval(napFlash, CHU_KY_FLASH_MS);
-    return () => clearInterval(h);
   }, [napSanPham, napFlash]);
+  const lamMoiNgam = useCallback(() => Promise.all([napSanPham(true), napFlash()]), [napSanPham, napFlash]);   // LAM-MOI-1: MỘT nhịp chung cho món + Flash
+  useLamMoiKhiQuayLai(lamMoiNgam);
 
   const datLaiCach = () => { setCachTra(CACH_TRA_MAC_DINH); setCachConLai('tien_mat'); setDungMe(false); };   // MỘT chỗ đặt lại: cách trả, phần còn lại, ví mẹ
   const chonKhach = async (c) => {
@@ -312,7 +315,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         paymentMethod: cachDon },
       gift: !!anh.gift,   // QUA-TANG-1: màn kết thúc hiện mã + nút in phiếu gift card
     });
-    setDaIn(false); setGio([]); setQr(null); setHoiPin(null); setMa(''); setMaGo(''); boVoucher(); setCheDoGiao(false); setGiao(null); napSanPham();
+    setDaIn(false); setGio([]); setQr(null); setHoiPin(null); setMa(''); setMaGo(''); boVoucher(); setCheDoGiao(false); setGiao(null); napSanPham(true);
   };
   hoanTatRef.current = hoanTat;
 
@@ -427,7 +430,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
       <ThanhKhach khach={khach} hang={hang} onChon={chonKhach} onBo={boKhach} />
       <div className="bh-hang-tren">
         {['all', ...dsNhom].map((n) => (
-          <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <LayoutGrid size={16} /> : <HinhLy nhom={n} kich={18} />}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
+          <button key={n} className={`bh-tab bh-tab-co-ic${nhom === n ? ' bh-chon' : ''}`} onClick={() => setNhom(n)}><i className="bh-tab-ic">{n === 'all' ? <LayoutGrid size={16} /> : <AnhTab anh={anhNhom[n]}><HinhLy nhom={n} kich={18} /></AnhTab>}</i>{n === 'all' ? 'Tất cả' : tenNhom[n] || n}</button>
         ))}
         {dsRieng.length > 0 && <button className={`bh-tab${nhom === NHOM_TOPPING ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_TOPPING)}>Topping</button>}
         {dsGoiNap.length > 0 && <button className={`bh-tab${nhom === NHOM_NAP ? ' bh-chon' : ''}`} onClick={() => setNhom(NHOM_NAP)}>Nạp tiền</button>}
@@ -438,6 +441,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         {nhom === NHOM_NAP && dsGoiNap.map((g) => (
           <div key={`nap-${g.id}`} className="bh-mon-bao">
             <button className="bh-mon" onClick={() => chamNap(g)}>
+              <span className="bh-hinh" style={{ background: mauNhom().nen }}><AnhMon anh={g.anh} kich={96} bieuTuong={<BieuTuongThe loai="nap" co={44} />} /></span>
               <span className="bh-chu-mon">
                 <span className="bh-mon-ten">{g.ten}</span>
                 <span><span className="bh-gia">{vnd(g.khach_tra)}</span></span>
@@ -449,6 +453,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         {nhom === NHOM_GIFT && dsGift.map((g) => (
           <div key={`gift-${g.id}`} className="bh-mon-bao">
             <button className="bh-mon" onClick={() => chamGiftQuay(g)}>
+              <span className="bh-hinh" style={{ background: mauNhom().nen }}><AnhMon anh={g.anh} kich={96} bieuTuong={<BieuTuongThe loai="gift" co={44} />} /></span>
               <span className="bh-chu-mon">
                 <span className="bh-mon-ten"><Gift size={14} /> {g.ten}{g.vao_tk > g.khach_tra && <span className="bh-nhan-km">KM</span>}</span>
                 <span>Trả <span className="bh-gia">{vnd(g.khach_tra)}</span></span>
@@ -462,6 +467,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
           return (
             <div key={`the-${tier.id}-${so_thang}`} className="bh-mon-bao">
               <button className="bh-mon" disabled={caoHon} onClick={() => chamThe(tier, { so_thang, gia })}>
+                <span className="bh-hinh" style={{ background: mauNhom().nen }}><AnhMon anh={tier.anh} kich={96} bieuTuong={<BieuTuongThe loai="hang" co={44} />} /></span>
                 <span className="bh-chu-mon">
                   <span className="bh-mon-ten">{tier.name} · {so_thang} tháng</span>
                   <span><span className="bh-gia">{vnd(gia)}</span></span>
@@ -473,7 +479,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         })}
         {nhom === NHOM_THE && hangChiCap(dsHang).map((t) => (
           <div key={`cap-${t.id}`} className="bh-mon-bao">
-            <button className="bh-mon" disabled><span className="bh-chu-mon"><span className="bh-mon-ten">{t.name}</span><span className="bh-mon-ton">Chủ quán cấp</span></span></button>
+            <button className="bh-mon" disabled><span className="bh-hinh" style={{ background: mauNhom().nen }}><AnhMon anh={t.anh} kich={96} bieuTuong={<BieuTuongThe loai="hang" co={44} />} /></span><span className="bh-chu-mon"><span className="bh-mon-ten">{t.name}</span><span className="bh-mon-ton">Chủ quán cấp</span></span></button>
           </div>
         ))}
         {nhom !== NHOM_NAP && nhom !== NHOM_GIFT && nhom !== NHOM_THE && dsMon.map((s) => {

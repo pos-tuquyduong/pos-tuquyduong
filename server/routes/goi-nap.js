@@ -10,6 +10,7 @@ const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemPinChuQuan } = require('../utils/pinChuQuan');
 const { loiGhi } = require('./wallets');   // kho bận → 409 KHO_BAN, lỗi khác → 500 không lộ lời máy
+const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh gói — luật MỘT chỗ
 
 const router = express.Router();
 const TRUONG = 'id, ten, khach_tra, vao_tk, is_active, thu_tu';
@@ -39,7 +40,7 @@ const dsGoiBat = () => query(`SELECT ${TRUONG} FROM pos_goi_nap WHERE is_active 
 
 router.get('/', authenticate, async (req, res) => {
   try {
-    res.json(await dsGoiBat());
+    res.json(await anhThe.kemAnh({ query }, 'nap', await dsGoiBat()));   // ANH-THE-1: chỉ quầy có `anh` — dsGoiBat dùng chung với App KH giữ nguyên
   } catch (err) {
     console.error('Gói nạp:', err);
     res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' });
@@ -48,7 +49,7 @@ router.get('/', authenticate, async (req, res) => {
 
 router.get('/tat-ca', authenticate, checkPermission('manage_products'), async (req, res) => {
   try {
-    res.json(await query(`SELECT ${TRUONG} FROM pos_goi_nap ORDER BY is_active DESC, thu_tu, khach_tra, id`));
+    res.json(await anhThe.kemAnh({ query }, 'nap', await query(`SELECT ${TRUONG} FROM pos_goi_nap ORDER BY is_active DESC, thu_tu, khach_tra, id`)));
   } catch (err) {
     console.error('Gói nạp:', err);
     res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' });
@@ -88,6 +89,8 @@ router.put('/:id', authenticate, chiChuQuan, async (req, res) => {
     loiGhi(res, err);
   }
 });
+
+anhThe.gan(router, 'nap', { db: { queryOne, run }, loiGhi });   // ANH-THE-1: PUT / DELETE /:ma/anh (chủ quán) + GET công khai /anh/:id/:phienBan
 
 module.exports = router;
 module.exports.dsGoiBat = dsGoiBat;

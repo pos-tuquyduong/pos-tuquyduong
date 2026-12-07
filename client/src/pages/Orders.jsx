@@ -9,7 +9,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ordersApi, api, inTramApi } from '../utils/api';
+import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ · DON-HOP-1: hoaDonApi
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
@@ -22,12 +22,13 @@ import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import InvoicePrint from '../components/InvoicePrint';
 import HopHuyDon, { hienNutHuy } from '../components/HopHuyDon';   // HUY-1
 import GiftCardKhach from '../components/GiftCardKhach';   // QUA-TANG-1: in lại phiếu gift card của đơn (khách lẻ mất phiếu)
-import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';   // BAO-1a
+import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../components/thongBaoKho.js';   // BAO-1a
+import { phiGiaoCuaHoaDon } from '../utils/hoaDon';   // DON-HOP-1: dòng Phí giao — cùng hàm với tờ in
 import { useAuth } from '../contexts/AuthContext';
 import { ngayVN, khoangNgay, hienNgay, hienGio, hienNgayGio } from '../utils/ngayVN';
 
 const ID_NAP_TU = -2000000;   // QUAY-UI-1 D: dòng nạp có product_id ≤ số này (cùng dải máy chủ utils/viKhach.js)
-const laDonNap = (don) => (don?.items || []).some((i) => Number(i.product_id) <= ID_NAP_TU);
+const laDonNap = (don) => Number(don?.la_don_nap) > 0 || (don?.items || []).some((i) => Number(i.product_id) <= ID_NAP_TU);   // DON-HOP-1: dòng danh sách không có items, chỉ có la_don_nap
 const ID_GIFT_TU = -3000000;   // QUA-TANG-1: dòng gift card có product_id < số này (dải con của dải nạp — utils/viKhach.js)
 const laDonGift = (don) => (don?.items || []).some((i) => Number(i.product_id) < ID_GIFT_TU);
 
@@ -76,6 +77,9 @@ export default function Orders() {
   // State cho modal xóa/hủy
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteOrder, setDeleteOrder] = useState(null);
+  const [loiXoa, setLoiXoa] = useState('');   // DON-HOP-1: lời máy chủ khi Xoá hẳn đơn đã gọi xe Ahamove — hiện NGAY TRONG hộp, kèm nút Mở Huỷ đơn
+  const [phiGiao, setPhiGiao] = useState(null);   // DON-HOP-1: { id, goc, giamAha, giamShip } của đơn đang xem (từ GET /hoa-don/:id)
+  const huyDuoc = (o) => o?.status === 'completed' && !laDonNap(o) && hienNutHuy(user, hasPermission, o.created_at);   // HUY-1 + DON-HOP-1: MỘT vị từ cho nút Huỷ của chi tiết và nút Mở Huỷ đơn ở hộp Xoá hẳn
   const [huyDon, setHuyDon] = useState(null);   // HUY-1: đơn đang mở hộp Huỷ đơn
   const [deleting, setDeleting] = useState(false);
 
@@ -109,7 +113,7 @@ export default function Orders() {
     setLoadingDamages(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/damages', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetchCoHan('/api/pos/damages', { headers: { 'Authorization': `Bearer ${token}` } });
       const data = await res.json();
       if (data.success) setDamages(data.logs || []);
     } catch (err) { console.error('Load damages error:', err); }
@@ -159,7 +163,7 @@ export default function Orders() {
     // Settings từ API (không có logo, nhẹ)
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/settings', {
+      const res = await fetchCoHan('/api/pos/settings', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -173,8 +177,13 @@ export default function Orders() {
   const handleOpenDeleteModal = (order, e) => {
     e.stopPropagation();
     setDeleteOrder(order);
+    setLoiXoa('');
     setShowDeleteModal(true);
   };
+
+  // DON-HOP-1: từ hộp Xoá hẳn sang hộp Huỷ đơn của CHÍNH đơn đó (cùng HopHuyDon với nút Huỷ trong chi tiết)
+  const moHuyTuHopXoa = () => { setShowDeleteModal(false); setHuyDon(deleteOrder); };
+  const nutMoHuy = { marginTop: '0.5rem', padding: '0.5rem 1rem', background: 'var(--do)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold' };
 
   const handleConfirmDelete = async () => {
     if (!deleteOrder) return;
@@ -193,7 +202,8 @@ export default function Orders() {
       setDeleteOrder(null);
       loadOrders(); // Reload
     } catch (err) {
-      baoLoiTu('xóa đơn', err);
+      if (err?.code === 'DON_GIAO_DA_GOI_XE') setLoiXoa(lyDoLoi(err));   // DON-HOP-1: lời lỗi + nút Mở Huỷ đơn nằm trong hộp (thông báo nổi bị hộp tối che)
+      else baoLoiTu('xóa đơn', err);
     } finally {
       setDeleting(false);
     }
@@ -236,7 +246,7 @@ export default function Orders() {
     setSubmittingDamage(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/damages', {
+      const res = await fetchCoHan('/api/pos/damages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
@@ -295,12 +305,15 @@ export default function Orders() {
   const handleViewDetail = async (order) => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch(`/api/pos/orders/${order.id}`, {
+      const res = await fetchCoHan(`/api/pos/orders/${order.id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
       setSelectedOrder({ ...order, ...data });   // DON-GOP-1: giữ nguon / bước / giao của dòng danh sách (chi tiết đơn không mang các trường này)
       setShowDetailModal(true);
+      setPhiGiao(null);
+      hoaDonApi.lay(order.id).then((r) => setPhiGiao({ id: order.id, ...phiGiaoCuaHoaDon(r.hoa_don) }))   // DON-HOP-1: cùng nguồn với bill in
+        .catch((e) => baoLoiTu('tải phí giao của đơn', e));
     } catch (err) {
       console.error('Load order detail error:', err);
       setSelectedOrder(order);
@@ -313,7 +326,7 @@ export default function Orders() {
     if (selectedOrder?.customer_phone) {
       try {
         const token = localStorage.getItem('pos_token');
-        const res = await fetch(`/api/pos/v2/customers/${selectedOrder.customer_phone}`, {
+        const res = await fetchCoHan(`/api/pos/v2/customers/${selectedOrder.customer_phone}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -440,12 +453,11 @@ export default function Orders() {
           zIndex: 1000,
           padding: '1rem'
         }}>
-          <div style={{
+          <div className="hop-vua-man" style={{
             background: 'white',
             borderRadius: '12px',
             width: '100%',
             maxWidth: '600px',
-            maxHeight: '90vh',
             overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column'
@@ -567,6 +579,26 @@ export default function Orders() {
                     <span>-{formatPrice(selectedOrder.discount)}</span>
                   </div>
                 )}
+
+                {/* DON-HOP-1: phí giao GỐC − mã Ahamove − giảm phí giao = phần khách trả; số lấy từ GET /hoa-don/:id (cùng bill in). Đơn không giao: không dòng nào. */}
+                {phiGiao?.id === selectedOrder.id && phiGiao.goc > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <span>Phí giao:</span>
+                    <span>+{formatPrice(phiGiao.goc)}</span>
+                  </div>
+                )}
+                {phiGiao?.id === selectedOrder.id && phiGiao.giamAha > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', color: 'var(--do)' }}>
+                    <span>Mã Ahamove:</span>
+                    <span>-{formatPrice(phiGiao.giamAha)}</span>
+                  </div>
+                )}
+                {phiGiao?.id === selectedOrder.id && phiGiao.giamShip > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', color: 'var(--do)' }}>
+                    <span>Giảm phí giao:</span>
+                    <span>-{formatPrice(phiGiao.giamShip)}</span>
+                  </div>
+                )}
                 
                 <div style={{ 
                   display: 'flex', 
@@ -683,8 +715,8 @@ export default function Orders() {
                 </button>
               ))}
 
-              {/* Nút xử lý sự cố - chỉ Manager/Owner */}
-              {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && (
+              {/* Nút xử lý sự cố — chủ quán / quản lý CÓ quyền manage_orders (QUYEN-RA-1 L6: cùng cổng POST /damages) */}
+              {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders') && (
                 <button onClick={() => openDamageModal(selectedOrder)} style={{
                   flex: 1, minWidth: '120px', padding: '0.75rem',
                   background: 'var(--vang-nhat)', color: 'var(--vang-dam)', border: '1px solid var(--vang)',
@@ -696,7 +728,7 @@ export default function Orders() {
               )}
 
               {/* HUY-1 (A, B): huỷ cả đơn — luật hiện nút một chỗ (hienNutHuy); máy chủ kiểm lại */}
-              {selectedOrder.status === 'completed' && !laDonNap(selectedOrder) && hienNutHuy(user, hasPermission, selectedOrder.created_at) && (
+              {huyDuoc(selectedOrder) && (
                 <button onClick={() => setHuyDon(selectedOrder)} style={{
                   flex: 1, minWidth: '120px', padding: '0.75rem',
                   background: 'var(--do-nhat)', color: 'var(--do)', border: '1px solid var(--do-nhat)',
@@ -741,7 +773,7 @@ export default function Orders() {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}
           onClick={() => setShowDeleteModal(false)}>
-          <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', maxHeight: '90vh', overflow: 'auto' }}>
+          <div onClick={e => e.stopPropagation()} className="hop-vua-man" style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', overflow: 'auto' }}>
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--vien)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0 }}><Trash2 className="ic" size="1em" /> Xử lý đơn hàng #{deleteOrder.code}</h3>
               <button onClick={() => setShowDeleteModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>
@@ -752,8 +784,18 @@ export default function Orders() {
               <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '2px solid var(--do)', borderRadius: '8px', background: 'var(--do-nhat)' }}>
                 <div style={{ fontWeight: '600' }}><Trash2 className="ic" size="1em" /> Xóa hẳn (không khôi phục)</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>Xóa vĩnh viễn khỏi hệ thống. Muốn huỷ đơn (giữ lịch sử, hoàn tiền cho khách):
-                  mở chi tiết đơn → "Huỷ đơn".</div>
+                  {huyDuoc(deleteOrder) ? ' bấm "Mở Huỷ đơn".' : ' mở chi tiết đơn → "Huỷ đơn".'}</div>
+                {huyDuoc(deleteOrder) && !loiXoa && <button style={nutMoHuy} onClick={moHuyTuHopXoa}>Mở Huỷ đơn</button>}
               </div>
+
+              {/* DON-HOP-1: máy chủ không cho xoá đơn đã gọi xe Ahamove (giữ sổ phí giao) → lời lỗi ở ĐÂY, kèm lối đi: Huỷ đơn */}
+              {loiXoa && (
+                <div style={{ marginBottom: '1rem', padding: '0.75rem', border: '1px solid var(--do)', borderRadius: '8px', background: 'var(--do-nhat)', color: 'var(--do)' }}>
+                  <div style={{ fontWeight: '600' }}>Chưa xóa đơn được</div>
+                  <div style={{ fontSize: '0.9rem' }}>{loiXoa}</div>
+                  {huyDuoc(deleteOrder) && <button style={nutMoHuy} onClick={moHuyTuHopXoa}>Mở Huỷ đơn</button>}
+                </div>
+              )}
 
               {/* Thông báo hoàn tiền/kho */}
               <div style={{ 
@@ -819,7 +861,7 @@ export default function Orders() {
       {showDamageModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', 
           display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
-          <div style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', maxHeight: '90vh', overflow: 'auto' }}>
+          <div className="hop-vua-man" style={{ background: 'white', borderRadius: '12px', width: '100%', maxWidth: '450px', overflow: 'auto' }}>
             <div style={{ padding: '1rem', borderBottom: '1px solid var(--vien)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ margin: 0 }}><AlertTriangle className="ic" size="1em" /> Xử lý sự cố - {damageForm.order_code}</h3>
               <button onClick={() => setShowDamageModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.5rem' }}>×</button>

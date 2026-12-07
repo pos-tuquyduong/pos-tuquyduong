@@ -19,7 +19,7 @@ const { nhanMaUuDai, nhanDiemMaBill } = require('../signup-codes');
 const { menuApp } = require('../products');
 const { bao, loiMayChu } = require('./loi');
 const matKhau = require('./matKhau');   // MATKHAU-1: đăng nhập mật khẩu, đổi mật khẩu, đổi PIN
-const { coMatKhau } = require('../../utils/matKhauKhach');
+const { coMatKhau, soMatKhau } = require('../../utils/matKhauKhach');
 const { laBam } = require('../../utils/pinKhach');   // ANH-MON-2 E1: `co_pin` của /toi — cùng vị từ với hồ sơ quầy (boMat)
 const { khaDungVi, chotQuaHetHanVi } = require('../wallets');
 const { quaCuaKhach } = require('../../utils/quaChaoMung');   // VI-QUA-1: quà chào mừng còn hạn của ví
@@ -30,6 +30,7 @@ const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
 const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
+const theVi = require('../../utils/theVi');   // WALLET-1: thẻ Ví Apple (.pkpass)
 const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
 const giftCard = require('./giftCard');   // QUA-TANG-1: cửa gift card (handler ở giftCard.js)
@@ -38,6 +39,7 @@ const { dsGoiBat } = require('../goi-nap');   // KH-NAP-1: gói nạp đang bậ
 const { lichSuVi } = require('../../utils/lichSuVi');
 const danhGia = require('../../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google
 const chuongTrinh = require('../chuong-trinh');   // CT-1a: ngày sinh (cùng hàm với quầy) + chương trình công khai
+const xoaTK = require('../../utils/xoaTaiKhoan');   // XOA-TK-1: khách tự xoá tài khoản (ẩn danh hoá)
 const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới tính, thông tin xuất hoá đơn (cùng hàm với quầy)
 const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
@@ -245,16 +247,21 @@ router.post('/giao/bao-phi', giao.baoPhi);
 // P15-QR: `qr` CHỈ ở đây (không vào hoSo — xác minh / PUT /toi không trả). Mã chưa có tiền tố (cũ QR-<SĐT> hoặc NULL) → đổi sang mã mới
 // lần đầu khách xem — cùng vị từ startsWith(QR_TIEN_TO) với /customers/qr/:code. Câu ghi so-đổi theo đúng giá trị vừa đọc: hai lượt cùng lúc
 // thì lượt sau changes = 0, đọc lại ra mã của lượt trước.
+// WALLET-1: tách thành hàm để /toi VÀ /the-vi dùng CHUNG một cách đọc / sinh mã (không viết hàm thứ hai); hành vi /toi không đổi.
+async function layQrKhach(khachId) {
+  const docQr = async () => (await queryOne('SELECT qr_code FROM pos_customers WHERE id = ?', [khachId])).qr_code;
+  let qr = await docQr();
+  if (!String(qr || '').startsWith(QR_TIEN_TO)) {
+    // GET-ghi: đổi mã QR cũ / NULL MỘT lần khi khách xem QR (P15-QR phần B) — lần sau đã có tiền tố, không ghi nữa.
+    await run('UPDATE pos_customers SET qr_code = ?, updated_at = ? WHERE id = ? AND qr_code IS ?',
+      [await sinhQrKhongTrung(queryOne), getNow(), khachId, qr]);
+    qr = await docQr();
+  }
+  return qr;
+}
 router.get('/toi', async (req, res) => {
   try {
-    const docQr = async () => (await queryOne('SELECT qr_code FROM pos_customers WHERE id = ?', [req.khach.id])).qr_code;
-    let qr = await docQr();
-    if (!String(qr || '').startsWith(QR_TIEN_TO)) {
-      // GET-ghi: đổi mã QR cũ / NULL MỘT lần khi khách xem QR (P15-QR phần B) — lần sau đã có tiền tố, không ghi nữa.
-      await run('UPDATE pos_customers SET qr_code = ?, updated_at = ? WHERE id = ? AND qr_code IS ?',
-        [await sinhQrKhongTrung(queryOne), getNow(), req.khach.id, qr]);
-      qr = await docQr();
-    }
+    const qr = await layQrKhach(req.khach.id);
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
@@ -277,6 +284,22 @@ router.post('/toi/dong-y', async (req, res) => {
     loiMayChu(res, err, 'kh dong-y');
   }
 });
+
+// WALLET-1: thẻ hội viên trong Ví Apple — tệp .pkpass (tên khách + mã QR = khach.qr của /toi; xem utils/theVi.js). Thứ tự: công tắc (tắt → 404) →
+// chứng chỉ (chưa cài → 503) → hạn mức lượt (chỉ lượt đã qua hai cổng trên mới đếm) → mã QR bằng ĐÚNG hàm của /toi. Khách lấy từ token, không từ tham số.
+async function cuaTheVi(req, res) {
+  try {
+    if (!(await theVi.theViBat())) return bao(res, 'KHONG_TIM_THAY');
+    const cc = theVi.docChungChi();
+    if (!cc) return bao(res, 'THE_VI_CHUA_CAI');
+    if (!theVi.giuLuotTheVi(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');
+    const tep = theVi.dungThe({ id: req.khach.id, ten: req.khach.name, qr: await layQrKhach(req.khach.id) }, cc);
+    res.set({ 'Content-Type': 'application/vnd.apple.pkpass', 'Content-Disposition': 'attachment; filename="tuquyduong.pkpass"', 'Cache-Control': 'no-store' }).send(tep);
+  } catch (err) {
+    loiMayChu(res, err, 'kh the-vi');
+  }
+}
+router.get('/the-vi', cuaTheVi);
 
 // KH-API-3: sửa ten / xung_ho / dia_chi — trường nào có khoá trong thân thì sửa, ít nhất một. Cùng hàm kiểm với đăng ký (maKhach.js).
 // CT-1a: thêm `ngay_sinh` — CHỈ khi đang trống (hàm datNgaySinh của quầy: sai → 400 NGAY_SINH_SAI, đã có → 409 NGAY_SINH_DA_CO). Mọi kiểm 400 của các
@@ -445,6 +468,42 @@ router.put('/pin', matKhau.doiPin);
 
 // MATKHAU-1: đặt / đổi mật khẩu → token mới, mọi phiên cũ hết hạn.
 router.put('/mat-khau', matKhau.doiMatKhau);
+
+// XOA-TK-1 — khách tự xoá tài khoản (Apple 5.1.1). Công tắc tắt → 404 KHONG_TIM_THAY (App ẩn nút). Số xem trước lấy bằng ĐÚNG hàm của /toi
+// (soDuVi, quaCuaKhach, theCuaKhach), /diem (layDiemKhach), /voucher (layVoucherKhach); gói + việc đang làm + mã chặn ở utils/xoaTaiKhoan.js (cùng vị từ với câu xoá).
+router.get('/toi/truoc-khi-xoa', async (req, res) => {
+  try {
+    if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
+    const phone = req.khach.phone;
+    const soDu = await soDuVi(phone);   // chốt quà hết hạn trước (VI-QUA-1) — rồi mới đọc quà, như /toi
+    const [qua, diem, vouchers, the, tt] = await Promise.all([quaCuaKhach(phone), layDiemKhach(phone), layVoucherKhach(phone, false), theCuaKhach(phone),
+      xoaTK.tinhTrang(req.khach)]);
+    res.json({ success: true, so_du_vi: soDu, qua_chao_mung: qua, diem: diem.points, voucher_chua_dung: vouchers.length,
+      the: the ? { hang_ten: the.h.name, het_han: the.het_han } : null, goi_tra_truoc_con: tt.goi, don_dang_lam: tt.dangLam, chan: tt.chan });
+  } catch (err) {
+    loiMayChu(res, err, 'kh truoc-khi-xoa');
+  }
+});
+
+// Thứ tự: công tắc → XOA → chặn (đọc trước, không tốn mã / lượt) → xác thực lại theo ĐÚNG đường đăng nhập (có mật khẩu: soMatKhau — giữ lượt SĐT + IP
+// trước bcrypt; không: xacMinhMa — mã xin qua /dang-nhap/xin-ma) → xoá trong MỘT giao dịch (chặn viết lại trong câu ghi). Khách = token, không đọc thân.
+router.post('/toi/xoa-tai-khoan', async (req, res) => {
+  try {
+    if (!(await xoaTK.dangBat())) return bao(res, 'KHONG_TIM_THAY');
+    const b = req.body || {}, kh = req.khach;
+    if (b.xac_nhan !== 'XOA') return bao(res, 'XAC_NHAN_SAI');
+    const tt = await xoaTK.tinhTrang(kh);
+    if (tt.chan) return bao(res, tt.chan);
+    const xt = coMatKhau(kh) ? await soMatKhau(kh.phone, kh.mat_khau_bam, b.mat_khau, req.ip || '') : await xacMinhMa(kh.phone, String(b.ma ?? ''));
+    if (xt.loi) return bao(res, xt.loi);
+    const kq = await xoaTK.xoaTaiKhoan(kh);
+    if (kq.loi === 'DA_XOA') return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ — đăng nhập lại', code: 'KH_TOKEN_SAI' });   // lần bấm thứ hai
+    if (kq.loi) return bao(res, kq.loi);
+    res.json({ success: true, da_xoa: true });
+  } catch (err) {
+    loiMayChu(res, err, 'kh xoa-tai-khoan');
+  }
+});
 
 // DANH-GIA-1 (hợp đồng v27): mời đánh giá Google. Khách = req.khach (token) — KHÔNG có id / SĐT nào trong đường, thân hay query. Tắt: GET → moi null, POST → 404.
 router.get('/danh-gia', async (req, res) => {

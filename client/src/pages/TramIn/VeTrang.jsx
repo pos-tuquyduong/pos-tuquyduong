@@ -18,7 +18,9 @@ import { taiLieuBill, PAPER_SIZES } from '../../components/InvoicePrint';
 import { dungBoIn, docBoIn } from '../../utils/inPhieu';
 import { danhSachTo, soLanInLai } from '../../utils/hoaDon';
 import { hoaDonCuaLenh } from '../../utils/tramIn';
+import { toGiftCard } from '../../components/phieuGiftCard';   // VIEC-DUYET-1: tờ gift card in lại đã duyệt — CÙNG mẫu đường trình duyệt
 
+const CHU_IN_THU = 'IN THỬ — KHÔNG PHẢI ĐƠN';   // IN-THU-1: lệnh thử (du_lieu.thu) — chữ ở đầu tờ; tem cao cố định nên dùng dòng `dau` có sẵn
 const CHAM = { bill: 576, phieu80: 576, phieu58: 384 };   // 203 dpi: giấy 80 mm in được 72 mm = 576 chấm
 const CHAM_MOI_MM = 8;             // 203 dpi ≈ 8 chấm / mm: tem = khổ cài (Cài đặt hoá đơn) × 8 — tram_in/may_in.js suy lại SIZE từ số chấm này
 const NGUONG_DEN = 160;            // độ sáng < ngưỡng → chấm đen
@@ -39,16 +41,23 @@ export function dungTaiLieu(lenh) {
   const d = lenh.du_lieu || {};
   const st = d.settings || {};
   const ma = d.order?.code || '';
+  if (lenh.loai === 'gift') {   // VIEC-DUYET-1: du_lieu = { gift, ten_quan }; gift.lan_in = lần in máy chủ chốt lúc tạo lệnh (≥ 2 → "IN LẠI · LẦN n")
+    const g = d.gift ? toGiftCard(d.gift, d.ten_quan || 'Tứ Quý Đường') : '';
+    return { taiLieu: taiLieuIn('Gift card', g, '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };
+  }
+  const thu = d.thu === true;
+  const khung = thu ? `<div style="text-align:center;font:bold 14px Arial;border:2px solid #000;padding:2px;margin:2px">${CHU_IN_THU}</div>` : '';
   const hd = hoaDonCuaLenh(lenh);   // in lại: "LẦN n" theo số chốt lúc tạo lệnh — mọi tờ của một lượt cùng số
   if (lenh.loai === 'bill') {
     const soTo = Math.min(2, Math.max(1, Number(lenh.so_lien) || 1));
     const cacTo = hd ? danhSachTo(hd, st, { inLai: !!lenh.in_lai, soTo }) : [];
-    const motBan = cacTo.map((to) => `<div class="lien">${html(<HoaDonTo to={to} size="80mm" logo={st.store_logo || ''} />)}</div>`).join('');
+    const motBan = cacTo.map((to) => `<div class="lien">${khung}${html(<HoaDonTo to={to} size="80mm" logo={st.store_logo || ''} />)}</div>`).join('');
     const than = motBan.repeat(docBoIn(st).bill.ban);   // số bản bill × các liên — như đường trình duyệt (InvoicePrint inBill)
     return { taiLieu: taiLieuBill(`Hóa đơn ${ma}`, than, PAPER_SIZES['80mm']), chon: '.lien', rong: CHAM.bill, cao: null };
   }
   const viec = dungBoIn(d.order, st, { nhomTheoMa: d.nhom || {}, loai: [lenh.loai], inLai: !!lenh.in_lai, lan: lenh.in_lai ? soLanInLai(hd) : null })[0];
   if (!viec) return { taiLieu: taiLieuIn(ma, '', '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };   // không có món cần in → 0 tờ
+  if (thu) viec.trang.forEach((t) => { if (lenh.loai === 'tem') t.dau = CHU_IN_THU; else t.ma = CHU_IN_THU; });   // tem: dòng đầu · phiếu pha chế: dòng mã tờ
   if (lenh.loai === 'tem' && lenh.to_so > 0) {
     // in lại một ly: giữ mọi bản của đúng ly đó (cùng cách lọc với components/InvoicePrint.jsx)
     const motBan = viec.trang.length / Math.max(1, Number(docBoIn(st).tem.ban) || 1);   // trang = tem từng ly × số bản

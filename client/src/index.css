@@ -583,10 +583,14 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
   width: 100%;
   max-width: 500px;
   max-height: 90vh;
+  max-height: 90dvh;   /* DON-HOP-1: iPhone — thanh địa chỉ Safari co / giãn, 90vh dài hơn vùng thấy được → đáy hộp bị cắt; vh ở trên là dự phòng */
   overflow-y: auto;
   box-shadow: 0 25px 50px rgba(185,28,28,0.15);
   border: 1px solid rgba(185,28,28,0.1);
 }
+
+/* DON-HOP-1: hộp style trực tiếp (Orders.jsx) — style trực tiếp không khai được dự phòng vh → dvh, nên dùng lớp này */
+.hop-vua-man { max-height: 90vh; max-height: 90dvh; }
 
 .modal-header {
   padding: 1rem 1.5rem;
@@ -805,7 +809,7 @@ input::placeholder, textarea::placeholder { color: var(--phu); opacity: 0.8; }
     height: calc(var(--cao-thanh-duoi) + env(safe-area-inset-bottom));
     box-sizing: border-box;
     padding: 0 0 env(safe-area-inset-bottom);
-    z-index: 1000;
+    z-index: 45;   /* DON-HOP-1 (chat bàn 47): DƯỚI MỌI lớp phủ toàn màn — hộp thường 1000, hộp Kho 50 / 60, Giao hàng 50 — nhưng trên dải giờ (40) và nội dung trong trang (≤ 30); trước đây 1000 + đứng sau trong DOM nên đè đáy mọi hộp. Số 45 nằm giữa 40 và 50: đổi thì bài cong_cu/thu_DONHOP1.js A1 canh */
     justify-content: space-around;
     align-items: stretch;
   }
@@ -997,6 +1001,19 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .card-title { font-family: inherit; font-size: 1rem; font-weight: 600; color: #B91C1C; }
   .table th { color: #B91C1C; }
 }
+
+/* VIEC-DUYET-1: số vàng ở mục "Việc" (việc / yêu cầu chờ mình) + số trên nút "Thêm" của điện thoại; dải "Cần duyệt" / "đã duyệt để biết" ở đầu trang */
+.nav-badge.vang { background: #f59e0b; color: #451a03; }
+.bottom-nav-item .nav-badge { position: absolute; top: 2px; right: 8px; margin: 0; }
+.dai-viec { display: grid; gap: 6px; margin: 0 0 0.75rem; }
+.dai-viec-cho { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0.6rem 0.9rem; border: 0; border-radius: 10px; background: #ffedd5; color: #9a3412;
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.dai-viec-biet { display: flex; align-items: center; gap: 8px; padding: 0.45rem 0.9rem; border-radius: 10px; background: #e0f2fe; color: #075985; font-size: 14px; }
+.dai-viec-biet button { margin-left: auto; border: 0; background: none; color: inherit; cursor: pointer; }
+.viec-the { border: 1px solid var(--vien); border-radius: 12px; padding: 0.7rem 0.9rem; display: grid; gap: 6px; }
+.viec-the-dau { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.viec-the-nut { display: flex; gap: 8px; flex-wrap: wrap; }
+.viec-phu { color: var(--phu); font-size: 13px; }
 
 /* DON-GOP-1 — mục "📦 Đơn": một danh sách đơn quầy + App + giao. Máy tính: một hàng lưới; máy tính bảng: hàng gói; điện thoại: thẻ xếp dọc. */
 .dg-loc { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
