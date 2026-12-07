@@ -333,3 +333,82 @@ SOÁT LẦN CUỐI: chat soát thay
   A11 đỏ (`tu_chay/cong.js:294`, `:314`) trừ khi phiếu có `## Bài thử cũ sửa` — máy không sửa phiếu. Chỉ là chữ trong tên ca, hành vi đúng; sửa ở lần chạm sau.
 - `server/routes/products.js:12` import `COT_THONG_TIN` không dùng — có từ trước việc này (gốc af91d90 dòng 12); dọn ở lần chạm sau.
 - `server/utils/danhGia.js:25` `laLinkGoogle` cùng khuôn: kiểm bằng `new URL` nhưng lưu chuỗi thô — nên lưu `u.href` như việc này.
+
+## Cổng (bước 11.4) — `node tu_chay/cong.js chay . af91d908^ HEAD viec/THONG-TIN-MON-1` ở HEAD e8d5168a, cây sạch
+```
+· CẢNH BÁO A16: `cong_cu/thu_THONGTINMON1.js` chạy trên gốc in 74 ca ≠ 87 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo A16 thuộc nhánh "bài dừng sớm trên gốc": trên gốc mục D dừng ở D-form (sập — form gốc không có `data-o`) và D4 (thiếu tệp
+`ThongTinKhach.jsx`), nên D2/D2e/D2f/D3/D4a–f không chạy (`bang_chung_do.txt` dòng 13–15). (Mốc người dùng ghi là 4304155b = af91d908^.)
+
+## Nghiệm thu — đếm đủ A1–A7
+- A1 (cột `gioi_thieu`, `youtube` bằng bước 073): `server/nang_cap/073_gioi_thieu_youtube.js`; ca A1–A4 `cong_cu/thu_THONGTINMON1.js`; đột biến BV-073-YOUTUBE,
+  VS-073-BO-THEMCOT BẮT.
+- A2 (chuanThongTin / docThongTin / COT_THONG_TIN; 2000 / 300; `\r\n`; YOUTUBE_SAI; hằng một chỗ, chép client): `server/utils/thongTinMon.js:18`, `:47`;
+  `server/routes/products.js:245`; ca B1–B11d, D7, D2f; các đột biến của `server/utils/thongTinMon.js` và `products.js` trong bảng "Chỗ vá → đột biến" đều BẮT.
+- A3 (`/api/kh/menu` hai trường, hợp đồng v42): `server/routes/kh/index.js:66`; `HOP_DONG_API_KH.md` PHIEN_BAN 42 + Ghi chú v42 + nhật ký; ca C1–C9;
+  `thu_HOPDONG_KH` xanh trong `--day-du`; `coThongTin` giữ nguyên (lý do: `client/src/utils/thongTinMon.js`, ke_hoach.md).
+- A4 (khối gập ở trang món Kho, dùng lại FormThongTinMon, gỡ form ở Giá bán, chỉ xem khi không quyền, "Lưu món trước"): `client/src/pages/Kho/ThongTinKhach.jsx`,
+  `client/src/pages/Kho/SanPham.jsx:275`, `client/src/pages/CaiDat/NhomGiaBan.jsx:87`; ca D1–D8, T7a–c (`thu_KHOTOPPINGHIEN1`).
+- A5 (đỏ trước + đột biến; npm test, --day-du, /ra-soat, cổng; dist): `bang_chung_do.txt` (7 bài đỏ trên gốc, SỐ CA); 50/50 BẮT; `npm test -- --day-du`
+  PASS 195 · FAIL 0; /ra-soat 3 lần (chép nguyên ở trên) + vòng sửa cuối; `✓ CỔNG CHẠY ĐẠT`; dist dựng lại ở db2d3ae2, "dist đã commit KHỚP".
+- A6 (thư trả App KH): `viec/THONG-TIN-MON-1/TRA_LOI_APPKH.md`.
+- A7 (thao tác thử tay trên điện thoại): ba thao tác dưới đây.
+
+## A7 — thử tay trên điện thoại (chủ quán)
+1. Kho › Thiết lập › Món & công thức › chọn một món → bấm "Thông tin cho khách (App) ▸" → gõ vài dòng vào "Giới thiệu dài" (có xuống dòng) và dán
+   một link YouTube → bấm "Lưu thông tin món" → gập rồi mở lại khối: chữ và link vẫn còn, xuống dòng giữ nguyên. Mở App khách xem món đó: thấy giới thiệu.
+2. Ở khối đó dán link không phải YouTube (vd `https://facebook.com/abc`) → Lưu → máy báo "Link video phải là link https của YouTube…", thông tin cũ không đổi.
+   Gõ thử vài chữ rồi gập khối KHÔNG bấm Lưu → chữ mất, không có hộp hỏi (đã ghi Phát hiện — bạn xem có cần cảnh báo không).
+3. Bấm "Thêm món" → khối báo "Lưu món trước". Mở Kho › Thiết lập › Giá bán → chỉ còn một dòng chỉ đường, không còn ô nhập thông tin món.
+
+## Báo cáo 7 mục
+```
+VIỆC:        THONG-TIN-MON-1 — thông tin món cho khách: giới thiệu dài + link YouTube, một chỗ nhập ở Kho
+ĐÃ SỬA:      server/nang_cap/073_gioi_thieu_youtube.js — thêm cột gioi_thieu, youtube (themCot tự sao lưu)
+             server/utils/thongTinMon.js:18 linkYoutube (https, tên máy đúng bằng 4 tên, không userinfo/cổng/khoảng trắng/gạch ngược, lưu u.href);
+               :47 đổi \r\n,\r → \n cho mọi ô chữ, đếm độ dài trên chuỗi được lưu; GIOI_HAN + COT_THONG_TIN + docThongTin thêm hai trường
+             server/routes/products.js:245 YOUTUBE_SAI; :454 GET /:id/thong-tin (đăng nhập, trả khoá món + 7 trường)
+             server/routes/kh/index.js:66 /menu thêm gioi_thieu, youtube; HOP_DONG_API_KH.md v42
+             client/src/components/ThongTinMon.jsx (2 ô mới, chiXem, onXong), client/src/pages/Kho/ThongTinKhach.jsx (khối mới),
+               SanPham.jsx:275, NhomGiaBan.jsx:87 (gỡ form → dòng chỉ đường), utils/api.js:460, utils/thongTinMon.js; client/dist dựng lại
+BÀI THỬ:     cong_cu/thu_THONGTINMON1.js: chạy trên bản chưa vá → ĐỎ 3 đạt · 71 hỏng (A1 thiếu cột, B YEU_CAU_KHONG_HOP_LE, B11 404,
+             C5 PHIEN_BAN 40, D-form sập, D4 thiếu tệp…); sau khi vá → XANH 87 · 0. 6 bài cũ sửa (danh sách trắng /menu, cột, khối giả T7) đỏ trên gốc,
+             xanh sau vá. Đột biến 50 BẮT · 0 SỐNG (đối chứng 87 · 0). npm test -- --day-du PASS 195 · FAIL 0. ✓ CỔNG CHẠY ĐẠT.
+ĐÃ RÀ K4:    grep "docThongTin" → 4 chỗ trả (products.js quầy, PUT, GET mới; kh/index.js) đều có hai trường; grep "FormThongTinMon" trong client →
+             1 chỗ vẽ (ThongTinKhach.jsx, ca D6c); grep "ký tự lạ\|không ký tự thô\|chữ thường" → mọi câu về mã hoá đã đồng nhất;
+             grep "thông tin ngắn\|Kho › Giá bán" → 2 chú thích đã sửa, 2 tên ca thu_NHUCAU1 cố ý giữ (cổng A11). Đường ghi nhu_cau thứ hai
+             (CaiDat/NhuCau.jsx) và laLinkGoogle cùng khuôn: ngoài Phạm vi / ngoài mục tiêu → Phát hiện.
+CHƯA KIỂM:   - Giao diện thật trên điện thoại 390 px / máy tính bảng, bàn phím với ô type="url" → A7.
+             - App KH đọc và thoát ký tự trường youtube ra sao (dấu ' trong đường dẫn KHÔNG mã hoá — hợp đồng đã ghi App phải tự thoát).
+             - Dữ liệu production: có món pos_products thiếu sx_product_type không (nếu có, Lưu ở khối trả 400). Món tạo ở Kho có khoá sx.
+             - Bước 073 trên Turso thật: chỉ chạy trên kho thử (libsql tệp) qua bài A1–A4.
+             - Màn đếm link trên chuỗi gõ, máy chủ đếm dạng chuẩn: link 301 ký tự có ":443" bị nút khoá oan; link dạng chuẩn > 300 thì máy chủ báo QUA_DAI.
+             - Chữ đang gõ trong khối mất khi gập / lui mà chưa bấm "Lưu thông tin món" (không hộp hỏi).
+GIT:         e8d5168a THONG-TIN-MON-1: trạng thái — soát lần 3 chép nguyên, vòng sửa cuối, phát hiện
+             f014365b THONG-TIN-MON-1: bằng chứng đỏ + số ca sau vòng sửa 3 (87 ca, 50 đột biến bắt)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học
+```
+
+## Bài học
+1. **KHOÁ** — chuẩn hoá rồi mới kiểm giới hạn (link `new URL` → `href`): ca ranh giới phải dùng ký tự BỊ ĐỔI khi chuẩn hoá, hai chiều (thô qua / chuẩn
+   vượt và ngược lại) + đột biến đảo thứ tự. Đã làm trong Phạm vi: B4c/B4d + VS-DEM-THO, B5b + BV-HREF. Lý do: soát 1 và 2 đều bắt cùng một lỗ.
+2. **KHOÁ** — mỗi vế của phép chặn ở máy chủ một ca + một đột biến (userinfo: ca chỉ tên + ca chỉ mật khẩu). Đã làm: B6 "chỉ mật khẩu" + BV-YT-PASSWORD.
+   Lý do: ca "a:b@" làm hai vế cùng đúng, che vế password (khuôn VI-ME-1 đã có trong KHUON_LOI.md — lặp lại).
+3. **NGUYÊN TẮC (K4)** — sửa một câu "lời hứa" ở hợp đồng / thư → grep CẢ chú thích code và chú thích bài thử tìm câu cùng nghĩa. Ví dụ: vòng sửa 2 sửa
+   "ký tự lạ đã mã hoá" ở 2 tài liệu, sót `thongTinMon.js:15` và `thu_THONGTINMON1.js:57`. Đề xuất (ngoài Phạm vi): thêm một dòng vào bổ sung K4 của
+   KHUON_LOI.md — gộp với dòng "Sửa / phủ định một câu tài liệu → grep CẢ FILE" để không tăng số mục.
+4. **NGUYÊN TẮC (K1)** — trước khi ghi "ngoài Phạm vi — không sửa", đối chiếu mục Phạm vi của phiếu (soát 2: `cong_cu/thu_*.js` nằm trong Phạm vi);
+   chọn không sửa thì ghi lý do thật (ở đây: cổng A11 với bài cũ xanh trên gốc). Đề xuất: một câu trong K1 KHUON_LOI.md.
+5. **NGUYÊN TẮC (K3)** — khối cha giữ bản sao dữ liệu và nhận lại qua callback (`onXong`) → ca "lưu → đóng → mở lại thấy bản mới" + đột biến bỏ
+   callback / bỏ một trường; bài thay con bằng bản giả thì callback không chạy → xanh oan (soát 1). Đề xuất: gộp vào dòng bổ sung K3 "bài thử một
+   thành phần giao diện phải khoá nhánh vẽ".
+6. **NGUYÊN TẮC (K1)** — con số dung lượng ghi rõ đơn vị (ký tự ≠ byte UTF-8) và mọi con số trong hồ sơ đo lại sau mỗi vòng sửa (soát 2 lỗi 4, soát 3
+   lỗi 3). Lời dặn "cập nhật lại MỌI số" đã có (bổ sung 11.11) — chỉ thêm "ghi đơn vị".
+7. **BỎ** — 4 neo đột biến lạc sau khi đổi `return false`→`null`, `const`→`let`: bộ `dot_bien.py` đã báo HỎNG "khớp 0 lần" đúng như thiết kế, không lọt.
+8. **BỎ** — người gác chặn nhiều lần trong việc này (B-PHANTICH gộp heredoc + chạy script, B-CD-VITRI, GIT-TUYCHON `git -C`, B-MANOI mã viết thẳng nhắc file bảo vệ,
+   B-BIMAT-CHU): đều đúng luật đã ghi, sửa bằng tách lệnh / dùng Edit; không cần luật mới.
+- Dọn (11.3): không đề xuất xoá lời dặn nào lần này.
+
+HEAD ĐÃ KIỂM: e8d5168a
