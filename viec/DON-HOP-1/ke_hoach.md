@@ -2,6 +2,10 @@
 
 Việc thường (giao diện) — phiếu ghi "không chờ duyệt". Mọi dòng dưới đây đã đọc code thật trong lượt này (file:dòng ở cột "Đã đọc").
 
+> **Cập nhật 07.12 (sau chat bàn 47 và soát vòng 1):** quyết định cuối của A1 là hạ `.bottom-nav` xuống **z-index 45** (không phải 999 như bản đầu) — các dòng bị thay thế đã sửa tại chỗ bên dưới.
+> Số dòng ghi trong bảng "Đã đọc" là của lúc lập kế hoạch và đã trôi (Orders.jsx nay: ba hộp ở ~447 / 773 / 862, nút Huỷ chi tiết ~731, điều kiện "Xử lý sự cố" ~719) — luôn `grep` lại.
+> Tên ca thật (A1a–A1g, B1–B4 + B3c, C0–C5e, D1–D11) và ánh xạ từng mục nghiệm thu nằm ở `trang_thai.md`, mục "Bằng chứng từng mục nghiệm thu"; các tên B5 / B6 / C6–C8 / A1f-Chromium trong bảng ca bên dưới là tên của kế hoạch, nay là D1–D11.
+
 ## Điều đã đọc (K1)
 
 | Điều | Đã đọc |
@@ -10,7 +14,7 @@ Việc thường (giao diện) — phiếu ghi "không chờ duyệt". Mọi dò
 | `.bottom-nav` (≤ 768 px) `position: fixed; z-index: 1000`, đứng SAU trong DOM → thắng lớp phủ cùng z-index | `index.css:792-808` |
 | Giỏ hàng thu gọn `.cart-panel` z-index 100, `bottom: 70px` → phải vẫn nằm DƯỚI thanh dưới (nút tròn Bán hàng nhô 26 px) | `index.css:759-768` |
 | Lớp phủ riêng z-index 1000 KHÔNG dùng `.modal-overlay` (style trực tiếp): `Orders.jsx` 440 · 742 · 821, `Settings.jsx:874`, `TramIn/index.jsx:152`, `QrScanModal.jsx:101` | grep `zIndex` |
-| Lớp phủ z-index 50 / 60 (`.gh-nen` `.kho-anh-to` `.kho-hop-nen`) cũng nằm DƯỚI thanh dưới — ngoài Phạm vi (file `giaoHang.css`, `kho.css`) → ghi Phát hiện | `giaoHang.css:31`, `kho.css:73,78` |
+| Lớp phủ z-index 50 / 60 (`.gh-nen` `.kho-anh-to` `.kho-hop-nen`) từng nằm DƯỚI thanh dưới (z 1000) — không sửa file `giaoHang.css` / `kho.css` (ngoài Phạm vi); chat bàn 47 đề nghị hạ thanh dưới xuống 45 nên chúng nằm TRÊN thanh dưới bằng cùng một sửa | `giaoHang.css:31`, `kho.css:73,78` |
 | Bài cũ khoá thứ tự lớp: `thu_DTDINH1.js` A2a-c (dải giờ z 40 < lớp phủ ≥ 50 < thanh dưới) | `cong_cu/thu_DTDINH1.js:106-126` |
 | Chi tiết đơn nạp bằng `fetch` + `GET /orders/:id` = `SELECT * FROM pos_orders` + items (CÓ `shipping_fee` = phần khách trả, `giam_ship`, `giam_aha`) | `Orders.jsx:295-308`, `server/routes/orders.js:175-191` |
 | Bill in lấy từ `GET /hoa-don/:id` → `tien.phi_giao` (khách trả) + `tien.giam_ship` + `giao.giam_aha`; tờ in vẽ phí GỐC = khách trả + giam_ship + giam_aha | `server/routes/hoaDon.js:98-152`, `client/src/utils/hoaDon.js:188-197` |
@@ -23,7 +27,7 @@ Việc thường (giao diện) — phiếu ghi "không chờ duyệt". Mọi dò
 ## Phương án
 
 ### A1 — hộp nổi nằm TRÊN thanh dưới (index.css + Orders.jsx)
-- **A (chọn):** hạ `.bottom-nav` z-index 1000 → 999 (MỘT chỗ). Mọi lớp phủ z ≥ 1000 (`.modal-overlay` + 6 hộp riêng) tự nằm trên; giỏ (100) vẫn dưới thanh. +`.modal` thêm `max-height: 90dvh` sau dòng `90vh` (dự phòng); thêm lớp `.hop-vua-man { max-height: 90vh; max-height: 90dvh }` cho 3 hộp của Orders.jsx (style trực tiếp không lặp khoá được) — bỏ `maxHeight: '90vh'` trực tiếp. ~8 dòng. Rủi ro: nhỏ (thanh dưới vẫn trên giỏ + mọi nội dung ≤ 100).
+- **A (chọn):** hạ `.bottom-nav` z-index 1000 → **45** (MỘT chỗ; bản đầu ghi 999 — đổi theo chat bàn 47 vì 999 vẫn đè hộp Kho / Giao hàng z 50 / 60). Mọi lớp phủ z ≥ 50 (`.modal-overlay` + hộp riêng + Kho + Giao hàng) tự nằm trên; `.cart-panel` z 100 là luật chết (không lớp nào dùng nó trong `.jsx`) nên không còn gì đè lên thanh dưới. +`.modal` thêm `max-height: 90dvh` sau dòng `90vh` (dự phòng); thêm lớp `.hop-vua-man { max-height: 90vh; max-height: 90dvh }` cho 3 hộp của Orders.jsx (style trực tiếp không lặp khoá được) — bỏ `maxHeight: '90vh'` trực tiếp. ~8 dòng. Rủi ro: nhỏ (thanh dưới vẫn trên giỏ + mọi nội dung ≤ 100).
 - B: nâng z-index từng lớp phủ lên 1050 — sửa 7 chỗ, có chỗ ngoài Phạm vi (Settings, TramIn, QrScan). Nhiều dòng hơn, bỏ.
 - B': chừa đáy `calc(var(--cao-thanh-duoi)+…)` cho `.modal-overlay` — hộp bị cắt và vẫn thấy thanh dưới giữa màn; không chữa 6 hộp riêng. Bỏ.
 
@@ -51,7 +55,7 @@ Tổng ước: ~55 dòng code (ngân sách ~80) + bài thử ~200 dòng.
 ## Đường song song cần canh (K4)
 
 - Mọi lớp phủ z-index 1000 (7 chỗ ở bảng trên) — hạ thanh dưới sửa tất cả cùng lúc, không vá từng hộp.
-- Lớp phủ z 50 / 60 (giao hàng, kho) — ngoài Phạm vi → Phát hiện.
+- Lớp phủ z 50 / 60 (giao hàng, kho) — hết bị che nhờ nav 45; ca D11 chèn đúng lớp thật rồi đo.
 - Hai nơi mở `HopHuyDon`: nút chi tiết (699) + nút trong hộp xoá — cùng `huyDuoc`.
 - Hai nơi dựng dòng phí giao: tờ in (`dungHoaDon`) + chi tiết đơn — cùng `phiGiaoCuaHoaDon`.
 - Đường GHI tiền: KHÔNG đụng (chỉ đọc + hiển thị) — không cần ca hai người cùng bấm.
@@ -59,16 +63,16 @@ Tổng ước: ~55 dòng code (ngân sách ~80) + bài thử ~200 dòng.
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
 
 1. Thanh dưới vẫn bấm được khi KHÔNG có hộp (ca Chromium: điểm giữa nút tròn là `.bottom-nav`).
-2. Thanh dưới vẫn trên giỏ hàng thu gọn (A1b).
-3. Hộp thông báo (`.thong-bao-giua` 10000) và hộp PIN (`.hoi-pin-nen` 9500) vẫn trên hộp thường (A1: 999 < 1000 < 9500 < 10000).
+2. Thanh dưới vẫn trên nội dung thường của trang (A1b: không luật z-index sống nào ≥ thanh dưới trừ lớp nổi khai tên; giỏ z 100 là luật chết).
+3. Hộp thông báo (`.thong-bao-giua` 10000) và hộp PIN (`.hoi-pin-nen` 9500) vẫn trên hộp thường (A1g: 40 < 45 < 1000 < 9500 < 10000).
 4. Quản lý huỷ đơn hôm nay / chủ quán huỷ đơn cũ vẫn thấy nút Huỷ chi tiết như trước.
 5. Đơn không giao: không thêm dòng; đơn có phí cũ nhập tay (`shipping_fee` > 0, không voucher): dòng "Phí giao" = số đó.
 6. Tờ in dùng `dungHoaDon` ra y số cũ (C3).
 
 ## Sau soát kế hoạch (agent phụ chỉ đọc, 07.12) — đã nhận
-- Thêm ca A1g: thứ tự lớp trong CSS đã build — thanh dưới 999 < `.modal-overlay` 1000 < `.hoi-pin-nen` 9500 < `.thong-bao-giua` 10000 (luồng hợp lệ 3 có ca riêng).
+- Thêm ca A1g: thứ tự lớp trong CSS đã build — thanh dưới 45 < `.modal-overlay` 1000 < `.hoi-pin-nen` 9500 < `.thong-bao-giua` 10000 (luồng hợp lệ 3 có ca riêng).
 - Ca Chromium 800 px: khẳng định `.bottom-nav` là `display: none` ở đó (hộp vẫn vừa khung nhìn).
 - Thêm ca B6: đường "bấm Xoá hẳn → máy chủ trả `DON_GIAO_DA_GOI_XE` → khung lỗi + nút trong hộp" chạy ở Chromium (đơn đã gọi xe dựng trong kho tạm bằng dòng `pos_giao_chuyen` có `ma_ahamove`), không chỉ dò chuỗi.
 - Thêm ca C7: đơn có phí giao cũ nhập tay (không voucher) → dòng "Phí giao" = số đó; C8: đơn có mã Ahamove + giảm ship ở chi tiết đơn (Chromium: ghi `giam_ship` vào cột đơn + dựng `pos_giao_chuyen` cho_khach để bill trả `giao.giam_aha`).
-- Phát hiện (ghi, không sửa): `Settings.jsx:1947-1962` tự khai lại `.modal-overlay` / `.modal` (đè dvh); `BanHangMoi.jsx:561-563` chép công thức phí giao gốc lần ba; `InvoicePrint.jsx:303` + `InvoicePreview.jsx:422` hiện phí giao theo cột `shipping_fee`; `.gh-nen` / `.kho-anh-to` / `.kho-hop-nen` z 50/60 nằm dưới thanh dưới.
+- Phát hiện (ghi, không sửa): `Settings.jsx:1947-1962` tự khai lại `.modal-overlay` / `.modal` (đè dvh); `BanHangMoi.jsx:561-563` chép công thức phí giao gốc lần ba; `InvoicePrint.jsx:303` + `InvoicePreview.jsx:422` hiện phí giao theo cột `shipping_fee`; `.gh-nen` / `.kho-anh-to` / `.kho-hop-nen` z 50/60 từng nằm dưới thanh dưới (nay hết nhờ nav 45).
 - Dòng danh sách có đủ `status`, `created_at` (`SELECT o.*`, orders.js:~100) → vị từ `huyDuoc` dùng được cho dòng danh sách.
