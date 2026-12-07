@@ -140,8 +140,9 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_k3a', 'manager'], ['nv', 'nv_k3a', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): thêm / sửa món theo quyền mới sua_mon_gia (tách khỏi manage_settings)
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 0)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body, tkKhach) => {
     imLang();

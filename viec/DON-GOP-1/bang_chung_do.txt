@@ -1,0 +1,87 @@
+# DON-GOP-1 — bằng chứng đỏ trên code CHƯA vá
+# Gốc: cây `git archive` của HEAD c636ff0f (bản mẫu giao diện đã chốt, chưa có dòng code POS nào đổi), rút ra thư mục nháp, node_modules nối sang.
+# Bài thử chạy ở bản MỚI (đã commit) với `--goc <cây gốc>` (thu_DONGOP1, thu_BH2, thu_GIAODIEN1, thu_GIAODIEN4b, thu_GIAODIEN5, thu_BAO1a)
+# hoặc chép vào cây gốc rồi chạy tại đó (thu_CKNOIDUNG1, thu_AMTHANH1, thu_KHNAP1, thu_HUONGDANPHA1 — bốn bài này tự lấy gốc = thư mục chứa nó).
+# Chạy 06.12 trên máy mây. (Cột chi tiết dài bị cắt.)
+#
+# Luật 8 (LUAT_XAY_APP mục 6.8): bài CŨ đổi vì hành vi đã được chủ quán duyệt đổi (gộp Đơn hàng + Đơn App) là bài SỬA thường —
+# bản mới ĐỎ trên code gốc, XANH trên code mới. Không ghi vào "Bài thử cũ sửa".
+
+## node cong_cu/thu_DONGOP1.js --goc <gốc> — thoát 1 — 12 đạt · 42 hỏng (54 ca chạy; D0 không dựng được trên gốc nên D1–D20 không chạy, trên bản vá đủ 80 ca) — chạy lại 06.12 sau vòng sửa 1
+  ✗ A0 nạp được pages/Orders/donGop.js  — Cannot find module '…/goc/client/src/pages/Orders/donGop.js'
+  ✗ A1 · A2 · A3 · A4 · A5 · A6 (bước App / giao / quầy / huỷ) · A7 · A7b (đang chờ + thẻ đã đóng) · A8 · A9 · A10 (lọc · đếm · tìm) · A11 (nút Nhận) · A12 (chữ nút) · A13 (hành động, không "thu") · A14 (tổng) · A15 (cách trả)  — thiếu hàm (buocCua · dangCho · locDon · demLoc · choNhan · chuNutNhan · hanhDong · tongHien · cachTra)
+  ✗ B1 · B2 · B3 · B4 (menu một mục "Đơn", số đỏ ở /orders, /don-app chuyển về /orders?loc=app)  — menu.js / App.jsx của gốc còn "Đơn hàng" + "Đơn App"
+  ✗ C1 đơn quầy thường: nguon "quay", không dòng App, không thẻ giao  — máy chủ gốc không trả nguon
+  ✗ C2 · C3 · C4 (App chờ · Đang làm · xong: nguon / ma_app / tien_trinh_quay) · C5 (App giao) · C6 (quầy giao) · C7 (tài xế) · C8 (tim_xe → tai_xe null) · C9 (khối giao danh sách TRẮNG) · C10 (la_don_nap)
+  ✗ C27 mon_tom (món + ghi chú ly) · C28 giao.dong (thẻ giao lỗi đã đóng)
+  ✗ C12 · C13 · C16 · C16b (cho_cu=1: đơn App / giao chưa xong của hôm qua + món + giao.dong)
+  ✗ D0 dựng được DanhSachDon.jsx + PhanBuoc.jsx (react thật)  — Build failed with 2 errors
+  ✗ C20 gắn thông tin cho cả trang bằng ≤ 2 truy vấn dù 3 đơn hay 10 đơn (không N+1)  — -1 / -1
+  ✗ C21 · C23 (Nhận qua route cũ → đọc ra "dang_lam" / thẻ giao dang_pha) · C24 (lọc theo SĐT khách A không lẫn khách B)
+  (còn ✓ trên gốc — luồng hợp lệ K5 giữ nguyên: C11 · C14 · C15 · C17 · C18 · C19 · C22 · C25 · C26 · K5a · K5b)
+SỐ CA cong_cu/thu_DONGOP1.js: 80
+
+## node cong_cu/thu_BH2.js --goc <gốc> — thoát 1 — 96 đạt · 3 hỏng
+  ✗ F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục)
+  ✗ F3 nhân viên không có view_reports → mất "Hôm nay" (quyền như mục Báo cáo cũ), còn lại giữ
+  ✗ F5 đường dẫn: Bán hàng "/", Đơn "/orders", Khách hàng "/customers", Kho "/kho", Quản lý "/quan-ly", Hôm nay "/hom-nay"
+SỐ CA cong_cu/thu_BH2.js: 100
+
+## node cong_cu/thu_GIAODIEN1.js --goc <gốc> — thoát 1 — 63 đạt · 5 hỏng
+  ✗ A15 Orders/ThanhDonApp.jsx (DON-GOP-1: thay DonApp.jsx) + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)
+  ✗ B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: "Đơn hàng" + "Đơn App" gộp thành "Đơn")
+  ✗ B2 "Đơn" đường dẫn /orders, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5); không còn mục /don-app
+  ✗ B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); bảng Thêm KHÔNG còn "Đơn App" (DON-GOP-1: đã gộp vào Đơn)
+  ✗ B4 số đỏ: soDo("/orders", {donApp: 3}) = 3 (DON-GOP-1: số đỏ nằm ở "Đơn"); 0 hoặc thiếu → 0 (không hiện); mục khác (kể cả /don-app) luôn 0
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+
+## node cong_cu/thu_GIAODIEN5.js --goc <gốc> — thoát 1 — 78 đạt · 3 hỏng
+  ✗ D1d thanh bên máy tính: đủ 6 mục, đúng thứ tự (Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý) — DON-GOP-1 gộp Đơn hàng + Đơn App  — Bán hàng · Hôm nay · Đơn hàng · Đơn App · …
+  ✗ D4a mục của menu Thêm (đủ quyền) = Kho · Giao hàng · Màn khách · Quản lý (đúng thứ tự; DON-GOP-1: Đơn App đã gộp vào Đơn)  — Đơn App · Kho · Giao hàng · Màn khách · Quản lý
+  ✗ D4c đường dẫn: Kho → /kho · Giao hàng → /giao-hang · Quản lý → /quan-ly; Màn khách là HÀNH ĐỘNG (không có đường dẫn riêng)  — /don-app · /kho · /giao-hang · man-khach · /quan-ly
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+
+## node cong_cu/thu_GIAODIEN4b.js --goc <gốc> — thoát 1 — 59 đạt · 2 hỏng
+  ✗ C1d bộ lọc đơn (DON-GOP-1) đủ 4 nút nguồn tatca / quay / app / giao — thay năm nhóm theo trạng thái thanh toán
+  ✗ C1e Orders: chi tiết đơn vẫn vẽ dòng Tiền mặt / Chuyển khoản bằng icon lucide (không chuỗi emoji); danh sách gộp bỏ cột icon cách trả
+SỐ CA cong_cu/thu_GIAODIEN4b.js: 61
+
+## node cong_cu/thu_BAO1a.js --goc <gốc> — thoát 1 — 106 đạt · 4 hỏng
+  ✗ D2 pages/Orders.jsx: gọi ≥ 12 lần  — chỉ 10 lời gọi
+  ✗ D2 pages/Orders/ThanhDonApp.jsx: gọi ≥ 1 lần  — chỉ 0 lời gọi
+  ✗ D2 pages/Orders/ThanhDonApp.jsx: nối ThongBao, không alert(
+  ✗ D4 pages/Orders/DanhSachDon.jsx: cờ dangBam khoá ≥ 2 nút (disabled={…dangBam…})  — chỉ 0 chỗ
+SỐ CA cong_cu/thu_BAO1a.js: 110
+
+## cong_cu/thu_CKNOIDUNG1.js chép vào cây gốc rồi chạy tại đó — thoát 1 — 111 đạt · 2 hỏng
+  ✗ L: bài chạy hết mục  — ENOENT: no such file or directory, open '…/goc/client/src/pages/Orders/ThanhDonApp.jsx'
+  ✗ F: bài chạy hết mục  — ENOENT: no such file or directory, open '…/goc/client/src/pages/Orders/DanhSachDon.jsx'
+SỐ CA cong_cu/thu_CKNOIDUNG1.js: 113
+
+## cong_cu/thu_AMTHANH1.js chép vào cây gốc rồi chạy tại đó — thoát 1 — 151 đạt · 1 hỏng
+  ✗ G14 Orders/ThanhDonApp.jsx (DON-GOP-1: thay DonApp.jsx): nút thử chuông gọi keuViec('don_app', { thu: true }) — không tự đọc /settings nữa
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+
+## cong_cu/thu_KHNAP1.js chép vào cây gốc rồi chạy tại đó — thoát 1 — 65 đạt · 1 hỏng
+  ✗ F: bài chạy hết mục  — ENOENT: no such file or directory, open '…/goc/client/src/pages/Orders/DanhSachDon.jsx'
+SỐ CA cong_cu/thu_KHNAP1.js: 66
+
+## cong_cu/thu_HUONGDANPHA1.js chép vào cây gốc rồi chạy tại đó — thoát 1 — 79 ca · 77 đạt · 2 hỏng
+  ✗ dựng pages/Orders/NutCachPhaDon.jsx  — Build failed with 1 error
+  ✗ A2s Orders.jsx tải cách pha ĐÚNG MỘT lần ở cấp màn và đưa vào nút; nút KHÔNG tự tải (không nhập useCachPha / utils/api)
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 80
+
+## Q4 (chủ quán 06.12 — gỡ nút "Xác nhận TT" + cửa sổ thu nợ khỏi chi tiết đơn) — luật 8: hành vi đã được duyệt đổi → bài cũ SỬA thường, ĐỎ trên gốc
+## cong_cu/thu_TIENKHOA2.js chép vào cây gốc rồi chạy tại đó — thoát 1 — 28 đạt · 1 hỏng
+  ✗ A4e Orders.jsx: KHÔNG còn thu nợ — không ordersApi.payDebt, không fetch tới pay-debt, không nút chọn chuyển khoản, không lời báo QR thu nợ  — payDebt true · fetch false · nút CK false · lời true
+SỐ CA cong_cu/thu_TIENKHOA2.js: 29
+## thu_GIAODIEN4b (C1c bỏ 2 nhãn của cửa sổ thu nợ) và thu_BAO1a (D2 Orders.jsx 12 → 9 lời gọi): đã ĐỎ trên gốc ở các dòng ghi phía trên (C1d · C1e / D2 ThanhDonApp · D4); số ca không đổi.
+## cong_cu/thu_DONGOP1.js — D22 (khung chi tiết đơn không còn nút thu): ĐỎ trước khi gỡ (79 đạt · 1 hỏng, commit e2b0a304) → XANH sau.
+## cong_cu/thu_DTLUI1.js (ghép main 872e600e, 07.12.2026) — bài của DT-LUI-1 (main) đòi nút ← ở màn Đơn App; DON-GOP-1 gộp màn đó vào Đơn (chủ quán duyệt, LUAT 6.8: bài SỬA thường). Bản cũ chạy trên cây đã ghép (DonApp.jsx xoá) — ĐỎ 46 đạt · 5 hỏng / 51 ca:
+  ✗ A1c mọi mục ngăn "Thêm" có route CÓ màn con có ←  — /kho /giao-hang /quan-ly
+  ✗ A2 Đơn App: có <NutLui den=… ten=… veTruoc> và import NutLui  — 0 nút
+  ✗ A2 Đơn App: MỌI nút có den="/"
+  ✗ A2 Đơn App: có chiDienThoai
+  ✗ A2c Đơn App: ← cùng hàng với tiêu đề "Đơn App" (tieu-de-hang)
+  Sửa: '/don-app' xếp 'chuyen' (chỉ còn <Navigate>), bỏ dòng Đơn App khỏi MAN_MOI + A2c, A1c đòi ngăn "Thêm" KHÔNG còn /don-app (3 mục), A1e "6 + 4" → sau sửa 47 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_DTLUI1.js: 47

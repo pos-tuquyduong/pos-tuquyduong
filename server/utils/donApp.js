@@ -608,4 +608,5 @@ async function doiTienTrinh(id, buoc, nguoi) {
 }
 
 module.exports = { baoGiaKhach, datDon, dsDon, chiTietDon, huyDon, dsQuay, doiTienTrinh, tienTrinh, giuLuotDat, gioCanPhaChe, GIOI,
+  GIAO_APP, CO_TAI_XE,   // DON-GOP-1: utils/donQuay.js dùng chung chữ trạng thái thẻ giao với App
   bamGio };   // TOPPING-1: bài thử so băm giỏ không topping với công thức v18 (khoá gửi đang sống không lệch)

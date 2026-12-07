@@ -43,6 +43,8 @@ const router = express.Router();
 const soNguyenDuong = (x) => Number.isInteger(Number(x)) && Number(x) >= 1;
 
 const { tienTinhDiem, tienHangDiem, batDiem, ID_THE_TU } = require("../utils/diemThat"); // DIEM-THAT-1: đối số `tong` của tinhDiemDon = tiền khách trả thật; DIEM-MON-1: chỉ phần dòng bật điểm
+const donQuay = require("../utils/donQuay"); // DON-GOP-1: nguồn (App / quầy) + bước + đơn chờ từ hôm trước cho mục "Đơn"
+const { COT_DON_NAP, COT_MON } = donQuay;
 const giaoHang = require("../utils/giaoHang"); // GIAO-1: đơn giao Ahamove — phí ship từ báo phí của máy chủ, chuyến, huỷ theo bước
 const { chotDonDau } = require("../utils/gioiThieu"); // GIOI-THIEU-1: thưởng người giới thiệu khi đơn đầu hoàn tất — sau giao dịch đơn, không bao giờ ném
 
@@ -90,11 +92,14 @@ router.get("/", authenticate, async (req, res) => {
       status,
       page = 1,
       limit = 50,
+      cho_cu,
     } = req.query;
 
     let sql = `
-      SELECT o.*, 
-        (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) as item_count
+      SELECT o.*,
+        (SELECT COUNT(*) FROM pos_order_items WHERE order_id = o.id AND dong_cha_id IS NULL) as item_count,
+        ${COT_DON_NAP("o")},
+        ${COT_MON("o")}
       FROM pos_orders o WHERE 1=1
     `;
     const params = [];
@@ -125,6 +130,10 @@ router.get("/", authenticate, async (req, res) => {
     params.push(parseInt(limit), (page - 1) * limit);
 
     const orders = await query(sql, params);
+    // DON-GOP-1: "Hôm nay" không giấu đơn App / giao chưa xong từ ngày trước (client gửi cho_cu=1 khi khoảng ngày chứa hôm nay); mục "Đơn" cần nguồn + bước
+    const tuNgay = date || from;
+    if (cho_cu === "1" && tuNgay) orders.push(...(await donQuay.donChoTuTruoc(tuNgay)));
+    await donQuay.ganThongTinDon(orders);
 
     // Stats theo cùng khoảng thời gian filter
     let statsSql = `
