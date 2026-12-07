@@ -187,3 +187,11 @@ Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc ed47b492 WALLET1   →  11 đ�
 === Số ca HIỆN TẠI của bài việc này (HEAD sau soát lần 2; dòng SAU CÙNG của mỗi bài là dòng cổng A16 đọc) ===
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 160
 SỐ CA cong_cu/thu_WALLET1.js: 84
+
+=== Vòng ghép main b121eaed (07.12) — thu_NHUCAU1.js: bài SỬA THƯỜNG (LUAT §6 mục 9: bản GỐC chạy trên code mới → ĐỎ) ===
+Bản GỐC (trước khi vá, bản lưu ở nháp) chạy trên code đã ghép (HEAD a57fe5b1 / abfc30a9):
+  ✗ Màn App khách hàng: bài chạy hết mục  — Build failed with 1 error:
+  client/src/pages/CaiDat/AppKhachHang.jsx:7:25: ERROR: No matching export in "vo:utils/api" for import "theViApi"
+  TỔNG: 145 đạt · 1 hỏng
+Sau khi thêm đúng một dòng `theViApi` vào api giả (thu_NHUCAU1.js, commit abdcaf2e): TỔNG: 147 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_NHUCAU1.js: 147
