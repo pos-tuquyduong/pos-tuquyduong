@@ -204,6 +204,13 @@ async function phanS() {
     k('S1 báo cặp (IP đang lưu, MAC) → POS học MAC máy bill (GET /tram) và gửi lại trạm cau_hinh.mac.bill', x1.mac?.bill?.mac === MAC && n1.j.cau_hinh?.mac?.bill === MAC
       && !x1.mac?.tem, JSON.stringify([x1.mac, n1.j.cau_hinh?.mac]));
 
+    for (const m of ['00:00:00:00:00:00', 'FF:FF:FF:FF:FF:FF', '01:00:5E:00:00:16', '33:33:00:00:00:01']) await bao('192.168.1.5', m, '192.168.1.5', 'tem');
+    const x1b = await xem();
+    await bao('192.168.1.5', MAC2, '192.168.1.5', 'tem');
+    const x1c = await xem();
+    k('S4d MAC 00… / quảng bá FF… / multicast (01:00:5E, 33:33) → KHÔNG học; MAC máy thật → học (đối chứng)', !x1b.mac?.tem && x1c.mac?.tem?.mac === MAC2,
+      JSON.stringify([x1b.mac, x1c.mac]));
+
     await bao('192.168.1.4', MAC2, '192.168.1.4');
     const x2 = await xem();
     k('S2 cùng IP mà MAC KHÁC → KHÔNG ghi đè MAC; ghi cảnh báo canh { mac, ip, luc }', x2.mac?.bill?.mac === MAC && x2.mac.bill.canh?.mac === MAC2
