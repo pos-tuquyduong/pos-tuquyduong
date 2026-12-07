@@ -14,7 +14,7 @@
 - `client/src/pages/Kho/DanhSachMon.jsx`: bấm ✎ nhóm CỐ ĐỊNH (Topping) chỉ mở khối "số phần tối đa" — không có ô ảnh (ô ảnh nhóm chỉ ở khối nhóm thường)
   → chủ quán không gắn được ảnh Topping. Sửa: một biến `oAnhNhom` dùng cho cả hai khối.
 
-## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 54 đột biến)
+## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 57 đột biến)
 | Chỗ vá | Đột biến |
 |---|---|
 | `server/nang_cap/074_anh_the_them.js` — bảng pos_anh_the_them | BV-074-BANG, VS-074-KHOA |
@@ -28,6 +28,7 @@
 | `server/utils/anhThe.js` — đọc công khai: kiểu thật + nhớ lâu + nosniff (ca B2b/B3b nay kiểm header thật — vòng sửa 1) | VS-ANH-CACHE-NGAN |
 | `client/src/pages/Settings.jsx` — hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá; chỉ nhắc nút "Đang bật" khi quà đang bật (vòng sửa 1 + 2) | BV-HOI-AN-QUA-ANH, VS-HOI-AN-QUA-LUON-NUT |
 | `server/routes/rewards.js` — GET / lỗi qua loiMayChu, không lộ lời máy (vòng sửa 2) | VS-REWARDS-DS-LO-LOI |
+| Nhãn ô ảnh mới nói rõ ảnh hiện ở đâu (chủ quán 20:25): `AnhMon.jsx` OAnhCoDinh · `DanhSachMon.jsx` ô nhóm Topping · `Settings.jsx` dòng trên bảng quà | BV-NHAN-O-CO-DINH, BV-NHAN-TOPPING, BV-NHAN-QUA |
 | `server/routes/backup.js` — BANG_KHONG_XUAT_EXCEL | BV-SAO-LUU-MIEN |
 | `server/routes/kh/index.js` — /hang anh | BV-HANG-ANH, VS-HANG-LOAI-SAI |
 | `server/routes/kh/index.js` — /goi-nap anh | BV-GOINAP-ANH |
@@ -123,3 +124,13 @@ hộp hỏi dùng CÙNG điều kiện với nút nó nhắc; chuyển route san
   Khối B5 trên gốc dừng sau B5a (NutTab chưa có) — ghi trong bang_chung_do.txt; ca B5 khoá bằng đột biến trên HEAD.
 - Không làm: ca hành vi cho "cùng giao dịch" của xoá quà (cần chèn lỗi vào câu xoá ảnh trong tx thật — khung bài chỉ móc db.query / queryOne, không móc tx.run;
   hệ quả nếu lệch chỉ là ảnh thừa, không tiền) → ghi CHƯA KIỂM, B3i + VS-XOA-QUA-NGOAI-GD giữ vai khoá.
+
+### Nhãn ô ảnh — chủ quán quyết 20:25 (chat bàn 48, làm cùng vòng sửa 2, không mở vòng soát riêng)
+Nguyên tắc: mọi nhãn chỗ gắn ảnh MỚI của việc này nói rõ ảnh HIỆN Ở ĐÂU, lời thường, ngắn. Đã đổi đúng 3 chỗ máy thêm:
+- `AnhMon.jsx` OAnhCoDinh (dùng ở Gói nạp tiền / Hạng thành viên / Món & công thức): "Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web" (tương tự
+  "Ảnh ô Tất cả …", "Ảnh ô Thẻ thành viên …"). Ca B5t (chữ thật của cây vẽ), BV-NHAN-O-CO-DINH.
+- `DanhSachMon.jsx` ✎ nhóm cố định: "Ảnh nhóm Topping — hiện ở thanh nhóm màn Bán hàng và trên web" đứng cùng ô ảnh. Ca B5u (owner + manager), BV-NHAN-TOPPING.
+  (Ô ảnh nhóm THƯỜNG ở hộp sửa nhóm là của ANH-THE-1 — không đổi chữ.)
+- `Settings.jsx` Kho quà: dòng "Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web" ngay trên bảng quà. Ca B5v, BV-NHAN-QUA.
+- Bài thử cũ không khoá chuỗi nhãn nào (grep "Ảnh ô" / "ở màn Bán hàng:" trong cong_cu → 0) → không bài cũ nào phải sửa. Thư App (TRA_LOI_APPKH.md) và A7
+  dùng chữ mới. thu_ANHAPP1 nay 88 ca (SỐ CA trong bang_chung_do.txt; trên gốc vẫn đỏ 4 đạt · 56 hỏng).
