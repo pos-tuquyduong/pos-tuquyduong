@@ -29,13 +29,9 @@ import { dungMenu, soDo } from '../pages/QuanLy/menu';
 import { useGhiDuongTruoc } from './NutLui';   // GIAO-DIEN-5: nút ← của màn con biết màn đứng ngay trước
 // POS-DODNO-v1: goi qua lop chung, KHONG fetch tran (luat banh coc cua bo kiem)
 import { soNoApi, giaoHangApi } from '../utils/api';
-<<<<<<< HEAD
-import { useDonApp, DaiDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, dải báo ở đầu trang, số đỏ ở menu
-import { useViec, DaiViec } from './ViecNoi';   // VIEC-DUYET-1 A7: số vàng ở mục Việc + tiếng theo loại + dải Cần duyệt
-=======
 import { useDonApp } from './DonAppNoi';   // KH-MUA-1 + GIAO-DIEN-1: đơn App + chuông, số đỏ ở menu (thẻ đơn mới: TB-XEP-1 A2, trong DonAppNoi)
+import { useViec, DaiViec } from './ViecNoi';   // VIEC-DUYET-1 A7: số vàng ở mục Việc + tiếng theo loại + dải Cần duyệt
 import { suKienShip, docDaBao, ghiDaBao } from '../utils/shipBao';   // TB-XEP-1 A3: thẻ 🛵 khi chuyến giao đổi trạng thái
->>>>>>> origin/main
 import ThanhTramIn from './ThanhTramIn';   // P17: thanh đỏ / vàng của trạm in ở MỌI màn
 import ThanhLoiAhamove from './ThanhLoiAhamove';   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp theo số phút máy chủ trả — chỉ ở màn Bán hàng + Giao hàng
 const NHIP_CANH_BAO_AHA_MS = 30000;
@@ -209,12 +205,8 @@ export default function Layout() {
       <NutChuong lop="chuong-noi" />   {/* điện thoại: nút nổi góc phải trên (máy tính: chuông ở đầu thanh trái) */}
       {/* Sidebar - Desktop */}
       <aside className="sidebar">
-<<<<<<< HEAD
-        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={handleLogout}>
-=======
         <NutChuong lop="chuong-trai" />
-        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} dangXuat={handleLogout}>
->>>>>>> origin/main
+        <NoiDungMenu navItems={navItems} user={user} donApp={donApp} soViec={viec.so} dangXuat={handleLogout}>
           {/* POS-DODNO-v1: chi hien khi CO viec ket — khong co thi khong chiem cho */}
           {(soNo.cho > 0 || soNo.canXem > 0) && (
             <div
@@ -243,18 +235,12 @@ export default function Layout() {
 
       {/* Main Content */}
       <main className="main-content">
-<<<<<<< HEAD
-        <DaiDonApp tom={donApp} />
-        <DaiViec viec={viec} />
-        <ThanhTramIn />
-        {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
-=======
         <div ref={khuDai} className="khu-dai">
           <DaiMang />
           <ThanhTramIn />
           {coThanhAha && <ThanhLoiAhamove canhBao={canhBaoAha} />}
         </div>
->>>>>>> origin/main
+        <DaiViec viec={viec} />   {/* VIEC-DUYET-1 A7: dải "Cần duyệt n yêu cầu mới" — ngoài khu-dai (không đổi --cao-dai của thẻ góc TB-XEP-1) */}
         {/* POS-2 (POS-ERRHANDLING-v1) — lưới đỡ BÊN TRONG: một màn hình vỡ
             thì sidebar và bottom-nav vẫn còn, nhân viên chuyển sang tab khác
             bán tiếp được. key theo đường dẫn để mỗi lần chuyển tab là lưới đỡ

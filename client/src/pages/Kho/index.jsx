@@ -68,13 +68,8 @@ export default function Kho() {
   const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
-<<<<<<< HEAD
-  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: manage_settings như thẻ cũ)
-  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Pha chế
-=======
   const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: sua_mon_gia — QUYEN-RA-1)
-  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Việc hôm nay
->>>>>>> origin/main
+  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Pha chế
   const [timKiem] = useSearchParams();
   // VIEC-DUYET-1: kk / bg (Kiểm kê · Nhận bàn giao) mở từ nút "Làm" của Việc hôm nay ở mục Việc — màn không có nút tab riêng
   const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || ma === 'kk' || ma === 'bg' || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
@@ -160,13 +155,8 @@ export default function Kho() {
           </div>
         )}
         <div style={{ display: ngan.length || phieuMo ? 'none' : undefined }}>
-<<<<<<< HEAD
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={veViec} />}
-=======
-        {tab === 'viec' && <ViecHomNay vaiTro={vaiTro} moTab={setTab} doiSoMoi={setSoMoi} moThe={moThe} lamMoi={lanDong} />}
-        {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
         {tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan={vaiTro === 'owner'} />}
->>>>>>> origin/main
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} moTab={doiTab} quanLy={quanLy} />}   {/* PHA-CHE-GON-1: "Đặt mức →" / "Thêm công thức →" (chỉ quản lý) */}

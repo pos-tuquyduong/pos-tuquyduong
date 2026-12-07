@@ -175,17 +175,10 @@ async function main() {
   const tatCa = quyen('view_reports', 'manage_users', 'approve_refund', 'view_customer_balance');
   const ten = (ds) => (ds || []).map((x) => x.ten);
   const menu = (q) => (M.dungMenu ? M.dungMenu(q) : { mayTinh: [], dienThoai: [] });
-<<<<<<< HEAD
-  thu('F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn hàng · Đơn App · Việc · Khách hàng · Kho · Quản lý (VIEC-DUYET-1: "Việc" trước Khách hàng)', () => bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
+  thu('F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục; VIEC-DUYET-1: "Việc" trước Khách hàng)', () => bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
   thu('F2 điện thoại (đủ quyền): Hôm nay · Đơn · Bán hàng (nút tròn ở giữa) · Khách · Thêm (GIAO-DIEN-5 D1, chủ quán chốt 30.11)', () => bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']));
   thu('F3 nhân viên không có view_reports → mất "Hôm nay" (quyền như mục Báo cáo cũ), còn lại giữ', () =>
-    bang(ten(menu(quyen()).mayTinh), ['Bán hàng', 'Đơn hàng', 'Đơn App', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']) && bang(ten(menu(quyen()).dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']));
-=======
-  thu('F1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: Đơn hàng + Đơn App gộp một mục)', () => bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Khách hàng', 'Kho', 'Quản lý']));
-  thu('F2 điện thoại (đủ quyền): Hôm nay · Đơn · Bán hàng (nút tròn ở giữa) · Khách · Thêm (GIAO-DIEN-5 D1, chủ quán chốt 30.11)', () => bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']));
-  thu('F3 nhân viên không có view_reports → mất "Hôm nay" (quyền như mục Báo cáo cũ), còn lại giữ', () =>
-    bang(ten(menu(quyen()).mayTinh), ['Bán hàng', 'Đơn', 'Khách hàng', 'Kho', 'Quản lý']) && bang(ten(menu(quyen()).dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']));
->>>>>>> origin/main
+    bang(ten(menu(quyen()).mayTinh), ['Bán hàng', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']) && bang(ten(menu(quyen()).dienThoai), ['Đơn', 'Bán hàng', 'Khách', 'Thêm']));
   thu('F4 không còn "Đăng ký mới", "Số dư", "Hoàn tiền", "Mã chiết khấu", "Cài đặt" ở menu chính', () => {
     const m = menu(tatCa); const tat = [...ten(m.mayTinh), ...ten(m.dienThoai)].join('|');
     return !/Đăng ký|Số dư|Hoàn tiền|Mã chiết khấu|Cài đặt/.test(tat);

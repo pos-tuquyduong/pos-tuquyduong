@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { ClipboardCheck } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import TieuDeMan from '../../components/TieuDeMan';
+import NutLui from '../../components/NutLui';   // DT-LUI-1: mục "Việc & duyệt" nằm ở ngăn "Thêm" của điện thoại → màn con có ←
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../utils/api';
 import ViecHomNay from '../Kho/ViecHomNay';
@@ -45,7 +46,7 @@ export default function Viec() {
   return (
     <div>
       <header className="page-header">
-        <TieuDeMan icon={ClipboardCheck} ten={quanLy ? 'Việc & duyệt' : 'Việc của tôi'} />
+        <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><TieuDeMan icon={ClipboardCheck} ten={quanLy ? 'Việc & duyệt' : 'Việc của tôi'} /></div>
       </header>
       <div className="page-content">
         {quanLy && (

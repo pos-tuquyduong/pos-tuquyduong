@@ -95,12 +95,8 @@ function AppRoutes() {
         <Route path="settings" element={<CaiDat />} />
         <Route path="invoice-settings" element={<CanQuyen quyen="manage_settings"><InvoiceSettings /></CanQuyen>} />
         <Route path="kho" element={<Kho />} />
-<<<<<<< HEAD
         <Route path="viec" element={<Viec />} />   {/* VIEC-DUYET-1: Cần duyệt · Việc hôm nay · Cài đặt việc */}
-        <Route path="hom-nay" element={<Reports />} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
-=======
         <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
->>>>>>> origin/main
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
         <Route path="don-app" element={<Navigate to="/orders?loc=app" replace />} />   {/* DON-GOP-1: màn Đơn App gộp vào 📦 Đơn; dấu trang / thông báo cũ vẫn mở được */}

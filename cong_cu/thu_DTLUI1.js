@@ -97,12 +97,14 @@ const BANG_ROUTE = {
   '': 'thanh-duoi', customers: 'thanh-duoi', orders: 'thanh-duoi', 'hom-nay': 'thanh-duoi',
   balance: 'chuyen', registrations: 'chuyen', sync: 'chuyen',
   settings: 'lui', 'discount-codes': 'lui', refunds: 'lui', 'invoice-settings': 'lui', 'don-thu': 'lui', 'giao-hang': 'lui',   // 6 màn GIAO-DIEN-5
-  kho: 'lui', 'quan-ly': 'lui', 'tram-in': 'lui', reports: 'lui',                                                          // DT-LUI-1
+  viec: 'lui',                                                                                                               // VIEC-DUYET-1: mục "Việc & duyệt" ở ngăn "Thêm" → màn con có ←
+  kho: 'lui', 'quan-ly': 'lui', 'tram-in': 'lui', reports: 'lui',                                                         // DT-LUI-1
   'don-app': 'chuyen',                                                                                                       // DON-GOP-1: màn Đơn App gộp vào 📦 Đơn (thanh dưới) — /don-app chỉ còn <Navigate>, hết màn con cần ←
 };
 const TIEN_TO_THANH_DUOI = { '': '/', customers: '/customers', orders: '/orders', 'hom-nay': '/hom-nay' };
 // màn 'lui' → [file, có chiDienThoai?, den]: `den` = nơi tới khi KHÔNG có màn trước (mở bằng đường dẫn / tải lại) — KHÔNG được là chính màn đó (nút chết).  Kho / Quản lý có lối trên thanh trái ở máy tính → ← chỉ ở điện thoại; Trạm in + Báo cáo (/reports) không có lối → ← mọi cỡ
 const MAN_MOI = [
+  ['Việc & duyệt', ['pages', 'Viec', 'index.jsx'], true, '/'],   // VIEC-DUYET-1
   ['Kho', ['pages', 'Kho', 'index.jsx'], true, '/'],
   ['Quản lý', ['pages', 'QuanLy', 'QuanLy.jsx'], true, '/'],
   ['Trạm in', ['pages', 'TramIn', 'index.jsx'], false, '/'],
@@ -148,11 +150,11 @@ async function main() {
   const thanhDuoi = Object.entries(BANG_ROUTE).filter(([, l]) => l === 'thanh-duoi').map(([p]) => TIEN_TO_THANH_DUOI[p]);
   k('A1b mọi màn xếp "thanh-duoi" THẬT SỰ nằm trên thanh dưới điện thoại (dungMenu dựng thật: Hôm nay · Đơn · Bán hàng · Khách)', thanhDuoi.length === 4 && thanhDuoi.every((t) => tdt.includes(t)), `thanh dưới: ${tdt.join(' ')} ${loiMenu}`);
   const themMenu = typeof mMenu.dungMenu === 'function' ? mMenu.dungMenu(() => true).them.map((m) => m.to).filter(Boolean) : [];
-  k('A1c mọi mục ngăn "Thêm" có route CÓ màn con có ←: Kho · Giao hàng · Quản lý đều xếp "lui"; Đơn App đã gộp vào Đơn (DON-GOP-1) → ngăn "Thêm" KHÔNG còn /don-app (màn Khách là hành động, không có route)', ['/kho', '/giao-hang', '/quan-ly'].every((t) => themMenu.includes(t) && BANG_ROUTE[t.slice(1)] === 'lui') && !themMenu.includes('/don-app') && BANG_ROUTE['don-app'] === 'chuyen' && themMenu.length === 3, themMenu.join(' '));
+  k('A1c mọi mục ngăn "Thêm" có route CÓ màn con có ←: Việc · Kho · Giao hàng · Quản lý đều xếp "lui"; Đơn App đã gộp vào Đơn (DON-GOP-1) → ngăn "Thêm" KHÔNG còn /don-app (màn Khách là hành động, không có route)', ['/viec', '/kho', '/giao-hang', '/quan-ly'].every((t) => themMenu.includes(t) && BANG_ROUTE[t.slice(1)] === 'lui') && !themMenu.includes('/don-app') && BANG_ROUTE['don-app'] === 'chuyen' && themMenu.length === 4, themMenu.join(' '));
   const khongThanh = Object.entries(BANG_ROUTE).filter(([, l]) => l === 'lui').map(([p]) => p);
   const MAN_CU = [['Mã giảm giá', ['pages', 'DiscountCodes.jsx']], ['Hoàn tiền', ['pages', 'Refunds.jsx']], ['Mẫu hoá đơn', ['pages', 'InvoiceSettings.jsx']], ['Đơn thu', ['pages', 'DonThu.jsx']], ['Cài đặt', ['pages', 'Settings.jsx']], ['Giao hàng', ['pages', 'GiaoHang', 'index.jsx']]];
   k('A1d 6 màn cũ (GIAO-DIEN-5) vẫn có NutLui và KHÔNG dùng veTruoc (luồng hợp lệ cũ giữ đúng đích cố định)', MAN_CU.every(([, f]) => /<NutLui\b/.test(boChuThichJs(DOCCL(...f))) && !/<NutLui\b[^>]*\bveTruoc\b/.test(boChuThichJs(DOCCL(...f)))), '');
-  k('A1e số màn "lui" trong bảng = 6 màn cũ + 4 màn mới (DT-LUI-1; Đơn App gộp vào Đơn — DON-GOP-1)', khongThanh.length === MAN_CU.length + MAN_MOI.length, `${khongThanh.length}`);
+  k('A1e số màn "lui" trong bảng = 6 màn cũ + 5 màn mới (DT-LUI-1 + Việc & duyệt — VIEC-DUYET-1; Đơn App gộp vào Đơn — DON-GOP-1)', khongThanh.length === MAN_CU.length + MAN_MOI.length, `${khongThanh.length}`);
 
   for (const [ten, f, chiDt, denDung] of MAN_MOI) {
     const src = boChuThichJs(DOCCL(...f));
