@@ -139,7 +139,6 @@ async function motVong() {
   ghiTrangThai({ tram: 'chay', may });
   const lenh = r.j.lenh;
   if (!lenh) return Object.values(dia_chi).some((d) => d.ip !== d.tu);   // vừa báo IP mới → hỏi lại ngay ở IP POS trả về
-
   const kq = await inLenh(lenh);
   // Báo kết quả: mạng chập / máy chủ lỗi (0, 5xx) → gọi lại vài lần (an toàn: máy chủ chỉ ghi khi lệnh còn "đang in"). Vẫn hỏng → lệnh quá giờ
   // thành LỖI ở máy chủ (DANG_IN_TOI_DA_GIAY), nhân viên quyết in lại — không bao giờ tự in lại.
