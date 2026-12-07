@@ -103,7 +103,7 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
 #   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
 
-SỐ CA cong_cu/thu_VIECDUYET1.js: 93
+SỐ CA cong_cu/thu_VIECDUYET1.js: 94
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
@@ -119,3 +119,4 @@ SỐ CA cong_cu/thu_DONGOP1.js: 80
 SỐ CA cong_cu/thu_DTLUI1.js: 50
 # (vòng cuối A-CQ) Thêm ca '[A-CQ] Màn xem phiếu: quản lý thấy dòng Chờ chủ quán duyệt' → bài VIECDUYET1 tổng 93 ca.
 #   ĐỎ khi gỡ dòng: đột biến BV-ACQ-XEM-PHIEU-DONG → bài đỏ đúng ca này; 46/46 đột biến bắt; đối chứng xanh 93 đạt · 0 hỏng.
+# (vòng sửa 1 sau /ra-soat A-CQ) Thêm ca K5 'chủ quán SỬA phiếu phát sinh lúc Chỉ chủ quán' → VIECDUYET1 tổng 94 ca; đột biến BV-ACQ-SUA-BO-AWAIT (bỏ await ở route sửa) → bài ĐỎ đúng ca này; 47/47 đột biến bắt; đối chứng xanh 94 đạt · 0 hỏng.
