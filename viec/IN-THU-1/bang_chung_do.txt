@@ -1,0 +1,27 @@
+IN-THU-1 — bằng chứng ĐỎ trên code GỐC (commit PHIEU 139e446)
+Lệnh: node cong_cu/thu_INTHU1.js --goc <bản sao 139e446: python3 cong_cu/ban_sao_goc.py 139e446 <đích> + git archive 139e446 client/src client/dist>
+
+[T] In thử từng loại
+  ✗ T0 trạm chưa bật → 409 TRAM_CHUA_BAT  — HTTP 404
+  ✗ T1 bill / tem / pha_che: POST /thu → 200  — HTTP 404 (không có cửa /thu)
+  ✗ T6 chế độ 3 máy → "pc", 2 máy → "bill"  — undefined
+  ✗ T7 danh sách lệnh: lệnh thử nguon "thu", order_id 0
+[G] Chống bấm liên tục
+  ✗ G1 G2 G3 G4 G5 G6 G7 — HTTP 404 hết (không có giới hạn, không có hạn chờ, không kiểm loại)
+[L] Máy in lỗi
+  ✗ L1 L2 L3 — không có lệnh thử để báo lỗi / in lại
+[Q] Quyền
+  ✗ Q1 không vé / khoá trạm → 401  — HTTP 404
+  ✗ Q2 nhân viên · quản lý · chủ quán → 200  — HTTP 404
+[K] K5 (đường đơn thật)
+  ✗ K2 thứ tự nhận: lệnh thử luôn SAU lệnh đơn thật  — that,that,that (không có lệnh thử nào)
+  ✗ K5 lệnh thử không bị bỏ oan DON_DA_XOA  — cho=0
+  (K1 K3 K4 xanh trên gốc: đó là ca "phải KHÔNG bị chặn" của đường đơn thật — đúng ý K5; N1 N2 xanh trên gốc vì chưa có lệnh thử để làm đổi dữ liệu — phép bắt nằm ở đột biến)
+[C] Phần quầy
+  ✗ C1 C2 C3 C4 C5 C6 C7  (không có inTramApi.thu, khối In thử, chữ IN THỬ ở trang vẽ, prop mau, PHIEU_MAU)
+[V] Vẽ thật bằng Chromium
+  ✗ V bill / tem / pha_che: không có lệnh thử để vẽ
+
+6 đạt · 30 hỏng
+
+SỐ CA cong_cu/thu_INTHU1.js: 48
