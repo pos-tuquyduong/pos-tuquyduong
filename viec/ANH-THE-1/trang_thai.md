@@ -141,3 +141,40 @@ Ngân sách: phiếu ~180 dòng code + ~250 dòng thử; thực tế `server/` +
 2. Vào Bán hàng › tab Nạp tiền / Gift card / Thẻ thành viên: thẻ hiện đúng ảnh vừa đặt (chưa đặt → ví / quà / thẻ), bấm thẻ vẫn chạy như cũ.
 3. Chỉ sau khi chủ quán trả lời Câu hỏi 2 (thêm ô tải ảnh nhóm ở Kho) mới thử được ảnh ở tab nhóm.
 Nhắc thứ tự gộp: việc này chỉ GỘP sau KHO-CHAM-1 (PR #173) — ảnh 200 KB lớn qua Turso cần bản đã sửa ô lớn không treo; máy không kiểm được (bài thử chạy kho file cục bộ).
+
+## Bài học
+- KHOÁ 1 (đã làm, `thu_ANHTHE1.js` A3z): `AnhMon.jsx` KHÔNG được nhập `utils/api` / `Kho/anh` — ba bài cũ (thu_ANHMON1 H7/H11, thu_GIAODIEN4 D2, thu_HUONGDANPHA1) dựng riêng file này bằng esbuild và vỡ vì `import.meta.env`. Ô ảnh nhận `api` từ màn cha; thu nhỏ + gửi ở `anhTheApi.tai` (nhập lười). Ca đỏ: đột biến đưa lại `import { anhTheApi } from '../../utils/api'` làm A3z đỏ.
+- KHOÁ 2 (đã làm, A2j2 + đột biến VS-THU-TU-CONG-DOC-THAN): câu "bộ đọc thân đứng SAU xác thực + quyền" phải có ca "không quyền + thân QUÁ trần → 401/403, không 413".
+- KHOÁ 3 (đã làm, A7h): bài giao diện chỉ dò chuỗi nguồn không bắt được đột biến "đổi khoá / bộ lọc" — chạy chính biểu thức lấy ra từ nguồn (`new Function`) và so với kết quả tay.
+- KHOÁ 4 (đã làm, B5 / B5b): hàm mới có cả đọc lẫn ghi thì liệt kê nhánh LỖI của từng đường (kho mất kết nối, lỗi lạ), không chỉ GET.
+- NGUYÊN TẮC 1 (đề xuất cho chat soát, KHUON_LOI.md K3): bộ hook giả lập không vẽ lại thì trạng thái `useState` (`dang`, `hong`) vô hình với bài thử — phải có ca chạy hai lượt vẽ hoặc ghi thẳng "CHƯA KIỂM". Sau mỗi vòng sửa cập nhật MỌI chỗ ghi con số (tiêu đề bảng đột biến, tên ca trong `bang_chung_do.txt`) — K1.
+- NGUYÊN TẮC 2 (đề xuất, K4): hai đường dữ liệu cùng một danh sách (màn Kho đọc nhóm ở `server/kho/duLieu.js:69`, quầy đọc `GET /products/nhom`) — khi thêm trường cho danh sách, grep MỌI nguồn trả danh sách đó.
+- BỎ: stop-hook đòi `git fetch --unshallow` khi mở từ bản chụp cũ (đã có trong skill bước 1.3); người gác chặn lệnh ghép `&&`/`;` sau lệnh chạy script — chỉ một lần/phiên, làm từng lệnh.
+
+## Báo cáo 7 mục
+```
+VIỆC:        ANH-THE-1 — ảnh cho gói Nạp tiền, mệnh giá Gift card, hạng thẻ, nhóm món
+ĐÃ SỬA:      server/nang_cap/071_anh_the.js (bảng pos_anh_the) · server/utils/anhThe.js (luật một chỗ: gan / kemAnh / xoaTheoMa) ·
+             server/routes/{goi-nap,gift-card,tiers,products}.js (gọi anhThe.gan + danh sách kèm `anh`; products.js xoá nhóm xoá ảnh cùng giao dịch) ·
+             server/routes/backup.js (BANG_KHONG_XUAT_EXCEL 3 → 4 bảng, lý do ghi cạnh) · client/src/pages/BanHang/AnhMon.jsx (OAnhThe, AnhTab, BieuTuongThe) ·
+             client/src/utils/api.js (anhTheApi) · client/src/pages/CaiDat/{GoiNap,GiftCard,HangThe}.jsx (ô ảnh tròn) · BanHangMoi.jsx (ảnh / biểu tượng ở thẻ + tab nhóm) ·
+             banHang.css · client/dist (build lại) · bài cũ: thu_SAOLUU2 / thu_NHUCAU1 / thu_KHOGON2 / thu_ANHMON1 (danh sách 3 → 4 bảng, vẫn so BẰNG)
+BÀI THỬ:     cong_cu/thu_ANHTHE1.js 181 ca — chạy trên gốc 61ff649b → ĐỎ (6 đạt · 18 hỏng: no such table pos_anh_the…); bốn bài cũ đỏ trên gốc ở bang_chung_do.txt; sau vá → XANH.
+             dot_bien.py 67 đột biến BẮT 67/67 (đối chứng xanh); npm test + --day-du PASS 189 · FAIL 0 (1 cảnh báo cũ packages.js:196).
+ĐÃ RÀ K4:    grep `anhThe.kemAnh|\.gan\(` → 4 danh sách quầy + 4 route ghi, đủ; DELETE FROM pos_nhom_mon → 1 chỗ (products.js:424) đã xoá ảnh cùng giao dịch;
+             gói / hạng / mệnh giá xoá mềm → ảnh giữ, không mồ côi; fetch trần → 0 chỗ mới; nguồn trả danh sách nhóm thứ hai (server/kho/duLieu.js:69) → ghi Câu hỏi 2.
+CHƯA KIỂM:   A6 thử tay trên điện thoại (3 thao tác ở mục "Thử tay"); ô tải ảnh nhóm trong hộp sửa nhóm của Kho (A7 — DanhSachMon.jsx + duLieu.js ngoài Phạm vi, chờ Câu hỏi 2);
+             giao diện thật trong trình duyệt (chỉ dựng bằng esbuild / hook giả); trạng thái `dang`, `onError` (xem Vòng sửa 2); Turso thật với ảnh 200 KB và thứ tự gộp sau KHO-CHAM-1;
+             vòng soát thứ 3 chưa chạy — còn lại chỉ lỗi nhẹ đã sửa ở vòng sửa 2 (chat soát thay nếu chủ quán muốn).
+GIT:         xem dòng `git log --oneline -2` bên dưới
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học phía trên
+
+NGHIỆM THU:
+A1 bảng pos_anh_the + sao lưu     — thu_ANHTHE1 A1a–A1h; bốn bài cũ SAOLUU2 D2e–h / NHUCAU1 SL2 / KHOGON2 B5a / ANHMON1 G5
+A2 ghi / đọc / quyền / trần       — A2a–A2o2 × 4 loại, A2j2, B1–B5b
+A3 ô ảnh ở 3 màn Cài đặt           — A3a–A3k, A3g2, A3z (dựng thật bằng esbuild + hook giả)
+A4 ảnh / biểu tượng ở Bán hàng     — A4a–A4d (dựng thật), A4e–A4h (mẫu nguồn)
+A5 bài thử đỏ / đột biến / cổng    — bang_chung_do.txt, dot_bien.py 67, npm test + --day-du, soát bảo mật ĐẠT, cong.js chay (dòng dưới)
+A6 thử tay                          — THIẾU (chờ chủ quán; 3 thao tác ở trên)
+A7 ảnh nhóm món                     — máy chủ + tab Bán hàng ĐẠT (A7a–A7h); ô tải ảnh trong Kho THIẾU (Câu hỏi 2)
+```
