@@ -22,6 +22,11 @@ Lệnh: node cong_cu/thu_INTHU1.js --goc <bản sao 139e446: python3 cong_cu/ban
 [V] Vẽ thật bằng Chromium
   ✗ V bill / tem / pha_che: không có lệnh thử để vẽ
 
-6 đạt · 30 hỏng
+  (Ghi lại sau khi bài đổi lần cuối: thêm ca V4 "In thử A5/A4 trong trình duyệt" và N1 kiểm mã trạm báo xong — cả hai ĐỎ trên gốc.)
+  ✗ N1 (trạm báo xong → 200 cả ba) — trên gốc không có lệnh thử nên không có mã trả về
+  ✗ V4 Kho › Thiết lập › Cài đặt kho › In phiếu: không có nút "In thử A5" / "In thử A4"
 
-SỐ CA cong_cu/thu_INTHU1.js: 48
+5 đạt · 32 hỏng   (chạy lại trên gốc 139e446)
+49 đạt · 0 hỏng   (cùng bài, trên code đã vá)
+
+SỐ CA cong_cu/thu_INTHU1.js: 49
