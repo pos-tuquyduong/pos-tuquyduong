@@ -46,3 +46,51 @@ Tên đột biến: VS-nguong-lon-hon, VS-nguong-10, VS-co-nut-40, VS-phia-bang-
   Bài thử D8 dừng tay 200 ms rồi mới nhấc.
 - Phát hiện: `viec/TB-XEP-1/dot_bien.py` đột biến `BV-layout-bo-chuong-noi` neo chuỗi cũ `<NutChuong lop="chuong-noi" />` — nay là HỎNG (khớp 0 lần).
   Bộ đột biến của việc cũ, không chạy ở cổng; ngoài Phạm vi nên không sửa.
+
+## /ra-soat vòng 1 (agent độc lập, báo cáo nguyên văn)
+```
+KHÔNG ĐẠT
+
+Tóm tắt bằng lời thường: mình đã soát việc nút chuông kéo được. Phần lớn làm tốt: bài thử ĐỎ trên code gốc và XANH trên code mới, đột biến đều bị bắt, bản build khớp, kiểm đầy đủ xanh. Nhưng có MỘT lỗi thật, mình đã chạy lại được trên Chromium: sau khi kéo chuông bằng ngón tay, lần bấm "+n" đầu tiên ở viên Bán hàng bị nuốt, sổ không mở. Ngoài ra trang_thai.md còn thiếu kết quả cuối và thiếu thao tác để chủ quán thử tay (A6).
+
+LỖI TÌM ĐƯỢC:
+1. client/src/components/chuongKeo.js:51–55 (tha / boBam) + ThongBao.jsx:152 — **K5, chặn nhầm luồng hợp lệ (đã chạy lại được)**.
+   - Cơ chế: sau một lượt KÉO bằng ngón tay, trình duyệt KHÔNG phát `click`. Vì vậy `l = {keo:true, xong:true}` còn nguyên cho tới pointerdown kế tiếp. Cú `.click()` lập trình kế tiếp (nút "+n" của viên Bán hàng: `moSoChuong` ThongBao.jsx:73 → `bamChuongDangHien` thongBaoKho.js:150–152 → `e.click()`) đi vào onClick → `boBam()` trả true → sổ KHÔNG mở. Bàn phím Enter cũng vậy.
+   - Chạy lại: script nháp /tmp/claude-0/s/746857584898/scratchpad/sc/thu_click.js (Chromium 390×844, cảm ứng CDP, bundle ThongBao.jsx thật + CSS dist). Kết quả: "click sau keo ngon tay: 0 · lan 1 .click() (nut +n) → so mo: false · lan 2 .click() → so mo: true".
+   - Lỗ của bài thử: K4 (thu_CHUONGKEO1.js:117) chỉ phủ "lượt CHẠM sau". K6 (:123) phủ `.click()` khi CHƯA từng kéo. Không ca nào phủ tổ hợp "kéo bằng ngón tay (không có click) rồi `.click()`".
+   - Câu sai trong hồ sơ: ke_hoach.md:37 và :43 khẳng định "`bamChuongDangHien` … vẫn mở — K6".
+   - Gợi ý vá gọn: `boBam(e)` chỉ bỏ cú bấm khi click đến từ con trỏ thật (`e.detail > 0`); `.click()` lập trình và bàn phím có `detail === 0`. Hoặc xoá dấu kéo ngay sau lượt thả. Thêm ca K: kéo → không click → `boBam` cho `.click()` trả false. Thêm đột biến tương ứng.
+2. client/src/components/chuongKeo.js:61 — `'data-dang-keo': ''` là **code chết**: `grep -rn "dang-keo" client/src cong_cu` không có CSS hay bài thử nào dùng. Vi phạm LUAT_XAY_APP §3 "Không để code chết". Đơn giản hoá: bỏ thuộc tính này.
+3. viec/CHUONG-KEO-1/trang_thai.md — **K1, số liệu lệch** với số đo thật (`git diff --numstat 0dac39e^ HEAD`):
+   - :86 ghi "chuongKeo.js 58 dòng" → thật 63;
+   - :86 ghi "ThongBao.jsx +9" → thật +10/−5;
+   - :86–87 ghi "Bài thử 212 dòng" → thật 239 (bài không đổi sau commit 70b750bd, nên số sai ngay từ lúc ghi).
+4. viec/CHUONG-KEO-1/trang_thai.md:85 — ghi "Lần chạy đầy đủ sau cùng ghi ở dưới", nhưng file hết ở dòng 92, không có lần chạy nào ghi bên dưới. Cũng thiếu kết quả `cong.js chay`, `/ra-soat`, báo cáo 7 mục và thao tác thử tay A6 (K1 / K6: báo xong khi chưa có bằng chứng).
+
+NGHI NGỜ:
+- trang_thai.md:88–90 (Chromium nuốt cú chạm kế tiếp sau một cú vuốt): mình đo lại thấy đúng là do trình duyệt — có pointerdown 1, click 0, sổ không mở. Nhưng hậu quả cho người dùng vẫn có: trên Android, thả nút khi tay còn đà thì cú chạm đầu tiên kế tiếp không mở sổ. Nếu mở sổ ở pointerup cho lượt chạm (không kéo) thay vì chờ click thì sẽ tránh được. Safari chưa đo được.
+- taoKeo không kiểm `pointerId`: ngón thứ hai chạm xuống giữa lúc kéo sẽ đặt lại `l`, rồi hai ngón trộn toạ độ. Ca hiếm, chưa thử.
+- S1b (thu_CHUONGKEO1.js:160–162) khoá dây onClick ↔ boBam chỉ bằng so chuỗi. Hành vi thật chỉ được thử ở phần D (Chromium), mà phần này nằm NGOÀI dòng tổng và không chạy ở cổng GitHub.
+- Sổ thông báo khi nút đã kéo luôn mở ở đỉnh màn (index.css `.chuong-ds[data-phia]`), có thể đè lên chính nút đang ở trên cao. Chạm nền vẫn đóng được sổ, nên không phải lỗi, nhưng nên ghi lại.
+
+NGHIỆM THU: 4/6 mục có bằng chứng · mục thiếu: A5, A6
+- A1: CÓ — P1–P3b, K1–K9, S3, D2/D3/D6/D8 (thu_CHUONGKEO1.js:75–133, 170–173, 208–228). Tuy vậy luồng "+n" sau khi kéo bị chặn (lỗi 1).
+- A2: CÓ — L1–L4, V1 (đếm 1 `<button`), V2, V4, S5, D4, D7.
+- A3: CÓ — V5, V6, S4, D5.
+- A4: CÓ — V3, S1, S2.
+- A5: THIẾU một phần — đã có: bài thử ĐỎ trên gốc / XANH trên HEAD, `--day-du` xanh (PASS 205 · FAIL 0 · CẢNH BÁO 1), dist đã build, SỐ CA bằng nhau khi không có Chromium; chưa có: `cong.js chay` không được ghi; `/ra-soat` là lượt này và KHÔNG ĐẠT.
+- A6: THIẾU — trang_thai.md không có.
+
+CHƯA SOÁT ĐƯỢC:
+- Safari iPhone thật: có phát `click` sau khi kéo bằng ngón tay không (đoán không, giống Chromium → lỗi 1 nhiều khả năng xảy ra trên iPhone).
+- Đúng vị trí tai thỏ / safe-area trên máy thật; `env()` trong Chromium headless bằng 0.
+- `node tu_chay/cong.js chay` — không chạy.
+- 33/37 đột biến còn lại — chỉ chạy lại 4 tên (BV-onClick-khong-hoi, VS-boBam-khong-xoa, VS-css-ngoai-media, BV-dist-cu: đối chứng XANH, BẮT 4/4).
+- Hiển thị thật trên màn Bán hàng có chip nhóm và thẻ góc (`.thong-bao-khung` có thể đè nút khi nút đã kéo xuống giữa mép phải).
+
+BÀI HỌC:
+- KHOÁ: bài thử của mọi cơ chế "bỏ cú click sau khi kéo" phải có ca "kéo rồi trình duyệt KHÔNG phát click → `.click()` lập trình / bàn phím vẫn mở". Thêm đột biến tương ứng vào CHUONG-KEO-1.
+- NGUYÊN TẮC (KHUON_LOI K5): cờ trạng thái giữ "từ lượt trước" để chặn MỘT sự kiện phải được xoá ở mọi lối sự kiện có thể KHÔNG tới. Liệt kê mọi lối khác vào cùng hàm xử lý (`.click()` lập trình, bàn phím) và thử mỗi lối SAU trạng thái dở dang, không chỉ ở trạng thái sạch.
+- NGUYÊN TẮC (K1): câu "ghi ở dưới" hay "đã chạy" trong trang_thai phải có nội dung đi kèm trước khi giao. Số dòng / ngân sách tự báo phải lấy từ `git diff --numstat`, không ước lượng.
+```
+(Báo cáo đầy đủ còn phần trả lời từng mục 1–8; chép phần kết luận, lỗi, nghi ngờ, nghiệm thu, chưa soát, bài học nguyên văn.)
