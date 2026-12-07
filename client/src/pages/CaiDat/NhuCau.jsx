@@ -116,7 +116,7 @@ export default function NhuCau() {
           {hoiXoa === r.k && (
             <div className="nc-hoi" data-viec="hoi-xoa">
               Xoá nhu cầu &quot;{r.ten}&quot;? Đang gắn ở {soMon(r.ma)} món — xoá sẽ gỡ khỏi cả {soMon(r.ma)} món, không lấy lại được.
-              {Number(r.hien) ? ' Muốn App tạm không hiện thì chọn Ẩn.' : ''}
+              {Number(r.hien) ? ' Muốn web tạm không hiện thì chọn Ẩn.' : ''}
               <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
                 {!!Number(r.hien) && <button type="button" className="btn btn-outline" data-viec="an-thay-xoa" disabled={dang} onClick={() => { suaDong(r.k, { hien: 0 }); setHoiXoa(null); }}>Ẩn thay vì xoá</button>}
                 <button type="button" className="btn btn-danger" data-viec="xac-nhan-xoa" disabled={dang} onClick={() => xacNhanXoa(r)}>Xoá hẳn</button>
@@ -128,7 +128,7 @@ export default function NhuCau() {
       ))}
       {dongAnh && (
         <div className="nc-hop-anh">
-          <div style={{ marginBottom: 6 }}>Ảnh cho &quot;{dongAnh.ten || 'dòng mới'}&quot;{dongAnh.anh ? ' — đang dùng ảnh riêng (App hiện ảnh này)' : ''}:</div>
+          <div style={{ marginBottom: 6 }}>Ảnh cho &quot;{dongAnh.ten || 'dòng mới'}&quot;{dongAnh.anh ? ' — đang dùng ảnh riêng (web hiện ảnh này)' : ''}:</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {BIEU_TUONG.map((ic) => (
               <button key={ic} type="button" data-viec="chon-bieu-tuong" data-icon={ic} disabled={dang} aria-label={ic} aria-pressed={dongAnh.icon === ic}
@@ -155,7 +155,7 @@ export default function NhuCau() {
         {dsDoi && <span className="nc-phu">{tenSai ? 'Còn dòng chưa có tên' : 'Có thay đổi chưa lưu'}</span>}
       </div>
 
-      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món — hiển thị trên web</div>
+      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món — hiển thị trên web + thẻ ⓘ ở quầy</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
         <input className="form-input" style={{ maxWidth: 260 }} data-viec="tim" value={tim} placeholder="Tìm món" aria-label="Tìm món" onChange={(e) => setTim(e.target.value)} />
         {monDoi.length > 0 && (
