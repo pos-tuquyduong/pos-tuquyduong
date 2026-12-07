@@ -202,7 +202,7 @@ export default function Layout() {
     <div className={laManBanHang(location.pathname) ? 'app-layout o-ban-hang' : 'app-layout'}>   {/* o-ban-hang: điện thoại hạ nút chuông xuống dưới hàng chip nhóm (index.css) */}
       <ThongBao />
       {laManBanHang(location.pathname) && <VienBanHang />}   {/* Bán hàng: thông báo góc = MỘT viên ở thanh tiêu đề (chủ quán chọn c, Q3) */}
-      <NutChuong lop="chuong-noi" />   {/* điện thoại: nút nổi góc phải trên (máy tính: chuông ở đầu thanh trái) */}
+      <NutChuong lop="chuong-noi" keoDuoc />   {/* điện thoại: nút nổi, mặc định góc phải trên, kéo được tới mép trái / phải (CHUONG-KEO-1); máy tính: chuông ở đầu thanh trái */}
       {/* Sidebar - Desktop */}
       <aside className="sidebar">
         <NutChuong lop="chuong-trai" />
