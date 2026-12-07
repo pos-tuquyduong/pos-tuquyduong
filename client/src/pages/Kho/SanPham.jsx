@@ -144,7 +144,7 @@ export default function SanPham({ vaiTro, hasPermission }) {
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
 }
 
-function SuaMon({ sp, dl, nl, chuQuan, duocSua, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
+function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
   const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
   const [f, setF] = useState(goc);
   const [coDoi, chup] = useThayDoi(f);

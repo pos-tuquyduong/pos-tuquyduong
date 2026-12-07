@@ -23,6 +23,7 @@ SỐ CA cong_cu/thu_NDAPI1.js: 90
 SỐ CA cong_cu/thu_NHOMMON1.js: 51
 SỐ CA cong_cu/thu_TOPPING1.js: 105
 SỐ CA cong_cu/thu_NHUCAU1.js: 147
+SỐ CA cong_cu/thu_LOGOTAI1.js: 89
 
 Bài sửa đều là bài sửa THƯỜNG (§6.8 LUAT_XAY_APP: hành vi đổi đã được chủ quán duyệt 06.12) — mỗi bài ĐỎ trên gốc, không bài nào thuộc
 "## Bài thử cũ sửa". Bốn bài "xanh oan" (ANHMON1, KHSP1, TOPPING1, NHOMMON1: gỡ quyền mong 403 — vẫn 403 trên gốc) được thêm MỘT ca K5
@@ -126,4 +127,9 @@ thu_TOPPING1 — 104 đạt · 1 hỏng: ✗ T48c K5 quản lý có sua_mon_gia 
 # thu_HUONGDANPHA1: main thêm 1 ca → 80 ở head (cổng PR in 80).
 # thu_NHUCAU1 (bài cũ của NHU-CAU-1, sửa thường §6.8): quản lý được cấp sua_mon_gia (069 chép) + ca mới A1c0 "manage_settings mà KHÔNG sua_mon_gia → 403".
 #   Trên GỐC origin/main 872e600e: ✗ A1c0 … — HTTP 200 (đỏ đúng câu; các ✗ màn khác là cây tạm thiếu esbuild, không phải kết luận). Trên head: 147 đạt · 0 hỏng.
+
+# chat bàn 47 07.12 12:00 — ghép main (DON-GOP-1), cổng PR đỏ 2 bài của main:
+# thu_LOGOTAI1 (bài cũ LOGO-TAI-1, sửa thường §6.8): quản lý được cấp manage_settings (chủ quán duyệt "khoá logo trong việc này") + ca mới A3q
+#   "quản lý KHÔNG manage_settings đổi logo → 403". Trên GỐC origin/main: ✗ A3q … — 200 (88 đạt · 1 hỏng). Head: 89 đạt · 0 hỏng.
+# thu_KHOTOPPINGHIEN1 (KHÔNG sửa bài): dựng thẳng SuaMon không truyền duocSua → ThanhLuu ẩn. Sửa CODE: SuaMon duocSua = true mặc định (màn cha luôn truyền).
 
