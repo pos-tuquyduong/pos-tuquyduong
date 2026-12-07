@@ -162,6 +162,18 @@ const gioHienThi = (s) => {
 export const soLanInLai = (hd) => Math.max(2, (Number(hd?.so_lan_in) || 0) + 1);
 
 /**
+ * DON-HOP-1 — phí giao của một đơn từ dữ liệu GET /hoa-don/:id: MỘT hàm cho tờ in (dungHoaDon) và chi tiết đơn ở màn Đơn.
+ * `phi_giao` của máy chủ = phần KHÁCH TRẢ; phí GỐC = phần khách trả + giảm voucher ship + giảm mã Ahamove. Các dòng
+ * (+gốc − giamAha − giamShip) cộng lại đúng phần khách trả, nên cộng cùng tiền hàng ra đúng Tổng cộng.
+ */
+export function phiGiaoCuaHoaDon(hd) {
+  const tien = hd?.tien || {};
+  const giamShip = Math.max(0, Number(tien.giam_ship) || 0);
+  const giamAha = Math.max(0, Number(hd?.giao?.giam_aha) || 0);
+  return { goc: (Number(tien.phi_giao) || 0) + giamShip + giamAha, giamAha, giamShip };
+}
+
+/**
  * Một tờ hoá đơn. `lien`: 'khach' | 'luu'. `inLai`: true → thêm dòng "IN LẠI · LẦN n" (n = số lần đã in + 1, tối thiểu 2).
  * Trả { lien, nhan, dau, mon, tien[], thanh_toan[], diem[], ma_diem, chan[], in_lai, canh_bao }.
  * Mỗi dòng tiền / thanh toán / điểm: { khoa, ten, tien, dam }.
@@ -186,13 +198,12 @@ export function dungHoaDon(hd, settings, { lien = 'khach', inLai = false } = {})
   // VOUCHER-2 (chủ quán Q14 12.11): máy chủ giữ giam_ma GỒM voucher và phi_giao = phần khách trả (nghĩa cũ); tờ tách mỗi voucher thành dòng
   // "Voucher <MÃ>" ngay dưới dòng giảm mã, phí giao in giá GỐC + dòng "Giảm phí giao". Đơn không voucher: y bố cục cũ. Nhãn cố định (như Mã GD).
   const vc = (Array.isArray(tien.vouchers) ? tien.vouchers : []).filter((v) => v.so_tien > 0);
-  const giamShip = Math.max(0, Number(tien.giam_ship) || 0);
+  const { goc: phiGoc, giamAha, giamShip } = phiGiaoCuaHoaDon(hd);
   const giamMa = (tien.giam_ma || 0) - vc.reduce((s, v) => s + v.so_tien, 0);
   if (giamMa > 0 && hien('giam_ma')) dongTien.push(dong('giam_ma', '−' + dinhDangTien(giamMa)));
   if (hien('giam_ma')) vc.forEach((v) => dongTien.push({ khoa: 'voucher', ten: `Voucher ${v.ma}`, tien: '−' + dinhDangTien(v.so_tien), dam: false }));
   // GIAO-MA-1 (chủ quán 05.12): mã giảm phí Ahamove (chế độ "cho khách") — phí giao in giá GỐC, dòng "Mã Ahamove −X", rồi "Giảm phí giao" của voucher ship (tính sau mã).
-  const giamAha = Math.max(0, Number(hd?.giao?.giam_aha) || 0);
-  if ((tien.phi_giao || 0) + giamShip + giamAha > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien((tien.phi_giao || 0) + giamShip + giamAha)));
+  if (phiGoc > 0 && hien('phi_giao')) dongTien.push(dong('phi_giao', '+' + dinhDangTien(phiGoc)));
   if (giamAha > 0 && hien('phi_giao')) dongTien.push({ khoa: 'ma_ahamove', ten: 'Mã Ahamove', tien: '−' + dinhDangTien(giamAha), dam: false });
   if (giamShip > 0 && hien('phi_giao')) dongTien.push({ khoa: 'giam_ship', ten: 'Giảm phí giao', tien: '−' + dinhDangTien(giamShip), dam: false });
   dongTien.push(dong('tong', dinhDangTien(tien.tong), true));
