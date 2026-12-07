@@ -124,8 +124,8 @@ async function phanU() {
   const ao = T.daiDo(['10.147.17.5/16', '172.25.160.1/20', '192.168.1.10/24']);
   k('U3g máy có card ảo / VPN (mạng lớn) + mạng quán /24 → mạng nhỏ dò TRƯỚC: đủ 253 địa chỉ 192.168.1.x nằm trong trần', ao.length === 1024
     && ao.filter((x) => x.startsWith('192.168.1.')).length === 253 && ao.slice(0, 253).every((x) => x.startsWith('192.168.1.')), ao.slice(0, 3).join());
-  const ut = T.daiDo(['10.147.17.5/24', '192.168.1.10/24', '172.25.160.1/20'], ['10.147.17.200']);
-  k('U3h mạng chứa IP cũ của máy in dò TRƯỚC mạng khác (kể cả cùng cỡ)', ut.slice(0, 253).every((x) => x.startsWith('10.147.17.')), ut.slice(0, 2).join());
+  const ut = T.daiDo(['192.168.1.10/24', '10.147.17.5/24', '172.25.160.1/20'], ['10.147.17.200']);
+  k('U3h mạng chứa IP cũ của máy in dò TRƯỚC mạng khác cùng cỡ đứng trước nó trong danh sách', ut.slice(0, 253).every((x) => x.startsWith('10.147.17.')), ut.slice(0, 2).join());
 
   const nd = (x) => T.nenDo({ coMac: true, mat: 2, doLuc: 0, bayGio: 60000, ...x });
   k('U4 luật dò: có MAC, mất 2 lần liên tiếp, cách lần trước 60 s → DÒ', nd({}) === true);
