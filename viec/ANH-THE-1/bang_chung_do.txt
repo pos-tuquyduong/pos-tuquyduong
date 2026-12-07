@@ -30,10 +30,10 @@ Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc 61ff649b   (cây gốc + b�
 
 Bốn bài cũ (thu_ANHMON1 / KHOGON2 / NHUCAU1 / SAOLUU2) đổi vì chủ quán DUYỆT 4 bảng (07.12 cách 1) → bài sửa thường, đỏ trên gốc (LUAT_XAY_APP §6.8).
 
-SỐ CA cong_cu/thu_ANHMON1.js: 80
+SỐ CA cong_cu/thu_ANHMON1.js: 81
 SỐ CA cong_cu/thu_ANHTHE1.js: 187
 SỐ CA cong_cu/thu_KHOGON2.js: 95
-SỐ CA cong_cu/thu_NHUCAU1.js: 146
+SỐ CA cong_cu/thu_NHUCAU1.js: 147
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
 
 ── Làm tiếp 07.12: ô ảnh nhóm ở Kho (DanhSachMon.jsx, ca A7i–A7n) ──
@@ -49,3 +49,15 @@ Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc d853ff5 --bai cong_cu/thu_A
 (A7m "+ Nhóm mới → KHÔNG ô ảnh" xanh trên gốc là đúng: ca K5 "phải KHÔNG có", khoá bằng đột biến VS-KHO-O-ANH-CA-NHOM-MOI.)
 Chạy lại trên gốc 61ff649b với bài hiện tại: 6 đạt · 18 hỏng (bài dừng sớm — không có bảng pos_anh_the), như trên.
 Sau khi vá (HEAD 9b2a0f67): TỔNG 187 đạt · 0 hỏng → SỐ CA cong_cu/thu_ANHTHE1.js: 187 (dòng ở trên đã đổi 181 → 187).
+
+── Cổng 07.12 (mốc b121eaed) báo A16: thu_ANHMON1 / thu_NHUCAU1 có thêm ca từ main (QUYEN-RA-1, ghép ở 8d9da01b) → chạy lại cả hai phía ──
+Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc 61ff649b --bai <bài>   (cây gốc + bài HIỆN TẠI)
+== CÂY GỐC 61ff649b · cong_cu/thu_ANHMON1.js: thoát 1
+   ✗ D4b K5 nhân viên có sua_mon_gia qua cổng tải + xoá (món không có: tải → 404, xoá → 200 lặp lại được; không 403)  — HTTP 403 · PERMISSION_DENIED · HTTP 403 · PERMISSION_DENIED   (ca của QUYEN-RA-1)
+   ✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL   (ca của việc này)
+   TỔNG: 79 đạt · 2 hỏng
+== CÂY GỐC 61ff649b · cong_cu/thu_NHUCAU1.js: thoát 1
+   ✗ A1c0 QUYEN-RA-1: quản lý có manage_settings nhưng KHÔNG sua_mon_gia → 403 (form Nhập thuộc "Sửa món & giá")  — HTTP 200   (ca của QUYEN-RA-1)
+   ✗ SL2 BANG_KHONG_XUAT_EXCEL đúng 4 bảng (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)   (ca của việc này)
+   TỔNG: 145 đạt · 2 hỏng
+Trên code đã vá (HEAD): thu_ANHMON1 81 đạt · 0 hỏng · thu_NHUCAU1 147 đạt · 0 hỏng → SỐ CA 80 → 81 và 146 → 147 (dòng ở trên đã đổi).
