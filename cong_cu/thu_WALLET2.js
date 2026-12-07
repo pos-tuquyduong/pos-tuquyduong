@@ -164,7 +164,7 @@ async function main() {
   theVi.dungThe = (...a) => { dungThe++; return dungTheGoc(...a); };
   docP12 = 0;
   for (let i = 0; i < 10; i++) toiL.push(await goi('/toi', L.tk));
-  k('T6 10 lần /toi cùng biến môi trường → 0 lần mở .p12 (kết quả đã nhớ — /toi là cửa App gọi nhiều nhất, mở .p12 chặn tiến trình 10–20 ms)',
+  k('T6 10 lần /toi cùng biến môi trường → 0 lần mở .p12 (kết quả đã nhớ — /toi là cửa App gọi nhiều nhất, mở .p12 chặn tiến trình ~10–25 ms)',
     toiL.every((r) => r.j.khach?.the_vi === true) && docP12 === 0, `${docP12} lần`);
   const dungTheToi = dungThe;
   const cuaL = await goi('/the-vi', L.tk);
@@ -196,6 +196,16 @@ async function main() {
   const dungMk = await goi('/toi', A.tk);
   k('T5c trả lại mật khẩu đúng → the_vi true, mở .p12 lại 1 lần', dungMk.status === 200 && dungMk.j.khach?.the_vi === true && docP12 === 1,
     `${moTa(dungMk)} · ${docP12} lần`);
+  // Soát vòng 2: nhớ theo ĐỦ 5 biến — đổi RIÊNG từng biến (thêm một khoảng trắng: giá trị khác, chứng chỉ vẫn mở được trừ mật khẩu) → phải mở .p12 lại
+  for (const t of BIEN) {
+    await goi('/toi', A.tk);   // đảm bảo đã nhớ với bộ biến đúng
+    process.env[t] = process.env[t] + ' ';
+    docP12 = 0;
+    const r = await goi('/toi', A.tk);
+    k(`T5c đổi RIÊNG ${t} → /toi mở .p12 lại đúng 1 lần (không dùng kết quả nhớ của bộ biến cũ)`, r.status === 200 && 'the_vi' in (r.j.khach || {}) && docP12 === 1,
+      `${moTa(r)} · ${docP12} lần`);
+    caiChungChi(true);
+  }
 
   // ── T8. Bộ khoá ──────────────────────────────────────────────────────────────────────────────────────────
   muc('[T8] bộ khoá khach của /toi');
