@@ -23,7 +23,7 @@
    KHÔNG null. `null` khi `giao` CÓ nhưng `phi` không phải số nguyên, hoặc thiếu `tong`, hoặc `thanh_tien` không phải số nguyên.
 3. **Đơn App huỷ trước khi trả (A1):** cùng nhánh `!r.loai` → cùng công thức (số đã giảm của báo giá — khoản giảm đã tính trong báo giá, dù chưa trả / đã huỷ). Lý do: giữ một quy tắc một chỗ; App hiện "Đã giảm" nhất quán với `tong` của chính dòng đó.
 
-## Bảng chỗ vá → đột biến (`python3 viec/GIAM-CHO-1/dot_bien.py` — đối chứng XANH 31 ca; 12/12 BẮT · 0 SỐNG · 0 HỎNG · 0 LẠC)
+## Bảng chỗ vá → đột biến (`python3 viec/GIAM-CHO-1/dot_bien.py` — đối chứng XANH 34 ca; 12/12 BẮT · 0 SỐNG · 0 HỎNG · 0 LẠC)
 | Chỗ vá (`server/utils/donApp.js`, hàm `giamCuaThan` + chỗ gọi trong `tomTat`) | Đột biến | Ca bắt |
 |---|---|---|
 | công thức `max(0, Σ + phi − tong)` | `VS-tra-0-cung-trong-ham` | G2 |
@@ -32,7 +32,7 @@
 | phí giao = phần SAU mã Ahamove | `VS-cong-ma-aha-vao-giam` | G6 |
 | phí giao = phần SAU voucher ship | `VS-cong-voucher-ship-vao-giam` | G5 |
 | chặn âm `Math.max(0, …)` | `VS-khong-chan-am` | B "tong lớn hơn" |
-| cộng topping lồng | `VS-bo-topping` | B topping lồng |
+| cộng topping lồng | `VS-bo-topping` | G8 (đơn topping THẬT) |
 | `tong` phải là số nguyên | `VS-tong-chuoi-van-tinh` | B tong là chuỗi |
 | `giao.phi` phải có (đơn giao) | `VS-giao-thieu-phi-tinh-0` | B giao thiếu phi |
 | số nguyên, không số lẻ | `VS-so-le-van-nhan` | B giao.phi lẻ |
