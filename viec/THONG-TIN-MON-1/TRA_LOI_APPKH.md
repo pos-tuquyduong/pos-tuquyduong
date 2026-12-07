@@ -11,7 +11,7 @@ khách nhập ở MỘT chỗ trong POS.
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
 | `gioi_thieu` | chữ hoặc `null` | ≤ 2000 ký tự, CÓ xuống dòng (`\n`; POS đổi `\r\n` → `\n`, cắt khoảng trắng hai đầu). Chữ thường — không HTML, không markdown. App hiện giữ xuống dòng. |
-| `youtube` | chữ hoặc `null` | ≤ 300 ký tự. Luôn là link `https://` có tên máy ĐÚNG BẰNG `youtube.com`, `www.youtube.com`, `m.youtube.com` hoặc `youtu.be` (không cổng, không tên người dùng, không khoảng trắng) — POS kiểm lúc ghi. |
+| `youtube` | chữ hoặc `null` | ≤ 300 ký tự. Luôn là link `https://` có tên máy ĐÚNG BẰNG `youtube.com`, `www.youtube.com`, `m.youtube.com` hoặc `youtu.be` (không cổng, không tên người dùng, không khoảng trắng) — POS kiểm lúc ghi và lưu dạng chuẩn `URL.href` (tên máy chữ thường, ký tự `"` `<` `>` đã mã hoá `%22` `%3C` `%3E`; App vẫn thoát ký tự khi đưa vào HTML). |
 
 - Chưa nhập → `null` (khoá luôn có mặt).
 - POS **không** đọc mã video. App tự lấy mã từ `youtu.be/<mã>`, `/watch?v=<mã>`, `/shorts/<mã>`, `/live/<mã>`; dạng App không đọc được → ẩn nút xem
