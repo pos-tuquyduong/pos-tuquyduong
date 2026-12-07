@@ -197,3 +197,24 @@ HEAD ĐÃ KIỂM: 4d1fd267
 - Đã đọc: `client/src/pages/Kho/DanhSachMon.jsx:117-138` (hộp sửa nhóm, `nhomSua` dòng 59, nhóm lấy từ `dl.nhom_mon` dòng 43 — không có `anh`);
   `server/routes/products.js:296-301` (`GET /products/nhom` trả `ma` + `anh`, không `id`); `BanHangMoi.jsx:117` (biểu thức dựng bản đồ ảnh nhóm — chép đúng khuôn);
   `AnhMon.jsx:72-99` (`OAnhThe`); `HangThe.jsx:115` (khuôn ô ảnh: `laChu = user?.role === 'owner'`).
+
+### Tiến độ phần ô ảnh nhóm ở Kho
+- `client/src/pages/Kho/DanhSachMon.jsx` (+10 / −3): đọc `GET /products/nhom` mỗi khi `dl` đổi → bản đồ mã nhóm → ảnh (đúng biểu thức của `BanHangMoi.jsx:117`; lỗi → `baoLoiTu`, ô hiện hình ly);
+  hộp sửa nhóm (`nhomSua` — nhóm ĐÃ có mã, không phải nhóm cố định) có `<OAnhThe loai="nhom" ma={mã nhóm}>`; `laChu = user?.role === 'owner'` (như HangThe); đổi / xoá xong cập nhật bản đồ.
+  "+ Nhóm mới" không có ô ảnh (chưa có mã). Nhóm cố định Topping mở hộp `ToppingToiDa` — không ô ảnh (tab Topping ở Bán hàng là tab riêng `NHOM_TOPPING`, không vẽ `AnhTab`, `BanHangMoi.jsx:411-431`).
+- `client/dist` build lại. Bài thử: `thu_ANHTHE1.js` +6 ca (A7i–A7n) → 187 ca; đỏ trên gốc d853ff5 (182 đạt · 5 hỏng) ở `bang_chung_do.txt`, `SỐ CA` 181 → 187.
+- Đột biến mới (8, BẮT 8/8; cả bộ 76/76, đối chứng XANH 187 · 0):
+  | Chỗ vá | Đột biến (ca bắt) |
+  |---|---|
+  | Ô ảnh có trong hộp sửa nhóm | BV-KHO-O-ANH-NHOM (A7i) · VS-KHO-MA-SAI (A7i) |
+  | Ảnh đọc từ GET /products/nhom, khoá = mã | BV-KHO-DOC-ANH-NHOM (A7n) · VS-KHO-BAN-DO-KHOA-TEN (A7i) |
+  | Chỉ chủ quán đổi | VS-KHO-ANH-NHOM-AI-CUNG-SUA (A7l) |
+  | Đổi / xoá ảnh cập nhật đúng nhóm | BV-KHO-DOI-ANH (A7k) · VS-KHO-DOI-ANH-XOA-NHOM-KHAC (A7k) |
+  | Nhóm mới không ô ảnh | VS-KHO-O-ANH-CA-NHOM-MOI (A7m) |
+  Đột biến tương đương, không thêm: bỏ `.filter((g) => g.anh)` ở DanhSachMon (nhóm không ảnh → `null` → `?? null` vẫn null).
+- `npm test -- --day-du`: lần đầu PASS 191 · FAIL 3 (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2 — `fatal: bad revision cbbb809`: kho NÔNG, phiên mở từ bản chụp).
+  Truy nguyên (K2): `git rev-parse --is-shallow-repository` = true, `cbbb809` không có trong kho → `git fetch -q --unshallow origin viec/ANH-THE-1` (chỉ tải lịch sử) → PASS 194 · FAIL 0 · CẢNH BÁO 1 (cũ: `packages.js:196`).
+- Không chạy `/ra-soat` vòng 3 và soát bảo mật lại cho phần này: lời dặn của chat bàn 48 chỉ gồm bài thử + npm test + --day-du + cổng rồi push, dừng (đã dùng 2/3 vòng soát; phần này chỉ ở màn, gọi lại hai cửa máy chủ đã soát bảo mật ĐẠT). Chat soát thay nếu muốn.
+
+### Nghiệm thu A7 (cập nhật)
+A7 ảnh nhóm món — máy chủ + tab Bán hàng (A7a–A7h) + ô tải ảnh trong hộp sửa nhóm ở Kho (A7i–A7n, dựng thật bằng bộ hook giả): ĐỦ bằng chứng máy. Thử tay: Kho › Món & công thức › ✎ một nhóm → bấm ô tròn → chọn ảnh → Bán hàng thấy ảnh ở tab nhóm.
