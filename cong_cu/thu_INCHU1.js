@@ -67,8 +67,8 @@ async function main() {
   const html = ve ? TIEU_DE.map((t) => ve(t)) : [];
   k('A3a SectionHeader vẽ ra ĐÚNG chữ của 7 tiêu đề', ve && html.every((h, i) => chu(h) === TIEU_DE[i]), ve ? JSON.stringify(html.map(chu)) : 'không dựng được');
   const khongGay = /<span style="white-space:nowrap">([^<]*)<\/span>/;
-  k(`A3b đuôi "${DUOI.trim()}" nằm trong một span white-space:nowrap, phần tên đứng trước (390 px xuống dòng ở dấu "—", không gãy "in trên / bill")`,
-    ve && html.every((h, i) => (khongGay.exec(h.replace(/<!-- -->/g, '')) || [])[1] === DUOI && chu(h.split('<span style="white-space:nowrap">')[0]) === KHOI[i][1]),
+  k(`A3b đuôi "${DUOI.trim()}" nằm trong một span white-space:nowrap, "<tên> " đứng trước NGOÀI span — dấu cách là chỗ xuống dòng (không gãy "in trên / bill" hay "Đơn / hàng")`,
+    ve && html.every((h, i) => (khongGay.exec(h.replace(/<!-- -->/g, '')) || [])[1] === DUOI.trim() && chu(h.split('<span style="white-space:nowrap">')[0]) === KHOI[i][1] + ' '),
     html[0] || 'không dựng được');
   const tron = ve ? ve('Mẫu thử') : '';
   k('A3c (K5) tiêu đề không có " — " vẽ nguyên chữ, không span đuôi rỗng / "undefined"', ve && chu(tron) === 'Mẫu thử' && !/nowrap/.test(tron), tron);
@@ -145,12 +145,15 @@ async function doThat() {
     await tr.locator('.section-title').first().waitFor();
     const kq = await tr.evaluate(() => [...document.querySelectorAll('.section-header')].map((h) => {
       const s = h.querySelector('.section-title span'), duoi = s && s.querySelector('span'), nut = h.querySelector('.align-buttons');
+      const dong = (rs) => new Set([...rs].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;   // số DÒNG (mỗi đoạn chữ một ô; cùng dòng = cùng top)
+      const ten = document.createRange(); if (s && s.firstChild) ten.selectNodeContents(s.firstChild);
       return { chu: s ? s.textContent : '', tran: h.scrollWidth > h.clientWidth, chamNut: !!nut && s.getBoundingClientRect().right > nut.getBoundingClientRect().left,
-        dongDuoi: duoi ? duoi.getClientRects().length : 0 };
+        dongDuoi: duoi ? dong(duoi.getClientRects()) : 0, dongTen: s && s.firstChild ? dong(ten.getClientRects()) : 0 };
     }));
     ghi(JSON.stringify(kq.map((x) => x.chu)) === JSON.stringify(TIEU_DE), 'D1 [390px] 7 khối hiện đúng chữ mới (client/dist đã build)', JSON.stringify(kq.map((x) => x.chu)));
     ghi(kq.length === 7 && kq.every((x) => !x.tran && !x.chamNut), 'D2 [390px] không khối nào tràn ngang / chữ đè nút căn lề', JSON.stringify(kq));
     ghi(kq.length === 7 && kq.every((x) => x.dongDuoi === 1), `D3 [390px] đuôi "${DUOI.trim()}" của mọi khối nằm trên MỘT dòng`, JSON.stringify(kq.map((x) => x.dongDuoi)));
+    ghi(kq.length === 7 && kq.every((x) => x.dongTen === 1), 'D3b [390px] tên khối ("Đơn hàng", "Chữ ký"…) nằm liền MỘT dòng — không gãy "Đơn / hàng"', JSON.stringify(kq.map((x) => x.dongTen)));
     ghi(await tr.evaluate(() => document.documentElement.scrollWidth <= 390), 'D4 [390px] trang không cuộn ngang');
     await trinh.close();
   } catch (e) {
