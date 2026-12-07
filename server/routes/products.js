@@ -68,7 +68,7 @@ async function layMenuQuay(category, cho) {
       nhom_thu_tu: p.nhom_thu_tu ?? THU_TU_CHUA_NHOM,
       nhom_hien_quay: Number(p.nhom_hien_quay),
       nhom_hien_app: Number(p.nhom_hien_app),
-      ...docThongTin(p), // KH-SP-1: thông tin ngắn của món
+      ...docThongTin(p), // KH-SP-1 · THONG-TIN-MON-1: thông tin món cho khách (cả giới thiệu dài, link video)
       stock_quantity: k.stock_quantity,
       khong_quan_kho: k.khong_quan_kho,
       chua_cong_thuc: k.chua_cong_thuc,
@@ -242,13 +242,14 @@ const tenHopLe = (v) => (typeof v === 'string' && v.trim() && [...v.trim()].leng
 
 const LOI_THONG_TIN = {
   MA_KHONG_HOP_LE: 'Nhu cầu hoặc thể chất có mã không hợp lệ',
-  QUA_DAI: 'Mô tả, công dụng hoặc thành phần dài quá giới hạn',
+  QUA_DAI: 'Mô tả, công dụng, thành phần, giới thiệu hoặc link video dài quá giới hạn',
+  YOUTUBE_SAI: 'Link video phải là link https của YouTube (youtube.com hoặc youtu.be)',   // THONG-TIN-MON-1
   YEU_CAU_KHONG_HOP_LE: 'Thông tin món không hợp lệ',
 };
 
 /**
  * PUT /api/pos/products/thong-tin  (KH-SP-1)
- * Ghi thông tin ngắn của món: nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan — trường nào có khoá thì ghi, rỗng = xoá.
+ * Ghi thông tin món cho khách: nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube (THONG-TIN-MON-1) — trường nào có khoá thì ghi, rỗng = xoá.
  * Món chưa có hàng trong pos_products (chưa đặt giá) vẫn nhập được: tạo hàng giá 0 (chưa bán được, như đồng bộ SX), mang `name` / `code` gửi kèm.
  */
 router.put('/thong-tin', authenticate, checkPermission('sua_mon_gia'), async (req, res) => {
@@ -295,8 +296,11 @@ const tenNhomTrung = async (csdl, ten, boMa = '') => !!(await csdl.queryOne('SEL
 // Danh sách đúng thứ tự — mọi người đăng nhập đọc được (quầy vẽ tab, Kho vẽ ô chọn).
 router.get('/nhom', authenticate, async (req, res) => {
   try {
-    const ds = await anhThe.kemAnh({ query }, 'nhom', await query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'));   // ANH-THE-1: `anh` (không lộ id)
-    res.json({ success: true, data: ds.map(({ id, ...g }) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })) });   // GON-MENU-1 B5: màn không chép mã nhóm cố định
+    const [ds, oCoDinh] = await Promise.all([   // ANH-APP-1: nhóm và ảnh ô cố định đọc CÙNG lượt
+      query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id').then((r) => anhThe.kemAnh({ query }, 'nhom', r)),   // ANH-THE-1: `anh` (không lộ id)
+      anhThe.anhOCoDinh({ query })]);   // ANH-APP-1: ảnh ô Tất cả · Nạp tiền · Thẻ thành viên (màn Bán hàng vẽ, Cài đặt sửa)
+    res.json({ success: true, data: ds.map(({ id, ...g }) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })),   // GON-MENU-1 B5: màn không chép mã nhóm cố định
+      o_co_dinh: oCoDinh });
   } catch (err) { loiGhi(res, err); }
 });
 
@@ -451,6 +455,16 @@ const nhanAnhNhuCau = (req, res, next) => docThanAnhNhuCau(req, res, (e) => {
 const guiAnh = (res, a) => (a ? res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'))
   : res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' }));
 
+/** GET /api/pos/products/:id/thong-tin (THONG-TIN-MON-1) — khối "Thông tin cho khách (App)" ở Kho đọc theo id, cả món tắt bán. Đọc: ai đăng nhập cũng được
+ *  (như GET /nhu-cau); ghi vẫn là PUT /thong-tin (sua_mon_gia). */
+router.get('/:id/thong-tin', soMon, authenticate, async (req, res) => {
+  try {
+    const h = await queryOne('SELECT * FROM pos_products WHERE id = ?', [Number(req.params.id)]);
+    if (!h) return res.status(404).json({ error: 'Không thấy món', code: 'KHONG_THAY' });
+    res.json({ success: true, id: h.id, sx_product_type: h.sx_product_type, sx_product_id: h.sx_product_id, name: h.name, code: h.code, ...docThongTin(h) });
+  } catch (err) { loiMayChu(res, err, 'GET /products/:id/thong-tin'); }
+});
+
 /** PUT /api/pos/products/:id/anh — thân = byte ảnh (JPEG / PNG / WebP thật). Tải lại = thay. */
 router.put('/:id/anh', soMon, authenticate, checkPermission('sua_mon_gia'), nhanAnh, async (req, res) => {
   const id = Number(req.params.id);
@@ -507,6 +521,7 @@ router.get('/nhu-cau/anh/:ma/:phienBan', async (req, res) => {   // CÔNG KHAI (
   try { guiAnh(res, await nhuCau.docAnh({ queryOne }, ma, phienBan)); } catch (err) { loiGhi(res, err); }
 });
 
+anhThe.gan(router, 'o', { db: { queryOne, run }, loiGhi });   // ANH-APP-1: PUT / DELETE /o/:ma/anh (chủ quán; ma = tat_ca | nap | the) + GET công khai /o/anh/:id/:phienBan
 anhThe.gan(router, 'nhom', { db: { queryOne, run }, loiGhi });   // ANH-THE-1: PUT / DELETE /nhom/:ma/anh (chủ quán) + GET công khai /nhom/anh/:id/:phienBan
 
 module.exports = router;
