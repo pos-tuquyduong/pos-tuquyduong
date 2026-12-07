@@ -15,10 +15,10 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { getNow } = require('./helpers');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, loaiAnh } = require('./anhMon');
 
-/** goc = đường dẫn đầy đủ của router (khớp server/index.js); tien = phần thêm trước `/:ma/anh` trong router; tim = câu tìm id dòng gốc theo tham số URL. */
 const O_CO_DINH = { tat_ca: 1, nap: 2, the: 3 };   // ANH-APP-1: ô Tất cả · Nạp tiền · Thẻ thành viên → số lưu trong bảng (KHÔNG đổi số đã dùng)
 const BANG_071 = 'pos_anh_the';
 const BANG_THEM = 'pos_anh_the_them';
+/** goc = đường dẫn đầy đủ của router (khớp server/index.js); tien = phần thêm trước `/:ma/anh` trong router; tim = câu tìm id dòng gốc theo tham số URL; bang = bảng ảnh (thiếu = bảng 071). */
 const LOAI = {
   nap: { goc: '/api/pos/goi-nap', tien: '', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_goi_nap WHERE id = ?', [Number(p)]) },
   gift: { goc: '/api/pos/gift-card/menh-gia', tien: '/menh-gia', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_gift_card_menh_gia WHERE id = ?', [Number(p)]) },
