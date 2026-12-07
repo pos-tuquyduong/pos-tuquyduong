@@ -409,3 +409,7 @@ BÀI HỌC:     KHOÁ 1 (đề xuất, ngoài Phạm vi) · NGUYÊN TẮC 1 (đ�
 3. **BỎ:** dấu xung đột còn nằm trong `client/dist/index.html` sau ghép — chỉ một lần, build lại là hết.
 
 HEAD ĐÃ KIỂM: f1d6e549
+
+## Chat soát thay + gộp (07.12.2026 09:10 — chat POS bàn 47)
+- Đọc bản gỡ xung đột của máy (index.css giữ 4 khối, kiem_tra 5 dòng chayBaiThat, DTLUI1 51 → 47 vì Đơn App gộp vào Đơn, xoá DonApp.jsx): đúng ý phiếu, không thêm hành vi. ĐẠT.
+- Ghép main 46d4c0dd (DT-DINH-1) — chỉ client/dist, build lại. Máy chat: DONGOP1 80/80 · BH2 100/100 · DTLUI1 47/47 · BAO1a 110/110 · AMTHANH1 152/152 · CKNOIDUNG1 113/113.
