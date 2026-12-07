@@ -472,7 +472,7 @@ async function main() {
   });
 
   // ═══════════════════════════════════════════════════════════════════
-  muc('[A1] Menu — "Việc" giữa Đơn App và Khách hàng; ngăn Thêm "Việc & duyệt"; số vàng; Kho link cũ');
+  muc('[A1] Menu — "Việc" giữa Đơn và Khách hàng; ngăn Thêm "Việc & duyệt"; số vàng; Kho link cũ');
   await chay('A1', async () => {
     const tat = () => true;
     const m = M.dungMenu ? M.dungMenu(tat) : { mayTinh: [], them: [] };
@@ -482,8 +482,8 @@ async function main() {
     const k0 = M.dungMenu ? M.dungMenu(() => false) : { mayTinh: [], them: [] };
     k('A1 nhân viên (không quyền gì) vẫn có mục Việc; điện thoại: ngăn Thêm có "Việc & duyệt"', k0.mayTinh.some((x) => x.to === '/viec')
       && (m.them || []).some((x) => x.to === '/viec' && x.ten === 'Việc & duyệt'));
-    k('A1 số vàng: soDo("/viec") = số việc; 0 → 0; Đơn App giữ như cũ', M.soDo?.('/viec', { viec: 3 }) === 3 && M.soDo?.('/viec', { viec: 0 }) === 0
-      && M.soDo?.('/don-app', { donApp: 2 }) === 2);
+    k('A1 số vàng: soDo("/viec") = số việc; 0 → 0; số đỏ của Đơn (/orders, DON-GOP-1) giữ như cũ và không lẫn số việc', M.soDo?.('/viec', { viec: 3 }) === 3 && M.soDo?.('/viec', { viec: 0 }) === 0
+      && M.soDo?.('/orders', { donApp: 2, viec: 5 }) === 2 && M.soDo?.('/viec', { donApp: 2 }) === 0);
     k('A1 Kho link cũ "?muc=viec" → /viec (Kho vẫn mở được)', M.duongKhoCu?.('viec') === '/viec?tab=hom-nay' && M.duongKhoCu?.('ton') === null);
     // soát 2 (K4): nút Duyệt / số phiếu chờ ở Kho theo CÙNG Cài đặt việc với hộp (dò mã nguồn — màn không chạy được trong bài, ghi CHƯA KIỂM giao diện)
     const bo = (f) => fs.readFileSync(path.join(SRC, 'pages', 'Kho', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
