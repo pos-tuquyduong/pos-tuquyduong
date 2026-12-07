@@ -283,7 +283,8 @@ CHƯA KIỂM:   - "xoá ảnh CÙNG giao dịch" khi ẩn quà: chỉ khoá bằ
              - Turso production: bước 074 chạy trên kho thử của bài thử, chưa chạy trên Turso thật (chạy khi deploy).
              - Dữ liệu store_name / store_address / store_phone thật trên production (POS chưa có ô sửa — Phát hiện 1); /quan có thể trả null.
              - Web App KH có vẽ ảnh mới hay không — kho riêng APP-KH.
-GIT:         (xem dòng git log --oneline -2 ở cuối mục Bài học)
+GIT:         98e35d40 ANH-APP-1: trang_thai — kiểm cuối (day-du 201·0, 59/59 đột biến), nghiệm thu 7/7, báo cáo 7 mục, bài học
+             7e27872a ANH-APP-1: vòng sửa 4 — nhãn quà ra NGOÀI khung cuộn .table-responsive (GIAODIEN5 B2c đỏ), B5v khoá vị trí, + đột biến VS-NHAN-QUA-TRONG-KHUNG, build dist
 BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học dưới
 ```
 
@@ -311,3 +312,19 @@ BỎ
 
 Dọn: không có lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này thay bằng phép máy.
 Stop hook: chỉ đòi push — đã push; không có yêu cầu git config / amend / rebase.
+
+## Cổng — node tu_chay/cong.js chay . 21301d1^ HEAD viec/ANH-APP-1 (HEAD 98e35d40, cây sạch)
+- Lần 1: ✗ CỔNG ĐỎ (CHẠY) — 1 lý do. Nguyên dòng:
+  `✗ [A13] npm test đỏ:` … `✗ bài chạy thật cong_cu/thu_DONHOP1.js xanh (13.6 s)  → ✗ D5 [390px] đơn mã Ahamove: Phí giao 24.000 · Mã Ahamove −3.000 · Giảm phí giao −5.000 · cộng đúng Tổng 35.000  — -1 3000 5000 35000`
+  Truy nguyên: D5 không thấy dòng "Phí giao:" (−1) trong khi ba dòng khác của CÙNG hộp chi tiết có đủ → hộp chưa vẽ xong lúc đo. Màn Lịch sử đơn và
+  `thu_DONHOP1.js` không nằm trong nhánh (`git diff --stat 21301d1^ HEAD -- client/src` chỉ 7 file: BanHang, CaiDat, Kho, Settings, api.js).
+  Chạy riêng `node cong_cu/thu_DONHOP1.js` 3 lần: 45 đạt · 0 hỏng ×3; `--day-du` ngay trước (HEAD 7e27872a) cũng PASS 201 · FAIL 0.
+  Không sửa bài thử (K8). CHƯA KIỂM: chưa dựng được đỏ tất định cho D5 — ghi Phát hiện 10 dưới.
+- Lần 2 (cùng HEAD, không đổi gì): ✓ CỔNG CHẠY ĐẠT. Kèm 2 dòng cảnh báo (không phải ✗):
+  `· CẢNH BÁO A16: cong_cu/thu_ANHAPP1.js chạy trên gốc in 60 ca ≠ 88 ca ở head — bài dừng sớm trên gốc thì bỏ qua` → đúng trường hợp "dừng sớm": khối B5 sập sau B5a trên gốc (bang_chung_do.txt).
+  `· CẢNH BÁO A16: cong_cu/thu_HOPDONG_KH.js chạy trên gốc in 183 ca ≠ 186 ca ở head` → trên gốc bài in 182 đạt · 1 hỏng (đỏ đúng ca v43, bang_chung_do.txt); ca phụ chỉ
+  sinh khi khối v43 có mặt — không phải bằng chứng cũ (SỐ CA HEAD 186 trong bang_chung_do.txt khớp số cổng đếm ở head).
+- Phát hiện 10: `cong_cu/thu_DONHOP1.js` D5 [390px] đo dòng "Phí giao:" ngay sau `moDon(dAha)` mà không chờ dòng đó hiện — đỏ thất thường 1 lần dưới tải (cổng chạy song song).
+  Đề xuất (ngoài Phạm vi): `gia3` chờ `hop.locator(...).first().waitFor()` trước khi đếm. Không sửa trong việc này.
+✓ CỔNG CHẠY ĐẠT
+HEAD ĐÃ KIỂM: 98e35d40
