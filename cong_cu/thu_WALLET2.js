@@ -160,8 +160,15 @@ async function main() {
   await congTac('1'); caiChungChi(true);
   const L = await khachMoi('Khách Ví Lượt');
   const toiL = [];
+  const dungTheGoc = theVi.dungThe;
+  let dungThe = 0;   // index.js gọi theVi.dungThe qua đối tượng module → bọc được
+  theVi.dungThe = (...a) => { dungThe++; return dungTheGoc(...a); };
   for (let i = 0; i < 10; i++) toiL.push(await goi('/toi', L.tk));
+  const dungTheToi = dungThe;
   const cuaL = await goi('/the-vi', L.tk);
+  theVi.dungThe = dungTheGoc;
+  k('T6 10 lần /toi KHÔNG dựng tệp thẻ (0 lần dungThe); đối chứng: /the-vi dựng 1 lần', toiL.every((r) => 'the_vi' in (r.j.khach || {})) && dungTheToi === 0
+    && dungThe === 1, `${dungTheToi} · ${dungThe}`);
   k('T6 10 lần /toi (đều the_vi true) rồi /the-vi → 200 (nếu /toi đếm lượt thì đây là lượt 11 → 429)',
     toiL.every((r) => r.status === 200 && r.j.khach?.the_vi === true) && cuaL.status === 200, `${toiL.map((r) => r.status).join(',')} · ${moTa(cuaL)}`);
 
