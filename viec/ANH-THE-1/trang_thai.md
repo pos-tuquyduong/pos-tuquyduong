@@ -64,11 +64,11 @@ Phiếu A7 bảo "ô ảnh ở hộp sửa nhóm của Kho › Món & công th�
 ## Tiến độ 07.12 (làm tiếp sau câu trả lời A1)
 - Máy chủ xong: bước 071 (`pos_anh_the`), `server/utils/anhThe.js` (một chỗ giữ luật), 4 route gọi `anhThe.gan(...)`, danh sách kèm `anh` qua `kemAnh`, xoá nhóm xoá ảnh trong cùng giao dịch, `BANG_KHONG_XUAT_EXCEL` 3 → 4 bảng (lý do ghi cạnh).
 - Giao diện xong: ô ảnh tròn ở 3 màn Cài đặt (gói nạp · gift · hạng thẻ), ảnh / biểu tượng mặc định ở thẻ Bán hàng, ảnh ở tab nhóm. `AnhMon.jsx` KHÔNG nhập `utils/api` / `Kho/anh` (ô ảnh nhận `api` từ màn cha; thu nhỏ + gửi nằm ở `anhTheApi.tai`, nhập lười) — vì ba bài cũ (thu_ANHMON1 H7/H11, thu_GIAODIEN4 D2, thu_HUONGDANPHA1) dựng riêng file này bằng esbuild và vỡ ÂM THẦM nếu nó kéo `import.meta.env`.
-- Bài thử: `cong_cu/thu_ANHTHE1.js` 163 ca; `npm test` PASS 189 · FAIL 0 (+ `--day-du` PASS 189 · FAIL 0, 1 cảnh báo cũ `packages.js:196`, không phải của việc này).
+- Bài thử: `cong_cu/thu_ANHTHE1.js` 181 ca (số cuối sau vòng sửa 2); `npm test` PASS 189 · FAIL 0 (+ `--day-du` PASS 189 · FAIL 0, 1 cảnh báo cũ `packages.js:196`, không phải của việc này).
 - Bốn bài cũ đổi đúng dòng danh sách 3 → 4 bảng (vẫn so BẰNG): thu_SAOLUU2 (D2e–D2h), thu_NHUCAU1 (SL2), thu_KHOGON2 (B5a), thu_ANHMON1 (G5) — đỏ trên gốc 61ff649b, ở `bang_chung_do.txt`.
 - Chưa làm (Câu hỏi 2, chờ chủ quán): ô ảnh trong hộp sửa nhóm của Kho (`Kho/DanhSachMon.jsx` ngoài Phạm vi). Ảnh nhóm đã có đủ đường: máy chủ ghi / đọc, tab nhóm ở Bán hàng vẽ ảnh, màn Cài đặt chưa có chỗ tải ảnh nhóm.
 
-## Bảng chỗ vá → đột biến (viec/ANH-THE-1/dot_bien.py — 61 đột biến, BẮT 61/61, đối chứng XANH 163/0)
+## Bảng chỗ vá → đột biến (viec/ANH-THE-1/dot_bien.py — 67 đột biến, BẮT 67/67, đối chứng XANH 181/0; 61 đột biến đầu ở bảng dưới, 4 của vòng sửa 1 + 2 của vòng sửa 2 ở các mục Vòng sửa)
 Chạy: `python3 viec/ANH-THE-1/dot_bien.py` (hoặc kèm tên). Mỗi đột biến chạy trên BẢN CHÉP, không đụng file thật.
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
@@ -124,3 +124,20 @@ Không tìm thấy lỗ hổng.
 - Xoá nhóm: `xoaTheoMa` cùng giao dịch (`products.js:423-425`). Không đụng tiền / giá / điểm / SĐT / webhook. Client: không `dangerouslySetInnerHTML`; mã nhóm trong URL qua `encodeURIComponent`.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Vòng sửa 2 (sau /ra-soat vòng 2 — KHÔNG ĐẠT, chỉ lỗi NHẸ loại K3; LUAT §6.5: làm vòng sửa ngay, không hỏi chủ quán)
+Báo cáo vòng 2 (tóm tắt): cả 5 sửa vòng 1 đúng; tự chế ~41 đột biến, 12 SỐNG, đều nhẹ, không lỗi trong mã chạy thật. Nghiệm thu: A1–A4 ĐẠT; A5 còn `cong.js chay`; A6 chờ chủ quán; A7 thiếu ô tải ảnh nhóm ở Kho (Câu hỏi 2). P1 dist ĐẠT. K4/K5 không thấy lỗi.
+Đã sửa đúng các lỗi người soát nêu:
+- Lỗi 1 — đường GHI lỗi kho chưa có ca: thêm B5 (PUT + DELETE × 4 loại, kho mất kết nối → 503 KHO_MAT_KET_NOI) và B5b (lỗi lạ → 500 LOI_MAY_CHU, không lộ lời lỗi máy). Đột biến BV-GHI-LOI-TU-CHE (hai chỗ `loiGhi` thành `res.status(500).json({ error: err.message })`) → đỏ B5.
+- Lỗi 2 — HangThe xoá ảnh: thêm ca A3g2 (3 màn: xoá ảnh dòng 1 → về không ảnh, dòng 2 giữ). Đột biến VS-UI-HANG-XOA-ANH-HIEN-LAI (`anhDoi[h.id] ?? h.anh`) → đỏ A3g2 HangThe. (Hạng chưa có id: ô ảnh bị khoá bằng `h.id &&` — chưa ca riêng.)
+- Lỗi 5 — số cũ: tiêu đề bảng đột biến, "163 ca", dòng SL2 ở `bang_chung_do.txt`, đỏ trên gốc của thu_ANHTHE1 (6 đạt · 18 hỏng) và `SỐ CA` 181 đã cập nhật.
+- thu_ANHTHE1: 181 ca xanh; đột biến mới BẮT 2/2 (tổng 67: BV-GHI-LOI-TU-CHE · VS-UI-HANG-XOA-ANH-HIEN-LAI cộng 65 trước đó).
+KHÔNG sửa (nhẹ, ghi lại — CHƯA KIỂM): (a) trạng thái `dang` của ô ảnh (khoá khi đang gửi, mở lại ở `finally`), `e.target.value = ''`, `baoXong` — bộ hook giả lập của bài thử không vẽ lại nên không thấy; (b) `onError` của `AnhTab` / `AnhMon` (ảnh lỗi → hình ly) và `.catch` ở `BanHangMoi.jsx:117` — dựng tĩnh (renderToStaticMarkup) không bắn sự kiện; (c) đột biến tương đương: `co` = 0 ở lời đáp PUT, bỏ `encodeURIComponent` (mã nhóm dạng `nm_xxxxxx`), cỡ `<img>` tab (CSS ghi đè). `OAnhThe` loại `nhom` và `anhTheApi` nhóm hiện chưa màn nào gắn (chờ Câu hỏi 2 — không phải code chết vĩnh viễn). `LOAI[...].goc` chép tay đường gắn router từ `server/index.js` (đổi chỗ gắn thì đường `anh` sai mà không báo; ca A2c đọc lại bằng đúng đường trả ra nên bắt được ở bài thử, không bắt ở app thật).
+Ngân sách: phiếu ~180 dòng code + ~250 dòng thử; thực tế `server/` + `client/src/` +218 / −18 (14 file), `thu_ANHTHE1.js` ~500 dòng — vượt phần thử vì 4 loại × ~15 ca cùng khuôn (K4) và hai bài dựng giao diện thật; đã nêu ở `ke_hoach.md`.
+Đột biến mới vòng sửa 2: BV-GHI-LOI-TU-CHE · VS-UI-HANG-XOA-ANH-HIEN-LAI.
+
+## Thử tay cho chủ quán (A6 — điện thoại, 3 thao tác)
+1. Vào Cài đặt › Gói nạp (hoặc Gift card, hoặc Hạng thẻ) bằng tài khoản chủ quán: bấm ô tròn cạnh một dòng → chọn một ảnh → ô đổi thành ảnh; bấm "Xoá ảnh" → về biểu tượng mặc định. Đăng nhập tài khoản quản lý: ô chỉ xem, không bấm được.
+2. Vào Bán hàng › tab Nạp tiền / Gift card / Thẻ thành viên: thẻ hiện đúng ảnh vừa đặt (chưa đặt → ví / quà / thẻ), bấm thẻ vẫn chạy như cũ.
+3. Chỉ sau khi chủ quán trả lời Câu hỏi 2 (thêm ô tải ảnh nhóm ở Kho) mới thử được ảnh ở tab nhóm.
+Nhắc thứ tự gộp: việc này chỉ GỘP sau KHO-CHAM-1 (PR #173) — ảnh 200 KB lớn qua Turso cần bản đã sửa ô lớn không treo; máy không kiểm được (bài thử chạy kho file cục bộ).
