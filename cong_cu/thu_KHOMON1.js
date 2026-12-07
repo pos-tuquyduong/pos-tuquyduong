@@ -503,11 +503,12 @@ async function main() {
     const tabs = (idx.match(/const TAB_CHINH = \[([\s\S]*?)\];/) || [])[1] || '';
     const con = (idx.match(/const TAB_THIET_LAP = \[([\s\S]*?)\];/) || [])[1] || '';
     const ten = (s) => [...s.matchAll(/ten: '([^']+)'/g)].map((m) => m[1]);
-    k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A): Việc hôm nay · Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Việc hôm nay', 'Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
+    k('D1a hàng chính (GON-MENU-1 B4, chủ quán 2A; VIEC-DUYET-1: Việc hôm nay dời sang mục Việc): Pha chế · Tồn kho · Nhận hàng · Phát sinh · Đặt hàng · Phiếu', js(ten(tabs)) === js(['Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']), js(ten(tabs)));
     k('D1b Thiết lập (chỉ chủ / quản lý) → Món & công thức · Giá bán (GON-MENU-1; GON-MENU-2 đổi tên) · Nguyên liệu · Nhà cung cấp (KHO-SUA-LOAT-1 E0) · Định mức · Hao hụt (HAO-HUT-1) · Cài đặt kho', js(ten(con)) === js(['Món & công thức', 'Giá bán', 'Nguyên liệu', 'Nhà cung cấp', 'Định mức', 'Hao hụt', 'Cài đặt kho'])
       && /quanLy && [^\n]*> Thiết lập<\/button>/.test(idx), js(ten(con)));
-    k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu / Việc giữ', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
-      && /choDuyet\.length > 0/.test(idx) && /soMoi > 0/.test(idx));
+    const viecIdx = docTep('client', 'src', 'pages', 'Viec', 'index.jsx');   // VIEC-DUYET-1: huy hiệu Việc đi cùng tab Việc hôm nay sang mục Việc
+    k('D1c không còn "Nhập từ SX", "Chưa sẵn sàng bán" trong Kho/index.jsx; huy hiệu Phiếu giữ ở Kho, huy hiệu Việc ở mục Việc', !/Nhập từ SX|Chưa sẵn sàng bán|NhapSx|ChuaSan/.test(idx)
+      && /choDuyet\.length > 0/.test(idx) && !/soMoi > 0/.test(idx) && /soMoi > 0/.test(viecIdx));
     k('D1d đổi tab khi còn thay đổi chưa lưu → hỏi (coChuaLuu) bằng hộp trong màn', /coChuaLuu\(\)/.test(idx) && /<HopHoi\b/.test(idx));
     const spx = kho('SanPham.jsx');
     k('C1a thanh trên: ThanhLui "Món & công thức" + đường dẫn "Kho › Thiết lập › Món & công thức ›"', /<ThanhLui\b/.test(spx) && /Món & công thức/.test(spx) && /Kho › Thiết lập › Món & công thức ›/.test(spx));

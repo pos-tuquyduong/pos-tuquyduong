@@ -18,7 +18,7 @@ import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
 const TEN_TT = { cho: 'Chờ in', dang_in: 'Đang in', loi: 'LỖI', da_in: 'Đã in', in_tay: 'In bằng máy quầy', bo: 'Đã in lại / bỏ' };
-const TEN_LOI = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'máy báo lỗi', mat_ket_noi: 'mất kết nối', MAT_KET_NOI: 'trạm mất kết nối khi đang in', DON_DA_XOA: 'đơn đã xoá' };
+const TEN_LOI = { het_giay: 'hết giấy', ket_giay: 'kẹt giấy', nap_mo: 'nắp mở', loi: 'máy báo lỗi', mat_ket_noi: 'mất kết nối', MAT_KET_NOI: 'trạm mất kết nối khi đang in', DON_DA_XOA: 'đơn đã xoá', THU_QUA_HAN: 'tờ in thử chờ quá lâu — đã bỏ, bấm In thử lại' };
 const TEN_MAY = { bill: 'Máy bill', tem: 'Máy tem', pc: 'Máy phiếu pha chế' };
 const MAU_TT = { loi: '#dc2626', cho: '#ca8a04', dang_in: '#2563eb' };
 
@@ -75,11 +75,11 @@ export default function TramIn() {
   const loi = ds.filter((l) => l.trang_thai === 'loi');
   const dangMo = ds.filter((l) => l.trang_thai === 'cho' || l.trang_thai === 'dang_in');
   const xong = ds.filter((l) => !['loi', 'cho', 'dang_in'].includes(l.trang_thai));
-  const donCho = [...new Map(ds.filter((l) => ['cho', 'loi'].includes(l.trang_thai)).map((l) => [l.order_id, l])).values()];
+  const donCho = [...new Map(ds.filter((l) => ['cho', 'loi'].includes(l.trang_thai) && l.nguon !== 'thu').map((l) => [l.order_id, l])).values()];
 
   const dong = (l) => (
     <tr key={l.id} style={{ borderTop: '1px solid #f1f5f9' }}>
-      <td>{l.code || `#${l.order_id}`}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
+      <td>{l.nguon === 'thu' ? <b style={{ color: '#0f766e' }}>In thử</b> : (l.code || `#${l.order_id}`)}{l.nguon === 'app' && <b style={{ color: '#7c3aed' }}> · App</b>}</td>
       <td>{TEN_LOAI[l.loai]}{l.loai === 'tem' && l.to_so > 0 ? ` ly ${l.to_so}` : ''}{l.loai === 'bill' && l.so_lien > 1 ? ` ×${l.so_lien}` : ''}{l.in_lai ? ' · in lại' : ''}</td>
       <td style={{ color: MAU_TT[l.trang_thai] || '#64748b', fontWeight: 700 }}>{TEN_TT[l.trang_thai] || l.trang_thai}{l.ma_loi ? ` — ${TEN_LOI[l.ma_loi] || l.ma_loi}` : ''}{dangInLai(l) ? ' · đang in lại' : ''}</td>
       <td style={{ fontSize: 12, color: '#64748b' }}>{(l.xong_luc || l.tao_luc || '').slice(11, 16)} {l.xu_ly_boi || l.tao_boi}</td>
@@ -121,6 +121,18 @@ export default function TramIn() {
         </div>
       )}
 
+      {tt?.bat && (
+        <div style={o}>
+          <b>In thử</b> <span style={{ fontSize: 13, color: '#64748b' }}>— ra tờ mẫu "IN THỬ — KHÔNG PHẢI ĐƠN" để thử máy; không tạo đơn, không tính tiền</span>
+          <div style={{ marginTop: 8, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            {Object.keys(TEN_LOAI).map((loai) => (
+              <button key={loai} style={nut('#0f766e')} disabled={ban}
+                onClick={() => lam(() => inTramApi.thu(loai), `Đã gửi in thử ${TEN_LOAI[loai].toLowerCase()}`)}>In thử {TEN_LOAI[loai].toLowerCase()}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {loi.length > 0 && <div style={{ ...o, borderColor: '#dc2626' }}>
         <b style={{ color: '#dc2626' }}>Lệnh in lỗi — sửa máy (giấy, nắp, dây) rồi bấm "In lại". Máy không tự in lại.</b>{bang(loi)}
       </div>}
@@ -132,7 +144,7 @@ export default function TramIn() {
           {donCho.map((l) => (
             <div key={l.order_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
               <span>{l.code || `#${l.order_id}`}{l.nguon === 'app' ? ' · App' : ''}</span>
-              <button style={nut('#64748b')} disabled={ban} onClick={() => inBangMayNay(l.order_id)}>In bằng máy này</button>
+              <button style={{ ...nut(), background: 'var(--success)' }} disabled={ban} onClick={() => inBangMayNay(l.order_id)}>In bằng máy này</button>
             </div>
           ))}
         </div>

@@ -3,28 +3,29 @@
 // Đọc qua GET /settings (utils/api.js) — CHỈ '1' là bật, cùng vị từ máy chủ (kho/banHang.js dangBanKhongKiem).
 import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
+import { useLamMoiKhiQuayLai } from '../../utils/lamMoiKhiQuayLai';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 
 const KHOA = 'ban_khong_kiem_kho';
 const NOI_TAT = 'Kho › Thiết lập › Cài đặt kho';
 const CAU_DAN = 'Chỉ bật khi quán không bán thật. Tắt khi không có khách đang chờ quét QR.';   // chủ quán 06.12 (cách 1): phiên chờ trả vắt qua lúc tắt → lưới hoàn tiền KHO-3a
 const CAU_HOI_BAT = 'Món sẽ bán được dù kho chưa đủ; kho không bị trừ. Bật?';
-const NHIP_DOC_MS = 60000;   // bật / tắt ở máy khác thì dải tự hiện / tắt trong một phút
 
 // Mọi thành phần đang mở (dải + thẻ CÙNG màn Kho) nghe chung: thẻ đổi công tắc thì báo tất cả, dải đổi NGAY — không chờ lượt đọc lại (soát vòng 1).
 const dangNghe = new Set();
 const baoTatCa = (v) => dangNghe.forEach((f) => f(v));
 
+// Đọc lỗi (mạng): giữ trạng thái đang có, lần sau đọc lại — dải nhắc không chặn bán, nên không bật thông báo lỗi giữa quầy.
+const doc = () => api.get('/settings').then((r) => baoTatCa(r?.data?.[KHOA] === '1')).catch((e) => console.warn('BAN-THU-1: chưa đọc được công tắc', e?.message));
+
 function useCongTac() {
   const [bat, setBat] = useState(null);   // null = chưa đọc được: thẻ không khẳng định bật / tắt, không có nút (soát vòng 2)
   useEffect(() => {
     dangNghe.add(setBat);
-    // Đọc lỗi (mạng): giữ trạng thái đang có, lần sau đọc lại — dải nhắc không chặn bán, nên không bật thông báo lỗi giữa quầy.
-    const doc = () => api.get('/settings').then((r) => setBat(r?.data?.[KHOA] === '1')).catch((e) => console.warn('BAN-THU-1: chưa đọc được công tắc', e?.message));
     doc();
-    const h = setInterval(doc, NHIP_DOC_MS);
-    return () => { clearInterval(h); dangNghe.delete(setBat); };
+    return () => { dangNghe.delete(setBat); };
   }, []);
+  useLamMoiKhiQuayLai(doc);   // LAM-MOI-1: đọc lại khi quay lại tab / theo nhịp chung — bật / tắt ở máy khác thì dải tự hiện / tắt
   return [bat, baoTatCa];
 }
 

@@ -2,7 +2,7 @@
  * P17 — cửa hàng đợi in, gắn ở /api/pos/in. Route chỉ nhận yêu cầu, kiểm quyền, gọi hàm (quy tắc ở utils/hangDoiIn.js).
  * Ba loại người gọi, ba loại xác thực — không route nào "tạm mở" ngoài tệp trạm công khai:
  *   - trạm in (`Authorization: Tram <khoá>`): /may/nhan · /may/xong/:id — CHỈ hai cửa này; vé nhân viên không mở được.
- *   - nhân viên (vé quầy): /tom-tat · /lenh · /lenh/:id/in-lai · /in-tay · /tam-dung-app — ai bán hàng cũng in lại / tạm dừng được (B4, B4b).
+ *   - nhân viên (vé quầy): /tom-tat · /lenh · /thu (IN-THU-1: in thử, không đơn) · /lenh/:id/in-lai · /in-tay · /tam-dung-app — ai bán hàng cũng in lại / tạm dừng được (B4, B4b).
  *   - chủ quán (vé quầy, owner; tạo / thu hồi khoá thêm PIN chủ quán): /tram · /tram/khoa · /tram/khoa/thu-hoi · /bo-cai.
  *   - công khai: /tep/:ten — tệp chương trình trạm (không bí mật) cho bộ cài tải về.
  */
@@ -83,6 +83,12 @@ router.post('/lenh', authenticate, lam(async (req, res) => {
   if (!id) return res.status(400).json({ error: 'Thiếu mã đơn', code: 'DU_LIEU_KHONG_HOP_LE' });
   const b = req.body;
   const kq = await H.quayGuiIn(id, { loai: b.loai, soLien: b.so_lien, tem: b.tem, inLai: b.in_lai === true }, nguoi(req));
+  return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
+}));
+// IN-THU-1: "In thử <loại>" — cùng cổng với mọi cửa nhân viên của màn Trạm in; lệnh thử không đơn, không tiền (utils/hangDoiIn.js quayGuiThu).
+router.post('/thu', authenticate, lam(async (req, res) => {
+  if (!(await H.docTram()).ma_bam) return res.status(409).json({ error: 'Chưa bật trạm in — in qua trình duyệt', code: 'TRAM_CHUA_BAT' });
+  const kq = await H.quayGuiThu(req.body?.loai, nguoi(req));
   return kq.loi ? loiTra(res, kq.loi) : res.json({ success: true, ids: kq.ids });
 }));
 router.post('/lenh/:id/in-lai', authenticate, lam(async (req, res) => {

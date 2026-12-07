@@ -450,14 +450,29 @@ function cachTraCua(r) {
   return { cach_tra: cach, giu_vi: r.giu_vi, con_lai: r.con_lai };
 }
 
+/** GIAM-CHO-1 — số đã giảm của đơn App CHƯA có đơn thật = Σ giá gốc món (+ topping lồng) + phí giao khách trả − tong lưu lúc đặt (`than`).
+ *  `than.giao.phi` là phần SAU mã Ahamove + voucher ship nên hai khoản đó KHÔNG nằm trong số này (giống tinhGiam của đơn đã trả); đơn tại quán không có `giao` → phí 0.
+ *  Thiếu / hỏng bất kỳ số nào (không phải số nguyên) → null, không đoán. */
+function giamCuaThan(than) {
+  const nguyen = Number.isInteger, phi = than.giao ? than.giao.phi : 0;
+  if (!nguyen(than.tong) || !nguyen(phi)) return null;
+  let tam = 0;
+  for (const d of than.dong) {
+    const tp = d.topping || [];
+    if (!nguyen(d.thanh_tien) || !tp.every((t) => nguyen(t.thanh_tien))) return null;
+    tam += d.thanh_tien + tp.reduce((s, t) => s + t.thanh_tien, 0);
+  }
+  return tinhGiam({ subtotal: tam, shipping_fee: phi, total: than.tong }).tong;   // CÙNG hàm với đơn đã trả: không hạng / Flash → phần còn lại = mã / quà, chặn âm ở đó
+}
+
 /** KH-TOMTAT-1 — tóm tắt đơn cho Lịch sử đơn. `ext` = { o: dòng pos_orders, n, ten } của đơn thật (tomTatDonThat), thiếu → đơn App chưa có đơn thật.
  *  Tiền dùng CHUNG hàm với hoá đơn quầy (routes/hoaDon.js): tra[] = các dòng thanh toán đã trả (bỏ ghi nợ), giam = hạng + Flash + mã.
  *  Thiếu dữ liệu → null, không đoán (cột tổng NULL → tra / giam null; phí giao NULL → cach_nhan null; đơn không dòng món → so_mon / mon_dau null). */
 function tomTat(r, ext) {
   const o = ext?.o;
-  if (!r.loai) {   // đơn App chưa có đơn thật: chưa trả gì, chưa có hoá đơn để giảm; món lấy từ thân đơn đã lưu
+  if (!r.loai) {   // đơn App chưa có đơn thật (cả chưa trả lẫn huỷ trước khi trả): chưa trả gì; món + số đã giảm lấy từ thân đơn đã lưu
     const than = JSON.parse(r.than), dong = than.dong;
-    return { kenh: 'app', cach_nhan: than.giao ? 'giao' : 'tai_quan', tra: [], so_mon: dong.reduce((s, d) => s + Number(d.so_luong || 0), 0), mon_dau: dong[0]?.ten ?? null, giam: 0 };
+    return { kenh: 'app', cach_nhan: than.giao ? 'giao' : 'tai_quan', tra: [], so_mon: dong.reduce((s, d) => s + Number(d.so_luong || 0), 0), mon_dau: dong[0]?.ten ?? null, giam: giamCuaThan(than) };
   }
   const coTien = !!o && o.total != null;
   return {

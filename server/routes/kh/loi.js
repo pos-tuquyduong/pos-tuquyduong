@@ -19,6 +19,7 @@ const LOI = {
   DIA_CHI_QUA_DAI: [400, `Địa chỉ tối đa ${GIOI_HAN.DIA_CHI_TOI_DA} ký tự`],
   KHONG_THAY_DON: [404, 'Không tìm thấy đơn'],
   KHONG_TIM_THAY: [404, 'Không có chức năng này'],
+  THE_VI_CHUA_CAI: [503, 'Quán chưa cài thẻ Ví Apple — thử lại sau'],   // WALLET-1
   YEU_CAU_KHONG_HOP_LE: [400, 'Yêu cầu không hợp lệ'],
   LOI_MAY_CHU: [500, 'Lỗi máy chủ, thử lại sau'],
   // MATKHAU-1 — mật khẩu App + đổi PIN. MAT_KHAU_SAI là MỘT lời cho mọi trường hợp (không lộ SĐT có tài khoản / có mật khẩu hay không).

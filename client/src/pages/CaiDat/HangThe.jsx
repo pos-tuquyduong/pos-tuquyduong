@@ -12,19 +12,20 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Save, Award, ArrowUp, ArrowDown } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { hangApi } from '../../utils/api';
+import { hangApi, anhTheApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import HoiPin from '../../components/HoiPin';
 import useThayDoi from '../../components/useThayDoi';
 import { kiemHang, ghepSauTai } from '../../components/kiemCaiDat.js';
+import { OAnhThe } from '../BanHang/AnhMon';   // ANH-THE-1
 
 let soTam = 0;   // khoá tạm cho hạng chưa lưu (chưa có id)
 const docVe = (t) => ({ ...t, khoa: 'h' + t.id, quyen_loi: t.quyen_loi || '', goi: (t.goi || []).map((g) => ({ ...g, gia: g.gia ?? '' })) });
 
 export default function HangThe() {
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const [ds, setDs] = useState(null);   // xếp thứ bậc CAO trước
   const [lamTron, setLamTron] = useState({ round_to: 500, round_mode: 'nearest' });
   const [xoaCho, setXoaCho] = useState(null);
@@ -33,6 +34,7 @@ export default function HangThe() {
   const [loiHang, setLoiHang] = useState({});   // `${khoa}:${ô}` → câu lỗi hiện dưới ô đó
   const [loiLuu, setLoiLuu] = useState('');
   const [hoiPin, setHoiPin] = useState(null);   // null = đóng; { tieuDe, viec(pin), ten } = đang hỏi PIN
+  const [anhDoi, setAnhDoi] = useState({});   // ANH-THE-1: id hạng → ảnh vừa đổi (máy chủ đã lưu — tách khỏi `ds` để không báo "thay đổi chưa lưu")
   const [dangSua, setDangSua] = useState(null);   // khoá hạng đang mở để sửa (null → hạng đầu)
   const [coDoi, chup] = useThayDoi({ ds, lamTron });
 
@@ -110,6 +112,7 @@ export default function HangThe() {
   };
   const khoaMo = ds.some((h) => h.khoa === dangSua) ? dangSua : ds[0]?.khoa;
   const hangMo = ds.find((h) => h.khoa === khoaMo);
+  const oAnh = (h) => h.id && <OAnhThe api={anhTheApi} loai="hang" ma={h.id} anh={h.id in anhDoi ? anhDoi[h.id] : h.anh} ten={h.name} laChu={user?.role === 'owner'} onDoi={(a) => setAnhDoi((d) => ({ ...d, [h.id]: a }))} />;
   const tomTat = (h) => `Giảm ${Number(h.discount_percent) || 0}% · ${h.cach_co === 'ban' ? 'Mua ở quầy / trên App' : 'Chỉ chủ quán cấp'}`;
   return (
     <>
@@ -123,6 +126,7 @@ export default function HangThe() {
 
       {ds.map((h, i) => (h.khoa !== khoaMo ? (
         <div key={h.khoa} style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '10px 12px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {oAnh(h)}
           <b style={{ flex: 1, minWidth: 120 }}>{h.name}</b>
           <span style={{ fontSize: 13, color: 'var(--phu)' }}>{tomTat(h)}</span>
           <button className="btn btn-outline" style={nho} onClick={() => moHangKhac(h.khoa)}>Sửa</button>
@@ -130,6 +134,7 @@ export default function HangThe() {
       ) : (
         <div key={h.khoa} style={{ border: '2px solid var(--lam)', borderRadius: 8, padding: '10px 12px', marginBottom: 10 }}>
           <div style={dong}>
+            {oAnh(h)}
             <input className="input" style={{ fontWeight: 700, flex: 1, minWidth: 140 }} value={h.name} aria-label="Tên hạng"
               onChange={(e) => sua(h.khoa, { name: e.target.value })} />
             <span style={{ fontSize: 12, color: 'var(--lam)' }}>· đang sửa</span>
