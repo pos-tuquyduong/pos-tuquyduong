@@ -418,3 +418,34 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài 
 ```
 
 HEAD ĐÃ KIỂM: 9e970e84
+
+## Vòng ghép main b121eaed (07.12) — máy làm
+Đối chiếu bước 1.4 (07.12, đầu phiên): HEAD = FETCH_HEAD = `f532b81` (bằng nhau, không cần kéo). `git log --oneline -3` lúc đó:
+```
+f532b81 Ghep main b121eaed (XOA-TK-1 v40) vao viec/WALLET-1 — con xung dot, may go: HOP_DONG_API_KH.md package-lock.json package.json server/routes/kh/index.js server/routes/settings.js  (+ client/dist: build lai)
+b121eae Merge pull request #178 from pos-tuquyduong/viec/XOA-TK-1
+1edeb91 XOA-TK-1: chat ban 47 soat lan cuoi, ghep main, HEAD DA KIEM f2c5cd83
+```
+Kho mở ở dạng nông (`--is-shallow-repository` true) → ba bài (thu_BH2, thu_SAOLUUDEM1, thu_NDAPI1) đỏ oan "bad revision cbbb809..HEAD / không đo được"; chạy `git fetch -q --unshallow origin viec/WALLET-1` (chỉ tải thêm lịch sử) rồi chạy lại: BH-2 100 · 0, SAOLUUDEM1 40 · 0, NDAPI1 90 · 0.
+
+**Gỡ xung đột (giữ cả hai phía) — `cc8125f`, dist `a57fe5b`:**
+- `HOP_DONG_API_KH.md`: PHIEN_BAN 41; DOC_TU_CODE = bản main + `WALLET-1 (utils/theVi.js)`; "Đã hẹn": giữ dòng "XOA-TK-1 đã xong ở v40", "THONG-BAO-1 đã xong ở v38", WALLET-1 thành "đã xong ở v41"; khối máy đọc `phien_ban` 41, cửa `/thiet-bi*` của main + `/the-vi` (tep) của việc này; `ma_loi` = main + `THE_VI_CHUA_CAI`; "Ghi chú v37" của WALLET đổi thành **"Ghi chú v41"** đặt TRƯỚC "Ghi chú v40" (ghi chú v37 NHU-CAU-1 của main giữ nguyên); nhật ký thêm dòng v41 sau v40; bảng cửa `GET /the-vi` và mục "Thẻ Ví Apple (v41)" trỏ v41.
+- `cong_cu/thu_HOPDONG_KH.js`: khối WALLET đổi v37 → v41 (cần "Ghi chú v41", dòng nhật ký v41, `PHIEN_BAN ≥ 41`); các khối v37–v40 của main giữ nguyên.
+- `package.json` / `package-lock.json`: giữ `passkit-generator ^3.7.0` + `web-push ^4.0.0`; `npm ci` qua (lock khớp, không phải sinh lại).
+- `server/routes/kh/index.js`: giữ cả `cuaTheVi` + `router.get('/the-vi')` (việc này) lẫn `POST /toi/dong-y` (DONG-Y-1 của main).
+- `server/routes/settings.js`: `khoaSai` = bản main (`KHOA_BAN_KHONG_KIEM`, `KHOA_XOA_TK`) + `|| key === KHOA_THE_VI` (chỗ vá "chỉ '0'/'1'" của WALLET-1 còn nguyên, `:226`); phép chặn "chỉ chủ quán" `:179` còn.
+- `client/dist/`: build lại (`index-ClGWj1oS.js`).
+- `viec/WALLET-1/BAO_APPKH.md`: hợp đồng v37 tạm → **v41**.
+
+**Kết quả (HEAD `a57fe5b` + hồ sơ):**
+- `thu_WALLET1.js` **84 đạt · 0 hỏng** (số ca không đổi) · `thu_HOPDONG_KH.js` **182 đạt · 0 hỏng** (160 → 182: main thêm ca v37–v40, ca WALLET đổi v37 → v41, số ca của KHỐI WALLET không đổi) · `thu_XOATK1.js` 111 · 0 · `thu_QUYENRA1.js` 76 · 0.
+- `dot_bien.py` (HEAD `a57fe5b`): đối chứng XANH 84 · 0 · **TỔNG 38 · BẮT 38 · SỐNG 0 · HỎNG 0 · LẠC 0**.
+- `npm test` (kho nông, trước khi tải thêm lịch sử): PASS 186 · FAIL 4 · CẢNH BÁO 1 — 3 đỏ là lỗi kho nông (đã hết sau unshallow, ở trên); **1 đỏ THẬT** — dưới đây.
+
+## Câu hỏi (07.12 — vòng ghép b121eaed) — cần chat thêm một dòng vào phiếu
+**Lỗi thật còn lại:** `cong_cu/thu_NHUCAU1.js` đỏ 1 ca trên code đã ghép — "Màn App khách hàng: bài chạy hết mục — Build failed: `client/src/pages/CaiDat/AppKhachHang.jsx:7:25: ERROR: No matching export in "vo:utils/api" for import "theViApi"`".
+Nguyên nhân: bài dựng `api` giả của riêng nó (`thu_NHUCAU1.js:68-72`, `apiGia`) chỉ có `api`, `nhuCauApi`, `productsApi`, `ndKhoaApi`; `AppKhachHang.jsx:7` (WALLET-1, Phạm vi đã được duyệt) import thêm `theViApi` (`api.js:647`). Chạy bản GỐC của bài trên code mới (đúng LUAT §6 mục 9): **TỔNG 145 đạt · 1 hỏng = 146 ca** → ĐỎ → đây là bài SỬA THƯỜNG (không ghi `## Bài thử cũ sửa`).
+**Cách sửa đã soạn (chưa áp):** thêm đúng một dòng vào `apiGia` ngay dưới `ndKhoaApi`: `export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };` — không đổi ca nào khác, không ghi vào `goi` (cùng khuôn `ndKhoaApi.ds`).
+**Vì sao dừng:** chat bàn 48 đã trả lời trong lời nhắn ("cho phép thêm `cong_cu/thu_NHUCAU1.js` vào Phạm vi WALLET-1 — CHỈ thêm theViApi vào api giả"), nhưng phiếu chưa có dòng đó: người gác chặn sửa `thu_NHUCAU1.js` (`G5-NGOAIPV`) và chặn máy sửa phiếu (`G1-PHIEU`). Máy không lách. **Đề nghị:** chat thêm dòng `- cong_cu/thu_NHUCAU1.js` vào `## Phạm vi` của phiếu, rồi cho máy chạy tiếp: (1) áp một dòng trên; (2) chạy lại `thu_NHUCAU1.js` (kỳ vọng 146 đạt · 0) và chép `SỐ CA cong_cu/thu_NHUCAU1.js: 146` + bằng chứng đỏ 145 · 1 vào `bang_chung_do.txt`; (3) thêm đột biến (gỡ dòng `theViApi` khỏi bài → ĐỎ lại) nếu chat muốn; (4) `npm test`, `--day-du`, `cong.js chay . b121eaed HEAD viec/WALLET-1`; (5) ghi `HEAD ĐÃ KIỂM`.
+Chưa ghi `HEAD ĐÃ KIỂM` cho vòng này vì bộ kiểm còn đỏ 1 ca (dòng cuối cũ `HEAD ĐÃ KIỂM: 9e970e84` thuộc vòng trước; cổng A19 sẽ đỏ tới khi ghi lại). Main nay là 4304155b — KHÔNG ghép thêm theo lời chat; chat sẽ ghép sau.
+CHƯA KIỂM (vòng này): `--day-du` và `cong.js chay` chưa chạy (chờ sửa bài NHUCAU1); thẻ thật trong Ví iPhone (chưa có chứng chỉ Apple); giao diện Cài đặt chưa xem trên điện thoại.

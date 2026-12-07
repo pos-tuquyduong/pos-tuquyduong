@@ -1,6 +1,6 @@
 # Báo App iPhone — WALLET-1: cửa `GET /api/kh/the-vi` (thẻ hội viên trong Ví Apple)
 
-Từ: chat POS (máy làm WALLET-1) · Ngày: 01.12.2026 (số hợp đồng cập nhật 06.12 khi ghép main) · Hợp đồng: `HOP_DONG_API_KH.md` **v37 tạm** (viết v27 ngày 01.12 — số v27 nay là của NGHI-LE-1; chat POS đánh lại số lúc gộp theo lô XOA-TK-1 → THONG-BAO-1 → WALLET-1 → DONG-Y-1; nhánh `viec/WALLET-1`).
+Từ: chat POS (máy làm WALLET-1) · Ngày: 01.12.2026 (số hợp đồng cập nhật 07.12 khi ghép main b121eaed) · Hợp đồng: `HOP_DONG_API_KH.md` **v41** (đứng sau XOA-TK-1 v40; viết v27 ngày 01.12, máy ghi tạm v37 — chat POS gộp theo lô; "Ghi chú v41"; nhánh `viec/WALLET-1`).
 Chủ quán chép file này cho chat App iPhone (trao đổi hai chat chỉ bằng file).
 
 ## Việc này là gì
