@@ -220,7 +220,7 @@ nhom('C · BÁNH CÓC — chỉ được siết, không được nới');
 
 // C1 — fetch trần ngoài api.js. NGƯỠNG CHỈ ĐƯỢC GIẢM.
 // Dọn xong một file thì hạ số này xuống, không bao giờ tăng.
-const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
+const NGUONG_FETCH = 1; // 17 -> 1: HAN-CHO-1 doi 16 cho sang fetchCoHan (utils/api.js, co han cho); con 1 cho logo (logoCache.js co han rieng 8 s); 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
 {
   let n = 0;
   const theoFile = {};
@@ -238,6 +238,37 @@ const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (Invoic
   } else {
     pass(`fetch trần ngoài api.js = ${n}`, 'đúng ngưỡng, chưa dọn thêm');
   }
+}
+
+// C2 — HAN-CHO-1: không lời gọi nào chờ mãi. (a) quầy: api.js có ĐÚNG MỘT fetch( — trong goiFetch, có bộ huỷ hẹn giờ; (b) máy chủ: dùng lối có
+// hạn của KHO-CHAM-1 (gốc duy nhất) — client libsql chỉ tạo qua taoKetNoi (fetch: fetchKho); fetchKho LUÔN gửi kèm tín hiệu huỷ (tín hiệu của coHan,
+// không có thì AbortSignal.timeout); coHan huỷ thật khi hết hạn; mọi execute / commit trong query, run, beginTransaction đi qua chayKho.
+{
+  const api = boGhiChu(doc('client/src/utils/api.js'));
+  const goi = (api.match(/async function goiFetch\([^)]*\) \{[\s\S]*?\n\}/) || [''])[0];
+  const soFetch = (api.match(/\bfetch\s*\(/g) || []).length;
+  if (soFetch === 1 && /\bfetch\s*\(/.test(goi) && /setTimeout\(\(\) => huy\.abort\(\), han\)/.test(goi) && /signal: huy\.signal/.test(goi)) {
+    pass('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', 'HAN-CHO-1');
+  } else {
+    fail('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', `fetch( trong api.js: ${soFetch}; goiFetch ${goi ? 'thiếu hẹn giờ huỷ / signal' : 'không thấy'} — mọi lời gọi phải qua goiFetch (HAN-CHO-1)`);
+  }
+  const kho = boGhiChu(doc('server/database.js'));
+  const than = (dau) => { const i = kho.indexOf(dau); return i < 0 ? '' : kho.slice(i, kho.indexOf('\n}', i)); };
+  const loi = [];
+  const tao = kho.match(/\bcreateClient\s*\(/g) || [];
+  if (tao.length !== 1 || !/const taoKetNoi = \(cauHinh\) => createClient\(\{ \.\.\.cauHinh, fetch: fetchKho \}\)/.test(kho)) loi.push(`createClient( ${tao.length} chỗ — chỉ được trong taoKetNoi (fetch: fetchKho)`);
+  const fk = than('async function fetchKho(');
+  if (!/const signal = tin && !tin\.aborted \? tin : AbortSignal\.timeout\(/.test(fk) || !/fetchGoc\([^;]*\bsignal\b/.test(fk)) loi.push('fetchKho không luôn gửi tín hiệu huỷ (tín hiệu coHan hoặc AbortSignal.timeout)');
+  const ch = than('function coHan(');
+  if (!/setTimeout\(\(\) => \{[^}]*huy\.abort\(\)/.test(ch) || !/tinHieuKho\.run\(huy\.signal/.test(ch)) loi.push('coHan không huỷ yêu cầu khi hết hạn');
+  for (const ham of ['async function query(', 'async function run(', 'async function beginTransaction(']) {
+    const t = than(ham);
+    const goiKho = t.match(/\b(db|tx)\.(execute|commit|batch|executeMultiple)\s*\(/g) || [];
+    const coHanCau = t.match(/chayKho\(\(\) => (db|tx)\.(execute|commit)\s*\(/g) || [];
+    if (!t || !goiKho.length || goiKho.length !== coHanCau.length) loi.push(`${ham.replace('async function ', '').replace('(', '')}: ${goiKho.length} câu tới kho, ${coHanCau.length} qua chayKho`);
+  }
+  const ten = 'database.js: mọi câu tới kho qua lối có hạn (taoKetNoi → fetchKho, chayKho → coHan)';
+  if (loi.length) fail(ten, loi.join(' · ') + ' (HAN-CHO-1 · KHO-CHAM-1)'); else pass(ten, 'HAN-CHO-1 · KHO-CHAM-1');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -518,6 +549,7 @@ chayBaiThat('cong_cu/thu_GIAO4.js');   // GIAO-4: Ahamove báo phí 0đ / âm �
 chayBaiThat('cong_cu/thu_GIAOTOADO1.js');   // GIAO-TOA-DO-1: báo phí trả toa_do = cặp toạ độ đã lưu (khung VN, null nếu thiếu), quầy + App, log [GIAO] toa_do co|khong
 chayBaiThat('cong_cu/thu_GIAOLOI1.js');   // GIAO-LOI-1: lỗi Ahamove đúng nguyên nhân — 5xx / 429 / 408 / hết giờ = "Máy chủ Ahamove đang bận…", 4xx khác = "không nhận địa chỉ", màn "Cách quán X km"
 chayBaiThat('cong_cu/thu_DOISOATNHANH.js');   // DOISOAT-NHANH: Đối soát log từng bước, hạn mỗi câu + cả lượt (không treo), dừng khi khách bỏ, [CHAM] đang chờ k câu
+chayBaiThat('cong_cu/thu_HANCHO1.js');   // HAN-CHO-1 (chạy riêng ~39 s): mọi câu kho + lời gọi quầy có hạn chờ, ghi quá hạn "chưa biết đã ghi", màn "Máy chủ chậm — Thử lại", luồng dài không bị chặn
 chayBaiThat('cong_cu/thu_NAP1.js');   // NAP-1: gói nạp ở quầy, ví hai ngăn (tiền nạp / thưởng nạp), điểm khi tiêu ví, sổ sách tiền nạp
 chayBaiThat('cong_cu/thu_DIEMMON1.js');   // DIEM-MON-1: tích điểm theo món / gói / hạng — chỉ cộng phần dòng bật, trừ theo dòng (CÁCH 2), I8
 chayBaiThat('cong_cu/thu_KHTHE1.js');   // KH-THE-1: App KH mua thẻ hạng chung giỏ, hạng lên lúc đã thu, giỏ không pha bán mọi giờ, quyền lợi hạng (023)

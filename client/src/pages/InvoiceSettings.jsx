@@ -19,8 +19,9 @@ import NutLui from "../components/NutLui";   // GIAO-DIEN-5
 import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
-import { logoApi } from "../utils/api";   // LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
+import { fetchCoHan, logoApi } from "../utils/api";   // HAN-CHO-1: lời gọi có hạn · LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
 import { taiLogo } from "../utils/thuNhoAnh";   // LOGO-TAI-1: thu nhỏ ở máy + tải, không bao giờ im lặng
+import ThuLai from "../components/ThuLai";
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
   KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
@@ -325,34 +326,21 @@ const SectionHeader = ({
 // API - 1 API DUY NHẤT + TIMEOUT (pattern giống Customers/Orders)
 // ═══════════════════════════════════════════════════════════════════════════
 const CACHE_KEY = "pos_invoice_settings_cache";
-const API_TIMEOUT = 10000; // 10 giây
 
 const api = {
   // Load TẤT CẢ settings trong 1 call
   loadAll: async () => {
     const token = localStorage.getItem("pos_token");
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
-
-    try {
-      const res = await fetch("/api/pos/settings", {
-        headers: { Authorization: "Bearer " + token },
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } catch (err) {
-      clearTimeout(timeoutId);
-      if (err.name === "AbortError")
-        throw new Error("Timeout - API không phản hồi");
-      throw err;
-    }
+    // HAN-CHO-1: hạn chờ do fetchCoHan lo (20 s, QUA_HAN). Bỏ hạn riêng 10 s — nó cắt TRƯỚC 503 KHO_MAT_KET_NOI của máy chủ (kho quá hạn ≤ 18,2 s — KHO-CHAM-1) và mất mã lỗi.
+    const res = await fetchCoHan("/api/pos/settings", { headers: { Authorization: "Bearer " + token } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { code: data.code });
+    return data;
   },
 
   saveConfig: async (config, boIn, chuHd) => {
     const token = localStorage.getItem("pos_token");
-    const res = await fetch("/api/pos/settings", {
+    const res = await fetchCoHan("/api/pos/settings", {
       method: "PUT",
       headers: {
         Authorization: "Bearer " + token,
@@ -531,6 +519,7 @@ export default function InvoiceSettings() {
   const [caiDatTho, setCaiDatTho] = useState({});
   const [logo, setLogo] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loiTai, setLoiTai] = useState(null);   // HAN-CHO-1: tải lần đầu hỏng (không bộ nhớ tạm) → Thử lại, KHÔNG mở trình sửa bằng mặc định
   const [saving, setSaving] = useState(false);
   const [dangTaiLogo, setDangTaiLogo] = useState(false);   // LOGO-TAI-1: khoá nút tải lúc đang gửi
   const [loiLogo, setLoiLogo] = useState(null);   // LOGO-TAI-1: { lyDo, file, anh } — hộp lỗi + "Thử lại"
@@ -555,6 +544,7 @@ export default function InvoiceSettings() {
 
   const loadConfig = async () => {
     let hasCache = false;
+    setLoiTai(null);
 
     // Bước 1: Load từ cache NGAY LẬP TỨC (0ms)
     try {
@@ -619,6 +609,7 @@ export default function InvoiceSettings() {
     } catch (err) {
       console.error("Load settings error:", err);
       if (!hasCache) {
+        setLoiTai(err);
         baoLoiTu("tải cài đặt hóa đơn", err);
       }
     } finally {
@@ -756,6 +747,7 @@ export default function InvoiceSettings() {
       </div>
     );
   }
+  if (loiTai) return <div className="invoice-settings"><ThuLai loi={loiTai} onThuLai={loadConfig} /></div>;
 
   return (
     <div className="invoice-settings">

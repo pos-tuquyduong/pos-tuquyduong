@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { hangApi } from '../utils/api';
 import { hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';   // BAO-1a
+import ThuLai from './ThuLai';   // HAN-CHO-1
 
 const THOI_HAN = [['0', 'Không thời hạn'], ['1', '1 tháng'], ['3', '3 tháng'], ['6', '6 tháng'], ['12', '12 tháng']];
 const VIEC = { ban: 'Mua', cap: 'Cấp', thu_hoi: 'Thu hồi' };
@@ -14,8 +15,10 @@ export default function CapHang({ sdt, coQuyen, onDoi }) {
   const [nhatKy, setNhatKy] = useState(null);
   const [chon, setChon] = useState({ tier_id: '', han: '0', pin: '' });
   const [dangGui, setDangGui] = useState(false);
+  const [loiTai, setLoiTai] = useState(null);
 
   const tai = async () => {
+    setLoiTai(null);
     try {
       setNhatKy((await hangApi.nhatKy(sdt)).data || []);
       if (coQuyen) {
@@ -23,7 +26,7 @@ export default function CapHang({ sdt, coQuyen, onDoi }) {
         setDsHang(ds);
         setChon((c) => ({ ...c, tier_id: c.tier_id || (ds[0] ? String(ds[0].id) : '') }));
       }
-    } catch (e) { baoLoiTu('tải hạng thẻ', e); }
+    } catch (e) { setLoiTai(e); baoLoiTu('tải hạng thẻ', e); }
   };
   useEffect(() => { if (sdt) tai(); }, [sdt, coQuyen]);
 
@@ -68,7 +71,7 @@ export default function CapHang({ sdt, coQuyen, onDoi }) {
         </>
       )}
       <div style={{ fontWeight: 600, marginTop: 8 }}>Nhật ký hạng</div>
-      {!nhatKy ? <div style={{ color: '#94a3b8' }}>Đang tải...</div> : nhatKy.length === 0 ? <div style={{ color: '#94a3b8' }}>Chưa có.</div> : (
+      {!nhatKy ? (loiTai ? <ThuLai loi={loiTai} onThuLai={tai} /> : <div style={{ color: '#94a3b8' }}>Đang tải...</div>) : nhatKy.length === 0 ? <div style={{ color: '#94a3b8' }}>Chưa có.</div> : (
         <div style={{ marginTop: 4, color: '#475569' }}>
           {nhatKy.map((d) => (
             <div key={d.id}>
