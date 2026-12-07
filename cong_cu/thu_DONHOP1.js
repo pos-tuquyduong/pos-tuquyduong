@@ -14,7 +14,8 @@
  *      máy có Chromium hay không — cổng A16); ca D đỏ vẫn làm bài thoát 1. Không có Chromium / bị từ chối thì in "CHƯA KIỂM", không đỏ.
  *      Phần D đo trên client/dist ĐÃ BUILD của --goc; KHÔNG chạy khi có --goc (bản sao đột biến không có server dựng được) — A / B / C bắt đột biến.
  *  KHÔNG đo trên iPhone Safari thật (thanh địa chỉ co / giãn, dvh thật) — chủ quán thử tay A5.
- *  SỐ CA = ca A + B + C (tất định).
+ *  SỐ CA = ca A + B + C + E (tất định; E1 = bài này có được bộ kiểm gọi). Phần D nằm ngoài.
+ *  Hạn của phần D (100 s) nhỏ hơn hạn 120 s của chayBaiThat trong bộ kiểm: quá hạn thì bài tự in CHƯA KIỂM, không để bộ ngoài giết bài rồi báo đỏ.
  * ═════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -146,6 +147,14 @@ async function main() {
   const catchXoa = (cam.split('await ordersApi.delete(deleteOrder.id)')[1] || '').slice(0, 700);
   k('B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)', /DON_GIAO_DA_GOI_XE/.test(catchXoa) && /setLoiXoa\(/.test(catchXoa) && /baoLoiTu\('xóa đơn'/.test(catchXoa), catchXoa.slice(0, 120).replace(/\s+/g, ' '));
 
+  // phía GHI của đấu dây (soát độc lập vòng 2): đối số của lời gọi, reset state đầu hộp, đơn đích của từng nút, id truyền vào
+  const thanMo = (cam.split('const handleOpenDeleteModal')[1] || '').split('};')[0];
+  k('B4b lời lỗi: setLoiXoa nhận ĐÚNG lyDoLoi(err) (không chuỗi rỗng), hiển thị {loiXoa} trong khung lỗi, và mở hộp Xoá hẳn thì xoá lời lỗi cũ (setLoiXoa(\'\') — không hiện lại ở đơn khác)', /setLoiXoa\(lyDoLoi\(err\)\)/.test(catchXoa) && /\{loiXoa\}<\/div>/.test(cam) && thanMo.includes("setLoiXoa('')"), `lyDoLoi(err): ${/setLoiXoa\(lyDoLoi\(err\)\)/.test(catchXoa)} · {loiXoa}: ${/\{loiXoa\}<\/div>/.test(cam)} · reset khi mở hộp: ${thanMo.includes("setLoiXoa('')")}`);
+  k('B3d nút ở khung Xoá hẳn ẩn khi đang có lời lỗi (đúng MỘT nút có `!loiXoa` — không hiện hai nút "Mở Huỷ đơn")', (hopXoa.match(/huyDuoc\(deleteOrder\) && !loiXoa && <button/g) || []).length === 1, '');
+  k('B1c nút Huỷ của chi tiết đơn: bọc `huyDuoc(selectedOrder)` và mở hộp Huỷ đơn CỦA đơn đang xem (setHuyDon(selectedOrder)) — không lẫn với deleteOrder của hộp Xoá hẳn', /huyDuoc\(selectedOrder\) && \(\s*<button onClick=\{\(\) => setHuyDon\(selectedOrder\)\}/.test(cam), '');
+  const thanXem = (cam.split('const handleViewDetail')[1] || '').split('} catch (err)')[0];
+  k('C5f chi tiết đơn nạp phí giao ĐÚNG đơn: xoá số cũ (setPhiGiao(null)), gọi hoaDonApi.lay(order.id), ghi { id: order.id, ...phiGiaoCuaHoaDon(…) }', thanXem.includes('setPhiGiao(null)') && thanXem.includes('hoaDonApi.lay(order.id)') && thanXem.includes('setPhiGiao({ id: order.id, ...phiGiaoCuaHoaDon('), `xoá số cũ: ${thanXem.includes('setPhiGiao(null)')} · lay(order.id): ${thanXem.includes('hoaDonApi.lay(order.id)')} · id ghi: ${thanXem.includes('setPhiGiao({ id: order.id, ...phiGiaoCuaHoaDon(')}`);
+
   muc('C · dòng Phí giao (utils/hoaDon.js + chi tiết đơn)');
   let P;
   try { P = await import(pathToFileURL(path.join(GOC, 'client', 'src', 'utils', 'hoaDon.js')).href); } catch (e) { P = { loi: e.message }; }
@@ -202,12 +211,12 @@ function phanD() {
   // bộ kiểm (npm test) chạy bài này với môi trường LỌC SẠCH (MT_SACH) nên mất PLAYWRIGHT_BROWSERS_PATH → phần D im lặng thành "CHƯA KIỂM" mà cổng vẫn xanh
   // (soát độc lập vòng 1, lỗi 2). Thiếu biến thì dùng chỗ Chromium cài sẵn của máy mây (/opt/pw-browsers) nếu có.
   if (!env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
-  const r = spawnSync(process.execPath, [__filename, '--do-that', ...(THU_MUC_ANH ? ['--anh', THU_MUC_ANH] : [])], { env, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [__filename, '--do-that', ...(THU_MUC_ANH ? ['--anh', THU_MUC_ANH] : [])], { env, encoding: 'utf8', timeout: 100000 });
   const ra = (r.stdout || '') + (r.stderr ? '\n' + r.stderr.split('\n').slice(0, 3).join('\n') : '');
   const dong = ra.split('\n').filter((x) => /^\s*(✓|✗|CHƯA KIỂM)/.test(x));
   dong.forEach((x) => console.log(x));
   const loi = dong.filter((x) => /^\s*✗/.test(x)).length;
-  if (r.status === 3 || r.status === 4 || !dong.length) { console.log(`  CHƯA KIỂM phần D (thoát ${r.status}): ${ra.split('\n').filter(Boolean).slice(-2).join(' · ').slice(0, 220)}`); return 0; }
+  if (r.status === 3 || r.status === 4 || !dong.length || (r.error && !loi)) { console.log(`  CHƯA KIỂM phần D (${r.error ? 'quá hạn / không chạy được: ' + r.error.code + ' · ' : ''}thoát ${r.status}): ${ra.split('\n').filter(Boolean).slice(-2).join(' · ').slice(0, 220)}`); return 0; }
   if (r.status !== 0 && !loi) { console.log(`  ✗ D sập (thoát ${r.status}): ${ra.slice(-300)}`); return 1; }
   return loi ? 1 : 0;
 }

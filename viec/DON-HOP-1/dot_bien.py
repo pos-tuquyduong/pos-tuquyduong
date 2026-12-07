@@ -95,6 +95,16 @@ DOT_BIEN = [
   ('VS-dong-sai-nhan-dieu-kien', [(OR, 'phiGiao.giamAha > 0 && (', 'phiGiao.giamShip > 0 && (', 1)], r'✗ C5e '),
   ('VS-nut-khung-xoa-onclick-undefined', [(OR, NUT_HOP, NUT_HOP.replace('onClick={moHuyTuHopXoa}', 'onClick={undefined}'), 1)], r'✗ B3c '),
   ('VS-nut-khung-loi-onclick-undefined', [(OR, NUT_LOI, NUT_LOI.replace('onClick={moHuyTuHopXoa}', 'onClick={undefined}'), 1)], r'✗ B3c '),
+  # phía GHI của đấu dây (soát độc lập vòng 2): bài trước đây xanh với cả chín đột biến này
+  ('VS-loi-doi-so-rong', [(OR, 'setLoiXoa(lyDoLoi(err))', "setLoiXoa('')", 1)], r'✗ B4b '),
+  ('VS-loi-khong-hien-trong-khung', [(OR, "<div style={{ fontSize: '0.9rem' }}>{loiXoa}</div>", "<div style={{ fontSize: '0.9rem' }}>{''}</div>", 1)], r'✗ B4b '),
+  ('BV-bo-reset-loi-khi-mo-hop', [(OR, "setDeleteOrder(order);\n    setLoiXoa('');", 'setDeleteOrder(order);', 1)], r'✗ B4b '),
+  ('VS-nut-khung-xoa-bo-dieu-kien-loi', [(OR, NUT_HOP, NUT_HOP.replace('!loiXoa && ', ''), 1)], r'✗ B3d '),
+  ('VS-nut-huy-chi-tiet-sai-vi-tu', [(OR, '{huyDuoc(selectedOrder) && (', '{huyDuoc(deleteOrder) && (', 1)], r'✗ B1c '),
+  ('VS-nut-huy-chi-tiet-sai-don', [(OR, '<button onClick={() => setHuyDon(selectedOrder)}', '<button onClick={() => setHuyDon(deleteOrder)}', 1)], r'✗ B1c '),
+  ('VS-phi-giao-ghi-sai-id', [(OR, 'setPhiGiao({ id: order.id,', 'setPhiGiao({ id: 0,', 1)], r'✗ C5f '),
+  ('BV-bo-xoa-so-phi-cu', [(OR, 'setShowDetailModal(true);\n      setPhiGiao(null);', 'setShowDetailModal(true);', 1)], r'✗ C5f '),
+  ('VS-lay-hoa-don-sai-don', [(OR, 'hoaDonApi.lay(order.id)', 'hoaDonApi.lay(selectedOrder?.id)', 1)], r'✗ C5f '),
   # ── bộ kiểm ──
   ('BV-bo-chay-bai-khoi-bo-kiem', [(KT, "chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH);", "// chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH);", 1)], r'✗ E1 '),
   # ── ĐỐI CHỨNG NGƯỢC (K5): đổi vô hại thì bài PHẢI XANH ──
