@@ -102,7 +102,7 @@ async function main() {
 
   muc('[A] Tab "Thẻ thành viên" — màn Bán hàng (đọc nguồn)');
   const bh = doc('client/src/pages/BanHang/BanHangMoi.jsx');
-  k('A7 BanHangMoi có tab "Thẻ thành viên" và đã nạp /tiers qua dsGoiThe / hangChiCap', />Thẻ thành viên<\/button>/.test(bh) && /dsGoiThe\(/.test(bh) && /hangChiCap\(/.test(bh));
+  k('A7 BanHangMoi có tab "Thẻ thành viên" (NutTab — ANH-APP-1 vẽ ảnh ô) và đã nạp /tiers qua dsGoiThe / hangChiCap', />Thẻ thành viên<\/NutTab>/.test(bh) && /dsGoiThe\(/.test(bh) && /hangChiCap\(/.test(bh));
   k('A7 chạm gói đi qua kiemTraThe rồi mới vào giỏ (một cổng)', /kiemTraThe\(/.test(bh));
 
   muc('[B] Ba nút cách trả — không tự trừ tài khoản');

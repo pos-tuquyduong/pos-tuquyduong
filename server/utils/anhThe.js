@@ -6,6 +6,8 @@
  * - Đọc công khai: đường dẫn mang phiên bản (băm nội dung) → nhớ lâu; phiên bản lệch → 404; kho lỗi → loiMayChu (mất mạng → 503).
  * - Danh sách (kemAnh): MỘT câu chỉ cột loai, ma, phien_ban — KHÔNG đọc du_lieu. Kho ảnh hỏng → anh null, danh sách vẫn trả.
  * - 'nhom': URL mang MÃ nhóm (như mọi route nhóm), bảng lưu pos_nhom_mon.id; xoá nhóm gọi xoaTheoMa trong CÙNG giao dịch.
+ * - ANH-APP-1: 'o' = ba ô cố định màn Bán hàng (URL mang mã có tên trong O_CO_DINH, bảng lưu số cố định); 'qua' = quà đổi điểm (pos_reward_catalog.id,
+ *   xoá quà gọi xoaTheoMa trong CÙNG giao dịch). Hai loại này ở bảng pos_anh_the_them (bước 074 — CHECK của bảng 071 đóng 4 loại).
  */
 const crypto = require('crypto');
 const express = require('express');
@@ -13,13 +15,19 @@ const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth
 const { getNow } = require('./helpers');
 const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, loaiAnh } = require('./anhMon');
 
-/** goc = đường dẫn đầy đủ của router (khớp server/index.js); tien = phần thêm trước `/:ma/anh` trong router; tim = câu tìm id dòng gốc theo tham số URL. */
+const O_CO_DINH = { tat_ca: 1, nap: 2, the: 3 };   // ANH-APP-1: ô Tất cả · Nạp tiền · Thẻ thành viên → số lưu trong bảng (KHÔNG đổi số đã dùng)
+const BANG_071 = 'pos_anh_the';
+const BANG_THEM = 'pos_anh_the_them';
+/** goc = đường dẫn đầy đủ của router (khớp server/index.js); tien = phần thêm trước `/:ma/anh` trong router; tim = câu tìm id dòng gốc theo tham số URL; bang = bảng ảnh (thiếu = bảng 071). */
 const LOAI = {
   nap: { goc: '/api/pos/goi-nap', tien: '', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_goi_nap WHERE id = ?', [Number(p)]) },
   gift: { goc: '/api/pos/gift-card/menh-gia', tien: '/menh-gia', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_gift_card_menh_gia WHERE id = ?', [Number(p)]) },
   hang: { goc: '/api/pos/tiers', tien: '', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_membership_tiers WHERE id = ?', [Number(p)]) },
   nhom: { goc: '/api/pos/products/nhom', tien: '/nhom', tim: (db, p) => db.queryOne('SELECT id FROM pos_nhom_mon WHERE ma = ?', [p]) },
+  o: { goc: '/api/pos/products/o', tien: '/o', bang: BANG_THEM, tim: (db, p) => Object.hasOwn(O_CO_DINH, p) && { id: O_CO_DINH[p] } },
+  qua: { goc: '/api/pos/rewards', tien: '', bang: BANG_THEM, tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_reward_catalog WHERE id = ?', [Number(p)]) },
 };
+const bang = (loai) => LOAI[loai].bang || BANG_071;
 
 const duongAnh = (loai, id, phienBan) => `${LOAI[loai].goc}/anh/${id}/${phienBan}`;
 const khongCo = (res) => res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' });
@@ -35,6 +43,7 @@ const nhanAnh = (req, res, next) => docThan(req, res, (e) => {
 /** Gắn PUT / DELETE `<tien>/:ma/anh` và GET công khai `<tien>/anh/:id/:phienBan` vào router. db = { queryOne, run }; loiGhi = hàm trả lỗi ghi của route. */
 function gan(router, loai, { db, loiGhi }) {
   const { tien, tim } = LOAI[loai];
+  const B = bang(loai);
   const chuQuan = [authenticate, checkPermission('chi_chu_quan')];
   router.put(`${tien}/:ma/anh`, ...chuQuan, nhanAnh, async (req, res) => {
     const kieu = Buffer.isBuffer(req.body) ? loaiAnh(req.body) : null;   // kiểu THẬT theo byte đầu, bỏ qua Content-Type khai
@@ -43,7 +52,7 @@ function gan(router, loai, { db, loiGhi }) {
       const goc = await tim(db, req.params.ma);
       if (!goc) return khongThay(res);
       const phienBan = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, DO_DAI_PHIEN_BAN);
-      await db.run(`INSERT INTO pos_anh_the (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
+      await db.run(`INSERT INTO ${B} (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(loai, ma) DO UPDATE SET kieu = excluded.kieu, du_lieu = excluded.du_lieu, co = excluded.co, phien_ban = excluded.phien_ban, sua_luc = excluded.sua_luc`,
       [loai, Number(goc.id), kieu, req.body.toString('base64'), req.body.length, phienBan, getNow()]);
       res.json({ success: true, anh: duongAnh(loai, goc.id, phienBan), co: req.body.length });
@@ -53,7 +62,7 @@ function gan(router, loai, { db, loiGhi }) {
     try {
       const goc = await tim(db, req.params.ma);
       if (!goc) return khongThay(res);
-      await db.run('DELETE FROM pos_anh_the WHERE loai = ? AND ma = ?', [loai, Number(goc.id)]);
+      await db.run(`DELETE FROM ${B} WHERE loai = ? AND ma = ?`, [loai, Number(goc.id)]);
       res.json({ success: true });
     } catch (err) { loiGhi(res, err); }
   });
@@ -61,7 +70,7 @@ function gan(router, loai, { db, loiGhi }) {
     const { id, phienBan } = req.params;
     if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return khongCo(res);
     try {
-      const a = await db.queryOne('SELECT kieu, du_lieu FROM pos_anh_the WHERE loai = ? AND ma = ? AND phien_ban = ?', [loai, Number(id), phienBan]);
+      const a = await db.queryOne(`SELECT kieu, du_lieu FROM ${B} WHERE loai = ? AND ma = ? AND phien_ban = ?`, [loai, Number(id), phienBan]);
       if (!a) return khongCo(res);
       res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'));
     } catch (err) { loiMayChu(res, err, 'đọc ảnh thẻ'); }
@@ -72,12 +81,18 @@ function gan(router, loai, { db, loiGhi }) {
 async function kemAnh(db, loai, ds) {
   let ban = new Map();
   try {
-    ban = new Map((await db.query('SELECT ma, phien_ban FROM pos_anh_the WHERE loai = ?', [loai])).map((r) => [Number(r.ma), r.phien_ban]));
+    ban = new Map((await db.query(`SELECT ma, phien_ban FROM ${bang(loai)} WHERE loai = ?`, [loai])).map((r) => [Number(r.ma), r.phien_ban]));
   } catch (e) { console.error('kemAnh (danh sách vẫn trả, không ảnh):', e.message); }
   return ds.map((x) => ({ ...x, anh: ban.has(Number(x.id)) ? duongAnh(loai, x.id, ban.get(Number(x.id))) : null }));
 }
 
-/** Xoá ảnh của dòng gốc đã xoá cứng (nhóm) — gọi trong giao dịch xoá. */
-const xoaTheoMa = (tx, loai, id) => tx.run('DELETE FROM pos_anh_the WHERE loai = ? AND ma = ?', [loai, Number(id)]);
+/** ANH-APP-1: ảnh ba ô cố định → { tat_ca, nap, the } (đường dẫn | null) — quầy (GET /products/nhom) và App (/api/kh/menu) cùng gọi. */
+async function anhOCoDinh(db) {
+  const ds = await kemAnh(db, 'o', Object.entries(O_CO_DINH).map(([ma, id]) => ({ ma, id })));
+  return Object.fromEntries(ds.map((x) => [x.ma, x.anh]));
+}
 
-module.exports = { gan, kemAnh, xoaTheoMa, duongAnh };
+/** Xoá ảnh của dòng gốc đã xoá (nhóm xoá cứng, quà ẩn) — gọi trong giao dịch xoá. */
+const xoaTheoMa = (tx, loai, id) => tx.run(`DELETE FROM ${bang(loai)} WHERE loai = ? AND ma = ?`, [loai, Number(id)]);
+
+module.exports = { gan, kemAnh, anhOCoDinh, xoaTheoMa, duongAnh };

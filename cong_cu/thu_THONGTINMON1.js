@@ -295,8 +295,10 @@ async function main() {
     const hd = doc(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'));
     const khoi = JSON.parse((hd.match(/<!-- HOP_DONG_MAY_DOC -->\s*```json\n([\s\S]*?)```/) || [, '{}'])[1]);
     const cua = (khoi.cua || []).find((c) => c.pt === 'GET' && c.duong === '/menu');
-    k('C5 hợp đồng: PHIEN_BAN 42 = phien_ban khối máy đọc', /^PHIEN_BAN: 42$/m.test(hd) && khoi.phien_ban === 42, `${(hd.match(/^PHIEN_BAN: \d+/m) || [])[0]} / ${khoi.phien_ban}`);
+    k('C5 hợp đồng: PHIEN_BAN ≥ 42 (v42 = THONG-TIN-MON-1; bản sau như ANH-APP-1 v43 giữ trường) = phien_ban khối máy đọc', Number((hd.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]) >= 42 && Number((hd.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]) === khoi.phien_ban, `${(hd.match(/^PHIEN_BAN: \d+/m) || [])[0]} / ${khoi.phien_ban}`);
     k('C6 khối máy đọc /menu tra có data[].gioi_thieu và data[].youtube', !!cua && cua.tra.includes('data[].gioi_thieu') && cua.tra.includes('data[].youtube'), cua && js(cua.tra.slice(-6)));
+    // Chat bàn 48 (ghép v43 ANH-APP-1, LUAT §6.8 ca đỏ trên gốc): bản sau cùng sửa /menu không được đè hai trường v42 — v42 và v43 cùng có trong khối máy đọc.
+    k('C6b ghép v43 (ANH-APP-1) không đè v42: /menu tra có CẢ data[].gioi_thieu, data[].youtube VÀ nhom_ds[].anh', !!cua && cua.tra.includes('data[].gioi_thieu') && cua.tra.includes('data[].youtube') && cua.tra.includes('nhom_ds[].anh'), cua && js(cua.tra.slice(-10)));
     const ghiChu = (hd.split(/^### Ghi chú v42/m)[1] || '').split(/^##/m)[0];
     k('C7 có mục "Ghi chú v42": 2000 ký tự, 300 ký tự, 4 tên miền, null, giữ xuống dòng', !!ghiChu && /2000/.test(ghiChu) && /300/.test(ghiChu)
       && ['youtu.be', 'www.youtube.com', 'm.youtube.com'].every((x) => ghiChu.includes(x)) && /null/.test(ghiChu) && /xuống dòng/.test(ghiChu), ghiChu.slice(0, 80));

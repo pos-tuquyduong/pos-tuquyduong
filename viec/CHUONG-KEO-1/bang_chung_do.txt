@@ -1,0 +1,67 @@
+# CHUONG-KEO-1 — bằng chứng đỏ trên code CHƯA vá
+# Code gốc = commit PHIEU 0dac39e lấy bằng `git archive 0dac39e client/src client/dist kiem_tra_truoc_khi_giao.js` vào nháp;
+# bài thử cong_cu/thu_CHUONGKEO1.js bản HIỆN TẠI chạy bằng `node cong_cu/thu_CHUONGKEO1.js --goc <nháp>/goc` (07.12.2026). Dòng dài cắt ở 200 ký tự.
+# Lịch sử: lần đầu (bài ở 70b750bd) gốc 3 đạt · 30 hỏng, vá 33 · 0. Vòng sửa 1 (ra-soát: .click() của nút "+n" sau khi kéo bằng ngón tay bị nuốt; code chết
+# data-dang-keo) thêm P4, K10, K10b, D8b → gốc 3 · 33, SỐ CA 36. Vòng sửa 2 (ra-soát vòng 2: setPointerCapture chỉ ca Chromium bắt) thêm K11 → gốc 3 · 34, SỐ CA 37. Vòng sửa 4 (ra-soát vòng 3, chat soát thay: dây nối ở chỗ gọi + biên y = 0) thêm L5, K12, S1c, D3a → chạy lại dưới đây.
+
+## node cong_cu/thu_CHUONGKEO1.js --goc <gốc 0dac39e> — thoát 1 (bài sau vòng sửa 4)
+  ✗ P1 hằng có tên: NGUONG_KEO = 8, CO_NUT = 44 (so BẰNG — hằng tất định)  — [null,null] ≠ [8,44]
+  ✗ P1b laKeo: … — ném: C.laKeo is not a function
+  ✗ P2 thaNut hít mép theo TÂM nút … — ném: C.thaNut is not a function
+  ✗ P3 thaNut giữ độ cao đã thả, kẹp trong màn 800 … — ném: C.thaNut is not a function
+  ✗ P3b màn thấp hơn nút (cao 30) → y = 0, không âm  — ném: C.thaNut is not a function
+  ✗ P4 kieuNut: chưa kéo → {} · đã kéo → data-phia + --chuong-y · đang kéo → chỉ style top/left theo tay, right auto (không thuộc tính thừa)  — ném: C.kieuNut is not a func
+  ✗ L1 chưa kéo lần nào → null (dùng chỗ mặc định như hôm nay)  — ném: C.docViTri is not a function
+  ✗ L2 ghiViTri rồi docViTri → đúng vị trí; khoá lưu là pos_chuong_vi_tri  — ném: C.ghiViTri is not a function
+  ✗ L3 dữ liệu lạ → null: JSON hỏng · phía "giua" · y âm · y chuỗi · y NaN · null · mảng  — ném: C.docViTri is not a function
+  ✗ L4 localStorage ném (Safari riêng tư / đầy) … — ném: C.docViTri is not a function
+  ✗ L5 biên y = 0: ghi {trai, 0} đọc lại đúng {trai, 0}; thả vượt mép trên (y −50 → thaNut kẹp 0) → ghi → tải lại vẫn đúng chỗ  — ném: C.ghiViTri is not a funct
+  ✗ K1 chạm nhẹ (rung 7 px) rồi thả → boBam() = false (mở sổ), không dời, không ghi  — ném: C.taoKeo is not a function
+  ✗ K2 kéo đúng 8 px rồi thả → boBam() = true (KHÔNG mở sổ), hít mép, ghi máy  — ném: C.taoKeo is not a function
+  ✗ K3 kéo sang trái 300 px, xuống 200 … — ném: C.taoKeo is not a function
+  ✗ K3b kéo ra xa rồi quay về đúng chỗ cũ → vẫn là KÉO … — ném: C.taoKeo is not a function
+  ✗ K4 sau một lần kéo mà iOS KHÔNG phát click: lượt chạm sau vẫn mở sổ … — ném: C.taoKeo is not a function
+  ✗ K5 boBam xoá dấu: gọi lần hai → false  — ném: C.taoKeo is not a function
+  ✗ K6 không có lượt chạm (bàn phím / bamChuongDangHien gọi .click()) → boBam() = false  — ném: C.taoKeo is not a function
+  ✗ K10 kéo bằng NGÓN TAY (trình duyệt KHÔNG phát click) rồi nút "+n" gọi .click() / phím Enter (detail 0) → vẫn mở sổ … — ném: C.taoKeo is not a function
+  ✗ K10b kéo bằng CHUỘT rồi click thật (detail 1) → bỏ cú bấm; click lập trình ngay sau đó → mở  — ném: C.taoKeo is not a function
+  ✗ K11 bắt đầu lượt thì giữ con trỏ (setPointerCapture đúng pointerId) — tay lướt nhanh ra ngoài nút vẫn kéo tiếp; chuột phải không giữ  — ném: C.taoKeo is not
+  ✗ K12 thả thấp (đỉnh nút 600) trên màn 390 × 800 → y 600: kẹp theo CHIỀU CAO màn (innerHeight), không theo chiều rộng  — ném: C.taoKeo is not a function
+  ✗ K7 chuột di khi chưa bấm / sau khi thả … — ném: C.taoKeo is not a function
+  ✗ K8 thả hai lần (pointerup rồi pointercancel) → ghi MỘT lần  — ném: C.taoKeo is not a function
+  ✗ K9 pointercancel giữa chừng khi CHƯA quá ngưỡng → không dời, không ghi  — ném: C.taoKeo is not a function
+  ✗ V1 nút nổi đã kéo sang trái (máy nhớ y 300) → khung nút data-phia="trai" + --chuong-y:300px; vẫn MỘT nút  — <span class="chuong chuong-noi"><button …
+  ✓ V2 chưa kéo lần nào → khung nút y như hôm nay (không thuộc tính lạ)
+  ✓ V3 thanh trái máy tính (không keoDuoc) dù máy có vị trí đã lưu → không đổi
+  ✓ V4 localStorage ném → vẽ được, về chỗ mặc định
+  ✗ V5 nút đã kéo sang PHẢI (y 500) → data-phia="phai"; sổ mở ra mang data-phia="phai"  — <span class="chuong chuong-noi"><button …
+  ✗ V6 nút ở TRÁI, sổ mở → sổ mang data-phia="trai"; chưa kéo → sổ không có data-phia  — <span class="chuong chuong-noi"><button …
+  ✗ S1 Layout: <NutChuong lop="chuong-noi" keoDuoc /> đúng 1 · <NutChuong lop="chuong-trai" /> đúng 1 · tổng 2  — <NutChuong lop="chuong-noi" /> <NutChuong lop
+  ✗ S1b nút chuông nối đủ 4 sự kiện pointer (cảm ứng lẫn chuột) + onClick hỏi boBam() trước khi mở sổ  — <button type="button" className="chuong-nut" …
+  ✗ S1c NutChuong nối đúng dây: khung nút rải kieuNut(vt, dangKeo) (cả nhánh ĐANG KÉO); taoKeo(setDangKeo, setVt) đúng thứ tự; vt đọc từ docViTri() khi keoDuoc
+  ✗ S2 luật mới CHỈ nằm trong @media (max-width: 768px) của chuông nổi — máy tính không đổi  — media ở 29173
+  ✗ S3 nút nổi: touch-action none; top = var(--chuong-y) rồi clamp(tai thỏ + 8, --chuong-y, 100vh − thanh dưới − safe-area dưới − 108) rồi bản 100dvh
+  ✗ S4 sổ khi nút đã kéo: [data-phia="trai"] sát mép trái 8 px; [data-phia] đứng ngay dưới tai thỏ, cao tối đa …
+  ✗ S5 không gửi gì lên máy chủ: chuongKeo.js không fetch / không gọi utils/api; ThongBao.jsx không import api  — chưa có chuongKeo.js
+  ✗ S6 bản build (client/dist) có luật chuông kéo — quên build thì quầy chạy mã cũ (P1)  — index-Cjp79GkH.css
+  ✗ S7 kiem_tra_truoc_khi_giao.js có chayBaiThat('cong_cu/thu_CHUONGKEO1.js') (không bị comment)
+D · Chromium — NGOÀI dòng tổng
+  ✓ D1 · ✓ D2 · ✗ D3a (nút không đi theo tay) · ✗ D3 · ✗ D4 · ✗ D5 · ✗ D6 · ✓ D7 (gốc: nút chưa từng dời nên xanh) · ✗ D8 (cuộn 231) · ✓ D8b (gốc không có dấu kéo nên .click() mở) · ✗ D9
+  phần D (Chromium) — 4/11 đạt · ✗ 7 ca D hỏng → bài thoát 1
+SỐ CA: 40
+3 đạt · 37 hỏng
+
+## Vòng sửa 1 — bài vòng 1 (36 ca) trên code TRƯỚC vòng sửa 1 (b14a8c07, đã có tính năng kéo) — thoát 1
+  ✗ P4 kieuNut … (không thuộc tính thừa)  — [{},{"data-phia":"trai","style":{"--chuong-y":"300px"}},{"data-dang-keo":"","style":…}] (code chết data-dang-keo)
+  ✗ K10 kéo bằng NGÓN TAY (trình duyệt KHÔNG phát click) rồi nút "+n" gọi .click() / phím Enter (detail 0) → vẫn mở sổ …  — [true,false] ≠ [false,false]
+  ✗ S1b nút chuông nối đủ 4 sự kiện pointer + onClick hỏi boBam() trước khi mở sổ  — (onClick chưa truyền e)
+  ✗ D8b ngay sau khi kéo bằng ngón tay (không có click), nút "+n" gọi .click() → sổ VẪN mở   (tái hiện lỗi soát vòng 1 trên Chromium thật)
+  phần D (Chromium) — 9/10 đạt · ✗ 1 ca D hỏng
+SỐ CA: 36 · 33 đạt · 3 hỏng
+
+## Vòng sửa 2 — K11 khoá hành vi ĐÃ CÓ (giữ con trỏ): xanh trên code đã vá, đỏ trên gốc (dòng K11 ở trên); đột biến BV-giu-con-tro bắt.
+## Vòng sửa 4 — L5, K12, S1c, D3a khoá hành vi ĐÃ CÓ (xanh trên code đã vá, đỏ trên gốc ở trên). Đột biến của người soát vòng 3 (M1–M4, M7 —
+## nay tên VS-taoKeo-khong-nho, VS-goi-kieuNut-null, VS-taoKeo-dao, VS-rong-thay-cao, VS-y-0-bi-bo) trước sống ở cổng, nay BẮT bằng ca tất định.
+## Trên code ĐÃ VÁ (HEAD sau vòng sửa 4): 40 đạt · 0 hỏng · phần D 11/11 · thoát 0
+## Không có Chromium (PLAYWRIGHT_BROWSERS_PATH trỏ thư mục rỗng, qua tệp bọc trong nháp): "⚠ CHƯA KIỂM … phần D bị bỏ" · SỐ CA: 40 · 40 đạt · 0 hỏng — BẰNG nhau.
+SỐ CA cong_cu/thu_CHUONGKEO1.js: 40

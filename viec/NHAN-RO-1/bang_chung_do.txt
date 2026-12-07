@@ -38,4 +38,5 @@ Trên code đã vá (vòng sửa 4, 9ee74dbd):
    python3 viec/NHAN-RO-1/dot_bien.py → ĐỐI CHỨNG XANH · 32 đạt · 0 hỏng; 46/46 đột biến BẮT
 
 SỐ CA cong_cu/thu_NHANRO1.js: 32
-SỐ CA cong_cu/thu_THONGTINMON1.js: 87
+# Chat bàn 48 (ghép main 859bd683): ANH-APP-1 đã thêm ca C6b vào bài này → 88 ca ở head.
+SỐ CA cong_cu/thu_THONGTINMON1.js: 88

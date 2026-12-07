@@ -11,7 +11,7 @@ import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import HoiPin from '../../components/HoiPin';
 import useThayDoi from '../../components/useThayDoi';
-import { OAnhThe } from '../BanHang/AnhMon';   // ANH-THE-1
+import { OAnhThe, OAnhCoDinh } from '../BanHang/AnhMon';   // ANH-THE-1 + ANH-APP-1
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TRONG = { ten: '', khach_tra: '', vao_tk: '', thu_tu: 0 };
@@ -66,6 +66,7 @@ export default function GoiNap() {
         Khách trả "Khách trả", tài khoản cộng "Vào tài khoản". Phần chênh là thưởng nạp (không hạn). Tiền nạp không hoàn. Bán ở màn Bán hàng → nhóm "Nạp tiền".
         {laChu ? ' Bấm Lưu / Bật / Tắt thì máy hỏi PIN chủ quán.' : ' Chỉ chủ quán thêm / sửa / bật / tắt gói.'}
       </p>
+      <OAnhCoDinh api={anhTheApi} ma="nap" ten="Nạp tiền" laChu={laChu} />
       <LoiO loi={taiLoi && `Chưa tải được danh sách gói nạp: ${taiLoi}`} />
       {ds.length === 0 && <div style={{ color: 'var(--phu)', padding: '0.5rem 0' }}>Chưa có gói nạp nào.</div>}
       {ds.map((g) => (

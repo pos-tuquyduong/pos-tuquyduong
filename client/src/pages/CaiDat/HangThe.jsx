@@ -19,7 +19,7 @@ import ThanhLuu from '../../components/ThanhLuu';
 import HoiPin from '../../components/HoiPin';
 import useThayDoi from '../../components/useThayDoi';
 import { kiemHang, ghepSauTai } from '../../components/kiemCaiDat.js';
-import { OAnhThe } from '../BanHang/AnhMon';   // ANH-THE-1
+import { OAnhThe, OAnhCoDinh } from '../BanHang/AnhMon';   // ANH-THE-1 + ANH-APP-1
 
 let soTam = 0;   // khoá tạm cho hạng chưa lưu (chưa có id)
 const docVe = (t) => ({ ...t, khoa: 'h' + t.id, quyen_loi: t.quyen_loi || '', goi: (t.goi || []).map((g) => ({ ...g, gia: g.gia ?? '' })) });
@@ -123,6 +123,7 @@ export default function HangThe() {
         {' '}Bấm Lưu hoặc Xoá hạng: máy sẽ hỏi PIN chủ quán.
         {hasPermission('chi_chu_quan') && <>{' '}<Link to="/settings?the=pin">Đặt / đổi PIN chủ quán ›</Link></>}
       </p>
+      <OAnhCoDinh api={anhTheApi} ma="the" ten="Thẻ thành viên" laChu={user?.role === 'owner'} />
 
       {ds.map((h, i) => (h.khoa !== khoaMo ? (
         <div key={h.khoa} style={{ border: '1px solid var(--vien)', borderRadius: 8, padding: '10px 12px', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

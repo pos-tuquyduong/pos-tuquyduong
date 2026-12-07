@@ -8,11 +8,12 @@
 
 const express = require('express');
 const { query, queryOne, run } = require('../database');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemMau, moTaVoucher } = require('../utils/voucherCode');
-const { loiGhi } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN
+const { loiGhi, trongGiaoDich } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN; ANH-APP-1: giao dịch xoá quà
 const { LOAI_QUA } = require('../utils/doiQua');   // DOI-DIEM-1: voucher | hien_vat
+const anhThe = require('../utils/anhThe');   // ANH-APP-1: ảnh quà — luật MỘT chỗ
 
 const router = express.Router();
 
@@ -70,9 +71,9 @@ router.get('/', authenticate, async (req, res) => {
     const rows = await query(
       `SELECT * FROM pos_reward_catalog ${onlyActive ? 'WHERE is_active = 1' : ''} ORDER BY points_cost ASC, id ASC`,
     );
-    res.json({ success: true, data: rows });
+    res.json({ success: true, data: await anhThe.kemAnh({ query }, 'qua', rows) });   // ANH-APP-1: `anh` cho ô ảnh màn Kho quà
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'đọc kho quà');   // ANH-APP-1 (chạm tới): mất kết nối → 503 có code; lỗi khác 500 LOI_MAY_CHU, không lộ lời máy
   }
 });
 
@@ -145,14 +146,21 @@ router.put('/:id', authenticate, checkPermission('manage_promotions'), async (re
   }
 });
 
-// DELETE /api/pos/rewards/:id  (xóa mềm: tắt is_active)
+// DELETE /api/pos/rewards/:id  (xóa mềm: tắt is_active). ANH-APP-1: ảnh của quà xoá CÙNG giao dịch (nút bật / tắt — PUT is_active — giữ ảnh).
 router.delete('/:id', authenticate, checkPermission('manage_promotions'), async (req, res) => {
+  const { id } = req.params;
+  if (!/^\d+$/.test(id)) return res.status(404).json({ error: 'Không tìm thấy quà', code: 'KHONG_TIM_THAY' });   // ANH-APP-1: mã lạ → 404 (không để câu xoá ảnh ném NaN thành 500)
   try {
-    await run('UPDATE pos_reward_catalog SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), req.params.id]);
+    await trongGiaoDich(async (tx) => {
+      await tx.run('UPDATE pos_reward_catalog SET is_active = 0, updated_at = ? WHERE id = ?', [getNow(), Number(id)]);
+      await anhThe.xoaTheoMa(tx, 'qua', id);
+    });
     res.json({ success: true, message: 'Đã ẩn quà' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiGhi(res, err);   // ANH-APP-1: kho bận → 409 KHO_BAN, mất kết nối → 503 KHO_MAT_KET_NOI; lỗi lạ 500 không lộ lời máy
   }
 });
+
+anhThe.gan(router, 'qua', { db: { queryOne, run }, loiGhi });   // ANH-APP-1: PUT / DELETE /:ma/anh (chủ quán) + GET công khai /anh/:id/:phienBan
 
 module.exports = router;
