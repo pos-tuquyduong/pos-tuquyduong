@@ -12,7 +12,7 @@ const TEN_MIEN_YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'yo
 
 const demKyTu = (s) => [...s].length;
 
-/** Link video của món → DẠNG CHUẨN (u.href: chữ thường, đủ "https://", ký tự lạ đã mã hoá) hoặc null. https, host ĐÚNG BẰNG một tên trong
+/** Link video của món → DẠNG CHUẨN (u.href: tên máy chữ thường, đủ "https://", " < > thành %22 %3C %3E — dấu ' trong đường dẫn KHÔNG mã hoá) hoặc null. https, host ĐÚNG BẰNG một tên trong
  *  TEN_MIEN_YOUTUBE; không userinfo / cổng / khoảng trắng / gạch ngược (khuôn laLinkGoogle — utils/danhGia.js). Lưu href chứ không lưu chuỗi gõ:
  *  `new URL` tự sửa giùm "HTTPS:", "https:youtube.com", dấu " < > — lưu thô thì lời hợp đồng v42 "luôn https://…" sai (soát lần 1). */
 function linkYoutube(s) {
