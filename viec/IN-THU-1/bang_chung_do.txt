@@ -30,4 +30,6 @@ Lệnh: node cong_cu/thu_INTHU1.js --goc <bản sao 139e446: python3 cong_cu/ban
 5 đạt · 36 hỏng   (chạy lại trên gốc 139e446, sau yêu cầu chủ quán 07.12 — thêm ca C10 nút "In bằng máy này" màu xanh lá, ĐỎ trên gốc: nút còn nut('#64748b'))
 53 đạt · 0 hỏng   (cùng bài, trên code đã vá)
 
-SỐ CA cong_cu/thu_INTHU1.js: 53
+# Chat bàn 48 (07.12 16:00): cổng GitHub KHÔNG có Chromium (/opt/pw-browsers) → 4 ca vẽ thật [V] là CHƯA KIỂM, không đếm; máy có Chromium in 53.
+# Số dưới là số cổng in ở head (như tram_in/thu_tram.js ở P17).
+SỐ CA cong_cu/thu_INTHU1.js: 49
