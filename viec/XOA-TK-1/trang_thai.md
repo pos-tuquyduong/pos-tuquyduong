@@ -562,3 +562,82 @@ BV-CHU-TU-DO-GIFT X29j · BV-COT-HO-SO X29i · BV-HOA-DON X29i · BV-XEM-TRUOC-Q
   hợp đồng nhưng số lệch với `/voucher`) — không đề xuất.
   Nếu bạn muốn khoá ngay hôm nay để kịp nộp Apple: trả lời "Q12 a, Q13 + Q14 đồng ý đề xuất, thêm gioiThieu.js (+ bước nâng cấp 0xx) vào Phạm vi". Nếu muốn gộp trước,
   làm Q13 sau: trả lời "Q13 để việc sau" — lỗ (1) chỉ mở khi công tắc giới thiệu BẬT.
+
+## Phiên làm tiếp (tiep) — 07.12.2026, vòng ghép main 872e600e của chat bàn 47 (máy gỡ xung đột)
+- Bước 1: nhánh `viec/XOA-TK-1`, cây sạch (dấu xung đột nằm TRONG commit ghép của chat). HEAD `31dde94` = FETCH_HEAD `31dde94` (bằng nhau, không kéo).
+  Kho nông → `git fetch -q --unshallow origin viec/XOA-TK-1`. `git log --oneline -3`:
+  ```
+  31dde94 Ghep main 872e600e vao viec/XOA-TK-1 — con xung dot, may go: HOP_DONG_API_KH.md client/src/pages/Settings.jsx server/routes/backup.js server/routes/settings.js  (+ client/dist: build lai)
+  872e600 Merge pull request #171 from pos-tuquyduong/viec/TB-XEP-1
+  ffcea10 Merge pull request #173 from pos-tuquyduong/viec/KHO-CHAM-1
+  ```
+  Có commit `PHIEU: XOA-TK-1` (9da1a55) trong lịch sử.
+- Người gác chặn `git worktree` (GIT-LENH) khi máy định dựng bản sao của 31dde94c để chạy bài đỏ — máy KHÔNG lách, lấy bằng chứng đỏ bằng `git show` + `grep` (bang_chung_do.txt).
+- Người gác chặn B-BIMAT-CHU: chạy bài thử / `dot_bien.py` đang sửa mà chưa commit (có cụm khoá bí mật) → commit trước rồi chạy, đúng luật skill; ghi sổ này cũng phải đi qua Write.
+
+### Gỡ xung đột — giữ ĐỦ cả hai phía (commit 3e319f39)
+| File | Khối | Cách gỡ |
+|---|---|---|
+| `server/routes/backup.js` | BANG_KHONG_KHOI_PHUC | giữ `pos_xoa_tai_khoan` (XOA-TK-1) + `tb_thiet_bi`, `tb_da_gui` (THONG-BAO-1) |
+| `server/routes/settings.js` | cổng chỉ-chủ-quán | giữ cả cổng `KHOA_XOA_TK` (Q4) và `KHOA_BAN_KHONG_KIEM` (BAN-THU-1) |
+| `server/routes/settings.js` | phép khoá chỉ nhận '0' / '1' | đủ 2 khoá `KHOA_BAN_KHONG_KIEM` và `KHOA_XOA_TK` (cùng KHOA_HOA_DON_HIEN, uudai_chung_hang_*, kho_px_nv_can_duyet) |
+| `client/src/pages/Settings.jsx` | hai khối nằm đè nhau | giữ hàm `CongTacXoaTK` (đóng `}` riêng) + `anNutTaiKhoan`, `anNutSua`, `vaiTroChonDuoc`, `doiMatKhauCuaToi` của BAO-MAT-POS-3 |
+| `HOP_DONG_API_KH.md` | đầu file | `PHIEN_BAN: 40`; DOC_TU_CODE giữ XOA-TK-1 + GIOI-THIEU-1 + thêm NHU-CAU-1 của main |
+| | bảng cửa + ghi chú | 2 hàng cửa xoá + 3 hàng `/thiet-bi`; "Ghi chú v40" (XOA) đứng TRƯỚC v39 / v38 / v37 của main |
+| | mục "Đã hẹn" | khối XOA-TK-1 chi tiết → một dòng "đã xong ở v40"; giữ dòng "THONG-BAO-1 đã xong ở v38" của main |
+| | khối máy đọc + nhật ký | `phien_ban: 40`; nhật ký giữ v37 / v38 / v39 của main, thêm dòng v40 XOA-TK-1; mọi chỗ XOA ghi "v37" → "v40" (bảng cửa, mục mã lỗi) |
+| `client/dist/` | index.html | build lại (`npm run build`); 1 bản JS mới thay hai bản cũ |
+| `cong_cu/thu_HOPDONG_KH.js` | (git tự ghép, không dấu) | khối XOA: `ghiV37` / `cuaV37` trùng tên với khối DONG-Y-1 của main (khai báo hai lần = SyntaxError — K7) → đổi thành `ghiV40` / `cuaV40`, kiểm "Ghi chú v40" → "v39", nhật ký + PHIEN_BAN ≥ 40 |
+
+`viec/XOA-TK-1/dot_bien.py` (33ff6331): neo `BV-CONG-TAC-01` lạc vì dòng phép 0/1 nay có thêm `KHOA_BAN_KHONG_KIEM` → sửa neo, giữ nguyên ý (chỉ gỡ vế `KHOA_XOA_TK`).
+
+### Kết quả chạy trên HEAD (231a9420)
+- `thu_HOPDONG_KH.js` 178 đạt · 0 hỏng (SỐ CA đổi: 163 → 178; main một mình 172 — XOA thêm 6) · `thu_XOATK1.js` 111 · 0 hỏng (không đổi) · `thu_DONGY1.js` 39 · 0 hỏng · `thu_SAOLUU2.js` 40 · 0 hỏng.
+- `npm test` PASS 186 · FAIL 0 · CẢNH BÁO 1 · `node kiem_tra_truoc_khi_giao.js --day-du` PASS 190 · FAIL 0 · CẢNH BÁO 1 (dist khớp src, giả lập quầy xanh).
+- Đột biến XOA-TK-1: 67/68 bắt ở lượt đầy đủ + `BV-CONG-TAC-01` bắt khi chạy riêng sau sửa neo (X7b) → **68/68**; đối chứng 111/111 xanh. (Lượt đầy đủ chưa chạy lại sau sửa neo — chỉ sửa MỘT neo, tên đó chạy riêng.)
+- Cổng `node tu_chay/cong.js chay . 872e600e HEAD viec/XOA-TK-1`:
+  ```
+  · CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 172 ca ≠ 178 ca ở head — …
+  · CẢNH BÁO A16: `cong_cu/thu_XOATK1.js` chạy trên gốc in 85 ca ≠ 111 ca ở head — …
+  ✓ CỔNG CHẠY ĐẠT
+  ```
+  Hai cảnh báo A16 là bình thường: "gốc" của lần chạy này là main 872e600e (chưa có hai cửa xoá / ca B7) nên bài chạy ra ít ca hơn — không phải lỗi.
+- `/ra-soat`, `/soat-bao-mat`: KHÔNG chạy lại trong lượt này — chat bàn 47 chỉ giao gỡ xung đột + chạy lại bài thử / cổng. Các lần soát ĐẠT ở trên là trên mã TRƯỚC khi ghép main.
+
+## Phát hiện (ngoài lệnh lượt này — không sửa)
+- **THONG-BAO-1 đã lên main** (bảng `tb_thiet_bi`, khoá `khach_id`, chứa mã máy nhận thông báo). Phiếu mục B2 và ghi chú "chat nối lúc gộp" yêu cầu xoá tài khoản **gỡ máy nhận thông báo của khách**; `server/utils/xoaTaiKhoan.js` hiện CHƯA có câu xoá `tb_thiet_bi` theo `khach_id` (grep `tb_thiet_bi` trong file đó → 0 chỗ). Hậu quả: mã máy của khách đã xoá còn trong bảng (không phải SĐT / tên nên bài quét toàn CSDL X11 / X29j vẫn xanh; tin "Đơn sẵn sàng" không bắn nhầm vì khách xoá không còn đơn đang làm và SĐT đăng ký lại là khách MỚI, id mới). Đề xuất: thêm một câu DELETE trong giao dịch xoá + ca thử đỏ trên gốc + đột biến — cần chủ quán / chat cho phép vì lệnh lượt này chỉ giao gỡ xung đột.
+- `pos_kh_dong_y` (DONG-Y-1) khoá theo id khách, không SĐT → giữ nguyên đúng hợp đồng v39 ("Xoá tài khoản giữ các dòng đồng ý"); bài quét toàn CSDL vẫn xanh.
+- **Q12 / Q13 / Q14 (mục `## Câu hỏi` phía trên) CHƯA được trả lời** — lượt này không đụng tới: gift card chưa nhập của người mua đã xoá, giới thiệu bạn sau xoá (lỗ "mời lại chính mình" khi công tắc giới thiệu BẬT), và trường `qua_hien_vat_chua_nhan` ở màn xem trước. Cần chủ quán trả lời nếu muốn đóng các lỗ đó.
+
+## Bài học (lượt ghép 07.12)
+1. **K7 · hai khối git tự ghép cùng khai báo `const ghiV37` trong một hàm (thu_HOPDONG_KH.js)** — không báo xung đột nhưng bài không khởi động. `npm test` đã bắt (bài chạy thật là một phép của nó). BỎ — một lần, khoá có sẵn đủ.
+2. **K4 · số hợp đồng đổi (v37 → v40) phải rà MỌI chỗ nhắc** (bảng cửa, mục mã lỗi, nhật ký, bài thử, chú thích) — đã grep `v37` trước và sau. BỎ — thu_HOPDONG_KH đã khoá ("Ghi chú vN", "nhật ký vN", PHIEN_BAN ≥ N).
+3. **Neo đột biến lạc sau ghép (BV-CONG-TAC-01)** — dot_bien.py báo HỎNG "khớp 0 lần" (K4 TU-CHAY-5) đúng như thiết kế; sửa đúng một neo. BỎ.
+4. **Người gác chặn `git worktree` + chạy bài chưa commit** — đúng luật; máy lấy bằng chứng đỏ bằng `git show | grep`. BỎ.
+KHOÁ 0 · NGUYÊN TẮC 0 · BỎ 4.
+
+## Báo cáo 7 mục (lượt ghép main 872e600e)
+```
+VIỆC:        XOA-TK-1 — Khách tự xoá tài khoản trên App: gỡ xung đột ghép main 872e600e, hợp đồng v40
+ĐÃ SỬA:      server/routes/backup.js:217 — giữ pos_xoa_tai_khoan + tb_thiet_bi, tb_da_gui
+             server/routes/settings.js:164–175, 218–222 — giữ cổng KHOA_XOA_TK + KHOA_BAN_KHONG_KIEM; phép '0'/'1' đủ hai khoá
+             client/src/pages/Settings.jsx:36–72 — giữ CongTacXoaTK + 4 hàm BAO-MAT-POS-3; client/dist build lại
+             HOP_DONG_API_KH.md — PHIEN_BAN 40, "Ghi chú v40", nhật ký v40, khối máy đọc phien_ban 40, "Đã hẹn" cập nhật; mọi "v37" của XOA → v40
+             cong_cu/thu_HOPDONG_KH.js:165–171 — khối XOA đổi sang v40 (ghiV40 / cuaV40 — bỏ trùng tên với khối DONG-Y-1)
+             viec/XOA-TK-1/dot_bien.py:64 — sửa neo BV-CONG-TAC-01
+BÀI THỬ:     bản ghép chưa gỡ 31dde94c → ĐỎ (bài không khởi động: `const ghiV37` khai báo 2 lần; 5 file còn dấu xung đột — bang_chung_do.txt);
+             sau gỡ → XANH: thu_HOPDONG_KH 178 · thu_XOATK1 111 · thu_DONGY1 39 · thu_SAOLUU2 40 · npm test 186 · --day-du 190 · đột biến 68/68 · cổng ĐẠT
+ĐÃ RÀ K4:    grep "^<<<<<<<|^>>>>>>>" toàn kho → 0 chỗ; grep "v37" trong HOP_DONG_API_KH.md + thu_HOPDONG_KH.js → còn lại là v37 của NHU-CAU-1 / THONG-BAO-1 / chú thích của main;
+             grep "const ghiV37" thu_HOPDONG_KH.js → 1 chỗ (khối DONG-Y-1 của main)
+CHƯA KIỂM:   - /ra-soat và /soat-bao-mat KHÔNG chạy lại trên bản đã ghép (lệnh lượt này không giao) — các lần soát ĐẠT của 01.12 là trên mã trước ghép.
+             - Xoá tài khoản chưa gỡ máy nhận thông báo (tb_thiet_bi) của THONG-BAO-1 — xem Phát hiện.
+             - Q12 / Q13 / Q14 chưa có câu trả lời của chủ quán.
+             - Lượt đột biến đầy đủ chưa chạy lại sau khi sửa neo BV-CONG-TAC-01 (chỉ tên đó chạy riêng, BẮT).
+             - Giao diện quầy (công tắc xoá TK, Khách đã xoá, dòng Đối soát) không có bài vẽ — chỉ build; thử tay chủ quán chưa làm (3 thao tác ở báo cáo 01.12).
+             - Turso thật, SX, App KH: như báo cáo 01.12.
+GIT:         231a9420 XOA-TK-1: bang chung ghep main 872e600e — do tren goc 31dde94c, SO CA thu_HOPDONG_KH 178
+             33ff6331 XOA-TK-1: dot_bien.py — sua neo BV-CONG-TAC-01 (dong phep 0/1 co them KHOA_BAN_KHONG_KIEM cua main)
+BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 0 · BỎ 4 — chi tiết ở ## Bài học (lượt ghép 07.12)
+```
+
+HEAD ĐÃ KIỂM: 231a9420
