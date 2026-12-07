@@ -88,3 +88,7 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 2 (đề xuất) · BỎ 2 — chi ti�
 ✓ CỔNG CHẠY ĐẠT   (`node tu_chay/cong.js chay . c15c08c4^ HEAD viec/GIAM-CHO-1`, cây sạch, HEAD 39c55cd2)
 
 HEAD ĐÃ KIỂM: 39c55cd2
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: b9726436
