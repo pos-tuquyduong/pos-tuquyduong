@@ -190,7 +190,7 @@ async function main() {
     const sau = await dem();
     const dsDon = await A.goi('GET', '/api/pos/orders', { ve: A.vePos });
     k('N1 3 lệnh thử in xong (bill ghi OK): số dòng pos_orders / món / nhật ký hoá đơn / ví / điểm / gói / kho chờ / sổ đơn / hoàn tiền / lệnh in của đơn thật + "IN LẠI" của đơn thật KHÔNG đổi; trạm báo xong → 200 cả ba (không 500 vì ghi nhật ký hoá đơn của đơn không có)',
-      truoc === sau && trangThaiXong.join() === '200,200,200' && JSON.parse(truoc).bao_cao[0] === 200, `${truoc} → ${sau} | ${trangThaiXong}`);
+      truoc === sau && trangThaiXong.join() === '200,200,200' && JSON.parse(truoc).bao_cao[0] === 200 && JSON.parse(truoc).bao_cao[2] === 200, `${truoc} → ${sau} | ${trangThaiXong}`);
     k('N2 Lịch sử đơn (GET /orders) không có đơn nào của lệnh thử; lệnh thử không gắn đơn nào trong pos_orders', dsDon.status === 200 && !/IN[- ]TH/i.test(dsDon.b)
       && Number((await A.q("SELECT COUNT(*) AS n FROM pos_lenh_in l JOIN pos_orders o ON o.id = l.order_id WHERE l.nguon = 'thu'"))[0].n) === 0, moTa(dsDon));
   });
