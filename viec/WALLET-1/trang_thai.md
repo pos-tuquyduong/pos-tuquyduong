@@ -488,3 +488,7 @@ BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 1 · BỎ 1 — chi tiết ở ## Bài 
 - **BỎ 1** — kho mở dạng nông làm ba bài đỏ oan (`bad revision cbbb809..HEAD`); chỉ là môi trường — `git fetch --unshallow` đã có trong bước 1.3 của skill.
 
 HEAD ĐÃ KIỂM: 2d51e45e
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 7c1016ee
