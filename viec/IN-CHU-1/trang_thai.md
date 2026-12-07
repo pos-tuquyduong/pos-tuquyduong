@@ -68,3 +68,61 @@ Gợi ý gọn hơn của người soát (không bắt buộc): tách `const [te
 - KHÔNG làm: bỏ phần S — phiếu A3 ghi rõ bài thử phải kiểm "không file nào ngoài Phạm vi đổi"; danh sách S hẹp hơn Phạm vi là CỐ Ý (phiếu "KHÔNG đổi
   chữ in ra giấy" — S1 canh InvoicePreview / hoaDon không bị đổi). S chỉ đọc commit "IN-CHU-1:" nên không bao giờ thấy việc sau. Tách split một lần: cần đổi
   SectionHeader từ `=> (` sang thân hàm — lợi đọc nhỏ, giữ nguyên. Theo phiếu ("đổi chữ thuần: không cần /ra-soat vòng 2+") không soát vòng 2.
+
+## Kiểm (bước 6 + 11.4) — trên e9a680e0, cây sạch, kho đã unshallow
+- `npm test` → `ĐẾM (không đoán): PASS 202 · FAIL 0 · CẢNH BÁO 1`. Cảnh báo duy nhất: "chạy thu_cong.js: không xác định được gốc chung với origin/main"
+  (máy mây không có ref origin/main — môi trường, không phải việc này).
+- `npm test -- --day-du` (trên 0e90a909, sau vòng sửa 1; các commit sau chỉ đổi viec/IN-CHU-1/) → `PASS 206 · FAIL 0 · CẢNH BÁO 1`, có dòng
+  `✓ bài chạy thật cong_cu/thu_INCHU1.js xanh (2.7 s)`. (Lần chạy đầu trên 6e02aab: PASS 204 · FAIL 2 — thiếu MT_SACH, đã sửa ở vòng sửa 1.)
+- `node cong_cu/thu_INCHU1.js` → SỐ CA 15 · 15 đạt · 0 hỏng; D1 D2 D3 D3b D4 ✓; S1 ✓ (9 file).
+- `python3 viec/IN-CHU-1/dot_bien.py` → đối chứng 15 đạt · 0 hỏng; 11 BẮT · 0 SỐNG · 0 HỎNG · 0 LẠC.
+- `node tu_chay/cong.js chay . 4240f480 HEAD viec/IN-CHU-1` →
+✓ CỔNG CHẠY ĐẠT
+
+## Thao tác để chủ quán thử tay trên điện thoại
+1. Mở Cài đặt › Hoá đơn (`/invoice-settings`): 7 khối hiện "Đầu bill — in trên bill" … "Cuối bill — in trên bill", không còn HEADER / FOOTER.
+2. Ở khối "Đơn hàng" và "Chữ ký" (có 4 nút căn lề): chữ xuống dòng gọn thành "Đơn hàng" / "— in trên bill", không đè nút.
+3. Bấm tiêu đề một khối để thu / mở, đổi căn lề rồi "Lưu cài đặt", In thử một bill → tờ in y như cũ (chữ trên giấy không đổi).
+
+## Nghiệm thu — đếm đủ 3 mục
+- A1 7 tiêu đề đúng chữ phiếu, chú thích JSX đổi theo, không đổi khoá / chữ in, vừa 390 px → CÓ: A1a–g, A2, A5a/b (`cong_cu/thu_INCHU1.js`),
+  D1–D4 + D3b Chromium 390 px, S1 (InvoicePreview / chữ in không đổi); đột biến VS-DOI-KHOA, BV-TIEU-DE-CU, BV-CHU-THICH-CU, VS-DUOI-GAY, VS-CACH-TRONG-SPAN.
+- A2 grep cả client/src, bài thử cũ khoá chuỗi cũ → CÓ: ca A4 (quét *.js + *.jsx, bỏ chú thích) + đột biến VS-FOOTER-FILE-KHAC (bắt một mình);
+  grep tay: còn `InvoicePreview.jsx:142, :624` là chú thích khung tờ in — để nguyên (phiếu cấm đổi phần in). Không bài thử cũ nào khoá chuỗi cũ → không bài cũ sửa.
+- A3 bài thử đỏ trên gốc, số ca giống nhau có / không Chromium, unshallow, npm test, --day-du, cong.js, build dist → CÓ: `bang_chung_do.txt`
+  (gốc 4240f480: 3 đạt · 12 hỏng; SỐ CA 15); D / S in ngoài SỐ CA; unshallow ở mục Đối chiếu; ba lệnh xanh ở mục Kiểm; dist build ở 432c437.
+
+## Bài học
+1. NGUYÊN TẮC (đề xuất, `KHUON_LOI.md` ngoài Phạm vi) — K3 · đo bố cục chữ: bản vá đầu (e3976a2) để dấu cách trước "—" TRONG span nowrap → gãy
+   "Đơn / hàng"; bài thử bản đầu XANH OAN vì D3 đếm `getClientRects().length` (mỗi ĐOẠN chữ một ô, không phải mỗi dòng) — chỉ ẢNH CHỤP lộ lỗi.
+   Chặn: phép "một dòng" đếm số `top` khác nhau; đo cả phần KHÔNG được bọc (tên khối), không chỉ phần vừa bọc; xem ảnh chụp thật trước khi tin số đo.
+2. NGUYÊN TẮC (đề xuất, gộp vào câu K3 "Mỗi ca chặn chỉ vi phạm đúng một phép") — phép QUÉT cả thư mục cần một đột biến cài mẫu cấm vào file KHÁC file
+   đã có ca so bằng (soát độc lập vòng 1: A4 chưa từng bắt một mình → VS-FOOTER-FILE-KHAC).
+3. BỎ — thiếu `MT_SACH` khi gọi bài nạp gia_lap: bộ kiểm đã KHOÁ sẵn (`viec/TU-THU-1/thu_khoa_mt.js` M1 + phép MT_SACH) và bắt ngay ở lần npm test đầu.
+4. BỎ — lệnh bị người gác chặn (B-BIMAT-CHU chạy bài có `process.env` chưa commit, B-PHANTICH `tee` / `; echo`, B-CD-VITRI, SED-I, B-CHUONGTRINH `env` /
+   `time`, G0-NGOAI ghi file ngoài nháp): luật đã ghi trong skill / người gác, lỗi thao tác một lần, làm lại đúng dạng ngay.
+5. BỎ — `ke_hoach.md` lệch danh sách đột biến sau vòng sửa: luật đã có (KHUON_LOI bổ sung 11.11 "sau mỗi vòng sửa cập nhật lại MỌI số"); người soát bắt, đã sửa.
+
+## Báo cáo 7 mục
+```
+VIỆC:        IN-CHU-1 — màn Cài đặt hoá đơn: tiêu đề khối nói rõ "in trên bill" (bỏ HEADER / FOOTER)
+ĐÃ SỬA:      client/src/pages/InvoiceSettings.jsx — 7 title → "<Đầu bill|Đơn hàng|Khách hàng|Bảng món|Thanh toán|Chữ ký|Cuối bill> — in trên bill",
+             7 chú thích JSX → "Khối <tên>"; SectionHeader: đuôi "— …" trong span white-space:nowrap, dấu cách trước "—" ngoài span (xuống dòng gọn ở 390 px);
+             client/dist build lại; kiem_tra_truoc_khi_giao.js — một dòng chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH); cong_cu/thu_INCHU1.js mới.
+BÀI THỬ:     cong_cu/thu_INCHU1.js trên gốc 4240f480 → ĐỎ 3 đạt · 12 hỏng (A1a–g, A3b, A4, A5a/b, A6; D1, D3); sau vá → XANH 15 đạt · 0 hỏng, D1–D4 + D3b, S1 ✓.
+             Đột biến 11/11 BẮT (VS-DUOI-GAY, VS-CACH-TRONG-SPAN, VS-TACH-SAI, VS-DUOI-RONG, VS-HEADER-CU-CON, VS-DOI-KHOA, VS-FOOTER-FILE-KHAC,
+             BV-TIEU-DE-CU, BV-CHU-THICH-CU, BV-DUOI-BO, BV-BO-KIEM). npm test PASS 202 · --day-du PASS 206 · cổng: ✓ CỔNG CHẠY ĐẠT.
+ĐÃ RÀ K4:    grep -rn "HEADER\|FOOTER" client/src → 4 chỗ: 2 tiêu đề (đã đổi) + InvoicePreview.jsx:142, :624 (chú thích khung TỜ IN, để nguyên — phiếu cấm đổi phần in);
+             grep 7 tiêu đề cũ trong cong_cu + bộ kiểm → không bài cũ khoá (chữ "THANH TOÁN" ở thu_HD1 / thu_HDKH1 là chữ in trên tờ).
+CHƯA KIỂM:   - Chưa thử trên điện thoại thật (Safari / Chrome Android, cỡ chữ hệ thống lớn) — chỉ Chromium 390 px; chủ quán thử tay 3 thao tác ở trên.
+             - Chỉ đo 390 px (phiếu đòi); màn hẹp hơn (360 px) chưa đo.
+             - Trong npm test chỉ thấy dòng tổng của bài (2.7 s); phần D / S thấy ✓ khi chạy thẳng `node cong_cu/thu_INCHU1.js`, không xem từng dòng D trong môi trường MT_SACH.
+             - Phần S (phạm vi theo commit "IN-CHU-1:") cần lịch sử git: kho nông / bản git archive → "CHƯA KIỂM", không đỏ.
+             - Soát độc lập chỉ 1 vòng (phiếu: đổi chữ thuần, không cần vòng 2+); vòng sửa 1 chưa được người soát xem lại.
+GIT:         e9a680e0 IN-CHU-1: trang thai — doi chieu, do 390 px, dot bien, soat doc lap vong 1 + vong sua 1
+             0e90a909 IN-CHU-1: bo kiem goi bai kem MT_SACH (bai nap gia_lap) + vong sua 1 soat doc lap (dot bien A4 o file khac, ho so dong bo)
+             (commit ghi báo cáo này chỉ đổi viec/IN-CHU-1/trang_thai.md)
+BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 2 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+HEAD ĐÃ KIỂM: e9a680e0
