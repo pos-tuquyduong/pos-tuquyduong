@@ -24,6 +24,7 @@ const thanGui = (f) => ({
 export default function MauVoucher() {
   const { hasPermission } = useAuth();
   const duocSua = hasPermission('manage_promotions');
+  const duocLuuCaiDat = duocSua && hasPermission('manage_settings');   // QUYEN-RA-1 L13: hai ô dưới lưu qua PUT /settings (manage_settings)
   const [ds, setDs] = useState([]);
   const [form, setForm] = useState(null);   // null = đang đóng; { id? , … } = đang thêm / sửa
   const [xem, setXem] = useState('');
@@ -79,17 +80,17 @@ export default function MauVoucher() {
       <div className="card-title" style={{ marginBottom: '0.5rem' }}><Ticket className="ic" size="1em" /> Mẫu voucher</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>
         Mỗi lần phát, máy sinh một mã riêng từ mẫu (hạn tính từ lúc phát). Voucher không giảm thẻ hạng, gói trả trước, nạp tiền. Sửa mẫu không đổi voucher đã
-        phát.{duocSua ? '' : ' Bạn chỉ xem được — cần quyền "Quản lý khuyến mãi" để sửa.'}
+        phát.{duocSua ? '' : ' Bạn chỉ xem được — cần quyền "Khuyến mãi" để sửa.'}{duocSua && !duocLuuCaiDat ? ' Hai ô dưới cần thêm quyền "Cài đặt quán" để lưu.' : ''}
       </p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.75rem', flexWrap: 'wrap' }}>
         <label htmlFor="voucher-toi-da">Tối đa voucher mỗi đơn (1–10, chưa tính mã khuyến mãi chung):</label>
-        <input id="voucher-toi-da" type="number" min="1" max="10" value={toiDa} onChange={(e) => setToiDa(e.target.value)} style={{ ...O, width: 70 }} disabled={!duocSua} />
-        {duocSua && <button className="btn btn-outline" onClick={luuToiDa}>Lưu</button>}
+        <input id="voucher-toi-da" type="number" min="1" max="10" value={toiDa} onChange={(e) => setToiDa(e.target.value)} style={{ ...O, width: 70 }} disabled={!duocLuuCaiDat} />
+        {duocLuuCaiDat && <button className="btn btn-outline" onClick={luuToiDa}>Lưu</button>}
         {duocSua && !form && <button className="btn btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setForm({ ...MOI })}>+ Thêm mẫu</button>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '0.75rem', flexWrap: 'wrap' }}>
         <label htmlFor="mau-khach-moi">Mẫu cho ưu đãi khách mới (mã in trên bill):</label>
-        <select id="mau-khach-moi" value={mauKM} onChange={(e) => luuMauKM(e.target.value)} disabled={!duocSua} style={{ ...O, width: 'auto', minWidth: 220 }}>
+        <select id="mau-khach-moi" value={mauKM} onChange={(e) => luuMauKM(e.target.value)} disabled={!duocLuuCaiDat} style={{ ...O, width: 'auto', minWidth: 220 }}>
           <option value="">— Chưa chọn (khách nhập mã sẽ được báo) —</option>
           {ds.filter((m) => m.bat || String(m.id) === mauKM).map((m) => <option key={m.id} value={String(m.id)}>{m.ten} — {m.mo_ta}</option>)}
         </select>

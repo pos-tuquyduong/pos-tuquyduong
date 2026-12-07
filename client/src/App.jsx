@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 import Login from './pages/Login';
 import Layout from './components/Layout';
-import DonApp from './pages/DonApp';
 import TrangChu from './pages/BanHang';
 import Customers from './pages/Customers';
 import Orders from './pages/Orders';
@@ -61,6 +60,15 @@ function CaiDat() {
   return laTheCaiDat(the) ? <Settings /> : <Navigate to="/quan-ly" replace />;
 }
 
+// QUYEN-RA-1 L17: màn gõ thẳng địa chỉ cũng gác ĐÚNG quyền máy chủ của màn đó (không có quyền → về trang chủ, không hiện màn rỗng / báo sai).
+// `quyen` là một khoá hoặc danh sách — có MỘT trong các khoá là vào được (màn nhiều thẻ, mỗi thẻ một quyền).
+function CanQuyen({ quyen, children }) {
+  const { hasPermission } = useAuth();
+  return [].concat(quyen).some((q) => hasPermission(q)) ? children : <Navigate to="/" replace />;
+}
+// Báo cáo: thẻ Gói SP nạp bằng các đường GET /packages/customer-packages (chỉ đăng nhập) + kết thúc gói (refund_package); lối vào từ thẻ Gói ở Cài đặt (sua_khach).
+const QUYEN_BAO_CAO = ['view_reports', 'sua_khach', 'refund_package'];
+
 function AppRoutes() {
   const { user } = useAuth();
 
@@ -80,16 +88,16 @@ function AppRoutes() {
         <Route path="orders" element={<ThanhLoi man="orders"><Orders /></ThanhLoi>} />
         <Route path="registrations" element={<Navigate to="/customers" replace />} />   {/* GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ — link cũ không gãy */}
         <Route path="sync" element={<Navigate to="/customers" replace />} />
-        <Route path="reports" element={<Reports />} />
+        <Route path="reports" element={<CanQuyen quyen={QUYEN_BAO_CAO}><Reports /></CanQuyen>} />
         <Route path="discount-codes" element={<DiscountCodes />} />
-        <Route path="refunds" element={<Refunds />} />
+        <Route path="refunds" element={<CanQuyen quyen="approve_refund"><Refunds /></CanQuyen>} />
         <Route path="settings" element={<CaiDat />} />
-        <Route path="invoice-settings" element={<InvoiceSettings />} />
+        <Route path="invoice-settings" element={<CanQuyen quyen="manage_settings"><InvoiceSettings /></CanQuyen>} />
         <Route path="kho" element={<Kho />} />
-        <Route path="hom-nay" element={<Reports />} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
+        <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
-        <Route path="don-app" element={<ThanhLoi man="don-app"><DonApp /></ThanhLoi>} />   {/* KH-MUA-1 */}
+        <Route path="don-app" element={<Navigate to="/orders?loc=app" replace />} />   {/* DON-GOP-1: màn Đơn App gộp vào 📦 Đơn; dấu trang / thông báo cũ vẫn mở được */}
         <Route path="tram-in" element={<TramIn />} />   {/* P17 */}
         <Route path="giao-hang" element={<GiaoHang />} />   {/* GIAO-1: mở từ nút "Giao hàng" ở màn Bán hàng mới */}
       </Route>

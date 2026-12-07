@@ -174,8 +174,8 @@ router.put('/san-pham/:id', CHU_QUAN, async (req, res) => {
 });
 
 // ── KHO-MON-1 C2: lưu món MỘT lần — tên, nhóm, giá (hàm giá), bán theo, đang bán, topping, ghi chú, công thức, hạn, mẻ, cho bán khi thiếu.
-// Cổng manage_settings như sửa món; phần công thức chỉ chủ quán (403 CHI_CHU_QUAN TRƯỚC khi mở giao dịch — không ghi phần nào). Ảnh giữ đường riêng.
-const QUYEN_MON = checkPermission('manage_settings');
+// Cổng sua_mon_gia như sửa món (QUYEN-RA-1 tách khỏi manage_settings); phần công thức chỉ chủ quán (403 CHI_CHU_QUAN TRƯỚC khi mở giao dịch — không ghi phần nào). Ảnh giữ đường riêng.
+const QUYEN_MON = checkPermission('sua_mon_gia');
 const luuMon = (taoMoi) => async (req, res) => {
   const p = mon.kiemLuuMon(req.body || {}, req.user.role, taoMoi);
   if (p.loi) return res.status(p.loi[0]).json(p.loi[1]);
@@ -185,7 +185,7 @@ const luuMon = (taoMoi) => async (req, res) => {
     res.json({ success: true, id: kq.id });
   } catch (e) { loiGhiKho(res, e); }
 };
-// HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng manage_settings)
+// HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng sua_mon_gia)
 router.get('/cach-pha', NHAN_VIEN, doc(() => cachPha.docTatCa(csdl)));
 router.post('/mon', QUYEN_MON, luuMon(true));
 router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, luuMon(false));

@@ -116,14 +116,14 @@ router.post('/qua-da-doi/:id/giao', authenticate, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// DIEM-MON-1 — công tắc "Tích điểm" theo món / gói trả trước / hạng bán được (Cài đặt → Điểm thưởng). Xem: quyền xem tab (manage_settings);
-// đổi: manage_promotions. MỘT câu UPDATE cho cả danh sách đã chọn; tên bảng lấy từ danh sách trắng, id là số nguyên dương.
+// DIEM-MON-1 — công tắc "Tích điểm" theo món / gói trả trước / hạng bán được (Cài đặt → Điểm thưởng). Xem và đổi: manage_promotions (QUYEN-RA-1 Q5 — thẻ "Điểm & quà"
+// một quyền; trước đây xem bằng manage_settings). MỘT câu UPDATE cho cả danh sách đã chọn; tên bảng lấy từ danh sách trắng, id là số nguyên dương.
 // Đổi công tắc không đổi đơn cũ: đơn lưu phần tiền tích điểm + cờ từng dòng lúc bán (orders.js, utils/diemThat.js).
 // ─────────────────────────────────────────────────────────────────────────────
 const BANG_TICH_DIEM = { mon: 'pos_products', goi: 'pos_packages', hang: 'pos_membership_tiers' };
 const ID_TICH_DIEM_TOI_DA = 500;
 
-router.get('/tich-diem', authenticate, checkPermission('manage_settings'), async (req, res) => {
+router.get('/tich-diem', authenticate, checkPermission('manage_promotions'), async (req, res) => {
   try {
     res.json({
       success: true,

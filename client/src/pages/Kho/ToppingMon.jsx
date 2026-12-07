@@ -14,7 +14,7 @@ import HopHoi from './HopHoi';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
-export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong, tenNhom, coDoi }) {
+export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong, tenNhom, coDoi, duocSua }) {
   const [moi, setMoi] = useState('');
   const [hoi, setHoi] = useState(null);
   const [dang, setDang] = useState(false);
@@ -74,7 +74,7 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         <input className="input" maxLength={30} placeholder="Thêm ghi chú nhanh, vd Ít đá" value={moi} onChange={(e) => setMoi(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') themGc(); }} />
         <button type="button" className="btn btn-outline" onClick={themGc}>Thêm</button>
       </div>
-      {spId && tenNhom && (
+      {spId && tenNhom && duocSua && (   /* QUYEN-RA-1 L5: POST /products/:id/chep-nhom — sua_mon_gia */
         <div style={{ marginTop: '0.75rem' }}>
           <button type="button" className="btn btn-outline" disabled={dang || coDoi}
             onClick={() => setHoi({ tieuDe: `Chép cho cả nhóm ${tenNhom}?`, loi: `Mọi món đang bán ở nhóm ${tenNhom} sẽ có topping và ghi chú nhanh y như món này.`, dongY: 'Chép', onDongY: chep })}>
