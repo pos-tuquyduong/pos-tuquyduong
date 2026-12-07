@@ -628,3 +628,52 @@ BV-SETTINGS-503-LANG-IM, BV-KHOI-PHUC-HAN, BV-XEM-TRUOC-KHOI-PHUC-HAN, BV-SETTIN
 - `api.upload` không truyền `han` (syncApi.import): main = không hạn; nay 60 s (`HAN_QUAY.DAI_MS`, Q3 "tải lên 60 s"). Tệp nhập rất lớn > 60 s sẽ báo QUA_HAN "chưa biết đã
   ghi" — chưa đo trên Turso thật.
 - Không chạy lại `/soat-bao-mat`: đợt này chỉ BỚT code máy chủ (về đúng bản main) và gộp nhập; phần quầy là tập con đã soát 06.12 (+ `taiTep` / `upload` đổi lối hẹn giờ).
+
+### Kiểm (07.12.2026)
+- `npm test -- --day-du`: **PASS 197 · FAIL 0 · CẢNH BÁO 1** (`packages.js:196` có từ trước). Trong đó: `fetch trần ngoài api.js = 1` · C2 api.js ĐẠT · C2 database.js ĐẠT ·
+  thu_HANCHO1 xanh (24,4 s) · thu_KHOCHAM1 xanh (19,3 s) · thu_LOGOTAI1 xanh · thu_QUYENRA1 xanh. Lượt đầu (trước khi sửa hai bài cũ + unshallow) đỏ 5 bài — đã ghi ở trên.
+- `python3 viec/HAN-CHO-1/dot_bien.py`: ĐỐI CHỨNG 54 · 0 · **36/36 BẮT** · SỐNG 0 · LẠC 0 · HỎNG 0.
+- Máy mây khởi động lại giữa lượt npm test đầu (mất kết quả) — chạy lại từ đầu, kết quả trên là lượt chạy lại.
+
+### Cổng
+`node tu_chay/cong.js chay . 4304155b HEAD viec/HAN-CHO-1` (cây sạch, HEAD 8e608424):
+· CẢNH BÁO A16: `cong_cu/thu_HANCHO1.js` chạy trên gốc in 40 ca ≠ 54 ca ở head — (bằng chứng đỏ đã giải thích: trên gốc ca màn dừng ở ca đầu, KQ4–KQ7 gộp, C2 một dòng)
+✓ CỔNG CHẠY ĐẠT
+
+### Báo cáo 7 mục (đợt ghép main)
+```
+VIỆC:        HAN-CHO-1 — gỡ xung đột ghép main 4304155b (KHO-CHAM-1, DON-DEP-1, LOGO-TAI-1, DON-GOP-1, QUYEN-RA-1…)
+ĐÃ SỬA:      server/database.js = NGUYÊN bản main (bỏ toàn bộ phần máy chủ trùng việc của HAN-CHO-1; git diff 4304155b HEAD -- server rỗng)
+             client/src/utils/api.js — upload theo goiFetch (han || HAN_QUAY.DAI_MS); taiTep qua goiFetch (HAN_TAI_BYTE_MS); giaoHangApi DAI + trangThai
+             Settings.jsx · InvoiceSettings.jsx · Orders.jsx — gộp import hai bên; ThuLai.jsx · BanHang/tinh.js — bỏ mã KHO_QUA_HAN (máy chủ không còn trả)
+             kiem_tra_truoc_khi_giao.js — NGUONG_FETCH → 1; C2 phía máy chủ viết lại trỏ vào lối có hạn của main (taoKetNoi/fetchKho/coHan/chayKho)
+             client/dist build lại
+BÀI THỬ:     thu_HANCHO1.js gốc main 14 đạt · 26 hỏng → HEAD 54 · 0 (SỐ CA 70 → 54); thu_LOGOTAI1.js E1 gốc 88 · 1 → 89 · 0; thu_QUYENRA1.js V2c gốc 76 · 1 → 77 · 0
+             (bản gốc của hai bài main chạy trên code mới ĐỎ → sửa thường). dot_bien.py 36/36 BẮT. npm test --day-du 197/0. Cổng ĐẠT.
+ĐÃ RÀ K4:    git grep "KHO_QUA_HAN|HAN_KHO.DOC_MS|LOI_KHO.cham|dangKhoiDong|bocGiaoDich|ketNoi." ngoài viec/ → chỉ còn của main (database.js, doiSoat.js, thu_DOISOATNHANH);
+             "goiFetch(" trong api.js → mọi chỗ 4 đối số (taiTep 2 đối số của main đã đổi — thiếu hạn sẽ huỷ ngay); "fetch(" trần client/src → 1 (logoCache.js);
+             "upload(" / "{ han }" của main → logoApi + syncApi; dấu xung đột còn lại (git grep ^<<<<<<<) → 0
+CHƯA KIỂM:   - Turso THẬT: thời gian luồng dài dưới hạn main (đọc 9 s/lần, ghi 15 s), bước nâng cấp nặng lúc khởi động (không còn hạn 120 s)
+             - Nhập dữ liệu lớn (syncApi.import) nay có hạn 60 s — chưa đo
+             - Không chạy lại /ra-soat, /soat-bao-mat cho đợt gộp (phần máy chủ về đúng main; phần quầy là tập con đã soát 06.12)
+             - Màn thật trên điện thoại chưa thử tay
+GIT:         8e608424 HAN-CHO-1: trang thai — go xung dot ghep main 4304155b, bai thu + dot bien theo co che main, phat hien hang so han
+             e8f75da5 HAN-CHO-1: bang chung do — LOGOTAI1 89, QUYENRA1 77
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ### Bài học (đợt ghép main)
+```
+Thử tay trên điện thoại (chủ quán): 1) Cài đặt › Hoá đơn mở bình thường, đổi logo được; 2) Cài đặt › Sao lưu hiện danh sách bảng; 3) Đơn hàng mở danh sách bình thường.
+
+### Bài học (đợt ghép main)
+**KHOÁ**
+1. Bài thử chạy NGUYÊN khối phép khoá của bộ kiểm (ca C2) thay vì chép lại luật — đột biến database.js của main bị bắt qua đúng một chỗ luật. Đã làm.
+**NGUYÊN TẮC**
+1. K4 (ghép): đổi chữ ký hàm dùng chung (`goiFetch(url, options, han, doc)`) → mọi chỗ gọi MỚI từ nhánh kia là chỗ vá riêng; `taiTep` của main gọi 2 đối số — để nguyên
+   thì hạn `undefined` = huỷ ngay, không xung đột nào báo. grep chỗ gọi sau mỗi lần ghép.
+2. K6: bài thử dựng bản giả cả module (`utils/api` của QUYENRA1) sẽ gãy khi module thêm tên mới — tên lạ rơi vào Proxy rỗng, lỗi lộ ở màn khác. Khi thêm tên xuất mới,
+   grep bài thử có `'utils/api':` giả.
+**BỎ**
+1. Máy mây khởi động lại giữa lượt npm test — chạy lại là xong.
+Người gác chặn trong đợt: `git checkout <sha> -- file` [GIT-CHECKOUT] → dùng `git show sha:file >`; `sed -i`; `for` / `until`; biến làm đích ghi; `git reset`; chạy
+bài có cụm bí mật trước khi commit; chạy script nối sau lệnh khác — đều làm theo hướng dẫn.
+
+HEAD ĐÃ KIỂM: 8e608424
