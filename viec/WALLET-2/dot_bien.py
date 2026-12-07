@@ -41,7 +41,11 @@ DOT_BIEN = [
   ('VS-WALLET2-DOC-KHI-TAT', [(T, VE_BAT + DOC, DOC + VE_BAT, 1)], r'✗ T5 (công tắc CHƯA|tắt \+ đã cài)', W2),
   # ── cửa /the-vi (A1: dùng hàm chung, đọc chứng chỉ một lần, thứ tự 404 → 503 → 429) ──
   ('VS-WALLET2-DOC-HAI-LAN', [(I, "qr: await layQrKhach(req.khach.id) }, cc);", "qr: await layQrKhach(req.khach.id) }, theVi.docChungChi());", 1)],
-    r'✗ T5 bật \+ đã cài: /the-vi', W2),
+    r'✗ T1 cửa /the-vi', W2),   # vòng sửa 1: chứng chỉ đã nhớ → đọc lại không tốn thêm lần mở .p12; T1 vẫn cấm cửa tự gọi docChungChi()
+  # ── vòng sửa 1: nhớ kết quả mở .p12 theo 5 biến (soát vòng 1 lỗi 1) ──
+  ('BV-WALLET2-NHO', [(T, "  if (daNho.bam !== bam) daNho = { bam, cc: moChungChi() };\n  return daNho.cc;\n", "  return moChungChi();\n", 1)], r'✗ T(5 bật \+ đã cài|6 10 lần /toi cùng biến)', W2),
+  ('VS-WALLET2-NHO-MAI', [(T, "if (daNho.bam !== bam)", "if (daNho.bam === null)", 1)], r'✗ (T2 bật \+ đã cài|T5c)', W2),
+  ('VS-WALLET2-NHO-THIEU-BIEN', [(T, "const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', ", "const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', ", 1)], r'✗ T5c đổi mật khẩu', W2),
   ('BV-WALLET2-CUA-HAM-CHUNG', [(I, CUA, "    if (!(await theVi.theViBat())) return bao(res, 'KHONG_TIM_THAY');\n    const cc = theVi.docChungChi();\n    if (!cc) return bao(res, 'THE_VI_CHUA_CAI');\n", 1)],
     r'✗ T1 cửa /the-vi', W2),
   ('VS-WALLET2-DEM-LUOT-TRUOC', [(I, CUA + LUOT, LUOT + CUA, 1)], r'✗ A4 lượt bị 503', W1),
