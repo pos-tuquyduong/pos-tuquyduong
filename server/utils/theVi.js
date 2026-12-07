@@ -9,6 +9,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { PKPass } = require('passkit-generator');
 const forge = require('node-forge');
 const { queryOne } = require('../database');
@@ -23,7 +24,7 @@ const THU_MUC_ANH = path.join(__dirname, '..', 'assets', 'the_vi');   // icon / 
 const TEN_ANH = ['icon.png', 'icon@2x.png', 'logo.png', 'logo@2x.png'];
 
 /** { typeId, teamId, wwdr, signerCert, signerKey } (PEM) hoặc null nếu chưa cài / không mở được. */
-function docChungChi() {
+function moChungChi() {
   const e = process.env;
   const p12 = (e.PASS_CHUNG_CHI_P12 || '').trim(), matKhau = e.PASS_MAT_KHAU || '', typeId = (e.PASS_TYPE_ID || '').trim();
   const teamId = (e.PASS_TEAM_ID || '').trim(), wwdr = (e.PASS_WWDR_PEM || '').replace(/\\n/g, '\n').trim();
@@ -40,6 +41,16 @@ function docChungChi() {
   } catch {
     return null;
   }
+}
+
+// WALLET-2: GET /toi (cửa App gọi nhiều nhất) cần biết chứng chỉ dùng được, mà mở .p12 bằng forge chạy ĐỒNG BỘ 10–20 ms (chặn cả quầy). Nhớ MỘT kết quả
+// theo băm của ĐÚNG 5 biến: đổi biến → mở lại. Chỉ giữ băm (không giữ thêm bản sao chứng chỉ / mật khẩu), trong bộ nhớ tiến trình.
+const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', 'PASS_TYPE_ID', 'PASS_TEAM_ID', 'PASS_WWDR_PEM'];
+let daNho = { bam: null, cc: null };
+function docChungChi() {
+  const bam = crypto.createHash('sha256').update(BIEN_CHUNG_CHI.map((t) => process.env[t] || '').join('\0')).digest('hex');
+  if (daNho.bam !== bam) daNho = { bam, cc: moChungChi() };
+  return daNho.cc;
 }
 
 const daCai = () => docChungChi() !== null;
