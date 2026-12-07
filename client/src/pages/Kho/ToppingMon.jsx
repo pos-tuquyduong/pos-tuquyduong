@@ -65,7 +65,7 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         {!dsTopping.length && <span className="kho-nho">Chưa có topping — thêm món vào nhóm Topping ở đây</span>}
       </div>
       {f.co_tp && !f.topping.length && <div className="kho-nho kho-thieu" style={{ marginTop: '0.5rem' }}>Chưa tick topping nào — khách sẽ chưa thấy topping.</div>}
-      <h3 className="card-title" style={{ marginTop: '1rem' }}>Ghi chú nhanh</h3>
+      <h3 className="card-title" style={{ marginTop: '1rem' }}>Ghi chú nhanh — nút chọn khi gọi món (quầy và App)</h3>
       <div className="kho-chip-hang">
         {f.ghi_chu_nhanh.map((x) => <button key={x} type="button" className="kho-chip" onClick={() => doi({ ghi_chu_nhanh: f.ghi_chu_nhanh.filter((y) => y !== x) })}>{x} <X className="ic" size="1em" /></button>)}
         {!f.ghi_chu_nhanh.length && <span className="kho-nho">Chưa có — nút chọn nhanh ở khung chọn món (vd Ít đá)</span>}

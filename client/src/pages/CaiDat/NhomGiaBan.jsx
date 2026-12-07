@@ -84,7 +84,7 @@ export default function NhomGiaBan() {
     <div className="card">
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.</p>
       {/* THONG-TIN-MON-1: form thông tin món đã dời về trang món ở Kho — không còn hai chỗ sửa */}
-      <p style={{ color: 'var(--phu)', fontSize: 12, margin: '0 0 0.75rem' }}>Thông tin cho khách sửa ở Kho › Thiết lập › Món & công thức › &lt;món&gt;.</p>
+      <p style={{ color: 'var(--phu)', fontSize: 12, margin: '0 0 0.75rem' }}>Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › &lt;món&gt;.</p>
       <div className="flex flex-between mb-2">
         <div className="card-title" style={{ margin: 0 }}>Quản lý giá bán</div>
         <button className={`btn ${soDoi > 0 ? 'btn-primary' : 'btn-outline'}`} onClick={luuTatCaThayDoi} disabled={saving || soDoi === 0}
