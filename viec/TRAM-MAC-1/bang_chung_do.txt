@@ -1,0 +1,29 @@
+TRAM-MAC-1 — bằng chứng ĐỎ trên code gốc, XANH trên code đã vá (cổng A11 / A16)
+
+Lệnh (ở gốc kho): python3 viec/TRAM-MAC-1/dot_bien.py --cay-goc eddf2236
+  = chép cả cây commit eddf2236 (PHIEU: TRAM-MAC-1, chưa vá) + bài thử hiện tại, chạy bài trên cây đó.
+
+== CÂY GỐC eddf2236 · cong_cu/thu_TRAMMAC1.js: thoát 1
+   ✗ U — sập  — Error: Cannot find module '/tmp/dotbien_trammac1_cay_m4orqwts/tram_in/tim_may.js' Require stack:
+   ✗ D1 bước 072 chạy lúc khởi động: pos_tram_in có cột `mac`; pos_nang_cap ghi số 72  — [["id","ma_bam","tao_luc","tao_boi","bat_tu","che_do","ip","may","bao_luc","tam_dung_app"],[]]
+   ✗ S0 K5 trạm cũ (không gửi dia_chi) → 200 như cũ; cau_hinh có thêm mac = {} (chưa học)  — {"che_do":2,"ip":{"bill":"192.168.1.4","tem":"192.168.1.5"},"nhip_giay":5}
+   ✗ S1 báo cặp (IP đang lưu, MAC) → POS học MAC máy bill (GET /tram) và gửi lại trạm cau_hinh.mac.bill  — [null,null]
+   ✗ S4d MAC 00… / quảng bá FF… / multicast (01:00:5E, 33:33) → KHÔNG học; MAC máy thật → học (đối chứng)  — [null,null]
+   ✗ S2 cùng IP mà MAC KHÁC → KHÔNG ghi đè MAC; ghi cảnh báo canh { mac, ip, luc }
+   ✗ S2b máy cũ (MAC đã lưu) trả lời lại ở IP đó → hết cảnh báo
+   ✗ S2c IP mới + MAC trùng → đổi NGAY (cau_hinh của chính lần gọi đó) + GET /tram có doi { cu, moi, luc giờ VN }  — [{"che_do":2,"ip":{"bill":"192.168.1.4","tem":"192.168.1.5"},"nhip_giay":5},{"co_khoa"
+   … (+19 dòng)
+   TỔNG: 3 đạt · 26 hỏng
+
+== CÂY GỐC eddf2236 · tram_in/thu_tram.js: thoát 1
+   ✗ T1 trạm (đủ 4 tệp mã) KHÔNG mở cổng nào (không createServer / listen / remote-debugging-port)
+   ✗ T4 tệp bộ cài tải về = đúng danh sách công khai của server/routes/in.js
+   30 đạt · 2 hỏng
+   TỔNG: 30 đạt · 2 hỏng
+
+Vòng sửa 1 — bài mới chạy trên code TRƯỚC vá vòng 1 (git archive a83a86dc): 39 đạt · 8 hỏng
+  (U3g, U sập, S4e, S5 kéo theo, S8, S8b, S9, C sập); sau vá: 56 đạt · 0 hỏng.
+
+Trên code đã vá (python3 viec/TRAM-MAC-1/dot_bien.py --so-ca eddf2236):
+SỐ CA cong_cu/thu_TRAMMAC1.js: 56
+SỐ CA tram_in/thu_tram.js: 32
