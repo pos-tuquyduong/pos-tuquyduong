@@ -724,3 +724,17 @@ song song, làm bài canh `data/` đỏ oan. Giữ lượt bằng `tail --pid=<p
 Stop hook bỏ qua khi có tiến trình `tu_chay/cong.js chay` đang chạy.
 
 HEAD ĐÃ KIỂM: b62a220c
+
+## Chat gỡ ghép main (07.12.2026 07:40 — chat POS bàn 47)
+Phiên máy mới mở từ bản chụp cũ (3848f80) không chuyển được nhánh (người gác chặn) → chat tự gỡ 6 tệp + dist trên 493c64ff:
+- DinhMuc.jsx / SanPham.jsx: theo khuôn main XOA-MON-1 — màn KHÔNG tự gọi useAuth; `hasPermission` truyền từ Kho/index.jsx (thêm cho DinhMuc). duocSua = hasPermission('sua_mon_gia');
+  giữ cả nút Xoá món của main (duocXoa = manage_settings) + ToppingMon/ThanhLuu gác duocSua của việc.
+- Settings.jsx: giữ cả cổng "Chỉ chủ quán sửa" của việc và anNut/anSua của main; ô chọn vai theo vaiTroChonDuoc của main (BAO-MAT-POS-3, chặt hơn L14) với nhãn TEN_VAI.
+- products.js: xoá nhóm = sua_mon_gia (kế hoạch đã duyệt) + chú thích XOA-MON-1 (kem_mon). POST /:id/xoa · /:id/khoi-phuc GIỮ manage_settings như main.
+- settings.js: POST /logo = authenticate + checkPermission('manage_settings') (việc) + nhanLogo (main). Trên main cửa này KHÔNG có cổng quyền — bản ghép vá luôn.
+- thu_GONMENU1.js: B5c bản của việc, B5d/B5e bản main (XOA-MON-1).
+- thu_QUYENRA1.js (bài của việc): T3j + đột biến VS-SAN-PHAM đổi theo `hasPermission(...)`; V7 truyền hasPermission; V3d theo luật main (quản lý thêm mới chỉ Nhân viên);
+  T3b SanPham chốt thêm manage_settings:1 (nút Xoá món); T2e ngoại lệ ĐÚNG một dòng `viecMon` (xoá món); boChuThich không coi `image/*` là mở chú thích (K2: `{/* */}` của main nuốt dòng 127).
+- Máy chat: QUYENRA1 76/76 · GONMENU1 79/79 · XOAMON1 79/79 · KHOMON1 121/121 · BAOMATPOS3 42/42 · KHODONVI2 hết đỏ B3h (máy chat thiếu xlsx — cổng GitHub chạy đủ).
+- Phát hiện: xoá NHÓM kèm món (kem_mon) cần sua_mon_gia, xoá MỘT món cần manage_settings — hôm nay hai quyền bằng nhau (069 chép), nhưng nếu chủ quán tách thì lệch → hỏi chủ quán.
+

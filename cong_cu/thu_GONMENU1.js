@@ -171,17 +171,10 @@ async function phanClient() {
 
   muc('[B5/B6] nguồn màn: DanhSachMon · NhomGiaBan');
   const dsm = sx('pages', 'Kho', 'DanhSachMon.jsx');
-<<<<<<< HEAD
   k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định"; GON-MENU-2: bút chì của nó chỉ mở số phần topping (không ô đổi tên — khối nhap && !nhap.coDinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /n\.ma && \(duocSua \|\| \(quanLy && n\.co_dinh\)\) && <button[^\n]*<Pencil/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));   // QUYEN-RA-1 L5
-  k('B5d bút chì nhóm có nút "Xoá nhóm" — tắt khi còn món (disabled có điều kiện còn món), gọi DELETE /products/nhom/:ma',
-    /disabled=\{dang \|\| con > 0\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
-  k('B5e nhóm còn món: chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước"', /còn \{con\} món \(kể cả món ẩn\) — chuyển món sang nhóm khác trước/.test(dsm));
-=======
-  k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định"; GON-MENU-2: bút chì của nó chỉ mở số phần topping (không ô đổi tên — khối nhap && !nhap.coDinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /quanLy && n\.ma && <button[^\n]*<Pencil/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));
   k('B5d bút chì nhóm có nút "Xoá nhóm" — XOA-MON-1: KHÔNG mờ khi còn món (chỉ mờ lúc đang gửi), gọi DELETE /products/nhom/:ma',
     /disabled=\{dang\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
   k('B5e nhóm còn món: XOA-MON-1 chữ "Nhóm còn N món: …" + nút "Xoá nhóm và N món" (xoá kèm món)', /Nhóm còn \{con\} món: /.test(dsm) && /onClick=\{xoaKemMon\}>Xoá nhóm và \{con\} món</.test(dsm));
->>>>>>> origin/main
   k('B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)',
     /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && con === 0 && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
   const khoiTp = dsm.slice(dsm.indexOf('nhap?.coDinh &&'), dsm.indexOf('nhap && !nhap.coDinh'));

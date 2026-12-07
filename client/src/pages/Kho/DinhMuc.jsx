@@ -6,20 +6,16 @@ import { useEffect, useState } from 'react';
 import { api } from '../../utils/api';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';   // BAO-1a
 import { THU } from './chung';
-<<<<<<< HEAD
-import { useAuth } from '../../contexts/AuthContext';
-=======
 import OSoLuong from '../../components/OSoLuong';   // KHO-DON-VI-2 B3: "1,5" = 1,5 phần (dấu phẩy là số lẻ)
 import { docSoLuong, soViet } from '../../utils/soLuong.js';
->>>>>>> origin/main
 
 const O = ['', 0, 1, 2, 3, 4, 5, 6];   // '' = mọi ngày, rồi CN..T7
 const khoaO = (thu) => (thu == null ? '' : thu);
 const PHAN = { don_vi_luu: 'phần' };   // số phần món — không đơn vị khối lượng
 const docPhan = (x) => docSoLuong(x, PHAN);
 
-export default function DinhMuc({ vaiTro }) {
-  const duocSuaLech = useAuth().hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: % lệch lưu qua PUT /products/nhom/:ma
+export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (như SanPham — màn không tự gọi useAuth)
+  const duocSuaLech = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: % lệch lưu qua PUT /products/nhom/:ma
   const [dl, setDl] = useState(null);
   const [nhap, setNhap] = useState({});   // san_pham_id → { ['' | 0..6]: chuỗi }
   const [lech, setLech] = useState({});   // nhom id → chuỗi %

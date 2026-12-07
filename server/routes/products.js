@@ -130,7 +130,7 @@ router.post('/:id/chep-nhom', (req, res, next) => (/^\d+$/.test(req.params.id) ?
 });
 
 // XOA-MON-1: POST /:id/xoa · /:id/khoi-phuc — xoá MỀM / khôi phục món, cùng quyền với sửa món; luật ở kho/mon.js (xoá nhóm kèm món gọi CÙNG xoaMon).
-const viecMon = (lam) => [(req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {
+const viecMon = (lam) => [(req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), authenticate, checkPermission('manage_settings'), async (req, res) => {   // ghép QUYEN-RA-1: xoá / khôi phục món GIỮ manage_settings như XOA-MON-1 (chủ quán chưa quyết đổi — Phát hiện)
   try {
     const kq = await trongGiaoDich((tx) => lam(tx, Number(req.params.id), { nguoi: req.user.username, luc: getNow() }));
     if (kq.loi) return traLoi(res, kq.loi);
@@ -402,15 +402,10 @@ router.put('/nhom/:ma', authenticate, checkPermission('sua_mon_gia'), async (req
   } catch (err) { loiGhi(res, err); }
 });
 
-<<<<<<< HEAD
-// Xoá: chỉ nhóm không phải gốc và KHÔNG còn món nào (kể cả món đang ẩn). Điều kiện "không còn món" nằm ngay trong câu xoá — đua với việc gán món vào nhóm.
-router.delete('/nhom/:ma', authenticate, checkPermission('sua_mon_gia'), async (req, res) => {
-=======
 // Xoá: chỉ nhóm không phải gốc / cố định. Không `kem_mon`: nhóm còn món CHƯA XOÁ (kể cả món ẩn) → 409. XOA-MON-1 `?kem_mon=1`: CÙNG giao dịch xoá mềm mọi món
 // chưa xoá của nhóm (mon.xoaMon) rồi xoá nhóm. Điều kiện "không còn món chưa xoá" nằm ngay trong câu xoá — món chen vào giữa chừng → huỷ cả giao dịch.
 // Món đã xoá giữ category = mã cũ: nhóm mất thì mã mồ côi = "Chưa xếp nhóm" ở mọi màn (DanhSachMon, layMenuQuay).
-router.delete('/nhom/:ma', authenticate, checkPermission('manage_settings'), async (req, res) => {
->>>>>>> origin/main
+router.delete('/nhom/:ma', authenticate, checkPermission('sua_mon_gia'), async (req, res) => {
   try {
     const ma = req.params.ma;
     if (!(await nhomTheoMa({ queryOne }, ma))) return loiNhom(res, 404, 'NHOM_KHONG_CO', 'Không thấy nhóm này');

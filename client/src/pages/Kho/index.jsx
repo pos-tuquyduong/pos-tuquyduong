@@ -158,7 +158,7 @@ export default function Kho() {
         {tab === 'ncc' && quanLy && <NhaCungCap />}
         {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} hasPermission={hasPermission} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
-        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
+        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} hasPermission={hasPermission} />}
         </div>
       </div>
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />

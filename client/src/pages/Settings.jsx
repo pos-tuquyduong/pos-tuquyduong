@@ -1016,13 +1016,8 @@ export default function Settings() {
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner').length <= 1}
                           >
                             <Trash2 size={14} />
-<<<<<<< HEAD
-                          </button>
-                        </div>)}
-=======
                           </button>}
-                        </div>
->>>>>>> origin/main
+                        </div>)}
                       </td>
                     </tr>
                   ); })}
@@ -1795,14 +1790,8 @@ export default function Settings() {
                   value={userForm.role}
                   onChange={e => setUserForm({ ...userForm, role: e.target.value })}
                 >
-<<<<<<< HEAD
-                  <option value="staff">{TEN_VAI.staff}</option>
-                  <option value="manager">{TEN_VAI.manager}</option>
-                  {(isAdmin || userForm.role === 'owner') && <option value="owner">{TEN_VAI.owner}</option>}   {/* L14: chỉ chủ quán tạo / đặt vai chủ quán */}
-=======
-                  {[['staff', 'Staff'], ['manager', 'Manager'], ['owner', 'Owner']].filter(([v]) => vaiTroChonDuoc(v, isAdmin, editingUser?.role))
+                  {[['staff', TEN_VAI.staff], ['manager', TEN_VAI.manager], ['owner', TEN_VAI.owner]].filter(([v]) => vaiTroChonDuoc(v, isAdmin, editingUser?.role))
                     .map(([v, ten]) => <option key={v} value={v}>{ten}</option>)}
->>>>>>> origin/main
                 </select>
               </div>
             </div>

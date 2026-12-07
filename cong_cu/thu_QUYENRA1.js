@@ -62,7 +62,7 @@ const CHO_MAN = {
   'pages/Kho/CaiDatKho.jsx': { manage_settings: 1 },
   'pages/Kho/DanhSachMon.jsx': { sua_mon_gia: 1 },
   'pages/Kho/DinhMuc.jsx': { sua_mon_gia: 1 },
-  'pages/Kho/SanPham.jsx': { sua_mon_gia: 1 },
+  'pages/Kho/SanPham.jsx': { manage_settings: 1, sua_mon_gia: 1 },   // ghép main: XOA-MON-1 nút Xoá món (manage_settings)
   'pages/Kho/index.jsx': { sua_mon_gia: 1 },
   'pages/QuanLy/QuanLy.jsx': { manage_settings: 1 },
   'pages/QuanLy/menu.js': { manage_promotions: 4, manage_settings: 7, manage_users: 1 },
@@ -76,7 +76,8 @@ const cayFile = (thu, loc) => {
   if (fs.existsSync(thu)) di(thu);
   return ra.sort();
 };
-const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+const boChuThich = (s) => s.replace(/(^|[^\w'"`])\/\*[\s\S]*?\*\//g, '$1')   // "image/*" trong accept= không phải chú thích (ghép main: SanPham.jsx có {/* … */} phía sau)
+  .replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
 async function main() {
   let DS = null;
@@ -137,8 +138,11 @@ async function main() {
     && (choSv.sua_khach || []).filter((c) => /packages\.js/.test(c)).length === 3, js(choSv.sua_khach));
   k('T2d sua_mon_gia: đúng 16 chỗ (products × 14, kho/duong × 1, kho/duongThe × 1) — so BẰNG', dem('sua_mon_gia') === 16 && (choSv.sua_mon_gia || []).filter((c) => /routes[/\\]products\.js/.test(c)).length === 14
     && (choSv.sua_mon_gia || []).filter((c) => /kho[/\\]duong\.js/.test(c)).length === 1 && (choSv.sua_mon_gia || []).filter((c) => /kho[/\\]duongThe\.js/.test(c)).length === 1, js(choSv.sua_mon_gia));
+  const dongPr = boChuThich(fs.readFileSync(path.join(__dirname, '..', 'server', 'routes', 'products.js'), 'utf8')).split('\n');   // cùng cách đánh số dòng với choSv
+  const soDongXoa = dongPr.findIndex((d) => /^const viecMon = /.test(d)) + 1;   // ghép main XOA-MON-1: viecMon (POST /:id/xoa · /:id/khoi-phuc) giữ manage_settings — ngoại lệ ĐÚNG MỘT dòng
+  const XOA_MON_GIU = new RegExp(`products\\.js:${soDongXoa}$`);
   k('T2e manage_settings không còn ở products.js / kho/duong.js / kho/duongThe.js; manage_users không còn ở customers-v2.js / packages.js',
-    !(choSv.manage_settings || []).some((c) => /routes[/\\]products\.js|kho[/\\]duong(The)?\.js/.test(c)) && !(choSv.manage_users || []).some((c) => /customers-v2\.js|packages\.js/.test(c)),
+    !(choSv.manage_settings || []).filter((c) => !XOA_MON_GIU.test(c)).some((c) => /routes[/\\]products\.js|kho[/\\]duong(The)?\.js/.test(c)) && !(choSv.manage_users || []).some((c) => /customers-v2\.js|packages\.js/.test(c)),
     js([...(choSv.manage_settings || []), ...(choSv.manage_users || [])].filter((c) => /products\.js|kho[/\\]duong|customers-v2|packages/.test(c))));
 
   // ═════════════════════════════════════════════════════════════════════════
@@ -182,7 +186,7 @@ async function main() {
   k('T3h Giao hàng: ô + nút "Lưu địa chỉ" chỉ chủ / quản lý (L7)', /const quanLy = \['owner', 'manager'\]\.includes\(user\?\.role\);/.test(gh) && /\{quanLy \? <>[\s\S]{0,400}Lưu địa chỉ[\s\S]{0,600}<\/> : /.test(gh));
   k('T3i Mẫu voucher: hai ô lưu qua PUT /settings gác manage_settings (L13)', /const duocLuuCaiDat = duocSua && hasPermission\('manage_settings'\)/.test(mv) && /disabled=\{!duocLuuCaiDat\} \/>\s*\{duocLuuCaiDat && <button[^\n]*luuToiDa/.test(mv)
     && /luuMauKM\(e\.target\.value\)\} disabled=\{!duocLuuCaiDat\}/.test(mv));
-  k('T3j Kho › sửa món: trạng thái, ảnh, "+ Tạo nhóm mới", thanh Lưu, chép nhóm topping gác sua_mon_gia (L5)', /const duocSua = useAuth\(\)\.hasPermission\('sua_mon_gia'\)/.test(sp)
+  k('T3j Kho › sửa món: trạng thái, ảnh, "+ Tạo nhóm mới", thanh Lưu, chép nhóm topping gác sua_mon_gia (L5)', /const duocSua = hasPermission\('sua_mon_gia'\)/.test(sp)
     && /\{duocSua \? <DongTrangThai /.test(sp) && /\{duocSua && \(sp \? <AnhMonSua /.test(sp) && /\{duocSua && <option value="__moi">/.test(sp) && /\{duocSua && <ThanhLuu id="kho-mon"/.test(sp)
     && /duocSua=\{duocSua\}\n/.test(sp) && /\{spId && tenNhom && duocSua && \(/.test(tm));
 
@@ -466,7 +470,7 @@ async function thuMan(ap) {
       && !/\b(Owner|Manager|Staff|Username)\b/.test(chuCua(cQl)) && /Tên đăng nhập/.test(chuCua(cQl)));
     const moThem = async (vai, ds) => { const ve = await veSt({}, { auth: quyenLa(vai, ds), sp: new URLSearchParams('the=users'), tra: (u) => (u === 'usersApi.list' ? DS_NV : {}) }); nutCo(ve(), 'Thêm nhân viên')[0].props.onClick(); return ve(); };
     const giaTriVai = (cay) => duyet(cay, (e) => e.type === 'option').map((e) => e.props.value).filter((v) => ['owner', 'manager', 'staff'].includes(v));
-    k('V3d ô chọn vai: quản lý KHÔNG có "Chủ quán"; chủ quán có (L14)', bang(giaTriVai(await moThem('manager', ['manage_users'])), ['staff', 'manager']) && bang(giaTriVai(await moThem('owner', [])), ['staff', 'manager', 'owner']));
+    k('V3d ô chọn vai: quản lý thêm mới chỉ chọn được Nhân viên (main BAO-MAT-POS-3 M7, chặt hơn L14); chủ quán có cả ba', bang(giaTriVai(await moThem('manager', ['manage_users'])), ['staff']) && bang(giaTriVai(await moThem('owner', [])), ['staff', 'manager', 'owner']));
 
     // Không thẻ nào (L15)
     let goiList = 0;
@@ -518,7 +522,7 @@ async function thuMan(ap) {
   try { veDm = await dungMan(path.join(SRC, 'pages', 'Kho', 'DinhMuc.jsx')); } catch (e) { k('V7 dựng được DinhMuc.jsx', false, e.message.slice(0, 200)); }
   if (veDm) {
     const tra = (u) => (/dinh-muc/.test(u) ? { mon: [], nhom: [{ id: 1, ma: 'tea', ten: 'Trà', lech_cho_phep: 10 }] } : {});
-    const dm = async (ds2) => duyet((await veDm({ vaiTro: 'manager' }, { auth: quyenLa('manager', ds2), tra }))(), (e) => e.type === 'button' && chuCua(e) === 'Lưu').length;
+    const dm = async (ds2) => duyet((await veDm({ vaiTro: 'manager', hasPermission: (q) => ds2.includes(q) }, { auth: quyenLa('manager', ds2), tra }))(), (e) => e.type === 'button' && chuCua(e) === 'Lưu').length;
     k('V7 Định mức: nút Lưu "% lệch" của nhóm chỉ khi có sua_mon_gia (PUT /products/nhom/:ma)', (await dm(['sua_mon_gia'])) === 1 && (await dm([])) === 0, `${await dm(['sua_mon_gia'])} · ${await dm([])}`);
   }
 

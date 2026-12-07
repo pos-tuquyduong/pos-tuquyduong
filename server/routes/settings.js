@@ -279,11 +279,7 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
 // POST /api/pos/settings/logo - Upload logo cửa hàng
 // Lưu dạng base64 trong database. QUYEN-RA-1: cổng manage_settings như PUT /settings, kiểm TRƯỚC khi nhận tệp.
 // ═══════════════════════════════════════════════════════════════════════════
-<<<<<<< HEAD
-router.post('/logo', authenticate, checkPermission('manage_settings'), upload.single('logo'), async (req, res) => {
-=======
-router.post('/logo', authenticate, nhanLogo, async (req, res) => {
->>>>>>> origin/main
+router.post('/logo', authenticate, checkPermission('manage_settings'), nhanLogo, async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {

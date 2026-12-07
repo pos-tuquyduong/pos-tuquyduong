@@ -52,7 +52,7 @@ DOT_BIEN = [
   ('BV-DON-SU-CO', [(OR, "(user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders') && (", "(user?.role === 'owner' || user?.role === 'manager') && (", 1)], r'✗ T3g ', 'QR'),
   ('BV-GIAO-HANG', [(GH, "{quanLy ? <>", "{true ? <>", 1)], r'✗ T3h ', 'QR'),
   ('VS-MAU-VOUCHER', [(MV, "const duocLuuCaiDat = duocSua && hasPermission('manage_settings');", "const duocLuuCaiDat = duocSua;", 1)], r'✗ T3i ', 'QR'),
-  ('VS-SAN-PHAM', [(SP, "const duocSua = useAuth().hasPermission('sua_mon_gia');", "const duocSua = useAuth().hasPermission('manage_settings');", 1)], r'✗ T3j ', 'QR'),
+  ('VS-SAN-PHAM', [(SP, "const duocSua = hasPermission('sua_mon_gia');", "const duocSua = hasPermission('manage_settings');", 1)], r'✗ T3j ', 'QR'),
   ('VS-NUT-MON', [(DSM, "{duocSua && <button className=\"btn btn-primary\" onClick={onThem}>+ Thêm món</button>}", "{quanLy && <button className=\"btn btn-primary\" onClick={onThem}>+ Thêm món</button>}", 1)], r'✗ V6b ', 'QR'),
   ('BV-DINH-MUC', [(DM, "{duocSuaLech && <button className=\"btn btn-sm btn-outline\"", "{<button className=\"btn btn-sm btn-outline\"", 1)], r'✗ V7 ', 'QR'),
   ('VS-BACKUP-NUT', [(SE, '{isAdmin ? <button \n', '{true ? <button \n', 1)], r'✗ V2b ', 'QR'),
