@@ -68,17 +68,21 @@ router.post('/pin-chu-quan', authenticate, async (req, res) => {
   }
 });
 
-/** Ghi MỘT dòng sổ cấp / thu hồi trong giao dịch (expires_at = hạn của hạng tính LÚC GHI — chỉ API /nhat-ky trả ra; màn nhật ký không hiện,
- *  hàm hạng không dùng: hạn thật cộng lại từ sổ). */
+/** Ghi MỘT dòng sổ cấp / thu hồi TRONG giao dịch `tx` (expires_at = hạn của hạng tính LÚC GHI — chỉ API /nhat-ky trả ra; màn nhật ký không hiện,
+ *  hàm hạng không dùng: hạn thật cộng lại từ sổ). XOA-TK-1 (Q9): xoá tài khoản thu hồi thẻ bằng cùng hàm này. */
+async function ghiDongThe(tx, phone, hang, loai, soThang, nguoi, now) {
+  const dong = { tier_id: hang.id, tier_name: hang.name, loai, so_thang: soThang, purchased_at: now };
+  const han = await hanSauDong(tx, phone, dong);
+  await tx.run(`INSERT INTO pos_membership_purchases
+    (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at, created_by, loai, so_thang)
+    VALUES (?, ?, ?, 0, NULL, ?, ?, ?, ?, ?)`, [phone, hang.id, hang.name, now, han, nguoi, loai, soThang]);
+}
+
+/** Cấp / thu hồi ở quầy: MỘT giao dịch riêng quanh ghiDongThe. */
 async function ghiDong(phone, hang, loai, soThang, nguoi) {
-  const now = getNow();
   const tx = await beginTransaction();
   try {
-    const dong = { tier_id: hang.id, tier_name: hang.name, loai, so_thang: soThang, purchased_at: now };
-    const han = await hanSauDong(tx, phone, dong);
-    await tx.run(`INSERT INTO pos_membership_purchases
-      (customer_phone, tier_id, tier_name, price_paid, order_id, purchased_at, expires_at, created_by, loai, so_thang)
-      VALUES (?, ?, ?, 0, NULL, ?, ?, ?, ?, ?)`, [phone, hang.id, hang.name, now, han, nguoi, loai, soThang]);
+    await ghiDongThe(tx, phone, hang, loai, soThang, nguoi, getNow());
     await tx.commit();
   } catch (e) {
     await tx.rollback();
@@ -134,3 +138,4 @@ router.post('/thu-hoi', authenticate, checkPermission('cap_hang'), async (req, r
 });
 
 module.exports = router;
+module.exports.ghiDongThe = ghiDongThe;

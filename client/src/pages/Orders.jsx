@@ -9,7 +9,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ordersApi, api, inTramApi, hoaDonApi } from '../utils/api';
+import { ordersApi, api, inTramApi, hoaDonApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ · DON-HOP-1: hoaDonApi
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
@@ -113,7 +113,7 @@ export default function Orders() {
     setLoadingDamages(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/damages', { headers: { 'Authorization': `Bearer ${token}` } });
+      const res = await fetchCoHan('/api/pos/damages', { headers: { 'Authorization': `Bearer ${token}` } });
       const data = await res.json();
       if (data.success) setDamages(data.logs || []);
     } catch (err) { console.error('Load damages error:', err); }
@@ -163,7 +163,7 @@ export default function Orders() {
     // Settings từ API (không có logo, nhẹ)
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/settings', {
+      const res = await fetchCoHan('/api/pos/settings', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -246,7 +246,7 @@ export default function Orders() {
     setSubmittingDamage(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/damages', {
+      const res = await fetchCoHan('/api/pos/damages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify({
@@ -305,7 +305,7 @@ export default function Orders() {
   const handleViewDetail = async (order) => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch(`/api/pos/orders/${order.id}`, {
+      const res = await fetchCoHan(`/api/pos/orders/${order.id}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       const data = await res.json();
@@ -326,7 +326,7 @@ export default function Orders() {
     if (selectedOrder?.customer_phone) {
       try {
         const token = localStorage.getItem('pos_token');
-        const res = await fetch(`/api/pos/v2/customers/${selectedOrder.customer_phone}`, {
+        const res = await fetchCoHan(`/api/pos/v2/customers/${selectedOrder.customer_phone}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         if (res.ok) {
@@ -715,8 +715,8 @@ export default function Orders() {
                 </button>
               ))}
 
-              {/* Nút xử lý sự cố - chỉ Manager/Owner */}
-              {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && (
+              {/* Nút xử lý sự cố — chủ quán / quản lý CÓ quyền manage_orders (QUYEN-RA-1 L6: cùng cổng POST /damages) */}
+              {selectedOrder.status !== 'cancelled' && !laDonNap(selectedOrder) && (user?.role === 'owner' || user?.role === 'manager') && hasPermission('manage_orders') && (
                 <button onClick={() => openDamageModal(selectedOrder)} style={{
                   flex: 1, minWidth: '120px', padding: '0.75rem',
                   background: 'var(--vang-nhat)', color: 'var(--vang-dam)', border: '1px solid var(--vang)',

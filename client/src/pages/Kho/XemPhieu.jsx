@@ -14,11 +14,14 @@ import { so, soGon, tien, gio, TRANG_THAI, TEN_SU_CO, veLuu } from './chung';
 import { thuNhoAnh, guiAnhPhieu, ANH_HOA_DON, SO_ANH_HOA_DON, kb } from './anh';
 import { docInPhieuKho, thuTuNutIn } from '../../utils/inPhieu';
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import ThuLai from '../../components/ThuLai';   // HAN-CHO-1
+import './inPhieuKho.css';   // IN-THU-1: Cài đặt cũng vẽ phiếu này (In thử) — khuôn in nằm ở đây, không chỉ khi mở Kho
 
 const LAM_MOI_MS = 15000;
 // KHO-IN-1: khổ giấy theo tên khổ của KHO_PHIEU_KHO (utils/inPhieu.js); khổ mặc định của từng loại do Cài đặt in phiếu quyết định.
 const KHO_IN = { a5: '@page { size: A5; margin: 8mm; }', a4: '@page { size: A4; margin: 12mm; }' };
 const NHAN_NUT_IN = { a5: 'In A5', a4: 'In A4' };
+const NHAN_NUT_THU = { a5: 'In thử A5', a4: 'In thử A4' };   // IN-THU-1
 const luong = (n) => `${so(n.luong_hien)} ${n.don_vi || ''}`;
 const TEN_LOAI = { DH: 'Đơn đặt hàng', PN: 'Phiếu nhận hàng', PS: 'Phiếu xử lý phát sinh', KK: 'Phiếu kiểm kê' };
 const khoaDong = (n) => (n.nguyen_lieu_id != null ? `nl${n.nguyen_lieu_id}` : `sp${n.san_pham_id}`);
@@ -26,12 +29,16 @@ const khoaDong = (n) => (n.nguyen_lieu_id != null ? `nl${n.nguyen_lieu_id}` : `s
 /** KHO-GON-2 B4: ảnh hoá đơn của phiếu nhận — đọc từng ảnh qua đường có kiểm quyền phiếu; chạm phóng to; gắn thêm (thu nhỏ ở máy). */
 function AnhHoaDon({ p, anh, duocGan, daDoi }) {
   const [src, setSrc] = useState({});
+  const [hongAnh, setHongAnh] = useState({});   // HAN-CHO-1: ảnh tải hỏng / quá hạn → Thử lại (trước: nuốt lỗi, "Đang tải ảnh…" mãi)
   const [to, setTo] = useState(null);
   const [dang, setDang] = useState(false);
+  const taiAnh = (id) => {
+    setHongAnh((h) => ({ ...h, [id]: null }));
+    api.get(`/kho/phieu/${p.id}/anh/${id}`).then((r) => setSrc((s) => ({ ...s, [id]: `data:${r.kieu};base64,${r.du_lieu}` })))
+      .catch((e) => setHongAnh((h) => ({ ...h, [id]: e })));
+  };
   useEffect(() => {
-    for (const a of anh) {
-      if (!src[a.id]) api.get(`/kho/phieu/${p.id}/anh/${a.id}`).then((r) => setSrc((s) => ({ ...s, [a.id]: `data:${r.kieu};base64,${r.du_lieu}` }))).catch(() => {});
-    }
+    for (const a of anh) if (!src[a.id]) taiAnh(a.id);
   }, [anh, p.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const them = async (e) => {
     const tep = e.target.files && e.target.files[0];
@@ -51,7 +58,8 @@ function AnhHoaDon({ p, anh, duocGan, daDoi }) {
     <div className="kho-khong-in">
       <h4 className="kho-muc">Ảnh hoá đơn ({anh.length}/{SO_ANH_HOA_DON})</h4>
       <div className="kho-anh-hd">
-        {anh.map((a) => (src[a.id] ? <img key={a.id} src={src[a.id]} alt="Ảnh hoá đơn" onClick={() => setTo(src[a.id])} /> : <span key={a.id} className="kho-nho">Đang tải ảnh…</span>))}
+        {anh.map((a) => (src[a.id] ? <img key={a.id} src={src[a.id]} alt="Ảnh hoá đơn" onClick={() => setTo(src[a.id])} />
+          : hongAnh[a.id] ? <ThuLai key={a.id} loi={hongAnh[a.id]} onThuLai={() => taiAnh(a.id)} /> : <span key={a.id} className="kho-nho">Đang tải ảnh…</span>))}
         {duocGan && anh.length < SO_ANH_HOA_DON && (
           <label className="btn btn-outline">{dang ? 'Đang gửi…' : '＋ Ảnh hoá đơn'}
             <input type="file" accept="image/*" capture="environment" disabled={dang} onChange={them} style={{ display: 'none' }} /></label>
@@ -101,7 +109,8 @@ function thanSua(dl, sua) {
     : d.nguyen_lieu_id ? { nguyen_lieu_id: d.nguyen_lieu_id, luong: d.moi, cho_mon_id: d.cho_mon_id } : { san_pham_id: d.san_pham_id, luong: d.moi })) };
 }
 
-export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
+/** `mau` (IN-THU-1): phiếu mẫu có sẵn (utils/inPhieu.js PHIEU_MAU) — không tải, không gọi POST /in (không đếm lần in), chỉ có nút In thử. */
+export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong, mau }) {
   const [dl, setDl] = useState(null);
   const [loi, setLoi] = useState('');
   const [dangGhi, setDangGhi] = useState(false);
@@ -110,7 +119,7 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
   const [nhap, setNhap] = useState({});   // san_pham_id → { so_thuc, ghi_chu } đang sửa
   const [sua, setSua] = useState(null);   // chủ quán sửa: san_pham_id → số phần
 
-  const tai = () => api.get(`/kho/phieu/${id}`).then(setDl).catch((e) => setLoi(e.message));
+  const tai = () => (mau ? Promise.resolve(setDl(mau)) : api.get(`/kho/phieu/${id}`).then(setDl).catch((e) => setLoi(e.message)));
   useEffect(() => { setDl(null); tai(); }, [id]);
   useEffect(() => { api.get('/settings').then((r) => setCaiDat(r.data || {})).catch(() => {}); }, []);
   useEffect(() => {
@@ -151,7 +160,7 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
   }, 'lưu kết quả', 'Đã lưu kết quả');
 
   const mac = docInPhieuKho(caiDat, dl?.phieu.loai);
-  const lui = <ThanhLui ten="Phiếu" onLui={dong} />;   // KHO-MON-1 D3: nút lui ở TRÊN
+  const lui = mau ? null : <ThanhLui ten="Phiếu" onLui={dong} />;   // KHO-MON-1 D3: nút lui ở TRÊN
   if (!dl) return <div>{lui}{loi ? <div className="kho-loi">{loi}</div> : 'Đang tải…'}</div>;
   const p = dl.phieu;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
@@ -261,9 +270,9 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong }) {
           </>
         )}
         {daDuyet && thuTuNutIn(mac.kho).map((k, i) => (
-          <button key={k} className={`btn ${i === 0 ? 'btn-primary' : 'btn-outline'}`} disabled={dangGhi} onClick={() => inRa(k)}>{NHAN_NUT_IN[k]}{i === 0 && ` · mặc định${mac.ban > 1 ? ` · ${mac.ban} bản` : ''}`}</button>
+          <button key={k} className={`btn ${i === 0 ? 'btn-primary' : 'btn-outline'}`} disabled={dangGhi} onClick={() => (mau ? setKho(k) : inRa(k))}>{(mau ? NHAN_NUT_THU : NHAN_NUT_IN)[k]}{i === 0 && ` · mặc định${mac.ban > 1 ? ` · ${mac.ban} bản` : ''}`}</button>
         ))}
-        {chuQuan && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && p.su_co !== 'ban_hang' && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn
+        {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && p.su_co !== 'ban_hang' && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn
           <>
             {(laPX || daDuyet) && <button className="btn btn-outline" onClick={() => setSua(laPX ? Object.fromEntries(dl.theo_mon.map((m) => [m.san_pham_id, String(m.so_phan)]))
               : Object.fromEntries(dl.dong.map((d) => [d.id, soGon(d.luong_hien)])))}>Sửa</button>}

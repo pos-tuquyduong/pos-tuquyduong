@@ -220,7 +220,7 @@ nhom('C · BÁNH CÓC — chỉ được siết, không được nới');
 
 // C1 — fetch trần ngoài api.js. NGƯỠNG CHỈ ĐƯỢC GIẢM.
 // Dọn xong một file thì hạ số này xuống, không bao giờ tăng.
-const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
+const NGUONG_FETCH = 1; // 17 -> 1: HAN-CHO-1 doi 16 cho sang fetchCoHan (utils/api.js, co han cho); con 1 cho logo (logoCache.js co han rieng 8 s); 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
 {
   let n = 0;
   const theoFile = {};
@@ -238,6 +238,37 @@ const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (Invoic
   } else {
     pass(`fetch trần ngoài api.js = ${n}`, 'đúng ngưỡng, chưa dọn thêm');
   }
+}
+
+// C2 — HAN-CHO-1: không lời gọi nào chờ mãi. (a) quầy: api.js có ĐÚNG MỘT fetch( — trong goiFetch, có bộ huỷ hẹn giờ; (b) máy chủ: dùng lối có
+// hạn của KHO-CHAM-1 (gốc duy nhất) — client libsql chỉ tạo qua taoKetNoi (fetch: fetchKho); fetchKho LUÔN gửi kèm tín hiệu huỷ (tín hiệu của coHan,
+// không có thì AbortSignal.timeout); coHan huỷ thật khi hết hạn; mọi execute / commit trong query, run, beginTransaction đi qua chayKho.
+{
+  const api = boGhiChu(doc('client/src/utils/api.js'));
+  const goi = (api.match(/async function goiFetch\([^)]*\) \{[\s\S]*?\n\}/) || [''])[0];
+  const soFetch = (api.match(/\bfetch\s*\(/g) || []).length;
+  if (soFetch === 1 && /\bfetch\s*\(/.test(goi) && /setTimeout\(\(\) => huy\.abort\(\), han\)/.test(goi) && /signal: huy\.signal/.test(goi)) {
+    pass('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', 'HAN-CHO-1');
+  } else {
+    fail('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', `fetch( trong api.js: ${soFetch}; goiFetch ${goi ? 'thiếu hẹn giờ huỷ / signal' : 'không thấy'} — mọi lời gọi phải qua goiFetch (HAN-CHO-1)`);
+  }
+  const kho = boGhiChu(doc('server/database.js'));
+  const than = (dau) => { const i = kho.indexOf(dau); return i < 0 ? '' : kho.slice(i, kho.indexOf('\n}', i)); };
+  const loi = [];
+  const tao = kho.match(/\bcreateClient\s*\(/g) || [];
+  if (tao.length !== 1 || !/const taoKetNoi = \(cauHinh\) => createClient\(\{ \.\.\.cauHinh, fetch: fetchKho \}\)/.test(kho)) loi.push(`createClient( ${tao.length} chỗ — chỉ được trong taoKetNoi (fetch: fetchKho)`);
+  const fk = than('async function fetchKho(');
+  if (!/const signal = tin && !tin\.aborted \? tin : AbortSignal\.timeout\(/.test(fk) || !/fetchGoc\([^;]*\bsignal\b/.test(fk)) loi.push('fetchKho không luôn gửi tín hiệu huỷ (tín hiệu coHan hoặc AbortSignal.timeout)');
+  const ch = than('function coHan(');
+  if (!/setTimeout\(\(\) => \{[^}]*huy\.abort\(\)/.test(ch) || !/tinHieuKho\.run\(huy\.signal/.test(ch)) loi.push('coHan không huỷ yêu cầu khi hết hạn');
+  for (const ham of ['async function query(', 'async function run(', 'async function beginTransaction(']) {
+    const t = than(ham);
+    const goiKho = t.match(/\b(db|tx)\.(execute|commit|batch|executeMultiple)\s*\(/g) || [];
+    const coHanCau = t.match(/chayKho\(\(\) => (db|tx)\.(execute|commit)\s*\(/g) || [];
+    if (!t || !goiKho.length || goiKho.length !== coHanCau.length) loi.push(`${ham.replace('async function ', '').replace('(', '')}: ${goiKho.length} câu tới kho, ${coHanCau.length} qua chayKho`);
+  }
+  const ten = 'database.js: mọi câu tới kho qua lối có hạn (taoKetNoi → fetchKho, chayKho → coHan)';
+  if (loi.length) fail(ten, loi.join(' · ') + ' (HAN-CHO-1 · KHO-CHAM-1)'); else pass(ten, 'HAN-CHO-1 · KHO-CHAM-1');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -518,6 +549,7 @@ chayBaiThat('cong_cu/thu_GIAO4.js');   // GIAO-4: Ahamove báo phí 0đ / âm �
 chayBaiThat('cong_cu/thu_GIAOTOADO1.js');   // GIAO-TOA-DO-1: báo phí trả toa_do = cặp toạ độ đã lưu (khung VN, null nếu thiếu), quầy + App, log [GIAO] toa_do co|khong
 chayBaiThat('cong_cu/thu_GIAOLOI1.js');   // GIAO-LOI-1: lỗi Ahamove đúng nguyên nhân — 5xx / 429 / 408 / hết giờ = "Máy chủ Ahamove đang bận…", 4xx khác = "không nhận địa chỉ", màn "Cách quán X km"
 chayBaiThat('cong_cu/thu_DOISOATNHANH.js');   // DOISOAT-NHANH: Đối soát log từng bước, hạn mỗi câu + cả lượt (không treo), dừng khi khách bỏ, [CHAM] đang chờ k câu
+chayBaiThat('cong_cu/thu_HANCHO1.js');   // HAN-CHO-1 (chạy riêng ~39 s): mọi câu kho + lời gọi quầy có hạn chờ, ghi quá hạn "chưa biết đã ghi", màn "Máy chủ chậm — Thử lại", luồng dài không bị chặn
 chayBaiThat('cong_cu/thu_NAP1.js');   // NAP-1: gói nạp ở quầy, ví hai ngăn (tiền nạp / thưởng nạp), điểm khi tiêu ví, sổ sách tiền nạp
 chayBaiThat('cong_cu/thu_DIEMMON1.js');   // DIEM-MON-1: tích điểm theo món / gói / hạng — chỉ cộng phần dòng bật, trừ theo dòng (CÁCH 2), I8
 chayBaiThat('cong_cu/thu_KHTHE1.js');   // KH-THE-1: App KH mua thẻ hạng chung giỏ, hạng lên lúc đã thu, giỏ không pha bán mọi giờ, quyền lợi hạng (023)
@@ -680,8 +712,8 @@ function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
   const src = boGhiChu(doc('server/routes/wallets.js'));
   const m = src.match(/const LOAI_TINH_VAO_VI\s*=\s*\[([^\]]*)\]/);
   const ds = m ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort().join(',') : '';
-  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 8 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card), không có debt_payment',
-    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,topup',
+  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 9 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card; XOA-TK-1 Q1 01.12 thêm xoa_tai_khoan), không có debt_payment',
+    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,topup,xoa_tai_khoan',
     'danh sách đang là: ' + (ds || '(không có)'));
   const a = src.indexOf('async function reconcileWallet');
   const than = a < 0 ? '' : src.slice(a, src.indexOf('\n}', a));
@@ -913,13 +945,16 @@ chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài đ�
 chayBaiThat('cong_cu/thu_LOGOTAI1.js');   // LOGO-TAI-1: thu nhỏ logo ở máy (400 px · 40 KB), tải có hạn 20 giây qua api.js, không bao giờ im lặng, máy chủ trần 60 KB + không đọc lại cả dòng
 chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
 chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
+chayBaiThat('cong_cu/thu_QUYENRA1.js');   // QUYEN-RA-1: danh sách quyền MỘT nguồn (danhSachQuyen.js) — khoá máy chủ / màn ⊆ danh sách, ô không chết, bước 069 chép quyền, nút khớp cổng máy chủ
 chayBaiThat('cong_cu/thu_PHACHEGON1.js');   // PHA-CHE-GON-1: Kho › Pha chế theo việc cần làm, công thức & cách pha nhân theo số phần, Sổ cách pha
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
 chayBaiThat('cong_cu/thu_DONGOP1.js');   // DON-GOP-1: 📦 Đơn = đơn quầy + đơn App + đơn giao một danh sách (GET /orders gắn nguồn / bước / giao ≤ 2 truy vấn, lọc, tổng, nút Nhận, /don-app chuyển hướng, không nút thu)
 chayBaiThat('cong_cu/thu_KHODONVI2.js');   // KHO-DON-VI-2: khối lượng hiện g / thể tích hiện ml (bước 065, đường thêm, khôi phục sao lưu) + ô số thông minh ("1,5kg", "1.500", rời ô hiện "10.000 g", Xem lại & lưu theo đơn vị hiện)
 chayBaiThat('cong_cu/thu_KHOTOPPINGHIEN1.js');   // KHO-TOPPING-HIEN-1: màn sửa món — khối Topping hiện sẵn, "Bán riêng trong nhóm Topping", nhắc nhập giá, nhắc tắt Đang bán
+chayBaiThat('cong_cu/thu_LAMMOI1.js');   // LAM-MOI-1: màn Bán hàng + dải "Bán không kiểm kho" tự làm mới khi quay lại tab / theo nhịp 60 giây (một hook), không giật màn, lỗi ngầm không báo
 chayBaiThat('cong_cu/thu_BANTHU1.js');   // BAN-THU-1: công tắc tạm "Bán không kiểm kho" (chỉ chủ quán, 0/1) — menu sáng, bán được, kho không trừ; tắt y như cũ; dải vàng
 chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ liệu (068, chỉ chủ quán ghi + nhật ký, ảnh 23 KB, /api/kh/menu nhu_cau_ds + moi, màn danh sách + bảng tick)
+chayBaiThat('cong_cu/thu_INTHU1.js');   // IN-THU-1: nút In thử từng loại tờ (lệnh order 0 / nguon thu — không đơn, không tiền, không số HD; tối đa 1 lệnh chờ / loại, hạn 300 s; thử xếp sau lệnh thật) + In thử A5 / A4 phiếu kho; vẽ thật bằng Chromium
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

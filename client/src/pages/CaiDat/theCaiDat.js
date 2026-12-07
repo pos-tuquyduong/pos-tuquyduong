@@ -1,8 +1,8 @@
 // GON-MENU-2 — bảng thẻ của trang /settings?the=<mã> và quyền của từng thẻ. MỘT nguồn cho App.jsx (thẻ lạ / thiếu → về /quan-ly) và Settings.jsx (chọn thẻ đầu tiên người dùng xem được).
 // Đúng thứ tự: thẻ đầu tiên người dùng THẬT SỰ có quyền sẽ là thẻ mặc định, tránh tab mặc định bị ẩn mà nội dung vẫn hiện ngầm.
 export const QUYEN_THE = {
-  packages: 'manage_users', goiNap: 'manage_products', users: 'manage_users',
-  permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_settings',
+  packages: 'sua_khach', goiNap: 'manage_products', users: 'manage_users',
+  permissions: 'manage_permissions', backup: 'export_data', loyalty: 'manage_promotions',
   rewards: 'manage_promotions', signup: 'manage_settings', flash: 'manage_settings',
   tiers: 'manage_promotions', gioHoatDong: 'manage_settings', amThanh: 'manage_settings', manKhach: 'manage_settings', chuongTrinh: 'manage_promotions', giaoHang: 'manage_settings', quangCao: 'manage_settings',
   appKh: 'chi_chu_quan', pin: 'chi_chu_quan', danhGia: 'chi_chu_quan',   // DANH-GIA-1: đánh giá Google — chỉ chủ quán

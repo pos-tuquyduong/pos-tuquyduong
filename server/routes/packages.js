@@ -47,7 +47,7 @@ const tongTheoLoai = (ds) => {
 };
 
 // POST / — Thêm template
-router.post('/', authenticate, checkPermission('manage_users'), async (req, res) => {
+router.post('/', authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const { code, name, description, price, unit, package_items, is_active, sort_order } = req.body;
     let { total_qty } = req.body;
@@ -73,7 +73,7 @@ router.post('/', authenticate, checkPermission('manage_users'), async (req, res)
 });
 
 // PUT /:id — Sửa template (🔒 LOCK khi có KH đang dùng)
-router.put('/:id', authenticate, checkPermission('manage_users'), async (req, res) => {
+router.put('/:id', authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const { id } = req.params;
     const existing = await queryOne('SELECT * FROM pos_packages WHERE id = ?', [id]);
@@ -125,7 +125,7 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
 });
 
 // DELETE /:id (🔒 LOCK)
-router.delete('/:id', authenticate, checkPermission('manage_users'), async (req, res) => {
+router.delete('/:id', authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const { id } = req.params;
     const activeUsers = await countActiveUsers(id);
@@ -236,6 +236,15 @@ router.get('/customer-packages/:id/deliveries', authenticate, async (req, res) =
 // P26c (A4): BỎ PUT /customer-packages/:id/deliver — không màn hình gọi, cộng lượt không trần, không tạo đơn. Lấy từ gói qua
 // POST /orders (customer_package_id).
 
+// XOA-TK-1 (Q9): MỘT vị từ "gói còn dùng" + MỘT câu kết thúc gói — route dưới và xoá tài khoản (utils/xoaTaiKhoan.js) cùng gọi. `b` = bí danh bảng.
+const DK_GOI_CON_DUNG = (b = '', c = b ? b + '.' : '') => `${c}status = 'active' AND ${c}delivered_qty < ${c}total_qty`;
+/** Kết thúc gói `id` (chỉ khi còn dùng — hai người cùng bấm chỉ một lần qua) trong giao dịch `tx` → true | false. Không ghi ví. */
+async function ketThucGoi(tx, id, ghiChu, now) {
+  const doi = await tx.run(`UPDATE pos_customer_packages SET status = 'cancelled', notes = ?, updated_at = ? WHERE id = ? AND ${DK_GOI_CON_DUNG()}`,
+    [ghiChu, now, id]);
+  return doi.changes === 1;
+}
+
 // PUT /customer-packages/:id/cancel — Kết thúc gói (GOI-1 Q5 "Dừng gói"; GOI-2 Q4 thêm `hoan`): chỉ quyền hoàn gói, bắt lý do, KHÔNG xoá —
 // giữ lịch sử để đối soát. `hoan: true` → hoàn phần còn lại vào ví theo soTienHoanGoi, ghi ví bằng ghiHoan như huỷ đơn; không gửi / false →
 // không hoàn (như GOI-1). Mọi thứ trong MỘT giao dịch; cổng `status = 'active' AND delivered_qty < total_qty` chặn gói đã xong, đã kết thúc
@@ -261,9 +270,7 @@ router.put('/customer-packages/:id/cancel', authenticate, checkPermission('refun
         }
       }
       const ghi = `${cp.notes ? cp.notes + '\n' : ''}Kết thúc gói (${hoan ? 'hoàn ' + tien.tong + 'đ' : 'không hoàn'}): ${lyDo} — ${req.user.username} ${now} (đã lấy ${cp.delivered_qty}/${cp.total_qty})`;
-      const doi = await tx.run(`UPDATE pos_customer_packages SET status = 'cancelled', notes = ?, updated_at = ?
-        WHERE id = ? AND status = 'active' AND delivered_qty < total_qty`, [ghi, now, id]);
-      if (doi.changes !== 1) return { huy: true, status: 400, body: { success: false, code: 'GOI_KHONG_DUNG_DUOC', error: 'Gói không còn đang dùng — không kết thúc được' } };
+      if (!(await ketThucGoi(tx, id, ghi, now))) return { huy: true, status: 400, body: { success: false, code: 'GOI_KHONG_DUNG_DUOC', error: 'Gói không còn đang dùng — không kết thúc được' } };
       if (hoan && tien.tong > 0) {
         await ghiHoan(tx, tien.don, { me: tien.me, tuVi: tien.vi, tienMat: tien.tien_mat }, { nguoi: req.user.username, luc: now,
           ghiChu: `Hoàn kết thúc gói KH #${cp.id} (đơn ${tien.don.code})`,
@@ -278,3 +285,5 @@ router.put('/customer-packages/:id/cancel', authenticate, checkPermission('refun
 });
 
 module.exports = router;
+module.exports.DK_GOI_CON_DUNG = DK_GOI_CON_DUNG;
+module.exports.ketThucGoi = ketThucGoi;
