@@ -62,6 +62,8 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
     try { await viec(); baoXong(loiBao); if (!giuMo) setNhap(null); await tai(); } catch (e) { baoLoiTu(viecLoi, e); } finally { setDang(false); }
   };
   const nhomSua = nhap?.ma ? nhom.find((g) => g.ma === nhap.ma) : null;
+  const oAnhNhom = nhomSua && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten} laChu={user?.role === 'owner'}
+    onDoi={(a) => setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))} />;   // ANH-THE-1: ô ảnh nhóm — MỘT chỗ cho hộp sửa nhóm thường và nhóm cố định
   // GON-MENU-2: CÙNG route NHOM-MON-1 mà bảng Nhóm món cũ (NhomGiaBan) từng gọi — không route mới
   const batQuay = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_quay: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm ở quầy' : 'Đã ẩn nhóm ở quầy', 'đổi hiện ở quầy', true);
   const batApp = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_app: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm trên App' : 'Đã ẩn nhóm trên App', 'đổi hiện trên App', true);
@@ -116,6 +118,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
       {quanLy && <OAnhCoDinh api={anhTheApi} ma="tat_ca" ten="Tất cả" laChu={user?.role === 'owner'} />}{/* ANH-APP-1: ô "Tất cả" đứng đầu hàng tab nhóm */}
       {nhap?.coDinh && (
         <div style={{ marginTop: '0.5rem' }}>
+          {oAnhNhom}{/* ANH-APP-1 (A1): nhóm cố định (Topping) cũng gắn được ảnh — trước đây khối này không có ô ảnh */}
           <ToppingToiDa />
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Đóng</button>
         </div>
@@ -137,8 +140,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             <button className="btn btn-primary" disabled={dang} onClick={xoaKemMon}>Xoá nhóm và {con} món</button>
             <button className="btn btn-outline" onClick={() => setNhap({ ...nhap, xoa: false })}>Thôi</button>
           </>}
-          {nhomSua && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten} laChu={user?.role === 'owner'}
-            onDoi={(a) => setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))} />}
+          {oAnhNhom}
           {nhomSua && <>
             <label className="kho-nho"><input type="checkbox" checked={!!nhomSua.hien_quay} disabled={!duocSua || dang} onChange={(e) => batQuay(e.target.checked)} /> Hiện ở quầy</label>
             <label className="kho-nho"><input type="checkbox" checked={!!nhomSua.hien_app} disabled={!duocSua || dang} onChange={(e) => batApp(e.target.checked)} /> Hiện trên App</label>
