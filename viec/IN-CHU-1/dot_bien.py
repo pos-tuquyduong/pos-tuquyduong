@@ -13,7 +13,7 @@ import os, re, shutil, subprocess, sys, tempfile
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_INCHU1.js'
-IS, KT = 'client/src/pages/InvoiceSettings.jsx', 'kiem_tra_truoc_khi_giao.js'
+IS, KT, IP = 'client/src/pages/InvoiceSettings.jsx', 'kiem_tra_truoc_khi_giao.js', 'client/src/components/InvoicePreview.jsx'
 DUOI = '{title.includes(" — ") && <> <span style={{ whiteSpace: "nowrap" }}>— {title.split(" — ")[1]}</span></>}'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay)], mẫu phải thấy trong dòng ✗)
@@ -27,7 +27,8 @@ DOT_BIEN = [
   ('BV-TIEU-DE-CU', [(IS, 'title="Cuối bill — in trên bill"', 'title="FOOTER"')], r'✗ A1g '),
   ('BV-CHU-THICH-CU', [(IS, '{/* Khối Đơn hàng */}', '{/* ORDER INFO Section */}')], r'✗ A5a '),
   ('BV-DUOI-BO', [(IS, '<span>{title.split(" — ")[0]}' + DUOI + '</span>', '<span>{title}</span>')], r'✗ A3b '),
-  ('BV-BO-KIEM', [(KT, "chayBaiThat('cong_cu/thu_INCHU1.js');", '')], r'✗ A6 '),
+  ('BV-BO-KIEM', [(KT, "chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH);", '')], r'✗ A6 '),
+  ('VS-FOOTER-FILE-KHAC', [(IP, "getAlign('footer')", "getAlign('FOOTER')")], r'✗ A4 '),   # A4 quét cả client/src: mẫu cấm ở file KHÁC, không ca so bằng nào khác bắt
 ]
 
 

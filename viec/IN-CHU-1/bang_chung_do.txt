@@ -20,7 +20,8 @@ Lệnh: python3 viec/IN-CHU-1/dot_bien.py --cay-goc 4240f480   (git archive 4240
    ✗ D1 [390px] 7 khối hiện đúng chữ mới (client/dist đã build)  — ["HEADER","ĐƠN HÀNG","KHÁCH HÀNG","BẢNG SẢN PHẨM","THANH TOÁN","CHỮ KÝ","FOOTER"]
    ✗ D3 [390px] đuôi "— in trên bill" của mọi khối nằm trên MỘT dòng  — [0,0,0,0,0,0,0]
    CHƯA KIỂM S — không đọc được lịch sử git hoặc chưa có commit IN-CHU-1: (thoát 128)
-   (3 ca XANH trên gốc là ca "phải KHÔNG đổi": A2 khoá cài đặt id giữ nguyên, A3a SectionHeader vẽ đúng chữ được đưa vào, A3c tiêu đề không " — " vẽ nguyên.
+   (3 ca XANH trên gốc: A2 (khoá cài đặt id giữ nguyên) và A3c (tiêu đề không " — " vẽ nguyên) là ca "phải KHÔNG đổi"; A3a xanh trên gốc vì gốc vẽ
+    {title} nguyên văn — nó khoá cách tách tên / đuôi MỚI, đột biến VS-TACH-SAI chứng minh nó bắt.
     Phần D / S ngoài SỐ CA; trên gốc S "CHƯA KIỂM" vì cây git archive không có .git.)
 
 == HEAD (sau vá) · node cong_cu/thu_INCHU1.js: thoát 0

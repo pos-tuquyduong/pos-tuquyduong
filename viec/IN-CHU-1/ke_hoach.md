@@ -37,4 +37,5 @@ Ngoài SỐ CA (✓/✗ riêng, đỏ vẫn thoát 1, thiếu điều kiện →
 Luồng phải KHÔNG đổi (K5): `id` / khoá cài đặt, chữ in trên tờ (InvoicePreview không đổi — S canh), tiêu đề không có " — " (A3c).
 
 ## Đột biến (`viec/IN-CHU-1/dot_bien.py`)
-VS-DUOI-GAY (bỏ nowrap) · VS-TACH-SAI (tách bằng "-" thường) · VS-HEADER-CU-CON (giữ 1 tiêu đề HEADER) · BV-TIEU-DE-CU (trả 1 tiêu đề cũ) · BV-CHU-THICH-CU · BV-DUOI-BO (gỡ cả phần tách đuôi).
+11 đột biến (bảng chỗ vá → đột biến ở `trang_thai.md`): VS-DUOI-GAY · VS-CACH-TRONG-SPAN · VS-TACH-SAI · VS-DUOI-RONG · VS-HEADER-CU-CON · VS-DOI-KHOA ·
+VS-FOOTER-FILE-KHAC · BV-TIEU-DE-CU · BV-CHU-THICH-CU · BV-DUOI-BO · BV-BO-KIEM. (Bản đầu kế hoạch ghi 6; thêm sau vòng sửa và soát độc lập.)
