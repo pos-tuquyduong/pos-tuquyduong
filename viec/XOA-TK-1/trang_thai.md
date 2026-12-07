@@ -641,3 +641,9 @@ BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 0 · BỎ 4 — chi tiết ở ## Bài 
 ```
 
 HEAD ĐÃ KIỂM: 231a9420
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 1bc8479d không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: f2c5cd83
