@@ -49,6 +49,19 @@ router.get("/search/:query", authenticate, async (req, res) => {
   }
 });
 
+/**
+ * GET /api/pos/v2/customers/da-xoa — XOA-TK-1 (B5a): khách đã tự xoá tài khoản trên App, mới trước. CHỈ chủ quán. Nhật ký không có SĐT / tên.
+ */
+router.get("/da-xoa", authenticate, async (req, res) => {
+  try {
+    if (req.user.role !== "owner") return res.status(403).json({ error: "Chỉ chủ quán xem danh sách này", code: "CHI_CHU_QUAN" });
+    res.json({ data: await query(`SELECT khach_id, luc, so_du_bo, diem_bo, so_voucher, so_goi, gia_tri_goi, so_the FROM pos_xoa_tai_khoan
+      ORDER BY id DESC LIMIT 200`) });
+  } catch (err) {
+    loiGhi(res, err);
+  }
+});
+
 // ══════════════════════════════════════════════════════
 // ROUTES CHUNG
 // ══════════════════════════════════════════════════════

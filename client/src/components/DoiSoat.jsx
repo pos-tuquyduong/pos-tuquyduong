@@ -239,6 +239,13 @@ export default function DoiSoat() {
             </div>
           )}
 
+          {t?.xoa_tk?.so_khach > 0 && (
+            <div className="card mb-1">   {/* XOA-TK-1 (B4): số máy chủ tính — KHÔNG vào két / Thực thu (tiền đã thu từ trước, khách bỏ lại) */}
+              <div>Số dư khách bỏ khi xoá tài khoản: <b>{dong(t.xoa_tk.so_du_bo)}</b> · {t.xoa_tk.so_khach} khách · {(t.xoa_tk.diem_bo || 0).toLocaleString('vi-VN')} điểm bỏ</div>
+              {t.xoa_tk.so_goi > 0 && <div>Gói trả trước bỏ: {t.xoa_tk.so_goi} gói · giá trị còn lại {dong(t.xoa_tk.gia_tri_goi)}</div>}
+            </div>
+          )}
+
           {t?.voucher && (
             <div className="card mb-1">   {/* VOUCHER-2 Q19 (chủ quán 13.11): số máy chủ tính — voucher trên đơn còn hoàn tất của kỳ */}
               <div>Tiền voucher đã giảm: <b>{dong(t.voucher.da_giam)}</b></div>

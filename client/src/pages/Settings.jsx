@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, authApi, api } from '../utils/api';
+import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
@@ -34,6 +35,26 @@ import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKha
 const TEN_VAI = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân viên' };
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
+
+// XOA-TK-1 (A3): công tắc "Cho khách tự xoá tài khoản trên App" — thẻ App khách hàng (chỉ chủ quán; máy chủ cũng chỉ cho chủ quán đổi khoá này).
+// Thiếu khoá = BẬT (bước 046 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
+function CongTacXoaTK() {
+  const [bat, setBat] = useState(null);
+  useEffect(() => {
+    api.get('/settings').then((r) => setBat((r.data || {}).kh_cho_xoa_tai_khoan !== '0')).catch((e) => baoLoiTu('tải công tắc xoá tài khoản', e));
+  }, []);
+  const doi = async () => {
+    try { await api.put('/settings', { settings: { kh_cho_xoa_tai_khoan: bat ? '0' : '1' } }); setBat(!bat); baoXong(bat ? 'Đã tắt — App ẩn nút xoá tài khoản' : 'Đã bật'); }
+    catch (e) { baoLoiTu('đổi công tắc xoá tài khoản', e); }
+  };
+  if (bat === null) return null;
+  return (
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: '1rem' }}>
+      <input type="checkbox" checked={bat} onChange={doi} />
+      <span><b>Cho khách tự xoá tài khoản trên App</b> — số dư, điểm, voucher, gói, thẻ của khách MẤT, không hoàn; sổ sách giữ ẩn danh (Apple bắt buộc có nút này).</span>
+    </label>
+  );
+}
 
 /** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở ô "Đổi mật khẩu của tôi" dưới bảng, cần mật khẩu cũ) và ở dòng
  *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
@@ -116,6 +137,7 @@ export default function Settings() {
   const [editingPkg, setEditingPkg] = useState(null);
   const [pkgForm, setPkgForm] = useState({ code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
   const [allProducts, setAllProducts] = useState([]); // For package items checklist
+  const [loiSP, setLoiSP] = useState(null);   // HAN-CHO-1: tải danh sách SP hỏng → Thử lại thay "Đang tải SP" mãi
 
   // Flash sale state (F1)
   const [flash, setFlash] = useState({
@@ -187,7 +209,7 @@ export default function Settings() {
   const loadBackupInfo = async () => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/backup/info', {
+      const res = await fetchCoHan('/api/pos/backup/info', {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       const data = await res.json();
@@ -208,7 +230,7 @@ export default function Settings() {
     const token = localStorage.getItem('pos_token');
     const opts = { method, headers: { 'Authorization': 'Bearer ' + token } };
     if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-    return fetch(url, opts).then(r => r.json());
+    return fetchCoHan(url, opts).then(r => r.json());
   };
 
   // Bước 1 — nhóm sản phẩm "khach_moi": load thành viên hiện có, đổ vào Set để tick sẵn checkbox
@@ -251,12 +273,11 @@ export default function Settings() {
     } : { code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
     setShowPkgModal(true);
     // Load products for checklist
-    if (allProducts.length === 0) {
-      pkgApi('GET', '/api/pos/products?with_stock=true').then(data => {
-        if (Array.isArray(data)) setAllProducts(data);
-      }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e));
-    }
+    if (allProducts.length === 0) taiSP();
   };
+  const taiSP = () => { setLoiSP(null); return pkgApi('GET', '/api/pos/products?with_stock=true')
+    .then((data) => { if (!Array.isArray(data)) throw Object.assign(new Error(data?.error || 'Chưa tải được danh sách sản phẩm'), { code: data?.code }); setAllProducts(data); })   // 503 KHO_MAT_KET_NOI của máy chủ (kho quá hạn) cũng là lỗi
+    .catch((e) => { setLoiSP(e); throw e; }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e)); };
   // GOI-1 (Q1): gói có danh sách loại → Tổng SL SP = cộng SL các loại, không gõ tay (máy chủ cũng tự tính lại).
   const doiLoai = (items) => setPkgForm({ ...pkgForm, package_items: items, total_qty: items.length ? items.reduce((s, i) => s + (i.qty || 0), 0) : pkgForm.total_qty });
   const savePkg = async () => {
@@ -503,10 +524,7 @@ export default function Settings() {
         server_time_vn: data.data.server_time_vn || '',
       });
     }
-    if (allProducts.length === 0) {
-      const prods = await pkgApi('GET', '/api/pos/products?with_stock=true');
-      if (Array.isArray(prods)) setAllProducts(prods);
-    }
+    if (allProducts.length === 0) await taiSP();
   };
   const toggleFlashProduct = (uid) => {
     setFlash(prev => {
@@ -697,9 +715,9 @@ export default function Settings() {
     setExporting(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/backup/export-all', {
+      const res = await fetchCoHan('/api/pos/backup/export-all', {
         headers: { 'Authorization': 'Bearer ' + token }
-      });
+      }, HAN_QUAY.SAO_LUU_MS);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error);
@@ -722,9 +740,9 @@ export default function Settings() {
   const downloadBackupTable = async (tableName) => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch(`/api/pos/backup/export/${tableName}`, {
+      const res = await fetchCoHan(`/api/pos/backup/export/${tableName}`, {
         headers: { 'Authorization': 'Bearer ' + token }
-      });
+      }, HAN_QUAY.SAO_LUU_MS);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error);
@@ -757,11 +775,11 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch('/api/pos/backup/preview-restore', {
+      const res = await fetchCoHan('/api/pos/backup/preview-restore', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
-      });
+      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: đọc cả tệp sao lưu
 
       const data = await res.json();
       if (data.success) {
@@ -786,11 +804,11 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('file', restoreFile);
 
-      const res = await fetch('/api/pos/backup/restore', {
+      const res = await fetchCoHan('/api/pos/backup/restore', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
-      });
+      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: khôi phục = một giao dịch mỗi dòng một câu (khoiPhuc.js) — cùng hạn với sao lưu, không 20 s
 
       const data = await res.json();
       if (data.success) {
@@ -824,6 +842,7 @@ export default function Settings() {
         )}
 
         <div className="card">
+          {!loading && tab === 'appKh' && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
           {loading ? <div className="loading">Đang tải...</div> : !tab ? <div style={{ color: 'var(--phu)' }}>Bạn chưa được giao việc nào ở đây.</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
@@ -921,7 +940,7 @@ export default function Settings() {
                               </div>
                             );
                           })}
-                          {allProducts.length === 0 && <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>}
+                          {allProducts.length === 0 && (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> : <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>)}
                         </div>
                         {pkgForm.package_items.length > 0 && (
                           <div style={{ fontSize: '0.75rem', color: 'var(--lam)', marginTop: '0.25rem' }}>
@@ -1649,7 +1668,7 @@ export default function Settings() {
                   Chọn món được sale <span style={{ fontWeight: 400, color: 'var(--phu)', fontSize: 12 }}>· {flash.product_keys.length} món</span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 8 }}>Tích món muốn giảm. Món không tích giữ giá gốc.</div>
-                {allProducts.length === 0 ? (
+                {allProducts.length === 0 ? (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> :
                   <div style={{ color: 'var(--phu)', fontSize: 13 }}>Đang tải sản phẩm...</div>
                 ) : (
                   <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8 }}>
