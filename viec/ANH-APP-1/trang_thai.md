@@ -65,7 +65,7 @@
    xoá cứng nên không có ảnh "mồ côi" cần dọn.
 6. Chưa có `anh` (phiếu không đòi): mệnh giá gift card trên App (`/gift-card`), `/qua-da-doi`, `hang` trong `/toi`; tab Gift card ở màn Bán hàng vẫn chữ trần.
 7. Neo đột biến của `viec/ANH-THE-1/dot_bien.py` trỏ câu SQL cũ của anhThe.js (nay viết bằng `${B}`) — bộ đột biến của việc cũ, không chạy trong cổng việc này.
-8. `server/routes/rewards.js` POST / và PUT /:id còn trả `500 { error: err.message }` (lộ lời máy, không `code`) — việc này không chạm hai route đó
+8. `server/routes/rewards.js` GET /mau (VOUCHER-2), POST / và PUT /:id còn trả `500 { error: err.message }` (grep `err.message` cả file: đúng 3 chỗ — vòng sửa 4 bổ sung GET /mau) (lộ lời máy, không `code`) — việc này không chạm ba route đó
    (chỉ sửa GET / và DELETE /:id vừa chạm). Đề xuất: chuyển sang `loiGhi` ở việc sau.
 9. `/menu` `nhom_ds` chỉ gồm nhóm có trong bảng pos_nhom_mon (đúng phiếu). Món có category không thuộc bảng (dữ liệu cũ) vẫn ở `data[]` nhưng không có tab —
    App chỉ thấy ở "Tất cả". Hiếm (Kho chặn đổi sang nhóm không có); chưa đo dữ liệu production.

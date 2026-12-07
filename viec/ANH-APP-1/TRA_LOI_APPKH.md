@@ -18,7 +18,7 @@ Kho ảnh POS trục trặc → `anh` null, danh sách vẫn trả bình thườ
 | `GET /menu` | cấp ngoài `o_co_dinh { tat_ca, nap, the }` | ảnh 3 ô cố định: ô "Tất cả", ô "Nạp tiền", ô "Thẻ thành viên" — mỗi khoá là `anh` hoặc `null` |
 | `GET /hang` | `data[].anh` | ảnh từng hạng thẻ |
 | `GET /goi-nap` | `data[].anh` | ảnh từng gói nạp |
-| `GET /qua` | `data[].anh` | ảnh từng quà đổi điểm (quà bị xoá ở POS thì ảnh cũng xoá theo) |
+| `GET /qua` | `data[].anh` | ảnh từng quà đổi điểm (quà bị ẩn bằng nút thùng rác ở POS thì ảnh cũng xoá theo; tắt tạm bằng nút bật / tắt thì giữ ảnh) |
 
 ## 2. Cửa mới `GET /quan`
 

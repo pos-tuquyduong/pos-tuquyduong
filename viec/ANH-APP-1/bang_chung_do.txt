@@ -13,8 +13,8 @@ Lệnh: python3 viec/ANH-APP-1/dot_bien.py --cay-goc 21301d1   (dựng cây gố
    ✗ B2c tat_ca: đổi ảnh → phiên bản đổi, đường cũ 404  — HTTP 404 · cũ HTTP 404
    … (+49 dòng)
    TỔNG: TỔNG: 4 đạt · 56 hỏng
-   (vòng sửa 1 + 2 + nhãn ô ảnh chủ quán 20:25 — bài đổi sau lần ghi đầu: chạy lại trên gốc bằng `--cay-goc 21301d1 --bai cong_cu/thu_ANHAPP1.js`, kết quả trên.
-    Trên gốc khối UI B5 dừng sau B5a ("✗ UI: bài chạy hết mục — Element type is invalid": NutTab chưa có) nên 60 ca chạy / 84 ca ở HEAD — các ca B5b…B5s
+   (vòng sửa 1 + 2 + nhãn ô ảnh chủ quán 20:25 + vòng sửa 4 (B5o khoá tên ô) — bài đổi sau lần ghi đầu: chạy lại trên gốc bằng `--cay-goc 21301d1 --bai cong_cu/thu_ANHAPP1.js`, kết quả trên.
+    Trên gốc khối UI B5 dừng sau B5a ("✗ UI: bài chạy hết mục — Element type is invalid": NutTab chưa có) nên 60 ca chạy / 88 ca ở HEAD — các ca B5b…B5v
     được khoá bằng đột biến trên HEAD (bài sập ≠ BẮT: không đếm chúng là "đỏ đúng câu" trên gốc).
     4 ca XANH trên gốc — xem tận mắt bằng `--cay-goc 21301d1 --bai cong_cu/thu_ANHAPP1.js --in-het`: B1d (bảng cũ giữ nguyên), B3h (xoá quà chưa ảnh vẫn 200),
     B4e (/menu trường cũ giữ nguyên), B4p (danh sách không đọc du_lieu) — cả bốn là ca "phải KHÔNG đổi", xanh trên gốc là đúng)
