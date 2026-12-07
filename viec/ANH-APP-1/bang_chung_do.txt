@@ -1,0 +1,73 @@
+ANH-APP-1 — bằng chứng ĐỎ trên code gốc 21301d1 (commit PHIEU), rồi số ca trên code đã vá.
+Lệnh: python3 viec/ANH-APP-1/dot_bien.py --cay-goc 21301d1   (dựng cây gốc 21301d1 trong thư mục tạm, chép bài thử của HEAD vào, chạy từng bài)
+      python3 viec/ANH-APP-1/dot_bien.py --so-ca 21301d1     (chạy từng bài trên HEAD, in dòng tổng)
+
+== CÂY GỐC 21301d1 · cong_cu/thu_ANHAPP1.js: thoát 1
+   ✗ B1a pos_anh_the_them có đúng 7 cột như pos_anh_the  — []
+   ✗ B1b khoá chính (loai, ma) — một ảnh / mục  — []
+   ✗ B1c bước 074 đã chạy, tên 074_anh_the_them  — null
+   ✗ B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 5 bảng (thêm pos_anh_the_them) — so BẰNG
+   ✗ B1f lý do ghi cạnh (dòng chú thích nhắc pos_anh_the_them + Excel)
+   ✗ B2a tat_ca: chủ quán tải ảnh → 200, anh = /api/pos/products/o/anh/1/6e049c5cc6ba  — HTTP 404 undefined
+   ✗ B2b tat_ca: đọc công khai (không token) → đúng byte, đúng kiểu, nhớ lâu  — HTTP 404
+   ✗ B2c tat_ca: đổi ảnh → phiên bản đổi, đường cũ 404  — HTTP 404 · cũ HTTP 404
+   … (+47 dòng)
+   TỔNG: TỔNG: 4 đạt · 54 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_ANHMON1.js: thoát 1
+   ✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL
+   80 đạt · 1 hỏng
+   TỔNG: 80 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_ANHTHE1.js: thoát 1
+   ✗ A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 5 bảng (ảnh món, ảnh phiếu, âm thanh, ảnh thẻ, ảnh thẻ thêm — ANH-APP-1) — so BẰNG
+   ✗ K5e App KH /api/kh/goi-nap: ĐÚNG 5 trường { ma, ten, tra, vao, anh } — anh = đường công khai có phiên bản (không lộ byte / cờ / người sửa)  — HTTP 200 {"ma":5001,"ten":"Nạp thử","tra":100000,"vao":1
+   TỔNG: 185 đạt · 2 hỏng
+   TỔNG: TỔNG: 185 đạt · 2 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_HANG1.js: thoát 1
+   ✗ F1 mỗi hạng ĐÚNG 11 trường (thêm chi_cap, goi, thu_bac; giữ gia_the, thu_tu; KH-THE-1 thêm quyen_loi; ANH-APP-1 thêm anh)  — {"id":1,"ten":"Vàng","phan_tram":10,"phan_tram_nhom_dac_biet":5,"chi_cap"
+   144 đạt · 1 hỏng
+   TỔNG: 144 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_HOPDONG_KH.js: thoát 1
+   ✗ v43: khối máy đọc ghi anh (/hang, /goi-nap, /qua), nhom_ds[] + o_co_dinh (/menu), GET /quan token: false 5 trường; "Ghi chú v43" có NGUYÊN TẮC chủ quán; nhật ký v43 ANH-APP-1; PHIEN_BAN ≥ 43  — /han
+   182 đạt · 1 hỏng
+   TỔNG: 182 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_KHAPI2.js: thoát 1
+   ✗ C1 mỗi hạng ĐÚNG 11 trường { id, ten, phan_tram, phan_tram_nhom_dac_biet, chi_cap, goi, thu_bac, gia_the, thu_tu, quyen_loi, anh } (HANG-1 thêm 3, KH-THE-1 thêm 1, ANH-APP-1 thêm anh)  — {"id":3,"te
+   100 đạt · 1 hỏng
+   TỔNG: 100 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_KHNAP1.js: thoát 1
+   ✗ C1 GET /goi-nap không token → gói bật, thứ tự thu_tu (200k trước 100k), gói tắt không có, đúng 5 trường { ma, ten, tra, vao, anh } (ANH-APP-1 thêm anh)  — {"success":true,"data":[{"ma":2,"ten":"Nạp
+   KH-NAP-1: 65 đạt · 1 hỏng · tổng 66 ca
+   TỔNG: KH-NAP-1: 65 đạt · 1 hỏng · tổng 66 ca
+== CÂY GỐC 21301d1 · cong_cu/thu_KHOGON2.js: thoát 1
+   ✗ B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL (có lý do), không trong BACKUP_TABLES
+   94 đạt · 1 hỏng
+   TỔNG: 94 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_NHUCAU1.js: thoát 1
+   ✗ SL2 BANG_KHONG_XUAT_EXCEL đúng 5 bảng (ANH-APP-1 thêm pos_anh_the_them) (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)
+   TỔNG: 147 đạt · 1 hỏng
+   TỔNG: TỔNG: 147 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_QUAYUI1.js: thoát 1
+   ✗ A7 BanHangMoi có tab "Thẻ thành viên" (NutTab — ANH-APP-1 vẽ ảnh ô) và đã nạp /tiers qua dsGoiThe / hangChiCap
+   TỔNG: 62/63 ca đạt · 62 đạt · 1 hỏng
+   ✗ CÓ 1 CA HỎNG
+   TỔNG: TỔNG: 62/63 ca đạt · 62 đạt · 1 hỏng
+== CÂY GỐC 21301d1 · cong_cu/thu_SAOLUU2.js: thoát 1
+   ✗ D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh, pos_anh_the, pos_anh_the_them] (không nới thêm bảng khác)  — ["pos_anh_mon","kho_anh_phieu","pos_am_thanh"
+   ✗ D2f bỏ pos_anh_mon khỏi danh sách miễn → phép chốt BẮT (thiếu đúng pos_anh_mon)
+   ✗ D2g danh sách miễn chỉ còn trong dòng CHÚ THÍCH → phép chốt BẮT
+   ✗ D2h bảng mới KHÁC (không có trong danh sách miễn) thiếu → vẫn BẮT, dù danh sách miễn có mặt
+   36 đạt · 4 hỏng
+   TỔNG: 36 đạt · 4 hỏng
+
+Số ca trên code đã vá (HEAD):
+SỐ CA cong_cu/thu_ANHAPP1.js: 81
+SỐ CA cong_cu/thu_ANHMON1.js: 81
+SỐ CA cong_cu/thu_ANHTHE1.js: 187
+SỐ CA cong_cu/thu_HANG1.js: 145
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 186
+SỐ CA cong_cu/thu_KHAPI2.js: 101
+SỐ CA cong_cu/thu_KHNAP1.js: 66
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_NHUCAU1.js: 148
+SỐ CA cong_cu/thu_QUAYUI1.js: 63
+SỐ CA cong_cu/thu_SAOLUU2.js: 40
