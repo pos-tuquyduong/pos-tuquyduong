@@ -3,8 +3,8 @@
     python3 viec/GIAO-MA-DAU-1/dot_bien.py [tên...]          (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/GIAO-MA-DAU-1/dot_bien.py --liet-ke          (chỉ in danh sách)
 
-Khuôn viec/GIAO-TOA-DO-1/dot_bien.py: chép server/, client/src, client/dist và bài thử ra thư mục tạm (BẢN CHÉP THẬT, không symlink — bài thử
-không cần node_modules), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài thử TRONG bản sao.
+Khuôn viec/GIAO-TOA-DO-1/dot_bien.py: chép server/, client/src, client/dist và bài thử ra thư mục tạm (BẢN CHÉP THẬT — chỉ client/node_modules nối symlink
+cho ca vẽ M4; mọi file bị thay đều kiểm realpath nằm trong thư mục tạm), thay chuỗi (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài thử TRONG bản sao.
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
 """
 import os, re, shutil, subprocess, sys, tempfile
@@ -48,9 +48,9 @@ DOT_BIEN = [
   ('VS-dau-mot-lan', [(MV, "if (tim.length === 1 && tim[0].index === 0)", "if (tim[0].index === 0)", 1)], r'✗ U6c'),
   ('VS-khong-chuoi', [(MV, "typeof chu !== 'string' || ", '', 1)], r'✗ U12 không phải chuỗi'),
   # vòng sửa 2 (soát vòng 2: biểu thức chạy trên chữ chưa giới hạn; mã lặp sát nhau; 5 ký hiệu regex chưa có ca)
-  ('BV-tran', [(MV, " || chu.length > DIA_CHI_TOI_DA", '', 1)], r'✗ U13b dài 201'),
-  ('VS-tran-bang', [(MV, "chu.length > DIA_CHI_TOI_DA", "chu.length >= DIA_CHI_TOI_DA", 1)], r'✗ U13a dài ĐÚNG 200'),
-  ('VS-tran-qua-rong', [(MV, "const DIA_CHI_TOI_DA = 200;", "const DIA_CHI_TOI_DA = 100000;", 1)], r'✗ T6 chữ 30 k'),
+  ('BV-tran', [(MV, " || chu.length > CHU_TOI_DA", '', 1)], r'✗ U13b dài 301'),
+  ('VS-tran-bang', [(MV, "chu.length > CHU_TOI_DA", "chu.length >= CHU_TOI_DA", 1)], r'✗ U13a dài ĐÚNG 300'),
+  ('VS-tran-qua-rong', [(MV, "const CHU_TOI_DA = 300;", "const CHU_TOI_DA = 100000;", 1)], r'✗ T6 chữ 30 k'),
   ('VS-ma-sat', [(MV, "`[\\\\s,]*(?:${MA}[\\\\s,]*)+`", "`[\\\\s,]*${MA}[\\\\s,]*`", 1)], r'✗ U4g'),
   ('VS-truoc-bo-cong', [(MV, TRUOC, TRUOC.replace('+])', '])'), 1)], r'✗ U10e'),
   ('VS-sau-bo-cong', [(MV, SAU, SAU.replace('+])', '])'), 1)], r'✗ U10f'),
@@ -64,6 +64,13 @@ DOT_BIEN = [
     (KG, 'máy tự xếp lên đầu</div>}', 'máy tự xếp lên đầu</div> */}', 1)], r'✗ M1'),
   ('BV-setChu', [(KG, SETCHU, "      if (r.can_xac_nhan) setCho(r); else gan(r);", 1)], r'✗ M2'),
   ('VS-setChu-chu-thich', [(KG, SETCHU, "      // " + SETCHU.strip() + "\n      if (r.can_xac_nhan) setCho(r); else gan(r);", 1)], r'✗ M2'),
+  # vòng sửa 3 (soát vòng 3: 3 ký hiệu regex + ranh giới index chưa có ca; nhánh vẽ màn quầy chưa khoá)
+  ('VS-sau-bo-M', [(MV, SAU, SAU.replace('\\\\p{M}', ''), 1)], r'✗ U10g'),
+  ('VS-day-du-9', [(MV, "{8}|", "{8,9}|", 1)], r'✗ U11e 9 ký tự'),
+  ('VS-cong-bat-ky', [(MV, ")\\\\+${KY_TU}", ")[+-]${KY_TU}", 1)], r'✗ U11f gạch nối'),
+  ('VS-dau-index', [(MV, "tim[0].index === 0", "tim[0].index <= 1", 1)], r'✗ U6d'),
+  ('VS-goi-y-trong-nhanh-goiY', [(KG, '            {ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">', '            {goiY.length > 0 && ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">', 1)], r'✗ M4a'),
+  ('VS-tra-null', [(KG, '  return (\n    <div className="bh-chan-gio">', '  if (bat) return null;\n  return (\n    <div className="bh-chan-gio">', 1)], r'✗ M4a'),
 ]
 
 
@@ -73,6 +80,7 @@ def ban_sao(thay):
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=shutil.ignore_patterns('node_modules'))
   os.makedirs(os.path.join(tmp, 'cong_cu'))
   shutil.copyfile(os.path.join(GOC, BAI), os.path.join(tmp, BAI))
+  os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))   # chỉ thư viện (esbuild, react) cho ca vẽ M4
   for f, goc, moi, n in thay:
     p = os.path.join(tmp, f)
     if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):

@@ -19,7 +19,7 @@
   - đúng một mã, đứng ở đầu, xuất hiện một lần → chỉ in hoa mã, phần sau giữ nguyên;
   - còn lại → (vòng sửa 1) thay mã + khoảng trắng / phẩy SÁT hai bên (`QUANH_MA`; vòng sửa 2: gộp cả mã lặp sát nhau) bằng ", " nếu có phẩy, " " nếu không,
     cắt khoảng trắng / phẩy hai đầu, trả `<MÃ>, <phần còn lại>` — chỉ dọn đúng chỗ mã đứng.
-  - (vòng sửa 2) dài quá `DIA_CHI_TOI_DA` (200, cùng hằng phanGiaiDiaChi dùng) → trả nguyên, KHÔNG chạy biểu thức (chậm theo bình phương).
+  - (vòng sửa 2–3) dài quá `CHU_TOI_DA` (300 — trần riêng để biểu thức chạy an toàn; ô địa chỉ giao vẫn 200 ở phanGiaiDiaChi) → trả nguyên, KHÔNG chạy biểu thức (chậm theo bình phương).
   `phanGiaiDiaChi` gọi `maViTriLenDau(...)` ngay trên dòng `t`, TRƯỚC kiểm 5–200 (1 dòng sửa + 1 dòng require).
 - **B:** viết hàm ngay trong giaoHang.js. Bỏ: giaoHang.js đã 902 dòng (luật ~500 dòng → tách theo việc); phiếu A1 gợi ý file riêng; bài thử đơn vị
   require thẳng file nhỏ không phải dựng database giả.
@@ -44,7 +44,7 @@ Hàm (require thẳng; thiếu file → mỗi ca ✗, không sập):
 | U9 mã rút gọn "XRXQ+RC Hà Nội" (đã đầu) + rút gọn ở cuối → lên đầu | A1 |
 | U10 dính chữ (vd "A7PG7XRXQ+RC", "7PG7XRXQ+RCA" — "RCX" là đuôi 3 ký tự HỢP LỆ, sửa sau khi chạy, chữ có dấu sát mã) → không nhận | A1 "đứng riêng" |
 | U11 7 ký tự trước `+` → không nhận (không phải độ dài Plus Code) | A1 |
-| U12 không phải chuỗi (undefined / số) → trả nguyên | A1 |
+| U12 không phải chuỗi (undefined) → trả nguyên | A1 |
 Qua `taoBaoPhi` thật với database + ahamove GIẢ trong require.cache (không mạng, không CSDL thật):
 | T1 mã cuối → chuỗi gửi `aha.baoPhi` (giao.dia_chi) = chuỗi lưu pos_giao_bao_phi = `dia_chi` trả ra, mã ở đầu | A2, A4 |
 | T2 không mã → gửi / lưu đúng nguyên chữ (đã gộp khoảng trắng như cũ) | A2 (luồng cũ không bị đổi — K5) |
@@ -54,6 +54,8 @@ Qua `taoBaoPhi` thật với database + ahamove GIẢ trong require.cache (khôn
 Màn quầy (đọc nguồn + dist):
 | M1 KhungGiao.jsx có dòng gợi ý đúng chữ, chỉ khi `ahamove && !ahamove.goi_y` (bỏ chú thích trước khi dò — vòng sửa 1); M2 nhánh `can_xac_nhan` gọi `setChu(r.dia_chi)`; M3 dist có chữ gợi ý | A3, A5 |
 Gọi lại xe / tạo chuyến dùng `pos_giao_chuyen.dia_chi` chép từ dòng báo phí (:411) — đã khoá bởi thu_GIAO1 (chép nguyên `bp.dia_chi`); T1 khoá chuỗi lưu.
+Ca thêm sau soát (danh sách đầy đủ + đột biến ở trang_thai.md): vòng 1 U4d/U4e/U4f/U6c/U10d; vòng 2 U4g/U4h/U9d/U10e/U10f/U11c/U11d/U13a/U13b/T6;
+vòng 3 U6d/U10g/U11e/U11f, M4a–M4d (vẽ thật KhungGiao bằng esbuild + renderToStaticMarkup).
 
 ## 4. Đột biến `viec/GIAO-MA-DAU-1/dot_bien.py`
 - BV-goi-ham: bỏ gọi `maViTriLenDau` ở phanGiaiDiaChi → BẮT T1.

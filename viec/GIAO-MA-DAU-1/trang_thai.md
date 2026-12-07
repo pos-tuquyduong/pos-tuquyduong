@@ -240,3 +240,70 @@ Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau,
 - Phiếu A1 ghi mã rút gọn "4–6 ký tự"; Plus Code rút gọn thật chỉ có 2 / 4 / 6 ký tự trước "+" → tiền tố 5 ký tự toàn chữ số thuộc bộ chữ ("23456+78") cũng bị
   nhận. Máy giữ đúng phiếu; chủ quán muốn chặt hơn ({4}|{6}|{8}) thì báo.
 - KhungGiao.jsx: chưa cài Ahamove (`da_cai` false) dòng gợi ý vẫn hiện cạnh "Chưa cài Ahamove" — vô hại.
+
+## Bước 6 — kiểm (lần 2, 3)
+- `npm test -- --day-du` ở 74959727: PASS 201 · FAIL 0 · CẢNH BÁO 1.
+- Stop hook một lần đỏ `thu_DONHOP1.js` D5 (màn 800 px đơn mã Ahamove, "-1 3000 5000 35000") khi máy đang chạy chồng bộ kiểm nền + agent soát; chạy RIÊNG
+  `node cong_cu/thu_DONHOP1.js` → 45 đạt · 0 hỏng. Bài không đụng file nào của việc này — đỏ chập chờn do máy nặng (K2, ghi lại, không sửa).
+
+## Soát độc lập — /ra-soat vòng 3 (agent general-purpose, mốc 6e43873, HEAD 74959727) — chép nguyên phần kết luận
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, điểm, ví hay bảo mật, không ra ngoài Phạm vi)
+
+Tóm tắt dễ hiểu: Lỗi nặng của vòng 2 (máy chủ treo khi nhận địa chỉ rất dài) đã được sửa đúng. Mình đo lại: chữ 5 MB giờ chạy hết khoảng 330–550 ms, ngang bản gốc (292–312 ms, phần lớn là bước gộp khoảng trắng đã có từ trước), không còn chậm theo bình phương. Mình chạy lại bài thử ra 49 đạt · 0 hỏng, bộ đột biến 35/35 BẮT, bản gốc 6e43873 vẫn đỏ (4 đạt · 45 hỏng). Phần còn thiếu nằm ở bài thử và hồ sơ: mình tự cài thêm 22 đột biến, 7 cái sống. Trong 7 cái đó, 5 cái là lỗ thật của bài thử: 3 ký hiệu regex chưa có ca thử, và nhánh vẽ màn quầy vẫn chưa khoá (vòng 2 đã nêu, vòng sửa 2 bỏ qua mà không ghi CHƯA KIỂM). Theo LUAT §6.5, đây là việc của vòng sửa 4 do máy tự làm, không cần hỏi chủ quán.
+
+Kiểm từng lỗi vòng 2: Lỗi 1 ĐÃ SỬA ĐÚNG (maViTri.js:16 trả nguyên văn khi quá trần trước mọi biểu thức; ", "×2,5 triệu + mã 331 ms, gốc 292–312 ms; dò ngẫu nhiên 20.000 chuỗi ≤ 200: chậm nhất 0,28 ms; BV-tran, VS-tran-bang, VS-tran-qua-rong BẮT; T6 bắt nhờ phần tất định). Lỗi 2 ĐÃ SỬA (U4g, U4h, VS-ma-sat). Lỗi 3 ĐÃ SỬA (5 đột biến BẮT). Lỗi 4 ĐÃ SỬA. NGHI NGỜ M1/M2 CHƯA XỬ LÝ.
+
+LỖI TÌM ĐƯỢC:
+1. server/utils/maViTri.js:9 — 3 ký hiệu regex chưa có ca thử. Đột biến tự dựng sống cả 3: X-sau-bo-M (bỏ `\p{M}` phía sau); X-day-du-9 (`{8}` → `{8,9}`; "Số 8, 27PG7XRXQ+RC"); X-cong-bat-ky (`\+` → `[+-]`; "2222-22"). Bảng ở trang_thai.md:218 tự ghi "từng phép, từng ký hiệu regex", và :227 ghi "(và `{8}`)", nhưng chỉ phía 7 ký tự (U11) được thử. Lần thứ 3 liên tiếp cùng khuôn. K3 + K1. NHẸ.
+2. cong_cu/thu_GIAOMADAU1.js:136-139 (M1/M2) vẫn chỉ dò chuỗi, chưa khoá nhánh vẽ. X-goi-y-trong-nhanh (dời dòng gợi ý vào khối `goiY.length > 0`) và X-tra-null (`if (bat) return null;`) → 49 đạt (sống). Vòng sửa 2 không dựng thành phần, không ghi CHƯA KIỂM, không nhắc nghi ngờ này. K3 (BAO-1a) + K1. NHẸ.
+3. server/utils/maViTri.js:21 `tim[0].index === 0`: đột biến `<= 1` sống (X-dau-index-le1) — không ca mã ở vị trí 1 (",7PG7XRXQ+RC Số 8" → bản đột biến "7PG7XRXQ+RCC Số 8"). K3. NHẸ.
+4. ke_hoach.md lệch nhẹ: :23 "1 dòng sửa + 1 dòng require" (thật đổi 2 dòng :268, :269); :47 "U12 … (undefined / số)" (bài chỉ thử undefined); §3 (:36-55) thiếu ca vòng 2. K1. NHẸ.
+
+NGHI NGỜ:
+- maViTri.js:7 đặt `DIA_CHI_TOI_DA = 200` (luật ô địa chỉ giao) trong module Plus Code, giaoHang.js:18 lấy luật địa chỉ từ module này — sai chỗ; kho đã có hai hằng CÙNG TÊN khác nghĩa (maKhach.js:29, manKhach.js:29 = 300). Gọn hơn: giaoHang giữ hằng 200; maViTri chỉ có một trần riêng để biểu thức chạy an toàn. NHẸ.
+- maViTri.js:26 xuất `BO_CHU_MA` không file nào dùng.
+- thu_GIAOMADAU1.js:119-120 T6 có vế `ms < 1000` thừa, có thể đỏ oan khi máy nặng.
+- Rác quanh mã: "https://plus.codes/7PG7XRXQ+RC Số 8" → "7PG7XRXQ+RC, https://plus.codes/ Số 8"; "(MÃ)" → "( )"; "Tòa 2345+67" → "2345+67, Tòa, …".
+- T3c: 200 ký tự có mã không phẩy → 400, HOP_DONG_API_KH.md:57 ghi "5–200 ký tự"; phiếu A2 chốt thứ tự, đã ghi Phát hiện.
+
+(Trả lời 8 mục: K4 0 chỗ cùng khuôn chưa xử lý — maViTriLenDau chỉ gọi ở giaoHang.js:268, mọi regex khác tuyến tính / trên chuỗi đã giới hạn; K5 bị chặn oan duy nhất T3c; tiền không đổi; dist khớp src (C(F.dia_chi), u&&!u.goi_y). NGHIỆM THU 5/5 có bằng chứng, lỗ ở A1/A3; CHƯA SOÁT ĐƯỢC: Ahamove thật, 390 px, cách 1/2 ở bản thử, so băm + npm test + cong.js trên HEAD.)
+
+BÀI HỌC:
+- KHOÁ: bảng "chỗ vá → đột biến" cho một regex nên được SINH từ chính regex: tách từng ký tự đặc biệt, lượng từ, phần tử lookaround, rồi máy kiểm mỗi phần tử có ít nhất một đột biến trong dot_bien.py. Bảng viết tay đã thiếu ở cả 3 vòng (3 → 5 → 3 ký hiệu).
+- NGUYÊN TẮC (K3/K1): nghi ngờ của người soát mà vòng sửa không làm thì phải ghi rõ "không làm + lý do", hoặc CHƯA KIỂM kèm tên đột biến sống. Bỏ im lặng = báo xanh oan (M1/M2 vòng này).
+- NGUYÊN TẮC (đơn giản / đồng bộ): hằng luật nghiệp vụ (trần địa chỉ giao) nằm ở module nghiệp vụ, không nằm ở hàm tiện ích; tránh đặt cùng tên `DIA_CHI_TOI_DA` cho 3 hằng khác nghĩa (200 / 300 / 300).
+- NGUYÊN TẮC (K3): ca chống treo nên kiểm bằng kết quả tất định (400, không lưu), không thêm ngưỡng thời gian vào bộ kiểm chạy chung.
+
+## Vòng sửa 3 (theo /ra-soat vòng 3)
+- Lỗi 1: ca U10g (dấu thanh rời sát SAU) · U11e (9 ký tự) · U11f (gạch nối thay "+"); đột biến VS-sau-bo-M · VS-day-du-9 · VS-cong-bat-ky.
+- Lỗi 2: ca M4a–M4d VẼ THẬT KhungGiao.jsx (esbuild + renderToStaticMarkup, khuôn thu_GIAOMATAI1; lệnh useState đầu tiên — ô `ahamove` — trả giá trị thử vì vẽ tĩnh
+  không chạy useEffect): cách 2 → đúng một dòng gợi ý; cách 1 / chưa tải / chưa bật giao → không. Đột biến VS-goi-y-trong-nhanh-goiY · VS-tra-null → BẮT M4a.
+  dot_bien.py nối symlink `client/node_modules` (chỉ thư viện) cho bản sao. M2 (setChu sau Tính phí) vẫn dò nguồn đã bỏ chú thích — bấm thật: CHƯA KIỂM.
+- Lỗi 3: ca U6d (",MÃ Số 8" → "MÃ, Số 8"); đột biến VS-dau-index.
+- Lỗi 4: ke_hoach.md :21 (trần mới), :47 (U12 chỉ undefined), §3 thêm danh sách ca vòng 1–3. Dòng :23 "1 dòng sửa + 1 dòng require" nay ĐÚNG (giaoHang.js về lại `> 200`).
+- NGHI NGỜ hằng sai chỗ: maViTri.js trần riêng `CHU_TOI_DA = 300` (an toàn biểu thức), giaoHang.js về đúng dòng kiểm 5–200 của gốc (diff giaoHang.js
+  so với 6e43873 chỉ còn 1 require + 1 dòng `t`). Bỏ xuất thừa `BO_CHU_MA`. T6 bỏ vế thời gian (chỉ in ms khi hỏng).
+- Không làm: rác quanh dấu khác (ngoặc, "https://…/", "Tòa 2345+67") — ngoài A1 (chỉ phẩy / khoảng trắng), đã ở Phát hiện.
+- Bài thử: gốc 6e43873 7 đạt · 50 hỏng → vá 57 đạt · 0 hỏng (`SỐ CA cong_cu/thu_GIAOMADAU1.js: 57`). Đột biến: đối chứng XANH 57 đạt · 41/41 BẮT.
+
+### Chỗ vá → đột biến (sau vòng sửa 3)
+| Chỗ vá / phép | Đột biến | Ca bắt |
+|---|---|---|
+| giaoHang.js gọi maViTriLenDau / gọi TRƯỚC kiểm độ dài | BV-goi-ham · VS-kiem-truoc | T1 · T3c |
+| maViTri.js trần CHU_TOI_DA (có / `>` / giá trị 300) | BV-tran · VS-tran-bang · VS-tran-qua-rong | U13b · U13a · T6 |
+| maViTri.js BO_CHU_MA | VS-noi-bo-chu | U7c |
+| maViTri.js `cacMa.size !== 1` | VS-hai-ma-lay-dau | U8 |
+| nhìn trước: cả khối / chữ có dấu / \p{M} / `+` | VS-dinh-truoc · VS-dinh-chu-co-dau · VS-dau-thanh-roi · VS-truoc-bo-cong | U10 · U10c · U10d · U10e |
+| nhìn sau: cả khối / \p{M} / `+` | VS-dinh-sau · VS-sau-bo-M · VS-sau-bo-cong | U10b · U10g · U10f |
+| `{8}` cận trên · `{4,6}` cận dưới / cận trên | VS-day-du-9 · VS-rut-gon-3 · VS-do-dai-7 | U11e · U11c · U11 |
+| `\+` | VS-cong-bat-ky | U11f |
+| `{2,3}` cận dưới / cận trên | VS-duoi-1 · VS-duoi-2 · VS-duoi-4 | U11d · U9d · U11b |
+| QUANH_MA (chỉ quanh mã · gộp mã sát nhau) | VS-khong-quanh · VS-don-toan-chuoi · VS-ma-sat | U4 · U4f · U4g |
+| thay ", " khi có phẩy / " " khi không | VS-phay-mat · VS-phay-them | U4d · U4b |
+| cắt hai đầu · `conLai ? … : ma` | VS-phay-cuoi · VS-luon-phay | U4c · U4e |
+| in hoa · mã đã đầu (một lần, đúng vị trí 0) · không phải chuỗi | VS-hoa-thuong · VS-dau-them-phay · VS-dau-mot-lan · VS-dau-index · VS-khong-chuoi | U5 · U6b · U6c · U6d · U12 |
+| KhungGiao.jsx dòng gợi ý (nguồn) | BV-goi-y-quay · VS-goi-y-ca-cach-1 · VS-goi-y-chua-tai · VS-goi-y-chu-thich | M1 |
+| KhungGiao.jsx dòng gợi ý (vẽ thật) | VS-goi-y-trong-nhanh-goiY · VS-tra-null | M4a |
+| KhungGiao.jsx setChu(r.dia_chi) | BV-setChu · VS-setChu-chu-thich | M2 |
+
+Tên đột biến: BV-goi-ham, VS-kiem-truoc, VS-noi-bo-chu, VS-hai-ma-lay-dau, VS-dinh-truoc, VS-dinh-sau, VS-dinh-chu-co-dau, VS-dau-thanh-roi, VS-do-dai-7, VS-duoi-4, VS-khong-quanh, VS-phay-mat, VS-phay-them, VS-phay-cuoi, VS-luon-phay, VS-don-toan-chuoi, VS-hoa-thuong, VS-dau-them-phay, VS-dau-mot-lan, VS-khong-chuoi, BV-tran, VS-tran-bang, VS-tran-qua-rong, VS-ma-sat, VS-truoc-bo-cong, VS-sau-bo-cong, VS-rut-gon-3, VS-duoi-1, VS-duoi-2, VS-sau-bo-M, VS-day-du-9, VS-cong-bat-ky, VS-dau-index, BV-goi-y-quay, VS-goi-y-ca-cach-1, VS-goi-y-chua-tai, VS-goi-y-chu-thich, VS-goi-y-trong-nhanh-goiY, VS-tra-null, BV-setChu, VS-setChu-chu-thich.

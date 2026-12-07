@@ -71,6 +71,7 @@ async function main() {
   U('U5 mã chữ thường → in hoa lên đầu', `${DC}, 7pg7xrxq+rc`, `${MA}, ${DC}`);
   U('U6 mã đã đầu → không đổi', `${MA}, ${DC}`, `${MA}, ${DC}`);
   U('U6b mã đầu chữ thường, không phẩy → chỉ in hoa, phần sau giữ nguyên', `7pg7xrxq+rc ${DC}`, `${MA} ${DC}`);
+  U('U6d mã ở vị trí 1 (sau một dấu phẩy) → xếp như mã giữa, không cắt sai', `,${MA} Số 8`, `${MA}, Số 8`);
   U('U6c mã ở đầu VÀ lặp lại ở cuối → một mã ở đầu', `${MA}, ${DC}, ${MA.toLowerCase()}`, `${MA}, ${DC}`);
   U('U7 không mã → nguyên văn ("12/34")', 'Số 8 ngõ 12/34 Trường Chinh, Hà Nội', 'Số 8 ngõ 12/34 Trường Chinh, Hà Nội');
   U('U7b số điện thoại +84 → nguyên văn', `${DC}, gọi +84 912 345 678`, `${DC}, gọi +84 912 345 678`);
@@ -87,15 +88,18 @@ async function main() {
   U('U9d mã 11 ký tự (đuôi 3) ở cuối → lên đầu', `${DC}, 7PG7XRXQ+RCX`, `7PG7XRXQ+RCX, ${DC}`);
   U('U10e dấu + sát phía trước → không nhận', `${DC}, +${MA}`, `${DC}, +${MA}`);
   U('U10f dấu + sát phía sau → không nhận', `${DC}, ${MA}+`, `${DC}, ${MA}+`);
+  U('U10g dấu thanh viết rời sát phía SAU → không nhận', `${DC}, ${MA}\u0301`, `${DC}, ${MA}\u0301`);
+  U('U11e 9 ký tự trước dấu + → không nhận', 'Số 8, 27PG7XRXQ+RC', 'Số 8, 27PG7XRXQ+RC');
+  U('U11f gạch nối thay dấu + → không nhận', `${DC}, 7PG7XRXQ-RC`, `${DC}, 7PG7XRXQ-RC`);
   U('U11c 3 ký tự trước dấu + ("ngõ 234+56") → không nhận', 'Số 8 ngõ 234+56, Hà Nội', 'Số 8 ngõ 234+56, Hà Nội');
   U('U11d 1 ký tự sau dấu + → không nhận', `${DC}, 7PG7XRXQ+R`, `${DC}, 7PG7XRXQ+R`);
   U('U11 7 ký tự trước dấu + → không nhận', `${DC}, PG7XRXQ+RC`, `${DC}, PG7XRXQ+RC`);
   U('U11b 4 ký tự sau dấu + → không nhận', `${DC}, ${MA}2F`, `${DC}, ${MA}2F`);
   U('U12 không phải chuỗi → trả nguyên', undefined, undefined);
   U('U12b chuỗi rỗng → rỗng', '', '');
-  const d200m = `${DC} `.padEnd(200 - MA.length - 2, 'x') + `, ${MA}`, d201m = `${DC} `.padEnd(201 - MA.length - 2, 'x') + `, ${MA}`;
-  U('U13a dài ĐÚNG 200 (trần) → vẫn xếp', d200m, `${MA}, ${d200m.slice(0, -MA.length - 2)}`);
-  U('U13b dài 201 (quá trần) → nguyên văn, KHÔNG chạy biểu thức', d201m, d201m);
+  const d300m = `${DC} `.padEnd(300 - MA.length - 2, 'x') + `, ${MA}`, d301m = `${DC} `.padEnd(301 - MA.length - 2, 'x') + `, ${MA}`;
+  U('U13a dài ĐÚNG 300 (trần CHU_TOI_DA) → vẫn xếp', d300m, `${MA}, ${d300m.slice(0, -MA.length - 2)}`);
+  U('U13b dài 301 (quá trần) → nguyên văn, KHÔNG chạy biểu thức', d301m, d301m);
 
   ra(`\n${C.dam}T — qua taoBaoPhi / datDiemLay thật${C.het}`);
   const bao = async (dia_chi) => { ghi.length = 0; guiAha.length = 0; const r = await gh.taoBaoPhi({ dia_chi }, 'thu'); const luu = ghi.find((g) => /INSERT INTO pos_giao_bao_phi/.test(g.sql)); return { r, luu: luu ? luu.p[1] : null, gui: [...guiAha] }; };
@@ -116,8 +120,9 @@ async function main() {
   const dai = ', '.repeat(15000) + 'x ' + MA, bd = Date.now();
   x = await bao(dai);
   const ms = Date.now() - bd;
-  k('T6 chữ 30 k ký tự ", , …x MÃ" → 400 DIA_CHI_TRONG, không hỏi Ahamove, không lưu, dưới 1 giây (biểu thức tìm mã không chạy trên chữ dài — soát vòng 2)',
-    x.r.loi?.body?.code === 'DIA_CHI_TRONG' && !x.luu && x.gui.length === 0 && ms < 1000, J({ ms, loi: x.r.loi, gui: x.gui.length }));
+  // kiểm bằng kết quả tất định (soát vòng 3: không đặt ngưỡng thời gian trong bộ kiểm chạy chung); ms chỉ in khi hỏng
+  k('T6 chữ 30 k ký tự ", , …x MÃ" → 400 DIA_CHI_TRONG, không hỏi Ahamove, không lưu (biểu thức tìm mã không chạy trên chữ dài — soát vòng 2)',
+    x.r.loi?.body?.code === 'DIA_CHI_TRONG' && !x.luu && x.gui.length === 0, J({ ms, loi: x.r.loi, gui: x.gui.length }));
   cachMot = true;
   ghi.length = 0; guiAha.length = 0;
   const r4 = await gh.taoBaoPhi({ ma_goi_y: 'g1', dia_chi: `${DC}, ${MA}` }, 'thu');
@@ -137,6 +142,32 @@ async function main() {
     nguon.includes(`{ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">${GOI_Y}</div>}`) && nguon.split(GOI_Y).length === 2);
   k('M2 (bỏ chú thích) Tính phí cách 2 xong: ô địa chỉ hiện chữ máy chủ đã xếp (setChu(r.dia_chi) trong nhánh can_xac_nhan)',
     nguon.includes('if (r.can_xac_nhan) { setChu(r.dia_chi); setCho(r); } else gan(r);'));
+  // M4 vẽ THẬT (soát vòng 2–3: dò chuỗi không khoá nhánh vẽ). Khuôn thu_GIAOMATAI1 (esbuild + renderToStaticMarkup). Vẽ tĩnh không chạy useEffect nên
+  // `ahamove` luôn null → bài thay lệnh useState ĐẦU TIÊN của KhungGiao (ô `ahamove`, KhungGiao.jsx) bằng giá trị thử. Đổi thứ tự useState thì ca này đỏ (K2: truy nguyên).
+  let ve = null;
+  try {
+    const tep = path.join(GOC, 'client', 'src', 'pages', 'BanHang', 'KhungGiao.jsx');
+    const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+    const kq = esbuild.buildSync({
+      stdin: { contents: `import K from ${JSON.stringify(tep)}; import { renderToStaticMarkup } from 'react-dom/server'; const R = require('react'); const goc = R.useState;
+        export const ve = (ahamove, p) => { let i = 0; R.useState = (v) => (i++ === 0 ? [ahamove, () => {}] : goc(v)); try { return renderToStaticMarkup(R.createElement(K, p)); } finally { R.useState = goc; } };`,
+        resolveDir: path.join(GOC, 'client'), loader: 'js' },
+      bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', nodePaths: [path.join(GOC, 'client', 'node_modules')],
+      define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{}' }, logLevel: 'silent',
+    });
+    const mo = { exports: {} };
+    globalThis.localStorage ??= { getItem: () => null, setItem: () => {}, removeItem: () => {} };   // utils/api.js đọc khi nạp (quầy không gọi API khi vẽ tĩnh)
+    new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+    ve = mo.exports.ve;
+  } catch (e) { k('M4 dựng được KhungGiao.jsx để vẽ thử', false, String(e.message).slice(0, 200)); }
+  if (ve) {
+    const p = { bat: true, onBat: () => {}, giao: null, onGiao: () => {}, khach: null };
+    const c2 = ve({ da_cai: true, goi_y: false }, p), c1 = ve({ da_cai: true, goi_y: true }, p), chua = ve(null, p), tat = ve({ da_cai: true, goi_y: false }, { ...p, bat: false });
+    k('M4a vẽ: cách 2 (đã tải cài đặt) → có đúng MỘT dòng gợi ý, lớp bh-ghi-chu-ngu', c2.split(GOI_Y).length === 2 && c2.includes(`<div class="bh-ghi-chu-ngu">${GOI_Y}</div>`), c2.slice(0, 300));
+    k('M4b vẽ: cách 1 (gợi ý Ahamove) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ', !c1.includes(GOI_Y) && c1.includes('Gõ địa chỉ rồi chọn trong gợi ý Ahamove'), c1.slice(0, 300));
+    k('M4c vẽ: chưa tải cài đặt (ahamove null) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ', !chua.includes(GOI_Y) && chua.includes('Địa chỉ giao (số nhà'), chua.slice(0, 300));
+    k('M4d vẽ: chưa bật giao → không có ô địa chỉ, không dòng gợi ý', !tat.includes(GOI_Y) && !tat.includes('Địa chỉ giao (số nhà'), tat.slice(0, 300));
+  }
   const thuMucDist = path.join(GOC, 'client', 'dist', 'assets');
   const js = fs.readdirSync(thuMucDist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(thuMucDist, f), 'utf8')).join('\n');
   k('M3 dist đã build: có chữ gợi ý', js.includes('máy tự xếp lên đầu'));

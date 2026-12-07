@@ -1,8 +1,8 @@
 # GIAO-MA-DAU-1 — bằng chứng đỏ trên code CHƯA vá
-# Code gốc = HEAD 6e43873 (PHIEU) lấy bằng `git archive 6e43873 server client/src client/dist` vào nháp; bài thử cong_cu/thu_GIAOMADAU1.js bản HIỆN TẠI chép vào
-# cây gốc đó rồi chạy (07.12.2026). Lịch sử: lần đầu chạy thẳng trong kho trước khi vá (bài ở 475f440): 3 đạt · 31 hỏng; sửa 2 lỗi của BÀI THỬ (K2: T3b/T3c
-# đọc loi.body.code; U10b "RCX" hợp lệ → "RCA") → 3 · 31 trên gốc. Vòng sửa 1: thêm U4d/U4e/U4f/U6c/U10d, M1/M2 bỏ chú thích → 3 · 36.
-# Vòng sửa 2: thêm U4g/U4h (mã lặp sát nhau), U9d/U10e/U10f/U11c/U11d (ký hiệu regex), U13a/U13b (trần độ dài), T6 (chữ 30 k ký tự) → chạy lại dưới đây.
+# Code gốc = HEAD 6e43873 (PHIEU) lấy bằng `git archive 6e43873 server client/src client/dist` vào nháp (+ symlink client/node_modules cho ca vẽ M4);
+# bài thử cong_cu/thu_GIAOMADAU1.js bản HIỆN TẠI chép vào cây gốc đó rồi chạy (07.12.2026). Lịch sử: lần đầu chạy thẳng trong kho trước khi vá (bài ở 475f440):
+# 3 đạt · 31 hỏng; sửa 2 lỗi của BÀI THỬ (K2: T3b/T3c đọc loi.body.code; U10b "RCX" hợp lệ → "RCA") → 3 · 31. Vòng sửa 1 → 3 · 36. Vòng sửa 2 → 4 · 45.
+# Vòng sửa 3: thêm U6d/U10g/U11e/U11f, M4a–M4d (vẽ thật), U13a/U13b theo trần 300, T6 bỏ vế thời gian → chạy lại dưới đây.
 # (Dòng dài cắt ở 200 ký tự.)
 
 ## node cong_cu/thu_GIAOMADAU1.js trên gốc 6e43873 — thoát 1
@@ -22,6 +22,7 @@ U — hàm maViTriLenDau
   ✗ U5 mã chữ thường → in hoa lên đầu: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7pg7xrxq+rc" → "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — "<không có hàm>"
   ✗ U6 mã đã đầu → không đổi: "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội" → "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — "<không có hàm>"
   ✗ U6b mã đầu chữ thường, không phẩy → chỉ in hoa, phần sau giữ nguyên: "7pg7xrxq+rc Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội" → "7PG7XRXQ+RC Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — "<khôn
+  ✗ U6d mã ở vị trí 1 (sau một dấu phẩy) → xếp như mã giữa, không cắt sai: ",7PG7XRXQ+RC Số 8" → "7PG7XRXQ+RC, Số 8"  — "<không có hàm>"
   ✗ U6c mã ở đầu VÀ lặp lại ở cuối → một mã ở đầu: "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7pg7xrxq+rc" → "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — "<không có hà
   ✗ U7 không mã → nguyên văn ("12/34"): "Số 8 ngõ 12/34 Trường Chinh, Hà Nội" → "Số 8 ngõ 12/34 Trường Chinh, Hà Nội"  — "<không có hàm>"
   ✗ U7b số điện thoại +84 → nguyên văn: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, gọi +84 912 345 678" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, gọi +84 912 345 678"  — "<không có hàm>"
@@ -38,32 +39,39 @@ U — hàm maViTriLenDau
   ✗ U9d mã 11 ký tự (đuôi 3) ở cuối → lên đầu: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RCX" → "7PG7XRXQ+RCX, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — "<không có hàm>"
   ✗ U10e dấu + sát phía trước → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, +7PG7XRXQ+RC" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, +7PG7XRXQ+RC"  — "<không có hàm>"
   ✗ U10f dấu + sát phía sau → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC+" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC+"  — "<không có hàm>"
+  ✗ U10g dấu thanh viết rời sát phía SAU → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RĆ" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RĆ"  — "<không có hàm>"
+  ✗ U11e 9 ký tự trước dấu + → không nhận: "Số 8, 27PG7XRXQ+RC" → "Số 8, 27PG7XRXQ+RC"  — "<không có hàm>"
+  ✗ U11f gạch nối thay dấu + → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ-RC" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ-RC"  — "<không có hàm>"
   ✗ U11c 3 ký tự trước dấu + ("ngõ 234+56") → không nhận: "Số 8 ngõ 234+56, Hà Nội" → "Số 8 ngõ 234+56, Hà Nội"  — "<không có hàm>"
   ✗ U11d 1 ký tự sau dấu + → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+R" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+R"  — "<không có hàm>"
   ✗ U11 7 ký tự trước dấu + → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, PG7XRXQ+RC" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, PG7XRXQ+RC"  — "<không có hàm>"
   ✗ U11b 4 ký tự sau dấu + → không nhận: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC2F" → "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC2F"  — "<không có hàm>"
   ✗ U12 không phải chuỗi → trả nguyên: undefined → undefined  — "<không có hàm>"
   ✗ U12b chuỗi rỗng → rỗng: "" → ""  — "<không có hàm>"
-  ✗ U13a dài ĐÚNG 200 (trần) → vẫn xếp: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-  ✗ U13b dài 201 (quá trần) → nguyên văn, KHÔNG chạy biểu thức: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ✗ U13a dài ĐÚNG 300 (trần CHU_TOI_DA) → vẫn xếp: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  ✗ U13b dài 301 (quá trần) → nguyên văn, KHÔNG chạy biểu thức: "Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 T — qua taoBaoPhi / datDiemLay thật
-  ✗ T1 mã cuối → gửi Ahamove = lưu pos_giao_bao_phi = trả ra = "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — {"r":{"ma_bao_phi":"263abdb4a3be53b3127e9ed26b241acd","phi":21000,"km":3,"d
+  ✗ T1 mã cuối → gửi Ahamove = lưu pos_giao_bao_phi = trả ra = "7PG7XRXQ+RC, Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội"  — {"r":{"ma_bao_phi":"8da0434abbec395211a9217815ead8b9","phi":21000,"km":3,"d
   ✓ T2 không mã → gửi / lưu / trả đúng chữ cũ (chỉ gộp khoảng trắng)
   ✗ T3 200 ký tự, mã cuối có phẩy → nhận, lưu 200 ký tự, mã ở đầu  — {"dai":200}
   ✓ T3b 201 ký tự không mã → 400 DIA_CHI_TRONG như cũ
   ✗ T3c 200 ký tự, mã cuối KHÔNG phẩy → xếp xong 201 → 400 DIA_CHI_TRONG (kiểm độ dài SAU khi xếp, không lưu, không hỏi Ahamove)  — {"dai":200}
-  ✓ T6 chữ 30 k ký tự ", , …x MÃ" → 400 DIA_CHI_TRONG, không hỏi Ahamove, không lưu, dưới 1 giây (biểu thức tìm mã không chạy trên chữ dài — soát vòng 2)
+  ✓ T6 chữ 30 k ký tự ", , …x MÃ" → 400 DIA_CHI_TRONG, không hỏi Ahamove, không lưu (biểu thức tìm mã không chạy trên chữ dài — soát vòng 2)
   ✓ T4 cách 1 (mã gợi ý) → địa chỉ Ahamove trả giữ NGUYÊN (không chuẩn hoá)
-  ✗ T5 điểm lấy (Cài đặt) mã cuối → lưu + trả "7PG7XRXQ+RC, Số 1 Hàng Bài, Hà Nội"  — {"l5":["{\"dia_chi\":\"Số 1 Hàng Bài, Hà Nội, 7pg7xrxq+rc\",\"lat\":null,\"lng\":null}","2026-12-07T17:53:53"],"r5
+  ✗ T5 điểm lấy (Cài đặt) mã cuối → lưu + trả "7PG7XRXQ+RC, Số 1 Hàng Bài, Hà Nội"  — {"l5":["{\"dia_chi\":\"Số 1 Hàng Bài, Hà Nội, 7pg7xrxq+rc\",\"lat\":null,\"lng\":null}","2026-12-07T18:06:23"],"r5
 
 M — màn quầy
   ✗ M1 KhungGiao.jsx (bỏ chú thích): dòng gợi ý đúng chữ, CHỈ cách 2 đã tải cài đặt (ahamove && !ahamove.goi_y), lớp chữ nhỏ bh-ghi-chu-ngu
   ✗ M2 (bỏ chú thích) Tính phí cách 2 xong: ô địa chỉ hiện chữ máy chủ đã xếp (setChu(r.dia_chi) trong nhánh can_xac_nhan)
+  ✗ M4a vẽ: cách 2 (đã tải cài đặt) → có đúng MỘT dòng gợi ý, lớp bh-ghi-chu-ngu  — <div class="bh-chan-gio"><div class="bh-to" style="padding:0 0.9rem"><button class="bh-nut bh-phu">Mang đi / tại quá
+  ✓ M4b vẽ: cách 1 (gợi ý Ahamove) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ
+  ✓ M4c vẽ: chưa tải cài đặt (ahamove null) → KHÔNG có dòng gợi ý; ô địa chỉ vẫn vẽ
+  ✓ M4d vẽ: chưa bật giao → không có ô địa chỉ, không dòng gợi ý
   ✗ M3 dist đã build: có chữ gợi ý
 
-GIAO-MA-DAU-1: 4 đạt · 45 hỏng
+GIAO-MA-DAU-1: 7 đạt · 50 hỏng
 
-## node cong_cu/thu_GIAOMADAU1.js trên code ĐÃ VÁ — thoát 0: GIAO-MA-DAU-1: 49 đạt · 0 hỏng
+## node cong_cu/thu_GIAOMADAU1.js trên code ĐÃ VÁ — thoát 0: GIAO-MA-DAU-1: 57 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_GIAOMADAU1.js: 49
+SỐ CA cong_cu/thu_GIAOMADAU1.js: 57
