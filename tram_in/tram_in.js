@@ -85,19 +85,24 @@ async function hoiMay() {
   const doiMang = mang.join() !== kyMang;
   kyMang = mang.join();
   await Promise.all(cacMay().map(async (k) => { may[k] = await M.hoiTrangThai(k, cauHinh.ip?.[k], CONG_MAY); }));
+  const canDo = [];
   for (const k of cacMay()) {
-    const ip = cauHinh.ip?.[k];
-    if (!ip) continue;
+    if (!cauHinh.ip?.[k]) continue;
     const s = (theoMay[k] ||= { mat: T.MAT_LIEN_TIEP - 1, doLuc: -Infinity });
     if (doiMang) s.mat = Math.max(s.mat, T.MAT_LIEN_TIEP - 1);
     s.mat = may[k] === 'mat_ket_noi' ? s.mat + 1 : 0;
     if (!T.nenDo({ coMac: cauHinh.mac?.[k], mat: s.mat, doLuc: s.doLuc, bayGio: Date.now() })) continue;
     s.doLuc = Date.now();
-    const moi = await T.timTheoMac(cauHinh.mac[k], { mang, cong: CONG_MAY, docArp });
-    if (!moi || moi === ip) continue;
+    canDo.push(k);
+  }
+  const thay = canDo.length ? await T.timTheoMac(canDo.map((k) => cauHinh.mac[k]),
+    { mang, cong: CONG_MAY, docArp, uuTien: canDo.map((k) => cauHinh.ip[k]) }) : new Map();
+  for (const k of canDo) {
+    const moi = thay.get(cauHinh.mac[k]);
+    if (!moi) continue;
     may[k] = await M.hoiTrangThai(k, moi, CONG_MAY);
-    dia_chi[k] = { ip: moi, mac: cauHinh.mac[k], tu: ip };
-    s.mat = 0;
+    dia_chi[k] = { ip: moi, mac: cauHinh.mac[k], tu: cauHinh.ip[k] };
+    theoMay[k].mat = 0;
   }
   const traLoi = cacMay().filter((k) => cauHinh.ip?.[k] && may[k] !== 'mat_ket_noi' && !dia_chi[k]);
   if (traLoi.length && Date.now() - docArpLuc >= DOC_ARP_MS) {
