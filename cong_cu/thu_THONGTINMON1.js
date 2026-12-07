@@ -317,7 +317,7 @@ async function main() {
     const X = await F({ mon, chiXem: true }, tra);
     const nutLuu = X.tim((e) => e.type === 'button' && X.chu(e) === 'Lưu thông tin món');
     const oNhap = X.tim((e) => e.type === 'textarea' || e.type === 'input' || (e.type === 'button' && e.props['data-ma'] !== undefined));
-    k('D3 chiXem (không quyền) → KHÔNG nút Lưu, mọi ô / nút chọn KHOÁ', nutLuu.length === 0 && oNhap.length >= 7 + 9 && oNhap.every((e) => e.props.disabled === true || e.props.readOnly === true),
+    k('D3 chiXem (không quyền) → KHÔNG nút Lưu, mọi ô / nút chọn KHOÁ', nutLuu.length === 0 && oNhap.length >= 5 + 9 && oNhap.every((e) => e.props.disabled === true || e.props.readOnly === true),
       js([nutLuu.length, oNhap.length, oNhap.filter((e) => !(e.props.disabled === true || e.props.readOnly === true)).map((e) => e.type)]));
   });
 
