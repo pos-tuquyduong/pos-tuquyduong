@@ -44,25 +44,19 @@ const BANG = [
   ['pages/Kho/ThongTinKhach.jsx', 'Lưu món trước — rồi mở lại món để nhập mô tả hiển thị trên web.', 1, 'video cho App.'],
   ['pages/Kho/ThongTinKhach.jsx', "baoLoiTu('tải mô tả hiển thị trên web', e)", 1, "baoLoiTu('tải thông tin cho khách', e)"],
   ['pages/CaiDat/NhomGiaBan.jsx', 'Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › &lt;món&gt;.', 1, 'Thông tin cho khách sửa ở'],
-  ['pages/Kho/KhoiCachPha.jsx', '<h3 className="card-title">Cách pha — chỉ nhân viên thấy</h3>', 1, '<h3 className="card-title">Cách pha</h3>'],
   ['pages/Kho/ToppingMon.jsx', '>Ghi chú nhanh — nút chọn khi gọi món (quầy và App)</h3>', 1, '>Ghi chú nhanh</h3>'],
   ['pages/Kho/SanPham.jsx', '<span className="kho-nho">Ảnh hiện ở quầy và trên App</span>', 2, null],
-  ['pages/CaiDat/ToppingToiDa.jsx', '>Topping — số phần tối đa mỗi ly</div>', 1, '>Topping</div>'],
   ['pages/CaiDat/NhuCau.jsx', '>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>', 1, '>Gắn nhu cầu cho món</div>'],
   ['pages/CaiDat/ChuongTrinh.jsx', '/> Chương trình đặc biệt — hiển thị trên App</div>', 1, '/> Chương trình</div>'],
   ['pages/Settings.jsx', 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', 1, 'không nằm trong code'],
 ];
-// soát lần 2 (K4): một màn MỘT cách gọi. Các màn này (và màn chứa chúng: DanhSachMon, AppKhachHang) vốn gọi "App" → chữ mới gọi "App",
-// không có "web" trên màn. Chỉ khối chủ quán đặt tên (ThongTinKhach / FormThongTinMon) gọi "web", dòng nhỏ nối "web / App Tứ Quý Đường".
+// N8 dò theo FILE: các file này (và màn chứa chúng: DanhSachMon, AppKhachHang) vốn gọi "App" → chữ mới gọi "App", không có "web".
+// Trang sửa món (SanPham) CỐ Ý có cả hai cách gọi: khối ThongTinKhach chủ quán đặt tên "trên web", dòng nhỏ của khối nối "web / App Tứ Quý Đường" (soát lần 3).
 const MOT_CACH_GOI = ['pages/Kho/ToppingMon.jsx', 'pages/Kho/SanPham.jsx', 'pages/CaiDat/ToppingToiDa.jsx', 'pages/CaiDat/NhuCau.jsx', 'pages/CaiDat/ChuongTrinh.jsx'];
-// màn bản mẫu ĐÃ CHỐT (CLAUDE.md §9) — việc này không được đụng (so NỘI DUNG với cha của commit `PHIEU: NHAN-RO-1`). Thẻ ⓘ NutThongTin của màn Bán hàng
-// nằm trong file dùng chung components/ThongTinMon.jsx → so riêng đoạn của nó (soát lần 1).
-const DA_CHOT = ['ban_mau_pos/', 'client/src/pages/BanHang/', 'client/src/pages/Orders/', 'client/src/pages/Orders.jsx', 'client/src/pages/ManKhach/',
-  'client/src/pages/TramIn/', 'client/src/pages/InvoiceSettings.jsx', 'client/src/pages/Customers.jsx', 'client/src/components/InvoicePreview.jsx',
-  'client/src/components/InvoicePrint.jsx', 'client/src/components/HopXinIn.jsx', 'client/src/components/ThanhTramIn.jsx',
-  // soát lần 2: thành phần dùng chung của màn chốt — Lịch sử đơn (HopHuyDon), In (InPhieu), Khách hàng (HoSoKhach, ViKhach, DoiQua)
-  'client/src/components/HopHuyDon.jsx', 'client/src/components/InPhieu.jsx', 'client/src/components/HoSoKhach.jsx', 'client/src/components/ViKhach.jsx',
-  'client/src/components/DoiQua.jsx'];
+// soát lần 3: N7a dùng danh sách TRẮNG — trong client/src CHỈ các file của việc này được khác gốc (mọi màn bản mẫu đã chốt + thành phần dùng chung
+// của chúng nằm ngoài danh sách nên tự được canh; danh sách đen liệt kê tay đã sót 3 lần). N7b: đoạn thẻ ⓘ NutThongTin trong file dùng chung ThongTinMon.jsx.
+const CHO_DOI = ['components/ThongTinMon.jsx', 'pages/CaiDat/ChuongTrinh.jsx', 'pages/CaiDat/NhomGiaBan.jsx', 'pages/CaiDat/NhuCau.jsx', 'pages/CaiDat/ToppingToiDa.jsx',
+  'pages/Kho/KhoiCachPha.jsx', 'pages/Kho/SanPham.jsx', 'pages/Kho/ThongTinKhach.jsx', 'pages/Kho/ToppingMon.jsx', 'pages/Settings.jsx'].map((f) => 'client/src/' + f);
 
 // ── khuôn chayMan (thu_THONGTINMON1.js) ──
 async function chayMan(tep, tenXuat = 'default', voThem = {}) {
@@ -132,6 +126,18 @@ async function chayMan(tep, tenXuat = 'default', voThem = {}) {
   const an = Fm.tim((e) => e.type === 'button' && e.props['data-ma'] === 'nc_an');
   k('N4 nhu cầu đang ẩn ghi "Đêm (đang ẩn trên web)"', an.length === 1 && Fm.chu(an[0]) === 'Đêm (đang ẩn trên web)', js(an.map(Fm.chu)));
 
+  console.log('\nA2 · dựng thật hai thành phần nhỏ (soát lần 3: dò chuỗi không bắt được nhánh không vẽ)');
+  const T = await chayMan(path.join(CLIENT, 'pages', 'CaiDat', 'ToppingToiDa.jsx'), 'default', {
+    'utils/api': 'export const api = { get: async () => ({ data: {} }), put: async () => ({}) };',
+    '/contexts/AuthContext': 'export const useAuth = () => ({ hasPermission: () => true });' });
+  const Tm = await T({}, async () => ({}));
+  const tt = Tm.tim((e) => e.props.className === 'card-title');
+  k('N9a Topping (bút chì nhóm Topping): MỘT tiêu đề vẽ ra đúng bằng "Topping — số phần tối đa mỗi loại / ly"', tt.length === 1 && Tm.chu(tt[0]) === 'Topping — số phần tối đa mỗi loại / ly', js(tt.map(Tm.chu)));
+  const P = await chayMan(path.join(CLIENT, 'pages', 'Kho', 'KhoiCachPha.jsx'), 'default', { './chung': 'export const buocCuaO = (s) => String(s || "").split("\\n").filter(Boolean);' });
+  const Pm = await P({ f: { cach_pha: '' }, doi: () => {}, gioiHan: {} }, async () => ({}));
+  const cp = Pm.tim((e) => /^h\d$/.test(e.type));
+  k('N9b Cách pha (trang món): MỘT tiêu đề vẽ ra đúng bằng "Cách pha — chỉ nhân viên thấy"', cp.length === 1 && Pm.chu(cp[0]) === 'Cách pha — chỉ nhân viên thấy', js(cp.map(Pm.chu)));
+
   console.log('\nA4 · chữ cũ hết khỏi client/src (trừ chú thích)');
   const tep = [];
   const quet = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) quet(p); else if (/\.(jsx?|css)$/.test(f.name)) tep.push(p); } };
@@ -152,39 +158,34 @@ async function chayMan(tep, tenXuat = 'default', voThem = {}) {
     k(`N8 ${f}: màn gọi "App" thì không có chữ "web" (một màn một cách gọi)`, doc(f).length > 0 && con.length === 0, js(con));
   }
 
-  console.log('\nA4 · không đụng màn bản mẫu đã chốt (so nội dung với gốc)');
+  console.log('\nA4 · không đụng màn bản mẫu đã chốt (danh sách TRẮNG: chỉ file của việc được khác gốc)');
   const git = (...a) => spawnSync('git', a, { cwd: GOC, encoding: 'utf8' });
-  // soát lần 2: tìm commit theo DÒNG TIÊU ĐỀ (không theo thân), mã việc có ranh giới sau — "NHAN-RO-1b" không phải việc này
+  // soát lần 3: phép chỉ có nghĩa trong lúc làm việc này — trên nhánh viec/NHAN-RO-1, kể cả cổng PR (checkout tách rời: GITHUB_HEAD_REF).
+  // Trên nhánh việc mà thiếu lịch sử → ĐỎ (không âm thầm bỏ qua); ngoài nhánh (đã gộp, việc khác, cây không .git) → bỏ qua, nói rõ.
+  const nhanhViec = (git('branch', '--show-current').stdout || '').trim() === 'viec/NHAN-RO-1' || process.env.GITHUB_HEAD_REF === 'viec/NHAN-RO-1';
+  // tìm commit theo DÒNG TIÊU ĐỀ, mã việc có ranh giới sau — "NHAN-RO-1b" không phải việc này (soát lần 2)
   const tieuDe = (git('log', '--format=%H %s', 'HEAD').stdout || '').split('\n').map((l) => [l.slice(0, 40), l.slice(41)]);
-  const MA = /^NHAN-RO-1([^A-Za-z0-9._-]|$)/;
-  const phieu = tieuDe.filter(([, t]) => /^PHIEU: /.test(t) && MA.test(t.slice(7))).map(([h]) => h).pop() || '';   // log mới → cũ: pop = đầu tiên
+  const phieu = tieuDe.filter(([, t]) => /^PHIEU: NHAN-RO-1([^A-Za-z0-9._-]|$)/.test(t)).map(([h]) => h).pop() || '';   // log mới → cũ: pop = đầu tiên
   const A = phieu ? phieu + '^' : '';
-  // trên nhánh việc: so cây ĐANG CHẠY (CLIENT — cả bản sao đột biến); ngoài nhánh (đã gộp): so commit NHAN-RO-1 cuối với gốc
-  const tren = (git('branch', '--show-current').stdout || '').trim() === 'viec/NHAN-RO-1';
-  const B = tren ? '' : ((tieuDe.find(([, t]) => MA.test(t)) || [])[0] || '');
-  // soát lần 2 (K5): không thấy lịch sử của việc (cây không .git, kho nông) → BỎ QUA N7, nói rõ — không đỏ oan npm test của việc khác
-  const boQua = !A || (!tren && !B);
-  let doi = null, loi = '';
-  if (boQua) doi = [];
-  else if (!tren) doi = (git('diff', '--name-only', A, B, '--', ...DA_CHOT).stdout || '').split('\n').filter(Boolean);
+  let doi = [], loi = '';
+  if (!nhanhViec) console.log('  · bỏ qua N7a, N7b: không ở nhánh viec/NHAN-RO-1 (đã gộp / việc khác / cây không .git) — phép chỉ canh lúc làm việc này');
+  else if (!A) loi = 'trên nhánh việc mà không thấy commit "PHIEU: NHAN-RO-1" — kho nông? git fetch --unshallow origin viec/NHAN-RO-1';
   else {
-    const cs = DA_CHOT.filter((d) => d.startsWith('client/src/'));
-    const goc = new Map((git('ls-tree', '-r', A, '--', ...cs).stdout || '').split('\n').filter(Boolean).map((l) => { const [dau, ten] = l.split('\t'); return [ten, dau.split(' ')[2]]; }));
+    const goc = new Map((git('ls-tree', '-r', A, '--', 'client/src').stdout || '').split('\n').filter(Boolean).map((l) => { const [dau, ten] = l.split('\t'); return [ten, dau.split(' ')[2]]; }));
     const nay = [];
-    const gom = (p) => { if (!fs.existsSync(p)) return; if (fs.statSync(p).isDirectory()) fs.readdirSync(p).forEach((x) => gom(path.join(p, x))); else nay.push(p); };
-    cs.forEach((d) => gom(path.join(CLIENT, d.slice('client/src/'.length))));
+    const gom = (p) => { if (fs.statSync(p).isDirectory()) fs.readdirSync(p).forEach((x) => gom(path.join(p, x))); else nay.push(p); };
+    gom(CLIENT);
     const bam = (git('hash-object', ...nay).stdout || '').split('\n');
     const ten = nay.map((p) => 'client/src/' + path.relative(CLIENT, p).split(path.sep).join('/'));
-    doi = [...ten.filter((t, i) => goc.get(t) !== bam[i]), ...[...goc.keys()].filter((t) => !ten.includes(t)),
-      ...(git('diff', '--name-only', A, '--', 'ban_mau_pos/').stdout || '').split('\n').filter(Boolean)];
-    if (goc.size < 10) loi = `gốc chỉ có ${goc.size} file màn chốt — đọc sai cây`;
+    doi = [...ten.filter((t, i) => goc.get(t) !== bam[i]), ...[...goc.keys()].filter((t) => !ten.includes(t))].filter((t) => !CHO_DOI.includes(t));
+    doi.push(...(git('diff', '--name-only', A, '--', 'ban_mau_pos/').stdout || '').split('\n').filter(Boolean));
+    if (goc.size < 100) loi = `gốc chỉ có ${goc.size} file client/src — đọc sai cây`;
   }
-  if (boQua) console.log('  · bỏ qua N7a, N7b: không thấy commit PHIEU / NHAN-RO-1 trong lịch sử (cây không .git hoặc kho nông — git fetch --unshallow để kiểm)');
-  k(`N7a không file màn đã chốt nào khác gốc (ban_mau_pos, Bán hàng, Đơn, Màn khách, Trạm in, In bill, Khách hàng)${boQua ? ' — BỎ QUA' : ''}`, !loi && doi && doi.length === 0, loi || js(doi));
+  const bo = nhanhViec ? '' : ' — BỎ QUA';
+  k(`N7a trong client/src + ban_mau_pos chỉ ${CHO_DOI.length} file của việc khác gốc (mọi màn đã chốt + thành phần của chúng giữ nguyên)${bo}`, !nhanhViec || (!loi && doi.length === 0), loi || js(doi));
   const doan = (s) => { const i = s.indexOf('const CHU = '); const j = s.indexOf('const nutChon'); return i > 0 && j > i ? s.slice(i, j) : null; };
   const nutGoc = A ? doan(git('show', `${A}:client/src/components/ThongTinMon.jsx`).stdout || '') : null;
-  const nutNay = doan(tren ? doc('components/ThongTinMon.jsx') : (B ? git('show', `${B}:client/src/components/ThongTinMon.jsx`).stdout || '' : ''));
-  k(`N7b thẻ ⓘ NutThongTin (màn Bán hàng, file dùng chung ThongTinMon.jsx) y hệt gốc${boQua ? ' — BỎ QUA' : ''}`, boQua || (!!nutGoc && nutGoc === nutNay), nutGoc ? 'đoạn NutThongTin đã khác gốc' : 'không đọc được bản gốc');
+  k(`N7b thẻ ⓘ NutThongTin (màn Bán hàng, file dùng chung ThongTinMon.jsx) y hệt gốc${bo}`, !nhanhViec || (!!nutGoc && nutGoc === doan(doc('components/ThongTinMon.jsx'))), nutGoc ? 'đoạn NutThongTin đã khác gốc' : 'không đọc được bản gốc');
 
   console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);

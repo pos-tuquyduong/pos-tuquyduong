@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- *  THỬ THONG-TIN-MON-1 — giới thiệu dài + link YouTube của món; khối "Thông tin cho khách (App)" trong trang món Kho (hợp đồng /api/kh v42)
+ *  THỬ THONG-TIN-MON-1 — giới thiệu dài + link YouTube của món; khối "Mô tả hiển thị trên web" (NHAN-RO-1; trước là "Thông tin cho khách (App)") trong trang món Kho (hợp đồng /api/kh v42)
  * ═══════════════════════════════════════════════════════════════════════════
  *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có 2 cột, PUT chưa nhận 2 trường, /menu chưa trả, chưa có khối Kho, form còn ở trang Giá bán).
  *

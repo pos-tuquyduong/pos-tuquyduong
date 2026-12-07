@@ -2,7 +2,8 @@
 """NHAN-RO-1 — đột biến cho MỖI chỗ đổi chữ: VS- (đổi sai cách) và BV- (bỏ đổi). Chạy ở GỐC kho:
     python3 viec/NHAN-RO-1/dot_bien.py [tên...]           (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/NHAN-RO-1/dot_bien.py --liet-ke           (chỉ in danh sách)
-    python3 viec/NHAN-RO-1/dot_bien.py --cay-goc <sha>     (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài; --het in mọi dòng ✗)
+    python3 viec/NHAN-RO-1/dot_bien.py --cay-goc <sha>     (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài; --het in mọi dòng ✗;
+                                                          --gia-ci: giả cổng PR trên nhánh việc — cây không lịch sử thì N7 phải đỏ)
 
 Khuôn viec/THONG-TIN-MON-1/dot_bien.py: chép client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
 khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy `node cong_cu/thu_NHANRO1.js --may-chu <bản sao>/server` (bài đọc <bản sao>/client/src).
@@ -17,7 +18,7 @@ KH, F, NG = 'client/src/pages/Kho/ThongTinKhach.jsx', 'client/src/components/Tho
 CP, TM, SP = 'client/src/pages/Kho/KhoiCachPha.jsx', 'client/src/pages/Kho/ToppingMon.jsx', 'client/src/pages/Kho/SanPham.jsx'
 TT, NC, CT, ST = 'client/src/pages/CaiDat/ToppingToiDa.jsx', 'client/src/pages/CaiDat/NhuCau.jsx', 'client/src/pages/CaiDat/ChuongTrinh.jsx', 'client/src/pages/Settings.jsx'
 ANH = '      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>\n'
-TD = """<div className="card-title" style={{ marginBottom: '0.5rem' }}>Topping — số phần tối đa mỗi ly</div>"""
+TD = """<div className="card-title" style={{ marginBottom: '0.5rem' }}>Topping — số phần tối đa mỗi loại / ly</div>"""
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -41,11 +42,12 @@ DOT_BIEN = [
   ('BV-AN-TREN-WEB', [(F, "' (đang ẩn trên web)'", "' (ẩn ở App)'", 1)], r'✗ N4 '),
   # ── bảng rà soát (A2 / A3) — vòng sửa 2: chữ mới theo cách gọi sẵn có của màn ("App") ──
   ('BV-NHOMGIA', [(NG, '>Mô tả hiển thị trên web sửa ở Kho', '>Thông tin cho khách sửa ở Kho', 1)], r'✗ N6 pages/CaiDat/NhomGiaBan'),
-  ('BV-CACH-PHA', [(CP, 'Cách pha — chỉ nhân viên thấy</h3>', 'Cách pha</h3>', 1)], r'✗ N6 pages/Kho/KhoiCachPha'),
+  ('BV-CACH-PHA', [(CP, 'Cách pha — chỉ nhân viên thấy</h3>', 'Cách pha</h3>', 1)], r'✗ N9b '),
   ('BV-GHI-CHU-NHANH', [(TM, '>Ghi chú nhanh — nút chọn khi gọi món (quầy và App)</h3>', '>Ghi chú nhanh</h3>', 1)], r'✗ N6 pages/Kho/ToppingMon'),
   ('BV-ANH-MON-MOI', [(SP, "Bỏ ảnh</button>}\n" + ANH, "Bỏ ảnh</button>}\n", 1)], r'✗ N6 pages/Kho/SanPham'),
   ('BV-ANH-MON-SUA', [(SP, ANH + "      <span className=\"kho-nho\">{co ?", "      <span className=\"kho-nho\">{co ?", 1)], r'✗ N6 pages/Kho/SanPham'),
-  ('BV-TOPPING-TOI-DA', [(TT, '>Topping — số phần tối đa mỗi ly</div>', '>Topping</div>', 1)], r'✗ N6 pages/CaiDat/ToppingToiDa'),
+  ('BV-TOPPING-TOI-DA', [(TT, '>Topping — số phần tối đa mỗi loại / ly</div>', '>Topping</div>', 1)], r'✗ N9a '),
+  ('VS-TOPPING-NGHIA-CU', [(TT, '>Topping — số phần tối đa mỗi loại / ly</div>', '>Topping — số phần tối đa mỗi ly</div>', 1)], r'✗ N9a '),   # soát lần 3: đúng lỗi cũ
   ('BV-GAN-NHU-CAU', [(NC, '>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>', '>Gắn nhu cầu cho món</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),
   ('VS-GAN-NHU-CAU-THIEU-QUAY', [(NC, '>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>', '>Gắn nhu cầu cho món — hiển thị trên App</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),   # soát lần 1
   ('BV-CHUONG-TRINH', [(CT, '/> Chương trình đặc biệt — hiển thị trên App</div>', '/> Chương trình</div>', 1)], r'✗ N6 pages/CaiDat/ChuongTrinh'),
@@ -56,7 +58,11 @@ DOT_BIEN = [
   ('VS-ANH-CHU-THICH', [(SP, ANH, '      {/* <span className="kho-nho">Ảnh hiện ở quầy và trên App</span> */}\n', 2)], r'✗ N6 pages/Kho/SanPham'),
   ('VS-DIEM-CHU-THICH', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', '{/* Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay. */}', 1)], r'✗ N6 pages/Settings'),
   # ── soát lần 2: chữ mới nằm trong nhánh KHÔNG BAO GIỜ vẽ ({false && …}) ──
-  ('VS-TOPPING-DEAD', [(TT, TD, '{false && ' + TD + '}<div className="card-title">Tp</div>', 1)], r'✗ N6 pages/CaiDat/ToppingToiDa'),
+  ('VS-TOPPING-DEAD', [(TT, TD, '{false && ' + TD + '}<div className="card-title">Tp</div>', 1)], r'✗ N9a '),
+  # ── soát lần 3: nhánh không vẽ dạng khác — hai thành phần nhỏ nay DỰNG thật (N9) ──
+  ('VS-TOPPING-TRA-NULL', [(TT, '  return (\n', '  if (true) return null;\n  return (\n', 1)], r'✗ N9a '),
+  ('VS-TOPPING-BA-NGOI', [(TT, TD, '{false ? ' + TD + ' : <div className="card-title">Tp</div>}', 1)], r'✗ N9a '),
+  ('VS-CACH-PHA-PHU-DINH', [(CP, '<h3 className="card-title">Cách pha — chỉ nhân viên thấy</h3>', '{!1 && <h3 className="card-title">Cách pha — chỉ nhân viên thấy</h3>}<h3 className="card-title">Cp</h3>', 1)], r'✗ N9b '),
   ('VS-DIEM-DEAD', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', "{false && 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.'}", 1)], r'✗ N6 pages/Settings'),
   ('VS-ANH-DEAD', [(SP, ANH, '      {false && <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>}\n', 2)], r'✗ N6 pages/Kho/SanPham'),
   # ── soát lần 2: một màn một cách gọi — màn gọi "App" không được lẫn "web" (N8; đúng lỗi vòng sửa 1 trở lại) ──
@@ -70,6 +76,7 @@ DOT_BIEN = [
   ('VS-NUT-THONG-TIN-DOI-CHU', [(F, '<DongThongTin ten="Thể chất hợp"', '<DongThongTin ten="Thể chất hợp (web)"', 1)], r'✗ N7b '),
   # soát lần 2: thành phần dùng chung của màn chốt (In, Khách hàng)
   ('VS-SUA-IN-PHIEU', [('client/src/components/InPhieu.jsx', ' * InPhieu.jsx — vẽ và in tem cốc', ' * InPhieu.jsx — sửa nhầm — vẽ và in tem cốc', 1)], r'✗ N7a .*InPhieu'),
+  ('VS-SUA-GIFTCARD', [('client/src/components/GiftCardKhach.jsx', ' * QUA-TANG-1 · M2', ' * QUA-TANG-1 — sửa nhầm · M2', 1)], r'✗ N7a .*GiftCardKhach'),   # soát lần 3: danh sách TRẮNG
   ('VS-SUA-HO-SO-KHACH', [('client/src/components/HoSoKhach.jsx', ' * HO-SO-2 — khối "Hồ sơ"', ' * HO-SO-2 — sửa nhầm — khối "Hồ sơ"', 1)], r'✗ N7a .*HoSoKhach'),
 ]
 
@@ -124,6 +131,8 @@ def chay_cay_goc(sha, bai):
     shutil.copy(os.path.join(GOC, bai), os.path.join(tmp, bai))
     os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
     os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
+    if '--gia-ci' in sys.argv:   # soát lần 3: giả cổng PR (checkout tách rời) ở cây KHÔNG có lịch sử → N7 phải ĐỎ, không bỏ qua
+      os.putenv('GITHUB_HEAD_REF', 'viec/NHAN-RO-1')
     r = subprocess.run(['node', bai], cwd=tmp, capture_output=True, text=True, timeout=300)
     ra = sach(((r.stdout or '') + (r.stderr or '')).strip())
     dong = [l.strip() for l in ra.splitlines() if '✗' in l]
