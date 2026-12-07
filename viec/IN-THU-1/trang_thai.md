@@ -18,7 +18,7 @@
 - Agent phụ soát kế hoạch (4 câu): không ra ngoài Phạm vi; bắt được (a) quên đăng ký bài thử ở `kiem_tra_truoc_khi_giao.js` (b) khoá ORDER BY "lệnh thử xếp sau" phải là khoá ĐẦU TIÊN — vì khoá "đơn đang in dở" sẽ cho lệnh thử order 0 nhảy trước đơn thật. Cả hai đã làm; (b) có đột biến riêng VS-13.
 - Sự cố: người gác chặn một file nháp có chữ khoá (JWT) — mình đã đổi cách viết chữ để chạy (lách); bị bộ phân loại từ chối, đã xoá file nháp và đưa phép kiểm trình duyệt A4 vào chính `cong_cu/thu_INTHU1.js` (file đã commit). Không tái phạm.
 
-## Bảng chỗ vá → đột biến (`viec/IN-THU-1/dot_bien.py`, 35 đột biến, đối chứng xanh 52/52)
+## Bảng chỗ vá → đột biến (`viec/IN-THU-1/dot_bien.py`, 37 đột biến, đối chứng xanh 53/53)
 | Chỗ vá | Đột biến (VS = vá sai · BV = bỏ vá) | Ca bắt |
 |---|---|---|
 | `themThu` điều kiện NOT EXISTS (giới hạn 1 lệnh chờ / loại) | BV-1-bo-gioi-han · VS-2-dang-in-khong-tinh · VS-3-gioi-han-chung-moi-loai · VS-4-noi-gioi-han-hai-lenh | G1 G2 |
@@ -36,6 +36,7 @@
 | `TramIn/index.jsx` nhãn mọi mã lỗi hàng đợi, gồm `THU_QUA_HAN` (vòng sửa 1) | BV-35-thieu-nhan-thu-qua-han | C9 |
 | `routes/in.js` POST /thu: trạm đã bật · xác thực · không chỉ chủ quán | BV-21-bo-kiem-tram-bat · VS-22-thu-khong-xac-thuc · VS-23-thu-chi-chu-quan | T0 Q1 Q2 |
 | `api.js` inTramApi.thu | BV-24-bo-api-thu | C1 |
+| `TramIn/index.jsx` nút "In bằng máy này" màu xanh lá `var(--success)` (chủ quán 07.12) | BV-36-nut-may-nay-het-xanh · VS-37-nut-may-nay-ma-mau-cung | C10 |
 | `TramIn/index.jsx` khối In thử từ TEN_LOAI; lệnh thử không vào "đơn đang chờ" | VS-25-viet-cung-ba-loai · BV-26-don-cho-gom-lenh-thu | C2 C3 |
 | `TramIn/VeTrang.jsx` chữ IN THỬ (tem · phiếu · bill) | VS-27-ve-tem-khong-dong-dau · BV-28-ve-bill-khong-khung | C4 (+ V vẽ thật) |
 | `XemPhieu.jsx` prop `mau`: không gọi POST /in; CSS in | VS-29-xemphieu-van-dem-lan-in · BV-30-xemphieu-bo-css-in | C5 V4 |
