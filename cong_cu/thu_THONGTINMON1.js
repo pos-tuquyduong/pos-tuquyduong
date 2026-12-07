@@ -52,9 +52,10 @@ const LINK_DUNG = ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watc
   'https://www.youtube.com/shorts/Ab_c-12', 'https://www.youtube.com/live/Xy12?si=k', 'https://m.youtube.com/watch?v=abc'];
 const LINK_SAI = [['http', 'http://www.youtube.com/watch?v=abc'], ['đuôi lạ', 'https://youtube.com.evil.vn/watch?v=abc'], ['javascript', 'javascript:alert(1)'],
   ['userinfo', 'https://youtube.com@evil.vn/watch?v=abc'], ['userinfo trên youtube', 'https://a:b@www.youtube.com/watch?v=abc'], ['cổng', 'https://www.youtube.com:8443/watch?v=abc'], ['tên miền khác', 'https://evil.vn/youtube.com/watch'],
-  ['tên miền con khác', 'https://music.youtube.com/watch?v=abc'], ['khoảng trắng giữa', 'https://youtu.be/ab c'], ['gạch ngược', 'https://youtu.be\\@evil.vn/abc'],
+  ['chỉ mật khẩu', 'https://:x@youtu.be/abc'], ['tên miền con khác', 'https://music.youtube.com/watch?v=abc'], ['khoảng trắng giữa', 'https://youtu.be/ab c'], ['gạch ngược', 'https://youtu.be\\@evil.vn/abc'],
   ['không giao thức', 'youtube.com/watch?v=abc'], ['data', 'data:text/html,<b>x</b>'], ['tên miền chứa youtube', 'https://notyoutube.com/watch?v=abc']];
-// Soát lần 1: dạng `new URL` tự sửa giùm → máy chủ lưu DẠNG CHUẨN (u.href) để lời hợp đồng "luôn https://, tên máy đúng bằng, không ký tự thô" đúng.
+// Soát lần 1: dạng `new URL` tự sửa giùm → máy chủ lưu DẠNG CHUẨN (u.href) để lời hợp đồng v42 "luôn https://, tên máy đúng bằng (chữ thường)" đúng;
+// href chỉ mã hoá một số ký tự (" < > khoảng trắng …) — dấu ' trong đường dẫn giữ nguyên (hợp đồng ghi rõ, App tự thoát ký tự).
 const LINK_CHUAN = [['chữ hoa', 'HTTPS://WWW.YOUTUBE.COM/watch?v=a', 'https://www.youtube.com/watch?v=a'], ['thiếu //', 'https:youtube.com/watch?v=a', 'https://youtube.com/watch?v=a'],
   ['ba gạch', 'https:///www.youtube.com/watch?v=a', 'https://www.youtube.com/watch?v=a'],
   ['ký tự " < >', 'https://youtu.be/a"><svg/onload=alert(1)>', 'https://youtu.be/a%22%3E%3Csvg/onload=alert(1)%3E']];
@@ -336,6 +337,11 @@ async function main() {
     const qua = await F({ mon: { ...mon, gioi_thieu: dai(2001) } }, tra);
     const nutQua = qua.tim((e) => e.type === 'button' && qua.chu(e) === 'Lưu thông tin món')[0];
     k('D2c giới thiệu quá 2000 → nút Lưu khoá', !!nutQua && nutQua.props.disabled === true, nutQua && js(nutQua.props.disabled));
+    // Soát lần 3: link cũng khoá nút — ngay dưới / ngay trên ngưỡng (màn đếm chuỗi gõ; dạng chuẩn do máy chủ đếm — B4c/B4d).
+    const nutLink = async (l) => { const V = await F({ mon: { ...mon, youtube: l } }, tra); const n = V.tim((e) => e.type === 'button' && V.chu(e) === 'Lưu thông tin món')[0]; return n && n.props.disabled; };
+    const yt300 = await nutLink('https://youtu.be/' + dai(283));
+    const yt301 = await nutLink('https://youtu.be/' + dai(284));
+    k('D2f link 301 ký tự → nút Lưu khoá; 300 ký tự → không khoá', yt301 === true && yt300 === false, js([yt300, yt301]));
     const loi = await F({ mon }, async (ten) => { if (ten === 'updateThongTin') throw new Error('Link YouTube không hợp lệ'); return tra(ten); });
     await loi.bam(loi.tim((e) => e.type === 'button' && loi.chu(e) === 'Lưu thông tin món')[0]);
     k('D2d máy chủ từ chối → baoLoiTu (lời của máy chủ)', loi.bao().some((b) => b[0] === 'loi' && /YouTube/.test(b[2] || '')), js(loi.bao()));
