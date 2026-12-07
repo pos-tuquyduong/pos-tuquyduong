@@ -87,7 +87,7 @@ const IN = '/api/pos/in';
 const LOAI = ['bill', 'tem', 'pha_che'];
 const SAN = { bill: 'san_sang', tem: 'san_sang', pc: 'san_sang' };
 const BANG_TIEN = ['pos_orders', 'pos_order_items', 'pos_invoice_logs', 'pos_balance_transactions', 'pos_point_transactions', 'pos_wallets', 'pos_customer_packages',
-  'pos_stock_pending', 'pos_order_log', 'pos_signup_codes', 'pos_refund_requests'];
+  'pos_stock_pending', 'pos_order_log', 'pos_signup_codes', 'pos_refund_requests', 'pos_so_hoa_don'];
 
 async function main() {
   const A = await moMay();
@@ -178,6 +178,9 @@ async function main() {
       const r = {};
       for (const b of BANG_TIEN) r[b] = Number((await A.q(`SELECT COUNT(*) AS n FROM ${b}`).catch(() => [{ n: -1 }]))[0].n);
       r.so_hd = (await A.goi('GET', `/api/pos/hoa-don/${don}`, { ve: A.vePos })).j.hoa_don?.so_lan_in;
+      const bc = await A.goi('GET', '/api/pos/reports/daily', { ve: A.vePos });   // doanh thu trong ngày
+      const ds = await A.goi('GET', '/api/pos/reports/doi-soat', { ve: A.vePos });   // đối soát
+      r.bao_cao = [bc.status, bc.b, ds.status, ds.b];
       r.don_lenh = Number((await A.q('SELECT COUNT(*) AS n FROM pos_lenh_in WHERE order_id <> 0'))[0].n);
       return JSON.stringify(r);
     };
@@ -187,7 +190,7 @@ async function main() {
     const sau = await dem();
     const dsDon = await A.goi('GET', '/api/pos/orders', { ve: A.vePos });
     k('N1 3 lệnh thử in xong (bill ghi OK): số dòng pos_orders / món / nhật ký hoá đơn / ví / điểm / gói / kho chờ / sổ đơn / hoàn tiền / lệnh in của đơn thật + "IN LẠI" của đơn thật KHÔNG đổi; trạm báo xong → 200 cả ba (không 500 vì ghi nhật ký hoá đơn của đơn không có)',
-      truoc === sau && trangThaiXong.join() === '200,200,200', `${truoc} → ${sau} | ${trangThaiXong}`);
+      truoc === sau && trangThaiXong.join() === '200,200,200' && JSON.parse(truoc).bao_cao[0] === 200, `${truoc} → ${sau} | ${trangThaiXong}`);
     k('N2 Lịch sử đơn (GET /orders) không có đơn nào của lệnh thử; lệnh thử không gắn đơn nào trong pos_orders', dsDon.status === 200 && !/IN[- ]TH/i.test(dsDon.b)
       && Number((await A.q("SELECT COUNT(*) AS n FROM pos_lenh_in l JOIN pos_orders o ON o.id = l.order_id WHERE l.nguon = 'thu'"))[0].n) === 0, moTa(dsDon));
   });
@@ -285,6 +288,27 @@ async function main() {
     await A.goi('GET', IN + '/tom-tat', { ve: veNv });
     const mo = await A.q('SELECT trang_thai, ma_loi FROM pos_lenh_in WHERE order_id = 999999');
     const cho = (await hangThu()).filter((l) => l.loai === 'pha_che' && l.trang_thai === 'cho').length;
+    // tạm dừng đơn App: lệnh thử KHÔNG bị giữ như lệnh App; lệnh App vẫn chờ
+    await A.q("UPDATE pos_lenh_in SET trang_thai = 'da_in' WHERE trang_thai IN ('cho', 'dang_in', 'loi')");
+    await A.goi('POST', IN + '/tam-dung-app', { ve: veNv, body: { tam_dung: true } });
+    const oApp = await taoDon(1);
+    await A.q("INSERT INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi) VALUES (?, 'tem', 0, 1, 1, 0, 'app', ?, 'Đơn App')", [oApp, giayTruoc(0)]);
+    await thu('bill');
+    const nApp = (await nhan()).j.lenh;
+    const lenhApp = (await A.q('SELECT trang_thai FROM pos_lenh_in WHERE order_id = ?', [oApp]))[0];
+    await xong(nApp?.id, true);
+    await A.goi('POST', IN + '/tam-dung-app', { ve: veNv, body: { tam_dung: false } });
+    const nApp2 = (await nhan()).j.lenh;
+    k('K6 đang tạm dừng đơn App: lệnh thử vẫn được nhận, lệnh App vẫn CHỜ; bỏ tạm dừng → lệnh App được nhận', nApp?.du_lieu?.thu === true && lenhApp?.trang_thai === 'cho' && nApp2?.loai === 'tem' && nApp2?.du_lieu?.thu !== true, JSON.stringify([nApp?.loai, lenhApp, nApp2?.loai]));
+    await xong(nApp2?.id, true);
+    // In lại trên lệnh thử đã in khi đã có lệnh thử CHỜ cùng loại → 409 như nút In thử (không báo 200 mà không có lệnh)
+    await thu('tem');
+    const t7 = (await nhan()).j.lenh;
+    await xong(t7?.id, true);
+    await thu('tem');
+    const truocIn = (await hangThu()).length;
+    const il7 = await A.goi('POST', `${IN}/lenh/${t7?.id}/in-lai`, { ve: veNv });
+    k('K7 In lại một lệnh thử đã in khi lệnh thử cùng loại đang chờ → 409 DANG_CHO_IN_THU, không thêm lệnh', il7.status === 409 && il7.j.code === 'DANG_CHO_IN_THU' && (await hangThu()).length === truocIn, moTa(il7));
     k('K5 lệnh của đơn ĐÃ XOÁ vẫn bị bỏ (DON_DA_XOA); lệnh thử (không có đơn) KHÔNG bị bỏ oan', mo[0]?.trang_thai === 'bo' && mo[0]?.ma_loi === 'DON_DA_XOA' && cho === 1, `${JSON.stringify(mo)} cho=${cho}`);
   });
 
@@ -309,6 +333,8 @@ async function main() {
     const m = P.PHIEU_MAU;
     k('C7 PHIEU_MAU: đúng dạng phiếu kho (phieu / tong / theo_mon), tên có chữ IN THỬ, đã duyệt (để hiện nút in), loại PX', !!m && /IN THỬ/.test(m.phieu?.so_phieu || '') && m.phieu?.trang_thai === 'da_duyet' && m.phieu?.loai === 'PX'
       && Array.isArray(m.tong) && m.tong.length > 0 && Array.isArray(m.theo_mon) && m.theo_mon.length > 0 && !('id' in m.phieu && m.phieu.id > 0), JSON.stringify(m)?.slice(0, 160));
+    const maLoi = [...doc('server', 'utils', 'hangDoiIn.js').matchAll(/ma_loi = '([A-Z_]+)'/g)].map((x) => x[1]);
+    k('C9 MỌI mã lỗi hàng đợi gán trong hangDoiIn.js (MAT_KET_NOI, DON_DA_XOA, THU_QUA_HAN…) có nhãn tiếng Việt ở TEN_LOI của màn Trạm in', maLoi.length >= 3 && maLoi.every((m) => new RegExp(`\\b${m}:`).test(tram)), maLoi.join());
     k('C8 không thêm fetch trần ở các file IN-THU-1 đụng tới', ![tram, ve, xem, cd, inp].some((s) => /\bfetch\(/.test(s)));
   });
 
