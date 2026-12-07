@@ -157,7 +157,7 @@ async function main() {
   k('C4 một quy tắc — một hàm: dungHoaDon GỌI phiGiaoCuaHoaDon và không còn tự đọc giam_aha / tien.giam_ship', /phiGiaoCuaHoaDon\(/.test(thanDung) && !/giao\?\.giam_aha/.test(thanDung) && !/tien\.giam_ship/.test(thanDung), `gọi hàm: ${/phiGiaoCuaHoaDon\(/.test(thanDung)} · tự đọc giam_aha: ${/giao\?\.giam_aha/.test(thanDung)} · tự đọc tien.giam_ship: ${/tien\.giam_ship/.test(thanDung)}`);
   k('C5 chi tiết đơn lấy số từ MỘT nguồn với bill in: hoaDonApi.lay (GET /hoa-don/:id) + phiGiaoCuaHoaDon; không tự cộng shipping_fee / giam_ship', /hoaDonApi\.lay\(/.test(cam) && /phiGiaoCuaHoaDon\(/.test(cam) && !/\bshipping_fee\b/.test(cam) && !/\bgiam_ship\b/.test(cam) && !/\bgiam_aha\b/.test(cam), `hoaDonApi.lay: ${/hoaDonApi\.lay\(/.test(cam)} · shipping_fee/giam_ship/giam_aha trong Orders.jsx: ${/\bshipping_fee\b|\bgiam_ship\b|\bgiam_aha\b/.test(cam)}`);
   k('C5b dòng "Phí giao" chỉ hiện khi gốc > 0, và có nhãn Mã Ahamove / Giảm phí giao chỉ khi > 0 (đơn không giao: không dòng mới)', /goc > 0/.test(cam) && /giamAha > 0/.test(cam) && /giamShip > 0/.test(cam), '');
-  k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)', /\.id === selectedOrder\.id|id: order\.id|phiGiao\?\.id/.test(cam), '');
+  k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)', /phiGiao\?\.id === selectedOrder\.id/.test(cam), '');
 
   console.log(`\nSỐ CA: ${dat + hong}`);
   console.log(`\n${hong ? '✗' : '✓'} ${dat} đạt · ${hong} hỏng`);
@@ -181,8 +181,10 @@ function phanD() {
 }
 
 async function doThat() {
-  const ghi = (ok, ten, them = '') => console.log(`  ${ok ? '✓' : '✗'} ${ten}${!ok && them ? '  — ' + them : ''}`);
+  let daIn = 0;
+  const ghi = (ok, ten, them = '') => { daIn++; console.log(`  ${ok ? '✓' : '✗'} ${ten}${!ok && them ? '  — ' + them : ''}`); };
   let sap = 0;
+  process.on('exit', (m) => { if (!daIn) console.log(`  CHƯA KIỂM — phần D thoát sớm (mã ${m}), chưa đo được ca nào`); });
   try {
     const { main: dungMay } = require('./gia_lap/chay.js');   // phép A1 của gia_lap chạy NGAY ở dòng này (thấy biến máy thật → thoát 3)
     const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'don_hop_'));
@@ -222,7 +224,7 @@ async function doThat() {
         const hop = tr.locator('div[style*="position: fixed"]').filter({ hasText: 'Tổng cộng:' });
         const moDon = async (d) => {
           await tr.goto(goc + '/orders');
-          await tr.getByPlaceholder('Tìm mã đơn, SĐT, tên...').fill(d.code);
+          await tr.getByPlaceholder(/Tìm mã đơn/).fill(d.code);
           await tr.getByTitle('Xem chi tiết').first().click();
           await hop.getByText(d.code).first().waitFor();
         };
@@ -263,7 +265,7 @@ async function doThat() {
 
         // Xoá hẳn (chủ quán) đơn đã gọi xe → lời lỗi + nút Mở Huỷ đơn TRONG hộp
         await tr.goto(goc + '/orders');
-        await tr.getByPlaceholder('Tìm mã đơn, SĐT, tên...').fill(dAha.code);
+        await tr.getByPlaceholder(/Tìm mã đơn/).fill(dAha.code);
         await tr.getByTitle('Xóa hẳn đơn').first().click();
         const hopXoa = tr.locator('div[style*="position: fixed"]').filter({ hasText: 'Xử lý đơn hàng' });
         await hopXoa.waitFor();
