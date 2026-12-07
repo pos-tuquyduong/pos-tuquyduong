@@ -185,27 +185,31 @@ async function main() {
   k('T7 đối chứng: hết lỗi → the_vi true lại (công tắc bật + đã cài)', sau.status === 200 && sau.j.khach?.the_vi === true, moTa(sau));
 
   // ── T5c. Nhớ theo biến: đổi biến thì đọc lại ─────────────────────────────────────────────────────────────
+  // Soát vòng 3: đổi RIÊNG từng biến sang giá trị KHÁC VỀ NGHĨA và kiểm HẬU QUẢ (không đếm lần mở — bản băm giá trị đã chuẩn hoá cũng đúng):
+  // P12 / mật khẩu / WWDR hỏng → the_vi false ngay; TYPE_ID / TEAM_ID khác → chứng chỉ /the-vi dùng ký thẻ (theViDungDuoc().cc) mang giá trị MỚI.
   muc('[T5c] đổi biến môi trường → đọc lại chứng chỉ (không dùng kết quả nhớ cũ)');
-  process.env.PASS_MAT_KHAU = 'sai-mat-khau-' + crypto.randomBytes(4).toString('hex');
-  docP12 = 0;
-  const saiMk = await goi('/toi', A.tk);
-  k('T5c đổi mật khẩu .p12 thành SAI → the_vi false ngay, mở .p12 lại 1 lần', saiMk.status === 200 && saiMk.j.khach?.the_vi === false && docP12 === 1,
-    `${moTa(saiMk)} · ${JSON.stringify(saiMk.j.khach?.the_vi)} · ${docP12} lần`);
-  caiChungChi(true);
-  docP12 = 0;
-  const dungMk = await goi('/toi', A.tk);
-  k('T5c trả lại mật khẩu đúng → the_vi true, mở .p12 lại 1 lần', dungMk.status === 200 && dungMk.j.khach?.the_vi === true && docP12 === 1,
-    `${moTa(dungMk)} · ${docP12} lần`);
-  // Soát vòng 2: nhớ theo ĐỦ 5 biến — đổi RIÊNG từng biến (thêm một khoảng trắng: giá trị khác, chứng chỉ vẫn mở được trừ mật khẩu) → phải mở .p12 lại
+  const DOI = {
+    PASS_CHUNG_CHI_P12: { moi: 'khong-phai-p12' },
+    PASS_MAT_KHAU: { moi: 'sai-mat-khau-' + crypto.randomBytes(4).toString('hex') },
+    PASS_TYPE_ID: { moi: 'pass.vn.thu.khac', truong: 'typeId' },
+    PASS_TEAM_ID: { moi: 'ZYXWV98765', truong: 'teamId' },
+    PASS_WWDR_PEM: { moi: 'khong-phai-pem' },
+  };
   for (const t of BIEN) {
-    await goi('/toi', A.tk);   // đảm bảo đã nhớ với bộ biến đúng
-    process.env[t] = process.env[t] + ' ';
-    docP12 = 0;
-    const r = await goi('/toi', A.tk);
-    k(`T5c đổi RIÊNG ${t} → /toi mở .p12 lại đúng 1 lần (không dùng kết quả nhớ của bộ biến cũ)`, r.status === 200 && 'the_vi' in (r.j.khach || {}) && docP12 === 1,
-      `${moTa(r)} · ${docP12} lần`);
+    const d = DOI[t];
     caiChungChi(true);
+    const truoc = await goi('/toi', A.tk);   // nhớ với bộ biến đúng
+    process.env[t] = d.moi;
+    const r = await goi('/toi', A.tk);
+    const cc = (await theVi.theViDungDuoc()).cc;
+    const dung = d.truong ? r.j.khach?.the_vi === true && cc?.[d.truong] === d.moi : r.j.khach?.the_vi === false && !cc;
+    k(`T5c đổi RIÊNG ${t} → ${d.truong ? `chứng chỉ ký thẻ mang ${d.truong} MỚI` : 'the_vi false ngay'} (không dùng kết quả nhớ của bộ biến cũ)`,
+      truoc.j.khach?.the_vi === true && r.status === 200 && dung,
+      `${moTa(r)} · the_vi ${JSON.stringify(r.j.khach?.the_vi)} · ${d.truong ? cc?.[d.truong] : (cc ? 'còn chứng chỉ' : 'không chứng chỉ')}`);
   }
+  caiChungChi(true);
+  const traLai = await goi('/toi', A.tk);
+  k('T5c trả lại đủ 5 biến đúng → the_vi true', traLai.status === 200 && traLai.j.khach?.the_vi === true, moTa(traLai));
 
   // ── T8. Bộ khoá ──────────────────────────────────────────────────────────────────────────────────────────
   muc('[T8] bộ khoá khach của /toi');

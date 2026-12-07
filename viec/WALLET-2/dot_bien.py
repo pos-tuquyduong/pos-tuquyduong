@@ -48,7 +48,7 @@ DOT_BIEN = [
   ('VS-WALLET2-NHO-MAI', [(T, "if (daNho.bam !== bam)", "if (daNho.bam === null)", 1)], r'✗ (T2 bật \+ đã cài|T5c)', W2),
   # soát vòng 2: bỏ TỪNG biến khỏi băm — mỗi biến một ca T5c "đổi RIÊNG <biến>"
   ('VS-WALLET2-NHO-THIEU-P12', [(T, DS_BIEN, DS_BIEN.replace("'PASS_CHUNG_CHI_P12', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_CHUNG_CHI_P12', W2),
-  ('VS-WALLET2-NHO-THIEU-MAT-KHAU', [(T, DS_BIEN, DS_BIEN.replace("'PASS_MAT_KHAU', ", ''), 1)], r'✗ T5c đổi (mật khẩu|RIÊNG PASS_MAT_KHAU)', W2),
+  ('VS-WALLET2-NHO-THIEU-MAT-KHAU', [(T, DS_BIEN, DS_BIEN.replace("'PASS_MAT_KHAU', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_MAT_KHAU', W2),
   ('VS-WALLET2-NHO-THIEU-TYPE-ID', [(T, DS_BIEN, DS_BIEN.replace("'PASS_TYPE_ID', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_TYPE_ID', W2),
   ('VS-WALLET2-NHO-THIEU-TEAM-ID', [(T, DS_BIEN, DS_BIEN.replace("'PASS_TEAM_ID', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_TEAM_ID', W2),
   ('VS-WALLET2-NHO-THIEU-WWDR', [(T, DS_BIEN, DS_BIEN.replace(", 'PASS_WWDR_PEM'", ''), 1)], r'✗ T5c đổi RIÊNG PASS_WWDR_PEM', W2),
