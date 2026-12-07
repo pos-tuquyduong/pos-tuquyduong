@@ -78,7 +78,7 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_the', 'manager'], ['nv', 'nv_the', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");   // quản lý sửa món như quầy thật
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");   // quản lý sửa món như quầy thật (QUYEN-RA-1: quyền sua_mon_gia, tách khỏi manage_settings)
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body, raw = null) => {
     imLang();

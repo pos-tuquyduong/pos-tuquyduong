@@ -14,7 +14,8 @@ const khoaO = (thu) => (thu == null ? '' : thu);
 const PHAN = { don_vi_luu: 'phần' };   // số phần món — không đơn vị khối lượng
 const docPhan = (x) => docSoLuong(x, PHAN);
 
-export default function DinhMuc({ vaiTro }) {
+export default function DinhMuc({ vaiTro, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (như SanPham — màn không tự gọi useAuth)
+  const duocSuaLech = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: % lệch lưu qua PUT /products/nhom/:ma
   const [dl, setDl] = useState(null);
   const [nhap, setNhap] = useState({});   // san_pham_id → { ['' | 0..6]: chuỗi }
   const [lech, setLech] = useState({});   // nhom id → chuỗi %
@@ -74,7 +75,7 @@ export default function DinhMuc({ vaiTro }) {
           <span style={{ flex: 1 }}>{n.ten}</span>
           <input className="input" type="number" min="0" step="any" style={{ maxWidth: '6rem' }} value={lech[n.id] ?? ''} onChange={(e) => setLech({ ...lech, [n.id]: e.target.value })} />
           <span>%</span>
-          <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => luuLech(n)}>{dang ? 'Đang lưu…' : 'Lưu'}</button>
+          {duocSuaLech && <button className="btn btn-sm btn-outline" disabled={dang} onClick={() => luuLech(n)}>{dang ? 'Đang lưu…' : 'Lưu'}</button>}
         </div>
       ))}
     </div>

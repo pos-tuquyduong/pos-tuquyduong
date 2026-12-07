@@ -24,7 +24,11 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
+<<<<<<< HEAD
     "passkit-generator": "^3.7.0",
+=======
+    "web-push": "^4.0.0",
+>>>>>>> origin/main
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {

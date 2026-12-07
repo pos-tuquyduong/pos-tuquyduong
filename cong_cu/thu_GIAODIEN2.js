@@ -33,9 +33,9 @@ const f = (X, ten) => (typeof X[ten] === 'function' ? X[ten] : () => { throw new
 // Bảng B1 của phiếu: [nhóm, nút, to, quyền]  — GON-MENU-1 (chủ quán 30.11, 1A): bỏ khối "Món & giá" (Gói nạp tiền sang cuối "Khách & thẻ"), bỏ "Danh sách khách" và "In phiếu kho"
 const BANG = [
   ['Khách & thẻ', 'Hạng thành viên', '/settings?the=tiers', 'manage_promotions'],
-  ['Khách & thẻ', 'Điểm & quà', '/settings?the=loyalty', 'manage_settings'],
+  ['Khách & thẻ', 'Điểm & quà', '/settings?the=loyalty', 'manage_promotions'],   // QUYEN-RA-1 Q5: một quyền cho cả màn (GET + PUT /loyalty/tich-diem)
   ['Khách & thẻ', 'Gói nạp tiền', '/settings?the=goiNap', 'manage_products'],
-  ['Khuyến mãi', 'Mã giảm giá', '/discount-codes', 'manage_users'],
+  ['Khuyến mãi', 'Mã giảm giá', '/discount-codes', 'manage_promotions'],   // QUYEN-RA-1 L1: cùng cổng máy chủ /discount-codes
   ['Khuyến mãi', 'Giờ vàng', '/settings?the=flash', 'manage_settings'],
   ['Khuyến mãi', 'Chương trình', '/settings?the=chuongTrinh', 'manage_promotions'],
   ['Khuyến mãi', 'Quảng cáo trên App', '/settings?the=quangCao', 'manage_settings'],
@@ -44,7 +44,7 @@ const BANG = [
   ['Cài đặt quán', 'Giờ mở cửa', '/settings?the=gioHoatDong', 'manage_settings'],
   ['Cài đặt quán', 'Âm thanh', '/settings?the=amThanh', 'manage_settings'],   // AM-THANH-1
   ['Cài đặt quán', 'Giao hàng', '/settings?the=giaoHang', 'manage_settings'],
-  ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_users'],
+  ['Cài đặt quán', 'In bill & tem', '/invoice-settings', 'manage_settings'],   // QUYEN-RA-1 L2: lưu qua PUT /settings (manage_settings)
   ['Cài đặt quán', 'Màn khách', '/settings?the=manKhach', 'manage_settings'],
   ['Cài đặt quán', 'PIN chủ quán', '/settings?the=pin', 'chi_chu_quan'],
   ['Cài đặt quán', 'Sao lưu', '/settings?the=backup', 'export_data'],
@@ -147,7 +147,8 @@ async function main() {
   k('B1a Settings.jsx đọc ?the= (useSearchParams + get(\'the\')) và có chế độ thẻ riêng "← Quản lý"', /useSearchParams/.test(st) && /\.get\('the'\)/.test(st) && /<NutLui\b[^>]*den="\/quan-ly"[^>]*ten="Quản lý"/.test(st));   // GIAO-DIEN-5 A2: nút ← chung thay Link chữ nhỏ
   k('B1b GON-MENU-2: không có ?the= (hoặc thẻ lạ) → /quan-ly (App.jsx); Settings.jsx không còn hàng nhóm (NHOM_THE) của trang Cài đặt cũ', /laTheCaiDat\(the\) \? <Settings \/> : <Navigate to="\/quan-ly" replace \/>/.test(app) && !/nhomHienDuoc|NHOM_THE/.test(st));
   k('B1c thẻ packages (tạm ngưng) KHÔNG xoá: vẫn có `tab === \'packages\'` trong Settings, không nút nào trỏ tới', /tab === 'packages'/.test(st) && !BANG.some((b) => /the=packages/.test(b[2])));
-  k('B1d Điểm & quà: trên màn có lối sang rewards + signup (moThe)', /moThe\(t\)/.test(st) && /\['rewards', '[^']*', 'manage_promotions'\]/.test(st) && /\['signup', '[^']*', 'manage_settings'\]/.test(st));
+  k('B1d Điểm & quà: trên màn có lối sang rewards + signup (moThe)', /moThe\(t\)/.test(st) && /\['rewards', '[^']*', 'manage_promotions'\]/.test(st) && /\['signup', '[^']*', 'manage_settings'\]/.test(st)
+    && /\['loyalty', '[^']*', 'manage_promotions'\]/.test(st));   // QUYEN-RA-1 Q5: lối về Điểm thưởng cùng quyền thẻ loyalty
   k('B1e Reports.jsx nhận ?tab=doisoat (mặc định vẫn daily)', /doisoat[^\n]*searchParams\.get\('tab'\)/.test(rep) && /'daily'/.test(rep));
   muc('B2 · B4');
   k('B2 GON-MENU-1: nút "Giá bán & nhóm món" đã bỏ khỏi lưới (đổi chỗ sang Kho › Thiết lập › Giá bán — GON-MENU-2 đổi tên); câu hướng dẫn đầu thẻ đi theo sang NhomGiaBan.jsx', !tenNut(day).includes('Giá bán & nhóm món')

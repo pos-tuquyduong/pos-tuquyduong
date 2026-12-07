@@ -73,10 +73,10 @@ async function main() {
       && /const mo = \(c\) => \{[^\n]*setHoiPin\(false\);[^\n]*\};/.test(vk)   // vòng sửa 2: mở khung nào cũng đặt lại cờ PIN
       && /\bpin\b/.test(goiAdjust) && !/prompt\(/.test(vk), goiAdjust || 'không thấy walletsApi.adjust({...})');
     const od = sach(doc(CLIENT, 'pages', 'Orders.jsx'));
-    k('A4e Orders.jsx: thu nợ gọi ordersApi.payDebt với tiền mặt, không còn fetch tới pay-debt, không còn nút chọn chuyển khoản, có lời báo QR',
-      /ordersApi\.payDebt\(\s*selectedOrder\.id\s*,\s*\{\s*payment_method:\s*'cash'/.test(od) && !/fetch\([^)]*pay-debt/.test(od)
-      && !/setPaymentMethod\('transfer'\)/.test(od) && od.includes(LOI_THU_NO),
-    `payDebt ${/ordersApi\.payDebt\(/.test(od)} · fetch ${/fetch\([^)]*pay-debt/.test(od)} · nút CK ${/setPaymentMethod\('transfer'\)/.test(od)} · lời ${od.includes(LOI_THU_NO)}`);
+    // DON-GOP-1 Q4 (chủ quán 06.12): màn Đơn KHÔNG còn thu nợ (khách trả tiền rồi đơn mới hoàn thành; thu bill chỉ ở màn Bán hàng — luật 3). Đường thu của máy chủ (pay-debt) giữ nguyên, bài A4a–A4d ở trên vẫn khoá.
+    k('A4e Orders.jsx: KHÔNG còn thu nợ — không ordersApi.payDebt, không fetch tới pay-debt, không nút chọn chuyển khoản, không lời báo QR thu nợ',
+      !/payDebt/.test(od) && !/fetch\([^)]*pay-debt/.test(od) && !/setPaymentMethod\('transfer'\)/.test(od) && !od.includes(LOI_THU_NO),
+    `payDebt ${/payDebt/.test(od)} · fetch ${/fetch\([^)]*pay-debt/.test(od)} · nút CK ${/setPaymentMethod\('transfer'\)/.test(od)} · lời ${od.includes(LOI_THU_NO)}`);
   });
 
   // ═════════════════════════════════════════════════════════════════════════

@@ -25,10 +25,13 @@ const { congQr, tenCongQr, TEN_CONG } = require('../utils/congQr');   // TINGEE-
 const { kiemCaiDat: kiemManKhach } = require('../utils/manKhach');   // MANKHACH-1
 const { kiemCaiDat: kiemGiaoHang } = require('../utils/giaoHang');   // GIAO-1
 const { chuanToiDaPhan, KHOA_TOI_DA_PHAN, TOPPING_PHAN_TRAN } = require('../utils/topping');   // TOPPING-2
+const { KHOA_BAN_KHONG_KIEM } = require('../kho/banHang');   // BAN-THU-1: công tắc "Bán không kiểm kho" — tên khoá một chỗ
 const { KHOA_CAI_DAT } = require('../utils/khoaSaoLuuPos');   // SAOLUU-DEM-1: tên khoá riêng — một chỗ
+const { KHOA_CONG_TAC: KHOA_XOA_TK } = require('../utils/xoaTaiKhoan');   // XOA-TK-1: công tắc xoá tài khoản — chỉ chủ quán, '0' | '1'
 const danhGia = require('../utils/danhGia');   // DANH-GIA-1: mời đánh giá Google — khoá danh_gia_*
 const { khoaAmThanhSai } = require('../utils/amThanh');   // AM-THANH-1: khoá chuông / tiếng báo của MỌI việc — MỘT chỗ kiểm (gồm 3 khoá cũ don_app_chuong_*)
 const { KHOA_QUA, soDuong } = require('../utils/quaChaoMung');   // VI-QUA-1: khoá + vị từ số của quà chào mừng — MỘT chỗ
+const { KHOA_SO_NGAY, chuanSoNgay } = require('../utils/nhuCau');   // NHU-CAU-1: số ngày nhãn "Mới" — cùng vị từ với đường đọc (choApp)
 const gioiThieu = require('../utils/gioiThieu');   // GIOI-THIEU-1: kiểm khoá gioi_thieu_* — MỘT chỗ
 // KHO-IN-1: cài đặt in phiếu kho — in_phieu_<loai>_kho (khổ) / in_phieu_<loai>_ban (số bản). Cùng danh sách client/src/utils/inPhieu.js
 // (KHO_PHIEU_KHO · LOAI_PHIEU_KHO · SO_BAN_TOI_DA). Phiếu kho CHỈ A5 / A4 (chủ quán chốt 01.11); khổ nhiệt là của hoá đơn khách.
@@ -133,10 +136,10 @@ router.get('/:key', authenticate, async (req, res) => {
 // ═══════════════════════════════════════════════════════════════════════════
 // POS-ANTOAN-v1: duong nay truoc day chi co `authenticate` — BAT KY nhan vien
 // nao dang nhap deu sua duoc MOI cau hinh: ty le tich diem, he so nhan diem,
-// cau hinh hoa don, flash sale. Cac duong cai dat khac deu da kiem quyen nay
-// (products.js:141,188,239 · product-groups.js:43 · signup-codes.js:385),
-// rieng duong nay bi sot.
-// Chu quan (role 'owner') LUON qua duoc (auth.js:90) nen khong lo bi chan nham.
+// cau hinh hoa don, flash sale. Cac duong cai dat khac deu kiem quyen
+// (product-groups.js, signup-codes.js: manage_settings; mon / gia trong
+// products.js: sua_mon_gia tu QUYEN-RA-1), rieng duong nay bi sot.
+// Chu quan (role 'owner') LUON qua duoc (checkPermission trong middleware/auth.js) nen khong lo bi chan nham.
 router.put('/', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     const { settings } = req.body;
@@ -159,6 +162,15 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if (Object.keys(settings).some((key) => key.startsWith('kho_')) && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi cài đặt kho', code: 'CHI_CHU_QUAN' });
     }
+    // XOA-TK-1 (chủ quán Q4 01.12): công tắc "Cho khách tự xoá tài khoản trên App" chỉ chủ quán đổi.
+    if (KHOA_XOA_TK in settings && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi công tắc xoá tài khoản', code: 'CHI_CHU_QUAN' });
+    }
+
+    // BAN-THU-1: công tắc "Bán không kiểm kho" chỉ chủ quán đổi (khoá không mở đầu kho_ nên cần cổng riêng).
+    if (KHOA_BAN_KHONG_KIEM in settings && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt bán không kiểm kho', code: 'CHI_CHU_QUAN' });
+    }
     // HO-SO-2: công tắc "Hiện thông tin xuất hoá đơn" chỉ chủ quán đổi (chủ quán 03.12).
     if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
@@ -166,6 +178,14 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // WALLET-1: công tắc "Thẻ hội viên trong Ví Apple" chỉ chủ quán đổi (chủ quán đồng ý 06.12, chat bàn 47).
     if (KHOA_THE_VI in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });
+    }
+
+    // NHU-CAU-1 (A5): số ngày nhãn "Mới" trên App — thẻ App khách hàng, CHỈ chủ quán; số nguyên 0–365 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
+    if (KHOA_SO_NGAY in settings) {
+      if (req.user.role !== 'owner') return res.status(403).json({ success: false, error: 'Chỉ chủ quán đổi nhãn "Mới" của App', code: 'CHI_CHU_QUAN' });
+      if (chuanSoNgay(settings[KHOA_SO_NGAY]) === null) {
+        return res.status(400).json({ success: false, error: 'Số ngày nhãn "Mới" là số nguyên từ 0 đến 365 (0 = tắt)', code: 'CAI_DAT_KHONG_HOP_LE' });
+      }
     }
 
     // DANH-GIA-1: khoá danh_gia_* (link Google, công tắc mời) chỉ chủ quán đổi.
@@ -201,8 +221,14 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if ('invoice_so_to' in settings && !['1', '2'].includes(String(settings.invoice_so_to))) {
       return res.status(400).json({ success: false, error: 'Số tờ hoá đơn chỉ là 1 hoặc 2', code: 'SO_TO_KHONG_HOP_LE' });
     }
+<<<<<<< HEAD
     // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy. WALLET-1: công tắc thẻ Ví cũng vậy.
     const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN || key === KHOA_THE_VI)
+=======
+    // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy.
+    const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN
+      || key === KHOA_BAN_KHONG_KIEM || key === KHOA_XOA_TK)
+>>>>>>> origin/main
       && !['0', '1'].includes(String(value)));
     if (khoaSai) {
       return res.status(400).json({ success: false, error: `Cài đặt ${khoaSai[0]} chỉ nhận 0 hoặc 1`, code: 'CAI_DAT_KHONG_HOP_LE' });
@@ -273,9 +299,9 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
 
 // ═══════════════════════════════════════════════════════════════════════════
 // POST /api/pos/settings/logo - Upload logo cửa hàng
-// Lưu dạng base64 trong database
+// Lưu dạng base64 trong database. QUYEN-RA-1: cổng manage_settings như PUT /settings, kiểm TRƯỚC khi nhận tệp.
 // ═══════════════════════════════════════════════════════════════════════════
-router.post('/logo', authenticate, nhanLogo, async (req, res) => {
+router.post('/logo', authenticate, checkPermission('manage_settings'), nhanLogo, async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {
@@ -327,9 +353,9 @@ router.post('/logo', authenticate, nhanLogo, async (req, res) => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// DELETE /api/pos/settings/logo - Xóa logo
+// DELETE /api/pos/settings/logo - Xóa logo. QUYEN-RA-1: cổng manage_settings như PUT /settings.
 // ═══════════════════════════════════════════════════════════════════════════
-router.delete('/logo', authenticate, async (req, res) => {
+router.delete('/logo', authenticate, checkPermission('manage_settings'), async (req, res) => {
   try {
     // Kiểm tra quyền
     if (!['owner', 'manager'].includes(req.user.role)) {

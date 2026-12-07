@@ -68,7 +68,7 @@ async function main() {
     return jwt.sign({ userId: (await db.queryOne('SELECT id FROM pos_users WHERE username = ?', [ten])).id }, KHOA_NV, { expiresIn: '1h' });
   };
   const tkChu = await them('thu_chu_nm1', 'owner');
-  const tkNv = await them('thu_nv_nm1', 'staff');   // không có manage_settings
+  const tkNv = await them('thu_nv_nm1', 'staff');   // không có sua_mon_gia (QUYEN-RA-1; trước đây manage_settings)
   const goi = async (method, url, body, tk) => {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -133,7 +133,12 @@ async function main() {
     k('A2b nhân viên đọc được danh sách (để vẽ tab)', la(ds, 200) && (ds.j.data || ds.j.nhom || []).length === 3, moTa(ds));
     const t403 = await Promise.all([goi('POST', '/pos/products/nhom', { ten: 'X' }, tkNv), goi('PUT', '/pos/products/nhom/tea', { ten: 'X' }, tkNv),
       goi('DELETE', '/pos/products/nhom/dacbiet', undefined, tkNv), goi('PUT', '/pos/products/nhom-thu-tu', { ma: ['tea', 'juice', 'dacbiet'] }, tkNv)]);
-    k('A2c ghi cần manage_settings → nhân viên 403 cả POST / PUT / DELETE / thứ tự', t403.every((r) => la(r, 403)), t403.map(moTa).join(' | '));
+    k('A2c ghi cần sua_mon_gia (QUYEN-RA-1, tách khỏi manage_settings) → nhân viên 403 cả POST / PUT / DELETE / thứ tự', t403.every((r) => la(r, 403)), t403.map(moTa).join(' | '));
+    // K5 (QUYEN-RA-1): nhân viên ĐƯỢC cấp sua_mon_gia qua cổng — tên rỗng → 400 của phép kiểm thân (không 403), không tạo nhóm; rồi gỡ lại
+    await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 1) ON CONFLICT(role, permission) DO UPDATE SET allowed = 1");
+    const k5 = await goi('POST', '/pos/products/nhom', { ten: '' }, tkNv);
+    await db.run("UPDATE pos_permissions SET allowed = 0 WHERE role = 'staff' AND permission = 'sua_mon_gia'");
+    k('A2c2 K5 nhân viên có sua_mon_gia qua cổng (tên rỗng → 400, không 403)', la(k5, 400), moTa(k5));
     const them1 = await goi('POST', '/pos/products/nhom', { ten: 'Cà phê' }, tkChu);
     const maMoi = them1.j.nhom?.ma;
     k('A2d thêm nhóm: máy sinh mã, tên giữ, hai công tắc bật', la(them1, 200) && !!maMoi && them1.j.nhom.ten === 'Cà phê' && them1.j.nhom.hien_quay === 1 && them1.j.nhom.hien_app === 1, moTa(them1));

@@ -8,6 +8,7 @@ import { baoXong, baoLoi, baoLoiTu } from '../../components/thongBaoKho.js';
 import ThanhLuu from '../../components/ThanhLuu';
 import { FormThongTinMon } from '../../components/ThongTinMon';
 import { khoaMon, taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './nhomKhachMoi';
+import { useAuth } from '../../contexts/AuthContext';
 
 // Bản chụp lúc vừa tải xong / vừa lưu xong, để đếm dòng đã sửa (tick voucher không gắn dòng nào nên đếm riêng: có đổi tập hợp hay không).
 const chup = (ds, nhom) => ({
@@ -16,6 +17,8 @@ const chup = (ds, nhom) => ({
 });
 
 export default function NhomGiaBan() {
+  // QUYEN-RA-1: thẻ này gác sua_mon_gia (giá — PUT /products/batch/prices); tick "Voucher KH mới" lưu qua PUT /product-groups/…/members (manage_settings)
+  const duocNhom = useAuth().hasPermission('manage_settings');
   const [products, setProducts] = useState([]);
   const [nhomKM, setNhomKM] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -72,7 +75,7 @@ export default function NhomGiaBan() {
   // MỘT nút lưu CẢ HAI — chỉ chụp lại khi CẢ HAI thành công (lưu hỏng mà chụp thì nút về 0 và người dùng tưởng đã lưu xong).
   const luuTatCaThayDoi = async () => {
     const okGia = await savePrices();
-    const okNhom = await saveNhomKM();
+    const okNhom = duocNhom ? await saveNhomKM() : true;   // không có manage_settings: không gọi (máy chủ 403) — ô tick đã khoá nên tập nhóm không đổi
     if (okGia && okNhom) setBanChup(chup(products, nhomKM));
     else baoLoi('Chưa lưu được hết', 'Số thay đổi vẫn còn, bấm Lưu lại để thử.');
   };
@@ -100,7 +103,7 @@ export default function NhomGiaBan() {
             <th>Giá bán (VND)</th>
             <th>
               Áp dụng cho
-              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>bấm để bật hoặc tắt</div>
+              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>{duocNhom ? 'bấm để bật hoặc tắt' : 'Voucher KH mới: cần thêm quyền "Cài đặt quán"'}</div>
             </th>
             <th>Trạng thái</th>
             <th>Thông tin món</th>
@@ -133,8 +136,8 @@ export default function NhomGiaBan() {
                       onChange={(e) => sua(khoa, { price: parseInt(e.target.value) || 0 })} />
                   </td>
                   <td>
-                    <button style={kieu(nhomKM.has(khoa))} onClick={() => setNhomKM((t) => doiThanhVien(t, khoa))}
-                      title="Món này được phép áp voucher khách-mới (giảm 50% 1 món)">
+                    <button style={{ ...kieu(nhomKM.has(khoa)), cursor: duocNhom ? 'pointer' : 'not-allowed' }} disabled={!duocNhom} onClick={() => setNhomKM((t) => doiThanhVien(t, khoa))}
+                      title={duocNhom ? 'Món này được phép áp voucher khách-mới (giảm 50% 1 món)' : 'Đổi cột này cần thêm quyền "Cài đặt quán"'}>
                       Voucher KH mới
                     </button>
                     <button style={kieu(dacBiet)} onClick={() => sua(khoa, { is_special_group: !dacBiet })}

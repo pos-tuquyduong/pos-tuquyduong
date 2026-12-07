@@ -8,7 +8,7 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_KHSP1.js
  *
  *  Khuôn thu_KHAPI3.js: database.js thật + libsql thật trên file kho TẠM; chỉ thay ketNoiKho (P8), SX tắt. Quyền: chủ (owner) ghi được,
- *  nhân viên bị gỡ quyền manage_settings → 403. So HTTP status + `code`, không dò lời báo (E12). Ranh giới 160 / 161 / 200 / 201 thử cả
+ *  nhân viên bị gỡ quyền sua_mon_gia (QUYEN-RA-1; trước đây manage_settings) → 403, được cấp → 200 (K5). So HTTP status + `code`, không dò lời báo (E12). Ranh giới 160 / 161 / 200 / 201 thử cả
  *  hai phía (K3). Hằng số giao diện đọc từ NGUỒN client/src/utils/thongTinMon.js, so bằng máy chủ.
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -43,7 +43,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const COT_MOI = ['nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan'];
 const KHOA_MENU_CU = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc'];
-const KHOA_MENU_MOI = [...KHOA_MENU_CU, ...COT_MOI, 'nhom_ten', 'nhom_thu_tu', 'anh', 'ghi_chu_nhanh', 'topping'].sort();   // NHOM-MON-1: + nhom_ten, nhom_thu_tu (v19) · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping
+const KHOA_MENU_MOI = [...KHOA_MENU_CU, ...COT_MOI, 'nhom_ten', 'nhom_thu_tu', 'anh', 'ghi_chu_nhanh', 'topping', 'moi'].sort();   // NHOM-MON-1: + nhom_ten, nhom_thu_tu (v19) · TOPPING-1 (LUAT §6.7): ghi_chu_nhanh, topping · NHU-CAU-1: moi
 
 async function main() {
   imLang();
@@ -66,8 +66,9 @@ async function main() {
   await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('thu_ngan_khsp1', 'x', 'Thu ngân', 'staff', 1)");
   const nv = await db.queryOne("SELECT id FROM pos_users WHERE username = 'thu_ngan_khsp1'");
   const tkNv = jwt.sign({ userId: nv.id }, KHOA_NV, { expiresIn: '1h' });
-  await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'manage_settings'");
-  await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): thông tin món theo quyền "Sửa món, giá, nhóm món" (sua_mon_gia, tách khỏi manage_settings) — gỡ ĐÚNG quyền cổng dùng
+  const capNv = async (duoc) => { await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'sua_mon_gia'"); await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', ?)", [duoc]); };
+  await capNv(0);
 
   // Hai món có hàng giá; món thứ ba CHƯA có hàng pos_products (chưa đặt giá).
   for (const [i, loai] of [[801, 'juice'], [802, 'tea']]) {
@@ -162,8 +163,15 @@ async function main() {
 
     const nvR = await ghi({ mo_ta: 'Nhân viên không được' }, tkNv);
     const khong = await ghi({ mo_ta: 'Không đăng nhập' }, null);
-    k('B6 nhân viên không có manage_settings → 403, không ghi', la(nvR, 403) && (await hang('juice', 801)).mo_ta === 'Giữ lại', moTa(nvR));
+    k('B6 nhân viên không có sua_mon_gia → 403, không ghi', la(nvR, 403) && (await hang('juice', 801)).mo_ta === 'Giữ lại', moTa(nvR));
     k('B6 không đăng nhập → 401', la(khong, 401), moTa(khong));
+    // K5 (QUYEN-RA-1): nhân viên ĐƯỢC cấp sua_mon_gia → ghi được (200); rồi gỡ quyền + trả lại mô tả cũ
+    await capNv(1);
+    const nvCo = await ghi({ mo_ta: 'Nhân viên có quyền' }, tkNv);
+    const daGhi = (await hang('juice', 801)).mo_ta;
+    await capNv(0);
+    await ghi({ mo_ta: 'Giữ lại' });
+    k('B6b K5 nhân viên có sua_mon_gia → 200, ghi đúng', la(nvCo, 200) && daGhi === 'Nhân viên có quyền', `${moTa(nvCo)} · ${daGhi}`);
 
     const thieu = await goi('PUT', '/pos/products/thong-tin', { mo_ta: 'x' }, { tk: tkChu });
     const rong = await ghi({});
@@ -210,7 +218,7 @@ async function main() {
       const kh = nguon.match(new RegExp(`${ten}\\s*=\\s*\\[([\\s\\S]*?)\\];`));
       return kh ? [...kh[1].matchAll(/ma:\s*'([a-z_]+)'/g)].map((x) => x[1]) : null;
     };
-    k('D1 NHU_CAU của giao diện = máy chủ (cùng mã, cùng thứ tự)', bang(lay('NHU_CAU'), may.NHU_CAU), JSON.stringify(lay('NHU_CAU')));
+    k('D1 NHU_CAU không còn chép tay ở giao diện lẫn máy chủ (NHU-CAU-1: danh sách là dữ liệu bảng pos_nhu_cau)', lay('NHU_CAU') === null && may.NHU_CAU === undefined, JSON.stringify(lay('NHU_CAU')));
     k('D2 THE_CHAT của giao diện = máy chủ (cùng mã, cùng thứ tự)', bang(lay('THE_CHAT'), may.THE_CHAT), JSON.stringify(lay('THE_CHAT')));
     const gh = (nguon.match(/GIOI_HAN\s*=\s*\{([^}]*)\}/) || [])[1] || '';
     const doc = (ten) => Number((gh.match(new RegExp(`${ten}:\\s*(\\d+)`)) || [])[1]);
@@ -223,7 +231,7 @@ async function main() {
     const hd = nguonSX('HOP_DONG_API_KH.md');
     const khoi = JSON.parse(hd.match(/<!-- HOP_DONG_MAY_DOC -->\s*```json\n([\s\S]*?)```/)[1]);
     const cua = khoi.cua.find((c) => c.pt === 'GET' && c.duong === '/menu');
-    const truong = [...new Set(cua.tra.map((t) => t.replace(/^data\[\]\./, '').split('[]')[0].split('.')[0]))].sort();
+    const truong = [...new Set(cua.tra.filter((t) => t.startsWith('data[].')).map((t) => t.replace(/^data\[\]\./, '').split('[]')[0].split('.')[0]))].sort();
     const m = await monTrongMenu('juice_801');
     k('E1 mọi trường mà /menu trả ra đều có trong hợp đồng, và ngược lại (cùng bộ khoá)', !!cua && !!m && bang(truong, Object.keys(m).sort()), `${truong.join(',')} ≠ ${Object.keys(m || {}).sort().join(',')}`);
     const dau = Number((hd.match(/^PHIEN_BAN:\s*(\d+)/m) || [])[1]);

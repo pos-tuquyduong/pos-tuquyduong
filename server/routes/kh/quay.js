@@ -3,6 +3,8 @@
  * POST /cap-ma { sdt } — thu ngân cấp mã đăng nhập App cho khách đứng ở quầy; mã quầy không bị giới hạn lượt xin (Q7).
  * KH-MUA-1: GET /don-app — đơn App đã trả (mọi nhân viên); POST /don-app/:id/dang-lam | /xong — đổi tiến trình, ghi người + giờ.
  *   Không gắn canCauHinhKhach: chưa cài khoá ký token khách thì quầy vẫn xem đơn App.
+ * THONG-BAO-1: "Xong" đổi thật → SAU khi đã trả lời quầy mới xếp tin "Đơn đã sẵn sàng" (không chờ, không ném — utils/thongBao.js).
+ *   GET /thong-bao (manage_settings) — khoá APNs / Web Push đã cài chưa + câu mặc định, cho thẻ Cài đặt › App khách hàng (không trả giá trị khoá).
  */
 const express = require('express');
 const { authenticate, checkPermission } = require('../../middleware/auth');
@@ -12,6 +14,8 @@ const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
 const theVi = require('../../utils/theVi');
 const danhGia = require('../../utils/danhGia');
+const thongBao = require('../../utils/thongBao');
+const { khoaApns, khoaWeb } = require('../../utils/khoaThongBao');
 
 const router = express.Router();
 
@@ -48,12 +52,17 @@ const doiBuoc = (buoc) => async (req, res) => {
       return res.status(409).json({ error: 'Đơn đã đổi tiến trình hoặc chưa trả tiền — tải lại danh sách', code: 'DA_DOI_TIEN_TRINH' });
     }
     res.json({ success: true });
+    if (buoc === 'xong') thongBao.donXong(Number(req.params.id));   // sau khi trả lời; không await, hàm tự bắt lỗi
   } catch (err) {
     loiMayChu(res, err, 'don-app tien-trinh');
   }
 };
 router.post('/don-app/:id/dang-lam', authenticate, doiBuoc('dang_lam'));
 router.post('/don-app/:id/xong', authenticate, doiBuoc('xong'));
+
+router.get('/thong-bao', authenticate, checkPermission('manage_settings'), (req, res) => {
+  res.json({ success: true, apns: !!khoaApns(), web: !!khoaWeb(), mac_dinh: thongBao.MAC_DINH });
+});
 
 // DANH-GIA-1: nhật ký lời mời đánh giá Google — chỉ chủ quán (quyền chi_chu_quan: không vai trò nào có, chủ quán luôn qua).
 router.get('/danh-gia/nhat-ky', authenticate, checkPermission('chi_chu_quan'), async (req, res) => {

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Users, Megaphone, UserCog, Store, LayoutGrid, ChevronRight } from 'lucide-react';
 import TieuDeMan from '../../components/TieuDeMan';   // GIAO-DIEN-4
+import NutLui from '../../components/NutLui';   // DT-LUI-1
 import CongQr from '../CaiDat/CongQr';   // TINGEE-1: dòng "Cổng QR" từng nằm ở trang Cài đặt cũ (GON-MENU-2 gỡ trang đó) → về đây
 import { useAuth } from '../../contexts/AuthContext';
 import { timMuc, nutDuyNhat } from './menu';
@@ -27,7 +28,7 @@ export default function QuanLy() {
   return (
     <div>
       <header className="page-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
-        <TieuDeMan icon={LayoutGrid} ten="Quản lý" />
+        <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><TieuDeMan icon={LayoutGrid} ten="Quản lý" /></div>
         <input type="search" className="input" style={{ maxWidth: 360, flex: '1 1 220px' }} value={chuoi} onChange={(e) => setChuoi(e.target.value)}
           onKeyDown={enter} placeholder="Tìm nhanh một mục cài đặt" aria-label="Tìm nhanh một mục cài đặt" />
       </header>
