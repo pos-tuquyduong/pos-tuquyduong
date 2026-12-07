@@ -272,6 +272,8 @@ async function main() {
         const rp = await tai(L, A, { tk: tkDung }), rx = await xoa(L, { tk: tkDung });
         const mong = tkDung ? 403 : 401;
         k(`A2j ${t}: ${ten} ghi / xoá → ${mong}, ảnh còn nguyên phiên bản B`, rp.status === mong && rx.status === mong && (await goi('GET', duongDoc(L, ID, pbB))).status === 200, `${rp.status}/${rx.status}`);
+        const rQua = await tai(L, png(GIOI_HAN + 1, `qua_${t}`), { tk: tkDung });   // thân QUÁ trần: cổng quyền phải đứng TRƯỚC bộ đọc thân (không quyền → không đọc byte nào)
+        k(`A2j2 ${t}: ${ten} gửi thân quá trần → ${mong} (cổng quyền đứng trước bộ đọc thân, KHÔNG 413)`, rQua.status === mong, `${rQua.status}`);
       }
       // — ảnh giả / trần / mã lạ —
       const gia = [['văn bản đuôi .jpg', Buffer.from('anh.jpg — đây là chữ, không phải ảnh'), 'image/jpeg'], ['PDF', pdf(2000), 'image/jpeg'], ['âm thanh WAV', wav(2000), 'image/png'], ['thân rỗng', Buffer.alloc(0), 'image/jpeg']];
@@ -448,7 +450,13 @@ async function main() {
     k('A4f Bán hàng › Gift card: thẻ vẽ <AnhMon> với ảnh của mệnh giá + biểu tượng quà', /<AnhMon\b[^>]*anh=\{g\.anh\}/.test(kGift) && /<BieuTuongThe loai="gift"/.test(kGift), kGift.slice(0, 80));
     k('A4g Bán hàng › Thẻ thành viên: cả thẻ bán (tier.anh) lẫn thẻ chỉ cấp (t.anh) vẽ <AnhMon> + biểu tượng thẻ', /<AnhMon\b[^>]*anh=\{tier\.anh\}/.test(kThe) && /<AnhMon\b[^>]*anh=\{t\.anh\}/.test(kCap) && (kThe.match(/<BieuTuongThe loai="hang"/g) || []).length === 2, kThe.slice(0, 80));
     k('A4h luật bấm / giá không đổi: vẫn chamNap(g) · chamGiftQuay(g) · chamThe(tier, { so_thang, gia })', /onClick=\{\(\) => chamNap\(g\)\}/.test(kNap) && /onClick=\{\(\) => chamGiftQuay\(g\)\}/.test(kGift) && /onClick=\{\(\) => chamThe\(tier, \{ so_thang, gia \}\)\}/.test(kThe));
-    k('A7g tab nhóm dùng <AnhTab> với ảnh nhóm; tải ảnh nhóm từ GET /products/nhom', /<AnhTab\b[^>]*anh=\{anhNhom\[n\]\}[^>]*>\s*<HinhLy\b/.test(bh) && /api\.get\('\/products\/nhom'\)/.test(bh), '');   // <HinhLy còn trong nguồn: thu_GIAODIEN4 D3a
+    k('A7g tab nhóm dùng <AnhTab> với ảnh nhóm (mẫu nguồn)', /<AnhTab\b[^>]*anh=\{anhNhom\[n\]\}[^>]*>\s*<HinhLy\b/.test(bh) && /api\.get\('\/products\/nhom'\)/.test(bh), '');   // <HinhLy còn trong nguồn: thu_GIAODIEN4 D3a
+    // A7h: CHẠY biểu thức dựng bản đồ ảnh nhóm của BanHangMoi (đột biến đổi khoá / bộ lọc / cắt rỗng phải đỏ) — lấy đúng đối số của setAnhNhom(...)
+    const iBd = bh.indexOf('setAnhNhom(Object.fromEntries');
+    let bieuThuc = '';
+    if (iBd >= 0) { let sau = 0; for (let i = iBd + 'setAnhNhom'.length; i < bh.length; i++) { if (bh[i] === '(') sau++; else if (bh[i] === ')' && --sau === 0) { bieuThuc = bh.slice(iBd + 'setAnhNhom('.length, i); break; } } }
+    let banDo = null; try { banDo = bieuThuc && new Function('r', `return ${bieuThuc};`)({ data: [{ ma: 'tea', ten: 'Trà', anh: '/a/tea' }, { ma: 'coffee', ten: 'Cà phê', anh: null }, { ma: 'juice', ten: 'Nước ép', anh: '/a/juice' }] }); } catch (e) { banDo = String(e); }
+    k('A7h bản đồ ảnh nhóm ở Bán hàng: khoá = MÃ nhóm, chỉ nhóm CÓ ảnh (nhóm không ảnh vắng mặt → tab giữ hình ly)', js(banDo) === js({ tea: '/a/tea', juice: '/a/juice' }), js(banDo));
   });
 
   ket();
