@@ -1,0 +1,8 @@
+KHUNG-GIO-1 — bằng chứng bài thử ĐỎ trên code GỐC (07.12.2026, chat POS bàn 47)
+Gốc = origin/main 2706a628 (cây git worktree) + tu_chay/thu_cong.js MỚI chép vào:
+  node tu_chay/thu_cong.js
+thu_cong phần 1/3: 48/142 đơn vị · 148 phép · 3 chỗ hỏng
+  ✗ B1–B4, Q3: kiemYml trên file thật không có lỗi — Q3 cong-chay: timeout-minutes 30
+  ✗ B6 đột biến timeout-minutes: 30 → timeout-minutes: 60 bị bắt (Q3) — đột biến không đổi gì
+  ✗ B6 đột biến timeout-minutes: 30 → timeout-minutes: 20 bị bắt (Q3) — đột biến không đổi gì
+Head: thu_cong: 393 phép · 0 chỗ hỏng (✓ XANH — 3 phần).

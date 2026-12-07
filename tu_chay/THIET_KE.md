@@ -788,7 +788,7 @@ Chi tiết, phương án loại, câu trả lời của chủ quán (Q1–Q5): `
    - `permissions: contents: read`, không `secrets.`, `persist-credentials: false`, không cache
      (`package-manager-cache: false`), action chính chủ ghim SHA 40 ký tự: `actions/checkout` v7.0.1
      `3d3c42e5aac5ba805825da76410c181273ba90b1`, `actions/setup-node` v7.0.0 `820762786026740c76f36085b0efc47a31fe5020`
-     (cả hai `using: node24`, đọc `action.yml` tại SHA). Node 22, `ubuntu-24.04`, `timeout-minutes: 20`.
+     (cả hai `using: node24`, đọc `action.yml` tại SHA). Node 22, `ubuntu-24.04`, `timeout-minutes: 20` (job `cong`) / `30` (job `cong-chay` — KHUNG-GIO-1, chủ quán cho phép 07.12.2026: bộ bài thử chạy 19–20+ phút).
    - `${{ }}` chỉ trong `with:`/`env:`, không trong `run:` (tên nhánh do PR đặt). `npm ci` nằm TRONG `cong.js`, không
      là bước riêng (script `postinstall` sẽ ghi được `$GITHUB_ENV`/`$GITHUB_PATH` cho bước sau); tiến trình con
      không nhận biến `GITHUB_*`, `ACTIONS_*`, `CLAUDE*`.
