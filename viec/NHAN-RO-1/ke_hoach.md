@@ -27,7 +27,7 @@ Kho › món: Cách pha · Ghi chú nhanh · ô ảnh; Cài đặt: Topping · N
 | A2/A3 mỗi chữ mới đúng file, chữ cũ hết (bỏ chú thích; chữ trong nhánh `{false && …}` không tính — soát lần 1, 2) | N6 × 8 (dò chuỗi) + N9a, N9b (DỰNG thật ToppingToiDa, KhoiCachPha — soát lần 3) |
 | A2 một màn một cách gọi: màn vốn gọi "App" không lẫn "web" (soát lần 2) | N8 × 5 |
 | A4 chữ cũ không còn (trừ chú thích) | N5a, N5b |
-| A4 không đụng màn đã chốt | N7a DANH SÁCH TRẮNG: trong client/src + ban_mau_pos chỉ 10 file của việc khác cha commit PHIEU; N7b đoạn NutThongTin. Chỉ chạy trên nhánh việc (cả cổng PR: GITHUB_HEAD_REF); trên nhánh thiếu lịch sử → ĐỎ; ngoài nhánh → bỏ qua, nói rõ (soát lần 3) |
+| A4 không đụng màn đã chốt | N7a DANH SÁCH TRẮNG: trong client/src + ban_mau_pos chỉ 10 file của việc khác cha commit PHIEU; N7b đoạn từ dòng import đầu tới hết NutThongTin (soát lần 4). Chỉ chạy trên máy việc, nhánh viec/NHAN-RO-1 — cổng PR trên GitHub bỏ qua N7 (`tu_chay/cong.js:23` lọc GITHUB_*, HEAD tách rời — soát lần 4); trên nhánh thiếu lịch sử → ĐỎ; ngoài nhánh → bỏ qua, nói rõ (soát lần 3) |
 | A3 bài cũ khoá chữ cũ | `thu_THONGTINMON1.js` D4b (+ bộ chọn tiêu đề), D6b |
 Đường song song (K4): chữ cũ còn ở chú thích `utils/thongTinMon.js` (ngoài Phạm vi `client/src/utils/` → Phát hiện), `SanPham.jsx` import (đã sửa chú thích).
 Vòng sửa 2 (soát lần 2): chữ mới theo cách gọi SẴN CÓ của màn ("App" ở Kho món / Cài đặt App khách hàng / Chương trình); chỉ khối chủ quán đặt tên

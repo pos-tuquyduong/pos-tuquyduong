@@ -35,9 +35,9 @@ Riêng trang sửa một món (SanPham) CỐ Ý có cả hai: phần của trang
 | Cài đặt › Chương trình | Chương trình | Chương trình đặc biệt — hiển thị trên App | App hiện "áp dụng tại quán"; cùng màn gọi "App" |
 | Cài đặt › Điểm & quà › Điểm thưởng (câu mô tả) | Các con số dưới đây lưu trong cài đặt, không nằm trong code. | Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. | câu cũ là chữ kỹ thuật; câu mới chỉ nói thẻ này dùng làm gì (thẻ có cộng điểm + "Hạn điểm"), không nêu luật điểm, không nêu nơi đổi quà (soát lần 1, 2) |
 
-Câu "Chỉnh xong bấm Lưu là áp dụng ngay." giữ nguyên. Xem 390 px bằng Chromium, hai phép (script nháp, không vào kho — xem CHƯA KIỂM): (1) `xem390/dung.js` dựng khối ThongTinKhach bằng React thật + `index.css`
+Câu "Chỉnh xong bấm Lưu là áp dụng ngay." giữ nguyên. Xem 390 px bằng Chromium, hai phép (script nháp, không vào kho — xem mục CHƯA KIỂM của báo cáo cuối file): (1) `xem390/dung.js` dựng khối ThongTinKhach bằng React thật + `index.css`
 (api giả); (2) `xem390/tieu_de.js` chép các thẻ tiêu đề / dòng nhỏ mới vào HTML TĨNH với `index.css` + `kho.css` thật (không dựng React). Cả hai: bề ngang trang 390,
-không phần tử nào tràn; `.card-title` không đặt `nowrap` nên tiêu đề dài tự xuống dòng.
+không phần tử nào tràn (đo ở vòng sửa 2; phép (2) đo LẠI ở 9ee74dbd với tiêu đề Topping mới "mỗi loại / ly": vẫn rộng 390, không phần tử nào tràn — soát lần 4); `.card-title` không đặt `nowrap` nên tiêu đề dài tự xuống dòng.
 Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử chữ (`git diff 7a14f9c2^ HEAD -- client/src`), không đổi điều kiện, state, lời gọi API.
 
 ## Đề xuất cho màn đã chốt (KHÔNG sửa — chat hỏi chủ quán)
@@ -67,15 +67,15 @@ Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử ch
   - N1–N4: dựng thật khối ThongTinKhach + FormThongTinMon (khuôn `chayMan`).
   - N9a, N9b: dựng thật ToppingToiDa và KhoiCachPha, so chữ của tiêu đề VẼ RA (vòng sửa 3 — bắt cả `return null`, ba ngôi, `!1`).
   - N6 × 8: dò chuỗi cho phần còn lại (ThongTinKhach ×2, NhomGiaBan, ToppingMon, SanPham, NhuCau, ChuongTrinh, Settings). Bỏ chú thích; chữ trong `{false|0|null|undefined && …}` không đếm.
-    Giới hạn: dò chuỗi không bắt chữ nằm trong biến không bao giờ trả ra hay nhánh điều kiện khác — xem CHƯA KIỂM.
+    Giới hạn: dò chuỗi không bắt chữ nằm trong biến không bao giờ trả ra hay nhánh điều kiện khác — xem mục CHƯA KIỂM của báo cáo cuối file.
   - N8 × 5: file vốn gọi "App" không có chữ "web" (dò theo FILE; trang sửa món SanPham cố ý có cả khối "trên web" của chủ quán).
   - N7a: DANH SÁCH TRẮNG — trong `client/src` + `ban_mau_pos/` chỉ 10 file của việc được khác cha commit PHIEU.
   - N7b: đoạn thẻ ⓘ NutThongTin y hệt gốc.
-  - N7 chỉ chạy trên nhánh `viec/NHAN-RO-1` (kể cả cổng PR: `GITHUB_HEAD_REF`). Trên nhánh mà thiếu lịch sử → ĐỎ "git fetch --unshallow". Ngoài nhánh → bỏ qua, in rõ.
+  - N7 chỉ chạy trên máy việc, nhánh `viec/NHAN-RO-1` (npm test / `cong.js chay` tại chỗ). Cổng PR trên GitHub bỏ qua N7: `tu_chay/cong.js:23` bỏ mọi biến `GITHUB_*` và checkout là HEAD tách rời (soát lần 4). Trên nhánh mà thiếu lịch sử → ĐỎ "git fetch --unshallow". Ngoài nhánh → bỏ qua, in rõ.
 - `cong_cu/thu_THONGTINMON1.js` sửa ĐÚNG 3 dòng khoá chữ cũ (bộ chọn tiêu đề, tên ca D4b, D6b) + chú thích đầu file (vòng sửa 3, không đổi ca). Hành vi chủ quán đã duyệt đổi
   → bài sửa thường (LUAT §6 mục 8). Gốc 81 đạt · 2 hỏng (D4b, D6b), HEAD 87 đạt · 0 hỏng.
 - `cong_cu/thu_KHOTOPPINGHIEN1.js`: NGUYÊN gốc (vòng sửa 2 trả về).
-- `viec/NHAN-RO-1/dot_bien.py`: ĐỐI CHỨNG xanh · 32 đạt · 0 hỏng; **45/45 BẮT**. `--cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-ci` (giả cổng PR, cây không lịch sử):
+- `viec/NHAN-RO-1/dot_bien.py`: ĐỐI CHỨNG xanh · 32 đạt · 0 hỏng; **46/46 BẮT** (vòng sửa 4). `--cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-nhanh` (cờ argv `--nhanh-viec` = "đang ở nhánh việc", cây không lịch sử):
   30 đạt · 2 hỏng ở N7a ("trên nhánh việc mà không thấy commit PHIEU…") và N7b — chế độ "trên nhánh thiếu lịch sử" đỏ đúng lý do. Bằng chứng: `bang_chung_do.txt`.
 
 | Chỗ vá | Đột biến |
@@ -97,7 +97,7 @@ Không đổi hành vi: diff chỉ đổi chữ trong JSX + thêm phần tử ch
 | Chương trình | BV-CHUONG-TRINH |
 | Điểm thưởng | BV-DIEM-THUONG, VS-DIEM-CAU-CU-SAI-CHO, VS-DIEM-NOI-DOI-QUA, VS-DIEM-CHU-THICH, VS-DIEM-DEAD |
 | Một cách gọi trong file gọi "App" (N8) | VS-WEB-TOPPING-BAN-RIENG, VS-WEB-SANPHAM-DANG-BAN, VS-WEB-TOPPING-TOI-DA, VS-WEB-NHU-CAU-AN, VS-WEB-CHUONG-TRINH-MO-TA |
-| Không đụng màn đã chốt (N7a danh sách trắng, N7b) | VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-GIFTCARD, VS-SUA-HO-SO-KHACH, VS-NUT-THONG-TIN-DOI-CHU |
+| Không đụng màn đã chốt (N7a danh sách trắng, N7b) | VS-SUA-MAN-CHOT, VS-SUA-IN-PHIEU, VS-SUA-GIFTCARD, VS-SUA-HO-SO-KHACH, VS-NUT-DUNG, VS-NUT-THONG-TIN-DOI-CHU |
 
 ## Soát kế hoạch (agent chỉ đọc)
 Không ra ngoài Phạm vi, không đụng màn đã chốt (NutThongTin giữ nguyên chữ). Nêu: A5 chưa có thư (nay đã viết), bảng A3 chưa ghi (nay đã ghi);
@@ -466,8 +466,8 @@ Ghi của phiên chính: dòng đầu báo cáo nói "phiên chính tự làm v�
 |---|---|---|
 | 1. Nhánh không vẽ dạng khác (`return null`, ba ngôi, `!1`) lọt dò chuỗi | DỰNG thật ToppingToiDa và KhoiCachPha bằng `chayMan` (N9a, N9b) thay 2 dòng dò chuỗi; số ca giữ 32 | VS-TOPPING-TRA-NULL, VS-TOPPING-BA-NGOI, VS-CACH-PHA-PHU-DINH (+ VS-TOPPING-DEAD, BV-TOPPING-TOI-DA, BV-CACH-PHA nay bắt ở N9). Câu Điểm thưởng (`Settings.jsx`, file ~2000 dòng) vẫn dò chuỗi → "biến thừa" ghi CHƯA KIỂM |
 | 2. Danh sách màn chốt liệt kê tay, sót lần 3 | N7a đổi sang DANH SÁCH TRẮNG: trong `client/src` + `ban_mau_pos/` chỉ 10 file của việc được khác gốc | VS-SUA-GIFTCARD (đúng đột biến người soát) + 4 đột biến N7 cũ |
-| 3a. Trên nhánh việc mà kho nông → âm thầm bỏ qua | Trên nhánh việc thiếu commit PHIEU → ĐỎ kèm "git fetch --unshallow origin viec/NHAN-RO-1" | `dot_bien.py --cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-ci`: 30 · 2, ✗ N7a "trên nhánh việc mà không thấy commit…" |
-| 3b. Cổng PR (HEAD tách rời) so A..B yếu | "Trên nhánh" tính cả `GITHUB_HEAD_REF === 'viec/NHAN-RO-1'`; bỏ hẳn nhánh B; ngoài nhánh việc → bỏ qua, in rõ | như 3a (giả cổng PR); chế độ đầy đủ ở cổng thật chưa chạy được ở đây → CHƯA KIỂM |
+| 3a. Trên nhánh việc mà kho nông → âm thầm bỏ qua | Trên nhánh việc thiếu commit PHIEU → ĐỎ kèm "git fetch --unshallow origin viec/NHAN-RO-1" | `dot_bien.py --cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-ci`: 30 · 2, ✗ N7a "trên nhánh việc mà không thấy commit…" (vòng sửa 4 đổi thành `--gia-nhanh`, vẫn 30 · 2) |
+| 3b. Cổng PR (HEAD tách rời) so A..B yếu | "Trên nhánh" tính cả `GITHUB_HEAD_REF === 'viec/NHAN-RO-1'`; bỏ hẳn nhánh B; ngoài nhánh việc → bỏ qua, in rõ | như 3a (giả cổng PR); chế độ đầy đủ ở cổng thật chưa chạy được ở đây → CHƯA KIỂM. **Soát lần 4: sửa này SAI** — `tu_chay/cong.js:23` bỏ mọi biến GITHUB_*, vế `GITHUB_HEAD_REF` là code chết; vòng sửa 4 gỡ ra |
 | 4. "Một màn một cách gọi" nói quá với trang món | Chú thích bài thử + bảng A3 ghi rõ: trang sửa món CỐ Ý có cả khối "trên web" của chủ quán, dòng nhỏ nối web = App; N8 dò theo FILE | — |
 | 5. Tiêu đề Topping sai nghĩa | "Topping — số phần tối đa mỗi loại / ly" (`server/utils/topping.js:69` "mỗi topping") | N9a; VS-TOPPING-NGHIA-CU (đúng lỗi cũ); bài đỏ trước khi sửa: 31 · 1 ✗ N9a ["Topping — số phần tối đa mỗi ly"] |
 | 6. `thu_THONGTINMON1.js:4` còn tên cũ | Chú thích: khối "Mô tả hiển thị trên web" (NHAN-RO-1; trước là "Thông tin cho khách (App)") — không đổi ca | — |
@@ -478,3 +478,141 @@ Thẻ Cài đặt KHÔNG đổi chữ trong việc này (`Settings.jsx:84-86` TE
 Sao lưu, Kho quà, Quà khách mới, Giờ vàng, Hạng thành viên, Giờ mở cửa, Âm thanh, Màn khách (màn đã chốt), Giao hàng, Quảng cáo trên App, PIN chủ quán,
 Đánh giá Google. Kế hoạch Phần 2 (`ke_hoach.md`) chỉ chọn các chỗ ở bảng A3. Mình KHÔNG ghi lại lý do để nguyên cho từng thẻ, nên phần này ghi CHƯA KIỂM.
 Chủ quán thử tay mà thấy thẻ nào khó hiểu thì ghi cho việc sau.
+
+## Soát lần 4 (báo cáo `/ra-soat` chép nguyên văn)
+KHÔNG ĐẠT — mọi lỗi đều NHẸ: không đụng tiền, điểm, ví, không lộ thông tin, không file Cấm, không ra ngoài Phạm vi. Theo LUAT §6.5, phiên chính tự làm vòng sửa 4.
+
+**Tóm tắt:**
+- Code của việc vẫn chỉ đổi chữ. 7 lỗi lần 3 nêu đều đã xử lý, 6 lỗi xử lý đúng.
+- Mình chạy lại và ra đúng số trong hồ sơ:
+  - HEAD: 32 đạt · 0 hỏng.
+  - Đối chứng xanh, 45/45 đột biến BẮT.
+  - Cây gốc `7a14f9c2^`: 7 · 25 (NHANRO1) và 81 · 2 (THONGTINMON1).
+  - Cây HEAD: 32 · 0 và 87 · 0.
+  - Chạy `--gia-ci`: 30 · 2.
+- Còn 2 lỗ trong phép N7 và vài câu trong hồ sơ nói sai hoặc đã cũ.
+- Lỗi sửa 3b ("cổng PR qua `GITHUB_HEAD_REF`") KHÔNG có tác dụng ở cổng thật.
+
+**LỖI TÌM ĐƯỢC:**
+
+1. `cong_cu/thu_NHANRO1.js:186` (N7b) — K3/K4 — NHẸ. Đoạn được canh chưa phủ hết phần thẻ ⓘ.
+   - Hàm `doan` cắt từ `const CHU = ` (`ThongTinMon.jsx:17`) tới `const nutChon` (`:62`).
+   - Nằm ngoài đoạn cắt nhưng thẻ ⓘ vẫn dùng:
+     - `const dung = (e) => e.stopPropagation();` ở `:16`, dùng tại `:45`.
+     - Dòng import `tenNhuCau`, `tenTheChat`, `coThongTin` ở `:14`.
+   - File này nằm trong danh sách trắng nên N7a cũng không canh.
+   - Mình chạy thử đột biến trên bản chép: thay `dung` bằng `() => {}` (chạm vào trong thẻ ⓘ ở màn Bán hàng sẽ làm thẻ đóng lại). Kết quả SỐNG: N7a ✓, N7b ✓, 32 · 0. Bản chép ở `/tmp/claude-0/s/860541977275/scratchpad/s4/m1`.
+   - Code thật của việc KHÔNG đụng các dòng này (diff chỉ đổi chú thích `:4` và thêm từ `:69`). Đây là lỗ của phép canh, không phải vi phạm.
+   - Sửa gọn: cắt từ `import ` đầu tiên tới `const nutChon`, rồi thêm đột biến `VS-NUT-DUNG`.
+   - Cùng dạng: `Settings.jsx` cũng nằm trong danh sách trắng mà có phần của màn đã chốt (tên thẻ "Màn khách" `:86`, chỗ vẽ `<CaiDatManKhach />` `:1738`). N7a không canh hai chỗ này. Ít nhất phải ghi CHƯA KIỂM.
+
+2. `cong_cu/thu_NHANRO1.js:163-165`, `viec/NHAN-RO-1/dot_bien.py:134-135`, `trang_thai.md:74` + bảng Vòng sửa 3 dòng 3b, `ke_hoach.md:30`, `bang_chung_do.txt:20` — K1/K3 — NHẸ.
+   - Hồ sơ ghi "N7 chạy cả ở cổng PR nhờ `GITHUB_HEAD_REF`". Điều này SAI:
+     - `tu_chay/cong.js:9` và `:23` (`envCon`, có cả ở bản main 37a7d676) xoá mọi biến `GITHUB_*` trước khi chạy code PR. Bài thử và `npm test` chạy bằng biến đã xoá (`:322`, `:328`).
+     - Bản checkout ở cổng là HEAD tách rời (`cong.yml:73-74`, `ref: head.sha`), nên `git branch --show-current` ra rỗng.
+     - Vậy ở cổng thật N7a và N7b luôn BỎ QUA. Vế `process.env.GITHUB_HEAD_REF` là code chết.
+   - `--gia-ci` gắn biến này thẳng vào môi trường (`os.putenv`), tức giả lập một môi trường cổng không bao giờ có. Bằng chứng "giả cổng PR 30 · 2" không chứng minh gì về cổng.
+   - Không gây đỏ oan.
+   - Sửa gọn: bỏ vế `GITHUB_HEAD_REF` và `--gia-ci`, rồi ghi thật: "N7 chỉ canh trên máy việc (npm test / hook / `cong.js chay` chạy tại chỗ trên nhánh); ở cổng PR N7 bỏ qua (`cong.js:23` lọc `GITHUB_*`, HEAD tách rời)".
+   - Ca "trên nhánh mà thiếu lịch sử thì đỏ" khi đó cần đột biến khác, ví dụ một cờ argv nội bộ để giả "đang ở nhánh việc".
+   - Nếu muốn N7 chạy thật ở cổng: dùng `git for-each-ref --points-at HEAD refs/remotes/origin/viec/NHAN-RO-1` (`fetch-depth: 0` có kéo nhánh về). Cách này chưa đo, phải có đột biến kèm.
+   - Bài học lần 3 ở `trang_thai.md:457` ("tính cả CI tách rời qua `GITHUB_HEAD_REF`") cũng sai với kho này.
+
+3. `cong_cu/thu_NHANRO1.js:181` (N7a, vế `ban_mau_pos`) — K3 — NHẸ.
+   - Không có đột biến nào làm vế này đỏ: `dot_bien.py` chỉ chép `client/src`, còn vế này chạy `git diff` trên kho thật.
+   - `git diff --name-only A` không thấy file MỚI chưa add trong `ban_mau_pos/`.
+   - Vế kiểm `goc.size < 100` (`:182`) cũng không có đột biến.
+   - Ít nhất ghi CHƯA KIỂM.
+
+4. `viec/NHAN-RO-1/trang_thai.md:38-40` — K1 — NHẸ.
+   - Câu "Cả hai: bề ngang trang 390, không phần tử nào tràn" đo ở vòng sửa 2 (commit 7fc8c95d). Tiêu đề Topping đổi dài hơn ở vòng 3 (cc77bd43) mà chưa đo lại.
+   - `.card-title` tự xuống dòng nên gần như chắc không tràn. Chỉ cần ghi rõ "đo trước khi đổi tiêu đề Topping", hoặc đo lại.
+
+5. `viec/NHAN-RO-1/trang_thai.md:38` và `:70` — K1 — NHẸ. Hai dòng ghi "xem CHƯA KIỂM" nhưng trong `trang_thai.md` không có mục CHƯA KIỂM nào. Báo cáo 7 mục cuối phải có đủ, gồm:
+   - biến thừa ở `Settings.jsx`;
+   - N7 bỏ qua ở cổng;
+   - lỗ `Settings.jsx` trong danh sách trắng;
+   - 390 px;
+   - App KH có vẽ, có lọc thật không.
+
+**NGHI NGỜ:**
+- N9a dựng `ToppingToiDa` với `hasPermission: () => true` (`thu_NHANRO1.js:132`). Đột biến chỉ vẽ tiêu đề khi có quyền (`{duocSua && …}`) sẽ sống. Thêm một lượt dựng với quyền = false thì đủ, nhưng làm đổi SỐ CA.
+- N6 vẫn là dò chuỗi cho `Settings.jsx` và `SanPham.jsx`. Dời câu sang thẻ khác, hay ảnh sang chỗ khác trong cùng file, vẫn xanh. Đã ghi là giới hạn.
+- Commit bài N9 (02146356) nằm SAU commit sửa src (cc77bd43). Câu "31 · 1 trước khi sửa" chỉ có lời kể. Tuy vậy đột biến `VS-TOPPING-NGHIA-CU` tái hiện đúng chỗ đỏ đó, nên bằng chứng vẫn đứng.
+- Ở cổng sẽ có CẢNH BÁO A16 cho `thu_THONGTINMON1.js`: trên gốc 83 ca (81+2, bài dừng sau D4b), ở head 87 ca. Đây là cảnh báo, không phải đỏ; nên ghi trước để phiên chính khỏi hoảng.
+- Nếu ai bấm "Update branch" trên GitHub, N7a sẽ đỏ oan khi chạy tại chỗ trên nhánh. Rủi ro thấp (đã nêu ở lần 3).
+
+**Kiểm theo thứ tự:**
+1. **K3:**
+   - Gốc 7 · 25. Bảy ca xanh trên gốc là N8×5 và N7×2 (bỏ qua).
+   - 45/45 đột biến BẮT, đối chứng xanh.
+   - N9 bắt được trả null, ba ngôi, `!1` (`VS-TOPPING-TRA-NULL`, `-BA-NGOI`, `VS-CACH-PHA-PHU-DINH`).
+   - Lọt: lỗi 1 (đột biến sống), lỗi 2, lỗi 3.
+2. **K4:**
+   - Grep "thông tin cho khách" toàn kho (trừ dist, viec): chỉ còn chú thích, bài thử, `HOP_DONG_API_KH.md:123,510`, `server/routes/products.js:455`, `utils/thongTinMon.js:4`, `thu_KHOTOPPINGHIEN1.js:264`. Tất cả đã có ở Phát hiện.
+   - Không bài cũ nào khác khoá chữ cũ (grep `cong_cu/*.js`).
+   - Danh sách trắng khớp đúng 10 file trong diff.
+3. **K5:**
+   - Diff `client/src` không đổi điều kiện, state hay API.
+   - N7 không đỏ oan ở: cây gốc (không có `.git`), cổng (bỏ qua), sau khi gộp hoặc ở việc khác (bỏ qua). `--cay-goc HEAD`: 32 · 0.
+   - `client/src` không có file lạ hay bị ignore (`git status --ignored` rỗng), không có tên file có dấu.
+4. **K1:**
+   - Các trích dẫn đúng: `DanhSachMon.jsx:116-118`, `topping.js:69`, `ThongTinMon.jsx:47-49`, `cachPha.js:5`, `kh/index.js:66-68`, `Settings.jsx:84-86`.
+   - Sai hoặc cũ: lỗi 2, 4, 5.
+   - Thư A5 khớp với code.
+5. **Đường tiền:**
+   - Không file `server/` nào trong diff, mọi file đều trong Phạm vi.
+   - `Settings.jsx` chỉ đổi một câu chữ.
+   - P3/P4 không liên quan.
+6. **P1:**
+   - Commit src cuối là cc77bd43. Dist build sau đó ở 1742f7a7. Hai commit 02146356 và 65117276 không đụng src.
+   - `index-aJWgAifs.js` có "mỗi loại / ly", "Cách pha — chỉ nhân viên thấy", gợi ý các ô, "(đang ẩn trên web)"…
+   - Hết chữ cũ: "Thông tin cho khách (App)", "tải thông tin cho khách", "không nằm trong code" đều 0 lần.
+   - Không có `jsxDEV`.
+7. **Nghiệm thu:** xem dòng NGHIỆM THU ở dưới.
+8. **Đơn giản:**
+   - Bỏ vế chết `GITHUB_HEAD_REF` (`thu_NHANRO1.js:165`) và `--gia-ci` (`dot_bien.py:134-135`).
+   - N7b cắt từ `import` (một dòng sửa).
+   - Ngoài ra bài đã gọn hơn vòng 2.
+
+NGHIỆM THU: 4/5 mục có bằng chứng · mục thiếu: A4 (một phần)
+- A1 — CÓ: N1a–N2c, N3×7, N4, N6 NhomGiaBan, THONGTINMON1 D4b/D6b; đỏ trên gốc, xanh ở HEAD (mình chạy lại).
+- A2 — CÓ: bảng A3 và danh sách thẻ để nguyên (`trang_thai.md:477-480`). Riêng 390 px đã cũ với tiêu đề Topping (lỗi 4).
+- A3 — CÓ: bảng `trang_thai.md:17-35`; `SỐ CA` 32 và 87 khớp số mình chạy.
+- A4 — MỘT PHẦN:
+  - Đỏ trên gốc, chữ cũ hết, dist build, số ca cố định: có.
+  - N7 còn lỗ (lỗi 1, 3), và ở cổng thật N7 không chạy (lỗi 2).
+  - `npm test` / `--day-du`: theo phiên chính (PASS 206).
+  - `cong.js chay` và `HEAD ĐÃ KIỂM`: chờ phiên chính.
+- A5 — CÓ: `TRA_LOI_APPKH.md:7`.
+
+CHƯA SOÁT ĐƯỢC:
+- Không dựng được checkout HEAD tách rời hay kho nông thật: người gác chặn clone và worktree. Lỗi 2 kết luận từ đọc code (`cong.js:9,23,322,328`; `cong.yml:73-74`), chưa đo ở GitHub.
+- Không chạy `npm test`, `--day-du`, `cong.js chay` (theo lời dặn).
+- `git ls-tree` bị người gác chặn, nên không so được cỡ bundle với gốc. P2 chỉ dựa vào việc không có `jsxDEV`.
+- Chưa xem giao diện thật 390 px trên điện thoại.
+- Không kiểm được App KH có thật vẽ hay lọc các trường đó không.
+
+BÀI HỌC:
+- KHOÁ: phép "đoạn code y hệt gốc" phải cắt theo những gì thành phần DÙNG (import, hằng, hàm phụ ở đầu file), không cắt theo mốc tên gần nhất. Kèm đột biến sửa hàm phụ nằm ngoài đoạn.
+- NGUYÊN TẮC (K1): trước khi dựa vào biến môi trường của CI, đọc cổng chạy code PR bằng môi trường nào. Ở kho này `cong.js` lọc `GITHUB_*`, nên muốn biết "đang ở nhánh việc" thì không dựa vào biến môi trường của CI. Giả lập cổng phải chép đúng cách cổng dựng môi trường.
+- NGUYÊN TẮC (K4): danh sách TRẮNG chỉ an toàn khi không file nào trong danh sách chứa phần của màn đã chốt. File nào có thì canh riêng phần đó (`ThongTinMon.jsx` có NutThongTin, `Settings.jsx` có thẻ Màn khách).
+- NGUYÊN TẮC (K1): câu "đã đo" (390 px) phải ghi đo ở commit nào. Đổi chữ sau khi đo thì đo lại, hoặc ghi rõ là số cũ.
+
+## Vòng sửa 4 (theo soát lần 4 — LUAT §6.5: lần soát cuối chỉ còn lỗi NHẸ → chat soát thay, không gọi agent soát nữa)
+| Lỗi soát nêu | Đã sửa (commit 9ee74dbd) | Khoá bằng |
+|---|---|---|
+| 1. N7b cắt từ `const CHU = ` → hàm phụ `dung` và dòng import của thẻ ⓘ nằm ngoài đoạn canh | `doan` cắt từ dòng `import` đầu tiên tới `const nutChon` (`cong_cu/thu_NHANRO1.js`) | VS-NUT-DUNG (đúng đột biến người soát: `dung = () => {}`) → ✗ N7b. Phần thẻ "Màn khách" trong `Settings.jsx` (file thuộc danh sách trắng) KHÔNG được canh → CHƯA KIỂM |
+| 2. Vế `GITHUB_HEAD_REF` là code chết (cổng lọc `GITHUB_*`, HEAD tách rời); `--gia-ci` giả một môi trường cổng không có | Bỏ vế `GITHUB_HEAD_REF` và `--gia-ci`. Cờ argv `--nhanh-viec` (chỉ `dot_bien.py --gia-nhanh` dùng) để thử chế độ "trên nhánh việc mà thiếu lịch sử". Hồ sơ ghi thật: cổng PR trên GitHub BỎ QUA N7 | `dot_bien.py --cay-goc HEAD --bai cong_cu/thu_NHANRO1.js --gia-nhanh`: 30 · 2, ✗ N7a "trên nhánh việc mà không thấy commit…", ✗ N7b. Không chọn `for-each-ref --points-at` (chưa đo, thêm đường mới ở vòng cuối) |
+| 3. Vế `ban_mau_pos` của N7a và vế `goc.size < 100` không có đột biến; file mới chưa add không thấy | Không sửa (vòng cuối chỉ sửa đúng lỗi, không mở phép mới) | CHƯA KIỂM |
+| 4. Câu 390 px đo trước khi đổi tiêu đề Topping | Đo lại `xem390/tieu_de.js` ở 9ee74dbd (tiêu đề "Topping — số phần tối đa mỗi loại / ly"): rộng 390, không phần tử nào tràn. Câu trong mục Bài thử ghi rõ đo ở đâu | — |
+| 5. "xem CHƯA KIỂM" mà không có mục CHƯA KIỂM | Hai câu trỏ vào mục CHƯA KIỂM của báo cáo 7 mục cuối file; mục đó liệt kê đủ 5 điều người soát nêu | — |
+| Nghi ngờ: N9a chỉ dựng với quyền = true | Không sửa (thêm ca đổi SỐ CA ở vòng cuối) | CHƯA KIỂM |
+| Nghi ngờ: CẢNH BÁO A16 `thu_THONGTINMON1.js` (gốc 83, head 87) | Biết trước: bài gốc dừng sau D4b nên ít ca hơn — cảnh báo, không đỏ | — |
+
+Sau vòng sửa 4 (9ee74dbd):
+- `python3 viec/NHAN-RO-1/dot_bien.py` → ĐỐI CHỨNG XANH · 32 đạt · 0 hỏng; **46/46 BẮT**.
+- `--cay-goc 7a14f9c2^ --het` → thu_NHANRO1.js 7 · 25, thu_THONGTINMON1.js 81 · 2 (đỏ trên gốc, không đổi). `--cay-goc HEAD --het` → 32 · 0 và 87 · 0.
+- `node cong_cu/thu_NHANRO1.js` (kho thật, nhánh việc, N7 chạy thật) → 32 đạt · 0 hỏng. SỐ CA không đổi: 32 và 87.
+
+SOÁT LẦN CUỐI: chat soát thay
