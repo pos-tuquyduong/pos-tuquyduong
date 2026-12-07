@@ -402,3 +402,46 @@ Chỉ sửa đúng 5 lỗi lần soát cuối nêu; không gọi agent soát n�
     bản vá chỉ thêm cảnh báo đỏ ở màn Trạm in. Ghi trong Hướng dẫn chủ quán. [E] chỉ thử chế độ 2 (chế độ 3 thử ở [S] S6 phía máy chủ).
   - Ca thời gian E2c (< 600 ms) / E4b (≥ 800 ms) chạy trong bộ đột biến 3 luồng có Chromium (K3: ca thời gian không chạy chung đợt nặng) — các lần chạy
     tới giờ không đỏ oan; đỏ oan thì chạy riêng tên đó.
+
+## Soát bảo mật
+/soat-bao-mat (bước 8b): MỘT subagent độc lập chỉ đọc, lời nhắc /security-review của Anthropic + Tiền lệ của kho. Số lỗ hổng trước lọc: 0 · sau lọc: 0 (bước 2 không tìm được gì → không cần bước 3 lọc). Báo cáo chép nguyên văn (chỉ hạ tiêu đề một bậc):
+
+### Kết quả soát bảo mật — nhánh viec/TRAM-MAC-1 (eddf2236^..HEAD)
+
+Mình không tìm thấy lỗ hổng nào ở mức tin cậy ≥ 7/10. Mình chỉ đọc, không sửa tệp nào, không chạy bài thử.
+
+Đã đọc hết `/tmp/claude-0/s/104376564333/scratchpad/diff_bm.txt` (505 dòng) và đối chiếu với mã hiện tại trong `server/routes/in.js` (dòng 20–150: `xacThucTram`, `/tep/:ten`, GET và PUT `/tram`) và `server/utils/hangDoiIn.js` (`MAY_CUA` ở dòng 14).
+
+#### Những gì đã soát, kèm kết luận
+
+1. **Xác thực cửa `POST /may/nhan`** (`server/routes/in.js`, khoảng dòng 59–60). Cửa này vẫn đi qua `xacThucTram`: khoá dạng `Tram <khoá>`, kiểm bằng `K.khoaDung`, sai nhiều lần thì chặn theo IP. Trường mới `dia_chi` chỉ được xử lý sau khi khoá đúng, nên không có đường vòng qua xác thực.
+
+2. **Trạm được đổi IP máy in** (`hocDiaChi`, `server/utils/hangDoiIn.js`, khoảng dòng 176–201):
+   - Chỉ duyệt các khoá cố định của `MAY_CUA` (`bill`, `tem`, `pc`), nên không ghi được khoá lạ hay `__proto__` vào JSON.
+   - IP phải qua `net.isIPv4` và nằm trong ba dải nội bộ (NOI_BO), không trỏ được ra Internet hay 127.x hay 169.254.
+   - MAC phải đúng mẫu `AA:BB:CC:DD:EE:FF`, khác 00…, không phải địa chỉ multicast hay quảng bá.
+   - Trường `tu` phải bằng IP đang lưu. Đổi IP thì MAC phải trùng, máy không có cảnh báo, và IP mới không thuộc máy khác MAC.
+   - Câu ghi có điều kiện `WHERE ip = ? AND mac = ?` theo giá trị vừa đọc, tham số hoá đầy đủ, nên không có SQL injection. Nếu đua với PUT `/tram` thì bản chủ quán sửa tay thắng.
+   - Lỗi ở bước này chỉ ghi log (`e.message`), không lộ khoá và không chặn đường in.
+   - Kịch bản đã cân nhắc: người có khoá trạm đọc MAC từ `cau_hinh.mac`, rồi gửi `dia_chi` để chuyển máy in sang một IP nội bộ khác. Mình không báo là lỗi: người có khoá trạm vốn đã nhận được mọi lệnh in qua chính cửa này, nên không được thêm quyền. Đích mới cũng bị giới hạn trong mạng nội bộ và cổng máy in mà trạm tự nối tới.
+
+3. **PUT /tram và `luuCauHinh`.** Route vẫn chỉ cho chủ quán (`authenticate` + `chiChuQuan`) và vẫn kiểm `isIPv4`. MAC được giữ lại chỉ cho các máy còn IP, câu ghi có tham số. GET `/tram` trả thêm `mac` nhưng chỉ cho chủ quán, MAC không phải dữ liệu nhạy cảm.
+
+4. **Cửa tải tệp công khai `/tep/:ten`.** Chỉ thêm `tim_may.js` vào danh sách trắng `TEP_TRAM`, tên tệp vẫn so bằng `includes`, nên không đi lạc thư mục được. Tệp mới chỉ chứa mã của trạm, không có bí mật. Bộ cài `cai_tram_in.cmd` chỉ thêm tên tệp vào danh sách cố định.
+
+5. **Mã trạm** (`tram_in/tim_may.js`, `tram_in/tram_in.js`):
+   - `arp -a` chạy bằng `execFile` với đối số cố định, không qua shell, nên không chèn lệnh được.
+   - Dải dò lấy từ giao diện mạng của chính máy, chỉ dải nội bộ, tối đa 1 024 địa chỉ. Trạm chỉ thử nối ra cổng máy in và đóng ngay, không gửi dữ liệu và không mở cổng nghe.
+   - Cờ `--arp` và `--mang` lấy từ dòng lệnh, coi là tin cậy.
+   - `dia_chi` gửi đi không chứa khoá. Trạm vẫn không tự in lại.
+
+6. **Giao diện** (`client/src/pages/TramIn/MayInMac.jsx`, `index.jsx`). Hiển thị qua JSX, không dùng `dangerouslySetInnerHTML`. Mọi giá trị hiện ra (MAC, IP, giờ) đã được máy chủ kiểm mẫu. `gopIpKhiLuu` là logic phía màn hình; máy chủ vẫn kiểm lại ở PUT.
+
+7. **Bước nâng cấp 072** chỉ thêm cột qua `themCot`, không có dữ liệu từ ngoài vào.
+
+8. **`kiem_tra_truoc_khi_giao.js`** chỉ thêm một dòng `chayBaiThat`, không nới phép kiểm nào.
+
+#### Nhận xét phụ (không phải lỗ hổng, tin cậy dưới 5/10)
+Mô hình vẫn tin mạng LAN như trước. Một thiết bị trong mạng quán giả MAC của máy in có thể hứng bản in sau khi máy in đổi IP. Nhưng trước nhánh này, chiếm IP cũ cũng đã cho kết quả tương tự, nên đây không phải bề mặt tấn công mới. Mình chỉ ghi để chủ quán biết.
+
+SOÁT BẢO MẬT: ĐẠT
