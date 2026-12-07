@@ -199,7 +199,7 @@ async function nhomCoMon(data) {
   return (await anhThe.kemAnh({ query }, 'nhom', ds)).map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
 }
 
-// ANH-APP-1: thông tin quán (Cài đặt in bill). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
+// ANH-APP-1: thông tin quán (khoá store_* — chưa có ô sửa trên màn POS; chữ ở In bill & tem là bản riêng của tờ in). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
 const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone' };
 router.get('/quan', async (req, res) => {
   try {

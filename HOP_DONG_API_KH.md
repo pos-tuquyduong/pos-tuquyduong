@@ -83,9 +83,10 @@ KHÔNG cần bản hợp đồng mới. Danh sách là DỮ LIỆU (App vẽ the
     xếp theo `thu_tu` (cùng thứ tự tab ở quầy). `ma` = `data[].nhom`. Nhóm mới thêm ở POS tự có; nhóm tắt "hiện trên App" hoặc hết món tự mất.
   - `o_co_dinh { tat_ca, nap, the }` — ảnh ba ô cố định (ô "Tất cả", ô "Nạp tiền", ô "Thẻ thành viên"), mỗi khoá là `anh` hoặc `null`.
 - **`GET /hang`** mỗi hạng thêm `anh`; **`GET /goi-nap`** mỗi gói thêm `anh`; **`GET /qua`** mỗi quà thêm `anh`.
-- **`GET /quan`** (mới, không token): `ten`, `dia_chi`, `dien_thoai` lấy từ Cài đặt › thông tin cửa hàng (dòng in trên hoá đơn), cắt khoảng trắng; trống → `null`.
-  `zalo`, `email` hôm nay luôn `null` (POS chưa có ô nhập — có thì điền, không đổi tên trường).
-- Không xoá / đổi tên trường cũ; App cũ bỏ qua trường lạ là chạy nguyên. Chỗ quán sửa ảnh trên màn POS: thư `TRA_LOI_POS` của việc ANH-APP-1.
+- **`GET /quan`** (mới, không token): `ten`, `dia_chi`, `dien_thoai` lấy từ thông tin cửa hàng của POS (khoá `store_name` / `store_address` / `store_phone`),
+  cắt khoảng trắng; trống → `null`. Hôm nay màn POS CHƯA có ô sửa ba khoá này (chữ tên quán / địa chỉ ở "In bill & tem" là bản riêng của tờ in) — đổi
+  thông tin quán là việc sau của POS, trường giữ nguyên. `zalo`, `email` hôm nay luôn `null` (POS chưa có ô nhập — có thì điền, không đổi tên trường).
+- Không xoá / đổi tên trường cũ; App cũ bỏ qua trường lạ là chạy nguyên. Chỗ quán sửa ảnh trên màn POS: thư `viec/ANH-APP-1/TRA_LOI_APPKH.md`.
 
 ### Ghi chú v41 — thẻ hội viên trong Ví Apple (WALLET-1, chủ quán chốt 01.12 "1a 2a 3a"; viết v27, máy ghi tạm v37; chat bàn 47 gộp sau XOA-TK-1 v40 → v41)
 - `GET /the-vi` (token khách) trả TỆP, không phải JSON: `Content-Type: application/vnd.apple.pkpass`, `Content-Disposition: attachment; filename="tuquyduong.pkpass"`,
