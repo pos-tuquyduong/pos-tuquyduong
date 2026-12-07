@@ -31,7 +31,21 @@ Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc 61ff649b   (cây gốc + b�
 Bốn bài cũ (thu_ANHMON1 / KHOGON2 / NHUCAU1 / SAOLUU2) đổi vì chủ quán DUYỆT 4 bảng (07.12 cách 1) → bài sửa thường, đỏ trên gốc (LUAT_XAY_APP §6.8).
 
 SỐ CA cong_cu/thu_ANHMON1.js: 80
-SỐ CA cong_cu/thu_ANHTHE1.js: 181
+SỐ CA cong_cu/thu_ANHTHE1.js: 187
 SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_NHUCAU1.js: 146
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
+
+── Làm tiếp 07.12: ô ảnh nhóm ở Kho (DanhSachMon.jsx, ca A7i–A7n) ──
+Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc d853ff5 --bai cong_cu/thu_ANHTHE1.js   (cây TRƯỚC khi vá phần này + bài thử hiện tại)
+
+== CÂY GỐC d853ff5 · cong_cu/thu_ANHTHE1.js: thoát 1
+   ✗ A7n màn Kho đọc ảnh nhóm từ GET /products/nhom (nguồn có `anh`; /kho không có)  — [["get","/kho/mon-chua-san"],["get","/products/nhom/xem-truoc"]]
+   ✗ A7i chủ quán mở ✎ nhóm có ảnh → đúng MỘT ô ảnh loại "nhom", mã = MÃ nhóm, đúng ảnh, sửa được (chưa mở hộp → không ô nào)  — []
+   ✗ A7j nhóm CHƯA có ảnh → ô ảnh null (hình ly mặc định), mã đúng nhóm đang sửa  — []
+   ✗ A7k đổi ảnh xong ô đổi theo, nhóm khác giữ ảnh; xoá ảnh → null (ảnh cũ KHÔNG hiện lại)  — [null,null,"không ô",null]
+   ✗ A7l quản lý (có quyền sửa món) mở ✎ → ô ảnh nhóm CHỈ XEM (laChu = false), vẫn thấy ảnh  — []
+   TỔNG: 182 đạt · 5 hỏng
+(A7m "+ Nhóm mới → KHÔNG ô ảnh" xanh trên gốc là đúng: ca K5 "phải KHÔNG có", khoá bằng đột biến VS-KHO-O-ANH-CA-NHOM-MOI.)
+Chạy lại trên gốc 61ff649b với bài hiện tại: 6 đạt · 18 hỏng (bài dừng sớm — không có bảng pos_anh_the), như trên.
+Sau khi vá (HEAD 9b2a0f67): TỔNG 187 đạt · 0 hỏng → SỐ CA cong_cu/thu_ANHTHE1.js: 187 (dòng ở trên đã đổi 181 → 187).
