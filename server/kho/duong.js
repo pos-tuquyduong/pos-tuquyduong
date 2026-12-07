@@ -279,10 +279,16 @@ const THAN = {
   PS: (b) => ({ suCo: b.su_co, muc: b.muc, ghiChu: chuHoacNull(b.ghi_chu) }),
 };
 const TAO = { DH: nhapHang.taoDatHang, PN: nhapHang.taoPhieuNhan, PS: phatSinh.taoPhatSinh };
-const nguoiCua = (req, luc) => ({ nguoi: req.user.username, vaiTro: req.user.role, quanLy: VAI_QUAN_LY.includes(req.user.role), maGui: maGuiCua(req), luc });
+// VIEC-DUYET-1 A-CQ: `quanLy` = vai trò này được TỰ DUYỆT phiếu PS / DH lúc tạo — CÙNG vị từ với nút Duyệt và hộp Cần duyệt (viec/tinh.js duocDuyet theo
+// Cài đặt việc › Phiếu kho): chủ quán luôn; quản lý chỉ khi "Quản lý hoặc chủ quán". "Chỉ chủ quán" → quản lý tạo phiếu như người KHÔNG có quyền tự duyệt:
+// vaiTro null (phatSinh: quyenKho.co(null) = sai — nếu để 'manager' thì "xuất kho quản lý luôn tự duyệt" vẫn lọt; nhapHang: không phải chủ / quản lý) → phiếu chờ chủ quán.
+const nguoiCua = async (req, tx, luc) => {
+  const duoc = viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(tx)).phieu_kho);
+  return { nguoi: req.user.username, vaiTro: req.user.role === 'manager' && !duoc ? null : req.user.role, quanLy: duoc, maGui: maGuiCua(req), luc };
+};
 for (const [duong, loai] of [['phieu-dat', 'DH'], ['phieu-nhan', 'PN'], ['phieu-phat-sinh', 'PS']]) {
   router.post(`/${duong}`, NHAN_VIEN, ghiPhieu(async (req, tx, luc) => kemDienBien(req, tx, luc,
-    await TAO[loai](tx, { ...THAN[loai](req.body || {}), ...nguoiCua(req, luc) })), timMaGui));
+    await TAO[loai](tx, { ...THAN[loai](req.body || {}), ...(await nguoiCua(req, tx, luc)) })), timMaGui));
 }
 // KHO-DON-VI-1: mục nguyên liệu (cả lô nguyên liệu) kèm don_vi_chon — thành phẩm / món không có
 const kemDonVi = (ds, layId) => (r) => quyCach.ganDonVi(csdl, r[ds], layId).then(() => r);
@@ -304,7 +310,7 @@ router.post('/phieu/:id/in', NHAN_VIEN, ghiPhieu(async (req, tx) => {
 }));
 
 // VIEC-DUYET-1 (Q9): Cài đặt việc "Phiếu kho → Chỉ chủ quán" chặn quản lý duyệt / từ chối phiếu CHỜ (cùng route hộp Cần duyệt gọi). Mặc định như cũ.
-// Phiếu tạo ra đã tự duyệt (PX / DH trong hạn mức / PS của quản lý) giữ luật kho — không qua đây.
+// Phiếu tạo ra đã tự duyệt không qua đây: PS / DH theo CÙNG Cài đặt việc ngay lúc tạo (A-CQ — nguoiCua ở trên); PX của quản lý giữ luật kho 27.11 (phiếu A-CQ không nêu PX).
 const theoCaiDatViec = async (req, res, next) => {
   try {
     if (viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(csdl)).phieu_kho)) return next();
@@ -369,7 +375,7 @@ router.post('/phieu/:id/sua', CHU_QUAN, (req, res, next) => (lyDoCua(req) ? next
   await viec.canhBaoSauChot(tx, id, req.user.username, luc);   // KHO-GON-1 Q4: sửa = huỷ phiếu cũ
   // KHO-THE-1 (vòng soát 2): phiếu nhận sửa giữ giờ NHẬN THẬT của lô cũ (ngày nhập, hạn mặc định, 1A hạn theo ngày) — như suaPhieu giữ giờ làm phiếu xuất
   const lucLo = cu.loai === 'PN' ? (await tx.queryOne('SELECT MIN(tao_luc) AS t FROM kho_lo WHERE phieu_id = ?', [id]))?.t || luc : luc;
-  const moi = await TAO[cu.loai](tx, { ...THAN[cu.loai]({ nha_cung_cap_id: cu.nha_cung_cap_id, ghi_chu: cu.ghi_chu, su_co: cu.su_co, ...req.body }), donId: cu.don_id == null ? null : Number(cu.don_id), ...nguoiCua(req, luc), maGui: null,
+  const moi = await TAO[cu.loai](tx, { ...THAN[cu.loai]({ nha_cung_cap_id: cu.nha_cung_cap_id, ghi_chu: cu.ghi_chu, su_co: cu.su_co, ...req.body }), donId: cu.don_id == null ? null : Number(cu.don_id), ...(await nguoiCua(req, tx, luc)), maGui: null,
     thayCho: id, lyDo: lyDoCua(req), ep: true, lucLo });
   if (!moi.loi) await viec.ghiSuaPhieu(tx, id, moi.id, req.user.username, lyDoCua(req), luc);
   if (!moi.loi && cu.loai === 'PN') await anhPhieu.chepAnh(tx, id, moi.id);   // KHO-GON-2 B4: ảnh hoá đơn theo phiếu mới

@@ -74,6 +74,20 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   VS-IN-THANG-MOI-LOAI (tem:bo).
 #   Trên code đã vá vòng 4: 81 đạt · 0 hỏng.
 
+# ── A-CQ (07.12, chủ quán duyệt: phiếu kho của QUẢN LÝ chờ chủ quán khi Cài đặt việc › Phiếu kho = "Chỉ chủ quán") — thêm 11 ca [A-CQ] / [K5] ──
+# Chạy bài MỚI (72d4d917) trên server/ CHƯA vá A-CQ (git archive HEAD server → nháp, --may-chu <nháp>/server) → 88 đạt · 4 hỏng · tổng 92 ca:
+#   ✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu PHÁT SINH → 200, phiếu CHỜ DUYỆT (không tự duyệt)  — HTTP 200 · da_duyet
+#   ✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu ĐẶT HÀNG trong hạn mức → 200, phiếu CHỜ DUYỆT  — HTTP 200 · da_duyet
+#   ✗ A-CQ phiếu của quản lý nằm ở hộp Cần duyệt: chủ quán bấm Duyệt được, chính quản lý KHÔNG (cùng vị từ duocDuyet với lúc tạo)  — {}
+#   ✗ [K5] "Chỉ chủ quán": chủ quán duyệt phiếu ĐH của quản lý → 200 …  — HTTP 409 · PHIEU_DA_XU_LY (hệ quả của hai ca đầu: phiếu đã bị tự duyệt)
+#   Các ca K5 còn lại XANH trên gốc là đúng (luồng cũ: nhân viên chờ · chủ quán tự duyệt · "Quản lý hoặc chủ quán" · mặc định · nhân viên có quyền kho) — bằng chứng
+#   của chúng là 6 đột biến BV/VS-ACQ-* BẮT (dot_bien.py). Trên code đã vá: 92 đạt · 0 hỏng.
+# Cây ghép main 1bc8479d: các bài cũ lệch vì menu có "Việc" + màn Việc cần nút ← (DT-LUI-1) — bài sửa thường: đỏ trên cây main, xanh trên code mới (bản chép main trong nháp,
+#   --goc <nháp>; hai dòng ✗ "Da kiem_tra…" / "B4 viewport" là do bản chép nháp thiếu kiem_tra_truoc_khi_giao.js + client/index.html — lỗi môi trường bản chép, K2):
+#   thu_DONGOP1.js → 78 đạt · 2 hỏng: ✗ B1 máy tính … Việc … | ✗ B2 điện thoại … ngăn "Thêm" … Việc & duyệt …   (xanh sau vá: 80 đạt · 0)
+#   thu_DTLUI1.js  → 44 đạt · 6 hỏng: ✗ A1c ngăn "Thêm" … Việc · Kho · Giao hàng · Quản lý | ✗ A2 Việc & duyệt: có <NutLui … veTruoc> (0 nút) | ✗ A2 … den="/" | ✗ A2 … chiDienThoai   (xanh sau vá: 50 đạt · 0)
+#   thu_BH2.js · thu_GIAODIEN1.js · thu_GIAODIEN5.js (đã giải xung đột: giữ "Đơn" của DON-GOP-1 + "Việc") → đỏ trên main ở F1 / F3 · B1 / B4 · D1d / D4a / D4c; xanh sau vá (100 · 68 · 81 ca, 0 hỏng).
+
 # ── Bài thử CŨ phải đổi vì hành vi chủ quán đã duyệt đổi (LUAT_XAY_APP §6.7 / §6.8 — bài sửa thường: đỏ trên gốc, xanh trên code mới) ──
 # A1: thêm mục "Việc" (máy tính, trước Khách hàng) + "Việc & duyệt" (ngăn Thêm); "Việc hôm nay" dời khỏi Kho; A4: thêm 3 việc âm thanh; index.js thêm 1 dòng gắn /api/pos/viec.
 # Chạy bản MỚI của từng bài trên cây gốc fa5e5356 (nháp; bài đọc client từ kho thật thì chép bài vào nháp rồi chạy ở đó):
@@ -89,7 +103,7 @@ VIEC-DUYET-1: 7 đạt · 42 hỏng · tổng 49 ca
 #   thu_GONMENU1.js --may-chu <nháp>/server → 77 đạt · 2 hỏng: ✗ B4 hàng chính Kho | ✗ B3d tab đầu theo ?muc= (+ kk / bg, mã lạ → Pha chế)
 #   thu_GONMENU2.js --may-chu <nháp>/server → 60 đạt · 3 hỏng: ✗ C0 hàng chính 6 tab | ✗ C2c "← Việc hằng ngày" doiTab('pc') | ✗ C3a hopLe + 'pc'
 
-SỐ CA cong_cu/thu_VIECDUYET1.js: 81
+SỐ CA cong_cu/thu_VIECDUYET1.js: 92
 SỐ CA cong_cu/thu_BH2.js: 100
 SỐ CA cong_cu/thu_GIAODIEN1.js: 68
 SỐ CA cong_cu/thu_GIAODIEN5.js: 81
@@ -101,3 +115,5 @@ SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_KHOMON1.js: 121
 SỐ CA cong_cu/thu_GONMENU1.js: 79
 SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_DONGOP1.js: 80
+SỐ CA cong_cu/thu_DTLUI1.js: 50
