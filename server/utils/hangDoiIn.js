@@ -120,7 +120,8 @@ async function themDonApp(t) {
  * Dọn hàng (chạy trước mỗi lần đọc hàng — tramNhan, tomTat, kể cả khi khoá đã thu hồi): lệnh đang in mà trạm im quá DANG_IN_TOI_DA_GIAY →
  * lỗi MAT_KET_NOI (không tự in lại); lệnh chờ / lỗi của đơn đã xoá → bỏ; lệnh lỗi mà đã có lệnh SAU cùng tờ KẾT THÚC (in xong, lỗi, in tay,
  * bỏ) → bỏ — lệnh sau đến từ nút "In lại" hay in lại từ Lịch sử đơn đều như nhau. Lệnh sau còn chờ / đang in → lệnh lỗi GIỮ nguyên: thanh đỏ
- * ở quầy còn tới khi in lại xong (B2).
+ * ở quầy còn tới khi in lại xong (B2). Lệnh THỬ (IN-THU-1, không có đơn) không bị bỏ vì "đơn đã xoá"; riêng nó chờ quá
+ * THU_CHO_TOI_DA_GIAY (trạm tắt) → bỏ với THU_QUA_HAN để tờ thử không nằm chờ rồi tự ra giấy.
  */
 async function donHang() {
   await run(`UPDATE pos_lenh_in SET trang_thai = 'loi', ma_loi = 'MAT_KET_NOI', xong_luc = ? WHERE trang_thai = 'dang_in' AND nhan_luc < ?`,
