@@ -68,7 +68,7 @@ Phiếu A7 bảo "ô ảnh ở hộp sửa nhóm của Kho › Món & công th�
 - Bốn bài cũ đổi đúng dòng danh sách 3 → 4 bảng (vẫn so BẰNG): thu_SAOLUU2 (D2e–D2h), thu_NHUCAU1 (SL2), thu_KHOGON2 (B5a), thu_ANHMON1 (G5) — đỏ trên gốc 61ff649b, ở `bang_chung_do.txt`.
 - Chưa làm (Câu hỏi 2, chờ chủ quán): ô ảnh trong hộp sửa nhóm của Kho (`Kho/DanhSachMon.jsx` ngoài Phạm vi). Ảnh nhóm đã có đủ đường: máy chủ ghi / đọc, tab nhóm ở Bán hàng vẽ ảnh, màn Cài đặt chưa có chỗ tải ảnh nhóm.
 
-## Bảng chỗ vá → đột biến (viec/ANH-THE-1/dot_bien.py — 67 đột biến, BẮT 67/67, đối chứng XANH 181/0; 61 đột biến đầu ở bảng dưới, 4 của vòng sửa 1 + 2 của vòng sửa 2 ở các mục Vòng sửa)
+## Bảng chỗ vá → đột biến (viec/ANH-THE-1/dot_bien.py — 68 đột biến, BẮT 68/68, đối chứng XANH 181/0; 61 đầu ở bảng dưới, 4 của vòng sửa 1 + 2 của vòng sửa 2 + VS-UI-AN-MON-NHAP-API (khoá A3z) ở các mục sau)
 Chạy: `python3 viec/ANH-THE-1/dot_bien.py` (hoặc kèm tên). Mỗi đột biến chạy trên BẢN CHÉP, không đụng file thật.
 | Chỗ vá | Đột biến (ca bắt) |
 |---|---|
@@ -131,7 +131,7 @@ Báo cáo vòng 2 (tóm tắt): cả 5 sửa vòng 1 đúng; tự chế ~41 đ�
 - Lỗi 1 — đường GHI lỗi kho chưa có ca: thêm B5 (PUT + DELETE × 4 loại, kho mất kết nối → 503 KHO_MAT_KET_NOI) và B5b (lỗi lạ → 500 LOI_MAY_CHU, không lộ lời lỗi máy). Đột biến BV-GHI-LOI-TU-CHE (hai chỗ `loiGhi` thành `res.status(500).json({ error: err.message })`) → đỏ B5.
 - Lỗi 2 — HangThe xoá ảnh: thêm ca A3g2 (3 màn: xoá ảnh dòng 1 → về không ảnh, dòng 2 giữ). Đột biến VS-UI-HANG-XOA-ANH-HIEN-LAI (`anhDoi[h.id] ?? h.anh`) → đỏ A3g2 HangThe. (Hạng chưa có id: ô ảnh bị khoá bằng `h.id &&` — chưa ca riêng.)
 - Lỗi 5 — số cũ: tiêu đề bảng đột biến, "163 ca", dòng SL2 ở `bang_chung_do.txt`, đỏ trên gốc của thu_ANHTHE1 (6 đạt · 18 hỏng) và `SỐ CA` 181 đã cập nhật.
-- thu_ANHTHE1: 181 ca xanh; đột biến mới BẮT 2/2 (tổng 67: BV-GHI-LOI-TU-CHE · VS-UI-HANG-XOA-ANH-HIEN-LAI cộng 65 trước đó).
+- thu_ANHTHE1: 181 ca xanh; đột biến mới BẮT 2/2 (tổng 67 lúc đó; sau đó thêm VS-UI-AN-MON-NHAP-API → 68, BẮT A3z).
 KHÔNG sửa (nhẹ, ghi lại — CHƯA KIỂM): (a) trạng thái `dang` của ô ảnh (khoá khi đang gửi, mở lại ở `finally`), `e.target.value = ''`, `baoXong` — bộ hook giả lập của bài thử không vẽ lại nên không thấy; (b) `onError` của `AnhTab` / `AnhMon` (ảnh lỗi → hình ly) và `.catch` ở `BanHangMoi.jsx:117` — dựng tĩnh (renderToStaticMarkup) không bắn sự kiện; (c) đột biến tương đương: `co` = 0 ở lời đáp PUT, bỏ `encodeURIComponent` (mã nhóm dạng `nm_xxxxxx`), cỡ `<img>` tab (CSS ghi đè). `OAnhThe` loại `nhom` và `anhTheApi` nhóm hiện chưa màn nào gắn (chờ Câu hỏi 2 — không phải code chết vĩnh viễn). `LOAI[...].goc` chép tay đường gắn router từ `server/index.js` (đổi chỗ gắn thì đường `anh` sai mà không báo; ca A2c đọc lại bằng đúng đường trả ra nên bắt được ở bài thử, không bắt ở app thật).
 Ngân sách: phiếu ~180 dòng code + ~250 dòng thử; thực tế `server/` + `client/src/` +218 / −18 (14 file), `thu_ANHTHE1.js` ~500 dòng — vượt phần thử vì 4 loại × ~15 ca cùng khuôn (K4) và hai bài dựng giao diện thật; đã nêu ở `ke_hoach.md`.
 Đột biến mới vòng sửa 2: BV-GHI-LOI-TU-CHE · VS-UI-HANG-XOA-ANH-HIEN-LAI.
@@ -160,7 +160,7 @@ VIỆC:        ANH-THE-1 — ảnh cho gói Nạp tiền, mệnh giá Gift card,
              client/src/utils/api.js (anhTheApi) · client/src/pages/CaiDat/{GoiNap,GiftCard,HangThe}.jsx (ô ảnh tròn) · BanHangMoi.jsx (ảnh / biểu tượng ở thẻ + tab nhóm) ·
              banHang.css · client/dist (build lại) · bài cũ: thu_SAOLUU2 / thu_NHUCAU1 / thu_KHOGON2 / thu_ANHMON1 (danh sách 3 → 4 bảng, vẫn so BẰNG)
 BÀI THỬ:     cong_cu/thu_ANHTHE1.js 181 ca — chạy trên gốc 61ff649b → ĐỎ (6 đạt · 18 hỏng: no such table pos_anh_the…); bốn bài cũ đỏ trên gốc ở bang_chung_do.txt; sau vá → XANH.
-             dot_bien.py 67 đột biến BẮT 67/67 (đối chứng xanh); npm test + --day-du PASS 189 · FAIL 0 (1 cảnh báo cũ packages.js:196).
+             dot_bien.py 68 đột biến BẮT 68/68 (đối chứng xanh); npm test + --day-du PASS 189 · FAIL 0 (1 cảnh báo cũ packages.js:196).
 ĐÃ RÀ K4:    grep `anhThe.kemAnh|\.gan\(` → 4 danh sách quầy + 4 route ghi, đủ; DELETE FROM pos_nhom_mon → 1 chỗ (products.js:424) đã xoá ảnh cùng giao dịch;
              gói / hạng / mệnh giá xoá mềm → ảnh giữ, không mồ côi; fetch trần → 0 chỗ mới; nguồn trả danh sách nhóm thứ hai (server/kho/duLieu.js:69) → ghi Câu hỏi 2.
 CHƯA KIỂM:   A6 thử tay trên điện thoại (3 thao tác ở mục "Thử tay"); ô tải ảnh nhóm trong hộp sửa nhóm của Kho (A7 — DanhSachMon.jsx + duLieu.js ngoài Phạm vi, chờ Câu hỏi 2);
@@ -174,7 +174,7 @@ A1 bảng pos_anh_the + sao lưu     — thu_ANHTHE1 A1a–A1h; bốn bài cũ S
 A2 ghi / đọc / quyền / trần       — A2a–A2o2 × 4 loại, A2j2, B1–B5b
 A3 ô ảnh ở 3 màn Cài đặt           — A3a–A3k, A3g2, A3z (dựng thật bằng esbuild + hook giả)
 A4 ảnh / biểu tượng ở Bán hàng     — A4a–A4d (dựng thật), A4e–A4h (mẫu nguồn)
-A5 bài thử đỏ / đột biến / cổng    — bang_chung_do.txt, dot_bien.py 67, npm test + --day-du, soát bảo mật ĐẠT, cong.js chay (dòng dưới)
+A5 bài thử đỏ / đột biến / cổng    — bang_chung_do.txt, dot_bien.py 68, npm test + --day-du, soát bảo mật ĐẠT, cong.js chay (dòng dưới)
 A6 thử tay                          — THIẾU (chờ chủ quán; 3 thao tác ở trên)
 A7 ảnh nhóm món                     — máy chủ + tab Bán hàng ĐẠT (A7a–A7h); ô tải ảnh trong Kho THIẾU (Câu hỏi 2)
 ```
