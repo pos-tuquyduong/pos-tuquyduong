@@ -67,10 +67,10 @@ const nutChon = (bat) => ({
 /** Ô chữ của form theo thứ tự phiếu THONG-TIN-MON-1 (nhu cầu + thể chất xen giữa — xem thân form). Giới hạn: GIOI_HAN (= máy chủ). */
 const O_CHU = { mo_ta: 'Mô tả ngắn', thanh_phan: 'Thành phần', cong_dung: 'Công dụng', gioi_thieu: 'Giới thiệu dài' };
 /** NHAN-RO-1: mỗi ô nói rõ chữ hiện ở đâu (web = App KH tuquyduong.com — hợp đồng /api/kh v4 · v37 · v42; quầy = thẻ ⓘ của NutThongTin ở trên). */
-const QUAY = 'Hiện trên web + thẻ ⓘ ở quầy';
-const GOI_Y = { mo_ta: QUAY, thanh_phan: QUAY, cong_dung: QUAY, nhu_cau: 'Khách lọc món theo nhu cầu trên web + thẻ ⓘ ở quầy', the_chat: QUAY,
+const WEB_QUAY = 'Hiện trên web + thẻ ⓘ ở quầy';
+const GOI_Y = { mo_ta: WEB_QUAY, thanh_phan: WEB_QUAY, cong_dung: WEB_QUAY, nhu_cau: 'Khách lọc món theo nhu cầu trên web + thẻ ⓘ ở quầy', the_chat: WEB_QUAY,
   gioi_thieu: 'Chỉ trên web — đoạn giới thiệu, giữ xuống dòng', youtube: 'Chỉ trên web — nút xem video' };
-const goiY = (o) => <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: 2 }}>{GOI_Y[o]}</div>;
+const goiY = (o) => <span style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: 2 }}>{GOI_Y[o]}</span>;   // span: nằm trong <label>
 
 /** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube }.
  *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. */
