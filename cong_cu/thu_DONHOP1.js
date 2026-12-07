@@ -94,9 +94,11 @@ async function main() {
   const dung = (sel) => (sel.match(/\.[\w-]+/g) || []).some((c) => jsx.some((f) => new RegExp(`['"\`\\s]${c.slice(1)}['"\`\\s]`).test(f)));
   const luatNav = luat.find((x) => x.chon.includes('.bottom-nav') && x.khai.has('z-index'));
   const treNav = luat.filter((r) => r !== luatNav && !toanMan(r) && Number.isFinite(zNum(r)) && zNum(r) >= zNav);
-  const song = treNav.filter((r) => r.chon.some((c) => dung(c)));
+  const LOP_NOI = ['.thong-bao-khung', '.thong-bao-giua', '.chuong-ds', '.chuong-noi', '.thanh-luu'];   // lop noi CO Y dat cao hon moi hop (>= 9000): thong bao, chuong, thanh luu
+  const laLopNoi = (r) => r.chon.every((c) => LOP_NOI.includes(c)) && zNum(r) >= 9000;
+  const song = treNav.filter((r) => r.chon.some((c) => dung(c)) && !laLopNoi(r));
   const trongTrang = luat.filter((r) => !toanMan(r) && Number.isFinite(zNum(r)) && zNum(r) < zNav).map(zNum);
-  k('A1b (K5) thanh dưới vẫn TRÊN nội dung thật của trang: mọi luật z-index ≥ thanh dưới (không phải lớp phủ toàn màn) chỉ được là luật chết — nút tròn Bán hàng không bị đè', Number.isInteger(zNav) && zNav > Math.max(...trongTrang) && song.length === 0, `.bottom-nav=${zNav} · nội dung cao nhất=${Math.max(...trongTrang)} · luật sống ≥ thanh dưới: ${song.map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · luật chết: ${treNav.filter((r) => !song.includes(r)).map((r) => r.chon[0] + '=' + zNum(r)).join(',')}`);
+  k('A1b (K5) thanh dưới vẫn TRÊN nội dung thật của trang: mọi luật z-index ≥ thanh dưới (không phải lớp phủ toàn màn) chỉ được là luật chết — nút tròn Bán hàng không bị đè', Number.isInteger(zNav) && zNav > Math.max(...trongTrang) && song.length === 0, `.bottom-nav=${zNav} · nội dung cao nhất=${Math.max(...trongTrang)} · luật sống ≥ thanh dưới: ${song.map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · lớp nổi cố ý: ${treNav.filter(laLopNoi).map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · luật chết: ${treNav.filter((r) => !song.includes(r) && !laLopNoi(r)).map((r) => r.chon[0] + '=' + zNum(r)).join(',')}`);
   // lớp phủ style trực tiếp (.jsx): `position: 'fixed'` + inset 0 / bốn cạnh 0 … `zIndex: N`
   const zJsx = jsx.flatMap((f) => [...f.matchAll(/position: 'fixed',\s*(?:inset: 0|top: 0, left: 0, right: 0, bottom: 0)[\s\S]{0,450}?zIndex: (\d+)/g)].map((m) => Number(m[1])));
   k('A1c thanh dưới z-index nhỏ hơn MỌI lớp phủ toàn màn style trực tiếp trong client/src/**/*.jsx (Orders · Settings · TramIn · QrScanModal · ThongTinMon · HopHuyDon · InvoicePrint …)', zJsx.length >= 8 && zJsx.every((z) => z > zNav), `thanh dưới=${zNav} · ${zJsx.length} lớp phủ: ${zJsx.join(',')}`);
