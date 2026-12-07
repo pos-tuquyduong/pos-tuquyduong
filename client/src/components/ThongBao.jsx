@@ -11,6 +11,7 @@ import { Bell, WifiOff } from 'lucide-react';
 import {
   dangKy, laySnapshot, bo, layThe, theHien, boThe, moThe, moToi, laManBanHang, chonVien, coChoVien, ganDauVien, bamChuongDangHien, layDai, dangKyDai, bamMoHet, chonDai, layMang, datMang, layLichSu, danhDauDaXem,
 } from './thongBaoKho.js';
+import { docViTri, taoKeo, kieuNut } from './chuongKeo.js';
 
 const BIEU_TUONG = { app: '🔔', ship: '🛵', viec: '✅', duyet: '🟠' };
 
@@ -122,17 +123,21 @@ export function DaiMang() {
   ) : null;
 }
 
-/** 🔔: số = thông báo hôm nay chưa xem; bấm mở danh sách (cả cái đã tự ẩn), bấm một dòng → mở đúng chỗ. Đóng danh sách = đã xem hết. */
-export function NutChuong({ lop = '', moBanDau = false }) {
+/** 🔔: số = thông báo hôm nay chưa xem; bấm mở danh sách (cả cái đã tự ẩn), bấm một dòng → mở đúng chỗ. Đóng danh sách = đã xem hết.
+ *  keoDuoc (CHUONG-KEO-1, chỉ nút nổi điện thoại): chạm giữ rồi kéo, thả hít mép, nhớ chỗ trên máy; chạm nhẹ vẫn mở sổ (chuongKeo.js). */
+export function NutChuong({ lop = '', moBanDau = false, keoDuoc = false }) {
   const navigate = useNavigate();
   const [mo, setMo] = useState(moBanDau);
+  const [vt, setVt] = useState(() => (keoDuoc ? docViTri() : null));
+  const [dangKeo, setDangKeo] = useState(null);
+  const [tay] = useState(() => (keoDuoc ? taoKeo(setDangKeo, setVt) : null));
   const ds = useSyncExternalStore(dangKy, layLichSu, layLichSu);
   const chua = ds.filter((x) => !x.xem).length;
   const dong = () => { setMo(false); danhDauDaXem(); };
   const khung = (
     <>
       <div className="chuong-nen" onClick={dong} />
-      <div className="chuong-ds" role="dialog" aria-label="Thông báo hôm nay">
+      <div className="chuong-ds" role="dialog" aria-label="Thông báo hôm nay" data-phia={vt?.phia}>
         {ds.length ? ds.map((x) => (
           <button key={x.id} type="button" className={`chuong-dong${x.xem ? '' : ' chuong-moi'}`} onClick={() => { dong(); moToi(x, navigate); }}>
             <span className="chuong-gio">{x.gio}</span>
@@ -143,8 +148,8 @@ export function NutChuong({ lop = '', moBanDau = false }) {
     </>
   );
   return (
-    <span className={`chuong ${lop}`}>
-      <button type="button" className="chuong-nut" aria-label="Thông báo hôm nay" aria-expanded={mo} onClick={mo ? dong : () => setMo(true)}>
+    <span className={`chuong ${lop}`} {...kieuNut(vt, dangKeo)}>
+      <button type="button" className="chuong-nut" aria-label="Thông báo hôm nay" aria-expanded={mo} onPointerDown={tay?.xuong} onPointerMove={tay?.di} onPointerUp={tay?.tha} onPointerCancel={tay?.tha} onClick={() => { if (tay?.boBam()) return; if (mo) dong(); else setMo(true); }}>
         <Bell size={20} />{chua > 0 && <span className="chuong-so">{chua}</span>}
       </button>
       {mo && (typeof document === 'undefined' ? khung : createPortal(khung, document.body))}
