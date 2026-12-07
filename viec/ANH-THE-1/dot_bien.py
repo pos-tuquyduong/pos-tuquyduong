@@ -98,6 +98,7 @@ DOT_BIEN = [
   # ── Vòng sửa 2 (soát /ra-soat vòng 2: lỗi nhẹ K3) ──
   ('BV-GHI-LOI-TU-CHE', [(U, "} catch (err) { loiGhi(res, err); }", "} catch (err) { res.status(500).json({ error: err.message }); }", 2)], r'✗ B5 '),
   ('VS-UI-HANG-XOA-ANH-HIEN-LAI', [(CHT, "h.id in anhDoi ? anhDoi[h.id] : h.anh", "anhDoi[h.id] ?? h.anh", 1)], r'✗ A3g2 HangThe'),
+  ('VS-UI-AN-MON-NHAP-API', [(AM, "import { Wallet, Gift, CreditCard } from 'lucide-react';", "import { Wallet, Gift, CreditCard } from 'lucide-react';\nimport { anhTheApi } from '../../utils/api';", 1)], r'✗ A3z '),
 ]
 
 
