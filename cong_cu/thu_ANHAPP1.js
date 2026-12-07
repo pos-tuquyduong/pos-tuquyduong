@@ -467,7 +467,8 @@ async function main() {
       k(`B5s Kho › Món & công thức (${role}): bấm ✎ nhóm cố định Topping → MỘT ô ảnh loại "nhom" mã "topping", ảnh hiện tại, laChu = ${laChu}`,
         truoc === 0 && nut.length === 1 && o2.length === 1 && o2[0].props.loai === 'nhom' && o2[0].props.ma === 'topping' && o2[0].props.anh === URL_TOP && o2[0].props.laChu === laChu,
         js([truoc, nut.length, o2.map((e) => [e.props.loai, e.props.ma, e.props.anh, e.props.laChu])]));
-      const nhanTop = duyetCay(man.cay(), (e) => e.type === 'div' && chuCay(e.props.children).startsWith('Ảnh nhóm')).map((e) => chuCay(e.props.children).trim());
+      const chuaOAnh = (e) => e.type === 'div' && [].concat(e.props.children).some((c) => c && typeof c.type === 'function' && c.type.name === 'OAnhThe');   // khối chứa TRỰC TIẾP ô ảnh
+      const nhanTop = duyetCay(man.cay(), chuaOAnh).map((e) => chuCay(e.props.children).trim());
       k(`B5u (${role}) nhãn ô ảnh nhóm Topping nói rõ ảnh hiện ở đâu, đứng cùng ô ảnh`, js(nhanTop) === js(['Ảnh nhóm Topping — hiện ở thanh nhóm màn Bán hàng và trên web']), js(nhanTop));
     }
     // Kho quà (Settings.jsx — tệp lớn: khoá bằng mẫu nguồn) + api.js
