@@ -295,7 +295,12 @@ async function main() {
     const hd = doc(path.join(MAY_CHU, '..', 'HOP_DONG_API_KH.md'));
     const khoi = JSON.parse((hd.match(/<!-- HOP_DONG_MAY_DOC -->\s*```json\n([\s\S]*?)```/) || [, '{}'])[1]);
     const cua = (khoi.cua || []).find((c) => c.pt === 'GET' && c.duong === '/menu');
-    k('C5 hợp đồng: PHIEN_BAN ≥ 42 (v42 = THONG-TIN-MON-1; bản sau như ANH-APP-1 v43 giữ trường) = phien_ban khối máy đọc', Number((hd.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]) >= 42 && Number((hd.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]) === khoi.phien_ban, `${(hd.match(/^PHIEN_BAN: \d+/m) || [])[0]} / ${khoi.phien_ban}`);
+    // WALLET-2 (LUAT §6.8–6.9): bản sau tăng số → C5 so ≥ 42 (như thu_HOPDONG_KH); C5b khoá bản v44 vượt qua 42 KHÔNG đụng /menu của v42
+    const pbHd = Number((hd.match(/^PHIEN_BAN: (\d+)$/m) || [])[1]);
+    k('C5 hợp đồng: PHIEN_BAN ≥ 42 = phien_ban khối máy đọc', pbHd >= 42 && khoi.phien_ban === pbHd, `${pbHd} / ${khoi.phien_ban}`);
+    const dongV44 = (hd.match(/^- v44 · [^\n]*(?:\n {2}[^\n]*)*/m) || [''])[0];
+    k('C5b v44 (WALLET-2) chỉ đổi /toi: dòng nhật ký v44 có, không nhắc /menu; /menu vẫn giữ gioi_thieu, youtube của v42', pbHd >= 44 && /WALLET-2/.test(dongV44)
+      && !/\/menu/.test(dongV44) && !!cua && cua.tra.includes('data[].gioi_thieu') && cua.tra.includes('data[].youtube'), dongV44.slice(0, 80));
     k('C6 khối máy đọc /menu tra có data[].gioi_thieu và data[].youtube', !!cua && cua.tra.includes('data[].gioi_thieu') && cua.tra.includes('data[].youtube'), cua && js(cua.tra.slice(-6)));
     // Chat bàn 48 (ghép v43 ANH-APP-1, LUAT §6.8 ca đỏ trên gốc): bản sau cùng sửa /menu không được đè hai trường v42 — v42 và v43 cùng có trong khối máy đọc.
     k('C6b ghép v43 (ANH-APP-1) không đè v42: /menu tra có CẢ data[].gioi_thieu, data[].youtube VÀ nhom_ds[].anh', !!cua && cua.tra.includes('data[].gioi_thieu') && cua.tra.includes('data[].youtube') && cua.tra.includes('nhom_ds[].anh'), cua && js(cua.tra.slice(-10)));
