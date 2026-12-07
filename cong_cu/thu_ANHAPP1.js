@@ -436,11 +436,12 @@ async function main() {
     const nhanO = chuCay(m1.cay()).trim();
     k('B5t nhãn ô cố định nói rõ ảnh hiện ở đâu: "Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web"', nhanO === 'Ảnh ô Nạp tiền — hiện ở thanh nhóm màn Bán hàng và trên web', js(nhanO));
 
-    // Ba màn Cài đặt / Kho: mỗi màn MỘT OAnhCoDinh đúng mã ô; chủ quán sửa, người khác xem
+    // Ba màn Cài đặt / Kho: mỗi màn MỘT OAnhCoDinh đúng mã ô + đúng tên ô (nhãn "Ảnh ô {ten} — …" lấy ten từ màn — vòng sửa 4);
+    // chủ quán sửa, người khác xem
     const MAN = [
-      { tep: ['CaiDat', 'GoiNap.jsx'], ma: 'nap', tra: (ten) => (ten === 'goiNap.tatCa' ? [] : {}) },
-      { tep: ['CaiDat', 'HangThe.jsx'], ma: 'the', tra: (ten) => (ten === 'hang.ds' ? { data: { tiers: [], round_to: 500, round_mode: 'nearest' } } : {}) },
-      { tep: ['Kho', 'DanhSachMon.jsx'], ma: 'tat_ca', tra: (ten, u) => Promise.resolve(ten !== 'get' ? {} : u === '/products/nhom' ? { data: [] } : u === '/kho/mon-chua-san' ? { mon: [], so: 0 } : u === '/products/nhom/xem-truoc' ? { data: [] } : {}),
+      { tep: ['CaiDat', 'GoiNap.jsx'], ma: 'nap', ten: 'Nạp tiền', tra: (ten) => (ten === 'goiNap.tatCa' ? [] : {}) },
+      { tep: ['CaiDat', 'HangThe.jsx'], ma: 'the', ten: 'Thẻ thành viên', tra: (ten) => (ten === 'hang.ds' ? { data: { tiers: [], round_to: 500, round_mode: 'nearest' } } : {}) },
+      { tep: ['Kho', 'DanhSachMon.jsx'], ma: 'tat_ca', ten: 'Tất cả', tra: (ten, u) => Promise.resolve(ten !== 'get' ? {} : u === '/products/nhom' ? { data: [] } : u === '/kho/mon-chua-san' ? { mon: [], so: 0 } : u === '/products/nhom/xem-truoc' ? { data: [] } : {}),
         props: { dl: { nhom_mon: [], san_pham: [], da_xoa: [] }, quanLy: true, onMo: () => {}, onThem: () => {}, tai: () => {} } },
     ];
     for (const m of MAN) {
@@ -448,8 +449,8 @@ async function main() {
       for (const [role, laChu] of [['owner', true], ['manager', false]]) {
         const man = await (await chayMan(tep))(m.tra, { role }, m.props || {});
         const oc = man.tim('OAnhCoDinh');
-        k(`B5o ${m.tep[1]} (${role}): đúng MỘT ô ảnh ô cố định mã "${m.ma}", laChu = ${laChu}, api có oCoDinh`, oc.length === 1 && oc[0].props.ma === m.ma && oc[0].props.laChu === laChu && typeof oc[0].props.api?.oCoDinh === 'function',
-          js(oc.map((e) => [e.props.ma, e.props.laChu])));
+        k(`B5o ${m.tep[1]} (${role}): đúng MỘT ô ảnh ô cố định mã "${m.ma}", tên "${m.ten}", laChu = ${laChu}, api có oCoDinh`, oc.length === 1 && oc[0].props.ma === m.ma && oc[0].props.ten === m.ten && oc[0].props.laChu === laChu && typeof oc[0].props.api?.oCoDinh === 'function',
+          js(oc.map((e) => [e.props.ma, e.props.ten, e.props.laChu])));
       }
     }
     // A1 gốc: Kho › Món & công thức › ✎ nhóm CỐ ĐỊNH (Topping) phải có ô ảnh nhóm — trước đây khối này chỉ có "số phần tối đa"

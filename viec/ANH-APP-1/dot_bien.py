@@ -79,6 +79,7 @@ DOT_BIEN = [
   ('BV-KHO-TOPPING-ANH', [(KDM, "web {oAnhNhom}</div>}{/* ANH-APP-1 (A1)", "web </div>}{/* ANH-APP-1 (A1)", 1)], r'✗ B5s Kho › Món & công thức \(owner\)'),
   ('VS-KHO-TOPPING-LOAI-O', [(KDM, "web {oAnhNhom}</div>}{/* ANH-APP-1 (A1)", "web {nhomSua && <OAnhThe api={anhTheApi} loai=\"o\" ma=\"tat_ca\" anh={null} ten={nhomSua.ten} laChu={user?.role === 'owner'} />}</div>}{/* ANH-APP-1 (A1)", 1)], r'✗ B5s Kho › Món & công thức \(owner\)'),
   ('BV-NHAN-O-CO-DINH', [(AM, "      Ảnh ô {ten} — hiện ở thanh nhóm màn Bán hàng và trên web <OAnhThe", "      Ảnh ô \"{ten}\" ở màn Bán hàng: <OAnhThe", 1)], r'✗ B5t '),
+  ('VS-NHAN-O-SAI-TEN', [(CGN, "ma=\"nap\" ten=\"Nạp tiền\" laChu", "ma=\"nap\" ten=\"Thẻ thành viên\" laChu", 1)], r'✗ B5o GoiNap\.jsx \(owner\)'),
   ('BV-NHAN-TOPPING', [(KDM, "            Ảnh nhóm {nhomSua.ten} — hiện ở thanh nhóm màn Bán hàng và trên web {oAnhNhom}</div>}", "            {oAnhNhom}</div>}", 1)], r'✗ B5u \(owner\)'),
   ('BV-NHAN-QUA', [(ST, "Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web</div>", "</div>", 1)], r'✗ B5v '),
   ('VS-KHO-O-MOI-NGUOI-SUA', [(KDM, "ten=\"Tất cả\" laChu={user?.role === 'owner'} />", "ten=\"Tất cả\" laChu={true} />", 1)], r'✗ B5o DanhSachMon\.jsx \(manager\)'),
