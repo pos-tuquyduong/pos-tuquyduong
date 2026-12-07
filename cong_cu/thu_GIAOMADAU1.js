@@ -75,7 +75,7 @@ async function main() {
   U('U9b mã rút gọn ở cuối → lên đầu', `${DC}, xrxq+rc`, `XRXQ+RC, ${DC}`);
   U('U9c mã rút gọn 6 ký tự', `${DC}, G7XRXQ+RC`, `G7XRXQ+RC, ${DC}`);
   U('U10 dính chữ trước → không nhận', `${DC}, A${MA}`, `${DC}, A${MA}`);
-  U('U10b dính chữ sau → không nhận', `${DC}, ${MA}X`, `${DC}, ${MA}X`);
+  U('U10b dính chữ sau (A ngoài bộ chữ; RCX là đuôi 3 ký tự hợp lệ) → không nhận', `${DC}, ${MA}A`, `${DC}, ${MA}A`);
   U('U10c dính chữ có dấu → không nhận', `${DC}, đ${MA}`, `${DC}, đ${MA}`);
   U('U11 7 ký tự trước dấu + → không nhận', `${DC}, PG7XRXQ+RC`, `${DC}, PG7XRXQ+RC`);
   U('U11b 4 ký tự sau dấu + → không nhận', `${DC}, ${MA}2F`, `${DC}, ${MA}2F`);
