@@ -338,6 +338,7 @@ async function main() {
         await xong(that.id, true);
         await thu(loai);
         const t = (await nhan()).j.lenh;
+        if (!t) { k(`V ${loai}: không có lệnh thử để vẽ`, false); continue; }
         const r = await ve(t);
         await xong(t.id, true);
         k(`V ${loai}: MỌI tờ thử có "${CHU}" TRONG vùng tờ, ở 200 ký tự đầu; tờ đơn thật không có chữ IN THỬ`, r.so >= 1 && r.to.length === r.so && r.to.every((x) => x.replace(/\s+/g, ' ').slice(0, 200).includes(CHU))
