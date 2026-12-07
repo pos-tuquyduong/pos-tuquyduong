@@ -127,3 +127,32 @@ BÀI HỌC:
 - K1: sau mỗi vòng sửa, cập nhật cả trang_thai.md (số ca, đột biến, tên dist, tên hàm) cùng lúc với ke_hoach.md; dùng `grep` các số cũ.
 ```
 Vòng sửa 2 (luật LUAT_XAY_APP 6.5: lỗi nhẹ, không tiền / bảo mật / Phạm vi): sửa lỗi 1 bằng `daGhi` + dọn số liệu lỗi 2; các nghi ngờ ghi ở Phát hiện.
+
+## Soát độc lập — lần 3 (chép NGUYÊN VĂN báo cáo của agent soát, commit 90633363)
+```
+KHÔNG ĐẠT (lần soát 3) — chỉ còn 1 lỗi NHẸ ở BÀI THỬ (K3). Mã của `taoBoNap` đúng. Không đụng tiền, bảo mật hay `server/`. Hai lỗi lần 1 và lỗi lần 2 đều đã vá đúng.
+
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_LAMMOI1.js (nhóm D) + viec/LAM-MOI-1/dot_bien.py — Không ca nào khoá nhánh "lượt mới trùng nội dung đã hiện thì `daGhi` vẫn tăng" (client/src/utils/lamMoiKhiQuayLai.js:38–41). Đột biến dựng tay: dời `daGhi = luot;` xuống sau `if (moi === khoa) return;` (chỉ tăng khi nội dung đổi) → `thu_LAMMOI1.js` vẫn 40 đạt · 0 hỏng, thoát 0, tức SỐNG (xanh oan). 39 đột biến có sẵn không có cái nào bắt nhánh này; `VS-quen-dat-da-ghi` xoá hẳn `daGhi` nên chỉ bắt vế khác (D6).
+   - Mã hiện tại đúng. Chạy bản thật: lượt A hiện → lượt X chậm → lượt A nhanh (trùng) → X về muộn → X bị bỏ, đúng.
+   - Nếu ai dời dòng đó, danh sách cũ X sẽ ghi đè danh sách mới A mà không báo gì.
+   - Khuôn K3, NHẸ.
+   - Cách gọn: thêm ca (lượt 1 chậm có nội dung X, lượt 2 nhanh trùng nội dung đang hiện → `datDs` không gọi thêm và X bị bỏ) + đột biến `VS-da-ghi-chi-khi-doi`.
+
+NGHI NGỜ (nhẹ, không phải lỗi mới; phần lớn đã ghi ở Phát hiện):
+- BanHangMoi.jsx:106 (`baoLoi`) — lần tải đầu lỗi rồi nhịp sau tải được: lưới có món nhưng dòng đỏ "Không thể tải danh sách sản phẩm…" còn đó cho tới khi bấm "Đóng" (`setLoi` không bị xoá khi `datDs` chạy; BanHangMoi.jsx:603). Trước đây không có lần thử lại nên không lộ. Chỉ giao diện, không lộ tiền hay kho. Chưa ghi ở Phát hiện.
+- BanKhongKiemKho.jsx:39–45 — `window.confirm` đóng lại có thể bắn `focus` → `doc` đọc `/settings` song song với `api.put`; nếu GET về sau PUT thì thẻ hiện nhầm trạng thái tới nhịp sau. Là mục (d) đã ghi; chỉ ảnh hưởng hiển thị.
+- Gốc chạy ra 32 ca, bản vá 40 ca (gốc 2 đạt · 30 hỏng, khớp bang_chung_do.txt). Số ca khác nhau vì nhiều ca chỉ chạy khi có file hook; chỉ lưu ý nếu cổng A12 so SỐ CA gốc với head.
+
+ĐÃ KIỂM — SẠCH: K3 (`thu_LAMMOI1.js` 40 đạt · 0 hỏng; `dot_bien.py` 39 đột biến, chạy lại 5 cái đều BẮT đúng ca; dựng thêm 5 đột biến ngoài bộ: m1 SỐNG (lỗi 1), m2 BẮT bởi 9 ca, m3 BẮT D6, m4 tương đương trong thực tế, m5 BẮT D6) · K5 (12 kịch bản chạy module thật đều đúng) · K4 (grep client/src sạch; không còn CHU_KY_FLASH_MS / NHIP_DOC_MS; hai nhịp 60 000 ms ở màn Bán hàng đã ghi ở Phát hiện) · K1 (39 đột biến, 40 ca, gốc 2 đạt · 30 hỏng · 32 ca, dist `index-Yhm0IIEG.js` khớp) · Đường tiền (`git diff f95a506^ HEAD -- server` rỗng; mọi file đổi trong Phạm vi; không đụng phần vẽ thẻ) · P1 (build lại `cmp` từng byte với client/dist) · Đơn giản (hook 15 dòng + taoBoNap 16 dòng, không thừa).
+
+NGHIỆM THU: 4/5 mục có bằng chứng · mục thiếu: A5 (thử tay chủ quán).
+- A1: a H1/H2/B1–B3; b H3/H3b/W4; c W6 (dò chuỗi); chống gọi chồng H4/H8/H9. A2: D1–D12, W2, W5 — chỉ ca "daGhi tăng khi trùng nội dung" chưa khoá (lỗi 1). A3: W3 + `napSanPham` chỉ gọi `setSp` qua `datDs`. A4: bài đỏ trên gốc, SỐ CA 40, đột biến từng vế (trừ lỗ ở lỗi 1); phần `cong.js chay` ĐẠT + 1–3 thao tác thử tay là mục máy chính ghi SAU bước soát. A5: thử tay chủ quán, chưa làm.
+
+CHƯA SOÁT ĐƯỢC: `npm test` đầy đủ (quá 120 giây, dựa vào trang_thai.md 187/0); `--day-du`, `cong.js chay` (theo yêu cầu không chạy); màn BanHangMoi vẽ thật và hành vi thật khi điện thoại đưa nền; viec/BAN-THU-1/dot_bien.py.
+
+BÀI HỌC:
+- KHOÁ: ca "lượt chậm có nội dung khác + lượt nhanh trùng nội dung đang hiện → lượt chậm về sau bị bỏ" cho `taoBoNap`, kèm đột biến `VS-da-ghi-chi-khi-doi`.
+- NGUYÊN TẮC (K3): với mỗi biến trạng thái dùng làm chốt bỏ lượt (`daGhi`), liệt kê MỌI nhánh trả sớm đứng trước/sau câu gán (đổi nội dung / trùng nội dung / bỏ) và dựng đột biến "dời câu gán qua nhánh" cho từng nhánh; đột biến chỉ "xoá câu gán" không phủ được vị trí của câu gán.
+```
+Hết 3 vòng soát; lần soát cuối chỉ còn lỗi NHẸ (bài thử thiếu ca, mã đúng; không tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm) → theo LUAT_XAY_APP mục 6.5: vòng sửa 4 ngay, chỉ đúng lỗi 1 (ca D13 + đột biến VS-da-ghi-chi-khi-doi), không gọi agent soát nữa.
