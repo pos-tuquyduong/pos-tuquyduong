@@ -296,3 +296,9 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài 
   báo cáo nhắc tên file được bảo vệ — chuyển sang ghi bằng Edit). Đều do lệnh của máy, làm theo hướng dẫn; không lách. Một lệnh dựng bản sao server ở nháp bị từ
   chối quyền (ghi ở CHƯA KIỂM).
 - Stop hook: không đòi git config / amend / rebase trong việc này.
+
+## Cổng
+`node tu_chay/cong.js chay . 057cea6^ HEAD viec/WALLET-2` ở HEAD 7038cf06, cây sạch (057cea6^ = 37a7d676, mốc chủ quán ghi):
+✓ CỔNG CHẠY ĐẠT
+
+HEAD ĐÃ KIỂM: 7038cf06
