@@ -14,17 +14,19 @@
 
 ## 1. Phần máy chủ
 - **A (chọn):** file mới `server/utils/maViTri.js` (~25 dòng): hằng `BO_CHU_MA = '23456789CFGHJMPQRVWX'`, mẫu mã (4–6 hoặc 8 ký tự + `+` + 2–3, không
-  phân biệt hoa thường, không dính chữ / số / `+` hai bên — `\p{L}\p{N}` để tính cả chữ có dấu), hàm `maViTriLenDau(chu)`:
+  phân biệt hoa thường, không dính chữ / số / `+` hai bên — `\p{L}\p{M}\p{N}` để tính cả chữ có dấu, dấu thanh rời — vòng sửa 1), hàm `maViTriLenDau(chu)`:
   - không phải chuỗi / không mã / ≥ 2 mã KHÁC nhau → trả nguyên văn;
   - đúng một mã, đứng ở đầu, xuất hiện một lần → chỉ in hoa mã, phần sau giữ nguyên;
-  - còn lại → xoá mọi lần mã xuất hiện, dọn khoảng trắng / phẩy thừa (", ," · phẩy đầu / cuối · " ,"), trả `<MÃ>, <phần còn lại>`.
+  - còn lại → (vòng sửa 1) thay mã + khoảng trắng / phẩy SÁT hai bên (`QUANH_MA`; vòng sửa 2: gộp cả mã lặp sát nhau) bằng ", " nếu có phẩy, " " nếu không,
+    cắt khoảng trắng / phẩy hai đầu, trả `<MÃ>, <phần còn lại>` — chỉ dọn đúng chỗ mã đứng.
+  - (vòng sửa 2) dài quá `DIA_CHI_TOI_DA` (200, cùng hằng phanGiaiDiaChi dùng) → trả nguyên, KHÔNG chạy biểu thức (chậm theo bình phương).
   `phanGiaiDiaChi` gọi `maViTriLenDau(...)` ngay trên dòng `t`, TRƯỚC kiểm 5–200 (1 dòng sửa + 1 dòng require).
 - **B:** viết hàm ngay trong giaoHang.js. Bỏ: giaoHang.js đã 902 dòng (luật ~500 dòng → tách theo việc); phiếu A1 gợi ý file riêng; bài thử đơn vị
   require thẳng file nhỏ không phải dựng database giả.
 
 ## 2. Phần quầy (A3, A5)
 - **A (chọn):** `client/src/pages/BanHang/KhungGiao.jsx` (ô địa chỉ :70 — grep `dia_chi` trong pages/*.jsx: ô giao khách duy nhất ở quầy; ô của
-  CaiDat/GiaoHang.jsx là điểm lấy, không cần gợi ý): (i) dòng gợi ý nhỏ dưới ô, CHỈ cách 2 (`!ahamove?.goi_y` — cách 1 chọn gợi ý, không dán chữ)
+  CaiDat/GiaoHang.jsx là điểm lấy, không cần gợi ý): (i) dòng gợi ý nhỏ dưới ô, CHỈ cách 2 đã tải cài đặt (`ahamove && !ahamove.goi_y` — vòng sửa 1; cách 1 chọn gợi ý, không dán chữ)
   dùng lớp `bh-ghi-chu-ngu` sẵn có; (ii) cách 2 Tính phí xong: `setChu(r.dia_chi)` → ô hiện địa chỉ máy chủ đã xếp (mã ở đầu) — để A5 "thấy địa
   chỉ hiện mã ở đầu" (khung "Cách quán X km" giữ nguyên — GIAO-LOI-1 bỏ dòng lặp chữ địa chỉ, thu_GIAOLOI1 M1). ~4 dòng. Build `client/dist`.
 - **B:** thêm dòng "Địa chỉ: …" trong khung "Cách quán X km". Bỏ: GIAO-LOI-1 vừa bỏ dòng lặp địa chỉ trong khung này.
@@ -50,7 +52,7 @@ Qua `taoBaoPhi` thật với database + ahamove GIẢ trong require.cache (khôn
 | T4 cách 1 (coGoiY) → hàm chuẩn hoá KHÔNG chạy trên chữ (giữ đường mã gợi ý) | A2 "không đổi cách 1" |
 | T5 `datDiemLay` mã cuối → điểm lấy lưu mã ở đầu (đường song song) | K4 |
 Màn quầy (đọc nguồn + dist):
-| M1 KhungGiao.jsx có dòng gợi ý đúng chữ, chỉ khi `!ahamove?.goi_y`; M2 nhánh `can_xac_nhan` gọi `setChu(r.dia_chi)`; M3 dist có chữ gợi ý | A3, A5 |
+| M1 KhungGiao.jsx có dòng gợi ý đúng chữ, chỉ khi `ahamove && !ahamove.goi_y` (bỏ chú thích trước khi dò — vòng sửa 1); M2 nhánh `can_xac_nhan` gọi `setChu(r.dia_chi)`; M3 dist có chữ gợi ý | A3, A5 |
 Gọi lại xe / tạo chuyến dùng `pos_giao_chuyen.dia_chi` chép từ dòng báo phí (:411) — đã khoá bởi thu_GIAO1 (chép nguyên `bp.dia_chi`); T1 khoá chuỗi lưu.
 
 ## 4. Đột biến `viec/GIAO-MA-DAU-1/dot_bien.py`
@@ -59,8 +61,7 @@ Gọi lại xe / tạo chuyến dùng `pos_giao_chuyen.dia_chi` chép từ dòng
 - VS-kiem-truoc: gọi hàm SAU kiểm độ dài (kiểm trên chữ gốc) → BẮT T3b? (chữ gốc 200 nhưng xếp xong 201) — dùng ca T3c: chữ 200 không phẩy quanh mã
   (xếp xong 201) → phải 400; đột biến kiểm trước sẽ cho qua và lưu 201.
 - VS-hai-ma-lay-dau: ≥ 2 mã → lấy mã đầu → BẮT U8.
-- VS-khong-dinh: bỏ chặn dính chữ → BẮT U10.
-- VS-phay-thua: bỏ dọn phẩy → BẮT U4.
+- Chặn dính chữ, dọn phẩy …: danh sách đột biến THẬT (tên, chỗ vá, ca bắt) ở trang_thai.md — mục này chỉ là dự kiến ban đầu.
 - VS-hoa-thuong: bỏ in hoa → BẮT U5.
 - BV-goi-y-quay / BV-setChu (đổi nguồn KhungGiao) → BẮT M1 / M2.
 
@@ -80,5 +81,6 @@ Máy chủ ~27 dòng (maViTri.js ~25 + giaoHang.js 2), quầy ~4 dòng, bài th�
 4. Không sót đường song song (grep `aha.baoPhi` / `aha.taoChuyen` chỉ :203, :325, :602; `pos_giao_chuyen.dia_chi` chỉ ghi ở :411).
 
 ## 8. Thao tác chủ quán thử tay (A5, bản thử Ahamove, điện thoại)
+(Chỉ khi Cài đặt › Giao hàng đang ở cách 2 — chưa có khoá gợi ý Ahamove; cách 1 chọn gợi ý thì hàm này không chạy.)
 1. Bán hàng → Giao hàng · Ahamove → ô địa chỉ gõ `Số 8 ngách 74/3 ngõ 74 Trường Chinh, Hà Nội, 7PG7XRXQ+RC` (thấy dòng gợi ý nhỏ dưới ô).
 2. Bấm Tính phí → ô địa chỉ đổi thành `7PG7XRXQ+RC, Số 8 ngách …`; km trong "Cách quán X km" khớp chỗ mã chỉ (không phải 1,76 / 8,19 km như thư thử).

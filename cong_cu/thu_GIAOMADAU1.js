@@ -65,6 +65,8 @@ async function main() {
   U('U4c mã cuối có phẩy cuối (không để phẩy cuối)', `${DC}, ${MA},`, `${MA}, ${DC}`);
   U('U4d mã giữa, phẩy chỉ phía sau (không để " ,")', `Số 8 ${MA}, Trường Chinh, Hà Nội`, `${MA}, Số 8, Trường Chinh, Hà Nội`);
   U('U4e chỉ có phẩy + mã → chỉ mã (không phẩy cuối)', `, ${MA}`, MA);
+  U('U4g cùng mã lặp SÁT nhau, phẩy hai bên (không để ", ,")', `Số 8, ${MA} ${MA.toLowerCase()}, Hà Nội`, `${MA}, Số 8, Hà Nội`);
+  U('U4h cùng mã lặp SÁT nhau, phẩy giữa (không để hai khoảng trắng)', `Số 8 ${MA}, ${MA.toLowerCase()} Hà Nội`, `${MA}, Số 8, Hà Nội`);
   U('U4f chỉ dọn ĐÚNG chỗ mã — " ," ở chỗ khác giữ nguyên', `Số 8 , ngõ 74, Hà Nội, ${MA}`, `${MA}, Số 8 , ngõ 74, Hà Nội`);
   U('U5 mã chữ thường → in hoa lên đầu', `${DC}, 7pg7xrxq+rc`, `${MA}, ${DC}`);
   U('U6 mã đã đầu → không đổi', `${MA}, ${DC}`, `${MA}, ${DC}`);
@@ -82,10 +84,18 @@ async function main() {
   U('U10b dính chữ sau (A ngoài bộ chữ; RCX là đuôi 3 ký tự hợp lệ) → không nhận', `${DC}, ${MA}A`, `${DC}, ${MA}A`);
   U('U10c dính chữ có dấu → không nhận', `${DC}, đ${MA}`, `${DC}, đ${MA}`);
   U('U10d dính dấu thanh viết rời (NFD "Hué") → không nhận', `${DC}, Hue\u0301${MA}`, `${DC}, Hue\u0301${MA}`);
+  U('U9d mã 11 ký tự (đuôi 3) ở cuối → lên đầu', `${DC}, 7PG7XRXQ+RCX`, `7PG7XRXQ+RCX, ${DC}`);
+  U('U10e dấu + sát phía trước → không nhận', `${DC}, +${MA}`, `${DC}, +${MA}`);
+  U('U10f dấu + sát phía sau → không nhận', `${DC}, ${MA}+`, `${DC}, ${MA}+`);
+  U('U11c 3 ký tự trước dấu + ("ngõ 234+56") → không nhận', 'Số 8 ngõ 234+56, Hà Nội', 'Số 8 ngõ 234+56, Hà Nội');
+  U('U11d 1 ký tự sau dấu + → không nhận', `${DC}, 7PG7XRXQ+R`, `${DC}, 7PG7XRXQ+R`);
   U('U11 7 ký tự trước dấu + → không nhận', `${DC}, PG7XRXQ+RC`, `${DC}, PG7XRXQ+RC`);
   U('U11b 4 ký tự sau dấu + → không nhận', `${DC}, ${MA}2F`, `${DC}, ${MA}2F`);
   U('U12 không phải chuỗi → trả nguyên', undefined, undefined);
   U('U12b chuỗi rỗng → rỗng', '', '');
+  const d200m = `${DC} `.padEnd(200 - MA.length - 2, 'x') + `, ${MA}`, d201m = `${DC} `.padEnd(201 - MA.length - 2, 'x') + `, ${MA}`;
+  U('U13a dài ĐÚNG 200 (trần) → vẫn xếp', d200m, `${MA}, ${d200m.slice(0, -MA.length - 2)}`);
+  U('U13b dài 201 (quá trần) → nguyên văn, KHÔNG chạy biểu thức', d201m, d201m);
 
   ra(`\n${C.dam}T — qua taoBaoPhi / datDiemLay thật${C.het}`);
   const bao = async (dia_chi) => { ghi.length = 0; guiAha.length = 0; const r = await gh.taoBaoPhi({ dia_chi }, 'thu'); const luu = ghi.find((g) => /INSERT INTO pos_giao_bao_phi/.test(g.sql)); return { r, luu: luu ? luu.p[1] : null, gui: [...guiAha] }; };
@@ -103,6 +113,11 @@ async function main() {
   x = await bao(d200b);
   k('T3c 200 ký tự, mã cuối KHÔNG phẩy → xếp xong 201 → 400 DIA_CHI_TRONG (kiểm độ dài SAU khi xếp, không lưu, không hỏi Ahamove)',
     d200b.length === 200 && x.r.loi?.body?.code === 'DIA_CHI_TRONG' && !x.luu && x.gui.length === 0, J({ dai: x.luu?.length, loi: x.r.loi }));
+  const dai = ', '.repeat(15000) + 'x ' + MA, bd = Date.now();
+  x = await bao(dai);
+  const ms = Date.now() - bd;
+  k('T6 chữ 30 k ký tự ", , …x MÃ" → 400 DIA_CHI_TRONG, không hỏi Ahamove, không lưu, dưới 1 giây (biểu thức tìm mã không chạy trên chữ dài — soát vòng 2)',
+    x.r.loi?.body?.code === 'DIA_CHI_TRONG' && !x.luu && x.gui.length === 0 && ms < 1000, J({ ms, loi: x.r.loi, gui: x.gui.length }));
   cachMot = true;
   ghi.length = 0; guiAha.length = 0;
   const r4 = await gh.taoBaoPhi({ ma_goi_y: 'g1', dia_chi: `${DC}, ${MA}` }, 'thu');
