@@ -218,3 +218,41 @@ HEAD ĐÃ KIỂM: 4d1fd267
 
 ### Nghiệm thu A7 (cập nhật)
 A7 ảnh nhóm món — máy chủ + tab Bán hàng (A7a–A7h) + ô tải ảnh trong hộp sửa nhóm ở Kho (A7i–A7n, dựng thật bằng bộ hook giả): ĐỦ bằng chứng máy. Thử tay: Kho › Món & công thức › ✎ một nhóm → bấm ô tròn → chọn ảnh → Bán hàng thấy ảnh ở tab nhóm.
+
+## Cổng PR lần 2 (`node tu_chay/cong.js chay . b121eaed HEAD viec/ANH-THE-1`, mốc do chat bàn 48 đưa)
+- Lần 1 (đứng ở 9b4a2228, cây sạch): `✗ [A16] … "SỐ CA cong_cu/thu_ANHMON1.js: 80" ≠ 81 ca ở head` · `✗ [A16] … "SỐ CA cong_cu/thu_NHUCAU1.js: 146" ≠ 147 ca ở head` · `✗ CỔNG ĐỎ (CHẠY) — 2 lý do`.
+  Nguyên nhân: ghép main b121eaed (8d9da01b) đem vào hai bài này một ca mới của QUYEN-RA-1 mỗi bài. Chạy lại cả hai phía (gốc 61ff649b vẫn đỏ ở G5 / SL2 của việc này; head xanh 81 / 147), chép vào `bang_chung_do.txt` (852e0125).
+- Lần 2 (đứng ở 852e0125, cây sạch):
+  · CẢNH BÁO A16: `cong_cu/thu_ANHTHE1.js` chạy trên gốc in 24 ca ≠ 187 ca ở head — bài dừng sớm trên gốc (không có bảng `pos_anh_the`), bình thường.
+  ✓ CỔNG CHẠY ĐẠT
+
+## Bài học (phần ô ảnh nhóm ở Kho)
+- NGUYÊN TẮC 1 (đề xuất cho chat soát, KHUON_LOI.md K7): ghép main vào nhánh việc → bài cũ trong `bang_chung_do.txt` có thể đổi số ca → cổng A16 đỏ. Chat / máy ghép main chạy luôn `python3 viec/<MÃ>/dot_bien.py --so-ca <mốc>` và chép lại `SỐ CA` trước khi giao (lần này tốn một lượt cổng ~12 phút).
+- NGUYÊN TẮC 2 (đề xuất, K2): `npm test` đỏ ở bài đọc lịch sử git (`fatal: bad revision`) → kiểm `git rev-parse --is-shallow-repository` trước khi nghi mã. Bước 1.3 của `/lam-viec` chỉ tự tải thêm lịch sử khi lệch hai phía; kho nông mà không lệch thì vẫn rơi vào đây.
+- BỎ: người gác chặn lệnh ghép script + `git commit` và vòng `until` — làm từng lệnh, chờ bằng thông báo nền.
+
+## Báo cáo 7 mục (phần ô ảnh nhóm ở Kho — làm tiếp 07.12)
+```
+VIỆC:        ANH-THE-1 — ảnh cho Nạp tiền · Gift card · Thẻ thành viên · Nhóm món (phần còn lại: ô ảnh nhóm ở Kho, A7)
+ĐÃ SỬA:      client/src/pages/Kho/DanhSachMon.jsx — đọc GET /products/nhom → bản đồ mã nhóm → ảnh; hộp sửa nhóm có <OAnhThe loai="nhom" ma={mã}>,
+             chỉ chủ quán đổi, đổi / xoá cập nhật đúng nhóm; nhóm mới không ô ảnh · client/dist build lại · cong_cu/thu_ANHTHE1.js +6 ca (A7i–A7n) ·
+             viec/ANH-THE-1/dot_bien.py +8 đột biến
+BÀI THỬ:     thu_ANHTHE1 trên gốc d853ff5 → ĐỎ 182 đạt · 5 hỏng (A7n, A7i, A7j, A7k, A7l); sau vá → XANH 187 · 0. Đột biến 76/76 BẮT (8 mới), đối chứng XANH.
+             npm test -- --day-du: PASS 194 · FAIL 0 · CẢNH BÁO 1 (cũ packages.js:196). Cổng: ✓ CỔNG CHẠY ĐẠT (mốc b121eaed).
+ĐÃ RÀ K4:    grep "OAnhThe" client/src → 4 chỗ dùng (GoiNap, GiftCard, HangThe, DanhSachMon), đủ 4 loại; grep "products/nhom'" → BanHangMoi + DanhSachMon cùng
+             một biểu thức bản đồ; nhóm cố định Topping không vẽ ảnh tab (BanHangMoi.jsx:411-431) → không cần ô; SanPham "Tạo nhóm mới" chưa có mã → không ô.
+CHƯA KIỂM:   thử tay trên điện thoại (Kho › Món & công thức › ✎ nhóm → bấm ô tròn → chọn ảnh → Bán hàng thấy ảnh ở tab nhóm; cùng A6 cho 3 màn Cài đặt);
+             giao diện thật trong trình duyệt (chỉ dựng bằng hook giả); tải lại bản đồ ảnh khi `dl` đổi (deps [dl]) — bộ hook giả không đổi `dl` nên không ca;
+             /ra-soat vòng 3 và soát bảo mật lại cho phần này KHÔNG chạy (lời dặn chat bàn 48 không có; phần này chỉ ở màn, dùng lại hai cửa đã soát ĐẠT) — chat soát thay;
+             Turso thật với ảnh 200 KB — chỉ gộp sau KHO-CHAM-1.
+GIT:         852e0125 ANH-THE-1: SO CA thu_ANHMON1 81 / thu_NHUCAU1 147 sau ghep main (cong A16)
+             9b4a2228 ANH-THE-1: bang chung do d853ff5 + SO CA thu_ANHTHE1 187
+BÀI HỌC:     KHOÁ 0 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học (phần ô ảnh nhóm ở Kho) phía trên
+
+NGHIỆM THU:
+A1–A5  như báo cáo trước (bằng chứng ở trên) + cổng ĐẠT lần này
+A6     THIẾU — chờ chủ quán thử tay
+A7     ĐỦ bằng chứng máy: máy chủ + tab Bán hàng A7a–A7h; ô tải ảnh nhóm ở Kho A7i–A7n
+```
+
+HEAD ĐÃ KIỂM: 852e0125
