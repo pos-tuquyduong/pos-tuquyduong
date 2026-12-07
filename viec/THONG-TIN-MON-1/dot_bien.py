@@ -25,7 +25,8 @@ DOT_BIEN = [
   ('BV-073-YOUTUBE', [(MG, "  await themCot('pos_products', 'youtube TEXT');\n", "", 1)], r'✗ A1 '),
   ('VS-073-BO-THEMCOT', [(MG, "await themCot('pos_products', 'gioi_thieu TEXT');", "await tx.run('ALTER TABLE pos_products ADD COLUMN gioi_thieu TEXT');", 1)], r'✗ A4 '),
   # ── kiểm đầu vào (utils/thongTinMon.js) ──
-  ('BV-YOUTUBE', [(TM, "    if (cot === 'youtube' && chu && !laLinkYoutube(chu)) return { loi: 'YOUTUBE_SAI' };\n", "", 1)], r'✗ B6 link sai \(http\)'),
+  ('BV-YOUTUBE', [(TM, "    if (cot === 'youtube' && chu && !(chu = linkYoutube(chu))) return { loi: 'YOUTUBE_SAI' };\n", "", 1)], r'✗ B6 link sai \(http\)'),
+  ('BV-HREF', [(TM, "TEN_MIEN_YOUTUBE.includes(u.hostname) ? u.href : null;", "TEN_MIEN_YOUTUBE.includes(u.hostname) ? s : null;", 1)], r'✗ B5b '),   # soát lần 1
   ('VS-YT-HTTP', [(TM, "u.protocol === 'https:'", "/^https?:$/.test(u.protocol)", 1)], r'✗ B6 link sai \(http\)'),
   ('VS-YT-DAU-TEN-MIEN', [(TM, "TEN_MIEN_YOUTUBE.includes(u.hostname)", "TEN_MIEN_YOUTUBE.some((t) => u.hostname.startsWith(t))", 1)], r'✗ B6 link sai \(đuôi lạ\)'),
   ('VS-YT-DUOI-TEN-MIEN', [(TM, "TEN_MIEN_YOUTUBE.includes(u.hostname)", "(u.hostname.endsWith('youtube.com') || u.hostname === 'youtu.be')", 1)], r'✗ B6 link sai \(tên miền con khác\)'),
@@ -39,7 +40,7 @@ DOT_BIEN = [
   ('VS-TRAN-YT-301', [(TM, "gioi_thieu: 2000, youtube: 300 };", "gioi_thieu: 2000, youtube: 301 };", 1)], r'✗ B4b '),
   ('BV-CRLF', [(TM, "const chu = v.replace(/\\r\\n?/g, '\\n').trim();", "const chu = v.trim();", 1)], r'✗ B(2|3c) '),
   ('VS-CRLF-CHI-RN', [(TM, "const chu = v.replace(/\\r\\n?/g, '\\n').trim();", "const chu = v.replace(/\\r\\n/g, '\\n').trim();", 1)], r'✗ B2 '),
-  ('VS-YT-KHONG-CAT', [(TM, "if (cot === 'youtube' && chu && !laLinkYoutube(chu))", "if (cot === 'youtube' && chu && !laLinkYoutube(v))", 1)], r'✗ B1 '),
+  ('VS-YT-KHONG-CAT', [(TM, "!(chu = linkYoutube(chu))", "!(chu = linkYoutube(v))", 1)], r'✗ B1 '),
   ('BV-DOC', [(TM, "    gioi_thieu: h.gioi_thieu || null, youtube: h.youtube || null,\n", "", 1)], r'✗ B1 '),
   ('BV-COT-THONG-TIN', [(TM, "'thanh_phan', 'gioi_thieu', 'youtube'];", "'thanh_phan'];", 1)], r'✗ B10b '),
   # ── cửa đọc GET /:id/thong-tin ──
@@ -64,6 +65,8 @@ DOT_BIEN = [
   ('BV-KHOI-MON-MOI', [(KH, "      {!sp ? <>", "      {false ? <>", 1)], r'✗ D4a '),
   ('VS-KHOI-MO-SAN', [(KH, "const [mo, setMo] = useState(false);", "const [mo, setMo] = useState(true);", 1)], r'✗ D4c '),
   ('BV-KHOI-QUYEN', [(KH, "chiXem={!duocSua}", "chiXem={false}", 1)], r'✗ D4d '),
+  ('BV-ONXONG-KHOI', [(KH, "onXong={(tt) => setMon({ ...mon, ...tt })}", "onXong={() => {}}", 1)], r'✗ D4f '),   # soát lần 1
+  ('BV-ONXONG-TRUONG', [(F, ", gioi_thieu: kq.gioi_thieu, youtube: kq.youtube });", " });", 1)], r'✗ D2e '),   # soát lần 1
   ('VS-KHOI-FORM-RONG', [(KH, "catch (e) { setMo(false); baoLoiTu", "catch (e) { setMon({ name: sp.name }); baoLoiTu", 1)], r'✗ D4e '),
   ('BV-SANPHAM-KHOI', [(SP, "      <ThongTinKhach sp={sp} duocSua={duocSua} />\n", "", 1)], r'✗ D5 '),
   ('BV-API-DOC', [(API, "thongTin: (id) => api.get(`/products/${id}/thong-tin`)", "thongTin: (id) => api.get(`/products/thong-tin/${id}`)", 1)], r'✗ D8 '),
