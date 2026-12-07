@@ -14,6 +14,10 @@
 Bước 4 trở đi bắt đầu từ main ĐÃ có TB-XEP-1 (chat ghép main vào nhánh lúc duyệt); TB-XEP-1 chưa gộp thì gọi thông báo qua `thongBaoKho.js` hiện có + ghi Phát hiện.
 
 ## Nghiệm thu
+- A-CQ (chủ quán DUYỆT 07.12.2026 09:05 "Đồng ý đề xuất mới nhất", xem ảnh thật dt_3 / dt_4): khi Cài đặt việc › Phiếu kho › Ai duyệt = **Chỉ chủ quán**,
+  phiếu kho do QUẢN LÝ tạo (PS phát sinh + DH đặt hàng trong hạn mức — server/kho/duong.js chỗ "tự duyệt lúc tạo") KHÔNG tự duyệt nữa mà nằm "Cần duyệt" chờ chủ quán,
+  như phiếu nhân viên. "Quản lý hoặc chủ quán" → giữ như hôm nay. Chủ quán tạo → vẫn tự duyệt. MỘT vị từ với hộp duyệt (viec/tinh.js duocDuyet — K4). Ca thử đỏ trên gốc:
+  quản lý tạo PS khi "Chỉ chủ quán" → trạng thái chờ; K5: quản lý tạo khi "Quản lý hoặc chủ quán" → tự duyệt; chủ quán tạo → tự duyệt; đột biến từng vế.
 - A1 **Mục "✅ Việc"** ở thanh trái máy tính (giữa "Đơn" và "Khách hàng", số vàng = việc chờ mình); điện thoại: ngăn "Thêm" có "✅ Việc & duyệt" (số vàng ở nút Thêm).
   Chủ quán / quản lý thấy 3 tab **Cần duyệt · Việc hôm nay · Việc đã giao**; nhân viên chỉ thấy "Việc của tôi". "Việc hôm nay" của Kho (KHO-GON-1) DỜI ra đây
   (Kho vẫn mở được bằng link cũ — không gãy), không viết lại phần đã chạy.
