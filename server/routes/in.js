@@ -19,7 +19,7 @@ const K = require('../utils/khoaTramIn');
 
 const router = express.Router();
 const THU_MUC_TRAM = path.join(__dirname, '..', '..', 'tram_in');
-const TEP_TRAM = ['tram_in.js', 've.js', 'may_in.js', 'khay.ps1'];   // bộ cài tải đúng các tệp này (tram_in/cai_tram_in.cmd)
+const TEP_TRAM = ['tram_in.js', 've.js', 'may_in.js', 'tim_may.js', 'khay.ps1'];   // bộ cài tải đúng các tệp này (tram_in/cai_tram_in.cmd)
 const BO_CAI = 'cai_tram_in.cmd';
 
 const loiTra = (res, [ma, code, error]) => res.status(ma).json({ error, code });
@@ -57,7 +57,7 @@ async function xacThucTram(req, res, next) {
     return res.status(500).json({ error: 'Lỗi máy chủ, thử lại sau', code: 'LOI_MAY_CHU' });
   }
 }
-router.post('/may/nhan', xacThucTram, lam(async (req, res) => res.json({ success: true, ...(await H.tramNhan(req.body?.may)) })));
+router.post('/may/nhan', xacThucTram, lam(async (req, res) => res.json({ success: true, ...(await H.tramNhan(req.body?.may, req.body?.dia_chi)) })));
 router.post('/may/xong/:id', xacThucTram, lam(async (req, res) => {
   const id = soId(req.params.id);
   const ok = req.body?.ok === true;
@@ -108,7 +108,7 @@ router.post('/tam-dung-app', authenticate, lam(async (req, res) => {
 // ── Chủ quán ──────────────────────────────────────────────────────────────
 router.get('/tram', authenticate, chiChuQuan, lam(async (req, res) => {
   const t = await H.docTram();
-  return res.json({ success: true, data: { co_khoa: !!t.ma_bam, tao_luc: t.tao_luc, tao_boi: t.tao_boi, che_do: t.che_do, ip: t.ip } });
+  return res.json({ success: true, data: { co_khoa: !!t.ma_bam, tao_luc: t.tao_luc, tao_boi: t.tao_boi, che_do: t.che_do, ip: t.ip, mac: t.mac } });
 }));
 router.put('/tram', authenticate, chiChuQuan, lam(async (req, res) => {
   const cheDo = Number(req.body?.che_do);

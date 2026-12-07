@@ -5,6 +5,7 @@
  * Thứ tự nhận (B1): đơn đang in dở → đơn quầy → đơn App; cùng nhóm theo id. "Tạm dừng in đơn App" chỉ giữ lệnh App lại (B4).
  * Đơn App vào hàng LƯỜI (themDonApp): mỗi lần trạm hỏi việc / quầy xem tóm tắt — một truy vấn phủ MỌI đường trả tiền của App, không móc vào route.
  */
+const net = require('net');
 const { query, queryOne, run } = require('../database');
 const { getNow, truGiay, soHdCuaMa } = require('./helpers');
 const { soHoaDonKeTiep, ghiLogHoaDon, demLanIn } = require('./soHoaDonIn');
@@ -18,6 +19,7 @@ const DANG_IN_TOI_DA_GIAY = 120;          // lệnh đã nhận mà trạm khôn
 const SO_LIEN_TOI_DA = 2;                 // bill: liên khách + liên lưu (client/src/utils/hoaDon.js danhSachTo)
 const TT_MAY = ['san_sang', 'het_giay', 'ket_giay', 'nap_mo', 'loi', 'mat_ket_noi'];
 const DON_CON = "o.status NOT IN ('cancelled', 'refunded')";   // cùng danh sách với utils/donApp.js DON_CON
+const NOI_BO = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;   // ba dải IPv4 nội bộ — cùng dải với tram_in/tim_may.js
 
 const so = (v) => Math.round(Number(v) || 0);
 /** Có lệnh SAU cùng tờ với dòng `L` (cùng đơn + loại; cùng ly, hoặc lệnh cả đơn) thoả `dk` — lệnh đó in lại thay dòng L. Dùng trong câu SQL. */
@@ -29,7 +31,7 @@ const docJson = (s, macDinh) => { try { const x = JSON.parse(s || ''); return x 
 async function docTram() {
   const r = await queryOne('SELECT * FROM pos_tram_in WHERE id = 1');
   return { ma_bam: r?.ma_bam || null, tao_luc: r?.tao_luc || null, tao_boi: r?.tao_boi || null, bat_tu: r?.bat_tu || null,
-    che_do: CHE_DO.includes(so(r?.che_do)) ? so(r.che_do) : 2, ip: docJson(r?.ip, {}), may: docJson(r?.may, {}),
+    che_do: CHE_DO.includes(so(r?.che_do)) ? so(r.che_do) : 2, ip: docJson(r?.ip, {}), may: docJson(r?.may, {}), mac: docJson(r?.mac, {}),
     bao_luc: r?.bao_luc || null, tam_dung_app: so(r?.tam_dung_app) === 1 };
 }
 const tramSong = (t) => !!t.bao_luc && t.bao_luc > truGiay(TRAM_TAT_GIAY);
@@ -121,18 +123,57 @@ async function duLieuVe(orderId) {
   return { order: { ...o, items }, hoa_don: await dungHoaDon(o), settings, nhom };
 }
 
+const ipNoiBo = (ip) => net.isIPv4(String(ip)) && NOI_BO.test(ip);
+/** MAC một máy thật: dạng chuẩn trạm gửi (HOA, hai chấm), không 00…, không quảng bá / multicast (bit thấp của byte đầu). */
+const macHopLe = (m) => /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(String(m)) && m !== '00:00:00:00:00:00' && !(parseInt(m, 16) & 1);
+
+/**
+ * TRAM-MAC-1 — trạm báo `dia_chi` = { bill: { ip, mac, tu } } (tu = IP POS đang lưu mà trạm dựa vào). Từng máy:
+ *   ip nội bộ + MAC hợp lệ + tu = IP đang lưu (sửa tay sau lúc trạm hỏi → bỏ) mới xét; cùng IP: chưa có MAC → HỌC; MAC khác → cảnh báo `canh`, KHÔNG đè;
+ *   IP khác + MAC trùng → ĐỔI IP (máy khác đang cùng IP cũ — cùng một máy thật, vd pc = bill — đổi theo), ghi `doi`.
+ * Ghi một câu có điều kiện ip + mac như lúc đọc: đua với PUT /tram thì sửa tay thắng.
+ */
+async function hocDiaChi(bao) {
+  if (!bao || typeof bao !== 'object') return;
+  const r = await queryOne('SELECT ip, mac FROM pos_tram_in WHERE id = 1');
+  if (!r) return;
+  const ip = docJson(r.ip, {});
+  const mac = docJson(r.mac, {});
+  let doi = false;
+  for (const k of Object.values(MAY_CUA)) {
+    const b = bao[k];
+    if (!b || !ipNoiBo(b.ip) || !macHopLe(b.mac) || !ip[k] || b.tu !== ip[k]) continue;
+    const m = { ...mac[k] };
+    if (b.ip === ip[k]) {
+      if (!m.mac) m.mac = b.mac;
+      else if (m.mac === b.mac) { if (!m.canh) continue; delete m.canh; }
+      else if (m.canh?.mac === b.mac) continue;
+      else m.canh = { mac: b.mac, ip: b.ip, luc: getNow() };
+    } else if (m.mac === b.mac) {
+      const cu = ip[k];
+      for (const x of Object.keys(ip)) if (ip[x] === cu) ip[x] = b.ip;
+      m.doi = { cu, moi: b.ip, luc: getNow() };
+    } else continue;
+    mac[k] = m;
+    doi = true;
+  }
+  if (doi) await run('UPDATE pos_tram_in SET ip = ?, mac = ? WHERE id = 1 AND ip = ? AND mac = ?', [JSON.stringify(ip), JSON.stringify(mac), r.ip, r.mac]);
+}
+
 /**
  * Trạm hỏi việc + báo trạng thái máy (một yêu cầu — A3). `may` = { bill: 'san_sang' | … }. Trả cấu hình + MỘT lệnh (hoặc null) cho máy đang sẵn
  * sàng. Nhận bằng câu ghi có điều kiện trang_thai = 'cho' + kiểm changes — hai lượt hỏi cùng lúc không nhận trùng lệnh.
  */
-async function tramNhan(may) {
+async function tramNhan(may, diaChi) {
+  await hocDiaChi(diaChi);
   const trang = {};
   for (const k of Object.values(MAY_CUA)) if (TT_MAY.includes(may?.[k])) trang[k] = may[k];
   await run('UPDATE pos_tram_in SET may = ?, bao_luc = ? WHERE id = 1', [JSON.stringify(trang), getNow()]);
   const t = await docTram();
   await donHang();
   await themDonApp(t);
-  const cauHinh = { che_do: t.che_do, ip: t.ip, nhip_giay: NHIP_BAO_GIAY };
+  const mac = Object.fromEntries(Object.entries(t.mac).filter(([, v]) => v?.mac).map(([k, v]) => [k, v.mac]));
+  const cauHinh = { che_do: t.che_do, ip: t.ip, mac, nhip_giay: NHIP_BAO_GIAY };
   const loaiSan = LOAI.filter((l) => trang[mayCuaTo(l, t.che_do)] === 'san_sang');
   for (let lan = 0; lan < 3 && loaiSan.length; lan++) {
     const l = await queryOne(`SELECT l.* FROM pos_lenh_in l WHERE l.trang_thai = 'cho' AND l.loai IN (${loaiSan.map(() => '?').join(',')})
@@ -191,9 +232,12 @@ async function inTay(orderId, ids, nguoi) {
     AND id IN (${ids.map(() => '?').join(',')})`, [nguoi, getNow(), orderId, ...ids])).changes;
 }
 
-/** Chủ quán lưu chế độ máy (2 / 3) + địa chỉ mạng từng máy (đã kiểm ở route). */
-const luuCauHinh = (cheDo, ip) => run(`INSERT INTO pos_tram_in (id, che_do, ip) VALUES (1, ?, ?)
-  ON CONFLICT(id) DO UPDATE SET che_do = excluded.che_do, ip = excluded.ip`, [cheDo, JSON.stringify(ip)]);
+/** Chủ quán lưu chế độ máy (2 / 3) + địa chỉ mạng từng máy (đã kiểm ở route). MAC đã học GIỮ; ô IP để trống → quên MAC máy đó (thay máy in → học lại). */
+async function luuCauHinh(cheDo, ip) {
+  const mac = Object.fromEntries(Object.entries((await docTram()).mac).filter(([k]) => ip[k]));
+  return run(`INSERT INTO pos_tram_in (id, che_do, ip, mac) VALUES (1, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET che_do = excluded.che_do, ip = excluded.ip, mac = excluded.mac`, [cheDo, JSON.stringify(ip), JSON.stringify(mac)]);
+}
 
 /** Tạm dừng / in tiếp đơn App (B4). Không tự bật lại. */
 const datTamDungApp = (bat) => run('UPDATE pos_tram_in SET tam_dung_app = ? WHERE id = 1', [bat ? 1 : 0]);
