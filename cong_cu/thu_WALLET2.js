@@ -143,11 +143,10 @@ async function main() {
     const doCua = docP12;
     k(`T4 ${ten}: /the-vi → ${ma}${ma === 404 ? ' KHONG_TIM_THAY' : ma === 503 ? ' THE_VI_CHUA_CAI' : ''} (như trước WALLET-2)`, c.status === ma
       && (ma === 404 ? c.j.code === 'KHONG_TIM_THAY' : ma === 503 ? c.j.code === 'THE_VI_CHUA_CAI' : true), moTa(c));
-    if (ct !== '1') k(`T5 ${ten}: /toi KHÔNG đọc chứng chỉ khi công tắc chưa bật (0 lần mở .p12)`, t.status === 200 && 'the_vi' in (t.j.khach || {}) && doToi === 0, `${doToi} lần`);
-    if (ct === '1' && cai) {
-      k(`T5 ${ten}: /toi đọc chứng chỉ ĐÚNG 1 lần`, t.status === 200 && 'the_vi' in (t.j.khach || {}) && doToi === 1, `${doToi} lần`);
-      k(`T5 ${ten}: /the-vi (200) đọc chứng chỉ ĐÚNG 1 lần (không đọc lại khi ký thẻ)`, c.status === 200 && doCua === 1, `${doCua} lần`);
-    }
+    // chưa cài: không có .p12 để mở — không đếm (K3: ca đếm phải có thứ để đọc)
+    if (ct !== '1' && cai) k(`T5 ${ten}: /toi KHÔNG đọc chứng chỉ khi công tắc chưa bật (0 lần mở .p12)`, t.status === 200 && 'the_vi' in (t.j.khach || {}) && doToi === 0, `${doToi} lần`);
+    if (ct === '1' && cai) k(`T5 ${ten}: /toi rồi /the-vi (200) mở .p12 TỔNG ĐÚNG 1 lần (đọc một lần, nhớ theo biến môi trường)`, t.status === 200
+      && 'the_vi' in (t.j.khach || {}) && c.status === 200 && doToi + doCua === 1, `${doToi} + ${doCua} lần`);
   }
 
   // ── T3. Token ────────────────────────────────────────────────────────────────────────────────────────────
@@ -163,7 +162,10 @@ async function main() {
   const dungTheGoc = theVi.dungThe;
   let dungThe = 0;   // index.js gọi theVi.dungThe qua đối tượng module → bọc được
   theVi.dungThe = (...a) => { dungThe++; return dungTheGoc(...a); };
+  docP12 = 0;
   for (let i = 0; i < 10; i++) toiL.push(await goi('/toi', L.tk));
+  k('T6 10 lần /toi cùng biến môi trường → 0 lần mở .p12 (kết quả đã nhớ — /toi là cửa App gọi nhiều nhất, mở .p12 chặn tiến trình 10–20 ms)',
+    toiL.every((r) => r.j.khach?.the_vi === true) && docP12 === 0, `${docP12} lần`);
   const dungTheToi = dungThe;
   const cuaL = await goi('/the-vi', L.tk);
   theVi.dungThe = dungTheGoc;
@@ -181,6 +183,19 @@ async function main() {
     && KHOA_CU.every((x) => x in loi.j.khach), `${moTa(loi)} · ${JSON.stringify(loi.j.khach?.the_vi)}`);
   const sau = await goi('/toi', A.tk);
   k('T7 đối chứng: hết lỗi → the_vi true lại (công tắc bật + đã cài)', sau.status === 200 && sau.j.khach?.the_vi === true, moTa(sau));
+
+  // ── T5c. Nhớ theo biến: đổi biến thì đọc lại ─────────────────────────────────────────────────────────────
+  muc('[T5c] đổi biến môi trường → đọc lại chứng chỉ (không dùng kết quả nhớ cũ)');
+  process.env.PASS_MAT_KHAU = 'sai-mat-khau-' + crypto.randomBytes(4).toString('hex');
+  docP12 = 0;
+  const saiMk = await goi('/toi', A.tk);
+  k('T5c đổi mật khẩu .p12 thành SAI → the_vi false ngay, mở .p12 lại 1 lần', saiMk.status === 200 && saiMk.j.khach?.the_vi === false && docP12 === 1,
+    `${moTa(saiMk)} · ${JSON.stringify(saiMk.j.khach?.the_vi)} · ${docP12} lần`);
+  caiChungChi(true);
+  docP12 = 0;
+  const dungMk = await goi('/toi', A.tk);
+  k('T5c trả lại mật khẩu đúng → the_vi true, mở .p12 lại 1 lần', dungMk.status === 200 && dungMk.j.khach?.the_vi === true && docP12 === 1,
+    `${moTa(dungMk)} · ${docP12} lần`);
 
   // ── T8. Bộ khoá ──────────────────────────────────────────────────────────────────────────────────────────
   muc('[T8] bộ khoá khach của /toi');
