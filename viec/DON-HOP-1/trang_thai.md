@@ -110,3 +110,23 @@ Quyết định về vòng soát: vòng 2 kết luận ĐẠT, lỗi còn lại 
 
 ## Câu hỏi
 Không có.
+
+## Kiểm cuối
+- `npm test`: PASS 189 · FAIL 0 · CẢNH BÁO 1 (cũ, không thuộc việc này: `route ghi không qua loiGhi = 37` ở server).
+- `node kiem_tra_truoc_khi_giao.js --day-du`: PASS 193 · FAIL 0, băm `dist` khớp `src`. Gói JS tăng ~1,7 kB.
+- `cong_cu/thu_DONHOP1.js`: SỐ CA 45 · ✓ 45 đạt · 0 hỏng; phần D (Chromium) 57 ca xanh; đột biến 71/71 (67 BẮT + 4 K5).
+- `node tu_chay/cong.js chay . 54f7fcb7^ HEAD viec/DON-HOP-1` trên HEAD dbb5beb4:
+  - lần đầu: ✗ [A16] (dòng `SỐ CA` thiếu đường dẫn đầy đủ), sửa; lần hai: ✗ [A16] (đuôi giải thích + byte UTF-8 hỏng do `cut -c`), sửa ở dbb5beb4;
+  - lần ba: ✗ [A11] "bài thử ĐỎ trên code PR (thoát 1)" — chạy riêng 4 lần (có một lần ngay sau `npm test`) đều xanh 45/45, KHÔNG tái hiện được; nghi phần D (Chromium) chập chờn khi máy bận;
+  - lần bốn (cùng HEAD, cây sạch): `✓ CỔNG CHẠY ĐẠT`.
+
+## Bài học
+- **KHOÁ (đã làm trong Phạm vi):** bài thử phủ cả phía HIỂN THỊ lẫn phía GHI/ĐẶT LẠI (setter, id, reset khi mở hộp) — vòng soát 2 bắt thiếu BV-bo-reset-loi-khi-mo-hop, VS-phi-giao-ghi-sai-id…; đã thêm ca B3c/C5d/C5e/B4b/B3d/B1c/C5f + đột biến tương ứng.
+- **KHOÁ (đề xuất, ngoài Phạm vi):** `kiem_tra_truoc_khi_giao.js` `MT_SACH` lọc mất `PLAYWRIGHT_BROWSERS_PATH` nên phần D tự in CHƯA KIỂM khi chạy qua `npm test` — đề xuất thêm biến này vào danh sách cho qua, hoặc phép kiểm "bài có phần Chromium phải in ≥1 ca D hoặc dòng CHƯA KIỂM có tên"; ca đỏ: chạy với `/opt/pw-browsers` mất → phải thấy cảnh báo có tên.
+- **KHOÁ (đề xuất, ngoài Phạm vi):** phần D chập chờn khi cổng chạy (A11 đỏ 1 lần, không tái hiện) — đề xuất bài Chromium in rõ TÊN ca đỏ trong 5 dòng cuối và đặt hạn chờ từng bước dài hơn; chưa làm vì chưa có ca đỏ tất định.
+- **NGUYÊN TẮC (K3):** đo bố cục trước khi giao diện dựng xong cho xanh oan (D11 đo khi `.bottom-nav` chưa có) — phải `waitFor` phần tử rồi mới đo; "Chromium vắng" phải là cảnh báo có tên, không phải xanh.
+- **NGUYÊN TẮC (K1):** đổi quyết định giữa chừng (nav z 1000→45 theo bàn 47) thì sửa `ke_hoach.md`, tên đột biến, số ca cùng lượt — nếu không hồ sơ lệch code.
+- **NGUYÊN TẮC (K7):** dòng `SỐ CA` phải đúng khuôn `^SỐ CA <đường dẫn đầy đủ>: <N>$`; không cắt chuỗi UTF-8 bằng `cut -c` (sinh byte hỏng) — dùng `python3 -I`.
+- **BỎ:** kho nông làm 3 bài cũ đỏ (đã `git fetch --unshallow`, đã có sẵn trong skill); hook chặn `git worktree`/`cp -r` (đã có hướng dẫn trong skill).
+
+HEAD ĐÃ KIỂM: dbb5beb4
