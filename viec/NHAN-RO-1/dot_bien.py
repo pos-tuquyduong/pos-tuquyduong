@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""NHAN-RO-1 — đột biến cho MỖI chỗ đổi chữ: VS- (đổi sai cách) và BV- (bỏ đổi). Chạy ở GỐC kho:
+    python3 viec/NHAN-RO-1/dot_bien.py [tên...]           (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/NHAN-RO-1/dot_bien.py --liet-ke           (chỉ in danh sách)
+    python3 viec/NHAN-RO-1/dot_bien.py --cay-goc <sha>     (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài; --het in mọi dòng ✗)
+
+Khuôn viec/THONG-TIN-MON-1/dot_bien.py: chép client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
+khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy `node cong_cu/thu_NHANRO1.js --may-chu <bản sao>/server` (bài đọc <bản sao>/client/src).
+BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
+"""
+import io, os, re, shutil, subprocess, sys, tarfile, tempfile
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+BAI = 'cong_cu/thu_NHANRO1.js'
+KH, F, NG = 'client/src/pages/Kho/ThongTinKhach.jsx', 'client/src/components/ThongTinMon.jsx', 'client/src/pages/CaiDat/NhomGiaBan.jsx'
+CP, TM, SP = 'client/src/pages/Kho/KhoiCachPha.jsx', 'client/src/pages/Kho/ToppingMon.jsx', 'client/src/pages/Kho/SanPham.jsx'
+TT, NC, CT, ST = 'client/src/pages/CaiDat/ToppingToiDa.jsx', 'client/src/pages/CaiDat/NhuCau.jsx', 'client/src/pages/CaiDat/ChuongTrinh.jsx', 'client/src/pages/Settings.jsx'
+ANH = '      <span className="kho-nho">Ảnh hiện ở quầy và trên web</span>\n'
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+DOT_BIEN = [
+  # ── khối trang món Kho ──
+  ('BV-TIEU-DE-H3', [(KH, '<h3 className="card-title">Mô tả hiển thị trên web</h3>', '<h3 className="card-title">Thông tin cho khách (App)</h3>', 1)], r'✗ N1a '),
+  ('BV-TIEU-DE-NUT', [(KH, "          Mô tả hiển thị trên web {mo ? '▾' : '▸'}", "          Thông tin cho khách (App) {mo ? '▾' : '▸'}", 1)], r'✗ N2a '),
+  ('VS-TIEU-DE-NUT-APP', [(KH, "          Mô tả hiển thị trên web {mo ? '▾' : '▸'}", "          Mô tả hiển thị trên App {mo ? '▾' : '▸'}", 1)], r'✗ N2a '),
+  ('BV-DONG-NHO-MON-MOI', [(KH, '        <div className="kho-nho">{DONG_NHO}</div>\n', '', 1)], r'✗ N1b '),
+  ('VS-DONG-NHO-CHI-KHI-MO', [(KH, '<div className="kho-nho" style={{ marginTop: 4 }}>{DONG_NHO}</div>', '{mo && <div className="kho-nho" style={{ marginTop: 4 }}>{DONG_NHO}</div>}', 1)], r'✗ N2b '),
+  ('BV-LUU-MON-TRUOC', [(KH, 'để nhập mô tả hiển thị trên web.</div>', 'để nhập mô tả, giới thiệu, video cho App.</div>', 1)], r'✗ N6 pages/Kho/ThongTinKhach.jsx: "Lưu món trước'),
+  ('BV-LOI-TAI', [(KH, "baoLoiTu('tải mô tả hiển thị trên web', e)", "baoLoiTu('tải thông tin cho khách', e)", 1)], r"✗ N6 pages/Kho/ThongTinKhach.jsx: \"baoLoiTu"),
+  ('VS-TEN-CU-TRONG-TITLE', [(KH, 'aria-expanded={mo} onClick={moKhoi}>', 'aria-expanded={mo} title="Thông tin cho khách (App)" onClick={moKhoi}>', 1)], r'✗ N5a '),
+  # ── gợi ý từng ô (FormThongTinMon) ──
+  ('BV-GOI-Y-O-CHU', [(F, "ký tự</span>\n      {goiY(cot)}\n", "ký tự</span>\n", 1)], r'✗ N3 ô mo_ta'),
+  ('BV-GOI-Y-NHOM', [(F, "      {goiY(o)}\n", "", 1)], r'✗ N3 ô nhu_cau'),
+  ('BV-GOI-Y-YOUTUBE', [(F, "        {goiY('youtube')}\n", "", 1)], r'✗ N3 ô youtube'),
+  ('VS-GOI-Y-GIOI-THIEU-CO-QUAY', [(F, "gioi_thieu: 'Chỉ trên web — đoạn giới thiệu, giữ xuống dòng'", "gioi_thieu: QUAY", 1)], r'✗ N3 ô gioi_thieu'),
+  ('VS-GOI-Y-NGOAI-O', [(F, "    <div data-o={o} style={{ marginBottom: 6 }}>\n      <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{tieuDe}</div>\n      {goiY(o)}\n",
+     "    <>{goiY(o)}<div data-o={o} style={{ marginBottom: 6 }}>\n      <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{tieuDe}</div>\n", 1),
+    (F, "' (đang ẩn trên web)' : ''}</button>)}\n    </div>\n  );", "' (đang ẩn trên web)' : ''}</button>)}\n    </div></>\n  );", 1)], r'✗ N3 ô nhu_cau'),
+  ('BV-AN-TREN-WEB', [(F, "' (đang ẩn trên web)'", "' (ẩn ở App)'", 1)], r'✗ N4 '),
+  # ── bảng rà soát (A2 / A3) ──
+  ('BV-NHOMGIA', [(NG, '>Mô tả hiển thị trên web sửa ở Kho', '>Thông tin cho khách sửa ở Kho', 1)], r'✗ N6 pages/CaiDat/NhomGiaBan'),
+  ('BV-CACH-PHA', [(CP, 'Cách pha — chỉ nhân viên thấy</h3>', 'Cách pha</h3>', 1)], r'✗ N6 pages/Kho/KhoiCachPha'),
+  ('BV-GHI-CHU-NHANH', [(TM, '>Ghi chú nhanh — nút chọn khi gọi món (quầy và web)</h3>', '>Ghi chú nhanh</h3>', 1)], r'✗ N6 pages/Kho/ToppingMon'),
+  ('BV-ANH-MON-MOI', [(SP, "Bỏ ảnh</button>}\n" + ANH, "Bỏ ảnh</button>}\n", 1)], r'✗ N6 pages/Kho/SanPham'),
+  ('BV-ANH-MON-SUA', [(SP, ANH + "      <span className=\"kho-nho\">{co ?", "      <span className=\"kho-nho\">{co ?", 1)], r'✗ N6 pages/Kho/SanPham'),
+  ('BV-TOPPING-TOI-DA', [(TT, '>Topping — số phần tối đa mỗi ly</div>', '>Topping</div>', 1)], r'✗ N6 pages/CaiDat/ToppingToiDa'),
+  ('BV-NHU-CAU-TIEU-DE', [(NC, '>Nhu cầu món — khách lọc món theo nhu cầu trên web</div>', '>Nhu cầu món — App khách lọc món theo các nhu cầu này</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Nhu cầu món'),
+  ('BV-GAN-NHU-CAU', [(NC, '>Gắn nhu cầu cho món — hiển thị trên web</div>', '>Gắn nhu cầu cho món</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),
+  ('BV-CHUONG-TRINH', [(CT, '/> Chương trình đặc biệt — hiển thị trên web</div>', '/> Chương trình</div>', 1)], r'✗ N6 pages/CaiDat/ChuongTrinh'),
+  ('BV-DIEM-THUONG', [(ST, 'Khách có số điện thoại được cộng điểm khi mua, dùng điểm đổi quà ở thẻ Kho quà. Chỉnh', 'Các con số dưới đây lưu trong cài đặt, không nằm trong code. Chỉnh', 1)], r'✗ N6 pages/Settings'),
+]
+
+
+def ban_sao(thay):
+  tmp = tempfile.mkdtemp(prefix='dotbien_nhanro1_')
+  os.makedirs(os.path.join(tmp, 'server'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  for f, goc, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(goc) != n:
+      return tmp, f'{f}: khớp {s.count(goc)} lần, cần {n}'
+    open(p, 'w', encoding='utf-8').write(s.replace(goc, moi))
+  return tmp, None
+
+
+def sach(ra):
+  return re.sub(r'\x1b\[[0-9;]*m', '', ra)
+
+
+def chay_bai(tmp):
+  r = subprocess.run(['node', os.path.join(GOC, BAI), '--may-chu', os.path.join(tmp, 'server')], cwd=GOC, capture_output=True, text=True, timeout=120)
+  return r.returncode, sach((r.stdout or '') + (r.stderr or ''))
+
+
+def chay(ten, thay, mau):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi:
+      return ten, 'HỎNG', loi
+    ma, ra = chay_bai(tmp)
+    hong = [l.strip() for l in ra.splitlines() if '✗' in l]
+    if ma == 2 or 'BÀI SẬP' in ra or not re.search(r'TỔNG: \d+ đạt · \d+ hỏng', ra):
+      return ten, 'LẠC', 'bài sập: ' + (hong[-1][:160] if hong else ra.strip()[-160:])
+    if ma == 0:
+      return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in hong if re.search(mau, l)]
+    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def chay_cay_goc(sha, bai):
+  """Như cổng A11: cả cây của commit `sha` (git archive) + chép đè `bai` HIỆN TẠI, chạy `bai` trong cây đó."""
+  tmp = tempfile.mkdtemp(prefix='dotbien_nhanro1_cay_')
+  try:
+    tar = subprocess.run(['git', 'archive', sha], cwd=GOC, capture_output=True, check=True).stdout
+    tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
+    shutil.copy(os.path.join(GOC, bai), os.path.join(tmp, bai))
+    os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+    os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
+    r = subprocess.run(['node', bai], cwd=tmp, capture_output=True, text=True, timeout=300)
+    ra = sach(((r.stdout or '') + (r.stderr or '')).strip())
+    dong = [l.strip() for l in ra.splitlines() if '✗' in l]
+    print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
+    toi = len(dong) if '--het' in sys.argv else 8
+    for l in dong[:toi]: print('   ' + l[:200])
+    if len(dong) > toi: print(f'   … (+{len(dong) - toi} dòng)')
+    tong = re.findall(r'\d+ đạt · \d+ hỏng', ra)
+    print('   TỔNG: ' + (tong[-1] if tong else 'không có dòng tổng'))
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+  if '--cay-goc' in sys.argv:
+    sha = sys.argv[sys.argv.index('--cay-goc') + 1]
+    ds = [sys.argv[sys.argv.index('--bai') + 1]] if '--bai' in sys.argv else [BAI, 'cong_cu/thu_THONGTINMON1.js']
+    for b in ds: chay_cay_goc(sha, b)
+    sys.exit(0)
+  if '--liet-ke' in sys.argv:
+    for t, *_ in DOT_BIEN: print(t)
+    sys.exit(0)
+  chon = [a for a in sys.argv[1:] if not a.startswith('--')]
+  ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
+  if chon and len(ds) != len(chon):
+    sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
+  tmp, _ = ban_sao([])
+  try:
+    ma, ra = chay_bai(tmp)
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+  tong = re.findall(r'\d+ đạt · \d+ hỏng', ra)
+  ok = ma == 0 and bool(tong) and tong[-1].endswith(' 0 hỏng')
+  print(f'ĐỐI CHỨNG {BAI} (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {tong[-1] if tong else ra[-200:]}')
+  if not ok:
+    sys.exit(1)
+  kq = [chay(*d) for d in ds]
+  for ten, tt, ghi in kq:
+    print(f'{tt:5} {ten}: {ghi}')
+  bat = sum(1 for _, tt, _ in kq if tt == 'BẮT')
+  print(f'\n{bat}/{len(kq)} đột biến bị BẮT')
+  sys.exit(0 if bat == len(kq) else 1)
