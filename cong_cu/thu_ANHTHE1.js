@@ -372,7 +372,10 @@ async function main() {
     await tai(LOAI[0], png(2000, 'kh'));
     const kh = await goi('GET', '/api/kh/goi-nap');
     const dsKh = kh.j.data || [];
-    k('K5e App KH /api/kh/goi-nap: không lộ `anh` (ảnh chưa ra App KH — phiếu KHÔNG làm)', la(kh, 200) && dsKh.length > 0 && dsKh.every((g) => !('anh' in g)) && !/anh-the|\/anh\//.test(js(kh.j)), `${moTa(kh)} ${js(dsKh[0])}`);
+    // ANH-APP-1 (hợp đồng v43, chủ quán 07.12 "thêm ở POS là App tự có"): App KH NAY thấy `anh` của gói — LUAT §6.8 bài sửa thường (đỏ trên gốc ANH-THE-1)
+    const gKh = dsKh.find((g) => g.ma === ID);
+    k('K5e App KH /api/kh/goi-nap: ĐÚNG 5 trường { ma, ten, tra, vao, anh } — anh = đường công khai có phiên bản (không lộ byte / cờ / người sửa)',
+      la(kh, 200) && !!gKh && dsKh.every((g) => js(Object.keys(g).sort()) === js(['anh', 'ma', 'ten', 'tra', 'vao'])) && gKh.anh === duongDoc(LOAI[0], ID, phienBan(png(2000, 'kh'))), `${moTa(kh)} ${js(gKh || dsKh[0])}`);
     await xoa(LOAI[0]);
   });
 
