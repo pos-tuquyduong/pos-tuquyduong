@@ -14,7 +14,7 @@
 - `client/src/pages/Kho/DanhSachMon.jsx`: bấm ✎ nhóm CỐ ĐỊNH (Topping) chỉ mở khối "số phần tối đa" — không có ô ảnh (ô ảnh nhóm chỉ ở khối nhóm thường)
   → chủ quán không gắn được ảnh Topping. Sửa: một biến `oAnhNhom` dùng cho cả hai khối.
 
-## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 49 đột biến)
+## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 54 đột biến)
 | Chỗ vá | Đột biến |
 |---|---|
 | `server/nang_cap/074_anh_the_them.js` — bảng pos_anh_the_them | BV-074-BANG, VS-074-KHOA |
@@ -26,7 +26,8 @@
 | `server/routes/rewards.js` — gan 'qua', GET / kèm anh, DELETE xoá ảnh cùng giao dịch | BV-QUA-GAN, BV-REWARDS-DS-ANH, BV-XOA-QUA-ANH, VS-XOA-QUA-NGOAI-GD, VS-TAT-QUA-CUNG-XOA-ANH |
 | `server/routes/rewards.js` — DELETE mã không phải số → 404 (vòng sửa 1) | BV-XOA-QUA-MA-LA |
 | `server/utils/anhThe.js` — đọc công khai: kiểu thật + nhớ lâu + nosniff (ca B2b/B3b nay kiểm header thật — vòng sửa 1) | VS-ANH-CACHE-NGAN |
-| `client/src/pages/Settings.jsx` — hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá (vòng sửa 1) | BV-HOI-AN-QUA-ANH |
+| `client/src/pages/Settings.jsx` — hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá; chỉ nhắc nút "Đang bật" khi quà đang bật (vòng sửa 1 + 2) | BV-HOI-AN-QUA-ANH, VS-HOI-AN-QUA-LUON-NUT |
+| `server/routes/rewards.js` — GET / lỗi qua loiMayChu, không lộ lời máy (vòng sửa 2) | VS-REWARDS-DS-LO-LOI |
 | `server/routes/backup.js` — BANG_KHONG_XUAT_EXCEL | BV-SAO-LUU-MIEN |
 | `server/routes/kh/index.js` — /hang anh | BV-HANG-ANH, VS-HANG-LOAI-SAI |
 | `server/routes/kh/index.js` — /goi-nap anh | BV-GOINAP-ANH |
@@ -62,6 +63,10 @@
    **Đề xuất của máy:** nếu bạn muốn ẩn quà mà vẫn giữ ảnh, việc sau chỉ cần bỏ một dòng `xoaTheoMa(tx, 'qua', id)` (+ sửa ca B3g) — vì quà không bao giờ bị
    xoá cứng nên không có ảnh "mồ côi" cần dọn.
 6. Chưa có `anh` (phiếu không đòi): mệnh giá gift card trên App (`/gift-card`), `/qua-da-doi`, `hang` trong `/toi`; tab Gift card ở màn Bán hàng vẫn chữ trần.
+8. `server/routes/rewards.js` POST / và PUT /:id còn trả `500 { error: err.message }` (lộ lời máy, không `code`) — việc này không chạm hai route đó
+   (chỉ sửa GET / và DELETE /:id vừa chạm). Đề xuất: chuyển sang `loiGhi` ở việc sau.
+9. `/menu` `nhom_ds` chỉ gồm nhóm có trong bảng pos_nhom_mon (đúng phiếu). Món có category không thuộc bảng (dữ liệu cũ) vẫn ở `data[]` nhưng không có tab —
+   App chỉ thấy ở "Tất cả". Hiếm (Kho chặn đổi sang nhóm không có); chưa đo dữ liệu production.
 7. Neo đột biến của `viec/ANH-THE-1/dot_bien.py` trỏ câu SQL cũ của anhThe.js (nay viết bằng `${B}`) — bộ đột biến của việc cũ, không chạy trong cổng việc này.
 
 ## A7 — chủ quán thử tay trên điện thoại (đăng nhập tài khoản chủ quán)
@@ -92,3 +97,29 @@ BÀI HỌC: KHOÁ ca có tên hứa "kiểu / nhớ lâu" mà không đọc head
 - Hợp đồng v43 + thư App: bỏ câu "cùng thứ tự tab ở quầy", ghi đúng: xếp `thu_tu` (thứ tự chủ quán sắp ở Kho › Món & công thức; ở quầy Topping luôn đứng sau).
 - Không làm: DanhSachMon gọi GET /products/nhom hai lần (OAnhCoDinh tự đọc để dùng chung ở 3 màn — đổi thì phải truyền ảnh qua 3 màn, nhiều dòng hơn; lời gọi
   chỉ khi mở màn Kho, không phải đường nóng). Bài thử vượt ngân sách dòng: ghi lại, không cắt ca.
+
+## Soát độc lập (/ra-soat) — vòng 2: KHÔNG ĐẠT (gần đạt — chỉ còn lỗi NHẸ, không tiền / điểm / ví / bảo mật)
+```
+KHÔNG ĐẠT (gần đạt: chỉ còn lỗi NHẸ. Không có lỗi tiền, điểm, ví hay bảo mật. Bốn chỗ vòng 1 nêu đã sửa đúng và mình đã kiểm lại.)
+LỖI TÌM ĐƯỢC:
+- viec/ANH-APP-1/trang_thai.md:17 — tiêu đề bảng ghi "49 đột biến", dot_bien.py có 52 tên. — K1
+- server/routes/rewards.js:160 — chú thích "loiGhi: kho bận / mất kết nối → 503" sai (kho bận → 409 KHO_BAN, wallets.js:174-176). — K1
+- server/routes/rewards.js:76 — GET / (vừa chạm) vẫn trả 500 { error: err.message }: lộ lời máy, không code (LUAT §2, §4). POST / PUT cùng khuôn nhưng không chạm → Phát hiện. — K4 nhẹ
+- client/src/pages/Settings.jsx:505 — hộp hỏi "Ẩn quà" chỉ tới nút "Đang bật" cả khi quà ĐÃ tắt (nút hiện "Đã tắt"). Điều kiện đúng: r.anh && r.is_active. — K5 nhẹ
+NGHI NGỜ: B3i chỉ khoá giao dịch bằng regex (chưa có ca hành vi) · trên gốc khối UI sập ở B5b nên 25 ca B5 chưa thấy ĐỎ đúng câu trên gốc · 4 ca xanh trên gốc
+(suy luận: B1d, B3h, B4e, B4p) · kh/index.js ba khoá store_* viết hai lần · nhom_ds bỏ món có category ngoài pos_nhom_mon · products.js /nhom đọc anhOCoDinh nối tiếp.
+NGHIỆM THU: 6/7 mục đủ bằng chứng · mục thiếu: A5 (một phần — kết quả bộ 52 đột biến, npm test / --day-du, tên dòng CẢNH BÁO chưa ghi trong trang_thai.md)
+BÀI HỌC: KHOÁ — lời hứa "CÙNG giao dịch" phải có ca hành vi; chia khối UI để thành phần chưa có không làm sập ca độc lập trên gốc · NGUYÊN TẮC — câu báo trong
+hộp hỏi dùng CÙNG điều kiện với nút nó nhắc; chuyển route sang loiGhi thì grep err.message cả file; sau mỗi vòng sửa grep hồ sơ tìm mọi số cũ (49 → 52).
+```
+### Vòng sửa 2 — đã làm
+- Số đột biến trong hồ sơ: 54 (52 + 2 mới vòng 2).
+- rewards.js: chú thích loiGhi đúng (409 KHO_BAN / 503 KHO_MAT_KET_NOI); GET / lỗi qua `loiMayChu` → 500 LOI_MAY_CHU không lộ lời máy (ca B3d2, VS-REWARDS-DS-LO-LOI).
+  POST / PUT chưa chạm → Phát hiện 8.
+- Hộp hỏi ẩn quà: có ảnh + đang bật → báo mất ảnh + chỉ nút "Đang bật"; có ảnh + đã tắt → chỉ báo mất ảnh; không ảnh → như cũ. Ca B5p2 nay CHẠY thật biểu
+  thức hộp hỏi với 3 trạng thái (không dò chuỗi) — BV-HOI-AN-QUA-ANH, VS-HOI-AN-QUA-LUON-NUT BẮT.
+- /quan: MỘT nguồn khoá (`KHOA_QUAN` dựng chỗ `?` của SQL). GET /products/nhom: câu đọc nhóm + `anhOCoDinh` trong Promise.all (BV-NHOM-O-CO-DINH BẮT).
+- 4 ca xanh trên gốc xem TẬN MẮT (`dot_bien.py --cay-goc 21301d1 --bai cong_cu/thu_ANHAPP1.js --in-het`): B1d, B3h, B4e, B4p — cả bốn là ca "phải KHÔNG đổi".
+  Khối B5 trên gốc dừng sau B5a (NutTab chưa có) — ghi trong bang_chung_do.txt; ca B5 khoá bằng đột biến trên HEAD.
+- Không làm: ca hành vi cho "cùng giao dịch" của xoá quà (cần chèn lỗi vào câu xoá ảnh trong tx thật — khung bài chỉ móc db.query / queryOne, không móc tx.run;
+  hệ quả nếu lệch chỉ là ảnh thừa, không tiền) → ghi CHƯA KIỂM, B3i + VS-XOA-QUA-NGOAI-GD giữ vai khoá.
