@@ -76,3 +76,6 @@ SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_NHUCAU1.js: 148
 SỐ CA cong_cu/thu_QUAYUI1.js: 63
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
+# Chat bàn 48 (ghép main 37a7d676 = THONG-TIN-MON-1 v42): thu_THONGTINMON1 C5 nới "= 42" thành "≥ 42 và = khối máy đọc" + ca C6b (v42 và v43 cùng có) —
+# trên gốc 37a7d676 C6b ĐỎ (khối /menu chưa có nhom_ds[].anh); trên HEAD 88 đạt · 0 hỏng (có / không Chromium như nhau).
+SỐ CA cong_cu/thu_THONGTINMON1.js: 88

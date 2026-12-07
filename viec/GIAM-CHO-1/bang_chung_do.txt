@@ -1,0 +1,37 @@
+# GIAM-CHO-1 — bằng chứng đỏ trên code CHƯA vá
+# Gốc: cây `git archive c15c08c` (commit PHIEU: GIAM-CHO-1 — chưa có dòng code nào đổi), chỉ lấy server/ + HOP_DONG_API_KH.md; node_modules nối sang.
+# Bài thử `cong_cu/thu_GIAMCHO1.js` (bản mới đã commit) chạy với `--goc <cây gốc>` bằng `python3 viec/GIAM-CHO-1/dot_bien.py --goc c15c08c`. Chạy 07.12 trên máy mây.
+# Bài MỚI (không có bài cũ nào đổi). thu_KHTOMTAT1 (AP3 / AP4 khoá giam 0 cho đơn không giảm) không sửa — vẫn xanh trên cả gốc lẫn bản vá.
+# (Cột chi tiết dài bị cắt.)
+
+## node cong_cu/thu_GIAMCHO1.js --goc <gốc> — thoát 1 — 9 đạt · 25 hỏng (34 ca; chạy lại 07.12 sau soát vòng 1: thêm G8 THẬT, bỏ ghim PHIEN_BAN)
+  ✗ G2 mã giảm 10 % = 3.000 → tong 27.000: giam 3000 … ở /don/:ma VÀ /don  — {"giam":[0,0],"tong":27000,"phi":0,"tt":"cho_tra"}
+  ✗ G2 …: bất biến Σ món + phí giao − giam = tong  — {"tam":30000,"phi":0,"giam":0,"tong":27000}
+  ✗ G3 hạng 10 % = 3.000 → tong 27.000: giam 3000 … — {"giam":[0,0],"tong":27000,"phi":0,"tt":"cho_tra"}
+  ✗ G3 …: bất biến — {"tam":30000,"phi":0,"giam":0,"tong":27000}
+  ✗ G4 Giờ vàng 20 % = 6.000 → tong 24.000: giam 6000 … — {"giam":[0,0],"tong":24000,"phi":0,"tt":"cho_tra"}
+  ✗ G4 …: bất biến — {"tam":30000,"phi":0,"giam":0,"tong":24000}
+  ✗ G5 giao + mã 10 % + voucher ship 10.000 …: tong 42.000, phí khách 15.000: giam 3000 … — {"giam":[0,0],"tong":42000,"phi":15000,"tt":"cho_tra"}
+  ✗ G5 …: bất biến — {"tam":30000,"phi":15000,"giam":0,"tong":42000}
+  ✗ G6 giao + mã 10 % + mã Ahamove 5.000 "cho khách" …: tong 47.000, phí khách 20.000: giam 3000 … — {"giam":[0,0],"tong":47000,"phi":20000,"tt":"cho_tra"}
+  ✗ G6 …: bất biến — {"tam":30000,"phi":20000,"giam":0,"tong":47000}
+  ✗ G8 THẬT: 2 ly + topping 2 phần + mã 5.000 → tong 71.000: giam 5000 … — {"giam":[0,0],"tong":71000,…}
+  ✗ G8 …: bất biến — {"tam":76000,"phi":0,"giam":0,"tong":71000}
+  ✗ G7 đơn App huỷ trước khi trả: cùng công thức (3.000) … — {"giam":[0,0],"tong":27000,"phi":0,"tt":"da_huy"}
+  ✗ G7 …: bất biến — {"tam":30000,"phi":0,"giam":0,"tong":27000}
+  ✗ B0 thân đơn tại quán KHÔNG có khoá giao … giam vẫn là số: 3.000  — [["dong","tong"],0]
+  ✗ B topping lồng: ly 30.000 + topping 8.000, tong 35.000 → giam 3000  — 0
+  ✗ B thiếu tong → giam null  — 0
+  ✗ B tong là chuỗi → giam null  — 0
+  ✗ B thanh_tien hỏng → giam null  — 0
+  ✗ B thanh_tien của topping hỏng → giam null  — 0
+  ✗ B giao có nhưng thiếu phi → giam null  — 0
+  ✗ B giao.phi lẻ (không phải số nguyên) → giam null  — 0
+  ✗ B thân gốc không đổi → vẫn 3.000 (đối chứng) → giam 3000  — 0
+  ✗ D1 Ghi chú v12 ghi: đơn App chưa trả giam = số đã giảm của báo giá; mã Ahamove / voucher ship không nằm trong giam
+  ✗ D2 nhật ký có dòng "Bổ sung 07.12.2026 · GIAM-CHO-1" (…)
+✗ 9 đạt · 25 hỏng
+GỐC c15c08c: thoát 1
+# Ca XANH trên gốc (đối chứng, phải xanh cả hai bên): G1 ×2 (không giảm) · G5b · G6b (báo giá có dòng voucher_ship / ma_ahamove) · G7b (đã huỷ) · G8b (ly mang topping[] 16.000, 200) · B "tong lớn hơn Σ + phí → 0" (gốc trả 0 cứng) · C1 (đơn quầy không đổi) · C2 (đơn App đã trả không đổi).
+
+SỐ CA cong_cu/thu_GIAMCHO1.js: 34

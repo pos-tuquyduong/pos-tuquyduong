@@ -547,6 +547,7 @@ chayBaiThat('cong_cu/thu_GIAO2.js');   // GIAO-2: tin báo Ahamove trả lời n
 chayBaiThat('cong_cu/thu_GIAO3.js');   // GIAO-3: lý do giao thất bại + hàng trả về quán, phí Ahamove không về 0, Đối soát có hạn chờ, Thực thu do máy chủ tính, hộp lý do
 chayBaiThat('cong_cu/thu_GIAO4.js');   // GIAO-4: Ahamove báo phí 0đ / âm → chặn ở Tính phí (502 AHAMOVE_PHI_0), không lưu báo phí; gọi xe không đổi
 chayBaiThat('cong_cu/thu_GIAOTOADO1.js');   // GIAO-TOA-DO-1: báo phí trả toa_do = cặp toạ độ đã lưu (khung VN, null nếu thiếu), quầy + App, log [GIAO] toa_do co|khong
+chayBaiThat('cong_cu/thu_GIAOMADAU1.js');   // GIAO-MA-DAU-1: máy chủ tự đưa mã vị trí (Plus Code) lên đầu chữ địa chỉ giao (cách 2) — gửi Ahamove = lưu = trả; gợi ý ở ô quầy
 chayBaiThat('cong_cu/thu_GIAOLOI1.js');   // GIAO-LOI-1: lỗi Ahamove đúng nguyên nhân — 5xx / 429 / 408 / hết giờ = "Máy chủ Ahamove đang bận…", 4xx khác = "không nhận địa chỉ", màn "Cách quán X km"
 chayBaiThat('cong_cu/thu_DOISOATNHANH.js');   // DOISOAT-NHANH: Đối soát log từng bước, hạn mỗi câu + cả lượt (không treo), dừng khi khách bỏ, [CHAM] đang chờ k câu
 chayBaiThat('cong_cu/thu_HANCHO1.js');   // HAN-CHO-1 (chạy riêng ~39 s): mọi câu kho + lời gọi quầy có hạn chờ, ghi quá hạn "chưa biết đã ghi", màn "Máy chủ chậm — Thử lại", luồng dài không bị chặn
@@ -912,6 +913,7 @@ chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép 
 chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
+chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null
 chayBaiThat('cong_cu/thu_KHACHAPP1.js');   // KHACH-APP-1: khách MỘT nguồn pos_customers, một hàm tạo khách, bước chép 020 / 022, màn Đăng ký sửa / xoá
 chayBaiThat('cong_cu/thu_QUAYUI1.js');   // QUAY-UI-1: màn Bán hàng / Lịch sử đơn theo bản mẫu đã chốt
 chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều voucher một đơn + mã chung, voucher ship, không áp lên thẻ / gói / nạp, trả voucher khi huỷ
@@ -946,6 +948,7 @@ chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài đ�
 chayBaiThat('cong_cu/thu_LOGOTAI1.js');   // LOGO-TAI-1: thu nhỏ logo ở máy (400 px · 40 KB), tải có hạn 20 giây qua api.js, không bao giờ im lặng, máy chủ trần 60 KB + không đọc lại cả dòng
 chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
 chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
+chayBaiThat('cong_cu/thu_TRAMMAC1.js');   // TRAM-MAC-1: trạm tự tìm lại máy in theo MAC khi IP đổi (ARP, dải mạng của máy, trần dò) + POS nhận IP mới chỉ khi khoá trạm · IP nội bộ · MAC trùng
 chayBaiThat('cong_cu/thu_QUYENRA1.js');   // QUYEN-RA-1: danh sách quyền MỘT nguồn (danhSachQuyen.js) — khoá máy chủ / màn ⊆ danh sách, ô không chết, bước 069 chép quyền, nút khớp cổng máy chủ
 chayBaiThat('cong_cu/thu_PHACHEGON1.js');   // PHA-CHE-GON-1: Kho › Pha chế theo việc cần làm, công thức & cách pha nhân theo số phần, Sổ cách pha
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
@@ -957,6 +960,7 @@ chayBaiThat('cong_cu/thu_BANTHU1.js');   // BAN-THU-1: công tắc tạm "Bán k
 chayBaiThat('cong_cu/thu_ANHTHE1.js');   // ANH-THE-1: ảnh gói nạp / mệnh giá gift / hạng / nhóm (bước 071, chủ quán ghi, đọc công khai, danh sách có anh, ô ảnh + thẻ Bán hàng)
 chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ liệu (068, chỉ chủ quán ghi + nhật ký, ảnh 23 KB, /api/kh/menu nhu_cau_ds + moi, màn danh sách + bảng tick)
 chayBaiThat('cong_cu/thu_INTHU1.js');   // IN-THU-1: nút In thử từng loại tờ (lệnh order 0 / nguon thu — không đơn, không tiền, không số HD; tối đa 1 lệnh chờ / loại, hạn 300 s; thử xếp sau lệnh thật) + In thử A5 / A4 phiếu kho; vẽ thật bằng Chromium
+chayBaiThat('cong_cu/thu_THONGTINMON1.js');   // THONG-TIN-MON-1: giới thiệu dài + link YouTube (073, PUT /thong-tin, GET /:id/thong-tin, /api/kh/menu v42), khối Kho, trang Giá bán gỡ form
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

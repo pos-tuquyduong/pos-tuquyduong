@@ -40,6 +40,7 @@ const GIA = {
   '/KhoiCongThuc': 'export const dongGui = () => []; export default function KhoiCongThuc(p) { globalThis.__THU.cap.KhoiCongThuc = p; return null; }',
   '/KhoiCachPha': 'export default function KhoiCachPha() { return globalThis.__THU.R.jsx("section", { "data-khoi": "cach-pha" }); }',
   '/ThanhLui': 'export default function ThanhLui() { return null; }',
+  '/ThongTinKhach': 'export default function ThongTinKhach(p) { globalThis.__THU.cap.ThongTinKhach = p; return null; }',   // THONG-TIN-MON-1 (bài cũ sửa — bộ giả chưa biết khối mới)
   '/HopHoi': 'export default function HopHoi() { return null; }',
   '/AnhMon': 'export default function AnhMon() { return null; }',
   components_ThanhLuu: '',
@@ -258,6 +259,19 @@ async function main() {
     khong.tick(RE_BAN_RIENG, true);
     khong.tick(RE_BAN_RIENG, false);
     k('T6f bật rồi tắt bán riêng (về đúng như đã lưu) → thanh Lưu không có gì để gửi: body {}', js(await khong.luu()) === js([['PUT', '/kho/mon/5', {}]]));
+  });
+
+  muc('A7 · THONG-TIN-MON-1 — màn sửa món gắn khối "Thông tin cho khách (App)" đúng props');
+  await chay('A7', async () => {
+    mo(mon(TRA)).chu();
+    const p = globalThis.__THU.cap.ThongTinKhach;
+    k('T7a món đã lưu: SuaMon vẽ ThongTinKhach với sp = món đang sửa, duocSua = true', !!p && p.sp?.id === 7 && p.duocSua === true, js(p && { id: p.sp?.id, duocSua: p.duocSua }));
+    mo({ ...mon(TRA), duocSua: false }).chu();
+    const q = globalThis.__THU.cap.ThongTinKhach;
+    k('T7b không có quyền sửa món → duocSua false (khối chỉ xem)', !!q && q.duocSua === false, js(q && q.duocSua));
+    mo(MOI()).chu();
+    const t = globalThis.__THU.cap.ThongTinKhach;
+    k('T7c "Thêm món" (chưa lưu) → sp null (khối báo lưu món trước)', !!t && t.sp === null, js(t && t.sp));
   });
 
   console.log(`\n${dat} đạt · ${hong} hỏng`);

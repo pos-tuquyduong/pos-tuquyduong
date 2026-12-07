@@ -475,6 +475,7 @@ export const productsApi = {
   toggle: (id) => api.put(`/products/${id}/toggle`, {}),
   updatePricesBatch: (products) => api.put('/products/batch/prices', { products }),
   updateThongTin: (data) => api.put('/products/thong-tin', data),
+  thongTin: (id) => api.get(`/products/${id}/thong-tin`),   // THONG-TIN-MON-1: khối Kho đọc theo id (cả món tắt bán)
   chepNhom: (id) => api.post(`/products/${id}/chep-nhom`, {})   // TOPPING-1: chép topping + ghi chú nhanh cho cả nhóm
 };
 
