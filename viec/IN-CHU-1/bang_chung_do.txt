@@ -1,0 +1,35 @@
+IN-CHU-1 — bằng chứng ĐỎ trên code gốc 4240f480 (mốc cổng), rồi số ca trên code đã vá.
+Lệnh: python3 viec/IN-CHU-1/dot_bien.py --cay-goc 4240f480   (git archive 4240f480 vào thư mục tạm, chép bài thử của HEAD vào, nối node_modules, chạy như cổng A11)
+      node cong_cu/thu_INCHU1.js                               (trên HEAD, dòng tổng)
+
+== CÂY GỐC 4240f480 · cong_cu/thu_INCHU1.js: thoát 1
+   ✗ A1a khối header: tiêu đề "Đầu bill — in trên bill"  — "HEADER"
+   ✗ A1b khối order_info: tiêu đề "Đơn hàng — in trên bill"  — "ĐƠN HÀNG"
+   ✗ A1c khối customer: tiêu đề "Khách hàng — in trên bill"  — "KHÁCH HÀNG"
+   ✗ A1d khối products: tiêu đề "Bảng món — in trên bill"  — "BẢNG SẢN PHẨM"
+   ✗ A1e khối totals: tiêu đề "Thanh toán — in trên bill"  — "THANH TOÁN"
+   ✗ A1f khối signatures: tiêu đề "Chữ ký — in trên bill"  — "CHỮ KÝ"
+   ✗ A1g khối footer: tiêu đề "Cuối bill — in trên bill"  — "FOOTER"
+   ✗ A3b đuôi "— in trên bill" nằm trong một span white-space:nowrap, "<tên> " đứng trước NGOÀI span — dấu cách là chỗ xuống dòng (không gãy "in trên / bill" hay "Đơn / hàng")  — <div class="s…
+   ✗ A4 client/src/**/*.js + *.jsx (bỏ chú thích) không còn chữ HEADER / FOOTER trên màn  — client/src/pages/InvoiceSettings.jsx: title="HEADER" | client/src/pages/InvoiceSettings.jsx: title="FOOTER"
+   ✗ A5a hết 7 chú thích JSX tiếng Anh cũ ("HEADER Section" …)  —  HEADER Section  |  ORDER INFO Section  |  CUSTOMER Section  |  PRODUCTS Section  |  TOTALS Section  |  SIGNATURES Section  |  FOOTER Section
+   ✗ A5b mỗi khối có chú thích JSX "Khối <tên mới>"  — thiếu: Đầu bill, Đơn hàng, Khách hàng, Bảng món, Thanh toán, Chữ ký, Cuối bill
+   ✗ A6 bộ kiểm (kiem_tra_truoc_khi_giao.js) gọi bài này
+   SỐ CA: 15
+   ✗ 3 đạt · 12 hỏng
+   ✗ D1 [390px] 7 khối hiện đúng chữ mới (client/dist đã build)  — ["HEADER","ĐƠN HÀNG","KHÁCH HÀNG","BẢNG SẢN PHẨM","THANH TOÁN","CHỮ KÝ","FOOTER"]
+   ✗ D3 [390px] đuôi "— in trên bill" của mọi khối nằm trên MỘT dòng  — [0,0,0,0,0,0,0]
+   CHƯA KIỂM S — không đọc được lịch sử git hoặc chưa có commit IN-CHU-1: (thoát 128)
+   (3 ca XANH trên gốc là ca "phải KHÔNG đổi": A2 khoá cài đặt id giữ nguyên, A3a SectionHeader vẽ đúng chữ được đưa vào, A3c tiêu đề không " — " vẽ nguyên.
+    Phần D / S ngoài SỐ CA; trên gốc S "CHƯA KIỂM" vì cây git archive không có .git.)
+
+== HEAD (sau vá) · node cong_cu/thu_INCHU1.js: thoát 0
+   SỐ CA: 15
+   ✓ 15 đạt · 0 hỏng
+   D1 D2 D3 D3b D4 ✓ (Chromium 390 px) · S1 ✓
+
+SỐ CA cong_cu/thu_INCHU1.js: 15
+
+Lịch sử bài: bản đầu (3d485ff) đo D3 bằng getClientRects().length — đếm ô CHỮ, không đếm dòng (ra 2 ở cả 7 khối dù một dòng) → sửa đếm số
+`top` khác nhau; ảnh chụp 390 px lộ lỗi bài chưa bắt: dấu cách trước "—" nằm TRONG span nowrap → gãy "Đơn / hàng" → thêm D3b + A3b đòi dấu cách
+ngoài span (b26a2d0), chạy trên code e3976a2 (bản vá đầu): A3b ✗, D3b ✗ [1,2,1,1,1,2,1] → vá 432c437 → xanh. Chạy lại trên gốc ở trên là bản bài cuối.
