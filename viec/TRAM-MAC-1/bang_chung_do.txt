@@ -31,5 +31,7 @@ Vòng sửa 2 — bài mới (d876687a) chạy trên code CHƯA vá vòng 2 (HEA
 Vòng sửa 4 (chat soát thay) — thêm ca E4b (chờ đủ nhịp); E4b xanh trên code trước vòng 4 (code đúng, lỗ ở bài thử) — bắt bằng đột biến VS-HOI-DON-DAP. Sau vá: 64 đạt · 0 hỏng.
 
 Trên code đã vá (python3 viec/TRAM-MAC-1/dot_bien.py --so-ca eddf2236):
-SỐ CA cong_cu/thu_TRAMMAC1.js: 64
+# Chat bàn 48 (07.12 19:00): cổng GitHub KHÔNG có Chromium (/opt/pw-browsers) → 11 ca [E] (trạm thật + trình duyệt) là CHƯA KIỂM, không đếm;
+# máy có Chromium in 64. Số dưới là số cổng in ở head (như IN-THU-1, tram_in/thu_tram.js ở P17).
+SỐ CA cong_cu/thu_TRAMMAC1.js: 53
 SỐ CA tram_in/thu_tram.js: 32
