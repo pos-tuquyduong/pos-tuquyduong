@@ -121,6 +121,11 @@ async function phanU() {
     && d16.includes('10.5.7.255') && !d16.includes('10.5.8.0') && !d16.includes('10.5.3.255'), d16.length);
   const d2 = T.daiDo(['10.5.6.7/16', '10.9.6.7/16']);
   k('U3f hai giao diện /16 → tổng vẫn ≤ 1 024 (trần chung)', d2.length === 1024, d2.length);
+  const ao = T.daiDo(['10.147.17.5/16', '172.25.160.1/20', '192.168.1.10/24']);
+  k('U3g máy có card ảo / VPN (mạng lớn) + mạng quán /24 → mạng nhỏ dò TRƯỚC: đủ 253 địa chỉ 192.168.1.x nằm trong trần', ao.length === 1024
+    && ao.filter((x) => x.startsWith('192.168.1.')).length === 253 && ao.slice(0, 253).every((x) => x.startsWith('192.168.1.')), ao.slice(0, 3).join());
+  const ut = T.daiDo(['10.147.17.5/24', '192.168.1.10/24', '172.25.160.1/20'], ['10.147.17.200']);
+  k('U3h mạng chứa IP cũ của máy in dò TRƯỚC mạng khác (kể cả cùng cỡ)', ut.slice(0, 253).every((x) => x.startsWith('10.147.17.')), ut.slice(0, 2).join());
 
   const nd = (x) => T.nenDo({ coMac: true, mat: 2, doLuc: 0, bayGio: 60000, ...x });
   k('U4 luật dò: có MAC, mất 2 lần liên tiếp, cách lần trước 60 s → DÒ', nd({}) === true);
@@ -138,13 +143,18 @@ async function phanU() {
 
   const sv = await new Promise((r) => { const s = net.createServer((c) => c.destroy()).listen(0, '127.0.0.1', () => r(s)); });
   const cong = sv.address().port;
-  const tim = (bang) => T.timTheoMac(MAC, { mang: ['127.0.0.2/30'], cong, docArp: async () => new Map(bang) });
+  const tim = async (bang, dsMac = [MAC], uuTien = []) => Object.fromEntries(await T.timTheoMac(dsMac, { mang: ['127.0.0.2/29'], cong, uuTien,
+    docArp: async () => new Map(bang) }));
   const r1 = await tim([['127.0.0.1', MAC]]);
   const r2 = await tim([['127.0.0.1', MAC2]]);
   const r3 = await tim([['127.0.0.9', MAC]]);
+  k('U5 timTheoMac: ARP có MAC trùng trong dải → IP đó; MAC KHÁC → không; MAC trùng mà NGOÀI dải dò → không', r1[MAC] === '127.0.0.1'
+    && !Object.keys(r2).length && !Object.keys(r3).length, JSON.stringify([r1, r2, r3]));
+  const r4 = await tim([['127.0.0.3', MAC], ['127.0.0.5', MAC]], [MAC], ['127.0.0.3']);
+  k('U5b mục ARP cũ (IP cũ → MAC máy in) đứng TRƯỚC IP mới → vẫn trả IP mới (bỏ IP đang lưu)', r4[MAC] === '127.0.0.5', JSON.stringify(r4));
+  const r5 = await tim([['127.0.0.3', MAC2], ['127.0.0.5', MAC]], [MAC, MAC2]);
   sv.close();
-  k('U5 timTheoMac: ARP có MAC trùng trong dải → IP đó; MAC KHÁC → null; MAC trùng mà NGOÀI dải dò → null', r1 === '127.0.0.1' && r2 === null && r3 === null,
-    JSON.stringify([r1, r2, r3]));
+  k('U5c MỘT lần dò tìm cùng lúc nhiều máy (bill + tem mất cùng lượt)', r5[MAC] === '127.0.0.5' && r5[MAC2] === '127.0.0.3', JSON.stringify(r5));
   const tinh = doc(path.join(TRAM, 'tim_may.js'));
   k('U7 tim_may.js KHÔNG mở cổng nghe (không createServer / .listen()', !!tinh && !/createServer|\.listen\(/.test(tinh));
 }
@@ -240,6 +250,12 @@ async function phanS() {
     await bao('192.168.1.30', 'aa-bb-cc-00-11-22', ipNay);
     await bao('192.168.1.31', MAC.toLowerCase(), ipNay);
     k('S4c MAC sai mẫu (gạch / chữ thường — trạm phải chuẩn hoá) → không nhận', (await xem()).ip?.bill === ipNay);
+    await bao(['192.168.1.32'], MAC, ipNay);
+    await bao({ toString: () => '192.168.1.33' }, MAC, ipNay);
+    const e1 = await nhan({ may: {}, dia_chi: { bill: { ip: '192.168.1.34', mac: [MAC], tu: ipNay } } });
+    const x4e = await xem();
+    k('S4e sai KIỂU (IP / MAC là mảng, đối tượng thay chuỗi) → không nhận, IP vẫn là chuỗi; trạm vẫn 200', x4e.ip?.bill === ipNay && typeof x4e.ip.bill === 'string'
+      && x4e.mac?.bill?.mac === MAC && e1.status === 200, JSON.stringify([x4e.ip, x4e.mac?.bill, e1.status]));
 
     const k1 = await bao('192.168.1.40', MAC, ipNay, 'bill');
     const sai = await nhan({ may: {}, dia_chi: { bill: { ip: '192.168.1.41', mac: MAC, tu: '192.168.1.40' } } }, 'khoa_sai_' + 'x'.repeat(10));
@@ -272,6 +288,39 @@ async function phanS() {
     const x8 = await xem();
     k('S7c ô IP máy bill để TRỐNG rồi lưu → quên MAC máy bill (học lại được MAC mới khi thay máy in); máy khác giữ', !x7.mac?.bill && !x7.ip?.bill
       && x8.mac?.bill?.mac === MAC2 && !x8.mac.bill.canh, JSON.stringify([x7.mac, x8.mac]));
+
+    // K5 — chủ quán ĐỔI VAI hai máy bằng tay: máy còn cảnh báo / IP mới là của máy khác → KHÔNG tự đổi (sửa tay thắng)
+    await datTram(2, {});
+    await datTram(2, { bill: '192.168.1.60', tem: '192.168.1.61' });
+    await bao('192.168.1.60', MAC, '192.168.1.60');
+    await bao('192.168.1.61', MAC2, '192.168.1.61', 'tem');
+    await datTram(2, { bill: '192.168.1.61', tem: '192.168.1.60' });
+    await bao('192.168.1.61', MAC2, '192.168.1.61');
+    const x9 = await xem();
+    await bao('192.168.1.62', MAC, '192.168.1.61');
+    const x9b = await xem();
+    k('S8 đổi vai bằng tay → máy bill có cảnh báo (MAC khác ở IP mới gán); còn cảnh báo thì MAC cũ thấy ở IP khác → KHÔNG tự đổi', x9.mac?.bill?.canh?.mac === MAC2
+      && x9b.ip?.bill === '192.168.1.61' && x9b.ip.tem === '192.168.1.60', JSON.stringify([x9.mac, x9b.ip]));
+    await datTram(2, { tem: '192.168.1.60' });
+    await datTram(2, { bill: '192.168.1.70', tem: '192.168.1.60' });
+    await bao('192.168.1.70', MAC, '192.168.1.70');
+    await bao('192.168.1.60', MAC, '192.168.1.70');
+    const x10 = await xem();
+    await bao('192.168.1.71', MAC, '192.168.1.70');
+    const x10b = await xem();
+    k('S8b không cảnh báo, nhưng IP mới đang là IP lưu của máy KHÁC (máy tem) → KHÔNG tự đổi; IP trống → đổi (đối chứng)', x10.ip?.bill === '192.168.1.70'
+      && x10.ip.tem === '192.168.1.60' && x10b.ip?.bill === '192.168.1.71', JSON.stringify([x10.ip, x10b.ip]));
+
+    // Việc phụ không kéo đổ đường chính: cột mac hỏng (bước nâng cấp chưa chạy) → trạm vẫn nhận lệnh in
+    const so2 = `ORD-20261207-${crypto.randomBytes(2).toString('hex')}`;
+    await A.q(`INSERT INTO pos_orders (code, customer_name, subtotal, total, payment_method, cash_amount, status, payment_status, created_at, created_by)
+      VALUES (?, 'Khách lẻ', 30000, 30000, 'cash', 30000, 'completed', 'paid', '2026-12-07T09:00:00', 'thu_ngan')`, [so2]);
+    const oid2 = Number((await A.q('SELECT id FROM pos_orders WHERE code = ?', [so2]))[0].id);
+    await A.q("INSERT INTO pos_lenh_in (order_id, loai, nguon, tao_luc, tao_boi) VALUES (?, 'bill', 'quay', '2026-12-07T09:00:00', 'thu_ngan')", [oid2]);
+    await A.q('ALTER TABLE pos_tram_in DROP COLUMN mac');
+    const h9 = await nhan({ may: { bill: 'san_sang' }, dia_chi: { bill: { ip: '192.168.1.71', mac: MAC, tu: '192.168.1.71' } } });
+    k('S9 cột mac hỏng → học địa chỉ lỗi chỉ ghi log; trạm vẫn 200 + nhận lệnh bill', h9.status === 200 && h9.j.lenh?.loai === 'bill',
+      moTa(h9));
   });
 }
 
@@ -462,16 +511,46 @@ async function phanE() {
 }
 
 // ═══ C · màn Trạm in ═══
-function phanC() {
-  muc('[C] Màn Trạm in (A5)');
+/** Dựng client/src/pages/TramIn/MayInMac.jsx THẬT (esbuild, React thật) rồi vẽ ra chuỗi HTML — thử hành vi, không dò mã. */
+async function dungMayInMac() {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const kq = await esbuild.build({
+    stdin: { contents: `export * from ${JSON.stringify(path.join(CS, 'pages', 'TramIn', 'MayInMac.jsx'))};
+      export { renderToStaticMarkup } from 'react-dom/server'; export { createElement } from 'react';`, resolveDir: CS, loader: 'jsx' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent', jsx: 'automatic', loader: { '.jsx': 'jsx', '.js': 'jsx' },
+    nodePaths: [path.join(GOC, 'client', 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' },
+  });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports;
+}
+
+async function phanC() {
+  muc('[C] Màn Trạm in (A5) — vẽ thật MayInMac.jsx');
+  const V = await dungMayInMac();
+  const ve = (m) => V.renderToStaticMarkup(V.createElement(V.MacMayIn, { m }));
+  const doiLuc = { mac: MAC, doi: { cu: '192.168.1.4', moi: '192.168.1.11', luc: '2026-12-07T14:30:05' } };
+  const h1 = ve({ mac: MAC });
+  k('C1 đã học MAC → một dòng chữ nhỏ (12 px, xám) "MAC 6C:C1:…"; chưa học / không có → không vẽ gì', /^<div style="font-size:12px;color:#64748b">MAC 6C:C1:47:55:0D:54<\/div>$/.test(h1)
+    && ve(undefined) === '' && ve({}) === '' && ve(null) === '', h1);
+  const h2 = ve(doiLuc);
+  k('C2 dòng tự đổi gần nhất: "tự đổi 192.168.1.4 → 192.168.1.11 lúc 14:30 07/12"', h2.includes('MAC 6C:C1:47:55:0D:54 · tự đổi 192.168.1.4 → 192.168.1.11 lúc 14:30 07/12'), h2);
+  const h3 = ve({ ...doiLuc, canh: { mac: MAC2, ip: '192.168.1.11', luc: '2026-12-07T15:00:00' } });
+  k('C3 cảnh báo đỏ khi máy KHÁC ở IP đã lưu: MAC lạ + IP; không có nút', /<div style="font-size:12px;color:#dc2626">⚠ Máy khác \(MAC AA:BB:CC:00:11:22\) đang ở 192\.168\.1\.11/.test(h3)
+    && !h2.includes('#dc2626') && !/<button/.test(h3), h3);
+  const goc = { bill: '192.168.1.4', tem: '192.168.1.5' };
+  const moi = { bill: '192.168.1.11', tem: '192.168.1.5', pc: '192.168.1.11' };
+  const g1 = V.gopIpKhiLuu({ ...goc }, goc, moi);
+  const g2 = V.gopIpKhiLuu({ bill: '192.168.1.20', tem: '192.168.1.5' }, goc, moi);
+  const g3 = V.gopIpKhiLuu({ bill: '', tem: '192.168.1.5' }, goc, moi);
+  k('C6 Lưu: ô KHÔNG sửa → IP mới nhất của POS (trạm vừa tự đổi không bị ghi ngược); ô ĐÃ sửa → giá trị sửa (sửa tay thắng); ô xoá trống → trống',
+    g1.bill === '192.168.1.11' && g1.pc === '192.168.1.11' && g2.bill === '192.168.1.20' && g2.tem === '192.168.1.5' && g3.bill === '', JSON.stringify([g1, g2, g3]));
   const man = doc(path.join(CS, 'pages', 'TramIn', 'index.jsx'));
   const oIp = /const oIp = [\s\S]*?\n {2}\);\n/.exec(man)?.[0] || '';
-  k('C1 trong ô IP (oIp): MAC đã học, chữ nhỏ, chỉ đọc', /\{m\?\.mac && <div style=\{\{ fontSize: 12, color: '#64748b' \}\}>MAC \{m\.mac\}/.test(oIp), oIp.slice(0, 200));
-  k('C2 dòng tự đổi gần nhất: "tự đổi {cu} → {moi} lúc …"', /m\.doi \? ` · tự đổi \$\{m\.doi\.cu\} → \$\{m\.doi\.moi\} lúc \$\{/.test(oIp));
-  k('C3 cảnh báo đỏ khi có máy khác ở IP đã lưu (canh)', /\{m\?\.canh && <div style=\{\{ fontSize: 12, color: '#dc2626' \}\}>/.test(oIp));
+  k('C7 màn gắn đúng: trong ô IP vẽ <MacMayIn m={t.mac?.[k]} />; nút Lưu gửi gopIpKhiLuu(ip, goc, IP đọc lại từ POS); goc = IP lúc tải',
+    /^ {6}<MacMayIn m=\{t\.mac\?\.\[k\]\} \/>$/m.test(oIp) && /await inTramApi\.luuTram\(cheDo, gopIpKhiLuu\(ip, goc, \(await inTramApi\.tram\(\)\)\.data\.ip \|\| \{\}\)\);/.test(man)
+    && /setIp\(r\.data\.ip \|\| \{\}\);\n {6}setGoc\(r\.data\.ip \|\| \{\}\);/.test(man), oIp.slice(-120));
   k('C4 không thêm nút mới (10 <button như trước)', (man.match(/<button/g) || []).length === 10, (man.match(/<button/g) || []).length);
-  k('C6 Lưu: ô IP chủ quán KHÔNG sửa lấy IP mới nhất của POS (trạm có thể vừa tự đổi) — ô đã sửa thì sửa tay thắng',
-    /const moi = \(await inTramApi\.tram\(\)\)\.data\.ip \|\| \{\};/.test(man) && /\(ip\[x\] \|\| ''\) !== \(goc\[x\] \|\| ''\) \? ip\[x\] : moi\[x\]/.test(man));
   const inJs = doc(path.join(SV, 'routes', 'in.js'));
   k('C5 GET /tram trả thêm mac (chủ quán xem); tệp tải về có tim_may.js', /data: \{ co_khoa: !!t\.ma_bam, [^}]*mac: t\.mac \}/.test(inJs) && /'tim_may\.js'/.test(inJs));
 }
@@ -480,7 +559,7 @@ async function main() {
   await doan('U', phanU);
   await doan('S', phanS);
   await doan('E', phanE);
-  phanC();
+  await doan('C', phanC);
 }
 
 main().catch((e) => { k('bài sập', false, e.stack); }).finally(() => {
