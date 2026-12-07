@@ -7,21 +7,15 @@
  * - KHÔNG có nút thu (chủ quán 06.12: khách trả tiền rồi đơn mới hoàn thành; thu bill chỉ ở màn Bán hàng — luật 3)
  * - Xóa hẳn đơn (Owner only) · Huỷ đơn ở chi tiết đơn (HUY-1: quản lý trong ngày, chủ quán mọi ngày)
  */
-<<<<<<< HEAD
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ordersApi, productsApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
-=======
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { ordersApi, api, inTramApi } from '../utils/api';
+import { ordersApi, api, inTramApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import DanhSachDon from './Orders/DanhSachDon.jsx';   // DON-GOP-1: danh sách MỘT (quầy + App + giao)
 import { KhungBuoc } from './Orders/PhanBuoc.jsx';
 import ThanhDonApp from './Orders/ThanhDonApp.jsx';
 import { locHopLe, chuNutNhan, hanhDong } from './Orders/donGop.js';
 import NutCachPhaDon from './Orders/NutCachPhaDon.jsx';
 import { useCachPha } from '../components/useCachPha';   // HUONG-DAN-PHA-1: tải cách pha MỘT lần ở cấp màn, đưa vào nút ở chi tiết đơn
->>>>>>> origin/main
 import { getLogo } from '../utils/logoCache';
 import { Printer, X, Banknote, Trash2, AlertTriangle, Package, Landmark, Wallet, NotebookPen, ClipboardList, ShoppingCart, CalendarDays, Gift } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4

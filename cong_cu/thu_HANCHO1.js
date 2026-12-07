@@ -3,12 +3,13 @@
  * ═══════════════════════════════════════════════════════════════════════════
  *  THỬ HAN-CHO-1 — không lời gọi nào chờ mãi: máy chủ → kho (database.js) và quầy → máy chủ (utils/api.js), màn không quay mãi.
  * ═══════════════════════════════════════════════════════════════════════════
- *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (S1–S6, S1c, S3r, S8b, S9, S9b, S9c, R1, R2, Q1–Q4, QG0–QG4, KQ7, T1, M1–M5, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
+ *  PHẢI ĐỎ TRÊN CODE CHƯA VÁ (main 4304155b: C2, Q1–Q4, QG0–QG4, KQ4–KQ7, T1, M1–M5, K7).   Chạy ở GỐC kho POS:   node cong_cu/thu_HANCHO1.js
  *
- *  Khuôn thu_DOISOATNHANH.js + thu_GIAO3.js: database.js + libsql THẬT trên kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc để mỗi
- *  client (cả client thay mới) đi qua luật thử: 'treo' = không bao giờ trả lời. "Đồng hồ giả" = rút hạn: HAN_KHO ÷20 (database.js xuất ra),
- *  phía quầy setTimeout ≥ 15 s ÷100 — không chờ thật 10 s. Màn thật gói esbuild cùng api.js THẬT, React thay bằng bộ chạy hook tối giản.
- *  Ca K* = luồng HỢP LỆ dài phải KHÔNG bị chặn (K5).
+ *  Máy chủ → kho: hạn của KHO-CHAM-1 (database.js — chayKho / fetchKho, HAN_KHO { doc, ghi }) là gốc DUY NHẤT; hành vi quá hạn do
+ *  cong_cu/thu_KHOCHAM1.js canh. Bài này chỉ canh (a) phép khoá C2 của kiem_tra_truoc_khi_giao.js — chạy NGUYÊN khối C2 trên cây đang thử,
+ *  (b) luồng HỢP LỆ dài phải KHÔNG bị chặn (K*, K5) trên database.js + libsql THẬT, kho TẠM (chỉ thay ketNoiKho — P8); @libsql/client bọc
+ *  để mỗi câu đi qua luật thử (số ms chậm). "Đồng hồ giả" = rút hạn: HAN_KHO ÷20; phía quầy setTimeout ≥ 1 s ÷100 — không chờ thật.
+ *  Quầy → máy chủ: api.js THẬT, màn thật gói esbuild, React thay bằng bộ chạy hook tối giản.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 const fs = require('fs');
@@ -78,41 +79,54 @@ const ngu = (ms) => new Promise((ok) => setTimeoutGoc(ok, ms));
 // chạy p, tối đa ms (quá = TREO); trả { kq | loi | treo, ms }
 const doi = async (p, ms = 4000) => { const t = Date.now(); const r = await Promise.race([Promise.resolve(p).then((kq) => ({ kq }), (loi) => ({ loi })), ngu(ms).then(() => ({ treo: true }))]); r.ms = Date.now() - t; return r; };
 const mo = (r) => (r.treo ? `TREO ${r.ms} ms` : r.loi ? `${r.loi.status} ${r.loi.code} "${r.loi.message}" ${r.ms} ms` : `xong ${r.ms} ms`);
-const LOI_CHAM = 'Kho dữ liệu trả lời quá lâu — thử lại sau';
-const LOI_GHI = 'Mất kết nối máy chủ — chưa biết đã ghi chưa, xem lại trước khi bấm lại';
-const HAN = { DOC_MS: 500, DOC_TONG_MS: 900, GHI_MS: 750, KHOI_DONG_MS: 1500, HTTP_THEM_MS: 250 };   // thật ÷20 (khởi động rút riêng)
+const LOI_DOC_KHO = 'Mất kết nối máy chủ — thử lại sau vài giây';   // LOI_KHO.doc của database.js — kho quá hạn tới quầy là 503 KHO_MAT_KET_NOI (KHO-CHAM-1)
+const HAN = { doc: 450, ghi: 750 };   // HAN_KHO thật { doc: 9000, ghi: 15000 } ÷20
+const HAN_TONG_DOC = 2 * HAN.doc + 200;   // cả câu đọc: 2 lần gửi + chờ đọc lại đầu (CHO_DOC_MS[0] = 200, không rút)
 const soGui = (mau, kieu) => G.gui.filter((x) => mau.test(x.sql) && (!kieu || x.kieu === kieu)).length;
 
 async function main() {
+  muc('[C2] Phép khoá A5a / A5b (kiem_tra_truoc_khi_giao.js nhóm C) chạy trên cây này');
+  {   // chạy NGUYÊN khối C2 của bộ kiểm (một quy tắc — một chỗ): đột biến database.js / api.js phải làm nó đỏ
+    const kt = fs.readFileSync(path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), 'utf8');
+    const dau = kt.indexOf('// C2 — HAN-CHO-1'), cuoi = kt.indexOf("nhom('D · BẢN DỰNG");
+    const hamBo = (kt.match(/function boGhiChu\(src\) \{[\s\S]*?\n\}/) || [''])[0];
+    const ket = [];
+    if (dau < 0 || cuoi < dau || !hamBo) k('C2 bộ kiểm có khối C2 (lối có hạn của máy chủ + một fetch ở quầy)', false, 'không thấy khối C2 / boGhiChu');
+    else {
+      const docF = (p) => { try { return fs.readFileSync(path.join(GOC, p), 'utf8'); } catch { return ''; } };
+      new Function('doc', 'pass', 'fail', 'liet', `${hamBo}\n${kt.slice(dau, cuoi)}`)(docF, (ten) => ket.push({ ten, dat: true }), (ten, ghi) => ket.push({ ten, dat: false, ghi }), () => []);
+      const tim = (mau) => ket.find((x) => mau.test(x.ten));
+      const may = tim(/^database\.js/), quay = tim(/^api\.js/);
+      k('C2 database.js: mọi câu tới kho qua lối có hạn (taoKetNoi → fetchKho luôn có tín hiệu huỷ · chayKho trong query / run / giao dịch) — ĐẠT', !!may?.dat, J(may));
+      k('C2 api.js: một fetch duy nhất, trong goiFetch có hạn chờ — ĐẠT', !!quay?.dat, J(quay));
+    }
+  }
+
   const db = require(path.join(GOC, 'server', 'database.js'));
   if (db.HAN_KHO) Object.assign(db.HAN_KHO, HAN);
 
-  muc('[S6 · K3] Khởi động: câu tạo bảng treo → initDatabase ném trong hạn khởi động; câu chậm 2 × hạn đọc vẫn khởi động được');
-  G.luat = (sql) => (/CREATE TABLE IF NOT EXISTS pos_settings\b/.test(sql) ? 'treo' : undefined);
-  const s6 = await doi(db.initDatabase(), 4000);
-  k('S6 initDatabase câu treo → ném (không treo mãi), ≤ hạn khởi động + 1 s', !!s6.loi && s6.ms <= HAN.KHOI_DONG_MS + 1000, mo(s6));
-  G.luat = (sql) => (/CREATE TABLE IF NOT EXISTS pos_settings\b/.test(sql) || /^SELECT COUNT\(\*\) as count FROM pos_users$/.test(sql) ? 2 * HAN.DOC_MS : undefined);
+  muc('[K3] Khởi động: câu tạo bảng và câu đếm người dùng chậm 0,6 × hạn mỗi câu → vẫn khởi động được');
+  G.luat = (sql) => (/CREATE TABLE IF NOT EXISTS pos_settings\b/.test(sql) ? Math.round(0.6 * HAN.ghi) : /^SELECT COUNT\(\*\) as count FROM pos_users$/.test(sql) ? Math.round(0.6 * HAN.doc) : undefined);
   const k3 = await doi(db.initDatabase(), 20000);
-  k('K3 khởi động có câu GHI và câu ĐỌC chậm 2 × hạn đọc (nâng cấp UPDATE cả bảng) → vẫn xong', !!k3.kq, mo(k3));
+  k('K3 khởi động có câu GHI chậm 0,6 × hạn ghi và câu ĐỌC chậm 0,6 × hạn đọc → vẫn xong', !!k3.kq, mo(k3));
   G.luat = () => undefined;
   if (!k3.kq && !(await doi(db.initDatabase(), 20000)).kq) { ra(`${C.do}✗ không khởi động được kho thử — dừng${C.het}`); process.exit(1); }   // K3 đỏ: dựng lại kho không luật, chạy tiếp
 
   const datLai = (luat) => { G.luat = luat; G.gui = []; };
-  const viecGd = async (khoa, cuoi) => {   // đúng khuôn route: run…, commit; lỗi → rollback rồi ném
+  const viecGd = async (khoa) => {   // đúng khuôn route: run…, commit; lỗi → rollback rồi ném
     const tx = await db.beginTransaction();
     try {
       await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [khoa + '_1', 'a', '2026-12-06T10:00:00']);
       await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [khoa + '_2', 'b', '2026-12-06T10:00:00']);
-      if (cuoi) await cuoi(tx);
       await tx.commit();
     } catch (e) { await tx.rollback(); throw e; }
   };
   const coDong = async (mau) => (await db.query('SELECT COUNT(*) AS n FROM pos_settings WHERE key LIKE ?', [mau]))[0].n;
   muc('[K1, K2, K5, K6] Luồng hợp lệ dài phải KHÔNG bị chặn (hạn theo TỪNG câu, không theo cả việc)');
-  datLai((sql) => (/thu_hc1_k1/.test(sql) ? Math.round(0.6 * HAN.DOC_MS) : undefined));
+  datLai((sql) => (/thu_hc1_k1/.test(sql) ? Math.round(0.6 * HAN.doc) : undefined));
   const k1 = await doi((async () => { for (let i = 0; i < 6; i++) await db.query(`SELECT 'thu_hc1_k1' AS x, ${i} AS i`); return true; })(), 8000);
-  k('K1 sao lưu theo trang: 6 câu đọc liên tiếp, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → xong, mỗi câu gửi 1 lần', !!k1.kq && soGui(/thu_hc1_k1/) === 6, `${mo(k1)} · ${soGui(/thu_hc1_k1/)}`);
-  datLai((sql, kieu) => (kieu === 'tx' ? Math.round(0.6 * HAN.GHI_MS) : undefined));
+  k('K1 sao lưu theo trang: 6 câu đọc liên tiếp, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu đọc) → xong, mỗi câu gửi 1 lần', !!k1.kq && soGui(/thu_hc1_k1/) === 6, `${mo(k1)} · ${soGui(/thu_hc1_k1/)}`);
+  datLai((sql, kieu) => (kieu === 'tx' ? Math.round(0.6 * HAN.ghi) : undefined));
   const k2 = await doi((async () => { const tx = await db.beginTransaction(); try { for (let i = 0; i < 4; i++) await tx.run('INSERT INTO pos_settings (key, value, updated_at) VALUES (?, ?, ?)', [`thu_hc1_k2_${i}`, 'v', '2026-12-06T10:00:00']); await tx.commit(); } catch (e) { await tx.rollback(); throw e; } return true; })(), 8000);
   datLai(() => undefined);
   k('K2 khôi phục: giao dịch 4 câu ghi, mỗi câu chậm 0,6 × hạn ghi (cả giao dịch > hạn ghi) → commit được, đủ 4 dòng', !!k2.kq && (await coDong('thu_hc1_k2%')) === 4, mo(k2));
@@ -122,67 +136,6 @@ async function main() {
   const k6 = await doi(Promise.all([viecGd('thu_hc1_k6a'), viecGd('thu_hc1_k6b')]), 6000);
   k('K6 hai giao dịch cùng lúc (hai quầy cùng bấm), không câu nào chậm → cả hai ghi đủ', !!k6.kq && (await coDong('thu_hc1_k6%')) === 4, mo(k6));
 
-  muc('[S1–S5] Câu đọc / ghi / giao dịch treo');
-  datLai((sql) => (/thu_hc1_s1/.test(sql) ? 'treo' : undefined));
-  const s1 = await doi(db.query("SELECT value FROM pos_settings WHERE key = 'thu_hc1_s1'"));
-  k('S1 câu ĐỌC treo → 503 KHO_QUA_HAN, lời "Kho dữ liệu trả lời quá lâu", trong ≤ hạn cả câu + 0,4 s, đọc lại (≥ 2 lần gửi)',
-    s1.loi?.code === 'KHO_QUA_HAN' && s1.loi.status === 503 && s1.loi.message === LOI_CHAM && s1.ms <= HAN.DOC_TONG_MS + 400 && soGui(/thu_hc1_s1/) >= 2, `${mo(s1)} · ${soGui(/thu_hc1_s1/)} lần gửi`);
-  datLai((sql) => (/thu_hc1_s1c/.test(sql) ? 'treo' : undefined));
-  globalThis.setTimeout = (fn, ms, ...a) => setTimeoutGoc(fn, ms === (db.CHO_DOC_MS || [])[0] ? ms + 400 : ms, ...a);   // đồng hồ trễ: chờ đọc lại xong thì đã quá mốc
-  const s1c = await doi(db.query("SELECT value FROM pos_settings WHERE key = 'thu_hc1_s1c'"));
-  globalThis.setTimeout = setTimeoutGoc;
-  k('S1c hết mốc TRƯỚC lần đọc lại (đồng hồ trễ) → vẫn 503 KHO_QUA_HAN lời "quá lâu" (không lỗi thô → 500)',
-    s1c.loi?.code === 'KHO_QUA_HAN' && s1c.loi.status === 503 && s1c.loi.message === LOI_CHAM, mo(s1c));
-  datLai((sql) => (/thu_hc1_s2/.test(sql) ? 'treo' : undefined));
-  const s2 = await doi(db.run("UPDATE pos_settings SET value = 'x' WHERE key = 'thu_hc1_s2'"));
-  k('S2 run() GHI treo → 503 KHO_MAT_KET_NOI lời "chưa biết đã ghi", ≤ hạn ghi + 0,4 s, gửi ĐÚNG 1 lần (không tự gửi lại — K7)',
-    s2.loi?.code === 'KHO_MAT_KET_NOI' && s2.loi.status === 503 && s2.loi.message === LOI_GHI && s2.ms <= HAN.GHI_MS + 400 && soGui(/thu_hc1_s2/) === 1, `${mo(s2)} · ${soGui(/thu_hc1_s2/)} lần gửi`);
-  datLai((sql) => (/thu_hc1_s2b/.test(sql) ? 'treo' : undefined));
-  const s2b = await doi(db.query("UPDATE pos_settings SET value = 'x' WHERE key = 'thu_hc1_s2b' RETURNING key"));
-  k('S2b câu GHI đi qua query() treo → KHO_MAT_KET_NOI lời "chưa biết đã ghi" (không phải KHO_QUA_HAN), gửi 1 lần',
-    s2b.loi?.code === 'KHO_MAT_KET_NOI' && s2b.loi.message === LOI_GHI && soGui(/thu_hc1_s2b/) === 1, `${mo(s2b)} · ${soGui(/thu_hc1_s2b/)} lần gửi`);
-
-  datLai((sql, kieu) => (kieu === 'tx' && G.gui.filter((x) => x.kieu === 'tx').length === 2 ? 'treo' : undefined));   // câu thứ 2 của giao dịch treo
-  const s3 = await doi(viecGd('thu_hc1_s3'));
-  k('S3 câu thứ 2 trong giao dịch treo → route trả lỗi KHO_MAT_KET_NOI "chưa biết đã ghi" (rollback không treo theo), ≤ hạn ghi + 0,6 s',
-    s3.loi?.code === 'KHO_MAT_KET_NOI' && s3.loi.message === LOI_GHI && s3.ms <= HAN.GHI_MS + 600, mo(s3));
-  datLai(() => undefined);
-  const s3n = await doi(coDong('thu_hc1_s3%'));
-  k('S3 giao dịch bị đóng → kho KHÔNG có dòng nào của nó (câu 1 đã chạy cũng bị huỷ)', s3n.kq === 0, mo(s3n) + ' · ' + J(s3n.kq));
-  const s5 = await doi(viecGd('thu_hc1_s5'), 6000);
-  const s5n = await coDong('thu_hc1_s5%');
-  k('S5 hai người cùng bấm: giao dịch ngay sau giao dịch bị đóng vẫn ghi được (khoá ghi đã nhả)', !s5.loi && !s5.treo && s5n === 2, `${mo(s5)} · ${s5n} dòng`);
-  datLai((sql, kieu) => (kieu === 'rollback' ? 'treo' : undefined));   // câu lỗi THƯỜNG (bảng không có) rồi ROLLBACK không trả lời
-  const s3r = await doi(viecGd('thu_hc1_s3r', (tx) => tx.run('INSERT INTO bang_khong_co_hc1 (x) VALUES (1)')));
-  datLai(() => undefined);
-  const s3rn = await doi(viecGd('thu_hc1_s3r_sau'), 3000);
-  k('S3r câu lỗi thường rồi ROLLBACK treo → route vẫn nhận lỗi gốc trong ≤ hạn ghi + 0,6 s, giao dịch sau ghi được (khoá nhả)',
-    !!s3r.loi && !s3r.treo && /bang_khong_co_hc1/.test(s3r.loi.message) && s3r.ms <= HAN.GHI_MS + 600 && !s3rn.loi && !s3rn.treo, `${mo(s3r)} · sau: ${mo(s3rn)}`);
-  datLai((sql, kieu) => (kieu === 'commit' ? 'treo' : undefined));
-  const s4 = await doi(viecGd('thu_hc1_s4'));
-  k('S4 commit treo → KHO_MAT_KET_NOI "chưa biết đã ghi", ≤ hạn ghi + 0,6 s, commit gửi ĐÚNG 1 lần', s4.loi?.code === 'KHO_MAT_KET_NOI' && s4.loi.message === LOI_GHI
-    && s4.ms <= HAN.GHI_MS + 600 && soGui(/^COMMIT$/, 'commit') === 1, `${mo(s4)} · commit ${soGui(/^COMMIT$/, 'commit')} lần`);
-  datLai(() => undefined);
-
-  muc('[S9] Tầng 2: fetch riêng của client Turso huỷ THẬT yêu cầu HTTP treo');
-  let soDong = 0;
-  const svTreo = http.createServer((req) => { req.socket.on('close', () => { soDong++; }); });
-  await new Promise((ok) => svTreo.listen(0, '127.0.0.1', ok));
-  const s9 = typeof db.fetchKho === 'function' ? await doi(db.fetchKho(`http://127.0.0.1:${svTreo.address().port}/v2/pipeline`, { method: 'POST', body: '{}' })) : { treo: true, ms: 0 };
-  await ngu(100);
-  k('S9 fetchKho tới máy chủ treo → ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s, ổ cắm bị đóng', !!s9.loi && s9.ms <= HAN.GHI_MS + HAN.HTTP_THEM_MS + 500 && soDong >= 1,
-    typeof db.fetchKho !== 'function' ? 'chưa có fetchKho' : `${mo(s9)} · đóng ${soDong}`);
-  svTreo.close();
-  const svThan = http.createServer((req, res) => { req.resume(); res.writeHead(200, { 'Content-Type': 'application/json' }); res.write('{"a":'); });
-  await new Promise((ok) => svThan.listen(0, '127.0.0.1', ok));
-  const s9b = typeof db.fetchKho === 'function' ? await doi(db.fetchKho(`http://127.0.0.1:${svThan.address().port}/v2/pipeline`, { method: 'POST', body: '{}' }).then((r) => r.text())) : { treo: true, ms: 0 };
-  k('S9b fetchKho: máy chủ trả dòng đầu rồi treo giữa THÂN → vẫn ném trong ≤ hạn ghi + hạn thêm HTTP + 0,5 s (hạn phủ cả lúc đọc thân)',
-    !!s9b.loi && s9b.ms <= HAN.GHI_MS + HAN.HTTP_THEM_MS + 500, typeof db.fetchKho !== 'function' ? 'chưa có fetchKho' : mo(s9b));
-  svThan.close();
-  k('S9c client Turso THẬT (initDatabase) dùng fetchKho — không phải fetch mặc định không hạn', !!G.cauHinh && typeof db.fetchKho === 'function' && G.cauHinh.fetch === db.fetchKho,
-    G.cauHinh ? 'fetch: ' + (G.cauHinh.fetch ? G.cauHinh.fetch.name || 'hàm khác' : 'không có') : 'chưa tạo client');
-
-  muc('[R1 · S8] Route thật: GET /api/pos/settings/:key kho treo → 503 KHO_QUA_HAN; [CHAM]');
   const express = require(path.join(GOC, 'node_modules', 'express'));
   const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
   const app = express();
@@ -191,7 +144,6 @@ async function main() {
   app.use('/api/pos', db.mocLoiKho);
   app.use('/api/pos/settings', require(path.join(GOC, 'server', 'routes', 'settings.js')));
   app.use('/api/pos/backup', require(path.join(GOC, 'server', 'routes', 'backup.js')));   // K8
-  app.get('/api/pos/thu-hc1-r2', async (req, res, next) => { try { res.json(await db.query("SELECT 'thu_hc1_r2' AS x")); } catch (e) { next(e); } });   // khuôn route ném lỗi cho bộ bắt chung (auth.js, index.js)
   app.use((err, req, res, next) => { if (db.traLoiKho(res, err)) return; res.status(500).json({ error: 'x' }); });   // khuôn index.js
   const sv = await new Promise((ok) => { const s = app.listen(0, '127.0.0.1', () => ok(s)); });
   const cong = sv.address().port;
@@ -200,38 +152,18 @@ async function main() {
   const goi = (duong) => new Promise((xong, hong_) => http.get({ host: '127.0.0.1', port: cong, path: duong, headers: { Authorization: 'Bearer ' + tk } }, (res) => {
     let t = ''; res.on('data', (c) => { t += c; }); res.on('end', () => { try { xong({ status: res.statusCode, than: JSON.parse(t) }); } catch (e) { hong_(e); } });
   }).on('error', hong_));
-  datLai((sql) => (/WHERE key = \?/.test(sql) && /pos_settings/.test(sql) ? 'treo' : undefined));
-  const r1 = await doi(goi('/api/pos/settings/thu_hc1_r1'));
-  k('R1 kho treo → máy chủ TRẢ LỜI 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" } trong ≤ hạn cả câu + 0,6 s',
-    r1.kq?.status === 503 && r1.kq.than.code === 'KHO_QUA_HAN' && r1.kq.than.error === LOI_CHAM && r1.ms <= HAN.DOC_TONG_MS + 600, r1.treo ? mo(r1) : J(r1.kq) + ' ' + r1.ms + ' ms');
-  datLai((sql) => (/thu_hc1_r2/.test(sql) ? 'treo' : undefined));
-  const r2 = await doi(goi('/api/pos/thu-hc1-r2'));
-  k('R2 lỗi quá hạn đi tới bộ bắt lỗi chung (traLoiKho — auth.js / index.js) → 503 { code: KHO_QUA_HAN, error: "Kho dữ liệu trả lời quá lâu…" }',
-    r2.kq?.status === 503 && r2.kq.than.code === 'KHO_QUA_HAN' && r2.kq.than.error === LOI_CHAM, r2.treo ? mo(r2) : J(r2.kq));
-  datLai((sql) => (/WHERE key = \?/.test(sql) && /pos_settings/.test(sql) ? 'treo' : undefined));
-  if (db.HAN_KHO) Object.assign(db.HAN_KHO, { DOC_MS: 1300, DOC_TONG_MS: 2300 });
-  nhatKy.length = 0;
-  const s8 = await doi(goi('/api/pos/settings/thu_hc1_s8'), 5000);
-  await ngu(100);
-  if (db.HAN_KHO) Object.assign(db.HAN_KHO, HAN);
-  k('S8 yêu cầu quá hạn (> 2 s) in đúng MỘT dòng [CHAM] khi trả lời', s8.kq?.status === 503 && nhatKy.filter((l) => l.startsWith('[CHAM]')).length === 1, mo(s8) + ' · ' + J(nhatKy.filter((l) => l.startsWith('[CHAM]'))));
-  const cham8 = nhatKy.find((l) => l.startsWith('[CHAM]')) || '';
-  const treo8 = soGui(/WHERE key = \?/);   // mỗi lần gửi câu đọc (lần đầu + đọc lại) đều treo ở kho tới khi trả 503
-  k('S8b dòng [CHAM] của yêu cầu trả 503 vì câu kho treo: "đang chờ <số lần gửi còn treo> câu" (đếm theo lời gọi gốc, không theo hạn)',
-    treo8 >= 2 && cham8.endsWith(` · đang chờ ${treo8} câu`), `${treo8} lần gửi · ${J(cham8)}`);
-
   // [K8] A6 theo ĐƯỜNG THẬT (soát lần 3): xuất toàn bộ /export-all (cùng hàm dungTepSaoLuu với cửa đêm /tu-dong) và khôi phục /restore từ tệp đó
   muc('[K8] Route thật: xuất toàn bộ + khôi phục khi từng câu chậm (cả lượt > hạn) → phải KHÔNG bị chặn');
   const goiTep = (duong, them = {}) => fetch(`http://127.0.0.1:${cong}${duong}`, { ...them, headers: { Authorization: 'Bearer ' + tk } })
     .then(async (r) => ({ status: r.status, kieu: r.headers.get('content-type') || '', buf: Buffer.from(await r.arrayBuffer()) }));
-  try {   // kho còn khoá (đột biến giao dịch không đóng) → ca K8 ĐỎ, bài không sập
+  try {   // lỗi bất ngờ → ca K8 ĐỎ, bài không sập
   await db.run("DELETE FROM pos_settings WHERE key = 'thu_hc1_k5'");   // ảnh 200 KB của K5 vượt ô Excel 32.767 ký tự → /export-all 500 (Phát hiện, ngoài Phạm vi)
   const BANG_CHAM = /^\s*SELECT[\s\S]*FROM (pos_settings|pos_products|pos_customers|pos_users)\b/i;
-  datLai((sql) => (BANG_CHAM.test(sql) ? Math.round(0.6 * HAN.DOC_MS) : undefined));
+  datLai((sql) => (BANG_CHAM.test(sql) ? Math.round(0.6 * HAN.doc) : undefined));
   const k8a = await doi(goiTep('/api/pos/backup/export-all'), 15000);
   const camK8a = soGui(BANG_CHAM);
   k('K8a GET /export-all: ≥ 4 câu đọc, mỗi câu chậm 0,6 × hạn đọc (cả lượt > hạn cả câu) → 200 tệp xlsx',
-    k8a.kq?.status === 200 && /spreadsheetml/.test(k8a.kq.kieu) && k8a.kq.buf.subarray(0, 2).toString() === 'PK' && camK8a >= 4 && k8a.ms > HAN.DOC_TONG_MS,
+    k8a.kq?.status === 200 && /spreadsheetml/.test(k8a.kq.kieu) && k8a.kq.buf.subarray(0, 2).toString() === 'PK' && camK8a >= 4 && k8a.ms > HAN_TONG_DOC,
     k8a.treo ? mo(k8a) : `${k8a.kq?.status} ${k8a.kq?.kieu} · ${camK8a} câu chậm · ${k8a.ms} ms ${J(nhatKy.filter((l) => /LOI/.test(l)).slice(-1))}`);
   if (k8a.kq?.status === 200) {
     const XLSX = require(path.join(GOC, 'node_modules', 'xlsx'));
@@ -240,7 +172,7 @@ async function main() {
     for (const s of ['Cài đặt', '_Metadata']) if (wb.Sheets[s]) XLSX.utils.book_append_sheet(tep, wb.Sheets[s], s);
     const truoc = await coDong('%');
     let chamGhi = 0;
-    datLai((sql, kieu) => (kieu === 'tx' && /pos_settings/.test(sql) && chamGhi++ < 4 ? Math.round(0.6 * HAN.GHI_MS) : undefined));
+    datLai((sql, kieu) => (kieu === 'tx' && /pos_settings/.test(sql) && chamGhi++ < 4 ? Math.round(0.6 * HAN.ghi) : undefined));
     const fd = new FormData();
     fd.append('file', new Blob([XLSX.write(tep, { type: 'buffer', bookType: 'xlsx' })]), 'sao_luu.xlsx');
     const k8b = await doi(goiTep('/api/pos/backup/restore', { method: 'POST', body: fd }), 15000);
@@ -248,7 +180,7 @@ async function main() {
     datLai(() => undefined);
     const sau = await coDong('%');
     k('K8b POST /restore (một giao dịch, 4 câu ghi chậm 0,6 × hạn ghi — cả giao dịch > hạn ghi) → 200 khôi phục xong, số dòng Cài đặt giữ nguyên',
-      k8b.kq?.status === 200 && than.success === true && chamGhi >= 4 && k8b.ms > HAN.GHI_MS && sau === truoc,
+      k8b.kq?.status === 200 && than.success === true && chamGhi >= 4 && k8b.ms > HAN.ghi && sau === truoc,
       k8b.treo ? mo(k8b) : `${k8b.kq?.status} ${J(than).slice(0, 160)} · ${chamGhi} câu chậm · ${k8b.ms} ms · ${truoc} → ${sau} dòng`);
   } else k('K8b POST /restore → 200 (cần tệp của K8a)', false, 'K8a không ra tệp');
   } catch (e) { k('K8 xuất / khôi phục chạy hết, không ném', false, `${e.code || ''} ${e.message}`); }
@@ -267,7 +199,7 @@ async function main() {
     if (u.pathname.endsWith('/treo')) return;
     if (u.pathname.endsWith('/treo-than')) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.write('{"a":'); return; }
     if (u.pathname.endsWith('/loi400')) return tra(400, { error: 'sai', code: 'SAI' });
-    if (u.pathname.endsWith('/cham503')) return tra(503, { error: LOI_CHAM, code: 'KHO_QUA_HAN' });   // máy chủ cắt câu kho ở 18 s, TRƯỚC hạn 20 s của quầy
+    if (u.pathname.endsWith('/cham503')) return tra(503, { error: LOI_DOC_KHO, code: 'KHO_MAT_KET_NOI' });   // máy chủ cắt câu kho ở 18,2 s (KHO-CHAM-1), TRƯỚC hạn 20 s của quầy
     return tra(200, { success: true, data: [] });
   });
   await new Promise((ok) => svQ.listen(0, '127.0.0.1', ok));
@@ -356,7 +288,7 @@ async function main() {
 
   muc('[T1] Thu tiền: quá hạn = "chưa biết đã ghi" (không để nhân viên bấm thu lần hai)');
   const T = await napMo(path.join(SRC, 'pages', 'BanHang', 'tinh.js'));
-  for (const code of ['QUA_HAN', 'KHO_QUA_HAN']) {
+  for (const code of ['QUA_HAN']) {
     const t1 = await T.xuLyThuHong({ loi: { code }, phienId: null, hoi: async () => null, huy: async () => null });
     k(`T1 tạo phiên hỏng vì ${code} → bao_chua_biet (không phải bao_loi)`, t1.viec === 'bao_chua_biet', J(t1));
   }

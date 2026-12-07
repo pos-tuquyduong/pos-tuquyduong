@@ -1,6 +1,6 @@
-// HAN-CHO-1 — MỘT thành phần thay chữ "Đang tải…" khi lời gọi hỏng: quá hạn (quầy QUA_HAN · kho KHO_QUA_HAN) → "Máy chủ chậm — bấm Thử lại";
-// lỗi khác → lời lỗi + nút. Màn không bao giờ quay mãi: gắn ở chỗ trước đây chỉ báo lỗi rồi để nguyên "Đang tải".
-const LA_CHAM = ['QUA_HAN', 'KHO_QUA_HAN'];
+// HAN-CHO-1 — MỘT thành phần thay chữ "Đang tải…" khi lời gọi hỏng: quầy quá hạn (QUA_HAN) → "Máy chủ chậm — bấm Thử lại";
+// lỗi khác (kể cả kho quá hạn — máy chủ trả 503 KHO_MAT_KET_NOI, KHO-CHAM-1) → lời lỗi + nút. Màn không bao giờ quay mãi: gắn ở chỗ trước đây chỉ báo lỗi rồi để nguyên "Đang tải".
+const LA_CHAM = ['QUA_HAN'];
 
 export default function ThuLai({ loi, onThuLai }) {
   return (

@@ -19,13 +19,9 @@ import NutLui from "../components/NutLui";   // GIAO-DIEN-5
 import TieuDeMan from "../components/TieuDeMan";
 import { VungTrang, useNhomTheoMa } from "../components/InPhieu";
 import { getLogo } from "../utils/logoCache";
-<<<<<<< HEAD
-import { fetchCoHan } from "../utils/api";   // HAN-CHO-1: lời gọi có hạn (chỗ tải / tải lên logo do LOGO-TAI-1 lo)
-import ThuLai from "../components/ThuLai";
-=======
-import { logoApi } from "../utils/api";   // LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
+import { fetchCoHan, logoApi } from "../utils/api";   // HAN-CHO-1: lời gọi có hạn · LOGO-TAI-1: tải / xoá logo có hạn, qua api.js
 import { taiLogo } from "../utils/thuNhoAnh";   // LOGO-TAI-1: thu nhỏ ở máy + tải, không bao giờ im lặng
->>>>>>> origin/main
+import ThuLai from "../components/ThuLai";
 import { baoXong, baoLoi, baoLoiTu } from "../components/thongBaoKho.js";   // BAO-1a
 import {
   KHOA_BO_IN, LOAI_IN, NHAN_LOAI, NHAN_NHOM, KHO_BILL, KHO_PHIEU, SO_BAN_TOI_DA, KHO_TEM_HAN,
@@ -335,7 +331,7 @@ const api = {
   // Load TẤT CẢ settings trong 1 call
   loadAll: async () => {
     const token = localStorage.getItem("pos_token");
-    // HAN-CHO-1: hạn chờ do fetchCoHan lo (20 s, QUA_HAN). Bỏ hạn riêng 10 s — nó cắt TRƯỚC 503 KHO_QUA_HAN của máy chủ (18 s) và mất mã lỗi.
+    // HAN-CHO-1: hạn chờ do fetchCoHan lo (20 s, QUA_HAN). Bỏ hạn riêng 10 s — nó cắt TRƯỚC 503 KHO_MAT_KET_NOI của máy chủ (kho quá hạn ≤ 18,2 s — KHO-CHAM-1) và mất mã lỗi.
     const res = await fetchCoHan("/api/pos/settings", { headers: { Authorization: "Bearer " + token } });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { code: data.code });

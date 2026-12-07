@@ -220,11 +220,7 @@ nhom('C · BÁNH CÓC — chỉ được siết, không được nới');
 
 // C1 — fetch trần ngoài api.js. NGƯỠNG CHỈ ĐƯỢC GIẢM.
 // Dọn xong một file thì hạ số này xuống, không bao giờ tăng.
-<<<<<<< HEAD
-const NGUONG_FETCH = 3; // 19 -> 3: HAN-CHO-1 doi 16 cho sang fetchCoHan (utils/api.js, co han cho); con 3 cho logo (logoCache.js co han rieng 8 s, InvoiceSettings tai len / xoa logo) de LOGO-TAI-1; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
-=======
-const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
->>>>>>> origin/main
+const NGUONG_FETCH = 1; // 17 -> 1: HAN-CHO-1 doi 16 cho sang fetchCoHan (utils/api.js, co han cho); con 1 cho logo (logoCache.js co han rieng 8 s); 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (InvoiceSettings.jsx) doi qua logoApi trong utils/api.js; 20 -> 19: DOI-DIEM-1 bo loyaltyApi (fetch tran) o Customers.jsx, doi qua qua utils/api.js; 21 -> 20: GIAO-DIEN-2 xoa Registrations.jsx + CustomerInput.jsx; 22 -> 21: TIEN-KHOA-2 thu no Orders.jsx qua ordersApi.payDebt (31 -> 22: BO-MAN-CU-1 xoa Sales.jsx + CustomerSearch.jsx)
 {
   let n = 0;
   const theoFile = {};
@@ -244,8 +240,9 @@ const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (Invoic
   }
 }
 
-// C2 — HAN-CHO-1: không lời gọi nào chờ mãi. (a) quầy: api.js có ĐÚNG MỘT fetch( — trong goiFetch, có bộ huỷ hẹn giờ; (b) máy chủ: client
-// libsql chỉ tạo qua taoKetNoi (fetchKho), và chỉ lối `db` (có coHan) chạm client gốc ketNoi.execute / ketNoi.transaction.
+// C2 — HAN-CHO-1: không lời gọi nào chờ mãi. (a) quầy: api.js có ĐÚNG MỘT fetch( — trong goiFetch, có bộ huỷ hẹn giờ; (b) máy chủ: dùng lối có
+// hạn của KHO-CHAM-1 (gốc duy nhất) — client libsql chỉ tạo qua taoKetNoi (fetch: fetchKho); fetchKho LUÔN gửi kèm tín hiệu huỷ (tín hiệu của coHan,
+// không có thì AbortSignal.timeout); coHan huỷ thật khi hết hạn; mọi execute / commit trong query, run, beginTransaction đi qua chayKho.
 {
   const api = boGhiChu(doc('client/src/utils/api.js'));
   const goi = (api.match(/async function goiFetch\([^)]*\) \{[\s\S]*?\n\}/) || [''])[0];
@@ -256,23 +253,22 @@ const NGUONG_FETCH = 17; // 19 -> 17: LOGO-TAI-1 uploadLogo + deleteLogo (Invoic
     fail('api.js: một fetch duy nhất, trong goiFetch có hạn chờ', `fetch( trong api.js: ${soFetch}; goiFetch ${goi ? 'thiếu hẹn giờ huỷ / signal' : 'không thấy'} — mọi lời gọi phải qua goiFetch (HAN-CHO-1)`);
   }
   const kho = boGhiChu(doc('server/database.js'));
+  const than = (dau) => { const i = kho.indexOf(dau); return i < 0 ? '' : kho.slice(i, kho.indexOf('\n}', i)); };
   const loi = [];
   const tao = kho.match(/\bcreateClient\s*\(/g) || [];
   if (tao.length !== 1 || !/const taoKetNoi = \(cauHinh\) => createClient\(\{ \.\.\.cauHinh, fetch: fetchKho \}\)/.test(kho)) loi.push(`createClient( ${tao.length} chỗ — chỉ được trong taoKetNoi (fetch: fetchKho)`);
-  const loiDb = (kho.match(/const db = \{[\s\S]*?\n\};/) || [''])[0];
-  for (const m of ['execute', 'transaction']) {
-    const ca = (kho.match(new RegExp(`ketNoi\\.${m}\\s*\\(`, 'g')) || []).length;
-    const trong = (loiDb.match(new RegExp(`ketNoi\\.${m}\\s*\\(`, 'g')) || []).length;
-    if (ca !== 1 || trong !== 1) loi.push(`ketNoi.${m}( ${ca} chỗ (trong lối db: ${trong}) — chỉ lối db được gọi`);
+  const fk = than('async function fetchKho(');
+  if (!/const signal = tin && !tin\.aborted \? tin : AbortSignal\.timeout\(/.test(fk) || !/fetchGoc\([^;]*\bsignal\b/.test(fk)) loi.push('fetchKho không luôn gửi tín hiệu huỷ (tín hiệu coHan hoặc AbortSignal.timeout)');
+  const ch = than('function coHan(');
+  if (!/setTimeout\(\(\) => \{[^}]*huy\.abort\(\)/.test(ch) || !/tinHieuKho\.run\(huy\.signal/.test(ch)) loi.push('coHan không huỷ yêu cầu khi hết hạn');
+  for (const ham of ['async function query(', 'async function run(', 'async function beginTransaction(']) {
+    const t = than(ham);
+    const goiKho = t.match(/\b(db|tx)\.(execute|commit|batch|executeMultiple)\s*\(/g) || [];
+    const coHanCau = t.match(/chayKho\(\(\) => (db|tx)\.(execute|commit)\s*\(/g) || [];
+    if (!t || !goiKho.length || goiKho.length !== coHanCau.length) loi.push(`${ham.replace('async function ', '').replace('(', '')}: ${goiKho.length} câu tới kho, ${coHanCau.length} qua chayKho`);
   }
-  if (!/coHan\(ketNoi\.execute\(cau\), ms\)/.test(loiDb) || !/coHan\(mo, hanGhi\(\)\)/.test(loiDb)) loi.push('lối db thiếu coHan quanh execute / transaction');
-  if (!/tx\.close\(\)/.test((kho.match(/function bocGiaoDich[\s\S]*?\n\}/) || [''])[0])) loi.push('bocGiaoDich không đóng giao dịch khi quá hạn');
-  const loiKhac = kho.match(/\bketNoi\.(batch|executeMultiple|migrate|sync)\s*\(/g) || [];   // lối gửi câu khác của client gốc — không có hạn
-  if (loiKhac.length) loi.push(`client gốc gọi thẳng ${loiKhac.join(', ')} — phải qua lối db có hạn`);
-  const goiGetDb = liet('server', ['.js']).filter((f) => !/database\.js$/.test(f) && /\bgetDb\s*\(/.test(boGhiChu(doc(f))));
-  if (goiGetDb.length) loi.push(`getDb() (client gốc, KHÔNG hạn) bị gọi ở ${goiGetDb.join(', ')} — dùng query / run / beginTransaction`);
-  const ten = 'database.js: mọi câu tới kho qua lối có hạn (db → coHan, client qua taoKetNoi)';
-  if (loi.length) fail(ten, loi.join(' · ') + ' (HAN-CHO-1)'); else pass(ten, 'HAN-CHO-1');
+  const ten = 'database.js: mọi câu tới kho qua lối có hạn (taoKetNoi → fetchKho, chayKho → coHan)';
+  if (loi.length) fail(ten, loi.join(' · ') + ' (HAN-CHO-1 · KHO-CHAM-1)'); else pass(ten, 'HAN-CHO-1 · KHO-CHAM-1');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

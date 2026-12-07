@@ -256,38 +256,18 @@ class ApiClient {
     return this.request(endpoint, data === undefined ? { method: 'DELETE' } : { method: 'DELETE', body: JSON.stringify(data) });
   }
 
-  /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). Không truyền = không hạn (hành vi cũ, syncApi.import). */
+  /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). HAN-CHO-1: không truyền = HAN_QUAY.DAI_MS (syncApi.import). */
   async upload(endpoint, formData, { han } = {}) {
     const url = `${this.baseUrl}${endpoint}`;
     const token = this.getToken();
 
-<<<<<<< HEAD
     const { response, data } = await goiFetch(url, {
       method: 'POST',
       headers: token ? { 'Authorization': `Bearer ${token}` } : {},
       body: formData
-    }, HAN_QUAY.DAI_MS, async (r) => ({ response: r, data: await readBody(r) }));
+    }, han || HAN_QUAY.DAI_MS, async (r) => ({ response: r, data: await readBody(r) }));
 
     // POS-1 — upload đi qua CÙNG bộ phân loại với request().
-=======
-    const huy = han ? new AbortController() : null;
-    const hen = huy && setTimeout(() => huy.abort(), han);
-    let response, data;
-    try {
-      response = await goiFetch(url, {
-        method: 'POST',
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
-        body: formData,
-        ...(huy ? { signal: huy.signal } : {})
-      });
-      // POS-1 — upload đi qua CÙNG bộ phân loại với request().
-      data = await readBody(response);
-    } catch (e) {
-      throw huy?.signal.aborted ? loiQuaHan() : e;
-    } finally {
-      clearTimeout(hen);
-    }
->>>>>>> origin/main
     if (!response.ok) {
       this.raiseForStatus(response, data);
     }
@@ -307,13 +287,10 @@ class ApiClient {
 
   /** ANH-TAI-1: lấy một tệp ảnh công khai theo đường tuyệt đối → { blob, kieu } (kieu = Content-Type thật, chữ thường, bỏ `; charset`). Lỗi → ném Error; quá HAN_TAI_BYTE_MS (kể cả đứt giữa thân ảnh) → QUA_HAN, lời tiếng Việt. */
   async taiTep(duong) {
-    const huy = new AbortController();
-    const hen = setTimeout(() => huy.abort(), HAN_TAI_BYTE_MS);
-    try {
-      const response = await goiFetch(duong, { signal: huy.signal });
-      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
-      return { blob: await response.blob(), kieu: String(response.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
-    } catch (e) { throw huy.signal.aborted ? loiQuaHan() : e; } finally { clearTimeout(hen); }
+    return goiFetch(duong, {}, HAN_TAI_BYTE_MS, async (r) => {   // HAN-CHO-1: hạn của goiFetch phủ cả lúc đọc thân ảnh
+      if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status });
+      return { blob: await r.blob(), kieu: String(r.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase() };
+    });
   }
 
   async download(endpoint, filename) {
@@ -550,14 +527,9 @@ export const giaoHangApi = {
   caiDat: () => api.get('/giao-hang/cai-dat'),
   diaChi: (q) => api.get(`/giao-hang/dia-chi?q=${encodeURIComponent(q)}`, DAI),   // HAN-CHO-1: các lời gọi máy chủ hỏi Ahamove — hạn dài
   diemLay: (data) => api.post('/giao-hang/diem-lay', data),
-<<<<<<< HEAD
   baoPhi: (data) => api.post('/giao-hang/bao-phi', data, DAI),
   danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay; hạn mặc định (máy chủ đọc chuyến song song, mỗi lời ≤ 8 s)
-=======
-  baoPhi: (data) => api.post('/giao-hang/bao-phi', data),
-  danhSach: (docLai) => api.get(`/giao-hang${docLai ? '?doc_lai=1' : ''}`),   // docLai: nút Tải lại — máy chủ hỏi Ahamove ngay
   trangThai: () => api.get('/giao-hang/trang-thai'),   // TB-XEP-1 A3: CHỈ ĐỌC — trạng thái các chuyến gần đây → { chuyen: [{ id, code, trang_thai, tai_xe_ten }] }
->>>>>>> origin/main
   canhBao: () => api.get('/giao-hang/canh-bao'),   // GIAO-MA-TAI-1 A7: lỗi Ahamove gộp 15 phút → { canh_bao: null | {...} }
   nhan: (id) => api.post(`/giao-hang/${id}/nhan`, {}),
   goiXe: (id, loaiXe, tu) => api.post(`/giao-hang/${id}/goi-xe`, { ...(loaiXe ? { loai_xe: loaiXe } : {}), tu }, DAI),   // tu: trạng thái thẻ màn đang thấy
