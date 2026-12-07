@@ -13,17 +13,20 @@
   thêm ca "không thêm nút" (V1 đếm đúng MỘT `<button`); đường "+n" của viên Bán hàng (`moSoChuong` → `bamChuongDangHien` → `.click()`) đi qua
   onClick không có lượt chạm → ca K6.
 
-## Chỗ vá → đột biến (viec/CHUONG-KEO-1/dot_bien.py — sau vòng sửa 2: đối chứng XANH 37 đạt · 0 hỏng · TỔNG 43 · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0)
+## Chỗ vá → đột biến (viec/CHUONG-KEO-1/dot_bien.py — sau vòng sửa 4: đối chứng XANH 40 đạt · 0 hỏng · TỔNG 48 · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0)
+Mọi BẮT là ca TẤT ĐỊNH (chạy ở cổng GitHub); không đột biến nào chỉ ca Chromium D bắt.
 | Chỗ vá / phép | Đột biến | Ca bắt |
 |---|---|---|
 | chuongKeo.js `laKeo` ≥ ngưỡng, hằng NGUONG_KEO / CO_NUT | VS-nguong-lon-hon · VS-nguong-10 · VS-co-nut-40 | P1b · P1 · P1 |
 | `thaNut` phía theo tâm | VS-phia-bang-giua · VS-phia-theo-mep-trai | P2 |
 | `thaNut` kẹp trên / dưới / màn thấp / làm tròn | BV-kep-tren · BV-kep-duoi · VS-kep-duoi-am · VS-khong-lam-tron | P3 · P3 · P3b · P3 |
-| `docViTri` kiểm dữ liệu + try | BV-doc-khong-kiem · VS-doc-y-am · VS-doc-y-chuoi · BV-doc-try | L3 |
+| `docViTri` kiểm dữ liệu + try · biên y = 0 (vòng sửa 4) | BV-doc-khong-kiem · VS-doc-y-am · VS-doc-y-chuoi · BV-doc-try · VS-y-0-bi-bo | L3 · L3 · L3 · L3 · L5 |
 | `ghiViTri` try | BV-ghi-try | L4 |
-| `taoKeo` kéo dính / boBam / xoá dấu / chuột phải / di sau thả / thả hai lần / chạm không ghi / theo tay | VS-keo-khong-dinh · BV-boBam · VS-boBam-khong-xoa · VS-chuot-phai · VS-di-sau-tha · VS-tha-hai-lan · VS-tha-cham-cung-ghi · VS-khong-theo-tay | K3b · K2 · K5 · K7 · K7 · K8 · K1 · K3 |
+| `taoKeo` kéo dính / boBam / xoá dấu / chuột phải / di sau thả / thả hai lần / chạm không ghi / theo tay (hàm; nút thật theo tay: S1c + D3a) | VS-keo-khong-dinh · BV-boBam · VS-boBam-khong-xoa · VS-chuot-phai · VS-di-sau-tha · VS-tha-hai-lan · VS-tha-cham-cung-ghi · VS-khong-theo-tay | K3b · K2 · K5 · K7 · K7 · K8 · K1 · K3 |
 | `boBam(e)` chỉ bỏ click con trỏ thật (vòng sửa 1) | BV-detail · VS-detail-lon-bang-0 · VS-detail-chi-lap-trinh | K10 · K10 · K2 |
 | `xuong` giữ con trỏ (vòng sửa 2) | BV-giu-con-tro | K11 |
+| `tha` kẹp theo chiều cao màn (vòng sửa 4) | VS-rong-thay-cao | K12 |
+| dây nối ở CHỖ GỌI NutChuong: kieuNut(vt, dangKeo) · taoKeo(setDangKeo, setVt) (vòng sửa 4) | VS-goi-kieuNut-null · VS-taoKeo-khong-nho · VS-taoKeo-dao | S1c |
 | `kieuNut` đang kéo không thuộc tính thừa (vòng sửa 1) · đã kéo + gắn vào khung (nhánh vẽ) | VS-them-dang-keo · BV-ve-luon-rong · BV-khung-khong-gan | P4 · V1 · V1 |
 | NutChuong `keoDuoc` mặc định tắt (máy tính) | VS-keoDuoc-mac-dinh-bat | V3 |
 | sổ mang data-phia | BV-so-khong-phia | V5 |
@@ -32,18 +35,19 @@
 | CSS touch-action · kẹp tai thỏ · nút trái · sổ trái · chỉ trong @media | BV-touch-action · VS-kep-khong-tai-tho · BV-css-nut-trai · BV-css-so-trai · VS-css-ngoai-media | S3 · S3 · S3 · S4 · S2 |
 | dist đã build · bộ kiểm gọi bài | BV-dist-cu · BV-kiem-khong-goi | S6 · S7 |
 
-Tên đột biến: VS-nguong-lon-hon, VS-nguong-10, VS-co-nut-40, VS-phia-bang-giua, VS-phia-theo-mep-trai, BV-kep-tren, BV-kep-duoi, VS-kep-duoi-am, VS-khong-lam-tron, BV-doc-khong-kiem, VS-doc-y-am, VS-doc-y-chuoi, BV-doc-try, BV-ghi-try, VS-keo-khong-dinh, BV-boBam, VS-boBam-khong-xoa, BV-detail, VS-detail-lon-bang-0, VS-detail-chi-lap-trinh, VS-chuot-phai, VS-di-sau-tha, VS-tha-hai-lan, VS-tha-cham-cung-ghi, VS-khong-theo-tay, BV-giu-con-tro, VS-them-dang-keo, BV-ve-luon-rong, BV-khung-khong-gan, VS-keoDuoc-mac-dinh-bat, BV-so-khong-phia, BV-onClick-khong-hoi, VS-onClick-khong-truyen-e, BV-pointercancel, BV-layout-khong-keo, VS-layout-may-tinh-keo, BV-touch-action, VS-kep-khong-tai-tho, BV-css-nut-trai, BV-css-so-trai, VS-css-ngoai-media, BV-dist-cu, BV-kiem-khong-goi.
+Tên đột biến: VS-nguong-lon-hon, VS-nguong-10, VS-co-nut-40, VS-phia-bang-giua, VS-phia-theo-mep-trai, BV-kep-tren, BV-kep-duoi, VS-kep-duoi-am, VS-khong-lam-tron, BV-doc-khong-kiem, VS-doc-y-am, VS-doc-y-chuoi, BV-doc-try, BV-ghi-try, VS-keo-khong-dinh, BV-boBam, VS-boBam-khong-xoa, BV-detail, VS-detail-lon-bang-0, VS-detail-chi-lap-trinh, VS-chuot-phai, VS-di-sau-tha, VS-tha-hai-lan, VS-tha-cham-cung-ghi, VS-khong-theo-tay, BV-giu-con-tro, VS-rong-thay-cao, VS-y-0-bi-bo, VS-goi-kieuNut-null, VS-taoKeo-khong-nho, VS-taoKeo-dao, VS-them-dang-keo, BV-ve-luon-rong, BV-khung-khong-gan, VS-keoDuoc-mac-dinh-bat, BV-so-khong-phia, BV-onClick-khong-hoi, VS-onClick-khong-truyen-e, BV-pointercancel, BV-layout-khong-keo, VS-layout-may-tinh-keo, BV-touch-action, VS-kep-khong-tai-tho, BV-css-nut-trai, BV-css-so-trai, VS-css-ngoai-media, BV-dist-cu, BV-kiem-khong-goi.
 
-## Kết quả kiểm (cập nhật sau vòng sửa 2 — mọi số lấy từ lần chạy cuối và `git diff --numstat 0dac39e^ HEAD`)
-- Bài thử `cong_cu/thu_CHUONGKEO1.js` (257 dòng): gốc 0dac39e 3 đạt · 34 hỏng (bang_chung_do.txt) → HEAD 37 đạt · 0 hỏng, phần Chromium 10/10 (ngoài dòng tổng).
-  Không Chromium (PLAYWRIGHT_BROWSERS_PATH trỏ thư mục rỗng, qua tệp bọc trong nháp): "⚠ CHƯA KIỂM … phần D bị bỏ" · SỐ CA 37 · 37 đạt · 0 hỏng — BẰNG nhau (A5).
-  Lịch sử: lần đầu 33 ca (gốc 3 · 30); vòng sửa 1 thêm P4, K10, K10b, D8b → 36 (đỏ trên b14a8c07: 33 · 3, D8b đỏ); vòng sửa 2 thêm K11 → 37.
-- Đột biến: `python3 viec/CHUONG-KEO-1/dot_bien.py` → ĐỐI CHỨNG XANH 37 đạt · 0 hỏng · TỔNG 43 · BẮT 43 · SỐNG 0 · HỎNG 0 · LẠC 0.
+## Kết quả kiểm (cập nhật sau vòng sửa 4 — mọi số lấy từ lần chạy cuối và `git diff --numstat 0dac39e^ HEAD`)
+- Bài thử `cong_cu/thu_CHUONGKEO1.js` (SỐ dòng ở mục Kiểm cuối): gốc 0dac39e 3 đạt · 37 hỏng (bang_chung_do.txt) → HEAD 40 đạt · 0 hỏng, phần Chromium 11/11 (ngoài dòng tổng).
+  Không Chromium (PLAYWRIGHT_BROWSERS_PATH trỏ thư mục rỗng, qua tệp bọc trong nháp): "⚠ CHƯA KIỂM … phần D bị bỏ" · SỐ CA 40 · 40 đạt · 0 hỏng — BẰNG nhau (A5).
+  Lịch sử: lần đầu 33 ca (gốc 3 · 30); vòng sửa 1 thêm P4, K10, K10b, D8b → 36 (đỏ trên b14a8c07: 33 · 3, D8b đỏ); vòng sửa 2 thêm K11 → 37; vòng sửa 4 thêm L5, K12, S1c, D3a → 40.
+- Đột biến: `python3 viec/CHUONG-KEO-1/dot_bien.py` → ĐỐI CHỨNG XANH 40 đạt · 0 hỏng · TỔNG 48 · BẮT 48 · SỐNG 0 · HỎNG 0 · LẠC 0.
 - `npm test -- --day-du`: lần 1 (kho NÔNG) PASS 202 · FAIL 3 · CẢNH BÁO 1 — ba lỗi (thu_BH2 G1, thu_SAOLUUDEM1 B3, thu_NDAPI1 A2) là `git log` tới commit cũ (vd cbbb809)
   mà kho nông không có; đã `git fetch -q --unshallow origin viec/CHUONG-KEO-1` (chỉ tải lịch sử), chạy lại riêng: 100 · 0, 40 · 0, 90 · 0.
-  Lần 2 trên f8ffa65e (sau vòng sửa 1): PASS 205 · FAIL 0 · CẢNH BÁO 1. Lần cuối (sau vòng sửa 2) ghi ở mục "Kiểm cuối" bên dưới.
+  Lần 2 trên f8ffa65e (sau vòng sửa 1): PASS 205 · FAIL 0 · CẢNH BÁO 1. Trên 085035ec (sau vòng sửa 2): PASS 205 · FAIL 0 · CẢNH BÁO 1 — cảnh báo là
+  `! route GET có lệnh ghi (1) — packages.js:196` (máy chủ, có sẵn, ngoài việc này). Lần cuối (sau vòng sửa 4) ở mục "Kiểm cuối" cuối file.
 - Ngân sách (`git diff --numstat`): chuongKeo.js 65 (gồm chú thích) · ThongBao.jsx +10/−5 · index.css +6/−1 · Layout.jsx +1/−1 → ~82 dòng code, sát ~80.
-  Bài thử 257 > ~150: thêm phần Chromium thật (D1–D9 + D8b) mà A5 đòi khi có Chromium, và các ca K10/K10b/K11/P4 của hai vòng soát.
+  Bài thử vượt ~150 dòng: thêm phần Chromium thật (D1–D9, D3a, D8b) mà A5 đòi khi có Chromium, và các ca của ba vòng soát (P4, K10, K10b, K11, K12, L5, S1c).
 - Phát hiện: kéo bằng ngón tay rồi NHẤC KHI CÒN ĐÀ (vuốt) → Chromium nuốt cú chạm KẾ TIẾP (cơ chế chống bấm nhầm sau vuốt của trình duyệt; đo 07.12 trong
   bản nháp: pointerdown có, click 0, chạm thứ hai mới mở). Không có sự kiện click nào tới nút nên mã không chặn được; Safari iPhone chưa đo. Bài D8 dừng tay 200 ms rồi mới nhấc.
 - Phát hiện: `viec/TB-XEP-1/dot_bien.py` đột biến `BV-layout-bo-chuong-noi` neo chuỗi cũ `<NutChuong lop="chuong-noi" />` — nay là HỎNG (khớp 0 lần).
@@ -143,3 +147,59 @@ BÀI HỌC:
 - Lỗi 1: bảng + dòng "Tên đột biến" đủ 43 tên (thêm 5 tên vòng sửa 1 + BV-giu-con-tro). Lỗi 2–3: mục "Kết quả kiểm" viết lại, số lấy từ lần chạy cuối +
   `git diff --numstat`; câu "ghi ở dưới" trỏ vào mục "Kiểm cuối". Lỗi 4: ke_hoach.md bỏ LE_SO / choSo / --so-cho / O1–O2, cập nhật danh sách ca.
 - Nghi ngờ setPointerCapture: thêm ca tất định K11 (đúng pointerId, chuột phải không giữ) + đột biến BV-giu-con-tro → BẮT. Nghi ngờ pointerId: ghi Phát hiện, không sửa.
+
+## /ra-soat vòng 3 — lần soát cuối (agent độc lập, báo cáo nguyên văn — phần kết luận / lỗi / nghi ngờ / nghiệm thu / chưa soát / bài học)
+```
+KHÔNG ĐẠT (chỉ có lỗi NHẸ, đều nằm ở bài thử. Code chạy đúng, không đụng tiền / điểm / ví / bảo mật, không ra ngoài Phạm vi)
+
+Tóm tắt: cả 4 lỗi của vòng 1–2 đều đã sửa thật. Mình chạy lại thì khớp hết: gốc 3 đạt · 34 hỏng, HEAD 37 · 0, phần Chromium 10/10, đột biến 43/43 BẮT, dist dựng lại giống từng byte. Tuy vậy mình tự dựng thêm 5 đột biến ngoài bộ (các bản sửa sai cố ý, chạy trong nháp). Hai cái SỐNG ở mọi nơi, kể cả khi có Chromium. Ba cái chỉ ca Chromium bắt, mà ca Chromium không chạy ở cổng GitHub. Theo LUAT §6.5, hết 3 vòng mà chỉ còn lỗi NHẸ thì phiên chính làm luôn vòng sửa 4: thêm ca thử và đột biến, không phải sửa code.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/components/ThongBao.jsx:151 `{...kieuNut(vt, dangKeo)}`: nhánh vẽ "đang kéo, nút đi theo tay" của thành phần thật không có ca nào khoá — K3 (KHUON_LOI 11.11: "khoá nhánh vẽ") — NHẸ.
+   - Đột biến nháp M2: đổi `kieuNut(vt, dangKeo)` thành `kieuNut(vt, null)`. Kết quả 37 đạt · 0 hỏng, Chromium 10/10, thoát 0, tức SỐNG ở mọi nơi.
+   - P4 chỉ thử hàm thuần `kieuNut`. Các ca D chỉ đo chỗ nút đứng SAU khi thả, không đo lúc đang kéo.
+   - Bảng ở trang_thai.md:24 ghi "theo tay → K3" nghe như đã khoá cả nút thật. Thật ra K3 chỉ khoá `taoKeo`.
+   - Cách sửa gọn: thêm ca D đo vị trí nút giữa `mouse.move` và `mouse.up`. Thêm phép so chuỗi tất định `kieuNut(vt, dangKeo)` + `taoKeo(setDangKeo, setVt)` vào S1b, kèm đột biến.
+2. client/src/components/chuongKeo.js:22 `v.y >= 0`: biên y = 0 không có ca ngay trên biên, chỉ có ca −1 ở L3 (thu_CHUONGKEO1.js:93–95) — K3 — NHẸ.
+   - Đột biến nháp M7: đổi `v.y >= 0` thành `v.y > 0`. Kết quả 37 · 0, Chromium 10/10, SỐNG.
+   - Hậu quả nếu lỗi này lọt vào: kéo nút vượt lên mép trên thì `thaNut` kẹp y về 0 (P3: −1 → 0). Tải lại trang, `docViTri` bỏ chỗ đã lưu, nút nhảy về góc phải trên.
+   - Cần thêm một ca: lưu `{phia, y: 0}` thì đọc ra đúng `{phia, y: 0}`. Hoặc ca nối: thả ở y âm → ghi → đọc lại.
+3. client/src/components/ThongBao.jsx:133 `taoKeo(setDangKeo, setVt)` và chuongKeo.js:54 (đối số `globalThis.innerHeight`): dây nối chỉ có ca Chromium bắt — K3 — NHẸ.
+   - M1 `taoKeo(setDangKeo, () => {})`: 37 · 0. Chỉ D3/D6/D7 đỏ. M3 đảo hai hàm `taoKeo(setVt, setDangKeo)`: 37 · 0. Chỉ D3/D6/D7/D8 đỏ. M4 truyền `innerWidth` vào chỗ chiều cao: 37 · 0. Chỉ D3–D7 đỏ.
+   - Chính dot_bien.py:8 quy định BẮT phải là ca tất định, "không phải ca Chromium D". Theo luật đó, ba đột biến này là SỐNG ở cổng.
+
+NGHI NGỜ:
+- trang_thai.md:44 ghi "Lần cuối … ghi ở mục 'Kiểm cuối' bên dưới". Ở HEAD 085035ec chưa có mục "Kiểm cuối" nào. Phiên chính sẽ ghi ở bước cuối nên KHÔNG tính là lỗi, nhưng phải có trước khi giao.
+- chuongKeo.js:37–41 không kiểm `pointerId`: ngón thứ hai chạm vào giữa lúc kéo sẽ trộn toạ độ. Đã ghi Phát hiện. Không có trạng thái kẹt.
+- Nút đã kéo về mép phải, ở giữa màn (không phải Bán hàng): thẻ góc `.thong-bao-khung` (z 10000, rộng 300, sát phải) có thể đè lên chuông (z 9990), che mất nút cho tới khi thẻ ẩn. Phiếu cấm dời thông báo khác, nên chỉ ghi lại để chủ quán biết khi thử tay.
+- iPhone: chạm giữ lâu trước khi kéo có bật menu chạm giữ hay chọn chữ không (không có `-webkit-touch-callout` / `user-select`). Cần thử tay.
+
+NGHIỆM THU: 4/6 đủ bằng chứng · mục thiếu: A5 (một phần, chờ ghi), A6 (chờ ghi)
+- A1: CÓ — P1–P4, K1–K11, S1b, S3, D2/D3/D6/D8/D8b/D9. Lỗ: nhánh "theo tay" của thành phần thật chưa khoá (lỗi 1).
+- A2: CÓ — L1–L4, V1/V2/V4, S5, D4, D7. Lỗ: biên y = 0 (lỗi 2).
+- A3: CÓ — V5, V6, S4, D5.
+- A4: CÓ — V3, S1, S2.
+- A5: MỘT PHẦN. Đã có: đỏ trên gốc 3 · 34; HEAD 37 · 0; Chromium 10/10; SỐ CA vẫn 37 khi không Chromium (đọc code); 43/43 BẮT; dist khớp byte. Chờ ghi: `cong.js chay`, kết quả /ra-soát. Cổng tĩnh chỉ đỏ A19.
+- A6: chờ ghi.
+
+CHƯA SOÁT ĐƯỢC:
+- `npm test -- --day-du`, `node tu_chay/cong.js chay`, dòng CẢNH BÁO 1. Đường "không có Chromium": chỉ đọc code.
+- iPhone Safari thật: click sau khi kéo bằng ngón, `e.detail`, tai thỏ / env(), chạm giữ, thẻ góc đè nút. Enter thật sau khi kéo: chỉ suy ra từ detail 0.
+
+BÀI HỌC:
+- KHOÁ: đột biến của một thành phần giao diện phải có cả loại "đổi đối số ở CHỖ GỌI" (`kieuNut(vt, null)`, `taoKeo(a, ()=>{})`), không chỉ sửa hàm thuần.
+- NGUYÊN TẮC (K3): giá trị một hàm GHI ra (thaNut kẹp về 0) phải đi khứ hồi qua hàm ĐỌC (docViTri `>= 0`). Ca biên của hàm đọc phải gồm đúng giá trị biên mà hàm ghi sinh ra.
+- NGUYÊN TẮC: khi A5 cho phép phần Chromium nằm ngoài dòng tổng, chỗ vá nào chỉ ca D bắt thì ghi rõ "chỉ D bắt — cổng không bắt" trong bảng đột biến.
+```
+
+### Vòng sửa 4 — chat soát thay (LUAT_XAY_APP §6.5: hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ — không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+Chỉ đúng các lỗi lần soát nêu, KHÔNG đổi code chạy thật (client/src, dist không đổi so với abda2e33):
+- Lỗi 1 (nhánh "đang kéo" ở thành phần thật): ca tất định S1c (khung nút rải `kieuNut(vt, dangKeo)`) + ca Chromium D3a (đo nút GIỮA lúc kéo: tâm nút ở chỗ con trỏ).
+  Đột biến VS-goi-kieuNut-null (= M2) → BẮT ở S1c. Bảng đột biến ghi rõ "theo tay (hàm; nút thật theo tay: S1c + D3a)".
+- Lỗi 2 (biên y = 0): ca L5 (ghi {trai, 0} → đọc lại; thả y −50 → thaNut kẹp 0 → ghi → đọc lại). Đột biến VS-y-0-bi-bo (= M7) → BẮT ở L5.
+- Lỗi 3 (dây nối chỉ Chromium bắt): S1c khoá `taoKeo(setDangKeo, setVt)` đúng thứ tự và `docViTri()` khi keoDuoc; ca K12 (thả đỉnh nút 600 trên màn 390 × 800 → y 600:
+  kẹp theo innerHeight). Đột biến VS-taoKeo-khong-nho (= M1), VS-taoKeo-dao (= M3) → BẮT ở S1c; VS-rong-thay-cao (= M4) → BẮT ở K12.
+- Nghi ngờ "Kiểm cuối": mục đó ghi ở cuối file (dưới đây). Nghi ngờ thẻ góc đè nút và chạm giữ trên iPhone: đưa vào thao tác thử tay A6.
+- Bài thử: gốc 3 · 37 (4 ca mới đều ✗ trên gốc), HEAD 40 · 0, Chromium 11/11, không Chromium SỐ CA 40. Đột biến: đối chứng XANH 40 · 0 · TỔNG 48 · BẮT 48 (mọi BẮT là ca tất định).
+
+SOÁT LẦN CUỐI: chat soát thay
