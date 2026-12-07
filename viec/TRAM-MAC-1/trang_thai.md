@@ -97,7 +97,32 @@ NGHI NGỜ:
 - **Bài E dùng POS giả:** phần [E] (`thu_TRAMMAC1.js:300-312`) dùng POS giả với luật chép rút gọn của hocDiaChi, nên không có ca nào nối trạm thật với máy chủ thật.
 
 NGHIỆM THU:    5/7 mục có bằng chứng về code · mục thiếu: A6 (một phần) · A7 chưa tới bước
-(… chi tiết từng mục A1–A7, CHƯA SOÁT ĐƯỢC, BÀI HỌC — xem mục "Bài học" bên dưới; phần trên chép nguyên các lỗi và nghi ngờ)
+- A1 ✓: U1, U1b, U2, U2b (ARP hai dạng + dòng rác) · E1 (trạm báo ip/mac/tu) · S1 (học) · S2, S2b (cảnh báo, không đè) · C3 (chỉ dò chuỗi).
+- A2 ✓ trong thử: U3–U3f, U4–U4e, U5, U6, E2, E2b, E4. Nhưng LỖI 1 làm hỏng A2 trên Windows có card mạng ảo.
+- A3 ✓: E3 (khởi động) · E5 (đổi mạng).
+- A4 ✓: S5 (401) · S4, S4b (nội bộ, ca ngay trên / ngay dưới) · S3 (MAC khác) · S2c (ghi doi) · S6 (chế độ 2, pc theo bill) · S7, S7b (sửa tay) · D1 (bước 072). Cần thêm ca cho LỖI 2 và LỖI 3.
+- A5 ✓ yếu: C1–C4 chỉ dò chuỗi; bề rộng 390 px chưa thử (thử tay).
+- A6: phần bài thử có đủ các ca phiếu kê. THIẾU đột biến cho khoá đua `hangDoiIn.js:160` và cho kiểm kiểu. Kết quả bộ đột biến chưa có. Các cổng npm test / --day-du / ra-soat / soat-bao-mat / cong.js: chưa tới bước.
+- A7: chưa tới bước.
+
+CHƯA SOÁT ĐƯỢC:
+- `arp -a` thật trên Windows: mục cũ / Unreachable có hiện ra không, thứ tự dòng.
+- Thời gian thật khi nối tới IP không có máy trên Windows.
+- Máy Dell thật có card ảo / VPN hay không.
+- Hiển thị 390 px.
+- Chưa chạy `--day-du` (chỉ xác nhận bundle `index-BpibCXcf.js` có chuỗi mới và cách gộp khi Lưu; dist cùng commit 9e919ff8 với src).
+- Chưa chạy bộ đột biến, npm test, thu_tram.js.
+
+BÀI HỌC:
+- KHOÁ (bài thử):
+  - Cổng mới nhận dữ liệu thô từ trạm / khách phải có ca "sai KIỂU" (mảng / đối tượng thay chuỗi) và đột biến bỏ `typeof`.
+  - Mọi câu ghi có điều kiện chống đua phải có đột biến gỡ điều kiện + ca xen kẽ.
+  - Hàm dò mạng phải có ca "nhiều giao diện, mạng ảo lớn đứng trước".
+- NGUYÊN TẮC (KHUON_LOI):
+  - K4: cổng mới làm cùng việc với cổng có sẵn (ghi `ip`) phải kiểm ĐỦ như cổng có sẵn, kể cả kiểu dữ liệu.
+  - K5: tự sửa cấu hình (đổi IP) phải xét luồng chủ quán vừa sửa tay hoặc đổi vai thiết bị. Có cảnh báo MAC khác thì máy KHÔNG tự sửa.
+  - K1: "mạng của máy = mạng quán" là giả định; máy Windows thật thường có card ảo.
+  - Thêm việc phụ (học, ghi log) vào đường chính (in) thì bọc lỗi, không để kéo đổ đường chính.
 ```
 
 ## Vòng sửa 1
