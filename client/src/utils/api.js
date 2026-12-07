@@ -672,6 +672,12 @@ export const ndKhoaApi = {
   thuHoi: (id, pin) => api.post(`/nd-khoa-sao-luu/${id}/thu-hoi`, { pin })
 };
 
+// WALLET-1: thẻ Cài đặt "📱 App khách hàng" › Thẻ Ví Apple — trạng thái (chứng chỉ đã cài chưa, công tắc) + bật / tắt (khoá the_vi_bat của Cài đặt có sẵn)
+export const theViApi = {
+  trangThai: () => api.get('/kh/the-vi/trang-thai'),
+  bat: (bat) => api.put('/settings', { settings: { the_vi_bat: bat ? '1' : '0' } })
+};
+
 // HANG-1 · Hạng thẻ: cài đặt hạng + gói, PIN chủ quán, cấp / thu hồi hạng chỉ cấp (chủ quán + PIN), nhật ký hạng của khách
 export const hangApi = {
   ds: () => api.get('/tiers'),
