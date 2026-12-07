@@ -144,12 +144,12 @@ async function main() {
   k('v17: khối máy đọc ghi đủ /goi-nap (token: false, 4 trường) + /vi (token: true, 8 trường); có mục "Ghi chú v17" + dòng nhật ký v17',
     thieuV17.length === 0 && HD.cua.find((c) => c.duong === '/goi-nap')?.token === false && HD.cua.find((c) => c.duong === '/vi')?.token === true
     && /### Ghi chú v17/.test(md) && /^- v17 ·/m.test(cat(md, '## Nhật ký')), thieuV17.map((x) => x.join(' ')).join(', '));
-  // v37 (WALLET-1 — viết v27, số tạm v37 khi ghép sau GIOI-THIEU-1 v36): cửa trả TỆP — khối máy đọc ghi `GET /the-vi` (token: true, tep = kiểu .pkpass, tra rỗng), mã THE_VI_CHUA_CAI trong ma_loi,
-  // có mục "Ghi chú v37" + dòng nhật ký v37, và WALLET-1 không còn ở "Đã hẹn". ĐỎ trên hợp đồng gốc (v36 chưa có cửa này).
+  // v41 (WALLET-1 — viết v27, máy ghi tạm v37; chat bàn 47 gộp sau XOA-TK-1 v40 → v41): cửa trả TỆP — khối máy đọc ghi `GET /the-vi` (token: true, tep = kiểu .pkpass, tra rỗng), mã THE_VI_CHUA_CAI trong ma_loi,
+  // có mục "Ghi chú v41" + dòng nhật ký v41 + PHIEN_BAN ≥ 41, và WALLET-1 không còn ở "Đã hẹn". ĐỎ trên hợp đồng gốc (v40 chưa có cửa này).
   const cuaTheVi = HD.cua.find((c) => c.pt === 'GET' && c.duong === '/the-vi');
-  k('v37: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v37" + dòng nhật ký v37; "Đã hẹn" hết WALLET-1',
+  k('v41: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v41" + dòng nhật ký v41; PHIEN_BAN ≥ 41; "Đã hẹn" hết WALLET-1',
     cuaTheVi?.token === true && cuaTheVi?.tep === 'application/vnd.apple.pkpass' && (cuaTheVi?.tra || []).length === 0 && HD.ma_loi.includes('THE_VI_CHUA_CAI')
-    && /### Ghi chú v37 — thẻ hội viên/.test(md) && /^- v37 · [^\n]*WALLET-1/m.test(cat(md, '## Nhật ký')) && !/WALLET-1 — thẻ hội viên/.test(cat(md, '## Đã hẹn', '## Phần máy đọc')), JSON.stringify(cuaTheVi || null));
+    && /### Ghi chú v41 — thẻ hội viên/.test(md) && /^- v41 · [^\n]*WALLET-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 41 && !/WALLET-1 — thẻ hội viên/.test(cat(md, '## Đã hẹn', '## Phần máy đọc')), JSON.stringify(cuaTheVi || null));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -421,7 +421,7 @@ async function main() {
       k('nhan-ma-bill v15: data.voucher_code là mã MỚI (≠ mã in bill) + data.mo_ta là chuỗi', !!r.j.data?.voucher_code && r.j.data.voucher_code !== maBill
         && typeof r.j.data?.mo_ta === 'string', JSON.stringify(r.j.data || null));
     }
-    if (c.tep) {   // WALLET-1 (v37): cửa trả TỆP, không JSON — công tắc mặc định TẮT nên ở đây là 404 KHONG_TIM_THAY; tệp thật + chữ ký thử ở cong_cu/thu_WALLET1.js
+    if (c.tep) {   // WALLET-1 (v41): cửa trả TỆP, không JSON — công tắc mặc định TẮT nên ở đây là 404 KHONG_TIM_THAY; tệp thật + chữ ký thử ở cong_cu/thu_WALLET1.js
       k(`${ten(c)} cửa trả tệp: khối máy đọc ghi \`tep\` là kiểu nội dung (chuỗi) + \`tra\` rỗng`, typeof c.tep === 'string' && /^[a-z]+\/[a-z.+-]+$/.test(c.tep) && (c.tra || []).length === 0);
       k(`${ten(c)} công tắc mặc định TẮT → 404 KHONG_TIM_THAY`, r.status === 404 && r.j.code === 'KHONG_TIM_THAY', `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`);
       const ktTep = await goi(c.pt, url, than);

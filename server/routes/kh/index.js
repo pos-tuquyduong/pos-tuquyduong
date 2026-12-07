@@ -272,7 +272,19 @@ router.get('/toi', async (req, res) => {
   }
 });
 
-<<<<<<< HEAD
+// DONG-Y-1: khách đồng ý Chính sách riêng tư bản `phien_ban` — khách lấy từ token (thân chỉ đọc phien_ban). Lớn hơn số đang lưu → ghi
+// `cua_dong_y`; bằng / nhỏ hơn → không ghi. Trả số đang lưu sau khi ghi. Sai kiểu / ngoài 1…9999 → 400 YEU_CAU_KHONG_HOP_LE.
+router.post('/toi/dong-y', async (req, res) => {
+  try {
+    const phienBan = chuanPhienBan((req.body || {}).phien_ban);
+    if (phienBan === null) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
+    await ghiDongY({ run }, req.khach.id, phienBan, NGUON.CUA_DONG_Y);
+    res.json({ success: true, dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) });
+  } catch (err) {
+    loiMayChu(res, err, 'kh dong-y');
+  }
+});
+
 // WALLET-1: thẻ hội viên trong Ví Apple — tệp .pkpass (tên khách + mã QR = khach.qr của /toi; xem utils/theVi.js). Thứ tự: công tắc (tắt → 404) →
 // chứng chỉ (chưa cài → 503) → hạn mức lượt (chỉ lượt đã qua hai cổng trên mới đếm) → mã QR bằng ĐÚNG hàm của /toi. Khách lấy từ token, không từ tham số.
 async function cuaTheVi(req, res) {
@@ -288,20 +300,6 @@ async function cuaTheVi(req, res) {
   }
 }
 router.get('/the-vi', cuaTheVi);
-=======
-// DONG-Y-1: khách đồng ý Chính sách riêng tư bản `phien_ban` — khách lấy từ token (thân chỉ đọc phien_ban). Lớn hơn số đang lưu → ghi
-// `cua_dong_y`; bằng / nhỏ hơn → không ghi. Trả số đang lưu sau khi ghi. Sai kiểu / ngoài 1…9999 → 400 YEU_CAU_KHONG_HOP_LE.
-router.post('/toi/dong-y', async (req, res) => {
-  try {
-    const phienBan = chuanPhienBan((req.body || {}).phien_ban);
-    if (phienBan === null) return bao(res, 'YEU_CAU_KHONG_HOP_LE');
-    await ghiDongY({ run }, req.khach.id, phienBan, NGUON.CUA_DONG_Y);
-    res.json({ success: true, dong_y_phien_ban: await docDongY({ queryOne }, req.khach.id) });
-  } catch (err) {
-    loiMayChu(res, err, 'kh dong-y');
-  }
-});
->>>>>>> origin/main
 
 // KH-API-3: sửa ten / xung_ho / dia_chi — trường nào có khoá trong thân thì sửa, ít nhất một. Cùng hàm kiểm với đăng ký (maKhach.js).
 // CT-1a: thêm `ngay_sinh` — CHỈ khi đang trống (hàm datNgaySinh của quầy: sai → 400 NGAY_SINH_SAI, đã có → 409 NGAY_SINH_DA_CO). Mọi kiểm 400 của các
