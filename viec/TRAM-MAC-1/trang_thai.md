@@ -265,4 +265,5 @@ BÀI HỌC:
   xoá ô, Lưu, nhập lại" — đổi vai cũng làm vậy (ghi trong Hướng dẫn).
 - Máy Dell có card ảo (WSL / Hyper-V / VPN): mỗi lần dò đủ 1.024 địa chỉ ≈ 11 s (mạng chứa IP cũ được dò TRƯỚC). Máy in tắt cả ngày → mỗi phút một lượt
   hỏi POS trễ ~11 s. Gọn hơn (soát vòng 2 đề xuất): có mạng chứa IP cũ thì chỉ dò mạng đó — để việc sau nếu đo trên máy Dell thật thấy chậm.
-- Bài thử ~650 dòng, vượt ngân sách ~350 dòng thử của phiếu (phần [E] trạm thật + máy in giả + [R] chống đua). Mã chạy thật ~255 dòng, đúng ngân sách.
+- Bài thử cong_cu/thu_TRAMMAC1.js 673 dòng (`wc -l`), vượt ngân sách ~350 dòng thử của phiếu (phần [E] trạm thật + máy in giả + [R] chống đua).
+  Mã chạy thật: `git diff --stat eddf2236 HEAD -- server tram_in client/src kiem_tra_truoc_khi_giao.js` = 248 dòng thêm (gồm 6 dòng của thu_tram.js), đúng ngân sách ~250.
