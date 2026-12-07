@@ -738,3 +738,9 @@ Phiên máy mới mở từ bản chụp cũ (3848f80) không chuyển được 
 - Máy chat: QUYENRA1 76/76 · GONMENU1 79/79 · XOAMON1 79/79 · KHOMON1 121/121 · BAOMATPOS3 42/42 · KHODONVI2 hết đỏ B3h (máy chat thiếu xlsx — cổng GitHub chạy đủ).
 - Phát hiện: xoá NHÓM kèm món (kem_mon) cần sua_mon_gia, xoá MỘT món cần manage_settings — hôm nay hai quyền bằng nhau (069 chép), nhưng nếu chủ quán tách thì lệch → hỏi chủ quán.
 
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 872e600e không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 77bedcec
