@@ -1,7 +1,7 @@
 /**
  * KH-SP-1 · THONG-TIN-MON-1 — thông tin món cho khách. Hai phần dùng chung:
  *  - NutThongTin: dấu ⓘ + thẻ xem ở màn Bán hàng (cũ VÀ mới). Món không có thông tin thì không vẽ gì; chạm ⓘ không thêm món vào giỏ.
- *  - FormThongTinMon: khối "Thông tin cho khách (App)" của trang món Kho (Kho/ThongTinKhach.jsx — MỘT chỗ sửa, THONG-TIN-MON-1): mô tả ngắn, thành phần,
+ *  - FormThongTinMon: khối "Mô tả hiển thị trên web" của trang món Kho (Kho/ThongTinKhach.jsx — MỘT chỗ sửa, THONG-TIN-MON-1): mô tả ngắn, thành phần,
  *    công dụng, nhu cầu, hợp thể chất, giới thiệu dài (nhiều dòng), link video YouTube; đếm ký tự còn lại, lưu một lần. chiXem: không quyền → ô khoá, không nút Lưu.
  * Mã + giới hạn: utils/thongTinMon.js (giống máy chủ). Tiền / luồng bán không đi qua đây.
  * NHU-CAU-1: danh sách nhu cầu đọc từ máy chủ (nhuCauApi.doc) — quầy đọc một lần khi mở thẻ ⓘ đầu tiên (giữ trong trang, Cài đặt sửa xong thì quenNhuCau);
@@ -66,6 +66,11 @@ const nutChon = (bat) => ({
 
 /** Ô chữ của form theo thứ tự phiếu THONG-TIN-MON-1 (nhu cầu + thể chất xen giữa — xem thân form). Giới hạn: GIOI_HAN (= máy chủ). */
 const O_CHU = { mo_ta: 'Mô tả ngắn', thanh_phan: 'Thành phần', cong_dung: 'Công dụng', gioi_thieu: 'Giới thiệu dài' };
+/** NHAN-RO-1: mỗi ô nói rõ chữ hiện ở đâu (web = App KH tuquyduong.com — hợp đồng /api/kh v4 · v37 · v42; quầy = thẻ ⓘ của NutThongTin ở trên). */
+const QUAY = 'Hiện trên web + thẻ ⓘ ở quầy';
+const GOI_Y = { mo_ta: QUAY, thanh_phan: QUAY, cong_dung: QUAY, nhu_cau: 'Khách lọc món theo nhu cầu trên web + thẻ ⓘ ở quầy', the_chat: QUAY,
+  gioi_thieu: 'Chỉ trên web — đoạn giới thiệu, giữ xuống dòng', youtube: 'Chỉ trên web — nút xem video' };
+const goiY = (o) => <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: 2 }}>{GOI_Y[o]}</div>;
 
 /** mon: { sx_product_type, sx_product_id, name, code, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, gioi_thieu, youtube }.
  *  onXong(thongTinMoi) sau khi lưu thành công. chiXem: người không có sua_mon_gia — chỉ xem. */
@@ -100,14 +105,16 @@ export function FormThongTinMon({ mon, onXong, chiXem = false }) {
   };
   const nhomNut = (o, tieuDe, ds, chon, set) => (
     <div data-o={o} style={{ marginBottom: 6 }}>
-      <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: 4 }}>{tieuDe}</div>
+      <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{tieuDe}</div>
+      {goiY(o)}
       {ds.map((x) => <button key={x.ma} type="button" data-ma={x.ma} disabled={chiXem} style={nutChon(chon.includes(x.ma))} onClick={() => bat(chon, set, x.ma)}>
-        {x.ten}{x.hien === 0 ? ' (ẩn ở App)' : ''}</button>)}
+        {x.ten}{x.hien === 0 ? ' (đang ẩn trên web)' : ''}</button>)}
     </div>
   );
   const oChu = (cot, rows = 2) => (
     <label data-o={cot} style={{ display: 'block', marginBottom: 6 }}>
       <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>{O_CHU[cot]} — còn {conLai(cot)} ký tự</span>
+      {goiY(cot)}
       <textarea className="input" rows={rows} style={{ width: '100%' }} value={chu[cot]} disabled={chiXem}
         onChange={(e) => setChu({ ...chu, [cot]: e.target.value })} />
     </label>
@@ -123,6 +130,7 @@ export function FormThongTinMon({ mon, onXong, chiXem = false }) {
       {oChu('gioi_thieu', 6)}
       <label data-o="youtube" style={{ display: 'block', marginBottom: 6 }}>
         <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>Link video YouTube</span>
+        {goiY('youtube')}
         <input className="input" type="url" inputMode="url" style={{ width: '100%' }} placeholder="Dán link YouTube của món (youtube.com hoặc youtu.be)"
           value={chu.youtube} disabled={chiXem} onChange={(e) => setChu({ ...chu, youtube: e.target.value })} />
       </label>
