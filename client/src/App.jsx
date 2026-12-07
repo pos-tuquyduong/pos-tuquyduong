@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 import Login from './pages/Login';
 import Layout from './components/Layout';
-import DonApp from './pages/DonApp';
 import TrangChu from './pages/BanHang';
 import Customers from './pages/Customers';
 import Orders from './pages/Orders';
@@ -98,7 +97,7 @@ function AppRoutes() {
         <Route path="hom-nay" element={<CanQuyen quyen="view_reports"><Reports /></CanQuyen>} />   {/* BH-2: "Hôm nay" = Báo cáo / Đối soát (mặc định đã là ngày hôm nay) */}
         <Route path="quan-ly" element={<QuanLy />} />
         <Route path="don-thu" element={<DonThu />} />   {/* KH-SDT-1: chỉ chủ quán (màn + máy chủ cùng kiểm) */}
-        <Route path="don-app" element={<ThanhLoi man="don-app"><DonApp /></ThanhLoi>} />   {/* KH-MUA-1 */}
+        <Route path="don-app" element={<Navigate to="/orders?loc=app" replace />} />   {/* DON-GOP-1: màn Đơn App gộp vào 📦 Đơn; dấu trang / thông báo cũ vẫn mở được */}
         <Route path="tram-in" element={<TramIn />} />   {/* P17 */}
         <Route path="giao-hang" element={<GiaoHang />} />   {/* GIAO-1: mở từ nút "Giao hàng" ở màn Bán hàng mới */}
       </Route>

@@ -618,8 +618,8 @@ async function main() {
     k('B5 BanHangMoi: giỏ có thẻ tắt trừ tài khoản (cả mẹ) như giỏ nạp; ThuTien chuyển laThe vào lyDoKhongTru',
       /const laThe = !!layThe\(gio\)/.test(bh) && /dungTK: dungTK && !chiTienThat, dungMe: dungMe && dungTK && !chiTienThat/.test(bh)
       && /chiTienThat = laNap \|\| laThe/.test(bh) && /laThe=\{laThe\}/.test(bh) && /lyDoKhongTru\(\{ khach, laNap, laThe \}\)/.test(ttj));
-    const da = fs.readFileSync(path.join(SRC, 'pages', 'DonApp.jsx'), 'utf8');
-    k('E1 DonApp.jsx: đơn nạp hiện nhãn co_nap "đã vào tài khoản, không pha"', /\{d\.co_nap && <div[^\n]*\{d\.co_nap\} — [^\n]*đã vào tài khoản, không pha/.test(da));
+    const da = fs.readFileSync(path.join(SRC, 'pages', 'Orders', 'DanhSachDon.jsx'), 'utf8');
+    k('E1 Orders/DanhSachDon.jsx (DON-GOP-1): đơn nạp (la_don_nap) hiện nhãn "đã vào tài khoản, không pha"', /Number\(o\.la_don_nap\) > 0 && <div[^\n]*đã vào tài khoản, không pha/.test(da));
   });
 
   noiLai();

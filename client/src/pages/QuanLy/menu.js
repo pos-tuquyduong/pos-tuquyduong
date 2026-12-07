@@ -9,8 +9,7 @@ const hien = (coQuyen, quyen) => !quyen || coQuyen(quyen);
 const MAY_TINH = [
   { to: '/', ten: 'Bán hàng' },
   { to: '/hom-nay', ten: 'Hôm nay', quyen: 'view_reports' },
-  { to: '/orders', ten: 'Đơn hàng' },
-  { to: '/don-app', ten: 'Đơn App' },   // GIAO-DIEN-1 B: máy chủ chỉ đòi đăng nhập → không đặt quyền; điện thoại thấy ở bảng "Thêm"
+  { to: '/orders', ten: 'Đơn' },   // DON-GOP-1: một mục = đơn quầy + đơn App + đơn giao (trước là "Đơn hàng" + "Đơn App"); /don-app → /orders?loc=app (App.jsx)
   { to: '/customers', ten: 'Khách hàng' },
   { to: '/kho', ten: 'Kho' },
   { to: '/quan-ly', ten: 'Quản lý' },
@@ -25,7 +24,6 @@ const DIEN_THOAI = [
 ];
 // GIAO-DIEN-5 D4: ngăn "Thêm" trên điện thoại CHỈ chứa mục KHÔNG có ở thanh dưới. `hanhDong` = bấm là LÀM việc, không đổi màn (Màn khách: về Bán hàng + mở khung mã ghép).
 const THEM_DIEN_THOAI = [
-  { to: '/don-app', ten: 'Đơn App' },
   { to: '/kho', ten: 'Kho' },
   { to: '/giao-hang', ten: 'Giao hàng' },
   { to: null, hanhDong: 'man-khach', ten: 'Màn khách' },
@@ -37,8 +35,8 @@ export function dungMenu(coQuyen) {
   return { mayTinh: loc(MAY_TINH), dienThoai: loc(DIEN_THOAI), them: loc(THEM_DIEN_THOAI) };
 }
 
-/** Số đỏ cạnh mục menu: chỉ "Đơn App" có, bằng số đơn mới; 0 / thiếu → 0 (không hiện). */
-export const soDo = (to, so) => (to === '/don-app' && Number(so?.donApp) > 0 ? Number(so.donApp) : 0);
+/** Số đỏ cạnh mục menu: chỉ "Đơn" (/orders) có, bằng số đơn App chờ quầy nhận; 0 / thiếu → 0 (không hiện). */
+export const soDo = (to, so) => (to === '/orders' && Number(so?.donApp) > 0 ? Number(so.donApp) : 0);
 
 // Lối thêm trên màn đã có (App.jsx bọc ThanhLoi quanh màn, không sửa màn): Đơn hàng → Hoàn tiền. (Số dư đã gộp vào trang Khách hàng — GIAO-DIEN-1 C.)
 const LOI_THEM = {

@@ -34,12 +34,12 @@ const NGUONG_ALERT = 0;
 // Màn đã rà BAO-1a: nối ThongBao, không còn alert(.
 // file → số lời GỌI baoXong/baoLoi/baoLoiTu tối thiểu (mỗi nút ghi một cặp xong/lỗi). Gỡ lời gọi mà giữ import thì D2 đỏ.
 const MAN_DA_RA = {
-  'pages/Orders.jsx': 10,
+  'pages/Orders.jsx': 9,   // DON-GOP-1: + Nhận / Xong đơn App (doiBuoc: một lời xong, một lời lỗi — chữ theo bước) chuyển từ DonApp.jsx sang đây; Q4 (chủ quán 06.12): gỡ cửa sổ thu nợ → bớt 3 lời gọi (12 → 9)
   'pages/Refunds.jsx': 4,
   'components/InvoicePrint.jsx': 2,
   'pages/Customers.jsx': 8,   // DOI-DIEM-1: khối đổi quà (2 lời gọi) chuyển sang components/DoiQua.jsx
   'components/DoiQua.jsx': 6,   // DOI-DIEM-1: tải kho quà · đổi xong / đã ghi rồi / lỗi đổi · giao xong / lỗi giao
-  'pages/DonApp.jsx': 3,
+  'pages/Orders/ThanhDonApp.jsx': 1,   // DON-GOP-1: Thử chuông (DonApp.jsx đã gộp vào mục Đơn)
   'pages/DonThu.jsx': 5,
   'pages/DiscountCodes.jsx': 11,
   'pages/InvoiceSettings.jsx': 11,
@@ -76,7 +76,7 @@ const KHOA_NUT = {   // file → [cờ, số chỗ disabled={…cờ…} tối t
   'pages/Orders.jsx': ['deleting', 2],
   'pages/Customers.jsx': ['submitting', 2],
   'pages/DonThu.jsx': ['dangChay', 2],
-  'pages/DonApp.jsx': ['dangBam', 2],
+  'pages/Orders/DanhSachDon.jsx': ['dangBam', 2],   // DON-GOP-1: Nhận · → Xong trên dòng đơn (trước: Đang làm · Xong ở DonApp.jsx)
   'components/CapHang.jsx': ['dangGui', 2],
   'components/ViKhach.jsx': ['dang', 1],
   'components/DoiSoat.jsx': ['dangGhi', 3],
