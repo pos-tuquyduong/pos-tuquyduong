@@ -160,9 +160,10 @@ async function chayMan(tep, tenXuat = 'default', voThem = {}) {
 
   console.log('\nA4 · không đụng màn bản mẫu đã chốt (danh sách TRẮNG: chỉ file của việc được khác gốc)');
   const git = (...a) => spawnSync('git', a, { cwd: GOC, encoding: 'utf8' });
-  // soát lần 3: phép chỉ có nghĩa trong lúc làm việc này — trên nhánh viec/NHAN-RO-1, kể cả cổng PR (checkout tách rời: GITHUB_HEAD_REF).
-  // Trên nhánh việc mà thiếu lịch sử → ĐỎ (không âm thầm bỏ qua); ngoài nhánh (đã gộp, việc khác, cây không .git) → bỏ qua, nói rõ.
-  const nhanhViec = (git('branch', '--show-current').stdout || '').trim() === 'viec/NHAN-RO-1' || process.env.GITHUB_HEAD_REF === 'viec/NHAN-RO-1';
+  // Phép chỉ có nghĩa trong lúc làm việc này, trên máy việc: nhánh viec/NHAN-RO-1 (npm test / cong.js chay tại chỗ). Cổng PR trên GitHub
+  // KHÔNG chạy N7: checkout HEAD tách rời và tu_chay/cong.js:23 bỏ mọi biến GITHUB_* (soát lần 4). Trên nhánh việc mà thiếu lịch sử → ĐỎ;
+  // ngoài nhánh (đã gộp, việc khác, cây không .git) → bỏ qua, nói rõ. Cờ argv --nhanh-viec: CHỈ dot_bien.py dùng, để thử chế độ "trên nhánh".
+  const nhanhViec = process.argv.includes('--nhanh-viec') || (git('branch', '--show-current').stdout || '').trim() === 'viec/NHAN-RO-1';
   // tìm commit theo DÒNG TIÊU ĐỀ, mã việc có ranh giới sau — "NHAN-RO-1b" không phải việc này (soát lần 2)
   const tieuDe = (git('log', '--format=%H %s', 'HEAD').stdout || '').split('\n').map((l) => [l.slice(0, 40), l.slice(41)]);
   const phieu = tieuDe.filter(([, t]) => /^PHIEU: NHAN-RO-1([^A-Za-z0-9._-]|$)/.test(t)).map(([h]) => h).pop() || '';   // log mới → cũ: pop = đầu tiên
@@ -183,7 +184,8 @@ async function chayMan(tep, tenXuat = 'default', voThem = {}) {
   }
   const bo = nhanhViec ? '' : ' — BỎ QUA';
   k(`N7a trong client/src + ban_mau_pos chỉ ${CHO_DOI.length} file của việc khác gốc (mọi màn đã chốt + thành phần của chúng giữ nguyên)${bo}`, !nhanhViec || (!loi && doi.length === 0), loi || js(doi));
-  const doan = (s) => { const i = s.indexOf('const CHU = '); const j = s.indexOf('const nutChon'); return i > 0 && j > i ? s.slice(i, j) : null; };
+  // soát lần 4: cắt từ dòng import ĐẦU TIÊN (gồm import + hàm phụ `dung` mà thẻ ⓘ dùng) tới `const nutChon` — không cắt theo mốc tên gần nhất
+  const doan = (s) => { const i = s.indexOf('\nimport '); const j = s.indexOf('const nutChon'); return i > 0 && j > i ? s.slice(i, j) : null; };
   const nutGoc = A ? doan(git('show', `${A}:client/src/components/ThongTinMon.jsx`).stdout || '') : null;
   k(`N7b thẻ ⓘ NutThongTin (màn Bán hàng, file dùng chung ThongTinMon.jsx) y hệt gốc${bo}`, !nhanhViec || (!!nutGoc && nutGoc === doan(doc('components/ThongTinMon.jsx'))), nutGoc ? 'đoạn NutThongTin đã khác gốc' : 'không đọc được bản gốc');
 

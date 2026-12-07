@@ -3,7 +3,7 @@
     python3 viec/NHAN-RO-1/dot_bien.py [tên...]           (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/NHAN-RO-1/dot_bien.py --liet-ke           (chỉ in danh sách)
     python3 viec/NHAN-RO-1/dot_bien.py --cay-goc <sha>     (bằng chứng ĐỎ như cổng A11: cả cây commit sha + bài thử hiện tại; --bai <file> chỉ một bài; --het in mọi dòng ✗;
-                                                          --gia-ci: giả cổng PR trên nhánh việc — cây không lịch sử thì N7 phải đỏ)
+                                                          --gia-nhanh: chạy bài với cờ --nhanh-viec — cây không lịch sử thì N7 phải đỏ)
 
 Khuôn viec/THONG-TIN-MON-1/dot_bien.py: chép client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi phải
 khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy `node cong_cu/thu_NHANRO1.js --may-chu <bản sao>/server` (bài đọc <bản sao>/client/src).
@@ -73,6 +73,7 @@ DOT_BIEN = [
   ('VS-WEB-CHUONG-TRINH-MO-TA', [(CT, 'Mô tả ngắn (hiện trên App)', 'Mô tả ngắn (hiện trên web)', 1)], r'✗ N8 pages/CaiDat/ChuongTrinh'),
   # ── không đụng màn đã chốt (N7a so nội dung với gốc; N7b đoạn thẻ ⓘ NutThongTin trong file dùng chung) ──
   ('VS-SUA-MAN-CHOT', [('client/src/pages/BanHang/tinh.js', ' * BanHang/tinh.js — phép tính THUẦN', ' * BanHang/tinh.js — sửa nhầm màn đã chốt — phép tính THUẦN', 1)], r'✗ N7a '),
+  ('VS-NUT-DUNG', [(F, 'const dung = (e) => e.stopPropagation();', 'const dung = () => {};', 1)], r'✗ N7b '),   # soát lần 4: hàm phụ ngoài đoạn cũ
   ('VS-NUT-THONG-TIN-DOI-CHU', [(F, '<DongThongTin ten="Thể chất hợp"', '<DongThongTin ten="Thể chất hợp (web)"', 1)], r'✗ N7b '),
   # soát lần 2: thành phần dùng chung của màn chốt (In, Khách hàng)
   ('VS-SUA-IN-PHIEU', [('client/src/components/InPhieu.jsx', ' * InPhieu.jsx — vẽ và in tem cốc', ' * InPhieu.jsx — sửa nhầm — vẽ và in tem cốc', 1)], r'✗ N7a .*InPhieu'),
@@ -131,9 +132,8 @@ def chay_cay_goc(sha, bai):
     shutil.copy(os.path.join(GOC, bai), os.path.join(tmp, bai))
     os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
     os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
-    if '--gia-ci' in sys.argv:   # soát lần 3: giả cổng PR (checkout tách rời) ở cây KHÔNG có lịch sử → N7 phải ĐỎ, không bỏ qua
-      os.putenv('GITHUB_HEAD_REF', 'viec/NHAN-RO-1')
-    r = subprocess.run(['node', bai], cwd=tmp, capture_output=True, text=True, timeout=300)
+    them = ['--nhanh-viec'] if '--gia-nhanh' in sys.argv else []   # soát lần 4: cờ argv — "đang ở nhánh việc" ở cây KHÔNG có lịch sử → N7 phải ĐỎ
+    r = subprocess.run(['node', bai, *them], cwd=tmp, capture_output=True, text=True, timeout=300)
     ra = sach(((r.stdout or '') + (r.stderr or '')).strip())
     dong = [l.strip() for l in ra.splitlines() if '✗' in l]
     print(f'== CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
