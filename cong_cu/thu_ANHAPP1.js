@@ -340,7 +340,10 @@ async function main() {
     const qd = qr.j.data || [];
     k('B4i /qua mỗi quà có `anh`: q3 có ảnh → đúng đường; quà đã ẩn không ra', la(qr, 200) && qd.length >= 1 && qd.every((x) => 'anh' in x)
       && qd.find((x) => x.id === q3)?.anh === DUONG_QUA(q3, phienBan(png(3000, 'qua3'))) && !qd.some((x) => x.id === q1), js(qd.map((x) => [x.id, x.anh])));
-    // /quan
+    // /quan — kho thử không chắc có giá trị gieo sẵn (database.js chỉ gieo khi pos_settings rỗng) → bài tự đặt
+    for (const [kk, v] of [['store_name', 'TÚ QUÝ ĐƯỜNG'], ['store_address', 'LK4 - 129 Trương Định'], ['store_phone', '024 2245 5565']]) {
+      await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [kk, v]);
+    }
     const q = await goi('GET', '/api/kh/quan');
     k('B4j /quan KHÔNG token → 200, đúng 5 khoá + success, lấy từ Cài đặt in bill', la(q, 200) && js(Object.keys(q.j).sort()) === js(['dia_chi', 'dien_thoai', 'email', 'success', 'ten', 'zalo'])
       && q.j.ten === 'TÚ QUÝ ĐƯỜNG' && q.j.dien_thoai === '024 2245 5565' && q.j.zalo === null && q.j.email === null && typeof q.j.dia_chi === 'string', js(q.j));
