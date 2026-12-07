@@ -130,3 +130,19 @@ cong_cu/thu_HOPDONG_KH.js: 163 đạt · 0 hỏng (ghép main: ca v27 → v37, c
 
 SỐ CA cong_cu/thu_XOATK1.js: 111
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 163
+
+════════ Ghép main 872e600e (chat bàn 47, commit 31dde94c) — gỡ xung đột, hợp đồng v40 (06–07.12.2026) ════════
+Trên bản ghép CHƯA gỡ (31dde94c) — ĐỎ, không chạy nổi (đọc bằng git show + grep; người gác cấm git worktree nên không dựng bản sao):
+  git show 31dde94c:cong_cu/thu_HOPDONG_KH.js | grep -c "const ghiV37 =" → 2   (khai báo hai lần = SyntaxError, bài không khởi động)
+  git show 31dde94c:HOP_DONG_API_KH.md        | grep -c "^<<<<<<< "     → 5   (khối máy đọc JSON hỏng; PHIEN_BAN 2 giá trị)
+  git show 31dde94c:server/routes/settings.js | grep -c "^<<<<<<< "     → 2   (SyntaxError → máy chủ không lên → thu_XOATK1 không chạy được)
+  git show 31dde94c:server/routes/backup.js   | grep -c "^<<<<<<< "     → 1
+  git show 31dde94c:client/src/pages/Settings.jsx | grep -c "^<<<<<<< " → 1   (build dist hỏng)
+Sau gỡ (3e319f39 + 33ff6331) → XANH:
+cong_cu/thu_HOPDONG_KH.js: 178 đạt · 0 hỏng (ghép main: khối XOA v37 → v40, sau DONG-Y-1 v39; thêm ca của v38 / v39 / NHU-CAU-1 từ main)
+cong_cu/thu_XOATK1.js: 111 đạt · 0 hỏng (không đổi bài)
+cong_cu/thu_DONGY1.js: 39 đạt · 0 hỏng (bài của main, không đổi)
+cong_cu/thu_SAOLUU2.js: 40 đạt · 0 hỏng (bài của main, không đổi)
+
+SỐ CA cong_cu/thu_XOATK1.js: 111
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 178
