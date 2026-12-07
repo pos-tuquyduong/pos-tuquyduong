@@ -106,3 +106,21 @@ Báo cáo soát (chép tóm tắt; người soát tự chế 16 đột biến, 9
 - `OAnhThe` vẽ `<img>` không có `onError`, và `HangThe.jsx` giữ `anhDoi` ghi đè `h.anh` tới khi tải lại trang: máy khác đổi ảnh hạng thì màn này hiện ảnh vỡ tới khi tải lại. Nhẹ, không tiền.
 - Dòng băm phiên bản ảnh là bản sao thứ 5 (`products.js:464`, `nhuCau.js:141`, `am-thanh.js:79`, `anhNguyenLieu.js:16`, `anhThe.js`) — gom về `anhMon.js` là việc dọn riêng.
 - Ca K5 chỉ phủ `/api/kh/goi-nap`, chưa phủ `/api/kh/menu` / đường hạng của khách (hai nơi này không đổi trong việc này).
+
+## Soát bảo mật
+(Lần 1 — subagent độc lập, chỉ đọc; số lỗi trước lọc: 0, sau lọc: 0 → không cần bước lọc báo nhầm. Báo cáo chép nguyên văn:)
+
+Không tìm thấy lỗ hổng.
+
+Đã đọc `git diff 229e0bea^ HEAD` (bỏ `client/dist`): `server/utils/anhThe.js`, `server/nang_cap/071_anh_the.js`, bốn route gắn `gan(...)` (`goi-nap`, `gift-card`, `tiers`, `products`), `backup.js`, `AnhMon.jsx`, `BanHangMoi.jsx`, ba màn Cài đặt, `client/src/utils/api.js`; cũng đọc `loaiAnh` ở `server/nd/tinh.js:54-60`, `checkPermission` ở `server/middleware/auth.js:101-126`, nơi gắn router ở `server/index.js`.
+- Ai được PUT/DELETE ảnh: chỉ `[authenticate, checkPermission('chi_chu_quan')]` (`anhThe.js:38`, 39, 52); chỉ `role === 'owner'` đi qua; phần mới không cấp quyền này cho vai trò nào. Cùng mẫu ảnh nhu cầu (NHU-CAU-1) và `kh/quay.js:58`.
+- Thứ tự giới hạn thân và xác thực: `nhanAnh` đứng SAU `authenticate` + `checkPermission`; `express.json` toàn cục 5 MB (`index.js:81`) có từ trước, thuộc loại DoS bị loại.
+- Content-Type / XSS: `kieu` chỉ lấy từ `loaiAnh(req.body)` trên byte thật (png / jpeg / webp), bỏ Content-Type khai; SVG / HTML bị 400; GET trả đúng `kieu` + `X-Content-Type-Options: nosniff` (`anhThe.js:66`).
+- SQL: mọi câu dùng tham số `?`; id GET khớp `^\d+$`, phiên bản khớp `^[0-9a-f]+$`.
+- Nhầm loại / id: `loai` lấy từ hằng số khi gắn route; khoá chính `(loai, ma)` + `CHECK(loai IN …)`; `tim` kiểm dòng gốc tồn tại trước khi ghi; GET công khai lọc theo `loai`, `ma`, `phien_ban`.
+- GET công khai chỉ lộ byte ảnh (phải khớp hash 12 hex); danh sách (kèm hash) sau `authenticate`.
+- App KH: không có route mới ở `/api/kh`; `dsGoiBat` dùng chung với App KH giữ nguyên.
+- Thông báo lỗi: ghi dùng `loiGhi`, đọc dùng `loiMayChu`; câu 4xx cố định tiếng Việt + mã. (`tiers.js` có sẵn `res.status(500).json({ error: err.message })` ở GET `/` — có từ trước, ngoài phần thêm.)
+- Xoá nhóm: `xoaTheoMa` cùng giao dịch (`products.js:423-425`). Không đụng tiền / giá / điểm / SĐT / webhook. Client: không `dangerouslySetInnerHTML`; mã nhóm trong URL qua `encodeURIComponent`.
+
+SOÁT BẢO MẬT: ĐẠT
