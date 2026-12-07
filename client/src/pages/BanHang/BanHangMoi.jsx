@@ -25,7 +25,7 @@ import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh m
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
 import { DaiBanKhongKiem } from '../CaiDat/BanKhongKiemKho';   // BAN-THU-1: dải vàng khi chủ quán bật "Bán không kiểm kho"
-import { napDanhSach, useLamMoiKhiQuayLai } from '../../utils/lamMoiKhiQuayLai';   // LAM-MOI-1: món còn / hết + Flash tự làm mới
+import { taoBoNap, useLamMoiKhiQuayLai } from '../../utils/lamMoiKhiQuayLai';   // LAM-MOI-1: món còn / hết + Flash tự làm mới
 import './banHang.css';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -101,13 +101,10 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const baoManKhach = manKhach.baoPhien;
   useEffect(() => { if (qr?.id) baoManKhach(qr.id); }, [qr?.id, baoManKhach]);
 
-  const khoaSp = useRef('');                                // LAM-MOI-1: nội dung danh sách món lần trước — giống thì không setSp (không giật màn)
-  const luotSp = useRef(0);                                 // lượt tải mới nhất — bản về muộn của lượt cũ bỏ
-  const napSanPham = useCallback(async (ngam = false) => {   // ngam: làm mới ngầm — lỗi giữ danh sách cũ, không báo (chỉ lần tải đầu báo)
-    const luot = ++luotSp.current;
-    khoaSp.current = await napDanhSach({ lay: () => productsApi.list({ with_stock: 'true' }), khoaCu: khoaSp.current, datDs: setSp, ngam,
-      baoLoi: (e) => setLoi('Không thể tải danh sách sản phẩm: ' + e.message), conHan: () => luot === luotSp.current });
-  }, []);
+  const boNapSp = useRef(null);                             // LAM-MOI-1: bộ nạp món — chỉ setSp khi nội dung đổi, lượt cũ về muộn bỏ, lỗi ngầm không báo
+  if (!boNapSp.current) boNapSp.current = taoBoNap({ lay: () => productsApi.list({ with_stock: 'true' }), datDs: setSp,
+    baoLoi: (e) => setLoi('Không thể tải danh sách sản phẩm: ' + e.message) });
+  const napSanPham = useCallback((ngam = false) => boNapSp.current(ngam), []);   // ngam = true: làm mới ngầm (chỉ lần tải đầu báo lỗi)
   const napFlash = useCallback(async () => {
     try { const r = await api.get('/flash'); if (r.success) setFlash(r.data); } catch { /* lỗi mạng: coi như không có Flash, không chặn bán */ }
   }, []);

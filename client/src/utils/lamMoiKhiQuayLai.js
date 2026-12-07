@@ -1,19 +1,21 @@
 // LAM-MOI-1 — màn tự làm mới dữ liệu hiển thị (món còn / hết, Flash, công tắc "Bán không kiểm kho") mà không phải tải lại trang.
-// MỘT bộ hẹn giờ chung: gọi lại khi trang hiện lại / lấy lại tiêu điểm + theo nhịp; tab ẩn thì không gọi; đang tải thì bỏ lượt; rời màn thì dọn sạch.
+// MỘT hook dùng chung: gọi lại khi trang hiện lại / lấy lại tiêu điểm + theo nhịp; tab ẩn thì không gọi; đang tải thì bỏ lượt (có hạn); rời màn thì dọn sạch.
 // Chỉ làm việc HIỂN THỊ: máy chủ vẫn tự kiểm đủ hàng lúc tạo đơn. Chỉ dùng useEffect, document / window lấy qua globalThis (thiếu thì coi như đang hiện).
 import { useEffect } from 'react';
 
 export const CHU_KY_LAM_MOI_MS = 60000;   // nhịp chung của mọi màn tự làm mới
+const HE_SO_HAN_TAI = 2;                  // một lượt tải quá 2 nhịp là treo: cho gọi lại (api.get không có hạn — điện thoại đưa nền có thể treo mãi)
 
 /** `lamMoi` phải có danh tính ổn định (useCallback / hàm module) — đổi thì hẹn giờ dựng lại. Lỗi của lamMoi chỉ ghi cảnh báo, không ném. */
 export function useLamMoiKhiQuayLai(lamMoi, nhipMs = CHU_KY_LAM_MOI_MS) {
   useEffect(() => {
     const trang = globalThis.document, cuaSo = globalThis.window;
-    let dangTai = false;
+    let batDau = 0, ma = 0;   // batDau: lúc lượt đang tải bắt đầu (0 = rảnh); ma: số lượt — lượt treo cũ về muộn không được mở khoá lượt mới
     const chay = async () => {
-      if (dangTai || trang?.visibilityState === 'hidden') return;
-      dangTai = true;
-      try { await lamMoi(); } catch (e) { console.warn('LAM-MOI-1: làm mới ngầm lỗi, giữ dữ liệu cũ', e?.message); } finally { dangTai = false; }
+      if ((batDau && Date.now() - batDau < nhipMs * HE_SO_HAN_TAI) || trang?.visibilityState === 'hidden') return;
+      const luot = ++ma;
+      batDau = Date.now();
+      try { await lamMoi(); } catch (e) { console.warn('LAM-MOI-1: làm mới ngầm lỗi, giữ dữ liệu cũ', e?.message); } finally { if (luot === ma) batDau = 0; }
     };
     trang?.addEventListener?.('visibilitychange', chay);
     cuaSo?.addEventListener?.('focus', chay);
@@ -23,19 +25,23 @@ export function useLamMoiKhiQuayLai(lamMoi, nhipMs = CHU_KY_LAM_MOI_MS) {
 }
 
 /**
- * Một lượt tải danh sách: chỉ gọi `datDs` khi nội dung ĐỔI so với `khoaCu` (không giật màn). Trả khoá mới (hoặc `khoaCu` nếu không đổi / lỗi / bản về muộn).
- * `ngam`: lỗi → giữ danh sách cũ, không báo; không ngầm (lần tải đầu) → `baoLoi`. `conHan()` false = có lượt mới hơn → bỏ bản về muộn.
+ * Bộ nạp một danh sách hiển thị (món quầy). Khoá nội dung + số lượt nằm TRONG bộ nạp; chỉ lượt MỚI NHẤT mới được ghi (bản về muộn của lượt cũ bỏ hẳn,
+ * không đụng khoá). Chỉ gọi `datDs` khi nội dung ĐỔI so với lần đã hiện (không giật màn). `nap(ngam)`: ngam = true → lỗi giữ danh sách cũ, không báo;
+ * không ngầm (lần tải đầu) → `baoLoi`.
  */
-export async function napDanhSach({ lay, khoaCu, datDs, baoLoi, ngam = false, conHan = () => true }) {
-  try {
-    const ds = await lay();
-    if (!conHan()) return khoaCu;
-    const khoa = JSON.stringify(ds);
-    if (khoa === khoaCu) return khoaCu;
-    datDs(ds);
-    return khoa;
-  } catch (e) {
-    if (!ngam && conHan()) baoLoi(e);
-    return khoaCu;
-  }
+export function taoBoNap({ lay, datDs, baoLoi }) {
+  let khoa = '', moiNhat = 0;
+  return async (ngam = false) => {
+    const luot = ++moiNhat;
+    try {
+      const ds = await lay();
+      if (luot !== moiNhat) return;
+      const moi = JSON.stringify(ds);
+      if (moi === khoa) return;
+      khoa = moi;
+      datDs(ds);
+    } catch (e) {
+      if (!ngam && luot === moiNhat) baoLoi(e);
+    }
+  };
 }
