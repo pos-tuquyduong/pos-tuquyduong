@@ -201,7 +201,7 @@ async function main() {
     const truoc = await goi('/toi', A.tk);   // nhớ với bộ biến đúng
     process.env[t] = d.moi;
     const r = await goi('/toi', A.tk);
-    const cc = (await theVi.theViDungDuoc()).cc;
+    const cc = theVi.theViDungDuoc ? (await theVi.theViDungDuoc()).cc : undefined;   // gốc chưa có hàm → ca ĐỎ, không sập
     const dung = d.truong ? r.j.khach?.the_vi === true && cc?.[d.truong] === d.moi : r.j.khach?.the_vi === false && !cc;
     k(`T5c đổi RIÊNG ${t} → ${d.truong ? `chứng chỉ ký thẻ mang ${d.truong} MỚI` : 'the_vi false ngay'} (không dùng kết quả nhớ của bộ biến cũ)`,
       truoc.j.khach?.the_vi === true && r.status === 200 && dung,
