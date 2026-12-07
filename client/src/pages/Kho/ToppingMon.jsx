@@ -32,12 +32,12 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         <div className="kho-nho">Thêm vào ly: khách chọn trong khung chọn món, cộng {f.price === '' ? '(chưa có giá)' : vnd(f.price)} mỗi phần. Kho trừ theo công thức.</div>
         <label className="kho-cong-tac">
           <input type="checkbox" checked={f.ban_rieng} onChange={(e) => doi({ ban_rieng: e.target.checked })} />
-          <span><b>Bán riêng trong nhóm Topping</b><small>Khách mua lẻ món này ở tab Topping (quầy và App), không cần kèm ly</small></span>
+          <span><b>Bán riêng trong nhóm Topping</b><small>Khách mua lẻ món này ở tab Topping (quầy và web), không cần kèm ly</small></span>
         </label>
         {f.ban_rieng && (
           <div className="kho-form"><label>Giá bán riêng (đồng / phần)
             <input className="input" type="number" min="1000" step="1000" inputMode="numeric" value={f.gia_ban_rieng} onChange={(e) => doi({ gia_ban_rieng: e.target.value })} /></label>
-            {!(Number(f.gia_ban_rieng) > 0) && <div className="kho-loi">Nhập giá thì món mới hiện ở tab Topping quầy và App</div>}</div>
+            {!(Number(f.gia_ban_rieng) > 0) && <div className="kho-loi">Nhập giá thì món mới hiện ở tab Topping quầy và web</div>}</div>
         )}
         <div className="kho-nho" style={{ margin: '0.75rem 0 0.4rem' }}>Món được thêm topping này (tick ở đây hay ở từng món đều như nhau)</div>
         <div className="kho-chip-hang">
