@@ -15,7 +15,7 @@ const crypto = require('crypto');
 const { query, queryOne, run, beginTransaction } = require('../database');
 const { getNow } = require('./helpers');
 const aha = require('./ahamove');
-const { maViTriLenDau } = require('./maViTri');
+const { maViTriLenDau, DIA_CHI_TOI_DA } = require('./maViTri');
 const { ghiHangHong } = require('../routes/damages');
 
 const LOAI_XE = ['HAN-BIKE', 'HAN-EXPRESS'];
@@ -265,8 +265,8 @@ async function phanGiaiDiaChi({ ma_goi_y: ma, dia_chi: chu }) {
     const d = await aha.chiTietDiaChi(ma);
     return d ? { ...d, can_xac_nhan: false } : loi(400, 'GOI_Y_KHONG_CO', 'Không tìm thấy địa chỉ gợi ý này — gõ lại để chọn');
   }
-  const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài
-  if (t.length < 5 || t.length > 200) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
+  const t = maViTriLenDau(typeof chu === 'string' ? chu.trim().replace(/\s+/g, ' ') : '');   // GIAO-MA-DAU-1: mã vị trí lên đầu TRƯỚC kiểm độ dài (chữ dài quá trần: hàm trả nguyên)
+  if (t.length < 5 || t.length > DIA_CHI_TOI_DA) return loi(400, 'DIA_CHI_TRONG', 'Nhập địa chỉ giao (số nhà, đường, phường / quận)');
   return { dia_chi: t, lat: null, lng: null, can_xac_nhan: true };
 }
 /** GIAO-LOI-1: lời báo lỗi Ahamove — MỘT chỗ. Bận (5xx / 429 / 408) và mất mạng (hết giờ, đứt) cùng lời chủ quán 01.12: đợi rồi bấm lại;
