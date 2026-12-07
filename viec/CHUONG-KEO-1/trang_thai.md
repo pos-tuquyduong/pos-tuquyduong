@@ -264,3 +264,7 @@ BỎ:
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: ff3dfa6e
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: c0f89d93
