@@ -97,3 +97,58 @@ thu_HOPDONG_KH 182/0, loi.js không đổi · A4 bài thử + đột biến có 
 - Nghi ngờ 1: bỏ dòng đếm ở các trạng thái chưa cài (không có gì để đọc).
 - Nghi ngờ 2 (hoá đơn bật): không thêm ca — themHoaDon dùng `{ ...khach, hoa_don }` (index.js:56), ghi lại đây.
 - Đơn giản 1 (C5b): giữ — LUAT §6.9 đòi bài sửa có ca đỏ trên gốc; cổng A11 chạy theo TỪNG file bài thử.
+
+## Soát độc lập — vòng 2 (/ra-soat, agent general-purpose mới, trên HEAD 35103904) — chép nguyên báo cáo
+```
+ĐẠT (có 3 lỗi nhẹ cần sửa ở vòng sau. Không lỗi nào đụng tiền, điểm, ví hay làm lộ thông tin ra câu trả lời hoặc log.)
+LỖI TÌM ĐƯỢC:
+ 1. cong_cu/thu_WALLET2.js:188-198 (T5c) + viec/WALLET-2/dot_bien.py:48 — bài thử chưa khoá đủ "băm ĐÚNG 5 biến". Chú thích ở theVi.js:46-48 hứa vậy, và có hằng
+    số BIEN_CHUNG_CHI ở :48. Nhưng T5c chỉ đổi PASS_MAT_KHAU. Ở bảng chân lý (:127-135), mọi lần đổi chứng chỉ đều đổi cả 5 biến cùng lúc. Đột biến dựng ở scratchpad:
+    - băm chỉ còn ['PASS_MAT_KHAU'] → thu_WALLET2 31 đạt · 0 hỏng (SỐNG).
+    - bỏ PASS_TYPE_ID → thu_WALLET2 31/0, thu_WALLET1 84/0 (SỐNG ở cả hai bài).
+    - bỏ PASS_TEAM_ID → thu_WALLET2 31/0, thu_WALLET1 84/0 (SỐNG ở cả hai bài).
+    - bỏ PASS_CHUNG_CHI_P12 → thu_WALLET1 đỏ 1 ca (tình cờ — A4 ra 429), không phải ca nhắm vào phần nhớ.
+    - bỏ PASS_WWDR_PEM → thu_WALLET1 đỏ.
+    Bộ đột biến chỉ thử 1/5 vế. Hậu quả nếu sau này ai rút bớt danh sách: đổi PASS_TYPE_ID mà tiến trình không khởi động lại thì thẻ vẫn ký bằng typeId cũ
+    (Render đổi biến là khởi động lại → production hiện chưa có hại). Cách gọn: T5c chạy vòng qua cả 5 biến, mỗi biến kiểm "mở .p12 lại đúng 1 lần"; thêm đột
+    biến bỏ từng biến khỏi băm. — K3 (bổ sung 11.11: đột biến cho TỪNG vế kiểm).
+ 2. server/utils/theVi.js:47 — chú thích "Chỉ giữ băm (không giữ thêm bản sao chứng chỉ / mật khẩu)" sai so với code: daNho.cc (:49, :52) giữ suốt đời tiến trình
+    đối tượng moChungChi trả về (signerCert PEM + signerKey khoá riêng ĐÃ GIẢI MÃ). Rủi ro thực gần như không đổi (process.env vốn đã giữ .p12 + mật khẩu), nhưng
+    chú thích là khẳng định sai. Sửa thành "giữ băm 5 biến + chứng chỉ đã mở (trong bộ nhớ tiến trình, không ghi log / không trả ra)". — K1 (TU-CHAY-6).
+ 3. viec/WALLET-2/TRA_LOI_APPKH.md:18 — "POS nhớ kết quả kiểm chứng chỉ nên `/toi` không chậm thêm" nói quá: mỗi /toi vẫn thêm một truy vấn pos_settings
+    (theVi.js:57 theViBat, tuần tự sau docDongY ở index.js:272-273 — trên Render là một lượt mạng tới Turso) + một lần băm sha256 (theVi.js:51). Nên viết "không mở
+    chứng chỉ mỗi lần; chỉ thêm một lần đọc cài đặt". — K1, lỗi chữ, nhẹ.
+NGHI NGỜ:
+ - theVi.js:46 và tên ca thu_WALLET2.js:167 ghi "10–20 ms", số đo vòng 1 là 11,4–22,7 ms → nên "~10–25 ms" hoặc trích đúng số.
+ - Đối tượng cc nhớ chung dùng lại ở /the-vi (index.js:296-299 → dungThe :68-78). grep server/ + cong_cu/: không chỗ nào sửa cc; dungThe chỉ đọc chuỗi, dựng đối
+   tượng MỚI cho PKPass (:70). Chưa có khoá chặn về sau — có thể Object.freeze ở :40.
+ - T5 "bật + đã cài" (thu_WALLET2.js:148) đo được "1 lần" nhờ hàng ngay trước (bật + chưa cài) xoá biến làm băm đổi — ca vẫn đúng, nhưng phụ thuộc thứ tự BANG.
+KIỂM THEO KHUÔN:
+ 1. K3 — có giá trị, trừ lỗi 1. `dot_bien.py --cay-goc 057cea6` → thu_WALLET2 7/24, thu_KH1 E1 đỏ (156/1), thu_ANHMON2 E6 đỏ (25/1), thu_THONGTINMON1 C5b đỏ (87/1),
+    khớp bang_chung_do.txt. Bài HEAD trên server ở 2710e5a1: 29 đạt · 2 hỏng (T5 "1 + 1", T6 "10 lần"), khớp. Ca đếm mở .p12 đo HÀNH VI. dot_bien.py: đối chứng
+    xanh (84/0, 31/0), 20 BẮT / 20.
+ 2. K4 — 1 chỗ gọi moChungChi (theVi.js:52), 3 chỗ qua phần nhớ: quay.js:43 daCai (ý nghĩa không đổi, rẻ hơn; thu_WALLET1 A3/A4 xanh), index.js:264, :296.
+    Không chỗ nào đi vòng. Chưa xử lý: lỗi 1.
+ 3. K5 — khởi động đã cài → mở 1 lần; thiếu biến → null được nhớ; bật công tắc về sau → mở lần đầu; đổi biến trong tiến trình → mở lại (T5c); Render đổi biến →
+    khởi động lại; yêu cầu đồng thời → docChungChi đồng bộ, không đua; chứng chỉ hết hạn → như cũ; /the-vi 404/503/429/200 → T4 + thu_WALLET1 84/0. Không chặn oan.
+ 4. K1 — lỗi 2, 3, nghi ngờ 1. Còn lại khớp (trang_thai.md:20, :30; bang_chung_do 7/24, 29/2; Ghi chú v44 "KHÔNG trả 404 / 503 (vẫn có thể 429)" khớp index.js:296-298).
+ 5. Tiền — không đụng. 6. P1 — không có file client/. 8. Đơn giản — phần nhớ ~6 dòng, đúng chỗ; sha256 hợp lý. Góp ý Object.freeze; T5c xem lỗi 1.
+NGHIỆM THU:    4/5 mục đủ bằng chứng · mục thiếu: A4 (npm test, --day-du, /ra-soat vòng 2, cong.js chay phiên chính đang chạy; phần nhớ thiếu đột biến từng biến — lỗi 1)
+ A1 có (theVi.js:60-64, index.js:296-297, :264, T1/T4, DAO-THU-TU) · A2 có (index.js:273, T2, T6, T7) · A3 có (PHIEN_BAN 44, bảng, Ghi chú v44, máy đọc, nhật ký;
+ thu_HOPDONG_KH 182/0) · A4 bài thử + đột biến có (không Chromium) · A5 có (TRA_LOI_APPKH.md:12-18).
+CHƯA SOÁT ĐƯỢC: npm test toàn bộ, --day-du, cong.js chay. Số ca thu_KH1 / thu_ANHMON2 / thu_THONGTINMON1 trên HEAD (không chạy lại). Thời gian mở chứng chỉ Apple
+ thật + độ trễ Turso trên Render. Render đổi biến có khởi động lại thật không (suy theo cách Render làm). Đột biến tự dựng ở scratchpad m1…m6, kho không bị đụng.
+BÀI HỌC:
+ - KHOÁ: thu_WALLET2 T5c đổi lần lượt TỪNG biến trong BIEN_CHUNG_CHI, mỗi biến kiểm "mở .p12 lại 1 lần"; đột biến VS-WALLET2-NHO-THIEU-<BIẾN> cho cả 5 biến.
+ - NGUYÊN TẮC (K3): phần nhớ "theo khoá gồm N thành phần" phải có N đột biến bỏ từng thành phần, mỗi đột biến một ca chỉ đổi đúng thành phần đó.
+ - NGUYÊN TẮC (K1): chú thích "không giữ bản sao" phải đối chiếu với thứ thật sự gán vào biến nhớ (ở đây giữ khoá riêng đã giải mã).
+ - NGUYÊN TẮC (K1): trước khi hứa hiệu năng với hệ khác ("không chậm thêm"), kể hết mọi việc cửa đó làm thêm, kể cả truy vấn CSDL.
+```
+
+### Vòng sửa 2 (máy) — làm theo lỗi 1, 2, 3 + nghi ngờ 1
+- Lỗi 1: T5c thêm vòng đổi RIÊNG từng biến trong 5 biến (thêm một khoảng trắng — giá trị đổi, chứng chỉ vẫn dùng được trừ mật khẩu) → mỗi biến "mở .p12 lại đúng
+  1 lần"; 5 đột biến VS-WALLET2-NHO-THIEU-P12 / -MAT-KHAU / -TYPE-ID / -TEAM-ID / -WWDR thay cho VS-WALLET2-NHO-THIEU-BIEN.
+- Lỗi 2: sửa chú thích theVi.js — giữ băm + chứng chỉ đã mở trong bộ nhớ tiến trình (không ghi log / không trả ra).
+- Lỗi 3: thư App KH — "không mở chứng chỉ mỗi lần; mỗi /toi chỉ thêm một lần đọc cài đặt".
+- Nghi ngờ 1: "10–20 ms" → "~10–25 ms" (số đo vòng 1: 11,4–22,7 ms trên chứng chỉ giả).
+- Nghi ngờ 2 (Object.freeze): không làm — không chỗ nào sửa cc (người soát đã grep), thêm khoá thì phải thêm ca + đột biến ngoài mục tiêu phiếu; ghi lại đây.
