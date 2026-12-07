@@ -73,4 +73,4 @@ Ngày 07.12.2026. Trên code gốc: 5 đạt · 36 hỏng (phần D: 34 ca đỏ
   ✗ D6 [800px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
   ✗ D0b [800px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
 
-SỐ CA thu_DONHOP1.js: 41 (đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 41 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA)
+SỐ CA cong_cu/thu_DONHOP1.js: 41 (đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 41 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA)
