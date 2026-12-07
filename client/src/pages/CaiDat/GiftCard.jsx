@@ -3,11 +3,12 @@
 // người khác chỉ xem, ô khoá. Không xoá (thẻ đã bán trỏ tới mệnh giá) — bớt thì Tắt. Máy chủ kiểm mọi giá trị (sai → hiện nguyên lời báo).
 import { useEffect, useState } from 'react';
 import { Plus, Save, Pencil, Power, Gift } from 'lucide-react';
-import { giftCardApi } from '../../utils/api';
+import { giftCardApi, anhTheApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import HoiPin from '../../components/HoiPin';
+import { OAnhThe } from '../BanHang/AnhMon';   // ANH-THE-1
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 const TRONG = { ten: '', khach_tra: '', vao_tk: '', thu_tu: 0 };
@@ -31,6 +32,7 @@ export default function GiftCard() {
     } catch (e) { setTaiLoi(lyDoLoi(e)); baoLoiTu('tải gift card', e); }
   };
   useEffect(() => { tai(); }, []);
+  const doiAnh = (id, anh) => setDs((d) => d.map((g) => (g.id === id ? { ...g, anh } : g)));   // ANH-THE-1
 
   const hoi = (tieuDe, ten, viec) => { setLoiLuu(''); setHoiPin({ tieuDe: `${tieuDe} — gõ PIN chủ quán`, ten, viec }); };
   const luuLuat = () => {
@@ -78,6 +80,7 @@ export default function GiftCard() {
       {ds.length === 0 && !taiLoi && <div style={{ ...nho, padding: '0.5rem 0' }}>Chưa có mệnh giá nào.</div>}
       {ds.map((g) => (
         <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0.6rem 0', borderTop: '1px solid var(--vien)', opacity: g.is_active ? 1 : 0.5 }}>
+          <OAnhThe api={anhTheApi} loai="gift" ma={g.id} anh={g.anh} ten={g.ten} laChu={laChu} onDoi={(a) => doiAnh(g.id, a)} />
           <div style={{ flex: 1 }}>
             <b>{g.ten}</b>{g.vao_tk > g.khach_tra && <span className="badge badge-warning" style={{ marginLeft: 6 }}>Khuyến mãi</span>}{!g.is_active && ' · đang tắt'}
             <div style={nho}>Khách trả {vnd(g.khach_tra)} → vào tài khoản {vnd(g.vao_tk)} · thứ tự {g.thu_tu}</div>
