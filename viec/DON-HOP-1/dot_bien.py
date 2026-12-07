@@ -88,6 +88,13 @@ DOT_BIEN = [
   ('VS-dong-phi-khong-so-id', [(OR, 'phiGiao?.id === selectedOrder.id && phiGiao.goc > 0', 'phiGiao && phiGiao.goc > 0', 1)], r'✗ C5c '),
   ('VS-dong-giam-aha-khong-so-id', [(OR, 'phiGiao?.id === selectedOrder.id && phiGiao.giamAha > 0', 'phiGiao && phiGiao.giamAha > 0', 1)], r'✗ C5c '),
   ('VS-dong-giam-ship-khong-dieu-kien', [(OR, 'phiGiao.giamShip > 0 && (', 'true && (', 1)], r'✗ C5b '),
+  # đấu dây hiển thị / nút chết (soát độc lập vòng 1, lỗi 1): bài trước đây xanh với cả năm đột biến này
+  ('VS-dong-phi-hien-sai-truong', [(OR, '<span>+{formatPrice(phiGiao.goc)}</span>', '<span>+{formatPrice(phiGiao.giamAha)}</span>', 1)], r'✗ C5d '),
+  ('VS-dong-aha-hien-sai-truong', [(OR, '<span>-{formatPrice(phiGiao.giamAha)}</span>', '<span>-{formatPrice(phiGiao.goc)}</span>', 1)], r'✗ C5d '),
+  ('VS-dong-giam-ship-sai-dau', [(OR, '<span>-{formatPrice(phiGiao.giamShip)}</span>', '<span>+{formatPrice(phiGiao.giamShip)}</span>', 1)], r'✗ C5d '),
+  ('VS-dong-sai-nhan-dieu-kien', [(OR, 'phiGiao.giamAha > 0 && (', 'phiGiao.giamShip > 0 && (', 1)], r'✗ C5e '),
+  ('VS-nut-khung-xoa-onclick-undefined', [(OR, NUT_HOP, NUT_HOP.replace('onClick={moHuyTuHopXoa}', 'onClick={undefined}'), 1)], r'✗ B3c '),
+  ('VS-nut-khung-loi-onclick-undefined', [(OR, NUT_LOI, NUT_LOI.replace('onClick={moHuyTuHopXoa}', 'onClick={undefined}'), 1)], r'✗ B3c '),
   # ── bộ kiểm ──
   ('BV-bo-chay-bai-khoi-bo-kiem', [(KT, "chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH);", "// chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH);", 1)], r'✗ E1 '),
   # ── ĐỐI CHỨNG NGƯỢC (K5): đổi vô hại thì bài PHẢI XANH ──

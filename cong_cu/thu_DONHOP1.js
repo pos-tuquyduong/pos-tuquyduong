@@ -97,8 +97,7 @@ async function main() {
   const LOP_NOI = ['.thong-bao-khung', '.thong-bao-giua', '.chuong-ds', '.chuong-noi', '.thanh-luu'];   // lop noi CO Y dat cao hon moi hop (>= 9000): thong bao, chuong, thanh luu
   const laLopNoi = (r) => r.chon.every((c) => LOP_NOI.includes(c)) && zNum(r) >= 9000;
   const song = treNav.filter((r) => r.chon.some((c) => dung(c)) && !laLopNoi(r));
-  const trongTrang = luat.filter((r) => !toanMan(r) && Number.isFinite(zNum(r)) && zNum(r) < zNav).map(zNum);
-  k('A1b (K5) thanh dưới vẫn TRÊN nội dung thật của trang: mọi luật z-index ≥ thanh dưới (không phải lớp phủ toàn màn) chỉ được là luật chết — nút tròn Bán hàng không bị đè', Number.isInteger(zNav) && zNav > Math.max(...trongTrang) && song.length === 0, `.bottom-nav=${zNav} · nội dung cao nhất=${Math.max(...trongTrang)} · luật sống ≥ thanh dưới: ${song.map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · lớp nổi cố ý: ${treNav.filter(laLopNoi).map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · luật chết: ${treNav.filter((r) => !song.includes(r) && !laLopNoi(r)).map((r) => r.chon[0] + '=' + zNum(r)).join(',')}`);
+  k('A1b (K5) thanh dưới vẫn TRÊN nội dung thật của trang: mọi luật z-index ≥ thanh dưới (không phải lớp phủ toàn màn) chỉ được là luật chết — nút tròn Bán hàng không bị đè', Number.isInteger(zNav) && song.length === 0, `.bottom-nav=${zNav} · luật sống ≥ thanh dưới: ${song.map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · lớp nổi cố ý: ${treNav.filter(laLopNoi).map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · luật chết: ${treNav.filter((r) => !song.includes(r) && !laLopNoi(r)).map((r) => r.chon[0] + '=' + zNum(r)).join(',')}`);
   // lớp phủ style trực tiếp (.jsx): `position: 'fixed'` + inset 0 / bốn cạnh 0 … `zIndex: N`
   const zJsx = jsx.flatMap((f) => [...f.matchAll(/position: 'fixed',\s*(?:inset: 0|top: 0, left: 0, right: 0, bottom: 0)[\s\S]{0,450}?zIndex: (\d+)/g)].map((m) => Number(m[1])));
   k('A1c thanh dưới z-index nhỏ hơn MỌI lớp phủ toàn màn style trực tiếp trong client/src/**/*.jsx (Orders · Settings · TramIn · QrScanModal · ThongTinMon · HopHuyDon · InvoicePrint …)', zJsx.length >= 8 && zJsx.every((z) => z > zNav), `thanh dưới=${zNav} · ${zJsx.length} lớp phủ: ${zJsx.join(',')}`);
@@ -141,6 +140,9 @@ async function main() {
   const nutBoc = (hopXoa.match(/huyDuoc\(deleteOrder\) &&[^<]*<button[^>]*>Mở Huỷ đơn<\/button>/g) || []).length;   // điều kiện nằm TRONG CHÍNH biểu thức của nút
   k('B3 hộp Xoá hẳn có nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi), MỖI nút bọc ngay bởi `huyDuoc(deleteOrder) &&` (người không huỷ được không thấy)', nutTong >= 2 && nutBoc === nutTong, `số nút: ${nutTong} · có bọc: ${nutBoc}`);
   k('B3b bấm nút → đóng hộp Xoá hẳn và mở hộp Huỷ đơn CỦA ĐƠN ĐÓ (setHuyDon(deleteOrder) — cùng HopHuyDon với nút chi tiết)', /setShowDeleteModal\(false\);\s*setHuyDon\(deleteOrder\)/.test(cam), '');
+  // đấu dây: MỖI nút "Mở Huỷ đơn" phải có onClick={moHuyTuHopXoa} (nút chết thì B3 / B3b vẫn xanh — soát độc lập vòng 1)
+  const nutNoi = (hopXoa.match(/<button[^>]*onClick=\{moHuyTuHopXoa\}[^>]*>Mở Huỷ đơn<\/button>/g) || []).length;
+  k('B3c MỖI nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi) gắn onClick={moHuyTuHopXoa} — nút không gắn thì bấm không ra gì', nutTong >= 2 && nutNoi === nutTong, `số nút: ${nutTong} · gắn moHuyTuHopXoa: ${nutNoi}`);
   const catchXoa = (cam.split('await ordersApi.delete(deleteOrder.id)')[1] || '').slice(0, 700);
   k('B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)', /DON_GIAO_DA_GOI_XE/.test(catchXoa) && /setLoiXoa\(/.test(catchXoa) && /baoLoiTu\('xóa đơn'/.test(catchXoa), catchXoa.slice(0, 120).replace(/\s+/g, ' '));
 
@@ -177,6 +179,13 @@ async function main() {
   k('C5b dòng "Phí giao" chỉ hiện khi gốc > 0, và có nhãn Mã Ahamove / Giảm phí giao chỉ khi > 0 (đơn không giao: không dòng mới)', /goc > 0/.test(cam) && /giamAha > 0/.test(cam) && /giamShip > 0/.test(cam), '');
   k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)', (cam.match(/phiGiao\?\.id === selectedOrder\.id/g) || []).length === 3, 'mỗi dòng trong ba dòng phí giao đều so id');
 
+  // đấu dây hiển thị: mỗi nhãn đi với ĐÚNG trường và ĐÚNG dấu (đổi `phiGiao.goc` thành `phiGiao.giamAha` thì dòng Phí giao hiện sai số mà các ca trên vẫn xanh)
+  const dongPhi = (nhan, dau, truong) => new RegExp(`<span>${nhan}</span>\\s*<span>${dau}\\{formatPrice\\(phiGiao\\.${truong}\\)\\}</span>`).test(cam);
+  k('C5d ba dòng hiển thị đúng trường + đúng dấu: "Phí giao:" +phiGiao.goc · "Mã Ahamove:" −phiGiao.giamAha · "Giảm phí giao:" −phiGiao.giamShip', dongPhi('Phí giao:', '\\+', 'goc') && dongPhi('Mã Ahamove:', '-', 'giamAha') && dongPhi('Giảm phí giao:', '-', 'giamShip'), `Phí giao: ${dongPhi('Phí giao:', '\\+', 'goc')} · Mã Ahamove: ${dongPhi('Mã Ahamove:', '-', 'giamAha')} · Giảm phí giao: ${dongPhi('Giảm phí giao:', '-', 'giamShip')}`);
+  // mỗi điều kiện "> 0" bọc ĐÚNG dòng của nó (không chỉ có chuỗi `goc > 0` ở đâu đó)
+  const bocDong = (truong, nhan) => new RegExp(`phiGiao\\.${truong} > 0 && \\(\\s*<div[^>]*>\\s*<span>${nhan}</span>`).test(cam);
+  k('C5e mỗi điều kiện "> 0" bọc đúng dòng của nó: goc → "Phí giao:" · giamAha → "Mã Ahamove:" · giamShip → "Giảm phí giao:"', bocDong('goc', 'Phí giao:') && bocDong('giamAha', 'Mã Ahamove:') && bocDong('giamShip', 'Giảm phí giao:'), `goc: ${bocDong('goc', 'Phí giao:')} · giamAha: ${bocDong('giamAha', 'Mã Ahamove:')} · giamShip: ${bocDong('giamShip', 'Giảm phí giao:')}`);
+
   muc('E · bộ kiểm chạy bài này');
   k('E1 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat(\'cong_cu/thu_DONHOP1.js\', MT_SACH) — bài không chạy thì không canh gì', /^chayBaiThat\('cong_cu\/thu_DONHOP1\.js', MT_SACH\);/m.test(DOC('kiem_tra_truoc_khi_giao.js')), '');
   console.log(`\nSỐ CA: ${dat + hong}`);
@@ -190,6 +199,9 @@ async function main() {
 function phanD() {
   console.log('\nD · Chromium thật trên kho tạm (4 bề rộng; dòng riêng, ngoài SỐ CA)');
   const env = Object.fromEntries(Object.entries(process.env).filter(([x]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT|PLAYWRIGHT_BROWSERS_PATH)$/.test(x)));
+  // bộ kiểm (npm test) chạy bài này với môi trường LỌC SẠCH (MT_SACH) nên mất PLAYWRIGHT_BROWSERS_PATH → phần D im lặng thành "CHƯA KIỂM" mà cổng vẫn xanh
+  // (soát độc lập vòng 1, lỗi 2). Thiếu biến thì dùng chỗ Chromium cài sẵn của máy mây (/opt/pw-browsers) nếu có.
+  if (!env.PLAYWRIGHT_BROWSERS_PATH && fs.existsSync('/opt/pw-browsers')) env.PLAYWRIGHT_BROWSERS_PATH = '/opt/pw-browsers';
   const r = spawnSync(process.execPath, [__filename, '--do-that', ...(THU_MUC_ANH ? ['--anh', THU_MUC_ANH] : [])], { env, encoding: 'utf8', timeout: 240000 });
   const ra = (r.stdout || '') + (r.stderr ? '\n' + r.stderr.split('\n').slice(0, 3).join('\n') : '');
   const dong = ra.split('\n').filter((x) => /^\s*(✓|✗|CHƯA KIỂM)/.test(x));
