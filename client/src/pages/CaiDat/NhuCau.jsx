@@ -97,7 +97,7 @@ export default function NhuCau() {
 
   return (
     <div style={{ marginTop: '1.5rem' }}>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>Nhu cầu món — App khách lọc món theo các nhu cầu này</div>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}>Nhu cầu món — khách lọc món theo nhu cầu trên web</div>
       {ds.map((r, i) => (
         <div key={r.k}>
           <div className="nc-dong" data-dong-nc={r.ma || ''}>
@@ -155,7 +155,7 @@ export default function NhuCau() {
         {dsDoi && <span className="nc-phu">{tenSai ? 'Còn dòng chưa có tên' : 'Có thay đổi chưa lưu'}</span>}
       </div>
 
-      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món</div>
+      <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món — hiển thị trên web</div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
         <input className="form-input" style={{ maxWidth: 260 }} data-viec="tim" value={tim} placeholder="Tìm món" aria-label="Tìm món" onChange={(e) => setTim(e.target.value)} />
         {monDoi.length > 0 && (
