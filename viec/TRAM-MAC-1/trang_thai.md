@@ -518,7 +518,10 @@ Nghiệm thu — đếm đủ:
 
 SOÁT LẦN CUỐI: chat soát thay
 
-CỔNG: (chạy sau commit này — kết quả ghi ngay dưới)
+Cổng: `node tu_chay/cong.js chay . acb30874 HEAD viec/TRAM-MAC-1` ở HEAD 35ad837b, cây sạch:
+· CẢNH BÁO A16: `cong_cu/thu_TRAMMAC1.js` chạy trên gốc in 28 ca ≠ 64 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+  (đúng là bài dừng sớm trên gốc: phần [U] sập vì gốc chưa có tram_in/tim_may.js, [E] không có trạm mới — bang_chung_do.txt)
+✓ CỔNG CHẠY ĐẠT
 
 ## Hướng dẫn chủ quán
 Việc này là gì: từ bản mới, khi modem cấp số IP khác cho máy in (như chiều 07.12 máy BILL đổi từ .4 sang .11), trạm in trên máy Dell tự tìm lại máy in
@@ -533,3 +536,4 @@ theo "số khung" (MAC) của nó trong khoảng nửa phút, bạn không phả
 7. Từ giờ máy in đổi IP thì trạm tự đổi theo; màn Trạm in ghi "tự đổi … → … lúc …". Nhớ: máy in và máy Dell phải cắm chung modem / bộ chia của quán.
    Ba trường hợp vẫn phải sửa tay ở màn Trạm in: (a) thay máy in mới hoặc đổi vai hai máy — màn hiện dòng đỏ "⚠ Máy khác…" → xoá trống ô IP đó, bấm Lưu,
    rồi nhập IP mới, Lưu lại; (b) hai máy in đổi chỗ IP cho nhau cùng lúc; (c) chế độ 3 máy mà máy pha chế lấy đúng IP cũ của máy bill.
+HEAD ĐÃ KIỂM: 35ad837b
