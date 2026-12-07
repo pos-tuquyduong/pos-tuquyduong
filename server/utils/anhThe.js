@@ -1,0 +1,83 @@
+/**
+ * ANH-THE-1 — ảnh của gói Nạp tiền ('nap'), mệnh giá Gift card ('gift'), hạng thẻ ('hang'), nhóm món ('nhom'): MỘT bảng pos_anh_the (bước 071),
+ * MỘT bộ luật ở đây, mỗi route sẵn có chỉ gọi `gan(...)` một dòng. Khuôn ảnh nhu cầu (NHU-CAU-1) + ảnh món (ANH-MON-1); hằng số / kiểm kiểu ở utils/anhMon.js.
+ * - Ghi / xoá: CHỈ chủ quán (chi_chu_quan — không vai trò nào có, như thẻ App khách hàng). Không PIN: ảnh không đổi giá, tiền, luật bán.
+ *   Bộ đọc thân đứng SAU xác thực + quyền (không quyền thì không đọc byte nào); quá GIOI_HAN_ANH → 413 (MỘT chỗ chặn). Kiểu theo BYTE ĐẦU thật.
+ * - Đọc công khai: đường dẫn mang phiên bản (băm nội dung) → nhớ lâu; phiên bản lệch → 404; kho lỗi → loiMayChu (mất mạng → 503).
+ * - Danh sách (kemAnh): MỘT câu chỉ cột loai, ma, phien_ban — KHÔNG đọc du_lieu. Kho ảnh hỏng → anh null, danh sách vẫn trả.
+ * - 'nhom': URL mang MÃ nhóm (như mọi route nhóm), bảng lưu pos_nhom_mon.id; xoá nhóm gọi xoaTheoMa trong CÙNG giao dịch.
+ */
+const crypto = require('crypto');
+const express = require('express');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
+const { getNow } = require('./helpers');
+const { GIOI_HAN_ANH, DO_DAI_PHIEN_BAN, CACHE_ANH, loaiAnh } = require('./anhMon');
+
+/** goc = đường dẫn đầy đủ của router (khớp server/index.js); tien = phần thêm trước `/:ma/anh` trong router; tim = câu tìm id dòng gốc theo tham số URL. */
+const LOAI = {
+  nap: { goc: '/api/pos/goi-nap', tien: '', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_goi_nap WHERE id = ?', [Number(p)]) },
+  gift: { goc: '/api/pos/gift-card/menh-gia', tien: '/menh-gia', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_gift_card_menh_gia WHERE id = ?', [Number(p)]) },
+  hang: { goc: '/api/pos/tiers', tien: '', tim: (db, p) => /^\d+$/.test(p) && db.queryOne('SELECT id FROM pos_membership_tiers WHERE id = ?', [Number(p)]) },
+  nhom: { goc: '/api/pos/products/nhom', tien: '/nhom', tim: (db, p) => db.queryOne('SELECT id FROM pos_nhom_mon WHERE ma = ?', [p]) },
+};
+
+const duongAnh = (loai, id, phienBan) => `${LOAI[loai].goc}/anh/${id}/${phienBan}`;
+const khongCo = (res) => res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' });
+const khongThay = (res) => res.status(404).json({ error: 'Không thấy mục này', code: 'KHONG_THAY' });
+
+const docThan = express.raw({ type: () => true, limit: GIOI_HAN_ANH });
+const nhanAnh = (req, res, next) => docThan(req, res, (e) => {
+  if (!e) return next();
+  if (e.type === 'entity.too.large') return res.status(413).json({ error: `Ảnh quá lớn (tối đa ${GIOI_HAN_ANH / 1024} KB) — chọn ảnh khác`, code: 'ANH_QUA_LON' });
+  res.status(400).json({ error: 'Không đọc được ảnh', code: 'ANH_KHONG_HOP_LE' });
+});
+
+/** Gắn PUT / DELETE `<tien>/:ma/anh` và GET công khai `<tien>/anh/:id/:phienBan` vào router. db = { queryOne, run }; loiGhi = hàm trả lỗi ghi của route. */
+function gan(router, loai, { db, loiGhi }) {
+  const { tien, tim } = LOAI[loai];
+  const chuQuan = [authenticate, checkPermission('chi_chu_quan')];
+  router.put(`${tien}/:ma/anh`, ...chuQuan, nhanAnh, async (req, res) => {
+    const kieu = Buffer.isBuffer(req.body) ? loaiAnh(req.body) : null;   // kiểu THẬT theo byte đầu, bỏ qua Content-Type khai
+    if (!kieu) return res.status(400).json({ error: 'Ảnh phải là JPEG, PNG hoặc WebP thật', code: 'ANH_KHONG_HOP_LE' });
+    try {
+      const goc = await tim(db, req.params.ma);
+      if (!goc) return khongThay(res);
+      const phienBan = crypto.createHash('sha256').update(req.body).digest('hex').slice(0, DO_DAI_PHIEN_BAN);
+      await db.run(`INSERT INTO pos_anh_the (loai, ma, kieu, du_lieu, co, phien_ban, sua_luc) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(loai, ma) DO UPDATE SET kieu = excluded.kieu, du_lieu = excluded.du_lieu, co = excluded.co, phien_ban = excluded.phien_ban, sua_luc = excluded.sua_luc`,
+      [loai, Number(goc.id), kieu, req.body.toString('base64'), req.body.length, phienBan, getNow()]);
+      res.json({ success: true, anh: duongAnh(loai, goc.id, phienBan), co: req.body.length });
+    } catch (err) { loiGhi(res, err); }
+  });
+  router.delete(`${tien}/:ma/anh`, ...chuQuan, async (req, res) => {   // chưa có ảnh cũng 200: lặp lại được
+    try {
+      const goc = await tim(db, req.params.ma);
+      if (!goc) return khongThay(res);
+      await db.run('DELETE FROM pos_anh_the WHERE loai = ? AND ma = ?', [loai, Number(goc.id)]);
+      res.json({ success: true });
+    } catch (err) { loiGhi(res, err); }
+  });
+  router.get(`${tien}/anh/:id/:phienBan`, async (req, res) => {   // CÔNG KHAI — không lộ gì ngoài byte ảnh
+    const { id, phienBan } = req.params;
+    if (!/^\d+$/.test(id) || !/^[0-9a-f]+$/.test(phienBan)) return khongCo(res);
+    try {
+      const a = await db.queryOne('SELECT kieu, du_lieu FROM pos_anh_the WHERE loai = ? AND ma = ? AND phien_ban = ?', [loai, Number(id), phienBan]);
+      if (!a) return khongCo(res);
+      res.set({ 'Content-Type': a.kieu, 'Cache-Control': CACHE_ANH, 'X-Content-Type-Options': 'nosniff' }).send(Buffer.from(a.du_lieu, 'base64'));
+    } catch (err) { loiMayChu(res, err, 'đọc ảnh thẻ'); }
+  });
+}
+
+/** Thêm `anh` (đường dẫn | null) vào từng dòng của danh sách; idCua(dòng) = id dòng gốc. Một câu đọc cột nhỏ; kho ảnh hỏng → anh null + log. */
+async function kemAnh(db, loai, ds, idCua = (x) => x.id) {
+  let ban = new Map();
+  try {
+    ban = new Map((await db.query('SELECT ma, phien_ban FROM pos_anh_the WHERE loai = ?', [loai])).map((r) => [Number(r.ma), r.phien_ban]));
+  } catch (e) { console.error('kemAnh (danh sách vẫn trả, không ảnh):', e.message); }
+  return ds.map((x) => ({ ...x, anh: ban.has(Number(idCua(x))) ? duongAnh(loai, idCua(x), ban.get(Number(idCua(x)))) : null }));
+}
+
+/** Xoá ảnh của dòng gốc đã xoá cứng (nhóm) — gọi trong giao dịch xoá. */
+const xoaTheoMa = (tx, loai, id) => tx.run('DELETE FROM pos_anh_the WHERE loai = ? AND ma = ?', [loai, Number(id)]);
+
+module.exports = { gan, kemAnh, xoaTheoMa, duongAnh };
