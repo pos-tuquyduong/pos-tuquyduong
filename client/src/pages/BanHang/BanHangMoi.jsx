@@ -25,6 +25,7 @@ import { maGuiMoi } from '../Kho/chung';   // KET-NOI-1: dùng lại bộ sinh m
 import { NutThongTin } from '../../components/ThongTinMon';
 import { useCachPha } from '../../components/useCachPha';   // HUONG-DAN-PHA-1: tải MỘT lần khi màn mở, không tải mỗi lần chạm món
 import { DaiBanKhongKiem } from '../CaiDat/BanKhongKiemKho';   // BAN-THU-1: dải vàng khi chủ quán bật "Bán không kiểm kho"
+import { napDanhSach, useLamMoiKhiQuayLai } from '../../utils/lamMoiKhiQuayLai';   // LAM-MOI-1: món còn / hết + Flash tự làm mới
 import './banHang.css';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
@@ -33,7 +34,6 @@ const NHOM_NAP = 'nap';                                     // NAP-1: nhóm "N�
 const NHOM_GIFT = 'gift';                                   // QUA-TANG-1: nhóm "Gift card" (mệnh giá bật, đơn riêng, chỉ tiền mặt / QR)
 const NHOM_TOPPING = 'topping_rieng';                       // TOPPING-1: tab "Topping" — topping có giá bán riêng
 const ID_NAP_TU = -2000000;                                 // khoá dòng giỏ của gói nạp — cùng dải máy chủ dùng (utils/viKhach.js)
-const CHU_KY_FLASH_MS = 60000;                              // làm mới Flash mỗi 60 giây
 const DO_TRE_TINH_MS = 250;                                 // gom các lần chạm liên tiếp thành một lần hỏi máy chủ
 const NHAN_KIEU = { tudong: 'Tự động', dienthoai: 'Điện thoại', maytinhbang: 'Máy tính bảng' };
 const CACH_DON = { tien_mat: 'cash', chuyen_khoan: 'transfer', tai_khoan: 'balance' };   // cách trên màn → payment_method của đơn
@@ -101,8 +101,12 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
   const baoManKhach = manKhach.baoPhien;
   useEffect(() => { if (qr?.id) baoManKhach(qr.id); }, [qr?.id, baoManKhach]);
 
-  const napSanPham = useCallback(async () => {
-    try { setSp(await productsApi.list({ with_stock: 'true' })); } catch (e) { setLoi('Không thể tải danh sách sản phẩm: ' + e.message); }
+  const khoaSp = useRef('');                                // LAM-MOI-1: nội dung danh sách món lần trước — giống thì không setSp (không giật màn)
+  const luotSp = useRef(0);                                 // lượt tải mới nhất — bản về muộn của lượt cũ bỏ
+  const napSanPham = useCallback(async (ngam = false) => {   // ngam: làm mới ngầm — lỗi giữ danh sách cũ, không báo (chỉ lần tải đầu báo)
+    const luot = ++luotSp.current;
+    khoaSp.current = await napDanhSach({ lay: () => productsApi.list({ with_stock: 'true' }), khoaCu: khoaSp.current, datDs: setSp, ngam,
+      baoLoi: (e) => setLoi('Không thể tải danh sách sản phẩm: ' + e.message), conHan: () => luot === luotSp.current });
   }, []);
   const napFlash = useCallback(async () => {
     try { const r = await api.get('/flash'); if (r.success) setFlash(r.data); } catch { /* lỗi mạng: coi như không có Flash, không chặn bán */ }
@@ -116,9 +120,9 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
     api.get('/gift-card/menh-gia').then((r) => setDsGift(r.data || [])).catch(() => {});   // QUA-TANG-1: không tải được → chỉ không hiện nhóm Gift card
     getLogo().then((logo) => { if (logo) setCaiDatHoaDon((c) => ({ ...c, store_logo: logo })); }).catch(() => {});
     api.get('/settings').then((r) => { if (r.success && r.data) setCaiDatHoaDon((c) => ({ ...c, ...r.data })); }).catch(() => {});
-    const h = setInterval(napFlash, CHU_KY_FLASH_MS);
-    return () => clearInterval(h);
   }, [napSanPham, napFlash]);
+  const lamMoiNgam = useCallback(() => Promise.all([napSanPham(true), napFlash()]), [napSanPham, napFlash]);   // LAM-MOI-1: MỘT nhịp chung cho món + Flash
+  useLamMoiKhiQuayLai(lamMoiNgam);
 
   const datLaiCach = () => { setCachTra(CACH_TRA_MAC_DINH); setCachConLai('tien_mat'); setDungMe(false); };   // MỘT chỗ đặt lại: cách trả, phần còn lại, ví mẹ
   const chonKhach = async (c) => {
@@ -312,7 +316,7 @@ export default function BanHangMoi({ kieu, onDoiKieu }) {
         paymentMethod: cachDon },
       gift: !!anh.gift,   // QUA-TANG-1: màn kết thúc hiện mã + nút in phiếu gift card
     });
-    setDaIn(false); setGio([]); setQr(null); setHoiPin(null); setMa(''); setMaGo(''); boVoucher(); setCheDoGiao(false); setGiao(null); napSanPham();
+    setDaIn(false); setGio([]); setQr(null); setHoiPin(null); setMa(''); setMaGo(''); boVoucher(); setCheDoGiao(false); setGiao(null); napSanPham(true);
   };
   hoanTatRef.current = hoanTat;
 
