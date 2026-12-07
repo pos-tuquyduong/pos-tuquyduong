@@ -18,6 +18,9 @@ const DANG_IN_TOI_DA_GIAY = 120;          // lệnh đã nhận mà trạm khôn
 const SO_LIEN_TOI_DA = 2;                 // bill: liên khách + liên lưu (client/src/utils/hoaDon.js danhSachTo)
 const TT_MAY = ['san_sang', 'het_giay', 'ket_giay', 'nap_mo', 'loi', 'mat_ket_noi'];
 const DON_CON = "o.status NOT IN ('cancelled', 'refunded')";   // cùng danh sách với utils/donApp.js DON_CON
+// IN-THU-1: lệnh in thử = order_id ID_THU + nguon 'thu' — không đổi bảng; không đơn thật nào có id 0 (AUTOINCREMENT bắt đầu từ 1).
+const ID_THU = 0;
+const THU_CHO_TOI_DA_GIAY = 300;          // lệnh thử chờ quá chừng này (trạm tắt) → bỏ: tờ thử không được nằm chờ rồi tự ra giấy lúc nào không hay
 
 const so = (v) => Math.round(Number(v) || 0);
 /** Có lệnh SAU cùng tờ với dòng `L` (cùng đơn + loại; cùng ly, hoặc lệnh cả đơn) thoả `dk` — lệnh đó in lại thay dòng L. Dùng trong câu SQL. */
@@ -72,6 +75,27 @@ async function quayGuiIn(orderId, { loai, soLien, tem, inLai }, nguoi) {
 }
 
 /**
+ * IN-THU-1: thêm MỘT lệnh thử cho `loai`. Tối đa một lệnh chờ / đang in mỗi loại — điều kiện nằm TRONG câu ghi (hai người bấm cùng lúc chỉ một lệnh vào);
+ * `lan` tính trong chính câu (UNIQUE chặn lượt đua còn lại). Trả id hoặc null (đang chờ). Không đơn, không "in lại", không đếm lần in.
+ */
+async function themThu(loai, nguoi) {
+  const r = await run(`INSERT OR IGNORE INTO pos_lenh_in (order_id, loai, to_so, so_lien, lan, in_lai, nguon, tao_luc, tao_boi)
+    SELECT ?, ?, 0, 1, (SELECT COALESCE(MAX(lan), 0) + 1 FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND to_so = 0), 0, 'thu', ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM pos_lenh_in WHERE order_id = ? AND loai = ? AND trang_thai IN ('cho', 'dang_in'))`,
+  [ID_THU, loai, ID_THU, loai, getNow(), nguoi, ID_THU, loai]);
+  return r.changes === 1 ? Number(r.lastInsertRowid) : null;
+}
+const DANG_CHO_THU = [409, 'DANG_CHO_IN_THU', 'Đang chờ in thử loại này — đợi tờ ra rồi bấm lại'];
+
+/** IN-THU-1: quầy bấm "In thử <loại>". Chưa bật trạm → như POST /lenh (route kiểm). Trả { loi } hoặc { ids }. */
+async function quayGuiThu(loai, nguoi) {
+  if (!LOAI.includes(loai)) return { loi: [400, 'LOAI_TO_SAI', 'Chọn một loại tờ: bill, tem hoặc phiếu pha chế'] };
+  await donHang();   // lệnh thử chờ quá hạn phải được bỏ TRƯỚC khi đếm "đang chờ"
+  const id = await themThu(loai, nguoi);
+  return id ? { ids: [id] } : { loi: DANG_CHO_THU };
+}
+
+/**
  * Đơn App đã trả (sau mốc bat_tu), chưa huỷ / hoàn, chưa có lệnh nào → thêm lệnh theo Cài đặt in (invoice_print_set, invoice_so_to).
  * Cài đặt tắt MỌI loại tờ → dời mốc tới bây giờ: đơn App trả lúc đó không in, bật lại cũng không in bù cả loạt đơn đã phục vụ.
  */
@@ -96,25 +120,61 @@ async function themDonApp(t) {
  * Dọn hàng (chạy trước mỗi lần đọc hàng — tramNhan, tomTat, kể cả khi khoá đã thu hồi): lệnh đang in mà trạm im quá DANG_IN_TOI_DA_GIAY →
  * lỗi MAT_KET_NOI (không tự in lại); lệnh chờ / lỗi của đơn đã xoá → bỏ; lệnh lỗi mà đã có lệnh SAU cùng tờ KẾT THÚC (in xong, lỗi, in tay,
  * bỏ) → bỏ — lệnh sau đến từ nút "In lại" hay in lại từ Lịch sử đơn đều như nhau. Lệnh sau còn chờ / đang in → lệnh lỗi GIỮ nguyên: thanh đỏ
- * ở quầy còn tới khi in lại xong (B2).
+ * ở quầy còn tới khi in lại xong (B2). Lệnh THỬ (IN-THU-1, không có đơn) không bị bỏ vì "đơn đã xoá"; riêng nó chờ quá
+ * THU_CHO_TOI_DA_GIAY (trạm tắt) → bỏ với THU_QUA_HAN để tờ thử không nằm chờ rồi tự ra giấy.
  */
 async function donHang() {
   await run(`UPDATE pos_lenh_in SET trang_thai = 'loi', ma_loi = 'MAT_KET_NOI', xong_luc = ? WHERE trang_thai = 'dang_in' AND nhan_luc < ?`,
     [getNow(), truGiay(DANG_IN_TOI_DA_GIAY)]);
-  await run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'DON_DA_XOA', xong_luc = ? WHERE trang_thai IN ('cho', 'loi')
+  await run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'DON_DA_XOA', xong_luc = ? WHERE trang_thai IN ('cho', 'loi') AND nguon <> 'thu'
     AND NOT EXISTS (SELECT 1 FROM pos_orders o WHERE o.id = pos_lenh_in.order_id)`, [getNow()]);
+  await run(`UPDATE pos_lenh_in SET trang_thai = 'bo', ma_loi = 'THU_QUA_HAN', xong_luc = ? WHERE nguon = 'thu' AND trang_thai = 'cho' AND tao_luc < ?`,
+    [getNow(), truGiay(THU_CHO_TOI_DA_GIAY)]);
   await run(`UPDATE pos_lenh_in SET trang_thai = 'bo' WHERE trang_thai = 'loi'
     AND ${lenhSauCungTo('pos_lenh_in', "m.trang_thai NOT IN ('cho', 'dang_in')")}`);
 }
 
-/** Dữ liệu để trạm VẼ đúng một lệnh — chỉ đơn của lệnh đó (khoá trạm không đọc được gì khác). */
+/** Cài đặt hoá đơn + quán — trạm vẽ khuôn tờ từ đây (đơn thật và đơn mẫu cùng đọc). */
+async function docCaiDatIn() {
+  const settings = {};
+  for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice\\_%' ESCAPE '\\' OR key LIKE 'store\\_%' ESCAPE '\\'")) settings[r.key] = r.value;
+  return settings;
+}
+
+/**
+ * IN-THU-1: dữ liệu MẪU cho lệnh thử — đúng dạng duLieuVe (order + hoa_don + settings + nhom) cộng `thu: true` để trang vẽ (client/src/pages/TramIn/
+ * VeTrang.jsx) ghi chữ "IN THỬ — KHÔNG PHẢI ĐƠN". Cố định: 1 ly trà 2 phần (topping + ghi chú) + 1 nước ép, giá mẫu; tên quán / khuôn bill là cài đặt thật.
+ */
+async function duLieuThu() {
+  const settings = await docCaiDatIn();
+  const gio = getNow();
+  const dong = (id, ten, sl, gia, kem = {}) => ({ id, product_id: 0, product_code: `THU-${id}`, product_name: ten, quantity: sl, unit_price: gia, total_price: sl * gia,
+    notes: '', dong_cha_id: null, ...kem });
+  const items = [dong(1, 'Trà dưỡng nhan', 2, 48000, { notes: 'Ít đường, không đá' }), dong(2, 'Nếp cẩm', 2, 5000, { dong_cha_id: 1 }), dong(3, 'Nước ép cam', 1, 24000)];
+  const tong = items.reduce((s, m) => s + m.total_price, 0);
+  const order = { id: ID_THU, code: 'IN-THU', created_at: gio, created_by: 'In thử', customer_name: 'Khách lẻ', customer_phone: null, status: 'completed',
+    payment_status: 'paid', payment_method: 'cash', subtotal: tong, total: tong, cash_amount: tong, cash_received: tong, change_amount: 0, items };
+  const mon = (m, cha) => ({ so_luong: m.quantity, ten: m.product_name, ghi_chu: m.notes, gia_goc: m.unit_price, gia_hang: null, thanh_tien_goc: m.total_price, thanh_tien: m.total_price,
+    ...(cha === undefined ? {} : { topping_cua: cha, so_phan: 1 }) });
+  const hoa_don = {
+    quan: { ten: settings.store_name || '', dia_chi: settings.store_address || '', sdt: settings.store_phone || '' },
+    don: { id: ID_THU, code: order.code, so_bill: 'THỬ', gio, nhan_vien: order.created_by, trang_thai: 'completed', thanh_toan_trang_thai: 'paid', ma_gd: null },
+    khach: { ten: 'Khách lẻ', sdt_che: '', la_khach_le: true, hang: null, phan_tram: null },
+    mon: [mon(items[0]), mon(items[1], 0), mon(items[2])],
+    tien: { gia_goc: tong, giam_hang: 0, giam_flash: 0, giam_ma: 0, ma_giam: null, phi_giao: 0, tong },
+    thanh_toan: [{ loai: 'tien_mat', so_tien: tong }], khach_dua: tong, tra_lai: 0, diem: null, ma_nhan_diem: null, so_lan_in: 0, giao: null,
+  };
+  return { order, hoa_don, settings, nhom: {}, thu: true };
+}
+
+/** Dữ liệu để trạm VẼ đúng một lệnh — chỉ đơn của lệnh đó (khoá trạm không đọc được gì khác). Lệnh thử → đơn mẫu. */
 async function duLieuVe(orderId) {
+  if (orderId === ID_THU) return duLieuThu();
   const { dungHoaDon } = require('../routes/hoaDon');   // nạp muộn: routes/hoaDon nạp signup-codes → tránh vòng nạp lúc khởi động
   const o = await queryOne('SELECT * FROM pos_orders WHERE id = ?', [orderId]);
   if (!o) return null;
   const items = await query('SELECT * FROM pos_order_items WHERE order_id = ? ORDER BY id', [orderId]);
-  const settings = {};
-  for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice\\_%' ESCAPE '\\' OR key LIKE 'store\\_%' ESCAPE '\\'")) settings[r.key] = r.value;
+  const settings = await docCaiDatIn();
   const ma = [...new Set(items.map((m) => m.product_code).filter(Boolean))];
   const nhom = ma.length ? Object.fromEntries((await query(`SELECT code, category FROM pos_products WHERE code IN (${ma.map(() => '?').join(',')})`, ma))
     .map((p) => [p.code, p.category])) : {};
@@ -137,7 +197,7 @@ async function tramNhan(may) {
   for (let lan = 0; lan < 3 && loaiSan.length; lan++) {
     const l = await queryOne(`SELECT l.* FROM pos_lenh_in l WHERE l.trang_thai = 'cho' AND l.loai IN (${loaiSan.map(() => '?').join(',')})
         AND (? = 0 OR l.nguon <> 'app')
-      ORDER BY EXISTS (SELECT 1 FROM pos_lenh_in x WHERE x.order_id = l.order_id AND x.id <> l.id AND x.trang_thai IN ('da_in', 'dang_in')) DESC,
+      ORDER BY (l.nguon = 'thu') ASC, EXISTS (SELECT 1 FROM pos_lenh_in x WHERE x.order_id = l.order_id AND x.id <> l.id AND x.trang_thai IN ('da_in', 'dang_in')) DESC,
         (l.nguon = 'app') ASC, l.id ASC LIMIT 1`, [...loaiSan, t.tam_dung_app ? 1 : 0]);
     if (!l) break;
     if ((await run("UPDATE pos_lenh_in SET trang_thai = 'dang_in', nhan_luc = ? WHERE id = ? AND trang_thai = 'cho'", [getNow(), l.id])).changes !== 1) continue;
@@ -154,7 +214,7 @@ async function tramXong(id, ok, maLoi) {
     [ok ? 'da_in' : 'loi', ok ? null : String(maLoi || 'loi').slice(0, 40), getNow(), id]);
   if (r.changes !== 1) return false;
   const l = await queryOne('SELECT l.*, o.code, o.invoice_number FROM pos_lenh_in l JOIN pos_orders o ON o.id = l.order_id WHERE l.id = ?', [id]);
-  if (ok && l?.loai === 'bill') {
+  if (ok && l?.loai === 'bill') {   // IN-THU-1: lệnh thử không có dòng pos_orders → JOIN rỗng → không ghi nhật ký / số hoá đơn
     await ghiLogHoaDon({ order_id: l.order_id, order_code: l.code, invoice_number: l.invoice_number || (await soHoaDonKeTiep()).invoiceNumber,
       printed_by_name: l.tao_boi });
   }
@@ -177,8 +237,10 @@ async function inLaiLenh(id, nguoi) {
       AND NOT ${lenhSauCungTo('pos_lenh_in')}`, [nguoi, id, 'loi']);
     if (r.changes !== 1) return { loi: [409, 'DA_XU_LY', 'Lệnh này đã có người in lại'] };
   } else if (!['da_in', 'in_tay'].includes(l.trang_thai)) return { loi: [409, 'DANG_CHO_IN', 'Lệnh đang chờ / đang in — chưa in lại được'] };
-  const moi = await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, soLanIn: await demLanIn(l.order_id) });
+  const moi = l.nguon === 'thu' ? await themThu(l.loai, nguoi)   // IN-THU-1: in lại lệnh thử = lệnh thử mới (không đơn, không "IN LẠI")
+    : await themMot(l.order_id, { loai: l.loai, toSo: so(l.to_so), soLien: so(l.so_lien), inLai: true, nguon: 'quay', nguoi, soLanIn: await demLanIn(l.order_id) });
   if (!moi && laLoi) await run('UPDATE pos_lenh_in SET xu_ly_boi = NULL WHERE id = ? AND trang_thai = ?', [id, 'loi']);
+  if (!moi && l.nguon === 'thu') return { loi: DANG_CHO_THU };   // IN-THU-1: đã có lệnh thử chờ cùng loại — cùng câu trả lời với nút In thử
   return { ids: moi ? [moi] : [] };
 }
 
@@ -241,4 +303,4 @@ async function danhSach() {
 }
 
 module.exports = { LOAI, CHE_DO, MAY_CUA, TT_MAY, NHIP_BAO_GIAY, TRAM_TAT_GIAY, DANG_IN_TOI_DA_GIAY, SO_LIEN_TOI_DA,
-  docTram, mayCuaTo, luuCauHinh, quayGuiIn, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach };
+  docTram, mayCuaTo, luuCauHinh, quayGuiIn, quayGuiThu, tramNhan, tramXong, inLaiLenh, inTay, datTamDungApp, tomTat, danhSach };
