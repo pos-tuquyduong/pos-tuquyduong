@@ -60,3 +60,36 @@ Phiếu A7 bảo "ô ảnh ở hộp sửa nhóm của Kho › Món & công th�
 - `DanhSachMon.jsx` KHÔNG có trong `## Phạm vi` → máy không sửa (luật cứng).
 
 Đề xuất: chủ quán / chat thêm `client/src/pages/Kho/DanhSachMon.jsx` vào Phạm vi (chỉ thêm ô ảnh trong hộp sửa nhóm, không đổi phần khác). Trong lúc chờ: máy làm HẾT phần không cần file đó (A1–A6, máy chủ + màn Bán hàng của A7: `GET /products/nhom` trả `anh`, PUT/DELETE/GET ảnh nhóm, tab nhóm dùng ảnh) — chỉ phần ô tải ảnh trong hộp sửa nhóm còn thiếu. Ngay khi Phạm vi có file đó thì làm tiếp, không cần hỏi lại.
+
+## Tiến độ 07.12 (làm tiếp sau câu trả lời A1)
+- Máy chủ xong: bước 071 (`pos_anh_the`), `server/utils/anhThe.js` (một chỗ giữ luật), 4 route gọi `anhThe.gan(...)`, danh sách kèm `anh` qua `kemAnh`, xoá nhóm xoá ảnh trong cùng giao dịch, `BANG_KHONG_XUAT_EXCEL` 3 → 4 bảng (lý do ghi cạnh).
+- Giao diện xong: ô ảnh tròn ở 3 màn Cài đặt (gói nạp · gift · hạng thẻ), ảnh / biểu tượng mặc định ở thẻ Bán hàng, ảnh ở tab nhóm. `AnhMon.jsx` KHÔNG nhập `utils/api` / `Kho/anh` (ô ảnh nhận `api` từ màn cha; thu nhỏ + gửi nằm ở `anhTheApi.tai`, nhập lười) — vì ba bài cũ (thu_ANHMON1 H7/H11, thu_GIAODIEN4 D2, thu_HUONGDANPHA1) dựng riêng file này bằng esbuild và vỡ ÂM THẦM nếu nó kéo `import.meta.env`.
+- Bài thử: `cong_cu/thu_ANHTHE1.js` 163 ca; `npm test` PASS 189 · FAIL 0 (+ `--day-du` PASS 189 · FAIL 0, 1 cảnh báo cũ `packages.js:196`, không phải của việc này).
+- Bốn bài cũ đổi đúng dòng danh sách 3 → 4 bảng (vẫn so BẰNG): thu_SAOLUU2 (D2e–D2h), thu_NHUCAU1 (SL2), thu_KHOGON2 (B5a), thu_ANHMON1 (G5) — đỏ trên gốc 61ff649b, ở `bang_chung_do.txt`.
+- Chưa làm (Câu hỏi 2, chờ chủ quán): ô ảnh trong hộp sửa nhóm của Kho (`Kho/DanhSachMon.jsx` ngoài Phạm vi). Ảnh nhóm đã có đủ đường: máy chủ ghi / đọc, tab nhóm ở Bán hàng vẽ ảnh, màn Cài đặt chưa có chỗ tải ảnh nhóm.
+
+## Bảng chỗ vá → đột biến (viec/ANH-THE-1/dot_bien.py — 61 đột biến, BẮT 61/61, đối chứng XANH 163/0)
+Chạy: `python3 viec/ANH-THE-1/dot_bien.py` (hoặc kèm tên). Mỗi đột biến chạy trên BẢN CHÉP, không đụng file thật.
+| Chỗ vá | Đột biến (ca bắt) |
+|---|---|
+| Cổng chỉ chủ quán (`anhThe.js` chuQuan) | BV-CONG-CHU-QUAN (A2j) · VS-CONG-QUYEN-KHAC (A2j) |
+| Kiểu ảnh theo byte thật | BV-KIEU-THAT (A2h) · VS-KIEU-THEO-KHAI (A2c) |
+| Trần 200 KB + 413 | VS-TRAN-NOI (A2l) · VS-TRAN-SIET (A2l) · BV-413 (A2l) |
+| Phiên bản = băm nội dung, đọc phải khớp | BV-PHIEN-BAN-DOC (A2d) · VS-PHIEN-BAN-TIEN-TO (A2d) · VS-PHIEN-BAN-THEO-CO (A2b) · BV-HEX-DOC (A2e, dò SQL) |
+| Không lộ chéo loại | BV-LOAI-DOC (A2f) · VS-LUU-LOAI-SAI (A2c) · VS-XOA-MOI-LOAI (A2o2) · VS-DS-MOI-LOAI (A2a) |
+| Mã lạ → 404, không dòng mồ côi | BV-KHONG-THAY-GHI (A2n) · BV-KHONG-THAY-XOA (A2n) |
+| Thay ảnh (upsert) | BV-GHI-DE (A2h) |
+| Tiêu đề đọc công khai | BV-NOSNIFF (A2c) · BV-NHO-LAU (A2c) · VS-DOC-PHAI-DANG-NHAP (A2c) |
+| Kho lỗi → 503 / danh sách vẫn trả | BV-503-DOC (B3) · BV-DS-NUOT-LOI (B4) |
+| Danh sách không đọc byte ảnh | BV-DS-DOC-DU-LIEU (B1) |
+| `anh` ở 4 danh sách | BV-NAP-DS-ANH (A2a) · VS-NAP-TAT-CA-LOAI-SAI (A2g) · BV-GIFT-DS-ANH (A2a) · BV-GIFT-TAT-CA-ANH (A2g) · VS-HANG-LOAI-SAI (A2g) · BV-NHOM-GAN (A2b nhom) |
+| Xoá nhóm xoá ảnh cùng giao dịch | BV-NHOM-XOA-ANH (A7b) · BV-XOA-THEO-MA (A7b) |
+| Bước 071 | BV-071-BANG (A1a) · BV-071-CHECK (A1c) · VS-071-KHOA-CHINH (A1b) |
+| Sao lưu | BV-SAO-LUU-LIET-KE (A1f) · BV-SAO-LUU-LY-DO (A1h) |
+| Ô ảnh / biểu tượng / tab | BV-UI-BIEU-TUONG-NAP (A4a) · BV-UI-BIEU-TUONG-MAC-DINH (A4c) · BV-UI-ANH-TAB (A7f) · BV-UI-CHI-CHU-CHON (A3b) · BV-UI-CHI-CHU-XOA (A3b) · BV-UI-XOA-MAY-CHU (A3j) |
+| `anhTheApi` | VS-UI-TAI-SAI-CO (A3d) · BV-UI-API-PUT (A3e) · VS-UI-API-DUONG-GIFT (A3e) |
+| Ba màn Cài đặt | VS-UI-NAP-LOAI · BV-UI-NAP-DOI-ANH · VS-UI-NAP-AI-CUNG-SUA · VS-UI-GIFT-LOAI · BV-UI-GIFT-DOI-ANH · VS-UI-GIFT-AI-CUNG-SUA · VS-UI-HANG-LOAI · BV-UI-HANG-DOI-ANH · VS-UI-HANG-AI-CUNG-SUA (A3f / A3g / A3h) |
+| Màn Bán hàng | BV-UI-BH-NAP-ANH (A4e) · BV-UI-BH-GIFT-ANH (A4f) · BV-UI-BH-HANG-ANH (A4g) · BV-UI-BH-THE-ANH (A4g) · BV-UI-BH-TAB-ANH (A7g) · BV-UI-BH-TAI-NHOM (A7g) |
+
+Đột biến ĐÃ BỎ vì tương đương: `VS-NHOM-XOA-ANH-LUON` (bỏ `if (r.changes)` quanh `xoaTheoMa`) — khi nhóm còn món, giao dịch trả `{ huy: true }` và hoàn tác nên xoá thừa không có tác dụng; A7c vẫn xanh đúng.
+Lần chạy đầu có 5 đột biến SỐNG (BV-HEX-DOC, VS-XOA-MOI-LOAI, VS-DS-MOI-LOAI, BV-UI-XOA-MAY-CHU, BV-UI-API-PUT) → thêm ca A2o2, dòng canh chéo loại, dò SQL ở A2e, A3i–A3k, ép PUT / DELETE ở A3e; chạy lại 61/61 BẮT.
