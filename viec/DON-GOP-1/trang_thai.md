@@ -419,3 +419,9 @@ HEAD ĐÃ KIỂM: f1d6e549
 - Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: 07f3fc0d
+
+## Chat POS bàn 47 — ghép main + gộp (06.12.2026)
+- Soát diff (chat): đạt. Ghép main 2706a628 không xung đột.
+- Cổng GitHub chạy trên commit này + commit ghép (cong + cong-chay).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: b5cb3ad3
