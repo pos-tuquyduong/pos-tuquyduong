@@ -90,6 +90,11 @@ DOT_BIEN = [
   ('BV-UI-BH-THE-ANH', [(BH, '<AnhMon anh={t.anh} kich={96}', '<AnhMon kich={96}', 1)], r'✗ A4g '),
   ('BV-UI-BH-TAB-ANH', [(BH, '<AnhTab anh={anhNhom[n]}', '<AnhTab', 1)], r'✗ A7g '),
   ('BV-UI-BH-TAI-NHOM', [(BH, "api.get('/products/nhom')", "api.get('/products/nhom-khong-co')", 1)], r'✗ A7g '),
+  # ── Vòng sửa 1 (soát /ra-soat: 3 đột biến tự chế của người soát còn SỐNG) ──
+  ('VS-THU-TU-CONG-DOC-THAN', [(U, "...chuQuan, nhanAnh, async", "nhanAnh, ...chuQuan, async", 1)], r'✗ A2j2 '),
+  ('VS-UI-BH-BAN-DO-KHOA-TEN', [(BH, "map((g) => [g.ma, g.anh])", "map((g) => [g.ten, g.anh])", 1)], r'✗ A7h '),
+  ('VS-UI-BH-BAN-DO-BO-LOC', [(BH, "(r.data || []).filter((g) => g.anh).map(", "(r.data || []).map(", 1)], r'✗ A7h '),
+  ('VS-UI-BH-BAN-DO-CAT-RONG', [(BH, ".filter((g) => g.anh).map((g) => [g.ma", ".filter((g) => g.anh).slice(0, 0).map((g) => [g.ma", 1)], r'✗ A7h '),
 ]
 
 
