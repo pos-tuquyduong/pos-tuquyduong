@@ -448,6 +448,8 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
 - `so_mon` (tổng số ly / món, số nguyên) và `mon_dau` (tên món đầu): `null` khi đơn thật không còn dòng món.
 - `giam`: tổng tiền đã giảm = giảm hạng + Flash + mã / quà (số dương, đúng tổng các dòng `giam_hang` `giam_flash` `giam_ma` `voucher` (v15) in trên `hoa_don[]`);
   `0` khi không giảm; `null` khi đơn cũ thiếu tổng. Phí giao KHÔNG tính là giảm (kể cả dòng `giam_ship` — v15).
+  Đơn App chưa trả: `giam` = số đã giảm của báo giá (trước đây trả 0 — sửa 07.12 GIAM-CHO-1); mã Ahamove / voucher ship không nằm trong `giam` mà đã trừ trong `giao.phi`.
+  Nhờ vậy món + phí giao − `giam` = `tong` (món tính cả `topping[]`); đơn cũ thiếu số → `null`.
 
 ### Ghi chú v11 — số hoá đơn và tiền về muộn (CK-NOIDUNG-1)
 - `so_hd` (`GET /don`, `GET /don/:ma`, `POST /don`): số hoá đơn POS của đơn — ĐÚNG chuỗi in to trên bill và trong nội dung chuyển khoản: `APP0016` (đơn App),
@@ -840,3 +842,4 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
   khoản: ẩn danh hoá, không xoá sổ; số dư / điểm / voucher / gói / thẻ mất, không hoàn; công tắc tắt → 404 `KHONG_TIM_THAY`. 3 mã lỗi mới (`XAC_NHAN_SAI`,
   `CON_DON_DANG_LAM`, `TK_GIA_DINH`). Không xoá / đổi tên trường cũ, không đổi cửa cũ — App v36 chạy nguyên. Xem "Ghi chú v40".
 - v41 · 07.12.2026 · WALLET-1 (viết v27 ngày 01.12; máy ghi tạm v37 rồi ghép main; chat bàn 47 gộp sau XOA-TK-1 v40 → v41): thêm cửa `GET /the-vi` (token) trả TỆP `.pkpass` (thẻ hội viên Ví Apple: tên khách + mã QR = `khach.qr` của `/toi`, không điểm / hạng / số dư / SĐT); công tắc Cài đặt mặc định tắt → 404 `KHONG_TIM_THAY`; chưa cài chứng chỉ → 503 `THE_VI_CHUA_CAI` (mã mới); ≤ 10 lần / khách / giờ → 429 `QUA_NHIEU_LAN`. Khối máy đọc thêm khoá `tep` cho cửa trả tệp. Không xoá / đổi tên trường, App cũ chạy nguyên. Xem "Ghi chú v41".
+  Bổ sung 07.12.2026 · GIAM-CHO-1 (KHÔNG tăng PHIEN_BAN — không thêm / xoá / đổi tên trường, không cửa mới, không mã lỗi mới): `giam` của đơn App chưa trả (và đơn huỷ trước khi trả) trong `GET /don`, `GET /don/:ma` nay là số đã giảm thật của báo giá (hạng + Giờ vàng + mã / quà) thay cho 0 cứng; mã Ahamove / voucher ship không tính vào `giam` (đã nằm trong `giao.phi`). Đơn đã trả và đơn quầy không đổi. App hiện "Đã giảm −giam" như cũ là đúng. Xem "Ghi chú v12".
