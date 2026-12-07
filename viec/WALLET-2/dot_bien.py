@@ -119,8 +119,9 @@ def chay_cay_goc(sha):
     for b in BAI_DOI:
       open(os.path.join(tmp, b), 'wb').write(subprocess.run(['git', 'show', f'HEAD:{b}'], cwd=GOC, capture_output=True, check=True).stdout)
     os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+    os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))   # esbuild của bài dựng giao diện
     for b in BAI_DOI:
-      r = subprocess.run(['node', os.path.join(tmp, b)], cwd=tmp, capture_output=True, text=True, timeout=300)
+      r =subprocess.run(['node', os.path.join(tmp, b)], cwd=tmp, capture_output=True, text=True, timeout=300)
       ra = re.sub(r'\x1b\[\d+m', '', (r.stdout or '') + (r.stderr or ''))
       print(f'== CÂY GỐC {sha} · {b}: thoát {r.returncode}')
       print('\n'.join('   ' + l.strip()[:200] for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l.lower()))
