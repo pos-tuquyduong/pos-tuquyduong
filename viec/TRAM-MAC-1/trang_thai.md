@@ -537,3 +537,7 @@ theo "số khung" (MAC) của nó trong khoảng nửa phút, bạn không phả
    Ba trường hợp vẫn phải sửa tay ở màn Trạm in: (a) thay máy in mới hoặc đổi vai hai máy — màn hiện dòng đỏ "⚠ Máy khác…" → xoá trống ô IP đó, bấm Lưu,
    rồi nhập IP mới, Lưu lại; (b) hai máy in đổi chỗ IP cho nhau cùng lúc; (c) chế độ 3 máy mà máy pha chế lấy đúng IP cũ của máy bill.
 HEAD ĐÃ KIỂM: 35ad837b
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 5f27bf8e
