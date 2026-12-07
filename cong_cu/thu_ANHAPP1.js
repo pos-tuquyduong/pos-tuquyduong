@@ -173,12 +173,14 @@ async function main() {
       const r = await fetch(goc + url, { method, headers, body: o.than });
       const buf = Buffer.from(await r.arrayBuffer());
       let j = {}; try { j = JSON.parse(buf.toString('utf8')); } catch { /* không phải JSON */ }
-      return { status: r.status, j, buf };
+      return { status: r.status, j, buf, h: r.headers };
     } finally { noiLai(); }
   };
   const tai = (url, than, o = {}) => goi('PUT', url, { tk: o.tk === undefined ? tkChu : o.tk, kieu: o.kieu || 'text/plain', than });
   const moTa = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
   const la = (r, status, code) => r.status === status && (code === undefined || r.j.code === code);
+  // Ảnh đọc công khai: kiểu THẬT, nhớ lâu (đường mang phiên bản), không cho trình duyệt đoán kiểu — so BẰNG chuỗi của anhMon.js CACHE_ANH
+  const docAnhDung = (r, kieu) => r.h?.get('content-type') === kieu && r.h?.get('cache-control') === 'public, max-age=31536000, immutable' && r.h?.get('x-content-type-options') === 'nosniff';
   const soHang = async (loai, ma) => { try { return Number((await db.queryOne('SELECT COUNT(*) AS n FROM pos_anh_the_them WHERE loai = ? AND ma = ?', [loai, ma])).n); } catch { return -1; } };
 
   // ── Dữ liệu thử ──
@@ -231,7 +233,7 @@ async function main() {
       const r1 = await tai(url, A);
       k(`B2a ${ma}: chủ quán tải ảnh → 200, anh = ${DUONG_O(id, phienBan(A))}`, la(r1, 200) && r1.j.anh === DUONG_O(id, phienBan(A)), `${moTa(r1)} ${r1.j.anh}`);
       const g1 = await goi('GET', DUONG_O(id, phienBan(A)));
-      k(`B2b ${ma}: đọc công khai (không token) → đúng byte, đúng kiểu, nhớ lâu`, la(g1, 200) && g1.buf.equals(A) && /max-age/.test(String(g1.j.code || '') + '') === false, moTa(g1));
+      k(`B2b ${ma}: đọc công khai (không token) → đúng byte, đúng kiểu, nhớ lâu`, la(g1, 200) && g1.buf.equals(A) && docAnhDung(g1, 'image/png'), `${moTa(g1)} ${g1.h?.get('content-type')} · ${g1.h?.get('cache-control')} · ${g1.h?.get('x-content-type-options')}`);
       const r2 = await tai(url, B, { kieu: 'image/jpeg' });
       const cuA = await goi('GET', DUONG_O(id, phienBan(A)));
       k(`B2c ${ma}: đổi ảnh → phiên bản đổi, đường cũ 404`, la(r2, 200) && r2.j.anh === DUONG_O(id, phienBan(B)) && la(cuA, 404, 'ANH_KHONG_CO'), `${moTa(r2)} · cũ ${moTa(cuA)}`);
@@ -269,7 +271,7 @@ async function main() {
     await tai(`/api/pos/rewards/${q3}/anh`, A3);
     k('B3a chủ quán tải ảnh quà → 200, anh = /api/pos/rewards/anh/<id>/<phiên bản>', la(r1, 200) && r1.j.anh === DUONG_QUA(q1, phienBan(A1)), `${moTa(r1)} ${r1.j.anh}`);
     const g = await goi('GET', DUONG_QUA(q1, phienBan(A1)));
-    k('B3b đọc công khai đúng byte', la(g, 200) && g.buf.equals(A1), moTa(g));
+    k('B3b đọc công khai (không token) → đúng byte, đúng kiểu, nhớ lâu, nosniff', la(g, 200) && g.buf.equals(A1) && docAnhDung(g, 'image/png'), `${moTa(g)} ${g.h?.get('content-type')} · ${g.h?.get('cache-control')}`);
     const ql = await tai(`/api/pos/rewards/${q1}/anh`, png(3000, 'x'), { tk: tk.quan_ly });
     const qt = await tai(`/api/pos/rewards/${q2}/anh`, png(GIOI_HAN + 1, 'qt'));
     const kc = await tai('/api/pos/rewards/999999/anh', png(3000, 'x'));
@@ -293,10 +295,13 @@ async function main() {
     const anQ2 = await goi('DELETE', `/api/pos/rewards/${q2}`, { tk: tkChu });
     const conQ2 = await db.queryOne('SELECT is_active FROM pos_reward_catalog WHERE id = ?', [q2]);
     k('B3h xoá quà CHƯA có ảnh vẫn 200 và quà ẩn (luồng cũ không bị chặn)', la(anQ2, 200) && Number(conQ2.is_active) === 0, moTa(anQ2));
+    const maLa = await goi('DELETE', '/api/pos/rewards/abc', { tk: tkChu });
+    k('B3h2 xoá quà mã KHÔNG phải số → 404 KHONG_TIM_THAY (không 500 vì câu xoá ảnh nhận NaN)', la(maLa, 404, 'KHONG_TIM_THAY'), moTa(maLa));
     const rw = doc(path.join(MAY_CHU, 'routes', 'rewards.js'));
     const thanXoa = rw.slice(rw.indexOf("router.delete('/:id'"), rw.indexOf('module.exports'));
-    k('B3i xoá quà: ẩn + xoá ảnh trong CÙNG giao dịch (beginTransaction → UPDATE → xoaTheoMa(tx, \'qua\') → commit)',
-      /beginTransaction\(\)/.test(thanXoa) && /tx\.run\('UPDATE pos_reward_catalog SET is_active = 0/.test(thanXoa) && /xoaTheoMa\(tx, 'qua'/.test(thanXoa) && /tx\.commit\(\)/.test(thanXoa) && /tx\.rollback\(\)/.test(thanXoa), thanXoa.slice(0, 120));
+    k('B3i xoá quà: ẩn + xoá ảnh trong CÙNG giao dịch (trongGiaoDich của wallets.js: UPDATE rồi xoaTheoMa(tx, \'qua\') trên CÙNG tx)',
+      /await trongGiaoDich\(async \(tx\) => \{\s*await tx\.run\('UPDATE pos_reward_catalog SET is_active = 0[^\n]*\n\s*await anhThe\.xoaTheoMa\(tx, 'qua', id\);\s*\}\);/.test(thanXoa)
+      && /const \{ loiGhi, trongGiaoDich \} = require\('\.\/wallets'\)/.test(rw), thanXoa.slice(0, 200));
     await db.run('UPDATE pos_reward_catalog SET is_active = 1 WHERE id = ?', [q3]);
   });
 
@@ -456,6 +461,8 @@ async function main() {
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
     k('B5p Cài đặt › Kho quà: mỗi dòng quà một <OAnhThe loai="qua" ma={r.id} anh={r.anh}>, chỉ chủ quán sửa, đổi xong cập nhật dòng',
       /<OAnhThe api=\{anhTheApi\} loai="qua" ma=\{r\.id\} anh=\{r\.anh\} ten=\{r\.name\} laChu=\{toi\?\.role === 'owner'\}/.test(st) && /onDoi=\{\(a\) => setRewards\(\(ds\) => ds\.map\(\(x\) => \(x\.id === r\.id \? \{ \.\.\.x, anh: a \} : x\)\)\)\}/.test(st));
+    k('B5p2 hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá khi quà có ảnh (chỉ khi có ảnh) và chỉ cách giữ ảnh (nút bật / tắt)',
+      /window\.confirm\(`Ẩn quà "\$\{r\.name\}"\?\$\{r\.anh \? ' Ảnh của quà cũng bị xoá — muốn giữ ảnh thì bấm nút "Đang bật" \(tắt tạm\)\.' : ''\}`\)/.test(st));
     const api = doc(path.join(CLIENT, 'utils', 'api.js'));
     k('B5q api.js: đường ghi loại o (/products/o/<mã>/anh) + qua (/rewards/<id>/anh); oCoDinh đọc o_co_dinh của /products/nhom',
       /o: \(ma\) => `\/products\/o\/\$\{ma\}\/anh`/.test(api) && /qua: \(ma\) => `\/rewards\/\$\{ma\}\/anh`/.test(api) && /oCoDinh: \(\) => api\.get\('\/products\/nhom'\)\.then\(\(r\) => r\.o_co_dinh \|\| \{\}\)/.test(api));
