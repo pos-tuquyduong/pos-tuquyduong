@@ -19,8 +19,8 @@ TC = 'client/src/pages/CaiDat/BanKhongKiemKho.jsx'
 KHOA_TAI = "(batDau && Date.now() - batDau < nhipMs * HE_SO_HAN_TAI)"
 KIEM_AN = "if (" + KHOA_TAI + " || trang?.visibilityState === 'hidden') return;"
 RA_CO = " finally { if (luot === ma) batDau = 0; }"
-BAO_LOI = "if (!ngam && luot === moiNhat) baoLoi(e);"
-GHI_KHOA = "      if (luot !== moiNhat) return;\n      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n      datDs(ds);\n"
+BAO_LOI = "if (!ngam && luot > daGhi) baoLoi(e);"
+GHI_KHOA = "      if (luot < daGhi) return;\n      daGhi = luot;\n      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n      datDs(ds);\n"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -46,12 +46,15 @@ DOT_BIEN = [
   # ── taoBoNap: so nội dung, lỗi ngầm, bản về muộn, khoá không lùi ──
   ('VS-luon-coi-la-doi', [(HK, "      if (moi === khoa) return;\n", '', 1)], r'✗ D2'),
   ('VS-so-theo-so-luong-mon', [(HK, 'const moi = JSON.stringify(ds);', 'const moi = String(ds.length);', 1)], r'✗ D3'),
-  ('VS-loi-ngam-van-bao', [(HK, BAO_LOI, "if (luot === moiNhat) baoLoi(e);", 1)], r'✗ D4'),
+  ('VS-loi-ngam-van-bao', [(HK, BAO_LOI, "if (luot > daGhi) baoLoi(e);", 1)], r'✗ D4'),
   ('VS-loi-dau-khong-bao', [(HK, BAO_LOI, "if (false) baoLoi(e);", 1)], r'✗ D5'),
   ('VS-ngam-mac-dinh-true', [(HK, 'async (ngam = false)', 'async (ngam = true)', 1)], r'✗ D5'),
-  ('BV-bo-ban-ve-muon', [(HK, "      if (luot !== moiNhat) return;\n", '', 1)], r'✗ D6'),
+  ('BV-bo-ban-ve-muon', [(HK, "      if (luot < daGhi) return;\n", '', 1)], r'✗ D6'),
+  ('VS-quen-dat-da-ghi', [(HK, "      daGhi = luot;\n", '', 1)], r'✗ D6'),
+  ('VS-bo-theo-luot-bat-dau', [(HK, "if (luot < daGhi) return;", "if (luot !== soLuot) return;", 1)], r'✗ D10|✗ D11'),   # đúng LỖI CŨ lần soát 2: so với lượt đã BẮT ĐẦU
+  ('VS-loi-theo-luot-bat-dau', [(HK, "luot > daGhi) baoLoi(e);", "luot === soLuot) baoLoi(e);", 1)], r'✗ D12'),
   ('VS-loi-muon-van-bao', [(HK, BAO_LOI, "if (!ngam) baoLoi(e);", 1)], r'✗ D8'),
-  ('VS-ghi-khoa-luot-bo', [(HK, GHI_KHOA, "      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n      if (luot !== moiNhat) return;\n      datDs(ds);\n", 1)], r'✗ D9'),   # đúng LỖI CŨ lần soát 1: lượt bị bỏ vẫn ghi khoá
+  ('VS-ghi-khoa-luot-bo', [(HK, GHI_KHOA, "      const moi = JSON.stringify(ds);\n      if (moi === khoa) return;\n      khoa = moi;\n      if (luot < daGhi) return;\n      daGhi = luot;\n      datDs(ds);\n", 1)], r'✗ D9'),   # đúng LỖI CŨ lần soát 1: lượt bị bỏ vẫn ghi khoá
   # ── dải vàng ──
   ('BV-dai-bo-hook', [(TC, "  useLamMoiKhiQuayLai(doc);", '', 1)], r'✗ B1|✗ W8'),
   ('VS-dai-nhip-rieng', [(TC, "  useLamMoiKhiQuayLai(doc);", "  useEffect(() => { const h = setInterval(doc, 60000); return () => clearInterval(h); }, []);", 1)], r'✗ B1|✗ W7|✗ W8'),

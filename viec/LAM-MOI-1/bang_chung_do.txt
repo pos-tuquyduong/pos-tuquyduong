@@ -1,21 +1,27 @@
-LAM-MOI-1 — bằng chứng ĐỎ (bài thử bản cuối, sau vòng sửa 1 của lần soát 1)
+LAM-MOI-1 — bằng chứng ĐỎ (bài thử bản cuối, sau vòng sửa 2 của lần soát 2)
 
 1) Trên code GỐC (commit phiếu f95a506)
 Lệnh: node cong_cu/thu_LAMMOI1.js --may-chu <bản chép client/src của f95a506>/server   (bản chép = git archive f95a506 client/src)
 Hook mới chưa có ở gốc nên mọi ca H/D/B đỏ vì chưa có file; các ca W đỏ vì code gốc còn nhịp Flash riêng, napSanPham gọi setSp thẳng,
 hoanTat gọi napSanPham() to tiếng, dải còn NHIP_DOC_MS:
   ✗ H0 dựng được client/src/utils/lamMoiKhiQuayLai.js … — chưa có file
-  ✗ H1…H9, D1…D9 (chưa có file hook để thử)
+  ✗ H1…H9, D1…D12 (chưa có file hook để thử)
   ✗ B0 dựng được BanKhongKiemKho.jsx với hook thật — chưa có file hook
   ✗ W1 · W2 · W3 · W4 · W6 · W7 · W8  (nối dây ở màn)
-LAM-MOI-1: 2 đạt · 27 hỏng · tổng 29 ca     (thoát 1)
+LAM-MOI-1: 2 đạt · 30 hỏng · tổng 32 ca     (thoát 1)
 
-2) Hai lỗi lần soát 1 — đỏ trên code ngay TRƯỚC vòng sửa 1 (commit c8a13353, hook cũ có cờ dangTai không hạn):
+2) Lỗi lần soát 1 — đỏ trên code ngay TRƯỚC vòng sửa 1 (commit c8a13353, cờ dangTai không hạn):
   ✗ H8 lời gọi treo mãi: ngay trước hạn (2 × 60 000 ms − 1) vẫn bỏ lượt (1); qua hạn → gọi lại được (2)  — [1,1,1]
-  (khối D đỏ vì chưa có taoBoNap). Lỗi 1 (khoá lùi khi lượt cũ về muộn) tái hiện bằng đột biến VS-ghi-khoa-luot-bo: đưa ĐÚNG lỗi cũ trở lại
-  → ✗ D9 sau D6 dữ liệu quay lại A … → datDs thêm 1 lần (3) — kẹt ở B (viec/LAM-MOI-1/dot_bien.py).
+  Lỗi 1 lần soát 1 (khoá lùi khi lượt cũ về muộn): đột biến VS-ghi-khoa-luot-bo đưa ĐÚNG lỗi cũ trở lại → ✗ D9.
 
-3) Sau khi vá (cùng bài, code đã sửa):
-LAM-MOI-1: 37 đạt · 0 hỏng · tổng 37 ca     (thoát 0)
+3) Lỗi lần soát 2 — đỏ trên code ngay TRƯỚC vòng sửa 2 (commit b5222e69, taoBoNap so với lượt đã BẮT ĐẦU):
+  ✗ D10 lượt 2 (nhịp) lỗi ngầm trong khi lượt 1 (đơn xong) về muộn … → vẫn datDs B — [1,[]]
+  ✗ D11 lần tải đầu còn bay, lượt ngầm lỗi → lần tải đầu về sau vẫn datDs A — [0,[]]
+  ✗ D12 lần tải đầu lỗi + lượt ngầm cũng lỗi → baoLoi đúng 1 lần — []
+  LAM-MOI-1: 37 đạt · 3 hỏng · tổng 40 ca     (thoát 1)
+  Đột biến VS-bo-theo-luot-bat-dau / VS-loi-theo-luot-bat-dau đưa ĐÚNG lỗi cũ trở lại → ✗ D10|D11 / ✗ D12.
 
-SỐ CA cong_cu/thu_LAMMOI1.js: 37
+4) Sau khi vá (cùng bài, code đã sửa):
+LAM-MOI-1: 40 đạt · 0 hỏng · tổng 40 ca     (thoát 0)
+
+SỐ CA cong_cu/thu_LAMMOI1.js: 40

@@ -224,8 +224,24 @@ async function main() {
     const b5 = lap(null); const treoLoi = treo(); b5.ra.lay = () => treoLoi.p; const l5 = b5.nap(false);
     b5.ra.lay = async () => A; await b5.nap(true); treoLoi.loi(new Error('lượt cũ lỗi muộn')); await l5;
     k('D8 lỗi lần đầu về muộn khi đã có lượt mới hơn → không báo lỗi của lượt cũ, danh sách của lượt mới còn', b5.ra.loi.length === 0 && b5.ra.ds.length === 1, JSON.stringify([b5.ra.loi, b5.ra.ds.length]));
+    // D10 — lỗi soát lần 2 (KB1): lượt cũ HỢP LỆ (đơn xong, dữ liệu mới) về muộn; lượt mới hơn (nhịp) LỖI NGẦM → dữ liệu của lượt cũ vẫn phải hiện
+    const b6 = lap(async () => A); await b6.nap();
+    const chamB = treo(); b6.ra.lay = () => chamB.p; const l6a = b6.nap(true);
+    b6.ra.lay = async () => { throw new Error('nhịp lỗi (thử)'); }; await b6.nap(true);
+    chamB.ok(B); await l6a;
+    k('D10 lượt 2 (nhịp) lỗi ngầm trong khi lượt 1 (đơn xong) về muộn với dữ liệu mới → vẫn datDs B (2: A rồi B), không báo lỗi', b6.ra.ds.length === 2 && b6.ra.ds[1] === B && b6.ra.loi.length === 0, JSON.stringify([b6.ra.ds.length, b6.ra.loi]));
+    // D11 — (KB2) lần tải đầu còn bay, lượt ngầm chồng lên rồi lỗi → lần tải đầu về sau vẫn phải hiện, không để lưới trống
+    const b7 = lap(null); const dau = treo(); b7.ra.lay = () => dau.p; const l7 = b7.nap();
+    b7.ra.lay = async () => { throw new Error('nhịp lỗi (thử)'); }; await b7.nap(true);
+    dau.ok(A); await l7;
+    k('D11 lần tải đầu còn bay, lượt ngầm lỗi → lần tải đầu về sau vẫn datDs A (1), không báo lỗi', b7.ra.ds.length === 1 && b7.ra.ds[0] === A && b7.ra.loi.length === 0, JSON.stringify([b7.ra.ds.length, b7.ra.loi]));
+    // D12 — (KB3) lần tải đầu LỖI, lượt ngầm chồng lên cũng lỗi → lỗi lần đầu vẫn phải báo (không ai đã ghi gì)
+    const b8 = lap(null); const dauLoi = treo(); b8.ra.lay = () => dauLoi.p; const l8 = b8.nap();
+    b8.ra.lay = async () => { throw new Error('nhịp lỗi (thử)'); }; await b8.nap(true);
+    dauLoi.loi(new Error('tải đầu lỗi (thử)')); await l8;
+    k('D12 lần tải đầu lỗi + lượt ngầm cũng lỗi (chưa lượt nào ghi) → baoLoi đúng 1 lần với lỗi của lần tải đầu', b8.ra.loi.length === 1 && b8.ra.loi[0] === 'tải đầu lỗi (thử)' && b8.ra.ds.length === 0, JSON.stringify(b8.ra.loi));
   } else {
-    for (const ten of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9']) k(`${ten} (chưa có file hook để thử)`, false);
+    for (const ten of ['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8', 'H9', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12']) k(`${ten} (chưa có file hook để thử)`, false);
   }
 
   // ═══ B · dải vàng dùng hook thật (CaiDat/BanKhongKiemKho.jsx dựng thật) ═══
