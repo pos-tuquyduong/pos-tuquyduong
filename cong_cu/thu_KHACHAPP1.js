@@ -323,9 +323,10 @@ async function main() {
     k('R5d xoá đăng ký không có → 404', r4.status === 404, moTa(r4));
   });
   await thu('R6', async () => {
-    const so = fs.readdirSync(path.join(MAY_CHU, 'nang_cap')).filter((f) => /^\d{3}_/.test(f)).map((f) => f.slice(0, 3));
-    k('R6 server/nang_cap: không hai file cùng số (021 thuộc GIAO-1 — bước đăng ký chờ là 022)', new Set(so).size === so.length
-      && fs.existsSync(path.join(MAY_CHU, 'nang_cap', '022_chep_dang_ky_qr.js')) && !fs.existsSync(path.join(MAY_CHU, 'nang_cap', '021_chep_dang_ky_qr.js')), so.join(','));
+    // DON-DEP-1 A1: dùng đúng hàm kiểm của BUOC-KHOA-1 (trùng số + tên sai mẫu) thay vì tự đếm — tự đếm bỏ sót tệp sai mẫu như `44_x.js`.
+    const loiBuoc = require(path.join(MAY_CHU, 'nang_cap', 'chay.js')).kiemSoBuoc(fs.readdirSync(path.join(MAY_CHU, 'nang_cap')));
+    k('R6 server/nang_cap: không trùng số, không sai mẫu NNN_ten.js (021 thuộc GIAO-1 — bước đăng ký chờ là 022)', !loiBuoc.length
+      && fs.existsSync(path.join(MAY_CHU, 'nang_cap', '022_chep_dang_ky_qr.js')) && !fs.existsSync(path.join(MAY_CHU, 'nang_cap', '021_chep_dang_ky_qr.js')), loiBuoc.join(' · '));
   });
 
   // dữ liệu kèm: ví, điểm, ngày sinh, mẹ có ví

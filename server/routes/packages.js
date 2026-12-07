@@ -47,7 +47,7 @@ const tongTheoLoai = (ds) => {
 };
 
 // POST / — Thêm template
-router.post('/', authenticate, checkPermission('manage_users'), async (req, res) => {
+router.post('/', authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const { code, name, description, price, unit, package_items, is_active, sort_order } = req.body;
     let { total_qty } = req.body;
@@ -73,7 +73,7 @@ router.post('/', authenticate, checkPermission('manage_users'), async (req, res)
 });
 
 // PUT /:id — Sửa template (🔒 LOCK khi có KH đang dùng)
-router.put('/:id', authenticate, checkPermission('manage_users'), async (req, res) => {
+router.put('/:id', authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const { id } = req.params;
     const existing = await queryOne('SELECT * FROM pos_packages WHERE id = ?', [id]);
@@ -125,7 +125,7 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
 });
 
 // DELETE /:id (🔒 LOCK)
-router.delete('/:id', authenticate, checkPermission('manage_users'), async (req, res) => {
+router.delete('/:id', authenticate, checkPermission('sua_khach'), async (req, res) => {
   try {
     const { id } = req.params;
     const activeUsers = await countActiveUsers(id);

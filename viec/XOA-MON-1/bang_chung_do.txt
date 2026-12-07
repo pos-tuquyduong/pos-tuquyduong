@@ -1,0 +1,90 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC 0e1561a0 ==
+Gốc 0e1561a0 = commit "duyệt kế hoạch" (chat bàn 47), SAU mốc PHIEU 17922fd0: hai commit 17922fd0..0e1561a0 (ad19a916, 0e1561a0) chỉ sửa
+viec/XOA-MON-1/*.md — chưa có dòng code nào của việc, nên cây code bằng cây của mốc.
+Lệnh: python3 viec/XOA-MON-1/dot_bien.py --cay-goc 0e1561a0 --het     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh; --het in mọi dòng ✗)
+
+== CÂY GỐC 0e1561a0 · cong_cu/thu_XOAMON1.js: thoát 1
+   ✗ A1a pos_products có da_xoa · xoa_luc · xoa_boi  — []
+   ✗ A1b pos_nang_cap ghi bước 066 tên xoa_mon  — null
+   ✗ A1 — nhóm ca sập giữa chừng  — ENOENT: no such file or directory, open '<tam>/server/nang_cap/066_xoa_mon.js'
+   ✗ A2a so_don = 2 (2 đơn, đơn 1 có hai dòng cùng món — đếm ĐƠN, không đếm dòng)
+   ✗ A2b món làm sẵn L: thanh_phan_cua = ["Trà P XM1"] (Trà P2 cũng dùng L nhưng ĐÃ XOÁ → không kể)
+   ✗ A2c món không là thành phần của ai: thanh_phan_cua = []
+   ✗ A6a nhân viên POST /xoa → 403  — HTTP 404
+   ✗ A6b không token POST /xoa → 401  — HTTP 404
+   ✗ A2d quản lý xoá → 200; da_xoa 1 · is_active 0 · xoa_luc = giờ VN · xoa_boi = người bấm  — HTTP 404 · {"is_active":1}
+   ✗ A2e một dòng nhật ký sửa món (mon · da_xoa · 0 → 1 · người bấm)  — []
+   ✗ A2f xoá lần hai → 200, KHÔNG ghi lại (xoa_luc / xoa_boi giữ, nhật ký vẫn 1 dòng)  — HTTP 404
+   ✗ A2g món không có → 404 KHONG_THAY  — HTTP 404
+   ✗ A2j xoá topping → B và C không còn topping này  — HTTP 404 · [[10],[10]]
+   ✗ A3a quầy GET /products không có món đã xoá (A, topping T)
+   ✗ A3b App /api/kh/menu không có "Trà A XM1" / "Thạch XM1", vẫn có "Trà B XM1"
+   ✗ A3c xem trước App (Kho) không có món đã xoá
+   ✗ A3d Kho GET /kho/san-pham: san_pham (= danh sách + ô chọn topping / thành phần / món được thêm) KHÔNG có A, T
+   ✗ A3e Kho GET /kho/san-pham: da_xoa có A kèm tên · xoá bởi · lúc
+   ✗ A3j nhom_mon đánh dấu goc: tea / juice true, Topping false (cùng MA_NHOM_GOC với route xoá nhóm)  — [["juice",null],["tea",null],["topping",null]]
+   ✗ A3f tích điểm theo món không có món đã xoá  — [15,10,9,11,12,13,14,16,17]
+   ✗ A3g Sổ cách pha không có món đã xoá  — [9]
+   ✗ A2l PUT /products/:id { is_active: 1 } lên món đã xoá → 409 MON_DA_XOA, vẫn không ở quầy  — HTTP 200
+   ✗ A2m PUT /kho/mon/:id đổi tên món đã xoá → 409 MON_DA_XOA (ghiMon)  — HTTP 200
+   ✗ A2n PUT /kho/mon/:id chỉ đổi giá món đã xoá → 409 MON_DA_XOA (nhánh ghiLuuMon), giá giữ  — HTTP 200
+   ✗ A2p hai POST /xoa song song → cả hai 200, MỘT dòng nhật ký  — HTTP 404 · HTTP 404 · 0
+   ✗ K5b đổi tên món đang bán trùng tên món đã xoá → 200  — HTTP 400 · TEN_TRUNG · Đã có món đang bán cùng tên
+   ✗ A6c nhân viên POST /khoi-phuc → 403, món vẫn đã xoá  — HTTP 404
+   ✗ A2q khôi phục khi đã có món ĐANG BÁN cùng tên → 409 TEN_TRUNG, không đổi gì  — HTTP 404
+   ✗ A2r món cùng tên chỉ đang ẨN → khôi phục 200; da_xoa 0 · is_active GIỮ 0 · xoa_luc / xoa_boi xoá  — HTTP 404 · {"is_active":1}
+   ✗ A2s sau khôi phục: có lại trong Kho (san_pham), không trong da_xoa, KHÔNG ở quầy
+   ✗ A2t khôi phục ghi một dòng nhật ký (da_xoa 1 → 0)  — []
+   ✗ A2v khôi phục món không có → 404 KHONG_THAY  — HTTP 404
+   ✗ Q1b sau khi xoá L: kiểm kê không còn L
+   ✗ Q1c gửi kiểm kê ĐỦ dòng + dòng món đã xoá L → 400 KHO_DONG_LA, không ghi phiếu KK  — HTTP 200
+   ✗ Q1d K5: cùng lần gửi KHÔNG có L → 200 (kiểm kê vẫn lưu được sau khi xoá món)  — HTTP 409 · KHO_DA_KIEM (gốc: Q1c vừa ghi phiếu KK)
+   ✗ A4b kem_mon=1 → 200: hai món da_xoa 1 · is_active 0, nhóm mất  — HTTP 409 · NHOM_CON_MON
+   ✗ A4c món của nhóm đã xoá giữ category = mã cũ (mồ côi = "Chưa xếp nhóm"), có trong ngăn Món đã xoá + nhật ký từng món
+   ✗ A4d nhóm chỉ còn món đã xoá, KHÔNG kem_mon → 200 (ngay dưới ngưỡng "còn món")  — HTTP 409 · NHOM_CON_MON
+   ✗ A0d topping Đậu: lưu "món được thêm" = [M1] (màn không thấy M2 đã xoá) → 200; M1 giữ Đậu; M2 ĐÃ XOÁ vẫn còn Đậu (khôi phục về nguyên)  — HTTP 200 · M1 [23] · M2 []
+   ✗ A0e màn cũ gửi [M1, M3] mà M3 vừa bị xoá → 200; M3 đã xoá KHÔNG được thêm Đậu; M1 giữ  — HTTP 200 · M3 [23]
+   ✗ A0f topping dùng ở M5 (đang bán) + M4 (đã xoá) ra khỏi nhóm Topping → 409 CAN_XAC_NHAN so_mon 1, tên chỉ "Trà M5 XM1"  — HTTP 409 · CAN_XAC_NHAN · … đang được thêm vào 2 món
+   ✗ A0g chỉ còn món ĐÃ XOÁ dùng topping → 200 không hỏi; vẫn gỡ khỏi M4 (topping không còn là topping)  — HTTP 409 · CAN_XAC_NHAN · … đang được thêm vào 1 món
+   ✗ A5-xoa — nhóm ca sập giữa chừng  — Build failed with 1 error:
+   ✗ A5-ngan — nhóm ca sập giữa chừng  — Build failed with 1 error:
+   ✗ A5j cuối trang có ngăn MonDaXoa nhận đúng dl.da_xoa
+   ✗ A5k nút "Xoá nhóm" KHÔNG mờ dù nhóm còn 2 món  — true
+   ✗ A5l hỏi lại: dòng "Nhóm còn 2 món: Món một, Món hai" + nút "Xoá nhóm và 2 món"
+   ✗ A5-nhom — nhóm ca sập giữa chừng  — không thấy nút "Xoá nhóm và 2 món"
+   ✗ A5o dòng công thức có thành phần đã xoá vẽ "Cốt cũ (đã xoá)", thành phần thường vẽ tên như cũ
+   ✗ A5p SanPham: {sp && <quyền manage_settings> && <XoaMon sp={sp} …/>}
+   ✗ A5q SanPham: KhoiCongThuc nhận monDaXoa={dl.da_xoa}
+   ✗ A5r DanhSachMon: <MonDaXoa ds={dl.da_xoa} …/> chỉ cho người sửa được
+   TỔNG: 18 đạt · 52 hỏng · 70 ca
+   (Trên gốc 70 ca, bản vá 79: BỐN nhóm ca sập trên gốc, mỗi nhóm in MỘT dòng "sập" thay cho các ca sau chỗ sập —
+    A1 (chưa có tệp 066), A5-xoa và A5-ngan (XoaMon.jsx chưa có → dựng "Build failed"), A5-nhom (không có nút "Xoá nhóm và 2 món" → bỏ A5m, A5n, A5s).
+    18 ca xanh trên gốc là ca bảo vệ luồng hợp lệ K5 / đối chứng (quầy vẫn bán món chưa xoá, nhóm rỗng xoá được…) — phải GIỮ xanh sau vá;
+    riêng A2w xanh trên gốc vì gốc chưa có so_don — ca canh hiệu năng, giá trị nằm ở đột biến VS-DEM-MOI-LAN.)
+
+== CÂY GỐC 0e1561a0 · cong_cu/thu_GONMENU1.js: thoát 1   (bài cũ sửa theo luật 6.8: hành vi "Xoá nhóm" ĐÃ ĐƯỢC CHỦ QUÁN DUYỆT đổi — không mờ khi còn món, thêm "Xoá nhóm và N món")
+   ✗ B5d bút chì nhóm có nút "Xoá nhóm" — XOA-MON-1: KHÔNG mờ khi còn món (chỉ mờ lúc đang gửi), gọi DELETE /products/nhom/:ma
+   ✗ B5e nhóm còn món: XOA-MON-1 chữ "Nhóm còn N món: …" + nút "Xoá nhóm và N món" (xoá kèm món)
+   ✗ B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)
+   TỔNG: 76 đạt · 3 hỏng
+
+== CÂY GỐC 0e1561a0 · cong_cu/thu_KHO1.js: thoát 1   (danh sách trắng cột pos_products — LUAT 6.7: thêm đúng 3 cột bước 066, vẫn so BẰNG)
+   ✗ D1 pos_products KHÔNG thêm cột
+   TỔNG: 80 đạt · 1 hỏng
+
+== Vòng sửa 1 (soát lần 1 báo): ca MỚI ĐỎ trên bản trước khi vá (20bee286^ = 59c7491d), XANH sau vá
+   ✗ A0d topping Đậu: lưu "món được thêm" = [M1] (màn không thấy M2 đã xoá) → 200; M1 giữ Đậu; M2 ĐÃ XOÁ vẫn còn Đậu (khôi phục về nguyên)  — HTTP 200 · M1 [23] · M2 []
+   TỔNG khi đó: 74 đạt · 1 hỏng · 75 ca
+   (Vòng sửa 1 cùng thêm: A3j, Q1c, Q1d — đỏ trên gốc ở khối trên; A2w XANH trên gốc (ca K5: gốc không đếm đơn — đột biến VS-DEM-MOI-LAN bắt);
+    A5s không chạy trên gốc (nhóm A5-nhom sập trước nó — đột biến BV-NHOM-GOC-UI bắt). Bảng đột biến trong trang_thai.md.)
+
+== Vòng sửa 2 (soát lần 2 báo, lỗi nhẹ): ca MỚI ĐỎ trên bản trước khi vá (df3198eb), XANH sau vá
+   ✗ A0e màn cũ gửi [M1, M3] mà M3 vừa bị xoá → 200; M3 đã xoá KHÔNG được thêm Đậu; M1 giữ  — HTTP 400 · TOPPING_KHONG_HOP_LE · Chỉ tick được topping đang bán…
+   ✗ A0f topping dùng ở M5 (đang bán) + M4 (đã xoá) ra khỏi nhóm Topping → 409 CAN_XAC_NHAN so_mon 1, tên chỉ "Trà M5 XM1"  — … đang được thêm vào 2 món
+   ✗ A0g chỉ còn món ĐÃ XOÁ dùng topping → 200 không hỏi; vẫn gỡ khỏi M4 (topping không còn là topping)  — HTTP 409 · CAN_XAC_NHAN
+   TỔNG khi đó: 76 đạt · 3 hỏng · 79 ca
+
+== SỐ CA trên code ĐÃ VÁ (lệnh: python3 viec/XOA-MON-1/dot_bien.py --so-ca 0e1561a0) ==
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_KHO1.js: 81
+SỐ CA cong_cu/thu_XOAMON1.js: 79

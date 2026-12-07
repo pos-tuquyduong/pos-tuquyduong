@@ -243,6 +243,7 @@ export default function DoiSoat() {
             <div className="card mb-1">   {/* VOUCHER-2 Q19 (chủ quán 13.11): số máy chủ tính — voucher trên đơn còn hoàn tất của kỳ */}
               <div>Tiền voucher đã giảm: <b>{dong(t.voucher.da_giam)}</b></div>
               <div>Giảm phí giao: <b>{dong(t.voucher.giam_phi_giao)}</b> (voucher giao hàng — quán bù)</div>
+              {t.gioi_thieu && <div>Voucher giới thiệu: đã phát <b>{t.gioi_thieu.da_phat}</b> · đã dùng <b>{t.gioi_thieu.da_dung}</b> (giảm {dong(t.gioi_thieu.tien_giam)})</div>}   {/* GIOI-THIEU-1 (D1) */}
             </div>
           )}
 

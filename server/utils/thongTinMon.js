@@ -1,12 +1,11 @@
 /**
  * KH-SP-1 — thông tin NGẮN của món (nhu cầu, thể chất hợp, mô tả, công dụng, thành phần): kiểm đầu vào + đọc ra.
- * Hai danh sách mã là MỘT nguồn; bản sao cho giao diện ở client/src/utils/thongTinMon.js phải GIỐNG (bài thử cong_cu/thu_KHSP1.js so nguồn).
+ * THE_CHAT cố định; bản sao cho giao diện ở client/src/utils/thongTinMon.js phải GIỐNG (bài thử cong_cu/thu_KHSP1.js so nguồn).
+ * NHU-CAU-1: mã nhu cầu là DỮ LIỆU (bảng pos_nhu_cau — utils/nhuCau.js); chỗ gọi đọc danh sách mã rồi truyền vào chuanThongTin.
  * Thuần: không đụng CSDL. Cột pos_products: nhu_cau, the_chat (chuỗi JSON mảng mã), mo_ta, cong_dung, thanh_phan (chữ).
  */
-const NHU_CAU = ['ngu_ngon', 'dep_da', 'am_bung', 'tinh_tao', 'bo_khi', 'giai_nhiet'];
 const THE_CHAT = ['binh_hoa', 'khi_hu', 'duong_hu', 'am_hu', 'dam_thap', 'thap_nhiet', 'huyet_u', 'khi_uat', 'dac_bam'];
 const GIOI_HAN = { mo_ta: 160, cong_dung: 160, thanh_phan: 200 };
-const DANH_SACH = { nhu_cau: NHU_CAU, the_chat: THE_CHAT };
 const COT_THONG_TIN = ['nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan'];
 
 const demKyTu = (s) => [...s].length;
@@ -14,14 +13,16 @@ const demKyTu = (s) => [...s].length;
 /**
  * Kiểm thân yêu cầu. Trường nào có khoá trong `b` thì được ghi; trường vắng giữ nguyên.
  * Trả { loi: '<MA>' } hoặc { doi: { <cột>: <giá trị ghi: chuỗi hoặc null> } } (rỗng / [] / null → null = xoá).
+ * maNhuCau: mọi mã nhu cầu đang có trong bảng (kể cả mã ẩn — món giữ tick); vắng = [] → từ chối mọi mã nhu cầu (an toàn).
  */
-function chuanThongTin(b) {
+function chuanThongTin(b, maNhuCau = []) {
   const doi = {};
-  for (const cot of Object.keys(DANH_SACH)) {
+  const danhSach = { nhu_cau: maNhuCau, the_chat: THE_CHAT };
+  for (const cot of Object.keys(danhSach)) {
     if (!(cot in b)) continue;
     const v = b[cot];
     if (v === null || v === '' || (Array.isArray(v) && v.length === 0)) { doi[cot] = null; continue; }
-    if (!Array.isArray(v) || v.some((m) => typeof m !== 'string' || !DANH_SACH[cot].includes(m)) || new Set(v).size !== v.length) {
+    if (!Array.isArray(v) || v.some((m) => typeof m !== 'string' || !danhSach[cot].includes(m)) || new Set(v).size !== v.length) {
       return { loi: 'MA_KHONG_HOP_LE' };
     }
     doi[cot] = JSON.stringify(v);
@@ -51,4 +52,4 @@ function docThongTin(hang) {
   };
 }
 
-module.exports = { NHU_CAU, THE_CHAT, GIOI_HAN, COT_THONG_TIN, chuanThongTin, docThongTin };
+module.exports = { THE_CHAT, GIOI_HAN, COT_THONG_TIN, chuanThongTin, docThongTin, docMang };

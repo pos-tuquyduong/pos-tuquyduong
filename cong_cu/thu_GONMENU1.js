@@ -118,8 +118,8 @@ async function phanClient() {
     js(tenTab(mang('TAB_CHINH'))) === js(['Pha chế', 'Tồn kho', 'Nhận hàng', 'Phát sinh', 'Đặt hàng', 'Phiếu']) && /Thiết lập<\/button>/.test(idx), js(tenTab(mang('TAB_CHINH'))));
   k('B1a Thiết lập: "Giá bán" (nhomgia; GON-MENU-2 đổi tên) ngay SAU "Món & công thức" (sp), trước Nguyên liệu',
     js(maTab(mang('TAB_THIET_LAP')).slice(0, 3)) === js(['sp', 'nhomgia', 'nl']) && tenTab(mang('TAB_THIET_LAP'))[1] === 'Giá bán', js(maTab(mang('TAB_THIET_LAP'))));
-  k('B1b tab nhomgia đòi quyền manage_settings (như thẻ Giá bán hôm nay) và hàng tab lọc theo quyền đó',
-    /ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings'/.test(idx) && /!t\.quyen \|\| hasPermission\(t\.quyen\)/.test(idx));
+  k('B1b tab nhomgia đòi quyền sua_mon_gia (QUYEN-RA-1 L22 — cùng cổng máy chủ giá) và hàng tab lọc theo quyền đó',
+    /ma: 'nhomgia', ten: 'Giá bán', quyen: 'sua_mon_gia'/.test(idx) && /!t\.quyen \|\| hasPermission\(t\.quyen\)/.test(idx));
   k('B1c Kho vẽ thành phần dùng chung: tab === \'nhomgia\' && quanLy → <NhomGiaBan />', /tab === 'nhomgia' && quanLy && <NhomGiaBan\b/.test(idx) && /import NhomGiaBan from '\.\.\/CaiDat\/NhomGiaBan'/.test(idx));
   const nhomGia = sx('pages', 'CaiDat', 'NhomGiaBan.jsx');
   const tatCa = cayFile(SRC).map((p) => [path.relative(SRC, p), sach(fs.readFileSync(p, 'utf8'))]);
@@ -133,7 +133,7 @@ async function phanClient() {
     && dem(sx('pages', 'CaiDat', 'nhomKhachMoi.js'), /product-groups\/khach_moi\/members/g) === 1 && !/product-groups\/khach_moi/.test(st) && !/product-groups\/khach_moi/.test(nhomGia));
   k('B1j thẻ signup của Settings còn nguyên danh sách tick + nút "Lưu nhóm sản phẩm" (dùng products / signupGroupMembers của Settings) — K5',
     /Lưu nhóm sản phẩm/.test(st) && /products\.map\(p =>/.test(st) && /signupGroupMembers\.has\(uid\)/.test(st));
-  k('B1i quyền giữ nguyên: công tắc hiện quầy / App ở bút chì nhóm chỉ sửa được khi manage_settings (duocSua)', /const duocSua = hasPermission\('manage_settings'\)/.test(sx('pages', 'Kho', 'DanhSachMon.jsx')));
+  k('B1i công tắc hiện quầy / App ở bút chì nhóm chỉ sửa được khi sua_mon_gia (duocSua — QUYEN-RA-1 tách khỏi manage_settings)', /const duocSua = hasPermission\('sua_mon_gia'\)/.test(sx('pages', 'Kho', 'DanhSachMon.jsx')));
   k('B2a Cài đặt kho vẽ <InPhieu /> nguyên vẹn, đòi manage_settings', /import InPhieu from '\.\.\/CaiDat\/InPhieu'/.test(cd) && /hasPermission\('manage_settings'\) && <InPhieu \/>/.test(cd), '');
   k('B2b "In phiếu kho" là phần CUỐI của Cài đặt kho (sau bảng ngưỡng)', cd.lastIndexOf('<InPhieu') > cd.lastIndexOf('Lưu ngưỡng') && cd.lastIndexOf('<InPhieu') > 0);
   k('B2c Settings.jsx hết thẻ inPhieu: không import InPhieu, không tab === \'inPhieu\', không khoá inPhieu trong TAB_PERMISSION / NHOM_THE', !/InPhieu|'inPhieu'|inPhieu:/.test(st), js(st.match(/InPhieu|'inPhieu'|inPhieu:/g)));
@@ -171,17 +171,17 @@ async function phanClient() {
 
   muc('[B5/B6] nguồn màn: DanhSachMon · NhomGiaBan');
   const dsm = sx('pages', 'Kho', 'DanhSachMon.jsx');
-  k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định"; GON-MENU-2: bút chì của nó chỉ mở số phần topping (không ô đổi tên — khối nhap && !nhap.coDinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /quanLy && n\.ma && <button[^\n]*<Pencil/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));
-  k('B5d bút chì nhóm có nút "Xoá nhóm" — tắt khi còn món (disabled có điều kiện còn món), gọi DELETE /products/nhom/:ma',
-    /disabled=\{dang \|\| con > 0\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
-  k('B5e nhóm còn món: chữ "còn N món (kể cả món ẩn) — chuyển món sang nhóm khác trước"', /còn \{con\} món \(kể cả món ẩn\) — chuyển món sang nhóm khác trước/.test(dsm));
+  k('B5c DanhSachMon: nhóm Topping cố định hiện chữ "nhóm cố định"; GON-MENU-2: bút chì của nó chỉ mở số phần topping (không ô đổi tên — khối nhap && !nhap.coDinh)', /n\.co_dinh && <span[^>]*>nhóm cố định<\/span>/.test(dsm) && /n\.ma && \(duocSua \|\| \(quanLy && n\.co_dinh\)\) && <button[^\n]*<Pencil/.test(dsm) && /nhap && !nhap\.coDinh &&/.test(dsm));   // QUYEN-RA-1 L5
+  k('B5d bút chì nhóm có nút "Xoá nhóm" — XOA-MON-1: KHÔNG mờ khi còn món (chỉ mờ lúc đang gửi), gọi DELETE /products/nhom/:ma',
+    /disabled=\{dang\} onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /api\.delete\(`\/products\/nhom\/\$\{nhap\.ma\}`\)/.test(dsm) && /const con = nhap\?\.ma \? soMonNhom\(dl, nhap\.ma\) : 0/.test(dsm));
+  k('B5e nhóm còn món: XOA-MON-1 chữ "Nhóm còn N món: …" + nút "Xoá nhóm và N món" (xoá kèm món)', /Nhóm còn \{con\} món: /.test(dsm) && /onClick=\{xoaKemMon\}>Xoá nhóm và \{con\} món</.test(dsm));
   k('B5f Xoá nhóm hỏi lại NGAY TRONG màn (hai bước: "Xoá nhóm" → "Xoá hẳn" / "Thôi"), không window.confirm (luật KHO-MON-1 C1b)',
-    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
+    /onClick=\{\(\) => setNhap\(\{ \.\.\.nhap, xoa: true \}\)\}>Xoá nhóm</.test(dsm) && /nhap\.xoa && con === 0 && <>[\s\S]*?onClick=\{xoaNhom\}>Xoá hẳn</.test(dsm) && !/window\.confirm/.test(dsm));
   const khoiTp = dsm.slice(dsm.indexOf('nhap?.coDinh &&'), dsm.indexOf('nhap && !nhap.coDinh'));
   k('B5g GON-MENU-2: bút chì nhóm Topping cố định — không công tắc, không ô đổi tên, không Xoá nhóm (chỉ số phần topping); vẫn ↑ ↓ ở chế độ sắp thứ tự',
     khoiTp.length > 20 && !/Hiện ở quầy|Hiện trên App|Xoá nhóm|Lưu nhóm|placeholder/.test(khoiTp) && /<ToppingToiDa \/>/.test(khoiTp) && /aria-label="Nhóm lên"/.test(dsm) && /aria-label="Nhóm xuống"/.test(dsm));
   k('B6g DanhSachMon: nút "Xếp theo bán chạy (30 ngày)" CHỈ trong chế độ Sắp thứ tự (sapXep), gọi /products/nhom/ban-chay rồi MỘT PUT /products/nhom-thu-tu',
-    /sapXep && quanLy &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 2);
+    /sapXep && duocSua &&[^\n]*Xếp theo bán chạy \(30 ngày\)/.test(dsm) && /api\.get\('\/products\/nhom\/ban-chay'\)/.test(dsm) && /datThuTuNhom\(xepBanChay\(nhom,/.test(dsm) && dem(dsm, /api\.put\('\/products\/nhom-thu-tu'/g) === 1 && dem(dsm, /datThuTuNhom\(/g) >= 2);
   k('B6h hiện số phần cạnh tên nhóm khi đang sắp (đếm do máy chủ trả)', /sapXep && dem\[n\.ma\] != null && <span/.test(dsm));
   k('B6t số phần chỉ hiện SAU khi lưu thứ tự thành công (lưu lỗi thì không hiện số của một thứ tự chưa đổi)', /await datThuTuNhom\(xepBanChay\(nhom, d\)\);\s*setDem\(d\);/.test(dsm));
 
@@ -226,8 +226,9 @@ async function phanMayChu() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_gm1', 'manager'], ['nv', 'nv_gm1', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): sửa món / nhóm / thứ tự đi theo quyền mới sua_mon_gia (tách khỏi manage_settings)
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 0)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body) => {
     imLang();
@@ -277,7 +278,7 @@ async function phanMayChu() {
     k('B6l món đổi nhóm tính theo nhóm HIỆN TẠI: gZ = 4, gX không còn 4', d[gZ] === 4 && d[gX] === 5, js(d));
     k('B6m nhóm không bán = 0 (gW, juice, tea); Topping báo đúng số thật 50', d[gW] === 0 && d.juice === 0 && d.tea === 0 && d.topping === 50, js(d));
     k('B6n chỉ ĐỌC: thứ tự nhóm không đổi sau khi đếm', js(await dsMa()) === truoc);
-    k('B6o quản lý (manage_settings) đọc được; nhân viên → 403; không đăng nhập → 401', la(await goi('ql', 'GET', '/products/nhom/ban-chay'), 200) && la(await goi('nv', 'GET', '/products/nhom/ban-chay'), 403) && la(await goi(null, 'GET', '/products/nhom/ban-chay'), 401));
+    k('B6o quản lý (sua_mon_gia) đọc được; nhân viên → 403; không đăng nhập → 401', la(await goi('ql', 'GET', '/products/nhom/ban-chay'), 200) && la(await goi('nv', 'GET', '/products/nhom/ban-chay'), 403) && la(await goi(null, 'GET', '/products/nhom/ban-chay'), 401));
     k('B6p khoá trong tuần lệch ngày: hôm sau 2026-12-01 → cửa sổ trượt (11-01 ra, 11-02 vào): gY còn 1', await (async () => {
       datGio('2026-12-01T09:00:00'); const d2 = await dem2(); datGio('2026-11-30T09:00:00'); return d2[gY] === 1;
     })());

@@ -254,7 +254,7 @@ async function main() {
   });
 
   // ═══ F · quyền ═══
-  muc('[F] Quyền nhóm "App khách hàng — nội dung"');
+  muc('[F] Quyền nhóm "App khách hàng"');
   const apiJs = doc(path.join(GOC_THU, 'client', 'src', 'utils', 'api.js'));
   const duongLuuQuyen = (vai) => '/api/pos' + ((apiJs.match(/updatePermissions:\s*\(role, permissions\)\s*=>\s*api\.put\(`([^`]+)`/) || [])[1] || '/??').replace('${role}', vai);
   const datQuyen = (vai, ds) => A.goi('PUT', duongLuuQuyen(vai), { ve: A.vePos, body: { permissions: ds } });
@@ -262,8 +262,9 @@ async function main() {
     const p = await A.goi('GET', '/api/pos/users/permissions', { ve: A.vePos });
     const NHAN = { nd_xem: 'Xem Chế độ sửa App', nd_sua: 'Sửa nội dung App (Lưu nháp)', nd_cap_nhat: 'Cập nhật toàn bộ + quay lại phiên bản', nd_xuat_nhap: 'Xuất / nhập toàn bộ' };
     const ap = p.j.all_permissions || [];
-    k('F1 màn Phân quyền có 4 quyền nd đúng nhãn thư App, cùng nhóm "App khách hàng — nội dung"', QUYEN.every((x) => ap.some((a) => a.key === x
-      && a.label === NHAN[x] && a.nhom === 'App khách hàng — nội dung')), JSON.stringify(ap.filter((a) => /^nd_/.test(a.key))));
+    // QUYEN-RA-1 (chủ quán duyệt 06.12): 9 nhóm việc tiếng Việt — nhóm nd_* là "App khách hàng" (danh sách ở server/utils/danhSachQuyen.js), nhãn giữ nguyên
+    k('F1 màn Phân quyền có 4 quyền nd đúng nhãn thư App, cùng nhóm "App khách hàng"', QUYEN.every((x) => ap.some((a) => a.key === x
+      && a.label === NHAN[x] && a.nhom === 'App khách hàng')), JSON.stringify(ap.filter((a) => /^nd_/.test(a.key))));
     const gieo = await A.q(`SELECT role, permission, allowed FROM pos_permissions WHERE permission LIKE 'nd\\_%' ESCAPE '\\' ORDER BY role, permission`);
     const ky = (vai) => QUYEN.map((x) => gieo.find((g) => g.role === vai && g.permission === x)?.allowed).join('');
     k('F2 bước 027 gieo: owner 1111, manager 0000, staff 0000', ky('owner') === '1111' && ky('manager') === '0000' && ky('staff') === '0000', `${ky('owner')} ${ky('manager')} ${ky('staff')}`);
@@ -722,8 +723,9 @@ async function main() {
     const ak = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'AppKhachHang.jsx'));
     // GON-MENU-2: nút thẻ của trang Cài đặt cũ đã gỡ — thẻ appKh chỉ chủ quán: quyền chi_chu_quan ở bảng thẻ (CaiDat/theCaiDat.js) + nút "App khách hàng" của Quản lý (menu.js) cùng quyền
     const quyenThe = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'CaiDat', 'theCaiDat.js')), menuQl = doc(path.join(GOC_THU, 'client', 'src', 'pages', 'QuanLy', 'menu.js'));
-    k('S1 Settings.jsx: hai lưới Phân quyền hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" chỉ chủ quán (bảng thẻ + nút Quản lý), mã ở CaiDat/AppKhachHang.jsx',
-      (st.match(/tieuDeNhom\(/g) || []).length >= 3 && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /appKh: 'chi_chu_quan'/.test(quyenThe)
+    // QUYEN-RA-1: "Ai được làm gì" là MỘT bảng theo nhóm (không còn hai lưới Manager / Staff) — tiêu đề nhóm: định nghĩa + một chỗ gọi
+    k('S1 Settings.jsx: bảng "Ai được làm gì" hiện tiêu đề nhóm (p.nhom); thẻ "App khách hàng" chỉ chủ quán (bảng thẻ + nút Quản lý), mã ở CaiDat/AppKhachHang.jsx',
+      (st.match(/tieuDeNhom\(/g) || []).length === 2 && /allPerms\.map\(\(p, i\) => \[tieuDeNhom\(p, i\),/.test(st) && /import AppKhachHang from '\.\/CaiDat\/AppKhachHang'/.test(st) && /appKh: 'chi_chu_quan'/.test(quyenThe)
       && /\{ ten: 'App khách hàng', to: '\/settings\?the=appKh', quyen: 'chi_chu_quan'/.test(menuQl) && /tab === 'appKh' \? \(\s*<AppKhachHang \/>/.test(st));
     k('S2 AppKhachHang.jsx: tạo / thu hồi qua ndKhoaApi + HoiPin; api.js có ndKhoaApi trỏ /nd-khoa-sao-luu', /ndKhoaApi\.tao\(/.test(ak) && /ndKhoaApi\.thuHoi\(/.test(ak)
       && /<HoiPin /.test(ak) && /export const ndKhoaApi = \{[\s\S]{0,300}'\/nd-khoa-sao-luu'/.test(apiJs));

@@ -5,7 +5,7 @@
  * KHO-2b — duyệt / từ chối / huỷ chung cho mọi loại phiếu; đơn đặt hàng DH KHÔNG vào tồn; đọc phiếu DH / PN / PS. Tạo phiếu: nhapHang.js, phatSinh.js.
  */
 const { addDaysToDateString } = require('../utils/helpers');
-const { docDs, MA_NHOM_CO_DINH } = require('../utils/topping');   // KHO-MON-1
+const { docDs, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // KHO-MON-1
 const cachPha = require('./cachPha');   // HUONG-DAN-PHA-1
 const { gonTen, chuanHoaTen, doiDonVi, laTrungKhoa, SAP_HET_HAN_NGAY, thuCuaNgay, chonDinhMuc, canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong,
   trangThaiKetQua, trangThaiHan, bangPhieu, hanMuc, tongTien, trongHanMuc, conLaiDon, HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SAI_SO } = require('./tinh');
@@ -23,12 +23,12 @@ async function docNguyenLieu(csdl, anGia) {
   };
 }
 
-/** Thân yêu cầu → các cột nguyên liệu. Thiếu tên → null (đường trả 400). */
+/** Thân yêu cầu → các cột nguyên liệu. Thiếu tên → null (đường trả 400). Ba cột đơn vị do ghiNguyenLieu.tao đặt (thẻ: donViTuChip; thân cũ: lưu gửi lên + tinh.hienChuan — KHO-DON-VI-2 A3). */
 function cotNguyenLieu(d) {
   const ten = gonTen(d.ten);
   if (!ten) return null;
   const heSo = soHoacNull(d.he_so_doi);
-  return [ten, chuanHoaTen(ten), soHoacNull(d.nhom_id), soHoacNull(d.nha_cung_cap_id), String(d.don_vi_luu || 'kg').trim(),
+  return [ten, chuanHoaTen(ten), soHoacNull(d.nhom_id), soHoacNull(d.nha_cung_cap_id), String(d.don_vi_luu).trim(),
     d.don_vi_hien ? String(d.don_vi_hien).trim() : null, heSo > 0 ? heSo : 1, soHoacNull(d.gia_nhap), soHoacNull(d.ton_toi_thieu),
     soHoacNull(d.han_ngay), d.ghi_chu || null, d.dang_dung === 0 || d.dang_dung === '0' || d.dang_dung === false ? 0 : 1];
 }
@@ -51,21 +51,23 @@ async function docBangCongThuc(csdl) {
   return bang;
 }
 
-/** Mọi món (cả món ẩn) + kiểu kho (không có dòng kho_san_pham = chua_dinh_luong) + dòng công thức có tên. */
+/** Mọi món CHƯA XOÁ (cả món ẩn — danh sách Kho và mọi ô chọn món của Kho lấy từ đây) + kiểu kho (không có dòng kho_san_pham = chua_dinh_luong) + dòng công thức có tên. */
 async function docSanPham(csdl) {
   const dong = await csdl.query(`SELECT c.*, l.ten AS nguyen_lieu_ten, l.don_vi_luu, l.don_vi_hien, l.he_so_doi, p.name AS thanh_phan_ten
     FROM kho_cong_thuc c LEFT JOIN kho_nguyen_lieu l ON l.id = c.nguyen_lieu_id LEFT JOIN pos_products p ON p.id = c.thanh_phan_id ORDER BY c.id`);
   const sp = await csdl.query(`SELECT p.id, p.code, p.name, p.category, p.price, p.is_active, COALESCE(s.kieu, 'chua_dinh_luong') AS kieu, s.han_ngay,
     COALESCE(s.cho_ban_thieu, 0) AS cho_ban_thieu, s.me_ra, s.me_ghi, s.cach_pha, p.unit, p.sort_order, p.sx_product_type, p.sx_product_id,
     COALESCE(p.la_topping, 0) AS la_topping, p.gia_ban_rieng, p.topping_cho_mon, p.ghi_chu_nhanh
-    FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id ORDER BY p.sort_order, p.name`);
+    FROM pos_products p LEFT JOIN kho_san_pham s ON s.pos_product_id = p.id WHERE COALESCE(p.da_xoa, 0) = 0 ORDER BY p.sort_order, p.name`);
   return {
     san_pham: sp.map((p) => ({ ...p, topping_cho_mon: docDs(p.topping_cho_mon).map(Number), ghi_chu_nhanh: docDs(p.ghi_chu_nhanh), cach_pha: cachPha.docBuoc(p.cach_pha),
       cong_thuc: dong.filter((d) => d.san_pham_id === p.id).map((d) => ({ ...d, luong_hien: d.nguyen_lieu_id ? doiDonVi(d.luong, d.he_so_doi) : d.luong })) })),
+    // XOA-MON-1: ngăn "Món đã xoá" (mới xoá trước) — cũng là nguồn TÊN của thành phần công thức đã xoá ở màn sửa món
+    da_xoa: await csdl.query('SELECT id, name, xoa_luc, xoa_boi FROM pos_products WHERE da_xoa = 1 ORDER BY xoa_luc DESC, id DESC'),
     gioi_han_cach_pha: cachPha.GIOI_HAN,   // HUONG-DAN-PHA-1: màn đọc giới hạn từ máy chủ — một nguồn
     // KHO-MON-1 A1: MỘT loại nhóm = nhóm món (tab quầy / App); nhóm cố định (Topping) đánh dấu co_dinh để màn ẩn bút sửa.
     nhom_mon: (await csdl.query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'))
-      .map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })),
+      .map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma), goc: MA_NHOM_GOC.includes(g.ma) })),   // XOA-MON-1: goc → màn không mời Xoá nhóm (máy chủ 409 NHOM_GOC)
   };
 }
 

@@ -37,7 +37,9 @@ import CaiDatKho from './CaiDatKho';
 import HaoHut from './HaoHut';   // HAO-HUT-1
 import TheNguyenLieu, { TEN_MAN } from './TheNguyenLieu';   // KHO-GON-2
 import ThanhLui from './ThanhLui';   // KHO-MON-1 D3
+import NutLui from '../../components/NutLui';   // DT-LUI-1: ← ra khỏi Kho (điện thoại)
 import HopHoi from './HopHoi';
+import BanKhongKiemKho, { DaiBanKhongKiem } from '../CaiDat/BanKhongKiemKho';   // BAN-THU-1: dải vàng + công tắc (chỉ chủ quán có nút)
 import NhomGiaBan from '../CaiDat/NhomGiaBan';   // GON-MENU-1: thành phần dùng chung — Settings không còn bản nào
 import './kho.css';
 import './inPhieuKho.css';
@@ -53,7 +55,7 @@ const TAB_CHINH = [   // VIEC-DUYET-1 A1: tab "Việc hôm nay" (KHO-GON-1) dờ
 ];
 const TAB_THIET_LAP = [
   { ma: 'sp', ten: 'Món & công thức' },
-  { ma: 'nhomgia', ten: 'Giá bán', quyen: 'manage_settings' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
+  { ma: 'nhomgia', ten: 'Giá bán', quyen: 'sua_mon_gia' },   // GON-MENU-1: dời từ Cài đặt › Giá bán & nhóm món; GON-MENU-2: đổi tên (nhóm món nằm ở Món & công thức), mã giữ cho dấu trang cũ
   { ma: 'nl', ten: 'Nguyên liệu' },
   { ma: 'ncc', ten: 'Nhà cung cấp' },   // KHO-SUA-LOAT-1 E0: ngay sau Nguyên liệu
   { ma: 'dm', ten: 'Định mức' },
@@ -66,8 +68,13 @@ export default function Kho() {
   const { user, hasPermission } = useAuth();
   const vaiTro = user?.role;
   const quanLy = vaiTro === 'owner' || vaiTro === 'manager';
+<<<<<<< HEAD
   const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: manage_settings như thẻ cũ)
   // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Pha chế
+=======
+  const duoc = (t) => !t.quyen || hasPermission(t.quyen);   // tab Thiết lập đòi thêm quyền riêng (Giá bán: sua_mon_gia — QUYEN-RA-1)
+  // GON-MENU-1: /kho?muc=<mã tab> mở thẳng tab đó (lối tắt của Quản lý, dấu trang cũ của thẻ Cài đặt đã dời); mã lạ / không đủ quyền → Việc hôm nay
+>>>>>>> origin/main
   const [timKiem] = useSearchParams();
   // VIEC-DUYET-1: kk / bg (Kiểm kê · Nhận bàn giao) mở từ nút "Làm" của Việc hôm nay ở mục Việc — màn không có nút tab riêng
   const hopLe = (ma) => TAB_CHINH.some((t) => t.ma === ma) || ma === 'kk' || ma === 'bg' || (quanLy && TAB_THIET_LAP.some((t) => t.ma === ma && duoc(t)));
@@ -129,9 +136,10 @@ export default function Kho() {
   return (
     <div>
       <header className="page-header">
-        <TieuDeMan icon={Package} ten="Quản lý kho" />
+        <div className="tieu-de-hang"><NutLui den="/" ten="màn trước" veTruoc chiDienThoai /><TieuDeMan icon={Package} ten="Quản lý kho" /></div>
       </header>
       <div className="page-content">
+        <DaiBanKhongKiem />
         {!phieuMo && !ngan.length && (
           quanLy && laThietLap(tab)
             ? <div className="kho-tabs">
@@ -152,7 +160,13 @@ export default function Kho() {
           </div>
         )}
         <div style={{ display: ngan.length || phieuMo ? 'none' : undefined }}>
+<<<<<<< HEAD
         {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={veViec} />}
+=======
+        {tab === 'viec' && <ViecHomNay vaiTro={vaiTro} moTab={setTab} doiSoMoi={setSoMoi} moThe={moThe} lamMoi={lanDong} />}
+        {(tab === 'kk' || tab === 'bg') && <KiemKe key={tab} cheDo={tab === 'kk' ? 'kiemke' : 'bangiao'} xong={() => setTab('viec')} />}
+        {tab === 'caidat' && quanLy && <BanKhongKiemKho chuQuan={vaiTro === 'owner'} />}
+>>>>>>> origin/main
         {tab === 'caidat' && quanLy && <CaiDatKho vaiTro={vaiTro} />}
         {tab === 'haohut' && quanLy && <HaoHut />}
         {tab === 'pc' && <PhaChe key={lanDong} moPhieu={moPhieuTuDs} moTab={doiTab} quanLy={quanLy} />}   {/* PHA-CHE-GON-1: "Đặt mức →" / "Thêm công thức →" (chỉ quản lý) */}
@@ -163,9 +177,9 @@ export default function Kho() {
         {tab === 'phieu' && <DsPhieu choDuyet={quanLy ? choDuyet : []} moPhieu={moPhieuTuDs} lamMoi={lanDong} />}
         {tab === 'nl' && quanLy && <NguyenLieu vaiTro={vaiTro} moThe={moThe} lamMoi={lanDong} />}
         {tab === 'ncc' && quanLy && <NhaCungCap />}
-        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} />}
+        {tab === 'sp' && quanLy && <SanPham vaiTro={vaiTro} hasPermission={hasPermission} />}
         {tab === 'nhomgia' && quanLy && <NhomGiaBan />}
-        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} />}
+        {tab === 'dm' && quanLy && <DinhMuc vaiTro={vaiTro} hasPermission={hasPermission} />}
         </div>
       </div>
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />

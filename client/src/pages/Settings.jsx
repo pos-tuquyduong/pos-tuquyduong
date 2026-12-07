@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, api } from '../utils/api';
+import { productsApi, usersApi, authApi, api } from '../utils/api';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
@@ -21,6 +21,7 @@ import GiftCard from './CaiDat/GiftCard';   // QUA-TANG-1: khối Gift card tron
 import TichDiem from './CaiDat/TichDiem';   // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng
 import KhoaSaoLuuPos from './CaiDat/KhoaSaoLuuPos';   // SAOLUU-DEM-1: khoá sao lưu tự động lên Google Drive (chỉ chủ quán)
 import MauVoucher from './CaiDat/MauVoucher';   // VOUCHER-2: mẫu voucher + số voucher tối đa mỗi đơn
+import GioiThieu from './CaiDat/GioiThieu';   // GIOI-THIEU-1: giới thiệu bạn bè qua App (chỉ chủ quán sửa)
 import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng trong ví (chỉ chủ quán sửa)
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
@@ -29,13 +30,33 @@ import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
 
+// QUYEN-RA-1 A2: tên vai trò tiếng Việt — bảng tài khoản, ô chọn vai, "Ai được làm gì"
+const TEN_VAI = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân viên' };
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
+
+/** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở ô "Đổi mật khẩu của tôi" dưới bảng, cần mật khẩu cũ) và ở dòng
+ *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
+export const anNutTaiKhoan = (u, toi, laChuQuan) => Number(u.id) === Number(toi?.id) || (!laChuQuan && !!u.quan_tri);
+/** Nút Sửa: dòng của mình vẫn hiện (tự đổi tên); dòng quản trị của NGƯỜI KHÁC ẩn khi không phải chủ quán (máy chủ chặn mọi sửa ở dòng đó). */
+export const anNutSua = (u, toi, laChuQuan) => Number(u.id) !== Number(toi?.id) && !laChuQuan && !!u.quan_tri;
+/** Hộp chọn vai trò: Staff luôn có; Manager / Owner chỉ chủ quán trao — người khác chỉ thấy khi đó là vai trò ĐANG LƯU của người đang sửa (tự sửa tên mình). */
+export const vaiTroChonDuoc = (vai, laChuQuan, vaiDangLuu) => vai === 'staff' || laChuQuan || vai === vaiDangLuu;
+
+/** BAO-MAT-POS-3 (chủ quán chọn A, 06.12) — đổi mật khẩu CỦA MÌNH qua PUT /auth/password (cần mật khẩu cũ). Xong thì lưu vé MỚI máy chủ trả
+ *  (phien_so tăng → vé cũ 401) để máy đang dùng không bị đăng xuất. Trả câu lỗi để hiện, hoặc null khi xong; máy chủ báo lỗi thì ném ra. */
+export async function doiMatKhauCuaToi({ cu, moi, lai }, goi = authApi.changePassword, luuVe = (ve) => api.setToken(ve)) {
+  if (!cu || !moi) return 'Nhập đủ mật khẩu cũ và mật khẩu mới';
+  if (moi !== lai) return 'Mật khẩu mới gõ lại không khớp';
+  const kq = await goi(cu, moi);
+  if (kq?.token) luuVe(kq.token);
+  return null;
+}
 
 export default function Settings() {
   // Đặt tên tránh trùng với state `permissions` cục bộ (dữ liệu tick-chọn phân quyền,
   // khác hẳn permissions của CHÍNH người đang đăng nhập lấy từ AuthContext).
-  const { hasPermission, isAdmin } = useAuth();
+  const { hasPermission, isAdmin, user: toi } = useAuth();
 
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
@@ -46,7 +67,7 @@ export default function Settings() {
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
   const theHopLe = (t) => laTheCaiDat(t) && hasPermission(QUYEN_THE[t]);
-  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => hasPermission(QUYEN_THE[t])) || 'users';
+  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => hasPermission(QUYEN_THE[t])) || '';   // QUYEN-RA-1 L15: không thẻ nào → '' (báo "chưa được giao việc")
 
   const [tab, setTab] = useState(theHopLe(theUrl) ? theUrl : firstVisibleTab);
   useEffect(() => { if (theHopLe(theUrl) && theUrl !== tab) setTab(theUrl); }, [theUrl]);
@@ -118,6 +139,7 @@ export default function Settings() {
   const [editingUser, setEditingUser] = useState(null);
   const [userForm, setUserForm] = useState({ username: '', password: '', display_name: '', role: 'staff' });
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [doiMk, setDoiMk] = useState({ cu: '', moi: '', lai: '' });   // BAO-MAT-POS-3: ô "Đổi mật khẩu của tôi"
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -537,21 +559,22 @@ export default function Settings() {
   // ND-API-1: quyền có `nhom` (users.js) → tiêu đề nhóm trước quyền đầu của nhóm, chiếm trọn hàng lưới
   // KHO-SUA-LOAT-1 B1 / B3: quyền có `chi_chu` = dòng chữ (không ô tick); `khong_cho` chứa vai trò → "—" (máy chủ luôn chặn); `luon` chứa vai trò → "luôn"
   // (máy chủ luôn cho) — cùng luật server/kho/quyenKho.js, danh sách ở users.js. Chỉ chủ quán tick / lưu (B4 — máy chủ khoá PUT).
+  // QUYEN-RA-1: một bảng theo nhóm (users.js trả danh sách đã xếp nhóm, có mo_ta); mỗi dòng 2 ô Quản lý · Nhân viên, có chữ vai cạnh ô (điện thoại xuống dòng).
   function oQuyen(p, vai, nen) {
-    if (p.chi_chu) return <div key={`${vai}-${p.key}`} style={{ gridColumn: '1 / -1', fontSize: '0.85rem', color: 'var(--phu)' }}>{p.label}</div>;
+    if (p.chi_chu) return <div key={p.key} style={{ padding: '0.5rem 0', fontSize: '0.85rem', fontStyle: 'italic', color: 'var(--phu)', borderBottom: '1px solid var(--vien)' }}>{p.label}</div>;
     const co = (p.khong_cho || []).includes(vai) ? '—' : (p.luon || []).includes(vai) ? 'luôn' : null;
     return (
       <label key={`${vai}-${p.key}`} className="flex flex-center gap-1" style={{ padding: '0.5rem 0.75rem', cursor: co || !isAdmin ? 'default' : 'pointer',
         background: !co && permissions[vai]?.[p.key] ? nen : 'var(--trang)', border: '1px solid var(--vien)', borderRadius: '6px', fontSize: '0.9rem' }}>
         {co ? <b style={{ minWidth: '16px', textAlign: 'center', flexShrink: 0 }}>{co}</b> : <input type="checkbox" checked={permissions[vai]?.[p.key] || false} disabled={!isAdmin}
           onChange={() => togglePermission(vai, p.key)} style={{ width: '16px', height: '16px' }} />}
-        <span style={{ flex: 1 }}>{p.label}</span>
+        <span>{TEN_VAI[vai]}</span>
       </label>
     );
   }
-  function tieuDeNhom(p, i, vai) {
+  function tieuDeNhom(p, i) {
     if (!p.nhom || p.nhom === allPerms[i - 1]?.nhom) return null;
-    return <div key={`${vai}-nhom-${p.nhom}`} style={{ gridColumn: '1 / -1', fontWeight: 600, marginTop: '0.5rem' }}>{p.nhom}</div>;
+    return <div key={`nhom-${p.nhom}`} style={{ fontWeight: 600, marginTop: '1rem' }}>{p.nhom}</div>;
   }
   const togglePermission = (role, perm) => {
     setPermissions({
@@ -638,6 +661,17 @@ export default function Settings() {
     setNewPassword('');
     setConfirmPassword('');
     setShowPasswordModal(true);
+  };
+
+  const doiMatKhauMinh = async () => {
+    setSaving(true);
+    try {
+      const loi = await doiMatKhauCuaToi(doiMk);
+      if (loi) return baoLoi('Chưa đổi mật khẩu được', loi);
+      setDoiMk({ cu: '', moi: '', lai: '' });
+      baoXong('Đã đổi mật khẩu của bạn');
+    } catch (err) { baoLoiTu('đổi mật khẩu', err); }
+    finally { setSaving(false); }
   };
 
   const resetPassword = async () => {
@@ -783,14 +817,14 @@ export default function Settings() {
       <div className="page-content">
         {['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-            {[['loyalty', 'Điểm thưởng', 'manage_settings'], ['rewards', 'Kho quà', 'manage_promotions'], ['signup', 'Quà khách mới', 'manage_settings']]
+            {[['loyalty', 'Điểm thưởng', 'manage_promotions'], ['rewards', 'Kho quà', 'manage_promotions'], ['signup', 'Quà khách mới', 'manage_settings']]
               .filter(([t, , q]) => t !== tab && hasPermission(q))
               .map(([t, ten]) => <button key={t} className="btn btn-outline" onClick={() => moThe(t)}>{ten}</button>)}
           </div>
         )}
 
         <div className="card">
-          {loading ? <div className="loading">Đang tải...</div> : tab === 'packages' ? (
+          {loading ? <div className="loading">Đang tải...</div> : !tab ? <div style={{ color: 'var(--phu)' }}>Bạn chưa được giao việc nào ở đây.</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
               <div className="flex flex-between mb-2">
@@ -922,7 +956,7 @@ export default function Settings() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Username</th>
+                    <th>Tên đăng nhập</th>
                     <th>Tên hiển thị</th>
                     <th>Vai trò</th>
                     <th>Trạng thái</th>
@@ -931,13 +965,13 @@ export default function Settings() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.map(u => (
+                  {users.map(u => { const anNut = anNutTaiKhoan(u, toi, isAdmin); const anSua = anNutSua(u, toi, isAdmin); return (
                     <tr key={u.id}>
                       <td><strong>{u.username}</strong></td>
                       <td>{u.display_name}</td>
                       <td>
                         <span className={`badge ${u.role === 'owner' ? 'badge-warning' : u.role === 'manager' ? 'badge-info' : 'badge-info'}`}>
-                          {u.role === 'owner' ? 'Owner' : u.role === 'manager' ? 'Manager' : 'Staff'}
+                          {TEN_VAI[u.role] || u.role}
                         </span>
                       </td>
                       <td>
@@ -950,102 +984,83 @@ export default function Settings() {
                         {u.last_login ? hienNgayGio(u.last_login) : 'Chưa đăng nhập'}
                       </td>
                       <td>
+                        {u.role === 'owner' && !isAdmin ? <div style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--phu)' }}>Chỉ chủ quán sửa</div> : (
                         <div className="flex gap-1" style={{ justifyContent: 'center' }}>
-                          <button 
-                            className="btn btn-sm btn-outline" 
+                          {!anSua && <button
+                            className="btn btn-sm btn-outline"
                             title="Sửa"
                             onClick={() => openEditUser(u)}
                           >
                             <Edit2 size={14} />
-                          </button>
-                          <button 
-                            className="btn btn-sm btn-outline" 
+                          </button>}
+                          {!anNut && <button
+                            className="btn btn-sm btn-outline"
                             title="Đổi mật khẩu"
                             onClick={() => openResetPassword(u)}
                           >
                             <Key size={14} />
-                          </button>
-                          <button 
+                          </button>}
+                          {!anNut && <button
                             className={`btn btn-sm ${u.is_active ? 'btn-danger' : 'btn-success'}`}
                             title={u.is_active ? 'Vô hiệu hóa' : 'Kích hoạt'}
                             onClick={() => toggleUserActive(u)}
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner' && x.is_active).length <= 1}
                           >
                             {u.is_active ? <Ban size={14} /> : <Check size={14} />}
-                          </button>
-                          <button 
-                            className="btn btn-sm btn-outline" 
+                          </button>}
+                          {!anNut && <button
+                            className="btn btn-sm btn-outline"
                             title="Xóa vĩnh viễn"
                             style={{ color: 'var(--do)' }}
                             onClick={() => deleteUser(u)}
                             disabled={u.role === 'owner' && users.filter(x => x.role === 'owner').length <= 1}
                           >
                             <Trash2 size={14} />
-                          </button>
-                        </div>
+                          </button>}
+                        </div>)}
                       </td>
                     </tr>
-                  ))}
+                  ); })}
                 </tbody>
               </table>
+              </div>
+              <div className="card-title" style={{ marginTop: '1.5rem' }}>Đổi mật khẩu của tôi</div>
+              <div className="flex gap-1" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                {[['cu', 'Mật khẩu cũ'], ['moi', 'Mật khẩu mới'], ['lai', 'Gõ lại mật khẩu mới']].map(([k, nhan]) => (
+                  <div className="form-group" key={k} style={{ margin: 0 }}>
+                    <label>{nhan}</label>
+                    <input type="password" className="input" autoComplete={k === 'cu' ? 'current-password' : 'new-password'}
+                      value={doiMk[k]} onChange={e => setDoiMk({ ...doiMk, [k]: e.target.value })} />
+                  </div>
+                ))}
+                <button className="btn btn-primary" onClick={doiMatKhauMinh} disabled={saving}>
+                  <Key size={16} /> Đổi mật khẩu
+                </button>
               </div>
             </>
           ) : tab === 'permissions' ? (
             /* TAB PHÂN QUYỀN */
             <>
               <div className="flex flex-between mb-2">
-                <div className="card-title" style={{ margin: 0 }}>Phân quyền theo vai trò</div>
+                <div className="card-title" style={{ margin: 0 }}>Ai được làm gì</div>
                 {isAdmin ? <button className="btn btn-primary" onClick={savePermissions} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button> : <span style={{ color: 'var(--phu)', fontSize: '0.9rem' }}>Chỉ chủ quán lưu được</span>}
               </div>
               <p style={{ color: 'var(--phu)', marginBottom: '1rem', fontSize: '0.9rem' }}>
-                Owner luôn có tất cả quyền. Cấu hình quyền cho Manager và Staff.
+                Chủ quán luôn làm được mọi việc. Tick cho Quản lý và Nhân viên.
               </p>
-
-              {/* PHÂN QUYỀN CHO MANAGER */}
-              <div style={{ 
-                marginBottom: '1.5rem', 
-                padding: '1rem', 
-                background: 'var(--vang-nhat)', 
-                borderRadius: '12px',
-                border: '2px solid var(--vang)'
-              }}>
-                <div style={{ 
-                  fontWeight: 'bold', 
-                  marginBottom: '0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: 'var(--vang-dam)'
-                }}>
-                  Phân quyền cho Manager
-                </div>
-                <div className="grid grid-2 gap-1">
-                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'manager'), oQuyen(p, 'manager', 'var(--vang-nhat)')])}
-                </div>
-              </div>
-
-              {/* PHÂN QUYỀN CHO STAFF */}
-              <div style={{ 
-                padding: '1rem', 
-                background: 'var(--luc-nhat)', 
-                borderRadius: '12px',
-                border: '2px solid var(--luc-nhat)'
-              }}>
-                <div style={{ 
-                  fontWeight: 'bold', 
-                  marginBottom: '0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: 'var(--luc)'
-                }}>
-                  Phân quyền cho Staff
-                </div>
-                <div className="grid grid-2 gap-1">
-                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'staff'), oQuyen(p, 'staff', 'var(--luc-nhat)')])}
-                </div>
+              <div>
+                {allPerms.map((p, i) => [tieuDeNhom(p, i), p.chi_chu ? oQuyen(p) : (
+                  <div key={p.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0', borderBottom: '1px solid var(--vien)' }}>
+                    <div style={{ flex: '1 1 240px' }}>
+                      <div>{p.label}</div>
+                      {p.mo_ta && <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{p.mo_ta}</div>}
+                    </div>
+                    {oQuyen(p, 'manager', 'var(--vang-nhat)')}
+                    {oQuyen(p, 'staff', 'var(--luc-nhat)')}
+                  </div>
+                )])}
               </div>
             </>
           ) : tab === 'backup' ? (
@@ -1074,14 +1089,14 @@ export default function Settings() {
                     gap: '0.5rem'
                   }}>
                     <span><Database className="ic" size="1em" /> Turso Cloud • <strong>{backupInfo.totalRows}</strong> dòng dữ liệu</span>
-                    <button 
+                    {isAdmin ? <button 
                       className="btn btn-primary"
                       onClick={downloadBackupAll}
                       disabled={exporting}
                       style={{ fontSize: '0.85rem' }}
                     >
                       {exporting ? 'Đang xuất...' : <><Download className="ic" size="1em" /> Tải tất cả (.xlsx)</>}
-                    </button>
+                    </button> : <span style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>Chỉ chủ quán tải / khôi phục được</span>}   {/* QUYEN-RA-1 L3 */}
                   </div>
 
                   <div style={{ overflowX: 'auto' }}>
@@ -1090,7 +1105,7 @@ export default function Settings() {
                         <tr>
                           <th>Bảng</th>
                           <th style={{ textAlign: 'right' }}>Số dòng</th>
-                          <th style={{ width: '100px', textAlign: 'center' }}>Tải về</th>
+                          {isAdmin && <th style={{ width: '100px', textAlign: 'center' }}>Tải về</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -1101,7 +1116,7 @@ export default function Settings() {
                               <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{t.name}</div>
                             </td>
                             <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{t.count}</td>
-                            <td style={{ textAlign: 'center' }}>
+                            {isAdmin && <td style={{ textAlign: 'center' }}>
                               <button
                                 onClick={() => downloadBackupTable(t.name)}
                                 style={{
@@ -1115,7 +1130,7 @@ export default function Settings() {
                               >
                                 <Download className="ic" size="1em" /> xlsx
                               </button>
-                            </td>
+                            </td>}
                           </tr>
                         ))}
                       </tbody>
@@ -1124,8 +1139,8 @@ export default function Settings() {
                 </div>
               )}
 
-              {/* Khôi phục */}
-              <div style={{ 
+              {/* Khôi phục — chỉ chủ quán (QUYEN-RA-1 L3) */}
+              {isAdmin && <div style={{ 
                 background: 'var(--vang-nhat)', 
                 padding: '1rem', 
                 borderRadius: '8px',
@@ -1145,7 +1160,7 @@ export default function Settings() {
                     disabled={restoring}
                   />
                 </label>
-              </div>
+              </div>}
 
               {/* Hướng dẫn */}
               <div style={{ 
@@ -1217,14 +1232,16 @@ export default function Settings() {
                 <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--phu)', background: 'var(--kem)', padding: '4px 10px', borderRadius: 6 }}>Chưa bật</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+              {hasPermission('manage_settings') && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>   {/* QUYEN-RA-1 Q5: lưu qua PUT /settings */}
                 <button className="btn btn-primary" onClick={saveLoyalty} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button>
-              </div>
+              </div>}
+              {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
               <TichDiem />
               <QuaChaoMung />
               <MauVoucher />
+              <GioiThieu />
             </>
           ) : tab === 'signup' ? (
             /* TAB ƯU ĐÃI KHÁCH MỚI (Bước 4) */
@@ -1687,11 +1704,12 @@ export default function Settings() {
                 </label>
               ))}
               <div style={{ padding: '0.5rem 0', borderTop: '1px solid var(--vien)', fontSize: 13, color: 'var(--phu)' }}>Quà đổi điểm: luôn dùng chung</div>
-              <div style={{ marginTop: '0.5rem' }}>
+              {hasPermission('manage_settings') && <div style={{ marginTop: '0.5rem' }}>   {/* QUYEN-RA-1 L12: lưu qua PUT /settings */}
                 <button className="btn btn-primary" onClick={saveUuDaiChung} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button>
-              </div>
+              </div>}
+              {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
             </>
           ) : tab === 'gioHoatDong' ? (
             <GioHoatDong />
@@ -1772,9 +1790,8 @@ export default function Settings() {
                   value={userForm.role}
                   onChange={e => setUserForm({ ...userForm, role: e.target.value })}
                 >
-                  <option value="staff">Staff</option>
-                  <option value="manager">Manager</option>
-                  <option value="owner">Owner</option>
+                  {[['staff', TEN_VAI.staff], ['manager', TEN_VAI.manager], ['owner', TEN_VAI.owner]].filter(([v]) => vaiTroChonDuoc(v, isAdmin, editingUser?.role))
+                    .map(([v, ten]) => <option key={v} value={v}>{ten}</option>)}
                 </select>
               </div>
             </div>
