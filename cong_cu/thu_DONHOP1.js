@@ -64,6 +64,9 @@ const phanTich = (css, dk = '') => {
 const zNum = (r) => (/^-?\d+$/.test(String(r.khai.get('z-index') ?? '').trim()) ? Number(r.khai.get('z-index')) : NaN);
 const zCua = (luat, chon) => luat.filter((r) => r.chon.some((c) => c === chon) && Number.isFinite(zNum(r))).map(zNum).at(-1);
 
+// ── mọi file .jsx dưới một thư mục (nội dung) ──
+const lietJsx = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? lietJsx(path.join(dir, e.name)) : e.name.endsWith('.jsx') ? [fs.readFileSync(path.join(dir, e.name), 'utf8')] : []));
+
 // ── trích một câu `const <ten> = …;` từ nguồn JSX rồi dựng hàm thật ──
 const trich = (nguon, ten) => (new RegExp(`const ${ten} = [^;]*;`).exec(nguon) || [''])[0];
 
@@ -81,19 +84,28 @@ async function main() {
   muc('A · thứ tự lớp + chiều cao hộp (CSS đã build + Orders.jsx)');
   k('A0 dist/index.html trỏ tới một file css có nội dung', css.length > 1000, `file: ${tenCss}`);
   const zNav = zCua(luat, '.bottom-nav'), zLop = zCua(luat, '.modal-overlay'), zPin = zCua(luat, '.hoi-pin-nen'), zBao = zCua(luat, '.thong-bao-giua');
-  const zGio = luat.filter((r) => r.chon.some((c) => c.includes('cart-panel')) && Number.isFinite(zNum(r))).map(zNum).at(-1);
-  k('A1a thanh dưới (.bottom-nav) z-index NHỎ HƠN lớp phủ hộp .modal-overlay — hộp nổi nằm trên thanh dưới', Number.isInteger(zNav) && Number.isInteger(zLop) && zNav < zLop, `.bottom-nav=${zNav} · .modal-overlay=${zLop}`);
-  const trongTrang = luat.filter((r) => r.khai.get('position') !== 'fixed' && Number.isFinite(zNum(r))).map(zNum);
-  k('A1b (K5) thanh dưới vẫn TRÊN giỏ hàng thu gọn (.cart-panel) và mọi nội dung trong trang — nút tròn Bán hàng không bị giỏ đè', Number.isInteger(zNav) && Number.isInteger(zGio) && zNav > zGio && zNav > Math.max(...trongTrang), `.bottom-nav=${zNav} · giỏ=${zGio} · nội dung cao nhất=${Math.max(...trongTrang)}`);
-  // lớp phủ style trực tiếp ở Orders.jsx: khối `position: 'fixed'` … `zIndex: N`
-  const zOrders = [...cam.matchAll(/position: 'fixed'[\s\S]{0,400}?zIndex: (\d+)/g)].map((m) => Number(m[1]));
-  k('A1c thanh dưới z-index nhỏ hơn MỌI lớp phủ style trực tiếp của Orders.jsx (chi tiết · xoá hẳn · sự cố — cả ba z 1000)', zOrders.length >= 3 && zOrders.every((z) => z > zNav), `thanh dưới=${zNav} · lớp phủ Orders.jsx: ${zOrders.join(',')}`);
+  const khong0 = (v) => /^(0(px)?)+$/.test(String(v ?? '').trim());
+  const toanMan = (r) => r.khai.get('position') === 'fixed' && (khong0(r.khai.get('inset')) || ['top', 'left', 'right', 'bottom'].every((t) => khong0(r.khai.get(t))));
+  const lopCss = luat.filter((r) => toanMan(r) && Number.isFinite(zNum(r))).map((r) => ({ c: r.chon[0], z: zNum(r) }));
+  const thapNhat = Math.min(...lopCss.map((x) => x.z));
+  k('A1a thanh dưới (.bottom-nav) z-index NHỎ HƠN MỌI lớp phủ toàn màn trong CSS đã build (hộp thường 1000, hộp Kho 50 / 60, Giao hàng 50 …) — hộp nổi nằm trên thanh dưới', Number.isInteger(zNav) && lopCss.length >= 6 && zNav < thapNhat, `.bottom-nav=${zNav} · lớp phủ thấp nhất=${thapNhat} (${lopCss.filter((x) => x.z === thapNhat).map((x) => x.c).join(',')}) · ${lopCss.length} lớp`);
+  // K5: thanh dưới vẫn trên nội dung THẬT của trang (dải giờ 40, thẻ / bảng ≤ 30). Luật z-index ≥ thanh dưới mà không phải lớp phủ phải là luật CHẾT (lớp không còn dùng trong .jsx), vd .cart-panel.
+  const jsx = lietJsx(path.join(GOC, 'client', 'src'));
+  const dung = (sel) => (sel.match(/\.[\w-]+/g) || []).some((c) => jsx.some((f) => new RegExp(`['"\`\\s]${c.slice(1)}['"\`\\s]`).test(f)));
+  const luatNav = luat.find((x) => x.chon.includes('.bottom-nav') && x.khai.has('z-index'));
+  const treNav = luat.filter((r) => r !== luatNav && !toanMan(r) && Number.isFinite(zNum(r)) && zNum(r) >= zNav);
+  const song = treNav.filter((r) => r.chon.some((c) => dung(c)));
+  const trongTrang = luat.filter((r) => !toanMan(r) && Number.isFinite(zNum(r)) && zNum(r) < zNav).map(zNum);
+  k('A1b (K5) thanh dưới vẫn TRÊN nội dung thật của trang: mọi luật z-index ≥ thanh dưới (không phải lớp phủ toàn màn) chỉ được là luật chết — nút tròn Bán hàng không bị đè', Number.isInteger(zNav) && zNav > Math.max(...trongTrang) && song.length === 0, `.bottom-nav=${zNav} · nội dung cao nhất=${Math.max(...trongTrang)} · luật sống ≥ thanh dưới: ${song.map((r) => r.chon[0] + '=' + zNum(r)).join(',')} · luật chết: ${treNav.filter((r) => !song.includes(r)).map((r) => r.chon[0] + '=' + zNum(r)).join(',')}`);
+  // lớp phủ style trực tiếp (.jsx): `position: 'fixed'` + inset 0 / bốn cạnh 0 … `zIndex: N`
+  const zJsx = jsx.flatMap((f) => [...f.matchAll(/position: 'fixed',\s*(?:inset: 0|top: 0, left: 0, right: 0, bottom: 0)[\s\S]{0,450}?zIndex: (\d+)/g)].map((m) => Number(m[1])));
+  k('A1c thanh dưới z-index nhỏ hơn MỌI lớp phủ toàn màn style trực tiếp trong client/src/**/*.jsx (Orders · Settings · TramIn · QrScanModal · ThongTinMon · HopHuyDon · InvoicePrint …)', zJsx.length >= 8 && zJsx.every((z) => z > zNav), `thanh dưới=${zNav} · ${zJsx.length} lớp phủ: ${zJsx.join(',')}`);
   const hai = (sel) => { const r = luat.filter((x) => x.chon.includes(sel)).flatMap((x) => x.ds.filter(([t]) => t === 'max-height').map(([, v]) => v)); return r.slice(-2).join(' → '); };
   k('A1d .modal: chiều cao tối đa khai 90vh RỒI 90dvh SAU (trình duyệt cũ dùng vh, iPhone dùng dvh — thanh địa chỉ Safari không cắt đáy hộp)', hai('.modal') === '90vh → 90dvh', hai('.modal'));
   k('A1e lớp .hop-vua-man (hộp style trực tiếp của Orders.jsx) khai 90vh RỒI 90dvh SAU', hai('.hop-vua-man') === '90vh → 90dvh', hai('.hop-vua-man'));
   const conVh = (cam.match(/maxHeight: '90vh'/g) || []).length, lop = (cam.match(/className="hop-vua-man"/g) || []).length;
   k('A1f Orders.jsx: không còn `maxHeight: \'90vh\'` trực tiếp (không khai được dự phòng) — cả 3 hộp dùng lớp hop-vua-man', conVh === 0 && lop === 3, `còn maxHeight 90vh: ${conVh} · dùng hop-vua-man: ${lop}`);
-  k('A1g (K5) thứ tự lớp vẫn đúng: thanh dưới < hộp thường 1000 < hộp PIN 9500 < thông báo 10000 — hộp không đè PIN / thông báo (TB-XEP-1)', zNav < zLop && zLop < zPin && zPin < zBao, `${zNav} < ${zLop} < ${zPin} < ${zBao}`);
+  k('A1g (K5) thứ tự lớp vẫn đúng: thanh dưới < hộp thường 1000 < hộp PIN 9500 < thông báo 10000 — hộp không đè PIN / thông báo (TB-XEP-1)', zNav < zLop && zLop < zPin && zPin < zBao && zNav > 40, `40 < ${zNav} < ${zLop} < ${zPin} < ${zBao}`);
 
   muc('B · nút "Mở Huỷ đơn" (Orders.jsx)');
   const dongHuy = (cam.match(/hienNutHuy\(/g) || []).length;
@@ -123,9 +135,9 @@ async function main() {
   for (const [ten, u, q, d, mong] of ca) { const kq = dungHuyDuoc(u, q)(d); k(ten, kq === mong, `được ${String(kq)}`); }
 
   const hopXoa = (cam.split('showDeleteModal && deleteOrder && (')[1] || '').split('{huyDon && (')[0];
-  const nut = [...hopXoa.matchAll(/Mở Huỷ đơn/g)];
-  const khongBoc = nut.filter((m) => !/huyDuoc\(deleteOrder\)/.test(hopXoa.slice(Math.max(0, m.index - 900), m.index)));
-  k('B3 hộp Xoá hẳn có nút "Mở Huỷ đơn", mỗi nút nằm sau điều kiện `huyDuoc(deleteOrder)` (người không huỷ được không thấy)', nut.length >= 2 && khongBoc.length === 0, `số nút: ${nut.length} · không bọc điều kiện: ${khongBoc.length}`);
+  const nutTong = (hopXoa.match(/>Mở Huỷ đơn<\/button>/g) || []).length;
+  const nutBoc = (hopXoa.match(/huyDuoc\(deleteOrder\) &&[^<]*<button[^>]*>Mở Huỷ đơn<\/button>/g) || []).length;   // điều kiện nằm TRONG CHÍNH biểu thức của nút
+  k('B3 hộp Xoá hẳn có nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi), MỖI nút bọc ngay bởi `huyDuoc(deleteOrder) &&` (người không huỷ được không thấy)', nutTong >= 2 && nutBoc === nutTong, `số nút: ${nutTong} · có bọc: ${nutBoc}`);
   k('B3b bấm nút → đóng hộp Xoá hẳn và mở hộp Huỷ đơn CỦA ĐƠN ĐÓ (setHuyDon(deleteOrder) — cùng HopHuyDon với nút chi tiết)', /setShowDeleteModal\(false\);\s*setHuyDon\(deleteOrder\)/.test(cam), '');
   const catchXoa = (cam.split('await ordersApi.delete(deleteOrder.id)')[1] || '').slice(0, 700);
   k('B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)', /DON_GIAO_DA_GOI_XE/.test(catchXoa) && /setLoiXoa\(/.test(catchXoa) && /baoLoiTu\('xóa đơn'/.test(catchXoa), catchXoa.slice(0, 120).replace(/\s+/g, ' '));
@@ -140,6 +152,7 @@ async function main() {
   k('C1a đơn giao thường: khách trả 16.000 → gốc 16.000, không mã, không giảm ship', bang(phi(hd({ phi_giao: 16000, tong: 35000 })), { goc: 16000, giamAha: 0, giamShip: 0 }), JSON.stringify(phi(hd({ phi_giao: 16000 }))));
   k('C1b đơn mã Ahamove + voucher ship: khách trả 16.000 + giảm ship 5.000 + mã Ahamove 3.000 → gốc 24.000', bang(phi(hd({ phi_giao: 16000, giam_ship: 5000 }, { giam_aha: 3000 })), { goc: 24000, giamAha: 3000, giamShip: 5000 }), JSON.stringify(phi(hd({ phi_giao: 16000, giam_ship: 5000 }, { giam_aha: 3000 }))));
   k('C1c đơn không giao → gốc 0 (không dòng mới)', bang(phi(hd({ phi_giao: 0, tong: 19000 })), { goc: 0, giamAha: 0, giamShip: 0 }), JSON.stringify(phi(hd({ tong: 19000 }))));
+  k('C1e (K5) voucher MIỄN phí ship: khách trả 0, giảm ship 16.000 → gốc 16.000 (dòng Phí giao vẫn hiện, rồi Giảm phí giao)', bang(phi(hd({ phi_giao: 0, giam_ship: 16000 })), { goc: 16000, giamAha: 0, giamShip: 16000 }), JSON.stringify(phi(hd({ phi_giao: 0, giam_ship: 16000 }))));
   k('C1d số lạ (chữ, âm) không làm hỏng: giam_ship "abc" và giam_aha -5 → 0', bang(phi(hd({ phi_giao: 16000, giam_ship: 'abc' }, { giam_aha: -5 })), { goc: 16000, giamAha: 0, giamShip: 0 }), JSON.stringify(phi(hd({ phi_giao: 16000, giam_ship: 'abc' }, { giam_aha: -5 }))));
   // các dòng cộng đúng Tổng — SỐ TÍNH TAY: 19.000 + 16.000 = 35.000 · 40.000 + 24.000 − 3.000 − 5.000 = 56.000
   const tongDong = (mon, h) => { const x = phi(h); return mon + (x.goc || 0) - (x.giamAha || 0) - (x.giamShip || 0); };
@@ -152,13 +165,18 @@ async function main() {
   k('C3 (K5) tờ in đơn mã Ahamove vẫn ra: Phí giao +24000 · Mã Ahamove −3000 · Giảm phí giao −5000', so('phi_giao') === '+24000' && so('ma_ahamove') === '−3000' && so('giam_ship') === '−5000', ['phi_giao', 'ma_ahamove', 'giam_ship'].map((x) => `${x}=${so(x)}`).join(' '));
   const rowsLe = dongIn(hd({ gia_goc: 19000, phi_giao: 16000, tong: 35000 }));
   k('C3b (K5) tờ in đơn giao thường: Phí giao +16000, không dòng Mã Ahamove / Giảm phí giao', String((rowsLe.find((r) => r.khoa === 'phi_giao') || {}).tien || '').replace(/[^\d+]/g, '') === '+16000' && !rowsLe.some((r) => r.khoa === 'ma_ahamove' || r.khoa === 'giam_ship'), rowsLe.map((r) => r.khoa).join(','));
+  const rowsMienPhi = dongIn(hd({ gia_goc: 19000, phi_giao: 0, giam_ship: 16000, tong: 19000 }));
+  const soMp = (khoa) => String((rowsMienPhi.find((r) => r.khoa === khoa) || {}).tien || '').replace(/[^\d−+-]/g, '');
+  k('C3c (K5) tờ in đơn voucher MIỄN ship: Phí giao +16000 rồi Giảm phí giao −16000 (khách trả 0 vẫn thấy dòng gốc)', soMp('phi_giao') === '+16000' && soMp('giam_ship') === '−16000', `phi_giao=${soMp('phi_giao')} giam_ship=${soMp('giam_ship')}`);
   const nguonHd = DOC('client', 'src', 'utils', 'hoaDon.js');
   const thanDung = (nguonHd.split('export function dungHoaDon')[1] || '').split('\nexport ')[0];
   k('C4 một quy tắc — một hàm: dungHoaDon GỌI phiGiaoCuaHoaDon và không còn tự đọc giam_aha / tien.giam_ship', /phiGiaoCuaHoaDon\(/.test(thanDung) && !/giao\?\.giam_aha/.test(thanDung) && !/tien\.giam_ship/.test(thanDung), `gọi hàm: ${/phiGiaoCuaHoaDon\(/.test(thanDung)} · tự đọc giam_aha: ${/giao\?\.giam_aha/.test(thanDung)} · tự đọc tien.giam_ship: ${/tien\.giam_ship/.test(thanDung)}`);
   k('C5 chi tiết đơn lấy số từ MỘT nguồn với bill in: hoaDonApi.lay (GET /hoa-don/:id) + phiGiaoCuaHoaDon; không tự cộng shipping_fee / giam_ship', /hoaDonApi\.lay\(/.test(cam) && /phiGiaoCuaHoaDon\(/.test(cam) && !/\bshipping_fee\b/.test(cam) && !/\bgiam_ship\b/.test(cam) && !/\bgiam_aha\b/.test(cam), `hoaDonApi.lay: ${/hoaDonApi\.lay\(/.test(cam)} · shipping_fee/giam_ship/giam_aha trong Orders.jsx: ${/\bshipping_fee\b|\bgiam_ship\b|\bgiam_aha\b/.test(cam)}`);
   k('C5b dòng "Phí giao" chỉ hiện khi gốc > 0, và có nhãn Mã Ahamove / Giảm phí giao chỉ khi > 0 (đơn không giao: không dòng mới)', /goc > 0/.test(cam) && /giamAha > 0/.test(cam) && /giamShip > 0/.test(cam), '');
-  k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)', /phiGiao\?\.id === selectedOrder\.id/.test(cam), '');
+  k('C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)', (cam.match(/phiGiao\?\.id === selectedOrder\.id/g) || []).length === 3, 'mỗi dòng trong ba dòng phí giao đều so id');
 
+  muc('E · bộ kiểm chạy bài này');
+  k('E1 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat(\'cong_cu/thu_DONHOP1.js\', MT_SACH) — bài không chạy thì không canh gì', /^chayBaiThat\('cong_cu\/thu_DONHOP1\.js', MT_SACH\);/m.test(DOC('kiem_tra_truoc_khi_giao.js')), '');
   console.log(`\nSỐ CA: ${dat + hong}`);
   console.log(`\n${hong ? '✗' : '✓'} ${dat} đạt · ${hong} hỏng`);
   let hongD = 0;
@@ -281,6 +299,26 @@ async function doThat() {
         await hopXoa.getByRole('button', { name: 'Mở Huỷ đơn' }).last().click();
         await tr.getByText(`Huỷ đơn ${dAha.code} — lý do (bắt buộc)`).waitFor();
         ghi(true, `D8 ${nhan} bấm "Mở Huỷ đơn" → mở hộp Huỷ đơn đúng đơn ${dAha.code}`);
+        // Xử lý sự cố (hộp thứ ba của Orders.jsx): nút cuối thấy được, không bị thanh dưới che
+        await moDon(dAha);
+        await hop.getByRole('button', { name: 'Xử lý sự cố' }).click();
+        const hopSc = tr.locator('div[style*="position: fixed"]').filter({ hasText: 'Xử lý sự cố -' });
+        await hopSc.waitFor();
+        const csc = await chamDay(hopSc.getByRole('button', { name: 'Xác nhận', exact: true }));
+        ghi(csc.bao && !csc.duoiNav, `D10 ${nhan} hộp "Xử lý sự cố": nút "Xác nhận" thấy được, không bị thanh dưới che`, JSON.stringify(csc));
+        if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `xu_ly_su_co_${w}.png`) });
+        // Kho (.kho-hop-nen z 60 · .kho-anh-to 50) và Giao hàng (.gh-nen z 50): CHÈN đúng lớp thật vào trang thật (mở hộp thật cần luồng Kho / chuyến sống) rồi đo vùng đáy
+        await tr.goto(goc + '/orders');
+        for (const [lop, trong, tenAnh] of [['kho-hop-nen', '<div class="kho-hop"><h4>Hộp Kho thử</h4><p>Nội dung hộp</p><button class="btn">Đóng</button></div>', 'kho'], ['gh-nen', '<div class="gh-chi-tiet"><b>Thẻ Giao hàng thử</b><button class="btn">Đóng</button></div>', 'giao_hang'], ['kho-anh-to', '<span style="color:#fff">Ảnh hoá đơn thử</span>', 'kho_anh']]) {
+          await tr.evaluate(([l, h]) => { const d = document.createElement('div'); d.className = l; d.id = 'thu-lop'; d.innerHTML = h; document.body.appendChild(d); }, [lop, trong]);
+          const r = await tr.evaluate(() => {
+            const o = document.getElementById('thu-lop');
+            return [[0.5, 0.99], [0.1, 0.97], [0.9, 0.97], [0.5, 0.88]].map(([fx, fy]) => { const t = document.elementFromPoint(innerWidth * fx, innerHeight * fy); return !!t && (t === o || o.contains(t)) && !t.closest('.bottom-nav'); });
+          });
+          ghi(r.every(Boolean), `D11 ${nhan} lớp .${lop} phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)`, JSON.stringify(r));
+          if (THU_MUC_ANH && ['kho', 'giao_hang'].includes(tenAnh)) await tr.screenshot({ path: path.join(THU_MUC_ANH, `${tenAnh}_${w}.png`) });
+          await tr.evaluate(() => document.getElementById('thu-lop').remove());
+        }
         if (w === 390) {   // K5: không có hộp thì thanh dưới bấm được
           await tr.goto(goc + '/orders');
           const g = await tr.locator('.bottom-nav-giua .tron').evaluate((e) => { const b = e.getBoundingClientRect(); const t = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!t && !!t.closest('.bottom-nav'); });
