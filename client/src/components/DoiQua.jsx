@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { api, thanhToanApi } from '../utils/api';
 import ManPin from '../pages/BanHang/ManPin';
 import { baoXong, baoLoiTu } from './thongBaoKho.js';
+import ThuLai from './ThuLai';   // HAN-CHO-1
 
 const LOI_O_MAN_PIN = ['PIN_SAI', 'PIN_DANG_KHOA', 'PIN_KHONG_HOP_LE'];   // lỗi PIN: giữ màn PIN, hiện lời máy chủ
 const taoMaBam = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -15,11 +16,14 @@ export default function DoiQua({ sdt, onDoi }) {
   const [chon, setChon] = useState(null);             // { qua, maBam, kieu: 'nhap' | 'dat', loi }
   const [dangGui, setDangGui] = useState(false);
   const [ketQua, setKetQua] = useState(null);
+  const [loiTai, setLoiTai] = useState(null);
 
   const tai = async () => {
+    setLoiTai(null);
     try {
       setDs(await api.get(`/loyalty/qua/${encodeURIComponent(sdt)}`));
     } catch (e) {
+      setLoiTai(e);
       baoLoiTu('tải kho quà', e);
     }
   };
@@ -108,7 +112,7 @@ export default function DoiQua({ sdt, onDoi }) {
             </div>
           )}
 
-          {!ds ? <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>Đang tải…</div> : (
+          {!ds ? (loiTai ? <ThuLai loi={loiTai} onThuLai={tai} /> : <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>Đang tải…</div>) : (
             <>
               <div style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: 6 }}>Kho quà · khách có {ds.diem} điểm</div>
               {ds.data.length === 0 ? (

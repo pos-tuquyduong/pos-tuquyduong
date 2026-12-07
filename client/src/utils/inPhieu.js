@@ -227,3 +227,18 @@ export const DON_MAU = {
   subtotal: 100000, total: 100000, payment_method: 'cash', cash_received: 100000, change_amount: 0,
 };
 export const NHOM_MAU = { 'EP-CAM': 'juice', 'TRA-GUNG': 'tea' };
+
+// IN-THU-1: phiếu xuất MẪU cho "In thử A5 / A4" ở Cài đặt › In phiếu — đúng dạng GET /kho/phieu/:id (phieu · tong · theo_mon), vẽ bằng XemPhieu
+// (pages/Kho/XemPhieu.jsx, prop `mau`): cùng khuôn + @page như phiếu thật, KHÔNG gọi POST /in nên không đếm lần in.
+export const PHIEU_MAU = {
+  phieu: { id: 0, loai: 'PX', so_phieu: 'IN THỬ — KHÔNG PHẢI PHIẾU', trang_thai: 'da_duyet', nguoi_tao: 'In thử', tao_luc: '2026-01-01T09:30:00',
+    nguoi_duyet: 'In thử', duyet_luc: '2026-01-01T09:31:00', so_lan_in: 0 },
+  tong: [
+    { nguyen_lieu_id: 1, ten: 'Nguyên liệu mẫu A', luong_hien: 1.2, don_vi: 'kg' },
+    { nguyen_lieu_id: 2, ten: 'Nguyên liệu mẫu B', luong_hien: 600, don_vi: 'ml' },
+  ],
+  theo_mon: [{ san_pham_id: 1, ten: 'Món mẫu', so_phan: 10, ket_qua: null, nguyen_lieu: [
+    { nguyen_lieu_id: 1, ten: 'Nguyên liệu mẫu A', luong_hien: 1.2, mot_phan_hien: 0.12, don_vi: 'kg' },
+    { nguyen_lieu_id: 2, ten: 'Nguyên liệu mẫu B', luong_hien: 600, mot_phan_hien: 60, don_vi: 'ml' },
+  ] }],
+};

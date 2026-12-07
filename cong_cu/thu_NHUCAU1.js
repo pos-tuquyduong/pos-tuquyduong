@@ -691,7 +691,7 @@ async function main() {
     const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
     const iNc = bk.search(/name:\s*'pos_nhu_cau'/), iAnh = bk.search(/name:\s*'pos_anh_nhu_cau'/);
     k('SL1 pos_nhu_cau và pos_anh_nhu_cau trong BACKUP_TABLES, bảng nhu cầu đứng trước', iNc > 0 && iAnh > iNc);
-    k('SL2 BANG_KHONG_XUAT_EXCEL không đổi (ảnh nhu cầu nằm trong sao lưu)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh'\];/.test(bk));
+    k('SL2 BANG_KHONG_XUAT_EXCEL đúng 4 bảng (ảnh nhu cầu vẫn nằm trong sao lưu, KHÔNG thêm vào danh sách miễn)', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the'\];/.test(bk));
   });
 
   sv.close();

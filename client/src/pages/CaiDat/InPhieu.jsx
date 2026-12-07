@@ -9,7 +9,8 @@ import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import LoiO from '../../components/LoiO';
 import ThanhLuu from '../../components/ThanhLuu';
 import useThayDoi from '../../components/useThayDoi';
-import { KHO_PHIEU_KHO, LOAI_PHIEU_KHO, SO_BAN_TOI_DA, khoaInPhieu, docInPhieuKho } from '../../utils/inPhieu';
+import { KHO_PHIEU_KHO, LOAI_PHIEU_KHO, SO_BAN_TOI_DA, PHIEU_MAU, khoaInPhieu, docInPhieuKho } from '../../utils/inPhieu';
+import XemPhieu from '../Kho/XemPhieu';   // IN-THU-1: In thử A5 / A4 vẽ bằng ĐÚNG khuôn phiếu kho (không chép)
 
 const NHAN_KHO = { a5: 'A5', a4: 'A4' };
 
@@ -71,6 +72,13 @@ export default function InPhieu() {
           <Save size={16} /> {dangLuu ? 'Đang lưu…' : 'Lưu'}
         </button>
         <LoiO loi={loi && (taiLoi ? `Chưa tải được cài đặt — tải lại trang trước khi sửa: ${loi}` : loi)} />
+      </div>
+      <div style={{ marginTop: '1.25rem', borderTop: '1px solid var(--vien)', paddingTop: '0.75rem' }}>
+        <div style={{ fontWeight: 600 }}>In thử phiếu kho</div>
+        <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0.25rem 0 0.5rem' }}>
+          Mở hộp in của trình duyệt với MỘT phiếu mẫu (chữ "IN THỬ") để thử máy in nối với máy tính này. Không tạo phiếu, không đếm lần in. Khổ in = nút bấm (chưa cần lưu).
+        </p>
+        <XemPhieu id={0} mau={PHIEU_MAU} vaiTro="" tenDangNhap="" moPhieu={() => {}} dong={() => {}} />
       </div>
       <ThanhLuu id="in-phieu" coDoi={coDoi} dangLuu={dangLuu} onLuu={luu} onBo={tai} />
     </>

@@ -223,10 +223,10 @@ async function main() {
   const tatCa = () => true;
   const dm = M.dungMenu ? M.dungMenu(tatCa) : { mayTinh: [], dienThoai: [], them: [] };
   const tenMt = dm.mayTinh.map((m) => m.ten), duongMt = dm.mayTinh.map((m) => m.to);
-  k('B1 máy tính: Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (6 mục, MỘT mục "Đơn" → /orders, không còn "Đơn hàng" / "Đơn App")',
-    js(tenMt) === js(['Bán hàng', 'Hôm nay', 'Đơn', 'Khách hàng', 'Kho', 'Quản lý']) && dm.mayTinh.find((m) => m.ten === 'Đơn')?.to === '/orders' && !duongMt.includes('/don-app'), js(tenMt));
-  k('B2 điện thoại: thanh dưới giữ "Đơn" (/orders); ngăn "Thêm" BỎ "Đơn App" (còn Kho · Giao hàng · Màn khách · Quản lý)',
-    dm.dienThoai.some((m) => m.to === '/orders' && m.ten === 'Đơn') && js(dm.them.map((m) => m.ten)) === js(['Kho', 'Giao hàng', 'Màn khách', 'Quản lý']), js(dm.them.map((m) => m.ten)));
+  k('B1 máy tính: Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Quản lý (7 mục — VIEC-DUYET-1 thêm "Việc"; MỘT mục "Đơn" → /orders, không còn "Đơn hàng" / "Đơn App")',
+    js(tenMt) === js(['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']) && dm.mayTinh.find((m) => m.ten === 'Đơn')?.to === '/orders' && !duongMt.includes('/don-app'), js(tenMt));
+  k('B2 điện thoại: thanh dưới giữ "Đơn" (/orders); ngăn "Thêm" BỎ "Đơn App" (còn Việc & duyệt · Kho · Giao hàng · Màn khách · Quản lý — VIEC-DUYET-1 thêm mục đầu)',
+    dm.dienThoai.some((m) => m.to === '/orders' && m.ten === 'Đơn') && js(dm.them.map((m) => m.ten)) === js(['Việc & duyệt', 'Kho', 'Giao hàng', 'Màn khách', 'Quản lý']), js(dm.them.map((m) => m.ten)));
   const sd = M.soDo || (() => 'thiếu');
   k('B3 số đỏ nằm ở "Đơn" (/orders) = soMoi; /don-app không còn số; 0 / thiếu → 0', sd('/orders', { donApp: 3 }) === 3 && sd('/orders', { donApp: 0 }) === 0 && sd('/orders', {}) === 0 && sd('/don-app', { donApp: 3 }) === 0 && sd('/kho', { donApp: 3 }) === 0);
   const app = doc('App.jsx');
