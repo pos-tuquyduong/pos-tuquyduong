@@ -497,6 +497,8 @@ async function main() {
     k('A4 (soát 2) Kho: quản lý duyệt phiếu chỉ khi Cài đặt việc "Phiếu kho" = Quản lý hoặc chủ quán (nút Duyệt + số phiếu chờ)',
       /viecApi\.caiDat\(\)[\s\S]{0,120}phieu_kho\?\.ai_duyet !== 'chu'/.test(kx) && /if \(!duyetDuoc\) \{ setChoDuyet\(\[\]\)/.test(kx)
       && /duyetDuoc=\{duyetDuoc\}/.test(kx) && /'cho_duyet' && quanLy && duyetDuoc && p\.nguoi_tao/.test(xp));
+    k('[A-CQ] Màn xem phiếu: quản lý thấy dòng "Chờ chủ quán duyệt" khi phiếu chờ mà mình không duyệt được (không để phiếu treo im lặng)',
+      /'cho_duyet' && quanLy && !duyetDuoc && <span[^>]*>Chờ chủ quán duyệt/.test(xp));
     const hn = await goi('POST', '/pos/kho/viec/hom-nay', {}, tkNv1);
     k('[K5] Việc hôm nay của nhân viên (KHO-GON-1) vẫn chạy', la(hn, 200) && Array.isArray(hn.j.viec), moTa(hn));
   });

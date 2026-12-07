@@ -102,6 +102,8 @@ DOT_BIEN = [
   ('VS-ACQ-QL-LUON-CHO', [(KD, "req.user.role === 'manager' && !duoc ? null", "req.user.role === 'manager' ? null", 1)], r'✗ \[K5\] "Quản lý hoặc chủ quán": quản lý tạo phiếu ĐH trong hạn mức'),
   ('VS-ACQ-MAC-DINH-CHU', [(T, "phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'ql',", "phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'chu',", 1)],
    r'✗ \[K5\] MẶC ĐỊNH'),
+  ('BV-ACQ-XEM-PHIEU-DONG', [(KX, "quanLy && !duyetDuoc && <span className=\"kho-thieu\">Chờ chủ quán duyệt", "quanLy && false && <span className=\"kho-thieu\">Chờ chủ quán duyệt", 1)],
+   r'✗ \[A-CQ\] Màn xem phiếu'),
   ('BV-MENU-VIEC', [(M, "{ to: '/viec', ten: 'Việc' },", '', 1)], r'✗ A1 máy tính'),
 ]
 
