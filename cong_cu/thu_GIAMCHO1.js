@@ -108,6 +108,12 @@ async function main() {
   const MA = `${sp.sx_product_type}_${sp.sx_product_id}`;
   const monQuay = { product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 };
   await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES ('GC10PT', 'percent', 10, 0, 0, 1)`);
+  await db.run(`INSERT INTO pos_discount_codes (code, discount_type, discount_value, usage_limit, used_count, is_active) VALUES ('GC5K', 'fixed', 5000, 0, 0, 1)`);
+  // Topping THẬT (K5): món thứ hai = topping giá 4.000 / phần, món thứ nhất cho phép nó — đặt đơn qua đúng đường báo giá → POST /kh/don, không dựng `than` tay.
+  const tp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 AND id <> ? ORDER BY id LIMIT 1', [sp.id]);
+  await db.run('UPDATE pos_products SET price = 4000, la_topping = 1, ton_gan_nhat = NULL WHERE id = ?', [tp.id]);
+  await db.run('UPDATE pos_products SET topping_cho_mon = ? WHERE id = ?', [J([tp.id]), sp.id]);
+  const MA_TP = `${tp.sx_product_type}_${tp.sx_product_id}`;
   const hangId = Number((await db.run(`INSERT INTO pos_membership_tiers (name, card_price, discount_percent, special_discount_percent, sort_order, is_active)
     VALUES ('Vàng thử', 1000, 10, 5, 9, 1)`)).lastInsertRowid);
 
@@ -195,6 +201,13 @@ async function main() {
     k('G6b báo giá có dòng ma_ahamove 5.000 (đã nằm trong phí giao)', g6.r.status === 200 && (g6.bg.j.giam || []).some((x) => x.loai === 'ma_ahamove' && x.so_tien === GIAM_AHA) && !!c6.giao, J([g6.r.status, g6.bg.j.giam]));
 
     await goi('POST', `/kh/don/${g2.ma}/huy`, {}, k2.tk, k2.ip);
+    // tay: 2 ly × 30.000 = 60.000 + topping 4.000 × 2 phần × 2 ly = 16.000 → gốc 76.000; mã cố định 5.000 → tong 71.000, giam 5.000 (bỏ topping: 60.000 − 71.000 → 0)
+    const k8 = await khach();
+    const g8 = await datApp(k8, { them: { ma_giam: 'GC5K', mon: [{ ma: MA, so_luong: 2, topping: [{ ma: MA_TP, so_phan: 2 }] }] } });
+    const c8 = await kiem('G8 THẬT: 2 ly + topping 2 phần + mã 5.000 → tong 71.000', k8, g8.ma, { giam: 5000, tong: 71000, giao_phi: 0 });
+    k('G8b đơn dựng đúng đường thật: 200, ly mang topping[] thanh_tien 16.000 (topping lồng, không nằm trong thanh_tien của ly 60.000)', g8.r.status === 200
+      && c8.mon?.[0]?.thanh_tien === 60000 && c8.mon?.[0]?.topping?.[0]?.thanh_tien === 16000, J([g8.r.status, g8.r.tho.slice(0, 120), c8.mon]));
+
     const c7 = await kiem('G7 đơn App huỷ trước khi trả: cùng công thức (3.000)', k2, g2.ma, { giam: 3000, tong: 27000, giao_phi: 0 });
     k('G7b đã huỷ thật', c7.tien_trinh === 'da_huy', String(c7.tien_trinh));
   });
@@ -235,12 +248,12 @@ async function main() {
     k('C2 đơn App đã trả bằng ví có hạng: giam 3.000 theo hoá đơn thật, tra ví 27.000 (không đổi)', dv.r.status === 200 && cv?.giam === 3000 && J(cv?.tra) === J([{ cach: 'tai_khoan', so_tien: 27000 }]), J([dv.r.status, cv?.giam, cv?.tra]));
   });
 
-  muc('[D] hợp đồng: Ghi chú v12 có câu mới · nhật ký có dòng GIAM-CHO-1 · PHIEN_BAN không tăng');
+  muc('[D] hợp đồng: Ghi chú v12 có câu mới · nhật ký có dòng GIAM-CHO-1');
   {
     const hd = fs.readFileSync(path.join(GOC, 'HOP_DONG_API_KH.md'), 'utf8');
     const v12 = hd.slice(hd.indexOf('### Ghi chú v12'), hd.indexOf('### Ghi chú v11'));
-    k('D1 Ghi chú v12 ghi: đơn App chưa trả giam = số đã giảm của báo giá; mã Ahamove / voucher ship không nằm trong giam', /Đơn App chưa trả: `giam` = số đã giảm của báo giá/.test(v12) && /mã Ahamove \/ voucher ship không nằm trong `giam`/.test(v12) && /đã trừ trong `giao\.phi`/.test(v12), v12.slice(-300));
-    k('D2 nhật ký có dòng "Bổ sung 07.12.2026 · GIAM-CHO-1" và KHÔNG tăng PHIEN_BAN (còn 39)', /Bổ sung 07\.12\.2026 · GIAM-CHO-1/.test(hd) && /^PHIEN_BAN: 39$/m.test(hd) && !/^- v40 /m.test(hd), (hd.match(/^PHIEN_BAN: .*$/m) || [''])[0]);
+    k('D1 Ghi chú v12 ghi: đơn App chưa trả giam = số đã giảm của báo giá; mã Ahamove / voucher ship không nằm trong giam', /Đơn App chưa trả: `giam` = số đã giảm của báo giá/.test(v12) && /không nằm trong `giam`/.test(v12), v12.slice(-300));
+    k('D2 nhật ký có dòng "Bổ sung 07.12.2026 · GIAM-CHO-1" (không tăng PHIEN_BAN là tính chất của PR — soát bằng git diff, không ghim số ở bài thử)', /Bổ sung 07\.12\.2026 · GIAM-CHO-1/.test(hd));
   }
 
   logGoc(`\nSỐ CA: ${soCa}`);

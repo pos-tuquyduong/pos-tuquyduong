@@ -29,7 +29,7 @@ DOT_BIEN = [
   ('VS-cong-ma-aha-vao-giam', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao ? than.giao.phi + (than.giao.phi === 20000 ? 5000 : 0) : 0;', 1)], r'✗ G6 '),
   ('VS-cong-voucher-ship-vao-giam', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao ? than.giao.phi + (than.giao.phi === 15000 ? 10000 : 0) : 0;', 1)], r'✗ G5 '),
   ('VS-khong-chan-am', [(D, CT, 'return tam + phi - than.tong;', 1)], r'✗ B tong lớn hơn'),
-  ('VS-bo-topping', [(D, TP_DONG, 'tam += d.thanh_tien;', 1)], r'✗ B topping lồng'),
+  ('VS-bo-topping', [(D, TP_DONG, 'tam += d.thanh_tien;', 1)], r'✗ G8 '),
   # ── null, không đoán ──
   ('VS-tong-chuoi-van-tinh', [(D, TONG, 'if (!Number.isFinite(Number(than.tong)) || !nguyen(phi)) return null;', 1)], r'✗ B tong là chuỗi'),
   ('VS-giao-thieu-phi-tinh-0', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao ? (than.giao.phi || 0) : 0;', 1)], r'✗ B giao có nhưng thiếu phi'),
