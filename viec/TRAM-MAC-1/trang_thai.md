@@ -44,7 +44,7 @@
 | Trạm: A3 bật lên / đổi mạng | BV-A3-KHOI-DONG · BV-A3-DOI-MANG · VS-DOI-MANG-CHI-LUC-BAT |
 | Trạm: trần thời gian dò thật sự áp dụng | BV-GHI-LAN-DO |
 | Trạm: báo POS IP mới (học / đổi) | VS-BAO-TU-SAI · BV-BAO-DIA-CHI · BV-DOC-ARP-HOC |
-| (vòng sửa 2) trạm: lượt báo đổi vẫn báo MẤT (POS từ chối → lệnh chờ) · POS nhận → hỏi lại ngay | VS-BAO-SAN-SANG-IP-CHUA-NHAN · BV-HOI-LAI-NGAY |
+| (vòng sửa 2) trạm: lượt báo đổi vẫn báo MẤT (POS từ chối → lệnh chờ) · POS nhận → hỏi lại ngay | VS-BAO-SAN-SANG-IP-CHUA-NHAN · BV-HOI-LAI-NGAY · (vòng 4) VS-HOI-DON-DAP |
 | (vòng sửa 2) trạm: đổi mạng đặt lại khung DO_LAI_MS | BV-DOI-MANG-DAT-LAI-KHUNG · BV-A3-DOI-MANG |
 | (vòng sửa 2) trạm: chỉ bỏ IP cũ của CHÍNH máy có MAC đó | VS-BO-IP-CU-MOI-MAY · BV-BO-QUA-IP-CU |
 | Màn Trạm in | BV-MAN-MAC · BV-MAN-CANH · VS-LUU-GHI-IP-CU · BV-LUU-DOC-LAI |
@@ -243,7 +243,7 @@ BÀI HỌC:
   R0–R2 xanh trên code trước vòng 2 (khoá đã có) — chứng minh bằng đột biến BV-KHOA-DUA · VS-KHOA-DUA-CHI-IP · VS-KHOA-DUA-CHI-MAC.
 - Lỗi 5: sửa số bằng chứng vòng 1 (ở trên) + thêm mục `## Phát hiện`.
 - Bằng chứng đỏ vòng 2: bài mới (d876687a) chạy trên code CHƯA vá vòng 2 → 59 đạt · 4 hỏng (✗ U5d · ✗ E2c `[["san_sang",0],["san_sang",1005]]` ·
-  ✗ E6 `[{"id":3,"ok":false,"ma_loi":"mat_ket_noi"}]` — đúng lỗi soát báo · ✗ E5b); sau vá: 63 đạt · 0 hỏng (chạy 2 lần liền).
+  ✗ E6 `[{"id":3,"ok":false,"ma_loi":"mat_ket_noi"}]` — đúng lỗi soát báo · ✗ E5b); sau vá: 63 đạt · 0 hỏng (3 lần: 2 lần chạy riêng + đối chứng bộ đột biến).
 
 ## Phát hiện
 - Đua PUT /tram ↔ trạm tự đổi (soát vòng 1 nghi ngờ): `luuCauHinh` đọc rồi ghi không điều kiện; màn Lưu đọc IP mới nhất rồi mới PUT. Trạm vừa tự đổi
@@ -269,3 +269,136 @@ BÀI HỌC:
   Mã chạy thật: `git diff --stat eddf2236 HEAD -- server tram_in client/src kiem_tra_truoc_khi_giao.js` = 248 dòng thêm (gồm 6 dòng của thu_tram.js), đúng ngân sách ~250.
 - Đột biến sau vòng sửa 2 (`python3 viec/TRAM-MAC-1/dot_bien.py`, chạy hết): TỔNG 70 đột biến · BẮT 70 · SỐNG 0 · HỎNG 0 · LẠC 0;
   ĐỐI CHỨNG XANH 63 · 0. Bằng chứng đỏ bài mới trên gốc eddf2236: 3 đạt · 25 hỏng (bang_chung_do.txt).
+
+## Soát độc lập — vòng 3 (agent /ra-soat mới, chép nguyên — lần soát CUỐI)
+```
+KHÔNG ĐẠT — nhưng chỉ còn lỗi NHẸ, không có lỗi NẶNG.
+
+Tóm tắt: ba lỗi của vòng 2 đã được sửa đúng.
+- Trạm không còn báo "sẵn sàng" ở IP mà POS chưa nhận.
+- Đổi mạng thì đặt lại khung dò.
+- Trạm chỉ bỏ IP cũ của chính máy có MAC đó.
+
+Mình đã tự chạy lại để kiểm:
+- Bài thử trên HEAD (chạy một mình): 63 đạt · 0 hỏng.
+- Bài thử trên gốc eddf2236 (`dot_bien.py --cay-goc`): 3 đạt · 25 hỏng, tức là ĐỎ.
+- 5 đột biến của vòng sửa 2 (VS-BAO-SAN-SANG-IP-CHUA-NHAN, BV-HOI-LAI-NGAY, BV-DOI-MANG-DAT-LAI-KHUNG, VS-BO-IP-CU-MOI-MAY, BV-KHOA-DUA): BẮT 5/5, đối chứng xanh.
+- `node kiem_tra_truoc_khi_giao.js` trên HEAD: PASS 190 · FAIL 0 · CẢNH BÁO 1.
+- Build `client` ra thư mục nháp được `index-DDb5kOCN.js`, trùng tên với `client/dist`.
+
+Còn một lỗ bài thử đúng ở dòng vòng 2 vừa đổi: một đột biến làm trạm hỏi POS liên tục không nghỉ mà bài vẫn xanh (lỗi 1 bên dưới).
+
+LỖI TÌM ĐƯỢC:
+1. `tram_in/tram_in.js:141` — chưa có ca nào khoá vế "không báo IP mới thì phải ngủ theo nhịp" — K3 — NHẸ
+   - Mình tự dựng đột biến `if (!lenh) return true;` (thư mục nháp, không sửa kho). Kết quả: 63 đạt · 0 hỏng, đột biến SỐNG.
+   - Với đột biến đó, trạm không bao giờ chờ nhịp (`:157`). Mỗi vòng là một lần ghi vào Turso (`hangDoiIn.js:173`, cộng `donHang` / `themDonApp`), dồn dập liên tục.
+   - Bài hiện có chỉ khoá một phía:
+     - E2c (`cong_cu/thu_TRAMMAC1.js:474-477`) khoá "hỏi lại ngay < 600 ms".
+     - `thu_tram.js:213-214` E6 chỉ khoá trần ≤ 15 s.
+     - Không ca nào khoá "các lượt bình thường cách nhau ≥ nhịp".
+   - Code hiện tại vẫn đúng, nên lỗi này nằm ở bài thử.
+   - Sửa gọn: trong E4 (8 lượt mất, nhịp 1 s), kiểm khoảng cách giữa hai lượt liền nhau ≥ ~800 ms; hoặc trong E2c kiểm lượt i2+2 cách lượt i2+1 ≥ 800 ms. Thêm đột biến tên riêng.
+2. `tram_in/tram_in.js:132` (chú thích "true = vừa in một lệnh") và `:155-157` (biến `vuaIn`) đã cũ: nay motVong còn trả true khi vừa báo IP mới (`:141`) — K1 (chú thích là khẳng định) — NHẸ.
+3. `tram_in/tram_in.js:93` — đổi mạng đặt `s.doLuc = -Infinity`, nên trần DO_LAI_MS không còn áp dụng ở mỗi lần đổi mạng — K5 / A2 — NHẸ
+   - Dây mạng chập chờn, hoặc card ảo WSL / Hyper-V / VPN bật tắt, thì mỗi lần đổi là một lần dò tới 1.024 địa chỉ.
+   - Phiếu A3 chỉ cho bỏ "chờ đủ N lần", không cho bỏ "≤ 1 lần / 60 s".
+   - Không có ca nào thử trường hợp này. Không tạo vòng hỏi dồn dập thật, vì mỗi lần dò ≥ 700 ms.
+   - Cần ghi Phát hiện, hoặc giới hạn số lần đặt lại khung.
+4. `tram_in/tram_in.js:105` `theoMay[k].mat = 0` không có tác dụng đo được — đơn giản / K3 — NHẸ
+   - Đột biến X-BO-MAT-0 SỐNG (soát vòng 2 đã chạy).
+   - Lý do: `nenDo` đã bị chặn bởi `doLuc` vừa ghi ở `:96`.
+   - Bỏ dòng này, hoặc thêm ca thử.
+5. Hồ sơ lệch số — K1 / K4 ("chạy lại bằng chứng → grep mọi câu trích số cũ") — NHẸ
+   - `viec/TRAM-MAC-1/bang_chung_do.txt` (đoạn "Vòng sửa 1") vẫn ghi "39 đạt · 8 hỏng". `trang_thai.md:140` đã chú rằng bài hiện tại cho 35 · 12.
+   - `trang_thai.md:246` ghi "chạy 2 lần liền", còn `bang_chung_do.txt` ghi "(3 lần)".
+   - Bảng ca trong `ke_hoach.md` đã cũ:
+     - `:56` "E4 … trong 6 s" (thực tế là 8 lượt);
+     - `:61` "S7b ô trống" (thực tế là S7c);
+     - `:64` "C1 dò JSX" (nay đã vẽ thật).
+   - Tên ca U3e (`thu_TRAMMAC1.js:121`) còn chữ "quanh máy". Vòng 1 đã sửa chữ này trong chú thích code (`tim_may.js:13`), nhưng tên ca thì chưa.
+
+NGHI NGỜ:
+- **Mục ARP cũ** — `tim_may.js:86-92`:
+  - `timTheoMac` nhận mọi mục ARP có MAC trùng trong dải. Nó không đòi IP đó phải trả lời (nối được hoặc bị từ chối) trong lượt dò.
+  - Trên Windows, mục ARP "Stale" chuyển sang Delay (~5 s) rồi Probe. Trong khung `CHO_DO_MS` 700 ms, bảng vẫn hiện MAC cũ.
+  - Hệ quả: máy in tắt, mà ARP còn mục của một IP cũ hơn (khác IP đang lưu), thì trạm có thể đổi IP sang địa chỉ đã chết, rồi đổi qua lại mỗi 60 s. Mỗi lần ghi một `doi`.
+  - Sửa gọn: `goNhieu` ghi lại các IP có `connect` hoặc ECONNREFUSED; `timTheoMac` chỉ nhận các IP đó.
+  - Chưa kiểm được trên Windows thật.
+- **Chế độ 3 có hai máy ESC/POS (bill và pc):**
+  - Modem cấp IP cũ của bill cho máy pc thì `hoiTrangThai(bill)` được máy pc trả lời "sẵn sàng". Lệnh bill in ra máy pha chế.
+  - Đây là hành vi có từ trước bản vá; bản vá chỉ thêm cảnh báo đỏ `canh` ở màn Trạm in (`hangDoiIn.js:152`).
+  - Mục Phát hiện chỉ nói tới cặp bill / tem ("không trả lời nhau"), chưa nói tới cặp máy CÙNG LOẠI. Nên thêm vào Phát hiện và Hướng dẫn A7.
+- **Chế độ 3 có pc chung IP với bill:**
+  - Đọc code thì đúng:
+    - `tim_may.js:91`: `indexOf` trả vị trí đầu, mà `uuTien` của hai máy giống nhau;
+    - `hangDoiIn.js:154-155`: pc đổi theo bill;
+    - `hangDoiIn.js:146`: báo của pc bị bỏ vì `tu` khác IP đã đổi.
+  - Nhưng [E] chỉ chạy chế độ 2; không có ca nào ở phía trạm cho chế độ 3.
+- **Ca đo thời gian E2c:** mốc 600 ms so với nhịp 1 s, còn dư ~400 ms. `dot_bien.py` chạy 3 luồng song song có Chromium, trái lời dặn K3 "ca thời gian không chạy chung đợt nặng". Lần mình chạy thì không đỏ oan.
+
+Các câu hỏi vòng 2 nhờ soát (K5):
+- **Có lệnh in bị kẹt không:** không. POS từ chối thì máy vẫn báo mất, nên lệnh nằm CHỜ. E6 khoá điều này (`thu_TRAMMAC1.js:480-499`), và `tramNhan` chỉ giao lệnh cho máy đang sẵn sàng (`hangDoiIn.js:179`).
+- **Có vòng hỏi dồn dập không:** không, với code hiện tại.
+  - POS từ chối thì có đúng MỘT vòng hỏi lại ngay. Ở vòng đó `mat` = 1 < 2 và `doLuc` vừa ghi, nên không dò nữa và trả false (`tram_in.js:94-96`, `:141`).
+  - Chỉ đột biến ở lỗi 1 mới tạo ra vòng dồn dập.
+- **Luồng hợp lệ:** POS nhận thì vòng kế in ra. POS từ chối, hoặc lỗi kho / 5xx, thì lệnh chờ và trạm tự hỏi lại theo nhịp.
+- **K4:** grep mọi chỗ trạm dùng IP: `tram_in.js:88, 91, 100, 104, 107, 111, 117, 121, 123`. Chỉ còn hỏi / gửi ở `cauHinh.ip`; chỗ hỏi ở `moi` đã gỡ. Không thấy chỗ nào sót.
+- **Đường tiền:** không đụng tới (diff không có file tiền).
+- **P1:** vòng 2 không sửa `client/`. Lần cuối sửa `client/` là aa3b14b1; dist khớp src (mình đã build lại để so).
+
+NGHIỆM THU: 5/7 mục có bằng chứng · mục thiếu: A6 (một phần), A7 (chưa tới bước)
+- A1 ✓ — U1, U1b, U2, U2b, E1, S1, S2, S2b, S4d.
+- A2 ✓ — U3–U3h, U4–U4e, U5–U5d, U6, E2, E2b, E2c, E4, E6, S3. Lưu ý lỗi 3 và nghi ngờ ARP cũ.
+- A3 ✓ — E3, E5, E5b.
+- A4 ✓ — S0–S9, R0–R2, D1; `072_mac_may_in.js:8` chỉ THÊM cột.
+- A5 ✓ — C1–C7 (vẽ thật). Màn 390 px chưa thử, phải thử tay.
+- A6 một phần:
+  - đã có: bài đỏ trên gốc (mình chạy), npm test PASS 190 · 0 (mình chạy), dist khớp src (mình build);
+  - đột biến: 70 BẮT theo máy chính; mình chạy 5 cái của vòng sửa 2, BẮT 5/5;
+  - còn lỗ: đột biến ở lỗi 1 sống;
+  - `/soat-bao-mat` và `cong.js chay`: chưa tới bước;
+  - `--day-du` đầy đủ: mình chưa chạy (chỉ tự build để so dist).
+- A7: chưa tới bước.
+
+Đơn giản:
+- `tram_in.js:105` dòng thừa (lỗi 4).
+- Bài thử 673 dòng, vượt ngân sách ~350; đã ghi Phát hiện.
+- Code chạy thật thêm 248 dòng (`git diff --stat`), đúng ngân sách ~250.
+- Không thấy file nào ngoài Phạm vi.
+
+CHƯA SOÁT ĐƯỢC:
+- `arp -a` thật trên Windows: thứ tự dòng, mục Stale / Unreachable còn hiện bao lâu. Card ảo, rút dây, dây chập chờn trên máy Dell thật.
+- Máy bill và máy pc (cùng loại ESC/POS) trả lời câu hỏi trạng thái của nhau trên máy thật.
+- Màn 390 px.
+- `--day-du` đầy đủ (phần giả lập quầy), `/soat-bao-mat`, `cong.js chay`, A7.
+
+BÀI HỌC:
+- KHOÁ: mỗi lần đổi giá trị trả về điều khiển việc ngủ / lặp (`motVong` → `chay`) phải có ca hai phía: "trả true → hỏi ngay" VÀ "trả false → chờ đủ nhịp". Kèm đột biến "luôn true" phải BẮT.
+- KHOÁ: dòng trạng thái không có tác dụng đo được (đột biến gỡ nó mà vẫn xanh) thì bỏ, hoặc thêm ca thử — không giữ lại "cho chắc".
+- NGUYÊN TẮC K5: đặt lại một khung giới hạn tần suất theo sự kiện (đổi mạng) thì phải hỏi "sự kiện đó lặp liên tục thì sao" và ghi trần.
+- NGUYÊN TẮC K1: dò theo bảng ARP thì phân biệt mục ARP CÒN SỐNG với mục cũ — chỉ tin IP vừa trả lời trong chính lượt dò.
+- K1 / K4: sau mỗi vòng sửa, grep cả `bang_chung_do.txt` / `ke_hoach.md` / `trang_thai.md` tìm mọi con số và tên ca cũ.
+```
+
+## Vòng sửa 4 (chat soát thay — LUAT_XAY_APP §6.5: hết 3 vòng, lần soát cuối chỉ còn lỗi NHẸ)
+Chỉ sửa đúng 5 lỗi lần soát cuối nêu; không gọi agent soát nữa.
+- Lỗi 1 (bài thử): ca E4b — 8 lượt máy in tắt hẳn (không in, không báo IP mới): 7 khoảng giữa các lượt đều ≥ 800 ms (nhịp 1 s). Đột biến VS-HOI-DON-DAP
+  (`if (!lenh) return true;` — hỏi dồn dập) → BẮT ở E4b. Code không đổi (đúng sẵn) — lỗ ở bài thử.
+- Lỗi 2: chú thích motVong ("true = vừa in một lệnh hoặc vừa báo IP mới … ; false = chờ nhịp") + đổi tên biến `vuaIn` → `hoiNgay` (tram_in.js chay).
+- Lỗi 3: GHI Phát hiện (dưới) — không thêm trần: mỗi lần đổi mạng là một sự kiện thật của card mạng, mỗi lần dò ≥ 700 ms (CHO_DO_MS) nên không thành
+  vòng dồn dập; thêm trần là mã + ca thử mới ngoài 5 lỗi.
+- Lỗi 4: bỏ dòng `theoMay[k].mat = 0` (tram_in.js hoiMay) — không có tác dụng đo được (đột biến X-BO-MAT-0 sống ở soát vòng 2): `doLuc` vừa ghi đã chặn dò lại.
+- Lỗi 5: sửa số / tên ca lệch: bang_chung_do.txt (39 · 8 → kèm 35 · 12; "3 lần"), trang_thai.md ("2 lần liền" → 3 lần), ke_hoach.md bảng ca (E4 8 lượt +
+  E4b, S7b / S7c, A5 vẽ thật, U3 "khối căn theo bội 1.024"), tên ca U3e trong bài thử.
+- Nghi ngờ lần soát cuối → Phát hiện (không sửa: ngoài 5 lỗi): mục ARP cũ chưa hết hạn; chế độ 3 hai máy cùng loại ESC/POS trả lời nhau; [E] chỉ chế độ 2;
+  ca thời gian E2c / E4b chạy trong bộ đột biến 3 luồng.
+- Phát hiện thêm (vòng 4):
+  - Lỗi 3 soát vòng 3: đổi mạng đặt lại khung DO_LAI_MS → dây mạng chập chờn / card ảo WSL · Hyper-V · VPN bật tắt liên tục thì mỗi lần đổi là một lần dò
+    (tới 1.024 địa chỉ, ≥ 700 ms). Phiếu A3 chỉ cho bỏ "chờ đủ N lần". Nếu đo trên máy Dell thật thấy dò dày → thêm trần số lần đặt lại khung (việc sau).
+  - Mục ARP cũ: timTheoMac nhận mọi mục ARP có MAC trùng trong dải, không đòi IP đó vừa trả lời trong lượt dò. Windows giữ mục Stale vài giây → máy in tắt mà
+    ARP còn mục của một IP cũ HƠN (khác IP đang lưu) thì trạm có thể đổi sang địa chỉ đã chết, rồi 60 s sau đổi tiếp. Gọn: goNhieu ghi các IP nối được /
+    bị từ chối, timTheoMac chỉ nhận các IP đó. Cần đo `arp -a` thật trước (CHƯA KIỂM).
+  - Chế độ 3 (bill + pc đều ESC/POS): modem cấp IP cũ của bill cho máy pc → máy pc trả lời "sẵn sàng" thay bill, lệnh bill ra máy pha chế. Có từ trước bản vá;
+    bản vá chỉ thêm cảnh báo đỏ ở màn Trạm in. Ghi trong Hướng dẫn chủ quán. [E] chỉ thử chế độ 2 (chế độ 3 thử ở [S] S6 phía máy chủ).
+  - Ca thời gian E2c (< 600 ms) / E4b (≥ 800 ms) chạy trong bộ đột biến 3 luồng có Chromium (K3: ca thời gian không chạy chung đợt nặng) — các lần chạy
+    tới giờ không đỏ oan; đỏ oan thì chạy riêng tên đó.
