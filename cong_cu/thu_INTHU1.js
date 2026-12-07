@@ -355,7 +355,7 @@ async function main() {
       m.on('pageerror', (e) => loiTrang.push(String(e).slice(0, 120)));
       m.on('request', (r) => { if (/\/kho\/phieu\/[^/]+\/in$/.test(r.url())) goiIn.push(r.method()); });
       await m.goto(`http://127.0.0.1:${A.cong}/kho`);
-      for (const ten of ['Cài đặt', 'In phiếu']) {
+      for (const ten of ['Thiết lập', 'Cài đặt kho']) {
         const nut = m.getByRole('button', { name: new RegExp(ten) }).first();
         await nut.waitFor({ timeout: 8000 }).catch(() => {});
         if (await nut.count()) { await nut.click(); await m.waitForTimeout(800); }
@@ -365,7 +365,7 @@ async function main() {
       const co = (await nutA5.count()) > 0 && (await m.getByRole('button', { name: /In thử A4/ }).count()) > 0;
       if (co) { await nutA5.click(); await m.waitForTimeout(800); }
       const daIn = await m.evaluate(() => window.__inSo);
-      k('V4 Kho › Cài đặt › In phiếu: có "In thử A5" + "In thử A4" và chữ IN THỬ của phiếu mẫu; bấm A5 → hộp in mở đúng 1 lần; KHÔNG gọi POST /in; trang không lỗi',
+      k('V4 Kho › Thiết lập › Cài đặt kho › In phiếu: có "In thử A5" + "In thử A4" và chữ IN THỬ của phiếu mẫu; bấm A5 → hộp in mở đúng 1 lần; KHÔNG gọi POST /in; trang không lỗi',
         co && /IN THỬ — KHÔNG PHẢI PHIẾU/.test(chu) && daIn === 1 && goiIn.length === 0 && loiTrang.length === 0, `${co} ${daIn} ${goiIn} ${loiTrang} | ${chu.slice(0, 200)}`);
     } finally { await trinhDuyet.close(); }
   });
