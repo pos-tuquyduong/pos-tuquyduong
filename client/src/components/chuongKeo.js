@@ -27,7 +27,9 @@ export function ghiViTri(vt) {
   try { globalThis.localStorage.setItem(KHOA_VI_TRI, JSON.stringify(vt)); } catch { /* đầy / chế độ riêng tư: vẫn kéo được, chỉ không nhớ */ }
 }
 
-/** Một lượt chạm trên nút: xuong / di / tha nối vào 4 sự kiện pointer; boBam() gọi đầu onClick — true = lượt vừa rồi là kéo, bỏ cú bấm.
+/** Một lượt chạm trên nút: xuong / di / tha nối vào 4 sự kiện pointer; boBam(e) gọi đầu onClick — true = cú click này do lượt KÉO vừa rồi sinh ra, bỏ nó.
+ *  Chỉ click từ con trỏ thật (e.detail ≥ 1) mới bị bỏ: kéo bằng ngón tay thì trình duyệt thường KHÔNG phát click, dấu kéo còn lại — `.click()` của nút "+n"
+ *  (bamChuongDangHien) và phím Enter có detail 0, vẫn mở sổ (ra-soát vòng 1).
  *  doiDangKeo({ trai, tren }) lúc nút đi theo tay, null khi thả; doiViTri({ phia, y }) khi thả một lượt kéo. */
 export function taoKeo(doiDangKeo, doiViTri) {
   let l = null;
@@ -52,12 +54,12 @@ export function taoKeo(doiDangKeo, doiViTri) {
       const v = thaNut(l.trai + l.dx, l.tren + l.dy, globalThis.innerWidth, globalThis.innerHeight);
       ghiViTri(v); doiViTri(v);
     },
-    boBam() { const keo = !!l?.keo; l = null; return keo; },
+    boBam(e) { const keo = !!l?.keo && e.detail > 0; l = null; return keo; },
   };
 }
 
 /** Thuộc tính khung nút: đang kéo → theo tay; đã kéo → mép + độ cao (CSS kẹp); chưa kéo → không gì (chỗ như trước). */
 export function kieuNut(vt, dangKeo) {
-  if (dangKeo) return { 'data-dang-keo': '', style: { top: dangKeo.tren, left: dangKeo.trai, right: 'auto' } };
+  if (dangKeo) return { style: { top: dangKeo.tren, left: dangKeo.trai, right: 'auto' } };
   return vt ? { 'data-phia': vt.phia, style: { '--chuong-y': `${vt.y}px` } } : {};
 }

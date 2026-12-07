@@ -149,7 +149,7 @@ export function NutChuong({ lop = '', moBanDau = false, keoDuoc = false }) {
   );
   return (
     <span className={`chuong ${lop}`} {...kieuNut(vt, dangKeo)}>
-      <button type="button" className="chuong-nut" aria-label="Thông báo hôm nay" aria-expanded={mo} onPointerDown={tay?.xuong} onPointerMove={tay?.di} onPointerUp={tay?.tha} onPointerCancel={tay?.tha} onClick={() => { if (tay?.boBam()) return; if (mo) dong(); else setMo(true); }}>
+      <button type="button" className="chuong-nut" aria-label="Thông báo hôm nay" aria-expanded={mo} onPointerDown={tay?.xuong} onPointerMove={tay?.di} onPointerUp={tay?.tha} onPointerCancel={tay?.tha} onClick={(e) => { if (tay?.boBam(e)) return; if (mo) dong(); else setMo(true); }}>
         <Bell size={20} />{chua > 0 && <span className="chuong-so">{chua}</span>}
       </button>
       {mo && (typeof document === 'undefined' ? khung : createPortal(khung, document.body))}
