@@ -436,6 +436,22 @@ async function main() {
           js(oc.map((e) => [e.props.ma, e.props.laChu])));
       }
     }
+    // A1 gốc: Kho › Món & công thức › ✎ nhóm CỐ ĐỊNH (Topping) phải có ô ảnh nhóm — trước đây khối này chỉ có "số phần tối đa"
+    const tepKho = path.join(CLIENT, 'pages', 'Kho', 'DanhSachMon.jsx');
+    const URL_TOP = '/api/pos/products/nhom/anh/9/abcdef012345';
+    const traKho = (ten, u) => Promise.resolve(ten !== 'get' ? {} : u === '/products/nhom' ? { data: [{ ma: 'topping', anh: URL_TOP }] } : u === '/kho/mon-chua-san' ? { mon: [], so: 0 } : u === '/products/nhom/xem-truoc' ? { data: [] } : {});
+    const dlKho = { nhom_mon: [{ ma: 'topping', ten: 'Topping', co_dinh: true, hien_quay: 1, hien_app: 1 }], san_pham: [], da_xoa: [] };
+    const duyetCay = (x, f, ra = []) => { if (Array.isArray(x)) x.forEach((y) => duyetCay(y, f, ra)); else if (x && typeof x === 'object' && x.props) { if (f(x)) ra.push(x); duyetCay(x.props.children, f, ra); } return ra; };
+    for (const [role, laChu] of [['owner', true], ['manager', false]]) {
+      const man = await (await chayMan(tepKho))(traKho, { role }, { dl: dlKho, quanLy: true, onMo: () => {}, onThem: () => {}, tai: () => {} });
+      const truoc = man.tim('OAnhThe').length;
+      const nut = duyetCay(man.cay(), (e) => e.props['aria-label'] === 'Sửa nhóm Topping');
+      if (nut[0]) nut[0].props.onClick();
+      const o2 = man.tim('OAnhThe');
+      k(`B5s Kho › Món & công thức (${role}): bấm ✎ nhóm cố định Topping → MỘT ô ảnh loại "nhom" mã "topping", ảnh hiện tại, laChu = ${laChu}`,
+        truoc === 0 && nut.length === 1 && o2.length === 1 && o2[0].props.loai === 'nhom' && o2[0].props.ma === 'topping' && o2[0].props.anh === URL_TOP && o2[0].props.laChu === laChu,
+        js([truoc, nut.length, o2.map((e) => [e.props.loai, e.props.ma, e.props.anh, e.props.laChu])]));
+    }
     // Kho quà (Settings.jsx — tệp lớn: khoá bằng mẫu nguồn) + api.js
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
     k('B5p Cài đặt › Kho quà: mỗi dòng quà một <OAnhThe loai="qua" ma={r.id} anh={r.anh}>, chỉ chủ quán sửa, đổi xong cập nhật dòng',
