@@ -314,13 +314,16 @@ async function doThat() {
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `xu_ly_su_co_${w}.png`) });
         // Kho (.kho-hop-nen z 60 · .kho-anh-to 50) và Giao hàng (.gh-nen z 50): CHÈN đúng lớp thật vào trang thật (mở hộp thật cần luồng Kho / chuyến sống) rồi đo vùng đáy
         await tr.goto(goc + '/orders');
+        await tr.locator('.bottom-nav').waitFor({ state: 'attached' });   // chờ thanh dưới được vẽ: chưa có nó thì "lớp phủ phủ cả đáy" xanh oan (K3)
         for (const [lop, trong, tenAnh] of [['kho-hop-nen', '<div class="kho-hop"><h4>Hộp Kho thử</h4><p>Nội dung hộp</p><button class="btn">Đóng</button></div>', 'kho'], ['gh-nen', '<div class="gh-chi-tiet"><b>Thẻ Giao hàng thử</b><button class="btn">Đóng</button></div>', 'giao_hang'], ['kho-anh-to', '<span style="color:#fff">Ảnh hoá đơn thử</span>', 'kho_anh']]) {
           await tr.evaluate(([l, h]) => { const d = document.createElement('div'); d.className = l; d.id = 'thu-lop'; d.innerHTML = h; document.body.appendChild(d); }, [lop, trong]);
           const r = await tr.evaluate(() => {
             const o = document.getElementById('thu-lop');
+            const nv = document.querySelector('.bottom-nav');
+            if (!nv || getComputedStyle(nv).display === 'none') return null;   // thanh dưới ẩn: ≤ 768 px thì đỏ (không đo được), > 768 px thì đúng (không có gì để che)
             return [[0.5, 0.99], [0.1, 0.97], [0.9, 0.97], [0.5, 0.88]].map(([fx, fy]) => { const t = document.elementFromPoint(innerWidth * fx, innerHeight * fy); return !!t && (t === o || o.contains(t)) && !t.closest('.bottom-nav'); });
           });
-          ghi(r.every(Boolean), `D11 ${nhan} lớp .${lop} phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)`, JSON.stringify(r));
+          ghi(r ? r.every(Boolean) : w > 768, `D11${nhan} lớp .${lop} phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)`, JSON.stringify(r));
           if (THU_MUC_ANH && ['kho', 'giao_hang'].includes(tenAnh)) await tr.screenshot({ path: path.join(THU_MUC_ANH, `${tenAnh}_${w}.png`) });
           await tr.evaluate(() => document.getElementById('thu-lop').remove());
         }
