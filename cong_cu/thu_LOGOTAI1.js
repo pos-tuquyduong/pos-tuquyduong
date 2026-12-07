@@ -348,7 +348,7 @@ async function main() {
     const m = boChuThich(tho);
     const so = (re) => (m.match(re) || []).length;
     k('E1 hết `fetch(` trần cho logo (không còn fetch tới /settings/logo)', !/fetch\s*\(\s*["'`]\/api\/pos\/settings\/logo/.test(m));
-    k('E1 InvoiceSettings.jsx chỉ còn đúng 2 `fetch(` trần (loadAll, saveConfig) — bánh cóc NGUONG_FETCH hạ theo', so(/\bfetch\s*\(/g) === 2, String(so(/\bfetch\s*\(/g)));
+    k('E1 InvoiceSettings.jsx hết `fetch(` trần (loadAll, saveConfig đi fetchCoHan có hạn chờ — HAN-CHO-1) — bánh cóc NGUONG_FETCH hạ theo', so(/\bfetch\s*\(/g) === 0, String(so(/\bfetch\s*\(/g)));
     k('E2 màn tải logo qua taiLogo() + logoApi (không còn api.uploadLogo cục bộ)', /\btaiLogo\s*\(/.test(m) && /\blogoApi\./.test(m) && !/uploadLogo/.test(m), '');
     k('E2 xoá logo qua logoApi.xoa (hết api.deleteLogo cục bộ)', /logoApi\.xoa\s*\(/.test(m) && !/deleteLogo/.test(m));
     k('E2 nút tải KHOÁ trong lúc gửi: có state dangTaiLogo, ô chọn tệp disabled theo nó', /\[dangTaiLogo,\s*setDangTaiLogo\]/.test(m) && /<input[^>]*type="file"[^>]*disabled=\{dangTaiLogo\}[^>]*>/.test(m));

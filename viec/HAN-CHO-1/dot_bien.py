@@ -3,6 +3,8 @@
     python3 viec/HAN-CHO-1/dot_bien.py [tên...]          (không tên = chạy hết; có ĐỐI CHỨNG trước)
     python3 viec/HAN-CHO-1/dot_bien.py --liet-ke          (chỉ in danh sách)
 
+Sau ghép main 4304155b: máy chủ dùng lối có hạn của KHO-CHAM-1 (gốc duy nhất, bài thu_KHOCHAM1.js canh hành vi) — đột biến database.js ở đây
+là đột biến mà phép khoá C2 (A5a) phải bắt; bài thử chạy NGUYÊN khối C2 của kiem_tra_truoc_khi_giao.js trên bản sao.
 Khuôn viec/GIAO-3/dot_bien.py: chép server/, client/src/ và bài thử ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi
 (mỗi chuỗi phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy bài thử TRONG bản sao (bài tự lấy GOC = thư mục cha của cong_cu/).
 BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
@@ -15,37 +17,19 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DB, API, TINH = 'server/database.js', 'client/src/utils/api.js', 'client/src/pages/BanHang/tinh.js'
 TL, CH, DQ = 'client/src/components/ThuLai.jsx', 'client/src/components/CapHang.jsx', 'client/src/components/DoiQua.jsx'
 IS, ST, XP = 'client/src/pages/InvoiceSettings.jsx', 'client/src/pages/Settings.jsx', 'client/src/pages/Kho/XemPhieu.jsx'
-BAI = 'cong_cu/thu_HANCHO1.js'
+BAI, KT = 'cong_cu/thu_HANCHO1.js', 'kiem_tra_truoc_khi_giao.js'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
-  # ── máy chủ → kho: câu đọc ──
-  ('BV-DOC-HAN-MAC-DINH', [(DB, "  if (!han && doc && !dangKhoiDong) han = { ms: HAN_KHO.DOC_MS, het: Date.now() + HAN_KHO.DOC_TONG_MS };\n", "", 1)], r'✗ S1 '),
-  ('VS-DOC-QUA-HAN-THANH-MAT-KET-NOI', [(DB, "throw !quaHan ? loiKho(err, 'doc') : hanRieng ? err : loiCham();",
-                                        "throw loiKho(err, 'doc');", 1)], r'✗ S1 '),
-  ('VS-TRA-LOI-KHONG-NHAN-QUA-HAN', [(DB, "(err.code === 'KHO_QUA_HAN' && err.message === LOI_KHO.cham)", "false", 1)], r'✗ R2 '),
-  ('VS-DOC-HAN-KHI-KHOI-DONG', [(DB, "if (!han && doc && !dangKhoiDong) han", "if (!han && doc) han", 1)], r'✗ K3 '),
-  # ── câu ghi ──
-  ('VS-DOC-HET-MOC-LOI-THO', [(DB, "throw hanRieng ? loiQuaHan() : loiCham();   // hết mốc", "throw loiQuaHan();   // hết mốc", 1)], r'✗ S1c '),
-  ('BV-GHI-HAN', [(DB, "  execute: (cau, ms = hanGhi()) => coHan(ketNoi.execute(cau), ms),", "  execute: (cau, ms) => (ms ? coHan(ketNoi.execute(cau), ms) : ketNoi.execute(cau)),", 1)], r'✗ S2 '),
-  ('VS-RUN-QUA-HAN-KHONG-DOI-DANG', [(DB, "    if (laLoiMang(err) || err.code === 'KHO_QUA_HAN') {   // KET-NOI-1 + HAN-CHO-1", "    if (laLoiMang(err)) {   // KET-NOI-1 + HAN-CHO-1", 1)], r'✗ S2 '),
-  ('VS-GHI-QUERY-THANH-QUA-HAN', [(DB, "        if (!doc) throw loiKho(err, 'ghi');", "", 1)], r'✗ S2b '),
-  # ── giao dịch ──
-  ('BV-TX-HAN', [(DB, "return { execute: (cau) => han(tx.execute(cau)),", "return { execute: (cau) => tx.execute(cau),", 1)], r'✗ S3 câu thứ 2'),
-  ('VS-TX-KHONG-DONG', [(DB, "if (err.code === 'KHO_QUA_HAN') tx.close(); throw err; });", "throw err; });", 1)], r'✗ S(3 giao dịch bị đóng|5 |4 )'),
-  ('BV-ROLLBACK-HAN', [(DB, "rollback: () => han(tx.rollback())", "rollback: () => tx.rollback()", 1)], r'✗ S3r '),
-  ('VS-DEM-CHO-THEO-HAN', [(DB, "  if (d) { d.cho++; const bot = () => { d.cho--; }; Promise.resolve(viec).then(bot, bot); }", "", 1),
-                           (DB, "  try { return await lam(); } finally { if (d) { d.cau++; d.khoMs", "  if (d) d.cho++;\n  try { return await lam(); } finally { if (d) { d.cho--; d.cau++; d.khoMs", 1)], r'✗ S8b '),
-  ('BV-COMMIT-HAN', [(DB, "commit: () => han(tx.commit())", "commit: () => tx.commit()", 1)], r'✗ S4 '),
-  ('VS-TX-QUA-HAN-NEM-NGUYEN', [(DB, "  if (!laLoiMang(err) && err.code !== 'KHO_QUA_HAN') throw err;   // HAN-CHO-1", "  if (!laLoiMang(err)) throw err;   // HAN-CHO-1", 1)], r'✗ S3 câu thứ 2'),
-  # ── khởi động ──
-  ('BV-KHOI-DONG', [(DB, "  dangKhoiDong = true;   // HAN-CHO-1", "  dangKhoiDong = false;   // HAN-CHO-1", 1)], r'✗ K3 '),
-  ('VS-KHOI-DONG-KHONG-HAN', [(DB, "(dangKhoiDong ? HAN_KHO.KHOI_DONG_MS : HAN_KHO.GHI_MS)", "(dangKhoiDong ? 2147483647 : HAN_KHO.GHI_MS)", 1)], r'✗ S6 '),
-  # ── tầng HTTP (fetchKho) ──
-  ('BV-HTTP-TIN-HIEU', [(DB, "return fetchGocKho(nguon, { ...tuy, signal: huy.signal });", "return fetchGocKho(nguon, tuy);", 1)], r'✗ S9 '),
-  ('VS-HTTP-HAN-XOA-SOM', [(DB, "  if (hen.unref) hen.unref();\n  return fetchGocKho(nguon, { ...tuy, signal: huy.signal });",
-                            "  return fetchGocKho(nguon, { ...tuy, signal: huy.signal }).finally(() => clearTimeout(hen));", 1)], r'✗ S9b '),
-  ('BV-HTTP-CLIENT', [(DB, "createClient({ ...cauHinh, fetch: fetchKho })", "createClient({ ...cauHinh })", 1)], r'✗ S9c '),
+  # ── máy chủ → kho: phép khoá C2 (kiem_tra nhóm C) trên lối có hạn của KHO-CHAM-1 — bài chạy NGUYÊN khối C2 ──
+  ('BV-C2-FETCHKHO-KHONG-HAN', [(DB, "const signal = tin && !tin.aborted ? tin : AbortSignal.timeout(HAN_KHO.ghi);", "const signal = tin && !tin.aborted ? tin : undefined;", 1)], r'✗ C2 database\.js'),
+  ('BV-C2-CLIENT-KHONG-FETCHKHO', [(DB, "createClient({ ...cauHinh, fetch: fetchKho })", "createClient({ ...cauHinh })", 1)], r'✗ C2 database\.js'),
+  ('VS-C2-COHAN-KHONG-HUY', [(DB, "loi(loiQuaHan()); huy.abort(); }", "loi(loiQuaHan()); }", 1)], r'✗ C2 database\.js'),
+  ('BV-C2-QUERY-KHONG-HAN', [(DB, "const result = await chayKho(() => db.execute(cau), ms);", "const result = await doCau(() => db.execute(cau));", 1)], r'✗ C2 database\.js'),
+  ('BV-C2-RUN-KHONG-HAN', [(DB, "    const result = await chayKho(() => db.execute({", "    const result = await doCau(() => db.execute({", 1)], r'✗ C2 database\.js'),
+  ('VS-C2-COMMIT-KHONG-HAN', [(DB, "async commit() { if (tx) await chayKho(() => tx.commit())", "async commit() { if (tx) await doCau(() => tx.commit())", 1)], r'✗ C2 database\.js'),
+  ('VS-C2-CAU-DAU-GIAO-DICH-KHONG-HAN', [(DB, "        return await chayKho(() => tx.execute(cau));", "        return await tx.execute(cau);", 1)], r'✗ C2 database\.js'),
+  ('VS-C2-FETCH-TRAN-API', [(API, "    return goiFetch(duong, {}, HAN_TAI_BYTE_MS, async (r) => {", "    return fetch(duong).then(async (r) => {", 1)], r'✗ C2 api\.js'),
   # ── quầy → máy chủ (api.js) ──
   ('BV-QUAY', [(API, "  const hen = setTimeout(() => huy.abort(), han);\n  const rieng", "  const hen = null;\n  const rieng", 1)], r'✗ Q1 '),
   ('VS-QUAY-CHI-DAU', [(API, "    return await doc(await fetch(url, { ...options, signal: huy.signal }));",
@@ -55,19 +39,16 @@ DOT_BIEN = [
   ('BV-GHI-QUA-HAN-LOI-THU-LAI', [(API, "throw loiQuaHan(laLoiGhi(options));", "throw loiQuaHan();", 1)], r'✗ QG1 '),
   ('VS-DOC-CUNG-LOI-GHI', [(API, "const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';", "const laLoiGhi = () => true;", 1)], r'✗ QG0 '),
   ('VS-GHI-CHI-THEO-THAN', [(API, "const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';", "const laLoiGhi = (options) => !!options.body;", 1)], r'✗ QG3 '),
-  ('VS-DOC-HAN-CA-YEU-CAU', [(DB, "han = { ms: HAN_KHO.DOC_MS, het: Date.now() + HAN_KHO.DOC_TONG_MS };", "han = { ms: HAN_KHO.DOC_MS, het: ((doDo.getStore() || {}).het ??= Date.now() + HAN_KHO.DOC_TONG_MS) };", 1)], r'✗ K8a '),
-  ('VS-TX-HAN-CA-GIAO-DICH', [(DB, "  const han = (viec) => coHan(viec, hanGhi()).catch(", "  const het = Date.now() + hanGhi();\n  const han = (viec) => coHan(viec, het - Date.now()).catch(", 1)], r'✗ K8b '),
   ('VS-GHI-CHI-POST', [(API, "const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';", "const laLoiGhi = (options) => options.method === 'POST';", 1)], r'✗ QG3 '),
   ('BV-FETCHCOHAN-DOC-THAN', [(API, "  async (r) => new Response(r.status === 204 ? null : await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }));",
                                "  async (r) => r);", 1)], r'✗ Q3b '),
   ('VS-TAI-LEN-HAN-NGAN', [(API, "const hanGoi = han || hanTheoThan(options.body);", "const hanGoi = han || HAN_QUAY.MAC_DINH_MS;", 1)], r'✗ KQ2 '),
   ('VS-FETCHCOHAN-TEP-HAN-NGAN', [(API, "han = hanTheoThan(options.body)) => goiFetch(", "han = HAN_QUAY.MAC_DINH_MS) => goiFetch(", 1)], r'✗ KQ7 '),
   ('BV-HAN-DAI-LUONG-DAI', [(API, "const DAI = { han: HAN_QUAY.DAI_MS };", "const DAI = {};", 1)], r'✗ KQ3 '),
-  ('BV-UPLOAD-HAN', [(API, "    }, HAN_QUAY.DAI_MS, async (r) => ({ response: r, data: await readBody(r) }));", "    }, 2147483647, async (r) => ({ response: r, data: await readBody(r) }));", 1)], r'✗ Q2 '),
+  ('BV-UPLOAD-HAN', [(API, "    }, han || HAN_QUAY.DAI_MS, async (r) => ({ response: r, data: await readBody(r) }));", "    }, han || 2147483647, async (r) => ({ response: r, data: await readBody(r) }));", 1)], r'✗ Q2 '),
   ('BV-DOWNLOAD-HAN', [(API, "    }, HAN_QUAY.SAO_LUU_MS, async (r) => (r.ok", "    }, 2147483647, async (r) => (r.ok", 1)], r'✗ Q2b '),
   # ── màn thu tiền: quá hạn = chưa biết đã ghi (không tạo phiên thứ hai) ──
-  ('BV-TINH-QUA-HAN', [(TINH, "['MAT_KET_NOI', 'KHO_MAT_KET_NOI', 'QUA_HAN', 'KHO_QUA_HAN']", "['MAT_KET_NOI', 'KHO_MAT_KET_NOI', 'KHO_QUA_HAN']", 1)], r'✗ T1 tạo phiên hỏng vì QUA_HAN'),
-  ('BV-TINH-KHO-QUA-HAN', [(TINH, "['MAT_KET_NOI', 'KHO_MAT_KET_NOI', 'QUA_HAN', 'KHO_QUA_HAN']", "['MAT_KET_NOI', 'KHO_MAT_KET_NOI', 'QUA_HAN']", 1)], r'✗ T1 tạo phiên hỏng vì KHO_QUA_HAN'),
+  ('BV-TINH-QUA-HAN', [(TINH, "['MAT_KET_NOI', 'KHO_MAT_KET_NOI', 'QUA_HAN']", "['MAT_KET_NOI', 'KHO_MAT_KET_NOI']", 1)], r'✗ T1 tạo phiên hỏng vì QUA_HAN'),
   # ── thành phần Thử lại + màn ──
   ('VS-THU-LAI-KHONG-CHAM', [(TL, "LA_CHAM.includes(loi?.code) ? 'Máy chủ chậm", "false ? 'Máy chủ chậm", 1)], r'✗ M1 '),
   ('VS-THU-LAI-NULL', [(TL, "  return (\n    <div className=\"loading\"", "  return null && (\n    <div className=\"loading\"", 1)], r'✗ M1 '),
@@ -92,6 +73,7 @@ def ban_sao(thay):
   shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
   os.makedirs(os.path.join(tmp, 'cong_cu'))
   shutil.copyfile(os.path.join(GOC, BAI), os.path.join(tmp, BAI))
+  shutil.copyfile(os.path.join(GOC, KT), os.path.join(tmp, KT))   # ca C2 chạy khối C2 của bộ kiểm trên bản sao
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for f, goc, moi, n in thay:

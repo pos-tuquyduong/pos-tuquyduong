@@ -78,4 +78,47 @@ Bản 2dcc14d2 (vòng soát 1) thêm S1c · S9c · KQ7 · M4b · K7, các ca mà
 ── Trên code ĐÃ VÁ (HEAD, cùng bản bài thử) ──
 HAN-CHO-1: 70 đạt · 0 hỏng
 
-SỐ CA cong_cu/thu_HANCHO1.js: 70
+(bản trước ghép main 4304155b: 70 ca — thay bằng dòng SỐ CA ở cuối file)
+
+
+══ Ghép main 4304155b (07.12.2026) — bài sửa theo cơ chế hạn kho của main (KHO-CHAM-1) ══
+Bài: cong_cu/thu_HANCHO1.js (bản ở commit 72d12be5). Phần máy chủ cũ (S1–S9c, R1–R2, S8/S8b, S6) BỎ cùng code máy chủ của việc: database.js nay là
+bản main, hành vi quá hạn kho do cong_cu/thu_KHOCHAM1.js canh. Thêm ca C2 (chạy NGUYÊN khối C2 của kiem_tra_truoc_khi_giao.js — lối có hạn của
+main); K3 đổi: câu khởi động chậm 0,6 × hạn mỗi câu (main không còn hạn khởi động riêng); ca màn khi máy chủ trả 503 nay là KHO_MAT_KET_NOI lời
+"Mất kết nối máy chủ — thử lại sau vài giây" (main không trả KHO_QUA_HAN); T1 bỏ mã KHO_QUA_HAN (máy chủ không còn trả).
+Gốc: cây `git archive 4304155b` (main đã ghép) giải nén vào thư mục nháp, chép bài thử vào, node_modules nối tới kho (chỉ đọc).
+Lệnh: cd <cây gốc> && node cong_cu/thu_HANCHO1.js
+
+── Trên GỐC 4304155b ──
+  ✗ C2 bộ kiểm có khối C2 (lối có hạn của máy chủ + một fetch ở quầy)  — không thấy khối C2 / boGhiChu
+  ✓ K3 · K1 · K2 · K5 · K6 · K8a · K8b (luồng hợp lệ dài — xanh hai phía là đúng, K5)
+  ✗ Q1 api.get máy chủ treo → QUA_HAN …  — TREO 2500 ms · 1 yêu cầu
+  ✗ Q1b api.post máy chủ treo → QUA_HAN, gửi 1 lần  — TREO 2501 ms · 1
+  ✗ QG0 api.get quá hạn → lời "… thử lại sau"  — undefined
+  ✗ QG1 nạp ví quá hạn → QUA_HAN lời "chưa biết đã ghi" …  — TREO 2501 ms · 1 yêu cầu
+  ✗ QG2 fetchCoHan POST quá hạn → lời "chưa biết đã ghi"  — TREO 0 ms
+  ✗ QG3 xoá đơn (DELETE, không thân) quá hạn …  — TREO 2500 ms · 1 yêu cầu
+  ✗ QG4 sửa chiết khấu khách (PUT) quá hạn …  — TREO 2501 ms
+  ✗ Q2 upload máy chủ treo → QUA_HAN …  — TREO 2501 ms
+  ✗ Q2b download máy chủ treo → QUA_HAN …  — TREO 5000 ms
+  ✗ Q3 api.get trả dòng đầu rồi treo giữa THÂN → QUA_HAN  — TREO 2500 ms
+  ✗ Q3b fetchCoHan treo giữa thân → QUA_HAN  — chưa có fetchCoHan
+  ✗ Q4 fetchCoHan treo trước dòng đầu → QUA_HAN  — chưa có fetchCoHan
+  ✓ KQ1 · KQ2 · KQ3 ×4 (luồng hợp lệ)
+  ✗ KQ4–KQ7 fetchCoHan  — chưa có fetchCoHan
+  ✗ T1 tạo phiên hỏng vì QUA_HAN → bao_chua_biet  — {"viec":"bao_loi"}
+  ✓ T1b chưa biết đã ghi KHÔNG lan sang lỗi nghiệp vụ
+  ✗ M1 CapHang sau hạn …  — Nhật ký hạngĐang tải...
+  ✗ M2 DoiQua sau hạn …  — Đóng đổi quàĐang tải…
+  ✗ M3 InvoiceSettings sau hạn …  — Quản lýCài đặt Hóa đơn … (không có Thử lại)
+  ✗ M5 Kho/XemPhieu ảnh hoá đơn sau hạn …  — Ảnh hoá đơn (1/3)Đang tải ảnh…
+  ✗ M4 Settings Giờ vàng sau hạn …  — Quản lýGiờ vàng   Đang tải...
+  ✗ M1 · M2 · M3 · M5 · M4 · máy chủ trả 503 KHO_MAT_KET_NOI (kho quá hạn) → vẫn "Đang tải" / không nút Thử lại (5 ca)
+  ✗ K7 khôi phục + xem trước khôi phục dùng hạn sao lưu
+HAN-CHO-1: 14 đạt · 26 hỏng
+(Gốc in 40 ca, HEAD 54: trên gốc ca màn dừng ở ca đầu — không tới ca "bấm Thử lại" (10), KQ4–KQ7 gộp một dòng (3), C2 một dòng (1).)
+
+── Trên code ĐÃ VÁ (HEAD, cùng bản bài thử) ──
+HAN-CHO-1: 54 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_HANCHO1.js: 54
