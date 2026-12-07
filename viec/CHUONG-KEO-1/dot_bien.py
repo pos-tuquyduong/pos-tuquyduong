@@ -44,19 +44,25 @@ DOT_BIEN = [
   ('BV-ghi-try', [(CK, GHI, "globalThis.localStorage.setItem(KHOA_VI_TRI, JSON.stringify(vt));", 1)], r'✗ L4 '),
   # ── taoKeo: một lượt chạm ──
   ('VS-keo-khong-dinh', [(CK, "l.keo = l.keo || laKeo(l.dx, l.dy);", "l.keo = laKeo(l.dx, l.dy);", 1)], r'✗ K3b '),
-  ('BV-boBam', [(CK, "boBam() { const keo = !!l?.keo; l = null; return keo; }", "boBam() { return false; }", 1)], r'✗ K2 '),
-  ('VS-boBam-khong-xoa', [(CK, "boBam() { const keo = !!l?.keo; l = null; return keo; }", "boBam() { return !!l?.keo; }", 1)], r'✗ K5 '),
+  ('BV-boBam', [(CK, "boBam(e) { const keo = !!l?.keo && e.detail > 0; l = null; return keo; }", "boBam(e) { return false; }", 1)], r'✗ K2 '),
+  ('VS-boBam-khong-xoa', [(CK, "boBam(e) { const keo = !!l?.keo && e.detail > 0; l = null; return keo; }", "boBam(e) { return !!l?.keo && e.detail > 0; }", 1)], r'✗ K5 '),
+  # vòng sửa 1 (ra-soát: .click() của nút "+n" / phím Enter sau khi kéo bằng ngón tay bị nuốt; data-dang-keo là code chết)
+  ('BV-detail', [(CK, " && e.detail > 0;", ";", 1)], r'✗ K10 '),
+  ('VS-detail-lon-bang-0', [(CK, "e.detail > 0", "e.detail >= 0", 1)], r'✗ K10 '),
+  ('VS-detail-chi-lap-trinh', [(CK, "e.detail > 0", "e.detail > 1", 1)], r'✗ K2 '),
   ('VS-chuot-phai', [(CK, "      if (e.button > 0) return;\n", "", 1)], r'✗ K7 '),
   ('VS-di-sau-tha', [(CK, "    di(e) {\n      if (!l || l.xong) return;", "    di(e) {\n      if (!l) return;", 1)], r'✗ K7 '),
   ('VS-tha-hai-lan', [(CK, "    tha() {\n      if (!l || l.xong) return;", "    tha() {\n      if (!l) return;", 1)], r'✗ K8 '),
   ('VS-tha-cham-cung-ghi', [(CK, "      if (!l.keo) return;\n      doiDangKeo(null);", "      doiDangKeo(null);", 1)], r'✗ K1 '),
   ('VS-khong-theo-tay', [(CK, "if (l.keo) doiDangKeo({ trai: l.trai + l.dx, tren: l.tren + l.dy });", "if (l.keo) doiDangKeo({ trai: l.trai, tren: l.tren });", 1)], r'✗ K3 '),
   # ── nhánh vẽ (ThongBao.jsx + kieuNut) ──
+  ('VS-them-dang-keo', [(CK, "if (dangKeo) return { style:", "if (dangKeo) return { 'data-dang-keo': '', style:", 1)], r'✗ P4 '),
   ('BV-ve-luon-rong', [(CK, "return vt ? { 'data-phia': vt.phia, style: { '--chuong-y': `${vt.y}px` } } : {};", "return {};", 1)], r'✗ V1 '),
   ('BV-khung-khong-gan', [(TB, " {...kieuNut(vt, dangKeo)}>", ">", 1)], r'✗ V1 '),
   ('VS-keoDuoc-mac-dinh-bat', [(TB, "keoDuoc = false }", "keoDuoc = true }", 1)], r'✗ V3 '),
   ('BV-so-khong-phia', [(TB, ' data-phia={vt?.phia}>', '>', 1)], r'✗ V5 '),
-  ('BV-onClick-khong-hoi', [(TB, "if (tay?.boBam()) return; ", "", 1)], r'✗ S1b '),
+  ('BV-onClick-khong-hoi', [(TB, "if (tay?.boBam(e)) return; ", "", 1)], r'✗ S1b '),
+  ('VS-onClick-khong-truyen-e', [(TB, "tay?.boBam(e)", "tay?.boBam({ detail: 1 })", 1)], r'✗ S1b '),
   ('BV-pointercancel', [(TB, "onPointerCancel={tay?.tha} ", "", 1)], r'✗ S1b '),
   # ── Layout ──
   ('BV-layout-khong-keo', [(LAY, '<NutChuong lop="chuong-noi" keoDuoc />', '<NutChuong lop="chuong-noi" />', 1)], r'✗ S1 '),
