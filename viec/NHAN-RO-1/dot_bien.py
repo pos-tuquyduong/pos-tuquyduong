@@ -16,7 +16,8 @@ BAI = 'cong_cu/thu_NHANRO1.js'
 KH, F, NG = 'client/src/pages/Kho/ThongTinKhach.jsx', 'client/src/components/ThongTinMon.jsx', 'client/src/pages/CaiDat/NhomGiaBan.jsx'
 CP, TM, SP = 'client/src/pages/Kho/KhoiCachPha.jsx', 'client/src/pages/Kho/ToppingMon.jsx', 'client/src/pages/Kho/SanPham.jsx'
 TT, NC, CT, ST = 'client/src/pages/CaiDat/ToppingToiDa.jsx', 'client/src/pages/CaiDat/NhuCau.jsx', 'client/src/pages/CaiDat/ChuongTrinh.jsx', 'client/src/pages/Settings.jsx'
-ANH = '      <span className="kho-nho">Ảnh hiện ở quầy và trên web</span>\n'
+ANH = '      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>\n'
+TD = """<div className="card-title" style={{ marginBottom: '0.5rem' }}>Topping — số phần tối đa mỗi ly</div>"""
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -38,31 +39,38 @@ DOT_BIEN = [
      "    <>{goiY(o)}<div data-o={o} style={{ marginBottom: 6 }}>\n      <div style={{ fontSize: '0.8rem', color: '#6b7280' }}>{tieuDe}</div>\n", 1),
     (F, "' (đang ẩn trên web)' : ''}</button>)}\n    </div>\n  );", "' (đang ẩn trên web)' : ''}</button>)}\n    </div></>\n  );", 1)], r'✗ N3 ô nhu_cau'),
   ('BV-AN-TREN-WEB', [(F, "' (đang ẩn trên web)'", "' (ẩn ở App)'", 1)], r'✗ N4 '),
-  # ── bảng rà soát (A2 / A3) ──
+  # ── bảng rà soát (A2 / A3) — vòng sửa 2: chữ mới theo cách gọi sẵn có của màn ("App") ──
   ('BV-NHOMGIA', [(NG, '>Mô tả hiển thị trên web sửa ở Kho', '>Thông tin cho khách sửa ở Kho', 1)], r'✗ N6 pages/CaiDat/NhomGiaBan'),
   ('BV-CACH-PHA', [(CP, 'Cách pha — chỉ nhân viên thấy</h3>', 'Cách pha</h3>', 1)], r'✗ N6 pages/Kho/KhoiCachPha'),
-  ('BV-GHI-CHU-NHANH', [(TM, '>Ghi chú nhanh — nút chọn khi gọi món (quầy và web)</h3>', '>Ghi chú nhanh</h3>', 1)], r'✗ N6 pages/Kho/ToppingMon'),
+  ('BV-GHI-CHU-NHANH', [(TM, '>Ghi chú nhanh — nút chọn khi gọi món (quầy và App)</h3>', '>Ghi chú nhanh</h3>', 1)], r'✗ N6 pages/Kho/ToppingMon'),
   ('BV-ANH-MON-MOI', [(SP, "Bỏ ảnh</button>}\n" + ANH, "Bỏ ảnh</button>}\n", 1)], r'✗ N6 pages/Kho/SanPham'),
   ('BV-ANH-MON-SUA', [(SP, ANH + "      <span className=\"kho-nho\">{co ?", "      <span className=\"kho-nho\">{co ?", 1)], r'✗ N6 pages/Kho/SanPham'),
   ('BV-TOPPING-TOI-DA', [(TT, '>Topping — số phần tối đa mỗi ly</div>', '>Topping</div>', 1)], r'✗ N6 pages/CaiDat/ToppingToiDa'),
-  ('BV-NHU-CAU-TIEU-DE', [(NC, '>Nhu cầu món — khách lọc món theo nhu cầu trên web</div>', '>Nhu cầu món — App khách lọc món theo các nhu cầu này</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Nhu cầu món'),
-  ('BV-GAN-NHU-CAU', [(NC, '>Gắn nhu cầu cho món — hiển thị trên web + thẻ ⓘ ở quầy</div>', '>Gắn nhu cầu cho món</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),
-  ('VS-GAN-NHU-CAU-THIEU-QUAY', [(NC, '>Gắn nhu cầu cho món — hiển thị trên web + thẻ ⓘ ở quầy</div>', '>Gắn nhu cầu cho món — hiển thị trên web</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),   # soát lần 1
-  ('BV-CHUONG-TRINH', [(CT, '/> Chương trình đặc biệt — hiển thị trên web</div>', '/> Chương trình</div>', 1)], r'✗ N6 pages/CaiDat/ChuongTrinh'),
-  ('BV-DIEM-THUONG', [(ST, 'Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. Chỉnh', 'Các con số dưới đây lưu trong cài đặt, không nằm trong code. Chỉnh', 1)], r'✗ N6 pages/Settings'),
-  ('VS-DIEM-CAU-CU-SAI-CHO', [(ST, 'Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. Chỉnh', 'Khách có số điện thoại được cộng điểm khi mua, dùng điểm đổi quà ở thẻ Kho quà. Chỉnh', 1)], r'✗ N6 pages/Settings'),   # soát lần 1: đúng lỗi cũ
+  ('BV-GAN-NHU-CAU', [(NC, '>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>', '>Gắn nhu cầu cho món</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),
+  ('VS-GAN-NHU-CAU-THIEU-QUAY', [(NC, '>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>', '>Gắn nhu cầu cho món — hiển thị trên App</div>', 1)], r'✗ N6 pages/CaiDat/NhuCau.jsx: ">Gắn nhu cầu'),   # soát lần 1
+  ('BV-CHUONG-TRINH', [(CT, '/> Chương trình đặc biệt — hiển thị trên App</div>', '/> Chương trình</div>', 1)], r'✗ N6 pages/CaiDat/ChuongTrinh'),
+  ('BV-DIEM-THUONG', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', 'Các con số dưới đây lưu trong cài đặt, không nằm trong code. Chỉnh xong bấm Lưu là áp dụng ngay.', 1)], r'✗ N6 pages/Settings'),
+  ('VS-DIEM-CAU-CU-SAI-CHO', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', 'Khách có số điện thoại được cộng điểm khi mua, dùng điểm đổi quà ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', 1)], r'✗ N6 pages/Settings'),   # soát lần 1: đúng lỗi cũ
+  ('VS-DIEM-NOI-DOI-QUA', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', 'Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', 1)], r'✗ N6 pages/Settings'),   # soát lần 2: đúng lỗi cũ
   # ── soát lần 1: chữ mới bị đưa vào chú thích (dò chuỗi phải bỏ chú thích) ──
-  ('VS-ANH-CHU-THICH', [(SP, ANH, '      {/* <span className="kho-nho">Ảnh hiện ở quầy và trên web</span> */}\n', 2)], r'✗ N6 pages/Kho/SanPham'),
-  ('VS-DIEM-CHU-THICH', [(ST, 'Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', '{/* Cách khách được cộng điểm khi mua. Khách đổi điểm lấy quà ở quầy hoặc trên web — danh sách quà ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay. */}', 1)], r'✗ N6 pages/Settings'),
-  # ── soát lần 1: một cách gọi "web" trong file đã sửa (N8) ──
-  ('BV-WEB-TOPPING-BAN-RIENG', [(TM, '(quầy và web), không cần kèm ly', '(quầy và App), không cần kèm ly', 1)], r'✗ N8 pages/Kho/ToppingMon'),
-  ('BV-WEB-SANPHAM-DANG-BAN', [(SP, 'Tắt = ẩn khỏi quầy và web', 'Tắt = ẩn khỏi quầy và App', 1)], r'✗ N8 pages/Kho/SanPham'),
-  ('BV-WEB-TOPPING-TOI-DA', [(TT, 'lẫn web khách.', 'lẫn App khách.', 1)], r'✗ N8 pages/CaiDat/ToppingToiDa'),
-  ('BV-WEB-NHU-CAU-AN', [(NC, ' Muốn web tạm không hiện', ' Muốn App tạm không hiện', 1)], r'✗ N8 pages/CaiDat/NhuCau'),
-  ('BV-WEB-CHUONG-TRINH-MO-TA', [(CT, 'Mô tả ngắn (hiện trên web)', 'Mô tả ngắn (hiện trên App)', 1)], r'✗ N8 pages/CaiDat/ChuongTrinh'),
-  # ── soát lần 1: không đụng màn đã chốt (N7a so nội dung với gốc; N7b đoạn thẻ ⓘ NutThongTin trong file dùng chung) ──
+  ('VS-ANH-CHU-THICH', [(SP, ANH, '      {/* <span className="kho-nho">Ảnh hiện ở quầy và trên App</span> */}\n', 2)], r'✗ N6 pages/Kho/SanPham'),
+  ('VS-DIEM-CHU-THICH', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', '{/* Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay. */}', 1)], r'✗ N6 pages/Settings'),
+  # ── soát lần 2: chữ mới nằm trong nhánh KHÔNG BAO GIỜ vẽ ({false && …}) ──
+  ('VS-TOPPING-DEAD', [(TT, TD, '{false && ' + TD + '}<div className="card-title">Tp</div>', 1)], r'✗ N6 pages/CaiDat/ToppingToiDa'),
+  ('VS-DIEM-DEAD', [(ST, 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.', "{false && 'Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.'}", 1)], r'✗ N6 pages/Settings'),
+  ('VS-ANH-DEAD', [(SP, ANH, '      {false && <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>}\n', 2)], r'✗ N6 pages/Kho/SanPham'),
+  # ── soát lần 2: một màn một cách gọi — màn gọi "App" không được lẫn "web" (N8; đúng lỗi vòng sửa 1 trở lại) ──
+  ('VS-WEB-TOPPING-BAN-RIENG', [(TM, '(quầy và App), không cần kèm ly', '(quầy và web), không cần kèm ly', 1)], r'✗ N8 pages/Kho/ToppingMon'),
+  ('VS-WEB-SANPHAM-DANG-BAN', [(SP, 'Tắt = ẩn khỏi quầy và App', 'Tắt = ẩn khỏi quầy và web', 1)], r'✗ N8 pages/Kho/SanPham'),
+  ('VS-WEB-TOPPING-TOI-DA', [(TT, 'lẫn App khách.', 'lẫn web khách.', 1)], r'✗ N8 pages/CaiDat/ToppingToiDa'),
+  ('VS-WEB-NHU-CAU-AN', [(NC, ' Muốn App tạm không hiện', ' Muốn web tạm không hiện', 1)], r'✗ N8 pages/CaiDat/NhuCau'),
+  ('VS-WEB-CHUONG-TRINH-MO-TA', [(CT, 'Mô tả ngắn (hiện trên App)', 'Mô tả ngắn (hiện trên web)', 1)], r'✗ N8 pages/CaiDat/ChuongTrinh'),
+  # ── không đụng màn đã chốt (N7a so nội dung với gốc; N7b đoạn thẻ ⓘ NutThongTin trong file dùng chung) ──
   ('VS-SUA-MAN-CHOT', [('client/src/pages/BanHang/tinh.js', ' * BanHang/tinh.js — phép tính THUẦN', ' * BanHang/tinh.js — sửa nhầm màn đã chốt — phép tính THUẦN', 1)], r'✗ N7a '),
   ('VS-NUT-THONG-TIN-DOI-CHU', [(F, '<DongThongTin ten="Thể chất hợp"', '<DongThongTin ten="Thể chất hợp (web)"', 1)], r'✗ N7b '),
+  # soát lần 2: thành phần dùng chung của màn chốt (In, Khách hàng)
+  ('VS-SUA-IN-PHIEU', [('client/src/components/InPhieu.jsx', ' * InPhieu.jsx — vẽ và in tem cốc', ' * InPhieu.jsx — sửa nhầm — vẽ và in tem cốc', 1)], r'✗ N7a .*InPhieu'),
+  ('VS-SUA-HO-SO-KHACH', [('client/src/components/HoSoKhach.jsx', ' * HO-SO-2 — khối "Hồ sơ"', ' * HO-SO-2 — sửa nhầm — khối "Hồ sơ"', 1)], r'✗ N7a .*HoSoKhach'),
 ]
 
 
@@ -132,7 +140,7 @@ def chay_cay_goc(sha, bai):
 if __name__ == '__main__':
   if '--cay-goc' in sys.argv:
     sha = sys.argv[sys.argv.index('--cay-goc') + 1]
-    ds = [sys.argv[sys.argv.index('--bai') + 1]] if '--bai' in sys.argv else [BAI, 'cong_cu/thu_THONGTINMON1.js', 'cong_cu/thu_KHOTOPPINGHIEN1.js']
+    ds = [sys.argv[sys.argv.index('--bai') + 1]] if '--bai' in sys.argv else [BAI, 'cong_cu/thu_THONGTINMON1.js']
     for b in ds: chay_cay_goc(sha, b)
     sys.exit(0)
   if '--liet-ke' in sys.argv:

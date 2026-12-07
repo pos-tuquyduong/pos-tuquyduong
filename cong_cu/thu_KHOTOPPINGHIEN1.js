@@ -121,8 +121,8 @@ const mon = (sp, ...them) => ({ sp, dl: dl([sp, ...them]), nl: [], chuQuan: true
 const MOI = () => ({ sp: null, dl: dl([TAO, TRA]), nl: [], chuQuan: true, tai: async () => null, taiNL: async () => null, dong: () => {}, moMon: () => {} });
 
 const RE_BAN_RIENG = /Bán riêng trong nhóm Topping/;
-const NHAC_GIA = 'Nhập giá thì món mới hiện ở tab Topping quầy và web';   // NHAN-RO-1: App → web
-const NHAC_TAT = 'Lưu thì món ẩn khỏi quầy và web';
+const NHAC_GIA = 'Nhập giá thì món mới hiện ở tab Topping quầy và App';
+const NHAC_TAT = 'Lưu thì món ẩn khỏi quầy và App';
 
 async function main() {
   const mo = await dungMan();
@@ -145,7 +145,7 @@ async function main() {
     const a = mo(mon(TAO));
     const t = a.chu();
     k('T2a công tắc đúng chữ "Bán riêng trong nhóm Topping"', RE_BAN_RIENG.test(t));
-    k('T2b chú thích "Khách mua lẻ món này ở tab Topping (quầy và web), không cần kèm ly"', t.includes('Khách mua lẻ món này ở tab Topping (quầy và web), không cần kèm ly'));
+    k('T2b chú thích "Khách mua lẻ món này ở tab Topping (quầy và App), không cần kèm ly"', t.includes('Khách mua lẻ món này ở tab Topping (quầy và App), không cần kèm ly'));
     k('T2c không còn chữ cũ "Bán riêng như một món"', !/Bán riêng như một món/.test(t));
     a.tick(RE_BAN_RIENG, true);
     k('T2d bật công tắc → ô "Giá bán riêng (đồng / phần)" hiện (chữ giữ nguyên)', a.chu().includes('Giá bán riêng (đồng / phần)'));
@@ -211,7 +211,7 @@ async function main() {
     const a = mo(mon(TRA));
     k('T5a món đã lưu đang bán, chưa đụng → KHÔNG có dòng nhắc', !a.chu().includes(NHAC_TAT));
     a.tick(/Đang bán/, false);
-    k('T5b bỏ tick "Đang bán" → có dòng "Lưu thì món ẩn khỏi quầy và web"', a.chu().includes(NHAC_TAT));
+    k('T5b bỏ tick "Đang bán" → có dòng "Lưu thì món ẩn khỏi quầy và App"', a.chu().includes(NHAC_TAT));
     const dong = a.tim((e) => e.props && e.props.children === NHAC_TAT)[0];
     k('T5c dòng nhắc dùng lớp cam có sẵn (kho-thieu)', !!dong && /kho-thieu/.test(dong.props.className || ''), js(dong?.props?.className));
     a.tick(/Đang bán/, true);
