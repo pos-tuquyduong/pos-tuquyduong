@@ -49,19 +49,19 @@ Luật, từng máy k (chỉ bill / tem / pc):
 | A1 phân tích ARP | U1 dạng Windows `6c-c1-…` + dạng `6C:C1:…`/Linux `(ip) at mac` → cùng một dạng; U2 dòng rác / Interface / FF:FF / thiếu byte bị bỏ |
 | A1 học MAC (POS) | S1 báo cặp ở IP đang lưu → mac học; S2 lần sau MAC khác ở cùng IP → `canh`, MAC giữ; S2b MAC cũ trả lời lại → hết `canh` |
 | A1 trạm báo MAC | E1 trạm thật + máy in giả + ARP tệp dạng gạch → POS giả nhận `dia_chi.bill = { ip, mac AA:…, tu }` |
-| A2 dải từ giao diện | U3 /24 → 253 địa chỉ (bỏ mạng, quảng bá, chính nó); /23 → 509; /16 → đúng 1.024 (trần) quanh IP máy; /22 → 1.021; loopback / ngoài nội bộ bị bỏ ở mangNoiBo |
+| A2 dải từ giao diện | U3 /24 → 253 địa chỉ (bỏ mạng, quảng bá, chính nó); /23 → 509; /16 → khối 1.024 (trần) căn theo bội 1.024, chứa IP máy; /22 → 1.021; loopback / ngoài nội bộ bị bỏ ở mangNoiBo |
 | A2 luật dò | U4 nenDo: mất 1 lần → không (không vòng đầu), 2 → có; cách 59.999 s → không, 60 s → có; chưa MAC → không |
 | A2 trọn vòng | E2 máy giả dời 127.0.0.4 → 127.0.0.11 giữa chừng → trạm tìm lại, báo POS IP mới, lệnh kế in ra ở máy mới |
 | A2 MAC khác → không đổi | U5 timTheoMac ARP chỉ có MAC khác → null; S3 POS: MAC khác ở IP mới → không đổi |
-| A2 trần dò | U6 goNhieu: đồng thời tối đa = 64 với 200 địa chỉ (không 65); E4 máy chứng nghe trong dải: trong 6 s mất liên tục chỉ bị dò 1 lần |
+| A2 trần dò | U6 goNhieu: đồng thời tối đa = 64 với 200 địa chỉ (không 65); E4 máy chứng nghe trong dải: 8 lượt mất liên tục chỉ bị dò 1 lần; E4b các lượt cách nhau ≥ nhịp |
 | A3 bật lên là chạy | E3 trạm khởi động khi máy in đã ở IP mới → dò ngay vòng đầu có cấu hình (≤ 2 lượt báo mất, không đợi 3) |
 | A4 IP nội bộ | S4 172.15.255.254 / 172.32.0.1 / 8.8.8.8 / 127.0.0.1 / 192.169.0.1 → không đổi; 172.16.0.1 / 172.31.255.254 / 10.0.0.9 → đổi (ca ngay trên / dưới) |
 | A4 khoá trạm | S5 không khoá / khoá sai → 401, không đổi gì |
 | A4 chế độ 2 | S6 2 máy: bill đổi → cau_hinh.ip.bill mới, lệnh phiếu pha chế mang may = bill; ip.pc cùng IP cũ đổi theo (3 máy pc = bill) |
-| A4 sửa tay thắng | S7 PUT /tram đổi tay → ip mới, MAC giữ; báo cũ `tu` = IP trước → bỏ; S7b ô trống → quên MAC |
+| A4 sửa tay thắng | S7 PUT /tram đổi tay → ip mới, MAC giữ; S7b báo cũ `tu` = IP trước → bỏ; S7c ô trống → quên MAC |
 | A4 lịch sử đổi | S2c GET /tram trả `doi { cu, moi, luc }` |
 | A4 bước 072 | D1 cột `mac` có sau khởi động; dữ liệu cũ đọc được (mac '{}') |
-| A5 màn | C1 dò JSX: MAC chữ nhỏ, dòng tự đổi, cảnh báo; không thêm `<button` |
+| A5 màn | C1–C3, C6 dựng MayInMac.jsx thật (esbuild + React) rồi vẽ: MAC chữ nhỏ, dòng tự đổi, cảnh báo đỏ, gộp IP khi Lưu; C4 không thêm nút; C7 gắn vào màn |
 | A6 | đột biến VS + BV mỗi chỗ chặn (viec/TRAM-MAC-1/dot_bien.py) |
 | A7 | hướng dẫn ở cuối trang_thai.md |
 
