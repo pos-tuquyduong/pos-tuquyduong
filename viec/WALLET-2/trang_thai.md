@@ -39,3 +39,61 @@
 - `/toi` khi công tắc BẬT: mỗi lần gọi mở .p12 một lần (forge, thuần JS) để biết chứng chỉ dùng được — cùng cách cửa trạng thái nhân viên (`quay.js` daCai)
   đang làm. Chưa đo trên chứng chỉ thật của Apple; nếu thấy /toi chậm thì việc sau có thể nhớ kết quả theo giá trị biến môi trường (không làm ở đây — phiếu
   không đòi, thêm trạng thái).
+
+## Soát độc lập — vòng 1 (/ra-soat, agent general-purpose, trên HEAD 82b5affa) — chép nguyên báo cáo
+```
+ĐẠT
+LỖI TÌM ĐƯỢC:
+ 1. server/routes/kh/index.js:264 + :273 (gọi server/utils/theVi.js:49-52 → docChungChi :26-43) — Khi công tắc BẬT, MỖI lần gọi GET /toi
+    (cửa App gọi nhiều nhất, không giới hạn lượt — index.js:238-276 không có giuLuot) phải mở .p12 bằng forge (thuần JS, chạy ĐỒNG BỘ, chặn cả tiến trình,
+    mà quầy POS chạy chung tiến trình này). Mình đo đúng các bước theVi.js:32-39 trên chứng chỉ giả: 11,4 ms/lần (.p12 3DES), 22,7 ms/lần (AES-256)
+    trên máy này. Render mạnh hơn hay yếu hơn thì chưa đo; free tier ~0,1 CPU nên ước chừng gấp nhiều lần. Trước WALLET-2 chỉ /the-vi (≤10 lần/giờ) và màn Cài đặt
+    (quay.js:43) tốn khoản này. trang_thai.md "Phát hiện" có nêu nhưng ghi "chưa đo" và so với quay.js:43 — đó là màn nhân viên hiếm khi gọi, không phải cửa
+    nóng → so sánh làm nhẹ đi mức ảnh hưởng. Không mở thêm lỗ tấn công mới: /the-vi gốc vốn đã đọc chứng chỉ TRƯỚC giuLuot (index.js:296-298).
+    Cách gọn: nhớ kết quả docChungChi theo chuỗi 5 biến môi trường (~4 dòng trong theVi.js; Render đổi biến là khởi động lại); T5 sửa thành "lần
+    /toi thứ 2 cùng biến → 0 lần mở .p12". Hoặc ít nhất ghi số đo vào Phát hiện. — khuôn K1 (bổ sung 11.11: đo trước khi kết luận) / LUAT §1.3.
+ 2. HOP_DONG_API_KH.md:76 ("true khi và chỉ khi … — đúng lúc GET /the-vi trả tệp .pkpass (200)") và TRA_LOI_APPKH.md §2 — nói quá: /the-vi còn có thể 429
+    (dòng :79 tự nói ngược lại) hoặc 500 (dungThe / layQrKhach ném lỗi, index.js:297-302). Nên viết "khi đó /the-vi không trả 404 / 503". — K1, lỗi chữ, nhẹ.
+NGHI NGỜ:
+ - cong_cu/thu_WALLET2.js:146 ca T5 "tắt + chưa cài: 0 lần mở .p12" luôn xanh dù có đột biến (thiếu biến thì docChungChi trả null ở theVi.js:30, trước pkcs12FromAsn1).
+   Không hại vì hai ca "chưa đặt + cài" và "tắt + cài" đã bắt VS-WALLET2-DOC-KHI-TAT, nhưng tên ca hứa nhiều hơn ca này kiểm được.
+ - Bài thử chưa có ca công tắc hoá đơn BẬT. Theo code index.js:56, themHoaDon dùng spread nên the_vi vẫn giữ; mình suy từ code, không có ca khoá.
+KIỂM THEO KHUÔN:
+ K3: chạy `dot_bien.py --cay-goc 057cea6` → thu_WALLET2 8 đạt · 22 hỏng; thu_KH1 E1 đỏ (156/1); thu_ANHMON2 E6 đỏ (25/1);
+     thu_THONGTINMON1 C5b đỏ (87/1) — khớp bang_chung_do.txt. Bảng chân lý T2/T4 kiểm HÀNH VI qua HTTP (không chỉ kiểm marker): đặt marker suông
+     (xuất theViDungDuoc mà không dùng) vẫn đỏ ở T2/T4/T6/T7. `dot_bien.py` → đối chứng xanh (W1 84/0, W2 30/0), 17 BẮT / 17, 0 SỐNG / HỎNG / LẠC.
+     Đủ các đột biến phiếu đòi: bỏ vế bật (VS-…-HAM-BO-VE-BAT, -BO-VE-BAT), bỏ vế cài (-HAM-BO-VE-CAI, -BO-VE-CAI), đảo 404/503 (-DAO-THU-TU).
+ K4: grep theViBat/docChungChi/daCai/theViDungDuoc trong server + client/src → 3 chỗ gọi: index.js:264, :296 (đã dùng hàm chung); quay.js:43
+     (màn Cài đặt cần riêng "đã cài" / "đã bật" — giữ đúng). Cửa trả khach: index.js:125 xác minh, :335 PUT /toi, matKhau.js:27 → dùng hoSo, không có
+     the_vi, đúng phiếu. Bài thử khoá danh sách khoá /toi: thu_KH1.js:442, thu_ANHMON2.js:213 (đã sửa). thu_HOSO2.js:147 là xác minh, không đổi.
+     Bài khoá PHIEN_BAN: thu_THONGTINMON1 (đã sửa); thu_GIAOMATAI1.js:293 so ≥ 28, không ảnh hưởng. Neo viec/WALLET-1/dot_bien.py:41,46 (và THU_TU :20) chết →
+     đã ghi trong Phát hiện, đúng.
+ K5: luồng hợp lệ — /toi lúc tắt (thêm 1 truy vấn, false) · bật + cài (true) · lỗi đọc cài đặt (false, 200 — T7) · /the-vi 404/503/429/200
+     y như trước (T4 + thu_WALLET1 84/0, có VS-WALLET2-DEM-LUOT-TRUOC) · màn Cài đặt nhân viên không đổi · App cũ bỏ qua trường lạ · hoá đơn bật (spread).
+     Không luồng nào bị chặn oan.
+ Tiền (P3/P4): không đụng trường tiền nào. P1: không sửa client/src, không cần build.
+ Mình chạy lại trên HEAD: thu_WALLET2 30/0 · thu_KH1 157/0 · thu_ANHMON2 26/0 · thu_THONGTINMON1 88/0 · thu_HOPDONG_KH 182/0 · thu_WALLET1 84/0.
+ĐƠN GIẢN:
+ - cong_cu/thu_THONGTINMON1.js:300-303 C5b: ca về WALLET-2 đặt trong bài của THONG-TIN-MON-1 chỉ để có "ca đỏ trên gốc" (LUAT §6.9), lặp lại ý T9 của
+   thu_WALLET2. Đúng luật nhưng rườm; chỉ đổi C5 thành ≥ 42 (như thu_HOPDONG_KH, thu_GIAOMATAI1) là đủ nếu luật cho lấy T9 làm bằng chứng đỏ.
+ - cong_cu/thu_WALLET2.js:46-59 chép nguyên hàm dựng chứng chỉ giả của thu_WALLET1 (~14 dòng). Chấp nhận được; nếu có bài Ví thứ ba thì nên tách thành tiện ích chung.
+ - Code thật ~10 dòng, gọn, đặt đúng chỗ (hàm chung ở utils/theVi.js, route chỉ gọi). Đây không phải tính năng tiền nên không cần quy tắc đối soát.
+NGHIỆM THU:    4/5 mục đủ bằng chứng · mục chưa đủ: A4 (phần `npm test`, `--day-du`, `/ra-soat`, `cong.js chay` — phiên chính làm sau)
+CHƯA SOÁT ĐƯỢC: `npm test` toàn bộ, `--day-du`, `cong.js chay` (chưa chạy). Thời gian mở .p12 trên Render và với chứng chỉ Apple thật (mình chỉ đo chứng chỉ giả
+  trên máy này). Tần suất App KH gọi /toi (thuộc kho APP-KH, không đọc được ở đây). Commit có dùng `git add -A` hay không thì không kiểm được; diff chỉ chứa file trong Phạm vi.
+BÀI HỌC:
+ - NGUYÊN TẮC (KHUON_LOI K1/K4): dùng lại "MỘT vị từ" trên một cửa NÓNG thì phải đo chi phí của vị từ đó trước (ở đây là giải mã PKCS#12 đồng bộ
+   11–23 ms/lần, chạy chung tiến trình với quầy); "chưa đo" + so với một màn hiếm khi gọi không đủ làm căn cứ.
+ - KHOÁ (nếu thêm phần nhớ kết quả): ca thu_WALLET2 "N lần /toi cùng biến môi trường → ≤ 1 lần mở .p12" + đột biến bỏ phần nhớ.
+ - NGUYÊN TẮC (K3): ca "0 lần đọc khi tắt" chỉ có ý nghĩa khi có đủ chứng chỉ để đọc — ca không có chứng chỉ thì bỏ dòng đếm hoặc ghi rõ là ca đối chứng.
+```
+(rút gọn phần "NGHIỆM THU" chi tiết từng mục A1–A5: A1 theVi.js:49-53, index.js:296-297, :264, T1/T4/T5 · A2 index.js:273, T2/T6/T7 · A3 hợp đồng :3, :39, :74-80, T9,
+thu_HOPDONG_KH 182/0, loi.js không đổi · A4 bài thử + đột biến có · A5 TRA_LOI_APPKH.md.)
+
+### Vòng sửa 1 (máy) — làm theo lỗi 1, 2 và nghi ngờ 1
+- Lỗi 1: nhớ kết quả mở chứng chỉ theo đúng 5 biến môi trường trong theVi.js (đổi biến → đọc lại); T5 viết lại: cùng biến → /toi + /the-vi + 10 lần /toi tổng ĐÚNG
+  1 lần mở .p12; đổi mật khẩu sai → the_vi false ngay (không dùng kết quả nhớ cũ); đột biến BV-WALLET2-NHO (bỏ nhớ) + VS-WALLET2-NHO-MAI (nhớ không theo biến).
+- Lỗi 2: sửa câu ở "Ghi chú v44" và TRA_LOI_APPKH §2 → "khi đó /the-vi không trả 404 / 503".
+- Nghi ngờ 1: bỏ dòng đếm ở các trạng thái chưa cài (không có gì để đọc).
+- Nghi ngờ 2 (hoá đơn bật): không thêm ca — themHoaDon dùng `{ ...khach, hoa_don }` (index.js:56), ghi lại đây.
+- Đơn giản 1 (C5b): giữ — LUAT §6.9 đòi bài sửa có ca đỏ trên gốc; cổng A11 chạy theo TỪNG file bài thử.
