@@ -19,6 +19,7 @@ U, MG, BK = 'server/utils/anhThe.js', 'server/nang_cap/071_anh_the.js', 'server/
 GN, GC, TI, P = 'server/routes/goi-nap.js', 'server/routes/gift-card.js', 'server/routes/tiers.js', 'server/routes/products.js'
 AM, API, BH = 'client/src/pages/BanHang/AnhMon.jsx', 'client/src/utils/api.js', 'client/src/pages/BanHang/BanHangMoi.jsx'
 CGN, CGC, CHT = 'client/src/pages/CaiDat/GoiNap.jsx', 'client/src/pages/CaiDat/GiftCard.jsx', 'client/src/pages/CaiDat/HangThe.jsx'
+KDM = 'client/src/pages/Kho/DanhSachMon.jsx'
 PUT_SQL = "ON CONFLICT(loai, ma) DO UPDATE SET kieu = excluded.kieu, du_lieu = excluded.du_lieu, co = excluded.co, phien_ban = excluded.phien_ban, sua_luc = excluded.sua_luc"
 DOC_SQL = "'SELECT kieu, du_lieu FROM pos_anh_the WHERE loai = ? AND ma = ? AND phien_ban = ?', [loai, Number(id), phienBan]"
 
@@ -99,6 +100,15 @@ DOT_BIEN = [
   ('BV-GHI-LOI-TU-CHE', [(U, "} catch (err) { loiGhi(res, err); }", "} catch (err) { res.status(500).json({ error: err.message }); }", 2)], r'✗ B5 '),
   ('VS-UI-HANG-XOA-ANH-HIEN-LAI', [(CHT, "h.id in anhDoi ? anhDoi[h.id] : h.anh", "anhDoi[h.id] ?? h.anh", 1)], r'✗ A3g2 HangThe'),
   ('VS-UI-AN-MON-NHAP-API', [(AM, "import { Wallet, Gift, CreditCard } from 'lucide-react';", "import { Wallet, Gift, CreditCard } from 'lucide-react';\nimport { anhTheApi } from '../../utils/api';", 1)], r'✗ A3z '),
+  # ── Ô ảnh nhóm ở Kho › Món & công thức (DanhSachMon.jsx — Câu hỏi 2 phương án 2) ──
+  ('BV-KHO-O-ANH-NHOM', [(KDM, '{nhomSua && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten}', '{false && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten}', 1)], r'✗ A7i '),
+  ('VS-KHO-ANH-NHOM-AI-CUNG-SUA', [(KDM, "laChu={user?.role === 'owner'}", "laChu={true}", 1)], r'✗ A7l '),
+  ('BV-KHO-DOC-ANH-NHOM', [(KDM, "api.get('/products/nhom').then(", "Promise.resolve({ data: [] }).then(", 1)], r'✗ A7n '),
+  ('VS-KHO-BAN-DO-KHOA-TEN', [(KDM, "map((g) => [g.ma, g.anh])", "map((g) => [g.ten, g.anh])", 1)], r'✗ A7i '),
+  ('VS-KHO-MA-SAI', [(KDM, 'loai="nhom" ma={nhomSua.ma}', 'loai="nhom" ma={nhomSua.id}', 1)], r'✗ A7i '),
+  ('BV-KHO-DOI-ANH', [(KDM, "onDoi={(a) => setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))}", "onDoi={() => {}}", 1)], r'✗ A7k '),
+  ('VS-KHO-DOI-ANH-XOA-NHOM-KHAC', [(KDM, "setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))", "setAnhNhom(() => ({ [nhomSua.ma]: a }))", 1)], r'✗ A7k '),
+  ('VS-KHO-O-ANH-CA-NHOM-MOI', [(KDM, '{nhomSua && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten}', '{nhap && <OAnhThe api={anhTheApi} loai="nhom" ma={nhap.ma} anh={null} ten={nhap.ten}', 1)], r'✗ A7m '),
 ]
 
 
