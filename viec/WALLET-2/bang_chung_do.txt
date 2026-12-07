@@ -1,31 +1,35 @@
 WALLET-2 — bằng chứng ĐỎ trên code GỐC (cây 057cea6 = main 37a7d676 + phiếu: chưa sửa server/, HOP_DONG_API_KH.md) + bài thử bản cuối ở HEAD
 Lệnh: python3 viec/WALLET-2/dot_bien.py --cay-goc 057cea6   (khuôn cổng A11: git archive cây gốc + chép đè 4 bài thử của HEAD)
-(Lần chạy tay đầu tiên trên gốc, trước khi vá — `node cong_cu/thu_WALLET2.js` ở 486a76ae: 8 đạt · 21 hỏng; bản cuối thêm ca T6 "không dựng tệp thẻ" → 22 hỏng.)
+(Lần chạy tay đầu tiên trên gốc, trước khi vá — `node cong_cu/thu_WALLET2.js` ở 486a76ae: 8 đạt · 21 hỏng; thêm ca T6 "không dựng tệp thẻ" → 22 hỏng.
+ Vòng sửa 1 (soát vòng 1 lỗi 1 — nhớ kết quả mở .p12): T5 viết lại, thêm T6 "0 lần mở .p12", T5c ×2, bỏ dòng đếm ở trạng thái chưa cài → bản cuối ở fcf78aa7:
+ trên code CHƯA nhớ (server/ ở 2710e5a1) đỏ 29 đạt · 2 hỏng (✗ T5 bật + đã cài … 1 + 1 lần · ✗ T6 10 lần /toi cùng biến … 10 lần); trên cây gốc dưới.)
 
-== CÂY GỐC 057cea6 · cong_cu/thu_WALLET2.js (bài MỚI): thoát 1 — 8 đạt · 22 hỏng
+== CÂY GỐC 057cea6 · cong_cu/thu_WALLET2.js (bài MỚI, bản vòng sửa 1): thoát 1 — 7 đạt · 24 hỏng
    ✗ T1 theVi.js xuất theViDungDuoc (hàm)
    ✗ T1 cửa /the-vi quyết 404 / 503 bằng theViDungDuoc, không tự gọi theViBat() / docChungChi()
    ✗ T1 /toi lấy the_vi từ theViDungDuoc (trực tiếp hoặc qua hàm bọc), không tự gọi theViBat() / daCai() / docChungChi()
    ✗ T2 công tắc CHƯA đặt (mặc định) + đã cài: /toi 200, khach.the_vi === false (boolean)  — HTTP 200 · undefined
    ✗ T5 công tắc CHƯA đặt (mặc định) + đã cài: /toi KHÔNG đọc chứng chỉ khi công tắc chưa bật (0 lần mở .p12)  — 0 lần
    ✗ T2 tắt + chưa cài: /toi 200, khach.the_vi === false (boolean)  — HTTP 200 · undefined
-   ✗ T5 tắt + chưa cài: /toi KHÔNG đọc chứng chỉ khi công tắc chưa bật (0 lần mở .p12)  — 0 lần
    ✗ T2 tắt + đã cài: /toi 200, khach.the_vi === false (boolean)  — HTTP 200 · undefined
    ✗ T5 tắt + đã cài: /toi KHÔNG đọc chứng chỉ khi công tắc chưa bật (0 lần mở .p12)  — 0 lần
    ✗ T2 bật + chưa cài: /toi 200, khach.the_vi === false (boolean)  — HTTP 200 · undefined
    ✗ T2 bật + đã cài: /toi 200, khach.the_vi === true (boolean)  — HTTP 200 · undefined
-   ✗ T5 bật + đã cài: /toi đọc chứng chỉ ĐÚNG 1 lần  — 0 lần
+   ✗ T5 bật + đã cài: /toi rồi /the-vi (200) mở .p12 TỔNG ĐÚNG 1 lần (đọc một lần, nhớ theo biến môi trường)  — 0 + 1 lần
+   ✗ T6 10 lần /toi cùng biến môi trường → 0 lần mở .p12 (kết quả đã nhớ — …)
    ✗ T6 10 lần /toi KHÔNG dựng tệp thẻ (0 lần dungThe); đối chứng: /the-vi dựng 1 lần  — 0 · 1
    ✗ T6 10 lần /toi (đều the_vi true) rồi /the-vi → 200 (nếu /toi đếm lượt thì đây là lượt 11 → 429)
    ✗ T7 đọc công tắc ném lỗi → /toi 200, the_vi === false, các khoá khác vẫn đủ  — HTTP 200 · undefined
    ✗ T7 đối chứng: hết lỗi → the_vi true lại (công tắc bật + đã cài)  — HTTP 200
+   ✗ T5c đổi mật khẩu .p12 thành SAI → the_vi false ngay, mở .p12 lại 1 lần  — HTTP 200 · undefined · 0 lần
+   ✗ T5c trả lại mật khẩu đúng → the_vi true, mở .p12 lại 1 lần  — HTTP 200 · 0 lần
    ✗ T8 khoá khach = ĐÚNG 16 khoá cũ + the_vi (công tắc hoá đơn tắt)  — co_mat_khau,…,xung_ho (16 khoá, thiếu the_vi)
    ✗ T9 PHIEN_BAN ≥ 44 và = phien_ban của khối máy đọc  — 42 · 42
    ✗ T9 khối máy đọc: GET /toi `tra` có khach.the_vi
    ✗ T9 dòng bảng `GET /toi` có the_vi
    ✗ T9 có "### Ghi chú v44" nhắc `khach.the_vi` + /the-vi
    ✗ T9 nhật ký có dòng "- v44 · … WALLET-2"
-   (xanh trên gốc — đúng ý: 5 ca T4 /the-vi 404/404/404/503/200, T5 /the-vi đọc chứng chỉ 1 lần, T3 /toi không token 401, T9 cửa /the-vi không đổi — ca K5 "không đổi hành vi")
+   (xanh trên gốc — đúng ý: 5 ca T4 /the-vi 404/404/404/503/200, T3 /toi không token 401, T9 cửa /the-vi không đổi — ca K5 "không đổi hành vi")
 
 == CÂY GỐC 057cea6 · cong_cu/thu_KH1.js (bài SỬA — danh sách trắng khoá /toi, LUAT §6.7): thoát 1 — 156 đạt · 1 hỏng
    ✗ E1 GET /toi → 200, đúng 17 trường co_mat_khau · … · ten · the_vi · xung_ho (…)
@@ -38,7 +42,7 @@ Lệnh: python3 viec/WALLET-2/dot_bien.py --cay-goc 057cea6   (khuôn cổng A11
    (bản gốc bài trên code mới: `npm test` ở cdebbffb → ✗ C5 hợp đồng: PHIEN_BAN 42 = phien_ban khối máy đọc — PHIEN_BAN: 44 / 44)
 
 Số ca trên code ĐÃ VÁ (HEAD):
-SỐ CA cong_cu/thu_WALLET2.js: 30
+SỐ CA cong_cu/thu_WALLET2.js: 31
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
 SỐ CA cong_cu/thu_THONGTINMON1.js: 88
