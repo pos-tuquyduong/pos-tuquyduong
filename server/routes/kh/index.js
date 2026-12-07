@@ -204,7 +204,8 @@ const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'st
 router.get('/quan', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    const cai = Object.fromEntries((await query("SELECT key, value FROM pos_settings WHERE key IN ('store_name', 'store_address', 'store_phone')"))
+    const khoa = Object.values(KHOA_QUAN);   // MỘT nguồn danh sách khoá (thêm Zalo / email ở việc sau chỉ sửa KHOA_QUAN)
+    const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN (${khoa.map(() => '?').join(', ')})`, khoa))
       .map((r) => [r.key, String(r.value ?? '').trim() || null]));
     res.json({ success: true, ...Object.fromEntries(Object.entries(KHOA_QUAN).map(([t, kk]) => [t, cai[kk] ?? null])), zalo: null, email: null });
   } catch (err) {

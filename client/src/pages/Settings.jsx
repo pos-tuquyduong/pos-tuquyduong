@@ -502,7 +502,7 @@ export default function Settings() {
     } catch (err) { baoLoiTu('sửa số quà còn', err); }
   };
   const deleteReward = async (r) => {
-    if (!window.confirm(`Ẩn quà "${r.name}"?${r.anh ? ' Ảnh của quà cũng bị xoá — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm).' : ''}`)) return;   // ANH-APP-1: ẩn quà xoá ảnh cùng giao dịch (phiếu A3); nút bật / tắt giữ ảnh
+    if (!window.confirm(`Ẩn quà "${r.name}"?${r.anh ? ` Ảnh của quà cũng bị xoá${r.is_active ? ' — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm)' : ''}.` : ''}`)) return;   // ANH-APP-1: ẩn quà xoá ảnh cùng giao dịch (phiếu A3); nút bật / tắt giữ ảnh
     try {
       const data = await pkgApi('DELETE', `/api/pos/rewards/${r.id}`);
       if (!data.success) throw data;

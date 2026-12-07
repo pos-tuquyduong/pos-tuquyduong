@@ -33,14 +33,16 @@ DOT_BIEN = [
   ('BV-ANH-O-CO-DINH', [(U, "return Object.fromEntries(ds.map((x) => [x.ma, x.anh]));", "return {};", 1)], r'✗ B2j '),
   # ── Máy chủ · products.js / rewards.js ──
   ('BV-O-GAN', [(P, "anhThe.gan(router, 'o', { db: { queryOne, run }, loiGhi });", "", 1)], r'✗ B2a '),
-  ('BV-NHOM-O-CO-DINH', [(P, "      o_co_dinh: await anhThe.anhOCoDinh({ query }) });", "      bo_vá: 0 });", 1)], r'✗ B2j '),
+  ('BV-NHOM-O-CO-DINH', [(P, "      o_co_dinh: oCoDinh });", "      bo_vá: 0 });", 1)], r'✗ B2j '),
   ('BV-QUA-GAN', [(RW, "anhThe.gan(router, 'qua', { db: { queryOne, run }, loiGhi });", "", 1)], r'✗ B3a '),
   ('BV-REWARDS-DS-ANH', [(RW, "data: await anhThe.kemAnh({ query }, 'qua', rows)", "data: rows", 1)], r'✗ B3d '),
   ('BV-XOA-QUA-ANH', [(RW, "      await anhThe.xoaTheoMa(tx, 'qua', id);\n", "", 1)], r'✗ B3g '),
   ('VS-XOA-QUA-NGOAI-GD', [(RW, "anhThe.xoaTheoMa(tx, 'qua', id)", "anhThe.xoaTheoMa({ run }, 'qua', id)", 1)], r'✗ B3i '),
   ('BV-XOA-QUA-MA-LA', [(RW, "  if (!/^\\d+$/.test(id)) return res.status(404)", "  if (false) return res.status(404)", 1)], r'✗ B3h2 '),
   ('VS-ANH-CACHE-NGAN', [(U, "'Cache-Control': CACHE_ANH,", "'Cache-Control': 'no-store',", 1)], r'✗ B2b tat_ca'),
-  ('BV-HOI-AN-QUA-ANH', [(ST, "?${r.anh ? ' Ảnh của quà cũng bị xoá — muốn giữ ảnh thì bấm nút \"Đang bật\" (tắt tạm).' : ''}`", "?`", 1)], r'✗ B5p2 '),
+  ('BV-HOI-AN-QUA-ANH', [(ST, "?${r.anh ? ` Ảnh của quà cũng bị xoá${r.is_active ? ' — muốn giữ ảnh thì bấm nút \"Đang bật\" (tắt tạm)' : ''}.` : ''}`", "?`", 1)], r'✗ B5p2 '),
+  ('VS-HOI-AN-QUA-LUON-NUT', [(ST, "${r.is_active ? ' — muốn giữ ảnh", "${true ? ' — muốn giữ ảnh", 1)], r'✗ B5p2 '),
+  ('VS-REWARDS-DS-LO-LOI', [(RW, "    loiMayChu(res, err, 'đọc kho quà');", "    res.status(500).json({ error: err.message });", 1)], r'✗ B3d2 '),
   ('VS-TAT-QUA-CUNG-XOA-ANH', [(RW, PUT_QUA, PUT_QUA + "\n    if (!active) await anhThe.xoaTheoMa({ run }, 'qua', req.params.id);", 1)], r'✗ B3f '),
   # ── Máy chủ · /api/kh + doiQua ──
   ('BV-HANG-ANH', [(KH, ".filter(Boolean), anh: h.anh };", ".filter(Boolean) };", 1)], r'✗ B4g '),

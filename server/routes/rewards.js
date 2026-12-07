@@ -8,7 +8,7 @@
 
 const express = require('express');
 const { query, queryOne, run } = require('../database');
-const { authenticate, checkPermission } = require('../middleware/auth');
+const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { kiemMau, moTaVoucher } = require('../utils/voucherCode');
 const { loiGhi, trongGiaoDich } = require('./wallets');   // VOUCHER-2: cửa ghi mẫu — kho bận → 409 KHO_BAN; ANH-APP-1: giao dịch xoá quà
@@ -73,7 +73,7 @@ router.get('/', authenticate, async (req, res) => {
     );
     res.json({ success: true, data: await anhThe.kemAnh({ query }, 'qua', rows) });   // ANH-APP-1: `anh` cho ô ảnh màn Kho quà
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'đọc kho quà');   // ANH-APP-1 (chạm tới): mất kết nối → 503 có code; lỗi khác 500 LOI_MAY_CHU, không lộ lời máy
   }
 });
 
@@ -157,7 +157,7 @@ router.delete('/:id', authenticate, checkPermission('manage_promotions'), async 
     });
     res.json({ success: true, message: 'Đã ẩn quà' });
   } catch (err) {
-    loiGhi(res, err);   // ANH-APP-1: kho bận / mất kết nối → 503 có code; lỗi lạ không lộ lời máy
+    loiGhi(res, err);   // ANH-APP-1: kho bận → 409 KHO_BAN, mất kết nối → 503 KHO_MAT_KET_NOI; lỗi lạ 500 không lộ lời máy
   }
 });
 
