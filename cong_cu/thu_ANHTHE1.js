@@ -171,7 +171,7 @@ async function main() {
     await db.run('INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)', [`thu_anhthe1_${ten}`, 'x', ten, vaiTro]);
     const u = await db.queryOne('SELECT id FROM pos_users WHERE username = ?', [`thu_anhthe1_${ten}`]);
     tk[ten] = jwt.sign({ userId: u.id }, KHOA_NV, { expiresIn: '1h' });
-    for (const q of ['manage_settings', 'manage_products', 'manage_promotions', 'chi_chu_quan']) {
+    for (const q of ['manage_settings', 'manage_products', 'manage_promotions']) {   // KHÔNG cấp chi_chu_quan: quyền đó là thứ đang thử — không vai trò nào có
       await db.run('DELETE FROM pos_permissions WHERE role = ? AND permission = ?', [vaiTro, q]);
       await db.run('INSERT INTO pos_permissions (role, permission, allowed) VALUES (?, ?, 1)', [vaiTro, q]);
     }
