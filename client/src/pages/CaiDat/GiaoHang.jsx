@@ -18,6 +18,7 @@ const O = [['giao_km_toi_da', 'Khoảng cách giao tối đa (km)', 'km_toi_da']
 
 export default function CaiDatGiaoHang() {
   const { user } = useAuth();
+  const quanLy = ['owner', 'manager'].includes(user?.role);
   const [kq, setKq] = useState(null);
   const [o, setO] = useState({});
   const [diaChi, setDiaChi] = useState('');
@@ -92,15 +93,17 @@ export default function CaiDatGiaoHang() {
       <LoiO loi={loiO.luu} />
       <hr />
       <h4 style={{ margin: 0 }}>Mã giảm phí Ahamove</h4>
-      <KhoMaAhamove choPhepSua={['owner', 'manager'].includes(user?.role)} />
+      <KhoMaAhamove choPhepSua={quanLy} />
       <hr />
       <div>Điểm lấy hàng: <b>{kq.cai_dat.diem_lay?.dia_chi || 'chưa cài'}</b>{kq.cai_dat.diem_lay?.lat != null && ` (${kq.cai_dat.diem_lay.lat}, ${kq.cai_dat.diem_lay.lng})`}</div>
+      {quanLy ? <>   {/* QUYEN-RA-1 L7: POST /giao-hang/diem-lay chỉ chủ / quản lý — cùng luật khối mã Ahamove */}
       <div style={{ display: 'flex', gap: '0.4rem' }}>
         <input className="input" style={{ flex: 1 }} value={diaChi} onChange={(e) => setDiaChi(e.target.value)} placeholder="Địa chỉ quán" />
         <button className="btn btn-outline" onClick={timDiaChi} disabled={dangLuu}>{a.goi_y ? 'Tìm' : 'Lưu địa chỉ'}</button>
       </div>
       <LoiO loi={loiO.diaChi} />
       {goiY.map((g) => <button key={g.ma} className="btn btn-outline" style={{ textAlign: 'left' }} disabled={dangLuu} onClick={() => datDiemLay({ ma_goi_y: g.ma })}>{g.dia_chi}</button>)}
+      </> : <div className="kho-nho">Chỉ chủ quán / quản lý đổi điểm lấy hàng.</div>}
       <ThanhLuu id="giao-hang" coDoi={coDoi} dangLuu={dangLuu} onLuu={luu} onBo={tai} />
     </div>
   );

@@ -363,7 +363,8 @@ export const customersV2Api = {
   // Phase B: Cập nhật chiết khấu mặc định cho khách
   updateDiscount: (phone, data) => api.put(`/v2/customers/${phone}/discount`, data),
   // CT-1a: ngày sinh nhập MỘT lần; đã có thì chỉ người có quyền sua_ngay_sinh sửa (bắt lý do)
-  datNgaySinh: (phone, ngaySinh, lyDo) => api.put(`/v2/customers/${encodeURIComponent(phone)}/ngay-sinh`, { ngay_sinh: ngaySinh, ly_do: lyDo || undefined })
+  datNgaySinh: (phone, ngaySinh, lyDo) => api.put(`/v2/customers/${encodeURIComponent(phone)}/ngay-sinh`, { ngay_sinh: ngaySinh, ly_do: lyDo || undefined }),
+  daXoa: () => api.get('/v2/customers/da-xoa'),   // XOA-TK-1: khách tự xoá tài khoản trên App (chỉ chủ quán)
 };
 
 // CT-1a · Cài đặt "Chương trình" (quyền manage_promotions) — chỉ lưu cấu hình; áp tại quầy là CT-1b
