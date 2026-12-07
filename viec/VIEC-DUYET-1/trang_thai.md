@@ -641,3 +641,7 @@ NGHIỆM THU (đếm): A-CQ 8/8 — (1) PS quản lý chờ · (2) ĐH quản l�
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 5628bfb8
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: a7a8bfe8
