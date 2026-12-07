@@ -180,7 +180,7 @@ async function main() {
       r.so_hd = (await A.goi('GET', `/api/pos/hoa-don/${don}`, { ve: A.vePos })).j.hoa_don?.so_lan_in;
       const bc = await A.goi('GET', '/api/pos/reports/daily', { ve: A.vePos });   // doanh thu trong ngày
       const ds = await A.goi('GET', '/api/pos/reports/doi-soat', { ve: A.vePos });   // đối soát
-      r.bao_cao = [bc.status, bc.b, ds.status, ds.b];
+      r.bao_cao = [bc.status, bc.b, ds.status];   // thân đối soát có giờ chạy (getNow) nên chỉ so mã trạng thái
       r.don_lenh = Number((await A.q('SELECT COUNT(*) AS n FROM pos_lenh_in WHERE order_id <> 0'))[0].n);
       return JSON.stringify(r);
     };
