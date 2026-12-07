@@ -81,6 +81,10 @@ async function main() {
     bang([-1, 0, 300, 300.4, 756, 757, 5000].map((y) => C.thaNut(10, y, 390, 800).y), [0, 0, 300, 300, 756, 756, 756]));
   thu('P3b màn thấp hơn nút (cao 30) → y = 0, không âm', () => bang(C.thaNut(10, 100, 390, 30), { phia: 'trai', y: 0 }));
 
+  thu('P4 kieuNut: chưa kéo → {} · đã kéo → data-phia + --chuong-y · đang kéo → chỉ style top/left theo tay, right auto (không thuộc tính thừa)', () =>
+    bang([C.kieuNut(null, null), C.kieuNut({ phia: 'trai', y: 300 }, null), C.kieuNut({ phia: 'trai', y: 300 }, { trai: 38, tren: 290 })],
+      [{}, { 'data-phia': 'trai', style: { '--chuong-y': '300px' } }, { style: { top: 290, left: 38, right: 'auto' } }]));
+
   muc('L · đọc / ghi vị trí trên máy (localStorage giả)');
   thu('L1 chưa kéo lần nào → null (dùng chỗ mặc định như hôm nay)', () => { datVT(); return bang(C.docViTri(), null); });
   thu('L2 ghiViTri rồi docViTri → đúng vị trí; khoá lưu là pos_chuong_vi_tri', () => {
@@ -99,31 +103,38 @@ async function main() {
   muc('K · một lượt chạm (taoKeo, sự kiện giả): kéo xong KHÔNG mở sổ, chạm nhẹ mở sổ');
   const RECT = { left: 338, top: 100, right: 382, bottom: 144, width: 44, height: 44 };
   const ev = (x, y, nut = 0) => ({ button: nut, clientX: x, clientY: y, pointerId: 1, currentTarget: { getBoundingClientRect: () => RECT, setPointerCapture() {} } });
+  const BAM = { detail: 1 }, LAP_TRINH = { detail: 0 };   // click từ con trỏ thật / từ .click() hoặc phím Enter
   const lam = () => { const ghi = { dang: [], vt: [] }; const t = C.taoKeo((v) => ghi.dang.push(v), (v) => ghi.vt.push(v)); return { t, ghi }; };
   thu('K1 chạm nhẹ (rung 7 px) rồi thả → boBam() = false (mở sổ), không dời, không ghi', () => {
-    datVT(); const { t, ghi } = lam(); t.xuong(ev(360, 120)); t.di(ev(367, 120)); t.tha(); return bang([t.boBam(), ghi.vt, kho.size, ghi.dang.filter(Boolean).length], [false, [], 0, 0]);
+    datVT(); const { t, ghi } = lam(); t.xuong(ev(360, 120)); t.di(ev(367, 120)); t.tha(); return bang([t.boBam(BAM), ghi.vt, kho.size, ghi.dang.filter(Boolean).length], [false, [], 0, 0]);
   });
   thu('K2 kéo đúng 8 px rồi thả → boBam() = true (KHÔNG mở sổ), hít mép, ghi máy', () => {
     datVT(); const { t, ghi } = lam(); t.xuong(ev(360, 120)); t.di(ev(360, 128)); t.tha();
-    return bang([t.boBam(), ghi.vt, C.docViTri()], [true, [{ phia: 'phai', y: 108 }], { phia: 'phai', y: 108 }]);
+    return bang([t.boBam(BAM), ghi.vt, C.docViTri()], [true, [{ phia: 'phai', y: 108 }], { phia: 'phai', y: 108 }]);
   });
   thu('K3 kéo sang trái 300 px, xuống 200: lúc kéo nút đi theo tay (trai/tren = rect + dời); thả → null rồi hít mép TRÁI, y = 300', () => {
     datVT(); const { t, ghi } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha();
-    return bang([ghi.dang, ghi.vt, t.boBam()], [[{ trai: 38, tren: 300 }, null], [{ phia: 'trai', y: 300 }], true]);
+    return bang([ghi.dang, ghi.vt, t.boBam(BAM)], [[{ trai: 38, tren: 300 }, null], [{ phia: 'trai', y: 300 }], true]);
   });
   thu('K3b kéo ra xa rồi quay về đúng chỗ cũ → vẫn là KÉO (dính tới khi thả), không mở sổ', () => {
-    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(390, 120)); t.di(ev(360, 120)); t.tha(); return bang(t.boBam(), true);
+    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(390, 120)); t.di(ev(360, 120)); t.tha(); return bang(t.boBam(BAM), true);
   });
   thu('K4 sau một lần kéo mà iOS KHÔNG phát click: lượt chạm sau vẫn mở sổ (lượt mới xoá dấu kéo cũ)', () => {
-    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); t.xuong(ev(60, 320)); t.tha(); return bang(t.boBam(), false);
+    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); t.xuong(ev(60, 320)); t.tha(); return bang(t.boBam(BAM), false);
   });
-  thu('K5 boBam xoá dấu: gọi lần hai (bấm bàn phím sau đó) → false', () => {
-    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); return bang([t.boBam(), t.boBam()], [true, false]);
+  thu('K5 boBam xoá dấu: gọi lần hai → false', () => {
+    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); return bang([t.boBam(BAM), t.boBam(BAM)], [true, false]);
   });
-  thu('K6 không có lượt chạm (bàn phím / bamChuongDangHien gọi .click()) → boBam() = false', () => bang(lam().t.boBam(), false));
+  thu('K6 không có lượt chạm (bàn phím / bamChuongDangHien gọi .click()) → boBam() = false', () => bang(lam().t.boBam(LAP_TRINH), false));
+  thu('K10 kéo bằng NGÓN TAY (trình duyệt KHÔNG phát click) rồi nút "+n" gọi .click() / phím Enter (detail 0) → vẫn mở sổ; cú click thật kế đó không bị nuốt', () => {
+    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); return bang([t.boBam(LAP_TRINH), t.boBam(BAM)], [false, false]);
+  });
+  thu('K10b kéo bằng CHUỘT rồi click thật (detail 1) → bỏ cú bấm; click lập trình ngay sau đó → mở', () => {
+    datVT(); const { t } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); return bang([t.boBam(BAM), t.boBam(LAP_TRINH)], [true, false]);
+  });
   thu('K7 chuột di khi chưa bấm / sau khi thả: không dời nút; chuột phải (button 2) không bắt đầu lượt', () => {
     datVT(); const { t, ghi } = lam(); t.di(ev(10, 10)); t.xuong(ev(360, 120)); t.tha(); t.di(ev(10, 10));
-    t.xuong(ev(360, 120, 2)); t.di(ev(10, 10)); t.tha(); return bang([ghi.dang, ghi.vt, t.boBam()], [[], [], false]);
+    t.xuong(ev(360, 120, 2)); t.di(ev(10, 10)); t.tha(); return bang([ghi.dang, ghi.vt, t.boBam(BAM)], [[], [], false]);
   });
   thu('K8 thả hai lần (pointerup rồi pointercancel) → ghi MỘT lần', () => {
     datVT(); const { t, ghi } = lam(); t.xuong(ev(360, 120)); t.di(ev(60, 320)); t.tha(); t.tha(); return bang(ghi.vt.length, 1);
@@ -159,7 +170,7 @@ async function main() {
   const tb = sach(DOC('client', 'src', 'components', 'ThongBao.jsx'));
   const nut = (tb.match(/<button type="button" className="chuong-nut".*$/m) || [''])[0];   // cả dòng: onClick có "=>" nên không cắt ở ">"
   k('S1b nút chuông nối đủ 4 sự kiện pointer (cảm ứng lẫn chuột) + onClick hỏi boBam() trước khi mở sổ',
-    ['onPointerDown={tay?.xuong}', 'onPointerMove={tay?.di}', 'onPointerUp={tay?.tha}', 'onPointerCancel={tay?.tha}'].every((x) => nut.includes(x)) && /onClick=\{\(\) => \{ if \(tay\?\.boBam\(\)\) return;/.test(nut), nut);
+    ['onPointerDown={tay?.xuong}', 'onPointerMove={tay?.di}', 'onPointerUp={tay?.tha}', 'onPointerCancel={tay?.tha}'].every((x) => nut.includes(x)) && /onClick=\{\(e\) => \{ if \(tay\?\.boBam\(e\)\) return;/.test(nut), nut);
   const css = sach(DOC('client', 'src', 'index.css'));
   const iMed = css.lastIndexOf('@media (max-width: 768px)', css.indexOf('.chuong-noi { display: block'));
   const med = iMed >= 0 ? css.slice(iMed, css.indexOf('\n}', iMed)) : '';
@@ -226,6 +237,9 @@ async function main() {
       await tr.waitForTimeout(200); await cham('touchMove', gx - 300, gy - 240); await tr.waitForTimeout(200); await cham('touchEnd');   // dừng tay rồi mới nhấc: nhấc khi còn đà thì Chromium coi là vuốt và NUỐT cú chạm kế tiếp (đo 07.12) — hành vi trình duyệt, ghi CHƯA KIỂM
       const f = await hop('.chuong-noi .chuong-nut'); const cuon = await tr.evaluate(() => window.scrollY);
       kD('D8 kéo bằng NGÓN TAY lên trên-trái → hít mép trái, trang KHÔNG cuộn theo (touch-action none), không mở sổ', f.phia === 'trai' && f.l === 8 && cuon === 0 && !(await coSo()), JSON.stringify(f) + ` cuộn ${cuon}`);
+      await tr.evaluate(() => document.querySelector('.chuong-noi .chuong-nut').click()); const moLapTrinh = await coSo();
+      kD('D8b ngay sau khi kéo bằng ngón tay (không có click), nút "+n" gọi .click() → sổ VẪN mở', moLapTrinh);
+      if (moLapTrinh) await tr.mouse.click(200, 700);
       await tr.touchscreen.tap(30, (f.t + f.b) / 2); await tr.waitForTimeout(100);
       kD('D9 chạm nhẹ bằng ngón tay → sổ mở', await coSo());
     } catch (e) { console.log(`  ⚠ CHƯA KIỂM: trình duyệt hỏng giữa chừng (${String(e.message).split('\n')[0].slice(0, 140)}) — phần D bỏ dở, KHÔNG tính là phép`); } finally { await br.close().catch(() => {}); }

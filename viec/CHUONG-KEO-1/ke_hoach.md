@@ -34,11 +34,11 @@ Code đã đọc (HEAD 0dac39e): `ThongBao.jsx` NutChuong (cuối file, `({ lop 
 | A6 thử tay | ghi ở trang_thai.md |
 
 ## Luồng hợp lệ phải KHÔNG bị chặn (K5)
-- chạm nhẹ (< 8 px, kể cả rung tay 7 px) vẫn mở sổ — K1; bấm bằng bàn phím / `bamChuongDangHien` (`.click()` không qua pointer) vẫn mở — K6;
+- chạm nhẹ (< 8 px, kể cả rung tay 7 px) vẫn mở sổ — K1; bấm bằng bàn phím / `bamChuongDangHien` (`.click()` không qua pointer, `detail` 0) vẫn mở — K6 (chưa từng kéo) + K10 / D8b (ngay sau lượt kéo bằng ngón tay mà trình duyệt không phát click — vòng sửa 1: bản đầu SAI ở đây, ra-soát bắt);
 - sau một lần kéo mà iOS không phát click, lần chạm sau vẫn mở — K4; thanh trái máy tính bấm như cũ — V3 / S1;
 - chưa từng kéo → vị trí, sổ như hôm nay — V2 / D1.
 
 ## Đường song song (K4)
 - Hai chỗ vẽ NutChuong (Layout 205 / 208) — chỉ nút nổi được kéo. `.chuong-ds` có luật máy tính + điện thoại — luật mới chỉ thêm `[data-phia]` trong @media.
-- `bamChuongDangHien` (thongBaoKho.js) bấm `.chuong-nut` bằng `.click()` — đi qua onClick, `boBam()` trả false khi không có lượt kéo (K6).
+- `bamChuongDangHien` (thongBaoKho.js) bấm `.chuong-nut` bằng `.click()` — đi qua onClick; `boBam(e)` chỉ bỏ click từ con trỏ thật (`e.detail` ≥ 1), nên `.click()` luôn mở sổ kể cả còn dấu kéo cũ (K6, K10, D8b).
 - `.thong-bao-khung` / `.khu-dai` chừa chỗ theo vị trí mặc định — phiếu cấm đổi chỗ thông báo khác, giữ nguyên.
