@@ -323,7 +323,7 @@ async function doThat() {
             if (!nv || getComputedStyle(nv).display === 'none') return null;   // thanh dưới ẩn: ≤ 768 px thì đỏ (không đo được), > 768 px thì đúng (không có gì để che)
             return [[0.5, 0.99], [0.1, 0.97], [0.9, 0.97], [0.5, 0.88]].map(([fx, fy]) => { const t = document.elementFromPoint(innerWidth * fx, innerHeight * fy); return !!t && (t === o || o.contains(t)) && !t.closest('.bottom-nav'); });
           });
-          ghi(r ? r.every(Boolean) : w > 768, `D11${nhan} lớp .${lop} phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)`, JSON.stringify(r));
+          ghi(r ? r.every(Boolean) : w > 768, `D11 ${nhan} lớp .${lop} phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)`, JSON.stringify(r));
           if (THU_MUC_ANH && ['kho', 'giao_hang'].includes(tenAnh)) await tr.screenshot({ path: path.join(THU_MUC_ANH, `${tenAnh}_${w}.png`) });
           await tr.evaluate(() => document.getElementById('thu-lop').remove());
         }
