@@ -411,6 +411,21 @@ export const giftCardApi = {
   huy: (id, lyDo, pin) => api.post(`/gift-card/${id}/huy`, { ly_do: lyDo, pin })
 };
 
+// ANH-THE-1: ảnh gói Nạp tiền / mệnh giá Gift card / hạng thẻ / nhóm món — MỘT khuôn; ghi CHỈ chủ quán (máy chủ chặn); ảnh đọc qua đường dẫn `anh` trong danh sách.
+const DUONG_ANH_THE = { nap: (ma) => `/goi-nap/${ma}/anh`, gift: (ma) => `/gift-card/menh-gia/${ma}/anh`, hang: (ma) => `/tiers/${ma}/anh`,
+  nhom: (ma) => `/products/nhom/${encodeURIComponent(ma)}/anh` };
+export const anhTheApi = {
+  gui: (loai, ma, khoi) => api.request(DUONG_ANH_THE[loai](ma), { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
+  // thu nhỏ ở máy như ảnh món (cùng ANH_MON) rồi gửi — nhập lười để AnhMon.jsx không kéo Kho/anh vào bó của nó
+  tai: async (loai, ma, tep) => {
+    const { thuNhoAnh, ANH_MON } = await import('../pages/Kho/anh');
+    const khoi = await thuNhoAnh(tep, ANH_MON);
+    if (!khoi) throw new Error('Máy không thu nhỏ được ảnh này — chọn ảnh khác');
+    return anhTheApi.gui(loai, ma, khoi);
+  },
+  xoa: (loai, ma) => api.delete(DUONG_ANH_THE[loai](ma))
+};
+
 // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng (Cài đặt → Điểm thưởng; đổi cần quyền manage_promotions)
 export const tichDiemApi = {
   danhSach: () => api.get('/loyalty/tich-diem'),
