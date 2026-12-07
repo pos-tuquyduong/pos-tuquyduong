@@ -20,6 +20,8 @@ MK = 'body:has(.mk):before{display:none}'
 SB = 'height:100vh;top:env(safe-area-inset-top);left:env(safe-area-inset-left);height:calc(100vh - env(safe-area-inset-top))'
 D = lambda a, b: [('CSS', DAI, DAI.replace(a, b), 1)]   # đổi MỘT mẩu trong dải
 MED = lambda x: '@media (max-width:768px){' + x + '}'
+TH = lambda x: D('pointer-events', x + ';pointer-events')                          # thêm MỘT khai báo vào trong luật dải
+SAU = lambda x: [('CSS', DAI, DAI + 'body:before{' + x + '}', 1)]                  # thêm luật `body:before{…}` đặt sau dải
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -40,11 +42,18 @@ DOT_BIEN = [
   ('VS-THIEU-CONTENT', D('content:"";', ''), r'✗ A1g '),
   ('VS-THIEU-POINTER-EVENTS', D('pointer-events:none;', ''), r'✗ A1f '),
   # ── làm dải TÀNG HÌNH bằng cách khác (người soát vòng 1 dựng 19 cách, 11 lọt): khai báo thêm trong luật dải → A1h; luật đè sau lưng / luật ẩn rộng → A1i ──
-  *[(f'VS-TANG-HINH-{t}', D('pointer-events', x + ';pointer-events'), r'✗ A1h ') for t, x in [
-      ('DISPLAY-NONE', 'display:none'), ('VISIBILITY', 'visibility:hidden'), ('TRANSFORM', 'transform:translateY(-100%)'), ('MARGIN-TOP', 'margin-top:-50px'),
-      ('WIDTH-0', 'width:0'), ('CLIP-PATH', 'clip-path:inset(100%)'), ('MIX-BLEND', 'mix-blend-mode:multiply')]],
-  *[(f'VS-LUAT-DE-SAU-LUNG-{t}', [('CSS', DAI, DAI + 'body:before{' + x + '}', 1)], r'✗ A1i ') for t, x in [
-      ('DISPLAY-NONE', 'display:none'), ('HEIGHT-0', 'height:0'), ('NEN-TRONG-SUOT', 'background:transparent'), ('Z-5', 'z-index:5')]],
+  # (tên viết NGUYÊN VĂN từng dòng, không sinh bằng vòng lặp — cổng A17 đọc tên ở đầu dòng)
+  ('VS-TANG-HINH-DISPLAY-NONE', TH('display:none'), r'✗ A1h '),
+  ('VS-TANG-HINH-VISIBILITY', TH('visibility:hidden'), r'✗ A1h '),
+  ('VS-TANG-HINH-TRANSFORM', TH('transform:translateY(-100%)'), r'✗ A1h '),
+  ('VS-TANG-HINH-MARGIN-TOP', TH('margin-top:-50px'), r'✗ A1h '),
+  ('VS-TANG-HINH-WIDTH-0', TH('width:0'), r'✗ A1h '),
+  ('VS-TANG-HINH-CLIP-PATH', TH('clip-path:inset(100%)'), r'✗ A1h '),
+  ('VS-TANG-HINH-MIX-BLEND', TH('mix-blend-mode:multiply'), r'✗ A1h '),
+  ('VS-LUAT-DE-SAU-LUNG-DISPLAY-NONE', SAU('display:none'), r'✗ A1i '),
+  ('VS-LUAT-DE-SAU-LUNG-HEIGHT-0', SAU('height:0'), r'✗ A1i '),
+  ('VS-LUAT-DE-SAU-LUNG-NEN-TRONG-SUOT', SAU('background:transparent'), r'✗ A1i '),
+  ('VS-LUAT-DE-SAU-LUNG-Z-5', SAU('z-index:5'), r'✗ A1i '),
   ('VS-MK-AN-RONG-QUA', [('CSS', MK, 'body:has(div):before{display:none}' + MK, 1)], r'✗ A1i '),
   ('VS-MK-THEM-KHAI-BAO', [('CSS', MK, MK.replace('display:none', 'display:none;height:0'), 1)], r'✗ A1i '),
   # ── vòng 2 (người soát lần 2 dựng 31 cách, 29 lọt): @-rule, khai trùng / !important, luật lồng, --kem, phần tử giả khác, gốc trang, padding, lớp phủ mới, viewport-fit ──
@@ -130,8 +139,10 @@ def khong_chromium():
   tmp = tempfile.mkdtemp(prefix='dtdinh1_khongcr_')
   try:
     rc, out = chay(GOC, {'PLAYWRIGHT_BROWSERS_PATH': tmp})
-    ok = rc == 0 and 'không khởi động được Chromium' in out and 'bài thử sập' not in out   # đúng nhánh launch, không phải nhánh thiếu gói
-    return 'K7-CO-PLAYWRIGHT-THIEU-CHROMIUM', ('XANH-ĐÚNG' if ok else 'ĐỎ-OAN'), 'in CHƯA KIỂM, thoát 0' if ok else out[-300:]
+    _, co = chay(GOC)   # cùng cây, MÁY CÓ Chromium
+    so_ca = lambda s: (re.findall(r'^SỐ CA: (\d+)$', s, re.M) or [None])[-1]
+    ok = rc == 0 and 'không khởi động được Chromium' in out and 'bài thử sập' not in out and so_ca(out) is not None and so_ca(out) == so_ca(co)   # đúng nhánh launch; SỐ CA TẤT ĐỊNH (cổng A16)
+    return 'K7-CO-PLAYWRIGHT-THIEU-CHROMIUM', ('XANH-ĐÚNG' if ok else 'ĐỎ-OAN'), f'in CHƯA KIỂM, thoát 0, SỐ CA {so_ca(out)} = {so_ca(co)} (có Chromium)' if ok else out[-300:]
   finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

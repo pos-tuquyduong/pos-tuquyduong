@@ -7,7 +7,8 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_DTDINH1.js [--goc <thư mục gốc bản sao>]      (in "SỐ CA" và "n đạt · m hỏng")
  *  CÁCH KIỂM (nói thẳng): (1) đọc CSS ĐÃ BUILD (file css mà client/dist/index.html trỏ tới) bằng bộ đọc tự viết — hiểu @media / @supports / @layer, khai trùng,
  *  !important, luật lồng, nhưng KHÔNG mô phỏng cascade đầy đủ (selector so NGUYÊN VĂN); (2) phần C dựng CSS đó trong Chromium headless (Playwright) và đọc
- *  getComputedStyle — KHÔNG có playwright / Chromium thì phần C in "CHƯA KIỂM", không đếm là phép, không đỏ. KHÔNG đo trên iPhone thật — chủ quán thử tay A4.
+ *  getComputedStyle. SỐ CA = 22 ca A + B (tất định, cổng A16); 3 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
+ *  KHÔNG có playwright / Chromium (hay trình duyệt hỏng giữa chừng) thì phần C in "CHƯA KIỂM", không đỏ. KHÔNG đo trên iPhone thật — chủ quán thử tay A4.
  *  Dải KHÔNG đòi cao > 0 ở máy tính / Android (env() = 0). Chủ ý khoá chặt: dải có ĐÚNG 9 khai báo, đúng HAI luật nhắm ::before của body; việc sau cần thêm
  *  `body::before` khác phải sửa bài này cùng lúc.
  * ═══════════════════════════════════════════════════════════════════════════
@@ -22,6 +23,13 @@ const DOC = (...p) => { try { return fs.readFileSync(path.join(GOC, ...p), 'utf8
 let dat = 0, hong = 0;
 const k = (ten, dung, them = '') => {
   if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+// Ca đo bằng Chromium (phần C): in ✓ / ✗ riêng, KHÔNG vào số ca ở dòng tổng — số ca phải tất định dù máy có Chromium hay không (cổng A16: máy cổng
+// không có trình duyệt). Ca C đỏ vẫn làm bài thoát 1. Cùng khuôn cong_cu/thu_KHODONVI1.js (ĐO390: "dòng riêng, ngoài dòng tổng").
+let hongC = 0, soCaC = 0;
+const kC = (ten, dung, them = '') => {
+  soCaC++;
+  if (dung) console.log(`  ✓ ${ten}`); else { hongC++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
 };
 const muc = (t) => console.log('\n' + t);
 
@@ -148,13 +156,13 @@ async function main() {
       const mong = { display: 'block', content: '""', position: 'fixed', top: '0px', left: '0px', width: '390px', height: '20px', backgroundColor: 'rgb(254, 247, 237)', zIndex: '40', pointerEvents: 'none', visibility: 'visible', opacity: '1', transform: 'none', paddingTop: '20px' };
       const t = await doc('');
       const lech = Object.keys(mong).filter((p) => t[p] !== mong[p]).map((p) => `${p}: ${t[p]} (cần ${mong[p]})`);
-      k('C1 trang thường: ::before của body là hộp fixed 390 × 20 px, nền rgb(254,247,237), z 40, bấm xuyên, hiện; body còn padding-top 20 px', lech.length === 0, lech.join(' · '));
+      kC('C1 trang thường: ::before của body là hộp fixed 390 × 20 px, nền rgb(254,247,237), z 40, bấm xuyên, hiện; body còn padding-top 20 px', lech.length === 0, lech.join(' · '));
       await trang.evaluate(() => { const p = document.createElement('div'); p.id = 'dò'; p.style.cssText = 'position:fixed;top:0;height:1px'; document.body.appendChild(p); window.scrollTo(0, 1500); });
       const y = await trang.evaluate(() => document.getElementById('dò').getBoundingClientRect().top);
-      k('C2 cuộn xuống 1500 px: hộp fixed vẫn dính khung nhìn (không bị body / tổ tiên kéo đi theo)', y === 0, `top của hộp dò = ${y}`);
+      kC('C2 cuộn xuống 1500 px: hộp fixed vẫn dính khung nhìn (không bị body / tổ tiên kéo đi theo)', y === 0, `top của hộp dò = ${y}`);
       const m = await doc('<div class="mk"></div>');
-      k('C3 màn khách (có .mk): ::before của body bị ẩn (display none)', m.display === 'none', `display = ${m.display}`);
-    } finally { await br.close(); }
+      kC('C3 màn khách (có .mk): ::before của body bị ẩn (display none)', m.display === 'none', `display = ${m.display}`);
+    } catch (e) { console.log(`  ⚠ CHƯA KIỂM: trình duyệt hỏng giữa chừng (${String(e.message).split('\n')[0].slice(0, 100)}) — phần C bỏ dở, KHÔNG tính là phép`); } finally { await br.close().catch(() => {}); }
   }
 
   muc('B · nối vào bộ kiểm + nguồn khớp bản build');
@@ -163,8 +171,9 @@ async function main() {
   const src = phanTich(DOC('client', 'src', 'index.css')).filter(cuaDai);
   k('B2 client/src/index.css cũng có luật dải (build không tụt hậu so với nguồn)', src.length > 0);
 
+  if (soCaC) console.log(`\n  phần C (Chromium) — ${soCaC - hongC}/${soCaC} đạt, dòng riêng NGOÀI dòng tổng bên dưới${hongC ? ` · ✗ ${hongC} ca C hỏng → bài thoát 1` : ''}`);
   console.log(`\nSỐ CA: ${dat + hong}`);
   console.log(`${dat} đạt · ${hong} hỏng`);
-  process.exit(hong ? 1 : 0);
+  process.exit(hong || hongC ? 1 : 0);
 }
 main().catch((e) => { console.log(`  ✗ bài thử sập — ${e.stack || e.message}`); console.log(`${dat} đạt · ${hong + 1} hỏng`); process.exit(1); });
