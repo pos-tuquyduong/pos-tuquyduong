@@ -24,9 +24,10 @@ Lệnh: node cong_cu/thu_INTHU1.js --goc <bản sao 139e446: python3 cong_cu/ban
 
   (Ghi lại sau khi bài đổi lần cuối: thêm ca V4 "In thử A5/A4 trong trình duyệt" và N1 kiểm mã trạm báo xong — cả hai ĐỎ trên gốc.)
   ✗ N1 (trạm báo xong → 200 cả ba) — trên gốc không có lệnh thử nên không có mã trả về
+  (Vòng sửa 1 thêm K6 tạm dừng đơn App, K7 In lại lệnh thử khi đang chờ, C9 nhãn mọi mã lỗi hàng đợi — cả ba ĐỎ trên gốc; N1 nay kiểm cả doanh thu / đối soát / sổ số hoá đơn.)
   ✗ V4 Kho › Thiết lập › Cài đặt kho › In phiếu: không có nút "In thử A5" / "In thử A4"
 
-5 đạt · 32 hỏng   (chạy lại trên gốc 139e446)
-49 đạt · 0 hỏng   (cùng bài, trên code đã vá)
+5 đạt · 35 hỏng   (chạy lại trên gốc 139e446, sau vòng sửa 1)
+52 đạt · 0 hỏng   (cùng bài, trên code đã vá)
 
-SỐ CA cong_cu/thu_INTHU1.js: 49
+SỐ CA cong_cu/thu_INTHU1.js: 52
