@@ -146,7 +146,7 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong, mau }
     const r = await ghi(() => api.post(`/kho/phieu/${id}/sua`, { ly_do: l, ...than }), 'sửa phiếu', 'Đã sửa phiếu — phiếu mới thay phiếu cũ');
     if (r?.phieu) { setSua(null); moPhieu(r.phieu.id); }
   };
-  const inRa = async (k) => { if (mau || await ghi(() => api.post(`/kho/phieu/${id}/in`))) setKho(k); };
+  const inRa = async (k) => { if (await ghi(() => api.post(`/kho/phieu/${id}/in`))) setKho(k); };
   const ketQua = (m, than) => ghi(async () => {
     const r = await api.post(`/kho/phieu/${id}/ket-qua`, { san_pham_id: m.san_pham_id, ...than });
     setNhap((n) => { const moi = { ...n }; delete moi[m.san_pham_id]; return moi; });
@@ -264,7 +264,7 @@ export default function XemPhieu({ id, vaiTro, tenDangNhap, moPhieu, dong, mau }
           </>
         )}
         {daDuyet && thuTuNutIn(mac.kho).map((k, i) => (
-          <button key={k} className={`btn ${i === 0 ? 'btn-primary' : 'btn-outline'}`} disabled={dangGhi} onClick={() => inRa(k)}>{(mau ? NHAN_NUT_THU : NHAN_NUT_IN)[k]}{i === 0 && ` · mặc định${mac.ban > 1 ? ` · ${mac.ban} bản` : ''}`}</button>
+          <button key={k} className={`btn ${i === 0 ? 'btn-primary' : 'btn-outline'}`} disabled={dangGhi} onClick={() => (mau ? setKho(k) : inRa(k))}>{(mau ? NHAN_NUT_THU : NHAN_NUT_IN)[k]}{i === 0 && ` · mặc định${mac.ban > 1 ? ` · ${mac.ban} bản` : ''}`}</button>
         ))}
         {chuQuan && !mau && ['cho_duyet', 'da_duyet'].includes(p.trang_thai) && p.su_co !== 'ban_hang' && !sua && (   // KHO-3a: phiếu bán chỉ đổi theo đơn
           <>
