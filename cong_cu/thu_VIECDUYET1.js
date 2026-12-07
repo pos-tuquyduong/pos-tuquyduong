@@ -254,6 +254,51 @@ async function main() {
   });
 
   // ═══════════════════════════════════════════════════════════════════
+  muc('[A-CQ] Phiếu kho của QUẢN LÝ lúc tạo — "Chỉ chủ quán" thì chờ chủ quán duyệt (PS + DH); "Quản lý hoặc chủ quán" giữ như hôm nay; cùng vị từ với hộp');
+  await chay('A-CQ', async () => {
+    const nl = Number((await db.run(`INSERT INTO kho_nguyen_lieu (ten, ten_chuan, nhom_id, don_vi_luu, don_vi_hien, he_so_doi, gia_nhap, kiem_hang_ngay, dang_dung, tao_luc)
+      VALUES ('NL acq', 'nl acq', NULL, 'g', 'g', 1, 1000, 1, 1, '2026-12-01T00:00:00')`)).lastInsertRowid);
+    const tao = async (duong, than, tk) => {   // → { r, p: dòng kho_phieu vừa tạo } (tìm theo ma_gui — không đoán dạng thân trả về)
+      const ma = 'acq-' + ngauNhien();
+      const r = await goi('POST', `/pos/kho/${duong}`, { ...than, ma_gui: ma }, tk);
+      return { r, p: await db.queryOne('SELECT id, loai, trang_thai, nguoi_tao FROM kho_phieu WHERE ma_gui = ?', [ma]).catch(() => null) };
+    };
+    const PS = { su_co: 'hong', muc: [{ nguyen_lieu_id: nl, luong: 1 }] };
+    const DH_TRONG = { nguyen_lieu: [{ nguyen_lieu_id: nl, luong: 1 }], mon: [] };        // 1 × 1.000 đ — trong hạn mức đặt hàng mặc định 500.000
+    const DH_VUOT = { nguyen_lieu: [{ nguyen_lieu_id: nl, luong: 600 }], mon: [] };      // 600 × 1.000 = 600.000 đ — vượt hạn mức
+    const tt = (x) => x.p?.trang_thai;
+    const hop = (tk) => goi('GET', '/pos/viec/hop', undefined, tk);
+
+    await datCaiDat({ phieu_kho: { ai_duyet: 'chu' } });
+    const psQl = await tao('phieu-phat-sinh', PS, tkQl), dhQl = await tao('phieu-dat', DH_TRONG, tkQl);
+    k('A-CQ "Chỉ chủ quán": quản lý tạo phiếu PHÁT SINH → 200, phiếu CHỜ DUYỆT (không tự duyệt)', la(psQl.r, 200) && tt(psQl) === 'cho_duyet', `${moTa(psQl.r)} · ${tt(psQl)}`);
+    k('A-CQ "Chỉ chủ quán": quản lý tạo phiếu ĐẶT HÀNG trong hạn mức → 200, phiếu CHỜ DUYỆT', la(dhQl.r, 200) && tt(dhQl) === 'cho_duyet', `${moTa(dhQl.r)} · ${tt(dhQl)}`);
+    const hChu = await hop(tkChu), hQl = await hop(tkQl);
+    const theChu = (hChu.j.phieu_kho || []).find((x) => x.id === psQl.p?.id), theQl = (hQl.j.phieu_kho || []).find((x) => x.id === psQl.p?.id);
+    k('A-CQ phiếu của quản lý nằm ở hộp Cần duyệt: chủ quán bấm Duyệt được, chính quản lý KHÔNG (cùng vị từ duocDuyet với lúc tạo)', theChu?.duoc_duyet === true && theQl?.duoc_duyet === false,
+      JSON.stringify({ chu: theChu, ql: theQl }));
+    const psNv = await tao('phieu-phat-sinh', PS, tkNv1);
+    k('[K5] "Chỉ chủ quán": nhân viên tạo phiếu phát sinh vẫn CHỜ DUYỆT như cũ', la(psNv.r, 200) && tt(psNv) === 'cho_duyet', `${moTa(psNv.r)} · ${tt(psNv)}`);
+    const psChu = await tao('phieu-phat-sinh', PS, tkChu), dhChu = await tao('phieu-dat', DH_VUOT, tkChu);
+    k('[K5] "Chỉ chủ quán": chủ quán tạo phiếu PS và phiếu ĐH (cả vượt hạn mức) → TỰ DUYỆT', la(psChu.r, 200) && tt(psChu) === 'da_duyet' && la(dhChu.r, 200) && tt(dhChu) === 'da_duyet',
+      `${moTa(psChu.r)} · ${tt(psChu)} / ${moTa(dhChu.r)} · ${tt(dhChu)}`);
+    const chuDuyet = await goi('POST', `/pos/kho/phieu/${dhQl.p?.id}/duyet`, {}, tkChu);
+    k('[K5] "Chỉ chủ quán": chủ quán duyệt phiếu ĐH của quản lý → 200, phiếu thành đã duyệt', la(chuDuyet, 200) && (await db.queryOne('SELECT trang_thai FROM kho_phieu WHERE id = ?', [dhQl.p?.id]))?.trang_thai === 'da_duyet', moTa(chuDuyet));
+
+    await datCaiDat({ phieu_kho: { ai_duyet: 'ql' } });
+    const psQl2 = await tao('phieu-phat-sinh', PS, tkQl), dhQl2 = await tao('phieu-dat', DH_TRONG, tkQl), dhVuot = await tao('phieu-dat', DH_VUOT, tkQl);
+    k('[K5] "Quản lý hoặc chủ quán": quản lý tạo phiếu PS → TỰ DUYỆT như hôm nay', la(psQl2.r, 200) && tt(psQl2) === 'da_duyet', `${moTa(psQl2.r)} · ${tt(psQl2)}`);
+    k('[K5] "Quản lý hoặc chủ quán": quản lý tạo phiếu ĐH trong hạn mức → TỰ DUYỆT', la(dhQl2.r, 200) && tt(dhQl2) === 'da_duyet', `${moTa(dhQl2.r)} · ${tt(dhQl2)}`);
+    k('[K5] "Quản lý hoặc chủ quán": quản lý tạo phiếu ĐH VƯỢT hạn mức → vẫn chờ chủ quán (luật hạn mức cũ giữ)', la(dhVuot.r, 200) && tt(dhVuot) === 'cho_duyet', `${moTa(dhVuot.r)} · ${tt(dhVuot)}`);
+
+    await db.run("DELETE FROM pos_viec_cai_dat WHERE loai = 'phieu_kho'");
+    const psMacDinh = await tao('phieu-phat-sinh', PS, tkQl), dhMacDinh = await tao('phieu-dat', DH_TRONG, tkQl);
+    k('[K5] MẶC ĐỊNH (chưa cài đặt gì cho phiếu kho): quản lý tạo PS / ĐH trong hạn mức → TỰ DUYỆT như hôm nay', tt(psMacDinh) === 'da_duyet' && tt(dhMacDinh) === 'da_duyet',
+      `${tt(psMacDinh)} / ${tt(dhMacDinh)}`);
+    await datCaiDat({ phieu_kho: { ai_duyet: 'ql' } });
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
   muc('[A3·in] Lệnh in gift qua trạm — mã đầy đủ CHỈ ở lệnh của trạm, "IN LẠI · LẦN n", không In lại / in tay / gửi từ quầy');
   await chay('A3in', async () => {
     const kh = await goiGhi('GET', `/pos/gift-card/khach/${K1}`, undefined, tkNv1);
