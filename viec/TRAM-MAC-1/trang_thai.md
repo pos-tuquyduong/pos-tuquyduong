@@ -267,3 +267,5 @@ BÀI HỌC:
   hỏi POS trễ ~11 s. Gọn hơn (soát vòng 2 đề xuất): có mạng chứa IP cũ thì chỉ dò mạng đó — để việc sau nếu đo trên máy Dell thật thấy chậm.
 - Bài thử cong_cu/thu_TRAMMAC1.js 673 dòng (`wc -l`), vượt ngân sách ~350 dòng thử của phiếu (phần [E] trạm thật + máy in giả + [R] chống đua).
   Mã chạy thật: `git diff --stat eddf2236 HEAD -- server tram_in client/src kiem_tra_truoc_khi_giao.js` = 248 dòng thêm (gồm 6 dòng của thu_tram.js), đúng ngân sách ~250.
+- Đột biến sau vòng sửa 2 (`python3 viec/TRAM-MAC-1/dot_bien.py`, chạy hết): TỔNG 70 đột biến · BẮT 70 · SỐNG 0 · HỎNG 0 · LẠC 0;
+  ĐỐI CHỨNG XANH 63 · 0. Bằng chứng đỏ bài mới trên gốc eddf2236: 3 đạt · 25 hỏng (bang_chung_do.txt).
