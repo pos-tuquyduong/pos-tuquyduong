@@ -14,7 +14,7 @@
 - `client/src/pages/Kho/DanhSachMon.jsx`: bấm ✎ nhóm CỐ ĐỊNH (Topping) chỉ mở khối "số phần tối đa" — không có ô ảnh (ô ảnh nhóm chỉ ở khối nhóm thường)
   → chủ quán không gắn được ảnh Topping. Sửa: một biến `oAnhNhom` dùng cho cả hai khối.
 
-## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 58 đột biến)
+## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 59 đột biến)
 | Chỗ vá | Đột biến |
 |---|---|
 | `server/nang_cap/074_anh_the_them.js` — bảng pos_anh_the_them | BV-074-BANG, VS-074-KHOA |
@@ -28,7 +28,7 @@
 | `server/utils/anhThe.js` — đọc công khai: kiểu thật + nhớ lâu + nosniff (ca B2b/B3b nay kiểm header thật — vòng sửa 1) | VS-ANH-CACHE-NGAN |
 | `client/src/pages/Settings.jsx` — hộp hỏi "Ẩn quà" báo ảnh cũng bị xoá; chỉ nhắc nút "Đang bật" khi quà đang bật (vòng sửa 1 + 2) | BV-HOI-AN-QUA-ANH, VS-HOI-AN-QUA-LUON-NUT |
 | `server/routes/rewards.js` — GET / lỗi qua loiMayChu, không lộ lời máy (vòng sửa 2) | VS-REWARDS-DS-LO-LOI |
-| Nhãn ô ảnh mới nói rõ ảnh hiện ở đâu (chủ quán 20:25): `AnhMon.jsx` OAnhCoDinh · `DanhSachMon.jsx` ô nhóm Topping · `Settings.jsx` dòng trên bảng quà | BV-NHAN-O-CO-DINH, BV-NHAN-TOPPING, BV-NHAN-QUA |
+| Nhãn ô ảnh mới nói rõ ảnh hiện ở đâu (chủ quán 20:25): `AnhMon.jsx` OAnhCoDinh · `DanhSachMon.jsx` ô nhóm Topping · `Settings.jsx` dòng trên bảng quà (NGOÀI khung cuộn — vòng sửa 4) | BV-NHAN-O-CO-DINH, BV-NHAN-TOPPING, BV-NHAN-QUA, VS-NHAN-QUA-TRONG-KHUNG |
 | `server/routes/backup.js` — BANG_KHONG_XUAT_EXCEL | BV-SAO-LUU-MIEN |
 | `server/routes/kh/index.js` — /hang anh | BV-HANG-ANH, VS-HANG-LOAI-SAI |
 | `server/routes/kh/index.js` — /goi-nap anh | BV-GOINAP-ANH |
@@ -190,6 +190,12 @@ BÀI HỌC:
 - `bang_chung_do.txt`: "84 ca ở HEAD — B5b…B5s" → "88 ca ở HEAD — B5b…B5v".
 - Phát hiện 8: đủ 3 chỗ `err.message` của rewards.js (GET /mau, POST /, PUT /:id) theo grep cả file.
 - `TRA_LOI_APPKH.md`: quà bị ẨN bằng nút thùng rác thì ảnh xoá theo; tắt tạm bằng nút bật / tắt thì giữ ảnh.
+- Lỗi do chính máy gây (lộ ra ở `--day-du` sau vòng sửa 4, không do người soát nêu): commit nhãn 0e00e3fd đặt dòng nhãn quà BÊN TRONG
+  `<div className="table-responsive">`, phá khuôn GIAODIEN5 B2c (`✗ B2c bảng rộng của Cài đặt … cuộn ngang TRONG khung .table-responsive` — PASS 200 · FAIL 1).
+  Lượt `--day-du` trước đó cũng ra FAIL 1 mà máy cho là "chạy trùng lúc sửa bài" mà không đọc dòng ✗ (K8 / K2: truy nguyên trước).
+  Sửa: `Settings.jsx` bọc `<>…</>`, dòng nhãn đứng TRÊN khung cuộn (cũng giải nghi ngờ vòng 3 "nhãn cuộn ngang cùng bảng"); B5v khoá vị trí mới;
+  đột biến VS-NHAN-QUA-TRONG-KHUNG (đưa nhãn lại vào khung) → BẮT. GIAODIEN5 81 đạt · 0 hỏng. Build lại dist (index-BkZKrZWs.js).
+  Sửa này chỉ dời một thẻ chữ tĩnh trong JSX (không dữ liệu người dùng, không route) — không mở lại soát bảo mật.
 SOÁT LẦN CUỐI: chat soát thay
 
 ## Soát bảo mật
@@ -230,3 +236,78 @@ Không có lỗ hổng nào đủ tin cậy (≥ 0.8) trong nhánh viec/ANH-APP-
 **Ngoài phạm vi bảo mật:** ảnh của quà bị tắt tạm (tắt `is_active` bằng PUT) vẫn mở được qua đường dẫn công khai có phiên bản. Đây là chủ ý ghi trong phiếu (A3) và chỉ là ảnh trang trí, nên mình không xếp là lỗi.
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Kiểm cuối (A5)
+- `npm test -- --day-du` (sau vòng sửa 4, HEAD 7e27872a): `ĐẾM (không đoán):  PASS 201  ·  FAIL 0  ·  CẢNH BÁO 1` — cảnh báo duy nhất
+  `! route GET có lệnh ghi (1)  — packages.js:196` có từ trước (nhánh không đổi `packages.js`: `git diff --stat 21301d1^ HEAD` không có file này).
+- Bộ đột biến đầy đủ: `ĐỐI CHỨNG cong_cu/thu_ANHAPP1.js (bản chưa đột biến): XANH · 88 · 0` / `TỔNG: 59 đột biến · BẮT 59 · SỐNG 0 · HỎNG 0 · LẠC 0`
+- Bằng chứng gốc chạy lại sau vòng sửa 4: `--cay-goc 21301d1 --bai cong_cu/thu_ANHAPP1.js` → `4 đạt · 56 hỏng`; SỐ CA HEAD 88 (không đổi — thêm vế vào ca có sẵn).
+
+## Nghiệm thu — đếm đủ 7/7
+- A1 ✓ nguyên nhân ghi ở mục "Nguyên nhân A1"; `BanHangMoi.jsx:437` NutTab Topping `anh={anhNhom[dsRieng[0].category]}`; `DanhSachMon.jsx:65,122` ô ảnh nhóm cố định;
+  ca B5f, B5s, B5u; đột biến BV-TAB-TOPPING-ANH, VS-TAB-TOPPING-MA-CUNG, BV-KHO-TOPPING-ANH, VS-KHO-TOPPING-LOAI-O, BV-NHAN-TOPPING.
+- A2 ✓ `server/utils/anhThe.js:18` O_CO_DINH (hằng MỘT chỗ), `:27` LOAI.o (bảng mới `pos_anh_the_them`, bước `074_anh_the_them.js`), `:90` anhOCoDinh;
+  `products.js:513` gan 'o'; ô gắn ảnh `GoiNap.jsx:69`, `HangThe.jsx:126`, `DanhSachMon.jsx:118`; màn Bán hàng `BanHangMoi.jsx:434/438/440`;
+  ca B1*, B2*, B5o (mã + tên ô + quyền), B5t; đột biến VS-O-*, BV-O-GAN, BV-TAB-NAP/THE/TAT-CA, BV-GOINAP-O, BV-HANGTHE-O, VS-NHAN-O-SAI-TEN…
+- A3 ✓ `anhThe.js:28` LOAI.qua; `rewards.js:164` gan 'qua', `:154` DELETE xoá ảnh trong `trongGiaoDich`; `Settings.jsx` OAnhThe loai="qua" + hộp hỏi báo ảnh bị xoá;
+  ca B3a–B3i, B5p, B5p2, B5v; đột biến BV-XOA-QUA-ANH, VS-XOA-QUA-NGOAI-GD, VS-TAT-QUA-CUNG-XOA-ANH, BV-SETTINGS-QUA, BV-HOI-AN-QUA-ANH…
+- A4 ✓ `kh/index.js:142` /hang anh, `:184-190` /menu nhom_ds + o_co_dinh, `:204` GET /quan, `:230` /goi-nap anh; `doiQua.js:80` /qua anh; HOP_DONG_API_KH.md PHIEN_BAN 43
+  + Ghi chú v43 + khối máy đọc + nhật ký; `thu_HOPDONG_KH.js` ca v43 (186 ca); ca B4a–B4p; đột biến BV-NHOM-DS, VS-NHOM-DS-*, BV-MENU-O, BV-QUAN*, VS-QUAN-*, BV-HANG-ANH, BV-GOINAP-ANH, BV-QUA-ANH.
+- A5 ✓ 11 bài đỏ trên gốc 21301d1, xanh trên HEAD (bang_chung_do.txt, đủ 11 dòng SỐ CA); 59 đột biến VS + BV đều BẮT; `--day-du` PASS 201 · FAIL 0;
+  /ra-soat 3 vòng + vòng sửa 4 (SOÁT LẦN CUỐI: chat soát thay); soát bảo mật ĐẠT; dist build lại (index-BkZKrZWs.js); `cong.js chay` — dòng ở mục "Cổng" dưới.
+- A6 ✓ `viec/ANH-APP-1/TRA_LOI_APPKH.md` — v43, trường mới, /quan, bảng chữ chỉ đường từng chỗ sửa ảnh (chữ nhãn mới theo quyết định 20:25).
+- A7 ✓ mục "A7 — chủ quán thử tay trên điện thoại", 3 thao tác.
+
+## Báo cáo 7 mục
+```
+VIỆC:        ANH-APP-1 — ảnh nhóm Topping / 3 ô cố định / quà + thông tin quán sang App KH (hợp đồng /api/kh v43), gộp ANH-O-1
+ĐÃ SỬA:      server/utils/anhThe.js:18,27-28,90 — loại 'o' (O_CO_DINH tat_ca/nap/the) + 'qua' trên bảng mới pos_anh_the_them; anhOCoDinh
+             server/nang_cap/074_anh_the_them.js — bảng pos_anh_the_them (chỉ THÊM); server/routes/backup.js:196 — miễn xuất Excel
+             server/routes/products.js:513 — gắn route ảnh 'o'; GET /nhom trả o_co_dinh
+             server/routes/rewards.js:76,154,164 — GET / kèm anh + loiMayChu; DELETE ẩn quà xoá ảnh cùng giao dịch, mã lạ 404, lỗi qua loiGhi; gắn route ảnh 'qua'
+             server/routes/kh/index.js:142,184-190,204,230 — anh ở /hang /goi-nap, nhom_ds + o_co_dinh ở /menu, GET /quan mới
+             server/utils/doiQua.js:80 — anh của quà (quầy + App cùng hàm)
+             client/src: AnhMon.jsx (NutTab, OAnhCoDinh, nhãn "hiện ở đâu"), BanHangMoi.jsx:434-440 (4 ô vẽ ảnh), DanhSachMon.jsx:65,118,122,
+             GoiNap.jsx:69, HangThe.jsx:126, Settings.jsx (ô ảnh quà, nhãn quà ngoài khung cuộn, hộp hỏi ẩn quà), utils/api.js:417,428; client/dist build lại
+             HOP_DONG_API_KH.md — v43
+BÀI THỬ:     cong_cu/thu_ANHAPP1.js chạy trên gốc 21301d1 → ĐỎ 4 đạt · 56 hỏng (B1a…; khối B5 sập sau B5a — khoá bằng đột biến); sau vá → XANH 88/88.
+             10 bài cũ sửa (ANHMON1, ANHTHE1, HANG1, HOPDONG_KH, KHAPI2, KHNAP1, KHOGON2, NHUCAU1, QUAYUI1, SAOLUU2) đều đỏ trên gốc, xanh trên HEAD (SỐ CA ở bang_chung_do.txt).
+             59 đột biến VS-/BV-: BẮT 59 · SỐNG 0 · HỎNG 0 · LẠC 0. npm test --day-du: PASS 201 · FAIL 0 · CẢNH BÁO 1 (packages.js:196, có từ trước).
+ĐÃ RÀ K4:    grep "BANG_KHONG_XUAT_EXCEL\|pos_anh_the" trong cong_cu → 5 bài khoá danh sách bảng, đã sửa hết; grep "err.message" rewards.js → 3 chỗ
+             (GET /mau, POST /, PUT /:id — không chạm, Phát hiện 8), GET / và DELETE đã chuyển loiMayChu / loiGhi; grep "<OAnhCoDinh" → 3 màn, cả 3 khoá mã + tên + quyền (B5o);
+             grep "table-responsive\">" Settings.jsx → nhãn quà đứng ngoài khung (GIAODIEN5 B2c xanh); ô ảnh của ANH-THE-1 không đổi chữ.
+CHƯA KIỂM:   - "xoá ảnh CÙNG giao dịch" khi ẩn quà: chỉ khoá bằng mẫu nguồn (B3i) + đột biến VS-XOA-QUA-NGOAI-GD — chưa có ca hành vi chèn lỗi giữa giao dịch
+               (khung bài không móc tx.run); lệch thì chỉ thừa ảnh, không tiền.
+             - Trên bản gốc khối UI B5 sập ngay sau B5a (NutTab chưa có) → các ca B5b…B5v không đếm là "đỏ đúng câu" trên gốc; khoá bằng đột biến trên HEAD.
+             - Điện thoại thật / màn hình thật (vị trí nhãn, ảnh hiện trên tab) — chủ quán thử theo mục A7.
+             - Turso production: bước 074 chạy trên kho thử của bài thử, chưa chạy trên Turso thật (chạy khi deploy).
+             - Dữ liệu store_name / store_address / store_phone thật trên production (POS chưa có ô sửa — Phát hiện 1); /quan có thể trả null.
+             - Web App KH có vẽ ảnh mới hay không — kho riêng APP-KH.
+GIT:         (xem dòng git log --oneline -2 ở cuối mục Bài học)
+BÀI HỌC:     KHOÁ 3 · NGUYÊN TẮC 4 · BỎ 2 — chi tiết ở ## Bài học dưới
+```
+
+## Bài học
+Sự cố của việc: người soát 3 vòng bắt 4 + 4 + 4 lỗi (đều NHẸ); bài tự gây đỏ GIAODIEN5 B2c; lượt --day-du FAIL 1 bị gán nhầm "chạy trùng";
+nhật ký người gác (cả file, theo lệnh grep "ma") có 22 lần chặn (B-PHANTICH 8, B-CHUONGTRINH 6, B-BIMAT-CHU 3, B-CD-VITRI 2, GIT-TUYCHON / GIT-RM / GIT-LENH mỗi thứ 1 — tách lệnh, commit trước khi chạy);
+kho nông làm BH2 / SAOLUUDEM1 / NDAPI1 "bad revision" (fetch --unshallow, không sửa gì); neo đột biến hỏng 4 lần sau khi đổi code.
+
+KHOÁ
+1. Nhãn ghép từ prop (`Ảnh ô {ten} …`) → ca ở MÀN CHA so luôn prop chữ theo mã + đột biến đổi prop. ĐÃ LÀM: B5o so `ten`, VS-NHAN-O-SAI-TEN BẮT.
+2. Chèn phần tử vào khuôn giao diện có phép kiểm cấu trúc (`.table-responsive` > `<table>`) → ca vị trí + đột biến đưa phần tử vào trong khung.
+   ĐÃ LÀM: B5v khoá nhãn NGOÀI khung, VS-NHAN-QUA-TRONG-KHUNG BẮT (GIAODIEN5 B2c canh khuôn chung).
+3. Ca có tên hứa "đúng kiểu / nhớ lâu" phải đọc header thật. ĐÃ LÀM (vòng sửa 1): `goi` trả headers, B2b/B3b so content-type + cache-control + nosniff, VS-ANH-CACHE-NGAN BẮT.
+
+NGUYÊN TẮC (đề xuất cho KHUON_LOI.md — ngoài Phạm vi, máy không tự sửa; chat soát duyệt)
+1. K2/K8 — `--day-du` ra FAIL thì đọc NGUYÊN dòng ✗ trước khi gán "chạy trùng / thất thường". Đã gây: ANH-APP-1 lượt FAIL 1 (GIAODIEN5 B2c) bị bỏ qua một lần,
+   lộ ra ở lượt sau. Chặn: mọi FAIL ghi tên phép vào trang_thai trước khi chạy lại.
+2. K4 — chuyển một route sang loiGhi / loiMayChu → grep `err.message` CẢ FILE và chép ĐÚNG kết quả grep vào Phát hiện (vòng 2 + 3: Phát hiện 8 thiếu GET /mau).
+3. K1 — sau mỗi vòng sửa grep hồ sơ (bang_chung_do, trang_thai, thư) tìm mọi số ca cũ và dải tên ca cũ (84 → 88, B5b…B5s → B5v).
+4. K1 — thư cho chat khác dùng ĐÚNG tên thao tác trên màn (Ẩn quà = xoá mềm, khác tắt tạm), không gọi chung là "xoá" (TRA_LOI_APPKH vòng 3).
+
+BỎ
+1. Biến tên có dấu (`lạ`) trong bài thử — một lần, đã đổi `maLa`.
+2. Kho nông làm 3 bài cũ "bad revision" — skill bước 1.3 đã có cách (`fetch --unshallow`), không cần khoá mới.
+
+Dọn: không có lời dặn nào trong KHUON_LOI.md / CLAUDE.md mà việc này thay bằng phép máy.
+Stop hook: chỉ đòi push — đã push; không có yêu cầu git config / amend / rebase.
