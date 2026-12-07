@@ -130,3 +130,7 @@ Không có.
 - **BỎ:** kho nông làm 3 bài cũ đỏ (đã `git fetch --unshallow`, đã có sẵn trong skill); hook chặn `git worktree`/`cp -r` (đã có hướng dẫn trong skill).
 
 HEAD ĐÃ KIỂM: dbb5beb4
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: c17eb819
