@@ -449,3 +449,42 @@ Nguyên nhân: bài dựng `api` giả của riêng nó (`thu_NHUCAU1.js:68-72`,
 **Vì sao dừng:** chat bàn 48 đã trả lời trong lời nhắn ("cho phép thêm `cong_cu/thu_NHUCAU1.js` vào Phạm vi WALLET-1 — CHỈ thêm theViApi vào api giả"), nhưng phiếu chưa có dòng đó: người gác chặn sửa `thu_NHUCAU1.js` (`G5-NGOAIPV`) và chặn máy sửa phiếu (`G1-PHIEU`). Máy không lách. **Đề nghị:** chat thêm dòng `- cong_cu/thu_NHUCAU1.js` vào `## Phạm vi` của phiếu, rồi cho máy chạy tiếp: (1) áp một dòng trên; (2) chạy lại `thu_NHUCAU1.js` (kỳ vọng 146 đạt · 0) và chép `SỐ CA cong_cu/thu_NHUCAU1.js: 146` + bằng chứng đỏ 145 · 1 vào `bang_chung_do.txt`; (3) thêm đột biến (gỡ dòng `theViApi` khỏi bài → ĐỎ lại) nếu chat muốn; (4) `npm test`, `--day-du`, `cong.js chay . b121eaed HEAD viec/WALLET-1`; (5) ghi `HEAD ĐÃ KIỂM`.
 Chưa ghi `HEAD ĐÃ KIỂM` cho vòng này vì bộ kiểm còn đỏ 1 ca (dòng cuối cũ `HEAD ĐÃ KIỂM: 9e970e84` thuộc vòng trước; cổng A19 sẽ đỏ tới khi ghi lại). Main nay là 4304155b — KHÔNG ghép thêm theo lời chat; chat sẽ ghép sau.
 CHƯA KIỂM (vòng này): `--day-du` và `cong.js chay` chưa chạy (chờ sửa bài NHUCAU1); thẻ thật trong Ví iPhone (chưa có chứng chỉ Apple); giao diện Cài đặt chưa xem trên điện thoại.
+
+## Trả lời chat bàn 48 + hoàn tất vòng ghép b121eaed (07.12) — máy làm
+**Câu hỏi ở mục trên: ĐÃ TRẢ LỜI.** Chat bàn 48 thêm `- cong_cu/thu_NHUCAU1.js` vào Phạm vi phiếu (commit `9234c9e4`); máy kéo về (fast-forward) rồi làm:
+1. `abdcaf2e` — `cong_cu/thu_NHUCAU1.js`: thêm đúng một dòng `export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };` vào api giả. Bản GỐC chạy trên code mới: 145 đạt · 1 hỏng (146 ca) → ĐỎ = bài SỬA THƯỜNG (LUAT §6 mục 9, không ghi `## Bài thử cũ sửa`); sau vá 147 · 0.
+2. Cổng `cong.js chay` lần đầu ĐỎ 2 lý do thật: **[A11]** `thu_NHUCAU1.js` XANH trên code gốc b121eaed (gốc chưa có mục "Thẻ Ví Apple" nên không import `theViApi`) và **[A16]** `bang_chung_do.txt` còn "SỐ CA thu_HOPDONG_KH.js: 160" ≠ 182. Xử lý: `c96cc2e5` thêm đúng MỘT ca **A5g** vào bài (mục "Thẻ Ví Apple: chưa cài" + nút Bật đọc qua `theViApi.trangThai` — đỏ trên gốc, xanh trên code mới) → bài nay **148 đạt · 0 hỏng**; `2d51e45e` ghi `SỐ CA thu_NHUCAU1.js: 148` và `SỐ CA thu_HOPDONG_KH.js: 182` (dòng cuối của mỗi bài là dòng cổng đọc).
+3. Kiểm lại ở HEAD `2d51e45e` (cây sạch, kho đã unshallow):
+   - `node cong_cu/thu_NHUCAU1.js` 148 · 0 · `thu_WALLET1.js` 84 · 0 · `thu_HOPDONG_KH.js` 182 · 0 · `thu_XOATK1.js` 111 · 0 · `thu_QUYENRA1.js` 76 · 0 · `viec/WALLET-1/dot_bien.py` 38/38 BẮT (đối chứng xanh 84 · 0; chạy ở `a57fe5b1` — sau đó chỉ đổi `thu_NHUCAU1.js` và hồ sơ, không đổi `server/` hay `thu_WALLET1.js`).
+   - `node kiem_tra_truoc_khi_giao.js --day-du`: **PASS 194 · FAIL 0 · CẢNH BÁO 1** ("✓ Qua hết", gồm so băm dist với src và các phép của `npm test`). Lần `npm test` đỏ 4 ở đầu vòng (kho nông + NHUCAU1) đã xử lý hết như trên.
+   - `node tu_chay/cong.js chay . b121eaed HEAD viec/WALLET-1` (HEAD `2d51e45e`, cây sạch):
+```
+· CẢNH BÁO A16: `cong_cu/thu_HOPDONG_KH.js` chạy trên gốc in 179 ca ≠ 182 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+✓ CỔNG CHẠY ĐẠT
+```
+Cảnh báo A16 không phải lỗi: gốc b121eaed chưa có cửa `/the-vi` / mục v41 nên bài in ít ca hơn (bằng chứng đỏ đã ghi).
+
+**Nghiệm thu (đếm lại, HEAD `2d51e45e`)** — A1–A6: `thu_WALLET1.js` 84 · 0 + `dot_bien.py` 38/38 + `thu_HOPDONG_KH.js` 182 · 0 (hợp đồng v41, cửa trả tệp). A7: `--day-du` 194 · 0 · 1; `cong.js chay` ĐẠT; `/soat-bao-mat` lần 2 ĐẠT và `/ra-soat` đã xong ở vòng ghép trước — vòng này chỉ gỡ xung đột (giữ cả hai phía) + một dòng api giả + một ca, không mở đường mới ở `server/` (không có chỗ vá mới, nên không soát lại).
+
+## Báo cáo 7 mục — vòng ghép main b121eaed
+```
+VIỆC:        WALLET-1 — Thẻ hội viên trong Ví Apple (ghép main b121eaed: XOA-TK-1 v40, DONG-Y-1 v39, THONG-BAO-1 v38, NHU-CAU-1 v37 → WALLET-1 = v41)
+ĐÃ SỬA:      HOP_DONG_API_KH.md (v41, ghi chú v41 trước v40, nhật ký, khối máy đọc, ma_loi) · cong_cu/thu_HOPDONG_KH.js (khối WALLET v37 → v41) · package.json + package-lock.json (giữ passkit-generator + web-push)
+             · server/routes/kh/index.js (giữ /the-vi + /toi/dong-y) · server/routes/settings.js (khoaSai thêm `|| key === KHOA_THE_VI`, :226) · client/dist build lại
+             · cong_cu/thu_NHUCAU1.js (+ theViApi vào api giả, +ca A5g) · viec/WALLET-1/BAO_APPKH.md (v41)
+BÀI THỬ:     thu_NHUCAU1.js bản gốc trên code mới → ĐỎ 145 · 1 (theViApi); cổng A11 đỏ (xanh trên gốc b121eaed) → thêm A5g; sau vá → XANH 148 · 0.
+             thu_HOPDONG_KH.js 182 · 0 · thu_WALLET1.js 84 · 0 · thu_XOATK1.js 111 · 0 · thu_QUYENRA1.js 76 · 0 · dot_bien.py 38/38 BẮT · --day-du 194 · 0 · 1 · cong.js chay ĐẠT
+ĐÃ RÀ K4:    grep "<<<<<<<|>>>>>>>" khắp kho (trừ node_modules, dist) → 0 chỗ; grep "v37" HOP_DONG_API_KH.md → 12 dòng, đã đối chiếu ở lượt gỡ: còn lại là ghi chú / nhật ký NHU-CAU-1, chữ "máy ghi tạm v37" (lịch sử) và nhắc `/menu` — không dòng nào còn trỏ thẻ Ví về v37; grep "theViApi" client/src + cong_cu →
+             AppKhachHang.jsx, api.js:647, thu_WALLET1.js, thu_NHUCAU1.js (api giả) — grep "export const ndKhoaApi" trong cong_cu → 2 file: thu_NHUCAU1.js (dựng api giả — đã vá) và thu_NDAPI1.js (chỉ dò chuỗi trong api.js thật :731, không dựng api giả; chạy 90 · 0 xanh) → không còn bài dựng api giả thiếu theViApi
+CHƯA KIỂM:   thẻ THẬT trong Ví iPhone (chưa có chứng chỉ Apple — chỉ chứng chỉ giả); giao diện Cài đặt trên điện thoại; Render có openssl / Node nào; số hợp đồng v41 do chat có thể đánh lại nếu main đã đi tiếp
+             (main nay là 4304155b — KHÔNG ghép theo lời chat, chat ghép sau; KHUNG-GIO-1 / LAM-MOI-1 có thể xung đột lần nữa); ca A5g đỏ-trên-gốc chỉ được cổng A11 xác nhận gián tiếp (máy mây chặn `git worktree` nên không dựng bản gốc riêng để đọc dòng đỏ)
+GIT:         git log --oneline -2 → xem cuối câu trả lời
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 1 · BỎ 1 — chi tiết ở ## Bài học (vòng ghép b121eaed) bên dưới
+```
+
+## Bài học (vòng ghép b121eaed — bước 11)
+- **KHOÁ 1** — bài thử dựng `api` giả của riêng nó (thu_NHUCAU1.js `apiGia`) vỡ khi màn thật import thêm một export: cổng không canh. Đề xuất cho chat (ngoài Phạm vi, máy KHÔNG làm): một phép tĩnh "mọi export có tên mà `client/src/pages/CaiDat/*.jsx` import từ `utils/api` phải có trong `apiGia` của bài nào dựng màn đó" — hoặc `apiGia` đọc danh sách export từ `api.js` thật (Proxy) thay vì liệt kê tay; ca đỏ: bỏ dòng `theViApi` khỏi `apiGia` → bài đỏ (đã thấy: 145 · 1).
+- **NGUYÊN TẮC 1** (K4/K5) — thêm một export vào `utils/api.js` mà màn dùng thì grep `export const ndKhoaApi` (cùng khuôn) khắp `cong_cu/` tìm mọi bài dựng api giả; bài cũ sửa kèm màn mới thì cần ca ĐỎ trên gốc cho chính phần thêm (cổng A11 đỏ vì bản sửa một dòng vẫn xanh trên gốc).
+- **BỎ 1** — kho mở dạng nông làm ba bài đỏ oan (`bad revision cbbb809..HEAD`); chỉ là môi trường — `git fetch --unshallow` đã có trong bước 1.3 của skill.
+
+HEAD ĐÃ KIỂM: 2d51e45e
