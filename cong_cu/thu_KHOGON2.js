@@ -368,7 +368,7 @@ async function main() {
   const pnKo = await goi('nv', 'POST', '/kho/phieu-nhan', { dong: [{ nguyen_lieu_id: nMat, luong: 1 }], ma_gui: 'pnKo' });
   k('B3l K5 nhận hàng KHÔNG ảnh → 200 như thường, danh sách ảnh rỗng', pnKo.status === 200 && Array.isArray(pnKo.anh) && !pnKo.anh.length, moTa(pnKo));
   const bk = doc(path.join(MAY_CHU, 'routes', 'backup.js'));
-  k('B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL (có lý do), không trong BACKUP_TABLES', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh'\]/.test(bk)
+  k('B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL (có lý do), không trong BACKUP_TABLES', /BANG_KHONG_XUAT_EXCEL = \['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the'\]/.test(bk)
     && !/name: 'kho_anh_phieu'/.test(bk));
   const am = nap('utils/anhMon.js');
   k('B3m hằng số có tên: 400 KB, 3 ảnh / phiếu (server/utils/anhMon.js)', am.GIOI_HAN_ANH_PHIEU === 400 * 1024 && am.SO_ANH_PHIEU_TOI_DA === 3);
