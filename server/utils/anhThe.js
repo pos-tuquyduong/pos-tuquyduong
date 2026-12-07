@@ -68,13 +68,13 @@ function gan(router, loai, { db, loiGhi }) {
   });
 }
 
-/** Thêm `anh` (đường dẫn | null) vào từng dòng của danh sách; idCua(dòng) = id dòng gốc. Một câu đọc cột nhỏ; kho ảnh hỏng → anh null + log. */
-async function kemAnh(db, loai, ds, idCua = (x) => x.id) {
+/** Thêm `anh` (đường dẫn | null) vào từng dòng của danh sách; id dòng gốc = `x.id`. Một câu đọc cột nhỏ; kho ảnh hỏng → anh null + log. */
+async function kemAnh(db, loai, ds) {
   let ban = new Map();
   try {
     ban = new Map((await db.query('SELECT ma, phien_ban FROM pos_anh_the WHERE loai = ?', [loai])).map((r) => [Number(r.ma), r.phien_ban]));
   } catch (e) { console.error('kemAnh (danh sách vẫn trả, không ảnh):', e.message); }
-  return ds.map((x) => ({ ...x, anh: ban.has(Number(idCua(x))) ? duongAnh(loai, idCua(x), ban.get(Number(idCua(x)))) : null }));
+  return ds.map((x) => ({ ...x, anh: ban.has(Number(x.id)) ? duongAnh(loai, x.id, ban.get(Number(x.id))) : null }));
 }
 
 /** Xoá ảnh của dòng gốc đã xoá cứng (nhóm) — gọi trong giao dịch xoá. */
