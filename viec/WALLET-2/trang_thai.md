@@ -152,3 +152,57 @@ BÀI HỌC:
 - Lỗi 3: thư App KH — "không mở chứng chỉ mỗi lần; mỗi /toi chỉ thêm một lần đọc cài đặt".
 - Nghi ngờ 1: "10–20 ms" → "~10–25 ms" (số đo vòng 1: 11,4–22,7 ms trên chứng chỉ giả).
 - Nghi ngờ 2 (Object.freeze): không làm — không chỗ nào sửa cc (người soát đã grep), thêm khoá thì phải thêm ca + đột biến ngoài mục tiêu phiếu; ghi lại đây.
+
+## Soát độc lập — vòng 3 (/ra-soat, agent general-purpose mới, trên HEAD 3b024e7f) — chép nguyên báo cáo
+```
+ĐẠT, có 2 lỗi NHẸ, không có lỗi NẶNG. Nhánh không đụng tiền, điểm, ví, không lộ thông tin, không ra ngoài Phạm vi. Mọi con số trong hồ sơ khớp với lần chạy lại
+thật trên HEAD 3b024e7f (cây sạch, origin/viec/WALLET-2 = HEAD).
+LỖI TÌM ĐƯỢC:
+ 1. [NHẸ · K2/K3] cong_cu/thu_WALLET2.js:199-208 (T5c, thêm ở vòng sửa 2). Bài khoá cách làm chứ không khoá mối nguy.
+    - Cách đổi biến: thêm một khoảng trắng vào cuối. Mà moChungChi (server/utils/theVi.js:29-30) đã `.trim()` 4 biến P12, TYPE_ID, TEAM_ID, WWDR, nên kết quả mở
+      chứng chỉ y hệt.
+    - Thử một bản code ĐÚNG khác: băm giá trị đã chuẩn hoá (trim) thay vì giá trị thô. Bài ra 32 đạt · 4 hỏng (✗ T5c đổi RIÊNG P12 / TYPE_ID / TEAM_ID / WWDR — 0 lần).
+      Tức là code đúng vẫn bị báo đỏ oan.
+    - Mối nguy thật mà vòng 2 nêu ("đổi PASS_TYPE_ID thì thẻ vẫn ký bằng typeId cũ") không có ca nào kiểm trực tiếp, chỉ kiểm gián tiếp qua số lần mở .p12.
+    - Bài hiện tại khớp với lời hứa ở theVi.js:47, nên không sai luật. Nhưng tên ca "không dùng kết quả nhớ của bộ biến cũ" hứa nhiều hơn bài kiểm được.
+    - Cách gọn: đổi sang giá trị KHÁC THẬT (TYPE_ID / TEAM_ID chuỗi khác, WWDR / P12 bản giả thứ hai), rồi kiểm pass.json của /the-vi mang typeId / teamId mới.
+ 2. [NHẸ · K1, ghi chép] viec/WALLET-2/trang_thai.md:147-155 ("Vòng sửa 2"). Nghi ngờ 3 của vòng 2 (T5 "bật + đã cài" phụ thuộc thứ tự BANG, thu_WALLET2.js:127-133)
+    không được trả lời, cũng không ghi là bỏ qua. Mình tự kiểm: ca này KHÔNG phụ thuộc thứ tự. Chỉ hàng có công tắc bật mới gọi docChungChi (theVi.js:61-62), và lúc
+    đầu daNho.bam = null (theVi.js:49), nên hàng đứng đầu vẫn ra đúng 1 lần mở. Nên ghi một dòng như vậy để hồ sơ đủ.
+NGHI NGỜ:
+ - Phiếu ghi ngân sách "~120 dòng thử", thực tế thu_WALLET2.js 247 dòng + dot_bien.py 163 dòng. Hai ca T5c đầu (thu_WALLET2.js:189-198) trùng một phần với vòng lặp ở ca
+   PASS_MAT_KHAU (:200-208). Đột biến VS-WALLET2-NHO-THIEU-MAT-KHAU (dot_bien.py:51) có mẫu nới "(mật khẩu|RIÊNG PASS_MAT_KHAU)" nên ca bắt được là ca cũ; dựng lại ở thư
+   mục tạm: ca "đổi RIÊNG PASS_MAT_KHAU" cũng đỏ (33 đạt · 3 hỏng), không có lỗ. Chỉ là rườm.
+ - PUT /toi và xác minh không trả the_vi — hợp đồng ("Ghi chú v44" + TRA_LOI_APPKH.md:24) đã ghi rõ. Nếu App KH ghi đè hồ sơ bằng câu trả của PUT /toi thì nút sẽ ẩn tới
+   lần GET /toi sau. Việc phía App, đúng Phạm vi phiếu. Chỉ nêu.
+ - Neo đột biến của WALLET-1: đúng 3 đột biến khớp 0 lần (BV-WALLET-CONG-TAT, BV-WALLET-503, VS-WALLET-DEM-CA-503), không thêm cái nào.
+KIỂM THEO KHUÔN:
+ 1. K3 — `dot_bien.py --cay-goc 057cea6`: thu_WALLET2 7/29; thu_KH1 156/1 (E1); thu_ANHMON2 25/1 (E6); thu_THONGTINMON1 87/1 (C5b) — khớp bang_chung_do.txt:8-47.
+    `dot_bien.py`: đối chứng XANH (W1 84/0, W2 36/0); 24 BẮT / 24. T1 bỏ chú thích trước khi soi, kiểm VẮNG MẶT theViBat( / docChungChi( (E2, E13). Marker suông không xanh.
+ 2. K4 — chỉ theVi.js đọc 5 biến (:29-30, :48, :51); một chỗ gọi moChungChi (:52); chỗ gọi qua phần nhớ: index.js:264, :296; quay.js:43. Không đường vòng. Lỗi vòng 2 đã
+    xử lý thật (thu_WALLET2.js:200-208; theVi.js:46-47; TRA_LOI_APPKH.md:18). Không còn câu cũ ngoài phần trích báo cáo trong trang_thai.md.
+ 3. K5 — /toi tắt / bật chưa cài / bật đã cài; lỗi cài đặt → false, 200 (T7); /the-vi 404 → 503 → 429 → 200 (T4 + thu_WALLET1 84/0 + VS-WALLET2-DEM-LUOT-TRUOC); màn Cài
+    đặt không đổi nghĩa; đổi biến thì mở lại; App cũ bỏ qua trường lạ; hoá đơn bật giữ the_vi (spread index.js:56). Không chặn oan.
+ 4. K1 — theVi.js:47 nay khớp code; Ghi chú v44 (HOP_DONG_API_KH.md:74-80) khớp index.js:296-298; số trong trang_thai.md khớp (24/24, 84/0, 36/0, 7/29).
+ 5. Tiền: không đụng. 6. P1: không có file client/. 8. Đơn giản: code thật ~30 dòng, đúng chỗ; phần thử rườm như NGHI NGỜ.
+ Số ca trên HEAD: thu_WALLET2 36/0 · thu_WALLET1 84/0 · thu_KH1 157/0 · thu_ANHMON2 26/0 · thu_THONGTINMON1 88/0 · thu_HOPDONG_KH 182/0 — khớp SỐ CA. Không Chromium.
+NGHIỆM THU:    4/5 mục có bằng chứng · mục thiếu: A4 (phần npm test, --day-du, cong.js chay của phiên chính, chưa ghi vào trang_thai.md)
+ A1 có (theVi.js:60-64; index.js:264, :296-297; T1, T4, DAO-THU-TU; T5 "1 lần", T6 "0 lần") · A2 có (index.js:273; T2, T6, T7) · A3 có (PHIEN_BAN 44, bảng :39, Ghi chú
+ v44 :74-80, máy đọc :675, nhật ký :868-870; thu_HOPDONG_KH 182/0; không mã lỗi mới) · A4 bài thử + 24 đột biến; chờ npm test / --day-du / cong.js · A5 có (TRA_LOI_APPKH.md:6, :12-18).
+CHƯA SOÁT ĐƯỢC: npm test toàn bộ, --day-du, cong.js chay. Thời gian mở chứng chỉ Apple thật và độ trễ Turso trên Render. --no-verify / git add -A (diff chỉ có file
+ trong Phạm vi). Cách App KH dùng câu trả PUT /toi. Hai thư mục đột biến tự dựng (m_mk, m_norm) ở scratchpad, ngoài kho.
+BÀI HỌC:
+ - NGUYÊN TẮC (K3): ca "đổi đầu vào thì phải tính lại" phải đổi sang giá trị KHÁC VỀ NGHĨA rồi kiểm HẬU QUẢ; đừng dùng thay đổi mà hàm chuẩn hoá xoá mất. Phép thử: một
+   bản code đúng khác (băm giá trị đã chuẩn hoá) không được làm bài đỏ.
+ - KHOÁ (tuỳ chọn): sửa T5c theo hướng trên; mẫu VS-WALLET2-NHO-THIEU-MAT-KHAU chỉ nhận ca "đổi RIÊNG PASS_MAT_KHAU".
+ - NGUYÊN TẮC (ghi chép): mục "Vòng sửa n" phải trả lời TỪNG nghi ngờ của lần soát trước (làm / không làm + lý do).
+```
+
+### Vòng sửa 3 (máy, vòng cuối được phép — LUAT §6.5: lần soát cuối chỉ còn lỗi NHẸ, không đụng tiền / điểm / ví / bảo mật / ngoài Phạm vi)
+- Lỗi 1: T5c viết lại — đổi RIÊNG từng biến sang giá trị KHÁC VỀ NGHĨA và kiểm HẬU QUẢ: P12 / mật khẩu / WWDR hỏng → `the_vi` false ngay; TYPE_ID / TEAM_ID khác →
+  chứng chỉ dùng để ký (`theVi.docChungChi()`) mang typeId / teamId MỚI; trả lại → true. Bỏ hai ca T5c mật khẩu cũ (trùng). Mẫu VS-WALLET2-NHO-THIEU-MAT-KHAU chỉ nhận ca
+  "đổi RIÊNG PASS_MAT_KHAU".
+- Lỗi 2 (trả lời nghi ngờ 3 vòng 2): T5 "bật + đã cài" KHÔNG phụ thuộc thứ tự hàng của BANG — chỉ hàng công tắc bật mới gọi docChungChi (theVi.js theViDungDuoc: công tắc
+  xét trước), daNho.bam ban đầu null → hàng nào đứng đầu cũng ra đúng 1 lần mở (người soát vòng 3 tự kiểm).
+- Nghi ngờ (ngân sách thử): phiếu ~120 dòng, thực tế thu_WALLET2 ~240 dòng — phần lớn do hai vòng sửa thêm ca phần nhớ (soát đòi) + khung chứng chỉ giả chép từ WALLET1.
+- Nghi ngờ (PUT /toi không trả the_vi): đúng phiếu (chỉ /toi); thư App KH §3 đã ghi; không đổi.
