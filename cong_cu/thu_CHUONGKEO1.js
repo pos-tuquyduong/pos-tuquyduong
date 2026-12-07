@@ -100,6 +100,11 @@ async function main() {
     return bang([a, b], [null, null]);
   });
 
+  thu('L5 biên y = 0: ghi {trai, 0} đọc lại đúng {trai, 0}; thả vượt mép trên (y −50 → thaNut kẹp 0) → ghi → tải lại vẫn đúng chỗ', () => {
+    datVT(); C.ghiViTri({ phia: 'trai', y: 0 }); const a = C.docViTri();
+    datVT(); C.ghiViTri(C.thaNut(10, -50, 390, 800)); return bang([a, C.docViTri()], [{ phia: 'trai', y: 0 }, { phia: 'trai', y: 0 }]);
+  });
+
   muc('K · một lượt chạm (taoKeo, sự kiện giả): kéo xong KHÔNG mở sổ, chạm nhẹ mở sổ');
   const RECT = { left: 338, top: 100, right: 382, bottom: 144, width: 44, height: 44 };
   const ev = (x, y, nut = 0) => ({ button: nut, clientX: x, clientY: y, pointerId: 1, currentTarget: { getBoundingClientRect: () => RECT, setPointerCapture() {} } });
@@ -135,6 +140,9 @@ async function main() {
   thu('K11 bắt đầu lượt thì giữ con trỏ (setPointerCapture đúng pointerId) — tay lướt nhanh ra ngoài nút vẫn kéo tiếp; chuột phải không giữ', () => {
     const giu = []; const e = (nut, id) => ({ ...ev(360, 120, nut), pointerId: id, currentTarget: { getBoundingClientRect: () => RECT, setPointerCapture: (x) => giu.push(x) } });
     const { t } = lam(); t.xuong(e(0, 7)); t.tha(); t.xuong(e(2, 9)); return bang(giu, [7]);
+  });
+  thu('K12 thả thấp (đỉnh nút 600) trên màn 390 × 800 → y 600: kẹp theo CHIỀU CAO màn (innerHeight), không theo chiều rộng', () => {
+    datVT(); const { t, ghi } = lam(); t.xuong(ev(360, 120)); t.di(ev(360, 620)); t.tha(); return bang(ghi.vt, [{ phia: 'phai', y: 600 }]);
   });
   thu('K7 chuột di khi chưa bấm / sau khi thả: không dời nút; chuột phải (button 2) không bắt đầu lượt', () => {
     datVT(); const { t, ghi } = lam(); t.di(ev(10, 10)); t.xuong(ev(360, 120)); t.tha(); t.di(ev(10, 10));
@@ -175,6 +183,10 @@ async function main() {
   const nut = (tb.match(/<button type="button" className="chuong-nut".*$/m) || [''])[0];   // cả dòng: onClick có "=>" nên không cắt ở ">"
   k('S1b nút chuông nối đủ 4 sự kiện pointer (cảm ứng lẫn chuột) + onClick hỏi boBam() trước khi mở sổ',
     ['onPointerDown={tay?.xuong}', 'onPointerMove={tay?.di}', 'onPointerUp={tay?.tha}', 'onPointerCancel={tay?.tha}'].every((x) => nut.includes(x)) && /onClick=\{\(e\) => \{ if \(tay\?\.boBam\(e\)\) return;/.test(nut), nut);
+  k('S1c NutChuong nối đúng dây: khung nút rải kieuNut(vt, dangKeo) (cả nhánh ĐANG KÉO); taoKeo(setDangKeo, setVt) đúng thứ tự; vt đọc từ docViTri() khi keoDuoc',
+    /<span className=\{`chuong \$\{lop\}`\} \{\.\.\.kieuNut\(vt, dangKeo\)\}>/.test(tb) && /const \[dangKeo, setDangKeo\] = useState\(null\);/.test(tb)
+    && /const \[tay\] = useState\(\(\) => \(keoDuoc \? taoKeo\(setDangKeo, setVt\) : null\)\);/.test(tb) && /const \[vt, setVt\] = useState\(\(\) => \(keoDuoc \? docViTri\(\) : null\)\);/.test(tb),
+    (tb.match(/^.*(kieuNut|taoKeo\(|docViTri\().*$/gm) || []).join(' | ').slice(0, 300));
   const css = sach(DOC('client', 'src', 'index.css'));
   const iMed = css.lastIndexOf('@media (max-width: 768px)', css.indexOf('.chuong-noi { display: block'));
   const med = iMed >= 0 ? css.slice(iMed, css.indexOf('\n}', iMed)) : '';
@@ -221,7 +233,9 @@ async function main() {
       await keoChuot(360, 30, 365, 31); const moNhe = await coSo();
       if (moNhe) await tr.mouse.click(200, 700);   // bấm nền đóng sổ
       kD('D2 chạm nhẹ bằng chuột (dời 5 px) → sổ mở; nút không dời', moNhe && (await hop('.chuong-noi .chuong-nut')).r === 382, `sổ mở: ${moNhe}`);
-      await keoChuot(360, 30, 60, 400);
+      await tr.mouse.move(360, 30); await tr.mouse.down(); await tr.mouse.move(200, 300, { steps: 6 }); const giua = await hop('.chuong-noi .chuong-nut');
+      kD('D3a ĐANG kéo (chưa thả): nút đi theo tay — tâm nút ở chỗ con trỏ (200, 300)', Math.abs((giua.l + giua.r) / 2 - 200) <= 1 && Math.abs((giua.t + giua.b) / 2 - 300) <= 1, JSON.stringify(giua));
+      await tr.mouse.move(60, 400, { steps: 6 }); await tr.mouse.up();
       const b = await hop('.chuong-noi .chuong-nut'); const luu = await tr.evaluate(() => localStorage.getItem('pos_chuong_vi_tri'));
       kD('D3 kéo bằng chuột sang trái-giữa → thả: KHÔNG mở sổ, hít mép trái (left 8), giữ độ cao thả (378), máy nhớ', !(await coSo()) && b.phia === 'trai' && b.l === 8 && b.t === 378 && /"trai"/.test(luu || ''), JSON.stringify(b) + ' ' + luu);
       await mo(); const c = await hop('.chuong-noi .chuong-nut');

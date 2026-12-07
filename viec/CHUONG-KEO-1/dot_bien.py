@@ -59,6 +59,12 @@ DOT_BIEN = [
   ('VS-them-dang-keo', [(CK, "if (dangKeo) return { style:", "if (dangKeo) return { 'data-dang-keo': '', style:", 1)], r'✗ P4 '),
   # vòng sửa 2 (ra-soát vòng 2: bỏ setPointerCapture chỉ ca Chromium bắt)
   ('BV-giu-con-tro', [(CK, "      e.currentTarget.setPointerCapture?.(e.pointerId);\n", "", 1)], r'✗ K11 '),
+  # vòng sửa 4 (ra-soát vòng 3: đổi đối số ở CHỖ GỌI sống ở cổng; biên y = 0 không có ca) — đưa ĐÚNG các đột biến M1–M4, M7 của người soát vào bộ
+  ('VS-goi-kieuNut-null', [(TB, "{...kieuNut(vt, dangKeo)}", "{...kieuNut(vt, null)}", 1)], r'✗ S1c '),
+  ('VS-taoKeo-khong-nho', [(TB, "taoKeo(setDangKeo, setVt)", "taoKeo(setDangKeo, () => {})", 1)], r'✗ S1c '),
+  ('VS-taoKeo-dao', [(TB, "taoKeo(setDangKeo, setVt)", "taoKeo(setVt, setDangKeo)", 1)], r'✗ S1c '),
+  ('VS-rong-thay-cao', [(CK, "globalThis.innerWidth, globalThis.innerHeight", "globalThis.innerWidth, globalThis.innerWidth", 1)], r'✗ K12 '),
+  ('VS-y-0-bi-bo', [(CK, " && v.y >= 0 ?", " && v.y > 0 ?", 1)], r'✗ L5 '),
   ('BV-ve-luon-rong', [(CK, "return vt ? { 'data-phia': vt.phia, style: { '--chuong-y': `${vt.y}px` } } : {};", "return {};", 1)], r'✗ V1 '),
   ('BV-khung-khong-gan', [(TB, " {...kieuNut(vt, dangKeo)}>", ">", 1)], r'✗ V1 '),
   ('VS-keoDuoc-mac-dinh-bat', [(TB, "keoDuoc = false }", "keoDuoc = true }", 1)], r'✗ V3 '),
