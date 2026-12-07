@@ -118,7 +118,7 @@ async function phanU() {
   const d22 = T.daiDo(['192.168.4.9/22']);
   k('U3d /22 (đúng 1 024 ô) → 1 021 địa chỉ (ngay dưới trần: không bị cắt)', d22.length === 1021 && d22.includes('192.168.7.254'), d22.length);
   const d16 = T.daiDo(['10.5.6.7/16']);
-  k('U3e /16 → cắt ở trần: cửa sổ 1 024 ô quanh máy (10.5.4.0 … 10.5.7.255) trừ chính máy = 1 023; không 10.5.8.0', d16.length === 1023 && d16.includes('10.5.4.0')
+  k('U3e /16 → cắt ở trần: khối 1 024 ô căn theo bội 1 024, chứa máy (10.5.4.0 … 10.5.7.255) trừ chính máy = 1 023; không 10.5.8.0', d16.length === 1023 && d16.includes('10.5.4.0')
     && d16.includes('10.5.7.255') && !d16.includes('10.5.8.0') && !d16.includes('10.5.3.255'), d16.length);
   const d2 = T.daiDo(['10.5.6.7/16', '10.9.6.7/16']);
   k('U3f hai giao diện /16 → tổng vẫn ≤ 1 024 (trần chung)', d2.length === 1024, d2.length);
@@ -560,6 +560,9 @@ async function phanE() {
     await doi(() => nhan.slice(moc4).length >= 8, 20000);
     k('E4 máy in tắt hẳn: 8 lượt mất liên tục → dò ĐÚNG MỘT lần (DO_LAI_MS 60 s); máy MAC khác trong dải KHÔNG được nhận', soDo === 1
       && cau.ip.bill === '127.0.0.4' && !nhan.slice(moc4).some((x) => x.dia_chi?.bill), `dò ${soDo} lần · ${JSON.stringify(cau.ip)}` + t4.loi());
+    const cach = nhan.slice(moc4, moc4 + 8).slice(1).map((x, i) => x.luc - nhan[moc4 + i].luc);
+    k('E4b lượt không in, không báo IP mới → trạm CHỜ đủ nhịp (1 s) mới hỏi lại: 7 khoảng giữa 8 lượt đều ≥ 800 ms (không hỏi dồn dập)',
+      cach.length === 7 && Math.min(...cach) >= 800, JSON.stringify(cach));
     await tatTram(t4);
   } finally {
     for (const p of tram) { try { p.kill('SIGKILL'); } catch { /* đã tắt */ } }
