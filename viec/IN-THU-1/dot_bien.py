@@ -62,7 +62,7 @@ DOT_BIEN = [
   ('BV-26-don-cho-gom-lenh-thu', [(TRAM, " && l.nguon !== 'thu').map(", ").map(", 1)], r'✗ C3 '),
   ('VS-27-ve-tem-khong-dong-dau', [(VE, "if (lenh.loai === 'tem') t.dau = CHU_IN_THU; else t.ma = CHU_IN_THU;", "t.ma = CHU_IN_THU;", 1)], r'✗ C4 '),
   ('BV-28-ve-bill-khong-khung', [(VE, "<div class=\"lien\">${khung}${html(", "<div class=\"lien\">${html(", 1)], r'✗ C4 '),
-  ('VS-29-xemphieu-van-dem-lan-in', [(XEM, "if (mau || await ghi(", "if (await ghi(", 1)], r'✗ C5 '),
+  ('VS-29-xemphieu-van-dem-lan-in', [(XEM, "onClick={() => (mau ? setKho(k) : inRa(k))}", "onClick={() => inRa(k)}", 1)], r'✗ C5 '),
   ('BV-30-xemphieu-bo-css-in', [(XEM, "import './inPhieuKho.css';", "import './khongCo.css';", 1)], r'✗ C5 '),
   ('BV-31-cai-dat-khong-dung-phieu-mau', [(CD, "<XemPhieu id={0} mau={PHIEU_MAU}", "<XemPhieu id={0}", 1)], r'✗ C6 '),
   ('VS-32-phieu-mau-het-chu-in-thu', [(INP, "so_phieu: 'IN THỬ — KHÔNG PHẢI PHIẾU'", "so_phieu: 'PX-0001'", 1)], r'✗ C7 '),

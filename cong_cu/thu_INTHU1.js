@@ -302,7 +302,7 @@ async function main() {
     k('C3 màn Trạm in: lệnh thử hiện "In thử" thay mã đơn; không mời "In bằng máy này" cho lệnh thử (đơn 0 không có)', /nguon === 'thu'[^\n]{0,80}In thử/.test(tram) && /nguon !== 'thu'/.test(tram), '');
     k('C4 trang vẽ: lệnh thử (du_lieu.thu) → chữ IN THỬ cho bill (khung đầu mỗi liên), tem (dòng đầu `dau`), phiếu pha chế (dòng mã tờ `ma`)',
       /d\.thu === true/.test(ve) && ve.includes(`const CHU_IN_THU = '${CHU}'`) && /class="lien">\$\{khung\}/.test(ve) && /\.dau = CHU_IN_THU/.test(ve) && /\.ma = CHU_IN_THU/.test(ve));
-    k('C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho', /\bmau\b/.test(xem) && /if \(mau \|\| await ghi\(\(\) => api\.post\(`\/kho\/phieu\/\$\{id\}\/in`\)\)\)/.test(xem) && /import '\.\/inPhieuKho\.css'/.test(xem)
+    k('C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho', /\bmau\b/.test(xem) && /onClick=\{\(\) => \(mau \? setKho\(k\) : inRa\(k\)\)\}/.test(xem) && /import '\.\/inPhieuKho\.css'/.test(xem)
       && /const lui = mau \? null/.test(xem));
     k('C6 Cài đặt › In phiếu: hai nút "In thử A5" / "In thử A4", vẽ bằng XemPhieu (không chép khuôn) với PHIEU_MAU', /<XemPhieu [^>]*\bmau=\{PHIEU_MAU\}/.test(cd) && /NHAN_NUT_THU = \{ a5: 'In thử A5', a4: 'In thử A4' \}/.test(xem));
     const P = await import(pathToFileURL(path.join(CS, 'utils', 'inPhieu.js')).href);
