@@ -80,6 +80,7 @@ Code ~190 dòng (tim_may.js 75, tram_in.js 35, hangDoiIn.js 40, in.js 3, 072 12,
 ## Sau soát kế hoạch (agent phụ chỉ đọc, 07.12)
 - Bỏ "IP tạm" `ipCua` ở trạm: dò NGAY trong hoiMay (trước `/may/nhan`), hỏi lại trạng thái ở IP mới, báo `dia_chi` cùng lượt → POS trả cau_hinh.ip mới
   + lệnh trong CÙNG lượt → inLenh dùng IP mới. Ít code, không đua.
+  (Vòng sửa 2 — SAI khi POS từ chối IP mới: POS vẫn giao lệnh và trạm gửi vào IP cũ. Nay: lượt báo đổi máy đó vẫn báo MẤT, POS nhận → trạm hỏi lại NGAY.)
 - A3 gộp vào A2: bộ đếm mất của mỗi máy bắt đầu ở MAT_LIEN_TIEP − 1 khi trạm bật và khi dải mạng của chính máy đổi → lượt mất đầu tiên dò luôn;
   `nenDo` chỉ còn { coMac, mat, doLuc, bayGio }. Thử đổi mạng: cờ `--mang=<tệp>` (đọc mỗi lượt) — ca E5; E3 khởi động: 1 lượt mất (không 2).
 - `hocDiaChi` ghi `WHERE ip = <cũ> AND mac = <cũ>` (đua với PUT xoá MAC). MAC 00…, quảng bá, multicast bị từ chối ở POS (S4d) và ở trạm (U1/U2).
