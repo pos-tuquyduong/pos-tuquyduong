@@ -256,3 +256,7 @@ A7     ĐỦ bằng chứng máy: máy chủ + tab Bán hàng A7a–A7h; ô tả
 ```
 
 HEAD ĐÃ KIỂM: 852e0125
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 4630fb81
