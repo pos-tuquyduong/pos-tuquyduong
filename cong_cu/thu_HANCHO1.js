@@ -294,22 +294,24 @@ async function main() {
   }
   k('T1b chưa biết đã ghi KHÔNG lan sang lỗi nghiệp vụ: 400 HET_HANG → bao_loi', (await T.xuLyThuHong({ loi: { code: 'HET_HANG', status: 400 }, phienId: null })).viec === 'bao_loi');
 
-  muc('[M1–M5] Màn: máy chủ treo → "Máy chủ chậm — bấm Thử lại", bấm lại gọi lại (không quay mãi)');
+  muc('[M1–M5] Màn: máy chủ treo → "Máy chủ chậm — bấm Thử lại" (máy chủ trả 503 → lời của máy chủ) + nút Thử lại, bấm lại gọi lại (không quay mãi)');
   const M = khungManHinh();
+  let chuCho = { mau: /Máy chủ chậm/, ten: 'Máy chủ chậm' };
   const thuMan = async (ten, rel, props, duong, moTruoc, tenRieng) => {
     soYc = {};
     const Goc = await M.nap(rel, props, tenRieng);
     const man = M.dung(Goc);
     if (moTruoc) { await man.doi(() => !!man.nut(moTruoc), 1000); man.nut(moTruoc)?.props.onClick(M.ev()); }
-    const hien = await man.doi(() => /Máy chủ chậm/.test(man.toan()) && !!man.nut('Thử lại'), 2500);
-    k(`${ten} sau hạn: hiện "Máy chủ chậm" + nút "Thử lại", hết chữ "Đang tải"`, hien && !/Đang tải/.test(man.toan()), man.toan().slice(0, 160));
+    const hien = await man.doi(() => chuCho.mau.test(man.toan()) && !!man.nut('Thử lại'), 2500);
+    k(`${ten} sau hạn: hiện "${chuCho.ten}" + nút "Thử lại", hết chữ "Đang tải"`, hien && !/Đang tải/.test(man.toan()), man.toan().slice(0, 160));
     if (!hien) return;
     const truoc = soYc[duong] || 0;
     man.nut('Thử lại').props.onClick(M.ev());
     const goiLai = await man.doi(() => (soYc[duong] || 0) > truoc, 1500);
     k(`${ten} bấm "Thử lại" → gửi lại ${duong}`, goiLai, `${truoc} → ${soYc[duong] || 0}`);
   };
-  for (const [kieu, dich] of [['', 'treo'], [' · máy chủ trả 503 KHO_QUA_HAN', 'cham503']]) {   // quầy tự hết hạn · máy chủ hết hạn trước quầy
+  for (const [kieu, dich, cho] of [['', 'treo', chuCho], [' · máy chủ trả 503 KHO_MAT_KET_NOI (kho quá hạn)', 'cham503', { mau: /Mất kết nối máy chủ — thử lại/, ten: LOI_DOC_KHO }]]) {   // quầy tự hết hạn · máy chủ hết hạn trước quầy
+    chuCho = cho;
     globalThis.fetch = (u, o) => { soYc[String(u).split('?')[0]] = (soYc[String(u).split('?')[0]] || 0) + 1; return fetchGoc(`http://127.0.0.1:${congQ}/${dich}`, o); };
     await thuMan('M1 CapHang (nhật ký hạng)' + kieu, ['components', 'CapHang.jsx'], { sdt: '0901000001', coQuyen: false }, '/api/pos/membership/nhat-ky/0901000001');
     await thuMan('M2 DoiQua (kho quà)' + kieu, ['components', 'DoiQua.jsx'], { sdt: '0901000001' }, '/api/pos/loyalty/qua/0901000001', '🎫 Đổi quà');
