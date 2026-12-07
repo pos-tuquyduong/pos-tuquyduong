@@ -53,4 +53,5 @@ Số ca trên code ĐÃ VÁ (HEAD):
 SỐ CA cong_cu/thu_WALLET2.js: 35
 SỐ CA cong_cu/thu_KH1.js: 157
 SỐ CA cong_cu/thu_ANHMON2.js: 26
-SỐ CA cong_cu/thu_THONGTINMON1.js: 88
+# Chat bàn 48 (ghép main e358c360): ANH-APP-1 thêm ca C6b → 89 ca ở head (C5 + C5b của việc này giữ nguyên).
+SỐ CA cong_cu/thu_THONGTINMON1.js: 89

@@ -558,6 +558,7 @@ chayBaiThat('cong_cu/thu_KHNAP1.js');   // KH-NAP-1: nạp trên App (dòng nạ
 chayBaiThat('cong_cu/thu_VIQUA2.js');   // VI-QUA-2: /api/kh báo phần trả bằng Quà chào mừng — báo giá qua_chao_mung_dung_duoc = số đơn thật trừ, đơn tra_qua_chao_mung
 chayBaiThat('cong_cu/thu_BAO1a.js');   // BAO-1a: thông báo nổi chung (xanh tự ẩn, đỏ có nút đóng), bánh cóc alert(, nút ghi khoá khi đang xử lý
 chayBaiThat('cong_cu/thu_TBXEP1.js');   // TB-XEP-1: thông báo mỗi loại một chỗ (giữa dưới chỉ 1 · thẻ góc ≤ 3 + "+n" · dải trên cùng 1 + "(+n)" · 🔔 sổ hôm nay), đơn App → thẻ, ship → thẻ
+chayBaiThat('cong_cu/thu_CHUONGKEO1.js');   // CHUONG-KEO-1: nút 🔔 nổi điện thoại kéo được (chạm nhẹ vẫn mở sổ), hít mép, nhớ chỗ trên máy; phần Chromium ngoài dòng tổng
 chayBaiThat('cong_cu/thu_KETNOI1.js');   // KET-NOI-1: đọc tự thử lại khi rớt kết nối kho, mã lượt bấm thu tiền (một phiên / một đơn), lỗi mạng 503 dễ hiểu, đo chậm
 chayBaiThat('cong_cu/thu_KHOCHAM1.js');   // KHO-CHAM-1: trả lời kho > 64 KiB không treo (fetch Node), hạn mọi câu kho + huỷ thật, 503 đúng lời đọc / ghi, [CHAM] cỡ trả lời
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
@@ -962,6 +963,7 @@ chayBaiThat('cong_cu/thu_ANHTHE1.js');   // ANH-THE-1: ảnh gói nạp / mệnh
 chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ liệu (068, chỉ chủ quán ghi + nhật ký, ảnh 23 KB, /api/kh/menu nhu_cau_ds + moi, màn danh sách + bảng tick)
 chayBaiThat('cong_cu/thu_INTHU1.js');   // IN-THU-1: nút In thử từng loại tờ (lệnh order 0 / nguon thu — không đơn, không tiền, không số HD; tối đa 1 lệnh chờ / loại, hạn 300 s; thử xếp sau lệnh thật) + In thử A5 / A4 phiếu kho; vẽ thật bằng Chromium
 chayBaiThat('cong_cu/thu_THONGTINMON1.js');   // THONG-TIN-MON-1: giới thiệu dài + link YouTube (073, PUT /thong-tin, GET /:id/thong-tin, /api/kh/menu v42), khối Kho, trang Giá bán gỡ form
+chayBaiThat('cong_cu/thu_NHANRO1.js');   // NHAN-RO-1: chữ trên màn nói rõ mục đích — "Mô tả hiển thị trên web" + gợi ý từng ô, bảng chữ rà soát Kho / Cài đặt, không đụng màn bản mẫu đã chốt
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;
@@ -1060,6 +1062,7 @@ nhom('S · GIẢ LẬP QUẦY (TU-CHAY-4) — một ngày bán hàng trên máy 
 const MT_SACH = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(PATH|HOME|TMPDIR|LANG|LC_ALL|SYSTEMROOT)$/.test(k)));
 chayBaiThat('cong_cu/tu_thu/thu_tu_thu.js', MT_SACH);   // TU-THU-1: khung bộ tự thử (KHÔNG mở trình duyệt) — gia_lap trao máy main({ thuMuc }), khoá mạng, Ahamove / ngân hàng giả, báo cáo; bộ trình duyệt chạy tay
 chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH);   // DON-HOP-1: iPhone — hộp nổi nằm TRÊN thanh dưới (.bottom-nav z-index 45: dưới mọi lớp phủ, trên nội dung · dvh) · nút Mở Huỷ đơn ở hộp Xoá hẳn (một vị từ huyDuoc) · dòng Phí giao ở chi tiết đơn (cùng hàm phiGiaoCuaHoaDon với tờ in); phần đo Chromium chạy khi có trình duyệt
+chayBaiThat('cong_cu/thu_INCHU1.js', MT_SACH);   // IN-CHU-1: màn Cài đặt hoá đơn — 7 tiêu đề khối "… — in trên bill" (hết HEADER / FOOTER), đuôi không gãy dòng ở 390 px; Chromium đo khi có trình duyệt
 chayBaiThat('viec/TU-THU-1/thu_khoa_mt.js');   // TU-THU-1 (soát vòng 3): bài thử của phép MT_SACH dưới đây chạy kèm — phép đổi thì bài thấy ngay
 // TU-THU-1 (soát vòng 1): bài NẠP cong_cu/gia_lap/chay.js chạy với môi trường máy (Replit có Secrets) → A1 của gia_lap TỪ CHỐI, npm test đỏ oan.
 // Trên MỖI DÒNG có chữ chayBaiThat — gọi thẳng, mảng của vòng for cùng dòng, … — bài nằm dưới cong_cu/ · tu_chay/ · viec/ (nháy đơn, kép

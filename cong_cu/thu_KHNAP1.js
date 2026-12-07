@@ -508,8 +508,8 @@ async function main() {
   await chay('E', async () => {
     const gn = await goi('GET', '/kh/goi-nap');
     const ds = gn.j.data || [];
-    k('C1 GET /goi-nap không token → gói bật, thứ tự thu_tu (200k trước 100k), gói tắt không có, đúng 4 trường { ma, ten, tra, vao }', la(gn, 200) && ds.length === 2
-      && ds[0].ma === G2 && ds[1].ma === G1 && !ds.some((x) => x.ma === GTAT) && ds.every((x) => bang(Object.keys(x).sort(), ['ma', 'ten', 'tra', 'vao']))
+    k('C1 GET /goi-nap không token → gói bật, thứ tự thu_tu (200k trước 100k), gói tắt không có, đúng 5 trường { ma, ten, tra, vao, anh } (ANH-APP-1 thêm anh)', la(gn, 200) && ds.length === 2
+      && ds[0].ma === G2 && ds[1].ma === G1 && !ds.some((x) => x.ma === GTAT) && ds.every((x) => bang(Object.keys(x).sort(), ['anh', 'ma', 'ten', 'tra', 'vao']))
       && ds[1].tra === 100000 && ds[1].vao === 105000, JSON.stringify(gn.j));
     k('C1 ten chuỗi không rỗng; tra, vao nguyên đồng; vao ≥ tra', ds.length > 0 && ds.every((x) => typeof x.ten === 'string' && x.ten.length > 0
       && Number.isInteger(x.tra) && Number.isInteger(x.vao) && x.vao >= x.tra), JSON.stringify(ds));

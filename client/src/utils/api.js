@@ -413,7 +413,8 @@ export const giftCardApi = {
 
 // ANH-THE-1: ảnh gói Nạp tiền / mệnh giá Gift card / hạng thẻ / nhóm món — MỘT khuôn; ghi CHỈ chủ quán (máy chủ chặn); ảnh đọc qua đường dẫn `anh` trong danh sách.
 const DUONG_ANH_THE = { nap: (ma) => `/goi-nap/${ma}/anh`, gift: (ma) => `/gift-card/menh-gia/${ma}/anh`, hang: (ma) => `/tiers/${ma}/anh`,
-  nhom: (ma) => `/products/nhom/${encodeURIComponent(ma)}/anh` };
+  nhom: (ma) => `/products/nhom/${encodeURIComponent(ma)}/anh`,
+  o: (ma) => `/products/o/${ma}/anh`, qua: (ma) => `/rewards/${ma}/anh` };   // ANH-APP-1: ô cố định màn Bán hàng (tat_ca | nap | the) · quà đổi điểm
 export const anhTheApi = {
   gui: (loai, ma, khoi) => api.request(DUONG_ANH_THE[loai](ma), { method: 'PUT', headers: { 'Content-Type': khoi.type }, body: khoi }),
   // thu nhỏ ở máy như ảnh món (cùng ANH_MON) rồi gửi — nhập lười để AnhMon.jsx không kéo Kho/anh vào bó của nó
@@ -423,7 +424,8 @@ export const anhTheApi = {
     if (!khoi) throw new Error('Máy không thu nhỏ được ảnh này — chọn ảnh khác');
     return anhTheApi.gui(loai, ma, khoi);
   },
-  xoa: (loai, ma) => api.delete(DUONG_ANH_THE[loai](ma))
+  xoa: (loai, ma) => api.delete(DUONG_ANH_THE[loai](ma)),
+  oCoDinh: () => api.get('/products/nhom').then((r) => r.o_co_dinh || {})   // ANH-APP-1: ảnh hiện tại của ba ô cố định
 };
 
 // DIEM-MON-1: công tắc tích điểm theo món / gói / hạng (Cài đặt → Điểm thưởng; đổi cần quyền manage_promotions)

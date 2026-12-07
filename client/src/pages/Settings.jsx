@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
@@ -27,6 +27,7 @@ import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đánh giá Google (chỉ chủ quán)
+import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
@@ -501,7 +502,7 @@ export default function Settings() {
     } catch (err) { baoLoiTu('sửa số quà còn', err); }
   };
   const deleteReward = async (r) => {
-    if (!window.confirm(`Ẩn quà "${r.name}"?`)) return;
+    if (!window.confirm(`Ẩn quà "${r.name}"?${r.anh ? ` Ảnh của quà cũng bị xoá${r.is_active ? ' — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm)' : ''}.` : ''}`)) return;   // ANH-APP-1: ẩn quà xoá ảnh cùng giao dịch (phiếu A3); nút bật / tắt giữ ảnh
     try {
       const data = await pkgApi('DELETE', `/api/pos/rewards/${r.id}`);
       if (!data.success) throw data;
@@ -1204,7 +1205,7 @@ export default function Settings() {
             <>
               <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Điểm thưởng</div>
               <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                Các con số dưới đây lưu trong cài đặt, không nằm trong code. Chỉnh xong bấm Lưu là áp dụng ngay.
+                Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
@@ -1563,6 +1564,8 @@ export default function Settings() {
               {rewards.length === 0 ? (
                 <p style={{ color: 'var(--phu)', fontSize: 13 }}>Chưa có quà nào. Thêm ở trên.</p>
               ) : (
+                <>
+                <div className="kho-nho" style={{ margin: '0 0 0.5rem' }}>Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web</div>{/* ANH-APP-1: nói rõ ảnh hiện ở đâu — đứng NGOÀI khung cuộn ngang của bảng */}
                 <div className="table-responsive">
                 <table className="table" style={{ width: '100%', fontSize: 13 }}>
                   <thead>
@@ -1580,7 +1583,12 @@ export default function Settings() {
                   <tbody>
                     {rewards.map(r => (
                       <tr key={r.id} style={{ borderTop: '1px solid var(--vien)', opacity: r.is_active ? 1 : 0.5 }}>
-                        <td style={{ padding: '8px' }}>{r.name}</td>
+                        <td style={{ padding: '8px' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <OAnhThe api={anhTheApi} loai="qua" ma={r.id} anh={r.anh} ten={r.name} laChu={toi?.role === 'owner'}
+                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} />{r.name}
+                          </span>
+                        </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
                         <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
                         <td style={{ padding: '8px' }}>
@@ -1610,6 +1618,7 @@ export default function Settings() {
                   </tbody>
                 </table>
                 </div>
+                </>
               )}
             </>
           ) : tab === 'flash' ? (
