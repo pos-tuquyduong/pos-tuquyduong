@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.dont_write_bytecode = True
 GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 D = 'server/utils/donApp.js'
-CT = 'return Math.max(0, tam + phi - than.tong);'
+CT = 'return tinhGiam({ subtotal: tam, shipping_fee: phi, total: than.tong }).tong;'
 PHI = 'const nguyen = Number.isInteger, phi = than.giao ? than.giao.phi : 0;'
 TONG = 'if (!nguyen(than.tong) || !nguyen(phi)) return null;'
 TP_DONG = 'tam += d.thanh_tien + tp.reduce((s, t) => s + t.thanh_tien, 0);'
@@ -25,7 +25,7 @@ DOT_BIEN = [
   # ── công thức ──
   ('VS-tra-0-cung-trong-ham', [(D, CT, 'return 0;', 1)], r'✗ G2 '),
   ('BV-bo-goi-ham-tra-0', [(D, 'giam: giamCuaThan(than) };', 'giam: 0 };', 1)], r'✗ G2 '),
-  ('VS-bo-phi-giao', [(D, CT, 'return Math.max(0, tam - than.tong);', 1)], r'✗ G5 '),
+  ('VS-bo-phi-giao', [(D, CT, 'return tinhGiam({ subtotal: tam, shipping_fee: 0, total: than.tong }).tong;', 1)], r'✗ G5 '),
   ('VS-cong-ma-aha-vao-giam', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao ? than.giao.phi + (than.giao.phi === 20000 ? 5000 : 0) : 0;', 1)], r'✗ G6 '),
   ('VS-cong-voucher-ship-vao-giam', [(D, PHI, 'const nguyen = Number.isInteger, phi = than.giao ? than.giao.phi + (than.giao.phi === 15000 ? 10000 : 0) : 0;', 1)], r'✗ G5 '),
   ('VS-khong-chan-am', [(D, CT, 'return tam + phi - than.tong;', 1)], r'✗ B tong lớn hơn'),

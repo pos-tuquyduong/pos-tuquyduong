@@ -462,7 +462,7 @@ function giamCuaThan(than) {
     if (!nguyen(d.thanh_tien) || !tp.every((t) => nguyen(t.thanh_tien))) return null;
     tam += d.thanh_tien + tp.reduce((s, t) => s + t.thanh_tien, 0);
   }
-  return Math.max(0, tam + phi - than.tong);
+  return tinhGiam({ subtotal: tam, shipping_fee: phi, total: than.tong }).tong;   // CÙNG hàm với đơn đã trả: không hạng / Flash → phần còn lại = mã / quà, chặn âm ở đó
 }
 
 /** KH-TOMTAT-1 — tóm tắt đơn cho Lịch sử đơn. `ext` = { o: dòng pos_orders, n, ten } của đơn thật (tomTatDonThat), thiếu → đơn App chưa có đơn thật.
