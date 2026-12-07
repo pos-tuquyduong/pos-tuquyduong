@@ -253,9 +253,10 @@ async function phanS() {
     await bao(['192.168.1.32'], MAC, ipNay);
     await bao({ toString: () => '192.168.1.33' }, MAC, ipNay);
     const e1 = await nhan({ may: {}, dia_chi: { bill: { ip: '192.168.1.34', mac: [MAC], tu: ipNay } } });
+    await bao(ipNay, [MAC2], ipNay);
     const x4e = await xem();
     k('S4e sai KIỂU (IP / MAC là mảng, đối tượng thay chuỗi) → không nhận, IP vẫn là chuỗi; trạm vẫn 200', x4e.ip?.bill === ipNay && typeof x4e.ip.bill === 'string'
-      && x4e.mac?.bill?.mac === MAC && e1.status === 200, JSON.stringify([x4e.ip, x4e.mac?.bill, e1.status]));
+      && x4e.mac?.bill?.mac === MAC && !x4e.mac.bill.canh && e1.status === 200, JSON.stringify([x4e.ip, x4e.mac?.bill, e1.status]));
 
     const k1 = await bao('192.168.1.40', MAC, ipNay, 'bill');
     const sai = await nhan({ may: {}, dia_chi: { bill: { ip: '192.168.1.41', mac: MAC, tu: '192.168.1.40' } } }, 'khoa_sai_' + 'x'.repeat(10));
@@ -447,7 +448,7 @@ async function phanE() {
     await giuMotLuot(async () => {
       await may4.dong();
       may11 = await mayGia('127.0.0.11', may4.cong);
-      viet([['127.0.0.1', 'a0-b1-c2-d3-e4-f5'], ['127.0.0.11', '6c-c1-47-55-0d-54']]);
+      viet([['127.0.0.4', '6c-c1-47-55-0d-54'], ['127.0.0.11', '6c-c1-47-55-0d-54']]);   // Windows còn giữ mục cũ .4 ĐỨNG TRƯỚC
     });
     const moc = nhan.length;
     await doi(() => cau.ip.bill === '127.0.0.11', 20000);

@@ -17,6 +17,8 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BAI = 'cong_cu/thu_TRAMMAC1.js'
 HD, R, B72 = 'server/utils/hangDoiIn.js', 'server/routes/in.js', 'server/nang_cap/072_mac_may_in.js'
 TT, TM, TI = 'tram_in/tram_in.js', 'tram_in/tim_may.js', 'client/src/pages/TramIn/index.jsx'
+TMM = 'client/src/pages/TramIn/MayInMac.jsx'
+HOC = "  try { await hocDiaChi(diaChi); } catch (e) { console.error('In TRAM-MAC-1 học địa chỉ:', e.message); }\n"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -28,14 +30,19 @@ DOT_BIEN = [
   ('VS-MAC-NHAN-MULTICAST', [(HD, " && !(parseInt(m, 16) & 1)", "", 1)], r'✗ S4d '),
   ('VS-MAC-NHAN-00', [(HD, "m !== '00:00:00:00:00:00' && ", "", 1)], r'✗ S4d '),
   ('BV-KIEM-TU', [(HD, " || b.tu !== ip[k]", "", 1)], r'✗ S7b '),
-  ('BV-DOI-KHI-MAC-KHAC', [(HD, "    } else if (m.mac === b.mac) {", "    } else if (m.mac) {", 1)], r'✗ S3 '),
+  ('BV-DOI-KHI-MAC-KHAC', [(HD, "    } else if (m.mac === b.mac && ", "    } else if (m.mac && ", 1)], r'✗ S3 '),
+  ('BV-KIEU-IP', [(HD, "typeof ip === 'string' && ", "", 1)], r'✗ S4e '),
+  ('BV-KIEU-MAC', [(HD, "typeof m === 'string' && ", "", 1)], r'✗ S4e '),
+  ('BV-CANH-CHAN-DOI', [(HD, " && !m.canh && ", " && ", 1)], r'✗ S8 '),
+  ('BV-MAY-KHAC-CHAN-DOI', [(HD, " && !Object.keys(ip).some((x) => ip[x] === b.ip && mac[x]?.mac !== b.mac)", "", 1)], r'✗ S8b '),
+  ('BV-BOC-LOI-HOC', [(HD, HOC, "  await hocDiaChi(diaChi);\n", 1)], r'✗ S9 '),
   ('VS-DE-MAC-KHI-KHAC', [(HD, "      else m.canh = { mac: b.mac, ip: b.ip, luc: getNow() };", "      else m.mac = b.mac;", 1)], r'✗ S2 '),
   ('BV-HET-CANH', [(HD, "      else if (m.mac === b.mac) { if (!m.canh) continue; delete m.canh; }", "      else if (m.mac === b.mac) continue;", 1)], r'✗ S2b '),
   ('BV-DOI-THEO-CUNG-IP', [(HD, "      for (const x of Object.keys(ip)) if (ip[x] === cu) ip[x] = b.ip;", "      ip[k] = b.ip;", 1)], r'✗ S6 '),
   ('VS-DOI-THEO-MOI-MAY', [(HD, "if (ip[x] === cu) ip[x] = b.ip;", "ip[x] = b.ip;", 1)], r'✗ (S2c|S6) '),
   ('BV-GHI-DOI', [(HD, "      m.doi = { cu, moi: b.ip, luc: getNow() };\n", "", 1)], r'✗ S2c '),
-  ('BV-HOC-DIA-CHI', [(HD, "  await hocDiaChi(diaChi);\n", "", 1)], r'✗ S1 '),
-  ('VS-HOC-SAU-DOC-TRAM', [(HD, "  await hocDiaChi(diaChi);\n", "", 1),
+  ('BV-HOC-DIA-CHI', [(HD, HOC, "", 1)], r'✗ S1 '),
+  ('VS-HOC-SAU-DOC-TRAM', [(HD, HOC, "", 1),
     (HD, "  const t = await docTram();\n  await donHang();\n  await themDonApp(t);", "  const t = await docTram();\n  await hocDiaChi(diaChi);\n  await donHang();\n  await themDonApp(t);", 1)], r'✗ S2c '),
   ('BV-CAU-HINH-MAC', [(HD, "ip: t.ip, mac, nhip_giay", "ip: t.ip, nhip_giay", 1)], r'✗ (S0|S1) '),
   ('BV-QUEN-MAC-O-TRONG', [(HD, ".filter(([k]) => ip[k])", "", 1)], r'✗ S7c '),
@@ -57,8 +64,12 @@ DOT_BIEN = [
   ('VS-DAI-GOM-CHINH-MAY', [(TM, " && a !== may)", ")", 1)], r'✗ U3b '),
   ('VS-DAI-CO-DINH-24', [(TM, "    const co = 2 ** (32 - Number(p));", "    const co = 256;", 1)], r'✗ U3c '),
   ('BV-TRAN-SONG-SONG', [(TM, "Math.min(DO_SONG_SONG, ds.length)", "ds.length", 1)], r'✗ U6 '),
-  ('VS-TIM-NGOAI-DAI', [(TM, "if (m === mac && trong.has(ip)) return ip;", "if (m === mac) return ip;", 1)], r'✗ U5 '),
-  ('VS-TIM-MAC-KHAC', [(TM, "if (m === mac && trong.has(ip)) return ip;", "if (trong.has(ip)) return ip;", 1)], r'✗ (U5|E4) '),
+  ('VS-TIM-NGOAI-DAI', [(TM, "dsMac.includes(m) && trong.has(ip) && ", "dsMac.includes(m) && ", 1)], r'✗ U5 '),
+  ('VS-TIM-MAC-KHAC', [(TM, "if (dsMac.includes(m) && trong.has(ip)", "if (trong.has(ip)", 1)], r'✗ (U5|E4) '),
+  ('BV-BO-QUA-IP-CU', [(TM, "!uuTien.includes(ip) && ", "", 1)], r'✗ (U5b|E2) '),
+  ('BV-UU-TIEN-CHUA-IP', [(TM, "chua(b) - chua(a) || ", "", 1)], r'✗ U3h '),
+  ('VS-UU-TIEN-MANG-LON', [(TM, "Number(b[1]) - Number(a[1])", "Number(a[1]) - Number(b[1])", 1)], r'✗ U3g '),
+  ('BV-UU-TIEN-TRUYEN', [(TT, ", uuTien: canDo.map((k) => cauHinh.ip[k]) }", " }", 1)], r'✗ E2 '),
   ('BV-NEN-DO-DU-LUOT', [(TM, "mat >= MAT_LIEN_TIEP && ", "mat >= 1 && ", 1)], r'✗ (U4b|E2b) '),
   ('VS-NEN-DO-THUA-LUOT', [(TM, "mat >= MAT_LIEN_TIEP && ", "mat > MAT_LIEN_TIEP && ", 1)], r'✗ (U4|E2b|E3|E5) '),
   ('BV-NEN-DO-TRAN-GIO', [(TM, " && bayGio - doLuc >= DO_LAI_MS", "", 1)], r'✗ (U4c|E4) '),
@@ -70,14 +81,17 @@ DOT_BIEN = [
   ('VS-DOI-MANG-CHI-LUC-BAT', [(TT, "const doiMang = mang.join() !== kyMang;", "const doiMang = kyMang === null;", 1)], r'✗ E5 '),
   ('BV-GHI-LAN-DO', [(TT, "    s.doLuc = Date.now();\n", "", 1)], r'✗ E4 '),
   ('BV-HOI-LAI-IP-MOI', [(TT, "    may[k] = await M.hoiTrangThai(k, moi, CONG_MAY);\n", "", 1)], r'✗ E2b? '),
-  ('VS-BAO-TU-SAI', [(TT, "tu: ip };", "tu: moi };", 1)], r'✗ E2 '),
+  ('VS-BAO-TU-SAI', [(TT, "{ ip: moi, mac: cauHinh.mac[k], tu: cauHinh.ip[k] }", "{ ip: moi, mac: cauHinh.mac[k], tu: moi }", 1)], r'✗ E2 '),
   ('BV-BAO-DIA-CHI', [(TT, "goiPos('/may/nhan', { may, dia_chi })", "goiPos('/may/nhan', { may })", 1)], r'✗ E1 '),
   ('BV-DOC-ARP-HOC', [(TT, "if (traLoi.length && Date.now() - docArpLuc >= DOC_ARP_MS) {", "if (false) {", 1)], r'✗ E1 '),
   # ── màn Trạm in ──
-  ('BV-MAN-MAC', [(TI, "      {m?.mac && <div style={{ fontSize: 12, color: '#64748b' }}>", "      {false && <div style={{ fontSize: 12, color: '#64748b' }}>", 1)], r'✗ C1 '),
-  ('BV-MAN-CANH', [(TI, "      {m?.canh && <div style={{ fontSize: 12, color: '#dc2626' }}>", "      {false && <div style={{ fontSize: 12, color: '#dc2626' }}>", 1)], r'✗ C3 '),
-  ('VS-LUU-GHI-IP-CU', [(TI, "? ip[x] : moi[x]", "? ip[x] : ip[x]", 1)], r'✗ C6 '),
-  ('BV-LUU-DOC-LAI', [(TI, "        const moi = (await inTramApi.tram()).data.ip || {};\n", "        const moi = goc;\n", 1)], r'✗ C6 '),
+  ('BV-MAN-LUON-NULL', [(TMM, "  if (!m?.mac) return null;", "  return null;", 1)], r'✗ C[123] '),
+  ('BV-MAN-CANH', [(TMM, "{m.canh && <div", "{false && <div", 1)], r'✗ C3 '),
+  ('VS-MAN-CANH-MAU-XAM', [(TMM, "fontSize: 12, color: '#dc2626'", "fontSize: 12, color: '#64748b'", 1)], r'✗ C3 '),
+  ('BV-MAN-DOI', [(TMM, "{m.doi ? ", "{false ? ", 1)], r'✗ C2 '),
+  ('VS-LUU-GHI-IP-CU', [(TMM, "? ip[x] : moi[x]", "? ip[x] : ip[x]", 1)], r'✗ C6 '),
+  ('BV-LUU-DOC-LAI', [(TI, "gopIpKhiLuu(ip, goc, (await inTramApi.tram()).data.ip || {})", "gopIpKhiLuu(ip, goc, goc)", 1)], r'✗ C7 '),
+  ('BV-GAN-MAC-MAY', [(TI, "<MacMayIn m={t.mac?.[k]} />", "<MacMayIn m={null} />", 1)], r'✗ C7 '),
 ]
 
 
