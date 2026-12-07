@@ -63,11 +63,11 @@
    **Đề xuất của máy:** nếu bạn muốn ẩn quà mà vẫn giữ ảnh, việc sau chỉ cần bỏ một dòng `xoaTheoMa(tx, 'qua', id)` (+ sửa ca B3g) — vì quà không bao giờ bị
    xoá cứng nên không có ảnh "mồ côi" cần dọn.
 6. Chưa có `anh` (phiếu không đòi): mệnh giá gift card trên App (`/gift-card`), `/qua-da-doi`, `hang` trong `/toi`; tab Gift card ở màn Bán hàng vẫn chữ trần.
+7. Neo đột biến của `viec/ANH-THE-1/dot_bien.py` trỏ câu SQL cũ của anhThe.js (nay viết bằng `${B}`) — bộ đột biến của việc cũ, không chạy trong cổng việc này.
 8. `server/routes/rewards.js` POST / và PUT /:id còn trả `500 { error: err.message }` (lộ lời máy, không `code`) — việc này không chạm hai route đó
    (chỉ sửa GET / và DELETE /:id vừa chạm). Đề xuất: chuyển sang `loiGhi` ở việc sau.
 9. `/menu` `nhom_ds` chỉ gồm nhóm có trong bảng pos_nhom_mon (đúng phiếu). Món có category không thuộc bảng (dữ liệu cũ) vẫn ở `data[]` nhưng không có tab —
    App chỉ thấy ở "Tất cả". Hiếm (Kho chặn đổi sang nhóm không có); chưa đo dữ liệu production.
-7. Neo đột biến của `viec/ANH-THE-1/dot_bien.py` trỏ câu SQL cũ của anhThe.js (nay viết bằng `${B}`) — bộ đột biến của việc cũ, không chạy trong cổng việc này.
 
 ## A7 — chủ quán thử tay trên điện thoại (đăng nhập tài khoản chủ quán)
 1. Kho › Thiết lập › Món & công thức → bấm ✎ cạnh nhóm **Topping** → bấm ô ảnh, chọn một ảnh → mở màn Bán hàng: tab **Topping** có ảnh nhỏ trước chữ.
