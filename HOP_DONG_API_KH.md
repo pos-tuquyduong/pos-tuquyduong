@@ -1,10 +1,10 @@
 # Hợp đồng cổng `/api/kh` — POS ↔ App KH
 
-PHIEN_BAN: 40
-NGAY: 2026-12-06
+PHIEN_BAN: 42
+NGAY: 2026-12-07
 DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-TOMTAT-1 + KH-THE-1) + HUY-1 + VOUCHER-2 + QC-APP-1 + KH-NAP-1 + MATKHAU-1 + QUA-TANG-1 (routes/kh/giftCard.js, utils/giftCard.js, nang_cap/056_gift_card.js, routes/kh/matKhau.js, utils/matKhauKhach.js, nang_cap/038_mat_khau_khach.js, utils/lichSuVi.js, routes/goi-nap.js, routes/thanh-toan.js, utils/viKhach.js, routes/quang-cao.js, nang_cap/028_quang_cao.js, routes/chuong-trinh.js, routes/tiers.js, server/routes/kh/index.js, loi.js, middleware/khachAuth.js, utils/pinKhach.js, utils/maKhach.js,
   routes/wallets.js loiGhi, routes/signup-codes.js, utils/giaHang.js, utils/gioHoatDong.js, utils/donApp.js, utils/dongHoaDon.js, utils/giuCho.js, utils/membershipStatus.js, nang_cap/003_xung_ho_khach.js,
-  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
+  nang_cap/005_thong_tin_mon.js, utils/quaChaoMung.js, nang_cap/061_qua_chao_mung.js (VI-QUA-1; VI-QUA-2: utils/viKhach.js quaKhiTru), utils/thongTinMon.js, utils/nhuCau.js + nang_cap/068_nhu_cau.js (NHU-CAU-1), nang_cap/006_don_app.js, nang_cap/013_hang.js, nang_cap/023_quyen_loi_hang.js) + KH-MUA-2 (routes/kh/giao.js, utils/giaoHang.js, nang_cap/039_giao_app.js) + XOA-TK-1 (utils/xoaTaiKhoan.js, nang_cap/046_xoa_tai_khoan.js) + DANH-GIA-1 (utils/danhGia.js, nang_cap/063_danh_gia.js) + HO-SO-2 (utils/hoSoKhach.js, nang_cap/062_ho_so.js) + DOI-DIEM-1 (utils/doiQua.js, nang_cap/050_doi_diem.js) + GIOI-THIEU-1 (utils/gioiThieu.js, nang_cap/055_gioi_thieu.js) + THONG-TIN-MON-1 (nang_cap/073_gioi_thieu_youtube.js) — bài thử cong_cu/thu_HOPDONG_KH.js canh khớp code
 
 <!-- Nguồn DUY NHẤT về cổng /api/kh. Chủ: POS. Đổi cổng → đổi file này cùng PR, tăng PHIEN_BAN, ghi nhật ký (luật L2).
      Khối HOP_DONG_MAY_DOC là phần máy đọc: bài thử hợp đồng của POS và bộ kiểm của App KH cùng dựa vào nó. -->
@@ -40,7 +40,7 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 | `PUT /toi` | có | `{ ten?, xung_ho?, dia_chi?, ngay_sinh?, email?, gioi_tinh?, hoa_don? }` — ít nhất một khoá; xem "Hồ sơ", "Ghi chú v9", "Ghi chú v30" | `khach { sdt, ten, ngay_tao, xung_ho, dia_chi, ngay_sinh, email, gioi_tinh, hoa_don? }` |
 | `POST /toi/dong-y` | có | `{ phien_ban }` (số nguyên 1–9999) — xem "Ghi chú v39" | `dong_y_phien_ban` |
 | `POST /gia-han` | có | — | `token`, `het_han` — xem "Tự gia hạn" |
-| `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh, moi }` + cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (v37: xem "Ghi chú v37") — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19 |
+| `GET /menu` | không bắt buộc | — (không token: ≤ 300 lần / phút mỗi IP, vượt → 429 `QUA_NHIEU_LAN`) | `data[] { ma, ten, nhom, nhom_ten, nhom_thu_tu, gia, con_hang, ton_cu, ton_luc, gia_hang[] { hang_id, gia }, nhu_cau[], the_chat[], mo_ta, cong_dung, thanh_phan, anh, moi, gioi_thieu, youtube }` + cấp ngoài `nhu_cau_ds[] { id, ten, anh, icon, thu_tu }` (v37: xem "Ghi chú v37"; `gioi_thieu`, `youtube` v42: xem "Ghi chú v42") — `con_hang` có thể `null`; trường mới (v4) xem "Ghi chú v4"; `anh` (v21): xem "Ghi chú v21"; `ghi_chu_nhanh[]`, `topping[]` + cấp ngoài `topping_toi_da_phan` (v20): xem "Ghi chú v20"; `nhom_ten`, `nhom_thu_tu` (v19): xem nhật ký v19 |
 | `GET /diem` | có | — | `points`, `history` |
 | `GET /qua` | có | — | `diem`, `data[] { id, ten, loai, diem, du_diem, con, mo_ta, doi_o }` — kho quà đổi điểm; xem "Ghi chú v31" |
 | `POST /qua/:id/doi` | có | `{ ma_bam? }` (`id` = `data[].id` của `GET /qua`) — KHÔNG cần PIN, chỉ quà `loai: "voucher"` | `data { ma, loai, ten, het_han, diem_da_tru, diem_con }` — xem "Ghi chú v31" |
@@ -101,6 +101,16 @@ DOC_TU_CODE: POS main (KH-SP-1 + KH-MUA-1 + CT-1a + HANG-1 + CK-NOIDUNG-1 + KH-T
 - **Một luật cho cả ba chỗ ghi:** chỉ ghi khi số gửi LỚN HƠN số đang lưu (mỗi dòng = lần đầu khách đồng ý bản đó); bằng / nhỏ hơn → không ghi, không lỗi. Gửi hai lần
   cùng lúc → một dòng.
 - Bắt buộc đồng ý (`CHUA_DONG_Y`) CHƯA bật — xem "Đã hẹn". Xoá tài khoản (XOA-TK-1) GIỮ các dòng đồng ý (chỉ id khách).
+
+### Ghi chú v42 — giới thiệu dài + link video YouTube của món (`/menu`, THONG-TIN-MON-1, chủ quán 07.12 15:51; thư App KH 07.12c)
+- Mỗi món của `GET /menu` thêm `gioi_thieu` (chữ, ≤ 2000 ký tự, CÓ xuống dòng — POS lưu `\n`, không HTML; App hiện giữ xuống dòng, không tự dịch
+  thẻ / markdown) và `youtube` (link video, ≤ 300 ký tự). Chưa nhập → `null` (khoá luôn có mặt). Không xoá / đổi tên trường nào — App v41 chạy nguyên.
+- `youtube` luôn là link `https://` có tên máy ĐÚNG BẰNG một trong `youtube.com` · `www.youtube.com` · `m.youtube.com` · `youtu.be` (không cổng, không
+  tên người dùng, không khoảng trắng) — POS kiểm lúc ghi. POS KHÔNG đọc mã video: App tự lấy mã từ các dạng `youtu.be/<mã>`, `/watch?v=<mã>`,
+  `/shorts/<mã>`, `/live/<mã>`; dạng App không đọc được → App ẩn nút xem video (đừng báo lỗi).
+- Chủ quán nhập MỌI thông tin món cho khách ở MỘT chỗ: Kho › Thiết lập › Món & công thức › <món> › khối "Thông tin cho khách (App)" (mô tả ngắn, thành
+  phần, công dụng, nhu cầu, hợp thể chất, giới thiệu dài, link video). App KH chỉ đọc (giới thiệu dài + video trước nhập ở `/admin` của App — từ v42 nhập ở POS, theo chủ quán 07.12 15:51).
+- Không cửa mới dưới `/api/kh`, không mã lỗi mới của `/api/kh` (mã `YOUTUBE_SAI` chỉ ở cửa ghi của quầy `PUT /api/pos/products/thong-tin`).
 
 ### Ghi chú v38 — máy nhận thông báo "Đơn đã sẵn sàng" (THONG-BAO-1, chủ quán chốt 01.12 "1a 2a 3a", duyệt kế hoạch 01.12 19:10)
 - Ba cửa trên là mục "Đã hẹn — THONG-BAO-1" chuyển lên, ĐÚNG tên đã chốt. **Công tắc** "Gửi thông báo cho khách" (Cài đặt POS › App khách hàng) mặc định TẮT —
@@ -483,12 +493,12 @@ Thêm vào MỖI đơn của `GET /don` và vào `don` của `GET /don/:ma` (ch�
 
 ### Ghi chú v4 — thông tin ngắn của món (`/menu`)
 - Mỗi món thêm: `nhu_cau[]`, `the_chat[]` (mảng MÃ; chưa nhập → `[]`), `mo_ta`, `cong_dung`, `thanh_phan` (chữ; chưa nhập → `null`), `anh` (từ v21, ANH-MON-1:
-  đường dẫn ảnh món hoặc `null` nếu chưa có — xem "Ghi chú v21"; trước v21 luôn `null`). Quầy nhập ở Cài đặt → Sản phẩm; không trường nào khác của `/menu` đổi.
+  đường dẫn ảnh món hoặc `null` nếu chưa có — xem "Ghi chú v21"; trước v21 luôn `null`). Quầy nhập ở Kho › Thiết lập › Món & công thức › <món> › "Thông tin cho khách (App)" (từ v42); không trường nào khác của `/menu` đổi.
 - Mã `nhu_cau` ∈ `ngu_ngon` (Ngủ ngon) · `dep_da` (Đẹp da) · `am_bung` (Ấm bụng) · `tinh_tao` (Tỉnh táo) · `bo_khi` (Bổ khí) · `giai_nhiet` (Giải nhiệt).
   Mã `the_chat` ∈ `binh_hoa` (Bình hoà) · `khi_hu` (Khí hư) · `duong_hu` (Dương hư) · `am_hu` (Âm hư) · `dam_thap` (Đàm thấp) · `thap_nhiet`
   (Thấp nhiệt) · `huyet_u` (Huyết ứ) · `khi_uat` (Khí uất) · `dac_bam` (Đặc bẩm). Nguồn mã thể chất: `server/utils/thongTinMon.js`. **Từ v37 mã + tên
   nhu cầu là dữ liệu — đọc ở `nhu_cau_ds` của chính `/menu` (Ghi chú v37), 6 mã trên là bản gieo ban đầu.** App hiện nguyên mã lạ (đừng báo lỗi). Độ dài tối đa: `mo_ta` 160 · `cong_dung` 160 · `thanh_phan` 200 ký tự.
-- Cửa ghi nằm ở quầy (`PUT /api/pos/products/thong-tin`, quyền cài đặt) — KHÔNG thuộc `/api/kh`; App KH chỉ đọc.
+- Cửa ghi nằm ở quầy (`PUT /api/pos/products/thong-tin`, quyền "Sửa món, giá, nhóm món") — KHÔNG thuộc `/api/kh`; App KH chỉ đọc.
 
 ### Đặt đơn (v5 — KH-MUA-1, nhận tại quán)
 - **Giờ:** (giỏ có đồ uống — giỏ không có đồ uống bán mọi giờ, v13) đặt / báo giá khi quán đóng → 400 `NGOAI_GIO`; quán mở nhưng đã ngừng nhận đơn App (`nhan_don: false` của `/gio-hoat-dong`) → 400
@@ -631,7 +641,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 <!-- HOP_DONG_MAY_DOC -->
 ```json
 {
-  "phien_ban": 40,
+  "phien_ban": 42,
   "goc": "/api/kh",
   "cua": [
     { "pt": "POST", "duong": "/dang-nhap/xin-ma", "token": false, "tra": ["lay_ma_tai_quay"] },
@@ -645,7 +655,7 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
     { "pt": "POST", "duong": "/toi/dong-y", "token": true, "tra": ["dong_y_phien_ban"] },
     { "pt": "PUT", "duong": "/toi", "token": true, "tra": ["khach.sdt", "khach.ten", "khach.ngay_tao", "khach.xung_ho", "khach.dia_chi", "khach.ngay_sinh", "khach.email", "khach.gioi_tinh"] },
     { "pt": "POST", "duong": "/gia-han", "token": true, "tra": ["token", "het_han"] },
-    { "pt": "GET", "duong": "/menu", "token": "tuy_chon", "tra": ["data[].ma", "data[].ten", "data[].nhom", "data[].nhom_ten", "data[].nhom_thu_tu", "data[].gia", "data[].con_hang", "data[].ton_cu", "data[].ton_luc", "data[].gia_hang[].hang_id", "data[].gia_hang[].gia", "data[].nhu_cau", "data[].the_chat", "data[].mo_ta", "data[].cong_dung", "data[].thanh_phan", "data[].anh", "data[].ghi_chu_nhanh", "data[].topping", "data[].moi", "nhu_cau_ds[].id", "nhu_cau_ds[].ten", "nhu_cau_ds[].anh", "nhu_cau_ds[].icon", "nhu_cau_ds[].thu_tu"] },
+    { "pt": "GET", "duong": "/menu", "token": "tuy_chon", "tra": ["data[].ma", "data[].ten", "data[].nhom", "data[].nhom_ten", "data[].nhom_thu_tu", "data[].gia", "data[].con_hang", "data[].ton_cu", "data[].ton_luc", "data[].gia_hang[].hang_id", "data[].gia_hang[].gia", "data[].nhu_cau", "data[].the_chat", "data[].mo_ta", "data[].cong_dung", "data[].thanh_phan", "data[].anh", "data[].ghi_chu_nhanh", "data[].topping", "data[].moi", "data[].gioi_thieu", "data[].youtube", "nhu_cau_ds[].id", "nhu_cau_ds[].ten", "nhu_cau_ds[].anh", "nhu_cau_ds[].icon", "nhu_cau_ds[].thu_tu"] },
     { "pt": "GET", "duong": "/diem", "token": true, "tra": ["points", "history"] },
     { "pt": "GET", "duong": "/qua", "token": true, "tra": ["diem", "data[].id", "data[].ten", "data[].loai", "data[].diem", "data[].du_diem", "data[].con", "data[].mo_ta", "data[].doi_o"] },
     { "pt": "POST", "duong": "/qua/:id/doi", "token": true, "tra": ["data.ma", "data.loai", "data.ten", "data.het_han", "data.diem_da_tru", "data.diem_con"] },
@@ -828,3 +838,6 @@ Lỗi máy bất ngờ ở hai cửa này → 500 `LOI_MAY_CHU` như mọi cửa
 - v40 · 06.12.2026 · XOA-TK-1 (máy ghi tạm v37 sau GIOI-THIEU-1 v36 — viết là v27 ngày 01.12; chat bàn 47 gộp sau DONG-Y-1 v39 → v40; đúng tên "Đã hẹn — App iPhone" bản chốt 01.12): thêm `GET /toi/truoc-khi-xoa` và `POST /toi/xoa-tai-khoan` (token) — khách tự xoá tài
   khoản: ẩn danh hoá, không xoá sổ; số dư / điểm / voucher / gói / thẻ mất, không hoàn; công tắc tắt → 404 `KHONG_TIM_THAY`. 3 mã lỗi mới (`XAC_NHAN_SAI`,
   `CON_DON_DANG_LAM`, `TK_GIA_DINH`). Không xoá / đổi tên trường cũ, không đổi cửa cũ — App v36 chạy nguyên. Xem "Ghi chú v40".
+- v42 · 07.12.2026 · THONG-TIN-MON-1 (chat POS bàn 48; đứng sau v41 WALLET-1 chưa gộp): `GET /menu` mỗi món thêm `gioi_thieu` (chữ nhiều dòng ≤ 2000) và `youtube` (link https
+  youtube.com / www. / m. / youtu.be ≤ 300) — `null` khi chưa nhập; chỗ nhập dời về Kho › Thiết lập › Món & công thức. Không cửa mới, không mã lỗi mới của `/api/kh`,
+  không xoá / đổi tên trường — App cũ chạy nguyên. Xem "Ghi chú v42".
