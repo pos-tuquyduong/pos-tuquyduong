@@ -998,6 +998,47 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .table th { color: #B91C1C; }
 }
 
+/* DON-GOP-1 — mục "📦 Đơn": một danh sách đơn quầy + App + giao. Máy tính: một hàng lưới; máy tính bảng: hàng gói; điện thoại: thẻ xếp dọc. */
+.dg-loc { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; }
+.dg-nut-loc { padding: 0.4rem 0.8rem; border-radius: 16px; border: 1px solid var(--vien); background: #fff; color: var(--chu); cursor: pointer; font-size: 0.85rem; flex: none; }
+.dg-nut-loc.bat { background: var(--lam); color: #fff; border-color: var(--lam); font-weight: 600; }
+.dg-cho-tick { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; flex: none; }
+.dg-tim { max-width: 240px; min-width: 150px; flex: none; }
+.dg-may { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 0.75rem; font-weight: 600; font-size: 0.9rem; }
+.dg-vi { border: 1px solid var(--vang); background: var(--vang-nhat); border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; font-size: 0.9rem; }
+.dg-vi.het { border-color: var(--do); background: var(--do-nhat); }
+.dg-ds { display: flex; flex-direction: column; }
+.dg-dong { display: grid; grid-template-columns: 7rem 1fr 7rem 11rem auto; gap: 8px 12px; align-items: center; padding: 10px 6px; border-top: 1px solid var(--vien); cursor: pointer; }
+.dg-dong:first-child { border-top: 0; }
+.dg-dong small { display: block; color: var(--phu); font-size: 0.75rem; }
+.dg-dong.dg-cho { background: var(--do-nhat); }
+.dg-dong.dg-huy { color: var(--phu); text-decoration: line-through; }
+.dg-tien { text-align: right; font-weight: 700; }
+.dg-tac { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+.dg-ghi-chu { grid-column: 1 / -1; font-size: 0.75rem; color: var(--phu); }
+.dg-buoc-nhan { font-size: 0.8rem; font-weight: 700; display: block; }
+.dg-buoc-thanh { display: flex; gap: 2px; margin-top: 3px; }
+.dg-buoc-thanh i { flex: 1; height: 5px; border-radius: 3px; background: var(--vien); }
+.dg-buoc-thanh i.da { background: var(--luc); }
+.dg-tong { padding: 10px 6px 0; border-top: 2px solid var(--vien); font-weight: 700; }
+.dg-xbuoc { padding: 3px 0; font-size: 0.9rem; }
+.dg-xbuoc.nay { color: var(--vang-dam); font-weight: 700; }
+.dg-xbuoc.chua { color: var(--phu); }
+.dg-theo { background: #ecfeff; border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 0.85rem; }
+.dg-loi { color: var(--do); font-size: 0.85rem; margin-top: 4px; }
+.dg-loi-tai { border: 1px solid var(--vang); background: var(--vang-nhat); border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; font-size: 0.9rem; }
+.dg-mon { color: var(--chu); overflow-wrap: anywhere; }
+@media (max-width: 1024px) {
+  .dg-dong { grid-template-columns: 6rem 1fr 6rem 9rem; }
+  .dg-tac { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (max-width: 640px) {
+  .dg-dong { grid-template-columns: 1fr auto; }
+  .dg-buoc-nhan + .dg-buoc-thanh { min-width: 8rem; }
+  .dg-dong > .dg-buoc { grid-column: 1 / -1; }
+  .dg-tac .btn { min-height: 44px; }
+}
+
 /* NHU-CAU-1 — Cài đặt › App khách hàng › Nhu cầu: danh sách + bảng tick (điện thoại: mỗi món một thẻ, hàng nút có nhãn) */
 .nc-dong { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--vien); flex-wrap: wrap; }
 .nc-nho { padding: 4px 8px; }
