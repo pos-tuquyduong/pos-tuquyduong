@@ -44,6 +44,7 @@ Khách hội viên bấm "Thêm vào Ví Apple" trong App iPhone → thẻ Tứ 
 - HOP_DONG_API_KH.md
 - cong_cu/thu_WALLET1.js
 - cong_cu/thu_HOPDONG_KH.js
+- cong_cu/thu_NHUCAU1.js   <!-- chat bàn 48, 07.12 15:30: CHỈ thêm theViApi vào api giả (AppKhachHang.jsx import mới) -->
 - kiem_tra_truoc_khi_giao.js
 - client/src/pages/CaiDat/AppKhachHang.jsx
 - client/src/utils/api.js
