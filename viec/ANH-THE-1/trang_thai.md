@@ -93,3 +93,16 @@ Chạy: `python3 viec/ANH-THE-1/dot_bien.py` (hoặc kèm tên). Mỗi đột bi
 
 Đột biến ĐÃ BỎ vì tương đương: `VS-NHOM-XOA-ANH-LUON` (bỏ `if (r.changes)` quanh `xoaTheoMa`) — khi nhóm còn món, giao dịch trả `{ huy: true }` và hoàn tác nên xoá thừa không có tác dụng; A7c vẫn xanh đúng.
 Lần chạy đầu có 5 đột biến SỐNG (BV-HEX-DOC, VS-XOA-MOI-LOAI, VS-DS-MOI-LOAI, BV-UI-XOA-MAY-CHU, BV-UI-API-PUT) → thêm ca A2o2, dòng canh chéo loại, dò SQL ở A2e, A3i–A3k, ép PUT / DELETE ở A3e; chạy lại 61/61 BẮT.
+
+## Vòng sửa 1 (sau /ra-soat lần 1 — KHÔNG ĐẠT)
+Báo cáo soát (chép tóm tắt; người soát tự chế 16 đột biến, 9 SỐNG): lỗi 1 K3 — A7g chỉ dò chuỗi, đổi khoá / bộ lọc bản đồ ảnh nhóm (`BanHangMoi.jsx:117`) vẫn xanh; lỗi 2 K3+K1 — chú thích "bộ đọc thân đứng SAU xác thực + quyền" không ca nào khoá (đảo `...chuQuan, nhanAnh` vẫn xanh); lỗi 3 K4 — màn Kho đọc nhóm từ `server/kho/duLieu.js:69` (không có `anh`), không từ `GET /products/nhom`; lỗi 4 K1 — tên ca SL2 ở thu_NHUCAU1 còn nói "không đổi"; lỗi 5 — chưa ghi `cong.js chay` / soát bảo mật. Nghiệm thu: A1–A4 có bằng chứng; A5 thiếu `cong.js chay` + soát bảo mật (làm ở bước sau); A6 chờ chủ quán thử tay; A7 thiếu ô tải ảnh trong Kho (Câu hỏi 2).
+Đã sửa:
+- Ca A2j2 (3 vai × 4 loại): thân QUÁ trần mà không quyền → 401 / 403, KHÔNG 413. Đột biến VS-THU-TU-CONG-DOC-THAN (đảo thứ tự) → đỏ A2j2.
+- Ca A7h: CHẠY đúng biểu thức dựng bản đồ ảnh nhóm lấy từ `BanHangMoi.jsx` (khoá = mã nhóm, bỏ nhóm không ảnh). Đột biến VS-UI-BH-BAN-DO-KHOA-TEN · VS-UI-BH-BAN-DO-BO-LOC · VS-UI-BH-BAN-DO-CAT-RONG → đỏ A7h. Chạy lại 4 đột biến mới: BẮT 4/4 (tổng 65).
+- thu_NHUCAU1 SL2: tên ca nói đúng "đúng 4 bảng". `anhThe.js` `kemAnh`: bỏ tham số `idCua` không ai dùng.
+- thu_ANHTHE1: 176 ca xanh; đỏ trên gốc (6 đạt · 16 hỏng) ở `bang_chung_do.txt`, `SỐ CA` cập nhật 176.
+- Câu hỏi 2 bổ sung (lỗi 3): nếu thêm `Kho/DanhSachMon.jsx` vào Phạm vi thì CHƯA đủ — hộp sửa nhóm đọc `dl.nhom_mon` (`DanhSachMon.jsx:43`) từ `/kho`, câu `SELECT` ở `server/kho/duLieu.js:69` không có `anh`; cần thêm file đó vào Phạm vi (kèm `anh` qua `anhThe.kemAnh`) HOẶC cho màn đọc thêm `GET /products/nhom`. Đề xuất: cách thứ hai (không đụng `server/kho/`).
+## Phát hiện (ngoài việc, không sửa)
+- `OAnhThe` vẽ `<img>` không có `onError`, và `HangThe.jsx` giữ `anhDoi` ghi đè `h.anh` tới khi tải lại trang: máy khác đổi ảnh hạng thì màn này hiện ảnh vỡ tới khi tải lại. Nhẹ, không tiền.
+- Dòng băm phiên bản ảnh là bản sao thứ 5 (`products.js:464`, `nhuCau.js:141`, `am-thanh.js:79`, `anhNguyenLieu.js:16`, `anhThe.js`) — gom về `anhMon.js` là việc dọn riêng.
+- Ca K5 chỉ phủ `/api/kh/goi-nap`, chưa phủ `/api/kh/menu` / đường hạng của khách (hai nơi này không đổi trong việc này).

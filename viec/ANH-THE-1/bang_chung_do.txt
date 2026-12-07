@@ -31,7 +31,7 @@ Lệnh: python3 viec/ANH-THE-1/dot_bien.py --cay-goc 61ff649b   (cây gốc + b�
 Bốn bài cũ (thu_ANHMON1 / KHOGON2 / NHUCAU1 / SAOLUU2) đổi vì chủ quán DUYỆT 4 bảng (07.12 cách 1) → bài sửa thường, đỏ trên gốc (LUAT_XAY_APP §6.8).
 
 SỐ CA cong_cu/thu_ANHMON1.js: 80
-SỐ CA cong_cu/thu_ANHTHE1.js: 163
+SỐ CA cong_cu/thu_ANHTHE1.js: 176
 SỐ CA cong_cu/thu_KHOGON2.js: 95
 SỐ CA cong_cu/thu_NHUCAU1.js: 146
 SỐ CA cong_cu/thu_SAOLUU2.js: 40
