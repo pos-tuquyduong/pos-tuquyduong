@@ -282,6 +282,12 @@ async function main() {
     const psChu = await tao('phieu-phat-sinh', PS, tkChu), dhChu = await tao('phieu-dat', DH_VUOT, tkChu);
     k('[K5] "Chỉ chủ quán": chủ quán tạo phiếu PS và phiếu ĐH (cả vượt hạn mức) → TỰ DUYỆT', la(psChu.r, 200) && tt(psChu) === 'da_duyet' && la(dhChu.r, 200) && tt(dhChu) === 'da_duyet',
       `${moTa(psChu.r)} · ${tt(psChu)} / ${moTa(dhChu.r)} · ${tt(dhChu)}`);
+    // luồng hợp lệ cũ: nhân viên được cấp "Xuất kho không cần duyệt" ở "Ai được làm gì" (KHO-SUA-LOAT-1 B2) vẫn tự duyệt — Cài đặt việc chỉ đổi QUẢN LÝ
+    await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed, created_at) VALUES ('staff', 'kho_xuat_khong_duyet', 1, ?)", [getNow()]);
+    const psNvQuyen = await tao('phieu-phat-sinh', PS, tkNv1);
+    await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'kho_xuat_khong_duyet'");
+    k('[K5] "Chỉ chủ quán": nhân viên CÓ quyền "Xuất kho không cần duyệt" tạo phiếu PS → vẫn TỰ DUYỆT (quyền theo "Ai được làm gì" không bị chặn oan)', la(psNvQuyen.r, 200) && tt(psNvQuyen) === 'da_duyet',
+      `${moTa(psNvQuyen.r)} · ${tt(psNvQuyen)}`);
     const chuDuyet = await goi('POST', `/pos/kho/phieu/${dhQl.p?.id}/duyet`, {}, tkChu);
     k('[K5] "Chỉ chủ quán": chủ quán duyệt phiếu ĐH của quản lý → 200, phiếu thành đã duyệt', la(chuDuyet, 200) && (await db.queryOne('SELECT trang_thai FROM kho_phieu WHERE id = ?', [dhQl.p?.id]))?.trang_thai === 'da_duyet', moTa(chuDuyet));
 

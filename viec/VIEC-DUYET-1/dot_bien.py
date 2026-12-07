@@ -18,6 +18,8 @@ H, KD, NC = 'server/utils/hangDoiIn.js', 'server/kho/duong.js', 'server/nang_cap
 RG, AM = 'server/routes/gift-card.js', 'server/utils/amThanh.js'
 VT, M = 'client/src/pages/TramIn/VeTrang.jsx', 'client/src/pages/QuanLy/menu.js'
 KX = 'client/src/pages/Kho/XemPhieu.jsx'
+ACQ_NGUOI = ("  const duoc = viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(tx)).phieu_kho);\n"
+             "  return { nguoi: req.user.username, vaiTro: req.user.role === 'manager' && !duoc ? null : req.user.role, quanLy: duoc, maGui: maGuiCua(req), luc };")
 KIEM_TX = "  const k = await kiemDuyet(tx, ai);\n  if (k.loi) return k;\n  const l = await chot(tx, ai, \"trang_thai = 'duyet'\");"
 BO_KIEM_TX = "  const k = { y: await docYeuCau(tx, ai.id, ai.luc) };\n  const l = await chot(tx, ai, \"trang_thai = 'duyet'\");"
 
@@ -89,6 +91,17 @@ DOT_BIEN = [
   ('VS-IN-THANG-MOI-THE', [(D, "WHERE loai = 'gift' AND to_so = ? AND trang_thai IN", "WHERE loai = 'gift' AND ? IS NOT NULL AND trang_thai IN", 1)], r'✗ A3 \(soát 3\) in thẳng thẻ C1'),
   ('VS-IN-THANG-MOI-LOAI', [(D, "WHERE loai = 'gift' AND to_so = ? AND trang_thai IN", "WHERE to_so = ? AND trang_thai IN", 1)], r'✗ A3 \(soát 3\) in thẳng thẻ C1'),
   ('BV-LOI-CHI-THE-IN-DUOC', [(D, " AND (${G.sqlTrangThai}) = 'chua_nhap'))", "))", 1)], r'✗ A3 \(soát 3\) thẻ đã huỷ'),
+  # ── A-CQ: phiếu kho của quản lý lúc tạo theo Cài đặt việc (server/kho/duong.js nguoiCua — MỘT vị từ với nút Duyệt / hộp) ──
+  ('BV-ACQ-QL-TU-DUYET', [(KD, ACQ_NGUOI, "  return { nguoi: req.user.username, vaiTro: req.user.role, quanLy: VAI_QUAN_LY.includes(req.user.role), maGui: maGuiCua(req), luc };", 1)],
+   r'✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu (PHÁT SINH|ĐẶT HÀNG)'),
+  ('VS-ACQ-GIU-VAI-TRO', [(KD, "vaiTro: req.user.role === 'manager' && !duoc ? null : req.user.role,", 'vaiTro: req.user.role,', 1)],
+   r'✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu (PHÁT SINH|ĐẶT HÀNG)'),
+  ('VS-ACQ-CHU-QUAN-BI-CHO', [(KD, "viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(tx)).phieu_kho);\n  return", "(await viecDuLieu.docCaiDat(tx)).phieu_kho.ai_duyet === 'ql';\n  return", 1),
+                              (KD, "req.user.role === 'manager' && !duoc ? null", '!duoc ? null', 1)], r'✗ \[K5\] "Chỉ chủ quán": chủ quán tạo phiếu'),
+  ('VS-ACQ-NV-QUYEN-BI-CHAN', [(KD, "req.user.role === 'manager' && !duoc ? null", "req.user.role !== 'owner' && !duoc ? null", 1)], r'✗ \[K5\] "Chỉ chủ quán": nhân viên CÓ quyền'),
+  ('VS-ACQ-QL-LUON-CHO', [(KD, "req.user.role === 'manager' && !duoc ? null", "req.user.role === 'manager' ? null", 1)], r'✗ \[K5\] "Quản lý hoặc chủ quán": quản lý tạo phiếu ĐH trong hạn mức'),
+  ('VS-ACQ-MAC-DINH-CHU', [(T, "phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'ql',", "phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'chu',", 1)],
+   r'✗ \[K5\] MẶC ĐỊNH'),
   ('BV-MENU-VIEC', [(M, "{ to: '/viec', ten: 'Việc' },", '', 1)], r'✗ A1 máy tính'),
 ]
 
