@@ -961,6 +961,7 @@ chayBaiThat('cong_cu/thu_ANHTHE1.js');   // ANH-THE-1: ảnh gói nạp / mệnh
 chayBaiThat('cong_cu/thu_NHUCAU1.js');   // NHU-CAU-1: nhu cầu món là dữ liệu (068, chỉ chủ quán ghi + nhật ký, ảnh 23 KB, /api/kh/menu nhu_cau_ds + moi, màn danh sách + bảng tick)
 chayBaiThat('cong_cu/thu_INTHU1.js');   // IN-THU-1: nút In thử từng loại tờ (lệnh order 0 / nguon thu — không đơn, không tiền, không số HD; tối đa 1 lệnh chờ / loại, hạn 300 s; thử xếp sau lệnh thật) + In thử A5 / A4 phiếu kho; vẽ thật bằng Chromium
 chayBaiThat('cong_cu/thu_THONGTINMON1.js');   // THONG-TIN-MON-1: giới thiệu dài + link YouTube (073, PUT /thong-tin, GET /:id/thong-tin, /api/kh/menu v42), khối Kho, trang Giá bán gỡ form
+chayBaiThat('cong_cu/thu_INCHU1.js');   // IN-CHU-1: màn Cài đặt hoá đơn — 7 tiêu đề khối "… — in trên bill" (hết HEADER / FOOTER), đuôi không gãy dòng ở 390 px; Chromium đo khi có trình duyệt
 // KHO-2a (bài học, K3): vị từ async trong every / some / filter / find của bài thử LUÔN đúng (Promise là truthy) — ca xanh oan. Bản đầu
 // thu_KHO2a.js (715a7e7) có `['so_lan_in', 'ma_gui'].every(async (c) => …)` ở ca E6.
 const MAU_VI_TU_ASYNC = /\.(every|some|filter|find|findIndex)\(\s*async\b/;

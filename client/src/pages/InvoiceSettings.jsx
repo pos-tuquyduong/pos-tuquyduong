@@ -287,7 +287,8 @@ const SectionHeader = ({
   <div className="section-header" onClick={() => onToggle(id)}>
     <div className="section-title">
       {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-      <span>{title}</span>
+      {/* IN-CHU-1: đuôi " — in trên bill" không gãy dòng — hẹp (390 px, 4 nút căn) thì xuống dòng ở dấu "—" */}
+      <span>{title.split(" — ")[0]}{title.includes(" — ") && <span style={{ whiteSpace: "nowrap" }}> — {title.split(" — ")[1]}</span>}</span>
     </div>
     {alignable && expanded && (
       <div className="align-buttons" onClick={(e) => e.stopPropagation()}>
@@ -821,11 +822,11 @@ export default function InvoiceSettings() {
             <ChuHoaDon c={chuHd} setC={setChuHd} caiDat={caiDatTho} size={boIn.bill.kho} />
           </fieldset>
 
-          {/* HEADER Section */}
+          {/* Khối Đầu bill */}
           <div className="section">
             <SectionHeader
               id="header"
-              title="HEADER"
+              title="Đầu bill — in trên bill"
               alignable
               expanded={expandedSections.header}
               onToggle={toggleSection}
@@ -958,11 +959,11 @@ export default function InvoiceSettings() {
             )}
           </div>
 
-          {/* ORDER INFO Section */}
+          {/* Khối Đơn hàng */}
           <div className="section">
             <SectionHeader
               id="order_info"
-              title="ĐƠN HÀNG"
+              title="Đơn hàng — in trên bill"
               alignable
               expanded={expandedSections.order_info}
               onToggle={toggleSection}
@@ -1005,11 +1006,11 @@ export default function InvoiceSettings() {
             )}
           </div>
 
-          {/* CUSTOMER Section */}
+          {/* Khối Khách hàng */}
           <div className="section">
             <SectionHeader
               id="customer"
-              title="KHÁCH HÀNG"
+              title="Khách hàng — in trên bill"
               alignable
               expanded={expandedSections.customer}
               onToggle={toggleSection}
@@ -1058,11 +1059,11 @@ export default function InvoiceSettings() {
             )}
           </div>
 
-          {/* PRODUCTS Section */}
+          {/* Khối Bảng món */}
           <div className="section">
             <SectionHeader
               id="products"
-              title="BẢNG SẢN PHẨM"
+              title="Bảng món — in trên bill"
               expanded={expandedSections.products}
               onToggle={toggleSection}
             />
@@ -1096,11 +1097,11 @@ export default function InvoiceSettings() {
             )}
           </div>
 
-          {/* TOTALS Section */}
+          {/* Khối Thanh toán */}
           <div className="section">
             <SectionHeader
               id="totals"
-              title="THANH TOÁN"
+              title="Thanh toán — in trên bill"
               alignable
               expanded={expandedSections.totals}
               onToggle={toggleSection}
@@ -1137,11 +1138,11 @@ export default function InvoiceSettings() {
             )}
           </div>
 
-          {/* SIGNATURES Section */}
+          {/* Khối Chữ ký */}
           <div className="section">
             <SectionHeader
               id="signatures"
-              title="CHỮ KÝ"
+              title="Chữ ký — in trên bill"
               alignable
               expanded={expandedSections.signatures}
               onToggle={toggleSection}
@@ -1172,11 +1173,11 @@ export default function InvoiceSettings() {
             )}
           </div>
 
-          {/* FOOTER Section */}
+          {/* Khối Cuối bill */}
           <div className="section">
             <SectionHeader
               id="footer"
-              title="FOOTER"
+              title="Cuối bill — in trên bill"
               alignable
               expanded={expandedSections.footer}
               onToggle={toggleSection}
