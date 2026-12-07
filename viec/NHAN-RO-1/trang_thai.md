@@ -302,3 +302,10 @@ BÀI HỌC:
 | 9. `thu_KHOTOPPINGHIEN1.js:264` còn tên cũ; `products.js:455` | Bài trả về nguyên gốc (vòng 2 không đổi chữ "quầy và App" nữa); sửa dòng 264 thì bài xanh trên gốc → cần `## Bài thử cũ sửa` → Phát hiện | — |
 | 10. "lẫn web khách" đọc gượng | Câu trả về như cũ "Áp cho cả quầy lẫn App khách." | — |
 | Nghi ngờ: ke_hoach cũ | `ke_hoach.md` thêm N8, N7 mới, ghi vòng sửa 2 | — |
+
+Kiểm sau vòng sửa 2 (code ở 85bea402; b628548a chỉ đổi `viec/NHAN-RO-1/`):
+- `npm test -- --day-du` (máy rảnh, không chạy song song): `ĐẾM (không đoán): PASS 206 · FAIL 0 · CẢNH BÁO 1`, thoát 0 — `thu_NHANRO1.js`, `thu_THONGTINMON1.js`, `thu_KHOTOPPINGHIEN1.js` xanh.
+- `dot_bien.py`: ĐỐI CHỨNG XANH 32 đạt · 0 hỏng; 40/40 BẮT. `--cay-goc 7a14f9c2^`: NHANRO1 7 · 25, THONGTINMON1 81 · 2. `--cay-goc HEAD`: 32 · 0, 87 · 0.
+- Xem 390 px (Chromium, `index.css` + `kho.css` thật; chữ lấy từ dòng code hiện có, không gõ lại; script nháp `xem390/tieu_de.js`): bề ngang trang 390,
+  không phần tử nào tràn. "Ghi chú nhanh — … (quầy và App)" và "Gắn nhu cầu cho món — … thẻ ⓘ ở quầy" xuống 2 dòng; các tiêu đề khác 1 dòng.
+  Đây là dựng lại thẻ tiêu đề, chưa phải màn thật đầy đủ (CHƯA KIỂM: điện thoại thật).
