@@ -18,4 +18,4 @@ LAM-MOI-1: 2 đạt · 27 hỏng · tổng 29 ca     (thoát 1)
 3) Sau khi vá (cùng bài, code đã sửa):
 LAM-MOI-1: 37 đạt · 0 hỏng · tổng 37 ca     (thoát 0)
 
-SỐ CA thu_LAMMOI1.js: 37
+SỐ CA cong_cu/thu_LAMMOI1.js: 37

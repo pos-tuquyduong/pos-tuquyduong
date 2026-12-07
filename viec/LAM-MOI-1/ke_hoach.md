@@ -40,3 +40,10 @@
 ## Đường song song / K5
 - Hai nơi vẽ dải (Bán hàng + Kho) và thẻ Kho: mỗi nơi một hook — đúng cũ (mỗi nơi một vòng). Công tắc đổi ở thẻ vẫn báo tức thì qua `baoTatCa` (không đổi).
 - Hạn chế (ghi): kiểm màn vẽ thật của `BanHangMoi` không dựng được (quá nhiều phụ thuộc) → phần nối dây kiểm bằng dò khối, nói rõ ở CHƯA KIỂM.
+
+## Cập nhật vòng sửa 1 (sau soát lần 1 KHÔNG ĐẠT — thay các chỗ nói `napDanhSach` / `conHan` / `luotSp` ở trên)
+- Phần 1 nay là hook + `taoBoNap({ lay, datDs, baoLoi })` (thay `napDanhSach`): khoá nội dung + số lượt nằm TRONG bộ nạp; chỉ lượt mới nhất được ghi (bản về muộn bỏ hẳn, không đụng khoá) — sửa lỗi 1 (khoá lùi). Không còn `khoaSp` / `luotSp` / `conHan` ở màn.
+- Phần 2: `boNapSp = useRef(null)` giữ MỘT bộ nạp; `napSanPham(ngam)` = `boNapSp.current(ngam)`.
+- Hook: cờ đang tải có HẠN `HE_SO_HAN_TAI = 2` nhịp (api.get không có hạn; điện thoại đưa nền có thể treo mãi) + số lượt để lượt treo cũ về muộn không mở khoá lượt mới — sửa lỗi 2.
+- Ca mới: H8 (treo mãi: ngay trước hạn vẫn bỏ, qua hạn gọi lại), H9 (lượt treo cũ xong muộn không mở khoá lượt mới), D6/D9 (lượt chậm về sau lượt nhanh; sau đó dữ liệu quay lại bản cũ → vẫn cập nhật), D5 gọi KHÔNG đối số (mặc định = lần tải đầu, báo lỗi). Đột biến mới: VS-ghi-khoa-luot-bo (đưa đúng lỗi 1 trở lại), VS-khong-het-han-tai / VS-het-han-qua-ngan / VS-het-han-qua-dai (ngay trên + ngay dưới ngưỡng), VS-luot-cu-mo-khoa-luot-moi, VS-ngam-mac-dinh-true.
+- Về "MỘT bộ hẹn giờ" (A1b): màn Bán hàng có đúng MỘT nhịp cho món + Flash; dải vàng là thành phần riêng dùng CÙNG hook (đúng chữ phiếu "dải vàng dùng cùng hook") nên có nhịp 60 000 ms riêng như cũ — tổng 2 nhịp trên màn Bán hàng, cùng một hằng số.
