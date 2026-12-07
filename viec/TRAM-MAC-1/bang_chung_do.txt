@@ -21,13 +21,15 @@ Lệnh (ở gốc kho): python3 viec/TRAM-MAC-1/dot_bien.py --cay-goc eddf2236
    30 đạt · 2 hỏng
    TỔNG: 30 đạt · 2 hỏng
 
-Vòng sửa 1 — bài mới chạy trên code TRƯỚC vá vòng 1 (git archive a83a86dc): 39 đạt · 8 hỏng
+Vòng sửa 1 — bài mới chạy trên code TRƯỚC vá vòng 1 (git archive a83a86dc): 39 đạt · 8 hỏng (bản bài lúc đó; bài sau d4a831b5 / 0b4349d0 trên a83a86dc: 35 đạt · 12 hỏng — soát vòng 2 đo)
   (U3g, U sập, S4e, S5 kéo theo, S8, S8b, S9, C sập); sau vá: 56 đạt · 0 hỏng.
 
 Vòng sửa 2 — bài mới (d876687a) chạy trên code CHƯA vá vòng 2 (HEAD lúc đó): 59 đạt · 4 hỏng
   ✗ U5d (dây chuyền) · ✗ E2c (lượt báo đổi báo san_sang) · ✗ E6 (lệnh 3 thành lỗi mat_ket_noi — POS từ chối IP mới) · ✗ E5b (mất mạng một lượt);
-  R0–R2 xanh (khoá chống đua có sẵn) — bắt bằng đột biến BV-KHOA-DUA / VS-KHOA-DUA-CHI-IP / VS-KHOA-DUA-CHI-MAC. Sau vá: 63 đạt · 0 hỏng (3 lần).
+  R0–R2 xanh (khoá chống đua có sẵn) — bắt bằng đột biến BV-KHOA-DUA / VS-KHOA-DUA-CHI-IP / VS-KHOA-DUA-CHI-MAC. Sau vá: 63 đạt · 0 hỏng (3 lần: 2 lần chạy riêng + đối chứng bộ đột biến).
+
+Vòng sửa 4 (chat soát thay) — thêm ca E4b (chờ đủ nhịp); E4b xanh trên code trước vòng 4 (code đúng, lỗ ở bài thử) — bắt bằng đột biến VS-HOI-DON-DAP. Sau vá: 64 đạt · 0 hỏng.
 
 Trên code đã vá (python3 viec/TRAM-MAC-1/dot_bien.py --so-ca eddf2236):
-SỐ CA cong_cu/thu_TRAMMAC1.js: 63
+SỐ CA cong_cu/thu_TRAMMAC1.js: 64
 SỐ CA tram_in/thu_tram.js: 32
