@@ -329,7 +329,7 @@ async function main() {
         const to = Array.from(f.contentDocument.querySelectorAll(l.loai === 'bill' ? '.lien' : '.trang')).map((e) => e.innerText);
         return { so: v.length, to };
       }, lenh);
-      await donThu();
+      await A.q("UPDATE pos_lenh_in SET trang_thai = 'da_in' WHERE trang_thai IN ('cho', 'dang_in', 'loi')");   // dọn lệnh còn sót của các mục trên
       const o = await taoDon(1);
       for (const loai of LOAI) {
         await guiIn({ order_id: o, loai: [loai] });
