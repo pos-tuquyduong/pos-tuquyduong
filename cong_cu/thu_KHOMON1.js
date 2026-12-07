@@ -78,8 +78,9 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_km1', 'manager'], ['nv', 'nv_km1', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): sửa món theo quyền mới sua_mon_gia (tách khỏi manage_settings)
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 0)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body) => {
     imLang();
@@ -256,7 +257,7 @@ async function main() {
     const ql2 = await goi('ql', 'PUT', `/pos/kho/mon/${TRA}`, { name: 'Trà Sen QL', price: 32000, is_active: 1 });
     k('C2c quản lý gửi tên + giá (không công thức) → 200, đổi đúng — K5', la(ql2, 200) && (await sp(TRA)).name === 'Trà Sen QL' && Number((await sp(TRA)).price) === 32000, moTa(ql2));
     const nv = await goi('nv', 'PUT', `/pos/kho/mon/${TRA}`, { name: 'NV' });
-    k('C2d nhân viên (không manage_settings) → 403', nv.status === 403 && (await sp(TRA)).name === 'Trà Sen QL', moTa(nv));
+    k('C2d nhân viên (không sua_mon_gia) → 403', nv.status === 403 && (await sp(TRA)).name === 'Trà Sen QL', moTa(nv));
     const du = await goi('chu', 'PUT', `/pos/kho/mon/${TRA}`, { name: 'Trà Sen Đủ', category: 'juice', price: 41000, unit: 'chai', is_active: 1,
       kieu: 'lam_san', cong_thuc: [{ nguyen_lieu_id: nlDuong, luong: 0.03 }], han_ngay: 4, me_ra: 10, me_ghi: '+ 2 L nước',
       topping_cho_mon: [T2], ghi_chu_nhanh: ['Ít ngọt', 'Nóng'] });

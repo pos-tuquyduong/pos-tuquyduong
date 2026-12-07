@@ -9,7 +9,7 @@
  *  (--may-chu: bản sao đột biến của viec/ANH-MON-1/dot_bien.py; giao diện đọc <may-chu>/../client/src)
  *
  *  Khuôn thu_KHSP1.js: database.js thật + libsql thật trên file kho TẠM; chỉ thay ketNoiKho (P8). Quyền: chủ (owner) tải được;
- *  nhân viên bị gỡ manage_settings → 403. So HTTP status + `code` (E12), không dò lời báo. Ranh giới 200 KB (ANH-MON-2; trước 120 KB) thử cả hai phía (K3).
+ *  nhân viên bị gỡ sua_mon_gia (QUYEN-RA-1; trước đây manage_settings) → 403, được cấp → qua cổng (K5). So HTTP status + `code` (E12), không dò lời báo. Ranh giới 200 KB (ANH-MON-2; trước 120 KB) thử cả hai phía (K3).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 process.env.TZ = 'UTC';
@@ -79,8 +79,9 @@ async function main() {
   await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('thu_ngan_anhmon1', 'x', 'Thu ngân', 'staff', 1)");
   const nv = await db.queryOne("SELECT id FROM pos_users WHERE username = 'thu_ngan_anhmon1'");
   const tkNv = jwt.sign({ userId: nv.id }, KHOA_NV, { expiresIn: '1h' });
-  await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'manage_settings'");
-  await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): ảnh món theo quyền "Sửa món, giá, nhóm món" (sua_mon_gia, tách khỏi manage_settings) — gỡ ĐÚNG quyền cổng dùng
+  const capNv = async (duoc) => { await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'sua_mon_gia'"); await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', ?)", [duoc]); };
+  await capNv(0);
 
   for (const [i, loai] of [[901, 'juice'], [902, 'tea']]) {
     await db.run('INSERT INTO pos_products (code, name, category, price, is_active, sx_product_type, sx_product_id) VALUES (?, ?, ?, 25000, 1, ?, ?)',
@@ -196,6 +197,12 @@ async function main() {
     k('D3 nhân viên xoá → 403', la(r3, 403), moTa(r3));
     const r4 = await xoa(m1, null);
     k('D4 không đăng nhập xoá → 401', la(r4, 401), moTa(r4));
+    // K5 (QUYEN-RA-1): nhân viên ĐƯỢC cấp sua_mon_gia qua cổng — món không có → 404 (không phải 403), không ghi gì; rồi gỡ lại
+    await capNv(1);
+    const k5t = await tai(999999, jpeg(2 * KB, 'k5'), { tk: tkNv });
+    const k5x = await xoa(999999, tkNv);
+    await capNv(0);
+    k('D4b K5 nhân viên có sua_mon_gia qua cổng tải + xoá (món không có: tải → 404, xoá → 200 lặp lại được; không 403)', la(k5t, 404) && la(k5x, 200) && (await soHang(m1)) === truoc, `${moTa(k5t)} · ${moTa(k5x)}`);
     const d = duongA ? await goi('GET', duongA) : { status: 0 };
     k('D5 sau bốn lần bị chặn ảnh cũ còn nguyên (đọc 200, số hàng không đổi)', d.status === 200 && (await soHang(m1)) === truoc && truoc === 1, `${d.status} · ${truoc} → ${await soHang(m1)}`);
     const r5 = await tai(999999, jpeg(2 * KB));

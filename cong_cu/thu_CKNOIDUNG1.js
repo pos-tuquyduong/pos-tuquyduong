@@ -655,7 +655,7 @@ async function main() {
     const doc = (f) => fs.readFileSync(path.join(GOC, 'client', 'src', ...f), 'utf8');
     const dist = path.join(GOC, 'client', 'dist', 'assets');
     const bundle = fs.existsSync(dist) ? fs.readdirSync(dist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('\n') : '';
-    k('L13 màn Đơn App + nút nổi đọc dòng vao_vi; bản build dist có', /'vao_vi'/.test(doc(['pages', 'DonApp.jsx'])) && /'vao_vi'/.test(doc(['components', 'DonAppNoi.jsx']))
+    k('L13 mục Đơn (Orders/ThanhDonApp.jsx, DON-GOP-1) + nút nổi đọc dòng vao_vi; bản build dist có', /'vao_vi'/.test(doc(['pages', 'Orders', 'ThanhDonApp.jsx'])) && /'vao_vi'/.test(doc(['components', 'DonAppNoi.jsx']))
       && /"vao_vi"/.test(bundle) && /vào ví/.test(bundle));
   });
 
@@ -727,10 +727,10 @@ async function main() {
     const kb = await khach(0);
     const cb = await goi('GET', `/kh/don/${r1.j.ma_don}`, undefined, kb.tk);
     k('F4 khách B đọc đơn của khách A → 404 như cũ', cb.status === 404, moTa(cb));
-    const jsx = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'DonApp.jsx'), 'utf8');
+    const jsx = fs.readFileSync(path.join(GOC, 'client', 'src', 'pages', 'Orders', 'DanhSachDon.jsx'), 'utf8');
     const dist = path.join(GOC, 'client', 'dist', 'assets');
     const bundle = fs.existsSync(dist) ? fs.readdirSync(dist).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dist, f), 'utf8')).join('\n') : '';
-    k('F6 màn Đơn App (DonApp.jsx) hiện so_hd chữ to; bản build dist có so_hd', /so_hd/.test(jsx) && /\.so_hd\b/.test(bundle));
+    k('F6 mục Đơn (DanhSachDon.jsx, DON-GOP-1) hiện số hoá đơn (đoạn cuối của mã đơn — cùng cách cắt máy chủ soHdCuaMa) chữ to; bản build dist có', /soHd\(o\.code\)/.test(jsx) && /\.split\(["']-["']\)\.pop\(\)/.test(bundle));
   });
 
   muc('[F2] hợp đồng /api/kh — trường mới + câu luật 4xx của POST /don khớp code');

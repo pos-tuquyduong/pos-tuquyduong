@@ -20,7 +20,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 | Nút ghi chú mặc định + ô "ghi chú khác" + nút **tách ly** | **P14** | Hai phần tách hẳn; lưu vẫn một cột |
 | Ô khách + 📷 quét thẻ + khối điểm/mã trên bill | **P15** | Khách quen cộng điểm; khách lẻ in mã nhận điểm |
 | Màn **Xem trước & In** + **Cài đặt in** + sổ lệnh in | **P16** (in qua trình duyệt) · **P17** (trạm in) | Bill khách · tem cốc · phiếu pha chế |
-| Màn **Lịch sử đơn** + ngăn phải + nhật ký + ⇄ đổi cách trả | **P18** | Tra cứu và việc sau bán |
+| Màn **📦 Đơn** (trước là Lịch sử đơn; DON-GOP-1) + ngăn phải + nhật ký + ⇄ đổi cách trả | **P18** · **DON-GOP-1** | Tra cứu, việc sau bán, và đơn App / giao đang chờ |
 | Thẻ 📱 đơn app + chuông | *(khi làm App KH)* | Tự in, chuông nhắc 15 giây tới khi mở thẻ |
 | Ô mã khuyến mãi + hàng chip voucher + dòng giảm trên giỏ / bill | **VOUCHER-2** | Một mã chung + tối đa N voucher của khách (chủ quán Q14 12.11) |
 
@@ -96,6 +96,16 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 - `[CHẮC]` Bốn ô chốt ca: **tiền mặt đã thu · chuyển khoản đã thu · còn chờ thu · đã huỷ**. *(Ô "Doanh thu" hiện nay là `SUM(total)` gồm cả đơn chưa thu — `server/routes/orders.js:86`; bốn ô mới thay nó.)*
 - `[CHẮC]` Biểu tượng cột Thanh toán phải đọc **tiền thật đã nhận**, không đọc `payment_method` — nay đơn `cho_thu` đã thu xong vẫn hiện ⏳ (`client/src/pages/Orders.jsx:374`).
 
+**Mục "📦 Đơn" (DON-GOP-1, chủ quán duyệt mẫu tab ⑦ 06.12)** — `thu/thu_dg.js`
+- `[CHẮC]` MỘT danh sách: đơn quầy + đơn App (đã trả) + đơn giao, theo giờ nhận, mới nhất trên. Menu máy tính chỉ còn "Đơn" (bỏ "Đơn hàng" + "Đơn App"); số đỏ = số đơn App chờ quầy nhận. Link cũ `/don-app` → `/orders?loc=app`.
+- `[CHẮC]` Thanh lọc **Tất cả · 🏪 Quầy · 📱 App · 🛵 Giao** (mỗi nút có số đơn) + ô ngày (Hôm nay / Hôm qua / 7 ngày / Chọn ngày) + ô tick **"Chỉ đơn đang chờ"** + ô tìm (mã / SĐT / tên).
+  Bộ lọc nguồn **chồng nhau** (chủ quán xác nhận 06.12): 📱 App gồm cả App giao; 🛵 Giao gồm App giao lẫn quầy giao. Đơn App / giao CHƯA XONG của ngày trước vẫn hiện ở "Hôm nay".
+- `[CHẮC]` Cột **Bước** ĐÚNG như POS ghi, không thêm trạng thái: App đến lấy 3 bước (Chờ quầy làm → Đang làm → Xong); giao (App lẫn quầy) 6 bước (Chờ quán nhận → Đang pha → Tìm tài xế → Có tài xế → Đang giao → Đã giao,
+  quầy giao bắt đầu ở Đang pha); đơn quầy chỉ Đã thu / Chưa thu; đơn huỷ chữ xám "Đã huỷ". Thanh bước nhỏ (đoạn màu) + chữ bước hiện tại.
+- `[CHẮC]` Đơn App chờ quầy nhận: dòng tô đỏ nhạt + nút **"Nhận + In"** (trạm in đang tự in đơn App — nút KHÔNG tạo lệnh in mới) hoặc **"Nhận"** + dòng nhỏ "Đang tạm dừng in đơn App (Trạm in)". Bấm trùng → báo đã đổi bước (409 như máy chủ).
+- `[CHẮC]` Bấm dòng → ngăn phải: từng bước kèm GIỜ, bước đang ở tô cam; đơn giao có thẻ **🛵 Theo dõi giao** (chưa gọi xe / đang tìm tài xế / tên · biển số · SĐT · 📞 Gọi `tel:`); App lấy ở Đang làm có nút "→ Xong".
+- `[CHẮC]` Luật 3 giữ: dòng "Chưa thu" chỉ có "Mở ở Bán hàng", KHÔNG nút thu. Dòng tổng dưới bảng: "N đơn · tiền (không tính đơn huỷ)"; máy thật không cộng đơn mang từ hôm trước (ghi riêng "+ k đơn từ hôm trước").
+
 ## 5 · ĐÃ LOẠI — đừng dựng lại
 
 - `[CHẮC]` **Chọn bàn · gọi thêm vào bàn · thu gộp nhiều bill** — quán không đánh số bàn, khách trả ngay khi cầm bill. Thu gộp còn kéo theo một **đường tiền mới** ở máy chủ.
@@ -110,7 +120,7 @@ Quy ước: `[CHẮC]` = kiểm được bằng file/lệnh · `[ĐOÁN]` = suy 
 ## 7 · KIỂM BẢN MẪU CÒN NGUYÊN
 
 ```bash
-bash chay_thu.sh          # phải: TỔNG: 156 đạt · 0 hỏng
+bash chay_thu.sh          # phải: TỔNG: 224 đạt · 0 hỏng (DON-GOP-1: 190 → 224)
 ```
 - `[CHẮC]` Bài nào **không in ra được kết quả** bị tính là **SẬP = hỏng** — bộ chạy không bao giờ im lặng bỏ qua.
 - `[CHẮC]` Sửa bản mẫu xong mà số phép thử **giảm**, hoặc có bài sập, là đã làm hỏng một hành vi đã chốt.

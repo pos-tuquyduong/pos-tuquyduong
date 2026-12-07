@@ -524,7 +524,9 @@ chayBaiThat('cong_cu/thu_KHTHE1.js');   // KH-THE-1: App KH mua thẻ hạng chu
 chayBaiThat('cong_cu/thu_KHNAP1.js');   // KH-NAP-1: nạp trên App (dòng nạp đơn App), thẻ / nạp chỉ trả tiền thật, tiền về muộn đủ quyền lợi, /goi-nap, /vi
 chayBaiThat('cong_cu/thu_VIQUA2.js');   // VI-QUA-2: /api/kh báo phần trả bằng Quà chào mừng — báo giá qua_chao_mung_dung_duoc = số đơn thật trừ, đơn tra_qua_chao_mung
 chayBaiThat('cong_cu/thu_BAO1a.js');   // BAO-1a: thông báo nổi chung (xanh tự ẩn, đỏ có nút đóng), bánh cóc alert(, nút ghi khoá khi đang xử lý
+chayBaiThat('cong_cu/thu_TBXEP1.js');   // TB-XEP-1: thông báo mỗi loại một chỗ (giữa dưới chỉ 1 · thẻ góc ≤ 3 + "+n" · dải trên cùng 1 + "(+n)" · 🔔 sổ hôm nay), đơn App → thẻ, ship → thẻ
 chayBaiThat('cong_cu/thu_KETNOI1.js');   // KET-NOI-1: đọc tự thử lại khi rớt kết nối kho, mã lượt bấm thu tiền (một phiên / một đơn), lỗi mạng 503 dễ hiểu, đo chậm
+chayBaiThat('cong_cu/thu_KHOCHAM1.js');   // KHO-CHAM-1: trả lời kho > 64 KiB không treo (fetch Node), hạn mọi câu kho + huỷ thật, 503 đúng lời đọc / ghi, [CHAM] cỡ trả lời
 chayBaiThat('cong_cu/thu_BOMANCU1.js');   // BO-MAN-CU-1: một màn Bán hàng; đường tạo đơn thẳng chỉ tiền mặt (ví / mẹ / CK / nợ qua phiên); tạm ngưng gói mọi lối
 chayBaiThat('cong_cu/thu_TIENKHOA2.js');   // TIEN-KHOA-2: bỏ trừ tay ví; điều chỉnh ví cần PIN chủ quán; chặn đổi tiền mặt → CK; thu nợ chỉ tiền mặt
 chayBaiThat('cong_cu/thu_SAOLUUDEM1.js');   // SAOLUU-DEM-1: cửa sao lưu tự động /api/pos/backup/tu-dong — khoá posk_ chỉ đọc, không lộ ở Cài đặt / tệp xuất, khôi phục giữ nguyên khoá
@@ -678,8 +680,8 @@ function quetChuThichNuotMa(docFile, tenFile) { // → ['file:dòng']
   const src = boGhiChu(doc('server/routes/wallets.js'));
   const m = src.match(/const LOAI_TINH_VAO_VI\s*=\s*\[([^\]]*)\]/);
   const ds = m ? [...m[1].matchAll(/'(\w+)'/g)].map((x) => x[1]).sort().join(',') : '';
-  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 8 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card), không có debt_payment',
-    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,topup',
+  chac('ví: danh sách trắng LOAI_TINH_VAO_VI đúng 9 loại đã duyệt (VI-QUA-1 thêm qua_chao_mung, qua_het_han; QUA-TANG-1 thêm gift_card; XOA-TK-1 Q1 01.12 thêm xoa_tai_khoan), không có debt_payment',
+    ds === 'adjust,compensation,gift_card,purchase,qua_chao_mung,qua_het_han,refund,topup,xoa_tai_khoan',
     'danh sách đang là: ' + (ds || '(không có)'));
   const a = src.indexOf('async function reconcileWallet');
   const than = a < 0 ? '' : src.slice(a, src.indexOf('\n}', a));
@@ -897,6 +899,7 @@ chayBaiThat('cong_cu/thu_AMTHANH1.js');   // AM-THANH-1: tiếng báo ở quầy
 chayBaiThat('cong_cu/thu_AMTHANHSUA1.js');   // AM-THANH-SUA-1: tải tiếng lên báo đúng lỗi — nặng quá (KB + mp3/m4a) ≠ dài quá; mỗi câu một chỗ
 chayBaiThat('cong_cu/thu_GONMENU2.js');   // GON-MENU-2: nhóm món chỉ ở Món & công thức; Quản lý 4 khối, ô tìm không trỏ sang Kho; /settings trần → /quan-ly; Kho hai tầng (Thiết lập ⇄ Việc hằng ngày)
 chayBaiThat('cong_cu/thu_GIAODIEN5.js');   // GIAO-DIEN-5: nút ← chung (NutLui) ở màn con; thanh dưới điện thoại có nút tròn Bán hàng ở giữa; hàng trên Bán hàng; menu Thêm; bỏ dải trống phía dưới Bán hàng
+chayBaiThat('cong_cu/thu_DTDINH1.js');   // DT-DINH-1: iPhone — dải cố định nền đặc phủ vùng giờ / pin (z-index 40: trên nội dung trong trang, dưới mọi lớp phủ toàn màn; ẩn ở màn khách), luật padding body còn
 chayBaiThat('cong_cu/thu_DTLUI1.js');   // DT-LUI-1: điện thoại — màn không nằm trên thanh dưới (Kho · Quản lý · Đơn App · Trạm in · Báo cáo mở ở /reports) có nút ← quay lại; mọi ô nhập ≥ 16 px (iPhone không tự phóng to), không khoá phóng tay
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
 chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
@@ -910,8 +913,10 @@ chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài đ�
 chayBaiThat('cong_cu/thu_LOGOTAI1.js');   // LOGO-TAI-1: thu nhỏ logo ở máy (400 px · 40 KB), tải có hạn 20 giây qua api.js, không bao giờ im lặng, máy chủ trần 60 KB + không đọc lại cả dòng
 chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
 chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
+chayBaiThat('cong_cu/thu_QUYENRA1.js');   // QUYEN-RA-1: danh sách quyền MỘT nguồn (danhSachQuyen.js) — khoá máy chủ / màn ⊆ danh sách, ô không chết, bước 069 chép quyền, nút khớp cổng máy chủ
 chayBaiThat('cong_cu/thu_PHACHEGON1.js');   // PHA-CHE-GON-1: Kho › Pha chế theo việc cần làm, công thức & cách pha nhân theo số phần, Sổ cách pha
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)
+chayBaiThat('cong_cu/thu_DONGOP1.js');   // DON-GOP-1: 📦 Đơn = đơn quầy + đơn App + đơn giao một danh sách (GET /orders gắn nguồn / bước / giao ≤ 2 truy vấn, lọc, tổng, nút Nhận, /don-app chuyển hướng, không nút thu)
 chayBaiThat('cong_cu/thu_KHODONVI2.js');   // KHO-DON-VI-2: khối lượng hiện g / thể tích hiện ml (bước 065, đường thêm, khôi phục sao lưu) + ô số thông minh ("1,5kg", "1.500", rời ô hiện "10.000 g", Xem lại & lưu theo đơn vị hiện)
 chayBaiThat('cong_cu/thu_KHOTOPPINGHIEN1.js');   // KHO-TOPPING-HIEN-1: màn sửa món — khối Topping hiện sẵn, "Bán riêng trong nhóm Topping", nhắc nhập giá, nhắc tắt Đang bán
 chayBaiThat('cong_cu/thu_BANTHU1.js');   // BAN-THU-1: công tắc tạm "Bán không kiểm kho" (chỉ chủ quán, 0/1) — menu sáng, bán được, kho không trừ; tắt y như cũ; dải vàng

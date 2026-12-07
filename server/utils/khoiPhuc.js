@@ -56,8 +56,9 @@ async function lapKeHoach(wb, bangSaoLuu) {
 }
 
 /** Chạy kế hoạch trong MỘT giao dịch. Lỗi dữ liệu → ném { loiDong: { bang, trang, dong, ly_do } }; lỗi khác (kho bận, mạng) → ném nguyên lỗi.
- *  banCu (file sao lưu ghi TRƯỚC GIO-VN-1) → đổi giờ cũ sang giờ VN như bước 012, cùng giao dịch; file mới khôi phục y nguyên. */
-async function thucHien(keHoach, { banCu = false } = {}) {
+ *  banCu (file sao lưu ghi TRƯỚC GIO-VN-1) → đổi giờ cũ sang giờ VN như bước 012, cùng giao dịch; file mới khôi phục y nguyên.
+ *  sauKhi(tx, bangDaKhoiPhuc) — XOA-TK-1 (chủ quán Q5): chạy CUỐI, cùng giao dịch (ẩn danh lại khách đã xoá); ném → không khôi phục gì. */
+async function thucHien(keHoach, { banCu = false, sauKhi = null } = {}) {
   const lam = keHoach.filter((m) => m.status === 'se_khoi_phuc').sort((a, b) => a.viTri - b.viTri);
   await trongGiaoDich(async (tx) => {
     const chay = async (m, soDong, sql, args) => {   // soDong null = câu xoá bảng
@@ -72,6 +73,7 @@ async function thucHien(keHoach, { banCu = false } = {}) {
       for (const d of m.dong) await chay(m, d.__rowNum__ + 1, sql, m.cot.map((c) => d[c]));   // dòng Excel thật (__rowNum__ đếm từ 0, đã tính dòng trống bị bỏ)
     }
     if (banCu) await chuanHoaGio(tx, { saoLuu: false });   // bản gốc là chính file vừa nạp
+    if (sauKhi) await sauKhi(tx, lam.map((m) => m.table));
   });
 }
 

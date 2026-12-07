@@ -8,6 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { inTramApi } from '../utils/api';
 import { thanhTram, canKeu, soBao } from '../utils/tramIn';
 import { keuViec, mayOQuan } from './DonAppNoi';
+import { DaiTren } from './ThongBao';   // TB-XEP-1 A1.1: chỉ thanh nặng nhất hiện ở đầu trang, còn lại "(+n lỗi khác)"
+import { datMang } from './thongBaoKho.js';   // TB-XEP-1: lần hỏi rớt mạng = một nguồn của dải "mất kết nối"
 
 const NHIP_MS = 10000;
 
@@ -21,28 +23,31 @@ export default function ThanhTramIn() {
       try {
         const r = await inTramApi.tomTat();
         if (tat) return;
+        datMang('loi_hoi', false);
         setTt(r);
         const soLoi = soBao(r);
         if (canKeu(loiTruoc.current, soLoi) && mayOQuan()) keuViec('in_loi');
         loiTruoc.current = soLoi;
-      } catch { /* im lặng: thanh báo hỏng không được làm hỏng màn hình */ }
+      } catch (e) { if (!tat && e?.code === 'MAT_KET_NOI') datMang('loi_hoi', true); /* còn lại im lặng: thanh báo hỏng không được làm hỏng màn hình */ }
     };
     hoi();
     const h = setInterval(hoi, NHIP_MS);
-    return () => { tat = true; clearInterval(h); };
+    return () => { tat = true; clearInterval(h); datMang('loi_hoi', false); };
   }, []);
   const t = thanhTram(tt);
   if (!t) return null;
   return (
-    <div role="status" style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 12px', fontWeight: 700, fontSize: 13,
-      background: t.mau === 'do' ? 'var(--do)' : 'var(--vang)', color: 'var(--trang)',
-    }}>
-      <span><Printer className="ic" size="1em" /> {t.chu}</span>
-      <button onClick={() => navigate('/tram-in')}
-        style={{ border: 'none', borderRadius: 999, padding: '4px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', background: 'var(--trang)', color: 'var(--do-dam)' }}>
-        Trạm in
-      </button>
-    </div>
+    <DaiTren id="in" nang={t.mau === 'do' ? 3 : 2}>
+      <div role="status" style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 12px', fontWeight: 700, fontSize: 13,
+        background: t.mau === 'do' ? 'var(--do)' : 'var(--vang)', color: 'var(--trang)',
+      }}>
+        <span><Printer className="ic" size="1em" /> {t.chu}</span>
+        <button onClick={() => navigate('/tram-in')}
+          style={{ border: 'none', borderRadius: 999, padding: '4px 14px', fontWeight: 700, fontSize: 13, cursor: 'pointer', background: 'var(--trang)', color: 'var(--do-dam)' }}>
+          Trạm in
+        </button>
+      </div>
+    </DaiTren>
   );
 }

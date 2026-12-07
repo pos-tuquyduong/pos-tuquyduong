@@ -16,7 +16,7 @@
  */
 const express = require('express');
 const csdl = require('../database');
-const { authenticate, checkRole, checkPermission } = require('../middleware/auth');
+const { authenticate, checkRole, checkPermission, loiMayChu } = require('../middleware/auth');
 const { loiGhi, trongGiaoDich } = require('../routes/wallets');
 const { getNow, addDaysToDateString } = require('../utils/helpers');
 const tinh = require('./tinh');
@@ -53,7 +53,7 @@ router.use(authenticate, (req, res, next) => {
 const tenTrung = (res) => res.status(409).json({ error: 'Tên này đã có — chọn tên khác', code: 'TEN_TRUNG' });
 const loiGhiKho = (res, e) => (tinh.laTrungKhoa(e) ? tenTrung(res) : loiGhi(res, e));
 const doc = (lay) => async (req, res) => {
-  try { res.json(await lay(req)); } catch (e) { console.error('Lỗi đọc kho:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
+  try { res.json(await lay(req)); } catch (e) { loiMayChu(res, e, 'đọc kho'); }   // KHO-CHAM-1: kho mất kết nối / quá hạn → 503
 };
 
 // ── Nguyên liệu ──
@@ -152,7 +152,7 @@ async function traTrienKhai(res, spId, soPhan, dong) {
     const kq = tinh.trienKhai({ goc: spId, bang }, soPhan);
     const nl = new Map((await csdl.query('SELECT id, ten, don_vi_luu, don_vi_hien, he_so_doi FROM kho_nguyen_lieu')).map((r) => [Number(r.id), r]));
     res.json({ nguyen_lieu: kq.map((d) => { const n = nl.get(d.nguyen_lieu_id) || {}; return { ...n, ...d, luong_hien: tinh.doiDonVi(d.luong, n.he_so_doi || 1) }; }) });
-  } catch (e) { console.error('Lỗi triển khai công thức:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
+  } catch (e) { loiMayChu(res, e, 'triển khai công thức'); }
 }
 router.get('/san-pham/:id/trien-khai', QUAN_LY, (req, res) => traTrienKhai(res, Number(req.params.id), Number(req.query.so_phan)));
 router.post('/san-pham/:id/trien-khai', QUAN_LY, (req, res) => {
@@ -174,8 +174,8 @@ router.put('/san-pham/:id', CHU_QUAN, async (req, res) => {
 });
 
 // ── KHO-MON-1 C2: lưu món MỘT lần — tên, nhóm, giá (hàm giá), bán theo, đang bán, topping, ghi chú, công thức, hạn, mẻ, cho bán khi thiếu.
-// Cổng manage_settings như sửa món; phần công thức chỉ chủ quán (403 CHI_CHU_QUAN TRƯỚC khi mở giao dịch — không ghi phần nào). Ảnh giữ đường riêng.
-const QUYEN_MON = checkPermission('manage_settings');
+// Cổng sua_mon_gia như sửa món (QUYEN-RA-1 tách khỏi manage_settings); phần công thức chỉ chủ quán (403 CHI_CHU_QUAN TRƯỚC khi mở giao dịch — không ghi phần nào). Ảnh giữ đường riêng.
+const QUYEN_MON = checkPermission('sua_mon_gia');
 const luuMon = (taoMoi) => async (req, res) => {
   const p = mon.kiemLuuMon(req.body || {}, req.user.role, taoMoi);
   if (p.loi) return res.status(p.loi[0]).json(p.loi[1]);
@@ -185,7 +185,7 @@ const luuMon = (taoMoi) => async (req, res) => {
     res.json({ success: true, id: kq.id });
   } catch (e) { loiGhiKho(res, e); }
 };
-// HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng manage_settings)
+// HUONG-DAN-PHA-1: xem nhanh cách pha — mọi vai trò kho đọc được (chỉ đọc; sửa đi qua PUT /mon/:id ở trên, cổng sua_mon_gia)
 router.get('/cach-pha', NHAN_VIEN, doc(() => cachPha.docTatCa(csdl)));
 router.post('/mon', QUYEN_MON, luuMon(true));
 router.put('/mon/:id', (req, res, next) => (/^\d+$/.test(req.params.id) ? next() : next('route')), QUYEN_MON, luuMon(false));
@@ -291,7 +291,7 @@ router.get('/phat-sinh/goi-y', NHAN_VIEN, doc((req) => phatSinh.goiY(csdl, Strin
 router.get('/phieu', NHAN_VIEN, doc((req) => duLieu.dsPhieu(csdl, req.query, getNow().slice(0, 10)).then((r) => (anGia(req) ? tinh.boGia(r) : r))));
 
 router.get('/phieu/:id', NHAN_VIEN, async (req, res) => {
-  try { await traPhieu(req, res, Number(req.params.id)); } catch (e) { console.error('Lỗi đọc phiếu:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
+  try { await traPhieu(req, res, Number(req.params.id)); } catch (e) { loiMayChu(res, e, 'đọc phiếu'); }
 });
 
 // In: chỉ đếm lần in (lần ≥ 2 in "IN LẠI · LẦN n"). Máy in lỗi không đụng sổ — giấy in ở máy khách.
@@ -394,7 +394,7 @@ router.get('/phieu/:id/anh/:anhId', NHAN_VIEN, soPhieu, async (req, res) => {
     const a = /^\d+$/.test(req.params.anhId) ? await anhPhieu.docAnh(csdl, Number(req.params.id), Number(req.params.anhId)) : null;
     if (!a) return res.status(404).json({ error: 'Không có ảnh', code: 'ANH_KHONG_CO' });
     res.json({ kieu: a.kieu, du_lieu: a.du_lieu });
-  } catch (e) { console.error('Lỗi đọc ảnh phiếu:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
+  } catch (e) { loiMayChu(res, e, 'đọc ảnh phiếu'); }
 });
 
 // KHO-GON-2 D1: thẻ nguyên liệu — mọi vai trò đọc; nhân viên không thấy giá.
@@ -403,7 +403,7 @@ router.get('/nguyen-lieu/:id/the', NHAN_VIEN, async (req, res) => {
     const r = /^\d+$/.test(req.params.id) ? await theNguyenLieu.docThe(csdl, Number(req.params.id), getNow()) : null;
     if (!r) return res.status(404).json({ error: 'Không thấy nguyên liệu', code: 'KHONG_THAY' });
     res.json(anGia(req) ? tinh.boGia(r) : r);
-  } catch (e) { console.error('Lỗi đọc thẻ nguyên liệu:', e); res.status(500).json({ error: 'Lỗi máy chủ', code: 'LOI_MAY_CHU' }); }
+  } catch (e) { loiMayChu(res, e, 'đọc thẻ nguyên liệu'); }
 });
 
 router.get('/mon-chua-san', QUAN_LY, doc(() => banHang.monChuaSan(csdl, getNow())));   // KHO-3a A7

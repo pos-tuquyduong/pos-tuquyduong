@@ -132,6 +132,8 @@ async function main() {
   }
   await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['manager', 'manage_settings', 1]);
   await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['staff', 'manage_settings', 0]);
+  await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['manager', 'sua_mon_gia', 1]);   // QUYEN-RA-1: sửa món & giá = quyền riêng (069 chép từ manage_settings)
+  await ghiDb('INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES (?, ?, ?)', ['staff', 'sua_mon_gia', 0]);
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, process.env.JWT_SECRET, { expiresIn: '1h' })]));
   const goi = async (ai, method, url, body, kieu) => {
     const headers = {};
@@ -232,8 +234,12 @@ async function main() {
   muc('[A1c] PUT /thong-tin (Kho › Giá bán › Nhập) kiểm mã theo BẢNG');
   await chay('A1c', async () => {
     const ghi = (ai, nhuCau, id = 902) => goi(ai, 'PUT', '/pos/products/thong-tin', { sx_product_type: 'juice', sx_product_id: id, nhu_cau: nhuCau });
+    await ghiDb('UPDATE pos_permissions SET allowed = 0 WHERE role = ? AND permission = ?', ['manager', 'sua_mon_gia']);
+    const r0 = await ghi('ql', ['dep_da']);
+    await ghiDb('UPDATE pos_permissions SET allowed = 1 WHERE role = ? AND permission = ?', ['manager', 'sua_mon_gia']);
+    k('A1c0 QUYEN-RA-1: quản lý có manage_settings nhưng KHÔNG sua_mon_gia → 403 (form Nhập thuộc "Sửa món & giá")', r0.status === 403, mt(r0));
     const r1 = await ghi('ql', maMoi ? [maMoi, 'dep_da'] : ['x']);
-    k('A1c mã vừa THÊM nhận được (quản lý có manage_settings — L1 quyền form cũ giữ)', la(r1, 200) && bang(r1.j.nhu_cau, [maMoi, 'dep_da']), mt(r1));
+    k('A1c mã vừa THÊM nhận được (quản lý có sua_mon_gia — QUYEN-RA-1)', la(r1, 200) && bang(r1.j.nhu_cau, [maMoi, 'dep_da']), mt(r1));
     const r2 = await ghi('ql', ['ngu_ngon']);
     k('A1c2 mã ĐANG ẨN vẫn nhận (giữ tick)', la(r2, 200), mt(r2));
     const r3 = await ghi('ql', ['khong_co_ma_nay']);
