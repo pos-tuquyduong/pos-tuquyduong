@@ -182,9 +182,9 @@ function phanD() {
 
 async function doThat() {
   let daIn = 0;
-  const ghi = (ok, ten, them = '') => { daIn++; console.log(`  ${ok ? '✓' : '✗'} ${ten}${!ok && them ? '  — ' + them : ''}`); };
+  const ghi = (ok, ten, them = '') => { daIn++; process.stdout.write(`  ${ok ? '✓' : '✗'} ${ten}${!ok && them ? '  — ' + them : ''}\n`); };
   let sap = 0;
-  process.on('exit', (m) => { if (!daIn) console.log(`  CHƯA KIỂM — phần D thoát sớm (mã ${m}), chưa đo được ca nào`); });
+  process.on('exit', (m) => { if (!daIn) process.stdout.write(`  CHƯA KIỂM — phần D thoát sớm (mã ${m}), chưa đo được ca nào\n`); });
   try {
     const { main: dungMay } = require('./gia_lap/chay.js');   // phép A1 của gia_lap chạy NGAY ở dòng này (thấy biến máy thật → thoát 3)
     const thuMuc = fs.mkdtempSync(path.join(os.tmpdir(), 'don_hop_'));
@@ -289,7 +289,7 @@ async function doThat() {
     }
     await trinh.close();
   } catch (e) {
-    if (/Executable doesn't exist|playwright/i.test(String(e.message))) { console.log('CHƯA KIỂM — không có Chromium / playwright: ' + String(e.message).split('\n')[0]); process.exit(4); }
+    if (/Executable doesn't exist|playwright/i.test(String(e.message))) { process.stdout.write('  CHƯA KIỂM — không có Chromium / playwright: ' + String(e.message).split('\n')[0] + '\n'); process.exit(4); }
     ghi(false, 'D sập', String(e.stack || e).split('\n').slice(0, 2).join(' · ')); sap = 1;
   }
   process.exit(sap ? 1 : 0);
