@@ -13,7 +13,7 @@ SỐ CA cong_cu/thu_GIAODIEN2.js: 111
 SỐ CA cong_cu/thu_GONMENU1.js: 79
 SỐ CA cong_cu/thu_GONMENU2.js: 63
 SỐ CA cong_cu/thu_HOSO2.js: 76
-SỐ CA cong_cu/thu_HUONGDANPHA1.js: 79
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 80
 SỐ CA cong_cu/thu_KHO2a.js: 86
 SỐ CA cong_cu/thu_KHO3a.js: 146
 SỐ CA cong_cu/thu_KHOMON1.js: 121
@@ -22,6 +22,7 @@ SỐ CA cong_cu/thu_KHSP1.js: 44
 SỐ CA cong_cu/thu_NDAPI1.js: 90
 SỐ CA cong_cu/thu_NHOMMON1.js: 51
 SỐ CA cong_cu/thu_TOPPING1.js: 105
+SỐ CA cong_cu/thu_NHUCAU1.js: 147
 
 Bài sửa đều là bài sửa THƯỜNG (§6.8 LUAT_XAY_APP: hành vi đổi đã được chủ quán duyệt 06.12) — mỗi bài ĐỎ trên gốc, không bài nào thuộc
 "## Bài thử cũ sửa". Bốn bài "xanh oan" (ANHMON1, KHSP1, TOPPING1, NHOMMON1: gỡ quyền mong 403 — vẫn 403 trên gốc) được thêm MỘT ca K5
@@ -120,3 +121,9 @@ thu_TOPPING1 — 104 đạt · 1 hỏng: ✗ T48c K5 quản lý có sua_mon_gia 
   python3 viec/QUYEN-RA-1/dot_bien.py → ĐỘT BIẾN QUYEN-RA-1: 51/51 bị bắt · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng thu_QUYENRA1 76 · 0; a8 ĐẠT).
   7 đột biến mới: VS-MO-TA-HANG (T1l) · VS-MO-TA-LECH (T1m) · VS-MO-TA-NAP (T1n) · VS-MO-TA-KM (T1o) · BV-COT-LOI (V8d) · BV-MAU-LOI (V9) · BV-LUU-LOI (V5c).
   Cây hiện tại: npm test PASS 175 · FAIL 0 · CẢNH BÁO 1; --day-du (chạy một mình) PASS 179 · FAIL 0 · CẢNH BÁO 1; thu_QUYENRA1 76 đạt · 0 hỏng.
+
+# chat bàn 47 07.12 09:00 — ghép main 872e600e:
+# thu_HUONGDANPHA1: main thêm 1 ca → 80 ở head (cổng PR in 80).
+# thu_NHUCAU1 (bài cũ của NHU-CAU-1, sửa thường §6.8): quản lý được cấp sua_mon_gia (069 chép) + ca mới A1c0 "manage_settings mà KHÔNG sua_mon_gia → 403".
+#   Trên GỐC origin/main 872e600e: ✗ A1c0 … — HTTP 200 (đỏ đúng câu; các ✗ màn khác là cây tạm thiếu esbuild, không phải kết luận). Trên head: 147 đạt · 0 hỏng.
+
