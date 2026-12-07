@@ -44,6 +44,7 @@ const hoSoKhach = require('../../utils/hoSoKhach');   // HO-SO-2: email, giới 
 const { chuanPhienBan, docDongY, ghiDongY, NGUON } = require('../../utils/dongY');   // DONG-Y-1
 const thietBi = require('./thietBi');   // THONG-BAO-1: máy nhận thông báo (handler ở thietBi.js, route khai ở đây)
 const nhuCau = require('../../utils/nhuCau');   // NHU-CAU-1: nhu_cau_ds + lọc mã ẩn + nhãn Mới
+const anhThe = require('../../utils/anhThe');   // ANH-APP-1: `anh` của nhóm / ô cố định / hạng / gói nạp (đường công khai có phiên bản)
 
 const router = express.Router();
 const SO_DON_MOI_TRANG = 20;
@@ -133,12 +134,12 @@ router.post('/dang-nhap/mat-khau', matKhau.dangNhap(hoSo));
 // ── Đọc chung, không cần token (KH-API-2) — đứng TRƯỚC xacThucKhach ────────
 router.get('/hang', async (req, res) => {
   try {
-    const ds = await hangDangBat();
+    const ds = await anhThe.kemAnh({ query }, 'hang', await hangDangBat());   // ANH-APP-1: `anh`
     // HANG-1 (hợp đồng v7): goi = gói đang bán có giá (CÙNG vị từ với quầy bán); gia_the giữ một đợt = gói ngắn nhất, null khi chỉ cấp / chưa giá.
     res.json({ success: true, data: ds.map((h) => {
       const goi = goiBanDuoc(h).map((g) => ({ so_thang: g.so_thang, gia: g.gia }));
       return { id: h.id, ten: h.name, ...phanTram(h), chi_cap: h.cach_co === 'chi_cap', goi, thu_bac: h.sort_order, gia_the: goi.length ? goi[0].gia : null, thu_tu: h.sort_order,
-        quyen_loi: String(h.quyen_loi || '').split('\n').filter(Boolean) };   // KH-THE-1 (v13): chữ chủ quán nhập ở Cài đặt hạng, mỗi dòng một ý
+        quyen_loi: String(h.quyen_loi || '').split('\n').filter(Boolean), anh: h.anh };   // KH-THE-1 (v13): chữ chủ quán nhập ở Cài đặt hạng, mỗi dòng một ý
     }) });
   } catch (err) {
     loiMayChu(res, err, 'kh hang');
@@ -183,9 +184,31 @@ router.get('/menu', tuyChonKhach, async (req, res) => {
       nhuCau.choApp({ query, queryOne })]);
     // Hạng đã tắt mà khách còn thẻ: quầy vẫn giảm (orders.js không lọc is_active) → giá hạng đó cũng hiện cho chính khách này.
     if (the && !dsHang.some((h) => h.id === the.h.id)) dsHang.push(the.h);
-    res.json({ success: true, data: menuKhach(mon, dsHang, nc), topping_toi_da_phan: toiDaPhan, nhu_cau_ds: nc.ds });   // NHU-CAU-1
+    const data = menuKhach(mon, dsHang, nc);
+    res.json({ success: true, data, topping_toi_da_phan: toiDaPhan, nhu_cau_ds: nc.ds,   // NHU-CAU-1
+      nhom_ds: await nhomCoMon(data), o_co_dinh: await anhThe.anhOCoDinh({ query }) });   // ANH-APP-1
   } catch (err) {
     loiMayChu(res, err, 'kh menu');
+  }
+});
+
+// ANH-APP-1: nhóm (bảng pos_nhom_mon, thứ tự quầy) có ít nhất một món trong data[] của /menu — thêm / ẩn / hết món ở POS là App tự theo.
+async function nhomCoMon(data) {
+  const co = new Set(data.map((d) => d.nhom));
+  const ds = (await query('SELECT id, ma, ten, thu_tu FROM pos_nhom_mon ORDER BY thu_tu, id')).filter((g) => co.has(g.ma));
+  return (await anhThe.kemAnh({ query }, 'nhom', ds)).map((g) => ({ ma: g.ma, ten: g.ten, anh: g.anh, thu_tu: g.thu_tu }));
+}
+
+// ANH-APP-1: thông tin quán (Cài đặt in bill). Không token; chung trần lượt / IP với /menu. Trống → null. Chưa có ô Zalo / email → null.
+const KHOA_QUAN = { ten: 'store_name', dia_chi: 'store_address', dien_thoai: 'store_phone' };
+router.get('/quan', async (req, res) => {
+  try {
+    if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
+    const cai = Object.fromEntries((await query(`SELECT key, value FROM pos_settings WHERE key IN (${Object.values(KHOA_QUAN).map(() => '?').join(', ')})`,
+      Object.values(KHOA_QUAN))).map((r) => [r.key, String(r.value ?? '').trim() || null]));
+    res.json({ success: true, ...Object.fromEntries(Object.entries(KHOA_QUAN).map(([t, kk]) => [t, cai[kk] ?? null])), zalo: null, email: null });
+  } catch (err) {
+    loiMayChu(res, err, 'kh quan');
   }
 });
 
@@ -203,7 +226,7 @@ router.get('/chuong-trinh', async (req, res) => {
 router.get('/goi-nap', async (req, res) => {
   try {
     if (!giuLuotMenu(req.ip || '')) return bao(res, 'QUA_NHIEU_LAN');
-    res.json({ success: true, data: (await dsGoiBat()).map((g) => ({ ma: g.id, ten: g.ten, tra: g.khach_tra, vao: g.vao_tk })) });
+    res.json({ success: true, data: (await anhThe.kemAnh({ query }, 'nap', await dsGoiBat())).map((g) => ({ ma: g.id, ten: g.ten, tra: g.khach_tra, vao: g.vao_tk, anh: g.anh })) });   // ANH-APP-1: anh
   } catch (err) {
     loiMayChu(res, err, 'kh goi-nap');
   }
