@@ -469,3 +469,30 @@ Cần duyệt › Duyệt, gõ mật khẩu; (3) trạm in ra tờ có dòng "IN
 - Ảnh demo cho chủ quán (chat bàn 47, 06.12): `anh_demo/<dt|mtb|mt>_<1–5>.png` (390×844 · 800×1280 · 1280×800) — 1 Cài đặt việc · 2 Cần duyệt (phiếu NV chờ) · 3 quản lý gửi phiếu phát sinh → "Đã duyệt" ngay (hôm nay) · 4 ĐỀ XUẤT, dữ liệu giả: phiếu của quản lý nằm chờ ở Cần duyệt · 5 dải "Cần duyệt" + số trên menu (số màu cam, không đỏ); máy chủ thật trên kho thử, code không đổi — `node viec/VIEC-DUYET-1/anh_demo/chup_demo.js`.
 
 HEAD ĐÃ KIỂM: 54c5ef4d
+
+## Phiên làm tiếp 4 (07.12.2026) — bước 1: đối chiếu bản chụp
+- Nhánh `viec/VIEC-DUYET-1`; cây sạch. Máy mở từ bản chụp cũ (kho NÔNG): HEAD `7756ea4` · FETCH_HEAD `52a40c6` — lệch, `--is-shallow-repository` = true →
+  `git fetch -q --unshallow origin viec/VIEC-DUYET-1` (chỉ tải lịch sử) → HEAD là tổ tiên của FETCH_HEAD → `git pull --no-rebase --ff-only` → HEAD = FETCH_HEAD = `52a40c6b`.
+- `git log --oneline -3`:
+  ```
+  52a40c6b PHIEU: VIEC-DUYET-1 — them A-CQ: phieu kho cua quan ly cho chu quan duyet khi 'Chi chu quan' (chu quan duyet 07.12)
+  82736d82 Ghep main 1bc8479d vao viec/VIEC-DUYET-1 — con xung dot, may go: client/src/App.jsx client/src/components/Layout.jsx client/src/index.css client/src/pages/Kho/index.jsx client/src/pages/QuanLy/menu.js cong_cu/thu_BH2.js cong_cu/thu_GIAODIEN1.js cong_cu/thu_GIAODIEN5.js  (+ client/dist: build lai)
+  1bc8479d Merge pull request #175 from pos-tuquyduong/viec/QUYEN-RA-1
+  ```
+- Hook mở phiên báo "origin lệch" vì kho nông (chưa có lịch sử chung) — sau `--unshallow` thì là fast-forward, không merge / reset.
+
+## (1) Gỡ xung đột ghép main 1bc8479d (07.12.2026, commit `77e93ed5`)
+Đã gỡ 45 dấu `<<<<<<<` / `=======` / `>>>>>>>` ở 9 file, GIỮ CẢ HAI phía; `grep -E '^(<<<<<<< |=======$|>>>>>>> )'` toàn kho (trừ node_modules / .git) → 0.
+| File | Cách gỡ |
+|---|---|
+| `client/src/App.jsx` | giữ route `viec` (mình) + `hom-nay` bọc `CanQuyen view_reports` (main QUYEN-RA-1) |
+| `client/src/index.css` | cả hai khối CSS đều là phần THÊM (`.dai-viec…` của mình, `.dg-…` + `.dai-ban-khong-kiem` của main) → bỏ 3 dòng dấu |
+| `client/src/pages/Kho/index.jsx` | chú thích `sua_mon_gia — QUYEN-RA-1` (main) + "mã lạ → Pha chế" (mình); giữ `xong={veViec}`; THÊM dòng `BanKhongKiemKho` của main (tab Cài đặt kho); bỏ dòng tab `viec` (đã dời sang mục Việc). `hasPermission` truyền cho DinhMuc + SanPham: giữ (không xung đột) |
+| `client/src/pages/QuanLy/menu.js` | menu "Đơn" (DON-GOP-1) + "Việc" ngay sau; ngăn Thêm chỉ còn "Việc & duyệt" (Đơn App đã gộp); `SO_CUA = { '/orders': 'donApp', '/viec': 'viec' }` (số đỏ của Đơn + số vàng của Việc) + `duongKhoCu` |
+| `client/src/components/Layout.jsx` | main bỏ `DaiDonApp` (TB-XEP-1: thẻ góc) → bỏ import + chỗ vẽ; giữ `khu-dai` + `NutChuong` của main; `DaiViec` đặt NGAY SAU `khu-dai` (không đổi `--cao-dai` của thẻ góc); import `useViec` + `shipBao` |
+| `cong_cu/thu_BH2.js` (F1, F3) · `thu_GIAODIEN1.js` (B1, B4) · `thu_GIAODIEN5.js` (D1d, D4a, D4c) | danh sách menu = bản main (Đơn đã gộp) + "Việc" / "Việc & duyệt"; B4 thêm vế số vàng không lẫn số đỏ |
+| `client/dist/**` | build lại (`cd client && npm run build`) — index-BP0Ndq3h.css + index-as2RzfCy.js |
+- **Lỗi thật lộ ra khi ghép (không phải xung đột chữ):** mục "Việc & duyệt" nằm ở ngăn Thêm của điện thoại, nên luật DT-LUI-1 (bài `thu_DTLUI1.js` A1a/A1c) đòi màn Việc
+  có nút ←. `Viec/index.jsx` thêm `<NutLui den="/" ten="màn trước" veTruoc chiDienThoai />` (cùng khuôn Kho). Bài cũ đổi theo: `thu_DTLUI1.js` (BANG_ROUTE + `viec: 'lui'`,
+  A1c ngăn Thêm 4 mục, MAN_MOI thêm Việc & duyệt) và `thu_DONGOP1.js` (B1 7 mục, B2 ngăn Thêm 5 mục). Cả hai: đỏ trên cây main 1bc8479d, xanh sau vá — bài sửa thường (LUẬT §6.8), không vào `## Bài thử cũ sửa`.
+- SỐ CA đổi: `thu_VIECDUYET1.js` 81 → 92 · `thu_DONGOP1.js` 80 · `thu_DTLUI1.js` 50 · `thu_BH2.js` 100 · `thu_GIAODIEN1.js` 68 · `thu_GIAODIEN5.js` 81 (số cũ giữ nguyên với ba bài đã giải xung đột; ghi cả vào `bang_chung_do.txt`).
