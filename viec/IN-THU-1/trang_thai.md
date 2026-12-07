@@ -120,3 +120,14 @@ BÀI HỌC:     xem mục ## Bài học bên dưới.
 SOÁT LẦN CUỐI: chat soát thay
 
 HEAD ĐÃ KIỂM: ab12750b
+
+## Yêu cầu thêm của chủ quán 07.12 14:31 — nút "In bằng máy này" màu xanh lá
+- Bước 1 (`/lam-viec IN-THU-1 tiep`): nhánh `viec/IN-THU-1`, cây sạch, HEAD = FETCH_HEAD = `62f61b8`. `git log --oneline -3`: `62f61b80 IN-THU-1: ghi kết quả cổng, báo cáo 7 mục, bài học, HEAD ĐÃ KIỂM` · `ab12750b IN-THU-1: ghi trạng thái vòng sửa 2 (bảng đột biến, soát, thử tay, CHƯA KIỂM)` · `550dd1ca IN-THU-1: bản sao đột biến chép thêm cong_cu/gia_lap (đối soát cần) (vòng sửa 2)`.
+- ĐÃ SỬA: `client/src/pages/TramIn/index.jsx` — nút "In bằng máy này" (khối "Đơn đang chờ in", DUY NHẤT một nút) từ `nut('#64748b')` sang `{ ...nut(), background: 'var(--success)' }` — biến màu thành công có sẵn ở `client/src/index.css` dòng 21, không viết mã màu cứng. Chỉ đổi màu nút này; `client/dist` build lại.
+- Bản mẫu: `grep -rln "máy này|Trạm in|Đơn đang chờ in" ban_mau_pos` → 0 file; bản mẫu KHÔNG có nút này nên không sửa. `bash ban_mau_pos/chay_thu.sh` → 190 đạt · 0 hỏng (≥ 186).
+- BÀI THỬ: ca mới C10 (`cong_cu/thu_INTHU1.js`, khoá đúng một nút + `var(--success)` + không mã màu hex + `--success` có trong index.css). Trên code chưa sửa → ĐỎ C10 (nút còn `nut('#64748b')`); trên gốc 139e446 → 5 đạt · 36 hỏng; sau khi sửa → 53 đạt · 0 hỏng (`bang_chung_do.txt`, `SỐ CA … 53`). Đột biến BV-36 (trả lại `#64748b`) và VS-37 (mã cứng `#059669`) đều BẮT bởi C10; tổng 37 đột biến · BẮT 37 · SỐNG 0 · LẠC 0.
+- K4: `grep "In bằng máy này"` ở `client/src` → một nút thật (`TramIn/index.jsx`), còn lại là chú thích / chữ hướng dẫn; các nút khác của màn Trạm in giữ nguyên màu theo yêu cầu "chỉ sửa đúng màu nút này".
+- Kiểm: `npm test` 187/0 · `--day-du` 191/0 · `cong.js chay`: `· CẢNH BÁO A16: … gốc in 41 ca ≠ 53 ca ở head` (cùng lý do như trước: các ca sau cửa `/thu` không chạy trên gốc) rồi `✓ CỔNG CHẠY ĐẠT`.
+- CHƯA KIỂM: nhìn màu thật trên màn hình quầy (máy không xem được màn thật; bạn mở màn Trạm in khi có đơn chờ in để thấy nút xanh lá — khi trạm đang tắt hoặc có đơn đang chờ mới hiện khối "Đơn đang chờ in").
+
+HEAD ĐÃ KIỂM: ea1939c8
