@@ -34,12 +34,12 @@ const NGUONG_ALERT = 0;
 // Màn đã rà BAO-1a: nối ThongBao, không còn alert(.
 // file → số lời GỌI baoXong/baoLoi/baoLoiTu tối thiểu (mỗi nút ghi một cặp xong/lỗi). Gỡ lời gọi mà giữ import thì D2 đỏ.
 const MAN_DA_RA = {
-  'pages/Orders.jsx': 10,
+  'pages/Orders.jsx': 9,   // DON-GOP-1: + Nhận / Xong đơn App (doiBuoc: một lời xong, một lời lỗi — chữ theo bước) chuyển từ DonApp.jsx sang đây; Q4 (chủ quán 06.12): gỡ cửa sổ thu nợ → bớt 3 lời gọi (12 → 9)
   'pages/Refunds.jsx': 4,
   'components/InvoicePrint.jsx': 2,
   'pages/Customers.jsx': 8,   // DOI-DIEM-1: khối đổi quà (2 lời gọi) chuyển sang components/DoiQua.jsx
   'components/DoiQua.jsx': 6,   // DOI-DIEM-1: tải kho quà · đổi xong / đã ghi rồi / lỗi đổi · giao xong / lỗi giao
-  'pages/DonApp.jsx': 3,
+  'pages/Orders/ThanhDonApp.jsx': 1,   // DON-GOP-1: Thử chuông (DonApp.jsx đã gộp vào mục Đơn)
   'pages/DonThu.jsx': 5,
   'pages/DiscountCodes.jsx': 11,
   'pages/InvoiceSettings.jsx': 11,
@@ -76,7 +76,7 @@ const KHOA_NUT = {   // file → [cờ, số chỗ disabled={…cờ…} tối t
   'pages/Orders.jsx': ['deleting', 2],
   'pages/Customers.jsx': ['submitting', 2],
   'pages/DonThu.jsx': ['dangChay', 2],
-  'pages/DonApp.jsx': ['dangBam', 2],
+  'pages/Orders/DanhSachDon.jsx': ['dangBam', 2],   // DON-GOP-1: Nhận · → Xong trên dòng đơn (trước: Đang làm · Xong ở DonApp.jsx)
   'components/CapHang.jsx': ['dangGui', 2],
   'components/ViKhach.jsx': ['dang', 1],
   'components/DoiSoat.jsx': ['dangGhi', 3],
@@ -104,17 +104,18 @@ function duyet(thuMuc, ra = []) {
     T.baoLoi('Chưa lưu khách được', 'Số điện thoại đã có');
     k('A1 baoLoi hiện ngay, loại loi, có tiêu đề + lý do', ghi().length === 1 && ghi()[0].loai === 'loi' && ghi()[0].tieuDe === 'Chưa lưu khách được' && ghi()[0].lyDo === 'Số điện thoại đã có');
     T.baoXong('Đã lưu khách Nguyễn Thị Hoa');
-    k('A2 baoXong hiện ngay, loại xong', ghi().length === 2 && ghi()[1].loai === 'xong' && ghi()[1].tieuDe === 'Đã lưu khách Nguyễn Thị Hoa');
+    k('A2 baoXong hiện ngay, loại xong (TB-XEP-1: giữa dưới chỉ MỘT — cái mới thay cái cũ)', ghi().length === 1 && ghi()[0].loai === 'xong' && ghi()[0].tieuDe === 'Đã lưu khách Nguyễn Thị Hoa');
     k('A3 TG_TU_AN trong khoảng 3–5 giây', T.TG_TU_AN >= 3000 && T.TG_TU_AN <= 5000, String(T.TG_TU_AN));
     await doi(T.TG_TU_AN + 300);
     k('A4 xanh TỰ ẨN sau ~4 giây', !ghi().some((t) => t.loai === 'xong'));
-    k('A5 đỏ KHÔNG tự ẩn', ghi().some((t) => t.loai === 'loi'));
+    T.baoLoi('Lỗi đứng'); await doi(T.TG_TU_AN + 300);
+    k('A5 đỏ KHÔNG tự ẩn (đứng quá TG_TU_AN)', ghi().some((t) => t.loai === 'loi'));
     don();
-    k('A6 tối đa 3 thông báo', (() => { for (let i = 0; i < 6; i++) T.baoLoi('Lỗi ' + i); return ghi().length === 3 && ghi()[2].tieuDe === 'Lỗi 5' && ghi()[0].tieuDe === 'Lỗi 3'; })());
+    k('A6 giữa dưới chỉ MỘT thông báo (TOI_DA = 1; cái mới thay cái cũ — TB-XEP-1)', (() => { for (let i = 0; i < 6; i++) T.baoLoi('Lỗi ' + i); return T.TOI_DA === 1 && ghi().length === 1 && ghi()[0].tieuDe === 'Lỗi 5'; })());
     don();
-    T.baoLoi('A'); T.baoLoi('B');
+    T.baoLoi('A');
     T.bo(ghi()[0].id);
-    k('A7 bo(id) đóng đúng một thông báo', ghi().length === 1 && ghi()[0].tieuDe === 'B');
+    k('A7 bo(id) đóng thông báo đang hiện', ghi().length === 0);
     let goi = 0; const huy = T.dangKy(() => goi++);
     T.baoXong('x'); T.baoXong('x2'); await doi(5);
     k('A8a dangKy báo cho màn vẽ khi đổi (gộp trong cùng lượt, không báo giữa lúc đang vẽ màn khác)', goi === 1, String(goi));
@@ -125,17 +126,17 @@ function duyet(thuMuc, ra = []) {
     k('A10 cùng một câu lỗi đang hiện thì không chất thêm', ghi().length === 1);
     don();
     T.baoXong('x1'); T.baoXong('x2'); T.baoXong('x3'); T.baoXong('x4');
-    k('A9 xanh thứ 4 đẩy xanh thứ 1 ra', ghi().length === 3 && ghi()[0].tieuDe === 'x2');
+    k('A9 xanh thứ 4 thay xanh thứ 3 (chỉ còn MỘT — TB-XEP-1)', ghi().length === 1 && ghi()[0].tieuDe === 'x4');
     don();
     T.baoLoi('Lỗi đỏ chưa đọc'); T.baoXong('x1'); T.baoXong('x2'); T.baoXong('x3');
-    k('A11 đỏ chưa đọc KHÔNG bị xanh đẩy mất (bỏ xanh cũ nhất trước)', ghi().length === 3 && ghi().some((t) => t.loai === 'loi') && ghi().every((t) => t.tieuDe !== 'x1'));
+    k('A11 xanh mới thay đỏ cũ ở giữa dưới (đỏ cũ xem lại ở 🔔 — thu_TBXEP1 D3)', ghi().length === 1 && ghi()[0].tieuDe === 'x3');
     don();
     T.baoLoi('d1'); T.baoLoi('d2'); T.baoLoi('d3'); T.baoLoi('d4');
-    k('A12 toàn đỏ quá 3 thì bỏ đỏ cũ nhất', ghi().length === 3 && ghi()[0].tieuDe === 'd2');
+    k('A12 toàn đỏ: chỉ còn đỏ mới nhất', ghi().length === 1 && ghi()[0].tieuDe === 'd4');
     don();
     T.baoLoi('d1'); T.baoLoi('d2'); T.baoLoi('d3'); T.baoXong('Đã thu tiền đơn 1');
-    k('A13 đang 3 đỏ mà có xanh MỚI thì xanh mới vẫn hiện (bỏ đỏ cũ nhất, không bỏ chính cái mới)',
-      ghi().length === 3 && ghi().some((t) => t.loai === 'xong' && t.tieuDe === 'Đã thu tiền đơn 1') && ghi().every((t) => t.tieuDe !== 'd1'));
+    k('A13 đang có đỏ mà có xanh MỚI thì xanh mới vẫn hiện (thu tiền xong phải thấy "Đã thu…")',
+      ghi().length === 1 && ghi()[0].loai === 'xong' && ghi()[0].tieuDe === 'Đã thu tiền đơn 1');
     don();
 
     muc('C · câu lỗi dễ hiểu');
@@ -163,7 +164,7 @@ function duyet(thuMuc, ra = []) {
   k('B5 CSS nổi cố định góc trên phải', /\.thong-bao-khung\s*\{[^}]*position:\s*fixed[^}]*top:[^}]*right:/.test(css));
   k('B6 nút đóng ≥ 44px', /\.thong-bao-dong\s*\{[^}]*min-width:\s*44px[^}]*min-height:\s*44px/.test(css));
   const lay = SX('components', 'Layout.jsx');
-  k('B7 Layout gắn <ThongBao /> đúng MỘT lần', (lay.match(/<ThongBao\s*\/>/g) || []).length === 1 && /import ThongBao from '\.\/ThongBao'/.test(lay));
+  k('B7 Layout gắn <ThongBao /> đúng MỘT lần', (lay.match(/<ThongBao\s*\/>/g) || []).length === 1 && /import ThongBao(, \{[^}]*\})? from '\.\/ThongBao'/.test(lay));   // TB-XEP-1: cùng một import còn lấy DaiMang, NutChuong
   k('B7b Layout gắn <ThongBao /> vô điều kiện (không sau && / ? / :)', !/(&&|\?|:)\s*\(?\s*<ThongBao\s*\/>/.test(lay));
   // BO-MAN-CU-1: màn cũ Sales.jsx (và CustomerSearch.jsx chỉ nó dùng) đã xoá — C6 chuyển sang màn Bán hàng: lỗi tính giá qua loiTinhGia.
   k('C6 màn Bán hàng: lỗi tính giá đi qua loiTinhGia (mất kết nối → câu ngắn, không chữ kỹ thuật)', /setLoiTinh\(loiTinhGia\(e\)\)/.test(SX('pages', 'BanHang', 'BanHangMoi.jsx')));

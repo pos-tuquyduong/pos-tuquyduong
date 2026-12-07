@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 const { query, queryOne, run } = require('../database');
 const { authenticate, checkPermission, loiMayChu } = require('../middleware/auth');
 const quyenKho = require('../kho/quyenKho');   // KHO-SUA-LOAT-1: luật vai trò của quyền kho — MỘT chỗ
+const { NHOM, QUYEN, CHI_CHU_QUAN } = require('../utils/danhSachQuyen');   // QUYEN-RA-1: danh sách quyền — MỘT nguồn
 const { getNow } = require('../utils/helpers');
 const { kiemMatKhauMoi } = require('../utils/gioiHanMatKhau');
 
@@ -26,6 +27,22 @@ function chanChamChuQuan(req, res, dich, vaiTroMoi) {
   return true;
 }
 
+/** BAO-MAT-POS-3 — vai trò QUẢN TRỊ: owner, manager, hoặc vai trò đang có manage_users / manage_permissions (chủ quán bật được ở "Ai được làm gì").
+ *  MỘT vị từ cho mọi chỗ chặn + cờ quan_tri của GET / (màn ẩn nút). */
+async function vaiTroQuanTri() {
+  const ds = await query("SELECT DISTINCT role FROM pos_permissions WHERE allowed = 1 AND permission IN ('manage_users', 'manage_permissions')");
+  return new Set(['owner', 'manager', ...ds.map((d) => d.role)]);
+}
+
+/** Người gọi không phải chủ quán mà một trong `vaiTro` là vai trò quản trị → 403 KHONG_DU_QUYEN. Trả true khi đã trả lời. */
+async function chanQuanTri(req, res, ...vaiTro) {
+  if (req.user.role === 'owner') return false;
+  const qt = await vaiTroQuanTri();
+  if (!vaiTro.some((v) => qt.has(v))) return false;
+  bao(res, [403, 'KHONG_DU_QUYEN', 'Chỉ chủ quán được tạo, sửa, đặt lại mật khẩu hoặc xoá tài khoản quản lý']);
+  return true;
+}
+
 /** is_active gửi lên → 0 / 1; không gửi → null. Chuỗi "0" / "false" là TẮT (trước đây `"0" ? 1 : 0` ghi thành bật, `0` lọt luật owner cuối). */
 const docBat = (v) => (v === undefined || v === null ? null : ([false, 0, '0', 'false', ''].includes(v) ? 0 : 1));
 
@@ -40,8 +57,9 @@ router.get('/', authenticate, checkPermission('manage_users'), async (req, res) 
       FROM pos_users
       ORDER BY role, username
     `);
+    const qt = await vaiTroQuanTri();
 
-    res.json(users);
+    res.json(users.map((u) => ({ ...u, quan_tri: qt.has(u.role) })));
   } catch (err) {
     loiMayChu(res, err, 'quản lý nhân viên');
   }
@@ -61,6 +79,7 @@ router.post('/', authenticate, checkPermission('manage_users'), async (req, res)
     }
     if (!VAI_TRO.includes(role)) return bao(res, [400, 'VAI_TRO_KHONG_HOP_LE', 'Vai trò không hợp lệ']);
     if (chanChamChuQuan(req, res, null, role)) return;
+    if (await chanQuanTri(req, res, role)) return;
     const kiem = kiemMatKhauMoi(password);
     if (kiem.loi) return bao(res, kiem.loi);
 
@@ -109,9 +128,12 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
     const doiBat = batMoi !== null && batMoi !== (user.is_active ? 1 : 0);
     // chỉ kiểm danh sách khi vai trò ĐỔI: tài khoản cũ mang vai trò ngoài danh sách (dữ liệu trước việc này) vẫn sửa được tên — màn luôn gửi lại role
     if (doiVaiTro && !VAI_TRO.includes(vaiTroMoi)) return bao(res, [400, 'VAI_TRO_KHONG_HOP_LE', 'Vai trò không hợp lệ']);
-    if (doiVaiTro && Number(user.id) === Number(req.user.id)) {
+    const laMinh = Number(user.id) === Number(req.user.id);
+    if (doiVaiTro && laMinh) {
       return bao(res, [403, 'KHONG_TU_DOI_VAI_TRO', 'Không tự đổi vai trò của chính mình — nhờ chủ quán khác đổi']);
     }
+    // người KHÁC đang là vai trò quản trị (mọi thay đổi) hoặc vai trò mới là vai trò quản trị → chỉ chủ quán; tự sửa tên mình vẫn được
+    if (await chanQuanTri(req, res, laMinh ? null : user.role, doiVaiTro ? vaiTroMoi : null)) return;
 
     // Bảo vệ chủ tài khoản (owner) cuối cùng: không HẠ QUYỀN, không VÔ HIỆU HÓA owner đang bật duy nhất (vẫn cho đổi tên hiển thị)
     if (user.role === 'owner' && (doiVaiTro || batMoi === 0)) {
@@ -145,12 +167,16 @@ router.put('/:id', authenticate, checkPermission('manage_users'), async (req, re
  */
 router.put('/:id/password', authenticate, checkPermission('manage_users'), async (req, res) => {
   try {
+    if (Number(req.params.id) === Number(req.user.id)) {
+      return bao(res, [403, 'DUNG_DOI_MAT_KHAU_CUA_MINH', 'Đổi mật khẩu của chính mình ở ô "Đổi mật khẩu của tôi" (Cài đặt › Tài khoản nhân viên, cần mật khẩu cũ)']);
+    }
     const kiem = kiemMatKhauMoi(req.body?.new_password);
     if (kiem.loi) return bao(res, kiem.loi);
 
     const user = await queryOne('SELECT * FROM pos_users WHERE id = ?', [req.params.id]);
     if (!user) return bao(res, KHONG_TIM_THAY);
     if (chanChamChuQuan(req, res, user, null)) return;
+    if (await chanQuanTri(req, res, user.role)) return;
 
     const hashedPassword = await bcrypt.hash(req.body.new_password, 10);
     await run('UPDATE pos_users SET password = ?, phien_so = phien_so + 1 WHERE id = ?', [hashedPassword, req.params.id]);
@@ -179,34 +205,13 @@ router.get('/permissions', authenticate, checkPermission('manage_permissions'), 
       grouped[p.role][p.permission] = !!p.allowed;
     });
 
-    // Danh sách tất cả quyền
-    const allPermissions = [
-      { key: 'view_customer_balance', label: 'Xem số dư khách hàng' },
-      { key: 'topup_balance', label: 'Nạp tiền cho khách' },
-      { key: 'adjust_balance', label: 'Điều chỉnh số dư' },
-      { key: 'view_reports', label: 'Xem báo cáo' },
-      { key: 'manage_products', label: 'Quản lý sản phẩm' },
-      { key: 'manage_users', label: 'Quản lý nhân viên' },
-      { key: 'approve_refund', label: 'Phê duyệt hoàn tiền' },
-      { key: 'export_data', label: 'Export dữ liệu' },
-      { key: 'import_data', label: 'Import dữ liệu' },
-      { key: 'cancel_order', label: 'Hủy đơn hàng' },
-      { key: 'view_all_orders', label: 'Xem tất cả đơn hàng' },
-      { key: 'manage_promotions', label: 'Quản lý khuyến mãi' },
-      { key: 'manage_permissions', label: 'Quản lý phân quyền' },
-      { key: 'manage_settings', label: 'Quản lý cài đặt hệ thống (sản phẩm, ưu đãi khách mới, nhóm SP...)' },
-      { key: 'manage_orders', label: 'Xử lý sự cố đơn hàng (hàng hỏng/hoàn trả)' },
-      // ND-API-1: nhóm quyền của /admin App KH (server/nd/, bước 027 gieo: chỉ chủ quán) — nhãn đúng thư App 11.11
-      { key: 'nd_xem', label: 'Xem Chế độ sửa App', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_sua', label: 'Sửa nội dung App (Lưu nháp)', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_cap_nhat', label: 'Cập nhật toàn bộ + quay lại phiên bản', nhom: 'App khách hàng — nội dung' },
-      { key: 'nd_xuat_nhap', label: 'Xuất / nhập toàn bộ', nhom: 'App khách hàng — nội dung' },
-      // KHO-SUA-LOAT-1 B1 / B3: quyền kho (bước 049 gieo, chép lựa chọn cũ). khong_cho = vai trò máy chủ LUÔN chặn (màn hiện "—"); luon = vai trò
-      // LUÔN được (màn hiện "luôn") — cùng luật kho/quyenKho.js. chi_chu: dòng chữ, không ô tick.
-      ...[['kho_sua_nguyen_lieu', 'Sửa thông tin nguyên liệu & nhà cung cấp'], ['kho_chinh_tay', 'Chỉnh tồn tay'], ['kho_xuat_khong_duyet', 'Xuất kho không cần duyệt']]
-        .map(([key, label]) => ({ key, label, nhom: 'Kho', ...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho'), ...theoVai(quyenKho.LUON, key, 'luon') })),
-      { key: 'kho_chi_chu_quan', label: 'Sửa công thức món · % hao hụt · sửa / huỷ phiếu — chỉ chủ quán', nhom: 'Kho', chi_chu: true }
-    ];
+    // QUYEN-RA-1: danh sách MỘT nguồn (utils/danhSachQuyen.js), xếp theo nhóm; dòng chỉ-chủ-quán (chi_chu) đứng cuối nhóm của nó.
+    // KHO-SUA-LOAT-1 B1 / B3: khong_cho = vai trò máy chủ LUÔN chặn (màn hiện "—"); luon = vai trò LUÔN được (màn hiện "luôn") — cùng luật kho/quyenKho.js.
+    const allPermissions = NHOM.flatMap((nhom) => [
+      ...QUYEN.filter((x) => x.nhom === nhom).map(({ key, ten, mo_ta }) => ({ key, label: ten, mo_ta, nhom,
+        ...theoVai(quyenKho.KHONG_BAO_GIO, key, 'khong_cho'), ...theoVai(quyenKho.LUON, key, 'luon') })),
+      ...CHI_CHU_QUAN.filter((x) => x.nhom === nhom).map(({ key, ten }) => ({ key, label: ten, nhom, chi_chu: true })),
+    ]);
 
     res.json({
       permissions: grouped,
@@ -234,11 +239,11 @@ router.put('/permissions/:role', authenticate, checkPermission('manage_permissio
     const { permissions } = req.body;
 
     if (role === 'admin') {
-      return res.status(400).json({ error: 'Không thể sửa quyền của admin' });
+      return res.status(400).json({ error: 'Không thể sửa quyền của admin', code: 'VAI_TRO_KHONG_HOP_LE' });
     }
 
     if (!permissions || typeof permissions !== 'object') {
-      return res.status(400).json({ error: 'Dữ liệu không hợp lệ' });
+      return res.status(400).json({ error: 'Dữ liệu không hợp lệ', code: 'YEU_CAU_KHONG_HOP_LE' });
     }
 
     // Cập nhật từng quyền
@@ -263,7 +268,7 @@ router.put('/permissions/:role', authenticate, checkPermission('manage_permissio
 
     res.json({ success: true, message: 'Đã cập nhật phân quyền' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    loiMayChu(res, err, 'phân quyền');
   }
 });
 
@@ -282,8 +287,9 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
 
     // Không cho tự xóa chính mình (tránh tự khóa quyền)
     if (req.user.id === id) {
-      return res.status(400).json({ error: 'Không thể xóa chính tài khoản đang đăng nhập' });
+      return res.status(400).json({ error: 'Không thể xóa chính tài khoản đang đăng nhập', code: 'KHONG_XOA_CHINH_MINH' });
     }
+    if (await chanQuanTri(req, res, user.role)) return;
 
     // Không cho xóa chủ tài khoản (owner) cuối cùng — BAO-MAT-POS-1 (Q6, chủ quán 02.12): đếm owner ĐANG BẬT còn lại sau khi xoá (owner đã tắt
     // không đăng nhập được, không tính). Sau A3 người xoá owner luôn là một owner đang bật khác → phép này là lớp giữ thêm.
@@ -291,7 +297,7 @@ router.delete('/:id', authenticate, checkPermission('manage_users'), async (req,
       const ownerCountResult = await queryOne("SELECT COUNT(*) as count FROM pos_users WHERE role = 'owner' AND is_active = 1 AND id != ?", [id]);
       const ownerCount = ownerCountResult?.count || 0;
       if (ownerCount < 1) {
-        return res.status(400).json({ error: 'Không thể xóa chủ tài khoản (owner) cuối cùng' });
+        return res.status(400).json({ error: 'Không thể xóa chủ tài khoản (owner) cuối cùng', code: 'CHU_QUAN_CUOI' });
       }
     }
 

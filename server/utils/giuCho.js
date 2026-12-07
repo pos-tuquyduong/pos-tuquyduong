@@ -116,7 +116,7 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
     }
     // KHO-3a B3b: đủ hàng mới giữ — đọc TRONG giao dịch ghi (khoá ghi): hai quầy / App tranh chai cuối thì bên sau thấy phiên bên trước đang giữ.
     // Phần giữ không có cột riêng: chính dòng phiên 'cho' còn hạn là phần giữ (kho/banHang.js); huỷ / hết hạn / lỗi / chốt = nhả.
-    const thieu = await kiemDuHang(tx, don.items, { bayGio: now });
+    const thieu = await kiemDuHang(tx, don.items, { bayGio: now, theoCongTac: true });   // BAN-THU-1: công tắc bật → không chặn
     if (thieu) return { huy: true, status: thieu.status, body: thieu.body };
     const ins = await tx.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, giu_vi, phone_me, giu_vi_me, con_lai, cach, het_han, nguoi_tao, tao_luc, ma_gui)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${GIO}, ?, ?, ?)`, [thanDon, tong, phone || null, giu, phoneMe, giuMe, conLai, cach, now, `+${HAN_PHUT} minutes`, nguoi, now, maGui]);

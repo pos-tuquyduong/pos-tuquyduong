@@ -299,6 +299,14 @@ function donViTuChip(ten) {
   if (!t || [...t].length > TEN_DON_VI_TOI_DA) return null;
   return DON_VI_CO_BAN[t] ? { ...DON_VI_CHIP[DON_VI_CO_BAN[t][0]] } : { don_vi_luu: t, don_vi_hien: t, he_so_doi: 1 };
 }
+/** KHO-DON-VI-2 A2: dòng nguyên liệu lưu kg / lít, hệ số 1, mà cột HIỆN trống hoặc = đơn vị lưu → { don_vi_hien: 'g' | 'ml', he_so_doi: 0,001 } (cùng 3 cột
+ *  donViTuChip); dòng khác → null. MỘT vị từ cho bước nâng cấp 065, khôi phục sao lưu cũ (backup.js) và thân cũ của ghiNguyenLieu.tao. Không đụng don_vi_luu / số tồn. */
+function hienChuan(r) {
+  const luu = chuanDonVi(r.don_vi_luu);
+  if (!['kg', 'lít'].includes(luu) || Number(r.he_so_doi ?? 1) !== 1 || (r.don_vi_hien != null && String(r.don_vi_hien).trim() !== '' && chuanDonVi(r.don_vi_hien) !== luu)) return null;
+  const { don_vi_hien, he_so_doi } = donViTuChip(luu);
+  return { don_vi_hien, he_so_doi };
+}
 /** KHO-THE-1 B3/B4: khoá so tên nhà cung cấp / nhóm — không dấu, không hoa, gộp khoảng trắng ("Cô  Lan" = "co lan"). */
 const tenKhongDau = (ten) => gonTen(ten).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
@@ -327,4 +335,4 @@ module.exports = { soKhongAm, KIEU_SAN_PHAM, SAP_HET_HAN_NGAY, HAN_NGAY_TOI_DA, 
   canLam, soNgayNguyen, lapPhieuXuat, chiaTheoLo, soPhieuKe, lechQuaNguong, trangThaiKetQua, trangThaiHan, bangPhieu, boGia,
   HAN_MUC_DAT_HANG_MAC_DINH, HAN_MUC_NOI_BO_MAC_DINH, SU_CO, HAY_MUA_SO, HAY_MUA_NGAY, SAI_SO, hanMuc, tongTien, trongHanMuc, gopLuong, conLaiDon, chuanHan,
   GIAO_VIEC, CA, LY_DO_KIEM_KE, chuanGio, quaGio, viecHienCho, khoaThu, toiDa, thieuKho,
-  TEN_QUY_CACH, TEN_DON_VI_TOI_DA, tenQuyCachHopLe, tenQuyCachThemDuoc, chuanDonVi, LAM_TRON_GIA, giaVeLuu, donViTuChip, tenKhongDau, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };
+  TEN_QUY_CACH, TEN_DON_VI_TOI_DA, tenQuyCachHopLe, tenQuyCachThemDuoc, chuanDonVi, LAM_TRON_GIA, giaVeLuu, donViTuChip, hienChuan, tenKhongDau, heSoVeLuu, doiVeLuu, doiRaDonVi, donViChon, HAO_HUT_MAC_DINH, haoHutQuaNguong };

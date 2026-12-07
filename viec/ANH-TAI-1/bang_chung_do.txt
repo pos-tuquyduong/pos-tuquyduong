@@ -1,0 +1,22 @@
+== BẰNG CHỨNG ĐỎ — bài thử HIỆN TẠI chạy trên cây code GỐC 747e756 ==
+Gốc 747e756 = commit "ke hoach + trang thai" (sau mốc PHIEU ad52e10): chỉ sửa viec/ANH-TAI-1/*.md — chưa có dòng code nào của việc, cây code bằng cây của mốc.
+Lệnh: python3 viec/ANH-TAI-1/dot_bien.py --cay-goc 747e756 --het     (cách cổng A11 làm: cây commit gốc + bài thử của nhánh)
+(Chạy lại sau soát vòng 1 — bài đổi từ 19 lên 21 ca; bản ghi trước 4 đạt · 11 hỏng đã thay bằng bản dưới.)
+
+== CÂY GỐC 747e756 · cong_cu/thu_ANHTAI1.js: thoát 1
+   ✗ B1 món có ảnh → có nút "Tải ảnh về"
+   ✗ B4 bấm → MỘT lần fetch đúng đường ảnh của món, công khai (không Authorization)  — []
+   ✗ B5 tệp lưu = ĐÚNG khối byte máy chủ trả (không vẽ lại / nén lại: không tạo canvas); thẻ <a> trỏ blob đó và đã nằm trong trang lúc bấm  — tao 0 · canvas 0 · neo []
+   ✗ B6 "Trà Hoa Cúc" + image/jpeg → tra-hoa-cuc.jpg  — []
+   ✗ B13 URL tạm KHÔNG thu hồi ngay sau bấm (Safari / Firefox cũ), hẹn ≥ 1 giây; tới hẹn thì thu hồi đúng URL đó  — ngay 0 · hẹn 0 · undefined ms · []
+   ✗ B7 đuôi theo loại thật: webp → .webp · png → .png · "image/webp; charset=…" → .webp · IMAGE/WEBP (chữ hoa) → .webp · không có Content-Type, khối image/png → .png
+   ✗ B8 tên: 2 khoảng trắng → MỘT "-" · ký tự lạ → "-" · đ/Đ bỏ dấu · tên toàn ký tự lạ → anh-mon  — [null,null,null,null]
+   ✗ A2c: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'props')   (không có nút để bấm → cả nhóm B9 / B10 / B11 sập)
+   ✗ A2d: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'props')
+   ✗ A2f: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'props')   (nhóm B16 / B17)
+   ✗ A2e: bài chạy hết mục  — TypeError: Cannot read properties of undefined (reading 'props')   (nhóm B12)
+   ✗ B15 có nút → nút mang title VÀ có dòng nhỏ "Bản POS đang lưu (tối đa 1000×1000)"; không ảnh → không có dòng đó
+   TỔNG: 4 đạt · 12 hỏng
+   (Ca đạt trên gốc = B2 ×2 "không ảnh → không nút", B3 "không bọc quyền", B14 "không fetch trần" — đúng luồng KHÔNG ĐỔI, cố ý xanh cả trước lẫn sau.)
+
+SỐ CA cong_cu/thu_ANHTAI1.js: 21

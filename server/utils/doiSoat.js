@@ -154,7 +154,7 @@ async function tongHop(tu, den) {
     chiDoc(`SELECT COALESCE(SUM(amount), 0) AS n FROM pos_balance_transactions WHERE type = 'topup' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(COALESCE(balance_amount, 0) + COALESCE(parent_balance_amount, 0)), 0) AS n FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
     chiDoc(`SELECT COALESCE(SUM(CASE WHEN points > 0 THEN points END), 0) AS cong, COALESCE(-SUM(CASE WHEN points < 0 THEN points END), 0) AS tru
-      FROM pos_point_transactions WHERE DATE(created_at) BETWEEN ? AND ?`, [tu, den]),
+      FROM pos_point_transactions WHERE type <> 'expire' AND DATE(created_at) BETWEEN ? AND ?`, [tu, den]),   // XOA-TK-1: điểm bỏ báo riêng (xoa_tk)
     // HUY-1 (F): "Huỷ đơn — hoàn vào tài khoản khách" = dòng hoàn ví của đơn huỷ có mã lý do (mọi ví, theo ngày ghi); "Hoàn tiền mặt khách lẻ"
     chiDoc(`SELECT (SELECT COALESCE(SUM(t.amount), 0) FROM pos_balance_transactions t JOIN pos_orders o ON o.id = t.order_id
         WHERE t.type = 'refund' AND o.status = 'cancelled' AND o.huy_ly_do_ma IS NOT NULL AND DATE(t.created_at) BETWEEN ? AND ?) AS tk,
@@ -167,11 +167,28 @@ async function tongHop(tu, den) {
     chiDoc(`SELECT (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id
         LEFT JOIN pos_discount_codes d ON UPPER(d.code) = UPPER(g.code)
         WHERE o.status = 'completed' AND COALESCE(d.giam_ship, 0) = 0 AND DATE(o.created_at) BETWEEN ? AND ?) AS vc,
-      (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship`, [tu, den, tu, den]),
+      (SELECT COALESCE(SUM(COALESCE(giam_ship, 0)), 0) FROM pos_orders WHERE status = 'completed' AND DATE(created_at) BETWEEN ? AND ?) AS ship,
+      -- GIOI-THIEU-1 (D1): voucher giới thiệu (nguon 'gioi_thieu') phát trong kỳ; đã dùng = trên đơn còn completed trong kỳ (huỷ / hoàn đã trả voucher về) + Σ số
+      -- giảm thật. Cùng câu với voucher (DOI-SOAT-1 H2 khoá số câu SQL của đối soát).
+      (SELECT COUNT(*) FROM pos_voucher_grants WHERE nguon = 'gioi_thieu' AND DATE(granted_at) BETWEEN ? AND ?) AS gt_phat,
+      (SELECT COUNT(*) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id WHERE g.nguon = 'gioi_thieu' AND o.status = 'completed'
+        AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_dung,
+      (SELECT COALESCE(SUM(COALESCE(g.so_tien_giam, 0)), 0) FROM pos_voucher_grants g JOIN pos_orders o ON o.id = g.used_order_id WHERE g.nguon = 'gioi_thieu'
+        AND o.status = 'completed' AND DATE(o.created_at) BETWEEN ? AND ?) AS gt_giam,
+      -- XOA-TK-1 (B4): "Số dư khách bỏ khi xoá tài khoản" = Σ dòng sổ ví 'xoa_tai_khoan' của kỳ (theo SỔ) — KHÔNG vào két / Thực thu / CẦN XEM; số
+      -- khách, điểm, gói, giá trị gói còn lại từ nhật ký xoá (pos_xoa_tai_khoan, bước 046). Cùng câu với voucher (H2 khoá số câu).
+      (SELECT COALESCE(-SUM(amount), 0) FROM pos_balance_transactions WHERE type = 'xoa_tai_khoan' AND DATE(created_at) BETWEEN ? AND ?) AS xoa_so_du,
+      (SELECT COUNT(*) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_khach,
+      (SELECT COALESCE(SUM(diem_bo), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_diem,
+      (SELECT COALESCE(SUM(so_goi), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_goi,
+      (SELECT COALESCE(SUM(gia_tri_goi), 0) FROM pos_xoa_tai_khoan WHERE DATE(luc) BETWEEN ? AND ?) AS xoa_gia_tri_goi`,
+    Array.from({ length: 10 }, () => [tu, den]).flat()),
   ]);
   return { tien_mat: tm, chuyen_khoan: ck, vi: { nap: so(nap[0].n), chi: so(chi[0].n) }, diem: { cong: so(diem[0].cong), tru: so(diem[0].tru) },
     huy_don: { hoan_tai_khoan: so(huy[0].tk), hoan_tien_mat: so(huy[0].tm) }, voucher: { da_giam: so(vc[0].vc), giam_phi_giao: so(vc[0].ship) },
-    giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc) };
+    gioi_thieu: { da_phat: so(vc[0].gt_phat), da_dung: so(vc[0].gt_dung), tien_giam: so(vc[0].gt_giam) },
+    giao: await doiSoatGiao(chiDoc, tu, den), gift_card: await giftCard.soLieu(tu, den, chiDoc),
+    xoa_tk: { so_du_bo: so(vc[0].xoa_so_du), so_khach: so(vc[0].xoa_khach), diem_bo: so(vc[0].xoa_diem), so_goi: so(vc[0].xoa_goi), gia_tri_goi: so(vc[0].xoa_gia_tri_goi) } };
 }
 
 // ─── NAP-1 — sổ sách tiền nạp (Báo cáo): nạp KHÔNG là doanh thu; thưởng nạp là khoản giảm khi khách tiêu ───
@@ -496,4 +513,4 @@ async function ghiMoi(b, nguoi) {
 }
 // </ghi-moi>
 
-module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };
+module.exports = { chayDoiSoat, ghiMoi, HAN, kiemTraGhi, tinhKy, tienTheoSo, tongHop, soSach, AP_DUNG_TU, TRAN_KET, get BAT_BIEN() { return batBien(); } };

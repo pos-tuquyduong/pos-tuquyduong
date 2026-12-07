@@ -9,8 +9,7 @@ const hien = (coQuyen, quyen) => !quyen || coQuyen(quyen);
 const MAY_TINH = [
   { to: '/', ten: 'Bán hàng' },
   { to: '/hom-nay', ten: 'Hôm nay', quyen: 'view_reports' },
-  { to: '/orders', ten: 'Đơn hàng' },
-  { to: '/don-app', ten: 'Đơn App' },   // GIAO-DIEN-1 B: máy chủ chỉ đòi đăng nhập → không đặt quyền; điện thoại thấy ở bảng "Thêm"
+  { to: '/orders', ten: 'Đơn' },   // DON-GOP-1: một mục = đơn quầy + đơn App + đơn giao (trước là "Đơn hàng" + "Đơn App"); /don-app → /orders?loc=app (App.jsx)
   { to: '/customers', ten: 'Khách hàng' },
   { to: '/kho', ten: 'Kho' },
   { to: '/quan-ly', ten: 'Quản lý' },
@@ -25,7 +24,6 @@ const DIEN_THOAI = [
 ];
 // GIAO-DIEN-5 D4: ngăn "Thêm" trên điện thoại CHỈ chứa mục KHÔNG có ở thanh dưới. `hanhDong` = bấm là LÀM việc, không đổi màn (Màn khách: về Bán hàng + mở khung mã ghép).
 const THEM_DIEN_THOAI = [
-  { to: '/don-app', ten: 'Đơn App' },
   { to: '/kho', ten: 'Kho' },
   { to: '/giao-hang', ten: 'Giao hàng' },
   { to: null, hanhDong: 'man-khach', ten: 'Màn khách' },
@@ -37,8 +35,8 @@ export function dungMenu(coQuyen) {
   return { mayTinh: loc(MAY_TINH), dienThoai: loc(DIEN_THOAI), them: loc(THEM_DIEN_THOAI) };
 }
 
-/** Số đỏ cạnh mục menu: chỉ "Đơn App" có, bằng số đơn mới; 0 / thiếu → 0 (không hiện). */
-export const soDo = (to, so) => (to === '/don-app' && Number(so?.donApp) > 0 ? Number(so.donApp) : 0);
+/** Số đỏ cạnh mục menu: chỉ "Đơn" (/orders) có, bằng số đơn App chờ quầy nhận; 0 / thiếu → 0 (không hiện). */
+export const soDo = (to, so) => (to === '/orders' && Number(so?.donApp) > 0 ? Number(so.donApp) : 0);
 
 // Lối thêm trên màn đã có (App.jsx bọc ThanhLoi quanh màn, không sửa màn): Đơn hàng → Hoàn tiền. (Số dư đã gộp vào trang Khách hàng — GIAO-DIEN-1 C.)
 const LOI_THEM = {
@@ -52,11 +50,11 @@ export const loiThem = (man, coQuyen) => (LOI_THEM[man] || []).filter((l) => hie
 const NHOM_QUAN_LY = [
   { ten: 'Khách & thẻ', icon: 'Users', mau: 'lam', nut: [
     { ten: 'Hạng thành viên', to: '/settings?the=tiers', quyen: 'manage_promotions', tuKhoa: ['hang vang', 'kim cuong', 'the thanh vien', 'goi hang'] },
-    { ten: 'Điểm & quà', to: '/settings?the=loyalty', quyen: 'manage_settings', tuKhoa: ['tich diem', 'doi qua', 'kho qua', 'khach moi'] },
+    { ten: 'Điểm & quà', to: '/settings?the=loyalty', quyen: 'manage_promotions', tuKhoa: ['tich diem', 'doi qua', 'kho qua', 'khach moi'] },
     { ten: 'Gói nạp tiền', to: '/settings?the=goiNap', quyen: 'manage_products', tuKhoa: ['nap tien', 'goi nap', 'gift card'] },   // QUA-TANG-1: thẻ này có cả khối Gift card
   ] },
   { ten: 'Khuyến mãi', icon: 'Megaphone', mau: 'do', nut: [
-    { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_users', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
+    { ten: 'Mã giảm giá', to: '/discount-codes', quyen: 'manage_promotions', tuKhoa: ['ma chiet khau', 'voucher', 'khuyen mai'] },
     { ten: 'Giờ vàng', to: '/settings?the=flash', quyen: 'manage_settings', tuKhoa: ['flash sale', 'giam gia gio'] },
     { ten: 'Chương trình', to: '/settings?the=chuongTrinh', quyen: 'manage_promotions', tuKhoa: ['khuyen mai', 'combo'] },
     { ten: 'Quảng cáo trên App', to: '/settings?the=quangCao', quyen: 'manage_settings', tuKhoa: ['banner', 'app khach'] },
@@ -69,7 +67,7 @@ const NHOM_QUAN_LY = [
     { ten: 'Giờ mở cửa', to: '/settings?the=gioHoatDong', quyen: 'manage_settings', tuKhoa: ['gio hoat dong', 'dong cua'] },
     { ten: 'Âm thanh', to: '/settings?the=amThanh', quyen: 'manage_settings', tuKhoa: ['am thanh', 'chuong', 'tieng bao', 'chuong don app'] },   // AM-THANH-1
     { ten: 'Giao hàng', to: '/settings?the=giaoHang', quyen: 'manage_settings', tuKhoa: ['ship', 'ahamove', 'phi giao'] },
-    { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_users', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
+    { ten: 'In bill & tem', to: '/invoice-settings', quyen: 'manage_settings', tuKhoa: ['may in', 'hoa don', 'tem', 'bill'] },
     { ten: 'Màn khách', to: '/settings?the=manKhach', quyen: 'manage_settings', tuKhoa: ['man hinh khach', 'may tinh bang'] },
     { ten: 'PIN chủ quán', to: '/settings?the=pin', quyen: 'chi_chu_quan', tuKhoa: ['ma pin', 'doi pin', 'mat khau'] },   // chỉ chủ quán: không vai trò nào có quyền này
     { ten: 'Sao lưu', to: '/settings?the=backup', quyen: 'export_data', tuKhoa: ['backup', 'khoi phuc', 'google drive'] },
