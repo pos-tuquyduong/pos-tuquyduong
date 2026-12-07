@@ -83,3 +83,39 @@ BÀI HỌC:
 - NGUYÊN TẮC (K5/K3): chốt chống chồng kiểu `dangTai` phải có hạn thời gian hoặc lời gọi phải có `han`; "trả lại khoá cũ khi bỏ lượt" không được ghi đè trạng thái chung — trạng thái chỉ do lượt còn hạn ghi. Ca "phải bỏ" (D6) cần kiểm cả giá trị ghi vào ref, không chỉ giá trị trả về.
 ```
 Vòng sửa 1 bắt đầu (lỗi 1 + lỗi 2; ghi nhận 4 nghi ngờ ở Phát hiện).
+
+## Soát độc lập — lần 2 (chép NGUYÊN VĂN báo cáo của agent soát, commit b5222e69)
+```
+KHÔNG ĐẠT (lần soát 2). Có 1 lỗi mã NHẸ đã tái hiện bằng chạy thật, và hồ sơ trang_thai.md lệch số. Hai lỗi của lần 1 đã được vá đúng. Không có lỗi tiền hay bảo mật.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/utils/lamMoiKhiQuayLai.js:38 và :44 (taoBoNap) — Lượt cũ bị bỏ chỉ vì "có lượt mới hơn bắt đầu", kể cả khi lượt mới hơn sau đó LỖI NGẦM hoặc chưa xong. Hai điều kiện `luot !== moiNhat` (dòng 38) và `luot === moiNhat` (dòng 44) so với lượt đã bắt đầu, không so với lượt đã ghi thành công. Chạy module thật:
+   - KB1: lượt 1 (hoanTat, dữ liệu mới, về muộn) rồi lượt 2 (nhịp) lỗi ngầm → `datDs` không được gọi lần nào, `baoLoi` cũng không. Món vừa bán xong vẫn hiện số tồn cũ tới nhịp sau (≤60 s).
+   - KB2: lần tải đầu (không ngầm) còn bay, lượt ngầm chồng lên rồi lỗi → lưới món trống, không có thông báo gì.
+   - KB3: lần tải đầu lỗi, lượt ngầm cũng lỗi → lỗi lần đầu không được báo. D8 khoá đúng hành vi này nên nó xanh (nghi ngờ lần 1 chưa xử lý).
+   - Phép tự lành: nhịp sau thử lại. Không đụng tiền, kho hay giỏ.
+   - Cách gọn: thêm `luotDaGhi`. Ghi khi `luot > luotDaGhi` (rồi đặt `luotDaGhi = luot`); báo lỗi khi `!ngam && luot > luotDaGhi`. Lượt cũ về muộn sau lượt mới đã ghi vẫn bị bỏ (D6 giữ nguyên). Cần thêm ca KB1/KB2/KB3 và đột biến tương ứng.
+   Khuôn: K5 (luồng hợp lệ) và K3 (ca D8 khoá hành vi, không có ca đối ứng).
+2. viec/LAM-MOI-1/trang_thai.md:17,25,26,29,32,35,36,70 — Số liệu và tên cũ sau vòng sửa 1: còn ghi "32/32 BẮT", "đối chứng 34 đạt", "gốc 3 đạt · 22 hỏng", dist `index-B_oSbd_j.js`, `napDanhSach`, `BV-bm-bo-luot`; thực tế 36 đột biến, 37 ca, dist `index-N6z9mX0-.js`. Chỉ ke_hoach.md và bang_chung_do.txt được cập nhật. Khuôn: K1.
+
+NGHI NGỜ:
+- lamMoiKhiQuayLai.js:15 — cờ tải hết hạn so với `Date.now()`: đồng hồ chỉnh lùi (NTP) trong lúc có lượt treo sẽ khoá cho tới khi đồng hồ đuổi kịp. Cực hiếm.
+- Hạn 2 nhịp (120 s) dài so với A5 "chuyển app rồi quay lại là thấy ngay" nếu lượt trước khi đưa nền đã treo 60–119 s. Chấp nhận được.
+- Không có khoảng nghỉ tối thiểu: `focus` dồn dập thì mỗi lần tải xong lại gọi `/products?with_stock`. Chỉ tăng tải nhẹ.
+- BanKhongKiemKho.jsx:19,45–46 — lượt đọc `doc` bay lúc chủ quán xác nhận bật công tắc có thể về sau và ghi đè `setBat(!bat)` bằng giá trị cũ. Có từ BAN-THU-1; tự sửa ở nhịp sau.
+- A1(b) "MỘT bộ hẹn giờ": màn Bán hàng thực có 2 nhịp 60 000 ms (BanHangMoi.jsx:122 và dải ở :427); ke_hoach.md đã ghi nhận.
+- Phép W (W1–W9) vẫn là dò chuỗi vì màn không dựng được (đã ghi ở CHƯA KIỂM).
+
+NGHIỆM THU: 4/5 mục có bằng chứng (A1–A4) · mục thiếu: A5 (thử tay chủ quán). Phần "A4: cong.js chay ĐẠT" và đoạn 1–3 thao tác thử tay trong trang_thai.md là mục máy chính ghi sau bước soát này, không tính là lỗi mã.
+- A1a: H1, H2, B1–B3. A1b: H3, H3b, W4. A1c: W6 (dò chuỗi); gọi chồng: H4, H8, H9. A2: D1–D5, D6, D9, W2, W5. A3: W3 (dò chuỗi). A4: bài đỏ trên gốc, SỐ CA 37 khớp.
+
+CÁC MỤC ĐÃ KIỂM (agent tự chạy): `node cong_cu/thu_LAMMOI1.js` 37 đạt · 0 hỏng; `dot_bien.py` đối chứng XANH, 36 đột biến BẮT 36 · SỐNG 0 · HỎNG 0 · LẠC 0; hai lỗi lần 1 đã vá đúng (lamMoiKhiQuayLai.js:15,18; D6/D9, H8/H9); K4 grep client/src sạch; không đụng server/; dist khớp src (cmp byte-for-byte index-N6z9mX0-.js); `kiem_tra_truoc_khi_giao.js` PASS 187 · FAIL 0 · CẢNH BÁO 1; hook 25 dòng + taoBoNap 20 dòng, không thừa.
+
+CHƯA SOÁT ĐƯỢC: `--day-du` đầy đủ; `cong.js chay`; màn BanHangMoi vẽ thật và hành vi thật trên điện thoại.
+
+BÀI HỌC:
+- KHOÁ: ca "lượt cũ hợp lệ + lượt mới hơn lỗi ngầm → lượt cũ phải được ghi" và "lần tải đầu còn bay + nhịp ngầm lỗi → vẫn báo lỗi lần đầu" cho taoBoNap, cùng đột biến đưa lượt về so theo `moiNhat` thay cho `luotDaGhi`.
+- NGUYÊN TẮC (K5): chốt "chỉ lượt mới nhất ghi" phải so với lượt đã GHI THÀNH CÔNG, không so với lượt đã BẮT ĐẦU; ca "phải bỏ" (D6, D8) cần ca đối ứng "bỏ rồi mà lượt mới lỗi thì không được mất dữ liệu".
+- K1: sau mỗi vòng sửa, cập nhật cả trang_thai.md (số ca, đột biến, tên dist, tên hàm) cùng lúc với ke_hoach.md; dùng `grep` các số cũ.
+```
+Vòng sửa 2 (luật LUAT_XAY_APP 6.5: lỗi nhẹ, không tiền / bảo mật / Phạm vi): sửa lỗi 1 bằng `daGhi` + dọn số liệu lỗi 2; các nghi ngờ ghi ở Phát hiện.
