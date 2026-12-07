@@ -14,7 +14,7 @@
 - `client/src/pages/Kho/DanhSachMon.jsx`: bấm ✎ nhóm CỐ ĐỊNH (Topping) chỉ mở khối "số phần tối đa" — không có ô ảnh (ô ảnh nhóm chỉ ở khối nhóm thường)
   → chủ quán không gắn được ảnh Topping. Sửa: một biến `oAnhNhom` dùng cho cả hai khối.
 
-## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 57 đột biến)
+## Chỗ vá → đột biến (viec/ANH-APP-1/dot_bien.py, 58 đột biến)
 | Chỗ vá | Đột biến |
 |---|---|
 | `server/nang_cap/074_anh_the_them.js` — bảng pos_anh_the_them | BV-074-BANG, VS-074-KHOA |
@@ -40,7 +40,7 @@
 | `client/src/pages/BanHang/AnhMon.jsx` — OAnhCoDinh | VS-O-CO-DINH-MA-CUNG, VS-O-CO-DINH-LOI-TREO, VS-O-CO-DINH-LOAI |
 | `client/src/pages/BanHang/AnhMon.jsx` — biểu tượng quà | BV-BIEU-TUONG-QUA |
 | `client/src/pages/BanHang/BanHangMoi.jsx` — 4 ô (Topping, Tất cả, Nạp, Thẻ) + anhO | BV-TAB-TOPPING-ANH, VS-TAB-TOPPING-MA-CUNG, BV-TAB-NAP, BV-TAB-THE, BV-TAB-TAT-CA, BV-SET-ANH-O |
-| `client/src/pages/CaiDat/GoiNap.jsx` — ô Nạp tiền | BV-GOINAP-O |
+| `client/src/pages/CaiDat/GoiNap.jsx` — ô Nạp tiền (đúng mã + đúng tên ô — vòng sửa 4) | BV-GOINAP-O, VS-NHAN-O-SAI-TEN |
 | `client/src/pages/CaiDat/HangThe.jsx` — ô Thẻ thành viên | BV-HANGTHE-O |
 | `client/src/pages/Kho/DanhSachMon.jsx` — ô Tất cả + ô ảnh nhóm cố định Topping | VS-KHO-O-MOI-NGUOI-SUA, BV-KHO-TOPPING-ANH, VS-KHO-TOPPING-LOAI-O |
 | `client/src/pages/Settings.jsx` — ô ảnh quà ở Kho quà | BV-SETTINGS-QUA |
@@ -134,3 +134,60 @@ Nguyên tắc: mọi nhãn chỗ gắn ảnh MỚI của việc này nói rõ �
 - `Settings.jsx` Kho quà: dòng "Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web" ngay trên bảng quà. Ca B5v, BV-NHAN-QUA.
 - Bài thử cũ không khoá chuỗi nhãn nào (grep "Ảnh ô" / "ở màn Bán hàng:" trong cong_cu → 0) → không bài cũ nào phải sửa. Thư App (TRA_LOI_APPKH.md) và A7
   dùng chữ mới. thu_ANHAPP1 nay 88 ca (SỐ CA trong bang_chung_do.txt; trên gốc vẫn đỏ 4 đạt · 56 hỏng).
+
+## Soát độc lập (/ra-soat) — vòng 3 (vòng cuối): KHÔNG ĐẠT (chỉ còn lỗi NHẸ — không tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm)
+Báo cáo người soát, chép nguyên văn:
+
+```
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ — không tiền / điểm / ví / bảo mật / ngoài Phạm vi / file Cấm)
+
+LỖI TÌM ĐƯỢC:
+- cong_cu/thu_ANHAPP1.js:451 (B5o) — ca này kiểm `ma`, `laChu`, `api.oCoDinh` của OAnhCoDinh ở GoiNap / HangThe / DanhSachMon nhưng KHÔNG kiểm `ten`. Chữ nhãn thật ("Ảnh ô {ten} — …", AnhMon.jsx:117) lấy `ten` từ màn cha (GoiNap.jsx:69 "Nạp tiền", HangThe.jsx:126 "Thẻ thành viên", DanhSachMon.jsx:118 "Tất cả"). B5t (dòng 437) chỉ chạy với `ten` do chính bài thử đưa vào ('Nạp tiền'). Đổi `ten` ở một màn (vd GoiNap ten="Thẻ thành viên") → nhãn sai sự thật mà không ca nào đỏ. Nên thêm `oc[0].props.ten === <tên ô>` vào B5o + một đột biến. — K3 — NHẸ
+- viec/ANH-APP-1/bang_chung_do.txt:17 — "60 ca chạy / 84 ca ở HEAD — các ca B5b…B5s": số cũ. HEAD nay 88 ca (chính file này ở dòng SỐ CA ghi 88; mình chạy lại: 88 đạt · 0 hỏng), và các ca B5t / B5u / B5v cũng chỉ được khoá bằng đột biến → "B5b…B5v". — K1 (sau vòng sửa phải cập nhật mọi số) — NHẸ
+- viec/ANH-APP-1/trang_thai.md:68 (Phát hiện 8) — ghi rewards.js "POST / và PUT /:id còn trả 500 { error: err.message }". Grep `err.message` trong server/routes/rewards.js ra 3 chỗ: :28 (GET /mau, VOUCHER-2), :111, :145. Phát hiện thiếu GET /mau:28. Bài học vòng 2 đã dặn "grep err.message cả file". — K4 / K1 — NHẸ (chỉ là hồ sơ; route không chạm, không sửa code)
+- viec/ANH-APP-1/TRA_LOI_APPKH.md:21 — "quà bị xoá ở POS thì ảnh cũng xoá theo". Trên POS thao tác này là "Ẩn quà" (Settings.jsx:505; rewards.js:149 xoá MỀM is_active = 0, bật lại được). Nên ghi "quà bị ẩn (thùng rác) ở POS thì ảnh cũng xoá theo; tắt bằng nút bật / tắt thì giữ ảnh", để người App ghi 🔒 không hiểu sai. — K1 — NHẸ
+
+NGHI NGỜ:
+- Nhãn "… và trên web" ở 3 ô cố định + nhóm Topping, và nhãn quà "khách thấy trong mục Đổi quà trên web": POS đã trả đủ dữ liệu (kh/index.js:190 nhom_ds + o_co_dinh, doiQua.js:80 anh, kh/index.js:396 /qua), nhưng ảnh có hiện thật trên web hay không còn tuỳ App KH làm v43. Tên mục "Đổi quà" của App mình không kiểm được từ kho này. Chữ nhãn khớp nguyên văn ví dụ của chủ quán, nên mình không xếp là lỗi.
+- Nhãn nhóm Topping: ảnh chỉ hiện khi có topping bán riêng (BanHangMoi.jsx:416 dsRieng `gia_ban_rieng > 0`; kh/index.js:79 menuKhach cùng điều kiện). Ảnh quà: chỉ quà đang bật và hiện vật còn hàng mới ra web (doiQua.js:75). Nhãn nói chung chung, không sai.
+- Settings.jsx:1568 — dòng nhãn quà nằm TRONG khung `.table-responsive`, nên trên điện thoại cuộn ngang cùng bảng (chỉ là hình thức).
+- B5v (thu_ANHAPP1.js:487) và B4n (:374) khoá bằng mẫu nguồn (dò chuỗi). B5v không bắt được trường hợp khối nhãn bị bọc `{false && …}`. Bên cạnh đó BV-NHAN-QUA đã BẮT.
+- Ẩn quà xoá ảnh cần quyền `manage_promotions` (rewards.js:150), trong khi ghi ảnh chỉ chủ quán. Quản lý ẩn quà là mất ảnh của chủ quán. Khuôn này giống xoá nhóm của ANH-THE-1 và đúng chữ phiếu A3; đã nằm trong Phát hiện 5.
+
+NGHIỆM THU: 6/7 mục có bằng chứng · mục thiếu: A5 (một phần)
+- A1: BanHangMoi.jsx:437 NutTab anh={anhNhom[dsRieng[0].category]}; DanhSachMon.jsx:120-122 ô ảnh nhóm cố định; ca B5f / B5s, đột biến BV-TAB-TOPPING-ANH / BV-KHO-TOPPING-ANH.
+- A2: anhThe.js:18 O_CO_DINH + LOAI.o (bảng pos_anh_the_them, 074_anh_the_them.js); GoiNap.jsx:69, HangThe.jsx:126, DanhSachMon.jsx:118 OAnhCoDinh; BanHangMoi.jsx:434/438/440 + :119 setAnhO.
+- A3: anhThe.js LOAI.qua; Settings.jsx:1587 OAnhThe loai="qua"; rewards.js:154-157 trongGiaoDich + xoaTheoMa.
+- A4: kh/index.js:137-142 /hang anh, :183-190 nhom_ds + o_co_dinh, :204 /quan (đứng trước router.use(xacThucKhach) :261), /goi-nap anh; doiQua.js:80 /qua anh; HOP_DONG_API_KH.md PHIEN_BAN 43 + Ghi chú v43 + khối máy đọc + nhật ký; thu_HOPDONG_KH.js:153-158.
+- A5 (một phần): thu_ANHAPP1 88 đạt · 0 hỏng (mình chạy lại); trên gốc 4 đạt · 56 hỏng (bang_chung_do.txt). Mình chạy lẻ BV-NHAN-TOPPING, BV-NHAN-O-CO-DINH, BV-NHAN-QUA → cả 3 BẮT, đối chứng XANH 88·0. dot_bien.py có đúng 57 tên, khớp bảng trang_thai.md:17. CHƯA ghi vào trang_thai.md: kết quả cả bộ 57 đột biến, npm test, --day-du (phiên chính đang chạy). cong.js chạy: chưa tới.
+- A6: viec/ANH-APP-1/TRA_LOI_APPKH.md có v43, trường mới, /quan, bảng chỉ đường kèm chữ nhãn mới (trừ lỗi chữ "xoá" ở dòng 21).
+- A7: trang_thai.md, mục A7, 3 thao tác.
+
+P1: client/dist ĐÃ build đúng. Mình build vào thư mục nháp /tmp/claude-0/s/146594344876/scratchpad/dist (npm run build -- --outDir) ra index-nNwN2_ci.js + index-Cjp79GkH.css, trùng tên băm trong client/dist/index.html. Cây git sạch.
+
+Đường tiền: không trường tiền nào mới. Chỗ ghi mới chỉ là ảnh (thân byte, quyền chi_chu_quan, anhThe.js) và ẩn quà (chỉ is_active). Không có số client gửi lên được tin.
+
+K4 (nhãn): mọi ô ảnh MỚI của việc này = OAnhCoDinh ×3 + ô nhóm cố định Topping + ô quà → 5/5 có nhãn nói rõ ảnh hiện ở đâu, chữ khớp code (Nạp / Thẻ / Tất cả: BanHangMoi.jsx:438 / 440 / 434; Topping: :437 + /menu nhom_ds; quà: /qua anh, quầy DoiQua.jsx không vẽ ảnh). Ô của việc cũ ANH-THE-1 (nhóm thường DanhSachMon.jsx:144 {oAnhNhom}, ảnh từng gói GoiNap.jsx:74, ảnh từng hạng HangThe.jsx:115) không bị đổi chữ — đúng.
+K5: nhãn chỉ thêm chữ; `nhomSua && …` (DanhSachMon.jsx:121) cùng điều kiện với oAnhNhom (:65), không chặn luồng nào. /quan dùng req.ip = IP thật (index.js:61 ipKhach), nên trần lượt không chặn oan sau Cloudflare.
+Đơn giản: không thấy phần nào phức tạp quá mức cần.
+
+CHƯA SOÁT ĐƯỢC:
+- Web App KH có thật vẽ ảnh o_co_dinh / nhom_ds / quà, và mục có tên "Đổi quà" không (kho riêng tuquyduong/APP-KH).
+- Kết quả cả bộ 57 đột biến, npm test, --day-du (không chạy để khỏi chồng lên phiên chính).
+- cong.js chạy.
+- Hiển thị thật trên điện thoại (vị trí dòng nhãn quà trong khung cuộn).
+
+BÀI HỌC:
+- KHOÁ: nhãn ghép từ prop (`Ảnh ô {ten} …`) thì ca ở MÀN CHA phải so luôn prop chữ (`ten`) theo mã ô, kèm đột biến đổi `ten`. Ca dựng thành phần với `ten` tự đưa vào chưa khoá sự thật của từng màn.
+- NGUYÊN TẮC: sau mỗi vòng thêm ca, grep hồ sơ tìm mọi số ca cũ (84 → 88) và mọi dải tên ca (B5b…B5s → B5v).
+- NGUYÊN TẮC: một Phát hiện liệt kê "còn lại N chỗ" phải chép ĐÚNG kết quả grep cả file, không chỉ các chỗ người soát nêu.
+```
+
+### Vòng sửa 4 — LUAT §6.5 (vòng soát cuối chỉ còn lỗi NHẸ → làm luôn trong phiếu, không gọi agent soát nữa)
+- B5o (`cong_cu/thu_ANHAPP1.js`) so thêm `ten` của OAnhCoDinh ở từng màn (GoiNap "Nạp tiền", HangThe "Thẻ thành viên", DanhSachMon "Tất cả") + đột biến
+  VS-NHAN-O-SAI-TEN (GoiNap đổi ten thành "Thẻ thành viên") → BẮT ở "✗ B5o GoiNap.jsx (owner) … [["nap","Thẻ thành viên",true]]", đối chứng XANH · 88 · 0.
+  Số ca không đổi (88 — thêm vế vào ca có sẵn). Chạy lại trên gốc 21301d1: vẫn 4 đạt · 56 hỏng.
+- `bang_chung_do.txt`: "84 ca ở HEAD — B5b…B5s" → "88 ca ở HEAD — B5b…B5v".
+- Phát hiện 8: đủ 3 chỗ `err.message` của rewards.js (GET /mau, POST /, PUT /:id) theo grep cả file.
+- `TRA_LOI_APPKH.md`: quà bị ẨN bằng nút thùng rác thì ảnh xoá theo; tắt tạm bằng nút bật / tắt thì giữ ảnh.
+SOÁT LẦN CUỐI: chat soát thay
