@@ -191,3 +191,42 @@ BÀI HỌC:
 - Phát hiện 8: đủ 3 chỗ `err.message` của rewards.js (GET /mau, POST /, PUT /:id) theo grep cả file.
 - `TRA_LOI_APPKH.md`: quà bị ẨN bằng nút thùng rác thì ảnh xoá theo; tắt tạm bằng nút bật / tắt thì giữ ảnh.
 SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+Bước 8b /soat-bao-mat (phiếu: `## Soát bảo mật: có`). Một subagent độc lập, chỉ đọc, soát diff 21301d1^..HEAD (lúc soát HEAD = 0bbe23ea).
+Số lỗi trước lọc: 0 · sau lọc: 0 (bước 2 không tìm ra lỗ hổng nào nên không cần bước 3 lọc báo nhầm).
+Báo cáo chép nguyên văn:
+
+Không có lỗ hổng nào đủ tin cậy (≥ 0.8) trong nhánh viec/ANH-APP-1 (từ 21301d1^ tới HEAD, 14 file code, +154/−45). Mình chỉ đọc, không ghi file và không chạy lệnh git nào làm thay đổi kho.
+
+**Các bề mặt mới đã soát và vì sao an toàn**
+
+1. **Ghi ảnh loại 'o' (ba ô cố định) và 'qua' (ảnh quà)**, `server/utils/anhThe.js` hàm `gan` (dòng ~44–67 trong HEAD):
+   - PUT và DELETE `/:ma/anh` dùng chung `chuQuan = [authenticate, checkPermission('chi_chu_quan')]`. Chỉ chủ quán ghi hoặc xoá được.
+   - Kiểu ảnh lấy theo byte đầu của tệp (`loaiAnh`), không theo Content-Type người gửi khai. Kích thước bị chặn bởi `GIOI_HAN_ANH`.
+   - Mã ô 'o' kiểm bằng `Object.hasOwn(O_CO_DINH, p)`, nên không lọt mã lạ hay `__proto__`.
+   - Mã quà 'qua' phải là số (`/^\d+$/`) và phải có dòng thật trong `pos_reward_catalog`.
+
+2. **Tên bảng ghép vào câu SQL** (`${B}`, `${bang(loai)}` ở anhThe.js): tên bảng chỉ lấy từ hằng số trong code (`BANG_071` hoặc `BANG_THEM`, qua `LOAI[loai].bang`). `loai` cũng chỉ do code truyền vào. Mọi giá trị người dùng đều đi qua tham số `?`, nên không có đường chèn SQL.
+
+3. **Đọc ảnh công khai** `GET <tien>/anh/:id/:phienBan`:
+   - `id` phải là số, phiên bản phải là chuỗi hex.
+   - Trả ra kèm `X-Content-Type-Options: nosniff`, và kiểu ảnh là kiểu máy chủ đã tự xác định lúc tải lên.
+   - Đường dẫn cũ đã có từ ANH-THE-1, chỉ áp thêm cho hai loại mới.
+   - Kiểm thứ tự route: trong `server/routes/products.js` và `server/routes/rewards.js` không có route nào đứng trước chặn mất `/o/...` hay `/anh/...`. `rewards.js` không có `router.use` gắn kiểm tra chung.
+
+4. **`DELETE /api/pos/rewards/:id`** (`server/routes/rewards.js` dòng ~150): vẫn giữ `authenticate` và `checkPermission('manage_promotions')`. Có thêm kiểm `id` là số, và giao dịch `trongGiaoDich` (đã export ở `wallets.js:382`). Lỗi trả qua `loiGhi`, không còn lộ nguyên câu lỗi của máy (`err.message`) như trước. Phần đọc `GET /` cũng chuyển sang `loiMayChu`, kín hơn trước.
+
+5. **`GET /api/kh/quan`** (`server/routes/kh/index.js` dòng ~363, không cần đăng nhập): chỉ đọc ba khoá cố định trong `KHOA_QUAN` (store_name, store_address, store_phone). Đây là thông tin công khai của quán. Câu SQL dùng tham số, có chung trần số lượt theo IP với `/menu`. Không lộ thêm khoá cài đặt nào khác.
+
+6. **`/api/kh/menu`, `/hang`, `/goi-nap`**: chỉ thêm đường dẫn ảnh (`anh`), danh sách nhóm (`nhom_ds`: mã, tên, ảnh, thứ tự) và `o_co_dinh`. Không lộ id nội bộ, không lộ dữ liệu khách. `nhom_ds` chỉ gồm nhóm có món đang trả cho App.
+
+7. **`dsQua` trong `server/utils/doiQua.js`**: chỉ gắn thêm `anh` theo id quà. Không đổi số điểm, phép kiểm `du_diem` hay luồng đổi quà.
+
+8. **Phía quầy** (`client/src/*`): toàn bộ là React vẽ `src={anh}` và chữ thường, không dùng `dangerouslySetInnerHTML`. Phân quyền được giữ ở máy chủ.
+
+9. **Bước nâng cấp `074_anh_the_them.js` và `backup.js`**: chỉ tạo bảng `pos_anh_the_them` và loại bảng này khỏi tệp xuất Excel. Không có bề mặt tấn công mới.
+
+**Ngoài phạm vi bảo mật:** ảnh của quà bị tắt tạm (tắt `is_active` bằng PUT) vẫn mở được qua đường dẫn công khai có phiên bản. Đây là chủ ý ghi trong phiếu (A3) và chỉ là ảnh trang trí, nên mình không xếp là lỗi.
+
+SOÁT BẢO MẬT: ĐẠT
