@@ -22,6 +22,7 @@ GOI_HAM = "theVi.theViDungDuoc().then((t) => !!t.cc, (err) => { console.error('[
 TRUONG = "      the_vi: await coTheVi() }, phone) });"
 CUA = "    const { cc, loi } = await theVi.theViDungDuoc();   // WALLET-2: cùng vị từ với /toi.the_vi — tắt → 404, chưa cài → 503\n    if (loi) return bao(res, loi);\n"
 LUOT = "    if (!theVi.giuLuotTheVi(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');\n"
+DS_BIEN = "const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', 'PASS_TYPE_ID', 'PASS_TEAM_ID', 'PASS_WWDR_PEM'];"
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗, bài)
 DOT_BIEN = [
@@ -45,7 +46,12 @@ DOT_BIEN = [
   # ── vòng sửa 1: nhớ kết quả mở .p12 theo 5 biến (soát vòng 1 lỗi 1) ──
   ('BV-WALLET2-NHO', [(T, "  if (daNho.bam !== bam) daNho = { bam, cc: moChungChi() };\n  return daNho.cc;\n", "  return moChungChi();\n", 1)], r'✗ T(5 bật \+ đã cài|6 10 lần /toi cùng biến)', W2),
   ('VS-WALLET2-NHO-MAI', [(T, "if (daNho.bam !== bam)", "if (daNho.bam === null)", 1)], r'✗ (T2 bật \+ đã cài|T5c)', W2),
-  ('VS-WALLET2-NHO-THIEU-BIEN', [(T, "const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', 'PASS_MAT_KHAU', ", "const BIEN_CHUNG_CHI = ['PASS_CHUNG_CHI_P12', ", 1)], r'✗ T5c đổi mật khẩu', W2),
+  # soát vòng 2: bỏ TỪNG biến khỏi băm — mỗi biến một ca T5c "đổi RIÊNG <biến>"
+  ('VS-WALLET2-NHO-THIEU-P12', [(T, DS_BIEN, DS_BIEN.replace("'PASS_CHUNG_CHI_P12', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_CHUNG_CHI_P12', W2),
+  ('VS-WALLET2-NHO-THIEU-MAT-KHAU', [(T, DS_BIEN, DS_BIEN.replace("'PASS_MAT_KHAU', ", ''), 1)], r'✗ T5c đổi (mật khẩu|RIÊNG PASS_MAT_KHAU)', W2),
+  ('VS-WALLET2-NHO-THIEU-TYPE-ID', [(T, DS_BIEN, DS_BIEN.replace("'PASS_TYPE_ID', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_TYPE_ID', W2),
+  ('VS-WALLET2-NHO-THIEU-TEAM-ID', [(T, DS_BIEN, DS_BIEN.replace("'PASS_TEAM_ID', ", ''), 1)], r'✗ T5c đổi RIÊNG PASS_TEAM_ID', W2),
+  ('VS-WALLET2-NHO-THIEU-WWDR', [(T, DS_BIEN, DS_BIEN.replace(", 'PASS_WWDR_PEM'", ''), 1)], r'✗ T5c đổi RIÊNG PASS_WWDR_PEM', W2),
   ('BV-WALLET2-CUA-HAM-CHUNG', [(I, CUA, "    if (!(await theVi.theViBat())) return bao(res, 'KHONG_TIM_THAY');\n    const cc = theVi.docChungChi();\n    if (!cc) return bao(res, 'THE_VI_CHUA_CAI');\n", 1)],
     r'✗ T1 cửa /the-vi', W2),
   ('VS-WALLET2-DEM-LUOT-TRUOC', [(I, CUA + LUOT, LUOT + CUA, 1)], r'✗ A4 lượt bị 503', W1),

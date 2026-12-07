@@ -15,7 +15,7 @@ Trả lời thư `YEU_CAU_APPKH_GUI_POS_07122026g.md` (21:55). Chủ quán 21:50
   - công tắc tắt → `false` (và `/the-vi` trả 404 `KHONG_TIM_THAY`);
   - bật mà chưa cài / chứng chỉ hỏng → `false` (và `/the-vi` trả 503 `THE_VI_CHUA_CAI`).
 - POS đọc cài đặt bị lỗi → `false`; `/toi` vẫn trả bình thường.
-- Đọc `/toi` KHÔNG tốn lượt tải thẻ (giới hạn 10 lần / khách / giờ chỉ tính lượt gọi `/the-vi`). POS nhớ kết quả kiểm chứng chỉ nên `/toi` không chậm thêm.
+- Đọc `/toi` KHÔNG tốn lượt tải thẻ (giới hạn 10 lần / khách / giờ chỉ tính lượt gọi `/the-vi`). POS nhớ kết quả kiểm chứng chỉ nên `/toi` không mở chứng chỉ mỗi lần; mỗi lần gọi `/toi` chỉ thêm một lần đọc cài đặt.
 
 ## 3. App nên làm
 - `khach.the_vi === true` → hiện nút "Thêm vào Ví Apple"; `false` (hoặc thiếu trường — POS bản cũ) → ẩn nút. Không cần gọi thử `/the-vi` để biết.
