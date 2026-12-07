@@ -270,7 +270,7 @@ async function main() {
     const r = await goi('GET', `/pos/products/${id}/thong-tin`, undefined, tkChu);
     k('B11 món TẮT bán đọc được: khoá món + 7 trường thông tin', la(r, 200) && r.j.sx_product_type === 'juice' && Number(r.j.sx_product_id) === 813 && r.j.name === 'Món thử 813'
       && r.j.gioi_thieu === 'Món tắt\nnhập trước' && r.j.youtube === 'https://youtu.be/tat' && r.j.mo_ta === 'Tắt bán' && Array.isArray(r.j.nhu_cau) && Array.isArray(r.j.the_chat), `${mt(r)} ${js(r.j)}`);
-    const KHOA_DOC = 'code,cong_dung,gioi_thieu,id,mo_ta,name,nhu_cau,success,sx_product_id,sx_product_type,the_chat,thanh_phan,youtube';
+    const KHOA_DOC = 'code,cong_dung,gioi_thieu,id,mo_ta,name,nhu_cau,success,sx_product_id,sx_product_type,thanh_phan,the_chat,youtube';
     k('B11d câu trả lời ĐÚNG bộ khoá (khoá món + 7 trường) — không trả cả hàng pos_products', Object.keys(r.j || {}).sort().join(',') === KHOA_DOC, Object.keys(r.j || {}).sort().join(','));
     const nvDoc = await goi('GET', `/pos/products/${id}/thong-tin`, undefined, tkNv);
     k('B11b nhân viên không có sua_mon_gia vẫn ĐỌC được (khối hiện chỉ xem)', la(nvDoc, 200) && nvDoc.j.youtube === 'https://youtu.be/tat', mt(nvDoc));
