@@ -190,6 +190,9 @@ async function main() {
     const h1 = await hang();
     k('B1 ghi hai trường → 200, câu trả lời có hai trường', la(r1, 200) && r1.j.gioi_thieu === 'Dòng 1\nDòng 2\n\nDòng 4\nhết' && r1.j.youtube === 'https://youtu.be/dQw4w9WgXcQ', `${mt(r1)} ${js([r1.j.gioi_thieu, r1.j.youtube])}`);
     k('B2 \\r\\n và \\r → \\n, xuống dòng (cả dòng trống) giữ, cắt khoảng trắng hai đầu; link cắt khoảng trắng', h1.gioi_thieu === 'Dòng 1\nDòng 2\n\nDòng 4\nhết' && h1.youtube === 'https://youtu.be/dQw4w9WgXcQ', js([h1.gioi_thieu, h1.youtube]));
+    const rCu = await ghi({ mo_ta: ' a\r\nb ', cong_dung: 'c\rd', thanh_phan: 'e\r\nf' });
+    const hCu = await hang();
+    k('B2b ba ô cũ (mô tả, công dụng, thành phần) cũng đổi \\r\\n, \\r → \\n', la(rCu, 200) && hCu.mo_ta === 'a\nb' && hCu.cong_dung === 'c\nd' && hCu.thanh_phan === 'e\nf', js([hCu.mo_ta, hCu.cong_dung, hCu.thanh_phan]));
     // Ranh giới 2000 / 2001 — đếm ký tự THẬT (chữ ngoài BMP = 1), đếm SAU khi chuẩn hoá xuống dòng.
     const g2000 = await ghi({ gioi_thieu: dai(2000, '🍵') });
     k('B3 giới thiệu 2000 ký tự ngoài BMP → 200', la(g2000, 200) && [...(await hang()).gioi_thieu].length === 2000, mt(g2000));
@@ -205,6 +208,13 @@ async function main() {
     k('B4 link 300 ký tự → 200', la(y300, 200) && (await hang()).youtube === l300, mt(y300));
     const y301 = await ghi({ youtube: l300 + 'b' });
     k('B4b link 301 ký tự → 400 QUA_DAI, không ghi', la(y301, 400, 'QUA_DAI') && (await hang()).youtube === l300, mt(y301));
+    // Đếm trên DẠNG CHUẨN (chuỗi được lưu), không trên chuỗi thô — soát lần 2: hai chiều, mỗi chiều đổi kết quả khi đếm thô.
+    const lMaHoa = 'https://youtu.be/' + dai(270) + '"'.repeat(10);   // thô 297 → chuẩn 317 (mỗi " thành %22)
+    const yMaHoa = await ghi({ youtube: lMaHoa });
+    k('B4c link thô 297 ký tự nhưng dạng chuẩn 317 → 400 QUA_DAI, không ghi', lMaHoa.length === 297 && la(yMaHoa, 400, 'QUA_DAI') && (await hang()).youtube === l300, mt(yMaHoa));
+    const lCong = 'https://youtu.be:443/' + dai(280);   // thô 301 → chuẩn 297 (bỏ cổng mặc định :443)
+    const yCong = await ghi({ youtube: lCong });
+    k('B4d link thô 301 ký tự có :443, dạng chuẩn 297 → 200, lưu dạng chuẩn', lCong.length === 301 && la(yCong, 200) && (await hang()).youtube === 'https://youtu.be/' + dai(280), mt(yCong));
     for (const l of LINK_DUNG) {
       const r = await ghi({ youtube: l });
       k(`B5 link hợp lệ qua: ${l}`, la(r, 200) && (await hang()).youtube === l, mt(r));
@@ -260,6 +270,8 @@ async function main() {
     const r = await goi('GET', `/pos/products/${id}/thong-tin`, undefined, tkChu);
     k('B11 món TẮT bán đọc được: khoá món + 7 trường thông tin', la(r, 200) && r.j.sx_product_type === 'juice' && Number(r.j.sx_product_id) === 813 && r.j.name === 'Món thử 813'
       && r.j.gioi_thieu === 'Món tắt\nnhập trước' && r.j.youtube === 'https://youtu.be/tat' && r.j.mo_ta === 'Tắt bán' && Array.isArray(r.j.nhu_cau) && Array.isArray(r.j.the_chat), `${mt(r)} ${js(r.j)}`);
+    const KHOA_DOC = 'code,cong_dung,gioi_thieu,id,mo_ta,name,nhu_cau,success,sx_product_id,sx_product_type,the_chat,thanh_phan,youtube';
+    k('B11d câu trả lời ĐÚNG bộ khoá (khoá món + 7 trường) — không trả cả hàng pos_products', Object.keys(r.j || {}).sort().join(',') === KHOA_DOC, Object.keys(r.j || {}).sort().join(','));
     const nvDoc = await goi('GET', `/pos/products/${id}/thong-tin`, undefined, tkNv);
     k('B11b nhân viên không có sua_mon_gia vẫn ĐỌC được (khối hiện chỉ xem)', la(nvDoc, 200) && nvDoc.j.youtube === 'https://youtu.be/tat', mt(nvDoc));
     const khong = await goi('GET', `/pos/products/${id}/thong-tin`);
