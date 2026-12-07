@@ -11,7 +11,9 @@
  */
 
 const express = require('express');
-const { query, run, beginTransaction } = require('../database');
+const { query, queryOne, run, beginTransaction } = require('../database');
+const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh hạng — luật MỘT chỗ
+const { loiGhi } = require('./wallets');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { getNow } = require('../utils/helpers');
 const { docGoi, soKhachGiuHang } = require('../utils/membershipStatus');
@@ -41,7 +43,7 @@ router.get('/', authenticate, async (req, res) => {
     let roundTo = parseInt(s.tier_round_to, 10);
     if (!ROUND_ALLOWED.includes(roundTo)) roundTo = 500;
     const roundMode = s.tier_round_mode === 'down' ? 'down' : 'nearest';
-    res.json({ success: true, data: { tiers: tiers.map((t) => ({ ...t, goi: docGoi(t.goi) })), round_to: roundTo, round_mode: roundMode } });
+    res.json({ success: true, data: { tiers: await anhThe.kemAnh({ query }, 'hang', tiers.map((t) => ({ ...t, goi: docGoi(t.goi) }))), round_to: roundTo, round_mode: roundMode } });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -159,5 +161,7 @@ router.delete('/:id', authenticate, checkPermission('manage_promotions'), async 
     res.status(500).json({ error: err.message });
   }
 });
+
+anhThe.gan(router, 'hang', { db: { queryOne, run }, loiGhi });   // ANH-THE-1: PUT / DELETE /:ma/anh (chủ quán) + GET công khai /anh/:id/:phienBan
 
 module.exports = router;

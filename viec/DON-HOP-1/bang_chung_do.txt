@@ -1,0 +1,81 @@
+DON-HOP-1 — bằng chứng ĐỎ: `node cong_cu/thu_DONHOP1.js` (bản bài thử cuối, sau vòng sửa 2) chạy trên CÂY CODE CHƯA VÁ = `git archive 54f7fcb` (mốc PHIEU) chép ra thư mục nháp + bài thử mới. Phần A/B/C/E có SỐ CA; phần D là Chromium thật trên kho tạm (ngoài SỐ CA): ba bề rộng điện thoại 360 / 390 / 430 đỏ; 800 px thanh dưới ẩn nên D1/D2/D10/D11 xanh đúng. Chỉ giữ dòng đỏ và dòng tổng (cắt 230 ký tự mỗi dòng).
+Ngày 07.12.2026. Trên code gốc: 5 đạt · 40 hỏng (phần D: 34 ca đỏ, 19 ca xanh). Năm ca xanh trên gốc là A0 (có file css) và bốn ca K5 đối chứng A1b · C3 · C3b · C3c (nội dung trang vẫn dưới thanh dưới; tờ in cũ vẫn ra đúng) — phải xanh cả trước lẫn sau khi vá.
+
+  ✗ A1a thanh dưới (.bottom-nav) z-index NHỎ HƠN MỌI lớp phủ toàn màn trong CSS đã build (hộp thường 1000, hộp Kho 50 / 60, Giao hàng 50 …) — hộp nổi nằm trên thanh dưới  — .bottom-nav=100
+  ✗ A1c thanh dưới z-index nhỏ hơn MỌI lớp phủ toàn màn style trực tiếp trong client/src/**/*.jsx (Orders · Settings · TramIn · QrScanModal · ThongTinMon · HopHuyDon · InvoicePrint …)  — thanh dưới
+  ✗ A1d .modal: chiều cao tối đa khai 90vh RỒI 90dvh SAU (trình duyệt cũ dùng vh, iPhone dùng dvh — thanh địa chỉ Safari không cắt đáy hộp)  — 90vh
+  ✗ A1e lớp .hop-vua-man (hộp style trực tiếp của Orders.jsx) khai 90vh RỒI 90dvh SAU
+  ✗ A1f Orders.jsx: không còn `maxHeight: '90vh'` trực tiếp (không khai được dự phòng) — cả 3 hộp dùng lớp hop-vua-man  — còn maxHeight 90vh: 3 · dùng hop-vua-man: 0
+  ✗ A1g (K5) thứ tự lớp vẫn đúng: thanh dưới < hộp thường 1000 < hộp PIN 9500 < thông báo 10000 — hộp không đè PIN / thông báo (TB-XEP-1)  — 40 < 1000 < 1000 < 9500 < 10000
+  ✗ B1 vị từ MỘT chỗ: `const huyDuoc` có mặt và `hienNutHuy(` chỉ được gọi đúng 1 lần ở thân màn (không chép biểu thức — K4)  — huyDuoc: không · số lần gọi hienNutHuy(: 1
+  ✗ B1b `huyDuoc` được dùng ≥ 2 chỗ (nút Huỷ của chi tiết + hộp Xoá hẳn) — đúng vị từ cho cả hai  — số chỗ gọi huyDuoc(: 0
+  ✗ B2a quản lý có quyền · đơn hôm nay · hoàn tất → THẤY nút (K5)  — được LỖI huyDuoc is not defined
+  ✗ B2b chủ quán · đơn ngày trước → THẤY nút (K5)  — được LỖI huyDuoc is not defined
+  ✗ B2c dòng danh sách (không có items, la_don_nap = 0) → THẤY nút (K5: không chặn oan đơn thường)  — được LỖI huyDuoc is not defined
+  ✗ B2d dòng danh sách có la_don_nap là chuỗi "0" → THẤY nút (K5)  — được LỖI huyDuoc is not defined
+  ✗ B2e quản lý · đơn HÔM TRƯỚC → KHÔNG thấy  — được LỖI huyDuoc is not defined
+  ✗ B2f không có quyền cancel_order → KHÔNG thấy  — được LỖI huyDuoc is not defined
+  ✗ B2g đơn đã huỷ → KHÔNG thấy  — được LỖI huyDuoc is not defined
+  ✗ B2h đơn nạp (theo items) → KHÔNG thấy  — được LỖI huyDuoc is not defined
+  ✗ B2i đơn nạp (dòng danh sách, la_don_nap = 1, không items) → KHÔNG thấy  — được LỖI huyDuoc is not defined
+  ✗ B3 hộp Xoá hẳn có nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi), MỖI nút bọc ngay bởi `huyDuoc(deleteOrder) &&` (người không huỷ được không thấy)  — số nút: 0 · có bọc: 0
+  ✗ B3b bấm nút → đóng hộp Xoá hẳn và mở hộp Huỷ đơn CỦA ĐƠN ĐÓ (setHuyDon(deleteOrder) — cùng HopHuyDon với nút chi tiết)
+  ✗ B3c MỖI nút "Mở Huỷ đơn" (khung Xoá hẳn + khung lời lỗi) gắn onClick={moHuyTuHopXoa} — nút không gắn thì bấm không ra gì  — số nút: 0 · gắn moHuyTuHopXoa: 0
+  ✗ B4 lỗi DON_GIAO_DA_GOI_XE khi Xoá hẳn → giữ lời lỗi trong hộp (setLoiXoa), các lỗi khác vẫn báo như cũ (baoLoiTu)  — ; setShowDeleteModal(false); baoXong(`Đã xóa đơn ${deleteOrder.code}`); setD
+  ✗ B4b lời lỗi: setLoiXoa nhận ĐÚNG lyDoLoi(err) (không chuỗi rỗng), hiển thị {loiXoa} trong khung lỗi, và mở hộp Xoá hẳn thì xoá lời lỗi cũ (setLoiXoa('') — không hiện lại ở đơn kh
+  ✗ B3d nút ở khung Xoá hẳn ẩn khi đang có lời lỗi (đúng MỘT nút có `!loiXoa` — không hiện hai nút "Mở Huỷ đơn")
+  ✗ B1c nút Huỷ của chi tiết đơn: bọc `huyDuoc(selectedOrder)` và mở hộp Huỷ đơn CỦA đơn đang xem (setHuyDon(selectedOrder)) — không lẫn với deleteOrder của hộp Xoá hẳn
+  ✗ C5f chi tiết đơn nạp phí giao ĐÚNG đơn: xoá số cũ (setPhiGiao(null)), gọi hoaDonApi.lay(order.id), ghi { id: order.id, ...phiGiaoCuaHoaDon(…) }  — xoá số cũ: false · lay(order.id): false · id ghi: 
+  ✗ C0 utils/hoaDon.js nạp được và xuất phiGiaoCuaHoaDon  — thiếu hàm phiGiaoCuaHoaDon
+  ✗ C1a đơn giao thường: khách trả 16.000 → gốc 16.000, không mã, không giảm ship  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
+  ✗ C1b đơn mã Ahamove + voucher ship: khách trả 16.000 + giảm ship 5.000 + mã Ahamove 3.000 → gốc 24.000  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
+  ✗ C1c đơn không giao → gốc 0 (không dòng mới)  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
+  ✗ C1e (K5) voucher MIỄN phí ship: khách trả 0, giảm ship 16.000 → gốc 16.000 (dòng Phí giao vẫn hiện, rồi Giảm phí giao)  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
+  ✗ C1d số lạ (chữ, âm) không làm hỏng: giam_ship "abc" và giam_aha -5 → 0  — {"loi":"P.phiGiaoCuaHoaDon is not a function"}
+  ✗ C2a đơn 19.000 + Phí giao 16.000 → các dòng cộng ra 35.000 = Tổng cộng  — tính ra 19000
+  ✗ C2b đơn mã Ahamove: 40.000 + 24.000 − 3.000 − 5.000 → 56.000 = Tổng cộng (khách trả 16.000)  — tính ra 40000
+  ✗ C4 một quy tắc — một hàm: dungHoaDon GỌI phiGiaoCuaHoaDon và không còn tự đọc giam_aha / tien.giam_ship  — gọi hàm: false · tự đọc giam_aha: true · tự đọc tien.giam_ship: true
+  ✗ C5 chi tiết đơn lấy số từ MỘT nguồn với bill in: hoaDonApi.lay (GET /hoa-don/:id) + phiGiaoCuaHoaDon; không tự cộng shipping_fee / giam_ship  — hoaDonApi.lay: false · shipping_fee/giam_ship/giam_aha t
+  ✗ C5b dòng "Phí giao" chỉ hiện khi gốc > 0, và có nhãn Mã Ahamove / Giảm phí giao chỉ khi > 0 (đơn không giao: không dòng mới)
+  ✗ C5c bỏ kết quả của đơn khác: người dùng mở đơn mới trong lúc đơn cũ chưa tải xong thì dòng phí giao của đơn cũ không hiện (so id)  — mỗi dòng trong ba dòng phí giao đều so id
+  ✗ C5d ba dòng hiển thị đúng trường + đúng dấu: "Phí giao:" +phiGiao.goc · "Mã Ahamove:" −phiGiao.giamAha · "Giảm phí giao:" −phiGiao.giamShip  — Phí giao: false · Mã Ahamove: false · Giảm phí 
+  ✗ C5e mỗi điều kiện "> 0" bọc đúng dòng của nó: goc → "Phí giao:" · giamAha → "Mã Ahamove:" · giamShip → "Giảm phí giao:"  — goc: false · giamAha: false · giamShip: false
+  ✗ E1 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat('cong_cu/thu_DONHOP1.js', MT_SACH) — bài không chạy thì không canh gì
+✗ 5 đạt · 40 hỏng
+  ✗ D1 [360px] hộp chi tiết: nút cuối "In lại" thấy được, KHÔNG bị thanh dưới che (đáy 725 ≤ 780)  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
+  ✗ D2 [360px] nút "Huỷ đơn" (chủ quán, đơn hoàn tất) thấy được, không bị che  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
+  ✗ D3 [360px] đơn giao 19.000 + 16.000: có dòng "Phí giao" 16.000đ  — số dòng: 0
+  ✗ D5 [360px] đơn mã Ahamove: Phí giao 24.000 · Mã Ahamove −3.000 · Giảm phí giao −5.000 · cộng đúng Tổng 35.000  — -1 -1 -1 35000
+  ✗ D6 [360px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
+  ✗ D0b [360px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
+  ✗ D10 [360px] hộp "Xử lý sự cố": nút "Xác nhận" thấy được, không bị thanh dưới che  — {"bao":false,"duoiNav":true,"duoi":741,"cao":780,"nav":"flex"}
+  ✗ D11 [360px] lớp .kho-hop-nen phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D11 [360px] lớp .gh-nen phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D11 [360px] lớp .kho-anh-to phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D1 [390px] hộp chi tiết: nút cuối "In lại" thấy được, KHÔNG bị thanh dưới che (đáy 725 ≤ 780)  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
+  ✗ D2 [390px] nút "Huỷ đơn" (chủ quán, đơn hoàn tất) thấy được, không bị che  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
+  ✗ D3 [390px] đơn giao 19.000 + 16.000: có dòng "Phí giao" 16.000đ  — số dòng: 0
+  ✗ D5 [390px] đơn mã Ahamove: Phí giao 24.000 · Mã Ahamove −3.000 · Giảm phí giao −5.000 · cộng đúng Tổng 35.000  — -1 -1 -1 35000
+  ✗ D6 [390px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
+  ✗ D0b [390px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
+  ✗ D10 [390px] hộp "Xử lý sự cố": nút "Xác nhận" thấy được, không bị thanh dưới che  — {"bao":false,"duoiNav":true,"duoi":741,"cao":780,"nav":"flex"}
+  ✗ D11 [390px] lớp .kho-hop-nen phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D11 [390px] lớp .gh-nen phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D11 [390px] lớp .kho-anh-to phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D1 [430px] hộp chi tiết: nút cuối "In lại" thấy được, KHÔNG bị thanh dưới che (đáy 725 ≤ 780)  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
+  ✗ D2 [430px] nút "Huỷ đơn" (chủ quán, đơn hoàn tất) thấy được, không bị che  — {"bao":false,"duoiNav":true,"duoi":725,"cao":780,"nav":"flex"}
+  ✗ D3 [430px] đơn giao 19.000 + 16.000: có dòng "Phí giao" 16.000đ  — số dòng: 0
+  ✗ D5 [430px] đơn mã Ahamove: Phí giao 24.000 · Mã Ahamove −3.000 · Giảm phí giao −5.000 · cộng đúng Tổng 35.000  — -1 -1 -1 35000
+  ✗ D6 [430px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
+  ✗ D0b [430px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
+  ✗ D10 [430px] hộp "Xử lý sự cố": nút "Xác nhận" thấy được, không bị thanh dưới che  — {"bao":false,"duoiNav":true,"duoi":741,"cao":780,"nav":"flex"}
+  ✗ D11 [430px] lớp .kho-hop-nen phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D11 [430px] lớp .gh-nen phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D11 [430px] lớp .kho-anh-to phủ cả vùng thanh dưới (4 điểm đáy đều thuộc lớp phủ, không điểm nào là thanh dưới)  — [false,false,false,true]
+  ✗ D3 [800px] đơn giao 19.000 + 16.000: có dòng "Phí giao" 16.000đ  — số dòng: 0
+  ✗ D5 [800px] đơn mã Ahamove: Phí giao 24.000 · Mã Ahamove −3.000 · Giảm phí giao −5.000 · cộng đúng Tổng 35.000  — -1 -1 -1 35000
+  ✗ D6 [800px] hộp "Xoá hẳn" có nút "Mở Huỷ đơn" (chủ quán huỷ được đơn hoàn tất)  — số nút: 0
+  ✗ D0b [800px] D6–D8 dừng giữa chừng (hộp Xoá hẳn)  — locator.waitFor: Timeout 10000ms exceeded.
+
+(Số ca đo trên code ĐÃ VÁ ở HEAD cuối: ✓ 45 đạt · 0 hỏng; phần D 57 ca Chromium xanh, ngoài SỐ CA.)
+SỐ CA cong_cu/thu_DONHOP1.js: 45

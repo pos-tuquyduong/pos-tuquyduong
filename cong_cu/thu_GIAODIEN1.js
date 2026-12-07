@@ -104,14 +104,14 @@ async function phanThuan() {
   const tatCa = quyen('view_reports', 'manage_users', 'approve_refund', 'view_customer_balance');
   const menu = (q) => (M.dungMenu ? M.dungMenu(q) : { mayTinh: [], dienThoai: [] });
   k('B0 nạp được QuanLy/menu.js', !M.loiNap, M.loiNap || '');
-  thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Khách hàng · Kho · Quản lý (DON-GOP-1: "Đơn hàng" + "Đơn App" gộp thành "Đơn")', () =>
-    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Khách hàng', 'Kho', 'Quản lý']));
+  thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Quản lý (DON-GOP-1: "Đơn hàng" + "Đơn App" gộp thành "Đơn"; VIEC-DUYET-1 thêm "Việc")', () =>
+    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
   thu('B2 "Đơn" đường dẫn /orders, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5); không còn mục /don-app', () =>
     menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn')?.to === '/orders' && ten(menu(quyen()).mayTinh).includes('Đơn') && !menu(tatCa).mayTinh.some((x) => x.to === '/don-app'));
   thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); bảng Thêm KHÔNG còn "Đơn App" (DON-GOP-1: đã gộp vào Đơn)', () =>
     bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']) && !ten(menu(tatCa).them).includes('Đơn App'));
   thu('B4 số đỏ: soDo("/orders", {donApp: 3}) = 3 (DON-GOP-1: số đỏ nằm ở "Đơn"); 0 hoặc thiếu → 0 (không hiện); mục khác (kể cả /don-app) luôn 0', () =>
-    f(M, 'soDo')('/orders', { donApp: 3 }) === 3 && f(M, 'soDo')('/orders', { donApp: 0 }) === 0 && f(M, 'soDo')('/orders', {}) === 0 && f(M, 'soDo')('/don-app', { donApp: 3 }) === 0 && f(M, 'soDo')('/orders', { donApp: 1 }) === 1);
+    f(M, 'soDo')('/orders', { donApp: 3 }) === 3 && f(M, 'soDo')('/orders', { donApp: 0 }) === 0 && f(M, 'soDo')('/orders', {}) === 0 && f(M, 'soDo')('/don-app', { donApp: 3 }) === 0 && f(M, 'soDo')('/orders', { donApp: 1 }) === 1 && f(M, 'soDo')('/viec', { donApp: 3, viec: 2 }) === 2 && f(M, 'soDo')('/orders', { viec: 2 }) === 0);   // VIEC-DUYET-1: số vàng của "Việc" đọc khoá viec, không lẫn số đỏ của Đơn
   k('B5 Layout.jsx vẽ số đỏ từ soDo (nav + bảng Thêm)', /soDo\(/.test(layout) && /nav-badge/.test(layout));
 
   // ═══ D · lưới Quản lý ═══════════════════════════════════════════════════

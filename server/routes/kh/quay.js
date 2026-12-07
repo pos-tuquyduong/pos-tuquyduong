@@ -12,6 +12,7 @@ const { canCauHinhKhach } = require('../../middleware/khachAuth');
 const { chuanSdt, capMaQuay } = require('../../utils/maKhach');
 const { bao, loiMayChu } = require('./loi');
 const { dsQuay, doiTienTrinh } = require('../../utils/donApp');
+const theVi = require('../../utils/theVi');
 const danhGia = require('../../utils/danhGia');
 const thongBao = require('../../utils/thongBao');
 const { khoaApns, khoaWeb } = require('../../utils/khoaThongBao');
@@ -33,6 +34,15 @@ router.get('/don-app', authenticate, async (req, res) => {
     res.json({ success: true, data: await dsQuay() });
   } catch (err) {
     loiMayChu(res, err, 'don-app');
+  }
+});
+
+// WALLET-1: Cài đặt quán › App khách hàng hiện "Thẻ Ví Apple: đã cài / chưa cài" + công tắc. Chỉ trả hai cờ — không bao giờ chứng chỉ / mật khẩu / mã đội.
+router.get('/the-vi/trang-thai', authenticate, async (req, res) => {
+  try {
+    res.json({ success: true, da_cai: theVi.daCai(), bat: await theVi.theViBat() });
+  } catch (err) {
+    loiMayChu(res, err, 'the-vi trang-thai');
   }
 });
 

@@ -30,6 +30,7 @@ const { tiLeHangMon, giaCacHang } = require('../../utils/giaHang');
 const { docToiDaPhan } = require('../../utils/topping');   // TOPPING-1
 const { docCaiDat, khungHangNgay, traGioHoatDong } = require('../../utils/gioHoatDong');
 const donApp = require('../../utils/donApp');
+const theVi = require('../../utils/theVi');   // WALLET-1: thẻ Ví Apple (.pkpass)
 const doiQua = require('../../utils/doiQua');   // DOI-DIEM-1: đổi quà — cùng hàm với quầy
 const giao = require('./giao');   // KH-MUA-2: cửa giao Ahamove (handler ở giao.js, route khai ở đây)
 const giftCard = require('./giftCard');   // QUA-TANG-1: cửa gift card (handler ở giftCard.js)
@@ -247,16 +248,21 @@ router.post('/giao/bao-phi', giao.baoPhi);
 // P15-QR: `qr` CHỈ ở đây (không vào hoSo — xác minh / PUT /toi không trả). Mã chưa có tiền tố (cũ QR-<SĐT> hoặc NULL) → đổi sang mã mới
 // lần đầu khách xem — cùng vị từ startsWith(QR_TIEN_TO) với /customers/qr/:code. Câu ghi so-đổi theo đúng giá trị vừa đọc: hai lượt cùng lúc
 // thì lượt sau changes = 0, đọc lại ra mã của lượt trước.
+// WALLET-1: tách thành hàm để /toi VÀ /the-vi dùng CHUNG một cách đọc / sinh mã (không viết hàm thứ hai); hành vi /toi không đổi.
+async function layQrKhach(khachId) {
+  const docQr = async () => (await queryOne('SELECT qr_code FROM pos_customers WHERE id = ?', [khachId])).qr_code;
+  let qr = await docQr();
+  if (!String(qr || '').startsWith(QR_TIEN_TO)) {
+    // GET-ghi: đổi mã QR cũ / NULL MỘT lần khi khách xem QR (P15-QR phần B) — lần sau đã có tiền tố, không ghi nữa.
+    await run('UPDATE pos_customers SET qr_code = ?, updated_at = ? WHERE id = ? AND qr_code IS ?',
+      [await sinhQrKhongTrung(queryOne), getNow(), khachId, qr]);
+    qr = await docQr();
+  }
+  return qr;
+}
 router.get('/toi', async (req, res) => {
   try {
-    const docQr = async () => (await queryOne('SELECT qr_code FROM pos_customers WHERE id = ?', [req.khach.id])).qr_code;
-    let qr = await docQr();
-    if (!String(qr || '').startsWith(QR_TIEN_TO)) {
-      // GET-ghi: đổi mã QR cũ / NULL MỘT lần khi khách xem QR (P15-QR phần B) — lần sau đã có tiền tố, không ghi nữa.
-      await run('UPDATE pos_customers SET qr_code = ?, updated_at = ? WHERE id = ? AND qr_code IS ?',
-        [await sinhQrKhongTrung(queryOne), getNow(), req.khach.id, qr]);
-      qr = await docQr();
-    }
+    const qr = await layQrKhach(req.khach.id);
     const phone = req.khach.phone, the = await theCuaKhach(phone);
     const hang = the ? { id: the.h.id, ten: the.h.name, ...phanTram(the.h), het_han: the.het_han } : null;
     res.json({ success: true, khach: await themHoaDon({ ...hoSo(req.khach), qr, hang, so_du_vi: await soDuVi(phone), qua_chao_mung: await quaCuaKhach(phone), co_mat_khau: coMatKhau(req.khach),
@@ -279,6 +285,22 @@ router.post('/toi/dong-y', async (req, res) => {
     loiMayChu(res, err, 'kh dong-y');
   }
 });
+
+// WALLET-1: thẻ hội viên trong Ví Apple — tệp .pkpass (tên khách + mã QR = khach.qr của /toi; xem utils/theVi.js). Thứ tự: công tắc (tắt → 404) →
+// chứng chỉ (chưa cài → 503) → hạn mức lượt (chỉ lượt đã qua hai cổng trên mới đếm) → mã QR bằng ĐÚNG hàm của /toi. Khách lấy từ token, không từ tham số.
+async function cuaTheVi(req, res) {
+  try {
+    if (!(await theVi.theViBat())) return bao(res, 'KHONG_TIM_THAY');
+    const cc = theVi.docChungChi();
+    if (!cc) return bao(res, 'THE_VI_CHUA_CAI');
+    if (!theVi.giuLuotTheVi(req.khach.id)) return bao(res, 'QUA_NHIEU_LAN');
+    const tep = theVi.dungThe({ id: req.khach.id, ten: req.khach.name, qr: await layQrKhach(req.khach.id) }, cc);
+    res.set({ 'Content-Type': 'application/vnd.apple.pkpass', 'Content-Disposition': 'attachment; filename="tuquyduong.pkpass"', 'Cache-Control': 'no-store' }).send(tep);
+  } catch (err) {
+    loiMayChu(res, err, 'kh the-vi');
+  }
+}
+router.get('/the-vi', cuaTheVi);
 
 // KH-API-3: sửa ten / xung_ho / dia_chi — trường nào có khoá trong thân thì sửa, ít nhất một. Cùng hàm kiểm với đăng ký (maKhach.js).
 // CT-1a: thêm `ngay_sinh` — CHỈ khi đang trống (hàm datNgaySinh của quầy: sai → 400 NGAY_SINH_SAI, đã có → 409 NGAY_SINH_DA_CO). Mọi kiểm 400 của các

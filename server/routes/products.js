@@ -15,6 +15,7 @@ const { tonMenu } = require('../kho/banHang');
 const crypto = require('crypto');
 const { GIOI_HAN_ANH, GIOI_HAN_ANH_NGUYEN_LIEU, DO_DAI_PHIEN_BAN, CACHE_ANH, duongAnh, docAnhMon, loaiAnh } = require('../utils/anhMon');   // ANH-MON-1
 const nhuCau = require('../utils/nhuCau');   // NHU-CAU-1: danh sách nhu cầu là dữ liệu
+const anhThe = require('../utils/anhThe');   // ANH-THE-1: ảnh nhóm món
 const { docToiDaPhan, docDs, laTopping, MA_NHOM_CO_DINH, MA_NHOM_GOC } = require('../utils/topping');   // TOPPING-1 · KHO-MON-1
 const mon = require('../kho/mon');   // KHO-MON-1: luật ghi món MỘT chỗ (route này và đường gộp /kho/mon gọi cùng hàm)
 
@@ -295,8 +296,8 @@ const tenNhomTrung = async (csdl, ten, boMa = '') => !!(await csdl.queryOne('SEL
 // Danh sách đúng thứ tự — mọi người đăng nhập đọc được (quầy vẽ tab, Kho vẽ ô chọn).
 router.get('/nhom', authenticate, async (req, res) => {
   try {
-    const ds = await query('SELECT ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id');
-    res.json({ success: true, data: ds.map((g) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })) });   // GON-MENU-1 B5: màn không chép mã nhóm cố định
+    const ds = await anhThe.kemAnh({ query }, 'nhom', await query('SELECT id, ma, ten, thu_tu, hien_quay, hien_app FROM pos_nhom_mon ORDER BY thu_tu, id'));   // ANH-THE-1: `anh` (không lộ id)
+    res.json({ success: true, data: ds.map(({ id, ...g }) => ({ ...g, co_dinh: MA_NHOM_CO_DINH.includes(g.ma) })) });   // GON-MENU-1 B5: màn không chép mã nhóm cố định
   } catch (err) { loiGhi(res, err); }
 });
 
@@ -417,7 +418,9 @@ router.delete('/nhom/:ma', authenticate, checkPermission('sua_mon_gia'), async (
           if (x.loi) return x;
         }
       }
+      const goc = await nhomTheoMa(tx, ma);
       const r = await tx.run('DELETE FROM pos_nhom_mon WHERE ma = ? AND NOT EXISTS (SELECT 1 FROM pos_products WHERE category = ? AND COALESCE(da_xoa, 0) = 0)', [ma, ma]);
+      if (r.changes) await anhThe.xoaTheoMa(tx, 'nhom', goc.id);   // ANH-THE-1: nhóm xoá cứng → ảnh đi theo, cùng giao dịch (không dòng mồ côi)
       return r.changes ? {} : { huy: true, conMon: true };
     });
     if (kq.loi) return traLoi(res, kq.loi);
@@ -514,6 +517,8 @@ router.get('/nhu-cau/anh/:ma/:phienBan', async (req, res) => {   // CÔNG KHAI (
   if (!nhuCau.MAU_MA.test(ma) || !/^[0-9a-f]+$/.test(phienBan)) return guiAnh(res, null);
   try { guiAnh(res, await nhuCau.docAnh({ queryOne }, ma, phienBan)); } catch (err) { loiGhi(res, err); }
 });
+
+anhThe.gan(router, 'nhom', { db: { queryOne, run }, loiGhi });   // ANH-THE-1: PUT / DELETE /nhom/:ma/anh (chủ quán) + GET công khai /nhom/anh/:id/:phienBan
 
 module.exports = router;
 module.exports.layMenuQuay = layMenuQuay; // KH-API-1: /api/kh/menu
