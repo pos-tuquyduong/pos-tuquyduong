@@ -82,6 +82,7 @@ DOT_BIEN = [
   ('VS-NHAN-O-SAI-TEN', [(CGN, "ma=\"nap\" ten=\"Nạp tiền\" laChu", "ma=\"nap\" ten=\"Thẻ thành viên\" laChu", 1)], r'✗ B5o GoiNap\.jsx \(owner\)'),
   ('BV-NHAN-TOPPING', [(KDM, "            Ảnh nhóm {nhomSua.ten} — hiện ở thanh nhóm màn Bán hàng và trên web {oAnhNhom}</div>}", "            {oAnhNhom}</div>}", 1)], r'✗ B5u \(owner\)'),
   ('BV-NHAN-QUA', [(ST, "Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web</div>", "</div>", 1)], r'✗ B5v '),
+  ('VS-NHAN-QUA-TRONG-KHUNG', [(ST, "                <>\n                <div className=\"kho-nho\" style={{ margin: '0 0 0.5rem' }}>Ảnh quà", "                <>\n                <div className=\"table-responsive\">\n                <div className=\"kho-nho\" style={{ margin: '0 0 0.5rem' }}>Ảnh quà", 1), (ST, "đứng NGOÀI khung cuộn ngang của bảng */}\n                <div className=\"table-responsive\">\n", "đứng NGOÀI khung cuộn ngang của bảng */}\n", 1)], r'✗ B5v '),
   ('VS-KHO-O-MOI-NGUOI-SUA', [(KDM, "ten=\"Tất cả\" laChu={user?.role === 'owner'} />", "ten=\"Tất cả\" laChu={true} />", 1)], r'✗ B5o DanhSachMon\.jsx \(manager\)'),
   ('BV-SETTINGS-QUA', [(ST, "<OAnhThe api={anhTheApi} loai=\"qua\"", "<OAnhThe api={anhTheApi} loai=\"nap\"", 1)], r'✗ B5p '),
   ('BV-API-O', [(API, "  o: (ma) => `/products/o/${ma}/anh`, ", "  ", 1)], r'✗ B5q '),
