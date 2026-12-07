@@ -122,3 +122,23 @@ HAN-CHO-1: 14 đạt · 26 hỏng
 HAN-CHO-1: 54 đạt · 0 hỏng
 
 SỐ CA cong_cu/thu_HANCHO1.js: 54
+
+══ Bài cũ của main bị bản vá chặn (07.12.2026) — sửa thường (LUAT §6.8–6.9) ══
+Bản GỐC (main) của hai bài chạy trên code mới → ĐỎ (npm test): thu_LOGOTAI1 E1 "chỉ còn đúng 2 fetch( trần" (nay 0 — loadAll / saveConfig đi
+fetchCoHan); thu_QUYENRA1 V2a / V2b (bản giả utils/api thiếu fetchCoHan → màn Sao lưu không đọc được /backup/info). Không thuộc "## Bài thử cũ sửa".
+Gốc: cùng cây `git archive 4304155b` ở nháp, chép bản MỚI của bài vào.
+
+── cong_cu/thu_LOGOTAI1.js (bản ở commit b566e60c) ──
+Trên GỐC 4304155b:
+  ✗ E1 InvoiceSettings.jsx hết `fetch(` trần (loadAll, saveConfig đi fetchCoHan có hạn chờ — HAN-CHO-1) — bánh cóc NGUONG_FETCH hạ theo  — 2
+88 đạt · 1 hỏng
+Trên HEAD: 89 đạt · 0 hỏng
+
+── cong_cu/thu_QUYENRA1.js (bản ở commit c7cba9e5) ──
+Trên GỐC 4304155b:
+  ✗ V2c Sao lưu — lời đọc /backup/info đi lối có hạn chờ fetchCoHan của utils/api (HAN-CHO-1, không quay mãi khi máy chủ treo) — cả chủ quán lẫn quản lý  — []
+TỔNG: 76 đạt · 1 hỏng
+Trên HEAD: TỔNG: 77 đạt · 0 hỏng
+
+SỐ CA cong_cu/thu_LOGOTAI1.js: 89
+SỐ CA cong_cu/thu_QUYENRA1.js: 77
