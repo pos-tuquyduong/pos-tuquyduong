@@ -211,7 +211,7 @@ async function main() {
     const a = mo(mon(TRA));
     k('T5a món đã lưu đang bán, chưa đụng → KHÔNG có dòng nhắc', !a.chu().includes(NHAC_TAT));
     a.tick(/Đang bán/, false);
-    k('T5b bỏ tick "Đang bán" → có dòng "Lưu thì món ẩn khỏi quầy và App"', a.chu().includes(NHAC_TAT));
+    k('T5b bỏ tick "Đang bán" → có dòng "Lưu thì món ẩn khỏi quầy và web"', a.chu().includes(NHAC_TAT));
     const dong = a.tim((e) => e.props && e.props.children === NHAC_TAT)[0];
     k('T5c dòng nhắc dùng lớp cam có sẵn (kho-thieu)', !!dong && /kho-thieu/.test(dong.props.className || ''), js(dong?.props?.className));
     a.tick(/Đang bán/, true);
