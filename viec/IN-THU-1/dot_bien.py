@@ -67,7 +67,7 @@ DOT_BIEN = [
   ('VS-29-xemphieu-van-dem-lan-in', [(XEM, "onClick={() => (mau ? setKho(k) : inRa(k))}", "onClick={() => inRa(k)}", 1)], r'✗ C5 '),
   ('BV-30-xemphieu-bo-css-in', [(XEM, "import './inPhieuKho.css';", "import './khongCo.css';", 1)], r'✗ C5 '),
   ('BV-31-cai-dat-khong-dung-phieu-mau', [(CD, "<XemPhieu id={0} mau={PHIEU_MAU}", "<XemPhieu id={0}", 1)], r'✗ C6 '),
-  ('BV-35-thieu-nhan-thu-qua-han', [(TRAM, ", THU_QUA_HAN: 'tờ in thử chờ quá 5 phút — đã bỏ, bấm In thử lại'", "", 1)], r'✗ C9 '),
+  ('BV-35-thieu-nhan-thu-qua-han', [(TRAM, ", THU_QUA_HAN: 'tờ in thử chờ quá lâu — đã bỏ, bấm In thử lại'", "", 1)], r'✗ C9 '),
   ('VS-32-phieu-mau-het-chu-in-thu', [(INP, "so_phieu: 'IN THỬ — KHÔNG PHẢI PHIẾU'", "so_phieu: 'PX-0001'", 1)], r'✗ C7 '),
 ]
 
