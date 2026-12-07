@@ -131,3 +131,7 @@ HEAD ĐÃ KIỂM: ab12750b
 - CHƯA KIỂM: nhìn màu thật trên màn hình quầy (máy không xem được màn thật; bạn mở màn Trạm in khi có đơn chờ in để thấy nút xanh lá — khi trạm đang tắt hoặc có đơn đang chờ mới hiện khối "Đơn đang chờ in").
 
 HEAD ĐÃ KIỂM: ea1939c8
+
+## Chat POS bàn 48 — ghép main + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: f3c1c173
