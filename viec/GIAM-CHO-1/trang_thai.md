@@ -23,8 +23,24 @@
    KHÔNG null. `null` khi `giao` CÓ nhưng `phi` không phải số nguyên, hoặc thiếu `tong`, hoặc `thanh_tien` không phải số nguyên.
 3. **Đơn App huỷ trước khi trả (A1):** cùng nhánh `!r.loai` → cùng công thức (số đã giảm của báo giá — khoản giảm đã tính trong báo giá, dù chưa trả / đã huỷ). Lý do: giữ một quy tắc một chỗ; App hiện "Đã giảm" nhất quán với `tong` của chính dòng đó.
 
-## Bảng chỗ vá → đột biến
-(điền ở bước 4)
+## Bảng chỗ vá → đột biến (`python3 viec/GIAM-CHO-1/dot_bien.py` — đối chứng XANH 31 ca; 12/12 BẮT · 0 SỐNG · 0 HỎNG · 0 LẠC)
+| Chỗ vá (`server/utils/donApp.js`, hàm `giamCuaThan` + chỗ gọi trong `tomTat`) | Đột biến | Ca bắt |
+|---|---|---|
+| công thức `max(0, Σ + phi − tong)` | `VS-tra-0-cung-trong-ham` | G2 |
+| chỗ gọi `giam: giamCuaThan(than)` | `BV-bo-goi-ham-tra-0` | G2 |
+| cộng phí giao khách trả | `VS-bo-phi-giao` | G5 |
+| phí giao = phần SAU mã Ahamove | `VS-cong-ma-aha-vao-giam` | G6 |
+| phí giao = phần SAU voucher ship | `VS-cong-voucher-ship-vao-giam` | G5 |
+| chặn âm `Math.max(0, …)` | `VS-khong-chan-am` | B "tong lớn hơn" |
+| cộng topping lồng | `VS-bo-topping` | B topping lồng |
+| `tong` phải là số nguyên | `VS-tong-chuoi-van-tinh` | B tong là chuỗi |
+| `giao.phi` phải có (đơn giao) | `VS-giao-thieu-phi-tinh-0` | B giao thiếu phi |
+| số nguyên, không số lẻ | `VS-so-le-van-nhan` | B giao.phi lẻ |
+| kiểm `thanh_tien` của topping | `BV-bo-kiem-topping-hong` | B thanh_tien của topping hỏng |
+| đơn tại quán không có `giao` → phí 0 | `VS-thieu-giao-thanh-null` | B0 |
+
+Tên đột biến (đủ 12): VS-tra-0-cung-trong-ham · BV-bo-goi-ham-tra-0 · VS-bo-phi-giao · VS-cong-ma-aha-vao-giam · VS-cong-voucher-ship-vao-giam · VS-khong-chan-am · VS-bo-topping · VS-tong-chuoi-van-tinh · VS-giao-thieu-phi-tinh-0 · VS-so-le-van-nhan · BV-bo-kiem-topping-hong · VS-thieu-giao-thanh-null.
+Chưa có đột biến riêng cho "bỏ kiểm `thanh_tien` của ly": giá trị hỏng (`'x'`) rơi vào NaN → JSON `null` nên đột biến đó SỐNG tương đương (cùng kết quả `null`) — ghi để chủ quán biết, không đếm là phép.
 
 ## Câu hỏi
 (chưa có)
