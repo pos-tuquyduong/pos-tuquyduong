@@ -91,7 +91,7 @@ export default function CaiDatChuongTrinh() {
   const o = { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 160px' };
   return (
     <>
-      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình</div>
+      <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Chương trình đặc biệt — hiển thị trên web</div>
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
         Khai báo các chương trình đặc biệt (học sinh giỏi, sinh nhật…). Ở bước này POS chỉ <b>lưu</b> và cho App hiện “áp dụng tại quán” — chưa tự giảm giá vào đơn.
         Chương trình chỉ hiện trên App khi đang <b>bật</b> và nằm trong ngày bắt đầu – kết thúc.
