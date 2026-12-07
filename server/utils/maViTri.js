@@ -4,8 +4,10 @@
  */
 const BO_CHU_MA = '23456789CFGHJMPQRVWX';   // bộ chữ Plus Code (không có 0, 1, nguyên âm…)
 const KY_TU = `[${BO_CHU_MA}]`;
-// mã đầy đủ (8 ký tự) hoặc rút gọn (4–6) + "+" + 2–3 ký tự; không dính chữ / số / "+" hai bên (\p{L} tính cả chữ có dấu); không phân biệt hoa thường
-const MAU_MA = new RegExp(`(?<![\\p{L}\\p{N}+])(?:${KY_TU}{8}|${KY_TU}{4,6})\\+${KY_TU}{2,3}(?![\\p{L}\\p{N}+])`, 'giu');
+// mã đầy đủ (8 ký tự) hoặc rút gọn (4–6) + "+" + 2–3 ký tự; không dính chữ / dấu thanh rời / số / "+" hai bên; không phân biệt hoa thường
+const MA = `(?<![\\p{L}\\p{M}\\p{N}+])(?:${KY_TU}{8}|${KY_TU}{4,6})\\+${KY_TU}{2,3}(?![\\p{L}\\p{M}\\p{N}+])`;
+const MAU_MA = new RegExp(MA, 'giu');
+const QUANH_MA = new RegExp(`[\\s,]*${MA}[\\s,]*`, 'giu');   // mã + khoảng trắng / phẩy sát hai bên — chỉ dọn đúng chỗ mã đứng
 
 /** Đúng MỘT mã (có thể lặp lại) → "<MÃ IN HOA>, <phần còn lại>"; mã đã ở đầu → chỉ in hoa. Không mã, ≥ 2 mã khác nhau, không phải chuỗi → trả nguyên văn. */
 function maViTriLenDau(chu) {
@@ -15,7 +17,7 @@ function maViTriLenDau(chu) {
   if (cacMa.size !== 1) return chu;
   const [ma] = cacMa;
   if (tim.length === 1 && tim[0].index === 0) return ma + chu.slice(tim[0][0].length);
-  const conLai = chu.replace(MAU_MA, ' ').replace(/\s+/g, ' ').replace(/ ,/g, ',').replace(/,(?: ?,)+/g, ',').replace(/^[ ,]+|[ ,]+$/g, '');
+  const conLai = chu.replace(QUANH_MA, (m) => (m.includes(',') ? ', ' : ' ')).replace(/^[\s,]+|[\s,]+$/g, '');   // có phẩy quanh mã → giữ MỘT phẩy
   return conLai ? `${ma}, ${conLai}` : ma;
 }
 

@@ -69,7 +69,7 @@ export default function KhungGiao({ bat, onBat, giao, onGiao, khach }) {
           <div style={{ position: 'relative' }}>
             <input value={chon ? chon.dia_chi : chu} onChange={(e) => doiDiaChi(e.target.value)}
               placeholder={ahamove?.goi_y ? 'Gõ địa chỉ rồi chọn trong gợi ý Ahamove' : 'Địa chỉ giao (số nhà, đường, phường / quận)'} />
-            {!ahamove?.goi_y && <div className="bh-ghi-chu-ngu">Có mã vị trí (vd 7PG7XRXQ+RC) thì dán vào đâu cũng được — máy tự xếp lên đầu</div>}
+            {ahamove && !ahamove.goi_y && <div className="bh-ghi-chu-ngu">Có mã vị trí (vd 7PG7XRXQ+RC) thì dán vào đâu cũng được — máy tự xếp lên đầu</div>}
             {goiY.length > 0 && (
               <div className="bh-goi-y">
                 {goiY.map((g) => <button key={g.ma} onClick={() => { setChon(g); setGoiY([]); if (giao) onGiao(null); }}>{g.dia_chi}</button>)}
