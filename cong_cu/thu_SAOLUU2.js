@@ -112,12 +112,13 @@ async function main() {
   // KHO-GON-2 (chủ quán duyệt 28.11 Q3): thêm kho_anh_phieu — LUAT §6.7: sửa đúng các dòng danh sách, vẫn so BẰNG
   // AM-THANH-1 (phiếu chủ quán 02.12, A5): thêm pos_am_thanh — LUAT §6.8: bài sửa thường, vẫn so BẰNG
   // ANH-THE-1 (chủ quán duyệt 07.12, cách 1): thêm pos_anh_the — LUAT §6.8: bài sửa thường, vẫn so BẰNG
-  k('D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh, pos_anh_the] (không nới thêm bảng khác)', JSON.stringify(thuc.mien) === '["pos_anh_mon","kho_anh_phieu","pos_am_thanh","pos_anh_the"]'
-    && thuc.tao.includes('pos_anh_mon') && thuc.tao.includes('kho_anh_phieu') && thuc.tao.includes('pos_am_thanh') && thuc.tao.includes('pos_anh_the'), JSON.stringify(thuc.mien));
+  // ANH-APP-1 (bước 074): thêm pos_anh_the_them (cùng ảnh của pos_anh_the, bảng tách vì CHECK 071) — LUAT §6.7: sửa đúng các dòng danh sách, vẫn so BẰNG
+  k('D2e danh sách bảng cố ý không xuất Excel là ĐÚNG [pos_anh_mon, kho_anh_phieu, pos_am_thanh, pos_anh_the, pos_anh_the_them] (không nới thêm bảng khác)', JSON.stringify(thuc.mien) === '["pos_anh_mon","kho_anh_phieu","pos_am_thanh","pos_anh_the","pos_anh_the_them"]'
+    && thuc.tao.includes('pos_anh_mon') && thuc.tao.includes('kho_anh_phieu') && thuc.tao.includes('pos_am_thanh') && thuc.tao.includes('pos_anh_the') && thuc.tao.includes('pos_anh_the_them'), JSON.stringify(thuc.mien));
   k('D2f bỏ pos_anh_mon khỏi danh sách miễn → phép chốt BẮT (thiếu đúng pos_anh_mon)',
-    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the']", "BANG_KHONG_XUAT_EXCEL = ['kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the']")).thieu) === '["pos_anh_mon"]');
+    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("BANG_KHONG_XUAT_EXCEL = ['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them']", "BANG_KHONG_XUAT_EXCEL = ['kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them']")).thieu) === '["pos_anh_mon"]');
   k('D2g danh sách miễn chỉ còn trong dòng CHÚ THÍCH → phép chốt BẮT',
-    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("const BANG_KHONG_XUAT_EXCEL", "// const BANG_KHONG_XUAT_EXCEL")).thieu.sort()) === '["kho_anh_phieu","pos_am_thanh","pos_anh_mon","pos_anh_the"]');
+    JSON.stringify(bangThieu(nguonBang, backupSrc.replace("const BANG_KHONG_XUAT_EXCEL", "// const BANG_KHONG_XUAT_EXCEL")).thieu.sort()) === '["kho_anh_phieu","pos_am_thanh","pos_anh_mon","pos_anh_the","pos_anh_the_them"]');
   k('D2h bảng mới KHÁC (không có trong danh sách miễn) thiếu → vẫn BẮT, dù danh sách miễn có mặt',
     JSON.stringify(bangThieu([...nguonBang, '`CREATE TABLE IF NOT EXISTS bang_moi_thu (id INTEGER)`'], backupSrc).thieu) === '["bang_moi_thu"]' && thuc.mien.length === 4);
   k('D2a phép chốt BẮT được bảng bị bỏ khỏi BACKUP_TABLES (bản sao backup.js không có kho_lo)',
