@@ -298,9 +298,8 @@ async function main() {
     k('C1 api.js: inTramApi.thu gọi POST /in/thu', /inTramApi\s*=\s*\{[\s\S]*?\bthu:\s*\(\w+\)\s*=>\s*api\.post\('\/in\/thu'/.test(api));
     k('C2 màn Trạm in: khối "In thử" lặp đúng danh sách TEN_LOAI (không viết cứng ba loại ở hai nơi) và gọi inTramApi.thu', /Object\.(keys|entries)\(TEN_LOAI\)\.map\([\s\S]{0,400}inTramApi\.thu\(/.test(tram) && /In thử/.test(tram));
     k('C3 màn Trạm in: lệnh thử hiện "In thử" thay mã đơn; không mời "In bằng máy này" cho lệnh thử (đơn 0 không có)', /nguon === 'thu'[^\n]{0,80}In thử/.test(tram) && /nguon !== 'thu'/.test(tram), '');
-    const loaiTrongVe = ['bill', 'tem', 'pha_che'].every((x) => new RegExp(`laThu[\\s\\S]{0,1500}${x === 'bill' ? "'bill'|HoaDonTo" : x === 'tem' ? "'tem'" : 'viec\\.trang|PHIEU'}`).test(ve));
-    k('C4 trang vẽ: lệnh thử (du_lieu.thu) → dùng chữ IN THỬ cho bill (khung đầu mỗi liên), tem (dòng đầu), phiếu pha chế (dòng mã tờ)', /du_lieu\??\.thu|\.thu\b/.test(ve) && ve.includes('CHU_IN_THU') && /dau\s*=\s*CHU_IN_THU|\.dau = /.test(ve) && /\.ma\s*=\s*CHU_IN_THU|ma:\s*CHU_IN_THU/.test(ve)
-      && /class="(chu-)?in-thu"|CHU_IN_THU\}<\/div>|\$\{CHU_IN_THU\}/.test(ve) && loaiTrongVe);
+    k('C4 trang vẽ: lệnh thử (du_lieu.thu) → chữ IN THỬ cho bill (khung đầu mỗi liên), tem (dòng đầu `dau`), phiếu pha chế (dòng mã tờ `ma`)',
+      /d\.thu === true/.test(ve) && ve.includes(`const CHU_IN_THU = '${CHU}'`) && /class="lien">\$\{khung\}/.test(ve) && /\.dau = CHU_IN_THU/.test(ve) && /\.ma = CHU_IN_THU/.test(ve));
     k('C5 XemPhieu có prop `mau`: không gọi POST /kho/phieu/:id/in (không đếm lần in) khi in mẫu; nạp CSS in của phiếu kho', /\bmau\b/.test(xem) && /mau\s*\|\|\s*await ghi\(|if\s*\(mau\)|mau\s*\?/.test(xem) && /import '\.\/inPhieuKho\.css'/.test(xem));
     k('C6 Cài đặt › In phiếu: hai nút "In thử A5" / "In thử A4", vẽ bằng XemPhieu (không chép khuôn) với PHIEU_MAU', /XemPhieu/.test(cd) && /PHIEU_MAU/.test(cd) && /In thử/.test(cd + xem));
     const P = await import(pathToFileURL(path.join(CS, 'utils', 'inPhieu.js')).href);
