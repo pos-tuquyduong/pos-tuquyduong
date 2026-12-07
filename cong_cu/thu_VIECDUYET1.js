@@ -282,6 +282,11 @@ async function main() {
     const psChu = await tao('phieu-phat-sinh', PS, tkChu), dhChu = await tao('phieu-dat', DH_VUOT, tkChu);
     k('[K5] "Chỉ chủ quán": chủ quán tạo phiếu PS và phiếu ĐH (cả vượt hạn mức) → TỰ DUYỆT', la(psChu.r, 200) && tt(psChu) === 'da_duyet' && la(dhChu.r, 200) && tt(dhChu) === 'da_duyet',
       `${moTa(psChu.r)} · ${tt(psChu)} / ${moTa(dhChu.r)} · ${tt(dhChu)}`);
+    // route SỬA phiếu cũng gọi nguoiCua (K4): chủ quán sửa phiếu PS đã duyệt lúc "Chỉ chủ quán" → 200, phiếu mới do CHÍNH chủ quán đứng tên, đã duyệt
+    const suaChu = await goi('POST', `/pos/kho/phieu/${psChu.p?.id}/sua`, { ly_do: 'acq sua', su_co: 'hong', muc: [{ nguyen_lieu_id: nl, luong: 2 }] }, tkChu);
+    const phieuMoi = await db.queryOne('SELECT trang_thai, nguoi_tao FROM kho_phieu WHERE loai = ? AND id > ? ORDER BY id DESC LIMIT 1', ['PS', psChu.p?.id]).catch(() => null);
+    k('[K5] "Chỉ chủ quán": chủ quán SỬA phiếu phát sinh → 200, phiếu mới đã duyệt và đứng tên chủ quán (route sửa cũng đi qua nguoiCua)',
+      la(suaChu, 200) && phieuMoi?.trang_thai === 'da_duyet' && phieuMoi?.nguoi_tao === psChu.p?.nguoi_tao, `${moTa(suaChu)} · ${JSON.stringify(phieuMoi)} · ${psChu.p?.nguoi_tao}`);
     // luồng hợp lệ cũ: nhân viên được cấp "Xuất kho không cần duyệt" ở "Ai được làm gì" (KHO-SUA-LOAT-1 B2) vẫn tự duyệt — Cài đặt việc chỉ đổi QUẢN LÝ
     await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed, created_at) VALUES ('staff', 'kho_xuat_khong_duyet', 1, ?)", [getNow()]);
     const psNvQuyen = await tao('phieu-phat-sinh', PS, tkNv1);

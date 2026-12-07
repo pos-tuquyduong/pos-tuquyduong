@@ -18,7 +18,7 @@ H, KD, NC = 'server/utils/hangDoiIn.js', 'server/kho/duong.js', 'server/nang_cap
 RG, AM = 'server/routes/gift-card.js', 'server/utils/amThanh.js'
 VT, M = 'client/src/pages/TramIn/VeTrang.jsx', 'client/src/pages/QuanLy/menu.js'
 KX = 'client/src/pages/Kho/XemPhieu.jsx'
-ACQ_NGUOI = ("  const duoc = viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(tx)).phieu_kho);\n"
+ACQ_NGUOI = ("  const duoc = viecTinh.duocDuyet(req.user.role, req.user.role === 'manager' ? (await viecDuLieu.docCaiDat(tx)).phieu_kho : null);   // chỉ quản lý mới phụ thuộc Cài đặt việc\n"
              "  return { nguoi: req.user.username, vaiTro: req.user.role === 'manager' && !duoc ? null : req.user.role, quanLy: duoc, maGui: maGuiCua(req), luc };")
 KIEM_TX = "  const k = await kiemDuyet(tx, ai);\n  if (k.loi) return k;\n  const l = await chot(tx, ai, \"trang_thai = 'duyet'\");"
 BO_KIEM_TX = "  const k = { y: await docYeuCau(tx, ai.id, ai.luc) };\n  const l = await chot(tx, ai, \"trang_thai = 'duyet'\");"
@@ -96,12 +96,14 @@ DOT_BIEN = [
    r'✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu (PHÁT SINH|ĐẶT HÀNG)'),
   ('VS-ACQ-GIU-VAI-TRO', [(KD, "vaiTro: req.user.role === 'manager' && !duoc ? null : req.user.role,", 'vaiTro: req.user.role,', 1)],
    r'✗ A-CQ "Chỉ chủ quán": quản lý tạo phiếu (PHÁT SINH|ĐẶT HÀNG)'),
-  ('VS-ACQ-CHU-QUAN-BI-CHO', [(KD, "viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(tx)).phieu_kho);\n  return", "(await viecDuLieu.docCaiDat(tx)).phieu_kho.ai_duyet === 'ql';\n  return", 1),
+  ('VS-ACQ-CHU-QUAN-BI-CHO', [(KD, "viecTinh.duocDuyet(req.user.role, req.user.role === 'manager' ? (await viecDuLieu.docCaiDat(tx)).phieu_kho : null);   // chỉ quản lý mới phụ thuộc Cài đặt việc\n  return", "(await viecDuLieu.docCaiDat(tx)).phieu_kho.ai_duyet === 'ql';\n  return", 1),
                               (KD, "req.user.role === 'manager' && !duoc ? null", '!duoc ? null', 1)], r'✗ \[K5\] "Chỉ chủ quán": chủ quán tạo phiếu'),
   ('VS-ACQ-NV-QUYEN-BI-CHAN', [(KD, "req.user.role === 'manager' && !duoc ? null", "req.user.role !== 'owner' && !duoc ? null", 1)], r'✗ \[K5\] "Chỉ chủ quán": nhân viên CÓ quyền'),
   ('VS-ACQ-QL-LUON-CHO', [(KD, "req.user.role === 'manager' && !duoc ? null", "req.user.role === 'manager' ? null", 1)], r'✗ \[K5\] "Quản lý hoặc chủ quán": quản lý tạo phiếu ĐH trong hạn mức'),
   ('VS-ACQ-MAC-DINH-CHU', [(T, "phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'ql',", "phieu_kho: { ten: 'Phiếu kho chờ duyệt', am: 'duyet_kho', macDinh: { ai_duyet: 'chu',", 1)],
    r'✗ \[K5\] MẶC ĐỊNH'),
+  ('BV-ACQ-SUA-BO-AWAIT', [(KD, "...(await nguoiCua(req, tx, luc)), maGui: null,", "...nguoiCua(req, tx, luc), maGui: null,", 1)],
+   r'✗ \[K5\] "Chỉ chủ quán": chủ quán SỬA phiếu phát sinh'),
   ('BV-ACQ-XEM-PHIEU-DONG', [(KX, "quanLy && !duyetDuoc && <span className=\"kho-thieu\">Chờ chủ quán duyệt", "quanLy && false && <span className=\"kho-thieu\">Chờ chủ quán duyệt", 1)],
    r'✗ \[A-CQ\] Màn xem phiếu'),
   ('BV-MENU-VIEC', [(M, "{ to: '/viec', ten: 'Việc' },", '', 1)], r'✗ A1 máy tính'),

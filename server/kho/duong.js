@@ -261,7 +261,7 @@ router.put('/dinh-muc', QUAN_LY, async (req, res) => {
   } catch (e) { loiGhi(res, e); }
 });
 
-// Nhân viên tạo → chờ duyệt (trừ khi có quyền kho_xuat_khong_duyet — "Ai được làm gì"); quản lý / chủ → tự duyệt. Cùng ma_gui (bấm hai lần) → trả phiếu đã tạo.
+// Nhân viên tạo → chờ duyệt (trừ khi có quyền kho_xuat_khong_duyet — "Ai được làm gì"); chủ quán → tự duyệt; quản lý → tự duyệt, riêng PS / ĐH theo Cài đặt việc (A-CQ, xem nguoiCua). Cùng ma_gui (bấm hai lần) → trả phiếu đã tạo.
 const maGuiCua = (req) => (req.body?.ma_gui ? String(req.body.ma_gui).slice(0, 80) : null);
 const timMaGui = async (req) => (maGuiCua(req) ? Number((await csdl.queryOne('SELECT id FROM kho_phieu WHERE ma_gui = ?', [maGuiCua(req)]))?.id) || null : null);
 /** KHO-GON-1: tạo phiếu xong (không lỗi) → diễn biến + tự xong việc, cùng giao dịch (bấm hai lần: lần sau rollback, không ghi đôi). */
@@ -283,7 +283,7 @@ const TAO = { DH: nhapHang.taoDatHang, PN: nhapHang.taoPhieuNhan, PS: phatSinh.t
 // Cài đặt việc › Phiếu kho): chủ quán luôn; quản lý chỉ khi "Quản lý hoặc chủ quán". "Chỉ chủ quán" → quản lý tạo phiếu như người KHÔNG có quyền tự duyệt:
 // vaiTro null (phatSinh: quyenKho.co(null) = sai — nếu để 'manager' thì "xuất kho quản lý luôn tự duyệt" vẫn lọt; nhapHang: không phải chủ / quản lý) → phiếu chờ chủ quán.
 const nguoiCua = async (req, tx, luc) => {
-  const duoc = viecTinh.duocDuyet(req.user.role, (await viecDuLieu.docCaiDat(tx)).phieu_kho);
+  const duoc = viecTinh.duocDuyet(req.user.role, req.user.role === 'manager' ? (await viecDuLieu.docCaiDat(tx)).phieu_kho : null);   // chỉ quản lý mới phụ thuộc Cài đặt việc
   return { nguoi: req.user.username, vaiTro: req.user.role === 'manager' && !duoc ? null : req.user.role, quanLy: duoc, maGui: maGuiCua(req), luc };
 };
 for (const [duong, loai] of [['phieu-dat', 'DH'], ['phieu-nhan', 'PN'], ['phieu-phat-sinh', 'PS']]) {
