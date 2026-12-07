@@ -17,7 +17,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$dung=(($tong -split \"`n\") | Where-Object { $_ -match ' win-x64/node.exe$' }) -replace ' .*','';" ^
   "$that=(Get-FileHash (Join-Path $d 'node.exe') -Algorithm SHA256).Hash.ToLower();" ^
   "if (-not $dung -or $dung.Trim().ToLower() -ne $that) { Remove-Item (Join-Path $d 'node.exe'); throw 'node.exe SAI ma bam - khong cai' };" ^
-  "foreach ($t in 'tram_in.js','ve.js','may_in.js','khay.ps1') { Invoke-WebRequest ($env:POS+'/api/pos/in/tep/'+$t) -OutFile (Join-Path $d $t) -UseBasicParsing };" ^
+  "foreach ($t in 'tram_in.js','ve.js','may_in.js','tim_may.js','khay.ps1') { Invoke-WebRequest ($env:POS+'/api/pos/in/tep/'+$t) -OutFile (Join-Path $d $t) -UseBasicParsing };" ^
   "Set-Content (Join-Path $d 'pos.txt') $env:POS -Encoding ASCII;" ^
   "if (-not (Test-Path (Join-Path $d 'khoa.txt'))) { $k=Read-Host 'Dan khoa tram (man Tram in, chu quan tao)' -AsSecureString; ConvertFrom-SecureString $k | Set-Content (Join-Path $d 'khoa.txt') -NoNewline };" ^
   "& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $d 'khay.ps1') -KiemKhoa; if ($LASTEXITCODE -ne 0) { Remove-Item (Join-Path $d 'khoa.txt') -ErrorAction SilentlyContinue; Write-Host 'CAI KHONG THANH CONG - khoa khong doc lai duoc'; throw 'khoa khong doc lai duoc' };" ^

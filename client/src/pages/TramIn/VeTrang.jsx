@@ -18,6 +18,7 @@ import { taiLieuBill, PAPER_SIZES } from '../../components/InvoicePrint';
 import { dungBoIn, docBoIn } from '../../utils/inPhieu';
 import { danhSachTo, soLanInLai } from '../../utils/hoaDon';
 import { hoaDonCuaLenh } from '../../utils/tramIn';
+import { toGiftCard } from '../../components/phieuGiftCard';   // VIEC-DUYET-1: tờ gift card in lại đã duyệt — CÙNG mẫu đường trình duyệt
 
 const CHU_IN_THU = 'IN THỬ — KHÔNG PHẢI ĐƠN';   // IN-THU-1: lệnh thử (du_lieu.thu) — chữ ở đầu tờ; tem cao cố định nên dùng dòng `dau` có sẵn
 const CHAM = { bill: 576, phieu80: 576, phieu58: 384 };   // 203 dpi: giấy 80 mm in được 72 mm = 576 chấm
@@ -40,6 +41,10 @@ export function dungTaiLieu(lenh) {
   const d = lenh.du_lieu || {};
   const st = d.settings || {};
   const ma = d.order?.code || '';
+  if (lenh.loai === 'gift') {   // VIEC-DUYET-1: du_lieu = { gift, ten_quan }; gift.lan_in = lần in máy chủ chốt lúc tạo lệnh (≥ 2 → "IN LẠI · LẦN n")
+    const g = d.gift ? toGiftCard(d.gift, d.ten_quan || 'Tứ Quý Đường') : '';
+    return { taiLieu: taiLieuIn('Gift card', g, '80mm'), chon: '.trang', rong: CHAM.bill, cao: null };
+  }
   const thu = d.thu === true;
   const khung = thu ? `<div style="text-align:center;font:bold 14px Arial;border:2px solid #000;padding:2px;margin:2px">${CHU_IN_THU}</div>` : '';
   const hd = hoaDonCuaLenh(lenh);   // in lại: "LẦN n" theo số chốt lúc tạo lệnh — mọi tờ của một lượt cùng số

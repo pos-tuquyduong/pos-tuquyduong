@@ -603,8 +603,8 @@ async function main() {
   const kd = path.join(GOC, 'client', 'src', 'pages', 'Kho');
   const idx = doc(path.join(kd, 'index.jsx'));
   // KHO-GON-1 (chủ quán duyệt 26.11, E2): tab đầu thành "Việc hôm nay", Pha chế ngay sau
-  k('K2 màn Kho: PhaChe · TonKho · DsPhieu · XemPhieu · DinhMuc có; tab đầu Việc hôm nay, thứ hai Pha chế', ['PhaChe', 'TonKho', 'DsPhieu', 'XemPhieu', 'DinhMuc']
-    .every((f) => fs.existsSync(path.join(kd, f + '.jsx'))) && /TAB_CHINH = \[\s*\{ ma: 'viec'[^}]*\},\s*\{ ma: 'pc'/.test(idx));   // KHO-MON-1 D1
+  k('K2 màn Kho: PhaChe · TonKho · DsPhieu · XemPhieu · DinhMuc có; tab đầu Pha chế (VIEC-DUYET-1: Việc hôm nay dời sang mục Việc)', ['PhaChe', 'TonKho', 'DsPhieu', 'XemPhieu', 'DinhMuc']
+    .every((f) => fs.existsSync(path.join(kd, f + '.jsx'))) && /TAB_CHINH = \[[^\n]*\n\s*\{ ma: 'pc'/.test(idx) && !/\{ ma: 'viec'/.test(idx));   // KHO-MON-1 D1
   const tinhSrc = doc(path.join(MAY_CHU, 'kho', 'tinh.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   k('K3 tinh.js vẫn THUẦN (không require, không Date / getNow)', tinhSrc.length > 0 && !/require\(|\bDate\b|getNow/.test(tinhSrc));
 

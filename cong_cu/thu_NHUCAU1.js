@@ -69,7 +69,8 @@ async function chayMan(tep, tenXuat = 'default') {
     export const api = { get: g('get'), put: g('put'), post: g('post'), delete: g('delete'), request: g('request') };
     export const nhuCauApi = new Proxy({}, { get: (_, ten) => g('nhuCau.' + String(ten)) });
     export const productsApi = { updateThongTin: g('updateThongTin') };
-    export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };`;
+    export const ndKhoaApi = { ds: async () => ({ data: [] }), tao: g('ndTao'), thuHoi: g('ndThuHoi') };
+    export const theViApi = { trangThai: async () => ({ da_cai: false, bat: false }), bat: async () => ({}) };`;
   const vo = { 'utils/api': apiGia,
     'thongBaoKho.js': 'export const baoXong = (t) => globalThis.__NC.bao.push(["xong", t]); export const baoLoiTu = (t, e) => globalThis.__NC.bao.push(["loi", t, e && e.message]); export const baoLoi = (t) => globalThis.__NC.bao.push(["loi", t]); export const lyDoLoi = (e) => (e && e.message) || "lỗi";',
     '/Kho/anh': 'export const thuNhoAnh = async () => ({ type: "image/webp", size: 10 }); export const ANH_NGUYEN_LIEU = {};',
@@ -626,6 +627,11 @@ async function main() {
     await M.bam(M.viec('luu-so-ngay')[0]);
     const g = M.goi().filter((x) => x[0] === 'put' && x[1] === '/settings');
     k('A5f2 đổi 10 rồi Lưu → gửi { so_ngay_mon_moi: "10" }', g.length === 1 && g[0][2]?.settings?.so_ngay_mon_moi === '10', js(g));
+    // WALLET-1 (ghép main b121eaed): thẻ cùng màn có mục "Thẻ Ví Apple" — trạng thái đọc qua theViApi (api giả: chưa cài chứng chỉ, công tắc tắt). ĐỎ trên code gốc b121eaed (chưa có mục này).
+    await cho();
+    const theVi = M.tim((e) => e.type === 'b' && /Thẻ Ví Apple: chưa cài/.test(M.chu(e)));
+    k('A5g thẻ App khách hàng có mục "Thẻ Ví Apple: chưa cài" (đọc qua theViApi.trangThai) + nút Bật', theVi.length === 1
+      && M.tim((e) => e.type === 'button' && M.chu(e) === 'Bật').length === 1, js(M.tim((e) => e.type === 'b').map((e) => M.chu(e))));
   });
 
   await chay('Form Nhập', async () => {

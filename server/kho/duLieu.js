@@ -476,6 +476,13 @@ async function dsPhieu(csdl, loc, homNay) {
   return { phieu: ra };
 }
 
+/** VIEC-DUYET-1: phiếu chờ duyệt GỌN cho hộp Cần duyệt (server/viec/duLieu.js) — cờ DH cần chủ quán cùng hàm nút Duyệt của Kho dùng (dhCanChuQuan). */
+async function dsChoDuyet(csdl) {
+  const ds = await csdl.query("SELECT id, loai, so_phieu, nguoi_tao, tao_luc, ghi_chu FROM kho_phieu WHERE trang_thai = 'cho_duyet' ORDER BY id");
+  for (const p of ds) p.can_chu_quan = p.loai === 'DH' && await dhCanChuQuan(csdl, p.id);
+  return ds;
+}
+
 /** Tồn kho: nguyên liệu (cờ dưới tối thiểu / âm) + thành phẩm theo lô (cờ hạn). bayGio = getNow(). */
 async function docTon(csdl, bayGio) {
   const nl = await csdl.query(`SELECT l.id, l.ten, l.nhom_id, n.ten AS nhom_ten, l.don_vi_luu, l.don_vi_hien, l.he_so_doi, l.gia_nhap, l.ton_toi_thieu,
@@ -503,5 +510,5 @@ async function docTon(csdl, bayGio) {
 
 module.exports = { docNguyenLieu, cotNguyenLieu, themNguyenLieu, xoaNguyenLieu, docBangCongThuc, docSanPham, luuSanPham,
   demThieu, tenSanPham, hanLo, docDinhMuc, luuDinhMuc, taoPhieuXuat, duyetPhieu, tuChoiPhieu, huyPhieu,
-  suaPhieu, ghiKetQua, docPhieu, dsPhieu, docTon, chotCham, COT_TON_NL, docMonLamSan,
+  suaPhieu, ghiKetQua, docPhieu, dsPhieu, dsChoDuyet, docTon, chotCham, COT_TON_NL, docMonLamSan,
   KHOA_HAN_MUC_DAT_HANG, KHOA_HAN_MUC_NOI_BO, DA_DUYET, theoId, dauHoi, conLaiTheoLo, docHanMuc, soPhieuMoi, themPhieu, docConLaiDon };

@@ -13,6 +13,7 @@ import InvoicePrint from '../../components/InvoicePrint';
 import { baoXong, baoLoi, lyDoLoi } from '../../components/thongBaoKho.js';
 import { dangInLai, lenhDaIn, lyCuaLenh } from '../../utils/tramIn';
 import { docBoIn } from '../../utils/inPhieu';
+import { MacMayIn, gopIpKhiLuu } from './MayInMac';
 
 const NHIP_MS = 5000;
 const TEN_LOAI = { bill: 'Bill', tem: 'Tem', pha_che: 'Phiếu pha chế' };
@@ -183,6 +184,7 @@ function CaiTram({ tai }) {
   const [khoaMoi, setKhoaMoi] = useState('');
   const [cheDo, setCheDo] = useState(2);
   const [ip, setIp] = useState({});
+  const [goc, setGoc] = useState({});   // IP lúc tải — ô nào chủ quán không sửa thì khi Lưu lấy IP mới nhất (trạm có thể vừa tự đổi, TRAM-MAC-1)
   const [khoTem, setKhoTem] = useState(null);   // chỉ xem: khổ tem sửa ở Cài đặt hoá đơn (một dữ liệu một chỗ sửa)
   const [ban, setBan] = useState(false);
 
@@ -192,6 +194,7 @@ function CaiTram({ tai }) {
       setT(r.data);
       setCheDo(r.data.che_do);
       setIp(r.data.ip || {});
+      setGoc(r.data.ip || {});
     } catch (e) { baoLoi('Không tải được cài đặt trạm in', lyDoLoi(e)); }
     try { setKhoTem(docBoIn((await api.get('/settings')).data || {}).tem); } catch (e) { console.warn('Không đọc được khổ tem để hiện:', e); }
   }, []);
@@ -210,6 +213,7 @@ function CaiTram({ tai }) {
     <label style={{ display: 'block', marginTop: 6 }}>{nhan}{' '}
       <input value={ip[k] || ''} placeholder="192.168.1.87" inputMode="decimal" style={{ padding: 6, width: 160 }}
         onChange={(e) => setIp((x) => ({ ...x, [k]: e.target.value.trim() }))} />
+      <MacMayIn m={t.mac?.[k]} />
     </label>
   );
 
@@ -226,7 +230,9 @@ function CaiTram({ tai }) {
       {oIp('tem', 'Địa chỉ máy tem:')}
       {cheDo === 3 && oIp('pc', 'Địa chỉ máy phiếu pha chế:')}
       {khoTem && <div style={{ marginTop: 8, fontSize: 14 }}>Khổ tem: {khoTem.rong} × {khoTem.cao} mm · sửa ở <Link to="/invoice-settings">Cài đặt hoá đơn</Link></div>}
-      <button style={{ ...nut(), marginTop: 8 }} disabled={ban} onClick={() => lam(() => inTramApi.luuTram(cheDo, ip), 'Đã lưu cài đặt máy in')}>Lưu</button>
+      <button style={{ ...nut(), marginTop: 8 }} disabled={ban} onClick={() => lam(async () => {
+        await inTramApi.luuTram(cheDo, gopIpKhiLuu(ip, goc, (await inTramApi.tram()).data.ip || {}));
+      }, 'Đã lưu cài đặt máy in')}>Lưu</button>
 
       <div style={{ marginTop: 14, borderTop: '1px solid #e2e8f0', paddingTop: 10 }}>
         <div>{t.co_khoa ? `Trạm đã có khoá (tạo ${String(t.tao_luc || '').slice(0, 16).replace('T', ' ')} bởi ${t.tao_boi || '?'})` : 'Chưa có khoá trạm — trạm in chưa bật.'}</div>

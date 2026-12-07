@@ -913,6 +913,7 @@ chayBaiThat('cong_cu/thu_MANKHACH1.js');   // MANKHACH-1: màn khách — ghép 
 chayBaiThat('cong_cu/thu_MANKHACHMENU1.js');   // MAN-KHACH-MENU-1: trang Thực đơn màn khách — tên nhóm (không mã), ảnh, bỏ topping, ẩn món hết hàng, 8 món / trang
 chayBaiThat('cong_cu/thu_KHSDT1.js');   // KH-SDT-1: công cụ dọn dữ liệu thử (chỉ chủ quán, một giao dịch, giữ ví ≠ 0 / phiên / đơn hôm nay)
 chayBaiThat('cong_cu/thu_KHTOMTAT1.js');   // KH-TOMTAT-1: tóm tắt cho App KH
+chayBaiThat('cong_cu/thu_GIAMCHO1.js');   // GIAM-CHO-1: đơn App chưa trả (và huỷ trước khi trả) có `giam` = số đã giảm của báo giá — món + topping + phí giao khách trả − tong; mã Ahamove / voucher ship không tính; thiếu số → null
 chayBaiThat('cong_cu/thu_KHACHAPP1.js');   // KHACH-APP-1: khách MỘT nguồn pos_customers, một hàm tạo khách, bước chép 020 / 022, màn Đăng ký sửa / xoá
 chayBaiThat('cong_cu/thu_QUAYUI1.js');   // QUAY-UI-1: màn Bán hàng / Lịch sử đơn theo bản mẫu đã chốt
 chayBaiThat('cong_cu/thu_VOUCHER2.js');   // VOUCHER-2: mẫu voucher, nhiều voucher một đơn + mã chung, voucher ship, không áp lên thẻ / gói / nạp, trả voucher khi huỷ
@@ -936,6 +937,7 @@ chayBaiThat('cong_cu/thu_DTDINH1.js');   // DT-DINH-1: iPhone — dải cố đ�
 chayBaiThat('cong_cu/thu_DTLUI1.js');   // DT-LUI-1: điện thoại — màn không nằm trên thanh dưới (Kho · Quản lý · Đơn App · Trạm in · Báo cáo mở ở /reports) có nút ← quay lại; mọi ô nhập ≥ 16 px (iPhone không tự phóng to), không khoá phóng tay
 chayBaiThat('cong_cu/thu_HAOHUT1.js');   // HAO-HUT-1: kiểm kê tối — lệch trong % hao hụt cho phép (của lượng đã dùng) không báo, vượt mới báo; bảng Hao hụt quy ra tiền (giá lúc kiểm)
 chayBaiThat('cong_cu/thu_KHOTHE1.js');   // KHO-THE-1: thẻ nguyên liệu — thêm + nhập một giao dịch, giá theo đơn vị → đ/kg ở máy chủ, số lô theo nguyên liệu, đơn vị / nhà cung cấp thêm một lần, trạng thái món = vị từ quầy, ảnh nguyên liệu
+chayBaiThat('cong_cu/thu_WALLET1.js');   // WALLET-1: GET /api/kh/the-vi trả .pkpass đã ký (chứng chỉ GIẢ) — manifest SHA-1, chữ ký PKCS#7, QR = khach.qr, không SĐT / điểm / số dư, công tắc, 503, 429
 chayBaiThat('cong_cu/thu_KHOSUALOAT1.js');   // KHO-SUA-LOAT-1: một đường sửa nguyên liệu / nhà cung cấp (lý do + so giá trị cũ + một giao dịch + nhật ký), quyền kho ở "Ai được làm gì", chỉ chủ quán lưu phân quyền, lô 0 đ không kéo giá về 0, ảnh nguyên liệu tự hạ chất lượng
 chayBaiThat('cong_cu/thu_KHOSUALOAT2.js');   // KHO-SUA-LOAT-2: "Đang có" sửa hàng loạt (chỉnh tồn nhiều dòng CÙNG giao dịch với ô thông tin, quyền chỉnh tay, 409 tồn đổi kèm id, chống bấm đôi), chọn tất cả dòng đang hiện, bấm "Tên" A→Z / Z→A
 chayBaiThat('cong_cu/thu_P17.js');   // P17: hàng đợi in + khoá trạm (chủ quán, chỉ giữ băm) + tạm dừng đơn App + in lại bất kỳ + thanh đỏ / vàng ở mọi màn
@@ -946,6 +948,7 @@ chayBaiThat('cong_cu/thu_TRAMINTEM1.js');   // TRAM-IN-TEM-1: khổ tem cài đ�
 chayBaiThat('cong_cu/thu_LOGOTAI1.js');   // LOGO-TAI-1: thu nhỏ logo ở máy (400 px · 40 KB), tải có hạn 20 giây qua api.js, không bao giờ im lặng, máy chủ trần 60 KB + không đọc lại cả dòng
 chayBaiThat('cong_cu/thu_LOGOCHO1.js');   // LOGO-CHO-1: getLogo có hạn chờ 8 giây + huỷ yêu cầu, lỗi / treo → logo trong cache hoặc "", bốn màn gọi getLogo không treo
 chayBaiThat('cong_cu/thu_TRAM2MAY1.js');   // TRAM-2MAY-1: 2 máy — phiếu pha chế ra máy BILL (một hàm mayCuaTo), không chặn cả lệnh in; 3 máy giữ nguyên
+chayBaiThat('cong_cu/thu_TRAMMAC1.js');   // TRAM-MAC-1: trạm tự tìm lại máy in theo MAC khi IP đổi (ARP, dải mạng của máy, trần dò) + POS nhận IP mới chỉ khi khoá trạm · IP nội bộ · MAC trùng
 chayBaiThat('cong_cu/thu_QUYENRA1.js');   // QUYEN-RA-1: danh sách quyền MỘT nguồn (danhSachQuyen.js) — khoá máy chủ / màn ⊆ danh sách, ô không chết, bước 069 chép quyền, nút khớp cổng máy chủ
 chayBaiThat('cong_cu/thu_PHACHEGON1.js');   // PHA-CHE-GON-1: Kho › Pha chế theo việc cần làm, công thức & cách pha nhân theo số phần, Sổ cách pha
 chayBaiThat('cong_cu/thu_HUONGDANPHA1.js');   // HUONG-DAN-PHA-1: cách pha của món (cột 064, ghi + nhật ký, GET xem nhanh, nút ở quầy · Đơn App · Pha chế, không ra khách / bill)

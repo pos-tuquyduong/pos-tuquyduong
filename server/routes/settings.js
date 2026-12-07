@@ -17,6 +17,7 @@ const { query, queryOne, run, saveDatabase } = require('../database');
 const { getToday, getNow } = require('../utils/helpers');
 const { authenticate, checkPermission } = require('../middleware/auth');
 const { KHOA_HOA_DON_HIEN } = require('../utils/hoSoKhach');   // HO-SO-2
+const { KHOA_BAT: KHOA_THE_VI } = require('../utils/theVi');   // WALLET-1: công tắc thẻ Ví Apple — tên khoá một chỗ
 const { KHONG_AN_DUOC } = require('./hoaDon');   // HD-1
 const { soHoaDonKeTiep, ghiLogHoaDon } = require('../utils/soHoaDonIn');   // P17: số + nhật ký hoá đơn — một chỗ cho trình duyệt và trạm in
 const { kiemCaiDat } = require('../utils/gioHoatDong');
@@ -174,6 +175,10 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if (KHOA_HOA_DON_HIEN in settings && req.user.role !== 'owner') {
       return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thông tin xuất hoá đơn', code: 'CHI_CHU_QUAN' });
     }
+    // WALLET-1: công tắc "Thẻ hội viên trong Ví Apple" chỉ chủ quán đổi (chủ quán đồng ý 06.12, chat bàn 47).
+    if (KHOA_THE_VI in settings && req.user.role !== 'owner') {
+      return res.status(403).json({ success: false, error: 'Chỉ chủ quán bật / tắt thẻ Ví Apple', code: 'CHI_CHU_QUAN' });
+    }
 
     // NHU-CAU-1 (A5): số ngày nhãn "Mới" trên App — thẻ App khách hàng, CHỈ chủ quán; số nguyên 0–365 (0 = tắt). Từ chối TRƯỚC khi ghi gì.
     if (KHOA_SO_NGAY in settings) {
@@ -216,9 +221,9 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     if ('invoice_so_to' in settings && !['1', '2'].includes(String(settings.invoice_so_to))) {
       return res.status(400).json({ success: false, error: 'Số tờ hoá đơn chỉ là 1 hoặc 2', code: 'SO_TO_KHONG_HOP_LE' });
     }
-    // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy.
+    // UUDAI-1: "dùng chung với giá hạng" theo loại mã chỉ nhận '0' | '1' — kiểm HẾT trước khi ghi khoá nào. KHO-2a: công tắc duyệt cũng vậy. WALLET-1: công tắc thẻ Ví cũng vậy.
     const khoaSai = Object.entries(settings).find(([key, value]) => (key.startsWith('uudai_chung_hang_') || key === 'kho_px_nv_can_duyet' || key === KHOA_HOA_DON_HIEN
-      || key === KHOA_BAN_KHONG_KIEM || key === KHOA_XOA_TK)
+      || key === KHOA_BAN_KHONG_KIEM || key === KHOA_XOA_TK || key === KHOA_THE_VI)
       && !['0', '1'].includes(String(value)));
     if (khoaSai) {
       return res.status(400).json({ success: false, error: `Cài đặt ${khoaSai[0]} chỉ nhận 0 hoặc 1`, code: 'CAI_DAT_KHONG_HOP_LE' });

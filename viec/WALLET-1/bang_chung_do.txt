@@ -1,0 +1,205 @@
+WALLET-1 — bằng chứng ĐỎ trên code gốc (commit a5d2aa2 = đầu phiên làm, chưa có cửa /the-vi, chưa có server/utils/theVi.js)
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 WALLET1
+       (bài HIỆN TẠI cong_cu/thu_WALLET1.js chạy trên server/ + client/src/ + HOP_DONG_API_KH.md của a5d2aa2, bản chép thật trong thư mục tạm)
+
+=== cong_cu/thu_WALLET1.js trên GỐC: thoát 1 — 8 đạt · 64 hỏng (sau vòng sửa 1; trước đó 8 đạt · 59 hỏng) ===
+Câu kết luận của các ca đỏ (rút gọn; đủ 64 dòng khi chạy lệnh trên):
+  ✗ A3 công tắc bật, thiếu PASS_CHUNG_CHI_P12 → 503 THE_VI_CHUA_CAI  — HTTP 404 · KHONG_TIM_THAY   (×5 biến + RỖNG + mật khẩu SAI + .p12 hỏng)
+  ✗ A1 200 + Content-Type application/vnd.apple.pkpass  — HTTP 404 · KHONG_TIM_THAY · application/json
+  ✗ A2 là zip có đủ 7 tệp (pass.json, manifest.json, signature, icon.png, icon@2x.png, logo.png, logo@2x.png)  — có:
+  ✗ A1/A6 message QR = ĐÚNG khach.qr của /toi  — undefined ≠ TQD-MJLCPRQ2QYDD
+  ✗ A1/A6 serialNumber = id khách (không SĐT)  — undefined
+  ✗ A2/A6 manifest băm SHA-1 ĐÚNG từng tệp (0 tệp)
+  ✗ A2/A6 signature (PKCS#7 tách rời) kiểm ĐƯỢC với manifest.json  — không có manifest / signature / openssl
+  ✗ A6 khách B: serialNumber = id B, QR = qr B, khác của A  — undefined undefined
+  ✗ A6 khách A gọi kèm ?id=B&sdt=B → VẪN thẻ của A (không đọc khách từ tham số)  — undefined
+  ✗ K5 khách qr NULL / khách mã cũ QR-<SĐT>: 200, message = mã MỚI dạng TQD-… = cột qr_code = /toi  — HTTP 404 · KHONG_TIM_THAY
+  ✗ A4 10 lượt đầu trong hạn → đều 200  — 404,404,404,404,404,404,404,404,404,404
+  ✗ A4 lượt thứ 11 → 429 QUA_NHIEU_LAN (ngay TRÊN ngưỡng)  — HTTP 404 · KHONG_TIM_THAY
+  ✗ A3 trạng thái: không token nhân viên → 401  — HTTP 404          (cửa nhân viên GET /api/pos/kh/the-vi/trang-thai chưa có)
+  ✗ A3 loi.js có THE_VI_CHUA_CAI = [503, …]
+  ✗ A3 mọi biến chứng chỉ chỉ được đọc ở MỘT file (server/utils/theVi.js)  — không file nào
+  ✗ A3/A4 giao diện: thẻ "App khách hàng" có mục "Thẻ Ví Apple" (đã cài / chưa cài) + nút bật / tắt
+  ✗ A5 hợp đồng: `GET /the-vi` đã lên bảng cửa, ghi tệp .pkpass + 503 THE_VI_CHUA_CAI
+  ✗ A5 hợp đồng: "Đã hẹn" không còn dòng WALLET-1
+  8 đạt · 64 hỏng
+8 ca xanh trên gốc: 2 ca token (không token / token sai → 401), 3 ca công tắc tắt → 404, `/toi` trả khach.qr, máy có openssl, chủ quán PUT /settings → 200 —
+đều là ca CANH / điều kiện sẵn (gốc trả đúng vì chưa có cửa hoặc đã có đường Cài đặt). Hai nhóm quan trọng có đột biến riêng phá đúng chỗ vá và bài ĐỎ
+(dot_bien.py: 30/30 BẮT): BV-WALLET-TOKEN (ca token) và BV-WALLET-CONG-TAT (ca công tắc) — nên các ca này không xanh suông.
+
+=== cong_cu/thu_HOPDONG_KH.js (bài sửa thường: thêm nhánh cửa trả tệp `tep`) ===
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 HOPDONG --hop-dong-moi
+       (bài + HOP_DONG_API_KH.md MỚI trên code gốc a5d2aa2)  →  thoát 1 — 126 đạt · 1 hỏng
+  ✗ mọi cửa hợp đồng có route (29)  — GET /the-vi
+Luật 6.9 (bài cũ có phải "Bài thử cũ sửa" không): python3 viec/WALLET-1/dot_bien.py --bai-cu a5d2aa2 HOPDONG
+       (bản CŨ của bài ở a5d2aa2 chạy trên code MỚI)  →  thoát 1 — 126 đạt · 1 hỏng
+  ✗ GET /the-vi → 200, đủ 0 trường  — HTTP 404 · KHONG_TIM_THAY
+  => bản cũ ĐỎ trên code mới ⇒ KHÔNG phải mục `## Bài thử cũ sửa`; là bài sửa thường (đỏ trên gốc ở trên).
+
+=== Cổng A11 (chạy `cong.js chay`): thu_HOPDONG_KH.js xanh trên gốc theo cách cổng đo (code gốc + hợp đồng gốc) ===
+Bản trước chỉ thêm nhánh cửa trả tệp (chỉ chạy khi hợp đồng có khoá `tep`) nên xanh trên hợp đồng gốc → luật 6.9: thêm một ca ĐỎ trên gốc. Ca mới (commit fb139b6f):
+  ✗ v27: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v27" + dòng nhật ký v27; "Đã hẹn" hết WALLET-1  — null
+Lệnh: python3 viec/WALLET-1/dot_bien.py --goc a5d2aa2 HOPDONG   (hợp đồng GỐC) →  thoát 1 — 124 đạt · 1 hỏng. Trên code đã vá: 128 đạt · 0 hỏng.
+
+=== Số ca trên code ĐÃ VÁ (dòng tổng của bài) ===
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_WALLET1.js: 72
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_HOPDONG_KH.js: 128
+# 6 dòng dưới là bài thử ĐẾN TỪ BẢN GHÉP main 76b0aea của chat (nằm trong khoảng <mốc>^..HEAD); việc này KHÔNG sửa chúng — số ca lúc ghi (01.12) để cổng A16 đếm được. Hai dòng BAO1a / KHODONVI1 nay là "số ca CŨ" — số hiện tại ở mục "Bài thử ĐẾN TỪ BẢN GHÉP main ed47b492" bên dưới:
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_BAO1a.js: 101
+SỐ CA cong_cu/thu_KHO2b.js: 79
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_KHODONVI1.js: 62
+SỐ CA cong_cu/thu_KHOGON2.js: 95
+SỐ CA cong_cu/thu_KHOMON1.js: 121
+SỐ CA cong_cu/thu_KHOTHE1.js: 104
+
+=== Vòng sửa 1 (soát độc lập 01.12) — lỗi 1: WWDR rác → 500 thay vì 503 ===
+Bài (đã thêm ca) chạy trên code CHƯA vá lỗi này (commit cbe18918): 70 đạt · 2 hỏng, đúng hai ca:
+  ✗ A3 PASS_WWDR_PEM rác (có chữ nhưng không mở được thành chứng chỉ) → 503 THE_VI_CHUA_CAI, không 500  — HTTP 500 · LOI_MAY_CHU
+  ✗ A3 trạng thái: PASS_WWDR_PEM rác → da_cai false (cùng vị từ với cổng 503)  — {"success":true,"da_cai":true,"bat":false}
+Sau vá (0a8c3916): 72 đạt · 0 hỏng. Lỗi 2 (.p12 kèm chứng chỉ trung gian) và 3 (Cache-Control) code vốn đúng — khoá bằng ca mới + đột biến
+VS-WALLET-CHON-CHUNG-CHI-DAU / BV-WALLET-CACHE (đều BẮT; trước khi thêm ca cả hai SỐNG theo người soát).
+
+=== VÒNG GHÉP MAIN ed47b492 (06.12 tối) — thu_HOPDONG_KH.js đổi ca "v27" → "v37" (số tạm sau GIOI-THIEU-1 v36) ===
+Bài sửa thường (luật 6.9): bài MỚI trên code + hợp đồng GỐC (main ed47b492, chưa có WALLET-1) → ĐỎ:
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc ed47b492 HOPDONG
+  ✗ v37: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v37" + dòng nhật ký v37; "Đã hẹn" hết WALLET-1  — null
+  156 đạt · 1 hỏng
+GỐC ed47b492 · thu_HOPDONG_KH.js: thoát 1
+Bản CŨ của bài (456d0335, trước ghép) trên code HEAD → ĐỎ (không phải `## Bài thử cũ sửa`):
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --bai-cu 456d0335 HOPDONG   →  143 đạt · 12 hỏng, thoát 1; ca của việc này:
+  ✗ v27: khối máy đọc ghi GET /the-vi (…) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v27" + dòng nhật ký v27; "Đã hẹn" hết WALLET-1  — {"pt":"GET","duong":"/the-vi",…}
+  (11 dòng ✗ còn lại là cửa main mới thêm — qua_chao_mung, /qua, gift-card, danh-gia — bản cũ của bài chưa dựng dữ liệu cho chúng)
+thu_WALLET1.js không đổi trong vòng ghép (trùng từng dòng với 456d0335); chạy lại trên HEAD: 72 đạt · 0 hỏng.
+
+=== Số ca trên code ĐÃ VÁ, HEAD sau vòng ghép (dòng SAU CÙNG của mỗi bài là dòng cổng A16 đọc) ===
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_WALLET1.js: 72
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 160
+
+=== Bài thử ĐẾN TỪ BẢN GHÉP main ed47b492 (vòng ghép 06.12) — nằm trong khoảng <mốc>^..HEAD, việc này KHÔNG sửa chúng ===
+Cổng A16 (cong.js chay, HEAD a2983e80) đòi SỐ CA cho 70 bài thiếu + 2 bài ghi số cũ (thu_BAO1a 101 → 110, thu_KHODONVI1 62 → 63). Số dưới đây = dòng tổng
+mỗi bài in khi chạy riêng trên HEAD (scratchpad dem_so_ca.py, cùng cách đếm với soCa của tu_chay/cong.js). thu_QUATANG1.js ĐỎ cả trên main (1 hỏng — ca D2 đòi
+PHIEN_BAN đúng bằng 35, main đã 36) → xem trang_thai.md ## Câu hỏi câu 5; số 118 = dòng tổng nó in (117 đạt · 1 hỏng).
+SỐ CA cong_cu/thu_AMTHANH1.js: 152
+SỐ CA cong_cu/thu_AMTHANHSUA1.js: 29
+SỐ CA cong_cu/thu_ANHMON1.js: 80
+SỐ CA cong_cu/thu_ANHMON2.js: 26
+SỐ CA cong_cu/thu_BAO1b.js: 129
+SỐ CA cong_cu/thu_BAOMATPOS1.js: 70
+SỐ CA cong_cu/thu_BAOMATPOS2.js: 22
+SỐ CA cong_cu/thu_BH2.js: 100
+SỐ CA cong_cu/thu_BUOCKHOA1.js: 24
+SỐ CA cong_cu/thu_CT1a.js: 75
+SỐ CA cong_cu/thu_DANHGIA1.js: 77
+SỐ CA cong_cu/thu_DOIDIEM1.js: 65
+SỐ CA cong_cu/thu_DOISOAT1.js: 136
+SỐ CA cong_cu/thu_DOISOATNHANH.js: 39
+SỐ CA cong_cu/thu_DONDEP1.js: 32
+SỐ CA cong_cu/thu_GIAODIEN1.js: 68
+SỐ CA cong_cu/thu_GIAODIEN2.js: 111
+SỐ CA cong_cu/thu_GIAODIEN4.js: 110
+SỐ CA cong_cu/thu_GIAODIEN5.js: 81
+SỐ CA cong_cu/thu_GIAOLOI1.js: 35
+SỐ CA cong_cu/thu_GIAOMA1.js: 101
+SỐ CA cong_cu/thu_GIAOMATAI1.js: 59
+SỐ CA cong_cu/thu_GIAOTOADO1.js: 38
+SỐ CA cong_cu/thu_GIOITHIEU1.js: 50
+SỐ CA cong_cu/thu_GOI1.js: 115
+SỐ CA cong_cu/thu_GONMENU1.js: 79
+SỐ CA cong_cu/thu_GONMENU2.js: 63
+SỐ CA cong_cu/thu_HANG1.js: 145
+SỐ CA cong_cu/thu_HOSO2.js: 76
+SỐ CA cong_cu/thu_HUONGDANPHA1.js: 79
+SỐ CA cong_cu/thu_KH1.js: 157
+SỐ CA cong_cu/thu_KHACHAPP1.js: 100
+SỐ CA cong_cu/thu_KHMUA2.js: 72
+SỐ CA cong_cu/thu_KHO1.js: 81
+SỐ CA cong_cu/thu_KHO2a.js: 86
+SỐ CA cong_cu/thu_KHO3a.js: 146
+SỐ CA cong_cu/thu_KHODONVI2.js: 128
+SỐ CA cong_cu/thu_KHOGON1.js: 145
+SỐ CA cong_cu/thu_KHOIN1.js: 69
+SỐ CA cong_cu/thu_KHOSUALOAT1.js: 75
+SỐ CA cong_cu/thu_KHOSUALOAT2.js: 63
+SỐ CA cong_cu/thu_KHOTOPPINGHIEN1.js: 44
+SỐ CA cong_cu/thu_KHQUAY2.js: 55
+SỐ CA cong_cu/thu_LOGOCHO1.js: 31
+SỐ CA cong_cu/thu_LOGOTAI1.js: 88
+SỐ CA cong_cu/thu_MANKHACH1.js: 53
+SỐ CA cong_cu/thu_MANKHACHMENU1.js: 43
+SỐ CA cong_cu/thu_NDAPI1.js: 90
+SỐ CA cong_cu/thu_NGHILE1.js: 159
+SỐ CA cong_cu/thu_NHOMMON1.js: 50
+SỐ CA cong_cu/thu_P16.js: 90
+SỐ CA cong_cu/thu_P17.js: 108
+SỐ CA cong_cu/thu_P24.js: 35
+SỐ CA cong_cu/thu_P26a.js: 17
+SỐ CA cong_cu/thu_P26c.js: 160
+SỐ CA cong_cu/thu_PHACHEGON1.js: 77
+SỐ CA cong_cu/thu_QCAPP1.js: 127
+SỐ CA cong_cu/thu_QUET2.js: 43
+SỐ CA cong_cu/thu_QUET2b.js: 41
+SỐ CA cong_cu/thu_SAOLUU2.js: 40
+SỐ CA cong_cu/thu_TOPPING2.js: 98
+SỐ CA cong_cu/thu_TRAM2MAY1.js: 19
+SỐ CA cong_cu/thu_TRAMINTEM1.js: 70
+SỐ CA cong_cu/thu_TRAMKHOA1.js: 44
+SỐ CA cong_cu/thu_VIQUA1.js: 60
+SỐ CA cong_cu/thu_VIQUA2.js: 34
+SỐ CA cong_cu/thu_VOUCHER2.js: 146
+SỐ CA cong_cu/thu_XOAMON1.js: 79
+SỐ CA cong_cu/tu_thu/thu_tu_thu.js: 10
+SỐ CA cong_cu/thu_BAO1a.js: 110
+SỐ CA cong_cu/thu_KHODONVI1.js: 63
+SỐ CA cong_cu/thu_QUATANG1.js: 118
+
+=== Câu 5 (chat bàn 47, 06.12 19:35): the_vi_bat CHỈ chủ quán đổi — thu_WALLET1.js thêm 7 ca (commit a0c6e3d7, TRƯỚC bản vá e9a6b4ea) ===
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc a0c6e3d7 WALLET1   (bài mới trên server CHƯA vá)  →  thoát 1:
+  ✗ A4 chỉ chủ quán: quản lý BẬT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '0'  — HTTP 200 · 1
+  ✗ A4 chỉ chủ quán: quản lý gửi the_vi_bat KÈM khoá khác → 403, KHÔNG khoá nào được ghi  — HTTP 200 · 5 · 1
+  ✗ A4 chỉ chủ quán: quản lý TẮT the_vi_bat → 403 CHI_CHU_QUAN, công tắc vẫn '1'  — HTTP 200 · 0
+  ✗ A4 nhân viên (staff) đổi the_vi_bat → 403, công tắc vẫn '1'  — HTTP 403 · PERMISSION_DENIED · 0   (nhân viên vẫn 403 đúng; hỏng vì ca quản lý TẮT trước đó đã ghi '0')
+  75 đạt · 4 hỏng
+  (bằng chứng ĐỎ thật của phép mới là 3 ca quản lý; ca nhân viên là ca CANH — nhân viên bị cổng chung manage_settings chặn TRƯỚC,
+   từ 5ecfa160 ca này kiểm đúng mã PERMISSION_DENIED của cổng đó)
+Sau vá (e9a6b4ea): 79 đạt · 0 hỏng. dot_bien.py: TỔNG 36 · BẮT 36 · SỐNG 0 · HỎNG 0 · LẠC 0 (5 đột biến mới: BV-WALLET-CHI-CHU-QUAN, VS-WALLET-CHI-CHU-QUAN-CHI-KHI-BAT,
+VS-WALLET-CHI-CHU-QUAN-CHAN-STAFF, VS-WALLET-CHI-CHU-QUAN-MOT-KHOA, VS-WALLET-CHI-CHU-QUAN-CHAN-CHU).
+Mốc cổng từ vòng ghép: ed47b492 (chat bàn 47) — thu_WALLET1.js / thu_HOPDONG_KH.js đỏ trên ed47b492 (chưa có WALLET-1; HOPDONG: 156 đạt · 1 hỏng ở trên).
+số ca CŨ (đã thay ở mục sau) · cong_cu/thu_WALLET1.js: 79
+
+=== Soát độc lập lần 2 (vòng ghép) — lỗi 1: the_vi_bat nhận giá trị lạ ('true', '', 'on', '2') → 200, công tắc lặng lẽ TẮT ===
+Khuôn có sẵn của main (hoa_don_hien, HO-SO-2) có ĐỦ hai vế: chỉ chủ quán + chỉ nhận '0' / '1' (vị từ khoaSai). Bản e9a6b4ea mới chép vế đầu (K4).
+Bài thêm 5 ca (commit 5ecfa160), chạy trên server CHƯA vá vế này:
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc 5ecfa160 WALLET1   →  thoát 1:
+  ✗ A4 chủ quán gửi the_vi_bat = "true" → 400 CAI_DAT_KHONG_HOP_LE, công tắc vẫn '0'  — HTTP 200 · true
+  ✗ A4 chủ quán gửi the_vi_bat = "" → 400 CAI_DAT_KHONG_HOP_LE, công tắc vẫn '0'  — HTTP 200 ·
+  ✗ A4 chủ quán gửi the_vi_bat = "on" → 400 CAI_DAT_KHONG_HOP_LE, công tắc vẫn '0'  — HTTP 200 · on
+  ✗ A4 chủ quán gửi the_vi_bat = "2" → 400 CAI_DAT_KHONG_HOP_LE, công tắc vẫn '0'  — HTTP 200 · 2
+  ✗ A4 chủ quán gửi the_vi_bat lạ KÈM khoá khác → 400, KHÔNG khoá nào được ghi  — HTTP 200 · 6 · true
+  79 đạt · 5 hỏng
+GỐC 5ecfa160 · thu_WALLET1.js: thoát 1
+Sau vá (60fe6cc7, khoaSai thêm `|| key === KHOA_THE_VI`): 84 đạt · 0 hỏng.
+dot_bien.py (4d37cb5c): ĐỐI CHỨNG XANH 84 đạt · 0 hỏng; TỔNG 37 đột biến · BẮT 37 · SỐNG 0 · HỎNG 0 · LẠC 0
+  (mới: BV-WALLET-GIA-TRI-01 bỏ vế `|| key === KHOA_THE_VI` → ✗ A4 chủ quán gửi the_vi_bat = "true" … — HTTP 200 · true).
+VS-WALLET-GIA-TRI-CHAN-HET (soát lần 3: vế mới siết quá tay, chặn cả '1' hợp lệ) → BẮT ở ca K5 "A4 chủ quán bật công tắc qua PUT" — xem trang_thai.md.
+Bài mới trên main ed47b492 (mốc cổng, chưa có WALLET-1):
+Lệnh:  python3 viec/WALLET-1/dot_bien.py --goc ed47b492 WALLET1   →  11 đạt · 73 hỏng, thoát 1.
+
+=== Số ca HIỆN TẠI của bài việc này (HEAD sau soát lần 2; dòng SAU CÙNG của mỗi bài là dòng cổng A16 đọc) ===
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 160
+SỐ CA cong_cu/thu_WALLET1.js: 84
+
+=== Vòng ghép main b121eaed (07.12) — thu_NHUCAU1.js: bài SỬA THƯỜNG (LUAT §6 mục 9: bản GỐC chạy trên code mới → ĐỎ) ===
+Bản GỐC (trước khi vá, bản lưu ở nháp) chạy trên code đã ghép (HEAD a57fe5b1 / abfc30a9):
+  ✗ Màn App khách hàng: bài chạy hết mục  — Build failed with 1 error:
+  client/src/pages/CaiDat/AppKhachHang.jsx:7:25: ERROR: No matching export in "vo:utils/api" for import "theViApi"
+  TỔNG: 145 đạt · 1 hỏng
+Sau khi thêm đúng một dòng `theViApi` vào api giả (thu_NHUCAU1.js, commit abdcaf2e): TỔNG: 147 đạt · 0 hỏng.
+SỐ CA cong_cu/thu_NHUCAU1.js: 147
+
+=== Vòng ghép main b121eaed — vòng 2 (07.12): cổng `chay` đòi ca ĐỎ trên code gốc + số ca hợp đồng ===
+Cổng A11 báo: thu_NHUCAU1.js sau khi chỉ thêm `theViApi` vào api giả vẫn XANH trên code gốc b121eaed (code gốc chưa có mục "Thẻ Ví Apple" nên không import theViApi) → phải có ca ĐỎ trên gốc.
+Thêm đúng MỘT ca: A5g "thẻ App khách hàng có mục 'Thẻ Ví Apple: chưa cài' (đọc qua theViApi.trangThai) + nút Bật" (thu_NHUCAU1.js, commit c96cc2e5): trên code gốc không có mục này → ĐỎ; trên code đã vá → XANH.
+Chạy trên code đã vá: TỔNG: 148 đạt · 0 hỏng (147 + A5g). Chạy lại cổng ở HEAD: xem trang_thai.md.
+SỐ CA cong_cu/thu_NHUCAU1.js: 148
+Số ca của bài hợp đồng ĐỔI vì ghép main (160 → 182: main thêm ca v37–v40; khối WALLET vẫn 1 ca v41) — chạy lại ở HEAD:
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 182

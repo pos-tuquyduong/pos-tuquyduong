@@ -47,7 +47,7 @@ router.get('/', authenticate, async (req, res) => {
       return {
         ma: v.ma, ten: v.ten, ...kh,
         bat: cai.get(kh.khoa_bat) === '1' ? true : (cai.get(kh.khoa_bat) === '0' ? false : v.batMacDinh),   // thiếu / lạ → mặc định của việc (khoá cũ: lạ vẫn BẬT như mã cũ `!== '0'`)
-        tieng: tai ? luu : (TIENG_CO_SAN.some(([ma]) => ma === luu) ? luu : 'ding'),
+        tieng: tai ? luu : (TIENG_CO_SAN.some(([ma]) => ma === luu) ? luu : v.tiengMacDinh || 'ding'),   // VIEC-DUYET-1: việc có tiếng mặc định riêng
         am_luong: /^\d{1,3}$/.test(amLuong || '') && Number(amLuong) <= 100 ? Number(amLuong) : AM_LUONG_MAC_DINH,
         duong: tai ? tai.duong : null,
       };
