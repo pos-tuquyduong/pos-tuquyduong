@@ -315,3 +315,9 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 - **BỎ**: sổ TSPL không tải được (mạng máy mây chặn tên miền) — một lần, đã ghi Phát hiện + CHƯA KIỂM.
 - **BỎ**: thu_INTHU1 C1 khoá dạng `thu: (loai) =>` ở api.js — không phải bắt oan (khoá đúng hàm cũ); đã giữ nguyên `thu`, thêm `hocKho` riêng. Một lần.
 - **BỎ**: một lần sửa bài thử có cụm bí mật bằng `python3` (người gác không chặn vì lệnh không chứa cụm) — luật skill nói dùng Edit; các lần sau đã dùng Edit.
+
+## Cổng cuối (HEAD d66a7715, cây sạch)
+- `node tu_chay/cong.js chay . 65ad9eaf HEAD viec/TRAM-HOC-2`: ✓ CỔNG CHẠY ĐẠT
+- `node tu_chay/cong.js tinh . 65ad9eaf HEAD viec/TRAM-HOC-2`: chỉ `✗ [A19]` (thiếu dòng HEAD ĐÃ KIỂM — ghi ngay dưới)
+
+HEAD ĐÃ KIỂM: d66a7715
