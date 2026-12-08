@@ -321,6 +321,14 @@ async function main() {
       JSON.stringify(t));
     const moi = [O, Q1, Q2, NV].flatMap((m) => toi(m).map((x) => JSON.stringify(giaiMa(m, x))));
     k('N15 mọi tin KHÔNG có SĐT / tên khách / số tiền', moi.length >= 6 && moi.every((s) => !s.includes(SDT_KHACH) && !s.includes('Khách') && !/30\.?000/.test(s)), String(moi.length));
+    const t2 = [O, Q1].map((m) => toi(m).length);
+    await db.run('UPDATE pos_users SET is_active = 0 WHERE id = ?', [ql1.id]);
+    await donApp();
+    await quet();
+    const co2 = await cho(() => toi(O).length > t2[0]);
+    await ngu(200);
+    await db.run('UPDATE pos_users SET is_active = 1 WHERE id = ?', [ql1.id]);
+    k('N13 tài khoản đã khoá (is_active 0) → máy của người đó KHÔNG nhận; chủ quán vẫn nhận', co2 && toi(Q1).length === t2[1], `${toi(O).length - t2[0]}/${toi(Q1).length - t2[1]}`);
   });
   await ca('N14', async () => {
     const truoc = toi(O).length;
