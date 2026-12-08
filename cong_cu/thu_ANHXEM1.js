@@ -14,8 +14,9 @@
  *   Settings.jsx (quà, ~2000 dòng), DanhSachMon.jsx (nhóm), InvoiceSettings.jsx (logo), TheNguyenLieu.jsx (đầu thẻ), BanHangMoi.jsx: quá lớn để
  *   dựng — khoá chỗ gọi bằng MẪU NGUỒN (ghi "(mẫu nguồn)" ở tên ca); hành vi của ô ảnh mà chúng gọi đã dựng thật ở các ca khác.
  *   react-dom giả: createPortal(x, đích) → nút '#cong' giữ NGUYÊN chỗ trong cây (bấm vẫn nổi bọt theo cây React như thật) + ghi đích.
- *   Mục D (vòng sửa 1–2): đo cỡ / vị trí THẬT bằng Chromium — cây đã dựng đổi ra HTML (nút '#cong' dời ra cuối body như portal), CSS thật
- *   (index.css, kho.css, dòng .logo-* / .btn-remove-logo của InvoiceSettings). Máy không có Chromium → in "CHƯA KIỂM", không tính là phép
+ *   Mục D (vòng sửa 1–3): đo cỡ / vị trí THẬT bằng Chromium — cây đã dựng đổi ra HTML (nút '#cong' dời ra cuối body như portal); hoá đơn /
+ *   ô thẻ / hàng gift dựng từ component thật, logo là DOM chép theo InvoiceSettings. CSS thật: index.css, kho.css; logo thêm NGUYÊN khối <style>
+ *   của InvoiceSettings (đặt sau index.css như trang thật). Máy không có Chromium → in "CHƯA KIỂM", không tính là phép
  *   (khuôn thu_DTDINH1); chủ quán thử tay A7 (Safari / iOS chưa ai đo).
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -158,7 +159,7 @@ export * as UA from ${p('utils', 'anh.js')};
 export * as CH from ${p('pages', 'Kho', 'chung.js')};
 export * as AM from ${p('pages', 'BanHang', 'AnhMon.jsx')};
 export * as NL from ${p('pages', 'Kho', 'AnhNguyenLieu.jsx')};
-export { AnhMonSua__thu as AnhMonSua, AnhMonMoi__thu as AnhMonMoi } from ${p('pages', 'Kho', 'SanPham.jsx')};
+export { AnhMonSua__thu as AnhMonSua, AnhMonMoi__thu as AnhMonMoi, AnhMonXem__thu as AnhMonXem } from ${p('pages', 'Kho', 'SanPham.jsx')};
 export { AnhHoaDon__thu as AnhHoaDon } from ${p('pages', 'Kho', 'XemPhieu.jsx')};
 export { default as HangThe } from ${p('pages', 'CaiDat', 'HangThe.jsx')};
 export { default as GoiNap } from ${p('pages', 'CaiDat', 'GoiNap.jsx')};
@@ -171,7 +172,8 @@ export { default as NhuCau } from ${p('pages', 'CaiDat', 'NhuCau.jsx')};`;
     plugins: [{ name: 'vo-anhxem', setup(b) {
       b.onResolve({ filter: VO_MAU }, (a) => ({ path: `vo:${a.path.match(VO_MAU)[1].split(/[\\/]/).pop()}`, external: true }));
       b.onLoad({ filter: /pages[\\/]Kho[\\/](SanPham|XemPhieu)\.jsx$/ }, (a) => ({ loader: 'jsx', contents: fs.readFileSync(a.path, 'utf8')
-        + (a.path.endsWith('SanPham.jsx') ? '\nexport { AnhMonSua as AnhMonSua__thu, AnhMonMoi as AnhMonMoi__thu };\n' : '\nexport { AnhHoaDon as AnhHoaDon__thu };\n') }));
+        + (a.path.endsWith('SanPham.jsx') ? `\nexport { AnhMonSua as AnhMonSua__thu, AnhMonMoi as AnhMonMoi__thu };\nexport const AnhMonXem__thu = ${/function AnhMonXem\b/.test(fs.readFileSync(a.path, 'utf8')) ? 'AnhMonXem' : 'undefined'};\n`
+          : '\nexport { AnhHoaDon as AnhHoaDon__thu };\n') }));   // AnhMonXem: chưa có (bản trước vòng sửa 4) → undefined, ca M21 đỏ thay vì cả bài sập
     } }],
   });
   const mo = { exports: {} };
@@ -383,6 +385,23 @@ async function main() {
     k('M6 món chưa có ảnh → "Chưa có", KHÔNG nút xem', nutXem(khong).length === 0 && chu(khong.cay[0]).includes('Chưa có'), '');
     const moi = dung(M.AnhMonMoi, { onGiu() {} });
     k('M7 thêm món chưa chọn ảnh → KHÔNG nút xem', nutXem(moi).length === 0, '');
+    // vòng sửa 4 (soát vòng 4): người KHÔNG có quyền "Sửa món, giá" mở món vẫn xem to + tải ảnh món (SanPham.jsx AnhMonXem) — không đổi / xoá
+    datMoi();
+    k('M21 món có ảnh, người chỉ xem: có component AnhMonXem (SanPham.jsx)', typeof M.AnhMonXem === 'function', String(typeof M.AnhMonXem));
+    if (typeof M.AnhMonXem === 'function') {
+      const xem = dung(M.AnhMonXem, { sp });
+      if (nutXem(xem)[0]) await bam(nutXem(xem)[0]);
+      k('M22 người chỉ xem: bấm ảnh món → hộp xem đúng ảnh; KHÔNG ô chọn tệp, KHÔNG nút Đổi / Xoá ảnh', anhHop(xem)?.props.src === sp.anh && oFile(xem).length === 0
+        && xem.tim((n) => n.type === 'button' && /Đổi ảnh|Xoá ảnh/.test(chu(n))).length === 0, '');
+      await anPhim('Escape');
+      const nt = nutTai(xem);
+      if (nt[0]) await bam(nt[0]);
+      k('M23 người chỉ xem: ĐÚNG một nút "Tải ảnh về" cạnh ảnh → api.taiTep(ảnh món), tên tra-hoa-cuc.webp', nt.length === 1 && G.api.some((x) => x[0] === 'taiTep' && x[1] === sp.anh)
+        && G.neo.length === 1 && G.neo[0].download === 'tra-hoa-cuc.webp', js([nt.length, G.api, G.neo]));
+    }
+    const suaMon = boChu(doc('pages', 'Kho', 'SanPham.jsx'));
+    k('N7 (mẫu nguồn — SuaMon quá lớn để dựng) có quyền sửa → AnhMonSua / AnhMonMoi; KHÔNG quyền → AnhMonXem khi món có ảnh',
+      /\{duocSua \? \(sp \? <AnhMonSua sp=\{sp\} onDoi=\{tai\} \/> : <AnhMonMoi onGiu=\{setAnhMoi\} \/>\) : sp\?\.anh && <AnhMonXem sp=\{sp\} \/>\}/.test(suaMon), '');
   });
 
   await chay('man-NguyenLieu', async () => {
