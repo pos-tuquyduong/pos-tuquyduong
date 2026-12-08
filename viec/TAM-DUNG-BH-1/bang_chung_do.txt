@@ -1,0 +1,41 @@
+TAM-DUNG-BH-1 — bằng chứng ĐỎ trên code GỐC (cây fda3eaa = main b2fb2e33 + phiếu: chưa sửa client/src, ban_mau_pos) + bài thử bản cuối ở HEAD
+Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc fda3eaa   (khuôn cổng A11: git archive cây gốc + chép đè 2 bài thử của HEAD)
+(Lần chạy tay đầu tiên trên cây làm việc chưa sửa: thu_td.js 5 đạt · 14 hỏng; thu_TAMDUNGBH1.js 9 đạt · 23 hỏng — khi đó phần [C] Chromium còn
+ nằm trong dòng tổng. Sau đó: thu_td thêm ca T10 (đơn quầy giao), thu_TAMDUNGBH1 tách [C] ra ngoài dòng tổng (máy cổng PR không có Chromium —
+ số ca phải như nhau ở mọi máy, vụ PR #174). Chạy lại trên gốc như dưới.)
+
+== CÂY GỐC fda3eaa · cong_cu/thu_TAMDUNGBH1.js: thoát 1
+   ✗ A0 có client/src/pages/BanHang/NutTamDungApp.jsx  — chưa có tệp
+   ✗ B1 BanHangMoi nhập NutTamDungApp và vẽ ĐÚNG một chỗ
+   ✗ B2 … nằm TRONG hàng trên bh-hang-quan (không trong tab nhóm / cột món / cột giỏ)  — 34597 · -1 · 35498
+   ✗ B3 nút dùng inTramApi.tomTat + inTramApi.tamDungApp nhập từ utils/api (cùng hàm Trạm in), không fetch riêng
+   ✗ B5 cùng chữ Trạm in: "Tạm dừng in đơn App" + báo "Đã tạm dừng in đơn App" / "Đã in tiếp đơn App" có ở cả hai màn
+   (phần C, ngoài dòng tổng) ✗ C1 ×8 (360 / 390 px · đang in / đang tạm dừng · có / không viên thông báo): không có nút của việc này — "cua":[]
+   (phần C, ngoài dòng tổng) ✗ C3 ×8 ô bấm ≥ 40 px — []
+   (phần C, ngoài dòng tổng) ✗ C4 máy tính 1280 px · đang in: hiện đủ chữ "Tạm dừng in đơn App"
+   (phần C, ngoài dòng tổng) ✗ C4 máy tính 1280 px · đang tạm dừng: hiện đủ chữ "Đang tạm dừng in đơn App · 12 đơn chờ"
+   1 đạt · 5 hỏng
+   (1 ca xanh trên gốc: B4 — Trạm in + api.js đã có inTramApi.tamDungApp từ trước, là NGUỒN dùng chung, không phải chỗ vá. Phần A dừng ở A0 vì chưa có tệp.)
+   Sau khi vá (HEAD): 24 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 26/26 phép qua.
+
+== CÂY GỐC fda3eaa · ban_mau_pos/thu/thu_td.js: thoát 1
+   [HỎNG] T1 đang in: nút "⏸ Tạm dừng in đơn App" nằm ở thanh trên (.dau) của màn Bán hàng  — <div class="dau"><h1>🛒 Bán hàng</h1>…
+   [HỎNG] T2 bấm nút được (có onclick)
+   [HỎNG] T2b hiện câu hỏi "Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp" + nút Tạm dừng / Thôi
+   [HỎNG] T3 bấm Thôi → về nút cũ, vẫn đang in
+   [HỎNG] T4 đồng ý → dải vàng "Đang tạm dừng in đơn App · 0 đơn chờ" + nút xanh "In tiếp"  — <div class="dau"><h1>🛒 Bán hàng</h1>…
+   [HỎNG] T4b hết nút Tạm dừng, hết câu hỏi; trạng thái chung = tạm dừng
+   [HỎNG] T5 đơn App mới KHÔNG tự in (không lệnh in nào của đơn)  — 4
+   [HỎNG] T5b dải đếm "1 đơn chờ"
+   [HỎNG] T5c màn Đơn: nút chỉ "Nhận" + dòng "Đang tạm dừng in đơn App (Trạm in)" — cùng trạng thái
+   [HỎNG] T8 ô tích "(giả lập)" tạm dừng ở màn Đơn đã bỏ
+   [HỎNG] T6 bấm In tiếp được
+   [HỎNG] T6b KHÔNG hỏi lại — về ngay trạng thái đang in, nút Tạm dừng trở lại
+   [HỎNG] T6d nhật ký đơn ghi lần in tiếp
+   [HỎNG] T9 ↺ Làm lại: về đang in, không còn đơn giữ, không còn câu hỏi
+   6 đạt · 14 hỏng
+   (6 ca xanh trên gốc là ca "phải KHÔNG" / đối chứng: T1b, T1c, T2c, T6c (gốc in ngay lúc đơn tới), T7, T10 — đột biến BV-TD-BAN-MAU-IN-TIEP,
+    VS-TD-BAN-MAU-QUAY-GIAO khoá T6c, T10 trên bản đã vá.) Bài bản mẫu không phải bài thử của cổng (cổng chỉ đọc cong_cu/) — ghi để đủ K3.
+   Sau khi vá (HEAD): 20 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 243 đạt · 0 hỏng (trước: 224).
+
+SỐ CA cong_cu/thu_TAMDUNGBH1.js: 24
