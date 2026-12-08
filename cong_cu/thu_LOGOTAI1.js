@@ -249,6 +249,13 @@ async function main() {
     await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('ql_thu', 'x', 'QL', 'manager', 1)");
     const ql = await db.queryOne("SELECT id FROM pos_users WHERE username = 'ql_thu'");
     const tkQl = jwt.sign({ userId: ql.id }, KHOA_NV, { expiresIn: '1h' });
+    // QUYEN-RA-1 (chủ quán duyệt "khoá logo trong việc này"): đổi / xoá logo cần manage_settings như PUT /settings — quản lý THIẾU quyền → 403, có quyền → qua
+    await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 0)");
+    const ql0 = await (async () => { const fd = new FormData(); fd.append('logo', new Blob([Buffer.alloc(1024, 1)], { type: 'image/png' }), 'l.png');
+      return fetch(goc + '/logo', { method: 'POST', headers: { Authorization: 'Bearer ' + tkQl }, body: fd }); })();
+    k('A3q quản lý KHÔNG có quyền Cài đặt (manage_settings) đổi logo → 403 (QUYEN-RA-1)', ql0.status === 403, String(ql0.status));
+    if (ql0.status === 200) await fetch(goc + '/logo', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tkChu } });   // bản gốc lọt qua → dọn để ca sau đo đúng
+    await db.run("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
     await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('nv_thu', 'x', 'NV', 'staff', 1)");
     const nv = await db.queryOne("SELECT id FROM pos_users WHERE username = 'nv_thu'");
     const tkNv = jwt.sign({ userId: nv.id }, KHOA_NV, { expiresIn: '1h' });
@@ -312,7 +319,7 @@ async function main() {
     logGoc(`  ĐO (A0, kho file cục bộ — KHÔNG qua mạng nên không dựng lại được cảnh treo của Turso): POST ảnh 59 KB → HTTP ${doViec.status}, trả về ${doViec.bytes} byte, ${doViec.ms} ms; số câu SQL: ${doViec.cau.length} (${doViec.cau.map((c) => (/store_logo/.test(c) ? (/INSERT/i.test(c) ? 'GHI' : /length\(/i.test(c) ? 'LENGTH' : 'ĐỌC-DÒNG') : 'khác')).join(' ')})`);
     const docCotValue = (cau) => cau.filter((c) => /store_logo/.test(c) && /^\s*SELECT/i.test(c) && /\bvalue\b/i.test(c.replace(/length\(\s*value\s*\)/gi, '')));
     k('A3 nhân viên thường → 403, logo không đổi', nv403.status === 403 && !sauNv, `${nv403.status} · ${sauNv?.length}`);
-    k('A3 quản lý (manager) tải được 59 KB → 200 (K5: không chỉ chủ)', ql200.status === 200 && ql200.j.success === true, `${ql200.status} ${JSON.stringify(ql200.j).slice(0, 80)}`);
+    k('A3 quản lý có quyền Cài đặt tải được 59 KB → 200 (K5: không chỉ chủ)', ql200.status === 200 && ql200.j.success === true, `${ql200.status} ${JSON.stringify(ql200.j).slice(0, 80)}`);
     k('A4d ngay DƯỚI trần: 59 KB → 200 và đã lưu đúng', ql200.status === 200 && typeof doc59 === 'string' && doc59.startsWith('data:image/png;base64,') && doc59.length > 59 * KB, `${doc59?.length}`);
     k('A4d đúng trần 60 KB (61440 byte) → vẫn 200', tran.status === 200 && doc60?.length > 60 * KB, `${tran.status}`);
     k('A4d ngay TRÊN trần: 61441 byte → 413 + code LOGO_QUA_TO', quaTran.status === 413 && quaTran.j.code === 'LOGO_QUA_TO', `${quaTran.status} ${JSON.stringify(quaTran.j)}`);
@@ -341,7 +348,7 @@ async function main() {
     const m = boChuThich(tho);
     const so = (re) => (m.match(re) || []).length;
     k('E1 hết `fetch(` trần cho logo (không còn fetch tới /settings/logo)', !/fetch\s*\(\s*["'`]\/api\/pos\/settings\/logo/.test(m));
-    k('E1 InvoiceSettings.jsx chỉ còn đúng 2 `fetch(` trần (loadAll, saveConfig) — bánh cóc NGUONG_FETCH hạ theo', so(/\bfetch\s*\(/g) === 2, String(so(/\bfetch\s*\(/g)));
+    k('E1 InvoiceSettings.jsx hết `fetch(` trần (loadAll, saveConfig đi fetchCoHan có hạn chờ — HAN-CHO-1) — bánh cóc NGUONG_FETCH hạ theo', so(/\bfetch\s*\(/g) === 0, String(so(/\bfetch\s*\(/g)));
     k('E2 màn tải logo qua taiLogo() + logoApi (không còn api.uploadLogo cục bộ)', /\btaiLogo\s*\(/.test(m) && /\blogoApi\./.test(m) && !/uploadLogo/.test(m), '');
     k('E2 xoá logo qua logoApi.xoa (hết api.deleteLogo cục bộ)', /logoApi\.xoa\s*\(/.test(m) && !/deleteLogo/.test(m));
     k('E2 nút tải KHOÁ trong lúc gửi: có state dangTaiLogo, ô chọn tệp disabled theo nó', /\[dangTaiLogo,\s*setDangTaiLogo\]/.test(m) && /<input[^>]*type="file"[^>]*disabled=\{dangTaiLogo\}[^>]*>/.test(m));

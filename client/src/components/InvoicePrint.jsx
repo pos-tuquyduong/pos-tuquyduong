@@ -40,7 +40,7 @@ import { VungTrang, useNhomTheoMa, taiLieuIn, inQuaIframe } from './InPhieu';
 import { LOAI_IN, NHAN_LOAI, docBoIn, dungBoIn, khoHoaDon } from '../utils/inPhieu';
 import { danhSachTo, sanSangIn, soLanInLai } from '../utils/hoaDon';
 import { thanGuiTram, lyBoTuChiLy } from '../utils/tramIn';
-import { api, inTramApi } from '../utils/api';
+import { api, inTramApi, fetchCoHan } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
 import { hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, lyDoLoi } from './thongBaoKho.js';   // BAO-1a
 
@@ -320,7 +320,7 @@ export default function InvoicePrint({
     
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/settings/invoice/next-number', {
+      const res = await fetchCoHan('/api/pos/settings/invoice/next-number', {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       const data = await res.json();
@@ -344,7 +344,7 @@ export default function InvoicePrint({
       // Log in hóa đơn vào database — lỗi log KHÔNG được chặn việc in (và các loại in sau bill)
       try {
         const token = localStorage.getItem('pos_token');
-        await fetch('/api/pos/settings/invoice/log', {
+        await fetchCoHan('/api/pos/settings/invoice/log', {
           method: 'POST',
           headers: {
             'Authorization': 'Bearer ' + token,

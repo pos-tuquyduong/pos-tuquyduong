@@ -96,8 +96,9 @@ async function main() {
   for (const [ai, ten, vaiTro] of [['ql', 'ql_tp1', 'manager'], ['nv', 'nv_tp1', 'staff']]) {
     nguoi[ai] = Number((await ghiDb("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro])).lastInsertRowid);
   }
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 0)");
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): sửa món theo quyền sua_mon_gia (tách khỏi manage_settings) — gỡ ĐÚNG quyền cổng dùng
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 0)");
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', 0)");
   const the = Object.fromEntries(Object.entries(nguoi).map(([a, id]) => [a, jwt.sign({ userId: id }, KHOA_NV, { expiresIn: '3650d' })]));
   const goi = async (ai, method, url, body, tkKhach, tho = false) => {
     imLang();
@@ -203,7 +204,12 @@ async function main() {
     const gcSai = await caiMon(TRA2, { ghi_chu_nhanh: ['x'.repeat(31)] });
     k('T05c ghi chú nhanh > 30 ký tự → 400', la(gcSai, 400), moTa(gcSai));
     const t7 = await caiMon(TRA2, { topping_cho_mon: [NEP.id] }, 'ql');
-    k('T48 quản lý không quyền manage_settings → 403, không đổi', t7.status === 403 && !(await mot('SELECT topping_cho_mon FROM pos_products WHERE id = ?', [TRA2.id]))?.topping_cho_mon, moTa(t7));
+    k('T48 quản lý không quyền sua_mon_gia → 403, không đổi', t7.status === 403 && !(await mot('SELECT topping_cho_mon FROM pos_products WHERE id = ?', [TRA2.id]))?.topping_cho_mon, moTa(t7));
+    // K5 (QUYEN-RA-1): quản lý ĐƯỢC cấp sua_mon_gia qua cổng — thân sai (ghi chú > 30) → 400 của phép kiểm thân, không 403; không ghi gì; rồi gỡ lại
+    await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");
+    const t7b = await caiMon(TRA2, { ghi_chu_nhanh: ['x'.repeat(31)] }, 'ql');
+    await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 0)");
+    k('T48c K5 quản lý có sua_mon_gia qua cổng (thân sai → 400, không 403)', la(t7b, 400), moTa(t7b));
     const ds = await goi('ql', 'GET', '/pos/products');
     const tra = Array.isArray(ds.j) ? ds.j.find((p) => p.id === TRA.id) : null, nep = Array.isArray(ds.j) ? ds.j.find((p) => p.id === NEP.id) : null;
     k('T48b quản lý XEM được: menu quầy có topping[], ghi_chu_nhanh[], la_topping, gia_ban_rieng, topping_toi_da_phan = 10 (mặc định TOPPING-2)',

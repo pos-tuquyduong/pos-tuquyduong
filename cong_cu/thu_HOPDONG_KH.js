@@ -89,6 +89,8 @@ const NGUON_MA = [
   ['server/routes/signup-codes.js', '', "router.get('/', authenticate", /code: '([A-Z][A-Z0-9_]+)'/g],
   // v31 (DOI-DIEM-1): cửa quà gọi utils/doiQua.js — mã ở bảng LOI của file đó (trừ QUA_KHONG_GIAO_DUOC: cửa giao quà chỉ ở quầy; PIN_KHONG_HOP_LE có sẵn).
   ['server/utils/doiQua.js', 'const LOI = {', '  QUA_KHONG_GIAO_DUOC', /^\s+([A-Z][A-Z0-9_]+): \[/gm],
+  // v37 (THONG-BAO-1 — viết v27, máy ghi tạm v37 khi ghép main ed47b492): cửa máy nhận thông báo — handler ở routes/kh/thietBi.js (mã qua bao(res, …))
+  ['server/routes/kh/thietBi.js', '', null, /bao\(res, '([A-Z][A-Z0-9_]+)'/g],
 ];
 
 async function main() {
@@ -142,6 +144,19 @@ async function main() {
   k('v17: khối máy đọc ghi đủ /goi-nap (token: false, 4 trường) + /vi (token: true, 8 trường); có mục "Ghi chú v17" + dòng nhật ký v17',
     thieuV17.length === 0 && HD.cua.find((c) => c.duong === '/goi-nap')?.token === false && HD.cua.find((c) => c.duong === '/vi')?.token === true
     && /### Ghi chú v17/.test(md) && /^- v17 ·/m.test(cat(md, '## Nhật ký')), thieuV17.map((x) => x.join(' ')).join(', '));
+  // v41 (WALLET-1 — viết v27, máy ghi tạm v37; chat bàn 47 gộp sau XOA-TK-1 v40 → v41): cửa trả TỆP — khối máy đọc ghi `GET /the-vi` (token: true, tep = kiểu .pkpass, tra rỗng), mã THE_VI_CHUA_CAI trong ma_loi,
+  // có mục "Ghi chú v41" + dòng nhật ký v41 + PHIEN_BAN ≥ 41, và WALLET-1 không còn ở "Đã hẹn". ĐỎ trên hợp đồng gốc (v40 chưa có cửa này).
+  const cuaTheVi = HD.cua.find((c) => c.pt === 'GET' && c.duong === '/the-vi');
+  k('v41: khối máy đọc ghi GET /the-vi (token: true, tep application/vnd.apple.pkpass, tra rỗng) + THE_VI_CHUA_CAI trong ma_loi; có "Ghi chú v41" + dòng nhật ký v41; PHIEN_BAN ≥ 41; "Đã hẹn" hết WALLET-1',
+    cuaTheVi?.token === true && cuaTheVi?.tep === 'application/vnd.apple.pkpass' && (cuaTheVi?.tra || []).length === 0 && HD.ma_loi.includes('THE_VI_CHUA_CAI')
+    && /### Ghi chú v41 — thẻ hội viên/.test(md) && /^- v41 · [^\n]*WALLET-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 41 && !/WALLET-1 — thẻ hội viên/.test(cat(md, '## Đã hẹn', '## Phần máy đọc')), JSON.stringify(cuaTheVi || null));
+  // v43 (ANH-APP-1): `anh` ở /hang, /goi-nap, /qua; /menu thêm nhom_ds[] + o_co_dinh; cửa mới GET /quan (token: false, 5 trường); "Ghi chú v43" mang NGUYÊN TẮC
+  // chủ quán ("App tự thấy, KHÔNG cần App sửa code"); dòng nhật ký v43 ANH-APP-1; PHIEN_BAN ≥ 43. ĐỎ trên hợp đồng gốc (v41).
+  const thieuV43 = [['/hang', 'data[].anh'], ['/goi-nap', 'data[].anh'], ['/qua', 'data[].anh'], ...['ma', 'ten', 'anh', 'thu_tu'].map((f) => ['/menu', 'nhom_ds[].' + f]),
+    ...['tat_ca', 'nap', 'the'].map((f) => ['/menu', 'o_co_dinh.' + f]), ...['ten', 'dia_chi', 'dien_thoai', 'zalo', 'email'].map((f) => ['/quan', f])].filter(([d, f]) => !traCua(d).includes(f));
+  k('v43: khối máy đọc ghi anh (/hang, /goi-nap, /qua), nhom_ds[] + o_co_dinh (/menu), GET /quan token: false 5 trường; "Ghi chú v43" có NGUYÊN TẮC chủ quán; nhật ký v43 ANH-APP-1; PHIEN_BAN ≥ 43',
+    thieuV43.length === 0 && HD.cua.find((c) => c.duong === '/quan')?.token === false && /### Ghi chú v43 — [^\n]*\n\*\*NGUYÊN TẮC[^\n]*KHÔNG cần App sửa code/.test(md)
+    && /^- v43 · [^\n]*ANH-APP-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 43, thieuV43.map((x) => x.join(' ')).join(', '));
   // v23 (KH-MUA-2): 3 cửa giao (cai-dat không token; dia-chi, bao-phi có token), `giao` trong /don + /don/:ma, CHUA_GIAO bỏ khỏi ma_loi,
   // mục chữ "Ghi chú v23" nhắc từng trạng thái giao + chu_khong_hoan, nhật ký có dòng v23
   const cuaGiao = { '/giao/cai-dat': false, '/giao/dia-chi': true, '/giao/bao-phi': true };
@@ -160,6 +175,13 @@ async function main() {
   k('v25: /toi ghi khach.co_pin (khối máy đọc + dòng bảng chữ) và KHÔNG ghi pin_code / băm; nhật ký có dòng v25; PHIEN_BAN ≥ 25',
     traCua('/toi').includes('khach.co_pin') && dongToi.includes('co_pin') && !traCua('/toi').some((d) => /pin_code|pin_sai|pin_khoa/.test(d)) && /^- v25 ·/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 25,
     `${traCua('/toi').includes('khach.co_pin')} · ${dongToi.includes('co_pin')} · v${HD.phien_ban}`);
+  // v40 (XOA-TK-1 — viết v27, máy ghép tạm v37, chat bàn 47 gộp sau DONG-Y-1 v39 → v40): hai cửa xoá tài khoản đúng tên chốt + 3 mã lỗi + "Ghi chú v40" + nhật ký; mục "Đã hẹn" không còn khối XOA-TK-1 chi tiết
+  const ghiV40 = cat(md, '### Ghi chú v40', '### Ghi chú v39');
+  const cuaV40 = ['GET /toi/truoc-khi-xoa', 'POST /toi/xoa-tai-khoan'].filter((c) => !HD.cua.some((x) => `${x.pt} ${x.duong}` === c && x.token === true));
+  k('v40: cửa GET /toi/truoc-khi-xoa + POST /toi/xoa-tai-khoan (token) có trong khối máy đọc; ma_loi có XAC_NHAN_SAI / CON_DON_DANG_LAM / TK_GIA_DINH; "Ghi chú v40" nhắc'
+    + ' xac_nhan, mat_khau, ma, chan; nhật ký có dòng v40; PHIEN_BAN ≥ 40',
+  !cuaV40.length && ['XAC_NHAN_SAI', 'CON_DON_DANG_LAM', 'TK_GIA_DINH'].every((m) => MA.has(m)) && ['`xac_nhan`', '`mat_khau`', '`ma`', '`chan`'].every((f) => ghiV40.includes(f))
+    && /^- v40 · [^\n]*XOA-TK-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 40, `thiếu cửa: ${cuaV40.join(', ') || '—'} · v${HD.phien_ban}`);
   k('v25: "Ghi chú v25" nhắc `co_pin` + ảnh món 1000 × 1000 / 200 KB; "Ghi chú v21" ghi cỡ mới và không còn "≤ 120 KB"',
     ghiV25.includes('`co_pin`') && /1000 × 1000/.test(ghiV25) && /200 KB/.test(ghiV25) && /1000 × 1000/.test(ghiV21) && /200 KB/.test(ghiV21) && !/≤ 120 KB/.test(ghiV21),
     `${ghiV25.length} · ${ghiV21.length}`);
@@ -189,6 +211,27 @@ async function main() {
   k('v35 (máy ghi tạm v33): 3 cửa gift card đúng token + đủ trường; 8 mã GIFT_* trong ma_loi; có "Ghi chú v35" (dòng `loai: "gift"`) + nhật ký v35 QUA-TANG-1; PHIEN_BAN ≥ 35',
     thieuV33.length === 0 && /### Ghi chú v35 — gift card/.test(md) && md.includes('{ loai: "gift", ma_menh_gia, so_luong? }')
     && /^- v35 · [^\n]*QUA-TANG-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 35, thieuV33.join(', '));
+  // v38 (THONG-BAO-1 — viết v27, máy ghi tạm v37, chat bàn 47 gộp sau NHU-CAU-1 v37 → v38): ba cửa /thiet-bi đều token: true, đúng `tra` chốt; "Ghi chú v38" nhắc công tắc + 10 máy + dạng tin; nhật ký v38; "Đã hẹn" không còn đặc tả cửa
+  const cuaTb = { '/thiet-bi/khoa-web': ['GET', 'khoa_cong_khai'], '/thiet-bi': ['POST', 'id'], '/thiet-bi/:id': ['DELETE', 'da_xoa'] };
+  const thieuTb = Object.entries(cuaTb).filter(([d, [pt, f]]) => { const c = HD.cua.find((x) => x.duong === d && x.pt === pt); return !c || c.token !== true || !c.tra?.includes(f); }).map(([d]) => d);
+  const ghiTb = cat(md, '### Ghi chú v38', '### Ghi chú v37');
+  const thieuChuTb = ['KHONG_TIM_THAY', 'webpush', 'p256dh', 'auth', 'ten_may', 'cho_phep', 'don_san_sang', 'aps', 'tieu_de', 'noi_dung', 'ma_don'].filter((f) => !ghiTb.includes(f));
+  k('v38: ba cửa /thiet-bi token: true đúng `tra`; "Ghi chú v38" đủ ý (công tắc 404, khoá máy, tối đa 10, dạng tin); nhật ký v38 THONG-BAO-1; PHIEN_BAN ≥ 38; "Đã hẹn" hết đặc tả /thiet-bi',
+    thieuTb.length === 0 && thieuChuTb.length === 0 && /10 máy/.test(ghiTb) && /^- v38 · [^\n]*THONG-BAO-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 38 && !cat(md, '## Đã hẹn', '## Phần máy đọc').includes('`POST /thiet-bi` (token)'),
+    [...thieuTb, ...thieuChuTb].join(', '));
+  // v39 (DONG-Y-1 — viết v27, máy ghép tạm v37, chat bàn 47 gộp sau THONG-BAO-1 v38 → v39): dong_y_phien_ban ở /toi (máy đọc + bảng chữ), dòng bảng xac-minh có dong_y_chinh_sach, "Ghi chú v39", "Đã hẹn" có CHUA_DONG_Y
+  // (CHƯA bật → KHÔNG ở ma_loi) + câu giữ dòng đồng ý khi xoá tài khoản, nhật ký có dòng v39
+  const ghiV37 = cat(md, '### Ghi chú v39', '### Ghi chú v38');
+  const daHen = cat(md, '## Đã hẹn', '## Phần máy đọc');
+  const dongXm = bangChu.split('\n').find((l) => l.includes('`POST /dang-nhap/xac-minh`')) || '';
+  const thieuV37 = [
+    ...(traCua('/toi').includes('khach.dong_y_phien_ban') && dongToi.includes('dong_y_phien_ban') ? [] : ['/toi dong_y_phien_ban']),
+    ...(dongXm.includes('dong_y_chinh_sach') ? [] : ['xac-minh dong_y_chinh_sach']),
+    ...(ghiV37.includes('`dong_y_chinh_sach`') && ghiV37.includes('`POST /toi/dong-y`') && /LỚN HƠN/.test(ghiV37) ? [] : ['Ghi chú v39']),
+    ...(daHen.includes('`CHUA_DONG_Y`') && /giữ dòng đồng ý/i.test(daHen) && !MA.has('CHUA_DONG_Y') ? [] : ['Đã hẹn CHUA_DONG_Y']),
+    ...(/^- v39 · [^\n]*DONG-Y-1/m.test(cat(md, '## Nhật ký')) && HD.phien_ban >= 39 ? [] : ['nhật ký / PHIEN_BAN v39'])];
+  k('v39: /toi + bảng chữ có dong_y_phien_ban, xac-minh ghi dong_y_chinh_sach, "Ghi chú v39", "Đã hẹn" CHUA_DONG_Y (không ở ma_loi) + giữ dòng đồng ý, nhật ký v39',
+    thieuV37.length === 0, thieuV37.join(', '));
   const dongGv = bangChu.split('\n').find((l) => l.includes('`GET /gio-vang`')) || '';
   k('cửa /gio-vang ghi rõ "không có suất"', /không có suất/i.test(dongGv), dongGv.slice(0, 80));
 
@@ -278,7 +321,8 @@ async function main() {
   const datCaiDat = (key, v) => db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [key, String(v)]);
   for (const [a, b] of [['signup_enabled', '1'], ['signup_discount_type', 'percent'], ['signup_discount_value', '10'], ['nhandiem_enabled', '1'],
     ['loyalty_enabled', 'true'], ['loyalty_earn_per_amount', '10000'], ['flash_enabled', 'false'],
-    ['giao_diem_lay', JSON.stringify({ dia_chi: 'Quán mẫu, Hà Nội', lat: 21.02, lng: 105.82 })]]) await datCaiDat(a, b);   // v23: điểm lấy hàng để báo phí được
+    ['giao_diem_lay', JSON.stringify({ dia_chi: 'Quán mẫu, Hà Nội', lat: 21.02, lng: 105.82 })],   // v23: điểm lấy hàng để báo phí được
+    ['tb_bat', '1']]) await datCaiDat(a, b);   // v37 (THONG-BAO-1): công tắc thông báo — tắt thì ba cửa /thiet-bi 404
   // v32 (VI-QUA-1): bật quà chào mừng → khách mẫu đăng ký mới (xac-minh) nhận quà THẬT qua đường đăng ký, /toi + /vi có `qua_chao_mung` khác null để thử đủ trường
   for (const [a, b] of [['qua_chao_mung_bat', '1'], ['qua_chao_mung_so_tien', '30000'], ['qua_chao_mung_so_ngay', '14']]) await datCaiDat(a, b);
   await db.run("UPDATE pos_chuong_trinh SET dang_bat = 1 WHERE ma = 'sinh_nhat'");   // v6: GET /chuong-trinh phải có ít nhất một mục để thử đủ trường
@@ -294,7 +338,7 @@ async function main() {
   // Khách mẫu: đăng nhập thật qua hai cửa đầu (lấy ở vòng gọi), rồi có hạng + ví + điểm + đơn + mã bill.
   const SDT = '0936123456';
   const MAT_KHAU_MAU = 'mat-khau-mau-hop-dong';
-  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null;
+  let tk = null, maBill = null, maDiem = null, maDon = null, maDonApp = null, idQua = null, idQuaHienVat = null, maGift = null, idThietBi = null;
   // v5: giỏ mẫu của báo giá / đặt đơn (món sp, mã = `ma` của /menu); POST /don lấy tong_da_xem từ báo giá ngay trước, cách qr → cho_tra (huỷ được).
   const gioMau = () => ({ mon: [{ ma: `${sp.sx_product_type}_${sp.sx_product_id}`, so_luong: 1, ghi_chu: 'ít đá' }], cach_nhan: 'tai_quan' });
   const datMau = async () => ({ ...gioMau(), cach_tra: 'qr', khoa_gui: 'khoa-hop-dong-' + Date.now(),
@@ -303,6 +347,7 @@ async function main() {
     'POST /dang-nhap/xin-ma': () => ({ sdt: SDT }),
     'POST /dang-nhap/xac-minh': () => ({ sdt: SDT, ma: guiMa.layMaGiaCuoi()?.ma, ten: 'Khách mẫu', xung_ho: 'chi', dia_chi: 'Số 1 Phố Mẫu' }),
     'PUT /toi': () => ({ ten: 'Khách mẫu' }),
+    'POST /toi/dong-y': () => ({ phien_ban: 1 }),   // v39 (DONG-Y-1)
     'POST /nhan-ma-bill': () => ({ ma: maBill }),
     'POST /nhan-diem': () => ({ ma: maDiem }),
     'PUT /pin': () => ({ pin: '1234', pin_lai: '1234' }),
@@ -312,9 +357,18 @@ async function main() {
     'POST /giao/bao-phi': () => ({ dia_chi: 'Số 1 Phố Mẫu, Hà Nội' }),   // v23 (KH-MUA-2)
     'POST /qua/:id/doi': () => ({ ma_bam: 'hop-dong-' + Date.now() }),   // v31 (DOI-DIEM-1)
     'POST /gift-card/nhap': () => ({ ma: maGift }),   // v33 (QUA-TANG-1): mã thẻ khách mẫu đã mua (chuanBi)
+    'POST /thiet-bi': () => ({ loai: 'apns', token: 'ab'.repeat(32), ten_may: 'iPhone mẫu' }),   // v37 (THONG-BAO-1)
     // v22 (MATKHAU-1): khách mẫu đặt mật khẩu lần đầu (cửa đứng SAU mọi cửa token — đặt xong token cũ hết hạn), rồi đăng nhập bằng chính mật khẩu đó.
     'PUT /mat-khau': () => ({ mat_khau_moi: MAT_KHAU_MAU }),
     'POST /dang-nhap/mat-khau': () => ({ sdt: SDT, mat_khau: MAT_KHAU_MAU }),
+    'POST /toi/xoa-tai-khoan': () => ({ xac_nhan: 'XOA', mat_khau: MAT_KHAU_MAU }),   // v40 (XOA-TK-1): xoá khách RIÊNG (khachXoa) — khách mẫu còn cho [I3]
+  };
+  // v40: khách bỏ đi cho cửa xoá — đăng ký bằng mã App (gửi giả), đặt cùng mật khẩu mẫu → token mới
+  const SDT_XOA = '0936123457';
+  const khachXoa = async () => {
+    await goi('POST', '/kh/dang-nhap/xin-ma', { sdt: SDT_XOA });
+    const t = (await goi('POST', '/kh/dang-nhap/xac-minh', { sdt: SDT_XOA, ma: guiMa.layMaGiaCuoi()?.ma, ten: 'Khách xoá mẫu', xung_ho: 'anh' })).j.token;
+    return (await goi('PUT', '/kh/mat-khau', { mat_khau_moi: MAT_KHAU_MAU }, t)).j.token;
   };
   const coDuong = (o, phan) => {
     if (!phan.length) return true;
@@ -363,14 +417,23 @@ async function main() {
   muc('[I2] gọi TỪNG cửa: 200 + đủ trường `tra`; token: true thiếu token → 401 KH_TOKEN_SAI');
   for (const c of HD.cua) {
     if (c.token && !tk) { k('khách mẫu đăng nhập được qua hai cửa đăng nhập (có token)', false); break; }
-    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(idQua || 0));
+    const url = '/kh' + c.duong.replace(':ma', encodeURIComponent((c.duong.endsWith('/huy') ? maDonApp : maDon) || 'x')).replace(':id', String(c.duong.startsWith('/thiet-bi/') ? idThietBi || 'x' : idQua || 0));
     const than = THAN[ten(c)] ? await THAN[ten(c)]() : undefined;
-    const r = await goi(c.pt, url, than, c.token ? tk : null);
+    const tkCua = ten(c) === 'POST /toi/xoa-tai-khoan' ? await khachXoa() : tk;   // v27: cửa xoá dùng khách RIÊNG
+    const r = await goi(c.pt, url, than, c.token ? tkCua : null);
     if (ten(c) === 'POST /don') maDonApp = r.j.ma_don || null;
+    if (ten(c) === 'POST /thiet-bi') idThietBi = r.j.id || null;   // v37: DELETE /thiet-bi/:id gỡ đúng máy vừa đăng ký
     if (ten(c) === 'PUT /mat-khau' && r.j.token) tk = r.j.token;   // v22: đặt mật khẩu → mọi token cũ 401, dùng token mới cho các lượt sau
     if (ten(c) === 'POST /nhan-ma-bill') {   // v15 (VOUCHER-2 Q2): data.voucher_code = mã MỚI trong ví (không còn là mã in bill) + data.mo_ta
       k('nhan-ma-bill v15: data.voucher_code là mã MỚI (≠ mã in bill) + data.mo_ta là chuỗi', !!r.j.data?.voucher_code && r.j.data.voucher_code !== maBill
         && typeof r.j.data?.mo_ta === 'string', JSON.stringify(r.j.data || null));
+    }
+    if (c.tep) {   // WALLET-1 (v41): cửa trả TỆP, không JSON — công tắc mặc định TẮT nên ở đây là 404 KHONG_TIM_THAY; tệp thật + chữ ký thử ở cong_cu/thu_WALLET1.js
+      k(`${ten(c)} cửa trả tệp: khối máy đọc ghi \`tep\` là kiểu nội dung (chuỗi) + \`tra\` rỗng`, typeof c.tep === 'string' && /^[a-z]+\/[a-z.+-]+$/.test(c.tep) && (c.tra || []).length === 0);
+      k(`${ten(c)} công tắc mặc định TẮT → 404 KHONG_TIM_THAY`, r.status === 404 && r.j.code === 'KHONG_TIM_THAY', `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`);
+      const ktTep = await goi(c.pt, url, than);
+      k(`${ten(c)} không token → 401 KH_TOKEN_SAI`, ktTep.status === 401 && ktTep.j.code === 'KH_TOKEN_SAI', `HTTP ${ktTep.status}`);
+      continue;
     }
     const thieu = (c.tra || []).filter((d) => !coDuong(r.j, d.split('.')));
     k(`${ten(c)} → 200, đủ ${(c.tra || []).length} trường`, r.status === 200 && r.j.success === true && thieu.length === 0,
@@ -414,6 +477,8 @@ async function main() {
     // v31: đổi quà — không có, hiện vật (đổi tại quầy), bấm đôi cùng ma_bam, không đủ điểm (voucher mẫu 10 điểm, khách còn 40 → đổi 4 lần rồi hết)
     ['POST', '/kh/qua/999999/doi', {}], ['POST', `/kh/qua/${idQuaHienVat}/doi`, {}],
     ['POST', `/kh/qua/${idQua}/doi`, { ma_bam: 'hop-dong-doi' }], ['POST', `/kh/qua/${idQua}/doi`, { ma_bam: 'hop-dong-doi' }],
+    // v37 (THONG-BAO-1): máy nhận thông báo
+    ['POST', '/kh/thiet-bi', { loai: 'web' }], ['DELETE', '/kh/thiet-bi/999999'],
     ...[1, 2, 3, 4].map(() => ['POST', `/kh/qua/${idQua}/doi`, {}])]) await goi(pt, url, than, tk);
   const ngoai = maThay.filter((m) => !MA.has(m.split(' ')[0]));
   k(`${maThay.length} mã thấy trong câu trả lời đều thuộc ma_loi`, maThay.length >= 8 && ngoai.length === 0, ngoai.join(' | '));

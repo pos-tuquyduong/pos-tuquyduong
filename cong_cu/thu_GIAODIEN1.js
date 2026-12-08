@@ -62,13 +62,15 @@ async function phanThuan() {
   thu('A1 soMoi = số đơn đã trả chưa bấm "Đang làm" (đúng cách đếm của nút nổi cũ); đang làm / xong KHÔNG đếm', () => f(D, 'tomDonApp')(ds, bay).soMoi === 2);
   thu('A2 soViVe = số dòng "vào ví" (tiền về muộn được cộng vào ví)', () => f(D, 'tomDonApp')(ds, bay).soViVe === 1);
   thu('A3 sớm nhất: đơn mới cũ nhất lúc 10:10, bây giờ 10:30 → 20 phút (chỉ tính đơn "mới", không tính đơn đang làm)', () => f(D, 'tomDonApp')(ds, bay).somNhatPhut === 20);
-  thu('A4 không có đơn mới → soMoi 0, somNhatPhut null, hienDai false (không hiện gì)', () => {
-    const t = f(D, 'tomDonApp')([don(1, 'xong', '2026-11-06T09:00:00'), don(2, 'dang_lam', '2026-11-06T09:30:00')], bay);
-    return t.soMoi === 0 && t.somNhatPhut === null && f(D, 'hienDai')(t) === false;
+  thu('A4 không có đơn mới → soMoi 0, somNhatPhut null, không thẻ nào (TB-XEP-1 A2: dải thôi — theDonAppMoi thay hienDai)', () => {
+    const l = [don(1, 'xong', '2026-11-06T09:00:00'), don(2, 'dang_lam', '2026-11-06T09:30:00')];
+    const t = f(D, 'tomDonApp')(l, bay);
+    return t.soMoi === 0 && t.somNhatPhut === null && f(D, 'theDonAppMoi')(l, new Set()).length === 0;
   });
-  thu('A5 có đúng 1 đơn mới → hienDai true; chỉ có tiền về ví (không đơn mới) → false (phiếu A: không có đơn mới thì không hiện gì)', () => {
-    const g = f(D, 'tomDonApp'), h = f(D, 'hienDai');
-    return h(g([don(1, 'da_tra', '2026-11-06T10:29:00')], bay)) === true && h(g([don('vao_vi:9', 'vao_vi', '2026-11-06T10:00:00')], bay)) === false;
+  thu('A5 có đúng 1 đơn mới → soMoi 1 và 1 thẻ; chỉ có tiền về ví (không đơn mới) → soMoi 0, soViVe 1, không thẻ (không có đơn mới thì không hiện gì)', () => {
+    const g = f(D, 'tomDonApp'), th = f(D, 'theDonAppMoi');
+    const mot = [don(1, 'da_tra', '2026-11-06T10:29:00')], vi = [don('vao_vi:9', 'vao_vi', '2026-11-06T10:00:00')];
+    return g(mot, bay).soMoi === 1 && th(mot, new Set()).length === 1 && g(vi, bay).soMoi === 0 && g(vi, bay).soViVe === 1 && th(vi, new Set()).length === 0;
   });
   thu('A6 giờ lạ / thiếu → somNhatPhut null (không NaN, không âm), vẫn đếm đơn', () => {
     const t = f(D, 'tomDonApp')([don(1, 'da_tra', ''), don(2, 'da_tra', 'xyz')], bay);
@@ -76,11 +78,11 @@ async function phanThuan() {
   });
   thu('A7 đơn có giờ ở TƯƠNG LAI (lệch đồng hồ) → 0 phút, không âm', () => f(D, 'tomDonApp')([don(1, 'da_tra', '2026-11-06T10:40:00')], bay).somNhatPhut === 0);
   thu('A8 danh sách rác (null / không phải mảng) không ném, ra 0', () => { const t = f(D, 'tomDonApp')(null, bay); return t.soMoi === 0 && t.soViVe === 0; });
-  thu('A9 chuDai: "N đơn App mới" + (rộng) "đơn sớm nhất X phút trước"; hẹp thì bỏ phần phút', () => {
-    const t = { soMoi: 2, soViVe: 0, somNhatPhut: 20 };
-    return f(D, 'chuDai')(t, true) === '2 đơn App mới · đơn sớm nhất 20 phút trước' && f(D, 'chuDai')(t, false) === '2 đơn App mới';
+  thu('A9 thẻ đơn App: loại "app", bấm mở /don-app, tiêu đề "Đơn App mới <mã>"', () => {
+    const t = f(D, 'theDonAppMoi')([{ ...don(1, 'da_tra', '2026-11-06T10:29:00'), so_hd: 'HD0123' }], new Set())[0];
+    return t.loai === 'app' && t.toi === '/don-app' && t.tieuDe === 'Đơn App mới HD0123';
   });
-  thu('A10 chuDai: có tiền về ví thì nói thêm "N vào ví" (như nút cũ)', () => /1 vào ví/.test(f(D, 'chuDai')({ soMoi: 0, soViVe: 1, somNhatPhut: null }, true)));
+  thu('A10 dòng "vào ví" (tiền về muộn, không phải đơn) KHÔNG sinh thẻ — chỉ đếm ở soViVe', () => f(D, 'theDonAppMoi')([don('vao_vi:1', 'vao_vi', '2026-11-06T10:20:00')], new Set()).length === 0);
 
   const noi = SX('components', 'DonAppNoi.jsx'), layout = SX('components', 'Layout.jsx');
   k('A11 DonAppNoi.jsx không còn `position: fixed` (nút nổi bỏ)', !/position\s*:\s*['"]fixed['"]/.test(noi));
@@ -88,12 +90,12 @@ async function phanThuan() {
     if (e.isDirectory()) quet(x); else if (/\.jsx?$/.test(e.name) && /DonApp|donApp|Dai/i.test(e.name) && /position\s*:\s*['"]fixed['"]/.test(sach(fs.readFileSync(x, 'utf8')))) tat += x + ' '; } };
     if (fs.existsSync(path.join(SRC, p))) quet(path.join(SRC, p)); } return tat; })();
   k('A12 không file giao diện nào của đơn App / dải dùng `position: fixed`', caiDat === '', caiDat);
-  k('A13 Layout.jsx gắn dải đơn App ở ĐẦU <main> (trước ErrorBoundary), không còn <DonAppNoi />', /<main className="main-content">\s*<DaiDonApp/.test(layout) && !/<DonAppNoi\s*\/>/.test(layout), 'main.content: ' + (/<main[^>]*>[\s\S]{0,120}/.exec(layout) || [''])[0].replace(/\s+/g, ' '));
+  k('A13 Layout.jsx (TB-XEP-1 A2): đầu <main> không còn dải đơn App (chỉ dải mất mạng <DaiMang />, trước ErrorBoundary), không còn <DaiDonApp> / <DonAppNoi />', /<main className="main-content">\s*<div ref=\{khuDai\} className="khu-dai">\s*<DaiMang \/>/.test(layout) && !/DaiDonApp/.test(layout) && !/<DonAppNoi\s*\/>/.test(layout), 'main.content: ' + (/<main[^>]*>[\s\S]{0,120}/.exec(layout) || [''])[0].replace(/\s+/g, ' '));
   // AM-THANH-1 (phiếu chủ quán 02.12): danh sách tiếng + khoá chuông do máy chủ trả → DonAppNoi hết TIENG_CHUONG / đọc /settings, thêm keuViec — LUAT §6.8: bài sửa thường (đỏ trên gốc: chưa có keuViec)
   k('A14 giữ nguyên chuông: DonAppNoi.jsx vẫn xuất keuChuong / mayOQuan / datMayOQuan / AM_LUONG_MAC_DINH, thêm keuViec; hỏi /kh/don-app, cờ "Máy ở quán", kêu qua keuViec(\'don_app\')',
     ['keuChuong', 'mayOQuan', 'datMayOQuan', 'AM_LUONG_MAC_DINH', 'keuViec'].every((x) => new RegExp('export (const|function|async function) ' + x).test(noi)) && /\/kh\/don-app/.test(noi) && /keuViec\('don_app'\)/.test(noi) && /KHOA_DA_THAY|don_app_da_thay/.test(noi));
-  k('A15 DonApp.jsx + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/components\/DonAppNoi'/.test(SX('pages', 'DonApp.jsx')) && /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'CaiDat', 'AmThanh.jsx')));
-  k('A16 dải có nút "Xem" mở /don-app, và trong luồng trang (không z-index nổi)', /Xem/.test(noi) && /['"]\/don-app['"]/.test(noi) && !/zIndex\s*:\s*9\d\d/.test(noi));
+  k('A15 Orders/ThanhDonApp.jsx (DON-GOP-1: thay DonApp.jsx) + CaiDat/AmThanh.jsx (thay CaiDatChuong.jsx, AM-THANH-1) vẫn nhập được từ DonAppNoi (không gãy)', /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'Orders', 'ThanhDonApp.jsx')) && /from '\.\.\/\.\.\/components\/DonAppNoi'/.test(SX('pages', 'CaiDat', 'AmThanh.jsx')));
+  k('A16 đơn mới báo bằng thẻ góc phải (baoGoc), không z-index riêng trong DonAppNoi', /baoGoc\(/.test(noi) && /theDonAppMoi\(/.test(noi) && !/zIndex\s*:\s*9\d\d/.test(noi));
 
   // ═══ B · menu ══════════════════════════════════════════════════════════
   muc('B · menu có "Đơn App" + số đỏ');
@@ -102,14 +104,14 @@ async function phanThuan() {
   const tatCa = quyen('view_reports', 'manage_users', 'approve_refund', 'view_customer_balance');
   const menu = (q) => (M.dungMenu ? M.dungMenu(q) : { mayTinh: [], dienThoai: [] });
   k('B0 nạp được QuanLy/menu.js', !M.loiNap, M.loiNap || '');
-  thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn hàng · Đơn App · Khách hàng · Kho · Quản lý ("Đơn App" ngay dưới "Đơn hàng")', () =>
-    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn hàng', 'Đơn App', 'Khách hàng', 'Kho', 'Quản lý']));
-  thu('B2 "Đơn App" đường dẫn /don-app, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5)', () =>
-    menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn App')?.to === '/don-app' && ten(menu(quyen()).mayTinh).includes('Đơn App'));
-  thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); "Đơn App" vào bảng Thêm (danh sách THEM_DIEN_THOAI)', () =>
-    bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']) && ten(menu(tatCa).them).includes('Đơn App'));
-  thu('B4 số đỏ: soDo("/don-app", {donApp: 3}) = 3; 0 hoặc thiếu → 0 (không hiện); mục khác luôn 0', () =>
-    f(M, 'soDo')('/don-app', { donApp: 3 }) === 3 && f(M, 'soDo')('/don-app', { donApp: 0 }) === 0 && f(M, 'soDo')('/don-app', {}) === 0 && f(M, 'soDo')('/orders', { donApp: 3 }) === 0 && f(M, 'soDo')('/don-app', { donApp: 1 }) === 1);
+  thu('B1 máy tính (đủ quyền): Bán hàng · Hôm nay · Đơn · Việc · Khách hàng · Kho · Quản lý (DON-GOP-1: "Đơn hàng" + "Đơn App" gộp thành "Đơn"; VIEC-DUYET-1 thêm "Việc")', () =>
+    bang(ten(menu(tatCa).mayTinh), ['Bán hàng', 'Hôm nay', 'Đơn', 'Việc', 'Khách hàng', 'Kho', 'Quản lý']));
+  thu('B2 "Đơn" đường dẫn /orders, KHÔNG đòi quyền (máy chủ chỉ đòi đăng nhập): không quyền gì vẫn có (K5); không còn mục /don-app', () =>
+    menu(tatCa).mayTinh.find((x) => x.ten === 'Đơn')?.to === '/orders' && ten(menu(quyen()).mayTinh).includes('Đơn') && !menu(tatCa).mayTinh.some((x) => x.to === '/don-app'));
+  thu('B3 thanh dưới điện thoại: Hôm nay · Đơn · Bán hàng · Khách · Thêm (GIAO-DIEN-5 D1 đổi thứ tự); bảng Thêm KHÔNG còn "Đơn App" (DON-GOP-1: đã gộp vào Đơn)', () =>
+    bang(ten(menu(tatCa).dienThoai), ['Hôm nay', 'Đơn', 'Bán hàng', 'Khách', 'Thêm']) && !ten(menu(tatCa).them).includes('Đơn App'));
+  thu('B4 số đỏ: soDo("/orders", {donApp: 3}) = 3 (DON-GOP-1: số đỏ nằm ở "Đơn"); 0 hoặc thiếu → 0 (không hiện); mục khác (kể cả /don-app) luôn 0', () =>
+    f(M, 'soDo')('/orders', { donApp: 3 }) === 3 && f(M, 'soDo')('/orders', { donApp: 0 }) === 0 && f(M, 'soDo')('/orders', {}) === 0 && f(M, 'soDo')('/don-app', { donApp: 3 }) === 0 && f(M, 'soDo')('/orders', { donApp: 1 }) === 1 && f(M, 'soDo')('/viec', { donApp: 3, viec: 2 }) === 2 && f(M, 'soDo')('/orders', { viec: 2 }) === 0);   // VIEC-DUYET-1: số vàng của "Việc" đọc khoá viec, không lẫn số đỏ của Đơn
   k('B5 Layout.jsx vẽ số đỏ từ soDo (nav + bảng Thêm)', /soDo\(/.test(layout) && /nav-badge/.test(layout));
 
   // ═══ D · lưới Quản lý ═══════════════════════════════════════════════════
@@ -127,9 +129,11 @@ async function phanThuan() {
     && M.dungMenu(quyen()).mayTinh.some((m) => m.to === '/customers') && M.timMuc('danh sách khách', quyen()).length === 0);
   thu('D3 chỉ approve_refund: lưới trống; /refunds ở màn Đơn hàng (loiThem), không /hom-nay', () => luoi(quyen('approve_refund')).length === 0 && loiHoan(quyen('approve_refund')).includes('/refunds') && !homNay(quyen('approve_refund')));
   thu('D4 chỉ view_reports: lưới trống; "Hôm nay" có (Báo cáo / Đối soát), không lối Hoàn tiền', () => luoi(quyen('view_reports')).length === 0 && homNay(quyen('view_reports')) && loiHoan(quyen('view_reports')).length === 0);
-  thu('D5 mọi đích còn trong lưới có lối: /discount-codes, /invoice-settings, /settings (qua ?the=); đủ 3 nhóm theo bộ quyền của bài (GON-MENU-2; /kho, /customers, /hom-nay ở menu chính)', () => {
-    const t = tuNut(tatCa);
-    return ['/discount-codes', '/invoice-settings'].every((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 3;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): /discount-codes theo manage_promotions, /invoice-settings theo manage_settings (cùng cổng máy chủ) — bộ 4 quyền của bài KHÔNG thấy hai lối đó
+  thu('D5 mọi đích còn trong lưới có lối: /discount-codes (manage_promotions), /invoice-settings (manage_settings), /settings (qua ?the=); bộ quyền của bài: 1 nhóm, thêm hai quyền: đủ 4 nhóm (GON-MENU-2; /kho, /customers, /hom-nay ở menu chính)', () => {
+    const t = tuNut(tatCa), du = quyen('view_reports', 'manage_users', 'approve_refund', 'manage_promotions', 'manage_settings'), t2 = tuNut(du);
+    return !['/discount-codes', '/invoice-settings'].some((x) => t.includes(x)) && t.some((x) => x.startsWith('/settings?the=')) && luoi(tatCa).length === 1
+      && ['/discount-codes', '/invoice-settings'].every((x) => t2.includes(x)) && luoi(du).length === 4;   // bộ quyền của bài chỉ có 4 quyền → "Khách & thẻ" (đòi manage_promotions / manage_settings / manage_products) ẩn cả nhóm
   });
 
   // ═══ C · Số dư gộp vào Khách hàng ═══════════════════════════════════════

@@ -113,7 +113,7 @@ async function main() {
   const s5 = await themSP('K2A5', 'Món trống');
   const s6 = await themSP('K2A6', 'Sữa hạt');
   // KHO-MON-1 Q1a: % lệch cho phép theo NHÓM MÓN (pos_nhom_mon, sửa qua PUT /products/nhom/:ma) — không còn nhóm công thức (/kho/nhom-cong-thuc bỏ)
-  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'manage_settings', 1)");
+  await ghiDb("INSERT OR REPLACE INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_mon_gia', 1)");   // QUYEN-RA-1: % lệch nhóm món theo quyền "Sửa món, giá, nhóm món"
   for (const [ma, ten] of [['nm_a', 'Nước ép A'], ['nm_b', 'Trà B'], ['nm_c', 'Sữa hạt C'], ['nm_am', 'Thử âm']]) {
     await ghiDb("INSERT INTO pos_nhom_mon (ma, ten, thu_tu, tao_luc) VALUES (?, ?, 90, '2026-11-01T00:00:00')", [ma, ten]);
   }
@@ -603,8 +603,8 @@ async function main() {
   const kd = path.join(GOC, 'client', 'src', 'pages', 'Kho');
   const idx = doc(path.join(kd, 'index.jsx'));
   // KHO-GON-1 (chủ quán duyệt 26.11, E2): tab đầu thành "Việc hôm nay", Pha chế ngay sau
-  k('K2 màn Kho: PhaChe · TonKho · DsPhieu · XemPhieu · DinhMuc có; tab đầu Việc hôm nay, thứ hai Pha chế', ['PhaChe', 'TonKho', 'DsPhieu', 'XemPhieu', 'DinhMuc']
-    .every((f) => fs.existsSync(path.join(kd, f + '.jsx'))) && /TAB_CHINH = \[\s*\{ ma: 'viec'[^}]*\},\s*\{ ma: 'pc'/.test(idx));   // KHO-MON-1 D1
+  k('K2 màn Kho: PhaChe · TonKho · DsPhieu · XemPhieu · DinhMuc có; tab đầu Pha chế (VIEC-DUYET-1: Việc hôm nay dời sang mục Việc)', ['PhaChe', 'TonKho', 'DsPhieu', 'XemPhieu', 'DinhMuc']
+    .every((f) => fs.existsSync(path.join(kd, f + '.jsx'))) && /TAB_CHINH = \[[^\n]*\n\s*\{ ma: 'pc'/.test(idx) && !/\{ ma: 'viec'/.test(idx));   // KHO-MON-1 D1
   const tinhSrc = doc(path.join(MAY_CHU, 'kho', 'tinh.js')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
   k('K3 tinh.js vẫn THUẦN (không require, không Date / getNow)', tinhSrc.length > 0 && !/require\(|\bDate\b|getNow/.test(tinhSrc));
 

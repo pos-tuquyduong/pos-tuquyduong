@@ -4,7 +4,9 @@
  * GIAO-DIEN-4 D2: chưa có ảnh / ảnh lỗi → HÌNH LY vẽ (ly, nước, đá, bóng) — màu nước + nền theo NHÓM món (`nhom` = mã nhóm của món, vd tea / coffee / juice).
  * Không thêm cột CSDL: bảng màu nằm ngay dưới, MỘT chỗ; nhóm lạ / không truyền nhóm → màu mặc định.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { Wallet, Gift, CreditCard } from 'lucide-react';
+import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
 
 const MAU_NHOM = {
   tea: { nuoc: '#d68a2f', nen: '#f6e7c8' },      // hổ phách
@@ -36,14 +38,83 @@ export function HinhLy({ nhom, kich = 40 }) {
   );
 }
 
-export default function AnhMon({ anh, nhom, kich = 44 }) {
+export default function AnhMon({ anh, nhom, kich = 44, bieuTuong }) {   // ANH-THE-1: bieuTuong = hình thay hình ly khi chưa có ảnh (thẻ Nạp / Gift / Hạng)
   const [hong, setHong] = useState(null);   // đường dẫn đã tải lỗi — đổi ảnh (đường dẫn mới) thì thử lại
   const coAnh = !!anh && hong !== anh;
   return (
     <span className="bh-anh" aria-hidden="true" style={{ width: kich, height: kich, background: coAnh ? '#f1f5f9' : mauNhom(nhom).nen }}>
       {coAnh
         ? <img src={anh} alt="" loading="lazy" decoding="async" width={kich} height={kich} onError={() => setHong(anh)} />
-        : <HinhLy nhom={nhom} kich={Math.round(kich * 0.9)} />}
+        : bieuTuong || <HinhLy nhom={nhom} kich={Math.round(kich * 0.9)} />}
     </span>
+  );
+}
+
+// ── ANH-THE-1: ảnh của gói Nạp tiền · mệnh giá Gift card · hạng thẻ · nhóm món (bảng pos_anh_the; luật ở server/utils/anhThe.js) ──
+const BIEU_TUONG_THE = { nap: Wallet, gift: Gift, hang: CreditCard, qua: Gift };   // ANH-APP-1: quà đổi điểm
+/** Hình mặc định khi chưa có ảnh: ví (nạp tiền) · quà (gift) · thẻ (hạng) — không để ô xám trống. */
+export function BieuTuongThe({ loai, co = 40 }) {
+  const Hinh = BIEU_TUONG_THE[loai] || CreditCard;
+  return <Hinh size={co} color="#b45309" strokeWidth={1.6} aria-hidden="true" />;
+}
+
+/** Ảnh nhỏ của tab nhóm ở màn Bán hàng: có ảnh → vẽ ảnh; chưa có / ảnh lỗi → con của nó (hình ly như cũ). */
+export function AnhTab({ anh, children }) {
+  const [hong, setHong] = useState(null);
+  return anh && hong !== anh ? <img className="bh-tab-anh" src={anh} alt="" width={28} height={28} loading="lazy" onError={() => setHong(anh)} /> : children;
+}
+
+/** ANH-APP-1: tab chữ của màn Bán hàng (Topping · Nạp tiền · Thẻ thành viên): có ảnh → ô ảnh nhỏ trước chữ như tab nhóm; chưa ảnh → đúng nút chữ cũ. */
+export function NutTab({ chon, anh, onClick, children }) {
+  return (
+    <button className={`bh-tab${anh ? ' bh-tab-co-ic' : ''}${chon ? ' bh-chon' : ''}`} onClick={onClick}>
+      {anh && <i className="bh-tab-ic"><AnhTab anh={anh} /></i>}{children}
+    </button>
+  );
+}
+
+/**
+ * Ô ảnh tròn ở màn Cài đặt (khuôn `.nc-anh-tron` của NHU-CAU-1): chủ quán bấm → chọn ảnh → `api.tai` (thu nhỏ ở máy như ảnh món rồi gửi máy chủ);
+ * có ảnh thì có nút Xoá ảnh (`api.xoa`). Người khác chỉ xem. `api` = anhTheApi của utils/api (màn cha đưa vào — file này KHÔNG nhập utils/api để các bài thử dựng riêng nó vẫn chạy).
+ * `loai` = nap | gift | hang | nhom | o | qua; `ma` = id (nhóm: mã nhóm; ô cố định: tat_ca | nap | the). onDoi(đường dẫn mới | null).
+ */
+export function OAnhThe({ api, loai, ma, anh, ten, laChu, onDoi }) {
+  const [dang, setDang] = useState(false);
+  const hinh = anh ? <img src={anh} alt="" width={40} height={40} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+    : loai === 'nhom' ? <HinhLy kich={26} /> : <BieuTuongThe loai={loai} co={22} />;
+  const chon = async (e) => {
+    const tep = e.target.files && e.target.files[0];
+    e.target.value = '';   // chọn lại đúng tệp đó vẫn kích hoạt
+    if (!tep) return;
+    setDang(true);
+    try {
+      const r = await api.tai(loai, ma, tep);
+      onDoi(r.anh);
+      baoXong(`Đã đổi ảnh ${ten}`);
+    } catch (err) { baoLoiTu('tải ảnh', err); } finally { setDang(false); }
+  };
+  const bo = async () => {
+    setDang(true);
+    try { await api.xoa(loai, ma); onDoi(null); baoXong(`Đã bỏ ảnh ${ten}`); } catch (err) { baoLoiTu('xoá ảnh', err); } finally { setDang(false); }
+  };
+  return (
+    <span className="at-o" data-oanh={loai}>
+      {laChu
+        ? <label className="nc-anh-tron" aria-label={`Đổi ảnh ${ten}`}>{hinh}<input type="file" accept="image/*" disabled={dang} onChange={chon} style={{ display: 'none' }} /></label>
+        : <span className="nc-anh-tron" style={{ cursor: 'default' }}>{hinh}</span>}
+      {laChu && anh && <button type="button" className="btn btn-outline nc-nho" disabled={dang} onClick={bo}>Xoá ảnh</button>}
+    </span>
+  );
+}
+
+/** ANH-APP-1: ảnh một ô cố định màn Bán hàng (`ma` = tat_ca | nap | the) — tự đọc ảnh hiện tại (`api.oCoDinh`), sửa qua OAnhThe loại "o". Đọc lỗi → chưa ảnh. */
+export function OAnhCoDinh({ api, ma, ten, laChu }) {
+  const [anh, setAnh] = useState(undefined);
+  useEffect(() => { api.oCoDinh().then((o) => setAnh(o[ma] ?? null), () => setAnh(null)); }, [api, ma]);
+  if (anh === undefined) return null;
+  return (
+    <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>
+      Ảnh ô {ten} — hiện ở thanh nhóm màn Bán hàng và trên web <OAnhThe api={api} loai="o" ma={ma} anh={anh} ten={`ô ${ten}`} laChu={laChu} onDoi={setAnh} />
+    </div>
   );
 }

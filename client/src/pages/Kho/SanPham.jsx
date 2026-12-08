@@ -21,7 +21,8 @@ import ToppingMon from './ToppingMon';
 import ThanhLui from './ThanhLui';
 import HopHoi from './HopHoi';
 import XoaMon from './XoaMon';   // XOA-MON-1
-import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
+import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
+import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
 
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
@@ -72,15 +73,17 @@ function AnhMonMoi({ onGiu }) {
       <span className="kho-o-anh">{xem ? <img src={xem} alt="" width={64} height={64} /> : <span className="kho-nho">Chưa có</span>}</span>
       <label className="btn btn-outline">{xem ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}<input type="file" accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {xem && <button type="button" className="btn btn-outline" onClick={() => { setXem(null); onGiu(null); }}>Bỏ ảnh</button>}
+      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
     </div>
   );
 }
 
-/** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (manage_settings). */
+/** Ô ảnh trong màn sửa món: chọn / chụp → thu nhỏ → tải; hiện cỡ sau thu nhỏ; nút Xoá ảnh. Quyền do máy chủ kiểm (sua_mon_gia). */
 function AnhMonSua({ sp, onDoi }) {
   const [anh, setAnh] = useState(sp.anh || null);
   const [co, setCo] = useState(null);
   const [dang, setDang] = useState(false);
+  const [dangTaiVe, setDangTaiVe] = useState(false);   // ANH-TAI-1
   const chon = async (e) => {
     const tep = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -100,6 +103,12 @@ function AnhMonSua({ sp, onDoi }) {
     try { await api.delete(`/products/${sp.id}/anh`); setAnh(null); setCo(null); onDoi(); baoXong(`Đã xoá ảnh ${sp.name}`); }
     catch (err) { baoLoiTu('xoá ảnh', err); } finally { setDang(false); }
   };
+  const taiVe = async () => {   // ANH-TAI-1: chỉ đọc — tải bản POS đang lưu về máy
+    if (dangTaiVe) return;
+    setDangTaiVe(true);
+    try { const { blob, kieu } = await api.taiTep(anh); luuAnhVe(blob, kieu, sp.name); } catch (err) { baoLoiTu('tải ảnh về', err); } finally { setDangTaiVe(false); }
+  };
+  const GHI_CHU_TAI = `Bản POS đang lưu (tối đa ${CO_ANH}×${CO_ANH})`;
   return (
     <div className="kho-hang" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
       <span style={{ width: 72, height: 72, borderRadius: 12, background: 'var(--vien)', overflow: 'hidden', flex: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -108,6 +117,9 @@ function AnhMonSua({ sp, onDoi }) {
       <label className="btn btn-outline">{dang ? 'Đang tải…' : anh ? 'Đổi ảnh' : 'Chọn / chụp ảnh'}
         <input type="file" disabled={dang} accept="image/*" onChange={chon} style={{ display: 'none' }} /></label>
       {anh && <button className="btn btn-outline" disabled={dang} onClick={xoa}>Xoá ảnh</button>}
+      {anh && <button className="btn btn-outline" disabled={dangTaiVe} title={GHI_CHU_TAI} onClick={taiVe}>{dangTaiVe ? 'Đang tải…' : 'Tải ảnh về'}</button>}
+      {anh && <span className="kho-nho">{GHI_CHU_TAI}</span>}
+      <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
       <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
     </div>
   );
@@ -115,6 +127,7 @@ function AnhMonSua({ sp, onDoi }) {
 
 export default function SanPham({ vaiTro, hasPermission }) {
   const chuQuan = vaiTro === 'owner';
+  const duocSua = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: lưu món, nhóm, ảnh, trạng thái món, chép nhóm — cùng cổng máy chủ
   const quanLy = chuQuan || vaiTro === 'manager';
   const [dl, setDl] = useState(null);
   const [nl, setNl] = useState([]);
@@ -129,12 +142,12 @@ export default function SanPham({ vaiTro, hasPermission }) {
   if (!dl) return loi ? <div className="kho-loi">{loi}</div> : <p className="text-gray">Đang tải…</p>;
   const sp = chon === 'moi' ? null : dl.san_pham.find((p) => p.id === chon);
   if (chon != null && (chon === 'moi' || sp)) {
-    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} hasPermission={hasPermission} />;
+    return <SuaMon key={chon} sp={sp} dl={dl} nl={nl} chuQuan={chuQuan} duocSua={duocSua} tai={tai} taiNL={taiNL} dong={() => setChon(null)} moMon={setChon} hasPermission={hasPermission} />;
   }
   return <DanhSachMon dl={dl} quanLy={quanLy} onMo={setChon} onThem={() => setChon('moi')} tai={tai} />;
 }
 
-function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
+function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, hasPermission = () => false }) {   // hasPermission: index.jsx truyền xuống (ghép XOA-MON-1 — màn không tự gọi useAuth)
   const goc = useMemo(() => oCua(sp, dl), [sp, dl]);
   const [f, setF] = useState(goc);
   const [coDoi, chup] = useThayDoi(f);
@@ -144,7 +157,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = 
   const [nhomMoi, setNhomMoi] = useState(null);   // null | tên nhóm đang gõ "+ Tạo nhóm mới…"
   const [anhMoi, setAnhMoi] = useState(null);   // C4: ảnh giữ khi thêm món
   const [moChiTiet, setMoChiTiet] = useState(false);   // C3
-  const duocXoa = hasPermission('manage_settings');   // XOA-MON-1: cùng quyền máy chủ kiểm ở POST /products/:id/xoa
+  const duocXoa = hasPermission('manage_settings');   // XOA-MON-1: cùng quyền máy chủ kiểm ở POST /products/:id/xoa (ghép QUYEN-RA-1: giữ manage_settings)
   useEffect(() => { chup(goc); }, [goc]);
   useEffect(() => {   // Q4: đóng / tải lại trang khi chưa lưu → trình duyệt hỏi (không vẽ được hộp riêng)
     if (!coDoi) return undefined;
@@ -219,10 +232,10 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = 
   return (
     <div>
       <ThanhLui ten="Món & công thức" duong={`Kho › Thiết lập › Món & công thức › ${f.name || 'Món mới'}`} onLui={lui} />
-      <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} />
+      {duocSua ? <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} /> : <div className="kho-trang-thai">Bạn chỉ xem được — cần quyền "Sửa món, giá, nhóm món" để lưu.</div>}
       <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
         <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
-        {sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />}
+        {duocSua && (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />)}
         <div className="kho-form">
           <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
           <label>Nhóm (tab ở màn Bán hàng và App)
@@ -230,7 +243,7 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = 
               {!f.category && <option value="">— chọn nhóm —</option>}
               {dl.nhom_mon.map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
               {f.category && !dl.nhom_mon.some((n) => n.ma === f.category) && <option value={f.category}>{f.category}</option>}
-              <option value="__moi">+ Tạo nhóm mới…</option>
+              {duocSua && <option value="__moi">+ Tạo nhóm mới…</option>}
             </select></label>
           {nhomMoi != null && (
             <div className="kho-hang">
@@ -261,15 +274,16 @@ function SuaMon({ sp, dl, nl, chuQuan, tai, taiNL, dong, moMon, hasPermission = 
         </label>
         {sp && goc.is_active && !f.is_active && <div className="kho-nho kho-thieu">Lưu thì món ẩn khỏi quầy và App</div>}   {/* KHO-TOPPING-HIEN-1 A4: chỉ món ĐÃ LƯU đang bán */}
       </div>
+      <ThongTinKhach sp={sp} duocSua={duocSua} />
       <KhoiCongThuc f={f} doi={doi} chuQuan={chuQuan} nl={nl} dsMon={dl.san_pham} monDaXoa={dl.da_xoa} spId={sp?.id} banTheo={f.unit} chiTiet={chiTiet} taiNL={taiNL} />
       <KhoiCachPha f={f} doi={doi} gioiHan={dl.gioi_han_cach_pha} />
       {!chiTiet && <button type="button" className="btn btn-outline kho-chi-tiet" onClick={() => setMoChiTiet(true)}>
         Thêm chi tiết ▸ <span className="kho-nho">bán theo · làm sẵn theo lô · hạn · cho bán khi thiếu</span></button>}
-      <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi}
+      <ToppingMon f={f} doi={doi} laTp={laTp} spId={sp?.id} tenNhom={tenNhom} coDoi={coDoi} duocSua={duocSua}
         dsTopping={dl.san_pham.filter((p) => p.la_topping && p.id !== sp?.id && (p.is_active || goc.topping.includes(p.id)))}
         dsMonThuong={dl.san_pham.filter((p) => !p.la_topping && p.is_active)} />
       {sp && duocXoa && <XoaMon sp={sp} xong={async () => { await tai(); dong(); }} />}
-      <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />
+      {duocSua && <ThanhLuu id="kho-mon" coDoi={coDoi} dangLuu={dang} onLuu={() => luu(false)} onBo={() => (sp ? setF(goc) : dong())} />}
       <HopHoi hoi={hoi} onO={() => setHoi(null)} />
     </div>
   );

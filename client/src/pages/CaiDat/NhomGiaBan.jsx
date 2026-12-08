@@ -1,13 +1,13 @@
 // GON-MENU-1 — Kho › Thiết lập › "Giá bán" (GON-MENU-2 đổi tên; mã tab nhomgia giữ): bảng "Quản lý giá bán" + MỘT nút lưu cả giá lẫn tick voucher
 // (POS-MOTNUTLUU-v1; BAO-1b: thanh "Có thay đổi chưa lưu"), nhóm đặc biệt, món tặng khách mới. MỘT thành phần, không còn bản ở Settings.
 // GON-MENU-2: nhóm món (thêm / đổi tên / thứ tự / hiện quầy / hiện App) và số phần topping tối đa chỉ còn ở Kho › Món & công thức (DanhSachMon.jsx).
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect } from 'react';
 import { Save, CupSoda } from 'lucide-react';
 import { productsApi } from '../../utils/api';
 import { baoXong, baoLoi, baoLoiTu } from '../../components/thongBaoKho.js';
 import ThanhLuu from '../../components/ThanhLuu';
-import { FormThongTinMon } from '../../components/ThongTinMon';
 import { khoaMon, taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './nhomKhachMoi';
+import { useAuth } from '../../contexts/AuthContext';
 
 // Bản chụp lúc vừa tải xong / vừa lưu xong, để đếm dòng đã sửa (tick voucher không gắn dòng nào nên đếm riêng: có đổi tập hợp hay không).
 const chup = (ds, nhom) => ({
@@ -16,12 +16,13 @@ const chup = (ds, nhom) => ({
 });
 
 export default function NhomGiaBan() {
+  // QUYEN-RA-1: thẻ này gác sua_mon_gia (giá — PUT /products/batch/prices); tick "Voucher KH mới" lưu qua PUT /product-groups/…/members (manage_settings)
+  const duocNhom = useAuth().hasPermission('manage_settings');
   const [products, setProducts] = useState([]);
   const [nhomKM, setNhomKM] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [banChup, setBanChup] = useState(null);
-  const [monMoThongTin, setMonMoThongTin] = useState(null); // KH-SP-1: món đang mở ô "Thông tin món"
 
   const tai = async () => {
     setLoading(true);
@@ -72,7 +73,7 @@ export default function NhomGiaBan() {
   // MỘT nút lưu CẢ HAI — chỉ chụp lại khi CẢ HAI thành công (lưu hỏng mà chụp thì nút về 0 và người dùng tưởng đã lưu xong).
   const luuTatCaThayDoi = async () => {
     const okGia = await savePrices();
-    const okNhom = await saveNhomKM();
+    const okNhom = duocNhom ? await saveNhomKM() : true;   // không có manage_settings: không gọi (máy chủ 403) — ô tick đã khoá nên tập nhóm không đổi
     if (okGia && okNhom) setBanChup(chup(products, nhomKM));
     else baoLoi('Chưa lưu được hết', 'Số thay đổi vẫn còn, bấm Lưu lại để thử.');
   };
@@ -82,6 +83,8 @@ export default function NhomGiaBan() {
   return (
     <div className="card">
       <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 0.75rem' }}>Giá từng món sửa ở Món & công thức; ở đây chỉnh giá hàng loạt, nhóm đặc biệt và món tặng khách mới.</p>
+      {/* THONG-TIN-MON-1: form thông tin món đã dời về trang món ở Kho — không còn hai chỗ sửa */}
+      <p style={{ color: 'var(--phu)', fontSize: 12, margin: '0 0 0.75rem' }}>Mô tả hiển thị trên web sửa ở Kho › Thiết lập › Món & công thức › &lt;món&gt;.</p>
       <div className="flex flex-between mb-2">
         <div className="card-title" style={{ margin: 0 }}>Quản lý giá bán</div>
         <button className={`btn ${soDoi > 0 ? 'btn-primary' : 'btn-outline'}`} onClick={luuTatCaThayDoi} disabled={saving || soDoi === 0}
@@ -100,10 +103,9 @@ export default function NhomGiaBan() {
             <th>Giá bán (VND)</th>
             <th>
               Áp dụng cho
-              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>bấm để bật hoặc tắt</div>
+              <div style={{ fontWeight: 400, fontSize: '0.75rem', color: 'var(--phu)' }}>{duocNhom ? 'bấm để bật hoặc tắt' : 'Voucher KH mới: cần thêm quyền "Cài đặt quán"'}</div>
             </th>
             <th>Trạng thái</th>
-            <th>Thông tin món</th>
           </tr>
         </thead>
         <tbody>
@@ -115,8 +117,7 @@ export default function NhomGiaBan() {
             });
             const dacBiet = !!p.is_special_group;
             return (
-              <Fragment key={khoa}>
-                <tr>
+                <tr key={khoa}>
                   <td>
                     <span style={{ marginRight: '0.25rem' }}>{p.icon || <CupSoda className="ic" size="1em" />}</span>
                     <strong style={{ color: p.color || 'var(--chu)' }}>{p.code}</strong>
@@ -133,8 +134,8 @@ export default function NhomGiaBan() {
                       onChange={(e) => sua(khoa, { price: parseInt(e.target.value) || 0 })} />
                   </td>
                   <td>
-                    <button style={kieu(nhomKM.has(khoa))} onClick={() => setNhomKM((t) => doiThanhVien(t, khoa))}
-                      title="Món này được phép áp voucher khách-mới (giảm 50% 1 món)">
+                    <button style={{ ...kieu(nhomKM.has(khoa)), cursor: duocNhom ? 'pointer' : 'not-allowed' }} disabled={!duocNhom} onClick={() => setNhomKM((t) => doiThanhVien(t, khoa))}
+                      title={duocNhom ? 'Món này được phép áp voucher khách-mới (giảm 50% 1 món)' : 'Đổi cột này cần thêm quyền "Cài đặt quán"'}>
                       Voucher KH mới
                     </button>
                     <button style={kieu(dacBiet)} onClick={() => sua(khoa, { is_special_group: !dacBiet })}
@@ -145,19 +146,7 @@ export default function NhomGiaBan() {
                   <td>
                     {p.is_active ? <span className="badge badge-success">Đang bán</span> : <span className="badge badge-gray">Tạm dừng</span>}
                   </td>
-                  <td>
-                    <button className={`btn ${monMoThongTin === khoa ? 'btn-primary' : 'btn-outline'}`}
-                      onClick={() => setMonMoThongTin(monMoThongTin === khoa ? null : khoa)}>
-                      {(p.nhu_cau?.length || p.the_chat?.length || p.mo_ta || p.cong_dung || p.thanh_phan) ? 'Sửa' : 'Nhập'}
-                    </button>
-                  </td>
                 </tr>
-                {monMoThongTin === khoa && (
-                  <tr><td colSpan={7} style={{ background: 'var(--kem)' }}>
-                    <FormThongTinMon mon={p} onXong={(tt) => sua(khoa, tt)} />
-                  </td></tr>
-                )}
-              </Fragment>
             );
           })}
         </tbody>

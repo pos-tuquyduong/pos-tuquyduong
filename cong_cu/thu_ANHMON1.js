@@ -9,7 +9,7 @@
  *  (--may-chu: bản sao đột biến của viec/ANH-MON-1/dot_bien.py; giao diện đọc <may-chu>/../client/src)
  *
  *  Khuôn thu_KHSP1.js: database.js thật + libsql thật trên file kho TẠM; chỉ thay ketNoiKho (P8). Quyền: chủ (owner) tải được;
- *  nhân viên bị gỡ manage_settings → 403. So HTTP status + `code` (E12), không dò lời báo. Ranh giới 200 KB (ANH-MON-2; trước 120 KB) thử cả hai phía (K3).
+ *  nhân viên bị gỡ sua_mon_gia (QUYEN-RA-1; trước đây manage_settings) → 403, được cấp → qua cổng (K5). So HTTP status + `code` (E12), không dò lời báo. Ranh giới 200 KB (ANH-MON-2; trước 120 KB) thử cả hai phía (K3).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 process.env.TZ = 'UTC';
@@ -46,7 +46,7 @@ const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.war
 
 const KB = 1024;
 const GIOI_HAN = 200 * KB;   // ANH-MON-2 B1 (trước: 120 KB, ANH-MON-1 A2) — số cứng ở ĐÂY là cố ý: bài thử khoá đúng con số chủ quán chốt, không đọc lại từ code
-const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping'].sort();   // chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping) — LUAT §6.7
+const KHOA_MENU_MOI = ['con_hang', 'gia', 'gia_hang', 'ma', 'nhom', 'ten', 'ton_cu', 'ton_luc', 'nhu_cau', 'the_chat', 'mo_ta', 'cong_dung', 'thanh_phan', 'anh', 'nhom_ten', 'nhom_thu_tu', 'ghi_chu_nhanh', 'topping', 'moi', 'gioi_thieu', 'youtube'].sort();   // THONG-TIN-MON-1 (LUAT §6.7): gioi_thieu, youtube · chat bàn 41 ghép main: + NHOM-MON-1 (nhom_ten, nhom_thu_tu), TOPPING-1 (ghi_chu_nhanh, topping), NHU-CAU-1 (moi) — LUAT §6.7
 
 // Ảnh giả: ĐÚNG byte đầu của từng kiểu, thân ngẫu nhiên (mỗi lần khác nhau trừ khi truyền hạt).
 const nho = (hat) => crypto.createHash('sha256').update(String(hat)).digest();
@@ -79,8 +79,9 @@ async function main() {
   await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES ('thu_ngan_anhmon1', 'x', 'Thu ngân', 'staff', 1)");
   const nv = await db.queryOne("SELECT id FROM pos_users WHERE username = 'thu_ngan_anhmon1'");
   const tkNv = jwt.sign({ userId: nv.id }, KHOA_NV, { expiresIn: '1h' });
-  await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'manage_settings'");
-  await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'manage_settings', 0)");
+  // QUYEN-RA-1 (chủ quán duyệt 06.12): ảnh món theo quyền "Sửa món, giá, nhóm món" (sua_mon_gia, tách khỏi manage_settings) — gỡ ĐÚNG quyền cổng dùng
+  const capNv = async (duoc) => { await db.run("DELETE FROM pos_permissions WHERE role = 'staff' AND permission = 'sua_mon_gia'"); await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('staff', 'sua_mon_gia', ?)", [duoc]); };
+  await capNv(0);
 
   for (const [i, loai] of [[901, 'juice'], [902, 'tea']]) {
     await db.run('INSERT INTO pos_products (code, name, category, price, is_active, sx_product_type, sx_product_id) VALUES (?, ?, ?, 25000, 1, ?, ?)',
@@ -196,6 +197,12 @@ async function main() {
     k('D3 nhân viên xoá → 403', la(r3, 403), moTa(r3));
     const r4 = await xoa(m1, null);
     k('D4 không đăng nhập xoá → 401', la(r4, 401), moTa(r4));
+    // K5 (QUYEN-RA-1): nhân viên ĐƯỢC cấp sua_mon_gia qua cổng — món không có → 404 (không phải 403), không ghi gì; rồi gỡ lại
+    await capNv(1);
+    const k5t = await tai(999999, jpeg(2 * KB, 'k5'), { tk: tkNv });
+    const k5x = await xoa(999999, tkNv);
+    await capNv(0);
+    k('D4b K5 nhân viên có sua_mon_gia qua cổng tải + xoá (món không có: tải → 404, xoá → 200 lặp lại được; không 403)', la(k5t, 404) && la(k5x, 200) && (await soHang(m1)) === truoc, `${moTa(k5t)} · ${moTa(k5x)}`);
     const d = duongA ? await goi('GET', duongA) : { status: 0 };
     k('D5 sau bốn lần bị chặn ảnh cũ còn nguyên (đọc 200, số hàng không đổi)', d.status === 200 && (await soHang(m1)) === truoc && truoc === 1, `${d.status} · ${truoc} → ${await soHang(m1)}`);
     const r5 = await tai(999999, jpeg(2 * KB));
@@ -239,7 +246,7 @@ async function main() {
   await chay('F', async () => {
     const kh = await menuKh('tea_902');
     k('F1 món không ảnh: /api/kh/menu `anh: null` (không undefined, không "")', !!kh && kh.anh === null, JSON.stringify(kh && kh.anh));
-    k('F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (18 khoá, như hợp đồng v21)', !!kh && JSON.stringify(Object.keys(kh).sort()) === JSON.stringify(KHOA_MENU_MOI), Object.keys(kh || {}).join(','));
+    k('F2 bộ khoá món trong /api/kh/menu KHÔNG đổi (21 khoá: hợp đồng v21 + moi của NHU-CAU-1 + gioi_thieu, youtube của THONG-TIN-MON-1)', !!kh && JSON.stringify(Object.keys(kh).sort()) === JSON.stringify(KHOA_MENU_MOI), Object.keys(kh || {}).join(','));
     const q = await menuQuay(m2);
     k('F3 menu quầy: món không ảnh `anh: null`', !!q && q.anh === null, JSON.stringify(q && q.anh));
     const sp = await goi('GET', '/api/pos/kho/san-pham', { tk: tkChu });
@@ -276,7 +283,7 @@ async function main() {
     noiLai();
     k('G4 chạy lại bước nâng cấp: không hỏng', lai.hong === null, String(lai.hong));
     { const bk = doc('server/routes/backup.js');
-      k('G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL', !/name:\s*'pos_anh_mon'/.test(bk) && /BANG_KHONG_XUAT_EXCEL\s*=\s*\['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh'\]/.test(bk)); }   // KHO-GON-2 Q3 + AM-THANH-1 (phiếu 02.12 A5) (LUAT §6.7/§6.8: vẫn so bằng)
+      k('G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES (Excel hằng ngày) và có tên trong BANG_KHONG_XUAT_EXCEL', !/name:\s*'pos_anh_mon'/.test(bk) && /BANG_KHONG_XUAT_EXCEL\s*=\s*\['pos_anh_mon', 'kho_anh_phieu', 'pos_am_thanh', 'pos_anh_the', 'pos_anh_the_them'\]/.test(bk)); }   // KHO-GON-2 Q3 + AM-THANH-1 (phiếu 02.12 A5) + ANH-THE-1 (chủ quán 07.12, cách 1) + ANH-APP-1 (bước 074) (LUAT §6.7/§6.8: vẫn so bằng)
   });
 
   // ═════════════════════════════════════════════════════════════════════════

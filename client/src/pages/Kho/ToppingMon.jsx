@@ -14,7 +14,7 @@ import HopHoi from './HopHoi';
 
 const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
 
-export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong, tenNhom, coDoi }) {
+export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong, tenNhom, coDoi, duocSua }) {
   const [moi, setMoi] = useState('');
   const [hoi, setHoi] = useState(null);
   const [dang, setDang] = useState(false);
@@ -65,7 +65,7 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         {!dsTopping.length && <span className="kho-nho">Chưa có topping — thêm món vào nhóm Topping ở đây</span>}
       </div>
       {f.co_tp && !f.topping.length && <div className="kho-nho kho-thieu" style={{ marginTop: '0.5rem' }}>Chưa tick topping nào — khách sẽ chưa thấy topping.</div>}
-      <h3 className="card-title" style={{ marginTop: '1rem' }}>Ghi chú nhanh</h3>
+      <h3 className="card-title" style={{ marginTop: '1rem' }}>Ghi chú nhanh — nút chọn khi gọi món (quầy và App)</h3>
       <div className="kho-chip-hang">
         {f.ghi_chu_nhanh.map((x) => <button key={x} type="button" className="kho-chip" onClick={() => doi({ ghi_chu_nhanh: f.ghi_chu_nhanh.filter((y) => y !== x) })}>{x} <X className="ic" size="1em" /></button>)}
         {!f.ghi_chu_nhanh.length && <span className="kho-nho">Chưa có — nút chọn nhanh ở khung chọn món (vd Ít đá)</span>}
@@ -74,7 +74,7 @@ export default function ToppingMon({ f, doi, laTp, spId, dsTopping, dsMonThuong,
         <input className="input" maxLength={30} placeholder="Thêm ghi chú nhanh, vd Ít đá" value={moi} onChange={(e) => setMoi(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') themGc(); }} />
         <button type="button" className="btn btn-outline" onClick={themGc}>Thêm</button>
       </div>
-      {spId && tenNhom && (
+      {spId && tenNhom && duocSua && (   /* QUYEN-RA-1 L5: POST /products/:id/chep-nhom — sua_mon_gia */
         <div style={{ marginTop: '0.75rem' }}>
           <button type="button" className="btn btn-outline" disabled={dang || coDoi}
             onClick={() => setHoi({ tieuDe: `Chép cho cả nhóm ${tenNhom}?`, loi: `Mọi món đang bán ở nhóm ${tenNhom} sẽ có topping và ghi chú nhanh y như món này.`, dongY: 'Chép', onDongY: chep })}>

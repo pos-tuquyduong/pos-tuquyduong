@@ -30,7 +30,7 @@ export default function ToppingToiDa() {
 
   return (
     <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--vien)' }}>
-      <div className="card-title" style={{ marginBottom: '0.5rem' }}>Topping</div>
+      <div className="card-title" style={{ marginBottom: '0.5rem' }}>Topping — số phần tối đa mỗi loại / ly</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <label htmlFor="topping-toi-da">Số phần tối đa mỗi topping / ly (1–{TOPPING_PHAN_TRAN}, trống = {TOPPING_PHAN_MAC_DINH}):</label>
         <input id="topping-toi-da" type="number" min="1" max={TOPPING_PHAN_TRAN} placeholder={String(TOPPING_PHAN_MAC_DINH)} value={so}

@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { productsApi, usersApi, authApi, api } from '../utils/api';
+import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } from '../utils/api';   // HAN-CHO-1: fetchCoHan = fetch có hạn chờ
+import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
 import { coChuaLuu } from '../components/thayDoiKho.js';
@@ -26,12 +27,35 @@ import QuaChaoMung from './CaiDat/QuaChaoMung';   // VI-QUA-1: quà chào mừng
 import PinChuQuan from './CaiDat/PinChuQuan';   // GIAO-DIEN-2: đặt / đổi PIN chủ quán (tách khỏi thẻ Hạng)
 import AppKhachHang from './CaiDat/AppKhachHang';   // ND-API-1: khoá sao lưu chỉ đọc nội dung App (chỉ chủ quán)
 import DanhGiaGoogle from './CaiDat/DanhGiaGoogle';   // DANH-GIA-1: mời đánh giá Google (chỉ chủ quán)
+import { OAnhThe } from './BanHang/AnhMon';   // ANH-APP-1: ảnh quà đổi điểm (chỉ chủ quán sửa)
 import AmThanh from './CaiDat/AmThanh';   // AM-THANH-1: tiếng báo ở quầy (thay thẻ chuông đơn App cũ)
 import { taiNhomKhachMoi, luuNhomKhachMoi, doiThanhVien } from './CaiDat/nhomKhachMoi';   // GON-MENU-1: nhóm khách mới tải / lưu / tick dùng chung với Kho › Thiết lập › Giá bán
 
 
+// QUYEN-RA-1 A2: tên vai trò tiếng Việt — bảng tài khoản, ô chọn vai, "Ai được làm gì"
+const TEN_VAI = { owner: 'Chủ quán', manager: 'Quản lý', staff: 'Nhân viên' };
 // UUDAI-1: ba loại mã của khối "Mã giảm & giá hạng" (thẻ Hạng)
 const LOAI_MA_CHUNG = [['uudai_chung_hang_percent', 'Mã giảm %'], ['uudai_chung_hang_fixed', 'Mã giảm tiền'], ['uudai_chung_hang_item', 'Mã giảm 1 món']];
+
+// XOA-TK-1 (A3): công tắc "Cho khách tự xoá tài khoản trên App" — thẻ App khách hàng (chỉ chủ quán; máy chủ cũng chỉ cho chủ quán đổi khoá này).
+// Thiếu khoá = BẬT (bước 046 ghi '1'); tắt → App ẩn nút (hai cửa trả 404).
+function CongTacXoaTK() {
+  const [bat, setBat] = useState(null);
+  useEffect(() => {
+    api.get('/settings').then((r) => setBat((r.data || {}).kh_cho_xoa_tai_khoan !== '0')).catch((e) => baoLoiTu('tải công tắc xoá tài khoản', e));
+  }, []);
+  const doi = async () => {
+    try { await api.put('/settings', { settings: { kh_cho_xoa_tai_khoan: bat ? '0' : '1' } }); setBat(!bat); baoXong(bat ? 'Đã tắt — App ẩn nút xoá tài khoản' : 'Đã bật'); }
+    catch (e) { baoLoiTu('đổi công tắc xoá tài khoản', e); }
+  };
+  if (bat === null) return null;
+  return (
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: '1rem' }}>
+      <input type="checkbox" checked={bat} onChange={doi} />
+      <span><b>Cho khách tự xoá tài khoản trên App</b> — số dư, điểm, voucher, gói, thẻ của khách MẤT, không hoàn; sổ sách giữ ẩn danh (Apple bắt buộc có nút này).</span>
+    </label>
+  );
+}
 
 /** BAO-MAT-POS-3 — ẩn nút Đổi mật khẩu / bật-tắt / Xóa ở dòng của CHÍNH MÌNH (đổi mật khẩu mình ở ô "Đổi mật khẩu của tôi" dưới bảng, cần mật khẩu cũ) và ở dòng
  *  vai trò quản trị (u.quan_tri — máy chủ tính) khi người đăng nhập không phải chủ quán. Chỉ là giao diện: máy chủ vẫn là khoá (users.js). */
@@ -65,7 +89,7 @@ export default function Settings() {
   const [timKiem, datTimKiem] = useSearchParams();
   const theUrl = timKiem.get('the');
   const theHopLe = (t) => laTheCaiDat(t) && hasPermission(QUYEN_THE[t]);
-  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => hasPermission(QUYEN_THE[t])) || 'users';
+  const firstVisibleTab = Object.keys(QUYEN_THE).find(t => hasPermission(QUYEN_THE[t])) || '';   // QUYEN-RA-1 L15: không thẻ nào → '' (báo "chưa được giao việc")
 
   const [tab, setTab] = useState(theHopLe(theUrl) ? theUrl : firstVisibleTab);
   useEffect(() => { if (theHopLe(theUrl) && theUrl !== tab) setTab(theUrl); }, [theUrl]);
@@ -114,6 +138,7 @@ export default function Settings() {
   const [editingPkg, setEditingPkg] = useState(null);
   const [pkgForm, setPkgForm] = useState({ code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
   const [allProducts, setAllProducts] = useState([]); // For package items checklist
+  const [loiSP, setLoiSP] = useState(null);   // HAN-CHO-1: tải danh sách SP hỏng → Thử lại thay "Đang tải SP" mãi
 
   // Flash sale state (F1)
   const [flash, setFlash] = useState({
@@ -185,7 +210,7 @@ export default function Settings() {
   const loadBackupInfo = async () => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/backup/info', {
+      const res = await fetchCoHan('/api/pos/backup/info', {
         headers: { 'Authorization': 'Bearer ' + token }
       });
       const data = await res.json();
@@ -206,7 +231,7 @@ export default function Settings() {
     const token = localStorage.getItem('pos_token');
     const opts = { method, headers: { 'Authorization': 'Bearer ' + token } };
     if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
-    return fetch(url, opts).then(r => r.json());
+    return fetchCoHan(url, opts).then(r => r.json());
   };
 
   // Bước 1 — nhóm sản phẩm "khach_moi": load thành viên hiện có, đổ vào Set để tick sẵn checkbox
@@ -249,12 +274,11 @@ export default function Settings() {
     } : { code: '', name: '', description: '', price: '', unit: 'túi', total_qty: '', package_items: [], is_active: true });
     setShowPkgModal(true);
     // Load products for checklist
-    if (allProducts.length === 0) {
-      pkgApi('GET', '/api/pos/products?with_stock=true').then(data => {
-        if (Array.isArray(data)) setAllProducts(data);
-      }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e));
-    }
+    if (allProducts.length === 0) taiSP();
   };
+  const taiSP = () => { setLoiSP(null); return pkgApi('GET', '/api/pos/products?with_stock=true')
+    .then((data) => { if (!Array.isArray(data)) throw Object.assign(new Error(data?.error || 'Chưa tải được danh sách sản phẩm'), { code: data?.code }); setAllProducts(data); })   // 503 KHO_MAT_KET_NOI của máy chủ (kho quá hạn) cũng là lỗi
+    .catch((e) => { setLoiSP(e); throw e; }).catch((e) => baoLoiTu('tải danh sách sản phẩm cho gói', e)); };
   // GOI-1 (Q1): gói có danh sách loại → Tổng SL SP = cộng SL các loại, không gõ tay (máy chủ cũng tự tính lại).
   const doiLoai = (items) => setPkgForm({ ...pkgForm, package_items: items, total_qty: items.length ? items.reduce((s, i) => s + (i.qty || 0), 0) : pkgForm.total_qty });
   const savePkg = async () => {
@@ -478,7 +502,7 @@ export default function Settings() {
     } catch (err) { baoLoiTu('sửa số quà còn', err); }
   };
   const deleteReward = async (r) => {
-    if (!window.confirm(`Ẩn quà "${r.name}"?`)) return;
+    if (!window.confirm(`Ẩn quà "${r.name}"?${r.anh ? ` Ảnh của quà cũng bị xoá${r.is_active ? ' — muốn giữ ảnh thì bấm nút "Đang bật" (tắt tạm)' : ''}.` : ''}`)) return;   // ANH-APP-1: ẩn quà xoá ảnh cùng giao dịch (phiếu A3); nút bật / tắt giữ ảnh
     try {
       const data = await pkgApi('DELETE', `/api/pos/rewards/${r.id}`);
       if (!data.success) throw data;
@@ -501,10 +525,7 @@ export default function Settings() {
         server_time_vn: data.data.server_time_vn || '',
       });
     }
-    if (allProducts.length === 0) {
-      const prods = await pkgApi('GET', '/api/pos/products?with_stock=true');
-      if (Array.isArray(prods)) setAllProducts(prods);
-    }
+    if (allProducts.length === 0) await taiSP();
   };
   const toggleFlashProduct = (uid) => {
     setFlash(prev => {
@@ -557,21 +578,22 @@ export default function Settings() {
   // ND-API-1: quyền có `nhom` (users.js) → tiêu đề nhóm trước quyền đầu của nhóm, chiếm trọn hàng lưới
   // KHO-SUA-LOAT-1 B1 / B3: quyền có `chi_chu` = dòng chữ (không ô tick); `khong_cho` chứa vai trò → "—" (máy chủ luôn chặn); `luon` chứa vai trò → "luôn"
   // (máy chủ luôn cho) — cùng luật server/kho/quyenKho.js, danh sách ở users.js. Chỉ chủ quán tick / lưu (B4 — máy chủ khoá PUT).
+  // QUYEN-RA-1: một bảng theo nhóm (users.js trả danh sách đã xếp nhóm, có mo_ta); mỗi dòng 2 ô Quản lý · Nhân viên, có chữ vai cạnh ô (điện thoại xuống dòng).
   function oQuyen(p, vai, nen) {
-    if (p.chi_chu) return <div key={`${vai}-${p.key}`} style={{ gridColumn: '1 / -1', fontSize: '0.85rem', color: 'var(--phu)' }}>{p.label}</div>;
+    if (p.chi_chu) return <div key={p.key} style={{ padding: '0.5rem 0', fontSize: '0.85rem', fontStyle: 'italic', color: 'var(--phu)', borderBottom: '1px solid var(--vien)' }}>{p.label}</div>;
     const co = (p.khong_cho || []).includes(vai) ? '—' : (p.luon || []).includes(vai) ? 'luôn' : null;
     return (
       <label key={`${vai}-${p.key}`} className="flex flex-center gap-1" style={{ padding: '0.5rem 0.75rem', cursor: co || !isAdmin ? 'default' : 'pointer',
         background: !co && permissions[vai]?.[p.key] ? nen : 'var(--trang)', border: '1px solid var(--vien)', borderRadius: '6px', fontSize: '0.9rem' }}>
         {co ? <b style={{ minWidth: '16px', textAlign: 'center', flexShrink: 0 }}>{co}</b> : <input type="checkbox" checked={permissions[vai]?.[p.key] || false} disabled={!isAdmin}
           onChange={() => togglePermission(vai, p.key)} style={{ width: '16px', height: '16px' }} />}
-        <span style={{ flex: 1 }}>{p.label}</span>
+        <span>{TEN_VAI[vai]}</span>
       </label>
     );
   }
-  function tieuDeNhom(p, i, vai) {
+  function tieuDeNhom(p, i) {
     if (!p.nhom || p.nhom === allPerms[i - 1]?.nhom) return null;
-    return <div key={`${vai}-nhom-${p.nhom}`} style={{ gridColumn: '1 / -1', fontWeight: 600, marginTop: '0.5rem' }}>{p.nhom}</div>;
+    return <div key={`nhom-${p.nhom}`} style={{ fontWeight: 600, marginTop: '1rem' }}>{p.nhom}</div>;
   }
   const togglePermission = (role, perm) => {
     setPermissions({
@@ -694,9 +716,9 @@ export default function Settings() {
     setExporting(true);
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch('/api/pos/backup/export-all', {
+      const res = await fetchCoHan('/api/pos/backup/export-all', {
         headers: { 'Authorization': 'Bearer ' + token }
-      });
+      }, HAN_QUAY.SAO_LUU_MS);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error);
@@ -719,9 +741,9 @@ export default function Settings() {
   const downloadBackupTable = async (tableName) => {
     try {
       const token = localStorage.getItem('pos_token');
-      const res = await fetch(`/api/pos/backup/export/${tableName}`, {
+      const res = await fetchCoHan(`/api/pos/backup/export/${tableName}`, {
         headers: { 'Authorization': 'Bearer ' + token }
-      });
+      }, HAN_QUAY.SAO_LUU_MS);
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error);
@@ -754,11 +776,11 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const res = await fetch('/api/pos/backup/preview-restore', {
+      const res = await fetchCoHan('/api/pos/backup/preview-restore', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
-      });
+      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: đọc cả tệp sao lưu
 
       const data = await res.json();
       if (data.success) {
@@ -783,11 +805,11 @@ export default function Settings() {
       const formData = new FormData();
       formData.append('file', restoreFile);
 
-      const res = await fetch('/api/pos/backup/restore', {
+      const res = await fetchCoHan('/api/pos/backup/restore', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token },
         body: formData
-      });
+      }, HAN_QUAY.SAO_LUU_MS);   // HAN-CHO-1: khôi phục = một giao dịch mỗi dòng một câu (khoiPhuc.js) — cùng hạn với sao lưu, không 20 s
 
       const data = await res.json();
       if (data.success) {
@@ -814,14 +836,15 @@ export default function Settings() {
       <div className="page-content">
         {['loyalty', 'rewards', 'signup'].includes(tab) && (   // GIAO-DIEN-2: Điểm & quà gồm ba thẻ; hai thẻ kia không có nút riêng ở Quản lý
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-            {[['loyalty', 'Điểm thưởng', 'manage_settings'], ['rewards', 'Kho quà', 'manage_promotions'], ['signup', 'Quà khách mới', 'manage_settings']]
+            {[['loyalty', 'Điểm thưởng', 'manage_promotions'], ['rewards', 'Kho quà', 'manage_promotions'], ['signup', 'Quà khách mới', 'manage_settings']]
               .filter(([t, , q]) => t !== tab && hasPermission(q))
               .map(([t, ten]) => <button key={t} className="btn btn-outline" onClick={() => moThe(t)}>{ten}</button>)}
           </div>
         )}
 
         <div className="card">
-          {loading ? <div className="loading">Đang tải...</div> : tab === 'packages' ? (
+          {!loading && tab === 'appKh' && <CongTacXoaTK />}   {/* XOA-TK-1: công tắc xoá tài khoản — đứng trên thẻ App khách hàng */}
+          {loading ? <div className="loading">Đang tải...</div> : !tab ? <div style={{ color: 'var(--phu)' }}>Bạn chưa được giao việc nào ở đây.</div> : tab === 'packages' ? (
             /* TAB GÓI SẢN PHẨM */
             <>
               <div className="flex flex-between mb-2">
@@ -918,7 +941,7 @@ export default function Settings() {
                               </div>
                             );
                           })}
-                          {allProducts.length === 0 && <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>}
+                          {allProducts.length === 0 && (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> : <div style={{ textAlign: 'center', color: 'var(--phu)', padding: '0.5rem', fontSize: '0.8rem' }}>Đang tải SP...</div>)}
                         </div>
                         {pkgForm.package_items.length > 0 && (
                           <div style={{ fontSize: '0.75rem', color: 'var(--lam)', marginTop: '0.25rem' }}>
@@ -953,7 +976,7 @@ export default function Settings() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Username</th>
+                    <th>Tên đăng nhập</th>
                     <th>Tên hiển thị</th>
                     <th>Vai trò</th>
                     <th>Trạng thái</th>
@@ -968,7 +991,7 @@ export default function Settings() {
                       <td>{u.display_name}</td>
                       <td>
                         <span className={`badge ${u.role === 'owner' ? 'badge-warning' : u.role === 'manager' ? 'badge-info' : 'badge-info'}`}>
-                          {u.role === 'owner' ? 'Owner' : u.role === 'manager' ? 'Manager' : 'Staff'}
+                          {TEN_VAI[u.role] || u.role}
                         </span>
                       </td>
                       <td>
@@ -981,6 +1004,7 @@ export default function Settings() {
                         {u.last_login ? hienNgayGio(u.last_login) : 'Chưa đăng nhập'}
                       </td>
                       <td>
+                        {u.role === 'owner' && !isAdmin ? <div style={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--phu)' }}>Chỉ chủ quán sửa</div> : (
                         <div className="flex gap-1" style={{ justifyContent: 'center' }}>
                           {!anSua && <button
                             className="btn btn-sm btn-outline"
@@ -1013,7 +1037,7 @@ export default function Settings() {
                           >
                             <Trash2 size={14} />
                           </button>}
-                        </div>
+                        </div>)}
                       </td>
                     </tr>
                   ); })}
@@ -1038,58 +1062,25 @@ export default function Settings() {
             /* TAB PHÂN QUYỀN */
             <>
               <div className="flex flex-between mb-2">
-                <div className="card-title" style={{ margin: 0 }}>Phân quyền theo vai trò</div>
+                <div className="card-title" style={{ margin: 0 }}>Ai được làm gì</div>
                 {isAdmin ? <button className="btn btn-primary" onClick={savePermissions} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button> : <span style={{ color: 'var(--phu)', fontSize: '0.9rem' }}>Chỉ chủ quán lưu được</span>}
               </div>
               <p style={{ color: 'var(--phu)', marginBottom: '1rem', fontSize: '0.9rem' }}>
-                Owner luôn có tất cả quyền. Cấu hình quyền cho Manager và Staff.
+                Chủ quán luôn làm được mọi việc. Tick cho Quản lý và Nhân viên.
               </p>
-
-              {/* PHÂN QUYỀN CHO MANAGER */}
-              <div style={{ 
-                marginBottom: '1.5rem', 
-                padding: '1rem', 
-                background: 'var(--vang-nhat)', 
-                borderRadius: '12px',
-                border: '2px solid var(--vang)'
-              }}>
-                <div style={{ 
-                  fontWeight: 'bold', 
-                  marginBottom: '0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: 'var(--vang-dam)'
-                }}>
-                  Phân quyền cho Manager
-                </div>
-                <div className="grid grid-2 gap-1">
-                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'manager'), oQuyen(p, 'manager', 'var(--vang-nhat)')])}
-                </div>
-              </div>
-
-              {/* PHÂN QUYỀN CHO STAFF */}
-              <div style={{ 
-                padding: '1rem', 
-                background: 'var(--luc-nhat)', 
-                borderRadius: '12px',
-                border: '2px solid var(--luc-nhat)'
-              }}>
-                <div style={{ 
-                  fontWeight: 'bold', 
-                  marginBottom: '0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  color: 'var(--luc)'
-                }}>
-                  Phân quyền cho Staff
-                </div>
-                <div className="grid grid-2 gap-1">
-                  {allPerms.map((p, i) => [tieuDeNhom(p, i, 'staff'), oQuyen(p, 'staff', 'var(--luc-nhat)')])}
-                </div>
+              <div>
+                {allPerms.map((p, i) => [tieuDeNhom(p, i), p.chi_chu ? oQuyen(p) : (
+                  <div key={p.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 0', borderBottom: '1px solid var(--vien)' }}>
+                    <div style={{ flex: '1 1 240px' }}>
+                      <div>{p.label}</div>
+                      {p.mo_ta && <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{p.mo_ta}</div>}
+                    </div>
+                    {oQuyen(p, 'manager', 'var(--vang-nhat)')}
+                    {oQuyen(p, 'staff', 'var(--luc-nhat)')}
+                  </div>
+                )])}
               </div>
             </>
           ) : tab === 'backup' ? (
@@ -1118,14 +1109,14 @@ export default function Settings() {
                     gap: '0.5rem'
                   }}>
                     <span><Database className="ic" size="1em" /> Turso Cloud • <strong>{backupInfo.totalRows}</strong> dòng dữ liệu</span>
-                    <button 
+                    {isAdmin ? <button 
                       className="btn btn-primary"
                       onClick={downloadBackupAll}
                       disabled={exporting}
                       style={{ fontSize: '0.85rem' }}
                     >
                       {exporting ? 'Đang xuất...' : <><Download className="ic" size="1em" /> Tải tất cả (.xlsx)</>}
-                    </button>
+                    </button> : <span style={{ fontSize: '0.85rem', color: 'var(--phu)' }}>Chỉ chủ quán tải / khôi phục được</span>}   {/* QUYEN-RA-1 L3 */}
                   </div>
 
                   <div style={{ overflowX: 'auto' }}>
@@ -1134,7 +1125,7 @@ export default function Settings() {
                         <tr>
                           <th>Bảng</th>
                           <th style={{ textAlign: 'right' }}>Số dòng</th>
-                          <th style={{ width: '100px', textAlign: 'center' }}>Tải về</th>
+                          {isAdmin && <th style={{ width: '100px', textAlign: 'center' }}>Tải về</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -1145,7 +1136,7 @@ export default function Settings() {
                               <div style={{ fontSize: '0.8rem', color: 'var(--phu)' }}>{t.name}</div>
                             </td>
                             <td style={{ textAlign: 'right', fontWeight: 'bold' }}>{t.count}</td>
-                            <td style={{ textAlign: 'center' }}>
+                            {isAdmin && <td style={{ textAlign: 'center' }}>
                               <button
                                 onClick={() => downloadBackupTable(t.name)}
                                 style={{
@@ -1159,7 +1150,7 @@ export default function Settings() {
                               >
                                 <Download className="ic" size="1em" /> xlsx
                               </button>
-                            </td>
+                            </td>}
                           </tr>
                         ))}
                       </tbody>
@@ -1168,8 +1159,8 @@ export default function Settings() {
                 </div>
               )}
 
-              {/* Khôi phục */}
-              <div style={{ 
+              {/* Khôi phục — chỉ chủ quán (QUYEN-RA-1 L3) */}
+              {isAdmin && <div style={{ 
                 background: 'var(--vang-nhat)', 
                 padding: '1rem', 
                 borderRadius: '8px',
@@ -1189,7 +1180,7 @@ export default function Settings() {
                     disabled={restoring}
                   />
                 </label>
-              </div>
+              </div>}
 
               {/* Hướng dẫn */}
               <div style={{ 
@@ -1214,7 +1205,7 @@ export default function Settings() {
             <>
               <div className="card-title" style={{ margin: '0 0 0.5rem' }}><Gift className="ic" size="1em" /> Điểm thưởng</div>
               <p style={{ color: 'var(--phu)', fontSize: 13, margin: '0 0 1rem' }}>
-                Các con số dưới đây lưu trong cài đặt, không nằm trong code. Chỉnh xong bấm Lưu là áp dụng ngay.
+                Cách cộng điểm và hạn điểm của khách — quà đổi điểm cài ở thẻ Kho quà. Chỉnh xong bấm Lưu là áp dụng ngay.
               </p>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 0', borderTop: '1px solid var(--vien)' }}>
@@ -1261,11 +1252,12 @@ export default function Settings() {
                 <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--phu)', background: 'var(--kem)', padding: '4px 10px', borderRadius: 6 }}>Chưa bật</span>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>
+              {hasPermission('manage_settings') && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1rem' }}>   {/* QUYEN-RA-1 Q5: lưu qua PUT /settings */}
                 <button className="btn btn-primary" onClick={saveLoyalty} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button>
-              </div>
+              </div>}
+              {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
               <TichDiem />
               <QuaChaoMung />
               <MauVoucher />
@@ -1572,6 +1564,8 @@ export default function Settings() {
               {rewards.length === 0 ? (
                 <p style={{ color: 'var(--phu)', fontSize: 13 }}>Chưa có quà nào. Thêm ở trên.</p>
               ) : (
+                <>
+                <div className="kho-nho" style={{ margin: '0 0 0.5rem' }}>Ảnh quà (ô tròn trước tên) — khách thấy trong mục Đổi quà trên web</div>{/* ANH-APP-1: nói rõ ảnh hiện ở đâu — đứng NGOÀI khung cuộn ngang của bảng */}
                 <div className="table-responsive">
                 <table className="table" style={{ width: '100%', fontSize: 13 }}>
                   <thead>
@@ -1589,7 +1583,12 @@ export default function Settings() {
                   <tbody>
                     {rewards.map(r => (
                       <tr key={r.id} style={{ borderTop: '1px solid var(--vien)', opacity: r.is_active ? 1 : 0.5 }}>
-                        <td style={{ padding: '8px' }}>{r.name}</td>
+                        <td style={{ padding: '8px' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <OAnhThe api={anhTheApi} loai="qua" ma={r.id} anh={r.anh} ten={r.name} laChu={toi?.role === 'owner'}
+                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} />{r.name}
+                          </span>
+                        </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
                         <td style={{ padding: '8px', textAlign: 'right', fontWeight: 600 }}>{r.points_cost} đ</td>
                         <td style={{ padding: '8px' }}>
@@ -1619,6 +1618,7 @@ export default function Settings() {
                   </tbody>
                 </table>
                 </div>
+                </>
               )}
             </>
           ) : tab === 'flash' ? (
@@ -1677,7 +1677,7 @@ export default function Settings() {
                   Chọn món được sale <span style={{ fontWeight: 400, color: 'var(--phu)', fontSize: 12 }}>· {flash.product_keys.length} món</span>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--phu)', marginBottom: 8 }}>Tích món muốn giảm. Món không tích giữ giá gốc.</div>
-                {allProducts.length === 0 ? (
+                {allProducts.length === 0 ? (loiSP ? <ThuLai loi={loiSP} onThuLai={taiSP} /> :
                   <div style={{ color: 'var(--phu)', fontSize: 13 }}>Đang tải sản phẩm...</div>
                 ) : (
                   <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--vien)', borderRadius: 8 }}>
@@ -1732,11 +1732,12 @@ export default function Settings() {
                 </label>
               ))}
               <div style={{ padding: '0.5rem 0', borderTop: '1px solid var(--vien)', fontSize: 13, color: 'var(--phu)' }}>Quà đổi điểm: luôn dùng chung</div>
-              <div style={{ marginTop: '0.5rem' }}>
+              {hasPermission('manage_settings') && <div style={{ marginTop: '0.5rem' }}>   {/* QUYEN-RA-1 L12: lưu qua PUT /settings */}
                 <button className="btn btn-primary" onClick={saveUuDaiChung} disabled={saving}>
                   <Save size={16} /> {saving ? 'Đang lưu...' : 'Lưu'}
                 </button>
-              </div>
+              </div>}
+              {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
             </>
           ) : tab === 'gioHoatDong' ? (
             <GioHoatDong />
@@ -1817,7 +1818,7 @@ export default function Settings() {
                   value={userForm.role}
                   onChange={e => setUserForm({ ...userForm, role: e.target.value })}
                 >
-                  {[['staff', 'Staff'], ['manager', 'Manager'], ['owner', 'Owner']].filter(([v]) => vaiTroChonDuoc(v, isAdmin, editingUser?.role))
+                  {[['staff', TEN_VAI.staff], ['manager', TEN_VAI.manager], ['owner', TEN_VAI.owner]].filter(([v]) => vaiTroChonDuoc(v, isAdmin, editingUser?.role))
                     .map(([v, ten]) => <option key={v} value={v}>{ten}</option>)}
                 </select>
               </div>

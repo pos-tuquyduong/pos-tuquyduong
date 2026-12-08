@@ -7,13 +7,14 @@
  * công tắc); dòng "Khách thấy trên App: …" (chủ / quản lý) ở đầu danh sách = kết quả thật của /products/nhom/xem-truoc. B6: trong "Sắp thứ tự" có
  * nút "Xếp theo bán chạy (30 ngày)" — máy chủ đếm số phần, màn xếp (xepBanChay) rồi lưu bằng CÙNG đường PUT /products/nhom-thu-tu.
  * Chip "Chưa sẵn sàng bán N" = đúng danh sách + số máy chủ trả (/kho/mon-chua-san — cùng vị từ quầy chặn bán), không xét lại ở màn.
+ * ANH-THE-1 A7: hộp sửa nhóm có ô ảnh nhóm (chỉ chủ quán đổi) — ảnh đọc từ GET /products/nhom (`/kho` không kèm ảnh), dùng ở tab nhóm màn Bán hàng.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Pencil, TriangleAlert } from 'lucide-react';
-import { api } from '../../utils/api';
+import { api, anhTheApi } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { baoXong, baoLoiTu } from '../../components/thongBaoKho.js';
-import AnhMon from '../BanHang/AnhMon';
+import AnhMon, { OAnhThe, OAnhCoDinh } from '../BanHang/AnhMon';
 import ToppingToiDa from '../CaiDat/ToppingToiDa';
 import { boDau, monNhom, soMonNhom, xepBanChay } from './chung';
 import { MonDaXoa } from './XoaMon';   // XOA-MON-1
@@ -23,8 +24,8 @@ const KIEU = { pha_tai_cho: 'Pha khi có đơn', lam_san: 'Làm sẵn' };   // k
 const chuaCoGia = (p) => !!p.is_active && p.price === null;
 
 export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
-  const { hasPermission } = useAuth();
-  const duocSua = hasPermission('manage_settings');   // công tắc hiện quầy / App: máy chủ kiểm quyền này lần nữa
+  const { hasPermission, user } = useAuth();
+  const duocSua = hasPermission('sua_mon_gia');   // QUYEN-RA-1 L5: mọi nút sửa món / nhóm / thứ tự — máy chủ kiểm quyền này lần nữa
   const [chuaSan, setChuaSan] = useState({ ids: new Set(), so: 0 });
   useEffect(() => {
     api.get('/kho/mon-chua-san').then((r) => setChuaSan({ ids: new Set(r.mon.map((m) => m.san_pham_id)), so: r.so })).catch((e) => baoLoiTu('tải món chưa sẵn sàng', e));
@@ -33,6 +34,10 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
   useEffect(() => {
     quanLy && api.get('/products/nhom/xem-truoc').then((r) => setXem(r.data || [])).catch((e) => { setXem(null); baoLoiTu('tải nhóm khách thấy trên App', e); });   // tải hỏng → không vẽ dòng (không để số cũ nói sai)
   }, [dl, quanLy]);
+  const [anhNhom, setAnhNhom] = useState({});   // ANH-THE-1: mã nhóm → đường dẫn ảnh (cùng biểu thức BanHangMoi); tải hỏng → ô hiện hình ly
+  useEffect(() => {
+    api.get('/products/nhom').then((r) => setAnhNhom(Object.fromEntries((r.data || []).filter((g) => g.anh).map((g) => [g.ma, g.anh])))).catch((e) => baoLoiTu('tải ảnh nhóm', e));
+  }, [dl]);
   const nhomTrenApp = [...new Map((xem || []).map((x) => [x.nhom, x])).values()].sort((a, b) => a.nhom_thu_tu - b.nhom_thu_tu);
   const [tim, setTim] = useState('');
   const [loc, setLoc] = useState(null);   // null | 'gia' | 'san'
@@ -57,6 +62,8 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
     try { await viec(); baoXong(loiBao); if (!giuMo) setNhap(null); await tai(); } catch (e) { baoLoiTu(viecLoi, e); } finally { setDang(false); }
   };
   const nhomSua = nhap?.ma ? nhom.find((g) => g.ma === nhap.ma) : null;
+  const oAnhNhom = nhomSua && <OAnhThe api={anhTheApi} loai="nhom" ma={nhomSua.ma} anh={anhNhom[nhomSua.ma] ?? null} ten={nhomSua.ten} laChu={user?.role === 'owner'}
+    onDoi={(a) => setAnhNhom((m) => ({ ...m, [nhomSua.ma]: a }))} />;   // ANH-THE-1: ô ảnh nhóm — MỘT chỗ cho hộp sửa nhóm thường và nhóm cố định
   // GON-MENU-2: CÙNG route NHOM-MON-1 mà bảng Nhóm món cũ (NhomGiaBan) từng gọi — không route mới
   const batQuay = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_quay: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm ở quầy' : 'Đã ẩn nhóm ở quầy', 'đổi hiện ở quầy', true);
   const batApp = (bat) => lam(() => api.put(`/products/nhom/${nhap.ma}`, { hien_app: bat ? 1 : 0 }), bat ? 'Đã hiện nhóm trên App' : 'Đã ẩn nhóm trên App', 'đổi hiện trên App', true);
@@ -103,13 +110,16 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
       {quanLy && xem && <p className="kho-nho">Khách thấy trên App: {nhomTrenApp.length ? nhomTrenApp.map((n) => `${n.nhom_ten} (${xem.filter((x) => x.nhom === n.nhom).length})`).join(' · ') : 'chưa có món nào'}</p>}
       <div className="kho-hang">
         <input className="input" placeholder="Tìm món" value={tim} onChange={(e) => setTim(e.target.value)} />
-        {quanLy && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}
-        {quanLy && <button className="btn btn-outline" onClick={() => setNhap({ ma: null, ten: '' })}>+ Nhóm mới</button>}
-        {quanLy && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
-        {sapXep && quanLy && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
+        {duocSua && <button className="btn btn-primary" onClick={onThem}>+ Thêm món</button>}
+        {duocSua && <button className="btn btn-outline" onClick={() => setNhap({ ma: null, ten: '' })}>+ Nhóm mới</button>}
+        {duocSua && <button className="kho-chip" aria-pressed={sapXep} onClick={() => { setSapXep(!sapXep); setDem({}); }}>{sapXep ? 'Xong sắp xếp' : 'Sắp thứ tự'}</button>}
+        {sapXep && duocSua && <button className="btn btn-outline" disabled={dang} onClick={xepBan}>Xếp theo bán chạy (30 ngày)</button>}
       </div>
+      {quanLy && <OAnhCoDinh api={anhTheApi} ma="tat_ca" ten="Tất cả" laChu={user?.role === 'owner'} />}{/* ANH-APP-1: ô "Tất cả" đứng đầu hàng tab nhóm */}
       {nhap?.coDinh && (
         <div style={{ marginTop: '0.5rem' }}>
+          {nhomSua && <div className="kho-nho" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0.5rem 0' }}>
+            Ảnh nhóm {nhomSua.ten} — hiện ở thanh nhóm màn Bán hàng và trên web {oAnhNhom}</div>}{/* ANH-APP-1 (A1): nhóm cố định (Topping) cũng gắn được ảnh — trước đây khối này không có ô ảnh */}
           <ToppingToiDa />
           <button className="btn btn-outline" onClick={() => setNhap(null)}>Đóng</button>
         </div>
@@ -131,6 +141,7 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             <button className="btn btn-primary" disabled={dang} onClick={xoaKemMon}>Xoá nhóm và {con} món</button>
             <button className="btn btn-outline" onClick={() => setNhap({ ...nhap, xoa: false })}>Thôi</button>
           </>}
+          {oAnhNhom}
           {nhomSua && <>
             <label className="kho-nho"><input type="checkbox" checked={!!nhomSua.hien_quay} disabled={!duocSua || dang} onChange={(e) => batQuay(e.target.checked)} /> Hiện ở quầy</label>
             <label className="kho-nho"><input type="checkbox" checked={!!nhomSua.hien_app} disabled={!duocSua || dang} onChange={(e) => batApp(e.target.checked)} /> Hiện trên App</label>
@@ -144,9 +155,9 @@ export default function DanhSachMon({ dl, quanLy, onMo, onThem, tai }) {
             <div className="kho-nhom-dau">
               <h3 className="card-title">{n.ten}</h3>
               {n.co_dinh && <span className="kho-nho">nhóm cố định</span>}
-              {quanLy && n.ma && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Sửa nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten, coDinh: !!n.co_dinh })}><Pencil size={14} /></button>}
+              {n.ma && (duocSua || (quanLy && n.co_dinh)) && <button className="btn btn-sm btn-outline kho-sap-nut" aria-label={`Sửa nhóm ${n.ten}`} onClick={() => setNhap({ ma: n.ma, ten: n.ten, coDinh: !!n.co_dinh })}><Pencil size={14} /></button>}
               {sapXep && dem[n.ma] != null && <span className="kho-nho">{dem[n.ma]} phần</span>}
-              {quanLy && sapXep && n.ma && <>
+              {duocSua && sapXep && n.ma && <>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm lên" disabled={dang || i <= 0} onClick={() => doiNhom(i, -1)}>↑</button>
                 <button className="btn btn-sm btn-outline kho-sap-nut" aria-label="Nhóm xuống" disabled={dang || i >= nhom.length - 1} onClick={() => doiNhom(i, 1)}>↓</button>
               </>}
