@@ -4,8 +4,11 @@
  *  - BamXemAnh: bọc ảnh nhỏ thành nút mở hộp; chưa có ảnh → trả nguyên hình mặc định, không bấm được. Không nổi bọt lên thẻ cha.
  *  - NutTaiAnh: tải đúng bản máy chủ đang lưu (utils/anh.js). `layTep` = api.taiTep do màn đưa vào — tệp này KHÔNG nhập utils/api (xem utils/anh.js).
  * Chỉ dùng useState / useEffect: các bài thử cũ dựng màn bằng React giả không có useId / useLayoutEffect / useCallback.
+ * Hộp vẽ thẳng vào document.body (createPortal): vẽ tại chỗ thì khối cha ăn vào hộp — luật `.kho-anh-hd img` ép ảnh 84 px, hàng đang tắt
+ * (opacity 0.5) làm mờ hộp và nhốt z-index để thanh dưới đè lên (soát vòng 1–2). Bấm trong hộp vẫn nổi bọt theo cây React → mọi nút đều chặn.
  */
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { taiAnhVe, taiDuoc } from '../utils/anh.js';
 import { baoLoiTu } from './thongBaoKho.js';
 
@@ -28,7 +31,7 @@ export default function XemAnh({ anh, ten, tenTep, layTep, onDong }) {
     return () => window.removeEventListener('keydown', phim);
   }, [onDong]);
   const dong = (e) => { e.stopPropagation(); onDong(); };
-  return (
+  const hopXem = (
     <div className="xem-anh-nen" role="dialog" aria-label={ten} onClick={dong}>
       <div className="xem-anh-hop" onClick={(e) => e.stopPropagation()}>
         <div className="xem-anh-dau"><b>{ten}</b><button type="button" className="xem-anh-dong" aria-label="Đóng" onClick={dong}>✕</button></div>
@@ -37,6 +40,7 @@ export default function XemAnh({ anh, ten, tenTep, layTep, onDong }) {
       </div>
     </div>
   );
+  return createPortal(hopXem, document.body);
 }
 
 export function BamXemAnh({ anh, ten, tenTep, layTep, style, children }) {
