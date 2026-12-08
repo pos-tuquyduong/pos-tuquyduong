@@ -1,0 +1,48 @@
+QUAN-TT-1 — bằng chứng ĐỎ trên code GỐC (cây ad36e89 = main f17fa62 + phiếu: chưa sửa server/, client/src, HOP_DONG_API_KH.md) + bài thử bản cuối ở HEAD
+Lệnh: python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89   (khuôn cổng A11: git archive cây gốc + chép đè 3 bài thử của HEAD)
+(Lần chạy tay đầu tiên trên gốc, trước khi vá — `node cong_cu/thu_QUANTT1.js` ở f2285d1d: 19 đạt · 53 hỏng. Sau đó chỉ sửa cách bài giả lập nút đồng ý
+ của HopHoi (7b163c9e: đóng hộp rồi làm, y như HopHoi.jsx) — trên gốc vẫn 19 đạt · 53 hỏng như dưới.)
+
+== CÂY GỐC ad36e89 · cong_cu/thu_QUANTT1.js (bài MỚI): thoát 1 — 19 đạt · 53 hỏng
+   ✗ A1 lưu 6 ô → 200; GET /settings đọc lại đúng 6 giá trị (cắt khoảng trắng hai đầu)  — HTTP 200 ["  Tứ Quý Đường  ", …]
+   ✗ A2 email sai (không @ / thiếu tên miền / khoảng trắng) → 400 EMAIL_SAI, không ghi khoá nào  — HTTP 200 (×3)
+   ✗ A2b email 121 ký tự → 400 EMAIL_SAI
+   ✗ A3 link chỉ đường sai (http · tên miền khác · google.com không /maps · goo.gl không /maps · userinfo · cổng · đuôi lạ · không giao thức · javascript ·
+     khoảng trắng giữa · /mapsx · tên miền con khác) → 400 BAN_DO_SAI  — HTTP 200 (×12)
+   ✗ A3c link chữ hoa → 200, lưu dạng chuẩn https://maps.app.goo.gl/AbCd  — HTTP 200
+   ✗ A4 link 501 ký tự → 400 QUA_DAI  — HTTP 200
+   ✗ A4 ten / dia_chi / dien_thoai / zalo: đúng trần → 200; trần + 1 → 400 QUA_DAI  — HTTP 200 · HTTP 200 (×4)
+   ✗ A4b ô quán không phải chữ (số / mảng) → 400, không ghi
+   ✗ A6 cờ web "2" / trường lạ / rỗng → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào  — HTTP 200 (×3)
+   ✗ B1 chưa cài cờ web nào → mọi ô có giá trị đều HIỆN (6 trường đúng giá trị)  — … "zalo":null,"email":null}
+   ✗ B5 đúng 7 khoá: 6 trường (gồm ban_do) + success  — ["success","ten","dia_chi","dien_thoai","zalo","email"]
+   ✗ B2 bỏ tích "Hiện trên web" ô ten / dia_chi / dien_thoai / zalo / email / ban_do (cờ '1') → null, ô khác vẫn hiện (×6)
+   ✗ B3 tích lại (cờ '0') → zalo / email / ban_do hiện (×3)
+   ✗ B4 trống / chỉ khoảng trắng / chưa có → null (dù tích hiện)
+   ✗ C: bài chạy hết mục  — Cannot read properties of null (reading 'napQuan')        (gốc chưa có client/src/utils/thongTinQuan.js)
+   ✗ D: bài chạy hết mục  — Cannot read properties of null (reading 'chuRiengHoaDon')
+   ✗ E: bài chạy hết mục  — Cannot find module '…/server/utils/thongTinQuan.js'
+   ✗ F1 mở khối → form hiện, có onDoi
+   ✗ F1c đã sửa chưa Lưu → thu gọn: hộp "Chưa lưu — bỏ thay đổi?", form VẪN mở
+   ✗ F1d [Ở lại] → hộp đóng, form còn
+   ✗ F1e [Bỏ thay đổi] → khối thu gọn, hộp đóng
+   ✗ F1f sửa rồi Lưu (form báo hết đổi) → thu gọn không hỏi
+   ✗ F2b sửa mô tả → onDoi(true) + sổ chưa lưu có mục + hộp đóng trang của trình duyệt  — [[],{}]
+   ✗ F2c Lưu xong → onDoi(false), sổ chưa lưu rỗng  — [[],{}]
+   ✗ F3 Kho › món: nút lui hỏi khi món có đổi HOẶC sổ chưa lưu có mục (form mô tả)
+   ✗ F4 nút ← khi còn thay đổi chưa lưu → hộp "Chưa lưu — bỏ thay đổi?", CHƯA đi  — ["/quan-ly"]
+   ✗ F5 Cài đặt: đổi thẻ khi chưa lưu hỏi bằng hộp trong màn (hoiBo), không window.confirm  — const doiThe = (t) => {
+   ✗ G: bài chạy hết mục  — Build failed with 1 error:                                 (gốc chưa có pages/CaiDat/ThongTinQuan.jsx)
+   (xanh trên gốc — đúng ý, ca K5 / ranh giới phía hợp lệ: A2b email 120, A2c email trống, A3b 5 link đúng, A4 link 500, A5 nhân viên 403, A5b quản lý 200,
+    A6b cờ 0/1, A7 khoá khác, B3 ten/dia_chi/dien_thoai, F1b không sửa → thu gọn ngay, F2 chưa sửa, F4b, F4c không có gì chưa lưu → đi ngay)
+
+== CÂY GỐC ad36e89 · cong_cu/thu_HOPDONG_KH.js (bài SỬA — thêm ca v45, đỏ trên gốc): thoát 1 — 186 đạt · 1 hỏng
+   ✗ v45: khối máy đọc GET /quan có ban_do; dòng bảng /quan nhắc ban_do; "Ghi chú v45" nói ban_do + "Hiện trên web"; nhật ký v45 QUAN-TT-1; PHIEN_BAN ≥ 45  — ["ten","dia_chi","dien_thoai","zalo","email"]
+
+== CÂY GỐC ad36e89 · cong_cu/thu_ANHAPP1.js (bài SỬA — danh sách trắng khoá /quan, LUAT §6.7: thêm ban_do, vẫn so BẰNG): thoát 1 — 87 đạt · 1 hỏng
+   ✗ B4j /quan KHÔNG token → 200, đúng 6 khoá + success, lấy từ khoá store_name / store_address / store_phone  — {"success":true,"ten":"TÚ QUÝ ĐƯỜNG",…}
+
+Số ca trên code ĐÃ VÁ (HEAD a8c27868):
+SỐ CA cong_cu/thu_QUANTT1.js: 108
+SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
+SỐ CA cong_cu/thu_ANHAPP1.js: 88
