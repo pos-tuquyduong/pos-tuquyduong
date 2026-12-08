@@ -16,8 +16,8 @@ xongViec 80–89, moLai 92–98), `server/nang_cap/033_viec_kho.js`, `067_viec_d
 - Giao một người: `giao = 'nv'` + `nguoi_nhan` (CHECK của kho_viec_mau đóng 5 giá trị — không đổi CHECK). Ca: `sang` / `toi` / `tat_ca` (nhóm giao Kho có sẵn).
 - Cần kiểm lại: trạng thái nằm NGAY trên dòng việc (`kiem_tt` cho → dat | lam_lai) thay vì pos_yeu_cau — pos_yeu_cau bắt `het_han NOT NULL` + khoá theo thẻ
   gift, hộp / tóm tắt viết riêng cho in_gift; dòng việc là một nguồn. Hộp **Cần duyệt** (`duLieu.hop`) đọc thêm `viec_kiem`, `tomTat` thêm `kiem_ids` (khuôn VIEC-DUYET-1).
-- Sinh bản lặp: `kho/viec.js sinhViec` tách 2 câu — mẫu Kho giữ NGUYÊN luật cũ (ngày đã sinh thì mẫu thêm giữa ngày áp từ mai — KHOGON1 A3c), mẫu giao
-  `INSERT OR IGNORE` theo `ux_kho_viec_ngay_mau` (mở hai lần không thành hai) + lọc `thu_lap`. Tạo việc lặp → sinh luôn bản hôm nay (nếu đúng thứ).
+- Sinh bản lặp (sửa theo code thật, vòng 4): `kho/viec.js sinhViec` vẫn MỘT câu nhưng chỉ lấy mẫu Kho (`nguoi_giao IS NULL`) — mẫu Kho giữ NGUYÊN luật cũ (ngày đã sinh thì mẫu thêm giữa ngày áp từ mai — KHOGON1 A3c), mẫu giao sinh
+  riêng ở `server/viec/giaoViec.js sinh` bằng `INSERT OR IGNORE` theo `ux_kho_viec_ngay_mau` (mở hai lần không thành hai) + lọc `thu_lap`. Tạo việc lặp → sinh luôn bản hôm nay (nếu đúng thứ).
 - Dọn (khi có người mở POS, không cron): ảnh `luc <= bây giờ − 30 ngày` (so bằng: 29 giữ / 30 xoá); dòng việc giao `ngay < hôm nay − 12 tháng`. Hằng số
   có tên `GIU_ANH_NGAY`, `GIU_DONG_THANG` ở `server/viec/tinh.js`, hiện (chỉ đọc) ở Cài đặt việc. Chạy trong GET danh sách + tóm tắt (tóm tắt: một lần / ngày / máy chủ).
 - Sao lưu: kho_viec_mau, kho_viec, pos_viec_cai_dat ĐÃ có trong `BACKUP_TABLES` (cột mới tự theo vì xuất `SELECT *`); `kho_anh_viec` vào `BANG_KHONG_XUAT_EXCEL`
@@ -35,13 +35,13 @@ xongViec 80–89, moLai 92–98), `server/nang_cap/033_viec_kho.js`, `067_viec_d
 | `POST /viec/giao/:id/xong` | người làm | thân = byte ảnh (tuỳ chọn). Cần ảnh mà không ảnh → 400 CAN_ANH; tên + giờ do máy chủ ghi; một giao dịch (ảnh + xong); câu ghi `xong_luc IS NULL` |
 | `GET /viec/giao/:id/anh` | ai xem được việc | ảnh (data URL) — xem không được → 403 |
 | `POST /viec/giao/:id/kiem` | người giao / chủ quán, ≠ người làm | `{ dat: true }` → Đạt · `{ dat: false, ly_do }` → Làm lại (mở lại việc, xoá ảnh cũ, ghi lý do) |
-| `GET /viec/tom-tat` (sửa) | mọi người | thêm `nhac` (sắp hạn / quá hạn của tôi · quá hạn việc tôi giao / chủ quán), `kiem_ids`, `im_giao` (ngoài giờ) |
+| `GET /viec/tom-tat` (sửa) | mọi người | thêm `nhac` (sắp hạn / quá hạn của tôi · quá hạn việc tôi giao / chủ quán), `kiem_ids`, cờ ngoài giờ `im.giao_viec` |
 
 Quyền xem (MỘT vị từ `tinh.xemDuoc`): chủ quán · người giao · người làm · `ai_xem = 'ql'` + quản lý · `ai_xem = 'tat_ca'`. Người làm (`tinh.laNguoiLam`):
 `nguoi_nhan` = tôi; `tat_ca`; `sang`/`toi` → nhân viên (đã chọn ca thì đúng ca). Đường song song phải chặn (K4): `POST /kho/viec/:id/xong` và `/mo-lai` của
 Kho với dòng `nguoi_giao` → 409 (bỏ qua cổng ảnh / kiểm); `homNay` của Kho bỏ dòng giao (đã có tab riêng); danh sách Kho chỉ hiện việc Kho như cũ.
 Quá hạn: `bây giờ > han_luc` (đúng mốc chưa quá — cùng quy ước `quaGio` Kho). Sắp hạn: `han_luc − N phút <= bây giờ <= han_luc`.
-"Cuối ca" = giờ đóng cửa hôm nay theo Giờ hoạt động (`gioHoatDong.caCuaNgay`); chưa cài lịch → 23:59. **Mặc định của máy — chủ quán đổi thì chat sửa phiếu.**
+"Cuối ca" = giờ đóng cửa hôm nay theo Giờ hoạt động (`gioHoatDong.dangMo(...).hom_nay.dong` — giờ đóng thật, có thể qua nửa đêm); chưa cài lịch → 23:59. **Mặc định của máy — chủ quán đổi thì chat sửa phiếu.**
 
 ## 3. Màn quầy
 
@@ -90,5 +90,5 @@ dọn ảnh `<` thay `<=`, bỏ lọc thu_lap, bỏ chặn đường Kho, coTien
 - Sao lưu: agent cho rằng BANG_KHONG_XUAT_EXCEL không ai dùng — SAI: `cong_cu/thu_SAOLUU2.js` D2c đọc nó (bảng mới phải ở một trong hai danh sách). Thêm
   `kho_anh_viec` vào đó + sửa ĐÚNG dòng danh sách của 5 bài so bằng (thu_NHUCAU1, thu_KHOGON2, thu_ANHTHE1, thu_ANHAPP1, thu_ANHMON1 — LUAT §6.7, vẫn so BẰNG).
 - Khôi phục sao lưu cũ đè `co_anh` mà không có ảnh → GET ảnh trả 404 "ảnh đã xoá" (an toàn, không tiền) — ghi Phát hiện.
-- Ca thêm: hạn cuoi_ca / ngay, ai_xem mặc định 'ql', giao sang / toi / tat_ca, im_giao ngoài giờ, mốc 12 tháng ngay trước / sau, chạy lại bước nâng cấp không đổi,
+- Ca thêm: hạn cuoi_ca / ngay, ai_xem mặc định 'ql', giao sang / toi / tat_ca, im.giao_viec ngoài giờ, mốc 12 tháng ngay trước / sau, chạy lại bước nâng cấp không đổi,
   kho_anh_viec KHÔNG trong BACKUP_TABLES; lọc màn (locViec) Tôi giao / người / ca; đột biến INSERT OR IGNORE → INSERT.

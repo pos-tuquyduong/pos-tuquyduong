@@ -281,6 +281,13 @@ async function main() {
     const chuKiem = await kiem(DEN, { dat: true });
     k('G3 người giao tự làm việc Cả quán rồi tự bấm Đạt → 403 TU_DUYET; chủ quán Đạt được', la(denX, 200) && la(tuKiem, 403, 'TU_DUYET') && la(chuKiem, 200),
       `${moTa(denX)} / ${moTa(tuKiem)} / ${moTa(chuKiem)}`);
+    // vòng sửa 4 — chủ quán tự làm việc CHÍNH MÌNH giao có "Cần kiểm lại": không còn ai kiểm (TU_DUYET chặn chủ quán) → không vào chờ kiểm, không kẹt
+    const chuLam = idCua(await tao({ ten: 'Chủ tự làm', giao: 'tat_ca', can_kiem: true, ai_xem: 'tat_ca' }, TK.chu));
+    const chuXong = await xong(chuLam, TK.chu);
+    const rc = await dong(chuLam);
+    const hopChu2 = await goi('GET', '/pos/viec/hop', undefined, TK.chu);
+    k('G3 chủ quán tự làm việc mình giao (cần kiểm lại) → xong luôn, KHÔNG chờ kiểm, không vào hộp Cần duyệt', la(chuXong, 200) && !!rc?.xong_luc && rc?.kiem_tt == null
+      && !(hopChu2.j.viec_kiem || []).some((v) => v.id === chuLam), moTa(chuXong) + ' ' + rc?.kiem_tt);
     const [x1, x2] = await Promise.all([xong(QUET, TK.nvA), xong(QUET, TK.nvB)]);
     const dq = await dong(QUET);
     k('G3 hai người cùng bấm xong → một lần ghi (một 200, một 409)', [x1.status, x2.status].sort().join(',') === '200,409', `${moTa(x1)} / ${moTa(x2)}`);
@@ -418,6 +425,17 @@ async function main() {
       `ngoài giờ ${ngoaiGio.keu}`);
     k('G4 ViecNoi thật: thẻ nhắc của nvb vẽ cho nvb (đếm vào số), đổi sang nva → KHÔNG còn thẻ', (rieng.cua.nhac || []).length === 1 && rieng.cua.so === 1
       && (rieng.khac.nhac || ['X']).length === 0 && rieng.khac.so === 0, JSON.stringify([rieng.cua.so, rieng.khac.so]));
+    // vòng sửa 4 — nhánh "việc chờ kiểm mới" của cùng hook: dải Cần duyệt +n; tiếng theo cùng cổng máy dùng chung / ngoài giờ
+    const kiemMot = async (mayChung, im = false) => {
+      bo.clear(); bo.set('viec_kiem_da_thay:nvb_gv', '[]');
+      if (mayChung) bo.set(C.KHOA_MAY_CHUNG || 'x', '1');
+      Object.assign(globalThis.__GV || {}, { keu: [], tom: { so: 1, nhac: [], kiem_ids: [5], im: { giao_viec: im }, am: { giao_viec: 'viec_moi' } } });
+      const ve = VN.chay ? await VN.chay('nvb_gv') : () => ({});
+      return { keu: (globalThis.__GV?.keu || []).length, moi: ve('nvb_gv').moi };
+    };
+    const [kChung, kRieng, kNgoai] = [await kiemMot(true), await kiemMot(false), await kiemMot(false, true)];
+    k('G4 ViecNoi thật: việc chờ kiểm mới → dải "Cần duyệt" +1 ở mọi máy; máy riêng kêu một lần; máy dùng chung / ngoài giờ KHÔNG kêu', !!VN.chay
+      && kChung.moi === 1 && kRieng.moi === 1 && kNgoai.moi === 1 && kRieng.keu === 1 && kChung.keu === 0 && kNgoai.keu === 0, JSON.stringify([kChung, kRieng, kNgoai]));
     const dai = (nh) => (VN.DaiViec ? VN.DaiViec({ viec: { moi: 0, deBiet: [], nhac: nh, xemMoi() {}, anDeBiet() {} } }) : 'X');
     const coDai = dai([{ id: 7, ten: 'Lau kính', muc: 'qua', han_luc: '2026-12-08T10:00:00' }]);
     k('G4 dải nhắc: có nhắc → một dòng "việc quá hạn" kèm tên + giờ; không nhắc → không vẽ', !!coDai && coDai !== 'X' && /1 việc quá hạn: Lau kính \(10:00\)/.test(chuTrong(coDai))

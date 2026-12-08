@@ -18,6 +18,7 @@
 - "Cuối ca" của việc LẶP khi quán đóng qua nửa đêm → giờ hạn hằng ngày 23:59 (việc một lần vẫn hạn đúng giờ đóng hôm sau).
 - Việc giao Ca sáng / Ca tối: người làm là NHÂN VIÊN (chưa chọn ca → cả hai ca). Quản lý KHÔNG là người làm việc ca (màn không cho quản lý chọn ca) — vòng 1
   đã đổi rồi vòng soát 2 bắt là nới quyền xem "Riêng" cho mọi quản lý → trả về như kế hoạch; chủ quán muốn khác thì chốt (xem Phát hiện).
+- Chủ quán tự làm việc CHÍNH MÌNH giao có "Cần kiểm lại" → báo xong là xong (không chờ kiểm — không còn ai kiểm được; vòng sửa 4).
 - "Cuối ca" của việc LẶP = giờ đóng của NGÀY TẠO, cố định mỗi ngày (lịch đóng khác theo thứ → chọn "Trước HH:MM").
 
 ## Chỗ vá → đột biến (viec/GIAO-VIEC-1/dot_bien.py — cổng A17 / A18)
@@ -68,6 +69,8 @@
 | vòng sửa 2: CON_LAM vế việc một lần | VS-CONLAM-MOT-LAN |
 | vòng sửa 2: docHien vế đang chờ kiểm | BV-DOCHIEN-CHO |
 | vòng sửa 2: nhịp tóm tắt sinh bản lặp (moiNgay) | BV-MOINGAY-BO |
+| vòng sửa 4: chủ quán tự làm việc mình giao → không kẹt chờ kiểm (chuTuLam) | VS-CHU-TU-LAM-KET, VS-TU-LAM-MOI-NGUOI |
+| vòng sửa 4: ViecNoi — việc chờ kiểm mới: dải +n / tiếng có cổng (chỗ nối) | BV-NOI-KIEM-DAI, VS-NOI-KIEM-KEU |
 | vòng sửa 1: báo xong lần hai — kiểm trước câu ghi (lời nói ai xong) | BV-XONG-DUA-KIEM |
 | vòng sửa 1: câu ghi xong khoá xong_luc IS NULL (đọc cũ) | BV-XONG-DUA-GHI |
 | vòng sửa 1: tự duyệt — kiểm trước | BV-TU-DUYET-KIEM |
@@ -88,10 +91,12 @@ VS-XONG-NGUOI-XEM, BV-ANH-THAT, BV-XONG-DUA-KIEM, BV-XONG-DUA-GHI, BV-KIEM-CHO, 
 BV-LAM-LAI-LY-DO, VS-LAM-LAI-GIU-ANH, BV-KHO-XONG-LACH,
 BV-KHO-MO-LAI, BV-KHO-MAU-LO, BV-KHO-MAU-SUA, BV-KHO-DOC-VIEC, BV-KHO-SINH-CHAN, VS-QUA-HAN-BANG, BV-NHAC-PHUT, VS-NHAC-MAC-DINH, VS-NHAC-NGUOI-KHAC,
 VS-MAY-CHUNG-KEU, BV-NHAC-CUA, VS-SINH-KHONG-MAU, BV-THU-LAP, VS-DON-ANH-NHO-HON, VS-DON-DONG-BANG, BV-DON-DONG-KHO, BV-SAO-LUU-ANH,
-VS-NHOM-TU-TINH, BV-CO-QUA-HAN, VS-CA-CO-QL, VS-XEM-TAT-CA-BO, BV-NOI-IM, VS-CONLAM-MOT-LAN, BV-DOCHIEN-CHO, BV-MOINGAY-BO, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU-XOA, BV-GIAO-DOC-KHO, VS-NOI-KEU-MAY-CHUNG,
+VS-NHOM-TU-TINH, BV-CO-QUA-HAN, VS-CA-CO-QL, VS-XEM-TAT-CA-BO, BV-NOI-IM, VS-CONLAM-MOT-LAN, BV-DOCHIEN-CHO, BV-MOINGAY-BO, VS-CHU-TU-LAM-KET, VS-TU-LAM-MOI-NGUOI, BV-NOI-KIEM-DAI,
+VS-NOI-KIEM-KEU, BV-KIEM-DUA-DAT, BV-KIEM-DUA-LAM-LAI, VS-LAM-LAI-AN, BV-KHO-MAU-XOA, BV-GIAO-DOC-KHO, VS-NOI-KEU-MAY-CHUNG,
 BV-NOI-NHAC-NGUOI, BV-DAI-NHAC, VS-CUOI-CA-QUA-DEM, BV-NGUNG-LAP-QUYEN, VS-NGUNG-LAP-CON
 
 Kết quả `python3 viec/GIAO-VIEC-1/dot_bien.py` (sau vòng sửa 1, HEAD 5884b69): ĐỐI CHỨNG xanh — 85 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 54/54 bị bắt.
+Sau vòng sửa 2 (HEAD a85f8a0): ĐỐI CHỨNG xanh — 89 đạt · 0 hỏng · ĐỘT BIẾN GIAO-VIEC-1: 59/59 bị bắt. (Vòng 4: xem dưới mục vòng 3.)
 (Trước vòng 1: 37/37 — người soát chạy lại xác nhận; vòng 1 tách BV-XONG-DUA, BV-TU-DUYET thành từng vế và thêm 17 đột biến.)
 
 ## Soát độc lập (/ra-soat) — vòng 1 (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
@@ -214,6 +219,45 @@ BÀI HỌC:
 - KHOÁ: ca "quản lý KHÔNG chọn ca (ca null) + việc Ca sáng mức Riêng → không thấy, không nhắc"; ca "giao một người + ai_xem tat_ca → người khác thấy"; ca ViecNoi với im=true → không kêu; ca việc một lần ngày khác vẫn hiện; ca docHien việc xong hôm qua đang chờ kiểm; ca tom-tat sinh bản lặp khi không ai mở danh sách.
 - NGUYÊN TẮC (KHUON_LOI): K5/K1 trước khi sửa vị từ theo một thuộc tính phiên (ca, máy), grep màn xem vai trò đó CÓ đặt được thuộc tính ấy không — ca thử phải gửi đúng thứ màn thật gửi; K4 mở rộng "người làm" là mở rộng cả "người xem" và "người được nhắc" (một vị từ gọi ở 4 chỗ); LUAT §8.3 NGHI NGỜ của người soát về quyền xem là câu hỏi cho chủ quán, máy không tự quyết; K3 vị từ nhiều vế (CON_LAM, xemDuoc) mỗi vế một đột biến.
 
+## Soát độc lập (/ra-soat) — vòng 3, lần cuối (agent độc lập — LỖI / NGHI NGỜ chép nguyên văn, các mục sau rút gọn giữ nguyên ý)
+KHÔNG ĐẠT (chỉ còn lỗi NHẸ: không đụng tiền, không lộ thông tin, không ngoài Phạm vi, không file Cấm. Đủ điều kiện làm "vòng sửa 4" theo LUAT §6.5)
+
+Tóm tắt bằng lời thường: bản sửa vòng 2 đúng. Mình đã thử lại thật: bài trên bản trước vòng 2 cho 88 đạt · 1 hỏng, trên HEAD cho 89 · 0, và 6/6 đột biến mới đều bị bắt. Mình không tìm ra đường nào cho nhân viên A đọc được việc hay ảnh "Riêng người làm" của B. Quản lý cũng không đọc được việc ca "Riêng" mà mình không giao. Còn lại 2 lỗi nhẹ thật (một chỗ nối chưa có bài thử, một luồng bị kẹt) và vài câu hồ sơ lệch code.
+
+LỖI TÌM ĐƯỢC:
+1. client/src/components/ViecNoi.jsx:48-51 — chỗ nối "việc chờ kiểm mới" chưa có bài thử khoá. Chỗ này lo dải "Cần duyệt +n" (:50) và tiếng có cổng máy dùng chung / ngoài giờ (:51). Bài ViecNoi chỉ đưa `tom` có nhắc, không có `kiem_ids` (cong_cu/thu_GIAOVIEC1.js:411). Đột biến tay ở /tmp/claude-0/s/734231497878/scratchpad/soat3/m1: sửa :51 thành `if (kiemMoi.length) await keuViec(...)` (máy quầy và ngoài giờ cũng kêu) và xoá dòng :50 (mất dải Cần duyệt). Chạy `--src` bản sao đó thì bài vẫn 89 đạt · 0 hỏng, tức đột biến SỐNG. Đây là đường song song với nhánh nhắc, mà nhánh nhắc đã được khoá ở vòng 1 và 2. Khuôn K3 + K4 (bổ sung 11.11: khoá chỗ nối). NHẸ.
+2. server/viec/giaoViec.js:16 (laNguoiKiem) + :115-117 (TU_DUYET) + server/viec/tinh.js:90 — chủ quán tự làm một việc chính mình giao có bật "Cần kiểm lại" thì việc bị KẸT "chờ kiểm" vĩnh viễn. Xảy ra khi giao "Cả quán" (chủ quán cũng là người làm) hoặc giao cho chính mình.
+   - TU_DUYET chặn chủ quán tự kiểm. Không ai khác là người kiểm: quản lý không phải người giao.
+   - Việc nằm mãi trong danh sách (docHien `kiem_tt='cho'`, giaoViec.js:52) và trong hộp Cần duyệt. Ở đó màn hiện "Bạn đã làm việc này — nhờ người khác kiểm" (HopDuyet.jsx:128), nhưng không có người khác nào kiểm được. Việc chỉ mất khi bị dọn sau 12 tháng.
+   - Màn có hiện ô báo xong cho chủ quán (GiaoViec.jsx:145, `la_nguoi_lam`), nên đây là luồng thật.
+   - Bài thử chỉ có ca quản lý tự làm (thu_GIAOVIEC1.js:279-283) — ca đó có chủ quán gỡ.
+   - Chưa ghi ở "Mặc định máy tự chọn" hay "Phát hiện".
+   - Khuôn K5. NHẸ.
+   - Đề xuất cách an toàn và gọn: khi người làm là chủ quán và người giao cũng là chủ quán, báo xong thì không vào chờ kiểm. Ghi việc này vào Mặc định, kèm ca thử và đột biến.
+3. K1 — hồ sơ và chú thích lệch code. NHẸ.
+   - ke_hoach.md:44 ghi "Cuối ca" dùng `gioHoatDong.caCuaNgay`. Code thật dùng `dangMo(...).hom_nay.dong` (server/viec/duong.js:95, :139); `caCuaNgay` không được xuất ra (gioHoatDong.js:209).
+   - ke_hoach.md:19-20 ghi "kho/viec.js sinhViec tách 2 câu". Thực tế mẫu giao sinh ở giaoViec.js:26-31; sinhViec của Kho vẫn một câu (kho/viec.js:36-38).
+   - ke_hoach.md:38 ghi trường `im_giao`. Trường thật là `im.giao_viec` (duLieu.js:167, ViecNoi.jsx:43).
+   - tinh.js:88 ghi "chờ chủ quán quyết", nhưng mục `## Câu hỏi` của trang_thai.md (:217) trống. Câu đó chỉ nằm ở Phát hiện :225-227, ghi là "không chặn việc".
+4. Rườm rà / code chết: giaoViec.js:20 `choMan` trả trường `nhac` cho từng dòng, và :57 đọc `phutNhac` ở mỗi GET danh sách. Màn không dùng trường này: grep client/src chỉ thấy `t.nhac` của tom-tat (ViecNoi.jsx:40). Cùng loại với bay_gio / nhac_phut đã bỏ ở 1158d9e. Gọn hơn: bỏ `nhac` khỏi choMan và bỏ `phutNhac` khỏi danhSach. NHẸ (LUAT §3).
+
+NGHI NGỜ:
+- Ca phụ thuộc đồng hồ thật:
+  - thu_GIAOVIEC1.js:164, 169, 178, 201 so với `NGAY` tính lúc đầu bài. Chạy vắt qua 00:00 giờ VN thì đỏ oan; cửa sổ chỉ vài giây.
+  - :391 cần đoạn từ L tới đó chạy dưới 5 phút. Rủi ro thấp.
+  - Ca mới của vòng 2 (Riêng ca sáng L+600, một lần / chờ kiểm hôm qua, ngay8, Đặt hàng tuần ngày mai) đều tất định.
+- giaoViec.js:55-56: danhSach chạy sinh + DELETE ở MỖI lần GET của mọi máy, nên trên Turso mỗi lần mở tốn thêm 2 lượt mạng. Có thể gọi `moiNgay` thay thế; tạo mẫu đã tự sinh ở :75. Chưa đo.
+- Việc lặp giao cho một người đã nghỉ (is_active=0): `sinh` (giaoViec.js:26-30) không đối chiếu pos_users, nên vẫn sinh bản mỗi ngày và người giao nhận "quá hạn" mỗi ngày.
+- Nhân viên chưa chọn ca là người làm của cả hai ca, nên thấy cả việc "Riêng" của ca kia (tinh.js:89-90). Ca lưu theo máy, chưa theo người. Hai điều này đã ghi ở Phát hiện, đang chờ chủ quán.
+
+NGHIỆM THU: 5/6 mục có bằng chứng · mục thiếu: G6 (một phần — npm test / --day-du / cong.js chay / thao tác thử tay ghi sau bước soát; trang_thai.md còn ghi đột biến 54/54 của vòng 1 trong khi bộ có 59 tên). G1–G5 có; G4 phần kiểm việc ở chỗ nối chưa khoá (lỗi 1). P1: vòng 2 không đổi client/src (cùng đổi lần cuối ở 5884b69). Đường tiền: không có.
+
+CHƯA SOÁT ĐƯỢC: --day-du chưa xong khi nộp; chưa chạy npm test và cong.js chay; chỉ chạy 6 đột biến mới (6/6 BẮT, đối chứng 89/0); chưa chạy lại GỐC; đua thật trên Turso; camera / tiếng / localStorage trên điện thoại; lịch giờ hoạt động thật. Đã chạy K5: VIECDUYET1 94/0, KHOGON1 145/0.
+
+BÀI HỌC:
+- KHOÁ: ca ViecNoi có `kiem_ids` (máy chung không kêu, ngoài giờ không kêu, máy riêng kêu một lần, dải +n) + đột biến cho :50 và :51; ca chủ quán tự làm việc mình giao có "Cần kiểm lại" → không kẹt.
+- NGUYÊN TẮC (KHUON_LOI): K4 — khoá chỗ nối cho một nhánh của một hook thì grep mọi nhánh khác dùng cùng cờ trong hook đó (nhắc → kiểm). K5 — cổng "không tự duyệt" phải liệt kê ai còn lại để duyệt; tập người duyệt rỗng (chủ quán là người kiểm duy nhất) thì việc kẹt — cần ca thử cho tập rỗng.
+
 ## Câu hỏi
 
 ## Phát hiện
@@ -234,4 +278,7 @@ BÀI HỌC:
     cần giờ MỞ của ca, để đợt 2.
 - Vòng sửa 2 — NGHI NGỜ còn lại: tiếng "việc chờ kiểm" của người giao cũng im ở máy dùng chung (loại mới, cùng cờ với nhắc); nhân viên đổi ca ở khối Kho bên
   dưới thì danh sách giao việc bên trên chỉ đổi theo ca khi mở lại màn (hoặc nhịp tóm tắt 20 giây cho nhắc) — nhẹ, để đợt 2.
+- Vòng 3 — NGHI NGỜ còn lại (nhẹ, để đợt 2): GET danh sách giao chạy sinh + dọn mỗi lần mở (thêm 2 lượt tới Turso — chưa đo, có thể đổi sang moiNgay);
+  việc lặp giao cho người đã nghỉ (is_active = 0) vẫn sinh mỗi ngày → người giao nhận "quá hạn" — chủ quán ngừng lặp việc đó; vài ca bài thử so với NGAY lúc đầu
+  bài — chạy vắt qua 00:00 giờ VN có thể đỏ oan (cửa sổ vài giây).
 - Mẫu giao việc lặp lại chỉ "Ngừng lặp" được ở mục Việc (màn Mẫu việc Kho cố ý không liệt kê vì có quyền xem riêng); sửa mẫu = ngừng rồi giao lại.
