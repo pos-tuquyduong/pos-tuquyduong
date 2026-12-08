@@ -105,8 +105,8 @@ async function main() {
   const the = doc(path.join(CLIENT, 'pages', 'CaiDat', 'theCaiDat.js')), man = doc(path.join(CLIENT, 'pages', 'CaiDat', 'ChuKhach.jsx'));
   k('A9 thẻ Cài đặt chuKhach (quyền sua_chu_khach) + Settings.jsx vẽ màn', /chuKhach:\s*'sua_chu_khach'/.test(the) && /tab === 'chuKhach'/.test(doc(path.join(CLIENT, 'pages', 'Settings.jsx'))) && man.length > 0);
   const canMan = ['<HoaDonTo to={dungHoaDon(HD_MAU, caiDatXem', 'dungTem(DON_TEM, {}, { khong_pha: [] }, true, caiDatXem', "api.post('/settings/chu-khach/xem-truoc'", "api.put('/settings/chu-khach'",
-    "setChu((c) => ({ ...c, [m.khoa]: '' }))", 'Về chữ mặc định', 'NHOM_CHU_KHACH.map('].filter((x) => !man.includes(x));
-  k('A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm', canMan.length === 0, 'thiếu: ' + canMan.join(' | '));
+    "setChu((c) => ({ ...c, [m.khoa]: '' }))", 'Về chữ mặc định', 'NHOM_CHU_KHACH.map(', "m.khoa === 'ck' ? daiCk("].filter((x) => !man.includes(x));
+  k('A9b màn Chữ gửi khách: xem trước bằng hàm dựng THẬT (dungHoaDon + HoaDonTo, dungTem, cửa xem-trước), nút "Về chữ mặc định" từng ô, vẽ theo 6 nhóm, ô CK đếm sau khi điền mã', canMan.length === 0, 'thiếu: ' + canMan.join(' | '));
   k('A10 bộ kiểm (npm test) chạy bài này', doc(path.join(MAY_CHU, '..', 'kiem_tra_truoc_khi_giao.js')).includes("chayBaiThat('cong_cu/thu_CHUKHACH1.js')"));
 
   // ── B · HÀM THUẦN CỦA QUẦY ───────────────────────────────────────────────
@@ -146,11 +146,14 @@ async function main() {
       && tran.tem_lan === 20 && tran.quy_khach === 20 && tran.ck === 25 && tran.mk_gio_vang === 40, js(tran));
     k('B9 trần: đúng 42 ký tự qua · 43 → QUA_DAI (ký tự có dấu đếm 1)', loi({ khach_le: 'Đ'.repeat(42) }) === null && loi({ khach_le: 'Đ'.repeat(43) }) === 'QUA_DAI');
     const CK_SAI = [['có dấu', 'TỨ {ma}', 'CK_SAI_LUAT'], ['chữ thường', 'tu quy {ma}', 'CK_SAI_LUAT'], ['ký tự lạ', 'TU-QUY {ma}', 'CK_SAI_LUAT'],
-      ['thiếu {ma}', 'CAM ON', 'THIEU_THE'], ['hai {ma}', '{ma} {ma}', 'CK_SAI_LUAT'], ['dài 26 sau khi điền', 'ABCDEFGHIJ {ma}', 'CK_SAI_LUAT'], ['thẻ lạ', '{ten} {ma}', 'THE_LA']];
+      ['thiếu {ma}', 'CAM ON', 'THIEU_THE'], ['hai {ma}', '{ma} {ma}', 'CK_SAI_LUAT'], ['dài 27 sau khi điền', 'ABCDEFGHIJ {ma}', 'CK_SAI_LUAT'], ['thẻ lạ', '{ten} {ma}', 'THE_LA'],
+      ['dài 26 — mã App 16 ký tự (HD chỉ 25)', 'ABCDEFGHI {ma}', 'CK_SAI_LUAT']];
     const ckSai = CK_SAI.filter(([, m, code]) => loi({ ck: m }) !== code);
-    k('B10 LUẬT NGÂN HÀNG của nội dung CK (quầy + máy chủ cùng hàm) → chặn đúng mã (7 ca)', ckSai.length === 0, 'lọt: ' + ckSai.map(([t, m]) => `${t}=${loi({ ck: m })}`).join(', '));
-    const ckDung = ['{ma}', 'ABCDEFGHI {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}', '{ma}1'].filter((m) => loi({ ck: m }) !== null);
-    k('B11 luật ngân hàng cho qua mẫu đúng (kể cả đúng 25 ký tự sau khi điền; "{ma}1" để lớp ĐỐI SOÁT máy chủ chặn — C4b)', ckDung.length === 0, 'chặn oan: ' + ckDung.join(' | '));
+    k('B10 LUẬT NGÂN HÀNG của nội dung CK (quầy + máy chủ cùng hàm) → chặn đúng mã (8 ca; trần tính theo mã DÀI NHẤT — App)', ckSai.length === 0, 'lọt: ' + ckSai.map(([t, m]) => `${t}=${loi({ ck: m })}`).join(', '));
+    const ckDung = ['{ma}', 'ABCDEFGH {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}', '{ma}1'].filter((m) => loi({ ck: m }) !== null);
+    k('B11 luật ngân hàng cho qua mẫu đúng (kể cả đúng 25 ký tự sau khi điền mã App; "{ma}1" để lớp ĐỐI SOÁT máy chủ chặn — C4b)', ckDung.length === 0, 'chặn oan: ' + ckDung.join(' | '));
+    k('B13 ô CK trên màn đếm độ dài SAU khi điền mã dài nhất: "{ma}" = 16, "ABCDEFGH {ma}" = 25', C.daiCk('{ma}') === 16 && C.daiCk('ABCDEFGH {ma}') === 25,
+      js([C.daiCk?.('{ma}'), C.daiCk?.('ABCDEFGH {ma}')]));
   });
 
   // ── C · MÁY CHỦ THẬT ─────────────────────────────────────────────────────
@@ -203,7 +206,7 @@ async function main() {
     k('C3 "Về chữ mặc định": ô trống / bằng mặc định → XOÁ khoá (theo mặc định danh mục)', ve.status === 200 && (await kho('khach_le')) === undefined && (await kho('voucher')) === undefined, mt(ve));
     await sua({ khach_le: 'Khách D' });
     const ca = [['thẻ lạ', { khach_le: 'Khách {sdt}' }, 'THE_LA'], ['thiếu thẻ', { voucher: 'Phiếu' }, 'THIEU_THE'], ['khoá lạ', { la: 'x' }, 'KHOA_LA'],
-      ['quá dài', { khach_le: 'x'.repeat(43) }, 'QUA_DAI'], ['CK có dấu', { ck: 'TỨ {ma}' }, 'CK_SAI_LUAT'], ['CK dài 26', { ck: 'ABCDEFGHIJ {ma}' }, 'CK_SAI_LUAT'],
+      ['quá dài', { khach_le: 'x'.repeat(43) }, 'QUA_DAI'], ['CK có dấu', { ck: 'TỨ {ma}' }, 'CK_SAI_LUAT'], ['CK dài 26 (mã App)', { ck: 'ABCDEFGHI {ma}' }, 'CK_SAI_LUAT'],
       ['không phải chữ', { khach_le: 5 }, 'CHU_SAI'], ['thân thiếu chu', null, 'CHU_SAI']];
     const kq = [];
     for (const [t, c, code] of ca) {
@@ -251,9 +254,61 @@ async function main() {
     k('C10 xem trước kiểm cùng luật (thẻ lạ → 400 THE_LA) và cùng cổng (nhân viên → 403)', xtSai.status === 400 && xtSai.j.code === 'THE_LA' && xtQl.status === 403, [mt(xtSai), mt(xtQl)].join(' / '));
     const md = Object.fromEntries(((await goi('POST', '/chu-khach/xem-truoc', { chu: {} }, tkChu)).j.man_khach || []).map((d) => [d.khoa, d.chu]));
     const MK_CU = { mk_gio_vang: 'Giờ vàng', mk_hang: 'Hạng Vàng', mk_hang_chung: 'Hạng thành viên', mk_uu_dai: 'Ưu đãi', mk_ma: 'Mã KM10', mk_voucher: 'Voucher giảm 10%', mk_voucher_ship: 'Voucher giảm phí giao 10%' };
-    k('C11 màn khách MẶC ĐỊNH = đúng 7 nhãn dòng giảm hôm nay', js(md) === js(MK_CU), js(md));
+    k('C11 xem trước màn khách MẶC ĐỊNH (chuDien máy chủ — đường thật baoPhien ở D1/D2) = đúng 7 nhãn dòng giảm hôm nay', js(md) === js(MK_CU), js(md));
     const tenVc = await CKM.chuDien('mk_voucher', { muc: '' });
     k('C12 voucher không rõ mức giảm → "Voucher giảm" (không dấu cách thừa — như cũ)', tenVc === 'Voucher giảm', js(tenVc));
+  });
+
+  // D · đường THẬT (soát vòng 1): màn khách baoPhien → dungTuThan (chỉ máy tính đơn là giả — số cố định) · QR giuCho.taoPhien (SePay, kênh HD + APP)
+  await chay('D', async () => {
+    const luc = require(path.join(MAY_CHU, 'utils', 'helpers.js')).getNow();
+    const datChu = (k2, v) => db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)", ['chu_khach_' + k2, v]);
+    const boChu = () => db.run("DELETE FROM pos_settings WHERE key LIKE 'chu\\_khach\\_%' ESCAPE '\\'");
+    for (const [ma, pt] of [['VC10', 10], ['VS5', 5]]) await db.run("INSERT INTO pos_discount_codes (code, discount_type, discount_value, is_active) VALUES (?, 'percent', ?, 1)", [ma, pt]);
+    const TINH = { total: 50000, chiTiet: { items: [], subtotal: 55000, flash_discount: 1000, tier_discount: 1000, customer_tier: 'Vàng', discount_code: 'KM10',
+      discount_amount: 1000, vouchers: [{ ma: 'VC10', so_tien: 1000 }, { ma: 'VS5', ship: true, so_tien: 1000 }] } };
+    const ORD = path.join(MAY_CHU, 'routes', 'orders.js'), MKP = path.join(MAY_CHU, 'utils', 'manKhach.js');
+    const cuOrd = require.cache[ORD], cuMk = require.cache[MKP];
+    require.cache[ORD] = { id: ORD, filename: ORD, loaded: true, exports: { ...(cuOrd?.exports || {}), taoDon: async () => TINH } };
+    delete require.cache[MKP];
+    const MK = require(MKP);
+    if (cuOrd) require.cache[ORD] = cuOrd; else delete require.cache[ORD];
+    if (cuMk) require.cache[MKP] = cuMk; else delete require.cache[MKP];
+    await db.run('INSERT INTO pos_man_khach_quay (id, ma, ma_het_han, tao_luc) VALUES (?, ?, ?, ?)', ['q_ck1', 'X', luc, luc]);
+    const ph = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, con_lai, cach, het_han, nguoi_tao, tao_luc)
+      VALUES ('{"items":[]}', 50000, 50000, 'tien_mat', ?, 'chu', ?)`, [luc, luc])).lastInsertRowid);
+    const giam = async () => { imLang(); try { await MK.baoPhien('q_ck1', ph, 'chu'); } finally { noiLai(); }
+      return (JSON.parse((await db.queryOne("SELECT hien FROM pos_man_khach_quay WHERE id = 'q_ck1'")).hien || '{}').giam || []).map((d) => d.ten); };
+    await boChu();
+    const md = await giam();
+    k('D1 màn khách (baoPhien thật) MẶC ĐỊNH: Giờ vàng · Hạng Vàng · Mã KM10 · Voucher giảm 10% · Voucher giảm phí giao 5%',
+      js(md) === js(['Giờ vàng', 'Hạng Vàng', 'Mã KM10', 'Voucher giảm 10%', 'Voucher giảm phí giao 5%']), js(md));
+    for (const [k2, v] of [['mk_gio_vang', 'Giờ hạnh phúc'], ['mk_hang', 'Thẻ {hang}'], ['mk_ma', 'Code {ma}'], ['mk_voucher', 'Phiếu {muc}'], ['mk_voucher_ship', 'Ship {muc}']]) await datChu(k2, v);
+    const sua2 = await giam();
+    k('D2 màn khách (baoPhien thật) đọc chữ cài đặt + điền thẻ: Giờ hạnh phúc · Thẻ Vàng · Code KM10 · Phiếu 10% · Ship 5%',
+      js(sua2) === js(['Giờ hạnh phúc', 'Thẻ Vàng', 'Code KM10', 'Phiếu 10%', 'Ship 5%']), js(sua2));
+    await boChu();
+
+    // QR thật: giuCho.taoPhien → sepay.taoQr; 62.08 VietQR = nội dung trong QR
+    Object.assign(process.env, { CONG_QR: 'sepay', SEPAY_BIN: '970000', SEPAY_SO_TK: '9990001234', SEPAY_KHOA_WEBHOOK: 'thu_ck1_' + Date.now() });
+    const { taoPhien } = require(path.join(MAY_CHU, 'utils', 'giuCho.js'));
+    const sp = await db.queryOne('SELECT * FROM pos_products WHERE is_active = 1 ORDER BY id LIMIT 1');
+    await db.run('UPDATE pos_products SET price = 25000, ton_gan_nhat = NULL WHERE id = ?', [sp.id]);
+    const tlv = (s) => { const o = {}; let i = 0; while (i + 4 <= s.length) { const n = Number(s.slice(i + 2, i + 4)); o[s.slice(i, i + 2)] = s.slice(i + 4, i + 4 + n); i += 4 + n; } return o; };
+    const qrCua = async (kenh) => {
+      imLang();
+      try {
+        const r = await taoPhien({ don: { items: [{ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 }] }, cach: 'payos' }, 'chu', { kenh });
+        const p = r.body?.phien || {};
+        return { st: r.status, nd: p.noi_dung, q: tlv(tlv(String(p.qr || ''))['62'] || '')['08'] };
+      } finally { noiLai(); }
+    };
+    await datChu('ck', 'ABCDEFGH {ma}');   // 9 + mã App 16 = 25 = trần (ca ngay dưới; ngay trên: B10 "dài 26 — APP")
+    const hd = await qrCua('HD'), app = await qrCua('APP');
+    k('D3 QR thật (taoPhien SePay) mang mẫu quán; noi_dung LƯU vẫn chuỗi chuẩn (webhook so BẰNG); kênh APP (mã 16) đúng 25 ký tự, đọc ngược ra đúng mã',
+      hd.st === 200 && / HD\d{4}$/.test(hd.nd || '') && hd.q === 'ABCDEFGH ' + hd.nd && app.st === 200 && / APP\d{4}$/.test(app.nd || '')
+      && app.q === 'ABCDEFGH ' + app.nd && app.q.length === 25 && require(path.join(MAY_CHU, 'utils', 'sepay.js')).docNoiDung(app.q).noiDung === app.nd, js([hd, app]));
+    await boChu();
   });
 
   sv.close();
