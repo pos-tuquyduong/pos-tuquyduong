@@ -8,7 +8,7 @@ Lệnh: python3 viec/CHU-KHACH-1/dot_bien.py --cay-goc c26f944 [--bai <bài>]   
    ✗ A3 inPhieu.js: nhãn tem in lại hết "· LẦN ${lan}" viết cứng
    ✗ A4 manKhach.js (dòng giảm màn khách): hết 6 chuỗi cứng  — còn: 'Giờ vàng' 'Ưu đãi' `Mã ${ 'Hạng thành viên' `Hạng ${ Voucher giảm
    ✗ A5 giuCho.js: QR không còn nhận thẳng noi_dung lưu (qua mẫu nội dung CK)
-   ✗ A6 trạm in (hangDoiIn docCaiDatIn) đọc khoá chu_khach_; bill App (dongHoaDon docCaiDat — ra /api/kh) KHÔNG đọc (phiếu: không đổi /api/kh — chạy SQL thật ở D5)
+   ✗ A6 trạm in (hangDoiIn docCaiDatIn) đọc khoá chu_khach_; bill App (dongHoaDon docCaiDat — ra /api/kh) KHÔNG đọc (phiếu: không đổi /api/kh — đầu ra hàm thật ở D5)
    ✗ A7 settings.js gắn /chu-khach TRƯỚC GET /:key; routes/chu-khach.js: PUT / + POST /xem-truoc đều có cổng sua_chu_khach  — [-1,6292,false,false]
    ✗ A8 quyền sua_chu_khach trong danhSachQuyen: quản lý 0 · nhân viên 0 (mặc định TẮT)
    ✗ A9 thẻ Cài đặt chuKhach (quyền sua_chu_khach) + Settings.jsx vẽ màn

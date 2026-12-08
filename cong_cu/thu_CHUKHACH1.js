@@ -96,7 +96,7 @@ async function main() {
   const gc = boChuThich(doc(path.join(MAY_CHU, 'utils', 'giuCho.js')));
   k('A5 giuCho.js: QR không còn nhận thẳng noi_dung lưu (qua mẫu nội dung CK)', gc.includes('taoQr(') && !/noiDung:\s*phien\.noi_dung/.test(gc) && /noiDungQr\(/.test(gc));
   const hdi = boChuThich(doc(path.join(MAY_CHU, 'utils', 'hangDoiIn.js'))), dho = boChuThich(doc(path.join(MAY_CHU, 'utils', 'dongHoaDon.js')));   // bỏ chú thích: lời nhắc không phải câu đọc
-  k('A6 trạm in (hangDoiIn docCaiDatIn) đọc khoá chu_khach_; bill App (dongHoaDon docCaiDat — ra /api/kh) KHÔNG đọc (phiếu: không đổi /api/kh — chạy SQL thật ở D5)',
+  k('A6 trạm in (hangDoiIn docCaiDatIn) đọc khoá chu_khach_; bill App (dongHoaDon docCaiDat — ra /api/kh) KHÔNG đọc (phiếu: không đổi /api/kh — đầu ra hàm thật ở D5)',
     /chu\\*_khach/.test(thanHam(hdi, 'docCaiDatIn')) && !/chu\\*_khach/.test(thanHam(dho, 'docCaiDat')));
   const st = doc(path.join(MAY_CHU, 'routes', 'settings.js')), ck = doc(path.join(MAY_CHU, 'routes', 'chu-khach.js'));
   const iDung = st.indexOf("router.use('/chu-khach', require('./chu-khach'))"), iKey = st.indexOf("router.get('/:key'");
