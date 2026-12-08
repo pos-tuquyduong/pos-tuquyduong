@@ -490,3 +490,14 @@ Nghiệm thu — đếm đủ:
   `/soat-bao-mat` ĐẠT, `cong.js chay` — mục "Kiểm cuối".
 - A5 thử tay của chủ quán — hướng dẫn ke_hoach.md mục "A5 — Thử tay" (bước 1–4); máy không làm được.
 - Câu 4 (B) có — V1–V9, 14 đột biến VANG. Câu 5 (A) có — X7, X7b, Q11; BV-SO-NGUOI, VS-KHAC-NGUOI-BO-SO-THAN BẮT.
+
+## Kiểm cuối (08.12.2026)
+- `npm test -- --day-du` trên 22127bf9 (code giống HEAD — commit sau chỉ đổi trang_thai.md): PASS 210 · FAIL 0 · CẢNH BÁO 1 (có sẵn packages.js:196), thoát 0.
+- `node tu_chay/cong.js chay . f17fa62e HEAD viec/CHONG-TRUNG-1` trên 5931f1d5, cây sạch:
+  · CẢNH BÁO A16: `cong_cu/thu_CHONGTRUNG1.js` chạy trên gốc in 53 ca ≠ 57 ca ở head — bài dừng sớm trên gốc thì bỏ qua; không thì xem lại bằng chứng đỏ (dạng "… phép · … chỗ hỏng" không tách được số ca nên không so)
+  ✓ CỔNG CHẠY ĐẠT
+  (Cảnh báo A16 đúng như bằng chứng: trên cây gốc nhóm [S] ném lỗi "no such table: pos_chong_trung" → một dòng ✗ thay cho 5 ca của nhóm, nên 53 ≠ 57.)
+- GIT (git log --oneline -2):
+  5931f1d5 CHONG-TRUNG-1: bai hoc + bao cao 7 muc (vong sua 4)
+  22127bf9 CHONG-TRUNG-1: soat bao mat (DAT, 0 lo hong) + vong sua nhe sau soat lan 4
+HEAD ĐÃ KIỂM: 5931f1d5
