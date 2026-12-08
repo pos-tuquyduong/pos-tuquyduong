@@ -17,6 +17,10 @@
   Máy đã kiểm lại bằng code và gộp hết vào `ke_hoach.md` mục 7 + Q9. Chờ chủ quán duyệt.
 - 08.12 — chủ quán chuyển bổ sung của chat POS (thư App iPhone + App KH): dạng tin APNs (không badge / content-available, trường riêng ngoài aps),
   không chèn dữ liệu nhạy cảm, câu xin phép một công tắc — ghi vào `ke_hoach.md` mục 8 + 3 ca, 3 đột biến. Vẫn chờ duyệt.
+- 08.12 tối — kéo 319718b (tư liệu thư App KH 08.12e, chủ quán duyệt 19:02). VIẾT LẠI `ke_hoach.md` bản 3: hai công tắc (don_hang / uu_dai), hộp tin
+  (GET /thong-bao, POST /thong-bao/:id/cham), `mo` mở rộng, trần 2, tiêu đề 40 / nội dung 120; chia đợt 1 (trước 20:00 09.12) / đợt 2 (sau khai trương);
+  11 câu hỏi có đề xuất. Lệch thư ghi rõ: mã món / chương trình của POS là chữ thường có `_` (thư ghi chỉ chữ in hoa); POS chưa có "mã giảm giá công khai".
+  Vẫn chờ duyệt.
 
 ## Câu hỏi
 Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
