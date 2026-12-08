@@ -339,3 +339,85 @@ BÀI HỌC:
 - Lượt bù nằm trong bộ nhớ (setTimeout): Render khởi động lại / triển khai trong ≤ 15 s đó → mất lượt bù; sự kiện còn được vớt nếu có lần ghi / nhịp
   tom-tat trong cửa sổ 15 phút. Cùng họ với "lần ghi trả ≥ 400 / khách bỏ kết nối trước finish" ở trên — một rủi ro: POS đóng hẳn + không lần ghi nào
   trong 15 phút sau sự kiện → tin đó không gửi. Render ngủ khi idle KHÔNG gây mất (mọi sự kiện tới từ một yêu cầu HTTP, khoảng giãn 15 s ≪ 15 phút ngủ).
+
+## Soát độc lập (/ra-soat) — vòng 3 (agent độc lập, chép nguyên văn)
+Tóm tắt dễ hiểu: Vòng sửa 2 đã sửa đúng cả 8 lỗi của vòng 2. Mình tự chạy lại bài thử: bản gốc 3 đạt · 51 hỏng, bản trước vòng sửa 2 là 83 đạt · 3 hỏng, HEAD 86 đạt · 0 hỏng. Đủ 55 đột biến đều BẮT, kể cả lúc máy đang chạy `--day-du` song song. Còn sót **một lỗi NHẸ** cùng họ với lỗi 1 vòng 2: lượt quét giành MỘT LÔ sự kiện rồi mới xếp gửi. Nếu kho rớt mạng ở giữa lô, các sự kiện đã giành trước đó mất tin vĩnh viễn. Lỗi không đụng tiền và không lộ thông tin, nên theo §6.5 chat làm vòng sửa 4.
+
+```
+KHÔNG ĐẠT  (chỉ lỗi NHẸ — không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+
+LỖI TÌM ĐƯỢC:
+ 1. server/thong_bao_nv/duong.js:89–93 + server/thong_bao_nv/duLieu.js:66–71 — K4 (vá nửa vời lỗi 1 vòng 2) + K1 (chú thích) — NHẸ
+    Cách chạy: `gianh` chạy MỘT vòng INSERT OR IGNORE cho cả lô `chua`. Mỗi lệnh `run` tự ghi luôn, không nằm trong giao dịch.
+    Chỉ khi cả vòng xong, `quetThat` mới `xep` gửi (duong.js:90–93).
+    Hỏng ở đâu: lô có ≥ 2 sự kiện (vd một yêu cầu Cần duyệt + một đơn App trong cùng 15 giây). INSERT thứ 1 ghi xong, INSERT thứ 2 ném
+    (Turso "socket hang up" — K7, BAO-1b). Lúc đó `gianh` ném, cả lượt rơi vào catch (duong.js:107). Sự kiện 1 đã có dòng nv_tb_da_gui mà
+    chưa xếp gửi. Lượt sau `chuaGui` (duLieu.js:59–63) loại nó ra → không bao giờ báo. Đúng dạng "giành rồi hỏng thì mất" mà vòng 2 vừa
+    vá cho tomTat, nay còn ở chính vòng giành.
+    Chú thích duong.js:74 "lỗi mạng giữa chừng → chưa giành gì, lượt sau làm lại" vì vậy SAI với lỗi rơi vào INSERT thứ k ≥ 2.
+    Chưa có ca, chưa có đột biến.
+    Cách gọn (không thêm dòng): giành-rồi-xếp TỪNG sự kiện: `for (const s of chua) if (await gianh1(s)) xep(...)`. Hoặc để gianh trả phần
+    đã giành khi ném. Cần ca: "INSERT thứ 2 lỗi một lần → sau hai lượt máy chủ quán đủ 2 tin", kèm đột biến đưa lại vòng giành cả lô.
+    Còn một ca không tránh được: INSERT đã ghi nhưng mất câu trả lời. Đó là giới hạn "nhiều nhất một lần" → ghi một dòng Phát hiện.
+    Căn cứ: đọc code, đường đi tất định. Mình dựng ca chạy thật trong thư mục nháp (bọc dl.gianh: ghi phần tử đầu rồi ném) nhưng người gác
+    chặn chạy tệp nháp vì trong tệp có chữ SECRET (JWT thử). Nên lỗi này CHƯA CHẠY, chỉ suy từ code.
+
+NGHI NGỜ:
+ - `lanQuet = -Infinity` (duong.js:96) chưa có ca khoá. Ca thường đặt QUET_NHIP_MS = 0 (bài :158). N20 ngủ 2600 ms trước lượt đầu (:444).
+   Vậy đột biến `lanQuet = 0` sẽ SỐNG. Hậu quả chỉ là lượt đầu trong 15 giây sau khởi động bị trễ tối đa 15 giây, không mất tin.
+   K3 "giá trị mặc định là hành vi". Mình chưa chạy đột biến này. `performance.now()` thay `Date.now()` cũng không có ca (khó dựng), vô hại.
+ - duong.js:67: `goMay` ném (lỗi mạng khi gỡ máy 404/410) → các máy SAU của cùng sự kiện không được gửi, không ghi `ghiKetQua`.
+   Đây là chép khuôn `guiDon` (thongBao.js, nhánh `if (kq.go) await run(DELETE …)`), K4 "chép cổng có sẵn thì chép luôn lỗ". Hiếm.
+ - Đánh đổi của bản sửa vòng 2: `tomTat` hỏng KÉO DÀI làm hỏng cả lượt, nên tin Đơn App cũng bị chặn theo (chung lượt). Hỏng quá 15 phút
+   thì sự kiện ra ngoài cửa sổ, mất im lặng. Trước vòng 2 cũng mất (đã giành), nên không tệ hơn. Chỉ nên ghi Phát hiện.
+ - Ca N20 phần lượt bù (bài :444–461): vế "sự kiện không lỡ" dựa vào `toi(O) > truoc`, có thể được thoả bởi tin TRỄ trong hàng đợi.
+   Đột biến BV-HEN-RESET in "2 lượt · 2 tin" dù không có lượt thứ 3, tức số tin bị lẫn. Khoá thật nằm ở vế đếm lượt (`luot === 2 / 3`),
+   vẫn bắt. Chưa thành lỗ.
+ - SQL_YEU_CAU (duLieu.js:43) không lọc `loai`. `tomTat` chỉ đưa `in_gift` vào cho_ids (viec/duLieu.js:169–171). Hôm nay chỉ có in_gift
+   (viec/tinh.js:7–10), nên không sao. Một loại yêu cầu MỚI (CAN-DUYET-2) mà chưa thêm vào tomTat sẽ bị giành mà không ai nhận.
+   Hợp với kế hoạch "một vị từ với huy hiệu", nên ghi Phát hiện cho phiếu sau.
+
+(a) 8 lỗi vòng 2 — đều đã sửa đúng, mình chạy lại:
+ 1. duong.js:81–89: thứ tự chuaGui → tomTat → gianh. N14b (bài :352) đỏ "0 rồi 0" trên v2, xanh HEAD. BV-DOC-TRUOC-GIANH BẮT.
+    Hai / ba lượt đua vẫn đúng 1 tin: INSERT OR IGNORE + changes === 1 (duLieu.js:69). N14 xanh, BV-GIANH BẮT ("3").
+    Còn sót đường giành cả lô → LỖI 1 ở trên.
+ 2. BV-QUETLAI BẮT ("1 lượt · 0 tin"), BV-HEN-RESET BẮT. Ca ở bài :438, :461.
+ 3. N16 chờ `so_may !== null` (bài :475) TRƯỚC ca GIỮ máy (:476). Đủ 55 đột biến chạy lúc `--day-du` song song → VS-GO-MOI-LOI BẮT.
+ 4. Hằng SQL_PHIEU_CHO (duLieu.js:44) và SQL_DON_MOI (donApp.js:612–613), bài soi đúng hằng (:177, :180). VS-CHI-MUC-SQL-APP BẮT.
+    SQL_DON_MOI giống từng chữ câu cũ của dsDonMoi → hành vi không đổi. DON_CON khai ở donApp.js:59, trước dòng 612, nên không lỗi lúc nạp module.
+ 5. Chỉ mục `idx_phien_chot` về bước 076 kèm guard sqlite_master (076:34–36, khuôn bước 003:9; tx.queryOne có sẵn, chay.js:80–92).
+    `git diff 65f57903^ HEAD -- server/database.js` rỗng. createTables chạy trước chayNangCap (database.js:55, :58), bảng ở :990.
+    --day-du: thu_KHAPI3 và thu_KHO2a xanh. BV-CHI-MUC-APP BẮT.
+ 6. ke_hoach có ghi guard. Bảng đột biến trong trang_thai đủ 55 tên. Chú thích duong.js:97 sửa đúng.
+ 7. N13 đơn huỷ / hoàn (bài :331). BV-DON-HUY BẮT ("2,2,0,2").
+ 8. thongBao.js:50 nhãn log chung. grep cong_cu/ server/: không còn chữ cũ, không bài nào khoá chữ cũ.
+
+(c) Toàn nhánh theo 8 mục:
+ 1. K3: gốc 3/51 · v2 83/3 · HEAD 86/0 (mình chạy cả ba). Đột biến 55/55 BẮT, đối chứng 86/0, chạy dưới tải. Lỗ: LỖI 1 và lanQuet (nghi ngờ).
+ 2. K4: LỖI 1. goMay (nghi ngờ). docWebPush là MỘT hàm (thietBi.js, docMay gọi nó). guiMay dùng chung (thongBao.js).
+ 3. K5: --day-du PASS 216 · FAIL 1 (đúng thu_SAOLUU2, 7 ca D2c/f/g/h/a/b/d, trùng Câu hỏi 1) · CẢNH BÁO 1 (packages.js:196, có từ trước,
+    không thuộc nhánh). thu_THONGBAOPOS1 xanh trong --day-du. Ca POST /api/pos/viec/yeu-cau thật → 200 + tin.
+ 4. K1: chú thích duong.js:74 (LỖI 1). Còn lại các số trong hồ sơ khớp lần chạy của mình (3/51, 83/3, 86/0, 55/55).
+ 5. Đường tiền: không có trường tiền mới. Tin chỉ có số HĐ / tên loại (tinh.js:35–38). N15 giải mã thật: không SĐT / tên / số tiền.
+    Log không endpoint (N16, VS-LOG-MAY BẮT).
+ 6. P1: "dist đã commit KHỚP với src hiện tại" (--day-du). client/ không đổi ở vòng 2. N22 dist/sw.js = public/sw.js.
+    Layout.jsx có import Bell (dòng 20).
+ 7. Mọi tệp đổi đều nằm trong Phạm vi (đối chiếu `git diff --name-only`). kiem_tra_truoc_khi_giao.js chỉ THÊM một dòng chayBaiThat.
+    thu_NDAPI1 đổi đúng con số 28 → 31 có ghi lý do.
+ 8. Đơn giản: tách chuaGui / gianh gọn. Gộp "giành + xếp từng sự kiện" vừa sửa LỖI 1 vừa bớt một vòng lặp.
+```
+NGHIỆM THU: 16/21 mục có bằng chứng · mục thiếu: P5b npm test ĐẠT (thu_SAOLUU2 7 ca, backup.js NGOÀI Phạm vi, Câu hỏi 1 — không tính lỗi vòng này) · P5d /ra-soat (vòng này KHÔNG ĐẠT) · P5e /soat-bao-mat (bước sau) · P5f cong.js chay (bước sau) · P6 thử tay chủ quán (không có bằng chứng máy).
+- Có bằng chứng: P1a N1 · P1b N8 · P1c N4 / N5 · P1d N9 / N16 · P2a N20b tĩnh (hành vi thật là thử tay) · P2b N2 / N21 · P2c cờ chưa có, kế hoạch nói bỏ qua · P2d N21 · P3a N10 / N11 / N12 / N20 route thật · P3b N13 · P3c N19 / N15 · P3d N14 + BV-GIANH · P3e N15 · P4 N19 / N22 · P5a đỏ trên gốc + 55/55 đột biến · P5c build + --day-du, dist khớp.
+
+CHƯA SOÁT ĐƯỢC:
+- LỖI 1 chưa chạy ca thật, vì người gác chặn chạy bài nháp có chữ SECRET. Kết luận từ code.
+- Tải / độ trễ thật trên Turso. Thời gian tạo hai chỉ mục 076 trên dữ liệu thật.
+- Web Push thật trên Android / iPhone.
+- Không kiểm được số bước 076 có trùng với main không: người gác chặn fetch / ls-tree main (phiếu ghi "số bước kế tiếp lúc gộp").
+- Đột biến `lanQuet = 0` chưa chạy, chỉ suy từ bài :158 và :444.
+
+BÀI HỌC:
+- KHOÁ (K4): "giành rồi mới gửi" phải giành-xếp TỪNG phần tử. Hoặc dựng đột biến "lệnh ghi thứ k ≥ 2 của vòng giành ném" làm bài ĐỎ. Vá "đọc trước khi giành" mà vẫn giành cả lô trong một vòng là vá nửa vời.
+- NGUYÊN TẮC (K1): chú thích kiểu "lỗi mạng giữa chừng → chưa giành gì" là khẳng định. Phải liệt kê mọi lệnh ghi có thể hỏng sau lần ghi đầu, rồi mới được viết.
+- NGUYÊN TẮC (K3): giá trị khởi đầu của bộ điều phối (`lanQuet = -Infinity`) là hành vi. Khoá bằng ca chạy với khoảng giãn THẬT ngay sau khi nạp module.
+- NGUYÊN TẮC (K3): ca đếm "tin tới" sau một mốc trong luồng có hàng đợi phải chờ hàng đợi rỗng trước khi đặt mốc, nếu không tin trễ làm lẫn số (đầu ra BV-HEN-RESET "2 tin").
