@@ -84,12 +84,17 @@ DOT_BIEN = [
   ('VS-Z-DUOI-HOP-THOAI', [(CSS, 'inset: 0; z-index: 9995;', 'inset: 0; z-index: 50;', 1)], r'✗ X2b'),
   ('VS-Z-DUOI-CHUONG', [(CSS, 'inset: 0; z-index: 9995;', 'inset: 0; z-index: 9200;', 1)], r'✗ X2b'),
   ('VS-Z-TREN-THONG-BAO', [(CSS, 'inset: 0; z-index: 9995;', 'inset: 0; z-index: 10050;', 1)], r'✗ X2b'),
-  ('VS-ANH-TRAN-MAN', [(CSS, 'height: auto; max-width: 96vw; max-height: 85vh;', 'height: auto; max-width: 100vw; max-height: 100vh;', 1)], r'✗ (X2c|D1)'),
-  # vòng sửa 1: ảnh hoá đơn trong hộp bị `.kho-anh-hd img` (84 px, cover) ăn vào — đưa ĐÚNG lỗi cũ trở lại
-  ('BV-ANH-HOP-DE-CHA', [(CSS, '.xem-anh-nen .xem-anh-hop img { width: auto; height: auto; max-width', '.xem-anh-hop img { max-width', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
-  ('VS-ANH-HOP-KHONG-DAT-CO', [(CSS, '.xem-anh-nen .xem-anh-hop img { width: auto; height: auto; ', '.xem-anh-nen .xem-anh-hop img { ', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
-  ('VS-ANH-HOP-UU-TIEN-THAP', [(CSS, '.xem-anh-nen .xem-anh-hop img {', '.xem-anh-hop img {', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
-  ('VS-ANH-HOP-MEO-TI-LE', [(CSS, 'max-height: 85vh; object-fit: contain;', 'max-height: 85vh; height: 85vh; object-fit: fill;', 1)], r'✗ (X2c|D1)'),
+  ('VS-ANH-TRAN-MAN', [(CSS, 'max-width: 96vw; max-height: 85vh; max-height: min(85vh, calc(100dvh - 120px));', 'max-width: 100vw; max-height: 100vh;', 1)], r'✗ (X2c|D1)'),
+  ('VS-ANH-HOP-MEO-TI-LE', [(CSS, 'calc(100dvh - 120px)); object-fit: contain;', 'calc(100dvh - 120px)); height: 85vh; object-fit: fill;', 1)], r'✗ (X2c|D1)'),
+  # vòng sửa 1–2: hộp vẽ TẠI CHỖ → khối cha ăn vào (vòng 1: `.kho-anh-hd img` 84 px; vòng 2: hàng tắt opacity 0.5, thanh dưới đè) — đưa ĐÚNG lỗi cũ trở lại
+  ('BV-CONG-TAI-CHO', [(XA, '  return createPortal(hopXem, document.body);', '  return hopXem;', 1)], r'✗ D3'),
+  ('BV-CONG-TAI-CHO-HD', [(XA, '  return createPortal(hopXem, document.body);', '  return hopXem;', 1)], r'✗ D1 \[\d+×\d+\] ảnh hoá đơn'),
+  ('VS-CONG-SAI-DICH', [(XA, 'createPortal(hopXem, document.body)', 'createPortal(hopXem, document.body.firstElementChild)', 1)], r'✗ X6'),
+  # vòng sửa 2: màn thấp (xoay ngang) — hộp tràn trên / dưới
+  ('BV-HOP-THAP-85VH', [(CSS, ' max-height: min(85vh, calc(100dvh - 120px));', '', 1)], r'✗ D1 \[844×390\]'),
+  ('VS-HOP-CHUA-IT', [(CSS, 'calc(100dvh - 120px)', 'calc(100dvh - 40px)', 1)], r'✗ D1 \[844×390\]'),
+  # vòng sửa 2: khối logo — nút Xoá logo đè góc nút Tải ảnh về
+  ('BV-LOGO-KHONG-GAP', [(IV, '.logo-upload { display: flex; align-items: center; gap: 12px; }', '.logo-upload { display: flex; align-items: center; }', 1)], r'✗ D4'),
   # vòng sửa 1 (soát nêu): ô ảnh thẻ 3 nút ép cột chữ hàng gói nạp ở 390 px
   ('BV-AT-O-KHONG-GOI', [(CSS, '.at-o { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 150px; flex: none; }', '', 1)], r'✗ D2'),
   ('VS-AT-O-RONG-QUA', [(CSS, 'gap: 4px; max-width: 150px; flex: none; }', 'gap: 4px; max-width: 400px; flex: none; }', 1)], r'✗ D2'),
