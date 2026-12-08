@@ -381,7 +381,7 @@ async function main() {
   const go = async (m, dk, gt) => { const o = m.o('input', dk); if (o) o.props.onChange({ target: { value: gt } }); await m.doi(() => m.o('input', dk)?.props.value === gt, 1000); };
   const nop = (m, dk) => { F.goi = []; const f = m.o('form', dk); if (f) f.props.onSubmit(KM.ev()); return !!f; };
   const bam = (n) => { F.goi = []; if (n) n.props.onClick(KM.ev()); return !!n; };
-  const moVi = async (s) => { globalThis.__CT1_BAO = []; globalThis.__CT1_DOI = 0;
+  const moVi = async (s) => { globalThis.__CT1_BAO = []; globalThis.__CT1_DOI = 0; F.gia = []; F.sau = 0;   // câu trả giả sót của ca trước không lọt sang ca sau
   return KM.dung(await KM.nap(['components', 'ViKhach.jsx'], { khach: { phone: s, name: 'Thử V', balance: 0 }, onDoi: () => { globalThis.__CT1_DOI++; } })); };
 const TRUNG_GIA = (than) => ({ status: 200, than: { success: true, ...than, trung: true } });   // máy chủ trả trùng (giả) — chỉ cho ca nhánh vẽ V6–V9
 const LOI_GIA = { status: 400, than: { error: 'Số tiền không hợp lệ', code: 'THU_LOI' } };
@@ -474,7 +474,7 @@ const LOI_GIA = { status: 400, than: { error: 'Số tiền không hợp lệ', c
     // V4 — đền bù ở màn Đơn hàng
     s = '0902000504';
     const donV = await taoDon(s);
-    globalThis.__CT1_BAO = [];
+    globalThis.__CT1_BAO = []; F.gia = []; F.sau = 0;
     m = KM.dung(await KM.nap(['pages', 'Orders.jsx'], {}));
     const DS = (p) => typeof p.mo === 'function' && 'orders' in p;
     await m.doi(() => m.o(null, DS));

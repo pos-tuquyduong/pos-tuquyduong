@@ -76,6 +76,13 @@ DOT_BIEN = [
   ('VS-VANG-DEN-KHONG-SDT', [(OR, "cauDaGhi(damageForm.customer_phone, ", "cauDaGhi(null, ", 1)], r'✗ V4 đền: lần 1'),
   ('VS-VANG-BO-SO-DU', [(API, "${soDu == null ? '' :", "${true ? '' :", 1)], r'✗ V1 nạp'),
   ('VS-VANG-GIU-MA', [(API, "      dat(null);\n      return kq;", "      dat(kq.trung ? { ma, chuaRo: true } : null);\n      return kq;", 1)], r'✗ V2 nạp'),
+  # vòng sửa 3 (soát lần 2, lỗi 3: S1–S6 người soát dựng) — câu vàng cũ không đi theo lệnh MỚI; tải lại danh sách; số dư (không khả dụng)
+  ('VS-VANG-CON-KHI-MO-LAI', [(VK, "setHoiPin(false); setDaGhi(''); };", "setHoiPin(false); };", 1)], r'✗ V6 nạp'),
+  ('VS-VANG-CON-KHI-GUI', [(VK, "    e.preventDefault();\n    setDaGhi('');\n", "    e.preventDefault();\n", 1)], r'✗ V7 nạp'),
+  ('VS-VANG-DEN-CON-KHI-MO-LAI', [(OR, "    setDaGhiDen('');\n    setShowDamageModal(true);", "    setShowDamageModal(true);", 1)], r'✗ V8 đền'),
+  ('VS-VANG-DEN-CON-KHI-GUI', [(OR, "    setSubmittingDamage(true);\n    setDaGhiDen('');\n", "    setSubmittingDamage(true);\n", 1)], r'✗ V9 đền'),
+  ('VS-VANG-KHONG-TAI-LAI', [(VK, "cauThem)); onDoi?.(); return; }", "cauThem)); return; }", 1)], r'✗ V1 nạp: ô vàng → tải lại'),
+  ('VS-VANG-KHA-DUNG', [(API, ".then((w) => w.balance, () => null)", ".then((w) => w.kha_dung, () => null)", 1)], r'✗ V1 nạp: lần 1'),
 ]
 
 
