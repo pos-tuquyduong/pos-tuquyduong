@@ -1,0 +1,24 @@
+GIAO-VIEC-1 — bằng chứng bài thử ĐỎ trên code gốc (main b2fb2e3) và XANH trên code đã vá.
+Cách chạy gốc: git archive b2fb2e3 → thư mục nháp (cây ĐẦY ĐỦ, node_modules nối symlink), chép bài thử MỚI vào cong_cu/ của cây đó, chạy ở gốc cây đó.
+
+== cong_cu/thu_GIAOVIEC1.js (bài mới) ==
+GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 69 hỏng · tổng 73 ca
+  4 ca xanh trên gốc là luồng CŨ phải giữ (K5): việc Kho hôm nay vẫn trả · việc phát sinh Kho thêm + Xong 200 · quản lý không đổi được cài đặt việc (403) ·
+  imLang (hàm có sẵn của VIEC-DUYET-1). Mọi ca G1–G5 / K4 của tính năng mới ĐỎ (ví dụ: ✗ G1 nhân viên bấm (+) → 403 — HTTP 404;
+  ✗ G2 nhân viên A KHÔNG thấy việc "Riêng người làm" của B; ✗ G3 việc cần ảnh: báo xong KHÔNG ảnh → 400 CAN_ANH — HTTP 404;
+  ✗ K4 POST /kho/viec/:id/xong với việc giao cần ảnh → 409 VIEC_GIAO; ✗ G5 ảnh: 30 ngày − 1 giây GIỮ, đúng 30 ngày XOÁ).
+ĐÃ VÁ:         GIAO-VIEC-1: 73 đạt · 0 hỏng · tổng 73 ca
+SỐ CA thu_GIAOVIEC1.js: 73
+
+== Bài cũ sửa ĐÚNG dòng danh sách BANG_KHONG_XUAT_EXCEL (LUAT §6.7 — thêm kho_anh_viec, vẫn so BẰNG) — đỏ trên gốc, là bài sửa thường ==
+cong_cu/thu_ANHMON1.js   GỐC: 80 đạt · 1 hỏng   (✗ G5 backup.js: bảng ảnh KHÔNG trong BACKUP_TABLES … có tên trong BANG_KHONG_XUAT_EXCEL)
+cong_cu/thu_NHUCAU1.js   GỐC: TỔNG: 147 đạt · 1 hỏng   (✗ SL2 BANG_KHONG_XUAT_EXCEL đúng 6 bảng …)
+cong_cu/thu_KHOGON2.js   GỐC: 94 đạt · 1 hỏng   (✗ B5a bảng ảnh phiếu nằm trong BANG_KHONG_XUAT_EXCEL …)
+cong_cu/thu_ANHTHE1.js   GỐC: TỔNG: 186 đạt · 1 hỏng   (✗ A1f BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng …)
+cong_cu/thu_ANHAPP1.js   GỐC: TỔNG: 87 đạt · 1 hỏng   (✗ B1e BANG_KHONG_XUAT_EXCEL = ĐÚNG 6 bảng …)
+ĐÃ VÁ: ANHMON1 81 đạt · 0 hỏng · NHUCAU1 148 · 0 · KHOGON2 95 · 0 · ANHTHE1 187 · 0 · ANHAPP1 88 · 0
+SỐ CA thu_ANHMON1.js: 81
+SỐ CA thu_NHUCAU1.js: 148
+SỐ CA thu_KHOGON2.js: 95
+SỐ CA thu_ANHTHE1.js: 187
+SỐ CA thu_ANHAPP1.js: 88
