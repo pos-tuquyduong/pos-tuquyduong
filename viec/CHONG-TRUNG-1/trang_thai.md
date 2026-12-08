@@ -501,3 +501,7 @@ Nghiệm thu — đếm đủ:
   5931f1d5 CHONG-TRUNG-1: bai hoc + bao cao 7 muc (vong sua 4)
   22127bf9 CHONG-TRUNG-1: soat bao mat (DAT, 0 lo hong) + vong sua nhe sau soat lan 4
 HEAD ĐÃ KIỂM: 5931f1d5
+
+## Chat POS bàn 49 — ghép main 0510d94e + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 8f5495b1
