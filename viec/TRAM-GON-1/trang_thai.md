@@ -44,9 +44,11 @@ f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
 | tramIn.js DA_IN (in_tay là đã in) | VS-4-in-tay-thanh-vang |
 | tramIn.js giờ / người lệnh mới nhất | VS-5-gio-cua-lenh-cu-nhat |
 | tramIn.js tóm tắt "in lại" | BV-6-tom-tat-bo-in-lai |
+| tramIn.js tóm tắt đếm LỆNH (một đơn vị — vòng sửa 1) | VS-30-dem-bill-theo-lien |
+| tramIn.js khoá lượt thử theo lệnh cũ nhất (vòng sửa 1) | VS-31-khoa-thu-theo-lenh-moi |
 | DaXong.jsx mặc định thu | BV-7-dong-gop-luon-mo |
 | DaXong.jsx nút Xem tất cả chỉ khi > 5 | VS-8-nut-xem-tat-ca-luon-hien |
-| hangDoiIn.js danhSach theo đơn | BV-9-danh-sach-theo-lenh, VS-10-lenh-thu-chung-mot-khoa, VS-11-cua-so-qua-hep |
+| hangDoiIn.js danhSach theo đơn | BV-9-danh-sach-theo-lenh, VS-10-lenh-thu-chung-mot-khoa, VS-11-cua-so-qua-hep, VS-28-cua-so-qua-rong |
 | hangDoiIn.js tramNhan lọc theo ho_tro của lượt hỏi | VS-12-giao-cho-tram-khong-ho-tro |
 | hangDoiIn.js tramNhan lưu ho_tro đã lọc | VS-13-luu-ho-tro-khong-loc |
 | hangDoiIn.js quayGuiThu kiểm hỗ trợ | BV-14-nut-khong-kiem-ho-tro |
@@ -60,12 +62,22 @@ f17fa62 Merge pull request #194 from pos-tuquyduong/viec/WALLET-2
 | may_in.js tsplHocKho | VS-22-tspl-thieu-gapdetect, VS-23-tspl-them-print |
 | tram_in.js báo ho_tro | BV-24-tram-khong-bao-ho-tro |
 | tram_in.js nhánh học khổ không vẽ | BV-25-tram-ve-lenh-hoc-kho |
+| tram_in.js học khổ không IP máy tem → lỗi (vòng sửa 1) | BV-29-hoc-kho-khong-chan-ip |
 | index.jsx dùng DaXong | BV-26-man-van-mot-lenh-mot-hang |
 | index.jsx nút mờ khi trạm cũ | VS-27-nut-hoc-kho-luon-sang |
+
+Kết quả `python3 viec/TRAM-GON-1/dot_bien.py`:
+- lần 1 (trước soát): ĐỐI CHỨNG xanh 33 · BẮT 26 · SỐNG 1 (VS-11 — cửa sổ 30 vẫn xanh: S1 không có đơn nhiều lệnh) · HỎNG 0 · LẠC 0.
+- lần 2 (vòng sửa 1, thêm S4 / S5 / G7 / M4): ĐỐI CHỨNG XANH · 37 đạt · 0 hỏng · TỔNG 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0.
 
 ## Phát hiện
 - Khổ tem cài khe 0 mm (giấy liền, Cài đặt cho phép 0–10): bấm "Học lại khổ tem" vẫn gửi GAPDETECT — với giấy liền máy có thể kéo một đoạn giấy dài
   rồi báo lỗi. Không chặn (phiếu không nói; quán đang dùng cuộn decal khe 2 mm) — chủ quán quyết nếu cần.
+- Tóm tắt dòng gộp đếm số LỆNH mỗi loại (vòng sửa 1, người soát chỉ ra bill đếm liên còn tem đếm lệnh — hai đơn vị). Ví dụ phiếu "Tem 2" đọc được hai
+  nghĩa (2 tem / tem ly 2); số tem của lệnh tem CẢ ĐƠN không có trong dữ liệu danh sách (cần đọc thêm món) → chọn một đơn vị là lần in; số liên / ly
+  xem ở hàng chi tiết. Chủ quán muốn đếm theo tờ giấy thì nói — đổi ở `gomDonXong`.
+- Lệnh in lỗi đã In lại thành công: lệnh lỗi cũ thành "bỏ" (donHang) → dòng gộp vàng "có tờ bị bỏ" dù giấy đã ra đủ. Đúng chữ phiếu A1 ("Đã in lại / bỏ"
+  → vàng); chủ quán thấy dễ hiểu nhầm thì đổi lời.
 - Lệnh học khổ đi vòng hàng đợi "thử" nên dòng gộp ghi "In thử", tóm tắt ghi "Học khổ tem"; hàng chi tiết cột 1 cũng "In thử" (thu_INTHU1 C3 khoá chữ này).
 
 ## Hướng dẫn chủ quán — cài lại trạm in (để dùng nút "Học lại khổ tem")
@@ -80,3 +92,43 @@ Khoá trạm đã lưu trên máy đó vẫn dùng tiếp — không phải dán
    (chậm nhất khoảng 15 giây sau khi trạm chạy).
 7. Thử: lắp cuộn tem → bấm "Học lại khổ tem" → máy tem chạy ra vài tem trắng (xé bỏ) → bấm "In thử tem" → ra đúng 1 tem, chữ không sát mép.
 Nếu bước 4 báo "CAI KHONG THANH CONG": chụp màn hình gửi lại cho chat.
+
+## Soát độc lập — lần 1 (/ra-soat, HEAD 191f19b9)
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. client/src/utils/tramIn.js:107 (dem trong gomDonXong) — tóm tắt đếm KHÔNG cùng đơn vị: bill tính theo LIÊN, tem tính theo số LỆNH; lệnh tem
+   cả đơn (to_so = 0) in N tem nhưng chỉ ghi "Tem"; in lại 1 ly → "Tem ×2" dù giấy là N+1. Phiếu A1 ví dụ "Tem 2". G1 khoá đúng hành vi lệch này. — K4 + K1
+2. viec/TRAM-GON-1/ke_hoach.md — bảng ca ↔ nghiệm thu lệch: B3 ghi "H7 (409 khi trạm chưa báo)" (thật là H0; H7 là hai người bấm); A5 "≥ 40 px"
+   (D6 kiểm 44); A3 xếp V4 (V4 là A1); "SO_DON_HIEN = 5 (DaXong)" (thật ở tramIn.js:83); tên đột biến cuối file không khớp dot_bien.py
+   ("BV-dong-gop-co-in-lai" không tồn tại). — K1, K4 hồ sơ
+3. tram_in/tram_in.js:120 — nhánh học khổ gọi thẳng M.noi(ip, …) không có chặn `if (!ip)` như M.gui (may_in.js:101); ip trống →
+   net.createConnection({host: undefined}) nối localhost:9100. Xác suất rất thấp. — K4
+4. thu_TRAMMAC1.js:675 — tên ca "C4 không thêm nút mới" mà khoá 12 nút. — K3 nhẹ
+NGHI NGỜ: khoá dòng gộp In thử `thu-${id mới nhất}` đổi khi lượt có lệnh thử mới → dòng đang mở tự thu; "⚠ có tờ bị bỏ" khi lệnh lỗi đã in lại thành
+  công (đúng chữ phiếu A1, có thể gây hiểu nhầm — hỏi chủ quán); danhSach đọc ~200 dòng / nhịp 5 s (trước ~30), kế hoạch truy vấn đã đo lại khớp;
+  tramNhan chưa có ca ho_tro không phải mảng / chữ lạ.
+NGHIỆM THU: 9/11 · thiếu: C1 (chưa ghi kết quả đột biến, cong.js chay, npm test / --day-du), C2 (thiếu thao tác thử tay cho khối "Đã xong gần đây")
+CHƯA SOÁT ĐƯỢC: GAPDETECT trên Xprinter Q361U thật; số bước 075 trùng nhánh khác; bộ đột biến (không chạy lại); cài lại trạm trên Windows thật.
+BÀI HỌC: KHOÁ — cổng soi tên đột biến nhắc trong ke_hoach.md phải có trong dot_bien.py; KHOÁ — mọi đường gửi byte ra máy in qua hàm có chặn `!ip`.
+  NGUYÊN TẮC — tóm tắt nhiều loại phải cùng một đơn vị, ghi rõ; NGUYÊN TẮC — bảng ca ↔ nghiệm thu sửa lại sau khi đổi ca / ngưỡng.
+```
+(Rút gọn dòng, giữ nguyên nội dung; bản đầy đủ có phần K-mục: K3 đỏ trên gốc 4·29, K4 các đường song song đã rà đủ trừ lỗi 3, K5 không chặn oan, không
+trường tiền, P1 dist build sau src.)
+
+### Vòng sửa 1
+- Lỗi 1 → `gomDonXong` đếm số LỆNH mọi loại (một đơn vị); G1 đổi kỳ vọng "Bill ×2 · Tem · Pha chế · in lại"; ghi Phát hiện về nghĩa "Tem 2". Đột biến VS-30.
+- Lỗi 2 → ke_hoach.md sửa bảng ca ↔ nghiệm thu đúng ca thật; danh sách đột biến chỉ về trang_thai.md (một nguồn).
+- Lỗi 3 → tram_in.js: `!ip ||` trước M.noi, so `=== null` như M.gui; ca M4 (cấu hình cùng lượt không có IP tem → lỗi mat_ket_noi, máy không nhận byte);
+  đột biến BV-29 (gỡ chặn → máy giả nhận byte qua localhost → BẮT).
+- Lỗi 4 → đổi tên C4 "TRAM-MAC-1 không thêm nút; màn có đúng 12 <button …".
+- Nghi ngờ khoá lượt thử → khoá theo lệnh CŨ nhất của lượt; ca G7, đột biến VS-31. "có tờ bị bỏ" → Phát hiện. Cửa sổ 200 → thêm S4 / S5 (đột biến
+  VS-11 SỐNG ở lần 1 nay BẮT; thêm VS-28 nới cửa sổ).
+- Gọn: tên "Học khổ tem" một chỗ (`TEN_NGAN` xuất từ tramIn.js, index.jsx dùng lại).
+- C2 thao tác thử tay: ở mục "Thử tay" dưới đây.
+
+## Thử tay (C2) — chủ quán làm trên điện thoại
+1. Mở POS › Trạm in, kéo tới "Đã xong gần đây": mỗi đơn một dòng (▸ mã đơn · tóm tắt · giờ · ✓ Đã in). Bấm một dòng → mở ra các tờ, mỗi tờ có nút
+   "In lại"; bấm lại → thu vào. Có hơn 5 đơn thì cuối khối có nút "Xem tất cả (n đơn)".
+2. Sau khi cài lại trạm (mục "Hướng dẫn chủ quán" ở trên): khung "In thử" có nút "Học lại khổ tem" sáng; bấm → máy tem chạy vài tem trắng; bấm "In thử tem" → 1 tem
+   đúng chỗ.
