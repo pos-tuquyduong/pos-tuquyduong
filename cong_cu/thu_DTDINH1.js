@@ -7,7 +7,7 @@
  *  Chạy ở GỐC kho POS:   node cong_cu/thu_DTDINH1.js [--goc <thư mục gốc bản sao>]      (in "SỐ CA" và "n đạt · m hỏng")
  *  CÁCH KIỂM (nói thẳng): (1) đọc CSS ĐÃ BUILD (file css mà client/dist/index.html trỏ tới) bằng bộ đọc tự viết — hiểu @media / @supports / @layer, khai trùng,
  *  !important, luật lồng, nhưng KHÔNG mô phỏng cascade đầy đủ (selector so NGUYÊN VĂN); (2) phần C dựng CSS đó trong Chromium headless (Playwright) và đọc
- *  getComputedStyle. SỐ CA = 22 ca A + B (tất định, cổng A16); 3 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
+ *  getComputedStyle. SỐ CA = 23 ca A + B (tất định, cổng A16); 3 ca C in ✓ / ✗ RIÊNG ngoài dòng tổng, ca C đỏ vẫn làm bài thoát 1 (khuôn thu_KHODONVI1 ĐO390).
  *  KHÔNG có playwright / Chromium (hay trình duyệt hỏng giữa chừng) thì phần C in "CHƯA KIỂM", không đỏ. KHÔNG đo trên iPhone thật — chủ quán thử tay A4.
  *  Dải KHÔNG đòi cao > 0 ở máy tính / Android (env() = 0). Chủ ý khoá chặt: dải có ĐÚNG 9 khai báo, đúng HAI luật nhắm ::before của body; việc sau cần thêm
  *  `body::before` khác phải sửa bài này cùng lúc.
@@ -119,8 +119,15 @@ async function main() {
   k('A2c z-index nhỏ hơn thanh dưới .bottom-nav', Number.isInteger(z) && bottom.length > 0 && bottom.every((x) => z < x), `z=${z} · .bottom-nav: ${bottom.join(',')}`);
   const khongSo = luat.filter((r) => r.khai.has('z-index') && !/^(-?\d+|auto)$/.test(String(r.khai.get('z-index')).trim())).map((r) => `${r.chon[0]}{z-index:${r.khai.get('z-index')}}`);
   k('A2e mọi z-index trong CSS là số nguyên (hay auto) — calc() / var() làm bài không so được thứ tự lớp', khongSo.length === 0, khongSo.join(' | '));
-  const chanDinh = luat.filter((r) => r !== d && ['fixed', 'sticky'].includes(r.khai.get('position')) && khong0(r.khai.get('top')) && !toanMan(r)).map((r) => r.chon[0]);
+  // Dính TRONG khung cuộn riêng (overflow auto / scroll + max-height) bám đỉnh KHUNG, không bám đỉnh màn → không đè / bị dải che. Miễn ĐÚNG bộ chọn ghi
+  // dưới, và chỉ khi khung của nó còn là khung cuộn (A2g). NHU-CAU-BANG-1: đầu cột bảng Gắn nhu cầu (phiếu A1 đòi `position: sticky; top: 0`).
+  const TRONG_KHUNG = { '.nc-bang thead th': '.nc-bang' };
+  const laKhungCuon = (chon) => luat.some((r) => r.chon.includes(chon) && r.dk === '' && r.khai.has('max-height') && /^(auto|scroll)$/.test(String(r.khai.get('overflow-y') ?? r.khai.get('overflow') ?? '').trim()));
+  const mien = (r) => r.chon.every((c) => TRONG_KHUNG[c] && laKhungCuon(TRONG_KHUNG[c]));
+  const chanDinh = luat.filter((r) => r !== d && ['fixed', 'sticky'].includes(r.khai.get('position')) && khong0(r.khai.get('top')) && !toanMan(r) && !mien(r)).map((r) => r.chon[0]);
   k('A2f không thanh nào khác dính ở top: 0 (fixed / sticky) — sẽ đè dải hay bị dải che; thanh ở đỉnh phải chừa env(safe-area-inset-top) như .sidebar', chanDinh.length === 0, chanDinh.join(', '));
+  const saiMien = Object.entries(TRONG_KHUNG).filter(([c, khung]) => !luat.some((r) => r.chon.includes(c) && r.khai.get('position') === 'sticky' && khong0(r.khai.get('top'))) || !laKhungCuon(khung)).map(([c]) => c);
+  k('A2g miễn A2f chỉ cho đầu cột dính TRONG khung cuộn riêng: bộ chọn miễn có sticky top 0, khung của nó overflow auto / scroll + max-height (không @media)', saiMien.length === 0, saiMien.join(', '));
   const mk = luat.find((r) => r.chon.includes('.mk') && r.khai.get('position') === 'fixed');
   const anMk = luat.filter((r) => r.chon.some((c) => /^body:has\(\.mk\):{1,2}before$/.test(c))).at(-1);
   k('A2d màn khách (.mk fixed toàn màn, nền tối, không z-index) → body:has(.mk)::before { display: none } — dải kem không đè lên nền tối', !!mk && !mk.khai.has('z-index') && !!anMk && anMk.dk === '' && anMk.khai.get('display') === 'none', `.mk: ${mk ? 'có' : 'không thấy'} · ẩn: ${anMk ? anMk.khai.get('display') : 'không có luật'}`);
