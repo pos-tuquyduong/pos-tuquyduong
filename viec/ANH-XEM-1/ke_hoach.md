@@ -25,7 +25,7 @@
 - XemPhieu.jsx: bỏ state `to` + `.kho-anh-to`; mỗi ảnh hoá đơn `BamXemAnh` + `NutTaiAnh` nhỏ. kho.css bỏ 2 dòng `.kho-anh-to`.
 - NhuCau.jsx: trong bảng ảnh (đang có ảnh riêng) thêm ảnh 48 px `BamXemAnh` + `NutTaiAnh` (layTep = nhuCauApi? — không có; dùng `api.taiTep`, thêm nhập `api`).
 - InvoiceSettings.jsx: logo bọc `BamXemAnh` (data URL) + `NutTaiAnh`.
-- Lưới Kho › Món / Nguyên liệu / Tồn kho: GIỮ bấm thẻ = mở thẻ (xem to ở trong thẻ) — K5.
+- Lưới Kho › Món / Nguyên liệu / Tồn kho: GIỮ bấm thẻ = mở thẻ (xem to ở trong thẻ) — K5. (Vòng sửa 4: trong màn món, người KHÔNG có quyền "Sửa món, giá" trước đó không có ảnh nào → thêm AnhMonXem chỉ xem + tải.)
 Ngân sách ~150 dòng code: ước 70 (chung) + 20 (OAnhThe + 5 màn) + ~35 (các chỗ khác) ≈ 125.
 
 ## Ca thử (`cong_cu/thu_ANHXEM1.js`) ↔ Nghiệm thu
