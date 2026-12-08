@@ -1,0 +1,258 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ CHU-KHACH-1 — chữ POS in / gửi cho KHÁCH nằm trong Cài đặt (đợt 1): danh mục một nguồn, mặc định = chữ cũ, cửa sửa + xem trước, quyền
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có danh mục, chỗ dựng còn chuỗi cứng, chưa có cửa /settings/chu-khach, chưa có quyền).
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_CHUKHACH1.js [--may-chu <thư mục server của bản sao đột biến>]   (client/src cạnh server/)
+ *
+ *  A  TĨNH (không cần Chromium, không cần kho): chỗ dựng trong bảng kê không còn chuỗi cứng; đường đọc cài đặt in của trạm + bill App có khoá chu_khach_;
+ *     cửa có cổng sua_chu_khach, đặt trước GET /:key; quyền trong danhSachQuyen (0/0); thẻ màn + 6 nhóm.
+ *  B  HÀM THUẦN của quầy (esbuild, file thật): mặc định = chữ cũ (so BẰNG, chữ viết TAY); cài đặt → chữ mới; ô trống → mặc định; kiemChuKhach.
+ *  C  MÁY CHỦ THẬT (database.js + libsql trên kho TẠM, khuôn thu_QUANTT1.js): cửa PUT / xem-trước, 400 + code, 403 quyền, PUT /settings song song,
+ *     luật nội dung chuyển khoản + khoá đọc ngược bằng docNoiDung thật, nhãn màn khách, QR dùng mẫu.
+ *  So HTTP status + `code` (E12) — không dò câu lỗi.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+process.env.TZ = 'UTC';
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const GOC = path.join(__dirname, '..');
+const iMC = process.argv.indexOf('--may-chu');
+const MAY_CHU = path.resolve(iMC > 0 ? process.argv[iMC + 1] : path.join(GOC, 'server'));
+const CLIENT = path.join(MAY_CHU, '..', 'client', 'src');
+const THU_MUC = fs.mkdtempSync(path.join(os.tmpdir(), 'thu_chukhach1_'));
+const FILE_KHO = path.join(THU_MUC, 'kho.db');
+const duongKN = require.resolve(path.join(MAY_CHU, 'ketNoiKho.js'));
+require.cache[duongKN] = {
+  id: duongKN, filename: duongKN, loaded: true,
+  exports: { laMayThu: () => true, cauHinhTurso: () => ({ laMayThu: true, cauHinh: { url: 'file:' + FILE_KHO } }), diaChiSX: () => '', FILE_THU: FILE_KHO },
+};
+const KHOA_NV = 'thu_chukhach1_nv_' + Date.now();
+process.env.JWT_SECRET = KHOA_NV;
+process.env.KH_JWT_SECRET = 'thu_chukhach1_kh_' + Date.now();
+process.env.POS_SERVICE_API_KEY = 'khoa_dich_vu_thu_chukhach1';
+
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ✓ ${ten}`); } else { hong++; console.log(`  ✗ ${ten}${them ? '  — ' + them : ''}`); }
+};
+const muc = (t) => console.log('\n' + t);
+const logGoc = console.log, loiGoc = console.error, canhGoc = console.warn;
+const imLang = () => { console.log = () => {}; console.error = () => {}; console.warn = () => {}; };
+const noiLai = () => { console.log = logGoc; console.error = loiGoc; console.warn = canhGoc; };
+const doc = (duong) => { try { return fs.readFileSync(duong, 'utf8'); } catch { return ''; } };
+const js = (x) => JSON.stringify(x);
+const chay = async (ten, fn) => { try { await fn(); } catch (e) { noiLai(); k(`${ten}: bài chạy hết mục`, false, e.message); } };
+/** Bỏ chú thích (// … và /* … *\/) để phép tĩnh chỉ soi MÃ. */
+const boChuThich = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
+/** Thân một hàm theo tên (từ "function ten" tới hàm cấp đỉnh kế tiếp). */
+const thanHam = (s, ten) => { const i = s.indexOf(`function ${ten}`); if (i < 0) return ''; const j = s.slice(i + 1).search(/\n(export |async |)function |\nconst [A-Za-z]+ = /); return s.slice(i, j < 0 ? undefined : i + 1 + j); };
+
+/** Dựng nhiều tệp .js THẬT của quầy trong một gói (esbuild) → module. */
+async function dungGoi(noiDung) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const kq = await esbuild.build({ stdin: { contents: noiDung, resolveDir: GOC, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent' });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports;
+}
+
+// Chữ HÔM NAY (trước CHU-KHACH-1) — viết TAY từ code gốc c26f944, không đọc từ danh mục (K3: trọng tài không chép công thức)
+const CU = { khach_le: 'Khách lẻ', cam_on_le: 'Cảm ơn quý khách!', voucher: 'Voucher VC1', ma_ahamove: 'Mã Ahamove', giam_ship: 'Giảm phí giao', ma_gd: 'Mã GD',
+  giao: 'GIAO HÀNG: 12 Phố Huế', tem_lan: 'IN LẠI · LẦN 2', tem_dau_le: 'Chào quý khách' };
+const CHUAN = 'TQDDEC08 HD0016';   // noiDungCk({ ngay: '2026-12-08', kenh: 'HD', so: 16 })
+
+// Hoá đơn khách lẻ đủ các dòng của bảng kê (đúng hình dạng GET /hoa-don/:id)
+const HD_LE = {
+  quan: { ten: '', dia_chi: '', sdt: '' },
+  don: { id: 1, code: 'ORD-20261208-HD0016', so_bill: 'HD0016', gio: '2026-12-08T09:30:00', nhan_vien: 'Thu', trang_thai: 'completed', ma_gd: 'FT123' },
+  khach: { ten: 'Khách lẻ', sdt_che: '', la_khach_le: true, hang: null, phan_tram: null },
+  mon: [{ so_luong: 1, ten: 'Trà', ghi_chu: '', gia_goc: 50000, gia_hang: null, thanh_tien_goc: 50000, thanh_tien: 50000 }],
+  tien: { gia_goc: 50000, giam_hang: 0, giam_flash: 0, giam_ma: 20000, vouchers: [{ ma: 'VC1', so_tien: 20000 }], phi_giao: 10000, giam_ship: 5000, tong: 40000 },
+  giao: { dia_chi: '12 Phố Huế', giam_aha: 8000 },
+  thanh_toan: [{ loai: 'chuyen_khoan', so_tien: 40000 }], khach_dua: 0, tra_lai: 0, diem: null, ma_nhan_diem: null, so_lan_in: 1,
+};
+const DON_TEM = { code: 'ORD-20261208-HD0016', created_at: '2026-12-08T09:30:00', customer_name: 'Khách lẻ', customer_phone: '', items: [{ product_id: 1, product_code: 'T', product_name: 'Trà', quantity: 1 }] };
+
+async function main() {
+  // ── A · TĨNH ───────────────────────────────────────────────────────────────
+  muc('A · chỗ dựng không còn chuỗi cứng; đường đọc song song; cửa + quyền + màn');
+  const hd = boChuThich(doc(path.join(CLIENT, 'utils', 'hoaDon.js')));
+  const dhd = thanHam(hd, 'dungHoaDon');
+  k('A1 danh mục một nguồn client/src/utils/chuKhach.js có mặt', doc(path.join(CLIENT, 'utils', 'chuKhach.js')).includes('export'));
+  const conHd = ["'Khách lẻ'", "'quý khách'", '`Voucher ${', "'Mã Ahamove'", "'Giảm phí giao'", "'Mã GD'", '`GIAO HÀNG: ${'].filter((x) => hd.includes(x));
+  k('A2 hoaDon.js (dungHoaDon / chuTem): hết 7 chuỗi cứng của bảng kê', dhd.length > 0 && conHd.length === 0, 'còn: ' + conHd.join(' '));
+  const ip = boChuThich(doc(path.join(CLIENT, 'utils', 'inPhieu.js')));
+  k('A3 inPhieu.js: nhãn tem in lại hết "· LẦN ${lan}" viết cứng', ip.includes('dungTem') && !ip.includes('LẦN ${lan}'));
+  const mk = boChuThich(doc(path.join(MAY_CHU, 'utils', 'manKhach.js')));
+  const conMk = ["'Giờ vàng'", "'Ưu đãi'", '`Mã ${', "'Hạng thành viên'", '`Hạng ${', 'Voucher giảm'].filter((x) => mk.includes(x));
+  k('A4 manKhach.js (dòng giảm màn khách): hết 6 chuỗi cứng', mk.includes('dungTuThan') && conMk.length === 0, 'còn: ' + conMk.join(' '));
+  const gc = boChuThich(doc(path.join(MAY_CHU, 'utils', 'giuCho.js')));
+  k('A5 giuCho.js: QR không còn nhận thẳng noi_dung lưu (qua mẫu nội dung CK)', gc.includes('taoQr(') && !/noiDung:\s*phien\.noi_dung/.test(gc) && /noiDungQr\(/.test(gc));
+  const hdi = doc(path.join(MAY_CHU, 'utils', 'hangDoiIn.js')), dho = doc(path.join(MAY_CHU, 'utils', 'dongHoaDon.js'));
+  k('A6 trạm in (hangDoiIn docCaiDatIn) + bill App (dongHoaDon docCaiDat) đọc cả khoá chu_khach_', /chu\\*_khach/.test(thanHam(hdi, 'docCaiDatIn')) && /chu\\*_khach/.test(thanHam(dho, 'docCaiDat')));
+  const st = doc(path.join(MAY_CHU, 'routes', 'settings.js'));
+  const iPut = st.indexOf("router.put('/chu-khach'"), iXem = st.indexOf("router.post('/chu-khach/xem-truoc'"), iKey = st.indexOf("router.get('/:key'");
+  k('A7 settings.js: PUT /chu-khach + POST /chu-khach/xem-truoc có cổng sua_chu_khach, đặt TRƯỚC GET /:key',
+    iPut > 0 && iXem > 0 && iPut < iKey && iXem < iKey && (st.match(/checkPermission\('sua_chu_khach'\)/g) || []).length >= 2, js([iPut, iXem, iKey]));
+  let quyen = null;
+  try { quyen = require(path.join(MAY_CHU, 'utils', 'danhSachQuyen.js')).QUYEN.find((q) => q.key === 'sua_chu_khach'); } catch { /* thiếu */ }
+  k('A8 quyền sua_chu_khach trong danhSachQuyen: quản lý 0 · nhân viên 0 (mặc định TẮT)', !!quyen && quyen.mac_dinh.manager === 0 && quyen.mac_dinh.staff === 0, js(quyen));
+  const the = doc(path.join(CLIENT, 'pages', 'CaiDat', 'theCaiDat.js')), man = doc(path.join(CLIENT, 'pages', 'CaiDat', 'ChuKhach.jsx'));
+  k('A9 thẻ Cài đặt chuKhach (quyền sua_chu_khach) + Settings.jsx vẽ màn', /chuKhach:\s*'sua_chu_khach'/.test(the) && /tab === 'chuKhach'/.test(doc(path.join(CLIENT, 'pages', 'Settings.jsx'))) && man.length > 0);
+
+  // ── B · HÀM THUẦN CỦA QUẦY ───────────────────────────────────────────────
+  muc('B · mặc định = chữ cũ; cài đặt → chữ mới; ô trống → mặc định; luật ô');
+  await chay('B', async () => {
+    const P = await dungGoi(`export * from ${js(path.join(CLIENT, 'utils', 'hoaDon.js'))}; export { dungTem } from ${js(path.join(CLIENT, 'utils', 'inPhieu.js'))};
+      export * as CK from ${js(path.join(CLIENT, 'utils', 'chuKhach.js'))};`);
+    const to = (s) => P.dungHoaDon(HD_LE, s, { lien: 'khach' });
+    const ten = (t, khoa) => [...t.tien, ...t.thanh_toan].find((d) => d.khoa === khoa)?.ten;
+    const bo = (t) => [t.dau.khach, t.chan.find((c) => c.khoa === 'cam_on')?.chu, ten(t, 'voucher'), ten(t, 'ma_ahamove'), ten(t, 'giam_ship'), ten(t, 'ma_gd'), t.dau.giao];
+    const CU_BO = [CU.khach_le, CU.cam_on_le, CU.voucher, CU.ma_ahamove, CU.giam_ship, CU.ma_gd, CU.giao];
+    k('B1 bill MẶC ĐỊNH (cài đặt rỗng) = đúng 7 chữ hôm nay', js(bo(to({}))) === js(CU_BO), js(bo(to({}))));
+    const moi = { chu_khach_khach_le: 'Khách vãng lai', chu_khach_quy_khach: 'bạn', chu_khach_voucher: 'Phiếu {ma}', chu_khach_ma_ahamove: 'Mã giao',
+      chu_khach_giam_ship: 'Bớt phí ship', chu_khach_ma_gd: 'Mã ngân hàng', chu_khach_giao_hang: 'Giao tới {dia_chi}' };
+    const MOI_BO = ['Khách vãng lai', 'Cảm ơn bạn!', 'Phiếu VC1', 'Mã giao', 'Bớt phí ship', 'Mã ngân hàng', 'Giao tới 12 Phố Huế'];
+    k('B2 bill đọc chữ từ cài đặt chu_khach_* (7 dòng đổi theo)', js(bo(to(moi))) === js(MOI_BO), js(bo(to(moi))));
+    const trong = Object.fromEntries(Object.keys(moi).map((kk) => [kk, '   ']));
+    k('B3 ô chỉ có khoảng trắng → chữ mặc định (không in dòng trơ)', js(bo(to(trong))) === js(CU_BO), js(bo(to(trong))));
+    const coTen = P.dungHoaDon({ ...HD_LE, khach: { ...HD_LE.khach, ten: 'Anh Nam' } }, moi, { lien: 'khach' }).dau.khach;
+    k('B4 khách không SĐT mà CÓ tên gõ tay → giữ tên (chữ "Khách lẻ" chỉ thay cho đơn không tên)', coTen === 'Anh Nam', coTen);
+    const tem = (s) => P.dungTem(DON_TEM, {}, { khong_pha: [] }, true, s, 2)[0];
+    const temCu = tem({ invoice_chu_tem_dau: 'Chào {ten_khach}' });
+    k('B5 tem MẶC ĐỊNH: "IN LẠI · LẦN 2" + {ten_khach} khách lẻ = "quý khách"', temCu.chuInLai === CU.tem_lan && temCu.dau === CU.tem_dau_le, js([temCu.chuInLai, temCu.dau]));
+    const temMoi = tem({ invoice_chu_tem_dau: 'Chào {ten_khach}', chu_khach_tem_lan: 'lần thứ {lan}', chu_khach_quy_khach: 'bạn' });
+    k('B6 tem đọc chu_khach_tem_lan + quy_khach', temMoi.chuInLai === 'IN LẠI · lần thứ 2' && temMoi.dau === 'Chào bạn', js([temMoi.chuInLai, temMoi.dau]));
+    const C = P.CK;
+    const loi = (chu) => C.kiemChuKhach(chu)?.code ?? null;
+    k('B7 kiemChuKhach: khoá lạ → KHOA_LA; thẻ lạ → THE_LA; thiếu thẻ bắt buộc ({ma} voucher, {lan} tem, {dia_chi} giao) → THIEU_THE',
+      loi({ khong_co: 'x' }) === 'KHOA_LA' && loi({ voucher: 'Phiếu {ten}' }) === 'THE_LA' && loi({ voucher: 'Phiếu' }) === 'THIEU_THE'
+      && loi({ tem_lan: 'LẦN' }) === 'THIEU_THE' && loi({ giao_hang: 'GIAO' }) === 'THIEU_THE' && loi({ voucher: 'Phiếu {ma}', khach_le: '' }) === null,
+      js([loi({ khong_co: 'x' }), loi({ voucher: 'Phiếu {ten}' }), loi({ voucher: 'Phiếu' }), loi({ tem_lan: 'LẦN' }), loi({ giao_hang: 'GIAO' })]));
+    const tran = Object.fromEntries(C.CHU_KHACH.map((c) => [c.khoa, c.tran]));
+    k('B8 trần độ dài vừa giấy 58 mm: dòng bill 42 · tem 20 · nội dung CK 25 · màn khách 40', tran.khach_le === 42 && tran.voucher === 42 && tran.giao_hang === 42
+      && tran.tem_lan === 20 && tran.quy_khach === 20 && tran.ck === 25 && tran.mk_gio_vang === 40, js(tran));
+    k('B9 trần: đúng 42 ký tự qua · 43 → QUA_DAI (ký tự có dấu đếm 1)', loi({ khach_le: 'Đ'.repeat(42) }) === null && loi({ khach_le: 'Đ'.repeat(43) }) === 'QUA_DAI');
+    const CK_SAI = [['có dấu', 'TỨ {ma}'], ['chữ thường', 'tqd {ma}'], ['ký tự lạ', 'TQ-D {ma}'], ['thiếu {ma}', 'CAM ON'], ['hai {ma}', '{ma} {ma}'],
+      ['chứa TQD', 'TQD {ma}'], ['chữ số dính sau {ma}', '{ma}1'], ['chữ số sau dấu cách', '{ma} 9A'], ['dài 26 sau khi điền', 'ABCDEFGHIJK {ma}'], ['thẻ lạ', '{ten} {ma}']];
+    const ckSai = CK_SAI.filter(([, m]) => !['CK_SAI_LUAT', 'THE_LA', 'THIEU_THE'].includes(loi({ ck: m })));
+    k('B10 nội dung CK sai luật ngân hàng / đối soát → bị chặn (10 ca)', ckSai.length === 0, 'lọt: ' + ckSai.map(([t]) => t).join(', '));
+    const ckDung = ['{ma}', 'ABCDEFGHIJ {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}'].filter((m) => loi({ ck: m }) !== null);
+    k('B11 nội dung CK hợp lệ qua (kể cả đúng 25 ký tự sau khi điền)', ckDung.length === 0, 'chặn oan: ' + ckDung.join(' | '));
+  });
+
+  // ── C · MÁY CHỦ THẬT ─────────────────────────────────────────────────────
+  muc('C · cửa /settings/chu-khach, quyền, đường song song, CK đọc ngược, màn khách');
+  imLang();
+  const express = require(path.join(GOC, 'node_modules', 'express'));
+  const jwt = require(path.join(GOC, 'node_modules', 'jsonwebtoken'));
+  const db = require(path.join(MAY_CHU, 'database.js'));
+  await db.initDatabase();
+  const app = express();
+  app.use(express.json());
+  app.use('/api/pos/settings', require(path.join(MAY_CHU, 'routes', 'settings.js')));
+  const sv = await new Promise((ok) => { const s = app.listen(0, () => ok(s)); });
+  const goc = `http://127.0.0.1:${sv.address().port}/api/pos/settings`;
+  noiLai();
+  const nguoi = async (ten, vaiTro) => {
+    await db.run("INSERT INTO pos_users (username, password, display_name, role, is_active) VALUES (?, 'x', ?, ?, 1)", [ten, ten, vaiTro]);
+    return jwt.sign({ userId: (await db.queryOne('SELECT id FROM pos_users WHERE username = ?', [ten])).id }, KHOA_NV, { expiresIn: '1h' });
+  };
+  const chuQuan = await db.queryOne("SELECT id FROM pos_users WHERE role = 'owner' ORDER BY id LIMIT 1");
+  const tkChu = jwt.sign({ userId: chuQuan.id }, KHOA_NV, { expiresIn: '1h' });
+  const tkQl = await nguoi('thu_ql_chukhach1', 'manager'), tkQl2 = await nguoi('thu_ql2_chukhach1', 'manager'), tkNv = await nguoi('thu_nv_chukhach1', 'staff');
+  const goi = async (method, url, body, tk) => {
+    const headers = body !== undefined ? { 'Content-Type': 'application/json' } : {};
+    if (tk) headers.Authorization = 'Bearer ' + tk;
+    imLang();
+    try {
+      const r = await fetch(goc + url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+      let j = {}; try { j = JSON.parse(await r.text()); } catch { /* không JSON */ }
+      return { status: r.status, j };
+    } finally { noiLai(); }
+  };
+  const mt = (r) => `HTTP ${r.status}${r.j.code ? ' · ' + r.j.code : ''}`;
+  const sua = (chu, tk = tkChu) => goi('PUT', '/chu-khach', { chu }, tk);
+  const kho = async (khoa) => (await db.queryOne('SELECT value FROM pos_settings WHERE key = ?', ['chu_khach_' + khoa]))?.value;
+
+  await chay('C', async () => {
+    // Quyền: quản lý có quyền ↔ quản lý không quyền (khác đúng MỘT dòng pos_permissions)
+    await db.run("DELETE FROM pos_permissions WHERE permission = 'sua_chu_khach'");
+    const khongQuyen = await sua({ khach_le: 'Khách A' }, tkQl);
+    const nv = await sua({ khach_le: 'Khách A' }, tkNv);
+    await db.run("INSERT INTO pos_permissions (role, permission, allowed) VALUES ('manager', 'sua_chu_khach', 1)");
+    const coQuyen = await sua({ khach_le: 'Khách B' }, tkQl2);
+    k('C1 quản lý KHÔNG quyền → 403 PERMISSION_DENIED; nhân viên → 403; quản lý CÓ quyền → 200 + ghi kho',
+      khongQuyen.status === 403 && khongQuyen.j.code === 'PERMISSION_DENIED' && nv.status === 403 && coQuyen.status === 200 && (await kho('khach_le')) === 'Khách B',
+      [mt(khongQuyen), mt(nv), mt(coQuyen)].join(' / '));
+    const chu = await sua({ khach_le: 'Khách C', voucher: 'Phiếu {ma}' });
+    k('C2 chủ quán luôn được (không cần dòng quyền) → 200, ghi chu_khach_<khoá>', chu.status === 200 && (await kho('khach_le')) === 'Khách C' && (await kho('voucher')) === 'Phiếu {ma}', mt(chu));
+    const ve = await sua({ khach_le: '', voucher: 'Voucher {ma}' });
+    k('C3 "Về chữ mặc định": ô trống / bằng mặc định → XOÁ khoá (theo mặc định danh mục)', ve.status === 200 && (await kho('khach_le')) === undefined && (await kho('voucher')) === undefined, mt(ve));
+    await sua({ khach_le: 'Khách D' });
+    const ca = [['thẻ lạ', { khach_le: 'Khách {sdt}' }, 'THE_LA'], ['thiếu thẻ', { voucher: 'Phiếu' }, 'THIEU_THE'], ['khoá lạ', { la: 'x' }, 'KHOA_LA'],
+      ['quá dài', { khach_le: 'x'.repeat(43) }, 'QUA_DAI'], ['CK có dấu', { ck: 'TỨ {ma}' }, 'CK_SAI_LUAT'], ['CK chứa TQD', { ck: 'TQD {ma}' }, 'CK_SAI_LUAT'],
+      ['không phải chữ', { khach_le: 5 }, 'CHU_SAI'], ['thân thiếu chu', null, 'CHU_SAI']];
+    const kq = [];
+    for (const [t, c, code] of ca) {
+      const r = c === null ? await goi('PUT', '/chu-khach', {}, tkChu) : await sua({ ...c, quy_khach: 'bạn' });
+      if (!(r.status === 400 && r.j.code === code)) kq.push(`${t}: ${mt(r)}`);
+    }
+    k('C4 máy chủ chặn 8 ca sai → 400 + code; sai MỘT ô thì không ghi ô nào', kq.length === 0 && (await kho('quy_khach')) === undefined && (await kho('khach_le')) === 'Khách D', kq.join(' · '));
+    const song = await goi('PUT', '', { settings: { chu_khach_khach_le: 'Lén' } }, tkChu);
+    const thuong = await goi('PUT', '', { settings: { invoice_chu_cam_on: 'Cảm ơn {ten_khach}!' } }, tkChu);
+    k('C5 đường song song: PUT /settings có khoá chu_khach_* → 400 DUNG_MAN_CHU_KHACH (không lách luật); khoá khác (In bill) vẫn 200',
+      song.status === 400 && song.j.code === 'DUNG_MAN_CHU_KHACH' && (await kho('khach_le')) === 'Khách D' && thuong.status === 200, [mt(song), mt(thuong)].join(' / '));
+
+    // Nội dung CK: hàm máy chủ thật + docNoiDung thật (đọc ngược của webhook SePay / Tingee)
+    const CKM = require(path.join(MAY_CHU, 'utils', 'chuKhach.js'));
+    const { docNoiDung } = require(path.join(MAY_CHU, 'utils', 'sepay.js'));
+    const qrMd = await CKM.noiDungQr(CHUAN);
+    k('C6 QR MẶC ĐỊNH (chưa ai sửa) = đúng chuỗi chuẩn hôm nay', qrMd === CHUAN, qrMd);
+    const r6 = await sua({ ck: 'TU QUY {ma}' });
+    const qr = await CKM.noiDungQr(CHUAN);
+    const nguoc = [qr, qr.replace(/\s+/g, ''), qr.toLowerCase()].map((x) => docNoiDung(x).noiDung);
+    k('C7 mẫu "TU QUY {ma}" → QR "TU QUY TQDDEC08 HD0016"; webhook đọc ngược (nguyên / ngân hàng bỏ dấu cách / chữ thường) ra ĐÚNG chuỗi chuẩn đã lưu',
+      r6.status === 200 && qr === 'TU QUY ' + CHUAN && nguoc.every((x) => x === CHUAN), js([mt(r6), qr, nguoc]));
+    await db.run("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('chu_khach_ck', 'TQDJAN01 HD9999 {ma}')");
+    const qrHong = await CKM.noiDungQr(CHUAN);
+    k('C8 KHOÁ lúc dùng: mẫu hỏng nằm sẵn trong kho (ghi thẳng, lách cửa) → QR quay về chuỗi chuẩn (đối soát không lệch)', qrHong === CHUAN, qrHong);
+    await db.run("DELETE FROM pos_settings WHERE key = 'chu_khach_ck'");
+
+    // Xem trước: dựng bằng hàm thật (cùng noiDungQr / chuDien của máy chủ), KHÔNG ghi gì
+    const xt = await goi('POST', '/chu-khach/xem-truoc', { chu: { ck: 'CAM ON {ma}', mk_gio_vang: 'Giờ hạnh phúc', mk_voucher: 'Phiếu giảm {muc}' } }, tkChu);
+    const mkx = Object.fromEntries((xt.j.man_khach || []).map((d) => [d.khoa, d.chu]));
+    k('C9 xem trước = hàm thật: CK "CAM ON TQDDEC08 HD0016", màn khách "Giờ hạnh phúc" / "Phiếu giảm 10%"; không ghi kho',
+      xt.status === 200 && xt.j.ck === 'CAM ON ' + CHUAN && xt.j.ck === await CKM.noiDungQr(CHUAN, { chu_khach_ck: 'CAM ON {ma}' })
+      && mkx.mk_gio_vang === 'Giờ hạnh phúc' && mkx.mk_voucher === 'Phiếu giảm 10%' && (await kho('ck')) === undefined && (await kho('mk_gio_vang')) === undefined, js([mt(xt), xt.j]));
+    const xtSai = await goi('POST', '/chu-khach/xem-truoc', { chu: { mk_ma: 'Mã {sdt}' } }, tkChu);
+    const xtQl = await goi('POST', '/chu-khach/xem-truoc', { chu: {} }, tkNv);
+    k('C10 xem trước kiểm cùng luật (thẻ lạ → 400 THE_LA) và cùng cổng (nhân viên → 403)', xtSai.status === 400 && xtSai.j.code === 'THE_LA' && xtQl.status === 403, [mt(xtSai), mt(xtQl)].join(' / '));
+    const md = Object.fromEntries(((await goi('POST', '/chu-khach/xem-truoc', { chu: {} }, tkChu)).j.man_khach || []).map((d) => [d.khoa, d.chu]));
+    const MK_CU = { mk_gio_vang: 'Giờ vàng', mk_hang: 'Hạng Vàng', mk_hang_chung: 'Hạng thành viên', mk_uu_dai: 'Ưu đãi', mk_ma: 'Mã KM10', mk_voucher: 'Voucher giảm 10%', mk_voucher_ship: 'Voucher giảm phí giao 10%' };
+    k('C11 màn khách MẶC ĐỊNH = đúng 7 nhãn dòng giảm hôm nay', js(md) === js(MK_CU), js(md));
+    const tenVc = await CKM.chuDien('mk_voucher', { muc: '' });
+    k('C12 voucher không rõ mức giảm → "Voucher giảm" (không dấu cách thừa — như cũ)', tenVc === 'Voucher giảm', js(tenVc));
+  });
+
+  sv.close();
+  ket();
+}
+
+function ket() {
+  console.log(`\nTỔNG: ${dat} đạt · ${hong} hỏng`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(hong ? 1 : 0);
+}
+
+main().catch((e) => {
+  noiLai();
+  console.error('BÀI SẬP:', e);
+  console.log(`\nTỔNG: ${dat} đạt · ${hong + 1} hỏng`);
+  try { fs.rmSync(THU_MUC, { recursive: true, force: true }); } catch { /* bỏ qua */ }
+  process.exit(2);
+});
