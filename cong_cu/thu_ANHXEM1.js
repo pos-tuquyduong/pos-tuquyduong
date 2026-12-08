@@ -1,0 +1,486 @@
+#!/usr/bin/env node
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  THỬ ANH-XEM-1 — mọi ảnh ở màn quản lý: bấm ảnh nhỏ = xem to (một khuôn XemAnh) + nút "Tải ảnh về"
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  BÀI NÀY PHẢI ĐỎ TRÊN CODE CHƯA VÁ (chưa có components/XemAnh.jsx, utils/anh.js; bấm ảnh thẻ còn mở chọn tệp). Xanh ngay = vô giá trị (K3).
+ *  Chạy ở GỐC kho POS:   node cong_cu/thu_ANHXEM1.js [--goc <thư mục gốc bản sao>]   (đột biến: viec/ANH-XEM-1/dot_bien.py)
+ *
+ *  CÁCH KIỂM (nói thẳng):
+ *   Dựng THẬT bằng esbuild các tệp client/src (XemAnh, utils/anh, Kho/chung, AnhMon, AnhNguyenLieu, SanPham › AnhMonSua / AnhMonMoi,
+ *   XemPhieu › AnhHoaDon, 3 màn CaiDat HangThe / GoiNap / GiftCard, NhuCau) với React GIẢ có hook THEO TỪNG component (bung cả component con,
+ *   giữ state theo vị trí, chạy effect + dọn effect khi gỡ). Bấm đi qua onClick thật, NỔI BỌT từ nút lên cha tới khi stopPropagation.
+ *   utils/api · AuthContext · thongBaoKho · vài khung trang (LoiO, ThanhLuu, HoiPin…) là bản giả ghi lại lời gọi. document / URL / phím giả.
+ *   Settings.jsx (quà, ~2000 dòng), DanhSachMon.jsx (nhóm), InvoiceSettings.jsx (logo), TheNguyenLieu.jsx (đầu thẻ), BanHangMoi.jsx: quá lớn để
+ *   dựng — khoá chỗ gọi bằng MẪU NGUỒN (ghi "(mẫu nguồn)" ở tên ca); hành vi của ô ảnh mà chúng gọi đã dựng thật ở các ca khác.
+ *   KHÔNG đo bằng trình duyệt thật (bố cục 390 px, ảnh vừa màn): khoá bằng luật CSS đọc từ index.css; chủ quán thử tay A7.
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+process.env.TZ = 'UTC';
+const fs = require('fs');
+const path = require('path');
+
+const iG = process.argv.indexOf('--goc');
+const GOC = iG > 0 ? path.resolve(process.argv[iG + 1]) : path.join(__dirname, '..');
+const NM = path.join(__dirname, '..', 'client', 'node_modules');
+const SRC = path.join(GOC, 'client', 'src');
+const js = JSON.stringify;
+
+const C = { do: '\x1b[31m', xanh: '\x1b[32m', dam: '\x1b[1m', het: '\x1b[0m' };
+let dat = 0, hong = 0;
+const k = (ten, dung, them = '') => {
+  if (dung) { dat++; console.log(`  ${C.xanh}✓${C.het} ${ten}`); } else { hong++; console.log(`  ${C.do}✗ ${ten}${them ? '  — ' + them : ''}${C.het}`); }
+};
+const muc = (t) => console.log(`\n${C.dam}${t}${C.het}`);
+const cho = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+const doc = (...p) => fs.readFileSync(path.join(SRC, ...p), 'utf8');
+const boChu = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/[^\n]*/g, '$1');
+
+// ── React giả: hook theo từng component (khoá = đường đi trong cây + tên hàm) ──
+const FRAG = Symbol('frag');
+let CUR = null;
+const R = {
+  Fragment: FRAG,
+  jsx: (type, props, key) => ({ type, props: props || {}, key: key ?? null }),
+  createElement: (type, props, ...ch) => ({ type, props: { ...(props || {}), ...(ch.length ? { children: ch.length === 1 ? ch[0] : ch } : {}) }, key: props?.key ?? null }),
+  useState(d) { const h = CUR, i = h.i++; if (!(i in h.s)) h.s[i] = { v: typeof d === 'function' ? d() : d }; const o = h.s[i]; return [o.v, (x) => { o.v = typeof x === 'function' ? x(o.v) : x; h.lai(); }]; },
+  useEffect(fn, deps) {
+    const h = CUR, i = h.i++; const o = h.s[i] || (h.s[i] = { don: null });
+    if (!('deps' in o) || !deps || deps.length !== o.deps.length || deps.some((x, j) => !Object.is(x, o.deps[j]))) {
+      o.deps = deps || []; h.fx.push(() => { if (typeof o.don === 'function') o.don(); o.don = fn(); });
+    }
+  },
+  useRef(d) { const h = CUR, i = h.i++; return h.s[i] || (h.s[i] = { current: d }); },
+  useMemo(fn) { return fn(); }, useCallback: (f) => f, useId: () => ':r1:',
+  createContext: (d) => ({ _d: d, Provider: ({ children }) => children }), useContext: (c) => c._d,
+  memo: (f) => f, forwardRef: (f) => (p) => f(p, null),
+};
+R.jsxs = R.jsx; R.useLayoutEffect = R.useEffect;
+const ICON = new Map();
+const LUCIDE = new Proxy({}, { get: (_, n) => { if (n === '__esModule') return false; if (!ICON.has(n)) { const f = () => R.jsx('svg', { 'data-ic': n }); Object.defineProperty(f, 'name', { value: `Ic${String(n)}` }); ICON.set(n, f); } return ICON.get(n); } });
+const RONG = new Proxy({}, { get: (_, n) => (n === '__esModule' ? false : () => null) });
+
+/** Vẽ `goc()` thành cây phần tử chủ ({type, props, kids, cha}); setState vẽ lại cả cây (vi tác vụ). */
+function veCay(goc) {
+  const kho = new Map(); const fx = []; let hen = false; const man = { cay: [] };
+  const lai = () => { if (!hen) { hen = true; Promise.resolve().then(() => { hen = false; ve(); }); } };
+  function bung(el, p, cha) {
+    if (el == null || typeof el === 'boolean') return [];
+    if (Array.isArray(el)) return el.flatMap((x, i) => bung(x, `${p}.${x && x.key != null ? 'k' + x.key : i}`, cha));
+    if (typeof el !== 'object') return [String(el)];
+    if (el.type === FRAG) return bung(el.props.children, p + '.f', cha);
+    if (typeof el.type === 'function') {
+      const id = `${p}/${el.type.name}`;
+      let h = kho.get(id); if (!h) kho.set(id, (h = { s: [], fx, lai }));
+      h.dung = true; h.i = 0; CUR = h;
+      let ra; try { ra = el.type(el.props); } finally { CUR = null; }
+      return bung(ra, id, cha);
+    }
+    const n = { type: el.type, props: el.props, cha, kids: [] };
+    n.kids = bung(el.props.children, `${p}/${el.type}`, n);
+    return [n];
+  }
+  function ve() {
+    for (const h of kho.values()) h.dung = false;
+    man.cay = bung(goc(), '', null);
+    for (const [id, h] of kho) if (!h.dung) { for (const o of h.s) if (o && typeof o.don === 'function') o.don(); kho.delete(id); }
+    for (const f of fx.splice(0)) f();
+  }
+  ve();
+  man.ve = ve;
+  man.tat = () => { const ra = []; const d = (ns) => { for (const n of ns) if (typeof n === 'object') { ra.push(n); d(n.kids); } }; d(man.cay); return ra; };
+  man.tim = (f) => man.tat().filter(f);
+  return man;
+}
+const chu = (n) => (typeof n === 'string' ? n : n.kids.map(chu).join(''));
+const lop = (n) => String(n.props.className || '').split(/\s+/);
+/** Bấm: gọi onClick từ phần tử lên các cha tới khi stopPropagation (nổi bọt như trình duyệt). */
+async function bam(n) {
+  let dung = false; const su = { stopPropagation() { dung = true; }, preventDefault() {}, target: n };
+  for (let x = n; x && !dung; x = x.cha) if (typeof x.props.onClick === 'function') { su.currentTarget = x; await x.props.onClick(su); }
+  await cho();
+}
+const nutXem = (man) => man.tim((n) => n.type === 'button' && lop(n).includes('xem-anh-nut'));
+const hop = (man) => man.tim((n) => lop(n).includes('xem-anh-nen'));
+const nutTai = (man) => man.tim((n) => n.type === 'button' && /^(Tải ảnh về|Đang tải…)$/.test(chu(n).trim()));
+const anhHop = (man) => { const h = hop(man)[0]; if (!h) return null; const d = []; (function f(ns) { for (const x of ns) if (typeof x === 'object') { if (x.type === 'img') d.push(x); f(x.kids); } })(h.kids); return d[0] || null; };
+const oFile = (man) => man.tim((n) => n.type === 'input' && n.props.type === 'file');
+
+// ── trình duyệt giả ──
+const G = { neo: [], tao: [], thuHoi: [], canvas: 0, phim: new Map(), api: [], bao: [], user: { role: 'owner' }, tra: () => null, taiTra: null };
+const nghe = { addEventListener: (t, f) => { if (!G.phim.has(t)) G.phim.set(t, new Set()); G.phim.get(t).add(f); }, removeEventListener: (t, f) => { G.phim.get(t)?.delete(f); } };
+const soNghe = () => [...(G.phim.get('keydown') || [])].length;
+const anPhim = async (key) => { for (const f of [...(G.phim.get('keydown') || [])]) f({ key, preventDefault() {} }); await cho(); };
+globalThis.window = { ...nghe, location: { pathname: '/', href: '' }, innerWidth: 390, innerHeight: 844 };
+globalThis.document = {
+  ...nghe,
+  body: { appendChild() {} },
+  createElement: (loai) => {
+    if (loai === 'canvas') { G.canvas++; return { getContext: () => ({ drawImage() {} }), toBlob: (cb) => cb(new Blob(['x'])) }; }
+    const a = { click() { G.neo.push({ href: a.href, download: a.download }); }, remove() {} };
+    return a;
+  },
+};
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+URL.createObjectURL = (b) => { G.tao.push(b); return `blob:thu/${G.tao.length}`; };
+URL.revokeObjectURL = (u) => { G.thuHoi.push(u); };
+const datMoi = () => { G.neo = []; G.tao = []; G.thuHoi = []; G.canvas = 0; G.api = []; G.bao = []; G.taiTra = null; };
+
+// bản giả của các mô-đun ngoài (gọi ghi vào G.api, trả theo G.tra)
+const goi = (ten) => async (...a) => { G.api.push([ten, ...a]); return G.tra(ten, ...a); };
+const taiTep = async (duong) => { G.api.push(['taiTep', duong]); if (G.taiTra instanceof Error) throw G.taiTra; return G.taiTra || { blob: new Blob(['BYTE-MAY-CHU'], { type: 'image/webp' }), kieu: 'image/webp' }; };
+const API = {
+  api: { get: goi('get'), put: goi('put'), post: goi('post'), delete: goi('delete'), request: goi('request'), taiTep },
+  anhTheApi: { gui: goi('anhThe.gui'), tai: goi('anhThe.tai'), xoa: goi('anhThe.xoa'), oCoDinh: goi('anhThe.oCoDinh') },
+  hangApi: { ds: goi('hang.ds'), luu: goi('hang.luu'), xoa: goi('hang.xoa') },
+  goiNapApi: { tatCa: goi('goiNap.tatCa'), them: goi('goiNap.them'), sua: goi('goiNap.sua') },
+  giftCardApi: { tatCa: goi('gift.tatCa'), caiDat: goi('gift.caiDat'), them: goi('gift.them'), sua: goi('gift.sua'), luuCaiDat: goi('gift.luuCaiDat') },
+  nhuCauApi: new Proxy({}, { get: (_, n) => goi(`nhuCau.${String(n)}`) }),
+};
+const VO = {
+  api: new Proxy(API, { get: (o, n) => (n in o ? o[n] : n === '__esModule' ? false : goi(String(n))) }),
+  AuthContext: { useAuth: () => ({ user: G.user, hasPermission: () => true }) },
+  thongBaoKho: { baoXong: (t) => G.bao.push(['xong', t]), baoLoiTu: (t, e) => G.bao.push(['loi', t, e && e.message]), baoLoi: (t) => G.bao.push(['loi', t]), lyDoLoi: (e) => (e && e.message) || 'lỗi' },
+  // nhập mặc định từ mô-đun ngoài (esbuild cjs, chế độ node): default = CẢ đối tượng mô-đun → đưa thẳng hàm
+  LoiO: () => null, ThanhLuu: () => null, HoiPin: () => null, useThayDoi: () => [false, () => {}], kiemCaiDat: { kiemHang: () => null, ghepSauTai: (a, b) => b },
+  ThongTinMon: { quenNhuCau() {}, __esModule: true },
+};
+const VO_MAU = /(?:^|[\\/])(utils[\\/]api|AuthContext|thongBaoKho|LoiO|ThanhLuu|HoiPin|useThayDoi|kiemCaiDat|ThongTinMon)(\.jsx?)?$/;   // theo tên tệp — cả './thongBaoKho.js' nhập từ trong components/
+
+async function dungGoi() {
+  const esbuild = require(path.join(NM, 'esbuild'));
+  const p = (...a) => js(path.join(SRC, ...a));
+  const nguon = `export * as XA from ${p('components', 'XemAnh.jsx')};
+export * as UA from ${p('utils', 'anh.js')};
+export * as CH from ${p('pages', 'Kho', 'chung.js')};
+export * as AM from ${p('pages', 'BanHang', 'AnhMon.jsx')};
+export * as NL from ${p('pages', 'Kho', 'AnhNguyenLieu.jsx')};
+export { AnhMonSua__thu as AnhMonSua, AnhMonMoi__thu as AnhMonMoi } from ${p('pages', 'Kho', 'SanPham.jsx')};
+export { AnhHoaDon__thu as AnhHoaDon } from ${p('pages', 'Kho', 'XemPhieu.jsx')};
+export { default as HangThe } from ${p('pages', 'CaiDat', 'HangThe.jsx')};
+export { default as GoiNap } from ${p('pages', 'CaiDat', 'GoiNap.jsx')};
+export { default as GiftCard } from ${p('pages', 'CaiDat', 'GiftCard.jsx')};
+export { default as NhuCau } from ${p('pages', 'CaiDat', 'NhuCau.jsx')};`;
+  const kq = await esbuild.build({
+    stdin: { contents: nguon, resolveDir: path.join(GOC, 'client'), loader: 'js' },
+    bundle: true, write: false, format: 'cjs', platform: 'node', jsx: 'automatic', packages: 'external', keepNames: true, logLevel: 'silent',
+    loader: { '.css': 'empty' }, define: { 'import.meta.env': '{}' },
+    plugins: [{ name: 'vo-anhxem', setup(b) {
+      b.onResolve({ filter: VO_MAU }, (a) => ({ path: `vo:${a.path.match(VO_MAU)[1].split(/[\\/]/).pop()}`, external: true }));
+      b.onLoad({ filter: /pages[\\/]Kho[\\/](SanPham|XemPhieu)\.jsx$/ }, (a) => ({ loader: 'jsx', contents: fs.readFileSync(a.path, 'utf8')
+        + (a.path.endsWith('SanPham.jsx') ? '\nexport { AnhMonSua as AnhMonSua__thu, AnhMonMoi as AnhMonMoi__thu };\n' : '\nexport { AnhHoaDon as AnhHoaDon__thu };\n') }));
+    } }],
+  });
+  const mo = { exports: {} };
+  const nap = (ten) => (ten === 'react' ? R : ten === 'react/jsx-runtime' || ten === 'react/jsx-dev-runtime' ? R : ten === 'lucide-react' ? LUCIDE
+    : ten.startsWith('vo:') ? VO[ten.slice(3)] : RONG);
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, nap);
+  return mo.exports;
+}
+
+const URL_HANG = '/api/pos/tiers/anh/7/0123456789ab';
+const DATA = (kieu, chuoi) => `data:${kieu};base64,${Buffer.from(chuoi).toString('base64')}`;
+const docBlob = async (b) => Buffer.from(await b.arrayBuffer()).toString();
+
+async function main() {
+  const M = await dungGoi();
+  const { XA, UA, CH, AM } = M;
+  const chay = async (ten, fn) => { try { await fn(); } catch (e) { k(`${ten}: bài chạy hết mục`, false, String(e.stack).split('\n').slice(0, 2).join(' ')); } };
+  const dung = (Comp, props) => veCay(() => R.jsx(Comp, props));
+
+  // ═══ A1 — hộp xem ảnh + tải về ═══
+  muc('[A1] Khuôn chung XemAnh: hộp xem to, đóng ✕ / ngoài / Esc, Tải ảnh về đúng byte');
+  await chay('A1', async () => {
+    datMoi();
+    const dong = [];
+    const m = dung(XA.default, { anh: URL_HANG, ten: 'Ảnh hạng Kim Cương', tenTep: 'hạng Kim Cương', layTep: taiTep, onDong: () => dong.push(1) });
+    const img = anhHop(m);
+    k('X1a hộp xem có ảnh đúng đường dẫn + tên ảnh hiện trong hộp', !!img && img.props.src === URL_HANG && chu(hop(m)[0]).includes('Ảnh hạng Kim Cương'), img ? img.props.src : 'không có hộp');
+    const x = m.tim((n) => n.type === 'button' && (n.props['aria-label'] === 'Đóng' || chu(n).trim() === '✕'))[0];
+    if (x) await bam(x);
+    k('X1b bấm ✕ → đóng (onDong đúng MỘT lần)', dong.length === 1, js(dong));
+    dong.length = 0;
+    await bam(img);
+    k('X1c bấm vào ẢNH trong hộp → KHÔNG đóng', dong.length === 0, js(dong));
+    dong.length = 0;
+    await bam(hop(m)[0]);
+    k('X1d bấm nền tối (ngoài ảnh) → đóng', dong.length === 1, js(dong));
+    dong.length = 0;
+    await anPhim('Enter');
+    k('X1e phím khác Esc → KHÔNG đóng', dong.length === 0, js(dong));
+    await anPhim('Escape');
+    k('X1f phím Esc → đóng', dong.length === 1, `${js(dong)} · ${soNghe()} lắng nghe`);
+    await bam(nutTai(m)[0]);
+    k('X3a hộp có nút "Tải ảnh về": gọi layTep(đường dẫn ảnh) đúng MỘT lần', js(G.api) === js([['taiTep', URL_HANG]]), js(G.api));
+    k('X3b lưu ĐÚNG khối byte máy chủ trả, tên tệp không dấu theo tên (hang-kim-cuong.webp), không vẽ lại canvas',
+      G.neo.length === 1 && G.neo[0].download === 'hang-kim-cuong.webp' && G.tao.length === 1 && (await docBlob(G.tao[0])) === 'BYTE-MAY-CHU' && G.canvas === 0, js(G.neo));
+  });
+
+  await chay('A1b', async () => {
+    // BamXemAnh: mở / đóng / gỡ lắng nghe phím
+    datMoi();
+    const m = dung(XA.BamXemAnh, { anh: URL_HANG, ten: 'Ảnh thử', layTep: taiTep, children: R.jsx('img', { src: URL_HANG, className: 'nho' }) });
+    const truoc = soNghe();
+    k('X4a BamXemAnh: chưa bấm → chưa có hộp, ảnh nhỏ nằm TRONG nút xem', hop(m).length === 0 && nutXem(m).length === 1 && nutXem(m)[0].kids.some((n) => n.type === 'img'), '');
+    await bam(nutXem(m)[0]);
+    k('X4b bấm ảnh nhỏ → hộp mở, ảnh to đúng đường dẫn', anhHop(m)?.props.src === URL_HANG, js(anhHop(m)?.props.src));
+    await anPhim('Escape');
+    k('X4c Esc → hộp đóng, lắng nghe phím được gỡ (không rò)', hop(m).length === 0 && soNghe() === truoc, `hộp ${hop(m).length} · nghe ${truoc}→${soNghe()}`);
+    await bam(nutXem(m)[0]);
+    const x = m.tim((n) => n.type === 'button' && n.props['aria-label'] === 'Đóng')[0];
+    if (x) await bam(x);
+    k('X4d ✕ → hộp đóng', hop(m).length === 0, '');
+    for (const anh of [null, '', undefined]) {
+      const t = dung(XA.BamXemAnh, { anh, ten: 'Ảnh thử', children: R.jsx('span', { className: 'ly' }) });
+      k(`X4e chưa có ảnh (${js(anh)}) → KHÔNG nút xem, hình mặc định vẫn vẽ`, nutXem(t).length === 0 && t.tim((n) => lop(n).includes('ly')).length === 1, '');
+    }
+    // bấm nút xem nằm trong thẻ có onClick riêng → KHÔNG nổi bọt lên thẻ cha
+    const cha = [];
+    const m2 = veCay(() => R.jsx('div', { onClick: () => cha.push(1), children: R.jsx(XA.BamXemAnh, { anh: URL_HANG, ten: 'Ảnh', children: 'x' }) }));
+    await bam(nutXem(m2)[0]);
+    k('X4f bấm ảnh nhỏ KHÔNG nổi bọt lên phần tử cha (hộp mở, onClick cha không chạy)', cha.length === 0 && hop(m2).length === 1, js(cha));
+    const dongHop = cha.length;
+    await bam(hop(m2)[0]);
+    k('X4g bấm nền hộp → đóng, cũng KHÔNG nổi bọt lên thẻ cha', hop(m2).length === 0 && cha.length === dongHop, js(cha));
+  });
+
+  await chay('A1c', async () => {
+    // NutTaiAnh: data URL / blob / lỗi / khoá bấm đôi
+    datMoi();
+    const du = DATA('image/png', 'PNG-GOC-NGUYEN-LIEU');
+    const m = dung(XA.NutTaiAnh, { anh: du, tenTep: 'Đường phèn' });
+    await bam(nutTai(m)[0]);
+    k('X3c ảnh data URL → KHÔNG gọi máy chủ, lưu đúng byte giải mã + đúng loại (duong-phen.png)',
+      G.api.length === 0 && G.neo.length === 1 && G.neo[0].download === 'duong-phen.png' && (await docBlob(G.tao[0])) === 'PNG-GOC-NGUYEN-LIEU' && G.tao[0].type === 'image/png', js([G.api, G.neo]));
+    const b = dung(XA.NutTaiAnh, { anh: 'blob:http://x/123', tenTep: 'Món mới', layTep: taiTep });
+    k('X3d ảnh blob: (đang giữ ở máy, chưa lưu) → KHÔNG có nút Tải ảnh về', nutTai(b).length === 0, '');
+    const kl = dung(XA.NutTaiAnh, { anh: URL_HANG, tenTep: 'X' });
+    k('X3e ảnh máy chủ mà màn không đưa layTep → KHÔNG có nút (không tự fetch trần)', nutTai(kl).length === 0, '');
+    k('X3f chưa có ảnh → KHÔNG có nút', nutTai(dung(XA.NutTaiAnh, { anh: null, tenTep: 'X', layTep: taiTep })).length === 0, '');
+    datMoi(); G.taiTra = new Error('mất mạng');
+    const l = dung(XA.NutTaiAnh, { anh: URL_HANG, tenTep: 'X', layTep: taiTep });
+    await bam(nutTai(l)[0]);
+    k('X3g tải lỗi → báo lỗi rõ, KHÔNG lưu tệp', G.neo.length === 0 && G.bao.some((x) => x[0] === 'loi' && x[2] === 'mất mạng'), js(G.bao));
+    datMoi();
+    let mo; G.taiTra = null;
+    const cham = { blob: new Blob(['B']), kieu: 'image/jpeg' };
+    const treo = dung(XA.NutTaiAnh, { anh: URL_HANG, tenTep: 'X', layTep: (d) => { G.api.push(['taiTep', d]); return new Promise((r) => { mo = r; }); } });
+    const n0 = nutTai(treo)[0];
+    n0.props.onClick({ stopPropagation() {} }); await cho();
+    const n1 = nutTai(treo)[0];
+    k('X3h đang tải → nút khoá + chữ "Đang tải…"', !!n1 && n1.props.disabled === true && chu(n1).trim() === 'Đang tải…', n1 ? chu(n1) : '');
+    if (n1) n1.props.onClick({ stopPropagation() {} });   // bấm lần hai vào nút ĐÃ vẽ lại (đang tải)
+    await cho(); mo(cham); await cho();
+    k('X3i bấm đôi khi đang tải → vẫn MỘT lời gọi, MỘT tệp', G.api.length === 1 && G.neo.length === 1, js([G.api, G.neo]));
+  });
+
+  await chay('A1d', async () => {
+    k('X5a Kho/chung.js vẫn xuất tenTepAnh / luuAnhVe / TRE_THU_HOI_MS — CÙNG hàm của utils/anh.js (một chỗ)',
+      typeof UA.luuAnhVe === 'function' && CH.luuAnhVe === UA.luuAnhVe && CH.tenTepAnh === UA.tenTepAnh && CH.TRE_THU_HOI_MS === UA.TRE_THU_HOI_MS);
+    const ch = boChu(doc('pages', 'Kho', 'chung.js'));
+    k('X5b chung.js KHÔNG còn thân hàm luuAnhVe / tenTepAnh riêng', !/function luuAnhVe|const tenTepAnh\s*=/.test(ch));
+    k('X5c utils/anh.js + components/XemAnh.jsx KHÔNG nhập utils/api, không fetch trần (AnhMon dựng riêng trong bài thử — A3z ANHTHE1)',
+      ['utils/anh.js', 'components/XemAnh.jsx'].every((f) => { const s = boChu(doc(...f.split('/'))); return !/utils\/api|from '\.\/api'|\bfetch\s*\(/.test(s); }));
+    const css = boChu(doc('index.css'));
+    const luat = (chon) => { const m = css.match(new RegExp(`(^|[},\\s])${chon.replace('.', '\\.')}\\s*\\{([^}]*)\\}`)); return m ? m[2] : ''; };
+    const nen = luat('.xem-anh-nen'), anh = luat('.xem-anh-hop img');
+    const z = Number((nen.match(/z-index:\s*(-?\d+)\s*;/) || [])[1]);
+    k('X2a nền hộp: position fixed + inset 0 (phủ cả màn, cả thanh dưới)', /position:\s*fixed/.test(nen) && /inset:\s*0/.test(nen), nen.slice(0, 120));
+    k('X2b z-index số nguyên: trên hộp thoại (> 2000) và thanh lưu (> 9000), dưới hỏi PIN (< 9500) và thông báo (< 10000)', Number.isInteger(z) && z > 9000 && z < 9500, String(z));
+    k('X2c ảnh to: max-width 96vw, max-height 85vh, giữ tỉ lệ (object-fit: contain) — điện thoại 390 px không tràn',
+      /max-width:\s*96vw/.test(anh) && /max-height:\s*85vh/.test(anh) && /object-fit:\s*contain/.test(anh), anh.slice(0, 160));
+  });
+
+  // ═══ A3 — ô ảnh thẻ ═══
+  muc('[A2/A3/A4] Ô ảnh "thẻ" (OAnhThe): bấm ảnh = xem to; Đổi / Chọn ảnh là nút riêng; Tải ảnh về');
+  for (const loai of ['hang', 'nap', 'gift', 'qua', 'nhom', 'o']) {
+    await chay(`A3-${loai}`, async () => {
+      datMoi();
+      const doi = [];
+      G.tra = (ten) => (ten === 'anhThe.tai' ? { anh: '/a/moi' } : {});
+      const chuQuan = dung(AM.OAnhThe, { api: API.anhTheApi, loai, ma: 7, anh: URL_HANG, ten: 'Kim Cương', laChu: true, layTep: taiTep, onDoi: (a) => doi.push(a) });
+      const nx = nutXem(chuQuan);
+      k(`O1 ${loai}: có ảnh → ảnh nằm trong nút xem; ô chọn tệp KHÔNG nằm trong nút xem`, nx.length === 1 && nx[0].kids.length > 0
+        && !(function trong(n) { return n.kids.some((x) => typeof x === 'object' && ((x.type === 'input' && x.props.type === 'file') || trong(x))); })(nx[0]), '');
+      if (nx[0]) await bam(nx[0]);
+      k(`O2 ${loai}: bấm ảnh → hộp xem mở đúng ảnh, KHÔNG gọi tải lên`, anhHop(chuQuan)?.props.src === URL_HANG && !G.api.some((x) => x[0] === 'anhThe.tai'), js(G.api));
+      const nutDoi = chuQuan.tim((n) => n.type === 'label' && /^(Đổi ảnh|Chọn ảnh|Đang lưu…)$/.test(chu(n).trim()));
+      k(`O3 ${loai}: chủ quán thấy nút "Đổi ảnh" (label chứa ô chọn tệp)`, nutDoi.length === 1 && chu(nutDoi[0]).trim() === 'Đổi ảnh'
+        && nutDoi[0].kids.some((x) => typeof x === 'object' && x.type === 'input' && x.props.type === 'file'), nutDoi.map(chu).join('|'));
+      await anPhim('Escape');
+      const f = oFile(chuQuan)[0];
+      if (f) await f.props.onChange({ target: { files: [{ name: 'a.png' }], value: 'x' } });
+      await cho();
+      k(`O4 ${loai}: chọn tệp qua nút Đổi ảnh → api.tai("${loai}", 7, tệp) MỘT lần → onDoi(ảnh mới)`, js(G.api.filter((x) => x[0] === 'anhThe.tai')) === js([['anhThe.tai', loai, 7, { name: 'a.png' }]]) && js(doi) === js(['/a/moi']), js([G.api, doi]));
+      k(`O5 ${loai}: chủ quán có "Xoá ảnh" + "Tải ảnh về"`, chuQuan.tim((n) => n.type === 'button' && chu(n).trim() === 'Xoá ảnh').length === 1 && nutTai(chuQuan).length === 1, '');
+      datMoi();
+      await bam(nutTai(chuQuan)[0]);
+      k(`O6 ${loai}: "Tải ảnh về" cạnh ảnh → layTep(đường ảnh) + lưu đúng byte`, js(G.api) === js([['taiTep', URL_HANG]]) && G.neo.length === 1 && (await docBlob(G.tao[0])) === 'BYTE-MAY-CHU', js([G.api, G.neo]));
+      const khac = dung(AM.OAnhThe, { api: API.anhTheApi, loai, ma: 7, anh: URL_HANG, ten: 'Kim Cương', laChu: false, layTep: taiTep, onDoi() {} });
+      k(`O7 ${loai}: không phải chủ quán → KHÔNG Đổi / Xoá / ô chọn tệp; VẪN bấm xem + Tải ảnh về`,
+        oFile(khac).length === 0 && !khac.tim((n) => /^(Đổi ảnh|Xoá ảnh|Chọn ảnh)$/.test(chu(n).trim())).length && nutXem(khac).length === 1 && nutTai(khac).length === 1, '');
+      const trong = dung(AM.OAnhThe, { api: API.anhTheApi, loai, ma: 7, anh: null, ten: 'Kim Cương', laChu: true, layTep: taiTep, onDoi() {} });
+      k(`O8 ${loai}: chưa có ảnh → biểu tượng mặc định, KHÔNG nút xem / Xoá / Tải; nút là "Chọn ảnh"`,
+        nutXem(trong).length === 0 && trong.tim((n) => n.type === 'svg').length >= 1 && nutTai(trong).length === 0
+        && !trong.tim((n) => chu(n).trim() === 'Xoá ảnh').length && trong.tim((n) => n.type === 'label' && chu(n).trim() === 'Chọn ảnh').length === 1, '');
+    });
+  }
+  await chay('A3-codinh', async () => {
+    datMoi();
+    G.tra = (ten) => (ten === 'anhThe.oCoDinh' ? { nap: URL_HANG } : {});
+    const m = dung(AM.OAnhCoDinh, { api: API.anhTheApi, ma: 'nap', ten: 'Nạp tiền', laChu: false, layTep: taiTep });
+    await cho(); m.ve();
+    if (nutXem(m)[0]) await bam(nutXem(m)[0]);
+    k('O9 OAnhCoDinh chuyển layTep xuống ô ảnh: bấm ảnh → hộp xem, có Tải ảnh về', anhHop(m)?.props.src === URL_HANG && nutTai(m).length >= 1, js(G.api));
+  });
+
+  // ═══ A2 — từng màn dựng thật ═══
+  muc('[A2/A4] Từng màn: bấm ảnh nhỏ → hộp xem đúng ảnh; Tải ảnh về đi đúng đường');
+  const MAN = [
+    { ten: 'HangThe', tra: (t) => (t === 'hang.ds' ? { data: { tiers: [{ id: 7, name: 'Kim Cương', sort_order: 2, discount_percent: 5, special_discount_percent: 0, cach_co: 'cap', goi: [], quyen_loi: '', anh: URL_HANG }], round_to: 500, round_mode: 'nearest' } } : t === 'anhThe.oCoDinh' ? {} : {}) },
+    { ten: 'GoiNap', tra: (t) => (t === 'goiNap.tatCa' ? [{ id: 7, ten: 'Nạp 1', khach_tra: 100000, vao_tk: 110000, is_active: 1, thu_tu: 0, anh: URL_HANG }] : {}) },
+    { ten: 'GiftCard', tra: (t) => (t === 'gift.tatCa' ? { data: [{ id: 7, ten: 'G1', khach_tra: 100000, vao_tk: 100000, is_active: 1, thu_tu: 0, anh: URL_HANG }] } : t === 'gift.caiDat' ? { km_toi_da_thang: 1, han_thang: 12 } : {}) },
+  ];
+  for (const t of MAN) {
+    await chay(`man-${t.ten}`, async () => {
+      for (const role of ['owner', 'manager']) {
+        datMoi(); G.user = { role }; G.tra = t.tra;
+        const m = dung(M[t.ten], {});
+        await cho(30); m.ve(); await cho();
+        const nx = nutXem(m).filter((n) => n.kids.some((x) => typeof x === 'object' && (x.type === 'img' || x.kids.some((y) => typeof y === 'object' && y.type === 'img'))));
+        if (nx[0]) await bam(nx[0]);
+        k(`M1 ${t.ten} (${role}): bấm ảnh của dòng → hộp xem đúng ảnh`, anhHop(m)?.props.src === URL_HANG, `${nx.length} nút xem có ảnh`);
+        await anPhim('Escape');
+        const nt = nutTai(m)[0];
+        if (nt) await bam(nt);
+        k(`M2 ${t.ten} (${role}): "Tải ảnh về" cạnh ảnh → api.taiTep(đường ảnh) — màn truyền layTep`, G.api.some((x) => x[0] === 'taiTep' && x[1] === URL_HANG) && G.neo.length === 1, js(G.api.filter((x) => x[0] === 'taiTep')));
+      }
+      G.user = { role: 'owner' };
+    });
+  }
+
+  await chay('man-SanPham', async () => {
+    datMoi();
+    const sp = { id: 5, name: 'Trà Hoa Cúc', anh: '/api/pos/products/anh/5/abc123def456' };
+    const m = dung(M.AnhMonSua, { sp, onDoi() {} });
+    if (nutXem(m)[0]) await bam(nutXem(m)[0]);
+    k('M3 Kho › sửa món: bấm ảnh món → hộp xem đúng ảnh', anhHop(m)?.props.src === sp.anh, '');
+    const trongHop = hop(m)[0] ? (function d(ns, ra = []) { for (const x of ns) if (typeof x === 'object') { if (x.type === 'button' && chu(x).trim() === 'Tải ảnh về') ra.push(x); d(x.kids, ra); } return ra; })(hop(m)[0].kids) : [];
+    if (trongHop[0]) await bam(trongHop[0]);
+    k('M4 trong hộp xem ảnh món: Tải ảnh về → api.taiTep(ảnh món), tên tra-hoa-cuc.webp', G.api.some((x) => x[0] === 'taiTep' && x[1] === sp.anh) && G.neo.some((x) => x.download === 'tra-hoa-cuc.webp'), js([G.api, G.neo]));
+    await anPhim('Escape');
+    k('M5 đóng hộp → còn ĐÚNG một nút "Tải ảnh về" cạnh ảnh món (ANH-TAI-1)', hop(m).length === 0 && nutTai(m).length === 1, String(nutTai(m).length));
+    const khong = dung(M.AnhMonSua, { sp: { ...sp, anh: null }, onDoi() {} });
+    k('M6 món chưa có ảnh → "Chưa có", KHÔNG nút xem', nutXem(khong).length === 0 && chu(khong.cay[0]).includes('Chưa có'), '');
+    const moi = dung(M.AnhMonMoi, { onGiu() {} });
+    k('M7 thêm món chưa chọn ảnh → KHÔNG nút xem', nutXem(moi).length === 0, '');
+  });
+
+  await chay('man-NguyenLieu', async () => {
+    datMoi();
+    const du = DATA('image/jpeg', 'JPG-NGUYEN-LIEU');
+    G.tra = (t, duong) => (t === 'get' && /\/kho\/nguyen-lieu\/9\/anh$/.test(duong) ? { kieu: 'image/jpeg', du_lieu: Buffer.from('JPG-NGUYEN-LIEU').toString('base64') } : {});
+    const dau = dung(M.NL.AnhNho, { id: 9, anh: 'v1', co: 56, xem: 'Đường phèn' });
+    await cho(); dau.ve(); await cho();
+    if (nutXem(dau)[0]) await bam(nutXem(dau)[0]);
+    k('M8 đầu thẻ nguyên liệu (AnhNho có xem): bấm ảnh → hộp xem đúng data URL', anhHop(dau)?.props.src === du, js(anhHop(dau)?.props.src)?.slice(0, 60));
+    const tai = hop(dau)[0] ? nutTai(dau)[0] : null;
+    if (tai) await bam(tai);
+    k('M9 hộp xem nguyên liệu: Tải ảnh về lưu đúng byte (data URL, không gọi lại máy chủ), tên duong-phen.jpg',
+      G.neo.length === 1 && G.neo[0].download === 'duong-phen.jpg' && (await docBlob(G.tao[0])) === 'JPG-NGUYEN-LIEU', js(G.neo));
+    const ds = dung(M.NL.AnhNho, { id: 9, anh: 'v1' });
+    await cho(); ds.ve();
+    k('M10 (K5) danh sách nguyên liệu / tồn kho (AnhNho KHÔNG xem) → ảnh không thành nút (bấm thẻ vẫn mở thẻ)', nutXem(ds).length === 0 && ds.tim((n) => n.type === 'img').length === 1, '');
+    datMoi();
+    const khoi = dung(M.NL.KhoiAnh, { id: 9, anh: 'v1', ten: 'Đường phèn', suaDuoc: true, onDoi() {} });
+    await cho(); khoi.ve(); await cho();
+    if (nutXem(khoi)[0]) await bam(nutXem(khoi)[0]);
+    k('M11 khối ảnh nguyên liệu (sửa): bấm ảnh → hộp xem', anhHop(khoi)?.props.src === du, '');
+    await anPhim('Escape');
+    const nt = nutTai(khoi)[0];
+    if (nt) await bam(nt);
+    k('M12 khối ảnh nguyên liệu: nút "Tải ảnh về" cạnh ảnh → lưu đúng byte', G.neo.length === 1 && (await docBlob(G.tao[0])) === 'JPG-NGUYEN-LIEU', js(G.neo));
+    const rong = dung(M.NL.KhoiAnh, { id: 9, anh: null, ten: 'X', suaDuoc: true, onDoi() {} });
+    k('M13 nguyên liệu chưa ảnh → "Chưa có ảnh", KHÔNG nút xem / Tải', nutXem(rong).length === 0 && nutTai(rong).length === 0 && chu(rong.cay[0]).includes('Chưa có ảnh'), '');
+  });
+
+  await chay('man-XemPhieu', async () => {
+    datMoi();
+    G.tra = (t, duong) => (t === 'get' && /\/kho\/phieu\/3\/anh\/(\d+)$/.test(duong) ? { kieu: 'image/webp', du_lieu: Buffer.from(`HD-${duong.split('/').pop()}`).toString('base64') } : {});
+    const m = dung(M.AnhHoaDon, { p: { id: 3, so_phieu: 'PN-0007' }, anh: [{ id: 1 }, { id: 2 }], duocGan: false, daDoi() {} });
+    await cho(); m.ve(); await cho();
+    const nx = nutXem(m);
+    if (nx[1]) await bam(nx[1]);
+    k('M14 phiếu kho: 2 ảnh hoá đơn → 2 nút xem; bấm ảnh thứ 2 → hộp xem đúng ảnh thứ 2', nx.length === 2 && anhHop(m)?.props.src === DATA('image/webp', 'HD-2'), `${nx.length} nút`);
+    const tt = hop(m)[0] ? (function d(ns, ra = []) { for (const x of ns) if (typeof x === 'object') { if (x.type === 'button' && chu(x).trim() === 'Tải ảnh về') ra.push(x); d(x.kids, ra); } return ra; })(hop(m)[0].kids) : [];
+    if (tt[0]) await bam(tt[0]);
+    k('M15 hộp xem ảnh hoá đơn: Tải ảnh về đúng byte ảnh 2', G.neo.length === 1 && (await docBlob(G.tao[0])) === 'HD-2' && /^hoa-don-pn-0007/.test(G.neo[0].download), js(G.neo));
+    await anPhim('Escape');
+    k('M16 mỗi ảnh hoá đơn có nút "Tải ảnh về" ngay dưới (2 nút khi hộp đóng)', hop(m).length === 0 && nutTai(m).length === 2, String(nutTai(m).length));
+    k('M17 không còn lớp xem to riêng `.kho-anh-to` (XemPhieu.jsx + kho.css)', !/kho-anh-to/.test(doc('pages', 'Kho', 'XemPhieu.jsx')) && !/kho-anh-to/.test(doc('pages', 'Kho', 'kho.css')));
+  });
+
+  await chay('man-NhuCau', async () => {
+    datMoi();
+    const ANH_NC = '/api/pos/nhu-cau/anh/n1/0123456789ab';
+    G.tra = (t) => (t === 'nhuCau.ds' || t === 'nhuCau.tatCa' || /nhuCau\./.test(t) ? { nhu_cau: [{ ma: 'n1', ten: 'Ngủ ngon', icon: 'moon', anh: ANH_NC, hien: 1 }], mon: [], data: [{ ma: 'n1', ten: 'Ngủ ngon', icon: 'moon', anh: ANH_NC, hien: 1 }] } : {});
+    const m = dung(M.NhuCau, {});
+    await cho(30); m.ve(); await cho();
+    const doiAnh = m.tim((n) => n.type === 'button' && n.props['data-viec'] === 'doi-anh')[0];
+    if (doiAnh) await bam(doiAnh);
+    const trongNut = (cha) => { const ra = []; (function d(ns) { for (const x of ns) if (typeof x === 'object') { if (x.type === 'button' && lop(x).includes('xem-anh-nut')) ra.push(x); d(x.kids); } })(cha ? cha.kids : []); return ra; };
+    k('M18 (K5) Nhu cầu: ô tròn của dòng vẫn mở bảng chọn ảnh, KHÔNG chứa nút xem (một cú bấm — một việc)',
+      !!doiAnh && m.tim((n) => lop(n).includes('nc-hop-anh')).length === 1 && hop(m).length === 0 && trongNut(doiAnh).length === 0, doiAnh ? `${trongNut(doiAnh).length} nút xem trong ô` : 'không thấy dòng — kiểm bản giả nhuCauApi');
+    const nx = trongNut(m.tim((n) => lop(n).includes('nc-hop-anh'))[0])[0];
+    if (nx) await bam(nx);
+    k('M19 Nhu cầu: trong bảng ảnh (dòng có ảnh riêng) bấm ảnh → hộp xem đúng ảnh', anhHop(m)?.props.src === ANH_NC, '');
+    await anPhim('Escape');
+    const nt = nutTai(m)[0];
+    if (nt) await bam(nt);
+    k('M20 Nhu cầu: "Tải ảnh về" cạnh ảnh riêng → api.taiTep(ảnh)', G.api.some((x) => x[0] === 'taiTep' && x[1] === ANH_NC) && G.neo.length === 1, js(G.api.filter((x) => x[0] === 'taiTep')));
+  });
+
+  // ═══ Màn quá lớn để dựng — mẫu nguồn ═══
+  muc('[A2/A4/A5] Chỗ gọi trong màn lớn (mẫu nguồn) + K5 màn Bán hàng');
+  await chay('nguon', async () => {
+    const tep = ['pages/Settings.jsx', 'pages/Kho/DanhSachMon.jsx', 'pages/CaiDat/HangThe.jsx', 'pages/CaiDat/GoiNap.jsx', 'pages/CaiDat/GiftCard.jsx'];
+    const thieu = [];
+    for (const f of tep) {
+      const s = boChu(doc(...f.split('/')));
+      const goiO = s.match(/<OAnh(The|CoDinh)\b[\s\S]*?\/>/g) || [];   // tới "/>" đầu tiên — trong props có "=>" nên không dùng [^>]
+      for (const g of goiO) if (!/layTep=\{api\.taiTep\}/.test(g)) thieu.push(`${f}: ${g.slice(0, 50)}`);
+      if (!goiO.length) thieu.push(`${f}: không thấy <OAnhThe/OAnhCoDinh`);
+      if (!/import \{[^}]*\bapi\b[^}]*\} from '\.\.?\/(\.\.\/)?utils\/api'/.test(s)) thieu.push(`${f}: không nhập api`);
+    }
+    k('N1 (mẫu nguồn) MỌI chỗ gọi <OAnhThe> / <OAnhCoDinh> (Settings quà, DanhSachMon nhóm + ô Tất cả, HangThe, GoiNap, GiftCard) truyền layTep={api.taiTep}', thieu.length === 0, thieu.join(' | '));
+    const inv = boChu(doc('pages', 'InvoiceSettings.jsx'));
+    const kLogo = inv.slice(inv.indexOf('className="logo-preview"'), inv.indexOf('className="logo-preview"') + 600);
+    k('N2 (mẫu nguồn) InvoiceSettings: logo bọc <BamXemAnh anh={logo} …> + <NutTaiAnh anh={logo} …> (logo là data URL — tải được không cần máy chủ)',
+      /<BamXemAnh\b[^>]*anh=\{logo\}/.test(kLogo) && /<NutTaiAnh\b[^>]*anh=\{logo\}/.test(inv), kLogo.slice(0, 80));
+    const the = boChu(doc('pages', 'Kho', 'TheNguyenLieu.jsx'));
+    k('N3 (mẫu nguồn) TheNguyenLieu: ảnh đầu thẻ <AnhNho … co={56} xem={n.ten} />; khối sửa ảnh <KhoiAnh id={n.id} … ten={n.ten}', /<AnhNho id=\{n\.id\} anh=\{n\.anh\} co=\{56\} xem=\{n\.ten\} \/>/.test(the) && /<KhoiAnh id=\{n\.id\}[^>]*ten=\{n\.ten\}/.test(the));
+    const ds = ['pages/Kho/NguyenLieu.jsx', 'pages/Kho/TonKho.jsx'].map((f) => boChu(doc(...f.split('/'))));
+    k('N4 (K5, mẫu nguồn) danh sách Nguyên liệu / Tồn kho: AnhNho KHÔNG có xem (bấm thẻ = mở thẻ)', ds.every((s) => /<AnhNho id=\{n\.id\} anh=\{n\.anh\} \/>/.test(s) && !/<AnhNho[^>]*xem=/.test(s)));
+    const bh = boChu(doc('pages', 'BanHang', 'BanHangMoi.jsx'));
+    k('N5 (K5, mẫu nguồn) màn Bán hàng KHÔNG dùng XemAnh / BamXemAnh / NutTaiAnh (bấm thẻ món = thêm vào giỏ)', !/XemAnh|NutTaiAnh/.test(bh));
+    const am = T_AM(AM);
+    k('N6 (K5) thẻ món AnhMon + tab nhóm AnhTab: KHÔNG nút xem (dựng thật)', am.every((m) => nutXem(m).length === 0 && m.tim((n) => n.type === 'img').length === 1), '');
+  });
+
+  ket();
+}
+const T_AM = (AM) => [veCay(() => R.jsx(AM.default, { anh: URL_HANG, kich: 44 })), veCay(() => R.jsx(AM.AnhTab, { anh: URL_HANG, children: 'x' }))];
+
+let xongBai = false;
+process.on('exit', () => { if (!xongBai) { console.error(`\n${C.do}✖ Bài thử sập: dừng giữa chừng (một lời gọi treo, không tới dòng tổng)${C.het}\n`); process.exitCode = 2; } });
+function ket() {
+  xongBai = true;
+  console.log(`\n  ${C.dam}${dat} đạt · ${hong} hỏng${C.het}\n`);
+  process.exit(hong ? 1 : 0);
+}
+main().catch((e) => {
+  xongBai = true;
+  console.error(`\n${C.do}✗ Bài thử sập: ${String(e.stack || e).split('\n').slice(0, 3).join(' ')}${C.het}\n`);
+  console.log(`\n  ${C.dam}${dat} đạt · ${hong + 1} hỏng${C.het}\n`);
+  process.exit(1);
+});
