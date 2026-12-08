@@ -511,3 +511,64 @@ BỎ:
 2. Kho nông làm hỏng BH2 / SAOLUUDEM1 lúc mở phiên — bước 1.3 của skill đã có `--unshallow`, chỉ cần làm theo.
 3. Người gác chặn lệnh nối sau script / `cd` giữa lệnh / heredoc có chữ SECRET / vòng `until`·`while` trong Monitor — luật đã ghi rõ, do mình
    viết lệnh sai dạng; dùng Edit cho file có chữ bí mật, lệnh đứng một mình.
+
+## Cổng (`node tu_chay/cong.js chay . 8a1b696f HEAD viec/THONG-BAO-POS-1`, đứng ở HEAD 35b01875, cây sạch)
+Lần 1 (HEAD 5e5413b4): 4 lý do — 2 × A13 (như dưới) + 2 × A16 (dòng `SỐ CA` ghi tên bài thiếu `cong_cu/`) → sửa bang_chung_do.txt (7e8596c1).
+Lần 2 (HEAD 35b01875), nguyên văn mọi dòng ✗:
+```
+✗ [A13] `npm test` đỏ:
+  ✗ CÓ LỖI — sửa xong rồi commit. Đọc CHECKLIST_CODE.md.
+✗ [A13] `node kiem_tra_truoc_khi_giao.js --day-du` đỏ:
+  ✗ CÓ LỖI — sửa xong rồi commit. Đọc CHECKLIST_CODE.md.
+✗ CỔNG ĐỎ (CHẠY) — 2 lý do
+```
+Hai dòng A13: `ĐẾM PASS 212 · FAIL 1 · CẢNH BÁO 1` và `--day-du` `PASS 216 · FAIL 1 · CẢNH BÁO 1`. Cổng không in tên phép hỏng. Lần chạy `--day-du` riêng
+(code giống HEAD, sau 255b5dbb chỉ đổi file trong viec/) in đúng phép hỏng là `✗ bài chạy thật cong_cu/thu_SAOLUU2.js` — `D2c … thiếu: nv_tb_may,
+nv_tb_da_gui` → **Câu hỏi 1** (`server/routes/backup.js` ngoài Phạm vi). CẢNH BÁO 1 = packages.js:196, có từ trước, không thuộc nhánh.
+
+## Báo cáo (7 mục)
+```
+VIỆC:        THONG-BAO-POS-1 — Báo về điện thoại cho chủ quán / quản lý / nhân viên (Web Push): Cần duyệt mới + Đơn App mới
+ĐÃ SỬA:      server/nang_cap/076_thong_bao_nv.js — bảng nv_tb_may, nv_tb_da_gui (chỉ THÊM) + 2 chỉ mục (idx_phien_chot có guard sqlite_master)
+             server/thong_bao_nv/tinh.js — loại tin, hằng NV (cửa sổ 15 phút, khoảng giãn 15 s, tối đa 10 máy), laNguoiDuyet, kiemLoaiTin, nhanDuoc, noiDung
+             server/thong_bao_nv/duLieu.js — ghiMay / dsMay / xoaMay (chỉ máy của mình), mayNhan (is_active), suKien, chuaGui, gianh (INSERT OR IGNORE)
+             server/thong_bao_nv/duong.js — /api/pos/thong-bao-nv/* (authenticate), quetThat (đọc trước, giành + xếp TỪNG sự kiện :91–95), quet (khoảng
+               giãn chung, lượt bù, quetLai), quetSau (lần ghi < 400 + nhịp GET tom-tat)
+             server/index.js — móc `app.use('/api', quetSau)` TRƯỚC mọi route /api
+             server/routes/kh/thietBi.js — tách docWebPush dùng chung (một hàm kiểm endpoint cho khách và nhân viên)
+             server/utils/thongBao.js — xuất guiMay / xep (hàng đợi chung, không chép hàm gửi)
+             server/utils/donApp.js — SQL_DON_MOI xuất ra (dsDonMoi dùng; bỏ đơn huỷ / hoàn)
+             client/public/sw.js (+ dist) — push + notificationclick (chỉ url cùng gốc, focus → navigate, lỗi → mở cửa sổ mới)
+             client/src/components/BaoDienThoai.jsx, baoDienThoaiTinh.js, Layout.jsx — màn "Báo về điện thoại này", hướng dẫn iPhone 3 bước; dist build lại
+             kiem_tra_truoc_khi_giao.js — THÊM một dòng chạy bài thật thu_THONGBAOPOS1
+BÀI THỬ:     cong_cu/thu_THONGBAOPOS1.js — trên GỐC 65f5790: 3 đạt · 52 hỏng (ĐỎ, phần tĩnh đỏ trên gốc); HEAD: 87 đạt · 0 hỏng.
+             cong_cu/thu_NDAPI1.js (bài sửa thường, khoá số dòng index.js 28 → 31): bản mới đỏ trên gốc, HEAD 90/0.
+             Đột biến 56/56 BẮT, đối chứng 87/0. Vòng sửa 4: N14c đỏ "0 rồi 1" trên code chưa sửa → xanh.
+             npm test -- --day-du: PASS 216 · FAIL 1 (thu_SAOLUU2 — Câu hỏi 1) · dist KHỚP src.
+ĐÃ RÀ K4:    grep "guiMay\|docWebPush" server/ → một hàm gửi, một hàm kiểm endpoint, khách + nhân viên cùng gọi;
+             grep "gianh(" server/thong_bao_nv → 1 chỗ gọi, nằm trong vòng từng sự kiện;
+             grep "quet(" duong.js → mọi nguồn (móc ghi, nhịp tom-tat, hẹn bù, quetLai) đi qua MỘT hàm quet có khoảng giãn;
+             grep "CUA_SO_PHUT" → 3 nguồn (yc / pk / app) cùng mốc, ca biên 14:30 / 15:30 mỗi nguồn; nhãn log hàng đợi cũ — 0 chỗ còn.
+CHƯA KIỂM:   - Web Push THẬT trên điện thoại Android / iPhone (máy mây không có trình duyệt có dịch vụ đẩy; bài dùng máy đẩy giả + giải mã thật) — P6 chủ quán thử tay.
+             - Tải / độ trễ trên Turso thật; thời gian tạo 2 chỉ mục bước 076 trên dữ liệu thật.
+             - Số bước 076 có trùng bước khác trên main không (người gác chặn đọc main).
+             - npm test chưa xanh: thu_SAOLUU2 cần thêm 2 bảng vào BACKUP_TABLES (server/routes/backup.js — NGOÀI Phạm vi, Câu hỏi 1); cổng đỏ A13 vì đó.
+             - lanQuet = -Infinity chưa có đột biến riêng (Phát hiện).
+             - Giới hạn "nhiều nhất một lần": lệnh giành đã ghi mà mất câu trả lời → sự kiện đó không báo (chủ ý, Phát hiện).
+GIT:         35b01875 THONG-BAO-POS-1: trang_thai — SỐ CA ghi đủ đường dẫn
+             7e8596c1 THONG-BAO-POS-1: bằng chứng — dòng SỐ CA ghi đủ đường dẫn bài thử (cổng A16)
+BÀI HỌC:     KHOÁ 4 · NGUYÊN TẮC 4 · BỎ 3 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm từng mục:
+- P1 bảng máy NV (076) + `/api/pos/thong-bao-nv/*` authenticate, chỉ máy của mình, dùng lại hàm gửi: CÓ — N1, N4 / N5 (B không xoá máy A → 404), N8, N9 / N16; BV-CHU-XOA, BV-CHU-DS, BV-DOC-WEBPUSH-CHUNG.
+- P2 màn "Báo về điện thoại này", Bật / Tắt, loại tin theo vai trò, hướng dẫn iPhone: CÓ (tĩnh + hàm) — N2 / N20b / N21; BV-IPHONE-STANDALONE, VS-IPAD-CHAM, BV-LOAI-HIEN, BV-HOP-LAYOUT, BV-TAT-UNSUB.
+  Cờ "Máy dùng chung ở quầy" chưa có (GIAO-VIEC-1) → bỏ qua như ke_hoach ghi. Hành vi trên máy thật = P6.
+- P3 tin Cần duyệt chỉ tới người duyệt, không tới người xin; đơn App mới; một sự kiện một tin; không SĐT / tên / tiền: CÓ — N10 / N11 / N12 / N20 (POST /api/pos/viec/yeu-cau thật), N13, N14 / N14b / N14c + BV-GIANH / BV-GIANH-TUNG, N15 (giải mã thật).
+- P4 sw.js push + notificationclick, giữ cache: CÓ — N19 / N22 (dist = public), BV-SW-PUSH, VS-SW-GOC, VS-SW-TAG, BV-SW-FOCUS, BV-SW-NAV-LOI.
+- P5 bài đỏ trên gốc + đột biến: CÓ (3/52 gốc, 56/56). build + --day-du: CÓ (dist KHỚP). /ra-soat: 3 vòng + vòng sửa 4 chat soát thay. /soat-bao-mat: ĐẠT.
+  `npm test` / `cong.js chay`: CHƯA ĐẠT — chỉ thu_SAOLUU2 (Câu hỏi 1, file ngoài Phạm vi).
+- P6 thử tay chủ quán: CHƯA — việc của chủ quán.
+Kết luận: 4/6 mục đủ bằng chứng máy; P5 thiếu đúng phần chờ Câu hỏi 1; P6 là thử tay. Việc DỪNG chờ chủ quán trả lời Câu hỏi 1.
+
+HEAD ĐÃ KIỂM: 35b01875
