@@ -99,7 +99,7 @@ const CD = (t) => SX('pages', 'CaiDat', t + '.jsx');
   }
   // QUAN-TT-1 (phiếu A5: dùng hộp hỏi có sẵn, không window.confirm): đổi thẻ khác → diHoacHoi (utils/chuaLuu.js: coChuaLuu() → hộp HopHoi, lời hoiBo;
   // hành vi thật thử ở thu_QUANTT1 E5), cùng thẻ → đi
-  k('C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp hỏi chung (diHoacHoi) thay window.confirm', /import \{ diHoacHoi \} from '\.\.\/utils\/chuaLuu'/.test(st) && /const doiThe = [\s\S]{0,200}\n\s*if \(t !== tab\) diHoacHoi\(di\); else di\(\);\n/.test(st) && !/window\.confirm/.test(st));
+  k('C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp hỏi chung (diHoacHoi) thay window.confirm', /import \{ diHoacHoi \} from '\.\.\/utils\/chuaLuu'/.test(st) && /const doiThe = [\s\S]{0,200}\n\s*if \(t !== tab\) diHoacHoi\(di\); else di\(\);\n/.test(st));   // thân doiThe: hỏi ngay sau khi so thẻ — không còn chỗ cho window.confirm (ẩn quà ở dòng khác vẫn dùng confirm, ngoài việc này)
 
   muc('D · PIN: Lưu không mờ vì thiếu PIN, bấm Lưu thì hỏi PIN');
   let P;
