@@ -122,3 +122,10 @@ BÀI HỌC:
 - NGUYÊN TẮC (K1): đổi phương án giữa chừng (to_so → so_lan_in) thì sửa ke_hoach.md cùng commit, và ghi Phát hiện cho mọi tài liệu ngoài Phạm vi còn định nghĩa cột theo nghĩa cũ (059_tram_in.js:14).
 - NGUYÊN TẮC (K6): trước khi gọi /ra-soat phải có dòng kết quả npm test / --day-du / cong.js chay trong trang_thai.md — người soát không có số nào để đối chiếu.
 ```
+
+## Kiểm sau vòng sửa 1 (HEAD 986fac0e)
+- `python3 viec/TRAM-HOC-2/dot_bien.py`: ĐỐI CHỨNG XANH 29/0 · TỔNG 32 đột biến · BẮT 32 · SỐNG 0 · HỎNG 0 · LẠC 0.
+- `node cong_cu/thu_TRAMHOC2.js`: 29 đạt · 0 hỏng · Chromium [D] 2/2 · trên gốc 4 đạt · 20 hỏng. `thu_TRAMGON1.js`: 42 đạt · 0 hỏng · [D] 10/10.
+- `npm test -- --day-du`: PASS 216 · FAIL 0 · CẢNH BÁO 1 — nguyên văn: `! route GET có lệnh ghi (1)  — packages.js:196 — đổi method, hoặc ghi // GET-ghi: <lý do>`
+  (server/routes/packages.js — việc này không đụng; có sẵn).
+- `node tu_chay/cong.js chay . 65ad9eaf HEAD viec/TRAM-HOC-2`: ✓ CỔNG CHẠY ĐẠT
