@@ -41,7 +41,7 @@ DOT_BIEN = [
   ('BV-CUA-SO-APP', [(DA, "AND p.luc_chot >= ? AND a.tien_trinh_quay = ''", "AND (p.luc_chot >= ? OR 1) AND a.tien_trinh_quay = ''", 1)],
     r'✗ N17 phiếu kho tạo / đơn App chốt 15 phút 30'),
   ('BV-CHI-MUC-PK', [(NC, "  await tx.run('CREATE INDEX IF NOT EXISTS idx_kho_phieu_cho ON kho_phieu(trang_thai, tao_luc)');\n", "", 1)], r'✗ N1 lượt quét đọc phiếu kho'),
-  ('BV-CHI-MUC-APP', [(NC, "  await tx.run('CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)');\n", "", 1)],
+  ('BV-CHI-MUC-APP', [('server/database.js', "  await db.execute(`CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)`);\n", "", 1)],
     r'✗ N1 lượt quét đọc phiên đã thu'),
   ('VS-NOI-DUNG-MA', [(TI, "noi_dung: `Đơn App mới #${s.so}`", "noi_dung: `Đơn App mới #${s.ma}`", 1)], r'✗ N15 tin đơn App'),
   ('VS-URL-DUYET', [(TI, "url: '/viec?tab=can-duyet'", "url: '/viec'", 1)], r'✗ N15 tin Cần duyệt'),

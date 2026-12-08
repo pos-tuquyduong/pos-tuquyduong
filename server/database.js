@@ -1013,6 +1013,8 @@ async function createTables() {
     )
   `);
   await db.execute(`CREATE INDEX IF NOT EXISTS idx_phien_giu ON pos_phien_thanh_toan(trang_thai, het_han)`);
+  // THONG-BAO-POS-1: lượt quét tin nhân viên đọc đơn App mới đã thu (utils/donApp.dsDonMoi) theo luc_chot — không đọc mọi phiên da_thu.
+  await db.execute(`CREATE INDEX IF NOT EXISTS idx_phien_chot ON pos_phien_thanh_toan(trang_thai, luc_chot)`);
   // P3: mỗi báo payOS (đã đúng chữ ký) một dòng, CHỈ THÊM. khoa = orderCode:reference — báo lặp dừng ở UNIQUE.
   // ket_qua: khop (đã tạo đơn) · chua_khop (tiền về mà không tạo đơn → Đối soát ĐỎ) · khong_phien (vàng) · that_bai (payOS báo không thành).
   await db.execute(`
