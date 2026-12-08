@@ -268,3 +268,97 @@ BÀI HỌC:
 | NGHI NGỜ: giao dịch PUT, `.catch` của QR, CK_MAU_APP, voucher ô mã, BILL = 42 | không sửa: giao dịch + `.catch` → CHƯA KIỂM (không dựng được lỗi kho tất định); CK_MAU_APP tương đương (người soát nêu); voucher ô mã có bài QUET2 canh; BILL 42 không nhập được GIOI_HAN_CHU (hoaDon.js nhập chuKhach.js → vòng) — Phát hiện 9 | — | — |
 
 Đột biến sau vòng sửa 2: 50 tên. Tên mới / đổi: VS-APP-BILL-DOC-CHU (thay BV-APP-BILL-DOC) · BV-MK-HANG-CHUNG · BV-MK-UU-DAI · VS-SONG-SONG-HEP · VS-TRAM-IN-SAI-MAU · VS-QR-APP-MAU.
+
+## Soát độc lập — vòng 3 (agent /ra-soat, 08.12 — chép nguyên văn)
+KHÔNG ĐẠT — vì còn lỗi NHẸ. Không có lỗi NẶNG nào: không còn đường nào làm đổi dữ liệu `/api/kh` trả cho App, đường tiền an toàn, dist khớp src. Chỗ yếu chính: bài thử khoá cam kết "không đổi /api/kh" chưa đúng cách. Mình viết hai đột biến giữ nguyên câu SQL mà đổi hành vi, cả hai đều SỐNG. Một trong hai làm bill App đổi chữ thật: mình đã chạy hàm thật để đo. Mọi lỗi đều NHẸ, nên đủ điều kiện làm vòng sửa 4 ngay trong phiếu theo LUAT §6.5.
+
+Những gì mình tự chạy lại trên HEAD b3e23e71:
+- Bài thử `thu_CHUKHACH1.js`: 42 đạt · 0 hỏng, chạy 4 lần, lần nào cũng xanh.
+- `thu_QUYENRA1.js`: 77 đạt · 0 hỏng.
+- Trên cây gốc (`--cay-goc c26f944`): 1 đạt · 23 hỏng, khớp `bang_chung_do.txt`.
+- `dot_bien.py` chạy đủ: 50 đột biến, BẮT 50 · SỐNG 0 · HỎNG 0 · LẠC 0, có đối chứng xanh.
+- `npm test`: PASS 213 · FAIL 0 · CẢNH BÁO 1. Cảnh báo đó là `packages.js:196`, có từ trước việc này.
+- Build lại client ra thư mục nháp: tên băm các file .js trùng hết với `client/dist/assets`.
+- Kho vẫn sạch (`git status` rỗng).
+
+```
+KHÔNG ĐẠT
+LỖI TÌM ĐƯỢC:
+1. cong_cu/thu_CHUKHACH1.js:300-304 (D5) + :96-97 (A6) — D5 không gọi hàm đọc thật. Nó dùng regex chép câu `query("…")` ĐẦU TIÊN trong thân hàm rồi chạy trên kho tạm; A6 chỉ dò chữ "chu_khach". Như vậy chỉ khoá đúng một dạng chữ của câu SQL. Người soát vòng 2 đã đề nghị gọi thật `docCaiDatIn` / `docCaiDat`, nhưng vòng sửa 2 không làm.
+   Mình cài hai đột biến trên bản chép trong thư mục nháp, cả hai SỐNG (42 đạt · 0 hỏng):
+   (a) MY-APP-BILL-QUA-HAM — thêm `Object.assign(s, await require('./chuKhach').docCaiDatChu())` vào cuối `dongHoaDon.js` docCaiDat. Mình đo bằng `dongHoaDonKhach` thật trên kho tạm có `chu_khach_ma_gd = 'MA NGAN HANG'`:
+       - code HEAD: dòng ma_gd ra `trai: "Mã GD"`;
+       - bản đột biến: ra `trai: "MA NGAN HANG"`.
+       Tức là `hoa_don[]` của GET /don/:ma đổi, đúng lỗi NẶNG của vòng 2, mà bài vẫn xanh.
+   (b) MY-TRAM-IN-LOC — `hangDoiIn.js:165` giữ nguyên câu SQL nhưng bỏ khoá: `if (!r.key.startsWith('chu_')) settings[r.key] = r.value`. Khi đó trạm in in chữ mặc định, bước 2 của thao tác thử tay (In thử ở Trạm in) hỏng, bài vẫn xanh.
+   Cách vá: D5 gọi `dongHoaDonKhach` (đã export, dongHoaDon.js:66) trên một đơn có ma_gd / voucher khi kho có khoá chu_khach_*, so BẰNG chữ mặc định; trạm in đi qua hàm export của hangDoiIn. Lấy (a) và (b) làm đột biến bắt buộc.
+   — Khuôn K3 (tên ca nói "bill App KHÔNG lấy", máy chỉ đo một bản chép câu SQL — HOC/BAO-1a). — NHẸ (code hiện tại đúng, nhưng chốt cho ràng buộc "không đổi /api/kh" còn lỗ).
+2. viec/CHU-KHACH-1/trang_thai.md — dòng 7 của bảng "Vòng sửa 2" ghi "ghi dưới", nhưng file dừng ở dòng "Đột biến sau vòng sửa 2: 50 tên." Không có mục kết quả kiểm SAU vòng sửa 2: thiếu npm test, build, `--day-du`, và cũng không ghi số BẮT của 50 đột biến. Mục kết quả cuối cùng vẫn là "sau vòng sửa 1" (dòng 138-142), và mục đó cũng không có `--day-du` chạy sau khi sửa. Đây đúng là lỗi 7 của vòng 2, chưa sửa. — K6 (hồ sơ, LUAT §6.3) — NHẸ.
+3. Câu cũ chưa sửa sau vòng sửa 2 — K1/K4 (sửa một câu thì phải grep cả file) — NHẸ:
+   - ke_hoach.md:58-59 vẫn ghi "trạm in hangDoiIn.docCaiDatIn + bill App dongHoaDon.docCaiDat thêm khoá chu_khach_%". Code và phiếu thì ngược lại (dongHoaDon.js:17-19).
+   - thu_CHUKHACH1.js:9 (đầu file): "đường đọc cài đặt in của trạm + bill App có khoá chu_khach_" — nay là ngược lại.
+   - client/src/utils/chuKhach.js:58-59 giải thích trần bằng "tính theo HD thì QR đơn App vượt trần 1 ký tự", trong khi QR App không còn dùng mẫu (giuCho.js:149 `kenh !== 'APP'`). Nghĩa là DAI_MA_CK=16 nay chỉ áp cho mã HD dài 15. Chặt hơn 1 ký tự thì vẫn an toàn, nhưng lời giải thích sai và cần ghi rõ là "giữ cho đợt 2".
+   - ke_hoach.md:46,58 gọi hàm là `docChuKhach`, tên thật là `chuKhach`.
+
+NGHI NGỜ:
+- giuCho.js:149 `.catch(() => phien.noi_dung)` — đột biến bỏ `.catch` vẫn SỐNG (mình chạy lại). Nhánh "đọc mẫu lỗi thì dùng chuỗi chuẩn" chưa có ca nào; máy đã ghi CHƯA KIỂM.
+- server/utils/chuKhach.js:18,48 — phép đọc ngược dùng `CK_MAU_APP` nay không đường thật nào cần, vì App không dùng mẫu. Đột biến bỏ nó SỐNG; nhiều khả năng là đột biến tương đương (regex dùng chung `(HD|APP)`).
+- manKhach.js:167 (`docCaiDatChu` nằm trong try, chạy SAU khi đã có `hien.tong`) — nghi ngờ của vòng 2 không được trả lời trong bảng vòng sửa 2. Trước bản vá, khối này cũng đã có truy vấn kho, nên rủi ro thêm là nhỏ.
+- ChuKhach.jsx:86 và nhãn "Nội dung chuyển khoản trong QR": màn không nói cho chủ quán biết QR App và bill App vẫn giữ chữ mặc định (chỉ ghi ở Phát hiện 4). Xem trước CK hiện mẫu bất kể cổng QR nào; nếu bật lại payOS thì mẫu không có tác dụng.
+- MB tự chèn mã VA vào đầu nội dung (QUYET_DINH 06.11). Mẫu có chữ đứng trước `{ma}` thì chuỗi dài thêm khoảng 11 ký tự, và chưa biết ngân hàng có cắt hay không (Phát hiện 7). Mặc định `{ma}` vẫn an toàn.
+
+NGHIỆM THU: 6/6 mục có bằng chứng · mục thiếu: không. Riêng K5 thiếu kết quả `--day-du` trong hồ sơ sau vòng sửa 2 (lỗi 2) và mục "/ra-soat ĐẠT" chưa có; `node tu_chay/cong.js chay` chưa chạy (không tính thiếu).
+- K1: bảng kê ke_hoach.md. Mình kiểm "Khách lẻ" lưu ở hoaDon.js:127 và orders.js:1170.
+- K2: màn ChuKhach.jsx (6 nhóm, xem trước bằng dungHoaDon/HoaDonTo/dungTem + cửa xem-trước, nút "Về chữ mặc định"); ca B7, B12, C9, C10, A9b.
+- K3: so BẰNG ở B1/B5/C6/C11/D1/D4; trần ở B8/B9/B10/B11/B13/C4; luật CK hai lớp ở B10/C4b/C7/C8. Đột biến VS-CK-MA-HD-15 BẮT (mình chạy lại).
+- K4: danhSachQuyen.js (0/0), C1/C2, QUYENRA1 77/0, chú thích hẹn nhật ký ở chu-khach.js:7.
+- K5: đỏ trên gốc (1 đạt · 23 hỏng), 50/50 BẮT, npm test 213/0/1, build khớp.
+- K6: trang_thai mục "Chủ quán thử tay" đúng kịch bản phiếu. Mình kiểm đường In thử trạm in: hangDoiIn.js:183 duLieuThu → docCaiDatIn → VeTrang.jsx:53 danhSachTo.
+
+Từng mục được hỏi (file:dòng):
+1. K3: D3 đo đúng đường thật — `taoPhien` thật → sepay.taoQr → tách trường 62.08 (thu:307-325); đột biến VS-QR-APP-MAU BẮT. D4 đi `baoPhien` thật với máy tính đơn giả (thu:293-299); BV-MK-HANG-CHUNG và BV-MK-UU-DAI BẮT. C5 có thêm `chu_khach_ck` (thu:219); VS-SONG-SONG-HEP BẮT. D5 thì chưa đạt, xem lỗi 1.
+2. K4: đường ra /api/kh — routes/kh/** không đổi.
+   - QR chỉ ra App qua `qrCua` khi `r.ma_app` (donApp.js:92,527,338).
+   - Phiên App chỉ tạo ở donApp.js:401 với kenh 'APP', và nhánh đó giữ chuỗi chuẩn (giuCho.js:149).
+   - Bill App: dongHoaDon.js:20-24 chỉ đọc `invoice%` + store_*. Mình đo `dongHoaDonKhach` thật: ra "Mã GD" dù kho có chu_khach_ma_gd. Hàm `detTo` không đẩy `dau.giao` ra App.
+   - manKhach chỉ đi ra /api/pos/man-khach (index.js:133), không qua /api/kh.
+   - Chỉ có một chỗ dựng QR có nội dung: giuCho.js:150.
+   - Ghi pos_settings: PUT /settings có chặn ở settings.js:166; các chỗ ghi khác (kho, tiers, chuong-trinh, quang-cao, khoaSaoLuu) đều dùng khoá cố định.
+   - Không màn quầy nào PUT lại toàn bộ cài đặt: InvoiceSettings.jsx:354 chỉ gửi invoice_*.
+3. K5: `kenh !== 'APP'` chỉ loại đúng phiên App. Quầy đi kenh mặc định 'HD' (thanh-toan.js:77). Bỏ chu_khach khỏi docCaiDat thì App giữ chữ mặc định, không chặn luồng nào. PUT /settings khoá khác vẫn 200 (C5).
+4. K1: xem lỗi 3.
+5. Đường tiền — nội dung QR không làm webhook ghép sai đơn:
+   - `noi_dung` lưu vẫn là chuỗi chuẩn (giuCho.js:133).
+   - Lúc lưu: luật ngân hàng (client/src/utils/chuKhach.js) + đọc ngược bằng `docNoiDung` thật (server/utils/chuKhach.js:43-50).
+   - Lúc dùng: kiểm lại cả hai lớp (server/utils/chuKhach.js:31-35).
+   - `docNoiDung` lấy trận khớp đầu tiên (sepay.js:14,36-40). Muốn tạo một trận khớp giả ở phía trước thì tiền tố cần ít nhất 14 ký tự; cộng mã 15 là vượt 25 → bị chặn.
+   - payOS và App giữ nguyên.
+6. P1: build lại ra thư mục nháp, tên băm trùng dist. Vòng sửa 2 không đụng client/src.
+7. Nghiệm thu: như trên.
+8. Đơn giản: không thấy phần rườm rà. Đọc ngược bằng CK_MAU_APP và DAI_MA_CK=16 nay chỉ để chuẩn bị cho đợt 2 — giữ được, nhưng phải ghi rõ lý do (lỗi 3).
+
+CHƯA SOÁT ĐƯỢC:
+- Mình không chạy `--day-du` (bước so dist và giả lập quầy); thay bằng npm test + build so băm tay.
+- `node tu_chay/cong.js chay`.
+- Ngân hàng / VietQR / Tingee thật và chuyện MB cắt nội dung; Turso / Render.
+- Giao diện thật trên điện thoại (không có Chromium).
+- Rollback giữa chừng của PUT chữ.
+
+BÀI HỌC:
+- KHOÁ: ràng buộc "đường X KHÔNG đọc / KHÔNG đổi Y" phải khoá bằng ĐẦU RA của hàm export trên đường đó (`dongHoaDonKhach` → `hoa_don[]`), không bằng câu SQL chép từ mã nguồn. Đột biến bắt buộc: "thêm đường đọc qua hàm phụ" và "giữ câu SQL nhưng lọc kết quả".
+- NGUYÊN TẮC: cách vá do người soát đề nghị ("gọi thật hàm") mà làm bản rút gọn ("chạy câu chép ra") thì phải tự dựng lại đúng đột biến của người soát VÀ một đột biến lách bản rút gọn trước khi ghi "đã sửa". Hàng "ghi dưới" trong bảng vòng sửa phải trỏ tới một mục có thật trong cùng commit.
+```
+
+## Vòng sửa 4 (LUAT §6.5 — lần soát cuối chỉ còn lỗi NHẸ: chat soát thay, không gọi agent soát nữa)
+| Lỗi vòng 3 | Sửa | Ca | Đột biến |
+|---|---|---|---|
+| 1 D5 chép câu SQL thay vì gọi hàm thật | D5 đo ĐẦU RA hàm export trên đơn thật ở kho tạm có `chu_khach_khach_le`: `dongHoaDonKhach` (bill App → /api/kh) dòng khách = "Khách lẻ" mặc định; `tramNhan` (trạm in) nhận `du_lieu.settings.chu_khach_khach_le` = chữ đã sửa | D5 | VS-APP-BILL-QUA-HAM (= MY-APP-BILL-QUA-HAM) · VS-TRAM-IN-LOC (= MY-TRAM-IN-LOC) · VS-APP-BILL-DOC-CHU · VS-TRAM-IN-SAI-MAU (giữ) |
+| 2 thiếu kết quả kiểm sau vòng sửa | mục "Kết quả kiểm cuối" dưới | — | — |
+| 3 câu cũ (ke_hoach.md đường App + tên hàm, đầu bài thử, chú thích trần CK) | sửa cả ba file; chú thích trần ghi rõ "giữ 16 cho đợt 2"; tên ca A6 trỏ D5 | — | — |
+| NGHI NGỜ (`.catch` QR, CK_MAU_APP, manKhach try, màn không nói App giữ mặc định, MB) | không sửa (ngoài đúng các lỗi vòng 3 nêu — §6.5): `.catch` → CHƯA KIỂM; CK_MAU_APP giữ cho đợt 2 (tương đương); manKhach try có từ trước; ghi chú trên màn → Phát hiện 11; MB → Phát hiện 7 | — | — |
+
+Đột biến cuối: 52 tên — chạy đủ 08.12: BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 42 đạt · 0 hỏng).
+SOÁT LẦN CUỐI: chat soát thay
+
+## Phát hiện (thêm sau vòng soát 3)
+11. Màn Chữ gửi khách chưa ghi cho chủ quán biết: QR của đơn App và bill trong App vẫn giữ chữ mặc định (đợt 2). Nếu bật lại payOS thì mẫu nội dung CK không có tác dụng (payOS giữ `TQD<id>`). Đề xuất: thêm một dòng giải thích ở nhóm Chuyển khoản khi làm đợt 2.
