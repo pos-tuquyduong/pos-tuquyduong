@@ -79,7 +79,7 @@ body {
 }
 
 /* DT-DINH-1: iPhone (black-translucent) — nội dung cuộn chạy vào dưới thanh giờ / pin và bị iOS làm mờ. Dải cố định nền ĐẶC phủ đúng vùng đó;
-   z-index 40: trên mọi thứ nằm trong trang (cao nhất 30: .bh-cai-dat), dưới MỌI lớp phủ toàn màn (thấp nhất 50: .gh-nen · .kho-anh-to) để lớp phủ tối vẫn phủ cả vùng trên.
+   z-index 40: trên mọi thứ nằm trong trang (cao nhất 30: .bh-cai-dat), dưới MỌI lớp phủ toàn màn (thấp nhất 50: .gh-nen) để lớp phủ tối vẫn phủ cả vùng trên.
    Máy tính / Android: env() = 0 → cao 0. Màn khách (.mk, nền tối, phủ toàn màn, không z-index) tự lo vùng trên → ẩn dải. */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--kem); pointer-events: none; z-index: 40; }
 body:has(.mk)::before { display: none; }
@@ -1060,6 +1060,18 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
   .dg-dong > .dg-buoc { grid-column: 1 / -1; }
   .dg-tac .btn { min-height: 44px; }
 }
+
+/* ANH-XEM-1 — xem ảnh to (components/XemAnh.jsx): z-index 9995 — trên hộp thoại (≤ 2000), thanh lưu (9000), hỏi PIN (9500), nút chuông nổi (9990);
+   dưới thông báo (10000) và sổ chuông (10001+). Hộp vẽ thẳng vào body (createPortal) nên luật / opacity của khối cha không chạm tới.
+   Ảnh cao ≤ 85vh và chừa 120 px cho tên ảnh + nút Tải: màn thấp (điện thoại xoay ngang) vẫn thấy ✕ và nút. */
+.at-o { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 150px; flex: none; }   /* ô ảnh thẻ (AnhMon.jsx OAnhThe): ảnh + Đổi · Xoá · Tải xuống dòng, không ép cột chữ ở 390 px */
+.xem-anh-nut { padding: 0; border: 0; background: none; cursor: zoom-in; display: inline-flex; line-height: 0; border-radius: inherit; }
+.xem-anh-nen { position: fixed; inset: 0; z-index: 9995; background: rgba(15, 23, 42, 0.88); display: flex; align-items: center; justify-content: center; padding: 8px; }
+.xem-anh-hop { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 96vw; color: #fff; }
+.xem-anh-dau { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: space-between; min-width: 0; }
+.xem-anh-dau b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.xem-anh-dong { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; padding: 4px 8px; cursor: pointer; flex: none; }
+.xem-anh-hop img { max-width: 96vw; max-height: 85vh; max-height: min(85vh, calc(100dvh - 120px)); object-fit: contain; border-radius: 8px; background: #fff; }
 
 /* NHU-CAU-1 — Cài đặt › App khách hàng › Nhu cầu: danh sách + bảng tick (điện thoại: mỗi món một thẻ, hàng nút có nhãn) */
 .nc-dong { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--vien); flex-wrap: wrap; }

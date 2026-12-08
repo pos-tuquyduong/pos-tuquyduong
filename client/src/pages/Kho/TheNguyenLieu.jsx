@@ -136,7 +136,7 @@ function SuaDauThe({ n, dl, taiDl, goiY, xong, dong }) {
       </div>}
       </>}
       <div className="kho-nho kho-muc-nho">Ảnh</div>
-      <KhoiAnh id={n.id} anh={n.anh} suaDuoc onDoi={xong} />
+      <KhoiAnh id={n.id} anh={n.anh} ten={n.ten} suaDuoc onDoi={xong} />
       {goc && <QuyCach nl={goc} ds={(dl.quy_cach || []).filter((q) => q.nguyen_lieu_id === n.id)} ten={(dl.ten_quy_cach_them || {})[n.id] || []} tai={taiDl} />}
       {sua && <div className="kho-hang" style={{ marginTop: '0.75rem' }}>
         <button className="btn btn-primary" disabled={dang || !f.ten.trim()} onClick={luu}>{dang ? 'Đang lưu…' : 'Lưu'}</button>
@@ -224,7 +224,7 @@ export default function TheNguyenLieu({ id, man, moMan, veThe, vaiTro, khoi = nu
   return (
     <div className="kho-the-nl">
       <div className="kho-hang" style={{ alignItems: 'center' }}>
-        <AnhNho id={n.id} anh={n.anh} co={56} />
+        <AnhNho id={n.id} anh={n.anh} co={56} xem={n.ten} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 className="card-title" style={{ margin: 0 }}>{n.ten}{!n.dang_dung && <span className="kho-nho"> · ngừng dùng</span>}</h3>
           <div className="kho-nho">{n.nhom_ten || 'Chưa xếp nhóm'} · đơn vị {n.don_vi}{n.nha_cung_cap_ten && ` · mua ở ${n.nha_cung_cap_ten}`}</div>
