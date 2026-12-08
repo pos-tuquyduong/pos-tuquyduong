@@ -81,9 +81,15 @@ DOT_BIEN = [
   ('BV-LOGO-KHONG-TAI', [(IV, '                        <NutTaiAnh anh={logo} tenTep="logo" layTep={apiChung.taiTep} nho />\n', '', 1)], r'✗ N2'),
   ('BV-LOGO-KHONG-XEM', [(IV, '<BamXemAnh anh={logo} ten="Logo quán"', '<BamXemAnh anh={null} ten="Logo quán"', 1)], r'✗ N2'),
   # ── CSS + một chỗ + K5 ──
-  ('VS-Z-DUOI-HOP-THOAI', [(CSS, 'inset: 0; z-index: 9200;', 'inset: 0; z-index: 50;', 1)], r'✗ X2b'),
-  ('VS-Z-TREN-PIN', [(CSS, 'inset: 0; z-index: 9200;', 'inset: 0; z-index: 9600;', 1)], r'✗ X2b'),
-  ('VS-ANH-TRAN-MAN', [(CSS, '.xem-anh-hop img { max-width: 96vw; max-height: 85vh;', '.xem-anh-hop img { max-width: 100vw; max-height: 100vh;', 1)], r'✗ X2c'),
+  ('VS-Z-DUOI-HOP-THOAI', [(CSS, 'inset: 0; z-index: 9995;', 'inset: 0; z-index: 50;', 1)], r'✗ X2b'),
+  ('VS-Z-DUOI-CHUONG', [(CSS, 'inset: 0; z-index: 9995;', 'inset: 0; z-index: 9200;', 1)], r'✗ X2b'),
+  ('VS-Z-TREN-THONG-BAO', [(CSS, 'inset: 0; z-index: 9995;', 'inset: 0; z-index: 10050;', 1)], r'✗ X2b'),
+  ('VS-ANH-TRAN-MAN', [(CSS, 'height: auto; max-width: 96vw; max-height: 85vh;', 'height: auto; max-width: 100vw; max-height: 100vh;', 1)], r'✗ (X2c|D1)'),
+  # vòng sửa 1: ảnh hoá đơn trong hộp bị `.kho-anh-hd img` (84 px, cover) ăn vào — đưa ĐÚNG lỗi cũ trở lại
+  ('BV-ANH-HOP-DE-CHA', [(CSS, '.xem-anh-nen .xem-anh-hop img { width: auto; height: auto; max-width', '.xem-anh-hop img { max-width', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
+  ('VS-ANH-HOP-KHONG-DAT-CO', [(CSS, '.xem-anh-nen .xem-anh-hop img { width: auto; height: auto; ', '.xem-anh-nen .xem-anh-hop img { ', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
+  ('VS-ANH-HOP-UU-TIEN-THAP', [(CSS, '.xem-anh-nen .xem-anh-hop img {', '.xem-anh-hop img {', 1)], r'✗ D1 \[\d+px\] ảnh hoá đơn'),
+  ('VS-ANH-HOP-MEO-TI-LE', [(CSS, 'max-height: 85vh; object-fit: contain;', 'max-height: 85vh; height: 85vh; object-fit: fill;', 1)], r'✗ (X2c|D1)'),
   ('VS-CHUNG-BAN-RIENG', [(CH, "export { TRE_THU_HOI_MS, tenTepAnh, luuAnhVe } from '../../utils/anh.js';", "export { TRE_THU_HOI_MS, tenTepAnh } from '../../utils/anh.js';\nexport function luuAnhVe() {}", 1)], r'✗ X5[ab]'),
   ('VS-BAN-HANG-DUNG-XEM', [(BH, "import AnhMon", "import { BamXemAnh } from '../../components/XemAnh';\nimport AnhMon", 1)], r'✗ N5'),
   ('VS-THE-MON-THANH-XEM', [(AM, "  return (\n    <span className=\"bh-anh\"", "  if (anh) return <BamXemAnh anh={anh} ten=\"x\"><img src={anh} /></BamXemAnh>;\n  return (\n    <span className=\"bh-anh\"", 1)], r'✗ N6'),

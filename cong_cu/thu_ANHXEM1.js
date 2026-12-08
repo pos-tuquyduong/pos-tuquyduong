@@ -286,7 +286,9 @@ async function main() {
     const nen = luat('.xem-anh-nen'), anh = luat('.xem-anh-hop img');
     const z = Number((nen.match(/z-index:\s*(-?\d+)\s*;/) || [])[1]);
     k('X2a nền hộp: position fixed + inset 0 (phủ cả màn, cả thanh dưới)', /position:\s*fixed/.test(nen) && /inset:\s*0/.test(nen), nen.slice(0, 120));
-    k('X2b z-index số nguyên: trên hộp thoại (> 2000) và thanh lưu (> 9000), dưới hỏi PIN (< 9500) và thông báo (< 10000)', Number.isInteger(z) && z > 9000 && z < 9500, String(z));
+    const zChuong = Math.max(...[...css.matchAll(/\.chuong-noi\s*\{[^}]*?z-index:\s*(\d+)/g)].map((x) => Number(x[1])));   // nút chuông nổi (điện thoại, trong @media) — mọi luật .chuong-noi có z-index
+    k('X2b z-index số nguyên: trên hộp thoại (> 2000), thanh lưu (9000), hỏi PIN (9500) và nút chuông nổi (đọc từ index.css); dưới thông báo (< 10000)',
+      Number.isInteger(z) && Number.isInteger(zChuong) && z > Math.max(9500, zChuong) && z < 10000, `${z} · chuông ${zChuong}`);
     k('X2c ảnh to: max-width 96vw, max-height 85vh, giữ tỉ lệ (object-fit: contain) — điện thoại 390 px không tràn',
       /max-width:\s*96vw/.test(anh) && /max-height:\s*85vh/.test(anh) && /object-fit:\s*contain/.test(anh), anh.slice(0, 160));
   });
@@ -438,6 +440,49 @@ async function main() {
     const nt = nutTai(m)[0];
     if (nt) await bam(nt);
     k('M20 Nhu cầu: "Tải ảnh về" cạnh ảnh riêng → api.taiTep(ảnh)', G.api.some((x) => x[0] === 'taiTep' && x[1] === ANH_NC) && G.neo.length === 1, js(G.api.filter((x) => x[0] === 'taiTep')));
+  });
+
+  // ═══ Đo cỡ THẬT trong Chromium — vòng sửa 1: ảnh hoá đơn mở hộp mà vẫn 84 px (luật `.kho-anh-hd img` của khối cha ăn vào ảnh trong hộp) ═══
+  muc('[A1/A2] Cỡ ảnh trong hộp đo bằng Chromium: DOM dựng từ cây component thật + CSS thật (index.css, kho.css, khối <style> logo)');
+  await chay('do-that', async () => {
+    const ANH_TO = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="#c33"/></svg>').toString('base64')}`;
+    const kebab = (s) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+    const PX = /^(width|height|gap|padding|margin|borderRadius|fontSize)/;
+    const html = (n) => {
+      if (typeof n === 'string') return n.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const tt = [];
+      if (n.props.className) tt.push(`class="${n.props.className}"`);
+      if (n.props.style) tt.push(`style="${Object.entries(n.props.style).map(([a, v]) => `${kebab(a)}:${typeof v === 'number' && PX.test(a) ? v + 'px' : v}`).join(';')}"`);
+      if (n.type === 'img') tt.push(`src="${ANH_TO}"`);
+      for (const a of ['width', 'height']) if (n.type === 'img' && n.props[a] != null) tt.push(`${a}="${n.props[a]}"`);
+      return n.type === 'img' ? `<img ${tt.join(' ')}>` : `<${n.type} ${tt.join(' ')}>${n.kids.map(html).join('')}</${n.type}>`;
+    };
+    const moHop = async (m) => { await bam(nutXem(m)[0]); return m.cay.map(html).join(''); };
+    datMoi();
+    G.tra = (t, duong) => (t === 'get' ? { kieu: 'image/webp', du_lieu: Buffer.from(`HD-${duong.split('/').pop()}`).toString('base64') } : {});
+    const hd = dung(M.AnhHoaDon, { p: { id: 3, so_phieu: 'PN-0007' }, anh: [{ id: 1 }], duocGan: false, daDoi() {} });
+    await cho(); hd.ve(); await cho();
+    const the = dung(AM.OAnhThe, { api: API.anhTheApi, loai: 'hang', ma: 7, anh: URL_HANG, ten: 'Kim Cương', laChu: true, layTep: taiTep, onDoi() {} });
+    const logo = veCay(() => R.jsx('div', { className: 'logo-preview', children: R.jsx(XA.BamXemAnh, { anh: ANH_TO, ten: 'Logo quán', style: { width: '100%', height: '100%' }, children: R.jsx('img', { src: ANH_TO }) }) }));
+    const CHO = { 'ảnh hoá đơn phiếu kho': await moHop(hd), 'ô ảnh thẻ (hạng)': await moHop(the), 'logo quán': await moHop(logo) };
+    const inv = doc('pages', 'InvoiceSettings.jsx');
+    const css = [doc('index.css'), doc('pages', 'Kho', 'kho.css'), inv.split('\n').filter((d) => /^\s*\.logo-(preview|upload)\b/.test(d)).join('\n')].join('\n');
+    const { chromium } = require('playwright');
+    const trinh = await chromium.launch();
+    try {
+      for (const [w, h] of [[390, 844], [1280, 800]]) {
+        const tr = await trinh.newPage({ viewport: { width: w, height: h } });
+        for (const [ten, than] of Object.entries(CHO)) {
+          await tr.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${than}</body></html>`);
+          const r = await tr.evaluate(() => { const i = document.querySelector('.xem-anh-hop img'); const hop = document.querySelector('.xem-anh-hop'); if (!i) return null;
+            const b = i.getBoundingClientRect(), c = hop.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), fit: getComputedStyle(i).objectFit, phai: Math.round(c.right), trai: Math.round(c.left) }; });
+          const muonW = Math.min(0.96 * w, 0.85 * h * 1.5);   // ảnh 1200 × 800, trần 96vw × 85vh, giữ tỉ lệ 3 : 2
+          k(`D1 [${w}px] ${ten}: ảnh trong hộp to vừa màn (rộng ≈ ${Math.round(muonW)} px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn`,
+            !!r && Math.abs(r.w - muonW) <= 2 && Math.abs(r.w / r.h - 1.5) < 0.02 && r.h <= 0.85 * h + 1 && r.trai >= 0 && r.phai <= w, js(r));
+        }
+        await tr.close();
+      }
+    } finally { await trinh.close(); }
   });
 
   // ═══ Màn quá lớn để dựng — mẫu nguồn ═══
