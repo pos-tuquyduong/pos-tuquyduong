@@ -68,6 +68,15 @@ async function dungModul(tep) {
   return mo.exports;
 }
 
+/** Dựng NHIỀU tệp thật trong MỘT gói (chung trạng thái module): noiDung = mã nhập / xuất của gói. */
+async function dungGoi(noiDung) {
+  const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
+  const kq = await esbuild.build({ stdin: { contents: noiDung, resolveDir: GOC, loader: 'js' }, bundle: true, write: false, format: 'cjs', platform: 'node', logLevel: 'silent' });
+  const mo = { exports: {} };
+  new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
+  return mo.exports;
+}
+
 // ── Màn dựng với bộ hook tối giản (khuôn chayMan thu_THONGTINMON1.js) — api giả ghi lại MỌI lần gọi vào __TT.goi ─────────────────────────────────────
 async function chayMan(tep, tenXuat = 'default') {
   const esbuild = require(path.join(GOC, 'client', 'node_modules', 'esbuild'));
@@ -212,13 +221,26 @@ async function main() {
       const rQua = await put({ [KHOA[t]]: 'á'.repeat(n + 1) });
       k(`A4 ${t}: đúng trần ${n} ký tự → 200; ${n + 1} → 400 QUA_DAI`, la(rTran, 200) && la(rQua, 400, 'QUA_DAI') && (await caiDat())[KHOA[t]] === 'á'.repeat(n), `${mt(rTran)} · ${mt(rQua)}`);
     }
-    k('A4b ô quán không phải chữ (số / mảng) → 400, không ghi', la(await put({ store_zalo: ['x'] }), 400) && (await caiDat()).store_zalo !== 'x');
+    const rSo = await put({ store_zalo: 123 });
+    k('A4b ô quán không phải chữ (số / mảng) → 400 CAI_DAT_KHONG_HOP_LE, không ghi', la(rSo, 400, 'CAI_DAT_KHONG_HOP_LE') && la(await put({ store_zalo: ['x'] }), 400, 'CAI_DAT_KHONG_HOP_LE')
+      && !['123', 'x'].includes((await caiDat()).store_zalo), mt(rSo));
+    // A4c (soát vòng 1): trần kiểm trên giá trị SẼ LƯU — link có dấu: gõ 134 ký tự, dạng chuẩn %E1%BB%A9… = 934 ký tự > 500
+    const lDau = 'https://www.google.com/maps/place/' + 'ứ'.repeat(100);
+    const rDau = await put({ store_ban_do: lDau });
+    k('A4c link có dấu: gõ 134 ký tự nhưng dạng lưu 934 > 500 → 400 QUA_DAI, không lưu', la(rDau, 400, 'QUA_DAI') && (await caiDat()).store_ban_do !== new URL(lDau).href, mt(rDau));
+    const rNgan = await put({ store_ban_do: 'https://www.google.com/maps/place/Tứ+Quý' });
+    const daLuu = (await caiDat()).store_ban_do;
+    const rLai = await put({ store_ban_do: daLuu, store_phone: '0900000000' });
+    k('A4d K5: lưu lại link ĐÃ lưu (dạng chuẩn) kèm sửa SĐT → 200, link giữ nguyên', la(rNgan, 200) && daLuu === 'https://www.google.com/maps/place/T%E1%BB%A9+Qu%C3%BD'
+      && la(rLai, 200) && (await caiDat()).store_ban_do === daLuu, `${mt(rNgan)} · ${mt(rLai)}`);
+    const rTenO = await put({ store_address: 'á'.repeat(201) });
+    k('A4e lời lỗi QUA_DAI nói đúng ô: "Địa chỉ quán tối đa 200 ký tự"', la(rTenO, 400, 'QUA_DAI') && rTenO.j?.error === 'Địa chỉ quán tối đa 200 ký tự', mt(rTenO));
     await put(DU);
     const rNv = await put({ store_name: 'Nhân viên đổi' }, tkNv);
     k('A5 nhân viên không có quyền "Cài đặt quán" → 403, tên quán không đổi', rNv.status === 403 && (await caiDat()).store_name === DU.store_name, mt(rNv));
     const rQl = await put({ store_zalo: '0987654321' }, tkQl);
     k('A5b K5: quản lý có quyền "Cài đặt quán" → 200, lưu được', la(rQl, 200) && (await caiDat()).store_zalo === '0987654321', mt(rQl));
-    for (const [ten, than] of [['cờ web "2"', { store_web_an_ten: '2' }], ['cờ web trường lạ', { store_web_an_la: '1' }], ['cờ web rỗng', { store_web_an_zalo: '' }]]) {
+    for (const [ten, than] of [['cờ web "2"', { store_web_an_ten: '2' }], ['cờ web trường lạ', { store_web_an_la: '1' }], ['cờ web rỗng', { store_web_an_zalo: '' }], ['cờ web tên kế thừa toString', { store_web_an_toString: '1' }]]) {
       const r = await put({ store_name: 'Tên MỚI', ...than });
       k(`A6 ${ten} → 400 CAI_DAT_KHONG_HOP_LE, không ghi khoá nào`, la(r, 400, 'CAI_DAT_KHONG_HOP_LE') && (await caiDat()).store_name === DU.store_name, mt(r));
     }
@@ -315,6 +337,29 @@ async function main() {
     k('E2b coThayDoi: chưa có gốc (đang tải) → false', typeof ct === 'function' && ct(null, { a: 'y' }) === false);
     const h = cl?.hoiBo?.(() => {});
     k('E3 hộp hỏi: "Chưa lưu — bỏ thay đổi?" · nút [Bỏ thay đổi]', h?.tieuDe === 'Chưa lưu — bỏ thay đổi?' && h?.dongY === 'Bỏ thay đổi' && typeof h?.onDongY === 'function', js(h));
+    const nguonMc = doc(path.join(MAY_CHU, 'utils', 'thongTinQuan.js'));
+    k('E4 trần email: dùng hoSoKhach TOI_DA.EMAIL (một nguồn), không viết số 120', /TOI_DA\.EMAIL/.test(nguonMc) && !/\b120\b/.test(nguonMc));
+    let g = null;
+    try { g = await dungGoi(`export * from ${js(path.join(CLIENT, 'utils', 'chuaLuu.js'))}; export { datChuaLuu } from ${js(path.join(CLIENT, 'components', 'thayDoiKho.js'))};`); } catch { /* gốc chưa có */ }
+    const ghi = () => { const r = { di: 0, hoi: [], chan: 0 }; return { r, di: () => { r.di++; }, dat: (x) => r.hoi.push(x), e: { preventDefault: () => { r.chan++; } } }; };
+    const a = ghi();
+    g?.diHoacHoi?.(a.di, a.dat);
+    k('E5 diHoacHoi: sổ chưa lưu rỗng → đi ngay, không hộp', a.r.di === 1 && a.r.hoi.length === 0, js(a.r));
+    g?.datChuaLuu?.('thu', true);
+    const b = ghi();
+    g?.diHoacHoi?.(b.di, b.dat);
+    k('E5b diHoacHoi: còn chưa lưu → hộp "Chưa lưu — bỏ thay đổi?", CHƯA đi', b.r.di === 0 && b.r.hoi.length === 1 && b.r.hoi[0]?.tieuDe === 'Chưa lưu — bỏ thay đổi?', js(b.r));
+    b.r.hoi[0]?.onDongY?.();
+    k('E5c [Bỏ thay đổi] → đi đúng một lần', b.r.di === 1, js(b.r));
+    const c = ghi();
+    g?.chanLink?.(c.e, c.di, c.dat);
+    k('E5d chanLink (menu): còn chưa lưu → chặn Link (preventDefault) + hộp, CHƯA đi', c.r.chan === 1 && c.r.hoi.length === 1 && c.r.di === 0, js(c.r));
+    c.r.hoi[0]?.onDongY?.();
+    k('E5e chanLink: [Bỏ thay đổi] → đi đúng một lần', c.r.di === 1, js(c.r));
+    g?.datChuaLuu?.('thu', false);
+    const d = ghi();
+    g?.chanLink?.(d.e, d.di, d.dat);
+    k('E5f K5 chanLink: sổ rỗng → để Link tự đi (không chặn, không hộp, không gọi đi lần hai)', typeof g?.chanLink === 'function' && d.r.chan === 0 && d.r.hoi.length === 0 && d.r.di === 0, js(d.r));
   });
 
   muc('[F] Hộp hỏi chưa lưu — khối "Mô tả hiển thị trên web", nút lui, Cài đặt (A5)');
@@ -359,9 +404,17 @@ async function main() {
     await f.bam(f.tim((e) => e.type === 'button' && /Lưu thông tin món/.test(f.chu(e)))[0]);
     f.ve();
     k('F2c Lưu xong → onDoi(false), sổ chưa lưu rỗng', doi[doi.length - 1] === false && !Object.values(globalThis.__TT.so).some(Boolean), js([doi.slice(-2), globalThis.__TT.so]));
+    const doi2 = [];
+    const f2 = await manF({ mon: { ...MON, the_chat: ['binh_hoa', 'khi_hu'] }, onDoi: (x) => doi2.push(x), onXong: () => {} }, traF);
+    const nutTc = (ma) => f2.tim((e) => e.type === 'button' && e.props['data-ma'] === ma)[0];
+    await f2.bam(nutTc('binh_hoa')); f2.ve();
+    const giua = doi2[doi2.length - 1];
+    await f2.bam(nutTc('binh_hoa')); f2.ve();
+    k('F2d bỏ tích rồi tích lại một thể chất (thứ tự mã đổi, nội dung y hệt) → hết "chưa lưu", không hỏi oan', giua === true && doi2[doi2.length - 1] === false
+      && !Object.values(globalThis.__TT.so).some(Boolean), js([doi2, globalThis.__TT.so]));
     // F3 SanPham: lui đọc sổ chưa lưu (form mô tả nằm ngoài f của món)
     const sp = doc(path.join(CLIENT, 'pages', 'Kho', 'SanPham.jsx'));
-    k('F3 Kho › món: nút lui hỏi khi món có đổi HOẶC sổ chưa lưu có mục (form mô tả)', /const lui = \(\) => \(\(coDoi \|\| coChuaLuu\(\)\)/.test(sp) && /import \{[^}]*coChuaLuu[^}]*\} from '..\/..\/components\/thayDoiKho\.js'/.test(sp));
+    k('F3 Kho › món: nút lui hỏi khi món có đổi HOẶC sổ chưa lưu có mục (form mô tả) — nhánh hỏi chỉ mở hộp, [đồng ý] mới dong()', /const lui = \(\) => \(\(coDoi \|\| coChuaLuu\(\)\)[^\n]*\n\s*\? setHoi\(\{[^\n]*onDongY: dong \}\)\n\s*: dong\(\)\);/.test(sp) && /import \{[^}]*coChuaLuu[^}]*\} from '..\/..\/components\/thayDoiKho\.js'/.test(sp));
     // F4 NutLui: sổ có mục → hộp, không đi; [Bỏ thay đổi] → đi; sổ rỗng → đi ngay
     const manL = await chayMan(path.join(CLIENT, 'components', 'NutLui.jsx'));
     const l1 = await manL({ den: '/quan-ly', ten: 'Quản lý' }, async () => ({}), { 'thong-tin-quan': true });
@@ -374,7 +427,19 @@ async function main() {
     k('F4c K5: không có gì chưa lưu → đi ngay, không hộp', bang(l2.di(), ['/quan-ly']) && !l2.hop()?.hoi);
     const st = doc(path.join(CLIENT, 'pages', 'Settings.jsx'));
     const doiThe = st.slice(st.indexOf('const doiThe'), st.indexOf('const moThe'));
-    k('F5 Cài đặt: đổi thẻ khi chưa lưu hỏi bằng hộp trong màn (hoiBo), không window.confirm', doiThe.length > 0 && !/confirm\(/.test(doiThe) && /hoiBo\(/.test(doiThe), doiThe.slice(0, 120));
+    k('F5 Cài đặt: đổi thẻ khác → diHoacHoi(di, setHoiThe) (hỏi bằng hộp trong màn, E5 thử hành vi), cùng thẻ → di(); không window.confirm',
+      doiThe.length > 0 && !/confirm\(/.test(doiThe) && /\n\s*if \(t !== tab\) diHoacHoi\(di, setHoiThe\); else di\(\);\n/.test(doiThe) && /<HopHoi hoi=\{hoiThe\} onO=\{\(\) => setHoiThe\(null\)\} \/>/.test(st), doiThe.slice(0, 160));
+    // F6 menu chính (Layout): MỌI NavLink (thanh trái + thanh đáy) chặn qua chanLink; Màn khách + Đăng xuất qua diHoacHoi (soát vòng 1 — K4)
+    const lay = doc(path.join(CLIENT, 'components', 'Layout.jsx'));
+    const soNav = (lay.match(/<NavLink\b/g) || []).length;
+    k('F6 Layout: mọi <NavLink> (thanh trái + thanh đáy) gọi chanRoi(e, item.to) — chanRoi = chanLink(e, () => navigate(to), setHoiRoi)',
+      soNav === 2 && (lay.match(/onClick=\{\(e\) => \{ chon\?\.\(\); chanRoi\(e, item\.to\); \}\}/g) || []).length === 1
+      && (lay.match(/onClick=\{\(e\) => chanRoi\(e, item\.to\)\}/g) || []).length === 1
+      && /const chanRoi = \(e, to\) => chanLink\(e, \(\) => navigate\(to\), setHoiRoi\);/.test(lay), `NavLink: ${soNav}`);
+    k('F6b Layout: Màn khách + Đăng xuất hỏi qua diHoacHoi; hộp HopHoi vẽ một lần', /if \(ma === 'man-khach'\) diHoacHoi\(\(\) => navigate\('\/'/.test(lay)
+      && /const dangXuat = \(\) => diHoacHoi\(handleLogout, setHoiRoi\);/.test(lay) && !/dangXuat=\{handleLogout\}/.test(lay)
+      && (lay.match(/dangXuat=\{dangXuat\}/g) || []).length === (lay.match(/<NoiDungMenu\b/g) || []).length
+      && (lay.match(/<HopHoi hoi=\{hoiRoi\} onO=\{\(\) => setHoiRoi\(null\)\} \/>/g) || []).length === 1);
   });
 
   muc('[G] Màn hộp "Thông tin quán" (A1–A3)');
