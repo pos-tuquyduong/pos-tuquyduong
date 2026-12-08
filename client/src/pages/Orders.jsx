@@ -245,24 +245,16 @@ export default function Orders() {
     }
     setSubmittingDamage(true);
     try {
-      const token = localStorage.getItem('pos_token');
-      const res = await fetchCoHan('/api/pos/damages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({
-          order_id: damageForm.order_id, product_code: damageForm.product_code,
-          quantity: damageForm.quantity, reason: damageForm.reason,
-          reason_note: damageForm.reason_note, action: damageForm.action,
-          refund_amount: damageForm.action === 'refund' ? damageForm.refund_amount : 0,
-          return_to_stock: damageForm.action === 'return_stock'
-        })
+      const data = await api.ghiTien('/damages', {   // CHONG-TRUNG-1: mã lượt bấm — bấm lại sau mất mạng không đền hai lần
+        order_id: damageForm.order_id, product_code: damageForm.product_code,
+        quantity: damageForm.quantity, reason: damageForm.reason,
+        reason_note: damageForm.reason_note, action: damageForm.action,
+        refund_amount: damageForm.action === 'refund' ? damageForm.refund_amount : 0,
+        return_to_stock: damageForm.action === 'return_stock'
       });
-      const data = await res.json();
-      if (data.success) {
-        baoXong(data.message || `Đã ghi nhận hàng hỏng của đơn ${damageForm.order_code}`);
-        setShowDamageModal(false);
-        setShowDetailModal(false);
-      } else baoLoiTu('ghi nhận hàng hỏng', data);
+      baoXong(data.message || `Đã ghi nhận hàng hỏng của đơn ${damageForm.order_code}`);
+      setShowDamageModal(false);
+      setShowDetailModal(false);
     } catch (err) { baoLoiTu('ghi nhận hàng hỏng', err); }
     finally { setSubmittingDamage(false); }
   };

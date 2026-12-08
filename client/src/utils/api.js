@@ -139,6 +139,16 @@ function buildApiError(response, data) {
   return err;
 }
 
+// ── CHONG-TRUNG-1: mã lượt bấm cho lời GHI TIỀN (nạp / điều chỉnh ví, đền bù) — máy chủ server/utils/chongTrung.js ──
+// Mã giữ theo "vân tay" thao tác (đường + thân, BỎ pin) trong sessionStorage — còn sau F5 cùng tab, không lưu PIN. Thành công hoặc lỗi 4xx (máy chủ
+// báo rõ: đã xong / chưa ghi) → bỏ mã, lần bấm sau mã MỚI. Mất mạng / quá hạn / 5xx (chưa biết đã ghi chưa) → GIỮ mã: bấm lại không ghi hai lần.
+// KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
+const KHOA_MA_GHI = 'pos_ma_ghi_tien';
+const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' ? undefined : v));
+const docMaGhi = () => { try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; } catch { return {}; } };
+const luuMaGhi = (ds) => { try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); } catch { /* không lưu được: mã chỉ sống trong lần bấm này */ } };
+const maGhiMoi = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);   // như pages/Kho/chung.js maGuiMoi
+
 const HAN_TAI_BYTE_MS = 10000;   // AM-THANH-1: tải byte tiếng báo quá hạn này thì bỏ (mạng treo)
 
 class ApiClient {
@@ -256,6 +266,23 @@ class ApiClient {
     return this.request(endpoint, data === undefined ? { method: 'DELETE' } : { method: 'DELETE', body: JSON.stringify(data) });
   }
 
+  /** CHONG-TRUNG-1: POST ghi tiền kèm `ma_gui` — bấm lại cùng thao tác sau mất mạng gửi ĐÚNG mã cũ (máy chủ trả kết quả lần đầu, không ghi thêm). */
+  async ghiTien(endpoint, data) {
+    const vt = vanTay(endpoint, data);
+    const ds = docMaGhi();
+    const ma = ds[vt] || maGhiMoi();
+    luuMaGhi({ ...ds, [vt]: ma });
+    const bo = () => { const { [vt]: _, ...con } = docMaGhi(); luuMaGhi(con); };
+    try {
+      const kq = await this.post(endpoint, { ...data, ma_gui: ma });
+      bo();
+      return kq;
+    } catch (err) {
+      if (err.status >= 400 && err.status < 500) bo();
+      throw err;
+    }
+  }
+
   /** LOGO-TAI-1: `han` (ms, tuỳ chọn) — hết hạn huỷ yêu cầu, ném QUA_HAN (không gửi lại). HAN-CHO-1: không truyền = HAN_QUAY.DAI_MS (syncApi.import). */
   async upload(endpoint, formData, { han } = {}) {
     const url = `${this.baseUrl}${endpoint}`;
@@ -339,8 +366,8 @@ export const walletsApi = {
     return api.get(`/wallets${query ? '?' + query : ''}`);
   },
   get: (phone) => api.get(`/wallets/${phone}`),
-  topup: (data) => api.post('/wallets/topup', data),
-  adjust: (data) => api.post('/wallets/adjust', data),
+  topup: (data) => api.ghiTien('/wallets/topup', data),   // CHONG-TRUNG-1: mã lượt bấm
+  adjust: (data) => api.ghiTien('/wallets/adjust', data),
   transactions: (phone, params = {}) => {
     const query = new URLSearchParams(params).toString();
     return api.get(`/wallets/${phone}/transactions${query ? '?' + query : ''}`);
