@@ -13,7 +13,7 @@
 - A1 **Bản mẫu trước:** ban_mau_pos.html — thay ô tích "giả lập" (dòng ~844) bằng nút thật trên thanh trên của màn Bán hàng (gần chỗ báo trạm in / chuông, không che giỏ, không chen tab nhóm):
   đang in → nút nhỏ viền vàng "⏸ Tạm dừng in đơn App"; đang tạm dừng → dải vàng gọn "Đang tạm dừng in đơn App · n đơn chờ" + nút xanh "In tiếp". Hai trạng thái khớp màn Trạm in
   (cùng chữ). Bấm Tạm dừng → hỏi lại một câu ("Đơn App mới sẽ KHÔNG tự in cho tới khi bấm In tiếp") — bấm In tiếp không cần hỏi. `bash ban_mau_pos/chay_thu.sh` đạt, số phép KHÔNG giảm
-  (thêm phép cho hai trạng thái + hỏi lại); DAC_TA.md thêm một dòng `[CHẮC]` (chủ quán 08.12 14:42).
+  (thêm phép cho hai trạng thái + hỏi lại — bài MỚI `ban_mau_pos/thu/thu_td.js`, gắn vào chay_thu.sh; cổng A6 đòi tên tệp bản mẫu đúng từng tên); DAC_TA.md thêm một dòng `[CHẮC]` (chủ quán 08.12 14:42).
 - A2 **Màn thật:** Bán hàng dùng CHUNG trạng thái và hàm với Trạm in (inTramApi.tamDungApp + tóm tắt trạm in đang có; không thêm vòng hỏi máy chủ mới nếu Bán hàng đã có tóm tắt trạm —
   máy đọc và dùng đúng nguồn đang có). Bấm ở Bán hàng → Trạm in đổi theo và ngược lại (lần làm mới kế tiếp). Lỗi mạng → báo lỗi chuẩn, trạng thái không đổi giả.
 - A3 Trạm in chưa bật (chưa cài trạm) → không hiện nút ở Bán hàng. Điện thoại 390 px không tràn, ô bấm ≥ 40 px.
@@ -28,9 +28,9 @@
 - viec/TAM-DUNG-BH-1/**
 - ban_mau_pos/ban_mau_pos.html
 - ban_mau_pos/DAC_TA.md
-- ban_mau_pos/thu/*.js
+- ban_mau_pos/thu/thu_td.js
+- ban_mau_pos/chay_thu.sh
 - client/src/pages/BanHang/**
-- client/src/pages/Sales.jsx
 - client/src/utils/tramIn.js
 - client/dist/**
 - cong_cu/thu_*.js
