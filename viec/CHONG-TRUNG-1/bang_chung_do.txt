@@ -1,6 +1,6 @@
 CHONG-TRUNG-1 — bằng chứng bài thử ĐỎ trên code gốc, XANH sau vá
 
-Bài: cong_cu/thu_CHONGTRUNG1.js (bản ở commit a75451eb)
+Bài: cong_cu/thu_CHONGTRUNG1.js (bản ở commit 1fa3dee8 — sau vòng sửa 1: thêm Q7, Q8, Q9, Q10; Q1 Orders.jsx soi mã đã biên dịch)
 Gốc: cây `git archive 409597c8` (PHIEU duyệt + ghép main f17fa62e, chưa vá), chép đè bài thử hiện tại, node_modules nối tới kho (chỉ đọc).
 Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
 
@@ -26,15 +26,27 @@ Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/
   ✗ Q3 lần 1 lỗi 400 (máy chủ báo rõ chưa ghi) → bấm lại → mã MỚI  — 400 · undefined / undefined
   ✗ Q4 mất mạng rồi tải lại trang (F5) → bấm lại cùng thân → CÙNG mã, MỘT dòng  — undefined / undefined · 2
   ✗ Q4 sessionStorage có mã đang giữ nhưng KHÔNG chứa PIN / chữ "pin"  — []
-  ✗ Q1 màn Đơn hàng gửi đền bù qua api.ghiTien('/damages', …) — không còn POST thẳng tới /api/pos/damages  — Orders.jsx
-CHONG-TRUNG-1: 14 đạt · 22 hỏng · tổng 36 ca
+  ✗ Q7 chỉnh: lần 1 ghi rồi mất câu trả → lần 2 PIN SAI (4xx) → lần 3 đúng PIN → CÙNG mã, trung, MỘT dòng, ví 5.000  — undefined / undefined / undefined · 400 · 2 dòng · ví 10000
+  ✗ Q8 nạp: lần 1 ghi rồi mất câu trả → lần 2 gặp 409 KHO_BAN → lần 3 CÙNG mã, trung, MỘT dòng, ví 10.000  — undefined / undefined · KHO_BAN · 2 dòng
+  ✗ Q9 mã đang "chưa rõ" gặp 409 KHOA_GUI_DA_DUNG → bỏ mã, lần sau mã MỚI (không kẹt mãi)  — undefined / undefined / undefined ·
+  ✗ Q10 F5 khi lần 1 còn đang gửi → lần 2 lỗi 4xx → lần 3 vẫn CÙNG mã (đang gửi = chưa rõ)  — undefined / undefined / undefined
+  ✗ Q1 màn Đơn hàng: ĐÚNG MỘT lời api.ghiTien('/damages', …); không chỗ nào POST thẳng / api.post tới /damages  —   const res = await fetchCoHan("/api/pos/damages", { headers: { "Autho |   const res = await fetchCoHan("/api/pos/damages", {
+CHONG-TRUNG-1: 14 đạt · 26 hỏng · tổng 40 ca
 CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
 
 (Các ca xanh cả trên gốc là ca K5 "phải KHÔNG bị chặn": X2 / X3 khác mã / không mã ghi hai lần, X9, A3a quyền, Q5 / Q6 không tự gửi lại, D1 đối soát.
- Nhóm [S] trên gốc ném lỗi ở ca đầu → một dòng ✗ thay cho cả nhóm, nên tổng ca trên gốc 36 < 40.)
+ Nhóm [S] trên gốc ném lỗi ở ca đầu → một dòng ✗ thay cho cả nhóm, nên tổng ca trên gốc 40 < 44.)
 
-── Sau vá (HEAD, cùng bài) ──
+── Vòng sửa 1: cùng bài trên bản TRƯỚC vòng sửa (server/ + client/src/ của c895d886) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc c895d886
+  ✗ Q7 chỉnh: lần 1 ghi rồi mất câu trả → lần 2 PIN SAI (4xx) → lần 3 đúng PIN → CÙNG mã, trung, MỘT dòng, ví 5.000  — … · 400 · 2 dòng · ví 10000
+  ✗ Q8 nạp: lần 1 ghi rồi mất câu trả → lần 2 gặp 409 KHO_BAN → lần 3 CÙNG mã, trung, MỘT dòng, ví 10.000  — … · KHO_BAN · 2 dòng
+  ✗ Q10 F5 khi lần 1 còn đang gửi → lần 2 lỗi 4xx → lần 3 vẫn CÙNG mã (đang gửi = chưa rõ)  — mã lần 3 khác mã lần 1
+CHONG-TRUNG-1: 41 đạt · 3 hỏng · tổng 44 ca
+GỐC c895d886 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (HEAD 65834eff, cùng bài) ──
 Lệnh: node cong_cu/thu_CHONGTRUNG1.js
-CHONG-TRUNG-1: 40 đạt · 0 hỏng · tổng 40 ca
+CHONG-TRUNG-1: 44 đạt · 0 hỏng · tổng 44 ca
 
-SỐ CA cong_cu/thu_CHONGTRUNG1.js: 40
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 44

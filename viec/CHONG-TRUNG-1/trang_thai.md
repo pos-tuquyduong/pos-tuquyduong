@@ -103,3 +103,44 @@ BÀI HỌC:
 - KHOÁ: thêm vào thu_CHONGTRUNG1.js 3 ca ĐỎ trên HEAD: "mất câu trả → lần 2 sai PIN → lần 3 đúng PIN → MỘT dòng" · "mất câu trả → lần 2 409 KHO_BAN → lần 3 CÙNG mã" · "mất câu trả, không bấm lại → lát sau làm lại có chủ ý → HAI dòng, hoặc màn báo rõ đã ghi". Kèm đột biến gỡ từng ngoại lệ.
 - KHOÁ: thay ca Q1 Orders.jsx (dò chuỗi) bằng ca hành vi gọi đền bù qua bundle.
 - NGUYÊN TẮC (KHUON_LOI K4/K5): "Mã chống trùng: lỗi 4xx của lần gửi LẠI không nói gì về lần gửi trước cùng mã. Chỉ bỏ mã khi thành công hoặc KHOA_GUI_DA_DUNG; chép khuôn khoa_gui thì chép luôn ngoại lệ KHO_BAN của nó (donApp.js:7–9). Mã giữ ở quầy cần lối ra khi người dùng không bấm lại."
+
+## Vòng sửa 1 (08.12.2026) — theo soát lần 1
+- **Lỗi 1 (đã sửa):** `client/src/utils/api.js` ghiTien — mỗi mã mang dấu `chuaRo` (đánh dấu NGAY trước khi gửi: tab đóng / F5 giữa chừng cũng là chưa rõ).
+  Bỏ mã chỉ khi: thành công · 409 KHOA_GUI_DA_DUNG · lỗi 4xx ở lần gửi ĐẦU của mã (trước đó chưa có lần gửi chưa rõ). Lỗi 4xx của lần bấm LẠI (PIN sai,
+  KHO_BAN, hết phiên) → GIỮ mã (khuôn donApp.js:7–9). Ca mới Q7 (PIN sai ở lần bấm lại), Q8 (KHO_BAN ở lần bấm lại), Q10 (F5 khi đang gửi) — ĐỎ trên
+  c895d886, XANH sau vá; Q9 (chưa rõ rồi gặp KHOA_GUI_DA_DUNG → mã mới, không kẹt) là ca K5.
+- **Lỗi 3 (phần chú thích, đã sửa):** chú thích LOI_QUA_HAN (api.js) hết nói "nạp ví không có mã chống trùng". Lời báo cho nhân viên KHÔNG đổi (xem Câu hỏi).
+- **Lỗi 4 (đã sửa):** thêm đột biến `VS-GHI-SAU-COMMIT` (ghi mã sau commit, ngoài giao dịch — khuôn người soát) → BẮT ở X5.
+- **Nghi ngờ Q1 (đã sửa):** ca Q1 Orders.jsx nay soi mã ĐÃ BIÊN DỊCH bằng esbuild (chú thích bị bỏ) và xét mọi chỗ nhắc `/damages` tới dấu `;` kế tiếp.
+- **Lỗi 2: CHƯA sửa — cần chủ quán chọn** (mục Câu hỏi bên dưới).
+- Bài thử: 44 đạt · 0 hỏng; trên gốc 409597c8: 14 đạt · 26 hỏng; trên c895d886: 41 đạt · 3 hỏng (Q7, Q8, Q10). Chi tiết `bang_chung_do.txt`.
+- Đột biến: ĐỐI CHỨNG XANH 44 đạt · 31 đột biến · BẮT 31 · SỐNG 0 · HỎNG 0 · LẠC 0. Thêm vào bảng "chỗ vá → đột biến":
+  | api.js giữ mã khi lần trước chưa rõ (vòng 1) | VS-QUAY-BO-4XX-KHI-CHUA-RO (đưa ĐÚNG lỗi cũ trở lại) · VS-QUAY-CHUA-RO-SAU-GUI |
+  | api.js bỏ mã khi 409 KHOA_GUI_DA_DUNG | VS-QUAY-KHONG-BO-DA-DUNG |
+  | chongTrung.js ghi mã TRONG giao dịch tiền | VS-GHI-SAU-COMMIT |
+- Toàn bộ tên đột biến (31): BV-TOPUP · BV-ADJUST · BV-DAMAGES · BV-TRA-TRONG-GD · BV-KHI-TRUNG · VS-KHONG-SO-THAN · VS-KHONG-SO-NGUOI ·
+  VS-KHONG-SO-DUONG · VS-LUU-LOI · VS-THAN-THO · BV-DON-MA · VS-HAN-NGUONG · VS-HAN-SO · VS-MAU-RONG · VS-MAU-DAI · VS-MAU-HEP · BV-MAU ·
+  VS-GHI-SAU-COMMIT · BV-070-KHOA-CHINH · BV-QUAY-GAN-MA · VS-QUAY-MA-MOI · VS-QUAY-GIU-SAU-THANH-CONG · VS-QUAY-GIU-SAU-400 ·
+  VS-QUAY-BO-KHI-MAT-MANG · VS-QUAY-BO-4XX-KHI-CHUA-RO · VS-QUAY-KHONG-BO-DA-DUNG · VS-QUAY-CHUA-RO-SAU-GUI · VS-QUAY-LUU-PIN ·
+  VS-QUAY-CHI-BO-NHO · VS-QUAY-TU-GUI-LAI · BV-QUAY-DEN
+
+## Câu hỏi (sau soát lần 1 — chờ chủ quán)
+**Câu 4 — Mã cũ chặn một lần nạp CÓ CHỦ Ý về sau (lỗi 2 của người soát, đường tiền).**
+Chuyện xảy ra: bấm Nạp 10.000đ → mạng rớt, máy chủ ĐÃ nạp nhưng quầy không biết. Nhân viên làm đúng lời báo ("xem lại số dư / lịch sử trước khi bấm
+lại"), thấy đã nạp nên KHÔNG bấm lại. Mã lượt bấm vẫn nằm trong máy quầy (tới khi đóng tab). Lát sau khách nạp THÊM 10.000đ, cùng ghi chú → quầy gửi lại
+ĐÚNG mã cũ → máy chủ hiểu là "bấm lại" → KHÔNG nạp, mà màn vẫn báo "Đã nạp" (`ViKhach.jsx` hàm `xong` không xem cờ `trung`). Khách đưa tiền mà ví không
+cộng. Đền bù cũng vậy (ly thứ hai hỏng cùng món, cùng lý do, cùng số tiền). Máy không tự chọn vì đây là cách quầy làm việc + đổi giao diện.
+- **Cách B (mình đề xuất):** khi máy chủ trả "trùng", màn hiện lời VÀNG: "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. Nếu khách
+  muốn nạp THÊM, bấm Nạp lần nữa." và quầy bỏ mã (lần bấm sau là lệnh mới). Không có ngưỡng thời gian; mọi trường hợp đều nhìn thấy được.
+  Cần thêm `client/src/components/ViKhach.jsx` vào Phạm vi (màn Đơn hàng `pages/Orders.jsx` đã trong Phạm vi). Lời báo hết hạn chờ (HAN-CHO-1) giữ nguyên.
+- Cách A: mã "chưa rõ" chỉ giữ trong N phút (vd 10 phút, hằng có tên); quá hạn thì lần bấm sau là lệnh mới. Không đổi màn, nhưng trong N phút đó lần nạp
+  thêm cùng số + cùng ghi chú vẫn bị nuốt IM LẶNG.
+- Bạn chỉ cần trả lời: "Câu 4: B" (và cho thêm ViKhach.jsx vào Phạm vi) — hoặc chọn A kèm số phút.
+
+## Phát hiện (thêm, sau soát lần 1 — không sửa)
+- `than` ở `pos_chong_trung` là băm sha256 không muối — người đọc được CSDL / bản sao lưu có thể dò ngược SĐT + số tiền (không gian nhỏ) trong 7 ngày.
+  Nhẹ; nếu cần thì băm có khoá máy chủ (HMAC) — để `/soat-bao-mat` xét.
+- Khoá sessionStorage ở quầy là nguyên JSON thân (SĐT, tên, ghi chú — không PIN), còn tới khi đóng tab.
+- Ở adjust, mã sai dạng chỉ bị từ chối SAU một lượt kiểm PIN (PIN kiểm trước motLan, wallets.js) — nhẹ.
+- Bảng A1: số dòng trôi sau ghép main (wallets.js:200/231, damages.js:149, orders.js:1595); 8 dòng chỉ "đọc", không đo (#15, 18, 19, 21, 22, 25, 26, 27).
+- `npm test` CẢNH BÁO có sẵn: route GET có lệnh ghi — packages.js:196.
