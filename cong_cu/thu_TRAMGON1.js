@@ -58,7 +58,7 @@ async function dongGoi(noi, nenTang, gia = {}) {
   const kq = await esbuild.build({ stdin: { contents: noi, resolveDir: path.join(REPO, 'client'), loader: 'js' }, bundle: true, write: false,
     format: nenTang === 'node' ? 'cjs' : 'iife', platform: nenTang === 'node' ? 'node' : 'browser', jsx: 'automatic', plugins: [thayThe],
     loader: { '.css': 'empty', '.png': 'dataurl', '.svg': 'dataurl', '.jpg': 'dataurl' },
-    nodePaths: [path.join(REPO, 'client', 'node_modules')], define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent' });
+    nodePaths: [path.join(REPO, 'client', 'node_modules')], define: { 'process.env.NODE_ENV': '"production"', 'import.meta.env': '{"MODE":"production","PROD":true}' }, logLevel: 'silent' });
   if (nenTang !== 'node') return kq.outputFiles[0].text;
   const mo = { exports: {} };
   new Function('module', 'exports', 'require', kq.outputFiles[0].text)(mo, mo.exports, require);
