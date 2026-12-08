@@ -94,6 +94,16 @@ async function guiWeb(c, may, than) {
 const canGo = (loai, kq) => (loai === 'apns' ? kq.ma === 410 || (kq.ma === 400 && ['BadDeviceToken', 'Unregistered'].includes(kq.ly))
   : kq.ma === 404 || kq.ma === 410);
 
+/** Gửi MỘT máy theo nhịp chung (choLuot) → { ma?, ly?, loi?, ok, go } (go = máy hỏng, người gọi gỡ). Không ném.
+ *  Dùng chung: tin khách (guiDon) và tin nhân viên (server/thong_bao_nv — THONG-BAO-POS-1). */
+async function guiMay(c, may, than) {
+  await choLuot();
+  let kq;
+  try { kq = may.loai === 'apns' ? await guiApns(c, may, than) : await guiWeb(c, may, than); }
+  catch (e) { kq = { loi: e && e.name === 'TimeoutError' ? 'het_gio' : 'mang' }; }
+  return { ...kq, ok: kq.ma >= 200 && kq.ma < 300, go: canGo(may.loai, kq) };
+}
+
 /** Gửi một tin tới mọi máy cho phép của khách; đọc máy LÚC GỬI (máy gỡ trong lúc chờ thì thôi). Ghi kết quả vào tb_da_gui. */
 async function guiDon(khachId, tin) {
   const ds = await query('SELECT id, loai, dia_chi, p256dh, auth FROM tb_thiet_bi WHERE khach_id = ? AND cho_phep = 1 ORDER BY id', [khachId]);
@@ -106,13 +116,10 @@ async function guiDon(khachId, tin) {
     const c = cfg[may.loai];
     if (!c) continue;
     so++;
-    await choLuot();
-    let kq;
-    try { kq = may.loai === 'apns' ? await guiApns(c, may, apns) : await guiWeb(c, may, web); }
-    catch (e) { kq = { loi: e && e.name === 'TimeoutError' ? 'het_gio' : 'mang' }; }
-    if (kq.ma >= 200 && kq.ma < 300) { thanhCong++; continue; }
+    const kq = await guiMay(c, may, may.loai === 'apns' ? apns : web);
+    if (kq.ok) { thanhCong++; continue; }
     loi.push(`${may.loai}:${kq.loi || kq.ma}`);
-    if (canGo(may.loai, kq)) await run('DELETE FROM tb_thiet_bi WHERE id = ? AND dia_chi = ?', [may.id, may.dia_chi]);
+    if (kq.go) await run('DELETE FROM tb_thiet_bi WHERE id = ? AND dia_chi = ?', [may.id, may.dia_chi]);
   }
   await run('UPDATE tb_da_gui SET so_may = ?, so_thanh_cong = ?, loi = ? WHERE ma_don = ? AND loai_tin = ?', [so, thanhCong, loi.join(' ') || null, tin.ma_don, LOAI_TIN]);
   console.log(`Thông báo khách ${tin.ma_don}: ${thanhCong}/${so} máy${loi.length ? ' · lỗi ' + loi.join(' ') : ''}`);
@@ -138,4 +145,4 @@ async function donXong(id) {
   }
 }
 
-module.exports = { donXong, docCaiDat, MAC_DINH, TB };
+module.exports = { donXong, docCaiDat, MAC_DINH, TB, guiMay, xep };   // guiMay + xep: THONG-BAO-POS-1 (tin nhân viên — cùng hàng đợi, cùng nhịp)

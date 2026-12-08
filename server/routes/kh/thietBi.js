@@ -27,6 +27,15 @@ function endpointHopLe(s) {
 }
 const b64 = (s, n) => typeof s === 'string' && /^[A-Za-z0-9_-]+={0,2}$/.test(s) && Buffer.from(s, 'base64url').length === n;
 
+/** Subscription Web Push { endpoint, keys: { p256dh, auth } } → { dia_chi, p256dh, auth } | null. MỘT hàm kiểm cho máy khách (docMay)
+ *  và máy nhân viên (server/thong_bao_nv — THONG-BAO-POS-1): cùng danh sách trắng dịch vụ đẩy. */
+function docWebPush(s) {
+  if (!s || typeof s !== 'object' || !endpointHopLe(s.endpoint) || !s.keys || typeof s.keys !== 'object') return null;
+  const { p256dh, auth } = s.keys;
+  if (!b64(p256dh, 65) || Buffer.from(p256dh, 'base64url')[0] !== 4 || !b64(auth, 16)) return null;
+  return { dia_chi: s.endpoint, p256dh, auth };
+}
+
 /** Thân POST → { loai, dia_chi, p256dh, auth, ten_may, cho_phep } hoặc null (400). */
 function docMay(b) {
   const cp = b.cho_phep;
@@ -38,11 +47,8 @@ function docMay(b) {
     return { ...chung, loai: 'apns', dia_chi: b.token.toLowerCase(), p256dh: null, auth: null };
   }
   if (b.loai === 'webpush') {
-    const s = b.subscription;
-    if (!s || typeof s !== 'object' || !endpointHopLe(s.endpoint) || !s.keys || typeof s.keys !== 'object') return null;
-    const { p256dh, auth } = s.keys;
-    if (!b64(p256dh, 65) || Buffer.from(p256dh, 'base64url')[0] !== 4 || !b64(auth, 16)) return null;
-    return { ...chung, loai: 'webpush', dia_chi: s.endpoint, p256dh, auth };
+    const w = docWebPush(b.subscription);
+    return w && { ...chung, loai: 'webpush', ...w };
   }
   return null;
 }
@@ -92,4 +98,4 @@ const go = cua('kh thiet-bi xoa', async (req, res) => {
   res.json({ success: true, da_xoa: true });
 });
 
-module.exports = { khoaWeb: khoaWebCua, dangKy, go };
+module.exports = { khoaWeb: khoaWebCua, dangKy, go, docWebPush };
