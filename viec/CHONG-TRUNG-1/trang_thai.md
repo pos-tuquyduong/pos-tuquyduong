@@ -399,3 +399,47 @@ BÀI HỌC:
 - NGUYÊN TẮC (K4 tài liệu): chủ quán chốt thêm một hành vi mới cần thử tay thì ghi bước thử vào mục A5 của ke_hoach.md (nơi chủ quán đọc), không chỉ ở trang_thai.md.
 
 Phiên chính: `npm test -- --day-du` trên 095ce1a2 (cùng code chongTrung.js đã vá, chạy trước khi soát): PASS 210 · FAIL 0 · CẢNH BÁO 1 (cảnh báo có sẵn packages.js:196), thoát 0.
+
+## Vòng sửa nhẹ sau soát lần 4 (08.12.2026) — LUAT §6.5: lần soát cuối chỉ còn lỗi nhẹ → làm luôn, không gọi agent soát nữa
+- **Lỗi 1 (đã sửa):** dòng `npm test -- --day-du` của vòng sửa 4 đã ghi ở cuối mục soát lần 4; kết quả trên HEAD cuối ghi ở mục "Kiểm cuối" bên dưới.
+- **Lỗi 2 (đã sửa):** `server/utils/chongTrung.js` `theo` bỏ trường `nguoi` thừa (code chết sau Câu 5). Đột biến BV-SO-NGUOI / VS-KHAC-NGUOI-BO-SO-THAN tự mang
+  `nguoi` vào `theo` (thêm một cặp thay chuỗi). Hành vi không đổi → không ca mới; bài thử 57 đạt · 0 hỏng; đột biến ĐỐI CHỨNG XANH 57 · 46 đột biến · BẮT 46 ·
+  SỐNG 0 · HỎNG 0 · LẠC 0.
+- **Lỗi 3 (đã sửa):** `ke_hoach.md` mục "A5 — Thử tay" thêm bước 4 thử Câu 5 (A đăng xuất, B đăng nhập cùng tab, làm lại → ô vàng, một dòng).
+- Nghi ngờ soát lần 4 không sửa: "khác người + khác đường + cùng thân → 409" chưa có ca riêng (X6b đã phủ khác đường cùng người; code không còn đọc `nguoi`);
+  mã "chưa rõ" ở quầy không hạn, nay áp cả khi khác người (đúng Câu 4: không ngưỡng; ô vàng nói rõ) — ghi để chủ quán biết.
+SOÁT LẦN CUỐI: chat soát thay
+
+## Soát bảo mật
+Lần 1 (08.12.2026, `/soat-bao-mat`, subagent general-purpose chỉ đọc, HEAD fa080182, phần việc `git diff 409597c8 HEAD -- server client/src kiem_tra_truoc_khi_giao.js`).
+Số lỗ hổng: trước lọc 0 · sau lọc 0 (bước 2 không tìm được gì → không cần bước 3 lọc báo nhầm).
+
+Báo cáo nguyên văn:
+
+Mình không tìm thấy lỗ hổng bảo mật mới nào do phần CHONG-TRUNG-1 đưa vào. Mình chỉ đọc code; không sửa file nào và không commit.
+
+Phạm vi đã đọc: `git diff 409597c8 HEAD -- server client/src kiem_tra_truoc_khi_giao.js` và toàn bộ `server/utils/chongTrung.js`. Mình không soát `cong_cu/thu_CHONGTRUNG1.js` vì đó là bài thử, và không soát `client/dist` vì đó là bản dựng ra từ `client/src`.
+
+Những gì đã xét, mỗi ý một chỗ:
+
+- **`server/routes/wallets.js:200-224` (nạp ví):** đường này vẫn qua `authenticate` và `checkPermission('topup_balance')`. SĐT và số tiền được chuẩn hoá và kiểm trước khi gọi `motLan`. Số tiền do máy chủ tự `parseInt`, không tin số khác của máy khách. Gửi lại cùng mã chỉ trả `{balance, amount}` của lần đầu và không ghi gì thêm. Người gửi lại phải có cùng quyền và phải biết mã UUID ngẫu nhiên, nên không có lối leo quyền hay lộ dữ liệu.
+- **`server/routes/wallets.js:244-262` (điều chỉnh số dư):** PIN chủ quán (`kiemPinChuQuan`) được kiểm ở dòng 248-249, tức là trước `motLan` và trên mọi lượt gọi. Vì vậy gửi lại cùng mã không thể bỏ qua PIN. PIN không nằm trong `than` và không được lưu.
+- **`server/routes/damages.js:149-235` (đền bù sự cố):** kiểm vai trò owner/manager, quyền `manage_orders` và kiểm dữ liệu đều chạy trước `motLan`. Trần tiền đền vẫn do máy chủ tính trong giao dịch. Khi gửi lại có mã, các phép kiểm bên trong được bỏ qua, nhưng khi đó cũng không ghi gì, chỉ trả lại câu thông báo của lần đầu.
+- **`server/utils/chongTrung.js:43-62` (`motLan`):**
+  - Mã bị buộc là chuỗi khớp `/^[A-Za-z0-9_-]{8,64}$/`, nên không lọt kiểu dữ liệu lạ.
+  - Mọi câu SQL đều có tham số, không có chỗ chèn câu lệnh (SQL injection).
+  - `ket_qua` chỉ là câu trả lời do chính máy chủ tạo, nên `JSON.parse` lúc đọc lại là an toàn.
+  - Khác đường hoặc khác thân thì trả 409 `KHOA_GUI_DA_DUNG`, không trả nhầm kết quả của lệnh khác.
+  - Lần ghi lỗi (`huy`) thì rollback và không lưu mã.
+  - Cho phép khác người đăng nhập nhận lại kết quả lần đầu là quyết định của chủ quán (Câu 5 A). Người đó vẫn phải qua `checkPermission` của route và phải biết UUID, nên không lộ gì đáng kể.
+- **`server/utils/chongTrung.js:29-31` (`donMaCu`):** câu xoá mã cũ dùng tham số và `strftime`, không có chỗ chèn câu lệnh.
+- **`server/nang_cap/070_chong_trung.js`:** chỉ thêm bảng mới. Bảng chỉ lưu băm sha256 của thân, không lưu SĐT hay PIN dạng thường.
+- **`server/routes/backup.js:125`:** thêm bảng `pos_chong_trung` vào bản sao lưu. Bảng chỉ có băm và kết quả (số dư, câu thông báo) vốn đã có trong các bảng ví, nên không lộ thêm gì.
+- **`server/utils/giuCho.js:22,46`:** chỉ chuyển `MAU_MA_GUI` về một chỗ dùng chung. Mẫu không đổi, hành vi không đổi.
+- **`client/src/utils/api.js` (`ghiTien`, `vanTay`, `cauDaGhi`):** `vanTay` bỏ `pin` ở mọi tầng trước khi lưu vào sessionStorage, nên PIN không bị lưu. Mã sinh bằng `crypto.randomUUID`. `cauDaGhi` đọc số dư qua API có xác thực.
+- **`client/src/components/ViKhach.jsx` và `client/src/pages/Orders.jsx`:** chỉ hiển thị chữ qua React (`{daGhi}`, `{daGhiDen}`), không dùng `dangerouslySetInnerHTML`, nên không có lỗ chèn mã vào trang (XSS). `Orders.jsx` bỏ một chỗ `fetch` trực tiếp và chuyển sang `api.ghiTien`.
+- **`kiem_tra_truoc_khi_giao.js:563`:** chỉ thêm một bài thử vào bộ kiểm, không đụng phép kiểm nào khác.
+
+(Phiên chính ghi thêm: điều đã ghi ở Phát hiện — băm sha256 không muối của thân có SĐT + số tiền dò ngược được nếu ai đọc được CSDL / bản sao lưu — thuộc loại trừ "dữ liệu lưu trên đĩa" của lời nhắc; người soát không nêu thành lỗ hổng.)
+
+SOÁT BẢO MẬT: ĐẠT
