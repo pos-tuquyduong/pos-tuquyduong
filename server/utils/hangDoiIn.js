@@ -161,7 +161,8 @@ async function donHang() {
 /** Cài đặt hoá đơn + quán — trạm vẽ khuôn tờ từ đây (đơn thật và đơn mẫu cùng đọc). */
 async function docCaiDatIn() {
   const settings = {};
-  for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice\\_%' ESCAPE '\\' OR key LIKE 'store\\_%' ESCAPE '\\'")) settings[r.key] = r.value;
+  // CHU-KHACH-1: + chu_khach_* (chữ khách đọc trên bill / tem) — thiếu thì trạm in in chữ mặc định trong khi quầy in chữ đã sửa
+  for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice\\_%' ESCAPE '\\' OR key LIKE 'store\\_%' ESCAPE '\\' OR key LIKE 'chu\\_khach\\_%' ESCAPE '\\'")) settings[r.key] = r.value;
   return settings;
 }
 

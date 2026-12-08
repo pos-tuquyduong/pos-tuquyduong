@@ -111,6 +111,9 @@ router.get('/', authenticate, async (req, res) => {
   }
 });
 
+// CHU-KHACH-1: /settings/chu-khach (sửa + xem trước chữ gửi khách, quyền sua_chu_khach) — đặt TRƯỚC /:key
+router.use('/chu-khach', require('./chu-khach'));
+
 // ═══════════════════════════════════════════════════════════════════════════
 // GET /api/pos/settings/:key - Lấy 1 setting
 // ═══════════════════════════════════════════════════════════════════════════
@@ -157,6 +160,11 @@ router.put('/', authenticate, checkPermission('manage_settings'), async (req, re
     // SAOLUU-DEM-1: khoá sao lưu tự động CHỈ ghi qua cửa tạo / thu hồi ở backup.js (chủ quán + PIN) — ghi ở đây = tự dựng khoá mở toàn bộ dữ liệu quán
     if (Object.keys(settings).includes(KHOA_CAI_DAT)) {
       return res.status(403).json({ success: false, error: 'Khoá này không sửa được ở đây', code: 'KHOA_RIENG' });
+    }
+
+    // CHU-KHACH-1: chữ gửi khách chỉ ghi qua PUT /settings/chu-khach (luật thẻ / độ dài / nội dung CK + quyền sua_chu_khach) — cửa này không lách được
+    if (Object.keys(settings).some((key) => key.startsWith('chu_khach_'))) {
+      return res.status(400).json({ success: false, error: 'Chữ gửi khách sửa ở Cài đặt › Chữ gửi khách', code: 'DUNG_MAN_CHU_KHACH' });
     }
 
     // KHO-2a: khoá kho_* (công tắc "Nhân viên xuất kho cần duyệt") chỉ chủ quán đổi (chủ quán chốt 29.10).

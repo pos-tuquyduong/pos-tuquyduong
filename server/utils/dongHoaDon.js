@@ -14,10 +14,10 @@ const FILE_HOA_DON = path.join(__dirname, '..', '..', 'client', 'src', 'utils', 
 let nap = null;
 const hamQuay = () => (nap ||= import(pathToFileURL(FILE_HOA_DON).href).catch((e) => { nap = null; throw e; }));
 
-/** Cài đặt mà hàm quầy đọc: mọi khoá invoice_* (chữ, ẩn, khoá cũ) + tên / địa chỉ / SĐT quán. */
+/** Cài đặt mà hàm quầy đọc: mọi khoá invoice_* (chữ, ẩn, khoá cũ) + chu_khach_* (CHU-KHACH-1: bill App = bill in) + tên / địa chỉ / SĐT quán. */
 async function docCaiDat() {
   const s = {};
-  for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice%' OR key IN ('store_name', 'store_address', 'store_phone')")) s[r.key] = r.value;
+  for (const r of await query("SELECT key, value FROM pos_settings WHERE key LIKE 'invoice%' OR key LIKE 'chu\\_khach\\_%' ESCAPE '\\' OR key IN ('store_name', 'store_address', 'store_phone')")) s[r.key] = r.value;
   return s;
 }
 
