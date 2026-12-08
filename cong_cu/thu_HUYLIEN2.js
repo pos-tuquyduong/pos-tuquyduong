@@ -246,6 +246,20 @@ async function main() {
     k('A15 huỷ chuyến thẻ da_dong → 409 DANG_GIAO_KHONG_HUY, lời nói "Xử lý sự cố"', r?.loi?.status === 409 && r.loi.body?.code === 'DANG_GIAO_KHONG_HUY'
       && String(r.loi.body?.error).includes('Xử lý sự cố'), J(r));
   }
+  // A16 · cổng TRONG giao dịch (kiemHuyDonGiao) tự chặn lệnh "đã hoàn ngoài máy" — đơn có thể đổi giữa bước kiểm trước giao dịch và giao dịch
+  {
+    const txGia = { queryOne: (sql, a) => db.queryOne(sql, a) };
+    const coTK = await donGiao('moi', sdtMoi()), khongTK = await donGiao('moi');
+    const goiK = (o, u, hoan) => gh.kiemHuyDonGiao(txGia, o, u, { reason: 'Khách đổi ý', hoan_ngoai_may: hoan });
+    const r1 = await goiK(await don(coTK.id), nguoi.owner, 'tien_mat');
+    k('A16 đơn CÓ tài khoản + hoan_ngoai_may (chủ quán) → 409 KHONG_HOAN_NGOAI_MAY ngay trong giao dịch', r1?.loi?.status === 409 && r1.loi.body?.code === 'KHONG_HOAN_NGOAI_MAY', J(r1?.loi));
+    const r2 = await goiK(await don(khongTK.id), nguoi.owner, 'vi');
+    const r3 = await goiK(await don(khongTK.id), nguoi.manager, 'tien_mat');
+    k('A16b đơn không tài khoản: chủ quán cách lạ / quản lý cách đúng → 409 GIAO_KHONG_TAI_KHOAN trong giao dịch', r2?.loi?.body?.code === 'GIAO_KHONG_TAI_KHOAN'
+      && r3?.loi?.body?.code === 'GIAO_KHONG_TAI_KHOAN', `${J(r2?.loi?.body?.code)} ${J(r3?.loi?.body?.code)}`);
+    const r4 = await goiK(await don(khongTK.id), nguoi.owner, 'chuyen_khoan');
+    k('A16c (K5) chủ quán + chuyển khoản, đơn không tài khoản → qua, hoanNgoaiMay = chuyen_khoan', !r4?.loi && r4?.hoanNgoaiMay === 'chuyen_khoan', J(r4));
+  }
 
   // ═══ C · chủ quán "Huỷ — đã hoàn tiền ngoài máy" ═══
   muc('[C] Hoàn ngoài máy — chỉ chủ quán + PIN, số máy chủ tính, sổ đúng cách, két / đối soát đúng số tính tay (B2, B4)');

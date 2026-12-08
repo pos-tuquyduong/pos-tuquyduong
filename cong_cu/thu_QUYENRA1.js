@@ -182,7 +182,9 @@ async function main() {
   const kh = doc('client', 'src', 'pages', 'Customers.jsx'), dh = doc('client', 'src', 'pages', 'Orders.jsx'), gh = doc('client', 'src', 'pages', 'CaiDat', 'GiaoHang.jsx');
   const mv = doc('client', 'src', 'pages', 'CaiDat', 'MauVoucher.jsx'), sp = doc('client', 'src', 'pages', 'Kho', 'SanPham.jsx'), tm = doc('client', 'src', 'pages', 'Kho', 'ToppingMon.jsx');
   k('T3f Khách: hồ sơ + nút "Lưu thay đổi" gác sua_khach (L4)', /coQuyenSua=\{hasPermission\('sua_khach'\)\}/.test(kh) && /\{hasPermission\('sua_khach'\) && <button[^\n]*handleSaveDetail[^\n]*'Lưu thay đổi'/.test(kh));
-  k('T3g Đơn hàng: nút "Xử lý sự cố" đòi vai quản lý VÀ manage_orders như POST /damages (L6)', /\(user\?\.role === 'owner' \|\| user\?\.role === 'manager'\) && hasPermission\('manage_orders'\) && \(\s*<button onClick=\{\(\) => openDamageModal/.test(dh));
+  // HUY-LIEN-2: điều kiện gom vào MỘT biến coQuyenSuCo (nút ở chi tiết + lối "Xử lý sự cố →" của hộp Huỷ đơn) — phép soi biểu thức của biến + nút dùng biến
+  k('T3g Đơn hàng: nút "Xử lý sự cố" đòi vai quản lý VÀ manage_orders như POST /damages (L6)', /const coQuyenSuCo = \(user\?\.role === 'owner' \|\| user\?\.role === 'manager'\) && hasPermission\('manage_orders'\);/.test(dh)
+    && /&& coQuyenSuCo && \(\s*<button onClick=\{\(\) => openDamageModal/.test(dh));
   k('T3h Giao hàng: ô + nút "Lưu địa chỉ" chỉ chủ / quản lý (L7)', /const quanLy = \['owner', 'manager'\]\.includes\(user\?\.role\);/.test(gh) && /\{quanLy \? <>[\s\S]{0,400}Lưu địa chỉ[\s\S]{0,600}<\/> : /.test(gh));
   k('T3i Mẫu voucher: hai ô lưu qua PUT /settings gác manage_settings (L13)', /const duocLuuCaiDat = duocSua && hasPermission\('manage_settings'\)/.test(mv) && /disabled=\{!duocLuuCaiDat\} \/>\s*\{duocLuuCaiDat && <button[^\n]*luuToiDa/.test(mv)
     && /luuMauKM\(e\.target\.value\)\} disabled=\{!duocLuuCaiDat\}/.test(mv));
