@@ -358,7 +358,8 @@ async function main() {
       await db.run('INSERT OR REPLACE INTO pos_settings (key, value) VALUES (?, ?)', [kk, v]);
     }
     const q = await goi('GET', '/api/kh/quan');
-    k('B4j /quan KHÔNG token → 200, đúng 5 khoá + success, lấy từ khoá store_name / store_address / store_phone', la(q, 200) && js(Object.keys(q.j).sort()) === js(['dia_chi', 'dien_thoai', 'email', 'success', 'ten', 'zalo'])
+    // QUAN-TT-1 (v45, LUAT §6.7): danh sách trắng thêm ban_do — vẫn so BẰNG
+    k('B4j /quan KHÔNG token → 200, đúng 6 khoá + success, lấy từ khoá store_name / store_address / store_phone', la(q, 200) && js(Object.keys(q.j).sort()) === js(['ban_do', 'dia_chi', 'dien_thoai', 'email', 'success', 'ten', 'zalo'])
       && q.j.ten === 'TÚ QUÝ ĐƯỜNG' && q.j.dien_thoai === '024 2245 5565' && q.j.zalo === null && q.j.email === null && typeof q.j.dia_chi === 'string', js(q.j));
     await db.run("UPDATE pos_settings SET value = '' WHERE key = 'store_phone'");
     await db.run("UPDATE pos_settings SET value = '   ' WHERE key = 'store_address'");
