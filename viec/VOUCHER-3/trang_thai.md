@@ -18,3 +18,15 @@
 
 ## Câu hỏi
 Xem `ke_hoach.md` §9 — bốn câu (Q1–Q4), mỗi câu có đề xuất của máy.
+
+## Soát kế hoạch (agent phụ chỉ đọc, 08.12)
+- Câu 1 (ngoài Phạm vi): ĐẠT — mọi file kế hoạch sửa nằm trong Phạm vi; ý (8) đã loại.
+- Câu 2 (ngắn hơn): (5) bỏ khoá món từ orders.js, dùng "chữ ký" dòng trong uuDai.js — ĐÃ NHẬN; (5) "xử lý sau" theo thứ tự tính (tiền trước, %
+  sau) — ĐÃ GHI + ca V3-5c; (6) tinhVoucher phải trả `co_so[]` — ĐÃ TÍNH vào ngân sách; (1) bỏ phần quầy — KHÔNG nhận (số cứng phía quầy), ghi lý do.
+- Câu 3 (ca thiếu): thêm dòng (7), dòng hợp đồng + thư App KH (số hợp đồng = "kế tiếp lúc gộp", không cố định v45), V3-5d App; ràng buộc đọc hằng
+  lúc gọi cho V3-1a; regex `\d{1,2}` của settings.js — ĐÃ SỬA kế hoạch.
+- Câu 4 (đường sót): `voucherCode.js:117` → :118 (sửa); `026_voucher.js:51`, `ban_mau_pos.html:327` (Phát hiện); nguồn lệch `traLuotMa`
+  (`tienDaTra.js:70-76`), mã chung không giữ trong phiên CK, `doiQua.js` — ghi Phát hiện; `donApp.js:283/292` App giấu voucher 0đ mà vẫn tiêu —
+  ĐÃ THÊM; chốt phiên báo 400 sau khi khách đã chuyển tiền — đổi thành MỀM, đưa vào Q1.
+
+## Dừng (08.12) — chờ chủ quán duyệt kế hoạch + trả lời Q1–Q4 (`ke_hoach.md` §9)
