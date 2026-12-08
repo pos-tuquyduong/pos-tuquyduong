@@ -195,6 +195,11 @@ async function main() {
   const bocDong = (truong, nhan) => new RegExp(`phiGiao\\.${truong} > 0 && \\(\\s*<div[^>]*>\\s*<span>${nhan}</span>`).test(cam);
   k('C5e mỗi điều kiện "> 0" bọc đúng dòng của nó: goc → "Phí giao:" · giamAha → "Mã Ahamove:" · giamShip → "Giảm phí giao:"', bocDong('goc', 'Phí giao:') && bocDong('giamAha', 'Mã Ahamove:') && bocDong('giamShip', 'Giảm phí giao:'), `goc: ${bocDong('goc', 'Phí giao:')} · giamAha: ${bocDong('giamAha', 'Mã Ahamove:')} · giamShip: ${bocDong('giamShip', 'Giảm phí giao:')}`);
 
+  // ANH-XEM-1 (chat POS bàn 49): phần D đo lớp phủ ảnh to .xem-anh-nen — cổng GitHub không có Chromium nên phần D "CHƯA KIỂM"; ca tĩnh này giữ cùng phép
+  // ở mọi máy: lớp phủ ảnh to là .xem-anh-nen (một hộp chung XemAnh), lớp cũ .kho-anh-to đã bỏ hẳn khỏi index.css
+  const cssC6 = DOC('client', 'src', 'index.css');
+  k('C6 lớp phủ xem ảnh to: index.css có .xem-anh-nen { … } và không còn .kho-anh-to (phần D đo đúng lớp này trên Chromium)', /\.xem-anh-nen\s*\{/.test(cssC6) && !/\.kho-anh-to\b/.test(cssC6), `xem-anh-nen: ${/\.xem-anh-nen\s*\{/.test(cssC6)} · kho-anh-to còn: ${/\.kho-anh-to\b/.test(cssC6)}`);
+
   muc('E · bộ kiểm chạy bài này');
   k('E1 kiem_tra_truoc_khi_giao.js (npm test) gọi chayBaiThat(\'cong_cu/thu_DONHOP1.js\', MT_SACH) — bài không chạy thì không canh gì', /^chayBaiThat\('cong_cu\/thu_DONHOP1\.js', MT_SACH\);/m.test(DOC('kiem_tra_truoc_khi_giao.js')), '');
   console.log(`\nSỐ CA: ${dat + hong}`);
@@ -333,10 +338,10 @@ async function doThat() {
         const csc = await chamDay(hopSc.getByRole('button', { name: 'Xác nhận', exact: true }));
         ghi(csc.bao && !csc.duoiNav, `D10 ${nhan} hộp "Xử lý sự cố": nút "Xác nhận" thấy được, không bị thanh dưới che`, JSON.stringify(csc));
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `xu_ly_su_co_${w}.png`) });
-        // Kho (.kho-hop-nen z 60 · .kho-anh-to 50) và Giao hàng (.gh-nen z 50): CHÈN đúng lớp thật vào trang thật (mở hộp thật cần luồng Kho / chuyến sống) rồi đo vùng đáy
+        // Kho (.kho-hop-nen z 60 · hộp xem ảnh to .xem-anh-nen 9995, vẽ vào body — ANH-XEM-1 thay .kho-anh-to) và Giao hàng (.gh-nen z 50): CHÈN đúng lớp thật vào trang thật (mở hộp thật cần luồng Kho / chuyến sống) rồi đo vùng đáy
         await tr.goto(goc + '/orders');
         await tr.locator('.bottom-nav').waitFor({ state: 'attached' });   // chờ thanh dưới được vẽ: chưa có nó thì "lớp phủ phủ cả đáy" xanh oan (K3)
-        for (const [lop, trong, tenAnh] of [['kho-hop-nen', '<div class="kho-hop"><h4>Hộp Kho thử</h4><p>Nội dung hộp</p><button class="btn">Đóng</button></div>', 'kho'], ['gh-nen', '<div class="gh-chi-tiet"><b>Thẻ Giao hàng thử</b><button class="btn">Đóng</button></div>', 'giao_hang'], ['kho-anh-to', '<span style="color:#fff">Ảnh hoá đơn thử</span>', 'kho_anh']]) {
+        for (const [lop, trong, tenAnh] of [['kho-hop-nen', '<div class="kho-hop"><h4>Hộp Kho thử</h4><p>Nội dung hộp</p><button class="btn">Đóng</button></div>', 'kho'], ['gh-nen', '<div class="gh-chi-tiet"><b>Thẻ Giao hàng thử</b><button class="btn">Đóng</button></div>', 'giao_hang'], ['xem-anh-nen', '<span style="color:#fff">Ảnh hoá đơn thử</span>', 'xem_anh']]) {
           await tr.evaluate(([l, h]) => { const d = document.createElement('div'); d.className = l; d.id = 'thu-lop'; d.innerHTML = h; document.body.appendChild(d); }, [lop, trong]);
           const r = await tr.evaluate(() => {
             const o = document.getElementById('thu-lop');

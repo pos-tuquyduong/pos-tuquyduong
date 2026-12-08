@@ -6,6 +6,22 @@ import { useEffect } from 'react';
 import { Save } from 'lucide-react';
 import { datChuaLuu } from './thayDoiKho.js';
 
+/**
+ * QUAN-TT-1 — khối có nút Lưu riêng (không dùng thanh này) đăng ký "còn thay đổi chưa lưu":
+ *  - ghi sổ thayDoiKho → đổi tab Kho, nút lui món (đọc coChuaLuu) + nút ←, menu chính, Màn khách, Đăng xuất, đổi thẻ Cài đặt, thẻ thông báo,
+ *    chuông, dải Cần duyệt, Trạm in (qua utils/chuaLuu.js, hộp chung của Layout) hỏi bằng HopHoi;
+ *  - đóng / tải lại trang → hộp beforeunload của trình duyệt (không vẽ được hộp riêng).
+ */
+export function useChuaLuu(id, coDoi) {
+  useEffect(() => {
+    datChuaLuu(id, coDoi);
+    const chan = (e) => { e.preventDefault(); e.returnValue = ''; };
+    const coTrang = coDoi && typeof window !== 'undefined';   // ngoài trình duyệt (bài thử dựng màn bằng node) không có window
+    if (coTrang) window.addEventListener('beforeunload', chan);
+    return () => { datChuaLuu(id, false); if (coTrang) window.removeEventListener('beforeunload', chan); };
+  }, [id, coDoi]);
+}
+
 export default function ThanhLuu({ id, coDoi, dangLuu, onLuu, onBo }) {
   useEffect(() => {
     datChuaLuu(id, coDoi);

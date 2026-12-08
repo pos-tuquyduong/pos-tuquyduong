@@ -15,6 +15,7 @@ import BieuTuongNhuCau, { BIEU_TUONG } from '../../components/BieuTuongNhuCau';
 import { quenNhuCau } from '../../components/ThongTinMon';
 import { thuNhoAnh, ANH_NGUYEN_LIEU } from '../Kho/anh';
 import { KIEU_XEP, dsNhom, locXep } from './nhuCauBang.js';
+import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1
 
 const TEN_TOI_DA = 24;   // cùng số máy chủ (server/utils/nhuCau.js TEN_TOI_DA)
 const ICON_MOI = 'leaf';
@@ -141,6 +142,9 @@ export default function NhuCau() {
       {dongAnh && (
         <div className="nc-hop-anh">
           <div style={{ marginBottom: 6 }}>Ảnh cho &quot;{dongAnh.ten || 'dòng mới'}&quot;{dongAnh.anh ? ' — đang dùng ảnh riêng (App hiện ảnh này)' : ''}:</div>
+          {dongAnh.anh && <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>{/* ANH-XEM-1: ô tròn ở dòng vẫn mở bảng này; xem to + tải ở đây */}
+            <BamXemAnh anh={dongAnh.anh} ten={`Ảnh nhu cầu ${dongAnh.ten}`} tenTep={`nhu cau ${dongAnh.ten}`} layTep={api.taiTep}><BieuTuongNhuCau icon={dongAnh.icon} anh={dongAnh.anh} co={48} /></BamXemAnh>
+            <NutTaiAnh anh={dongAnh.anh} tenTep={`nhu cau ${dongAnh.ten}`} layTep={api.taiTep} nho /></div>}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {BIEU_TUONG.map((ic) => (
               <button key={ic} type="button" data-viec="chon-bieu-tuong" data-icon={ic} disabled={dang} aria-label={ic} aria-pressed={dongAnh.icon === ic}

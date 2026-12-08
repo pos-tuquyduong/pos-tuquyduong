@@ -1,5 +1,6 @@
-// HUY-1 (A, C — chủ quán 05.11; bản mẫu ban_mau_pos/ khungHuyDon): hộp "Huỷ đơn" dùng ở chi tiết Lịch sử đơn và thẻ Đơn App.
+// HUY-1 (A, C — chủ quán 05.11; bản mẫu ban_mau_pos/ khungHuyDon): hộp "Huỷ đơn" — dựng một chỗ ở Orders.jsx, mở từ chi tiết đơn và từ hộp Xoá hẳn (DON-HOP-1).
 // Huỷ CẢ đơn; lý do lấy từ máy chủ (GET /orders/ly-do-huy — một danh sách), "Khác" phải ghi thêm; nút khoá tới khi đủ.
+// HUY-LIEN-1 (chủ quán 08.12; bản mẫu goGhiHuy): gõ lý do khi CHƯA chọn ô nào → tự chọn "Khác"; đã chọn ô khác thì chữ chỉ là ghi thêm.
 // Máy chủ tự tính số hoàn (toàn bộ đã trả vào tài khoản khách; khách lẻ: trả tiền mặt từ két) và trả { hoan } — màn chỉ báo lại.
 // Không hoàn tác 5 giây (tiền đã vào tài khoản khách / đã ra khỏi két).
 import { useState, useEffect } from 'react';
@@ -57,7 +58,8 @@ export default function HopHuyDon({ don, dong, xong }) {
           ))}
         </div>
         <input className="input" style={{ width: '100%', marginTop: 8, boxSizing: 'border-box' }} value={ghiThem} maxLength={300}
-          placeholder={ma === 'khac' ? 'Ghi rõ lý do (bắt buộc)' : 'Ghi thêm (không bắt buộc)'} onChange={(e) => setGhiThem(e.target.value)} />
+          placeholder={!ma ? 'Ghi lý do (gõ vào đây hoặc chọn ô trên)' : ma === 'khac' ? 'Ghi rõ lý do (bắt buộc)' : 'Ghi thêm (không bắt buộc)'}
+          onChange={(e) => { const v = e.target.value; setGhiThem(v); if (!ma && v.trim()) setMa('khac'); }} />
         <div style={{ fontSize: 13, color: '#7f1d1d', margin: '8px 0' }}>
           Huỷ cả đơn: {don.co_tai_khoan ? `hoàn toàn bộ số khách đã trả vào tài khoản ${tenKhach}` : 'trả khách số đã trả bằng tiền mặt từ két'};
           trả hàng về kho. Không hoàn tác được.

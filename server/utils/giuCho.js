@@ -19,6 +19,7 @@ const { loiTienThat, donKhongDungQua } = require('./viKhach');   // KH-NAP-1: đ
 const { congQr } = require('./congQr');   // SEPAY-1: cổng QR của phiên cach 'payos' (= QR tự xác nhận)
 const { voucherDangGiu, CACH_GIU_VOUCHER } = require('./voucherCode');   // Q16: phiên chờ chuyển khoản giữ voucher
 const { laTrungKhoa } = require('../kho/tinh');   // KET-NOI-1 B1: đụng khoá UNIQUE ma_gui (khuôn khiTrung của Kho)
+const { MAU_MA_GUI } = require('./chongTrung');   // CHONG-TRUNG-1: MỘT mẫu mã lượt bấm cho phiên thanh toán và lệnh ghi tiền
 const giaoHang = require('./giaoHang');   // GIAO-MA-1: phiên giữ mã giảm phí Ahamove
 const { kiemDuHang } = require('../kho/banHang');   // KHO-3a B3b: giữ hàng = phiên 'cho' còn hạn (như ví, voucher)
 
@@ -42,7 +43,6 @@ const tomPhien = (p, order = null) => ({
 });
 
 // ── KET-NOI-1 B1: mã lượt bấm (khuôn kho_phieu.ma_gui) ──
-const MAU_MA_GUI = /^[A-Za-z0-9_-]{8,64}$/;
 const LOI_QR = () => loi(502, 'PAYOS_LOI', 'Cổng QR không tạo được QR — thử lại, hoặc dùng QR tĩnh của quán');   // cùng câu dòng tạo QR hỏng bên dưới (Cấm: không sửa dòng đó)
 /** Phiên đã tạo cho mã `maGui` (q: { queryOne } hoặc tx) → câu trả cho lần gửi lại; null = chưa có. Cùng mã mà thân / cách / người tạo khác,
  *  hoặc phiên đã giữ ví mà lần này không xin trừ tài khoản → 409 (không trả nhầm phiên). Phiên QR chưa có QR (lần đầu còn đang gọi cổng)

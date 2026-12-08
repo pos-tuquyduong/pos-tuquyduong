@@ -4,7 +4,7 @@
  * Máy chủ vẫn là bên kiểm quyền thật (POST /wallets/topup + /adjust). `onDoi` = tải lại danh sách khách sau khi ví đổi.
  */
 import { useState } from 'react';
-import { walletsApi } from '../utils/api';
+import { walletsApi, cauDaGhi } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { hienNgayGio } from '../utils/ngayVN';
 import { X, Wallet, Scale, ScrollText } from 'lucide-react';
@@ -35,17 +35,19 @@ export default function ViKhach({ khach, onDoi }) {
   const [dang, setDang] = useState(false);
   const [gd, setGd] = useState({ dang: false, ds: [] });
   const [hoiPin, setHoiPin] = useState(false);   // Điều chỉnh: bấm Xác nhận → hỏi PIN chủ quán rồi mới gửi
+  const [daGhi, setDaGhi] = useState('');   // CHONG-TRUNG-1 Câu 4: câu VÀNG khi máy chủ trả trùng
 
   if (!hasPermission('view_customer_balance') || !khach?.phone) return null;
   const ten = khach.name || khach.phone;
-  const mo = (c) => { setCua(c); setNhap({ amount: '', text: '' }); setHoiPin(false); };
+  const mo = (c) => { setCua(c); setNhap({ amount: '', text: '' }); setHoiPin(false); setDaGhi(''); };
 
   const moLichSu = async () => {
     mo('lichsu');
     setGd({ dang: true, ds: [] });
     try { setGd({ dang: false, ds: (await walletsApi.transactions(khach.phone)).transactions || [] }); } catch { setGd({ dang: false, ds: [] }); }
   };
-  const xong = (r, viec, so) => {
+  const xong = async (r, viec, so, cauThem) => {
+    if (r.trung) { setDaGhi(await cauDaGhi(khach.phone, cauThem)); onDoi?.(); return; }   // Câu 4 (B): không báo "Đã …", hộp vẫn mở — bấm lần nữa là lệnh MỚI
     baoXong(`${viec} ${so.toLocaleString()}đ cho ${ten}. Số dư mới: ${r.balance.toLocaleString()}đ`);
     setCua(null);
     onDoi?.();
@@ -53,21 +55,24 @@ export default function ViKhach({ khach, onDoi }) {
   // HoiPin: PIN sai / khoá báo ngay dưới ô (ô vẫn mở); lỗi khác ném ra → loiKhac.
   const chinhCoPin = async (pin) => {
     const r = await walletsApi.adjust({ phone: khach.phone, amount: parseInt(nhap.amount), customer_name: khach.name, reason: nhap.text, pin });
-    xong(r, 'Đã điều chỉnh', r.adjusted);
+    await xong(r, 'Đã điều chỉnh', r.adjusted, 'Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.');
   };
   const gui = async (e, nap) => {
     e.preventDefault();
+    setDaGhi('');
     if (!nap) { setHoiPin(true); return; }
     setDang(true);
     try {
       const so = parseInt(nhap.amount);
-      xong(await walletsApi.topup({ phone: khach.phone, amount: so, customer_name: khach.name, notes: nhap.text, payment_method: 'cash' }), 'Đã nạp', so);
+      await xong(await walletsApi.topup({ phone: khach.phone, amount: so, customer_name: khach.name, notes: nhap.text, payment_method: 'cash' }), 'Đã nạp', so,
+        'Nếu khách muốn nạp THÊM, bấm Nạp lần nữa.');
     } catch (err) { baoLoiTu('nạp tiền', err); } finally { setDang(false); }
   };
 
   const bieuMau = (nap) => (
     <form onSubmit={(e) => gui(e, nap)}>
       <div className="modal-body">
+        {daGhi && <div role="status" style={{ border: '1px solid var(--vang)', background: 'var(--vang-nhat)', color: 'var(--vang-dam)', borderRadius: 6, padding: '8px 10px', margin: '0 0 8px' }}>{daGhi}</div>}
         <div className="form-group"><label className="form-label">Khách hàng</label><input className="input" value={`${ten} - ${khach.phone}`} disabled /></div>
         <div className="form-group">
           <label className="form-label">{nap ? 'Số tiền nạp *' : 'Số tiền điều chỉnh *'}</label>

@@ -6,11 +6,12 @@ import { productsApi, usersApi, authApi, api, fetchCoHan, HAN_QUAY, anhTheApi } 
 import ThuLai from '../components/ThuLai';
 import { ngayVN, hienNgayGio } from '../utils/ngayVN';
 import { baoXong, baoLoi, baoLoiTu } from '../components/thongBaoKho.js';
-import { coChuaLuu } from '../components/thayDoiKho.js';
 import { Save, Plus, Users, Download, Upload, Database, X, Edit2, Key, Trash2, Settings as IconCaiDat, Package, Lock, Ban, Check, TriangleAlert, Lightbulb, Gift, Star, Target, ClipboardList, RefreshCw, Ticket, Zap } from 'lucide-react';
 import TieuDeMan from '../components/TieuDeMan';   // GIAO-DIEN-4
 import NutLui from '../components/NutLui';   // GIAO-DIEN-5
 import GioHoatDong from './CaiDat/GioHoatDong';
+import ThongTinQuan from './CaiDat/ThongTinQuan';   // QUAN-TT-1: hộp Thông tin quán — đầu thẻ Giờ mở cửa
+import { diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: đổi thẻ lúc còn thay đổi chưa lưu → hộp hỏi chung của Layout (không window.confirm)
 import CaiDatManKhach from './CaiDat/ManKhach';   // MANKHACH-1
 import CaiDatChuongTrinh from './CaiDat/ChuongTrinh';   // CT-1a
 import CaiDatGiaoHang from './CaiDat/GiaoHang';   // GIAO-1
@@ -83,7 +84,7 @@ export default function Settings() {
   // GIAO-DIEN-2 / GON-MENU-2: /settings?the=<mã thẻ> mở THẲNG thẻ đó (nút ở trang Quản lý); không có ?the= hoặc thẻ lạ → App.jsx chuyển về /quan-ly. Bảng quyền ở CaiDat/theCaiDat.js.
   const TEN_THE = {
     packages: 'Gói sản phẩm (tạm ngưng)', goiNap: 'Gói nạp tiền', users: 'Tài khoản nhân viên', permissions: 'Ai được làm gì',
-    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Giờ mở cửa', amThanh: 'Âm thanh',
+    backup: 'Sao lưu', loyalty: 'Điểm & quà', rewards: 'Kho quà', signup: 'Quà khách mới', flash: 'Giờ vàng', tiers: 'Hạng thành viên', gioHoatDong: 'Thông tin quán · Giờ mở cửa', amThanh: 'Âm thanh',
     manKhach: 'Màn khách', chuongTrinh: 'Chương trình', giaoHang: 'Giao hàng', quangCao: 'Quảng cáo trên App', appKh: 'App khách hàng', pin: 'PIN chủ quán', danhGia: 'Đánh giá Google',
   };
   const [timKiem, datTimKiem] = useSearchParams();
@@ -239,14 +240,14 @@ export default function Settings() {
   const toggleSignupGroupMember = (uniqueId) => setSignupGroupMembers((prev) => doiThanhVien(prev, uniqueId));
 
   // Đổi thẻ LÀ tải lại dữ liệu từ máy chủ (useEffect [tab]) — phần giá vừa gõ mà chưa lưu sẽ bị ghi đè và MẤT, không cảnh báo gì.
-  // BAO-1b: thẻ nào có thanh "Có thay đổi chưa lưu" (ThanhLuu) tự ghi vào thayDoiKho → coChuaLuu() hỏi lại ở đây.
-  const doiThe = (t) => {
-    if (t !== tab && coChuaLuu() && !window.confirm('Còn thay đổi chưa lưu ở thẻ này. Rời đi sẽ mất. Vẫn rời?')) return false;
-    setTab(t);
-    return true;
+  // BAO-1b: thẻ nào có thanh "Có thay đổi chưa lưu" (ThanhLuu) tự ghi vào thayDoiKho → diHoacHoi (utils/chuaLuu.js) đọc coChuaLuu() và hỏi lại ở đây.
+  // QUAN-TT-1: hỏi bằng hộp chung của Layout — [Bỏ thay đổi] mới đổi thẻ.
+  const doiThe = (t, sau = () => {}) => {
+    const di = () => { setTab(t); sau(); };
+    if (t !== tab) diHoacHoi(di); else di();
   };
   // GIAO-DIEN-2: đổi thẻ ngay trong màn "thẻ riêng" (liên kết Điểm & quà → Kho quà / Quà khách mới): hỏi như doiThe rồi ghi ?the= vào đường dẫn
-  const moThe = (t) => { if (doiThe(t) !== false) datTimKiem({ the: t }, { replace: true }); };
+  const moThe = (t) => doiThe(t, () => datTimKiem({ the: t }, { replace: true }));
 
   const saveSignupGroup = async () => {
     setSavingSignupGroup(true);
@@ -1586,7 +1587,7 @@ export default function Settings() {
                         <td style={{ padding: '8px' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                             <OAnhThe api={anhTheApi} loai="qua" ma={r.id} anh={r.anh} ten={r.name} laChu={toi?.role === 'owner'}
-                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} />{r.name}
+                              onDoi={(a) => setRewards((ds) => ds.map((x) => (x.id === r.id ? { ...x, anh: a } : x)))} layTep={api.taiTep} />{r.name}
                           </span>
                         </td>
                         <td style={{ padding: '8px' }}>{r.loai === 'hien_vat' ? 'Hiện vật' : 'Phiếu giảm'}</td>
@@ -1740,7 +1741,7 @@ export default function Settings() {
               {!hasPermission('manage_settings') && <div style={{ fontSize: 13, color: 'var(--phu)', marginTop: '0.5rem' }}>Nút Lưu phần này cần thêm quyền "Cài đặt quán".</div>}
             </>
           ) : tab === 'gioHoatDong' ? (
-            <GioHoatDong />
+            <><ThongTinQuan /><GioHoatDong /></>
           ) : tab === 'amThanh' ? (
             <AmThanh />   /* AM-THANH-1: chuông đơn App (KH-MUA-1) dời vào đây */
           ) : tab === 'manKhach' ? (

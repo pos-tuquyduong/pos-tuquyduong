@@ -122,6 +122,7 @@ const BACKUP_TABLES = [
   { name: 'pos_order_log', label: 'Nhật ký đơn', key: 'id' },   // POS-NEN-v1 (P19)
   { name: 'pos_doi_soat_ghi', label: 'Sổ đối soát (két, sao kê)', key: 'id' },
   { name: 'pos_phien_thanh_toan', label: 'Phiên thanh toán', key: 'id' },   // P3
+  { name: 'pos_chong_trung', label: 'Mã lượt bấm ghi tiền', key: 'ma' },   // CHONG-TRUNG-1 (bước 070): băm thân, không SĐT / PIN
   { name: 'pos_payos_su_kien', label: 'Báo tiền về payOS', key: 'id' },     // P3
   { name: 'pos_nhat_ky_pin', label: 'Nhật ký PIN khách', key: 'id' },       // P3
   { name: 'pos_danh_gia_moi', label: 'Đánh giá Google - Lời mời', key: 'id' },   // DANH-GIA-1: bảng của bước 063
