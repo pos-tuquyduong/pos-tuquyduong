@@ -12,7 +12,7 @@ Lệnh cũ (TRAM-GON-1, NULL) = mặc định — không đổi dữ liệu.
 
 ## Phần
 1. **Trạm** `tram_in/may_in.js`: `CACH_HOC_KHO = ['gapdetect_so', 'gapdetect', 'autodetect']`, `tsplHocKho(kho, cach)` — danh sách trắng
-   (Object.hasOwn — `toString` / `__proto__` không lọt), lạ / thiếu → `gapdetect_so` = `GAPDETECT x,y` (x = cao × 8, y = khe × 8, Math.round).
+   (`CACH_HOC_KHO = Object.keys(LENH_HOC_KHO)` + `.includes(cach)` — `toString` / `__proto__` không lọt), lạ / thiếu → `gapdetect_so` = `GAPDETECT x,y` (x = cao × 8, y = khe × 8, Math.round).
    `tram_in/tram_in.js`: HO_TRO thêm `hoc_kho_cach`; gửi `lenh.du_lieu.cach`. ~12 dòng.
    Cách 4 (HOME / FORMFEED): KHÔNG làm — sổ TSPL không tải được (xem Phát hiện), phiếu cấm đoán lệnh.
 2. **Máy chủ** `server/utils/hangDoiIn.js`: `HOC_KHO_CACH`, `CACH_HOC_KHO` (cùng danh sách trạm — bài thử so bằng), `CACH_HOC_KHO_MAC_DINH`;
@@ -25,11 +25,11 @@ Lệnh cũ (TRAM-GON-1, NULL) = mặc định — không đổi dữ liệu.
    Bỏ nhãn "· cách n" ở hàng lệnh (ngoài Nghiệm thu). ~45 dòng.
 
 ## Ca thử ↔ Nghiệm thu (bài mới cong_cu/thu_TRAMHOC2.js, bài sửa thu_TRAMGON1.js)
-- A1 → T1–T6 (byte từng cách 50×30 khe 4 → `GAPDETECT 240,32`; 40×25 khe 3 → 200,24; số lẻ làm tròn; cách lạ / thiếu / `toString` / chuỗi lệnh
+- A1 → T1–T7 + T3b (byte từng cách 50×30 khe 4 → `GAPDETECT 240,32`; 40×25 khe 3 → 200,24; số lẻ làm tròn; cách lạ / thiếu / `toString` / chuỗi lệnh
   thô → mặc định), R1–R3 (trạm THẬT: báo ho_tro có `hoc_kho_cach`, gửi đúng byte theo du_lieu.cach, thiếu cach → mặc định).
-- A2 → S1–S8 (máy chủ THẬT: trạm cũ + cach → 409, trạm cũ không cach → 200 và du_lieu đúng {kho}; cach sai / chuỗi thô / loại khác → 400 không
+- A2 → S1–S9 (máy chủ THẬT: trạm cũ + cach → 409, trạm cũ không cach → 200 và du_lieu đúng {kho}; cach sai / chuỗi thô / loại khác → 400 không
   thêm lệnh; cach đúng → du_lieu.cach; nút chính → mặc định; lệnh cách n không giao trạm cũ; In lại giữ cách; ba danh sách bằng nhau; hằng số một chỗ).
-- A3 → V1–V4 (thành phần vẽ ở Node: ẩn khi không hoc_kho_cach; dòng gập thu mặc định; mở: 3 nút đúng tên + câu hướng dẫn + nhắc FEED) +
+- A3 → V1–V6 (thành phần vẽ ở Node: ẩn khi không hoc_kho_cach; dòng gập thu mặc định; mở: 3 nút đúng tên + câu hướng dẫn + nhắc FEED) +
   V6 (gọi onClick ở Node), C3 (tĩnh: api.js hocKho + index gắn), D1–D2 Chromium ngoài dòng tổng (bấm mở, Cách 3 → hocKho('autodetect'), nút chính thu('hoc_kho')).
 - A4 → bài TRAM-GON-1 M1 / M2 / M3 đổi chuỗi mong đợi (mặc định mới) — bài sửa thường, đỏ trên gốc. Đột biến VS/BV mỗi vế.
 
