@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { diHoacHoi } from '../utils/chuaLuu';   // QUAN-TT-1: còn thay đổi chưa lưu → hộp hỏi chung của Layout
 
 let duongTruoc = null;   // đường dẫn + ?query của màn đứng ngay trước màn hiện tại — Layout ghi, NutLui đọc lúc bấm
 
@@ -26,7 +27,7 @@ export default function NutLui({ den, ten, veTruoc = false, chiDienThoai = false
   const navigate = useNavigate();
   const ve = () => navigate(quyetDinhLui(duongTruoc, den, veTruoc));   // navigate(-1) hoặc navigate('/đích')
   return (
-    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={ve} aria-label={`Quay lại ${ten}`}>
+    <button type="button" className={`nut-lui${chiDienThoai ? ' nut-lui-dt' : ''}`} onClick={() => diHoacHoi(ve)} aria-label={`Quay lại ${ten}`}>
       <ArrowLeft size={20} aria-hidden="true" />
       <span className="nut-lui-chu">{ten}</span>
     </button>
