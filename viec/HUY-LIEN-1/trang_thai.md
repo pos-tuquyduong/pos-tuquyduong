@@ -515,3 +515,7 @@ BÀI HỌC:     KHOÁ 7 (2 đã làm + 5 đề xuất) · NGUYÊN TẮC 3 (đề
 ```
 
 HEAD ĐÃ KIỂM: 14d8596e
+
+## Chat POS bàn 49 — ghép main 8121bc8c + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: 8e0e0b1e
