@@ -295,3 +295,7 @@ BÀI HỌC:     KHOÁ 6 (4 đã làm: H10, H11, M4, S5/S6 · 2 đề xuất ngo�
 
 ✓ CỔNG CHẠY ĐẠT
 HEAD ĐÃ KIỂM: b7026613
+
+## Chat POS bàn 49 — ghép main b2fb2e33 + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: c442f3e8
