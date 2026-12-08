@@ -45,6 +45,7 @@ DOT_BIEN = [
   ('VS-12-giao-cho-tram-khong-ho-tro', [(H, ' && (l !== HOC_KHO || hieu.includes(HOC_KHO))', '', 1)], r'✗ H5 '),
   ('BV-32-ho-tro-ghi-chung-cau-chinh', [(H, "  await run('UPDATE pos_tram_in SET may = ?, bao_luc = ? WHERE id = 1', [JSON.stringify(trang), getNow()]);",
     "  await run('UPDATE pos_tram_in SET may = ?, bao_luc = ?, ho_tro = ? WHERE id = 1', [JSON.stringify(trang), getNow(), JSON.stringify(hieu)]);", 1)], r'✗ H10 '),
+  ('BV-37-ho-tro-ghi-moi-nhip', [(H, "'UPDATE pos_tram_in SET ho_tro = ? WHERE id = 1 AND ho_tro <> ?'", "'UPDATE pos_tram_in SET ho_tro = ? WHERE id = 1 AND 1 <> ?'", 1)], r'✗ H11 '),
   ('VS-33-ho-tro-khong-kiem-mang', [(H, 'HO_TRO.filter((x) => Array.isArray(hoTro) && hoTro.includes(x));', 'HO_TRO.filter((x) => !!hoTro && hoTro.includes(x));', 1)], r'✗ H9 '),
   ('VS-13-luu-ho-tro-khong-loc', [(H, 'const hieu = HO_TRO.filter((x) => Array.isArray(hoTro) && hoTro.includes(x));', 'const hieu = HO_TRO;', 1)], r'✗ H0 '),
   ('BV-14-nut-khong-kiem-ho-tro', [(H, '  if (!(await tramHieu(loai))) return { loi: CHUA_HO_TRO };\n', '', 1)], r'✗ H0 '),

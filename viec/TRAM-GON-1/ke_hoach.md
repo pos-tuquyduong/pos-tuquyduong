@@ -61,14 +61,14 @@ Lý do bước 075: nút phải biết trạm đang chạy có hiểu lệnh h�
 
 | Nghiệm thu | Ca |
 |---|---|
-| A1 gom theo đơn, tóm tắt, vàng, in thử tách | G1–G4, G6, G7 (hàm thuần, số viết tay), V4 (chữ vàng / ✓ Đã in), D1 |
+| A1 gom theo đơn, tóm tắt, vàng, in thử tách | G1–G4, G6, G7 (hàm thuần, số viết tay), V4 (chữ vàng / ✓ Đã in), V6 (nhãn "In thử" / "· App"), D1 |
 | A2 mở / thu, In lại đúng id, dòng gộp không có nút | V2 (Node: thu mặc định, không "In lại"), D2–D4 (Chromium, màn thật) |
-| A3 5 đơn mặc định; 5 không nút / 6 có nút; máy chủ theo số đơn | G5, V1, V3, D4b; S1–S5 (máy chủ thật: đơn 4 lệnh ở mép 30 không bị cắt; 31 đơn → 30; lệnh thử không dồn; 30 đơn × 4 lệnh đủ; cửa sổ 200 lệnh) |
+| A3 5 đơn mặc định; 5 không nút / 6 có nút; máy chủ theo số đơn | G5, V1, V3, D4b; S1–S6 (máy chủ thật: đơn 4 lệnh ở mép 30 không bị cắt; 31 đơn → 30; lệnh thử không dồn; 30 đơn × 4 lệnh đủ; cửa sổ 200 lệnh — mép trên S5, mép dưới S6) |
 | A4 khối khác giữ nguyên | D5 (lệnh lỗi vẫn một hàng một lệnh có In lại), D5b (Đơn đang chờ in + Đang chờ / đang in) |
 | A5 390 px | D6 (Chromium 390 px: không tràn ngang, ô bấm ≥ 44 px) |
 | B1 nút + chữ, quyền, ≤ 1 chờ | H1, H6, H6b (ngay trên / ngay dưới, đang in vẫn tính), H7 (hai người bấm cùng lúc), Q1–Q2, D7, D8 |
 | B2 hàng đợi → máy tem, TSPL, lỗi không tự làm lại, không đụng tiền | H2–H4, H8, N1, L1, L3, M1–M4 (trạm thật + máy tem giả) |
-| B3 trạm cũ | H5 (không ho_tro → không nhận; lệnh thường vẫn chạy K5), H0 (409 TRAM_CHUA_HO_TRO khi trạm chưa báo), L2 (In lại cũng chặn), D7 (nút mờ + chữ) |
+| B3 trạm cũ | H5 (không ho_tro → không nhận; lệnh thường vẫn chạy K5), H0 (409 TRAM_CHUA_HO_TRO khi trạm chưa báo), L2 (In lại cũng chặn), H9 (ho_tro lạ = trạm cũ), H10 (thiếu cột 075 vẫn in), H11 (chỉ ghi ho_tro khi đổi), D7 (nút mờ + chữ) |
 | B4 hướng dẫn | trang_thai.md mục Hướng dẫn chủ quán |
 
 Đường song song (K4): `inLaiLenh` lệnh thử (tạo lệnh học khổ không qua nút) · `tomTat` may_chan (mayCuaTo) · `donHang` THU_QUA_HAN (nguon thu) · `inTay`
