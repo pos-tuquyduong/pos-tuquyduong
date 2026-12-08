@@ -427,3 +427,7 @@ B-CHUONGTRINH 4, B-PHANTICH 4, GIT-LENH 4, B-BIMAT-CHU 3, GIT-KEO 1, SED-I 1), k
 - Lần 2 (HEAD 813740e, cây sạch): ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 813740eb
+
+## Chat POS bàn 49 — ghép main 8a1b696f + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: d1941347
