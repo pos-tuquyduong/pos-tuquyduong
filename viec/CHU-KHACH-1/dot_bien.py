@@ -60,7 +60,7 @@ DOT_BIEN = [
   ('BV-CONG-XEM', [(R, "router.post('/xem-truoc', authenticate, checkPermission('sua_chu_khach'), ", "router.post('/xem-truoc', authenticate, ")], r'✗ C10 '),
   ('BV-PUT-KIEM', [(R, 'if (sai) return loi(res, 400, sai);\n    const { mucChu', 'const { mucChu')], r'✗ C4 '),
   ('BV-XEM-KIEM', [(R, 'if (sai) return loi(res, 400, sai);\n    res.json', 'res.json')], r'✗ C10 '),
-  ('VS-VE-MAC-DINH-CHI-O-TRONG', [(R, 'if (!t || t === mucChu(khoa).mac_dinh) await run', 'if (!t) await run')], r'✗ C3 '),
+  ('VS-VE-MAC-DINH-CHI-O-TRONG', [(R, 'if (!t || t === mucChu(khoa).mac_dinh) await tx.run', 'if (!t) await tx.run')], r'✗ C3 '),
   ('BV-SONG-SONG', [(S, "if (Object.keys(settings).some((key) => key.startsWith('chu_khach_'))) {", 'if (false) {')], r'✗ C5 '),
   ('BV-GAN-CUA', [(S, "router.use('/chu-khach', require('./chu-khach'));", '')], r'✗ C1 '),
   ('VS-QUYEN-QL-MAC-DINH-BAT', [(Q, "(CHU-KHACH-1)', 0, 0),", "(CHU-KHACH-1)', 1, 0),")], r'✗ A8 '),
