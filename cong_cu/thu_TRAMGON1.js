@@ -260,6 +260,22 @@ async function phanMayChu() {
     } finally {
       await A.q("ALTER TABLE pos_tram_in ADD COLUMN ho_tro TEXT NOT NULL DEFAULT '[]'");
     }
+    const HET = { bill: 'san_sang', tem: 'het_giay' };   // máy tem chưa sẵn sàng: lượt hỏi không nhận lệnh học khổ đang chờ
+    await nhan(HOC, HET);
+    await A.q('CREATE TABLE dem_ghi_ho_tro (n INTEGER)');
+    await A.q('CREATE TRIGGER ghi_ho_tro AFTER UPDATE OF ho_tro ON pos_tram_in BEGIN INSERT INTO dem_ghi_ho_tro VALUES (1); END');
+    const soGhi = async () => Number((await A.q('SELECT COUNT(*) AS n FROM dem_ghi_ho_tro'))[0].n);
+    await nhan(HOC, HET);
+    await nhan(HOC, HET);
+    const g0 = await soGhi();
+    await nhan(null);
+    const g1 = await soGhi();
+    await nhan(HOC, HET);
+    const g2 = await soGhi();
+    await A.q('DROP TRIGGER ghi_ho_tro');
+    await A.q('DROP TABLE dem_ghi_ho_tro');
+    k('H11 ho_tro CHỈ ghi khi đổi: hai lượt hỏi cùng ["hoc_kho"] → 0 dòng ghi; đổi sang trạm cũ → 1; đổi lại → 2 (nhịp 5 s không ghi Turso vô ích)',
+      g0 === 0 && g1 === 1 && g2 === 2, `${g0} ${g1} ${g2}`);
     await A.q("INSERT OR REPLACE INTO pos_settings (key, value) VALUES ('invoice_print_set', ?)", [JSON.stringify({ tem: { rong: 40, cao: 25, khe: 3 } })]);
     const n2 = await nhan(HOC);
     k('H2 trạm mới hỏi việc → nhận lệnh học khổ: loai hoc_kho, máy "tem", du_lieu.kho = khổ Cài đặt hoá đơn {rong 40, cao 25, khe 3} (đủ đúng 3 khoá)',
