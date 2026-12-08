@@ -61,6 +61,7 @@ Kết quả: ĐỐI CHỨNG thu_hd 24 · 0 XANH, thu_HUYLIEN1 17 · 0 XANH; **T�
 - `npm test -- --day-du` sau khi tải đủ lịch sử, HEAD 529bbbbc → **PASS 210 · FAIL 0 · CẢNH BÁO 1**.
 - `npm test -- --day-du` HEAD 66a1aaac (vòng sửa 1) → **PASS 210 · FAIL 0 · CẢNH BÁO 1**.
 - `npm test -- --day-du` HEAD c604d6ae (vòng sửa 2) → **PASS 210 · FAIL 0 · CẢNH BÁO 1**.
+- `npm test -- --day-du` HEAD 14d8596e (vòng sửa 4, lần kiểm cuối) → **PASS 210 · FAIL 0 · CẢNH BÁO 1**.
 - `bash ban_mau_pos/chay_thu.sh` → TỔNG 235 đạt · 0 hỏng. `python3 viec/HUY-LIEN-1/dot_bien.py` → 21 BẮT / 21 (vòng sửa 4).
 
 ## Thử tay (A5 — chủ quán, trên điện thoại)
@@ -433,3 +434,84 @@ Chỉ đúng 5 lỗi lần soát 3 nêu + ca thử + đột biến:
 Kết quả: thu_HUYLIEN1 17 · 0; chay_thu.sh 235 · 0; đột biến 21 · BẮT 21; bằng chứng đỏ chạy lại (bang_chung_do.txt, SỐ CA 17).
 
 SOÁT LẦN CUỐI: chat soát thay
+
+## Cổng
+`node tu_chay/cong.js chay . f17fa62e HEAD viec/HUY-LIEN-1` (f17fa62e = 0bd4400^), HEAD 14d8596e, cây sạch:
+
+✓ CỔNG CHẠY ĐẠT
+
+Phần tĩnh `node tu_chay/cong.js tinh . 0bd4400^ HEAD viec/HUY-LIEN-1` (cùng HEAD) — nguyên văn từng dòng ✗:
+```
+✗ [A6] file luật `ban_mau_pos/DAC_TA.md` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)
+✗ [A6] file luật `ban_mau_pos/ban_mau_pos.html` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)
+✗ [A6] file luật `ban_mau_pos/thu/thu_hd.js` phải ghi ĐÚNG TÊN trong Phạm vi (glob chung không mở được file luật)
+✗ [A19] viec/HUY-LIEN-1/trang_thai.md thiếu dòng "HEAD ĐÃ KIỂM: <SHA>" — ghi SAU lần kiểm cuối, sau mọi sửa của bước 11 (skill bước 11.4)
+```
+A19 hết khi có dòng `HEAD ĐÃ KIỂM` ở cuối file này. A6 cần sửa phiếu — xem `## Câu hỏi`.
+
+## Câu hỏi
+1. **Phạm vi phiếu (cổng A6).** Phiếu ghi `ban_mau_pos/**`, nhưng cấu hình cổng (`tu_chay/cau_hinh.json` dòng `file_luat`) coi cả `ban_mau_pos/**` là "file
+   luật" — cổng đòi Phạm vi ghi ĐÚNG TÊN từng file. Việc này sửa đúng 3 file bản mẫu (phiếu A3 bắt buộc sửa bản mẫu trước; chủ quán đã "ok A"):
+   `ban_mau_pos/ban_mau_pos.html`, `ban_mau_pos/thu/thu_hd.js`, `ban_mau_pos/DAC_TA.md`. Máy không được sửa phiếu.
+   **Đề xuất:** chat thay dòng `- ban_mau_pos/**` trong `## Phạm vi` của `viec/HUY-LIEN-1/phieu.md` bằng ba dòng tên đúng ở trên, commit lên nhánh, rồi chạy lại
+   `node tu_chay/cong.js tinh . 0bd4400^ HEAD viec/HUY-LIEN-1` — mong đợi hết 3 dòng A6. (Không cần `## Bài thử đỏ` / `## Bài thử cũ sửa`: bài của cổng
+   `cong_cu/thu_HUYLIEN1.js` là bài MỚI, đỏ trên gốc — bang_chung_do.txt; `ban_mau_pos/thu/thu_hd.js` không phải bài của cổng (`thu_muc_bai_thu` chỉ
+   `cong_cu/`) và cũng đỏ trên gốc.)
+
+## Bài học
+Sự cố của việc (gom ở bước 11.1):
+- Kho mở ở dạng nông → npm test đỏ 3 bài đọc lịch sử git, mất một lượt chạy ~10 phút mới biết.
+- Phát hiện "cùng khuôn" sai ở 2 màn Kho (chỉ grep giống chữ) — soát lần 1 bắt.
+- Hồ sơ trỏ tới mục chưa có ("Kiểm", "CHƯA KIỂM", "Cổng") và giữ số cũ sau vòng sửa — soát lần 2 VÀ lần 3 bắt (hai lần trong cùng việc).
+- Bài bản mẫu: phần tử DOM giả giữ một đối tượng qua mọi lần vẽ → đột biến "lấy ô trước khi vẽ lại" SỐNG (soát lần 2).
+- Bài ô nhập gõ cả chuỗi một lần → đột biến `setGhiThem(v.trim())` SỐNG; bản sửa đầu (đưa sẵn chuỗi mỗi phím) vẫn SỐNG (soát lần 3 + tự đột biến).
+- DAC_TA mục 7 (số chuẩn chay_thu.sh 224) quên sửa — soát lần 3 bắt.
+- Phiếu ghi Phạm vi bằng glob cho file luật → cổng A6 đỏ, phải hỏi.
+- Người gác chặn (phiên chính): B-PHANTICH ×2 (heredoc python ghép lệnh) · G0-NGOAI ×1 (gõ sai đường dẫn nháp) · B-CHUONGTRINH ×1 (`until` trong Monitor) ·
+  GIT-LENH ×1 (`git rev-list`) · B-MANOI ×1 (script nháp ghi hồ sơ nhắc tên file được bảo vệ → ghi bằng công cụ Edit). Đã làm theo hướng dẫn từng lần.
+- Đột biến BV-MAU-TU-CHON lần đầu LẠC (chuỗi thay của mình phá cú pháp).
+
+Xếp ngăn:
+- **KHOÁ (đã làm, trong Phạm vi):** `ban_mau_pos/thu/thu_hd.js:3–6` phần tử giả như DOM thật (gán innerHTML → id bên trong là phần tử mới) — ca đỏ trên
+  gốc + VS-MAU-LAY-O-TRUOC-VE BẮT. `cong_cu/thu_HUYLIEN1.js` H8 gõ từng phím (chữ mới = chữ ô đang hiện + một phím) — đỏ trên gốc + VS-CAT-TRANG-KHI-GO BẮT.
+- **KHOÁ (đề xuất, ngoài Phạm vi):**
+  (a) hook mở phiên trong `tu_chay/`: kho nông (`git rev-parse --is-shallow-repository` = true) → tự tải đủ lịch sử hoặc báo ngay; ca đỏ: kho nông +
+      `cong_cu/thu_BH2.js` đỏ `bad revision`.
+  (b) `cong_cu/gia_lap/` khung chạy màn dùng chung (thay 6 bản chép: thu_GIAO3, HANCHO1, KHOSUALOAT2, TOPPING2, VOUCHER2, HUYLIEN1) có sẵn hàm gõ từng
+      phím; ca đỏ: đột biến `setX(v.trim())` ở một ô nhập.
+  (c) cổng: trang_thai.md phải có `## Kiểm` và `## CHƯA KIỂM` (không rỗng) trước khi báo xong; ca đỏ: trang_thai thiếu một trong hai.
+  (d) `ban_mau_pos/chay_thu.sh` so dòng TỔNG với số trong `DAC_TA.md` mục 7, lệch là đỏ; ca đỏ: thêm một phép mà không sửa DAC_TA.
+  (e) chat soạn phiếu: chạy cổng `tinh` trên commit PHIEU trước khi giao — Phạm vi có glob trùng file luật mà phiếu sẽ sửa → báo ngay; ca đỏ: phiếu này.
+- **NGUYÊN TẮC (đề xuất cho KHUON_LOI.md, ngoài Phạm vi — gộp vào mục "Chặn" có sẵn, không mở mục mới vì file đã dài):**
+  - K1 — "Câu 'đã ghi X ở mục Y' phải grep thấy mục Y; mục chưa tới lượt ghi 'chờ'. Sau MỖI vòng sửa grep lại mọi số trong ke_hoach + trang_thai + DAC_TA."
+    Đã gây: HUY-LIEN-1 soát lần 2 và 3 (mục "Kiểm", "Cổng" chưa có; 224/231/234 lệch).
+  - K4 — "Phát hiện 'cùng khuôn' ngoài Phạm vi phải kèm file:dòng chứng minh trạng thái lỗi xảy ra được (mặc định, thứ tự bước), không chỉ giống chữ."
+    Đã gây: HUY-LIEN-1 ghi PhatSinh / TheNguyenLieu cùng khuôn — thật ra chọn sự cố trước / chọn sẵn.
+  - K3 — "Bài ô nhập: gõ TỪNG PHÍM cộng vào chữ đang hiện, có dấu cách giữa và khoảng trắng đầu; phép mang tên hành vi ('không mất con trỏ') cần đột biến ĐẢO
+    THỨ TỰ, không chỉ XOÁ." Đã gây: HUY-LIEN-1 ba đột biến SỐNG qua soát lần 2–3.
+- **BỎ:** chặn của người gác (lỗi gõ lệnh của mình, mỗi loại một lần, hướng dẫn rõ) · đột biến LẠC do chuỗi thay sai cú pháp (đối chứng + LẠC đã bắt ngay).
+- **Dọn:** CLAUDE.md §3/§9 ghi "186 phép của bản mẫu" đã cũ (đầu phiên 224, nay 235) — đề xuất trỏ tới `DAC_TA.md` mục 7 thay vì ghi số cứng.
+
+## Báo cáo 7 mục
+```
+VIỆC:        HUY-LIEN-1 (đợt A) — Hộp Huỷ đơn: gõ lý do khi chưa chọn ô nào → tự chọn "Khác", nút Huỷ đơn sáng
+ĐÃ SỬA:      ban_mau_pos/ban_mau_pos.html:527–531 — goGhiHuy (tự chọn Khác, vẽ lại, con trỏ về cuối chữ); :536 gợi ý ba nhánh, thoát dấu ", oninput mới
+             client/src/components/HopHuyDon.jsx:61–62 — onChange tự chọn 'khac' khi chưa chọn + gợi ý ba nhánh; :1 chú thích đúng chỗ dựng
+             client/dist — build lại (index-CkPzxW_y.js)
+             ban_mau_pos/DAC_TA.md:62–63 dòng HUY-LIEN-1, :125 số chuẩn 235 · ban_mau_pos/thu/thu_hd.js +11 phép
+             cong_cu/thu_HUYLIEN1.js (mới, 17 ca) · kiem_tra_truoc_khi_giao.js +1 dòng đăng ký
+BÀI THỬ:     chạy trên bản chưa vá (cây 0bd4400) → ĐỎ: thu_HUYLIEN1 H1, H2b–d, H5a–b, H8 (10 · 7); thu_hd 8 phép (16 · 8).
+             Sau khi vá → XANH: thu_HUYLIEN1 17 · 0; chay_thu.sh 235 · 0; đột biến 21 · BẮT 21; npm test --day-du PASS 210 · FAIL 0; cong.js chay ĐẠT
+ĐÃ RÀ K4:    grep "HopHuyDon" client/src → 1 chỗ dựng (Orders.jsx:842; mở từ :732 và :185) — một chỗ sửa là đủ;
+             grep "khungHuyDon" bản mẫu → 2 chỗ gọi cùng hàm (:747, :879); grep "'khac'" client/src → 6 file, chỉ HopHuyDon cùng khuôn
+             (HopXinIn chọn sẵn; PhatSinh / TheNguyenLieu không có trạng thái "chưa chọn mà gõ"); grep 'value="${' bản mẫu → 7 chỗ, :536 đã
+             thoát, :847 (ô tìm đơn) ghi Phát hiện
+CHƯA KIỂM:   điện thoại thật + bàn phím tiếng Việt (Telex ghép chữ) — chủ quán thử A5; React thật (bài dùng bộ chạy hook tối giản; HopHuyDon chưa chạy
+             trong trình duyệt); thử Chromium bản mẫu chỉ là script nháp, không phải phép; luồng "tải danh sách lý do lỗi" chấp nhận, không có ca.
+             Cổng TĨNH còn đỏ A6 (Phạm vi phiếu — chờ chủ quán, ## Câu hỏi).
+GIT:         14d8596e HUY-LIEN-1: vòng sửa 4 — hồ sơ (soát lần 3 nguyên văn, 21 đột biến, SỐ CA 17, SOÁT LẦN CUỐI: chat soát thay)
+             382c053d HUY-LIEN-1: vòng sửa 4 — H8 gõ từng phím (dấu cách giữa không mất), bản mẫu ca " x" con trỏ cuối chữ thật, DAC_TA mục 7: 235
+BÀI HỌC:     KHOÁ 7 (2 đã làm + 5 đề xuất) · NGUYÊN TẮC 3 (đề xuất) · BỎ 2 — chi tiết ở ## Bài học
+```
+
+HEAD ĐÃ KIỂM: 14d8596e
