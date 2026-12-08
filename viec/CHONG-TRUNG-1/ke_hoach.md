@@ -195,7 +195,8 @@ số dư trong đó là số dư NGAY SAU lần ghi đầu — có thể đã c�
 - MỘT câu, MỘT chỗ: `cauDaGhi(sdt, cauThem)` trong `api.js` — "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. " + câu riêng mỗi màn.
   Số dư đọc LẠI lúc này (`walletsApi.get`) — không lấy số trong câu trả lần đầu (CLAUDE §5.8 không bịa số); đọc hỏng → bỏ vế "Số dư" (không đoán).
   Câu riêng: nạp = nguyên văn chủ quán "Nếu khách muốn nạp THÊM, bấm Nạp lần nữa."; điều chỉnh = "Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa.";
-  đền bù = "Nếu cần đền THÊM, bấm Xác nhận lần nữa." (nút thật của hộp). Đền "chỉ ghi nhận" không đụng ví → không có vế Số dư.
+  đền bù = "Nếu cần đền THÊM, bấm Xác nhận lần nữa." (nút thật của hộp). Đền: số dư ví của khách trên đơn (đơn khách lẻ không SĐT → không có vế
+  Số dư) — mọi phương án dùng chung, không tách nhánh "chỉ ghi nhận" (ít nhánh hơn, số dư vẫn đúng).
 - Không đổi máy chủ, không đổi `ghiTien` (đã bỏ mã khi 200).
 
 Ca mới (bài `thu_CHONGTRUNG1.js`, nhóm [V] — màn THẬT gói esbuild, React thay bằng bộ chạy hook tối giản như thu_HANCHO1, máy chủ thật):

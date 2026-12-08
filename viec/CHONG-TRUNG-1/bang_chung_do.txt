@@ -50,3 +50,29 @@ Lệnh: node cong_cu/thu_CHONGTRUNG1.js
 CHONG-TRUNG-1: 44 đạt · 0 hỏng · tổng 44 ca
 
 SỐ CA cong_cu/thu_CHONGTRUNG1.js: 44
+
+══ Vòng sửa 2 — Câu 4 (chủ quán chọn B, 08.12.2026): nhóm [V] màn THẬT (ViKhach.jsx · Orders.jsx gói esbuild, máy chủ thật) ══
+Bài: cong_cu/thu_CHONGTRUNG1.js bản commit 4a6a2e3 (thêm V1–V5, tổng 50 ca).
+
+── Trên bản TRƯỚC vòng sửa 2 (server/ + client/src/ của 074376b) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --goc 074376b
+  ✗ V1 nạp: lần 1 ghi rồi mất câu trả → bấm lại → ô VÀNG đúng câu, số dư HIỆN TẠI 7.000 (không 10.000), không báo xanh, hộp vẫn mở, MỘT dòng nạp  — (không ô vàng) · xanh 1 · 1 dòng nạp
+  ✗ V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất  — hộp đã đóng · … / undefined · 1 dòng · ví 7000
+  ✗ V3 chỉnh: lần 1 ghi rồi mất câu trả → bấm lại + PIN → ô VÀNG đúng câu, ô PIN đóng, hộp vẫn mở, không báo xanh, MỘT dòng  — (không ô vàng) · xanh 1 · 1 dòng
+  ✗ V4 đền: lần 1 ghi rồi mất câu trả → bấm Xác nhận lại → ô VÀNG đúng câu (số dư ví khách 25.000), hộp sự cố vẫn mở, không báo xanh, MỘT dòng hàng hỏng  — (không ô vàng) · xanh 1 · 1 hỏng · ví 25000
+  ✗ V4 đền: sau ô vàng bấm Xác nhận lần nữa (ly thứ hai hỏng thật) → mã MỚI, HAI dòng hàng hỏng, ví 50.000, báo xanh, ô vàng biến mất  — hộp đã đóng · 1 hỏng · ví 25000
+CHONG-TRUNG-1: 45 đạt · 5 hỏng · tổng 50 ca
+GỐC 074376b · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+(V1 "xanh 1": máy chủ trả trùng mà màn vẫn báo "Đã nạp" — đúng lỗi Câu 4. V5 là ca K5, xanh cả trên gốc.)
+
+── Trên CÂY GỐC 409597c8 (như cổng A11) ──
+Lệnh: python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc 409597c8 --bai cong_cu/thu_CHONGTRUNG1.js
+  (26 dòng ✗ như trên + 5 dòng ✗ V1 · V2 · V3 · V4 · V4)
+CHONG-TRUNG-1: 15 đạt · 31 hỏng · tổng 46 ca
+CÂY GỐC 409597c8 · cong_cu/thu_CHONGTRUNG1.js: thoát 1
+
+── Sau vá (cùng bài) ──
+Lệnh: node cong_cu/thu_CHONGTRUNG1.js
+CHONG-TRUNG-1: 50 đạt · 0 hỏng · tổng 50 ca
+
+SỐ CA cong_cu/thu_CHONGTRUNG1.js: 50

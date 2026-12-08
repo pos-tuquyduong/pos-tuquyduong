@@ -19,6 +19,7 @@ BAI = 'cong_cu/thu_CHONGTRUNG1.js'
 CT, NC = 'server/utils/chongTrung.js', 'server/nang_cap/070_chong_trung.js'
 W, DM = 'server/routes/wallets.js', 'server/routes/damages.js'
 API, OR = 'client/src/utils/api.js', 'client/src/pages/Orders.jsx'
+VK = 'client/src/components/ViKhach.jsx'
 
 # (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
 DOT_BIEN = [
@@ -64,6 +65,17 @@ DOT_BIEN = [
                          (API, "try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); }", "try { boNho = ds; }", 1)], r'✗ Q4 mất mạng rồi tải lại'),
   ('VS-QUAY-TU-GUI-LAI', [(API, "this.post(endpoint, { ...data, ma_gui: ma });", "this.post(endpoint, { ...data, ma_gui: ma }, { thuLai: 'mang' });", 1)], r'✗ Q5'),
   ('BV-QUAY-DEN', [(OR, "api.ghiTien('/damages', {", "api.post('/damages', {", 1)], r'✗ Q1 màn Đơn hàng'),
+  # vòng sửa 2 — Câu 4 (chủ quán chọn B): máy chủ trả trùng → ô VÀNG, hộp vẫn mở, quầy bỏ mã
+  ('BV-VANG-VI', [(VK, "    if (r.trung) { setDaGhi(await cauDaGhi(khach.phone, cauThem)); onDoi?.(); return; }", "", 1)], r'✗ V1 nạp'),
+  ('BV-VANG-DEN', [(OR, "      if (data.trung) {", "      if (false) {", 1)], r'✗ V4 đền: lần 1'),
+  ('VS-VANG-SO-DU-CU', [(VK, "setDaGhi(await cauDaGhi(khach.phone, cauThem));",
+    "setDaGhi(`Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: ${r.balance.toLocaleString()}đ. ${cauThem}`);", 1)], r'✗ V1 nạp'),
+  ('VS-VANG-DONG-HOP', [(VK, "cauThem)); onDoi?.(); return; }", "cauThem)); setCua(null); onDoi?.(); return; }", 1)], r'✗ V1 nạp'),
+  ('VS-VANG-DEN-DONG-HOP', [(OR, "'Nếu cần đền THÊM, bấm Xác nhận lần nữa.'));\n        return;",
+    "'Nếu cần đền THÊM, bấm Xác nhận lần nữa.'));\n        setShowDamageModal(false); return;", 1)], r'✗ V4 đền: lần 1'),
+  ('VS-VANG-DEN-KHONG-SDT', [(OR, "cauDaGhi(damageForm.customer_phone, ", "cauDaGhi(null, ", 1)], r'✗ V4 đền: lần 1'),
+  ('VS-VANG-BO-SO-DU', [(API, "${soDu == null ? '' :", "${true ? '' :", 1)], r'✗ V1 nạp'),
+  ('VS-VANG-GIU-MA', [(API, "      dat(null);\n      return kq;", "      dat(kq.trung ? { ma, chuaRo: true } : null);\n      return kq;", 1)], r'✗ V2 nạp'),
 ]
 
 

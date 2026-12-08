@@ -145,3 +145,37 @@ cộng. Đền bù cũng vậy (ly thứ hai hỏng cùng món, cùng lý do, c�
 - Ở adjust, mã sai dạng chỉ bị từ chối SAU một lượt kiểm PIN (PIN kiểm trước motLan, wallets.js) — nhẹ.
 - Bảng A1: số dòng trôi sau ghép main (wallets.js:200/231, damages.js:149, orders.js:1595); 8 dòng chỉ "đọc", không đo (#15, 18, 19, 21, 22, 25, 26, 27).
 - `npm test` CẢNH BÁO có sẵn: route GET có lệnh ghi — packages.js:196.
+
+## Làm tiếp sau Câu 4 — bước 1 đối chiếu bản chụp (08.12.2026)
+- Nhánh: viec/CHONG-TRUNG-1 · cây sạch
+- HEAD 074376b · FETCH_HEAD 074376b → bằng nhau, không kéo
+- git log --oneline -3:
+  - 074376b PHIEU: CHONG-TRUNG-1 — chủ quán chọn Câu 4: B; thêm client/src/components/ViKhach.jsx vào Phạm vi
+  - 6199ac0 CHONG-TRUNG-1: ghi ket qua --day-du vong sua 1
+  - 6d7afe8 CHONG-TRUNG-1: vong sua 1 — bang chung, trang thai, Cau hoi 4 (ma cu chan lan nap co chu y)
+
+## Vòng sửa 2 — Câu 4 cách B (08.12.2026)
+- Kế hoạch: `ke_hoach.md` mục "Câu 4 — cách B". Chọn ô vàng NGAY TRONG hộp đang mở (3 file trong Phạm vi, ~25 dòng) thay vì thêm loại "vàng" vào
+  kho thông báo (`thongBaoKho.js` / `ThongBao.jsx` / CSS — ngoài Phạm vi).
+- `client/src/utils/api.js` `cauDaGhi(sdt, cauThem)` — MỘT câu cho cả ba màn: "Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm. Số dư: …đ. " + câu riêng.
+  Số dư đọc LẠI lúc này (`walletsApi.get`), không lấy số trong câu trả lần đầu (có thể đã cũ — ca V1 đổi ví giữa hai lần bấm); đọc hỏng → bỏ vế số dư.
+- `client/src/components/ViKhach.jsx` nạp + điều chỉnh: `trung` → ô vàng trong hộp, KHÔNG báo xanh, hộp không đóng (ô PIN tự đóng). Câu riêng:
+  nạp = nguyên văn chủ quán "Nếu khách muốn nạp THÊM, bấm Nạp lần nữa."; điều chỉnh = "Nếu cần điều chỉnh THÊM, bấm Xác nhận điều chỉnh lần nữa."
+- `client/src/pages/Orders.jsx` đền bù: như trên, câu riêng "Nếu cần đền THÊM, bấm Xác nhận lần nữa." (nút thật của hộp); số dư ví của khách trên đơn.
+- "Quầy bỏ mã": `ghiTien` đã `dat(null)` khi 200 (kể cả `trung`) — không đổi code, thêm ca khoá V2 / V4b + đột biến VS-VANG-GIU-MA.
+- Bài thử: nhóm [V] (V1–V5) màn THẬT gói esbuild + máy chủ thật. Trên 074376b: 45 đạt · 5 hỏng; trên cây gốc 409597c8: 15 đạt · 31 hỏng; sau vá
+  50 đạt · 0 hỏng. Chi tiết `bang_chung_do.txt`.
+- Đột biến: ĐỐI CHỨNG XANH 50 đạt · 39 đột biến · BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0. Thêm vào bảng "chỗ vá → đột biến":
+  | ViKhach.jsx nhánh `trung` → ô vàng | BV-VANG-VI |
+  | Orders.jsx nhánh `trung` → ô vàng | BV-VANG-DEN |
+  | ô vàng: số dư đọc lại lúc này | VS-VANG-SO-DU-CU · VS-VANG-BO-SO-DU · VS-VANG-DEN-KHONG-SDT |
+  | hộp vẫn mở sau ô vàng | VS-VANG-DONG-HOP · VS-VANG-DEN-DONG-HOP |
+  | quầy bỏ mã sau `trung` | VS-VANG-GIU-MA |
+- Toàn bộ tên đột biến (39): BV-TOPUP · BV-ADJUST · BV-DAMAGES · BV-TRA-TRONG-GD · BV-KHI-TRUNG · VS-KHONG-SO-THAN · VS-KHONG-SO-NGUOI ·
+  VS-KHONG-SO-DUONG · VS-LUU-LOI · VS-THAN-THO · BV-DON-MA · VS-HAN-NGUONG · VS-HAN-SO · VS-MAU-RONG · VS-MAU-DAI · VS-MAU-HEP · BV-MAU ·
+  VS-GHI-SAU-COMMIT · BV-070-KHOA-CHINH · BV-QUAY-GAN-MA · VS-QUAY-MA-MOI · VS-QUAY-GIU-SAU-THANH-CONG · VS-QUAY-GIU-SAU-400 ·
+  VS-QUAY-BO-KHI-MAT-MANG · VS-QUAY-BO-4XX-KHI-CHUA-RO · VS-QUAY-KHONG-BO-DA-DUNG · VS-QUAY-CHUA-RO-SAU-GUI · VS-QUAY-LUU-PIN ·
+  VS-QUAY-CHI-BO-NHO · VS-QUAY-TU-GUI-LAI · BV-QUAY-DEN · BV-VANG-VI · BV-VANG-DEN · VS-VANG-SO-DU-CU · VS-VANG-DONG-HOP ·
+  VS-VANG-DEN-DONG-HOP · VS-VANG-DEN-KHONG-SDT · VS-VANG-BO-SO-DU · VS-VANG-GIU-MA
+- K4: `grep -rn "walletsApi\.\(topup\|adjust\)\|ghiTien(" client/src` → 3 chỗ gọi ghi tiền (ViKhach nạp, ViKhach điều chỉnh, Orders đền) — đủ cả 3.
+- Câu 4: đã trả lời (B) — xong.
