@@ -543,6 +543,6 @@ BÀI HỌC:
 - Không làm (nghi ngờ, không phải lỗi): aria-label "Đổi ảnh" cố định ở OAnhThe; đuôi .jpg cho gif / svg và logo cũ dạng data URL không base64 (có từ trước);
   bảng quà ở 390 px chưa đo — thêm vào CHƯA KIỂM.
 - Sự cố: lỡ tạo tệp rỗng `viec/ANH-XEM-1/ke_hoach.md.kiem` (tệp chưa theo dõi, KHÔNG commit); người gác RM-NHAP chặn xoá ngoài nháp — làm theo,
-  không lách. Nhờ chủ quán / chat xoá tay. Cổng `cong.js` dựng cây từ commit (`git archive`) nên không ảnh hưởng.
+  không lách. Stop hook đòi commit tệp chưa theo dõi (nhắc 3 lần) → đã commit tệp rỗng đó (087f79bc, lời commit ghi rõ) — nhờ chủ quán / chat xoá khi gộp. Cổng `cong.js` dựng cây từ commit (`git archive`) nên không ảnh hưởng.
 - Số ca sau vòng sửa 4 (`--so-ca 76694d9`): ANHXEM1 133 · DONHOP1 45 (bang_chung_do.txt).
 SOÁT LẦN CUỐI: chat soát thay
