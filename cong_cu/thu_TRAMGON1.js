@@ -436,7 +436,9 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     await trang.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
     await trang.evaluate((d) => { window.__ds = d; window.__goi = []; }, ds);
     await trang.addScriptTag({ content: js });
-    await trang.getByText('Đã xong gần đây').waitFor({ timeout: 8000 });
+    try { await trang.getByText('Đã xong gần đây').waitFor({ timeout: 8000 }); } catch (e) {
+      throw new Error(`màn không hiện khối Đã xong — lỗi trang: ${loiTrang.join(' | ')} · chữ: ${(await trang.innerText('body')).slice(0, 200)}`);
+    }
     const khoi = trang.locator('div', { has: trang.locator('b', { hasText: /^Đã xong gần đây$/ }) }).last();
     const dongGop = khoi.locator('[aria-expanded]');
     kD('D1 màn thật: 5 dòng gộp, mặc định thu, khối "Đã xong" không có nút In lại; có "Xem tất cả (6 đơn)"', (await dongGop.count()) === 5
