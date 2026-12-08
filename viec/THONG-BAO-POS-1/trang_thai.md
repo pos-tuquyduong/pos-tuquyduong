@@ -193,3 +193,117 @@ BÀI HỌC:
   ảnh hưởng số đo, không hành vi. CHƯA ĐO.
 - Lần ghi thành công mà route trả ≥ 400 (vd lỗi mạng sau khi chốt) không gọi quét; lần ghi sau hoặc nhịp tom-tat trong 15 phút vớt lại. POS đóng và
   không có lần ghi nào trong 15 phút → mất tin đó.
+
+## Soát độc lập (/ra-soat) — vòng 2 (agent độc lập, chép nguyên văn)
+Tóm tắt: Vòng sửa 1 đã sửa đúng cả bốn lỗi của vòng 1. Mình chạy lại được: bài thử mới đỏ 6 ca trên code trước khi sửa, xanh 82/0 trên HEAD (4 lần, có lần máy đang chạy việc nặng), 9/9 đột biến mới bị bắt. Khoảng giãn `quet()` mình rà chưa thấy lượt nào bị lỡ vĩnh viễn hay vòng hẹn vô hạn. Nhưng mình tìm ra một lỗ làm MẤT tin thật trong `quetThat`, và ba chỗ bài thử chưa khoá được (có đột biến sống). Thêm một lỗi đặt sai chỗ: chỉ mục để trong `database.js`, trái luật "đổi cấu trúc = bước nang_cap". Tất cả đều NHẸ, không đụng tiền và không lộ thông tin. Nhưng vẫn phải sửa ở vòng 3.
+
+```
+KHÔNG ĐẠT  (chỉ lỗi NHẸ — không tiền / điểm / ví, không lộ thông tin, không ngoài Phạm vi, không file Cấm)
+
+LỖI TÌM ĐƯỢC:
+ 1. server/thong_bao_nv/duong.js:79 rồi :82–86 — NHẸ — K7/K4. Lượt quét GIÀNH sự kiện trước (gianh ghi nv_tb_da_gui, duLieu.js:60),
+    rồi mới gọi viec.tomTat cho từng người duyệt (duong.js:84, đọc kho).
+    Nếu tomTat ném (Turso quá hạn / "socket hang up" — KHUON_LOI K7, KHO-CHAM-1 có AbortSignal.timeout ở database.js:1621)
+    thì cả lượt rơi vào catch (duong.js:103). Mọi sự kiện vừa giành trong lượt đó, kể cả đơn App, KHÔNG BAO GIỜ được gửi:
+    các lượt sau bỏ qua vì su_kien đã có (duLieu.js:57, :60).
+    Đây chính là "lượt bị lỡ vĩnh viễn". Lỗi có từ vòng 1, soát vòng 1 không bắt.
+    Cách gọn: tính `tt` (tomTat) TRƯỚC gianh — chỉ khi danh sách sự kiện ĐỌC được có can_duyet. Hoặc lỗi thì xoá các dòng vừa giành.
+    Cần ca: tomTat ném một lần → lượt sau vẫn gửi đúng 1 tin.
+ 2. cong_cu/thu_THONGBAOPOS1.js (N20, :401–419) — NHẸ — K3. Bài chỉ thử MỘT lượt bù. Hai nhánh giữ "không lỡ" của quet() chưa bị khoá.
+    Mình đột biến trên bản chép (kho không đụng), cả hai SỐNG (82/0):
+    - R-QUETLAI-BO: duong.js:105 bỏ `if (quetLai) { …quet(); }`. Lần ghi tới lúc đang quét → không hẹn lượt bù → sự kiện chờ lần ghi sau,
+      POS đóng thì mất.
+    - R-HEN-KHONG-RESET: duong.js:99 bỏ `hen = null`. Sau lượt bù đầu tiên, không bao giờ hẹn bù nữa.
+    Cần ca "đang quét thì có ghi → đúng 1 lượt bù" và ca "lượt bù thứ HAI vẫn chạy". Thêm đột biến tương ứng vào dot_bien.py.
+ 3. cong_cu/thu_THONGBAOPOS1.js:430–431 (N16 "500 → GIỮ máy") — NHẸ — K3 thất thường, K4 trong cùng ca.
+    Ca này kiểm m500 ngay khi 410/404 đã gỡ. Lúc đó guiSuKien có thể CHƯA xử lý kết quả của m500 (máy cuối, sau choLuot).
+    Mình chạy đủ 50 đột biến khi máy đang chạy --day-du: 49/50, SỐNG VS-GO-MOI-LOI. Chạy riêng thì BẮT.
+    Hồ sơ ghi "50/50 BẮT" chỉ đúng khi máy rảnh.
+    Sửa: dời khối chờ nhật ký (`so_may !== null`, :432–433 — chính bản sửa 5aa4c203) lên TRƯỚC phép GIỮ máy.
+ 4. cong_cu/thu_THONGBAOPOS1.js:174–180 (N1 EXPLAIN) — NHẸ — K3 "trọng tài chép công thức".
+    Phép soi kế hoạch chạy trên câu SQL CHÉP TAY, không phải câu thật của utils/donApp.dsDonMoi (donApp.js:612–613) / duLieu.suKien.
+    Đột biến R-DSDONMOI-PHA-CHI-MUC (đổi câu thật thành `p.luc_chot || '' >= ?`, chỉ mục vô dụng) → bài vẫn 82/0, SỐNG.
+    Sửa: xuất câu SQL thành hằng, hoặc EXPLAIN đúng câu hàm dùng.
+ 5. server/database.js:1016–1017 (idx_phien_chot) — NHẸ — K6.
+    LUAT_XAY_APP §3 và QUYET_DINH_CHU_QUAN.md:473 (28.10): từ KHO-1, mọi đổi cấu trúc là một bước nang_cap đánh số.
+    git log -G"CREATE (INDEX|TABLE)" -- server/database.js: từ KHO-1 (2e9f9acb, 28.10) tới nay chỉ có fd8b8674 của nhánh này.
+    Lý do "kho trần không có bảng" đã có khuôn sẵn: guard sqlite_master (nang_cap/003:9, 005:7, 013:19–20, 017:53).
+    Production chạy createTables TRƯỚC chayNangCap (database.js:55, :58), nên 076 có guard vẫn tạo được chỉ mục.
+    Sửa: đưa chỉ mục về 076 kèm `if (await coBang('pos_phien_thanh_toan'))`.
+    Mình đã chạy thu_KHAPI3 67/0 và thu_KHO2a 86/0 trên HEAD — cần chạy lại sau khi dời.
+ 6. Hồ sơ / chú thích lệch — NHẸ — K1/K4 (dời bước mà không grep tài liệu):
+    - viec/THONG-BAO-POS-1/ke_hoach.md:57 ghi "Bước 076 thêm chỉ mục kho_phieu(…) + pos_phien_thanh_toan(…)". Chỉ mục sau nằm ở database.js
+      (commit b48bf4ed sửa ke_hoach TRƯỚC fd8b8674).
+    - trang_thai.md:49 (bảng Đột biến) còn tên BV-NHIP (không còn trong dot_bien.py), không có 10 tên mới. Dòng :62 "Tổng: 40/40" để như kết quả hiện hành.
+    - duong.js:94 "Đang quét → MỘT lượt nữa ngay sau": sai từ khi có khoảng giãn. Lượt sau rơi vào nhánh hẹn, chạy ở CUỐI khoảng (≤ 15 s).
+ 7. server/utils/donApp.js:612–613 — NHẸ — K3. Vế `${DON_CON}` (đơn huỷ / hoàn không báo) không ca nào khoá.
+    Đột biến R-DON-HUY (bỏ vế) → 82/0, SỐNG.
+ 8. server/utils/thongBao.js:50 — NHẸ. Việc của tin NHÂN VIÊN lỗi trong hàng đợi chung vẫn ghi log "Thông báo khách: lỗi gửi".
+    Nhãn log sai đối tượng; nên đổi thành nhãn chung.
+
+NGHI NGỜ:
+ - duong.js:97, :102 dùng Date.now() (đồng hồ treo tường). Đồng hồ máy lùi (NTP) thì `con` lớn → các lượt quét bị hoãn tới khi đồng hồ đuổi kịp.
+   Dùng performance.now() thì miễn. Chưa đo.
+ - Lượt bù nằm trong bộ nhớ (setTimeout). Render khởi động lại / triển khai trong ≤ 15 s đó → mất lượt bù.
+   Sự kiện chỉ còn được vớt nếu có lần ghi / nhịp tom-tat trong cửa sổ 15 phút.
+   Cùng họ với Phát hiện "trả ≥ 400 / khách bỏ kết nối không finish" — nên gộp một dòng Phát hiện.
+   Render ngủ khi idle KHÔNG gây mất: khoảng giãn 15 s, còn ngủ sau 15 phút không có yêu cầu; mọi sự kiện đều tới từ yêu cầu HTTP.
+ - N20 (:406–415) ăn thời gian: khoảng giãn 1500 ms, trừ 400 ms ngủ, còn ~1,1 s cho 1 INSERT + 6 yêu cầu.
+   Mình chạy 4 lần (2 lần khi --day-du + 3 luồng đột biến chạy song song): đều xanh. Máy CI chậm hơn có thể đỏ oan.
+ - N4 (:213) dò `/máy/i` trong lời do chính mình viết (CHECKLIST E12). Lời "Lỗi máy chủ, thử lại sau" (routes/kh/loi.js:84) cũng khớp.
+   Đã có kiểm 404 + code nên chưa thành lỗ.
+ - Không thấy vòng hẹn vô hạn: hen chỉ đặt khi !hen; nhánh quetLai đi qua phép khoảng giãn; timer bắn sớm 1 ms thì chỉ hẹn lại 1 ms.
+ - Bước 076 trên production: CREATE INDEX IF NOT EXISTS trên kho_phieu (bảng của 001) trong giao dịch — an toàn, chạy lại không đổi gì.
+   Chưa đo thời gian trên Turso với số phiếu thật.
+
+NGHIỆM THU:    16/21 mục có bằng chứng · mục thiếu: P5-npm test ĐẠT, P5-/ra-soat (vòng này KHÔNG ĐẠT), P5-/soat-bao-mat (chưa chạy),
+               P5-cong.js chay (chưa chạy), P6 thử tay
+ P1a bảng chỉ THÊM (076) — N1 ✓ · P1b authenticate / 401 — N8 ✓ · P1c chỉ thấy / xoá máy mình — N4, N5 ✓
+ P1d dùng lại guiMay / canGo / docWebPush — N9, N16 (thongBao.js:97–105, thietBi.js:30–37) ✓
+ P2a Bật / Tắt, xin quyền, subscribe / unsubscribe — N20b tĩnh ✓ (hành vi thật = thử tay)
+ P2b Cần duyệt chỉ cho người duyệt, Việc giao để sẵn — N2, N21 ✓ · P2c máy dùng chung: cờ chưa có, kế hoạch nói bỏ qua ✓
+ P2d iPhone 3 bước — N21 ✓
+ P3a đúng ai_duyet, không người xin, nhân viên không — N10, N11, N12, N20 route thật ✓ · P3b đơn App → người bật — N13 ✓
+ P3c chạm tin mở đúng màn — N19 (+ ca navigate bị từ chối), N15 ✓ · P3d một sự kiện một tin — N14, BV-GIANH BẮT ✓
+ P3e không SĐT / tên / tiền — N15 ✓ · P4 sw push + notificationclick, giữ cache, dist = public — N19, N22 ✓
+ P5a đỏ trên gốc + đột biến — mình chạy lại: gốc 3/50 · trước vòng sửa 76/6 (đúng 6 ca bang_chung_do.txt ghi) · HEAD 82/0 ·
+     đủ 50 đột biến: 49/50 dưới tải (VS-GO-MOI-LOI SỐNG, xem lỗi 3) ✓ có điều kiện
+ P5c build + --day-du — mình chạy --day-du: PASS 216 · FAIL 1 · CẢNH BÁO 1. FAIL = thu_SAOLUU2: mình chạy riêng → 33/7, đủ 7 ca như
+     Câu hỏi 1. client/src không đổi từ commit build 43c433b0; dist/sw.js = public/sw.js ✓
+ P5b npm test ĐẠT — ✗ (thu_SAOLUU2 7 ca, backup.js NGOÀI Phạm vi — Câu hỏi 1, không tính lỗi vòng này)
+ P5d /ra-soat ✗ (bản này) · P5e /soat-bao-mat ✗ chưa có · P5f cong.js chay ✗ chưa có · P6 thử tay chủ quán (không có bằng chứng máy)
+
+Các mục soát còn lại — không thấy lỗi:
+ - K3 / mục (a): cả 4 lỗi vòng 1 đã sửa đúng. Mình chạy lại BV-CUA-SO-PK, BV-CUA-SO-APP, BV-CHI-MUC-PK, BV-CHI-MUC-APP, BV-GIAN,
+   VS-GIAN-CHI-TOMTAT, BV-HEN-BU, BV-SW-NAV-LOI, VS-LOI-MUON-KH → 9/9 BẮT.
+ - K4: kho_phieu chỉ vào 'cho_duyet' lúc INSERT (kho/duLieu.js:158, :178) — không có đường chuyển trạng thái sang chờ, nên cửa sổ theo tao_luc đúng.
+   pos_yeu_cau chỉ tạo ở viec/duLieu.js:64, xin_luc = luc.
+ - K5: thu_THONGBAO1 138/0, thu_HOPDONG_KH 187/0, thu_KHAPI3 67/0, thu_KHO2a 86/0. Ca N20 route Việc thật → 200 + tin.
+   Lượt quét chạy sau 'finish', không chặn câu trả lời.
+ - Đường tiền: không có trường tiền mới. Tin chỉ có số HĐ / tên loại (tinh.js:35–38). Log không có endpoint (N16).
+ - Bỏ `dangMo` an toàn: dangMo chỉ ảnh hưởng `im` (viec/duLieu.js:166), không ảnh hưởng cho_ids / phieu_ids.
+
+Đơn giản:
+ - database.js:1016 → 076 kèm guard (lỗi 5).
+ - Đổi thứ tự trong quetThat (lỗi 1) làm code an toàn hơn mà không thêm dòng.
+ - Ngân sách: code thêm ~479 dòng (phiếu ~350), thử 539 (phiếu ~450). Vượt chủ yếu do chú thích dài; chưa thấy phần thừa về logic.
+
+CHƯA SOÁT ĐƯỢC:
+ - Tải và độ trễ thật trên Turso (số dòng đọc mỗi lượt quét, thời gian tạo chỉ mục 076 trên dữ liệu thật).
+ - Web Push thật trên Android / iPhone (quyền, standalone, navigate, openWindow).
+ - Không xem được dòng "dist KHỚP src" trong lần --day-du của mình (đầu ra bị cắt). Suy ra từ: FAIL 1 = SAOLUU2 và client/src không đổi
+   từ commit build.
+ - Có một tiến trình kiem_tra khác (của phiên chính?) chạy song song lúc mình chạy.
+ - Lỗi 1 kết luận từ đọc code (duong.js:79–86, duLieu.js:57–60), chưa dựng ca chạy thật.
+
+BÀI HỌC:
+ - KHOÁ: mỗi nhánh "không lỡ" của một bộ điều phối (đang quét → quét lại; hẹn → reset hẹn; lượt bù thứ 2) phải có đột biến riêng làm bài ĐỎ.
+   Thử một lượt bù không khoá vòng đời của bộ hẹn (K3).
+ - KHOÁ: ca "GIỮ X" trong luồng bất đồng bộ phải chờ dấu HOÀN TẤT của cả lô (nhật ký ghi xong) rồi mới kiểm.
+   Kiểm sự vắng mặt quá sớm là xanh oan (VS-GO-MOI-LOI sống dưới tải). Bộ đột biến nên chạy thêm một lần khi máy đang tải.
+ - NGUYÊN TẮC (K7): "giành rồi mới gửi" thì mọi bước đọc có thể hỏng phải nằm TRƯỚC lúc giành, hoặc hỏng thì trả lại.
+   Không thì một lỗi mạng làm mất sự kiện vĩnh viễn.
+ - NGUYÊN TẮC (K3): phép soi kế hoạch / chỉ mục phải chạy trên ĐÚNG câu SQL của hàm, không chép tay.
+ - NGUYÊN TẮC (K6): gặp "kho trần thiếu bảng" thì dùng guard sqlite_master trong bước nang_cap (khuôn 003 / 013 / 017).
+   Không lùi về createTables của database.js.
+```
