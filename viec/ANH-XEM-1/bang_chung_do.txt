@@ -24,14 +24,17 @@ Vòng sửa 1 (soát vòng 1 bắt ảnh hoá đơn 84 px — K3 xanh oan): ca m
    (vòng sửa 2 gỡ luật (0,2,1) và ba đột biến đó; lỗi vẽ tại chỗ nay đưa lại bằng BV-CONG-TAI-CHO-HD → ✗ D1 [390×844] ảnh hoá đơn)
 
 Vòng sửa 2 (soát vòng 2: hàng tắt opacity 0.5 làm mờ hộp + thanh dưới đè; màn xoay ngang tràn; nút Xoá logo đè nút Tải) — bài mới chạy trên src TRƯỚC vòng sửa 2
-(python3 viec/ANH-XEM-1/dot_bien.py --cay-goc HEAD --bai cong_cu/thu_ANHXEM1.js, HEAD = 90ab72d9) → ĐỎ, 123 đạt · 6 hỏng:
+(python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 90ab72d9 --bai cong_cu/thu_ANHXEM1.js --het; bài sau vòng sửa 3 — commit 95657763) → ĐỎ, 121 đạt · 8 hỏng:
    ✗ X6 hộp vẽ thẳng vào document.body (createPortal) — khối cha (luật img, opacity, z-index) không chạm tới hộp
    ✗ D1 [844×390] ảnh hoá đơn phiếu kho / ô ảnh thẻ (hạng) / logo quán … hộp không tràn bốn cạnh  — {"w":497,"h":332,"fit":"contain","phai":671,"trai":173,"tren":-11,…}
    ✗ D3 [390px] hàng gift ĐANG TẮT (opacity 0.5): hộp xem không mờ (độ đục 1) và phủ TRÊN thanh dưới + nút chuông nổi  — {"mo":0.5,"nav":false,"chuong":false}
+   ✗ X2c (mẫu nguồn — cỡ thật đo ở D1) luật ảnh trong hộp: max-width 96vw, max-height 85vh rồi min(85vh, 100dvh − 120px) cho màn thấp, object-fit: contain
    ✗ D4 [390px] khối logo: bốn góc nút "Tải ảnh về" đều bấm trúng nút đó (nút Xoá logo không đè)  — [false,true,true,true]
-   (đưa lại đúng lỗi cũ: BV-CONG-TAI-CHO → ✗ D3; BV-HOP-THAP-85VH → ✗ D1 [844×390]; BV-LOGO-KHONG-GAP → ✗ D4)
+   ✗ D4 [1280px] khối logo: bốn góc nút "Tải ảnh về" đều bấm trúng nút đó (nút Xoá logo không đè)  — [false,true,true,true]
+   (bài vòng sửa 2 cho 123 · 6: D4 [1280px] XANH oan vì CSS logo lọc theo tên lớp, thiếu `.btn` của InvoiceSettings — soát vòng 3; vòng sửa 3 nạp NGUYÊN khối <style>)
+   (đưa lại đúng lỗi cũ: BV-CONG-TAI-CHO → ✗ D3; BV-HOP-THAP-85VH → ✗ D1 [844×390]; BV-LOGO-KHONG-GAP → ✗ D4; BV-LOGO-KHONG-GAP-1280 → ✗ D4 [1280px])
    Không có Chromium (PLAYWRIGHT_BROWSERS_PATH rỗng): "⚠ CHƯA KIỂM: không khởi động được Chromium — mục D bị bỏ" · 116 đạt · 0 hỏng (không tính là phép).
 
-Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD be7b7938 — sau vòng sửa 2):
+Số ca trên code đã vá (python3 viec/ANH-XEM-1/dot_bien.py --so-ca 76694d9, HEAD 9da5bf95 — sau vòng sửa 3, số ca không đổi):
 SỐ CA cong_cu/thu_ANHXEM1.js: 129
 SỐ CA cong_cu/thu_DONHOP1.js: 45
