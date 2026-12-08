@@ -1,8 +1,9 @@
 /**
  * CHONG-TRUNG-1 — mã lượt bấm cho lệnh GHI TIỀN ở quầy (nạp ví, điều chỉnh số dư, đền bù sự cố). Một hàm cho mọi đường: motLan.
  * - Quầy gửi `ma_gui` ngẫu nhiên MỘT lần cho mỗi lần bấm, giữ nguyên khi bấm lại cùng thao tác (client/src/utils/api.js ghiTien).
- * - Máy chủ tra mã ở câu ĐẦU của giao dịch ghi (khoá ghi độc quyền): đã có, cùng đường + người + thân → trả lại kết quả lần đầu
- *   (200, `trung: true`), KHÔNG ghi thêm; khác → 409 KHOA_GUI_DA_DUNG. Chưa có → ghi tiền, rồi ghi mã (khoá chính) trong CÙNG giao dịch.
+ * - Máy chủ tra mã ở câu ĐẦU của giao dịch ghi (khoá ghi độc quyền): đã có, cùng đường + thân → trả lại kết quả lần đầu
+ *   (200, `trung: true`), KHÔNG ghi thêm — KHÁC người cũng vậy (đổi người đăng nhập cùng tab = đã ghi; chủ quán Câu 5: A, 08.12.2026);
+ *   khác đường / thân → 409 KHOA_GUI_DA_DUNG. Chưa có → ghi tiền, rồi ghi mã (khoá chính) trong CÙNG giao dịch. Cột `nguoi` = người ghi lần đầu.
  * - Lần ghi lỗi (`huy`: PIN, thiếu số dư…) → rollback, KHÔNG lưu mã → bấm lại cùng mã xử lý như mới.
  * - Kho không xếp hàng giao dịch (Turso CHƯA KIỂM — khuôn giuCho.js): lần sau đụng khoá chính → cả giao dịch rollback (tiền không ghi) → đọc lại mã.
  * - Không gửi mã → như trước việc này (màn / dữ liệu cũ không đổi gì). Thân lưu dạng BĂM (không SĐT, không PIN).
@@ -21,10 +22,10 @@ const LOI_MA_DA_DUNG = { huy: true, status: 409, body: { error: 'Mã lượt b�
 const bam = (than) => crypto.createHash('sha256').update(JSON.stringify(than)).digest('hex');
 
 /** Kết quả cho mã đã ghi (q: { queryOne } hoặc tx); null = chưa có. */
-async function daCo(q, { ma, duong, nguoi, than }) {
-  const d = await q.queryOne('SELECT duong, nguoi, than, ket_qua FROM pos_chong_trung WHERE ma = ?', [ma]);
+async function daCo(q, { ma, duong, than }) {
+  const d = await q.queryOne('SELECT duong, than, ket_qua FROM pos_chong_trung WHERE ma = ?', [ma]);
   if (!d) return null;
-  if (d.duong !== duong || d.nguoi !== nguoi || d.than !== than) return LOI_MA_DA_DUNG;
+  if (d.duong !== duong || d.than !== than) return LOI_MA_DA_DUNG;
   return { huy: true, status: 200, body: { ...JSON.parse(d.ket_qua), trung: true } };
 }
 
