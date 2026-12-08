@@ -321,3 +321,8 @@ BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài 
 - `node tu_chay/cong.js tinh . 65ad9eaf HEAD viec/TRAM-HOC-2`: chỉ `✗ [A19]` (thiếu dòng HEAD ĐÃ KIỂM — ghi ngay dưới)
 
 HEAD ĐÃ KIỂM: d66a7715
+
+## Chat POS bàn 49 — ghép main 2bb62f36 + gộp
+Chạy lại trên bản ghép: TRAMHOC2 29/0 (+2 Chromium), TRAMGON1 42/0 (+10 Chromium), TRAMMAC1 64/0, INTHU1 53/0.
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: eabe67e9
