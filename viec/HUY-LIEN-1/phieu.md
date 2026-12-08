@@ -28,7 +28,9 @@
 ## Phạm vi
 - viec/HUY-LIEN-1/**
 - client/src/components/HopHuyDon.jsx
-- ban_mau_pos/**
+- ban_mau_pos/ban_mau_pos.html
+- ban_mau_pos/thu/thu_hd.js
+- ban_mau_pos/DAC_TA.md
 - client/dist/**
 - cong_cu/thu_*.js
 - kiem_tra_truoc_khi_giao.js
