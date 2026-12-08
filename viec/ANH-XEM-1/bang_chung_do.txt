@@ -16,7 +16,7 @@ Lệnh: python3 viec/ANH-XEM-1/dot_bien.py --cay-goc 76694d9 --het   (08.12.2026
   .kho-anh-to → ✗ M17 (bảng đột biến ở trang_thai.md).
 - thu_DONHOP1 (bài cũ sửa — D11 đo lớp phủ ảnh to mới .xem-anh-nen thay .kho-anh-to đã bỏ): đỏ trên gốc vì dist gốc chưa có .xem-anh-nen.
 
-Vòng sửa 1 (soát vòng 1 bắt ảnh hoá đơn 84 px — K3 xanh oan): ca mới D1 / D2 chạy trên code TRƯỚC vòng sửa (HEAD 3660c2fe + bài mới) → ĐỎ:
+Vòng sửa 1 (soát vòng 1 bắt ảnh hoá đơn 84 px — K3 xanh oan): ca mới chạy trên code TRƯỚC chỗ vá của nó (D1: src của 3660c2fe; D2: src của a9b0e3a2 — đã vá D1, chưa vá .at-o) → ĐỎ:
    ✗ D1 [390px] ảnh hoá đơn phiếu kho: ảnh trong hộp to vừa màn (rộng ≈ 374 px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn  — {"w":84,"h":84,"fit":"cover","phai":316,"trai":74}
    ✗ D1 [1280px] ảnh hoá đơn phiếu kho: ảnh trong hộp to vừa màn (rộng ≈ 1020 px, ≤ 96vw × 85vh), giữ tỉ lệ 3:2, hộp không tràn màn  — {"w":84,"h":84,"fit":"cover","phai":761,"trai":519}
    ✗ D2 [390px] hàng gói nạp có ô ảnh chủ quán (ảnh + Đổi · Xoá · Tải ảnh về): cột chữ tên gói còn ≥ 150 px, trang không tràn ngang  — {"chu":72,"rong":390}
