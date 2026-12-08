@@ -26,7 +26,7 @@
 | Cột bảng tick nhu cầu | CaiDat/NhuCau.jsx `BieuTuongNhuCau` 18 px ở đầu cột | — | GIỮ: biểu tượng nhận cột, ảnh đã xem / tải ở bảng ảnh của dòng (soát vòng 1 nêu) |
 | Ảnh khác `<img>` | TheQr, Layout, InvoicePreview, ManKhach/TrangRanh, Login | — | không phải ô ảnh quản lý (QR, logo đầu trang, xem trước hoá đơn, màn khách) — A5 |
 
-## Chỗ vá → đột biến (`python3 viec/ANH-XEM-1/dot_bien.py` — sau vòng sửa 4: 65 đột biến · BẮT 65 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 133 · 0)
+## Chỗ vá → đột biến (`python3 viec/ANH-XEM-1/dot_bien.py` — sau vòng sửa 4: 66 đột biến · BẮT 66 · SỐNG 0 · HỎNG 0 · LẠC 0, đối chứng XANH 133 · 0)
 | Chỗ vá | Đột biến |
 |---|---|
 | utils/anh.js — tải về (data URL giải mã tại chỗ, blob: không tải, cần layTep, không canvas) | VS-DATA-QUA-LAYTEP · VS-DATA-SAI-KIEU · VS-TAI-CA-BLOB · BV-TAI-KHONG-CAN-LAYTEP · VS-NEN-LAI-CANVAS |
@@ -35,7 +35,7 @@
 | BanHang/AnhMon.jsx — OAnhThe / OAnhCoDinh | BV-ANH-THE-LA-LABEL · VS-NGUOI-KHAC-DOI-ANH · VS-CHI-CHU-TAI-VE · BV-THE-KHONG-TAI · VS-CHON-ANH-LUON-DOI · BV-CODINH-KHONG-LAYTEP |
 | 5 màn truyền layTep (HangThe, GoiNap, GiftCard, Settings quà, DanhSachMon nhóm + ô Tất cả) | BV-HANG-KHONG-LAYTEP · BV-NAP-KHONG-LAYTEP · BV-GIFT-KHONG-LAYTEP · BV-QUA-KHONG-LAYTEP · BV-NHOM-KHONG-LAYTEP · BV-O-TAT-CA-KHONG-LAYTEP |
 | Kho/SanPham.jsx — ảnh món | BV-MON-KHONG-XEM · VS-MON-XEM-KHONG-LAYTEP |
-| Kho/SanPham.jsx — ảnh món cho người KHÔNG quyền sửa (vòng sửa 4: AnhMonXem) | BV-MON-CHI-XEM-KHONG-ANH · VS-MON-CHI-XEM-KHONG-XEM · VS-MON-CHI-XEM-KHONG-TAI |
+| Kho/SanPham.jsx — ảnh món cho người KHÔNG quyền sửa (vòng sửa 4: AnhMonXem) | BV-MON-CHI-XEM-KHONG-ANH · VS-MON-CHI-XEM-CA-NGUOI-SUA · VS-MON-CHI-XEM-KHONG-XEM · VS-MON-CHI-XEM-KHONG-TAI |
 | Kho/AnhNguyenLieu.jsx + TheNguyenLieu.jsx | BV-NHO-KHONG-XEM · VS-NHO-LUON-XEM · BV-KHOI-KHONG-TAI · BV-KHOI-KHONG-XEM · BV-DAU-THE-KHONG-XEM |
 | Kho/XemPhieu.jsx + kho.css — ảnh hoá đơn | VS-HD-SAI-ANH · BV-HD-KHONG-TAI · VS-HD-CON-LOP-RIENG |
 | CaiDat/NhuCau.jsx | BV-NC-KHONG-XEM · BV-NC-KHONG-TAI · VS-NC-O-DONG-THANH-XEM |
@@ -526,12 +526,15 @@ BÀI HỌC:
 
 ## Vòng sửa 4 (LUAT_XAY_APP §6.5: hết 3 vòng sửa, lần soát cuối chỉ còn lỗi NHẸ → sửa đúng các lỗi soát vòng 4 nêu, không gọi soát nữa)
 - Lỗi 1 (ảnh món, người không quyền "Sửa món, giá"): SanPham.jsx thêm `AnhMonXem` (ảnh 72 px bọc BamXemAnh + NutTaiAnh, KHÔNG ô chọn tệp / Đổi / Xoá);
-  SuaMon: `{duocSua ? (sp ? <AnhMonSua …/> : <AnhMonMoi …/>) : sp?.anh && <AnhMonXem sp={sp} />}`. Không đổi quyền: ảnh món là GET công khai
+  SuaMon: dòng gác cũ `{duocSua && (sp ? <AnhMonSua …/> : <AnhMonMoi …/>)}` GIỮ NGUYÊN + dòng riêng `{!duocSua && sp?.anh && <AnhMonXem sp={sp} />}`.
+  (Bản đầu viết gộp `duocSua ? (…) : sp?.anh && <AnhMonXem/>` → npm test đỏ `thu_QUYENRA1 T3j` (khoá dòng gác AnhMonSua sau sua_mon_gia, L5).
+  K8: phép kiểm đúng — lỗ nó canh là phần SỬA ảnh phải sau quyền; viết lại code cho dòng gác nguyên văn, KHÔNG sửa QUYENRA1 → 77 · 0.) Không đổi quyền: ảnh món là GET công khai
   (products.js — soát vòng 4 dẫn :492), lưới món đã hiện ảnh cho người này. Bài thử: M21 (có AnhMonXem — dựng thật; bản chưa có → undefined, không sập),
   M22 (bấm → hộp đúng ảnh, không ô tệp / Đổi / Xoá), M23 (đúng một nút Tải → api.taiTep(ảnh), tra-hoa-cuc.webp), N7 (mẫu nguồn — SuaMon quá lớn để dựng:
-  nhánh quyền ở chỗ gọi). Trên src TRƯỚC vòng sửa 4 (`--cay-goc HEAD --het`, HEAD = e4fc94d7): `✗ M21 … — undefined` · `✗ N7 …` → 129 đạt · 2 hỏng.
-  Đột biến: BV-MON-CHI-XEM-KHONG-ANH (→ N7) · VS-MON-CHI-XEM-KHONG-XEM (→ M22) · VS-MON-CHI-XEM-KHONG-TAI (→ M23); VS-MON-XEM-KHONG-LAYTEP neo lại
-  (`…layTep={api.taiTep}><span` — chuỗi cũ khớp 2 lần sau khi thêm AnhMonXem, báo HỎNG) → 65 đột biến · BẮT 65, đối chứng 133 · 0.
+  nhánh quyền ở chỗ gọi). Trên src TRƯỚC vòng sửa 4 (`--cay-goc e4fc94d7 --het`): `✗ M21 … — undefined` · `✗ N7 …` → 129 đạt · 2 hỏng.
+  Đột biến: BV-MON-CHI-XEM-KHONG-ANH (bỏ dòng AnhMonXem → N7) · VS-MON-CHI-XEM-CA-NGUOI-SUA (bỏ `!duocSua &&` → N7) · VS-MON-CHI-XEM-KHONG-XEM (→ M22) ·
+  VS-MON-CHI-XEM-KHONG-TAI (→ M23); VS-MON-XEM-KHONG-LAYTEP neo lại (`…layTep={api.taiTep}><span` — chuỗi cũ khớp 2 lần sau khi thêm AnhMonXem, báo HỎNG)
+  → 66 đột biến · BẮT 66, đối chứng 133 · 0.
   Bảng rà K4 dòng "Ảnh món — lưới" và ke_hoach.md dòng 28 sửa theo.
 - Lỗi 2: đầu thu_ANHXEM1 ghi đúng cách đo mục D (logo = DOM chép, CSS logo = NGUYÊN khối <style>); grep "dòng .logo" / "CSS thật" cả tệp: tiêu đề mục D,
   chú thích D4 và đầu tệp nay cùng một nghĩa.
