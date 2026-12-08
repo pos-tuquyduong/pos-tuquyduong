@@ -376,6 +376,13 @@ export const walletsApi = {
   }
 };
 
+// CHONG-TRUNG-1 Câu 4 (chủ quán chọn B, 08.12): máy chủ trả `trung` = lệnh ĐÃ ghi từ lần bấm trước, không ghi thêm; ghiTien đã BỎ mã (200) → lần bấm sau
+// là lệnh MỚI. Màn hiện câu VÀNG này thay cho "Đã …" và để hộp mở. Số dư đọc LẠI lúc này (số trong câu trả lần đầu có thể đã cũ); đọc hỏng → bỏ vế số dư.
+export async function cauDaGhi(phone, cauThem) {
+  const soDu = phone ? await walletsApi.get(phone).then((w) => w.balance, () => null) : null;
+  return `Lệnh này ĐÃ ghi từ lần bấm trước — không ghi thêm.${soDu == null ? '' : ` Số dư: ${Number(soDu).toLocaleString()}đ.`} ${cauThem}`;
+}
+
 // Registrations API — GIAO-DIEN-2: trang Đăng ký / Export SX đã bỏ; chỉ còn "Thêm khách" ở màn Khách hàng (máy chủ tạo khách thật trong POS)
 export const registrationsApi = {
   create: (data) => api.post('/registrations', data),
