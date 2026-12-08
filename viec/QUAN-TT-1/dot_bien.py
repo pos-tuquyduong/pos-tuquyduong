@@ -18,6 +18,7 @@ CQ, CL = 'client/src/utils/thongTinQuan.js', 'client/src/utils/chuaLuu.js'
 MAN, TTK, TTM = 'client/src/pages/CaiDat/ThongTinQuan.jsx', 'client/src/pages/Kho/ThongTinKhach.jsx', 'client/src/components/ThongTinMon.jsx'
 SP, NL, ST, HC = 'client/src/pages/Kho/SanPham.jsx', 'client/src/components/NutLui.jsx', 'client/src/pages/Settings.jsx', 'client/src/components/ThanhLuu.jsx'
 LAY = 'client/src/components/Layout.jsx'
+TB, VN, TI = 'client/src/components/ThongBao.jsx', 'client/src/components/ViecNoi.jsx', 'client/src/components/ThanhTramIn.jsx'
 Q, HD = 'thu_QUANTT1.js', 'thu_HOPDONG_KH.js'
 KIEM_EMAIL = "if (v && chuanEmail(v)?.loi) return loi('EMAIL_SAI'"
 TRAN = "if ([...v].length > TRAN_QUAN[truong]) return loi('QUA_DAI'"
@@ -65,7 +66,9 @@ DOT_BIEN = [
   ('VS-QUANTT1-CHU-RIENG-THO', [(CQ, "chu[d] !== docChu(khongRieng).chu[d] ? [{ khoa, chu: chu[d] }]", "String(s[khoa]) !== String(s.store_name) ? [{ khoa, chu: String(s[khoa]) }]", 1)], r'✗ D1', Q),
   ('VS-QUANTT1-WEB-DAO', [(CQ, "String(s[TIEN_TO_AN_WEB + o.truong]) !== '1'", "String(s[TIEN_TO_AN_WEB + o.truong]) === '0'", 1)], r'✗ G1c', Q),
   ('BV-QUANTT1-COTHAYDOI-GOC', [(CL, "goc !== null && goc !== undefined && ", "", 1)], r'✗ E2b', Q),
-  ('VS-QUANTT1-HOI-VAN-DI', [(CL, "(coChuaLuu() ? datHoi(hoiBo(di)) : di())", "(coChuaLuu() ? (di(), datHoi(hoiBo(di))) : di())", 1)], r'✗ (E5b|F4 )', Q),
+  ('VS-QUANTT1-HOI-VAN-DI', [(CL, "(coChuaLuu() && datHoi ? datHoi(hoiBo(di)) : di())", "(coChuaLuu() && datHoi ? (di(), datHoi(hoiBo(di))) : di())", 1)], r'✗ (E5b|F4 )', Q),
+  ('VS-QUANTT1-HOI-CHUNG-MAC-DINH', [(CL, "(di, datHoi = hoiChung) =>", "(di, datHoi = null) =>", 1)], r'✗ E5g', Q),
+  ('BV-QUANTT1-HOI-TRUOC', [(CL, "(...a) => diHoacHoi(() => navigate(...a))", "(...a) => navigate(...a)", 1)], r'✗ E5g', Q),
   ('BV-QUANTT1-CHAN-LINK', [(CL, "{ if (coChuaLuu()) { e.preventDefault(); datHoi(hoiBo(di)); } }", "{}", 1)], r'✗ E5d', Q),
   ('VS-QUANTT1-CHAN-LINK-KHONG-CHAN', [(CL, "{ e.preventDefault(); datHoi(hoiBo(di)); }", "{ datHoi(hoiBo(di)); }", 1)], r'✗ E5d', Q),
   ('VS-QUANTT1-CHAN-LINK-LUON-CHAN', [(CL, "if (coChuaLuu()) { e.preventDefault();", "e.preventDefault(); if (coChuaLuu()) {", 1)], r'✗ E5f', Q),
@@ -80,12 +83,20 @@ DOT_BIEN = [
   ('VS-QUANTT1-LUI-MON-DI-LUON', [(SP, "onDongY: dong })\n    : dong());", "onDongY: dong }) && dong()\n    : dong());", 1)], r'✗ F3', Q),
   ('BV-QUANTT1-NUTLUI', [(NL, "onClick={() => diHoacHoi(ve, setHoi)}", "onClick={ve}", 1)], r'✗ F4 ', Q),
   ('VS-QUANTT1-NUTLUI-DI-LUON', [(NL, "onClick={() => diHoacHoi(ve, setHoi)}", "onClick={() => (ve(), diHoacHoi(ve, setHoi))}", 1)], r'✗ F4 ', Q),
+  ('VS-QUANTT1-DOI-THE-KHONG-DOI', [(ST, "const di = () => { setTab(t); sau(); };", "const di = () => { sau(); };", 1)], r'✗ F5', Q),
   ('BV-QUANTT1-DOI-THE', [(ST, "if (t !== tab) diHoacHoi(di, setHoiThe); else di();", "if (t !== tab && !window.confirm('Vẫn rời?')) return; di();", 1)], r'✗ F5', Q),
   ('VS-QUANTT1-DOI-THE-BO-ELSE', [(ST, "diHoacHoi(di, setHoiThe); else di();", "diHoacHoi(di, setHoiThe); di();", 1)], r'✗ F5', Q),
   ('BV-QUANTT1-MENU-TRAI', [(LAY, "onClick={(e) => { chon?.(); chanRoi(e, item.to); }}", "onClick={chon}", 1)], r'✗ F6 ', Q),
   ('BV-QUANTT1-MENU-DAY', [(LAY, "            onClick={(e) => chanRoi(e, item.to)}\n", "", 1)], r'✗ F6 ', Q),
   ('BV-QUANTT1-MAN-KHACH', [(LAY, "if (ma === 'man-khach') diHoacHoi(", "if (ma === 'man-khach') ((f) => f())(", 1)], r'✗ F6b', Q),
   ('BV-QUANTT1-DANG-XUAT', [(LAY, "const dangXuat = () => diHoacHoi(handleLogout, setHoiRoi);", "const dangXuat = handleLogout;", 1)], r'✗ F6b', Q),
+  ('VS-QUANTT1-CUNG-MAN', [(LAY, "=> to !== location.pathname && chanLink(", "=> chanLink(", 1)], r'✗ F7d', Q),
+  ('BV-QUANTT1-THOAT-DONG-KEO', [(LAY, "onClick={() => { chon?.(); dangXuat(); }}", "onClick={dangXuat}", 1)], r'✗ F7f', Q),
+  ('VS-QUANTT1-HOP-MENU-CAM', [(LAY, "const [hoiRoi, setHoiRoi] = useState(null);", "const [hoiRoi, datHoiThat] = useState(null); const setHoiRoi = () => {};", 1)], r'✗ F7a', Q),
+  ('BV-QUANTT1-HOI-CHUNG', [(LAY, "  useEffect(() => { dangKyHoi(setHoiRoi); return () => dangKyHoi(null); }, []);", "", 1)], r'✗ F6b', Q),
+  ('BV-QUANTT1-THONG-BAO', [(TB, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 3)], r'✗ F6c', Q),
+  ('BV-QUANTT1-DAI-VIEC', [(VN, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 1)], r'✗ F6c', Q),
+  ('BV-QUANTT1-TRAM-IN', [(TI, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 1)], r'✗ F6c', Q),
   ('BV-QUANTT1-HOP-MENU', [(LAY, "      <HopHoi hoi={hoiRoi} onO={() => setHoiRoi(null)} />\n", "", 1)], r'✗ F6b', Q),
   ('BV-QUANTT1-TEN-LUON-IN', [(MAN, "KHONG_AN.includes(o.hoaDon) ? <label", "false ? <label", 1)], r'✗ G1d', Q),
   ('VS-QUANTT1-DUNG-THEO-RONG', [(MAN, "{ settings: { [khoa]: null } }", "{ settings: { [khoa]: '' } }", 1)], r'✗ G3c', Q),

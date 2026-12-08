@@ -471,10 +471,11 @@ async function main() {
       if (/<Link\b/.test(src)) sai.push(`${f}: <Link`);
     }
     k('F6c K4: mọi lối rời màn trong components/*.jsx (thẻ thông báo, chuông, dải Cần duyệt, Trạm in…) dùng hoiTruoc(useNavigate()); chỉ Layout / NutLui miễn (đã qua diHoacHoi)', sai.length === 0, sai.join(' ‖ '));
-    k('F6b Layout: Màn khách + Đăng xuất hỏi qua diHoacHoi; hộp HopHoi vẽ một lần', /if \(ma === 'man-khach'\) diHoacHoi\(\(\) => navigate\('\/'/.test(lay)
+    k('F6b Layout: Màn khách + Đăng xuất hỏi qua diHoacHoi; hộp HopHoi vẽ một lần và đăng ký làm hộp chung (dangKyHoi)', /if \(ma === 'man-khach'\) diHoacHoi\(\(\) => navigate\('\/'/.test(lay)
       && /const dangXuat = \(\) => diHoacHoi\(handleLogout, setHoiRoi\);/.test(lay) && !/dangXuat=\{handleLogout\}/.test(lay)
       && (lay.match(/dangXuat=\{dangXuat\}/g) || []).length === (lay.match(/<NoiDungMenu\b/g) || []).length
-      && (lay.match(/<HopHoi hoi=\{hoiRoi\} onO=\{\(\) => setHoiRoi\(null\)\} \/>/g) || []).length === 1);
+      && (lay.match(/<HopHoi hoi=\{hoiRoi\} onO=\{\(\) => setHoiRoi\(null\)\} \/>/g) || []).length === 1
+      && /useEffect\(\(\) => \{ dangKyHoi\(setHoiRoi\); return \(\) => dangKyHoi\(null\); \}, \[\]\);/.test(lay));   // hộp chung cho hoiTruoc (E5g thử hành vi)
   });
 
   muc('[F7] Menu chính (Layout) — bấm thật: hỏi khi còn chưa lưu, đóng ngăn kéo trước khi hỏi, không hỏi oan (A5, soát vòng 2)');
