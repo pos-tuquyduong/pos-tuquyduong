@@ -145,12 +145,13 @@ async function main() {
   const mon = (i, sl = 1) => ({ product_id: sp[i].id, sx_product_type: sp[i].sx_product_type, sx_product_id: sp[i].sx_product_id, quantity: sl });
   let soSdt = 0;
   const sdtMoi = () => '0938' + String(600000 + (++soSdt));
-  /** Đơn 75.000 (50.000 + 25.000). tra: 'tien_mat' | 'tron' (50.000 tiền mặt + 25.000 CK). */
+  /** Đơn 75.000 (50.000 + 25.000). tra: 'tien_mat' | 'tron' (50.000 tiền mặt + 25.000 CK — quầy nay chặn trả kết hợp (TRA_KET_HOP) nên đơn
+   *  'tron' là DỮ LIỆU CŨ: tạo tiền mặt rồi đổi hai cột tiền). */
   const ban = async (sdt, tra = 'tien_mat') => {
-    const body = { customer_name: 'Khách HL2', ...(sdt ? { customer_phone: sdt } : {}), items: [mon(2), mon(0)],
-      ...(tra === 'tron' ? { payment_method: 'mixed', cash_amount: 50000, transfer_amount: 25000 } : { payment_method: 'cash', cash_amount: 75000 }) };
+    const body = { customer_name: 'Khách HL2', ...(sdt ? { customer_phone: sdt } : {}), items: [mon(2), mon(0)], payment_method: 'cash', cash_amount: 75000 };
     const r = await goi('POST', '/orders', body);
     if (r.status !== 200) throw new Error('không tạo được đơn: ' + moTa(r));
+    if (tra === 'tron') await db.run('UPDATE pos_orders SET cash_amount = 50000, transfer_amount = 25000 WHERE id = ?', [r.order.id]);
     return r.order;
   };
   let soThe = 0;
