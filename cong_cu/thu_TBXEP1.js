@@ -445,7 +445,8 @@ export { K, TB, S, D, AHA, renderToStaticMarkup, h, MemoryRouter };`;
     && /!laManBanHang\(pathname\)/.test(tb) && /querySelector\('\.bh-hang-quan'\)/.test(tb) && /createPortal\(<Vien [^>]*\/>, hang\)/.test(tb)
     && /const co = coChoVien\(hang, chon\);/.test(tb) && /useEffect\(\(\) => ganDauVien\(hang, co\), \[co, hang\]\);/.test(tb)
     && /bamChuongDangHien\(document\.querySelectorAll\('\.chuong-nut'\)\)/.test(tb) && /doi\.observe\(document\.body, \{ childList: true, subtree: true \}\)/.test(tb) && /doi\.disconnect\(\)/.test(tb)
-    && /onClick=\{\(\) => moTheHoi\(the, dieuHuong\)\}/.test(tb) && /onClick=\{moChuong\}/.test(tb)   // QUAN-TT-1: viên đi qua moTheHoi (hỏi khi còn chưa lưu) && /onClick=\{\(\) => boThe\(the\.id\)\}>×/.test(tb)
+    // QUAN-TT-1: viên đi qua moTheHoi (hỏi khi còn chưa lưu)
+    && /onClick=\{\(\) => moTheHoi\(the, dieuHuong\)\}/.test(tb) && /onClick=\{moChuong\}/.test(tb) && /onClick=\{\(\) => boThe\(the\.id\)\}>×/.test(tb)
     && /@media \(max-width: 768px\) \{[\s\S]*\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ display: none/.test(css)   // điện thoại: viên thay chỗ chữ tiêu đề
     && /className="bh-hang-quan"/.test(banHang) && /\.bh-hang-quan\[data-co-vien\] \.bh-ten-quan \{ order: -2; flex: 0 0 auto; \}/.test(css) && /\.bh-hang-quan \.vien-tb\s*\{[^}]*flex: 1 1 0;/.test(css) && /\.vien-tb \.vien-chu \{[^}]*overflow: hidden; text-overflow: ellipsis;/.test(css));
   // Q3 "đơn App / cần duyệt: ĐỎ": luật màu của biến thể phải CÙNG độ đặc hiệu với luật nền `.bh-hang-quan .vien-tb {` và đứng SAU nó (đã gây: `.vien-tb-app` (0,1,0) thua (0,2,0) → viên kem, không đỏ; chỉ đo getComputedStyle mới thấy)
