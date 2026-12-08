@@ -7,7 +7,7 @@ Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc fda3eaa   (khuôn cổn
 == CÂY GỐC fda3eaa · cong_cu/thu_TAMDUNGBH1.js: thoát 1
    ✗ A0 có client/src/pages/BanHang/NutTamDungApp.jsx  — chưa có tệp
    ✗ B1 BanHangMoi nhập NutTamDungApp và vẽ ĐÚNG một chỗ
-   ✗ B2 … nằm TRONG hàng trên bh-hang-quan (không trong tab nhóm / cột món / cột giỏ)  — 34597 · -1 · 35498
+   ✗ B2 … nằm TRONG hàng trên bh-hang-quan, là con TRỰC TIẾP ngay sau tên quán (không trong khung Kiểu màn / tab nhóm / cột món / cột giỏ)  — 34597 · -1 · 35498
    ✗ B3 nút dùng inTramApi.tomTat + inTramApi.tamDungApp nhập từ utils/api (cùng hàm Trạm in), không fetch riêng
    ✗ B5 cùng chữ Trạm in: "Tạm dừng in đơn App" + báo "Đã tạm dừng in đơn App" / "Đã in tiếp đơn App" có ở cả hai màn
    (phần C, ngoài dòng tổng) ✗ C1 ×8 (360 / 390 px · đang in / đang tạm dừng · có / không viên thông báo): không có nút của việc này — "cua":[]
@@ -16,7 +16,8 @@ Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc fda3eaa   (khuôn cổn
    (phần C, ngoài dòng tổng) ✗ C4 máy tính 1280 px · đang tạm dừng: hiện đủ chữ "Đang tạm dừng in đơn App · 12 đơn chờ"
    1 đạt · 5 hỏng
    (1 ca xanh trên gốc: B4 — Trạm in + api.js đã có inTramApi.tamDungApp từ trước, là NGUỒN dùng chung, không phải chỗ vá. Phần A dừng ở A0 vì chưa có tệp.)
-   Sau khi vá (HEAD): 24 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 26/26 phép qua.
+   Sau khi vá (HEAD): 25 đạt · 0 hỏng · [C] Chromium (ngoài dòng tổng): 26/26 phép qua.
+   (Soát vòng 1 — 010bd917: thêm ca A2c (trạm tắt vẫn hiện nút), siết B2; chạy lại trên gốc: vẫn 1 đạt · 5 hỏng như trên — phần A dừng ở A0.)
 
 == CÂY GỐC fda3eaa · ban_mau_pos/thu/thu_td.js: thoát 1
    [HỎNG] T1 đang in: nút "⏸ Tạm dừng in đơn App" nằm ở thanh trên (.dau) của màn Bán hàng  — <div class="dau"><h1>🛒 Bán hàng</h1>…
@@ -36,6 +37,6 @@ Lệnh: python3 viec/TAM-DUNG-BH-1/dot_bien.py --cay-goc fda3eaa   (khuôn cổn
    6 đạt · 14 hỏng
    (6 ca xanh trên gốc là ca "phải KHÔNG" / đối chứng: T1b, T1c, T2c, T6c (gốc in ngay lúc đơn tới), T7, T10 — đột biến BV-TD-BAN-MAU-IN-TIEP,
     VS-TD-BAN-MAU-QUAY-GIAO khoá T6c, T10 trên bản đã vá.) Bài bản mẫu không phải bài thử của cổng (cổng chỉ đọc cong_cu/) — ghi để đủ K3.
-   Sau khi vá (HEAD): 20 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 243 đạt · 0 hỏng (trước: 224).
+   Sau khi vá (HEAD): 20 đạt · 0 hỏng · bash ban_mau_pos/chay_thu.sh → TỔNG: 244 đạt · 0 hỏng (trước: 224).
 
-SỐ CA cong_cu/thu_TAMDUNGBH1.js: 24
+SỐ CA cong_cu/thu_TAMDUNGBH1.js: 25
