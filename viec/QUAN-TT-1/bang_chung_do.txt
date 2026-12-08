@@ -41,8 +41,12 @@ Lệnh: python3 viec/QUAN-TT-1/dot_bien.py --cay-goc ad36e89   (khuôn cổng A1
 
 == CÂY GỐC ad36e89 · cong_cu/thu_ANHAPP1.js (bài SỬA — danh sách trắng khoá /quan, LUAT §6.7: thêm ban_do, vẫn so BẰNG): thoát 1 — 87 đạt · 1 hỏng
    ✗ B4j /quan KHÔNG token → 200, đúng 6 khoá + success, lấy từ khoá store_name / store_address / store_phone  — {"success":true,"ten":"TÚ QUÝ ĐƯỜNG",…}
+== CÂY GỐC ad36e89 · cong_cu/thu_BAO1b.js (bài SỬA — LUAT §6.8: phiếu A5 đổi hộp hỏi đổi thẻ Cài đặt từ window.confirm sang HopHoi; đỏ trên gốc): thoát 1 — 128 đạt · 1 hỏng
+   ✗ C5 Settings.doiThe hỏi lại khi coChuaLuu() bằng hộp HopHoi (lời hoiBo) thay window.confirm
+   (lộ ra khi chạy npm test -- --day-du ở HEAD 0390e726: bản C5 cũ khoá window.confirm → đỏ trên code mới; sửa ở ccf10348)
 
-Số ca trên code ĐÃ VÁ (HEAD a8c27868):
+Số ca trên code ĐÃ VÁ (HEAD a8c27868; thu_BAO1b ở ccf10348):
 SỐ CA cong_cu/thu_QUANTT1.js: 108
 SỐ CA cong_cu/thu_HOPDONG_KH.js: 187
 SỐ CA cong_cu/thu_ANHAPP1.js: 88
+SỐ CA cong_cu/thu_BAO1b.js: 129
