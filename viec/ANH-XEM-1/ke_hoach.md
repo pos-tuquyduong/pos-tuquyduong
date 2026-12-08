@@ -5,7 +5,8 @@
   chung.js `export … from` lại — mọi chỗ nhập cũ không đổi), `khoiTuDataUrl` (data:…;base64 → Blob đúng byte), `taiAnhVe(anh, ten, layTep)`.
   `client/src/components/XemAnh.jsx` MỚI: `XemAnh` (hộp xem: nền tối, ảnh ≤ 96vw × 85vh giữ tỉ lệ, tên ảnh, ✕ / bấm nền / Esc đóng, nút Tải ảnh về) ·
   `BamXemAnh` (bọc ảnh nhỏ thành nút; chưa có ảnh → trả nguyên con, không bấm được) · `NutTaiAnh` (nút "Tải ảnh về" dùng ở hộp xem và cạnh ảnh).
-  CSS `.xem-anh-*` ở index.css, z-index 9200 (trên hộp thoại ≤ 2000 và thanh lưu 9000, dưới hỏi PIN 9500 và thông báo 10000).
+  CSS `.xem-anh-*` ở index.css, z-index 9995 (trên hộp thoại ≤ 2000, thanh lưu 9000, hỏi PIN 9500 và nút chuông nổi 9990; dưới thông báo 10000).
+  (Kế hoạch đầu ghi 9200, dưới hỏi PIN — vòng sửa 1 đổi 9995 vì chuông nổi 9990 đè; vòng sửa 2 hộp vẽ vào document.body bằng createPortal.)
   ~70 dòng. Rủi ro: XemAnh bị AnhMon.jsx nhập → KHÔNG được nhập utils/api (api.js đọc `import.meta.env` lúc nạp → bài thử dựng riêng AnhMon vỡ âm thầm;
   ANHTHE1 A3z canh). Vì vậy byte ảnh máy chủ lấy qua `layTep` do màn đưa vào (`api.taiTep`, có sẵn, không sửa api.js); ảnh data URL (nguyên liệu,
   hoá đơn, logo) tải được không cần `layTep`; ảnh blob ở máy (chưa lưu) → chỉ xem, không tải.
@@ -30,7 +31,8 @@ Ngân sách ~150 dòng code: ước 70 (chung) + 20 (OAnhThe + 5 màn) + ~35 (c�
 ## Ca thử (`cong_cu/thu_ANHXEM1.js`) ↔ Nghiệm thu
 Dựng thật bằng esbuild + bộ vẽ nhỏ có hook THEO TỪNG component (bung cả component con, giữ state theo vị trí) — bấm đi qua onClick thật.
 - A1: X1 hộp xem: ảnh đúng src, tên, ✕ đóng, bấm nền đóng, bấm trong hộp KHÔNG đóng, Esc đóng (phím khác không), gỡ lắng nghe phím khi đóng;
-  X2 CSS hộp: fixed + inset 0, ảnh max-width 96vw / max-height 85vh, object-fit contain, z-index số nguyên > 2000 và < 9500;
+  X2 CSS hộp: fixed + inset 0, ảnh max-width 96vw / max-height 85vh (vòng sửa 2: + min(85vh, 100dvh − 120px)), object-fit contain,
+  z-index số nguyên > max(9500, chuông nổi) và < 10000 (vòng sửa 1; kế hoạch đầu ghi < 9500); cỡ thật đo bằng Chromium ở mục D (vòng sửa 1–3);
   X3 Tải ảnh về: đường máy chủ → gọi `layTep(đường)` đúng MỘT lần, lưu đúng blob trả về, tên `hang-kim-cuong.webp`, không canvas;
   data URL → không gọi layTep, byte giải mã = byte gốc, đúng loại; blob: (chưa lưu) → không có nút; lỗi → báo lỗi, không lưu.
   X4 chung.js vẫn xuất tenTepAnh / luuAnhVe / TRE_THU_HOI_MS = đúng hàm của utils/anh.js (cùng tham chiếu).
