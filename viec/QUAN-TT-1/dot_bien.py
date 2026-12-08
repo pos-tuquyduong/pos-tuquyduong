@@ -16,11 +16,12 @@ GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 U, S, K, H = 'server/utils/thongTinQuan.js', 'server/routes/settings.js', 'server/routes/kh/index.js', 'HOP_DONG_API_KH.md'
 CQ, CL = 'client/src/utils/thongTinQuan.js', 'client/src/utils/chuaLuu.js'
 MAN, TTK, TTM = 'client/src/pages/CaiDat/ThongTinQuan.jsx', 'client/src/pages/Kho/ThongTinKhach.jsx', 'client/src/components/ThongTinMon.jsx'
-SP, NL, ST, HC = 'client/src/pages/Kho/SanPham.jsx', 'client/src/components/NutLui.jsx', 'client/src/pages/Settings.jsx', 'client/src/components/HopChuaLuu.jsx'
+SP, NL, ST, HC = 'client/src/pages/Kho/SanPham.jsx', 'client/src/components/NutLui.jsx', 'client/src/pages/Settings.jsx', 'client/src/components/ThanhLuu.jsx'
+LAY = 'client/src/components/Layout.jsx'
 Q, HD = 'thu_QUANTT1.js', 'thu_HOPDONG_KH.js'
 KIEM_EMAIL = "if (v && chuanEmail(v)?.loi) return loi('EMAIL_SAI'"
-TRAN = "else if ([...v].length > TRAN_QUAN[truong]) return loi('QUA_DAI'"
-KIEM_BAN_DO = "if (truong === 'ban_do' && v && !chuanBanDo(v)) {"
+TRAN = "if ([...v].length > TRAN_QUAN[truong]) return loi('QUA_DAI'"
+KIEM_BAN_DO = "v = chuanBanDo(v);\n        if (!v) return loi("
 AN_WEB = "String(cai[TIEN_TO_AN_WEB + t]) === '1'"
 GOI_KIEM = "    const quan = thongTinQuan.kiemCaiDat(settings);\n    if (quan.loi) return res.status(400).json({ success: false, ...quan.loi });\n"
 SACH = "    Object.assign(settings, quan.sach);"
@@ -31,15 +32,21 @@ DOT_BIEN = [
   # ── kiểm ô quán ở máy chủ (A1) ──
   ('BV-QUANTT1-EMAIL', [(U, KIEM_EMAIL, "if (false) return loi('EMAIL_SAI'", 1)], r'✗ A2 email sai', Q),
   ('VS-QUANTT1-EMAIL-BO-TRAN', [(U, "chuanEmail(v)?.loi", "!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(v)", 1)], r'✗ A2b email 121', Q),
-  ('BV-QUANTT1-TRAN', [(U, TRAN, "else if (false) return loi('QUA_DAI'", 1)], r'✗ A4 ', Q),
+  ('BV-QUANTT1-TRAN', [(U, TRAN, "if (false) return loi('QUA_DAI'", 1)], r'✗ A4 ', Q),
   ('VS-QUANTT1-TRAN-LECH-MOT', [(U, "[...v].length > TRAN_QUAN[truong]", "[...v].length >= TRAN_QUAN[truong]", 1)], r'✗ A4 .*đúng trần', Q),
-  ('BV-QUANTT1-BAN-DO', [(U, KIEM_BAN_DO, "if (false) {", 1)], r'✗ A3 link chỉ đường sai', Q),
+  ('BV-QUANTT1-BAN-DO', [(U, KIEM_BAN_DO, "if (false) return loi(", 1)], r'✗ A3 link chỉ đường sai', Q),
+  ('VS-QUANTT1-TRAN-TREN-CHU-GO', [(U, KIEM_BAN_DO, "if (!chuanBanDo(v)) return loi(", 1), (U, "    sach[khoa] = v;", "    sach[khoa] = truong === 'ban_do' && v ? chuanBanDo(v) : v;", 1)],
+    r'✗ A4c link có dấu', Q),
+  ('BV-QUANTT1-TEN-O', [(U, "`${TEN_O[truong]} tối đa", "`Ô này tối đa", 1)], r'✗ A4e', Q),
+  ('BV-QUANTT1-KIEU-CHU', [(U, "if (typeof settings[khoa] !== 'string') return loi(", "if (false) return loi(", 1)], r'✗ A4b', Q),
+  ('VS-QUANTT1-EMAIL-SO-CUNG', [(U, "(tối đa ${TOI_DA.EMAIL} ký tự)", "(tối đa 120 ký tự)", 1)], r'✗ E4', Q),
   ('VS-QUANTT1-BAN-DO-HTTP', [(U, "/^https:\\/\\//i.test(s)", "/^https?:\\/\\//i.test(s)", 1)], r'✗ A3 link chỉ đường sai \(http\)', Q),
   ('VS-QUANTT1-BAN-DO-DUOI', [(U, "u.hostname === 'maps.app.goo.gl'", "u.hostname.startsWith('maps.app.goo.gl')", 1)], r'✗ A3 link chỉ đường sai \(đuôi lạ\)', Q),
   ('VS-QUANTT1-BAN-DO-MAPSX', [(U, "/^\\/maps(\\/|$)/", "/^\\/maps/", 1)], r'✗ A3 link chỉ đường sai \(/mapsx\)', Q),
   ('VS-QUANTT1-BAN-DO-USER', [(U, "dung && !u.username && ", "dung && ", 1)], r'✗ A3 link chỉ đường sai \(userinfo\)', Q),
   ('BV-QUANTT1-CO-WEB', [(U, "  if (coSai) return loi(", "  if (false) return loi(", 1)], r'✗ A6 ', Q),
-  ('VS-QUANTT1-CO-WEB-TRUONG-LA', [(U, "!(k.slice(TIEN_TO_AN_WEB.length) in KHOA_QUAN && ", "!(", 1)], r'✗ A6 cờ web trường lạ', Q),
+  ('VS-QUANTT1-CO-WEB-TRUONG-LA', [(U, "!(Object.hasOwn(KHOA_QUAN, k.slice(TIEN_TO_AN_WEB.length)) && ", "!(", 1)], r'✗ A6 cờ web trường lạ', Q),
+  ('VS-QUANTT1-CO-WEB-IN', [(U, "Object.hasOwn(KHOA_QUAN, k.slice(TIEN_TO_AN_WEB.length))", "k.slice(TIEN_TO_AN_WEB.length) in KHOA_QUAN", 1)], r'✗ A6 cờ web tên kế thừa toString', Q),
   ('BV-QUANTT1-GOI-KIEM', [(S, GOI_KIEM, "    const quan = { sach: {} };\n", 1)], r'✗ A2 email sai', Q),
   ('BV-QUANTT1-SACH', [(S, SACH, "", 1)], r'✗ A(1 lưu 6 ô|3c link chữ hoa)', Q),
   # ── /api/kh/quan (A2, A4) ──
@@ -58,16 +65,28 @@ DOT_BIEN = [
   ('VS-QUANTT1-CHU-RIENG-THO', [(CQ, "chu[d] !== docChu(khongRieng).chu[d] ? [{ khoa, chu: chu[d] }]", "String(s[khoa]) !== String(s.store_name) ? [{ khoa, chu: String(s[khoa]) }]", 1)], r'✗ D1', Q),
   ('VS-QUANTT1-WEB-DAO', [(CQ, "String(s[TIEN_TO_AN_WEB + o.truong]) !== '1'", "String(s[TIEN_TO_AN_WEB + o.truong]) === '0'", 1)], r'✗ G1c', Q),
   ('BV-QUANTT1-COTHAYDOI-GOC', [(CL, "goc !== null && goc !== undefined && ", "", 1)], r'✗ E2b', Q),
+  ('VS-QUANTT1-HOI-VAN-DI', [(CL, "(coChuaLuu() ? datHoi(hoiBo(di)) : di())", "(coChuaLuu() ? (di(), datHoi(hoiBo(di))) : di())", 1)], r'✗ (E5b|F4 )', Q),
+  ('BV-QUANTT1-CHAN-LINK', [(CL, "{ if (coChuaLuu()) { e.preventDefault(); datHoi(hoiBo(di)); } }", "{}", 1)], r'✗ E5d', Q),
+  ('VS-QUANTT1-CHAN-LINK-KHONG-CHAN', [(CL, "{ e.preventDefault(); datHoi(hoiBo(di)); }", "{ datHoi(hoiBo(di)); }", 1)], r'✗ E5d', Q),
+  ('VS-QUANTT1-CHAN-LINK-LUON-CHAN', [(CL, "if (coChuaLuu()) { e.preventDefault();", "e.preventDefault(); if (coChuaLuu()) {", 1)], r'✗ E5f', Q),
   # ── quầy: màn (A1–A3, A5) ──
   ('BV-QUANTT1-THU-GON', [(TTK, "if (coDoi) setHoi(", "if (false) setHoi(", 1)], r'✗ F1c', Q),
   ('VS-QUANTT1-THU-GON-KHONG-DONG', [(TTK, "hoiBo(() => { setCoDoi(false); setMo(false); })", "hoiBo(() => { setCoDoi(false); })", 1)], r'✗ F1e', Q),
+  ('BV-QUANTT1-THU-TU-TICH', [(TTM, "coThayDoi(goc, { nhuCau: [...nhuCau].sort(), theChat: [...theChat].sort(), chu })", "coThayDoi(goc, { nhuCau, theChat, chu })", 1)], r'✗ F2d', Q),
   ('BV-QUANTT1-FORM-SO', [(TTM, "  useChuaLuu('thong-tin-mon', coDoi);\n", "", 1)], r'✗ F2b', Q),
   ('VS-QUANTT1-FORM-GOC-SAU-LUU', [(TTM, "      setGoc(moi); ", "      ", 1)], r'✗ F2c', Q),
   ('BV-QUANTT1-BEFOREUNLOAD', [(HC, "    if (coTrang) window.addEventListener('beforeunload', chan);\n", "", 1)], r'✗ F2b', Q),
   ('BV-QUANTT1-LUI-MON', [(SP, "((coDoi || coChuaLuu())", "(coDoi", 1)], r'✗ F3', Q),
-  ('BV-QUANTT1-NUTLUI', [(NL, "onClick={() => (coChuaLuu() ? setHoi(hoiBo(ve)) : ve())}", "onClick={ve}", 1)], r'✗ F4 ', Q),
-  ('VS-QUANTT1-NUTLUI-DI-LUON', [(NL, "setHoi(hoiBo(ve)) : ve()", "(ve(), setHoi(hoiBo(ve))) : ve()", 1)], r'✗ F4 ', Q),
-  ('BV-QUANTT1-DOI-THE', [(ST, "if (t !== tab && coChuaLuu()) setHoiThe(hoiBo(di)); else di();", "if (t !== tab && coChuaLuu() && !window.confirm('Vẫn rời?')) return; di();", 1)], r'✗ F5', Q),
+  ('VS-QUANTT1-LUI-MON-DI-LUON', [(SP, "onDongY: dong })\n    : dong());", "onDongY: dong }) && dong()\n    : dong());", 1)], r'✗ F3', Q),
+  ('BV-QUANTT1-NUTLUI', [(NL, "onClick={() => diHoacHoi(ve, setHoi)}", "onClick={ve}", 1)], r'✗ F4 ', Q),
+  ('VS-QUANTT1-NUTLUI-DI-LUON', [(NL, "onClick={() => diHoacHoi(ve, setHoi)}", "onClick={() => (ve(), diHoacHoi(ve, setHoi))}", 1)], r'✗ F4 ', Q),
+  ('BV-QUANTT1-DOI-THE', [(ST, "if (t !== tab) diHoacHoi(di, setHoiThe); else di();", "if (t !== tab && !window.confirm('Vẫn rời?')) return; di();", 1)], r'✗ F5', Q),
+  ('VS-QUANTT1-DOI-THE-BO-ELSE', [(ST, "diHoacHoi(di, setHoiThe); else di();", "diHoacHoi(di, setHoiThe); di();", 1)], r'✗ F5', Q),
+  ('BV-QUANTT1-MENU-TRAI', [(LAY, "onClick={(e) => { chon?.(); chanRoi(e, item.to); }}", "onClick={chon}", 1)], r'✗ F6 ', Q),
+  ('BV-QUANTT1-MENU-DAY', [(LAY, "            onClick={(e) => chanRoi(e, item.to)}\n", "", 1)], r'✗ F6 ', Q),
+  ('BV-QUANTT1-MAN-KHACH', [(LAY, "if (ma === 'man-khach') diHoacHoi(", "if (ma === 'man-khach') ((f) => f())(", 1)], r'✗ F6b', Q),
+  ('BV-QUANTT1-DANG-XUAT', [(LAY, "const dangXuat = () => diHoacHoi(handleLogout, setHoiRoi);", "const dangXuat = handleLogout;", 1)], r'✗ F6b', Q),
+  ('BV-QUANTT1-HOP-MENU', [(LAY, "      <HopHoi hoi={hoiRoi} onO={() => setHoiRoi(null)} />\n", "", 1)], r'✗ F6b', Q),
   ('BV-QUANTT1-TEN-LUON-IN', [(MAN, "KHONG_AN.includes(o.hoaDon) ? <label", "false ? <label", 1)], r'✗ G1d', Q),
   ('VS-QUANTT1-DUNG-THEO-RONG', [(MAN, "{ settings: { [khoa]: null } }", "{ settings: { [khoa]: '' } }", 1)], r'✗ G3c', Q),
   ('BV-QUANTT1-SO-THONG-TIN-QUAN', [(MAN, "  useChuaLuu('thong-tin-quan', coThayDoi(goc, v));\n", "", 1)], r'✗ G2 sửa ô', Q),
