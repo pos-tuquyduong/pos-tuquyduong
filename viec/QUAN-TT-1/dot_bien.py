@@ -81,11 +81,11 @@ DOT_BIEN = [
   ('BV-QUANTT1-BEFOREUNLOAD', [(HC, "    if (coTrang) window.addEventListener('beforeunload', chan);\n", "", 1)], r'✗ F2b', Q),
   ('BV-QUANTT1-LUI-MON', [(SP, "((coDoi || coChuaLuu())", "(coDoi", 1)], r'✗ F3', Q),
   ('VS-QUANTT1-LUI-MON-DI-LUON', [(SP, "onDongY: dong })\n    : dong());", "onDongY: dong }) && dong()\n    : dong());", 1)], r'✗ F3', Q),
-  ('BV-QUANTT1-NUTLUI', [(NL, "onClick={() => diHoacHoi(ve, setHoi)}", "onClick={ve}", 1)], r'✗ F4 ', Q),
-  ('VS-QUANTT1-NUTLUI-DI-LUON', [(NL, "onClick={() => diHoacHoi(ve, setHoi)}", "onClick={() => (ve(), diHoacHoi(ve, setHoi))}", 1)], r'✗ F4 ', Q),
+  ('BV-QUANTT1-NUTLUI', [(NL, "onClick={() => diHoacHoi(ve)}", "onClick={ve}", 1)], r'✗ F4 ', Q),
+  ('VS-QUANTT1-NUTLUI-DI-LUON', [(NL, "onClick={() => diHoacHoi(ve)}", "onClick={() => (ve(), diHoacHoi(ve))}", 1)], r'✗ F4 ', Q),
   ('VS-QUANTT1-DOI-THE-KHONG-DOI', [(ST, "const di = () => { setTab(t); sau(); };", "const di = () => { sau(); };", 1)], r'✗ F5', Q),
-  ('BV-QUANTT1-DOI-THE', [(ST, "if (t !== tab) diHoacHoi(di, setHoiThe); else di();", "if (t !== tab && !window.confirm('Vẫn rời?')) return; di();", 1)], r'✗ F5', Q),
-  ('VS-QUANTT1-DOI-THE-BO-ELSE', [(ST, "diHoacHoi(di, setHoiThe); else di();", "diHoacHoi(di, setHoiThe); di();", 1)], r'✗ F5', Q),
+  ('BV-QUANTT1-DOI-THE', [(ST, "if (t !== tab) diHoacHoi(di); else di();", "if (t !== tab && !window.confirm('Vẫn rời?')) return; di();", 1)], r'✗ F5', Q),
+  ('VS-QUANTT1-DOI-THE-BO-ELSE', [(ST, "diHoacHoi(di); else di();", "diHoacHoi(di); di();", 1)], r'✗ F5', Q),
   ('BV-QUANTT1-MENU-TRAI', [(LAY, "onClick={(e) => { chon?.(); chanRoi(e, item.to); }}", "onClick={chon}", 1)], r'✗ F6 ', Q),
   ('BV-QUANTT1-MENU-DAY', [(LAY, "            onClick={(e) => chanRoi(e, item.to)}\n", "", 1)], r'✗ F6 ', Q),
   ('BV-QUANTT1-MAN-KHACH', [(LAY, "if (ma === 'man-khach') diHoacHoi(", "if (ma === 'man-khach') ((f) => f())(", 1)], r'✗ F6b', Q),
@@ -94,8 +94,15 @@ DOT_BIEN = [
   ('BV-QUANTT1-THOAT-DONG-KEO', [(LAY, "onClick={() => { chon?.(); dangXuat(); }}", "onClick={dangXuat}", 1)], r'✗ F7f', Q),
   ('VS-QUANTT1-HOP-MENU-CAM', [(LAY, "const [hoiRoi, setHoiRoi] = useState(null);", "const [hoiRoi, datHoiThat] = useState(null); const setHoiRoi = () => {};", 1)], r'✗ F7a', Q),
   ('BV-QUANTT1-HOI-CHUNG', [(LAY, "  useEffect(() => { dangKyHoi(setHoiRoi); return () => dangKyHoi(null); }, []);", "", 1)], r'✗ F6b', Q),
-  ('BV-QUANTT1-THONG-BAO', [(TB, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 3)], r'✗ F6c', Q),
-  ('BV-QUANTT1-DAI-VIEC', [(VN, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 1)], r'✗ F6c', Q),
+  ('BV-QUANTT1-THONG-BAO', [(TB, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 1)], r'✗ F6c', Q),
+  ('BV-QUANTT1-THE-HOI', [(TB, "const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));", "const moTheHoi = (t, navigate) => moThe(t, navigate);", 1)], r'✗ F8 ', Q),
+  ('VS-QUANTT1-THE-HOI-SAU', [(TB, "const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));", "const moTheHoi = (t, navigate) => moThe(t, (x) => diHoacHoi(() => navigate(x)));", 1)], r'✗ F8 ', Q),
+  ('VS-QUANTT1-THE-HOI-KHONG-TOI', [(TB, "const moTheHoi = (t, navigate) => (t.toi ? diHoacHoi(() => moThe(t, navigate)) : moThe(t, navigate));", "const moTheHoi = (t, navigate) => diHoacHoi(() => moThe(t, navigate));", 1)], r'✗ F8e', Q),
+  ('BV-QUANTT1-THE-GOC', [(TB, "const mo = (t) => moTheHoi(t, navigate);", "const mo = (t) => moThe(t, navigate);", 1)], r'✗ F8f', Q),
+  ('BV-QUANTT1-DAI-VIEC', [(VN, "onClick={() => diHoacHoi(() => { viec.xemMoi(); navigate('/viec'); })}", "onClick={() => { viec.xemMoi(); navigate('/viec'); }}", 1)], r'✗ F8g', Q),
+  ('VS-QUANTT1-DAI-VIEC-XEM-TRUOC', [(VN, "onClick={() => diHoacHoi(() => { viec.xemMoi(); navigate('/viec'); })}", "onClick={() => { viec.xemMoi(); diHoacHoi(() => navigate('/viec')); }}", 1)], r'✗ F8g', Q),
+  ('BV-QUANTT1-LUU-NAP-LAI', [(MAN, "baoXong('Đã lưu thông tin quán'); await tai();", "baoXong('Đã lưu thông tin quán');", 1)], r'✗ G2d', Q),
+  ('BV-QUANTT1-TICH-WEB', [(MAN, "onChange={() => doi('web', o.truong, !v.web[o.truong])}", "onChange={() => {}}", 1)], r'✗ G2e', Q),
   ('BV-QUANTT1-TRAM-IN', [(TI, "const navigate = hoiTruoc(useNavigate());", "const navigate = useNavigate();", 1)], r'✗ F6c', Q),
   ('BV-QUANTT1-HOP-MENU', [(LAY, "      <HopHoi hoi={hoiRoi} onO={() => setHoiRoi(null)} />\n", "", 1)], r'✗ F6b', Q),
   ('BV-QUANTT1-TEN-LUON-IN', [(MAN, "KHONG_AN.includes(o.hoaDon) ? <label", "false ? <label", 1)], r'✗ G1d', Q),
@@ -168,7 +175,7 @@ def doi_chung():
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-BAI_DOI = ['cong_cu/thu_QUANTT1.js', 'cong_cu/thu_HOPDONG_KH.js', 'cong_cu/thu_ANHAPP1.js', 'cong_cu/thu_BAO1b.js']
+BAI_DOI = ['cong_cu/thu_QUANTT1.js', 'cong_cu/thu_HOPDONG_KH.js', 'cong_cu/thu_ANHAPP1.js', 'cong_cu/thu_BAO1b.js', 'cong_cu/thu_TBXEP1.js']
 
 
 def chay_cay_goc(sha):
