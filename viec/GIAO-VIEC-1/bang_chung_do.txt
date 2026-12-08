@@ -8,7 +8,15 @@ GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 69 hỏng · tổng 73 ca
   ✗ G2 nhân viên A KHÔNG thấy việc "Riêng người làm" của B; ✗ G3 việc cần ảnh: báo xong KHÔNG ảnh → 400 CAN_ANH — HTTP 404;
   ✗ K4 POST /kho/viec/:id/xong với việc giao cần ảnh → 409 VIEC_GIAO; ✗ G5 ảnh: 30 ngày − 1 giây GIỮ, đúng 30 ngày XOÁ).
 ĐÃ VÁ:         GIAO-VIEC-1: 73 đạt · 0 hỏng · tổng 73 ca
-SỐ CA thu_GIAOVIEC1.js: 73
+SỐ CA thu_GIAOVIEC1.js: 85
+VÒNG SỬA 1 (soát vòng 1 — bài thêm 12 ca, commit e2c451f; chạy lại cả gốc lẫn bản đã vá):
+GỐC b2fb2e3:   GIAO-VIEC-1: 4 đạt · 81 hỏng · tổng 85 ca (4 ca xanh vẫn là 4 ca K5 cũ như trên)
+TRƯỚC VÒNG 1 (code 7c1d24f, chép server/ + client/src/ ra nháp, chạy --may-chu / --src): 78 đạt · 7 hỏng · tổng 85 ca —
+  ✗ G1 "Cuối ca" đóng qua nửa đêm … · ✗ G2 nhóm QUÁ HẠN (cờ máy chủ) … · ✗ [K5] G2 quản lý đứng ca là người làm việc Ca sáng ·
+  ✗ G3 Làm lại bản lặp HÔM QUA → người làm vẫn thấy … · ✗ G4 ViecNoi thật: máy dùng chung … · ✗ G4 ViecNoi thật: thẻ nhắc … · ✗ G5 Ngừng lặp …
+  (5 ca mới xanh trên 7c1d24f là KHOÁ cho code vốn đúng — đột biến BV-XONG-DUA-GHI, BV-TU-DUYET-DAT/-LAM-LAI, BV-KIEM-DUA-DAT/-LAM-LAI, BV-GIAO-DOC-KHO,
+  BV-DAI-NHAC chứng minh chúng bắt.)
+ĐÃ VÁ (vòng 1):  GIAO-VIEC-1: 85 đạt · 0 hỏng · tổng 85 ca
 (chạy lại sau khi đổi đường dẫn pages/Viec/giaoViec.js → tinhGiao.js, commit 205e894: GỐC 4 đạt · 69 hỏng · 73 · ĐÃ VÁ 73 · 0 — không đổi)
 
 == Bài cũ sửa ĐÚNG dòng danh sách BANG_KHONG_XUAT_EXCEL (LUAT §6.7 — thêm kho_anh_viec, vẫn so BẰNG) — đỏ trên gốc, là bài sửa thường ==

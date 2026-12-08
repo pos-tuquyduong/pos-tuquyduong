@@ -31,7 +31,7 @@ export function useViec(nguoi) {
     let tat = false;
     const hoi = async () => {
       try {
-        const t = await viecApi.tomTatCa(thamCa());
+        const t = await viecApi.tomTat(thamCa());
         if (tat) return;
         const daXem = docTap(kBiet) || new Set();
         setTom({ so: Number(t.so) || 0, deBiet: (t.de_biet || []).filter((d) => !daXem.has(d.id)) });

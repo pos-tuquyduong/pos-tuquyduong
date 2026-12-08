@@ -84,9 +84,10 @@ const TEN_TOI_DA = 120, GHI_CHU_TOI_DA = 300;
 const GIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Người làm của việc: giao một người → đúng người đó; Cả quán → mọi người; ca sáng / tối → nhân viên (đã chọn ca thì đúng ca). */
+/** Người làm của việc: giao một người → đúng người đó; Cả quán → mọi người; ca sáng / tối → nhân viên + quản lý đứng ca (cùng Kho viecHienCho;
+ *  đã chọn ca thì đúng ca). */
 const laNguoiLam = (v, { nguoi, vaiTro, ca }) => (v.nguoi_nhan ? v.nguoi_nhan === nguoi
-  : v.giao === 'tat_ca' || (vaiTro === 'staff' && (v.giao === 'sang' || v.giao === 'toi') && (!ca || ca === v.giao)));
+  : v.giao === 'tat_ca' || ((vaiTro === 'staff' || vaiTro === 'manager') && (v.giao === 'sang' || v.giao === 'toi') && (!ca || ca === v.giao)));
 /** MỘT vị từ xem cho danh sách, ảnh, nhắc: chủ quán · người giao · người làm · "+ Quản lý" với quản lý · "Cả quán". */
 const xemDuoc = (v, ai) => ai.vaiTro === 'owner' || v.nguoi_giao === ai.nguoi || laNguoiLam(v, ai)
   || (v.ai_xem === 'ql' && ai.vaiTro === 'manager') || v.ai_xem === 'tat_ca';
@@ -100,13 +101,14 @@ function mocDon(luc) {
   return { anh: congPhut(luc, -GIU_ANH_NGAY * 1440), dong: `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}${luc.slice(7, 10)}` };
 }
 
-/** Hạn người giao chọn → { han_luc, gio_han } | { loi }. Máy chủ tự tính theo `luc` (không tin giờ máy gửi). dong = giờ đóng cửa hôm nay (null = chưa cài). */
+/** Hạn người giao chọn → { han_luc, gio_han } | { loi }. Máy chủ tự tính theo `luc` (không tin giờ máy gửi). dong = giờ đóng cửa hôm nay (null = chưa cài).
+ *  "Cuối ca": việc một lần hạn đúng giờ đóng (kể cả qua nửa đêm); gio_han (giờ trong ngày cho việc LẶP) = giờ đóng nếu cùng ngày, đóng qua nửa đêm → 23:59. */
 function tinhHan(han, luc, dong) {
   const h = han || { kieu: 'khong' }, ngay = luc.slice(0, 10);
   if (h.kieu === 'khong') return { han_luc: null, gio_han: null };
   if (h.kieu === 'mot_gio') return { han_luc: congPhut(luc, 60), gio_han: null };
   if (h.kieu === 'truoc') return GIO.test(h.gio) ? { han_luc: `${ngay}T${h.gio}:00`, gio_han: h.gio } : { loi: 'Giờ hạn dạng HH:mm (00:00–23:59)' };
-  if (h.kieu === 'cuoi_ca') { const c = dong || `${ngay}T23:59:00`; return { han_luc: c, gio_han: c.slice(11, 16) }; }
+  if (h.kieu === 'cuoi_ca') { const c = dong || `${ngay}T23:59:00`; return { han_luc: c, gio_han: c.slice(0, 10) === ngay ? c.slice(11, 16) : '23:59' }; }
   if (h.kieu === 'ngay') {
     if (!NGAY.test(h.ngay) || h.ngay < ngay || Number.isNaN(Date.parse(h.ngay + 'T00:00:00Z'))) return { loi: 'Chọn ngày hạn từ hôm nay trở đi' };
     if (h.gio != null && h.gio !== '' && !GIO.test(h.gio)) return { loi: 'Giờ hạn dạng HH:mm (00:00–23:59)' };

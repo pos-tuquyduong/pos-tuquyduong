@@ -18,7 +18,8 @@ const chuan = (v) => ({ ...v, id: Number(v.id), mau_id: v.mau_id == null ? null 
   co_anh: Number(v.co_anh) });
 /** Dòng cho màn: cờ máy chủ tính (quá hạn, nhắc, vai của người xem) — màn không tự tính lại. */
 const choMan = (v, ai, luc, phut) => ({ ...chuan(v), qua_han: tinh.quaHan(v, luc), nhac: tinh.trangThaiNhac(v, luc, phut), la_nguoi_lam: tinh.laNguoiLam(v, ai),
-  duoc_kiem: v.kiem_tt === 'cho' && laNguoiKiem(v, ai) && v.nguoi_xong !== ai.nguoi, duoc_ngung_lap: v.mau_id != null && laNguoiKiem(v, ai) });
+  duoc_kiem: v.kiem_tt === 'cho' && laNguoiKiem(v, ai) && v.nguoi_xong !== ai.nguoi, lap: Number(v.con_lap) === 1,
+  duoc_ngung_lap: Number(v.con_lap) === 1 && laNguoiKiem(v, ai) });
 const phutNhac = async (csdl) => (await duLieu.docCaiDat(csdl)).giao_viec.het_han_phut;
 
 /** Sinh bản HÔM NAY của mọi mẫu giao đúng thứ — INSERT OR IGNORE trên ux_kho_viec_ngay_mau: mở bao nhiêu lần cũng MỘT bản / mẫu / ngày. */
@@ -44,9 +45,11 @@ async function moiNgay(csdl, luc) {
   ngayDaLam = luc.slice(0, 10);
 }
 
-/** Việc còn hiện: chưa xong (bản lặp chỉ của hôm nay — bỏ lỡ hôm qua không kéo sang), xong hôm nay, hoặc đang chờ kiểm. */
-const docHien = (csdl, luc) => csdl.query(`SELECT ${COT} FROM kho_viec WHERE nguoi_giao IS NOT NULL
-  AND ((xong_luc IS NULL AND (mau_id IS NULL OR ngay = ?)) OR xong_luc >= ? OR kiem_tt = 'cho') ORDER BY id DESC`, [luc.slice(0, 10), luc.slice(0, 10) + 'T00:00:00']);
+/** MỘT vị từ "chưa xong còn phải làm" cho danh sách VÀ nhắc: việc một lần; bản lặp của hôm nay (bỏ lỡ hôm qua không kéo sang); bản bị "Làm lại" (mọi ngày). */
+const CON_LAM = "xong_luc IS NULL AND (mau_id IS NULL OR ngay = ? OR kiem_tt = 'lam_lai')";
+/** Việc còn hiện: còn phải làm (CON_LAM), xong hôm nay, hoặc đang chờ kiểm. con_lap = mẫu lặp còn (chưa "Ngừng lặp"). */
+const docHien = (csdl, luc) => csdl.query(`SELECT ${COT}, EXISTS (SELECT 1 FROM kho_viec_mau m WHERE m.id = kho_viec.mau_id AND m.nguoi_giao IS NOT NULL) AS con_lap
+  FROM kho_viec WHERE nguoi_giao IS NOT NULL AND ((${CON_LAM}) OR xong_luc >= ? OR kiem_tt = 'cho') ORDER BY id DESC`, [luc.slice(0, 10), luc.slice(0, 10) + 'T00:00:00']);
 
 async function danhSach(csdl, ai, luc) {
   await sinh(csdl, luc);
@@ -126,8 +129,8 @@ async function ngungLap(tx, id, ai) {
   const v = await docMot(tx, id);
   if (!v || v.mau_id == null) return loi(404, 'KHONG_THAY', 'Không thấy việc lặp lại');
   if (!laNguoiKiem(v, ai)) return loi(403, 'KHONG_CO_QUYEN', 'Chỉ người giao hoặc chủ quán ngừng việc lặp lại');
-  await tx.run('DELETE FROM kho_viec_mau WHERE id = ? AND nguoi_giao IS NOT NULL', [Number(v.mau_id)]);
-  return {};
+  const u = await tx.run('DELETE FROM kho_viec_mau WHERE id = ? AND nguoi_giao IS NOT NULL', [Number(v.mau_id)]);
+  return u.changes === 1 ? {} : loi(404, 'KHONG_THAY', 'Việc này đã ngừng lặp lại');
 }
 
 /** Việc chờ kiểm của người xem (hộp Cần duyệt): chủ quán mọi việc, quản lý việc mình giao. */
@@ -138,8 +141,7 @@ async function choKiem(csdl, ai) {
 
 /** Nhắc cho NGƯỜI hỏi: việc mình làm sắp / quá hạn; việc mình giao (chủ quán: mọi việc) quá hạn. */
 async function nhac(csdl, ai, luc, phut) {
-  const ds = await csdl.query(`SELECT ${COT} FROM kho_viec WHERE nguoi_giao IS NOT NULL AND xong_luc IS NULL AND han_luc IS NOT NULL AND (mau_id IS NULL OR ngay = ?)`,
-    [luc.slice(0, 10)]);
+  const ds = await csdl.query(`SELECT ${COT} FROM kho_viec WHERE nguoi_giao IS NOT NULL AND han_luc IS NOT NULL AND ${CON_LAM}`, [luc.slice(0, 10)]);
   const ra = [];
   for (const v of ds) {
     const lam = tinh.laNguoiLam(v, ai);

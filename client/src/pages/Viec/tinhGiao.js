@@ -9,10 +9,10 @@ export const THU = [[2, 'T2'], [3, 'T3'], [4, 'T4'], [5, 'T5'], [6, 'T6'], [7, '
 /** Nút (+) giao việc: chỉ chủ quán + quản lý (máy chủ cũng chặn — 403). */
 export const hienNutThem = (vaiTro) => vaiTro === 'owner' || vaiTro === 'manager';
 
-/** Ba nhóm: QUÁ HẠN · ĐANG CHỜ LÀM · XONG (hôm nay / chờ kiểm) — việc mới trên cùng. luc = giờ máy chủ trả (bay_gio). */
-export function nhomViec(ds, luc) {
+/** Ba nhóm: QUÁ HẠN · ĐANG CHỜ LÀM · XONG (hôm nay / chờ kiểm) — việc mới trên cùng. Quá hạn = cờ qua_han MÁY CHỦ tính (màn không tự tính lại). */
+export function nhomViec(ds) {
   const moi = [...(ds || [])].sort((a, b) => b.id - a.id);
-  const qua = (v) => !v.xong_luc && !!v.han_luc && luc > v.han_luc;
+  const qua = (v) => !v.xong_luc && !!v.qua_han;
   return { qua: moi.filter(qua), cho: moi.filter((v) => !v.xong_luc && !qua(v)), xong: moi.filter((v) => v.xong_luc) };
 }
 

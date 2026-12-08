@@ -139,7 +139,7 @@ export default function GiaoViec({ vaiTro, nguoi: toi }) {
 
   if (!dl) return <div><LoiO loi={loi && `Chưa tải được việc: ${loi}`} />{!loi && <div className="viec-phu">Đang tải…</div>}</div>;
   const [kieu, gt] = loc.split(':');
-  const nhom = nhomViec(locViec(dl.viec, { kieu, gia_tri: gt }, toi), dl.bay_gio);
+  const nhom = nhomViec(locViec(dl.viec, { kieu, gia_tri: gt }, toi));
   const dongViec = (v) => (
     <div key={v.id} className="viec-the" style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
       {v.la_nguoi_lam && !v.xong_luc && (v.can_anh
@@ -154,7 +154,7 @@ export default function GiaoViec({ vaiTro, nguoi: toi }) {
           <Nhan mau="tim">{TEN_AI_XEM[v.ai_xem] || TEN_AI_XEM.ql}</Nhan>
           {v.can_anh === 1 && <Nhan mau="xanh">📷 cần ảnh</Nhan>}
           {v.han_luc && <Nhan mau={v.qua_han ? 'do' : 'vang'}>{v.qua_han ? 'quá hạn ' : 'hạn '}{gio(v.han_luc)}</Nhan>}
-          {v.mau_id != null && <Nhan mau="xanh">lặp lại</Nhan>}
+          {v.lap && <Nhan mau="xanh">lặp lại</Nhan>}
         </span>
         <span className="viec-phu">{v.nguoi_giao} giao cho {v.nguoi_nhan || TEN_CA[v.giao] || v.giao}
           {v.xong_luc && ` · xong ${gio(v.xong_luc)} bởi ${v.nguoi_xong}`}
