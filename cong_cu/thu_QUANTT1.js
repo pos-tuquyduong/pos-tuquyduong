@@ -456,10 +456,10 @@ async function main() {
     // F6 menu chính (Layout): MỌI NavLink (thanh trái + thanh đáy) chặn qua chanLink; Màn khách + Đăng xuất qua diHoacHoi (soát vòng 1 — K4)
     const lay = doc(path.join(CLIENT, 'components', 'Layout.jsx'));
     const soNav = (lay.match(/<NavLink\b/g) || []).length;
-    k('F6 Layout: mọi <NavLink> (thanh trái + thanh đáy) gọi chanRoi(e, item.to) — chanRoi = chanLink(e, () => navigate(to), setHoiRoi)',
+    k('F6 Layout: mọi <NavLink> (thanh trái + thanh đáy) gọi chanRoi(e, item.to) — chanRoi = chanLink(e, () => navigate(to), setHoiRoi) trừ mục của màn đang đứng (F7d)',
       soNav === 2 && (lay.match(/onClick=\{\(e\) => \{ chon\?\.\(\); chanRoi\(e, item\.to\); \}\}/g) || []).length === 1
       && (lay.match(/onClick=\{\(e\) => chanRoi\(e, item\.to\)\}/g) || []).length === 1
-      && /const chanRoi = \(e, to\) => chanLink\(e, \(\) => navigate\(to\), setHoiRoi\);/.test(lay), `NavLink: ${soNav}`);
+      && /const chanRoi = \(e, to\) => to !== location\.pathname && chanLink\(e, \(\) => navigate\(to\), setHoiRoi\);/.test(lay), `NavLink: ${soNav}`);
     const MIEN = { 'Layout.jsx': 'menu qua chanRoi / diHoacHoi (F7 thử hành vi)', 'NutLui.jsx': 'nút ← qua diHoacHoi (F4 thử hành vi)' };
     const thuMucCp = path.join(CLIENT, 'components');
     const sai = [];
