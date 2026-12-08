@@ -64,6 +64,8 @@ go('');
 k('xoá hết chữ → vẫn giữ "Khác", nút mờ lại', A.S.lyDoHuy==='khac' && nutTat());
 A.moHuyDon(c.so); VE(); go('x');
 k('gõ đúng 1 ký tự (ngưỡng ≥ 1 sau khi bỏ khoảng trắng) → đã tự chọn "Khác", nút sáng', A.S.lyDoHuy==='khac' && sangKhac() && !nutTat());
+A.moHuyDon(c.so); VE(); go(' x');
+k('gõ " x" (khoảng trắng ĐẦU) → con trỏ ở cuối chữ THẬT (2), không ở độ dài đã cắt trắng', A.S.lyDoHuy==='khac' && JSON.stringify(el('ghi-them-huy').chon)==='[2,2]');
 A.moHuyDon(c.so); VE(); go('ghi "abc" nhé');
 k('chữ có dấu " vẽ lại không mất phần sau dấu (thoát &quot;)', ng().includes('value="ghi &quot;abc&quot; nhé"'));
 A.moHuyDon(c.so); A.S.lyDoHuy='bam_nham'; VE(); go('khách gọi lại');

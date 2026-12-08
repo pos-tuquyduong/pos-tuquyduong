@@ -191,6 +191,15 @@ async function main() {
     await h.bam('Huỷ đơn');
     k('H7b chọn "Pha nhầm món", không gõ → nút sáng; gửi { ly_do_ma: "pha_nham", ghi_them: "" }', !tat && gui() === '[{"ly_do_ma":"pha_nham","ghi_them":""}]', `tắt=${tat} ${gui()}`);
   }
+  {
+    // soát lần 3: gõ TỪNG PHÍM như máy thật — chuỗi giữa chừng có dấu cách ở cuối ("đang "); ô phải giữ nguyên, không cắt trắng khi gõ
+    const h = await moi(Hop);
+    for (const phim of 'đang t') await h.go((h.o()?.props.value ?? '') + phim);   // như máy thật: chữ mới = chữ ô ĐANG hiện + một phím
+    const o = h.o()?.props.value;
+    await h.bam('Huỷ đơn');
+    k('H8 gõ từng phím "đang t" (không bấm ô nào) → ô giữ "đang t" (dấu cách giữa không mất); gửi { ly_do_ma: "khac", ghi_them: "đang t" }',
+      o === 'đang t' && gui() === '[{"ly_do_ma":"khac","ghi_them":"đang t"}]', `ô="${o}" ${gui()}`);
+  }
 
   console.log(`\nHUY-LIEN-1: ${dat} đạt · ${hong} hỏng`);
   process.exit(hong ? 1 : 0);
