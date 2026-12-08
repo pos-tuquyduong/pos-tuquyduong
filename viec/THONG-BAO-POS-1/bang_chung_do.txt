@@ -54,4 +54,12 @@ SỐ CA thu_NDAPI1.js: 90
     Các ca khoá hồi quy mới (quetLai, lượt bù thứ hai, đơn huỷ / hoàn) XANH trên code trước vòng 2 — hành vi cũ đã đúng; khoá bằng đột biến
     BV-QUETLAI, BV-HEN-RESET, BV-DON-HUY (đều BẮT — trước vòng sửa, soát vòng 2 dựng tay R-QUETLAI-BO / R-HEN-KHONG-RESET / R-DON-HUY: SỐNG).
   Trên HEAD (code đã vá): 86 đạt · 0 hỏng.
-SỐ CA thu_THONGBAOPOS1.js: 86
+  (vòng 2 có 86 ca — số hiện hành ở dòng cuối tệp)
+
+== Vòng sửa 4 (soát vòng 3, chat soát thay) — cong_cu/thu_THONGBAOPOS1.js bản CUỐI 6e3e4af3 (thêm N14c: lô hai sự kiện yc + app, lệnh giành
+   THỨ HAI hỏng một lần bằng trigger SQLite RAISE(ABORT) → sự kiện đã giành vẫn gửi, lượt sau gửi nốt) trên GỐC 65f5790 → 3 đạt · 52 hỏng
+   (✗ N14c (ném lỗi) — no such table: main.nv_tb_da_gui)
+  Trên code CHƯA sửa vòng 4 (cây ở commit 6e3e4af3: bài mới, code = 33554b27): 86 đạt · 1 hỏng
+    ✗ N14 lô hai sự kiện, lệnh giành THỨ HAI hỏng (mạng kho) → sự kiện đã giành vẫn gửi; lượt sau gửi nốt → máy chủ quán đủ 2 tin — 0 rồi 1
+  Trên HEAD (255b5dbb): 87 đạt · 0 hỏng.
+SỐ CA thu_THONGBAOPOS1.js: 87
