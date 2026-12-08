@@ -142,10 +142,10 @@ async function main() {
   const phieuKho = async (nguoiTao, { phutTruoc = 0 } = {}) => Number((await db.run(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc) VALUES ('PN', ?, 'cho_duyet', ?, ?)`,
     [`PN-THU-${++soDT}`, nguoiTao, truPhut(phutTruoc)])).lastInsertRowid);
   const SDT_KHACH = '0952777333', TEN_KHACH = 'Nguyễn Văn Khách Thử';
-  const donApp = async ({ tienTrinh = '', tt = 'da_thu', phutTruoc = 0 } = {}) => {
+  const donApp = async ({ tienTrinh = '', tt = 'da_thu', phutTruoc = 0, trangThaiDon = 'completed' } = {}) => {
     const n = ++soDT, code = `HD-TBP-${String(500 + n).padStart(4, '0')}`;
-    const oid = Number((await db.run("INSERT INTO pos_orders (code, customer_phone, customer_name, total, payment_method, status, created_at) VALUES (?, ?, ?, 30000, 'transfer', 'completed', ?)",
-      [code, SDT_KHACH, TEN_KHACH, getNow()])).lastInsertRowid);
+    const oid = Number((await db.run("INSERT INTO pos_orders (code, customer_phone, customer_name, total, payment_method, status, created_at) VALUES (?, ?, ?, 30000, 'transfer', ?, ?)",
+      [code, SDT_KHACH, TEN_KHACH, trangThaiDon, getNow()])).lastInsertRowid);
     const pid = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, con_lai, cach, trang_thai, het_han, order_id, luc_chot, nguoi_tao, tao_luc)
       VALUES ('{}', 30000, ?, 30000, 'payos', ?, ?, ?, ?, 'app_kh', ?)`, [SDT_KHACH, tt, congPhut(10), oid, tt === 'da_thu' ? truPhut(phutTruoc) : null, getNow()])).lastInsertRowid);
     const ma = `APP${ngauNhien().slice(0, 8).toUpperCase()}`;
@@ -171,12 +171,13 @@ async function main() {
     await db.run("INSERT INTO nv_tb_da_gui (su_kien, luc) VALUES ('thu:1', ?)", [getNow()]);
     try { await db.run("INSERT INTO nv_tb_da_gui (su_kien, luc) VALUES ('thu:1', ?)", [getNow()]); } catch { trung = true; }
     k('N1 nv_tb_da_gui khoá su_kien (một sự kiện một dòng)', trung);
-    const keHoach = async (sql) => (await db.query('EXPLAIN QUERY PLAN ' + sql, ['2026-01-01T00:00:00'])).map((r) => r.detail).join(' | ');
-    const kpk = await keHoach("SELECT id FROM kho_phieu WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id");
+    // Soi ĐÚNG câu hàm chạy (hằng xuất ra từ duLieu.js / donApp.js) — không chép tay câu SQL (K3: trọng tài chép công thức)
+    const keHoach = async (sql) => (typeof sql !== 'string' ? 'không có câu SQL xuất ra'
+      : (await db.query('EXPLAIN QUERY PLAN ' + sql, ['2026-01-01T00:00:00'])).map((r) => r.detail).join(' | '));
+    const kpk = await keHoach(thuNap(['thong_bao_nv', 'duLieu.js'])?.SQL_PHIEU_CHO);
     k('N1 lượt quét đọc phiếu kho chờ qua chỉ mục (trang_thai, tao_luc) — không quét cả bảng kho_phieu (mỗi đơn bán một phiếu PS)',
       /USING (COVERING )?INDEX \w+ \(trang_thai=\? AND tao_luc>\?\)/.test(kpk), kpk);
-    const kapp = await keHoach(`SELECT a.id FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
-      WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND a.tien_trinh_quay = '' ORDER BY a.id`);
+    const kapp = await keHoach(thuNap(['utils', 'donApp.js'])?.SQL_DON_MOI);
     k('N1 lượt quét đọc phiên đã thu qua chỉ mục (trang_thai, luc_chot) — không đọc mọi phiên da_thu', /USING (COVERING )?INDEX \w+ \(trang_thai=\? AND luc_chot>\?\)/.test(kapp), kapp);
     const chay = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
     const lai = await chay.chayNangCap({ beginTransaction: db.beginTransaction, query: db.query });
@@ -210,7 +211,7 @@ async function main() {
     const xoaB = await goi('DELETE', `/pos/thong-bao-nv/may/${r.j.id}`, undefined, ql2.tk);
     const con = await db.queryOne('SELECT id FROM nv_tb_may WHERE id = ?', [r.j.id]);
     k('N4 người khác xoá máy không phải của mình → 404 KHONG_TIM_THAY, máy còn', xoaB.status === 404 && xoaB.j.code === 'KHONG_TIM_THAY' && !!con, moTa(xoaB));
-    k('N4 lời lỗi nói đúng chuyện máy (không mượn lời App KH "Không có chức năng này")', /máy/i.test(String(xoaB.j.error)), String(xoaB.j.error));
+    k('N4 lời lỗi nói đúng chuyện máy (không mượn lời App KH "Không có chức năng này")', /không tìm thấy máy/i.test(String(xoaB.j.error)), String(xoaB.j.error));
     const sai = await goi('DELETE', '/pos/thong-bao-nv/may/abc', undefined, ql1.tk);
     k('N4 id không phải số → 404', sai.status === 404, moTa(sai));
     const xoa = await goi('DELETE', `/pos/thong-bao-nv/may/${r.j.id}`, undefined, ql1.tk);
@@ -322,6 +323,12 @@ async function main() {
     await ngu(300);
     const im = [O, Q1, Q2, NV].map((m, i) => toi(m).length - truoc[i]);
     k('N13 đơn đã bấm Đang làm / đơn chưa trả → không báo', im.join() === '0,0,0,0', im.join());
+    await donApp({ trangThaiDon: 'cancelled' });
+    await donApp({ trangThaiDon: 'refunded' });
+    await quet();
+    await ngu(300);
+    const huy = [O, Q1, Q2, NV].map((m, i) => toi(m).length - truoc[i]);
+    k('N13 đơn App đã huỷ / đã hoàn → không báo', huy.join() === '0,0,0,0', huy.join());
     const d = await donApp();
     await quet();
     const co = await cho(() => toi(O).length > truoc[0] && toi(Q1).length > truoc[1] && toi(NV).length > truoc[3]);
@@ -341,6 +348,23 @@ async function main() {
     await ngu(200);
     await db.run('UPDATE pos_users SET is_active = 1 WHERE id = ?', [ql1.id]);
     k('N13 tài khoản đã khoá (is_active 0) → máy của người đó KHÔNG nhận; chủ quán vẫn nhận', co2 && toi(Q1).length === t2[1], `${toi(O).length - t2[0]}/${toi(Q1).length - t2[1]}`);
+  });
+  await ca('N14b', async () => {
+    const vd = thuNap(['viec', 'duLieu.js']);
+    const tomTatGoc = vd.tomTat;
+    let nem = 1;
+    vd.tomTat = async (...a) => { if (nem > 0) { nem--; throw new Error('socket hang up (giả)'); } return tomTatGoc(...a); };
+    const truoc = toi(O).length;
+    await yeuCau('ql2');
+    await quet();
+    await ngu(300);
+    const lan1 = toi(O).length - truoc;
+    await quet();
+    const co = await cho(() => toi(O).length > truoc);
+    await ngu(300);
+    vd.tomTat = tomTatGoc;
+    k('N14 đọc người duyệt hỏng một lần (mạng kho) → lượt đó chưa giành gì; lượt sau gửi đúng 1 tin', nem === 0 && lan1 === 0 && co && toi(O).length - truoc === 1,
+      `${lan1} rồi ${toi(O).length - truoc}`);
   });
   await ca('N14', async () => {
     const truoc = toi(O).length;
@@ -398,13 +422,26 @@ async function main() {
     const xin = await goi('POST', '/pos/viec/yeu-cau', { gift_id: gid, ly_do_ma: 'mat_phieu' }, nv1.tk);
     k('N20 POST /api/pos/viec/yeu-cau THẬT (route Việc sau móc) → 200 + tin Cần duyệt tới máy chủ quán', xin.status === 200 && (await cho(() => toi(O).length > truoc)),
       `${moTa(xin)} · ${toi(O).length - truoc}`);
-    // Khoảng giãn CHUNG mọi nguồn gọi (trạm in POST /in/may/nhan mỗi 5 giây — luôn 200): đếm lượt quét qua duLieu.mayNhan (đọc đầu mỗi lượt)
+    // Đang quét mà có lần ghi → nhớ MỘT lượt nữa (quetLai): lượt A đọc sự kiện rồi chậm 400 ms; sự kiện + lần ghi tới GIỮA lượt A
     const dl = thuNap(['thong_bao_nv', 'duLieu.js']);
+    const suKienGoc = dl.suKien;
+    let soDoc = 0;
+    dl.suKien = async (...a) => { const r = await suKienGoc(...a); soDoc++; await ngu(400); return r; };
+    truoc = toi(O).length;
+    await goi('POST', '/thu/ghi', {}, chu.tk);
+    await cho(() => soDoc === 1, 2000);
+    await yeuCau('ql1');
+    await goi('POST', '/thu/ghi', {}, chu.tk);
+    const laiCo = await cho(() => toi(O).length > truoc, 4000);
+    await ngu(600);
+    dl.suKien = suKienGoc;
+    k('N20 lần ghi tới lúc ĐANG quét → đúng MỘT lượt nữa sau khi xong (sự kiện tới giữa lượt không lỡ)', laiCo && soDoc === 2, `${soDoc} lượt · ${toi(O).length - truoc} tin`);
+    // Khoảng giãn CHUNG mọi nguồn gọi (trạm in POST /in/may/nhan mỗi 5 giây — luôn 200): đếm lượt quét qua duLieu.mayNhan (đọc đầu mỗi lượt)
     const mayNhanGoc = dl.mayNhan;
     let luot = 0;
     dl.mayNhan = (...a) => { luot++; return mayNhanGoc(...a); };
-    tinh.NV.QUET_NHIP_MS = 1500;
-    await ngu(1600);
+    tinh.NV.QUET_NHIP_MS = 2500;   // rộng để máy chậm (CI, chạy song song) không đỏ oan
+    await ngu(2600);
     await goi('POST', '/thu/ghi', {}, chu.tk);
     await cho(() => luot === 1, 2000);
     truoc = toi(O).length;
@@ -416,6 +453,12 @@ async function main() {
     const bu = await cho(() => toi(O).length > truoc, 4000);
     await ngu(300);
     k('N20 hết khoảng giãn → đúng MỘT lượt quét bù, sự kiện ghi giữa khoảng không lỡ', bu && luot === 2, `${luot} lượt · ${toi(O).length - truoc} tin`);
+    truoc = toi(O).length;
+    await yeuCau('ql1');
+    await goi('POST', '/thu/ghi', {}, chu.tk);   // ngay sau lượt bù → còn trong khoảng giãn → hẹn lượt bù THỨ HAI
+    const bu2 = await cho(() => toi(O).length > truoc, 6000);
+    await ngu(300);
+    k('N20 lượt bù THỨ HAI vẫn hẹn được (bộ hẹn trả lại sau mỗi lượt bù)', bu2 && luot === 3, `${luot} lượt · ${toi(O).length - truoc} tin`);
     dl.mayNhan = mayNhanGoc;
     tinh.NV.QUET_NHIP_MS = 0;
   });
@@ -428,9 +471,9 @@ async function main() {
     const gone = async (m) => !(await db.queryOne('SELECT id FROM nv_tb_may WHERE id = ?', [m.id]));
     await cho(async () => (await gone(m410)) && (await gone(m404)));
     k('N16 dịch vụ đẩy 410 / 404 → gỡ máy', (await gone(m410)) && (await gone(m404)));
-    k('N16 dịch vụ đẩy 500 → GIỮ máy', !(await gone(m500)));
-    let kq = null;   // ghiKetQua chạy SAU khi gửi xong MỌI máy của sự kiện — chờ (máy bận: đọc sớm thấy null, K3 thất thường)
+    let kq = null;   // ghiKetQua chạy SAU khi xử lý xong MỌI máy của sự kiện — chờ dấu HOÀN TẤT rồi mới kiểm "GIỮ" (kiểm sớm = xanh oan, K3)
     await cho(async () => { kq = await db.queryOne("SELECT so_may, so_thanh_cong FROM nv_tb_da_gui WHERE su_kien LIKE 'app:%' ORDER BY rowid DESC LIMIT 1"); return kq && kq.so_may !== null; });
+    k('N16 dịch vụ đẩy 500 → GIỮ máy', !(await gone(m500)));
     k('N16 nhật ký sự kiện ghi số máy / số thành công', kq && Number(kq.so_may) >= 5 && Number(kq.so_thanh_cong) === Number(kq.so_may) - 3, JSON.stringify(kq));
     const lo = nhatKy.filter((l) => /127\.0\.0\.1:\d+\/day|p256dh|fcm\.googleapis/.test(l) || [O, Q1].some((m) => l.includes(m.td.sub.keys.p256dh)));
     k('N16 log máy chủ không có endpoint / khoá máy', nhatKy.some((l) => /Thông báo NV/.test(l)) && lo.length === 0, lo[0] || 'không có dòng log Thông báo NV');
