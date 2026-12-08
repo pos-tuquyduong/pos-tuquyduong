@@ -83,7 +83,7 @@ async function main() {
   const hd = boChuThich(doc(path.join(CLIENT, 'utils', 'hoaDon.js')));
   const dhd = thanHam(hd, 'dungHoaDon');
   k('A1 danh mục một nguồn client/src/utils/chuKhach.js có mặt', doc(path.join(CLIENT, 'utils', 'chuKhach.js')).includes('export'));
-  const conHd = ["'Khách lẻ'", "'quý khách'", '`Voucher ${', "'Mã Ahamove'", "'Giảm phí giao'", "'Mã GD'", '`GIAO HÀNG: ${'].filter((x) => hd.includes(x));
+  const conHd = ["'Khách lẻ'", "'quý khách'", '`Voucher ${', "'Mã Ahamove'", "'Giảm phí giao'", "'Mã GD'", '`GIAO HÀNG: ${'].filter((x) => (dhd + thanHam(hd, 'chuTem')).includes(x));   // chỉ hai hàm dựng (hoá đơn MẪU xem trước có "Khách lẻ" là dữ liệu)
   k('A2 hoaDon.js (dungHoaDon / chuTem): hết 7 chuỗi cứng của bảng kê', dhd.length > 0 && conHd.length === 0, 'còn: ' + conHd.join(' '));
   const ip = boChuThich(doc(path.join(CLIENT, 'utils', 'inPhieu.js')));
   k('A3 inPhieu.js: nhãn tem in lại hết "· LẦN ${lan}" viết cứng', ip.includes('dungTem') && !ip.includes('LẦN ${lan}'));
@@ -94,10 +94,11 @@ async function main() {
   k('A5 giuCho.js: QR không còn nhận thẳng noi_dung lưu (qua mẫu nội dung CK)', gc.includes('taoQr(') && !/noiDung:\s*phien\.noi_dung/.test(gc) && /noiDungQr\(/.test(gc));
   const hdi = doc(path.join(MAY_CHU, 'utils', 'hangDoiIn.js')), dho = doc(path.join(MAY_CHU, 'utils', 'dongHoaDon.js'));
   k('A6 trạm in (hangDoiIn docCaiDatIn) + bill App (dongHoaDon docCaiDat) đọc cả khoá chu_khach_', /chu\\*_khach/.test(thanHam(hdi, 'docCaiDatIn')) && /chu\\*_khach/.test(thanHam(dho, 'docCaiDat')));
-  const st = doc(path.join(MAY_CHU, 'routes', 'settings.js'));
-  const iPut = st.indexOf("router.put('/chu-khach'"), iXem = st.indexOf("router.post('/chu-khach/xem-truoc'"), iKey = st.indexOf("router.get('/:key'");
-  k('A7 settings.js: PUT /chu-khach + POST /chu-khach/xem-truoc có cổng sua_chu_khach, đặt TRƯỚC GET /:key',
-    iPut > 0 && iXem > 0 && iPut < iKey && iXem < iKey && (st.match(/checkPermission\('sua_chu_khach'\)/g) || []).length >= 2, js([iPut, iXem, iKey]));
+  const st = doc(path.join(MAY_CHU, 'routes', 'settings.js')), ck = doc(path.join(MAY_CHU, 'routes', 'chu-khach.js'));
+  const iDung = st.indexOf("router.use('/chu-khach', require('./chu-khach'))"), iKey = st.indexOf("router.get('/:key'");
+  const congPut = /router\.put\('\/', authenticate, checkPermission\('sua_chu_khach'\)/.test(ck), congXem = /router\.post\('\/xem-truoc', authenticate, checkPermission\('sua_chu_khach'\)/.test(ck);
+  k('A7 settings.js gắn /chu-khach TRƯỚC GET /:key; routes/chu-khach.js: PUT / + POST /xem-truoc đều có cổng sua_chu_khach', iDung > 0 && iDung < iKey && congPut && congXem,
+    js([iDung, iKey, congPut, congXem]));
   let quyen = null;
   try { quyen = require(path.join(MAY_CHU, 'utils', 'danhSachQuyen.js')).QUYEN.find((q) => q.key === 'sua_chu_khach'); } catch { /* thiếu */ }
   k('A8 quyền sua_chu_khach trong danhSachQuyen: quản lý 0 · nhân viên 0 (mặc định TẮT)', !!quyen && quyen.mac_dinh.manager === 0 && quyen.mac_dinh.staff === 0, js(quyen));
@@ -138,10 +139,10 @@ async function main() {
       && tran.tem_lan === 20 && tran.quy_khach === 20 && tran.ck === 25 && tran.mk_gio_vang === 40, js(tran));
     k('B9 trần: đúng 42 ký tự qua · 43 → QUA_DAI (ký tự có dấu đếm 1)', loi({ khach_le: 'Đ'.repeat(42) }) === null && loi({ khach_le: 'Đ'.repeat(43) }) === 'QUA_DAI');
     const CK_SAI = [['có dấu', 'TỨ {ma}'], ['chữ thường', 'tqd {ma}'], ['ký tự lạ', 'TQ-D {ma}'], ['thiếu {ma}', 'CAM ON'], ['hai {ma}', '{ma} {ma}'],
-      ['chứa TQD', 'TQD {ma}'], ['chữ số dính sau {ma}', '{ma}1'], ['chữ số sau dấu cách', '{ma} 9A'], ['dài 26 sau khi điền', 'ABCDEFGHIJK {ma}'], ['thẻ lạ', '{ten} {ma}']];
+      ['chứa TQD', 'TQD {ma}'], ['chữ số dính sau {ma}', '{ma}1'], ['chữ số sau dấu cách', '{ma} 9A'], ['dài 26 sau khi điền', 'ABCDEFGHIJ {ma}'], ['thẻ lạ', '{ten} {ma}']];
     const ckSai = CK_SAI.filter(([, m]) => !['CK_SAI_LUAT', 'THE_LA', 'THIEU_THE'].includes(loi({ ck: m })));
     k('B10 nội dung CK sai luật ngân hàng / đối soát → bị chặn (10 ca)', ckSai.length === 0, 'lọt: ' + ckSai.map(([t]) => t).join(', '));
-    const ckDung = ['{ma}', 'ABCDEFGHIJ {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}'].filter((m) => loi({ ck: m }) !== null);
+    const ckDung = ['{ma}', 'ABCDEFGHI {ma}', 'TU QUY {ma}', '{ma} CAM ON', 'TQ {ma}'].filter((m) => loi({ ck: m }) !== null);
     k('B11 nội dung CK hợp lệ qua (kể cả đúng 25 ký tự sau khi điền)', ckDung.length === 0, 'chặn oan: ' + ckDung.join(' | '));
   });
 
