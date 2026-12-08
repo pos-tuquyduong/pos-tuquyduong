@@ -300,7 +300,7 @@ async function main() {
       try {
         const r = await taoPhien({ don: { items: [{ product_id: sp.id, sx_product_type: sp.sx_product_type, sx_product_id: sp.sx_product_id, quantity: 1 }] }, cach: 'payos' }, 'chu', { kenh });
         const p = r.body?.phien || {};
-        return { st: r.status, nd: p.noi_dung, q: tlv(tlv(String(p.qr || ''))['62'] || '')['08'] };
+        return { st: r.status, ...(r.status !== 200 ? { loi: r.body?.code || r.body?.error } : {}), nd: p.noi_dung, q: tlv(tlv(String(p.qr || ''))['62'] || '')['08'] };
       } finally { noiLai(); }
     };
     await datChu('ck', 'ABCDEFGH {ma}');   // 9 + mã App 16 = 25 = trần (ca ngay dưới; ngay trên: B10 "dài 26 — APP")
