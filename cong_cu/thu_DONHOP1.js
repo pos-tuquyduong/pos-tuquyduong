@@ -333,7 +333,7 @@ async function doThat() {
         const csc = await chamDay(hopSc.getByRole('button', { name: 'Xác nhận', exact: true }));
         ghi(csc.bao && !csc.duoiNav, `D10 ${nhan} hộp "Xử lý sự cố": nút "Xác nhận" thấy được, không bị thanh dưới che`, JSON.stringify(csc));
         if (THU_MUC_ANH) await tr.screenshot({ path: path.join(THU_MUC_ANH, `xu_ly_su_co_${w}.png`) });
-        // Kho (.kho-hop-nen z 60 · hộp xem ảnh to .xem-anh-nen 9200 — ANH-XEM-1 thay .kho-anh-to) và Giao hàng (.gh-nen z 50): CHÈN đúng lớp thật vào trang thật (mở hộp thật cần luồng Kho / chuyến sống) rồi đo vùng đáy
+        // Kho (.kho-hop-nen z 60 · hộp xem ảnh to .xem-anh-nen 9995, vẽ vào body — ANH-XEM-1 thay .kho-anh-to) và Giao hàng (.gh-nen z 50): CHÈN đúng lớp thật vào trang thật (mở hộp thật cần luồng Kho / chuyến sống) rồi đo vùng đáy
         await tr.goto(goc + '/orders');
         await tr.locator('.bottom-nav').waitFor({ state: 'attached' });   // chờ thanh dưới được vẽ: chưa có nó thì "lớp phủ phủ cả đáy" xanh oan (K3)
         for (const [lop, trong, tenAnh] of [['kho-hop-nen', '<div class="kho-hop"><h4>Hộp Kho thử</h4><p>Nội dung hộp</p><button class="btn">Đóng</button></div>', 'kho'], ['gh-nen', '<div class="gh-chi-tiet"><b>Thẻ Giao hàng thử</b><button class="btn">Đóng</button></div>', 'giao_hang'], ['xem-anh-nen', '<span style="color:#fff">Ảnh hoá đơn thử</span>', 'xem_anh']]) {
