@@ -400,7 +400,7 @@ CHƯA KIỂM:   chưa chạy trên Turso thật / Render (chỉ kho thử libsql
 GIT:         98dcd3b GIAO-VIEC-1: trang_thai — soát vòng 3, vòng sửa 4, đột biến 63/63, soát bảo mật ĐẠT
              f52d5b7 GIAO-VIEC-1: vòng sửa 4 — chủ quán tự làm việc mình giao không kẹt chờ kiểm; bỏ trường nhac thừa…
              (commit báo cáo này nằm trên cùng — xem dòng HEAD ĐÃ KIỂM)
-BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 3 — chi tiết ở ## Bài học
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 4 — chi tiết ở ## Bài học
 ```
 
 ## Bài học
@@ -419,4 +419,5 @@ B-CHUONGTRINH 4, B-PHANTICH 4, GIT-LENH 4, B-BIMAT-CHU 3, GIT-KEO 1, SED-I 1), k
 - **BỎ 1** — sửa `cong_cu/thu_GIAOVIEC1.js` (có cụm bí mật) một lần bằng python thay vì Edit: lệch luật skill một lần, không hỏng mã; lần sau dời khối bằng Edit.
 - **BỎ 2** — kho nông (phiên mở từ bản chụp) → `git fetch -q --unshallow`: skill bước 1.3 đã có cách xử lý, chỉ là chờ thêm.
 - **BỎ 3** — lệnh bị chặn (cd giữa lệnh, `git -C`, `until`, `git mv`, `sed -i`): làm theo hướng dẫn của người gác; luật đã có, không thêm.
+- **BỎ 4** — dòng `SỐ CA` ghi thiếu thư mục (`thu_X.js` thay vì `cong_cu/thu_X.js`) → cổng chạy lần 1 đỏ 7 dòng A16; cổng đã khoá sẵn, chỉ sửa 7 dòng và chạy lại.
 - Dọn: không thấy lời dặn nào trong `KHUON_LOI.md` / `CLAUDE.md` mà việc này đã có phép kiểm làm thay.
