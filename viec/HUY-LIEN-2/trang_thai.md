@@ -36,6 +36,10 @@
 - Bài cũ sửa (bài sửa thường, ĐỎ trên gốc — LUAT §6.7 / §6.8): `thu_DONGOP1.js` C9 thêm `cach_huy` vào danh sách trắng khối giao (trường phiếu thêm);
   `thu_QUYENRA1.js` T3g soi biến `coQuyenSuCo` (cùng biểu thức vai quản lý VÀ `manage_orders`) + nút dùng biến — điều kiện gom một chỗ cho nút ở chi tiết và lối
   "Xử lý sự cố →" của hộp Huỷ đơn (K4 một vị từ).
+- `node kiem_tra_truoc_khi_giao.js --day-du` (trên mã commit 7a9304e5; sau đó chỉ đổi tài liệu viec/): PASS 210 · FAIL 0 · CẢNH BÁO 1 (cảnh báo cũ
+  `packages.js:196` route GET có lệnh ghi — ngoài Phạm vi).
+- Cổng `node tu_chay/cong.js tinh . f17fa62e HEAD viec/HUY-LIEN-2`: chỉ đỏ A20 (chưa soát bảo mật) + A19 (chưa ghi HEAD ĐÃ KIỂM) — hai bước cuối phiếu, làm sau
+  B6 (soát bảo mật + /ra-soat cả nhánh một lần). `cong.js chay` chạy cùng lúc đó.
 - Sửa ngoài kế hoạch (vòng tự rà): ô PIN của hộp nằm NGOÀI khung có `stopPropagation` → bấm vào ô PIN lan ra lớp nền đóng cả hộp; đã dời vào trong khung.
 
 ## Câu hỏi
