@@ -132,8 +132,12 @@ async function main() {
       && c.status === 409 && c.j.code === 'KHOA_GUI_DA_DUNG' && await soVi(s) === 1 && await soVi('0902000016') === 0 && await viCon(s) === 10000, `${moTa(a, b, c)} · ${await soVi(s)} dòng`);
     s = '0902000007'; m = ma();
     const d = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m })), e = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m }), TK.chu2);
-    k('X7 nạp: cùng mã, KHÁC nhân viên → 409 KHOA_GUI_DA_DUNG, không thêm dòng', d.status === 200 && e.status === 409 && e.j.code === 'KHOA_GUI_DA_DUNG' && await soVi(s) === 1,
-      `${moTa(d, e)} · ${await soVi(s)} dòng`);
+    // Câu 5 (chủ quán chọn A): cùng đường + cùng nội dung mà KHÁC người (đổi người đăng nhập cùng tab) = ĐÃ ghi, không phải "thao tác khác"
+    k('X7 nạp: cùng mã + cùng nội dung, KHÁC nhân viên → 200 trung + thân lần 1, MỘT dòng, ví 10.000', d.status === 200 && e.status === 200 && e.j.trung === true
+      && boTrung(e.j) === boTrung(d.j) && await soVi(s) === 1 && await viCon(s) === 10000, `${moTa(d, e)} · ${await soVi(s)} dòng · ví ${await viCon(s)}`);
+    const e2 = await goi('POST', '/wallets/topup', nap(s, { ma_gui: m, amount: 20000 }), TK.chu2);
+    k('X7b nạp: cùng mã, KHÁC nhân viên VÀ khác số tiền → 409 KHOA_GUI_DA_DUNG, không thêm dòng', e2.status === 409 && e2.j.code === 'KHOA_GUI_DA_DUNG'
+      && await soVi(s) === 1 && await viCon(s) === 10000, `${moTa(e2)} · ${await soVi(s)} dòng`);
     s = '0902000008';
     const sai = [];
     for (const x of ['a'.repeat(7), 'a'.repeat(65), 'abcd$efgh', 12345678, '']) sai.push(await goi('POST', '/wallets/topup', nap(s, { ma_gui: x })));
@@ -363,6 +367,15 @@ async function main() {
     const q10b = maCua(0);
     r = await goiApi(() => W.topup(nap(s)));
     k('Q10 F5 khi lần 1 còn đang gửi → lần 2 lỗi 4xx → lần 3 vẫn CÙNG mã (đang gửi = chưa rõ)', q10a && q10b === q10a && maCua(0) === q10a, `${q10a} / ${q10b} / ${maCua(0)}`);
+    // Q11 (soát lần 3, lỗi 1 — Câu 5 A): người A ghi rồi mất câu trả → đổi người đăng nhập CÙNG tab (mã còn trong sessionStorage) → người B làm lại đúng lệnh
+    s = '0902000411';
+    await goiApi(() => { F.sau = 1; return W.topup(nap(s)); });
+    const q11a = maCua(0);
+    const A11 = napApi();
+    A11.api.setToken(TK.chu2);
+    r = await goiApi(() => A11.walletsApi.topup(nap(s)));
+    k('Q11 nạp: người A ghi rồi mất câu trả → đổi người đăng nhập cùng tab → người B làm lại đúng lệnh → CÙNG mã, 200 trung, MỘT dòng, ví 10.000',
+      q11a && maCua(0) === q11a && r.kq?.trung === true && await soVi(s) === 1 && await viCon(s) === 10000, `${q11a} / ${maCua(0)} · ${r.loi?.code || ''} · ${await soVi(s)} dòng · ví ${await viCon(s)}`);
     // Q1 màn Đơn hàng: soi mã ĐÃ BIÊN DỊCH (esbuild bỏ chú thích — chú thích không làm ca xanh oan). Mỗi chỗ nhắc "/damages" xét tới dấu ; kế tiếp.
     const bd = (await esbuild.transform(fs.readFileSync(path.join(SRC, 'pages', 'Orders.jsx'), 'utf8'), { loader: 'jsx', jsx: 'automatic' })).code;
     const quanh = [...bd.matchAll(/\/damages["'`]/g)].map((x) => bd.slice(Math.max(0, x.index - 40), bd.indexOf(';', x.index)));
@@ -410,7 +423,8 @@ const LOI_GIA = { status: 400, than: { error: 'Số tiền không hợp lệ', c
       v1a && v1b === v1a && m.oVang() === cauV1 && bao('xong').length === 0 && !!m.o('form', FORM_VI) && await soLoai(s, 'topup') === 1,
       `${m.oVang() || '(không ô vàng)'} · xanh ${bao('xong').length} · ${await soLoai(s, 'topup')} dòng nạp`);
     await D.run("UPDATE pos_phien_thanh_toan SET trang_thai = 'huy' WHERE id = ?", [giu]);
-    k('V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần', globalThis.__CT1_DOI === 1, String(globalThis.__CT1_DOI));
+    k('V1 nạp: ô vàng → tải lại danh sách khách (onDoi) ĐÚNG một lần', m.oVang() === cauV1 && globalThis.__CT1_DOI === 1,   // soát lần 3: kiểm cả ô vàng (gốc gọi onDoi ở nhánh xanh)
+      `${m.oVang() ? 'ô vàng' : '(không ô vàng)'} · onDoi ${globalThis.__CT1_DOI}`);
     const coForm = nop(m, FORM_VI);
     await m.doi(() => bao('xong').length > 0);
     k('V2 nạp: sau ô vàng bấm Nạp lần nữa (có chủ ý) → mã MỚI, HAI dòng nạp, ví 17.000, báo xanh "Đã nạp", ô vàng biến mất',
