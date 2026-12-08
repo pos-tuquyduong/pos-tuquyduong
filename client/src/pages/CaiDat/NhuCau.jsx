@@ -187,7 +187,7 @@ export default function NhuCau() {
           </>
         )}
       </div>
-      <div className="nc-bang" onPointerLeave={() => setTro(null)}>
+      <div className="nc-bang" onPointerLeave={(e) => e.pointerType === 'mouse' && setTro(null)}>   {/* chạm: nhấc tay cũng phát pointerleave → giữ vệt tô tới ô chạm sau */}
         <table>
           <thead>
             <tr>
@@ -218,7 +218,7 @@ export default function NhuCau() {
                       <td key={c.ma} className={t.ma === c.ma ? 'nc-tro' : undefined}>
                         <button type="button" data-viec="o-tick" data-mon-id={m.id} data-ma={c.ma} aria-label={`${m.name} — ${c.ten}`} aria-pressed={co}
                           className={`nc-o${co ? ' bat' : ''}`} disabled={dang} onClick={() => tick(m, c.ma)} onPointerEnter={chon(c.ma)} onFocus={chon(c.ma)}>
-                          <span className="nc-dau-tick">{co && <Check size={16} />}</span><span className="nc-nhan">{c.ten}</span>
+                          {co && <Check size={16} />}
                         </button>
                       </td>
                     );

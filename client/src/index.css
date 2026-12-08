@@ -1096,10 +1096,9 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .nc-cham { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--vang); flex: none; }
 .nc-o { height: 40px; width: 60px; border: 1px solid var(--vien); border-radius: 6px; background: #fff; cursor: pointer; }
 .nc-o.bat { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 700; }
-.nc-nhan { display: none; }   /* tên nhu cầu đã ở đầu cột dính + aria-label của ô */
 @media (max-width: 640px) {
   .nc-ten-mon > div { min-width: 96px; max-width: 140px; }
-  .nc-o { min-height: 40px; width: 52px; }
+  .nc-o { width: 52px; }
 }
 
 /* DT-LUI-1 (chat bàn 47 ghép): máy tính bảng cảm ứng rộng hơn 768 px (iPad dọc 810–834 px, ngang 1080+) cũng tự phóng khi ô nhập < 16 px →
