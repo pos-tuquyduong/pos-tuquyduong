@@ -67,7 +67,8 @@ DOT_BIEN = [
   # ── ảnh món, nguyên liệu, hoá đơn, nhu cầu, logo ──
   ('BV-MON-KHONG-XEM', [(SP, '      </span></BamXemAnh>\n', '      </span>\n', 1), (SP, '<BamXemAnh anh={anh} ten={`Ảnh món ${sp.name}`} tenTep={sp.name} layTep={api.taiTep}><span style', '<span style', 1)], r'✗ M3'),
   # vòng sửa 4 (soát vòng 4): người không quyền sửa món vẫn xem to + tải ảnh món
-  ('BV-MON-CHI-XEM-KHONG-ANH', [(SP, ') : sp?.anh && <AnhMonXem sp={sp} />}', ')}', 1), (SP, '{duocSua ? (sp ? <AnhMonSua', '{duocSua && (sp ? <AnhMonSua', 1)], r'✗ N7'),
+  ('BV-MON-CHI-XEM-KHONG-ANH', [(SP, '        {!duocSua && sp?.anh && <AnhMonXem sp={sp} />}\n', '', 1)], r'✗ N7'),
+  ('VS-MON-CHI-XEM-CA-NGUOI-SUA', [(SP, '{!duocSua && sp?.anh && <AnhMonXem', '{sp?.anh && <AnhMonXem', 1)], r'✗ N7'),
   ('VS-MON-CHI-XEM-KHONG-XEM', [(SP, '<BamXemAnh anh={sp.anh}', '<BamXemAnh anh={null}', 1)], r'✗ M22'),
   ('VS-MON-CHI-XEM-KHONG-TAI', [(SP, '      <NutTaiAnh anh={sp.anh} tenTep={sp.name} layTep={api.taiTep} />\n', '', 1)], r'✗ M23'),
   ('VS-MON-XEM-KHONG-LAYTEP',[(SP, 'tenTep={sp.name} layTep={api.taiTep}><span', 'tenTep={sp.name}><span', 1)], r'✗ M4'),   # neo ô AnhMonSua (AnhMonXem dùng `><img`)
