@@ -95,6 +95,8 @@ DOT_BIEN = [
   ('VS-HOP-CHUA-IT', [(CSS, 'calc(100dvh - 120px)', 'calc(100dvh - 40px)', 1)], r'✗ D1 \[844×390\]'),
   # vòng sửa 2: khối logo — nút Xoá logo đè góc nút Tải ảnh về
   ('BV-LOGO-KHONG-GAP', [(IV, '.logo-upload { display: flex; align-items: center; gap: 12px; }', '.logo-upload { display: flex; align-items: center; }', 1)], r'✗ D4'),
+  # vòng sửa 3 (soát vòng 3): D4 [1280px] từng xanh oan (CSS logo lọc theo tên lớp, thiếu `.btn` của màn) — khoá riêng bề rộng 1280
+  ('BV-LOGO-KHONG-GAP-1280', [(IV, '.logo-upload { display: flex; align-items: center; gap: 12px; }', '.logo-upload { display: flex; align-items: center; }', 1)], r'✗ D4 \[1280px\]'),
   # vòng sửa 1 (soát nêu): ô ảnh thẻ 3 nút ép cột chữ hàng gói nạp ở 390 px
   ('BV-AT-O-KHONG-GOI', [(CSS, '.at-o { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 150px; flex: none; }', '', 1)], r'✗ D2'),
   ('VS-AT-O-RONG-QUA', [(CSS, 'gap: 4px; max-width: 150px; flex: none; }', 'gap: 4px; max-width: 400px; flex: none; }', 1)], r'✗ D2'),
