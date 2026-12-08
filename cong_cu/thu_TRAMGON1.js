@@ -433,7 +433,9 @@ export const inTramApi = { ds: async () => window.__ds, inLai: async (id) => { w
     const trang = await br.newPage({ viewport: { width: 390, height: 900 } });
     const loiTrang = [];
     trang.on('pageerror', (e) => loiTrang.push(String(e).slice(0, 160)));
-    await trang.setContent('<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>');
+    // trang có nguồn http (about:blank không có localStorage) — không mạng thật: route trả thẳng
+    await trang.route('http://tram-in.thu/**', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><html><head><meta charset="utf-8"></head><body></body></html>' }));
+    await trang.goto('http://tram-in.thu/');
     await trang.evaluate((d) => { window.__ds = d; window.__goi = []; }, ds);
     await trang.addScriptTag({ content: js });
     try { await trang.getByText('Đã xong gần đây').waitFor({ timeout: 8000 }); } catch (e) {
