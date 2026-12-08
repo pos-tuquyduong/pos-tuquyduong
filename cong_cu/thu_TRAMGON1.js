@@ -322,7 +322,7 @@ async function phanMayChu() {
     const don1 = new Set(xongCua(d1).map((l) => l.order_id));
     k('S1 33 lệnh xong / 30 đơn → trả ĐỦ 33 lệnh; đơn 9001 ở mép giới hạn có đủ 4 lệnh (không bị cắt nửa); lệnh chờ vẫn có',
       xongCua(d1).length === 33 && don1.size === 30 && xongCua(d1).filter((l) => l.order_id === 9001).length === 4 && d1.some((l) => l.order_id === 9500 && l.trang_thai === 'cho'),
-      `${xongCua(d1).length} lệnh / ${don1.size} đơn / 9001: ${xongCua(d1).filter((l) => l.order_id === 9001).length}`);
+      `${xongCua(d1).length} lệnh / ${don1.size} đơn / 9001: ${xongCua(d1).filter((l) => l.order_id === 9001).length} · ${JSON.stringify(d1.map((l) => [l.order_id, l.trang_thai]).slice(0, 40))}`);
     await them(9200, 'bill');
     const d2 = xongCua(await ds());
     k('S2 thêm đơn thứ 31 → còn đúng 30 đơn; đơn cũ nhất (9001) rơi CẢ 4 lệnh, không còn mẩu', new Set(d2.map((l) => l.order_id)).size === 30 && d2.length === 30
