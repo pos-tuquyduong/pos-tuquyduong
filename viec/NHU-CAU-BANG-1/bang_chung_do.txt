@@ -1,0 +1,45 @@
+NHU-CAU-BANG-1 — bằng chứng bài thử ĐỎ trên code gốc (08.12.2026)
+
+Lệnh: python3 viec/NHU-CAU-BANG-1/dot_bien.py --cay-goc 7510794
+(git archive cây commit PHIEU 7510794 = main f17fa62e + phiếu; chép bài thử BẢN CUỐI vào; chạy `node cong_cu/thu_NHUCAUBANG1.js`)
+
+== CÂY GỐC 7510794 · cong_cu/thu_NHUCAUBANG1.js: thoát 1
+   ✗ A0 client/src/pages/CaiDat/nhuCauBang.js có mặt
+   ✗ B1 mặc định Theo nhóm: món đúng thứ tự + dòng "Tên nhóm · n món"  — [[1,2,4,5,6,3,7],[]]
+   ✗ B1b "Đang hiện 7 / 7 món"
+   ✗ B1c ô Nhóm: Tất cả nhóm + nhóm có món theo thứ tự thật  — []
+   ✗ B1d ô Xếp: 4 kiểu, đang chọn Theo nhóm  — []
+   ✗ B1f món đã ẩn: mờ (lớp mo) + chữ "đã ẩn"; món đang bán không
+   ✗ B: bài chạy hết mục  — Cannot read properties of undefined (reading 'props')
+   ✗ C1 [1200px] ô góc dính trên + trái, đầu cột dính trên, ô tên món dính trái (getComputedStyle)  — [[null,null,null],[null,null],[null,null]]
+   ✗ C1b [1200px] khung cuộn riêng: cao ≤ 70% màn, có cuộn dọc trong khung  — ["auto","auto",1999,0]
+   ✗ C1c [1200px] cuộn khung xuống cuối + sang phải: đầu cột vẫn ở đỉnh khung, ô góc + tên món vẫn ở mép trái, hàng cuối thấy được  — {"dauTren":null,"gocTrai":null,"tenTrai":null,"cuoiThay":false}
+   ✗ C2 [1200px] ô sát tên: cột tên ≤ 330 px, tên dài xuống dòng, bảng hẹp hơn khung (không giãn đẩy ô ra mép phải), ô đầu ngay sau tên  — [null,0,null,1168,999]
+   ✗ C1 [390px] ô góc dính trên + trái, đầu cột dính trên, ô tên món dính trái (getComputedStyle)  — [[null,null,null],[null,null],[null,null]]
+   ✗ C1b [390px] khung cuộn riêng: cao ≤ 70% màn, có cuộn dọc trong khung  — ["auto","auto",5180,0]
+   ✗ C1c [390px] cuộn khung xuống cuối + sang phải: đầu cột vẫn ở đỉnh khung, ô góc + tên món vẫn ở mép trái, hàng cuối thấy được  — {"dauTren":null,"gocTrai":null,"tenTrai":null,"cuoiThay":false}
+   ✗ C3b [390px] bảng cuộn ngang trong khung, dòng công cụ xuống dòng  — [0,[]]
+   ✗ K1 npm test (kiem_tra_truoc_khi_giao.js) chạy bài này
+   THỬ NHU-CAU-BANG-1: 1 đạt · 8 hỏng · phần C 8 hỏng
+
+Trên code ĐÃ VÁ: `node cong_cu/thu_NHUCAUBANG1.js` → THỬ NHU-CAU-BANG-1: 38 đạt · 0 hỏng (phần C Chromium 11 ✓, ngoài SỐ CA;
+máy không có Chromium → C in "CHƯA KIỂM", số ca vẫn 38).
+Bài cũ cong_cu/thu_NHUCAU1.js KHÔNG sửa: trên code đã vá → TỔNG: 148 đạt · 0 hỏng.
+
+SỐ CA cong_cu/thu_NHUCAUBANG1.js: 38
+
+────────────────────────────────────────────────────────────────────────────────
+cong_cu/thu_DTDINH1.js — bài CŨ sửa thường (LUAT_XAY_APP §6 mục 8–9): hành vi `position: sticky; top: 0` cho đầu cột do phiếu A1 (chủ quán duyệt) đòi.
+(1) Bản GỐC của bài chạy trên code MỚI → ĐỎ (npm test -- --day-du, 08.12):
+   ✗ bài chạy thật cong_cu/thu_DTDINH1.js xanh (0.5 s)  → ✗ A2f không thanh nào khác dính ở top: 0 (fixed / sticky) — sẽ đè dải hay bị dải che; thanh ở đỉnh phải chừa env(safe-area-inset-top) như .sidebar  — .nc-bang thead th
+   → KHÔNG thuộc "## Bài thử cũ sửa"; sửa: miễn A2f ĐÚNG bộ chọn `.nc-bang thead th` khi khung `.nc-bang` là khung cuộn (overflow auto/scroll + max-height,
+     không @media) — dính trong khung cuộn bám đỉnh KHUNG, không bám đỉnh màn nên không đè / bị dải iPhone che; thêm ca A2g canh tiền đề đó.
+(2) Bản MỚI trên cây gốc — lệnh: python3 viec/NHU-CAU-BANG-1/dot_bien.py --cay-goc 7510794 cong_cu/thu_DTDINH1.js
+== CÂY GỐC 7510794 · cong_cu/thu_DTDINH1.js: thoát 1
+   ✗ A2g miễn A2f chỉ cho đầu cột dính TRONG khung cuộn riêng: bộ chọn miễn có sticky top 0, khung của nó overflow auto / scroll + max-height (không @media)  — .nc-bang thead th
+   SỐ CA: 23
+   22 đạt · 1 hỏng
+(3) Bản mới trên code đã vá: SỐ CA: 23 · 23 đạt · 0 hỏng. Đột biến nới phép (bản sao client/dist, sửa css đã build): bỏ max-height .nc-bang → A2f+A2g BẮT ·
+    overflow visible → A2f+A2g BẮT · thêm `.thanh-moi{position:sticky;top:0}` → A2f BẮT · ghép `.nc-bang thead th,.la` → A2f BẮT; đối chứng 23/0.
+
+SỐ CA cong_cu/thu_DTDINH1.js: 23
