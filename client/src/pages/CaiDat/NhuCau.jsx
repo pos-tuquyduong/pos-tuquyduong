@@ -3,8 +3,9 @@
  *  1. Danh sách: ↑ ↓ thứ tự · ảnh tròn (bấm → 9 biểu tượng vẽ sẵn / tải ảnh riêng) · tên · số món đang gắn · Ẩn/Hiện · Xoá
  *     (hỏi ngay trong màn, nói số món sẽ bị gỡ, gợi ý Ẩn thay vì xoá). Sửa tên / thứ tự / biểu tượng / ẩn hiện → "Lưu danh sách" (MỘT yêu cầu).
  *     Ảnh riêng và Xoá ghi ngay (đường riêng của máy chủ).
- *  2. Bảng tick: mỗi món một hàng, mỗi nhu cầu một cột (điện thoại: thẻ món + hàng nút có nhãn). Món đổi có chấm vàng; "Lưu" gửi MỘT yêu cầu
- *     cho mọi món đổi; lỗi thì giữ nguyên thay đổi. Món tắt bán xếp cuối, mờ. Ô tìm không phân biệt dấu.
+ *  2. Bảng tick: mỗi món một hàng, mỗi nhu cầu một cột (số món đã gắn), trong khung cuộn riêng — đầu cột dính trên, cột tên dính trái (NHU-CAU-BANG-1).
+ *     Tìm (không phân biệt dấu) · lọc nhóm · xếp · "chỉ món chưa gắn" (phép tính ở nhuCauBang.js); món tắt bán mờ + "đã ẩn". Món đổi có chấm vàng;
+ *     "Lưu" gửi MỘT yêu cầu cho MỌI món đổi (kể cả món đang bị lọc khỏi danh sách); lỗi thì giữ nguyên thay đổi.
  */
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, ArrowDown, Plus, Trash2, Check } from 'lucide-react';
@@ -13,11 +14,11 @@ import { baoXong, baoLoiTu, lyDoLoi } from '../../components/thongBaoKho.js';
 import BieuTuongNhuCau, { BIEU_TUONG } from '../../components/BieuTuongNhuCau';
 import { quenNhuCau } from '../../components/ThongTinMon';
 import { thuNhoAnh, ANH_NGUYEN_LIEU } from '../Kho/anh';
+import { KIEU_XEP, dsNhom, locXep } from './nhuCauBang.js';
 import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1
 
 const TEN_TOI_DA = 24;   // cùng số máy chủ (server/utils/nhuCau.js TEN_TOI_DA)
 const ICON_MOI = 'leaf';
-const boDau = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const cungTap = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const gon = (ds) => JSON.stringify(ds.map((r) => [r.ma, r.ten.trim(), r.icon, Number(r.hien)]));
 const nhan = (ds) => ds.map((r) => ({ ...r, k: r.ma }));   // k = khoá dòng (dòng mới chưa có mã)
@@ -30,6 +31,12 @@ export default function NhuCau() {
   const [moAnh, setMoAnh] = useState(null); // k của dòng đang mở hộp chọn ảnh
   const [hoiXoa, setHoiXoa] = useState(null);
   const [tim, setTim] = useState('');
+  const [nhom, setNhom] = useState([]);         // tên + thứ tự nhóm thật (GET /products/nhom)
+  const [loiNhom, setLoiNhom] = useState('');
+  const [locNhom, setLocNhom] = useState('');   // '' = tất cả nhóm
+  const [xep, setXep] = useState('nhom');
+  const [chiChuaGan, setChiChuaGan] = useState(false);
+  const [tro, setTro] = useState(null);         // ô đang trỏ / chạm { id, ma } → tô hàng + cột
   const [dang, setDang] = useState(false);
   const [loiTai, setLoiTai] = useState('');
   const dem = useRef(0);
@@ -37,6 +44,9 @@ export default function NhuCau() {
   useEffect(() => {
     nhuCauApi.doc().then((r) => { const d = nhan(r.nhu_cau || []); setDs(d); setGoc(d); setMon(r.mon || []); })
       .catch((e) => { setLoiTai(lyDoLoi(e)); baoLoiTu('tải danh sách nhu cầu', e); });
+  }, []);
+  useEffect(() => {   // hỏng → nhóm hiện theo mã + dòng báo ngay trong dòng công cụ; bảng vẫn tick / lưu được
+    api.get('/products/nhom').then((r) => setNhom(r.data || [])).catch((e) => setLoiNhom(lyDoLoi(e)));
   }, []);
 
   if (!ds) return loiTai ? <p style={{ color: 'var(--do)' }}>Chưa tải được danh sách nhu cầu: {loiTai}</p> : null;
@@ -92,8 +102,10 @@ export default function NhuCau() {
     setDoi({});
     baoXong(`Đã lưu nhu cầu cho ${kq.so_mon} món`);
   });
-  const q = boDau(tim.trim());
-  const dsMon = mon.filter((m) => !q || boDau(m.name).includes(q)).sort((a, b) => Number(!!Number(b.is_active)) - Number(!!Number(a.is_active)));
+  const nhomDs = dsNhom(mon, nhom);
+  const tenNhom = new Map(nhomDs.map((g) => [g.ma, g.ten]));
+  const dong = locXep(mon, nhomDs, ncCua, { tim, locNhom, xep, chiChuaGan });
+  const t = tro || {};
   const dongAnh = ds.find((r) => r.k === moAnh);
 
   return (
@@ -160,8 +172,18 @@ export default function NhuCau() {
       </div>
 
       <div className="card-title" style={{ margin: '1.5rem 0 0.5rem' }}>Gắn nhu cầu cho món — hiển thị trên App + thẻ ⓘ ở quầy</div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
-        <input className="form-input" style={{ maxWidth: 260 }} data-viec="tim" value={tim} placeholder="Tìm món" aria-label="Tìm món" onChange={(e) => setTim(e.target.value)} />
+      <div className="nc-cong-cu">
+        <input className="form-input" style={{ maxWidth: 220 }} data-viec="tim" value={tim} placeholder="Tìm món" aria-label="Tìm món" onChange={(e) => setTim(e.target.value)} />
+        <select className="form-input" data-viec="loc-nhom" value={locNhom} aria-label="Nhóm" onChange={(e) => setLocNhom(e.target.value)}>
+          <option value="">Tất cả nhóm</option>
+          {nhomDs.map((g) => <option key={g.ma} value={g.ma}>{g.ten}</option>)}
+        </select>
+        <select className="form-input" data-viec="xep" value={xep} aria-label="Xếp" onChange={(e) => setXep(e.target.value)}>
+          {KIEU_XEP.map(([v, ten]) => <option key={v} value={v}>Xếp: {ten}</option>)}
+        </select>
+        <label className="nc-tich"><input type="checkbox" data-viec="chi-chua-gan" checked={chiChuaGan} onChange={(e) => setChiChuaGan(e.target.checked)} />Chỉ món chưa gắn nhu cầu</label>
+        <span className="nc-phu" data-viec="dem-hien">Đang hiện {dong.filter((d) => d.mon).length} / {mon.length} món</span>
+        {loiNhom && <span className="nc-phu" data-viec="loi-nhom">Chưa tải được tên nhóm ({loiNhom}) — nhóm hiện theo mã</span>}
         {monDoi.length > 0 && (
           <>
             <button type="button" className="btn btn-primary" data-viec="luu-bang" disabled={dang} onClick={luuBang}>Lưu ({monDoi.length} món)</button>
@@ -169,30 +191,47 @@ export default function NhuCau() {
           </>
         )}
       </div>
-      <div className="nc-bang" style={{ '--so-cot': cot.length }}>
-        <div className="nc-dau">
-          <span>Món</span>
-          {cot.map((c) => (
-            <span key={c.ma} data-cot={c.ma} className={Number(c.hien) ? '' : 'nc-an'}><BieuTuongNhuCau icon={c.icon} anh={c.anh} co={18} />{c.ten}</span>
-          ))}
-        </div>
-        {dsMon.map((m) => {
-          const nc = ncCua(m);
-          return (
-            <div key={m.id} data-mon={m.id} className={`nc-hang${Number(m.is_active) ? '' : ' mo'}`}>
-              <span className="nc-ten-mon">{monDoi.includes(m) && <span className="nc-cham" data-cham-vang={m.id} title="Chưa lưu" />}{m.name}</span>
-              {cot.map((c) => {
-                const co = nc.includes(c.ma);
-                return (
-                  <button key={c.ma} type="button" data-viec="o-tick" data-mon-id={m.id} data-ma={c.ma} aria-label={`${m.name} — ${c.ten}`} aria-pressed={co}
-                    className={`nc-o${co ? ' bat' : ''}`} disabled={dang} onClick={() => tick(m, c.ma)}>
-                    <span className="nc-dau-tick">{co && <Check size={16} />}</span><span className="nc-nhan">{c.ten}</span>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
+      <div className="nc-bang" onPointerLeave={(e) => e.pointerType === 'mouse' && setTro(null)}>   {/* chạm: nhấc tay cũng phát pointerleave → giữ vệt tô tới ô chạm sau */}
+        <table>
+          <thead>
+            <tr>
+              <th>Món</th>
+              {cot.map((c) => (
+                <th key={c.ma} data-cot={c.ma} className={`${Number(c.hien) ? '' : 'nc-an'}${t.ma === c.ma ? ' nc-tro' : ''}`}>
+                  <BieuTuongNhuCau icon={c.icon} anh={c.anh} co={18} /><span>{c.ten}</span>
+                  <span className="nc-so-cot">{mon.filter((m) => ncCua(m).includes(c.ma)).length} món</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {dong.map(({ nhom: g, mon: m }) => {
+              if (g) return <tr key={`nhom-${g.ma}`} className="nc-nhom" data-nhom={g.ma}><th colSpan={cot.length + 1}><span>{g.ten} · {g.so} món</span></th></tr>;
+              const nc = ncCua(m);
+              const chon = (ma) => () => setTro({ id: m.id, ma });
+              return (
+                <tr key={m.id} data-mon={m.id} className={`nc-hang${Number(m.is_active) ? '' : ' mo'}${t.id === m.id ? ' nc-tro' : ''}`}>
+                  <td className="nc-ten-mon"><div>
+                    {monDoi.includes(m) && <span className="nc-cham" data-cham-vang={m.id} title="Chưa lưu" />}{m.name}
+                    {!Number(m.is_active) && <span className="nc-phu">· đã ẩn</span>}
+                    {xep !== 'nhom' && <span className="nc-nhom-nho">{tenNhom.get(m.category)}</span>}
+                  </div></td>
+                  {cot.map((c) => {
+                    const co = nc.includes(c.ma);
+                    return (
+                      <td key={c.ma} className={t.ma === c.ma ? 'nc-tro' : undefined}>
+                        <button type="button" data-viec="o-tick" data-mon-id={m.id} data-ma={c.ma} aria-label={`${m.name} — ${c.ten}`} aria-pressed={co}
+                          className={`nc-o${co ? ' bat' : ''}`} disabled={dang} onClick={() => tick(m, c.ma)} onPointerEnter={chon(c.ma)} onFocus={chon(c.ma)}>
+                          {co && <Check size={16} />}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );
