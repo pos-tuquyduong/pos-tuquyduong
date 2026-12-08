@@ -142,10 +142,11 @@ async function taoPhien(b, nguoi, { kenh = 'HD' } = {}) {
   let phien = await queryOne('SELECT * FROM pos_phien_thanh_toan WHERE id = ?', [kq.id]);
   if (cach === 'payos') {
     try {
-      // CHU-KHACH-1: QR mang mẫu nội dung CK của quán (Cài đặt › Chữ gửi khách); noi_dung LƯU vẫn là chuỗi chuẩn → webhook so BẰNG như cũ.
+      // CHU-KHACH-1: QR QUẦY mang mẫu nội dung CK của quán (Cài đặt › Chữ gửi khách); noi_dung LƯU vẫn là chuỗi chuẩn → webhook so BẰNG như cũ.
+      // Phiên App (kenh 'APP') giữ chuỗi chuẩn: QR đi ra /api/kh (qr.chuoi — hợp đồng v11 ghi `TQD<…> APP<4 số>`), phiếu đợt 1 không đổi /api/kh.
       // payOS (không NOI_DUNG_SO_HD) giữ TQD<id> — đối soát theo orderCode, mô tả tối đa 9 ký tự.
       // Đọc mẫu lỗi (kho chập chờn) → chuỗi chuẩn: chữ không được làm hỏng việc thu tiền.
-      const qrNoiDung = cong.NOI_DUNG_SO_HD ? await noiDungQr(phien.noi_dung).catch(() => phien.noi_dung) : phien.noi_dung;
+      const qrNoiDung = cong.NOI_DUNG_SO_HD && kenh !== 'APP' ? await noiDungQr(phien.noi_dung).catch(() => phien.noi_dung) : phien.noi_dung;
       const link = await cong.taoQr({ id: phien.ma_payos, soTien: phien.con_lai, noiDung: qrNoiDung, hetGiay });
       await run('UPDATE pos_phien_thanh_toan SET qr = ?, checkout_url = ? WHERE id = ?', [link.qr, link.checkout_url, phien.id]);
       phien = { ...phien, ...link };

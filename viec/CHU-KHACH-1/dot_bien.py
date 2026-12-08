@@ -54,7 +54,7 @@ DOT_BIEN = [
   ('BV-MK-HANG', [(MK, "await ten('mk_hang', { hang: ct.customer_tier }) : await ten('mk_hang_chung')", "`Hạng ${ct.customer_tier}` : 'Hạng thành viên'")], r'✗ A4 '),
   # đường đọc song song
   ('BV-TRAM-IN-DOC', [(HI, DOC_KHO, '')], r'✗ A6 '),
-  ('BV-APP-BILL-DOC', [(DH, DOC_KHO, '')], r'✗ A6 '),
+  ('VS-APP-BILL-DOC-CHU', [(DH, "OR key IN ('store_name'", DOC_KHO[1:] + " OR key IN ('store_name'")], r'✗ D5 '),   # bill App (/api/kh) đọc chữ đã sửa — phiếu cấm đổi /api/kh
   # cửa + quyền
   ('BV-CONG-PUT', [(R, "router.put('/', authenticate, checkPermission('sua_chu_khach'), ", "router.put('/', authenticate, ")], r'✗ C1 '),
   ('BV-CONG-XEM', [(R, "router.post('/xem-truoc', authenticate, checkPermission('sua_chu_khach'), ", "router.post('/xem-truoc', authenticate, ")], r'✗ C10 '),
@@ -72,6 +72,12 @@ DOT_BIEN = [
   ('BV-MK-BO-CAI-DAT', [(MK, 'const chu = await chuKhach.docCaiDatChu();', 'const chu = {};')], r'✗ D2 '),
   ('BV-QR-BO-MAU', [(G, 'await noiDungQr(phien.noi_dung)', 'await noiDungQr(phien.noi_dung, {})')], r'✗ D3 '),
   ('VS-CK-MA-HD-15', [(C, 'const DAI_MA_CK = 16;', 'const DAI_MA_CK = 15;')], r'✗ B10 '),
+  # soát vòng 2: nhánh không hạng / không mã · tiền tố đường song song · trạm in đọc sai mẫu · QR App giữ chuỗi chuẩn
+  ('BV-MK-HANG-CHUNG', [(MK, "await ten('mk_hang_chung')", "await ten('mk_hang', {})")], r'✗ D4 '),
+  ('BV-MK-UU-DAI', [(MK, "await ten('mk_uu_dai')", "await ten('mk_ma', {})")], r'✗ D4 '),
+  ('VS-SONG-SONG-HEP', [(S, "key.startsWith('chu_khach_')", "key.startsWith('chu_khach_k')")], r'✗ C5 '),
+  ('VS-TRAM-IN-SAI-MAU', [(HI, r"OR key LIKE 'chu\\_khach\\_%' ESCAPE", r"OR key LIKE 'chu\\_khach\\_x%' ESCAPE")], r'✗ D5 '),
+  ('VS-QR-APP-MAU', [(G, "cong.NOI_DUNG_SO_HD && kenh !== 'APP' ?", 'cong.NOI_DUNG_SO_HD ?')], r'✗ D3 '),
   ('BV-MAN-DEM-CK', [('client/src/pages/CaiDat/ChuKhach.jsx', "(m.khoa === 'ck' ? daiCk(String(s ?? '').trim() || m.mac_dinh) : [...String(s ?? '').trim()].length)", "([...String(s ?? '').trim()].length)")], r'✗ A9b '),
 ]
 

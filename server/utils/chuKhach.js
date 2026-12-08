@@ -59,4 +59,4 @@ async function xemTruoc(chu) {
   return { ck: await noiDungQr(CK_MAU, s), man_khach };
 }
 
-module.exports = { danhMuc, docCaiDatChu, noiDungQr, chuDien, kiem, xemTruoc, CK_MAU };
+module.exports = { danhMuc, docCaiDatChu, noiDungQr, chuDien, kiem, xemTruoc };
