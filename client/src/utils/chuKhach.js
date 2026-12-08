@@ -56,7 +56,8 @@ export const dienThe = (mau, bien = {}) => String(mau ?? '').replace(THE, (_, x)
 export const chuDien = (settings, khoa, bien) => dienThe(chuKhach(settings, khoa), bien);
 
 // Nội dung CK: chuỗi chuẩn TQD<MMM><DD> <HD|APP><4 số> (máy chủ helpers.noiDungCk) — quầy HD dài 15, App APP dài 16; webhook đọc ngược bằng sepay.docNoiDung.
-// Trần tính theo mã DÀI NHẤT (App) — tính theo HD thì QR đơn App vượt trần 1 ký tự (soát vòng 1).
+// Trần tính theo mã DÀI NHẤT (App 16). Đợt 1 chỉ QR quầy (HD 15) dùng mẫu — QR App giữ chuỗi chuẩn (giuCho.js, /api/kh không đổi) — nên trần chặt
+// hơn 1 ký tự; GIỮ 16 cho đợt 2 (mở mẫu cho QR App): mẫu đã lưu khi đó vẫn đúng trần, không phải kiểm lại.
 const DAI_MA_CK = 16;
 /** Độ dài nội dung CK SAU khi điền mã dài nhất — luật trần và ô đếm trên màn dùng chung. */
 export const daiCk = (mau) => dienThe(mau, { ma: 'X'.repeat(DAI_MA_CK) }).length;

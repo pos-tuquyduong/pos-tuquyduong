@@ -78,6 +78,9 @@ DOT_BIEN = [
   ('VS-SONG-SONG-HEP', [(S, "key.startsWith('chu_khach_')", "key.startsWith('chu_khach_k')")], r'✗ C5 '),
   ('VS-TRAM-IN-SAI-MAU', [(HI, r"OR key LIKE 'chu\\_khach\\_%' ESCAPE", r"OR key LIKE 'chu\\_khach\\_x%' ESCAPE")], r'✗ D5 '),
   ('VS-QR-APP-MAU', [(G, "cong.NOI_DUNG_SO_HD && kenh !== 'APP' ?", 'cong.NOI_DUNG_SO_HD ?')], r'✗ D3 '),
+  # soát vòng 3 (vòng sửa 4): lách bản rút gọn "chép câu SQL" — đọc qua hàm phụ · giữ câu SQL mà lọc kết quả
+  ('VS-APP-BILL-QUA-HAM', [(DH, '  return s;', "  Object.assign(s, await require('./chuKhach').docCaiDatChu());\n  return s;")], r'✗ D5 '),
+  ('VS-TRAM-IN-LOC', [(HI, ')) settings[r.key] = r.value;', ")) if (!r.key.startsWith('chu_')) settings[r.key] = r.value;")], r'✗ D5 '),
   ('BV-MAN-DEM-CK', [('client/src/pages/CaiDat/ChuKhach.jsx', "(m.khoa === 'ck' ? daiCk(String(s ?? '').trim() || m.mac_dinh) : [...String(s ?? '').trim()].length)", "([...String(s ?? '').trim()].length)")], r'✗ A9b '),
 ]
 

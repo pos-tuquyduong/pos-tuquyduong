@@ -43,7 +43,7 @@
 
 ## Phương án
 - **A (chọn):** MỘT danh mục `client/src/utils/chuKhach.js` (ESM thuần: khoá · nhóm · nhãn · mặc định · thẻ cho phép · thẻ bắt buộc · trần · luật CK;
-  `docChuKhach`, `dienThe`, `kiemChuKhach`). Máy chủ nạp CHÍNH file đó bằng `import()` (khuôn `server/utils/dongHoaDon.js`, `hangDoiIn.js`) trong
+  `chuKhach`, `dienThe`, `kiemChuKhach`). Máy chủ nạp CHÍNH file đó bằng `import()` (khuôn `server/utils/dongHoaDon.js`, `hangDoiIn.js`) trong
   `server/utils/chuKhach.js` (+ đọc kho, + phép CK "đọc ngược bằng `docNoiDung` thật"). Lưu ở `pos_settings` (không đổi cấu trúc DB, không bước nâng cấp).
   ~260 dòng code. Rủi ro: máy chủ phụ thuộc file client (đã có tiền lệ 2 chỗ).
 - B: hai bản danh mục (máy chủ CJS + quầy ESM) + bài so hai bên (khuôn QUAN-TT-1). Nhiều dòng hơn, hai nguồn → bỏ.
@@ -55,9 +55,10 @@
   `PUT /settings` có khoá `chu_khach_*` → 400 `DUNG_MAN_CHU_KHACH` (đường song song, K4). Lỗi: `THE_LA`, `THIEU_THE`, `QUA_DAI`, `CK_SAI_LUAT`, `KHOA_LA` (400).
   Nhật ký đổi: NHATKY-CAIDAT-1 chưa gộp (TIEN_DO "dang_mo") → chú thích hẹn tại cửa PUT.
 - Quyền `sua_chu_khach` (danhSachQuyen.js, nhóm "Nhân viên & cài đặt", mặc định quản lý 0 · nhân viên 0 — không gieo dòng nào); chủ quán luôn qua.
-- Đọc chữ: quầy `hoaDon.js` / `inPhieu.js` qua `docChuKhach(settings, khoá)`; trạm in `hangDoiIn.docCaiDatIn` + bill App `dongHoaDon.docCaiDat` thêm khoá
-  `chu_khach_%` (đường song song — không thêm thì trạm in / App vẫn in chữ cũ). Màn khách `manKhach.dungTuThan` + `tenDongVoucher`; CK `giuCho.js`
-  (QR = mẫu đã điền; `noi_dung` LƯU vẫn là chuỗi chuẩn → đối soát webhook `WHERE noi_dung = ?` không đổi; payOS giữ `TQD<id>`).
+- Đọc chữ: quầy `hoaDon.js` / `inPhieu.js` qua `chuKhach(settings, khoá)`; trạm in `hangDoiIn.docCaiDatIn` thêm khoá `chu_khach_%` (đường song song —
+  không thêm thì trạm in vẫn in chữ cũ). Bill App `dongHoaDon.docCaiDat` KHÔNG thêm (ra /api/kh — phiếu: không đổi; vòng sửa 2). Màn khách
+  `manKhach.dungTuThan` + `tenDongVoucher`; CK `giuCho.js` (QR QUẦY = mẫu đã điền, phiên App giữ chuỗi chuẩn; `noi_dung` LƯU vẫn là chuỗi chuẩn →
+  đối soát webhook `WHERE noi_dung = ?` không đổi; payOS giữ `TQD<id>`).
 - Luật CK — HAI lớp, mỗi lớp một chỗ (không trùng, đột biến từng lớp đều bị bắt):
   (1) LUẬT NGÂN HÀNG (`dungLuatCk` trong danh mục, quầy + máy chủ cùng chạy): bắt buộc `{ma}`; ngoài `{ma}` chỉ `A–Z 0–9` và dấu cách; dài ≤ 25 sau khi
   điền mã DÀI NHẤT 16 ký tự (App `APP<4 số>`; quầy HD 15 — soát vòng 1) (hai `{ma}` → 33 > 25 tự bị chặn). (2) LUẬT ĐỐI SOÁT (máy chủ `server/utils/chuKhach.js` `docNguocDung`): `docNoiDung(chuỗi điền)` —
