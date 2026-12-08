@@ -11,7 +11,7 @@
 - Môi trường: kho mở ở dạng NÔNG (shallow) → 3 bài cũ dùng lịch sử git (BH2, SAOLUUDEM1, NDAPI1) đỏ "bad revision"; đã `git fetch -q --unshallow origin viec/CHU-KHACH-1`
   (chỉ tải lịch sử, không đổi file) → xanh lại.
 
-## Chỗ vá → đột biến (viec/CHU-KHACH-1/dot_bien.py — 39 đột biến, chạy 08.12: BẮT 39 · SỐNG 0 · HỎNG 0 · LẠC 0, có đối chứng xanh)
+## Chỗ vá → đột biến (viec/CHU-KHACH-1/dot_bien.py — bảng lần đầu 39 đột biến; vòng sửa 1/2/4 thêm (bảng ở từng vòng) → cuối 52, BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0, có đối chứng xanh; BV-APP-BILL-DOC thay bằng VS-APP-BILL-DOC-CHU ở vòng 2)
 | Chỗ vá | Đột biến |
 |---|---|
 | hoaDon.js dòng voucher | BV-HD-VOUCHER |
@@ -362,3 +362,63 @@ SOÁT LẦN CUỐI: chat soát thay
 
 ## Phát hiện (thêm sau vòng soát 3)
 11. Màn Chữ gửi khách chưa ghi cho chủ quán biết: QR của đơn App và bill trong App vẫn giữ chữ mặc định (đợt 2). Nếu bật lại payOS thì mẫu nội dung CK không có tác dụng (payOS giữ `TQD<id>`). Đề xuất: thêm một dòng giải thích ở nhóm Chuyển khoản khi làm đợt 2.
+
+## Kết quả kiểm cuối (08.12, sau vòng sửa 4 — trên HEAD đã push)
+- node cong_cu/thu_CHUKHACH1.js → TỔNG: 42 đạt · 0 hỏng (trên gốc c26f944: 1 đạt · 23 hỏng — bang_chung_do.txt)
+- node cong_cu/thu_QUYENRA1.js → 77 đạt · 0 hỏng (trên gốc: 75 đạt · 2 hỏng — T1c, G1a)
+- python3 viec/CHU-KHACH-1/dot_bien.py → tổng 52 · BẮT 52 · SỐNG 0 · HỎNG 0 · LẠC 0 (đối chứng 42 đạt · 0 hỏng)
+- npm test → ĐẾM: PASS 213 · FAIL 0 · CẢNH BÁO 1
+- node kiem_tra_truoc_khi_giao.js --day-du → ✓ dist đã commit KHỚP với src hiện tại · ĐẾM: PASS 217 · FAIL 0 · CẢNH BÁO 1 (packages.js:196 — có từ trước, Phát hiện 10)
+- Cổng lần 1 (`node tu_chay/cong.js chay . 8a1b696f HEAD viec/CHU-KHACH-1`) đỏ 2 dòng A16 (dòng SỐ CA thiếu đường dẫn `cong_cu/`) → sửa ce6c8922. Cổng lần 2:
+  · CẢNH BÁO A16: `cong_cu/thu_CHUKHACH1.js` chạy trên gốc in 24 ca ≠ 42 ca ở head — bài dừng sớm trên gốc thì bỏ qua (đúng: gốc chưa có chuKhach.js — ghi chú trong bang_chung_do.txt)
+  ✓ CỔNG CHẠY ĐẠT
+
+## Nghiệm thu — đếm đủ từng mục
+- K1 bảng kê: `ke_hoach.md` mục "K1 · Bảng kê chữ khách đọc mà POS viết cứng" — mỗi chữ: chỗ dựng (file:dòng), khoá cài đặt, nhóm.
+- K2 màn + xem trước + về mặc định + thẻ + 400: `ChuKhach.jsx` (6 nhóm, ô đếm, "Về chữ mặc định"), `Settings.jsx:1773` thẻ, xem trước qua `POST /settings/chu-khach/xem-truoc`
+  (`server/utils/chuKhach.js:52-59` gọi chính `noiDungQr`/`chuDien`) + bill/tem dựng bằng `dungHoaDon`/`dungTem` thật ở quầy. Ca: phần A (tĩnh, đỏ trên gốc), B (thẻ lạ → 400 THE_LA,
+  thiếu thẻ → 400, khoá lạ → 400, PUT /settings với chu_khach_* → 400), xem trước = hàm thật.
+- K3 mặc định = chữ hôm nay, trần, luật CK: phần C (so BẰNG chữ viết tay), B10/B11/B13 + C4 (CK: dấu, thường, ký tự lạ, thiếu/2 {ma}, dài 26 mã App → chặn; 25 qua), C4b lớp đối soát, D3 QR thật.
+- K4 quyền: `danhSachQuyen.js:41` `sua_chu_khach` mặc định TẮT; `chu-khach.js:18,44` checkPermission; chủ quán luôn qua; lời nhắc NHATKY-CAIDAT-1 `chu-khach.js:7`. Ca phần D quyền
+  (quản lý không quyền 403 · có quyền 200 · chủ quán 200 · nhân viên 403) + QUYENRA1 KHOA_CHOT.
+- K5 cổng: bài đỏ trên gốc (bang_chung_do.txt), 52 đột biến BẮT, npm test, build, --day-du, /ra-soat 3 vòng + vòng sửa 4 (chat soát thay), cong.js chay (trên).
+- K6 thử tay: mục "Chủ quán thử tay" ở trên — CHỦ QUÁN làm, máy chưa làm.
+
+## Bài học
+- KHOÁ 1 (đã làm): trần độ dài nội dung CK tính theo mã DÀI NHẤT (App 16), không theo một mẫu dữ liệu (HD 15) — ca B10 "dài 26 — mã App" + đột biến VS-CK-MA-HD-15.
+- KHOÁ 2 (đã làm): ràng buộc "đường X KHÔNG đọc Y" khoá bằng ĐẦU RA hàm export thật (D5 `dongHoaDonKhach` / `tramNhan`), không bằng câu SQL chép — đột biến VS-APP-BILL-QUA-HAM, VS-TRAM-IN-LOC.
+- NGUYÊN TẮC 1 (đề xuất — KHUON_LOI.md ngoài Phạm vi): K1 · Hằng số độ dài / trần lấy từ MỘT mẫu dữ liệu. Đã gây: CHU-KHACH-1 vòng 1 tính trần CK theo mã HD 15 ký tự, mã App 16.
+  Chặn: liệt kê mọi nguồn sinh giá trị (mọi kênh) trước khi đặt hằng số; ca ngay trên trần dùng nguồn dài nhất.
+- NGUYÊN TẮC 2 (đề xuất): K4 · Đụng hàm dựng dữ liệu dùng chung → grep `HOP_DONG_API_KH.md` / chỗ gọi từ `routes/kh/` TRƯỚC khi sửa. Đã gây: vòng 2 bill App (/api/kh) đổi theo cài đặt
+  trong khi phiếu cấm đổi /api/kh. Chặn: bảng kê chỗ dựng ghi cột "ai gọi" (quầy / trạm in / /api/kh).
+- NGUYÊN TẮC 3 (đề xuất): K3 · Làm bản rút gọn cách vá người soát đề nghị → phải dựng lại đúng đột biến của người soát + một đột biến lách bản rút gọn (vòng 3: D5 chép SQL).
+- BỎ 1: người gác chặn (B-PHANTICH, B-CD-VITRI, GIT-RM --cached, B-CHUONGTRINH for/until, SED-I) — đều có cách đơn giản theo luật, không lặp thành lỗi.
+- BỎ 2: kho mở NÔNG làm 3 bài cũ đỏ "bad revision" — bước 1.3 của /lam-viec đã có cách (unshallow).
+- BỎ 3: neo đột biến cũ chết sau khi đổi PUT sang giao dịch (VS-VE-MAC-DINH-CHI-O-TRONG HỎNG) — bộ đột biến tự báo HỎNG, đã sửa neo.
+- BỎ 4: vượt ngân sách code ~28% (+385 so ~300) — phần lớn là màn mới + route; bài thử +366 trong 400.
+- BỎ 5: cổng A16 đòi dòng `SỐ CA` đủ đường dẫn bài (`cong_cu/thu_X.js`) — máy ghi tên ngắn lần đầu; thông báo cổng đã rõ.
+
+## Báo cáo 7 mục
+VIỆC:        CHU-KHACH-1 — chữ gửi khách sửa được trong Cài đặt (đợt 1 phía POS)
+ĐÃ SỬA:      client/src/utils/chuKhach.js (mới) — danh mục một nguồn: khoá, mặc định = chữ hôm nay, trần, thẻ cho phép, luật CK (`dungLuatCk`/`daiCk`, mã dài 16)
+             client/src/utils/hoaDon.js:8,187,205-220,260-261,286 — bill/tem lấy chữ từ cài đặt (quý khách, khách lẻ, voucher, giao, Mã GD, Ahamove, giảm ship)
+             client/src/utils/inPhieu.js:12,53,162 — tem in lại "LẦN n" từ cài đặt; mốc "Khách lẻ" một nguồn
+             client/src/pages/CaiDat/ChuKhach.jsx (mới) + theCaiDat.js:9 + Settings.jsx:90,848,1773 — màn 6 nhóm, xem trước, về mặc định, ô đếm
+             server/routes/chu-khach.js (mới) — PUT (một giao dịch) + POST xem-truoc, quyền sua_chu_khach; settings.js:114-115 gắn cửa, :165-166 chặn đường song song
+             server/utils/chuKhach.js (mới) — đọc cài đặt, kiểm, `noiDungQr` (đọc ngược đối soát), xem trước bằng hàm thật
+             server/utils/manKhach.js:13,136,167-168 — dòng giảm màn khách từ cài đặt; giuCho.js:20,149 — QR quầy theo mẫu, App giữ chuỗi chuẩn
+             server/utils/hangDoiIn.js:164 — trạm in nhận chu_khach_*; dongHoaDon.js:18 — bill App KHÔNG đọc (không đổi /api/kh)
+             server/utils/danhSachQuyen.js:41 — quyền sua_chu_khach (mặc định tắt); kiem_tra_truoc_khi_giao.js:1090 — chạy bài mới
+             cong_cu/thu_CHUKHACH1.js (mới, 42 ca); cong_cu/thu_QUYENRA1.js — thêm sua_chu_khach vào danh sách chốt; client/dist build lại
+BÀI THỬ:     thu_CHUKHACH1 trên gốc c26f944 → ĐỎ 1 đạt · 23 hỏng (A tĩnh: còn chuỗi cứng; B/C/D: chưa có chuKhach.js / cửa); QUYENRA1 gốc → ĐỎ T1c, G1a.
+             Sau vá → XANH 42/0 và 77/0. Đột biến 52/52 BẮT, đối chứng xanh.
+ĐÃ RÀ K4:    grep "Khách lẻ\|quý khách\|Voucher\|Giao hàng\|Mã GD\|LẦN" trong client/src/utils/hoaDon.js, inPhieu.js → mọi chỗ dựng chữ khách đọc trong bảng kê K1 đã qua chuKhach;
+             grep "chu_khach_" trong server/ → 3 đường đọc (chuKhach.js, hangDoiIn.js, chặn ở settings.js) — dongHoaDon cố ý KHÔNG đọc (ca A6 + D5); PUT /settings song song đã chặn.
+             grep "noi_dung\|noiDung" giuCho.js → 1 chỗ dựng QR, App và payOS giữ chuỗi chuẩn (D3).
+CHƯA KIỂM:   rollback giữa chừng của PUT chữ (không dựng được lỗi giữa giao dịch); nhánh `.catch` QR (giuCho.js:149); giao dịch ngân hàng / VietQR thật, chuyện MB cắt hoặc
+             thêm mã VA trước nội dung (Phát hiện 7); Turso / Render; giao diện thật trên điện thoại (máy không có Chromium) → K6 chủ quán thử tay.
+GIT:         ce6c8922 CHU-KHACH-1: bằng chứng đỏ — dòng SỐ CA đủ đường dẫn bài (cổng A16)
+             45ba72f7 CHU-KHACH-1: trang_thai — báo cáo soát vòng 3 nguyên văn, vòng sửa 4, SOÁT LẦN CUỐI: chat soát thay   (trước commit ghi sổ này)
+BÀI HỌC:     KHOÁ 2 · NGUYÊN TẮC 3 · BỎ 5 — chi tiết ở ## Bài học trên
+
+HEAD ĐÃ KIỂM: ce6c8922
