@@ -118,12 +118,13 @@ DOT_BIEN = [
 
 
 def ban_sao(thay):
-  """Chép server/ + client/src + cong_cu/ + hợp đồng ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
+  """Chép server/ + client/src + cong_cu/ + hợp đồng + kiem_tra_truoc_khi_giao.js ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
   tmp = tempfile.mkdtemp(prefix='dotbien_quantt1_')
   bo = shutil.ignore_patterns('node_modules')
   for d in ('server', 'cong_cu', os.path.join('client', 'src')):
     shutil.copytree(os.path.join(GOC, d), os.path.join(tmp, d), ignore=bo)
   shutil.copy(os.path.join(GOC, H), os.path.join(tmp, H))
+  shutil.copy(os.path.join(GOC, 'kiem_tra_truoc_khi_giao.js'), os.path.join(tmp, 'kiem_tra_truoc_khi_giao.js'))   # thu_TBXEP1 G16 đọc file này
   os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
   os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
   for f, goc, moi, n in thay:
