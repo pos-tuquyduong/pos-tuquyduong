@@ -84,10 +84,10 @@ const TEN_TOI_DA = 120, GHI_CHU_TOI_DA = 300;
 const GIO = /^([01]\d|2[0-3]):[0-5]\d$/;
 const NGAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Người làm của việc: giao một người → đúng người đó; Cả quán → mọi người; ca sáng / tối → nhân viên + quản lý đứng ca (cùng Kho viecHienCho;
- *  đã chọn ca thì đúng ca). */
+/** Người làm của việc: giao một người → đúng người đó; Cả quán → mọi người; ca sáng / tối → NHÂN VIÊN (đã chọn ca hôm nay thì đúng ca; chưa chọn → cả hai
+ *  ca — khác Kho, nơi hai ca + chưa chọn thì không thấy việc ca). Quản lý không chọn được ca nên KHÔNG là người làm việc ca (vòng soát 2 — chờ chủ quán quyết). */
 const laNguoiLam = (v, { nguoi, vaiTro, ca }) => (v.nguoi_nhan ? v.nguoi_nhan === nguoi
-  : v.giao === 'tat_ca' || ((vaiTro === 'staff' || vaiTro === 'manager') && (v.giao === 'sang' || v.giao === 'toi') && (!ca || ca === v.giao)));
+  : v.giao === 'tat_ca' || (vaiTro === 'staff' && (v.giao === 'sang' || v.giao === 'toi') && (!ca || ca === v.giao)));
 /** MỘT vị từ xem cho danh sách, ảnh, nhắc: chủ quán · người giao · người làm · "+ Quản lý" với quản lý · "Cả quán". */
 const xemDuoc = (v, ai) => ai.vaiTro === 'owner' || v.nguoi_giao === ai.nguoi || laNguoiLam(v, ai)
   || (v.ai_xem === 'ql' && ai.vaiTro === 'manager') || v.ai_xem === 'tat_ca';
