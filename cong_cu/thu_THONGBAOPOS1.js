@@ -340,14 +340,14 @@ async function main() {
   });
   await ca('N17', async () => {
     const truoc = toi(O).length;
-    await yeuCau('ql1', { phutTruoc: 20 });
+    await yeuCau('ql1', { phutTruoc: 15.5 });
     await quet();
     await ngu(300);
-    k('N17 yêu cầu xin từ 20 phút trước (ngoài cửa sổ) → không báo dồn', toi(O).length === truoc, String(toi(O).length - truoc));
-    const ngay = await yeuCau('ql1', { phutTruoc: 14 });
+    k('N17 yêu cầu xin từ 15 phút 30 giây trước (ngay ngoài cửa sổ 15 phút) → không báo dồn', toi(O).length === truoc, String(toi(O).length - truoc));
+    const ngay = await yeuCau('ql1', { phutTruoc: 14.5 });
     await quet();
     const co = await cho(() => toi(O).length > truoc);
-    k('N17 xin 14 phút trước (trong cửa sổ 15 phút) → báo', co, String(ngay));
+    k('N17 xin 14 phút 30 giây trước (ngay trong cửa sổ 15 phút) → báo', co, String(ngay));
   });
   await ca('N20', async () => {
     let truoc = toi(O).length;

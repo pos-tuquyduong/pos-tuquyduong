@@ -33,8 +33,8 @@ DOT_BIEN = [
   ('BV-DON-DANG-LAM', [(DA, " AND a.tien_trinh_quay = '' AND ", " AND ", 1)], r'✗ N13 đơn đã bấm'),
   ('VS-DON-CHUA-TRA', [(DA, "WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND a.tien_trinh_quay = ''",
                         "WHERE p.trang_thai IN ('da_thu', 'cho') AND IFNULL(p.luc_chot, a.tao_luc) >= ? AND a.tien_trinh_quay = ''", 1)], r'✗ N13 đơn đã bấm'),
-  ('VS-CUA-SO-21', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 21,', 1)], r'✗ N17 .*20 phút'),
-  ('VS-CUA-SO-14', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 14,', 1)], r'✗ N17 .*14 phút'),
+  ('VS-CUA-SO-16', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 16,', 1)], r'✗ N17 .*15 phút 30'),
+  ('VS-CUA-SO-14', [(TI, 'CUA_SO_PHUT: 15,', 'CUA_SO_PHUT: 14,', 1)], r'✗ N17 .*14 phút 30'),
   ('VS-NOI-DUNG-MA', [(TI, "noi_dung: `Đơn App mới #${s.so}`", "noi_dung: `Đơn App mới #${s.ma}`", 1)], r'✗ N15 tin đơn App'),
   ('VS-URL-DUYET', [(TI, "url: '/viec?tab=can-duyet'", "url: '/viec'", 1)], r'✗ N15 tin Cần duyệt'),
   # ── gửi / gỡ máy ──
