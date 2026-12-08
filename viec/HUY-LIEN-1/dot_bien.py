@@ -47,6 +47,10 @@ DOT_BIEN = [
                              "const o=document.getElementById('ghi-them-huy'); S.lyDoHuy='khac'; ve();", 1)], r'HỎNG\] … vẽ lại xong trả con trỏ', MAU),
   ('VS-MAU-NGUONG-2', [(M, "if(!S.lyDoHuy&&v.trim())", "if(!S.lyDoHuy&&v.trim().length>1)", 1)], r'HỎNG\] gõ đúng 1 ký tự', MAU),
   ('VS-NGUONG-2', [(J, "if (!ma && v.trim())", "if (!ma && v.trim().length > 1)", 1)], r'✗ H5a'),
+  # vòng sửa 4 (soát lần 3): cắt trắng lúc gõ (mất dấu cách giữa) · con trỏ theo độ dài đã cắt trắng
+  ('VS-CAT-TRANG-KHI-GO', [(J, "setGhiThem(v); if (!ma", "setGhiThem(v.trim()); if (!ma", 1)], r'✗ H8'),
+  ('VS-MAU-CON-TRO-CAT-TRANG', [(M, "o.setSelectionRange(v.length,v.length)", "o.setSelectionRange(v.trim().length,v.trim().length)", 1)],
+                               r'HỎNG\] gõ " x"', MAU),
   ('BV-MAU-GOI-Y', [(M, "!S.lyDoHuy?'Ghi lý do (gõ vào đây hoặc chọn ô trên)':", "", 1)], r'HỎNG\] chưa chọn lý do', MAU),
 ]
 
