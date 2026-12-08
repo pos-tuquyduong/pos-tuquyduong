@@ -24,7 +24,7 @@ DT, NC1 = 'cong_cu/thu_DTDINH1.js', 'cong_cu/thu_NHUCAU1.js'
 DOT_BIEN = [
   # phép tính thuần
   ('VS-TEN-SO-THO', [(T, "const theoTen = (a, b) => a.name.localeCompare(b.name, 'vi');", "const theoTen = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);")], r'✗ A3 '),
-  ('VS-IT-HOA-THU-TU-MAY', [(T, 'ncCua(a).length - ncCua(b).length || theoTen(a, b)', 'ncCua(a).length - ncCua(b).length')], r'✗ A4 '),
+  ('VS-IT-HOA-THU-TU-MAY', [(T, 'a.nhu_cau.length - b.nhu_cau.length || theoTen(a, b)', 'a.nhu_cau.length - b.nhu_cau.length')], r'✗ A4 '),
   ('VS-IT-SO-CHUA-LUU', [(T, 'it: (a, b) => a.nhu_cau.length - b.nhu_cau.length', 'it: (a, b) => ncCua(a).length - ncCua(b).length')], r'✗ A4b '),
   ('VS-CHUA-GAN-DA-LUU', [(T, '(!chiChuaGan || !ncCua(m).length)', '(!chiChuaGan || !m.nhu_cau.length)')], r'✗ A7b '),
   ('BV-CHUA-GAN', [(T, ' && (!chiChuaGan || !ncCua(m).length)', '')], r'✗ A7 '),
