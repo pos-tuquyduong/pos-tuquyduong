@@ -22,7 +22,8 @@
 - Bài thử ĐỎ trên gốc + đột biến từng vế (giới hạn 5 — ca 5 và 6; có vị trí không chữ → qua, không vị trí không chữ → chặn, cả App lẫn quầy; khách A sửa B; mặc định duy nhất; nâng cấp chạy 2 lần;
   xoá tài khoản; bill in đúng; Plus Code không lộ ra màn quầy). `/soat-bao-mat`. Thư App KH v46 do chat gửi.
 
-## Phạm vi (kế hoạch được đề xuất thêm / bớt, chat duyệt cùng chủ quán)
+<!-- Phạm vi: kế hoạch được đề xuất thêm / bớt, chat duyệt cùng chủ quán. -->
+## Phạm vi
 - viec/SO-DIA-CHI-1/**
 - server/**
 - client/src/**
