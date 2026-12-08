@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""CHONG-TRUNG-1 — đột biến cho MỖI chỗ vá: VS- (vá sai cách) và BV- (bỏ vá). Chạy ở GỐC kho:
+    python3 viec/CHONG-TRUNG-1/dot_bien.py [tên...]                  (không tên = chạy hết; có ĐỐI CHỨNG trước)
+    python3 viec/CHONG-TRUNG-1/dot_bien.py --liet-ke                  (chỉ in danh sách)
+    python3 viec/CHONG-TRUNG-1/dot_bien.py --goc <sha> [--bai <file>] (bằng chứng ĐỎ: bài HIỆN TẠI trên server/ + client/src/ của commit sha)
+    python3 viec/CHONG-TRUNG-1/dot_bien.py --cay-goc <sha> --bai <file> (như cổng A11: cả cây gốc không .git + bài hiện tại)
+
+Khuôn viec/KET-NOI-1/dot_bien.py: chép server/ và client/src/ ra thư mục tạm (BẢN CHÉP THẬT — chỉ node_modules nối symlink), thay chuỗi (mỗi chuỗi
+phải khớp ĐÚNG số lần ghi sẵn — không khớp là HỎNG, K3), chạy `node cong_cu/thu_CHONGTRUNG1.js --may-chu <bản sao>/server`.
+BẮT = thoát ≠ 0 VÀ có dòng `✗` khớp mẫu ĐÚNG ca phải bắt. Bài sập (thoát 2) hoặc đỏ không khớp mẫu = LẠC. Xanh trọn = SỐNG.
+Không đụng server/ thật, data/, Turso.
+"""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.dont_write_bytecode = True
+GOC = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+BAI = 'cong_cu/thu_CHONGTRUNG1.js'
+CT, NC = 'server/utils/chongTrung.js', 'server/nang_cap/070_chong_trung.js'
+W, DM = 'server/routes/wallets.js', 'server/routes/damages.js'
+API, OR = 'client/src/utils/api.js', 'client/src/pages/Orders.jsx'
+
+# (tên, [(file, chuỗi gốc, chuỗi thay, số lần khớp)], mẫu phải thấy trong dòng ✗)
+DOT_BIEN = [
+  # ── máy chủ: route bỏ mã ──
+  ('BV-TOPUP', [(W, "motLan({ ma: req.body.ma_gui, duong: 'wallets/topup'", "motLan({ ma: undefined, duong: 'wallets/topup'", 1)], r'✗ X1 nạp: cùng mã'),
+  ('BV-ADJUST', [(W, "motLan({ ma: req.body.ma_gui, duong: 'wallets/adjust'", "motLan({ ma: undefined, duong: 'wallets/adjust'", 1)], r'✗ X1 chỉnh'),
+  ('BV-DAMAGES', [(DM, "motLan({ ma: req.body.ma_gui, duong: 'damages'", "motLan({ ma: undefined, duong: 'damages'", 1)], r'✗ X11 đền'),
+  # ── máy chủ: hàm chung motLan ──
+  ('BV-TRA-TRONG-GD', [(CT, '      const cu = await daCo(tx, theo);\n      if (cu) return cu;\n', '', 1)], r'✗ X1 nạp: lần gửi lại tra mã'),
+  ('BV-KHI-TRUNG', [(CT, '    const cu = laTrungKhoa(e) ? await daCo({ queryOne }, theo) : null;\n    if (cu) return cu;\n', '', 1)], r'✗ X5 nạp'),
+  ('VS-KHONG-SO-THAN', [(CT, ' || d.than !== than', '', 1)], r'✗ X6 (nạp|chỉnh|đền)'),
+  ('VS-KHONG-SO-NGUOI', [(CT, ' || d.nguoi !== nguoi', '', 1)], r'✗ X7 nạp'),
+  ('VS-KHONG-SO-DUONG', [(CT, 'd.duong !== duong || ', '', 1)], r'✗ X6b'),
+  ('VS-LUU-LOI', [(CT, '      if (kq.huy) return kq;\n', '      if (kq.huy) return { ...kq, huy: false };\n', 1)], r'✗ X9 chỉnh: lần 1 thiếu'),
+  ('VS-THAN-THO', [(CT, 'than: bam(than) }', 'than: JSON.stringify(than) }', 1)], r'✗ X12'),
+  ('BV-DON-MA', [(CT, '      await donMaCu(tx, luc);\n', '', 1)], r'✗ X10 ghi tiền'),
+  ('VS-HAN-NGUONG', [(CT, 'WHERE tao_luc < strftime', 'WHERE tao_luc <= strftime', 1)], r'✗ X10 dọn'),
+  ('VS-HAN-SO', [(CT, 'const HAN_MA_GUI_NGAY = 7;', 'const HAN_MA_GUI_NGAY = 8;', 1)], r'✗ X10 hạn'),
+  ('VS-MAU-RONG', [(CT, '{8,64}$/;', '{1,64}$/;', 1)], r'✗ X8 mã 7'),
+  ('VS-MAU-DAI', [(CT, '{8,64}$/;', '{8,65}$/;', 1)], r'✗ X8 mã 7'),
+  ('VS-MAU-HEP', [(CT, '{8,64}$/;', '{9,63}$/;', 1)], r'✗ X8 mã 8 và 64'),
+  ('BV-MAU', [(CT, "  if (!(typeof ma === 'string' && MAU_MA_GUI.test(ma))) return LOI_MA_SAI;\n", '', 1)], r'✗ X8 mã 7'),
+  ('BV-070-KHOA-CHINH', [(NC, '    ma TEXT PRIMARY KEY,', '    ma TEXT,', 1)], r'✗ X5 nạp'),
+  # ── quầy: api.js + màn Đơn hàng ──
+  ('BV-QUAY-GAN-MA', [(API, "topup: (data) => api.ghiTien('/wallets/topup', data),", "topup: (data) => api.post('/wallets/topup', data),", 1)], r'✗ Q1 walletsApi'),
+  ('VS-QUAY-MA-MOI', [(API, '    const ma = ds[vt] || maGhiMoi();', '    const ma = maGhiMoi();', 1)], r'✗ Q2'),
+  ('VS-QUAY-GIU-SAU-THANH-CONG', [(API, '      bo();\n      return kq;', '      return kq;', 1)], r'✗ Q3 lần 1 thành công'),
+  ('VS-QUAY-GIU-SAU-400', [(API, '      if (err.status >= 400 && err.status < 500) bo();\n', '', 1)], r'✗ Q3 lần 1 lỗi 400'),
+  ('VS-QUAY-BO-KHI-MAT-MANG', [(API, '      if (err.status >= 400 && err.status < 500) bo();\n', '      bo();\n', 1)], r'✗ Q2'),
+  ('VS-QUAY-LUU-PIN', [(API, "(k === 'pin' ? undefined : v)", '(v)', 1)], r'✗ Q4 sessionStorage'),
+  ('VS-QUAY-CHI-BO-NHO', [(API, "const KHOA_MA_GHI = 'pos_ma_ghi_tien';", "const KHOA_MA_GHI = 'pos_ma_ghi_tien'; let boNho = {};", 1),
+                         (API, "try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; }", "try { return boNho; }", 1),
+                         (API, "try { sessionStorage.setItem(KHOA_MA_GHI, JSON.stringify(ds)); }", "try { boNho = ds; }", 1)], r'✗ Q4 mất mạng rồi tải lại'),
+  ('VS-QUAY-TU-GUI-LAI', [(API, "this.post(endpoint, { ...data, ma_gui: ma });", "this.post(endpoint, { ...data, ma_gui: ma }, { thuLai: 'mang' });", 1)], r'✗ Q5'),
+  ('BV-QUAY-DEN', [(OR, "api.ghiTien('/damages', {", "api.post('/damages', {", 1)], r'✗ Q1 màn Đơn hàng'),
+]
+
+
+def ban_sao(thay):
+  """Chép server/ + client/src/ ra thư mục tạm, áp các thay thế. Trả (thư mục, lỗi|None)."""
+  tmp = tempfile.mkdtemp(prefix='dotbien_chongtrung1_')
+  shutil.copytree(os.path.join(GOC, 'server'), os.path.join(tmp, 'server'), ignore=shutil.ignore_patterns('node_modules'))
+  shutil.copytree(os.path.join(GOC, 'client', 'src'), os.path.join(tmp, 'client', 'src'))
+  os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+  for f, goc, moi, n in thay:
+    p = os.path.join(tmp, f)
+    if not os.path.realpath(p).startswith(os.path.realpath(tmp) + os.sep):
+      return tmp, f'{f}: đích ghi nằm NGOÀI thư mục tạm'   # K5
+    s = open(p, encoding='utf-8').read()
+    if s.count(goc) != n:
+      return tmp, f'{f}: khớp {s.count(goc)} lần, cần {n}'
+    open(p, 'w', encoding='utf-8').write(s.replace(goc, moi))
+  return tmp, None
+
+
+def lenh(tmp, bai=BAI):
+  return ['node', os.path.join(GOC, bai), '--may-chu', os.path.join(tmp, 'server')]
+
+
+def chay(ten, thay, mau):
+  tmp, loi = ban_sao(thay)
+  try:
+    if loi:
+      return ten, 'HỎNG', loi
+    r = subprocess.run(lenh(tmp), cwd=GOC, capture_output=True, text=True, timeout=300)
+    ra = (r.stdout or '') + (r.stderr or '')
+    hong = [re.sub(r'\x1b\[[0-9;]*m', '', l).strip() for l in ra.splitlines() if '✗' in l]
+    if r.returncode == 2 or 'Bài thử sập' in ra:
+      return ten, 'LẠC', 'bài sập: ' + (hong[-1] if hong else ra.strip().splitlines()[-1][:160] if ra.strip() else '')
+    if r.returncode == 0:
+      return ten, 'SỐNG', 'bài xanh trọn'
+    khop = [l for l in hong if re.search(mau, l)]
+    return (ten, 'BẮT', khop[0][:140]) if khop else (ten, 'LẠC', f'đỏ nhưng không khớp {mau}: ' + ' | '.join(h[:60] for h in hong[:3]))
+  except subprocess.TimeoutExpired:
+    return ten, 'LẠC', 'quá hạn 300 s'
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def doi_chung():
+  tmp, _ = ban_sao([])
+  try:
+    r = subprocess.run(lenh(tmp), cwd=GOC, capture_output=True, text=True, timeout=300)
+    ra = (r.stdout or '') + (r.stderr or '')
+    m = re.search(r'(\d+) đạt · (\d+) hỏng', re.sub(r'\x1b\[[0-9;]*m', '', ra))
+    return r.returncode == 0 and m is not None and m.group(2) == '0', (m.group(0) if m else ra[-200:])
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def chay_goc(sha, bai):
+  """Bằng chứng ĐỎ trên code chưa vá: bài HIỆN TẠI `bai` với server/ + client/src/ của commit `sha` (git archive, bản chép thật)."""
+  import io, tarfile
+  tmp = tempfile.mkdtemp(prefix='dotbien_chongtrung1_goc_')
+  try:
+    tar = subprocess.run(['git', 'archive', sha, 'server', 'client/src'], cwd=GOC, capture_output=True, check=True).stdout
+    tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
+    os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+    r = subprocess.run(lenh(tmp, bai), cwd=GOC, capture_output=True, text=True, timeout=300)
+    ra = re.sub(r'\x1b\[[0-9;]*m', '', ((r.stdout or '') + (r.stderr or '')).strip())
+    print('\n'.join(l for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l))
+    print(f'GỐC {sha} · {bai}: thoát {r.returncode}')
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def chay_cay_goc(sha, bai):
+  """Như cổng A11: cả cây của commit `sha` (git archive, KHÔNG .git) + chép đè `bai` HIỆN TẠI, chạy `bai` trong cây đó."""
+  import io, tarfile
+  tmp = tempfile.mkdtemp(prefix='dotbien_chongtrung1_cay_')
+  try:
+    tar = subprocess.run(['git', 'archive', sha], cwd=GOC, capture_output=True, check=True).stdout
+    tarfile.open(fileobj=io.BytesIO(tar)).extractall(tmp, filter='data')
+    shutil.copy(os.path.join(GOC, bai), os.path.join(tmp, bai))
+    os.symlink(os.path.join(GOC, 'node_modules'), os.path.join(tmp, 'node_modules'))
+    if os.path.isdir(os.path.join(GOC, 'client', 'node_modules')):
+      os.symlink(os.path.join(GOC, 'client', 'node_modules'), os.path.join(tmp, 'client', 'node_modules'))
+    r = subprocess.run(['node', bai], cwd=tmp, capture_output=True, text=True, timeout=300)
+    ra = re.sub(r'\x1b\[[0-9;]*m', '', ((r.stdout or '') + (r.stderr or '')).strip())
+    print('\n'.join(l for l in ra.splitlines() if '✗' in l or 'đạt ·' in l or 'sập' in l))
+    print(f'CÂY GỐC {sha} · {bai}: thoát {r.returncode}')
+  finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+  if '--help' in sys.argv or '-h' in sys.argv:
+    print(__doc__); sys.exit(0)
+  if '--cay-goc' in sys.argv:
+    chay_cay_goc(sys.argv[sys.argv.index('--cay-goc') + 1], sys.argv[sys.argv.index('--bai') + 1]); sys.exit(0)
+  if '--goc' in sys.argv:
+    bai = sys.argv[sys.argv.index('--bai') + 1] if '--bai' in sys.argv else BAI
+    chay_goc(sys.argv[sys.argv.index('--goc') + 1], bai); sys.exit(0)
+  chon = [a for a in sys.argv[1:] if not a.startswith('--')]
+  if '--liet-ke' in sys.argv:
+    for t, *_ in DOT_BIEN: print(t)
+    sys.exit(0)
+  ds = [d for d in DOT_BIEN if not chon or d[0] in chon]
+  if chon and len(ds) != len(chon):
+    sys.exit('tên không có trong danh sách: ' + ', '.join(set(chon) - {d[0] for d in ds}))
+  ok, dong = doi_chung()
+  print(f'ĐỐI CHỨNG (bản chưa đột biến): {"XANH" if ok else "ĐỎ"} · {dong}')
+  if not ok:
+    sys.exit('đối chứng đỏ — không chạy đột biến (K3)')
+  with ThreadPoolExecutor(max_workers=4) as ex:
+    kq = list(ex.map(lambda d: chay(*d), ds))
+  for ten, tt, ghi in kq: print(f'{tt:5} {ten} — {ghi}')
+  dem = {t: sum(1 for _, x, _ in kq if x == t) for t in ('BẮT', 'SỐNG', 'HỎNG', 'LẠC')}
+  print(f"TỔNG: {len(kq)} đột biến · BẮT {dem['BẮT']} · SỐNG {dem['SỐNG']} · HỎNG {dem['HỎNG']} · LẠC {dem['LẠC']}")
+  sys.exit(0 if dem['BẮT'] == len(kq) else 1)
