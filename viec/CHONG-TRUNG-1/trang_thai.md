@@ -443,3 +443,50 @@ Những gì đã xét, mỗi ý một chỗ:
 (Phiên chính ghi thêm: điều đã ghi ở Phát hiện — băm sha256 không muối của thân có SĐT + số tiền dò ngược được nếu ai đọc được CSDL / bản sao lưu — thuộc loại trừ "dữ liệu lưu trên đĩa" của lời nhắc; người soát không nêu thành lỗ hổng.)
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Bài học (vòng sửa 4 + vòng sửa nhẹ, 08.12.2026)
+Sự cố gom lại: (a) soát lần 3 bắt lỗi tiền "đổi người đăng nhập giữa chừng → ghi hai lần" — phải dừng hỏi chủ quán (Câu 5); (b) ca onDoi xanh trên gốc (tên
+ca nói một đằng, kiểm một nẻo); (c) tài liệu còn câu tả hành vi cũ (ke_hoach.md:98) và câu khẳng định sai trong trang_thai.md; (d) soát lần 4: vòng sửa
+thiếu dòng `--day-du` LẦN THỨ HAI, code chết `theo.nguoi`, hướng dẫn thử tay chỉ ở trang_thai.md; (e) người gác chặn 3 lệnh: [B-CD-VITRI] `cd … &&
+cp … && python3 - <<EOF` (cd giữa lệnh + heredoc), [B-PHANTICH] `python3 file && cd … && grep` (lệnh chạy script phải đứng một mình), [B-CHUONGTRINH]
+`until … sleep` (chờ nền) → làm lại bằng file script riêng trong nháp + chờ thông báo nền.
+
+- **KHOÁ** (ngoài Phạm vi — đề xuất, máy không tự làm): `tu_chay/cong.js` thêm phép: mỗi mục `## Vòng sửa N` trong `viec/<MÃ>/trang_thai.md` phải có
+  một dòng `PASS <n> · FAIL 0` (kết quả `--day-du`) nằm sau mục đó. Ca đỏ: trang_thai.md của CHONG-TRUNG-1 ở commit 095ce1a2 (Vòng sửa 4 không có dòng
+  PASS) → đỏ; ở 22127bf9 → xanh. Lý do KHOÁ: lời dặn (soát lần 2, trang_thai.md "mỗi vòng sửa ghi lại dòng npm test / --day-du") bị bỏ qua lần hai.
+- **NGUYÊN TẮC** (K4 — đề xuất thêm vào `KHUON_LOI.md`, ngoài Phạm vi): "Mã chống trùng mà so thêm danh tính người gửi: cùng đường + cùng thân, khác
+  người cũng là ĐÃ GHI, không phải 'thao tác khác'; lời báo nhánh trùng không được mời 'bấm lại'. Bỏ một phép so thì xoá luôn trường chỉ phục vụ phép
+  đó — đột biến tự mang trường vào. Đã gây: CHONG-TRUNG-1 soát lần 3 (đổi người đăng nhập cùng tab → nạp hai lần), soát lần 4 (`theo.nguoi` chết)."
+- **NGUYÊN TẮC** (K4 tài liệu — đề xuất gộp vào dòng K4 "Sửa / phủ định một câu tài liệu → grep CẢ FILE" của `KHUON_LOI.md`, không mở mục mới để giữ trần):
+  "chủ quán chốt thêm hành vi cần thử tay → bước thử ghi vào mục A5 của `ke_hoach.md` (nơi chủ quán đọc), không chỉ ở `trang_thai.md`." Đã gây: soát lần 2
+  (A5 tả hành vi cũ), soát lần 4 (thiếu bước Câu 5).
+- **BỎ** — ca khoá đột biến xanh trên gốc vì chỉ kiểm một vế (onDoi): đã có trong K3 ("tên ca nói một đằng, máy kiểm một nẻo") — không thêm lời dặn mới.
+- Dọn: không đề xuất xoá lời dặn nào lần này.
+
+## Báo cáo 7 mục (vòng sửa 4 + vòng sửa nhẹ)
+```
+VIỆC:        CHONG-TRUNG-1 — Mã chống bấm hai lần cho mọi lệnh GHI TIỀN ở quầy (vòng sửa 4: Câu 5 cách A + lỗi nhẹ soát lần 3 và 4)
+ĐÃ SỬA:      server/utils/chongTrung.js:24–29 — daCo bỏ so người: cùng đường + thân, khác người → 200 trung (Câu 5 A); :45 theo bỏ trường nguoi thừa;
+             chú thích đầu file :4–6 sửa theo. Client KHÔNG đổi (nhánh trung → ô vàng có từ Câu 4) → client/dist không đổi.
+             cong_cu/thu_CHONGTRUNG1.js — X7 đổi, X7b, Q11 mới, ca "V1 … onDoi" kiểm thêm ô vàng. dot_bien.py — BV-SO-NGUOI, VS-KHAC-NGUOI-BO-SO-THAN
+             (bỏ VS-KHONG-SO-NGUOI). ke_hoach.md — câu "ViKhach.jsx không đổi", 3 câu so người, A5 bước 4 (Câu 5). trang_thai.md — câu sai "không có gì mới để tải".
+BÀI THỬ:     chạy trên bản chưa vá 5e9465b → ĐỎ ở X7 (200 · 409 KHOA_GUI_DA_DUNG), Q11 (KHOA_GUI_DA_DUNG, mã cũ) — 55 đạt · 2 hỏng; trên 074376b ĐỎ thêm ca
+             onDoi "(không ô vàng)" — 45 · 12; cây gốc 409597c8 15 · 38; sau vá → XANH 57 đạt · 0 hỏng. Đột biến ĐỐI CHỨNG XANH 57 · 46 · BẮT 46 · SỐNG 0.
+ĐÃ RÀ K4:    grep "nguoi" server/utils/chongTrung.js → so người chỉ ở daCo (đã bỏ) + theo (đã bỏ); INSERT vẫn ghi cột nguoi (người ghi lần đầu).
+             grep "motLan" server/routes → 3 chỗ gọi (wallets.js topup / adjust, damages.js) cùng hàm → cả ba theo Câu 5. grep tài liệu "người + thân /
+             khác nhân viên" trong ke_hoach.md → 3 câu, đã sửa hết.
+CHƯA KIỂM:   Turso thật (đua khoá chính, BEGIN bận); đổi người đăng nhập THẬT qua màn Login + AuthContext.logout (Q11 dựng bằng setToken trên module
+             mới); hiển thị thật trên điện thoại + thử tay A5 (chủ quán); main hiện tại (chưa fetch main — phiếu hẹn chat đánh lại số bước 070 lúc gộp);
+             ca riêng "khác người + khác đường + cùng thân → 409" (code không còn đọc nguoi; X6b phủ khác đường cùng người).
+GIT:         xem dòng git log --oneline -2 ở mục "Kiểm cuối"
+BÀI HỌC:     KHOÁ 1 · NGUYÊN TẮC 2 · BỎ 1 — chi tiết ở ## Bài học
+```
+
+Nghiệm thu — đếm đủ:
+- A1 có — bảng rà ke_hoach.md mục A1 + `viec/CHONG-TRUNG-1/do_A1.js` (8 dòng chỉ "đọc" — đã ghi Phát hiện).
+- A2 có — `server/utils/chongTrung.js` motLan + `client/src/utils/api.js` ghiTien; ca X1–X12, X6b, X7b, Q1–Q11.
+- A3 có — wallets.js topup / adjust, damages.js qua motLan; ca BV-TOPUP / BV-ADJUST / BV-DAMAGES BẮT; để sau: thu nợ một phần + POST /orders thẳng (Câu 3).
+- A4 có — cùng mã (X1), khác mã (X2), thiếu mã (X3), song song (X4) cho mỗi đường; đối soát [DS]; đột biến 46/46; `--day-du`, `/ra-soat` lần 4 ĐẠT,
+  `/soat-bao-mat` ĐẠT, `cong.js chay` — mục "Kiểm cuối".
+- A5 thử tay của chủ quán — hướng dẫn ke_hoach.md mục "A5 — Thử tay" (bước 1–4); máy không làm được.
+- Câu 4 (B) có — V1–V9, 14 đột biến VANG. Câu 5 (A) có — X7, X7b, Q11; BV-SO-NGUOI, VS-KHAC-NGUOI-BO-SO-THAN BẮT.
