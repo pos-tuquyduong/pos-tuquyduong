@@ -93,7 +93,8 @@ async function main() {
   const gc = boChuThich(doc(path.join(MAY_CHU, 'utils', 'giuCho.js')));
   k('A5 giuCho.js: QR không còn nhận thẳng noi_dung lưu (qua mẫu nội dung CK)', gc.includes('taoQr(') && !/noiDung:\s*phien\.noi_dung/.test(gc) && /noiDungQr\(/.test(gc));
   const hdi = boChuThich(doc(path.join(MAY_CHU, 'utils', 'hangDoiIn.js'))), dho = boChuThich(doc(path.join(MAY_CHU, 'utils', 'dongHoaDon.js')));   // bỏ chú thích: lời nhắc không phải câu đọc
-  k('A6 trạm in (hangDoiIn docCaiDatIn) + bill App (dongHoaDon docCaiDat) đọc cả khoá chu_khach_', /chu\\*_khach/.test(thanHam(hdi, 'docCaiDatIn')) && /chu\\*_khach/.test(thanHam(dho, 'docCaiDat')));
+  k('A6 trạm in (hangDoiIn docCaiDatIn) đọc khoá chu_khach_; bill App (dongHoaDon docCaiDat — ra /api/kh) KHÔNG đọc (phiếu: không đổi /api/kh — chạy SQL thật ở D5)',
+    /chu\\*_khach/.test(thanHam(hdi, 'docCaiDatIn')) && !/chu\\*_khach/.test(thanHam(dho, 'docCaiDat')));
   const st = doc(path.join(MAY_CHU, 'routes', 'settings.js')), ck = doc(path.join(MAY_CHU, 'routes', 'chu-khach.js'));
   const iDung = st.indexOf("router.use('/chu-khach', require('./chu-khach'))"), iKey = st.indexOf("router.get('/:key'");
   const congPut = /router\.put\('\/', authenticate, checkPermission\('sua_chu_khach'\)/.test(ck), congXem = /router\.post\('\/xem-truoc', authenticate, checkPermission\('sua_chu_khach'\)/.test(ck);
@@ -215,9 +216,11 @@ async function main() {
     }
     k('C4 máy chủ chặn 8 ca sai → 400 + code; sai MỘT ô thì không ghi ô nào', kq.length === 0 && (await kho('quy_khach')) === undefined && (await kho('khach_le')) === 'Khách D', kq.join(' · '));
     const song = await goi('PUT', '', { settings: { chu_khach_khach_le: 'Lén' } }, tkChu);
+    const songCk = await goi('PUT', '', { settings: { chu_khach_ck: 'tu quy {ma}' } }, tkChu);   // khoá nguy hiểm nhất (QR) — tiền tố, không chỉ một khoá
     const thuong = await goi('PUT', '', { settings: { invoice_chu_cam_on: 'Cảm ơn {ten_khach}!' } }, tkChu);
     k('C5 đường song song: PUT /settings có khoá chu_khach_* → 400 DUNG_MAN_CHU_KHACH (không lách luật); khoá khác (In bill) vẫn 200',
-      song.status === 400 && song.j.code === 'DUNG_MAN_CHU_KHACH' && (await kho('khach_le')) === 'Khách D' && thuong.status === 200, [mt(song), mt(thuong)].join(' / '));
+      song.status === 400 && song.j.code === 'DUNG_MAN_CHU_KHACH' && (await kho('khach_le')) === 'Khách D' && songCk.status === 400 && songCk.j.code === 'DUNG_MAN_CHU_KHACH'
+      && (await kho('ck')) === undefined && thuong.status === 200, [mt(song), mt(songCk), mt(thuong)].join(' / '));
 
     // Lớp ĐỐI SOÁT (chỉ máy chủ): đúng luật ngân hàng mà webhook đọc ngược KHÔNG ra mã (chữ số dính sau mã khi ngân hàng bỏ dấu cách)
     const doiSoat = [];
@@ -287,6 +290,18 @@ async function main() {
     const sua2 = await giam();
     k('D2 màn khách (baoPhien thật) đọc chữ cài đặt + điền thẻ: Giờ hạnh phúc · Thẻ Vàng · Code KM10 · Phiếu 10% · Ship 5%',
       js(sua2) === js(['Giờ hạnh phúc', 'Thẻ Vàng', 'Code KM10', 'Phiếu 10%', 'Ship 5%']), js(sua2));
+    Object.assign(TINH.chiTiet, { customer_tier: null, discount_code: null, vouchers: [] });   // nhánh KHÔNG hạng · KHÔNG mã
+    await boChu();
+    const md4 = await giam();
+    await datChu('mk_hang_chung', 'Thành viên'); await datChu('mk_uu_dai', 'Khuyến mãi');
+    const sua4 = await giam();
+    k('D4 màn khách nhánh không rõ hạng / không mã: mặc định "Hạng thành viên" · "Ưu đãi"; cài đặt → "Thành viên" · "Khuyến mãi"',
+      js(md4) === js(['Giờ vàng', 'Hạng thành viên', 'Ưu đãi']) && js(sua4) === js(['Giờ vàng', 'Thành viên', 'Khuyến mãi']), js([md4, sua4]));
+    // D5: CHẠY câu SQL thật của hai hàm đọc (lấy nguyên chuỗi trong thân hàm) trên kho tạm có khoá chu_khach_*
+    const sqlCua = (file, ham) => { const m = /query\("((?:[^"\\]|\\.)*)"\)/.exec(thanHam(doc(path.join(MAY_CHU, 'utils', file)), ham)); return m ? JSON.parse('"' + m[1] + '"') : null; };
+    const coKhoa = async (sql) => (sql ? (await db.query(sql)).some((r) => r.key === 'chu_khach_mk_uu_dai') : null);
+    const tramIn = await coKhoa(sqlCua('hangDoiIn.js', 'docCaiDatIn')), billApp = await coKhoa(sqlCua('dongHoaDon.js', 'docCaiDat'));
+    k('D5 câu đọc THẬT: trạm in (docCaiDatIn) lấy được khoá chu_khach_*; bill App (docCaiDat → /api/kh) KHÔNG lấy', tramIn === true && billApp === false, js([tramIn, billApp]));
     await boChu();
 
     // QR thật: giuCho.taoPhien → sepay.taoQr; 62.08 VietQR = nội dung trong QR
@@ -304,11 +319,10 @@ async function main() {
         return { st: r.status, ...(r.status !== 200 ? { loi: r.body?.code || r.body?.error } : {}), nd: p.noi_dung, q: tlv(tlv(String(p.qr || ''))['62'] || '')['08'] };
       } finally { noiLai(); }
     };
-    await datChu('ck', 'ABCDEFGH {ma}');   // 9 + mã App 16 = 25 = trần (ca ngay dưới; ngay trên: B10 "dài 26 — APP")
+    await datChu('ck', 'ABCDEFGH {ma}');   // 9 + mã App 16 = 25 = trần (ca ngay dưới; ngay trên: B10 "dài 26 — APP") — hợp lệ cho cả hai kênh
     const hd = await qrCua('HD'), app = await qrCua('APP');
-    k('D3 QR thật (taoPhien SePay) mang mẫu quán; noi_dung LƯU vẫn chuỗi chuẩn (webhook so BẰNG); kênh APP (mã 16) đúng 25 ký tự, đọc ngược ra đúng mã',
-      hd.st === 200 && / HD\d{4}$/.test(hd.nd || '') && hd.q === 'ABCDEFGH ' + hd.nd && app.st === 200 && / APP\d{4}$/.test(app.nd || '')
-      && app.q === 'ABCDEFGH ' + app.nd && app.q.length === 25 && require(path.join(MAY_CHU, 'utils', 'sepay.js')).docNoiDung(app.q).noiDung === app.nd, js([hd, app]));
+    k('D3 QR thật (taoPhien SePay): quầy mang mẫu quán (noi_dung LƯU vẫn chuỗi chuẩn — webhook so BẰNG); phiên App giữ chuỗi chuẩn (ra /api/kh — phiếu: không đổi)',
+      hd.st === 200 && / HD\d{4}$/.test(hd.nd || '') && hd.q === 'ABCDEFGH ' + hd.nd && app.st === 200 && / APP\d{4}$/.test(app.nd || '') && app.q === app.nd, js([hd, app]));
     await boChu();
   });
 
