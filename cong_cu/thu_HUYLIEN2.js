@@ -346,7 +346,7 @@ async function main() {
     const r1 = await huy(coTK.id, LY);
     const vi = await so('SELECT balance FROM pos_wallets WHERE phone = ?', [coTK.customer_phone]);
     k('C7 đơn giao CÓ tài khoản, quản lý huỷ thường → 200, 75.000 vào ví khách, không dòng sổ ngoài máy', r1.status === 200 && vi === 75000 && (await so_(coTK.id)).length === 0,
-      `${moTa(r1)} ví ${vi}`);
+      `${moTa(r1)} ví ${vi} sđt ${coTK.customer_phone} hoàn ${J(r1.hoan)}`);
     const r2 = await huy(quay.id, LY);
     const s2 = await so_(quay.id);
     k('C7b đơn quầy khách lẻ huỷ thường → 200, trả tiền mặt từ két như HUY-1: sổ 75.000 cách tien_mat', r2.status === 200 && r2.hoan?.tien_mat === 75000
