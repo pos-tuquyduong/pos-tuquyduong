@@ -431,3 +431,8 @@ HEAD ĐÃ KIỂM: 813740eb
 ## Chat POS bàn 49 — ghép main 8a1b696f + gộp
 SOÁT LẦN CUỐI: chat soát thay
 HEAD ĐÃ KIỂM: d1941347
+
+## Chat POS bàn 49 — đánh lại số bước sau ghép main
+075_giao_viec.js trùng 075_ho_tro_tram.js (TRAM-GON-1) → 076_giao_viec.js. Chạy lại trên bản ghép: GIAOVIEC1 91/0, ANHMON1 81/0, NHUCAU1 148/0, KHOGON2 95/0, ANHTHE1 187/0, ANHAPP1 88/0, BUOCKHOA1 24/0 (SAOLUU2 cần xlsx thật — máy chat không có, cổng GitHub chạy).
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: eca491c9
