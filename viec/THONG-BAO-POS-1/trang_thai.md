@@ -486,3 +486,28 @@ No vulnerabilities found. I found nothing that meets the >80% confidence bar for
 ```
 
 SOÁT BẢO MẬT: ĐẠT
+
+## Bài học (bước 11 — đề xuất ngoài Phạm vi máy KHÔNG tự làm)
+KHOÁ:
+1. Giành rồi gửi theo lô (vòng 3, LỖI 1) — ĐÃ khoá trong Phạm vi: ca N14c (trigger `RAISE(ABORT)` làm hỏng lệnh ghi THỨ k của vòng) + đột biến
+   BV-GIANH-TUNG. Khuôn chung "lệnh ghi thứ k ≥ 2 hỏng" nên thành mẫu ca cho mọi vòng ghi nhiều dòng ngoài giao dịch.
+2. Khoảng giãn phải phủ MỌI nguồn gọi (vòng 1: trạm in POST mỗi 5 giây đi vòng qua nhịp chỉ đặt cho GET tom-tat) — ĐÃ khoá: ca N20 đếm lượt qua
+   `mayNhan` + BV-GIAN / VS-GIAN-CHI-TOMTAT.
+3. Chỉ mục mới phải soi EXPLAIN trên ĐÚNG câu SQL chạy thật (vòng 2: bài chép tay câu SQL) — ĐÃ khoá: hằng SQL_PHIEU_CHO / SQL_DON_MOI xuất ra,
+   N1 soi hằng, VS-CHI-MUC-SQL-APP.
+4. Đề xuất ngoài Phạm vi: `cong_cu/thu_SAOLUU2.js` đã bắt được bảng mới thiếu trong `BACKUP_TABLES` — tốt; đề xuất thêm vào lời dặn của phiếu mẫu:
+   "bước nang_cap thêm bảng → Phạm vi có `server/routes/backup.js`" (việc này phải dừng ở Câu hỏi 1 vì phiếu thiếu file đó).
+NGUYÊN TẮC (đề xuất cho `KHUON_LOI.md`, chat soát duyệt):
+1. K1 — chú thích "lỗi giữa chừng → chưa làm gì" là khẳng định: liệt kê mọi lệnh ghi có thể hỏng SAU lần ghi đầu rồi mới viết (vòng 3: chú thích
+   duong.js "chưa giành gì" sai khi lệnh giành thứ hai hỏng).
+2. K3 — ca kiểm "GIỮ / không xoá" trong luồng bất đồng bộ phải chờ dấu HOÀN TẤT của lô trước khi kiểm (vòng 2: N16 xanh oan khi máy bận, đọc trước
+   lúc gỡ máy).
+3. K3 — giá trị khởi đầu của bộ điều phối (`lanQuet = -Infinity`) là hành vi; khoá bằng ca chạy khoảng giãn thật ngay sau khi nạp module (soát vòng 3
+   nghi ngờ, chưa khoá — Phát hiện).
+4. K6 — bước nâng cấp dữ liệu đụng bảng có thể chưa tồn tại trên kho thử thì dùng guard `sqlite_master` ngay trong bước (khuôn bước 003), không dời
+   sang `database.js` (vòng 1 → vòng 2).
+BỎ:
+1. Tên file trùng khi bỏ dấu / hoa thường (một lần, đổi tên là xong).
+2. Kho nông làm hỏng BH2 / SAOLUUDEM1 lúc mở phiên — bước 1.3 của skill đã có `--unshallow`, chỉ cần làm theo.
+3. Người gác chặn lệnh nối sau script / `cd` giữa lệnh / heredoc có chữ SECRET / vòng `until`·`while` trong Monitor — luật đã ghi rõ, do mình
+   viết lệnh sai dạng; dùng Edit cho file có chữ bí mật, lệnh đứng một mình.
