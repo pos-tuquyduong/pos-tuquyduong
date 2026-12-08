@@ -11,7 +11,8 @@
  *  - Web Push GIẢ = máy chủ http 127.0.0.1. Máy đăng ký QUA CỬA bằng endpoint fcm hợp lệ, rồi đổi dia_chi trong CSDL sang máy giả (cửa chặn http).
  *    "Trình duyệt giả" giữ khoá ECDH + auth → GIẢI MÃ thân aes128gcm (http_ece) để soi nội dung tin.
  *  - Sự kiện dựng thẳng trong CSDL (yêu cầu chờ · phiếu kho chờ · đơn App đã trả), rồi gọi quet() / quetThat() của server/thong_bao_nv/duong.js.
- *  - Middleware quetSau thử trên app của bài; THỨ TỰ gắn trong server/index.js soi tĩnh (N18 — K3: bài tự gắn thì không đo được thứ tự).
+ *  - Middleware quetSau thử trên app của bài, trước route Việc THẬT (N20: POST /api/pos/viec/yeu-cau thật → tin); THỨ TỰ gắn trong server/index.js soi tĩnh
+ *    (N18 — K3: bài tự gắn thì không đo được thứ tự). Khoảng giãn giữa hai lượt quét (tinh.NV.QUET_NHIP_MS) đặt 0 cho các ca thường; N20 thử riêng.
  *  - Phần màn (không Chromium — cổng GitHub không có): sw.js CHẠY trong vm với self / clients giả (N19); phép thuần baoDienThoaiTinh.js nạp ESM (N21);
  *    soi tĩnh Layout / BaoDienThoai (N20) và dist đã build (N22).
  *  Ca nào ném lỗi (gốc chưa có bảng / module) → ✗ ca đó, bài vẫn chạy tiếp và in dòng tổng.
@@ -87,6 +88,7 @@ async function main() {
   app.use(express.json());
   if (nv) app.use('/api', nv.quetSau);
   if (nv) app.use('/api/pos/thong-bao-nv', nv.router);
+  app.use('/api/pos/viec', require(path.join(MAY_CHU, 'viec', 'duong.js')));   // route Việc THẬT sau móc (như index.js) — N20 tạo yêu cầu qua cửa thật
   app.post('/api/thu/ghi', (req, res) => res.json({ ok: 1 }));
   app.post('/api/thu/loi', (req, res) => res.status(400).json({ error: 'x', code: 'X' }));
   app.get('/api/thu/doc', (req, res) => res.json({ ok: 1 }));
@@ -137,21 +139,23 @@ async function main() {
   let soDT = 0;
   const yeuCau = async (nguoiXin, { phutTruoc = 0 } = {}) => Number((await db.run(`INSERT INTO pos_yeu_cau (loai, doi_tuong_id, ma_cuoi, ly_do_ma, nguoi_xin, xin_luc, het_han)
     VALUES ('in_gift', ?, 'AB12', 'mat_phieu', ?, ?, ?)`, [9000 + (++soDT), nguoiXin, truPhut(phutTruoc), congPhut(30)])).lastInsertRowid);
-  const phieuKho = async (nguoiTao) => Number((await db.run(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc) VALUES ('PN', ?, 'cho_duyet', ?, ?)`,
-    [`PN-THU-${++soDT}`, nguoiTao, getNow()])).lastInsertRowid);
+  const phieuKho = async (nguoiTao, { phutTruoc = 0 } = {}) => Number((await db.run(`INSERT INTO kho_phieu (loai, so_phieu, trang_thai, nguoi_tao, tao_luc) VALUES ('PN', ?, 'cho_duyet', ?, ?)`,
+    [`PN-THU-${++soDT}`, nguoiTao, truPhut(phutTruoc)])).lastInsertRowid);
   const SDT_KHACH = '0952777333', TEN_KHACH = 'Nguyễn Văn Khách Thử';
-  const donApp = async ({ tienTrinh = '', tt = 'da_thu' } = {}) => {
+  const donApp = async ({ tienTrinh = '', tt = 'da_thu', phutTruoc = 0 } = {}) => {
     const n = ++soDT, code = `HD-TBP-${String(500 + n).padStart(4, '0')}`;
     const oid = Number((await db.run("INSERT INTO pos_orders (code, customer_phone, customer_name, total, payment_method, status, created_at) VALUES (?, ?, ?, 30000, 'transfer', 'completed', ?)",
       [code, SDT_KHACH, TEN_KHACH, getNow()])).lastInsertRowid);
     const pid = Number((await db.run(`INSERT INTO pos_phien_thanh_toan (than, tong, phone, con_lai, cach, trang_thai, het_han, order_id, luc_chot, nguoi_tao, tao_luc)
-      VALUES ('{}', 30000, ?, 30000, 'payos', ?, ?, ?, ?, 'app_kh', ?)`, [SDT_KHACH, tt, congPhut(10), oid, tt === 'da_thu' ? getNow() : null, getNow()])).lastInsertRowid);
+      VALUES ('{}', 30000, ?, 30000, 'payos', ?, ?, ?, ?, 'app_kh', ?)`, [SDT_KHACH, tt, congPhut(10), oid, tt === 'da_thu' ? truPhut(phutTruoc) : null, getNow()])).lastInsertRowid);
     const ma = `APP${ngauNhien().slice(0, 8).toUpperCase()}`;
     await db.run(`INSERT INTO pos_don_app (ma, phone, khoa_gui, bam, than, phien_id, tien_trinh_quay, tao_luc) VALUES (?, ?, ?, 'b', ?, ?, ?, ?)`,
       [ma, SDT_KHACH, 'khoa-tbp-' + n, JSON.stringify({ dong: [{ ten: 'Trà sen thử', so_luong: 1 }] }), pid, tienTrinh, getNow()]);
     return { ma, code, so: code.split('-').pop() };
   };
   const quet = async () => { await nv.quet(); await ngu(150); };
+  k('N20 khoảng giãn mặc định giữa hai lượt quét (mọi nguồn gọi) = 15 000 ms', tinh?.NV?.QUET_NHIP_MS === 15000, String(tinh?.NV?.QUET_NHIP_MS));
+  if (tinh) tinh.NV.QUET_NHIP_MS = 0;   // các ca thường: quét ngay; N20 thử khoảng giãn riêng
 
   // ═══ P1 — bảng + cửa ═══════════════════════════════════════════════════
   muc('[P1] bảng (bước nâng cấp chỉ THÊM) + cửa /api/pos/thong-bao-nv');
@@ -167,6 +171,13 @@ async function main() {
     await db.run("INSERT INTO nv_tb_da_gui (su_kien, luc) VALUES ('thu:1', ?)", [getNow()]);
     try { await db.run("INSERT INTO nv_tb_da_gui (su_kien, luc) VALUES ('thu:1', ?)", [getNow()]); } catch { trung = true; }
     k('N1 nv_tb_da_gui khoá su_kien (một sự kiện một dòng)', trung);
+    const keHoach = async (sql) => (await db.query('EXPLAIN QUERY PLAN ' + sql, ['2026-01-01T00:00:00'])).map((r) => r.detail).join(' | ');
+    const kpk = await keHoach("SELECT id FROM kho_phieu WHERE trang_thai = 'cho_duyet' AND tao_luc >= ? ORDER BY id");
+    k('N1 lượt quét đọc phiếu kho chờ qua chỉ mục (trang_thai, tao_luc) — không quét cả bảng kho_phieu (mỗi đơn bán một phiếu PS)',
+      /USING (COVERING )?INDEX \w+ \(trang_thai=\? AND tao_luc>\?\)/.test(kpk), kpk);
+    const kapp = await keHoach(`SELECT a.id FROM pos_don_app a JOIN pos_phien_thanh_toan p ON p.id = a.phien_id JOIN pos_orders o ON o.id = p.order_id
+      WHERE p.trang_thai = 'da_thu' AND p.luc_chot >= ? AND a.tien_trinh_quay = '' ORDER BY a.id`);
+    k('N1 lượt quét đọc phiên đã thu qua chỉ mục (trang_thai, luc_chot) — không đọc mọi phiên da_thu', /USING (COVERING )?INDEX \w+ \(trang_thai=\? AND luc_chot>\?\)/.test(kapp), kapp);
     const chay = require(path.join(MAY_CHU, 'nang_cap', 'chay.js'));
     const lai = await chay.chayNangCap({ beginTransaction: db.beginTransaction, query: db.query });
     k('N1 chạy bộ nâng cấp lần hai → không hỏng', lai.hong === null, String(lai.hong));
@@ -199,6 +210,7 @@ async function main() {
     const xoaB = await goi('DELETE', `/pos/thong-bao-nv/may/${r.j.id}`, undefined, ql2.tk);
     const con = await db.queryOne('SELECT id FROM nv_tb_may WHERE id = ?', [r.j.id]);
     k('N4 người khác xoá máy không phải của mình → 404 KHONG_TIM_THAY, máy còn', xoaB.status === 404 && xoaB.j.code === 'KHONG_TIM_THAY' && !!con, moTa(xoaB));
+    k('N4 lời lỗi nói đúng chuyện máy (không mượn lời App KH "Không có chức năng này")', /máy/i.test(String(xoaB.j.error)), String(xoaB.j.error));
     const sai = await goi('DELETE', '/pos/thong-bao-nv/may/abc', undefined, ql1.tk);
     k('N4 id không phải số → 404', sai.status === 404, moTa(sai));
     const xoa = await goi('DELETE', `/pos/thong-bao-nv/may/${r.j.id}`, undefined, ql1.tk);
@@ -349,6 +361,22 @@ async function main() {
     const co = await cho(() => toi(O).length > truoc);
     k('N17 xin 14 phút 30 giây trước (ngay trong cửa sổ 15 phút) → báo', co, String(ngay));
   });
+  await ca('N17b', async () => {
+    const truoc = toi(O).length;
+    await phieuKho('ql2', { phutTruoc: 15.5 });
+    await donApp({ phutTruoc: 15.5 });
+    await quet();
+    await ngu(300);
+    k('N17 phiếu kho tạo / đơn App chốt 15 phút 30 giây trước (ngay ngoài cửa sổ) → không báo dồn', toi(O).length === truoc, String(toi(O).length - truoc));
+    await phieuKho('ql2', { phutTruoc: 14.5 });
+    await quet();
+    const pk = await cho(() => toi(O).length > truoc);
+    k('N17 phiếu kho tạo 14 phút 30 giây trước (ngay trong cửa sổ) → báo', pk && /^pk:/.test(giaiMa(O, toi(O).at(-1)).tag), String(toi(O).length - truoc));
+    await donApp({ phutTruoc: 14.5 });
+    await quet();
+    const app = await cho(() => toi(O).length > truoc + 1);
+    k('N17 đơn App chốt 14 phút 30 giây trước (ngay trong cửa sổ) → báo', app && /^app:/.test(giaiMa(O, toi(O).at(-1)).tag), String(toi(O).length - truoc));
+  });
   await ca('N20', async () => {
     let truoc = toi(O).length;
     await yeuCau('ql1');
@@ -360,18 +388,36 @@ async function main() {
     k('N20 lần ghi trả < 400 dưới /api → quét sau khi trả lời (tin tới)', await cho(() => toi(O).length > truoc), '');
     truoc = toi(O).length;
     await yeuCau('ql1');
-    tinh.NV.QUET_NHIP_MS = 0;
     await goi('GET', '/pos/viec/tom-tat', undefined, chu.tk);
     k('N20 nhịp GET /api/pos/viec/tom-tat → quét (lưới)', await cho(() => toi(O).length > truoc), '');
+    // Luồng hợp lệ qua móc: tạo yêu cầu bằng route Việc THẬT → vẫn 200 + tin tới (K5)
+    const oid = Number((await db.run("INSERT INTO pos_orders (code, total, payment_method, status, created_at) VALUES ('HD-TBP-GIFT', 200000, 'cash', 'completed', ?)", [getNow()])).lastInsertRowid);
+    const gid = Number((await db.run(`INSERT INTO pos_gift_card (ma, menh_gia_id, ten, khach_tra, vao_tk, order_id, mua_luc, het_han_nhap, lan_in)
+      VALUES (?, 1, 'Thẻ thử', 200000, 200000, ?, ?, ?, 1)`, ['GTBP' + ngauNhien().slice(0, 10).toUpperCase(), oid, getNow(), congPhut(60 * 24 * 30)])).lastInsertRowid);
+    truoc = toi(O).length;
+    const xin = await goi('POST', '/pos/viec/yeu-cau', { gift_id: gid, ly_do_ma: 'mat_phieu' }, nv1.tk);
+    k('N20 POST /api/pos/viec/yeu-cau THẬT (route Việc sau móc) → 200 + tin Cần duyệt tới máy chủ quán', xin.status === 200 && (await cho(() => toi(O).length > truoc)),
+      `${moTa(xin)} · ${toi(O).length - truoc}`);
+    // Khoảng giãn CHUNG mọi nguồn gọi (trạm in POST /in/may/nhan mỗi 5 giây — luôn 200): đếm lượt quét qua duLieu.mayNhan (đọc đầu mỗi lượt)
+    const dl = thuNap(['thong_bao_nv', 'duLieu.js']);
+    const mayNhanGoc = dl.mayNhan;
+    let luot = 0;
+    dl.mayNhan = (...a) => { luot++; return mayNhanGoc(...a); };
+    tinh.NV.QUET_NHIP_MS = 1500;
+    await ngu(1600);
+    await goi('POST', '/thu/ghi', {}, chu.tk);
+    await cho(() => luot === 1, 2000);
     truoc = toi(O).length;
     await yeuCau('ql1');
-    tinh.NV.QUET_NHIP_MS = 60000;
+    for (let i = 0; i < 5; i++) await goi('POST', '/thu/ghi', {}, chu.tk);
     await goi('GET', '/pos/viec/tom-tat', undefined, chu.tk);
     await ngu(400);
-    k('N20 nhịp tom-tat dày hơn QUET_NHIP_MS → bỏ lượt', toi(O).length === truoc, String(toi(O).length - truoc));
+    k('N20 lần ghi / nhịp tom-tat dày trong khoảng giãn → KHÔNG quét ngay (một lượt đầu rồi chờ)', luot === 1 && toi(O).length === truoc, `${luot} lượt · ${toi(O).length - truoc} tin`);
+    const bu = await cho(() => toi(O).length > truoc, 4000);
+    await ngu(300);
+    k('N20 hết khoảng giãn → đúng MỘT lượt quét bù, sự kiện ghi giữa khoảng không lỡ', bu && luot === 2, `${luot} lượt · ${toi(O).length - truoc} tin`);
+    dl.mayNhan = mayNhanGoc;
     tinh.NV.QUET_NHIP_MS = 0;
-    await goi('GET', '/pos/viec/tom-tat', undefined, chu.tk);
-    await cho(() => toi(O).length > truoc);
   });
   await ca('N16', async () => {
     const m410 = await mayGia(chu, ['don_app']), m404 = await mayGia(chu, ['don_app']), m500 = await mayGia(chu, ['don_app']);
@@ -437,6 +483,11 @@ async function main() {
     const moTruoc = mo.length;
     await bam('/orders?loc=app');
     k('N19 POS đang mở → đưa cửa sổ đó lên + chuyển màn, không mở cửa sổ mới', mo.length === moTruoc && dieuHuong.join() === 'focus,https://pos.thu/orders?loc=app', dieuHuong.join());
+    cuaSo = [{ url: 'https://pos.thu/', focus: async () => {}, navigate: async () => { throw new TypeError('cửa sổ không do service worker điều khiển'); } }];
+    const mo2 = mo.length;
+    await bam('/viec?tab=can-duyet');
+    k('N19 cửa sổ POS không do sw điều khiển (navigate bị từ chối) → mở cửa sổ mới đúng màn, không ném', mo.length === mo2 + 1 && mo.at(-1) === 'https://pos.thu/viec?tab=can-duyet',
+      String(mo.at(-1)));
   });
 
   // ═══ P2 — màn (tĩnh + phép thuần, không Chromium) ═════════════════════
