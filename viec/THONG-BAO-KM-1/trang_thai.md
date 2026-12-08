@@ -1,0 +1,22 @@
+# THONG-BAO-KM-1 — trạng thái
+
+## Đối chiếu bản chụp (bước 1)
+- Nhánh: viec/THONG-BAO-KM-1 · cây sạch · HEAD 5191c25 = FETCH_HEAD 5191c25 (không kéo; kho nông `true`, không cần tải thêm).
+- `git log --oneline -3`:
+  - 5191c25 PHIEU: THONG-BAO-KM-1 — Phạm vi: thư mục QuanLy
+  - 01c8531 PHIEU: THONG-BAO-KM-1 — bảng gửi thông báo cho khách (chờ duyệt kế hoạch)
+  - 8a1b696 Merge pull request #200 from pos-tuquyduong/viec/NHU-CAU-BANG-1
+- Mốc cổng: 01c8531 (commit `PHIEU:` đầu tiên) · main 8a1b696.
+
+## Tiến độ
+- 08.12 — bước 2 (đọc) xong; bước 3: viết `ke_hoach.md`, agent phụ soát kế hoạch. Phiếu "CHỜ DUYỆT KẾ HOẠCH" → commit, push, DỪNG.
+- Máy KHÔNG mở được demo (người gác chặn công cụ đọc artifact) — kế hoạch dựa theo mô tả B7 của phiếu.
+
+## Câu hỏi
+Xem mục "Câu hỏi cho chủ quán" trong `ke_hoach.md` (mỗi câu có đề xuất — bạn chỉ cần trả "đồng ý" hoặc sửa câu nào).
+
+## Phát hiện
+- `server/utils/xoaTaiKhoan.js` (ngoài Phạm vi): khách tự xoá tài khoản thì dòng khách được ẩn danh (`phone = 'XOA-<id>'`, dòng 150) nhưng máy nhận
+  thông báo trong `tb_thiet_bi` KHÔNG bị gỡ (grep `tb_thiet_bi` chỉ ra 047_thong_bao.js, thongBao.js, backup.js, thietBi.js). Việc này tự chặn ở câu chọn
+  người nhận (bỏ khách `XOA-`), nhưng nên gỡ máy ngay lúc xoá ở một việc sau.
+- `server/routes/backup.js` (ngoài Phạm vi): bảng mới của việc này nằm ở bước nâng cấp, không ở `database.js` → phép E8 không đòi; xem câu hỏi Q7.
