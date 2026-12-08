@@ -344,9 +344,10 @@ async function main() {
     k('C6b ba lần C6 không tốn lượt PIN (đơn không thuộc nhánh bị chặn TRƯỚC khi kiểm PIN)', (await sai()) === sai0, `${sai0} → ${await sai()}`);
     // C7 (K5) huỷ thường như cũ
     const r1 = await huy(coTK.id, LY);
-    const vi = await so('SELECT balance FROM pos_wallets WHERE phone = ?', [coTK.customer_phone]);
+    const sdtTK = (await don(coTK.id)).customer_phone;   // kết quả tạo đơn không trả sđt — đọc từ kho
+    const vi = await so('SELECT balance FROM pos_wallets WHERE phone = ?', [sdtTK]);
     k('C7 đơn giao CÓ tài khoản, quản lý huỷ thường → 200, 75.000 vào ví khách, không dòng sổ ngoài máy', r1.status === 200 && vi === 75000 && (await so_(coTK.id)).length === 0,
-      `${moTa(r1)} ví ${vi} sđt ${coTK.customer_phone} hoàn ${J(r1.hoan)}`);
+      `${moTa(r1)} ví ${vi} sđt ${sdtTK} hoàn ${J(r1.hoan)}`);
     const r2 = await huy(quay.id, LY);
     const s2 = await so_(quay.id);
     k('C7b đơn quầy khách lẻ huỷ thường → 200, trả tiền mặt từ két như HUY-1: sổ 75.000 cách tien_mat', r2.status === 200 && r2.hoan?.tien_mat === 75000
