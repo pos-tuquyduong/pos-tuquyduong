@@ -85,7 +85,7 @@ const MA_GUI_LAI = ['MAT_KET_NOI', 'KHO_MAT_KET_NOI'];      // lỗi mạng: GET
 const MA_GUI_LAI_CO_MA = ['DANG_XU_LY', 'KHO_BAN'];         // thêm cho lời gọi mang mã lượt bấm (máy chủ chưa ghi / trả đúng bản đã ghi)
 const loiMatKetNoi = () => Object.assign(new Error(LOI_MAT_KET_NOI), { status: 0, code: 'MAT_KET_NOI' });
 // GIAO-3 D3: lời gọi có `han` (ms) hết hạn → huỷ yêu cầu, ném QUA_HAN (không gửi lại — máy chủ có thể vẫn đang chạy). Câu báo đặt ở LOI_QUA_HAN ngay dưới.
-// HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (nạp ví không có mã chống trùng — việc CHONG-TRUNG-1)
+// HAN-CHO-1 (chủ quán chọn A, 06.12): lời GHI (không phải GET) quá hạn — máy chủ có thể vẫn ghi xong sau đó (lời ghi tiền qua ghiTien mang mã lượt bấm từ CHONG-TRUNG-1)
 // → KHÔNG mời "thử lại", nói rõ chưa biết đã ghi. GET quá hạn giữ lời cũ.
 const LOI_QUA_HAN = { doc: 'Máy chủ trả lời quá lâu — thử lại sau', ghi: 'Máy chủ trả lời quá lâu — chưa biết đã ghi chưa, xem lại (số dư / lịch sử) trước khi bấm lại' };
 const laLoiGhi = (options) => !!options.method && options.method.toUpperCase() !== 'GET';
@@ -140,9 +140,10 @@ function buildApiError(response, data) {
 }
 
 // ── CHONG-TRUNG-1: mã lượt bấm cho lời GHI TIỀN (nạp / điều chỉnh ví, đền bù) — máy chủ server/utils/chongTrung.js ──
-// Mã giữ theo "vân tay" thao tác (đường + thân, BỎ pin) trong sessionStorage — còn sau F5 cùng tab, không lưu PIN. Thành công hoặc lỗi 4xx (máy chủ
-// báo rõ: đã xong / chưa ghi) → bỏ mã, lần bấm sau mã MỚI. Mất mạng / quá hạn / 5xx (chưa biết đã ghi chưa) → GIỮ mã: bấm lại không ghi hai lần.
-// KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
+// Mã giữ theo "vân tay" thao tác (đường + thân, BỎ pin) trong sessionStorage — còn sau F5 cùng tab, không lưu PIN. Thành công → bỏ mã, lần bấm sau mã MỚI.
+// Lần gửi ĐẦU của mã bị từ chối 4xx (máy chủ báo rõ chưa ghi) → bỏ mã. Mất mạng / quá hạn / 5xx (chưa biết đã ghi chưa) → GIỮ mã, đánh dấu `chuaRo`:
+// từ đó lỗi 4xx của lần bấm LẠI (PIN sai, KHO_BAN, hết phiên) chỉ nói về lần này, không nói gì về lần trước → vẫn GIỮ (soát lần 1, khuôn donApp.js khoa_gui);
+// chỉ bỏ khi thành công hoặc 409 KHOA_GUI_DA_DUNG. KHÔNG tự gửi lại (Cấm K7) — nhân viên bấm lại.
 const KHOA_MA_GHI = 'pos_ma_ghi_tien';
 const vanTay = (duong, than) => duong + ' ' + JSON.stringify(than, (k, v) => (k === 'pin' ? undefined : v));
 const docMaGhi = () => { try { return JSON.parse(sessionStorage.getItem(KHOA_MA_GHI)) || {}; } catch { return {}; } };
@@ -269,16 +270,17 @@ class ApiClient {
   /** CHONG-TRUNG-1: POST ghi tiền kèm `ma_gui` — bấm lại cùng thao tác sau mất mạng gửi ĐÚNG mã cũ (máy chủ trả kết quả lần đầu, không ghi thêm). */
   async ghiTien(endpoint, data) {
     const vt = vanTay(endpoint, data);
-    const ds = docMaGhi();
-    const ma = ds[vt] || maGhiMoi();
-    luuMaGhi({ ...ds, [vt]: ma });
-    const bo = () => { const { [vt]: _, ...con } = docMaGhi(); luuMaGhi(con); };
+    const cu = docMaGhi()[vt];
+    const ma = cu?.ma || maGhiMoi();
+    const dat = (moi) => { const { [vt]: _, ...con } = docMaGhi(); luuMaGhi(moi ? { ...con, [vt]: moi } : con); };
+    dat({ ma, chuaRo: true });   // đang gửi = chưa rõ (tab đóng / F5 giữa chừng); lỗi bên dưới xét theo trạng thái TRƯỚC lần gửi này (cu)
     try {
       const kq = await this.post(endpoint, { ...data, ma_gui: ma });
-      bo();
+      dat(null);
       return kq;
     } catch (err) {
-      if (err.status >= 400 && err.status < 500) bo();
+      const ro = err.code === 'KHOA_GUI_DA_DUNG' || (!cu?.chuaRo && err.status >= 400 && err.status < 500);
+      dat(ro ? null : { ma, chuaRo: true });
       throw err;
     }
   }
