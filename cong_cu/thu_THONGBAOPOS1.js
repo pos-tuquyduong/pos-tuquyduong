@@ -12,8 +12,8 @@
  *    "Trình duyệt giả" giữ khoá ECDH + auth → GIẢI MÃ thân aes128gcm (http_ece) để soi nội dung tin.
  *  - Sự kiện dựng thẳng trong CSDL (yêu cầu chờ · phiếu kho chờ · đơn App đã trả), rồi gọi quet() / quetThat() của server/thong_bao_nv/duong.js.
  *  - Middleware quetSau thử trên app của bài; THỨ TỰ gắn trong server/index.js soi tĩnh (N18 — K3: bài tự gắn thì không đo được thứ tự).
- *  - Phần màn (không Chromium — cổng GitHub không có): sw.js CHẠY trong vm với self / clients giả (N19); phép thuần baoDienThoai.js nạp ESM (N21);
- *    soi tĩnh Layout / BaoDienThoai / api.js (N20) và dist đã build (N22).
+ *  - Phần màn (không Chromium — cổng GitHub không có): sw.js CHẠY trong vm với self / clients giả (N19); phép thuần baoDienThoaiTinh.js nạp ESM (N21);
+ *    soi tĩnh Layout / BaoDienThoai (N20) và dist đã build (N22).
  *  Ca nào ném lỗi (gốc chưa có bảng / module) → ✗ ca đó, bài vẫn chạy tiếp và in dòng tổng.
  * ═══════════════════════════════════════════════════════════════════════════
  */
@@ -434,7 +434,7 @@ async function main() {
   // ═══ P2 — màn (tĩnh + phép thuần, không Chromium) ═════════════════════
   muc('[P2] màn "Báo về điện thoại này" — phép thuần + soi tĩnh + dist');
   await ca('N21', async () => {
-    const m = await napEsm(path.join(CLIENT, 'src', 'components', 'baoDienThoai.js'));
+    const m = await napEsm(path.join(CLIENT, 'src', 'components', 'baoDienThoaiTinh.js'));
     const f = m.canThemManHinh || (() => null);
     const IP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 Version/17.2 Mobile/15E148 Safari/604.1';
     const AN = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36';
@@ -452,15 +452,15 @@ async function main() {
   });
   await ca('N20b', async () => {
     const lay = doc(path.join(CLIENT, 'src', 'components', 'Layout.jsx')), hop = doc(path.join(CLIENT, 'src', 'components', 'BaoDienThoai.jsx'));
-    const api = doc(path.join(CLIENT, 'src', 'utils', 'api.js'));
     k('N20 menu tài khoản (Layout) có nút "Báo về điện thoại này" mở hộp BaoDienThoai', /import BaoDienThoai from '\.\/BaoDienThoai'/.test(lay)
       && /Báo về điện thoại này/.test(lay) && /<BaoDienThoai\b/.test(lay));
     k('N20 Bật: xin quyền trình duyệt + pushManager.subscribe với khoá công khai + gửi máy chủ', /Notification\.requestPermission\(\)/.test(hop)
-      && /pushManager\.subscribe\(\{\s*userVisibleOnly: true, applicationServerKey: khoaSangMang\(/.test(hop) && /thongBaoNvApi\.dangKy\(/.test(hop));
-    k('N20 Tắt: xoá máy ở máy chủ + unsubscribe', /thongBaoNvApi\.xoa\(/.test(hop) && /\.unsubscribe\(\)/.test(hop));
+      && /pushManager\.subscribe\(\{\s*userVisibleOnly: true, applicationServerKey: khoaSangMang\(/.test(hop) && /api\.post\('\/thong-bao-nv\/may', \{ subscription: sub,/.test(hop));
+    k('N20 Tắt: xoá máy ở máy chủ + unsubscribe', /api\.delete\(`\/thong-bao-nv\/may\/\$\{may\.id\}`\)/.test(hop) && /\.unsubscribe\(\)/.test(hop));
     k('N20 iPhone chưa thêm → hướng dẫn (canThemManHinh); hộp chỉ hiện loại loaiHien', /canThemManHinh\(/.test(hop) && /HUONG_DAN_IPHONE/.test(hop) && /loaiHien\(/.test(hop));
-    k('N20 api.js có thongBaoNvApi (khoa-web, may, xoá) — không fetch trần', /export const thongBaoNvApi = \{/.test(api) && /'\/thong-bao-nv\/khoa-web'/.test(api)
-      && /`\/thong-bao-nv\/may\/\$\{id\}`/.test(api) && !/fetch\(/.test(hop));
+    k('N20 gọi máy chủ qua api chung (khoa-web, may) — không fetch trần; phép thuần ở tệp tên KHÁC hẳn (không trùng khác hoa / thường)',
+      /api\.get\('\/thong-bao-nv\/khoa-web'\)/.test(hop) && /api\.get\('\/thong-bao-nv\/may'\)/.test(hop) && !/fetch\(/.test(hop)
+      && /from '\.\/baoDienThoaiTinh'/.test(hop) && !fs.existsSync(path.join(CLIENT, 'src', 'components', 'baoDienThoai.js')));
   });
   await ca('N22', async () => {
     const dist = path.join(CLIENT, 'dist');
