@@ -24,7 +24,7 @@ import XoaMon from './XoaMon';   // XOA-MON-1
 import ThongTinKhach from './ThongTinKhach';   // THONG-TIN-MON-1: mô tả hiển thị trên web — MỘT chỗ sửa
 import { oCua, buocCuaO, laNhomTopping, DON_VI_MON_MOI, kieuSauDoiNhom, luuMonKemAnh, luuAnhVe, coLoiCongThuc } from './chung';   // KHO-MON-1: ô của màn sửa món (hàm thuần — bài thử gọi thật)
 import { thuNhoAnh, ANH_MON, CO_ANH, kb } from './anh';   // KHO-GON-2: thu nhỏ dùng chung
-import { BamXemAnh } from '../../components/XemAnh';   // ANH-XEM-1: bấm ảnh = xem to
+import { BamXemAnh, NutTaiAnh } from '../../components/XemAnh';   // ANH-XEM-1: bấm ảnh = xem to
 
 // Phần công thức (chỉ chủ quán) — chỉ gửi khi đổi; máy chủ kiểm quyền cùng tên trường (kho/mon.js PHAN_CONG_THUC)
 const PHAN_CONG_THUC = ['kieu', 'dong', 'han_ngay', 'me_ra', 'me_ghi', 'cho_ban_thieu'];
@@ -122,6 +122,16 @@ function AnhMonSua({ sp, onDoi }) {
       {anh && <span className="kho-nho">{GHI_CHU_TAI}</span>}
       <span className="kho-nho">Ảnh hiện ở quầy và trên App</span>
       <span className="kho-nho">{co ? `Ảnh tối đa ${CO_ANH}×${CO_ANH} · ${kb(co)}` : `Ảnh được thu về tối đa ${CO_ANH}×${CO_ANH}`}</span>
+    </div>
+  );
+}
+
+/** ANH-XEM-1: người chỉ xem (không quyền "Sửa món, giá") vẫn xem to + tải ảnh món — không đổi / xoá được. */
+function AnhMonXem({ sp }) {
+  return (
+    <div className="kho-hang" style={{ marginBottom: '0.75rem', alignItems: 'center' }}>
+      <BamXemAnh anh={sp.anh} ten={`Ảnh món ${sp.name}`} tenTep={sp.name} layTep={api.taiTep}><img src={sp.anh} alt="" width={72} height={72} style={{ objectFit: 'cover', borderRadius: 12 }} /></BamXemAnh>
+      <NutTaiAnh anh={sp.anh} tenTep={sp.name} layTep={api.taiTep} />
     </div>
   );
 }
@@ -236,7 +246,7 @@ function SuaMon({ sp, dl, nl, chuQuan, duocSua = true, tai, taiNL, dong, moMon, 
       {duocSua ? <DongTrangThai spId={sp?.id} dl={dl} coDoi={coDoi} /> : <div className="kho-trang-thai">Bạn chỉ xem được — cần quyền "Sửa món, giá, nhóm món" để lưu.</div>}
       <div className="card" style={{ padding: '1rem', marginBottom: '0.75rem' }}>
         <h3 className="card-title">{sp ? 'Thông tin bán' : 'Thêm món'}</h3>
-        {duocSua && (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />)}
+        {duocSua ? (sp ? <AnhMonSua sp={sp} onDoi={tai} /> : <AnhMonMoi onGiu={setAnhMoi} />) : sp?.anh && <AnhMonXem sp={sp} />}
         <div className="kho-form">
           <label>Tên món<input className="input" value={f.name} onChange={(e) => doi({ name: e.target.value })} /></label>
           <label>Nhóm (tab ở màn Bán hàng và App)
