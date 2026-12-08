@@ -58,8 +58,12 @@
 - Đọc chữ: quầy `hoaDon.js` / `inPhieu.js` qua `docChuKhach(settings, khoá)`; trạm in `hangDoiIn.docCaiDatIn` + bill App `dongHoaDon.docCaiDat` thêm khoá
   `chu_khach_%` (đường song song — không thêm thì trạm in / App vẫn in chữ cũ). Màn khách `manKhach.dungTuThan` + `tenDongVoucher`; CK `giuCho.js`
   (QR = mẫu đã điền; `noi_dung` LƯU vẫn là chuỗi chuẩn → đối soát webhook `WHERE noi_dung = ?` không đổi; payOS giữ `TQD<id>`).
-- Luật CK (máy chủ chặn): chỉ `A–Z 0–9` và dấu cách, có `{ma}` đúng 1 lần, không chứa `TQD` ngoài `{ma}`, ký tự đầu sau `{ma}` không phải chữ số,
-  dài ≤ 25 sau khi điền; KHOÁ cuối: `docNoiDung(chuỗi điền)` (+ bản bỏ dấu cách, bản chữ thường) phải ra đúng chuỗi chuẩn.
+- Luật CK — HAI lớp, mỗi lớp một chỗ (không trùng, đột biến từng lớp đều bị bắt):
+  (1) LUẬT NGÂN HÀNG (`dungLuatCk` trong danh mục, quầy + máy chủ cùng chạy): bắt buộc `{ma}`; ngoài `{ma}` chỉ `A–Z 0–9` và dấu cách; dài ≤ 25 sau khi
+  điền mã 15 ký tự (hai `{ma}` → 31 > 25 tự bị chặn). (2) LUẬT ĐỐI SOÁT (máy chủ `server/utils/chuKhach.js` `docNguocDung`): `docNoiDung(chuỗi điền)` —
+  bản nguyên, bản bỏ dấu cách, bản chữ thường — phải ra ĐÚNG chuỗi chuẩn (bắt mẫu làm webhook đọc ra mã KHÁC — vd chữ số dính sau `{ma}`; chữ `TQD` đứng riêng thì
+  `docNoiDung` vẫn đọc đúng mã nên không bị chặn — đã chạy thử 08.12). Lúc DÙNG (`noiDungQr`) kiểm lại cả hai:
+  mẫu trong kho sai (ghi lách cửa) → QR mang chuỗi chuẩn.
 - Màn `client/src/pages/CaiDat/ChuKhach.jsx` (thẻ `chuKhach`, quyền `sua_chu_khach`): nhóm Hoá đơn · Tem ly · Chuyển khoản · Màn khách · Thông báo · Đánh giá Google;
   ô + đếm ký tự + nút "Về chữ mặc định" từng ô; xem trước: Hoá đơn = `HoaDonTo` + `dungHoaDon` thật (mẫu giả), Tem = `dungTem` thật, CK + màn khách =
   `POST xem-truoc` (hàm thật của máy chủ). Nhóm "đã có" hiện dòng trỏ tới màn đang sửa. Lối vào: Settings.jsx (dòng trỏ ở các thẻ Giờ mở cửa / Màn khách /
@@ -70,7 +74,8 @@
 - K2/A: TĨNH (đỏ trên gốc): mỗi chỗ dựng trong bảng kê không còn chuỗi cứng (hoaDon.js, inPhieu.js, manKhach.js, giuCho.js); màn có đủ 6 nhóm; theCaiDat có thẻ.
 - K2/B: máy chủ thật (kho tạm): GET/PUT/xem-trước; thẻ lạ → 400 THE_LA; thiếu thẻ bắt buộc → 400; khoá lạ → 400; PUT /settings với chu_khach_* → 400.
 - K3/C: mặc định = chữ cũ (so BẰNG, viết TAY): dungHoaDon / dungTem / tên dòng màn khách / nội dung QR với cài đặt rỗng ra đúng chữ hôm nay; có cài đặt → chữ mới.
-  Trần: đúng trần qua, trần + 1 → 400. CK: dấu, chữ thường, ký tự lạ, thiếu {ma}, 2 {ma}, chứa TQD, chữ số dính sau {ma}, dài 26 → 400; mẫu hợp lệ → docNoiDung ra chuỗi chuẩn.
+  Trần: đúng trần qua, trần + 1 → 400. CK lớp ngân hàng (B10): dấu, chữ thường, ký tự lạ, thiếu {ma}, 2 {ma}, thẻ lạ, dài 26 → chặn; 25 qua. Lớp đối soát (C4b):
+  `{ma}1`, `{ma} 9A`, `{ma}0` → 400; `{ma} A9` → 200. Lúc dùng (C8): mẫu ghi lách cửa → QR chuỗi chuẩn; mẫu hợp lệ (C7) → webhook đọc ra chuỗi chuẩn.
 - K4/D: quản lý không quyền → 403; quản lý có quyền → 200; chủ quán → 200; nhân viên → 403. danhSachQuyen có `sua_chu_khach` mặc định 0/0.
 - K5/E: xem trước dùng hàm thật: kết quả `xem-truoc` = gọi thẳng hàm dựng; đột biến làm hàm dựng khác → ca đỏ.
 - K5 cổng: `npm test`, build client, `--day-du`, `/ra-soat`, `cong.js chay`; `dot_bien.py` VS-/BV- cho TỪNG chỗ vá (bill · tem · màn khách · CK · cửa · quyền · song song).
