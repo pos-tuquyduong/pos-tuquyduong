@@ -1,0 +1,35 @@
+THONG-BAO-POS-1 — bằng chứng ĐỎ trên code gốc (65f5790 = commit PHIEU, chưa vá) · 08.12.2026
+Cách chạy gốc: `git archive -o <nháp>/goc.tar 65f5790`, giải nén ra <nháp>/goc (node_modules nối symlink), rồi chạy bài MỚI của kho trỏ vào gốc:
+  - thu_THONGBAOPOS1.js:  node cong_cu/thu_THONGBAOPOS1.js --may-chu <nháp>/goc/server --src <nháp>/goc/client
+  - thu_NDAPI1.js (bản sửa): node cong_cu/thu_NDAPI1.js --goc <nháp>/goc
+
+== cong_cu/thu_THONGBAOPOS1.js (bản cuối 40de8ea5 — N17 dời ca biên về 14:30 / 15:30; chạy lại trên gốc 08.12) trên GỐC → 3 đạt · 46 hỏng
+  Phần TĨNH (cổng GitHub không Chromium — các ca này đỏ trên gốc không cần trình duyệt):
+  ✗ N9 thongBao.js có MỘT hàm gửi một máy guiMay; guiDon (tin khách) gọi nó
+  ✗ N9 thong_bao_nv gọi guiMay + xep của thongBao.js, KHÔNG tự gửi (fetch / web-push / generateRequestDetails)
+  ✗ N9 kiểm subscription MỘT hàm docWebPush (thietBi.js) — máy khách (docMay) và máy nhân viên cùng gọi
+  ✗ N18 app.use('/api', …quetSau) đứng trước route /api đầu tiên  — móc dòng 0 · route đầu dòng 66
+  ✗ N18 index.js gắn cửa '/api/pos/thong-bao-nv'
+  ✗ N19 có push + notificationclick   (sw.js chạy trong vm — không có trình nghe push)
+  ✗ N21 iPhone mở trong Safari (chưa thêm Màn hình chính) → hiện hướng dẫn · ✗ N21 iPhone đã mở từ Màn hình chính → không hướng dẫn
+  ✗ N21 iPad (Safari báo Macintosh, có chạm) chưa thêm → hướng dẫn; Mac thật / Android → không · ✗ N21 hướng dẫn iPhone đúng 3 bước
+  ✗ N21 loaiHien … · ✗ N21 khoaSangMang …
+  ✗ N20 menu tài khoản (Layout) có nút "Báo về điện thoại này" mở hộp BaoDienThoai · ✗ N20 Bật … · ✗ N20 Tắt … · ✗ N20 iPhone chưa thêm … · ✗ N20 gọi máy chủ qua api chung …
+  ✗ N22 dist đã build có màn mới · ✗ N22 dist/sw.js = public/sw.js (bản có push)
+  Phần máy chủ (CSDL tạm + Web Push giả):
+  ✗ N1 có bảng nv_tb_may + nv_tb_da_gui · ✗ N1 bước 07x_thong_bao_nv đã ghi pos_nang_cap — null · ✗ N1 nv_tb_may đủ cột … · ✗ N1 (ném lỗi) no such table: nv_tb_da_gui
+  ✗ N2 khoa-web → HTTP 404 · ✗ N2 loại tin … · ✗ N2 đăng ký → 200 { id } — HTTP 404 · ✗ N2 GET /may … · ✗ N2 (ném lỗi) no such table: nv_tb_may
+  ✗ N6 endpoint lạ → 400 — 404×6 · ✗ N6 khoá sai → 400 — 404×3 · ✗ N6 bốn dịch vụ đẩy hợp lệ → 200 — 404×4
+  ✗ N7 loại tin lạ / viec_giao / không phải mảng / ten_may 41 → 400 — 404 · ✗ N7 nhân viên bật can_duyet → bị bỏ — HTTP 404 · ✗ N8 không đăng nhập → 401 — 404,404
+  ✗ N10 (ném lỗi) đăng ký HTTP 404 · ✗ N15a · ✗ N11 · ✗ N12 · ✗ N13 · ✗ N14 · ✗ N17 · ✗ N16 (ném lỗi: chưa có server/thong_bao_nv)
+  ✗ N20 lần ghi trả < 400 dưới /api → quét sau khi trả lời (tin tới) · ✗ N20 (ném lỗi) — chưa có tinh.NV
+  3 đạt · 46 hỏng   (3 ca xanh trên gốc là ca "KHÔNG": N2 câu trả lời không chứa endpoint, N19 giữ phần cache, N20 GET thường không quét)
+  Trên HEAD (code đã vá, bài 40de8ea5): 72 đạt · 0 hỏng (71/0 hai lần trước khi thêm ca N13 tài khoản khoá; 72/0 sau; đổi N17 không đổi số ca).
+SỐ CA thu_THONGBAOPOS1.js: 72
+
+== cong_cu/thu_NDAPI1.js (bản sửa — luật §6.7: bài cũ khoá ĐÚNG số dòng thêm vào index.js, "việc sau thêm dòng thì ghi vào đây") trên GỐC → 89 đạt · 1 hỏng
+  ✗ A2 index.js: gắn /api/nd TRƯỚC cors chung; so với gốc chỉ THÊM dòng (mọi dòng cũ còn nguyên, đúng thứ tự)  — cũ 224 khớp 224 · nd 64 · cors 70 · thêm 28
+  Bản GỐC của bài (đòi 28) chạy trên code MỚI → đỏ (npm test lượt đầu, lúc index.js thêm 4 dòng: "✗ A2 … cũ 224 khớp 224 · nd 67 · cors 73 · thêm 32";
+  bản cuối thêm 3 dòng → 31) — luật §6.9: đây là bài sửa THƯỜNG, không phải "## Bài thử cũ sửa".
+  Trên HEAD: 90 đạt · 0 hỏng.
+SỐ CA thu_NDAPI1.js: 90
