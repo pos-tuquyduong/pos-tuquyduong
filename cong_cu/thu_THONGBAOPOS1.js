@@ -429,7 +429,8 @@ async function main() {
     await cho(async () => (await gone(m410)) && (await gone(m404)));
     k('N16 dịch vụ đẩy 410 / 404 → gỡ máy', (await gone(m410)) && (await gone(m404)));
     k('N16 dịch vụ đẩy 500 → GIỮ máy', !(await gone(m500)));
-    const kq = await db.queryOne("SELECT so_may, so_thanh_cong FROM nv_tb_da_gui WHERE su_kien LIKE 'app:%' ORDER BY rowid DESC LIMIT 1");
+    let kq = null;   // ghiKetQua chạy SAU khi gửi xong MỌI máy của sự kiện — chờ (máy bận: đọc sớm thấy null, K3 thất thường)
+    await cho(async () => { kq = await db.queryOne("SELECT so_may, so_thanh_cong FROM nv_tb_da_gui WHERE su_kien LIKE 'app:%' ORDER BY rowid DESC LIMIT 1"); return kq && kq.so_may !== null; });
     k('N16 nhật ký sự kiện ghi số máy / số thành công', kq && Number(kq.so_may) >= 5 && Number(kq.so_thanh_cong) === Number(kq.so_may) - 3, JSON.stringify(kq));
     const lo = nhatKy.filter((l) => /127\.0\.0\.1:\d+\/day|p256dh|fcm\.googleapis/.test(l) || [O, Q1].some((m) => l.includes(m.td.sub.keys.p256dh)));
     k('N16 log máy chủ không có endpoint / khoá máy', nhatKy.some((l) => /Thông báo NV/.test(l)) && lo.length === 0, lo[0] || 'không có dòng log Thông báo NV');
