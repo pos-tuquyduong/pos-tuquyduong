@@ -1011,6 +1011,10 @@ button.nav-item { width: 100%; background: none; border: 0; font: inherit; text-
 .nav-badge.vang { background: #f59e0b; color: #451a03; }
 .bottom-nav-item .nav-badge { position: absolute; top: 2px; right: 8px; margin: 0; }
 .dai-viec { display: grid; gap: 6px; margin: 0 0 0.75rem; }
+/* GIAO-VIEC-1 G1: nút tròn (+) giao việc — góc dưới phải, trên thanh dưới của điện thoại */
+.nut-tron-them { position: fixed; right: 20px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 40; width: 56px; height: 56px; border-radius: 50%;
+  border: 0; background: var(--primary, #15803d); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); cursor: pointer; }
+@media (min-width: 1024px) { .nut-tron-them { bottom: 24px; right: 28px; } }
 .dai-viec-cho { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0.6rem 0.9rem; border: 0; border-radius: 10px; background: #ffedd5; color: #9a3412;
   font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .dai-viec-biet { display: flex; align-items: center; gap: 8px; padding: 0.45rem 0.9rem; border-radius: 10px; background: #e0f2fe; color: #075985; font-size: 14px; }
