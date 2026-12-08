@@ -27,9 +27,9 @@ xuất `xep` (cùng hàng đợi, cùng giới hạn tốc độ). Kiểm subscr
 endpoint) · POST `/may` (đăng ký / đổi loại tin — gộp theo endpoint, chuyển chủ khi đổi người đăng nhập; tối đa 10 máy / người) ·
 DELETE `/may/:id` (chỉ máy mình, khác → 404 KHONG_TIM_THAY).
 **Màn** — A: trang riêng trong Cài đặt (route + mục menu). B (chọn): nút "🔔 Báo về điện thoại này" ở khối tên người (menu tài khoản) mở hộp
-`components/BaoDienThoai.jsx` + phép thuần `components/baoDienThoai.js` (iPhone chưa thêm màn hình chính, loại tin theo vai trò). Ít file hơn.
+`components/BaoDienThoai.jsx` + phép thuần `components/baoDienThoaiTinh.js` (tên KHÁC hẳn — `baoDienThoai.js` trùng tên khác hoa / thường làm hỏng esbuild; iPhone chưa thêm màn hình chính, loại tin theo vai trò). Ít file hơn.
 **Cờ "Máy dùng chung ở quầy"**: chưa có trong code (grep `dùng chung|dung_chung` client/src chỉ ra chú thích khác) → bỏ qua đợt này; màn chỉ bật
-khi người dùng tự bấm Bật (không tự mời). GIAO-VIEC-1 gộp thì thêm một điều kiện ở `baoDienThoai.js`.
+khi người dùng tự bấm Bật (không tự mời). GIAO-VIEC-1 gộp thì thêm một điều kiện ở `baoDienThoaiTinh.js`.
 **SW**: thêm `push` (hiện tin, `tag` = sự kiện) + `notificationclick` (chỉ mở đường dẫn CÙNG gốc bắt đầu `/`, tập trung cửa sổ đang mở). Không đổi
 tên cache: trình duyệt tự cài sw mới khi tệp đổi byte (đã có `skipWaiting` + `clients.claim`).
 **Tin**: "Cần duyệt" · "Có 1 yêu cầu cần duyệt: <tên loại>" → `/viec?tab=can-duyet`; "Đơn App mới" · "Đơn App mới #<số HĐ>" → `/orders?loc=app`.
@@ -41,17 +41,21 @@ Ngân sách: ~300 dòng code, ~400 dòng thử.
   đăng nhập cùng máy → máy chuyển chủ · N4 B xoá máy A → 404, máy A còn; A xoá → 200 · N5 GET /may chỉ máy mình · N6 endpoint lạ (http, IP,
   host ngoài danh sách, cổng) / khoá sai → 400 · N7 loại tin lạ / "viec_giao" (sắp có) → 400; nhân viên gửi can_duyet → bị bỏ · N8 không đăng nhập → 401 ·
   N9 tĩnh: `thongBao.js` có `guiMay` dùng chung, thong_bao_nv không gọi `fetch`/`web-push` riêng; `thietBi.js` và thong_bao_nv cùng gọi `docWebPush`.
-- P3: N10 yêu cầu Cần duyệt mới (POST /viec/yeu-cau thật) → máy chủ quán nhận đúng 1 tin; máy người xin (quản lý) KHÔNG; máy nhân viên KHÔNG ·
+- P3: N10 yêu cầu Cần duyệt mới (dựng thẳng trong CSDL; route `POST /api/pos/viec/yeu-cau` THẬT sau móc → ca N20, thêm ở soát vòng 1) → máy chủ quán nhận đúng 1 tin; máy người xin (quản lý) KHÔNG; máy nhân viên KHÔNG ·
   N11 `ai_duyet = ql` → quản lý (không phải người xin) nhận; `chu` → quản lý không nhận · N12 phiếu kho chờ duyệt → người duyệt được nhận, người tạo không ·
   N13 đơn App mới → máy bật don_app nhận; máy không bật không nhận; đơn đã bấm Đang làm không báo · N14 hai lần quét song song → 1 tin / máy ·
-  N15 nội dung giải mã: không SĐT, không tên khách, không số tiền; url đúng màn · N16 410 / 404 → gỡ máy; 500 → giữ · N17 sự kiện cũ hơn cửa sổ → không báo ·
+  N15 nội dung giải mã: không SĐT, không tên khách, không số tiền; url đúng màn · N16 410 / 404 → gỡ máy; 500 → giữ · N17 sự kiện cũ hơn cửa sổ → không báo — ca biên 14:30 / 15:30 cho CẢ BA nguồn yc / pk / app (N17, N17b — soát vòng 1) ·
   N18 tĩnh: middleware quét trong `index.js` đứng TRƯỚC mount viec / kho / /api/kh / ba webhook (K3: bài tự gắn middleware thì không đo được thứ tự).
-- P2/P4 (tĩnh, không Chromium): N19 sw.js có `push` + `showNotification` + `notificationclick` + chặn đường khác gốc · N20 Layout mở BaoDienThoai;
-  BaoDienThoai gọi `pushManager.subscribe` + `Notification.requestPermission` + api thongBaoNvApi · N21 phép thuần baoDienThoai.js: iPhone chưa
-  standalone → hướng dẫn 3 bước; loại can_duyet chỉ chủ quán / quản lý; dist đã build có chuỗi mới.
+- P2/P4 (tĩnh, không Chromium): N19 sw.js có `push` + `showNotification` + `notificationclick` + chặn đường khác gốc · N20 (ca `N20b` trong bài) Layout mở BaoDienThoai;
+  BaoDienThoai gọi `pushManager.subscribe` + `Notification.requestPermission` + `api` chung · N21 phép thuần baoDienThoaiTinh.js: iPhone chưa
+  standalone → hướng dẫn 3 bước; loại can_duyet chỉ chủ quán / quản lý · N22 dist đã build có chuỗi mới, dist/sw.js = public/sw.js.
+  (Mã N20 trong bài dùng cho cả móc quét `quetSau` — ca `N20` — lẫn màn — ca `N20b`.)
 - P5: các ca trên đỏ trên gốc 65f5790 (bang_chung_do.txt); đột biến VS-/BV- từng vế (dot_bien.py). P6: thử tay chủ quán (CHƯA KIỂM máy).
 - Luồng hợp lệ KHÔNG bị chặn (K5): tin khách "Đơn đã sẵn sàng" vẫn gửi (thu_THONGBAO1 xanh nguyên) · cửa /api/kh/thiet-bi giữ nguyên
-  (thu_HOPDONG_KH xanh) · quét lỗi không làm hỏng câu trả lời route (chạy sau `finish`, bắt mọi lỗi) · POST /viec/yeu-cau vẫn 200.
+  (thu_HOPDONG_KH xanh) · quét lỗi không làm hỏng câu trả lời route (chạy sau `finish`, bắt mọi lỗi) · POST /viec/yeu-cau THẬT vẫn 200 + tin tới (ca N20).
+- Soát vòng 1: hai lượt quét cách nhau ≥ `QUET_NHIP_MS` (15 s) DÙ AI GỌI — trạm in `POST /api/pos/in/may/nhan` mỗi 5 s luôn 200; gọi giữa khoảng →
+  hẹn MỘT lượt bù cuối khoảng (ca N20 đếm lượt). Bước 076 thêm chỉ mục `kho_phieu(trang_thai, tao_luc)` + `pos_phien_thanh_toan(trang_thai, luc_chot)`
+  cho câu đọc của lượt quét (ca N1 soi EXPLAIN QUERY PLAN).
 - Đường song song (K4): mọi nơi tạo Cần duyệt (xinIn, phiếu kho các loại) → quét theo BẢNG, không theo route; mọi nơi đơn App thành "đã trả"
   (ví trong datDon, ba webhook) → cùng; gỡ máy: cùng `canGo` cho khách và NV.
 
