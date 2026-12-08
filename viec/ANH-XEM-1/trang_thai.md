@@ -625,3 +625,7 @@ Nghiệm thu — đếm từng mục:
 ✓ CỔNG CHẠY ĐẠT
 
 HEAD ĐÃ KIỂM: 1fac1d08
+
+## Chat POS bàn 49 — ghép main b641593f + gộp
+SOÁT LẦN CUỐI: chat soát thay
+HEAD ĐÃ KIỂM: f1196f51
