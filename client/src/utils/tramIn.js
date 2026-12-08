@@ -83,13 +83,14 @@ export function thanGuiTram({ orderId, loai, soLien, soLy, lyBo, inLai }) {
 
 /** TRAM-GON-1: màn Trạm in › "Đã xong gần đây" hiện chừng này đơn, còn lại sau nút "Xem tất cả". */
 export const SO_DON_HIEN = 5;
-const TEN_NGAN = { bill: 'Bill', tem: 'Tem', pha_che: 'Pha chế', hoc_kho: 'Học khổ tem' };
+export const TEN_NGAN = { bill: 'Bill', tem: 'Tem', pha_che: 'Pha chế', hoc_kho: 'Học khổ tem' };
 const DA_IN = ['da_in', 'in_tay'];   // in ra giấy (trạm / máy quầy) — lệnh khác (bỏ…) là tờ không ra
 
 /**
  * TRAM-GON-1 — lệnh đã xong → nhóm MỘT dòng một đơn (order_id); lệnh thử (In thử, Học khổ — nguon 'thu') gom theo LƯỢT: các lệnh thử liền nhau
  * (theo id giảm dần) không xen lệnh đơn thật. Mỗi nhóm: { khoa, thu, code, app, lenh[] (id giảm dần), tomTat, gio, nguoi (lệnh mới nhất), du (mọi tờ đã in) }.
- * Tóm tắt: số tờ mỗi loại (bill tính theo liên), "×n" khi n > 1, có lệnh in lại → "· in lại".
+ * Tóm tắt: số LỆNH (lần in) mỗi loại — một đơn vị cho mọi loại; số liên / ly xem ở hàng chi tiết — "×n" khi n > 1, có lệnh in lại → "· in lại".
+ * Khoá nhóm thử theo lệnh CŨ nhất của lượt: lệnh thử mới nhập lượt không đổi khoá (dòng đang mở không tự thu).
  */
 export function gomDonXong(xong) {
   const nhom = [];
@@ -99,7 +100,7 @@ export function gomDonXong(xong) {
     const thu = l.nguon === 'thu';
     let g = thu ? (truoc?.thu ? truoc : null) : theoDon.get(l.order_id);
     if (!g) {
-      g = { khoa: thu ? `thu-${l.id}` : `don-${l.order_id}`, thu, code: l.code || `#${l.order_id}`, app: false, lenh: [] };
+      g = { khoa: thu ? null : `don-${l.order_id}`, thu, code: l.code || `#${l.order_id}`, app: false, lenh: [] };
       nhom.push(g);
       if (!thu) theoDon.set(l.order_id, g);
     }
@@ -108,10 +109,10 @@ export function gomDonXong(xong) {
     truoc = g;
   }
   return nhom.map((g) => {
-    const dem = (loai) => g.lenh.reduce((n, l) => n + (l.loai !== loai ? 0 : loai === 'bill' ? Number(l.so_lien) || 1 : 1), 0);
+    const dem = (loai) => g.lenh.filter((l) => l.loai === loai).length;
     const phan = Object.keys(TEN_NGAN).filter((loai) => dem(loai) > 0).map((loai) => `${TEN_NGAN[loai]}${dem(loai) > 1 ? ` ×${dem(loai)}` : ''}`);
     const moi = g.lenh[0];
-    return { ...g, tomTat: [...phan, ...(g.lenh.some((l) => l.in_lai) ? ['in lại'] : [])].join(' · '), gio: (moi.xong_luc || moi.tao_luc || '').slice(11, 16),
+    return { ...g, khoa: g.khoa || `thu-${g.lenh[g.lenh.length - 1].id}`, tomTat: [...phan, ...(g.lenh.some((l) => l.in_lai) ? ['in lại'] : [])].join(' · '), gio: (moi.xong_luc || moi.tao_luc || '').slice(11, 16),
       nguoi: moi.xu_ly_boi || moi.tao_boi, du: g.lenh.every((l) => DA_IN.includes(l.trang_thai)) };
   });
 }
